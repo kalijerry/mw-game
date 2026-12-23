@@ -1,7 +1,8 @@
 //! 标过签的管线：哪些格子要挂标签牌、挂在哪几面、什么图标和颜色。画成什么样由桌面客户端决定。
 
 use crate::game::VoxelGame;
-use mw_world::{connection_mask, BlockPos, BlockRegistry, Face};
+use mw_player::cell_at;
+use mw_world::{connection_mask, coord, BlockPos, BlockRegistry, Coord, Face};
 
 /// 只挂这么远（格）以内的牌子。
 const RADIUS: i32 = 16;
@@ -15,11 +16,11 @@ const ICONS: u16 = 32;
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct TagPlate {
     /// 管线所在格。
-    pub cell: [i32; 3],
+    pub cell: [Coord; 3],
     /// 方块名，决定管身粗细。
     pub block: String,
     /// 没接臂的面，用朝外的单位步长表示。
-    pub open: Vec<[i32; 3]>,
+    pub open: Vec<[Coord; 3]>,
     /// 图标序号。
     pub icon: u16,
     /// 颜色序号。
@@ -29,9 +30,9 @@ pub struct TagPlate {
 impl VoxelGame {
     /// 玩家附近要挂的标签牌。单机读本机工厂线，联机用服务端下发的。
     pub fn tag_plates(&self) -> Vec<TagPlate> {
-        let at = self.player().body.pos.floor().as_ivec3().to_array();
-        let near = |c: &[i32; 3]| (0..3).all(|i| (c[i] - at[i]).abs() <= RADIUS);
-        let cells: Vec<([i32; 3], u16)> = match &self.remote_life {
+        let at = cell_at(self.player().body.pos).to_array();
+        let near = |c: &[Coord; 3]| (0..3).all(|i| (c[i] - at[i]).abs() <= coord(RADIUS));
+        let cells: Vec<([Coord; 3], u16)> = match &self.remote_life {
             Some(life) => life.marks.labels.cells.clone(),
             None => self.conduits().map_or_else(Vec::new, |c| {
                 let entries = c.tags().entries();
@@ -45,7 +46,7 @@ impl VoxelGame {
             .collect()
     }
 
-    fn tag_plate(&self, cell: [i32; 3], tag: u16) -> Option<TagPlate> {
+    fn tag_plate(&self, cell: [Coord; 3], tag: u16) -> Option<TagPlate> {
         let pos = BlockPos::new(cell[0], cell[1], cell[2]);
         let block = self.registry.def(self.block(pos)?)?.name.clone();
         let joined = connection_mask(self.dim.streamer.world(), &*self.registry, pos);

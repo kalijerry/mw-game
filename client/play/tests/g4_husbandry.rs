@@ -12,7 +12,7 @@ use mw_play::{
     HUSBANDRY_DOMAIN, MILK_ITEM, TROUGH_BLOCK,
 };
 use mw_player::FrameInput;
-use mw_world::{BlockPos, BlockRegistry};
+use mw_world::{BlockPos, BlockRegistry, Coord};
 use std::path::PathBuf;
 use std::sync::atomic::{AtomicU64, Ordering};
 
@@ -82,9 +82,9 @@ fn husbandry_feed_unload_restore_produce_breed_and_save() {
 
         let feet = g.player().body.pos;
         let trough_pos = BlockPos::new(
-            feet.x.floor() as i32 + 2,
-            feet.y.floor() as i32,
-            feet.z.floor() as i32,
+            feet.x.floor() as Coord + 2,
+            feet.y.floor() as Coord,
+            feet.z.floor() as Coord,
         );
         let trough_id = g.registry().lookup(TROUGH_BLOCK).unwrap();
         // 清掉饲槽一带的花草，免得挡住瞄准的射线。
@@ -135,8 +135,8 @@ fn husbandry_feed_unload_restore_produce_breed_and_save() {
 
         // Verify look_info shows pen status (occupied 2/8).
         let hit = mw_player::Hit {
-            cell: glam::IVec3::new(trough_pos.x, trough_pos.y, trough_pos.z),
-            normal: glam::IVec3::Y,
+            cell: mw_player::CellVec::new(trough_pos.x, trough_pos.y, trough_pos.z),
+            normal: mw_player::CellVec::Y,
             distance: 2.0,
         };
         let info = g.look_info(Some(hit), true).unwrap();
@@ -233,8 +233,8 @@ fn husbandry_feed_unload_restore_produce_breed_and_save() {
     );
     settle(&mut reopened);
     let hit = mw_player::Hit {
-        cell: glam::IVec3::new(trough_pos.x, trough_pos.y, trough_pos.z),
-        normal: glam::IVec3::Y,
+        cell: mw_player::CellVec::new(trough_pos.x, trough_pos.y, trough_pos.z),
+        normal: mw_player::CellVec::Y,
         distance: 2.0,
     };
     let info = reopened.look_info(Some(hit), true).unwrap();

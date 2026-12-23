@@ -264,7 +264,7 @@ pub(in crate::authority) fn build_state(
             drop_field,
             space_drops,
             drop_sim_gate,
-            forced_sim_chunks: BTreeSet::new(),
+            forced_sim_chunks: Default::default(),
             publish_dirty: BTreeSet::new(),
             published_drops,
             published_beams: Default::default(),

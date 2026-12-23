@@ -126,12 +126,13 @@ impl TitleScene {
     pub(super) fn paint_list(&self, c: &egui::Context, list: &mw_ui::DrawList, scale: f32) {
         crate::agent::set_ui_snapshot(list, scale);
         let layer = egui::LayerId::new(egui::Order::Foreground, egui::Id::new("mw-title"));
-        mw_uipaint::paint(
+        mw_uipaint::paint_with_skin(
             &c.layer_painter(layer),
             list,
             scale,
             egui::Vec2::ZERO,
             &mw_uipaint::FlatIcons,
+            Some(&self.shell.skin),
         );
     }
 

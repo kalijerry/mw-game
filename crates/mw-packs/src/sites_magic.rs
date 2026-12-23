@@ -83,11 +83,13 @@ pub(crate) fn bind(
         place_args: "",
     });
     modules.add(mw_mod_magic::InfusionArmModule);
-    sites.push(PackSite {
-        block: mw_mod_magic::ARM_BLOCK,
-        target: mw_mod_magic::ARM_ID,
-        place_args: "",
-    });
+    for (block, tier) in mw_mod_magic::ARM_BLOCKS.into_iter().zip(["1", "2", "3"]) {
+        sites.push(PackSite {
+            block,
+            target: mw_mod_magic::ARM_ID,
+            place_args: tier,
+        });
+    }
     modules.add(mw_mod_magic::FlowerGeneratorModule);
     for (block, kind) in mw_mod_magic::GENERATOR_BLOCKS {
         sites.push(PackSite {
@@ -108,7 +110,7 @@ pub(crate) fn bind(
         place_args: "",
     });
     modules.add(mw_mod_magic::LifeCoreModule);
-    for (block, tier) in mw_mod_magic::CORE_BLOCKS.into_iter().zip(["1", "2"]) {
+    for (block, tier) in mw_mod_magic::CORE_BLOCKS.into_iter().zip(["1", "2", "3"]) {
         sites.push(PackSite {
             block,
             target: mw_mod_magic::CORE_ID,

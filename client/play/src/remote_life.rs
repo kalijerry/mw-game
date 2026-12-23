@@ -6,7 +6,7 @@ use crate::VoxelGame;
 use mw_mod_drops::ItemDrop;
 use mw_runtime::{ActorPose, ActorRecord};
 use mw_scene::voxel::actors::{interpolate_actors, ActorMotion, ActorRenderInstance};
-use mw_world::{environment::Environment, BlockId, BlockPos, Chunk, ChunkPos, CHUNK_SIZE};
+use mw_world::{environment::Environment, BlockId, BlockPos, Chunk, ChunkPos, Coord, CHUNK_SIZE};
 use std::collections::BTreeMap;
 /// 与地形同版的掉落物。携带外层坐标（归属区块）、局部坐标（随舱显示）、空间标识与采样时刻。
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -14,9 +14,9 @@ pub struct RemoteDrop {
     /// 掉落编号。
     pub id: u64,
     /// 外层世界毫米坐标（决定归属区块）。
-    pub pos_mm: [i32; 3],
+    pub pos_mm: [Coord; 3],
     /// 所属参考系内的局部毫米坐标（普通世界等于 `pos_mm`）。
-    pub local_pos_mm: [i32; 3],
+    pub local_pos_mm: [Coord; 3],
     /// 所属维度标识（例如 `"base:overworld"`）。
     pub dim: String,
     /// 所属附着空间编号（`None` 为普通世界）。
@@ -83,7 +83,8 @@ impl RemoteLife {
     pub(crate) fn put(&mut self, id: u64, pose: ActorPose) {
         self.records.entry(id).and_modify(|r| r.pose = pose);
         for m in self.motions.iter_mut().filter(|m| m.id == id) {
-            (m.prev_pos_mm, m.curr_pos_mm) = (pose.pos_mm, pose.pos_mm);
+            let at = pose.pos_mm.map(|v| v as i64);
+            (m.prev_pos_mm, m.curr_pos_mm) = (at, at);
             (m.prev_yaw_mdeg, m.curr_yaw_mdeg) = (pose.yaw_mdeg, pose.yaw_mdeg);
         }
     }
@@ -96,8 +97,9 @@ impl RemoteLife {
         self.alpha
     }
 }
-pub(crate) fn chunk(mm: [i32; 3]) -> ChunkPos {
-    let [x, y, z] = mm.map(|v| v.div_euclid(1000 * CHUNK_SIZE));
+pub(crate) fn chunk<T: Into<i64>>(mm: [T; 3]) -> ChunkPos {
+    let side = 1000 * i64::from(CHUNK_SIZE);
+    let [x, y, z] = mm.map(|v| v.into().div_euclid(side) as Coord);
     ChunkPos::new(x, y, z)
 }
 
@@ -147,13 +149,14 @@ impl VoxelGame {
             };
             let prev_pos_mm = match prev_motions.get(&a.id) {
                 Some(m) if prev_alpha < 1.0 => std::array::from_fn(|i| {
-                    let from = i64::from(m.prev_pos_mm[i]);
-                    let to = i64::from(m.curr_pos_mm[i]);
-                    (from + ((to - from) as f32 * prev_alpha).round() as i64) as i32
+                    let from = m.prev_pos_mm[i];
+                    let to = m.curr_pos_mm[i];
+                    from + ((to - from) as f32 * prev_alpha).round() as i64
                 }),
                 _ => previous
                     .get(&a.id)
-                    .map_or(pose.pos_mm, |old| old.pose.pos_mm),
+                    .map_or(pose.pos_mm, |old| old.pose.pos_mm)
+                    .map(i64::from),
             };
             let old_yaw = previous.get(&a.id).map(|old| old.pose.yaw_mdeg);
             let prev_yaw_mdeg = old_yaw.unwrap_or(pose.yaw_mdeg);
@@ -171,7 +174,7 @@ impl VoxelGame {
                 id: a.id,
                 kind_name: a.kind,
                 prev_pos_mm,
-                curr_pos_mm: a.pos_mm,
+                curr_pos_mm: a.pos_mm.map(i64::from),
                 prev_yaw_mdeg,
                 curr_yaw_mdeg: a.yaw_mdeg,
                 half_width_mm: spec.half_width_mm,
@@ -220,7 +223,7 @@ impl VoxelGame {
             )
         });
         #[cfg(not(feature = "factory"))]
-        let watch: Option<([i32; 3], u32)> = None;
+        let watch: Option<([Coord; 3], u32)> = None;
         let Some(state) = &mut self.remote_life else {
             return false;
         };

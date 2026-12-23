@@ -5,8 +5,8 @@ use mw_items::ItemRegistry;
 use mw_mod_terrain::{break_spec_from, chunk_of, BreakSpec, TerrainRead, TerrainState};
 use mw_world::state::Aabb;
 use mw_world::{
-    placed_variant, BlockAccess, BlockId, BlockPos, BlockRegistry, Body, Registry, StateInfo,
-    World, AIR,
+    coord, placed_variant, BlockAccess, BlockId, BlockPos, BlockRegistry, Body, Coord, Registry,
+    StateInfo, World, AIR,
 };
 use std::collections::HashMap;
 use std::sync::Arc;
@@ -64,13 +64,16 @@ pub(crate) enum Aim {
     /// 不需要视线，实心取真实方块。
     Free,
     /// 挖掘：只有目标格实心。
-    Block([i32; 3]),
+    Block([Coord; 3]),
     /// 放置：`at` 是要放的格，`backstop` 是射线穿过它之后进入的格，视为被点击的实心方块。
-    Place { at: [i32; 3], backstop: [i32; 3] },
+    Place {
+        at: [Coord; 3],
+        backstop: [Coord; 3],
+    },
 }
 
 /// 面编号（0 为 +x，1 为 -x，2 为 +y，3 为 -y，4 为 +z，5 为 -z）指向的相邻格。
-pub(crate) fn face_offset(pos: [i32; 3], face: u8) -> Option<[i32; 3]> {
+pub(crate) fn face_offset(pos: [Coord; 3], face: u8) -> Option<[Coord; 3]> {
     let (axis, step) = match face {
         0 => (0, 1),
         1 => (0, -1),
@@ -87,7 +90,7 @@ pub(crate) fn face_offset(pos: [i32; 3], face: u8) -> Option<[i32; 3]> {
 
 impl Aim {
     /// 放置的瞄准：从 `eye` 朝 `at` 中心打射线，取射线离开 `at` 后进入的格。
-    pub(crate) fn place(eye: [f32; 3], at: [i32; 3]) -> Self {
+    pub(crate) fn place(eye: [f32; 3], at: [Coord; 3]) -> Self {
         let center = at.map(|c| c as f32 + 0.5);
         let dir = [0, 1, 2].map(|k| center[k] - eye[k]);
         let len = dir.iter().map(|v| v * v).sum::<f32>().sqrt().max(1e-6);
@@ -95,7 +98,7 @@ impl Aim {
         let mut t = 0.0;
         while backstop == at && t < 2.0 {
             t += 0.02;
-            backstop = [0, 1, 2].map(|k| (center[k] + dir[k] / len * t).floor() as i32);
+            backstop = [0, 1, 2].map(|k| (center[k] + dir[k] / len * t).floor() as Coord);
         }
         Self::Place { at, backstop }
     }
@@ -108,10 +111,10 @@ impl Aim {
 pub(crate) struct TerrainSnap {
     specs: Arc<SpecTable>,
     /// 每格：方块、是否参与视线、能否被放置直接替换、是否是流体。
-    cells: HashMap<[i32; 3], (BlockId, bool, bool, bool)>,
+    cells: HashMap<[Coord; 3], (BlockId, bool, bool, bool)>,
     /// 非整格方块（线缆、门、半砖、花草之类）挡视线的盒子。
-    partial: HashMap<[i32; 3], Vec<Aabb>>,
-    revs: HashMap<[i32; 3], u64>,
+    partial: HashMap<[Coord; 3], Vec<Aabb>>,
+    revs: HashMap<[Coord; 3], u64>,
     aim: Aim,
 }
 
@@ -131,7 +134,7 @@ impl TerrainSnap {
     }
 
     /// 单机容器只读目标方块，视线沿用玩家射线选中的格子。无放置或区块写入。
-    pub(crate) fn container(world: &World, specs: Arc<SpecTable>, pos: [i32; 3]) -> Self {
+    pub(crate) fn container(world: &World, specs: Arc<SpecTable>, pos: [Coord; 3]) -> Self {
         let mut snap = Self::empty(specs);
         snap.aim = Aim::Block(pos);
         if let Some(id) = world.block(BlockPos::new(pos[0], pos[1], pos[2])) {
@@ -141,7 +144,7 @@ impl TerrainSnap {
     }
 
     /// 载具上的容器：只有它自己这一格，坐标是载具的格子。
-    pub(crate) fn aboard(specs: Arc<SpecTable>, cell: [i32; 3]) -> Self {
+    pub(crate) fn aboard(specs: Arc<SpecTable>, cell: [Coord; 3]) -> Self {
         let mut snap = Self::empty(specs);
         snap.aim = Aim::Block(cell);
         snap.cells.insert(cell, (AIR, true, false, false));
@@ -155,7 +158,7 @@ impl TerrainSnap {
         reg: &Registry,
         specs: Arc<SpecTable>,
         state: &TerrainState,
-        center: [i32; 3],
+        center: [Coord; 3],
         aim: Aim,
     ) -> Self {
         let mut snap = Self::empty(specs);
@@ -163,7 +166,11 @@ impl TerrainSnap {
         for dx in -RADIUS..=RADIUS {
             for dy in -RADIUS..=RADIUS {
                 for dz in -RADIUS..=RADIUS {
-                    let pos = [center[0] + dx, center[1] + dy, center[2] + dz];
+                    let pos = [
+                        center[0] + coord(dx),
+                        center[1] + coord(dy),
+                        center[2] + coord(dz),
+                    ];
                     snap.take(world, reg, state, pos);
                 }
             }
@@ -185,7 +192,7 @@ impl TerrainSnap {
         }
     }
 
-    fn take(&mut self, world: &World, reg: &Registry, state: &TerrainState, pos: [i32; 3]) {
+    fn take(&mut self, world: &World, reg: &Registry, state: &TerrainState, pos: [Coord; 3]) {
         let Some(id) = world.block(BlockPos::new(pos[0], pos[1], pos[2])) else {
             return;
         };
@@ -210,19 +217,19 @@ impl TerrainSnap {
 }
 
 impl TerrainRead for TerrainSnap {
-    fn block(&self, pos: [i32; 3]) -> Option<BlockId> {
+    fn block(&self, pos: [Coord; 3]) -> Option<BlockId> {
         self.cells.get(&pos).map(|c| c.0)
     }
 
-    fn chunk_rev(&self, chunk: [i32; 3]) -> Option<u64> {
+    fn chunk_rev(&self, chunk: [Coord; 3]) -> Option<u64> {
         self.revs.get(&chunk).copied()
     }
 
-    fn replaceable(&self, pos: [i32; 3]) -> bool {
+    fn replaceable(&self, pos: [Coord; 3]) -> bool {
         self.cells.get(&pos).is_some_and(|c| c.2)
     }
 
-    fn liquid(&self, pos: [i32; 3]) -> bool {
+    fn liquid(&self, pos: [Coord; 3]) -> bool {
         self.cells.get(&pos).is_some_and(|c| c.3)
     }
 
@@ -230,7 +237,7 @@ impl TerrainRead for TerrainSnap {
         self.specs.specs.get(block.0 as usize)?.clone()
     }
 
-    fn solid(&self, pos: [i32; 3]) -> bool {
+    fn solid(&self, pos: [Coord; 3]) -> bool {
         let real = || self.cells.get(&pos).is_some_and(|c| c.1);
         match self.aim {
             Aim::Free => real(),
@@ -242,11 +249,11 @@ impl TerrainRead for TerrainSnap {
         }
     }
 
-    fn holds(&self, pos: [i32; 3]) -> bool {
+    fn holds(&self, pos: [Coord; 3]) -> bool {
         self.cells.get(&pos).is_some_and(|c| c.1)
     }
 
-    fn sight_boxes(&self, pos: [i32; 3]) -> Vec<Aabb> {
+    fn sight_boxes(&self, pos: [Coord; 3]) -> Vec<Aabb> {
         // 放置时的垫底格是虚拟的实心格，与它现在放着什么无关。
         let backstop = matches!(self.aim, Aim::Place { backstop, .. } if backstop == pos);
         if !backstop && !self.solid(pos) {
@@ -274,7 +281,7 @@ impl TerrainRead for TerrainSnap {
         self.specs.names.get(name).copied()
     }
 
-    fn stacked(&self, pos: [i32; 3], face: u8, block: BlockId) -> Option<BlockId> {
+    fn stacked(&self, pos: [Coord; 3], face: u8, block: BlockId) -> Option<BlockId> {
         let state = |id: BlockId| self.specs.states.get(id.0 as usize).copied().flatten();
         let face = *mw_world::Face::ALL.get(usize::from(face))?;
         mw_world::stack_states(state(self.block(pos)?)?, face, state(block)?)

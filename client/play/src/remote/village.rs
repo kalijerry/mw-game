@@ -5,6 +5,7 @@ use crate::survival::{Mode, Survival};
 use crate::village::{INVITE_ITEM, VILLAGER_KIND};
 use crate::VoxelGame;
 use mw_player::{FrameInput, FrameOutput as PlayerOutput};
+use mw_world::Coord;
 
 /// 命令里的操作号，与服务端一致。
 const INVITE: u8 = 0;
@@ -12,7 +13,7 @@ const TRADE: u8 = 1;
 const DISMISS: u8 = 2;
 
 impl VoxelGame {
-    fn push_village(&mut self, op: u8, id: u64, pos_mm: [i32; 3], offer: &str) {
+    fn push_village(&mut self, op: u8, id: u64, pos_mm: [Coord; 3], offer: &str) {
         self.push_remote_use(RemoteCmd::Village {
             op,
             id,

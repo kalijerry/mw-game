@@ -5,6 +5,7 @@
 use super::{draw, fleet, SpaceHost, Stash};
 use crate::saving::Saving;
 use mw_motion::Time;
+use mw_player::cell_at;
 use mw_save::StateStore;
 use mw_space_store::{SpaceKey, Spaces};
 use mw_space_walk::{
@@ -121,7 +122,7 @@ impl SpaceHost {
             let inside = self.stash.filter(|_| current == Some(key));
             if let Some(space) = self.spaces.get_mut(key) {
                 let player = inside.map(|s| {
-                    let under = (s.inner.pos - glam::DVec3::Y * 0.05).floor().as_ivec3();
+                    let under = cell_at(s.inner.pos - glam::DVec3::Y * 0.05);
                     let mat_id = space.get(BlockPos::new(under.x, under.y, under.z));
                     let material = registry.def(mat_id).map(|d| d.name.clone());
                     SavedRingPlayer {
@@ -202,7 +203,7 @@ impl SpaceHost {
         let reg = self.registry.as_ref()?;
         let key = self.rider.current()?;
         let space = self.spaces.get(key)?;
-        let under = (feet - glam::DVec3::Y * 0.05).floor().as_ivec3();
+        let under = cell_at(feet - glam::DVec3::Y * 0.05);
         let id = space.get(BlockPos::new(under.x, under.y, under.z));
         reg.def(id).map(|d| d.name.clone())
     }

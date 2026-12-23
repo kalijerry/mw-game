@@ -1,7 +1,7 @@
 //! 生质祭坛核心站点：从贴着的反应釜取生质，把放上来的一件东西灌注成另一件。不用电。
 //!
 //! 储量、速度与符文加成取自 `mw-rites::Altar`。二级核心认同层周围 8 格里的容量、速度符文块，
-//! 一级没有符文位。灌注中储量用完就停在原地，补进来接着灌。配方是暂定值，待平衡。
+//! 三级再认四个方向隔一格的 4 格；一级没有符文位。灌注中储量用完就停在原地，补进来接着灌。配方是暂定值，待平衡。
 //!
 //! 站点命令：`store 物品 件数`、`fill life_essence 毫升`、`infuse 产物`、`unload 物品 件数`、
 //! `world 编号 方块名…`。拆除回执 `items:物品*件数;ml=毫升`（灌到一半的材料也在里面）。
@@ -20,11 +20,12 @@ use crate::life_reactor::LIFE_KIND;
 pub const CORE_ID: &str = "base:life_core_site";
 
 /// 灌注配方：产物、原料（都不带 `base:`）与所需毫升。
-pub const LIFE_RECIPES: [(&str, &str, u32); 4] = [
+pub const LIFE_RECIPES: [(&str, &str, u32); 5] = [
     ("rune_blank", "stone", 500),
     ("life_altar_rune_capacity", "rune_blank", 2_000),
     ("life_altar_rune_speed", "quartz", 2_000),
     ("life_altar_core_t2", "life_altar_core_t1", 4_000),
+    ("life_altar_core_t3", "life_altar_core_t2", 9_000),
 ];
 
 const CAPACITY_RUNE: &str = "base:life_altar_rune_capacity";
@@ -32,7 +33,8 @@ const SPEED_RUNE: &str = "base:life_altar_rune_speed";
 /// 二级核心重看一遍符文的间隔。
 const SCAN_MS: u64 = 3_000;
 /// 同层周围 8 格。
-const AROUND: [[i32; 3]; 8] = [
+/// 二级认前 8 格（同层周围一圈），三级再加四个方向隔一格的 4 格。
+const AROUND: [[i32; 3]; 12] = [
     [-1, 0, -1],
     [0, 0, -1],
     [1, 0, -1],
@@ -41,7 +43,16 @@ const AROUND: [[i32; 3]; 8] = [
     [-1, 0, 1],
     [0, 0, 1],
     [1, 0, 1],
+    [-2, 0, 0],
+    [2, 0, 0],
+    [0, 0, -2],
+    [0, 0, 2],
 ];
+
+/// 这一档的符文位数。
+pub(crate) fn slots(tier: u8) -> u8 {
+    [0, 8, 12][usize::from(tier - 1)]
+}
 
 /// 正在灌注的一件：第几个配方、已经灌了多少微升（千分之一毫升）。
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -65,10 +76,10 @@ pub struct LifeCore {
 
 impl LifeCore {
     pub(crate) fn rules(&self) -> Altar {
-        let tier = if self.tier == 1 {
-            AltarTier::T1
-        } else {
-            AltarTier::T2
+        let tier = match self.tier {
+            1 => AltarTier::T1,
+            2 => AltarTier::T2,
+            _ => AltarTier::T3,
         };
         let (cap, speed) = (u32::from(self.runes.0), u32::from(self.runes.1));
         Altar::new(tier, cap, speed).expect("符文数在槽位以内")
@@ -95,7 +106,8 @@ impl Site for LifeCore {
         let tier = match args {
             ["1"] => 1,
             ["2"] => 2,
-            _ => return Err("放置参数应为 档位 1 或 2".into()),
+            ["3"] => 3,
+            _ => return Err("放置参数应为 档位 1 至 3".into()),
         };
         Ok(Self {
             tier,
@@ -155,7 +167,9 @@ impl Site for LifeCore {
                 if self.tier > 1 && !names.iter().any(|n| n == "?") {
                     let count = |name: &str| names.iter().filter(|n| *n == name).count() as u8;
                     let cap = count(CAPACITY_RUNE);
-                    self.runes = (cap, count(SPEED_RUNE).min(8 - cap));
+                    let slots = slots(self.tier);
+                    let cap = cap.min(slots);
+                    self.runes = (cap, count(SPEED_RUNE).min(slots - cap));
                     self.stored_milli = self.stored_milli.min(self.cap_milli());
                 }
             }
@@ -199,7 +213,10 @@ impl Site for LifeCore {
             self.wait_ms = self.wait_ms.saturating_sub(dt);
             if self.wait_ms == 0 && self.outbox.pending().is_empty() {
                 self.wait_ms = SCAN_MS;
-                changed = self.outbox.read(AROUND.to_vec()).is_ok();
+                changed = self
+                    .outbox
+                    .read(AROUND[..usize::from(slots(self.tier))].to_vec())
+                    .is_ok();
             }
         }
         let speed = u64::from(self.rules().speed_per_s());

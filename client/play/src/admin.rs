@@ -9,7 +9,7 @@
 
 use crate::game::VoxelGame;
 use glam::DVec3;
-use mw_world::{BlockPos, BlockRegistry};
+use mw_world::{coord, BlockPos, BlockRegistry, Coord};
 
 /// 一局的固定信息和进行中的传送。
 pub(crate) struct Admin {
@@ -217,7 +217,7 @@ impl VoxelGame {
         self.player.cfg.speed_scale
     }
 
-    fn blocked(&self, x: i32, y: i32, z: i32) -> bool {
+    fn blocked(&self, x: Coord, y: Coord, z: Coord) -> bool {
         let solid = |dy| {
             self.block(BlockPos::new(x, y + dy, z))
                 .and_then(|b| self.registry.def(b))
@@ -253,12 +253,12 @@ impl VoxelGame {
             self.player.teleport(at);
             return;
         }
-        let top = y + LIFT_MAX;
+        let top = y + coord(LIFT_MAX);
         while y < top {
             if self.block(BlockPos::new(x, y, z)).is_none()
                 || self.block(BlockPos::new(x, y + 1, z)).is_none()
             {
-                let next = DVec3::new(at.x, f64::from(y), at.z);
+                let next = DVec3::new(at.x, y as f64, at.z);
                 self.admin.pending = Some(next);
                 self.player.teleport(next);
                 return;
@@ -269,7 +269,7 @@ impl VoxelGame {
             y += 1;
         }
         self.admin.pending = None;
-        self.player.teleport(DVec3::new(at.x, f64::from(y), at.z));
+        self.player.teleport(DVec3::new(at.x, y as f64, at.z));
     }
 }
 

@@ -18,26 +18,22 @@ const BEZEL: f32 = 1. / 16.;
 const LIFT: f32 = 0.004;
 
 /// 格子相对渲染原点 `origin`（世界 x、z）的坐标。先做整数相减，远处也不丢精度。
-fn local(cell: [i32; 3], origin: [i64; 2]) -> Vec3 {
+fn local(cell: [i64; 3], origin: [i64; 2]) -> Vec3 {
     let [x, y, z] = cell;
-    Vec3::new(
-        (i64::from(x) - origin[0]) as f32,
-        y as f32,
-        (i64::from(z) - origin[1]) as f32,
-    )
+    Vec3::new((x - origin[0]) as f32, y as f32, (z - origin[1]) as f32)
 }
 
 /// 一块正在放探头画面的屏。
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct Monitor {
     /// 屏那一格。
-    pub cell: [i32; 3],
+    pub cell: [i64; 3],
     /// 屏的前面朝向 0..=3。
     pub face: u8,
     /// 在整幅画面里的列、行、总列数、总行数（从左上数）。
     pub tile: [u8; 4],
     /// 探头位置。
-    pub camera: [i32; 3],
+    pub camera: [i64; 3],
     /// 探头朝向 0..=5。
     pub look: u8,
     /// 探头视距，格。
@@ -50,7 +46,7 @@ pub struct Monitor {
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub struct Feed {
     /// 探头位置。
-    pub camera: [i32; 3],
+    pub camera: [i64; 3],
     /// 探头朝向。
     pub look: u8,
     /// 视距，格。
@@ -157,7 +153,7 @@ pub fn feeds(monitors: &[Monitor], eye: Vec3, origin: [i64; 2]) -> Vec<Feed> {
 mod tests {
     use super::*;
 
-    fn screen(cell: [i32; 3], tile: [u8; 4]) -> Monitor {
+    fn screen(cell: [i64; 3], tile: [u8; 4]) -> Monitor {
         Monitor {
             cell,
             face: 2,

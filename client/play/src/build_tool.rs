@@ -12,7 +12,7 @@ use crate::survival::Survival;
 pub use blueprint_api::MAX_BLUEPRINT_CELLS;
 use mw_gear::tools_blueprint_later::{Blueprint, Selection};
 use mw_player::FrameOutput;
-use mw_world::BlockPos;
+use mw_world::{BlockPos, Coord};
 use paste::PasteJob;
 pub use paste::PasteReport;
 
@@ -88,7 +88,7 @@ impl VoxelGame {
     }
 
     /// 要画出来的框（最小角、最大角）：当前选区；没有选区而手里有蓝图时，是粘贴会占的范围。
-    pub fn build_outline(&self) -> Option<([i32; 3], [i32; 3])> {
+    pub fn build_outline(&self) -> Option<([Coord; 3], [Coord; 3])> {
         if let Some(outline) = self.sculpt_outline() {
             return Some(outline);
         }
@@ -100,7 +100,7 @@ impl VoxelGame {
         }
         let (bp, at) = (tool.blueprint.as_ref()?, tool.place_at?);
         let min = [at.x, at.y, at.z];
-        let max = [0, 1, 2].map(|i| min[i] + bp.size[i] as i32 - 1);
+        let max = [0, 1, 2].map(|i| min[i] + bp.size[i] as Coord - 1);
         Some((min, max))
     }
 

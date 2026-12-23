@@ -1,12 +1,14 @@
 //! 某一列下什么：单机按种子算，联机读服务端随区块发来的气候标记。
 
 use crate::game::VoxelGame;
-use mw_world::{column_precipitation, snow_steps, snowfall, snowmelt, ChunkPos, ChunkSource};
+use mw_world::{
+    column_precipitation, coord, snow_steps, snowfall, snowmelt, ChunkPos, ChunkSource, Coord,
+};
 use mw_world::{Precipitation, CHUNK_SIZE};
 use std::sync::Arc;
 
 /// 按列查地区降水种类（不含高山降雪）。
-pub(crate) type Lookup = Arc<dyn Fn(i32, i32) -> Precipitation + Send + Sync>;
+pub(crate) type Lookup = Arc<dyn Fn(Coord, Coord) -> Precipitation + Send + Sync>;
 
 pub(crate) fn local(seed: i64) -> Lookup {
     Arc::new(move |x, z| {
@@ -20,11 +22,15 @@ pub(crate) fn remote(source: Arc<dyn ChunkSource + Send + Sync>) -> Lookup {
         let size = CHUNK_SIZE;
         (0..16)
             .find_map(|cy| {
-                let pos = ChunkPos::new(x.div_euclid(size), cy, z.div_euclid(size));
+                let pos = ChunkPos::new(x.div_euclid(coord(size)), cy, z.div_euclid(coord(size)));
                 source.water_tones(pos)
             })
             .map_or(Precipitation::Rain, |t| {
-                column_precipitation(&t, x.rem_euclid(size), z.rem_euclid(size))
+                column_precipitation(
+                    &t,
+                    x.rem_euclid(coord(size)) as i32,
+                    z.rem_euclid(coord(size)) as i32,
+                )
             })
     })
 }
@@ -32,7 +38,7 @@ pub(crate) fn remote(source: Arc<dyn ChunkSource + Send + Sync>) -> Lookup {
 impl VoxelGame {
     /// 当前维度里 `(x, z)` 列所在地区下什么（不含高山降雪，见
     /// [`Precipitation::at_height`]）。
-    pub fn precipitation_at(&self, x: i32, z: i32) -> Precipitation {
+    pub fn precipitation_at(&self, x: Coord, z: Coord) -> Precipitation {
         (self.dim.precipitation)(x, z)
     }
 

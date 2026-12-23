@@ -10,7 +10,7 @@ use mw_player::{
     raycast, right_click, Camera, FrameInput, FrameOutput, Hit, Mining, MiningEvent, RepeatTimer,
     UseAction, WorldView,
 };
-use mw_world::{BlockAccess, BlockId, BlockPos, BlockRegistry};
+use mw_world::{BlockAccess, BlockId, BlockPos, BlockRegistry, Coord};
 
 /// 归旁边那辆载具的按键，以及挖到哪了。
 #[derive(Default)]
@@ -138,8 +138,8 @@ impl VoxelGame {
         let action = action.flatten().filter(|a| {
             // 新的一格不能埋进地里。
             let UseAction::Place(c) = a else { return false };
-            let at = pose.point_out(c.to_array().map(|v| f64::from(v) + 0.5));
-            let [x, y, z] = at.map(|v| v.floor() as i32);
+            let at = pose.point_out(c.to_array().map(|v| v as f64 + 0.5));
+            let [x, y, z] = at.map(|v| v.floor() as Coord);
             let there = self.dim.streamer.world().block(BlockPos::new(x, y, z));
             there.is_some_and(|b| !self.registry.is_solid(b))
         });

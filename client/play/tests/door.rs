@@ -2,12 +2,13 @@
 //! 本文件在 `--no-default-features` 与默认特性下均参与编译与执行。
 
 mod kit;
-use glam::{IVec3, Vec2, Vec3};
+use glam::{Vec2, Vec3};
 use kit::{cfg, settle_play as settle_with};
 use mw_items::{Grid, ItemStack, PlayerInv};
 use mw_play::{
     default_items, place_door, toggle_door, DoorIds, Mode, PackConfig, Survival, VoxelGame,
 };
+use mw_player::CellVec;
 use mw_player::{FrameInput, Medium, VoxelView, WorldView};
 use mw_world::{BlockAccess, BlockPos, BlockRegistry, Chunk, World, AIR};
 use std::path::PathBuf;
@@ -109,9 +110,9 @@ fn door_placement_checks_support_clearance_and_collision_properties() {
 
     let view = WorldView::new(&world, reg);
     assert!(reg.is_solid(ids.lower_closed) && reg.is_solid(ids.upper_closed));
-    assert_eq!(view.medium(IVec3::new(0, 10, 0)), Medium::Solid);
-    assert_eq!(view.medium(IVec3::new(0, 11, 0)), Medium::Solid);
-    assert!(view.usable(IVec3::new(0, 10, 0)) && view.usable(IVec3::new(0, 11, 0)));
+    assert_eq!(view.medium(CellVec::new(0, 10, 0)), Medium::Solid);
+    assert_eq!(view.medium(CellVec::new(0, 11, 0)), Medium::Solid);
+    assert!(view.usable(CellVec::new(0, 10, 0)) && view.usable(CellVec::new(0, 11, 0)));
 
     assert_eq!(
         toggle_door(&mut world, reg, base.offset([0, 1, 0])),
@@ -121,9 +122,9 @@ fn door_placement_checks_support_clearance_and_collision_properties() {
     assert_eq!(world.block(base.offset([0, 1, 0])), Some(ids.upper_open));
     let view = WorldView::new(&world, reg);
     assert!(!reg.is_solid(ids.lower_open) && !reg.is_solid(ids.upper_open));
-    assert_eq!(view.medium(IVec3::new(0, 10, 0)), Medium::Air);
-    assert_eq!(view.medium(IVec3::new(0, 11, 0)), Medium::Air);
-    assert!(view.selectable(IVec3::new(0, 10, 0)) && view.selectable(IVec3::new(0, 11, 0)));
+    assert_eq!(view.medium(CellVec::new(0, 10, 0)), Medium::Air);
+    assert_eq!(view.medium(CellVec::new(0, 11, 0)), Medium::Air);
+    assert!(view.selectable(CellVec::new(0, 10, 0)) && view.selectable(CellVec::new(0, 11, 0)));
 
     assert_eq!(toggle_door(&mut world, reg, base), Some(false));
     assert_eq!(world.block(base), Some(ids.lower_closed));

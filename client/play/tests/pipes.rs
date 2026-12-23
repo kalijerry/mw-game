@@ -4,7 +4,7 @@
 use mw_logistics::Stack;
 use mw_machine::register_machine_blocks;
 use mw_play::{Conduits, Containers, Industry, LabelerAction};
-use mw_world::{BlockPos, BlockRegistry, Chunk, ChunkPos, Registry, World, AIR};
+use mw_world::{coord, BlockPos, BlockRegistry, Chunk, ChunkPos, Registry, World, AIR};
 
 struct Fx {
     reg: Registry,
@@ -16,7 +16,7 @@ struct Fx {
 }
 
 fn at(x: i32) -> BlockPos {
-    BlockPos::new(x, 1, 1)
+    BlockPos::new(coord(x), 1, 1)
 }
 
 /// 两端各一个方块、中间 `pipes` 个物品管，沿 x 排开。

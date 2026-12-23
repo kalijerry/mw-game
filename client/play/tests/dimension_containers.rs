@@ -9,7 +9,7 @@ use mw_worldgen::versioning::GeneratorPin;
 
 /// 在当前维度放一个装着带数据物品的箱子，再试着直接写成空气，返回是否被挡下。
 fn chest_is_protected(game: &mut VoxelGame) -> bool {
-    let at = game.player().body.pos.floor().as_ivec3();
+    let at = mw_player::cell_at(game.player().body.pos);
     let at = BlockPos::new(at.x + 1, at.y + 2, at.z + 1);
     for _ in 0..3000 {
         game.frame(&Default::default(), 0.0);

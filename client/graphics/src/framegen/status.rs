@@ -39,6 +39,8 @@ pub enum State {
     NoMotion,
     /// 使用方叫停了。
     Paused,
+    /// 真实帧已经占满能显示的帧数，没有空位插。
+    Full,
 }
 
 impl Renderer {
@@ -51,6 +53,14 @@ impl Renderer {
     pub fn set_generation_mode(&mut self, mode: Mode) {
         if let Some(g) = &mut self.generation {
             g.pace.mode = mode;
+        }
+    }
+
+    /// 每秒最多能显示多少帧，生成帧只填真实帧剩下的空位；`None` 不限，每张真实帧后都插。
+    /// 开垂直同步时给屏幕刷新率。没装生成器时不起作用。
+    pub fn set_generation_limit(&mut self, hz: Option<u32>) {
+        if let Some(g) = &mut self.generation {
+            g.pace.limit = hz;
         }
     }
 

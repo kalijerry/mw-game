@@ -11,7 +11,7 @@ use mw_motion::{Pose, Time};
 use mw_physics::FIXED_DT;
 use mw_space_store::{Space, SpaceKey};
 use mw_space_walk::ring_shape_of;
-use mw_world::{BlockPos, BlockRegistry};
+use mw_world::{BlockPos, BlockRegistry, Coord};
 use std::collections::BTreeSet;
 
 struct SpaceField<'a> {
@@ -21,30 +21,30 @@ struct SpaceField<'a> {
 }
 
 impl Field for SpaceField<'_> {
-    fn solid(&self, c: [i32; 3]) -> bool {
+    fn solid(&self, c: [Coord; 3]) -> bool {
         let b = self.space.get(BlockPos::new(c[0], c[1], c[2]));
         self.reg.is_solid(b) && !self.reg.is_liquid(b)
     }
 
-    fn boxes(&self, c: [i32; 3]) -> Option<Vec<CellBox>> {
+    fn boxes(&self, c: [Coord; 3]) -> Option<Vec<CellBox>> {
         crate::loose_ground::block_boxes(self.space, self.reg, c)
     }
 
-    fn wet(&self, c: [i32; 3]) -> bool {
+    fn wet(&self, c: [Coord; 3]) -> bool {
         let b = self.space.get(BlockPos::new(c[0], c[1], c[2]));
         self.reg.is_liquid(b)
     }
 
-    fn flow(&self, _c: [i32; 3]) -> [f32; 2] {
+    fn flow(&self, _c: [Coord; 3]) -> [f32; 2] {
         [0.0; 2]
     }
 
-    fn material_id(&self, c: [i32; 3]) -> MaterialId {
+    fn material_id(&self, c: [Coord; 3]) -> MaterialId {
         let b = self.space.get(BlockPos::new(c[0], c[1], c[2]));
         crate::loose::block_material_in(self.reg, Some(b), self.physics).0
     }
 
-    fn material(&self, c: [i32; 3]) -> MaterialDef {
+    fn material(&self, c: [Coord; 3]) -> MaterialDef {
         let b = self.space.get(BlockPos::new(c[0], c[1], c[2]));
         crate::loose::block_material_in(self.reg, Some(b), self.physics).1
     }

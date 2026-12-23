@@ -8,6 +8,8 @@ use std::sync::Arc;
 struct Bits {
     changed: AtomicU64,
     exposed: AtomicU64,
+    /// 机器格在外面有只读探头。
+    watched: AtomicU64,
 }
 
 #[derive(Default)]
@@ -34,6 +36,9 @@ impl Watches {
         let (count, group) = self.0.get_mut(&key).unwrap();
         *count -= 1;
         group
+            .watched
+            .fetch_and(!(1 << (id % 64)), Ordering::Relaxed);
+        group
             .exposed
             .fetch_and(!(1 << (id % 64)), Ordering::Relaxed);
         if *count == 0 {
@@ -52,6 +57,13 @@ impl Watches {
     pub(in crate::plant) fn is_exposed(&self, id: usize) -> bool {
         let notice = self.notice(id);
         notice.group.exposed.load(Ordering::Relaxed) & notice.bit != 0
+    }
+
+    /// 有人拿着机器格随时会读，从下次推进起它那一页不再攒时间。
+    pub(in crate::plant) fn watch(&self, id: usize) {
+        let notice = self.notice(id);
+        notice.group.watched.fetch_or(notice.bit, Ordering::Relaxed);
+        notice.changed();
     }
 
     // 不受控的写句柄可留到任何一帧，故这一行直到拆除都要复查。
@@ -115,8 +127,9 @@ impl Schedule {
             }
             let mut changed = group.changed.swap(0, Ordering::Acquire);
             let exposed = group.exposed.load(Ordering::Relaxed);
+            let watched = group.watched.load(Ordering::Relaxed);
             if rebuild {
-                changed |= exposed;
+                changed |= exposed | watched;
             }
             while changed != 0 {
                 let offset = changed.trailing_zeros() as usize;
@@ -136,7 +149,8 @@ impl Schedule {
                     };
                     (p, i)
                 };
-                self.pages[p].wake(i, exposed & (1 << offset) != 0);
+                let bit = 1 << offset;
+                self.pages[p].wake(i, exposed & bit != 0, watched & bit != 0);
             }
         }
     }

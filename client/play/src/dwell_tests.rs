@@ -5,7 +5,7 @@ use mw_player::FrameInput;
 use mw_save::{ChunkStore, DirStore, SavedSource, WorldMeta};
 use mw_stream::{ChunkStreamer, StreamConfig};
 use mw_world::{
-    BlockDef, BlockId, BlockPos, Chunk, ChunkPos, ChunkSource, DwellTracker, FaceCullMesher,
+    BlockDef, BlockId, BlockPos, Chunk, ChunkPos, ChunkSource, Coord, DwellTracker, FaceCullMesher,
     Registry, DEFAULT_DWELL_MS,
 };
 use std::collections::BTreeMap;
@@ -53,9 +53,9 @@ fn singleplayer_119s_not_saved_120s_saved_and_pause_freezes() {
         game.frame(&FrameInput::default(), 0.0);
         if game
             .block(BlockPos::new(
-                game.player.body.pos.x.floor() as i32,
-                game.player.body.pos.y.floor() as i32,
-                game.player.body.pos.z.floor() as i32,
+                game.player.body.pos.x.floor() as Coord,
+                game.player.body.pos.y.floor() as Coord,
+                game.player.body.pos.z.floor() as Coord,
             ))
             .is_some()
         {
@@ -64,9 +64,9 @@ fn singleplayer_119s_not_saved_120s_saved_and_pause_freezes() {
         std::thread::sleep(std::time::Duration::from_millis(2));
     }
     let home = BlockPos::new(
-        game.player.body.pos.x.floor() as i32,
-        game.player.body.pos.y.floor() as i32,
-        game.player.body.pos.z.floor() as i32,
+        game.player.body.pos.x.floor() as Coord,
+        game.player.body.pos.y.floor() as Coord,
+        game.player.body.pos.z.floor() as Coord,
     )
     .chunk();
     let dim = game.active_dimension().as_str().to_owned();
@@ -253,9 +253,9 @@ fn dwell_30min_size_benchmark() {
             // 等当前窗口加载，并按真实主循环把卸载的留存块交给存档。
             for _ in 0..200 {
                 let u = game.dim.streamer.update(BlockPos::new(
-                    base_pos.x.floor() as i32,
-                    base_pos.y.floor() as i32,
-                    base_pos.z.floor() as i32,
+                    base_pos.x.floor() as Coord,
+                    base_pos.y.floor() as Coord,
+                    base_pos.z.floor() as Coord,
                 ));
                 let _ = game.tick_saving(u.evicted, 0.0);
                 if game.dim.streamer.is_idle() {

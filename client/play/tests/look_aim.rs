@@ -3,7 +3,7 @@ use glam::Vec3;
 use mw_play::{VoxelGame, WANDERER_KIND};
 use mw_player::FrameInput;
 use mw_stream::StreamConfig;
-use mw_world::{BlockPos, BlockRegistry, AIR};
+use mw_world::{coord, BlockPos, BlockRegistry, Coord, AIR};
 
 /// 场地在高空，周围没有别的东西。
 const Y: i32 = 180;
@@ -24,7 +24,7 @@ fn open() -> VoxelGame {
     g.player_mut().look.pitch = 0.0;
     for _ in 0..500 {
         g.frame(&FrameInput::default(), 0.016);
-        if g.block(BlockPos::new(8, Y, 0)).is_some() {
+        if g.block(BlockPos::new(8, coord(Y), 0)).is_some() {
             return g;
         }
         std::thread::sleep(std::time::Duration::from_millis(2));
@@ -34,7 +34,7 @@ fn open() -> VoxelGame {
 
 fn put(g: &mut VoxelGame, x: i32, y: i32, name: &str) {
     let id = g.registry().lookup(name).unwrap_or(AIR);
-    g.set_block(BlockPos::new(x, y, 0), id);
+    g.set_block(BlockPos::new(coord(x), coord(y), 0), id);
 }
 
 /// 走一帧后问准星对着什么，返回卡上的各行。
@@ -80,7 +80,7 @@ fn a_creature_in_front_of_a_block_wins() {
     let y = eye_y(&g);
     put(&mut g, 4, y, "base:planks");
     let feet = [2_500, i64::from(y) * 1000 - 500, 500];
-    g.spawn_passive_actor(feet.map(|v| v as i32), mw_runtime::Residency::Persistent);
+    g.spawn_passive_actor(feet.map(|v| v as Coord), mw_runtime::Residency::Persistent);
     let lines = card(&mut g).unwrap();
     assert_eq!(lines[0], "游荡生物");
     assert_eq!(lines[1], format!("{WANDERER_KIND} · 来源 base"));

@@ -1,7 +1,8 @@
 //! 自己会变的开关：压力板跟着身体，按钮到时弹起。
 
 use crate::piece::{Piece, Switch};
-use crate::site::Site;
+use crate::sensor::Sensor;
+use crate::site::{Site, BUTTON_STEPS};
 use mw_signal::Cell;
 use std::collections::BTreeSet;
 
@@ -28,7 +29,23 @@ impl Site {
         }
     }
 
-    /// 弹起到时的按钮。
+    /// `cell` 上的靶块被射中：接通和按钮一样长的时间，返回这块靶累计中了几次。
+    /// 那一格不是靶块时返回 `None`。次数不存档。
+    pub fn strike(&mut self, cell: Cell) -> Option<u32> {
+        let shown = self.shown.get(&cell)?;
+        if shown.piece != Piece::Sensor(Sensor::Target) {
+            return None;
+        }
+        let until = self.done.unwrap_or(0) + 1 + BUTTON_STEPS;
+        self.buttons.insert(cell, until);
+        self.refresh_source(cell, false);
+        self.enqueue(cell);
+        let hits = self.hits.entry(cell).or_insert(0);
+        *hits = hits.saturating_add(1);
+        Some(*hits)
+    }
+
+    /// 弹起到时的按钮和靶块。
     pub(crate) fn release(&mut self, step: u64) {
         let due: Vec<Cell> = self
             .buttons

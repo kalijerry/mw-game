@@ -3,13 +3,13 @@
 use mw_mod_drops::{CellBox, Field, MaterialDef, MaterialId};
 use mw_player::{PlayerConfig, Surface};
 use mw_world::fluid::drift;
-use mw_world::{BlockAccess, BlockId, BlockPos, BlockRegistry, World};
+use mw_world::{BlockAccess, BlockId, BlockPos, BlockRegistry, Coord, World};
 
 /// 查询一格阻挡掉落物的局部碰撞盒，单位转为格（`None` 回退整格实心判断）。
 pub(crate) fn block_boxes(
     world: &dyn BlockAccess,
     reg: &dyn BlockRegistry,
-    c: [i32; 3],
+    c: [Coord; 3],
 ) -> Option<Vec<CellBox>> {
     let pos = BlockPos::new(c[0], c[1], c[2]);
     let b = world.block(pos)?;
@@ -77,34 +77,34 @@ pub(crate) struct Ground<'a> {
 }
 
 impl Ground<'_> {
-    fn block(&self, c: [i32; 3]) -> Option<BlockId> {
+    fn block(&self, c: [Coord; 3]) -> Option<BlockId> {
         self.world.block(BlockPos::new(c[0], c[1], c[2]))
     }
 }
 
 impl Field for Ground<'_> {
-    fn solid(&self, c: [i32; 3]) -> bool {
+    fn solid(&self, c: [Coord; 3]) -> bool {
         self.block(c)
             .is_none_or(|b| self.reg.is_solid(b) && !self.reg.is_liquid(b))
     }
 
-    fn boxes(&self, c: [i32; 3]) -> Option<Vec<CellBox>> {
+    fn boxes(&self, c: [Coord; 3]) -> Option<Vec<CellBox>> {
         block_boxes(self.world, self.reg, c)
     }
 
-    fn wet(&self, c: [i32; 3]) -> bool {
+    fn wet(&self, c: [Coord; 3]) -> bool {
         self.block(c).is_some_and(|b| self.reg.is_liquid(b))
     }
 
-    fn flow(&self, c: [i32; 3]) -> [f32; 2] {
+    fn flow(&self, c: [Coord; 3]) -> [f32; 2] {
         drift(self.world, self.reg, BlockPos::new(c[0], c[1], c[2]))
     }
 
-    fn material_id(&self, c: [i32; 3]) -> MaterialId {
+    fn material_id(&self, c: [Coord; 3]) -> MaterialId {
         block_material_in(self.reg, self.block(c), self.physics).0
     }
 
-    fn material(&self, c: [i32; 3]) -> MaterialDef {
+    fn material(&self, c: [Coord; 3]) -> MaterialDef {
         block_material_in(self.reg, self.block(c), self.physics).1
     }
 }
@@ -253,19 +253,19 @@ mod tests {
             mat: MaterialDef,
         }
         impl Field for StoneOnly {
-            fn solid(&self, c: [i32; 3]) -> bool {
+            fn solid(&self, c: [Coord; 3]) -> bool {
                 c[1] <= 0
             }
-            fn wet(&self, _: [i32; 3]) -> bool {
+            fn wet(&self, _: [Coord; 3]) -> bool {
                 false
             }
-            fn flow(&self, _: [i32; 3]) -> [f32; 2] {
+            fn flow(&self, _: [Coord; 3]) -> [f32; 2] {
                 [0.0; 2]
             }
-            fn material_id(&self, _: [i32; 3]) -> MaterialId {
+            fn material_id(&self, _: [Coord; 3]) -> MaterialId {
                 self.mat_id.clone()
             }
-            fn material(&self, _: [i32; 3]) -> MaterialDef {
+            fn material(&self, _: [Coord; 3]) -> MaterialDef {
                 self.mat
             }
         }
