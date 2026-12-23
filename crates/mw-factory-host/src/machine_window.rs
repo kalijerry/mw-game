@@ -179,7 +179,9 @@ impl FactoryState {
         let diagnosis = ind.shop.diagnose(pos);
         let fluid = |id: u32| ind.fluid_key(id).unwrap_or_default().to_owned();
         let (state, reason, reason_item, missing) = match diagnosis {
-            None | Some(Diagnosis::NoRecipe) => (WindowState::Idle, 1, None, vec![]),
+            None | Some(Diagnosis::NoRecipe) => {
+                (WindowState::Idle, self.bare_reason(pos), None, vec![])
+            }
             Some(Diagnosis::Running) => (WindowState::Running, 0, None, vec![]),
             Some(Diagnosis::NoPower(w)) => {
                 let mut code = wait_code(w, |i| ind.link_kind(i));
