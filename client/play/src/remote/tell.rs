@@ -48,12 +48,3 @@ impl RemoteCmd {
         }
     }
 }
-
-/// 睡觉回执里的结果编码对应的提示语键（服务端写在回执的放置数那一位）。
-pub fn sleep_notice_key(code: u64) -> &'static str {
-    match code {
-        1 => "play.bed.slept",
-        2 => "play.campfire.rested",
-        _ => "desk.net.slept",
-    }
-}

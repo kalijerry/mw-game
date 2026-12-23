@@ -52,7 +52,7 @@ use mw_world::{Chunk, ChunkPos, ChunkSource, Registry};
 #[cfg(feature = "factory")]
 pub use quick::{QuickCmd, QuickReply};
 use std::sync::Arc;
-pub use tell::{sleep_notice_key, Tell};
+pub use tell::Tell;
 
 /// 一个区块里改了这么多格算成批改动。
 const BULK_CELLS: usize = 9;

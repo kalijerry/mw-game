@@ -169,13 +169,11 @@ async fn sleeping_at_night_binds_the_bed_and_skips_to_sunrise_but_not_by_day() -
     assert_eq!(say(c, 1, "/time set 12").await?, "time now 12.00h");
     let by_day = sleep(c, 2, BED, Mode::Tcp).await?;
     assert_eq!(by_day.chunk, ChunkPos::new(0, 0, 0));
-    assert_eq!(by_day.placements, 0, "只绑定");
     assert_eq!(say(c, 3, "/time query").await?, "time is 12.00h");
     // 夜里 23 点：跳到 6 点日出，重生点仍绑在同一张床。
     say(c, 4, "/time set 23").await?;
     let by_night = sleep(c, 5, BED, Mode::Tcp).await?;
     assert_eq!(by_night.revision, by_day.revision + 1, "玩家修订各加一");
-    assert_eq!(by_night.placements, 1, "睡床到天亮");
     assert_eq!(say(c, 6, "/time query").await?, "time is 6.00h");
     assert_eq!(
         sleep(c, 5, BED, Mode::Quic).await?,
@@ -203,8 +201,7 @@ async fn a_campfire_passes_the_night_without_binding_a_respawn_point() -> Result
     sleep(c, 2, FIRE, Mode::Tcp).await?;
     assert_eq!(say(c, 3, "/time query").await?, "time is 12.00h");
     say(c, 4, "/time set 23").await?;
-    let rest = sleep(c, 5, FIRE, Mode::Tcp).await?;
-    assert_eq!(rest.placements, 2, "靠篝火到天亮");
+    sleep(c, 5, FIRE, Mode::Tcp).await?;
     assert_eq!(say(c, 6, "/time query").await?, "time is 6.00h");
     u.auth.save_at_boundary(&dir)?;
     assert_eq!(stored_player(&dir, &blocks, 7)?.respawn, None);
