@@ -75,7 +75,8 @@ from pack_tech_blocks import tech_tiles
 from pack_wild_plants import wild_tiles
 from pack_world_hd import world_tiles_hd
 from pack_site_hd import site_tiles_hd
-from pack_fine_terrain import fine_names
+from pack_fine import finer, icon_material
+from pack_fine_detail import refine, refine_all
 from pack_surfaces import maps, with_emission, write_maps
 from pack_specialty import specialty_tiles
 from pack_frontier_hd import frontier_tiles_hd
@@ -112,11 +113,8 @@ def shard_item_keys():
     return keys
 
 
-def generate(out, size=16, repaint=None):
-    """`repaint(name, tile)` may replace every still block tile; icons of blocks then show the new tile."""
-    if size % TILE:
-        raise ValueError("size must be a multiple of 16")
-    out, k = Path(out), size // TILE
+def block_groups(size):
+    """Still block tiles in three groups: drawn on the 16 px grid unless a finer painter exists, machines, and tubes."""
     legacy = {**terrain_tiles(), **extra_tiles(), **vault_tiles(), **prop_tiles(), **campfire_tiles(), **casting_tiles(), **chest_tiles(), **building_tiles(), **glass_tiles(), **grove_tiles(), **fitting_tiles(), **voyage_tiles()}
     legacy.update(charge_tiles())
     legacy.update(vault_tiles_native(size))
@@ -145,12 +143,24 @@ def generate(out, size=16, repaint=None):
         **farm_tiles(size),
         **signal_tiles(size),
         **rack_tiles(size),
-        **rig_block_tiles(size),
+        **{n: upscale(img, size // TILE) for n, img in rig_block_tiles().items()},
         **lantern_tiles(size),
     }
-    tubes, foliage = tube_tiles(size), {**foliage_tiles(size), **petal_tiles(size), **grass_card_tiles(size)}
-    # 手绘原稿只有 16 像素，盖在同名的脚本贴图上；更大的尺寸和改画的材质包仍用脚本画。
-    hand = {n: load_hand(n) for n in HAND} if size == TILE and not repaint else {}
+    return legacy, machines, tube_tiles(size)
+
+
+def generate(out, size=16, repaint=None):
+    """`repaint(name, tile)` may replace every still block tile; icons of blocks then show the new tile."""
+    if size % TILE:
+        raise ValueError("size must be a multiple of 16")
+    out, k = Path(out), size // TILE
+    legacy, machines, tubes = block_groups(size)
+    foliage = {**foliage_tiles(size), **petal_tiles(size), **grass_card_tiles(size)}
+    # 手绘原稿只有 16 像素，盖在同名的脚本贴图上；更大的尺寸照原稿加细，改画的材质包仍用脚本画。
+    hand, own_art = {} if repaint else {n: load_hand(n) for n in HAND}, set()
+    if size > TILE and not repaint:
+        hand = {n: refine(img, size, "casing") for n, img in hand.items()}
+        (legacy, machines, tubes), own_art = finer((legacy, machines, tubes), block_groups(TILE), size)
     machines.update(hand)
     tubes.update({n: hand[n] for n in hand if n in tubes})
     if repaint:
@@ -181,17 +191,17 @@ def generate(out, size=16, repaint=None):
     hand_drawn = set(drawn) | set(native) | set(ICON_SOURCES)
     # Hand-drawn icons win; registered items still without one get a category fallback.
     drawn.update(fallback_icons(registered_items(), hand_drawn, size))
+    skins = [mob_tiles, creature_tiles, player_tiles, villager_tiles]  # they ride the icon table, so the client finds them by key
+    worn = {name: img for tiles in skins for name, img in tiles(size).items()}
+    if size > TILE and not repaint:
+        small = {name: img for name, img in drawn.items() if img.width == TILE}
+        drawn.update(refine_all(small, small, size, icon_material))
+        worn = refine_all(worn, {name: img for tiles in skins for name, img in tiles(TILE).items()}, size, icon_material)
     for name, img in drawn.items():  # 16-native icons are enlarged, native-size ones are kept
         save(upscale(img, size // img.width), out / "textures" / "item" / (name + ".png"))
     for name, img in native.items():
         save(img, out / "textures" / "item" / (name + ".png"))
-    for name, img in mob_tiles(size).items():  # mob skins ride the icon table, so the client finds them by key
-        save(img, out / "textures" / "item" / (name + ".png"))
-    for name, img in creature_tiles(size).items():
-        save(img, out / "textures" / "item" / (name + ".png"))
-    for name, img in player_tiles(size).items():
-        save(img, out / "textures" / "item" / (name + ".png"))
-    for name, img in villager_tiles(size).items():
+    for name, img in worn.items():
         save(img, out / "textures" / "item" / (name + ".png"))
     for name, img in gui_tiles(size).items():
         save(img, out / "textures" / "gui" / (name + ".png"))
@@ -199,7 +209,7 @@ def generate(out, size=16, repaint=None):
     save(upscale(atlas, k), out / "font" / "default.png")
     # Surfaces are judged on the shipped 16 px tiles; larger tiles share those maps.
     shipped = Path(__file__).resolve().parent.parent / "assets/packs/default/textures/block"
-    surfaces = maps(out / "textures" / "block", blocks(), *(() if size == TILE else (shipped, lambda name: name in fine_names() or name.startswith("rig_"))))
+    surfaces = maps(out / "textures" / "block", blocks(), *(() if size == TILE else (shipped, own_art.__contains__, not repaint)))
     write_maps(out / "textures" / "block", surfaces)
     write_manifests(out, advance, size, templates(), with_rigs(with_emission(blocks(), surfaces)))
     write_rigs(out)

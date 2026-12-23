@@ -15,9 +15,9 @@ from pack_tech_blocks import surface_looks
 SCREEN = 0.35  # glow strength of signs, screens and lamp fields on blocks that do not light the world; the others use 1
 
 
-def maps(tiles, blocks, classic_dir=None, painted=lambda name: True):
+def maps(tiles, blocks, classic_dir=None, painted=lambda name: True, hand_art=False):
     """Name -> surface map of every color tile in the directory `tiles`. A pack with its own art passes the 16 px
-    tiles as `classic_dir` and says with `painted` which tiles it painted itself."""
+    tiles as `classic_dir` and says with `painted` which tiles it painted itself; `hand_art` says that it shows the hand-drawn machines."""
     looks, source = surface_looks(blocks), Path(classic_dir or tiles)
 
     @lru_cache(None)
@@ -32,6 +32,10 @@ def maps(tiles, blocks, classic_dir=None, painted=lambda name: True):
     for path in sorted(Path(tiles).glob("*.png")):
         if not path.stem.endswith("_m"):
             hand = path.stem in pack_handdrawn.NAMES
+            if hand and hand_art:
+                found = raised(pack_handdrawn.surface(path.stem))
+                out[path.stem] = found.resize(own(path.stem).size, Image.NEAREST)
+                continue
             if hand and not classic_dir and own(path.stem).size == (16, 16):
                 out[path.stem] = raised(pack_handdrawn.surface(path.stem))
                 continue

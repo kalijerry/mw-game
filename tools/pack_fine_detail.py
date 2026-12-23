@@ -1,0 +1,106 @@
+"""Finer pixels for tiles that are painted on the 16 px grid.
+
+`refine` keeps the shapes and the palette of a small tile and redraws its surface with the pixels of a
+larger one: the tile's own neighbouring tones are spread along the grain of the material, shapes get a
+lit upper edge and a dark lower one, and each material adds its texture (fibres, brushed strokes, chips,
+weave). A color only ever moves within its own shape, so outlines, signs and screens stay readable."""
+import math
+
+from pack_fine_terrain import chip, lit, noise
+from pack_palette import TILE, h, upscale
+
+# material: how far tones may travel along x and y in design units, how long one stroke is in both
+# directions, the strength of the texture, and the strength of edges
+MATERIALS = {
+    "wood": (1.8, 0.4, 3.0, 0.5, 0.07, 0.16),
+    "upright": (0.4, 1.8, 0.5, 3.0, 0.07, 0.16),
+    "casing": (0.8, 0.3, 2.0, 0.25, 0.05, 0.14),
+    "metal": (2.0, 0.4, 4.0, 0.25, 0.05, 0.22),
+    "stone": (0.9, 0.9, 0.5, 0.5, 0.09, 0.18),
+    "cloth": (0.7, 0.7, 0.5, 0.5, 0.08, 0.12),
+    "plain": (0.7, 0.7, 0.5, 0.5, 0.05, 0.16),
+    "skin": (0.6, 0.6, 0.5, 0.5, 0.04, 0.08),
+    "fur": (0.5, 1.2, 0.25, 1.0, 0.09, 0.08),
+    "light": (0.0, 0.0, 1.0, 1.0, 0.0, 0.0),
+}
+SAME, EDGE = 60, 130  # colors closer than this belong to one surface; an edge needs a step this high
+
+
+def _apart(a, b):
+    return abs(a[0] - b[0]) + abs(a[1] - b[1]) + abs(a[2] - b[2]) + abs(a[3] - b[3])
+
+
+def _brightness(c):
+    return c[0] * 0.3 + c[1] * 0.59 + c[2] * 0.11
+
+
+def _shade(c, amount):
+    """Toward warm white for a positive amount and toward cool black for a negative one."""
+    goal = (255, 246, 226) if amount > 0 else (20, 16, 34)
+    t = abs(amount)
+    return tuple(round(a + (b - a) * t) for a, b in zip(c, goal)) + (c[3],)
+
+
+def _texture(material, xd, yd, x, y, seed):
+    """-1 to 1: the material's own light and dark at one pixel."""
+    if material == "cloth":
+        over = (x // 2 + y // 2) % 2 == 0  # threads pass over and under
+        return (0.5 if (x if over else y) % 2 == 0 else -0.5) + (h(x // 2, y // 2, seed) - 0.5) * 0.8
+    if material == "stone":
+        tone, dx, dy, gap = chip(xd, yd, seed, 2)
+        return (tone - 0.5) * 1.2 + (0.7 * lit(dx, dy, 1) if gap < 0.5 else 0)
+    if material in ("wood", "upright"):
+        along, across = (xd, yd) if material == "wood" else (yd, xd)
+        return (noise(along / 4 % TILE, across, seed, 0.5) - 0.5) * 2.2
+    if material in ("metal", "casing"):
+        return (h((x + int(h(y, 1, seed) * 97)) // 9, y, seed) - 0.5) * 2
+    return (noise(xd, yd, seed, 1) - 0.5) * 1.2 + (h(x, y, seed) - 0.5) * 0.8
+
+
+def refine(tile, size, material, seed=0):
+    """A `size` px version of the 16 px `tile`; also takes sheets wider or taller than one tile."""
+    k = size // TILE
+    if k == 1:
+        return tile
+    base = upscale(tile, k)
+    reach_x, reach_y, run_x, run_y, grain, edge = MATERIALS[material]
+    if material == "light":
+        return base
+    img, small, big = base.copy(), tile.load(), base.load()
+    out, w, high = img.load(), base.width, base.height
+    for y in range(high):
+        for x in range(w):
+            c = big[x, y]
+            if c[3] == 0:
+                continue
+            xd, yd = (x + 0.5) / k, (y + 0.5) / k
+            sx, sy = math.floor(xd / run_x + h(int(yd / run_y), 5, seed)), math.floor(yd / run_y)
+            ox = xd + (h(sx, sy, seed + 1) - 0.5) * 2 * reach_x
+            oy = yd + (h(sx, sy, seed + 2) - 0.5) * 2 * reach_y
+            near = small[min(tile.width - 1, max(0, int(ox))), min(tile.height - 1, max(0, int(oy)))]
+            if _apart(near, c) < SAME:
+                c = near
+            amount = grain * _texture(material, xd, yd, x, y, seed + 3)
+            here = _brightness(c)
+            for dx, dy, sign in ((-1, 0, 1), (0, -1, 1), (1, 0, -1), (0, 1, -1)):
+                nx, ny = x + dx, y + dy
+                if 0 <= nx < w and 0 <= ny < high:
+                    other = big[nx, ny]
+                    if _apart(other, big[x, y]) >= EDGE and (other[3] == 0 or _brightness(other) < here - 14):
+                        amount += sign * edge
+                        break
+            out[x, y] = _shade(c, max(-0.4, min(0.4, round(amount * 24) / 24)))
+    return img
+
+
+def only_enlarged(img, tile):
+    """Whether `img` is the 16 px `tile` with bigger pixels and nothing more."""
+    k = img.width // tile.width
+    img, tile = img.convert("RGBA"), tile.convert("RGBA")
+    return img.tobytes() in (upscale(tile, k).tobytes(), tile.resize(img.size, 0).tobytes())
+
+
+def refine_all(images, small, size, material_of):
+    """`images` with every enlarged one refined; `small` holds the same drawings at 16 px."""
+    return {name: refine(small[name].convert("RGBA"), size, material_of(name), sum(map(ord, name)))
+            if img.width < size or only_enlarged(img, small[name]) else img for name, img in images.items()}

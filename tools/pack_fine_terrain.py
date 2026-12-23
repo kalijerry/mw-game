@@ -169,18 +169,19 @@ def bark(size, colors, seed):
     return tile(size, color)
 
 
-def log_top(size):
-    rind, colors = even_wood(RAMPS["bark"]), RAMPS["wood"]
+def cut_end(size, rind, colors, seed=55):
+    """Sawn end: growth rings around the middle, one drying split, a ring of bark."""
+    rind = even_wood(rind)
 
     def color(xd, yd, x, y):
         dx, dy = xd - 8, yd - 8
-        square = max(abs(dx), abs(dy)) + centered(noise(xd, yd, 57, 2), 0.5)
+        square = max(abs(dx), abs(dy)) + centered(noise(xd, yd, seed + 2, 2), 0.5)
         if square > 6.9:
-            return pick(rind, 0.5 + centered(h(x, y, 55), 0.5))
+            return pick(rind, 0.5 + centered(h(x, y, seed), 0.5))
         if square > 6.5:
             return rind[0]
-        ring = (math.hypot(dx, dy) * 0.6 + square * 0.4 + centered(noise(xd, yd, 58, 4), 0.9)) * 0.8
-        v = (0.74 if ring % 1 < 0.6 else 0.5) + centered(h(x, y, 56), 0.12)
+        ring = (math.hypot(dx, dy) * 0.6 + square * 0.4 + centered(noise(xd, yd, seed + 3, 4), 0.9)) * 0.8
+        v = (0.74 if ring % 1 < 0.6 else 0.5) + centered(h(x, y, seed + 1), 0.12)
         if abs(dy - dx * 0.75) < 0.36 and dx > 0 and 2 < ring < 4.6:  # one drying split
             v -= 0.26
         return pick(colors, v)
@@ -240,12 +241,9 @@ def leaf_tile(size, colors, seed, gap=0.27):
     return tile(size, color)
 
 
-def ore(size, base, name, spec):
-    """Nuggets with a lit facet and a shaded foot, set into the stone tile `base`."""
-    ramp_name, seed, density = spec
-    colors, img = RAMPS[ramp_name], base.copy()
-    spots = [((cx + int(h(cx, cy, seed + 3) * 3) + 1), (cy + int(h(cx, cy, seed + 4) * 3) + 1), h(cx, cy, seed + 5))
-             for cy in range(2, TILE, 5) for cx in range(2, TILE, 5) if h(cx, cy, seed) < density + 0.2]
+def set_nuggets(base, colors, spots):
+    """Nuggets with a lit facet and a shaded foot, set into the stone tile `base`. A spot is (x, y, shape)."""
+    img, size = base.copy(), base.width
     for y in range(size):
         for x in range(size):
             xd, yd = (x + 0.5) * TILE / size, (y + 0.5) * TILE / size
@@ -260,14 +258,16 @@ def ore(size, base, name, spec):
     return img
 
 
-def fine_names():
-    return {"stone", "dirt", "grass_top", "grass_side_overlay", "sand", "gravel", "log_side", "log_top", "planks", "leaves",
-            *("ore_" + name for name in ORES)}
+def ore(base, name, spec):
+    ramp_name, seed, density = spec
+    spots = [((cx + int(h(cx, cy, seed + 3) * 3) + 1), (cy + int(h(cx, cy, seed + 4) * 3) + 1), h(cx, cy, seed + 5))
+             for cy in range(2, TILE, 5) for cx in range(2, TILE, 5) if h(cx, cy, seed) < density + 0.2]
+    return set_nuggets(base, RAMPS[ramp_name], spots)
 
 
 def fine_tiles(size):
     rock = stone(size)
     return {"stone": rock, "dirt": dirt(size), "grass_top": grass_top(size), "grass_side_overlay": grass_side_overlay(size),
-            "sand": sand(size), "gravel": gravel(size), "log_side": bark(size, RAMPS["bark"], 51), "log_top": log_top(size),
+            "sand": sand(size), "gravel": gravel(size), "log_side": bark(size, RAMPS["bark"], 51), "log_top": cut_end(size, RAMPS["bark"], RAMPS["wood"]),
             "planks": boards(size, RAMPS["wood"], 61), "leaves": leaf_tile(size, RAMPS["gray_tint"], 71),
-            **{"ore_" + name: ore(size, rock, name, spec) for name, spec in ORES.items()}}
+            **{"ore_" + name: ore(rock, name, spec) for name, spec in ORES.items()}}
