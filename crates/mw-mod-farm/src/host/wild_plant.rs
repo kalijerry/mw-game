@@ -21,16 +21,22 @@ pub enum WildPlantKind {
     Reed,
     /// 采过的野浆果丛：到时重新结果。
     Berry,
+    /// 割过的纤维草：到时长回来。
+    Fiber,
+    /// 刮过的树脂原木：到时重新渗出。
+    Resin,
 }
 
 impl WildPlantKind {
-    /// 存档编码（1 到 4）。
+    /// 存档编码（1 到 6）。
     pub const fn code(self) -> u8 {
         match self {
             Self::Cactus => 1,
             Self::Vine => 2,
             Self::Reed => 3,
             Self::Berry => 4,
+            Self::Fiber => 5,
+            Self::Resin => 6,
         }
     }
 
@@ -41,6 +47,8 @@ impl WildPlantKind {
             2 => Some(Self::Vine),
             3 => Some(Self::Reed),
             4 => Some(Self::Berry),
+            5 => Some(Self::Fiber),
+            6 => Some(Self::Resin),
             _ => None,
         }
     }
@@ -52,6 +60,8 @@ impl WildPlantKind {
             Self::Vine => "base:leaf_vine",
             Self::Reed => "base:reed",
             Self::Berry => super::data::BERRY_BUSH_PICKED,
+            Self::Fiber => super::gather::FIBER_GRASS_CUT,
+            Self::Resin => super::gather::RESIN_LOG,
         }
     }
 
@@ -62,6 +72,8 @@ impl WildPlantKind {
             Self::Vine => "leaf_vine",
             Self::Reed => "reed",
             Self::Berry => "wild_berry_bush",
+            Self::Fiber => "wild_fiber_grass",
+            Self::Resin => "log_resin",
         }
     }
 
@@ -72,6 +84,7 @@ impl WildPlantKind {
             "base:leaf_vine" => Some(Self::Vine),
             "base:reed" => Some(Self::Reed),
             super::data::BERRY_BUSH_PICKED => Some(Self::Berry),
+            super::gather::FIBER_GRASS_CUT => Some(Self::Fiber),
             _ => None,
         }
     }
@@ -93,13 +106,15 @@ impl WildPlantKind {
             Self::Vine => 75_000,
             Self::Reed => 45_000,
             Self::Berry => 600_000,
+            Self::Fiber => 900_000,
+            Self::Resin => 1_200_000,
         }
     }
 
     /// 判断 `base` 方块是否符合该植物的附着/基座要求。
     pub fn is_base_ok(self, base: &str) -> bool {
         match self {
-            Self::Berry => true,
+            Self::Berry | Self::Fiber | Self::Resin => true,
             Self::Cactus => matches!(base, "base:sand" | "base:red_sand"),
             Self::Vine => {
                 base != "base:air"
@@ -144,7 +159,7 @@ fn roll_max_height(kind: WildPlantKind, seed: i64, pos: BlockPos, now: u64) -> u
                 _ => 4,
             }
         }
-        WildPlantKind::Berry => 1,
+        WildPlantKind::Berry | WildPlantKind::Fiber | WildPlantKind::Resin => 1,
         WildPlantKind::Vine => {
             jitter_percent(seed as u64, subject, now, PURPOSE_WILD_HEIGHT, 3, 6) as u8
         }

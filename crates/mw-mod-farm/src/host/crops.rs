@@ -39,7 +39,7 @@ macro_rules! crop {
 }
 
 /// 露天作物表。小麦排第一，它的气候窗口比分片数据宽一档，保持原有手感。
-pub const FIELD_CROPS: [FieldCrop; 13] = [
+pub const FIELD_CROPS: [FieldCrop; 14] = [
     crop!("wheat", 4),
     crop!("rye", 4),
     crop!("rice", 4),
@@ -53,6 +53,7 @@ pub const FIELD_CROPS: [FieldCrop; 13] = [
     crop!("chili", 4),
     crop!("melon", 5),
     crop!("berry", 3, "berry"),
+    crop!("fiber", 3, "fiber"),
 ];
 
 /// 按种子物品键名找作物。

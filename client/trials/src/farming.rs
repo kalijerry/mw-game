@@ -13,6 +13,11 @@ pub(crate) fn build(game: &mut VoxelGame) -> Result<(), String> {
     for x in [3, 5, 7] {
         fill(game, x..=x, 1..=1, -2..=-2, "wild_berry_bush")?;
     }
+    // 另一边是野生纤维草和两截能刮树脂的原木。
+    for x in [-7, -5, -3] {
+        fill(game, x..=x, 1..=1, -2..=-2, "wild_fiber_grass")?;
+    }
+    fill(game, -9..=-9, 1..=2, -2..=-2, "log_resin")?;
     // 先饿一截，带的饭菜马上能吃。
     game.work_up_hunger();
     stand(game, 0, 0)
