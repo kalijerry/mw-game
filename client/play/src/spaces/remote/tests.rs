@@ -76,7 +76,11 @@ fn rings_follow_the_list() {
     assert_eq!(told.forges, [(forge.controller, forge.facing)]);
     host.now_ms = 60_000;
     let turned = host.placed(key).unwrap();
-    assert_eq!(turned, forge.ring().placed(Time::from_ms(60_000)).unwrap());
+    let want = forge
+        .ring()
+        .placed_for(mw_ring::RingShape::standard(), Time::from_ms(60_000))
+        .unwrap();
+    assert_eq!(turned, want);
 
     // 重连后再来一份：只有不同的格子算改动。
     let on = BlockPos::new(3, 0, 3);
