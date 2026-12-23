@@ -149,6 +149,12 @@ impl AuthorityState {
         self.player_pose(id).map(|p| p.feet)
     }
 
+    /// 在场玩家的脚底位置，刚入场还没走过一步的也算。位置是服务端放下的落点，只给重生用。
+    pub(super) fn joined_feet(&self, id: PlayerId) -> Option<[f64; 3]> {
+        let entry = self.presence.0.get(&id)?;
+        self.live(id, entry).then(|| self.pose_now(id, entry).feet)
+    }
+
     /// 仅使用通过服务端校验且活跃租约上的相对速度。
     pub(super) fn player_rel_vel(&self, id: PlayerId) -> [f32; 3] {
         self.presence
