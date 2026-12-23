@@ -62,7 +62,6 @@ impl Wildlife {
         for pos in outside {
             self.unload(pos);
         }
-        self.tend_villagers();
         Ok(())
     }
 

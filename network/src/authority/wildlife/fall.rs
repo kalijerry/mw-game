@@ -68,6 +68,7 @@ impl AuthorityState {
             husbandry.graze(&mut self.wildlife, &fenced, round);
         }
         let tick_ms = u64::from(self.world.tick_ms());
+        self.wildlife.tend_villagers(&cells, tick_ms, sim.as_ref());
         self.wildlife.fall(&cells, tick_ms, sim.as_ref());
         self.step_adrift()
     }

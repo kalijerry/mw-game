@@ -8,7 +8,7 @@ use super::layout::{layout, CardPlace};
 use super::names::{fluid_color, fluid_name, station_name};
 use super::{Card, Cell, Page};
 use crate::draw::{Align, Color, DrawList, Rect};
-use crate::inventory_screen::fill::FillState;
+use crate::inventory_screen::fill::FillPreview;
 use crate::pixel::{arrow, raised, sunken, ART, RAISED, SUNKEN};
 use crate::theme::*;
 use crate::widgets::{button_state, count_label, durability_bar, ButtonState};
@@ -164,7 +164,7 @@ pub(crate) fn draw(
     area: Rect,
     page: &Page,
     tier: Option<u8>,
-    fill: &[Option<FillState>],
+    fill: &[Option<FillPreview>],
     bookmarks: &BookmarkStore,
     can_forward: bool,
     pointer: (f32, f32),
@@ -202,8 +202,8 @@ pub(crate) fn draw(
     step_row(out, l.pager, &number, false, pointer);
     for (i, (place, card)) in l.cards.iter().zip(&page.cards).enumerate() {
         recipe_card(out, reg, place, card, bookmarks, pointer);
-        if let Some(Some(state)) = fill.get(i) {
-            draw_plus(out, place.plus, *state, pointer);
+        if let Some(Some(preview)) = fill.get(i) {
+            draw_plus(out, place.plus, preview.state, pointer);
         }
     }
 }
