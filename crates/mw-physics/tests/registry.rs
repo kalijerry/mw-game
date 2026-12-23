@@ -185,3 +185,27 @@ fn two_registered_floor_tiles_slide_2_and_4_blocks_and_swap_by_data_only() {
     assert!((d2_a - 4.0).abs() <= 0.05, "d2_a={d2_a}");
     assert!((d2_b - 2.0).abs() <= 0.05, "d2_b={d2_b}");
 }
+
+#[test]
+fn material_order_change_and_pack_removal_resolve_by_stable_name() {
+    let (slick, grip) = (mat("sample:slick"), mat("sample:grip"));
+    let build = |order: [(&MaterialId, MaterialDef); 2]| {
+        let mut b = PhysicsRegistryBuilder::with_defaults();
+        for (id, d) in order {
+            b.register_material(id.clone(), d, "sample_pack").unwrap();
+        }
+        b.freeze().unwrap()
+    };
+    let (low, high) = (def(0.08, 0.04, 0.0), def(0.95, 0.85, 0.0));
+    let first = build([(&slick, low), (&grip, high)]);
+    let swapped = build([(&grip, high), (&slick, low)]);
+    assert_eq!(first.material(&slick), swapped.material(&slick));
+    assert_eq!(first.material(&grip), swapped.material(&grip));
+
+    let base_only = PhysicsRegistryBuilder::with_defaults().freeze().unwrap();
+    assert!(base_only.material(&slick).is_none());
+    assert_eq!(
+        base_only.material_or_default(&slick),
+        base_only.material(&mat("base:plain")).unwrap()
+    );
+}
