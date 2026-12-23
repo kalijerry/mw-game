@@ -62,6 +62,11 @@ pub(crate) fn solar(game: &mut VoxelGame) -> Result<(), String> {
     campus(game, "solar", [26, 1])
 }
 
+/// 面板厂区：站在厂前路上，前面是面板厂房的玻璃墙和横幅大屏，身后是弧形巨幕。
+pub(crate) fn display(game: &mut VoxelGame) -> Result<(), String> {
+    campus(game, "display", [26, 1])
+}
+
 /// 搭好一整座厂区并开工，让玩家站到地面上的 `x`、`z`。
 fn campus(game: &mut VoxelGame, slug: &str, [x, z]: [i32; 2]) -> Result<(), String> {
     mw_showcase::campus::raise(game, slug)?;

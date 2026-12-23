@@ -33,7 +33,7 @@ macro_rules! drawing {
     };
 }
 
-static DRAWINGS: [Drawing; 11] = [
+static DRAWINGS: [Drawing; 13] = [
     drawing!("car_press_hall"),
     drawing!("car_body_hall"),
     drawing!("car_paint_hall"),
@@ -45,6 +45,8 @@ static DRAWINGS: [Drawing; 11] = [
     drawing!("water_hall"),
     drawing!("solar_shop"),
     drawing!("solar_hall"),
+    drawing!("display_shop"),
+    drawing!("display_hall"),
 ];
 
 /// 数据文件画的一张图纸。
@@ -91,6 +93,15 @@ const SOLAR: &str = "plant_terminal_solar";
 pub(super) const SOLAR_SHOP: HallPrint = drawn("solar_shop", SOLAR, [12, 1, 34], [30, 14, 36]);
 /// 光伏厂房：常规片和高效片两条线，共用铸锭、切片和扩散。
 pub(super) const SOLAR_HALL: HallPrint = drawn("solar_hall", SOLAR, [28, 1, 60], [68, 17, 62]);
+
+const DISPLAY: &str = "plant_terminal_display";
+
+/// 面板车间：液晶屏每道工序一台，起步用。
+pub(super) const DISPLAY_SHOP: HallPrint =
+    drawn("display_shop", DISPLAY, [21, 1, 42], [48, 14, 44]);
+/// 面板厂房：液晶屏和自发光屏两条线，共用镀膜、曝光和刻蚀。
+pub(super) const DISPLAY_HALL: HallPrint =
+    drawn("display_hall", DISPLAY, [65, 1, 100], [136, 19, 102]);
 
 /// 某张图纸的数据；不是画出来的返回 `None`。
 pub(super) fn layout_of(id: &str) -> Option<&'static Layout> {

@@ -18,7 +18,7 @@ pub fn register_block(registry: &mut Registry) -> Result<(), String> {
     Ok(())
 }
 
-/// 两个方块的放置物品与暂定配方（待平衡）。
+/// 两个方块的放置物品与暂定配方（待平衡）。指挥台另可用面板厂的液晶显示屏做，省掉电路板和玻璃。
 pub fn append_item(catalog: &mut Catalog) -> Result<(), DataError> {
     let items = r#"{"items": [{"key": "command_post", "name": "指挥台", "category": "device",
         "max_stack": 16, "color": 3170224},
@@ -30,5 +30,13 @@ pub fn append_item(catalog: &mut Catalog) -> Result<(), DataError> {
         {"id": "work_depot", "station": "workbench",
         "shape": ["PCP", "PBP", "PPP"], "key": {"P": "iron_plate", "C": "circuit", "B": "chest"},
         "output": {"item": "work_depot", "count": 1}}]}"#;
-    catalog.append(items, recipes)
+    catalog.append(items, recipes)?;
+    // 只装部分内容时没有面板厂的屏幕，这条就不加。
+    if !catalog.has_item("display_panel") {
+        return Ok(());
+    }
+    let panel = r#"{"recipes": [{"id": "command_post_panel", "station": "assembler", "time_ms": 4000, "energy": 80,
+        "inputs": [{"item": "display_panel", "count": 2}, {"item": "plate_aluminum", "count": 2}],
+        "output": {"item": "command_post", "count": 1}}]}"#;
+    catalog.append(r#"{"items": []}"#, panel)
 }
