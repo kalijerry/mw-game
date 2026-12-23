@@ -146,6 +146,12 @@ impl VoxelGame {
             let (own, held) = (survival.as_deref_mut(), (held, hand));
             placed = self.join_line(&mut out.action, out.target, held, own, fx.notices);
         }
+        #[cfg(feature = "farm")]
+        let used_actor = used_actor
+            || (placed.is_none() && {
+                let mut io = fx.io(survival.as_deref_mut());
+                self.try_plant_on_place(&input, out.action, out.target, &mut io)
+            });
         if !used_actor && placed.is_none() {
             placed = self.place_block(
                 out.action,
@@ -170,6 +176,7 @@ impl VoxelGame {
             },
         );
         self.times.lap("edit");
+        self.step_dwell(dt_ms);
         let update = self.stream_around(&out.camera);
         self.times.lap("streamer");
         let events = self.dim.streamer.world_mut().drain_events();
@@ -231,6 +238,7 @@ impl VoxelGame {
             .finish_actions(results, survival.as_deref_mut(), &mut notices)
             .or(placed);
         self.settle_damage(pending_damage);
+        self.drain_armor_wear(survival.as_deref_mut());
         self.advance_environment();
         let (autosave_due, save_notices) = self.tick_saving(update.evicted, dt);
         self.times.lap("save");

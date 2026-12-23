@@ -33,6 +33,6 @@ fn stall_code(why: Stall) -> u8 {
         Stall::OutputBlocked => 19,
         Stall::TurnedOff => 20,
         Stall::NoCoolant => 21,
-        Stall::MissingPart(_) => 23,
+        Stall::MissingPart(_) => 27,
     }
 }

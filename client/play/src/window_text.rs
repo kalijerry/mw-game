@@ -46,7 +46,11 @@ fn idle_text(w: &MachineWindow, item: &dyn Fn(&str) -> String) -> String {
         20 => crate::i18n::tr("play.factory.plant.turned_off"),
         21 => crate::i18n::tr("play.factory.plant.no_coolant"),
         22 => crate::i18n::tr("play.factory.plant.standby"),
-        23 => missing_part_text(&w.reason_item, item),
+        23 => crate::i18n::tr("play.factory.rig.no_control"),
+        24 => crate::i18n::tr("play.factory.rig.no_power"),
+        25 => crate::i18n::tr("play.factory.rig.no_loader"),
+        26 => crate::i18n::tr("play.factory.rig.off"),
+        27 => missing_part_text(&w.reason_item, item),
         _ => crate::i18n::tr("play.factory.block.no_recipe"),
     }
 }

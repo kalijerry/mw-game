@@ -48,7 +48,7 @@ fn a_missing_cylinder_stops_the_turbine_until_it_is_back() {
     assert_eq!((s.buffered(), s.tanks(&INLETS)), (0, 32_000));
     assert_eq!(status(&s, GRAND), missing(PlantPart::TurbineLp));
     let window = s.state.machine_window(GRAND, 0).unwrap();
-    assert_eq!(window.reason, 23);
+    assert_eq!(window.reason, 27);
     assert_eq!(window.reason_item, format!("base:{name}@-35 24 8"));
     // 换成外壳也一样算缺。
     set(&mut s, LP, Some("shell_t6"));
