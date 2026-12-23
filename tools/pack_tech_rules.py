@@ -141,6 +141,7 @@ drawer_slim_2 | timber carved press gold
 drawer_slim_4 | timber carved grid gold
 drawer_trim | timber shell bricks gold
 dye_vat | timber carved bucket violet
+earth_kiln | brass machine flame amber
 endgame_overview_screen | hull machine screen gold
 energy_port|(star_forge|resolver|particle_array)_energy_port | hull port bolt amber
 enrich_table | stone table crystal violet
@@ -183,6 +184,7 @@ fusion_magnet | hull port magnet glow
 (gas|semifluid|hot_medium)_generator|generator | pearl machine bolt amber
 geothermal_.* | brass port heat crystal
 grain_bin | timber carved seed gold
+grain_mill | stone carved ring steel
 grid_diode | hull port diode amber
 grid_label|tier_plaque | hull machine tag amber
 grid_meter|readout_plate|reservoir_gauge|fluid_gauge | hull machine gauge amber

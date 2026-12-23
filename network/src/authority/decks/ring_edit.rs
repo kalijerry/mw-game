@@ -151,6 +151,8 @@ impl Decks {
         self.running.touch(key);
         self.rings.remove(&key);
         self.owners.remove(&key);
+        self.vacuum.remove(&key);
+        self.legacy.players.remove(&key);
         self.packed.remove(&key);
         self.ring_logs.remove(&key);
         self.logged.remove(&key);
