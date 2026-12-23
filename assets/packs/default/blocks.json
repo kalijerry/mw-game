@@ -46257,7 +46257,6 @@
       "faces": {
         "all": "target"
       },
-      "feature": "factory",
       "model": "faces",
       "parts": {
         "boxes": [

@@ -97,6 +97,5 @@
 
 | 编号 | 条目 | 状态 | 说明 |
 | --- | --- | --- | --- |
-| X01 | `base:bow`、`base:arrow_{flint,bronze,steel}` | 首版不做 | 玩家远程武器设计稿未采纳 |
 | X02 | `base:saw_bench`、`base:shape_{cylinder_half,arch,octagon}`、`base:micro_chisel`、`base:micro_tile` | 首版不做 | 设计稿明确首版不做，微型方块需先有存档与渲染的决策记录 |
 | X03 | `base:banner_{color8}`、`base:team_banner` | 首版不做 | 装饰以地毯与展示框代替，队伍用队伍面板 |

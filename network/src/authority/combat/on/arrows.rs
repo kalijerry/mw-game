@@ -187,7 +187,12 @@ impl AuthorityState {
     fn land_arrow(&mut self, flight: &Flight, end: ShotEnd) -> Result<()> {
         let id = match end {
             ShotEnd::Target { id, .. } => id,
-            ShotEnd::Block { at_mm, .. } => {
+            ShotEnd::Block { cell, at_mm } => {
+                // 射中靶块：接通信号，把累计次数告诉射手。
+                if let Some(hits) = self.circuit.site_mut().strike(cell) {
+                    let text = format!("靶块中箭，累计 {hits} 次");
+                    self.chat.tell(PlayerId(flight.arrow.owner), text)?;
+                }
                 let item = arrow_item(flight.arrow.tier).to_owned();
                 if let Some(item) = table_index(self, &ResKey::plain(item)) {
                     self.land_spoil(at_mm.map(|v| v.div_euclid(1_000)), item, 1)?;
