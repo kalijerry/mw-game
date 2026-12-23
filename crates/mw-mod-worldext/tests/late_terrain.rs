@@ -1,7 +1,7 @@
 //! 后期地形阶段只进扩展档的本土区域；旧档本土与其他区域的生成保持不变。
 
 use mw_mod_worldext::{Generators, EXTENDED, LEGACY};
-use mw_world::{BlockRegistry, ChunkPos};
+use mw_world::{BlockRegistry, ChunkPos, Coord};
 
 const SEED: i64 = 9;
 
@@ -93,9 +93,9 @@ fn extended_home_generates_the_new_blocks_and_stays_repeatable() {
                         .any(|(dx, dz)| (home.height.surface(SEED, x + dx, z + dz) - h).abs() >= 3);
                 if steep {
                     let (cx, cy, cz) = (
-                        x.div_euclid(16) as i32,
-                        h.div_euclid(16) as i32,
-                        z.div_euclid(16) as i32,
+                        x.div_euclid(16) as Coord,
+                        h.div_euclid(16) as Coord,
+                        z.div_euclid(16) as Coord,
                     );
                     for dy in -1..=1 {
                         scan(ChunkPos::new(cx, cy + dy, cz), &mut seen);
