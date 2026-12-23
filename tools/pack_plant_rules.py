@@ -8,12 +8,16 @@ plant_filter | hull port filter violet
 plant_control | hull control chip teal
 plant_power | hull machine chip amber
 plant_loader | hull control crane amber
+plant_furnace | hull machine heat copper
+plant_cooler | hull port wind steel
+plant_pump | hull port drop teal
 plant_terminal_wafer|wafer_stepper | hull machine wafer glow
 wafer_saw | pearl machine saw steel
 plant_terminal_steel | hull machine heat copper
 plant_terminal_battery | hull machine chip teal
 battery_mixer | hull port drop violet
 battery_coater | hull control press amber
+battery_dryer | hull control heat amber
 battery_calender | hull control press teal
 battery_slitter | hull machine saw teal
 battery_winder | hull control orbit copper

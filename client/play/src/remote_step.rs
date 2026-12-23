@@ -52,6 +52,12 @@ impl VoxelGame {
         let own = survival.as_deref_mut();
         let mut out = self.walk(&input, dt, now_ms, (held, hand), own, &mut notes);
         self.aim_at_home(&mut out);
+        // 选区权杖点掉的这一下，不再挖、放、开窗。
+        if self.step_sculpt_tool(&input, &mut out, &mut notes) {
+            out.action = None;
+            input.use_pressed = false;
+            input.use_held = false;
+        }
         let mut pre_break = None;
         if let MiningEvent::Break(cell) = out.mining {
             let p = BlockPos::new(cell.x, cell.y, cell.z);
@@ -122,6 +128,8 @@ impl VoxelGame {
         let used = used || self.pick_remote_card(out.action, survival.as_deref());
         let used =
             used || self.pick_remote_tool(input.use_pressed, out.target, survival.as_deref());
+        let used =
+            used || self.pick_remote_compass(input.use_pressed, out.action, survival.as_deref());
         // 农活认手持物和方块，做了就不再放置或开窗；按住扫过的格和潜行的周围八格一并做。
         #[cfg(feature = "farm")]
         let used = used || self.pick_remote_farm(&input, &mut out, survival.as_deref());
