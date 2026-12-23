@@ -131,6 +131,7 @@ pub(crate) fn build_hooks() -> Vec<Hook<PlayState>> {
             },
             f.dt,
             f.eye,
+            f.physics.gravity(),
             f.sim_range,
             f.survival.as_mut(),
         );

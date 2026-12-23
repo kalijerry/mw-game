@@ -2,8 +2,6 @@
 // 沿两条切线各往两边找最高的遮挡，再按余弦加权积分。只管一格多的范围，更大的由光追和格子的天光管。
 
 const CONTACT_REACH = 1.4; // 最远看多少格
-const CONTACT_SLICES = 2;
-const CONTACT_STEPS = 4;
 const CONTACT_WIDE = 0.12; // 贴着镜头时，最多看画面高度的几成
 
 fn contact(to: vec3<f32>, v: vec3<f32>, n: vec3<f32>, ahead: f32, at: vec2<f32>) -> f32 {

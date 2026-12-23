@@ -1,0 +1,97 @@
+//! 本地宿主里房主的 `/forceload`：四种子命令、存盘重开仍在、没开作弊时拒绝（#3342）。
+
+use mw_items::{ItemRegistry, PlayerInv};
+use mw_net_glue::Headless;
+use mw_play::VoxelGame;
+use mw_stream::StreamConfig;
+use std::{path::Path, sync::Arc, time::Duration, time::Instant};
+
+struct Host {
+    net: Headless,
+    game: VoxelGame,
+    items: Arc<ItemRegistry>,
+    inv: PlayerInv,
+}
+
+fn cfg() -> StreamConfig {
+    StreamConfig {
+        radius_h: 2,
+        radius_v: 2,
+        threads: 2,
+        ..Default::default()
+    }
+}
+
+impl Host {
+    fn open(dir: &Path, cheats: bool) -> Self {
+        let (net, game) = Headless::open(dir, cfg(), cheats).unwrap();
+        let items = game.shared_catalog().0;
+        let mut inv = PlayerInv::new();
+        inv.sync(&items);
+        let mut host = Self {
+            net,
+            game,
+            items,
+            inv,
+        };
+        host.until("放人进场", |h| h.game.remote_ready());
+        host
+    }
+
+    fn until(&mut self, what: &str, done: impl Fn(&Self) -> bool) {
+        let deadline = Instant::now() + Duration::from_secs(60);
+        while !done(self) {
+            assert!(Instant::now() < deadline, "等待超时：{what}");
+            self.net.receive(&mut self.game, &self.items, &mut self.inv);
+            self.net.send(&mut self.game, 0.05);
+            self.net.tick().unwrap();
+            std::thread::sleep(Duration::from_millis(2));
+        }
+    }
+
+    fn command(&mut self, line: &str) -> (bool, String) {
+        self.net.replies.clear();
+        self.net.server_command(line.to_owned());
+        self.until(line, |h| !h.net.replies.is_empty());
+        self.net.replies.remove(0)
+    }
+}
+
+fn new_world(dir: &Path) {
+    VoxelGame::open(Some(dir.to_owned()), 123, cfg())
+        .unwrap()
+        .save()
+        .unwrap();
+}
+
+#[test]
+fn the_host_keeps_chunks_loaded_across_a_reopen() {
+    let tmp = tempfile::tempdir().unwrap();
+    let dir = tmp.path().join("world");
+    new_world(&dir);
+    let mut host = Host::open(&dir, true);
+    let (ok, said) = host.command("/forceload add 40 4 40 0 1");
+    assert!(ok, "{said}");
+    let (ok, hit) = host.command("/forceload query 40 4 40");
+    assert!(ok && hit.contains('#'), "{hit}");
+    host.net.save(&dir).unwrap();
+    drop(host);
+
+    let mut host = Host::open(&dir, true);
+    let (ok, list) = host.command("/forceload list");
+    assert!(ok && list.contains("40"), "{list}");
+    let (ok, said) = host.command("/forceload remove all");
+    assert!(ok, "{said}");
+    let (ok, miss) = host.command("/forceload query 40 4 40");
+    assert!(ok && !miss.contains('#'), "{miss}");
+}
+
+#[test]
+fn without_cheats_the_command_is_refused() {
+    let tmp = tempfile::tempdir().unwrap();
+    let dir = tmp.path().join("world");
+    new_world(&dir);
+    let mut host = Host::open(&dir, false);
+    let (ok, said) = host.command("/forceload add 40 4 40");
+    assert!(!ok, "{said}");
+}
