@@ -188,7 +188,7 @@ impl AuthorityService {
             let scenes = sync.context("sync unavailable")?.high_water(player)?;
             bytes.extend(scenes.0.to_le_bytes());
             bytes.extend(self.instance);
-            bytes.extend(self.grants.view_radius());
+            bytes.extend(self.grants.view_of(player));
             FarLand::encode(self.land, &mut bytes);
             self.dims.current(player).encode_into(&mut bytes);
             bytes.push(self.grants.sim_distance());

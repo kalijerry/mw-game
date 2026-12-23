@@ -24,18 +24,33 @@ impl Ui {
         if let UiEvent::Tick { dt } = *ev {
             self.rail.tick(dt);
         }
-        if let Some(flow) = self.flow.as_mut() {
+        if self.flow.is_some() {
+            let vault_pool = match &self.screen {
+                crate::ui::Screen::Vault(v) => Some(v.ingredient_pool(data.items, player)),
+                _ => None,
+            };
+            let pool = vault_pool
+                .clone()
+                .unwrap_or_else(|| mw_items::bom::IngredientPool::from_player(data.items, player));
+            let flow = self.flow.as_mut().unwrap();
+            flow.set_pool(vault_pool);
+            flow.refresh_dispatch_count(data.items, &pool);
             let close = flow.event(&crate::ui_dock::flow_event(ev), &player.inv);
             let chain_req = flow.take_chain_request();
+            let dispatch_req = flow.take_dispatch_request(data.items, &pool);
             self.sounds.extend(flow.take_sounds());
             if close {
                 self.flow = None;
+            }
+            if let Some(plan) = dispatch_req {
+                return vec![Self::dispatch_plan_action(&plan)];
             }
             if let Some((key, count, mode, reuse_held)) = chain_req {
                 return self.trigger_flow_chain(&key, count, mode, reuse_held, data, player);
             }
             return vec![];
         }
+        self.sync_vault_dispatch(data, player);
         if let Some(mut dlg) = self.rail.preset.take() {
             let scoped = self.scope.cached_recipes(data.recipes, &self.dock.cache);
             let sd = Data {
@@ -179,7 +194,12 @@ impl Ui {
     ) {
         if let Some(flow) = &self.flow {
             out.set_look(self.settings.look());
-            flow.draw(data.items, &player.inv, out);
+            if let crate::ui::Screen::Vault(v) = &self.screen {
+                let pool = v.ingredient_pool(data.items, player);
+                flow.draw_with_pool(data.items, &pool, out);
+            } else {
+                flow.draw(data.items, &player.inv, out);
+            }
             return;
         }
         self.shifted_screen(data, player, machine, out);

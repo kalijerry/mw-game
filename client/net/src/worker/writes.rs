@@ -219,7 +219,12 @@ impl Worker {
         }
         // 重生：位置由服务端定。回执之后取回权威位置，按入场处理（暂停上报、等碰撞区块）。
         if matches!(cmd, AuthorityCommand::Respawn) {
+            let before = self.client.scope();
             match self.client.fetch_spawn(self.cfg.mode).await {
+                // 死在别的维度时服务端顺手换回床所在的维度或主维度。
+                Ok(spawn) if spawn.scope != before => {
+                    self.dimension_changed(spawn.scope, spawn.feet)
+                }
                 Ok(spawn) => self.install_spawn(spawn.feet),
                 Err(e) => self.enter_reconnect(e.to_string()),
             }

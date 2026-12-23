@@ -144,21 +144,6 @@ impl Loose {
             .spawn_in(loc, start, vel, stack.item.0, stack.count, 1.6);
     }
 
-    /// 玩家在指定空间/参考系内从眼睛位置朝视线方向丢出一堆物品。
-    pub(crate) fn throw_in(
-        &mut self,
-        loc: DropLocation,
-        eye: DVec3,
-        forward: Vec3,
-        stack: ItemStack,
-    ) {
-        let mut start = (eye + (forward * 0.4).as_dvec3()).to_array();
-        start[1] -= 0.2;
-        let mut vel = (forward * 5.0).to_array();
-        vel[1] += 1.5;
-        self.throw_in_with_vel(loc, start, vel, stack);
-    }
-
     /// 每帧：推进普通世界掉落物理，近处的普通世界掉落被吸向玩家。
     ///
     /// 附着空间内的掉落物不会在此被普通世界地形或重力误推。

@@ -4,7 +4,8 @@
 //! 生物取自游戏当前的实例表（联机时就是服务端已经发来的那些），玩家由窗口循环从
 //! 联机可见名单填，这里不向服务端多要数据。上下差太远的不画，免得地底洞里的敌怪叠在地表上。
 
-use egui::{Color32, Painter, Pos2, Rect, Stroke};
+use super::map_view::MapView;
+use egui::{Color32, Painter, Stroke};
 use mw_play::VoxelGame;
 use mw_ui::settings::{MapMark, MapMarks};
 
@@ -67,23 +68,22 @@ impl Dots {
         );
     }
 
-    /// 画进 `rect`。`place` 把世界的 `(x, z)` 换成屏幕点。
-    pub fn draw(&self, p: &Painter, rect: Rect, y: f64, place: impl Fn(f64, f64) -> Pos2) {
-        let inside = rect.shrink(DOT);
+    /// 按投影 `view` 画到一张地图上。
+    pub fn draw(&self, p: &Painter, view: &MapView) {
         let shown = self.creatures.iter().filter(|c| self.show.shows(c.1));
         for &([x, z], kind) in shown {
-            let c = place(x, z);
-            if inside.contains(c) {
+            let c = view.place(x, z);
+            if view.visible(c, DOT) {
                 p.circle(c, DOT, color_of(kind), Stroke::new(1_f32, Color32::BLACK));
             }
         }
         for dot in self
             .players
             .iter()
-            .filter(|d| (d.feet[1] - y).abs() <= BAND)
+            .filter(|d| (d.feet[1] - view.y).abs() <= BAND)
         {
-            let c = place(dot.feet[0], dot.feet[2]);
-            if inside.contains(c) {
+            let c = view.place(dot.feet[0], dot.feet[2]);
+            if view.visible(c, DOT) {
                 super::map_draw::arrow_of(p, c, dot.yaw, 6., color_of(MapMark::Player));
             }
         }
@@ -92,7 +92,7 @@ impl Dots {
 
 #[cfg(test)]
 mod tests {
-    use super::super::tests::rig;
+    use super::super::tests_singleplayer::rig;
     use super::*;
 
     #[test]

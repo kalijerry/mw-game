@@ -59,6 +59,8 @@ pub struct Trial {
 enum Scene {
     /// 在超平坦地面上搭。
     Flat(fn(&mut VoxelGame) -> Result<(), String>),
+    /// 经本地服务器搭一座会运转的样板厂房；进场站在相对厂房西北下角的这一格。
+    Hall(&'static str, [i32; 3]),
     /// 经本地服务器在超平坦地面上搭。
     Hosted(hosted::Hosted),
     /// 用光影验收景观。
@@ -75,7 +77,7 @@ impl Trial {
     pub fn view(&self) -> Option<View> {
         match self.scene {
             Scene::Vista(vista) => Some(vista.view()),
-            Scene::Flat(_) | Scene::Hosted(_) => None,
+            Scene::Flat(_) | Scene::Hosted(_) | Scene::Hall(..) => None,
         }
     }
 

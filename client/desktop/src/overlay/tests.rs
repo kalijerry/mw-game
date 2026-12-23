@@ -5,14 +5,52 @@ use mw_chat::{parse, Submitted};
 use mw_play::VoxelGame;
 use mw_stream::StreamConfig;
 use mw_ui::Settings;
+use mw_world::{BlockRegistry, Chunk, ChunkPos, ChunkSource, LocalPos};
+use std::sync::Arc;
+struct Pending;
+
+impl ChunkSource for Pending {
+    fn generate(&self, _: ChunkPos) -> Chunk {
+        unreachable!("区块由测试装入")
+    }
+    fn try_generate(&self, _: ChunkPos) -> Option<Chunk> {
+        None
+    }
+    fn deferred(&self) -> bool {
+        true
+    }
+}
+
+/// 联机局，装进脚下一圈带石头地面的区块：界面层的测试不用开世界。
 pub(super) fn rig() -> (Overlay, VoxelGame, GameUi) {
     let cfg = StreamConfig {
         radius_h: 2,
         radius_v: 1,
-        threads: 2,
+        threads: 1,
         ..StreamConfig::default()
     };
-    let game = VoxelGame::new(7, cfg).unwrap();
+    let mut game = VoxelGame::open_remote(
+        &Default::default(),
+        Arc::new(Pending),
+        glam::Vec3::ZERO,
+        cfg,
+        Default::default(),
+    )
+    .unwrap();
+    let stone = game.registry().lookup("base:stone").unwrap();
+    game.apply_remote_spawn([8.5, 2.0, 8.5]);
+    for cx in -1..=1 {
+        for cz in -1..=1 {
+            let mut floor = Chunk::default();
+            for x in 0..16 {
+                for z in 0..16 {
+                    floor.set(LocalPos::new(x, 0, z), stone);
+                }
+            }
+            game.apply_remote_chunk(ChunkPos::new(cx, 0, cz), floor);
+            game.apply_remote_chunk(ChunkPos::new(cx, 1, cz), Chunk::default());
+        }
+    }
     let ui = GameUi::new(Settings::default()).unwrap();
     (Overlay::new(None), game, ui)
 }
@@ -69,57 +107,6 @@ fn gamemode_give_clear_and_fly_follow_the_mode() {
     assert!(!g.player().body.can_fly && !g.flying());
     say(&mut o, &mut g, &mut u, "/cheats on");
     assert!(g.player().body.can_fly, "作弊开着，生存模式也许飞行");
-}
-
-#[test]
-fn tp_home_waypoints_speed_time_and_info() {
-    let (mut o, mut g, mut u) = rig();
-    assert!(say(&mut o, &mut g, &mut u, "/home").contains("/sethome"));
-    say(&mut o, &mut g, &mut u, "/sethome");
-    assert!(o.waypoints.home.is_some());
-    for line in [
-        "/tp 10 70 20",
-        "/time set midnight",
-        "/speed 3",
-        "/weather rain",
-    ] {
-        assert!(
-            say(&mut o, &mut g, &mut u, line).contains("/cheats on"),
-            "{line}"
-        );
-    }
-    assert!(!g.teleporting() && g.speed_scale() == 1.0);
-    let help = say(&mut o, &mut g, &mut u, "/help");
-    assert!(help.contains("/pos") && !help.contains("/gamemode") && !help.contains("/tp"));
-    assert!(say(&mut o, &mut g, &mut u, "/help tp").contains("没有命令"));
-    o.chat.restrict_privileged = true;
-    o.chat.open("/ti");
-    assert!(o.chat.key(mw_chat::ChatKey::Tab).is_none());
-    assert_eq!(o.chat.line.text(), "/ti", "受限时补全不列出 /time");
-    o.chat.restrict_privileged = false;
-    say(&mut o, &mut g, &mut u, "/cheats on");
-    say(&mut o, &mut g, &mut u, "/tp 10 70 20");
-    assert!(g.teleporting());
-    say(&mut o, &mut g, &mut u, "/waypoint add Iron Cave");
-    assert!(o.waypoints.find("iron cave").is_some());
-    assert!(say(&mut o, &mut g, &mut u, "/wp list").contains("Iron Cave"));
-    assert!(say(&mut o, &mut g, &mut u, "/tp nowhere").contains("没有"));
-    say(&mut o, &mut g, &mut u, "/tp Iron Cave");
-    assert!(say(&mut o, &mut g, &mut u, "/waypoint remove iron cave").contains("已删除"));
-    say(&mut o, &mut g, &mut u, "/speed 3");
-    assert_eq!(g.speed_scale(), 3.0);
-    say(&mut o, &mut g, &mut u, "/time set midnight");
-    assert_eq!(o.clock.text(), "00:00");
-    assert!(say(&mut o, &mut g, &mut u, "/time query").contains("夜晚"));
-    assert!(say(&mut o, &mut g, &mut u, "/seed").contains('7'));
-    assert!(say(&mut o, &mut g, &mut u, "/pos").contains("位置"));
-    assert!(say(&mut o, &mut g, &mut u, "/spawn").contains("已传送"));
-    assert!(say(&mut o, &mut g, &mut u, "/bogus").contains("未知命令"));
-    assert!(say(&mut o, &mut g, &mut u, "/help tp").contains("/tp"));
-    o.submit(Submitted::Say("hi".into()), &mut g, &mut u);
-    assert!(o.chat.log.recent(1, 0)[0].text.contains("hi"));
-    say(&mut o, &mut g, &mut u, "/clearchat");
-    assert!(o.chat.log.is_empty());
 }
 
 fn frame(o: &Overlay, ctx: &egui::Context) -> usize {
