@@ -39,6 +39,10 @@ const LAMP_IN_GLOOM = 3.;
 const SHADE_BLUE = vec3(1.25, 1.42, 1.95);
 // 晨霭里直射光另乘的金色。
 const DAWN_GOLD = vec3(1.55, 1.36, 0.98);
+// 云洞照亮草坡时，草地把这几成日光反到旁边竖着的面上，带着泥和草的暖色。
+const SLOPE_BOUNCE = vec3(0.105, 0.095, 0.060);
+// 天边烧红时四面都是红霞，背阴处的光乘上它。
+const RUDDY_SHADE = vec3(2.0, 1.7, 1.5);
 // 太阳低又全阴时，草坪的底色乘上它。
 const LAWN_LIFT = vec3(0.9, 1.5, 1.3);
 
@@ -105,7 +109,9 @@ fn gleaming(v: vec3<f32>) -> f32 {
         + (sky * lit.x * lit.x * (1. - traced.a) + traced.rgb * tilt) * ao;
     // 晨霭里直射光是金的，背阴处只剩蓝天照着，偏冷；两边一冷一暖，影子才看得出来。
     let dawn = smoothstep(0.0010, 0.0035, day.haze.x) * day.haze.w * (1. - day.cloud.w) * (1. - day.haze.z) * smoothstep(0.2, 0.4, g.sun.y);
-    let room = lit_room * mix(vec3(1.), SHADE_BLUE, dawn);
+    let bounce = day.cloud.w * (1. - under_clouds()) * lit.x * lit.x * (1. - abs(face.y)) * ao;
+    let room = lit_room * mix(vec3(1.), SHADE_BLUE, dawn) * mix(vec3(1.), RUDDY_SHADE, burning())
+        + day.main_light.rgb * ground_shade(world) * SLOPE_BOUNCE * bounce;
     let around = room - (lamp_light(lit.y) - lamps.rest) * ao;
     var c = material_ambient(skin, v, around, mirrored(skin, face, to, v, lit, ao, room));
     // 天光传不到的地方太阳也照不到，阴影图之外靠它挡住漏光。
