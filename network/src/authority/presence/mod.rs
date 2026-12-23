@@ -2,6 +2,7 @@
 mod aboard;
 mod adopt;
 mod apply;
+mod fall;
 mod held;
 mod lift;
 mod logout;

@@ -32,6 +32,7 @@ pub(super) struct Walk {
     settled: u64,
     /// 从什么时候起在等客户端的挖放落定。
     waiting: Option<u64>,
+    pub(super) fall: super::fall::Fall,
 }
 
 impl Walk {
@@ -164,7 +165,9 @@ impl AuthorityState {
             };
             p.walk.settled = step.sequence;
             p.walk.waiting = None;
+            let from = self.presence.0[&id].pose.feet;
             self.adopt(id, accepted, at);
+            self.note_fall(id, ticket, from);
             moved = true;
         }
         moved
