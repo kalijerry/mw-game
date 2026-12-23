@@ -1,7 +1,7 @@
 //! 警报器接信号线：没拉拉杆不出声，拉下后有敌怪就提醒玩家，关掉后停。
 use super::motion::summon;
-use mw_net_glue::Stepper;
 use crate::world;
+use mw_net_glue::Stepper;
 
 #[test]
 fn a_powered_siren_warns_the_player_of_an_enemy() {
