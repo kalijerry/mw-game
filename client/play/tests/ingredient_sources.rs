@@ -71,7 +71,7 @@ const GIVEN: &[(&str, &str)] = &[
 ];
 
 /// 还没有来源的料：`(物品, 归谁补)`。
-const MISSING: &[(&str, &str)] = &[("plate_resin", "半导体厂用，缺压树脂板一步：厂区线")];
+const MISSING: &[(&str, &str)] = &[];
 
 fn add(
     recipes: &mut RecipeRegistry,
