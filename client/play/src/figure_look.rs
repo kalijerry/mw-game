@@ -58,7 +58,7 @@ impl VoxelGame {
         } else if short.starts_with("copper_") {
             ("base:copper_block", "base:player_smith_accent")
         } else if short.starts_with("heavy_iron_") {
-            ("base:plant_plate", "base:player_smith_coat")
+            ("base:plate_casing", "base:player_smith_coat")
         } else if short.starts_with("iron_") {
             ("base:iron_block", "base:player_suit_coat")
         } else {
