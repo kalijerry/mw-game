@@ -43,9 +43,9 @@ def warp(image, motion):
 
 
 def taps(color, jitter):
-    """每个输出像素周围 3×3 个实测样本及其到像素中心的距离平方。
+    """每个输入像素周围 3×3 个实测样本，及它们到四个输出子像素中心的距离平方。
 
-    输入像素 i 实际取样于 i+0.5-jitter。返回 (n,4,9,3,h,w) 与 (n,4,9,h,w)，
+    输入像素 i 实际取样于 i+0.5-jitter。返回 (n,3,9,h,w) 与 (n,4,9,h,w)，
     四个子像素按 pixel_shuffle 的顺序排列。
     """
     n, _, h, w = color.shape
@@ -56,13 +56,17 @@ def taps(color, jitter):
     )
     at = offsets[None, None] - jitter[:, None, None]
     distance = ((at - centers[None, :, None]) ** 2).sum(-1)
-    values = near.permute(0, 2, 1, 3, 4)[:, None].expand(-1, 4, -1, -1, -1, -1)
-    return values, distance[..., None, None].expand(-1, -1, -1, h, w)
+    return near, distance[..., None, None].expand(-1, -1, -1, h, w)
 
 
 def _shuffle(x):
     """(n,4,3,h,w) 按子像素排成两倍尺寸的 RGB。"""
     return F.pixel_shuffle(x.transpose(1, 2).flatten(1, 2), 2)
+
+
+def blend(near, weights):
+    """按子像素的 9 个权重混合样本，得到 (n,4,3,h,w)。"""
+    return torch.einsum("nckhw,nskhw->nschw", near, weights)
 
 
 def _block(a, b):
@@ -103,7 +107,7 @@ class Net(nn.Module):
         jitter = f["jitter"]
         values, distance = taps(color, jitter)
         prior = -2.5 * distance
-        spatial = _shuffle((values * prior.softmax(2)[:, :, :, None]).sum(2))
+        spatial = _shuffle(blend(values, prior.softmax(2)))
         h, w = depth.shape[-2:]
         if history is None:
             warped = spatial
@@ -132,9 +136,9 @@ class Net(nn.Module):
         up = lambda t, like: F.interpolate(t, size=like.shape[-2:], mode="nearest")
         x2 = self.merge2(torch.cat([x2, up(x3, x2)], 1))
         x1 = self.merge1(torch.cat([x1, up(x2, x1)], 1))
-        out = self.head(x1)
+        out = self.head(x1).float()
         kernel = (out[:, :36].view(n, 4, 9, h, w) + prior).softmax(2)
-        current = _shuffle((values * kernel[:, :, :, None]).sum(2))
+        current = _shuffle(blend(values, kernel))
         weights = out[:, 36:].view(n, self.kinds, 4, h, w)
         if history is None:
             weights = torch.cat([weights[:, :1] - 20, weights[:, 1:]], 1)

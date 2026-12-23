@@ -75,12 +75,12 @@ def main():
         videos.update({name: run(net, seq) for name, net in models.items()})
         for item in a.pred:
             name, folder = item.split("=", 1)
-            videos[name] = np.load(Path(folder) / f"{path.stem}.npy", allow_pickle=False)
-        table[path.stem] = {k: score(v, reference) for k, v in videos.items()}
-        print(path.stem, " ".join(f"{k} {v['psnr_db']:.2f}" for k, v in table[path.stem].items()), flush=True)
+            videos[name] = np.load(Path(folder) / f"{path.name.removesuffix(".npz")}.npy", allow_pickle=False)
+        table[path.name.removesuffix(".npz")] = {k: score(v, reference) for k, v in videos.items()}
+        print(path.name.removesuffix(".npz"), " ".join(f"{k} {v['psnr_db']:.2f}" for k, v in table[path.name.removesuffix(".npz")].items()), flush=True)
     names = list(next(iter(table.values())))
     mean = {
-        n: {k: float(np.mean([row[n][k] for row in table.values()])) for k in table[path.stem][n]}
+        n: {k: float(np.mean([row[n][k] for row in table.values()])) for k in table[path.name.removesuffix(".npz")][n]}
         for n in names
     }
     print(f"\n{'方法':12} PSNR↑   SSIM↑   时间误差↓  清晰度误差↓（{len(table)} 段平均）")

@@ -1,4 +1,4 @@
-"""读压缩后的训练序列（每段一个 npz），按与评测相同的映射送进网络。"""
+"""读压缩后的训练序列（每段一个目录，或一个 npz），按与评测相同的映射送进网络。"""
 
 from pathlib import Path
 
@@ -16,14 +16,20 @@ def shown(rgb, exposure):
 
 
 def load(path, keys=KEYS):
-    """整段读进内存。"""
+    """目录按内存映射读，整库放得下多少段由磁盘决定；npz 整段读进内存。"""
+    path = Path(path)
+    if path.is_dir():
+        # 写时复制的映射：从不写回，只是让 torch 接受。
+        return {k: torch.from_numpy(np.load(path / f"{k}.npy", mmap_mode="c")) for k in keys}
     with np.load(path) as f:
         return {k: torch.from_numpy(f[k]) for k in keys}
 
 
 def clips(root):
     """目录下所有序列，按名字排序，划分只由目录决定。"""
-    found = sorted(Path(root).glob("*.npz"))
+    found = sorted(
+        p for p in Path(root).iterdir() if p.suffix == ".npz" or (p.is_dir() and not p.suffix)
+    )
     if not found:
         raise ValueError(f"{root} 没有序列")
     return found

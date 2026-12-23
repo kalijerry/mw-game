@@ -1,4 +1,4 @@
-"""把一批原始序列压成每段一个 npz：半精度、深度换成视距。用法：pack.py 原始目录 输出目录"""
+"""把一批原始序列压成每段一个目录，里面每个量一个 .npy（训练时内存映射读）：半精度、深度换成视距。用法：pack.py 原始目录 输出目录"""
 import json, sys, shutil
 from pathlib import Path
 import numpy as np
@@ -18,8 +18,14 @@ for man in sorted(src.rglob('manifest.json')):
         r['reference'].append(rd('reference.rgb32f','<f4',W,H,3).astype(np.float16))
         r['general'].append(rd('general.rgba16f','<f2',W,H,4)[...,:3])
         r['own'].append(rd('own.rgba16f','<f2',W,H,4)[...,:3])
-    name = f"{m['scene']}-{m['seed']}-{m['path']}.npz"
-    np.savez(out/name, **{k: np.stack(v) for k, v in r.items()},
-             jitter=np.array([f['jitter'] for f in m['frames']], np.float32),
-             exposure=np.array([f['exposure'] for f in m['frames']], np.float32))
+    name = f"{m['scene']}-{m['seed']}-{m['path']}"
+    folder = out / (name + '.tmp')
+    folder.mkdir(exist_ok=True)
+    arrays = {k: np.stack(v) for k, v in r.items()}
+    arrays['jitter'] = np.array([f['jitter'] for f in m['frames']], np.float32)
+    arrays['exposure'] = np.array([f['exposure'] for f in m['frames']], np.float32)
+    for k, v in arrays.items():
+        np.save(folder / f'{k}.npy', v)
+    # 写完才改名，训练端看不到半截的目录。
+    folder.rename(out / name)
 shutil.rmtree(src)

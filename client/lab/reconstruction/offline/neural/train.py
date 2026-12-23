@@ -60,7 +60,7 @@ def main():
     p.add_argument("--batch", type=int, default=8)
     p.add_argument("--crop", type=int, default=64)
     p.add_argument("--seed", type=int, default=2301)
-    p.add_argument("--threads", type=int, default=2)
+    p.add_argument("--threads", type=int, default=4)
     p.add_argument("--resume")
     a = p.parse_args()
     torch.set_num_threads(a.threads)
@@ -86,10 +86,13 @@ def main():
         # 采样可能还在进行，隔一阵把新到的序列装进来。
         if step == first or step % 500 == 0:
             for path in clips(a.data):
-                if path not in known and len(data) < 500:
+                if path not in known:
                     data.append(load(path))
                     known.add(path)
-        loss = loss_of(model, batch(data, a.batch, a.crop, rng))
+        sequence = batch(data, a.batch, a.crop, rng)
+        # 半精度只用来加速卷积（CPU 的矩阵指令），权重仍是单精度。
+        with torch.autocast("cpu", dtype=torch.bfloat16):
+            loss = loss_of(model, sequence)
         opt.zero_grad()
         loss.backward()
         torch.nn.utils.clip_grad_norm_(model.parameters(), 1.0)
