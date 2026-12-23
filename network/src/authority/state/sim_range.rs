@@ -6,6 +6,8 @@ use super::AuthorityState;
 use crate::authority::terrain::{TerrainSnapshot, TERRAIN_ID};
 use anyhow::Result;
 use mw_coord::Coord;
+use mw_mod_drops::DropLocation;
+use mw_space_walk::placed_intersects_sim_range;
 use mw_world::sim_range::SimRange;
 use mw_world::{BlockPos, ChunkPos};
 use std::collections::BTreeSet;
@@ -48,17 +50,48 @@ impl AuthorityState {
         ))
     }
 
-    /// 按当前有效模拟范围同步掉落物门控集合。
+    /// 计算当前维度内允许推进掉落物物理的附着空间集合（有人乘载 ∪ 外层几何与模拟范围相交）。
+    fn active_drop_spaces(&self, range: &SimRange) -> BTreeSet<DropLocation> {
+        let dim = self.cur_dim.as_str();
+        let now_ms = self.world.now_ms();
+        let occupied: BTreeSet<u32> = self
+            .online_positions()
+            .into_iter()
+            .filter(|(id, _)| self.dims.current(*id).dim == self.cur_dim)
+            .filter_map(|(id, _)| self.aboard(id).map(|a| a.space))
+            .collect();
+        self.decks
+            .all(now_ms)
+            .filter(|&(space_id, deck)| {
+                occupied.contains(&space_id)
+                    || placed_intersects_sim_range(
+                        deck.placed,
+                        self.decks.craft_bounds(space_id),
+                        range,
+                    )
+            })
+            .map(|(space_id, _)| DropLocation::in_space(dim, space_id))
+            .collect()
+    }
+
+    /// 按当前有效模拟范围同步掉落物门控集合（主世界区块与附着空间原子更新）。
     pub(in crate::authority) fn sync_drop_sim_gate(&self) {
-        let active = self.sim_range().map(|range| {
-            let loaded = self
-                .world
-                .snapshot_of::<TerrainSnapshot>(TERRAIN_ID)
-                .map(|(_, snap)| snap.chunks.keys().copied().collect::<Vec<_>>())
-                .unwrap_or_default();
-            range.active_pos_set(loaded)
-        });
-        self.drop_sim_gate.set_active(active);
+        let (active_chunks, active_spaces) = match self.sim_range() {
+            Some(range) => {
+                let loaded = self
+                    .world
+                    .snapshot_of::<TerrainSnapshot>(TERRAIN_ID)
+                    .map(|(_, snap)| snap.chunks.keys().copied().collect::<Vec<_>>())
+                    .unwrap_or_default();
+                (
+                    Some(range.active_pos_set(loaded)),
+                    Some(self.active_drop_spaces(&range)),
+                )
+            }
+            None => (None, None),
+        };
+        self.drop_sim_gate
+            .set_active_all(active_chunks, active_spaces);
     }
 
     /// 按当前有效模拟范围推进环境与生物台账。
