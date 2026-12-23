@@ -113,12 +113,28 @@ impl Bindings {
         }
         // 农耕作物的各生长阶段方块拆了动态结算，中键取块统一给出对应种子，且不能当方块直接放。
         #[cfg(feature = "farm")]
-        if let Some(seed) = items.id(mw_mod_farm::host::SEED_WHEAT) {
-            for name in mw_mod_farm::host::CROP_STAGE_BLOCKS {
-                if let Some(block) = blocks.lookup(name) {
-                    b.to_item.entry(block).or_insert(seed);
-                }
+        for crop in &mw_mod_farm::host::FIELD_CROPS {
+            let Some(seed) = items.id(crop.seed) else {
+                continue;
+            };
+            for block in crop.blocks.iter().filter_map(|n| blocks.lookup(n)) {
+                b.to_item.entry(block).or_insert(seed);
             }
+        }
+        // 采过的浆果丛没有自己的物品，取块归到结果的那一种。
+        #[cfg(feature = "farm")]
+        if let (Some(block), Some(item)) = (
+            blocks.lookup(mw_mod_farm::host::BERRY_BUSH_PICKED),
+            items.id("wild_berry_bush"),
+        ) {
+            b.to_item.entry(block).or_insert(item);
+        }
+        #[cfg(feature = "farm")]
+        if let (Some(block), Some(item)) = (
+            blocks.lookup(mw_mod_farm::host::CROP_STICK_BLOCK),
+            items.id(mw_mod_farm::host::CROP_STICK),
+        ) {
+            b.to_item.entry(block).or_insert(item);
         }
         // 设备部件的发光变体（`_ready`、`_lit`）按本名物品处理，放在状态族展开之前以便朝向变体一并继承。
         for i in 0..blocks.len() {

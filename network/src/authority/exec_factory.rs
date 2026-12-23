@@ -13,6 +13,7 @@ use anyhow::{anyhow, bail, Result};
 use mw_actions::base::BaseViews;
 use mw_actions::factory::{run_factory, FactoryRequest, FactoryStages, FactoryViews};
 use mw_actions::Outcome;
+use mw_coord::coord;
 use mw_journal::Handoff;
 use mw_mod_factory::{FactoryOp, Kind, FACTORY_ID};
 use mw_runtime::action::{Pin, Scope};
@@ -121,8 +122,8 @@ fn plan(
                 .1,
             &st.block_table,
             &st.chunk_revs,
-            pos.map(|c| c.saturating_sub(REACH_PAD)),
-            pos.map(|c| c.saturating_add(REACH_PAD)),
+            pos.map(|c| c.saturating_sub(coord(REACH_PAD))),
+            pos.map(|c| c.saturating_add(coord(REACH_PAD))),
         )
     };
     let boxes = st.chests.snap(&[]);
@@ -202,7 +203,17 @@ fn commit(
         .factory
         .as_mut()
         .ok_or_else(|| anyhow!("no factory line"))?;
-    if let Err(e) = host.commit(&factory_stage) {
+    // 右键“使用”可能当场从箱子抽货（手摇柄），要借服务端的箱子，不然抽走的量写不回去，物品就多出来。
+    let server = &mut st.chests.containers;
+    let (done, touched) = host.lend_chests(server, |host| host.commit(&factory_stage));
+    if touched {
+        st.chests.mark_external();
+    }
+    let host = st
+        .factory
+        .as_mut()
+        .ok_or_else(|| anyhow!("no factory line"))?;
+    if let Err(e) = done {
         st.void_logged(logged, player, op, now);
         return Err(e);
     }

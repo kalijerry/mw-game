@@ -23,3 +23,17 @@ pub trait CraftRequests {
     /// 当前等着取料的请求。
     fn craft_requests(&self) -> Vec<CraftRequest>;
 }
+
+/// 只认贴着自己的箱子的站点：不知道自己在哪，只说要什么。宿主按位置把四个水平邻格各当一次箱子，
+/// 办成一处就停。
+pub trait BesideChest {
+    /// 现在等着办的一单：要消耗的、产出的和批次号；没有为 `None`。
+    #[allow(clippy::type_complexity)]
+    fn chest_order(&self) -> Option<(Vec<(String, u32)>, (String, u32), u32)>;
+}
+
+/// 从贴着它的箱子取燃料或原料的站点视图。宿主取到后发 `store 物品 件数`。
+pub trait FedByChest {
+    /// 现在想要的物品（不带 `base:`）与各自至多几件，按优先顺序。
+    fn wanted(&self) -> Vec<(&'static str, u32)>;
+}

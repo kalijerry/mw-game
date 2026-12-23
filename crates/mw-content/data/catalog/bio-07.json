@@ -1278,7 +1278,10 @@
       "tier": "0",
       "role": "提供“蒸”，手工炊具",
       "origin": "补充",
-      "phase": "later"
+      "phase": "later",
+      "existing": [
+        "base:cookware_steamer"
+      ]
     },
     {
       "file": "content-supplement",

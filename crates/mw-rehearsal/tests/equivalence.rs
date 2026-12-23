@@ -6,7 +6,7 @@ use mw_factory_host::{ChestSource, FactoryState, SourceSlot};
 use mw_mod_logistics::site::Containers;
 use mw_rehearsal::{block_table, capture, catalog, Capture, Change, Rehearsal, Snapshot};
 use mw_runtime::{PackManifest, PackPlan};
-use mw_world::{BlockPos, BlockRegistry, Chunk, ChunkPos, Registry, World, AIR};
+use mw_world::{BlockPos, BlockRegistry, Chunk, ChunkPos, Coord, Registry, World, AIR};
 use std::collections::BTreeMap;
 
 const O: BlockPos = BlockPos::new(2, 4, 8);
@@ -36,15 +36,18 @@ fn plan() -> PackPlan {
     PackPlan { ordered }
 }
 
-struct Live<'a>(&'a Containers, BTreeMap<[i32; 3], Vec<Option<SourceSlot>>>);
+struct Live<'a>(
+    &'a Containers,
+    BTreeMap<[Coord; 3], Vec<Option<SourceSlot>>>,
+);
 
 impl ChestSource for Live<'_> {
-    fn slots(&self, pos: [i32; 3]) -> Option<Vec<Option<SourceSlot>>> {
+    fn slots(&self, pos: [Coord; 3]) -> Option<Vec<Option<SourceSlot>>> {
         self.1.get(&pos).cloned()
     }
     fn write(
         &mut self,
-        _: [i32; 3],
+        _: [Coord; 3],
         _: usize,
         _: &[(usize, Option<(u32, u32)>)],
     ) -> Vec<(u32, u32)> {

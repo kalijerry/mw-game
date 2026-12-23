@@ -31,9 +31,7 @@ fn open() -> Hall {
 fn stage(pos: BlockPos, on: bool) -> FactoryStage {
     let item = switch_item(on);
     let mut bytes = vec![1, 1, 0, 0, 0, Kind::Configure.code()];
-    for v in [pos.x, pos.y, pos.z] {
-        bytes.extend(v.to_le_bytes());
-    }
+    mw_world::put_pos(&mut bytes, pos);
     bytes.extend((item.len() as u16).to_le_bytes());
     bytes.extend(item.as_bytes());
     bytes.extend(1u32.to_le_bytes());

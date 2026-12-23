@@ -25,6 +25,8 @@ pub struct FactoryState {
     pub vacuum: crate::VacuumSite,
     /// 管线标签。
     pub conduits: Conduits,
+    /// 打标设置落下后等着沿管网铺开的。
+    pub(crate) pending_labels: Vec<(mw_world::BlockPos, u16, mw_logistics::tag_look::TagLook)>,
     /// 储罐。
     pub tanks: Tanks,
     /// 同频箱入口与各玩家的私人库存。
@@ -39,6 +41,7 @@ pub struct FactoryState {
     pub(crate) plant: PlantFactory,
     /// 港口与航线。
     pub(crate) seaport: crate::seaport::Seaport,
+    pub(crate) highbay: crate::highbay::HighBay,
     /// 报警灯与蜂鸣器。
     pub alarms: crate::alarms::Alarms,
     /// 储能阵列。
@@ -59,8 +62,6 @@ pub struct FactoryState {
     pub catalyst_forges: mw_mod_endgame_site::CatalystSite,
     /// 批量钻机。
     pub drills: DrillSite,
-    /// 并行熔炉：成形的控制器整批熔炼。
-    pub bulk_furnaces: mw_mod_endgame_site::BulkFurnaceSite,
     /// 压板线：排成线的压板机整批压。
     pub press_lines: mw_mod_machine::PressLineSite,
     /// 不进厂房、要挨着柜子才开工的大机器。
@@ -74,8 +75,11 @@ pub struct FactoryState {
     /// 监控探头接在电网上的用电口，放下第一个探头时才挂上。
     pub(crate) camera_loads: crate::camera_power::CameraLoads,
     pub(crate) site_loads: crate::camera_power::CameraLoads,
+    pub(crate) generation: crate::site_generation::Generation,
     /// 工厂钟比世界钟多出的毫秒数，见 `circuit_link`。
     pub(crate) circuit_ahead: i64,
+    /// 已经告诉电路的站点端口。
+    pub(crate) signal_sent: crate::site_signal::Ports,
     pub(crate) pending: Option<residency::Pending>,
     /// 工场位置索引上次写出或读入的页。
     pub(crate) site_pages: mw_save::paged::PageLedger,
@@ -124,6 +128,7 @@ impl FactoryState {
         industry.register_priority_use(registry);
         industry.register_creative_use();
         industry.bind_blocks(registry);
+        crate::current::register_charge_ports(&mut industry.shop.factory, registry);
         let mut conduits = Conduits::new(registry);
         let mut tanks = Tanks::new(registry);
         let mut frequencies = crate::frequency::Frequencies::new(registry);
@@ -154,7 +159,7 @@ impl FactoryState {
         let blueprints = structure_blueprints(registry);
         let blueprints: Vec<&str> = blueprints.iter().map(String::as_str).collect();
         let mut structures = StructureSite::new(registry, &blueprints)?;
-        structures.add_star_forge(registry);
+        structures.add_giants(registry);
         let recalled = match &source {
             Source::Dir(dir) => structure_shapes::recall(&mut structures, dir),
             _ => Vec::new(),
@@ -178,6 +183,7 @@ impl FactoryState {
                 industry,
                 vacuum: crate::VacuumSite::new(registry),
                 conduits,
+                pending_labels: Vec::new(),
                 tanks,
                 frequencies,
                 structures,
@@ -185,6 +191,7 @@ impl FactoryState {
                 powerplants,
                 plant,
                 seaport: crate::seaport::Seaport::new(registry),
+                highbay: crate::highbay::HighBay::new(registry),
                 alarms: crate::alarms::Alarms::new(registry),
                 storage: StorageSite::new(registry),
                 pumped,
@@ -194,7 +201,6 @@ impl FactoryState {
                 resolvers,
                 catalyst_forges,
                 drills,
-                bulk_furnaces: mw_mod_endgame_site::BulkFurnaceSite::new(registry),
                 press_lines: mw_mod_machine::PressLineSite::new(registry),
                 rigs: crate::rigs::site(registry),
                 star_forges,
@@ -203,7 +209,9 @@ impl FactoryState {
                 sites: None,
                 camera_loads: Default::default(),
                 site_loads: crate::camera_power::CameraLoads::skipping(crate::site_power::SEQ_BASE),
+                generation: Default::default(),
                 circuit_ahead: 0,
+                signal_sent: Default::default(),
                 pending,
                 site_pages,
                 recalled,

@@ -53,6 +53,7 @@ catalyst_forge_energy_port|culture_vat_port_power|greenhouse_port_power | hull p
 catalyst_forge_coil | hull port coil copper
 catalyst_forge_shell|tower_layer | hull shell bricks teal
 catalyst_forge_controller | hull control flame teal
+gyro_forge_controller | hull control flame violet
 catalyst_forge_preview_panel | hull machine screen teal
 catalyst_(brewer|regenerator) | hull machine flask teal
 catalyst_drain_valve | hull port valve teal
@@ -81,10 +82,12 @@ cleanroom_panel | pearl shell bricks frost
 climate_hood_humid.* | pearl machine drop water
 climate_hood_temp.*|acclimator | pearl machine thermo crystal
 climate_probe|weather_sensor | pearl machine rain frost
-clock_block | timber carved clock gold
+clock_block|clock_block_2|clock_block_5|clock_block_10|clock_block_30|clock_block_60 | timber carved clock gold
 daylight_sensor | hull pad sun gold
+daylight_sensor_inverted | hull pad moon gold
 moon_sensor | hull pad moon frost
 player_sensor | hull machine person crystal
+mob_sensor | hull machine person coral
 sensor_stock | hull machine bars crystal
 cold_cabinet|stasis_crate|hot_medium_cooler | pearl machine snow frost
 combustion_chamber_liner|solar_mount | hull shell bricks amber
@@ -222,7 +225,6 @@ particle_array_cell|particle_collector | hull port atom glow
 bulk_drill | hull control ore amber
 bulk_furnace | hull control flame amber
 whole_machine | hull machine lines crystal
-bulk_furnace_casing | hull shell bricks amber
 particle_array_controller | hull control atom glow
 particle_array_output|resolver_(medium_out|output_port) | hull port arrow_out glow
 phase_frame|plasma_turbine_casing | hull shell bricks violet

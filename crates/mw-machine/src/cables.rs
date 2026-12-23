@@ -36,7 +36,7 @@ pub struct Network {
     pub driven: std::collections::BTreeSet<BlockPos>,
 }
 
-pub use bus::{BusBlock, MAX_SPAN, REMOTE_CAPACITY};
+pub use bus::{BusBlock, DOCK_CAPACITY, MAX_SPAN, REMOTE_CAPACITY};
 pub use bus_rules::REMOTE_UPKEEP;
 pub use health::GridHealth;
 
@@ -44,6 +44,8 @@ pub use health::GridHealth;
 pub struct CableMap {
     kinds: BTreeMap<BlockId, CableKind>,
     wires: Wires,
+    /// 上次接线时的电缆与链路，改动几格时只重算那几格。
+    kept: Option<skeleton::Kept>,
     transformers: transformer::Transformers,
     switches: switch::Switches,
     drives: drive::Drives,
@@ -63,12 +65,16 @@ pub struct CableMap {
 struct Wires {
     at: BTreeMap<BlockPos, CableKind>,
     counts: BTreeMap<ChunkPos, usize>,
+    touched: skeleton::Touched,
 }
 
 impl Wires {
     fn set(&mut self, pos: BlockPos, kind: Option<CableKind>) -> bool {
         if let Some(kind) = kind {
             if let Some(old) = self.at.insert(pos, kind) {
+                if old != kind {
+                    self.touched.note(pos, self.at.len());
+                }
                 return old != kind;
             }
             *self.counts.entry(pos.chunk()).or_default() += 1;
@@ -83,6 +89,7 @@ impl Wires {
                 self.counts.remove(&c);
             }
         }
+        self.touched.note(pos, self.at.len());
         true
     }
 
@@ -174,7 +181,16 @@ impl CableMap {
         self.transformers.note_body(base, block, cells);
     }
 
-    /// Whether the transformer at `pos` has a cable of each of its two tiers on it.
+    /// Hold the transformer at `pos` open, or let it work. Returns whether that changed.
+    pub(crate) fn hold_transformer(&mut self, pos: BlockPos, held: bool) -> bool {
+        let changed = self.transformers.hold(pos, held);
+        if changed {
+            self.layout = None;
+        }
+        changed
+    }
+
+    /// Whether the transformer at `pos` works and has a cable of each of its two tiers on it.
     pub fn is_joined(&self, pos: BlockPos) -> bool {
         self.transformers.is_joined(pos, &self.wires.at)
     }

@@ -6,6 +6,7 @@ use crate::net_tree::{Segment as Seg, Start, Tree};
 use crate::pump::{Drive, Pump};
 use crate::store::{Chest, ItemStore};
 use crate::Stack;
+use mw_coord::coord;
 use mw_power::PowerClient;
 use mw_world::BlockPos;
 use std::sync::{Arc, RwLock};
@@ -29,14 +30,14 @@ fn tree(d: &mut Dice) -> Tree {
         (Start::Fork(f), End::Fork(g)),
     ];
     for k in 0..2 + d.next(2) as i32 {
-        ends.push((Start::Fork(g), End::Target(BlockPos::new(2, 9, k))));
+        ends.push((Start::Fork(g), End::Target(BlockPos::new(2, 9, coord(k)))));
     }
     let segments = ends.iter().map(|&(from, to)| {
         let long = 1 + d.next(3) as i32;
         Seg {
             from,
             to,
-            cells: (0..long).map(|z| BlockPos::new(0, 5, z)).collect(),
+            cells: (0..long).map(|z| BlockPos::new(0, 5, coord(z))).collect(),
             tiers: (0..long).map(|_| d.next(8) as u8).collect(),
             wide: vec![d.next(3) == 0; long as usize],
         }
@@ -84,6 +85,7 @@ fn coasting_matches_the_full_round_at_every_call() {
             for s in &mut sides {
                 match op {
                     0..=2 => drop(s.chests[0].write().unwrap().give(Stack { item, count: n })),
+                    11 if n > 6 => *s.chests[at].write().unwrap() = Chest::new(sizes[at], 16),
                     3 | 4 => drop(s.chests[at].write().unwrap().take(n, &|_| true)),
                     5 => s.link.set_root_filter(vec![item; (n % 2) as usize]),
                     6 => drop(s.link.set_limit(at, (n > 3).then_some(n))),
@@ -133,4 +135,48 @@ fn a_tree_without_a_root_line_stays_still() {
     TreeLink::new(&whole, s.chests[0].clone(), Vec::new())
         .unwrap()
         .deliver(5_000);
+}
+
+/// An empty run waits for its chest, and hears of every way the chest can get stock.
+#[test]
+fn an_empty_run_rests_until_its_chest_is_restocked() {
+    let whole = tree(&mut Dice(5));
+    let sizes = vec![2; whole.segments.len() - 1];
+    let stack = Stack { item: 1, count: 9 };
+    let refills: [fn(&mut Chest, Stack); 5] = [
+        |c, s| assert_eq!(c.give(s), 9),
+        |c, s| assert_eq!(c.set_slot(1, Some(s)), None),
+        |c, s| {
+            let mut other = Chest::new(2, 16);
+            other.give(s);
+            c.replace(other);
+        },
+        |c, s| {
+            let mut other = Chest::new(2, 16);
+            other.give(s);
+            *c = other;
+        },
+        |c, s| {
+            let pairs = std::collections::BTreeMap::from([(s.item, 2)]);
+            *c = Chest::new(1, 900).with_conversion(Some(Arc::new(pairs)));
+            c.give(s);
+        },
+    ];
+    for (i, refill) in refills.into_iter().enumerate() {
+        let mut s = side(&whole, &sizes, false);
+        for round in 0..3 {
+            for _ in 0..90 {
+                let now = s.link.now_ms + 60_000;
+                s.link.deliver(now);
+                for c in &s.chests[1..] {
+                    *c.write().unwrap() = Chest::new(2, 16);
+                }
+            }
+            assert_eq!(s.link.still_until, u64::MAX, "refill {i}, round {round}");
+            refill(&mut s.chests[0].write().unwrap(), stack);
+            let now = s.link.now_ms;
+            s.link.deliver(now);
+            assert!(s.link.in_transit() > 0, "refill {i}, round {round}");
+        }
+    }
 }

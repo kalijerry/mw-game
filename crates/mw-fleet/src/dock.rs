@@ -5,7 +5,7 @@
 use crate::fleet::Fleet;
 use crate::pocket::pocket;
 use mw_space_store::SpaceKey;
-use mw_world::BlockPos;
+use mw_world::{BlockPos, Coord};
 
 /// 两个口面对面时最多隔多远，格。
 const GAP: f64 = 1.5;
@@ -25,8 +25,34 @@ const STILL: f64 = 0.5;
 pub struct Mouth {
     /// 口朝着的方向，所在空间的坐标。
     pub toward: [i32; 3],
-    /// 发货口为真，收货口为假。
-    pub sends: bool,
+    /// 做什么用。
+    pub trade: Trade,
+}
+
+/// 对接口做什么用。
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Trade {
+    /// 发货。
+    Sends,
+    /// 收货。
+    Takes,
+    /// 接电，两边一样。
+    Power,
+    /// 供液。
+    Pours,
+    /// 受液。
+    Drinks,
+}
+
+/// 此刻对上的口，载具上的用口袋坐标。
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct Docked {
+    /// （发货口，收货口）。
+    pub goods: Vec<(BlockPos, BlockPos)>,
+    /// 接上电的两个口。
+    pub power: Vec<(BlockPos, BlockPos)>,
+    /// （供液口，受液口）。
+    pub fluids: Vec<(BlockPos, BlockPos)>,
 }
 
 /// 口放到世界里以后的样子。
@@ -36,7 +62,7 @@ struct Placed {
     lip: [f64; 3],
     way: [f64; 3],
     speed: [f64; 3],
-    sends: bool,
+    trade: Trade,
 }
 
 impl Placed {
@@ -48,7 +74,7 @@ impl Placed {
             lip,
             way,
             speed: [0.0; 3],
-            sends: mouth.sends,
+            trade: mouth.trade,
         }
     }
 
@@ -59,7 +85,15 @@ impl Placed {
         let rest = [0, 1, 2].map(|i| off[i] - gap * self.way[i]);
         let (aside, height) = (rest[0].hypot(rest[2]), rest[1].abs());
         let drift = sub(other.speed, self.speed);
-        let fits = self.sends != other.sends
+        let suits = matches!(
+            (self.trade, other.trade),
+            (Trade::Sends, Trade::Takes)
+                | (Trade::Takes, Trade::Sends)
+                | (Trade::Power, Trade::Power)
+                | (Trade::Pours, Trade::Drinks)
+                | (Trade::Drinks, Trade::Pours)
+        );
+        let fits = suits
             && dot(self.way, other.way) <= FACING
             && (-SUNK..=GAP).contains(&gap)
             && aside <= ASIDE
@@ -69,8 +103,8 @@ impl Placed {
     }
 }
 
-fn lip(cell: [i32; 3], way: [f64; 3]) -> [f64; 3] {
-    [0, 1, 2].map(|i| f64::from(cell[i]) + 0.5 + way[i] * 0.5)
+fn lip(cell: [Coord; 3], way: [f64; 3]) -> [f64; 3] {
+    [0, 1, 2].map(|i| cell[i] as f64 + 0.5 + way[i] * 0.5)
 }
 
 fn sub(a: [f64; 3], b: [f64; 3]) -> [f64; 3] {
@@ -82,7 +116,7 @@ fn dot(a: [f64; 3], b: [f64; 3]) -> f64 {
 }
 
 impl Fleet {
-    /// 哪些对接口此刻对上了，返回（发货口，收货口），载具上的用口袋坐标。
+    /// 哪些对接口此刻对上了。
     ///
     /// `aboard` 是各载具上全部的口，`ground` 说明世界里某一格是不是口。一个口只和一个口对接，
     /// 对得最正的优先，一样正时按坐标，所以结果与给出的次序无关。
@@ -90,7 +124,7 @@ impl Fleet {
         &self,
         aboard: impl IntoIterator<Item = (SpaceKey, BlockPos, Mouth)>,
         ground: impl Fn(BlockPos) -> Option<Mouth>,
-    ) -> Vec<(BlockPos, BlockPos)> {
+    ) -> Docked {
         let place = |(key, cell, mouth): (SpaceKey, BlockPos, Mouth)| {
             let pose = self.pose(key)?;
             let way = mouth.toward.map(f64::from);
@@ -100,23 +134,29 @@ impl Fleet {
                 lip: pose.point_out(inner),
                 way: pose.way_out(way),
                 speed: pose.surface_velocity(inner),
-                sends: mouth.sends,
+                trade: mouth.trade,
             };
             Some((key, placed))
         };
         let ports: Vec<(SpaceKey, Placed)> = aboard.into_iter().filter_map(place).collect();
-        let mut fits: Vec<(f64, BlockPos, BlockPos)> = Vec::new();
+        let mut fits: Vec<(f64, BlockPos, BlockPos, Trade)> = Vec::new();
         let mut add = |a: &Placed, b: &Placed| {
             if let Some(off) = a.meets(b) {
-                let (from, to) = if a.sends { (a.at, b.at) } else { (b.at, a.at) };
-                fits.push((off, from, to));
+                // 接电的两头没有先后，按坐标排，次序才固定。
+                let first = match a.trade {
+                    Trade::Sends | Trade::Pours => true,
+                    Trade::Takes | Trade::Drinks => false,
+                    Trade::Power => a.at < b.at,
+                };
+                let (from, to) = if first { (a.at, b.at) } else { (b.at, a.at) };
+                fits.push((off, from, to, a.trade));
             }
         };
         for (i, (key, port)) in ports.iter().enumerate() {
             for (_, other) in ports[i + 1..].iter().filter(|(k, _)| k != key) {
                 add(port, other);
             }
-            let mid = [0, 1, 2].map(|i| (port.lip[i] + port.way[i]).floor() as i32);
+            let mid = [0, 1, 2].map(|i| (port.lip[i] + port.way[i]).floor() as Coord);
             let mid = BlockPos::new(mid[0], mid[1], mid[2]);
             let near = (0..125).map(|n| mid.offset([n % 5 - 2, n / 25 - 2, n / 5 % 5 - 2]));
             for at in near {
@@ -130,10 +170,16 @@ impl Fleet {
             let tie = || (order(a.1), order(a.2)).cmp(&(order(b.1), order(b.2)));
             a.0.total_cmp(&b.0).then_with(tie)
         });
-        let mut out: Vec<(BlockPos, BlockPos)> = Vec::new();
-        for (_, from, to) in fits {
-            if !out.iter().any(|l| l.0 == from || l.1 == to) {
-                out.push((from, to));
+        let mut out = Docked::default();
+        for (_, from, to, trade) in fits {
+            let list = match trade {
+                Trade::Power => &mut out.power,
+                Trade::Sends | Trade::Takes => &mut out.goods,
+                Trade::Pours | Trade::Drinks => &mut out.fluids,
+            };
+            let taken = |p| list.iter().any(|&(a, b)| a == p || b == p);
+            if !taken(from) && !taken(to) {
+                list.push((from, to));
             }
         }
         out
@@ -143,26 +189,62 @@ impl Fleet {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use mw_world::coord;
 
-    fn placed(cell: [i32; 3], toward: [i32; 3], sends: bool) -> Placed {
-        let at = BlockPos::new(cell[0], cell[1], cell[2]);
-        Placed::ground(at, Mouth { toward, sends })
+    fn placed(cell: [i32; 3], toward: [i32; 3], trade: Trade) -> Placed {
+        let at = BlockPos::new(coord(cell[0]), coord(cell[1]), coord(cell[2]));
+        Placed::ground(at, Mouth { toward, trade })
     }
 
     #[test]
     fn ports_meet_only_face_to_face_and_nearly_still() {
-        let east = placed([0, 0, 0], [1, 0, 0], true);
+        let east = placed([0, 0, 0], [1, 0, 0], Trade::Sends);
         let meets = |b: &Placed| east.meets(b).is_some();
-        assert!(meets(&placed([1, 0, 0], [-1, 0, 0], false)), "贴着");
-        assert!(meets(&placed([2, 0, 0], [-1, 0, 0], false)), "隔一格");
-        assert!(!meets(&placed([3, 0, 0], [-1, 0, 0], false)), "隔两格");
-        assert!(meets(&placed([1, 1, 0], [-1, 0, 0], false)), "高一格");
-        assert!(!meets(&placed([1, 2, 0], [-1, 0, 0], false)), "高两格");
-        assert!(!meets(&placed([1, 0, 2], [-1, 0, 0], false)), "偏两格");
-        assert!(!meets(&placed([1, 0, 0], [0, 0, 1], false)), "没有面对面");
-        assert!(!meets(&placed([1, 0, 0], [-1, 0, 0], true)), "都是发货口");
-        assert!(!meets(&placed([-1, 0, 0], [-1, 0, 0], false)), "背对背");
-        let mut moving = placed([1, 0, 0], [-1, 0, 0], false);
+        assert!(meets(&placed([1, 0, 0], [-1, 0, 0], Trade::Takes)), "贴着");
+        assert!(
+            meets(&placed([2, 0, 0], [-1, 0, 0], Trade::Takes)),
+            "隔一格"
+        );
+        assert!(
+            !meets(&placed([3, 0, 0], [-1, 0, 0], Trade::Takes)),
+            "隔两格"
+        );
+        assert!(
+            meets(&placed([1, 1, 0], [-1, 0, 0], Trade::Takes)),
+            "高一格"
+        );
+        assert!(
+            !meets(&placed([1, 2, 0], [-1, 0, 0], Trade::Takes)),
+            "高两格"
+        );
+        assert!(
+            !meets(&placed([1, 0, 2], [-1, 0, 0], Trade::Takes)),
+            "偏两格"
+        );
+        assert!(
+            !meets(&placed([1, 0, 0], [0, 0, 1], Trade::Takes)),
+            "没有面对面"
+        );
+        assert!(
+            !meets(&placed([1, 0, 0], [-1, 0, 0], Trade::Sends)),
+            "都是发货口"
+        );
+        assert!(
+            !meets(&placed([-1, 0, 0], [-1, 0, 0], Trade::Takes)),
+            "背对背"
+        );
+        let plug = placed([0, 0, 0], [1, 0, 0], Trade::Power);
+        assert!(plug
+            .meets(&placed([1, 0, 0], [-1, 0, 0], Trade::Power))
+            .is_some());
+        assert!(plug
+            .meets(&placed([1, 0, 0], [-1, 0, 0], Trade::Takes))
+            .is_none());
+        let spout = placed([0, 0, 0], [1, 0, 0], Trade::Pours);
+        let facing = |trade| placed([1, 0, 0], [-1, 0, 0], trade);
+        assert!(spout.meets(&facing(Trade::Drinks)).is_some());
+        assert!(spout.meets(&facing(Trade::Takes)).is_none(), "货和液体不混");
+        let mut moving = placed([1, 0, 0], [-1, 0, 0], Trade::Takes);
         moving.speed = [0.0, 0.0, 2.0];
         assert!(!meets(&moving), "还在开");
     }

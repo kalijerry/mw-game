@@ -8,6 +8,7 @@
 use super::state::AuthorityState;
 use super::terrain::{TerrainSnapshot, TERRAIN_ID};
 use anyhow::Result;
+use mw_coord::{coord, Coord};
 use mw_physics::{
     ForceQueue, ForceRequest, ForceSettlement, MaterialDef, MaterialId, PhysicsError,
     PhysicsRegistry, TargetTable, DEFAULT_MATERIAL_ID,
@@ -78,7 +79,7 @@ pub(super) fn block_material(physics: &PhysicsRegistry, name: &str) -> (Material
         mat.clone()
     } else {
         let key = match name.strip_prefix("base:").unwrap_or(name) {
-            "ice" => "base:ice",
+            "ice" | "pack_ice" | "blue_ice" => "base:ice",
             "sand" | "red_sand" | "gravel" => "base:sand",
             "clay" | "silt" => "base:mud",
             "snow" => "base:snow",
@@ -105,9 +106,9 @@ impl AuthorityState {
         feet: [f32; 3],
     ) -> (MaterialId, MaterialDef) {
         let cell = [
-            feet[0].floor() as i32,
-            (feet[1] - 0.05).floor() as i32,
-            feet[2].floor() as i32,
+            feet[0].floor() as Coord,
+            (feet[1] - 0.05).floor() as Coord,
+            feet[2].floor() as Coord,
         ];
         let name = if let Some(key) = space {
             self.decks
@@ -122,14 +123,14 @@ impl AuthorityState {
                 .snapshot_of::<TerrainSnapshot>(TERRAIN_ID)
                 .and_then(|(_, snap)| {
                     let cp = ChunkPos::new(
-                        cell[0].div_euclid(CHUNK_SIZE),
-                        cell[1].div_euclid(CHUNK_SIZE),
-                        cell[2].div_euclid(CHUNK_SIZE),
+                        cell[0].div_euclid(coord(CHUNK_SIZE)),
+                        cell[1].div_euclid(coord(CHUNK_SIZE)),
+                        cell[2].div_euclid(coord(CHUNK_SIZE)),
                     );
                     let lp = LocalPos::new(
-                        cell[0].rem_euclid(CHUNK_SIZE) as u8,
-                        cell[1].rem_euclid(CHUNK_SIZE) as u8,
-                        cell[2].rem_euclid(CHUNK_SIZE) as u8,
+                        cell[0].rem_euclid(coord(CHUNK_SIZE)) as u8,
+                        cell[1].rem_euclid(coord(CHUNK_SIZE)) as u8,
+                        cell[2].rem_euclid(coord(CHUNK_SIZE)) as u8,
                     );
                     let b = snap.chunks.get(&cp)?.get(lp);
                     self.block_table.name(b)

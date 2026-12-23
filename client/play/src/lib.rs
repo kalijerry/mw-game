@@ -21,6 +21,8 @@ mod beds;
 pub mod bench;
 mod blocks;
 mod booms;
+#[cfg(feature = "combat")]
+mod bow;
 mod bucket_use;
 pub mod build_tool;
 mod camera_view;
@@ -37,6 +39,7 @@ mod chests_stack;
 mod chip;
 mod chunk_cells;
 mod circuit;
+mod circuit_sense;
 mod combat_motion;
 #[cfg(feature = "factory")]
 mod conduits;
@@ -85,6 +88,7 @@ pub mod first_line;
 mod fluid_pipes;
 #[cfg(feature = "factory")]
 mod frequency;
+mod frontier_villages;
 #[cfg(feature = "factory")]
 mod furnace_device;
 mod furnaces;
@@ -132,6 +136,7 @@ mod look_harvest;
 mod look_info;
 #[cfg(feature = "factory")]
 mod look_power;
+mod look_remote;
 mod loose;
 mod loose_api;
 mod loose_ground;
@@ -204,6 +209,8 @@ mod submerged;
 mod survival;
 mod sweep;
 #[cfg(feature = "factory")]
+mod tag_plates;
+#[cfg(feature = "factory")]
 mod tank_api;
 #[cfg(feature = "factory")]
 mod tanks;
@@ -239,6 +246,8 @@ pub mod vehicles;
 mod view_distance;
 pub mod village;
 mod voyage;
+#[cfg(feature = "factory")]
+mod wand_use;
 mod water_tone;
 #[cfg(all(test, feature = "factory"))]
 mod wells;

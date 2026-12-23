@@ -6,7 +6,7 @@ mod hall_kit;
 use hall_kit::Hall;
 use mw_machine::Machine;
 use mw_mod_plant::{Module, Stall};
-use mw_world::BlockPos;
+use mw_world::{BlockPos, Coord};
 
 const TERMINAL: BlockPos = BlockPos::new(40, 2, 2);
 const CRUDE: BlockPos = BlockPos::new(1, 2, 3);
@@ -41,7 +41,7 @@ const EXTRACTOR: &str = "refinery_extractor_t4+plant_control+plant_power+plant_c
 const PAINT: &str = "refinery_paint_mixer_t4+plant_control+plant_power+plant_pump+plant_loader";
 
 /// 排好设备，按占到的大小围厂房；返回屋顶高度。排风扇另装。
-fn build(hall: &mut Hall, devices: &[&str]) -> i32 {
+fn build(hall: &mut Hall, devices: &[&str]) -> Coord {
     let far = hall.line_up(devices);
     let far = BlockPos::new(45, far.y + 2, far.z + 2);
     hall.shell(far, &["plant_siding", "plant_truss"]);
@@ -60,7 +60,7 @@ fn build(hall: &mut Hall, devices: &[&str]) -> i32 {
 }
 
 /// 屋顶上一排排风扇，够这么大的厂房换气。
-fn fans(hall: &mut Hall, roof: i32) {
+fn fans(hall: &mut Hall, roof: Coord) {
     for x in (4..44).step_by(4) {
         hall.put(BlockPos::new(x, roof, 5), "plant_exhaust");
     }

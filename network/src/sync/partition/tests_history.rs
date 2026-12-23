@@ -2,6 +2,7 @@
 
 use super::tests::{moved, spawn};
 use super::*;
+use mw_coord::Coord;
 use mw_world::ChunkPos;
 
 const A: ChunkPos = ChunkPos { x: 0, y: 0, z: 0 };
@@ -191,7 +192,7 @@ fn eviction_keeps_index_and_stats_consistent_under_churn() {
     let mut h = History::new(cfg(8, frame * 40));
     for n in 0..2000u64 {
         let c = ChunkPos {
-            x: (n % 17) as i32,
+            x: (n % 17) as Coord,
             y: 0,
             z: 0,
         };
@@ -201,7 +202,7 @@ fn eviction_keeps_index_and_stats_consistent_under_churn() {
         }]);
         if n % 97 == 0 {
             h.unload(ChunkPos {
-                x: (n % 5) as i32,
+                x: (n % 5) as Coord,
                 y: 0,
                 z: 0,
             });

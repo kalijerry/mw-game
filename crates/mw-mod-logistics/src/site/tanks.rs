@@ -14,7 +14,7 @@ use std::collections::BTreeMap;
 use std::sync::{Arc, RwLock};
 
 /// 储罐方块的名字和单罐容量（毫升），由小到大。
-pub(crate) const TANK_KINDS: [(&str, u32); 16] = [
+pub(crate) const TANK_KINDS: [(&str, u32); 24] = [
     ("base:tank", 12_000),
     ("base:tank_t1", 36_000),
     ("base:tank_t2", 96_000),
@@ -39,7 +39,19 @@ pub(crate) const TANK_KINDS: [(&str, u32); 16] = [
         "base:tank_blast",
         mw_logistics::logistics_misc_later::BLAST_TANK_ML,
     ),
+    // 载具和站台的流体对接口，每个朝向一种方块。
+    ("base:dock_fluid_out", PORT_ML),
+    ("base:dock_fluid_out:east", PORT_ML),
+    ("base:dock_fluid_out:south", PORT_ML),
+    ("base:dock_fluid_out:west", PORT_ML),
+    ("base:dock_fluid_in", PORT_ML),
+    ("base:dock_fluid_in:east", PORT_ML),
+    ("base:dock_fluid_in:south", PORT_ML),
+    ("base:dock_fluid_in:west", PORT_ML),
 ];
+
+/// 流体对接口自己能装多少毫升。
+const PORT_ML: u32 = 16_000;
 
 /// 一根连柱最多几个罐。
 pub const COLUMN_MAX: usize = 8;
@@ -196,6 +208,44 @@ impl Tanks {
             }
         }
         drops
+    }
+
+    /// 从对接口 `from` 往对接口 `to` 最多能送多少毫升，不超过 `most`。液体不同就一点也不能送。
+    pub fn fits(&self, from: BlockPos, to: BlockPos, most: u32) -> u32 {
+        let read = |p| {
+            Some(
+                self.tanks
+                    .get(&p)?
+                    .read()
+                    .unwrap_or_else(|e| e.into_inner()),
+            )
+        };
+        let Some((fluid, held)) = read(from).and_then(|t| t.contents()) else {
+            return 0;
+        };
+        let room = read(to).map_or(PORT_ML, |t| match t.contents() {
+            Some((other, _)) if other != fluid => 0,
+            _ => t.space(),
+        });
+        most.min(held).min(room)
+    }
+
+    /// 从对接口 `from` 往对接口 `to` 送 `ml` 毫升，装不下的留在原处。
+    pub fn pour(&mut self, from: BlockPos, to: BlockPos, ml: u32) {
+        let ml = self.fits(from, to, ml);
+        let Some(source) = self.tanks.get(&from).filter(|_| ml > 0).cloned() else {
+            return;
+        };
+        let target = self.tanks.entry(to).or_insert_with(|| {
+            let fresh = Tank::new(PORT_ML);
+            Arc::new(RwLock::new(fresh))
+        });
+        let taken = source.write().unwrap_or_else(|e| e.into_inner()).drain(ml);
+        if let Some((fluid, ml)) = taken {
+            let mut target = target.write().unwrap_or_else(|e| e.into_inner());
+            let filled = target.fill(fluid, ml);
+            debug_assert_eq!(filled, Ok(ml), "事先量过装得下");
+        }
     }
 
     /// 储罐搬家：`from` 的液体换到 `to`，等那里放上同样的罐时接着用。

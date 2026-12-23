@@ -2,6 +2,7 @@
 use super::AuthorityState;
 use crate::authority::block_table::WalkBoxes;
 use crate::authority::{TerrainSnapshot, TERRAIN_ID};
+use mw_coord::Coord;
 use mw_world::{Aabb, BlockAccess, BlockId, BlockPos, Chunk, ChunkPos};
 use std::collections::BTreeMap;
 
@@ -114,8 +115,8 @@ impl Budget {
     }
 }
 
-pub(super) fn chunk(feet: [f32; 3]) -> ChunkPos {
-    let [x, y, z] = feet.map(|x| x.floor() as i32);
+pub(in crate::authority) fn chunk(feet: [f32; 3]) -> ChunkPos {
+    let [x, y, z] = feet.map(|x| x.floor() as Coord);
     BlockPos::new(x, y, z).chunk()
 }
 
@@ -124,7 +125,9 @@ pub(super) fn in_view(a: ChunkPos, b: ChunkPos) -> bool {
 }
 
 /// 只读地形区块视图：邻格只用于判断连接臂，未加载区块返回 `None`，不触发额外授权。
-pub(super) struct TerrainView<'a>(pub(super) &'a BTreeMap<ChunkPos, Chunk>);
+pub(in crate::authority) struct TerrainView<'a>(
+    pub(in crate::authority) &'a BTreeMap<ChunkPos, Chunk>,
+);
 
 impl BlockAccess for TerrainView<'_> {
     fn block(&self, pos: BlockPos) -> Option<BlockId> {
@@ -234,7 +237,8 @@ fn straight(blocks: &mut Blocks<'_>, from: [f32; 3], to: [f32; 3], height: f32) 
     let lo = [-0.2999, 0.0001, -0.2999];
     let hi = [0.2999, height, 0.2999];
     let span = |i: usize| {
-        (from[i].min(to[i]) + lo[i]).floor() as i32..=(from[i].max(to[i]) + hi[i]).floor() as i32
+        (from[i].min(to[i]) + lo[i]).floor() as Coord
+            ..=(from[i].max(to[i]) + hi[i]).floor() as Coord
     };
     for x in span(0) {
         for y in span(1) {
@@ -264,7 +268,7 @@ fn straight(blocks: &mut Blocks<'_>, from: [f32; 3], to: [f32; 3], height: f32) 
 fn sweeps(
     from: [f32; 3],
     to: [f32; 3],
-    cell: [i32; 3],
+    cell: [Coord; 3],
     b: Aabb,
     lo: [f32; 3],
     hi: [f32; 3],

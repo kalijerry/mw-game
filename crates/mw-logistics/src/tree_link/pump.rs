@@ -27,6 +27,10 @@ impl<S: ItemStore> ItemStore for Capped<S> {
         self.inner.give(stack)
     }
 
+    fn put_back(&mut self, stack: Stack) -> u32 {
+        self.inner.put_back(stack)
+    }
+
     fn take(&mut self, max: u32, filter: &dyn Fn(ItemId) -> bool) -> Option<Stack> {
         let (cap, cargo) = (self.cap, &self.cargo);
         let got = self
@@ -34,7 +38,7 @@ impl<S: ItemStore> ItemStore for Capped<S> {
             .take(max, &|i| filter(i) && room(cap, cargo, i) > 0)?;
         let keep = got.count.min(room(cap, cargo, got.item));
         if keep < got.count {
-            self.inner.give(Stack {
+            self.inner.put_back(Stack {
                 item: got.item,
                 count: got.count - keep,
             });
@@ -57,6 +61,7 @@ impl TreeLink {
         if let Some(p) = &mut pump {
             p.whitelist = self.lines[self.root()].whitelist.clone();
         }
+        self.rouse();
         self.pump = pump;
         self.motor = motor;
     }
@@ -79,6 +84,7 @@ impl TreeLink {
     /// One pull by hand at `now_ms`. True when a packet entered the line.
     pub fn hand_pulse(&mut self, now_ms: u64) -> bool {
         self.advance_to(now_ms);
+        self.rouse();
         let root = self.root();
         let Some(mut pump) = self.pump.take() else {
             return false;
@@ -130,6 +136,7 @@ impl TreeLink {
         if self.pump_due() != Some(now_ms) {
             return;
         }
+        self.rouse();
         let root = self.root();
         let mut power = Granted::from_units(granted.first().copied().unwrap_or(0));
         let Some(mut pump) = self.pump.take() else {

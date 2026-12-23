@@ -3,7 +3,7 @@
 mod grid;
 use grid::{Bus, DEVICES, GROUPS};
 use mw_bench::{stats, Clock, Stats, SystemClock};
-use mw_world::{ChunkPos, Registry};
+use mw_world::{ChunkPos, Coord, Registry};
 use mw_worldgen::{access::digest, Palette, WorldGen};
 use rayon::prelude::*;
 use rayon::ThreadPoolBuilder;
@@ -46,7 +46,7 @@ fn generate(world: &WorldGen, round: u64) -> Vec<u64> {
     (0..CHUNKS)
         .into_par_iter()
         .map(|offset| {
-            let n = (round * CHUNKS + offset) as i32;
+            let n = (round * CHUNKS + offset) as Coord;
             let p = ChunkPos::new(n / 8 - 5, 1 + n % 4, n % 8 - 4);
             digest(&world.chunk(p))
         })

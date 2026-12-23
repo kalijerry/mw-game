@@ -18,10 +18,11 @@ use crate::authority::state::{qualify, AuthorityState};
 use crate::authority::terrain::bulk::{encode, group, HOST_WRITER};
 use crate::authority::terrain::{TerrainSnapshot, TERRAIN_ID};
 use anyhow::{bail, Context, Result};
+use mw_coord::{coord, Coord};
 use mw_runtime::RawCmd;
 use mw_sculpt::SculptSession;
 use mw_session::{Digest, OpId, PlayerId};
-use mw_world::ChunkPos;
+use mw_world::{BlockPos, ChunkPos};
 use std::collections::{BTreeMap, BTreeSet};
 
 const MAX_RECEIPT_MSG: usize = 512;
@@ -68,7 +69,7 @@ pub(in crate::authority) fn execute_sculpt(
     let reg = ServerBlockReg::new(&st.block_table, &st.block_names, reference);
     let message = dispatch(st, player, &mut session, &mut sw, &reg, op)?;
     let message = truncate_utf8(&message, MAX_RECEIPT_MSG);
-    let writes: Vec<([i32; 3], mw_world::BlockId)> = sw
+    let writes: Vec<([Coord; 3], mw_world::BlockId)> = sw
         .writes
         .into_iter()
         .map(|(p, id)| ([p.x, p.y, p.z], id))
@@ -151,19 +152,31 @@ fn preflight_chunks(session: &SculptSession, op: &SculptOp) -> Option<BTreeSet<C
             if r.volume() > mw_sculpt::MAX_EDIT_CELLS as u64 {
                 return None;
             }
-            let (a, b) = (r.min.chunk(), r.max.chunk());
-            let mut set = BTreeSet::new();
-            for z in a.z..=b.z {
-                for y in a.y..=b.y {
-                    for x in a.x..=b.x {
-                        set.insert(ChunkPos::new(x, y, z));
-                    }
-                }
-            }
-            Some(set)
+            Some(chunks_between(r.min.chunk(), r.max.chunk()))
+        }
+        SculptOp::BrushAt {
+            center: [x, y, z],
+            brush,
+        } => {
+            let r = brush.reach() as i32;
+            let a = BlockPos::new(x - coord(r), y - coord(r), z - coord(r)).chunk();
+            let b = BlockPos::new(x + coord(r), y + coord(r), z + coord(r)).chunk();
+            Some(chunks_between(a, b))
         }
         _ => None,
     }
+}
+
+fn chunks_between(a: ChunkPos, b: ChunkPos) -> BTreeSet<ChunkPos> {
+    let mut set = BTreeSet::new();
+    for z in a.z..=b.z {
+        for y in a.y..=b.y {
+            for x in a.x..=b.x {
+                set.insert(ChunkPos::new(x, y, z));
+            }
+        }
+    }
+    set
 }
 
 fn truncate_utf8(s: &str, max: usize) -> String {

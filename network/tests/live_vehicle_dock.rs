@@ -1,6 +1,7 @@
 //! 联机时载具停在站台边，对接口自己装卸货：崩溃重开不多不少，开走就停。
 
 use anyhow::{anyhow, Context, Result};
+use mw_coord::{coord, Coord};
 use mw_fleet::{pocket, SpaceKey};
 use mw_mod_containers::{commit, dock::DOCK_SLOTS, Containers, ContainersStage, Write};
 use mw_network::{authority::VehicleView, identity::Identity, Mode};
@@ -20,8 +21,8 @@ const IN: [i32; 3] = [1, 0, -1];
 const SHED_IN: [i32; 3] = [3, 0, 0];
 const SHED_OUT: [i32; 3] = [3, 0, -1];
 
-fn at(core: [i32; 3], d: [i32; 3]) -> [i32; 3] {
-    [0, 1, 2].map(|i| core[i] + d[i])
+fn at(core: [Coord; 3], d: [i32; 3]) -> [Coord; 3] {
+    [0, 1, 2].map(|i| core[i] + coord(d[i]))
 }
 
 /// 车上的发货口有 40 件，站台的发货口有 300 件。
@@ -51,7 +52,7 @@ fn save(dir: &Path) -> Result<()> {
     write_save(dir, &blocks()?, spawn, &extra, Some(bytes))
 }
 
-async fn inside(me: &Me, at: [i32; 3]) -> Result<u32> {
+async fn inside(me: &Me, at: [Coord; 3]) -> Result<u32> {
     let (_, snap) = me.up.client.fetch_container(Mode::Tcp, at).await?;
     let bytes = snap.data.with_context(|| format!("{at:?} 没有箱子"))?;
     let all = Containers::decode(&bytes, support::chests::items()).map_err(|e| anyhow!(e))?;
@@ -87,6 +88,8 @@ async fn a_truck_loads_and_unloads_until_it_drives_away() -> Result<()> {
     me.send(0, 0, CORE).await?;
     let car = me.look(None).await?.vehicles[0].clone();
     me.drive(&car, 0.0, 80).await?;
+    let gauge = me.look(None).await?.gauge;
+    assert!(gauge.loads && gauge.unloads && !gauge.plugged, "{gauge:?}");
     let [out, got, unloaded, left] = all(&me, &car).await?;
     assert_eq!((out, unloaded), (0, 40), "没有卸完");
     assert!(got > 0 && left > 0, "正装到一半：{got} {left}");
@@ -107,6 +110,7 @@ async fn a_truck_loads_and_unloads_until_it_drives_away() -> Result<()> {
     assert!(away[1] < 300, "开走前就装完了");
     me.drive(&car, 0.0, 40).await?;
     assert_eq!(all(&me, &car).await?, away);
+    assert_eq!(me.look(None).await?.gauge, Default::default(), "开走就断开");
     assert_eq!(away[1] + away[3], 300);
     me.up.handle.abort();
     Ok(())

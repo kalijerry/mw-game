@@ -6,6 +6,7 @@ use super::state::AuthorityState;
 use super::terrain::{TerrainSnapshot, TERRAIN_ID};
 use crate::dimension::DimensionId;
 use anyhow::Result;
+use mw_coord::Coord;
 use mw_hamlet::{landmarks, residents, sites_in, Site, BLOCKS};
 use mw_world::BlockPos;
 use mw_worldgen::terrain::LayeredTerrain;
@@ -21,7 +22,7 @@ fn built(st: &AuthorityState, site: &Site) -> bool {
         return false;
     };
     landmarks(site).into_iter().all(|([x, y, z], cell)| {
-        let p = BlockPos::new(x as i32, y as i32, z as i32);
+        let p = BlockPos::new(x as Coord, y as Coord, z as Coord);
         terrain.chunks.get(&p.chunk()).is_some_and(|chunk| {
             st.block_names
                 .get(chunk.get(p.local()).0 as usize)
@@ -37,6 +38,9 @@ impl AuthorityState {
             return Ok(());
         }
         self.wildlife.village.checked_ms = now + EVERY_MS;
+        if self.world_info.2 == mw_sites::FRONTIER_PRESET {
+            return super::frontier_villages::step_frontier_villages(self);
+        }
         let seed = self.angling.dim_seed(&self.cur_dim);
         let terrain = LayeredTerrain::default();
         for (_, feet) in self.online_positions() {
@@ -49,10 +53,10 @@ impl AuthorityState {
                 let mut moved_in = false;
                 for home in residents(&site) {
                     let mm = [home[0] * 1000 + 500, home[1] * 1000, home[2] * 1000 + 500]
-                        .map(|v| v as i32);
+                        .map(|v| v as Coord);
                     // 村子所在区块还没进生物活动范围时这次请不来，下次再试。
                     if let Ok(id) = self.wildlife.spawn_villager(mm) {
-                        let home = home.map(|v| v as i32);
+                        let home = home.map(|v| v as Coord);
                         self.wildlife.village.state.settle(id, home);
                         moved_in = true;
                     }

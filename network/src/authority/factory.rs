@@ -8,6 +8,7 @@
 
 use super::terrain::TerrainSnapshot;
 use anyhow::{anyhow, Result};
+use mw_coord::Coord;
 use mw_factory_host::FactoryState;
 use mw_mod_logistics::site::Containers;
 use mw_save::StateStore;
@@ -23,7 +24,7 @@ pub(super) struct FactoryHost {
     /// 工厂域修订：每次有写入的窗口操作加一，跨重启稳定（存档域 `authority-factory-rev`）。
     rev: u64,
     /// 等着落成掉落物的货物（方块坐标、物品键、件数），每刻最多提交一堆。
-    pending: VecDeque<([i32; 3], String, u32)>,
+    pending: VecDeque<([Coord; 3], String, u32)>,
     /// 载具上没处放的货物：口袋坐标、物品编号、件数。每次用完就取走，不存档。
     adrift: Vec<(BlockPos, u32, u32)>,
     /// 队首本次开服内无法落地的条目数。
@@ -51,7 +52,7 @@ impl FactoryHost {
 
     /// 同步地形、喂事件，退回的货物排队；不推进游戏时间。重放工厂记录前用它，
     /// 让机器先按当前世界登记，也不会在重放中途提交掉落。
-    pub(super) fn sync_world(&mut self, snap: &TerrainSnapshot, revs: &BTreeMap<[i32; 3], u64>) {
+    pub(super) fn sync_world(&mut self, snap: &TerrainSnapshot, revs: &BTreeMap<[Coord; 3], u64>) {
         self.sync(snap, revs);
         let events = self.mirror.drain_events();
         self.vault_events(&events);
@@ -66,7 +67,7 @@ impl FactoryHost {
     pub(super) fn sync_world_with(
         &mut self,
         snap: &TerrainSnapshot,
-        revs: &BTreeMap<[i32; 3], u64>,
+        revs: &BTreeMap<[Coord; 3], u64>,
         server: &mut mw_mod_containers::Containers,
     ) -> bool {
         self.lend_chests(server, |host| host.sync_world(snap, revs))
@@ -102,7 +103,7 @@ impl FactoryHost {
     }
 
     /// 下一步控制器可能动到的熔炉，调用方先把它们补算到当前时刻。
-    pub(super) fn furnaces_to_catch_up(&mut self) -> Vec<[i32; 3]> {
+    pub(super) fn furnaces_to_catch_up(&mut self) -> Vec<[Coord; 3]> {
         self.furnaces.begin()
     }
 
@@ -138,7 +139,7 @@ impl FactoryHost {
     pub(super) fn step_chests(
         &mut self,
         snap: &TerrainSnapshot,
-        revs: &BTreeMap<[i32; 3], u64>,
+        revs: &BTreeMap<[Coord; 3], u64>,
         now_ms: u64,
         server: &mut mw_mod_containers::Containers,
     ) -> Result<bool> {
@@ -171,7 +172,7 @@ impl FactoryHost {
     pub(super) fn step(
         &mut self,
         snap: &TerrainSnapshot,
-        revs: &BTreeMap<[i32; 3], u64>,
+        revs: &BTreeMap<[Coord; 3], u64>,
         now_ms: u64,
     ) -> Result<()> {
         self.sync_world(snap, revs);
@@ -185,7 +186,7 @@ impl FactoryHost {
 
     /// 取走下一堆待落地的货物。
     #[cfg(test)]
-    pub(super) fn next_drop(&mut self) -> Option<([i32; 3], String, u32)> {
+    pub(super) fn next_drop(&mut self) -> Option<([Coord; 3], String, u32)> {
         self.return_skip = self.return_skip.saturating_sub(1);
         self.pending.pop_front()
     }
@@ -224,6 +225,7 @@ mod rules;
 mod sites;
 mod vacuum;
 pub(super) mod vault;
+pub(super) mod wand;
 pub(super) use domain::{current_rev, redo};
 #[cfg(test)]
 mod cargo_codec_tests;
@@ -237,6 +239,10 @@ mod domain_tests;
 mod exec_tests;
 #[cfg(test)]
 mod expedition_tests;
+#[cfg(test)]
+mod label_tests;
+#[cfg(test)]
+mod late_chunk_tests;
 #[cfg(test)]
 mod link_tests;
 #[cfg(test)]

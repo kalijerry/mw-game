@@ -1,12 +1,13 @@
 //! 推进：走物理步，把撞碎和断开落到方块上，按加载情况冻结和解冻。
 use crate::catalog::Catalog;
 use crate::fleet::{Berth, Fleet, Lost, State, RATE};
-use crate::ground::{cell, loaded, pos, Land};
+use crate::ground::{cell, loaded, pos};
 use crate::heading::Heading;
 use crate::launch::{bounds, grid_of};
+use crate::regions::Body;
 use mw_motion::Pose;
 use mw_space_store::{SpaceKey, Spaces};
-use mw_vehicle::{Cell3, CraftId, Event};
+use mw_vehicle::{Cell3, Event};
 use mw_world::{BlockAccess, BlockPos, AIR};
 use std::collections::BTreeMap;
 
@@ -47,6 +48,7 @@ impl Fleet {
         let catch = (target - done).min(CATCH_UP);
         for i in 0..catch {
             self.settle(world, spaces, catalog);
+            self.rehome();
             let poses: Vec<_> = self
                 .berths
                 .iter()
@@ -55,11 +57,11 @@ impl Fleet {
             for (k, p) in poses {
                 self.berths.entry(k).and_modify(|b| b.before = p);
             }
-            let ms = (target - catch + i + 1) * 1000 / RATE;
-            self.physics.set_time_ms(ms);
-            let events = self.physics.step(&Land { world, catalog });
-            if !events.is_empty() {
-                self.apply(spaces, catalog, &events, &mut out);
+            let step = target - catch + i + 1;
+            self.turn_helms(step);
+            let ms = step * 1000 / RATE;
+            for (region, events) in self.physics.step(world, catalog, ms) {
+                self.apply(spaces, catalog, (region, &events), &mut out);
             }
         }
         out
@@ -88,12 +90,7 @@ impl Fleet {
                     };
                     let grid = grid_of(space, catalog, heading);
                     let target = heading.to_grid(&pose);
-                    let added = if loose {
-                        self.physics.add_loose(grid, &target)
-                    } else {
-                        self.physics.add(grid, &target)
-                    };
-                    if let Ok(id) = added {
+                    if let Ok(id) = self.physics.add(grid, &target, loose) {
                         self.physics.recall(id, &memory);
                         self.put(key, State::Live(id));
                     }
@@ -107,15 +104,15 @@ impl Fleet {
         self.berths.entry(key).and_modify(|b| b.state = state);
     }
 
-    /// 把一步里的事落到方块上。
+    /// 把一片区域一步里的事落到方块上。
     pub(crate) fn apply(
         &mut self,
         spaces: &mut Spaces,
         catalog: &Catalog,
-        events: &[Event],
+        (region, events): (u32, &[Event]),
         out: &mut Outcome,
     ) {
-        let mut keys: BTreeMap<CraftId, SpaceKey> = self
+        let mut keys: BTreeMap<Body, SpaceKey> = self
             .berths
             .iter()
             .filter_map(|(k, b)| match b.state {
@@ -123,19 +120,22 @@ impl Fleet {
                 State::Frozen(..) | State::Mirrored(..) => None,
             })
             .collect();
+        let body = |craft| Body { region, craft };
         let mut hit = Vec::new();
         for e in events {
             match *e {
-                Event::GroundBroken(at) => out.ground.push(pos(at)),
+                Event::GroundBroken(at) => out.ground.extend(self.physics.block(region, at)),
                 Event::CellBroken {
                     craft, cell, at, ..
                 } => {
-                    if let Some(&key) = keys.get(&craft) {
+                    if let Some(&key) = keys.get(&body(craft)) {
+                        let at = self.physics.outward(region, at);
                         self.lose(spaces, key, cell, at, out);
                         hit.push(key);
                     }
                 }
                 Event::Split { from, into } => {
+                    let (from, into) = (body(from), body(into));
                     let Some(&key) = keys.get(&from) else {
                         continue;
                     };
@@ -150,6 +150,7 @@ impl Fleet {
                     }
                 }
                 Event::Gone(id) => {
+                    let id = body(id);
                     let still = keys.remove(&id).filter(|k| self.is(*k, id));
                     if let Some(key) = still {
                         self.berths.remove(&key);
@@ -166,7 +167,7 @@ impl Fleet {
         }
     }
 
-    fn is(&self, key: SpaceKey, id: CraftId) -> bool {
+    fn is(&self, key: SpaceKey, id: Body) -> bool {
         self.berths
             .get(&key)
             .is_some_and(|b| matches!(b.state, State::Live(i) if i == id))
@@ -177,7 +178,7 @@ impl Fleet {
         spaces: &mut Spaces,
         key: SpaceKey,
         grid_cell: Cell3,
-        at: [f32; 3],
+        at: [f64; 3],
         out: &mut Outcome,
     ) {
         let Some(heading) = self.berths.get(&key).map(|b| b.heading) else {
@@ -196,7 +197,7 @@ impl Fleet {
     }
 
     /// 物理那边已经断开，方块这边照着分。
-    fn divide(&mut self, spaces: &mut Spaces, key: SpaceKey, into: CraftId) -> Option<SpaceKey> {
+    fn divide(&mut self, spaces: &mut Spaces, key: SpaceKey, into: Body) -> Option<SpaceKey> {
         let b = self.berths.get(&key)?;
         let (heading, core, loose) = (b.heading, b.core, b.loose);
         let cells: Vec<BlockPos> = self
@@ -245,7 +246,7 @@ impl Fleet {
             if grid.get(b.heading.turn(cell(p))).is_none() {
                 space.set(p, AIR);
                 let mid = cell(p).map(|v| f64::from(v) + 0.5);
-                let at = pose.map_or(mid, |q| q.point_out(mid)).map(|v| v as f32);
+                let at = pose.map_or(mid, |q| q.point_out(mid));
                 out.lost.push(Lost {
                     block,
                     at,

@@ -4,6 +4,7 @@ use super::ChestAccess;
 use mw_logistics::client::Shared;
 use mw_logistics::logistics_x_later::Permit;
 use mw_logistics::store::ItemStore;
+use mw_logistics::supply::SupplyWatch;
 use mw_logistics::Stack;
 use mw_machine::Factory;
 use mw_world::{BlockPos, World};
@@ -23,6 +24,14 @@ impl ItemStore for Guarded {
             .write()
             .unwrap_or_else(|e| e.into_inner())
             .give(stack)
+    }
+
+    // 刚从这里取走的货退回来不算新放入，权限此刻关上也得收，否则货就没了。
+    fn put_back(&mut self, stack: Stack) -> u32 {
+        self.store
+            .write()
+            .unwrap_or_else(|e| e.into_inner())
+            .put_back(stack)
     }
 
     fn take(&mut self, max: u32, filter: &dyn Fn(u32) -> bool) -> Option<Stack> {
@@ -63,6 +72,11 @@ impl ItemStore for Guarded {
             .read()
             .unwrap_or_else(|e| e.into_inner())
             .takeable(item)
+    }
+
+    fn supply_watch(&self) -> Option<SupplyWatch> {
+        let store = self.store.read().unwrap_or_else(|e| e.into_inner());
+        store.supply_watch()?.behind(&self.permit)
     }
 
     fn fill_level(&self) -> Option<(u32, u32)> {
@@ -165,6 +179,33 @@ mod tests {
         assert!(!ports.locked(pos));
         assert_eq!(endpoint.give(stack), 0, "旧端点失效");
         assert!(ports.connect(pos, pos.offset([1, 0, 0])).unwrap().allows());
+    }
+
+    /// 锁住时取不到货的管线会停下来等，开锁和补货都要让计数变。
+    #[test]
+    fn supply_watch_moves_on_restock_and_on_unlock() {
+        let ports = Ports::default();
+        let (pos, key) = (BlockPos::new(3, 4, 5), [3, 4, 5]);
+        ports.update(key, None);
+        let chest = Arc::new(RwLock::new(Chest::new(1, 64)));
+        let mut endpoint = Guarded {
+            store: chest.clone(),
+            permit: ports.connect(pos, pos.offset([1, 0, 0])).unwrap(),
+        };
+        let watch = endpoint.supply_watch().unwrap();
+        let empty = watch.count();
+        assert!(endpoint.take(2, &|_| true).is_none());
+        assert_eq!(watch.count(), empty);
+        chest.write().unwrap().give(Stack { item: 7, count: 5 });
+        let stocked = watch.count();
+        assert_ne!(stocked, empty);
+        ports.update(key, Some(&Lock::new(4)));
+        let locked = watch.count();
+        assert!(endpoint.take(2, &|_| true).is_none());
+        assert_eq!(watch.count(), locked);
+        ports.update(key, None);
+        assert_ne!(watch.count(), locked);
+        assert!(endpoint.take(2, &|_| true).is_some());
     }
 
     #[test]

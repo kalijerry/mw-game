@@ -5,7 +5,8 @@ use super::handoff::Ledger;
 use super::state::AuthorityState;
 use super::terrain::{TerrainSnapshot, TERRAIN_ID};
 use anyhow::{Context, Result};
-use mw_fleet::{pocketed, Mouth};
+use mw_coord::{coord, Coord};
+use mw_fleet::{pocketed, Mouth, Trade};
 use mw_mod_containers::crafter::CRAFTER_SLOTS;
 use mw_mod_containers::dock::{dock, DOCK_SLOTS};
 use mw_mod_containers::hopper::{craft_stage, hopper_stage, HOPPER_PERIOD_MS, HOPPER_SLOTS};
@@ -24,14 +25,14 @@ impl AuthorityState {
     pub(super) fn step_hoppers(&mut self) -> Result<()> {
         let slot = self.world.now_ms() / HOPPER_PERIOD_MS;
         let done = self.chests.sim.hopper_slot.replace(slot).unwrap_or(slot);
-        let with = |n: usize| -> Vec<[i32; 3]> {
+        let with = |n: usize| -> Vec<[Coord; 3]> {
             let all = self.chests.containers.iter();
             all.filter(|(_, c)| c.slots().len() == n)
                 .map(|(p, _)| *p)
                 .collect()
         };
         // (时刻, 合成器位置；搬运为空)：同一时刻先搬运后合成。
-        let mut due: Vec<(u64, Option<[i32; 3]>)> = Vec::new();
+        let mut due: Vec<(u64, Option<[Coord; 3]>)> = Vec::new();
         let rises = self.circuit.rises();
         if !rises.is_empty() {
             let crafters = with(CRAFTER_SLOTS);
@@ -48,7 +49,7 @@ impl AuthorityState {
             Vec::new()
         };
         let docks = if done < slot {
-            self.docked(with(DOCK_SLOTS))?
+            self.dock_goods(with(DOCK_SLOTS))?
         } else {
             Vec::new()
         };
@@ -92,9 +93,9 @@ impl AuthorityState {
     fn automation_stage(
         &self,
         at: u64,
-        crafter: Option<[i32; 3]>,
-        stops: &BTreeMap<u64, std::collections::BTreeSet<[i32; 3]>>,
-        docks: &[([i32; 3], [i32; 3])],
+        crafter: Option<[Coord; 3]>,
+        stops: &BTreeMap<u64, std::collections::BTreeSet<[Coord; 3]>>,
+        docks: &[([Coord; 3], [Coord; 3])],
     ) -> Result<ContainersStage> {
         let names = self.block_names_near()?;
         let name = |at| names(at);
@@ -112,23 +113,25 @@ impl AuthorityState {
     }
 
     /// 地上或载具上某一格的方块名；区块没加载时没有。
-    fn block_names_near<'a>(&'a self) -> Result<impl Fn([i32; 3]) -> Option<&'a str> + 'a> {
+    pub(super) fn block_names_near<'a>(
+        &'a self,
+    ) -> Result<impl Fn([Coord; 3]) -> Option<&'a str> + 'a> {
         let snap = self
             .world
             .snapshot_of::<TerrainSnapshot>(TERRAIN_ID)
             .context("missing terrain snapshot")?
             .1;
         let names = &self.block_names;
-        Ok(move |[x, y, z]: [i32; 3]| {
+        Ok(move |[x, y, z]: [Coord; 3]| {
             let chunk = ChunkPos::new(
-                x.div_euclid(CHUNK_SIZE),
-                y.div_euclid(CHUNK_SIZE),
-                z.div_euclid(CHUNK_SIZE),
+                x.div_euclid(coord(CHUNK_SIZE)),
+                y.div_euclid(coord(CHUNK_SIZE)),
+                z.div_euclid(coord(CHUNK_SIZE)),
             );
             let local = LocalPos::new(
-                x.rem_euclid(CHUNK_SIZE) as u8,
-                y.rem_euclid(CHUNK_SIZE) as u8,
-                z.rem_euclid(CHUNK_SIZE) as u8,
+                x.rem_euclid(coord(CHUNK_SIZE)) as u8,
+                y.rem_euclid(coord(CHUNK_SIZE)) as u8,
+                z.rem_euclid(coord(CHUNK_SIZE)) as u8,
             );
             // 载具上的漏斗和箱子记在口袋坐标，地形里没有。
             let ground = snap.chunks.get(&chunk).map(|c| c.get(local));
@@ -141,23 +144,33 @@ impl AuthorityState {
         })
     }
 
+    /// 重新看一遍哪些对接口对上了，顺便记下来给司机看。
+    fn dock_goods(&mut self, ports: Vec<[Coord; 3]>) -> Result<Vec<([Coord; 3], [Coord; 3])>> {
+        let goods = self.docked(ports)?;
+        if let Some(yard) = self.decks.yard.as_mut() {
+            yard.docked.goods.clone_from(&goods);
+        }
+        let raw = |p: BlockPos| [p.x, p.y, p.z];
+        Ok(goods.into_iter().map(|(a, b)| (raw(a), raw(b))).collect())
+    }
+
     /// 此刻对上的对接口。`ports` 是 [`DOCK_SLOTS`] 格的容器，里面有别的箱子，按方块名认。
-    fn docked(&self, ports: Vec<[i32; 3]>) -> Result<Vec<([i32; 3], [i32; 3])>> {
+    fn docked(&self, ports: Vec<[Coord; 3]>) -> Result<Vec<(BlockPos, BlockPos)>> {
         let Some(yard) = self.decks.yard.as_ref().filter(|_| !ports.is_empty()) else {
             return Ok(Vec::new());
         };
         let name = self.block_names_near()?;
-        let mouth = |at: [i32; 3]| {
+        let mouth = |at: [Coord; 3]| {
             let d = dock(name(at)?)?;
-            let (toward, sends) = (d.toward, d.sends);
-            Some(Mouth { toward, sends })
+            let toward = d.toward;
+            let trade = if d.sends { Trade::Sends } else { Trade::Takes };
+            Some(Mouth { toward, trade })
         };
         let aboard = ports.into_iter().filter_map(|at| {
             let (key, cell) = pocketed(BlockPos::new(at[0], at[1], at[2]))?;
             Some((key, cell, mouth(at)?))
         });
-        let raw = |p: BlockPos| [p.x, p.y, p.z];
-        let links = yard.fleet.docked(aboard, |p| mouth(raw(p)));
-        Ok(links.into_iter().map(|(a, b)| (raw(a), raw(b))).collect())
+        let links = yard.fleet.docked(aboard, |p| mouth([p.x, p.y, p.z]));
+        Ok(links.goods)
     }
 }

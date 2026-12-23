@@ -4,6 +4,7 @@
 use mw_mod_terrain::{
     chunk_of, BlockPos, BreakSpec, ContainerKind, TerrainRead, TerrainState, TerrainWrite,
 };
+use mw_world::Coord;
 use mw_world::{BlockId, AIR};
 use std::collections::{BTreeMap, BTreeSet};
 
@@ -34,7 +35,7 @@ const NAMES: [(&str, BlockId); 9] = [
 pub struct Terrain {
     pub blocks: BTreeMap<BlockPos, BlockId>,
     pub state: TerrainState,
-    pub unloaded: BTreeSet<[i32; 3]>,
+    pub unloaded: BTreeSet<[Coord; 3]>,
     /// 为真时不登记铁箱，遗物箱退回普通箱。
     pub no_iron: bool,
 }
@@ -50,7 +51,7 @@ impl TerrainRead for Terrain {
         self.loaded(pos)
             .then(|| self.blocks.get(&pos).copied().unwrap_or(AIR))
     }
-    fn chunk_rev(&self, chunk: [i32; 3]) -> Option<u64> {
+    fn chunk_rev(&self, chunk: [Coord; 3]) -> Option<u64> {
         (!self.unloaded.contains(&chunk)).then(|| self.state.rev(chunk))
     }
     fn break_spec(&self, block: BlockId) -> Option<BreakSpec> {

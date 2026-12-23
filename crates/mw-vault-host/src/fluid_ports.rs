@@ -10,13 +10,13 @@ use mw_factory_host::FactoryState;
 use mw_vault::media::Medium;
 use mw_vault::terminal::Terminal;
 use mw_vault::vault::Stock;
-use mw_world::{BlockPos, World};
+use mw_world::{BlockPos, Coord, World};
 
 /// 一个口一拍最多搬的毫升数。
 pub const PORT_FLUID_ML: u32 = 1_000;
 
 /// 口（前）能不能动用储罐（后），由宿主按容器锁回答。
-pub type Allows<'a> = dyn Fn([i32; 3], [i32; 3]) -> bool + 'a;
+pub type Allows<'a> = dyn Fn([Coord; 3], [Coord; 3]) -> bool + 'a;
 
 /// 储罐所在的工厂状态和世界。
 pub type Tanked<'a> = (&'a mut FactoryState, &'a World);
@@ -29,9 +29,9 @@ fn tanks_near(
     world: &World,
 ) -> Vec<BlockPos> {
     let here = [pos.x, pos.y, pos.z];
-    crate::ports::SIDES
+    crate::sides::SIDES
         .iter()
-        .map(|s| [here[0] + s[0], here[1] + s[1], here[2] + s[2]])
+        .map(|&side| crate::sides::beside(here, side))
         .filter(|&near| allows(here, near))
         .map(|[x, y, z]| BlockPos::new(x, y, z))
         .filter(|&near| factory.tanks.is_tank(world, near))

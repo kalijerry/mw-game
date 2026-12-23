@@ -1,9 +1,9 @@
 //! 储罐窗口：连柱内容按罐从下往上给出，只读查询不建罐，编码拒绝损坏字节。
 
 use mw_factory_host::{FactoryState, TankCell, TankWindow};
-use mw_world::{BlockPos, BlockRegistry, Chunk, ChunkPos, Registry, World, AIR};
+use mw_world::{BlockPos, BlockRegistry, Chunk, ChunkPos, Coord, Registry, World, AIR};
 
-fn at(y: i32) -> BlockPos {
+fn at(y: Coord) -> BlockPos {
     BlockPos::new(1, y, 1)
 }
 

@@ -8,6 +8,7 @@
 
 mod patch;
 
+use mw_coord::Coord;
 pub use patch::{DeckChange, DeckPatch};
 
 use super::command::chunk_of_block;
@@ -46,7 +47,7 @@ pub struct DeckList {
     /// 每座环。
     pub rings: Vec<DeckRing>,
     /// 成形熔星炉的控制器位置，和朝向在 `Facing::ALL` 里的序号。
-    pub forges: Vec<([i32; 3], u8)>,
+    pub forges: Vec<([Coord; 3], u8)>,
 }
 
 impl DeckList {
@@ -58,10 +59,7 @@ impl DeckList {
         }
         w.u32(self.forges.len() as u32);
         for (at, facing) in &self.forges {
-            for v in at {
-                w.i32(*v);
-            }
-            w.u8(*facing);
+            w.coords(*at).u8(*facing);
         }
         w.finish()
     }
@@ -86,10 +84,7 @@ impl DeckList {
         let count = r.u32().map_err(bad)? as usize;
         ensure!(count <= MAX_DECKS, "too many forges");
         for _ in 0..count {
-            let mut at = [0; 3];
-            for v in &mut at {
-                *v = r.i32().map_err(bad)?;
-            }
+            let at = r.coords().map_err(bad)?;
             let facing = r.u8().map_err(bad)?;
             ensure!(facing < 4, "bad facing");
             out.forges.push((at, facing));
@@ -100,9 +95,15 @@ impl DeckList {
 }
 
 fn list(st: &AuthorityState, ticket: &[u8; 32]) -> DeckList {
-    let allowed = |at: [i32; 3]| st.grants.authorize(ticket, chunk_of_block(&at)).is_some();
+    let allowed = |at: [Coord; 3]| st.grants.authorize(ticket, chunk_of_block(&at)).is_some();
+    let feet = (st.grants.authorize_any(ticket)).and_then(|(p, _)| st.player_position(p));
+    let block = |at: [f64; 3]| at.map(|v| v.floor() as Coord);
     let rings = st.decks.rings();
-    let rings = rings.filter(|(_, at, ..)| allowed(at.map(|v| v.floor() as i32)));
+    // 环心或离玩家最近的那段在范围里就下发。
+    let rings = rings.filter(|(key, at, ..)| {
+        let near = feet.and_then(|f| st.decks.near_rim(*key, f));
+        allowed(block(*at)) || near.is_some_and(|p| allowed(block(p)))
+    });
     let forges = st.decks.forges().iter().filter_map(|f| {
         let facing = mw_forge_ring::Facing::ALL
             .iter()

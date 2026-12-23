@@ -1,5 +1,6 @@
-//! 分区生物同步（`MWA2`）：QUIC 与 TCP 两条路径上的授权、分页、撤权，以及旧 `MWA1` 不再提供全世界数据。
+//! 分区生物同步（`MWA3`）：QUIC 与 TCP 两条路径上的授权、分页、撤权，以及旧 `MWA1` 不再提供全世界数据。
 use anyhow::Result;
+use mw_coord::Coord;
 use mw_network::{
     identity::Identity,
     sync::{
@@ -26,7 +27,7 @@ fn spawn(chunk: ChunkPos, id: u64) -> PartOp {
         delta: WireActorDelta::Spawned {
             id,
             kind_slot: 0,
-            pos_mm: [id as i32, 0, 0],
+            pos_mm: [id as Coord, 0, 0],
             vel_mm_s: [0; 3],
             yaw_mdeg: 0,
         },

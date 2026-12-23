@@ -12,7 +12,7 @@ use mw_ring::{
 use mw_space::Mover;
 use mw_space_store::{Spaces, Wrap};
 use mw_space_walk::{ring_shape_of, step_ring_point, Ring, SpaceView, SurfaceContactInput};
-use mw_world::{BlockDef, BlockId, BlockPos, Registry};
+use mw_world::{coord, BlockDef, BlockId, BlockPos, Registry};
 use std::f64::consts::TAU;
 
 fn stone_mat() -> (MaterialId, MaterialId, MaterialDef) {
@@ -215,27 +215,31 @@ fn period_scaling_reverse_weightlessness_and_height_rules() {
     let mut spaces = Spaces::new();
     let key = spaces.create(Wrap::new(shape.along(), shape.around()));
     let sp = spaces.get_mut(key).unwrap();
-    sp.set(BlockPos::new(5, h_max, 10), stone);
+    sp.set(BlockPos::new(5, coord(h_max), 10), stone);
     assert_eq!(ring_shape_of(sp), shape);
     let view = SpaceView::new(sp, &reg, mw_space::Grid::Ring(shape), Vec3::ZERO);
     assert_eq!(
-        view.check_place(glam::IVec3::new(5, h_max - 1, 10)),
+        view.check_place(mw_player::CellVec::new(5, mw_world::coord(h_max - 1), 10)),
         PlaceCheck::Allowed
     );
     assert_eq!(
-        view.check_place(glam::IVec3::new(5, h_max, 10)),
+        view.check_place(mw_player::CellVec::new(5, mw_world::coord(h_max), 10)),
         PlaceCheck::OverHeight { max_height: h_max }
     );
     assert!(mw_player::VoxelView::in_bounds(
         &view,
-        glam::IVec3::new(5, h_max - 1, 10)
+        mw_player::CellVec::new(5, mw_world::coord(h_max - 1), 10)
     ));
     assert!(!mw_player::VoxelView::in_bounds(
         &view,
-        glam::IVec3::new(5, h_max, 10)
+        mw_player::CellVec::new(5, mw_world::coord(h_max), 10)
     ));
     assert!(
-        mw_player::VoxelView::break_seconds(&view, glam::IVec3::new(5, h_max, 10)).is_some(),
+        mw_player::VoxelView::break_seconds(
+            &view,
+            mw_player::CellVec::new(5, mw_world::coord(h_max), 10)
+        )
+        .is_some(),
         "旧超高方块仍可挖除"
     );
     assert_ne!(BlockId(0), stone);

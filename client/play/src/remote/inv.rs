@@ -115,6 +115,13 @@ pub enum RemoteCmd {
         /// 件数。
         count: u32,
     },
+    /// 射一支箭，扣箭和飞行在服务端。
+    Shoot {
+        /// 视线方向。
+        dir: [i32; 3],
+        /// 拉弦或上弦时长（毫秒）。
+        held_ms: u32,
+    },
     /// 吃主背包第 `slot` 格的食物一份。
     Eat {
         /// 主背包格号。
@@ -149,10 +156,24 @@ pub enum RemoteCmd {
         /// 被点击的吸物箱坐标。
         pos: [i32; 3],
     },
+    /// 把整张砂床交给服务端（`mw_casting::bed_text`）；`pour` 为真时接着浇一炉。
+    Casting {
+        /// 砂床文本。
+        text: String,
+        /// 是否浇铸。
+        pour: bool,
+    },
     /// 手持工具对方块使用。服务端重新校验主手和目标。
     ToolUse {
         /// 被点击的方块坐标。
         pos: [i32; 3],
+    },
+    /// 库网扳手断开或接回线缆的一面。
+    CutFace {
+        /// 线缆坐标。
+        pos: [i32; 3],
+        /// 面的序号，即 `mw_world::Face::ALL` 的下标。
+        face: u8,
     },
     /// 顺带做的农活（按住扫过的格、周围八格）：发的命令同 `ToolUse`，服务端拒绝时不提示。
     FarmSweep {

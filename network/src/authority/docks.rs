@@ -3,6 +3,7 @@
 use super::state::AuthorityState;
 use super::{ServerCommandOutcome, ServerCommandReceipt};
 use anyhow::{ensure, Context, Result};
+use mw_coord::Coord;
 use mw_session::PlayerId;
 
 pub(super) fn run(
@@ -25,7 +26,10 @@ pub(super) fn run(
                 .map(|(d, n)| {
                     let [x, y, z] = d.cell;
                     let off = if d.powered { "" } else { "，未通电" };
-                    format!("{n}. {}（{x} {y} {z}{off}）", name(d.name_key))
+                    format!(
+                        "{n}. {}（{x} {y} {z}{off}）",
+                        name(d.name_key().unwrap_or_default())
+                    )
                 })
                 .collect();
             let message = format!("停靠点（/dock 序号 传送）：{}", lines.join("；"));
@@ -46,7 +50,10 @@ pub(super) fn run(
                 .context("teleport revision exhausted")?;
             arrive(st, player, ticket, feet)?;
             st.srv_world.teleport_revision = revision;
-            (revision, format!("已到{}。", name(spot.name_key)))
+            (
+                revision,
+                format!("已到{}。", name(spot.name_key().unwrap_or_default())),
+            )
         }
     };
     Ok(ServerCommandReceipt {
@@ -69,7 +76,7 @@ fn arrive(
         .context("player has not joined")?;
     // 只有按区域授权时才有兴趣范围可挪；准不准去由下面的传送核对。
     st.grants.approach(player, feet);
-    let [x, y, z] = feet.map(|v| v.floor() as i32);
+    let [x, y, z] = feet.map(|v| v.floor() as Coord);
     for dy in -1..=2 {
         let chunk = mw_world::BlockPos::new(x, y + dy, z).chunk();
         if st.grants.authorize(ticket, chunk).is_some() {

@@ -40,7 +40,7 @@ RULES = [(re.compile(p), kind) for p, kind in (
     (r"(wet_)?sponge", grain(60, 20, 3)),
     (r"snow|biome_surface_snow_ridge", drifts(18, 80)),
     (r"grass_top|grass_side_overlay|biome_surface_[a-z_]+", grain(14, 44)),
-    (r"volcanic_glass|ice", flat(232)),
+    (r"volcanic_glass|(pack_|blue_)?ice", flat(232)),
     (r"glassy_rock", rock(24, 170)),
     # built
     (r"rubble|deco_aged_cobble", jointed(84, 44, joint=0.2, lift=26, vary=36, fiber=1)),
@@ -82,7 +82,7 @@ RULES = [(re.compile(p), kind) for p, kind in (
     (r"tnt_lit_(side|top)", glowing(120, 0.35)),
     (r"torch|torch_flame|campfire_flame(_[a-z]+)?|furnace_fire|lamp_glow|deco_glow_stone|cable_t\d_glow|vault_line_light(_[a-z]+)?_glow"
      r"|realm_gate_core", glowing(120, 0.35)),
-    (r"(industrial|deco|deco_crystal|deco_star|deco_resolver_ring)_lamp|lamp_(red|green|white|grow)|exp_lamp_on|signal_l(ed|amp)_(on|busy)", lamp(190)),
+    (r"(industrial|deco|deco_crystal|deco_star|deco_resolver_ring)_lamp|lamp_(red|green|white|grow)|exp_lamp_on|signal_l(ed|amp)_(on|busy)|indicator_lamp(_yellow|_red)?", lamp(190)),
     (r"vault_(crystal_lamp|glass_lit|panel_lit_bright|panel_lit_dark)", framed_light(200)),
     (r"lamp_off|exp_lamp_off|signal_l(ed|amp)", flat(190)),
     # crystals
@@ -94,7 +94,7 @@ RULES = [(re.compile(p), kind) for p, kind in (
     (r"log(_[a-z]+)?_top|harmony_wood_log_end|cactus_top", grain(30, 52, 3)),
     (r"wild_hive(_[a-z]+)?_(front|side)", grain(40, 90)),
     (r"glow_fern|spore_bulb|specialty_deep_glow_lichen|specialty_far_slag_bloom", glowing(60)),
-    (r"crop_wheat_s\d|wild_.*|flora_.*|flower_.*|bloom_.*|bog_flower|cattail|dry_(bush|tuft)|fern|grass_tuft|ice_bloom|lavender|leaf_vine|needle_shrub|pine_sprout|reed|sapling_.*"
+    (r"crop_[a-z]+_s\d|crop_frame|wild_.*|flora_.*|flower_.*|bloom_.*|bog_flower|cattail|dry_(bush|tuft)|fern|grass_tuft|ice_bloom|lavender|leaf_vine|needle_shrub|pine_sprout|reed|sapling_.*"
      r"|sea_grass|shroom_.*|shrub|snow_tuft|specialty_.*|tall_grass|thorn_shrub|cactus_flower|gas_vent|spring|[a-z_]+_sward", flat(64)),
     # tubes
     (r"(cable|pipe|fluid_pipe)_t\d_(rail|cube|core|arm)|tube_ring_t\d|vault_line_(light|trunk)(_[a-z]+)?_(rail|arm|core|cube)", tube(180)),
@@ -102,13 +102,13 @@ RULES = [(re.compile(p), kind) for p, kind in (
     (r"signal_wire(_[a-z]+)?", flat(120)),
     # machines
     (r"signal_(case|contact|chip_side|top_[a-z0-9_]+)", shell(150, screens=False)),
-    (r"solar_panel_t1_top", flat(235)),
+    (r"solar_panel_t[1-5]_top", flat(235)),
     (r"ruin_door_t\d", lit(ROCK, lambda p: max(p[:3]) > 170)),
     (r"plant_(coil|lattice)_(lit|ready)_(front|side|top)", lit(shell(150, screens=False), lambda p: p[2] > 150)),  # not the copper
     (r"plant_screen_(lit|ready)_(front|side)", lit(flat(220), lambda p: max(p[:3]) > 200)),  # the drawing on the glass
     (r"safe_front", shell(170, screens=False)),
     (r"plant_(core|coil|controller)_(front|side|top)|exp_(depot|locker|pump)", shell(150, screens=False)),
-    (r"vehicle_(frame|brass|hub|engine_side|engine_front|dash)|dock_(out|in)_(front|side)", shell(170, screens=False)),
+    (r"vehicle_(frame|brass|hub|engine_side|engine_front|motor_side|motor_front|dash)|dock_(out|in|power|fluid_out|fluid_in)_(front|side)", shell(170, screens=False)),
     (r"steam_boiler_front", hearth(BRICK)),
     (r"furnace_front|smelting_furnace_t1_front", hearth(BRICK)),
     (r"smelting_furnace_t1_(side|top)", shell(80, screens=False)),

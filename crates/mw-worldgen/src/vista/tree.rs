@@ -66,6 +66,9 @@ fn wood(vista: Vista, u: i64, v: i64) -> Option<Wood> {
             ragged: false,
         })
     };
+    let pines = |spacing, share, trunk, crown| {
+        make(spacing, share, Species::Pine, trunk, crown).map(|w| Wood { spire: true, ..w })
+    };
     // 远处的林子：大小不一，一片密一片空。
     let mixed = |w: Option<Wood>| w.map(|w| Wood { mixed: true, ..w });
     let placed = |list: &[Lone]| {
@@ -75,26 +78,28 @@ fn wood(vista: Vista, u: i64, v: i64) -> Option<Wood> {
     match vista {
         Vista::LampRoom if u > 7 && v > 14 && v < 50 => make(12, 700, Species::Oak, (7, 3), (5, 2)),
         Vista::LampRoom if v > 230 => make(9, 600, Species::Pine, (7, 6), (2, 5)),
-        // 屋后一小片树，把左边的屋墙挡在暗处。
-        Vista::GoldenVillage if (33..45).contains(&v) && (2..15).contains(&u) => {
+        // 屋后几棵树，靠左站：右边让开，低太阳整片照到左边的屋墙上。
+        Vista::GoldenVillage if (33..45).contains(&v) && (-1..7).contains(&u) => {
             make(6, 1000, Species::Oak, (7, 3), (3, 3))
         }
-        // 远山上是矮而密的树冠，山的轮廓毛茸茸的，不是方块台阶上插着一根根树。
-        Vista::GoldenVillage if v > 90 => make(6, 900, Species::Oak, (1, 2), (3, 2)),
-        // 湖和朝着镜头的岸留空；林子一片一片的，阔叶与松树相间，高低不一。
-        Vista::RainValley if ((u - 110) / 2).pow(2) + (v - 155).pow(2) < 74 * 74 => None,
-        // 山脊上是一片密密的尖顶松树，天际线上看得出一个个树尖。
-        Vista::RainValley if v > 270 => {
-            let pine = make(6, 850, Species::Pine, (3, 4), (3, 6));
-            mixed(pine.map(|w| Wood { spire: true, ..w }))
+        // 远山上是矮而密的树冠，大小不一，山的轮廓毛茸茸的，不是方块台阶上插着一根根树。
+        // 再远的两排山只散着几丛大小不一的矮树：种密了，树冠会把山顶线变成大块台阶。
+        Vista::GoldenVillage if (90..180).contains(&v) => {
+            make(5, 900, Species::Oak, (1, 2), (3, 2))
         }
-        Vista::RainValley if v > 115 && bumps(60, 44, 6, u, v) > 1 => {
+        Vista::GoldenVillage if v >= 180 => {
+            let low = mixed(make(9, 420, Species::Oak, (1, 4), (4, 3)));
+            low.map(|w| Wood { ragged: true, ..w })
+        }
+        // 山脊上是密密的尖顶松树，天际线上看得出一个个树尖。
+        Vista::RainValley if v > 225 => pines(8, 780, (3, 4), (4, 6)),
+        // 对岸近处的林子一片一片的，松树里夹着几棵阔叶树。
+        Vista::RainValley if v > 122 && bumps(60, 44, 6, u, v) > 3 => {
             mixed(make(9, 750, Species::Oak, (3, 4), (5, 3)))
         }
-        Vista::RainValley if v > 115 => {
-            let pine = make(8, 620, Species::Pine, (3, 4), (4, 5));
-            mixed(pine.map(|w| Wood { spire: true, ..w }))
-        }
+        Vista::RainValley if v > 122 => mixed(pines(11, 620, (3, 4), (4, 6))),
+        // 坡脚和近岸疏疏几棵，隔着树看得到湖。
+        Vista::RainValley if v > 88 || u > 45 => mixed(pines(8, 420, (2, 2), (3, 4))),
         Vista::RainValley if u < -16 && v > 20 => make(26, 350, Species::Oak, (5, 2), (4, 2)),
         // 左边几棵大树一棵一棵地摆，高矮错落，树与树之间漏得下阳光。
         Vista::DawnMeadow => placed(&GROVE),
@@ -104,12 +109,18 @@ fn wood(vista: Vista, u: i64, v: i64) -> Option<Wood> {
         Vista::MistyRiver if (24..45).contains(&v) && u < -4 => {
             make(15, 520, Species::Oak, (6, 6), (3, 4))
         }
+        // 山顶离得远，画不出草，用矮树丛盖住台阶。
+        Vista::MistyRiver if v > 70 && u * u + v * v > 190 * 190 && bumps(61, 38, 6, u, v) <= 1 => {
+            make(5, 800, Species::Oak, (1, 2), (3, 2))
+        }
         // 对岸一簇一簇的，簇与簇之间空开，前后错落。
         Vista::MistyRiver if v > 112 && bumps(61, 38, 6, u, v) > -1 => {
             mixed(make(10, 700, Species::Oak, (4, 5), (4, 4)))
         }
         Vista::MistyRiver if v > 112 => mixed(make(21, 300, Species::Oak, (6, 6), (4, 4))),
-        Vista::MoonCove if u > 38 + v.max(0) / 4 => make(10, 480, Species::Oak, (4, 4), (3, 3)),
+        Vista::MoonCove if u > land::moon_shore(v) + 30 => {
+            make(10, 480, Species::Oak, (4, 4), (3, 3))
+        }
         _ => None,
     }
 }

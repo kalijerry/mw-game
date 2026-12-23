@@ -33,6 +33,17 @@ pub enum SpectacleKind {
         /// 探头朝向 0..=5：北、东、南、西、上、下。
         look: u8,
     },
+    /// 一道传能光束，从 `at` 沿 `axis`（0..=5：东、西、上、下、南、北）射出 `radius` 格；
+    /// 强弱为满时有能量经过，否则只是对上了。
+    Beam {
+        /// 朝向编号。
+        axis: u8,
+    },
+    /// 成形的三轴天仪，`at` 是控制器；正在炼时强弱为满，否则为 0，三道环照样转。
+    Gyro {
+        /// 顺时针转几个直角，0..=3。
+        turn: u8,
+    },
 }
 
 /// 一处景象。
@@ -49,6 +60,16 @@ pub struct Spectacle {
 }
 
 impl Spectacle {
+    /// 从 `at` 沿 `axis` 射出 `length` 格的光束。
+    pub fn beam(at: BlockPos, axis: u8, length: u32, lit: bool) -> Self {
+        Self {
+            kind: SpectacleKind::Beam { axis },
+            at,
+            radius: u8::try_from(length).unwrap_or(u8::MAX),
+            permille: if lit { 1000 } else { 250 },
+        }
+    }
+
     /// 炉心在 `at`、正点着的恒星熔炉。
     pub fn star_forge(at: BlockPos) -> Self {
         Self {

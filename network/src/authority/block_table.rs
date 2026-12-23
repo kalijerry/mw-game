@@ -22,8 +22,7 @@ pub(super) use packs::{packs, warm_packs};
 pub(super) use reference::{build_reference, reference};
 use shapes::partial_boxes;
 use sight::{is_selectable, unregistered_sight};
-pub(in crate::authority) use walk::WalkBoxes;
-use walk::WalkDefs;
+pub(in crate::authority) use walk::{WalkBoxes, WalkDefs};
 
 /// 染色的库网线缆不是单独的物品，掉落按没染色的名字查。
 fn undyed(name: &str) -> &str {
@@ -121,6 +120,7 @@ impl BlockTable {
             };
             // 栅栏与关着的栅栏门高一格半，跳不过去；规则同单机（`mw_world::walk`）。
             table.walk.push(name, is_solid, &boxes);
+            table.walk.wear(known.and_then(|id| reference.def(id)));
             table.boxes.push(if mw_world::walk::is_barrier(name) {
                 boxes
                     .into_iter()
@@ -230,9 +230,30 @@ impl BlockTable {
         self.walk.boxes(world, pos, id)
     }
 
+    /// `pos` 属于有外形的整机时，这一格从格底往上挡到多高，毫米；其他方块返回 `None`。
+    pub(in crate::authority) fn hull_top(
+        &self,
+        world: &dyn mw_world::BlockAccess,
+        pos: mw_world::BlockPos,
+    ) -> Option<i32> {
+        self.walk.hull_top(world, pos)
+    }
+
     /// 挡视线的盒子。
     pub(super) fn sight_boxes(&self, block: BlockId) -> &[Aabb] {
         self.sight.get(block.0 as usize).map_or(&[], Vec::as_slice)
+    }
+
+    /// `pos` 那一格挡视线的盒子：整机按真实外形，其余同 [`Self::sight_boxes`]。
+    pub(super) fn sight_at(
+        &self,
+        world: &dyn mw_world::BlockAccess,
+        pos: mw_world::BlockPos,
+    ) -> Vec<Aabb> {
+        let plain = || world.block(pos).map(|b| self.sight_boxes(b).to_vec());
+        mw_world::hull_sight(world, &self.walk, pos)
+            .or_else(plain)
+            .unwrap_or_default()
     }
 
     /// 身体能否站进这一格：空气，以及开着的门帘、导线、门铃与实用薄板（贴边或贴地的薄件）。

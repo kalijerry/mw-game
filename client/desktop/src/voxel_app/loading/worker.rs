@@ -246,7 +246,7 @@ pub(super) fn prepare_one(
     if is_cancelled(cancel) {
         return Ok(None);
     }
-    let route = hosting::route(world.as_deref(), hosting::wanted());
+    let route = hosting::route(world.as_deref(), hosting::wanted(settings.local_host));
     let ready = |(game, hosted, notes)| PreparedWorld {
         world: None,
         settings: settings.clone(),

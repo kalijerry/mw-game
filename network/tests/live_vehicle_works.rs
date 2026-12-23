@@ -1,6 +1,7 @@
 //! 联机时载具带着工厂机器走：先停工，里面的东西跟着走，崩溃重开、停车、挖掉和摔碎都不多不少。
 
 use anyhow::{anyhow, Context, Result};
+use mw_coord::{coord, Coord};
 use mw_factory_host::MachineWindow;
 use mw_network::{authority::AuthorityCommand, identity::Identity, Mode};
 use mw_session::OpId;
@@ -13,18 +14,21 @@ use garage::{blocks_with_machines, gather, held, write_save, Me, CORE, FLOOR};
 use support::death::crash;
 
 /// 那一格的机器里有几块铜矿石；没有机器时是 `None`。
-async fn ore(me: &Me, at: [i32; 3]) -> Result<Option<u32>> {
+async fn ore(me: &Me, at: [Coord; 3]) -> Result<Option<u32>> {
     let (_, snap) = me.up.client.fetch_machine(Mode::Tcp, at).await?;
     let Some(bytes) = snap.data else {
         return Ok(None);
     };
-    let w = MachineWindow::decode(&bytes).map_err(|e| anyhow!(e))?;
+    // 电池、储罐也答得上来，但用的是别的格式，不算机器。
+    let Ok(w) = MachineWindow::decode(&bytes) else {
+        return Ok(None);
+    };
     let ores = w.inputs.iter().filter(|(k, _)| k.ends_with("copper_ore"));
     Ok(Some(ores.map(|(_, n)| n).sum()))
 }
 
 /// 往机器里放（`kind` 为 0）、往发电机里加燃料（1）、取成品（2）。
-async fn work(me: &mut Me, at: [i32; 3], kind: u8, item: &str, count: u32) -> Result<()> {
+async fn work(me: &mut Me, at: [Coord; 3], kind: u8, item: &str, count: u32) -> Result<()> {
     me.op += 1;
     let cmd = AuthorityCommand::Factory {
         pos: at,
@@ -38,13 +42,13 @@ async fn work(me: &mut Me, at: [i32; 3], kind: u8, item: &str, count: u32) -> Re
     Ok(())
 }
 
-async fn insert(me: &mut Me, at: [i32; 3], count: u32) -> Result<()> {
+async fn insert(me: &mut Me, at: [Coord; 3], count: u32) -> Result<()> {
     me.give("copper_ore", count).await?;
     work(me, at, 0, "copper_ore", count).await
 }
 
 /// 粉碎机里还没动的煤、在做的煤和做好的煤粉。
-async fn coal(me: &Me, at: [i32; 3]) -> Result<(u32, u32, u32)> {
+async fn coal(me: &Me, at: [Coord; 3]) -> Result<(u32, u32, u32)> {
     let (_, snap) = me.up.client.fetch_machine(Mode::Tcp, at).await?;
     let w = MachineWindow::decode(&snap.data.context("没有机器")?).map_err(|e| anyhow!(e))?;
     let sum = |list: &[(String, u32)], name: &str| {
@@ -59,13 +63,13 @@ async fn coal(me: &Me, at: [i32; 3]) -> Result<(u32, u32, u32)> {
     ))
 }
 
-fn pouch(key: u32, c: [i32; 3]) -> [i32; 3] {
+fn pouch(key: u32, c: [Coord; 3]) -> [Coord; 3] {
     let p = mw_fleet::pocket(mw_fleet::SpaceKey(key), BlockPos::new(c[0], c[1], c[2]));
     [p.x, p.y, p.z]
 }
 
 /// 停车时会对齐到格子，在估计位置周围找机器。
-async fn nearby(me: &Me, at: [i32; 3]) -> Result<Option<[i32; 3]>> {
+async fn nearby(me: &Me, at: [Coord; 3]) -> Result<Option<[Coord; 3]>> {
     for n in 0..5 * 5 * 5 {
         let spot = [at[0] + n % 5 - 2, at[1] + n / 25 - 2, at[2] + n / 5 % 5 - 2];
         if ore(me, spot).await?.is_some() {
@@ -125,11 +129,11 @@ async fn a_machine_rides_along_idle_and_keeps_what_is_inside() -> Result<()> {
 
     // 停回地上，矿石还在机器里；再崩溃一次也在。
     let pose = me.look(None).await?.vehicles[0].pose;
-    let guess = pose.point_out(here.map(|v| f64::from(v) + 0.5));
+    let guess = pose.point_out(here.map(|v| v as f64 + 0.5));
     me.send(3, car.key, [0; 3]).await?;
     assert!(me.look(None).await?.vehicles.is_empty());
     me.ticks(2)?;
-    let guess = guess.map(|v| v.floor() as i32);
+    let guess = guess.map(|v| v.floor() as Coord);
     let spot = nearby(&me, guess).await?.context("机器没落地")?;
     assert_eq!(ore(&me, spot).await?, Some(5));
     crash(me.up).await;
@@ -174,7 +178,7 @@ async fn a_smashed_machine_spills_what_is_inside_once() -> Result<()> {
     let top = BlockPos::new(10, 40, 9);
     let at = [top.x, top.y - 1, top.z];
     let mut extra: Vec<_> = (FLOOR..39)
-        .map(|y| (BlockPos::new(12, y, 9), "base:stone"))
+        .map(|y| (BlockPos::new(12, coord(y), 9), "base:stone"))
         .collect();
     extra.push((top, "base:vehicle_core"));
     extra.push((top.offset([0, -1, 0]), "base:crusher"));
@@ -203,7 +207,7 @@ async fn a_smashed_machine_spills_what_is_inside_once() -> Result<()> {
 async fn machines_run_aboard_and_their_windows_open() -> Result<()> {
     let home = tempfile::tempdir()?;
     let dir = home.path().join("save");
-    let put = |d: [i32; 3], name| {
+    let put = |d: [Coord; 3], name| {
         let at = [0, 1, 2].map(|i| CORE[i] + d[i]);
         (BlockPos::new(at[0], at[1], at[2]), name)
     };
@@ -221,7 +225,7 @@ async fn machines_run_aboard_and_their_windows_open() -> Result<()> {
     me.send(0, 0, CORE).await?;
     let car = me.look(None).await?.vehicles[0].clone();
     let core = car.core.context("core")?;
-    let beside = |d: [i32; 3]| pouch(car.key, [0, 1, 2].map(|i| core[i] + d[i]));
+    let beside = |d: [Coord; 3]| pouch(car.key, [0, 1, 2].map(|i| core[i] + d[i]));
     let (power, mill) = (beside([1, 0, 1]), beside([-1, 0, 1]));
     me.drive(&car, 0.0, 2).await?;
 
@@ -250,10 +254,10 @@ async fn machines_run_aboard_and_their_windows_open() -> Result<()> {
     // 停回地上，内容还在。
     let at = [core[0] - 1, core[1], core[2] + 1];
     let pose = me.look(None).await?.vehicles[0].pose;
-    let guess = pose.point_out(at.map(|v| f64::from(v) + 0.5));
+    let guess = pose.point_out(at.map(|v| v as f64 + 0.5));
     me.send(3, car.key, [0; 3]).await?;
     me.ticks(2)?;
-    let guess = guess.map(|v| v.floor() as i32);
+    let guess = guess.map(|v| v.floor() as Coord);
     let mut total = None;
     for n in 0..27 {
         let spot = [

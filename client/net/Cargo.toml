@@ -15,11 +15,13 @@ tokio = { version = "1", features = ["rt-multi-thread", "sync", "time"] }
 [dev-dependencies]
 glam.workspace = true
 mw-items = { path = "../../crates/mw-items" }
+mw-net-glue = { path = "../glue", features = ["factory"] }
 mw-play = { path = "../play" }
 mw-player = { path = "../../crates/mw-player" }
 mw-runtime = { path = "../../crates/mw-runtime" }
 mw-save = { path = "../../crates/mw-save" }
 mw-scene.workspace = true
 mw-stream = { path = "../stream" }
+mw-ui = { path = "../../crates/mw-ui" }
 mw-worldgen = { path = "../../crates/mw-worldgen" }
 tempfile = "3"

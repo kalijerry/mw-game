@@ -5,6 +5,7 @@
 
 use std::collections::{BTreeMap, BTreeSet};
 
+use mw_coord::{fixed_at, put_fixed, LEN};
 use mw_world::BlockPos;
 
 use crate::Site;
@@ -80,9 +81,7 @@ impl Providers {
         out.extend(self.issued.to_le_bytes());
         out.extend((self.by_pos.len() as u32).to_le_bytes());
         for (pos, p) in &self.by_pos {
-            for v in [pos.x, pos.y, pos.z] {
-                out.extend(v.to_le_bytes());
-            }
+            put_fixed(&mut out, [pos.x, pos.y, pos.z]);
             out.extend(p.id.to_le_bytes());
             for card in &p.cards {
                 let bytes = card.as_deref().unwrap_or_default();
@@ -112,9 +111,9 @@ impl Providers {
             ..Self::default()
         };
         for _ in 0..word(take(4)?) {
-            let x = word(take(4)?) as i32;
-            let y = word(take(4)?) as i32;
-            let z = word(take(4)?) as i32;
+            let Some([x, y, z]) = fixed_at(take(3 * LEN)?, 0) else {
+                return Err("工艺卡存档被截断".into());
+            };
             let mut p = Provider {
                 id: word(take(4)?),
                 ..Provider::default()
@@ -173,6 +172,8 @@ mod tests {
     fn cards_keep_their_slot_and_the_block_keeps_its_number_across_a_save() {
         let mut p = Providers::default();
         let at = BlockPos::new(-3, 7, 9);
+        let edge = BlockPos::new(mw_coord::Coord::MIN, 0, mw_coord::Coord::MAX);
+        assert!(p.insert(edge, 0, vec![5]).is_ok());
         assert!(p.insert(at, 2, vec![1, 2, 3]).is_ok());
         assert_eq!(p.insert(at, 2, vec![4]), Err(vec![4]));
         assert!(p.insert(at, CARD_SLOTS, vec![4]).is_err());

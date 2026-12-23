@@ -1,11 +1,13 @@
 //! 服务端雕刻命令分派：把 [`SculptOp`] 转交 `mw_sculpt::SculptSession` 并生成回执文案。
 
-use super::op::SculptOp;
+use super::op::{Brush, SculptOp};
 use super::world::{ServerBlockReg, ServerSculptWorld};
 use crate::authority::state::AuthorityState;
 use anyhow::{anyhow, Context, Result};
+use mw_coord::Coord;
 use mw_sculpt::{
-    resolve_block, Direction, EditSummary, Mask, Pattern, SculptSession, MAX_SMOOTH_ITERATIONS,
+    resolve_block, BrushKind, Direction, EditSummary, Mask, Pattern, SculptSession,
+    MAX_SMOOTH_ITERATIONS,
 };
 use mw_session::PlayerId;
 use mw_world::{BlockPos, AIR};
@@ -36,9 +38,9 @@ pub(super) fn dispatch(
             .player_position(player)
             .context("player position not available")?;
         Ok(BlockPos::new(
-            p[0].floor() as i32,
-            p[1].floor() as i32,
-            p[2].floor() as i32,
+            p[0].floor() as Coord,
+            p[1].floor() as Coord,
+            p[2].floor() as Coord,
         ))
     };
     let fmt_sum = |s: EditSummary| {
@@ -203,6 +205,26 @@ pub(super) fn dispatch(
             fmt_sum(session.exec_naturalize(sw, top, sub, deep)?)
         }
         SculptOp::Drain { radius } => fmt_sum(session.exec_drain(sw, cell_of()?, radius)?),
+        SculptOp::BrushAt { center: [x, y, z], brush } => {
+            let kind = match brush {
+                Brush::Sphere { pattern, radius } => BrushKind::Sphere {
+                    pattern: Pattern::parse(reg, &pattern)?,
+                    radius,
+                },
+                Brush::Cyl {
+                    pattern,
+                    radius,
+                    height,
+                } => BrushKind::Cylinder {
+                    pattern: Pattern::parse(reg, &pattern)?,
+                    radius,
+                    height,
+                },
+                Brush::Smooth { radius, iterations } => BrushKind::Smooth { radius, iterations },
+            };
+            session.set_brush(Some(kind));
+            fmt_sum(session.exec_brush(sw, BlockPos::new(x, y, z))?)
+        }
         SculptOp::Undo { steps } => {
             let s = session.exec_undo(sw, steps as usize)?;
             format!("undid {steps} step(s), restored {} cells", s.changed)

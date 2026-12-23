@@ -2,6 +2,7 @@
 mod aboard;
 mod adopt;
 mod apply;
+mod fall;
 mod held;
 mod lift;
 mod logout;
@@ -9,6 +10,7 @@ mod motion;
 mod path;
 mod persist;
 mod physics;
+mod riding;
 #[cfg(test)]
 mod stand;
 pub(super) mod stats;
@@ -26,7 +28,7 @@ use super::{
     hash_ticket, state::AuthorityState, PlayerMove, PlayerPath, PlayerPose, Presence, VisiblePlayer,
 };
 use anyhow::Result;
-pub(in crate::authority) use motion::clear;
+pub(in crate::authority) use motion::{chunk as chunk_of, clear, TerrainView};
 use motion::{chunk, in_view, Budget};
 use mw_session::PlayerId;
 use mw_wire::MAX_VISIBLE_PLAYERS;

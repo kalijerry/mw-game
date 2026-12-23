@@ -4,7 +4,10 @@ const SOAKED = 249u;
 const CLOTH = 1u;
 const TURF = 2u;
 const TURF_POOL = 0.95;  // 草皮上的水最多盖住几成，剩下的是露出水面的草
+const TUFTS = 0.8;        // 半深的水里，草尖让一格比旁边深浅差多少
 const STEEP_SHINE = 0.3; // 从高处往下看浅水，倒影留几成
+const POOL_GLEAM = 1.6;   // 反光带里的水洼有多亮，湿草是 0 到 1.6
+const PALE = 0.7;         // 低太阳时，浅水映出的天有几成褪成白的
 const FILM_SHINE = 0.35;  // 湿布贴着表面、正对太阳看时映出几成
 
 // 渗水面的种类借金属那一格存，见 surface.rs。
@@ -19,16 +22,14 @@ fn turf_pool(kind: u32, to: vec3<f32>, sky: f32) -> Standing {
     if kind != TURF || wet <= 0. { return o; }
     let eye = floor(g.eye_time.xz);
     let spot = Spot(vec2<i32>(eye) + g.origin.xz * 4096, to.xz + (g.eye_time.xz - eye));
-    // 水洼边沿踩着贴图的像素格走。比泥地的积水碎，一洼两三格，洼与洼之间露着草皮。
-    var inch = spot;
-    inch.local = (floor(spot.local * 16.) + 0.5) / 16.;
-    let low = soft_noise(lattice(inch, 3, 5, vec2(0.))) * 0.55 + soft_noise(lattice(inch, 8, 5, vec2(17.))) * 0.45;
+    // 比泥地的积水碎，一洼两三格，洼与洼之间露着草皮。
+    let low = soft_noise(lattice(spot, 3, 5, vec2(0.))) * 0.55 + soft_noise(lattice(spot, 8, 5, vec2(17.))) * 0.45;
     let edge = 1. - wet * 0.5;
-    // 水浅的地方草尖还露在外面，一格一格地没进水里；远了一格不到一个像素，按平均算，免得闪。
-    let shallow = smoothstep(edge, edge + 0.16, low);
-    let texel = cell_hash(vec2<i32>(floor(spot.local * 16.)) + spot.base * 16);
-    let sunk = smoothstep(texel * 0.6, texel * 0.6 + 0.2, shallow);
-    let pool = wet * mix(sunk, shallow, smoothstep(6., 14., length(to))) * TURF_POOL;
+    // 岸边由浅到深慢慢盖过草皮，不沿贴图的格子切开。半深的地方草尖高低不一，只差一点；远了一格不到一个像素，不算，免得闪。
+    let shallow = smoothstep(edge - 0.03, edge + 0.12, low);
+    let texel = cell_hash(vec2<i32>(floor(spot.local * 16.)) + spot.base * 16) - 0.5;
+    let tufts = texel * TUFTS * shallow * (1. - shallow) * (1. - smoothstep(6., 14., length(to)));
+    let pool = wet * (shallow + tufts) * TURF_POOL;
     if pool <= 0. { return o; }
     let lie = lie_of(to);
     o.depth = pool * lie.x;
@@ -87,7 +88,9 @@ fn skimmed(v: vec3<f32>) -> f32 { return 1. - smoothstep(0.03, 0.18, v.y); }
 // 贴着水面看，四周的草挡在天边前面，水里映出的是草，不是一片灰天。
 fn among_reeds(seen: vec3<f32>, s: Skin, to: vec3<f32>, v: vec3<f32>, reeds: f32, room: vec3<f32>) -> vec3<f32> {
     let hidden = (1. - smoothstep(0.1, 0.6, v.y)) * min(reeds * 1.6, 0.8);
-    return mix(seen * mix(STEEP_SHINE, 1., skimmed(v)), room * s.albedo * 1.5, hidden);
+    let low_sun = day.haze.w * (1. - smoothstep(0.3, 0.5, g.sun.y));
+    let sky = mix(seen, vec3(bright_of(seen)), PALE * low_sun);
+    return mix(sky * mix(STEEP_SHINE, 1., skimmed(v)), room * s.albedo * 1.5, hidden);
 }
 
 // 湿布的细丝挂着断断续续的水膜，迎着低太阳那一侧映出天边的亮光，越斜越亮。

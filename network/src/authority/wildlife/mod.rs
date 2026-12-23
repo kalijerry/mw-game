@@ -12,6 +12,7 @@ mod hostile;
 mod hurt;
 mod kinds;
 mod limits;
+mod passengers;
 pub use limits::WildlifeLimits;
 mod pasture;
 mod physics;
@@ -35,6 +36,7 @@ mod tests_physics;
 mod tests_sim;
 mod tick;
 mod vehicles;
+pub(in crate::authority) use vehicles::{Footing, LATE};
 pub(super) mod village;
 mod wire;
 
@@ -80,12 +82,14 @@ pub(super) struct Wildlife {
     blast: blast::BlastHost,
     crews: crew::CrewHost,
     /// 正在乘载具的玩家与载具编号；只在内存里，重启后都算下了船。
-    riders: std::collections::BTreeMap<u64, u64>,
+    riders: std::collections::BTreeMap<u64, vehicles::Ride>,
     /// 各活跃生物的受伤序号，任何伤害源均递增，销毁时清理。
     hurt_seqs: std::collections::BTreeMap<u64, u16>,
     /// 近期击杀记录，经 `MWE1/D` 区分死亡与卸载。
     deaths: deaths::RecentDeaths,
     pub(super) village: village::Village,
+    /// 踏上会动的空间的那些；不进存档，重开后按位置重新认。
+    passengers: mw_passengers::Passengers,
 }
 
 impl Wildlife {
@@ -172,6 +176,7 @@ impl Wildlife {
             hurt_seqs: Default::default(),
             deaths: Default::default(),
             village: village::Village::open(store)?,
+            passengers: mw_passengers::Passengers::new(seed as u64),
         };
         for &pos in positions {
             host.load(pos);

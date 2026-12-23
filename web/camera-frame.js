@@ -10,15 +10,19 @@ export function decode(buffer) {
   const i32 = () => (at += 4, v.getInt32(at - 4, true));
   const u64 = () => (at += 8, Number(v.getBigUint64(at - 8, true)));
   const list = (read) => Array.from({ length: u16() }, read);
-  if (String.fromCharCode(u8(), u8(), u8(), u8()) !== "MWC1") throw new Error("不是监控画面");
+  const i64 = () => (at += 8, Number(v.getBigInt64(at - 8, true)));
+  const magic = String.fromCharCode(u8(), u8(), u8(), u8());
+  if (magic !== "MWC1" && magic !== "MWC2") throw new Error("不是监控画面");
+  // MWC2 的世界坐标每个分量 8 字节，MWC1 是 4 字节，其余相同。
+  const world = magic === "MWC2" ? i64 : i32;
   const kind = u8(), truncated = u8() === 1, rev = u32(), gameMs = u64();
   if (kind === 2) return { kind, truncated, rev, gameMs };
   const triple = (read) => [read(), read(), read()];
-  const volume = { origin: triple(i32), axes: triple(() => triple(i8)), size: triple(u8) };
+  const volume = { origin: triple(world), axes: triple(() => triple(i8)), size: triple(u8) };
   const pairs = list(() => [u16(), u16()]);
   const machines = list(() => ({ index: u16(), status: u8(), progress: u16(), shortfall: u32() }));
   const cargo = list(() => ({ index: u16(), item: u16(), count: u32() }));
-  const actors = list(() => ({ pos: triple(i32).map(n => n / 32), player: u8() === 1, species: u16() }));
+  const actors = list(() => ({ pos: triple(world).map(n => n / 32), player: u8() === 1, species: u16() }));
   return { kind, truncated, rev, gameMs, volume, pairs, machines, cargo, actors };
 }
 

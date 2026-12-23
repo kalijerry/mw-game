@@ -13,10 +13,11 @@ use crate::authority::policy::BlastAccess;
 use crate::authority::publish::build_publications;
 use crate::authority::state::AuthorityState;
 use crate::authority::terrain::{TerrainModule, TerrainSnapshot, TERRAIN_ID};
+use mw_coord::coord;
 use mw_mod_drops::{DropsSnapshot, DROPS_ID};
 use mw_runtime::{MemoryStore, ModuleSet, WorldConfig};
 use mw_session::PlayerId;
-use mw_world::{BlockId, Chunk, NameTable};
+use mw_world::{BlockId, Chunk, Coord, NameTable};
 use std::collections::BTreeMap;
 use std::sync::Arc;
 
@@ -27,10 +28,10 @@ const CHEST: BlockId = BlockId(3);
 const LEVER_ON: BlockId = BlockId(5);
 const P: PlayerId = PlayerId(1);
 const Q: PlayerId = PlayerId(2);
-const BOMB: [i32; 3] = [8, 8, 8];
+const BOMB: [Coord; 3] = [8, 8, 8];
 
 /// `side`³ 个区块的石头，`put` 覆盖其中一些格子；两名玩家都能改全部区块，只有 1 号是管理员。
-fn host(side: i32, put: &[([i32; 3], BlockId)]) -> AuthorityState {
+fn host(side: i32, put: &[([Coord; 3], BlockId)]) -> AuthorityState {
     let table = |v: &[&str]| {
         let names = v.iter().map(|n| format!("base:{n}")).collect();
         Arc::new(NameTable::from_names(names))
@@ -41,7 +42,11 @@ fn host(side: i32, put: &[([i32; 3], BlockId)]) -> AuthorityState {
     let items = table(&["cobble", "stone"]);
     let mut chunks = BTreeMap::new();
     for i in 0..side.pow(3) {
-        let at = ChunkPos::new(i % side, i / side % side, i / side / side);
+        let at = ChunkPos::new(
+            coord(i % side),
+            coord(i / side % side),
+            coord(i / side / side),
+        );
         chunks.insert(at, Chunk::filled(STONE));
     }
     for &(p, id) in put {
@@ -90,7 +95,7 @@ fn terrain(st: &AuthorityState) -> &TerrainSnapshot {
     st.world.snapshot_of(TERRAIN_ID).unwrap().1
 }
 
-fn at(st: &AuthorityState, p: [i32; 3]) -> BlockId {
+fn at(st: &AuthorityState, p: [Coord; 3]) -> BlockId {
     let p = mw_world::BlockPos::new(p[0], p[1], p[2]);
     terrain(st).chunks[&p.chunk()].get(p.local())
 }

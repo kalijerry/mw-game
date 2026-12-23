@@ -42,16 +42,17 @@ impl Grazing {
         let cells = |p: [i32; 3]| {
             let b = world.block(BlockPos::new(p[0], p[1], p[2]))?;
             let fence = registry.def(b).is_some_and(|d| d.name == PEN_FENCE_BLOCK);
-            Some(Cell {
-                solid: registry.is_solid(b),
-                liquid: registry.is_liquid(b) || fence,
-            })
+            if fence {
+                return Some(Cell::whole(true, true));
+            }
+            crate::actor_fall::creature_cell(world, registry, p)
         };
         let seed = ctx.seed as u64;
         let sim = ctx.sim_range;
         let moves: Vec<(u64, ActorPose)> = ctx
             .actors
             .active()
+            .filter(|r| !ctx.actors.carried(r.id))
             .filter_map(|r| {
                 let c = r.pose.chunk();
                 if sim.is_some_and(|range| !range.contains(mw_world::ChunkPos::new(c.x, c.y, c.z)))

@@ -1,12 +1,15 @@
 //! 不进厂房的大机器：每个工位自己是一台机器，旁边要挨着控制柜和配电柜才开工。
 //!
 //! 分组和名额归 `mw-plant-parts`，这里只记世界里有哪些件、把缺配套的机器停下
-//! （[`mw_machine::Machine::set_unserved`]）。进出料、供电和配方都还是机器自己的事。
+//! （[`mw_machine::Machine::set_unserved`]）；变压器不是机器，缺配套时断开两边的电网；
+//! 批量钻机由宿主拿 [`RigSite::is_unserved`] 去停。进出料、供电和配方都还是机器自己的事。
 //! 见过的件写进存档，读档后旁边区块还没载入时照样开工。
 
 use mw_machine::Factory;
 use mw_plant_parts::{Module, Piece, Rig, Rigs, Role, Span};
-use mw_world::{BlockAccess, BlockId, BlockPos, BlockRegistry, World, WorldEvent, CHUNK_SIZE};
+use mw_world::{
+    put_pos, take_pos, BlockAccess, BlockId, BlockPos, BlockRegistry, World, WorldEvent,
+};
 use std::collections::{BTreeMap, BTreeSet};
 
 const VERSION: u8 = 1;
@@ -70,6 +73,11 @@ impl RigSite {
         self.rigs.of(pos)
     }
 
+    /// `pos` 这个工位缺配套，不能开工。
+    pub fn is_unserved(&self, pos: BlockPos) -> bool {
+        self.rig(pos).is_some_and(|r| r.lacking.contains_key(&pos))
+    }
+
     /// `pos` 这台控制柜开着没有；不是控制柜为 `None`。
     pub fn switch(&self, pos: BlockPos) -> Option<bool> {
         let kind = self.parts.get(self.pieces.get(&pos)?)?.kind;
@@ -120,8 +128,7 @@ impl RigSite {
                     }
                     seen = true;
                     for (p, id) in chunk.iter().filter(|(_, id)| self.parts.contains_key(id)) {
-                        let cell = |c: i32, l: u8| c * CHUNK_SIZE + i32::from(l);
-                        let pos = BlockPos::new(cell(at.x, p.x), cell(at.y, p.y), cell(at.z, p.z));
+                        let pos = at.origin().offset([p.x, p.y, p.z].map(i32::from));
                         touched |= self.pieces.insert(pos, id) != Some(id);
                     }
                 }
@@ -162,11 +169,16 @@ impl RigSite {
 
     /// 把缺不缺配套告诉每台机器；机器晚于存档出现时靠它补上。
     pub fn relink(&self, factory: &mut Factory) {
-        for &pos in self.pieces.keys() {
+        let mut transformers = Vec::new();
+        for (&pos, &block) in &self.pieces {
             let Some(rig) = self.rigs.of(pos).filter(|r| r.stations.contains_key(&pos)) else {
                 continue;
             };
             let unserved = rig.lacking.contains_key(&pos);
+            if factory.cables.is_transformer(block) {
+                transformers.push((pos, unserved));
+                continue;
+            }
             let Some(id) = factory.machines.machine_at(pos) else {
                 continue;
             };
@@ -174,6 +186,7 @@ impl RigSite {
                 factory.plant.machine_mut(id).set_unserved(unserved);
             }
         }
+        factory.hold_transformers(transformers);
     }
 
     /// 存档字节：版本，然后每件一行：主格坐标、朝向、是否关着、名字长度和名字。
@@ -183,9 +196,7 @@ impl RigSite {
             let Some(part) = self.parts.get(id) else {
                 continue;
             };
-            for v in [pos.x, pos.y, pos.z] {
-                out.extend(v.to_le_bytes());
-            }
+            put_pos(&mut out, *pos);
             let off = self.off.contains(pos);
             out.extend([part.turn, off.into(), part.name.len() as u8]);
             out.extend(part.name.as_bytes());
@@ -201,19 +212,19 @@ impl RigSite {
         }
         let (mut pieces, mut off) = (BTreeMap::new(), BTreeSet::new());
         while !rest.is_empty() {
-            let (row, tail) = rest.split_at_checked(15).ok_or("组件机器状态长度不对")?;
-            let int = |i: usize| i32::from_le_bytes([row[i], row[i + 1], row[i + 2], row[i + 3]]);
-            let pos = BlockPos::new(int(0), int(4), int(8));
+            let pos = take_pos(&mut rest)?;
+            let (&[turn, shut, len], tail) =
+                rest.split_first_chunk().ok_or("组件机器状态长度不对")?;
             let (name, tail) = tail
-                .split_at_checked(row[14].into())
+                .split_at_checked(len.into())
                 .ok_or("组件机器状态长度不对")?;
             rest = tail;
-            let same = |p: &Part| p.turn == row[12] && p.name.as_bytes() == name;
+            let same = |p: &Part| p.turn == turn && p.name.as_bytes() == name;
             let Some((&id, _)) = self.parts.iter().find(|(_, p)| same(p)) else {
                 continue;
             };
             pieces.insert(pos, id);
-            if row[13] != 0 {
+            if shut != 0 {
                 off.insert(pos);
             }
         }

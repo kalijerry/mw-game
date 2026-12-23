@@ -10,6 +10,18 @@ pub enum Category {
     Dairy,
     PlantProtein,
 }
+impl Category {
+    /// 物品定义里食物分组的写法。
+    pub fn group_name(self) -> &'static str {
+        match self {
+            Category::Grain => "grain",
+            Category::Produce => "produce",
+            Category::MeatEgg => "meat_egg",
+            Category::Dairy => "dairy",
+            Category::PlantProtein => "plant_protein",
+        }
+    }
+}
 pub const NUTRIENT_CATS: [Category; 4] = [
     Category::Grain,
     Category::Produce,
@@ -181,6 +193,8 @@ pub const PROVIDES: &[(&str, &[&str])] = &[
     ("base:cookware_juicer", &["榨"]),
     ("base:cookware_ferment_jar", &["发酵"]),
     ("base:stove_electric_t1", &["煮", "煎", "烤"]),
+    ("base:cookware_steamer", &["蒸"]),
+    ("base:cookware_icebox", &["冻"]),
 ];
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum MealClass {

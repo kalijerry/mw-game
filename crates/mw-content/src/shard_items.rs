@@ -45,6 +45,7 @@ mod shell_era;
 mod shell_recipes;
 mod solar_recipes;
 mod source_recipes;
+mod station_recipes;
 mod tool_recipes;
 pub use alloy_recipes::{alloy_recipes, ALLOYER_STATION};
 pub use balance::{
@@ -77,6 +78,14 @@ pub use tool_recipes::tool_recipes;
 
 /// 没有分片给出堆叠上限时的默认值，与现有物品表一致。
 pub const DEFAULT_STACK: u32 = 64;
+
+/// 带着自己状态的手持物品（谐导棒）一格一件。
+fn stack_of(key: &str) -> u32 {
+    match key {
+        "wand_t1" | "wand_t2" | "wand_t3" => 1,
+        _ => DEFAULT_STACK,
+    }
+}
 /// 没有贴图时界面色块使用的中性灰。
 pub const DEFAULT_COLOR: u32 = 0x8C_8C_8C;
 /// 无机器的配方使用的工位名；有机器的配方因缺能耗暂不接入。
@@ -134,8 +143,12 @@ pub fn append_shard_items(
             let name = zh_name(key)
                 .or_else(|| e.fields.get("name").and_then(Value::as_str))
                 .unwrap_or(key);
-            json!({"key": key, "name": name, "category": "material",
-                   "max_stack": DEFAULT_STACK, "color": DEFAULT_COLOR})
+            let mut item = json!({"key": key, "name": name, "category": "material",
+                   "max_stack": stack_of(key), "color": DEFAULT_COLOR});
+            if let Some(food) = dish_food(key) {
+                item["food"] = food;
+            }
+            item
         })
         .collect();
     report.items_added = items.len();
@@ -218,6 +231,7 @@ pub fn append_shard_items(
     recipes.extend(building_recipes::building_recipes(&all_known));
     recipes.extend(refinery_recipes::refinery_recipes(&all_known));
     recipes.extend(cell_recipes::cell_recipes(&all_known));
+    recipes.extend(station_recipes::station_recipes(&all_known));
     recipes.extend(car_recipes::car_recipes(&all_known));
     recipes.extend(alum_recipes::alum_recipes(&all_known));
     recipes.extend(shell);
@@ -234,4 +248,11 @@ fn append(all: &mut Vec<Value>, more: Vec<Value>) -> usize {
     let n = more.len();
     all.extend(more);
     n
+}
+
+/// 菜肴可以直接吃：饱足与营养分组取自饮食规则库的菜单。
+fn dish_food(key: &str) -> Option<Value> {
+    let (dish, _) = mw_diet::menu::menu().get(&format!("base:{key}"))?;
+    let groups: Vec<&str> = dish.categories.iter().map(|c| c.group_name()).collect();
+    Some(json!({"satiety": dish.base_satiety.clamp(1, 20), "groups": groups}))
 }

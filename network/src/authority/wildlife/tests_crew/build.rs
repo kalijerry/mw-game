@@ -2,11 +2,18 @@
 
 use super::*;
 use mw_construct::BuildPlan;
+use mw_coord::coord;
 use mw_world::BlockPos;
 
 /// 平地上 `x`×`y`×4 的一块，全用同一种方块。
 fn slab(x: i32, y: i32, block: BlockId) -> BuildPlan {
-    let at = |i: i32| BlockPos::new(8 + i % x, 16 + i / (x * 4), 8 + i / x % 4);
+    let at = |i: i32| {
+        BlockPos::new(
+            coord(8 + i % x),
+            coord(16 + i / (x * 4)),
+            coord(8 + i / x % 4),
+        )
+    };
     BuildPlan::new((0..x * y * 4).map(|i| (at(i), block)))
 }
 

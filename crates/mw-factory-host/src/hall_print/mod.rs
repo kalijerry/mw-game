@@ -11,6 +11,7 @@ mod alum_shop;
 mod battery;
 mod car_hall;
 mod car_shop;
+mod cement_shop;
 mod chip;
 mod chip_shop;
 mod copper;
@@ -20,15 +21,18 @@ mod glass;
 mod glass_shop;
 mod pack;
 mod pack_shop;
+mod pcb_hall;
+mod pcb_shop;
 mod refinery;
 mod steel;
+mod warehouse;
 mod works;
 
 use crate::plants::sealing_blocks;
 use crate::CellState;
 use mw_mod_structure::PlanCell;
 use mw_world::body::{cells_of, turned};
-use mw_world::{BlockId, BlockPos, BlockRegistry, AIR, UNBREAKABLE};
+use mw_world::{BlockId, BlockPos, BlockRegistry, Coord, AIR, UNBREAKABLE};
 use std::collections::BTreeMap;
 
 /// 图纸上的一格，相对外壳的西北下角；y=0 是地板，与地面齐平。
@@ -38,7 +42,7 @@ pub type PrintCell = [i32; 3];
 const TURNS: [&str; 4] = ["", ":east", ":south", ":west"];
 
 /// 全部图纸。下标就是图纸编号，联机命令里传的是它。
-pub const HALL_PRINTS: [&HallPrint; 23] = [
+pub const HALL_PRINTS: &[&HallPrint] = &[
     &chip::CHIP,
     &pack::PACK,
     &steel::STEEL,
@@ -62,6 +66,19 @@ pub const HALL_PRINTS: [&HallPrint; 23] = [
     &drawing::SHIP_HALL,
     &copper::COPPER,
     &copper_shop::COPPER_SHOP,
+    &pcb_hall::PCB_HALL,
+    &pcb_shop::PCB_SHOP,
+    &drawing::WATER_SHOP,
+    &drawing::WATER_HALL,
+    &cement_shop::CEMENT_SHOP,
+    &drawing::CEMENT_HALL,
+    &drawing::SOLAR_SHOP,
+    &drawing::SOLAR_HALL,
+    &drawing::DISPLAY_SHOP,
+    &drawing::DISPLAY_HALL,
+    &warehouse::WAREHOUSE,
+    &drawing::AIR_SHOP,
+    &drawing::AIR_HALL,
 ];
 
 /// 一张厂房图纸。方块名都不带 `base:`。
@@ -95,7 +112,7 @@ impl HallPlan {
     pub fn floor(&self, reg: &dyn BlockRegistry) -> Vec<(BlockPos, CellState)> {
         let ys = self.cells.iter().map(|c| c.pos.y);
         let (low, high) = (ys.clone().min(), ys.max());
-        let mut out: BTreeMap<(i32, i32), CellState> = BTreeMap::new();
+        let mut out: BTreeMap<(Coord, Coord), CellState> = BTreeMap::new();
         for c in &self.cells {
             if Some(c.pos.y) == low || Some(c.pos.y) == high {
                 continue;
@@ -126,8 +143,10 @@ impl HallPlan {
 
 /// 这种终端能用的图纸与编号。`block` 是带 `base:` 的方块名。
 pub fn hall_prints_of(block: &str) -> impl Iterator<Item = (u8, &'static HallPrint)> + '_ {
-    let all = (0u8..).zip(HALL_PRINTS);
-    all.filter(move |(_, p)| block.strip_prefix("base:") == Some(p.terminal_block))
+    let all = (0u8..).zip(HALL_PRINTS.iter().copied());
+    // 能转向的终端带朝向后缀。
+    let own = block.strip_prefix("base:").map(|n| n.split(':').next());
+    all.filter(move |(_, p)| own == Some(Some(p.terminal_block)))
 }
 
 /// 玩家朝 `yaw`（弧度，0 朝北，顺时针）看时图纸该转几个直角，让厂房铺在面前。

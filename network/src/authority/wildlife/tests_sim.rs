@@ -4,7 +4,7 @@ use super::*;
 use mw_runtime::MemoryStore;
 use mw_session::PlayerId;
 use mw_world::sim_range::SimRange;
-use mw_world::ChunkPos;
+use mw_world::{ChunkPos, Coord};
 use std::collections::BTreeSet;
 
 fn setup() -> (Wildlife, AuthorityGrants, ChunkPos, ChunkPos) {
@@ -115,7 +115,7 @@ fn wildlife_sim_range_step_splits_are_deterministic() {
     let far = ChunkPos::new(6, 0, 0);
     let ticket = [7u8; 32];
     let sim = SimRange::new(vec![near], 2, BTreeSet::new());
-    let run = |step_ms: u64, steps: usize| -> Vec<(u64, [i32; 3], i32)> {
+    let run = |step_ms: u64, steps: usize| -> Vec<(u64, [Coord; 3], i32)> {
         let (mut w, g, _, _) = setup();
         for _ in 0..steps {
             w.tick_in(step_ms, Some(&sim)).unwrap();

@@ -19,14 +19,31 @@ pub(super) const METALS: [[&str; 3]; 7] = [
 ];
 /// 组件线控制器的最低档与最高档。
 pub const LINE_TIERS: std::ops::RangeInclusive<u8> = 3..=7;
-/// 改走新工艺的组件：不再用装配机和组件线，配方在化工表里（二、三档铸造机浇铸，四档电解机镀铝，五档铸造控制器在氮气里覆钛，六档掺钨粉烧结，都带下一档作底坯）。
-const RECAST: [&str; 5] = [
+/// 改走新工艺的组件：不再用装配机和组件线，配方在化工表里（二、三档铸造机浇铸，四档电解机镀铝，五档铸造控制器在氮气里覆钛，六档掺钨粉烧结，七档铂液浸渗星际微粒；控制板二档浸锡、三档电解蚀刻、四档铝基板浇铸、五档沉镍、六档钨塞、七档铂线键合；驱动件二档铸铜转子、三档水淬、四档铸铝端盖、五档电解抛光、六档黄铜钎焊、七档渗铂；执行件二档浇锡衬套、三档电解硬化），都带下一档作底坯。
+const RECAST: [&str; 20] = [
     "casing_t2",
     "casing_t3",
     "casing_t4",
     "casing_t5",
     "casing_t6",
+    "casing_t7",
+    "control_board_t2",
+    "control_board_t3",
+    "control_board_t4",
+    "control_board_t5",
+    "control_board_t6",
+    "control_board_t7",
+    "drive_t2",
+    "drive_t3",
+    "drive_t4",
+    "drive_t5",
+    "drive_t6",
+    "drive_t7",
+    "actuator_t2",
+    "actuator_t3",
 ];
+/// 执行件从这一档起只在组件线上总装：一批四件，拿低一档的四件当底坯。
+const LINE_ONLY_ACTUATOR: u8 = 4;
 /// 装配一件与一批四件的工时（毫秒）。
 pub const PIECE_MS: u64 = 4000;
 /// 组件线一批的工时（毫秒）。
@@ -63,9 +80,13 @@ pub fn component_recipes(exists: &impl Fn(&str) -> bool) -> Vec<Value> {
     let mut out = Vec::new();
     for tier in 1..=7u8 {
         let station = line_station(tier.max(*LINE_TIERS.start()));
+        if tier >= LINE_ONLY_ACTUATOR {
+            out.extend(line_actuator(exists, tier, &station));
+        }
         for (name, need) in parts(tier) {
             let piece = format!("{name}_t{tier}");
             if RECAST.contains(&piece.as_str())
+                || (name == "actuator" && tier >= LINE_ONLY_ACTUATOR)
                 || !exists(&piece)
                 || !need.iter().all(|(k, _)| exists(k))
             {
@@ -82,6 +103,19 @@ pub fn component_recipes(exists: &impl Fn(&str) -> bool) -> Vec<Value> {
         }
     }
     out
+}
+
+/// 高档执行件的总装：四件低一档执行件换上本档的杆和齿轮。
+fn line_actuator(exists: &impl Fn(&str) -> bool, tier: u8, station: &str) -> Option<Value> {
+    let [_, gear, rod] = METALS[usize::from(tier) - 1];
+    let (piece, base) = (
+        format!("actuator_t{tier}"),
+        format!("actuator_t{}", tier - 1),
+    );
+    let need = [(base.as_str(), 4), (rod, 8), (gear, 4)];
+    let ready = exists(&piece) && need.iter().all(|(k, _)| exists(k));
+    let id = format!("{PROVISIONAL_PREFIX}line_{piece}");
+    ready.then(|| row(id, station, &piece, 4, &need, BATCH_MS))
 }
 
 /// 首件菌种样本的手工配方。营养液与培养翻倍是流体配方，在化工表里。

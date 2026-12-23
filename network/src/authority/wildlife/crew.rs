@@ -10,6 +10,7 @@
 //! - 存档：每个维度各一份，重启后接着干，见 `crew/save.rs`。
 
 mod build;
+mod hold;
 pub(super) mod save;
 mod site;
 mod sources;
@@ -26,7 +27,7 @@ use mw_crew::{Crew, Stall, Task, DEPOT_BLOCK};
 use mw_mod_blast::CellKind;
 use mw_mod_player::Mode;
 use mw_session::PlayerId;
-use mw_world::{BlockId, BlockPos, BlockRegistry};
+use mw_world::{BlockId, BlockPos, BlockRegistry, Coord};
 use site::{Stock, Yard};
 use std::collections::BTreeMap;
 use std::sync::Arc;
@@ -43,7 +44,7 @@ struct Work {
     /// 正在搭的一座多方块。
     build: Option<Build>,
     /// 存档里读出、还没对上方块表的搭建：工程仓与队列字节。
-    saved: Option<([i32; 3], Vec<u8>)>,
+    saved: Option<([Coord; 3], Vec<u8>)>,
     units: units::Units,
 }
 
@@ -51,6 +52,7 @@ struct Work {
 #[derive(Default)]
 pub(super) struct CrewHost {
     works: BTreeMap<PlayerId, Work>,
+    held: hold::Held,
 }
 
 /// 哪些方块能挖、能拿来填、能被填掉。
@@ -100,14 +102,14 @@ impl AuthorityState {
     }
 
     /// 某一格的方块，区块没加载时为 `None`。
-    pub(in crate::authority) fn block_at(&self, pos: [i32; 3]) -> Option<BlockId> {
+    pub(in crate::authority) fn block_at(&self, pos: [Coord; 3]) -> Option<BlockId> {
         let (_, terrain) = self.world.snapshot_of::<TerrainSnapshot>(TERRAIN_ID)?;
         let at = BlockPos::new(pos[0], pos[1], pos[2]);
         Some(terrain.chunks.get(&at.chunk())?.get(at.local()))
     }
 
     /// 这名玩家能不能动用这个工程仓：区块归他编辑，仓上的锁也认他。
-    pub(in crate::authority) fn may_use_depot(&self, player: PlayerId, depot: [i32; 3]) -> bool {
+    pub(in crate::authority) fn may_use_depot(&self, player: PlayerId, depot: [Coord; 3]) -> bool {
         self.grants.owns(player, chunk_of_block(&depot))
             && self.chests.containers.locks.allows(depot, player.0)
     }
@@ -119,7 +121,7 @@ impl AuthorityState {
     }
 
     /// 这一格上有箱子、锁或弃置点。
-    fn boxed(&self, pos: [i32; 3]) -> bool {
+    fn boxed(&self, pos: [Coord; 3]) -> bool {
         let boxes = &self.chests.containers;
         boxes.get(pos).is_some()
             || boxes.locks.get(pos).is_some()
@@ -137,7 +139,7 @@ impl AuthorityState {
     pub(in crate::authority) fn crew_build(
         &mut self,
         player: PlayerId,
-        depot: [i32; 3],
+        depot: [Coord; 3],
         plan: BuildPlan,
     ) -> Result<()> {
         let build = Build::new(depot, plan, &self.crew_ground()?);
@@ -158,7 +160,7 @@ impl AuthorityState {
     pub(in crate::authority) fn crew_dispatch(
         &mut self,
         player: PlayerId,
-        depot: [i32; 3],
+        depot: [Coord; 3],
         tasks: Vec<Task>,
         material: Option<BlockId>,
     ) {
@@ -181,6 +183,7 @@ impl AuthorityState {
 
     /// 把各队推进一个世界步长。
     pub(super) fn step_crews(&mut self) -> Result<()> {
+        self.hold_crew_sites()?;
         if self.wildlife.crews.works.is_empty() {
             return Ok(());
         }

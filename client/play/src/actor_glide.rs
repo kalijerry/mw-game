@@ -24,6 +24,11 @@ impl Glides {
         }
     }
 
+    /// 不再补间：别处直接给出了画面上的位置。
+    pub(crate) fn forget(&mut self, id: u64) {
+        self.0.remove(&id);
+    }
+
     /// 去掉已经走完的。
     pub(crate) fn settle(&mut self, now_ms: u64) {
         self.0

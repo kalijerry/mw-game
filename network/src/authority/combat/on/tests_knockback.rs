@@ -33,7 +33,7 @@ fn flat_terrain() -> BTreeMap<ChunkPos, Chunk> {
     map
 }
 
-fn make_authority() -> (
+pub(super) fn make_authority() -> (
     crate::authority::state::AuthorityState,
     PlayerId,
     [u8; 32],
@@ -71,7 +71,14 @@ fn make_authority() -> (
         0,
         &BTreeSet::from([ChunkPos::new(0, 0, 0)]),
         Default::default(),
-        &MOB_KINDS.map(|k| (k, MOB_SPEC)),
+        &[
+            MOB_KINDS.map(|k| (k, MOB_SPEC)).as_slice(),
+            &[(
+                mw_mod_combat::host::ARROW_KIND,
+                mw_mod_combat::host::ARROW_SPEC,
+            )],
+        ]
+        .concat(),
     )
     .unwrap();
     let mut host = CombatHost::new(7);
@@ -82,6 +89,7 @@ fn make_authority() -> (
         last_ms: 0,
         hits: VecDeque::new(),
         flags: flag_table(&names).unwrap(),
+        hulls: crate::authority::block_table::WalkDefs::hulls(&names).unwrap(),
         weather: WeatherRegistry::new(),
         passive: BTreeSet::new(),
         sites: super::sites::SiteScan::new(&names),

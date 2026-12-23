@@ -3,12 +3,15 @@
 //! 写回与设备外观走同一条路（先写交接日志）。电路状态自己存一个域，与区块同一批次提交；
 //! 崩溃后从上个存档点的状态继续，并按重放后的方块对账。
 
+mod sense;
+
 use super::circuit_chip::ChipLog;
 use super::factory::link::Link;
 use super::state::AuthorityState;
 use super::terrain::{TerrainEvent, TerrainSnapshot, TERRAIN_ID};
 use anyhow::{anyhow, Result};
 use mw_circuit::{Cell, Piece, Pieces, Site, DOMAIN};
+use mw_coord::{coord, Coord};
 use mw_save::StateStore;
 use mw_world::{BlockPos, Chunk, ChunkPos, CHUNK_SIZE};
 use std::collections::{BTreeMap, BTreeSet};
@@ -27,7 +30,7 @@ pub(super) struct CircuitHost {
 }
 
 fn corner(c: ChunkPos) -> Cell {
-    [c.x, c.y, c.z].map(|v| v * CHUNK_SIZE)
+    [c.x, c.y, c.z].map(|v| v * coord(CHUNK_SIZE))
 }
 
 impl CircuitHost {
@@ -80,7 +83,7 @@ impl CircuitHost {
             for (p, id) in chunk.iter() {
                 if let Some(piece) = self.pieces.get(id) {
                     let local = [p.x, p.y, p.z].map(i32::from);
-                    present.push((std::array::from_fn(|k| min[k] + local[k]), piece));
+                    present.push((std::array::from_fn(|k| min[k] + coord(local[k])), piece));
                 }
             }
         }
@@ -148,7 +151,7 @@ impl AuthorityState {
             .online_positions()
             .iter()
             .filter(|(id, _)| self.dims.current(*id).dim == self.cur_dim)
-            .map(|(_, f)| f.map(|v| v.floor() as i32))
+            .map(|(_, f)| f.map(|v| v.floor() as Coord))
             .collect();
         let now = self.world.now_ms();
         if !self.observe_circuit() {
@@ -157,7 +160,9 @@ impl AuthorityState {
         // 先看过地形再登记端口：那一格可能刚从电路方块换成机器。
         self.hear_factory()?;
         self.hear_vault(now);
+        let senses = self.circuit_senses(&feet);
         let host = &mut self.circuit;
+        host.site.sense(senses);
         let out = host.site.advance(now, &feet);
         self.tell_factory(&out.ports)?;
         // 炸药从没信号变成有信号的那一刻点着。

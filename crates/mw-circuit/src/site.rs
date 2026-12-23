@@ -7,10 +7,12 @@
 //! 推进只发生在 [`STEP_MS`] 的整数倍时刻，与宿主多久调用一次无关。
 
 use crate::piece::{Piece, Switch};
+use crate::sensor::{Senses, Sensor};
 use crate::site_chip::Chips;
 use crate::site_hold::Trace;
 use crate::site_port::{Links, PortInput};
 use mw_signal::{Cell, Change, Circuit};
+use mw_world::coord;
 use std::collections::{BTreeMap, BTreeSet, HashMap, VecDeque};
 
 /// 一步的游戏毫秒数。
@@ -65,10 +67,13 @@ pub struct Site {
     pub(crate) trace: Trace,
     pub(crate) links: Links,
     pub(crate) chips: Chips,
+    /// 传感器看到的现状与各个时钟的位置。
+    pub(crate) senses: Senses,
+    pub(crate) clocks: BTreeSet<Cell>,
 }
 
 pub(crate) fn lower_half(cell: Cell, upper: bool) -> Cell {
-    [cell[0], cell[1] - i32::from(upper), cell[2]]
+    [cell[0], cell[1] - coord(i32::from(upper)), cell[2]]
 }
 
 impl Site {
@@ -190,22 +195,17 @@ impl Site {
         }
         let part = self.chips.seat(cell, piece);
         self.circuit.place(cell, part);
-        if let Some(Piece::Switch(..)) = piece {
-            let fresh = !matches!(old, Some(Piece::Switch(..)));
+        if matches!(piece, Some(Piece::Sensor(Sensor::Clock(_)))) {
+            self.clocks.insert(cell);
+        } else {
+            self.clocks.remove(&cell);
+        }
+        if let Some(Piece::Switch(..) | Piece::Sensor(_)) = piece {
+            let fresh = !matches!(old, Some(Piece::Switch(..) | Piece::Sensor(_)));
             self.refresh_source(cell, fresh);
         }
         // 放下时的外观可能与强度对不上（改了设置、一步内拆了又放、上次存档留下的），核对一次。
         self.enqueue(cell);
-    }
-
-    /// 让信号源的强度跟上它的状态。刚换上的件，`level` 读到的还是原来那件的强度，不能拿来比。
-    pub(crate) fn refresh_source(&mut self, cell: Cell, fresh: bool) {
-        let Some(level) = self.wanted(cell).and_then(Piece::source_level) else {
-            return;
-        };
-        if level != self.circuit.level(cell) || fresh && level > 0 {
-            self.circuit.set_source(cell, level);
-        }
     }
 
     pub(crate) fn enqueue(&mut self, cell: Cell) {
@@ -244,6 +244,7 @@ impl Site {
             }
             done += 1;
             self.release(done);
+            self.tick_clocks(done);
             self.deliver(done);
             let changes = self.circuit.step();
             if !self.receivers.is_empty() {
@@ -287,6 +288,7 @@ impl Site {
     fn is_quiet(&self, seen: bool) -> bool {
         (self.queue.is_empty() || !seen)
             && self.buttons.is_empty()
+            && self.clocks.is_empty()
             && self.links.is_quiet()
             && self.chips.is_quiet()
             && !self.circuit.has_activity()

@@ -2,6 +2,7 @@
 //! 以及“使用方块”带放置环境时的兼容编码（不带环境的字节与旧版相同）。
 
 use super::command::{AuthorityCommand, LOOK_NONE};
+use crate::cells::BYTES;
 use mw_world::ChunkPos;
 
 #[test]
@@ -49,11 +50,11 @@ fn use_with_a_look_appends_one_byte_and_without_one_keeps_the_old_frame() {
         expect_chunk_rev: 7,
     };
     let old = plain.encode().unwrap();
-    // 标签 3，三个 `i32`，面、手，`u64` 修订：23 字节，与加朝向之前的编码逐字节相同。
-    assert_eq!(old.len(), 23);
+    // 标签 3，坐标，面、手，`u64` 修订，与加朝向之前的编码逐字节相同。
+    assert_eq!(old.len(), 11 + BYTES);
     assert_eq!(&old[..5], &[3, 1, 0, 0, 0]);
-    assert_eq!(&old[13..15], &[2, 0]);
-    assert_eq!(&old[15..], &7u64.to_le_bytes());
+    assert_eq!(&old[1 + BYTES..3 + BYTES], &[2, 0]);
+    assert_eq!(&old[3 + BYTES..], &7u64.to_le_bytes());
     assert_eq!(AuthorityCommand::decode(&old).unwrap(), plain);
 
     let looked = AuthorityCommand::Use {
@@ -64,9 +65,7 @@ fn use_with_a_look_appends_one_byte_and_without_one_keeps_the_old_frame() {
         expect_chunk_rev: 7,
     };
     let new = looked.encode().unwrap();
-    assert_eq!(new.len(), 24);
-    assert_eq!(&new[..23], &old[..]);
-    assert_eq!(new[23], 0x35);
+    assert_eq!(new, [&old[..], &[0x35]].concat());
     assert_eq!(AuthorityCommand::decode(&new).unwrap(), looked);
     // 末尾字节写成“不带环境”的值是非规范编码；再多一个字节也拒绝。
     assert!(AuthorityCommand::decode(&[&old[..], &[LOOK_NONE]].concat()).is_err());

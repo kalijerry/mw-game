@@ -31,6 +31,29 @@ class BasicCheckTest(unittest.TestCase):
         self.assertEqual(basic.affected(changed, KNOWN, "client"), ["app"])
         self.assertEqual(basic.affected(changed, KNOWN, "root"), [])
 
+    def test_wide_coordinates_are_checked_only_for_converted_packages(self):
+        known = basic.packages()
+        for workspace, ready in basic.WIDE.items():
+            self.assertEqual({basic.workspace_of(known[name][0]) for name in ready}, {workspace})
+        wide = [c for c in basic.commands("lint", ["mw-world"], known) if "mw-coord/wide" in c]
+        self.assertEqual(len(wide), 1)
+        self.assertEqual([c for c in basic.commands("lint", ["mw-play"], known) if "mw-coord/wide" in c], [])
+
+    def test_factory_content_changes_also_assemble_the_server_factory(self):
+        known = {"mw-content": ("crates/mw-content", set()), "mw-network": ("network", set())}
+        data = ["crates/mw-content/data/shell_chem.json"]
+        self.assertTrue(basic.server_smoke(data, known, []))
+        self.assertFalse(basic.server_smoke(data, known, ["mw-network"]))
+        self.assertFalse(basic.server_smoke(["crates/mw-world/src/lib.rs"], known, []))
+
+    def test_recipe_data_changes_run_the_reachability_tests(self):
+        data = ["crates/mw-content/data/shell_chem.json"]
+        extra = basic.extra_checks(data, KNOWN, [], "client", "test")
+        self.assertEqual([name for name, _ in extra], ["mw-play"])
+        self.assertIn("magic_recipes", extra[0][1])
+        self.assertEqual(basic.extra_checks(data, KNOWN, [], "client", "lint"), [])
+        self.assertEqual(basic.extra_checks(["crates/core/src/lib.rs"], KNOWN, [], "client", "test"), [])
+
     def test_real_manifests_are_readable(self):
         known = basic.packages()
         self.assertIn("mw-play", known)

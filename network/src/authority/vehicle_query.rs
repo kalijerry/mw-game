@@ -1,9 +1,12 @@
-//! 载具的位置查询（`MWU1`）：客户端每秒约二十次报上驾驶按键，取回周围载具此刻的姿态。
+//! 载具的位置查询（`MWU1`）：客户端每秒约二十次取回周围载具此刻的姿态。驾驶按键另走 [`helm`]。
 //!
 //! 方块只在客户端手里的那份过时时才带上，平时一辆不到一百字节。编解码在 [`wire`]。
 
+mod forms;
+pub(super) mod helm;
 mod wire;
 
+use mw_coord::Coord;
 pub use wire::VEHICLE_RANGE;
 pub(crate) use wire::{decode_frame, encode_ask, MAX_ASK, MAX_FRAME};
 
@@ -48,15 +51,18 @@ fn answer(st: &mut AuthorityState, ticket: &[u8; 32], ask: &VehicleAsk) -> Resul
         now_ms,
         dim: st.cur_dim.as_str().to_owned(),
         told,
+        riders: st.wildlife.riders_near(|at| {
+            let far = |i: usize| (at[i] - f64::from(feet[i])).powi(2);
+            (0..3).map(far).sum::<f64>().sqrt() <= VEHICLE_RANGE
+        }),
         ..VehicleFrame::default()
     };
     let Some(yard) = st.decks.yard.as_mut() else {
         return Ok(frame);
     };
-    if let Some(controls) = ask.controls {
-        yard.steer(player, controls, now_ms);
-    }
-    frame.driving = yard.driven_by(player).map(|k| k.0);
+    let driving = yard.driven_by(player);
+    frame.driving = driving.map(|k| k.0);
+    frame.gauge = driving.map_or_else(Default::default, |k| yard.fleet.gauge(k, &yard.docked));
     let known: BTreeMap<u32, u64> = ask.known.iter().copied().collect();
     let mut near: Vec<_> = yard
         .fleet
@@ -67,7 +73,7 @@ fn answer(st: &mut AuthorityState, ticket: &[u8; 32], ask: &VehicleAsk) -> Resul
                 .map(|i| (pose.at[i] - f64::from(feet[i])).powi(2))
                 .sum::<f64>()
                 .sqrt();
-            let at = pose.at.map(|v| v.floor() as i32);
+            let at = pose.at.map(|v| v.floor() as Coord);
             let seen = st
                 .grants
                 .authorize(ticket, BlockPos::new(at[0], at[1], at[2]).chunk());

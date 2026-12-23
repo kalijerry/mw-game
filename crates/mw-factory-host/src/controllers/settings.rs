@@ -3,7 +3,8 @@
 use super::{Controllers, Unit};
 use crate::industry::Industry;
 use mw_controller::Controller;
-use mw_world::BlockPos;
+use mw_save::{Reader, Writer};
+use mw_world::{BlockPos, Coord};
 use std::collections::BTreeMap;
 
 const PROGRAM: &str = "ctl:program:";
@@ -30,7 +31,7 @@ impl Control {
 
 fn name(text: &str) -> Option<Control> {
     let (at, label) = text.split_once(':')?;
-    let mut v = at.split(',').map(|n| n.parse::<i32>().ok());
+    let mut v = at.split(',').map(|n| n.parse::<Coord>().ok());
     let pos = BlockPos::new(v.next()??, v.next()??, v.next()??);
     if v.next().is_some() || label.chars().count() > mw_program::MAX_LABEL {
         return None;
@@ -42,38 +43,24 @@ fn name(text: &str) -> Option<Control> {
 impl Controllers {
     /// 每个控制器的坐标和存档字节。
     pub(crate) fn save(&self) -> Vec<u8> {
-        let mut out = (self.units.len() as u32).to_le_bytes().to_vec();
+        let mut w = Writer::new();
+        w.u32(self.units.len() as u32);
         for (p, unit) in &self.units {
-            for v in [p.x, p.y, p.z] {
-                out.extend(v.to_le_bytes());
-            }
-            let bytes = unit.controller.save();
-            out.extend((bytes.len() as u32).to_le_bytes());
-            out.extend(bytes);
+            w.pos(*p).bytes(&unit.controller.save());
         }
-        out
+        w.finish()
     }
 }
 
 impl Industry {
     pub(crate) fn load_controllers(&mut self, bytes: &[u8]) -> Result<(), String> {
-        let mut rest = bytes;
-        let mut take = |n: usize| -> Result<&[u8], String> {
-            let (head, tail) = rest.split_at_checked(n).ok_or("控制器存档被截断")?;
-            rest = tail;
-            Ok(head)
-        };
-        let word = |b: &[u8]| -> [u8; 4] { b.try_into().unwrap_or_default() };
-        for _ in 0..u32::from_le_bytes(word(take(4)?)) {
-            let mut c = [0i32; 3];
-            for v in &mut c {
-                *v = i32::from_le_bytes(word(take(4)?));
-            }
-            let len = u32::from_le_bytes(word(take(4)?)) as usize;
-            let unit = Controller::load(take(len)?, |r| {
+        let cut = |_| "控制器存档被截断".to_string();
+        let mut r = Reader::new(bytes);
+        for _ in 0..r.u32().map_err(cut)? {
+            let pos = r.pos().map_err(cut)?;
+            let unit = Controller::load(r.bytes().map_err(cut)?, |r| {
                 self.select_items(&r.encode()).unwrap_or_default()
             })?;
-            let pos = BlockPos::new(c[0], c[1], c[2]);
             self.controllers.units.insert(pos, Unit::new(unit));
         }
         Ok(())

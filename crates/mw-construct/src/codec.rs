@@ -1,5 +1,6 @@
 use crate::job::Job;
 use crate::queue::{Batch, JobId, Queue};
+use mw_coord::{put3, take3};
 use mw_world::{BlockId, BlockPos, BlockRegistry};
 use std::collections::{BTreeMap, VecDeque};
 
@@ -28,9 +29,7 @@ fn put_cells<'a>(
 ) {
     put(out, cells.len() as u64);
     for (p, id) in cells {
-        for v in [p.x, p.y, p.z] {
-            out.extend_from_slice(&v.to_le_bytes());
-        }
+        put3(out, [p.x, p.y, p.z]);
         out.extend_from_slice(&(palette[id] as u16).to_le_bytes());
     }
 }
@@ -94,9 +93,7 @@ impl<'a> Reader<'a> {
         let n = self.num()?;
         let mut out = Vec::new();
         for _ in 0..n {
-            let x = i32::from_le_bytes(self.array()?);
-            let y = i32::from_le_bytes(self.array()?);
-            let z = i32::from_le_bytes(self.array()?);
+            let [x, y, z] = take3(&mut self.0).map_err(|e| DecodeError(e.to_string()))?;
             let slot = u16::from_le_bytes(self.array()?);
             let id = palette.get(usize::from(slot));
             let id = *id.ok_or_else(|| DecodeError("方块序号越界".into()))?;

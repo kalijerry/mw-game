@@ -8,7 +8,7 @@ use mw_vault::codec::Names;
 use mw_vault::dispatch::Dispatch;
 use mw_vault::engine::Engine;
 use mw_vault::media::Medium;
-use mw_world::BlockPos;
+use mw_world::{put_pos, take_pos};
 
 const VERSION: u8 = 2;
 
@@ -45,9 +45,7 @@ impl Orders {
         out.extend((self.list.len() as u32).to_le_bytes());
         for o in &self.list {
             out.extend(o.id.to_le_bytes());
-            for v in [o.term.x, o.term.y, o.term.z] {
-                out.extend(v.to_le_bytes());
-            }
+            put_pos(&mut out, o.term);
             let item = ((o.key as usize) < items.len())
                 .then(|| items.get(ItemId(o.key)).key.clone())
                 .ok_or("订单的物品不在物品表里")?;
@@ -73,9 +71,7 @@ impl Orders {
         };
         for _ in 0..u32::from_le_bytes(number(&mut rest)?) {
             let id = u64::from_le_bytes(number(&mut rest)?);
-            let x = i32::from_le_bytes(number(&mut rest)?);
-            let y = i32::from_le_bytes(number(&mut rest)?);
-            let z = i32::from_le_bytes(number(&mut rest)?);
+            let term = take_pos(&mut rest).map_err(|e| e.to_string())?;
             let name = std::str::from_utf8(blob(&mut rest)?).map_err(|e| e.to_string())?;
             let key = names
                 .key(Medium::Item, name)
@@ -87,7 +83,7 @@ impl Orders {
             engine.wait_for_machines();
             out.list.push(Order {
                 id,
-                term: BlockPos::new(x, y, z),
+                term,
                 key,
                 qty,
                 total,

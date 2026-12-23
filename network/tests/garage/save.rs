@@ -1,13 +1,15 @@
 //! 造一份存档：石头平地、小车，另加调用方要的方块。
-use super::{chunks, packs, CORE, FLOOR};
+use super::{chunks, packs, CORE, EAST, FLOOR};
 use anyhow::{anyhow, Context, Result};
+use mw_coord::{coord, Coord};
 use mw_save::{ChunkStore, DirStore, StateStore, WorldMeta};
 use mw_world::{BlockDef, BlockId, BlockPos, BlockRegistry, Body, Chunk, ChunkPos, Registry};
 use std::collections::BTreeMap;
 use std::path::Path;
+use std::sync::atomic::Ordering;
 
 /// 一辆朝北的小车，坐标相对核心。
-pub fn car() -> BTreeMap<[i32; 3], &'static str> {
+pub fn car() -> BTreeMap<[Coord; 3], &'static str> {
     let mut out = BTreeMap::new();
     for x in -1..=1 {
         for z in -3..=1 {
@@ -105,12 +107,13 @@ pub fn write_save(
         }
         for x in 0..16 {
             for z in 0..16 {
-                chunk.set(BlockPos::new(x, FLOOR, z).local(), id("base:stone")?);
+                chunk.set(BlockPos::new(x, coord(FLOOR), z).local(), id("base:stone")?);
             }
         }
     }
+    let east = EAST.load(Ordering::Relaxed) * 16;
     for (d, name) in car() {
-        let p = BlockPos::new(CORE[0] + d[0], CORE[1] + d[1], CORE[2] + d[2]);
+        let p = BlockPos::new(coord(east) + CORE[0] + d[0], CORE[1] + d[1], CORE[2] + d[2]);
         // 座椅的正面朝着放它的人，所以朝南的那个变体开起来朝北。
         let block = match name {
             "base:vehicle_core" => blocks.variant(id(name)?, 2).context("facing")?,

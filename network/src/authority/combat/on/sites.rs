@@ -5,14 +5,14 @@ use super::CombatServer;
 use crate::authority::terrain::TerrainSnapshot;
 use mw_mod_combat::host::site_of;
 use mw_session::PlayerId;
-use mw_world::{BlockId, BlockPos, ChunkPos, LocalPos, CHUNK_SIZE};
+use mw_world::{coord, delta, BlockId, BlockPos, ChunkPos, Coord, LocalPos, CHUNK_SIZE};
 use std::collections::BTreeMap;
 
 /// 设施扫描的状态：每个区块上次扫描时的修订，以及等着落地的路障损毁。
 pub(super) struct SiteScan {
     names: Vec<String>,
     seen: BTreeMap<ChunkPos, u64>,
-    broken: Vec<[i32; 3]>,
+    broken: Vec<[Coord; 3]>,
 }
 
 impl SiteScan {
@@ -24,7 +24,7 @@ impl SiteScan {
         }
     }
 
-    pub(super) fn note_broken(&mut self, broken: &[[i32; 3]]) {
+    pub(super) fn note_broken(&mut self, broken: &[[Coord; 3]]) {
         self.broken.extend_from_slice(broken);
     }
 
@@ -47,7 +47,7 @@ impl CombatServer {
     pub(super) fn sync_and_settle(
         &mut self,
         terrain: &TerrainSnapshot,
-        revs: &BTreeMap<[i32; 3], u64>,
+        revs: &BTreeMap<[Coord; 3], u64>,
         players: &[(PlayerId, [f32; 3])],
         now: u64,
     ) -> Vec<u64> {
@@ -57,10 +57,10 @@ impl CombatServer {
                 continue;
             }
             self.sites.seen.insert(cp, rev);
-            let origin = [cp.x * CHUNK_SIZE, cp.y * CHUNK_SIZE, cp.z * CHUNK_SIZE];
+            let origin = [cp.x, cp.y, cp.z].map(|v| v * coord(CHUNK_SIZE));
             // 登记在册却不在本区块方块里的设施先撤销，再登记新出现的。
             for (bp, _) in self.host.sites() {
-                let local = [0, 1, 2].map(|k| bp[k] - origin[k]);
+                let local = [0, 1, 2].map(|k| delta(bp[k], origin[k]));
                 if local.iter().any(|v| !(0..CHUNK_SIZE).contains(v)) {
                     continue;
                 }
@@ -71,6 +71,10 @@ impl CombatServer {
                 ));
                 self.host.sync_block(now, bp, self.sites.name(id));
             }
+            let ours = |id| site_of(self.sites.name(id)).is_some();
+            if !chunk.present().any(ours) {
+                continue;
+            }
             for x in 0..CHUNK_SIZE as u8 {
                 for y in 0..CHUNK_SIZE as u8 {
                     for z in 0..CHUNK_SIZE as u8 {
@@ -78,9 +82,9 @@ impl CombatServer {
                         let name = self.sites.name(id);
                         if site_of(name).is_some() {
                             let at = [
-                                origin[0] + i32::from(x),
-                                origin[1] + i32::from(y),
-                                origin[2] + i32::from(z),
+                                origin[0] + Coord::from(x),
+                                origin[1] + Coord::from(y),
+                                origin[2] + Coord::from(z),
                             ];
                             self.host.sync_block(now, at, name);
                         }
@@ -88,9 +92,9 @@ impl CombatServer {
                 }
             }
         }
-        let cells: Vec<(u64, [i32; 3])> = players
+        let cells: Vec<(u64, [Coord; 3])> = players
             .iter()
-            .map(|&(id, f)| (id.0, f.map(|v| v.floor() as i32)))
+            .map(|&(id, f)| (id.0, f.map(|v| v.floor() as Coord)))
             .collect();
         self.host
             .settle(now, &cells)

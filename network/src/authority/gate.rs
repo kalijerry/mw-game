@@ -2,6 +2,7 @@
 
 use super::state::AuthorityState;
 use anyhow::{bail, Result};
+use mw_coord::Coord;
 use mw_mod_blast::{CHARGE_BLOCK, CHARGE_LIT_BLOCK};
 use mw_session::PlayerId;
 use mw_world::BlockId;
@@ -21,7 +22,7 @@ impl AuthorityState {
     pub(super) fn gate_charges(
         &mut self,
         player: PlayerId,
-        placed: &[([i32; 3], BlockId)],
+        placed: &[([Coord; 3], BlockId)],
     ) -> Result<()> {
         for name in [CHARGE_LIT_BLOCK, CHARGE_BLOCK] {
             let id = self.block_table.id(name);

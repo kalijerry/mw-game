@@ -1,11 +1,8 @@
-//! 联机事件与场景只读投影的类型转换。
+//! 联机的连接状态徽标和死亡提示。
 use super::Play;
 use crate::overlay::NetBadgeKind;
-use mw_net::{SceneDrop, WildlifeView};
 use mw_net::{SessionState, Transport};
-use mw_play::{RemoteActor, RemoteDrop};
 use mw_ui::i18n::{tr, tr_args};
-use mw_world::{Chunk, ChunkPos};
 
 impl Play {
     pub(super) fn apply_net_state(&mut self, state: SessionState) {
@@ -72,39 +69,6 @@ impl Play {
             }
         }
     }
-
-    pub(super) fn install_scene(
-        &mut self,
-        pos: ChunkPos,
-        revision: u64,
-        chunk: Chunk,
-        drops: Vec<SceneDrop>,
-    ) {
-        if self.game.apply_remote_scene_for_box(
-            pos,
-            revision,
-            chunk,
-            drops.into_iter().map(scene_drop),
-            self.vui.open_box_pos(),
-        ) {
-            self.remote_inv.chest_dirty = true;
-        }
-    }
-    pub(super) fn install_wildlife(&mut self, view: WildlifeView) {
-        self.game.apply_remote_wildlife(
-            view.serial,
-            view.revision,
-            view.env,
-            view.actors.into_iter().map(|a| RemoteActor {
-                id: a.id,
-                kind: a.kind,
-                pos_mm: a.pos_mm,
-                vel_mm_s: a.vel_mm_s,
-                yaw_mdeg: a.yaw_mdeg,
-                hurt_seq: a.hurt_seq,
-            }),
-        );
-    }
 }
 
 impl Play {
@@ -123,21 +87,5 @@ impl Play {
         self.sync_cursor();
         let cause = death.source.cause();
         self.set_notice(tr_args("desk.net.died", &[("cause", cause)]));
-    }
-}
-
-/// 服务端场景里的一堆掉落物，换成游戏本体认的样子。
-pub(super) fn scene_drop(d: SceneDrop) -> RemoteDrop {
-    RemoteDrop {
-        id: d.id,
-        item: d.item,
-        pos_mm: d.pos_mm,
-        local_pos_mm: d.local_pos_mm,
-        dim: d.dim,
-        space_id: d.space_id,
-        frame: d.frame,
-        time_ms: d.time_ms,
-        version: d.version,
-        count: d.count,
     }
 }

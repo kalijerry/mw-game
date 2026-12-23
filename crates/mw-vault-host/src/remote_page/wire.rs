@@ -49,10 +49,9 @@ impl RemotePage {
             Self::Providers(groups) => {
                 w.u32(2).u32(groups.len().min(MAX_GROUPS) as u32);
                 for g in groups.iter().take(MAX_GROUPS) {
-                    for c in g.pos {
-                        w.u32(c as u32);
-                    }
-                    w.bytes(g.block.as_bytes()).u32(g.cards.len() as u32);
+                    w.coords(g.pos)
+                        .bytes(g.block.as_bytes())
+                        .u32(g.cards.len() as u32);
                     for card in &g.cards {
                         w.u32(u32::from(card.is_some()));
                         if let Some(c) = card {
@@ -86,7 +85,7 @@ impl RemotePage {
             2 => {
                 let mut groups = Vec::new();
                 for _ in 0..count(r, MAX_GROUPS)? {
-                    let pos = [r.u32()? as i32, r.u32()? as i32, r.u32()? as i32];
+                    let pos = r.coords()?;
                     let block = text(r)?;
                     let mut cards = Vec::new();
                     for _ in 0..count(r, MAX_PARTS)? {

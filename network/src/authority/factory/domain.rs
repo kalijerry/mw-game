@@ -7,7 +7,8 @@ use super::FactoryHost;
 use crate::authority::handoff_hook::Part;
 use crate::authority::state::{split_qualified, AuthorityState};
 use crate::authority::terrain::{TerrainSnapshot, TERRAIN_ID};
-use anyhow::{anyhow, bail, Result};
+use anyhow::{anyhow, bail, Context, Result};
+use mw_coord::Coord;
 use mw_factory_host::FactoryView;
 use mw_mod_factory::{FactoryStage, FACTORY_ID};
 use mw_runtime::action::Stage;
@@ -62,7 +63,7 @@ impl FactoryHost {
     /// 某坐标机器的窗口内容，带当前工厂域修订；那里没有机器为 `None`。
     pub(in crate::authority) fn window(
         &self,
-        pos: [i32; 3],
+        pos: [Coord; 3],
     ) -> Option<mw_factory_host::MachineWindow> {
         self.state
             .machine_window(mw_world::BlockPos::new(pos[0], pos[1], pos[2]), self.rev)
@@ -70,14 +71,14 @@ impl FactoryHost {
 
     /// 某坐标窗口内容的编码：机器窗口、管件设置窗口或储罐窗口；那里三者都不是为 `None`。
     #[cfg(test)]
-    pub(in crate::authority) fn window_data(&self, pos: [i32; 3]) -> Option<Vec<u8>> {
+    pub(in crate::authority) fn window_data(&self, pos: [Coord; 3]) -> Option<Vec<u8>> {
         self.window_for(pos, |_| true)
     }
 
     /// 这一格装着面件时，把面件设置附在窗口内容前面。
     pub(in crate::authority) fn with_covers(
         &self,
-        pos: [i32; 3],
+        pos: [Coord; 3],
         data: Option<Vec<u8>>,
     ) -> Option<Vec<u8>> {
         let at = mw_world::BlockPos::new(pos[0], pos[1], pos[2]);
@@ -91,8 +92,8 @@ impl FactoryHost {
 
     pub(in crate::authority) fn window_for(
         &self,
-        pos: [i32; 3],
-        allowed: impl Fn([i32; 3]) -> bool,
+        pos: [Coord; 3],
+        allowed: impl Fn([Coord; 3]) -> bool,
     ) -> Option<Vec<u8>> {
         let at = mw_world::BlockPos::new(pos[0], pos[1], pos[2]);
         self.window(pos)
@@ -105,6 +106,7 @@ impl FactoryHost {
             })
             .or_else(|| Some(self.plant_page(at)?.encode()))
             .or_else(|| self.power_page(at, &allowed))
+            .or_else(|| Some(self.state.storage_card(at)?.encode()))
             .or_else(|| Some(mw_packs::endgame_page(&self.state.endgame_view(at)?).encode()))
             .or_else(|| {
                 let sites = self.state.sites.as_ref()?;
@@ -121,7 +123,7 @@ impl FactoryHost {
     /// `at` 处控制器按图还缺的格子与该放的方块；不是没搭完的控制器返回 `None`。
     pub(in crate::authority) fn structure_gaps(
         &self,
-        at: [i32; 3],
+        at: [Coord; 3],
     ) -> Option<Vec<(mw_world::BlockPos, mw_world::BlockId)>> {
         let at = mw_world::BlockPos::new(at[0], at[1], at[2]);
         let cells = self.state.structures.plan(at)?;
@@ -135,7 +137,7 @@ impl FactoryHost {
     pub(in crate::authority) fn is_frequency_chest(
         &self,
         world: &mw_runtime::World,
-        pos: [i32; 3],
+        pos: [Coord; 3],
     ) -> bool {
         use mw_mod_factory::FactoryRead;
         let p = mw_world::BlockPos::new(pos[0], pos[1], pos[2]);
@@ -165,7 +167,7 @@ impl FactoryHost {
 
     pub(in crate::authority) fn frequency_data(
         &self,
-        pos: [i32; 3],
+        pos: [Coord; 3],
         player: u64,
         now: u64,
         hand: Option<mw_factory_host::frequency::Hand>,
@@ -183,7 +185,7 @@ impl FactoryHost {
     /// 中心附近改过进出面的机器。
     pub(in crate::authority) fn face_marks(
         &self,
-        center: [i32; 3],
+        center: [Coord; 3],
         radius: i32,
     ) -> Vec<mw_factory_host::FaceMark> {
         self.state.industry.face_marks(center, radius)
@@ -220,6 +222,7 @@ impl FactoryHost {
         if let Err(e) = self.state.apply_stage(stage) {
             bail!("工厂差量落不下：{e}");
         }
+        self.state.flush_labels(&self.mirror);
         self.rev += 1;
         Ok(())
     }
@@ -248,7 +251,14 @@ pub(in crate::authority) fn redo(
             .factory
             .as_mut()
             .ok_or_else(|| anyhow!("no factory line to redo {name}"))?;
-        host.commit(&stage)?;
+        // 和现场一样借着箱子提交，抽走的货才写得回去。
+        let server = &mut st.chests.containers;
+        let (done, touched) = host.lend_chests(server, |host| host.commit(&stage));
+        if touched {
+            st.chests.mark_external();
+        }
+        done?;
+        let host = st.factory.as_mut().context("no factory line")?;
         // 扣电由玩家差量恢复。窗口许可只属于当时那次在线会话，后续已获准的存取可独立重放。
         for entry in stage.ops() {
             if let Some(visit) = mw_mod_factory::frequency::Visit::logged(&entry.op) {
@@ -266,7 +276,7 @@ pub(in crate::authority) fn redo(
 /// 站点宿主的按钮查找：按页面当前内容核对按钮键。
 pub(super) fn site_button(
     sim: &mw_runtime::World,
-    pos: [i32; 3],
+    pos: [Coord; 3],
     key: &str,
 ) -> Option<mw_factory_host::SiteCommand> {
     let a = mw_packs::site_action(sim, pos, key)?;

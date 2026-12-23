@@ -9,7 +9,9 @@ use super::srv_cmd_parse::{
     parse_dim, parse_dock, parse_give, parse_kill, parse_setblock, parse_time, parse_tp,
     parse_waypoint, parse_weather,
 };
+use crate::cells;
 use anyhow::{bail, ensure, Context, Result};
+use mw_coord::{coord, Coord};
 use mw_session::PlayerId;
 use mw_world::ChunkPos;
 
@@ -40,7 +42,7 @@ pub enum ServerCommand {
     /// 在指定世界方块坐标放置或替换方块。
     SetBlock {
         /// 目标世界坐标 `[x, y, z]`。
-        pos: [i32; 3],
+        pos: [Coord; 3],
         /// 稳定方块名（如 `"base:stone"`）。
         block: String,
     },
@@ -183,8 +185,8 @@ impl ServerCommand {
             | Self::Ban { .. }
             | Self::Unban { .. }
             | Self::Whitelist(_)
-            | Self::Explosives(_)
-            | Self::Forceload(_) => CommandPerm::Admin,
+            | Self::Explosives(_) => CommandPerm::Admin,
+            Self::Forceload(_) => CommandPerm::Forceload,
         }
     }
 
@@ -192,9 +194,9 @@ impl ServerCommand {
     pub fn target_chunk(&self) -> Option<ChunkPos> {
         match self {
             Self::SetBlock { pos, .. } => Some(ChunkPos::new(
-                pos[0].div_euclid(mw_world::CHUNK_SIZE),
-                pos[1].div_euclid(mw_world::CHUNK_SIZE),
-                pos[2].div_euclid(mw_world::CHUNK_SIZE),
+                pos[0].div_euclid(coord(mw_world::CHUNK_SIZE)),
+                pos[1].div_euclid(coord(mw_world::CHUNK_SIZE)),
+                pos[2].div_euclid(coord(mw_world::CHUNK_SIZE)),
             )),
             _ => None,
         }
@@ -239,16 +241,14 @@ impl ServerCommandReceipt {
     pub fn encode(&self) -> Result<Vec<u8>> {
         let msg = self.message.as_bytes();
         ensure!(msg.len() <= MAX_RECEIPT_MSG_LEN, "receipt message too long");
-        let mut out = Vec::with_capacity(4 + 1 + 8 + 1 + 12 + 4 + msg.len());
+        let mut out = Vec::with_capacity(4 + 1 + 8 + 1 + cells::BYTES + 4 + msg.len());
         out.extend_from_slice(RECEIPT_MAGIC);
         out.push(self.outcome as u8);
         out.extend_from_slice(&self.revision.to_le_bytes());
         match self.chunk {
             Some(c) => {
                 out.push(1);
-                out.extend_from_slice(&c.x.to_le_bytes());
-                out.extend_from_slice(&c.y.to_le_bytes());
-                out.extend_from_slice(&c.z.to_le_bytes());
+                cells::put(&mut out, [c.x, c.y, c.z]);
             }
             None => out.push(0),
         }
@@ -266,13 +266,9 @@ impl ServerCommandReceipt {
         let (chunk, offset) = match bytes[13] {
             0 => (None, 14usize),
             1 => {
-                ensure!(bytes.len() >= 30, "truncated server receipt chunk");
-                let c = ChunkPos::new(
-                    i32::from_le_bytes(bytes[14..18].try_into()?),
-                    i32::from_le_bytes(bytes[18..22].try_into()?),
-                    i32::from_le_bytes(bytes[22..26].try_into()?),
-                );
-                (Some(c), 26usize)
+                let ([x, y, z], rest) = cells::split(&bytes[14..])?;
+                ensure!(rest.len() >= 4, "truncated server receipt chunk");
+                (Some(ChunkPos::new(x, y, z)), 14 + cells::BYTES)
             }
             other => bail!("invalid server receipt chunk flag {other}"),
         };

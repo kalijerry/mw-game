@@ -6,13 +6,17 @@ use hall_kit::Hall;
 use mw_factory_host::HALL_PRINTS;
 use mw_machine::Machine;
 use mw_mod_plant::Stall;
-use mw_world::BlockPos;
+use mw_world::{coord, BlockPos};
 
 const ORIGIN: BlockPos = BlockPos::new(1, 1, 1);
 
 /// 图纸上的一格在世界里的位置。
 fn at([x, y, z]: [i32; 3]) -> BlockPos {
-    BlockPos::new(ORIGIN.x + x, ORIGIN.y + y, ORIGIN.z + z)
+    BlockPos::new(
+        ORIGIN.x + coord(x),
+        ORIGIN.y + coord(y),
+        ORIGIN.z + coord(z),
+    )
 }
 
 const TERMINAL: [i32; 3] = [2, 1, 1];

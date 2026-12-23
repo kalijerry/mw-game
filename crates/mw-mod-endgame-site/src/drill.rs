@@ -98,7 +98,9 @@ impl DrillSite {
                         self.tracked.remove(&pos);
                     }
                 },
-                WorldEvent::ChunkLoaded(c) => {
+                WorldEvent::ChunkLoaded(c)
+                    if mw_world::chunk_may_have(world, c, |b| self.tier_of(b).is_some()) =>
+                {
                     for x in 0..CHUNK_SIZE {
                         for y in 0..CHUNK_SIZE {
                             for z in 0..CHUNK_SIZE {
@@ -174,6 +176,13 @@ impl DrillSite {
         factory.set_site_terminals_for(OWNER, &want);
         for (pos, row) in rows.iter_mut() {
             row.index = factory.power.site_store(*pos);
+        }
+    }
+
+    /// 按 `unserved` 停下缺配套的钻机，配齐的接着钻；进度和攒下的矿都留着。
+    pub fn hold(&mut self, unserved: impl Fn(BlockPos) -> bool) {
+        for (&pos, row) in self.units.rows().iter_mut() {
+            row.unserved = unserved(pos);
         }
     }
 

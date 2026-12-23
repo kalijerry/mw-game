@@ -30,6 +30,7 @@ const MESSAGES: &[(&str, &str)] = &[
     ("base:research_sigil", "需要先完成研究：刻印"),
     ("base:research_small_gen", "需要先完成研究：小型发电"),
     ("base:research_tool_adv", "需要先完成研究：工具进阶"),
+    ("base:research_wand_craft", "需要先完成研究：谐导棒"),
     ("base:research_weaving", "需要先完成研究：织造"),
 ];
 

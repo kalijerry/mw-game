@@ -6,16 +6,10 @@ use crate::game::{FrameOutput, VoxelGame};
 use crate::game_interact::StepFrameEnv;
 use crate::production::Frame;
 use crate::survival::{Hand, Mode, Survival};
-use glam::IVec3;
 use mw_player::FrameInput;
-use mw_world::BlockPos;
 use mw_world::BlockRegistry as _;
 use std::time::Duration;
-use windows::Click;
-
-fn pos(c: IVec3) -> BlockPos {
-    BlockPos::new(c.x, c.y, c.z)
-}
+use windows::{pos, Click};
 
 impl VoxelGame {
     pub(crate) fn step(
@@ -64,6 +58,8 @@ impl VoxelGame {
         input.block_passable = held.is_some_and(|b| !self.registry.is_solid(b));
         self.times.lap("input");
         self.tick_hunger(&mut input, survival.as_deref_mut(), player_ms, &mut notices);
+        #[cfg(feature = "combat")]
+        let shot = self.tick_bow(&mut input, survival.as_deref(), player_ms, &mut notices);
         crate::creative::prepare(&mut input, survival.as_deref());
         self.times.lap("hunger");
         self.wear_effects(survival.as_deref());
@@ -113,10 +109,15 @@ impl VoxelGame {
             player_pos,
             player_eye,
             player_sprinting: self.player.body.sprinting,
+            melee_bonus: self.nutrition().buffs.melee_percent(),
             drops: &mut pack_drops,
             notices: &mut notices,
             pending_damage: &mut pending_damage,
         };
+        #[cfg(feature = "combat")]
+        if let Some(order) = shot {
+            self.shoot_local(order, survival.as_deref_mut(), &mut fx);
+        }
         let (actor_attacked, used_actor) =
             self.route_actor_interactions(&input, &out, survival.as_deref_mut(), &mut fx);
         let mut requests = Vec::new();
@@ -233,6 +234,7 @@ impl VoxelGame {
         let (drops, results) = (scene.drops, scene.results);
         self.launch_loose();
         self.step_active_space_drops(time.from, time.to);
+        self.step_passengers(time);
         #[cfg(feature = "factory")]
         self.sync_forge_rings();
         self.feed.publish(events);
@@ -289,7 +291,7 @@ impl VoxelGame {
             space_mining,
             bench: windows.bench,
             environment: self.environment_view(),
-            actors: self.dim.actors.instances(1.0),
+            actors: self.actor_instances(1.0),
             fx_events,
         };
         self.show_opened(&mut frame);

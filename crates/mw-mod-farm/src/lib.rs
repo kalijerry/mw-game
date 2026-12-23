@@ -10,6 +10,7 @@
 #![deny(missing_docs)]
 #![forbid(unsafe_code)]
 mod command;
+mod coords;
 mod device_kind;
 mod device_stock;
 mod devices;
@@ -103,7 +104,6 @@ fn register(b: &mut Builder, system: FarmSystem) -> Result<(), BuildError> {
     let reg = b.registry();
     reg.kind("block");
     reg.kind("item");
-    reg.ids("item", ["base:fiber".into()])?;
     reg.ids(
         "block",
         system

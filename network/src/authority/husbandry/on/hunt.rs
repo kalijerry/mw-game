@@ -2,6 +2,7 @@
 //! 已归属畜栏的牲畜不能打。背包放不下则整条拒绝。
 
 use crate::authority::command::{AuthorityCommand, CommandReceipt};
+use crate::authority::death_scatter::table_index;
 use crate::authority::handoff::Ledger;
 use crate::authority::state::AuthorityState;
 use anyhow::{anyhow, bail, Context, Result};
@@ -11,7 +12,7 @@ use mw_mod_husbandry::host::{hunt_yield, RAW_MEAT_ITEM};
 use mw_mod_player::{Intent, Op, PlayerDomain, PlayerStage};
 use mw_runtime::action::{Domain, ResKey};
 use mw_session::{Digest, OpId, PlayerId};
-use mw_world::{ChunkPos, CHUNK_SIZE};
+use mw_world::Coord;
 
 /// 触达余量：攻击者位姿与生物位姿各有一刻的滞后。
 const REACH_SLACK: f32 = 1.0;
@@ -43,7 +44,7 @@ fn hunt(
     st: &mut AuthorityState,
     ticket: &[u8; 32],
     who: (PlayerId, OpId, u64, Digest),
-    (actor_id, pos_mm, meat): (u64, [i32; 3], u32),
+    (actor_id, pos_mm, meat): (u64, [Coord; 3], u32),
 ) -> Result<CommandReceipt> {
     let (player, _, now, _) = who;
     st.ensure_player(player, ticket, now)?;
@@ -53,7 +54,7 @@ fn hunt(
         .pose
         .pos;
     let dist = (0..3)
-        .map(|k| (f64::from(pos_mm[k]) / 1_000.0 - feet[k]).powi(2))
+        .map(|k| ((pos_mm[k] as f64) / 1_000.0 - feet[k]).powi(2))
         .sum::<f64>()
         .sqrt();
     if dist > f64::from(block_reach() + REACH_SLACK) {
@@ -70,9 +71,8 @@ fn hunt(
     let checked = PlayerDomain::check(&snap, &intent).map_err(|r| anyhow!("{r:?}"))?;
     let mut stage = PlayerStage::default();
     PlayerDomain::apply(&snap, &mut stage, &checked.plan).map_err(|r| anyhow!("{r:?}"))?;
-    let [x, y, z] = pos_mm.map(|v| v.div_euclid(1_000).div_euclid(CHUNK_SIZE));
     let receipt = CommandReceipt {
-        chunk: ChunkPos::new(x, y, z),
+        chunk: crate::coords::chunk_of_mm(pos_mm),
         revision: 0,
         placements: st
             .world
@@ -97,4 +97,37 @@ fn hunt(
         husbandry.startle(pos_mm, world_now);
     }
     Ok(receipt)
+}
+
+impl AuthorityState {
+    /// 箭射中野生牲畜：生肉掉在原地。归属畜栏的不受伤。
+    pub(in crate::authority) fn arrow_hunt(
+        &mut self,
+        actor_id: u64,
+        pos_mm: [Coord; 3],
+    ) -> Result<()> {
+        let Some(husbandry) = self.husbandry.as_ref() else {
+            return Ok(());
+        };
+        let meat = self
+            .wildlife
+            .active_actors()
+            .into_iter()
+            .find(|(id, _, _)| *id == actor_id)
+            .and_then(|(_, species, _)| hunt_yield(&species));
+        let (Some(meat), false) = (meat, husbandry.host.penned(actor_id)) else {
+            return Ok(());
+        };
+        let item = table_index(self, &ResKey::plain(RAW_MEAT_ITEM.to_owned()));
+        if let Some(item) = item {
+            self.land_spoil(pos_mm.map(|v| v.div_euclid(1_000)), item, meat)?;
+        }
+        let now = self.world.now_ms();
+        self.wildlife.despawn(actor_id);
+        if let Some(husbandry) = self.husbandry.as_mut() {
+            husbandry.host.on_actor_removed(actor_id);
+            husbandry.startle(pos_mm, now);
+        }
+        Ok(())
+    }
 }

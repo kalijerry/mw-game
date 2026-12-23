@@ -1,4 +1,4 @@
-//! 厂区规模的钢铁厂端到端：炼焦、热风、高炉四件、转炉、钢包炉、连铸两件和压板线的主机架，全是一件件的组件。
+//! 厂区规模的钢铁厂端到端：炼焦、热风、高炉四件、转炉、钢包炉、连铸两件和压板线，全是一件件的组件。
 //! 煤气留在厂里烧热风，出厂的是钢板、炉渣和温水。
 
 mod hall_kit;
@@ -6,7 +6,7 @@ mod hall_kit;
 use hall_kit::Hall;
 use mw_machine::Machine;
 use mw_mod_plant::Stall;
-use mw_world::BlockPos;
+use mw_world::{BlockPos, Coord};
 
 const TERMINAL: BlockPos = BlockPos::new(2, 2, 2);
 const IN: BlockPos = BlockPos::new(1, 2, 3);
@@ -21,11 +21,11 @@ const DEVICES: [&str; 7] = [
     "works_casting_house+works_dust_catcher+works_hot_stove+plant_control+plant_power",
     "works_coke_oven+works_coke_oven+works_coke_oven+plant_loader+plant_control+plant_power",
     "works_hot_stove+works_hot_stove+plant_control+plant_power",
-    "press_t5",
+    "mill_furnace+press_t5+mill_stand+mill_cooling+mill_coiler+plant_control+plant_power",
 ];
 
 /// 四面和头顶各留一格；返回东墙。每 4000 格一台排风扇，电分六路进。
-fn build(hall: &mut Hall) -> i32 {
+fn build(hall: &mut Hall) -> Coord {
     let far = hall.line_up(&DEVICES).offset([2, 1, 2]);
     hall.shell(far, &["plant_siding", "plant_truss"]);
     let inside = (far.x - 2) * (far.y - 2) * (far.z - 2);
@@ -83,7 +83,8 @@ fn the_works_burns_its_own_gas_to_heat_the_blast() {
     let (mut coal, mut ore, mut oxygen, mut water) = (64, 96, 4_000, 9_600);
     let mut plates = 0;
     let mut slag = 0;
-    for _ in 0..240 {
+    // 摆开整条压板线后厂房长到一百多格，搬运的路远。
+    for _ in 0..480 {
         coal -= feed(&mut hall, "coal", coal);
         ore -= feed(&mut hall, "iron_ore", ore);
         oxygen -= pour(&mut hall, OXYGEN, "oxygen", oxygen.min(500));

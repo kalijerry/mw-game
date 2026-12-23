@@ -4,13 +4,14 @@
 //! 不调用带 `reconcile_frequency_chunk` / `publish_dirty` / `chunk_revs` 副作用的 `mark_chunk_dirty`。
 
 use super::AuthorityState;
+use mw_coord::{coord, Coord};
 use mw_world::{ChunkPos, CHUNK_SIZE};
 
 fn chunk_of_feet(feet: [f32; 3]) -> Option<ChunkPos> {
     if !feet.iter().all(|v| v.is_finite()) {
         return None;
     }
-    let [x, y, z] = feet.map(|v| (v.floor() as i32).div_euclid(CHUNK_SIZE));
+    let [x, y, z] = feet.map(|v| (v.floor() as Coord).div_euclid(coord(CHUNK_SIZE)));
     Some(ChunkPos::new(x, y, z))
 }
 

@@ -50,16 +50,23 @@ pub struct SiteHost {
     pub(crate) resolver: Option<crate::SiteResolver>,
     pub(crate) watches: Vec<crate::world_pump::Watch>,
     pub(crate) crafts: Vec<crate::craft_pump::CraftWatch>,
+    pub(crate) feeds: Vec<crate::craft_pump::FeedWatch>,
     pub(crate) rain_watches: Vec<crate::world_pump::RainWatch>,
     pub(crate) raining: bool,
     pub(crate) precipitation_at: Option<mw_world::PrecipitationAt>,
     pub(crate) stocks: Vec<crate::site_stock::StockWatch>,
     pub(crate) powers: Vec<crate::site_power::PowerWatch>,
+    pub(crate) generators: Vec<crate::site_generation::GenerationWatch>,
+    /// 与信号电路来往的站点。
+    pub(crate) signals: Vec<crate::site_signal::SignalWatch>,
+    pub(crate) beams: Vec<crate::site_generation::BeamWatch>,
     pub(crate) fluids: Vec<crate::site_fluid::FluidWatch>,
     pub(crate) specimens: Vec<crate::site_specimen::SpecimenWatch>,
     pub(crate) supplies: Vec<crate::site_supply::SupplyWatch>,
+    pub(crate) hands: Vec<crate::site_hand::HandWatch>,
     pub(crate) trays: std::collections::BTreeMap<BlockPos, crate::site_stock::Shelf>,
     pub(crate) spilled: Vec<mw_machine::Dropped>,
+    pub(crate) item_ids: std::collections::HashMap<String, u32>,
 }
 
 impl SiteHost {
@@ -101,16 +108,22 @@ impl SiteHost {
             resolver: None,
             watches: Vec::new(),
             crafts: Vec::new(),
+            feeds: Vec::new(),
             rain_watches: Vec::new(),
             raining: false,
             precipitation_at: None,
             stocks: Vec::new(),
             powers: Vec::new(),
+            generators: Vec::new(),
+            beams: Vec::new(),
+            signals: Vec::new(),
             fluids: Vec::new(),
             specimens: Vec::new(),
             supplies: Vec::new(),
+            hands: Vec::new(),
             trays: Default::default(),
             spilled: Vec::new(),
+            item_ids: Default::default(),
         })
     }
 
@@ -210,7 +223,9 @@ impl SiteHost {
                         }
                     }
                 }
-                WorldEvent::ChunkLoaded(c) if !self.bound.is_empty() => {
+                WorldEvent::ChunkLoaded(c)
+                    if mw_world::chunk_may_have(world, c, |b| self.binding(b).is_some()) =>
+                {
                     for x in 0..CHUNK_SIZE {
                         for y in 0..CHUNK_SIZE {
                             for z in 0..CHUNK_SIZE {

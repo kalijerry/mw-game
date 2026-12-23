@@ -10,14 +10,15 @@ use mw_world::{BlockId, BlockPos, WorldEvent, AIR};
 use std::collections::BTreeSet;
 
 impl FactoryHost {
-    /// 载具上的方块变化。`gone` 是一格都不剩的那几辆，它们的附页一起撕掉。返回是否改过服务端箱子。
+    /// 载具上的方块变化。`gone` 是一格都不剩的那几辆，它们的附页一起撕掉；
+    /// `looped` 是大环，接缝两边隔得远，不写附页。返回是否改过服务端箱子。
     pub(in crate::authority) fn aboard_changed(
         &mut self,
         events: &[WorldEvent],
-        gone: &BTreeSet<SpaceKey>,
+        (gone, looped): (&BTreeSet<SpaceKey>, &BTreeSet<SpaceKey>),
         server: &mut Server,
     ) -> bool {
-        self.annex(events);
+        self.annex(events, |key| !looped.contains(&key));
         let report = |host: &mut Self| {
             let state = &mut host.state;
             state.aboard_changed(&host.mirror, events, &mut host.containers)
@@ -42,7 +43,9 @@ impl FactoryHost {
         let (mut out, mut touched) = (Vec::new(), false);
         if let Some(old) = block {
             let gone = [WorldEvent::BlockChanged { pos, old, new: AIR }];
-            self.annex(&gone);
+            // 没写过附页的（大环上的）不用擦。
+            let written = self.mirror.chunk(pos.chunk()).is_some();
+            self.annex(&gone, |_| written);
             let report = |host: &mut Self| {
                 let state = &mut host.state;
                 state.aboard_changed(&host.mirror, &gone, &mut host.containers)
@@ -65,7 +68,7 @@ impl FactoryHost {
     /// 新接上的箱子再补上内容。返回 `work` 的结果和是否改过服务端箱子。
     ///
     /// 服务端已经没有的箱子先清空，免得工厂这边再掉一遍。
-    pub(super) fn lend_chests<T>(
+    pub(in crate::authority) fn lend_chests<T>(
         &mut self,
         server: &mut Server,
         work: impl FnOnce(&mut Self) -> T,
@@ -88,10 +91,12 @@ impl FactoryHost {
         (out, back.touched)
     }
 
-    fn annex(&mut self, events: &[WorldEvent]) {
+    fn annex(&mut self, events: &[WorldEvent], writes: impl Fn(SpaceKey) -> bool) {
         for event in events {
             if let WorldEvent::BlockChanged { pos, new, .. } = *event {
-                self.mirror.set_annex(pos, new);
+                if pocketed(pos).is_some_and(|(key, _)| writes(key)) {
+                    self.mirror.set_annex(pos, new);
+                }
             }
         }
     }

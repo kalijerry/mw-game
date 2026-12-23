@@ -120,7 +120,7 @@ impl Server {
         self
     }
 
-    /// 开启按视野分区的生物增量同步（`MWA2`）。旧的全世界 `MWA1` 在未挂载 `with_actors` 时
+    /// 开启按视野分区的生物增量同步（`MWA3`）。旧的全世界 `MWA1` 在未挂载 `with_actors` 时
     /// 返回协议不兼容。
     pub fn with_partition(mut self, service: Arc<crate::sync::PartitionService>) -> Self {
         self.handlers.partition = Some(service);

@@ -3,6 +3,7 @@
 mod rig;
 
 use anyhow::Result;
+use mw_coord::Coord;
 use mw_network::{
     authority::{AuthorityCommand, CommandOutcome},
     Mode,
@@ -11,7 +12,7 @@ use mw_session::OpId;
 use mw_world::BlockId;
 use rig::{give, rig, POS, SAND, STONE};
 
-fn dig(pos: [i32; 3], rev: u64) -> AuthorityCommand {
+fn dig(pos: [Coord; 3], rev: u64) -> AuthorityCommand {
     AuthorityCommand::Break {
         pos,
         face: 2,
@@ -78,7 +79,7 @@ async fn break_checks_reach_tool_and_revision_then_drops_exactly_once() -> Resul
     Ok(())
 }
 
-fn place(at: [i32; 3]) -> AuthorityCommand {
+fn place(at: [Coord; 3]) -> AuthorityCommand {
     AuthorityCommand::PlaceBlock {
         pos: at,
         block: "base:stone".into(),

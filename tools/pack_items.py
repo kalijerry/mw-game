@@ -3,6 +3,7 @@ isometric cubes composed from the block's own tiles; materials and tools are
 drawn from the ramps."""
 from pack_buckets import bucket_icons
 from pack_casting import bell_icon
+from pack_archery import archery_icons
 from pack_fishing import fishing_icons
 from pack_fluid_fields import survey_icons
 from pack_glass import glass_icons
@@ -284,8 +285,7 @@ def item_icons(tiles):
         "bronze_pick": pick("bronze"), "bronze_axe": axe("bronze"), "bronze_shovel": shovel("bronze"),
         "casting_bed": iso_cube(t["casting_sand"], t["planks"]), "bronze_bell": bell_icon(), "wooden_door": wooden_door(),
         "wooden_axe": axe("wood"), "copper_axe": axe("copper"), "iron_axe": axe("iron"),
-        "wooden_shovel": shovel("wood"), "copper_shovel": shovel("copper"),
-        "iron_shovel": shovel("iron"),
+        "wooden_shovel": shovel("wood"), "copper_shovel": shovel("copper"), "iron_shovel": shovel("iron"),
         "shears": shears(), "compost": compost(), "village_invite": invite_icon(),
         "bed": bed_icon(),
         "boat": boat(),
@@ -294,7 +294,7 @@ def item_icons(tiles):
     icons.update(survival_icons(t))
     icons.update(tier1_icons(t))
     icons.update(bucket_icons())
-    icons.update(fishing_icons())
+    icons.update(fishing_icons() | archery_icons())
     icons.update(survey_icons())
     icons.update(solar_icons())
     return icons

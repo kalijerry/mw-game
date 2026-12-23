@@ -3,9 +3,11 @@
 use super::plan::{bp, player_stage};
 use anyhow::{bail, Context, Result};
 use mw_actions::base::{BaseStages, BaseViews};
+use mw_coord::Coord;
 use mw_mod_farm::host::{
-    crop_stage_of, is_sapling_block, CompostResult, Env, FarmHost, Grid, UseKind, WildPlantKind,
-    COMPOST, FARMLAND_BLOCK, PRODUCE_WHEAT, SEED_WHEAT,
+    broken_yield, crop_stage_of, dig_kind, dug_seed, gathered_block, is_sapling_block, seed_data,
+    CompostResult, Env, FarmHost, Grid, UseKind, WildPlantKind, COMPOST, CROP_STICK_BLOCK,
+    FARMLAND_BLOCK, TRAITS_KEY,
 };
 use mw_mod_player::{Op, PlayerStage};
 use mw_runtime::action::ResKey;
@@ -22,13 +24,15 @@ pub(super) struct PlantCtx<'a, 'b> {
     pub env: Env<'a>,
     pub player: PlayerId,
     pub creative: bool,
-    pub pos: [i32; 3],
+    pub pos: [Coord; 3],
     pub name: &'a str,
     pub now: u64,
+    /// 用催长棒头催熟时扣谐的那一步，代替扣堆肥。
+    pub wand: Option<Op>,
 }
 
 /// 作物和树苗挡不住视线：否则一块田里前排种下后，后排既种不了也收不到。
-pub(super) fn is_plant(views: &BaseViews<'_>, names: &[String], pos: [i32; 3]) -> bool {
+pub(super) fn is_plant(views: &BaseViews<'_>, names: &[String], pos: [Coord; 3]) -> bool {
     let name = views
         .terrain
         .block(pos)
@@ -56,6 +60,8 @@ fn take_one(
 /// 拆除目标是否属于农耕或受跟踪植物（耕地、作物、树苗、自然植物）。
 pub(super) fn is_tracked_break(name: &str) -> bool {
     name == FARMLAND_BLOCK
+        || name == CROP_STICK_BLOCK
+        || dig_kind(name).is_some()
         || crop_stage_of(name).is_some()
         || is_sapling_block(name)
         || WildPlantKind::from_block(name).is_some()
@@ -75,11 +81,7 @@ pub(super) fn remove_plant(host: &mut FarmHost, pos: BlockPos, name: &str) -> bo
 }
 
 /// 处理树苗、自然植物、堆肥与收获交互。返回 `false` 表示当前条件不适用，不应消耗物品。
-pub(super) fn apply_plant_use(
-    ctx: PlantCtx<'_, '_>,
-    kind: UseKind,
-    stage1_id: u32,
-) -> Result<bool> {
+pub(super) fn apply_plant_use(ctx: PlantCtx<'_, '_>, kind: UseKind) -> Result<bool> {
     match kind {
         UseKind::PlantSapling(sapling) => {
             plant_sapling(ctx, sapling)?;
@@ -92,8 +94,10 @@ pub(super) fn apply_plant_use(
         UseKind::Feed => feed_crop(ctx),
         UseKind::FeedSapling => feed_sapling(ctx),
         UseKind::FeedWild => feed_wild(ctx),
-        UseKind::Harvest => harvest_crop(ctx, stage1_id),
-        UseKind::Till | UseKind::Plant => Ok(false),
+        UseKind::Harvest => harvest_crop(ctx),
+        UseKind::Gather(wild) => gather(ctx, wild),
+        UseKind::Dig(wild) => dig(ctx, wild),
+        UseKind::Till | UseKind::Plant(_) | UseKind::PlaceStick => Ok(false),
     }
 }
 
@@ -119,6 +123,10 @@ fn plant_wild(ctx: PlantCtx<'_, '_>, kind: WildPlantKind) -> Result<()> {
     let target = match kind {
         WildPlantKind::Cactus | WildPlantKind::Reed => [ctx.pos[0], ctx.pos[1] + 1, ctx.pos[2]],
         WildPlantKind::Vine => [ctx.pos[0], ctx.pos[1] - 1, ctx.pos[2]],
+        // 采集类没有对应的手持种法。
+        WildPlantKind::Berry | WildPlantKind::Fiber | WildPlantKind::Resin => {
+            bail!("not plantable")
+        }
     };
     if ctx.views.terrain.block(target) != Some(AIR) {
         bail!("target not free");
@@ -135,6 +143,40 @@ fn plant_wild(ctx: PlantCtx<'_, '_>, kind: WildPlantKind) -> Result<()> {
     Ok(())
 }
 
+fn gather(ctx: PlantCtx<'_, '_>, kind: WildPlantKind) -> Result<bool> {
+    let pos = bp(ctx.pos);
+    let Some(drops) = ctx.draft.gather(pos, kind, ctx.now, ctx.env.seed) else {
+        return Ok(false);
+    };
+    let ops = drops.into_iter().map(|(item, count)| Op::Give {
+        key: ResKey::plain(item.to_owned()),
+        count,
+    });
+    ctx.stages.player = player_stage(ctx.views, ctx.player, ops.collect())?;
+    if let Some(name) = gathered_block(kind) {
+        let block = super::plan::block_id(ctx.block_names, name)?;
+        ctx.stages.terrain.set(ctx.pos, BlockId(block));
+    }
+    Ok(true)
+}
+
+fn dig(ctx: PlantCtx<'_, '_>, kind: WildPlantKind) -> Result<bool> {
+    let mut ops = vec![Op::Give {
+        key: ResKey::plain(dug_seed(kind).to_owned()),
+        count: 1,
+    }];
+    if let Some((item, count)) = broken_yield(ctx.name) {
+        ops.push(Op::Give {
+            key: ResKey::plain(item.to_owned()),
+            count,
+        });
+    }
+    ctx.stages.player = player_stage(ctx.views, ctx.player, ops)?;
+    ctx.draft.remove_wild(bp(ctx.pos));
+    ctx.stages.terrain.set(ctx.pos, AIR);
+    Ok(true)
+}
+
 fn feed_crop(ctx: PlantCtx<'_, '_>) -> Result<bool> {
     let down = if crop_stage_of(ctx.name).is_some() {
         1
@@ -147,7 +189,11 @@ fn feed_crop(ctx: PlantCtx<'_, '_>) -> Result<bool> {
     if !used && boost == CompostResult::NotApplicable {
         return Ok(false);
     }
-    ctx.stages.player = take_one(ctx.views, ctx.player, ctx.creative, COMPOST)?;
+    ctx.stages.player = match ctx.wand {
+        Some(op) if !ctx.creative => player_stage(ctx.views, ctx.player, vec![op])?,
+        Some(_) => PlayerStage::default(),
+        None => take_one(ctx.views, ctx.player, ctx.creative, COMPOST)?,
+    };
     Ok(true)
 }
 
@@ -167,12 +213,16 @@ fn feed_wild(ctx: PlantCtx<'_, '_>) -> Result<bool> {
     Ok(true)
 }
 
-fn harvest_crop(ctx: PlantCtx<'_, '_>, stage1_id: u32) -> Result<bool> {
+fn harvest_crop(ctx: PlantCtx<'_, '_>) -> Result<bool> {
     let below = [ctx.pos[0], ctx.pos[1] - 1, ctx.pos[2]];
     if ctx.draft.cell(bp(below)).is_none_or(|c| c.state.is_none()) {
         return Ok(false);
     }
     ctx.draft.refresh(ctx.grid, ctx.env, bp(below), ctx.now);
+    let Some(crop) = ctx.draft.crop_at(bp(below)) else {
+        return Ok(false);
+    };
+    let traits = ctx.draft.traits_at(bp(below));
     let Some(drops) = ctx
         .draft
         .harvest_with_drops(bp(below), ctx.env.seed, ctx.now)
@@ -182,17 +232,24 @@ fn harvest_crop(ctx: PlantCtx<'_, '_>, stage1_id: u32) -> Result<bool> {
     let mut ops = Vec::new();
     if drops.produce > 0 {
         ops.push(Op::Give {
-            key: ResKey::plain(PRODUCE_WHEAT.to_owned()),
+            key: ResKey::plain(crop.produce.to_owned()),
             count: drops.produce,
         });
     }
     if drops.seeds > 0 {
         ops.push(Op::Give {
-            key: ResKey::plain(SEED_WHEAT.to_owned()),
+            key: ResKey::new(
+                crop.seed,
+                traits
+                    .and_then(seed_data)
+                    .map(|v| vec![(TRAITS_KEY.to_owned(), v)])
+                    .unwrap_or_default(),
+            ),
             count: drops.seeds,
         });
     }
     ctx.stages.player = player_stage(ctx.views, ctx.player, ops)?;
-    ctx.stages.terrain.set(ctx.pos, BlockId(stage1_id));
+    let first = super::plan::block_id(ctx.block_names, crop.blocks[0])?;
+    ctx.stages.terrain.set(ctx.pos, BlockId(first));
     Ok(true)
 }

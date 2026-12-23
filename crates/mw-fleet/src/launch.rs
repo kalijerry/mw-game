@@ -7,7 +7,7 @@ use crate::heading::{rest, Heading};
 use mw_motion::{Pose, Quat};
 use mw_space_store::{CarryError, Moved, Space, SpaceKey, Spaces};
 use mw_vehicle::{Cell3, Grid, Refuse};
-use mw_world::{BlockId, BlockPos, World};
+use mw_world::{delta3, BlockId, BlockPos, World};
 
 impl Fleet {
     /// 把和 `core` 连着的方块变成一辆载具，车头朝 `heading`。
@@ -31,17 +31,17 @@ impl Fleet {
             let block = world.block_or_air(*p);
             if let Some(c) = catalog.cell(block) {
                 let at = [p.x - core.x, p.y - core.y, p.z - core.z];
-                grid.set(heading.turn(at), c);
+                grid.set(heading.turn(delta3(at, [0; 3])), c);
             }
         }
         let pose = Pose {
-            at: cell(core).map(f64::from),
+            at: [core.x as f64, core.y as f64, core.z as f64],
             ..rest(Quat::IDENTITY)
         };
         // 先让物理点头，再动世界。
         let id = self
             .physics
-            .add(grid, &heading.to_grid(&pose))
+            .add(grid, &heading.to_grid(&pose), false)
             .map_err(|e: Refuse| match e {
                 Refuse::Empty => Stop::NoCore,
                 _ => Stop::OutOfRange,
@@ -58,7 +58,7 @@ impl Fleet {
             }
         };
         for p in &cells {
-            self.physics.ground_changed(cell(*p));
+            self.physics.ground_changed(*p);
         }
         self.berths.insert(
             key,

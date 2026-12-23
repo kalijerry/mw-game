@@ -2,9 +2,9 @@
 
 use super::{SiteAction, SitePage, SiteValue};
 use mw_magic::Essence;
-use mw_mod_magic::{BrewView, DistillView, FurnaceView, BREW_ID, DISTILL_ID};
+use mw_mod_magic::{ArmView, BrewView, DistillView, FurnaceView, ARM_ID, BREW_ID, DISTILL_ID};
 use mw_runtime::sites::SiteViews;
-use mw_runtime::{BlockPos, World};
+use mw_runtime::{BlockPos, Coord, World};
 use std::borrow::Cow;
 
 const BASES: [&str; 5] = ["swift", "light", "hardy", "keen", "deft"];
@@ -31,7 +31,7 @@ fn put(item: &str, n: u32) -> SiteAction {
     act(format!("put:{item}:{n}"), "", "", "")
 }
 
-pub(super) fn describe(sim: &World, [x, y, z]: [i32; 3]) -> Option<SitePage> {
+pub(super) fn describe(sim: &World, [x, y, z]: [Coord; 3]) -> Option<SitePage> {
     let pos = BlockPos::new(x, y, z);
     if let Some((_, views)) = sim.snapshot::<SiteViews<BrewView>>() {
         if let Some(view) = views.get(&pos) {
@@ -41,6 +41,11 @@ pub(super) fn describe(sim: &World, [x, y, z]: [i32; 3]) -> Option<SitePage> {
     if let Some((_, views)) = sim.snapshot::<SiteViews<FurnaceView>>() {
         if let Some(view) = views.get(&pos) {
             return Some(furnace(view));
+        }
+    }
+    if let Some((_, views)) = sim.snapshot::<SiteViews<ArmView>>() {
+        if let Some(view) = views.get(&pos) {
+            return Some(arm(view));
         }
     }
     let (_, views) = sim.snapshot::<SiteViews<DistillView>>()?;
@@ -160,5 +165,22 @@ fn furnace(view: &FurnaceView) -> SitePage {
         kind: "furnace".into(),
         rows,
         actions: FEED.iter().map(|item| put(item, 1)).collect(),
+    }
+}
+
+fn arm(view: &ArmView) -> SitePage {
+    let recipe = view.recipe.map_or_else(|| "off".to_owned(), str::to_owned);
+    let power = if view.powered { "running" } else { "no_power" };
+    SitePage {
+        kind: "arm".into(),
+        rows: vec![
+            (
+                "arm_recipe".into(),
+                SiteValue::Key(format!("arm_{recipe}").into()),
+            ),
+            ("arm_held".into(), SiteValue::Text(view.held.to_string())),
+            ("arm_power".into(), SiteValue::Key(power.into())),
+        ],
+        actions: vec![act("arm_next", ARM_ID, "next", "")],
     }
 }

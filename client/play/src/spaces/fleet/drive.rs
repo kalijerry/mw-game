@@ -43,7 +43,7 @@ impl VoxelGame {
         }
         self.clear_wrecks(survival.as_deref_mut());
         self.sync_works();
-        self.join_docks();
+        self.join_docks(now_ms);
         self.drop_spilled();
         if self.dim.simulation.state().settled.adrift() {
             self.dim.spaces.strays = true;
@@ -52,17 +52,18 @@ impl VoxelGame {
             }
         }
         self.return_strays(survival);
-        self.follow_seat();
+        self.follow_seat(now_ms);
         input
     }
 
     /// 坐着的人和视角跟着车走。
-    pub(super) fn follow_seat(&mut self) {
+    pub(super) fn follow_seat(&mut self, now_ms: u64) {
         let Some(yard) = self.dim.spaces.yard.as_mut() else {
             return;
         };
         if let Some(key) = yard.driving {
             yard.know_craft(&self.dim.spaces.spaces, key);
+            yard.read_gauge(key, now_ms);
             match yard.seat(key) {
                 Some((feet, yaw)) => {
                     self.player.look.yaw += turn(yard.yaw, yaw);

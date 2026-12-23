@@ -68,7 +68,10 @@
   "catalyst_residue_t7",
   "raw_iron",
   "raw_steel",
-  "top_gas"
+  "top_gas",
+  "waste_water",
+  "settled_water",
+  "treated_water"
  ],
  "generators": [
   {
@@ -716,8 +719,7 @@
     ]
    ],
    "time_ms": 2000,
-   "energy": 0,
-   "source": true
+   "energy": 0
   },
   {
    "key": "still_water",

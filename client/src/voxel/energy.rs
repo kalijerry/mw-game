@@ -15,6 +15,8 @@ pub struct EnergyBeam {
 const GOLD: [f32; 3] = [1.0, 0.62, 0.18];
 const WHITE_GOLD: [f32; 3] = [1.0, 0.9, 0.62];
 const BLUE: [f32; 3] = [0.35, 0.75, 1.0];
+const VIOLET: [f32; 3] = [0.62, 0.36, 1.0];
+const PALE_VIOLET: [f32; 3] = [0.86, 0.76, 1.0];
 /// 水下燃料的蓝光。
 const POOL_BLUE: [f32; 3] = [0.10, 0.48, 1.0];
 
@@ -37,17 +39,39 @@ pub fn pool_glow(cell: [i64; 3], radius: f32, strength: f32) -> Option<EnergyBea
     })
 }
 
-/// 一台点着的恒星熔炉：炉心光球、冲天和落地两道光柱、四根斜臂射向炉心的光束。
-/// `core` 是炉心所在的格子。四根斜臂转 90° 后重合，所以与朝向无关。
-pub fn star_forge(core: [i64; 3]) -> Vec<EnergyBeam> {
-    let c = core.map(|v| v as f64 + 0.5);
-    let beam = |from: [f64; 3], to: [f64; 3], radius, color| EnergyBeam {
-        from: [c[0] + from[0], c[1] + from[1], c[2] + from[2]],
-        to: [c[0] + to[0], c[1] + to[1], c[2] + to[2]],
+/// 一道传能中继光束：从 `from` 格心沿 `axis`（东、西、上、下、南、北）射出 `length` 格。
+/// `strength` 为 1 时有能量经过，更小的只淡淡地标出对上了。
+pub fn relay_beam(from: [i64; 3], axis: u8, length: f32, strength: f32) -> EnergyBeam {
+    let c = from.map(|v| v as f64 + 0.5);
+    let mut to = c;
+    let sign = if axis % 2 == 0 { 1. } else { -1. };
+    let along = [0, 1, 2][usize::from(axis / 2).min(2)];
+    to[along] += sign * f64::from(length);
+    EnergyBeam {
+        from: c,
+        to,
+        radius: 0.35,
+        color: GOLD.map(|v| v * strength),
+        flat: false,
+    }
+}
+
+/// 炉心正中起算的一段光。
+fn from_core(core: [i64; 3], ends: [[f64; 3]; 2], radius: f32, color: [f32; 3]) -> EnergyBeam {
+    let at = |p: [f64; 3]| [0, 1, 2].map(|i| core[i] as f64 + 0.5 + p[i]);
+    EnergyBeam {
+        from: at(ends[0]),
+        to: at(ends[1]),
         radius,
         color,
         flat: false,
-    };
+    }
+}
+
+/// 一台点着的恒星熔炉：炉心光球、冲天和落地两道光柱、四根斜臂射向炉心的光束。
+/// `core` 是炉心所在的格子。四根斜臂转 90° 后重合，所以与朝向无关。
+pub fn star_forge(core: [i64; 3]) -> Vec<EnergyBeam> {
+    let beam = |from, to, radius, color| from_core(core, [from, to], radius, color);
     let mut out = vec![
         beam([0.; 3], [0.; 3], 27., GOLD),
         beam([0., 9., 0.], [0., 130., 0.], 3.6, WHITE_GOLD),
@@ -59,6 +83,17 @@ pub fn star_forge(core: [i64; 3]) -> Vec<EnergyBeam> {
         out.push(beam([x, 0., z], [0.; 3], 2.4, BLUE));
     }
     out
+}
+
+/// 一台开着的三轴天仪：炉心光球，和从底座穿过三道环、直到塔冠以上的光柱。
+pub fn gyro_forge(core: [i64; 3]) -> Vec<EnergyBeam> {
+    let beam = |from, to, radius, color| from_core(core, [from, to], radius, color);
+    vec![
+        beam([0.; 3], [0.; 3], 19., VIOLET),
+        beam([0., 17., 0.], [0., 47., 0.], 2.2, PALE_VIOLET),
+        beam([0., -48., 0.], [0., -17., 0.], 2.2, PALE_VIOLET),
+        beam([0., 85., 0.], [0., 190., 0.], 2.8, PALE_VIOLET),
+    ]
 }
 
 #[cfg(test)]

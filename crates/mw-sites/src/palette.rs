@@ -60,37 +60,7 @@ pub const UNBREAKABLE_CONTRACT_BLOCKS: [&str; 5] = [
     "ruin_sealed_archive",
 ];
 
-/// 可选 `mw-circuit` 信号元件调色板（默认 `None`，不引入包依赖）。
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
-pub struct SignalPalette {
-    /// 拉杆。
-    pub lever: Option<BlockId>,
-    /// 按钮。
-    pub button: Option<BlockId>,
-    /// 压力板。
-    pub pressure_plate: Option<BlockId>,
-    /// 信号导线。
-    pub signal_wire: Option<BlockId>,
-    /// 信号锁存器。
-    pub signal_latch: Option<BlockId>,
-    /// 信号灯。
-    pub signal_lamp: Option<BlockId>,
-}
-
-/// 可选 `EXTENDED = 2`（`late_terrain`）洞穴方块调色板（默认 `None`）。
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
-pub struct LateCavePalette {
-    /// 洞穴苔藓。
-    pub cave_moss: Option<BlockId>,
-    /// 发光菇。
-    pub glow_mushroom: Option<BlockId>,
-    /// 洞晶。
-    pub cave_crystal: Option<BlockId>,
-    /// 石笋。
-    pub stalagmite: Option<BlockId>,
-    /// 钟乳石。
-    pub stalactite: Option<BlockId>,
-}
+pub use crate::palette_ext::{LateCavePalette, SignalPalette};
 
 /// 宿主构建并传入 `SiteStage` 的完整方块调色板。
 #[derive(Clone, Debug)]
@@ -137,6 +107,8 @@ pub struct BlockPalette {
     pub huts: crate::hut_mats::HutMats,
     /// Tier 1B 高塔与纵深地标专用方块表。
     pub towers: crate::tower_mats::TowerMats,
+    /// Tier 1A 五类生态适应村庄专用方块表。
+    pub villages: crate::village_mats::VillageMats,
     /// 18 种生态的材质主题，下标与 `Biome::ALL` 一一对应。
     themes: [BiomeTheme; 18],
     /// 遗迹砖（供地牢/遗迹主题覆写）。
@@ -196,6 +168,13 @@ impl BlockPalette {
         let huts = crate::hut_mats::HutMats::from_lookup(base, cobble, planks, lantern, &lookup);
         let towers =
             crate::tower_mats::TowerMats::from_lookup(base, cobble, planks, lantern, &lookup);
+        let villages = crate::village_mats::VillageMats::from_lookup(
+            base,
+            cobble,
+            huts.bed,
+            huts.cloth_white,
+            &lookup,
+        );
         let themes = build_themes(base, cobble, planks, lantern, torch, campfire);
         Self {
             air: base.air,
@@ -219,6 +198,7 @@ impl BlockPalette {
             env,
             huts,
             towers,
+            villages,
             themes,
             ruin_brick,
             ruin_brick_cracked,

@@ -229,6 +229,7 @@ impl Worker {
                 | AuthorityCommand::Pickup { .. }
                 | AuthorityCommand::Eat { .. }
                 | AuthorityCommand::Attack { .. }
+                | AuthorityCommand::Shoot { .. }
                 | AuthorityCommand::Vehicle { .. }
                 | AuthorityCommand::Deck(_)
                 | AuthorityCommand::Craft { .. }

@@ -1,15 +1,17 @@
 //! 死亡通知查询（`MWO1`）：客户端按票据轮询自己最近一次已办完的死亡，服务端只回比 `after` 新的。
 //!
 //! 请求为标记、32 字节票据与 `after u64`（客户端已见过的最大死亡序号，从未见过为 0）。
-//! 回复固定 26 字节：`死亡序号 u64 · 有无遗物箱 u8 · 箱坐标三个 i32 · 移入总件数 u32 · 死因 u8`，
+//! 回复定长：`死亡序号 u64 · 有无遗物箱 u8 · 箱坐标三个定长分量 · 移入总件数 u32 · 死因 u8`，
 //! 全部小端。没有比 `after` 更新的死亡时序号为 0，其余字段全 0。
 //! 通知随体征分片落盘（见 `vitals_io`），重启后仍能取到；序号与体征域的死亡序号同一计数，
 //! 同一序号至多通知一次内容，重复轮询得到同样的字节。
 
 use super::service::AuthorityService;
 use super::state::{AuthorityState, SimRequest};
+use crate::cells;
 use anyhow::{Context, Result};
 use mw_actions::life::LifeAction;
+use mw_coord::Coord;
 use mw_mod_vitals::{DamageSource, Intent, Op, VitalsDomain, VitalsState};
 use mw_runtime::action::Domain;
 use mw_session::PlayerId;
@@ -18,8 +20,10 @@ use tokio::sync::oneshot;
 
 pub(crate) const DEATH_REQUEST: &[u8; 4] = b"MWO1";
 
+/// 箱坐标在回复里的起点。
+const AT: usize = 9;
 /// 回复的固定长度。
-pub const DEATH_NOTICE_LEN: usize = 26;
+pub const DEATH_NOTICE_LEN: usize = AT + cells::BYTES + 5;
 
 /// 一次已办完的死亡：遗物箱落在哪、移入了多少件。
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -27,7 +31,7 @@ pub struct DeathNotice {
     /// 体征域的死亡序号，从 1 起。
     pub seq: u64,
     /// 遗物箱的世界坐标；没放箱（创造模式、没有物品、散落成掉落物）为 `None`。
-    pub relic: Option<[i32; 3]>,
+    pub relic: Option<[Coord; 3]>,
     /// 移入遗物箱的物品总件数；散落成掉落物时为 0。
     pub moved: u32,
     /// 致死来源（生物攻击不带种类）。
@@ -43,26 +47,23 @@ impl DeathNotice {
         cause: DamageSource::Other,
     };
 
-    /// 编码为 26 字节小端。
+    /// 编码为定长小端字节。
     pub fn encode(&self) -> [u8; DEATH_NOTICE_LEN] {
         let mut out = [0u8; DEATH_NOTICE_LEN];
         out[0..8].copy_from_slice(&self.seq.to_le_bytes());
         out[8] = u8::from(self.relic.is_some());
-        for (i, v) in self.relic.unwrap_or([0; 3]).iter().enumerate() {
-            out[9 + i * 4..13 + i * 4].copy_from_slice(&v.to_le_bytes());
-        }
-        out[21..25].copy_from_slice(&self.moved.to_le_bytes());
-        out[25] = self.cause.code();
+        let (relic, tail) = out[AT..].split_at_mut(cells::BYTES);
+        relic.copy_from_slice(&cells::bytes(self.relic.unwrap_or([0; 3])));
+        tail[..4].copy_from_slice(&self.moved.to_le_bytes());
+        tail[4] = self.cause.code();
         out
     }
 
     /// 解码，拒绝长度不符、无箱却带坐标或件数的字节。
     pub fn decode(bytes: &[u8]) -> Result<Self> {
         let raw: &[u8; DEATH_NOTICE_LEN] = bytes.try_into().context("bad death notice length")?;
-        let pos: [i32; 3] = std::array::from_fn(|i| {
-            i32::from_le_bytes(raw[9 + i * 4..13 + i * 4].try_into().unwrap_or([0; 4]))
-        });
-        let moved = u32::from_le_bytes(raw[21..25].try_into()?);
+        let (pos, tail) = cells::split(&raw[AT..])?;
+        let moved = u32::from_le_bytes(tail[..4].try_into()?);
         let relic = match raw[8] {
             0 => {
                 anyhow::ensure!(pos == [0; 3] && moved == 0, "absent relic carries data");
@@ -75,7 +76,7 @@ impl DeathNotice {
             seq: u64::from_le_bytes(raw[0..8].try_into()?),
             relic,
             moved,
-            cause: DamageSource::from_code(raw[25]).context("unknown death cause")?,
+            cause: DamageSource::from_code(tail[4]).context("unknown death cause")?,
         })
     }
 

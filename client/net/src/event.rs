@@ -1,5 +1,6 @@
 //! 来自服务端的只读事件与客户端预测标识。
 use super::*;
+use mw_world::Coord;
 
 /// 入队前分配，只在本次本地会话中使用，与远端操作号分开。
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
@@ -88,8 +89,10 @@ pub enum SessionEvent {
     Village(Vec<u8>),
     /// 周围的载具，每秒约二十次。
     Vehicles(mw_network::authority::VehicleFrame),
+    /// 自己开的载具走完哪一步时在哪，和按键送到得早不早。
+    Helm(mw_network::authority::HelmTell),
     /// 上一份名单里各台机器的主格和状态，见 [`crate::NetSession::ask_motions`]。
-    Motions(Vec<([i32; 3], mw_network::authority::Motion)>),
+    Motions(Vec<([Coord; 3], mw_network::authority::Motion)>),
     /// 玩家附近管里的货、机器进出面和厂房搬运车，每次都是完整的一份。
     PipeCargo(mw_network::authority::WorkshopMarks),
     /// 一座会动的大环的方块：第一次是全部，先于提到它的 [`Self::Decks`] 到达；以后只有变了的。
@@ -153,7 +156,7 @@ pub enum SessionEvent {
         /// 死亡序号，自 1 起严格递增。
         seq: u64,
         /// 遗物箱的方块坐标；没有箱子（背包为空或物品散落在地）时为空。
-        relic: Option<[i32; 3]>,
+        relic: Option<[Coord; 3]>,
         /// 移入遗物箱或散落的物品总数。
         moved: u32,
         /// 致死来源。
@@ -167,7 +170,7 @@ pub enum SessionEvent {
     /// 容器内容查询的结果。字节是 `chests` v3 编码，用 `mw_mod_containers::Containers::decode` 解码。
     ChestContents {
         /// 查询的容器方块坐标。
-        pos: [i32; 3],
+        pos: [Coord; 3],
         /// 该坐标的容器修订，`Container` 命令的 `expect_rev` 用它。
         revision: u64,
         /// 容器内容；该坐标没有容器时为空。
@@ -176,14 +179,14 @@ pub enum SessionEvent {
     /// 容器内容查询失败：被拒（未授权区块等）、超时或连接中断。可稍后重新查询。
     ChestQueryFailed {
         /// 查询的容器方块坐标。
-        pos: [i32; 3],
+        pos: [Coord; 3],
         /// 错误说明。
         error: String,
     },
     /// 机器窗口查询的结果。字节用 `mw_factory_host::MachineWindow::decode` 解码。
     MachineContents {
         /// 查询的机器方块坐标。
-        pos: [i32; 3],
+        pos: [Coord; 3],
         /// 工厂域修订，`Factory` 命令的 `expect_rev` 用它。
         revision: u64,
         /// 窗口内容；该坐标没有机器时为空。
@@ -192,21 +195,21 @@ pub enum SessionEvent {
     /// 机器窗口查询失败：被拒、超时或连接中断。可稍后重新查询。
     MachineQueryFailed {
         /// 查询的机器方块坐标。
-        pos: [i32; 3],
+        pos: [Coord; 3],
         /// 错误说明。
         error: String,
     },
     /// 库网终端查询的结果；那里不是能用的终端时内容为空。
     VaultContents {
         /// 查询的终端坐标。
-        pos: [i32; 3],
+        pos: [Coord; 3],
         /// 终端内容。
         view: Option<mw_network::authority::TerminalView>,
     },
     /// 库网终端查询失败。
     VaultQueryFailed {
         /// 查询的终端坐标。
-        pos: [i32; 3],
+        pos: [Coord; 3],
         /// 错误说明。
         error: String,
     },

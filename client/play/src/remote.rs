@@ -5,15 +5,20 @@ pub(crate) mod boat;
 mod bucket;
 #[cfg(feature = "factory")]
 mod build;
+mod casting;
 mod chest;
 pub(crate) mod crew;
 mod dimension;
+mod drawer;
 mod edits;
 #[cfg(feature = "farm")]
 mod farm;
+mod fire;
 mod furnace;
 mod inv;
 mod open;
+pub(crate) mod parked;
+mod wand;
 #[cfg(feature = "vault")]
 pub(crate) use open::WindowAsk;
 mod place;
@@ -151,6 +156,7 @@ impl VoxelGame {
             sculpt: Default::default(),
             sculpt_allowed: false,
             sculpt_attack_was_held: false,
+            sculpt_brush_line: None,
             chip_clip: Default::default(),
             pack_plan,
             saved_packs,
@@ -175,6 +181,7 @@ impl VoxelGame {
         });
         self.note_remote_booms(pos, &chunk);
         self.dim.streamer.world_mut().insert_chunk(pos, chunk);
+        self.ground_arrived(pos);
         if bulk {
             self.dim.streamer.swap_together();
         }
@@ -202,6 +209,8 @@ mod cover_tests;
 mod far_tests;
 #[cfg(test)]
 mod inv_tests;
+#[cfg(test)]
+mod look_tests;
 #[cfg(test)]
 mod open_tests;
 #[cfg(test)]

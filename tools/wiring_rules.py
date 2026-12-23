@@ -54,7 +54,7 @@ WIRING = {
     "mw-mod-blast": ("crates/mw-mod-blast", {
         "mw-runtime", "mw-world",
     }),
-    "mw-mod-physics": ("crates/mw-mod-physics", {
+    "mw-mod-voxel-sim": ("crates/mw-mod-voxel-sim", {
         "mw-runtime", "mw-world",
     }),
     "mw-mod-economy": ("crates/mw-mod-economy", {
@@ -97,7 +97,7 @@ WIRING = {
         "mw-power-opt", "mw-runtime", "mw-structure", "mw-world",
     }),
     "mw-mod-magic": ("crates/mw-mod-magic", {
-        "mw-magic", "mw-rites", "mw-runtime",
+        "mw-gear", "mw-magic", "mw-rites", "mw-runtime",
     }),
     "mw-mod-plant": ("crates/mw-mod-plant", {
         "mw-enclosure", "mw-machine", "mw-plant-hall", "mw-plant-line", "mw-plant-parts", "mw-power", "mw-runtime", "mw-world",
@@ -110,6 +110,7 @@ WIRING = {
         "mw-power-opt", "mw-runtime", "mw-world",
     }),
     "mw-mod-seaport": ("crates/mw-mod-seaport", {"mw-runtime", "mw-sea-lane", "mw-world"}),
+    "mw-mod-highbay": ("crates/mw-mod-highbay", {"mw-runtime", "mw-high-bay", "mw-world"}),
     "mw-mod-storage": ("crates/mw-mod-storage", {
         "mw-gridstore", "mw-machine", "mw-power", "mw-runtime", "mw-structure", "mw-world",
     }),
@@ -159,21 +160,21 @@ WIRING = {
     }),
     "mw-packs": ("crates/mw-packs", {
         "mw-command", "mw-construct", "mw-content", "mw-crew", "mw-items", "mw-machine", "mw-magic", "mw-vault",
-        "mw-mod-endgame-site", "mw-mod-automation", "mw-mod-blocks", "mw-mod-camera", "mw-mod-chronicle", "mw-mod-claims", "mw-mod-combat", "mw-mod-culture", "mw-mod-diet", "mw-mod-drops", "mw-mod-economy", "mw-mod-endgame", "mw-mod-expedition", "mw-expedition", "mw-mod-farm", "mw-mod-fluidfield", "mw-mod-gates", "mw-mod-gear", "mw-mod-gridstore", "mw-mod-husbandry", "mw-mod-logistics", "mw-mod-machine", "mw-mod-magic", "mw-mod-plant", "mw-mod-power", "mw-mod-powerplant", "mw-mod-reactor", "mw-mod-research", "mw-mod-seaport", "mw-mod-settle", "mw-mod-structure", "mw-mod-survey", "mw-mod-thermal", "mw-mod-vault", "mw-mod-waypoints", "mw-mod-worldext",
+        "mw-mod-endgame-site", "mw-mod-automation", "mw-mod-blocks", "mw-mod-camera", "mw-mod-chronicle", "mw-mod-claims", "mw-mod-combat", "mw-mod-culture", "mw-mod-diet", "mw-mod-drops", "mw-mod-economy", "mw-mod-endgame", "mw-mod-expedition", "mw-expedition", "mw-mod-farm", "mw-mod-fluidfield", "mw-mod-gates", "mw-mod-gear", "mw-mod-gridstore", "mw-mod-husbandry", "mw-mod-logistics", "mw-mod-machine", "mw-mod-magic", "mw-mod-plant", "mw-mod-power", "mw-mod-powerplant", "mw-mod-reactor", "mw-mod-research", "mw-mod-seaport", "mw-mod-highbay", "mw-mod-settle", "mw-mod-structure", "mw-mod-survey", "mw-mod-thermal", "mw-mod-vault", "mw-mod-waypoints", "mw-mod-worldext",
         "mw-physics", "mw-runtime", "mw-world",
     }),
     "mw-factory-host": ("crates/mw-factory-host", {
         "mw-circuit", "mw-controller", "mw-filter", "mw-program", "mw-script",
         "mw-camera", "mw-gridstore", "mw-items", "mw-logistics", "mw-machine", "mw-mod-camera", "mw-mod-endgame-site", "mw-mod-factory", "mw-mod-fluidfield", "mw-mod-logistics", "mw-mod-machine",
-        "mw-mod-plant", "mw-mod-power", "mw-mod-research", "mw-mod-powerplant", "mw-mod-seaport", "mw-mod-storage", "mw-mod-structure", "mw-plant-hall", "mw-plant-line", "mw-power", "mw-runtime", "mw-save", "mw-vehicle-plan", "mw-world", "mw-worldgen",
+        "mw-mod-plant", "mw-mod-power", "mw-mod-research", "mw-mod-powerplant", "mw-mod-seaport", "mw-mod-highbay", "mw-mod-storage", "mw-mod-structure", "mw-plant-hall", "mw-plant-line", "mw-power", "mw-runtime", "mw-save", "mw-vehicle-plan", "mw-world", "mw-worldgen",
     }),
     "mw-pack-host": ("apps/mw-pack-host", {"mw-runtime"}),
     "mw-play": ("client/play", {
         "glam", "mw-actions", "mw-behavior", "mw-combat", "mw-command", "mw-construct", "mw-content", "mw-crew", "mw-core", "mw-crops", "mw-diet", "mw-factory-host", "mw-fleet", "mw-rehearsal", "mw-fluidfield",
-        "mw-gear", "mw-genome", "mw-forge-ring", "mw-items", "mw-landmark", "mw-motion", "mw-ring", "mw-space", "mw-space-mesh", "mw-space-store", "mw-space-walk", "mw-logistics", "mw-machine",
+        "mw-gear", "mw-genome", "mw-forge-ring", "mw-items", "mw-landmark", "mw-motion", "mw-passengers", "mw-ring", "mw-space", "mw-space-mesh", "mw-space-store", "mw-space-walk", "mw-logistics", "mw-machine",
         "mw-mod-actors", "mw-circuit", "mw-mod-blast", "mw-mod-blocks", "mw-mod-combat", "mw-mod-containers", "mw-mod-diet", "mw-mod-drops",
         "mw-mod-economy", "mw-mod-environment", "mw-mod-farm", "mw-mod-fluidfield", "mw-mod-husbandry", "mw-mod-logistics",
-        "mw-mod-machine", "mw-mod-physics", "mw-mod-player", "mw-mod-power",
+        "mw-mod-machine", "mw-mod-voxel-sim", "mw-mod-player", "mw-mod-power",
         "mw-mod-structure", "mw-mod-terrain", "mw-mod-vault", "mw-mod-vitals",
         "mw-pack-host", "mw-packs", "mw-physics", "mw-player", "mw-player-store", "mw-power", "mw-migrate", "mw-runtime",
         "mw-casting", "mw-ruins", "mw-sites", "mw-hamlet", "mw-sandbox", "mw-village", "mw-voyage",
@@ -181,13 +182,13 @@ WIRING = {
         "mw-vehicle-plan", "mw-vitals", "mw-world", "mw-worldgen", "mw-transport",
     }),
     "mw-network": ("network", {
-        "anyhow", "mw-accounts", "mw-portmap", "mw-ruins", "mw-sites", "mw-hamlet", "aws-lc-rs", "mw-actions", "mw-camera", "mw-core", "mw-factory-host", "mw-vault-host", "mw-rehearsal", "mw-items", "mw-journal", "mw-mod-factory", "mw-mod-logistics", "mw-mod-actors", "mw-mod-containers", "mw-mod-diet",
-        "mw-voyage", "mw-cheats", "mw-circuit", "mw-command", "mw-construct", "mw-crew", "mw-mod-blast", "mw-mod-blocks", "mw-mod-claims", "mw-mod-combat", "mw-mod-economy", "mw-mod-waypoints",
-        "mw-mod-drops", "mw-mod-environment", "mw-mod-farm", "mw-mod-husbandry", "mw-mod-physics",
+        "anyhow", "mw-accounts", "mw-portmap", "mw-ruins", "mw-sites", "mw-hamlet", "aws-lc-rs", "mw-actions", "mw-camera", "mw-coord", "mw-core", "mw-factory-host", "mw-vault-host", "mw-rehearsal", "mw-items", "mw-journal", "mw-mod-factory", "mw-mod-logistics", "mw-mod-actors", "mw-mod-containers", "mw-mod-diet",
+        "mw-casting", "mw-voyage", "mw-cheats", "mw-circuit", "mw-command", "mw-construct", "mw-crew", "mw-mod-blast", "mw-mod-blocks", "mw-mod-claims", "mw-mod-combat", "mw-mod-economy", "mw-mod-waypoints",
+        "mw-mod-drops", "mw-mod-environment", "mw-mod-farm", "mw-mod-husbandry", "mw-mod-voxel-sim",
         "mw-mod-player", "mw-mod-terrain", "mw-mod-vitals",
         "mw-behavior",
         "mw-pack-host", "mw-packs", "mw-physics",
-        "mw-fleet", "mw-forge-ring", "mw-vehicle-plan", "mw-motion", "mw-ring", "mw-space", "mw-space-store", "mw-space-walk",
+        "mw-fleet", "mw-forge-ring", "mw-vehicle-plan", "mw-motion", "mw-passengers", "mw-ring", "mw-space", "mw-space-store", "mw-space-walk",
         "mw-player-db", "mw-player-store", "mw-runtime", "mw-sandbox", "mw-transport",
         "mw-village", "mw-voyage", "serde", "mw-console-gateway", "mw-map", "mw-map-world", "mw-maptile", "serde_json",
         "mw-save", "mw-sculpt", "mw-session", "mw-telemetry", "mw-crashdump", "mw-wire", "mw-world", "mw-worldgen",

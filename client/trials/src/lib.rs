@@ -5,15 +5,27 @@
 //! 加一个场景：在 `scenes.rs`（或新文件）写搭建函数，在 `list/` 里它所属类别的文件加一项，
 //! 补语言包。
 
+mod beam_signals;
+mod beams;
+mod burners;
 mod creatures;
 mod dock;
+mod farming;
 mod glass;
+mod ice;
+mod infusion;
+mod lattice;
+mod life;
 mod list;
 mod monitor;
+mod planter;
 mod rites;
 mod scenes;
 mod stage;
+mod steam;
 mod storage;
+mod textile;
+mod wand;
 
 pub use list::{all, Group, GROUPS};
 pub use stage::build;

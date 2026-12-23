@@ -1,6 +1,6 @@
 //! 用本地宿主开单人世界：本进程里开一个权威服务，画面这边和联机走同一条路。
 //!
-//! 开发开关 `MW_LOCAL_HOST=1` 决定新建的世界用不用它，默认不用。开着时打开旧单机的世界，
+//! 设置里的开关（或环境变量 `MW_LOCAL_HOST=1`）决定单机世界用不用它，默认不用。开着时打开旧单机的世界，
 //! 会先复制一份再进，原来的不动。交给过本地宿主的世界不管开关如何都由它打开，
 //! 因为两边各存一份玩家数据，轮流打开会对不上。
 
@@ -35,9 +35,9 @@ pub(super) enum Route {
     Copy(PathBuf),
 }
 
-/// 开发开关是否打开。
-pub(super) fn wanted() -> bool {
-    std::env::var("MW_LOCAL_HOST").is_ok_and(|v| v == "1")
+/// 要不要用本地宿主：设置里开了，或带着开发用的环境变量。
+pub(super) fn wanted(setting: bool) -> bool {
+    setting || std::env::var("MW_LOCAL_HOST").is_ok_and(|v| v == "1")
 }
 
 pub(super) fn route(world: Option<&Path>, wanted: bool) -> Route {
@@ -46,13 +46,18 @@ pub(super) fn route(world: Option<&Path>, wanted: bool) -> Route {
     };
     if mw_local_host::is_hosted(dir) {
         Route::Hosted(dir.to_owned())
-    } else if !wanted {
+    } else if !wanted || is_trial(dir) {
         Route::Classic
     } else if dir.join("world.txt").exists() {
         Route::Copy(dir.to_owned())
     } else {
         Route::Create(dir.to_owned())
     }
+}
+
+/// 功能试玩的场景每次现搭，进场时还要直接给物品、改天气，这些本地宿主还做不到，先走旧单机。
+fn is_trial(dir: &Path) -> bool {
+    dir.parent().and_then(Path::file_name) == Some("trials".as_ref())
 }
 
 /// 把刚建好的世界写到盘上关掉，交给本地宿主。

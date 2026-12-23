@@ -1,0 +1,17 @@
+[package]
+name = "mw-net-glue"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+
+[features]
+# 游戏层带工厂时，机器动静和管线货物也要装。
+factory = ["mw-play/factory"]
+
+[dependencies]
+mw-net = { path = "../net" }
+mw-network = { path = "../../network", default-features = false }
+mw-play = { path = "../play", default-features = false }
+mw-ui = { path = "../../crates/mw-ui" }
+mw-world = { path = "../../crates/mw-world" }

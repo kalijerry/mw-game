@@ -25,15 +25,16 @@ const fn file(id: &'static str, text: &'static str) -> Drawing {
 }
 
 macro_rules! drawing {
-    ($id:literal) => {
-        file(
+    ($id:literal) => {{
+        static ONE: Drawing = file(
             $id,
             include_str!(concat!("../../data/prints/", $id, ".txt")),
-        )
-    };
+        );
+        &ONE
+    }};
 }
 
-static DRAWINGS: [Drawing; 7] = [
+static DRAWINGS: &[&Drawing] = &[
     drawing!("car_press_hall"),
     drawing!("car_body_hall"),
     drawing!("car_paint_hall"),
@@ -41,6 +42,15 @@ static DRAWINGS: [Drawing; 7] = [
     drawing!("car_final_hall"),
     drawing!("ship_shop"),
     drawing!("ship_hall"),
+    drawing!("water_shop"),
+    drawing!("water_hall"),
+    drawing!("solar_shop"),
+    drawing!("solar_hall"),
+    drawing!("display_shop"),
+    drawing!("display_hall"),
+    drawing!("cement_hall"),
+    drawing!("air_shop"),
+    drawing!("air_hall"),
 ];
 
 /// 数据文件画的一张图纸。
@@ -73,6 +83,44 @@ pub(super) const CAR_FINAL: HallPrint = drawn("car_final_hall", CAR, [96, 1, 104
 /// 船台车间和造船厂房。
 pub(super) const SHIP_SHOP: HallPrint = drawn("ship_shop", SHIP, [22, 1, 52], [40, 21, 54]);
 pub(super) const SHIP_HALL: HallPrint = drawn("ship_hall", SHIP, [26, 1, 68], [62, 23, 70]);
+
+const WATER: &str = "plant_terminal_water";
+
+/// 净水车间：每种池子一座，起步用。
+pub(super) const WATER_SHOP: HallPrint = drawn("water_shop", WATER, [16, 1, 34], [34, 14, 36]);
+/// 净水厂房：四座沉淀池、八座曝气池、四组过滤罐、两台压滤机和两座蒸发塔。
+pub(super) const WATER_HALL: HallPrint = drawn("water_hall", WATER, [28, 1, 60], [68, 17, 62]);
+
+const SOLAR: &str = "plant_terminal_solar";
+
+/// 光伏车间：常规片每道工序一台，起步用。
+pub(super) const SOLAR_SHOP: HallPrint = drawn("solar_shop", SOLAR, [12, 1, 34], [30, 14, 36]);
+/// 光伏厂房：常规片和高效片两条线，共用铸锭、切片和扩散。
+pub(super) const SOLAR_HALL: HallPrint = drawn("solar_hall", SOLAR, [28, 1, 60], [68, 17, 62]);
+
+const DISPLAY: &str = "plant_terminal_display";
+
+/// 面板车间：液晶屏每道工序一台，起步用。
+pub(super) const DISPLAY_SHOP: HallPrint =
+    drawn("display_shop", DISPLAY, [21, 1, 42], [48, 14, 44]);
+/// 面板厂房：液晶屏和自发光屏两条线，共用镀膜、曝光和刻蚀。
+pub(super) const DISPLAY_HALL: HallPrint =
+    drawn("display_hall", DISPLAY, [65, 1, 100], [136, 19, 102]);
+
+/// 水泥厂房：三档整条线，加电气时代的预分解炉、短窑和立磨。
+pub(super) const CEMENT_HALL: HallPrint = drawn(
+    "cement_hall",
+    "plant_terminal_cement",
+    [34, 1, 56],
+    [66, 20, 58],
+);
+
+const AIR: &str = "plant_terminal_air";
+
+/// 飞机车间：每种大工位一个，尾舵、螺旋桨和陀螺仪用现成的。
+pub(super) const AIR_SHOP: HallPrint = drawn("air_shop", AIR, [60, 1, 46], [74, 22, 48]);
+/// 飞机厂房：小件也自己做，铆接和碳纤维两条路都有。
+pub(super) const AIR_HALL: HallPrint = drawn("air_hall", AIR, [78, 1, 56], [90, 27, 58]);
 
 /// 某张图纸的数据；不是画出来的返回 `None`。
 pub(super) fn layout_of(id: &str) -> Option<&'static Layout> {
@@ -113,7 +161,7 @@ mod tests {
 
     #[test]
     fn every_drawing_is_listed_with_its_own_size_and_terminal() {
-        for d in &DRAWINGS {
+        for d in DRAWINGS {
             let print = HALL_PRINTS.iter().find(|p| p.id == d.id).unwrap();
             let line =
                 |key: &str| numbers(d.text.lines().find_map(|l| l.strip_prefix(key)).unwrap());

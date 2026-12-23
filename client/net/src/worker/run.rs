@@ -1,12 +1,14 @@
 //! 工作线程的主循环：收主线程的消息，按各自的间隔轮流同步。
 use super::*;
+use mw_world::Coord;
 
 pub(crate) struct Channels {
     pub(crate) req_rx: tokio_mpsc::UnboundedReceiver<ChunkPos>,
     pub(crate) cmd_rx: tokio_mpsc::UnboundedReceiver<WorkerMsg>,
     pub(crate) event_tx: mpsc::Sender<SessionEvent>,
     pub(crate) vehicle_rx: tokio::sync::watch::Receiver<Option<crate::VehicleAsk>>,
-    pub(crate) motion_rx: tokio::sync::watch::Receiver<Vec<[i32; 3]>>,
+    pub(crate) helm_rx: tokio::sync::watch::Receiver<Option<crate::HelmAsk>>,
+    pub(crate) motion_rx: tokio::sync::watch::Receiver<Vec<[Coord; 3]>>,
     pub(crate) pose_rx: tokio::sync::watch::Receiver<(u64, Option<crate::PlayerPose>)>,
     pub(crate) trail_rx: tokio::sync::watch::Receiver<crate::trail::Unconfirmed>,
     /// 会话建好后由后台线程放进来。
@@ -28,6 +30,7 @@ pub(crate) fn run(
         pose_rx,
         trail_rx,
         vehicle_rx,
+        helm_rx,
         motion_rx,
         traffic,
         sim_cap,
@@ -56,10 +59,12 @@ pub(crate) fn run(
             pose: pose_rx,
         }));
         let _vehicles = w.watch_vehicles(vehicle_rx);
+        let _helm = w.send_helm(helm_rx);
         let _motions = w.watch_motions(motion_rx);
         w.emit(SessionEvent::StateChanged(SessionState::Connecting));
+        let (mut first, mut closed) = (None, false);
         loop {
-            while let Ok(msg) = cmd_rx.try_recv() {
+            while let Some(msg) = first.take().or_else(|| cmd_rx.try_recv().ok()) {
                 if matches!(msg, WorkerMsg::Hold(true) | WorkerMsg::Finish) {
                     w.flush_ops().await;
                 }
@@ -97,9 +102,22 @@ pub(crate) fn run(
                     w.fetch_urgent().await;
                     w.sync_chunks().await;
                 }
-                w.finish_polls().await;
             }
-            tokio::time::sleep(LOOP_TICK).await;
+            // 有命令或有查询回来就马上再走一圈；别的活按固定间隔看一眼。
+            tokio::select! {
+                msg = cmd_rx.recv(), if !closed => match msg {
+                    Some(msg) => first = Some(msg),
+                    None => closed = true,
+                },
+                arrival = w.next_landed() => {
+                    match arrival {
+                        polls::Arrival::Poll(done) => w.land(done).await,
+                        polls::Arrival::Chunk(done) => w.install_one(done).await,
+                    }
+                    w.finish_polls().await;
+                }
+                _ = tokio::time::sleep(LOOP_TICK) => {}
+            }
         }
     });
 }

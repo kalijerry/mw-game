@@ -158,100 +158,17 @@ pub fn pack_sites() -> PackSites {
             place_args: "industrial",
         });
     }
-    #[cfg(feature = "magic")]
+    #[cfg(feature = "diet")]
     {
-        modules.add(mw_mod_magic::EssenceStoreModule);
+        modules.add(mw_mod_diet::KitchenSitesModule);
         sites.push(PackSite {
-            block: mw_mod_magic::STORE_BLOCK,
-            target: mw_mod_magic::STORE_ID,
-            place_args: "",
-        });
-        let net = mw_mod_magic::PORT_BLOCKS
-            .into_iter()
-            .chain(mw_mod_magic::TANK_BLOCKS)
-            .chain(mw_mod_magic::PIPE_BLOCKS)
-            .chain([(mw_mod_magic::BENCH_BLOCK, "bench")]);
-        for (block, kind) in net {
-            sites.push(PackSite {
-                block,
-                target: mw_mod_magic::STORE_ID,
-                place_args: kind,
-            });
-        }
-        modules.add(mw_mod_magic::InfusionTableModule);
-        for (block, tier) in mw_mod_magic::TABLE_BLOCKS.into_iter().zip(["1", "2"]) {
-            sites.push(PackSite {
-                block,
-                target: mw_mod_magic::TABLE_ID,
-                place_args: tier,
-            });
-        }
-        modules.add(mw_mod_magic::MagicGearModule);
-        modules.add(mw_mod_magic::ResearchDeskModule);
-        // 研究是团队共享的世界级系统，研究台方块只是入口，不绑站点。
-    }
-    #[cfg(feature = "magic")]
-    {
-        modules.add(mw_mod_magic::RiteAltarModule);
-        sites.push(PackSite {
-            block: mw_mod_magic::ALTAR_BLOCK,
-            target: mw_mod_magic::ALTAR_ID,
-            place_args: "",
-        });
-        world_sites.push((
-            mw_mod_magic::ALTAR_ID,
-            mw_runtime::sites::world_link::collect::<mw_mod_magic::AltarView>,
-        ));
-    }
-    #[cfg(feature = "magic")]
-    {
-        modules.add(mw_mod_magic::BrewCauldronModule);
-        sites.push(PackSite {
-            block: mw_mod_magic::BREW_BLOCK,
-            target: mw_mod_magic::BREW_ID,
+            block: mw_mod_diet::STOVE_BLOCK,
+            target: mw_mod_diet::KITCHEN_SITES_ID,
             place_args: "",
         });
     }
     #[cfg(feature = "magic")]
-    {
-        modules.add(mw_mod_magic::DistillModule);
-        sites.push(PackSite {
-            block: mw_mod_magic::DISTILL_BLOCK,
-            target: mw_mod_magic::DISTILL_ID,
-            place_args: "",
-        });
-    }
-    #[cfg(feature = "magic")]
-    {
-        modules.add(mw_mod_magic::SlowTransmuterModule);
-        sites.push(PackSite {
-            block: mw_mod_magic::TRANSMUTER_BLOCK,
-            target: mw_mod_magic::TRANSMUTE_ID,
-            place_args: "",
-        });
-        world_sites.push((
-            mw_mod_magic::TRANSMUTE_ID,
-            mw_runtime::sites::world_link::collect::<mw_mod_magic::TransmuteView>,
-        ));
-    }
-    #[cfg(feature = "magic")]
-    {
-        modules.add(mw_mod_magic::ResearchSiteModule);
-        sites.push(PackSite {
-            block: mw_mod_magic::RESEARCH_BLOCK,
-            target: mw_mod_magic::DESK_ID,
-            place_args: "",
-        });
-    }
-    #[cfg(feature = "magic")]
-    {
-        modules.add(mw_mod_magic::FurnaceModule);
-        sites.push(PackSite {
-            block: mw_mod_magic::FURNACE_BLOCK,
-            target: mw_mod_magic::FURNACE_ID,
-            place_args: "",
-        });
-    }
+    crate::sites_magic::bind(&mut modules, &mut sites, &mut world_sites);
     PackSites {
         modules,
         sites,

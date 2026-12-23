@@ -13,6 +13,8 @@ pub const POWERPLANTS: &str = "workshop_powerplants";
 pub const PLANT_HALLS: &str = "workshop_plant_halls";
 /// 港口的调度台、岸桥和航线域。
 pub const SEAPORT: &str = "workshop_seaport";
+/// 立体仓库。
+pub const HIGHBAY: &str = "workshop_highbay";
 /// 储能阵列的存量域；旧存档没有它，按没有阵列读入。
 pub const STORAGE: &str = "workshop_storage";
 
@@ -30,8 +32,6 @@ pub const BULK_DRILL: &str = "workshop_bulk_drill";
 /// 恒星熔炉的状态域；旧存档没有它，按没有炉读入。
 pub const STAR_FORGE: &str = "workshop_star_forge";
 pub const CATALYST_FORGE: &str = "workshop_catalyst_forge";
-/// 并行熔炉的状态域；旧存档没有它，按没有炉读入。
-pub const BULK_FURNACE: &str = "workshop_bulk_furnace";
 /// 压板线的状态域；旧存档没有它，按没有线读入。
 pub const PRESS_LINE: &str = "workshop_press_line";
 

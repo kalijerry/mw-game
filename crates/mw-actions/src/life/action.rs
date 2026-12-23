@@ -2,6 +2,7 @@
 
 use mw_mod_vitals::{DamageSource, Surroundings};
 use mw_runtime::action::Pin;
+use mw_world::Coord;
 
 /// 操作种类，用于查操作表。
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
@@ -26,12 +27,12 @@ pub enum LifeAction {
     /// 切换木门，`lower` 是下半格；上下两半在同一计划里一起改。
     Door {
         /// 下半格坐标。
-        lower: [i32; 3],
+        lower: [Coord; 3],
     },
     /// 睡在床上：绑定个人重生点；仅当宿主判定全员入睡（`all_asleep`）时才跳夜。
     Sleep {
         /// 床的方块坐标。
-        bed: [i32; 3],
+        bed: [Coord; 3],
         /// 宿主已判定所有在线玩家都在睡觉。为真时跳夜必须成立，否则整条拒绝。
         all_asleep: bool,
     },

@@ -18,6 +18,7 @@ use super::presence::clear;
 use super::spawn::find_spawn;
 use super::state::AuthorityState;
 use anyhow::{anyhow, ensure, Result};
+use mw_coord::Coord;
 use mw_journal::Handoff;
 use mw_mod_diet::{DietDomain, DietStage, Intent as DietIntent, Op as DietOp};
 use mw_mod_player::{Op as PlayerOp, PlayerStage, Pose, Respawn};
@@ -122,7 +123,7 @@ fn respawn_feet(st: &AuthorityState, ticket: &[u8; 32], player: PlayerId) -> Res
 }
 
 /// `bed` 处现在是床：区块已载入且方块名是床。读不到一律当作没有。
-pub(super) fn bed_stands(st: &AuthorityState, bed: [i32; 3]) -> bool {
+pub(super) fn bed_stands(st: &AuthorityState, bed: [Coord; 3]) -> bool {
     let Ok(snapshot) = st.terrain_snapshot() else {
         return false;
     };

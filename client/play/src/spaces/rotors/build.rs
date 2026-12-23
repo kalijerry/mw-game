@@ -1,7 +1,9 @@
-//! 在后台建一道斜环的各档网格。
-use super::{Cells, Levels, Look};
+//! 建一种巨构会转的部分：方块当场放好，各档网格在后台算。
+use super::{Cells, Levels, Look, Part};
 use mw_landmark::detail::STEPS;
+use mw_mod_structure::Turning;
 use mw_scene::voxel::ChunkMesh;
+use mw_space_store::Spaces;
 use mw_stream::{mesh_part, SlotMap};
 use mw_world::{
     BlockPos, Chunk, ChunkMesher, ChunkPos, FloodLight, GreedyMesher, LightEngine, LodMesher,
@@ -50,7 +52,36 @@ fn mesh(cells: &Cells, registry: &Registry, slots: &SlotMap) -> Levels {
     STEPS.map(|step| own.iter().map(|c| part(c, step)).collect())
 }
 
-pub(super) fn begin(cells: Cells, registry: Arc<Registry>, slots: Option<SlotMap>) -> Look {
+/// 一种巨构的全部部分，次序同 [`Turning::rotors`]。
+pub(super) fn build(
+    turning: &Turning,
+    store: &mut Spaces,
+    registry: &Arc<Registry>,
+    slots: Option<&SlotMap>,
+) -> Vec<Part> {
+    let part = |rotor| {
+        let cells = turning.cells(rotor, &**registry).unwrap_or_else(|| {
+            eprintln!(
+                "方块表缺 {} 会转部分 {} 的方块",
+                turning.blueprint, rotor.id
+            );
+            Vec::new()
+        });
+        let key = store.create(None);
+        if let Some(space) = store.get_mut(key) {
+            for &([x, y, z], id) in &cells {
+                space.set(BlockPos::new(x, y, z), id);
+            }
+        }
+        Part {
+            cells: key,
+            look: begin(cells, registry.clone(), slots.cloned()),
+        }
+    };
+    turning.rotors.iter().map(part).collect()
+}
+
+fn begin(cells: Cells, registry: Arc<Registry>, slots: Option<SlotMap>) -> Look {
     let Some(slots) = slots else {
         return Look::Failed;
     };
@@ -61,7 +92,7 @@ pub(super) fn begin(cells: Cells, registry: Arc<Registry>, slots: Option<SlotMap
     match thread.spawn(job) {
         Ok(_) => Look::Building(done),
         Err(e) => {
-            eprintln!("建斜环网格的线程起不来：{e}");
+            eprintln!("建转动部分网格的线程起不来：{e}");
             Look::Failed
         }
     }

@@ -8,6 +8,7 @@ use super::terrain::{TerrainSnapshot, TERRAIN_ID};
 use anyhow::{anyhow, Context, Result};
 use mw_actions::base::{BaseStages, BaseViews};
 use mw_actions::Outcome;
+use mw_coord::{coord, Coord};
 use mw_mod_player::{Intent, Op, PlayerDomain, PlayerStage};
 use mw_runtime::action::{Domain, Ledger, ResKey};
 use mw_sandbox::fishing::{Line, CATCH_ITEM, ROD_ITEM};
@@ -78,19 +79,32 @@ impl Used {
     }
 }
 
-/// 舀水倒水、档案柜与指南针、封存宝箱、取芯和钓鱼这几种右键；其余返回 `None`。
+/// 舀水倒水、抽屉加深件、篝火认矿、档案柜与指南针、封存宝箱、取芯和钓鱼这几种右键；其余返回 `None`。
 pub(super) fn hook(
     st: &mut AuthorityState,
     views: &BaseViews<'_>,
     player: PlayerId,
-    (pos, face): ([i32; 3], u8),
+    (pos, face): ([Coord; 3], u8),
     expect_rev: u64,
 ) -> Result<Option<Used>> {
-    if let Some(p) = super::bucket::plan_use(st, views, player, (pos, face), expect_rev)? {
+    if let Some(p) = super::hand_use::bucket::plan_use(st, views, player, (pos, face), expect_rev)?
+    {
         return Ok(Some(Used::Commit(Box::new(p))));
     }
     if let Some(used) = super::ruin_sense::plan_use(st, views, player, pos)? {
         return Ok(Some(used));
+    }
+    if let Some(used) = super::factory::wand::plan_use(st, views, player, pos)? {
+        return Ok(Some(used));
+    }
+    if let Some(used) = super::hand_use::campfire::plan_use(st, views, player, pos)? {
+        return Ok(Some(used));
+    }
+    let creative = st.creative(player);
+    if let Some(p) =
+        super::hand_use::drawer::plan_use(&st.block_names, views, player, creative, pos)?
+    {
+        return Ok(Some(Used::Commit(Box::new(p))));
     }
     if let Some(used) = super::vault_tools::plan_use(st, views, player, pos)? {
         return Ok(Some(used));
@@ -109,7 +123,7 @@ fn plan_use(
     st: &mut AuthorityState,
     views: &BaseViews<'_>,
     player: PlayerId,
-    pos: [i32; 3],
+    pos: [Coord; 3],
 ) -> Result<Option<Used>> {
     let core = views.player.core(player.0).context("player missing")?;
     let holding = core
@@ -125,7 +139,7 @@ fn plan_use(
         return Ok(None);
     }
     let now = st.world.now_ms();
-    let [x, y, z] = pos.map(|v| v.div_euclid(CHUNK_SIZE));
+    let [x, y, z] = pos.map(|v| v.div_euclid(coord(CHUNK_SIZE)));
     let chunk = ChunkPos::new(x, y, z);
     let (revision, placements) = {
         let (revision, t) = st

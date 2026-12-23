@@ -28,7 +28,7 @@ gamepad = ["dep:gilrs"]
 trials = ["factory", "vault", "farm", "husbandry", "combat", "dep:mw-trials"]
 # 实验版：单独的存档根和实验开关。默认不编译。
 lab = ["dep:mw-lab", "dep:mw-lab-neural", "dep:mw-lab-occlusion"]
-factory = ["mw-play/factory", "dep:mw-machine-ui", "dep:mw-program"]
+factory = ["mw-play/factory", "mw-net-glue/factory", "dep:mw-machine-ui", "dep:mw-program"]
 vault = ["mw-play/vault", "factory"]
 farm = ["mw-play/farm"]
 husbandry = ["mw-play/husbandry"]
@@ -51,6 +51,7 @@ mw-map = { path = "../../crates/mw-map" }
 mw-map-world = { path = "../../crates/mw-map-world" }
 mw-console-gateway = { path = "../../crates/mw-console-gateway" }
 mw-net = { path = "../net" }
+mw-net-glue = { path = "../glue" }
 mw-player = { path = "../../crates/mw-player" }
 mw-stream = { path = "../stream" }
 mw-trials = { path = "../trials", optional = true }

@@ -115,6 +115,9 @@ pub fn register_extra_blocks(
 fn glow(id: &str) -> Option<(u8, [u8; 3])> {
     Some(match id.strip_prefix("base:deco_")? {
         "star_lamp" => (14, [255, 190, 90]),
+        "lamp" | "chandelier" => (14, [255, 192, 112]),
+        "float_candle" => (11, [255, 190, 110]),
+        "glow_stone" => (12, [255, 214, 150]),
         "resolver_ring_lamp" => (14, [90, 220, 255]),
         "crystal_lamp" => (14, [190, 120, 255]),
         "catalyst_glow_conduit" => (14, [120, 255, 140]),
@@ -123,9 +126,12 @@ fn glow(id: &str) -> Option<(u8, [u8; 3])> {
     })
 }
 
+/// 带着工装与矿晶的分组。
+const TEXTILE_GROUP: &str = "magic-fiber-weaving-equipment";
+
 /// 追加 `groups` 的物品与方块放置物品。`known` 是追加前已登记的物品表，同名的跳过。
 ///
-/// 没有配方：占位内容暂无合成途径，配方随规则模块接线时补。
+/// 占位内容暂无合成途径，配方随规则模块接线时补；目前只有矿晶带粉碎配方。
 pub fn append_extra_items(
     catalog: &mut Catalog,
     known: &ItemRegistry,
@@ -144,8 +150,10 @@ pub fn append_extra_items(
             let name = zh_name(key)
                 .or(Some(fallback.as_str()).filter(|n| !n.is_empty()))
                 .unwrap_or(key);
-            rows.push(json!({"key": key, "name": name, "category": category,
-                             "max_stack": DEFAULT_STACK, "color": DEFAULT_COLOR}));
+            let mut row = json!({"key": key, "name": name, "category": category,
+                                 "max_stack": DEFAULT_STACK, "color": DEFAULT_COLOR});
+            crate::shard_extra_textile::dress(key, &mut row);
+            rows.push(row);
             if kind == "item" {
                 report.items_added += 1;
             } else {
@@ -153,9 +161,14 @@ pub fn append_extra_items(
             }
         }
     }
+    let recipes = if groups.iter().any(|g| g.name == TEXTILE_GROUP) {
+        crate::shard_extra_textile::crush_recipes(catalog)
+    } else {
+        Vec::new()
+    };
     catalog.append(
         &json!({ "items": rows }).to_string(),
-        &json!({ "recipes": [] }).to_string(),
+        &json!({ "recipes": recipes }).to_string(),
     )?;
     Ok(report)
 }

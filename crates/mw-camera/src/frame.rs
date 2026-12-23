@@ -11,16 +11,18 @@
 //!      u16 实体数，每个 i32×3 位置(1/32 格)、u8 是否玩家、u16 生物种类
 //! ```
 //!
+//! 坐标换成 64 位时头是 `"MWC2"`，起点和实体位置的每个分量占 8 字节，其余相同。
 //! 差量只能接在修订号小 1 的画面后面；接不上就要重新订阅取首帧。
 //! 标记清单每帧都是完整的。
 
 use crate::{Actor, ActorKind, Cargo, Machine, Volume};
+use mw_coord::Coord;
 
 /// 单帧上限（字节）。
 pub const MAX_FRAME_BYTES: usize = 64 * 1024;
 /// 每类标记的条数上限，超出的丢掉远处的。
 pub(crate) const MAX_MARKS: usize = 1024;
-const MAGIC: &[u8; 4] = b"MWC1";
+const MAGIC: &[u8; 4] = if mw_coord::WIDE { b"MWC2" } else { b"MWC1" };
 
 /// 方块部分。
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -87,7 +89,7 @@ impl Frame {
             return out;
         };
         let vol = &view.volume;
-        out.extend(vol.origin.iter().flat_map(|v| v.to_le_bytes()));
+        mw_coord::put_fixed(&mut out, vol.origin);
         out.extend(vol.axes.iter().flatten().map(|&v| v as u8));
         out.extend(vol.size);
         let (Blocks::Runs(pairs) | Blocks::Changes(pairs)) = &view.blocks;
@@ -122,7 +124,7 @@ impl Frame {
         }
         put_len(&mut out, view.actors.len());
         for a in &view.actors {
-            out.extend(a.pos.iter().flat_map(|v| v.to_le_bytes()));
+            mw_coord::put_fixed(&mut out, a.pos);
             let (player, species) = match a.kind {
                 ActorKind::Player => (1, 0),
                 ActorKind::Creature(s) => (0, s),
@@ -176,11 +178,9 @@ impl Reader<'_> {
         Ok(u32::from_le_bytes(self.take()?))
     }
 
-    fn point(&mut self) -> Result<[i32; 3], DecodeError> {
-        let mut p = [0; 3];
-        for v in &mut p {
-            *v = i32::from_le_bytes(self.take()?);
-        }
+    fn point(&mut self) -> Result<[Coord; 3], DecodeError> {
+        let p = mw_coord::fixed_at(self.0, 0).ok_or(DecodeError)?;
+        self.0 = &self.0[3 * mw_coord::LEN..];
         Ok(p)
     }
 
@@ -203,7 +203,7 @@ impl Reader<'_> {
             1 => Blocks::Changes(pairs),
             _ => return Err(DecodeError),
         };
-        let place = |i: u16| -> Result<[i32; 3], DecodeError> {
+        let place = |i: u16| -> Result<[Coord; 3], DecodeError> {
             let i = usize::from(i);
             (i < volume.cells())
                 .then(|| volume.position(i))

@@ -71,6 +71,14 @@
       "texture": "item/parcel"
     },
     {
+      "key": "base:aero_skin",
+      "texture": "item/parcel"
+    },
+    {
+      "key": "base:airframe_joined",
+      "texture": "item/parcel"
+    },
+    {
       "key": "base:alum_hydroxide",
       "texture": "item/iron_dust"
     },
@@ -181,6 +189,18 @@
     {
       "key": "base:armor_mod_step",
       "texture": "item/parcel"
+    },
+    {
+      "key": "base:arrow_bronze",
+      "texture": "item/arrow_bronze"
+    },
+    {
+      "key": "base:arrow_flint",
+      "texture": "item/arrow_flint"
+    },
+    {
+      "key": "base:arrow_steel",
+      "texture": "item/arrow_steel"
     },
     {
       "key": "base:ash",
@@ -735,6 +755,10 @@
       "texture": "item/parcel"
     },
     {
+      "key": "base:blue_ice",
+      "texture": "item/blue_ice"
+    },
+    {
       "key": "base:blueprint",
       "texture": "item/parcel"
     },
@@ -865,6 +889,10 @@
     {
       "key": "base:boule_silicon",
       "texture": "item/copper_ingot"
+    },
+    {
+      "key": "base:bow",
+      "texture": "item/bow"
     },
     {
       "key": "base:bran",
@@ -1059,6 +1087,10 @@
       "texture": "item/cactus_flower"
     },
     {
+      "key": "base:calcined_meal",
+      "texture": "item/iron_dust"
+    },
+    {
       "key": "base:campfire",
       "texture": "item/campfire"
     },
@@ -1084,6 +1116,10 @@
     },
     {
       "key": "base:capsule_t4",
+      "texture": "item/parcel"
+    },
+    {
+      "key": "base:carbon_tow",
       "texture": "item/parcel"
     },
     {
@@ -1251,6 +1287,14 @@
       "texture": "item/parcel"
     },
     {
+      "key": "base:cement",
+      "texture": "item/iron_dust"
+    },
+    {
+      "key": "base:cement_feed",
+      "texture": "item/iron_dust"
+    },
+    {
       "key": "base:chair",
       "texture": "item/chair"
     },
@@ -1377,6 +1421,18 @@
     {
       "key": "base:cleansing_cloth",
       "texture": "item/parcel"
+    },
+    {
+      "key": "base:clinker",
+      "texture": "item/iron_dust"
+    },
+    {
+      "key": "base:clinker_hot",
+      "texture": "item/iron_dust"
+    },
+    {
+      "key": "base:clock_block",
+      "texture": "item/clock_block"
     },
     {
       "key": "base:cloth",
@@ -1571,6 +1627,10 @@
       "texture": "item/parcel"
     },
     {
+      "key": "base:composite_green",
+      "texture": "item/parcel"
+    },
+    {
       "key": "base:compost",
       "texture": "item/compost"
     },
@@ -1660,7 +1720,7 @@
     },
     {
       "key": "base:cookware_icebox",
-      "texture": "item/parcel"
+      "texture": "item/cookware_icebox"
     },
     {
       "key": "base:cookware_juicer",
@@ -1676,7 +1736,7 @@
     },
     {
       "key": "base:cookware_steamer",
-      "texture": "item/parcel"
+      "texture": "item/cookware_steamer"
     },
     {
       "key": "base:cooled_basalt",
@@ -2179,6 +2239,10 @@
       "texture": "item/parcel"
     },
     {
+      "key": "base:crop_stick",
+      "texture": "item/crop_stick"
+    },
+    {
       "key": "base:crop_sunseed",
       "texture": "item/parcel"
     },
@@ -2193,6 +2257,10 @@
     {
       "key": "base:crop_wheat",
       "texture": "item/parcel"
+    },
+    {
+      "key": "base:crossbow",
+      "texture": "item/crossbow"
     },
     {
       "key": "base:crusher",
@@ -2225,6 +2293,10 @@
     {
       "key": "base:data_card",
       "texture": "item/circuit"
+    },
+    {
+      "key": "base:daylight_sensor",
+      "texture": "item/daylight_sensor"
     },
     {
       "key": "base:death_compass",
@@ -3027,6 +3099,14 @@
       "texture": "item/parcel"
     },
     {
+      "key": "base:display_panel",
+      "texture": "item/parcel"
+    },
+    {
+      "key": "base:display_panel_fine",
+      "texture": "item/parcel"
+    },
+    {
       "key": "base:drawer_convert",
       "texture": "item/parcel"
     },
@@ -3655,6 +3735,14 @@
       "texture": "item/iron_dust"
     },
     {
+      "key": "base:fuselage_painted",
+      "texture": "item/parcel"
+    },
+    {
+      "key": "base:fuselage_section",
+      "texture": "item/parcel"
+    },
+    {
       "key": "base:fusion_forge",
       "texture": "item/fusion_forge"
     },
@@ -4235,6 +4323,10 @@
       "texture": "item/copper_ingot"
     },
     {
+      "key": "base:hot_meal",
+      "texture": "item/iron_dust"
+    },
+    {
       "key": "base:hot_slab",
       "texture": "item/parcel"
     },
@@ -4289,6 +4381,10 @@
     {
       "key": "base:ice_shard",
       "texture": "item/ice_shard"
+    },
+    {
+      "key": "base:indicator_lamp",
+      "texture": "item/indicator_lamp"
     },
     {
       "key": "base:infused_axe_t2",
@@ -4955,6 +5051,10 @@
       "texture": "item/mob_cap_top"
     },
     {
+      "key": "base:mob_sensor",
+      "texture": "item/mob_sensor"
+    },
+    {
       "key": "base:mob_villager_arm",
       "texture": "item/mob_villager_arm"
     },
@@ -5157,6 +5257,10 @@
     {
       "key": "base:mold_sword",
       "texture": "item/parcel"
+    },
+    {
+      "key": "base:moon_sensor",
+      "texture": "item/moon_sensor"
     },
     {
       "key": "base:mortar_pestle",
@@ -5371,6 +5475,10 @@
       "texture": "item/iron_tube"
     },
     {
+      "key": "base:pack_ice",
+      "texture": "item/pack_ice"
+    },
+    {
       "key": "base:pack_leather",
       "texture": "item/parcel"
     },
@@ -5420,6 +5528,34 @@
     },
     {
       "key": "base:paint_yellow",
+      "texture": "item/parcel"
+    },
+    {
+      "key": "base:panel_array",
+      "texture": "item/parcel"
+    },
+    {
+      "key": "base:panel_cell",
+      "texture": "item/parcel"
+    },
+    {
+      "key": "base:panel_exposed",
+      "texture": "item/parcel"
+    },
+    {
+      "key": "base:panel_filmed",
+      "texture": "item/plate"
+    },
+    {
+      "key": "base:panel_lit",
+      "texture": "item/plate"
+    },
+    {
+      "key": "base:panel_module",
+      "texture": "item/parcel"
+    },
+    {
+      "key": "base:panel_thin",
       "texture": "item/parcel"
     },
     {
@@ -5619,6 +5755,34 @@
       "texture": "item/parcel"
     },
     {
+      "key": "base:pcb_chipped",
+      "texture": "item/plate"
+    },
+    {
+      "key": "base:pcb_drilled",
+      "texture": "item/plate"
+    },
+    {
+      "key": "base:pcb_etched",
+      "texture": "item/plate"
+    },
+    {
+      "key": "base:pcb_laminate",
+      "texture": "item/plate"
+    },
+    {
+      "key": "base:pcb_masked",
+      "texture": "item/plate"
+    },
+    {
+      "key": "base:pcb_mounted",
+      "texture": "item/plate"
+    },
+    {
+      "key": "base:pcb_soldered",
+      "texture": "item/plate"
+    },
+    {
       "key": "base:peat",
       "texture": "item/iron_dust"
     },
@@ -5681,6 +5845,10 @@
     {
       "key": "base:pipe_t7",
       "texture": "item/pipe_t7"
+    },
+    {
+      "key": "base:plane_untested",
+      "texture": "item/parcel"
     },
     {
       "key": "base:plank",
@@ -5917,6 +6085,10 @@
     {
       "key": "base:player_ranger_sleeve",
       "texture": "item/player_ranger_sleeve"
+    },
+    {
+      "key": "base:player_sensor",
+      "texture": "item/player_sensor"
     },
     {
       "key": "base:player_smith_accent",
@@ -6427,6 +6599,22 @@
       "texture": "item/parcel"
     },
     {
+      "key": "base:pv_cell",
+      "texture": "item/parcel"
+    },
+    {
+      "key": "base:pv_cell_fine",
+      "texture": "item/parcel"
+    },
+    {
+      "key": "base:pv_junction",
+      "texture": "item/parcel"
+    },
+    {
+      "key": "base:pv_junction_coated",
+      "texture": "item/parcel"
+    },
+    {
       "key": "base:quarry",
       "texture": "item/quarry"
     },
@@ -6541,6 +6729,10 @@
     {
       "key": "base:raw_fish",
       "texture": "item/raw_fish"
+    },
+    {
+      "key": "base:raw_meal",
+      "texture": "item/iron_dust"
     },
     {
       "key": "base:raw_meat",
@@ -7471,6 +7663,10 @@
       "texture": "item/signal_wire_yellow"
     },
     {
+      "key": "base:silicon_brick",
+      "texture": "item/copper_ingot"
+    },
+    {
       "key": "base:silk_thread",
       "texture": "item/wire"
     },
@@ -7497,6 +7693,10 @@
     {
       "key": "base:slice_silicon",
       "texture": "item/plate"
+    },
+    {
+      "key": "base:sludge_cake",
+      "texture": "item/parcel"
     },
     {
       "key": "base:smd_part",
@@ -9355,8 +9555,16 @@
       "texture": "item/water_pump_t1"
     },
     {
+      "key": "base:water_sludge",
+      "texture": "item/iron_dust"
+    },
+    {
       "key": "base:wet_coil",
       "texture": "item/wire"
+    },
+    {
+      "key": "base:wild_berry_bush",
+      "texture": "item/wild_berry_bush"
     },
     {
       "key": "base:wire",

@@ -72,8 +72,13 @@ let (items, recipes) = catalog.build()?;
 
 1. 写 `tools/pack_rigs_主题.py`。`RIGS` 是造型名到制作函数，`BLOCKS` 是方块名到造型名。由客户端代码自己摆放的部件写进 `LOOSE`。
 2. 占格默认是整个外框。大件写 `CELLS = "shape"`，只占机身填到的格子；有原地转动的滚筒写 `"spun"`；方块由别的模块登记占格时写 `None`。外框里要空出的格子写进 `GAPS`。字段说明见 [`pack_rig_topics.py`](../../tools/pack_rig_topics.py)。
-3. 在仓库根目录跑 `python3 tools/gen_bodies.py` 和 `python3 tools/gen_default_pack.py`，提交新生成的 `crates/mw-machine/data/bodies/主题.txt` 和 `assets/packs/default/models/rigs/主题.json`，以及 `blocks.json` 里自己的机器。
-4. 本机跑 `cd tools && python3 -m unittest test_rigs test_pack_deps test_bodies test_pack_surfaces`。这几项要装 Pillow，自动检查里会跳过。
+3. 造型就是碰撞：静止的部件看着多大就挡多大，人能站上去、从底下走过去，准星也只点得到有东西的地方。
+   - 梯子用 `pack_rig_kit.py` 的 `ladder`，部件带 `"use": "climb"`，贴着往前走就能爬。顶端和要上的平台齐平。
+   - 只是装饰、不该绊人的部件用 `trim` 包一层，带 `"use": "trim"`。
+   - 会移动的部件不挡人，准星在它停着的位置点得中；只在运转时出现的部件既不挡人也点不中；原地转的滚筒照圆筒挡。
+   - 走道净宽至少 `ROOM`（14，即 0.875 格）。圆平台的护栏用 `ring_rail`，梯子口写进 `gates`。
+4. 在仓库根目录跑 `python3 tools/gen_bodies.py` 和 `python3 tools/gen_default_pack.py`，提交新生成的 `crates/mw-machine/data/bodies/主题.txt`、`crates/mw-machine/data/shapes/主题.txt` 和 `assets/packs/default/models/rigs/主题.json`，以及 `blocks.json` 里自己的机器。
+5. 本机跑 `cd tools && python3 -m unittest test_rigs test_pack_deps test_bodies test_pack_surfaces`。这几项要装 Pillow，自动检查里会跳过。
 
 两个主题写了同一个方块名或造型名，脚本会报错。用到新的 `rig_*` 贴图时，还要给 `assets/packs/modern` 补上同名贴图。
 
@@ -87,6 +92,5 @@ let (items, recipes) = catalog.build()?;
 ## 回归依据
 
 - [旧物品与配方](../../crates/mw-content/tests/legacy_catalog.rs)按提交 `3653bfa` 的四张表直接拼接，逐项核对编号、字段、材料反查与存档重读。
-- [方块表](../../crates/mw-mod-worldext/tests/legacy_blocks.rs)逐行核对同一提交中的 142 个非地形方块，包括六面纹理、碰撞、遮挡、支撑、交互、发光与破坏时间。
-- [跨区块矿团](../../crates/mw-mod-worldext/tests/legacy_ores.rs)以种子 `-173` 逐格核对四个完整区块，包含负坐标、普通和充能两种矿团。
+- [谐振矿](../../crates/mw-mod-worldext/tests/vault_ores.rs)核对两种矿的生成参数和跨区块矿团，方块编号按名字查。正式版前不保旧存档，测试里不写死编号。
 - 这些基线用于核对变更前的表序。修改内容时应单独说明兼容策略与新预期，避免以当前实现覆盖旧基线。

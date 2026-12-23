@@ -2,10 +2,10 @@
 
 use mw_mod_magic::AltarView;
 use mw_runtime::sites::SiteViews;
-use mw_runtime::World;
+use mw_runtime::{Coord, World};
 
 /// 现在生效的区域：中心格与半径，按站点位置升序。
-pub fn quiet_zones(sim: &World) -> Vec<([i32; 3], u32)> {
+pub fn quiet_zones(sim: &World) -> Vec<([Coord; 3], u32)> {
     let Some((_, views)) = sim.snapshot::<SiteViews<AltarView>>() else {
         return Vec::new();
     };
@@ -13,5 +13,17 @@ pub fn quiet_zones(sim: &World) -> Vec<([i32; 3], u32)> {
         .iter()
         .filter(|(_, v)| v.calm_left_ms > 0)
         .map(|(p, v)| ([p.x, p.y, p.z], v.calm_radius))
+        .collect()
+}
+
+/// 润泽仪式正在保湿的区域：（中心，半径）。农田宿主每步取一次。
+pub fn wet_zones(sim: &World) -> Vec<([Coord; 3], u32)> {
+    let Some((_, views)) = sim.snapshot::<SiteViews<AltarView>>() else {
+        return Vec::new();
+    };
+    views
+        .iter()
+        .filter(|(_, v)| v.wet_left_ms > 0)
+        .map(|(p, v)| ([p.x, p.y, p.z], v.wet_radius))
         .collect()
 }

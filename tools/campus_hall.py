@@ -22,12 +22,13 @@ PIPE, CABLE, PORT = "pipe_t4", "cable_t5", "port_energy_t5"
 SIDES = {"west": (0, -1), "east": (0, 1), "north": (2, -1), "south": (2, 1)}
 
 
-def stations(plant):
-    """一座厂各种工位的 (宽, 用电)：宽取自造型占格，用电取自玩法数据。"""
+def stations(plant, *more):
+    """一座厂各种工位的 (宽, 用电)：宽取自造型占格，用电取自玩法数据。造型分几个主题写的，把其余主题列在后面。"""
     rules = (ROOT / f"crates/mw-factory-host/src/plants/{plant}.rs").read_text(encoding="utf-8")
     power = {b: int(p) for b, p in re.findall(r'block: "(\w+)",.*?power: (\d+),', rules, re.S)}
-    bodies = (ROOT / f"crates/mw-machine/data/bodies/{plant}.txt").read_text(encoding="utf-8")
-    wide = {b: int(w) for b, w in re.findall(r"^(\w+) (\d+) \d+ \d+$", bodies, re.M)}
+    bodies = "\n".join((ROOT / f"crates/mw-machine/data/bodies/{topic}.txt").read_text(encoding="utf-8") for topic in (plant, *more))
+    # 同一个造型的几种设备写在一行里。
+    wide = {b: int(w) for names, w in re.findall(r"^((?:[a-z]\w* )+)(\d+) \d+ \d+$", bodies, re.M) for b in names.split()}
     return {b: (wide[b], p) for b, p in power.items()}
 
 
@@ -79,6 +80,22 @@ class Hall:
         self.s.arrows.append((self._out(side, pos, 1), self._out(side, pos, 2)))
         self.s.product = self._out(side, pos, 4)
 
+    def pour(self, side, pos, fluid, ml):
+        """墙外一只灌满的罐，一小段流体管接进来。"""
+        self._plumb(side, pos, "port_fluid_in_t4")
+        self.s.fluids.append((self._out(side, pos, 4), fluid, ml))
+
+    def drain(self, side, pos):
+        """墙外一只空罐，接住流出来的产物。"""
+        self._plumb(side, pos, "port_fluid_out_t4")
+
+    def _plumb(self, side, pos, port):
+        self.s.put(*self._out(side, pos, 0), port)
+        for n in (1, 2, 3):
+            self.s.put(*self._out(side, pos, n), "fluid_pipe_t4")
+        self.s.put(*self._out(side, pos, 4), "mass_tank_t5")
+        self.used.add((side, pos))
+
     def row(self, kinds, left, z, stations, cabinets=(1, 4)):
         """朝南并排摆一组：`kinds` 从西往东是工位或上下料台；控制柜和配电柜站在正面，`cabinets` 是它们离西头几格。返回东头。"""
         for name, wide, at, front in (("plant_control", 2, left + cabinets[0], z + 1), ("plant_power", 3, left + cabinets[1], z + 1)):
@@ -107,8 +124,8 @@ class Hall:
                     todo.append(at)
         return seen
 
-    def finish(self, door):
-        """`door` 是南墙卷帘门的西边一格。"""
+    def finish(self, door, per_filter=CELLS_PER_FILTER):
+        """`door` 是南墙卷帘门的西边一格；`per_filter` 是一台过滤单元管多少格，洁净要求高就调小。"""
         s, z = self.s, self.zs[1]
         s.box((door - 1, door + 5), (1, 6), z, "plant_column"), s.box((door, door + 4), (1, 5), z, "door_shutter")
         self.terminal = (door - 3, 1, z - 1)
@@ -117,7 +134,7 @@ class Hall:
         # 屋顶上直接挨着室内空气的格子，均匀挑一些装排风扇和过滤单元。
         spots = [(x, y + 1, k) for x, y, k in inside if s.cells.get((x, y + 1, k)) in ("plant_roof", "plant_housing") and y > 10]
         spots.sort(key=lambda c: (c[0] // 6, c[2], c[0]))
-        fans, filters = len(inside) // CELLS_PER_FAN + 1, len(inside) // CELLS_PER_FILTER + 1
+        fans, filters = len(inside) // CELLS_PER_FAN + 1, len(inside) // per_filter + 1
         total = fans + filters
         assert len(spots) >= total, f"{self.name} 屋顶装不下 {total} 台风机"
         for n in range(total):

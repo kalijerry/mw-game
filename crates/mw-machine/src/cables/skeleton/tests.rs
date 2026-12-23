@@ -2,7 +2,7 @@
 use super::super::BusBlock;
 use super::*;
 use crate::bodies::Bodies;
-use mw_world::{BlockId, Chunk, World, WorldEvent, AIR};
+use mw_world::{coord, BlockId, Chunk, Coord, World, WorldEvent, AIR};
 use std::collections::BTreeMap;
 
 const WIRES: [BlockId; 3] = [BlockId(1), BlockId(2), BlockId(3)];
@@ -26,9 +26,9 @@ impl Rng {
     // 跨过区块接缝和负坐标，盒子小到多数格子有邻居。
     fn cell(&mut self) -> BlockPos {
         BlockPos::new(
-            self.below(9) as i32 - 5,
-            self.below(5) as i32 + 13,
-            self.below(9) as i32 - 4,
+            coord(self.below(9) as i32 - 5),
+            coord(self.below(5) as i32 + 13),
+            coord(self.below(9) as i32 - 4),
         )
     }
 }
@@ -120,9 +120,9 @@ fn random_edits_and_reloads_match_the_plain_definition() {
         let mut world = World::new();
         let chunks: [ChunkPos; 8] = std::array::from_fn(|i| {
             ChunkPos::new(
-                (i & 1) as i32 - 1,
-                ((i >> 1) & 1) as i32,
-                (i >> 2) as i32 - 1,
+                (i & 1) as Coord - 1,
+                coord(((i >> 1) & 1) as i32),
+                (i >> 2) as Coord - 1,
             )
         });
         for c in chunks {
@@ -158,6 +158,11 @@ fn random_edits_and_reloads_match_the_plain_definition() {
             // 重复位置也按原规则编号。
             let terminals: Vec<_> = (0..rng.below(30)).map(|_| rng.cell()).collect();
             check(&m, &terminals);
+            // 有时攒几轮改动再跟上。
+            if rng.below(3) > 0 {
+                m.refresh_skeleton();
+                check(&m, &terminals);
+            }
 
             // 增量记录必须等于从实际方块一次登记的结果。
             let mut cold = map();
@@ -187,4 +192,34 @@ fn cursor_finds_every_present_cell_and_no_other_after_long_jumps() {
         CableIndex::default().cursor().seek(BlockPos::new(0, 0, 0)),
         None
     );
+}
+
+#[test]
+fn a_few_edits_reuse_the_kept_cables_and_match_the_plain_definition() {
+    let mut spliced = 0;
+    for seed in 1..=300 {
+        let mut rng = Rng(0x9e37_79b9_7f4a_7c15_u64.wrapping_mul(seed));
+        let mut m = map();
+        for _ in 0..rng.below(400) {
+            let kind = CableKind {
+                rated_tier: rng.below(3) as u8,
+                capacity: 50 + rng.below(3),
+            };
+            m.wires.set(rng.cell(), Some(kind));
+        }
+        m.refresh_skeleton();
+        for _ in 0..20 {
+            for _ in 0..rng.below(6) {
+                let kind = CableKind {
+                    rated_tier: rng.below(3) as u8,
+                    capacity: 50 + rng.below(3),
+                };
+                m.wires.set(rng.cell(), (rng.below(2) == 0).then_some(kind));
+            }
+            spliced += usize::from(m.kept.is_some() && !m.wires.touched.is_empty());
+            m.refresh_skeleton();
+            check(&m, &[]);
+        }
+    }
+    assert!(spliced > 4_000, "{spliced}");
 }

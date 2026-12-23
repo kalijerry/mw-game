@@ -32,6 +32,21 @@ pub(in crate::authority) mod attack {
     }
 }
 
+pub(in crate::authority) mod arrows {
+    use crate::authority::command::{AuthorityCommand, CommandReceipt};
+    use crate::authority::state::AuthorityState;
+    use mw_session::{Digest, OpId, PlayerId};
+
+    pub(in crate::authority) fn shoot(
+        _: &mut AuthorityState,
+        _: &[u8; 32],
+        _: (PlayerId, OpId, u64, Digest),
+        _: &AuthorityCommand,
+    ) -> anyhow::Result<CommandReceipt> {
+        anyhow::bail!("combat not wired")
+    }
+}
+
 pub(in crate::authority) mod hound {
     use crate::authority::command::{AuthorityCommand, CommandReceipt};
     use crate::authority::state::AuthorityState;
@@ -63,7 +78,7 @@ impl AuthorityState {
 
     pub(in crate::authority) fn blast_mobs(
         &mut self,
-        _: &[(u64, u32, [i32; 3], u16)],
+        _: &[(u64, u32, [Coord; 3], u16)],
     ) -> Result<()> {
         Ok(())
     }

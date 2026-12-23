@@ -42,7 +42,7 @@ from pack_extra import extra_tiles, tube_tiles
 from pack_font import build as build_font
 from pack_groves import grove_tiles
 from pack_gui import gui_tiles
-from pack_handdrawn import NAMES as HAND, load as load_hand
+from pack_handdrawn import NAMES as HAND, NEW as HAND_ONLY, icons as hand_icons, load as load_hand
 from pack_icon_kit import kit_icons
 from pack_item_looks import drop_icon, table_icons
 from pack_fluid_fields import FLUID_COLORS
@@ -94,7 +94,13 @@ def registered_items():
 MORE_ITEMS = ("bread", "wooden_hoe", "trough", "pen_fence", "raw_meat", "cooked_egg", "wooden_sword", "iron_sword", "hot_iron_ingot",
               "hot_copper_ingot", "mix_glass_batch", "mix_silicon_charge", "mix_sulfur_coal", "compute_unit", "basalt_dust",
               "dense_frame", "dense_block", "dense_matrix",
-              "copper_charge", "copper_matte", "blister_copper", "copper_anode", "copper_cathode", "copper_foil", "copper_busbar")
+              "copper_charge", "copper_matte", "blister_copper", "copper_anode", "copper_cathode", "copper_foil", "copper_busbar",
+              "water_sludge", "sludge_cake",
+              "cement_feed", "raw_meal", "hot_meal", "calcined_meal", "clinker_hot", "clinker", "cement",
+              "silicon_brick", "pv_junction", "pv_cell", "pv_junction_coated", "pv_cell_fine",
+              "panel_filmed", "panel_exposed", "panel_array", "panel_cell", "panel_module", "panel_lit", "panel_thin",
+              "display_panel", "display_panel_fine",
+               "aero_skin", "fuselage_section", "fuselage_painted", "airframe_joined", "plane_untested", "carbon_tow", "composite_green")
 
 
 def shard_item_keys():
@@ -144,6 +150,7 @@ def generate(out, size=16, repaint=None):
     tubes, foliage = tube_tiles(size), {**foliage_tiles(size), **petal_tiles(size), **grass_card_tiles(size)}
     # 手绘原稿只有 16 像素，盖在同名的脚本贴图上；更大的尺寸和改画的材质包仍用脚本画。
     hand = {n: load_hand(n) for n in HAND} if size == TILE and not repaint else {}
+    machines.update({n: upscale(load_hand(n), k) for n in HAND_ONLY})
     machines.update(hand)
     tubes.update({n: hand[n] for n in hand if n in tubes})
     if repaint:
@@ -163,6 +170,7 @@ def generate(out, size=16, repaint=None):
                   **tubes}  # isometric icons sample tiles at the target size
     drawn = {**item_icons(icon_tiles), **vault_icons(icon_tiles, size), **rack_icons(icon_tiles, size)}
     drawn.update({name: icon_tiles[name] for name in FLAT_ICONS})
+    drawn.update(hand_icons())
     native = {**kit_icons(size), **native_icons(size, FLUID_COLORS)}  # drawn at the target size; they replace the 16-native versions
     if size > TILE:  # a turned arm texture is only clean with room to rotate
         native.update(conduit_icons(icon_tiles))

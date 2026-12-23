@@ -4,6 +4,7 @@
 use super::Wildlife;
 use mw_mod_actors::{ActorsRead, Op as ActorOp};
 use mw_runtime::{ActorDelta, ActorPose, ActorRecord, Residency};
+use mw_world::Coord;
 use std::collections::BTreeSet;
 
 impl Wildlife {
@@ -69,7 +70,7 @@ impl Wildlife {
     pub(in crate::authority) fn spawn_with(
         &mut self,
         kind: &str,
-        pos_mm: [i32; 3],
+        pos_mm: [Coord; 3],
         residency: Residency,
     ) -> Option<u64> {
         let deltas = self.run_actor_op(ActorOp::SpawnWith {
@@ -84,6 +85,13 @@ impl Wildlife {
     }
 
     /// 直接设定活跃个体的位姿。
+    pub(in crate::authority) fn stride(&mut self, id: u64, pose: ActorPose) {
+        if !self.carried(id) {
+            self.set_pose(id, pose);
+        }
+    }
+
+    /// 直接改位姿，击退和爆炸的冲量也走这里。
     pub(in crate::authority) fn set_pose(&mut self, id: u64, pose: ActorPose) {
         self.run_actor_op(ActorOp::SetPose { id, pose });
     }

@@ -9,13 +9,14 @@ use mw_items::{ItemRegistry, ItemStack};
 use mw_mod_factory::{FactoryOp, FactoryRead, Kind};
 use mw_mod_player::PlayersState;
 use mw_runtime::action::Reject;
+use mw_world::Coord;
 use std::sync::Arc;
 
 const CHARM_SLOT: usize = 5;
 /// 眼位 `[0.5, 65.62, 0.5]` 到 `[0, 65, 7]` 最近点距离为 6.5m（5.0 < 6.5 <= 7.0）。
-const EXTENDED: [i32; 3] = [0, 65, 7];
+const EXTENDED: [Coord; 3] = [0, 65, 7];
 /// 眼位到 `[0, 65, 8]` 最近点距离为 7.5m（超出佩戴后的 7.0m）。
-const TOO_FAR: [i32; 3] = [0, 65, 8];
+const TOO_FAR: [Coord; 3] = [0, 65, 8];
 
 const ITEMS: &str = r#"{"items":[
  {"key":"stone","name":"石头","category":"block","max_stack":64},
@@ -23,14 +24,14 @@ const ITEMS: &str = r#"{"items":[
 ]}"#;
 
 struct FakeFactory {
-    target: [i32; 3],
+    target: [Coord; 3],
 }
 
 impl FactoryRead for FakeFactory {
     fn rev(&self) -> u64 {
         1
     }
-    fn room(&self, kind: Kind, pos: [i32; 3], _item: &str) -> Option<u32> {
+    fn room(&self, kind: Kind, pos: [Coord; 3], _item: &str) -> Option<u32> {
         (pos == self.target && kind == Kind::Insert).then_some(4)
     }
     fn frequency_chest(&self, id: u32) -> bool {
@@ -64,7 +65,7 @@ fn wear_reach_charm(w: &mut World) {
     w.players.insert(ME, core, 0);
 }
 
-fn factory_req(pos: [i32; 3], kind: Kind, item: &str, n: u32) -> FactoryRequest {
+fn factory_req(pos: [Coord; 3], kind: Kind, item: &str, n: u32) -> FactoryRequest {
     FactoryRequest {
         player: ME,
         op: 1,
@@ -122,7 +123,7 @@ fn factory_and_frequency_chest_honor_reach_charm() {
     w.put_block(EXTENDED, STONE);
     w.put_block(TOO_FAR, STONE);
 
-    let run_at = |w: &World, target: [i32; 3], req: &FactoryRequest| {
+    let run_at = |w: &World, target: [Coord; 3], req: &FactoryRequest| {
         let factory = FakeFactory { target };
         let fv = FactoryViews {
             base: w.views().base,

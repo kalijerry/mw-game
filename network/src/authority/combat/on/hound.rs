@@ -15,6 +15,7 @@ use mw_mod_player::{Intent, Mode, Op, PlayerDomain, PlayerRead, PlayerStage};
 use mw_runtime::action::{Domain, ResKey, Stage};
 use mw_runtime::{Reader, StateStore, Writer};
 use mw_session::{Digest, OpId, PlayerId};
+use mw_world::Coord;
 use std::collections::BTreeMap;
 
 /// 主人表的存储域。
@@ -100,10 +101,10 @@ pub(super) fn advance(
         if mine.is_empty() {
             continue;
         }
-        let owner = feet.map(|v| v.floor() as i32);
+        let owner = feet.map(|v| v.floor() as Coord);
         let out = host.step_hounds(now, dt, &mine, owner, ground);
         for (id, pose) in out.poses {
-            wildlife.set_pose(id, pose);
+            wildlife.stride(id, pose);
         }
         for b in out.barks {
             let dir = direction(b.bark.direction);

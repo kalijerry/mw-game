@@ -23,7 +23,7 @@ fn host_with_sorter() -> FactoryHost {
     host
 }
 
-fn lines(host: &FactoryHost, pos: [i32; 3]) -> Option<Vec<String>> {
+fn lines(host: &FactoryHost, pos: [Coord; 3]) -> Option<Vec<String>> {
     let bytes = host.window_data(pos)?;
     assert!(PipeWindow::is_pipe(&bytes));
     Some(PipeWindow::decode(&bytes).unwrap().lines)
@@ -116,7 +116,7 @@ fn an_arrow_is_set_and_cleared_on_pipes_only() {
     };
     host.step(&snap, &BTreeMap::from([([0, 0, 0], 1)]), 0)
         .unwrap();
-    let set = |host: &mut FactoryHost, pos: [i32; 3], item: &str| {
+    let set = |host: &mut FactoryHost, pos: [Coord; 3], item: &str| {
         let intent = Intent {
             expect_rev: None,
             op: FactoryOp {

@@ -69,7 +69,7 @@ impl Run {
             }
         }
         if left.count > 0 {
-            lock(&self.source).give(left);
+            lock(&self.source).put_back(left);
         }
     }
 }
@@ -158,7 +158,8 @@ impl Buffers {
                     self.dirty = true;
                 }
                 WorldEvent::ChunkLoaded(c) => {
-                    if let Some(chunk) = world.chunk(c) {
+                    let ours = |b| chests.buffer_tier(b).is_some();
+                    if let Some(chunk) = world.chunk(c).filter(|k| k.present().any(ours)) {
                         let origin = c.origin();
                         for (p, id) in chunk.iter() {
                             if let Some(t) = chests.buffer_tier(id) {

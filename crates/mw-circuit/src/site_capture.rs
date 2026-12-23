@@ -4,13 +4,14 @@ use crate::piece::{Gate, Piece, Switch};
 use crate::sheet::{Pin, Sheet, SheetError, SHEET_CELLS, SHEET_SIDE};
 use crate::site::Site;
 use mw_signal::{Cell, Dir, Part};
+use mw_world::delta;
 
 impl Site {
     /// 把 `min` 到 `max`（两端都算）框里的电路抄成图纸，给正面朝 `front` 的芯片用。不改动世界。
     ///
     /// 只抄信号线、元件和开着的拉杆，灯、门和机器略过。
     pub fn capture(&mut self, min: Cell, max: Cell, front: u8) -> Result<Vec<u8>, SheetError> {
-        let size: [i64; 3] = std::array::from_fn(|k| i64::from(max[k]) - i64::from(min[k]) + 1);
+        let size: [i64; 3] = std::array::from_fn(|k| i64::from(delta(max[k], min[k])) + 1);
         let fits = size
             .iter()
             .all(|&n| (1..=i64::from(SHEET_SIDE)).contains(&n));

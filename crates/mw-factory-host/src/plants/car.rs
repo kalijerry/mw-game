@@ -106,6 +106,22 @@ pub(super) const PLANT: Plant = Plant {
             modules: WIRED,
             ..STEP
         },
+        // 信息时代的仪表：面板厂的液晶屏代替整块控制板，一次装两套。
+        Step {
+            block: "car_dash_line_t5",
+            tier: 5,
+            inputs: &[
+                ("display_panel", 1),
+                ("ic_g2", 1),
+                ("battery_pack_t1", 2),
+                ("plate_plastic", 2),
+            ],
+            outputs: &[("vehicle_core", 2)],
+            ms: 24_000,
+            power: 50,
+            modules: WIRED,
+            ..STEP
+        },
         Step {
             block: "car_final_t4",
             vehicle: ("car", Uses::Whole(SECTION)),

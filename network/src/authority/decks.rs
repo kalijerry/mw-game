@@ -4,9 +4,11 @@
 //! 发给客户端见 `decks_query`。载具的推进在 `yard`，方块变化怎样进交接日志在 `journal`，出发和停车的
 //! 命令在 `exec_fleet`。
 mod cargo;
+mod current;
 mod forge;
 #[cfg(test)]
 mod forge_tests;
+mod helm;
 mod journal;
 mod loose;
 #[cfg(test)]
@@ -16,10 +18,12 @@ mod ring_edit;
 mod ring_edit_tests;
 mod running;
 mod seat;
+mod stock;
 mod store;
 mod strays;
 #[cfg(test)]
 mod tests;
+mod work;
 mod works;
 mod yard;
 
@@ -27,7 +31,6 @@ use super::wildlife::PhysicsBlocks;
 use journal::Delta;
 use mw_forge_ring::{Forge, Owner};
 use mw_motion::Time;
-use mw_ring::Cell;
 use mw_session::PlayerId;
 use mw_space::{Grid, Hold, Placed};
 use mw_space_store::{SaveLedger, Space, SpaceKey, Spaces};
@@ -81,6 +84,8 @@ pub(super) struct Decks {
     /// 已经搬好、等着和方块变化一起进日志的设备内容。
     works: Vec<works::Work>,
     running: running::Running,
+    /// 现成大环的出现和拆除，等着进日志。
+    pending: Vec<Delta>,
     /// 载具上用的方块定义，见 `AuthorityState::deck_blocks`。
     blocks: Option<Arc<PhysicsBlocks>>,
 }
@@ -142,7 +147,8 @@ impl Decks {
             .filter(|(_, s)| s.wrap().is_none())
             .map(|(k, _)| k)
             .collect();
-        let mut out = self.ring_deltas();
+        let mut out = std::mem::take(&mut self.pending);
+        out.extend(self.ring_deltas());
         let works = self.take_works();
         if !works.is_empty() {
             out.push(Delta::Works(works));
@@ -174,6 +180,11 @@ impl Decks {
             self.stamp += 1;
         }
         out
+    }
+
+    /// 一个空间也没有。
+    pub(super) fn is_empty(&self) -> bool {
+        self.spaces.iter().next().is_none()
     }
 
     /// 编号对应的空间是否仍存在（不含是否已冻结或已加载）。
@@ -234,11 +245,7 @@ impl Decks {
 impl Deck<'_> {
     /// 一格里有什么，坐标可以绕过整圈。
     pub(super) fn cell(&self, p: BlockPos) -> DeckCell {
-        let c = Cell {
-            u: p.x,
-            h: p.y,
-            s: p.z,
-        };
+        let c = ring_edit::ring_cell(p);
         match &self.placed.grid {
             Grid::Ring(ring) if ring.is_frame(c) => DeckCell::Frame,
             _ => DeckCell::Block(self.space.get(p)),

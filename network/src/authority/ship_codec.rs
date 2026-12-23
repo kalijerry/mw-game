@@ -1,12 +1,13 @@
-//! `MWG1` 回复里的货船段：`数量 u32 · 每艘 [两个船位各 3×i32 与朝向 u8 · 全程毫秒 u32 ·
+//! `MWG1` 回复里的货船段：`数量 u32 · 每艘 [两个船位各一个坐标与朝向 u8 · 全程毫秒 u32 ·
 //! 剩余毫秒 u32 · 在开 u8 · 箱数 u16]`，小端。
 
+use crate::cells;
 use anyhow::{ensure, Context, Result};
 use mw_factory_host::{Berth, ShipMark};
 
 /// 回复里最多带的船数。
 pub const MAX_SHIPS: usize = 64;
-const BERTH: usize = 13;
+const BERTH: usize = cells::BYTES + 1;
 const ENTRY: usize = 2 * BERTH + 4 + 4 + 1 + 2;
 pub(crate) const MAX_SHIP_BYTES: usize = 4 + MAX_SHIPS * ENTRY;
 
@@ -17,7 +18,7 @@ pub fn encode_ships(ships: &[ShipMark]) -> Vec<u8> {
     out.extend((ships.len() as u32).to_le_bytes());
     for s in ships {
         for b in [s.from, s.to] {
-            out.extend(b.at.iter().flat_map(|v| v.to_le_bytes()));
+            cells::put(&mut out, b.at);
             out.push(b.turn);
         }
         out.extend(s.total_ms.to_le_bytes());
@@ -38,11 +39,9 @@ pub fn decode_ships(bytes: &[u8]) -> Result<(Vec<ShipMark>, &[u8])> {
         .context("truncated ships")?;
     let word = |raw: &[u8], at: usize| <[u8; 4]>::try_from(&raw[at..at + 4]).unwrap_or_default();
     let berth = |raw: &[u8]| -> Result<Berth> {
-        ensure!(raw[12] < 4, "invalid berth facing");
-        Ok(Berth {
-            at: std::array::from_fn(|i| i32::from_le_bytes(word(raw, i * 4))),
-            turn: raw[12],
-        })
+        let (at, turn) = cells::split(raw)?;
+        ensure!(turn[0] < 4, "invalid berth facing");
+        Ok(Berth { at, turn: turn[0] })
     };
     let ships = body.chunks_exact(ENTRY).map(|raw| {
         let tail = &raw[2 * BERTH..];
@@ -95,7 +94,7 @@ mod tests {
             assert!(decode_ships(&bytes[..cut]).is_err());
         }
         let mut wrong = bytes.clone();
-        wrong[4 + 12] = 4;
+        wrong[4 + cells::BYTES] = 4;
         assert!(decode_ships(&wrong).is_err());
         assert!(decode_ships(&u32::MAX.to_le_bytes()).is_err());
     }

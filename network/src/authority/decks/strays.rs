@@ -3,6 +3,7 @@ use super::cargo::carries;
 use super::Decks;
 use crate::authority::state::AuthorityState;
 use anyhow::Result;
+use mw_coord::{coord, Coord};
 use mw_fleet::{pocket, pocketed};
 use mw_items::{ItemId, ItemStack};
 use mw_mod_containers::{ContainersStage, Write};
@@ -14,24 +15,28 @@ use mw_world::BlockPos;
 use std::collections::BTreeMap;
 
 /// 离碎掉的地方多近才算附近。
-const NEAR: f32 = 48.0;
+const NEAR: f64 = 48.0;
 
 /// 每一列最多放几堆没处放的货。那么高的地方不会有方块。
 const ROWS: i32 = 256;
 
 /// 口袋里没了主的东西，和它们碎在哪。只在内存里：重开以后不知道碎在哪，就还给任何在线的人。
 #[derive(Default)]
-pub(super) struct Strays(BTreeMap<[i32; 3], [f32; 3]>);
+pub(super) struct Strays(BTreeMap<[Coord; 3], [f64; 3]>);
 
 impl Strays {
-    pub fn note(&mut self, pocket: [i32; 3], at: [f32; 3]) {
+    pub fn note(&mut self, pocket: [Coord; 3], at: [f64; 3]) {
         self.0.insert(pocket, at);
     }
 }
 
 impl Decks {
     /// 口袋对应的那一格上，箱子或熔炉还在不在。
-    fn housed(&self, at: [i32; 3], spec: impl Fn(mw_world::BlockId) -> Option<BreakSpec>) -> bool {
+    fn housed(
+        &self,
+        at: [Coord; 3],
+        spec: impl Fn(mw_world::BlockId) -> Option<BreakSpec>,
+    ) -> bool {
         let block = self.pocket_cell(at).and_then(|(key, cell)| {
             let space = self.spaces.get(key)?;
             spec(space.get(cell))
@@ -52,7 +57,7 @@ impl AuthorityState {
             };
             let boxes = &mut self.chests.containers;
             let mut rows =
-                (1..=ROWS).map(|n| pocket(key, BlockPos::new(cell.x, LIMIT - n, cell.z)));
+                (1..=ROWS).map(|n| pocket(key, BlockPos::new(cell.x, coord(LIMIT - n), cell.z)));
             let free = rows.find(|p| boxes.get([p.x, p.y, p.z]).is_none());
             let Some(at) = free.map(|p| [p.x, p.y, p.z]) else {
                 eprintln!("mw-network: 载具上有 {count} 件货没处放");
@@ -66,7 +71,7 @@ impl AuthorityState {
             boxes.set_slots(at, slots.collect());
             self.chests.mark_external();
             if let Some(spot) = self.decks.pocket_point([from.x, from.y, from.z]) {
-                self.decks.strays.note(at, spot.map(|v| v as f32));
+                self.decks.strays.note(at, spot);
             }
         }
     }
@@ -74,7 +79,7 @@ impl AuthorityState {
     /// 每处一次还一堆，装不下就等下一次。背包和口袋的变化记在同一条日志里。
     pub(super) fn return_strays(&mut self) -> Result<()> {
         let boxes = self.chests.containers.iter().map(|(at, _)| *at);
-        let lone: Vec<[i32; 3]> = boxes
+        let lone: Vec<[Coord; 3]> = boxes
             .filter(|[x, y, z]| pocketed(BlockPos::new(*x, *y, *z)).is_some())
             .filter(|at| !self.decks.housed(*at, |b| self.block_table.spec(b)))
             .collect();
@@ -89,10 +94,11 @@ impl AuthorityState {
     }
 
     /// 最近的活人。
-    fn heir(&self, spot: Option<[f32; 3]>) -> Option<PlayerId> {
+    fn heir(&self, spot: Option<[f64; 3]>) -> Option<PlayerId> {
         let far = |feet: [f32; 3]| {
+            let feet = feet.map(f64::from);
             let spot = spot.unwrap_or(feet);
-            (0..3).map(|i| (feet[i] - spot[i]).powi(2)).sum::<f32>()
+            (0..3).map(|i| (feet[i] - spot[i]).powi(2)).sum::<f64>()
         };
         let all = self.online_positions().into_iter();
         all.filter(|(p, _)| self.vitals.rec(p.0).is_none_or(|r| !r.is_dead()))
@@ -102,7 +108,7 @@ impl AuthorityState {
             .map(|(p, _)| p)
     }
 
-    fn hand_back(&mut self, at: [i32; 3], player: PlayerId) -> Result<()> {
+    fn hand_back(&mut self, at: [Coord; 3], player: PlayerId) -> Result<()> {
         let Some(chest) = self.chests.containers.get(at) else {
             return Ok(());
         };

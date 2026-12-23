@@ -29,6 +29,8 @@ pub(super) enum Delta {
     Remove(SpaceKey),
     /// 一座大环第一次被改，附它的摆放；铺面照规则重算。
     Ring(SpaceKey, Vec<u8>),
+    /// 放下一座现成的花园大环，附它的摆放；铺面和花草照规则重算，不逐格记。
+    Garden(SpaceKey, Vec<u8>),
     /// 机器、电力设备和储罐的内容搬到哪、倒掉哪些。
     Works(Vec<Work>),
 }
@@ -36,7 +38,7 @@ pub(super) enum Delta {
 fn put_cells(w: &mut Writer, cells: &[(BlockPos, BlockId)]) {
     w.u32(cells.len() as u32);
     for (p, b) in cells {
-        w.i32(p.x).i32(p.y).i32(p.z).u32(b.0);
+        w.pos(*p).u32(b.0);
     }
 }
 
@@ -44,7 +46,7 @@ fn read_cells(r: &mut Reader<'_>) -> Result<Vec<(BlockPos, BlockId)>, String> {
     let n = r.u32()?;
     (0..n)
         .map(|_| {
-            let at = BlockPos::new(r.i32()?, r.i32()?, r.i32()?);
+            let at = r.pos()?;
             Ok((at, BlockId(r.u32()?)))
         })
         .collect()
@@ -68,6 +70,9 @@ pub(super) fn encode_deltas(deltas: &[Delta]) -> Vec<u8> {
             }
             Delta::Ring(key, note) => {
                 w.u8(3).u32(key.0).bytes(note);
+            }
+            Delta::Garden(key, note) => {
+                w.u8(5).u32(key.0).bytes(note);
             }
             Delta::Works(works) => {
                 w.u8(4).u32(works.len() as u32);
@@ -97,6 +102,7 @@ pub(super) fn decode_deltas(bytes: &[u8]) -> Result<Vec<Delta>, String> {
                     .map(|_| Work::read(&mut r))
                     .collect::<Result<_, _>>()?,
             ),
+            5 => Delta::Garden(key, r.bytes()?.to_vec()),
             _ => return Err("载具变化的种类不认识".into()),
         });
     }
@@ -221,13 +227,15 @@ pub(in crate::authority) fn current_rev(st: &mut AuthorityState, name: &str) -> 
 impl Decks {
     pub(super) fn apply(&mut self, deltas: Vec<Delta>, blocks: &dyn BlockRegistry) -> Result<()> {
         for d in deltas {
-            if let Delta::Put(key, ..) | Delta::Set(key, _) | Delta::Remove(key) = &d {
+            if let Delta::Put(key, ..) | Delta::Remove(key) = &d {
                 self.running.touch(*key);
             }
             match d {
                 Delta::Put(key, note, cells) => self.spaces.restore(key, &cells, note),
                 Delta::Set(key, cells) => {
                     if let Some(space) = self.spaces.get_mut(key) {
+                        let spots = cells.iter().map(|(at, _)| space.normalize(*at));
+                        self.running.touch_cells(key, spots);
                         for (at, block) in cells {
                             space.set(at, block);
                         }
@@ -236,9 +244,9 @@ impl Decks {
                         }
                     }
                 }
-                Delta::Remove(key) => {
-                    self.spaces.remove(key);
-                }
+                // 现成大环拆掉时也记这一条，环的登记要一起忘掉。
+                Delta::Remove(key) => self.forget_ring(key),
+                Delta::Garden(key, note) => self.replay_garden(key, note, blocks)?,
                 Delta::Ring(key, note) => self.replay_ring(key, note, blocks)?,
                 // 归工厂，`redo` 里已经搬过。
                 Delta::Works(_) => {}
@@ -252,6 +260,7 @@ impl Decks {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use mw_factory_host::Current;
 
     #[test]
     fn deltas_survive_the_round_trip_and_bad_bytes_are_refused() {
@@ -261,6 +270,7 @@ mod tests {
             Delta::Set(SpaceKey(4), vec![(at, BlockId(0))]),
             Delta::Remove(SpaceKey(2)),
             Delta::Ring(SpaceKey(7), b"ring".to_vec()),
+            Delta::Garden(SpaceKey(8), b"ring".to_vec()),
             Delta::Works(vec![
                 Work::Haul(mw_factory_host::Haul {
                     from: at,
@@ -268,6 +278,9 @@ mod tests {
                     turn: 3,
                 }),
                 Work::Discard(at),
+                Work::Current(Current::Meet(at, at.offset([2, 0, 0]))),
+                Work::Current(Current::Part(at)),
+                Work::Current(Current::Motor(at, 30)),
             ]),
         ];
         let bytes = encode_deltas(&deltas);

@@ -17,6 +17,7 @@ mod frontier_landmarks;
 mod landmark;
 mod look;
 mod machines;
+mod passengers;
 mod persist;
 mod remote;
 mod ring;
@@ -30,7 +31,7 @@ mod walk;
 pub use aim::SpaceAim;
 pub use draw::{SpaceDraws, SpaceFrame};
 pub(crate) use fleet::DeckFeet;
-pub use fleet::{preset::PRESETS, Craft, Dash, DashHint, DeckPose};
+pub use fleet::{preset::PRESETS, Craft, Dash, DashHint, DeckPose, Gauge};
 pub use remote::RemoteDecks;
 pub use ring::{RingPlan, RingReadout, RingSpinMode};
 pub use sound::{SpaceBlockAction, SpaceBlockCue};
@@ -127,6 +128,8 @@ pub(crate) struct SpaceHost {
     opened: Option<fleet::Opened>,
     /// 可能有方块已经没了、东西还没还给玩家的口袋。
     strays: bool,
+    /// 联机时站在各空间上的生物。
+    riders: passengers::Told,
     /// 这一帧的镜头。
     view: Option<([f64; 3], Quat)>,
     /// 自己的身体怎么站，第三人称、影子和倒影用。

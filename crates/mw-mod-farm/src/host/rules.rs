@@ -2,7 +2,7 @@
 //! 宿主只负责把结果写回自己的世界：方块、掉落与背包。这里不碰世界的写入。
 
 use super::book::WaterBook;
-use super::data::WHEAT_CROP_JSON;
+use super::crops::field_table;
 use super::light::{has_adjacent_water, has_growth_light};
 use super::sapling::Saplings;
 use super::save::{decode, encode};
@@ -10,10 +10,9 @@ use super::site::{block_of, pos_of, rain_window, SharedSite};
 use super::water::{source_changed, water_changes, Grid, WaterChanges};
 use super::wild_plant::WildPlants;
 use crate::{CellView, FarmModule, FarmSystem, Pos};
-use mw_crops::CropTable;
 use mw_runtime::local::Interval;
 use mw_world::environment::{EnvironmentView, WeatherRegistry};
-use mw_world::{BlockPos, ChunkPos, Precipitation, WorldEvent};
+use mw_world::{BlockPos, ChunkPos, Coord, Precipitation, WorldEvent};
 use mw_worldgen::water_tone::precipitation_at;
 use std::collections::{BTreeMap, BTreeSet};
 
@@ -28,10 +27,10 @@ pub struct Env<'a> {
     pub view: &'a EnvironmentView,
 }
 
-/// 拆除或收获作物方块的掉落。
+/// 拆除或收获作物方块的掉落；种类由 [`FarmHost::crop_at`] 或方块名给出。
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct CropDrops {
-    /// 小麦件数。
+    /// 收获物件数。
     pub produce: u32,
     /// 种子件数。
     pub seeds: u32,
@@ -39,7 +38,7 @@ pub struct CropDrops {
 
 /// 构造一个空的农田系统，加载内置小麦品种表。
 pub fn empty_farm(site: &SharedSite) -> FarmSystem {
-    let crops = CropTable::from_json(WHEAT_CROP_JSON).expect("内置小麦作物表有效");
+    let crops = field_table();
     FarmModule::system_with(0, crops).with_site(std::sync::Arc::new(site.clone()))
 }
 
@@ -135,6 +134,11 @@ impl FarmHost {
         self.farm.cells().is_empty() && self.saplings.0.is_empty() && self.wild_plants.0.is_empty()
     }
 
+    /// 换掉仪式等划出的保湿区域，下一步推进生效。
+    pub fn set_wet_zones(&mut self, zones: Vec<([Coord; 3], u32)>) {
+        self.site.set_wet_zones(zones);
+    }
+
     /// 标记区块的灌溉范围可能变了（区块载入、水的增减）。
     pub fn mark_dirty(&mut self, chunk: ChunkPos) {
         self.book.dirty.insert(chunk);
@@ -191,14 +195,23 @@ impl FarmHost {
         self.farm
             .advance_in(time.to, dt_ms, &|p| active(block_of(p).chunk()));
         self.site.settle();
+        let born: Vec<_> = self
+            .farm
+            .stages()
+            .into_iter()
+            .filter(|(pos, _)| !before.contains_key(pos))
+            .map(|(pos, _)| block_of(pos).chunk())
+            .collect();
         let sync = self
             .farm
             .stages()
             .into_iter()
             .filter(|(pos, stage)| synced.contains(pos) || before.get(pos) != Some(stage))
-            .map(|(pos, stage)| (block_of(pos), stage))
+            .map(|(pos, stage)| (block_of(pos), self.shown_stage(pos, stage)))
             .collect();
         self.book.dirty.retain(|&c| !active(c));
+        // 空架上刚长出的后代还没采过水源和光照，下一步补采。
+        self.book.dirty.extend(born);
         self.saplings.defer_inactive(dt_ms, |p| active(p.chunk()));
         let grow = self.saplings.step_all_in(
             time.to,
@@ -243,9 +256,8 @@ impl FarmHost {
         self.site.settle();
         let stage = ready
             .then(|| {
-                self.cell(pos)
-                    .filter(|c| c.state.is_some())
-                    .map(|c| c.stage)
+                let stage = self.cell(pos).filter(|c| c.state.is_some())?.stage;
+                Some(self.shown_stage(pos_of(pos), stage))
             })
             .flatten();
         (ready, stage)

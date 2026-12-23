@@ -44,7 +44,7 @@ pub struct Sample {
 }
 
 /// 全部样板厂房。
-pub const ALL: [&Sample; 14] = [
+pub const ALL: [&Sample; 16] = [
     &crate::chip_hall::SAMPLE,
     &crate::pack_hall::SAMPLE,
     &crate::steel_hall::SAMPLE,
@@ -59,6 +59,8 @@ pub const ALL: [&Sample; 14] = [
     &crate::glass_hall::SAMPLE,
     &crate::glass_shop::SAMPLE,
     &crate::copper_hall::SAMPLE,
+    &crate::pcb_hall::SAMPLE,
+    &crate::cement_shop::SAMPLE,
 ];
 
 fn item(game: &VoxelGame, key: &str) -> Result<mw_items::ItemId, String> {
@@ -68,7 +70,7 @@ fn item(game: &VoxelGame, key: &str) -> Result<mw_items::ItemId, String> {
 impl Sample {
     /// 照着搭的图纸。
     pub fn print(&self) -> &'static HallPrint {
-        let print = HALL_PRINTS.into_iter().find(|p| p.id == self.print);
+        let print = HALL_PRINTS.iter().find(|p| p.id == self.print);
         print.expect("样板写了没有的图纸")
     }
 
@@ -137,14 +139,7 @@ impl Sample {
             }
         }
         for &(at, key, ml) in self.fluids {
-            let ind = game.industry().ok_or("工业未装配")?;
-            let fluid = ind.shop.fluid_id(key).ok_or(format!("缺少流体 {key}"))?;
-            let tank = game.tank_at(self.at(at)).ok_or(format!("{key} 罐没搭好"))?;
-            let mut tank = tank.write().map_err(|_| "罐被占用")?;
-            let filled = tank.fill(fluid, ml).map_err(|e| format!("{e:?}"))?;
-            if filled != ml {
-                return Err(format!("{key} 只灌进 {filled} 毫升"));
-            }
+            crate::campus_run::fill(game, self.at(at), key, ml)?;
         }
         Ok(())
     }

@@ -16,12 +16,13 @@ use crate::authority::state::AuthorityState;
 use crate::authority::terrain::bulk::group;
 use crate::authority::terrain::{TerrainModule, TERRAIN_ID};
 use mw_command::Area;
+use mw_coord::coord;
 use mw_crew::{Job, Order, DRONES, DRONE_KIND, TRUCK_KIND};
 use mw_mod_containers::Chest;
 use mw_mod_player::Mode;
 use mw_runtime::{MemoryStore, ModuleSet, WorldConfig};
 use mw_session::{Digest, OpId, Phase, PlayerId};
-use mw_world::{BlockId, Chunk, NameTable};
+use mw_world::{BlockId, Chunk, Coord, NameTable};
 use std::collections::BTreeMap;
 use std::sync::Arc;
 
@@ -43,8 +44,8 @@ const CHEST: BlockId = BlockId(5);
 const MACHINE: BlockId = BlockId(6);
 const P: PlayerId = PlayerId(1);
 const Q: PlayerId = PlayerId(2);
-const POST_AT: [i32; 3] = [2, 16, 2];
-const DEPOT_AT: [i32; 3] = [4, 16, 2];
+const POST_AT: [Coord; 3] = [2, 16, 2];
+const DEPOT_AT: [Coord; 3] = [4, 16, 2];
 /// 工程仓格数。
 const SLOTS: usize = 27;
 
@@ -71,8 +72,8 @@ fn host_with(side: i32, blocks: &[&str]) -> AuthorityState {
     let mut chunks = BTreeMap::new();
     for i in 0..side * side {
         let (x, z) = (i % side, i / side);
-        chunks.insert(ChunkPos::new(x, 0, z), ground.clone());
-        chunks.insert(ChunkPos::new(x, 1, z), Chunk::default());
+        chunks.insert(ChunkPos::new(coord(x), 0, coord(z)), ground.clone());
+        chunks.insert(ChunkPos::new(coord(x), 1, coord(z)), Chunk::default());
     }
     let mut grants = AuthorityGrants::new();
     for &at in chunks.keys() {
@@ -148,7 +149,7 @@ fn send(st: &mut AuthorityState, who: PlayerId, op: u64, order: Order) -> Result
     run_crew(st, &[who.0 as u8; 32], (who, OpId(op), digest), &cmd, 0)
 }
 
-fn work(min: [i32; 2], max: [i32; 2], job: Job) -> Order {
+fn work(min: [mw_world::Coord; 2], max: [mw_world::Coord; 2], job: Job) -> Order {
     Order::Work(vec![(Area { min, max }, job)])
 }
 

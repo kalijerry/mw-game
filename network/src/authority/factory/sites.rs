@@ -1,5 +1,6 @@
 //! 站点宿主的装配与天气通知。
 use super::FactoryHost;
+use mw_coord::Coord;
 use mw_factory_host::{FactoryState, SiteBinding};
 use mw_world::{PrecipitationAt, Registry};
 
@@ -36,6 +37,7 @@ pub(super) fn install(state: &mut FactoryState, registry: &Registry) {
             &mw_packs::DEVICE_PROBES,
             registry,
         );
+        sites.watch_stock::<mw_packs::KitchenView>(mw_packs::KITCHEN_SITES_ID);
         sites.watch_stock::<mw_packs::ApiaryView>(mw_packs::APIARY_SITES_ID);
         sites.watch_power::<mw_packs::ApiaryView>(mw_packs::APIARY_SITES_ID);
         sites.watch_specimens::<mw_packs::ApiaryView>(mw_packs::APIARY_SITES_ID);
@@ -45,6 +47,17 @@ pub(super) fn install(state: &mut FactoryState, registry: &Registry) {
         sites.watch_stock::<mw_packs::GreenhouseView>(mw_packs::GREENHOUSE_STATION_ID);
         sites.watch_fluid::<mw_packs::GreenhouseView>(mw_packs::GREENHOUSE_STATION_ID);
         sites.watch_stock::<mw_packs::CultureView>(mw_packs::LAB_ID);
+        sites.watch_stock::<mw_packs::GeneratorView>(mw_packs::GENERATOR_ID);
+        sites.watch_generation::<mw_packs::GeneratorView>(mw_packs::GENERATOR_ID);
+        sites.watch_needs::<mw_packs::GeneratorView>(mw_packs::GENERATOR_ID);
+        sites.watch_fed_by_chest::<mw_packs::GeneratorView>(mw_packs::GENERATOR_ID);
+        sites.watch_beams::<mw_packs::BeamView>(mw_packs::BEAM_ID);
+        sites.watch_signals::<mw_packs::BeamView>(mw_packs::BEAM_ID);
+        sites.watch_stock::<mw_packs::BeamView>(mw_packs::BEAM_ID);
+        sites.watch_generation::<mw_packs::LatticeView>(mw_packs::LATTICE_ID);
+        sites.watch_power::<mw_packs::PlanterView>(mw_packs::PLANTER_ID);
+        sites.watch_stock::<mw_packs::PlanterView>(mw_packs::PLANTER_ID);
+        sites.watch_fed_by_chest::<mw_packs::PlanterView>(mw_packs::PLANTER_ID);
         sites.watch_stock::<mw_packs::BrewView>(mw_packs::BREW_ID);
         sites.watch_stock::<mw_packs::DistillView>(mw_packs::DISTILL_ID);
         sites.watch_stock::<mw_packs::FurnaceView>(mw_packs::FURNACE_ID);
@@ -52,6 +65,19 @@ pub(super) fn install(state: &mut FactoryState, registry: &Registry) {
         sites.watch_supplies::<mw_packs::FurnaceView>(mw_packs::FURNACE_ID);
         sites.watch_stock::<mw_packs::TableView>(mw_packs::TABLE_ID);
         sites.watch_needs::<mw_packs::TableView>(mw_packs::TABLE_ID);
+        sites.watch_handled::<mw_packs::TableView>(mw_packs::TABLE_ID);
+        sites.watch_needs::<mw_packs::ChargerView>(mw_packs::CHARGER_ID);
+        sites.watch_stock::<mw_packs::ReactorView>(mw_packs::REACTOR_ID);
+        sites.watch_supplies::<mw_packs::ReactorView>(mw_packs::REACTOR_ID);
+        sites.watch_stock::<mw_packs::CoreView>(mw_packs::CORE_ID);
+        sites.watch_needs::<mw_packs::CoreView>(mw_packs::CORE_ID);
+        sites.watch_stock::<mw_packs::SewingView>(mw_packs::SEWING_ID);
+        sites.watch_stock::<mw_packs::DyeView>(mw_packs::DYE_ID);
+        sites.watch_stock::<mw_packs::EnrichView>(mw_packs::ENRICH_ID);
+        sites.watch_needs::<mw_packs::EnrichView>(mw_packs::ENRICH_ID);
+        sites.watch_hands::<mw_packs::ArmView>(mw_packs::ARM_ID);
+        sites.watch_beside_chest::<mw_packs::ArmView>(mw_packs::ARM_ID);
+        sites.watch_power::<mw_packs::ArmView>(mw_packs::ARM_ID);
         sites.watch_stock::<mw_packs::AltarView>(mw_packs::ALTAR_ID);
         sites.watch_rain::<mw_packs::FarmDeviceView>(mw_packs::FARM_DEVICES_ID);
         sites.watch_world::<mw_packs::FarmManagerView>(
@@ -73,7 +99,7 @@ impl FactoryHost {
     /// `at` 处控制器外面配套厂房的逐格图；那里不是控制器、或设备没有配套厂房时返回 `None`。
     pub(in crate::authority) fn structure_hall(
         &self,
-        at: [i32; 3],
+        at: [Coord; 3],
         blocks: &dyn mw_world::BlockRegistry,
     ) -> Option<Vec<(mw_world::BlockPos, mw_world::BlockId)>> {
         let at = mw_world::BlockPos::new(at[0], at[1], at[2]);

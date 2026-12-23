@@ -4,6 +4,7 @@ use super::wire::{Query, LIMIT, PAGE};
 use super::*;
 use crate::authority::hash_ticket;
 use crate::sync::{part_decode_reply, part_encode_request, PartPayload, PartRequest, PartStatus};
+use mw_coord::{coord, Coord};
 use mw_mod_actors::Op as ActorOp;
 use mw_runtime::{ActorPose, MemoryStore};
 use mw_session::PlayerId;
@@ -14,7 +15,7 @@ const PLAYER: PlayerId = PlayerId(1);
 
 fn pose(x: i32) -> ActorPose {
     ActorPose {
-        pos_mm: [x, 2000, 500],
+        pos_mm: [coord(x), 2000, 500],
         vel_mm_s: [0; 3],
         yaw_mdeg: 0,
     }
@@ -104,16 +105,19 @@ fn first_packet_and_request_bounds() {
     let (mut host, g, mut client) = fixture(0);
     let req = client.query(&[A]).unwrap();
     let encoded = part_encode_request(&KEY, req.have_table, &req.items);
-    let mut expected = b"MWA2".to_vec();
+    let mut expected = b"MWA3".to_vec();
     expected.extend(KEY);
     expected.extend([0, 0, 0, 0, 1, 0]);
-    expected.extend([0; 48]);
+    crate::coords::put_chunk(&mut expected, A);
+    expected.extend([0; 36]);
     assert_eq!(encoded, expected);
     let mut bad = query(&req);
     bad.body.push(0);
     assert!(host.reply(&g, bad).is_err());
     assert!(client.query(&[A, A]).is_err());
-    let all: Vec<_> = (0..=LIMIT).map(|x| ChunkPos::new(x as i32, 0, 0)).collect();
+    let all: Vec<_> = (0..=LIMIT)
+        .map(|x| ChunkPos::new(x as Coord, 0, 0))
+        .collect();
     assert!(client.query(&all[..LIMIT]).is_ok());
     assert!(client.query(&all).is_err());
     let raw = poll(&mut host, &g, &mut client, &[A]);
@@ -142,7 +146,7 @@ fn either_arrival_order_round_trip_and_no_late_resurrection() {
             }
             let view = c.view().unwrap();
             assert_eq!(view.actors.len(), 1);
-            assert_eq!(view.actors[0].pos_mm[0], x);
+            assert_eq!(view.actors[0].pos_mm[0], coord(x));
         }
         update(&mut host, 666);
         let late = c.query(&[A]).unwrap();

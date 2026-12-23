@@ -5,6 +5,7 @@
 
 use super::{SiteAction, SitePage, SiteValue};
 use mw_mod_powerplant::{Kind, Stall, StationView, CONSOLE_BLOCK, SCREEN_BLOCK};
+use mw_runtime::Coord;
 
 /// 停掉或恢复一座堆芯的按钮键前缀，后接 `编号:x y z:设定`。
 const VALVE: &str = "valve:";
@@ -27,6 +28,7 @@ fn slug(kind: Kind) -> &'static str {
         Kind::GrandTurbine => "grand_turbine",
         Kind::Basin => "basin",
         Kind::DryStore => "dry_store",
+        Kind::BrickBoiler => "brick_boiler",
     }
 }
 
@@ -106,7 +108,7 @@ pub fn station_page(view: &StationView) -> SitePage {
 }
 
 /// 解开停堆按钮的键：编号、控制器坐标、要设成多少。
-pub fn parse_station_valve(key: &str) -> Option<(u32, [i32; 3], u64)> {
+pub fn parse_station_valve(key: &str) -> Option<(u32, [Coord; 3], u64)> {
     let mut parts = key.strip_prefix(VALVE)?.split(':');
     let number = parts.next()?.parse().ok()?;
     let mut xyz = parts.next()?.split(' ').map(|v| v.parse().ok());
@@ -122,7 +124,7 @@ mod tests {
     use mw_mod_powerplant::{StationKind, StationReactor};
     use mw_world::BlockPos;
 
-    fn reactor(number: u32, x: i32, setting: u64) -> StationReactor {
+    fn reactor(number: u32, x: Coord, setting: u64) -> StationReactor {
         StationReactor {
             number,
             pos: BlockPos::new(x, 64, -200),

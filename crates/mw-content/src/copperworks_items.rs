@@ -35,4 +35,5 @@ const GOODS: [Good; 7] = [
 pub(crate) const TOPIC: Topic = Topic {
     machines: &MACHINES,
     goods: &GOODS,
+    uses: &[],
 };

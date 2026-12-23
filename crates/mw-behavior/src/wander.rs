@@ -2,6 +2,7 @@
 
 use crate::steer::{steer, Cells, Stride};
 use crate::Heading;
+use mw_coord::Coord;
 
 /// 一段行为的时长。
 const SPAN_MS: u64 = 5_000;
@@ -12,7 +13,7 @@ const WALK_MIN_MS: u64 = 1_200;
 const WALK_SPREAD_MS: u64 = 2_400;
 
 /// 起步与停步的加速度，毫米每二次方秒。
-pub(crate) const PACE_MM_S2: i64 = 5_000;
+pub const PACE_MM_S2: i64 = 5_000;
 
 /// 起步 `since_ms` 后、离停下还有 `left_ms` 时的实际速度：两头各按固定加速度过渡。
 pub(crate) fn paced(speed_mm_s: i64, since_ms: u64, left_ms: u64) -> i64 {
@@ -58,10 +59,10 @@ pub fn wander(
     w: Wanderer,
     now_ms: u64,
     dt_ms: u64,
-    feet_mm: [i32; 3],
+    feet_mm: [Coord; 3],
     yaw_mdeg: i32,
     cells: &Cells<'_>,
-) -> ([i32; 3], i32) {
+) -> ([Coord; 3], i32) {
     let feet = feet_mm;
     let Some((want, since, left)) = w.intent(now_ms) else {
         return (feet, yaw_mdeg);
@@ -83,6 +84,7 @@ pub fn wander(
 mod tests {
     use super::*;
     use crate::Cell;
+    use mw_coord::Coord;
 
     const W: Wanderer = Wanderer {
         seed: 7,
@@ -92,14 +94,14 @@ mod tests {
     };
 
     /// 十乘十的平台，四周是深坑。
-    fn island(p: [i32; 3]) -> Option<Cell> {
-        Some(Cell {
-            solid: p[1] < 5 && (0..10).contains(&p[0]) && (0..10).contains(&p[2]),
-            liquid: false,
-        })
+    fn island(p: [Coord; 3]) -> Option<Cell> {
+        Some(Cell::whole(
+            p[1] < 5 && (0..10).contains(&p[0]) && (0..10).contains(&p[2]),
+            false,
+        ))
     }
 
-    fn run(w: Wanderer, steps: u64) -> Vec<([i32; 3], i32)> {
+    fn run(w: Wanderer, steps: u64) -> Vec<([Coord; 3], i32)> {
         let mut at = ([5_000, 5_000, 5_000], 0);
         (1..=steps)
             .map(|n| {

@@ -251,11 +251,7 @@ impl Vitals {
         let mut healed = 0;
         let eligible = env.regen && !self.dead && self.health < cfg.max_health;
         if eligible && self.since_hurt_ms >= cfg.regen_delay_ms {
-            let interval = if env.fast_regen {
-                cfg.fast_regen_interval_ms
-            } else {
-                cfg.regen_interval_ms
-            };
+            let interval = env.regen_interval(&cfg);
             let points = due(&mut self.regen_ms, true, dt_ms, interval, false);
             healed = self.heal(points.min(u64::from(cfg.max_health)) as u32);
         } else {

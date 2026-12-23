@@ -1,13 +1,12 @@
 //! 联机的载具：服务端推进物理，这里照它给的姿态摆放，出发、上下车和停车只发命令。
 //!
 //! 坐没坐上以服务端说的为准；下车在本机先做，免得等一个来回。
-use super::Yard;
 use crate::game::VoxelGame;
 use crate::remote::RemoteCmd;
 use crate::spaces::SpaceHost;
 use crate::survival::Survival;
 use glam::{DVec3, Vec3};
-use mw_fleet::{Controls, Heading, Playback, VehicleAsk, VehicleFrame};
+use mw_fleet::{Heading, Playback, Scene, VehicleAsk, VehicleFrame};
 use mw_player::FrameInput;
 use mw_space_store::{Space, SpaceKey, Spaces};
 use mw_space_walk::Rider;
@@ -33,7 +32,6 @@ pub(super) struct Online {
     pub(super) playback: Playback,
     /// 刚下了哪辆。服务端知道之前，不再被它按回座位。
     left: Option<SpaceKey>,
-    levers: Option<Controls>,
     /// 桨转动用的本机时钟，毫秒。
     clock_ms: f64,
 }
@@ -59,6 +57,7 @@ impl VoxelGame {
         }
         self.life.pending_notices.extend(frame.told.clone());
         let host = &mut self.dim.spaces;
+        host.riders.take(&frame.riders);
         let Some(yard) = host.yard.as_mut() else {
             return Vec::new();
         };
@@ -74,6 +73,7 @@ impl VoxelGame {
             &|name| registry.lookup(name),
         );
         yard.online.playback.show(&mut yard.fleet, 0.0);
+        yard.meter.told = Some(frame.gauge);
         let told = frame.driving.map(SpaceKey);
         if yard.online.left != told {
             yard.online.left = None;
@@ -94,7 +94,6 @@ impl VoxelGame {
     pub fn vehicle_ask(&self) -> Option<VehicleAsk> {
         let yard = self.dim.spaces.yard.as_ref()?;
         self.remote_ready().then(|| VehicleAsk {
-            controls: yard.driving.and(yard.online.levers),
             known: yard.online.playback.known(),
         })
     }
@@ -107,19 +106,30 @@ impl VoxelGame {
         survival: Option<&mut Survival<'_>>,
         notices: &mut Vec<String>,
     ) -> FrameInput {
+        self.dim.spaces.riders.follow(dt);
         if self.dim.spaces.quiet() && !(input.use_pressed || input.attack_held) {
             return input;
         }
         self.check_driver(&mut input);
         self.click_core(&mut input, notices);
         self.use_kit(&mut input, survival, notices);
+        let mut now_ms = 0;
         if let Some(yard) = self.dim.spaces.yard.as_mut() {
-            yard.online.levers = yard.take_levers(&mut input);
-            yard.online.playback.show(&mut yard.fleet, dt);
+            let levers = yard.take_levers(&mut input);
+            let scene = Scene {
+                fleet: &mut yard.fleet,
+                spaces: &self.dim.spaces.spaces,
+                catalog: &yard.catalog,
+                world: self.dim.streamer.world(),
+            };
+            let playback = &mut yard.online.playback;
+            playback.drive(&scene, yard.driving.zip(levers), dt);
+            playback.show(&mut yard.fleet, dt);
             yard.online.clock_ms += f64::from(dt.max(0.0)) * 1000.0;
-            yard.turn_blades(yard.online.clock_ms as u64);
+            now_ms = yard.online.clock_ms as u64;
+            yard.turn_blades(now_ms);
         }
-        self.follow_seat();
+        self.follow_seat(now_ms);
         input
     }
 
@@ -163,6 +173,7 @@ impl VoxelGame {
     /// 断线、换维度或重新入场：手里的载具全部作废。
     pub(crate) fn forget_vehicles(&mut self) {
         let host = &mut self.dim.spaces;
+        host.riders = Default::default();
         let Some(yard) = host.yard.as_mut() else {
             return;
         };
@@ -263,23 +274,6 @@ impl SpaceHost {
         if let Some(yard) = self.yard.as_mut() {
             act(&mut yard.online.playback, &mut self.spaces);
         }
-    }
-}
-
-impl Yard {
-    /// 坐着时把移动输入换成驾驶操作，人不再走动。
-    pub(super) fn take_levers(&self, input: &mut FrameInput) -> Option<Controls> {
-        self.driving?;
-        let m = std::mem::take(&mut input.movement);
-        input.sprint_pressed = false;
-        let axis = |up: bool, down: bool| f32::from(u8::from(up)) - f32::from(u8::from(down));
-        Some(Controls {
-            throttle: m.forward,
-            steer: m.right,
-            lift: axis(m.jump, m.sprint),
-            brake: m.jump && m.forward == 0.0,
-            manned: true,
-        })
     }
 }
 

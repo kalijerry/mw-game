@@ -11,6 +11,7 @@ use super::way::{boxes, cell, Around, Point};
 use super::{AuthorityState, Entry};
 use crate::authority::decks::Deck;
 use crate::authority::{Aboard, PlayerPose};
+use mw_coord::coord;
 use mw_session::PlayerId;
 use mw_space::Hold;
 use mw_wire::{MotionMode, MotionState};
@@ -243,7 +244,7 @@ fn stands(st: &AuthorityState, deck: &Deck<'_>, feet: Point) -> bool {
     (-1..=1).any(|x| {
         (-1..=1).any(|z| {
             (-BELOW..=0).any(|y| {
-                let p = BlockPos::new(at.x + x, at.y + y, at.z + z);
+                let p = BlockPos::new(at.x + x, at.y + coord(y), at.z + z);
                 !boxes(st, deck, p).is_empty()
             })
         })
@@ -265,14 +266,4 @@ fn wide(p: [f32; 3]) -> Point {
 
 fn narrow(p: Point) -> [f32; 3] {
     p.map(|v| v as f32)
-}
-
-impl AuthorityState {
-    /// 乘载具的人走了，载具跟着走。
-    pub(super) fn drag_vehicle(&mut self, id: PlayerId, feet: [f32; 3]) {
-        let under = [feet[0], feet[1] - mw_transport::BOAT_SEAT_UP, feet[2]];
-        let wet = crate::authority::exec_vehicle::afloat(self, under);
-        let railed = crate::authority::exec_vehicle::on_rail(self, under);
-        self.wildlife.follow_rider(id.0, feet, |_| wet, |_| railed);
-    }
 }

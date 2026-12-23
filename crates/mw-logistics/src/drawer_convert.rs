@@ -70,6 +70,7 @@ impl Chest {
                 count: have + units * RATIO,
             });
             self.mark.touch();
+            self.restock.note();
         }
         Some(units)
     }

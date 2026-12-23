@@ -15,10 +15,13 @@ pub mod enchant;
 pub mod fishing;
 mod glass;
 pub mod hopper;
+mod ice;
 pub mod mapping;
 pub mod opening;
 pub mod rail;
+mod signal_names;
 mod themes;
+pub mod wand;
 
 pub use themes::THEMES;
 

@@ -9,6 +9,7 @@ use crate::plant::{Notice, PortHandle};
 use crate::recipe::ItemId;
 use mw_logistics::client::Shared;
 use mw_logistics::store::ItemStore;
+use mw_logistics::supply::SupplyWatch;
 use mw_logistics::Stack;
 use std::sync::{Arc, RwLock};
 
@@ -67,6 +68,10 @@ impl ItemStore for MachineFace {
         self.port.give(self.side, stack, &self.notice)
     }
 
+    fn put_back(&mut self, stack: Stack) -> u32 {
+        self.port.put_back(stack, &self.notice)
+    }
+
     fn take(&mut self, max: u32, filter: &dyn Fn(ItemId) -> bool) -> Option<Stack> {
         self.port.take(
             self.side,
@@ -94,6 +99,10 @@ impl ItemStore for MachineFace {
 
     fn takeable(&self, item: ItemId) -> Option<u32> {
         self.port.takeable(self.side, item)
+    }
+
+    fn supply_watch(&self) -> Option<SupplyWatch> {
+        Some(self.port.supply())
     }
 
     fn peek(&self, filter: &dyn Fn(ItemId) -> bool) -> Option<Stack> {

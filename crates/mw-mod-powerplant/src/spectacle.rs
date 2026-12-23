@@ -9,7 +9,7 @@ use crate::pool::FULL_STEAM_ML_S;
 use crate::site::PowerPlantSite;
 use crate::station::near;
 use mw_world::spectacle::{Spectacle, SpectacleKind};
-use mw_world::{BlockAccess, BlockPos, AIR};
+use mw_world::{coord, delta, BlockAccess, BlockPos, Coord, AIR};
 use std::collections::BTreeMap;
 
 /// 冷却塔汽口方块：连成一片算一个口。
@@ -51,18 +51,18 @@ impl PowerPlantSite {
 }
 
 fn pool_glow(plant: &Plant, world: &dyn BlockAccess) -> Option<Spectacle> {
-    let span = |axis: fn(&BlockPos) -> i32| {
+    let span = |axis: fn(&BlockPos) -> Coord| {
         let low = plant.cells.iter().map(axis).min()?;
         Some((low, plant.cells.iter().map(axis).max()?))
     };
     let ((x0, x1), (y0, y1), (z0, z1)) = (span(|p| p.x)?, span(|p| p.y)?, span(|p| p.z)?);
     let (x, z) = ((x0 + x1) / 2, (z0 + z1) / 2);
-    let wet = |y: &i32| {
+    let wet = |y: &Coord| {
         world
             .block(BlockPos::new(x, *y, z))
             .is_some_and(|b| b != AIR)
     };
-    let above = y0 + GRID_TOP + 1;
+    let above = y0 + coord(GRID_TOP) + 1;
     let y = (above..=y1).take_while(wet).last().unwrap_or(above);
     Some(Spectacle {
         kind: SpectacleKind::PoolGlow,
@@ -97,9 +97,9 @@ fn bridge(at: BlockPos, plant: &Plant) -> Spectacle {
 
 fn plume(mouth: &[BlockPos], rows: &BTreeMap<BlockPos, Plant>) -> Spectacle {
     let n = mouth.len().max(1) as i64;
-    let mean = |axis: fn(&BlockPos) -> i32| {
+    let mean = |axis: fn(&BlockPos) -> Coord| {
         let sum: i64 = mouth.iter().map(|p| i64::from(axis(p))).sum();
-        sum.div_euclid(n) as i32
+        sum.div_euclid(n) as Coord
     };
     let at = BlockPos::new(mean(|p| p.x), mean(|p| p.y), mean(|p| p.z));
     let (mut made, mut cap) = (0, 0);
@@ -110,9 +110,9 @@ fn plume(mouth: &[BlockPos], rows: &BTreeMap<BlockPos, Plant>) -> Spectacle {
         }
     }
     // 汽口可以是镂空的格栅，所以按占地的宽度算，不按格数。
-    let wide = |axis: fn(&BlockPos) -> i32| {
+    let wide = |axis: fn(&BlockPos) -> Coord| {
         let (low, high) = (mouth.iter().map(axis).min(), mouth.iter().map(axis).max());
-        low.zip(high).map_or(0, |(a, b)| b.abs_diff(a)) + 1
+        low.zip(high).map_or(0, |(a, b)| delta(b, a).unsigned_abs()) + 1
     };
     let radius = wide(|p| p.x).max(wide(|p| p.z)).div_ceil(2);
     Spectacle {

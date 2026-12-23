@@ -126,9 +126,7 @@ impl Kitchen {
         }
         put(&mut b, self.cabinets.len() as u32);
         for c in &self.cabinets {
-            for x in [c.pos.x, c.pos.y, c.pos.z] {
-                put(&mut b, x as u32);
-            }
+            mw_coord::put_fixed(&mut b, [c.pos.x, c.pos.y, c.pos.z]);
             put(&mut b, c.dist);
             b.push(u8::from(c.reserved));
             put(&mut b, c.slots.len() as u32);
@@ -159,11 +157,8 @@ impl Kitchen {
         }
         let mut seen = BTreeSet::new();
         for _ in 0..count {
-            let pos = Pos {
-                x: d.num()? as i32,
-                y: d.num()? as i32,
-                z: d.num()? as i32,
-            };
+            let [x, y, z] = d.place()?;
+            let pos = Pos { x, y, z };
             if !seen.insert(pos) {
                 return Err("duplicate cabinet".into());
             }

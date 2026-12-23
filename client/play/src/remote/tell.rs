@@ -26,11 +26,14 @@ impl RemoteCmd {
     pub fn tell(&self) -> Tell {
         match self {
             Self::Eat { .. }
+            | Self::Shoot { .. }
             | Self::Door { .. }
             | Self::ToolUse { .. }
+            | Self::CutFace { .. }
             | Self::Bucket { .. }
             | Self::Interact { .. }
-            | Self::Chip { .. } => Tell::Fail,
+            | Self::Chip { .. }
+            | Self::Casting { .. } => Tell::Fail,
             // 成不成服务端都发一条话，本机不再另提示。
             Self::Area(..) => Tell::Quiet,
             Self::Sleep { .. } => Tell::Slept,

@@ -1,12 +1,13 @@
 //! 吸物箱请求。
 
 use mw_runtime::action::Pin;
+use mw_world::Coord;
 
 /// 一次吸取：箱子 `chest` 吸走掉落 `drop_id`。系统发起，没有玩家。
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct VacuumRequest {
     /// 吸物箱所在格。
-    pub chest: [i32; 3],
+    pub chest: [Coord; 3],
     /// 候选掉落编号。
     pub drop_id: u64,
     /// 脉冲序号，游戏毫秒除以脉冲间隔；与箱子、掉落编号一起构成幂等键。

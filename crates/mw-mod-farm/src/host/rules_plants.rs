@@ -94,8 +94,15 @@ impl FarmHost {
                 None
             }
             WildGrowthStep::Grow(edit) => {
-                self.wild_plants
-                    .reschedule_after_growth(pos, now, seed, state);
+                if matches!(
+                    state.kind,
+                    WildPlantKind::Berry | WildPlantKind::Fiber | WildPlantKind::Resin
+                ) {
+                    self.wild_plants.remove(pos);
+                } else {
+                    self.wild_plants
+                        .reschedule_after_growth(pos, now, seed, state);
+                }
                 Some(edit)
             }
         }

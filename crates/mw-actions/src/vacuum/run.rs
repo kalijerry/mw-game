@@ -6,6 +6,7 @@ use crate::{merge_allowed, Outcome, Part};
 use mw_mod_containers::{ContainersDomain, Intent as BoxIntent};
 use mw_mod_drops::{DropsDomain, Intent as DropIntent};
 use mw_runtime::action::{Domain, Reject, ResKey};
+use mw_world::Coord;
 
 /// 回执首字节。
 pub const RECEIPT: u8 = 18;
@@ -89,7 +90,7 @@ fn guard(v: &BaseViews<'_>, req: &VacuumRequest, key: &ResKey, at: [f32; 3]) -> 
 }
 
 /// 箱子对这种物品还放得下多少，取与整堆的较小者；一件也放不下拒绝。
-fn fit(v: &BaseViews<'_>, chest: [i32; 3], key: &ResKey, count: u32) -> Result<u32, Reject> {
+fn fit(v: &BaseViews<'_>, chest: [Coord; 3], key: &ResKey, count: u32) -> Result<u32, Reject> {
     let top = v
         .containers
         .max_stack(&key.item)

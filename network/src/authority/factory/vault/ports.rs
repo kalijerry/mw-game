@@ -3,6 +3,7 @@
 //! 箱子的改动与工厂线写箱子一样不进交接日志：崩溃重放按游戏时间重新算出。
 
 use super::FactoryHost;
+use mw_coord::Coord;
 use mw_items::ItemStack;
 use mw_mod_containers::hopper::{port, HopperWorld};
 use mw_mod_containers::{Chest, Containers};
@@ -14,28 +15,28 @@ pub(super) struct PortWorld<'a> {
     pub(super) chests: &'a mut Containers,
 }
 
-fn at(p: [i32; 3]) -> BlockPos {
+fn at(p: [Coord; 3]) -> BlockPos {
     BlockPos::new(p[0], p[1], p[2])
 }
 
 impl HopperWorld for PortWorld<'_> {
-    fn block_name(&self, pos: [i32; 3]) -> Option<&str> {
+    fn block_name(&self, pos: [Coord; 3]) -> Option<&str> {
         let id = self.world.block(at(pos))?;
         self.blocks.def(id).map(|d| d.name.as_str())
     }
 
-    fn slots(&mut self, pos: [i32; 3]) -> Option<Vec<Option<ItemStack>>> {
+    fn slots(&mut self, pos: [Coord; 3]) -> Option<Vec<Option<ItemStack>>> {
         self.block_name(pos).and_then(port)?;
         // 换算抽屉按小件记数，口不直接改。
         let chest = self.chests.get(pos).filter(|c| !Chest::converting(c))?;
         Some(chest.slots().to_vec())
     }
 
-    fn set_slots(&mut self, pos: [i32; 3], slots: Vec<Option<ItemStack>>) {
+    fn set_slots(&mut self, pos: [Coord; 3], slots: Vec<Option<ItemStack>>) {
         self.chests.set_slots(pos, slots);
     }
 
-    fn allows(&self, from: [i32; 3], target: [i32; 3]) -> bool {
+    fn allows(&self, from: [Coord; 3], target: [Coord; 3]) -> bool {
         let locks = &self.chests.locks;
         let owner = locks.get(from).map_or(0, |a| a.owner());
         locks.allows(target, owner)
@@ -44,7 +45,7 @@ impl HopperWorld for PortWorld<'_> {
 
 impl FactoryHost {
     /// 导入导出口紧挨着的格子；里面的熔炉要先补算到现在，口才能动。
-    pub(in crate::authority) fn vault_port_neighbors(&mut self) -> Vec<[i32; 3]> {
+    pub(in crate::authority) fn vault_port_neighbors(&mut self) -> Vec<[Coord; 3]> {
         let Some(v) = self.vault.as_mut() else {
             return Vec::new();
         };

@@ -9,6 +9,7 @@
 //! | module | role | needs from outside |
 //! | --- | --- | --- |
 //! | [`store`] | chests, tanks, the [`store::ItemStore`] trait | nothing |
+//! | [`supply`] | whether an empty source may have something again | nothing |
 //! | [`changes`] | which chests changed since a host last asked | nothing |
 //! | [`belt`] | item line with per-segment service time | an `ItemStore` at each end |
 //! | [`fluid`] | fluid line in whole millilitres | a [`store::Tank`] at each end |
@@ -39,6 +40,8 @@
 //! - **World tick**: the driver advances every line to the time given by its
 //!   `next_event_ms`; stepping by events or all at once gives the same result.
 #![allow(missing_docs)] // 待补文档，补完改为 warn，见 Issue 556
+
+use mw_coord::Coord;
 
 pub mod arrow;
 pub mod belt;
@@ -74,6 +77,7 @@ pub mod pump;
 pub mod quarry;
 pub mod route;
 pub mod store;
+pub mod supply;
 pub mod tag;
 pub mod tag_codec;
 pub mod tag_look;
@@ -92,7 +96,7 @@ pub type ItemId = u32;
 /// Fluid kind id.
 pub type FluidId = u32;
 /// Voxel cell coordinate.
-pub type Cell = [i32; 3];
+pub type Cell = [Coord; 3];
 
 /// A counted pile of one item kind.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]

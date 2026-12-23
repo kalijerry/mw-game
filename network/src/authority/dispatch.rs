@@ -11,6 +11,7 @@ use super::srv_cmd::{ServerCommand, ServerCommandReceipt};
 use super::state::{refresh_publications, AuthorityState};
 use super::terrain::{TerrainSnapshot, TERRAIN_ID};
 use anyhow::{Context, Result};
+use mw_coord::Coord;
 use mw_session::OpId;
 use mw_world::ChunkPos;
 use std::path::PathBuf;
@@ -77,23 +78,40 @@ pub(super) enum SimRequest {
     },
     ChestQuery {
         ticket: [u8; 32],
-        pos: [i32; 3],
+        pos: [Coord; 3],
         reply: oneshot::Sender<Result<super::chest_query::ChestSnapshot>>,
     },
     FactoryQuery {
         ticket: [u8; 32],
-        pos: [i32; 3],
+        pos: [Coord; 3],
         reply: oneshot::Sender<Result<super::factory_query::MachineSnapshot>>,
     },
     VaultQuery(super::vault_query::Query),
     CargoQuery(super::cargo_query::Query),
     DecksQuery(super::decks_query::Query),
     VehicleQuery(super::vehicle_query::Query),
+    Steer(super::vehicle_query::helm::Steer),
     MotionQuery(super::motion_query::Query),
+    Watch(super::news::Watch),
 }
 
 pub(super) fn handle_request(st: &mut AuthorityState, req: SimRequest) {
+    let changes = matches!(
+        req,
+        SimRequest::Tick(_)
+            | SimRequest::Command { .. }
+            | SimRequest::ServerCommand { .. }
+            | SimRequest::ChatSend { .. }
+    );
+    respond(st, req);
+    if changes {
+        super::news::tell_all(st);
+    }
+}
+
+fn respond(st: &mut AuthorityState, req: SimRequest) {
     match req {
+        SimRequest::Watch(watch) => watch.register(st),
         SimRequest::Mount(m) => m.apply(st),
         SimRequest::Read(query) => query.reply(st),
         SimRequest::Presence(query) => query.respond(st),
@@ -172,7 +190,7 @@ pub(super) fn handle_request(st: &mut AuthorityState, req: SimRequest) {
             let _ = reply.send(res);
         }
         SimRequest::Save(dir, reply) => {
-            let res = save_boundary(st, &dir);
+            let res = st.settle_campfires().and_then(|_| save_boundary(st, &dir));
             let _ = reply.send(res);
         }
         SimRequest::SaveBehind(request) => request.respond(st),
@@ -210,6 +228,7 @@ pub(super) fn handle_request(st: &mut AuthorityState, req: SimRequest) {
         SimRequest::CargoQuery(q) => q.respond(st),
         SimRequest::DecksQuery(q) => q.respond(st),
         SimRequest::VehicleQuery(q) => q.respond(st),
+        SimRequest::Steer(q) => q.respond(st),
         SimRequest::MotionQuery(q) => q.respond(st),
         SimRequest::DeathQuery {
             ticket,

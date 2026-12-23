@@ -8,6 +8,7 @@
 use super::act_terrain::LocalTerrain;
 use super::block_table::reference;
 use super::state::AuthorityState;
+use mw_coord::Coord;
 use mw_mod_player::Mode;
 use mw_mod_terrain::TerrainRead;
 use mw_mod_vitals::Surroundings;
@@ -43,18 +44,19 @@ impl AuthorityState {
             _ => calm,
         };
         env.max_air_ms = max_air_ms;
+        env.regen_percent = self.diet_buffs(player).regen_percent();
         env
     }
 
     /// 脚底在 `feet` 的玩家周围的情况。地形或方块参考表不可用时没有结论。
     pub(super) fn surroundings_at(&self, feet: [f32; 3]) -> Option<Surroundings> {
         let (snap, reg) = (self.terrain_snapshot().ok()?, reference().ok()?);
-        let cell = feet.map(|c| c.floor() as i32);
+        let cell = feet.map(|c| c.floor() as Coord);
         let lo = cell.map(|c| c - 2);
         let hi = cell.map(|c| c + 3);
         let terrain = LocalTerrain::gather(snap, &self.block_table, &self.chunk_revs, lo, hi);
         let kind = |dy: f32| {
-            let at = [feet[0], feet[1] + dy, feet[2]].map(|c| c.floor() as i32);
+            let at = [feet[0], feet[1] + dy, feet[2]].map(|c| c.floor() as Coord);
             let id = terrain
                 .block(at)
                 .and_then(|b| self.block_names.get(b.0 as usize))
@@ -77,6 +79,7 @@ impl AuthorityState {
             below_void: feet[1] < VOID_Y,
             regen: true,
             fast_regen: false,
+            regen_percent: 0,
             starving: false,
             max_air_ms: 0,
         })

@@ -1,9 +1,11 @@
 //! 超平坦地面上的场景。坐标以出生点为原点，`-z` 是北，也就是进场时面朝的方向。
 
 mod catalyst;
+mod highbay;
 mod plants;
 mod voyage;
 pub(crate) use catalyst::catalyst;
+pub(crate) use highbay::highbay;
 pub(crate) use plants::*;
 pub(crate) use voyage::voyage;
 
@@ -170,6 +172,17 @@ pub(crate) fn forge(game: &mut VoxelGame) -> Result<(), String> {
     ));
     wait_loaded(game, core)?;
     settle(game, 5);
+    Ok(())
+}
+
+/// 只放一个三轴天仪控制器，玩家站在跟前，一键搭建由玩家自己点。
+pub(crate) fn gyro(game: &mut VoxelGame) -> Result<(), String> {
+    let controller = at(0, 2, -4);
+    goto(game, controller)?;
+    let block = id(game, "gyro_forge_controller")?;
+    put(game, controller, block)?;
+    stand(game, 0, 0)?;
+    settle(game, 10);
     Ok(())
 }
 

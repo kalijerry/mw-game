@@ -10,11 +10,11 @@ pub use window::{held_pouch, FrequencyWindow};
 use mw_items::{Inventory, ItemRegistry, ItemStack};
 use mw_logistics::{logistics_misc_1::FREQ_CHEST_SLOTS, logistics_x_later::Pouch};
 use mw_mod_factory::frequency::{Command, Operation, Visit, COST, FULL};
-use mw_world::{BlockId, BlockPos, BlockRegistry, Chunk, ChunkPos, Registry, WorldEvent};
+use mw_world::{BlockId, BlockPos, BlockRegistry, Chunk, ChunkPos, Coord, Registry, WorldEvent};
 use std::collections::BTreeMap;
 
 type Account = (u64, u16);
-type Pos = [i32; 3];
+type Pos = [Coord; 3];
 
 // 先按区块排序，单次地形提交只需复核被改区块内登记过的入口。
 fn entry_key(pos: Pos) -> (ChunkPos, Pos) {
@@ -214,7 +214,7 @@ impl crate::FactoryState {
         if f.pairs.is_empty() {
             return;
         }
-        let range = (pos, [i32::MIN; 3])..=(pos, [i32::MAX; 3]);
+        let range = (pos, [Coord::MIN; 3])..=(pos, [Coord::MAX; 3]);
         let mut entries = f.pairs.range(range).peekable();
         if entries.peek().is_none() {
             return;

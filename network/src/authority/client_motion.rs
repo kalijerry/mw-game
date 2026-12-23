@@ -5,6 +5,7 @@ use super::motion_query::{decode_reply, request_bytes, MAX_MOTIONS};
 use crate::session::Session;
 use crate::{limits::REQUEST_DEADLINE, Mode};
 use anyhow::{Context, Result};
+use mw_coord::Coord;
 use mw_factory_host::Motion;
 use std::sync::Arc;
 use tokio::io::AsyncReadExt;
@@ -28,7 +29,7 @@ impl LiveClient {
 
 impl MotionClient {
     /// 这些主格上的机器此刻的状态，顺序同 `cells`，只答前 [`MAX_MOTIONS`] 台。
-    pub async fn fetch(&self, mode: Mode, cells: &[[i32; 3]]) -> Result<Vec<Motion>> {
+    pub async fn fetch(&self, mode: Mode, cells: &[[Coord; 3]]) -> Result<Vec<Motion>> {
         let asked = cells.len().min(MAX_MOTIONS);
         let req = request_bytes(&self.ticket, cells);
         let (_, reply) = self.session.request(mode, &req).await?;

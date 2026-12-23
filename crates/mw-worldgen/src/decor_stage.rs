@@ -22,6 +22,8 @@ fn table(biome: Biome) -> &'static [(Flora, u64)] {
             (BloomGold, 14),
             (BloomBlue, 12),
             (BloomWhite, 12),
+            (BerryBush, 5),
+            (FiberGrass, 6),
         ],
         Biome::Highland => &[
             (Fern, 60),
@@ -30,15 +32,22 @@ fn table(biome: Biome) -> &'static [(Flora, u64)] {
             (ShroomBrown, 10),
             (ShroomRed, 6),
             (BloomViolet, 8),
+            (BerryBush, 4),
         ],
         Biome::Taiga => &[
             (NeedleShrub, 35),
             (PineSprout, 18),
             (ShroomPale, 8),
             (Fern, 12),
+            (BerryBush, 4),
         ],
         Biome::Tundra => &[(SnowTuft, 30), (IceBloom, 8)],
-        Biome::Wetland => &[(GrassTuft, 40), (Cattail, 40), (BogFlower, 16)],
+        Biome::Wetland => &[
+            (GrassTuft, 40),
+            (Cattail, 40),
+            (BogFlower, 16),
+            (FiberGrass, 12),
+        ],
         Biome::SteamForest => &[(Fern, 50), (GlowFern, 40), (SporeBulb, 16)],
         Biome::Scrub => &[(DryTuft, 60), (DryBush, 40), (ThornShrub, 25), (Shrub, 20)],
         Biome::Riverbank => &[
@@ -47,6 +56,8 @@ fn table(biome: Biome) -> &'static [(Flora, u64)] {
             (Cattail, 14),
             (BloomBlue, 14),
             (Shrub, 8),
+            (BerryBush, 6),
+            (FiberGrass, 8),
         ],
         Biome::SnowRidge => &[(SnowTuft, 25), (IceBloom, 6)],
         Biome::GravelFlat => &[(DryTuft, 25), (Shrub, 14), (BloomWhite, 4)],
@@ -66,6 +77,7 @@ fn table(biome: Biome) -> &'static [(Flora, u64)] {
             (TallGrass, 140),
             (GrassTuft, 90),
             (ShroomBrown, 8),
+            (BerryBush, 5),
         ],
         Biome::Rainforest => &[
             (TallGrass, 180),
@@ -79,6 +91,8 @@ fn table(biome: Biome) -> &'static [(Flora, u64)] {
             (TallGrass, 50),
             (BloomWhite, 10),
             (Shrub, 6),
+            (BerryBush, 10),
+            (FiberGrass, 8),
         ],
         Biome::BirchForest => &[
             (GrassTuft, 100),
@@ -86,6 +100,8 @@ fn table(biome: Biome) -> &'static [(Flora, u64)] {
             (BloomWhite, 20),
             (BloomPink, 12),
             (Fern, 20),
+            (BerryBush, 8),
+            (FiberGrass, 6),
         ],
         Biome::GoldenWood => &[
             (GrassTuft, 80),

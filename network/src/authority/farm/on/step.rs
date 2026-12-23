@@ -4,9 +4,8 @@ use super::grid::ServerGrid;
 use crate::authority::state::AuthorityState;
 use crate::authority::terrain::{TerrainSnapshot, TERRAIN_ID};
 use anyhow::{Context, Result};
-use mw_mod_farm::host::{
-    crop_stage_of, grow_edits_varied, has_water_within, is_sapling_block, rain_window, Env,
-};
+use mw_coord::{coord, Coord};
+use mw_mod_farm::host::{grow_edits_varied, has_water_within, is_sapling_block, rain_window, Env};
 use mw_runtime::local::Interval;
 use mw_runtime::RawCmd;
 use mw_world::{BlockPos, ChunkPos, Precipitation, WorldEvent, CHUNK_SIZE};
@@ -16,8 +15,8 @@ use std::collections::BTreeSet;
 /// 农耕写地形用的写者编号，不与玩家、管理命令和物理的写者相撞。
 const WRITER: u64 = crate::authority::writers::FARM;
 
-fn chunk_of(pos: [i32; 3]) -> ChunkPos {
-    let [x, y, z] = pos.map(|v| v.div_euclid(CHUNK_SIZE));
+fn chunk_of(pos: [Coord; 3]) -> ChunkPos {
+    let [x, y, z] = pos.map(|v| v.div_euclid(coord(CHUNK_SIZE)));
     ChunkPos::new(x, y, z)
 }
 
@@ -34,9 +33,17 @@ impl AuthorityState {
     pub(in crate::authority) fn step_farm(&mut self) -> Result<()> {
         let now = self.world.now_ms();
         let sim = self.sim_range();
+        let sites = self.factory.as_ref().and_then(|f| f.state().sites.as_ref());
+        let wet = sites
+            .map(|s| mw_packs::wet_zones(s.sim()))
+            .unwrap_or_default();
+        let planted = sites.map(|s| mw_packs::planted(s.sim()));
         let Some(farm) = self.farm.as_mut() else {
             return Ok(());
         };
+        for ([x, y, z], seed) in planted.unwrap_or_default() {
+            farm.host.adopt(BlockPos::new(x, y, z), seed, now);
+        }
         if farm.host.is_empty() {
             farm.last_ms = now;
             return Ok(());
@@ -79,6 +86,7 @@ impl AuthorityState {
             to: now.max(farm.last_ms),
         };
         let env_seed = farm.seed;
+        host.set_wet_zones(wet);
         let stepped = host.step_in(&grid, env, &events, time, &|c| {
             sim.as_ref().is_none_or(|range| range.contains(c))
         });
@@ -87,10 +95,11 @@ impl AuthorityState {
         let mut edits = Vec::new();
         for (root, stage) in stepped.sync {
             let above = [root.x, root.y + 1, root.z];
-            let current = super::plan::block_name_in(snap, &self.block_names, above)
-                .and_then(|n| crop_stage_of(&n));
-            if current.is_some_and(|c| c != stage) {
-                edits.push((above, super::FarmServer::stage_name(stage).to_owned()));
+            let Some(name) = super::plan::block_name_in(snap, &self.block_names, above) else {
+                continue;
+            };
+            if let Some(next) = host.shown_block(root, &name, stage) {
+                edits.push((above, next.to_owned()));
             }
         }
         let now = time.to;
@@ -120,7 +129,10 @@ impl AuthorityState {
     }
 
     /// 经地形 `place` 命令一次提交若干格，随后标脏区块，与玩家编辑同一条发布与落盘路径。
-    pub(in crate::authority) fn farm_write(&mut self, edits: &[([i32; 3], String)]) -> Result<()> {
+    pub(in crate::authority) fn farm_write(
+        &mut self,
+        edits: &[([Coord; 3], String)],
+    ) -> Result<()> {
         if edits.is_empty() {
             return Ok(());
         }

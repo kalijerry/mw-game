@@ -4,3 +4,10 @@ version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
 publish.workspace = true
+
+[features]
+# 坐标换成 64 位。给别的工作区转手打开 mw-coord 的同名特性用。
+wide = ["mw-coord/wide"]
+
+[dependencies]
+mw-coord.workspace = true

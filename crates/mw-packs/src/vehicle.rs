@@ -1,4 +1,4 @@
-//! 载具部件的内容声明：十种部件和两种对接口、放置物品和配方，加上“整车”物品，随方块状态包装配。
+//! 载具部件的内容声明：十一种部件和五种对接口、放置物品和配方，加上“整车”物品，随方块状态包装配。
 //! 每种部件多重、起什么作用在 `mw-fleet`，靠方块名对上。
 
 pub(crate) mod eras;
@@ -7,14 +7,27 @@ use mw_items::{Catalog, DataError};
 use mw_world::{BlockDef, BlockRegistry, Registry, StateKind, TextureLayout};
 
 /// 有正面的部件：放下时正面朝着玩家。朝向只管好不好看，出力方向由车头决定。
-const FACED: [&str; 7] = [
+const FACED: [&str; 11] = [
     "base:vehicle_core",
     "base:vehicle_wheel",
     "base:vehicle_engine",
+    "base:vehicle_motor",
     "base:vehicle_propeller",
     "base:vehicle_fin",
     "base:dock_out",
     "base:dock_in",
+    "base:dock_power",
+    "base:dock_fluid_out",
+    "base:dock_fluid_in",
+];
+
+/// 空手右键有反应的部件：驾驶座能坐，对接口能打开看。
+const USABLE: [&str; 5] = [
+    "base:vehicle_core",
+    "base:dock_out",
+    "base:dock_in",
+    "base:dock_fluid_out",
+    "base:dock_fluid_in",
 ];
 
 /// 四面一样的部件。
@@ -33,7 +46,7 @@ pub const IDS: usize = FACED.len() * 4 + PLAIN.len();
 pub fn register_blocks(registry: &mut Registry) -> Result<(), String> {
     let see_through = |def: &mut BlockDef| {
         def.opaque = def.name == "base:vehicle_envelope";
-        def.usable = ["base:vehicle_core", "base:dock_out", "base:dock_in"].contains(&&*def.name);
+        def.usable = USABLE.contains(&&*def.name);
     };
     for name in FACED {
         if registry.lookup(name).is_none() {
@@ -67,7 +80,11 @@ pub fn append_items(catalog: &mut Catalog) -> Result<(), DataError> {
         {"key": "vehicle_burner", "name": "气囊加热器", "category": "device", "max_stack": 16, "color": 14715682},
         {"key": "vehicle_gyro", "name": "陀螺仪", "category": "device", "max_stack": 16, "color": 12085308},
         {"key": "dock_out", "name": "发货口", "category": "device", "max_stack": 16, "color": 14191146},
-        {"key": "dock_in", "name": "收货口", "category": "device", "max_stack": 16, "color": 4886210}]}"#;
+        {"key": "dock_in", "name": "收货口", "category": "device", "max_stack": 16, "color": 4886210},
+        {"key": "vehicle_motor", "name": "载具电动机", "category": "device", "max_stack": 16, "color": 4163770},
+        {"key": "dock_power", "name": "充电口", "category": "device", "max_stack": 16, "color": 15116854},
+        {"key": "dock_fluid_out", "name": "供液口", "category": "device", "max_stack": 16, "color": 14191146},
+        {"key": "dock_fluid_in", "name": "受液口", "category": "device", "max_stack": 16, "color": 4886210}]}"#;
     let recipes = r#"{"recipes": [
         {"id": "vehicle_core", "station": "workbench", "shape": ["C  ", "CGI", "PPP"],
          "key": {"C": "cloth_red", "G": "gear", "I": "iron_ingot", "P": "plank"},
@@ -99,7 +116,19 @@ pub fn append_items(catalog: &mut Catalog) -> Result<(), DataError> {
          "output": {"item": "dock_out", "count": 1}},
         {"id": "dock_in", "station": "workbench", "shape": ["III", "GCH", "III"],
          "key": {"I": "iron_ingot", "H": "hopper", "C": "chest", "G": "gear"},
-         "output": {"item": "dock_in", "count": 1}}]}"#;
+         "output": {"item": "dock_in", "count": 1}},
+        {"id": "vehicle_motor", "station": "workbench", "shape": ["ICI", "CGC", "ICI"],
+         "key": {"I": "iron_ingot", "C": "copper_ingot", "G": "gear"},
+         "output": {"item": "vehicle_motor", "count": 1}},
+        {"id": "dock_power", "station": "workbench", "shape": ["III", "CGC", "III"],
+         "key": {"I": "iron_ingot", "C": "copper_ingot", "G": "gear"},
+         "output": {"item": "dock_power", "count": 1}},
+        {"id": "dock_fluid_out", "station": "workbench", "shape": ["III", "BLG", "III"],
+         "key": {"I": "iron_ingot", "B": "bucket", "L": "glass", "G": "gear"},
+         "output": {"item": "dock_fluid_out", "count": 1}},
+        {"id": "dock_fluid_in", "station": "workbench", "shape": ["III", "GLB", "III"],
+         "key": {"I": "iron_ingot", "B": "bucket", "L": "glass", "G": "gear"},
+         "output": {"item": "dock_fluid_in", "count": 1}}]}"#;
     catalog.append(items, recipes)?;
     catalog.append(KITS, r#"{"recipes": []}"#)
 }

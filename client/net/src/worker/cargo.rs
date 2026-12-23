@@ -2,6 +2,7 @@
 
 use super::polls::Polled;
 use super::Worker;
+use mw_world::Coord;
 use std::future::Future;
 
 impl Worker {
@@ -9,7 +10,7 @@ impl Worker {
     pub(super) fn cargo_job(&self) -> Option<impl Future<Output = Polled> + Send + 'static> {
         let (serial, pose) = *self.presence.pose.as_ref()?.borrow();
         let pose = pose.filter(|_| serial == self.presence.spawn_serial)?;
-        let center = pose.feet.map(|v| v.floor() as i32);
+        let center = pose.feet.map(|v| v.floor() as Coord);
         let (client, mode) = (self.client.clone(), self.cfg.mode);
         Some(async move { Polled::Cargo(client.fetch_pipe_cargo(mode, center).await.ok()) })
     }

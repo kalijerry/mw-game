@@ -209,7 +209,7 @@ fn lathe_and_wire_drawer_turn_one_ingot_into_two_wires() {
     f.power
         .insert_fuel(f.plant.grid_mut(), BlockPos::new(0, 0, 0), key("coal"), 1);
     let run = |f: &mut Factory, x: i32, input: &str, n: u64, until: u64| {
-        let machine = f.machines.machine_at(at(x)).unwrap();
+        let machine = f.machines.machine_at(at(mw_world::coord(x))).unwrap();
         let block = world_block(x);
         let recipe = content
             .recipes_for(id(block))

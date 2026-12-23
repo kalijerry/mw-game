@@ -6,10 +6,12 @@
 //! 命令的 `expect_rev` 同一计数；该坐标没有机器（或服务端没有工厂线）时有无为 0、长度为 0，
 //! 修订仍给出当前值（没有工厂线为 0）。
 
-use super::chest_query::{encode_pos, ChestSnapshot};
+use super::chest_query::ChestSnapshot;
 use super::service::AuthorityService;
 use super::state::{AuthorityState, SimRequest};
+use crate::cells;
 use anyhow::{Context, Result};
+use mw_coord::Coord;
 use tokio::io::{AsyncRead, AsyncReadExt};
 use tokio::sync::oneshot;
 
@@ -59,7 +61,7 @@ pub(super) fn feet_of(st: &AuthorityState, player: mw_session::PlayerId) -> Opti
 }
 
 // 实体箱只能在近处查看。直接借用地形快照做短射线检查，无需复制区块或玩家背包。
-pub(super) fn in_reach(st: &AuthorityState, player: mw_session::PlayerId, pos: [i32; 3]) -> bool {
+pub(super) fn in_reach(st: &AuthorityState, player: mw_session::PlayerId, pos: [Coord; 3]) -> bool {
     use super::terrain::{TerrainSnapshot, TERRAIN_ID};
     let Some(feet) = feet_of(st, player) else {
         return false;
@@ -76,7 +78,8 @@ pub(super) fn in_reach(st: &AuthorityState, player: mw_session::PlayerId, pos: [
         if [x, y, z] == pos && st.block_table.is_solid(id) {
             return vec![mw_world::state::Aabb::FULL];
         }
-        st.block_table.sight_boxes(id).to_vec()
+        let view = super::presence::TerrainView(&terrain.chunks);
+        st.block_table.sight_at(&view, p)
     })
     .is_ok()
 }
@@ -85,7 +88,7 @@ pub(super) fn in_reach(st: &AuthorityState, player: mw_session::PlayerId, pos: [
 pub(super) fn answer(
     st: &AuthorityState,
     ticket: &[u8; 32],
-    pos: [i32; 3],
+    pos: [Coord; 3],
 ) -> Result<MachineSnapshot> {
     let held = pos == mw_mod_factory::frequency::HAND;
     let [x, y, z] = pos;
@@ -107,6 +110,15 @@ pub(super) fn answer(
     .context("machine access denied")?;
     let locks = &st.chests.containers.locks;
     anyhow::ensure!(locks.allows(pos, player.0), "容器已上锁");
+    // 砂床窗口借机器查询走一趟。
+    if let Some(data) =
+        super::hand_use::casting::window(st, pos).filter(|_| in_reach(st, player, pos))
+    {
+        return Ok(MachineSnapshot {
+            revision: st.factory.as_ref().map_or(0, |h| h.rev()),
+            data: Some(data),
+        });
+    }
     Ok(match &st.factory {
         Some(host) => MachineSnapshot {
             revision: host.rev(),
@@ -153,12 +165,10 @@ impl AuthorityService {
     ) -> Result<Vec<u8>> {
         let mut ticket = [0u8; 32];
         reader.read_exact(&mut ticket).await?;
-        let mut raw = [0u8; 12];
+        let mut raw = [0u8; cells::BYTES];
         reader.read_exact(&mut raw).await?;
         self.check_player_access(&ticket)?;
-        let pos = std::array::from_fn(|i| {
-            i32::from_le_bytes(raw[i * 4..i * 4 + 4].try_into().unwrap_or([0; 4]))
-        });
+        let pos = cells::only(&raw)?;
         let (reply, rx) = oneshot::channel();
         self.queue
             .request(SimRequest::FactoryQuery { ticket, pos, reply })?;
@@ -167,10 +177,10 @@ impl AuthorityService {
 }
 
 /// 请求体的位置编码，与容器查询相同。
-pub(crate) fn request_bytes(ticket: &[u8; 32], pos: [i32; 3]) -> Vec<u8> {
-    let mut req = Vec::with_capacity(FACTORY_REQUEST.len() + 44);
+pub(crate) fn request_bytes(ticket: &[u8; 32], pos: [Coord; 3]) -> Vec<u8> {
+    let mut req = Vec::with_capacity(FACTORY_REQUEST.len() + 32 + cells::BYTES);
     req.extend_from_slice(FACTORY_REQUEST);
     req.extend_from_slice(ticket);
-    req.extend_from_slice(&encode_pos(pos));
+    req.extend_from_slice(&cells::bytes(pos));
     req
 }

@@ -1,8 +1,8 @@
 //! 场地：单机搭好的熔星炉存档，和一个照桌面端做事的客户端。
 use crate::voxel_app::players::*;
-use crate::voxel_app::remote_life::scene_drop;
 use mw_items::{ItemRegistry, PlayerInv};
 use mw_net::{Mode, RemoteChunkSource, RemoteConfig, SessionCmd, SessionEvent, Trust};
+use mw_net_glue::{correct, scene_drop};
 use mw_network::authority::AuthorityService;
 use mw_network::identity::Identity;
 use mw_play::{PackConfig, RemoteCmd, Survival, WorldProfile};
@@ -91,6 +91,10 @@ pub(super) struct Client {
     pub(super) bag: PlayerInv,
     /// 最近一次右键打开的箱子。
     pub(super) opened: Option<BlockPos>,
+    /// 最近一次右键打开的机器。
+    pub(super) window: Option<BlockPos>,
+    /// 刚问到的机器内容。
+    pub(super) machine: Option<(BlockPos, mw_play::MachineWindow)>,
 }
 
 impl Client {
@@ -135,6 +139,8 @@ impl Client {
             items,
             bag: PlayerInv::new(),
             opened: None,
+            window: None,
+            machine: None,
         }
     }
 
@@ -186,6 +192,7 @@ impl Client {
                     }
                     self.peers.apply(&self.game, players, received)
                 }
+                SessionEvent::Helm(tell) => self.game.apply_helm(&tell),
                 SessionEvent::Vehicles(frame) => {
                     self.game.apply_remote_vehicles(&frame);
                 }
@@ -196,6 +203,12 @@ impl Client {
                     let at = BlockPos::new(pos[0], pos[1], pos[2]);
                     self.game.install_remote_chest(at, &data.unwrap()).unwrap();
                 }
+                SessionEvent::MachineContents { pos, data, .. } => {
+                    let win = data.and_then(|d| mw_play::MachineWindow::decode(&d).ok());
+                    let at = BlockPos::new(pos[0], pos[1], pos[2]);
+                    self.machine = win.map(|w| (at, w));
+                }
+                SessionEvent::MachineQueryFailed { error, .. } => eprintln!("问不到：{error}"),
                 SessionEvent::ChestQueryFailed { error, .. } => eprintln!("打不开：{error}"),
                 SessionEvent::CommandErr { error, .. } => eprintln!("被拒：{error}"),
                 _ => {}
@@ -214,6 +227,7 @@ impl Client {
             self.opened = Some(at);
             self.look_inside(at);
         }
+        self.window = out.opened.or(self.window);
         let mut cmds = self.game.remote_use_cmds();
         cmds.extend(self.game.remote_pickups((DT * 1000.0) as u32));
         for cmd in cmds {
@@ -225,6 +239,7 @@ impl Client {
             self.session.send(cmd);
         }
         self.session.ask_vehicles(self.game.vehicle_ask());
+        self.session.steer(self.game.helm_ask());
         self.peers.send(&self.game, Some(&self.session));
         self.session.set_loaded_chunks(self.game.loaded_chunks());
     }
@@ -239,6 +254,10 @@ impl Client {
         let chest = self.game.chest_at(at)?;
         let chest = chest.read().unwrap();
         Some(chest.slots().iter().flatten().map(|s| s.count).sum())
+    }
+
+    pub(super) fn item(&self, name: &str) -> mw_items::ItemId {
+        self.items.id(name).unwrap()
     }
 
     /// 脚下那座环上的一格。

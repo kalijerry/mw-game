@@ -1,6 +1,7 @@
 //! 主线程提交给联机工作线程的命令，以及到线上命令的映射。
 
 use crate::AuthorityCommand;
+use mw_world::Coord;
 
 /// 由主线程提交给联机工作线程的命令。
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -8,14 +9,14 @@ pub enum SessionCmd {
     /// 在指定世界坐标放置稳定方块名对应的方块。
     PlaceBlock {
         /// 世界方块坐标 `[x, y, z]`。
-        pos: [i32; 3],
+        pos: [Coord; 3],
         /// 稳定方块注册名（如 `"base:stone"`）。
         block: String,
     },
     /// 挖掘指定世界坐标的方块。工具与掉落都由服务端按权威背包判定。
     BreakBlock {
         /// 世界方块坐标 `[x, y, z]`。
-        pos: [i32; 3],
+        pos: [Coord; 3],
     },
     /// 拾取地面掉落堆。
     Pickup {
@@ -25,7 +26,7 @@ pub enum SessionCmd {
     /// 箱包互转或光标点选箱格。种类含义见 [`AuthorityCommand::Container`]。
     Container {
         /// 容器方块坐标。
-        pos: [i32; 3],
+        pos: [Coord; 3],
         /// 转移方式。
         kind: u8,
         /// 箱格序号。
@@ -70,7 +71,7 @@ pub enum SessionCmd {
         /// 村民编号。
         id: u64,
         /// 落脚点（毫米）。
-        pos_mm: [i32; 3],
+        pos_mm: [mw_world::Coord; 3],
         /// 货单条目名。
         offer: String,
     },
@@ -81,7 +82,7 @@ pub enum SessionCmd {
         /// 实体编号。
         id: u64,
         /// 放置点（毫米）。
-        pos_mm: [i32; 3],
+        pos_mm: [mw_world::Coord; 3],
     },
     /// 载具的出发、上、下、停和放下整车。见 [`AuthorityCommand::Vehicle`]。
     Vehicle {
@@ -90,41 +91,43 @@ pub enum SessionCmd {
         /// 载具编号，放下整车时是朝向。
         id: u32,
         /// 出发时核心的坐标，或放下整车的位置。
-        pos: [i32; 3],
+        pos: [Coord; 3],
     },
     /// 站在载具或大环上挖一格或放一格。见 [`AuthorityCommand::Deck`]。
     Deck(mw_network::authority::DeckEdit),
     /// 指挥台上的工程命令。见 [`AuthorityCommand::Crew`]。
     Crew {
         /// 指挥台方块的世界坐标。
-        post: [i32; 3],
+        post: [Coord; 3],
         /// 具体命令。
         order: mw_network::authority::CrewOrder,
     },
     /// 右键状态方块（开合、转导线、凿裂纹面）。
     Interact {
         /// 被点击方块的世界坐标。
-        pos: [i32; 3],
+        pos: [Coord; 3],
     },
     /// 区域建造器右键：选区两角与是否潜行。
-    Area(Option<[[i32; 3]; 2]>, bool),
+    Area(Option<[[Coord; 3]; 2]>, bool),
     /// 给一片信号芯片装内容。见 [`AuthorityCommand::Chip`]。
     Chip {
         /// 芯片的世界坐标。
-        pos: [i32; 3],
+        pos: [Coord; 3],
         /// 内容从哪来。
         from: mw_network::authority::ChipSource,
     },
     /// 切换木门，`lower` 是下半格。映射见 `cmd_life`。
     Door {
         /// 下半格的世界坐标。
-        lower: [i32; 3],
+        lower: [Coord; 3],
     },
     /// 睡在床上：绑定重生点，只有自己在线且夜里才跳夜。映射见 `cmd_life`。
     Sleep {
         /// 床的世界坐标。
-        bed: [i32; 3],
+        bed: [Coord; 3],
     },
+    /// 用手里的弓弩射一支箭。
+    Shoot { dir: [i32; 3], held_ms: u32 },
     /// 近战攻击一个生物。命中、伤害、掉落与击杀奖励都由服务端按权威状态判定。
     Attack {
         /// 目标生物编号。
@@ -160,14 +163,14 @@ pub enum SessionCmd {
     /// 库网终端上的操作。
     Vault {
         /// 终端方块的世界坐标。
-        pos: [i32; 3],
+        pos: [Coord; 3],
         /// 具体操作。
         op: mw_network::authority::VaultOp,
     },
     /// 工厂窗口操作：放入机器、给发电机加燃料、从机器取走成品。映射见 `cmd_factory`。
     Factory {
         /// 机器方块的世界坐标。
-        pos: [i32; 3],
+        pos: [Coord; 3],
         /// 操作种类编码，见 `mw_mod_factory::Kind::code`：0 放入、1 加燃料、2 取走。
         kind: u8,
         /// 物品稳定名称。
@@ -180,7 +183,7 @@ pub enum SessionCmd {
     /// 点击方块的一面放置手持方块，带放置环境编码；服务端据此选状态族变体。
     UseBlock {
         /// 被点击方块的世界坐标。
-        pos: [i32; 3],
+        pos: [Coord; 3],
         /// 命中面。
         face: u8,
         /// 放置环境编码，`LOOK_NONE` 表示按手持方块原样放。
@@ -225,6 +228,7 @@ impl SessionCmd {
                 expect_rev,
             },
             Self::Attack { actor_id } => AuthorityCommand::Attack { actor_id },
+            Self::Shoot { dir, held_ms } => AuthorityCommand::Shoot { dir, held_ms },
             Self::Boat { op, id, pos_mm } => AuthorityCommand::Boat { op, id, pos_mm },
             Self::Vehicle { op, id, pos } => AuthorityCommand::Vehicle { op, id, pos },
             Self::Deck(edit) => AuthorityCommand::Deck(edit),

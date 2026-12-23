@@ -65,6 +65,7 @@ impl AuthorityState {
             .snapshot_of::<TerrainSnapshot>(TERRAIN_ID)
             .context("terrain unavailable")?;
         let view = self.wildlife.environment().view(&combat.weather);
+        let dt = now.saturating_sub(combat.last_ms);
         advance_in(
             combat,
             &mut self.wildlife,
@@ -80,6 +81,7 @@ impl AuthorityState {
             self.wildlife.despawn(id);
         }
         self.land_block_edits(edits);
+        self.step_arrows(dt)?;
         let told = self.combat.as_mut().map(|c| std::mem::take(&mut c.told));
         for (player, text) in told.unwrap_or_default() {
             let _ = self.chat.tell(player, text);
@@ -136,6 +138,7 @@ pub(super) fn advance_in(
         let ground = ServerGround {
             terrain,
             flags: &combat.flags,
+            hulls: &combat.hulls,
             penalty,
         };
         let mobs: Vec<_> = wildlife
@@ -144,13 +147,14 @@ pub(super) fn advance_in(
             .filter(|(_, pose)| pose_in_sim(sim, pose))
             .collect();
         for (id, pose) in combat.host.step_knockback(now, &mobs, &ground) {
-            wildlife.set_pose(id, pose);
+            wildlife.stride(id, pose);
         }
         return;
     }
     let ground = ServerGround {
         terrain,
         flags: &combat.flags,
+        hulls: &combat.hulls,
         penalty,
     };
     // 刷怪对象按序号在在线玩家里轮流，只有一名玩家时与单机一致。
@@ -184,7 +188,10 @@ pub(super) fn advance_in(
         .filter(|(id, _)| !combat.passive.contains(id))
         .map(|&(id, f)| Target {
             key: id.0,
-            pos_mm: [(f[0] * 1_000.0) as i64, (f[2] * 1_000.0) as i64],
+            pos_mm: [
+                (f64::from(f[0]) * 1_000.0) as i64,
+                (f64::from(f[2]) * 1_000.0) as i64,
+            ],
             eye_y_mm: ((f[1] + EYE_HEIGHT) * 1_000.0) as i64,
         })
         .collect();
@@ -198,7 +205,7 @@ pub(super) fn advance_in(
         wildlife.freeze(id);
     }
     for (id, pose) in out.strolls.into_iter().chain(out.poses) {
-        wildlife.set_pose(id, pose);
+        wildlife.stride(id, pose);
     }
     combat.sites.note_broken(&out.broken);
     // 自爆的震荡者从生物台账拿掉；被震开的生物位姿已在 poses 里。

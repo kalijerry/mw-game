@@ -20,7 +20,7 @@ const REFRESH_MS: f32 = 1000.0;
 #[derive(Default)]
 pub(super) struct MachineSync {
     /// 已经问过服务端、等着开窗的机器。
-    awaiting: Option<BlockPos>,
+    pub(super) awaiting: Option<BlockPos>,
     /// 窗口里发过命令，等命令落定后重新取一次服务端内容。
     pub(super) dirty: bool,
     /// 距上次刷新过去的毫秒。
@@ -152,6 +152,8 @@ impl Play {
             }
         }
         // 面件设置只给面件窗口用；别的窗口看附在后面的原内容。
+        // 储能柜只有信息卡内容，没有窗口。
+        let data = data.filter(|d| !mw_play::is_storage_card(d));
         let data = data.and_then(|d| match mw_play::PipeWindow::split_covers(&d) {
             Ok((_, inner)) => (!inner.is_empty()).then(|| inner.to_vec()),
             Err(_) => Some(d),

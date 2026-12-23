@@ -35,17 +35,18 @@ fn craft_once(
 }
 
 /// 纯沙盒存档应有的全部状态域：底座自己的，不含任何工厂或库网域。
-const BASE_DOMAINS: [&str; 11] = [
+const BASE_DOMAINS: [&str; 12] = [
     "actor_clock",
     "actor_names",
     "actors",
     "base_blast",
-    "base_physics",
+    "base_voxel_sim",
     "chests",
     "drops",
     "environment",
     "furnaces",
     "host-item-order",
+    "load_tickets",
     "runtime_local",
 ];
 

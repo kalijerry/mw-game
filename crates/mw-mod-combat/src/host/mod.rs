@@ -3,6 +3,7 @@
 //! 两边只负责把结果写回各自的世界：生物位姿、掉落与玩家伤害。刷怪判定、骰序、追击与伤害公式只有这一份。
 
 mod ai;
+mod arrows;
 mod blinker;
 mod burst;
 mod data;
@@ -18,6 +19,8 @@ mod spawn;
 mod steps;
 #[cfg(test)]
 mod tests;
+#[cfg(test)]
+mod tests_arrows;
 #[cfg(test)]
 mod tests_blinker;
 #[cfg(test)]
@@ -38,6 +41,10 @@ mod tests_knockback;
 mod tests_sites;
 
 pub use ai::{AiOutput, MobHit, Target};
+pub use arrows::{
+    arrow_item, arrow_of, launcher_of, shot_target, Arrow, Flight, Volley, ARROW_ITEMS, ARROW_KIND,
+    ARROW_SPEC, BOW_ITEM, CROSSBOW_ITEM,
+};
 pub use burst::Burst;
 pub use data::*;
 pub use despawn::{
@@ -49,6 +56,8 @@ pub use ground::{
     line_clear, open_above, sky_penalty, standable_feet, Cell, Ground, NIGHT_SKY_PENALTY,
 };
 pub use hound::{Feed, HoundBark, HoundOutput};
+pub use knockback::Swing;
+pub use mw_combat::projectile::{ArrowTier, Launcher, ShotEnd, ShotTarget, CROSSBOW_LOAD_MS};
 pub use mw_combat::tools_hostile_fauna_later::{Bark, Compass, HOUND_MIN_STAGE};
 pub use mw_combat::{
     blast_impulse, melee_impulse, KnockbackProfile, DEFAULT_WEAPON_KNOCKBACK, KNOCKBACK_STEP_MS,

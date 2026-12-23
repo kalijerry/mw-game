@@ -5,7 +5,7 @@ mod hall_kit;
 use hall_kit::Hall;
 use mw_machine::Machine;
 use mw_mod_plant::Stall;
-use mw_world::BlockPos;
+use mw_world::{coord, BlockPos};
 
 const TERMINAL: BlockPos = BlockPos::new(12, 2, 8);
 const IN: BlockPos = BlockPos::new(1, 2, 3);
@@ -38,7 +38,7 @@ fn build(hall: &mut Hall) {
     hall.put(BlockPos::new(19, 2, 2), "creative_source");
     hall.put(TERMINAL, "plant_terminal_steel");
     for ([x, y, z], device) in DEVICES {
-        hall.put(BlockPos::new(x, y, z), device);
+        hall.put(BlockPos::new(coord(x), coord(y), coord(z)), device);
     }
     hall.flush();
 }

@@ -4,7 +4,7 @@ use crate::client::Plant;
 use crate::kind::Kind;
 use crate::site::PowerPlantSite;
 use crate::status::{PlantStatus, Stall};
-use mw_world::{BlockId, BlockPos};
+use mw_world::{delta, BlockId, BlockPos, Coord};
 use std::collections::BTreeMap;
 
 /// 控制台方块。
@@ -76,7 +76,7 @@ impl Meter {
 }
 
 pub(crate) fn near(a: BlockPos, b: BlockPos) -> bool {
-    let close = |p: i32, q: i32| p.abs_diff(q) <= STATION_RADIUS.unsigned_abs();
+    let close = |p: Coord, q: Coord| delta(p, q).unsigned_abs() <= STATION_RADIUS.unsigned_abs();
     close(a.x, b.x) && close(a.y, b.y) && close(a.z, b.z)
 }
 

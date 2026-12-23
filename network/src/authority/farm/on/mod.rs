@@ -17,6 +17,7 @@ mod step;
 
 use crate::authority::block_table::BlockTable;
 use anyhow::{Context, Result};
+use mw_coord::Coord;
 use mw_items::ItemRegistry;
 use mw_mod_farm::host::{FarmHost, FARM_PLOTS_DOMAIN};
 use mw_runtime::{PackPlan, StateStore};
@@ -39,11 +40,11 @@ pub(in crate::authority) struct FarmServer {
     opaque: Vec<bool>,
     /// 按存档方块编号：发光等级（0~15）。
     emission: Vec<u8>,
-    /// 耕地与阶段 1 到 4 的存档方块编号。
-    ids: [u32; 5],
+    /// 耕地的存档方块编号。
+    farmland: u32,
     last_ms: u64,
     seen: BTreeSet<ChunkPos>,
-    revs: BTreeMap<[i32; 3], u64>,
+    revs: BTreeMap<[Coord; 3], u64>,
     last_op: u64,
 }
 
@@ -97,14 +98,14 @@ impl FarmServer {
                 .map(|i| i as u32)
                 .with_context(|| format!("存档方块表缺少 {name}"))
         };
-        let mut ids = [0; 5];
-        ids[0] = id(mw_mod_farm::host::FARMLAND_BLOCK)?;
-        for (slot, name) in ids[1..]
-            .iter_mut()
-            .zip(mw_mod_farm::host::CROP_STAGE_BLOCKS)
-        {
-            *slot = id(name)?;
+        // 作物阶段方块按名字现查，开服时先确认都在存档方块表里。
+        for name in mw_mod_farm::host::crop_blocks() {
+            id(name)?;
         }
+        id(mw_mod_farm::host::CROP_STICK_BLOCK)?;
+        id(mw_mod_farm::host::BERRY_BUSH_PICKED)?;
+        id(mw_mod_farm::host::FIBER_GRASS_CUT)?;
+        let farmland = id(mw_mod_farm::host::FARMLAND_BLOCK)?;
         Ok(Some(Self {
             host,
             pending: None,
@@ -113,7 +114,7 @@ impl FarmServer {
             water: grid::water_table(block_names)?,
             opaque: grid::opaque_table(block_names)?,
             emission: grid::emission_table(block_names)?,
-            ids,
+            farmland,
             last_ms: now,
             seen: BTreeSet::new(),
             revs: BTreeMap::new(),

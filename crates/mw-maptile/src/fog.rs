@@ -1,6 +1,7 @@
 //! Explored-chunk bitmap per team and dimension, and tile masking.
 use crate::palette::UNKNOWN;
 use crate::tile::{DecodeError, Tile, TILE};
+use mw_coord::{coord, delta, Coord};
 use std::collections::BTreeMap;
 
 /// Blocks per chunk side.
@@ -9,16 +10,18 @@ const PAGE: i32 = 16; // chunks per page side
 const MAGIC: [u8; 2] = *b"FG";
 
 /// Which chunks a team has visited. Paged 16 x 16 chunks (256 bits) so saves
-/// can store and load one region at a time.
+/// can store and load one region at a time. A page index is 1/256 of a block
+/// coordinate, so it fits an `i32` everywhere in the world.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct FogMap {
     pages: BTreeMap<(i32, i32), [u64; 4]>,
 }
 
-fn slot(cx: i32, cz: i32) -> ((i32, i32), usize) {
-    let (px, pz) = (cx.div_euclid(PAGE), cz.div_euclid(PAGE));
-    let (lx, lz) = (cx.rem_euclid(PAGE) as usize, cz.rem_euclid(PAGE) as usize);
-    ((px, pz), lz * PAGE as usize + lx)
+fn slot(cx: Coord, cz: Coord) -> ((i32, i32), usize) {
+    let page = |c: Coord| delta(c.div_euclid(coord(PAGE)), 0);
+    let within = |c: Coord| c.rem_euclid(coord(PAGE)) as usize;
+    let bit = within(cz) * PAGE as usize + within(cx);
+    ((page(cx), page(cz)), bit)
 }
 
 impl FogMap {
@@ -27,7 +30,7 @@ impl FogMap {
         Self::default()
     }
     /// Marks a chunk explored. Returns true if it was new.
-    pub fn explore(&mut self, cx: i32, cz: i32) -> bool {
+    pub fn explore(&mut self, cx: Coord, cz: Coord) -> bool {
         let (page, bit) = slot(cx, cz);
         let w = &mut self.pages.entry(page).or_default()[bit / 64];
         let fresh = *w & (1 << (bit % 64)) == 0;
@@ -35,7 +38,7 @@ impl FogMap {
         fresh
     }
     /// True if the chunk has been explored.
-    pub fn is_explored(&self, cx: i32, cz: i32) -> bool {
+    pub fn is_explored(&self, cx: Coord, cz: Coord) -> bool {
         let (page, bit) = slot(cx, cz);
         self.pages
             .get(&page)
@@ -85,13 +88,15 @@ impl FogMap {
 /// terrain for unexplored ground. Coarser levels blank cells covering no
 /// explored chunk at all.
 pub fn mask_unexplored(tile: &mut Tile, fog: &FogMap) {
-    let span = 1i32 << tile.level; // blocks per cell
-    let (ox, oz) = (tile.tx * TILE as i32 * span, tile.tz * TILE as i32 * span);
+    let span = coord(1 << tile.level); // blocks per cell
+    let chunk = coord(CHUNK);
+    let side = TILE as Coord * span;
+    let (ox, oz) = (coord(tile.tx) * side, coord(tile.tz) * side);
     for cz in 0..TILE {
         for cx in 0..TILE {
-            let (x0, z0) = (ox + cx as i32 * span, oz + cz as i32 * span);
-            let seen = (x0.div_euclid(CHUNK)..=(x0 + span - 1).div_euclid(CHUNK)).any(|a| {
-                (z0.div_euclid(CHUNK)..=(z0 + span - 1).div_euclid(CHUNK))
+            let (x0, z0) = (ox + cx as Coord * span, oz + cz as Coord * span);
+            let seen = (x0.div_euclid(chunk)..=(x0 + span - 1).div_euclid(chunk)).any(|a| {
+                (z0.div_euclid(chunk)..=(z0 + span - 1).div_euclid(chunk))
                     .any(|b| fog.is_explored(a, b))
             });
             if !seen {

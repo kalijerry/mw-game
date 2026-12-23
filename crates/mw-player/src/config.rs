@@ -52,6 +52,8 @@ pub struct PlayerConfig {
     pub speed_scale: f32,
     /// 装备给地面与游泳移动的倍率（疾行腰带），宿主每帧按穿戴写入。
     pub gear_scale: f32,
+    /// 挖掘速度倍率（菜肴增益），宿主每帧写入。
+    pub mine_scale: f32,
     /// 滑翔时的（下落，水平）速度，格每秒；宿主每帧按手持物品写入，`None` 为不滑翔。
     pub glide: Option<(f32, f32)>,
     // 水平速度与加速度
@@ -140,6 +142,7 @@ impl Default for PlayerConfig {
             step_height: 0.6,
             speed_scale: 1.0,
             gear_scale: 1.0,
+            mine_scale: 1.0,
             glide: None,
             walk_speed: 4.3,
             sprint_speed: 5.6,

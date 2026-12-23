@@ -5,6 +5,7 @@
 use super::journal::Delta;
 use super::Decks;
 use anyhow::{anyhow, ensure, Context, Result};
+use mw_coord::{delta, Coord};
 use mw_forge_ring::{decode_owner, furnish, wrap};
 use mw_motion::Time;
 use mw_ring::{Cell, PlaceCheck, RingShape};
@@ -54,11 +55,11 @@ impl Decks {
         key: SpaceKey,
         at: [f64; 3],
         now_ms: u64,
-    ) -> Option<[i32; 3]> {
+    ) -> Option<[Coord; 3]> {
         let now = Time::from_ms(i64::try_from(now_ms).ok()?);
         let shape = ring_shape_of(self.spaces.get(key)?);
         let placed = self.rings.get(&key)?.placed_for(shape, now)?;
-        Some(placed.point_out(at).map(|v| v.floor() as i32))
+        Some(placed.point_out(at).map(|v| v.floor() as Coord))
     }
 
     /// 一座环现在的修订。
@@ -125,6 +126,8 @@ impl Decks {
             if self.logged.insert(key) {
                 out.push(Delta::Ring(key, space.note().to_vec()));
             }
+            let spots = changes.iter().map(|change| change.pos);
+            self.running.touch_cells(key, spots);
             let log = self.ring_logs.entry(key).or_default();
             log.revision += 1;
             let revision = log.revision;
@@ -140,6 +143,7 @@ impl Decks {
     /// 忘掉一座环。
     pub(super) fn forget_ring(&mut self, key: SpaceKey) {
         self.spaces.remove(key);
+        self.running.touch(key);
         self.rings.remove(&key);
         self.owners.remove(&key);
         self.packed.remove(&key);
@@ -184,32 +188,26 @@ impl Decks {
     }
 }
 
+/// 空间里的格子换成环上的写法。环比 32 位小得多，圈外的格子收在边上，规则都会拒绝。
+pub(in crate::authority) fn ring_cell(at: BlockPos) -> Cell {
+    let [u, h, s] = [at.x, at.y, at.z].map(|v| delta(v, 0));
+    Cell { u, h, s }
+}
+
 /// 这一格能不能挖放（按本环实际尺寸判断）：圆弧边缘和表皮底下的骨架不行。
 pub(in crate::authority) fn editable_in(space: &Space, at: BlockPos) -> bool {
-    ring_shape_of(space).buildable(Cell {
-        u: at.x,
-        h: at.y,
-        s: at.z,
-    })
+    ring_shape_of(space).buildable(ring_cell(at))
 }
 
 /// 这一格能不能挖放（标准尺寸）：圆弧边缘和表皮底下的骨架不行。
 #[cfg(test)]
 pub(in crate::authority) fn editable(at: BlockPos) -> bool {
-    RingShape::standard().buildable(Cell {
-        u: at.x,
-        h: at.y,
-        s: at.z,
-    })
+    RingShape::standard().buildable(ring_cell(at))
 }
 
 /// 校验能否在大环指定格放置新方块（按本环实际尺寸判断内甲板限高）。
 pub(in crate::authority) fn check_place(space: &Space, at: BlockPos) -> PlaceCheck {
-    ring_shape_of(space).check_place(Cell {
-        u: at.x,
-        h: at.y,
-        s: at.z,
-    })
+    ring_shape_of(space).check_place(ring_cell(at))
 }
 
 /// 拒绝超出内甲板限高的放置，并在报错中给出本环上限。
@@ -221,9 +219,9 @@ pub(in crate::authority) fn ensure_placeable(space: &Space, at: BlockPos) -> Res
 }
 
 /// 绕圈的格子有许多种写法，换成离 `feet` 最近的那种（按本环实际尺寸）。
-pub(in crate::authority) fn near_in(space: &Space, pos: [i32; 3], feet: [f32; 3]) -> [i32; 3] {
-    let mid = pos.map(|v| f64::from(v) + 0.5);
+pub(in crate::authority) fn near_in(space: &Space, pos: [Coord; 3], feet: [f32; 3]) -> [Coord; 3] {
+    let mid = pos.map(|v| v as f64 + 0.5);
     let grid = Grid::Ring(ring_shape_of(space));
     grid.near(mid, feet.map(f64::from))
-        .map(|v| v.floor() as i32)
+        .map(|v| v.floor() as Coord)
 }

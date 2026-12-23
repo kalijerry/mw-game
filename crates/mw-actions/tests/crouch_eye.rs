@@ -9,6 +9,7 @@ use mw_mod_player::{PlayerCore, PlayerRead, PlayersState, Pose};
 use mw_mod_terrain::{BreakSpec, TerrainRead};
 use mw_runtime::action::{OpenGate, Reject};
 use mw_world::BlockId;
+use mw_world::Coord;
 use std::sync::Arc;
 
 const PLAYER: u64 = 1;
@@ -43,11 +44,11 @@ impl PlayerRead for CrouchView {
 struct EmptyTerrain;
 
 impl TerrainRead for EmptyTerrain {
-    fn block(&self, _: [i32; 3]) -> Option<BlockId> {
+    fn block(&self, _: [Coord; 3]) -> Option<BlockId> {
         None
     }
 
-    fn chunk_rev(&self, _: [i32; 3]) -> Option<u64> {
+    fn chunk_rev(&self, _: [Coord; 3]) -> Option<u64> {
         None
     }
 
@@ -55,7 +56,7 @@ impl TerrainRead for EmptyTerrain {
         None
     }
 
-    fn solid(&self, _: [i32; 3]) -> bool {
+    fn solid(&self, _: [Coord; 3]) -> bool {
         false
     }
 

@@ -43,7 +43,10 @@ fn surface_of(i: In, world: vec3<f32>, normal: vec3<f32>) -> Solid {
 }
 
 @vertex fn solid_vs(i: In, @builtin(instance_index) inst: u32) -> Solid {
-    return surface_of(i, placed(i, inst), face_normal(i, inst));
+    var o = surface_of(i, placed(i, inst), face_normal(i, inst));
+    // 树冠只画外壳：夹在树叶之间的面一层层堵着，远处的树就成了实心的。
+    if (o.flags & 38u) == INNER_LEAF && shell_only(inst) { o.clip = vec4(2., 2., 2., 1.); }
+    return o;
 }
 
 @vertex fn part_solid_vs(i: In, m: Part) -> Solid {
@@ -98,6 +101,8 @@ fn solid_layers(i: Solid) -> Layers {
     var steep = 0.;
     // 一个像素盖住不止一个画上去的像素时也变平，不然缝会断成一截截虚线。
     let drawn = f32(textureDimensions(surfaces, drawn_level(i.tile)).x) * max(length(ux), length(uy));
+    // 斜着看的面只在一个方向上变密，取疏的那个方向，就只随距离变。
+    let facing = f32(textureDimensions(surfaces, drawn_level(i.tile)).x) * min(length(ux), length(uy));
     let shrink = (1. - smoothstep(RELIEF_NEAR, RELIEF_FAR, away)) * (1. - smoothstep(0.7, 1.7, drawn));
     // 缩小的掉落物和模型只用法线：凹凸的深浅按整格大小的贴图算。
     let whole = abs(dot(f.u, f.u) - 1.) < 0.1 && abs(dot(f.v, f.v) - 1.) < 0.1;
@@ -110,8 +115,7 @@ fn solid_layers(i: Solid) -> Layers {
         steep = smoothstep(0.006, 0.022, hit.rise);
         sun = mix(1., relief_sun(hit, to_tile(f, g.sun.xyz), i.tile, shrink), smoothstep(0.004, 0.02, deep));
     }
-    let tex = tile_grad(uv, i.tile, ux * exp2(g.range.w), uy * exp2(g.range.w));
-    if tex.a < 0.5 { discard; }
+    var tex = tile_grad(uv, i.tile, ux * exp2(g.range.w), uy * exp2(g.range.w));
     let skin = surface_grad(uv, i.tile, ux, uy);
     let fine = detail_grad(uv, i.tile, ux, uy);
 
@@ -119,7 +123,11 @@ fn solid_layers(i: Solid) -> Layers {
     var flat_n = i.normal;
     let sunk = below_tip(i.flags, i.uv);
     let canopy = thinness(fine.z) > 0. && in_canopy(i, slant, sunk);
-    if canopy && !slant && far_gap(i.at, i.normal, drawn, f32(textureDimensions(surfaces, drawn_level(i.tile)).x)) { discard; }
+    if tex.a < 0.5 {
+        if !canopy || slant || !plugged(facing) { discard; }
+        tex = tile_grad(uv, i.tile, vec2(1., 0.), vec2(0., 1.)) * 0.6;
+    }
+    if canopy && !slant && far_gap(i.at, i.normal, facing, max(length(ux), length(uy))) { discard; }
     if slant {
         var out = normalize(flat_out);
         if dot(out, to) > 0. { out = -out; }
@@ -275,25 +283,4 @@ fn soft_noise(p: Lattice) -> f32 {
     let k = p.cell;
     return mix(mix(cell_hash(k), cell_hash(k + vec2(1, 0)), s.x),
         mix(cell_hash(k + vec2(0, 1)), cell_hash(k + vec2(1, 1)), s.x), s.y);
-}
-
-// 草、花和叶簇的影子：别的方块已经画过，这里挪到画面外；按贴图镂空，影子才是草叶的形状。
-struct Plant {
-    @builtin(position) clip: vec4<f32>,
-    @location(0) uv: vec2<f32>,
-    @location(1) @interpolate(flat) tile: u32,
-}
-
-@vertex fn plant_shadow_vs(i: In, @builtin(instance_index) inst: u32) -> Plant {
-    let flags = i.a.w >> 2u;
-    var o: Plant;
-    o.clip = select(vec4(2., 2., 2., 1.), g.light_vp * vec4(settled(i.pos + origins[inst].xyz), 1.), (flags & CARD) == CARD);
-    o.uv = vec2(f32(i.a.y), f32(i.a.z));
-    if (flags & FINE_UV) != 0u { o.uv /= 32.; }
-    o.tile = i.l.x | (i.l.y << 8u);
-    return o;
-}
-
-@fragment fn plant_shadow_fs(i: Plant) {
-    if tile_alpha(i.uv, i.tile) < 0.5 { discard; }
 }

@@ -165,7 +165,7 @@ fn shard_plan_matches_all_catalog_non_skip_owned_ids() {
                 .filter(|e| e.kind == "block")
                 .map(|e| e.id),
         )
-        // 同频箱、篝火、灯笼、钨矿、饲槽与畜栏已有方块，目录因此记为已存在，分片计划仍列出它们。
+        // 同频箱、篝火、灯笼、钨矿、饲槽、畜栏、生物探测器与指示灯已有方块，蒸笼与冰盒已有物品，目录因此记为已存在，分片计划仍列出它们。
         .chain(
             [
                 "base:freq_chest",
@@ -174,6 +174,10 @@ fn shard_plan_matches_all_catalog_non_skip_owned_ids() {
                 "base:ore_tungsten",
                 "base:trough",
                 "base:pen_fence",
+                "base:cookware_icebox",
+                "base:cookware_steamer",
+                "base:mob_sensor",
+                "base:indicator_lamp",
             ]
             .map(str::to_owned),
         )

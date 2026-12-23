@@ -84,7 +84,7 @@ impl Racked {
                 slots: totals.slots,
             };
             for i in 0..view.height {
-                let cell = BlockPos::new(view.base.x, view.base.y + i as i32, view.base.z);
+                let cell = view.base.offset([0, i as i32, 0]);
                 out.insert(cell, (view.base, supply));
             }
         }

@@ -1,6 +1,7 @@
 //! 客户端合并规则测试：乱序、往返、位置倒退。
 
 use super::*;
+use mw_coord::coord;
 use mw_wire::WireActorDelta as D;
 use mw_world::ChunkPos;
 use std::collections::BTreeMap;
@@ -12,7 +13,7 @@ pub(super) fn spawn(id: u64, x: i32) -> D {
     D::Spawned {
         id,
         kind_slot: 3,
-        pos_mm: [x, 0, 0],
+        pos_mm: [coord(x), 0, 0],
         vel_mm_s: [0; 3],
         yaw_mdeg: 0,
     }
@@ -20,7 +21,7 @@ pub(super) fn spawn(id: u64, x: i32) -> D {
 pub(super) fn moved(id: u64, x: i32) -> D {
     D::Moved {
         id,
-        pos_mm: [x, 0, 0],
+        pos_mm: [coord(x), 0, 0],
         vel_mm_s: [0; 3],
         yaw_mdeg: 0,
     }

@@ -173,9 +173,11 @@ fn journal_deltas_rebuild_the_same_ledger() {
         &items,
     )
     .unwrap();
-    // 电量 8 字节、种类与型号 2 字节、件数 4 字节，16 格每格 20 字节。
+    // 电量 8 字节、种类与型号 2 字节、件数 4 字节，16 格每格是位置加前后两个方块编号。
     let ran = live.delta(Some(1));
-    assert_eq!(ran.len(), 8 + 2 + 4 + 16 * 20);
+    let mut place = Vec::new();
+    mw_runtime::put3(&mut place, BOX[0]);
+    assert_eq!(ran.len(), 8 + 2 + 4 + 16 * (place.len() + 8));
     replayed.redo(&ran, 0).unwrap();
     assert_eq!(replayed.encode(), live.encode());
     live.undo(false, &mut world, &mut inv, &items).unwrap();

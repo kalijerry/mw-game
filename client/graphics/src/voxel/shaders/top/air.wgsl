@@ -6,13 +6,13 @@
 const AIR_STEPS = 24;
 // 天空那边低处的雾算到这么远。
 const AIR_REACH = 1500.;
-// 一直照亮、一直走到天边时，光柱那个积分有多大。
-const AIR_SHAFT_SPAN = 305.;
-// 光柱从这么远开始算（30 到 120 格渐显的中点），再往远每走这么多格淡到约三分之一。
+// 雨幕从地面起多厚，平着看最多隔着多少格。
+const CURTAIN = vec2(60., 420.);
+const AIR_SHAFT_SPAN = 305.; // 一直照亮、一直走到天边时，光柱那个积分有多大
+// 光柱从这么远开始算（30 到 120 格渐显的中点）。
 const AIR_SHAFT_NEAR = 75.;
-const AIR_SHAFT_FADE = 380.;
-// 光柱多快亮到顶。
-const SHAFT_GAIN = 3.;
+const AIR_SHAFT_FADE = 380.; // 再往远每走这么多格淡到约三分之一
+const SHAFT_GAIN = 3.; // 光柱多快亮到顶
 
 // 光照到空气里的 `p` 了吗。只取一次，靠步数和放大抹匀。
 fn air_sunlit(p: vec3<f32>) -> f32 {
@@ -80,14 +80,6 @@ struct Ray {
     thin: f32, // 低处的雾留几成，近处的雨雾薄
 }
 
-// 清晨和雨天贴着水面和谷底的雾一团浓一团淡，`p` 是视线尽头。平均仍是 1。
-fn drifts(p: vec2<f32>, d: f32) -> f32 {
-    let dawn = smoothstep(0.002, 0.006, day.haze.x) * (1. - day.cloud.w) * (1. - day.haze.z) * day.haze.w * smoothstep(40., 140., d);
-    let part = max(dawn, day.cloud.w * (1. - under_clouds()) * smoothstep(80., 220., d));
-    if part <= 0. { return 1.; }
-    return mix(1., 0.45 + 1.1 * smoothstep(0.3, 0.7, flat_grain(GRAIN_SLIT, p, 0.3).r), part);
-}
-
 // 大环在这么多倍远的地方才融进天空，与 `RingBend::CLEAR` 相同。
 const LOFTY_CLEAR = 4.;
 
@@ -108,10 +100,15 @@ fn air_way(to: vec3<f32>, far: f32) -> Ray {
     // 傍晚的尘霾也一样，近处的暗部才压得住；清晨的雾贴着地面，近处也有。
     let dusk = under_clouds() * (1. - smoothstep(0., 0.0015, day.haze.x) * (1. - day.haze.z)) * day.haze.w;
     // 太阳低的阴天朝着光看，近处的雾也亮得看得见，漫过树的边缘。
-    let toward = 1.6 * day.cloud.w * under_clouds() * smoothstep(0.75, 1., dot(to, g.sun.xyz) / d) * smoothstep(4., 30., d);
+    let toward = 1.1 * day.cloud.w * under_clouds() * smoothstep(0.75, 1., dot(to, g.sun.xyz) / d) * smoothstep(4., 30., d);
     let near = mix(1., smoothstep(0., mix(260., 160., day.cloud.w), d), max(0.85 * day.cloud.w, 0.95 * dusk)) + toward * (1. - open);
-    // 天空的颜色里已含整层空气，只补低处的雾。
-    return Ray(to / d, mix(min(d, g.range.y * far), AIR_REACH, open), day.mist.x * near * (1. - open) * high, open, near * high * mix(drifts(g.eye_time.xz + to.xz, d), 1., open));
+    // 天空的颜色里已含整层空气，只补低处的雾。云洞下的雨例外：天边也隔着雨幕，不补的话远山比背后的乌云还亮。
+    let rise = max(to.y / d, 0.);
+    let curtain = day.cloud.w * (1. - under_clouds()) * min(CURTAIN.x / max(rise * AIR_REACH, 1.), CURTAIN.y / AIR_REACH) * (1. - smoothstep(0.12, 0.34, rise));
+    // 雨幕也跟着一阵浓一阵淡，山谷里才有一团团的雾，不是均匀的罩子。
+    let patchy = mix(drifts(g.eye_time.xz + to.xz, d), 1., open);
+    let even = day.mist.x * near * mix(1., curtain, open) * high * mix(1., patchy, 0.7 * day.cloud.w);
+    return Ray(to / d, mix(min(d, g.range.y * far), AIR_REACH, open), even, open, near * high * patchy);
 }
 
 // 从高度 `low` 出发走完这条光线，背后的东西还剩多少。
@@ -136,18 +133,22 @@ struct AirGlow {
 
 // 云影里的空气靠细缝还能照到几成。
 const CLOUD_LEAK = 0.28;
-
 // 光柱落在地面景物前面时另乘的颜色。
 const VALLEY_SHAFT = vec3(1.5, 1.15, 0.9);
-
 // 晨霾比照着它的日光暗这么多，树影和远坡才分得出层次。
 const MORNING_DIM = 0.42;
-
+// 清晨的霭是灰白的，黄的只有直射光：把日光染出来的暖色拉回来。
+const MORNING_PALE = vec3(0.90, 1.09, 1.30);
+// 金色的傍晚，山前面的雾比天边暗这么多，远山一层层是暗金的剪影，不是一片亮黄。
+const DUSK_VEIL = 0.28;
+// 晨雾里近处也隔着薄薄一层：最多盖住几成，走出多少格就盖足。
+const NEAR_MIST = vec2(0.23, 14.);
 // 太阳低的阴天，雾另外亮这么多。
 const LOW_MIST = 0.4;
-
+// 云洞下的山谷里，雾比天边的乌云亮这么多。
+const VALLEY_MIST = 0.9;
 // 天边烧红时低空的霾另乘的颜色：日光斜穿厚厚的尘，只剩红光，也比上面的云暗。
-const RUDDY_HAZE = vec3(0.78, 0.54, 0.42);
+const RUDDY_HAZE = vec3(0.76, 0.44, 0.27);
 
 // 只留亮度，换成微微偏暖的白。
 fn milk(c: vec3<f32>, part: f32) -> vec3<f32> {
@@ -166,19 +167,20 @@ fn air_glow(dir: vec3<f32>, sky: f32, open: f32) -> AirGlow {
     // 厚云底下的雾不会比云亮。太阳低时日光从云底下斜穿过来，朝太阳那边的雾亮成一片。
     // 清早和傍晚的阴天，天边一圈雾比头顶的云亮。
     let low = 1. - smoothstep(0.36, 0.58, g.sun.y);
-    let lit = mix(1.15 + LOW_MIST * low, 1.9 + LOW_MIST * low, under_clouds() * smoothstep(0.3, 1., c));
+    let lit = mix(1.15 + LOW_MIST * low + VALLEY_MIST * (1. - under_clouds()) * (1. - smoothstep(0., 0.35, open)), 1.9 + LOW_MIST * low, under_clouds() * smoothstep(0.3, 1., c));
     // 雨雾里的光弹了许多次，比云的青灰更中性；天空那边仍是云的颜色。
     let veil = overcast_tint();
-    let milky = max(0.5 * day.cloud.w * (1. - open), 0.75 * warm);
-    let calm = mix(1., MORNING_DIM, warm);
+    let milky = max(mix(0.75, 0.5, under_clouds()) * day.cloud.w * (1. - open * mix(smoothstep(0.05, 0.25, dir.y), smoothstep(-0.02, 0.14, dir.y), under_clouds())), 0.75 * warm);
+    let calm = mix(1., MORNING_DIM, warm) * mix(1., DUSK_VEIL, golden() * (1. - open));
     let ruddy = mix(vec3(1.), RUDDY_HAZE, burning());
     let tone = sky * calm * mix(vec3(1.), lit * veil, day.cloud.w) * ruddy;
+    let cool = mix(vec3(1.), MORNING_PALE, warm * (1. - max(burning(), golden())));
     // 山影里只剩那一侧天空的平均亮度，太阳周围最亮的那一块不算。
     let side = min(sky_on(normalize(vec3(dir.x, max(dir.y, 0.3), dir.z))), ahead);
     // 对着光看雾最亮。
     let phase = 0.25 * mix(lobe(c, -0.1), min(lobe(c, 0.76), mix(mix(3.5, 2., day.haze.z), 14., day.cloud.w)), 0.55);
-    return AirGlow(milk(mix(level, ahead, 0.6) * tone, milky), milk(mix(level, side, 0.6) * tone, milky),
-        through_grey(day.main_light.rgb) * ruddy * phase * calm * mix(0.4, 1., day.haze.w));
+    return AirGlow(milk(mix(level, ahead, 0.6) * tone, milky) * cool, milk(mix(level, side, 0.6) * tone, milky) * cool,
+        through_grey(day.main_light.rgb) * mix(vec3(1.), cool, 0.6) * ruddy * phase * calm * mix(0.4, 1., day.haze.w));
 }
 
 // 这条视线上的雾平均有多亮；阴天另把光柱照到这一段的几成放在 a 里，成像留到放大之后再算：
@@ -238,8 +240,8 @@ fn rain_shafts(ray: Ray, lit: f32) -> f32 {
     let fall = min(ray.reach, max(CLOUD_LOW - g.eye_time.y, 1.) / max(dir.y, 0.02));
     // 再按这一段占整条光柱多少打折：山谷前面有光柱，近处的东西挡在光柱中间时，也不会比它背后的雾还亮。
     let spanned = AIR_SHAFT_FADE * (exp(-AIR_SHAFT_NEAR / AIR_SHAFT_FADE) - exp(-max(ray.reach, AIR_SHAFT_NEAR) / AIR_SHAFT_FADE));
-    // 整片都照到的地方收住，不亮成一堵白墙。
-    let lean = max(lit - 0.12, 0.);
+    // 整片都照到的地方收住，不亮成一堵白墙；近处山谷前面的光柱之间也飘着雨雾，不会黑成一道竖条。
+    let lean = max(mix(lit, max(lit, 0.3), 1. - smoothstep(140., 300., ray.reach)) - 0.12, 0.);
     let rain = day.cloud.w * (1. - exp(-0.0016 * fall)) * (1. - exp(-SHAFT_GAIN * lean)) * sqrt(min(spanned / AIR_SHAFT_SPAN, 1.));
     // 雨滴比雾更散，侧着看也亮。往高处渐隐，不把云冲白。
     let wet_phase = 0.30 * mix(1.2, min(lobe(dot(dir, g.sun.xyz), 0.65), 8.), 0.6);
@@ -271,8 +273,10 @@ fn rain_shafts(ray: Ray, lit: f32) -> f32 {
     }
     let to = from_eye(at.xy / vec2<f32>(textureDimensions(depth_map)), depth);
     let ray = air_ray(to, p);
-    let clear = air_clear(ray, g.eye_time.y);
     let air = sum / weight;
+    let dewy = smoothstep(0., 0.005, day.haze.x) * (1. - day.cloud.w) * (1. - max(burning(), golden()));
+    let veiled = select(NEAR_MIST.x, 0., depth >= 1.) * dewy * (1. - exp(-here / NEAR_MIST.y));
+    let clear = air_clear(ray, g.eye_time.y) * (1. - veiled);
     // 云洞漏下的光柱落在山谷前面时发白，比背后的天暖；衬着云时仍是云的颜色。
     let shaft = through_grey(day.main_light.rgb) * mix(VALLEY_SHAFT, vec3(1.), ray.open);
     let mist = air.rgb * (1. - clear) + shaft * rain_shafts(ray, air.a);

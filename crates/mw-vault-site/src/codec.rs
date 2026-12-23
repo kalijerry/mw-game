@@ -1,6 +1,7 @@
 //! 盘架状态的字节编码。物品按名称存，增删物品不会让旧存档错位；
 //! 名称查不到的物品读档时丢弃并计数，不让整个存档失败。
 
+use mw_coord::{put3, take3};
 use mw_vault::media::{Limits, Medium, Store};
 use mw_vault::Key;
 use mw_world::BlockPos;
@@ -158,9 +159,7 @@ impl Racks {
         let mut o = Out(vec![VERSION]);
         o.u32(self.raw().len() as u32);
         for (pos, slots) in self.raw() {
-            for v in [pos.x, pos.y, pos.z] {
-                o.u32(v as u32);
-            }
+            put3(&mut o.0, [pos.x, pos.y, pos.z]);
             write_rack(&mut o, slots, name_of);
         }
         o.0
@@ -179,7 +178,10 @@ impl Racks {
         let mut dropped = 0;
         let mut fresh = Racks::new();
         for _ in 0..i.u32()? {
-            let pos = BlockPos::new(i.u32()? as i32, i.u32()? as i32, i.u32()? as i32);
+            let Ok([x, y, z]) = take3(&mut i.0) else {
+                return Err("数据被截断".into());
+            };
+            let pos = BlockPos::new(x, y, z);
             read_rack(&mut i, pos, &mut fresh, key_of, &mut dropped)?;
         }
         *self = fresh;

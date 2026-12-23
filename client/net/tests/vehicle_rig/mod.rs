@@ -1,4 +1,6 @@
 //! 载具联机测试的场地：一辆车、两个客户端和按墙钟推进的服务端。
+mod open;
+mod terrain;
 mod trunk;
 
 use glam::{Quat, Vec3};
@@ -8,60 +10,15 @@ use mw_net::{
     VisiblePlayer,
 };
 use mw_network::authority::AuthorityService;
-use mw_play::{default_items, Mode, PackConfig, RemoteCmd, Survival, VoxelGame};
+use mw_play::{default_items, Mode, PackConfig, RemoteActor, RemoteCmd, Survival, VoxelGame};
 use mw_player::{FrameInput, MoveInput};
 use mw_scene::voxel::models::Models;
-use mw_world::{BlockPos, BlockRegistry, Chunk, ChunkPos, Registry};
-use std::collections::BTreeMap;
+use mw_world::BlockPos;
 use std::sync::Arc;
 use std::time::{Duration, Instant};
 
+pub use terrain::{chunks, terrain, CORE, FLOOR};
 pub use trunk::{trunk_bytes, MILL, TRUNK};
-
-pub const FLOOR: i32 = 4;
-pub const CORE: BlockPos = BlockPos { x: 8, y: 7, z: 9 };
-
-pub fn chunks() -> Vec<ChunkPos> {
-    let row = |z| (-1..=1).map(move |x| ChunkPos::new(x, 0, z));
-    (-6..=1).flat_map(row).collect()
-}
-
-/// 石头平地上停着一辆朝北的小车，后半截是能站人的平板。
-pub fn terrain(blocks: &Registry) -> BTreeMap<ChunkPos, Chunk> {
-    let id = |name: &str| blocks.lookup(name).unwrap();
-    let mut all: BTreeMap<ChunkPos, Chunk> = BTreeMap::new();
-    for c in chunks() {
-        let chunk = all.entry(c).or_default();
-        for x in 0..16 {
-            for z in 0..16 {
-                chunk.set(BlockPos::new(x, FLOOR, z).local(), id("base:stone"));
-            }
-        }
-    }
-    let mut put = |d: [i32; 3], block| {
-        let p = CORE.offset(d);
-        all.entry(p.chunk()).or_default().set(p.local(), block);
-    };
-    for x in -1..=1 {
-        for z in -3..=3 {
-            put([x, -1, z], id("base:planks"));
-        }
-    }
-    for x in [-2, 2] {
-        for z in [-3, 3] {
-            put([x, -1, z], id("base:planks"));
-            put([x, -2, z], id("base:vehicle_wheel"));
-        }
-    }
-    put(TRUNK, id("base:chest"));
-    put(MILL, id("base:crusher"));
-    put([0, 0, -2], id("base:vehicle_engine"));
-    put(
-        [0, 0, 0],
-        blocks.variant(id("base:vehicle_core"), 2).unwrap(),
-    );
-    all
-}
 
 pub struct Client {
     pub game: VoxelGame,
@@ -71,6 +28,15 @@ pub struct Client {
     /// 手里的东西。为空时用固定的快捷栏。
     pub bag: Option<(PlayerInv, ItemRegistry)>,
     pub ready: bool,
+    /// 服务端说的小船：编号和位置。
+    pub boats: Vec<(u64, Vec3)>,
+    /// 上一帧走了多少秒。
+    pub dt: f32,
+    /// 服务端对按键的回答，最近一份。
+    pub tells: String,
+    /// 服务端背包的修订号和场景里最近见到的掉落物。
+    pub inventory: u64,
+    pub drop: Option<u64>,
     /// 最近一次右键打开的箱子。
     pub opened: Option<BlockPos>,
     /// 右键的机器，服务端已经答话。这里的服务端不带工厂，内容在服务端自己的测试里核对。
@@ -98,6 +64,11 @@ impl Client {
             corrected: 0,
             bag: None,
             ready: false,
+            boats: Vec::new(),
+            dt: 0.0,
+            tells: String::new(),
+            inventory: 0,
+            drop: None,
             opened: None,
             machine: None,
         }
@@ -105,6 +76,7 @@ impl Client {
 
     /// 和桌面端每帧做的一样：收事件、走一帧、交出位置和命令。
     pub fn frame(&mut self, input: &FrameInput, dt: f32) {
+        self.dt = dt;
         let game = &mut self.game;
         for ev in self.session.poll_events() {
             match ev {
@@ -113,11 +85,39 @@ impl Client {
                     pos,
                     revision,
                     chunk,
+                    drops,
                     ..
-                } => game.apply_remote_scene(pos, revision, chunk, []),
+                } => {
+                    self.drop = drops.first().map(|d| d.id).or(self.drop);
+                    game.apply_remote_scene(pos, revision, chunk, []);
+                }
                 SessionEvent::Vehicles(frame) => {
                     let stirred = game.apply_remote_vehicles(&frame);
                     self.session.refresh_chunks(stirred);
+                }
+                SessionEvent::Wildlife(view) => {
+                    self.boats = view
+                        .actors
+                        .iter()
+                        .filter(|a| a.kind == "base:boat")
+                        .map(|a| (a.id, Vec3::from(a.pos_mm.map(|v| v as f32 / 1000.0))))
+                        .collect();
+                    let all = view.actors.into_iter().map(|a| RemoteActor {
+                        id: a.id,
+                        kind: a.kind,
+                        pos_mm: a.pos_mm,
+                        vel_mm_s: a.vel_mm_s,
+                        yaw_mdeg: a.yaw_mdeg,
+                        hurt_seq: a.hurt_seq,
+                    });
+                    game.apply_remote_wildlife(view.serial, view.revision, view.env, all);
+                }
+                SessionEvent::Helm(tell) => {
+                    self.tells = format!(
+                        "{} {} {} {:.1}",
+                        tell.upto, tell.step, tell.early, tell.pose.at[2]
+                    );
+                    game.apply_helm(&tell);
                 }
                 SessionEvent::Presence {
                     correction,
@@ -138,6 +138,7 @@ impl Client {
                         }
                     }
                 }
+                SessionEvent::Inventory { revision, .. } => self.inventory = revision,
                 SessionEvent::ChestContents { pos, data, .. } => {
                     let at = BlockPos::new(pos[0], pos[1], pos[2]);
                     let data = data.expect("箱子在");
@@ -176,6 +177,7 @@ impl Client {
         for cmd in game.remote_use_cmds() {
             let cmd = match cmd {
                 RemoteCmd::Vehicle { op, id, pos } => SessionCmd::Vehicle { op, id, pos },
+                RemoteCmd::Boat { op, id, pos_mm } => SessionCmd::Boat { op, id, pos_mm },
                 RemoteCmd::Deck(edit) => SessionCmd::Deck(edit),
                 _ => continue,
             };
@@ -197,6 +199,7 @@ impl Client {
         });
         self.session.set_pose(pose);
         self.session.ask_vehicles(game.vehicle_ask());
+        self.session.steer(game.helm_ask());
     }
 
     /// 手里拿上一件 `item`，和服务端背包里的一样。
@@ -243,6 +246,9 @@ pub struct Stage {
     pub all: [Client; 2],
     pub last: Instant,
     pub due: Duration,
+    /// 存档目录、运行时和代理，用完一起收走。
+    #[allow(dead_code)]
+    pub keep: Box<dyn std::any::Any>,
 }
 
 impl Stage {

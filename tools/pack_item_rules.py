@@ -16,6 +16,13 @@ electrode_strip | plate violet
 cell_core | coil amber
 green_cell | cell slate
 body_panel | plate slate
+pcb_laminate | plate amber
+pcb_drilled | plate copper
+pcb_etched | plate teal
+pcb_masked | plate wood
+pcb_mounted | plate violet
+pcb_soldered | plate steel
+pcb_chipped | plate glow
 furnace_burden | dust amber
 hot_slab | plaque amber ~heat
 body_frame | plaque slate
@@ -25,12 +32,42 @@ lye | dust snow
 alum_liquor | dust bronze
 alum_hydroxide | dust pearl
 alumina | dust glass
+cement_feed | dust bronze
+raw_meal | dust pearl
+hot_meal | dust bronze
+calcined_meal | dust bronze
+clinker_hot | dust bronze
+clinker | dust glass
+cement | dust pearl
 copper_charge | sack bronze
 copper_matte | lump slate
 blister_copper | lump copper
 copper_anode | plate copper
 copper_cathode | plate amber
 copper_foil | plaque copper
+water_sludge | dust bronze
+sludge_cake | plaque bronze
+silicon_brick | ingot slate
+aero_skin | plaque steel
+fuselage_section | plaque steel grid
+fuselage_painted | plaque slate grid
+airframe_joined | plaque slate
+plane_untested | plaque bronze grid
+carbon_tow | plaque violet
+composite_green | plaque teal
+pv_junction | plaque slate
+pv_cell | plaque violet grid
+pv_junction_coated | plaque violet
+pv_cell_fine | plaque teal grid
+panel_filmed | plate violet
+panel_exposed | plaque violet
+panel_array | plaque teal grid
+panel_cell | plaque glass
+panel_module | plaque slate
+panel_lit | plate copper
+panel_thin | plaque copper grid
+display_panel | plaque water
+display_panel_fine | plaque teal
 copper_busbar | plaque copper grid
 soda_ash | dust slate
 glass_batch | sack slate

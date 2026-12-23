@@ -1,7 +1,7 @@
 //! 会话里单独来回问的入口：载具和机器动静。
 use crate::{NetSession, WorkerMsg};
-use mw_network::authority::VehicleAsk;
-use mw_world::ChunkPos;
+use mw_network::authority::{HelmAsk, VehicleAsk};
+use mw_world::{ChunkPos, Coord};
 
 impl NetSession {
     /// 下一次问周围载具时带什么，只留最新一份；`None` 是还没进场，不问。
@@ -14,9 +14,19 @@ impl NetSession {
         });
     }
 
+    /// 自己开的载具的按键，只留最新一份；没在开为 `None`，不发。
+    /// 回复以 [`crate::SessionEvent::Helm`] 到达。
+    pub fn steer(&self, ask: Option<HelmAsk>) {
+        self.helm.send_if_modified(|old| {
+            let changed = *old != ask;
+            *old = ask;
+            changed
+        });
+    }
+
     /// 问这些主格上的机器在不在转，一份名单问一次，最多 [`crate::MAX_MOTIONS`] 台。
     /// 回复以 [`crate::SessionEvent::Motions`] 到达；问不到就没有回复。
-    pub fn ask_motions(&self, cells: Vec<[i32; 3]>) {
+    pub fn ask_motions(&self, cells: Vec<[Coord; 3]>) {
         self.motions.send_replace(cells);
     }
 

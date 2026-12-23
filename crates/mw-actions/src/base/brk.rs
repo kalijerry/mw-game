@@ -10,6 +10,7 @@ use mw_mod_drops::{DropsDomain, Intent as DropsIntent};
 use mw_mod_player::Op;
 use mw_mod_terrain::{home, BreakSpec, Intent as TerrainIntent, TerrainDomain};
 use mw_runtime::action::{Domain, Ledger, Place, Reason, Reject, ResKey};
+use mw_world::Coord;
 use mw_world::AIR;
 use std::collections::BTreeMap;
 
@@ -25,7 +26,7 @@ fn check_mode(face: u8) -> Result<(), Reject> {
     Ok(())
 }
 
-fn spec_at(views: &BaseViews<'_>, pos: [i32; 3]) -> Result<BreakSpec, Reject> {
+fn spec_at(views: &BaseViews<'_>, pos: [Coord; 3]) -> Result<BreakSpec, Reject> {
     let block = views.terrain.block(pos).ok_or(Reject::Missing)?;
     if block == AIR {
         return Err(Reject::Missing);
@@ -37,7 +38,7 @@ fn spec_at(views: &BaseViews<'_>, pos: [i32; 3]) -> Result<BreakSpec, Reject> {
 }
 
 /// 容器里现有的全部物品，按物品键合并。
-fn contents(views: &BaseViews<'_>, pos: [i32; 3]) -> BTreeMap<ResKey, u32> {
+fn contents(views: &BaseViews<'_>, pos: [Coord; 3]) -> BTreeMap<ResKey, u32> {
     let mut all = BTreeMap::new();
     for (key, n) in views
         .containers
@@ -60,7 +61,7 @@ fn planned_drops(
     views: &BaseViews<'_>,
     player: u64,
     spec: &BreakSpec,
-    pos: [i32; 3],
+    pos: [Coord; 3],
     face: u8,
 ) -> Vec<(ResKey, u32)> {
     if views.creative(player)
@@ -106,7 +107,7 @@ fn planned_drops(
 pub(crate) fn check_player(
     views: &BaseViews<'_>,
     player: u64,
-    pos: [i32; 3],
+    pos: [Coord; 3],
     face: u8,
     plans: &mut BasePlans,
 ) -> Result<Part, Reject> {
@@ -137,7 +138,7 @@ pub(crate) fn check_player(
 pub(crate) fn check_terrain(
     views: &BaseViews<'_>,
     _player: u64,
-    pos: [i32; 3],
+    pos: [Coord; 3],
     face: u8,
     plans: &mut BasePlans,
 ) -> Result<Part, Reject> {
@@ -156,7 +157,7 @@ pub(crate) fn check_terrain(
 
 pub(crate) fn check_containers(
     views: &BaseViews<'_>,
-    pos: [i32; 3],
+    pos: [Coord; 3],
     plans: &mut BasePlans,
 ) -> Result<Part, Reject> {
     let pos = home(views.terrain, pos);
@@ -187,7 +188,7 @@ pub(crate) fn check_containers(
 pub(crate) fn check_drops(
     views: &BaseViews<'_>,
     player: u64,
-    pos: [i32; 3],
+    pos: [Coord; 3],
     face: u8,
     plans: &mut BasePlans,
 ) -> Result<Part, Reject> {

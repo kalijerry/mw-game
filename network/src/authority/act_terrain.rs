@@ -2,6 +2,7 @@
 
 use super::block_table::BlockTable;
 use super::terrain::TerrainSnapshot;
+use mw_coord::{coord, Coord};
 use mw_mod_terrain::{BlockPos, BreakSpec, TerrainRead};
 use mw_space_store::Space;
 use mw_world::state::Aabb;
@@ -13,7 +14,7 @@ use std::sync::Arc;
 pub(super) struct LocalTerrain {
     table: Arc<BlockTable>,
     chunks: BTreeMap<ChunkPos, Chunk>,
-    revs: BTreeMap<[i32; 3], u64>,
+    revs: BTreeMap<[Coord; 3], u64>,
     /// 在大环或载具上，玩法包的方块也归基础规则挖放。
     apart: bool,
     /// 这次放置改接到哪一格、放哪个方块。
@@ -36,8 +37,8 @@ impl LocalTerrain {
     pub(super) fn of_space(
         space: &Space,
         table: &Arc<BlockTable>,
-        lo: [i32; 3],
-        hi: [i32; 3],
+        lo: [Coord; 3],
+        hi: [Coord; 3],
     ) -> Self {
         let mut out = Self::empty(table);
         out.apart = true;
@@ -60,13 +61,13 @@ impl LocalTerrain {
     pub(super) fn gather(
         snapshot: &TerrainSnapshot,
         table: &Arc<BlockTable>,
-        revs: &BTreeMap<[i32; 3], u64>,
-        lo: [i32; 3],
-        hi: [i32; 3],
+        revs: &BTreeMap<[Coord; 3], u64>,
+        lo: [Coord; 3],
+        hi: [Coord; 3],
     ) -> Self {
         let (lo, hi) = (
-            lo.map(|v| v.div_euclid(CHUNK_SIZE)),
-            hi.map(|v| v.div_euclid(CHUNK_SIZE)),
+            lo.map(|v| v.div_euclid(coord(CHUNK_SIZE))),
+            hi.map(|v| v.div_euclid(coord(CHUNK_SIZE))),
         );
         let mut out = Self::empty(table);
         for x in lo[0]..=hi[0] {
@@ -85,21 +86,30 @@ impl LocalTerrain {
     }
 }
 
+/// 借给整机外形查主格用。
+struct Blocks<'a>(&'a LocalTerrain);
+
+impl mw_world::BlockAccess for Blocks<'_> {
+    fn block(&self, pos: mw_world::BlockPos) -> Option<BlockId> {
+        self.0.block([pos.x, pos.y, pos.z])
+    }
+}
+
 impl TerrainRead for LocalTerrain {
     fn block(&self, pos: BlockPos) -> Option<BlockId> {
         let chunk = self.chunks.get(&ChunkPos::new(
-            pos[0].div_euclid(CHUNK_SIZE),
-            pos[1].div_euclid(CHUNK_SIZE),
-            pos[2].div_euclid(CHUNK_SIZE),
+            pos[0].div_euclid(coord(CHUNK_SIZE)),
+            pos[1].div_euclid(coord(CHUNK_SIZE)),
+            pos[2].div_euclid(coord(CHUNK_SIZE)),
         ))?;
         Some(chunk.get(LocalPos::new(
-            pos[0].rem_euclid(CHUNK_SIZE) as u8,
-            pos[1].rem_euclid(CHUNK_SIZE) as u8,
-            pos[2].rem_euclid(CHUNK_SIZE) as u8,
+            pos[0].rem_euclid(coord(CHUNK_SIZE)) as u8,
+            pos[1].rem_euclid(coord(CHUNK_SIZE)) as u8,
+            pos[2].rem_euclid(coord(CHUNK_SIZE)) as u8,
         )))
     }
 
-    fn chunk_rev(&self, chunk: [i32; 3]) -> Option<u64> {
+    fn chunk_rev(&self, chunk: [Coord; 3]) -> Option<u64> {
         self.revs.get(&chunk).copied()
     }
 
@@ -129,8 +139,9 @@ impl TerrainRead for LocalTerrain {
     }
 
     fn sight_boxes(&self, pos: BlockPos) -> Vec<Aabb> {
-        self.block(pos)
-            .map_or_else(Vec::new, |b| self.table.sight_boxes(b).to_vec())
+        let [x, y, z] = pos;
+        self.table
+            .sight_at(&Blocks(self), mw_world::BlockPos::new(x, y, z))
     }
 
     fn submerged_in(&self, block: BlockId) -> Option<BlockId> {

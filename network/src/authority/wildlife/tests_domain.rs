@@ -2,6 +2,7 @@
 use super::domain::run_actors;
 use super::*;
 use crate::authority::srv_cmd::ServerTimeOp;
+use mw_coord::coord;
 use mw_mod_actors::ActorsRead;
 use mw_mod_environment::{commit, EnvironmentDomain, EnvironmentRead, EnvironmentStage, Intent};
 use mw_runtime::actors_save::{ACTORS_DOMAIN, ACTOR_CLOCK_DOMAIN, ACTOR_NAMES_DOMAIN};
@@ -21,7 +22,7 @@ fn spawn(host: &mut Wildlife, n: i32) {
     for i in 0..n {
         let op = ActorOp::Spawn {
             kind: WANDERER.into(),
-            pos_mm: [8000 + i * 300, 8000, 8000],
+            pos_mm: [coord(8000 + i * 300), 8000, 8000],
         };
         host.run_actor_op(op);
     }

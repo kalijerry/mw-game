@@ -126,12 +126,12 @@ impl WalkBoxes {
 }
 
 /// 按方块编号保存移动碰撞所需的最小定义，直接交给 `mw_world::walk::walk_boxes`。
-pub(super) struct WalkDefs {
+pub(in crate::authority) struct WalkDefs {
     defs: Vec<BlockDef>,
 }
 
 impl WalkDefs {
-    pub(super) fn with_capacity(cap: usize) -> Self {
+    pub(in crate::authority) fn with_capacity(cap: usize) -> Self {
         Self {
             defs: Vec::with_capacity(cap),
         }
@@ -152,6 +152,34 @@ impl WalkDefs {
         self.defs.push(def);
     }
 
+    /// 最近登记的方块在整机里的角色和外形，取自完整注册表。
+    pub(super) fn wear(&mut self, known: Option<&BlockDef>) {
+        if let (Some(def), Some(known)) = (self.defs.last_mut(), known) {
+            def.body.clone_from(&known.body);
+            def.hull.clone_from(&known.hull);
+        }
+    }
+
+    /// 只认整机外形的表，按存档方块编号排，给只看地形快照的一方用。
+    pub(in crate::authority) fn hulls(names: &[String]) -> anyhow::Result<Self> {
+        let reference = super::reference()?;
+        let mut table = Self::with_capacity(names.len());
+        for name in names {
+            table.push(name, true, &[Aabb::FULL]);
+            table.wear(reference.lookup(name).and_then(|id| reference.def(id)));
+        }
+        Ok(table)
+    }
+
+    /// `pos` 属于有外形的整机时，这一格从格底往上挡到多高，毫米；其他方块返回 `None`。
+    pub(in crate::authority) fn hull_top(
+        &self,
+        world: &dyn BlockAccess,
+        pos: BlockPos,
+    ) -> Option<i32> {
+        mw_world::hull_top_mm(world, self, pos)
+    }
+
     pub(super) fn set_override(&mut self, id: BlockId, solid: bool, keep_shape: bool) {
         if let Some(def) = self.defs.get_mut(id.0 as usize) {
             def.solid = solid;
@@ -162,10 +190,8 @@ impl WalkDefs {
     }
 
     pub(super) fn boxes(&self, world: &dyn BlockAccess, pos: BlockPos, id: BlockId) -> WalkBoxes {
-        if matches!(
-            self.defs.get(id.0 as usize).map(|d| &d.shape),
-            Some(Shape::Full)
-        ) {
+        let def = self.defs.get(id.0 as usize);
+        if def.is_some_and(|d| matches!(d.shape, Shape::Full) && d.body.is_none()) {
             return WalkBoxes::Full;
         }
         match mw_world::walk::walk_boxes(world, self, pos) {

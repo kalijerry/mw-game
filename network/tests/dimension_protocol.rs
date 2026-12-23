@@ -1,5 +1,6 @@
 //! 联机多维协议：请求带维度与代次，服务端丢弃迟到的旧请求，客户端丢弃迟到的旧回复。
 use anyhow::Result;
+use mw_coord::coord;
 use mw_network::{
     authority::{AuthorityCommand, AuthorityConfig, AuthorityService, CommandOutcome, LiveClient},
     dimension::{DimScope, DimensionId},
@@ -50,7 +51,7 @@ async fn rig() -> Result<Rig> {
 
 fn place(x: i32) -> AuthorityCommand {
     AuthorityCommand::PlaceBlock {
-        pos: [0, 1, x],
+        pos: [0, 1, coord(x)],
         block: "base:stone".into(),
     }
 }

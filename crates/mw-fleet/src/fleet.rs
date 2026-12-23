@@ -1,14 +1,15 @@
 //! 车队本体：每辆载具的空间编号、朝向和姿态。
 use crate::heading::Heading;
+use crate::helm::Helm;
 use crate::mirror::Spin;
+use crate::regions::{Body, Regions};
 use mw_motion::{Pose, Quat};
 use mw_physics::{
     frame_sample_from_pose, FrameSample, GravitySample, PhysicsError, UniformGravity,
 };
 use mw_space_store::SpaceKey;
 use mw_vehicle::{
-    Cell3, Controls, CraftId, DeckContactReport, Memory, OriginAndCenter, RingDeck, Status, Tune,
-    World as Physics,
+    Cell3, Controls, DeckContactReport, Memory, OriginAndCenter, RingDeck, Status, Tune,
 };
 use mw_world::{BlockId, BlockPos};
 use std::collections::BTreeMap;
@@ -22,7 +23,7 @@ pub struct Lost {
     /// 是什么方块。
     pub block: BlockId,
     /// 掉在世界哪里。
-    pub at: [f32; 3],
+    pub at: [f64; 3],
     /// 原来在哪个空间的哪一格。里面装着东西时，宿主照此找到内容。
     pub from: (SpaceKey, BlockPos),
 }
@@ -30,7 +31,7 @@ pub struct Lost {
 /// 载具此刻归谁管。
 pub(crate) enum State {
     /// 在物理世界里。
-    Live(CraftId),
+    Live(Body),
     /// 周围没加载，原地冻结。姿态是空间的。
     Frozen(Pose, Memory),
     /// 联机时照服务端给的姿态摆放。
@@ -52,8 +53,10 @@ pub(crate) struct Berth {
 
 /// 一个维度里的全部载具。
 pub struct Fleet {
-    pub(crate) physics: Physics,
+    pub(crate) physics: Regions,
     pub(crate) berths: BTreeMap<SpaceKey, Berth>,
+    /// 排好了、还没轮到的操作。
+    pub(crate) helms: BTreeMap<SpaceKey, Helm>,
     /// 走到第几步。第一次推进时才知道。
     pub(crate) done: Option<u64>,
     /// 画面在上一步和这一步之间的什么位置，0 到 1。
@@ -65,8 +68,9 @@ impl Fleet {
     #[must_use]
     pub fn new(tune: Tune) -> Self {
         Self {
-            physics: Physics::new(1.0 / RATE as f32, tune),
+            physics: Regions::new(1.0 / RATE as f32, tune),
             berths: BTreeMap::new(),
+            helms: BTreeMap::new(),
             done: None,
             blend: 1.0,
         }
@@ -205,13 +209,24 @@ impl Fleet {
     }
 
     /// 驾驶。没人开时交一份默认的，等于拉手刹。
+    ///
+    /// 马上生效，之前用 [`Fleet::plan`] 排好的作废。
     pub fn control(&mut self, key: SpaceKey, controls: Controls) {
-        if let Some(Berth {
-            state: State::Live(id),
-            ..
-        }) = self.berths.get(&key)
-        {
-            self.physics.control(*id, controls);
+        self.helms.remove(&key);
+        self.set_levers(key, controls);
+    }
+
+    pub(crate) fn set_levers(&mut self, key: SpaceKey, controls: Controls) {
+        if let Some(id) = self.live(key) {
+            self.physics.control(id, controls);
+        }
+    }
+
+    /// 在物理世界里的编号；冻结和镜像的没有。
+    pub(crate) fn live(&self, key: SpaceKey) -> Option<Body> {
+        match self.berths.get(&key)?.state {
+            State::Live(id) => Some(id),
+            State::Frozen(..) | State::Mirrored(..) => None,
         }
     }
 
@@ -232,19 +247,19 @@ impl Fleet {
 
     /// 清空当前注册的旋转大环列表。
     pub fn clear_ring_decks(&mut self) {
-        self.physics.clear_ring_decks();
+        self.physics.set_ring_decks(Vec::new());
     }
 
     /// 最近一次物理步产生的全部内甲板接触求解快照。
     #[must_use]
-    pub fn last_deck_contacts(&self) -> &[DeckContactReport] {
+    pub fn last_deck_contacts(&self) -> Vec<DeckContactReport> {
         self.physics.last_deck_contacts()
     }
 
     /// 世界的一格变了。
     pub fn ground_changed(&mut self, at: BlockPos) {
         if !self.berths.is_empty() {
-            self.physics.ground_changed([at.x, at.y, at.z]);
+            self.physics.ground_changed(at);
         }
     }
 }

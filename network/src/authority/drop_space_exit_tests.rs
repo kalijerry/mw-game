@@ -7,6 +7,7 @@ use super::drop_space_exit::release_drop_to_outer;
 use super::pack_wire;
 use super::state::AuthorityState;
 use super::terrain::TerrainModule;
+use mw_coord::coord;
 use mw_mod_drops::{release_to_outer_vel, DropLocation, DropsSnapshot, DROPS_ID};
 use mw_motion::{Pose, Quat};
 use mw_runtime::{ModuleSet, PackPlan, RawCmd, WorldConfig};
@@ -29,7 +30,7 @@ fn make_state(floor_y: i32) -> AuthorityState {
     let mut chunk = Chunk::filled(AIR);
     for x in 0..16 {
         for z in 0..16 {
-            chunk.set(BlockPos::new(x, floor_y, z).local(), stone);
+            chunk.set(BlockPos::new(x, coord(floor_y), z).local(), stone);
         }
     }
     let field = ServerDropField::with_table(Arc::clone(&table));

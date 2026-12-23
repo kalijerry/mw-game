@@ -3,7 +3,8 @@
 
 use crate::bytes::{R, W};
 use mw_endgame::catalyst::{Blocked, Forge, Mode, Saved};
-use mw_endgame::catalyst_focus::Focus;
+use mw_endgame::catalyst_focus::{Focus, BUILD_MS, GRACE_MS, LONG_GRACE_MS};
+use mw_endgame::catalyst_milestones::{Node, Nodes};
 use mw_power::{LoadReq, Port, Power, PowerClient};
 
 #[derive(Clone)]
@@ -16,6 +17,7 @@ pub struct CatalystUnit {
     held: bool,
     spent_milli: u64,
     focus: Focus,
+    nodes: Nodes,
 }
 
 impl CatalystUnit {
@@ -28,6 +30,7 @@ impl CatalystUnit {
             held: false,
             spent_milli: 0,
             focus: Focus::default(),
+            nodes: Nodes::default(),
         }
     }
 
@@ -39,7 +42,37 @@ impl CatalystUnit {
     pub fn order(&mut self, batches: u32) {
         self.forge.waiting += batches;
         self.forge.mode = self.next_mode();
+        self.apply_nodes();
         self.settle();
+    }
+
+    /// 炉体能同时做几批、每批多少功率；残液槽按同样倍数放大。已经在制的批数不受影响。
+    pub fn set_scale(&mut self, batches: u32, recipe_power: Power) {
+        self.recipe_power = recipe_power;
+        let each = self.forge.residue_cap_ml / u64::from(self.forge.parallel.max(1));
+        self.forge.parallel = batches.max(1);
+        self.forge.residue_cap_ml = each * u64::from(self.forge.parallel);
+    }
+
+    pub fn nodes(&self) -> Nodes {
+        self.nodes
+    }
+
+    /// 点上或退掉一个节点，下一批起生效；点数不够返回假。
+    pub fn toggle_node(&mut self, node: Node) -> bool {
+        let (done, fed) = (u64::from(self.forge.done), self.forge.consumed_ml);
+        let ok = self.nodes.toggle(node, done, fed);
+        self.apply_nodes();
+        ok
+    }
+
+    fn apply_nodes(&mut self) {
+        self.forge.thrift = self.nodes.has(Node::Thrift);
+        self.forge.batch_ms = if self.nodes.has(Node::Fast) {
+            16_000
+        } else {
+            20_000
+        };
     }
 
     /// 从外面的催化液口灌进炉内，毫升。
@@ -74,6 +107,13 @@ impl CatalystUnit {
         }
     }
 
+    /// 下一批要的催化液与返还的残液，毫升。
+    pub fn next_batch_ml(&self) -> (u64, u64) {
+        let mut forge = self.forge.clone();
+        forge.mode = self.next_mode();
+        forge.batch_ml()
+    }
+
     pub fn blocked(&self) -> Option<Blocked> {
         self.forge.blocked()
     }
@@ -82,10 +122,25 @@ impl CatalystUnit {
         self.spent_milli
     }
 
+    /// 按 `mode` 开的一批要多少功率，每秒。
+    fn batch_power(&self, mode: Mode) -> Power {
+        let factor = 1_000 + mode.permille();
+        let tenths = if self.nodes.has(Node::Power) { 9 } else { 10 };
+        self.recipe_power * factor / 1_000 * tenths / 10
+    }
+
     /// 在制批数乘以功率的当前需求，每秒。
     pub fn demand(&self) -> Power {
-        let factor = 1_000 + self.forge.mode.permille();
-        self.recipe_power * factor / 1_000 * self.forge.in_flight() as u64
+        self.batch_power(self.forge.mode) * self.forge.in_flight() as u64
+    }
+
+    /// 下一批开工后最多能同时做几批：炉体的并行，和能量口载得动的功率，取小的。
+    /// 要拿满功率才推进，开多了会一直停着，所以不超过口的上限。
+    pub fn slots(&self, port_capacity: Power) -> usize {
+        let mode = self.next_mode();
+        let body = u64::from(self.forge.parallel) * (1_000 + mode.permille()) / 1_000;
+        let carried = port_capacity / self.batch_power(mode).max(1);
+        body.min(carried.max(1)) as usize
     }
 
     fn settle(&mut self) {
@@ -99,17 +154,26 @@ impl CatalystUnit {
         if dt == 0 {
             return;
         }
+        let grace = if self.nodes.has(Node::Hold) {
+            LONG_GRACE_MS
+        } else {
+            GRACE_MS
+        };
         if self.forge.in_flight() == 0 {
-            self.focus.rest(dt);
+            self.focus.rest_after(dt, grace);
             self.forge.advance(dt);
         } else if self.held {
             self.spent_milli += self.demand() * dt;
             if self.forge.converge_array {
-                self.focus.run(dt);
+                // 攒满之后的那一段记进满汇聚时长。
+                let speed = if self.nodes.has(Node::Build) { 2 } else { 1 };
+                let short = (BUILD_MS - self.focus.charge_ms.min(BUILD_MS)).div_ceil(speed);
+                self.nodes.full_ms += dt.saturating_sub(short);
+                self.focus.run(dt * speed);
             }
             self.forge.advance(dt);
         } else {
-            self.focus.rest(dt);
+            self.focus.rest_after(dt, grace);
         }
     }
 
@@ -130,6 +194,7 @@ impl CatalystUnit {
             .u32(f.done)
             .u64(f.consumed_ml);
         w.u64(self.focus.charge_ms).u64(self.focus.idle_ms);
+        w.u64(self.nodes.full_ms).u32(u32::from(self.nodes.picked));
         w.u64(self.spent_milli).u32(f.running.len() as u32);
         for (ms, ml) in &f.running {
             w.u32(*ms).u64(*ml);
@@ -153,6 +218,10 @@ impl CatalystUnit {
             charge_ms: r.u64()?,
             idle_ms: r.u64()?,
         };
+        let nodes = Nodes {
+            full_ms: r.u64()?,
+            picked: u8::try_from(r.u32()?).map_err(|_| "催化节点超限")?,
+        };
         let spent = r.u64()?;
         let n = r.u32()? as usize;
         s.running = (0..n)
@@ -165,6 +234,8 @@ impl CatalystUnit {
         self.forge.load(&s);
         self.spent_milli = spent;
         self.focus = focus;
+        self.nodes = nodes;
+        self.apply_nodes();
         self.held = false;
         Ok(())
     }

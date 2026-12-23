@@ -3,7 +3,8 @@ mod common;
 
 use common::{Yard, FLOOR};
 use mw_fleet::{Controls, Heading, Kit, SpaceKey, Stop};
-use mw_world::{BlockId, BlockPos, BlockRegistry, AIR};
+use mw_world::delta;
+use mw_world::{coord, BlockId, BlockPos, BlockRegistry, AIR};
 
 const HEADINGS: [(Heading, [i32; 2]); 4] = [
     (Heading::North, [0, -1]),
@@ -15,7 +16,7 @@ const HEADINGS: [(Heading, [i32; 2]); 4] = [
 /// 贴着地面放的位置。
 const SPOT: BlockPos = BlockPos {
     x: 5,
-    y: FLOOR + 1,
+    y: coord(FLOOR + 1),
     z: 5,
 };
 
@@ -59,9 +60,9 @@ fn stands_in_front_and_drives_away() {
         // 核心在车尾前面两格。
         let core = y.fleet.pose(key).unwrap().point_out([0.5, 0.0, 0.5]);
         let want = [
-            f64::from(SPOT.x + 2 * x) + 0.5,
-            f64::from(SPOT.y + 1),
-            f64::from(SPOT.z + 2 * z) + 0.5,
+            (SPOT.x + coord(2 * x)) as f64 + 0.5,
+            (SPOT.y + 1) as f64,
+            (SPOT.z + coord(2 * z)) as f64 + 0.5,
         ];
         for (a, b) in core.iter().zip(want) {
             assert!((a - b).abs() < 1e-6, "{heading:?} {core:?}");
@@ -93,7 +94,7 @@ fn footprint_covers_exactly_what_is_needed() {
     for x in 3..14 {
         for z in 1..10 {
             for h in 0..2 {
-                let p = SPOT.offset([x - SPOT.x, h, z - SPOT.z]);
+                let p = SPOT.offset([delta(x, SPOT.x), h, delta(z, SPOT.z)]);
                 if !spots.contains(&p) {
                     y.set(p, plank);
                 }
@@ -109,7 +110,7 @@ fn climbs_over_bumps_and_refuses_walls_and_other_crafts() {
     let plank = y.id("base:planks");
     y.set(SPOT.offset([0, 1, -3]), plank);
     let key = deploy(&mut y, SPOT, Heading::North).unwrap();
-    assert!(y.fleet.pose(key).unwrap().at[1] > f64::from(SPOT.y + 1));
+    assert!(y.fleet.pose(key).unwrap().at[1] > (SPOT.y + 1) as f64);
     // 同一个地方已经有一辆：抬高几格也还是撞上。
     let mut y = Yard::new();
     deploy(&mut y, SPOT, Heading::North).unwrap();
@@ -151,7 +152,7 @@ fn the_airship_climbs_and_cruises_level() {
     })
     .unwrap();
     let free = |b: BlockId| b == AIR;
-    let to = (BlockPos::new(0, FLOOR + 1, 30), Heading::North);
+    let to = (BlockPos::new(0, coord(FLOOR + 1), 30), Heading::North);
     let key = y
         .fleet
         .deploy(&y.world, &mut y.spaces, &y.catalog, &kit, to, &free)

@@ -1,0 +1,213 @@
+//! 联机的坠落伤害：位置由客户端走、服务端逐步核对，落差也在核对通过的步子上算。
+//!
+//! 规则与单机 `mw_player` 的身体一致：离地后记最高点，踩到实地时按落差扣血；进液体、
+//! 攀爬、滑翔、乘坐、弹跳垫和被挪位置都让落差从当前高度重新算。伤害公式来自 `mw_vitals`，
+//! 饰品、菜肴和护甲减免与单机同一份。
+
+use super::motion::{clear_with_height, STAND_HEIGHT};
+use super::PlayerPose;
+use crate::authority::act_terrain::LocalTerrain;
+use crate::authority::block_table::reference;
+use crate::authority::state::AuthorityState;
+use mw_mod_blocks::utility::BOUNCE_PAD;
+use mw_mod_terrain::TerrainRead;
+use mw_mod_vitals::{fall_damage, DamageSource};
+use mw_session::PlayerId;
+use mw_world::BlockId;
+use mw_world::{walk::is_climbable, Aabb, BlockAccess, BlockPos, BlockRegistry, Coord, UNITS};
+
+/// 脚下探这么深没有挡身体的东西就算离地，米。
+const PROBE: f32 = 0.05;
+/// 身体半宽与够梯子的距离，米，同 `mw_player`。
+const HALF: f32 = 0.3;
+const GRASP: f32 = 0.3;
+
+/// 一步走到了什么上面。
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(super) enum Under {
+    /// 实地：结算落差。
+    Ground,
+    /// 液体、梯子之类：落差作废。
+    Soft,
+    Air,
+}
+
+/// 一名玩家从哪么高掉下来。
+#[derive(Default)]
+pub(super) struct Fall {
+    /// 上一步核对通过的位置和离地后的最高点。
+    seen: Option<([f32; 3], f32)>,
+}
+
+impl Fall {
+    /// 走了 `from → to` 一步，返回这一步落地的落差（格）。`from` 和记着的对不上，说明人是
+    /// 被别的东西挪过去的（传送、下车、复活），从 `from` 重新记。
+    pub(super) fn step(&mut self, from: [f32; 3], to: [f32; 3], under: Under) -> f32 {
+        let apex = match self.seen {
+            Some((at, apex)) if at == from => apex,
+            _ => from[1],
+        };
+        let apex = apex.max(to[1]);
+        let fell = if under == Under::Ground {
+            apex - to[1]
+        } else {
+            0.0
+        };
+        let apex = if under == Under::Air { apex } else { to[1] };
+        self.seen = Some((to, apex));
+        fell
+    }
+}
+
+impl AuthorityState {
+    /// 采纳了一步之后按落差扣血。
+    pub(super) fn note_fall(&mut self, id: PlayerId, ticket: &[u8; 32], from: [f32; 3]) {
+        let Some(pose) = self.presence.0.get(&id).map(|p| p.pose) else {
+            return;
+        };
+        let under = self.under(id, ticket, &pose);
+        let Some(p) = self.presence.0.get_mut(&id) else {
+            return;
+        };
+        let fell = p.walk.fall.step(from, pose.feet, under);
+        let mut amount = fall_damage(self.vitals.state.config(), fell);
+        if let Some(core) = self.players.state.core(id.0) {
+            let worn = core.active().loadout(self.players.registry());
+            amount = worn.fall_damage(amount);
+        }
+        if amount == 0 || self.creative(id) {
+            return;
+        }
+        // 已经死了或刚进场还没有体征时不算。
+        if let Err(e) = self.hurt(id, amount, DamageSource::Fall) {
+            eprintln!("fall damage skipped: {e:#}");
+        }
+    }
+
+    fn under(&self, id: PlayerId, ticket: &[u8; 32], pose: &PlayerPose) -> Under {
+        let feet = pose.feet;
+        if pose.aboard.is_some() || self.allowance(id).fly || self.wildlife.rides(id.0) {
+            return Under::Soft;
+        }
+        if self.soft_at(id, pose) {
+            return Under::Soft;
+        }
+        let low = [feet[0], feet[1] - PROBE, feet[2]];
+        if clear_with_height(self, ticket, feet, low, STAND_HEIGHT) {
+            Under::Air
+        } else {
+            Under::Ground
+        }
+    }
+
+    /// 这个位置上有没有接得住人的东西：液体、可爬的方块或机器梯子、滑翔、弹跳垫。
+    fn soft_at(&self, id: PlayerId, pose: &PlayerPose) -> bool {
+        let feet = pose.feet;
+        let gliding = self.players.state.core(id.0).is_some_and(|c| {
+            let held = c
+                .active()
+                .held()
+                .map(|s| self.players.registry().get(s.item));
+            held.is_some_and(|d| d.key == "glider")
+        });
+        if gliding && !pose.crouching {
+            return true;
+        }
+        let (Ok(snap), Ok(reg)) = (self.terrain_snapshot(), reference()) else {
+            return false;
+        };
+        let lo = feet.map(|c| c.floor() as Coord - 2);
+        let hi = feet.map(|c| c.floor() as Coord + 3);
+        let terrain = LocalTerrain::gather(snap, &self.block_table, &self.chunk_revs, lo, hi);
+        let world = Named {
+            terrain: &terrain,
+            names: &self.block_names,
+            reg,
+        };
+        let cell =
+            |x: f32, y: f32, z: f32| BlockPos::new(x.floor() as _, y.floor() as _, z.floor() as _);
+        let [x, y, z] = feet;
+        let cells = [cell(x, y + 0.1, z), cell(x, y + 1.0, z)];
+        let liquid = cells
+            .iter()
+            .any(|&c| world.block(c).is_some_and(|b| reg.is_liquid(b)));
+        let climbing = cells.iter().any(|&c| {
+            let def = world.block(c).and_then(|b| reg.def(b));
+            def.is_some_and(|d| is_climbable(&d.name))
+        });
+        // 脚下或脚所在的格是弹跳垫；潜行穿过去照常受伤。
+        let pad = !pose.crouching
+            && [cell(x, y, z), cell(x, y - 1.0, z)].iter().any(|&c| {
+                let def = world.block(c).and_then(|b| reg.def(b));
+                def.is_some_and(|d| d.name.strip_prefix("base:") == Some(BOUNCE_PAD))
+            });
+        liquid || climbing || pad || ladder_near(&world, reg, feet)
+    }
+}
+
+/// 按登记表编号读世界里的方块：权威端的区块用自己的编号，规则认名字。
+struct Named<'a> {
+    terrain: &'a LocalTerrain,
+    names: &'a [String],
+    reg: &'a mw_world::Registry,
+}
+
+impl BlockAccess for Named<'_> {
+    fn block(&self, pos: BlockPos) -> Option<BlockId> {
+        let id = self.terrain.block([pos.x, pos.y, pos.z].map(|v| v as _))?;
+        self.reg.lookup(self.names.get(id.0 as usize)?)
+    }
+}
+
+/// 身体旁边够得着机器上的梯子。
+fn ladder_near(world: &dyn BlockAccess, reg: &dyn BlockRegistry, feet: [f32; 3]) -> bool {
+    let reach = HALF + GRASP;
+    let min = [feet[0] - reach, feet[1], feet[2] - reach];
+    let max = [feet[0] + reach, feet[1] + STAND_HEIGHT, feet[2] + reach];
+    let axis = |i: usize| min[i].floor() as i32..=max[i].floor() as i32;
+    axis(0).any(|x| {
+        axis(1).any(|y| {
+            axis(2).any(|z| {
+                let at = [x, y, z];
+                let boxes =
+                    mw_world::hull::climb_boxes(world, reg, BlockPos::new(x as _, y as _, z as _));
+                boxes.iter().any(|b: &Aabb| {
+                    (0..3).all(|i| {
+                        let base = at[i] as f32;
+                        let lo = base + f32::from(b.min[i]) / f32::from(UNITS);
+                        let hi = base + f32::from(b.max[i]) / f32::from(UNITS);
+                        min[i] < hi && max[i] > lo
+                    })
+                })
+            })
+        })
+    })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn at(y: f32) -> [f32; 3] {
+        [0.0, y, 0.0]
+    }
+
+    #[test]
+    fn only_landing_on_ground_counts_the_drop() {
+        let mut fall = Fall::default();
+        assert_eq!(fall.step(at(10.0), at(8.0), Under::Air), 0.0);
+        assert_eq!(fall.step(at(8.0), at(4.0), Under::Ground), 6.0);
+        // 水里接住，再落地不带旧落差。
+        assert_eq!(fall.step(at(4.0), at(20.0), Under::Ground), 0.0);
+        assert_eq!(fall.step(at(20.0), at(12.0), Under::Air), 0.0);
+        assert_eq!(fall.step(at(12.0), at(11.0), Under::Soft), 0.0);
+        assert_eq!(fall.step(at(11.0), at(10.0), Under::Ground), 1.0);
+    }
+
+    #[test]
+    fn being_moved_elsewhere_restarts_the_drop() {
+        let mut fall = Fall::default();
+        fall.step(at(30.0), at(29.0), Under::Air);
+        assert_eq!(fall.step(at(5.0), at(5.0), Under::Ground), 0.0);
+    }
+}

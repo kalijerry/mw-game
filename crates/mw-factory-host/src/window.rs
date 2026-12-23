@@ -4,11 +4,13 @@
 //! [`FactoryState::apply_stage`] 把已核对的差量原样落到机器与发电机上，单机与服务端共用。
 
 use crate::FactoryState;
-use mw_mod_factory::{parse_lane, parse_switch, parse_valve, FactoryRead, FactoryStage, Kind};
+use mw_mod_factory::{
+    parse_bay, parse_lane, parse_switch, parse_valve, FactoryRead, FactoryStage, Kind,
+};
 use mw_mod_powerplant::Kind as PlantKind;
-use mw_world::BlockPos;
+use mw_world::{BlockPos, Coord};
 
-fn at(pos: [i32; 3]) -> BlockPos {
+fn at(pos: [Coord; 3]) -> BlockPos {
     BlockPos::new(pos[0], pos[1], pos[2])
 }
 
@@ -44,27 +46,27 @@ impl FactoryRead for FactoryView<'_> {
         self.rev
     }
 
-    fn offers(&self, pos: [i32; 3], recipe: Option<u32>) -> bool {
+    fn offers(&self, pos: [Coord; 3], recipe: Option<u32>) -> bool {
         let shop = &self.state.industry.shop;
         let pos = at(pos);
         shop.is_machine(pos)
             && recipe.is_none_or(|id| shop.recipes_at(pos).iter().any(|r| r.id == id))
     }
 
-    fn usable(&self, pos: [i32; 3]) -> bool {
+    fn usable(&self, pos: [Coord; 3]) -> bool {
         let s = &self.state;
         s.camera_at(at(pos)).is_some() || s.monitor_at(at(pos)) || s.industry.usable(at(pos))
     }
 
-    fn route_desk(&self, pos: [i32; 3]) -> bool {
+    fn route_desk(&self, pos: [Coord; 3]) -> bool {
         self.state.industry.pipes().accepts_orders(at(pos))
     }
 
-    fn disk_program(&self, pos: [i32; 3], source: Option<&[u8]>) -> Option<Vec<u8>> {
+    fn disk_program(&self, pos: [Coord; 3], source: Option<&[u8]>) -> Option<Vec<u8>> {
         self.state.industry.disk_program(at(pos), source)
     }
 
-    fn machine_block(&self, pos: [i32; 3]) -> Option<u32> {
+    fn machine_block(&self, pos: [Coord; 3]) -> Option<u32> {
         let block = self
             .state
             .industry
@@ -72,27 +74,29 @@ impl FactoryRead for FactoryView<'_> {
         Some(block.flatten()?.0)
     }
 
-    fn specimen(&self, pos: [i32; 3], female: Option<bool>) -> Option<(String, Vec<u8>)> {
+    fn specimen(&self, pos: [Coord; 3], female: Option<bool>) -> Option<(String, Vec<u8>)> {
         self.state.sites.as_ref()?.specimen(at(pos), female)
     }
 
-    fn configurable(&self, pos: [i32; 3], spec: &str) -> bool {
+    fn configurable(&self, pos: [Coord; 3], spec: &str) -> bool {
         if let Some(op) = spec.strip_prefix(mw_mod_factory::SPECIMEN_LOG) {
             let sites = self.state.sites.as_ref();
             return sites.is_some_and(|s| s.specimen_ready(at(pos), op));
         }
-        if let Some(toward) = crate::parse_arrow(spec) {
-            return toward.is_some() && self.state.is_conduit(at(pos));
+        if let Some(fine) = crate::label_spec::pipe_spec(spec) {
+            return fine && self.state.is_conduit(at(pos));
         }
         if let Some(key) = spec.strip_prefix(crate::SITE_SPEC) {
-            let sites = self.state.sites.as_ref();
-            return sites.is_some_and(|s| s.pressable(at(pos), key));
+            return self.state.site_pressable(at(pos), key);
         }
         if parse_switch(spec).is_some() {
             return self.state.plant.site.switch(at(pos)).is_some();
         }
         if let Some(route) = parse_lane(spec) {
             return route <= mw_mod_seaport::MAX_ROUTE && self.state.dock_view(at(pos)).is_some();
+        }
+        if let Some(item) = parse_bay(spec) {
+            return self.state.bay_accepts(at(pos), item);
         }
         if parse_valve(spec).is_some() {
             let kind = self.state.powerplants.kind_at(at(pos));
@@ -110,11 +114,11 @@ impl FactoryRead for FactoryView<'_> {
         self.state.industry.configurable(at(pos), spec)
     }
 
-    fn cover_at(&self, pos: [i32; 3], face: u8) -> Option<String> {
+    fn cover_at(&self, pos: [Coord; 3], face: u8) -> Option<String> {
         self.state.industry.cover_item_at(at(pos), face)
     }
 
-    fn room(&self, kind: Kind, pos: [i32; 3], item: &str) -> Option<u32> {
+    fn room(&self, kind: Kind, pos: [Coord; 3], item: &str) -> Option<u32> {
         if matches!(
             kind,
             Kind::Choose | Kind::Use | Kind::Configure | Kind::Upgrade
@@ -190,9 +194,12 @@ impl FactoryState {
                     done.push(1);
                     continue;
                 }
+                if self.queue_label(at(op.pos), &op.item) {
+                    done.push(1);
+                    continue;
+                }
                 if let Some(key) = op.item.strip_prefix(crate::SITE_SPEC) {
-                    let sites = self.sites.as_mut().ok_or("工厂线没有装配站点")?;
-                    sites.press(at(op.pos), key)?;
+                    self.press_site(at(op.pos), key)?;
                     done.push(1);
                     continue;
                 }
@@ -209,10 +216,8 @@ impl FactoryState {
                     done.push(1);
                     continue;
                 }
-                if let Some(route) = parse_lane(&op.item) {
-                    if !self.set_dock_route(at(op.pos), route) {
-                        return Err(format!("{:?} 处不是港口调度台，或航线号太大", op.pos));
-                    }
+                if let Some(set) = self.apply_order(at(op.pos), &op.item) {
+                    set?;
                     done.push(1);
                     continue;
                 }

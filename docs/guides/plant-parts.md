@@ -46,7 +46,20 @@ Step {
 不看先后，一段带四个工位；组里有工位开工它就跟着动。方块、物品和配方登记在
 `mw_content` 的 `rig_stage_items`，机器窗口和控制柜会直接写出缺的那一段叫什么。
 
+压板线的主机架 `press_t5` 是工位，加热炉、冷却段、卷取机是它的工序段，缺一件就停。加装机架 `mill_stand` 写在 `EXTRAS`，
+可有可无，多一台一批多压几份。这条线另有先后顺序（`mw_machine::press_line`），排对了才整批压；电缆和管道接在
+哪一件上都通到主机架，但每件右键打开的是自己的页面。在钢铁厂的厂房里也是这套要求：`Step.modules` 可以写 `Module::Stage`。
+
+批量钻机不走机器配方，缺配套时由 `FactoryState::hold_drills` 停下。
+
+变压器五到七档也在这张表里，用 `grid!`：要控制柜和一段开关段（或制冷站），不要配电柜。它不是机器，
+缺配套或控制柜关着时，`RigSite` 用 `Factory::hold_transformers` 断开两边的电网，也就是拉闸。它没有机器窗口，
+右键打开的是组件页。
+
 柜子放在厂房里时，厂里的工位和这类机器各按各的名额算。
+
+单独放着的设备、工序段和柜子右键也有页面，写明该放进哪座厂房或挨着哪台机器。名单由 `FactoryState::lone_piece`
+从 `Step` 和 `STATIONS` 反查，加新设备不用另外登记。
 
 ## 造型与图纸
 
@@ -64,3 +77,4 @@ Step {
 `crates/mw-factory-host/tests/car_hall.rs` 是整厂测试的样子：照图纸搭好、供料，核对成品数和设备台数。
 分组规则在 `crates/mw-plant-parts`，不认识配方和电力，它自己的测试在 `tests/group.rs`；
 接进厂房后的测试在 `crates/mw-mod-plant/tests/rigs.rs`。
+占格大的设备能不能点开：`MW_AUDIT_ONLY=parts mw-game --audit 目录` 逐件放下、右键、截图，有一件打不开就以失败退出。

@@ -1,7 +1,8 @@
-"""Farm and pasture blocks: four stages of wheat, the feed trough and the pen fence.
+"""Farm and pasture blocks: four stages of each field crop, the feed trough and the pen fence.
 
 Wheat is crossed planes, one tile a stage. The trough and the fence are boxes in 1/16 units.
 """
+from pack_crops import crop_names, crop_tiles
 from pack_fixture_blocks import fence
 from pack_palette import ramp
 from pack_plants import Cutout, blade, ellipse
@@ -30,8 +31,52 @@ def wheat(size, stage):
     return c.image()
 
 
+WOOD = ramp("#4a2f17", "#6b4522", "#8d5f30", "#ad7c43", "#c99a5c")
+
+
+def crop_frame(size):
+    """Two leaning sticks lashed together near the top, for a crop stick."""
+    c = Cutout(size)
+    for x, lean in ((4.0, 3.2), (12.0, -3.2), (7.0, 1.0), (9.0, -1.0)):
+        blade(c, x, 2.5, WOOD, lean, 1.4)
+    ellipse(c, 8.0, 5.0, 2.6, 0.9, WOOD[4])  # the twine
+    return c.image()
+
+
+BERRY = ramp("#4a0f2a", "#7a1c40", "#a82c54", "#d0486c", "#f08098")
+
+
+def berry_bush(size, ripe):
+    """A low leafy bush; the ripe one carries clusters of berries."""
+    c = Cutout(size)
+    for x, lean in ((4.0, -1.5), (8.0, 0.3), (12.0, 1.6)):
+        blade(c, x, 7.0, GREEN, lean, 1.4)
+    for x, y, rx in ((4.5, 9.5, 3.4), (11.5, 9.0, 3.6), (8.0, 6.5, 3.8), (8.0, 11.5, 4.6)):
+        ellipse(c, x, y, rx, rx * 0.72, GREEN[2])
+        ellipse(c, x - 0.8, y - 0.7, rx * 0.55, rx * 0.38, GREEN[3])
+    if ripe:
+        for x, y in ((4.0, 9.0), (6.5, 6.0), (10.0, 7.5), (12.5, 10.0), (8.0, 10.5), (5.5, 12.0), (10.5, 12.5)):
+            ellipse(c, x, y, 1.15, 1.15, BERRY[2])
+            ellipse(c, x - 0.35, y - 0.35, 0.45, 0.45, BERRY[4])
+    return c.image()
+
+
+def fiber_grass(size, ripe):
+    """Coarse tall grass; the ripe one has pale seed tufts, the cut one is stubble."""
+    c = Cutout(size)
+    for i, (x, lean) in enumerate(STRAWS):
+        tip = (3.0 if ripe else 11.0) + (i * 5 % 3) * 1.2
+        blade(c, x, tip, GREEN, lean * (2.4 if ripe else 0.8), 2.0)
+        if ripe and i % 2 == 0:
+            ellipse(c, x + lean * 2.0, tip + 1.2, 0.9, 1.8, RIPE[3])
+    return c.image()
+
+
 def farm_tiles(size):
-    return {f"crop_wheat_s{i + 1}": wheat(size, i) for i in range(len(STAGES))}
+    wheat_tiles = {f"crop_wheat_s{i + 1}": wheat(size, i) for i in range(len(STAGES))}
+    bushes = {"wild_berry_bush": berry_bush(size, True), "wild_berry_bush_picked": berry_bush(size, False),
+              "wild_fiber_grass": fiber_grass(size, True), "wild_fiber_grass_cut": fiber_grass(size, False)}
+    return {**wheat_tiles, **crop_tiles(size), **bushes, "crop_frame": crop_frame(size)}
 
 
 def trough():
@@ -48,7 +93,10 @@ def trough():
 def farm_models():
     """Entries without the base: prefix."""
     out = {name: {"model": "cross", "render": "cutout", "sway": True, "texture": name}
-           for name in (f"crop_wheat_s{i + 1}" for i in range(len(STAGES)))}
+           for name in [f"crop_wheat_s{i + 1}" for i in range(len(STAGES))] + crop_names()}
+    out["crop_stick_double"] = {"model": "cross", "render": "cutout", "texture": "crop_frame"}
+    for name in ("wild_berry_bush", "wild_berry_bush_picked", "wild_fiber_grass", "wild_fiber_grass_cut"):
+        out[name] = {"model": "cross", "render": "cutout", "sway": True, "texture": name}
     out["trough"] = trough()
     out["pen_fence"] = {**fence("planks", "planks", "dark_wood"), "feature": "husbandry"}
     return out

@@ -1,12 +1,13 @@
 //! 扳手断面：线缆某一面不接。这张表由库网保管和存档，再写给世界用于画连接臂。
 
+use mw_coord::{coord, fixed_at, put_fixed, LEN};
 use mw_world::{BlockPos, Face, World};
 
 use crate::role::Role;
 use crate::site::Site;
 
-/// 存档里一条记录的字节数：坐标三个 i32 加一个掩码。
-const RECORD: usize = 13;
+/// 存档里一条记录的字节数：三个坐标加一个掩码。
+const RECORD: usize = 3 * LEN + 1;
 
 impl Site {
     /// 断开或接回 `pos` 朝 `face` 的连接。任一侧已断开就两侧一起接回。
@@ -31,6 +32,16 @@ impl Site {
     /// `pos` 自身断开的面，第 i 位对应 `Face::ALL[i]`。
     pub fn cut_mask(&self, pos: BlockPos) -> u8 {
         self.cuts.get(&pos).copied().unwrap_or(0)
+    }
+
+    /// `center` 各轴 `radius` 格以内有断面的线缆和它们的掩码。
+    pub fn cuts_near(&self, center: BlockPos, radius: i32) -> Vec<(BlockPos, u8)> {
+        let near = |p: &BlockPos| {
+            let d = [p.x - center.x, p.y - center.y, p.z - center.z];
+            d.iter().all(|v| v.abs() <= coord(radius))
+        };
+        let cuts = self.cuts.iter().filter(|(p, _)| near(p));
+        cuts.map(|(&p, &m)| (p, m)).collect()
     }
 
     fn put_cut(&mut self, pos: BlockPos, mask: u8) {
@@ -59,9 +70,7 @@ impl Site {
     pub fn save_cuts(&self) -> Vec<u8> {
         let mut out = Vec::with_capacity(self.cuts.len() * RECORD);
         for (p, &mask) in &self.cuts {
-            for v in [p.x, p.y, p.z] {
-                out.extend_from_slice(&v.to_le_bytes());
-            }
+            put_fixed(&mut out, [p.x, p.y, p.z]);
             out.push(mask);
         }
         out
@@ -76,8 +85,10 @@ impl Site {
             self.put_cut(pos, 0);
         }
         for r in bytes.chunks_exact(RECORD) {
-            let at = |i: usize| i32::from_le_bytes([r[i], r[i + 1], r[i + 2], r[i + 3]]);
-            self.put_cut(BlockPos::new(at(0), at(4), at(8)), r[12]);
+            let Some([x, y, z]) = fixed_at(r, 0) else {
+                return Err("断面数据长度不对".into());
+            };
+            self.put_cut(BlockPos::new(x, y, z), r[3 * LEN]);
         }
         self.touch();
         Ok(())

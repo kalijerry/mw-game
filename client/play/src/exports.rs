@@ -39,6 +39,8 @@ pub use crate::life::{Death, VitalsView};
 pub use crate::load_tickets::LOCAL_TICKET_OWNER;
 pub use crate::look_extra::{LookLine, LookProvider, LookTarget};
 pub use crate::look_info::LookInfo;
+#[cfg(feature = "factory")]
+pub use crate::look_remote::is_storage_card;
 pub use crate::models::conduit_group;
 pub use crate::overlap::FrameTiming;
 pub use crate::physics_api::PhysicsProgress;
@@ -51,10 +53,12 @@ pub use crate::remote_life::{RemoteActor, RemoteDrop};
 pub use crate::saving_meta::SaveNotice;
 pub use crate::sculpt::{RemoteSculpt, SculptBrushRequest, SculptRequest};
 pub use crate::spaces::{
-    Craft, Dash, DashHint, DeckPose, RemoteDecks, RingPlan, RingReadout, RingSpinMode,
+    Craft, Dash, DashHint, DeckPose, Gauge, RemoteDecks, RingPlan, RingReadout, RingSpinMode,
     SpaceBlockAction, SpaceBlockCue, Stance,
 };
 pub use crate::survival::{Bindings, Hand, Mode, Survival};
+#[cfg(feature = "factory")]
+pub use crate::tag_plates::TagPlate;
 pub use mw_actions::base::locks as lock_ops;
 pub use mw_diet::Intensity;
 #[cfg(feature = "factory")]

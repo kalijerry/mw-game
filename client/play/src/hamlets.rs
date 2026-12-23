@@ -59,6 +59,10 @@ impl VoxelGame {
             return;
         }
         self.utility.hamlet_check_ms = now + EVERY_MS;
+        if self.generator.preset == mw_sites::FRONTIER_PRESET {
+            crate::frontier_villages::found_frontier_villages(self);
+            return;
+        }
         let p = self.player.body.pos;
         let (x, z) = (p.x.floor() as i64, p.z.floor() as i64);
         let terrain = LayeredTerrain::default();
@@ -148,8 +152,8 @@ mod tests {
         let probe = ChunkPos::new(-62, 4, 42);
         let std_digest = site_chunk_digest(&std_gen, probe);
         let fr_digest = site_chunk_digest(&fr_gen, probe);
-        assert_eq!(std_digest, 0x6f06_2f1d_8bb5_cf40);
-        assert_eq!(fr_digest, 0x93e2_6271_4469_536b);
+        assert_eq!(std_digest, 0x66d4_788a_818c_141f);
+        assert_eq!(fr_digest, 0xc6cb_2fa7_1f85_8762);
         assert_ne!(std_digest, fr_digest);
     }
 }

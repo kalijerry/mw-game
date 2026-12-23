@@ -1,4 +1,5 @@
 //! 自然植物（仙人掌、藤蔓、芦苇）单步生长核对。
+use mw_world::coord;
 
 use super::wild_plant::{WildPlantKind, WildPlantState};
 use mw_crops::plant::PlantBlock;
@@ -24,7 +25,8 @@ fn is_water_name(name: &str) -> bool {
 fn horizontal_neighbors_air(next: BlockPos, name_at: &dyn Fn(BlockPos) -> Option<String>) -> bool {
     const DIRS: [[i32; 2]; 4] = [[1, 0], [-1, 0], [0, 1], [0, -1]];
     DIRS.into_iter().all(|[dx, dz]| {
-        let (Some(x), Some(z)) = (next.x.checked_add(dx), next.z.checked_add(dz)) else {
+        let (Some(x), Some(z)) = (next.x.checked_add(coord(dx)), next.z.checked_add(coord(dz)))
+        else {
             return false;
         };
         name_at(BlockPos::new(x, next.y, z)).as_deref() == Some("base:air")
@@ -53,12 +55,19 @@ pub(super) fn growth_edit_checked(
     if root != state.kind.block_name() {
         return WildGrowthStep::Missing;
     }
+    // 采集类不长个子，到时原地换回能采的样子。
+    match state.kind {
+        WildPlantKind::Berry => return WildGrowthStep::Grow((pos, super::data::BERRY_BUSH)),
+        WildPlantKind::Fiber => return WildGrowthStep::Grow((pos, super::gather::FIBER_GRASS)),
+        WildPlantKind::Resin => return WildGrowthStep::Grow((pos, super::gather::RESIN_LOG)),
+        _ => {}
+    }
     let dy_dir = if state.kind == WildPlantKind::Vine {
         -1
     } else {
         1
     };
-    let Some(base_y) = pos.y.checked_sub(dy_dir) else {
+    let Some(base_y) = pos.y.checked_sub(coord(dy_dir)) else {
         return WildGrowthStep::Blocked(PlantBlock::Soil);
     };
     let base = BlockPos::new(pos.x, base_y, pos.z);
@@ -72,7 +81,9 @@ pub(super) fn growth_edit_checked(
         let wet = wet_override.unwrap_or_else(|| {
             const DIRS: [[i32; 2]; 4] = [[1, 0], [-1, 0], [0, 1], [0, -1]];
             DIRS.into_iter().any(|[dx, dz]| {
-                let (Some(x), Some(z)) = (base.x.checked_add(dx), base.z.checked_add(dz)) else {
+                let (Some(x), Some(z)) =
+                    (base.x.checked_add(coord(dx)), base.z.checked_add(coord(dz)))
+                else {
                     return false;
                 };
                 name_at(BlockPos::new(x, base.y, z)).is_some_and(|n| is_water_name(&n))
@@ -84,7 +95,7 @@ pub(super) fn growth_edit_checked(
     }
     let mut len: u8 = 1;
     while len < state.max_height {
-        let Some(ny) = pos.y.checked_add(dy_dir * i32::from(len)) else {
+        let Some(ny) = pos.y.checked_add(coord(dy_dir * i32::from(len))) else {
             return WildGrowthStep::Blocked(PlantBlock::Space);
         };
         let next = BlockPos::new(pos.x, ny, pos.z);
