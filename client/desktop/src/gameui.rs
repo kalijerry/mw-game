@@ -131,7 +131,7 @@ impl GameUi {
     }
 
     pub fn paused(&self) -> bool {
-        self.active && self.ui.pauses_game()
+        self.active && (self.ui.pauses_game() || crate::agent::actuate::is_think_paused())
     }
 
     /// 轮盘键松开：轮盘开着时执行指着的那一格。

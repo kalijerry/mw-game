@@ -16,6 +16,8 @@ mw-voyage = { path = "../../crates/mw-voyage" }
 mw-world = { path = "../../crates/mw-world" }
 mw-worldgen = { path = "../../crates/mw-worldgen" }
 glam.workspace = true
+anyhow = "1"
+mw-network = { path = "../../network", default-features = false, features = ["farm", "husbandry", "combat"] }
 
 [dev-dependencies]
 mw-player = { path = "../../crates/mw-player" }

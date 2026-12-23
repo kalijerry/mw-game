@@ -15,6 +15,7 @@ mod dock;
 mod entry;
 mod farming;
 mod glass;
+mod hosted;
 mod ice;
 mod infusion;
 mod lattice;
@@ -24,6 +25,7 @@ mod monitor;
 mod planter;
 mod rites;
 mod scenes;
+mod simple;
 mod stage;
 mod steam;
 mod storage;
@@ -57,8 +59,8 @@ pub struct Trial {
 enum Scene {
     /// 在超平坦地面上搭。
     Flat(fn(&mut VoxelGame) -> Result<(), String>),
-    /// 在超平坦地面上搭，进场后让玩家匀速左右平移，用来看插帧。
-    Sweep(fn(&mut VoxelGame) -> Result<(), String>),
+    /// 经本地服务器在超平坦地面上搭。
+    Hosted(hosted::Hosted),
     /// 用光影验收景观。
     Vista(Vista),
 }
@@ -73,13 +75,13 @@ impl Trial {
     pub fn view(&self) -> Option<View> {
         match self.scene {
             Scene::Vista(vista) => Some(vista.view()),
-            Scene::Flat(_) | Scene::Sweep(_) => None,
+            Scene::Flat(_) | Scene::Hosted(_) => None,
         }
     }
 
     /// 进场后要不要让玩家匀速平移，并开着插帧。
     pub fn sweeps(&self) -> bool {
-        matches!(self.scene, Scene::Sweep(_))
+        matches!(self.scene, Scene::Hosted(h) if h.sweep)
     }
 }
 

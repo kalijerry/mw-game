@@ -2,8 +2,10 @@
 
 use crate::agent::{
     self,
+    actuate::ActuateRunner,
+    ego_state,
     parse::{self, LookReq},
-    parse_input,
+    parse_input, profile,
     queue::{TaskRunner, TickStep},
     world,
 };
@@ -16,7 +18,12 @@ use winit::event_loop::ActiveEventLoop;
 
 impl Play {
     /// 每帧在 `Play` 中驱动代理邮箱与跨帧任务（不阻塞渲染）。
-    pub(crate) fn pump_agent(&mut self, events: &ActiveEventLoop, runner: &mut TaskRunner) {
+    pub(crate) fn pump_agent(
+        &mut self,
+        events: &ActiveEventLoop,
+        runner: &mut TaskRunner,
+        actuate: &mut ActuateRunner,
+    ) {
         if !agent::active() {
             return;
         }
@@ -40,7 +47,9 @@ impl Play {
             return;
         }
 
-        match runner.tick(Instant::now()) {
+        let now = Instant::now();
+        self.step_actuate(now, actuate);
+        match runner.tick(now) {
             TickStep::Pending => {}
             TickStep::StartAct => {
                 if let Some(act) = runner.current_act().cloned() {
@@ -53,19 +62,17 @@ impl Play {
                 reply,
             } => {
                 self.release_act_inputs(&act);
-                let state = world::state_json(&self.game, &self.vui.ui, &self.overlay);
                 let _ = reply.send(json!({
                     "ok": true,
-                    "state": state,
-                    "events": agent::events_since(events_from),
+                    "state": self.agent_state_payload(),
+                    "events": self.agent_events_since(events_from),
                 }));
             }
             TickStep::FinishWait { events_from, reply } => {
-                let state = world::state_json(&self.game, &self.vui.ui, &self.overlay);
                 let _ = reply.send(json!({
                     "ok": true,
-                    "state": state,
-                    "events": agent::events_since(events_from),
+                    "state": self.agent_state_payload(),
+                    "events": self.agent_events_since(events_from),
                 }));
             }
             TickStep::FinishFrames { total, reply } => {
@@ -108,28 +115,30 @@ impl Play {
             }
         }
 
-        if !runner.busy() {
+        if !runner.busy() && !actuate.busy() {
             if let Some(deferred) = agent::pop_deferred() {
-                self.start_deferred(deferred, runner);
+                self.start_deferred(deferred, runner, actuate);
             }
         }
     }
 
     fn agent_immediate(&mut self, req: &Value) -> (Value, bool) {
+        if let Err(e) = profile::check_request(profile::active_profile(), req) {
+            return (agent::err_json(e), false);
+        }
         let cmd = req.get("cmd").and_then(Value::as_str).unwrap_or("");
         let resp = match cmd {
-            "agent.state" => {
-                let mut v = world::state_json(&self.game, &self.vui.ui, &self.overlay);
-                if let Some(obj) = v.as_object_mut() {
-                    crate::agent::scene::append_extra_state(
-                        obj,
-                        &self.game,
-                        self.net.is_some(),
-                        self.particles.active_count(),
-                    );
-                }
-                v
-            }
+            "agent.state" => self.agent_state_payload(),
+            "agent.ego_state" => ego_state::ego_state_json(
+                &self.game,
+                &self.vui.ui,
+                &self.overlay,
+                self.locked,
+                !self.locked,
+                profile::active_profile(),
+            ),
+            "agent.widget_act" => self.inject_widget_act(req),
+            "agent.think_pause" => self.agent_think_pause(req),
             "agent.inventory" => {
                 let mut v = world::inventory_json(&self.vui.ui);
                 if let Some(obj) = v.as_object_mut() {
@@ -172,7 +181,7 @@ impl Play {
             "agent.window" => world::window_json(&self.vui.ui, &self.overlay),
             "agent.window_click" => self.agent_window_click(req),
             "agent.events" => {
-                json!({"ok": true, "events": agent::events_since(parse::parse_events(req))})
+                json!({"ok": true, "events": self.agent_events_since(parse::parse_events(req))})
             }
             "agent.save" => {
                 self.save();
