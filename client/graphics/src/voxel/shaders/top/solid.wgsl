@@ -100,23 +100,41 @@ fn solid_layers(i: Solid) -> Layers {
     var deep = 0.;
     var steep = 0.;
     // 一个像素盖住不止一个画上去的像素时也变平，不然缝会断成一截截虚线。
-    let drawn = f32(textureDimensions(surfaces, drawn_level(i.tile)).x) * max(length(ux), length(uy));
+    let side = f32(textureDimensions(surfaces, drawn_level(i.tile)).x);
+    let drawn = side * max(length(ux), length(uy));
+    // 画得很细的贴图另有一套走法，按一个像素多宽挑贴图的级别，不用这样变平。
+    let smooth_bumps = is_smooth(i.tile, side);
+    let wide = sqrt(length(ux) * length(uy));
     // 树叶的孔按一格方块分成 16 份来算，不跟着贴图大小变：贴图画得越细，同样的距离一个像素盖住的越多，
     // 不然近处的树叶就会按远景挖孔。斜着看的面只在一个方向上变密，取疏的那个方向，就只随距离变。
     let coarse = 16. * min(length(ux), length(uy));
-    let shrink = (1. - smoothstep(RELIEF_NEAR, RELIEF_FAR, away)) * (1. - smoothstep(0.7, 1.7, drawn));
+    let shrink = (1. - smoothstep(RELIEF_NEAR, RELIEF_FAR, away)) * select(1. - smoothstep(0.7, 1.7, drawn), 1., smooth_bumps);
     // 缩小的掉落物和模型只用法线：凹凸的深浅按整格大小的贴图算。
     let whole = abs(dot(f.u, f.u) - 1.) < 0.1 && abs(dot(f.v, f.v) - 1.) < 0.1;
     if shrink > 0. && whole && !sways && !slant && mapped(i.tile) && on(FX_RELIEF) {
-        let hit = sink(uv, to_tile(f, to), i.tile, shrink);
+        var hit: Relief;
+        var shade: f32;
+        let look = to_tile(f, to);
+        let l = to_tile(f, g.sun.xyz);
+        if smooth_bumps {
+            hit = sink_smooth(uv, look, i.tile, shrink, wide);
+            shade = relief_sun_smooth(hit, l, i.tile, shrink, wide);
+        } else {
+            hit = sink(uv, look, i.tile, shrink);
+            shade = relief_sun(hit, l, i.tile, shrink);
+        }
         uv = hit.uv;
         deep = hit.deep;
         wall = f.u * hit.wall.x + f.v * hit.wall.y;
         // 几乎看不出的起伏不画侧壁，也不投影子，只靠法线，缓坡才不会变成一条条黑线。
         steep = smoothstep(0.006, 0.022, hit.rise);
-        sun = mix(1., relief_sun(hit, to_tile(f, g.sun.xyz), i.tile, shrink), smoothstep(0.004, 0.02, deep));
+        sun = select(mix(1., shade, smoothstep(0.004, 0.02, deep)), shade, smooth_bumps);
     }
     var tex = tile_grad(uv, i.tile, ux * exp2(g.range.w), uy * exp2(g.range.w));
+    // 一个像素还盖不满一个画上去的像素时才看得出断口。
+    if smooth_bumps && drawn < 1. && (sways || slant || tex.a < 0.99) && mapped(i.tile) {
+        tex = soft_cut(uv, i.tile, side, ux * exp2(g.range.w), uy * exp2(g.range.w));
+    }
     let skin = surface_grad(uv, i.tile, ux, uy);
     let fine = detail_grad(uv, i.tile, ux, uy);
 

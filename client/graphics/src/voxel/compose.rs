@@ -49,8 +49,9 @@ impl Image {
         }
     }
 
-    /// Averages `by`×`by` texels. Clear texels give no color, and a cut-out stays one:
-    /// its texels come out either solid or clear.
+    /// Averages `by`×`by` texels. Clear texels give no color. A cut-out keeps partly covered
+    /// texels, so thin tips stay joined when a shader blends neighbours; 45 % covered lands on
+    /// the usual one-half cut.
     fn shrunk(&self, by: u32) -> Image {
         let cutout = self.px.chunks(4).all(|p| p[3] == 0 || p[3] == 255);
         let size = self.width / by;
@@ -78,7 +79,8 @@ impl Image {
                 }
                 let mean = (alpha / count) as u8;
                 px.push(match cutout {
-                    true => u8::from(mean >= 115) * 255,
+                    true if mean > 0 => mean.saturating_add(13),
+                    true => 0,
                     false => mean,
                 });
             }
@@ -193,5 +195,22 @@ mod tests {
         let m = missing(4);
         assert_eq!(&m.px[..4], &[255, 0, 255, 255]);
         assert_eq!(&m.px[(2 * 4)..(2 * 4 + 4)], &[0, 0, 0, 255]);
+    }
+
+    #[test]
+    fn shrinking_a_cut_out_keeps_thin_tips_and_the_same_cut() {
+        // 每四格盖住一、二格：半遮的留着，过不过一半的界线和 45% 对上。
+        let clear = [9, 9, 9, 0];
+        let solid = [200, 0, 0, 255];
+        let rows = [[solid, clear, solid, solid], [clear, clear, clear, clear]];
+        let px = rows.iter().chain(&rows).flatten().flatten().copied();
+        let big = Image {
+            width: 4,
+            height: 4,
+            px: px.collect(),
+        };
+        let small = big.resized(2);
+        assert_eq!(small.at(0, 0), [200, 0, 0, 63 + 13]);
+        assert!(small.at(1, 0)[3] >= 128);
     }
 }
