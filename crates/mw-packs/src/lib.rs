@@ -79,14 +79,17 @@ pub use mw_mod_farm::{
 };
 #[cfg(feature = "magic")]
 pub use mw_mod_magic::{
-    AltarView, BrewView, DistillView, FurnaceView, GeneratorView, TableView, ALTAR_ID, BREW_ID,
-    DISTILL_ID, FURNACE_ID, GENERATOR_ID, TABLE_ID,
+    AltarView, BeamView, BrewView, DistillView, FurnaceView, GeneratorView, TableView, ALTAR_ID,
+    BEAM_ID, BREW_ID, DISTILL_ID, FURNACE_ID, GENERATOR_ID, TABLE_ID,
 };
 /// 充谐台。
 #[cfg(feature = "magic")]
 pub use mw_mod_magic::{ChargerView, CHARGER_BLOCK, CHARGER_ID};
 #[cfg(feature = "magic")]
 pub use mw_mod_magic::{DyeView, EnrichView, SewingView, DYE_ID, ENRICH_ID, SEWING_ID};
+/// 元胞阵核。
+#[cfg(feature = "magic")]
+pub use mw_mod_magic::{LatticeView, LATTICE_ID};
 /// `pos` 处充谐台上的刚、流、炽、蚀；那里没有充谐台为 `None`。
 #[cfg(feature = "magic")]
 pub fn charger_stock(

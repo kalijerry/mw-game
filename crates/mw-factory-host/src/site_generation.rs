@@ -2,13 +2,19 @@
 //!
 //! 每个推进段开始时把电源缓冲设成站点现有的能量，段末把电网用掉的量用 `burned 毫单位` 记回站点。
 //! 能量只记在站点里，缓冲只是镜像，所以读档、拆装和切片都不会多出或丢掉能量。
+//!
+//! 不贴线缆、贴着光束链头的发生器改走光束（[`crate::site_beam`]）：端子开在链末端的中继上。
 
+use crate::site_beam::{self, Hops, Path};
+use crate::site_plan::{plans, spectacles};
 use crate::{FactoryState, SiteHost};
 use mw_machine::{SiteKind, SiteSpec};
 use mw_power::SourceKind;
-use mw_runtime::sites::power_link::{Generates, CROWD_RADIUS};
+use mw_runtime::sites::power_link::{Conducts, Generates, BEAM_AXES};
 use mw_runtime::sites::SiteViews;
-use mw_world::{delta, BlockPos, Coord};
+use mw_world::spectacle::Spectacle;
+use mw_world::BlockPos;
+use std::collections::BTreeMap;
 
 /// 端子所有者名。
 const OWNER: &str = "site_generation";
@@ -18,12 +24,12 @@ const TIER: u8 = 1;
 const PRIORITY: u8 = 2;
 
 #[derive(Clone)]
-struct Row {
-    target: &'static str,
-    pos: BlockPos,
-    offer: u64,
-    max: u64,
-    crowd: Option<&'static str>,
+pub(crate) struct Row {
+    pub(crate) target: &'static str,
+    pub(crate) pos: BlockPos,
+    pub(crate) offer: u64,
+    pub(crate) max: u64,
+    pub(crate) crowd: Option<&'static str>,
 }
 
 /// 一个登记了供能的站点模块。
@@ -33,11 +39,52 @@ pub(crate) struct GenerationWatch {
     target: &'static str,
 }
 
-/// 本段开着的电源：目标、位置、端子序号、段初缓冲。
+/// 一个登记了光束中继的站点模块。
+#[derive(Clone, Copy)]
+pub(crate) struct BeamWatch {
+    hops: fn(&SiteHost, &'static str) -> Hops,
+    target: &'static str,
+}
+
+/// 一份能量从哪个站点出：目标、位置、这一路最多能出多少。
+pub(crate) type Draw = (&'static str, BlockPos, u64);
+
+/// 本段开着的一个电源端子。
+pub(crate) struct Open {
+    pub(crate) from: Vec<Draw>,
+    pub(crate) path: Option<Path>,
+    pub(crate) index: usize,
+    pub(crate) offered: u64,
+}
+
+/// 本段开着的电源与光束。
 #[derive(Default)]
 pub(crate) struct Generation {
-    open: Vec<(&'static str, BlockPos, usize, u64)>,
+    open: Vec<Open>,
+    hops: Hops,
+    beam_target: &'static str,
     wired: bool,
+    /// 画面上的光束。
+    pub(crate) beams: Vec<(BlockPos, Spectacle)>,
+}
+
+/// 还没开成端子的一个电源。
+pub(crate) struct Plan {
+    pub(crate) pos: BlockPos,
+    pub(crate) max: u64,
+    pub(crate) offer: u64,
+    pub(crate) from: Vec<Draw>,
+    pub(crate) path: Option<Path>,
+}
+
+fn hops<V: Conducts + Send + Sync + 'static>(host: &SiteHost, _: &'static str) -> Hops {
+    let Some(views) = host.snapshot::<SiteViews<V>>() else {
+        return Hops::new();
+    };
+    views
+        .iter()
+        .map(|(p, v)| (BlockPos::new(p.x, p.y, p.z), v.hop()))
+        .collect()
 }
 
 fn rows<V: Generates + Send + Sync + 'static>(host: &SiteHost, target: &'static str) -> Vec<Row> {
@@ -57,30 +104,19 @@ fn rows<V: Generates + Send + Sync + 'static>(host: &SiteHost, target: &'static 
         .collect()
 }
 
-fn near(a: BlockPos, b: BlockPos) -> bool {
-    let d = |a: Coord, b: Coord| delta(a, b).unsigned_abs() <= CROWD_RADIUS as u32;
-    d(a.x, b.x) && d(a.y, b.y) && d(a.z, b.z)
-}
-
-/// 同组且挨得近的各减半（至少留 1）。
-fn crowded(rows: &[Row]) -> Vec<u64> {
-    rows.iter()
-        .map(|r| {
-            let close = |o: &Row| o.pos != r.pos && o.crowd == r.crowd && near(o.pos, r.pos);
-            if r.crowd.is_some() && rows.iter().any(close) {
-                (r.max / 2).max(1)
-            } else {
-                r.max
-            }
-        })
-        .collect()
-}
-
 impl SiteHost {
     /// 登记 `target` 站点（视图类型 `V`）给电网供能。
     pub fn watch_generation<V: Generates + Send + Sync + 'static>(&mut self, target: &'static str) {
         self.generators.push(GenerationWatch {
             rows: rows::<V>,
+            target,
+        });
+    }
+
+    /// 登记 `target` 站点（视图类型 `V`）为光束中继。
+    pub fn watch_beams<V: Conducts + Send + Sync + 'static>(&mut self, target: &'static str) {
+        self.beams.push(BeamWatch {
+            hops: hops::<V>,
             target,
         });
     }
@@ -97,21 +133,33 @@ impl FactoryState {
     /// 推进前按站点现状开电源、装缓冲。
     pub(crate) fn sync_site_generation(&mut self) {
         self.generation.open.clear();
-        let rows = self
-            .sites
-            .as_ref()
-            .map_or_else(Vec::new, SiteHost::generator_rows);
-        if rows.is_empty() && !self.generation.wired {
+        self.generation.beams.clear();
+        let Some(sites) = &self.sites else {
+            return;
+        };
+        let rows = sites.generator_rows();
+        let mut relays = Hops::new();
+        for w in &sites.beams {
+            relays.extend((w.hops)(sites, w.target));
+            self.generation.beam_target = w.target;
+        }
+        if rows.is_empty() && relays.is_empty() && !self.generation.wired {
             return;
         }
-        self.generation.wired = !rows.is_empty();
-        let want: Vec<(BlockPos, SiteSpec)> = rows
+        let factory = &mut self.industry.shop.factory;
+        let cabled = |p: BlockPos| {
+            BEAM_AXES
+                .iter()
+                .any(|&d| factory.cable_node(p.offset(d)).is_some())
+        };
+        let plans = plans(&rows, &relays, cabled);
+        self.generation.wired = !plans.is_empty();
+        let want: Vec<(BlockPos, SiteSpec)> = plans
             .iter()
-            .zip(crowded(&rows))
-            .map(|(r, max_output)| {
+            .map(|p| {
                 let kind = SiteKind::Source {
                     kind: SourceKind::Fuel,
-                    max_output,
+                    max_output: p.max,
                 };
                 let spec = SiteSpec {
                     tier: TIER,
@@ -119,32 +167,56 @@ impl FactoryState {
                     priority: PRIORITY,
                     kind,
                 };
-                (r.pos, spec)
+                (p.pos, spec)
             })
             .collect();
-        let factory = &mut self.industry.shop.factory;
         factory.set_site_terminals_for(OWNER, &want);
-        for r in rows {
-            let Some(i) = factory.power.site_source(r.pos) else {
+        for p in plans {
+            let Some(index) = factory.power.site_source(p.pos) else {
                 continue;
             };
             let grid = factory.plant.grid_mut();
-            grid.take_fuel(i);
-            grid.add_fuel(i, r.offer);
-            self.generation.open.push((r.target, r.pos, i, r.offer));
+            grid.take_fuel(index);
+            grid.add_fuel(index, p.offer);
+            self.generation.open.push(Open {
+                from: p.from,
+                path: p.path,
+                index,
+                offered: p.offer,
+            });
         }
+        self.generation.beams = spectacles(&relays, &self.generation.open);
+        self.generation.hops = relays;
     }
 
-    /// 电网结算后把用掉的能量记回站点。
+    /// 电网结算后把用掉的能量记回站点，光束沿途的损耗余数记回各中继。
     pub(crate) fn apply_site_generation(&mut self) -> Result<(), String> {
         let Some(sites) = &mut self.sites else {
             return Ok(());
         };
         let grid = self.industry.shop.factory.plant.grid();
-        for &(target, pos, i, offered) in &self.generation.open {
-            let used = offered.saturating_sub(grid.fuel(i));
-            if used > 0 {
-                sites.command(target, "burned", pos, &used.to_string())?;
+        let before = self.generation.hops.clone();
+        let mut burned: BTreeMap<BlockPos, (&'static str, u64)> = BTreeMap::new();
+        for open in &self.generation.open {
+            let mut used = open.offered.saturating_sub(grid.fuel(open.index));
+            if let Some(path) = &open.path {
+                used = site_beam::draw(used, path, &mut self.generation.hops);
+            }
+            for &(target, pos, most) in &open.from {
+                let take = used.min(most);
+                used -= take;
+                if take > 0 {
+                    burned.entry(pos).or_insert((target, 0)).1 += take;
+                }
+            }
+        }
+        for (pos, (target, mu)) in burned {
+            sites.command(target, "burned", pos, &mu.to_string())?;
+        }
+        for (&pos, hop) in &self.generation.hops {
+            if before.get(&pos).is_some_and(|b| b.carry != hop.carry) {
+                let target = self.generation.beam_target;
+                sites.command(target, "carry", pos, &hop.carry.to_string())?;
             }
         }
         Ok(())

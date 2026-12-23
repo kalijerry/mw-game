@@ -143,4 +143,27 @@ pub(crate) fn bind(
         target: mw_mod_magic::DYE_ID,
         place_args: "",
     });
+    modules.add(mw_mod_magic::BeamModule);
+    for (block, kind) in mw_mod_magic::BEAM_BLOCKS {
+        sites.push(PackSite {
+            block,
+            target: mw_mod_magic::BEAM_ID,
+            place_args: kind,
+        });
+    }
+    // 中继要看光束沿途的格子。
+    world_sites.push((
+        mw_mod_magic::BEAM_ID,
+        mw_runtime::sites::world_link::collect::<mw_mod_magic::BeamView>,
+    ));
+    modules.add(mw_mod_magic::LatticeModule);
+    sites.push(PackSite {
+        block: mw_mod_magic::LATTICE_BLOCK,
+        target: mw_mod_magic::LATTICE_ID,
+        place_args: "",
+    });
+    world_sites.push((
+        mw_mod_magic::LATTICE_ID,
+        mw_runtime::sites::world_link::collect::<mw_mod_magic::LatticeView>,
+    ));
 }
