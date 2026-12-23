@@ -12,7 +12,7 @@ pub mod creative_screen;
 mod disposal_screen;
 pub mod draw;
 pub mod drive_screen;
-mod flow_view;
+pub mod flow_view;
 pub mod form_screen;
 pub mod frequency;
 pub mod hud;

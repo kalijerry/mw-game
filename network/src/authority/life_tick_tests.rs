@@ -275,4 +275,11 @@ fn a_hungry_wearer_of_the_nourish_charm_is_fed_by_the_server() {
     let left = st.players.state.core(P.0).unwrap().active().inv.get(0);
     assert_eq!(left.map(|s| s.count), Some(3));
     assert!(st.diets.get(P.0).unwrap().bar() > before);
+    // 冷却中不会接着吃。
+    let mut hungry = PlayerDiet::new(Intensity::Standard);
+    hungry.exert_micro(400_000_000);
+    st.diets.state.insert(P.0, hungry);
+    run(&mut st, 1000, 1000);
+    let left = st.players.state.core(P.0).unwrap().active().inv.get(0);
+    assert_eq!(left.map(|s| s.count), Some(3));
 }
