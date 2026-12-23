@@ -62,7 +62,7 @@ def cast_moulder():
         box(x - 18, 78, LANE - 30.6, x + 18, 86, LANE - 29.9, "screen", glow=True), box(x - 22, 75, LANE - 30.6, x + 22, 76.4, LANE - 29.9, "cyan", glow=True), drum("y", (x, 0, LANE), 7, (62, 74), "brass", sides=16),
         # sand silo behind, its screw to the press
         drum("y", (20, 0, 98), 12, (20, 98), "white", "graphite", sides=20), drum("y", (20, 0, 98), 12.8, (56, 59), "steel", sides=20), drum("y", (20, 0, 98), 12.8, (90, 93), "steel", sides=20), drum("y", (20, 0, 98), 6, (8, 20), "steel", sides=14), *[box(20 + a, 1, 98 + b, 20 + a + 3, 24, 98 + b + 3, "gray") for a in (-11, 8) for b in (-11, 8)],
-        drum("y", (20, 0, 98), 2, (98, 108), "bright", sides=8), box(18, 104, 96, x + 3, 108, 100, "bright"), box(x - 3, 91, 84, x + 3, 108, 100, "bright"),
+        drum("y", (20, 0, 98), 2, (98, 108), "bright", sides=8), box(14, 100, 96, x + 3, 109, 105, "bright"), box(x - 3, 91, 84, x + 3, 109, 105, "bright"),
         # hydraulics
         *cabinet(64, 1, 86, 94, 44, 110, "green"), box(67, 26, 85.4, 91, 38, 86.1, "vent"), *[drum("y", (a, 0, 98), 1.6, (44, 80), "copper", sides=8) for a in (70, 75)], box(68, 78, 86, 77, 82, 100, "steel"), *desk(8),
     ]
@@ -89,7 +89,7 @@ def cast_pour():
 
 
 def cast_cooler():
-    """A tunnel draws air over the moulds until the metal is solid. 6 x 7 x 7."""
+    """A tunnel draws air over the moulds until the metal is solid. 6 x 6 x 7."""
     x = STOP
     fans = (24, 72)
     still = _bed() + [
@@ -100,7 +100,7 @@ def cast_cooler():
         *[box(a, 1, 90, a + 5, 86, 106, "gray") for a in (2, WIDE - 7)], box(32, 1, 88, 64, 36, 110, "green_rivet"), box(36, 8, 87.4, 60, 28, 88.1, "vent"), *rail(4, 92, 20, 1), 
     ]
     blades = [group([drum("y", (a, 0, LANE), 2.4, (77, 81), "gray", sides=8), *[box(a, 78, LANE - 2, a + 12.4, 79.2, LANE + 2, "bright", turn=("y", 72 * n, (a, 0, LANE))) for n in range(5)]], spin("y", (a, 0, LANE), .8 + .1 * k)) for k, a in enumerate(fans)]
-    return rig((6, 7, 7), group(still), _pass("hot", "dull", 3.8), blades, puffs((x, 101, 98), 8, 3, 4, 3, "puff", (4, 0)), lamp(WIDE - 6, 76, LANE - 18))
+    return rig((6, 6, 7), group(still), _pass("hot", "dull", 3.8), blades, puffs((x, 101, 98), 8, 3, 4, 3, "puff", (4, 0)), lamp(WIDE - 6, 76, LANE - 18))
 
 
 def _casting(x, h, z, tex):
@@ -109,7 +109,7 @@ def _casting(x, h, z, tex):
 
 
 def cast_shaker():
-    """The flask is shaken empty and a gantry lifts the casting onto the belt in front. 6 x 7 x 7."""
+    """The flask is shaken empty and a gantry lifts the casting onto the belt in front. 6 x 6 x 7."""
     x, belt = STOP, 27
     still = _bed() + [
         *[box(a, 1, z, a + 6, 92, z + 6, "white") for a in (0, WIDE - 6) for z in (16, 100)], *[box(a, 92, 14, a + 6, 100, 108, "white") for a in (0, WIDE - 6)], box(6, 94, 102, WIDE - 6, 100, 107, "white"), box(6, 94, 15, WIDE - 6, 100, 19, "white"), box(0, 96, 13.4, WIDE, 97.4, 14.1, "cyan", glow=True),
@@ -128,7 +128,7 @@ def cast_shaker():
     off = curve(TAKT, [(0, 34), (set_down, 0), (set_down + .3, 0), (TAKT, 34)])
     laid = group(_casting(x, 15.6, belt, "dull"), shown((x, 18, belt), TAKT, set_down, TAKT), slide((1, 0, 0), off), when=RUN)
     grit = [group([box(x - 10 + 5 * k, 12, LANE - 6 + 4 * (k % 3), x - 7 + 5 * k, 15, LANE - 3 + 4 * (k % 3), "light")], shown((x - 8 + 5 * k, 13, LANE), TAKT, 2 + .1 * k, 3.6 + .1 * k), slide((0, -1, 0), curve(TAKT, [(0, 0), (2, 0), (3.6, 9), (TAKT, 9)])), when=RUN) for k in range(5)]
-    return rig((6, 7, 7), group(still), _pass("dull", "empty", 2.6), bridge, mast, held, laid, grit, puffs((x, TOP + 2, LANE), 14, 4, 3, 3.4, "puff", (3, 0)), lamp(WIDE - 3, 100, 20))
+    return rig((6, 6, 7), group(still), _pass("dull", "empty", 2.6), bridge, mast, held, laid, grit, puffs((x, TOP + 2, LANE), 14, 4, 3, 3.4, "puff", (3, 0)), lamp(WIDE - 3, 100, 20))
 
 
 HEAT = 12.0  # seconds from one pour to the next
@@ -175,7 +175,7 @@ def tilting_furnace():
 
 
 def melt_teemer():
-    """The launder drops metal into moulds on a turntable; tongs lift each set ingot onto the rack behind. 5 x 9 x 8."""
+    """The launder drops metal into moulds on a turntable; tongs lift each set ingot onto the rack behind. 5 x 8 x 8."""
     x, hub = MID, (MID, 0, 58)
     out, reach = 20, 100  # moulds sit this far from the hub; the rack's middle, front to back
     still = _shop() + _launder() + [
@@ -200,7 +200,7 @@ def melt_teemer():
     held = group(ingot("dull", rear, True, 59), shown((x, 66, rear), HEAT, pick, drop), y, z, when=RUN)
     laid = group(ingot("dull", reach, True, 15), shown((x, 22, reach), HEAT, drop, HEAT), when=RUN)
     stream = group([box(x - 1.3, 12, GUTTER - 1.3, x + 1.3, 27, GUTTER + 1.3, "fire", glow=True)], shown((x, 20, GUTTER), HEAT, 1, 7.4), when=RUN)
-    return rig((5, 9, 8), group(still), table, idle, fill, set_, done, crab, tongs, held, laid, stream, _metal(), sparks((x, 24, GUTTER), HEAT, 1.4, 16, count=7, life=.9, up=10), sparks((x, 25, GUTTER), HEAT, 5, 14, count=6, life=.8, up=9), puffs((x, 40, reach), 12, 3, 5, 2.6, "puff", (3, 0)), lamp(9, 30, 26))
+    return rig((5, 8, 8), group(still), table, idle, fill, set_, done, crab, tongs, held, laid, stream, _metal(), sparks((x, 24, GUTTER), HEAT, 1.4, 16, count=7, life=.9, up=10), sparks((x, 25, GUTTER), HEAT, 5, 14, count=6, life=.8, up=9), puffs((x, 40, reach), 12, 3, 5, 2.6, "puff", (3, 0)), lamp(9, 30, 26))
 
 
 def _mould(x, hub, out, deg):
