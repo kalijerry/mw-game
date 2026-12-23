@@ -93,7 +93,7 @@ impl GearSystem {
         }
         let span: u64 = waypoints
             .windows(2)
-            .flat_map(|w| (0..3).map(move |i| w[0][i].abs_diff(w[1][i]) as u64))
+            .flat_map(|w| (0..3).map(move |i| w[0][i].abs_diff(w[1][i])))
             .sum();
         if span >= ROUTE_CELL_CAP {
             return Err("铺线路径过长".into());

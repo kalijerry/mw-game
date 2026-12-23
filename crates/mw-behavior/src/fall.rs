@@ -19,7 +19,7 @@ pub fn fall(cells: &Cells<'_>, feet_mm: [Coord; 3], vy_mm_s: i32, dt_ms: u64) ->
     let next = (vy - GRAVITY_MM_S2 * dt / 1_000).max(-TERMINAL_FALL_MM_S);
     let drop_mm = (-(vy + next) * dt / 2_000).max(0);
     let (x, z) = (feet_mm[0].div_euclid(1_000), feet_mm[2].div_euclid(1_000));
-    let mut y = i64::from(feet_mm[1]);
+    let mut y = feet_mm[1];
     let end = y - drop_mm;
     let mut landed = drop_mm == 0 && next >= 0;
     while y > end {
@@ -59,7 +59,7 @@ mod tests {
         }
         // 半秒：速度 gt，位移 gt²/2。
         assert_eq!(i64::from(vy), -GRAVITY_MM_S2 / 2);
-        assert_eq!(i64::from(40_000 - at[1]), GRAVITY_MM_S2 / 8);
+        assert_eq!((40_000 - at[1]), GRAVITY_MM_S2 / 8);
         for _ in 0..100 {
             (at, vy) = fall(&g, at, vy, 50);
         }

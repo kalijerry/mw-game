@@ -4,11 +4,19 @@ use mw_migrate::{
     builtin, current_targets, needs_upgrade, upgrade_dir, DirFs, MemFs, Options, Outcome, Refusal,
     RenameBlocks, SaveFs,
 };
-use mw_save::{ChunkStore, DirStore, StateStore, WorldMeta, Writer};
+use mw_save::{ChunkStore, DirStore, StateStore, WorldMeta, Writer, FORMAT_VERSION};
 use mw_world::{BlockDef, Chunk, ChunkPos, Registry};
 use std::fs;
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicU64, Ordering};
+
+/// 本文件的存档都写成第 1 版，目标也从第 1 版起算，不随正式格式升版改动。
+fn targets_v1() -> mw_migrate::Targets {
+    mw_migrate::Targets {
+        meta: 1,
+        ..mw_migrate::current_targets()
+    }
+}
 
 static NEXT_ID: AtomicU64 = AtomicU64::new(1);
 
@@ -53,7 +61,7 @@ fn seed_world_dir(path: &Path) {
 #[test]
 fn needs_upgrade_checks_versions_journal_and_refusals() {
     let mut fs = MemFs::new();
-    let mut targets = current_targets();
+    let mut targets = targets_v1();
     assert!(matches!(
         needs_upgrade(&fs, &targets),
         Err(Refusal::MetaCorrupt(_))
@@ -141,13 +149,13 @@ fn upgrade_dir_validates_path_noop_and_migrates() {
     assert_eq!(noop.outcome, Outcome::NoOp);
 
     let mut targets = current_targets();
-    targets.meta = 2;
+    targets.meta = FORMAT_VERSION + 1;
     assert_eq!(needs_upgrade(&dir_fs, &targets), Ok(true));
 
     let mut registry = builtin();
     registry
         .add(Box::new(RenameBlocks {
-            from: 1,
+            from: FORMAT_VERSION,
             renames: vec![("base:stone".into(), "base:rock".into())],
         }))
         .unwrap();
@@ -156,7 +164,9 @@ fn upgrade_dir_validates_path_noop_and_migrates() {
     assert_eq!(needs_upgrade(&dir_fs, &targets), Ok(false));
 
     let meta_text = String::from_utf8(dir_fs.read("world.txt").unwrap()).unwrap();
-    assert!(meta_text.starts_with("mw-world-save 2\n"));
+    assert!(meta_text.starts_with(&format!("mw-world-save {}\n", FORMAT_VERSION + 1)));
     assert!(meta_text.contains("base:rock"));
-    assert!(dir_fs.read("backup.v1.0000/world.txt").is_ok());
+    assert!(dir_fs
+        .read(&format!("backup.v{FORMAT_VERSION}.0000/world.txt"))
+        .is_ok());
 }

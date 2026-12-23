@@ -177,7 +177,7 @@ fn diffuse(threads: usize) -> (Vec<Vec<i64>>, usize) {
     let mut shards: BTreeMap<RegionId, Strip> = (0..16)
         .map(|i| {
             let mut cells = vec![0; 8];
-            cells[3] = 1000 * (i as i64 + 1);
+            cells[3] = 1000 * (i + 1);
             (RegionId { x: i, z: 0 }, Strip { id: i, cells })
         })
         .collect();

@@ -46,6 +46,7 @@ pub struct PatternScreen {
     cells: PatternCells,
     status: PatternStatus,
     search: String,
+    search_focused: bool,
     found: Vec<ItemId>,
     first: usize,
     ghost: Option<u32>,
@@ -70,6 +71,7 @@ impl PatternScreen {
             cells: PatternCells::default(),
             status,
             search: String::new(),
+            search_focused: false,
             found: search(items, ""),
             first: 0,
             ghost: None,
@@ -79,6 +81,11 @@ impl PatternScreen {
             pointer: (0.0, 0.0),
             sounds: Vec::new(),
         }
+    }
+
+    /// 搜索框是否拥有输入焦点。
+    pub fn is_search_focused(&self) -> bool {
+        self.search_focused
     }
 
     /// 取出并清空本页待播放的界面音效事件。

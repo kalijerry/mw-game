@@ -83,7 +83,7 @@ impl RemoteLife {
     pub(crate) fn put(&mut self, id: u64, pose: ActorPose) {
         self.records.entry(id).and_modify(|r| r.pose = pose);
         for m in self.motions.iter_mut().filter(|m| m.id == id) {
-            let at = pose.pos_mm.map(|v| v as i64);
+            let at = pose.pos_mm.map(|v| v);
             (m.prev_pos_mm, m.curr_pos_mm) = (at, at);
             (m.prev_yaw_mdeg, m.curr_yaw_mdeg) = (pose.yaw_mdeg, pose.yaw_mdeg);
         }

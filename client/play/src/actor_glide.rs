@@ -51,7 +51,7 @@ impl Glides {
         let turn = (turn + TURN / 2).rem_euclid(TURN) - TURN / 2;
         ActorPose {
             pos_mm: std::array::from_fn(|i| {
-                let by = i64::from(pose.pos_mm[i]) - i64::from(from.pos_mm[i]);
+                let by = pose.pos_mm[i] - from.pos_mm[i];
                 from.pos_mm[i] + step(by) as Coord
             }),
             yaw_mdeg: (from.yaw_mdeg + step(turn) as i32).rem_euclid(TURN as i32),

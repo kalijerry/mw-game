@@ -57,10 +57,15 @@ impl VoxelGame {
         Some(unpack_light(data[pos.local().index()]))
     }
 
+    /// 地表按哪个种子生成：联机以服务端给的为准。
+    fn land_seed(&self) -> i64 {
+        self.remote_seed().unwrap_or_else(|| self.seed())
+    }
+
     /// 按当前世界种子与气候格网确定性采样 `cell`（仅水平 `x`/`z`）处的地貌带标识。
     pub fn biome_name_at(&self, cell: CellVec) -> Option<&'static str> {
         let climate = LatticeClimate::default();
-        let biome = climate.biome(self.seed(), i64::from(cell.x), i64::from(cell.z));
+        let biome = climate.biome(self.land_seed(), cell.x, cell.z);
         Some(biome_id(biome))
     }
 
@@ -70,13 +75,7 @@ impl VoxelGame {
             return "外域";
         }
         let climate = LatticeClimate::default();
-        climate
-            .biome(
-                self.remote_seed().unwrap_or_else(|| self.seed()),
-                i64::from(cell.x),
-                i64::from(cell.z),
-            )
-            .name_zh()
+        climate.biome(self.land_seed(), cell.x, cell.z).name_zh()
     }
 
     /// 当前生效的天气标识（如 `base:clear`）。

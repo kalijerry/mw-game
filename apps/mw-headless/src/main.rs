@@ -222,7 +222,7 @@ fn open_checked(path: &std::path::Path, registry: &Registry) -> Result<DirStore,
                 }
             }
         }
-        Err(refusal) => return Err(format!("存档无法打开：{refusal:?}")),
+        Err(refusal) => return Err(format!("存档无法打开：{refusal}")),
     }
     let store = DirStore::open(path, registry).map_err(|e| format!("打开存档失败，{e}"))?;
     let table = mw_worldgen::dimension::read_table(&store.meta().records, store.meta().spawn)

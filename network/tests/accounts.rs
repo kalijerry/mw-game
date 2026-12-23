@@ -32,7 +32,7 @@ fn world(dir: &Path) -> Result<BTreeSet<ChunkPos>> {
         .unwrap();
     let meta = WorldMeta {
         seed: 123,
-        spawn: Some([0, i64::from(height), 0]),
+        spawn: Some([0, height, 0]),
         ..Default::default()
     };
     DirStore::create_generational(dir, &reg, meta)?.flush()?;
@@ -90,7 +90,7 @@ async fn a_freshly_created_world_can_be_joined() -> Result<()> {
     let tmp = tempfile::tempdir()?;
     let save = tmp.path().join("world");
     let [x, y, z] = mw_network::authority::create_world(&save, 7)?;
-    let floor = mw_world::BlockPos::new(x.try_into()?, y.try_into()?, z.try_into()?);
+    let floor = mw_world::BlockPos::new(x, y, z);
     let spawn: BTreeSet<_> = [-1, 0, 2].map(|dy| floor.offset([0, dy, 0]).chunk()).into();
     let accounts = FileAccounts::open(tmp.path().join("accounts"), Policy::default())?;
     let mut grants = AuthorityGrants::new();

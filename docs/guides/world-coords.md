@@ -2,9 +2,7 @@
 
 [协作约定](../../CONTRIBUTING.md) · [协作指南](collaboration.md) · [架构](../../ARCHITECTURE.md)
 
-世界坐标的类型是 `Coord`（`mw-coord`）。默认是 32 位，打开特性 `wide` 是 64 位，水平可到 1000 亿格。默认值翻转之前，**两种宽度都要能编译**。
-
-本机平常只编 32 位，这时 `Coord` 就是 `i32`，写死 `i32` 也不报错。PR 的基本检查、主干合入后的检查和 `tools/premerge.py --full` 会再按 64 位编一遍，写死的地方会报 ``expected `i64`, found `i32` ``。
+世界坐标的类型是 `Coord`（`mw-coord`），固定为 64 位，水平可到 1000 亿格。写成 `i32` 会报 ``expected `i64`, found `i32` ``。
 
 ## 怎么写
 
@@ -25,24 +23,9 @@
 测试、示例和试玩场景一样要遵守，它们最容易漏。例如在玩家脚边找方块：
 
 ```rust
-// 64 位下编不过：dx 是 i32，feet.x 是 Coord。
+// 编不过：dx 是 i32，feet.x 是 Coord。
 let at = BlockPos::new(feet.x + dx, feet.y + dy, feet.z + dz);
-// 两种宽度都能编。
 let at = feet.offset([dx, dy, dz]);
 ```
 
 接线包（`mw-mod-*`）从 `mw_world` 或 `mw_runtime` 引入这些名字，不直接依赖 `mw-coord`。
-
-## 推送前自查
-
-在包所在的工作区目录里跑，把 `包名` 换成自己改的包：
-
-```bash
-cargo check -p mw-coord -p 包名 --features mw-coord/wide --all-targets   # 根工作区
-cargo check -p mw-stream -p 包名 --features mw-coord/wide --all-targets  # client 目录
-cargo check --features mw-coord/wide --all-targets                       # network 目录
-```
-
-多带一个包是因为特性只能由直接依赖 `mw-coord` 的包传进去。
-
-要查的包由 `tools/ci/basic.py` 按依赖关系算出：直接或间接依赖 `mw-coord` 的都查，新包不用登记。

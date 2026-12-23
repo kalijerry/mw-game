@@ -25,7 +25,7 @@ pub(crate) fn put_f64(out: &mut Vec<u8>, v: f64) {
 
 pub(crate) fn put_pos(out: &mut Vec<u8>, p: BlockPos) {
     for c in [p.x, p.y, p.z] {
-        out.extend_from_slice(&(i64::from(c)).to_le_bytes());
+        out.extend_from_slice(&c.to_le_bytes());
     }
 }
 

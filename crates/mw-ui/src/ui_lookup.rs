@@ -6,7 +6,7 @@ use crate::action::UiAction;
 use crate::draw::{DrawList, Rect};
 use crate::input::{Button, Key, UiEvent};
 use crate::inventory_screen::fill::FillState;
-use crate::lookup_dock::Placement;
+use crate::lookup_dock::{DockMode, Placement};
 use crate::machine::MachineModel;
 use crate::recipe_window::{Hit, Page};
 use crate::theme::SCRIM;
@@ -53,7 +53,8 @@ impl Ui {
             return None;
         }
         let page = self.dock.window.page(data, &player.inv, &self.dock.book)?;
-        if *ev == UiEvent::Key(Key::Tab) && !self.dock.focus {
+        let legacy = ev.legacy();
+        if legacy == UiEvent::Key(Key::Tab) && !self.dock.focus {
             self.dock.push_sound(UiSound::Click);
             self.open_flow_from_window(data);
             return Some(vec![]);
@@ -62,12 +63,12 @@ impl Ui {
         let at = self.dock.pointer;
         let hit = self.dock.window.hit(area, &page, at);
         let in_dock = place.rect.contains(at.0, at.1) || place.mark.contains(at.0, at.1);
-        match *ev {
+        match legacy {
             UiEvent::Key(Key::Escape | Key::Inventory) if !self.dock.focus => {
                 self.dock.window.close();
                 self.dock.push_sound(UiSound::Back);
             }
-            UiEvent::Key(Key::Backspace) if !self.dock.focus => {
+            UiEvent::Key(Key::Backspace | Key::LookupBack) if !self.dock.focus => {
                 self.dock.window.go_back();
                 self.dock.push_sound(UiSound::Back);
             }
@@ -77,17 +78,26 @@ impl Ui {
             UiEvent::Key(Key::NextPage | Key::Right) => {
                 self.dock.window.act(&Hit::Page(1), false, &page);
             }
-            UiEvent::Key(Key::Recipes) if !self.dock.focus => match &hit {
-                Some(Hit::Cell(c)) => {
-                    let before = self.dock.window.target().cloned();
-                    self.dock.window.follow(c, false);
-                    // 已经在看它的做法：换看用途。
-                    if self.dock.window.target().cloned() == before {
+            UiEvent::Key(k @ (Key::Recipes | Key::LookupRecipes | Key::LookupUses))
+                if !self.dock.focus =>
+            {
+                match &hit {
+                    Some(Hit::Cell(c)) if k == Key::LookupRecipes => {
+                        self.dock.window.follow(c, false);
+                    }
+                    Some(Hit::Cell(c)) if k == Key::LookupUses => {
                         self.dock.window.follow(c, true);
                     }
+                    Some(Hit::Cell(c)) => {
+                        let before = self.dock.window.target().cloned();
+                        self.dock.window.follow(c, false);
+                        if self.dock.window.target().cloned() == before {
+                            self.dock.window.follow(c, true);
+                        }
+                    }
+                    _ => return None,
                 }
-                _ => return None,
-            },
+            }
             _ if in_dock => return None,
             UiEvent::Scroll(d) if hit.is_some() => {
                 self.dock.window.act(&Hit::Page(d.signum()), false, &page);
@@ -147,7 +157,8 @@ impl Ui {
         machine: Option<&mut dyn MachineModel>,
     ) -> Vec<UiAction> {
         if let Some(flow) = self.flow.as_mut() {
-            let close = flow.event(ev, &player.inv);
+            let mapped = crate::ui_dock::flow_event(ev);
+            let close = flow.event(&mapped, &player.inv);
             let sounds = flow.take_sounds();
             self.sounds.extend(sounds);
             if close {
@@ -173,21 +184,30 @@ impl Ui {
             return actions;
         }
         let open = self.dock.window.is_open();
-        if *ev == UiEvent::Key(Key::Recipes) && !self.dock.focus && !open {
-            if let Some(item) = self.hovered(data, player, machine.as_deref()) {
-                self.dock.look_up(item);
-                let sounds = self.dock.take_sounds();
-                if sounds.is_empty() {
-                    self.push_sound(UiSound::Click);
-                } else {
-                    self.sounds.extend(sounds);
+        if let Some((key @ (Key::Recipes | Key::LookupRecipes | Key::LookupUses), _)) =
+            ev.key_info()
+        {
+            if !self.dock.focus && !open {
+                if let Some(item) = self.hovered(data, player, machine.as_deref()) {
+                    match key {
+                        Key::LookupRecipes => self.dock.show(item, DockMode::HowToMake),
+                        Key::LookupUses => self.dock.show(item, DockMode::UsedFor),
+                        _ => self.dock.look_up(item),
+                    }
+                    let sounds = self.dock.take_sounds();
+                    if sounds.is_empty() {
+                        self.push_sound(UiSound::Click);
+                    } else {
+                        self.sounds.extend(sounds);
+                    }
+                    return vec![];
                 }
-                return vec![];
             }
         }
         let marks = &mut self.settings.bookmarks;
         let before = marks.len();
-        match self.dock.event(place, ev, data.items, marks) {
+        let dock_ev = ev.legacy();
+        match self.dock.event(place, &dock_ev, data.items, marks) {
             Some(mut actions) => {
                 if self.settings.bookmarks.len() != before {
                     actions.push(UiAction::SettingsChanged(Box::new(self.settings.clone())));

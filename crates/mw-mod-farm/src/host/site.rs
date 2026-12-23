@@ -42,8 +42,7 @@ pub struct SharedSite(Arc<Mutex<Readings>>);
 
 /// 保湿或丰收区域是否盖住这块地：水平距离和高差都不超过半径（按格取方形）。
 fn zone_covers(zones: &[([Coord; 3], u32)], at: [Coord; 3]) -> bool {
-    let near =
-        |a: Coord, b: Coord, r: u32| (i64::from(a) - i64::from(b)).unsigned_abs() <= u64::from(r);
+    let near = |a: Coord, b: Coord, r: u32| (a - b).unsigned_abs() <= u64::from(r);
     zones
         .iter()
         .any(|&(c, r)| (0..3).all(|i| near(c[i], at[i], r)))
@@ -179,7 +178,7 @@ impl FarmSite for SharedSite {
     fn raining(&self, pos: Pos, at: u64) -> (bool, u64) {
         let r = self.lock();
         let block = block_of(pos);
-        let kind = precipitation_at(r.seed, i64::from(block.x), i64::from(block.z));
+        let kind = precipitation_at(r.seed, block.x, block.z);
         if kind.at_height(block.y) != Precipitation::Rain {
             return (false, u64::MAX);
         }

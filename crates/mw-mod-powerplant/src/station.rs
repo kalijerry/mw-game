@@ -36,6 +36,8 @@ pub struct StationReactor {
     pub setting: u64,
     /// 恢复时用的设定。
     pub normal: u64,
+    /// 是不是小堆芯（裂变堆芯）。
+    pub small: bool,
 }
 
 /// 控制台的总览。
@@ -124,7 +126,7 @@ impl PowerPlantSite {
             let valve = plant
                 .device
                 .valve_range()
-                .filter(|_| plant.kind == Kind::Pool);
+                .filter(|_| matches!(plant.kind, Kind::Pool | Kind::Fission));
             number += u32::from(valve.is_some());
             if !allowed(pos) {
                 continue;
@@ -153,6 +155,7 @@ impl PowerPlantSite {
                     pos,
                     setting,
                     normal,
+                    small: plant.kind == Kind::Fission,
                 });
             }
         }

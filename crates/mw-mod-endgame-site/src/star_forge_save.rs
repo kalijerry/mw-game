@@ -38,7 +38,7 @@ pub(crate) fn encode(all: &BTreeMap<BlockPos, Vec<u8>>) -> Vec<u8> {
     w.u64(all.len() as u64);
     for (pos, bytes) in all {
         for v in [pos.x, pos.y, pos.z] {
-            w.u64(i64::from(v) as u64);
+            w.u64(v as u64);
         }
         w.u64(bytes.len() as u64);
         w.0.extend(bytes);

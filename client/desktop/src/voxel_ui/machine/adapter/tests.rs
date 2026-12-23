@@ -87,3 +87,13 @@ fn taking_from_slots_becomes_withdraw_and_take_and_placing_becomes_put() {
     assert_eq!(d.took, [(gear.0, 2)]);
     assert_eq!(d.put, [(coal.0, 5)]);
 }
+
+#[test]
+fn cover_hall_flag_is_forwarded_to_the_machine_model() {
+    let (items, _) = default_items().unwrap();
+    let w = window(WindowState::Idle);
+    assert!(!Adapter::new(&items, &w, "设备").can_cover_hall());
+    assert!(Adapter::new(&items, &w, "设备")
+        .with_hall(true)
+        .can_cover_hall());
+}

@@ -107,7 +107,7 @@ impl Volume {
         let mut local = [0usize; 3];
         for ((out, axis), &len) in local.iter_mut().zip(&self.axes).zip(&self.size) {
             let n: i64 = (0..3)
-                .map(|i| (i64::from(pos[i]) - i64::from(self.origin[i])) * i64::from(axis[i]))
+                .map(|i| (pos[i] - self.origin[i]) * i64::from(axis[i]))
                 .sum();
             *out = usize::try_from(n).ok().filter(|&n| n < usize::from(len))?;
         }

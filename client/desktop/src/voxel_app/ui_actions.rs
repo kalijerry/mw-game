@@ -20,6 +20,7 @@ impl Play {
             UiAction::Casting(cmd) => self.vui.apply_casting(&mut self.game, cmd),
             UiAction::RunAction(id) => self.run_action(&id),
             UiAction::WheelChanged(_) => self.save_settings_now(),
+            UiAction::BookmarksChanged => {}
             UiAction::SaveGame => self.save(),
             UiAction::QuitToTitle => {
                 self.save_on_exit();
@@ -65,6 +66,14 @@ impl Play {
             }
             #[cfg(not(feature = "factory"))]
             UiAction::SitePress(_) => {}
+            #[cfg(feature = "factory")]
+            UiAction::CoverHall => {
+                if let Some(note) = self.vui.cover_open_hall(&mut self.game) {
+                    self.push_notice(note);
+                }
+            }
+            #[cfg(not(feature = "factory"))]
+            UiAction::CoverHall => {}
             #[cfg(feature = "factory")]
             UiAction::ApplyRoute(c) => {
                 let note = self.vui.apply_route(&mut self.game, c);

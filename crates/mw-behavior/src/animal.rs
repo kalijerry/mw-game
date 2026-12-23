@@ -89,7 +89,7 @@ pub fn graze(
     if let Some(afloat) = swim(cells, feet_mm, yaw_mdeg, w.speed_mm_s, dt_ms) {
         return afloat;
     }
-    let toward = |to: [Coord; 3]| [0, 2].map(|i| i64::from(to[i]) - i64::from(feet_mm[i]));
+    let toward = |to: [Coord; 3]| [0, 2].map(|i| to[i] - feet_mm[i]);
     let (heading, speed) = if let Some(from) = senses.scare {
         let [dx, dz] = toward(from);
         // 正好叠在惊吓源上时按编号挑一个方向。

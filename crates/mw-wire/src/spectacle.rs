@@ -132,8 +132,8 @@ mod tests {
             ..plume
         };
         let (at, sent) = encode_spectacle(&screen);
-        // 九字节之后是探头位置：32 位定长，64 位变长。
-        let camera = if mw_world::WIDE { 1 + 2 + 2 } else { 12 };
+        // 九字节之后是探头位置，变长。
+        let camera = 1 + 2 + 2;
         assert_eq!((sent[0], sent.len()), (14, 9 + camera));
         assert_eq!(decode_spectacle(at, &sent), Some(screen));
         assert!(decode_spectacle(at, &sent[..sent.len() - 1]).is_none());

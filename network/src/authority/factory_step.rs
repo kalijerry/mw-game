@@ -44,7 +44,7 @@ impl AuthorityState {
                     if !main {
                         return mw_world::Precipitation::Rain;
                     }
-                    let kind = precipitation_at(seed, p.x.into(), p.z.into());
+                    let kind = precipitation_at(seed, p.x, p.z);
                     kind.at_height(p.y)
                 };
                 f.report_weather(raining, Arc::new(at));
@@ -52,7 +52,7 @@ impl AuthorityState {
                     if !main {
                         return (2, 1);
                     }
-                    climate_band_at(seed, p.x.into(), p.z.into())
+                    climate_band_at(seed, p.x, p.z)
                 }));
                 for pos in f.furnaces_to_catch_up() {
                     self.chests.catch_up(pos, now);

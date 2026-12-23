@@ -10,6 +10,11 @@ impl FactoryState {
         self.powerplants.part_view(world, pos)
     }
 
+    /// 汽轮机或大堆芯的进汽阀/功率范围；小堆芯（开关停堆）返回 `None`。
+    pub fn turbine_valve(&self, pos: BlockPos) -> Option<(u64, u64, u64)> {
+        crate::plant_reason::valve_range(&self.powerplants, pos)
+    }
+
     /// `pos` 处是控制台时给出它管得到的发电设备；是信息屏时只给屏上那一台；都不是为 `None`。
     /// `allowed` 回答这名玩家能不能碰那一座设备。
     pub fn station_view(
