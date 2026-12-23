@@ -77,10 +77,7 @@ pub(crate) fn save_state(sys: &VaultSystem) -> Vec<u8> {
     let placed: Vec<(BlockPos, Role)> = sys.net.site.placed().collect();
     w.u32(placed.len() as u32);
     for (pos, role) in placed {
-        w.u32(pos.x as u32)
-            .u32(pos.y as u32)
-            .u32(pos.z as u32)
-            .u32(role_to_code(role));
+        w.pos(pos).u32(role_to_code(role));
     }
 
     w.bytes(&sys.net.racks.save(&key_name));
