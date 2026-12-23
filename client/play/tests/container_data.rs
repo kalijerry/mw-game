@@ -1,10 +1,12 @@
-//! 箱、炉、遗物箱使用同一件带数据物品，实际保存、关局、重开并取回。
+//! 箱、炉里的带数据物品：堆叠、燃烧、存档编码和换方块。
 #[allow(dead_code)]
 mod common;
-use mw_items::{ItemData, ItemRegistry, ItemStack, PlayerInv, TOOL_WEAR_KEY};
-use mw_play::{Chest, DamageSource, Furnace, Mode, Survival, VoxelGame};
+use mw_items::{ItemData, ItemRegistry, ItemStack, TOOL_WEAR_KEY};
+use mw_mod_containers::{commit, Containers, ContainersDomain, ContainersStage, Intent, Kind};
+use mw_play::{Chest, Furnace, VoxelGame};
 use mw_player::FrameInput;
-use mw_world::{BlockPos, BlockRegistry, AIR};
+use mw_runtime::action::Domain;
+use mw_world::{BlockPos, BlockRegistry};
 use std::path::PathBuf;
 use std::sync::Arc;
 use std::time::{Duration, Instant};
@@ -118,77 +120,43 @@ impl Save {
 }
 
 #[test]
-fn data_only_death_chest_and_all_four_furnace_slots_survive_reload() {
-    let dir = Save::new("reload");
-    let (chest, furnace, relic) = {
-        let (mut game, at) = dir.open();
-        let (items, _) = game.shared_catalog();
-        tagged(&items, "stone", 999);
-        let a = tagged(&items, "wooden_pick", 7);
-        let b = tagged(&items, "wooden_pick", 8);
-        let f = at.offset([1, 0, 0]);
-        game.set_block(at, game.registry().lookup("base:chest").unwrap())
-            .unwrap();
-        game.set_block(f, game.registry().lookup("base:furnace").unwrap())
-            .unwrap();
-        let c = game.chest_at(at).unwrap();
-        let extra = items.with_entry(a, "unknown", Some(vec![0, 255, 0]));
-        for stack in [extra, b] {
-            assert_eq!(c.write().unwrap().give(stack), 1);
-        }
-        let shared = game.furnace_at(f).unwrap();
-        for i in 0..4 {
-            shared.write().unwrap().set_slot(
-                i,
-                Some(tagged(&items, "wooden_pick", i as u32 + 1)),
-                1,
-            );
-        }
-        assert!(game.set_block(f, AIR).is_none());
-        assert!(game.set_block(at, AIR).is_none());
-        let mut player = PlayerInv::new();
-        player.inv.set(0, Some(a));
-        player.inv.set(1, Some(b));
-        game.apply_damage(DamageSource::Command, 999);
-        let mut s = Survival {
-            inv: &mut player,
-            items: &items,
-            mode: Mode::Survival,
-        };
-        let pos = game
-            .frame_with(&FrameInput::default(), 0.016, &mut s)
-            .died
-            .unwrap()
-            .relic
-            .unwrap();
-        assert!(player.inv.slots().iter().all(Option::is_none));
-        assert!(game.respawn());
-        game.save().unwrap();
-        (at, f, pos)
+fn data_in_a_chest_and_all_four_furnace_slots_survives_the_save_codec() {
+    let items = Arc::new(mw_play::default_items().unwrap().0);
+    // 先占掉一个数据编号，存档只能按值还原。
+    tagged(&items, "stone", 999);
+    let a = tagged(&items, "wooden_pick", 7);
+    let extra = items.with_entry(a, "unknown", Some(vec![0, 255, 0]));
+    let (chest, furnace) = ([1, 2, 3], [2, 2, 3]);
+    let mut c = Containers::new(items.clone());
+    let create = Intent::Create {
+        pos: furnace,
+        kind: Kind::Furnace,
+        slots: 4,
     };
-    let (mut game, _) = dir.open();
-    let (items, _) = game.shared_catalog();
-    let c = game.chest_at(chest).unwrap();
-    let stack = c.read().unwrap().slots()[0].unwrap();
+    let checked = ContainersDomain::check(&c, &create).unwrap();
+    let mut stage = ContainersStage::default();
+    ContainersDomain::apply(&c, &mut stage, &checked.plan).unwrap();
+    commit(&mut c, stage, 0);
+    c.set_slots(
+        chest,
+        vec![Some(extra), Some(tagged(&items, "wooden_pick", 8))],
+    );
+    let four = (1..=4).map(|n| Some(tagged(&items, "wooden_pick", n)));
+    c.set_slots(furnace, four.collect());
+
+    let (chests, furnaces) = (c.encode().unwrap(), c.encode_furnaces().unwrap());
+    let items = Arc::new(mw_play::default_items().unwrap().0);
+    let mut c = Containers::decode(&chests, items.clone()).unwrap();
+    c.decode_furnaces(&furnaces).unwrap();
+    let slots = c.get(chest).unwrap().slots();
+    let stack = slots[0].unwrap();
     assert_eq!(items.entry(stack, "unknown").unwrap(), [0, 255, 0]);
     assert_wear(&items, stack, 7);
-    assert_wear(&items, c.read().unwrap().slots()[1].unwrap(), 8);
-    let f = game.furnace_at(furnace).unwrap();
-    for i in 0..4 {
-        assert_wear(&items, f.read().unwrap().slot(i).unwrap(), i as u32 + 1);
+    assert_wear(&items, slots[1].unwrap(), 8);
+    let slots = c.get(furnace).unwrap().slots();
+    for (i, stack) in slots.iter().take(4).enumerate() {
+        assert_wear(&items, stack.unwrap(), i as u32 + 1);
     }
-    let c = game.chest_at(relic).unwrap();
-    let mut player = PlayerInv::new();
-    for i in 0..2 {
-        let mut c = c.write().unwrap();
-        let stack = c.slots()[i].unwrap();
-        c.set_slot(i, player.give(&items, stack));
-        assert_wear(&items, player.inv.get(i).unwrap(), 7 + i as u32);
-    }
-    game.save().unwrap();
-    drop(game);
-    let (mut game, _) = dir.open();
-    assert_eq!(game.chest_at(relic).unwrap().read().unwrap().total(), 0);
 }
 
 #[test]
@@ -234,17 +202,17 @@ fn utf8_limit_preflights_both_domains_before_any_write() {
 fn pending_placement_followed_by_eviction_preserves_both_containers() {
     use mw_play::{Chests, Furnaces};
     use mw_world::{Chunk, World};
-    let game = VoxelGame::new(1, common::cfg()).unwrap();
-    let (items, _) = game.shared_catalog();
+    let registry = mw_play::default_blocks().unwrap();
+    let items = Arc::new(mw_play::default_items().unwrap().0);
     let tagged = tagged(&items, "wooden_pick", 12);
-    let mut chests = Chests::new(game.registry(), items);
-    let mut furnaces = Furnaces::new(game.registry());
+    let mut chests = Chests::new(&registry, items);
+    let mut furnaces = Furnaces::new(&registry);
     let mut world = World::new();
     let a = BlockPos::new(1, 2, 1);
     let b = a.offset([1, 0, 0]);
     world.insert_chunk(a.chunk(), Chunk::default());
-    world.set_block(a, game.registry().lookup("base:chest").unwrap());
-    world.set_block(b, game.registry().lookup("base:furnace").unwrap());
+    world.set_block(a, registry.lookup("base:chest").unwrap());
+    world.set_block(b, registry.lookup("base:furnace").unwrap());
     chests
         .chest_at(&world, a)
         .unwrap()
