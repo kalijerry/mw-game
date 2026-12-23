@@ -11,6 +11,7 @@ use anyhow::{anyhow, ensure, Context, Result};
 use mw_coord::{coord, Coord};
 use mw_items::ItemStack;
 use mw_mod_containers::ContainersStage;
+use mw_world::spectacle::Spectacle;
 use mw_world::{BlockId, BlockPos, ChunkPos, CHUNK_SIZE};
 use std::collections::{BTreeMap, BTreeSet};
 use std::sync::mpsc;
@@ -156,6 +157,13 @@ impl Scene<'_> {
             .as_mut()
             .ok_or_else(|| anyhow!("没开工厂包"))?;
         Ok(host.state_mut())
+    }
+
+    /// 要下发给客户端的景象（监控画面、光束等）。
+    pub fn spectacles(&mut self) -> Result<Vec<Spectacle>> {
+        self.factory()?;
+        let host = self.st.factory.as_ref().context("没开工厂包")?;
+        Ok(host.spectacles().into_iter().map(|(_, s)| s).collect())
     }
 
     /// 世界走 `n` 拍。
