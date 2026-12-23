@@ -48,10 +48,26 @@ copper_foil | plaque copper
 water_sludge | dust bronze
 sludge_cake | plaque bronze
 silicon_brick | ingot slate
+aero_skin | plaque steel
+fuselage_section | plaque steel grid
+fuselage_painted | plaque slate grid
+airframe_joined | plaque slate
+plane_untested | plaque bronze grid
+carbon_tow | plaque violet
+composite_green | plaque teal
 pv_junction | plaque slate
 pv_cell | plaque violet grid
 pv_junction_coated | plaque violet
 pv_cell_fine | plaque teal grid
+panel_filmed | plate violet
+panel_exposed | plaque violet
+panel_array | plaque teal grid
+panel_cell | plaque glass
+panel_module | plaque slate
+panel_lit | plate copper
+panel_thin | plaque copper grid
+display_panel | plaque water
+display_panel_fine | plaque teal
 copper_busbar | plaque copper grid
 soda_ash | dust slate
 glass_batch | sack slate

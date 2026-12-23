@@ -4,12 +4,14 @@
 //! 外壳、门、过滤单元和出入口是所有工厂共用的，在 `shared`。
 //! 方块表或物品表里没有的名字不会进对照表，所以可以先写工序、后补方块。
 
+mod air;
 mod alum;
 mod assembly;
 mod battery;
 mod car;
 mod cement;
 mod copper;
+mod display;
 mod glass;
 mod lookup;
 mod nuclear;
@@ -39,7 +41,7 @@ pub(crate) use nuclear::REACTOR_HALL;
 pub(crate) use shared::is_plain_shell;
 
 /// 全部工厂。下标就是厂房类型编号。
-const PLANTS: [&Plant; 15] = [
+const PLANTS: &[&Plant] = &[
     &silicon::PLANT,
     &steel::PLANT,
     &nuclear::PLANT,
@@ -55,10 +57,12 @@ const PLANTS: [&Plant; 15] = [
     &water::PLANT,
     &cement::PLANT,
     &solar::PLANT,
+    &display::PLANT,
+    &air::PLANT,
 ];
 
 /// 没接出料口就直接排掉的流体。
-const DRAINS: [&str; 1] = ["waste_water"];
+const DRAINS: [&str; 2] = ["waste_water", "waste_solvent"];
 
 /// 一座工厂。
 struct Plant {
@@ -197,7 +201,7 @@ pub(crate) fn catalog(blocks: &dyn BlockRegistry, industry: &Industry) -> Catalo
     for name in stages.chain(crate::rigs::EXTRAS) {
         put(name, Part::Module(Module::Stage(name)));
     }
-    for (hall, plant) in PLANTS.into_iter().enumerate() {
+    for (hall, plant) in PLANTS.iter().enumerate() {
         out.halls.push(HallType {
             name: plant.name.into(),
             min_cleanliness: plant.clean,

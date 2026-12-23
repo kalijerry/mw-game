@@ -1,7 +1,7 @@
 //! prepare 玩家 菜品依配方扣料并把成菜放入随身包，consume 玩家 菜品实际消费一份。
 //! 原有 cook 和 eat 命令仍用于由可信宿主管理成菜的玩法。
-use crate::{menu::menu, DietSystem, DishCooked, MealEaten};
-use mw_diet::{effective_satiety, plan, try_apply};
+use crate::{DietSystem, DishCooked, MealEaten};
+use mw_diet::{effective_satiety, menu::menu, plan, try_apply};
 pub(super) fn serve(
     sys: &mut DietSystem,
     player: u32,

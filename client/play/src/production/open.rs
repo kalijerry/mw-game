@@ -189,6 +189,7 @@ fn install_pack_sites(
         }
         crate::expedition::watch(sites);
         sites.watch_stock::<mw_packs::PuzzleView>(mw_packs::PUZZLE_ID);
+        sites.watch_stock::<mw_packs::KitchenView>(mw_packs::KITCHEN_SITES_ID);
         #[cfg(feature = "farm")]
         crate::farm_watch::watch(sites, registry);
     }

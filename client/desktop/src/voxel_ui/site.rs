@@ -5,8 +5,9 @@
 
 use super::machine::{KIND_CONFIGURE, KIND_INSERT, KIND_TAKE};
 use super::site_gaps::{self, gaps};
+use super::site_rig::{self, cell_face};
 use super::site_tone::tone;
-use super::{site_research, site_rig, site_station, MachineCmd, VoxelUi};
+use super::{site_research, site_station, MachineCmd, VoxelUi};
 use mw_play::{SitePage, SiteValue, VoxelGame};
 use mw_ui::i18n::{tr, tr_args};
 use mw_ui::UiAction;
@@ -17,12 +18,6 @@ fn transfer(key: &str) -> Option<(&'static str, &str, u32)> {
     mw_play::parse_take(key)
         .map(|(item, n)| ("ui.site.act.take", item, n))
         .or_else(|| mw_play::parse_put(key).map(|(item, n)| ("ui.site.act.put", item, n)))
-}
-
-/// 盘面格子按钮的字样；不是格子按钮返回 `None`。
-fn cell_face(key: &str) -> Option<String> {
-    let (_, face) = key.strip_prefix("cell:")?.split_once(':')?;
-    Some(face.to_owned())
 }
 
 /// 开着的站点页。
@@ -137,7 +132,9 @@ impl VoxelUi {
             .map(|(key, value)| {
                 let named = mw_play::goods_name(self.ui.items(), value).map(SiteValue::Text);
                 let value = named.as_ref().unwrap_or(value);
-                site_station::row(key, value).unwrap_or_else(|| site_research::row(key, value))
+                let pantry = site_rig::kitchen_row(key, value, self.ui.items());
+                let row = pantry.or_else(|| site_station::row(key, value));
+                row.unwrap_or_else(|| site_research::row(key, value))
             })
             .collect();
         // 同一座厂房刷新页面时，描边收着的还收着。
@@ -145,7 +142,8 @@ impl VoxelUi {
         let hidden = before.is_some_and(|s| s.hidden);
         let gaps = gaps(page);
         let local = site_gaps::buttons(&gaps, hidden);
-        let actions = [page.actions.clone(), local].concat();
+        let mut actions = [page.actions.clone(), local].concat();
+        self.held_puts(&page.kind, &mut actions);
         let items = self.ui.items();
         let buttons = actions
             .iter()

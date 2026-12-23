@@ -20,7 +20,6 @@ mod battery_recipes;
 mod building_recipes;
 mod car_recipes;
 mod cell_recipes;
-mod cement_recipes;
 mod charge_recipes;
 mod chip_board_recipes;
 mod comb_recipes;
@@ -144,8 +143,12 @@ pub fn append_shard_items(
             let name = zh_name(key)
                 .or_else(|| e.fields.get("name").and_then(Value::as_str))
                 .unwrap_or(key);
-            json!({"key": key, "name": name, "category": "material",
-                   "max_stack": stack_of(key), "color": DEFAULT_COLOR})
+            let mut item = json!({"key": key, "name": name, "category": "material",
+                   "max_stack": stack_of(key), "color": DEFAULT_COLOR});
+            if let Some(food) = dish_food(key) {
+                item["food"] = food;
+            }
+            item
         })
         .collect();
     report.items_added = items.len();
@@ -231,7 +234,6 @@ pub fn append_shard_items(
     recipes.extend(station_recipes::station_recipes(&all_known));
     recipes.extend(car_recipes::car_recipes(&all_known));
     recipes.extend(alum_recipes::alum_recipes(&all_known));
-    recipes.extend(cement_recipes::cement_recipes(&all_known));
     recipes.extend(shell);
     report.shell_recipes = count;
     catalog.append(
@@ -246,4 +248,11 @@ fn append(all: &mut Vec<Value>, more: Vec<Value>) -> usize {
     let n = more.len();
     all.extend(more);
     n
+}
+
+/// 菜肴可以直接吃：饱足与营养分组取自饮食规则库的菜单。
+fn dish_food(key: &str) -> Option<Value> {
+    let (dish, _) = mw_diet::menu::menu().get(&format!("base:{key}"))?;
+    let groups: Vec<&str> = dish.categories.iter().map(|c| c.group_name()).collect();
+    Some(json!({"satiety": dish.base_satiety.clamp(1, 20), "groups": groups}))
 }

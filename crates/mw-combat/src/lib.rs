@@ -9,6 +9,7 @@ mod elite;
 mod hound;
 mod knockback;
 mod mobs;
+pub mod projectile;
 mod save;
 mod shield;
 pub mod tools_base_turrets_later;

@@ -25,15 +25,16 @@ const fn file(id: &'static str, text: &'static str) -> Drawing {
 }
 
 macro_rules! drawing {
-    ($id:literal) => {
-        file(
+    ($id:literal) => {{
+        static ONE: Drawing = file(
             $id,
             include_str!(concat!("../../data/prints/", $id, ".txt")),
-        )
-    };
+        );
+        &ONE
+    }};
 }
 
-static DRAWINGS: [Drawing; 12] = [
+static DRAWINGS: &[&Drawing] = &[
     drawing!("car_press_hall"),
     drawing!("car_body_hall"),
     drawing!("car_paint_hall"),
@@ -45,7 +46,11 @@ static DRAWINGS: [Drawing; 12] = [
     drawing!("water_hall"),
     drawing!("solar_shop"),
     drawing!("solar_hall"),
+    drawing!("display_shop"),
+    drawing!("display_hall"),
     drawing!("cement_hall"),
+    drawing!("air_shop"),
+    drawing!("air_hall"),
 ];
 
 /// 数据文件画的一张图纸。
@@ -93,6 +98,15 @@ pub(super) const SOLAR_SHOP: HallPrint = drawn("solar_shop", SOLAR, [12, 1, 34],
 /// 光伏厂房：常规片和高效片两条线，共用铸锭、切片和扩散。
 pub(super) const SOLAR_HALL: HallPrint = drawn("solar_hall", SOLAR, [28, 1, 60], [68, 17, 62]);
 
+const DISPLAY: &str = "plant_terminal_display";
+
+/// 面板车间：液晶屏每道工序一台，起步用。
+pub(super) const DISPLAY_SHOP: HallPrint =
+    drawn("display_shop", DISPLAY, [21, 1, 42], [48, 14, 44]);
+/// 面板厂房：液晶屏和自发光屏两条线，共用镀膜、曝光和刻蚀。
+pub(super) const DISPLAY_HALL: HallPrint =
+    drawn("display_hall", DISPLAY, [65, 1, 100], [136, 19, 102]);
+
 /// 水泥厂房：三档整条线，加电气时代的预分解炉、短窑和立磨。
 pub(super) const CEMENT_HALL: HallPrint = drawn(
     "cement_hall",
@@ -100,6 +114,13 @@ pub(super) const CEMENT_HALL: HallPrint = drawn(
     [34, 1, 56],
     [66, 20, 58],
 );
+
+const AIR: &str = "plant_terminal_air";
+
+/// 飞机车间：每种大工位一个，尾舵、螺旋桨和陀螺仪用现成的。
+pub(super) const AIR_SHOP: HallPrint = drawn("air_shop", AIR, [60, 1, 46], [74, 22, 48]);
+/// 飞机厂房：小件也自己做，铆接和碳纤维两条路都有。
+pub(super) const AIR_HALL: HallPrint = drawn("air_hall", AIR, [78, 1, 56], [90, 27, 58]);
 
 /// 某张图纸的数据；不是画出来的返回 `None`。
 pub(super) fn layout_of(id: &str) -> Option<&'static Layout> {
@@ -140,7 +161,7 @@ mod tests {
 
     #[test]
     fn every_drawing_is_listed_with_its_own_size_and_terminal() {
-        for d in &DRAWINGS {
+        for d in DRAWINGS {
             let print = HALL_PRINTS.iter().find(|p| p.id == d.id).unwrap();
             let line =
                 |key: &str| numbers(d.text.lines().find_map(|l| l.strip_prefix(key)).unwrap());

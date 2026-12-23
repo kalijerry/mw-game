@@ -1,12 +1,15 @@
 //! 右键的去向：快速操作、方块自身的交互、要打开的窗口，最后才轮到玩法包。
 
-use super::pos;
 use crate::game::VoxelGame;
 use crate::game_interact::StepFrameEnv;
 use crate::survival::Survival;
 use glam::IVec3;
 use mw_player::{FrameInput, FrameOutput, UseAction};
 use mw_world::{BlockAccess, BlockPos, BlockRegistry};
+
+pub(super) fn pos(c: IVec3) -> BlockPos {
+    BlockPos::new(c.x, c.y, c.z)
+}
 
 /// 进入方块交互之前已经确定的情况。
 pub(super) struct Click {

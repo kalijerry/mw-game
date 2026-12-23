@@ -75,6 +75,7 @@ pub fn session_cmd(cmd: RemoteCmd) -> SessionCmd {
             look: mw_world::LOOK_NONE,
         },
         RemoteCmd::Eat { slot } => SessionCmd::Eat { slot },
+        RemoteCmd::Shoot { dir, held_ms } => SessionCmd::Shoot { dir, held_ms },
         RemoteCmd::Door { lower } => SessionCmd::Door { lower },
         RemoteCmd::Interact { pos } => SessionCmd::Interact { pos },
         RemoteCmd::Area(corners, sneak) => SessionCmd::Area(corners, sneak),

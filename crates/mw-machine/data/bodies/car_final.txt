@@ -60,7 +60,7 @@ car_tyre_press_t4 4 5 5
 .##.
 .##.
 
-car_dash_line_t4 5 4 4
+car_dash_line_t4 car_dash_line_t5 5 4 4
 #####
 #####
 #####

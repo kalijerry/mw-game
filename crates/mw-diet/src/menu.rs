@@ -1,8 +1,9 @@
 //! 按饮食内容表的五个模板展开首批菜品。饱足、类别与多样性键均由规则库合成。
-use mw_diet::{compose, Category, Dish, DishTemplate, Fill, Ingredient, Need, Slot};
+use crate::{compose, Category, Dish, DishTemplate, Fill, Ingredient, Need, Slot};
 use std::collections::BTreeMap;
 
-pub(super) type Menu = BTreeMap<String, (Dish, Need)>;
+/// 菜品键（带 `base:`）到成菜与扣料需求。
+pub type Menu = BTreeMap<String, (Dish, Need)>;
 
 fn ingredient(key: &str) -> Ingredient {
     use Category::*;
@@ -56,7 +57,8 @@ fn register(menu: &mut Menu, kind: &str, processes: &[&str], parts: &[(&str, u8)
     menu.insert(id, (dish, need));
 }
 
-pub(super) fn menu() -> &'static Menu {
+/// 全部菜肴。
+pub fn menu() -> &'static Menu {
     static MENU: std::sync::OnceLock<Menu> = std::sync::OnceLock::new();
     MENU.get_or_init(build)
 }
