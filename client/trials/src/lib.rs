@@ -6,10 +6,12 @@
 //! 补语言包。
 
 mod creatures;
+mod dock;
 mod glass;
 mod ice;
 mod list;
 mod monitor;
+mod rites;
 mod scenes;
 mod stage;
 mod storage;

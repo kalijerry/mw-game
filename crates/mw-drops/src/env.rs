@@ -3,6 +3,7 @@
 use mw_physics::{
     FrameSample, MaterialDef, MaterialId, MaterialPairOverride, DEFAULT_BASE_GRAVITY,
 };
+use mw_space::Grid;
 
 /// 掉落物默认材质参数（与普通固体默认一致）。
 pub const DEFAULT_DROP_MATERIAL: MaterialDef = MaterialDef {
@@ -41,6 +42,8 @@ pub struct DropEnv {
     pub terminal_speed: Option<f32>,
     /// 是否启用水流与浮力介质作用。
     pub allow_medium: bool,
+    /// 掉落物所在格子；`None` 或 `Grid::Straight` 表示直角格子。
+    pub grid: Option<Grid>,
 }
 
 impl DropEnv {
@@ -56,6 +59,7 @@ impl DropEnv {
             terminal_speed: (terminal_speed.is_finite() && terminal_speed > 0.0)
                 .then_some(terminal_speed),
             allow_medium: true,
+            grid: None,
         }
     }
 
@@ -70,7 +74,15 @@ impl DropEnv {
             overrides: Vec::new(),
             terminal_speed: None,
             allow_medium: false,
+            grid: None,
         }
+    }
+
+    /// 设置掉落物所在格子形状（如弯曲环面）。
+    #[must_use]
+    pub fn with_grid(mut self, grid: Grid) -> Self {
+        self.grid = Some(grid);
+        self
     }
 
     /// 构造带基准重力 `g₀ = 20.0` 的静止环境。
@@ -99,6 +111,30 @@ impl Default for DropEnv {
     fn default() -> Self {
         Self::base_overworld()
     }
+}
+
+/// 掉离载具甲板上方多少格视为离开载具（与玩家附着滞留高度一致）。
+pub const VEHICLE_LEAVE_ABOVE: f32 = 3.0;
+
+/// 判断局部坐标 `pos` 是否已离开载具包围盒（滚出边缘、掉出底部或高出甲板超过 [`VEHICLE_LEAVE_ABOVE`]）。
+///
+/// 包围盒 `bounds = (min, max)` 为两端闭区间的载具非空气方块格坐标：
+/// 水平方向超出 `[min - RADIUS, max + 1 + RADIUS]`、
+/// 底部低于 `min[1] + RADIUS`（不再位于任何底板之上，避免交接瞬间穿入地面）、
+/// 或顶部高于 `max[1] + 1 + VEHICLE_LEAVE_ABOVE` 时判定为离开载具。
+#[must_use]
+pub fn outside_vehicle_bounds(pos: [f32; 3], bounds: ([i32; 3], [i32; 3])) -> bool {
+    let (min, max) = bounds;
+    if min[0] > max[0] || min[1] > max[1] || min[2] > max[2] {
+        return true;
+    }
+    let r = crate::physics::RADIUS;
+    pos[0] < min[0] as f32 - r
+        || pos[0] > (max[0] + 1) as f32 + r
+        || pos[2] < min[2] as f32 - r
+        || pos[2] > (max[2] + 1) as f32 + r
+        || pos[1] < min[1] as f32 + r
+        || pos[1] > (max[1] + 1) as f32 + VEHICLE_LEAVE_ABOVE
 }
 
 /// 掉落物离开运动参考系进入外层系：只叠加一次表面速度 `surface_vel_outer`。
