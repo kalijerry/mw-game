@@ -14726,6 +14726,20 @@
       },
       "model": "faces"
     },
+    "base:earth_kiln": {
+      "faces": {
+        "down": "clay",
+        "front": "furnace_front",
+        "side": "brick",
+        "up": "clay"
+      },
+      "feature": "factory",
+      "light": {
+        "color": "#ff9a4a",
+        "level": 6
+      },
+      "model": "faces"
+    },
     "base:electrolyzer_t1": {
       "faces": {
         "down": "electrolyzer_t1_top",
@@ -18880,6 +18894,16 @@
         "side": "tech_timber_carved_seed_gold",
         "up": "tech_timber_top"
       },
+      "model": "faces"
+    },
+    "base:grain_mill": {
+      "faces": {
+        "down": "stone",
+        "front": "dark_wood",
+        "side": "planks",
+        "up": "stone"
+      },
+      "feature": "factory",
       "model": "faces"
     },
     "base:grand_turbine_controller_t6": {

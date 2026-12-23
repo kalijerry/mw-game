@@ -3247,6 +3247,10 @@
       "texture": "item/dye_yellow"
     },
     {
+      "key": "base:earth_kiln",
+      "texture": "item/kiln_ctrl"
+    },
+    {
       "key": "base:egg",
       "texture": "item/egg"
     },
@@ -4005,6 +4009,10 @@
     {
       "key": "base:glue",
       "texture": "item/parcel"
+    },
+    {
+      "key": "base:grain_mill",
+      "texture": "item/cookware_quern"
     },
     {
       "key": "base:graphite_powder",
