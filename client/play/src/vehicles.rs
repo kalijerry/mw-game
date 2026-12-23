@@ -9,12 +9,14 @@ use crate::survival::{Mode, Survival};
 use glam::{DVec3, Vec3};
 use motion::{advance, cart_at, Motion, Rails};
 use mw_items::ItemStack;
+use mw_player::{cell_at, CellVec};
 use mw_player::{FrameInput, VoxelView, WorldView};
 use mw_runtime::{ActorPose, ActorSpec, Residency};
 use mw_transport::{
     item_of, Boat, Mount, RailView, BOAT_HALF_WIDTH_MM, BOAT_HEIGHT_MM, CART_HALF_WIDTH_MM,
     CART_HEIGHT_MM, MOUNT_HALF_WIDTH_MM, MOUNT_HEIGHT_MM,
 };
+use mw_world::Coord;
 use std::collections::BTreeMap;
 
 pub(crate) mod motion;
@@ -75,7 +77,7 @@ fn flip_yaw(yaw: f32) -> f32 {
 
 fn pose(m: &Motion) -> ActorPose {
     ActorPose {
-        pos_mm: m.pos().to_array().map(|v| (v * 1000.0).round() as i32),
+        pos_mm: m.pos().to_array().map(|v| (v * 1000.0).round() as Coord),
         // 速度留零：台账的被动推进不该再挪动载具。
         vel_mm_s: [0; 3],
         yaw_mdeg: (flip_yaw(m.yaw()).to_degrees() * 1000.0).round() as i32 % 360_000,
@@ -94,7 +96,7 @@ impl VoxelGame {
     }
 
     /// 在 `cell` 这段铁轨上放一辆矿车；那里不是铁轨或在联机时返回 `None`。
-    pub fn spawn_cart(&mut self, cell: glam::IVec3, yaw: f32) -> Option<u64> {
+    pub fn spawn_cart(&mut self, cell: CellVec, yaw: f32) -> Option<u64> {
         let at = cell.as_dvec3() + DVec3::new(0.5, f64::from(mw_transport::RAIL_TOP), 0.5);
         let cart = cart_at(self, at, yaw)?;
         self.spawn_vehicle(CART_KIND, Motion::Cart(cart))
@@ -115,7 +117,7 @@ impl VoxelGame {
 
     /// 坐上 `id` 号载具。
     pub fn board(&mut self, id: u64) -> bool {
-        if self.motion(id).is_none() {
+        if self.refuse_on_deck(id) || self.motion(id).is_none() {
             return false;
         }
         if self.remote_life.is_some() {
@@ -154,10 +156,10 @@ impl VoxelGame {
         let carried = std::mem::take(&mut self.vehicles.carried);
         let view = WorldView::new(self.dim.streamer.world(), &*self.registry);
         let free = |p: DVec3| {
-            let c = p.floor().as_ivec3();
+            let c = cell_at(p);
             view.medium(c) == mw_player::Medium::Air
-                && view.medium(c + glam::IVec3::Y) == mw_player::Medium::Air
-                && view.medium(c - glam::IVec3::Y) == mw_player::Medium::Solid
+                && view.medium(c + CellVec::Y) == mw_player::Medium::Air
+                && view.medium(c - CellVec::Y) == mw_player::Medium::Solid
         };
         let land = (0..8)
             .flat_map(|i| {
@@ -185,7 +187,7 @@ impl VoxelGame {
             Some(m) => return Some(*m),
             None => {}
         }
-        let pos = DVec3::from(rec.pose.pos_mm.map(|v| f64::from(v) / 1000.0));
+        let pos = DVec3::from(rec.pose.pos_mm.map(|v| v as f64 / 1000.0));
         let yaw = flip_yaw((rec.pose.yaw_mdeg as f32 / 1000.0).to_radians());
         let m = if kind == CART_KIND {
             Motion::Cart(cart_at(self, pos, yaw)?)
@@ -228,6 +230,7 @@ impl VoxelGame {
                 .dim
                 .actors
                 .active_iter()
+                .filter(|r| !self.dim.actors.crew.holds(r.id))
                 .filter(|r| {
                     self.dim
                         .actors

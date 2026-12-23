@@ -3,9 +3,9 @@
 use super::tests::remote;
 use super::RemoteCmd;
 use crate::survival::{Mode, Survival};
-use glam::IVec3;
 use mw_items::transfer::click_left;
 use mw_items::{ItemRegistry, ItemStack, PlayerInv};
+use mw_player::CellVec;
 use mw_player::{FrameInput, Hit};
 use mw_world::{BlockPos, BlockRegistry, Chunk, ChunkPos};
 
@@ -52,8 +52,8 @@ fn setup_stone() -> (
     game.apply_remote_chunk(ChunkPos::new(0, 0, 0), chunk);
     let items = game.dim.simulation.state().base.items.clone();
     let hit = Hit {
-        cell: IVec3::new(4, 3, 3),
-        normal: IVec3::Y,
+        cell: CellVec::new(4, 3, 3),
+        normal: CellVec::Y,
         distance: 2.0,
     };
     let eye = [4.5, 5.0, 3.5];

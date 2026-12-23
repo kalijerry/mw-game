@@ -3,7 +3,7 @@
 use mw_play::VoxelGame;
 use mw_player::FrameInput;
 use mw_stream::StreamConfig;
-use mw_world::{BlockPos, BlockRegistry};
+use mw_world::{BlockPos, BlockRegistry, Coord};
 
 #[test]
 fn a_placed_furnace_is_owned_by_base_not_industry() {
@@ -20,9 +20,9 @@ fn a_placed_furnace_is_owned_by_base_not_industry() {
     }
     let f = g.player().body.pos;
     let at = BlockPos::new(
-        f.x.floor() as i32 + 2,
-        f.y.floor() as i32 + 3,
-        f.z.floor() as i32,
+        f.x.floor() as Coord + 2,
+        f.y.floor() as Coord + 3,
+        f.z.floor() as Coord,
     );
     let furnace = g.registry().lookup("base:furnace").unwrap();
     g.set_block(at, furnace);
@@ -51,9 +51,9 @@ fn a_placed_press_is_registered_as_a_machine() {
     }
     let f = g.player().body.pos;
     let at = BlockPos::new(
-        f.x.floor() as i32 + 2,
-        f.y.floor() as i32 + 3,
-        f.z.floor() as i32,
+        f.x.floor() as Coord + 2,
+        f.y.floor() as Coord + 3,
+        f.z.floor() as Coord,
     );
     let press = g.registry().lookup("base:press").unwrap();
     g.set_block(at, press);

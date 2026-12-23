@@ -129,6 +129,8 @@ fn apply(
         }
         1 => {
             ensure!(!taken, "vehicle is taken");
+            // 在会动的甲板上由物理带着走，停稳了才能骑。
+            ensure!(!st.wildlife.carried(id), "vehicle is on a moving deck");
             st.wildlife.set_rider(player.0, Some(id));
         }
         2 => st.wildlife.leave_vehicle(player.0),

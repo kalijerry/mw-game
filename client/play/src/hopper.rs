@@ -7,7 +7,7 @@ use mw_items::ItemStack;
 use mw_mod_containers::crafter::{craft_at, CRAFTER_BLOCK};
 use mw_mod_containers::dock::step_docks;
 use mw_mod_containers::hopper::{port, spout, step_hoppers, HopperWorld, Port, HOPPER_PERIOD_MS};
-use mw_world::{BlockAccess, BlockPos, BlockRegistry, World, WorldEvent};
+use mw_world::{BlockAccess, BlockPos, BlockRegistry, Coord, World, WorldEvent};
 use std::collections::{BTreeMap, BTreeSet};
 
 /// 单机的容器视图，漏斗和库网的导入导出口共用。
@@ -20,9 +20,9 @@ pub(crate) struct Local<'a> {
 }
 
 /// 各搬运时刻（游戏毫秒）被信号停住的漏斗，没有停住的时刻不记。
-pub(crate) type Stops = BTreeMap<u64, BTreeSet<[i32; 3]>>;
+pub(crate) type Stops = BTreeMap<u64, BTreeSet<[Coord; 3]>>;
 
-fn block_pos([x, y, z]: [i32; 3]) -> BlockPos {
+fn block_pos([x, y, z]: [Coord; 3]) -> BlockPos {
     BlockPos::new(x, y, z)
 }
 
@@ -31,17 +31,17 @@ fn name_at<'a>(world: &World, registry: &'a dyn BlockRegistry, pos: BlockPos) ->
 }
 
 impl Local<'_> {
-    fn is_furnace(&self, pos: [i32; 3]) -> bool {
+    fn is_furnace(&self, pos: [Coord; 3]) -> bool {
         self.block_name(pos).and_then(port) == Some(Port::Furnace)
     }
 }
 
 impl HopperWorld for Local<'_> {
-    fn block_name(&self, pos: [i32; 3]) -> Option<&str> {
+    fn block_name(&self, pos: [Coord; 3]) -> Option<&str> {
         name_at(self.world, self.registry, block_pos(pos))
     }
 
-    fn slots(&mut self, pos: [i32; 3]) -> Option<Vec<Option<ItemStack>>> {
+    fn slots(&mut self, pos: [Coord; 3]) -> Option<Vec<Option<ItemStack>>> {
         if self.is_furnace(pos) {
             let shared = self.base.furnaces.furnace_at(self.world, block_pos(pos))?;
             let furnace = shared.read().ok()?;
@@ -56,7 +56,7 @@ impl HopperWorld for Local<'_> {
         Some(chest.slots.clone())
     }
 
-    fn set_slots(&mut self, pos: [i32; 3], slots: Vec<Option<ItemStack>>) {
+    fn set_slots(&mut self, pos: [Coord; 3], slots: Vec<Option<ItemStack>>) {
         if self.is_furnace(pos) {
             let Some(shared) = self.base.furnaces.furnace_at(self.world, block_pos(pos)) else {
                 return;
@@ -78,20 +78,20 @@ impl HopperWorld for Local<'_> {
         }
     }
 
-    fn allows(&self, hopper: [i32; 3], target: [i32; 3]) -> bool {
+    fn allows(&self, hopper: [Coord; 3], target: [Coord; 3]) -> bool {
         let locks = &self.base.locks;
         let owner = locks.get(hopper).map_or(0, |a| a.owner());
         locks.allows(target, owner)
     }
 
-    fn halted(&self, hopper: [i32; 3]) -> bool {
+    fn halted(&self, hopper: [Coord; 3]) -> bool {
         let stops = self.base.hopper_stops.get(&self.at_ms);
         stops.is_some_and(|s| s.contains(&hopper))
     }
 }
 
 /// 合成器刚收到信号的时刻（游戏毫秒）和位置，按时刻升序。
-pub(crate) type Pulses = Vec<(u64, [i32; 3])>;
+pub(crate) type Pulses = Vec<(u64, [Coord; 3])>;
 
 /// 新放下的漏斗和合成器立刻建出空容器，没开过窗口也能吸料。
 pub(crate) fn on_events(
@@ -122,7 +122,7 @@ pub(crate) fn advance(
     let pulses: Pulses = base.crafter_pulses.drain(..later).collect();
     // 没跨过周期边界的步子不扫箱子表。
     let slots = from_ms / HOPPER_PERIOD_MS + 1..=to_ms / HOPPER_PERIOD_MS;
-    let hoppers: Vec<[i32; 3]> = if slots.is_empty() {
+    let hoppers: Vec<[Coord; 3]> = if slots.is_empty() {
         Vec::new()
     } else {
         base.chests
@@ -133,7 +133,7 @@ pub(crate) fn advance(
             .collect()
     };
     // (时刻, 是合成吗, 位置)：同一时刻先搬运后合成。
-    let mut due: Vec<(u64, bool, [i32; 3])> = pulses.iter().map(|&(t, p)| (t, true, p)).collect();
+    let mut due: Vec<(u64, bool, [Coord; 3])> = pulses.iter().map(|&(t, p)| (t, true, p)).collect();
     let docks = base.docks.clone();
     if !hoppers.is_empty() || !docks.is_empty() {
         due.extend(slots.map(|n| (n * HOPPER_PERIOD_MS, false, [0; 3])));

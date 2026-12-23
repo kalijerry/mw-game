@@ -7,7 +7,7 @@
 
 use crate::game::VoxelGame;
 use glam::Vec3;
-use mw_world::{BlockPos, BlockRegistry};
+use mw_world::{coord, BlockPos, BlockRegistry, Coord};
 
 /// 探测窗口的半高。流式加载的垂直半径至少 1 个区块，窗口落在已载入的范围内。
 const HALF: i32 = 15;
@@ -72,30 +72,30 @@ impl VoxelGame {
         (x * STEP, z * STEP)
     }
 
-    fn free_cell(&self, x: i32, y: i32, z: i32) -> Option<bool> {
+    fn free_cell(&self, x: Coord, y: Coord, z: Coord) -> Option<bool> {
         let b = self.block(BlockPos::new(x, y, z))?;
         Some(!self.registry.is_solid(b) && !self.registry.is_liquid(b))
     }
 
-    fn probe(&self, x: i32, z: i32, probe_y: i32) -> Probe {
+    fn probe(&self, x: Coord, z: Coord, probe_y: i32) -> Probe {
         let (lo, hi) = (probe_y - HALF, probe_y + HALF);
         for y in lo..=hi {
-            if self.block(BlockPos::new(x, y, z)).is_none() {
+            if self.block(BlockPos::new(x, coord(y), z)).is_none() {
                 return Probe::Loading;
             }
         }
         let solid_floor = |y: i32| {
-            self.block(BlockPos::new(x, y, z))
+            self.block(BlockPos::new(x, coord(y), z))
                 .is_some_and(|b| self.registry.is_solid(b) && !self.registry.is_liquid(b))
         };
         if self
-            .block(BlockPos::new(x, hi, z))
+            .block(BlockPos::new(x, coord(hi), z))
             .is_some_and(|b| self.registry.is_solid(b))
         {
             return Probe::Up;
         }
         for y in (lo + 1..hi).rev() {
-            let free = |dy| self.free_cell(x, y + dy, z) == Some(true);
+            let free = |dy| self.free_cell(x, coord(y + dy), z) == Some(true);
             if solid_floor(y - 1) && free(0) && free(1) {
                 return Probe::Stand(y);
             }
@@ -114,7 +114,7 @@ impl VoxelGame {
             s.probe_y as f32,
             cz as f32 + 0.5,
         ));
-        let next = match self.probe(cx, cz, s.probe_y) {
+        let next = match self.probe(coord(cx), coord(cz), s.probe_y) {
             Probe::Loading => {
                 s.waited += 1;
                 if s.waited > WAIT_FRAMES {

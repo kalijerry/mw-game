@@ -8,7 +8,7 @@ use mw_items::{ItemId, ItemStack};
 use mw_play::VoxelGame;
 use mw_player::FrameInput;
 use mw_runtime::Residency;
-use mw_world::{BlockPos, ChunkPos};
+use mw_world::{BlockPos, ChunkPos, Coord};
 use std::collections::BTreeSet;
 use std::time::{Duration, Instant};
 
@@ -26,9 +26,9 @@ fn settled_game(radius_h: i32) -> VoxelGame {
 
 fn chunk_of_f32(p: [f32; 3]) -> ChunkPos {
     BlockPos::new(
-        p[0].floor() as i32,
-        p[1].floor() as i32,
-        p[2].floor() as i32,
+        p[0].floor() as Coord,
+        p[1].floor() as Coord,
+        p[2].floor() as Coord,
     )
     .chunk()
 }
@@ -58,7 +58,7 @@ fn outside_sim_actors_and_drops_stay_visible_and_frozen_then_resume_with_forced_
     // 在玩家模拟范围外（水平 6 个区块 = 96 格）放常驻/临时生物和两堆同格掉落物。
     let far_pos = [p.x + 96.0, p.y, p.z];
     let far_chunk = chunk_of_f32(far_pos);
-    let far_mm = far_pos.map(|v| (v * 1_000.0) as i32);
+    let far_mm = far_pos.map(|v| (v * 1_000.0) as Coord);
     let perm_id = g.spawn_passive_actor(far_mm, Residency::Persistent);
     let eph_id = g.spawn_passive_actor(
         [far_mm[0], far_mm[1], far_mm[2] + 1_000],
@@ -66,9 +66,9 @@ fn outside_sim_actors_and_drops_stay_visible_and_frozen_then_resume_with_forced_
     );
     let near_id = g.spawn_passive_actor(
         [
-            (p.x * 1_000.0) as i32,
-            (p.y * 1_000.0) as i32,
-            (p.z * 1_000.0) as i32,
+            (p.x * 1_000.0) as Coord,
+            (p.y * 1_000.0) as Coord,
+            (p.z * 1_000.0) as Coord,
         ],
         Residency::Persistent,
     );

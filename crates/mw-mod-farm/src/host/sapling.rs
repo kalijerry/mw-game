@@ -3,6 +3,7 @@
 
 use super::light::has_growth_light;
 use super::water::Grid;
+mod table;
 use mw_crops::plant::{
     jittered_duration, pos_subject, roll_chance, CompostResult, PlantBlock, PURPOSE_COMPOST_BOOST,
     PURPOSE_SAPLING_PACING,
@@ -11,6 +12,7 @@ use mw_world::{BlockPos, Coord};
 use mw_worldgen::land::Species;
 use mw_worldgen::trees::planted_cells_varied;
 use std::collections::BTreeMap;
+use table::SAPLINGS;
 
 /// 树苗成长的阶段总数。
 pub const SAPLING_STAGES: u8 = 3;
@@ -20,29 +22,6 @@ pub const SAPLING_STAGE_BASE_MS: u64 = 90_000;
 pub const SAPLING_RETRY_MS: u64 = 15_000;
 /// 树苗长成树需要的参考基础时间（毫秒）。
 pub const SAPLING_GROW_MS: u64 = SAPLING_STAGES as u64 * SAPLING_STAGE_BASE_MS;
-
-/// `(树苗方块, 原木方块, 树叶方块, 树种)`。树苗的物品名是方块名去掉 `base:`。
-const SAPLINGS: [(&str, &str, &str, Species); 4] = [
-    ("base:sapling_oak", "base:log", "base:leaves", Species::Oak),
-    (
-        "base:sapling_birch",
-        "base:log_birch",
-        "base:leaves_birch",
-        Species::Birch,
-    ),
-    (
-        "base:sapling_pine",
-        "base:log_pine",
-        "base:leaves_pine",
-        Species::Pine,
-    ),
-    (
-        "base:sapling_steam",
-        "base:log_steam",
-        "base:leaves_steam",
-        Species::Steam,
-    ),
-];
 
 /// 全部树苗方块名。
 pub fn sapling_blocks() -> impl Iterator<Item = &'static str> {
@@ -79,7 +58,9 @@ pub fn grow_edits_varied(
         if cell != pos && !name_at(cell).is_some_and(|n| open(&n)) {
             return None;
         }
-        edits.push((cell, log));
+        // 和野生的树脂树一样，离地第二格渗脂。
+        let resin = species == Species::Resin && cell.y == pos.y + 1;
+        edits.push((cell, if resin { "base:log_resin" } else { log }));
     }
     for cell in crown.into_iter().map(at) {
         if !edits.iter().any(|e| e.0 == cell) && name_at(cell).as_deref() == Some("base:air") {

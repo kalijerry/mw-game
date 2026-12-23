@@ -42,10 +42,14 @@ fn spawn_ticket_defaults_and_temp_ticket_round_trips_save() {
             ((usize::from(DEFAULT_SPAWN_LOAD_RADIUS) * 2 + 1).pow(3)),
             "默认出生区票应覆盖 3x3x3"
         );
+        assert_eq!(g.forced_sim_chunks().len(), used);
         // 设 0 关闭出生区强制加载。
         assert_eq!(g.set_spawn_load_radius(0).unwrap(), None);
         assert_eq!(g.load_ticket_usage().0, 0);
+        assert!(g.forced_sim_chunks().is_empty());
 
+        let manual = ChunkPos::new(40, 0, 40);
+        g.set_forced_sim_chunks(std::collections::BTreeSet::from([manual]));
         let now = g.sim_now_ms();
         let t = g
             .add_load_ticket(
@@ -57,6 +61,8 @@ fn spawn_ticket_defaults_and_temp_ticket_round_trips_save() {
                 Some(now + 1000),
             )
             .unwrap();
+        assert!(g.forced_sim_chunks().contains(&far));
+        assert!(g.forced_sim_chunks().contains(&manual));
         assert!(wait_loaded(&mut g, far), "远端临时票区块应被加载");
         assert!(!g.is_chunk_meshed(far), "远端临时票区块不应生成网格");
 
@@ -81,6 +87,10 @@ fn spawn_ticket_defaults_and_temp_ticket_round_trips_save() {
                 .all(|t| t.source != TicketSource::Spawn),
             "关闭的出生区票在重载后不应被重新启用"
         );
+        assert!(
+            g.forced_sim_chunks().contains(&far),
+            "重载世界后临时票区块应立即同步进 forced_sim_chunks"
+        );
         // 指令接口不能移除内部临时票。
         assert!(g.remove_command_ticket(temp_id).is_err());
         let hits = g.query_load_tickets(far);
@@ -91,6 +101,10 @@ fn spawn_ticket_defaults_and_temp_ticket_round_trips_save() {
             g.frame(&FrameInput::default(), 1. / 60.);
         }
         assert!(g.query_load_tickets(far).is_empty(), "到期临时票应自动回收");
+        assert!(
+            !g.forced_sim_chunks().contains(&far),
+            "到期临时票应从 forced_sim_chunks 移除"
+        );
     }
 
     let _ = std::fs::remove_dir_all(&dir);

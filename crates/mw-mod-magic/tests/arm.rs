@@ -68,3 +68,19 @@ fn save_round_trip_and_dismantle_returns_held_items() {
     let bytes = a.encode();
     assert!(InfusionArm::decode(&bytes[..bytes.len() - 1]).is_err());
 }
+
+#[test]
+fn higher_tiers_place_faster_and_draw_more() {
+    for (tier, ms, power) in [("2", 350, 8), ("3", 200, 12)] {
+        let mut a = InfusionArm::place(&[tier]).unwrap();
+        a.edit("next", &[]).unwrap();
+        a.edit("power", &["1"]).unwrap();
+        assert_eq!(a.view().demand_per_s(), power);
+        a.edit("crafted", &["0"]).unwrap();
+        a.advance(0, ms - 1, 0);
+        assert_eq!(a.view().hand(), None);
+        a.advance(ms - 1, ms, 0);
+        assert!(a.view().hand().is_some());
+        assert_eq!(InfusionArm::decode(&a.encode()).unwrap(), a);
+    }
+}

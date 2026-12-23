@@ -132,7 +132,7 @@ pub use mw_mod_magic::{NetView as EssenceNetView, STORE_ID as ESSENCE_NET_ID};
 pub use mw_mod_magic::{NourishCharm, ShieldCharm};
 /// 仪式等划出的不刷敌怪区域。
 #[cfg(feature = "magic")]
-pub use quiet::{quiet_zones, wet_zones};
+pub use quiet::{bounty_zones, quiet_zones, wet_zones};
 pub use registry::{
     apply_pack_physics, ActorKind, BlockStage, PackContent, PackEntry, PackPhysics, PackRegistry,
 };
@@ -140,7 +140,8 @@ pub use registry::{
 pub use site_page::endgame_page;
 #[cfg(feature = "plant")]
 pub use site_page::{
-    bay_page, dock_page, gap_cell, lone_page, piece_page, plant_page, SWITCH_OFF, SWITCH_ON,
+    bay_page, compute_page, dock_page, gap_cell, lone_page, piece_page, plant_page, SWITCH_OFF,
+    SWITCH_ON,
 };
 pub use site_page::{
     describe_site, has_site_page, parse_put, parse_take, site_action, SiteAction, SitePage,

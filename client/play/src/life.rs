@@ -9,18 +9,14 @@ use crate::survival::{Mode, Survival};
 use glam::DVec3;
 use mw_player::{FrameInput, StepReport};
 use mw_vitals::{fall_damage, DamageSource, Hit, Surroundings};
-use mw_world::{BlockAccess, BlockPos, BlockRegistry};
+use mw_world::{BlockAccess, BlockPos, BlockRegistry, Coord};
 
 /// 低于这个高度算掉出世界。基岩在 y≤0，留出余量。
 pub(crate) const VOID_Y: f32 = -32.0;
 
 /// 床铺绑定和读档校验共用同一个脚底位置。
 pub(crate) fn bed_feet(pos: BlockPos) -> DVec3 {
-    DVec3::new(
-        f64::from(pos.x) + 0.5,
-        f64::from(pos.y) + 1.0,
-        f64::from(pos.z) + 0.5,
-    )
+    DVec3::new(pos.x as f64 + 0.5, pos.y as f64 + 1.0, pos.z as f64 + 0.5)
 }
 
 /// 一次死亡。
@@ -212,7 +208,11 @@ impl VoxelGame {
         let b = &self.player.body;
         let world = self.dim.streamer.world();
         let kind = |p: DVec3| {
-            let at = BlockPos::new(p.x.floor() as i32, p.y.floor() as i32, p.z.floor() as i32);
+            let at = BlockPos::new(
+                p.x.floor() as Coord,
+                p.y.floor() as Coord,
+                p.z.floor() as Coord,
+            );
             let id = world.block(at);
             let class = id.and_then(|id| self.registry.fluid_class(id));
             let def = id.and_then(|id| self.registry.def(id));

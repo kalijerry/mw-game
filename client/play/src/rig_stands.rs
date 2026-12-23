@@ -6,7 +6,7 @@
 use crate::game::VoxelGame;
 use glam::Quat;
 use mw_scene::voxel::rig::{crowd::Stand, Look, Placed};
-use mw_world::{BlockId, BlockPos, Chunk, ChunkPos, World};
+use mw_world::{coord, hash_bits, BlockId, BlockPos, Chunk, ChunkPos, Coord, World};
 use mw_world::{WorldEvent, CHUNK_SIZE};
 use std::collections::{BTreeMap, HashMap};
 use std::time::Instant;
@@ -125,7 +125,7 @@ impl RigStands {
             return;
         }
         let spots = chunk.iter().filter_map(|(p, id)| {
-            let cell = |c: i32, l: u8| c * CHUNK_SIZE + i32::from(l);
+            let cell = |c: Coord, l: u8| c * coord(CHUNK_SIZE) + Coord::from(l);
             let pos = BlockPos::new(cell(at.x, p.x), cell(at.y, p.y), cell(at.z, p.z));
             let kind = *kinds.get(&id)?;
             let same = was.get(&pos).filter(|s| s.kind == kind);
@@ -214,7 +214,7 @@ impl Spot {
 
 /// 位置的稳定编号。
 fn key(p: BlockPos) -> u64 {
-    let mix = |h: u64, v: i32| (h ^ u64::from(v as u32)).wrapping_mul(0x9e37_79b9_7f4a_7c15);
+    let mix = |h: u64, v: Coord| (h ^ u64::from(hash_bits(v))).wrapping_mul(0x9e37_79b9_7f4a_7c15);
     let h = mix(mix(mix(0, p.x), p.y), p.z);
     h ^ (h >> 31)
 }

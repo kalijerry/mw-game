@@ -9,14 +9,14 @@ use mw_play::{PackConfig, VoxelGame, WorldProfile};
 use mw_player::{FrameInput, MoveInput};
 use mw_scene::voxel::models::Models;
 use mw_stream::StreamConfig;
-use mw_world::{BlockPos, BlockRegistry, AIR};
+use mw_world::{BlockPos, BlockRegistry, Coord, AIR};
 use mw_worldgen::{FLAT_PRESET, FLAT_SURFACE};
 use std::path::Path;
 use std::time::{Duration, Instant};
 
 const DT: f32 = 1.0 / 60.0;
 /// 控制器。炉心在它北边 50 格，平台底面贴着地面。
-const AT: BlockPos = BlockPos::new(8, FLAT_SURFACE as i32 + 2, 58);
+const AT: BlockPos = BlockPos::new(8, FLAT_SURFACE as Coord + 2, 58);
 
 fn open(dir: &Path) -> VoxelGame {
     let cfg = StreamConfig {

@@ -2,6 +2,7 @@
 
 use crate::{FrameOutput, VoxelGame};
 use glam::DVec3;
+use mw_player::cell_at;
 use mw_player::MiningEvent;
 use mw_world::{BlockPos, ChunkPos};
 use std::collections::BTreeSet;
@@ -9,8 +10,8 @@ use std::collections::BTreeSet;
 impl VoxelGame {
     pub(super) fn remote_collision(&self) -> BTreeSet<ChunkPos> {
         let body = self.player.body.aabb(&self.player.cfg);
-        let lo = (body.min - glam::DVec3::Y).floor().as_ivec3();
-        let hi = (body.max - glam::DVec3::splat(0.0001)).floor().as_ivec3();
+        let lo = cell_at(body.min - glam::DVec3::Y);
+        let hi = cell_at(body.max - glam::DVec3::splat(0.0001));
         let mut chunks = BTreeSet::new();
         for x in [lo.x, hi.x] {
             for y in [lo.y, hi.y] {
@@ -62,7 +63,7 @@ impl VoxelGame {
             .as_ref()
             .is_some_and(|e| e.collision.is_some())
         {
-            let eye = camera.eye.floor().as_ivec3();
+            let eye = cell_at(camera.eye);
             self.dim.streamer.update(BlockPos::new(eye.x, eye.y, eye.z))
         } else {
             Default::default()

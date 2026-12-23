@@ -167,7 +167,7 @@ impl Plant {
     pub(in crate::plant) fn flush_ports(&mut self) -> bool {
         let mut changed = self.ports.take_flushed();
         if changed {
-            self.close_resident();
+            self.leave_resident();
             self.parallel.invalidate();
         }
         if self.ports.is_empty() {
@@ -182,7 +182,7 @@ impl Plant {
             };
             if handle.has_pending() {
                 if !changed {
-                    self.close_resident();
+                    self.leave_resident();
                     self.parallel.invalidate();
                     changed = true;
                 }

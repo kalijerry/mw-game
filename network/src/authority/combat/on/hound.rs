@@ -104,7 +104,7 @@ pub(super) fn advance(
         let owner = feet.map(|v| v.floor() as Coord);
         let out = host.step_hounds(now, dt, &mine, owner, ground);
         for (id, pose) in out.poses {
-            wildlife.set_pose(id, pose);
+            wildlife.stride(id, pose);
         }
         for b in out.barks {
             let dir = direction(b.bark.direction);

@@ -39,7 +39,16 @@ HOT = [arg for name in ("mw-world", "mw-worldgen")
 WIDE = {
     # 根工作区的名单一行一个包、按名排序；几条线同时加包时各改各的行。
     "root": tuple((Path(__file__).parent / "wide_root.txt").read_text(encoding="utf-8").split()),
-    "client": ("mw-stream",),
+    "client": (
+        "mw-horizon",
+        "mw-landmark",
+        "mw-local-host",
+        "mw-net-glue",
+        "mw-play",
+        "mw-scene",
+        "mw-space-mesh",
+        "mw-stream",
+    ),
     "network": ("mw-network",),
 }
 

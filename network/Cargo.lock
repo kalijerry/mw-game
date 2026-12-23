@@ -1140,6 +1140,7 @@ dependencies = [
  "mw-logistics",
  "mw-machine",
  "mw-mod-camera",
+ "mw-mod-datacenter",
  "mw-mod-endgame-site",
  "mw-mod-factory",
  "mw-mod-fluidfield",
@@ -1409,6 +1410,14 @@ dependencies = [
  "mw-husbandry",
  "mw-individual",
  "mw-runtime",
+]
+
+[[package]]
+name = "mw-mod-datacenter"
+version = "0.2.0"
+dependencies = [
+ "mw-runtime",
+ "mw-world",
 ]
 
 [[package]]
@@ -1761,6 +1770,7 @@ dependencies = [
  "mw-motion",
  "mw-pack-host",
  "mw-packs",
+ "mw-passengers",
  "mw-physics",
  "mw-player",
  "mw-player-db",
@@ -1832,6 +1842,7 @@ dependencies = [
  "mw-mod-claims",
  "mw-mod-combat",
  "mw-mod-culture",
+ "mw-mod-datacenter",
  "mw-mod-diet",
  "mw-mod-economy",
  "mw-mod-endgame",
@@ -1856,6 +1867,24 @@ dependencies = [
  "mw-physics",
  "mw-runtime",
  "mw-vault",
+ "mw-world",
+]
+
+[[package]]
+name = "mw-passengers"
+version = "0.2.0"
+dependencies = [
+ "glam 0.29.3",
+ "mw-behavior",
+ "mw-coord",
+ "mw-motion",
+ "mw-physics",
+ "mw-player",
+ "mw-ring",
+ "mw-space",
+ "mw-space-store",
+ "mw-space-walk",
+ "mw-transport",
  "mw-world",
 ]
 

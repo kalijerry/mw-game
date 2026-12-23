@@ -21,7 +21,7 @@ use mw_mod_combat::host::{
 use mw_runtime::local::Interval;
 use mw_runtime::StateStore;
 use mw_sandbox::opening::{CALM_ARCHER_PERCENT, CALM_MS, REVIVE_CLEAR_BLOCKS, REVIVE_SHELTER_MS};
-use mw_world::{World, WorldEvent};
+use mw_world::{Coord, World, WorldEvent};
 
 /// 构建一个默认的战斗玩法包实例。
 pub fn combat_pack() -> Box<dyn GameplayPack> {
@@ -208,7 +208,7 @@ impl GameplayPack for CombatPack {
         let attacker_pos_mm = ctx
             .player_pos
             .to_array()
-            .map(|v| (v * 1_000.0).round() as i32);
+            .map(|v| (v * 1_000.0).round() as Coord);
         let swing = mw_mod_combat::host::Swing::new(ctx.player_sprinting, ctx.melee_bonus);
         self.core(ctx).player_struck(now, 0);
         let (strike, pushed) = self.core(ctx).melee_strike_boosted(
@@ -261,6 +261,7 @@ impl GameplayPack for CombatPack {
                 return self.core(ctx).player_revived(now, 0, REVIVE_SHELTER_MS);
             }
             PackEvent::EliteKilled { .. } | PackEvent::Shot { .. } => return,
+            PackEvent::ArrowInBlock { .. } => return,
             PackEvent::SirenSignal { pos, on } => {
                 let now = ctx.now_ms;
                 return self.core(ctx).siren_power(now, [pos.x, pos.y, pos.z], on);

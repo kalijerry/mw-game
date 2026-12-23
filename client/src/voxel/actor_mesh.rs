@@ -68,6 +68,13 @@ pub fn actor_meshes(actors: &[ActorDraw], revision: u64) -> Vec<ChunkMesh> {
         push_actor(&mut mesh.opaque, feet, d);
         let yaw = d.anim.yaw.unwrap_or(a.yaw);
         tip(&mut mesh.opaque.vertices[first..], feet, yaw, d.tip);
+        let [lean, roll] = a.tilt;
+        let stand = Tip {
+            lean,
+            roll,
+            ..Tip::default()
+        };
+        tip(&mut mesh.opaque.vertices[first..], feet, a.yaw, stand);
         if d.hurt > 0.0 {
             for v in &mut mesh.opaque.vertices[first..] {
                 crate::voxel::vertex::flags::apply_hurt(&mut v.ao, &mut v.flags, d.hurt);
@@ -179,6 +186,7 @@ mod tests {
                 kind_name: "base:wanderer".into(),
                 pos,
                 yaw: 0.0,
+                tilt: [0.0; 2],
                 half_width: 0.35,
                 height: 1.2,
             },

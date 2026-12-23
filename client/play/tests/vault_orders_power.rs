@@ -4,7 +4,7 @@
 use mw_play::{disk_for, OrderState, PatternDraft, VaultFilter, VoxelGame};
 use mw_player::FrameInput;
 use mw_stream::StreamConfig;
-use mw_world::{BlockPos, BlockRegistry, AIR};
+use mw_world::{BlockPos, BlockRegistry, Coord, AIR};
 
 fn run(game: &mut VoxelGame, frames: usize, dt: f32) {
     for _ in 0..frames {
@@ -44,9 +44,9 @@ fn setup() -> (VoxelGame, Rig) {
     run(&mut g, 300, 0.016);
     let f = g.player().body.pos;
     let base = BlockPos::new(
-        f.x.floor() as i32 + 3,
-        f.y.floor() as i32 + 6,
-        f.z.floor() as i32,
+        f.x.floor() as Coord + 3,
+        f.y.floor() as Coord + 6,
+        f.z.floor() as Coord,
     );
     let at = |dx: i32, dz: i32| base.offset([dx, 0, dz]);
     let rig = Rig {

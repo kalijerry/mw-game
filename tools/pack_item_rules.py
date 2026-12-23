@@ -68,6 +68,7 @@ panel_lit | plate copper
 panel_thin | plaque copper grid
 display_panel | plaque water
 display_panel_fine | plaque teal
+server_node | plaque slate grid
 copper_busbar | plaque copper grid
 soda_ash | dust slate
 glass_batch | sack slate

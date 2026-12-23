@@ -4,8 +4,8 @@
 
 use crate::game::VoxelGame;
 use mw_packs::{
-    bay_page, describe_site, dock_page, endgame_page, lone_page, part_page, piece_page, plant_page,
-    station_page, SiteAction, SitePage, SiteValue,
+    bay_page, compute_page, describe_site, dock_page, endgame_page, lone_page, part_page,
+    piece_page, plant_page, station_page, SiteAction, SitePage, SiteValue,
 };
 use mw_world::{BlockPos, BlockRegistry};
 
@@ -30,6 +30,9 @@ impl VoxelGame {
         }
         if let Some(view) = factory.bay_view(p) {
             return Some(bay_page(&view, |id| factory.item_key(id)));
+        }
+        if let Some(tally) = factory.switch_view(p) {
+            return Some(compute_page(&tally));
         }
         if let Some(view) = factory.dock_view(p) {
             return Some(dock_page(p, &view, |id| factory.item_key(id)));

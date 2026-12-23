@@ -6,7 +6,7 @@ use mw_items::{ItemStack, PlayerInv};
 use mw_mod_drops::{DropEnv, DropLocation, FrameSample, DEFAULT_DIM};
 use mw_play::{default_items, Mode, RingPlan, Survival, VoxelGame};
 use mw_player::FrameInput;
-use mw_world::{BlockPos, BlockRegistry, AIR};
+use mw_world::{BlockPos, BlockRegistry, Coord, AIR};
 
 fn total(p: &PlayerInv) -> u32 {
     p.inv.slots().iter().flatten().map(|s| s.count).sum()
@@ -132,7 +132,7 @@ fn full_inventory_dig_on_ring_keeps_drop_in_cabin_until_space_freed() {
         feet.y.abs() < 0.01 && game.player().body.on_ground,
         "挖掘前必须稳站在内甲板上: feet={feet}"
     );
-    let below = BlockPos::new(feet.x.floor() as i32, -1, feet.z.floor() as i32);
+    let below = BlockPos::new(feet.x.floor() as Coord, -1, feet.z.floor() as Coord);
     assert_eq!(
         game.space_block(key, below),
         Some(stone),

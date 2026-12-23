@@ -4,6 +4,7 @@ mod common;
 use common::cfg;
 use mw_play::{SculptRequest, VoxelGame};
 use mw_player::FrameInput;
+use mw_world::Coord;
 use std::time::{Duration, Instant};
 
 #[test]
@@ -14,7 +15,12 @@ fn a_built_selection_exports_and_the_list_loads_back() {
         game.frame(&FrameInput::default(), 1. / 60.);
         std::thread::sleep(Duration::from_millis(5));
     }
-    let [x, y, z] = game.player().body.pos.to_array().map(|v| v.floor() as i32);
+    let [x, y, z] = game
+        .player()
+        .body
+        .pos
+        .to_array()
+        .map(|v| v.floor() as Coord);
     let (a, b) = ([x + 3, y + 10, z], [x + 5, y + 10, z]);
     game.set_sculpt_allowed(true);
     game.run_sculpt(SculptRequest::Pos1(Some(a))).unwrap();

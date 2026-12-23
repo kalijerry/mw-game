@@ -646,6 +646,10 @@ link	base:dam_wall_block	c00003ff
 link	base:data_press	c00003ff
 link	base:daylight_sensor	f000000
 link	base:daylight_sensor_inverted	f000000
+link	base:dc_bench_t6	3ff
+link	base:dc_rack_t6	3ff
+link	base:dc_switch_t6	3ff
+link	base:dc_tower_t6	3ff
 link	base:decay_generator_t1	c00003ff
 link	base:decay_stack	c00003ff
 link	base:deco_aged_brick	c00003ff
@@ -1093,7 +1097,6 @@ link	base:leaves_giant	3ff
 link	base:leaves_maple	3ff
 link	base:leaves_nut	3ff
 link	base:leaves_palm	3ff
-link	base:leaves_resin	3ff
 link	base:lever	f000000
 link	base:lever_on	f000000
 link	base:life_altar_base	c00003ff
@@ -1237,6 +1240,7 @@ link	base:planks_resin	c00003ff
 link	base:plant_column	c00003ff
 link	base:plant_control	3ff
 link	base:plant_cooler	3ff
+link	base:plant_esd_floor	c00003ff
 link	base:plant_exhaust	c00003ff
 link	base:plant_filter_t1	c00003ff
 link	base:plant_filter_t2	c00003ff
@@ -1244,6 +1248,7 @@ link	base:plant_filter_t3	c00003ff
 link	base:plant_furnace	3ff
 link	base:plant_glass	800003ff
 link	base:plant_housing	c00003ff
+link	base:plant_hvac	c00003ff
 link	base:plant_loader	3ff
 link	base:plant_power	3ff
 link	base:plant_pump	3ff
@@ -1255,6 +1260,7 @@ link	base:plant_terminal_battery	c00003ff
 link	base:plant_terminal_car	c00003ff
 link	base:plant_terminal_cement	c00003ff
 link	base:plant_terminal_copper	c00003ff
+link	base:plant_terminal_data	c00003ff
 link	base:plant_terminal_display	c00003ff
 link	base:plant_terminal_glass	c00003ff
 link	base:plant_terminal_pack	c00003ff

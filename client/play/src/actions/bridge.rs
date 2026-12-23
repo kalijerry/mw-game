@@ -8,7 +8,7 @@ use glam::DVec3;
 use mw_items::{Cursor, Inventory, ItemRegistry, ItemStack, PlayerInv};
 use mw_mod_containers::{Burn, Chest as DomainChest, Containers};
 use mw_mod_player::{Mode as DomainMode, PlayerCore, PlayersState, Pose};
-use mw_world::{BlockPos, World};
+use mw_world::{BlockPos, Coord, World};
 use std::sync::Arc;
 
 fn domain_mode(m: Mode) -> DomainMode {
@@ -123,7 +123,7 @@ pub(crate) fn open_boxes(
     (chests, furnaces): (&mut Chests, &mut Furnaces),
     world: &World,
     items: &Arc<ItemRegistry>,
-    (pos, key): (BlockPos, [i32; 3]),
+    (pos, key): (BlockPos, [Coord; 3]),
     create: bool,
 ) -> (Containers, Option<Shared>) {
     let mut boxes = Containers::new(items.clone());
