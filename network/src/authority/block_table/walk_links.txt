@@ -458,6 +458,7 @@ link	base:cactus	c0000000
 link	base:camera_probe	c00003ff
 link	base:candle	3ff
 link	base:car_dash_line_t4	3ff
+link	base:car_dash_line_t5	3ff
 link	base:car_engine_line_t4	3ff
 link	base:car_final_t4	3ff
 link	base:car_oven_t4	3ff
@@ -744,6 +745,15 @@ link	base:door_steel	3ff
 link	base:door_steel_open	3ff
 link	base:door_wood	3ff
 link	base:door_wood_open	3ff
+link	base:dp_bonder_t5	3ff
+link	base:dp_bonder_t6	3ff
+link	base:dp_cell_line_t5	3ff
+link	base:dp_coater_t5	3ff
+link	base:dp_etcher_t5	3ff
+link	base:dp_evaporator_t6	3ff
+link	base:dp_sealer_t6	3ff
+link	base:dp_stepper_t5	3ff
+link	base:dp_tester_t5	3ff
 link	base:drawer_1	3ff
 link	base:drawer_2	3ff
 link	base:drawer_4	3ff
@@ -1119,7 +1129,7 @@ link	base:log_nut	c00003ff
 link	base:log_palm	c00003ff
 link	base:log_pine	c0000000
 link	base:log_redwood	c0000000
-link	base:log_resin	c00003ff
+link	base:log_resin	c0000000
 link	base:log_steam	c0000000
 link	base:longhaul_pipe_fluid	c00003ff
 link	base:longhaul_pipe_item	c00003ff
@@ -1245,6 +1255,7 @@ link	base:plant_terminal_battery	c00003ff
 link	base:plant_terminal_car	c00003ff
 link	base:plant_terminal_cement	c00003ff
 link	base:plant_terminal_copper	c00003ff
+link	base:plant_terminal_display	c00003ff
 link	base:plant_terminal_glass	c00003ff
 link	base:plant_terminal_pack	c00003ff
 link	base:plant_terminal_pcb	c00003ff
@@ -1913,7 +1924,6 @@ link	base:wild_bamboo_grove	3ff
 link	base:wild_cactus	3ff
 link	base:wild_cane_patch	3ff
 link	base:wild_citrus_tree	3ff
-link	base:wild_fiber_grass	3ff
 link	base:wild_fruit	3ff
 link	base:wild_fruit_tree	3ff
 link	base:wild_garden	3ff

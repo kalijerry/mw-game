@@ -38,7 +38,18 @@ impl VoxelGame {
         let pouch = crate::frequency::use_pouch(&mut input, survival.as_deref());
         input.holds_block = held.is_some();
         input.block_passable = held.is_some_and(|b| !self.registry.is_solid(b));
+        #[cfg(feature = "combat")]
+        let shot = self.tick_bow(
+            &mut input,
+            survival.as_deref(),
+            (dt.max(0.) * 1000.) as u32,
+            &mut notes,
+        );
         crate::creative::prepare(&mut input, survival.as_deref());
+        #[cfg(feature = "combat")]
+        if let Some(order) = shot {
+            self.shoot_remote(&order);
+        }
         if survival
             .as_deref()
             .is_some_and(|s| s.mode == crate::survival::Mode::Survival)

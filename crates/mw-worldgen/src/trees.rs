@@ -165,6 +165,9 @@ fn grow(ctx: &GenCtx, chunk: &mut dyn ChunkAccess, t: &Tree) {
             }
         }
     }
+    // 湿热树种里有几棵带一段树脂树干，拿刮刀能采。
+    let hot = matches!(t.species, Species::Rain | Species::Steam);
+    let resin = hot && (t.x ^ t.z.wrapping_mul(7)).rem_euclid(5) == 0;
     for dz in 0..w {
         for dx in 0..w {
             // 两格见方的树干往下多长两格，坡地上不悬空。
@@ -175,7 +178,12 @@ fn grow(ctx: &GenCtx, chunk: &mut dyn ChunkAccess, t: &Tree) {
                     .get(bx, y, bz)
                     .is_some_and(|b| b == p.air || b == leaves)
                 {
-                    chunk.set(bx, y, bz, log);
+                    let here = if resin && (dx, dz) == (0, 0) && y == t.base_y + 2 {
+                        p.land.log_resin
+                    } else {
+                        log
+                    };
+                    chunk.set(bx, y, bz, here);
                 }
             }
         }

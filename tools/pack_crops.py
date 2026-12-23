@@ -17,7 +17,7 @@ CROPS = {
     "rye": ("grain", BLUE, PALE), "rice": ("droop", LEAF, PALE), "maize": ("maize", LEAF, GOLD),
     "carrot": ("root", LEAF, ORANGE), "potato": ("flower", DARK, WHITE), "cabbage": ("head", BLUE, LEAF),
     "bean": ("pod", LEAF, LEAF), "pumpkin": ("gourd", DARK, ORANGE), "melon": ("gourd", LEAF, DARK),
-    "tomato": ("bush", DARK, RED), "chili": ("pepper", LEAF, RED), "berry": ("bush", DARK, PURPLE),
+    "tomato": ("bush", DARK, RED), "chili": ("pepper", LEAF, RED), "fiber": ("grain", DARK, PALE), "berry": ("bush", DARK, PURPLE),
 }
 # Height of the tallest tip at each stage (0 is the top of the tile).
 TOPS = (12.0, 9.0, 6.0, 4.0)

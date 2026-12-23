@@ -64,6 +64,48 @@ fn every_compiled_selection_matches_the_standalone_catalog() {
     }
 }
 
+/// 全部内置包的标识，按名字排序；多一个少一个都要在这里说清楚。
+#[cfg(all(
+    feature = "factory",
+    feature = "vault",
+    feature = "farm",
+    feature = "husbandry",
+    feature = "combat"
+))]
+const ALL: [&str; 18] = [
+    "blocks",
+    "claims",
+    "combat",
+    "culture",
+    "diet",
+    "economy",
+    "endgame",
+    "farm",
+    "fluidfield",
+    "husbandry",
+    "logistics",
+    "machine",
+    "magic",
+    "power",
+    "research",
+    "structure",
+    "vault",
+    "waypoints",
+];
+
+#[cfg(all(
+    feature = "factory",
+    feature = "vault",
+    feature = "farm",
+    feature = "husbandry",
+    feature = "combat"
+))]
+fn ids(plan: &mw_runtime::PackPlan) -> Vec<&str> {
+    let mut all: Vec<_> = plan.ordered.iter().map(|p| p.id).collect();
+    all.sort_unstable();
+    all
+}
+
 /// 清单的 `domains` 是各模块自己登记的标识（`base:*`）；写盘的域名由宿主适配层持有，
 /// 沿用历史取值，旧档照读。存档的包记录只含标识与版本。
 #[cfg(all(
@@ -76,8 +118,7 @@ fn every_compiled_selection_matches_the_standalone_catalog() {
 #[test]
 fn manifests_come_from_the_modules_and_disk_domains_keep_their_names() {
     let plan = resolve_packs(ENGINE_VERSION, &builtin().manifests()).unwrap();
-    // 九个旧包加终局、魔法、方块状态、基因培养、经济（战斗开关一并启用）、路标、领地、工业研究。
-    assert_eq!(plan.len(), 9 + 8);
+    assert_eq!(ids(&plan), ALL);
     #[cfg(feature = "combat")]
     {
         assert_eq!(
@@ -112,10 +153,9 @@ fn manifests_come_from_the_modules_and_disk_domains_keep_their_names() {
     feature = "combat"
 ))]
 #[test]
-fn profile_groups_factory_but_requirements_keep_all_seventeen_manifests() {
+fn profile_groups_factory_but_requirements_keep_all_manifests() {
     let plan = resolve_packs(ENGINE_VERSION, &builtin().manifests()).unwrap();
-    // 九个旧包加终局、魔法、方块状态、基因培养、经济、路标、领地、工业研究。
-    assert_eq!(plan.ordered.len(), 9 + 8);
+    assert_eq!(ids(&plan), ALL);
     assert_eq!(
         mw_pack_host::profile_packs(&plan)
             .into_iter()
@@ -124,6 +164,7 @@ fn profile_groups_factory_but_requirements_keep_all_seventeen_manifests() {
             "claims",
             "combat",
             "culture",
+            "diet",
             "economy",
             "factory",
             "farm",

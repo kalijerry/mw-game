@@ -12,7 +12,7 @@ use super::wild_plant::WildPlants;
 use crate::{CellView, FarmModule, FarmSystem, Pos};
 use mw_runtime::local::Interval;
 use mw_world::environment::{EnvironmentView, WeatherRegistry};
-use mw_world::{BlockPos, ChunkPos, Precipitation, WorldEvent};
+use mw_world::{BlockPos, ChunkPos, Coord, Precipitation, WorldEvent};
 use mw_worldgen::water_tone::precipitation_at;
 use std::collections::{BTreeMap, BTreeSet};
 
@@ -132,6 +132,11 @@ impl FarmHost {
     /// 是否既没有耕地，也没有树苗或自然植物。
     pub fn is_empty(&self) -> bool {
         self.farm.cells().is_empty() && self.saplings.0.is_empty() && self.wild_plants.0.is_empty()
+    }
+
+    /// 换掉仪式等划出的保湿区域，下一步推进生效。
+    pub fn set_wet_zones(&mut self, zones: Vec<([Coord; 3], u32)>) {
+        self.site.set_wet_zones(zones);
     }
 
     /// 标记区块的灌溉范围可能变了（区块载入、水的增减）。
