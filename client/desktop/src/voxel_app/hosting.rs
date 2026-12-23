@@ -46,13 +46,18 @@ pub(super) fn route(world: Option<&Path>, wanted: bool) -> Route {
     };
     if mw_local_host::is_hosted(dir) {
         Route::Hosted(dir.to_owned())
-    } else if !wanted {
+    } else if !wanted || is_trial(dir) {
         Route::Classic
     } else if dir.join("world.txt").exists() {
         Route::Copy(dir.to_owned())
     } else {
         Route::Create(dir.to_owned())
     }
+}
+
+/// 功能试玩的场景每次现搭，进场时还要直接给物品、改天气，这些本地宿主还做不到，先走旧单机。
+fn is_trial(dir: &Path) -> bool {
+    dir.parent().and_then(Path::file_name) == Some("trials".as_ref())
 }
 
 /// 把刚建好的世界写到盘上关掉，交给本地宿主。
