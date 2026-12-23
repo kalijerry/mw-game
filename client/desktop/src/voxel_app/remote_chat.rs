@@ -175,8 +175,7 @@ impl Play {
                         TpOther::Named(name) => name,
                         TpOther::Coords(at) => {
                             let here = self.game.player().body.pos.to_array();
-                            let at: [f64; 3] =
-                                std::array::from_fn(|k| at[k].resolve(f64::from(here[k])));
+                            let at: [f64; 3] = std::array::from_fn(|k| at[k].resolve(here[k]));
                             format!("{} {} {}", at[0], at[1], at[2])
                         }
                     };
