@@ -1,8 +1,13 @@
 //! 全部手感参数。长度单位为方块，时间为秒。
 
 use crate::cruise::CruiseConfig;
+pub use crate::swim::LiquidFeel;
+use crate::swim::DEFAULT_LAVA;
 use crate::voxel::Surface;
-use mw_physics::{MaterialDef, MaterialId, MaterialPairOverride};
+use mw_physics::{MaterialDef, MaterialId, MaterialPairOverride, UniformGravity};
+
+/// 默认起跳高度（格），与历史 `9.0² / (2 * 32.0)` 保持一致。
+const DEFAULT_JUMP_HEIGHT: f32 = 81.0 / 64.0;
 
 /// 一种地面相对普通地面的手感，三项都是倍率。
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -79,6 +84,14 @@ pub struct PlayerConfig {
     pub swim_up_speed: f32,
     pub sink_speed: f32,
     pub water_exit_speed: f32,
+    /// 熔岩介质的移动手感（约水的 0.4 倍，禁疾跑）。
+    pub lava: LiquidFeel,
+    /// 入水缓冲：入水瞬间下落速度超过阈值时按 `plunge_damp` 衰减并封顶。
+    pub plunge_speed_threshold: f32,
+    pub plunge_damp: f32,
+    pub plunge_max_speed: f32,
+    /// 浅水（液面高度低于半格）行走时的速度倍率。
+    pub shallow_water_speed_scale: f32,
     // 攀爬：爬上与滑下梯子的速度
     pub climb_speed: f32,
     pub climb_accel: f32,
@@ -126,22 +139,25 @@ impl Default for PlayerConfig {
             sprint_speed: 5.6,
             crouch_speed: 1.4,
             ground_accel: 45.0,
-            drive_grip: 1.6,
+            drive_grip: 2.4,
             ground_friction: 24.0,
             ice: feel(0.25, 0.12, 1.0),
             sand: feel(0.8, 1.6, 0.85),
             mud: feel(0.7, 2.0, 0.75),
             snow: feel(0.85, 1.2, 0.9),
             player_material: MaterialDef {
-                static_friction: 0.90,
-                kinetic_friction: 0.75,
+                static_friction: 0.98,
+                kinetic_friction: 0.98,
                 restitution: 0.0,
             },
             air_accel: 18.0,
             air_drag: 1.0,
-            gravity: 32.0,
+            gravity: UniformGravity::overworld().magnitude() as f32,
             terminal_speed: 55.0,
-            jump_speed: 9.0,
+            jump_speed: (2.0
+                * UniformGravity::overworld().magnitude() as f32
+                * DEFAULT_JUMP_HEIGHT)
+                .sqrt(),
             coyote_time: 0.06,
             jump_buffer: 0.10,
             jump_repeat: 0.12,
@@ -154,6 +170,11 @@ impl Default for PlayerConfig {
             swim_up_speed: 4.0,
             sink_speed: 1.6,
             water_exit_speed: 8.5,
+            lava: DEFAULT_LAVA,
+            plunge_speed_threshold: 8.0,
+            plunge_damp: 0.22,
+            plunge_max_speed: 9.0,
+            shallow_water_speed_scale: 0.7,
             climb_speed: 2.4,
             climb_accel: 30.0,
             fly_speed: 10.9,
@@ -209,11 +230,8 @@ impl PlayerConfig {
                 kinetic_friction: 0.90,
                 restitution: 0.0,
             },
-            _ => MaterialDef {
-                static_friction: 0.90,
-                kinetic_friction: 0.75,
-                restitution: 0.0,
-            },
+            // 普通地面和鞋底同一种材质，换重力手感时一起跟着换。
+            _ => self.player_material,
         }
     }
 
