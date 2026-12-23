@@ -98,7 +98,7 @@ pub const BATTERY: Case = Case {
         ("powder_nickel", 8),
         ("lithium_salt", 12),
         ("graphite_powder", 8),
-        ("plate_aluminum", 4),
+        ("foil_aluminum", 4),
         ("copper_plate", 4),
         ("separator_film", 16),
         ("plate_steel", 8),

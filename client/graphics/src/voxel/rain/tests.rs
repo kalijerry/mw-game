@@ -4,7 +4,12 @@ use super::*;
 /// 云底以下照常下，穿过云层越来越稀，云上没有。
 #[test]
 fn no_rain_falls_above_the_clouds() {
-    for (tier, middle) in [(Tier::Low, 194.5), (Tier::High, 301.), (Tier::Top, 301.)] {
+    for (tier, middle) in [
+        (Tier::Low, 194.5),
+        (Tier::Medium, 301.),
+        (Tier::High, 301.),
+        (Tier::Top, 301.),
+    ] {
         assert_eq!(rain_left(tier, 100.), 1.);
         assert!((rain_left(tier, middle) - 0.5).abs() < 1e-3);
         assert_eq!(rain_left(tier, 400.), 0.);

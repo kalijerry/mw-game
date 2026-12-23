@@ -1,9 +1,9 @@
 //! 重生：死亡中的发令玩家满体征、补满饱腹，回到绑定且仍在的床边，否则回到出生点。规则与单机一致。
 //!
 //! 流程：体征域 `Respawn` 只在死亡后成立（活着时整条拒绝），饮食域补满饱腹，玩家域写入新位姿。
-//! 落点：个人重生点带床且该处仍是床（区块已载入且方块是床）、脚下可站时回到床顶；床没了、区块不可用
-//! 或落点被挡就回出生点（`find_spawn` 的安全地面）。重生点只记坐标与床位，不记维度，所以重生总在
-//! 玩家当前所在的维度里：绑定的床在别的维度时，这里找不到床，同样回到本维度出生点。
+//! 落点：个人重生点带床且该处仍是床、脚下可站时回到床顶；床远在视距外也先载入、挪过视距中心再核对。
+//! 床没了或落点被挡就回出生点（`find_spawn` 的安全地面）。重生点只记坐标与床位，不记维度：当前维度
+//! 那一格不是床时，提交后到别的维度里找（见 [`bed_home`]），找到就换过去。
 //! 位置以服务端发布的位姿为准：提交后把在线位姿挪到落点（其他玩家下一次可见集合里就是新位置），
 //! 客户端随后按入场请求取回这个位置。没有有效的在线位姿时整条拒绝，什么都不改。
 //!
@@ -11,7 +11,7 @@
 //! 不会再次重生。回执 `revision` 是体征域的稳定修订，目标区块恒为原点区块，累计放置数不变。
 
 use super::act_terrain::LocalTerrain;
-use super::command::CommandReceipt;
+use super::command::{AuthorityCommand, CommandReceipt};
 use super::exec_life::settle;
 use super::handoff::Ledger;
 use super::presence::clear;
@@ -27,6 +27,7 @@ use mw_mod_vitals::{Intent, Op, VitalsDomain, VitalsStage};
 use mw_runtime::action::Domain;
 use mw_session::{Digest, OpId, PlayerId};
 use mw_world::ChunkPos;
+use mw_worldgen::dimension::DimensionId;
 
 /// 核对通过、等待提交的重生。
 struct Planned {
@@ -44,8 +45,7 @@ pub(super) fn run_respawn(
     now: u64,
 ) -> Result<CommandReceipt> {
     let (player, op, digest) = who;
-    let done = plan(st, ticket, player, now)
-        .and_then(|p| commit(st, ticket, (player, op, now, digest), p));
+    let done = plan(st, ticket, player, now).and_then(|p| commit(st, (player, op, now, digest), p));
     settle(st, who, now, done)
 }
 
@@ -81,12 +81,12 @@ fn plan(st: &mut AuthorityState, ticket: &[u8; 32], player: PlayerId, now: u64) 
     let mut diet = DietStage::default();
     DietDomain::apply(&view, &mut diet, &refill.plan)
         .map_err(|r| anyhow!("refill rejected: {r:?}"))?;
-    let feet = respawn_feet(st, ticket, player)?;
     // 落点必须能写进在线位姿：没有有效位姿的玩家无法告诉别人和自己新位置。
     ensure!(
-        st.player_feet(player).is_some() && clear(st, ticket, feet, feet),
+        st.player_feet(player).is_some(),
         "respawn point unavailable"
     );
+    let feet = respawn_feet(st, ticket, player)?;
     let core = st
         .players
         .state
@@ -106,20 +106,113 @@ fn plan(st: &mut AuthorityState, ticket: &[u8; 32], player: PlayerId, now: u64) 
 }
 
 /// 落点脚底位置：绑定的床还在就是床顶，否则出生点。
-fn respawn_feet(st: &AuthorityState, ticket: &[u8; 32], player: PlayerId) -> Result<[f64; 3]> {
-    let bound = st.players.state.core(player.0).and_then(|c| c.respawn);
-    if let Some(Respawn {
-        pos,
-        bed: Some(bed),
-    }) = bound
-    {
-        let feet = pos;
-        if bed_stands(st, bed) && clear(st, ticket, feet, feet) {
+fn respawn_feet(st: &mut AuthorityState, ticket: &[u8; 32], player: PlayerId) -> Result<[f64; 3]> {
+    if let Some((bed, feet)) = bound_bed(st, player) {
+        // 床可能远在视距外：先载入，把视距中心挪过去核对，再挪回来，提交时才真正过去。
+        let before = st.player_feet(player);
+        load(st, bed);
+        st.grants.approach(player, feet);
+        let ok = bed_stands(st, bed) && clear(st, ticket, feet, feet);
+        if let Some(back) = before {
+            st.grants.approach(player, back);
+        }
+        if ok {
             return Ok(feet);
         }
     }
     let at = find_spawn(st, ticket)?;
-    Ok([at.x as f64 + 0.5, at.y as f64, at.z as f64 + 0.5])
+    let feet = [at.x as f64 + 0.5, at.y as f64, at.z as f64 + 0.5];
+    ensure!(clear(st, ticket, feet, feet), "respawn point unavailable");
+    Ok(feet)
+}
+
+/// 绑定的床位和床顶落点。
+fn bound_bed(st: &AuthorityState, player: PlayerId) -> Option<([Coord; 3], [f64; 3])> {
+    match st.players.state.core(player.0)?.respawn? {
+        Respawn {
+            pos,
+            bed: Some(bed),
+        } => Some((bed, pos)),
+        _ => None,
+    }
+}
+
+/// 把床和头顶所在的区块载入；载不出时后面的核对自然不过。
+fn load(st: &mut AuthorityState, bed: [Coord; 3]) {
+    for dy in [0, 2] {
+        let cell = mw_world::BlockPos::new(bed[0], bed[1].saturating_add(dy), bed[2]);
+        let _ = st.ensure_resident(cell.chunk());
+    }
+}
+
+/// 执行一条命令；重生成功而床在别的维度时，接着把人换过去。
+/// 只在本次执行前还死着时换，同号重放不会把已经走开的人拉回去。
+pub(super) fn then_home<R>(
+    st: &mut AuthorityState,
+    ticket: &[u8; 32],
+    cmd: &AuthorityCommand,
+    run: impl FnOnce(&mut AuthorityState) -> Result<R>,
+) -> Result<R> {
+    let dead = matches!(cmd, AuthorityCommand::Respawn)
+        .then(|| st.grants.resolve_ticket(ticket))
+        .flatten()
+        .map(|(player, _)| player)
+        .filter(|p| st.vitals.rec(p.0).is_some_and(|r| r.is_dead()));
+    let out = run(st)?;
+    if let Some(player) = dead {
+        // 换不过去时人已经在本维度的出生点复活，不算命令失败。
+        if let Err(e) = bed_home(st, player) {
+            eprintln!("mw-network: 重生后回床边失败：{e:#}");
+        }
+    }
+    Ok(out)
+}
+
+/// 当前维度那一格不是床时，到别的维度找；找到就换过去并把落点记成床顶。
+fn bed_home(st: &mut AuthorityState, player: PlayerId) -> Result<()> {
+    let Some((bed, feet)) = bound_bed(st, player) else {
+        return Ok(());
+    };
+    let stored = st.players.dimension(player).to_owned();
+    let here = DimensionId::parse(&stored).unwrap_or_else(|_| DimensionId::main());
+    let mut dims = st.extra_dims();
+    dims.insert(0, DimensionId::main());
+    dims.retain(|d| *d != here);
+    let found = |st: &mut AuthorityState| {
+        load(st, bed);
+        bed_stands(st, bed)
+    };
+    if st.in_dim(&here, found)? {
+        return Ok(());
+    }
+    let mut home = None;
+    for dim in dims {
+        if st.in_dim(&dim, found)? {
+            home = Some(dim);
+            break;
+        }
+    }
+    let Some(home) = home else {
+        return Ok(());
+    };
+    let now = st.started.elapsed().as_millis() as u64;
+    let who = (player, OpId(0), now, Digest(0));
+    // 分两条记：先换维（记下离开处），再把目的维度的落点记成床顶。
+    let leave = st.player_feet(player);
+    st.log_dimension(who, home.as_str(), leave, &[])?;
+    st.dims
+        .switch(player, home.clone())
+        .map_err(|e| anyhow!("dimension switch failed: {e}"))?;
+    st.players.change_dimension(player, home.as_str(), leave);
+    st.log_dimension(who, home.as_str(), Some(feet), &[])?;
+    st.players
+        .change_dimension(player, home.as_str(), Some(feet));
+    st.ensure_factory_in(&home)?;
+    st.leave(player);
+    st.grants.track_position(player, feet);
+    st.in_dim(&home, |st| {
+        st.reconcile_residency();
+    })
 }
 
 /// `bed` 处现在是床：区块已载入且方块名是床。读不到一律当作没有。
@@ -136,7 +229,6 @@ pub(super) fn bed_stands(st: &AuthorityState, bed: [Coord; 3]) -> bool {
 
 fn commit(
     st: &mut AuthorityState,
-    ticket: &[u8; 32],
     who: (PlayerId, OpId, u64, Digest),
     planned: Planned,
 ) -> Result<CommandReceipt> {
@@ -171,8 +263,7 @@ fn commit(
     st.vitals.clear_hurts(player.0);
     st.diets.commit(diet, at);
     // 计划阶段已核对在线位姿与落点，同一线程上不会失败。
-    let moved = st.teleport_player(player, ticket, feet);
-    debug_assert!(moved, "presence moved during respawn");
+    st.place_player(player, feet);
     if let Some(combat) = st.combat.as_mut() {
         combat.player_revived(at, player, feet, &mut st.wildlife);
     }

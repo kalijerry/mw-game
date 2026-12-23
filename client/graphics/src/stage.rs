@@ -18,6 +18,7 @@ use wgpu::*;
 mod build;
 mod external;
 mod quality;
+mod settle;
 use build::TEMPORAL;
 pub use external::{General, UpscalerFactory};
 pub use quality::{Mode, Quality};
@@ -51,6 +52,7 @@ pub struct Recipe {
 
 pub struct Stage {
     quality: Quality,
+    scale: settle::Settle,
     /// 不走时域超分时的管线，始终可用。
     pub base: PassSet,
     pub blit: Blit,
@@ -80,6 +82,7 @@ impl Stage {
     ) -> Self {
         Self {
             quality: Quality::default(),
+            scale: Default::default(),
             base: passes.build(device, output),
             blit: Blit::new(device, output.format),
             targets: Targets::new(device, size, 1., output, false, false, transient_color),
@@ -102,8 +105,7 @@ impl Stage {
         }
         if self.targets.color.is_some() {
             let output = self.base_output(self.mode);
-            let (display, scale, linear) =
-                (self.targets.display, self.quality.scale, self.linear());
+            let (display, scale, linear) = (self.targets.display, self.scale.used(), self.linear());
             let targets = crate::guarded(device, || {
                 Targets::new(device, display, scale, output, false, linear, enabled)
             })?;
@@ -188,14 +190,48 @@ impl Stage {
         }
     }
 
-    /// 让贴图符合窗口尺寸和当前画质。返回这一帧是否走时域超分。
-    pub fn fit(&mut self, device: &Device, queue: &Queue, display: [u32; 2]) -> bool {
-        let render = crate::targets::scaled(display, self.quality.scale);
+    /// 窗口为 `display` 时的绘制尺寸，和这一帧走不走时域超分。
+    fn plan(&self, display: [u32; 2]) -> ([u32; 2], bool) {
+        let render = crate::targets::scaled(display, self.scale.used());
         // 窗口缩得极小时画面没什么可放大的，直接拉伸。
         let temporal =
             matches!(self.temporal, Temporal::Ready(_)) && render.iter().all(|v| *v >= SMALLEST);
+        (render, temporal)
+    }
+
+    /// 现有的贴图合不合用。
+    fn fits(&self, display: [u32; 2]) -> bool {
+        let (render, temporal) = self.plan(display);
         let t = &self.targets;
-        if t.display != display || t.render != render || t.temporal.is_some() != temporal {
+        t.display == display && t.render == render && t.temporal.is_some() == temporal
+    }
+
+    /// 每帧在 [`Self::fit`] 之前调用。贴图要换时先放掉旧的并返回真，这时调用方也要放掉
+    /// 自己按绘制尺寸建的贴图，等显卡用完，再让 [`Self::fit`] 建新的：新旧两套同时在，
+    /// 显存不够的显卡会把新贴图放进内存，之后每帧都慢几十倍。
+    pub fn outgrown(
+        &mut self,
+        device: &Device,
+        queue: &Queue,
+        display: [u32; 2],
+        at_once: bool,
+    ) -> bool {
+        self.scale.step(self.quality.scale, Instant::now(), at_once);
+        if self.fits(display) {
+            return false;
+        }
+        let output = self.base_output(self.mode);
+        self.targets = Targets::new(device, [1; 2], 1., output, false, self.linear(), false);
+        if let Temporal::Ready(kit) = &mut self.temporal {
+            kit.upscaler.release(queue);
+        }
+        true
+    }
+
+    /// 让贴图符合窗口尺寸和当前画质。返回这一帧是否走时域超分。
+    pub fn fit(&mut self, device: &Device, queue: &Queue, display: [u32; 2]) -> bool {
+        let (render, temporal) = self.plan(display);
+        if !self.fits(display) {
             let linear = self.linear();
             let output = if temporal {
                 TEMPORAL
@@ -205,7 +241,7 @@ impl Stage {
             self.targets = Targets::new(
                 device,
                 display,
-                self.quality.scale,
+                self.scale.used(),
                 output,
                 temporal,
                 linear,

@@ -7,7 +7,7 @@ use crate::authority::service::loader::Loader;
 use crate::authority::wildlife::Wildlife;
 use anyhow::{anyhow, Context, Result};
 use mw_runtime::{ModuleSet, WorldConfig};
-use mw_save::{DirStore, StateStore, WorldMeta};
+use mw_save::{DirStore, StateStore};
 use mw_world::ChunkPos;
 use mw_worldgen::dimension::{DimensionDef, DimensionId};
 use std::collections::{BTreeMap, BTreeSet};
@@ -181,11 +181,9 @@ fn build_slot(
     let load_tickets = store.in_dimension(&slug, |s| {
         crate::authority::load_tickets::TicketHost::open(s, def.spawn, host.spawn_load_radius, [])
     })?;
-    // 容器在该维度的命名空间里读写；新维度没有旧版记录，不需要迁移元数据。
+    // 容器在该维度的命名空间里读写。
     let chests = store
-        .in_dimension(&slug, |s| {
-            ChestHost::load(s, Arc::clone(st.chests.items()), &WorldMeta::default())
-        })?
+        .in_dimension(&slug, |s| ChestHost::load(s, Arc::clone(st.chests.items())))?
         .with_sim(st.players.recipes.clone(), world.now_ms());
     // 工厂线在该维度的命名空间里读写，种子与生物同一派生；计划里没有机器包则没有。
     // 没有工厂存档记录且无旧区域文件的空维度延迟开厂，避免空占数十 MiB。
