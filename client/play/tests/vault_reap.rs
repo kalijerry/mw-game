@@ -2,15 +2,14 @@
 
 #![cfg(feature = "vault")]
 
-use mw_play::{disk_for, disk_stack, RackUse, VaultNet, VoxelGame};
+use mw_play::{disk_for, disk_stack, RackUse, VaultNet};
 use mw_world::{BlockAccess, BlockPos, BlockRegistry, Chunk, ChunkPos, World, AIR};
 
 /// 每一步都用逐个核对的旧做法算出该回收的盘架，再与名单回收的结果比对。
 #[test]
 fn reaping_from_events_matches_checking_every_rack_every_frame() {
-    let game = VoxelGame::new(7, Default::default()).unwrap();
-    let (items, _) = game.shared_catalog();
-    let reg = game.registry();
+    let (items, _) = mw_play::default_items().unwrap();
+    let reg = mw_play::default_blocks().unwrap();
     let rack = reg.lookup("base:vault_rack").unwrap();
     let stone = reg.lookup("base:stone").unwrap();
     let disk = disk_stack(&items, &disk_for("vault_disk_1").unwrap()).unwrap();
@@ -28,7 +27,7 @@ fn reaping_from_events_matches_checking_every_rack_every_frame() {
             world.insert_chunk(c, Chunk::filled(AIR));
         }
         let mut stored = std::collections::BTreeMap::new();
-        let mut net = VaultNet::new(reg);
+        let mut net = VaultNet::new(&reg);
         let mut reaped = 0;
         for frame in 0..400 {
             for _ in 0..roll(4) {
