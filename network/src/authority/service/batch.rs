@@ -6,7 +6,7 @@ use crate::snapshot::Transfer;
 use crate::sync::{batch, local_mapping, LocalTables, SyncService, View};
 use crate::RequestError;
 use anyhow::Result;
-use mw_world::{BlockRegistry, ChunkPos, IdRemap, NameTable};
+use mw_world::{BlockRegistry, ChunkPos};
 use std::sync::Arc;
 use std::time::Duration;
 use tokio::io::{AsyncRead, AsyncReadExt};
@@ -91,7 +91,7 @@ impl AuthorityService {
     ) -> Result<Vec<Result<(Transfer, View)>>> {
         let positions: Vec<_> = wanted.iter().map(|&(p, _)| p).collect();
         let loads = self.load_batch(ticket, scope, &positions).await?;
-        let mut mapping: Option<(Arc<NameTable>, Option<IdRemap>)> = None;
+        let mut mapping_cache = None;
         let mut out = Vec::with_capacity(wanted.len());
         for (&(pos, base), load) in wanted.iter().zip(loads) {
             let one = (|| {
@@ -102,11 +102,7 @@ impl AuthorityService {
                 if let Some(prev) = base.filter(|v| v.matches_publication(&pub_)) {
                     return Ok((Transfer::Unchanged, prev.clone()));
                 }
-                let names = pub_.names();
-                if !matches!(&mapping, Some((cached, _)) if Arc::ptr_eq(cached, names)) {
-                    mapping = Some((Arc::clone(names), local_mapping(names, blocks)));
-                }
-                let mapping = mapping.as_ref().and_then(|(_, m)| m.as_ref());
+                let mapping = local_mapping(&pub_, blocks, &mut mapping_cache);
                 let tables = local_tables.get_or_build(pub_.names(), pub_.items())?;
                 let view = View::from_publication(&pub_, tables, mapping)?;
                 Ok((Transfer::Full, view))

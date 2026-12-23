@@ -213,6 +213,7 @@ mod step_times;
 #[cfg(feature = "factory")]
 mod structure_view;
 mod submerged;
+mod survey_client;
 mod survival;
 mod sweep;
 #[cfg(feature = "factory")]

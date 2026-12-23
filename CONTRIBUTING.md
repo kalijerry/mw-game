@@ -82,6 +82,7 @@ python3 -B -m unittest discover -s tools
 | `mw-ring` | 无 |
 | `mw-motion` | 无 |
 | `mw-physics` | `mw-motion`、`mw-ring`、`mw-space` |
+| `mw-armor` | `mw-physics` |
 | `mw-space` | `mw-motion`、`mw-ring` |
 | `mw-space-fall` | `mw-coord`、`mw-motion`、`mw-physics`、`mw-ring`、`mw-space`、`mw-space-store`、`mw-world` |
 | `mw-space-store` | `mw-save`、`mw-world` |

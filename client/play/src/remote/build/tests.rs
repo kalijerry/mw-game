@@ -63,3 +63,33 @@ fn a_copy_reads_machine_settings_and_a_paste_waits_for_reach() {
     game.run_remote_jobs(0);
     assert_eq!(game.take_remote_queries(), [[4, 3, 4]]);
 }
+
+#[test]
+fn a_paste_larger_than_one_frame_is_spread_out_and_far_cells_wait() {
+    let mut game = game();
+    let from = BlockPos::new(0, 2, 5);
+    let bp = game.blueprint_copy(from, BlockPos::new(4, 2, 5)).unwrap();
+    assert_eq!(
+        game.queue_remote_paste(&bp, BlockPos::new(0, 4, 4), None).0,
+        5
+    );
+    assert_eq!(
+        game.queue_remote_paste(&bp, BlockPos::new(11, 4, 4), None)
+            .0,
+        5
+    );
+    let sent = |game: &mut VoxelGame| {
+        game.run_remote_jobs(0);
+        let mut n = 0;
+        game.send_remote_edits(|_, _, _| {
+            n += 1;
+            std::num::NonZeroU64::new(n)
+        });
+        n
+    };
+    // 一帧最多 4 格；够不着的 5 格一直留着。
+    assert_eq!(sent(&mut game), PLACES_PER_FRAME as u64);
+    assert_eq!(sent(&mut game), 1);
+    assert_eq!(sent(&mut game), 0);
+    assert_eq!(game.jobs().unwrap().len(), 5);
+}
