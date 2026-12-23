@@ -1,4 +1,5 @@
-//! 工程命令：在指挥台前圈地下令或撤销，在多方块控制器前派人按图搭建。核对人在台前、仓归他用、料能拿来填，再把任务交给工程队。
+//! 工程命令：在指挥台前圈地下令或撤销，在多方块控制器前派人按图搭建（创造模式整座直接放）。
+//! 核对人在台前、仓归他用、料能拿来填，再把任务交给工程队。
 //!
 //! 这里不改地形也不扣料，只排任务，所以没有交接日志。每一格动手时还会再核对一次权限。
 //! 下令成不成都用只有本人看得到的公告说明，被拒的命令照常封存为未执行。
@@ -81,33 +82,30 @@ fn apply(
         Order::Work(marks) => marks.as_slice(),
         Order::Build | Order::BuildHall | Order::Raise { .. } => &[],
     };
-    let depot_block = st.block_table.id(DEPOT_BLOCK);
-    let depot = nearest_depot(*post, |p| {
-        depot_block.is_some() && st.block_at(p) == depot_block
-    })
-    .ok_or_else(|| {
-        anyhow!(
-            "{} 8 格内没有工程仓",
-            match order {
-                Order::Raise { .. } => "终端",
-                Order::Build => "控制器",
-                _ => "指挥台",
-            }
-        )
-    })?;
-    if !st.may_use_depot(player, depot) {
-        bail!("你不能使用这个工程仓");
-    }
     if build {
+        // 创造模式不要工程仓和飞行机，整座直接放下；生存照旧先找仓。
+        let depot = if creative(st, player) {
+            None
+        } else {
+            let raise = matches!(order, Order::Raise { .. });
+            let from = if raise { "终端" } else { "控制器" };
+            Some(own_depot(st, player, *post, from)?)
+        };
         let plan = match *order {
             Order::Raise { print, turn } => hall(st, *post, print, turn)?,
             _ => structure(st, *post, *order == Order::BuildHall)?,
         };
         may_build(st, player, &plan)?;
+        let Some(depot) = depot else {
+            let text = format!("创造模式直接搭建，共 {} 格", plan.cells().len());
+            st.crew_instant(player, *post, plan)?;
+            return Ok((receipt, text));
+        };
         let text = format!("已派飞行机搭建，共 {} 格", plan.cells().len());
         st.crew_build(player, depot, plan)?;
         return Ok((receipt, text));
     }
+    let depot = own_depot(st, player, *post, "指挥台")?;
     let tasks = survey(st, player, depot, marks)?;
     if tasks.is_empty() {
         bail!("圈出的地方没有可做的，或者不归你编辑");
@@ -123,6 +121,27 @@ fn apply(
     let text = format!("已派出工程单位，共 {} 格", tasks.len());
     st.crew_dispatch(player, depot, tasks, material);
     Ok((receipt, text))
+}
+
+/// `post` 附近归他用的工程仓；`from` 是提示里称呼 `post` 的名字。
+fn own_depot(
+    st: &AuthorityState,
+    player: PlayerId,
+    post: [Coord; 3],
+    from: &str,
+) -> Result<[Coord; 3]> {
+    let block = st.block_table.id(DEPOT_BLOCK);
+    let depot = nearest_depot(post, |p| block.is_some() && st.block_at(p) == block)
+        .ok_or_else(|| anyhow!("{from} 8 格内没有工程仓"))?;
+    if !st.may_use_depot(player, depot) {
+        bail!("你不能使用这个工程仓");
+    }
+    Ok(depot)
+}
+
+fn creative(st: &AuthorityState, player: PlayerId) -> bool {
+    let core = st.players.core(player);
+    core.is_some_and(|c| c.mode == Mode::Creative)
 }
 
 /// 人要站在指挥台前，台子也确实在那里。
@@ -202,8 +221,7 @@ fn may_build(st: &mut AuthorityState, player: PlayerId, plan: &BuildPlan) -> Res
     if !plan.cells().iter().all(|(p, _)| own(p)) {
         bail!("有一部分不归你编辑");
     }
-    let core = st.players.core(player);
-    if core.is_some_and(|c| c.mode == Mode::Creative) {
+    if creative(st, player) {
         return Ok(());
     }
     let kinds: BTreeSet<BlockId> = plan.cells().iter().map(|c| c.1).collect();

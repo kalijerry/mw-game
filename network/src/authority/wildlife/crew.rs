@@ -21,7 +21,7 @@ use crate::authority::command::chunk_of_block;
 use crate::authority::state::AuthorityState;
 use crate::authority::terrain::{TerrainSnapshot, TERRAIN_ID};
 use anyhow::{Context, Result};
-use build::Build;
+use build::{instant::Instant, Build};
 use mw_construct::BuildPlan;
 use mw_crew::{Crew, Stall, Task, DEPOT_BLOCK};
 use mw_mod_blast::CellKind;
@@ -43,6 +43,8 @@ struct Work {
     creative: bool,
     /// 正在搭的一座多方块。
     build: Option<Build>,
+    /// 创造模式整座直接放下的清单，和上面那座只留一个。
+    instant: Option<Instant>,
     /// 存档里读出、还没对上方块表的搭建：工程仓与队列字节。
     saved: Option<([Coord; 3], Vec<u8>)>,
     units: units::Units,
@@ -144,7 +146,7 @@ impl AuthorityState {
     ) -> Result<()> {
         let build = Build::new(depot, plan, &self.crew_ground()?);
         let work = self.wildlife.crews.works.entry(player).or_default();
-        (work.build, work.saved) = (build, None);
+        (work.build, work.saved, work.instant) = (build, None, None);
         Ok(())
     }
 
@@ -153,7 +155,8 @@ impl AuthorityState {
     pub(super) fn crew_unbuilt(&self, player: PlayerId) -> usize {
         let work = self.wildlife.crews.works.get(&player);
         let build = work.and_then(|w| w.build.as_ref());
-        build.map_or(0, Build::remaining)
+        let quick = work.and_then(|w| w.instant.as_ref());
+        build.map_or(0, Build::remaining) + quick.map_or(0, Instant::remaining)
     }
 
     /// 派工：接在已有任务后面，换了工程仓则旧任务作废。权限由调用方核对。
@@ -178,7 +181,8 @@ impl AuthorityState {
             return 0;
         };
         self.wildlife.recall_units(&mut work.units);
-        work.crew.remaining() + work.build.as_ref().map_or(0, Build::remaining)
+        let quick = work.instant.as_ref().map_or(0, Instant::remaining);
+        work.crew.remaining() + work.build.as_ref().map_or(0, Build::remaining) + quick
     }
 
     /// 把各队推进一个世界步长。
@@ -193,14 +197,15 @@ impl AuthorityState {
         for player in players {
             let works = &mut self.wildlife.crews.works;
             let mut work = works.remove(&player).context("crew work")?;
+            let quick = self.step_instant(player, &mut work.instant, &ground);
             let done = self.step_crew(player, &mut work, &ground, depot_block);
-            if work.crew.home().is_some() || work.build.is_some() {
+            if work.crew.home().is_some() || work.build.is_some() || work.instant.is_some() {
                 self.wildlife.show_units(&mut work.units, &work.crew);
                 self.wildlife.crews.works.insert(player, work);
             } else {
                 self.wildlife.recall_units(&mut work.units);
             }
-            done?;
+            quick.and(done)?;
         }
         Ok(())
     }
