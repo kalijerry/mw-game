@@ -43,6 +43,15 @@ pv_diffuser | hull control flame violet
 pv_coater | hull control beam violet
 pv_printer | hull control press teal
 pv_laminator | hull control caster violet
+plant_terminal_display | hull machine screen glow
+dp_coater | hull control beam violet
+dp_stepper | hull control beam glow
+dp_etcher | hull port drop teal
+dp_cell_line | hull control press teal
+dp_bonder | hull control chip teal
+dp_tester | hull control screen glow
+dp_evaporator | hull control heat violet
+dp_sealer | hull control orbit violet
 copper_flash_shaft | hull control flame copper
 copper_flash_settler | hull control ore copper
 copper_converter | hull control flame amber
