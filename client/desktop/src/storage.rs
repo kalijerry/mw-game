@@ -1,3 +1,4 @@
+mod bookmarks;
 mod first_run;
 mod folder;
 mod fonts;
@@ -7,6 +8,7 @@ mod roots;
 mod settings;
 mod worlds;
 
+pub use bookmarks::{load_bookmarks, save_bookmarks};
 pub use folder::{open_folder, open_save_folder};
 pub use locale::{apply_locale, sync_locale};
 pub use player::quarantine_corrupt_player;
