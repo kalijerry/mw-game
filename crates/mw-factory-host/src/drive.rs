@@ -150,6 +150,7 @@ impl FactoryState {
         }
         self.sync_camera_loads();
         self.sync_site_loads();
+        self.industry.shop.factory.link_motors();
         let before = self.industry.now_ms();
         self.industry.advance_shop_scheduled(dt_ms, pool, phase)?;
         self.plant.advance(dt_ms);
