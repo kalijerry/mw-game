@@ -69,13 +69,14 @@ fn shell_only(inst: u32) -> bool { return length(settled(origins[inst].xyz + 8.)
 
 // 不远不近的树叶方块：贴图上的小孔前后凑巧对上，就漏出一个孤零零的亮点。这一段不留孔，补成深处的叶子；
 // 轮廓由外面的叶簇撑着。走近了孔够大，看着就是孔；远了另挖小孔，见 `far_gap`。
-fn plugged(drawn: f32) -> bool { return drawn > 0.12 && drawn < 0.55; }
+// `coarse` 是正对着看时一个像素盖住几个十六分之一格，和贴图多细无关。
+fn plugged(coarse: f32) -> bool { return coarse > 0.12 && coarse < 0.55; }
 
 // 远处的树叶方块外面没有叶簇，贴图上的小孔也缩没了，整棵树成了实心的方块堆。树冠只画外壳，这里再挖出密密的小孔，
 // 看得见后面。孔按八分之一格一块，疏密随团块变；再远一块不到一个像素，换成四分之一格，更远就不挖。
-// `drawn` 是正对着看时一个像素盖住几个画上去的像素，同一棵树的各面一起变；`wide` 是一个像素最宽处盖住几格方块。
-fn far_gap(at: vec3<f32>, n: vec3<f32>, drawn: f32, wide: f32) -> bool {
-    let part = smoothstep(0.45, 0.65, drawn) * (1. - smoothstep(0.2, 0.3, wide));
+// `coarse` 同上，同一棵树的各面一起变；`wide` 是一个像素最宽处盖住几格方块。
+fn far_gap(at: vec3<f32>, n: vec3<f32>, coarse: f32, wide: f32) -> bool {
+    let part = smoothstep(0.45, 0.65, coarse) * (1. - smoothstep(0.2, 0.3, wide));
     if part <= 0. { return false; }
     let eye = floor(g.eye_time.xyz);
     let base = vec3<i32>(eye) + vec3(g.origin.x, 0, g.origin.z) * 4096;

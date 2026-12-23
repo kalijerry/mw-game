@@ -64,6 +64,7 @@ python3 -B -m unittest discover -s tools
 | `mw-motion` | 无 |
 | `mw-physics` | `mw-motion`、`mw-ring`、`mw-space` |
 | `mw-space` | `mw-motion`、`mw-ring` |
+| `mw-space-fall` | `mw-coord`、`mw-motion`、`mw-physics`、`mw-ring`、`mw-space`、`mw-space-store`、`mw-world` |
 | `mw-space-store` | `mw-save`、`mw-world` |
 | `mw-vehicle` | `mw-motion`、`mw-physics`、第三方 `rapier3d` |
 | `mw-vehicle-plan` | 无 |
@@ -246,7 +247,7 @@ python3 -B -m unittest discover -s tools
 
 规则库只记录规范化长度和摘要。用 `python3 -B tools/check_names.py --fingerprint` 从标准输入逐行生成新规则，去重后加入 `tools/name-rules.sha256`。提交前用 `python3 -B -m unittest discover -s tools` 复核。检查会跳过依赖锁、构建产物和非文本内容。线上任务、评论和发布内容没有 CI 检查，发布前自行检查草稿。
 
-工作区存在时运行以下检查。只改文档时也要检查相对链接、示例及命名。
+工作区存在时运行以下检查。根工作区与 `network` 由根目录 `rust-toolchain.toml` 固定为 1.92.0，客户端见 `client/rust-toolchain.toml`。只改文档时也要检查相对链接、示例及命名。
 
 ```bash
 cargo fmt --all -- --check

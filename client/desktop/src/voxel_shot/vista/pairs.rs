@@ -31,7 +31,8 @@ pub(super) fn enable(
     named: &[(u16, String)],
     tier: Tier,
 ) -> Result<Vec<String>, String> {
-    let (tiles, problems) = crate::voxel_pack::tiles(blocks, named);
+    let (tiles, problems) =
+        crate::voxel_pack::tiles_at(crate::voxel_pack::chosen_size(), blocks, named);
     if !problems.is_empty() {
         return Err(problems.join("\n"));
     }

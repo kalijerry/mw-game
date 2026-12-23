@@ -34,6 +34,35 @@ pub struct Bed {
     pub tone: u8,
 }
 
+/// 取样最多用几个线程。只占一半核心，剩下的留给区块载入。
+const SAMPLERS: usize = 8;
+
+/// 整张的取样结果，按 `x + z * SIZE` 排列。
+fn sample(origin: [i64; 2], column: &(impl Fn(i64, i64) -> Cell + Sync)) -> Vec<Cell> {
+    let cores = std::thread::available_parallelism().map_or(1, usize::from);
+    let threads = (cores / 2).clamp(1, SAMPLERS);
+    let rows = SIZE.div_ceil(threads);
+    let span = i64::from(CELL);
+    let at = |o: i64, i: usize| o + i as i64 * span + span / 2;
+    let empty = Cell {
+        top: 0.,
+        color: [0; 3],
+        water: None,
+    };
+    let mut cells = vec![empty; SIZE * SIZE];
+    std::thread::scope(|scope| {
+        for (band, part) in cells.chunks_mut(rows * SIZE).enumerate() {
+            scope.spawn(move || {
+                for (i, cell) in part.iter_mut().enumerate() {
+                    let i = band * rows * SIZE + i;
+                    *cell = column(at(origin[0], i % SIZE), at(origin[1], i / SIZE));
+                }
+            });
+        }
+    });
+    cells
+}
+
 /// 一整片远景。各表都按 `x + z * SIZE` 排列。
 pub struct Field {
     /// 第 0 格西北角的世界坐标（方块）。
@@ -57,26 +86,22 @@ impl Field {
         center.map(|v| v.div_euclid(cell) * cell - SIZE as i64 / 2 * cell)
     }
 
-    /// 按 `column` 逐格取样，它收到格子中心的世界坐标。
-    pub fn build(origin: [i64; 2], column: impl Fn(i64, i64) -> Cell) -> Self {
+    /// 按 `column` 逐格取样，它收到格子中心的世界坐标。分行交给几个线程并行取样。
+    pub fn build(origin: [i64; 2], column: impl Fn(i64, i64) -> Cell + Sync) -> Self {
+        let cells = sample(origin, &column);
         let mut heights = Vec::with_capacity(SIZE * SIZE);
         let mut colors = Vec::with_capacity(SIZE * SIZE);
         let mut beds = Vec::with_capacity(SIZE * SIZE);
         let mut tones = Vec::with_capacity(SIZE * SIZE);
-        let cell_span = i64::from(CELL);
-        for z in 0..SIZE as i64 {
-            for x in 0..SIZE as i64 {
-                let at = |o: i64, i: i64| o + i * cell_span + cell_span / 2;
-                let cell = column(at(origin[0], x), at(origin[1], z));
-                let [r, g, b] = cell.color;
-                heights.push(cell.top);
-                colors.push([r, g, b, if cell.water.is_some() { 0 } else { 255 }]);
-                beds.push(cell.water.map_or([0; 4], |w| {
-                    let [r, g, b] = w.color;
-                    [r, g, b, w.depth]
-                }));
-                tones.push(cell.water.map(|w| w.tone));
-            }
+        for cell in cells {
+            let [r, g, b] = cell.color;
+            heights.push(cell.top);
+            colors.push([r, g, b, if cell.water.is_some() { 0 } else { 255 }]);
+            beds.push(cell.water.map_or([0; 4], |w| {
+                let [r, g, b] = w.color;
+                [r, g, b, w.depth]
+            }));
+            tones.push(cell.water.map(|w| w.tone));
         }
         Self {
             origin,
