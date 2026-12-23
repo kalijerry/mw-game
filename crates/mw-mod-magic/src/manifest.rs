@@ -17,6 +17,7 @@ pub const MANIFEST: mw_runtime::PackManifest = mw_runtime::PackManifest {
         STORE_ID,
         TABLE_ID,
         ALTAR_ID,
+        crate::ARM_ID,
         BREW_ID,
         DISTILL_ID,
         RESEARCH_ID,

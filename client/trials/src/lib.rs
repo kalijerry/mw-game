@@ -8,6 +8,7 @@
 mod creatures;
 mod dock;
 mod glass;
+mod infusion;
 mod list;
 mod monitor;
 mod rites;
