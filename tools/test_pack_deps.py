@@ -216,6 +216,7 @@ ALLOWED = {
         "pack_signal_blocks",
     },
     "check_pack": set(),
+    "pack_digest": set(),
     "pack_creatures": {"pack_canvas", "pack_palette"},
     "pack_creature_models": set(),
     "pack_player_models": set(),
