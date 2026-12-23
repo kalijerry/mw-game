@@ -98,13 +98,22 @@ pub(super) fn building_shell(key: &str) -> Option<Value> {
     Some(assembler(&id, key, *batch, shell_tier(key)))
 }
 
-/// 图纸里不是机器壳的方块：混凝土、钢门和卷帘门。缺料或缺产物的那一条跳过。
+/// 图纸里不是机器壳的整批方块：名字、一批用料。
+const LOOSE: [(&str, Batch); 4] = [
+    ("concrete", (16, &[("sand", 4), ("cobble", 4)])),
+    ("fence_steel", (16, &[("iron_plate", 2)])),
+    ("catwalk_ladder_steel", (8, &[("iron_plate", 2)])),
+    ("vault_lamp", (8, &[("glass", 4), ("wire", 4)])),
+];
+
+/// 图纸里不是机器壳的方块：混凝土、护栏、梯架、灯和厂房门。缺料或缺产物的那一条跳过。
 pub(super) fn building_recipes(exists: &impl Fn(&str) -> bool) -> Vec<Value> {
     let mut out = Vec::new();
-    if ["concrete", "sand", "cobble"].iter().all(|k| exists(k)) {
-        let id = format!("{PROVISIONAL_PREFIX}concrete");
-        let batch: Batch = (16, &[("sand", 4), ("cobble", 4)]);
-        out.push(assembler(&id, "concrete", batch, 1));
+    for (key, batch) in LOOSE {
+        if exists(key) && batch.1.iter().all(|i| exists(i.0)) {
+            let id = format!("{PROVISIONAL_PREFIX}{key}");
+            out.push(assembler(&id, key, batch, 1));
+        }
     }
     if ["door_steel", "iron_plate"].iter().all(|k| exists(k)) {
         out.push(

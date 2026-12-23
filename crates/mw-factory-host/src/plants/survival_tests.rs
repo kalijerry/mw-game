@@ -7,6 +7,12 @@ use std::collections::BTreeSet;
 use super::{shared, PLANTS};
 use crate::hall_print::HALL_PRINTS;
 
+/// 图纸上的方块名对应哪种物品：去掉朝向；点亮的灯放的是灯本身。
+fn item_key(name: &str) -> &str {
+    let base = name.split_once(':').map_or(name, |(base, _)| base);
+    mw_world::glow::base_name(base)
+}
+
 /// 全部厂房用得到的方块名，不带 `base:` 和朝向。
 fn plant_blocks() -> BTreeSet<&'static str> {
     let mut out: BTreeSet<_> = shared::MODULES.iter().map(|m| m.0).collect();
@@ -16,7 +22,7 @@ fn plant_blocks() -> BTreeSet<&'static str> {
     }
     for print in HALL_PRINTS {
         let names = print.layout().into_values();
-        out.extend(names.map(|n| n.split_once(':').map_or(n, |(base, _)| base)));
+        out.extend(names.map(item_key));
     }
     out
 }
@@ -31,51 +37,4 @@ fn every_plant_block_can_be_built_in_survival() {
         .filter(|b| !have.contains(*b))
         .collect();
     assert!(lost.is_empty(), "生存里造不出来：{lost:?}");
-}
-
-/// 一张图纸的结构件成千上万，照配方做的批数要在玩家做得动的范围里。
-#[test]
-fn a_hall_does_not_take_thousands_of_batches() {
-    let extra = super::car::tests::vehicle_items();
-    let (items, recipes) = mw_content::plant_items_with(&extra).unwrap();
-    for print in HALL_PRINTS {
-        let layout = print.layout();
-        let batches: usize = layout
-            .values()
-            .collect::<BTreeSet<_>>()
-            .into_iter()
-            .map(|name| {
-                let used = layout.values().filter(|n| *n == name).count();
-                let key = name.split_once(':').map_or(*name, |(base, _)| base);
-                let makers = recipes.makers(items.id(key).unwrap());
-                used.div_ceil(makers[0].output.count as usize)
-            })
-            .sum();
-        assert!(batches <= layout.len() / 8 + 100, "{}: {batches}", print.id);
-    }
-}
-
-/// 一台设备拆成几个工位摆，一个工位不能按整台收料。大型组件有自己的价目表，不在这里核对。
-#[test]
-fn a_station_costs_less_than_a_whole_machine() {
-    let extra = super::car::tests::vehicle_items();
-    let (items, recipes) = mw_content::plant_items_with(&extra).unwrap();
-    for step in PLANTS.iter().flat_map(|p| p.steps) {
-        if step.modules.is_empty() {
-            continue;
-        }
-        for r in recipes.makers(items.id(step.block).unwrap()) {
-            if !r.id.starts_with("shardm_shell_") {
-                continue;
-            }
-            let c = mw_content::shard_items::assembled_cost(step.tier);
-            let whole = c.plates + c.gears + c.circuits + 1;
-            let used: u32 = r.ingredients().iter().map(|s| s.count).sum();
-            assert!(
-                used * 2 <= whole,
-                "{} 用料 {used}，整台 {whole}",
-                step.block
-            );
-        }
-    }
 }

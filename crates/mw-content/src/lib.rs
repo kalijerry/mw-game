@@ -78,6 +78,7 @@ pub fn plant_items_with(extra: &str) -> Result<(ItemRegistry, RecipeRegistry), D
     shard_extra::append_extra_items(&mut catalog, &known, shard_items::ENDGAME_GROUPS)?;
     press_line_items::append_press_line(&mut catalog)?;
     steelworks_items::append_steelworks(&mut catalog)?;
+    endgame_recipes::append_endgame_recipes(&mut catalog)?;
     catalog.append(extra, r#"{"recipes": []}"#)?;
     catalog.build()
 }
