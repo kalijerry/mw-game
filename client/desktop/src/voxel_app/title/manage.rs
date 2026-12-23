@@ -15,7 +15,7 @@ impl TitleScene {
 
     /// 重新列出世界；单机用哪种开关着会改变哪些世界打得开。
     pub(super) fn refresh_worlds(&mut self) {
-        let setting = self.title.settings().local_host;
+        let setting = self.title.settings().solo_server;
         let worlds = storage::world_entries(super::super::hosting::wanted(setting));
         self.title.set_worlds(worlds);
     }

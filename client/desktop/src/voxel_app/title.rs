@@ -55,7 +55,7 @@ impl TitleScene {
             eprintln!("{p}");
         }
         let scale = crate::gameui::start_scale(settings.gui_scale);
-        let worlds = storage::world_entries(super::hosting::wanted(settings.local_host));
+        let worlds = storage::world_entries(super::hosting::wanted(settings.solo_server));
         shell.window.set_cursor_visible(true);
         let _ = shell
             .window
