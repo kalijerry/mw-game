@@ -9,7 +9,7 @@ use mw_ring::RingShape;
 use mw_runtime::{ModuleSet, RawCmd, WorldConfig};
 use mw_session::PlayerId;
 use mw_space_walk::Ring;
-use mw_world::{BlockDef, BlockId, BlockPos, ChunkPos, NameTable, Registry};
+use mw_world::{BlockDef, BlockId, BlockPos, ChunkPos, Coord, NameTable, Registry};
 use std::collections::{BTreeMap, BTreeSet};
 use std::sync::Arc;
 
@@ -81,9 +81,9 @@ fn drop_of(st: &AuthorityState, id: u64) -> mw_mod_drops::DropView {
 fn grant_player(st: &mut AuthorityState, id: PlayerId, feet: [f32; 3]) {
     let digest = hash_ticket(&[id.0 as u8; 32]);
     let pos = BlockPos::new(
-        feet[0].floor() as i32,
-        feet[1].floor() as i32,
-        feet[2].floor() as i32,
+        feet[0].floor() as Coord,
+        feet[1].floor() as Coord,
+        feet[2].floor() as Coord,
     );
     st.grants.grant(digest, id, 1, pos.chunk()).unwrap();
     st.stand_for_test(id, feet);
@@ -149,9 +149,9 @@ fn far_unoccupied_ring_and_vehicle_freeze_while_occupied_and_forced_stay_active(
         .placed
         .point_out([0.5, 0.0, 0.5]);
     let aboard_chunk = BlockPos::new(
-        aboard_feet[0].floor() as i32,
-        aboard_feet[1].floor() as i32,
-        aboard_feet[2].floor() as i32,
+        aboard_feet[0].floor() as Coord,
+        aboard_feet[1].floor() as Coord,
+        aboard_feet[2].floor() as Coord,
     )
     .chunk();
     st.grants
@@ -195,8 +195,8 @@ fn far_unoccupied_ring_and_vehicle_freeze_while_occupied_and_forced_stay_active(
     assert_eq!(ring_b_still_frozen.age, 0.0);
 
     // 强制加载 far_ring_b 甲板区块后，far_ring_b 恢复推进（但环心空洞不算）。
-    let deck_y = (-(shape.radius() - shape.rim()) / 16.0).floor() as i32;
-    let ring_b_cx = 20_000 / 16;
+    let deck_y = (-(shape.radius() - shape.rim()) / 16.0).floor() as Coord;
+    let ring_b_cx: Coord = 20_000 / 16;
     st.set_forced_sim_chunks(BTreeSet::from([ChunkPos::new(ring_b_cx, 0, 0)]));
     for _ in 0..25 {
         st.step_world().unwrap();
