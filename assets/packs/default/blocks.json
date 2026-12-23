@@ -414,6 +414,12 @@
       },
       "model": "faces"
     },
+    "base:archive_shelf": {
+      "faces": {
+        "all": "tech_timber_table_book_glow"
+      },
+      "model": "faces"
+    },
     "base:area_builder_l1": {
       "emission": 0.35,
       "faces": {
@@ -1195,7 +1201,8 @@
     },
     "base:bed": {
       "faces": {
-        "all": "blanket"
+        "all": "blanket",
+        "down": "linen"
       },
       "model": "faces",
       "parts": {
@@ -1338,11 +1345,12 @@
         ]
       },
       "render": "cutout",
-      "soaks": true
+      "soaks": "cloth"
     },
     "base:bed:east": {
       "faces": {
-        "all": "blanket"
+        "all": "blanket",
+        "down": "linen"
       },
       "model": "faces",
       "parts": {
@@ -1486,11 +1494,12 @@
         "rotate_y": 1
       },
       "render": "cutout",
-      "soaks": true
+      "soaks": "cloth"
     },
     "base:bed:south": {
       "faces": {
-        "all": "blanket"
+        "all": "blanket",
+        "down": "linen"
       },
       "model": "faces",
       "parts": {
@@ -1634,11 +1643,12 @@
         "rotate_y": 2
       },
       "render": "cutout",
-      "soaks": true
+      "soaks": "cloth"
     },
     "base:bed:west": {
       "faces": {
-        "all": "blanket"
+        "all": "blanket",
+        "down": "linen"
       },
       "model": "faces",
       "parts": {
@@ -1782,11 +1792,12 @@
         "rotate_y": 3
       },
       "render": "cutout",
-      "soaks": true
+      "soaks": "cloth"
     },
     "base:bed_head": {
       "faces": {
-        "all": "blanket"
+        "all": "blanket",
+        "down": "linen"
       },
       "model": "faces",
       "parts": {
@@ -1959,11 +1970,12 @@
         ]
       },
       "render": "cutout",
-      "soaks": true
+      "soaks": "cloth"
     },
     "base:bed_head:east": {
       "faces": {
-        "all": "blanket"
+        "all": "blanket",
+        "down": "linen"
       },
       "model": "faces",
       "parts": {
@@ -2137,11 +2149,12 @@
         "rotate_y": 1
       },
       "render": "cutout",
-      "soaks": true
+      "soaks": "cloth"
     },
     "base:bed_head:south": {
       "faces": {
-        "all": "blanket"
+        "all": "blanket",
+        "down": "linen"
       },
       "model": "faces",
       "parts": {
@@ -2315,11 +2328,12 @@
         "rotate_y": 2
       },
       "render": "cutout",
-      "soaks": true
+      "soaks": "cloth"
     },
     "base:bed_head:west": {
       "faces": {
-        "all": "blanket"
+        "all": "blanket",
+        "down": "linen"
       },
       "model": "faces",
       "parts": {
@@ -2493,7 +2507,7 @@
         "rotate_y": 3
       },
       "render": "cutout",
-      "soaks": true
+      "soaks": "cloth"
     },
     "base:bedrock": {
       "faces": {
@@ -5863,7 +5877,7 @@
         ]
       },
       "render": "cutout",
-      "soaks": true
+      "soaks": "cloth"
     },
     "base:carpet_blue": {
       "faces": {
@@ -5890,7 +5904,7 @@
         ]
       },
       "render": "cutout",
-      "soaks": true
+      "soaks": "cloth"
     },
     "base:carpet_green": {
       "faces": {
@@ -5917,7 +5931,7 @@
         ]
       },
       "render": "cutout",
-      "soaks": true
+      "soaks": "cloth"
     },
     "base:carpet_orange": {
       "faces": {
@@ -5944,7 +5958,7 @@
         ]
       },
       "render": "cutout",
-      "soaks": true
+      "soaks": "cloth"
     },
     "base:carpet_purple": {
       "faces": {
@@ -5971,7 +5985,7 @@
         ]
       },
       "render": "cutout",
-      "soaks": true
+      "soaks": "cloth"
     },
     "base:carpet_red": {
       "faces": {
@@ -5998,7 +6012,7 @@
         ]
       },
       "render": "cutout",
-      "soaks": true
+      "soaks": "cloth"
     },
     "base:carpet_white": {
       "faces": {
@@ -6025,7 +6039,7 @@
         ]
       },
       "render": "cutout",
-      "soaks": true
+      "soaks": "cloth"
     },
     "base:carpet_yellow": {
       "faces": {
@@ -6052,7 +6066,7 @@
         ]
       },
       "render": "cutout",
-      "soaks": true
+      "soaks": "cloth"
     },
     "base:cask_crane_t6": {
       "emission": 0.35,
@@ -6064,6 +6078,39 @@
       },
       "model": "faces",
       "rig": "unit_crane"
+    },
+    "base:cast_cooler": {
+      "emission": 0.35,
+      "faces": {
+        "down": "tech_hull_top",
+        "front": "tech_hull_machine_lines_crystal",
+        "side": "tech_hull_machine_lines_crystal",
+        "up": "tech_hull_top"
+      },
+      "model": "faces",
+      "rig": "cast_cooler"
+    },
+    "base:cast_moulder": {
+      "emission": 0.35,
+      "faces": {
+        "down": "tech_hull_top",
+        "front": "tech_hull_machine_lines_crystal",
+        "side": "tech_hull_machine_lines_crystal",
+        "up": "tech_hull_top"
+      },
+      "model": "faces",
+      "rig": "cast_moulder"
+    },
+    "base:cast_shaker": {
+      "emission": 0.35,
+      "faces": {
+        "down": "tech_hull_top",
+        "front": "tech_hull_machine_lines_crystal",
+        "side": "tech_hull_machine_lines_crystal",
+        "up": "tech_hull_top"
+      },
+      "model": "faces",
+      "rig": "cast_shaker"
     },
     "base:caster_t2": {
       "emission": 0.35,
@@ -6107,7 +6154,7 @@
         "up": "tech_pearl_top_t5"
       },
       "model": "faces",
-      "rig": "moulding_line"
+      "rig": "cast_pour"
     },
     "base:casting_bed": {
       "faces": {
@@ -8255,56 +8302,56 @@
         "all": "cloth_black"
       },
       "model": "faces",
-      "soaks": true
+      "soaks": "cloth"
     },
     "base:cloth_blue": {
       "faces": {
         "all": "cloth_blue"
       },
       "model": "faces",
-      "soaks": true
+      "soaks": "cloth"
     },
     "base:cloth_green": {
       "faces": {
         "all": "cloth_green"
       },
       "model": "faces",
-      "soaks": true
+      "soaks": "cloth"
     },
     "base:cloth_orange": {
       "faces": {
         "all": "cloth_orange"
       },
       "model": "faces",
-      "soaks": true
+      "soaks": "cloth"
     },
     "base:cloth_purple": {
       "faces": {
         "all": "cloth_purple"
       },
       "model": "faces",
-      "soaks": true
+      "soaks": "cloth"
     },
     "base:cloth_red": {
       "faces": {
         "all": "cloth_red"
       },
       "model": "faces",
-      "soaks": true
+      "soaks": "cloth"
     },
     "base:cloth_white": {
       "faces": {
         "all": "cloth_white"
       },
       "model": "faces",
-      "soaks": true
+      "soaks": "cloth"
     },
     "base:cloth_yellow": {
       "faces": {
         "all": "cloth_yellow"
       },
       "model": "faces",
-      "soaks": true
+      "soaks": "cloth"
     },
     "base:clump_crust": {
       "faces": {
@@ -9756,7 +9803,7 @@
         "up": "crusher_top"
       },
       "model": "faces",
-      "rig": "grinding_mill"
+      "rig": "drum_mill"
     },
     "base:crystal_puller_t5": {
       "emission": 0.35,
@@ -9880,7 +9927,7 @@
         ]
       },
       "render": "cutout",
-      "soaks": true
+      "soaks": "cloth"
     },
     "base:curtain_open": {
       "faces": {
@@ -9922,7 +9969,7 @@
         ]
       },
       "render": "cutout",
-      "soaks": true
+      "soaks": "cloth"
     },
     "base:dam_wall_block": {
       "faces": {
@@ -11356,6 +11403,14 @@
     "base:dirt": {
       "faces": {
         "all": "dirt"
+      },
+      "model": "faces"
+    },
+    "base:disenchant_basin": {
+      "faces": {
+        "down": "deco_stone_brick",
+        "side": "deco_stone_brick",
+        "up": "tech_timber_table_level_down_teal"
       },
       "model": "faces"
     },
@@ -14986,7 +15041,7 @@
         "up": "former_t1_top"
       },
       "model": "faces",
-      "rig": "tube_mill"
+      "rig": "roll_welder"
     },
     "base:forming_controller_t2": {
       "emission": 0.35,
@@ -15605,6 +15660,14 @@
       },
       "model": "faces",
       "rig": "walking_furnace"
+    },
+    "base:fusion_forge": {
+      "faces": {
+        "down": "iron_block",
+        "side": "iron_block",
+        "up": "tech_timber_table_merge_gold"
+      },
+      "model": "faces"
     },
     "base:fusion_fuel_port_t5": {
       "emission": 0.35,
@@ -16971,6 +17034,28 @@
       },
       "model": "faces"
     },
+    "base:grind_cyclone": {
+      "emission": 0.35,
+      "faces": {
+        "down": "tech_hull_top",
+        "front": "tech_hull_machine_lines_crystal",
+        "side": "tech_hull_machine_lines_crystal",
+        "up": "tech_hull_top"
+      },
+      "model": "faces",
+      "rig": "grind_cyclone"
+    },
+    "base:grind_feeder": {
+      "emission": 0.35,
+      "faces": {
+        "down": "tech_hull_top",
+        "front": "tech_hull_machine_lines_crystal",
+        "side": "tech_hull_machine_lines_crystal",
+        "up": "tech_hull_top"
+      },
+      "model": "faces",
+      "rig": "grind_feeder"
+    },
     "base:grindstone": {
       "emission": 0.35,
       "faces": {
@@ -18136,6 +18221,14 @@
         "front": "tech_hull_port_split_violet",
         "side": "tech_hull_port_split_violet",
         "up": "tech_hull_top"
+      },
+      "model": "faces"
+    },
+    "base:inscription_table": {
+      "faces": {
+        "down": "planks",
+        "side": "planks",
+        "up": "tech_stone_table_rune_a_violet_t2"
       },
       "model": "faces"
     },
@@ -20258,6 +20351,17 @@
       },
       "model": "faces"
     },
+    "base:melt_teemer": {
+      "emission": 0.35,
+      "faces": {
+        "down": "tech_hull_top",
+        "front": "tech_hull_machine_lines_crystal",
+        "side": "tech_hull_machine_lines_crystal",
+        "up": "tech_hull_top"
+      },
+      "model": "faces",
+      "rig": "melt_teemer"
+    },
     "base:melter_t2": {
       "emission": 0.35,
       "faces": {
@@ -20300,7 +20404,7 @@
         "up": "tech_pearl_top_t5"
       },
       "model": "faces",
-      "rig": "melt_shop"
+      "rig": "tilting_furnace"
     },
     "base:merge_table": {
       "emission": 0.35,
@@ -24398,14 +24502,14 @@
         "up": "tech_pearl_top_t5"
       },
       "model": "faces",
-      "rig": "recycling_line"
+      "rig": "scrap_shredder"
     },
     "base:red_sand": {
       "faces": {
         "all": "red_sand"
       },
       "model": "faces",
-      "soaks": true
+      "soaks": "sand"
     },
     "base:reed": {
       "model": "cross",
@@ -25857,6 +25961,28 @@
       },
       "model": "faces"
     },
+    "base:rod_payoff": {
+      "emission": 0.35,
+      "faces": {
+        "down": "tech_hull_top",
+        "front": "tech_hull_machine_lines_crystal",
+        "side": "tech_hull_machine_lines_crystal",
+        "up": "tech_hull_top"
+      },
+      "model": "faces",
+      "rig": "rod_payoff"
+    },
+    "base:rod_spooler": {
+      "emission": 0.35,
+      "faces": {
+        "down": "tech_hull_top",
+        "front": "tech_hull_machine_lines_crystal",
+        "side": "tech_hull_machine_lines_crystal",
+        "up": "tech_hull_top"
+      },
+      "model": "faces",
+      "rig": "rod_spooler"
+    },
     "base:rope_bridge": {
       "faces": {
         "all": "planks"
@@ -26376,7 +26502,7 @@
         "all": "sand"
       },
       "model": "faces",
-      "soaks": true
+      "soaks": "sand"
     },
     "base:sandstone": {
       "faces": {
@@ -26658,6 +26784,28 @@
         ]
       },
       "render": "cutout"
+    },
+    "base:scrap_conveyor": {
+      "emission": 0.35,
+      "faces": {
+        "down": "tech_hull_top",
+        "front": "tech_hull_machine_lines_crystal",
+        "side": "tech_hull_machine_lines_crystal",
+        "up": "tech_hull_top"
+      },
+      "model": "faces",
+      "rig": "scrap_conveyor"
+    },
+    "base:scrap_sorter": {
+      "emission": 0.35,
+      "faces": {
+        "down": "tech_hull_top",
+        "front": "tech_hull_machine_lines_crystal",
+        "side": "tech_hull_machine_lines_crystal",
+        "up": "tech_hull_top"
+      },
+      "model": "faces",
+      "rig": "scrap_sorter"
     },
     "base:sea_grass": {
       "model": "cross",
@@ -42466,6 +42614,17 @@
       },
       "model": "faces"
     },
+    "base:slurry_tank": {
+      "emission": 0.35,
+      "faces": {
+        "down": "tech_hull_top",
+        "front": "tech_hull_machine_lines_crystal",
+        "side": "tech_hull_machine_lines_crystal",
+        "up": "tech_hull_top"
+      },
+      "model": "faces",
+      "rig": "slurry_tank"
+    },
     "base:small_driver": {
       "emission": 0.35,
       "faces": {
@@ -44126,6 +44285,17 @@
       },
       "render": "cutout"
     },
+    "base:strip_uncoiler": {
+      "emission": 0.35,
+      "faces": {
+        "down": "tech_hull_top",
+        "front": "tech_hull_machine_lines_crystal",
+        "side": "tech_hull_machine_lines_crystal",
+        "up": "tech_hull_top"
+      },
+      "model": "faces",
+      "rig": "strip_uncoiler"
+    },
     "base:stripe_floor": {
       "faces": {
         "all": "stripe_floor"
@@ -44490,6 +44660,17 @@
         "level": 11
       },
       "model": "faces"
+    },
+    "base:tool_magazine": {
+      "emission": 0.35,
+      "faces": {
+        "down": "tech_hull_top",
+        "front": "tech_hull_machine_lines_crystal",
+        "side": "tech_hull_machine_lines_crystal",
+        "up": "tech_hull_top"
+      },
+      "model": "faces",
+      "rig": "tool_magazine"
     },
     "base:tool_rack": {
       "faces": {
@@ -46019,6 +46200,17 @@
         "all": "vacuum_dust"
       },
       "model": "faces"
+    },
+    "base:vacuum_pumps": {
+      "emission": 0.35,
+      "faces": {
+        "down": "tech_hull_top",
+        "front": "tech_hull_machine_lines_crystal",
+        "side": "tech_hull_machine_lines_crystal",
+        "up": "tech_hull_top"
+      },
+      "model": "faces",
+      "rig": "vacuum_pumps"
     },
     "base:vault_assembler": {
       "emission": 0.35,
@@ -49466,6 +49658,28 @@
       },
       "model": "faces"
     },
+    "base:weld_cooler": {
+      "emission": 0.35,
+      "faces": {
+        "down": "tech_hull_top",
+        "front": "tech_hull_machine_lines_crystal",
+        "side": "tech_hull_machine_lines_crystal",
+        "up": "tech_hull_top"
+      },
+      "model": "faces",
+      "rig": "weld_cooler"
+    },
+    "base:weld_saw": {
+      "emission": 0.35,
+      "faces": {
+        "down": "tech_hull_top",
+        "front": "tech_hull_machine_lines_crystal",
+        "side": "tech_hull_machine_lines_crystal",
+        "up": "tech_hull_top"
+      },
+      "model": "faces",
+      "rig": "weld_saw"
+    },
     "base:wet_sponge": {
       "faces": {
         "all": "wet_sponge"
@@ -49852,7 +50066,7 @@
         "up": "wire_drawer_t1_top"
       },
       "model": "faces",
-      "rig": "wire_line"
+      "rig": "rod_blocks"
     },
     "base:wireless_lever": {
       "faces": {
