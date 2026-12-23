@@ -37,6 +37,9 @@ pub(super) fn stage_extra_dims(
                 if let Some(husbandry) = &st.husbandry {
                     husbandry.save(s)?;
                 }
+                if let Some(combat) = &st.combat {
+                    combat.save(s)?;
+                }
                 if let Some(f) = st.factory.as_mut() {
                     f.save(s)?;
                 }

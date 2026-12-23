@@ -21,6 +21,11 @@ pub trait SpaceResolver: Send + Sync {
     fn world_gravity(&self) -> Option<[f64; 3]> {
         None
     }
+
+    /// 返回当前宿主外层维度标识；返回 `None` 时沿用默认主世界维度（`"base:overworld"`）。
+    fn world_dim(&self) -> Option<String> {
+        None
+    }
 }
 
 /// 空白零重力空气场：空间暂未加载时仅推进年龄/冷却，绝不碰撞主世界 `Y=0` 平面。

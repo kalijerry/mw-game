@@ -10,15 +10,14 @@ use mw_telemetry::control::Extension;
 use serde_json::{json, Value};
 use std::sync::Arc;
 
-/// 独立的 `audio.*` 探针扩展实现，可注册到 `CompositeExtension`（由 #3647 接入）。
-#[allow(dead_code)]
+/// 独立的 `audio.*` 探针扩展实现，经 `probe_ext` 注册到 `CompositeExtension`。
 pub struct AudioFeedExt {
     tap: Option<TapHandle>,
 }
 
-#[allow(dead_code)]
 impl AudioFeedExt {
     /// 绑定指定采集句柄创建扩展（供单元测试隔离使用）。
+    #[cfg(test)]
     pub fn new(tap: TapHandle) -> Self {
         Self { tap: Some(tap) }
     }
@@ -78,7 +77,6 @@ impl AudioFeedExt {
 }
 
 /// 返回 `audio.*` 扩展工具描述数组。
-#[allow(dead_code)]
 pub fn tools_json() -> Value {
     Value::Array(vec![
         json!({

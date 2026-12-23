@@ -18,3 +18,7 @@ const ICE_STEPS = 96;        // 在画面里找冰的倒影
 const GROUND_GLOW = 0.;      // 没有光追时补多少地面反上来的光，0 不补
 const SMOOTH_STEPS = 72.;     // 高清贴图的凹凸：视线最多走几步，多数几步就停
 const SMOOTH_SUN_STEPS = 12.; // 高清贴图的凹凸：朝太阳走几步
+const LAMP_SEARCH = 8;       // 灯影：估计离遮挡物多远
+const LAMP_TAPS = 16;        // 灯影：柔化边缘
+const AIR_CELLS = 4;         // 雾每几格见方错开一轮起点，放大时取多一格见方
+const BUMPS = 1;             // 贴图的凹凸看得出高低，0 只留明暗

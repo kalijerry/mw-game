@@ -110,7 +110,7 @@ fn here(game: &VoxelGame) -> [Coord; 2] {
     [p.x.floor() as Coord, p.z.floor() as Coord]
 }
 
-/// 实验页打开时，标准档以下也画。
+/// 实验页打开时，最低档也画。
 #[cfg(feature = "lab")]
 pub fn force(on: bool) {
     FORCED.set(on);
@@ -123,7 +123,7 @@ pub fn reset(gpu: &mut Renderer) {
     FAILED.set(false);
 }
 
-/// 按当前档位装上或撤掉远景，并保持数据跟着玩家走。标准档以上总是装；
+/// 按当前档位装上或撤掉远景，并保持数据跟着玩家走。低档以上总是装；
 /// 世界给不出远处地表时什么也不画。
 pub fn sync(gpu: &mut Renderer, game: &VoxelGame) {
     let top = gpu.voxels().is_some_and(|(v, _)| v.layered());

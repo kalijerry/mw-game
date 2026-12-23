@@ -5,8 +5,28 @@ use mw_ui::i18n::{tr, tr_args};
 use winit::event::MouseButton;
 
 impl Play {
-    /// 聊天或地图打开时的鼠标点击。
+    /// 聊天或地图打开时的鼠标点击；未锁鼠标且在载具中时也可点击右下角五大中心切换芯片。
     pub(in crate::voxel_app) fn overlay_click(&mut self, button: MouseButton, down: bool) {
+        if down
+            && !self.overlay.map.open
+            && self.game.vehicle_dash().is_some()
+            && button == MouseButton::Left
+        {
+            let size = self.window.inner_size();
+            let k = self.window.scale_factor() as f32;
+            let screen = (size.width as f32 / k, size.height as f32 / k);
+            let hotbar_top = self
+                .vui
+                .ui
+                .hotbar_bounds()
+                .map_or(screen.1 - 56.0, |r| r.min.y);
+            if self
+                .overlay
+                .toggle_centers_at(self.cursor, screen, hotbar_top)
+            {
+                return;
+            }
+        }
         if !(down && self.overlay.map.open) {
             return;
         }

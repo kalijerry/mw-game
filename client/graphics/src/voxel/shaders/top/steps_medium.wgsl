@@ -19,3 +19,7 @@ const ICE_STEPS = 0;
 const GROUND_GLOW = 1.4;
 const SMOOTH_STEPS = 24.;
 const SMOOTH_SUN_STEPS = 6.;
+const LAMP_SEARCH = 8;
+const LAMP_TAPS = 16;
+const AIR_CELLS = 4;
+const BUMPS = 1;

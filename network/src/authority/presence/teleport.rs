@@ -38,6 +38,8 @@ impl AuthorityState {
         };
         player.pose.feet = feet;
         player.pose.aboard = None;
+        // 落点是服务端定的，不必等客户端再走一步才作数。
+        player.published = true;
         player.budget = player.budget.restart(self.world.now_ms());
         player.rel_vel = [0.0; 3];
         player.mode = MotionMode::Passive;
