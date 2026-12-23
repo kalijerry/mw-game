@@ -18,6 +18,13 @@ body_panel | plate slate
 body_frame | plaque slate
 body_wet | plaque water
 body_painted | plaque amber
+soda_ash | dust slate
+glass_batch | sack slate
+glass_gob | lump amber
+glass_ribbon | plaque water
+glass_sheet | plate water
+glass_blank | plate glass
+substrate_glass | plate teal
 strain_template | card violet ~tag
 tool_probe_rod | spear ~steel
 capsule_homing | device teal
