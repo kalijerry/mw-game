@@ -37,6 +37,7 @@ const ALL: &[(&str, &str)] = &[
     ("cement", include_str!("../data/campus/cement.txt")),
     ("robot", include_str!("../data/campus/robot.txt")),
     ("air", include_str!("../data/campus/air.txt")),
+    ("alum", include_str!("../data/campus/alum.txt")),
 ];
 
 /// 一座厂区的造型：按区块归好的方块，和机位原文。
