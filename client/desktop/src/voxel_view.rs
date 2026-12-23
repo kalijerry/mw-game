@@ -1,7 +1,10 @@
 //! 体素局的画面：材质包到纹理数组、准星目标的线框和裂纹、屏幕上的提示。
 
+mod breach;
 mod crack;
 mod fit;
+#[cfg(feature = "factory")]
+pub use breach::{gap_cubes, set_breach};
 pub use crack::{clear_crack, set_crack};
 
 use glam::DVec3;
@@ -34,6 +37,11 @@ pub fn enable(
     if let Some((size, layers)) = crate::voxel_pack::crack_textures() {
         if let Err(e) = gpu.set_crack_textures(size, &layers) {
             log.push(format!("裂纹贴图改用内置退路：{e}"));
+        }
+    }
+    if let Some((size, pixels)) = crate::voxel_pack::breach_texture() {
+        if let Err(e) = gpu.set_breach_texture(size, &pixels) {
+            log.push(format!("漏风高亮贴图改用描边退路：{e}"));
         }
     }
     Ok(log)
@@ -200,15 +208,6 @@ pub fn outline_cubes(min: [Coord; 3], max: [Coord; 3]) -> Vec<Cube> {
             }
         }
     }
-    out
-}
-
-/// 厂房外壳的缺口：整格描边，方便绕着厂房找。
-#[cfg(feature = "factory")]
-pub fn gap_cubes(cells: &[mw_world::BlockPos]) -> Vec<Cube> {
-    let edges = |p: &mw_world::BlockPos| outline_cubes([p.x, p.y, p.z], [p.x, p.y, p.z]);
-    let mut out: Vec<Cube> = cells.iter().flat_map(edges).collect();
-    out.iter_mut().for_each(|c| c.color = 0xff6a3c);
     out
 }
 

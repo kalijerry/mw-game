@@ -55,6 +55,7 @@ static DRAWINGS: &[&Drawing] = &[
     drawing!("rocket_hall"),
     drawing!("air_shop"),
     drawing!("air_hall"),
+    drawing!("chip_fab"),
 ];
 
 /// 数据文件画的一张图纸。
@@ -139,6 +140,14 @@ const AIR: &str = "plant_terminal_air";
 pub(super) const AIR_SHOP: HallPrint = drawn("air_shop", AIR, [60, 1, 46], [74, 22, 48]);
 /// 飞机厂房：小件也自己做，铆接和碳纤维两条路都有。
 pub(super) const AIR_HALL: HallPrint = drawn("air_hall", AIR, [78, 1, 56], [90, 27, 58]);
+
+/// 大晶圆厂房：拉晶、切片、清洗、注入、镀膜、刻蚀，正中是黄光光刻间，三代光刻机都有。
+pub(super) const CHIP_FAB: HallPrint = drawn(
+    "chip_fab",
+    "plant_terminal_wafer",
+    [23, 1, 47],
+    [122, 13, 49],
+);
 
 /// 某张图纸的数据；不是画出来的返回 `None`。
 pub(super) fn layout_of(id: &str) -> Option<&'static Layout> {

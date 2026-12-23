@@ -115,8 +115,8 @@ fn machine_screen_respects_roles_shift_moves_and_draws_gauges() {
         button: Button::Left,
         shift: true,
     };
-    go(&mut ui, &mut p, &mut m, r9, shift);
-    go(&mut ui, &mut p, &mut m, r10, shift);
+    go(&mut ui, &mut p, &mut m, r9, shift.clone());
+    go(&mut ui, &mut p, &mut m, r10, shift.clone());
     go(&mut ui, &mut p, &mut m, r11, shift);
     assert_eq!(m.inv.get(0), Some(stack(&w, "copper_ore", 5)));
     assert_eq!(m.inv.get(1), Some(stack(&w, "coal", 3)));
@@ -207,7 +207,7 @@ fn tagged_cursor_stays_on_full_bag_and_cannot_be_thrown_away() {
             button: Button::Left,
             shift: false,
         },
-        close,
+        close.clone(),
     ] {
         assert!(ui.event(&e, &d, &mut p, Some(&mut m)).is_empty());
         assert_eq!(p.cursor.0, Some(tagged));

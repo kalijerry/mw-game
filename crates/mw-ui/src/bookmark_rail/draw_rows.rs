@@ -4,11 +4,12 @@ use mw_items::{BookmarkEntry, GroupMode, Inventory, RecipeGroup};
 
 use super::badge::{badge_style, entry_badge, group_badge, group_display_name};
 use super::draw::{small_btn, truncate};
-use super::layout::{EntryLayout, GroupLayout};
+use super::layout::{EntryLayout, GroupLayout, RailHit};
 use super::BookmarkRail;
 use crate::draw::{Align, Color, DrawList, Rect};
 use crate::theme::*;
 use crate::ui::Data;
+use crate::widgets::draw_focus_ring;
 
 impl BookmarkRail {
     #[allow(clippy::too_many_arguments)]
@@ -39,7 +40,13 @@ impl BookmarkRail {
         } else {
             fold.to_owned()
         };
-        let left_lim = gl.dec_btn.or(gl.count_rect).map_or(gl.mode_btn.x, |r| r.x) - 4.0;
+        let left_lim = gl
+            .dec_btn
+            .or(gl.count_rect)
+            .or(gl.chain_btn)
+            .or(gl.pin_btn)
+            .map_or(gl.mode_btn.x, |r| r.x)
+            - 4.0;
         let badge = group_badge(g, data, inv);
         let badge_w = if badge.is_some() { 26.0 } else { 0.0 };
         let name_w = (left_lim - hdr.x - 4.0 - badge_w).max(0.0);
@@ -80,6 +87,19 @@ impl BookmarkRail {
         if let Some(inc) = gl.inc_btn {
             small_btn(out, inc, "+", over(inc), false);
         }
+        if let Some(chain) = gl.chain_btn {
+            small_btn(out, chain, "▶", over(chain), false);
+            if self.focused_hit.as_ref() == Some(&RailHit::GroupChainCraft(gl.group_id.clone())) {
+                draw_focus_ring(out, chain);
+            }
+        }
+        if let Some(pin) = gl.pin_btn {
+            let sym = if g.pinned_hud { "◉" } else { "○" };
+            small_btn(out, pin, sym, over(pin), g.pinned_hud);
+            if self.focused_hit.as_ref() == Some(&RailHit::GroupPinHud(gl.group_id.clone())) {
+                draw_focus_ring(out, pin);
+            }
+        }
         let sym = if g.mode == GroupMode::ChainMode {
             "⛓"
         } else {
@@ -92,7 +112,20 @@ impl BookmarkRail {
             over(gl.mode_btn),
             g.mode == GroupMode::ChainMode,
         );
+        if self.focused_hit.as_ref() == Some(&RailHit::GroupMode(gl.group_id.clone())) {
+            draw_focus_ring(out, gl.mode_btn);
+        }
+        small_btn(out, gl.export_btn, "⤴", over(gl.export_btn), false);
+        if self.focused_hit.as_ref() == Some(&RailHit::GroupExport(gl.group_id.clone())) {
+            draw_focus_ring(out, gl.export_btn);
+        }
         small_btn(out, gl.del_btn, "×", over(gl.del_btn), false);
+        if self.focused_hit.as_ref() == Some(&RailHit::GroupDelete(gl.group_id.clone())) {
+            draw_focus_ring(out, gl.del_btn);
+        }
+        if self.focused_hit.as_ref() == Some(&RailHit::GroupToggle(gl.group_id.clone())) {
+            draw_focus_ring(out, hdr);
+        }
     }
 
     #[allow(clippy::too_many_arguments)]
@@ -115,6 +148,10 @@ impl BookmarkRail {
             .is_some_and(|(gid, i)| gid == &gl.group_id && *i == el.entry_idx);
         out.fill(el.row, if over(el.row) { SLOT_HOVER } else { SLOT });
         out.frame(el.row, if selected { ACCENT } else { PANEL_EDGE }, 1.0);
+        if self.focused_hit.as_ref() == Some(&RailHit::EntryRow(gl.group_id.clone(), el.entry_idx))
+        {
+            draw_focus_ring(out, el.row);
+        }
         if drag_on && over(el.row) {
             out.fill(Rect::new(el.row.x, el.row.y, el.row.w, 2.0), ACCENT);
         }

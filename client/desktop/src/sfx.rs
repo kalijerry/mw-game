@@ -14,6 +14,7 @@ mod backend;
 mod blast;
 mod horn;
 mod mining;
+mod settings;
 mod surroundings;
 mod turbine;
 mod ui;
@@ -108,23 +109,9 @@ impl Sfx {
         self.backend.poll_reconnect()
     }
 
-    /// 将设置中的总音量、六通道音量与失焦静音同步到混音器。
+    /// 将设置中的总音量、六通道音量、失焦静音与全景声模式同步到混音器。
     pub fn apply_settings(&mut self, settings: &mw_ui::Settings) {
-        use mw_audio::Channel;
-        use mw_ui::settings::audio::SoundChannel;
-        self.mixer.set_master(settings.master_volume);
-        self.mixer.set_mute_unfocused(settings.audio.mute_unfocused);
-        for (ui_ch, audio_ch) in [
-            (SoundChannel::Music, Channel::Music),
-            (SoundChannel::Ambient, Channel::Ambient),
-            (SoundChannel::Blocks, Channel::Blocks),
-            (SoundChannel::Movement, Channel::Movement),
-            (SoundChannel::Creatures, Channel::Creatures),
-            (SoundChannel::Ui, Channel::Ui),
-        ] {
-            self.mixer
-                .set_channel(audio_ch, settings.audio.channel_volume(ui_ch));
-        }
+        settings::apply(&mut self.mixer, settings);
     }
 
     /// 更新窗口聚焦状态，配合失焦静音开关生效。
@@ -176,11 +163,19 @@ impl Sfx {
         let at = body.pos;
         let eye = (at + DVec3::Y).as_vec3().to_array();
         self.mixer.set_listener(Some(eye));
-        let (sin, cos) = out.camera.yaw.sin_cos();
-        self.mixer.set_right([cos, sin]);
-        let around: Surroundings =
-            surroundings::around(eye, |p| game.block(p).map(|_| surface_at(game, p)));
+        self.mixer.set_look(out.camera.yaw, out.camera.pitch);
+        let probe = |p| {
+            let b = game.block(p).filter(|&b| b != mw_world::AIR)?;
+            Some(
+                game.registry()
+                    .def(b)
+                    .map_or(Surface::Stone, |d| surface_of(&d.name)),
+            )
+        };
+        let around: Surroundings = surroundings::around(eye, probe);
         self.mixer.set_surroundings(around);
+        self.mixer
+            .set_enclosure(surroundings::enclosure(eye, probe));
         // 雨雷是环境声，不分方位，不随位置衰减。
         let here = crate::voxel_view::precipitation_near(game, at);
         for cue in self.weather.update_at(&out.environment, here, dt) {
@@ -286,5 +281,7 @@ impl Sfx {
     }
 }
 
+#[cfg(test)]
+mod spatial_tests;
 #[cfg(test)]
 mod tests;

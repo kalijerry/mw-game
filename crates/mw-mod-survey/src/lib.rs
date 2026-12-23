@@ -6,14 +6,13 @@
 //! `probe 格…` 读探岩杆前方至多 8 格（solid|water|void|ore），返回首个非岩块的内容码与距离；
 //! `reset 1` 清除自己的图层；`drill 0|1` 报告矿根钻机是否在运转，连续满十分钟发 `DrillTrophy`。
 //! `share 玩家号` 只把自己的勘探层合并给目标玩家，不复制地图或个人路标。
-#![warn(missing_docs)]
 #![deny(missing_docs)]
 #![forbid(unsafe_code)]
 
 mod later;
-pub use later::DrillTrophy;
+pub use later::*;
 use mw_runtime::{BuildError, Builder, Context, Module, Persist, Reader, System, Wake, Writer};
-use mw_survey::{scan, Entry, SiteKey, SiteKind, SurveySave, SurveyWorld};
+use mw_survey::{scan, SurveySave, SurveyWorld};
 use std::{
     collections::{BTreeMap, BTreeSet},
     sync::Arc,

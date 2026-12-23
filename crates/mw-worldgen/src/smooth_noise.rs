@@ -12,7 +12,7 @@ pub const SCALE: i64 = 4096;
 pub const SUB_SCALE: i128 = 16;
 
 /// 内部五次缓动计算使用的 Q16 缩放因子。
-const Q16: i128 = 65_536;
+const Q16: i64 = 65_536;
 
 /// 16 方向定长整数梯度表（Q8，半径约 `256`）。
 const GRADS_Q8: [(i128, i128); 16] = [
@@ -37,22 +37,30 @@ const GRADS_Q8: [(i128, i128); 16] = [
 /// 五次平滑曲线 `t^3 * (t * (6t - 15) + 10)`，输入为 `i128` 偏移与间距，返回 `0..=SCALE`。
 ///
 /// 满足 `f(0) = 0`、`f(s/2) = 2048`、`f(s) = 4096`，严格对称且两端一、二阶导数为零。
+#[inline]
 pub fn fade_q12_i128(offset: i128, spacing: i128) -> i64 {
     if spacing <= 0 {
         return if offset >= 0 { SCALE } else { 0 };
     }
     let o = offset.clamp(0, spacing);
-    if o * 2 > spacing {
-        return SCALE - fade_q12_i128(spacing - o, spacing);
-    }
-    if o * 2 == spacing {
-        return SCALE / 2;
-    }
-    let t = (o * Q16 + spacing / 2) / spacing;
+    let near = o.min(spacing - o);
+    // 只算前半段。常用间距下分子小于 2^32，宽间距仍用原精度除法。
+    // 取整后的 t 在 0..=32768，多项式的所有中间项都装得下 i64。
+    let t = if spacing <= 65_536 {
+        let s = spacing as u32;
+        i64::from(((near as u32) * Q16 as u32 + s / 2) / s)
+    } else {
+        ((near * i128::from(Q16) + spacing / 2) / spacing) as i64
+    };
     let t2 = (t * t + (1 << 15)) >> 16;
     let t3 = (t2 * t + (1 << 15)) >> 16;
     let inner = (((6 * t - 15 * Q16) * t + (1 << 15)) >> 16) + 10 * Q16;
-    ((t3 * inner + (1 << 19)) >> 20).clamp(0, i128::from(SCALE)) as i64
+    let weight = ((t3 * inner + (1 << 19)) >> 20).clamp(0, SCALE);
+    if o == near {
+        weight
+    } else {
+        SCALE - weight
+    }
 }
 
 /// 五次平滑曲线 `t^3 * (t * (6t - 15) + 10)`，返回 Q12 权重 `0..=4096`。
@@ -108,8 +116,12 @@ fn cell_state(
     sx: i128,
     sz: i128,
 ) -> (Partial, Partial, i64, i128, i128, i64, i64) {
-    let (gx, ox) = (sx.div_euclid(s), sx.rem_euclid(s));
-    let (gz, oz) = (sz.div_euclid(s), sz.rem_euclid(s));
+    let split = |p: i128| match (i64::try_from(p), i64::try_from(s)) {
+        (Ok(p), Ok(s)) => (i128::from(p.div_euclid(s)), i128::from(p.rem_euclid(s))),
+        _ => (p.div_euclid(s), p.rem_euclid(s)),
+    };
+    let (gx, ox) = split(sx);
+    let (gz, oz) = split(sz);
     let start = Partial::new_versioned(ver, seed, purpose);
     let west = start.with(gx as i64).with(0);
     let east = start.with((gx + 1) as i64).with(0);
@@ -132,7 +144,12 @@ fn node_level(h: Partial, amp: i64) -> i64 {
 #[inline]
 fn grad_dot_q12(h: Partial, dx: i128, dz: i128, spacing_sub: i128, amp: i128) -> i64 {
     let (gx, gz) = GRADS_Q8[(h.value() & 15) as usize];
-    (((gx * dx + gz * dz) * amp * 5793) / (256 * spacing_sub)) as i64
+    let numerator = (gx * dx + gz * dz) * amp * 5793;
+    let denominator = 256 * spacing_sub;
+    match (i64::try_from(numerator), i64::try_from(denominator)) {
+        (Ok(n), Ok(d)) => n / d,
+        _ => (numerator / denominator) as i64,
+    }
 }
 
 /// 在 Q4 亚格坐标 `(sx, sz)` 处采样二维五次梯度噪声（Q12），裁剪至 `[-amp * SCALE, amp * SCALE]`。
