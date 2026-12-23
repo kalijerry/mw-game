@@ -4,11 +4,11 @@ use mw_play::{PackConfig, VoxelGame, WorldProfile};
 use mw_scene::voxel::models::Models;
 use mw_showcase::{campus, ctx};
 use mw_stream::StreamConfig;
-use mw_world::{coord, BlockPos};
+use mw_world::{coord, BlockPos, Coord};
 use mw_worldgen::{FLAT_PRESET, FLAT_SURFACE};
 
-fn count_in_drawer(game: &mut VoxelGame, x: i32, y: i32, z: i32, key: &str) -> u32 {
-    let at = BlockPos::new(coord(x), coord(FLAT_SURFACE as i32 + y), coord(z));
+fn count_in_drawer(game: &mut VoxelGame, x: Coord, y: i32, z: Coord, key: &str) -> u32 {
+    let at = BlockPos::new(x, coord(FLAT_SURFACE as i32 + y), z);
     let id = game
         .items()
         .id(key)

@@ -8,7 +8,7 @@ from campus_chip_halls import CELLS_PER_FILTER, DIE, FLIP, MOLD, PACK, STACK, ST
 from campus_clean import FLOOR, WALL, entrance, strips
 from campus_hall import SIDES, Hall, pipe
 
-BODY, GOLD, SILVER, WHITE = "cooled_basalt", "dye_yellow", "metal_block", "marble"
+BODY, TRAY_BODY, GOLD, SILVER, WHITE = "cooled_basalt", "plant_housing", "dye_yellow", "metal_block", "marble"
 TERMINAL = "plant_terminal_pack"
 # 塑封测试车间的引脚：每几格一只、一只多宽。
 PITCH, WIDE = 6, 3
@@ -49,11 +49,11 @@ def strip_rolls(s, xs, z):
 
 
 def trays(s, xs, z):
-    """料盘架：黑色料盘一层层码着，盘里露出一排金点。"""
+    """料盘架：深灰料盘一层层码着，盘里露出一排金点。"""
     for x in range(xs[0], xs[1] - 3, 6):
         for y in (1, 3, 5):
-            s.box((x, x + 3), y, (z, z + 1), BODY), s.box((x + 1, x + 2), y + 1, z, GOLD)
-        s.box((x, x + 3), 7, (z, z + 1), BODY)
+            s.box((x, x + 3), y, (z, z + 1), TRAY_BODY), s.box((x + 1, x + 2), y + 1, z, GOLD)
+        s.box((x, x + 3), 7, (z, z + 1), TRAY_BODY)
 
 
 def frame_hall(s):
@@ -117,9 +117,9 @@ def casing(s, hall, h):
     for y in (h + 2, h + 3):
         s.box((x0, x1), y, (z0, z1), "air")
     # 刻字的两块不开天窗。
-    for zs in ((-61, -53), (-44, -36)):
+    for mark_zs in ((-61, -53), (-44, -36)):
         for x in range(x0 + 1, x1):
-            for z in range(zs[0], zs[1] + 1):
+            for z in range(mark_zs[0], mark_zs[1] + 1):
                 if s.cells.get((x, h + 1, z)) == "glass":
                     s.put(x, h + 1, z, "plant_roof")
     lid(s, hall, 0, h + 2, BODY)
@@ -162,7 +162,7 @@ def pins(s, hall, keep):
 def advanced_hall(s):
     """先进封装车间：北排倒装，南排叠装；屋顶三层板摞着，像叠起来的芯片。"""
     xs, zs = (-34, 34), (-154, -112)
-    hall = clean_box(s, "pack_stack_hall", xs, zs, 12, (-149, -136, -131, -118), "dye_teal")
+    hall = clean_box(s, "pack_stack_hall", xs, zs, 12, (-149, -136, -131, -118), "dye_blue")
     show_windows(s, xs, zs[1], (2, 6), 9)
     lines(hall, [[FLIP] * 3] * 4, -31, -141, PACK), lines(hall, [[STACK] * 3] * 4, -31, -124, PACK)
     for n in range(5):
