@@ -40,6 +40,10 @@ impl<'a> Reader<'a> {
             self.take(4)?.try_into().map_err(|_| "invalid integer")?,
         ))
     }
+    pub fn place(&mut self) -> Result<[mw_coord::Coord; 3], String> {
+        let at = self.take(3 * mw_coord::LEN)?;
+        mw_coord::fixed_at(at, 0).ok_or_else(|| "bad position".into())
+    }
     pub fn text(&mut self) -> Result<String, String> {
         let n = self.num()? as usize;
         std::str::from_utf8(self.take(n)?)

@@ -4,6 +4,7 @@
 use crate::camera::{CameraAlert, CameraHub, CameraInfo, CameraProvider, LostCamera};
 use crate::camera_alerts::Alerts;
 use mw_camera::{Scene, Volume};
+use mw_coord::Coord;
 use serde_json::{json, Value};
 use std::collections::VecDeque;
 use std::sync::{Mutex, MutexGuard};
@@ -78,7 +79,7 @@ impl CameraBoard {
         hub: &CameraHub,
         game_ms: u64,
         cameras: &[CameraSample],
-        block: impl Fn([i32; 3]) -> u16,
+        block: impl Fn([Coord; 3]) -> u16,
         scene: impl Fn(&Volume) -> Scene,
     ) {
         self.listed()
@@ -162,7 +163,7 @@ mod tests {
     use super::*;
     use mw_camera::Facing;
 
-    fn sample(x: i32) -> CameraSample {
+    fn sample(x: Coord) -> CameraSample {
         CameraSample {
             info: CameraInfo {
                 id: x.to_string(),

@@ -1,10 +1,11 @@
+use mw_coord::Coord;
 use std::collections::{BTreeSet, VecDeque};
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub struct Pos {
-    pub x: i32,
-    pub y: i32,
-    pub z: i32,
+    pub x: Coord,
+    pub y: Coord,
+    pub z: Coord,
 }
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Layout {

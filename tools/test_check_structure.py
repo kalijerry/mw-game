@@ -125,7 +125,7 @@ class PackageTests(unittest.TestCase):
         self.assertTrue(checks.dependency_error("mw-core", dict(dep, name="window"), self.root))
 
     def test_diet_dependencies(self):
-        self.assertEqual(checks.PACKAGES["mw-diet"][1], {"serde", "serde_json"})
+        self.assertEqual(checks.PACKAGES["mw-diet"][1], {"mw-coord", "serde", "serde_json"})
         self.assertEqual(checks.TEST_ONLY.get("mw-diet", set()), set())
 
     def test_graphics_api_is_private_to_the_backend(self):
