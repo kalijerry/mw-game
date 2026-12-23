@@ -1,4 +1,4 @@
-//! 地图的画法：右上角的小地图，和按 M 打开的全屏地图（拖动平移、滚轮缩放、右键加路标）。
+//! 地图的画法：右上角的小地图，和按 M 打开的全屏地图（拖动平移、滚轮缩放、右键出菜单）。
 
 use super::hud::HudInfo;
 use super::theme_bridge::{paint_hud_panel, semibold_font, HudPalette};
@@ -221,8 +221,15 @@ impl Overlay {
         self.dots.draw(p, rect, info.pos.y, |x, z| {
             pos(x, z, &view, rect.min, side / MINI_PX as f32)
         });
-        let points = self.waypoints.list();
-        let marks = points.iter().map(|w| (w.pos, pal.danger));
+        let points = self.waypoints.marks();
+        let marks = points.iter().filter(|w| w.enabled).map(|w| {
+            // 没换过色的照旧画红。
+            let color = match w.color {
+                7 => pal.danger,
+                c => super::map_waypoints::mark_color(c, w.death, pal),
+            };
+            (w.pos, color)
+        });
         let home = self.waypoints.home.map(|h| (h, pal.fluid));
         for (at, color) in marks.chain(home) {
             let c = pos(

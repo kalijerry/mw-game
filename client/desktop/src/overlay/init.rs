@@ -72,6 +72,7 @@ impl Overlay {
             net_action: RefCell::new(None),
             net_focus: std::cell::Cell::new(false),
             map_sidebar_cmd: RefCell::new(None),
+            map_menu: Default::default(),
             sfx: crate::sfx::Sfx::default(),
         };
         out.waypoints_ready = out.world.is_none();

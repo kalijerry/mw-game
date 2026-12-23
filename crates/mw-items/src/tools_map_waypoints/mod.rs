@@ -97,6 +97,13 @@ impl WaypointBook {
         self.list.len() != n
     }
 
+    /// 改名；没有这个编号时什么都不做。
+    pub fn rename(&mut self, id: u32, name: &str) {
+        if let Some(w) = self.list.iter_mut().find(|w| w.id == id) {
+            w.name = name.to_owned();
+        }
+    }
+
     /// 按编号查找。
     pub fn get(&self, id: u32) -> Option<&Waypoint> {
         self.list.iter().find(|w| w.id == id)

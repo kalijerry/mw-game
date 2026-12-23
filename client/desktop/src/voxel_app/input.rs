@@ -237,7 +237,7 @@ impl Play {
         self.cursor = now;
         if self.overlay.map.open {
             self.overlay.map.hover = Some(now);
-            if self.left_down {
+            if self.left_down && !self.overlay.map_covered(now) {
                 self.overlay.map.drag(dx, dy);
             }
         }
@@ -252,7 +252,8 @@ impl Play {
         }
         // F1 同时隐藏物品栏、准星和手持名等界面元素。
         self.vui.ui.hud = self.overlay.shown && !self.command.active();
-        let ime = self.overlay.chat.is_open() || self.vui.ui.typing();
+        let typing = self.vui.ui.typing() || self.overlay.map_menu_typing();
+        let ime = self.overlay.chat.is_open() || typing;
         if ime != self.ime {
             self.ime = ime;
             self.window.set_ime_allowed(ime);

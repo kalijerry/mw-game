@@ -1,4 +1,4 @@
-//! 全屏地图上的鼠标点击：左键点停靠点传送，右键加路标。
+//! 全屏地图上的鼠标点击：左键点停靠点传送，右键出菜单。
 
 use super::super::{status, Play};
 use mw_ui::i18n::{tr, tr_args};
@@ -34,8 +34,18 @@ impl Play {
         let k = self.window.scale_factor() as f32;
         let screen = (size.width as f32 / k, size.height as f32 / k);
         let info = status::hud_info(&self.game, &self.vui.ui, None, ("", 0., None));
+        // 菜单和工具条上的点击归它们自己。
+        if self.overlay.map_covered(self.cursor) {
+            self.left_down = false;
+            return;
+        }
         match button {
             MouseButton::Left => {
+                // 点菜单外面只是关菜单。
+                if self.overlay.close_map_menu() {
+                    self.left_down = false;
+                    return;
+                }
                 let Some(dock) = self.overlay.dock_at_hover(screen, info.pos) else {
                     return;
                 };
@@ -56,13 +66,37 @@ impl Play {
                 };
                 self.push_notice(tr_args(key, &[("name", &name)]));
             }
-            MouseButton::Right => {
-                if let Some(note) = self.overlay.waypoint_at_hover(screen, &info) {
-                    self.push_notice(note);
-                }
-            }
+            MouseButton::Right => self.overlay.open_map_menu(screen, &info),
             _ => {}
         }
+    }
+
+    /// 执行地图右键菜单里按下的项。每帧调用。
+    pub(in crate::voxel_app) fn finish_map_menu(&mut self) {
+        if self.overlay.map.open {
+            // 联机进别人的服时能不能传由服务端说了算，这里不拦。
+            let creative = self.vui.ui.mode() == crate::survival::Mode::Creative;
+            let mut may = self.overlay.may_cheat(creative);
+            if let Some(host) = &self.host {
+                may |= mw_local_host::load_cheats(host.dir()) || self.lan.cheats_open();
+            } else {
+                may |= self.net.is_some();
+            }
+            self.overlay.map_menu.may_teleport = may;
+        }
+        let out = self.overlay.apply_map_menu();
+        if let Some(note) = out.note {
+            self.push_notice(note);
+        }
+        if let Some([x, y, z]) = out.teleport {
+            self.left_down = false;
+            match self.net.as_ref() {
+                // 走服务端命令通道，权限和落点由服务端核对。
+                Some(session) => session.send_server_command(format!("/tp {x} {y} {z}")),
+                None => self.game.teleport(glam::DVec3::new(x, y, z)),
+            }
+        }
+        self.forward_remote_claims();
     }
 
     /// 地图开着时取一遍停靠点。每帧调用。

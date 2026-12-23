@@ -22,7 +22,7 @@ pub use manifest::MANIFEST;
 pub use query::Entry;
 pub use state::{Meta, WaypointsSnapshot};
 pub use system::WAYPOINTS_ID;
-pub use view::{PlayerView, Point};
+pub use view::{Mark, PlayerView, Point};
 
 /// 单机与服务端把路标状态写进存档时用的域名（存档域名不许带冒号，所以不用 [`WAYPOINTS_ID`]）。
 pub const STATE_DOMAIN: &str = "waypoints_state";

@@ -50,10 +50,14 @@ mod map_aerial;
 mod map_docks;
 mod map_draw;
 mod map_full;
+mod map_menu;
+mod map_menu_draw;
+mod map_menu_widgets;
 mod map_mobs;
 mod map_sidebar;
 mod map_source;
 mod map_store;
+mod map_waypoints;
 mod net_draw;
 mod net_players;
 mod peek;
@@ -170,6 +174,8 @@ pub struct Overlay {
     net_action: RefCell<Option<NetAction>>,
     net_focus: std::cell::Cell<bool>,
     map_sidebar_cmd: RefCell<Option<map_sidebar::MapCmd>>,
+    /// 大地图的右键菜单。
+    pub map_menu: map_menu::MenuState,
     /// 音效：每帧由窗口循环喂游戏状态。
     pub sfx: crate::sfx::Sfx,
 }
@@ -260,6 +266,8 @@ mod tests_g3;
 mod tests_hosted;
 #[cfg(test)]
 mod tests_life;
+#[cfg(test)]
+mod tests_map_menu;
 #[cfg(test)]
 mod tests_minimap;
 #[cfg(test)]

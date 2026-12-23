@@ -52,6 +52,7 @@ impl Play {
             self.handle_death_action(action);
         }
         self.overlay.apply_map_sidebar_cmd();
+        self.finish_map_menu();
         if let Some(action) = self.overlay.take_net_action() {
             self.handle_net_action(action);
         }
