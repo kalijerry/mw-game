@@ -4,6 +4,7 @@
 //! 这样两边收到的输入一样。两种宿主本来就故意不同的地方，写在脚本旁边。
 mod factory_scripts;
 mod far;
+mod faraway;
 mod observe;
 mod scripts;
 mod side;

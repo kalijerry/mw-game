@@ -66,3 +66,39 @@ fn walking_digging_and_picking_up_at_every_distance() {
     let places: Vec<_> = far.iter().flat_map(|&d| [(d, -d), (-d, d)]).collect();
     same_at(&places, scripts::digging_a_block_collects_it);
 }
+
+/// 放一只箱子、存进石头、走开几步再退出；重开后人、方块、箱子和背包都要和退出时一样。
+fn leave_and_come_back(x: Coord, z: Coord) -> Seen {
+    let tmp = tempfile::tempdir().unwrap();
+    let dir = world(tmp.path(), "world");
+    let mut side = Side::hosted_at(dir.clone(), [x, HEIGHT, z]);
+    window_scripts::a_chest_takes_and_gives_back(&mut side);
+    side.close_box();
+    side.seen.clear();
+    look(&mut side);
+    let before = std::mem::take(&mut side.seen);
+    let mut side = side.reopen(&dir);
+    look(&mut side);
+    let after = std::mem::take(&mut side.seen);
+    assert_eq!(after, before, "({x}, {z}) 左是重开后，右是退出前");
+    after
+}
+
+fn look(side: &mut Side) {
+    side.see_eye("眼睛");
+    side.see_block("脚下", [0, -1, 0]);
+    side.see_block("箱子", [0, 0, -1]);
+    side.see_bag();
+    side.aim(window_scripts::FRONT);
+    side.open_box();
+    side.see_box("箱子里");
+    side.close_box();
+}
+
+#[test]
+fn leaving_and_coming_back_keeps_everything() {
+    let near = leave_and_come_back(0, 0);
+    for (x, z) in [(PAST_32_BITS, -PAST_32_BITS), (EDGE, -EDGE), (-EDGE, EDGE)] {
+        assert_eq!(leave_and_come_back(x, z), near, "左是 ({x}, {z})，右是原点");
+    }
+}

@@ -19,7 +19,7 @@ pub struct Side {
     pub(crate) items: Arc<ItemRegistry>,
     pub(crate) inv: PlayerInv,
     pub(crate) net: Option<Headless>,
-    eye: DVec3,
+    pub(crate) eye: DVec3,
     /// 打开着的箱子或熔炉。
     pub(crate) boxed: Option<BlockPos>,
     /// 这次右键要开的箱子或熔炉。
@@ -28,7 +28,7 @@ pub struct Side {
     opened: Option<BlockPos>,
     walking: bool,
     /// 出生点脚下那块地面上方的一格，场地按它定位。
-    origin: [Coord; 3],
+    pub(crate) origin: [Coord; 3],
     pub seen: Seen,
     /// 见过的最低生命：回血快慢跟游戏时间走，两边不一样。
     pub(crate) lowest: u32,
@@ -48,35 +48,6 @@ impl Side {
         Self::ready(game, Some(net), origin)
     }
 
-    /// 进程内服务，场地搭在 `at`。人先以创造模式传送过去，边掉边铺好落脚处，再传送回来站稳。
-    pub fn hosted_at(dir: PathBuf, at: [Coord; 3]) -> Self {
-        let (net, game) = Headless::open(&dir, crate::cfg(), true).unwrap();
-        let mut side = Self::new(game, Some(net), at);
-        side.until("进服", |s| s.game.remote_ready());
-        side.order("/gamemode creative").unwrap();
-        let [x, y, z] = at;
-        let go = format!("/tp {x} {y} {z}");
-        let floor = format!("/setblock {x} {} {z} base:stone", y - 1);
-        // 刚进服时服务端还没收到第一次位置上报，不认得人在哪。
-        side.until("传送", |s| s.order(&go).is_ok());
-        side.order(&floor).unwrap();
-        side.order(&go).unwrap();
-        side.prepare();
-        side.order("/gamemode survival").unwrap();
-        side.lowest = u32::MAX;
-        side
-    }
-
-    /// 发一条指令，等到回执；没成功时返回原因。
-    fn order(&mut self, line: &str) -> Result<(), String> {
-        let net = self.net.as_mut().unwrap();
-        net.replies.clear();
-        net.server_command(line.to_owned());
-        self.until(line, |s| !s.net.as_ref().unwrap().replies.is_empty());
-        let (ok, message) = self.net.as_ref().unwrap().replies[0].clone();
-        ok.then_some(()).ok_or(message)
-    }
-
     /// 等人落稳，再在脚边搭一块 5×5 的石头台面，上面三层清空。
     fn ready(game: VoxelGame, net: Option<Headless>, origin: [Coord; 3]) -> Self {
         let mut side = Self::new(game, net, origin);
@@ -84,7 +55,7 @@ impl Side {
         side
     }
 
-    fn new(game: VoxelGame, net: Option<Headless>, origin: [Coord; 3]) -> Self {
+    pub(crate) fn new(game: VoxelGame, net: Option<Headless>, origin: [Coord; 3]) -> Self {
         let items = game.shared_catalog().0;
         let mut inv = PlayerInv::new();
         inv.sync(&items);
@@ -104,7 +75,7 @@ impl Side {
         }
     }
 
-    fn prepare(&mut self) {
+    pub(crate) fn prepare(&mut self) {
         let side = self;
         side.until("区块到齐", |s| {
             (-2..=2).all(|dx| {
@@ -315,13 +286,6 @@ impl Side {
             });
         }
         self.settle();
-    }
-
-    pub fn count(&self, key: &str) -> u32 {
-        let item = self.items.id(key).expect(key);
-        let slots = self.inv.inv.slots().iter().chain(self.inv.pack.slots());
-        let held = slots.flatten().filter(|s| s.item == item);
-        held.map(|s| s.count).sum()
     }
 }
 

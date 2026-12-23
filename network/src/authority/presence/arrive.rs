@@ -11,7 +11,7 @@ use std::collections::BTreeSet;
 const HALF_WIDTH: f64 = 0.3;
 
 /// 站在 `feet` 时身体连同脚下、头顶一格压到的区块。站在区块交界上时最多横跨四列。
-fn body_chunks(feet: [f64; 3]) -> BTreeSet<ChunkPos> {
+pub(in crate::authority) fn body_chunks(feet: [f64; 3]) -> BTreeSet<ChunkPos> {
     let [x, y, z] = feet;
     let cell = |v: f64| v.floor() as Coord;
     let mut out = BTreeSet::new();
