@@ -167,7 +167,13 @@ fn label(p: &Painter, view: &MapView, at: Pos2, text: &str) {
     let at = at + egui::vec2(0., HEAD / 2. + 1.);
     let font = FontId::proportional(NAME_SIZE);
     let shadow = at + egui::vec2(1., 1.);
-    p.text(shadow, Align2::CENTER_TOP, text, font.clone(), Color32::BLACK);
+    p.text(
+        shadow,
+        Align2::CENTER_TOP,
+        text,
+        font.clone(),
+        Color32::BLACK,
+    );
     p.text(at, Align2::CENTER_TOP, text, font, Color32::WHITE);
 }
 
