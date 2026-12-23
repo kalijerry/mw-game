@@ -22,10 +22,13 @@ fn silvered(light: vec3<f32>) -> vec3<f32> {
     return mix(light, plain, 0.8 * misty());
 }
 
+// 太阳被薄云遮散几成。
+fn veiled_sun() -> f32 { return day.cloud.w * day.haze.w; }
+
 // 主光圆盘折合成的坡度方差：圆盘越大，碎光越散。
 fn light_spread() -> f32 {
     let wide = select(day.moon.w, day.sun.w, day.haze.w > 0.5);
-    return wide * wide / 16. + VEILED * misty() + CLOUDED * day.cloud.w * day.haze.w;
+    return wide * wide / 16. + VEILED * misty() + CLOUDED * veiled_sun();
 }
 
 // 日月光路横着收窄多少，近处和天边。横向的偏差按这么多倍算；照实算太宽，往天边也收得不明显。
@@ -75,8 +78,8 @@ fn facet(s: Slope, p: vec2<f32>, size: f32, v: vec3<f32>, l: vec3<f32>, spread: 
 
 // 宽 `width` 的一块水面。取相邻两种大小的格子按远近过渡，走近时闪点不会突然换一批。
 fn glints(s: Slope, p: vec2<f32>, width: f32, v: vec3<f32>, l: vec3<f32>, spread: f32) -> f32 {
-    // 日光被雾散开后哪个小波面都亮，没有单个的闪点，再一格格画就只剩格子的花纹，所以按平均算。
-    let mist = smoothstep(0., 0.6, misty());
+    // 日光被雾或云散开后哪个小波面都亮，没有单个的闪点，再一格格画就只剩格子的花纹，所以按平均算。
+    let mist = max(smoothstep(0., 0.6, misty()), smoothstep(0., 0.5, veiled_sun()));
     var even = 0.;
     if mist > 0. { even = glitter(s, v, l, spread); }
     if mist >= 1. { return even; }
