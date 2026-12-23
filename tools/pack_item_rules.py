@@ -22,6 +22,8 @@ pcb_masked | plate wood
 pcb_mounted | plate violet
 pcb_soldered | plate steel
 pcb_chipped | plate glow
+furnace_burden | dust amber
+hot_slab | plaque amber ~heat
 body_frame | plaque slate
 body_wet | plaque water
 body_painted | plaque amber

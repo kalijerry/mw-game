@@ -1001,6 +1001,8 @@
   {"id": "base:body_frame", "kind": "item", "fields": {"role": "component"}},
   {"id": "base:body_wet", "kind": "item", "fields": {"role": "component"}},
   {"id": "base:body_painted", "kind": "item", "fields": {"role": "component"}},
+  {"id": "base:furnace_burden", "kind": "item", "fields": {"role": "component"}},
+  {"id": "base:hot_slab", "kind": "item", "fields": {"role": "component"}},
   {"id": "base:plant_terminal_pcb", "kind": "block", "fields": {"role": "terminal", "hall": "pcb"}},
   {"id": "base:pcb_foil_mill_t4", "kind": "block", "tier": 4, "fields": {"role": "hall_device", "makes": "base:copper_foil"}},
   {"id": "base:pcb_press_t4", "kind": "block", "tier": 4, "fields": {"role": "hall_device", "makes": "base:pcb_laminate"}},

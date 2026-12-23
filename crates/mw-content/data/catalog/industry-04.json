@@ -674,6 +674,42 @@
   {
    "file": "content-plants",
    "section": "20",
+   "listed_as": "base:furnace_burden",
+   "ids": [
+    "base:furnace_burden"
+   ],
+   "name": "高炉炉料",
+   "kind": "item",
+   "class": "component",
+   "tier": null,
+   "role": "按比例配好的矿和焦，从高炉顶上加进去",
+   "origin": "circuits",
+   "phase": "first",
+   "existing": [
+    "base:furnace_burden"
+   ]
+  },
+  {
+   "file": "content-plants",
+   "section": "20",
+   "listed_as": "base:hot_slab",
+   "ids": [
+    "base:hot_slab"
+   ],
+   "name": "红热板坯",
+   "kind": "item",
+   "class": "component",
+   "tier": null,
+   "role": "连铸机拉出来、还没切断的板坯",
+   "origin": "circuits",
+   "phase": "first",
+   "existing": [
+    "base:hot_slab"
+   ]
+  },
+  {
+   "file": "content-plants",
+   "section": "21",
    "listed_as": "base:plant_terminal_pcb",
    "ids": [
     "base:plant_terminal_pcb"
@@ -691,7 +727,7 @@
   },
   {
    "file": "content-plants",
-   "section": "20",
+   "section": "21",
    "listed_as": "base:pcb_foil_mill_t4",
    "ids": [
     "base:pcb_foil_mill_t4"
@@ -709,7 +745,7 @@
   },
   {
    "file": "content-plants",
-   "section": "20",
+   "section": "21",
    "listed_as": "base:pcb_press_t4",
    "ids": [
     "base:pcb_press_t4"
@@ -727,7 +763,7 @@
   },
   {
    "file": "content-plants",
-   "section": "20",
+   "section": "21",
    "listed_as": "base:pcb_drill_t4",
    "ids": [
     "base:pcb_drill_t4"
@@ -745,7 +781,7 @@
   },
   {
    "file": "content-plants",
-   "section": "20",
+   "section": "21",
    "listed_as": "base:pcb_etcher_t4",
    "ids": [
     "base:pcb_etcher_t4"
@@ -763,7 +799,7 @@
   },
   {
    "file": "content-plants",
-   "section": "20",
+   "section": "21",
    "listed_as": "base:pcb_printer_t4",
    "ids": [
     "base:pcb_printer_t4"
@@ -781,7 +817,7 @@
   },
   {
    "file": "content-plants",
-   "section": "20",
+   "section": "21",
    "listed_as": "base:pcb_mounter_t4",
    "ids": [
     "base:pcb_mounter_t4"
@@ -799,7 +835,7 @@
   },
   {
    "file": "content-plants",
-   "section": "20",
+   "section": "21",
    "listed_as": "base:pcb_reflow_t4",
    "ids": [
     "base:pcb_reflow_t4"
@@ -817,7 +853,7 @@
   },
   {
    "file": "content-plants",
-   "section": "20",
+   "section": "21",
    "listed_as": "base:pcb_tester_t4",
    "ids": [
     "base:pcb_tester_t4"
@@ -835,7 +871,7 @@
   },
   {
    "file": "content-plants",
-   "section": "20",
+   "section": "21",
    "listed_as": "base:pcb_mounter_t5",
    "ids": [
     "base:pcb_mounter_t5"
@@ -853,7 +889,7 @@
   },
   {
    "file": "content-plants",
-   "section": "20",
+   "section": "21",
    "listed_as": "base:pcb_tester_t5",
    "ids": [
     "base:pcb_tester_t5"
@@ -871,7 +907,7 @@
   },
   {
    "file": "content-plants",
-   "section": "20",
+   "section": "21",
    "listed_as": "base:pcb_laminate",
    "ids": [
     "base:pcb_laminate"
@@ -889,7 +925,7 @@
   },
   {
    "file": "content-plants",
-   "section": "20",
+   "section": "21",
    "listed_as": "base:pcb_drilled",
    "ids": [
     "base:pcb_drilled"
@@ -907,7 +943,7 @@
   },
   {
    "file": "content-plants",
-   "section": "20",
+   "section": "21",
    "listed_as": "base:pcb_etched",
    "ids": [
     "base:pcb_etched"
@@ -925,7 +961,7 @@
   },
   {
    "file": "content-plants",
-   "section": "20",
+   "section": "21",
    "listed_as": "base:pcb_masked",
    "ids": [
     "base:pcb_masked"
@@ -943,7 +979,7 @@
   },
   {
    "file": "content-plants",
-   "section": "20",
+   "section": "21",
    "listed_as": "base:pcb_mounted",
    "ids": [
     "base:pcb_mounted"
@@ -961,7 +997,7 @@
   },
   {
    "file": "content-plants",
-   "section": "20",
+   "section": "21",
    "listed_as": "base:pcb_soldered",
    "ids": [
     "base:pcb_soldered"
@@ -979,7 +1015,7 @@
   },
   {
    "file": "content-plants",
-   "section": "20",
+   "section": "21",
    "listed_as": "base:pcb_chipped",
    "ids": [
     "base:pcb_chipped"
