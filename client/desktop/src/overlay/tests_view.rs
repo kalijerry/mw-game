@@ -39,10 +39,11 @@ fn f3_combos_do_not_toggle_the_panel() {
     o.key(Key::F3, None, false, true);
     o.key(Key::KeyG, None, false, true);
     o.key(Key::KeyB, None, false, true);
+    o.key(Key::KeyM, None, false, true);
     o.key(Key::F6, None, false, true);
     o.key_up(Key::F3);
     assert!(!o.debug);
-    assert!(o.show_chunks && o.show_hitbox && o.debug_brief);
+    assert!(o.show_chunks && o.show_hitbox && o.show_centers && o.debug_brief);
     assert!(!o.probe_panel, "F3+F6 不再开探针面板");
 }
 
@@ -51,7 +52,7 @@ fn g_and_b_do_nothing_without_f3() {
     let (mut o, _g, _u) = rig();
     o.key(Key::KeyG, None, false, true);
     o.key(Key::KeyB, None, false, true);
-    assert!(!o.show_chunks && !o.show_hitbox);
+    assert!(!o.show_chunks && !o.show_hitbox && !o.show_centers);
 }
 
 #[test]

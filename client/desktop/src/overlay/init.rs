@@ -39,6 +39,7 @@ impl Overlay {
             view: mw_player::ViewMode::First,
             show_chunks: false,
             show_hitbox: false,
+            show_centers: false,
             debug_brief: false,
             f3_down: false,
             f3_combo: false,

@@ -41,6 +41,11 @@ impl SpaceAim {
 }
 
 impl SpaceHost {
+    /// 当前瞄准的附着空间编号（若有）。
+    pub(in crate::spaces) fn target_key(&self) -> Option<SpaceKey> {
+        self.target.map(|t| t.key)
+    }
+
     /// 记下玩家在空间 `key` 里瞄准了什么，坐标是格子的。
     pub(super) fn note_aim(&mut self, key: SpaceKey, out: &FrameOutput) {
         self.target = out.target.map(|hit| Target {

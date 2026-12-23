@@ -1,6 +1,7 @@
 //! `SiteStage` 站点命中分发与空区块路网/微点栅格化辅助。
 
 use crate::cache::SiteCache;
+use crate::canopy::{clear_canopy_for_site, clear_canopy_in_chunk};
 use crate::compile::{ChunkOp, CompiledSite};
 use crate::dungeons::{build_dungeon_output, dungeon_age_profile, DungeonArchetype};
 use crate::foundation::footprint_relief;
@@ -70,6 +71,9 @@ pub(crate) fn try_apply_special_site(
     cache: &SiteCache,
     chunk: &mut dyn ChunkAccess,
 ) -> bool {
+    if let Some(clear) = clear_canopy_for_site(site) {
+        clear_canopy_in_chunk(ctx, &clear, chunk);
+    }
     let (ox, oy, oz) = chunk.origin();
     let in_chunk = |w: [i64; 3]| {
         (ox..ox + SIZE).contains(&w[0])

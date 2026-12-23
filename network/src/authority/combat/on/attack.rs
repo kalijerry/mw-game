@@ -4,6 +4,7 @@
 //! 命中本身只改战斗状态与生物台账，不进交接日志，状态随安全边界落盘；有骨头入包时按玩家域差量落日志。
 
 use crate::authority::command::{AuthorityCommand, CommandReceipt};
+use crate::authority::death_scatter::table_index;
 use crate::authority::handoff::Ledger;
 use crate::authority::state::AuthorityState;
 use anyhow::{anyhow, bail, Context, Result};
@@ -151,8 +152,9 @@ pub(in crate::authority) fn run(
         mw_mod_combat::host::Swing::new(false, bonus),
     );
     let kills = draft.view().kills;
-    // 骨头放不下就丢，不让满包的玩家打不死怪。创造模式与单机一样照掉。
+    // 战利品放不下就落在怪倒下的地方，不让满包的玩家打不死怪。
     let mut eco_draft = None;
+    let mut spill = Vec::new();
     let loot = match strike {
         Strike::Void => bail!("attack had no effect"),
         Strike::Immune => bail!("target is invulnerable"),
@@ -195,11 +197,20 @@ pub(in crate::authority) fn run(
                     eco_draft = bag.map(|(ledger, _)| ledger);
                     Some(stage)
                 }
-                // 放不下就丢，不让满包的玩家打不死怪；震荡粉或战利品放不下时，仍发放击杀历练。
-                Err(_) => player_stage(&snap, player, gives.clone())
-                    .or_else(|_| player_stage(&snap, player, gives[..2].to_vec()))
-                    .or_else(|_| player_stage(&snap, player, vec![Op::AwardXp { amount: kill_xp }]))
-                    .ok(),
+                // 整批放不下：逐样入包，进不去的落地；历练照发。精英奖励袋这次不开。
+                Err(_) => {
+                    let mut fit = Vec::new();
+                    for op in gives {
+                        let mut tried = fit.clone();
+                        tried.push(op.clone());
+                        if player_stage(&snap, player, tried).is_ok() {
+                            fit.push(op);
+                        } else if let Op::Give { key, count } = op {
+                            spill.push((key, count));
+                        }
+                    }
+                    player_stage(&snap, player, fit).ok()
+                }
             }
         }
     };
@@ -230,6 +241,12 @@ pub(in crate::authority) fn run(
     }
     if let (Some(eco), Some(ledger)) = (st.economy.as_mut(), eco_draft) {
         eco.host = ledger;
+    }
+    let at = mob.pos_mm.map(|v| v.div_euclid(1_000));
+    for (key, count) in spill {
+        if let Some(item) = table_index(st, &key).filter(|_| count > 0) {
+            st.land_spoil(at, item, count)?;
+        }
     }
     if matches!(strike, Strike::Killed { .. }) {
         st.wildlife.kill(actor_id);

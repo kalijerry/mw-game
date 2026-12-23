@@ -6,13 +6,11 @@ mod lab;
 mod nav;
 
 use crate::action::UiAction;
-use crate::draw::Rect;
 use crate::input::{is_left_press, Button, Key, UiEvent};
 use crate::keys_page::KeysPage;
 use crate::pad_binds_page::PadBindsPage;
 use crate::settings::Settings;
 use crate::settings_page::{Outcome, SettingsPage};
-use crate::theme::PAD;
 use crate::ui_audio::UiSound;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -48,6 +46,8 @@ pub struct Menu {
     pad_binds: PadBindsPage,
     /// 实验项；为空时主菜单没有实验功能入口。
     pub lab: Vec<LabRow>,
+    touch: bool,
+    scale: f32,
     sounds: Vec<UiSound>,
 }
 
@@ -71,6 +71,8 @@ impl Menu {
             },
             pad_binds: PadBindsPage::default(),
             lab: Vec::new(),
+            touch: false,
+            scale: 1.0,
             sounds: Vec::new(),
         }
     }
@@ -107,32 +109,6 @@ impl Menu {
     fn open_page(&mut self, page: Page) {
         self.page = page;
         self.main_focus = None;
-    }
-
-    fn column(&self, rows: usize) -> Rect {
-        let w = WIDTH.min((self.size.0 - 16.0).max(180.0));
-        let h = rows as f32 * (ROW + GAP) + 44.0;
-        Rect::new(
-            ((self.size.0 - w) / 2.0).floor().max(0.0),
-            ((self.size.1 - h) / 2.0).floor().max(0.0),
-            w,
-            h,
-        )
-    }
-
-    fn row(&self, rows: usize, i: usize) -> Rect {
-        let c = self.column(rows);
-        Rect::new(
-            c.x + PAD,
-            c.y + 34.0 + i as f32 * (ROW + GAP),
-            c.w - 2.0 * PAD,
-            ROW,
-        )
-    }
-
-    /// 设置页最后一行是“返回”。
-    fn hit_row(&self, rows: usize) -> Option<usize> {
-        (0..rows).find(|&i| self.row(rows, i).contains(self.pointer.0, self.pointer.1))
     }
 
     fn settings_event(&mut self, ev: &UiEvent) -> Vec<UiAction> {
@@ -277,3 +253,6 @@ impl Menu {
         }
     }
 }
+
+#[cfg(test)]
+mod tests;
