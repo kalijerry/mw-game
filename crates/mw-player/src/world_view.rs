@@ -120,6 +120,11 @@ impl<W: BlockAccess, R: BlockRegistry> VoxelView for WorldView<'_, W, R> {
         Some(boxes.into_iter().map(local).collect())
     }
 
+    fn climb_boxes(&self, c: IVec3) -> Vec<Aabb> {
+        let boxes = mw_world::hull::climb_boxes(self.world, self.registry, pos(c));
+        boxes.into_iter().map(local).collect()
+    }
+
     fn climbable(&self, c: IVec3) -> bool {
         self.world.block(pos(c)).is_some_and(|id| {
             self.registry

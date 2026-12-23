@@ -1,8 +1,6 @@
 """Full-size machines of the refinery, one block to the metre: the two distillation columns,
 the cracker, the reformer, the polymer reactor and the flare. Anything that moves is posed from game time."""
-import math
-
-from pack_rig_kit import box, curve, drum, group, lamp, puffs, rig, spin, swell
+from pack_rig_kit import box, curve, drum, group, ladder, lamp, puffs, rig, ring_rail, spin, swell
 from pack_rigs_chip import RUN, cabinet, console
 
 
@@ -15,21 +13,13 @@ def column(cx, cz, r, y0, y1, tex="bright", sides=24):
     return out
 
 
-def deck(cx, cz, r, y):
-    """A round gallery with its rail."""
-    at = (cx, 0, cz)
-    out = [drum("y", at, r + 11, (y, y + 2), "gray", hollow=r, sides=24),
-           drum("y", at, r + 11, (y + 15, y + 16.4), "lamp_amber", hollow=r + 9.6, sides=24)]
-    for n in range(8):
-        a = math.tau * (n + .5) / 8
-        x, z = cx + math.cos(a) * (r + 10), cz + math.sin(a) * (r + 10)
-        out.append(box(x - .6, y + 2, z - .6, x + .6, y + 15, z + .6, "gray"))
-    return out
+WIDE = 18  # how far a gallery stands out from the shell
 
 
-def ladder(x, z, y0, y1):
-    return [box(x, y0, z, x + 1.4, y1, z + 1.4, "steel"), box(x + 12, y0, z, x + 13.4, y1, z + 1.4, "steel"),
-            *[box(x + 1.4, y, z, x + 12, y + 1.2, z + 1.4, "bright") for y in range(int(y0) + 6, int(y1), 8)]]
+def deck(cx, cz, r, y, gates=(270,), wide=WIDE):
+    """A round gallery, its rail open at the `gates`. Narrower than `WIDE` nobody can walk it."""
+    return [drum("y", (cx, 0, cz), r + wide, (y, y + 2), "gray", hollow=r, sides=24),
+            *ring_rail(cx, cz, r + wide - 1.2, y + 2, gates=gates)]
 
 
 def base(w, d):
@@ -70,7 +60,7 @@ def cracker():
     for x, z, r, y0, y1 in ((38, 64, 26, 70, 196), (90, 68, 24, 34, 140)):
         solids += column(x, z, r, y0, y1, "bright" if x < 64 else "steel_rivet")
         solids += [box(x + s * (r - 8) - 3, 4.6, z + t * (r - 8) - 3, x + s * (r - 8) + 3, y0, z + t * (r - 8) + 3, "gray") for s in (-1, 1) for t in (-1, 1)]
-        solids += deck(x, z, r, y1 - 20)
+        solids += deck(x, z, r, y1 - 20, wide=11)
     solids += [  # riser, standpipe and flue
         drum("y", (38, 0, 64), 7, (4.6, 70), "copper", sides=12), box(34, 82, 60, 96, 90, 68, "copper"), box(38, 128, 62, 96, 136, 70, "graphite"),
         drum("y", (90, 0, 68), 9, (147, 224), "gray", "graphite", sides=16), box(32, 203, 60, 40, 216, 68, "steel"), box(32, 208, 60, 110, 216, 68, "steel"),
@@ -100,11 +90,11 @@ def polymerizer():
     """A jacketed reactor on legs, stirred from the top, pellets running out underneath. 7 x 11 x 7."""
     solids = [*base(7, 7), *column(52, 60, 30, 48, 138), drum("y", (52, 0, 60), 32, (60, 112), "green_rivet", hollow=29, sides=24),
               *[box(x, 4.6, z, x + 7, 66, z + 7, "gray") for x in (18, 79) for z in (26, 87)], drum("y", (52, 0, 60), 12, (24, 48), "steel", sides=14),
-              *deck(52, 60, 30, 112), *ladder(46, 12, 4.6, 112),
-              # pellet silo and the bagging end
-              drum("y", (94, 0, 88), 16, (40, 120), "bright", "steel", sides=18), drum("y", (94, 0, 88), 8, (20, 40), "steel", sides=14),
-              box(90, 4.6, 72, 98, 20, 76, "gray"), box(52, 24, 56, 98, 30, 62, "steel"), box(91, 120, 58, 97, 126, 90, "copper"), box(52, 145, 57, 97, 151, 63, "copper"),
-              box(91, 120, 58, 97, 151, 64, "copper"), *cabinet(4, 4.6, 92, 40, 34, 108), *console(70, 26, 4), box(68, 4.6, 4, 84, 22, 10, "gray")]
+              *deck(52, 60, 30, 112), *ladder(45.3, 8, 4.6, 114), box(43, 112, 9.4, 61, 114, 14, "gray"),
+              # pellet silo and the bagging end, all of it lower than the gallery
+              drum("y", (94, 0, 88), 16, (40, 100), "bright", "steel", sides=18), drum("y", (94, 0, 88), 8, (20, 40), "steel", sides=14),
+              box(90, 4.6, 72, 98, 20, 76, "gray"), box(52, 24, 56, 98, 30, 62, "steel"), box(102, 102, 57, 108, 108, 92, "copper"), box(52, 145, 57, 108, 151, 63, "copper"),
+              box(102, 102, 57, 108, 151, 63, "copper"), box(96, 98, 84, 108, 108, 92, "copper"), *cabinet(4, 4.6, 92, 40, 34, 108), *console(70, 26, 4), box(68, 4.6, 4, 84, 22, 10, "gray")]
     stir = group([drum("y", (52, 0, 60), 4, (145, 170), "steel", sides=12), box(34, 162, 57, 70, 166, 63, "lamp_amber")], spin("y", (52, 0, 60), 2.5), when=RUN)
     motor = group([drum("y", (52, 0, 60), 9, (170, 176), "graphite", "cyan", sides=14)])
     pellets = group([box(64 + 6 * k, 30, 57, 67 + 6 * k, 33, 61, "white") for k in range(5)],
