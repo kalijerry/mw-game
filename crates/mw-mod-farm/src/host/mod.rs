@@ -15,6 +15,8 @@ mod rules_actions;
 mod rules_plants;
 mod sapling;
 mod save;
+mod save_extras;
+mod scoop;
 #[cfg(test)]
 mod sim_tests;
 mod site;
@@ -45,6 +47,8 @@ pub use sapling::{
     SAPLING_STAGES,
 };
 pub use save::{decode, encode, WaterCache};
+pub use save_extras::Extras;
+pub use scoop::{HIVE_SCOOP, SCOOP_DRONES};
 pub use site::{block_of, pos_of, rain_window, SharedSite};
 pub use sticks::{seed_data, seed_traits, TRAITS_KEY};
 pub use water::{sample_water, source_changed, water_changes, Grid, Water, WaterChanges, DRY};
