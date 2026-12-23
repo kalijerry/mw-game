@@ -34,7 +34,7 @@ const DEW_SHINE = 2.2;
 // 叶尖上的水膜映出的那道白光有多亮，以及水膜起伏的坡度。
 const DEW_GLEAM = 14.;
 const DEW_ROLL = 0.2;
-const GLEAM_MOST = 4.;
+const GLEAM_MOST = 2.6;
 // 阴沉沉的白天，露天处的灯显得亮出这么多倍：眼睛适应了四周的暗，按真实比例画灯像没点着。
 const LAMP_IN_GLOOM = 6.;
 // 晨霭里背阴处的光乘上它：偏冷，雾气四面散来的光也让暗处更亮。
@@ -146,19 +146,20 @@ fn slope_bounce(p: vec3<f32>, face: vec3<f32>, sky: f32) -> vec3<f32> {
     var ao = mix(shape.z, sqrt(shape.z), traced.a);
     if lit.w <= 0. { ao = min(ao, contact(to, v, face, ahead, at.xy)); }
     let canopy = canopied(skin);
-    if canopy > 0. { ao = mix(ao, max(ao, CANOPY_LEAST) * clumped(to) * crowned(face, to), canopy); }
+    if canopy > 0. { ao = mix(ao, max(ao, CANOPY_LEAST) * clumped(to), canopy); }
     let lamps = near_lamps(skin, v, to, face, lit.y, at.xy);
     // 倒影里的屋子按全部灯光算，照到面上的扣掉逐盏算过的那部分。
     // 光追按面的朝向给出天光，凹凸的那点差别按天空的明暗补上。
     let sky = sky_on(skin.n);
     let tilt = clamp(bright_of(sky) / max(bright_of(sky_on(face)), 1e-4), 0.5, 1.5);
     let from_sky = sky * lit.x * lit.x * (1. - traced.a) + traced.rgb * tilt;
-    let lit_room = surrounding(skin.n, vec4(0., lit.yzw), ao) + from_sky * ao;
+    let crown = mix(1., crowned(face, to), canopy);
+    let lit_room = surrounding(skin.n, vec4(0., lit.yzw), ao) + from_sky * (ao * crown);
     // 晨霭里直射光是金的，背阴处只剩蓝天照着，偏冷；两边一冷一暖，影子才看得出来。
     let dawn = smoothstep(0.0010, 0.0035, day.haze.x) * day.haze.w * (1. - day.cloud.w) * (1. - day.haze.z) * smoothstep(0.2, 0.4, g.sun.y);
     let room = lit_room * mix(vec3(1.), SHADE_BLUE, dawn) * mix(vec3(1.), RUDDY_SHADE, burning()) * mix(vec3(1.), GOLD_SHADE, golden())
         + slope_bounce(world, face, lit.x) * ao
-        + max(leaked_in(skin.albedo, lit.x) - from_sky, vec3(0.)) * (canopy * ao);
+        + max(leaked_in(skin.albedo, lit.x) - from_sky, vec3(0.)) * (canopy * ao * crown);
     let around = room - (lamp_light(lit.y) - lamps.rest) * ao;
     var mirror = vec3(0.);
     soaked_ground = min(mat.w * 2., 1.) * smoothstep(0.7, 1., face.y) * (1. - turf);
@@ -185,7 +186,7 @@ fn slope_bounce(p: vec3<f32>, face: vec3<f32>, sky: f32) -> vec3<f32> {
         // 红花、白花、紫花照旧透亮。
         let grassy = smoothstep(0.85, 1., skin.albedo.g / max(max(skin.albedo.r, skin.albedo.b * 1.4), 1e-3));
         let hazy = day.cloud.w * under_clouds() * grassy * smoothstep(0., 0.2, lit.w);
-        c += direct * mix(vec3(1.), REED_RIM, hazy) * mix(vec3(1.), moonlit(direct), (1. - day.haze.w) * smoothstep(0., 0.2, lit.w));
+        c += direct * mix(vec3(1.), REED_RIM, hazy) * mix(vec3(1.), moonlit(direct), (1. - day.haze.w) * greenness(skin.albedo) * smoothstep(0., 0.2, lit.w));
         // 贴图上深一点的格子是叶子之间的缝，水少一点。只差一点：每格是同一张贴图，差多了反光带上全是重复的花纹。
         let tips = 0.86 + 0.24 * smoothstep(0.03, 0.13, bright_of(skin.albedo));
         // 水珠映的是云缝里那片天，比直射光白。
