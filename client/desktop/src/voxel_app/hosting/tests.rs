@@ -57,6 +57,9 @@ fn the_switch_is_for_new_worlds_and_old_ones_are_only_copied() {
     let tmp = tempfile::tempdir().unwrap();
     let dir = tmp.path().join("w");
     assert_eq!(route(None, true), Route::Classic);
+    // 试玩场景不交给本地宿主。
+    let trial = Path::new("data").join("trials").join("sky");
+    assert_eq!(route(Some(&trial), true), Route::Classic);
     assert_eq!(route(Some(&dir), false), Route::Classic);
     assert_eq!(route(Some(&dir), true), Route::Create(dir.clone()));
 
