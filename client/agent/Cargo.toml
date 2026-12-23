@@ -20,6 +20,7 @@ mw-items = { path = "../../crates/mw-items" }
 mw-net-glue = { path = "../glue", features = ["headless"] }
 mw-play = { path = "../play" }
 mw-player = { path = "../../crates/mw-player" }
+mw-playtest = { path = "../../crates/mw-playtest" }
 mw-scene.workspace = true
 mw-stream = { path = "../stream" }
 mw-telemetry = { path = "../../crates/mw-telemetry" }

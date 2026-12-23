@@ -203,10 +203,23 @@ impl Probe {
         kind: &str,
         control: bool,
     ) -> std::io::Result<Self> {
+        Self::start_with_profile(hub, port, dir, ext, kind, control, None)
+    }
+
+    /// 同 [`Self::start_with`]，并在 `endpoint.json` 中可选写入 `"profile"` 字段。
+    pub fn start_with_profile(
+        hub: Telemetry,
+        port: u16,
+        dir: &Path,
+        ext: Option<Arc<dyn Extension>>,
+        kind: &str,
+        control: bool,
+        profile: Option<&str>,
+    ) -> std::io::Result<Self> {
         let listener = TcpListener::bind((Ipv4Addr::LOCALHOST, port))?;
         listener.set_nonblocking(true)?;
         let addr = listener.local_addr()?;
-        let (file, token) = write_endpoint(dir, addr, kind, control)?;
+        let (file, token) = write_endpoint(dir, addr, kind, control, profile)?;
         let stop = Arc::new(AtomicBool::new(false));
         let flag = stop.clone();
         std::thread::Builder::new()
