@@ -415,6 +415,7 @@
       "model": "faces"
     },
     "base:archive_shelf": {
+      "emission": 0.35,
       "faces": {
         "all": "tech_timber_table_book_glow"
       },
@@ -2985,6 +2986,17 @@
         ]
       },
       "render": "cutout"
+    },
+    "base:breaker_bay": {
+      "emission": 0.35,
+      "faces": {
+        "down": "tech_hull_top",
+        "front": "tech_hull_machine_lines_crystal",
+        "side": "tech_hull_machine_lines_crystal",
+        "up": "tech_hull_top"
+      },
+      "model": "faces",
+      "rig": "breaker_bay"
     },
     "base:brew_cauldron": {
       "emission": 0.35,
@@ -8410,6 +8422,17 @@
       },
       "model": "faces"
     },
+    "base:cold_station": {
+      "emission": 0.35,
+      "faces": {
+        "down": "tech_hull_top",
+        "front": "tech_hull_machine_lines_crystal",
+        "side": "tech_hull_machine_lines_crystal",
+        "up": "tech_hull_top"
+      },
+      "model": "faces",
+      "rig": "cold_station"
+    },
     "base:collector_t1": {
       "emission": 0.35,
       "faces": {
@@ -9970,14 +9993,9 @@
       "model": "faces"
     },
     "base:crop_stick_double": {
-      "emission": 0.35,
-      "faces": {
-        "down": "tech_timber_top",
-        "front": "tech_timber_carved_cross_tools_tubegreen",
-        "side": "tech_timber_carved_cross_tools_tubegreen",
-        "up": "tech_timber_top"
-      },
-      "model": "faces"
+      "model": "cross",
+      "render": "cutout",
+      "texture": "crop_frame"
     },
     "base:crop_synth_t4": {
       "emission": 0.35,
@@ -11706,6 +11724,7 @@
       "model": "faces"
     },
     "base:disenchant_basin": {
+      "emission": 0.35,
       "faces": {
         "down": "deco_stone_brick",
         "side": "deco_stone_brick",
@@ -16231,6 +16250,7 @@
       "rig": "walking_furnace"
     },
     "base:fusion_forge": {
+      "emission": 0.35,
       "faces": {
         "down": "iron_block",
         "side": "iron_block",
@@ -16497,6 +16517,17 @@
         "level": 2
       },
       "model": "faces"
+    },
+    "base:gas_breakers": {
+      "emission": 0.35,
+      "faces": {
+        "down": "tech_hull_top",
+        "front": "tech_hull_machine_lines_crystal",
+        "side": "tech_hull_machine_lines_crystal",
+        "up": "tech_hull_top"
+      },
+      "model": "faces",
+      "rig": "gas_breakers"
     },
     "base:gas_generator_t1": {
       "emission": 0.35,
@@ -18794,6 +18825,7 @@
       "model": "faces"
     },
     "base:inscription_table": {
+      "emission": 0.35,
       "faces": {
         "down": "planks",
         "side": "planks",
@@ -46308,7 +46340,7 @@
         "up": "tech_hull_top_t5"
       },
       "model": "faces",
-      "rig": "switchyard_bay"
+      "rig": "yard_transformer"
     },
     "base:transformer_t6": {
       "emission": 0.35,
@@ -46319,7 +46351,7 @@
         "up": "tech_hull_top_t6"
       },
       "model": "faces",
-      "rig": "gas_station"
+      "rig": "gas_core"
     },
     "base:transformer_t7": {
       "emission": 0.35,
