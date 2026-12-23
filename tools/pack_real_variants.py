@@ -5,6 +5,7 @@ from pathlib import Path
 import numpy as np
 from PIL import Image
 
+import pack_real_cover as cover
 import pack_real_green as green
 import pack_real_ground as ground
 import pack_real_land as land
@@ -14,6 +15,8 @@ from pack_real_kit import fbm, image
 TREES = ("pine", "maple", "redwood", "giant", "palm", "citrus", "fruit", "nut", "resin", "frost", "steam")
 LEAVES = TREES + ("golden", "rain", "violet")
 NEEDLES = ("pine", "redwood", "palm", "frost", "resin")
+SWARDS = ("fresh_sward", "lush_sward", "deep_sward", "straw_sward")
+TALL = ("tall_fresh_sward", "tall_deep_sward", "tall_straw_sward")
 SOILS = ("soil_humus", "soil_bog", "silt", "topsoil_loam")
 ROCKS = {"limestone": 811, "basalt": 821, "deep_stone": 831, "cooled_basalt": 841, "bedrock": 851}
 EVEN = {"permafrost": (12, 0.16, 0.12), "snow": (6, 0.04, 0.3), "clay": (7, 0.08, 0.12), "terracotta": (8, 0.08, 0.1), "concrete": (10, 0.1, 0.14)}
@@ -102,9 +105,21 @@ def biomes(classic):
     return out
 
 
+def plants(classic):
+    """Cover sheets of every family, the two-block tufts and the flower spikes."""
+    short, high = green.tufts(), cover.tall()
+    out = {name: toned(short, mean(classic, name)) for name in SWARDS}
+    out.update({name: toned(high, mean(classic, name)) for name in TALL})
+    out["tall_sward"] = high
+    out["lavender_sward"] = cover.spikes((150, 112, 226))
+    out["coral_sward"] = cover.spikes((242, 136, 118), 691)
+    return out
+
+
 def tiles(classic):
     classic = Path(classic)
     out = trees(classic)
+    out.update(plants(classic))
     out.update(earth(classic))
     out.update(biomes(classic))
     return out
