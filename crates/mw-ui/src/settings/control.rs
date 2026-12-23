@@ -7,13 +7,6 @@ use super::{
 };
 use crate::keybinds::accessibility::HoldMode;
 
-fn flip_hold(mode: &mut HoldMode) {
-    *mode = match *mode {
-        HoldMode::Hold => HoldMode::Toggle,
-        HoldMode::Toggle => HoldMode::Hold,
-    };
-}
-
 pub(super) fn audio_channel(f: Field) -> Option<SoundChannel> {
     match f {
         Field::AudioMusic => Some(SoundChannel::Music),
@@ -92,6 +85,8 @@ impl Settings {
                 | Field::InvertMouseY
                 | Field::VehicleTilt
                 | Field::BlastShake
+                | Field::Comfort
+                | Field::SprintFov
                 | Field::InvertPadY
                 | Field::ToggleAttack
                 | Field::ToggleUse
@@ -123,20 +118,16 @@ impl Settings {
                     super::default_locale()
                 };
             }
-            Field::SneakMode => flip_hold(&mut self.accessibility.sneak_mode),
-            Field::SprintMode => flip_hold(&mut self.accessibility.sprint_mode),
-            Field::VehicleTilt => {
-                self.accessibility.vehicle_tilt = !self.accessibility.vehicle_tilt
-            }
-            Field::BlastShake => self.accessibility.blast_shake = !self.accessibility.blast_shake,
-            Field::InvertMouseY => {
-                self.accessibility.invert_mouse_y = !self.accessibility.invert_mouse_y
-            }
-            Field::InvertPadY => self.accessibility.invert_pad_y = !self.accessibility.invert_pad_y,
-            Field::ToggleAttack => {
-                self.accessibility.toggle_attack = !self.accessibility.toggle_attack
-            }
-            Field::ToggleUse => self.accessibility.toggle_use = !self.accessibility.toggle_use,
+            Field::SneakMode
+            | Field::SprintMode
+            | Field::VehicleTilt
+            | Field::BlastShake
+            | Field::Comfort
+            | Field::SprintFov
+            | Field::InvertMouseY
+            | Field::InvertPadY
+            | Field::ToggleAttack
+            | Field::ToggleUse => self.flip_access(f),
             _ => {}
         }
     }
@@ -191,12 +182,14 @@ impl Settings {
             Field::Language => (self.locale == "en_us") as u8 as f32,
             Field::SneakMode => (self.accessibility.sneak_mode == HoldMode::Toggle) as u8 as f32,
             Field::SprintMode => (self.accessibility.sprint_mode == HoldMode::Toggle) as u8 as f32,
-            Field::VehicleTilt => self.accessibility.vehicle_tilt as u8 as f32,
-            Field::BlastShake => self.accessibility.blast_shake as u8 as f32,
-            Field::InvertMouseY => self.accessibility.invert_mouse_y as u8 as f32,
-            Field::InvertPadY => self.accessibility.invert_pad_y as u8 as f32,
-            Field::ToggleAttack => self.accessibility.toggle_attack as u8 as f32,
-            Field::ToggleUse => self.accessibility.toggle_use as u8 as f32,
+            Field::VehicleTilt
+            | Field::BlastShake
+            | Field::Comfort
+            | Field::SprintFov
+            | Field::InvertMouseY
+            | Field::InvertPadY
+            | Field::ToggleAttack
+            | Field::ToggleUse => (self.access_value(f) == Some(true)) as u8 as f32,
             Field::StickDeadzone => (self.accessibility.stick_deadzone / 0.5).clamp(0.0, 1.0),
             Field::TriggerThreshold => {
                 ((self.accessibility.trigger_threshold - 0.1) / 0.85).clamp(0.0, 1.0)
@@ -279,6 +272,8 @@ impl Settings {
             | Field::InvertMouseY
             | Field::VehicleTilt
             | Field::BlastShake
+            | Field::Comfort
+            | Field::SprintFov
             | Field::InvertPadY
             | Field::ToggleAttack
             | Field::ToggleUse => {}

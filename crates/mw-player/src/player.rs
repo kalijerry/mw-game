@@ -4,6 +4,7 @@ use crate::body::{Body, StepReport};
 use crate::clock::FixedClock;
 use crate::config::PlayerConfig;
 use crate::cruise::{Cruise, Drive, Intent, Shape};
+use crate::ease::StepEase;
 use crate::hotbar::Hotbar;
 use crate::input::{FrameInput, MoveInput};
 use crate::interact::{right_click, RepeatTimer, UseAction};
@@ -68,7 +69,10 @@ pub struct Player {
     seat: Option<(DVec3, f32)>,
     prev_pos: DVec3,
     prev_eye: f32,
+    ease: StepEase,
 }
+
+mod place;
 
 impl Player {
     pub fn new(pos: impl Into<DVec3>, cfg: PlayerConfig) -> Self {
@@ -86,6 +90,7 @@ impl Player {
             seat: None,
             prev_pos: body.pos,
             prev_eye: body.eye_height,
+            ease: StepEase::default(),
             body,
             cfg,
         }
@@ -101,59 +106,12 @@ impl Player {
         self.mining = Mining::default();
     }
 
-    /// 把玩家直接放到 `feet`（脚底中心），清掉速度。相机不做插值，直接跳过去。
-    pub fn teleport(&mut self, feet: impl Into<DVec3>) {
-        let feet = feet.into();
-        (self.body.pos, self.body.vel) = (feet, Vec3::ZERO);
-        (self.body.apex_y, self.prev_pos) = (feet.y, feet);
-        self.prev_eye = self.body.eye_height;
-        self.cruise.reset();
-        self.body.drive = Drive::default();
-    }
-
-    /// 把玩家挪到 `feet`，速度、下落起点和画面插值都跟着平移。用于纠正位置而不打断正在走的动作。
-    pub fn shift(&mut self, feet: impl Into<DVec3>) {
-        let feet = feet.into();
-        let by = feet - self.body.pos;
-        self.body.pos = feet;
-        self.body.apex_y += by.y;
-        self.prev_pos += by;
-    }
-
-    /// 上一个物理步的脚底位置。画面在它和当前位置之间插值。
-    pub fn previous(&self) -> DVec3 {
-        self.prev_pos
-    }
-
-    /// 换到另一套坐标里继续：位置、速度和视角一起换，插值、下落高度和按键状态接着算。
-    pub fn carry(&mut self, to: Carried) {
-        self.body.apex_y += to.pos.y - self.body.pos.y;
-        self.body.pos = to.pos;
-        self.body.vel = to.vel;
-        self.prev_pos = to.previous;
-        self.look = to.look;
-    }
-
-    /// 坐到载具上（脚底位置、视点高度）或离开。坐着时身体跟着座位走，不受重力和移动输入影响；
-    /// 宿主每帧用新位置再设一次。
-    pub fn set_seat(&mut self, seat: Option<(DVec3, f32)>) {
-        self.seat = seat;
-        if let Some((feet, eye)) = seat {
-            self.body.eye_height = eye;
-            self.teleport(feet);
-            let b = &mut self.body;
-            (b.on_ground, b.in_liquid, b.head_in_liquid) = (true, false, false);
-            (b.in_lava, b.head_in_lava) = (false, false);
-            (b.crouching, b.sprinting, b.flying, b.fov_boost) = (false, false, false, 0.0);
-        }
-    }
-
     pub fn camera(&self) -> Camera {
         let a = self.clock.alpha();
         let pos = self.prev_pos.lerp(self.body.pos, f64::from(a));
         let eye = self.prev_eye + (self.body.eye_height - self.prev_eye) * a;
         Camera {
-            eye: pos + DVec3::Y * f64::from(eye),
+            eye: pos + DVec3::Y * f64::from(eye - self.ease.drop_at(a)),
             yaw: self.look.yaw,
             pitch: self.look.pitch,
             fov_scale: 1.0 + self.cfg.sprint_fov_boost * self.body.fov_boost,
@@ -194,14 +152,22 @@ impl Player {
         for _ in 0..if self.seat.is_some() { 0 } else { steps } {
             self.prev_pos = self.body.pos;
             self.prev_eye = self.body.eye_height;
-            report.merge(self.body.step_with_pitch(
+            let rep = self.body.step_with_pitch(
                 v,
                 &self.cfg,
                 self.look.yaw,
                 self.look.pitch,
                 &movement,
                 self.clock.dt(),
-            ));
+            );
+            let rise = if rep.stepped_up {
+                (self.body.pos.y - self.prev_pos.y) as f32
+            } else {
+                0.0
+            };
+            let (most, speed) = (self.cfg.step_height, self.cfg.eye_speed);
+            self.ease.step(rise, most, speed, self.clock.dt());
+            report.merge(rep);
         }
 
         let camera = self.camera();
