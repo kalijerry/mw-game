@@ -674,6 +674,42 @@
   {
    "file": "content-plants",
    "section": "20",
+   "listed_as": "base:furnace_burden",
+   "ids": [
+    "base:furnace_burden"
+   ],
+   "name": "高炉炉料",
+   "kind": "item",
+   "class": "component",
+   "tier": null,
+   "role": "按比例配好的矿和焦，从高炉顶上加进去",
+   "origin": "circuits",
+   "phase": "first",
+   "existing": [
+    "base:furnace_burden"
+   ]
+  },
+  {
+   "file": "content-plants",
+   "section": "20",
+   "listed_as": "base:hot_slab",
+   "ids": [
+    "base:hot_slab"
+   ],
+   "name": "红热板坯",
+   "kind": "item",
+   "class": "component",
+   "tier": null,
+   "role": "连铸机拉出来、还没切断的板坯",
+   "origin": "circuits",
+   "phase": "first",
+   "existing": [
+    "base:hot_slab"
+   ]
+  },
+  {
+   "file": "content-plants",
+   "section": "21",
    "listed_as": "base:plant_terminal_alum",
    "ids": [
     "base:plant_terminal_alum"
@@ -691,7 +727,7 @@
   },
   {
    "file": "content-plants",
-   "section": "20",
+   "section": "21",
    "listed_as": "base:alum_digester_t4",
    "ids": [
     "base:alum_digester_t4"
@@ -709,7 +745,7 @@
   },
   {
    "file": "content-plants",
-   "section": "20",
+   "section": "21",
    "listed_as": "base:alum_precipitator_t4",
    "ids": [
     "base:alum_precipitator_t4"
@@ -727,7 +763,7 @@
   },
   {
    "file": "content-plants",
-   "section": "20",
+   "section": "21",
    "listed_as": "base:alum_calciner_t4",
    "ids": [
     "base:alum_calciner_t4"
@@ -745,7 +781,7 @@
   },
   {
    "file": "content-plants",
-   "section": "20",
+   "section": "21",
    "listed_as": "base:alum_cell_t4",
    "ids": [
     "base:alum_cell_t4"
@@ -763,7 +799,7 @@
   },
   {
    "file": "content-plants",
-   "section": "20",
+   "section": "21",
    "listed_as": "base:alum_caster_t4",
    "ids": [
     "base:alum_caster_t4"
@@ -781,7 +817,7 @@
   },
   {
    "file": "content-plants",
-   "section": "20",
+   "section": "21",
    "listed_as": "base:alum_mill_t4",
    "ids": [
     "base:alum_mill_t4"
@@ -799,7 +835,7 @@
   },
   {
    "file": "content-plants",
-   "section": "20",
+   "section": "21",
    "listed_as": "base:alum_press_t4",
    "ids": [
     "base:alum_press_t4"
@@ -817,7 +853,7 @@
   },
   {
    "file": "content-plants",
-   "section": "20",
+   "section": "21",
    "listed_as": "base:lye",
    "ids": [
     "base:lye"
@@ -835,7 +871,7 @@
   },
   {
    "file": "content-plants",
-   "section": "20",
+   "section": "21",
    "listed_as": "base:alum_liquor",
    "ids": [
     "base:alum_liquor"
@@ -853,7 +889,7 @@
   },
   {
    "file": "content-plants",
-   "section": "20",
+   "section": "21",
    "listed_as": "base:alum_hydroxide",
    "ids": [
     "base:alum_hydroxide"
@@ -871,7 +907,7 @@
   },
   {
    "file": "content-plants",
-   "section": "20",
+   "section": "21",
    "listed_as": "base:alumina",
    "ids": [
     "base:alumina"

@@ -1066,6 +1066,8 @@
 "base:body_frame",
 "base:body_wet",
 "base:body_painted",
+"base:furnace_burden",
+"base:hot_slab",
 "base:plant_terminal_alum",
 "base:alum_digester_t4",
 "base:alum_precipitator_t4",
@@ -2546,17 +2548,13 @@
 "base:look_glass_paneled",
 "base:look_planks_tiled"
 ],
-"tools-blueprint-projection-later": [
+"tools-blueprint-later": [
 "base:blueprint_sheet",
 "base:blueprint_scanner",
-"base:projection_marker",
 "base:blueprint_book",
 "base:ui_blueprint_transform",
 "base:ui_blueprint_materials",
-"base:ui_blueprint_selection",
-"base:ui_blueprint_unload",
-"base:ui_blueprint_showhide",
-"base:ui_blueprint_layers"
+"base:ui_blueprint_selection"
 ],
 "tools-catwalks-later": [
 "base:scaffold",

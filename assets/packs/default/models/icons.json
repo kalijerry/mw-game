@@ -3555,6 +3555,10 @@
       "texture": "item/furnace"
     },
     {
+      "key": "base:furnace_burden",
+      "texture": "item/iron_dust"
+    },
+    {
       "key": "base:gas_canister",
       "texture": "item/parcel"
     },
@@ -4021,6 +4025,10 @@
     {
       "key": "base:hot_iron_ingot",
       "texture": "item/copper_ingot"
+    },
+    {
+      "key": "base:hot_slab",
+      "texture": "item/parcel"
     },
     {
       "key": "base:ic_g2",
