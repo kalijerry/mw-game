@@ -1,5 +1,7 @@
 //! 体素界面的窗口测试。
 
+#[cfg(feature = "farm")]
+mod basket;
 #[cfg(feature = "factory")]
 mod covers;
 mod enchant;

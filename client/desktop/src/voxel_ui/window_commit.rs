@@ -98,6 +98,11 @@ impl VoxelUi {
     /// 单机每帧画完界面后调用：能翻成动作的格子操作撤销预测并排队，其余保留预测。
     pub fn stage_window_ops(&mut self, game: &mut VoxelGame) {
         let ops = self.ui.take_slot_ops();
+        #[cfg(feature = "farm")]
+        if self.open_basket_slot().is_some() {
+            self.local.pre = None;
+            return;
+        }
         let Some(pre) = self.local.pre.take() else {
             return;
         };
