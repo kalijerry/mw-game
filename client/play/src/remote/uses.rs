@@ -59,6 +59,15 @@ impl VoxelGame {
             RemoteCmd::ToolUse {
                 pos: [at.x, at.y, at.z],
             }
+        } else if self
+            .registry
+            .def(id)
+            .is_some_and(|d| mw_ruins::world_deep_ruins::door_block_level(&d.name).is_some())
+        {
+            // 遗迹封门只能用对应能级的切割工具打开，由服务端裁决。
+            RemoteCmd::ToolUse {
+                pos: [at.x, at.y, at.z],
+            }
         } else if crate::beds::is_bed(&*self.registry, id) {
             RemoteCmd::Sleep {
                 bed: [at.x, at.y, at.z],

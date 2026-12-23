@@ -3,7 +3,7 @@
 use std::collections::{BTreeMap, BTreeSet};
 
 use mw_sea_lane::{Lanes, Pos, Stock, Voyage};
-use mw_world::{BlockId, BlockPos, BlockRegistry};
+use mw_world::{gap_sq, BlockId, BlockPos, BlockRegistry};
 
 use crate::berth::Crane;
 
@@ -169,10 +169,7 @@ impl SeaportSite {
     }
 
     pub(crate) fn nearest(&self, crane: Pos) -> Option<Pos> {
-        let far = |d: &Pos| {
-            let gap = |i: usize| d[i] - crane[i];
-            gap(0).pow(2) + gap(2).pow(2)
-        };
+        let far = |d: &Pos| gap_sq(d[0], crane[0]) + gap_sq(d[2], crane[2]);
         let near = self.desks.keys().map(|d| (far(d), *d)).min()?;
         (near.0 <= i64::from(REACH).pow(2)).then_some(near.1)
     }

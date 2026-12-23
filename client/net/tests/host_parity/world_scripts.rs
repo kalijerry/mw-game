@@ -54,8 +54,8 @@ pub fn a_boat_is_put_on_water_and_taken_back(side: &mut Side) -> Seen {
 }
 
 pub fn falling_into_a_pit_hurts(side: &mut Side) -> Seen {
-    // 身前挖一口六格深的井，走进去。
-    for dy in -7..=-1 {
+    // 身前挖一口六格深的井，走进去。从上往下挖：井壁里的天然沙砾自下而上挖会掉进井里。
+    for dy in (-7..=-1).rev() {
         side.set([0, dy, -1], "base:air");
     }
     side.set([0, -8, -1], "base:stone");
@@ -69,7 +69,7 @@ pub fn falling_into_a_pit_hurts(side: &mut Side) -> Seen {
 }
 
 pub fn water_catches_a_fall(side: &mut Side) -> Seen {
-    for dy in -7..=-1 {
+    for dy in (-7..=-1).rev() {
         side.set([0, dy, -1], "base:air");
     }
     side.set([0, -9, -1], "base:stone");

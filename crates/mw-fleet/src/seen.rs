@@ -1,6 +1,7 @@
 //! 服务端告诉客户端的载具样子。字节格式归联机层，这里只有内容。
 use crate::gauge::Gauge;
 use crate::heading::Heading;
+use crate::telemetry::TelemetryView;
 use mw_motion::Pose;
 use mw_world::Coord;
 
@@ -79,6 +80,8 @@ pub struct VehicleView {
     pub pose: Pose,
     /// 全部方块；手里那份没过时就不带。
     pub blocks: Option<VehicleBlocks>,
+    /// 服务端权威遥测与五大物理中心快照（紧凑编码，可选）。
+    pub telemetry: Option<TelemetryView>,
 }
 
 /// 一辆载具的方块。

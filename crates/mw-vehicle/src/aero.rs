@@ -278,12 +278,13 @@ impl AeroSurfaceSet {
             if lift_dir.length_squared() > 0.0 {
                 let raw_lift = q * coeffs.cl;
                 let max_lift = f.heft(p, lift_dir) * (v_mag * 0.85) / crew;
-                f.push_at(lift_dir * raw_lift.clamp(-max_lift, max_lift), p);
+                f.push_lift(lift_dir * raw_lift.clamp(-max_lift, max_lift), p);
             }
             // 阻力方向始终反平行于局地相对来流，任何迎角与倒流下都只做耗散。
             let raw_drag = q * coeffs.cd;
             let max_drag = f.heft(p, flow_dir) * v_mag / crew;
-            f.push_at(-flow_dir * raw_drag.min(max_drag), p);
+            f.push_drag(-flow_dir * raw_drag.min(max_drag), p);
+            f.note_stall(coeffs.stall);
         }
     }
 }

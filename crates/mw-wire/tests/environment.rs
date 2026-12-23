@@ -22,6 +22,7 @@ fn environment_wire_tag_is_eight_and_ten_stays_unassigned() {
     let sync = EnvironmentSync {
         revision: 7,
         env: sample_env(),
+        frozen: true,
     };
     let frame = seal_environment(WIRE_VERSION, &sync).unwrap();
     assert_eq!(frame[4], 8, "Kind::Environment wire tag must be 8");
@@ -49,6 +50,7 @@ fn environment_roundtrip_preserves_clocks_offset_and_weather() {
     let sync = EnvironmentSync {
         revision: 42,
         env: env.clone(),
+        frozen: false,
     };
     let frame = seal_environment(WIRE_VERSION, &sync).unwrap();
     let (ver, decoded) = open_environment(&frame).unwrap();
@@ -65,6 +67,7 @@ fn environment_rejects_corrupt_trailing_truncated_and_wrong_kind() {
     let sync = EnvironmentSync {
         revision: 3,
         env: sample_env(),
+        frozen: true,
     };
     let mut payload = encode_environment(&sync);
     payload.push(0xAA);

@@ -41,6 +41,8 @@ pub struct DimensionInstance {
     pub(crate) area: mw_packs::area::AreaTool,
     /// 砂床与手艺簿，远程局为空。
     pub(crate) casting: mw_casting::Beds,
+    /// 单机抛出去还没收回的鱼竿，随本维度存档。
+    pub(crate) cast: Option<crate::bucket_use::fishing::Cast>,
     pub(crate) village: mw_village::VillageState,
     /// 远行舱在本维度这一端的位置，远程局为空。
     pub(crate) voyage: mw_voyage::station::Station,
@@ -108,6 +110,7 @@ impl DimensionInstance {
             chest_pages: Default::default(),
             area: crate::area_tool::open(saved),
             casting: crate::casting::open(saved),
+            cast: crate::bucket_use::fishing::open(saved),
             village: crate::village::open(saved),
             voyage: crate::voyage::open(saved),
             circuit: crate::circuit::Circuits::open(registry, saved),

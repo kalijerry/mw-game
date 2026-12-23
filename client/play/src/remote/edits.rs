@@ -83,6 +83,11 @@ impl VoxelGame {
         }
     }
 
+    /// 服务端给的世界种子；旧单机和没给种子的服是 `None`。
+    pub(crate) fn remote_seed(&self) -> Option<i64> {
+        self.remote_edits.as_ref()?.far.map(|(seed, ..)| seed)
+    }
+
     /// 记下服务端给的世界种子，远处地形和俯视地图靠它。
     pub fn set_remote_far(&mut self, far: Option<(i64, u32, bool)>) {
         if let Some(edits) = self.remote_edits.as_mut() {

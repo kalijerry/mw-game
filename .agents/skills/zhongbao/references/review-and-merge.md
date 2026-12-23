@@ -57,12 +57,18 @@
 
 ### 1. 有 `tools/premerge.py` 的仓库（如 `mw-game`）
 
+> **红线**：严禁在骑手/隔离或旧分支 worktree 内直接运行相对路径 `tools/premerge.py`（旧分支缺少 `premerge_lock.py`，会绕过 `.git/premerge.lock` 并发重跑与冷编译）。所有合入一律通过 [station_merge.py](../scripts/station_merge.py) 自动锁定主仓最新版入口执行。
+
 1. 先确认复核为 `PASS` 且 `station_queue.py pr-status <PR号>` 为 `GREEN`。
-2. 在干净的主工作区执行：
+2. 探测合入通道（锁态与活跃 `premerge.py` 进程）：
    ```bash
-   python3 -B tools/premerge.py <PR号> --merge
+   python3 -B .agents/skills/zhongbao/scripts/station_merge.py status
    ```
-3. 按退出码处置：
+3. 通过主仓队列锁入口非阻塞合入（自动走 `.git/premerge.lock` 并默认注入 `PREMERGE_CARGO_JOBS=10`）：
+   ```bash
+   python3 -B .agents/skills/zhongbao/scripts/station_merge.py merge <PR号> --no-wait
+   ```
+4. 按退出码处置：
 
 | 退出码 | 含义 | 站点动作 |
 | :---: | :--- | :--- |
@@ -70,6 +76,7 @@
 | `1` | 与最新主干合起来编译/结构/检查有问题 | 台账 `--inc-retry` 记 `REWORK`，把错误摘要 `@rider-<Issue号>` 修复重推；超过 3 轮转 `SPECIAL` |
 | `2` | 当前不能合（冲突、检查未全绿、PR 已关） | 先查 `pr-status`：冲突则 `@rider-<Issue号>` 合并 `origin/main`；检查未完成则设 `WAITING_CI` 定时巡检；检查失败则返工；PR 已关则核实并回收 |
 | `3` | 主干自身损坏（编译不过） | **立即暂停全局自动合入**（`config --paused true`），向用户告警并附上工具输出，等待主干修复 |
+| `75` | 合入通道忙（锁被占或检测到外部绕锁进程） | **绝不叠跑**：保持该单 `READY_MERGE`，严禁切回旧 worktree 跑旧 `premerge.py`；继续处理其他复核/补派或挂 `120s` 定时巡检后重试 |
 
 > 绝对禁止绕过 `tools/premerge.py` 或强合未通过检查的 PR。
 

@@ -1,7 +1,8 @@
 //! 网页控制台的远程操作：只改工厂域，不看玩家的位置、视线和背包。
 //!
 //! 网页指令没有会话，玩家可能不在线，所以不能走 [`super::run_factory`] 的触达核对。这里只放行
-//! 两类设置：给机器选配方（`Kind::Choose`）和调度节点设置（`route:` 开头的 `Kind::Configure`）。
+//! 两类设置：给机器选配方（`Kind::Choose`，以及布局预设卡给机械臂套配方的那一下）和调度节点
+//! 设置（`route:` 开头的 `Kind::Configure`）。
 //! 它们与窗口里的同类操作落到同一个工厂域计划，规则和账本相同；整盘程序、盘片、手持下单、
 //! 同频日志等需要手持物或位置的设置一律拒绝。授权（谁能改哪一格）由宿主在调用前核对。
 
@@ -10,12 +11,17 @@ use mw_mod_factory::{
 };
 use mw_runtime::action::Reject;
 
+/// 机械臂套配方的设置文本前缀（站点按钮键 `arm_card:`）。
+const ARM_CARD_PREFIX: &str = "site:arm_card:";
+
 /// 网页能下达的操作：选配方，或不含整盘程序的 `route:` 设置。
 pub fn web_allows(kind: Kind, item: &str) -> bool {
     match kind {
         Kind::Choose => true,
         Kind::Configure => {
-            item.starts_with(ROUTE_PREFIX) && !super::is_disk_program(item) && item.len() <= 200
+            (item.starts_with(ROUTE_PREFIX) || item.starts_with(ARM_CARD_PREFIX))
+                && !super::is_disk_program(item)
+                && item.len() <= 200
         }
         _ => false,
     }

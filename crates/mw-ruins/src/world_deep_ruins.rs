@@ -60,6 +60,29 @@ pub fn cut_tool_level(id: &str) -> Option<u8> {
     }
 }
 
+/// 封门方块名（可带 `base:` 前缀）所需的最低切割能级；非封门返回 `None`。
+pub fn door_block_level(block: &str) -> Option<u8> {
+    match block.strip_prefix("base:").unwrap_or(block) {
+        "ruin_door_t1" => Some(1),
+        "ruin_door_t2" => Some(2),
+        "ruin_door_t3" => Some(3),
+        _ => None,
+    }
+}
+
+/// 用手持物品 `item_key`（可带 `base:` 前缀）尝试切开方块 `block`。
+/// 非封门返回 `None`；是封门时返回能否打开或所需的最低切割能级。
+pub fn cut_door(item_key: &str, block: &str) -> Option<Result<(), DoorError>> {
+    let need = door_block_level(block)?;
+    let tool_level = match item_key.strip_prefix("base:").unwrap_or(item_key) {
+        "cut_tool_t1" => 1,
+        "cut_tool_t2" => 2,
+        "cut_tool_t3" => 3,
+        _ => 0,
+    };
+    Some(open_layer(tool_level, need + 1))
+}
+
 /// 拆解台：`count` 个残存设备拆成材料，返还其配方材料的一半，按微份计。
 /// `recipe` 是单个设备的材料与微份数；先累计总量再取半，不对每个设备单独取整。
 /// 材料顺序与配方一致，数量为 0 的材料不返还。

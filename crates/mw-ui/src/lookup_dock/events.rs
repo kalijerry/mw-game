@@ -1,25 +1,34 @@
-//! 查询栏的输入：点物品看配方、翻页、搜索框打字、书签。
+//! 查询栏输入：检索打字、↑/↓ 搜索历史切换与下拉列表、筛选/排序切换与变体组展开。
 
-use mw_items::{ItemId, ItemRegistry};
+use mw_items::search::CatalogSlot;
+use mw_items::{BookmarkStore, ItemId};
 
-use super::{DockMode, LookupDock, Placement};
+use super::toolbar::{
+    commit_history, group_badge_rect, history_button, history_dropdown, history_row_rect,
+    remove_history_at, toolbar_rects, MAX_HISTORY_ROWS,
+};
+use super::{DockMode, DockView, LookupDock, Placement};
 use crate::action::UiAction;
+use crate::draw::Rect;
 use crate::input::{Button, Key, UiEvent};
 use crate::recipe_window::Target;
 use crate::ui_audio::UiSound;
 
 impl LookupDock {
-    /// 处理一个事件。返回 `None` 表示查询栏不要它，交给下面的窗口；
-    /// 返回 `Some` 表示已被吃掉。`marks` 是收藏的物品标识，Shift 点或中键点物品格时改它。
+    /// 处理查询栏事件；返回 `Some(actions)` 表示已消费，可能附带 `UiAction::BookmarksChanged`。
     pub(crate) fn event(
         &mut self,
         place: Placement,
         ev: &UiEvent,
-        reg: &ItemRegistry,
+        view: DockView<'_>,
         marks: &mut Vec<String>,
+        bookmarks: &mut BookmarkStore,
     ) -> Option<Vec<UiAction>> {
         let (x, y) = self.pointer;
-        let inside = place.rect.contains(x, y) || place.mark.contains(x, y);
+        let in_dropdown = self.toolbar.history_open
+            && history_dropdown(place.rect, bookmarks.search_history.len())
+                .is_some_and(|r| r.contains(x, y));
+        let inside = place.rect.contains(x, y) || place.mark.contains(x, y) || in_dropdown;
         match *ev {
             UiEvent::Move { x, y } => {
                 self.pointer = (x, y);
@@ -35,13 +44,45 @@ impl LookupDock {
                 });
                 Some(vec![])
             }
-            UiEvent::Key(Key::Escape | Key::Enter) if self.focus => {
+            UiEvent::Key(Key::Up) if self.focus => {
+                if self
+                    .toolbar
+                    .step_history(-1, &mut self.query, &bookmarks.search_history)
+                {
+                    self.page = 0;
+                    self.push_sound(UiSound::Tick);
+                }
+                Some(vec![])
+            }
+            UiEvent::Key(Key::Down) if self.focus => {
+                if self
+                    .toolbar
+                    .step_history(1, &mut self.query, &bookmarks.search_history)
+                {
+                    self.page = 0;
+                    self.push_sound(UiSound::Tick);
+                }
+                Some(vec![])
+            }
+            UiEvent::Key(Key::Enter) if self.focus => {
+                let mut actions = Vec::new();
+                if commit_history(bookmarks, &self.query) {
+                    actions.push(UiAction::BookmarksChanged);
+                }
+                self.toolbar.reset_cursor();
+                self.toolbar.history_open = false;
                 self.focus = false;
+                self.push_sound(UiSound::Click);
+                Some(actions)
+            }
+            UiEvent::Key(Key::Escape) if self.focus || self.toolbar.history_open => {
+                self.focus = false;
+                self.toolbar.history_open = false;
                 self.push_sound(UiSound::Back);
                 Some(vec![])
             }
             UiEvent::Scroll(d) if inside => {
-                let pages = self.pages(place.rect, reg, marks);
+                let pages = self.pages(place.rect, view, marks);
                 let before = self.page;
                 self.turn(d.signum(), pages);
                 if self.page != before {
@@ -50,14 +91,18 @@ impl LookupDock {
                 Some(vec![])
             }
             UiEvent::Press { button, shift } if inside => {
-                let bookmark = shift || button == Button::Middle;
-                if !(bookmark && self.toggle_mark(place, reg, marks)) {
-                    self.press(place, button, reg, marks);
+                if let Some(actions) = self.press_history_popup(place.rect, button, bookmarks) {
+                    return Some(actions);
                 }
-                Some(vec![])
+                let bookmark = shift || button == Button::Middle;
+                if bookmark && self.toggle_mark(place, view, marks) {
+                    return Some(vec![]);
+                }
+                Some(self.press(place, button, view, marks, bookmarks))
             }
             UiEvent::Press { .. } => {
                 self.focus = false;
+                self.toolbar.history_open = false;
                 None
             }
             UiEvent::Release { .. } | UiEvent::DoubleClick { .. } if inside => Some(vec![]),
@@ -65,25 +110,71 @@ impl LookupDock {
         }
     }
 
-    fn cell_at(&self, place: Placement, reg: &ItemRegistry, marks: &[String]) -> Option<ItemId> {
+    fn press_history_popup(
+        &mut self,
+        rect: Rect,
+        button: Button,
+        bookmarks: &mut BookmarkStore,
+    ) -> Option<Vec<UiAction>> {
+        if !self.toolbar.history_open {
+            return None;
+        }
+        let drop = history_dropdown(rect, bookmarks.search_history.len())?;
         let (x, y) = self.pointer;
-        self.cells(place.rect, reg, marks)
-            .into_iter()
-            .find(|(r, _)| r.contains(x, y))
-            .map(|(_, id)| id)
+        if !drop.contains(x, y) {
+            return None;
+        }
+        let shown = bookmarks.search_history.len().min(MAX_HISTORY_ROWS);
+        for idx in 0..shown {
+            if history_row_rect(drop, idx).contains(x, y) {
+                if button == Button::Right {
+                    let mut actions = Vec::new();
+                    if remove_history_at(bookmarks, idx) {
+                        actions.push(UiAction::BookmarksChanged);
+                    }
+                    if bookmarks.search_history.is_empty() {
+                        self.toolbar.history_open = false;
+                    }
+                    self.push_sound(UiSound::Back);
+                    return Some(actions);
+                }
+                let chosen = bookmarks.search_history[idx].clone();
+                self.requery(|q| *q = chosen);
+                let mut actions = Vec::new();
+                if commit_history(bookmarks, &self.query) {
+                    actions.push(UiAction::BookmarksChanged);
+                }
+                self.toolbar.history_open = false;
+                self.push_sound(UiSound::Click);
+                return Some(actions);
+            }
+        }
+        Some(vec![])
     }
 
-    /// 指针下有物品格时切换它的收藏状态。
+    fn cell_slot_at(
+        &self,
+        place: Placement,
+        view: DockView<'_>,
+        marks: &[String],
+    ) -> Option<(Rect, CatalogSlot)> {
+        let (x, y) = self.pointer;
+        self.cells(place.rect, view, marks)
+            .into_iter()
+            .find(|(r, _)| r.contains(x, y))
+    }
+
     fn toggle_mark(
         &mut self,
         place: Placement,
-        reg: &ItemRegistry,
+        view: DockView<'_>,
         marks: &mut Vec<String>,
     ) -> bool {
-        let Some(id) = self.cell_at(place, reg, marks) else {
+        let Some((_, slot)) = self.cell_slot_at(place, view, marks) else {
             return false;
         };
-        let key = &reg.get(id).key;
+        let id: ItemId = slot.item_id();
+        let key = &view.items.get(id).key;
         let added = match marks.iter().position(|k| k == key) {
             Some(i) => {
                 marks.remove(i);
@@ -98,27 +189,76 @@ impl LookupDock {
         true
     }
 
-    fn press(&mut self, place: Placement, button: Button, reg: &ItemRegistry, marks: &[String]) {
+    fn press(
+        &mut self,
+        place: Placement,
+        button: Button,
+        view: DockView<'_>,
+        marks: &[String],
+        bookmarks: &mut BookmarkStore,
+    ) -> Vec<UiAction> {
         let (x, y) = self.pointer;
         let rect = place.rect;
         let was_focus = self.focus;
         self.focus = Self::search_box(rect, place.mark).contains(x, y);
         let (prev, next) = Self::arrows(rect);
+        let (filter_btn, sort_btn) = toolbar_rects(rect);
+        let hist_btn = history_button(rect);
+        let mut actions = Vec::new();
+        if hist_btn.contains(x, y) {
+            self.toolbar.history_open =
+                !self.toolbar.history_open && !bookmarks.search_history.is_empty();
+            self.push_sound(if bookmarks.search_history.is_empty() {
+                UiSound::Denied
+            } else {
+                UiSound::Click
+            });
+            return actions;
+        }
+        self.toolbar.history_open = false;
         if place.mark.contains(x, y) {
             self.only_marks = !self.only_marks;
             self.page = 0;
             self.push_sound(UiSound::Toggle(self.only_marks));
-        } else if let Some(id) = self.cell_at(place, reg, marks) {
-            // 左键看怎么做，右键看能用来做什么。
+        } else if filter_btn.contains(x, y) {
+            self.toolbar.filter = self.toolbar.filter.next();
+            self.page = 0;
+            self.push_sound(UiSound::Tab);
+        } else if sort_btn.contains(x, y) {
+            self.toolbar.sort = self.toolbar.sort.next();
+            self.page = 0;
+            self.push_sound(UiSound::Tab);
+        } else if let Some((cell, slot)) = self.cell_slot_at(place, view, marks) {
+            let toggle_group = match &slot {
+                CatalogSlot::CollapsedGroup { group_key, .. } => group_badge_rect(cell)
+                    .contains(x, y)
+                    .then(|| group_key.clone()),
+                CatalogSlot::ExpandedMember {
+                    group_key,
+                    is_head: true,
+                    ..
+                } => group_badge_rect(cell)
+                    .contains(x, y)
+                    .then(|| group_key.clone()),
+                _ => None,
+            };
+            if let Some(gk) = toggle_group {
+                let opened = self.toolbar.toggle_group(&gk);
+                self.push_sound(UiSound::Toggle(opened));
+                return actions;
+            }
+            if commit_history(bookmarks, &self.query) {
+                actions.push(UiAction::BookmarksChanged);
+            }
             let mode = if button == Button::Right {
                 DockMode::UsedFor
             } else {
                 DockMode::HowToMake
             };
-            self.show(id, mode);
+            self.show(slot.item_id(), mode);
             self.push_sound(UiSound::Click);
         } else if prev.contains(x, y) {
-            let pages = self.pages(rect, reg, marks);
+            let pages = self.pages(rect, view, marks);
             self.turn(-1, pages);
             self.push_sound(if pages > 1 {
                 UiSound::Tab
@@ -126,7 +266,7 @@ impl LookupDock {
                 UiSound::Denied
             });
         } else if next.contains(x, y) {
-            let pages = self.pages(rect, reg, marks);
+            let pages = self.pages(rect, view, marks);
             self.turn(1, pages);
             self.push_sound(if pages > 1 {
                 UiSound::Tab
@@ -139,5 +279,6 @@ impl LookupDock {
         } else if self.focus && !was_focus {
             self.push_sound(UiSound::Click);
         }
+        actions
     }
 }
