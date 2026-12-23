@@ -1,9 +1,9 @@
 //! 气候到生态的选择：温度、湿度各量化为 0 至 4 档查 5 × 5 表，每格两个生态，
-//! 由第三层“变体”噪声二选一。查询坐标带细小抖动，所以生态边界是交错的，不是直线。
+//! 由第三层“变体”噪声二选一。查询坐标带双倍频平滑域扭曲，边界自然蜿蜒且无碎点。
 
 pub use crate::biome::Biome;
-use crate::hash::{below, hash2};
 use crate::lattice::Layer;
+use crate::smooth_noise::{rotated_grad2_q12, value2_q12_subblock, SCALE, SUB_SCALE};
 
 /// 行为温度档，列为湿度档；每格是（主生态，变体生态）。
 pub const BIOME_TABLE: [[(Biome, Biome); 5]; 5] = {
@@ -99,25 +99,67 @@ impl Default for LatticeClimate {
             temperature: Layer::new(0x201, 384, 1000),
             humidity: Layer::new(0x202, 384, 1000),
             variety: Layer::new(0x203, 320, 1000),
-            jitter: Layer::new(0x204, 32, 16),
+            jitter: Layer::new(0x204, 48, 16),
         }
     }
 }
 
-fn tier(v: i64) -> usize {
+/// 生态边界细尺度平滑扭曲间距与振幅（盐值 `jitter.purpose + 2..=+3`）。
+const WARP_FINE_SPACING: i64 = 16;
+const WARP_FINE_AMP: i64 = 2;
+
+fn tier(v_q12: i64) -> usize {
+    let v = (v_q12 + SCALE / 2).div_euclid(SCALE).clamp(-1000, 1000);
     ((v + 1000) * 5 / 2001) as usize
 }
 
+/// 将 Q12 位移（单位：格）换算为 Q4 亚格位移（`16` 亚格/格）。
+#[inline]
+fn q12_to_sub(v_q12: i64) -> i128 {
+    (i128::from(v_q12) * SUB_SCALE + i128::from(SCALE / 2)).div_euclid(i128::from(SCALE))
+}
+
 impl LatticeClimate {
-    /// 抖动后的查询坐标。
-    fn warped(&self, seed: i64, x: i64, z: i64) -> (i64, i64) {
+    /// 双倍频平滑域扭曲后的 Q4 亚格查询坐标（使用盐值 `0x204..=0x207`）。
+    fn warped_subblock(&self, seed: i64, x: i64, z: i64) -> (i128, i128) {
         let l = self.jitter;
-        let other = Layer::new(l.purpose + 1, l.spacing, l.amp);
-        let h = hash2(seed, l.purpose + 2, x, z);
-        let fine = |bits: u32| below(h.rotate_left(bits), 7) as i64 - 3;
-        (
-            x + l.sample(seed, x, z) + fine(0),
-            z + other.sample(seed, x, z) + fine(32),
+        let sx = i128::from(x) * SUB_SCALE;
+        let sz = i128::from(z) * SUB_SCALE;
+        let cx = rotated_grad2_q12(l.version, seed, l.purpose, l.spacing, l.amp, 1, sx, sz);
+        let cz = rotated_grad2_q12(l.version, seed, l.purpose + 1, l.spacing, l.amp, 2, sx, sz);
+        let fx = rotated_grad2_q12(
+            l.version,
+            seed,
+            l.purpose + 2,
+            WARP_FINE_SPACING,
+            WARP_FINE_AMP,
+            2,
+            sx,
+            sz,
+        );
+        let fz = rotated_grad2_q12(
+            l.version,
+            seed,
+            l.purpose + 3,
+            WARP_FINE_SPACING,
+            WARP_FINE_AMP,
+            3,
+            sx,
+            sz,
+        );
+        (sx + q12_to_sub(cx + fx), sz + q12_to_sub(cz + fz))
+    }
+
+    #[inline]
+    fn sample_smooth(layer: &Layer, seed: i64, sx: i128, sz: i128) -> i64 {
+        value2_q12_subblock(
+            layer.version,
+            seed,
+            layer.purpose,
+            layer.spacing,
+            layer.amp,
+            sx,
+            sz,
         )
     }
 }
@@ -128,25 +170,25 @@ impl ClimateSource for LatticeClimate {
     }
 
     fn tiers(&self, seed: i64, x: i64, z: i64) -> (usize, usize) {
-        let (x, z) = self.warped(seed, x, z);
+        let (sx, sz) = self.warped_subblock(seed, x, z);
         (
-            tier(self.temperature.sample(seed, x, z)),
-            tier(self.humidity.sample(seed, x, z)),
+            tier(Self::sample_smooth(&self.temperature, seed, sx, sz)),
+            tier(Self::sample_smooth(&self.humidity, seed, sx, sz)),
         )
     }
 
     fn alternate(&self, seed: i64, x: i64, z: i64) -> bool {
-        let (x, z) = self.warped(seed, x, z);
-        self.variety.sample(seed, x, z) > 0
+        let (sx, sz) = self.warped_subblock(seed, x, z);
+        Self::sample_smooth(&self.variety, seed, sx, sz) > 0
     }
 
     fn biome(&self, seed: i64, x: i64, z: i64) -> Biome {
         // 抖动只算一次。
-        let (x, z) = self.warped(seed, x, z);
-        let t = tier(self.temperature.sample(seed, x, z));
-        let h = tier(self.humidity.sample(seed, x, z));
+        let (sx, sz) = self.warped_subblock(seed, x, z);
+        let t = tier(Self::sample_smooth(&self.temperature, seed, sx, sz));
+        let h = tier(Self::sample_smooth(&self.humidity, seed, sx, sz));
         let (a, b) = BIOME_TABLE[t][h];
-        if a != b && self.variety.sample(seed, x, z) > 0 {
+        if a != b && Self::sample_smooth(&self.variety, seed, sx, sz) > 0 {
             b
         } else {
             a
@@ -173,8 +215,8 @@ mod tests {
 
     #[test]
     fn tier_bounds() {
-        assert_eq!(tier(-1000), 0);
-        assert_eq!(tier(1000), 4);
+        assert_eq!(tier(-1000 * SCALE), 0);
+        assert_eq!(tier(1000 * SCALE), 4);
         assert_eq!(tier(0), 2);
     }
 

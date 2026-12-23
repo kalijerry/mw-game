@@ -63,6 +63,7 @@ pub mod province;
 pub mod rare_ore;
 mod relief;
 pub mod scatter;
+pub mod smooth_noise;
 pub mod spawn;
 pub mod specialty;
 pub mod stages;
