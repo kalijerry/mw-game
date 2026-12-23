@@ -1,5 +1,5 @@
 use mw_wire::*;
-use mw_world::NameTable;
+use mw_world::{Coord, NameTable};
 
 #[test]
 fn actor_frame_tags_roundtrip() {
@@ -27,7 +27,7 @@ fn actor_frame_tags_roundtrip() {
             },
             WireActorDelta::Moved {
                 id: 7,
-                pos_mm: [i32::MIN, 0, i32::MAX],
+                pos_mm: [Coord::MIN, 0, Coord::MAX],
                 vel_mm_s: [-1, 0, 1],
                 yaw_mdeg: -45_000,
             },
