@@ -119,7 +119,6 @@ impl DropsSystem {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::DropsRead;
 
     #[test]
     fn an_empty_sim_range_freezes_the_overworld_but_not_attached_spaces() {
@@ -142,7 +141,7 @@ mod tests {
             .spawn_in(deck, [471.5, 5.0, 0.5], [0.0; 3], 0, 1, 1.0)
             .unwrap();
         s.motion(0, 2000);
-        assert_eq!(s.get(outside).unwrap().delay, 1.0);
-        assert_eq!(s.get(aboard).unwrap().delay, 0.0);
+        assert_eq!(s.drops.get(outside).unwrap().delay, 1.0);
+        assert_eq!(s.drops.get(aboard).unwrap().delay, 0.0);
     }
 }
