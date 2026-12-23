@@ -249,6 +249,7 @@ impl AuthorityState {
         if let Some(host) = &mut self.factory {
             host.reconcile_frequency_chunk(&self.world, pos);
         }
+        crate::authority::hand_use::casting::forget_broken(self, pos);
         self.dirty_chunks.insert(pos);
         self.publish_dirty.insert(pos);
         let rev = self.chunk_revs.entry([pos.x, pos.y, pos.z]).or_insert(0);
