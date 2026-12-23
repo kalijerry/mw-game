@@ -95,6 +95,15 @@ def blocks():
         b["ore_" + ore] = cube("ore_" + ore)
     for i in (*range(5), 7, 8):
         b[f"ore_root_{i}"] = {**cube(f"ore_root_{i}"), "light": {"level": 3, "color": "#ffb25a"}}
+    # S02 registry closure: reuse existing tiles so no binary PNGs are added.
+    b["ore_silver"] = cube("ore_tin")
+    b["ore_titanium"] = cube("outcrop_titanium")
+    b["ore_iridium"] = cube("outcrop_iridium")
+    b["ore_root_11"] = {**cube("ore_root_8"), "light": {"level": 3, "color": "#ffb25a"}}
+    for ore in ("bauxite", "chromium", "uranium"):
+        b[f"outcrop_{ore}"] = cube(f"ore_{ore}")
+    for k in ("a", "b", "c", "d"):
+        b[f"clump_ore_{k}"] = cube("clump_rock")
     b.update({"bedrock": cube("bedrock"), "red_sand": cube("red_sand") | {"soaks": "sand"}, "panel": cube("plate")})
     for n in ("red_crystal", "resin_vine", "frost_moss"):
         b["specialty_" + n] = {"model": "cross", "render": "cutout", "texture": "specialty_" + n}

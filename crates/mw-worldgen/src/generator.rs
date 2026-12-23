@@ -72,6 +72,13 @@ impl WorldGen {
         }
     }
 
+    /// 显式 `version = 2` 矿脉骨架路径：沿用标准阶段并挂载 `veins-v2` 替换旧版 `ores`。
+    pub fn standard_v2_veins(seed: i64, palette: Palette) -> Self {
+        let mut g = Self::standard(seed, palette);
+        crate::vein_pipeline_v2::mount_veins_v2(&mut g);
+        g
+    }
+
     pub fn ctx(&self) -> GenCtx<'_> {
         GenCtx {
             seed: self.seed,

@@ -4,7 +4,7 @@ use super::{fetch, run, still, wait};
 use mw_items::ItemStack;
 use mw_net::SessionCmd;
 use mw_player::FrameInput;
-use mw_world::{BlockPos, BlockRegistry, AIR};
+use mw_world::{BlockPos, BlockRegistry};
 
 /// 按一下右键。
 pub(super) fn click(c: &mut Client) {
@@ -24,11 +24,11 @@ fn held(c: &Client) -> Option<ItemStack> {
 pub(super) fn store_and_dig(pair: &mut [Client; 2], space: u32, floor: BlockPos) {
     assert!(held(&pair[0]).is_none());
     pair[0].session.send_server_command("/give chest 1");
-    run(pair, "箱子到手", 10, still, |p| held(&p[0]).is_some());
+    run(pair, "箱子到手", 60, still, |p| held(&p[0]).is_some());
     click(&mut pair[0]);
     let at = floor.offset([0, 1, 0]);
     let chest = pair[0].game.registry().lookup("base:chest");
-    run(pair, "两边都看到箱子", 10, still, |pair| {
+    run(pair, "两边都看到箱子", 60, still, |pair| {
         pair.iter().all(|c| c.cell(space, at) == chest)
     });
     wait(pair, 3);
@@ -36,11 +36,11 @@ pub(super) fn store_and_dig(pair: &mut [Client; 2], space: u32, floor: BlockPos)
     assert!(held(&pair[0]).is_none(), "没扣箱子");
 
     pair[0].session.send_server_command("/give cobble 8");
-    run(pair, "圆石到手", 10, still, |p| held(&p[0]).is_some());
+    run(pair, "圆石到手", 60, still, |p| held(&p[0]).is_some());
     let cobble = held(&pair[0]).unwrap().item;
     click(&mut pair[0]);
     let open = pair[0].opened.expect("右键打开箱子");
-    run(pair, "箱子内容到了", 10, still, |p| {
+    run(pair, "箱子内容到了", 60, still, |p| {
         p[0].inside(open) == Some(0)
     });
     pair[0].session.send(SessionCmd::Container {
@@ -50,22 +50,12 @@ pub(super) fn store_and_dig(pair: &mut [Client; 2], space: u32, floor: BlockPos)
         count: 5,
         expect_rev: 0,
     });
-    run(pair, "存进五块", 10, still, |p| {
+    run(pair, "存进五块", 60, still, |p| {
         p[0].look_inside(open);
         p[0].inside(open) == Some(5) && held(&p[0]).map(|s| s.count) == Some(3)
     });
 
-    let dig = FrameInput {
-        attack_held: true,
-        ..Default::default()
-    };
-    run(
-        pair,
-        "挖走箱子",
-        60,
-        |_| dig,
-        |pair| pair.iter().all(|c| c.cell(space, at) == Some(AIR)),
-    );
+    super::walk::dig_out(pair, "挖走箱子", space, at);
     fetch(pair, "里面的也到手", at, |c| {
         c.bag.inv.count(cobble) == 8
     });

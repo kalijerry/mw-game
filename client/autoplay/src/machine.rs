@@ -3,7 +3,6 @@
 use crate::bot::{Bot, Stuck};
 use crate::diary::Doing;
 use crate::know::Way;
-use mw_items::{ItemId, ItemStack};
 use mw_player::FrameInput;
 use mw_world::BlockPos;
 
@@ -42,29 +41,13 @@ impl Bot {
 
     /// 开窗口把原料格里剩下的料拿回背包，每种算点一下。背包放不下的留在机器里。
     pub(crate) fn unload(&mut self, at: BlockPos) -> Result<(), Stuck> {
-        let rest = self
-            .game
-            .industry()
-            .and_then(|i| i.read_machine(at, |unit| unit.input.items()))
-            .unwrap_or_default();
+        let rest = self.window(at).map_or_else(Vec::new, |w| w.inputs);
         if rest.iter().all(|(_, n)| *n == 0) {
             return Ok(());
         }
         self.tidy()?;
-        for (id, n) in rest {
-            let Some(ind) = self.game.industry() else {
-                return Err("没有工业".into());
-            };
-            let took = ind
-                .with_machine(at, |unit| unit.input.extract(id, n))
-                .unwrap_or(0);
-            if took == 0 {
-                continue;
-            }
-            let stack = ItemStack::new(ItemId(id), took);
-            if let Some(over) = self.inv.give(&self.items, stack) {
-                ind.with_machine(at, |unit| unit.input.insert(id, over.count));
-            }
+        for (key, n) in rest {
+            self.withdraw(at, &key, n)?;
             self.diary.all.clicks += 1;
         }
         self.wait(0.5);
@@ -78,25 +61,17 @@ impl Bot {
         lots: u32,
         depth: u32,
     ) -> Result<(), Stuck> {
-        let product = self
-            .book
-            .product(w)
-            .and_then(|k| Some(self.items.id(&k)?.0));
+        let product = self.book.product(w);
         let most = w.secs * f64::from(lots) * PATIENCE + 30.0;
         let mut spent = 0.0;
         while spent < most {
             self.wait(1.0);
             spent += 1.0;
-            let Some(ind) = self.game.industry() else {
-                return Err("没有工业".into());
-            };
-            let made: u32 = ind
-                .read_machine(at, |unit| {
-                    let items = unit.output.items();
-                    let ours = items.iter().filter(|(id, _)| Some(*id) == product);
-                    ours.map(|(_, n)| *n).sum()
-                })
-                .unwrap_or(0);
+            let made: u32 = self.window(at).map_or(0, |window| {
+                let ours = window.outputs.iter();
+                let ours = ours.filter(|(k, _)| product.as_ref() == Some(k));
+                ours.map(|(_, n)| *n).sum()
+            });
             if made >= w.out * lots {
                 return Ok(());
             }
@@ -104,10 +79,7 @@ impl Bot {
                 self.stoke(at, depth)?;
             }
         }
-        let why = self
-            .game
-            .machine_status(at, &self.items)
-            .unwrap_or_default();
+        let why = self.why(at);
         Err(format!("{} 等了 {most:.0} 秒没做完：{why}", self.name(at)))
     }
 
@@ -118,28 +90,21 @@ impl Bot {
         w: &Way,
         inputs: &[(String, u32)],
     ) -> Result<(), Stuck> {
-        let ids: Vec<u32> = inputs
-            .iter()
-            .filter_map(|(k, _)| Some(self.items.id(k)?.0))
-            .collect();
-        let want = self
-            .book
-            .product(w)
-            .and_then(|k| Some(self.items.id(&k)?.0));
-        let Some(ind) = self.game.industry() else {
-            return Err("没有工业".into());
-        };
-        let id = ind.shop.recipes_at(at).iter().find_map(|r| {
-            let fits = r.outputs.first().map(|o| o.0) == want
-                && r.inputs.len() == ids.len()
-                && r.inputs.iter().all(|(i, _)| ids.contains(i));
+        let want = self.book.product(w);
+        let window = self.window(at).ok_or("机器不见了")?;
+        let id = window.recipes.iter().find_map(|r| {
+            let fits = r.outputs.first().map(|o| &o.0) == want.as_ref()
+                && r.inputs.len() == inputs.len()
+                && r.inputs
+                    .iter()
+                    .all(|(i, _)| inputs.iter().any(|(k, _)| k == i));
             fits.then_some(r.id)
         });
         let id = id.ok_or_else(|| format!("机器上选不到 {:?}", w.how))?;
-        if ind.machine_recipe(at) == Some(id) {
+        if window.choice == Some(id) {
             return Ok(());
         }
-        ind.set_machine_recipe(at, Some(id))?;
+        self.set_recipe(at, id)?;
         self.diary.all.clicks += 2;
         self.wait(0.5);
         Ok(())
@@ -192,12 +157,10 @@ impl Bot {
                 self.beside(at)?;
                 continue;
             }
-            let left = self.game.industry().and_then(|i| {
-                i.read_machine(at, |unit| {
-                    unit.output.items().iter().map(|(_, n)| *n).sum::<u32>()
-                })
-            });
-            if left.unwrap_or(0) == 0 {
+            let left = self
+                .window(at)
+                .map_or(0, |w| w.outputs.iter().map(|(_, n)| *n).sum::<u32>());
+            if left == 0 {
                 return Ok(());
             }
         }

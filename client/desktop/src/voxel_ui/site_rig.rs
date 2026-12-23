@@ -106,9 +106,9 @@ pub(super) fn label(key: &str, items: &ItemRegistry) -> Option<String> {
 }
 
 impl VoxelUi {
-    /// 灶台页列了所有用得上的料，放入按钮只留背包里有的，免得一屏放不下。
+    /// 灶台和培养站页列了所有用得上的料，放入按钮只留背包里有的，免得一屏放不下。
     pub(super) fn held_puts(&mut self, kind: &str, actions: &mut Vec<SiteAction>) {
-        if kind != "kitchen" {
+        if kind != "kitchen" && kind != "lab" {
             return;
         }
         self.ui.with_survival(|s| {

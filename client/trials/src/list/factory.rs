@@ -139,6 +139,15 @@ pub(super) const TRIALS: &[Trial] = &[
         scene: Scene::Flat(scenes::datacenter),
     },
     Trial {
+        id: "alum_campus",
+        creative: true,
+        flying: false,
+        top_tier: false,
+        items: &[],
+        look: (0., 0.15),
+        scene: Scene::Flat(scenes::alum_campus),
+    },
+    Trial {
         id: "alum",
         creative: true,
         flying: false,
@@ -193,6 +202,15 @@ pub(super) const TRIALS: &[Trial] = &[
         scene: Scene::Flat(scenes::catalyst),
     },
     Trial {
+        id: "steel",
+        creative: true,
+        flying: true,
+        top_tier: false,
+        items: &[],
+        look: (1.43, 0.1),
+        scene: Scene::Flat(steel),
+    },
+    Trial {
         id: "pcb",
         creative: true,
         flying: false,
@@ -225,6 +243,11 @@ fn glass(game: &mut mw_play::VoxelGame) -> Result<(), String> {
 /// 铜厂房样板，备好料正在出铜线和铜箔。进场站在门内过道上朝东看。
 fn copper(game: &mut mw_play::VoxelGame) -> Result<(), String> {
     scenes::running_hall(game, "copper-hall", [6, 1, 13])
+}
+
+/// 整座钢铁厂，备好料正在出钢板。进场悬在厂房西头的过道上空朝东看。
+fn steel(game: &mut mw_play::VoxelGame) -> Result<(), String> {
+    scenes::running_hall(game, "works-hall", [4, 7, 30])
 }
 
 /// 电路板厂房，备好料正在出控制板。进场站在南墙外的洁净门前，朝北看进去。

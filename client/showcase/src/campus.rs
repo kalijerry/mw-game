@@ -37,6 +37,7 @@ const ALL: &[(&str, &str)] = &[
     ("cement", include_str!("../data/campus/cement.txt")),
     ("robot", include_str!("../data/campus/robot.txt")),
     ("air", include_str!("../data/campus/air.txt")),
+    ("alum", include_str!("../data/campus/alum.txt")),
 ];
 
 /// 一座厂区的造型：按区块归好的方块，和机位原文。
@@ -131,6 +132,8 @@ pub(crate) fn place(game: &mut VoxelGame, plan: &Plan<'_>) -> Result<usize, Stri
             ctx::put(game, *at, ids[name])?;
             count += 1;
         }
+        // 水面铺在草地上时，先前放在这里的牲畜群要清掉。
+        game.clear_animals_over_water();
     }
     for &(at, what) in &plan.late {
         count += stand(game, at, what)?;

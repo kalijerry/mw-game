@@ -7,25 +7,25 @@ use mw_runtime::Writer;
 use mw_world::BlockPos;
 
 pub(crate) struct SavedMachine {
-    pub pos: BlockPos,
-    pub tier: u8,
-    pub slots: usize,
-    pub cap: u32,
-    pub state: MachineState,
+    pub(crate) pos: BlockPos,
+    pub(crate) tier: u8,
+    pub(crate) slots: usize,
+    pub(crate) cap: u32,
+    pub(crate) state: MachineState,
 }
 
 pub(crate) struct SavedFurnace {
-    pub pos: BlockPos,
-    pub spec: FurnaceSpec,
-    pub recipe: FurnaceRecipe,
-    pub state: FurnaceState,
+    pub(crate) pos: BlockPos,
+    pub(crate) spec: FurnaceSpec,
+    pub(crate) recipe: FurnaceRecipe,
+    pub(crate) state: FurnaceState,
 }
 
 pub(crate) struct SavedRack {
-    pub pos: BlockPos,
-    pub slots: usize,
-    pub cool_ms: u64,
-    pub state: CoolingRackState,
+    pub(crate) pos: BlockPos,
+    pub(crate) slots: usize,
+    pub(crate) cool_ms: u64,
+    pub(crate) state: CoolingRackState,
 }
 
 fn write_pos(w: &mut Writer, p: BlockPos) {
@@ -57,14 +57,14 @@ fn write_slots(w: &mut Writer, slots: &[SlotState]) {
 }
 
 pub(crate) struct EncodedWorld<'a> {
-    pub now_ms: u64,
-    pub power_supply: u64,
-    pub ext: Option<(u64, u64)>,
-    pub formed: usize,
-    pub tracked: usize,
-    pub machines: &'a [SavedMachine],
-    pub furnaces: &'a [SavedFurnace],
-    pub racks: &'a [SavedRack],
+    pub(crate) now_ms: u64,
+    pub(crate) power_supply: u64,
+    pub(crate) ext: Option<(u64, u64)>,
+    pub(crate) formed: usize,
+    pub(crate) tracked: usize,
+    pub(crate) machines: &'a [SavedMachine],
+    pub(crate) furnaces: &'a [SavedFurnace],
+    pub(crate) racks: &'a [SavedRack],
 }
 
 pub(crate) fn encode(data: EncodedWorld<'_>) -> Vec<u8> {

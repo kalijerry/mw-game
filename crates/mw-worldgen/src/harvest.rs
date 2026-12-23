@@ -26,9 +26,14 @@ const fn shears() -> Option<HarvestReq> {
 pub(crate) fn harvest_req(name: &str) -> Option<HarvestReq> {
     match name {
         "stone" | "deep_stone" | "limestone" | "sandstone" | "moss_stone" | "cooled_basalt"
-        | "volcanic_glass" | "ore_coal" | "ore_copper" | "ore_tin" | "ore_sulfur" => pick(1),
-        "ore_iron" | "ore_zinc" | "ore_quartz" => pick(2),
-        "ore_nickel" | "ore_tungsten" => pick(3),
+        | "volcanic_glass" | "ore_coal" | "ore_copper" | "ore_tin" | "ore_sulfur"
+        | "ore_bauxite" | "ore_scatter_home" => pick(1),
+        "ore_iron" | "ore_zinc" | "ore_quartz" | "ore_gold" | "ore_lead" | "ore_silver"
+        | "ore_scatter_near" => pick(2),
+        "ore_nickel" | "ore_tungsten" | "ore_chromium" | "ore_titanium" | "ore_scatter_far"
+        | "clump_ore_a" | "clump_ore_b" => pick(3),
+        "ore_uranium" | "ore_iridium" | "ore_scatter_deep" | "ore_scatter_belt" | "clump_ore_c"
+        | "clump_ore_d" => pick(4),
         "dirt" | "grass" | "topsoil_loam" | "sand" | "red_sand" | "gravel" | "snow" | "clay" => {
             easier(ToolKind::Shovel)
         }
@@ -79,6 +84,29 @@ mod tests {
         ] {
             let id = reg.lookup(&format!("base:ore_{name}")).unwrap();
             assert_eq!(req(id), expect, "ore_{name}");
+        }
+        let t4 = pick(4);
+        for (name, expect) in [
+            ("ore_bauxite", t1),
+            ("ore_gold", t2),
+            ("ore_lead", t2),
+            ("ore_silver", t2),
+            ("ore_chromium", t3),
+            ("ore_titanium", t3),
+            ("ore_tungsten", t3),
+            ("ore_uranium", t4),
+            ("ore_iridium", t4),
+            ("ore_scatter_home", t1),
+            ("ore_scatter_near", t2),
+            ("ore_scatter_far", t3),
+            ("ore_scatter_deep", t4),
+            ("ore_scatter_belt", t4),
+            ("clump_ore_a", t3),
+            ("clump_ore_b", t3),
+            ("clump_ore_c", t4),
+            ("clump_ore_d", t4),
+        ] {
+            assert_eq!(harvest_req(name), expect, "{name}");
         }
         for id in [p.dirt, p.grass, p.sand, p.gravel, p.snow] {
             assert_eq!(

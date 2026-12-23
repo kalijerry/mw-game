@@ -37,7 +37,17 @@ pub(super) fn describe(sim: &World, [x, y, z]: [Coord; 3]) -> Option<SitePage> {
     };
     let mut supplies = Vec::new();
     if view.needs_strain() {
-        supplies.extend(["yeast", "enzyme", "culture"].map(|s| put(format!("strain_{s}"), 1)));
+        supplies.extend(
+            [
+                "yeast",
+                "enzyme",
+                "culture",
+                "cellulose",
+                "lactic",
+                "acetic",
+            ]
+            .map(|s| put(format!("strain_{s}"), 1)),
+        );
     } else {
         supplies.push(act("strain_out", "remove", ""));
     }

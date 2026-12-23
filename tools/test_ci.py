@@ -110,11 +110,13 @@ class QuickCheck(unittest.TestCase):
         self.execute("play", "read", "build", ok=False)
         self.execute("play", "unknown", ok=False)
 
+
+class ToolchainPinTest(unittest.TestCase):
     def test_root_toolchain_matches_ci_script(self):
         repo = SCRIPTS.parents[1]
         with (repo / "rust-toolchain.toml").open("rb") as f:
             channel = tomllib.load(f)["toolchain"]["channel"]
         script = (SCRIPTS / "rust.sh").read_text(encoding="utf-8")
-        match = re.search(r"root\|network\)\s+version=([^\s;]+)", script)
+        match = re.search(r'root\|network\)\s+version=["\']?([^\s;"\']+)', script)
         self.assertIsNotNone(match)
         self.assertEqual(channel, match.group(1))
