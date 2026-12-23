@@ -712,6 +712,7 @@ ui.title.manage = 世界管理
 ui.manage.health.ok = 正常
 ui.manage.health.corrupt = 损坏({n})
 ui.manage.health.meta = 元数据损坏
+ui.manage.health.old = 旧版单机的世界，打不开
 ui.manage.empty = 暂无世界存档
 ui.manage.action.open = 打开
 ui.manage.action.rename = 重命名
@@ -1025,6 +1026,7 @@ desk.agent.left_to_menu = 游戏局已切换回菜单，任务已取消
 # --- storage.rs ---
 desk.save.failed = 存档失败：{error}
 desk.save.backup_failed = 自动备份失败：{error}
+desk.host.old_world = 这个世界是旧单机建的，本地服务器打不开。存档文件还在，请新建一个世界。
 desk.host.copied = 已复制这个世界并打开副本“{name}”，副本里角色从头开始，原来的没有改动。
 desk.host.copy_name = {name}（本地宿主）
 desk.host.view_limited = 本地服务器最多载入 {n} 区块，更远处由远景显示

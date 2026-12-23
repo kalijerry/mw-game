@@ -13,6 +13,8 @@ pub use folder::{open_folder, open_save_folder};
 pub use locale::{apply_locale, sync_locale};
 pub use player::quarantine_corrupt_player;
 pub use settings::save_settings;
+#[cfg(test)]
+pub(crate) use worlds::to_world_entry;
 pub use worlds::{
     continue_candidates, copy_world_slug, format_skipped_notice, selected_world_dir,
     unique_backup_stamp, unix_now, world_entries, world_location,

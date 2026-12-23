@@ -712,6 +712,7 @@ ui.title.manage = Manage Worlds
 ui.manage.health.ok = OK
 ui.manage.health.corrupt = Corrupt ({n})
 ui.manage.health.meta = Metadata corrupt
+ui.manage.health.old = Old solo world, cannot open
 ui.manage.empty = No saved worlds
 ui.manage.action.open = Open
 ui.manage.action.rename = Rename
@@ -1025,6 +1026,7 @@ desk.agent.left_to_menu = Game left to menu; task cancelled
 # --- storage.rs ---
 desk.save.failed = Save failed: {error}
 desk.save.backup_failed = Auto-backup failed: {error}
+desk.host.old_world = This world was made by the old single-player mode and cannot be opened with the local server. Its files are kept. Start a new world.
 desk.host.copied = This world was copied and opened as "{name}". Your character starts over there. The original is unchanged.
 desk.host.copy_name = {name} (local host)
 desk.host.view_limited = The local server loads up to {n} chunks; anything farther is drawn as distant terrain
