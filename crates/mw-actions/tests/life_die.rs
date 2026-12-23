@@ -7,7 +7,7 @@ use mw_actions::life::{spec, LifeAction, LifeKind};
 use mw_actions::HandoffKind;
 use mw_mod_player::Mode;
 use mw_runtime::action::{Place, Reject};
-use mw_world::{coord, Coord};
+use mw_world::Coord;
 
 fn die(seq: u64) -> LifeAction {
     LifeAction::Die { seq }
