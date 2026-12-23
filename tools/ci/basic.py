@@ -102,9 +102,14 @@ def coord_users(known, workspace):
                   if workspace_of(folder) == workspace and (n == COORD or COORD in closure(n, known)))
 
 
-def wide_command(names):
-    """按 64 位格子坐标编译这些包的全部目标。默认按 32 位编，写死 i32 的地方只有这样才查得出来。"""
-    select = [arg for name in names for arg in ("-p", name)]
+def wide_command(names, known):
+    """按 64 位格子坐标编译同一工作区里这些包的全部目标。默认按 32 位编，写死 i32 的地方只有这样才查得出来。
+
+    特性只能由直接依赖 mw-coord 的包带进去，选中的包里没有时补上一个。
+    """
+    carriers = [n for n in coord_users(known, workspace_of(known[names[0]][0])) if n == COORD or COORD in known[n][1]]
+    extra = [] if set(names) & set(carriers) else carriers[:1]
+    select = [arg for name in [*names, *extra] for arg in ("-p", name)]
     return ["cargo", "check", "--locked", *select, "--features", f"{COORD}/wide", "--all-targets"]
 
 
@@ -133,7 +138,7 @@ def commands(step, names, known, root=ROOT):
                 ["cargo", "clippy", "--locked", *select, "--all-targets", "--", "-D", "warnings"]]
         users = coord_users(known, workspace_of(known[names[0]][0]))
         if set(names) & set(users):
-            todo.append(wide_command(users))
+            todo.append(wide_command(users, known))
         return todo
     sources = [root / known[name][0] / "src" for name in names]
     kinds = []

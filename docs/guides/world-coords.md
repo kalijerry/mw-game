@@ -38,7 +38,11 @@ let at = feet.offset([dx, dy, dz]);
 在包所在的工作区目录里跑，把 `包名` 换成自己改的包：
 
 ```bash
-cargo check -p 包名 --features mw-coord/wide --all-targets
+cargo check -p mw-coord -p 包名 --features mw-coord/wide --all-targets   # 根工作区
+cargo check -p mw-stream -p 包名 --features mw-coord/wide --all-targets  # client 目录
+cargo check --features mw-coord/wide --all-targets                       # network 目录
 ```
+
+多带一个包是因为特性只能由直接依赖 `mw-coord` 的包传进去。
 
 要查的包由 `tools/ci/basic.py` 按依赖关系算出：直接或间接依赖 `mw-coord` 的都查，新包不用登记。

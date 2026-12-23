@@ -148,14 +148,15 @@ def narrow_base(repo, head, main_sha, fork):
 def compile_check(name, packages=None):
     """编译错误和编译警告都算不过：CI 的静态分析把警告当错误。"""
     select = [a for p in packages for a in ("-p", p)] if packages else ["--workspace"]
-    users = basic.coord_users(basic.packages(TREE), name)
+    known = basic.packages(TREE)
+    users = basic.coord_users(known, name)
     wide = [p for p in users if not packages or p in packages]
     if not cargo_check(name, ["cargo", "check", *select, "--all-targets", "--locked"]):
         return False
     if not wide:
         return True
     print(f"按 64 位格子坐标再编一遍 {name} 工作区", flush=True)
-    if cargo_check(name, basic.wide_command(wide)):
+    if cargo_check(name, basic.wide_command(wide, known)):
         return True
     print("只在 64 位坐标下编不过：世界坐标写成了 i32，改法见 docs/guides/world-coords.md")
     return False

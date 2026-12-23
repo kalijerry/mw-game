@@ -39,11 +39,13 @@ class BasicCheckTest(unittest.TestCase):
 
     def test_every_package_using_world_coordinates_is_checked_wide(self):
         known = {"mw-coord": ("crates/mw-coord", set()), "mw-world": ("crates/mw-world", {"mw-coord"}),
-                 "mw-play": ("client/play", {"mw-world"}), "mw-chat": ("client/chat", {"serde"})}
+                 "mw-play": ("client/play", {"mw-world"}), "mw-stream": ("client/stream", {"mw-coord"}), "mw-chat": ("client/chat", {"serde"})}
         self.assertEqual(basic.coord_users(known, "root"), ["mw-coord", "mw-world"])
-        self.assertEqual(basic.coord_users(known, "client"), ["mw-play"])
+        self.assertEqual(basic.coord_users(known, "client"), ["mw-play", "mw-stream"])
         wide = [c for c in basic.commands("lint", ["mw-play"], known) if "mw-coord/wide" in c]
-        self.assertEqual(wide, [basic.wide_command(["mw-play"])])
+        self.assertEqual(wide, [basic.wide_command(["mw-play", "mw-stream"], known)])
+        # 特性要由直接依赖 mw-coord 的包带进去。
+        self.assertIn("mw-stream", basic.wide_command(["mw-play"], known))
         self.assertEqual([c for c in basic.commands("lint", ["mw-chat"], known) if "mw-coord/wide" in c], [])
 
     def test_factory_content_changes_also_assemble_the_server_factory(self):
