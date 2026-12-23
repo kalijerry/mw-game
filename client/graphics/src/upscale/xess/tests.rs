@@ -131,7 +131,7 @@ fn a_failing_library_gives_way_to_the_general_method() {
         samples: 1,
     };
     let layouts: PassLayouts = Passes::new(&device).layouts.clone();
-    let mut stage = Stage::new(&device, DISPLAY, output, &layouts);
+    let mut stage = Stage::new(&device, DISPLAY, output, &layouts, false);
     stage.set_quality(Quality {
         scale: 0.5,
         temporal: true,

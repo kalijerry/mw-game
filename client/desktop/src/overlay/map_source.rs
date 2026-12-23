@@ -1,19 +1,28 @@
 //! 小地图跟着世界更新：按世界事件和玩家移动标记可能变了的列，只重读这些列。
 
 use super::map_aerial::Aerial;
+use crate::block_colors::{self, BlockColors};
 use mw_map::{Column, MapCache, MapSource, Sweep};
 use mw_map_world::{mark_event, mark_height, BlockSource, WorldColumns};
 use mw_play::VoxelGame;
 use mw_world::{BlockId, BlockPos, BlockRegistry, ChunkPos};
 use std::cell::RefCell;
+use std::sync::Arc;
 
 /// 玩家周围多少列以内保持最新。
 const RADIUS: i32 = 80;
 /// 每帧最多重读多少列。
 const BUDGET: usize = 1600;
 
-/// 本局已载入的方块，不触发世界生成。
-pub(super) struct Blocks<'a>(pub &'a VoxelGame);
+/// 本局已载入的方块，不触发世界生成。第二项是方块在地图上的颜色。
+pub(super) struct Blocks<'a>(pub &'a VoxelGame, pub Arc<BlockColors>);
+
+impl<'a> Blocks<'a> {
+    /// 配上当前材质包的颜色。
+    pub fn new(game: &'a VoxelGame) -> Self {
+        Self(game, block_colors::current())
+    }
+}
 
 impl BlockSource for Blocks<'_> {
     fn block(&self, p: BlockPos) -> Option<BlockId> {
@@ -21,6 +30,9 @@ impl BlockSource for Blocks<'_> {
     }
     fn registry(&self) -> &dyn BlockRegistry {
         self.0.registry()
+    }
+    fn color(&self, name: &str) -> [u8; 3] {
+        self.1.of(name)
     }
     fn is_air(&self, chunk: ChunkPos) -> bool {
         self.0.chunk_is_air(chunk)
@@ -48,6 +60,8 @@ pub(super) struct MapFeed {
     sweep: Sweep,
     seen: Option<u64>,
     aerial: Aerial,
+    /// 缓存里的列是按哪张颜色表读的。
+    colors: Option<Arc<BlockColors>>,
 }
 
 impl Default for MapFeed {
@@ -56,6 +70,7 @@ impl Default for MapFeed {
             sweep: Sweep::new(RADIUS),
             seen: None,
             aerial: Aerial::default(),
+            colors: None,
         }
     }
 }
@@ -65,12 +80,22 @@ impl MapFeed {
     /// 中间漏过帧（地图关着、刚换维度）时整个方形重读。
     pub fn step(&mut self, game: &VoxelGame, cache: &mut MapCache) -> Vec<(i32, i32)> {
         let at = game.player().body.pos.floor().as_ivec3();
-        let src = Blocks(game);
+        let src = Blocks::new(game);
+        if let Some(water) = src.1.get("base:water") {
+            cache.set_water_color(water);
+        }
+        let recolored = !self.colors.as_ref().is_some_and(|c| Arc::ptr_eq(c, &src.1));
+        if recolored {
+            // 换了材质包：周围整个重读，高空补画的线程也换新表。
+            self.colors = Some(src.1.clone());
+            self.aerial = Aerial::default();
+        }
         let (frame, events) = game.frame_events();
         let seen = self.seen.replace(frame);
         let old_y = self.sweep.near_y();
         self.sweep.aim((at.x, at.z), at.y);
-        if seen == Some(frame) || seen.is_some_and(|s| s + 1 == frame) {
+        let followed = seen == Some(frame) || seen.is_some_and(|s| s + 1 == frame);
+        if followed && !recolored {
             mark_height(&mut self.sweep, &src, old_y);
             if seen != Some(frame) {
                 events.iter().for_each(|e| mark_event(&mut self.sweep, e));
@@ -121,7 +146,7 @@ mod tests {
 
         let at = game.player().body.pos.floor().as_ivec3();
         let (x, z) = (at.x + 3, at.z);
-        let near = |game: &VoxelGame| WorldColumns(&Blocks(game)).column(x, z, at.y);
+        let near = |game: &VoxelGame| WorldColumns(&Blocks::new(game)).column(x, z, at.y);
         let old = near(&game).unwrap();
         let stone = game.registry().lookup("base:stone").unwrap();
         let above = BlockPos::new(x, old.height + i32::from(old.water) + 5, z);

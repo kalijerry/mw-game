@@ -83,10 +83,28 @@ pub struct Flight {
     pub arrow: Arrow,
 }
 
+/// 插在方块上的箭留多久，到时变成掉落物。
+const STUCK_MS: u64 = 60_000;
+/// 刚插上的这段时间不让捡，看得见箭落在哪。
+const PICK_AFTER_MS: u64 = 1_000;
+/// 走到多近就把箭拔下来。
+const PICK_MM: Coord = 1_500;
+/// 最多同时插着几支，再多就先收最早的。
+const STUCK_LIMIT: usize = 64;
+
+/// 插在方块上的一支箭。
+#[derive(Clone, Copy, Debug)]
+struct Stuck {
+    arrow: Arrow,
+    cell: [Coord; 3],
+    age_ms: u64,
+}
+
 /// 宿主持有的箭与出手计时。
 #[derive(Clone, Debug, Default)]
 pub struct Volley {
     flying: BTreeMap<u64, Arrow>,
+    stuck: BTreeMap<u64, Stuck>,
     ready_at: BTreeMap<u64, u64>,
 }
 
@@ -162,9 +180,9 @@ impl CombatHost {
         self.arrows.flying.insert(actor_id, arrow);
     }
 
-    /// 台账里编号为 `actor_id` 的个体是不是在飞的箭。
+    /// 台账里编号为 `actor_id` 的个体是不是宿主管着的箭，飞着的或插着的。
     pub fn tracks_arrow(&self, actor_id: u64) -> bool {
-        self.arrows.flying.contains_key(&actor_id)
+        self.arrows.flying.contains_key(&actor_id) || self.arrows.stuck.contains_key(&actor_id)
     }
 
     /// 有没有箭在飞；没有时引擎不用收集目标。
@@ -172,7 +190,7 @@ impl CombatHost {
         !self.arrows.flying.is_empty()
     }
 
-    /// 所有箭飞 `dt_ms`。飞完的从宿主里去掉。
+    /// 所有箭飞 `dt_ms`。射进方块的留在原地，引擎保留它的个体；别的结束引擎移除个体。
     pub fn fly_arrows(
         &mut self,
         dt_ms: u64,
@@ -180,6 +198,7 @@ impl CombatHost {
         targets: &[ShotTarget],
     ) -> Vec<Flight> {
         let mut out = Vec::new();
+        let stuck = &mut self.arrows.stuck;
         self.arrows.flying.retain(|&actor_id, arrow| {
             let end = arrow.shot.advance(dt_ms, solid, targets);
             out.push(Flight {
@@ -188,8 +207,65 @@ impl CombatHost {
                 end,
                 arrow: *arrow,
             });
+            if let Some(ShotEnd::Block { cell, .. }) = end {
+                let age_ms = 0;
+                let arrow = *arrow;
+                stuck.insert(
+                    actor_id,
+                    Stuck {
+                        arrow,
+                        cell,
+                        age_ms,
+                    },
+                );
+            }
             end.is_none()
         });
+        out
+    }
+
+    /// 有没有插着的箭。
+    pub fn arrows_stuck(&self) -> bool {
+        !self.arrows.stuck.is_empty()
+    }
+
+    /// 插着的箭过了 `dt_ms`。返回该收走的：有人走到跟前、插着的方块没了、放得太久或太多。
+    /// 引擎移除个体，在箭的位置掉出一支箭。
+    pub fn release_stuck(
+        &mut self,
+        dt_ms: u64,
+        solid: &dyn Fn([Coord; 3]) -> bool,
+        feet_mm: &[[Coord; 3]],
+    ) -> Vec<(u64, Arrow)> {
+        for s in self.arrows.stuck.values_mut() {
+            s.age_ms = s.age_ms.saturating_add(dt_ms);
+        }
+        let mut over = self.arrows.stuck.len().saturating_sub(STUCK_LIMIT);
+        let mut oldest: Vec<(u64, u64)> = self
+            .arrows
+            .stuck
+            .iter()
+            .map(|(&id, s)| (s.age_ms, id))
+            .collect();
+        oldest.sort_unstable_by(|a, b| b.cmp(a));
+        let mut out = Vec::new();
+        for (age, id) in oldest {
+            let Some(s) = self.arrows.stuck.get(&id) else {
+                continue;
+            };
+            let near = |feet: &[Coord; 3]| {
+                (0..3).all(|i| feet[i].abs_diff(s.arrow.shot.pos_mm[i]) <= PICK_MM as _)
+            };
+            if over > 0
+                || age >= STUCK_MS
+                || !solid(s.cell)
+                || age >= PICK_AFTER_MS && feet_mm.iter().any(near)
+            {
+                over = over.saturating_sub(1);
+                out.push((id, s.arrow));
+                self.arrows.stuck.remove(&id);
+            }
+        }
         out
     }
 

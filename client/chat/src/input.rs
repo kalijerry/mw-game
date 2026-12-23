@@ -33,6 +33,12 @@ impl InputLine {
         self.cursor = self.text.len();
     }
 
+    /// 设置输入内容与光标位置（按字符数，超长与越界均截断）。
+    pub fn set_with_cursor(&mut self, s: &str, cursor: usize) {
+        self.text = s.chars().take(MAX_LEN).collect();
+        self.cursor = cursor.min(self.text.len());
+    }
+
     pub fn clear(&mut self) {
         self.text.clear();
         self.cursor = 0;

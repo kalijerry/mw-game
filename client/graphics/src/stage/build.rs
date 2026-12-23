@@ -35,7 +35,15 @@ impl Stage {
                 .linear
                 .then(|| Post::new(device, queue, self.window.format));
             let base = passes.build(device, output);
-            let targets = Targets::new(device, display, scale, output, false, mode.linear);
+            let targets = Targets::new(
+                device,
+                display,
+                scale,
+                output,
+                false,
+                mode.linear,
+                self.transient_color,
+            );
             (post, base, targets)
         })?;
         self.mode = mode;
@@ -61,7 +69,15 @@ impl Stage {
         let (display, scale) = (self.targets.display, self.quality.scale);
         let (base, targets) = crate::guarded(device, || {
             let base = passes.build(device, output);
-            let targets = Targets::new(device, display, scale, output, false, mode.linear);
+            let targets = Targets::new(
+                device,
+                display,
+                scale,
+                output,
+                false,
+                mode.linear,
+                self.transient_color,
+            );
             (base, targets)
         })?;
         self.window.samples = samples;
