@@ -8,10 +8,10 @@ use super::scenery::build;
 use super::stations::{Station, ROUTE};
 use super::stats::Sample;
 use super::walk;
+use crate::tool_world::ToolWorld;
 use crate::voxel_view as view;
 use glam::Vec3;
 use mw_graphics::Renderer;
-use mw_play::VoxelGame;
 use mw_player::FrameInput;
 use mw_scene::scene::Frame;
 use std::path::Path;
@@ -27,7 +27,7 @@ enum Trial {
 }
 
 struct Bench<'a> {
-    game: &'a mut VoxelGame,
+    world: &'a mut ToolWorld,
     gpu: &'a mut Renderer,
     base: Vec3,
     now: Option<Case>,
@@ -41,7 +41,7 @@ impl Bench<'_> {
         } else {
             (Vec3::ZERO, 0.)
         };
-        let player = self.game.player_mut();
+        let player = self.world.game.player_mut();
         // 连插值用的上一位置一起换掉，时间步长为零时相机才会跟过去。
         player.teleport(self.base + s.offset + step);
         player.look.yaw = s.yaw.to_radians() + turn;
@@ -51,25 +51,29 @@ impl Bench<'_> {
     /// 推进到区块生成、光照、网格都空闲。游戏时间步长为零，机位和世界不动。
     fn settle(&mut self) -> Result<(), String> {
         // 换档会重新安装远景，跨机位也可能切换高度场。等后台算完再预热。
-        crate::top_effects::ready(self.gpu, self.game);
+        crate::top_effects::ready(self.gpu, &mut self.world.game);
         let deadline = Instant::now() + SETTLE_LIMIT;
         let mut calm = 0;
+        let mut loaded = 0;
         while calm < 30 {
             if Instant::now() >= deadline {
                 return Err("等区块稳定超时".to_string());
             }
-            let mut out = self.game.frame(&FrameInput::default(), 0.);
+            let mut out = self.world.frame(&FrameInput::default(), 0.);
             let quiet = out.meshes.is_empty();
-            crate::top_effects::sync(self.gpu, self.game);
-            let spaces = view::upload(self.gpu, self.game, &mut out);
-            let s = self.game.stats();
+            crate::top_effects::sync(self.gpu, &mut self.world.game);
+            let spaces = view::upload(self.gpu, &mut self.world.game, &mut out);
+            let s = self.world.game.stats();
             let busy = s.generating + s.meshing + s.lighting > 0;
             let busy = busy || crate::voxel_grid::busy();
             if !quiet || spaces || busy {
                 // 稳定前还不画帧，及时提交积压的网格和体素数据。
                 self.gpu.flush();
             }
-            calm = if quiet && !spaces && !busy {
+            // 区块是服务端陆续发来的，个数不再变才算到齐。
+            let now = self.world.game.loaded_chunks().len();
+            let arriving = std::mem::replace(&mut loaded, now) != now;
+            calm = if quiet && !spaces && !busy && !arriving {
                 calm + 1
             } else {
                 0
@@ -80,10 +84,22 @@ impl Bench<'_> {
     }
 
     fn arrive(&mut self, s: &Station) -> Result<(), String> {
+        // 服务端那边也要到位，不然会按“走得太快”把人拉回去。
+        let at = self.base + s.offset;
+        // 地下的机位要先在服务端挖出站人的两格，不然不让传过去。
+        if s.offset.y < 0. {
+            let cell = mw_player::cell_at(at.as_dvec3());
+            for dy in 0..2 {
+                let (x, y, z) = (cell.x, cell.y + dy, cell.z);
+                self.world
+                    .command(&format!("/setblock {x} {y} {z} base:air"))?;
+            }
+        }
+        self.world.travel(at)?;
         self.place(s, 0);
         self.settle()?;
         if let Some(what) = s.build {
-            build(self.game, self.base + s.offset, what)?;
+            build(&mut self.world.game, self.base + s.offset, what)?;
             self.settle()?;
         }
         Ok(())
@@ -91,9 +107,9 @@ impl Bench<'_> {
 
     fn draw(&mut self, s: &Station, frame: usize, shot: Option<&Path>) -> Result<Sample, String> {
         self.place(s, frame);
-        let mut out = self.game.frame(&FrameInput::default(), 0.);
-        crate::top_effects::sync(self.gpu, self.game);
-        view::upload(self.gpu, self.game, &mut out);
+        let mut out = self.world.frame(&FrameInput::default(), 0.);
+        crate::top_effects::sync(self.gpu, &mut self.world.game);
+        view::upload(self.gpu, &mut self.world.game, &mut out);
         let size = self.now.as_ref().map_or([1, 1], |c| c.size);
         let ctx = egui::Context::default();
         let raw = egui::RawInput {
@@ -105,7 +121,7 @@ impl Bench<'_> {
         };
         let view = Frame {
             eye: out.camera.eye,
-            forward: self.game.player().look.direction(),
+            forward: self.world.game.player().look.direction(),
             up: Vec3::Y,
             seconds: frame as f32 / 60.,
             landscape: &[],
@@ -183,7 +199,7 @@ impl Bench<'_> {
 
 /// 返回各机位各配置的数据，和要写进报告的说明。
 pub(super) fn run(
-    game: &mut VoxelGame,
+    world: &mut ToolWorld,
     gpu: &mut Renderer,
     plan: &Plan,
     dir: &Path,
@@ -199,14 +215,16 @@ pub(super) fn run(
     std::fs::create_dir_all(dir).map_err(|e| format!("建立目录失败：{e}"))?;
     gpu.time_of_day = 0.45;
     let mut bench = Bench {
-        game,
+        world,
         gpu,
         base: Vec3::ZERO,
         now: None,
     };
+    // 飞行状态下服务端不管悬空的机位。
+    bench.world.command("/gamemode creative")?;
     // 先在出生点落稳，再以落脚点为基准摆机位。
     bench.settle()?;
-    bench.base = bench.game.player().body.pos.as_vec3();
+    bench.base = bench.world.game.player().body.pos.as_vec3();
     let mut series: Vec<Series> = Vec::new();
     let mut notes: Vec<String> = Vec::new();
     let mut progress = Progress::new(plan, &stations);
