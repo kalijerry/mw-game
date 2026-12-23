@@ -9,10 +9,11 @@ mod ring;
 use super::service::AuthorityService;
 use super::state::{refresh_publications, AuthorityState, SimRequest};
 use super::terrain::bulk::group;
+use super::terrain::{TerrainSnapshot, TERRAIN_ID};
 use anyhow::{anyhow, ensure, Context, Result};
 use mw_coord::{coord, Coord};
 use mw_items::ItemStack;
-use mw_mod_containers::ContainersStage;
+use mw_mod_containers::{ContainersStage, Write};
 use mw_world::spectacle::Spectacle;
 use mw_world::{BlockId, BlockPos, ChunkPos, CHUNK_SIZE};
 use std::collections::{BTreeMap, BTreeSet};
@@ -47,6 +48,16 @@ impl Scene<'_> {
         Ok(BlockId(id as u32))
     }
 
+    /// `pos` 上现在是什么方块，名字和 [`Self::put`] 收的一样。那里还没载入时为 `None`。
+    pub fn block(&mut self, pos: [Coord; 3]) -> Result<Option<String>> {
+        self.land()?;
+        let snap = self.st.world.snapshot_of::<TerrainSnapshot>(TERRAIN_ID);
+        let (_, terrain) = snap.context("missing terrain snapshot")?;
+        let at = BlockPos::new(pos[0], pos[1], pos[2]);
+        let id = terrain.chunks.get(&at.chunk()).map(|c| c.get(at.local()));
+        Ok(id.and_then(|b| self.st.block_names.get(b.0 as usize).cloned()))
+    }
+
     /// 把摆下的方块落进世界。
     pub fn land(&mut self) -> Result<()> {
         if self.pending.is_empty() {
@@ -57,6 +68,19 @@ impl Scene<'_> {
         for &pos in &chunks {
             self.st.ensure_resident(pos)?;
         }
+        // 换成别的方块的箱子连内容一起没了，不留给后来的方块。
+        let (_, terrain) = (self.st.world)
+            .snapshot_of::<TerrainSnapshot>(TERRAIN_ID)
+            .context("missing terrain snapshot")?;
+        let mut gone = ContainersStage::default();
+        for &(p, id) in &sets {
+            let at = BlockPos::new(p[0], p[1], p[2]);
+            let old = terrain.chunks.get(&at.chunk()).map(|c| c.get(at.local()));
+            if old != Some(id) && self.st.chests.containers.get(p).is_some() {
+                gone.put(p, Write::Remove);
+            }
+        }
+        self.st.chests.commit(gone, self.st.world.now_ms());
         ensure!(self.st.land_bulk(&group(&sets))?, "布景写入被世界拒收");
         let mut boxes = ContainersStage::default();
         self.st
