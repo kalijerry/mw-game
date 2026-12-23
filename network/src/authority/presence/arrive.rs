@@ -9,6 +9,8 @@ use std::collections::BTreeSet;
 
 /// 身体半宽。
 const HALF_WIDTH: f64 = 0.3;
+/// 落点在方块里时最多往上找这么多格，和客户端一侧的抬升上限一致。
+const LIFT_MAX: i32 = 96;
 
 /// 站在 `feet` 时身体连同脚下、头顶一格压到的区块。站在区块交界上时最多横跨四列。
 pub(in crate::authority) fn body_chunks(feet: [f64; 3]) -> BTreeSet<ChunkPos> {
@@ -35,17 +37,22 @@ pub(in crate::authority) fn arrive(
     let from = st.player_feet(player).context("player has not joined")?;
     // 只有按区域授权时才有兴趣范围可挪；准不准去由下面的传送核对。
     st.grants.approach(player, feet);
-    for chunk in body_chunks(feet) {
-        if st.grants.authorize(ticket, chunk).is_some() {
-            // 载不出来的话下面的传送会拒绝。
-            let _ = st.ensure_resident(chunk);
+    let [x, y, z] = feet;
+    // 落点在方块里就按整格往上抬，直到站得下。
+    let lifted = (1..=LIFT_MAX).map(|up| [x, y.floor() + f64::from(up), z]);
+    for feet in std::iter::once(feet).chain(lifted) {
+        for chunk in body_chunks(feet) {
+            if st.grants.authorize(ticket, chunk).is_some() {
+                // 载不出来的话下面的传送会拒绝。
+                let _ = st.ensure_resident(chunk);
+            }
+        }
+        if st.teleport_player(player, ticket, feet) {
+            return Ok(());
         }
     }
-    if !st.teleport_player(player, ticket, feet) {
-        st.grants.track_position(player, from);
-        anyhow::bail!("unsafe or unauthorized destination");
-    }
-    Ok(())
+    st.grants.track_position(player, from);
+    anyhow::bail!("unsafe or unauthorized destination")
 }
 
 #[cfg(test)]
@@ -107,10 +114,14 @@ mod tests {
             },
         )?;
 
-        // 落在石头里：拒绝，人不动。
+        // 去没授权的区块：拒绝，人不动。
         let before = st.player_feet(me).context("joined")?;
-        assert!(arrive(&mut st, me, &ticket, [9.5, 0.0, 9.5]).is_err());
+        assert!(arrive(&mut st, me, &ticket, [99.5, 1.0, 9.5]).is_err());
         assert_eq!(st.player_feet(me), Some(before));
+
+        // 落在石头里：抬到石头上面。
+        arrive(&mut st, me, &ticket, [9.5, 0.0, 9.5])?;
+        assert_eq!(st.player_feet(me), Some([9.5, 1.0, 9.5]));
 
         arrive(&mut st, me, &ticket, [9.5, 1.0, 9.5])?;
         assert_eq!(st.player_feet(me), Some([9.5, 1.0, 9.5]));
