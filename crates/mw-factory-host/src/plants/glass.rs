@@ -2,14 +2,25 @@
 //!
 //! 分两种规模。车间级（三档）是一座小熔窑：6 份细沙出 8 块玻璃。厂房级（四档）是浮法线，多一道配料和
 //! 压成原片的长工序：12 份细沙出 20 块玻璃。每一段是一台单独的设备，同一段多放几台产能就跟着加。
+//! 每段要挨着配套的柜子和上下料台才开工，一台配套最多带四个工位。
 //! 纯碱是厂里用石灰岩和煤慢慢烧的；中间品全留在厂里。
 
+use mw_mod_plant::Module;
 use mw_plant_hall::{Capability, Need, Per};
 
 use super::{Plant, Step};
 
 /// 每台排风扇管这么多格内部空间。
 const CELLS_PER_FAN: u64 = 4000;
+
+/// 只要上下料台：露天小窑。
+const LOADER: &[Module] = &[Module::Loader];
+/// 控制柜加上下料台：进出料频繁的台子。
+const FED: &[Module] = &[Module::Control, Module::Loader];
+/// 控制柜加配电柜：连续运转的窑段。
+const DRIVEN: &[Module] = &[Module::Control, Module::Power];
+/// 三样都要。
+const FULL: &[Module] = &[Module::Control, Module::Power, Module::Loader];
 
 /// 车间级小设备。
 const SHOP: Step = Step {
@@ -39,6 +50,7 @@ pub(super) const PLANT: Plant = Plant {
             outputs: &[("soda_ash", 4)],
             ms: 8_000,
             power: 20,
+            modules: LOADER,
             ..SHOP
         },
         Step {
@@ -47,6 +59,7 @@ pub(super) const PLANT: Plant = Plant {
             outputs: &[("glass", 8)],
             ms: 12_000,
             power: 30,
+            modules: FED,
             ..SHOP
         },
         Step {
@@ -55,6 +68,7 @@ pub(super) const PLANT: Plant = Plant {
             outputs: &[("glass_batch", 20)],
             ms: 4_000,
             power: 60,
+            modules: FULL,
             ..LINE
         },
         Step {
@@ -63,6 +77,7 @@ pub(super) const PLANT: Plant = Plant {
             outputs: &[("glass_gob", 20)],
             ms: 8_000,
             power: 200,
+            modules: DRIVEN,
             ..LINE
         },
         Step {
@@ -71,6 +86,7 @@ pub(super) const PLANT: Plant = Plant {
             outputs: &[("glass_ribbon", 10)],
             ms: 4_000,
             power: 150,
+            modules: DRIVEN,
             ..LINE
         },
         Step {
@@ -79,6 +95,7 @@ pub(super) const PLANT: Plant = Plant {
             outputs: &[("glass_sheet", 10)],
             ms: 4_000,
             power: 80,
+            modules: DRIVEN,
             ..LINE
         },
         Step {
@@ -87,6 +104,7 @@ pub(super) const PLANT: Plant = Plant {
             outputs: &[("glass_blank", 5)],
             ms: 2_000,
             power: 40,
+            modules: FED,
             ..LINE
         },
         Step {
@@ -95,6 +113,7 @@ pub(super) const PLANT: Plant = Plant {
             outputs: &[("glass", 5)],
             ms: 2_000,
             power: 80,
+            modules: FULL,
             ..LINE
         },
         Step {
@@ -103,6 +122,7 @@ pub(super) const PLANT: Plant = Plant {
             outputs: &[("substrate_glass", 2)],
             ms: 4_000,
             power: 100,
+            modules: DRIVEN,
             ..LINE
         },
     ],
