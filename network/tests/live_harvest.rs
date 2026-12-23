@@ -1,6 +1,7 @@
 //! 联机生存采集门槛与无掉落对照测试：空手、错类、低档、达标、高档与地面掉落绕过防护。
 
 use anyhow::Result;
+use mw_coord::Coord;
 use mw_network::{
     authority::{
         hash_ticket, AuthorityCommand, AuthorityConfig, AuthorityGrants, AuthorityService,
@@ -70,7 +71,7 @@ impl Rig {
         id
     }
 
-    async fn dig(&mut self, pos: [i32; 3], face: u8) -> Result<()> {
+    async fn dig(&mut self, pos: [Coord; 3], face: u8) -> Result<()> {
         let op = self.next();
         self.client
             .submit_command(

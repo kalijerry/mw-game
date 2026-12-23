@@ -9,21 +9,21 @@ use mw_world::{BlockDef, BlockRegistry, Chunk, AIR};
 use std::sync::Arc;
 
 /// 整套摆法平移到一个区块内。
-fn at((x, z): (i32, i32)) -> BlockPos {
+fn at((x, z): (Coord, Coord)) -> BlockPos {
     BlockPos::new(x + 1, 1, z + 8)
 }
 
-const TERMINAL: (i32, i32) = (0, 0);
-const CONVERTER: (i32, i32) = (0, 3);
-const INTAKE: (i32, i32) = (1, 3);
-const SOURCE: (i32, i32) = (0, 6);
-const PUMP: (i32, i32) = (1, 6);
-const TARGET: (i32, i32) = (5, 6);
-const BENCH: (i32, i32) = (0, -3);
-const CHEST: (i32, i32) = (1, -3);
-const SUPPLY: (i32, i32) = (0, -4);
+const TERMINAL: (Coord, Coord) = (0, 0);
+const CONVERTER: (Coord, Coord) = (0, 3);
+const INTAKE: (Coord, Coord) = (1, 3);
+const SOURCE: (Coord, Coord) = (0, 6);
+const PUMP: (Coord, Coord) = (1, 6);
+const TARGET: (Coord, Coord) = (5, 6);
+const BENCH: (Coord, Coord) = (0, -3);
+const CHEST: (Coord, Coord) = (1, -3);
+const SUPPLY: (Coord, Coord) = (0, -4);
 
-const BLOCKS: [((i32, i32), &str); 12] = [
+const BLOCKS: [((Coord, Coord), &str); 12] = [
     (TERMINAL, "base:essence_terminal"),
     (CONVERTER, "base:essence_converter"),
     (INTAKE, "base:essence_tank"),
@@ -38,7 +38,7 @@ const BLOCKS: [((i32, i32), &str); 12] = [
     (SUPPLY, "base:essence_supply_port"),
 ];
 
-fn xyz(p: (i32, i32)) -> String {
+fn xyz(p: (Coord, Coord)) -> String {
     let p = at(p);
     format!("{} {} {}", p.x, p.y, p.z)
 }

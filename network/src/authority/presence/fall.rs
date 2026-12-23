@@ -14,7 +14,7 @@ use mw_mod_terrain::TerrainRead;
 use mw_mod_vitals::{fall_damage, DamageSource};
 use mw_session::PlayerId;
 use mw_world::BlockId;
-use mw_world::{walk::is_climbable, Aabb, BlockAccess, BlockPos, BlockRegistry, UNITS};
+use mw_world::{walk::is_climbable, Aabb, BlockAccess, BlockPos, BlockRegistry, Coord, UNITS};
 
 /// 脚下探这么深没有挡身体的东西就算离地，米。
 const PROBE: f32 = 0.05;
@@ -116,8 +116,8 @@ impl AuthorityState {
         let (Ok(snap), Ok(reg)) = (self.terrain_snapshot(), reference()) else {
             return false;
         };
-        let lo = feet.map(|c| c.floor() as i32 - 2);
-        let hi = feet.map(|c| c.floor() as i32 + 3);
+        let lo = feet.map(|c| c.floor() as Coord - 2);
+        let hi = feet.map(|c| c.floor() as Coord + 3);
         let terrain = LocalTerrain::gather(snap, &self.block_table, &self.chunk_revs, lo, hi);
         let world = Named {
             terrain: &terrain,

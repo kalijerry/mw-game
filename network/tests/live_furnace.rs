@@ -1,6 +1,7 @@
 //! 联机熔炉：放下即建炉、窗口命令守规则、燃烧按游戏时间补算、查询与存档读写、崩溃后重放一致。
 
 use anyhow::Result;
+use mw_coord::Coord;
 use mw_mod_containers::{Burn, Containers};
 use mw_network::{
     authority::{
@@ -23,7 +24,7 @@ use support::{give, POS};
 
 const A: [u8; 32] = [41; 32];
 /// 放下熔炉的位置：触达内的空地。
-const AT: [i32; 3] = [4, 1, 0];
+const AT: [Coord; 3] = [4, 1, 0];
 
 struct Up {
     auth: Arc<AuthorityService>,

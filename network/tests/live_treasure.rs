@@ -1,6 +1,7 @@
 //! 联机的遗迹宝箱与钓鱼：撬开与提竿都由服务端裁决。
 
 use anyhow::{anyhow, Result};
+use mw_coord::Coord;
 use mw_network::authority::{
     hash_ticket, AuthorityCommand, AuthorityConfig, AuthorityGrants, AuthorityService, CommandPerm,
     LiveClient, LOOK_NONE,
@@ -12,10 +13,10 @@ use mw_session::{OpId, PlayerId};
 use mw_world::{BlockDef, BlockRegistry, Chunk, ChunkPos, LocalPos, Registry};
 
 const TICKET: [u8; 32] = [52; 32];
-const CHEST: [i32; 3] = [2, 1, 0];
-const WATER: [i32; 3] = [0, 0, 2];
+const CHEST: [Coord; 3] = [2, 1, 0];
+const WATER: [Coord; 3] = [0, 0, 2];
 
-async fn use_block(c: &LiveClient, op: u64, pos: [i32; 3]) -> Result<()> {
+async fn use_block(c: &LiveClient, op: u64, pos: [Coord; 3]) -> Result<()> {
     let cmd = AuthorityCommand::Use {
         pos,
         face: 2,
@@ -54,7 +55,7 @@ async fn a_sealed_chest_fills_once_and_a_bite_can_be_reeled_in() -> Result<()> {
     };
     let mut store = DirStore::create_generational(&dir, &blocks, meta)?;
     let mut chunk = Chunk::default();
-    let mut put = |at: [i32; 3], name: &str| {
+    let mut put = |at: [Coord; 3], name: &str| {
         let [x, y, z] = at.map(|c| c as u8);
         chunk.set(LocalPos::new(x, y, z), blocks.lookup(name).expect("named"));
     };

@@ -2,6 +2,7 @@
 use crate::gauge::Gauge;
 use crate::heading::Heading;
 use mw_motion::Pose;
+use mw_world::Coord;
 
 /// 客户端问服务端周围有哪些载具时带上的。
 #[derive(Clone, Debug, Default, PartialEq)]
@@ -35,7 +36,7 @@ pub struct VehicleView {
     /// 方块的修订。
     pub revision: u64,
     /// 核心在载具的哪一格；撞断下来的部分没有。
-    pub core: Option<[i32; 3]>,
+    pub core: Option<[Coord; 3]>,
     /// 车头朝向，载具坐标。
     pub heading: Heading,
     /// 谁在开。
@@ -54,7 +55,7 @@ pub struct VehicleBlocks {
     /// 用到的方块名。
     pub names: Vec<String>,
     /// 位置，和它在 `names` 里的序号。
-    pub cells: Vec<([i32; 3], u16)>,
+    pub cells: Vec<([Coord; 3], u16)>,
 }
 
 /// 站在载具或大环上挖一格或放一格的请求，坐标都是那里自己的格子。
@@ -63,7 +64,7 @@ pub struct DeckEdit {
     /// 载具编号。
     pub space: u32,
     /// 被点的格子；放的时候，新方块在它的 `face` 面外。
-    pub pos: [i32; 3],
+    pub pos: [Coord; 3],
     /// 命中面：0 为 +x，1 为 -x，2 为 +y，3 为 -y，4 为 +z，5 为 -z。挖的时候 6 表示不要掉落。
     pub face: u8,
     /// 放的时候用哪只手（0 主手、1 副手）和放置环境编码，挖的时候没有。

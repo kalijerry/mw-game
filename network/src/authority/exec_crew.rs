@@ -10,6 +10,7 @@ use anyhow::{anyhow, bail, Result};
 use mw_actions::reach::block_reach;
 use mw_command::{Area, POST_BLOCK};
 use mw_construct::BuildPlan;
+use mw_coord::{coord, Coord};
 use mw_crew::{
     nearest_depot, plan, survey_top, Job, Order, Task, DEPOT_BLOCK, MAX_TASKS, SURVEY_DEPTH,
 };
@@ -125,7 +126,7 @@ fn apply(
 }
 
 /// 人要站在指挥台前，台子也确实在那里。
-fn at_post(st: &AuthorityState, player: PlayerId, post: [i32; 3]) -> Result<()> {
+fn at_post(st: &AuthorityState, player: PlayerId, post: [Coord; 3]) -> Result<()> {
     near(st, player, post)?;
     let block = st.block_table.id(POST_BLOCK);
     if block.is_none() || st.block_at(post) != block {
@@ -135,7 +136,7 @@ fn at_post(st: &AuthorityState, player: PlayerId, post: [i32; 3]) -> Result<()> 
 }
 
 /// 人够得着这一格。
-fn near(st: &AuthorityState, player: PlayerId, post: [i32; 3]) -> Result<()> {
+fn near(st: &AuthorityState, player: PlayerId, post: [Coord; 3]) -> Result<()> {
     let feet = st
         .player_position(player)
         .ok_or_else(|| anyhow!("还没进入世界"))?;
@@ -149,7 +150,7 @@ fn near(st: &AuthorityState, player: PlayerId, post: [i32; 3]) -> Result<()> {
 }
 
 /// 控制器处缺的格子。`with_hall` 为真时连外面的配套厂房一起，设备已经搭好也行。
-fn structure(st: &mut AuthorityState, at: [i32; 3], with_hall: bool) -> Result<BuildPlan> {
+fn structure(st: &mut AuthorityState, at: [Coord; 3], with_hall: bool) -> Result<BuildPlan> {
     let blocks = st.physics_blocks()?;
     let factory = st.factory.as_ref();
     let gaps = factory.and_then(|f| f.structure_gaps(at));
@@ -173,7 +174,7 @@ fn structure(st: &mut AuthorityState, at: [i32; 3], with_hall: bool) -> Result<B
 }
 
 /// 厂房终端处照图纸 `print` 还缺的格子。
-fn hall(st: &mut AuthorityState, at: [i32; 3], print: u8, turn: u8) -> Result<BuildPlan> {
+fn hall(st: &mut AuthorityState, at: [Coord; 3], print: u8, turn: u8) -> Result<BuildPlan> {
     let ground = st.crew_ground()?;
     let name = st.block_at(at).and_then(|b| st.block_table.name(b));
     let mut prints = hall_prints_of(name.unwrap_or_default());
@@ -240,7 +241,7 @@ fn material(st: &mut AuthorityState, player: PlayerId) -> Result<BlockId> {
 fn survey(
     st: &AuthorityState,
     player: PlayerId,
-    depot: [i32; 3],
+    depot: [Coord; 3],
     marks: &[(Area, Job)],
 ) -> Result<Vec<Task>> {
     let columns: i32 = marks.iter().map(|(a, _)| a.size()[0] * a.size()[1]).sum();
@@ -259,7 +260,7 @@ fn survey(
     for &(area, job) in marks {
         let top = survey_top(job, depot);
         tasks.extend(plan(area, job, |x, z| {
-            let y = (top - SURVEY_DEPTH..=top).rev().find(|&y| {
+            let y = (top - coord(SURVEY_DEPTH)..=top).rev().find(|&y| {
                 let at = BlockPos::new(x, y, z);
                 let pos = at.chunk();
                 let chunk = match last {

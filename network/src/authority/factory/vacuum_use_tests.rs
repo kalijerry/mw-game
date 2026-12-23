@@ -8,13 +8,14 @@ use crate::authority::{
     handoff_replay::recover,
     state::AuthorityState,
 };
+use mw_coord::Coord;
 use mw_factory_host::{SNAPSHOT_CARD, VACUUM_BLOCK};
 use mw_session::{OpId, PlayerId};
 use mw_world::ChunkPos;
 
 const ME: PlayerId = PlayerId(13);
 const KEY: [u8; 32] = [42; 32];
-const POS: [i32; 3] = [2, 1, 1];
+const POS: [Coord; 3] = [2, 1, 1];
 
 fn send(
     st: &mut AuthorityState,

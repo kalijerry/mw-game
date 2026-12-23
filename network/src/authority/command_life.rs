@@ -8,8 +8,8 @@
 //! | 17 | 无内容 |
 
 use super::command::AuthorityCommand;
-use super::command_codec::{put_pos, read_pos};
-use anyhow::{bail, ensure, Result};
+use crate::cells;
+use anyhow::{bail, ensure, Context, Result};
 
 impl AuthorityCommand {
     /// 只在生命类命令上调用：编码为带标签的定长载荷。
@@ -25,13 +25,13 @@ impl AuthorityCommand {
                 expect_chunk_rev,
             } => {
                 let mut out = vec![11];
-                put_pos(&mut out, lower);
+                cells::put(&mut out, *lower);
                 out.extend_from_slice(&expect_chunk_rev.to_le_bytes());
                 out
             }
             Self::Sleep { bed } => {
                 let mut out = vec![12];
-                put_pos(&mut out, bed);
+                cells::put(&mut out, *bed);
                 out
             }
             Self::Respawn => vec![17],
@@ -49,18 +49,16 @@ impl AuthorityCommand {
                 })
             }
             11 => {
-                ensure!(input.len() == 20, "bad door command length");
+                let (lower, rev) = cells::split(input)?;
+                let rev = rev.try_into().context("bad door command length")?;
                 Ok(Self::Door {
-                    lower: read_pos(input)?,
-                    expect_chunk_rev: u64::from_le_bytes(input[12..20].try_into()?),
+                    lower,
+                    expect_chunk_rev: u64::from_le_bytes(rev),
                 })
             }
-            12 => {
-                ensure!(input.len() == 12, "bad sleep command length");
-                Ok(Self::Sleep {
-                    bed: read_pos(input)?,
-                })
-            }
+            12 => Ok(Self::Sleep {
+                bed: cells::only(input)?,
+            }),
             17 => {
                 ensure!(input.is_empty(), "bad respawn command length");
                 Ok(Self::Respawn)

@@ -46,7 +46,7 @@ fn taking_over_the_wire_drains_the_disk_then_the_box_beside_the_port() {
 #[test]
 fn the_pocket_terminal_reaches_a_wireless_point_from_further_away() {
     use crate::authority::vault_reach::reaches;
-    const POINT: [i32; 3] = [2, 1, 0];
+    const POINT: [Coord; 3] = [2, 1, 0];
     let (_dir, mut st) = server();
     // 接入点单独放，别让它进公用场景（它本身算一个终端）。
     let at = ChunkPos::new(0, 0, 0);

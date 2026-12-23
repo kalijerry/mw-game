@@ -1,4 +1,5 @@
 use anyhow::Result;
+use mw_coord::Coord;
 use mw_network::{
     fetch_chunk,
     identity::Identity,
@@ -12,7 +13,7 @@ use std::sync::{
     Arc,
 };
 
-const POS: [i32; 3] = [125, -1, 17];
+const POS: [Coord; 3] = [125, -1, 17];
 
 #[tokio::test]
 async fn reconnect_switches_transport_and_resumes_or_refreshes() -> Result<()> {

@@ -1,6 +1,7 @@
 //! 联机缝纫台：放布、按页面按钮缝外套、从出货盘取回。
 
 use anyhow::{anyhow, Context, Result};
+use mw_coord::Coord;
 use mw_items::{Catalog, ItemRegistry};
 use mw_network::{
     authority::{
@@ -24,7 +25,7 @@ use support::{give, POS};
 
 const TICKET: [u8; 32] = [55; 32];
 /// 放缝纫台的空位。
-const AT: [i32; 3] = [1, 1, 0];
+const AT: [Coord; 3] = [1, 1, 0];
 
 /// 带全部内置包方块的存档，缝纫台放在 `AT`。
 fn make_save(dir: &Path) -> Result<()> {

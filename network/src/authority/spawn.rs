@@ -2,6 +2,7 @@
 
 use super::{state::AuthorityState, TerrainSnapshot, TERRAIN_ID};
 use anyhow::{Context, Result};
+use mw_coord::Coord;
 use mw_world::{BlockPos, BlockRegistry, Registry, AIR};
 use std::sync::LazyLock;
 
@@ -39,9 +40,9 @@ pub(super) fn prepare_landing(st: &mut AuthorityState, ticket: &[u8; 32]) {
             st.note_approach(player);
         }
         cells.push([
-            p[0].floor() as i32,
-            p[1].floor() as i32,
-            p[2].floor() as i32,
+            p[0].floor() as Coord,
+            p[1].floor() as Coord,
+            p[2].floor() as Coord,
         ]);
     }
     if let Some([x, y, z]) = st
@@ -56,7 +57,7 @@ pub(super) fn prepare_landing(st: &mut AuthorityState, ticket: &[u8; 32]) {
         {
             st.note_approach(player);
         }
-        cells.push([x as i32, y as i32, z as i32]);
+        cells.push([x as Coord, y as Coord, z as Coord]);
     }
     for [x, y, z] in cells {
         let chunk = BlockPos::new(x, y, z).chunk();
@@ -90,7 +91,7 @@ pub(super) fn find_spawn(st: &AuthorityState, ticket: &[u8; 32]) -> Result<Block
         .spawn_point()
         .filter(|p| p.iter().all(|v| v.unsigned_abs() < 8_000_000))
     {
-        let at = BlockPos::new(x as i32, y as i32, z as i32);
+        let at = BlockPos::new(x as Coord, y as Coord, z as Coord);
         // 生成器选出的出生点记的是脚所在的空格，地面在它下面一格；手工存档记的是地面本身。
         if let Some(floor) = [at, at.offset([0, -1, 0])].into_iter().find(|f| safe(*f)) {
             return Ok(floor.offset([0, 1, 0]));

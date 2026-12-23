@@ -9,7 +9,9 @@
 use super::chests::ChestHost;
 use super::service::AuthorityService;
 use super::state::{AuthorityState, SimRequest};
+use crate::cells;
 use anyhow::{ensure, Context, Result};
+use mw_coord::Coord;
 use mw_mod_containers::{Chest, Containers};
 use tokio::io::{AsyncRead, AsyncReadExt};
 use tokio::sync::oneshot;
@@ -73,23 +75,10 @@ impl ChestSnapshot {
     }
 }
 
-/// 请求体：三个小端 `i32`。
-pub(crate) fn encode_pos(pos: [i32; 3]) -> [u8; 12] {
-    let mut out = [0u8; 12];
-    for (i, v) in pos.iter().enumerate() {
-        out[i * 4..i * 4 + 4].copy_from_slice(&v.to_le_bytes());
-    }
-    out
-}
-
-fn decode_pos(raw: [u8; 12]) -> [i32; 3] {
-    std::array::from_fn(|i| i32::from_le_bytes(raw[i * 4..i * 4 + 4].try_into().unwrap()))
-}
-
 impl ChestHost {
     /// 读取某坐标的内容快照。熔炉先补算到 `now_ms`，内容用 `furnaces` v2 编码；
     /// 客户端按本机那一格是熔炉还是箱子选解码方式。
-    pub(super) fn query(&self, pos: [i32; 3], now_ms: u64) -> Result<ChestSnapshot> {
+    pub(super) fn query(&self, pos: [Coord; 3], now_ms: u64) -> Result<ChestSnapshot> {
         let revision = self.pos_rev(pos);
         let snap = self.snap_at(&[pos], now_ms);
         let items = self.lookup(pos).1;
@@ -104,7 +93,7 @@ impl ChestHost {
 
 fn encode_one(
     items: &std::sync::Arc<mw_items::ItemRegistry>,
-    pos: [i32; 3],
+    pos: [Coord; 3],
     chest: &Chest,
 ) -> Result<Vec<u8>> {
     let mut one = Containers::new(items.clone());
@@ -123,7 +112,7 @@ fn encode_one(
 pub(super) fn answer(
     st: &AuthorityState,
     ticket: &[u8; 32],
-    pos: [i32; 3],
+    pos: [Coord; 3],
 ) -> Result<ChestSnapshot> {
     let [x, y, z] = pos;
     if mw_fleet::pocketed(mw_world::BlockPos::new(x, y, z)).is_some() {
@@ -151,13 +140,13 @@ impl AuthorityService {
     ) -> Result<Vec<u8>> {
         let mut ticket = [0u8; 32];
         reader.read_exact(&mut ticket).await?;
-        let mut raw = [0u8; 12];
+        let mut raw = [0u8; cells::BYTES];
         reader.read_exact(&mut raw).await?;
         self.check_player_access(&ticket)?;
         let (reply, rx) = oneshot::channel();
         self.queue.request(SimRequest::ChestQuery {
             ticket,
-            pos: decode_pos(raw),
+            pos: cells::only(&raw)?,
             reply,
         })?;
         rx.await.context("authority stopped")??.encode()
@@ -194,11 +183,5 @@ mod tests {
         let mut ghost = bytes;
         ghost[8] = 0;
         assert!(ChestSnapshot::decode(&ghost).is_err(), "无容器不得带字节");
-    }
-
-    #[test]
-    fn position_round_trips_through_the_request_body() {
-        let pos = [-5, 70000, i32::MIN];
-        assert_eq!(decode_pos(encode_pos(pos)), pos);
     }
 }

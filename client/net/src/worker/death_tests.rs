@@ -19,7 +19,7 @@ fn worker() -> (Worker, mpsc::Receiver<SessionEvent>) {
     (Worker::new(cfg, Arc::new(Registry::new()), source, tx), rx)
 }
 
-fn died(rx: &mpsc::Receiver<SessionEvent>) -> Vec<(u64, Option<[i32; 3]>, u32)> {
+fn died(rx: &mpsc::Receiver<SessionEvent>) -> Vec<(u64, Option<[Coord; 3]>, u32)> {
     rx.try_iter()
         .filter_map(|e| match e {
             SessionEvent::Died {

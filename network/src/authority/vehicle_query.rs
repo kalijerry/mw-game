@@ -6,6 +6,7 @@ mod forms;
 pub(super) mod helm;
 mod wire;
 
+use mw_coord::Coord;
 pub use wire::VEHICLE_RANGE;
 pub(crate) use wire::{decode_frame, encode_ask, MAX_ASK, MAX_FRAME};
 
@@ -68,7 +69,7 @@ fn answer(st: &mut AuthorityState, ticket: &[u8; 32], ask: &VehicleAsk) -> Resul
                 .map(|i| (pose.at[i] - f64::from(feet[i])).powi(2))
                 .sum::<f64>()
                 .sqrt();
-            let at = pose.at.map(|v| v.floor() as i32);
+            let at = pose.at.map(|v| v.floor() as Coord);
             let seen = st
                 .grants
                 .authorize(ticket, BlockPos::new(at[0], at[1], at[2]).chunk());

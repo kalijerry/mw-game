@@ -4,6 +4,7 @@
 //! 被拒的命令不改状态，同一操作号重放仍被拒；日志重放后合成格与光标与崩溃前一致。
 
 use anyhow::Result;
+use mw_coord::Coord;
 use mw_items::{ItemRegistry, ItemStack, PlayerInv};
 use mw_network::{
     authority::{AuthorityCommand, CommandReceipt, LOOK_NONE},
@@ -227,7 +228,7 @@ async fn use_with_a_look_picks_the_state_variant_and_without_one_places_the_held
     })?;
     let id = Identity::load_or_create(&home.path().join("id"))?;
     let u = up(&dir, &id).await?;
-    let place = |at: [i32; 3], face, look| AuthorityCommand::Use {
+    let place = |at: [Coord; 3], face, look| AuthorityCommand::Use {
         pos: at,
         face,
         hand: 0,

@@ -1,5 +1,6 @@
 //! 站点宿主的装配与天气通知。
 use super::FactoryHost;
+use mw_coord::Coord;
 use mw_factory_host::{FactoryState, SiteBinding};
 use mw_world::{PrecipitationAt, Registry};
 
@@ -98,7 +99,7 @@ impl FactoryHost {
     /// `at` 处控制器外面配套厂房的逐格图；那里不是控制器、或设备没有配套厂房时返回 `None`。
     pub(in crate::authority) fn structure_hall(
         &self,
-        at: [i32; 3],
+        at: [Coord; 3],
         blocks: &dyn mw_world::BlockRegistry,
     ) -> Option<Vec<(mw_world::BlockPos, mw_world::BlockId)>> {
         let at = mw_world::BlockPos::new(at[0], at[1], at[2]);
