@@ -25,7 +25,7 @@ use step::{remove_owned_ticket, step_anchor};
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct ChunkAnchors {
     pub(crate) anchors: BTreeMap<AnchorKey, ChunkAnchor>,
-    pub(crate) last_now_ms: u64,
+    pub(crate) dim_now_ms: BTreeMap<String, u64>,
 }
 
 impl ChunkAnchors {
@@ -34,9 +34,20 @@ impl ChunkAnchors {
         Self::default()
     }
 
-    /// 最近一次同步或操作记录的整数游戏毫秒。
+    /// 全部维度中最近一次同步或操作记录的最大整数游戏毫秒。
     pub fn last_now_ms(&self) -> u64 {
-        self.last_now_ms
+        self.dim_now_ms.values().copied().max().unwrap_or(0)
+    }
+
+    /// 指定维度最近一次同步或操作记录的整数游戏毫秒（无记录时为 `0`）。
+    pub fn dimension_now_ms(&self, dimension: &str) -> u64 {
+        self.dim_now_ms.get(dimension).copied().unwrap_or(0)
+    }
+
+    fn advance_dim_clock(&mut self, dimension: &str, now_ms: u64) -> u64 {
+        let next = self.dimension_now_ms(dimension).max(now_ms);
+        self.dim_now_ms.insert(dimension.into(), next);
+        next
     }
 
     /// 当前已登记的区块锚数量。
@@ -124,14 +135,14 @@ impl ChunkAnchors {
             }
         };
         let anchor = ChunkAnchor {
-            dimension,
+            dimension: dimension.clone(),
             pos,
             owner,
             state,
             ticket_id: Some(ticket.id),
         };
         self.anchors.insert(key, anchor.clone());
-        self.last_now_ms = self.last_now_ms.max(now_ms);
+        self.advance_dim_clock(&dimension, now_ms);
         Ok(anchor)
     }
 
@@ -166,14 +177,16 @@ impl ChunkAnchors {
         tickets: &mut LoadTickets,
         mut is_powered: impl FnMut(&ChunkAnchor) -> bool,
     ) -> Vec<AnchorChange> {
-        let effective_now = self.last_now_ms.max(now_ms);
-        self.last_now_ms = effective_now;
         let keys: Vec<AnchorKey> = self
             .anchors
             .keys()
             .filter(|k| k.dimension == dimension)
             .cloned()
             .collect();
+        if keys.is_empty() && !self.dim_now_ms.contains_key(dimension) {
+            return Vec::new();
+        }
+        let effective_now = self.advance_dim_clock(dimension, now_ms);
         let mut changes = Vec::new();
         for key in keys {
             let Some(anchor) = self.anchors.get_mut(&key) else {
@@ -196,15 +209,20 @@ impl ChunkAnchors {
     }
 
     /// 在不改变供电状态的前提下对账并修复某维度已加载的票据引用（如读档后校验过期或缺失票）。
+    ///
+    /// `WaitingBudget` 状态会保留并尝试重新开票（预算仍满保持原状态及原因，空出则恢复 `Powered`）。
     pub fn reconcile_dimension(
         &mut self,
         dimension: &str,
         now_ms: u64,
         tickets: &mut LoadTickets,
     ) -> Vec<AnchorChange> {
-        let effective_now = self.last_now_ms.max(now_ms);
+        let effective_now = self.dimension_now_ms(dimension).max(now_ms);
         self.sync_dimension(dimension, effective_now, tickets, |anchor| {
-            matches!(anchor.state, AnchorState::Powered)
+            matches!(
+                anchor.state,
+                AnchorState::Powered | AnchorState::WaitingBudget { .. }
+            )
         })
     }
 }

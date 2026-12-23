@@ -141,17 +141,73 @@ fn dimensions_stay_isolated_and_overlapping_anchors_deduplicate_budget() {
     anchors
         .place("cavern", pos_a, 4, 0, true, &mut other_tickets)
         .unwrap();
+    // 两个维度各自的 LoadTickets 独立从 1 分配票号，跨维度同号 save/restore 不得误判冲突。
+    assert_eq!(anchors.get(DIM, pos_a).unwrap().ticket_id, Some(1));
+    assert_eq!(anchors.get("cavern", pos_a).unwrap().ticket_id, Some(1));
+    assert_eq!(ChunkAnchors::restore(&anchors.save()).unwrap(), anchors);
+
     assert_eq!(anchors.list_in_dimension(DIM).count(), 2);
     assert_eq!(anchors.list_in_dimension("cavern").count(), 1);
     assert_eq!(anchors.list().count(), 3);
 
-    // 推进 overworld 断电不影响 cavern 的锚和票据。
+    // 推进 overworld 至 120_000 ms，不应污染低时钟维度 cavern（1_000 ms）。
     anchors.sync_dimension(DIM, 1_000, &mut overworld_tickets, |_| false);
-    anchors.sync_dimension(DIM, 61_000, &mut overworld_tickets, |_| false);
+    anchors.sync_dimension(DIM, 120_000, &mut overworld_tickets, |_| false);
     assert_eq!(overworld_tickets.world_chunk_count(), 0);
+    assert_eq!(anchors.dimension_now_ms(DIM), 120_000);
+    assert_eq!(anchors.dimension_now_ms("cavern"), 0);
+
+    anchors.sync_dimension("cavern", 1_000, &mut other_tickets, |_| false);
+    anchors.sync_dimension("cavern", 1_050, &mut other_tickets, |_| false);
+    assert_eq!(anchors.dimension_now_ms("cavern"), 1_050);
     assert_eq!(other_tickets.world_chunk_count(), 27);
     assert_eq!(
         anchors.get("cavern", pos_a).unwrap().state,
-        AnchorState::Powered
+        AnchorState::Grace {
+            unpowered_since_ms: 1_000
+        }
     );
+    assert_eq!(ChunkAnchors::restore(&anchors.save()).unwrap(), anchors);
+}
+
+#[test]
+fn reconcile_preserves_waiting_budget_and_recovers_when_freed() {
+    use mw_world::{ChunkPos, TicketSource};
+
+    let mut tickets = LoadTickets::default();
+    let mut anchors = ChunkAnchors::new();
+    let pos = BlockPos::new(0, 0, 0);
+    let p1 = BlockPos::new(160, 0, 0);
+    let p2 = BlockPos::new(320, 0, 0);
+
+    anchors.place(DIM, pos, 9, 0, true, &mut tickets).unwrap();
+    anchors.place(DIM, p1, 9, 0, true, &mut tickets).unwrap();
+    anchors.sync_dimension(DIM, 1_000, &mut tickets, |a| a.pos != pos);
+    anchors.sync_dimension(DIM, 61_000, &mut tickets, |a| a.pos != pos);
+    assert_eq!(anchors.get(DIM, pos).unwrap().state, AnchorState::Expired);
+
+    let filler = tickets
+        .add(
+            TicketSource::Internal,
+            9,
+            ChunkPos::new(p2.x / 16, 0, 0),
+            1,
+            1,
+            None,
+            61_000,
+        )
+        .unwrap();
+    anchors.sync_dimension(DIM, 62_000, &mut tickets, |_| true);
+    let expected_state = anchors.get(DIM, pos).unwrap().state.clone();
+    assert!(matches!(expected_state, AnchorState::WaitingBudget { .. }));
+
+    // 预算仍满时 reconcile_dimension 必须保留 WaitingBudget 与原原因，不能覆盖为 Expired。
+    anchors.reconcile_dimension(DIM, 63_000, &mut tickets);
+    assert_eq!(anchors.get(DIM, pos).unwrap().state, expected_state);
+
+    // 预算释放后 reconcile_dimension 自动恢复为 Powered。
+    tickets.remove(filler.id);
+    anchors.reconcile_dimension(DIM, 64_000, &mut tickets);
+    assert_eq!(anchors.get(DIM, pos).unwrap().state, AnchorState::Powered);
+    assert!(anchors.get(DIM, pos).unwrap().is_ticket_active());
 }

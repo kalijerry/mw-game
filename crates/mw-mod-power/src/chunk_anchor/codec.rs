@@ -20,8 +20,11 @@ impl ChunkAnchors {
         let mut w = Writer::new();
         w.bytes(MAGIC)
             .u32(CHUNK_ANCHOR_VERSION)
-            .u64(self.last_now_ms)
-            .u32(self.anchors.len() as u32);
+            .u32(self.dim_now_ms.len() as u32);
+        for (dim, &now_ms) in &self.dim_now_ms {
+            w.str(dim).u64(now_ms);
+        }
+        w.u32(self.anchors.len() as u32);
         for anchor in self.anchors.values() {
             w.str(&anchor.dimension).pos(anchor.pos).u64(anchor.owner);
             match &anchor.state {
@@ -61,7 +64,18 @@ impl ChunkAnchors {
         if version != CHUNK_ANCHOR_VERSION {
             return Err(AnchorError::Corrupt(format!("不支持的版本号 {version}")));
         }
-        let last_now_ms = r.u64().map_err(AnchorError::Corrupt)?;
+        let clock_count = r.u32().map_err(AnchorError::Corrupt)? as usize;
+        let mut dim_now_ms = BTreeMap::new();
+        for _ in 0..clock_count {
+            let dim = r.str().map_err(AnchorError::Corrupt)?.to_string();
+            if dim.is_empty() {
+                return Err(AnchorError::Corrupt("时钟维度标识为空".into()));
+            }
+            let now_ms = r.u64().map_err(AnchorError::Corrupt)?;
+            if dim_now_ms.insert(dim.clone(), now_ms).is_some() {
+                return Err(AnchorError::Corrupt(format!("重复的维度时钟：{dim}")));
+            }
+        }
         let count = r.u32().map_err(AnchorError::Corrupt)? as usize;
         let mut anchors = BTreeMap::new();
         let mut seen_tickets = BTreeSet::new();
@@ -85,8 +99,13 @@ impl ChunkAnchors {
                 TAG_POWERED => AnchorState::Powered,
                 TAG_GRACE => {
                     let unpowered_since_ms = r.u64().map_err(AnchorError::Corrupt)?;
-                    if unpowered_since_ms > last_now_ms {
-                        return Err(AnchorError::Corrupt("断电起始时刻晚于存档时刻".into()));
+                    let Some(&dim_clock) = dim_now_ms.get(&dimension) else {
+                        return Err(AnchorError::Corrupt(format!(
+                            "缺少维度 {dimension} 的时钟记录"
+                        )));
+                    };
+                    if unpowered_since_ms > dim_clock {
+                        return Err(AnchorError::Corrupt("断电起始时刻晚于维度存档时刻".into()));
                     }
                     AnchorState::Grace { unpowered_since_ms }
                 }
@@ -103,8 +122,10 @@ impl ChunkAnchors {
                     if id == 0 {
                         return Err(AnchorError::Corrupt("加载票编号不能为 0".into()));
                     }
-                    if !seen_tickets.insert(id) {
-                        return Err(AnchorError::Corrupt(format!("重复的加载票编号 {id}")));
+                    if !seen_tickets.insert((dimension.clone(), id)) {
+                        return Err(AnchorError::Corrupt(format!(
+                            "维度 {dimension} 存在重复的加载票编号 {id}"
+                        )));
                     }
                     Some(id)
                 }
@@ -134,7 +155,7 @@ impl ChunkAnchors {
         }
         Ok(Self {
             anchors,
-            last_now_ms,
+            dim_now_ms,
         })
     }
 }
