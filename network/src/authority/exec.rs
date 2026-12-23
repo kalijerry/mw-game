@@ -113,6 +113,7 @@ pub(super) fn execute_command(
             super::exec_life::settle(st, (player, op, digest), now, done)
         }
         AuthorityCommand::Craft { .. }
+        | AuthorityCommand::FillGrid { .. }
         | AuthorityCommand::GridClear
         | AuthorityCommand::Throw { .. }
         | AuthorityCommand::Palette { .. } => {

@@ -26,6 +26,7 @@
 #![warn(missing_docs)]
 #![forbid(unsafe_code)]
 
+pub mod armor;
 pub mod block_props;
 pub mod contact;
 mod frame;
@@ -41,6 +42,7 @@ mod space_adapter;
 mod step;
 mod types;
 
+pub use armor::{ArmorMaterialDef, MAX_PLASTIC_DENT_RATIO};
 pub use block_props::{BlockPhysicsDef, MaterialFamily};
 pub use frame::{
     drive_deriv, drive_spin_vectors, frame_accel, frame_accel_general, frame_sample_from_pose,
@@ -59,9 +61,10 @@ pub use medium::{
 };
 pub use registry::{PhysicsRegistryBuilder, DEFAULT_MATERIAL_ID, PHYSICS_API_VERSION};
 pub use registry_frozen::{OverrideRecord, PhysicsRegistry};
-pub use requests::{ForceAuthority, ForceQueue, ForceSettlement};
+pub use requests::{ForceAuthority, ForceQueue};
 pub use requests_support::{
-    query_contact, query_frame_sample, query_gravity, TargetEntry, TargetTable,
+    query_contact, query_frame_sample, query_gravity, AppliedImpulse, ForceSettlement, TargetEntry,
+    TargetTable,
 };
 pub use space_adapter::{
     enter_frame, frame_sample_for_placed, leave_frame, project_to_grid, restore_ring_state,

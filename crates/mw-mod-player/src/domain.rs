@@ -24,6 +24,31 @@ pub fn scope(player: u64) -> Scope {
     }
 }
 
+fn exec_op(
+    view: &dyn PlayerRead,
+    core: &mut crate::PlayerCore,
+    player: u64,
+    op: &Op,
+) -> Result<mw_runtime::Ledger, Reject> {
+    if let Op::FillGrid {
+        recipe_id,
+        dim,
+        mode,
+        incoming,
+    } = op
+    {
+        return crate::fill_grid_ops::run(
+            (view.registry(), view.recipes()),
+            core,
+            player,
+            recipe_id,
+            (*dim, *mode),
+            incoming,
+        );
+    }
+    run_op((view.registry(), view.recipes()), core, player, op)
+}
+
 impl Domain for PlayerDomain {
     const ID: &'static str = PLAYER_ID;
     type Intent = Intent;
@@ -42,12 +67,7 @@ impl Domain for PlayerDomain {
             });
         }
         let mut trial = core.clone();
-        let ledger = run_op(
-            (view.registry(), view.recipes()),
-            &mut trial,
-            intent.player,
-            &intent.op,
-        )?;
+        let ledger = exec_op(view, &mut trial, intent.player, &intent.op)?;
         let pin = Pin {
             scope: scope(intent.player),
             rev,
@@ -68,7 +88,7 @@ impl Domain for PlayerDomain {
         let base = view.core(plan.player).ok_or(Reject::Missing)?;
         let before = stage.overlaid(reg, base, plan.player);
         let mut after = before.clone();
-        run_op((reg, view.recipes()), &mut after, plan.player, &plan.op)?;
+        exec_op(view, &mut after, plan.player, &plan.op)?;
         stage.record(reg, plan.player, &before, &after);
         Ok(())
     }

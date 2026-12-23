@@ -4,28 +4,13 @@
 //! 封存的内容放在物品附加数据的 [`REGION_ENTRY`] 键下，整体成败，见 `mw-vault-site::spatial`。
 
 use crate::survival::Survival;
-use mw_items::ItemStack;
-use mw_machine::machine_block_names;
-use mw_vault_site::{edge_of, Capsule, SpatialError};
-use mw_world::{BlockAccess, BlockPos, BlockRegistry, World};
+use mw_vault_host::{
+    region_apply, region_plan, RegionDone, RegionError, SpatialError, REGION_PORT,
+};
+use mw_world::{BlockAccess, BlockPos, BlockRegistry, World, AIR};
 
 /// 封存内容在物品附加数据里的键名。
-pub const REGION_ENTRY: &str = "vault.region";
-
-const PORT: &str = "base:vault_spatial_io";
-
-/// 区域封存盘的级别，从物品标识读出。
-fn tier_of(key: &str) -> Option<u8> {
-    key.strip_prefix("vault_disk_region_")?.parse().ok()
-}
-
-/// 带自己状态的方块不能封存：机器、库网设备、箱子。库网矿石是普通方块，可以。
-fn stateful(name: &str) -> bool {
-    name.starts_with("base:chest")
-        || matches!(name, "base:furnace" | "base:warehouse")
-        || (name.starts_with("base:vault_") && !name.starts_with("base:vault_ore"))
-        || machine_block_names().any(|n| n == name)
-}
+pub use mw_vault_host::REGION_ENTRY;
 
 fn explain(e: &SpatialError, placing: bool) -> String {
     let at = |p: BlockPos| format!("({}, {}, {})", p.x, p.y, p.z);
@@ -62,57 +47,31 @@ pub(crate) fn region_use(
     s: &mut Survival<'_>,
     port: BlockPos,
 ) -> Option<String> {
-    let id = world.block(port)?;
-    if reg.def(id)?.name != PORT {
+    if reg.def(world.block(port)?)?.name != REGION_PORT {
         return None;
     }
     let held = s.inv.held()?;
-    let tier = tier_of(&s.items.get(held.item).key)?;
-    let edge = edge_of(tier)? as i32;
-    let origin = port.offset([-(edge / 2), 1, -(edge / 2)]);
-    let replace = |s: &mut Survival<'_>, stack: ItemStack| {
-        let at = s.inv.selected;
-        s.inv.inv.set(at, Some(stack));
-    };
-    let Some(bytes) = s.items.entry(held, REGION_ENTRY) else {
-        let forbid = |b| reg.def(b).is_none_or(|d| stateful(&d.name));
-        return Some(match Capsule::seal(world, reg, origin, tier, &forbid) {
-            Ok(c) => {
-                let n = c.blocks();
-                replace(
-                    s,
-                    s.items.with_entry(held, REGION_ENTRY, Some(c.to_bytes())),
-                );
-                let count = n.to_string();
-                crate::i18n::tr_args("play.vault.region.sealed", &[("count", &count)])
-            }
-            Err(e) => explain(&e, false),
-        });
-    };
-    let capsule = match Capsule::from_bytes(&bytes) {
-        Ok(c) => c,
-        Err(e) => {
-            let err = e.to_string();
+    let plan = region_plan(s.items, held, port, reg, &|p| {
+        let id = world.block(p)?;
+        Some((id != AIR).then(|| reg.def(id).map(|d| d.name.clone()).unwrap_or_default()))
+    })?;
+    let plan = match plan {
+        Ok(plan) => plan,
+        Err(RegionError::Spatial { error, placing }) => return Some(explain(&error, placing)),
+        Err(RegionError::Corrupt(error)) => {
             return Some(crate::i18n::tr_args(
                 "play.vault.region.corrupt",
-                &[("error", &err)],
+                &[("error", &error)],
             ));
         }
     };
-    Some(match capsule.unseal(world, reg, origin) {
-        Ok(skipped) => {
-            replace(s, s.items.with_entry(held, REGION_ENTRY, None));
-            match skipped {
-                0 => {
-                    let count = capsule.blocks().to_string();
-                    crate::i18n::tr_args("play.vault.region.unsealed", &[("count", &count)])
-                }
-                n => {
-                    let count = n.to_string();
-                    crate::i18n::tr_args("play.vault.region.unsealed_skipped", &[("count", &count)])
-                }
-            }
-        }
-        Err(e) => explain(&e, true),
-    })
+    region_apply(world, reg, &plan.edits);
+    let slot = s.inv.selected;
+    s.inv.inv.set(slot, Some(plan.disk));
+    let (key, n) = match plan.done {
+        RegionDone::Sealed(n) => ("play.vault.region.sealed", n),
+        RegionDone::Unsealed { placed, skipped: 0 } => ("play.vault.region.unsealed", placed),
+        RegionDone::Unsealed { skipped, .. } => ("play.vault.region.unsealed_skipped", skipped),
+    };
+    Some(crate::i18n::tr_args(key, &[("count", &n.to_string())]))
 }

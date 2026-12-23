@@ -232,6 +232,10 @@ fn check_and_commit(
             return st.apply_card(who, pos, key);
         }
         if let Some(done) = super::fishing::hook(st, &views, player, (pos, face), expect_rev)? {
+            // 有些右键会改到点中区块之外（区域封存盘），写到的区块都要有编辑权。
+            if let super::fishing::Used::Commit(p) = &done {
+                super::exec_act_commit::may_write(st, ticket, &p.outcome.stages.terrain)?;
+            }
             return done.finish(st, who, cmd);
         }
         let now_ms = st.world.now_ms();
@@ -256,7 +260,7 @@ fn check_and_commit(
         Ok(outcome) => outcome,
         Err(r) => {
             if let (Action::UseBlock { .. }, mw_runtime::action::Reject::Invalid(why)) =
-                (action, &r)
+                (&req.action, &r)
             {
                 if why.starts_with("需要先完成研究") {
                     st.notice_blocked(why);
@@ -266,7 +270,7 @@ fn check_and_commit(
         }
     };
     super::exec_act_commit::may_write(st, ticket, &outcome.stages.terrain)?;
-    if matches!(action, Action::UseBlock { .. }) {
+    if matches!(req.action, Action::UseBlock { .. }) {
         let placed: Vec<_> = outcome.stages.terrain.iter().collect();
         st.gate_charges(player, &placed)?;
         st.chests
