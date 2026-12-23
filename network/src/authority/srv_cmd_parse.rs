@@ -136,8 +136,11 @@ pub(super) fn is_valid_id(s: &str) -> bool {
 }
 
 pub(super) fn parse_dim(args: &[&str]) -> Result<ServerCommand> {
-    let &[id] = args else {
-        bail!("usage: /dim <dimension>");
+    let id = match args {
+        // 空名字：列出维度。
+        [] => return Ok(ServerCommand::Dim { dim: String::new() }),
+        &[id] => id,
+        _ => bail!("usage: /dim [dimension]"),
     };
     // 与单机一样：不带命名空间的名字算 `base:` 下的。
     let dim = match id.contains(':') {
