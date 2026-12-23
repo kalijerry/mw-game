@@ -91,6 +91,8 @@ pub struct Machine {
     pub(crate) unserved: bool,
     /// 一批最多并成几份配方，见 [`Machine::set_bulk`]；不入档，宿主按自己的状态设定。
     pub(crate) bulk: u32,
+    /// 见 [`Machine::set_haste`]。
+    pub(crate) haste_pct: u32,
 }
 
 impl Machine {
@@ -132,6 +134,7 @@ impl Machine {
             paused: false,
             unserved: false,
             bulk: 1,
+            haste_pct: 0,
         }
     }
 
@@ -212,7 +215,7 @@ impl Machine {
     pub(crate) fn candidate(&self) -> Option<(Mode, u8)> {
         self.order
             .as_ref()
-            .map(|o| (o.recipe.modes[o.mode], o.recipe.min_tier))
+            .map(|o| (self.hastened(o.recipe.modes[o.mode]), o.recipe.min_tier))
     }
 
     /// Start `n` batches, which the caller got from `startable` and power for.
@@ -235,7 +238,7 @@ impl Machine {
                 self.output.reserve(item, k);
             }
             let fluid_out = self.take_fluids(&order.recipe);
-            let mode = order.recipe.modes[order.mode];
+            let mode = self.hastened(order.recipe.modes[order.mode]);
             self.batches.general().push(Batch {
                 seq: self.next_seq,
                 recipe_id: order.recipe.id,

@@ -1,7 +1,7 @@
 //! 要在地上刻法阵的祭台仪式。储量上限与回复同 `altar.rs`：评分×100，每秒回复评分。
 
 use mw_mod_magic::RiteAltar;
-use mw_runtime::sites::supply_link::Pulses;
+use mw_runtime::sites::supply_link::{Hastes, Pulses};
 use mw_runtime::sites::world_link::WorldRequest;
 use mw_runtime::sites::Site;
 
@@ -209,4 +209,25 @@ fn harvest_bounty_needs_the_outer_circle_and_runs_out() {
     assert_eq!(RiteAltar::decode(&b.encode()).unwrap(), b);
     b.advance(1_000_000, 1_600_000, 0);
     assert_eq!(b.view().bounty_left_ms, 0);
+}
+
+#[test]
+fn tempo_hastes_around_the_altar_for_a_minute() {
+    let mut a = charged();
+    a.edit("plants", &["6", "4", "9", "6"]).unwrap();
+    a.advance(0, 1_000_000, 0);
+    a.edit("offer", &["base:herb_bundle", "2"]).unwrap();
+    answer(&mut a, |o| {
+        if on_ring(o, 5.0) {
+            "base:ritual_circle_mark"
+        } else {
+            "base:air"
+        }
+    });
+    a.edit("tempo", &[]).unwrap();
+    let h = a.view().haste().unwrap();
+    assert_eq!((h.radius, h.pct, h.left_ms), (10, 10, 60_000));
+    assert_eq!(RiteAltar::decode(&a.encode()).unwrap(), a);
+    a.advance(1_000_000, 1_060_000, 0);
+    assert_eq!(a.view().haste(), None);
 }
