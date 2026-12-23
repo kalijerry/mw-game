@@ -86,7 +86,7 @@ impl Me {
         for c in chunks() {
             grants.grant(hash_ticket(&A), PlayerId(7), 1, c)?;
         }
-        grants.grant_commands(PlayerId(7), vec![CommandPerm::Give]);
+        grants.grant_commands(PlayerId(7), vec![CommandPerm::Give, CommandPerm::Creative]);
         // 载具部件的物品来自方块包。
         let blocks = |cfg: &mut AuthorityConfig| cfg.packs = packs();
         let up = start_with(dir, id, grants, blocks).await?.0;

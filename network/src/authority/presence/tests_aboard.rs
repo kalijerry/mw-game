@@ -47,6 +47,7 @@ pub(super) fn rig(walls: &[[Coord; 3]], blocks: &[[Coord; 3]]) -> Result<Rig> {
     let positions: Vec<_> = chunks.keys().copied().collect();
     let mut modules = ModuleSet::new();
     modules.add(TerrainModule::new((*names).clone(), chunks));
+    modules.add(mw_mod_drops::DropsModule);
     let world = modules.build(WorldConfig::default()).unwrap();
     let mut st = AuthorityState::for_test(
         world,
