@@ -10,6 +10,7 @@ pub(super) const PCB_SHOP: HallPrint = HallPrint {
     terminal: [1, 1, 1],
     last: [32, 8, 16],
     shell,
+    rooms: None,
     fixtures: &[
         ([3, 1, 5], "plant_loader:south"),
         ([8, 1, 5], "pcb_foil_mill_t4:south"),

@@ -6,7 +6,7 @@ use crate::heading::Heading;
 use mw_motion::Pose;
 use mw_space_store::{CarryError, Moved, Place, SpaceKey, Spaces};
 use mw_vehicle::Cell3;
-use mw_world::{coord, BlockId, BlockPos, Coord, World};
+use mw_world::{coord, BlockId, BlockPos, Coord, World, AIR};
 use std::collections::BTreeMap;
 use std::fmt;
 
@@ -76,6 +76,7 @@ impl Fleet {
         free: &dyn Fn(BlockId) -> bool,
     ) -> Result<Parked, Stuck> {
         let berth = self.berths.get(&key).ok_or(Stuck::Missing)?;
+        let loose = berth.loose;
         let pose = self.pose_of(berth);
         let fast = |v: [f64; 3]| v.iter().map(|v| v * v).sum::<f64>().sqrt() > STILL;
         if fast(pose.velocity) || fast(pose.spin) {
@@ -96,10 +97,24 @@ impl Fleet {
             }
         }
         let mut why = Stuck::NoRoom;
-        for d in tries() {
+        // 无核心下落体只尝试正落点且只允许落入空气或液体：落到火把、半砖等非整格方块时
+        // 不得横向/向上漂移或覆盖原方块，交由 `clear_wrecks` 直接拆成掉落物。
+        let offsets: Vec<Cell3> = if loose {
+            vec![[0, 0, 0]]
+        } else {
+            tries().collect()
+        };
+        let can_place = |b: BlockId| {
+            if loose {
+                b == AIR || catalog.liquid(b)
+            } else {
+                free(b)
+            }
+        };
+        for d in offsets {
             let [x, y, z] = std::array::from_fn(|i| base[i] + coord(d[i]));
             let origin = BlockPos::new(x, y, z);
-            match spaces.land(world, upright, origin, free) {
+            match spaces.land(world, upright, origin, can_place) {
                 Ok((_, list)) => {
                     spaces.remove(key);
                     if let Some(State::Live(id)) = self.berths.remove(&key).map(|b| b.state) {

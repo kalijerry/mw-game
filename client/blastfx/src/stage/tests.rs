@@ -1,6 +1,6 @@
 use super::*;
 
-fn flat(p: IVec3) -> bool {
+fn flat(p: I64Vec3) -> bool {
     p.y < 60
 }
 

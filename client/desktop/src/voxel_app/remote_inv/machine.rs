@@ -7,7 +7,7 @@ use crate::voxel_ui::{MachineCmd, VoxelUi};
 use mw_net::{NetSession, SessionCmd};
 use mw_play::Tell;
 use mw_ui::i18n::{tr, tr_args};
-use mw_world::BlockPos;
+use mw_world::{BlockPos, Coord};
 
 /// 工厂命令种类：使用方块（`mw_mod_factory::Kind::Use` 的线上编码）。
 const KIND_USE: u8 = 5;
@@ -139,7 +139,7 @@ impl Play {
     /// 服务端机器窗口内容到了：本机正等着就开窗，窗口开着同一台且命令都落定了就刷新。
     pub(in crate::voxel_app) fn on_machine_contents(
         &mut self,
-        pos: [i32; 3],
+        pos: [Coord; 3],
         data: Option<Vec<u8>>,
     ) {
         let pos = BlockPos::new(pos[0], pos[1], pos[2]);
@@ -207,7 +207,7 @@ impl Play {
     }
 
     /// 机器窗口查询失败。
-    pub(in crate::voxel_app) fn on_machine_failed(&mut self, pos: [i32; 3], error: &str) {
+    pub(in crate::voxel_app) fn on_machine_failed(&mut self, pos: [Coord; 3], error: &str) {
         self.game
             .remote_quick_failed(BlockPos::new(pos[0], pos[1], pos[2]));
         self.vui.close_lock_target(pos);

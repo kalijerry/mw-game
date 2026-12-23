@@ -6,7 +6,7 @@ use mw_play::{disk_for, VoxelGame};
 use mw_player::FrameInput;
 use mw_stream::StreamConfig;
 use mw_ui::{Screen, UiAction};
-use mw_world::{BlockPos, BlockRegistry};
+use mw_world::{BlockPos, BlockRegistry, Coord};
 
 fn game() -> VoxelGame {
     let cfg = StreamConfig {
@@ -27,7 +27,7 @@ fn game() -> VoxelGame {
 fn the_crafting_grid_takes_materials_from_the_network_and_gives_the_product() {
     let mut g = game();
     let f = g.player().body.pos;
-    let base = BlockPos::new(f.x as i32 + 3, f.y as i32 + 6, f.z as i32);
+    let base = BlockPos::new(f.x as Coord + 3, f.y as Coord + 6, f.z as Coord);
     for (dx, name) in [
         (0, "base:vault_rack"),
         (1, "base:vault_line_light"),

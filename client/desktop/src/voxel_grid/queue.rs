@@ -1,8 +1,9 @@
 //! 等着读进体素网格的区块：改过的和还没读过的各排一队，轮流出队，谁也饿不着谁。
 
+use mw_world::{delta, Coord};
 use std::collections::{BTreeSet, VecDeque};
 
-type Key = [i32; 3];
+type Key = [Coord; 3];
 
 #[derive(Default)]
 pub(super) struct Queue {
@@ -66,7 +67,11 @@ impl Queue {
         let valid = &self.valid;
         self.fresh.retain(|k| valid.contains(k));
         self.changed.retain(|k| valid.contains(k));
-        let away = |k: &Key| (0..3).map(|i| (k[i] - center[i]).pow(2)).sum::<i32>();
+        let away = |k: &Key| {
+            (0..3)
+                .map(|i| i64::from(delta(k[i], center[i])).pow(2))
+                .sum::<i64>()
+        };
         self.fresh.make_contiguous().sort_by_key(away);
         // 撤掉又排回来的键会有两份。
         let mut seen = BTreeSet::new();

@@ -5,9 +5,10 @@ import unittest
 from pathlib import Path
 
 try:
+    import numpy  # noqa: F401
     import PIL  # noqa: F401
-except ImportError:  # the naming job runs without the imaging library
-    raise unittest.SkipTest("Pillow is not installed")
+except ImportError:  # the naming job runs without the imaging libraries
+    raise unittest.SkipTest("Pillow or numpy is not installed")
 
 import gen_modern_pack
 from check_pack import check_pack

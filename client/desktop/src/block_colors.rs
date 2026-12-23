@@ -79,7 +79,7 @@ mod tests {
             VoxelGame::open_with(&crate::voxel_pack::models().0, None, 1, Default::default())
                 .unwrap();
         let blocks = game.tile_blocks();
-        let (tiles, _) = crate::voxel_pack::tiles(&blocks, &game.tile_names());
+        let (tiles, _) = crate::voxel_pack::tiles_at(Some(32), &blocks, &game.tile_names());
         let colors = BlockColors::from_tiles(&blocks, &tiles);
         let grass = colors.get("base:grass").unwrap();
         assert!(grass[1] > grass[0] && grass[1] > grass[2], "{grass:?}");

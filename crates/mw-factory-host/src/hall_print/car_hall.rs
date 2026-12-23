@@ -10,6 +10,7 @@ pub(super) const CAR: HallPrint = HallPrint {
     terminal: [2, 1, 1],
     last: [73, 13, 37],
     shell,
+    rooms: None,
     fixtures: &[
         ([5, 1, 9], "car_oven_t4:south"),
         ([13, 1, 9], "car_oven_t4:south"),

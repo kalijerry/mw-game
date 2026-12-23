@@ -5,6 +5,7 @@ use glam::{DVec3, Vec3};
 use mw_chat::{TpTarget, WaypointOp};
 use mw_play::VoxelGame;
 use mw_ui::i18n::{tr, tr_args};
+use mw_world::Coord;
 
 /// 传送允许的垂直绝对坐标上限（单位：格）。
 const MAX_TP_Y: f64 = 1e5;
@@ -109,29 +110,25 @@ impl Overlay {
 }
 
 /// 安全将脚底位置向下取整为格坐标；非有限或超出水平边界时返回 `None`。
-pub(super) fn try_cell(p: DVec3) -> Option<[i32; 3]> {
+pub(super) fn try_cell(p: DVec3) -> Option<[Coord; 3]> {
     let x = mw_world::floor_to_coord(p.x)?;
     let y = mw_world::floor_to_coord(p.y)?;
     let z = mw_world::floor_to_coord(p.z)?;
-    mw_world::in_horizontal_bounds(i64::from(x), i64::from(z)).then_some([x, y, z])
+    mw_world::in_horizontal_bounds(x as i64, z as i64).then_some([x, y, z])
 }
 
 /// 将脚底位置向下取整为格坐标；非有限或越界时返回原点，避免静默截断。
-pub(super) fn cell(p: DVec3) -> [i32; 3] {
+pub(super) fn cell(p: DVec3) -> [Coord; 3] {
     try_cell(p).unwrap_or([0, 0, 0])
 }
 
 /// 站在这一格正中（双精度，便于先校验边界再转 `f32`）。
-fn stand_f64(c: [i32; 3]) -> [f64; 3] {
-    [
-        f64::from(c[0]) + 0.5,
-        f64::from(c[1]),
-        f64::from(c[2]) + 0.5,
-    ]
+fn stand_f64(c: [Coord; 3]) -> [f64; 3] {
+    [c[0] as f64 + 0.5, c[1] as f64, c[2] as f64 + 0.5]
 }
 
 /// 带 x y z 三个坐标参数的翻译。
-pub(super) fn tr_xyz(key: &str, at: [i32; 3], extra: &[(&str, &str)]) -> String {
+pub(super) fn tr_xyz(key: &str, at: [Coord; 3], extra: &[(&str, &str)]) -> String {
     let [x, y, z] = at.map(|v| v.to_string());
     let mut args = vec![("x", x.as_str()), ("y", y.as_str()), ("z", z.as_str())];
     args.extend_from_slice(extra);

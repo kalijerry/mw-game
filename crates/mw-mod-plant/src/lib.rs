@@ -14,6 +14,7 @@ mod crew;
 mod factory;
 mod hall;
 mod haul;
+mod quality;
 mod rank;
 mod running;
 mod save;

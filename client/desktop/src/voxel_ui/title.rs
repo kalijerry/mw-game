@@ -22,6 +22,7 @@ mod tests {
     use super::*;
     use mw_player::FrameInput;
     use mw_stream::StreamConfig;
+    use mw_world::Coord;
 
     /// 窗口标题要是玩家看得懂的名字，不是 `base:chest` 这样的登记名。
     #[test]
@@ -38,7 +39,7 @@ mod tests {
             std::thread::sleep(std::time::Duration::from_millis(2));
         }
         let feet = g.player().body.pos;
-        let at = BlockPos::new(feet.x as i32 + 2, feet.y as i32 + 3, feet.z as i32);
+        let at = BlockPos::new(feet.x as Coord + 2, feet.y as Coord + 3, feet.z as Coord);
         let names = [
             "base:chest",
             "base:furnace",

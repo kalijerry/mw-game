@@ -6,13 +6,14 @@ use mw_items::ItemId;
 use mw_net::{PlanAsk, VaultOp};
 use mw_play::{OrderView, VoxelGame};
 use mw_ui::{OrderPage, PlanLine, UiAction};
+use mw_world::Coord;
 
 impl VoxelUi {
     /// 下单相关动作。其他动作不看。
     pub(super) fn online_order_action(
         &mut self,
         game: &VoxelGame,
-        at: [i32; 3],
+        at: [Coord; 3],
         action: &UiAction,
     ) {
         let name = |item: u32| game.items().get(ItemId(item)).key.clone();

@@ -6,7 +6,7 @@ use super::{put, Audit};
 use glam::Vec3;
 use mw_player::FrameInput;
 use mw_ui::{Key, Screen};
-use mw_world::{BlockId, BlockPos, BlockRegistry, Body, AIR};
+use mw_world::{coord, BlockId, BlockPos, BlockRegistry, Body, AIR};
 
 /// 除主格外至少占这么多格才算大型设备。
 const LARGE: usize = 30;
@@ -45,7 +45,7 @@ fn click(a: &mut Audit, id: BlockId, name: &str) -> Result<(), String> {
     let feet = a.game.player().body.pos;
     let [x, y, z] = [feet.x, feet.y, feet.z].map(|v| v.floor() as i32);
     // 设备从主格往南、往两边铺开，不会压到人。
-    let at = BlockPos::new(x, y, z + 2);
+    let at = BlockPos::new(coord(x), coord(y), coord(z + 2));
     put(&mut a.game, at, id)?;
     a.idle(8);
     // 主格常是一块地板，先朝脚面高度瞄才不会从上面越过去；正面缩在格子里面的，再往高处瞄。
