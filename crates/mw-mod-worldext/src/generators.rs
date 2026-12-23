@@ -92,7 +92,7 @@ impl Generators {
         for name in LATE {
             let id = format!("base:{name}");
             if blocks.lookup(&id).is_none() {
-                blocks.register(BlockDef::solid(&id, 0))?;
+                blocks.register(crate::late_defs::build_def(name, &id))?;
             }
             if !OWNED_ELSEWHERE.contains(name) {
                 extra.push(id);
