@@ -2279,6 +2279,7 @@ ui.site.act.life_rune_blank = 灌注空白符文
 ui.site.act.life_life_altar_rune_capacity = 灌注容量符文
 ui.site.act.life_life_altar_rune_speed = 灌注速度符文
 ui.site.act.life_life_altar_core_t2 = 灌注二级祭坛核心
+ui.site.act.life_life_altar_core_t3 = 灌注三级祭坛核心
 ui.site.row.altar_charge = 储量：{v}
 ui.site.row.altar_circle = 法阵半径：{v}（在地上摆满一圈法阵刻线，半径 3、5、7）
 ui.site.row.altar_calm = 安宁还剩：{v} 秒

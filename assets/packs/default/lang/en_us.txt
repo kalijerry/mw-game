@@ -2279,6 +2279,7 @@ ui.site.act.life_rune_blank = Infuse blank rune
 ui.site.act.life_life_altar_rune_capacity = Infuse capacity rune
 ui.site.act.life_life_altar_rune_speed = Infuse speed rune
 ui.site.act.life_life_altar_core_t2 = Infuse tier 2 core
+ui.site.act.life_life_altar_core_t3 = Infuse tier 3 core
 ui.site.row.altar_charge = Charge: {v}
 ui.site.row.altar_circle = Circle radius: {v} (lay a full ring of circle marks, radius 3, 5 or 7)
 ui.site.row.altar_calm = Calm remaining: {v} s
