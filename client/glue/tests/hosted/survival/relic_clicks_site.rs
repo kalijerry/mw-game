@@ -61,7 +61,7 @@ pub(super) fn tp(b: &mut Stepper, at: [Coord; 3]) {
     let (fx, fz) = (x as f64 + 0.5, z as f64 + 0.5);
     b.command(format!("/tp {fx} {y} {fz}"), |b| {
         let p = b.game.player().body.pos;
-        (p.x as f64 - fx).abs() < 0.1 && (p.z as f64 - fz).abs() < 0.1
+        (p.x - fx).abs() < 0.1 && (p.z - fz).abs() < 0.1
     })
     .unwrap();
     b.beats(10).unwrap();
