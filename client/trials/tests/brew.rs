@@ -17,7 +17,7 @@ fn the_cauldron_bottles_a_potion() {
         ..StreamConfig::default()
     };
     let mut game = VoxelGame::open_with(&Models::default(), Some(dir.clone()), 1, cfg).unwrap();
-    let pot = BlockPos::new(0, FLAT_SURFACE as i32 + 1, -3);
+    let pot = BlockPos::new(0, mw_world::coord(FLAT_SURFACE as i32 + 1), -3);
     mw_showcase::ctx::goto(&mut game, pot).unwrap();
     let page = game.site_page_at(pot).expect("熬釜页");
     let finish = page.actions.into_iter().find(|a| a.key == "finish");
