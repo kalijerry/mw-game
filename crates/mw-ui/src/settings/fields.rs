@@ -120,7 +120,7 @@ pub enum Field {
 pub const FPS_CAPS: [u32; 9] = [30, 60, 90, 120, 144, 165, 240, 360, 0];
 
 /// 设置字段与界面标签键（语言包里的 `settings.field.*`）。
-pub const FIELDS: [(Field, &str); 58] = [
+pub const FIELDS: [(Field, &str); 59] = [
     (Field::RenderDistance, "settings.field.render_distance"),
     (Field::DetailDistance, "settings.field.detail_distance"),
     (
