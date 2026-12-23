@@ -10,10 +10,12 @@ use objc2_metal::{
     MTLVertexFormat, MTLVertexStepFunction,
 };
 
+use crate::armor_overlay::ArmorOverlayPass;
 use crate::device::MetalDevice;
 use crate::scene::build_mrt_pipeline;
 use crate::shader::{compile_library, BindingSlot, ResourceMapEntry, VOXEL_WGSL};
 use crate::types::VoxelVertex;
+use mw_scene::scene::armor_overlay::ArmorOverlayList;
 
 struct ChunkGpu {
     revision: u64,
@@ -26,6 +28,7 @@ struct ChunkGpu {
 pub(crate) struct VoxelStore {
     pso: Retained<ProtocolObject<dyn MTLRenderPipelineState>>,
     chunks: HashMap<[i32; 3], ChunkGpu>,
+    armor_overlay: ArmorOverlayPass,
 }
 
 impl VoxelStore {
@@ -39,10 +42,22 @@ impl VoxelStore {
         let lib = compile_library(&device.raw, VOXEL_WGSL, &bindings)?;
         let vd = voxel_vertex_descriptor();
         let pso = build_mrt_pipeline(device, &lib, "vs_voxel", "fs_voxel", Some(&vd))?;
+        let armor_overlay = ArmorOverlayPass::new(device)?;
         Ok(Self {
             pso,
             chunks: HashMap::new(),
+            armor_overlay,
         })
+    }
+
+    /// 更新当前帧的载具装甲受损叠加层（空列表时早退，零 GPU 缓冲分配）。
+    pub(crate) fn set_armor_overlay(
+        &mut self,
+        device: &ProtocolObject<dyn MTLDevice>,
+        list: Option<&ArmorOverlayList>,
+        origin_blocks: [i64; 2],
+    ) {
+        self.armor_overlay.set_overlay(device, list, origin_blocks);
     }
 
     /// 上传或更新区块网格。遵守决策 0003 原则 3：修订号不高于已存版本时直接丢弃。
@@ -121,28 +136,29 @@ impl VoxelStore {
         encoder: &ProtocolObject<dyn MTLRenderCommandEncoder>,
         depth_state: &ProtocolObject<dyn MTLDepthStencilState>,
     ) -> (u32, u32) {
-        if self.chunks.is_empty() {
-            return (0, 0);
-        }
-        encoder.setRenderPipelineState(&self.pso);
-        encoder.setDepthStencilState(Some(depth_state));
         let mut chunks_drawn = 0u32;
         let mut triangles = 0u32;
-        for chunk in self.chunks.values() {
-            // SAFETY: 缓冲与索引数在上传时经校验一致，均归属当前设备。
-            unsafe {
-                encoder.setVertexBuffer_offset_atIndex(Some(&chunk.vertex_buf), 0, 1);
-                encoder.drawIndexedPrimitives_indexCount_indexType_indexBuffer_indexBufferOffset(
-                    MTLPrimitiveType::Triangle,
-                    chunk.index_count,
-                    MTLIndexType::UInt32,
-                    &chunk.index_buf,
-                    0,
-                );
+        if !self.chunks.is_empty() {
+            encoder.setRenderPipelineState(&self.pso);
+            encoder.setDepthStencilState(Some(depth_state));
+            for chunk in self.chunks.values() {
+                // SAFETY: 缓冲与索引数在上传时经校验一致，均归属当前设备。
+                unsafe {
+                    encoder.setVertexBuffer_offset_atIndex(Some(&chunk.vertex_buf), 0, 1);
+                    encoder
+                        .drawIndexedPrimitives_indexCount_indexType_indexBuffer_indexBufferOffset(
+                            MTLPrimitiveType::Triangle,
+                            chunk.index_count,
+                            MTLIndexType::UInt32,
+                            &chunk.index_buf,
+                            0,
+                        );
+                }
+                chunks_drawn += 1;
+                triangles += (chunk.index_count / 3) as u32;
             }
-            chunks_drawn += 1;
-            triangles += (chunk.index_count / 3) as u32;
         }
+        triangles += self.armor_overlay.encode(encoder);
         (chunks_drawn, triangles)
     }
 }
