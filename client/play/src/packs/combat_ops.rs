@@ -175,7 +175,7 @@ pub(crate) fn try_spawn_mob(host: &mut CombatHost, ctx: &mut PackContext<'_>) {
         env: ctx.env,
     };
     let p = ctx.player_pos;
-    let feet = [f64::from(p.x), f64::from(p.y), f64::from(p.z)];
+    let feet = p.to_array();
     let Some(plan) = host.plan_spawn(ctx.now_ms, active_mobs(ctx).len(), feet, &ground) else {
         return;
     };

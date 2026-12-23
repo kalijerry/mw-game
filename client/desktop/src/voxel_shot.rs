@@ -104,7 +104,7 @@ fn capture(game: &mut VoxelGame, gpu: &mut Renderer, time: f32, path: &Path) -> 
         ..Default::default()
     };
     let frame = Frame {
-        eye: out.camera.eye + glam::DVec3::Y * f64::from(lift.unwrap_or(0.)),
+        eye: out.camera.eye + glam::DVec3::Y * lift.unwrap_or(0.),
         forward: game.player().look.direction(),
         up: Vec3::Y,
         seconds: env::var("MW_SECONDS").map_or(0., |s| s.parse().unwrap_or(0.)),

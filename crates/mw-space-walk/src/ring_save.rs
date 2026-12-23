@@ -174,7 +174,7 @@ pub fn legacy_ring_recovery_for(
     time_ms: u64,
 ) -> Option<LegacyRecovery> {
     let now = Time::from_ms(i64::try_from(time_ms).unwrap_or(i64::MAX));
-    if shape.zone(f64::from(player.pos.z)) == Zone::Outer {
+    if shape.zone(player.pos.z) == Zone::Outer {
         return Some(LegacyRecovery {
             reason: LegacyRecoveryReason::OuterDeck,
             warning: "检测到旧存档玩家位于外甲板：已启用柔和安全绳辅助，请返回内甲板或手动解除"

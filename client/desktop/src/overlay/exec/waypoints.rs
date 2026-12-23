@@ -35,7 +35,7 @@ impl Overlay {
             }
             TpTarget::Spawn => {
                 let s = game.spawn();
-                Some([f64::from(s.x), f64::from(s.y), f64::from(s.z)])
+                Some(s.to_array())
             }
             TpTarget::Home => match self.waypoints.home {
                 Some(h) => Some(stand_f64(h)),

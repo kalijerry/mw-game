@@ -157,7 +157,7 @@ fn a_moving_wall_pushes_people_and_reports_crushing() {
     for _ in 0..60 {
         assert!(!s.frame(MoveInput::default()).crushed);
         let front = s.placed().pose.at[0] + 6.0;
-        let feet = f64::from(s.player.body.pos.x);
+        let feet = s.player.body.pos.x;
         assert!(feet - 0.3 > front - 0.1, "人在墙里：{feet} 与 {front}");
     }
     assert!(s.rider.current().is_none(), "站在地上不会被车带走");
