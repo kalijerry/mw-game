@@ -49,7 +49,8 @@ impl Waiting {
     pub(crate) fn sorted(&self) -> Vec<Key> {
         let mut all: Vec<Key> = self.live.iter().copied().collect();
         all.extend(self.parked.values().flatten());
-        all.sort_unstable();
+        // 每个区块里本来有序，稳定排序会直接合并这些有序段。
+        all.sort();
         all
     }
 
@@ -121,7 +122,7 @@ impl FromIterator<Key> for Waiting {
 /// 只比内容，不比收在哪一边。
 impl PartialEq for Waiting {
     fn eq(&self, other: &Self) -> bool {
-        self.sorted() == other.sorted()
+        self.len() == other.len() && self.sorted() == other.sorted()
     }
 }
 
