@@ -23,6 +23,17 @@ pub(crate) fn build(game: &mut VoxelGame) -> Result<(), String> {
     stand(game, 0, 0)
 }
 
+/// 后期作物：几畦引了水的地，一角盖着顶给喜暗的菇类。
+pub(crate) fn late(game: &mut VoxelGame) -> Result<(), String> {
+    stand(game, 0, 0)?;
+    for z in [-4, -11, -18] {
+        fill(game, -8..=8, 0..=0, z..=z, "water")?;
+    }
+    // 右手边的棚顶，底下暗处种荧光菇和菇。
+    fill(game, 4..=8, 4..=4, -3..=-1, "stone")?;
+    stand(game, 0, 0)
+}
+
 /// 厨房：面前一座装好了四样炊具的灶台。
 pub(crate) fn kitchen(game: &mut VoxelGame) -> Result<(), String> {
     stand(game, 0, 0)?;
