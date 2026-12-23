@@ -1,4 +1,6 @@
-//! 面件与直插方块窗口：应用后写进那一格，再打开能读回。
+//! 面件与直插方块窗口：应用时发给服务端的设置，和装进服务端现值后画出的表单。
+//!
+//! 面件扣料、退料与运转的规则由服务端和工厂域的测试核对。
 
 use super::*;
 use mw_play::sorter_api::cover::CoverTarget;
@@ -19,27 +21,54 @@ fn apply(remove: bool, values: Vec<FormValue>) -> FormChoice {
     FormChoice { remove, values }
 }
 
-#[test]
-fn the_push_cover_window_writes_its_face_and_can_take_it_off() {
-    let mut g = game();
-    let at = place(&mut g, "base:crusher");
+/// 脚边放好宿主方块的联机局。
+fn hosted(name: &str) -> (VoxelGame, VoxelUi, BlockPos) {
+    let mut g = crate::test_world::standing();
+    let at = place(&mut g, name);
     let mut vui = VoxelUi::new(&g).unwrap();
+    vui.local.online = true;
+    (g, vui, at)
+}
+
+/// 右键面件并装进服务端现值：`data` 为空表示这一格还什么都没设。
+fn open_face(vui: &mut VoxelUi, g: &mut VoxelGame, target: &CoverTarget, data: Option<&[u8]>) {
+    vui.open_cover(g, target.clone());
+    assert_eq!(vui.take_cover_query(), Some(target.pos));
+    assert_eq!(vui.cover_arrived(target.pos, data), Ok(true));
+}
+
+/// 按线格式手写一份只有一行面件设置的服务端回复。
+fn cover_reply(line: &str) -> Vec<u8> {
+    let mut head = vec![b'P'];
+    head.extend(1u64.to_le_bytes());
+    head.extend(1u16.to_le_bytes());
+    head.extend((line.len() as u16).to_le_bytes());
+    head.extend(line.as_bytes());
+    let mut data = b"\xffCVR".to_vec();
+    data.extend((head.len() as u32).to_le_bytes());
+    data.extend(head);
+    data
+}
+
+/// 界面发出的设置命令：都打在 `at` 上，件数为一，返回各条文本。
+fn sent(vui: &mut VoxelUi, at: BlockPos) -> Vec<String> {
+    let cmds = vui.take_machine_cmds();
+    assert!(cmds
+        .iter()
+        .all(|c| (c.kind, c.pos, c.count) == (6, [at.x, at.y, at.z], 1)));
+    cmds.into_iter().map(|c| c.item).collect()
+}
+
+#[test]
+fn the_push_cover_window_sends_its_face_and_can_take_it_off() {
+    let (mut g, mut vui, at) = hosted("base:crusher");
     let target = CoverTarget {
         pos: at,
         face: 2,
         item: "cover_push_t1".into(),
     };
-    let count = |vui: &VoxelUi, key: &str| -> u32 {
-        let id = vui.ui.items().id(key).unwrap();
-        let inv = &vui.ui.player().inv;
-        (0..inv.len())
-            .filter_map(|i| inv.get(i))
-            .filter(|s| s.item == id)
-            .map(|s| s.count)
-            .sum()
-    };
-    // 没有面件时应用被拒。
-    vui.open_cover(&mut g, target.clone());
+    open_face(&mut vui, &mut g, &target, None);
+    assert!(matches!(vui.ui.ui.screen, mw_ui::Screen::Form(_)));
     let coal = vui.ui.items().id("coal").unwrap();
     let choice = apply(
         false,
@@ -49,32 +78,17 @@ fn the_push_cover_window_writes_its_face_and_can_take_it_off() {
             FormValue::Items(vec![coal]),
         ],
     );
-    let note = vui.apply_form(&mut g, choice.clone());
-    assert_ne!(note, mw_ui::i18n::tr("desk.vui.sorter_applied"));
-    assert!(!g.pipe_config(at).iter().any(|l| l.starts_with("cover:")));
-    vui.ui.give("cover_push_t1", 1).unwrap();
-    vui.open_cover(&mut g, target.clone());
-    assert!(matches!(vui.ui.ui.screen, mw_ui::Screen::Form(_)));
     let note = vui.apply_form(&mut g, choice);
     assert_eq!(note, mw_ui::i18n::tr("desk.vui.sorter_applied"));
-    assert_eq!(count(&vui, "cover_push_t1"), 0);
-    let lines = g.pipe_config(at);
-    assert!(
-        lines.contains(&"cover:2:push:pull:1:coal".to_owned()),
-        "{lines:?}"
-    );
-    vui.open_cover(&mut g, target);
+    assert_eq!(sent(&mut vui, at), ["cover:2:push:pull:1:coal"]);
+    open_face(&mut vui, &mut g, &target, None);
     vui.apply_form(&mut g, apply(true, Vec::new()));
-    assert!(!g.pipe_config(at).iter().any(|l| l.starts_with("cover:")));
-    assert_eq!(count(&vui, "cover_push_t1"), 1);
+    assert_eq!(sent(&mut vui, at), ["cover:2:off"]);
 }
 
 #[test]
 fn a_meter_needs_an_item_and_online_apply_becomes_a_command() {
-    let mut g = game();
-    let at = place(&mut g, "base:crusher");
-    let mut vui = VoxelUi::new(&g).unwrap();
-    vui.local.online = true;
+    let (mut g, mut vui, at) = hosted("base:crusher");
     let target = CoverTarget {
         pos: at,
         face: 0,
@@ -110,11 +124,13 @@ fn a_meter_needs_an_item_and_online_apply_becomes_a_command() {
 
 #[test]
 fn inline_blocks_open_their_own_window_and_keep_the_setting() {
-    let mut g = game();
-    let at = place(&mut g, "base:inline_regulator");
+    let (mut g, mut vui, at) = hosted("base:inline_regulator");
     assert_eq!(g.inline_device(at), Some("base:inline_regulator"));
-    let mut vui = VoxelUi::new(&g).unwrap();
-    vui.open_sorter(&mut g, at);
+    let reply = |lines: &[&str]| {
+        let lines = lines.iter().map(|l| (*l).to_owned()).collect();
+        PipeWindow { rev: 1, lines }.encode()
+    };
+    vui.adopt_remote_machine(&g, at, &reply(&[]), true).unwrap();
     assert!(matches!(vui.ui.ui.screen, mw_ui::Screen::Form(_)));
     let coal = vui.ui.items().id("coal").unwrap();
     let choice = apply(
@@ -123,18 +139,26 @@ fn inline_blocks_open_their_own_window_and_keep_the_setting() {
     );
     let note = vui.apply_form(&mut g, choice);
     assert_eq!(note, mw_ui::i18n::tr("desk.vui.sorter_applied"));
-    assert_eq!(
-        g.pipe_config(at),
-        ["inline:allow:coal", "inline:count:coal:5"]
-    );
+    let want = ["inline:allow:coal", "inline:count:coal:5"];
+    assert_eq!(sent(&mut vui, at), want);
+    // 服务端回现值，再开窗能读回。
+    vui.adopt_remote_machine(&g, at, &reply(&want), true)
+        .unwrap();
+    let mw_ui::Screen::Form(form) = &vui.ui.ui.screen else {
+        panic!("没有开窗");
+    };
+    assert!(matches!(
+        form.fields(),
+        [
+            mw_ui::FormField::Items { items, .. },
+            mw_ui::FormField::Number { value: 5, .. }
+        ] if items == &[coal]
+    ));
 }
 
 #[test]
 fn online_the_window_shows_what_the_server_has_set() {
-    let mut g = game();
-    let at = place(&mut g, "base:crusher");
-    let mut vui = VoxelUi::new(&g).unwrap();
-    vui.local.online = true;
+    let (mut g, mut vui, at) = hosted("base:crusher");
     vui.open_cover(
         &mut g,
         CoverTarget {
@@ -145,15 +169,7 @@ fn online_the_window_shows_what_the_server_has_set() {
     );
     assert_eq!(vui.take_cover_query(), Some(at));
     // 服务端回复按线格式手写：别人把这一面设成了 9。
-    let line = "cover:2:switch:9";
-    let mut head = vec![b'P'];
-    head.extend(1u64.to_le_bytes());
-    head.extend(1u16.to_le_bytes());
-    head.extend((line.len() as u16).to_le_bytes());
-    head.extend(line.as_bytes());
-    let mut data = b"\xffCVR".to_vec();
-    data.extend((head.len() as u32).to_le_bytes());
-    data.extend(head);
+    let data = cover_reply("cover:2:switch:9");
     assert_eq!(vui.cover_arrived(at, Some(&data)), Ok(true));
     let mw_ui::Screen::Form(form) = &vui.ui.ui.screen else {
         panic!("没有开窗");
@@ -166,10 +182,15 @@ fn online_the_window_shows_what_the_server_has_set() {
 
 #[test]
 fn the_inline_filter_takes_rule_cards_like_a_filter_pipe() {
-    let mut g = game();
-    let at = place(&mut g, "base:inline_filter");
-    let mut vui = VoxelUi::new(&g).unwrap();
-    vui.open_sorter(&mut g, at);
+    let dir = tempfile::tempdir().unwrap();
+    let mut b = bench(dir.path());
+    let at = b.at(2, 0, 0);
+    b.set([2, 0, 0], "base:inline_filter").unwrap();
+    b.beats(5).unwrap();
+    let mut vui = VoxelUi::new(&b.game).unwrap();
+    vui.local.online = true;
+    let data = pipe_data(&mut b, at);
+    vui.adopt_remote_machine(&b.game, at, &data, true).unwrap();
     assert!(matches!(vui.ui.ui.screen, mw_ui::Screen::List(_)));
     let rule = "white;all;name=锭".to_owned();
     let choice = mw_ui::ListChoice {
@@ -177,35 +198,35 @@ fn the_inline_filter_takes_rule_cards_like_a_filter_pipe() {
         rules: vec![Some(rule.clone())],
         code: None,
     };
-    vui.apply_lists(&mut g, choice);
+    vui.apply_lists(&mut b.game, choice);
+    send(&mut b, &mut vui);
+    let data = pipe_data(&mut b, at);
     assert_eq!(
-        g.pipe_config(at),
+        pipe_lines(&data),
         ["inline:allow:".to_owned(), format!("rule:in:{rule}")]
     );
     // 手选名单盖掉规则。
-    vui.open_sorter(&mut g, at);
+    vui.adopt_remote_machine(&b.game, at, &data, true).unwrap();
     let coal = vui.ui.items().id("coal").unwrap();
     let choice = mw_ui::ListChoice {
         rows: vec![vec![coal]],
         rules: vec![None],
         code: None,
     };
-    vui.apply_lists(&mut g, choice);
-    assert_eq!(g.pipe_config(at), ["inline:allow:coal"]);
+    vui.apply_lists(&mut b.game, choice);
+    send(&mut b, &mut vui);
+    assert_eq!(pipe_lines(&pipe_data(&mut b, at)), ["inline:allow:coal"]);
 }
 
 #[test]
 fn a_push_cover_can_filter_by_rule_cards() {
-    let mut g = game();
-    let at = place(&mut g, "base:crusher");
-    let mut vui = VoxelUi::new(&g).unwrap();
-    vui.ui.give("cover_push_t1", 1).unwrap();
+    let (mut g, mut vui, at) = hosted("base:crusher");
     let target = CoverTarget {
         pos: at,
         face: 2,
         item: "cover_push_t1".into(),
     };
-    vui.open_cover(&mut g, target.clone());
+    open_face(&mut vui, &mut g, &target, None);
     let form = vec![
         FormValue::Choice(0),
         FormValue::Choice(1),
@@ -221,9 +242,9 @@ fn a_push_cover_can_filter_by_rule_cards() {
     };
     vui.apply_lists(&mut g, choice);
     let want = format!("cover:2:push:push:1:rule={rule}");
-    assert!(g.pipe_config(at).contains(&want), "{:?}", g.pipe_config(at));
+    assert_eq!(sent(&mut vui, at), std::slice::from_ref(&want));
     // 再打开时表单记得是按规则筛的。
-    vui.open_cover(&mut g, target);
+    open_face(&mut vui, &mut g, &target, Some(&cover_reply(&want)));
     let mw_ui::Screen::Form(form) = &vui.ui.ui.screen else {
         panic!("没有开窗");
     };
@@ -233,6 +254,7 @@ fn a_push_cover_can_filter_by_rule_cards() {
     ));
 }
 
+/// 联机的准星信息还不给读数件这一行（只读本机工厂），这一项暂留旧单机局。
 #[test]
 fn a_readout_cover_shows_the_count_where_the_player_looks() {
     let mut g = game();
