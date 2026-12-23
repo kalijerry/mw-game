@@ -126,7 +126,7 @@ fn terrain_is_free_of_sawtooth_comb_and_grid_creases() {
         );
         total_combs += combs;
         assert!(
-            combs <= 20,
+            combs <= 8,
             "seed {seed}: shoreline 1-block combs too high: {combs}"
         );
         assert!(
@@ -134,11 +134,11 @@ fn terrain_is_free_of_sawtooth_comb_and_grid_creases() {
             "seed {seed}: 16-grid crease ratio {ratio16_pct}% out of range"
         );
         assert!(
-            (70..=135).contains(&ratio64_pct),
+            (80..=125).contains(&ratio64_pct),
             "seed {seed}: 64-grid crease ratio {ratio64_pct}% out of range"
         );
     }
-    assert!(total_combs <= 30, "total combs {total_combs} too high");
+    assert!(total_combs <= 16, "total combs {total_combs} too high");
 }
 
 #[test]

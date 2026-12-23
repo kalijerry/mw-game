@@ -124,7 +124,7 @@ impl LayeredTerrain {
         let fz = rotated_grad2_q12(v, seed, RIVER_WARP.3, 64, 4, 3, sx, sz);
         let (rsx, rsz) = (sx + q12_to_sub(cx + fx), sz + q12_to_sub(cz + fz));
         let val = value2_q12_subblock(v, seed, self.river.purpose, s, a, rsx, rsz);
-        smooth_abs_q12(val, 2 * SCALE)
+        smooth_abs_q12(val, 3 * SCALE / 2) - 3 * SCALE / 2
     }
 
     fn bed_ripple_q12(&self, seed: i64, sx: i128, sz: i128) -> i64 {
@@ -182,7 +182,7 @@ impl HeightSource for LayeredTerrain {
         let reach = RIVER_REACH * SCALE;
         if d < reach {
             let s = smoothstep_q12(d, reach, 0);
-            let bed_base = (SEA_LEVEL - 3) * SCALE + d;
+            let bed_base = (SEA_LEVEL - 3) * SCALE + d * 3 / 2;
             let w_rip = smoothstep_q12((bed_base - SEA_LEVEL * SCALE).abs(), 2 * SCALE, 6 * SCALE);
             let bed = bed_base + mix_q12(0, self.bed_ripple_q12(seed, sx, sz) / 2, w_rip);
             h -= mix_q12(0, smooth_pos_q12(h - bed, 2 * SCALE), s);

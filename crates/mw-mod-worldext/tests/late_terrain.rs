@@ -57,23 +57,51 @@ fn extended_home_generates_the_new_blocks_and_stays_repeatable() {
     .map(|n| gen.blocks().lookup(&format!("base:{n}")).unwrap().0)
     .collect();
     let mut seen = [0usize; 5];
+    let scan = |pos: ChunkPos, seen: &mut [usize; 5]| {
+        let a = gen.load_or_generate(EXTENDED, "home", pos, None).unwrap();
+        assert_eq!(
+            a,
+            gen.load_or_generate(EXTENDED, "home", pos, None).unwrap()
+        );
+        let old = gen.load_or_generate(LEGACY, "home", pos, None).unwrap();
+        assert!(
+            old.iter().all(|(_, b)| !late.contains(&b.0)),
+            "旧档不出后期方块"
+        );
+        for (_, b) in a.iter() {
+            if let Some(i) = late.iter().position(|&l| l == b.0) {
+                seen[i] += 1;
+            }
+        }
+    };
     for cy in 0..6 {
         for cz in -5..5 {
             for cx in -5..5 {
-                let pos = ChunkPos::new(cx, cy, cz);
-                let a = gen.load_or_generate(EXTENDED, "home", pos, None).unwrap();
-                assert_eq!(
-                    a,
-                    gen.load_or_generate(EXTENDED, "home", pos, None).unwrap()
-                );
-                let old = gen.load_or_generate(LEGACY, "home", pos, None).unwrap();
-                assert!(
-                    old.iter().all(|(_, b)| !late.contains(&b.0)),
-                    "旧档不出后期方块"
-                );
-                for (_, b) in a.iter() {
-                    if let Some(i) = late.iter().position(|&l| l == b.0) {
-                        seen[i] += 1;
+                scan(ChunkPos::new(cx, cy, cz), &mut seen);
+            }
+        }
+    }
+    // 若出生点平缓圈内缺少陡坡崖壁，按高度场定位平缓圈外干地陡坡区块验证 `crag_rock`。
+    if seen[0] == 0 {
+        let home = gen.region(EXTENDED, "home").unwrap();
+        'search: for z in (200..2400).step_by(4) {
+            for x in (200..2400).step_by(4) {
+                let h = home.height.surface(SEED, x, z);
+                let steep = h > mw_worldgen::terrain::SEA_LEVEL
+                    && [(1, 0), (-1, 0), (0, 1), (0, -1)]
+                        .iter()
+                        .any(|(dx, dz)| (home.height.surface(SEED, x + dx, z + dz) - h).abs() >= 3);
+                if steep {
+                    let (cx, cy, cz) = (
+                        x.div_euclid(16) as i32,
+                        h.div_euclid(16) as i32,
+                        z.div_euclid(16) as i32,
+                    );
+                    for dy in -1..=1 {
+                        scan(ChunkPos::new(cx, cy + dy, cz), &mut seen);
+                    }
+                    if seen[0] > 0 {
+                        break 'search;
                     }
                 }
             }

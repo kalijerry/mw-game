@@ -89,7 +89,7 @@ pub struct LatticeClimate {
     pub humidity: Layer,
     /// 变体选择。
     pub variety: Layer,
-    /// 边界抖动的大尺度层；逐列的细碎抖动直接取列哈希。
+    /// 边界抖动的大尺度层；采样时另叠加细尺度平滑域扭曲层。
     pub jitter: Layer,
 }
 
