@@ -133,14 +133,21 @@ impl FactoryState {
         pool: Option<&SimPool>,
         mut phase: impl FnMut(&'static str) + Send,
     ) -> Result<(), String> {
-        self.sliced(dt_ms, |state, ms| state.step(ms, pool, &mut phase))
+        self.sliced(dt_ms, |state, mut ms| loop {
+            let part = ms.min(state.apply_haste());
+            state.step(part, pool, &mut phase)?;
+            ms -= part;
+            if ms == 0 {
+                return Ok(());
+            }
+        })
     }
 
     fn step(
         &mut self,
         dt_ms: u64,
         pool: Option<&SimPool>,
-        phase: impl FnMut(&'static str) + Send,
+        phase: &mut (dyn FnMut(&'static str) + Send),
     ) -> Result<(), String> {
         self.thermal.relink(&self.industry.shop.factory);
         self.powerplants.relink(&self.industry.shop.factory);

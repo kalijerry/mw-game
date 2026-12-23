@@ -5,8 +5,8 @@
 pub(super) const UNIT: f32 = 1. / 40.;
 
 /// 骨头。成对的先左后右。
-#[derive(Clone, Copy)]
-pub(super) enum Bone {
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Bone {
     Hips,
     Torso,
     Head,
@@ -21,7 +21,53 @@ pub(super) enum Bone {
 }
 
 impl Bone {
-    pub(super) const COUNT: usize = 11;
+    /// 人物骨架的骨头总数。
+    pub const COUNT: usize = 11;
+}
+
+/// 全部骨头名称，下标同 [`Bone`]。
+pub(super) const BONE_NAMES: [&str; Bone::COUNT] = [
+    "hips", "torso", "head", "arm_l", "arm_r", "fore_l", "fore_r", "thigh_l", "thigh_r", "shin_l",
+    "shin_r",
+];
+
+/// 默认拓扑序（根在前、子在后）。
+pub(super) const DEFAULT_ORDER: [usize; Bone::COUNT] = [0, 1, 2, 3, 5, 4, 6, 7, 9, 8, 10];
+
+/// 一根人物骨骼的父骨骼与转轴点（单位 1/40 格）。
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct BoneSpec {
+    /// 父骨骼；根骨骼（默认 `Hips`）为 `None`。
+    pub parent: Option<Bone>,
+    /// 关节转轴点（1/40 格）。
+    pub pivot: [f32; 3],
+}
+
+/// 内置人物骨骼表（1/40 格），与程序内硬编码骨架一致。
+pub(super) const fn builtin_bones() -> [BoneSpec; Bone::COUNT] {
+    use Bone::*;
+    const fn b(parent: Bone, pivot: [f32; 3]) -> BoneSpec {
+        BoneSpec {
+            parent: Some(parent),
+            pivot,
+        }
+    }
+    [
+        BoneSpec {
+            parent: None,
+            pivot: [0., 31., 0.],
+        },
+        b(Hips, [0., 33., 0.]),
+        b(Torso, [0., 55., 0.]),
+        b(Torso, [-11.5, 53., 0.]),
+        b(Torso, [11.5, 53., 0.]),
+        b(ArmL, [-11.8, 42., 0.]),
+        b(ArmR, [11.8, 42., 0.]),
+        b(Hips, [-4.5, 31., 0.]),
+        b(Hips, [4.5, 31., 0.]),
+        b(ThighL, [-4.5, 16.5, 0.]),
+        b(ThighR, [4.5, 16.5, 0.]),
+    ]
 }
 
 /// 贴图槽，名字见 [`TILE_NAMES`]。

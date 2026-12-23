@@ -6,7 +6,7 @@ use serde::Deserialize;
 use std::collections::BTreeMap;
 
 pub const FORMAT_VERSION: u32 = 1;
-pub const TILE_SIZES: [u32; 4] = [16, 32, 64, 128];
+pub const TILE_SIZES: [u32; 5] = [16, 32, 64, 128, 256];
 
 #[derive(Clone, Debug, Deserialize, PartialEq)]
 pub struct Manifest {

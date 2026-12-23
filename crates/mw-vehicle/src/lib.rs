@@ -25,6 +25,8 @@ mod deck;
 mod deck_solve;
 mod dense;
 mod drive;
+mod grazing;
+mod grazing_sat;
 mod grid;
 mod roster;
 mod sampling;

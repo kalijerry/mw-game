@@ -23,6 +23,14 @@ water_filter | hull port filter violet
 water_press | hull control press steel
 water_evaporator | hull control flame amber
 plant_terminal_solar | hull machine sun glow
+plant_terminal_robot | hull machine person crystal
+rb_winder | hull port coil copper
+rb_reducer_bench | hull control press teal
+rb_joint_line|rb_carrier_line|rb_builder_line|rb_direct_joint | hull control crane glow
+rb_head | hull control chip teal
+rb_carrier_cage | hull control orbit violet
+rb_builder_course | hull control orbit glow
+rb_coil_printer | hull control beam crystal
 plant_terminal_air | hull machine wind glow
 air_stretcher | hull control press steel
 air_riveter | hull control press amber

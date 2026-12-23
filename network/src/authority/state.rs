@@ -133,4 +133,8 @@ mod residency_lru_tests;
 #[cfg(test)]
 mod residency_tests;
 #[cfg(test)]
+mod sim_range_tests;
+#[cfg(test)]
+mod sim_range_ticket_tests;
+#[cfg(test)]
 mod test_state;
