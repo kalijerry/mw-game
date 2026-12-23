@@ -3,10 +3,12 @@
 //! 客户端报格子坐标，主世界坐标由服务端按结构此刻的姿态算出，所以结构带着人走不占速度预算。
 //! 在同一个结构里走动，按格子里的真实位移限速、按格子里的方块查碰撞。上下结构时两端都换成
 //! 主世界坐标比较，眼睛经过的路线不能穿过方块，落点要容得下身体。
-use super::motion::{chunk, path_clear_with_height, Budget, CROUCH_HEIGHT, STAND_HEIGHT};
+use super::motion::{
+    chunk, clear_with_height, path_clear_with_height, Budget, CROUCH_HEIGHT, STAND_HEIGHT,
+};
 use super::physics;
 use super::way::{boxes, cell, Around, Point};
-use super::{clear, AuthorityState, Entry};
+use super::{AuthorityState, Entry};
 use crate::authority::decks::Deck;
 use crate::authority::{Aboard, PlayerPose};
 use mw_session::PlayerId;
@@ -110,8 +112,9 @@ pub(super) fn step(
             } else {
                 STAND_HEIGHT
             };
+            let from_eye_h = if pose.crouching { CROUCH_EYE } else { EYE };
             let eye_h = if proposed.crouching { CROUCH_EYE } else { EYE };
-            let eye = height_at(&from, pose.feet, eye_h);
+            let eye = height_at(&from, pose.feet, from_eye_h);
             let [new_eye, new_waist] = [eye_h, WAIST].map(|up| height_at(&to, proposed.feet, up));
             let way = std::array::from_fn(|i| (new_eye[i] - eye[i]) as f32);
             let budget = budget.switch(ms, way, creative)?;
@@ -122,7 +125,7 @@ pub(super) fn step(
                     a.feet,
                     height,
                 ),
-                None => clear(st, ticket, feet, feet),
+                None => clear_with_height(st, ticket, feet, feet, height),
             };
             let around = Around::new(st, ticket, ms);
             // 身体翻了过来，眼睛没碰到东西不代表腰没有。
