@@ -1,8 +1,14 @@
 """32 像素下手工重画的图标。按轮廓认形状：和代表图标同一个剪影的 16 像素原稿都用同一种画法。
 
 64 像素的包把这里的图放大。16 像素的原稿不受影响。"""
+from functools import partial
+
 from pack_icons32_crystals import crystal, cube, dust, orb, seed, slab, stairs
 from pack_icons32_devices import device
+from pack_icons32_gear import (basket, carry_hook, cleaver, hammer, key, knife, locator, mattock, probe_rod, saw,
+                               scanner, scoop, shard, sickle, spear, survey_pick, sword, watering_can)
+from pack_icons32_gear import wrench as spanner
+from pack_icons32_parts import mold, part, pattern
 from pack_icons32_stock import fines, gear, ingot, plate, powder, rod, tube, wire
 from pack_icons32_tools import axe, bucket, pickaxe, shovel
 from pack_icons32_vault import (cable, cannon, compass, crank, cutter, entropy, painter, pocket, probe, pylon, staff,
@@ -37,6 +43,25 @@ NAMED = {
                                     "proc_monitor", "rack", "slate", "slate_brick", "slate_tile", "spatial_io",
                                     "stamper")},
 }
+
+_METALS = ("bone", "bronze", "flint", "iron", "nickel_steel", "steel", "titanium", "tungsten", "wood")
+_PARTS = ("axe", "binding", "cleaver", "hammer", "handle", "knife", "mattock", "pickaxe", "shovel", "spear", "sword")
+for _kind in _PARTS:
+    _stem = _kind if _kind in ("binding", "handle") else f"blade_{_kind}"
+    NAMED.update({f"{_stem}_{m}": partial(part, _kind) for m in _METALS})
+    NAMED.update({f"mold_{_kind}": partial(mold, _kind), f"pattern_{_kind}": partial(pattern, _kind)})
+NAMED.update({"blade_composite": partial(part, "knife"), "blade_metal": partial(part, "knife"),
+              "blade_wood": partial(part, "knife")})
+_TOOLS = {sickle: ("tool_sickle", "tool_sickle_t0", "tool_sickle_t1", "tool_sickle_t2"),
+          saw: ("tool_rock_saw_t1", "tool_rock_saw_t2", "tool_rock_saw_t3"), hammer: ("hammer", "tool_hammer"),
+          locator: ("tool_hive_locator", "tool_locator"), spanner: ("tool_wrench", "wrench"),
+          cleaver: ("tool_cleaver",), knife: ("tool_knife", "tool_grafter", "tool_scraper"), mattock: ("tool_mattock",),
+          survey_pick: ("tool_pick_survey",), pickaxe: ("tool_pickaxe",), spear: ("tool_spear", "tool_sampling_needle"),
+          sword: ("tool_sword",), scoop: ("tool_hive_scoop",), shovel: ("tool_transplant_spade",),
+          carry_hook: ("tool_carry_hook",), watering_can: ("tool_watering_can",), basket: ("tool_basket",),
+          probe_rod: ("tool_probe_rod", "tool_probe", "tool_soil_probe"), key: ("tool_label_key",),
+          shard: ("tool_shard",), scanner: ("tool_genome_scanner", "tool_config_copy")}
+NAMED.update({name: form for form, names in _TOOLS.items() for name in names})
 
 # 带外壳的数字件：和这些代表图标同一剪影的都按外壳画法。
 DEVICES = ("vault_cell_shell", "vault_pocket_disk", "vault_card_speed", "vault_port_in", "vault_term",
