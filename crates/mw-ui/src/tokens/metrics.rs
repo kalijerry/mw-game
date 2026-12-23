@@ -1,6 +1,6 @@
 //! 「暮锻曜仪」排版字阶、海拔层级、圆角阶梯、间距与三档响应式断点常量。
 
-use crate::draw::{Corners, FontStyle, Shadow};
+use crate::draw::{Corners, Shadow};
 
 /// 7 级字阶逻辑字号（pt）。
 pub const FONT_DISPLAY_MIN: f32 = 32.0;
@@ -65,15 +65,6 @@ impl TypeScale {
             Self::Micro => 1.25,
         };
         self.size() * factor
-    }
-
-    /// 返回该字阶的默认字体样式族。
-    pub const fn default_style(self) -> FontStyle {
-        match self {
-            Self::Display | Self::H1 | Self::H2 | Self::Title => FontStyle::Semibold,
-            Self::Body | Self::Caption => FontStyle::Regular,
-            Self::Micro => FontStyle::MonoNumeric,
-        }
     }
 }
 

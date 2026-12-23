@@ -57,9 +57,9 @@ pub(crate) fn exec(s: &mut Session, cmd: Command) -> Result<Vec<String>, String>
             let short = item.strip_prefix("base:").unwrap_or(&item);
             let id = s.items.id(short).ok_or_else(|| format!("没有物品：{item}"))?;
             let name = mw_chat::names::standard_name(&s.items.get(id).key);
-            let seen = s.host.as_ref().map_or(0, |h| h.net.inventories);
+            let seen = s.host.net.inventories;
             s.server_line(&format!("/give {name} {count}"))?;
-            s.await_host(|s| s.host.as_ref().is_none_or(|h| h.net.inventories != seen));
+            s.await_host(|s| s.host.net.inventories != seen);
             Ok(vec![format!("已给予 {short} × {count}")])
         }
         Command::SetBlock { at, block } => {

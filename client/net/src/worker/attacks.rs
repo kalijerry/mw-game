@@ -7,6 +7,9 @@ use super::Worker;
 use crate::{CommandFailure, PredictionId, SessionEvent};
 use mw_network::authority::AuthorityCommand;
 
+/// 被顶掉的挥击带的说明，操作追踪靠它和真正的发送失败分开。
+pub(crate) const SUPERSEDED: &str = "superseded by a newer swing";
+
 impl Worker {
     pub(super) fn queue_cmd(&mut self, prediction: PredictionId, cmd: AuthorityCommand) {
         if matches!(cmd, AuthorityCommand::Attack { .. }) {
@@ -19,7 +22,7 @@ impl Worker {
                     prediction: dropped,
                     op: None,
                     failure: CommandFailure::NotSent,
-                    error: "superseded by a newer swing".to_owned(),
+                    error: SUPERSEDED.to_owned(),
                 });
             }
         }

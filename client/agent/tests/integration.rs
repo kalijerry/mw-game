@@ -14,7 +14,6 @@ fn open_flat() -> Session {
         creative: false,
         dir: None,
         flat: true,
-        classic: std::env::var_os("MW_AGENT_CLASSIC").is_some(),
         profile: AgentProfile::Dev,
         replay_out: None,
     };

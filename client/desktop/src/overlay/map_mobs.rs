@@ -92,7 +92,13 @@ impl Dots {
         {
             let c = view.place(dot.feet[0], dot.feet[2]);
             if view.visible(c, DOT) {
-                super::map_draw::arrow_of(p, c, dot.yaw, 6., color_of(MapMark::Player));
+                super::map_draw::arrow_of(
+                    p,
+                    c,
+                    view.heading(dot.yaw),
+                    6.,
+                    color_of(MapMark::Player),
+                );
             }
         }
     }
