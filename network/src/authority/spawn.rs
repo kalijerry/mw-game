@@ -50,30 +50,26 @@ pub(super) fn prepare_landing(st: &mut AuthorityState, ticket: &[u8; 32]) {
     let Some((player, _)) = st.grants.authorize_any(ticket) else {
         return;
     };
-    let mut cells = Vec::new();
+    // 站在区块边上时身体压着几列，少载一列落点核对就不过。
+    let mut chunks = std::collections::BTreeSet::new();
     if let Some(p) = st.players.remembered(player, st.cur_dim.as_str()) {
         if st.grants.approach(player, p) && !st.presence.has_lease(player) {
             st.note_approach(player);
         }
-        cells.push([
-            p[0].floor() as Coord,
-            p[1].floor() as Coord,
-            p[2].floor() as Coord,
-        ]);
+        chunks.extend(super::presence::body_chunks(p));
     }
     if let Some([x, y, z]) = st.spawn_point().filter(|p| usable(*p)) {
         // 头一次进额外维度：落脚处可能离玩家原来的位置很远，兴趣范围先挪过去。
-        let first = cells.is_empty() && !st.cur_dim.is_main();
+        let first = chunks.is_empty() && !st.cur_dim.is_main();
         if first
             && st.grants.approach(player, [x as f64, y as f64, z as f64])
             && !st.presence.has_lease(player)
         {
             st.note_approach(player);
         }
-        cells.push([x as Coord, y as Coord, z as Coord]);
+        chunks.insert(BlockPos::new(x as Coord, y as Coord, z as Coord).chunk());
     }
-    for [x, y, z] in cells {
-        let chunk = BlockPos::new(x, y, z).chunk();
+    for chunk in chunks {
         if st.grants.authorize(ticket, chunk).is_some() {
             let _ = st.ensure_resident(chunk);
         }

@@ -2,6 +2,7 @@
 mod aboard;
 mod adopt;
 mod apply;
+mod arrive;
 mod budget;
 mod fall;
 mod held;
@@ -20,6 +21,7 @@ mod stuck;
 mod teleport;
 mod transport;
 mod way;
+pub(in crate::authority) use arrive::{arrive, body_chunks};
 use mw_wire::{MotionMode, MoveMeta};
 pub(in crate::authority) use persist::{
     load_all as load_saved, save_all as save_saved, SavedPresence,

@@ -110,6 +110,8 @@ const STATIONS: &[&str] = &[
     "alum_caster_t4",
     "alum_mill_t4",
     "alum_press_t4",
+    "alum_foil_mill_t4",
+    "alum_profile_press_t4",
     // 玻璃厂
     "glass_soda_kiln_t3",
     "glass_pot_kiln_t3",

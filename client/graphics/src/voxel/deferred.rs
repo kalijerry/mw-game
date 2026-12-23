@@ -130,6 +130,15 @@ impl Geometry {
 }
 
 impl VoxelRenderer {
+    /// 绘制尺寸要变了：放掉按旧尺寸建的贴图和引用着它们的绑定组，下一次画时按需重建。
+    pub(crate) fn release_sized(&mut self, device: &Device) {
+        self.geometry = None;
+        self.clear = None;
+        self.spaces.all.values_mut().for_each(|s| s.clear = None);
+        self.release_water();
+        self.release_clouds(device);
+    }
+
     /// 让几何贴图符合绘制尺寸和深度贴图。
     pub(crate) fn fit_geometry(&mut self, device: &Device, size: [u32; 2], depth: &Texture) {
         let fits = |g: &Geometry| g.size == size && g.depth == *depth;
