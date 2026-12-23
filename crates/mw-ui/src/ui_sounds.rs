@@ -45,6 +45,7 @@ impl Ui {
     /// 排空查询栏（含内部配方窗口）及当前子界面的待播放音效，并与动作兜底去重。
     pub(crate) fn drain_dock_sounds(&mut self, actions: &[UiAction]) {
         let mut sounds = self.dock.take_sounds();
+        sounds.extend(self.rail.take_sounds());
         sounds.extend(self.take_screen_sounds());
         self.record_event_sounds(sounds, actions);
     }
