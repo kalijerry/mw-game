@@ -3,7 +3,7 @@
 use crate::session::Session;
 use crate::window::OpenWindow;
 use mw_play::Mode;
-use mw_world::{BlockPos, BlockRegistry};
+use mw_world::{delta, BlockPos, BlockRegistry, Coord};
 use serde_json::{json, Value};
 
 /// `agent.blocks` 允许的最大体积。
@@ -127,7 +127,7 @@ pub fn inventory(s: &Session) -> Value {
 /// 处理 `agent.blocks`。
 pub fn blocks(s: &Session, req: &Value) -> Value {
     let (min, max) = if let (Some(c), Some(r)) = (req.get("center"), req.get("radius")) {
-        let Some(c) = parse_i32_3(c) else {
+        let Some(c) = parse_cell(c) else {
             return err("center 必须是 3 个整数 [x,y,z]");
         };
         let Some(r) = r.as_i64() else {
@@ -136,13 +136,13 @@ pub fn blocks(s: &Session, req: &Value) -> Value {
         if !(0..=8).contains(&r) {
             return err("radius 必须在 0..=8 范围内");
         }
-        let r = r as i32;
+        let r = r as Coord;
         (
             [c[0] - r, c[1] - r, c[2] - r],
             [c[0] + r, c[1] + r, c[2] + r],
         )
     } else if let (Some(lo), Some(hi)) = (req.get("min"), req.get("max")) {
-        let (Some(lo), Some(hi)) = (parse_i32_3(lo), parse_i32_3(hi)) else {
+        let (Some(lo), Some(hi)) = (parse_cell(lo), parse_cell(hi)) else {
             return err("min 和 max 必须是 3 个整数 [x,y,z]");
         };
         if lo[0] > hi[0] || lo[1] > hi[1] || lo[2] > hi[2] {
@@ -152,9 +152,9 @@ pub fn blocks(s: &Session, req: &Value) -> Value {
     } else {
         return err("需要提供 min/max 或 center/radius");
     };
-    let dx = i64::from(max[0] - min[0]) + 1;
-    let dy = i64::from(max[1] - min[1]) + 1;
-    let dz = i64::from(max[2] - min[2]) + 1;
+    let dx = i64::from(delta(max[0], min[0])) + 1;
+    let dy = i64::from(delta(max[1], min[1])) + 1;
+    let dz = i64::from(delta(max[2], min[2])) + 1;
     let vol = dx.saturating_mul(dy).saturating_mul(dz);
     if vol > MAX_BLOCKS_VOLUME {
         return err(&format!("查询体积 {vol} 超过上限 {MAX_BLOCKS_VOLUME}"));
@@ -200,21 +200,21 @@ pub fn find(s: &Session, req: &Value) -> Value {
         return err(&format!("未知方块：{name}"));
     };
     let foot = s.game.player().body.pos;
-    let cx = foot.x.floor() as i32;
-    let cy = foot.y.floor() as i32;
-    let cz = foot.z.floor() as i32;
-    let r = radius as i32;
-    let r2 = i64::from(r) * i64::from(r);
-    let mut hits: Vec<(i64, [i32; 3])> = Vec::new();
+    let cx = foot.x.floor() as Coord;
+    let cy = foot.y.floor() as Coord;
+    let cz = foot.z.floor() as Coord;
+    let r = radius as Coord;
+    let r2 = (r as i64) * (r as i64);
+    let mut hits: Vec<(i64, [Coord; 3])> = Vec::new();
     for x in (cx - r)..=(cx + r) {
         for z in (cz - r)..=(cz + r) {
-            let dx = i64::from(x - cx);
-            let dz = i64::from(z - cz);
+            let dx = i64::from(delta(x, cx));
+            let dz = i64::from(delta(z, cz));
             if dx * dx + dz * dz > r2 {
                 continue;
             }
             for y in (cy - r)..=(cy + r) {
-                let dy = i64::from(y - cy);
+                let dy = i64::from(delta(y, cy));
                 let d2 = dx * dx + dy * dy + dz * dz;
                 if d2 > r2 {
                     continue;
@@ -248,8 +248,8 @@ pub fn events(s: &Session, req: &Value) -> Value {
     })
 }
 
-/// 解析 `[i32; 3]` JSON 数组。
-pub fn parse_i32_3(v: &Value) -> Option<[i32; 3]> {
+/// 解析 `[x, y, z]` JSON 数组。
+pub fn parse_cell(v: &Value) -> Option<[Coord; 3]> {
     let a = v.as_array()?;
     if a.len() != 3 {
         return None;
@@ -266,7 +266,7 @@ pub fn err(msg: &str) -> Value {
     json!({"ok": false, "error": msg})
 }
 
-fn face_name(n: [i32; 3]) -> &'static str {
+fn face_name(n: [Coord; 3]) -> &'static str {
     match n {
         [1, 0, 0] => "+x",
         [-1, 0, 0] => "-x",

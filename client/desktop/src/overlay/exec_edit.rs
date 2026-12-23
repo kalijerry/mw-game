@@ -2,9 +2,10 @@
 
 use super::Overlay;
 use crate::{gameui::GameUi, survival::Mode};
-use mw_chat::{Coord, EditBrushCmd, EditCmd};
+use mw_chat::{EditBrushCmd, EditCmd};
 use mw_play::{SculptBrushRequest, SculptRequest, VoxelGame};
 use mw_ui::i18n::tr;
+use mw_world::Coord;
 
 impl Overlay {
     pub(super) fn edit_command(&mut self, cmd: EditCmd, game: &mut VoxelGame, ui: &mut GameUi) {
@@ -15,9 +16,9 @@ impl Overlay {
         }
         let here = game.player().body.pos;
         let origin = [
-            here.x.floor() as i32,
-            here.y.floor() as i32,
-            here.z.floor() as i32,
+            here.x.floor() as Coord,
+            here.y.floor() as Coord,
+            here.z.floor() as Coord,
         ];
         let req = sculpt_request(cmd, origin);
         match game.run_sculpt(req) {
@@ -27,15 +28,15 @@ impl Overlay {
     }
 }
 
-fn resolve_coords(at: [Coord; 3], origin: [i32; 3]) -> [i32; 3] {
+fn resolve_coords(at: [mw_chat::Coord; 3], origin: [Coord; 3]) -> [Coord; 3] {
     [
-        at[0].resolve(origin[0] as f64).floor() as i32,
-        at[1].resolve(origin[1] as f64).floor() as i32,
-        at[2].resolve(origin[2] as f64).floor() as i32,
+        at[0].resolve(origin[0] as f64).floor() as Coord,
+        at[1].resolve(origin[1] as f64).floor() as Coord,
+        at[2].resolve(origin[2] as f64).floor() as Coord,
     ]
 }
 
-pub(crate) fn sculpt_request(cmd: EditCmd, origin: [i32; 3]) -> SculptRequest {
+pub(crate) fn sculpt_request(cmd: EditCmd, origin: [Coord; 3]) -> SculptRequest {
     match cmd {
         EditCmd::Help => SculptRequest::Help,
         EditCmd::Pos1(at) => SculptRequest::Pos1(at.map(|c| resolve_coords(c, origin))),

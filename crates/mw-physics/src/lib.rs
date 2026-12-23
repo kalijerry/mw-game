@@ -26,6 +26,7 @@
 #![warn(missing_docs)]
 #![forbid(unsafe_code)]
 
+pub mod block_props;
 pub mod contact;
 mod frame;
 mod gravity;
@@ -40,6 +41,7 @@ mod space_adapter;
 mod step;
 mod types;
 
+pub use block_props::{BlockPhysicsDef, MaterialFamily};
 pub use frame::{
     drive_deriv, drive_spin_vectors, frame_accel, frame_accel_general, frame_sample_from_pose,
     frame_sample_from_rig, integrate_step_inertial, integrate_step_local,

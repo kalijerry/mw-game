@@ -53,6 +53,7 @@ impl GameplayPack for TwoTilePack {
                 ("test:floor_a".into(), a.clone()),
                 ("test:floor_b".into(), b.clone()),
             ],
+            block_physics: Vec::new(),
             pair_overrides: vec![
                 MaterialPairOverride {
                     pair: (probe.clone(), a),

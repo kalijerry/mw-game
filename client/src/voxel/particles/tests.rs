@@ -2,11 +2,11 @@
 
 use super::*;
 
-fn no_solid(_: [i32; 3]) -> bool {
+fn no_solid(_: [Coord; 3]) -> bool {
     false
 }
 
-fn bright(_: [i32; 3]) -> (u8, u8) {
+fn bright(_: [Coord; 3]) -> (u8, u8) {
     (7, 13)
 }
 

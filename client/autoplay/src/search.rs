@@ -3,7 +3,7 @@
 use crate::bot::{Bot, Stuck};
 use crate::path::mid;
 use glam::Vec3;
-use mw_world::{BlockId, BlockPos, BlockRegistry, ToolKind};
+use mw_world::{coord, BlockId, BlockPos, BlockRegistry, Coord, ToolKind};
 
 /// 找黏土时在水面附近游，这是水面那一格的高度。
 const SHOAL: f32 = 62.5;
@@ -89,12 +89,12 @@ impl Bot {
     /// 出生点周围已载入的地面上，离自己最近的一块这种露头。
     fn outcrop(&self, block: BlockId) -> Option<Vec3> {
         let home = self.game.respawn_point();
-        let (hx, hz) = (home.x.floor() as i32, home.z.floor() as i32);
+        let (hx, hz) = (home.x.floor() as Coord, home.z.floor() as Coord);
         let top = self.cell().y + 40;
         let span = -OUTCROP_REACH..=OUTCROP_REACH;
         let from = self.feet();
         span.clone()
-            .flat_map(|x| span.clone().map(move |z| (hx + x, hz + z)))
+            .flat_map(|x| span.clone().map(move |z| (hx + coord(x), hz + coord(z))))
             .filter_map(|(x, z)| {
                 let y = self.game.surface_below(x, z, top, 90)?;
                 let here = self.game.block(BlockPos::new(x, y, z)) == Some(block);
@@ -105,7 +105,7 @@ impl Bot {
 
     /// 这个水平位置的地表是不是水；还没载入时为 `None`。
     fn is_wet(&self, at: Vec3) -> Option<bool> {
-        let (x, z) = (at.x.floor() as i32, at.z.floor() as i32);
+        let (x, z) = (at.x.floor() as Coord, at.z.floor() as Coord);
         let top = self.cell().y + 40;
         (0..90)
             .map(|d| BlockPos::new(x, top - d, z))
@@ -121,16 +121,21 @@ impl Bot {
         // 离家越远越不愿去：绕着家往外扩，不朝一个方向越走越远。
         let [hx, _, hz] = crate::sense::patch(self.game.respawn_point().as_vec3());
         let far = move |x: i32, z: i32| {
-            let home = ((x0 + x - hx) as f32).hypot((z0 + z - hz) as f32);
+            let home = ((x0 + coord(x) - hx) as f32).hypot((z0 + coord(z) - hz) as f32);
             (((x as f32).hypot(z as f32) + home) * 100.0) as u32
         };
         let ring = (-12..=12).flat_map(|x: i32| (-12..=12).map(move |z: i32| (far(x, z), x, z)));
         let near = ring
-            .filter(|(_, x, z)| !self.sense.been.contains(&[x0 + x, y, z0 + z]))
+            .filter(|(_, x, z)| {
+                !self
+                    .sense
+                    .been
+                    .contains(&[x0 + coord(*x), y, z0 + coord(*z)])
+            })
             .min()
             .map_or((0, 0), |(_, x, z)| (x, z));
-        let mid = |v: i32| v as f32 * 32.0 + 16.0;
-        Vec3::new(mid(x0 + near.0), at.y, mid(z0 + near.1))
+        let mid = |v: Coord| v as f32 * 32.0 + 16.0;
+        Vec3::new(mid(x0 + coord(near.0)), at.y, mid(z0 + coord(near.1)))
     }
 
     fn go_until(
@@ -152,7 +157,7 @@ impl Bot {
     }
 
     fn ground(&self, at: Vec3) -> Option<f32> {
-        let (x, z) = (at.x.floor() as i32, at.z.floor() as i32);
+        let (x, z) = (at.x.floor() as Coord, at.z.floor() as Coord);
         self.game
             .surface_below(x, z, self.cell().y + 40, 90)
             .map(|y| y as f32 + 1.0)

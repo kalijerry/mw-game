@@ -3,7 +3,7 @@
 use super::VoxelUi;
 use mw_play::{lock_ops::*, ContainerOp, LockWindow, VoxelGame};
 use mw_ui::i18n::{tr, tr_args};
-use mw_world::BlockPos;
+use mw_world::{BlockPos, Coord};
 
 #[derive(Default)]
 pub(super) struct LockPanel {
@@ -62,7 +62,7 @@ impl VoxelUi {
     }
 
     /// 刷新被拒（例如授权被撤回）时关闭同一坐标的窗口。
-    pub(crate) fn close_lock_target(&mut self, [x, y, z]: [i32; 3]) {
+    pub(crate) fn close_lock_target(&mut self, [x, y, z]: [Coord; 3]) {
         if self.lock.pos == Some(BlockPos::new(x, y, z)) {
             self.lock = LockPanel::default();
             self.ui.ui.close();

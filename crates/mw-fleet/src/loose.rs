@@ -10,7 +10,7 @@ use mw_vehicle::{Grid, Refuse, FARTHEST};
 use mw_world::{coord, delta3, BlockAccess, BlockId, BlockPos, Coord, World, AIR};
 use std::collections::BTreeMap;
 
-/// 同时存在的无核心下落体（含残骸）上限，超过时返回 [`Stop::Busy`] 由宿主逐格兜底。
+/// 同时存在的无核心下落体上限（不计普通载具残骸），超过时返回 [`Stop::Busy`] 由宿主延后重试。
 pub const LOOSE_MOST: usize = 128;
 
 /// `Pose::turn` 四元数长度平方的最小合法值，与 `mw-vehicle` 一致。
@@ -176,7 +176,7 @@ impl Fleet {
     }
 
     fn check_active_loose(&self) -> Result<(), Stop> {
-        let active = self.berths.values().filter(|b| b.core.is_none()).count();
+        let active = self.berths.values().filter(|b| b.loose).count();
         if active >= LOOSE_MOST {
             return Err(Stop::Busy);
         }

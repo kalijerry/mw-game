@@ -2,7 +2,9 @@
 use crate::contact::resolve_material_pair;
 use crate::registry::{DEFAULT_MATERIAL_ID, PHYSICS_API_VERSION};
 use crate::registry_defaults::PLAIN_MATERIAL;
-use crate::{canonical_pair, MaterialDef, MaterialId, MaterialPairOverride, PhysicsError};
+use crate::{
+    canonical_pair, BlockPhysicsDef, MaterialDef, MaterialId, MaterialPairOverride, PhysicsError,
+};
 use std::collections::BTreeMap;
 
 /// 材质配对覆盖的来源变更记录（用于冻结日志与审计追溯）。
@@ -25,6 +27,7 @@ pub struct OverrideRecord {
 pub struct PhysicsRegistry {
     materials: BTreeMap<MaterialId, MaterialDef>,
     block_materials: BTreeMap<String, MaterialId>,
+    block_physics: BTreeMap<String, BlockPhysicsDef>,
     overrides: Vec<MaterialPairOverride>,
     override_log: Vec<OverrideRecord>,
 }
@@ -34,12 +37,14 @@ impl PhysicsRegistry {
     pub(crate) fn new(
         materials: BTreeMap<MaterialId, MaterialDef>,
         block_materials: BTreeMap<String, MaterialId>,
+        block_physics: BTreeMap<String, BlockPhysicsDef>,
         overrides: Vec<MaterialPairOverride>,
         override_log: Vec<OverrideRecord>,
     ) -> Self {
         Self {
             materials,
             block_materials,
+            block_physics,
             overrides,
             override_log,
         }
@@ -97,6 +102,17 @@ impl PhysicsRegistry {
     /// 按升序遍历全部已登记材质。
     pub fn materials(&self) -> impl Iterator<Item = (&MaterialId, &MaterialDef)> {
         self.materials.iter()
+    }
+
+    /// 查询方块名绑定的物理属性定义（密度、体积分数、阻力系数、水密性）。
+    #[must_use]
+    pub fn block_physics(&self, block_name: &str) -> Option<BlockPhysicsDef> {
+        self.block_physics.get(block_name).copied()
+    }
+
+    /// 按升序遍历全部已登记的方块物理属性。
+    pub fn block_physics_entries(&self) -> impl Iterator<Item = (&str, &BlockPhysicsDef)> {
+        self.block_physics.iter().map(|(k, v)| (k.as_str(), v))
     }
 
     /// 按升序遍历全部方块材质绑定。

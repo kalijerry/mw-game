@@ -3,6 +3,7 @@ use super::Play;
 use crate::overlay::NetBadgeKind;
 use mw_net::{SessionState, Transport};
 use mw_ui::i18n::{tr, tr_args};
+use mw_world::Coord;
 
 impl Play {
     pub(super) fn apply_net_state(&mut self, state: SessionState) {
@@ -78,7 +79,7 @@ impl Play {
     /// 落点以服务端确认后给出的位置为准。
     pub(super) fn on_remote_death(
         &mut self,
-        relic: Option<[i32; 3]>,
+        relic: Option<[Coord; 3]>,
         cause: mw_play::DamageSource,
     ) {
         let death = self.game.remote_death(relic, cause);

@@ -3,13 +3,17 @@
 use super::tests::{rig, say};
 use mw_play::VoxelGame;
 use mw_player::FrameInput;
-use mw_world::{BlockPos, BlockRegistry, AIR};
+use mw_world::{BlockPos, BlockRegistry, Coord, AIR};
 use std::time::{Duration, Instant};
 
 fn load_around_player(g: &mut VoxelGame) -> BlockPos {
     let deadline = Instant::now() + Duration::from_secs(60);
     let p = g.player().body.pos;
-    let feet = BlockPos::new(p.x.floor() as i32, p.y.floor() as i32, p.z.floor() as i32);
+    let feet = BlockPos::new(
+        p.x.floor() as Coord,
+        p.y.floor() as Coord,
+        p.z.floor() as Coord,
+    );
     let probes = [
         feet.offset([-8, -4, -8]),
         feet.offset([-8, -4, 8]),
@@ -127,6 +131,10 @@ fn shapes_terrain_wand_brush_and_stateful_guard() {
 
     // 验证球体确实写入了方块（至少有一格在玩家附近被置为石头）。
     let p = g.player().body.pos;
-    let center = BlockPos::new(p.x.floor() as i32, p.y.floor() as i32, p.z.floor() as i32);
+    let center = BlockPos::new(
+        p.x.floor() as Coord,
+        p.y.floor() as Coord,
+        p.z.floor() as Coord,
+    );
     assert_eq!(g.block(center), Some(stone));
 }
