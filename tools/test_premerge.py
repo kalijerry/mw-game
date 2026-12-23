@@ -25,17 +25,6 @@ class PremergeTest(unittest.TestCase):
         self.assertEqual(premerge.workspaces(["CONTRIBUTING.md"], ["client/a.rs"]), ["client", "network"])
         self.assertEqual(premerge.workspaces(["crates/a/src/lib.rs"], ["README.md"]), [])
 
-    def test_packages_using_world_coordinates_are_compiled_at_both_widths(self):
-        known = {"mw-coord": ("crates/mw-coord", set()), "mw-net": ("client/net", {"mw-coord"}),
-                 "mw-play": ("client/play", {"mw-net"}),
-                 "mw-chat": ("client/chat", set())}
-        with mock.patch.object(premerge.basic, "packages", return_value=known), \
-                mock.patch.object(premerge, "cargo_check", side_effect=lambda _, c: "mw-coord/wide" not in c) as ran:
-            self.assertFalse(premerge.compile_check("client"))
-            self.assertFalse(premerge.compile_check("client", ["mw-play", "mw-chat"]))
-            self.assertEqual(ran.call_args.args[1], premerge.basic.wide_command(["mw-play"], known))
-            self.assertTrue(premerge.compile_check("client", ["mw-chat"]))
-
     def test_shared_crates_reach_every_workspace(self):
         both = premerge.workspaces(["client/play/src/lib.rs"], ["crates/a/src/lib.rs"])
         self.assertEqual(both, ["root", "client", "network"])

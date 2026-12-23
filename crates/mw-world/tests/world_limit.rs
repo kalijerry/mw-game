@@ -8,7 +8,7 @@ use mw_world::{
 #[test]
 fn limit_fits_the_coordinate_width() {
     assert_eq!(WORLD_LIMIT, 100_000_000_000);
-    assert_eq!(HORIZONTAL_LIMIT, WORLD_LIMIT.min(i64::from(Coord::MAX)));
+    assert_eq!(HORIZONTAL_LIMIT, WORLD_LIMIT);
     assert!((HORIZONTAL_LIMIT_F32 as f64) <= HORIZONTAL_LIMIT as f64);
     const {
         assert!(HORIZONTAL_LIMIT_F32 > 30_000_000.0);

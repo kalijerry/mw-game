@@ -69,6 +69,7 @@ impl VoxelUi {
         let valve = game
             .turbine_valve(pos)
             .map(|(now, default, max)| ValveSetting { now, default, max });
+        let hall = game.has_hall(pos);
         let status = game.machine_status(pos, self.ui.items());
         let ui = &mut self.ui;
         let mut valve_set = None;
@@ -89,6 +90,7 @@ impl VoxelUi {
                 let mut adapter = MachineAdapter::new(m, ui.items(), &name)
                     .with_recipes(pick)
                     .with_valve(valve)
+                    .with_hall(hall)
                     .with_status(status);
                 let input = raw.take().unwrap_or_default();
                 let full = ctx.run_ui(input, |root| {
@@ -124,5 +126,19 @@ impl VoxelUi {
                 None
             }
         }
+    }
+
+    /// 已成形设备窗口里点“补盖厂房”：走与搭建清单相同的权限与运料路径。
+    pub fn cover_open_hall(&mut self, game: &mut VoxelGame) -> Option<String> {
+        let pos = self
+            .remote_machine
+            .as_ref()
+            .filter(|_| self.ui.machine_open())
+            .map(|m| m.pos)
+            .or_else(|| self.machine.filter(|_| self.ui.machine_open()))?;
+        if !game.has_hall(pos) {
+            return None;
+        }
+        self.press_build(game, pos, true)
     }
 }

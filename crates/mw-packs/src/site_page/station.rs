@@ -7,8 +7,10 @@ use super::{SiteAction, SitePage, SiteValue};
 use mw_mod_powerplant::{Kind, Stall, StationView, CONSOLE_BLOCK, SCREEN_BLOCK};
 use mw_runtime::Coord;
 
-/// 停掉或恢复一座堆芯的按钮键前缀，后接 `编号:x y z:设定`。
+/// 停掉或恢复一座大堆芯的按钮键前缀，后接 `编号:x y z:设定`。
 const VALVE: &str = "valve:";
+/// 停掉或恢复一座小堆芯（裂变堆芯）的按钮键前缀，后接 `编号:x y z:设定`。
+const CORE: &str = "core:";
 /// 一起停下全部还开着的堆芯；客户端展开成逐座的设置。
 pub const SCRAM_ALL: &str = "scram_all";
 
@@ -95,8 +97,9 @@ pub fn station_page(view: &StationView) -> SitePage {
     for r in &view.reactors {
         let want = if r.setting > 0 { 0 } else { r.normal };
         let p = r.pos;
+        let prefix = if r.small { CORE } else { VALVE };
         actions.push(button(format!(
-            "{VALVE}{}:{} {} {}:{want}",
+            "{prefix}{}:{} {} {}:{want}",
             r.number, p.x, p.y, p.z
         )));
     }
@@ -107,9 +110,18 @@ pub fn station_page(view: &StationView) -> SitePage {
     }
 }
 
-/// 解开停堆按钮的键：编号、控制器坐标、要设成多少。
+/// 解开大堆芯停堆按钮的键：编号、控制器坐标、要设成多少。
 pub fn parse_station_valve(key: &str) -> Option<(u32, [Coord; 3], u64)> {
-    let mut parts = key.strip_prefix(VALVE)?.split(':');
+    parse_reactor(VALVE, key)
+}
+
+/// 解开小堆芯（裂变堆芯）停堆按钮的键：编号、控制器坐标、要设成多少。
+pub fn parse_station_core(key: &str) -> Option<(u32, [Coord; 3], u64)> {
+    parse_reactor(CORE, key)
+}
+
+fn parse_reactor(prefix: &str, key: &str) -> Option<(u32, [Coord; 3], u64)> {
+    let mut parts = key.strip_prefix(prefix)?.split(':');
     let number = parts.next()?.parse().ok()?;
     let mut xyz = parts.next()?.split(' ').map(|v| v.parse().ok());
     let mut axis = || xyz.next()?;
@@ -130,6 +142,17 @@ mod tests {
             pos: BlockPos::new(x, 64, -200),
             setting,
             normal: 32_000,
+            small: false,
+        }
+    }
+
+    fn small_reactor(number: u32, x: Coord, setting: u64) -> StationReactor {
+        StationReactor {
+            number,
+            pos: BlockPos::new(x, 64, -200),
+            setting,
+            normal: 1,
+            small: true,
         }
     }
 
@@ -191,15 +214,45 @@ mod tests {
     }
 
     #[test]
+    fn small_cores_get_their_own_keys_and_share_scram_all() {
+        let mut view = StationView {
+            reactors: vec![reactor(1, -36, 32_000), small_reactor(2, 12, 1)],
+            ..StationView::default()
+        };
+        assert_eq!(
+            keys(&station_page(&view)),
+            ["scram_all", "valve:1:-36 64 -200:0", "core:2:12 64 -200:0"]
+        );
+        assert_eq!(parse_station_valve("core:2:12 64 -200:0"), None);
+        assert_eq!(
+            parse_station_core("core:2:12 64 -200:0"),
+            Some((2, [12, 64, -200], 0))
+        );
+        view.reactors[1].setting = 0;
+        let page = station_page(&view);
+        assert_eq!(
+            keys(&page),
+            ["valve:1:-36 64 -200:0", "core:2:12 64 -200:1"]
+        );
+        assert_eq!(
+            parse_station_core(&page.actions[1].key),
+            Some((2, [12, 64, -200], 1))
+        );
+    }
+
+    #[test]
     fn a_malformed_button_does_nothing() {
         for key in [
             "valve:",
+            "core:",
             "valve:1:1 2:0",
+            "core:1:1 2:0",
             "valve:1:1 2 3:0:9",
             "take:1:1 2 3:0",
             "scram_all",
         ] {
             assert_eq!(parse_station_valve(key), None, "{key}");
+            assert_eq!(parse_station_core(key), None, "{key}");
         }
     }
 }

@@ -101,7 +101,7 @@ pub fn death_compass(
     let (CompassTarget::Relic(p) | CompassTarget::Home(p)) = target;
     Some(CompassReading {
         target,
-        octant: octant(i64::from(p.0 - from.0), i64::from(p.1 - from.1)),
+        octant: octant(p.0 - from.0, p.1 - from.1),
     })
 }
 

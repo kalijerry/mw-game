@@ -2,7 +2,7 @@
 
 pub use mw_coord::{
     coord, coord3, delta, delta3, from_i64, gap_sq, hash_bits, shift, Coord, HORIZONTAL_LIMIT,
-    WIDE, WORLD_LIMIT,
+    WORLD_LIMIT,
 };
 pub use mw_coord::{put as put_coord, take as take_coord};
 

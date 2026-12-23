@@ -81,15 +81,8 @@ fn main() {
             shown.remove(&k.map(i64::from));
         });
         let ground = (-1..=1).all(|dx| {
-            (-1..=1).all(|dz| {
-                (-2..=0).any(|dy| {
-                    shown.contains(&[
-                        i64::from(c.x + dx),
-                        i64::from(c.y + dy),
-                        i64::from(c.z + dz),
-                    ])
-                })
-            })
+            (-1..=1)
+                .all(|dz| (-2..=0).any(|dy| shown.contains(&[(c.x + dx), (c.y + dy), (c.z + dz)])))
         });
         if playable.is_none() && ground {
             playable = Some(t.elapsed());
@@ -174,13 +167,7 @@ fn main() {
         let missing = (-3..=3)
             .flat_map(|dx| (-3..=3).map(move |dz| (dx, dz)))
             .filter(|(dx, dz)| {
-                (-1..=1).all(|dy| {
-                    !shown.contains(&[
-                        i64::from(c.x + dx),
-                        i64::from(c.y + dy),
-                        i64::from(c.z + dz),
-                    ])
-                })
+                (-1..=1).all(|dy| !shown.contains(&[(c.x + dx), (c.y + dy), (c.z + dz)]))
             })
             .count();
         holes.push(missing as f64);

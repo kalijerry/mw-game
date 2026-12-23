@@ -47,7 +47,7 @@ pub(crate) fn at(p: Pos) -> BlockPos {
 
 /// `rack` 在朝向 `turn` 的堆垛机的巷道里时，它的货位。
 fn spot(crane: Pos, turn: u8, rack: Pos) -> Option<Spot> {
-    let rel = [0, 1, 2].map(|i| i64::from(rack[i]) - i64::from(crane[i]));
+    let rel = [0, 1, 2].map(|i| rack[i] - crane[i]);
     let dot = |v: [i32; 3]| {
         let [x, _, z] = turned(v, turn);
         rel[0] * i64::from(x) + rel[2] * i64::from(z)

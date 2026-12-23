@@ -1,7 +1,7 @@
 //! 联机时站在载具上丢东西：落在脚边的甲板上，跟着车走，崩溃重开后还在，捡得回来。近处和世界两头都一样。
 
 use anyhow::{Context, Result};
-use mw_coord::{Coord, WIDE};
+use mw_coord::Coord;
 use mw_network::authority::AuthorityCommand;
 use mw_network::{identity::Identity, Mode};
 use mw_session::OpId;
@@ -14,7 +14,7 @@ use garage::{blocks, gather, held, loose, make_save_with, Me, CORE, EAST, FLOOR}
 use support::death::crash;
 
 /// 往东多少个区块。
-const FAR: i64 = if WIDE { 6_243_750_000 } else { 125_000 };
+const FAR: i64 = 6_243_750_000;
 
 #[tokio::test]
 async fn a_pile_thrown_aboard_stays_aboard() -> Result<()> {

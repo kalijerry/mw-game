@@ -17,15 +17,14 @@ impl VoxelGame {
             .shelter(p)
     }
 
-    /// 汽轮机进汽阀的有效值、默认值与上限（毫升/秒）；没装叶轮或不是汽轮机为 `None`。
+    /// 汽轮机进汽阀的有效值、默认值与上限（毫升/秒）；没装叶轮、小堆芯或不是汽轮机为 `None`。
     pub fn turbine_valve(&mut self, p: BlockPos) -> Option<(u64, u64, u64)> {
         self.dim
             .simulation
             .edit(mw_mod_machine::MACHINE_ID)?
             .factory
             .as_ref()?
-            .powerplants
-            .valve_range(p)
+            .turbine_valve(p)
     }
 
     /// 设定汽轮机进汽阀（毫升/秒），超出叶轮上限的按上限；不是汽轮机返回 `false`。

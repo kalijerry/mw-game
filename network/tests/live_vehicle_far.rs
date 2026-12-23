@@ -1,9 +1,9 @@
 //! 联机载具在很远的地方：出发、开、存档重开、停回地上，都和近处一样。
 //!
-//! 坐标是 32 位时毫米位置只到两百多万格，64 位时一直测到将近一千亿格。
+//! 一直测到将近一千亿格。
 
 use anyhow::{anyhow, Context, Result};
-use mw_coord::{Coord, WIDE};
+use mw_coord::Coord;
 use mw_network::identity::Identity;
 use std::sync::atomic::Ordering;
 
@@ -14,7 +14,7 @@ use garage::{car, make_save_with, planks_on_disk, Me, CORE, EAST, FLOOR};
 use support::death::crash;
 
 /// 往东多少个区块。
-const FAR: i64 = if WIDE { 6_243_750_000 } else { 125_000 };
+const FAR: i64 = 6_243_750_000;
 
 #[tokio::test]
 async fn a_car_at_either_edge_of_the_world_drives_and_survives_a_crash() -> Result<()> {

@@ -19,7 +19,7 @@ pub enum Scope {
 }
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct RegionEntry {
-    pub pos: [i32; 3],
+    pub pos: [mw_coord::Coord; 3],
     pub data: Vec<u8>,
 }
 #[derive(Debug, Clone, PartialEq, Eq)]

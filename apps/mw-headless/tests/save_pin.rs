@@ -54,7 +54,7 @@ fn load_refuses_future_format_pending_journal_and_unknown_generator_pin() {
     .unwrap();
     let (ok, err) = dir.load("future");
     assert!(!ok);
-    assert!(err.contains("TooNew"), "{err}");
+    assert!(err.contains("请换新版本打开"), "{err}");
 
     let journal = dir.0.join("journal");
     let store = DirStore::create_legacy(&journal, &Registry::new(), WorldMeta::default()).unwrap();

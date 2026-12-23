@@ -250,7 +250,7 @@ python3 -B -m unittest discover -s tools
 | 变更 | 执行范围 |
 | --- | --- |
 | 每个 PR 和主干推送 | 命名（只查改到的文件和公开文本，全仓库那遍每天一次）、结构及工具测试。任务、评论、评审与发布内容不在 CI 里查，发出前自己核对 |
-| PR 改了 Rust 代码、着色器或清单 | “基本检查”：改到的包和直接依赖它们的包做格式、clippy 和单元测试，用到世界坐标的再按 64 位编一遍（要搭整个世界或厂区的几项单元测试除外，见 `tools/ci/basic.py`） |
+| PR 改了 Rust 代码、着色器或清单 | “基本检查”：改到的包和直接依赖它们的包做格式、clippy 和单元测试（要搭整个世界或厂区的几项单元测试除外，见 `tools/ci/basic.py`） |
 | 主干每天一次（04:00 UTC 起） | 客户端快检、工业回放、加密连接：clippy 和全部测试（含集成测试），失败自动开 Issue |
 | 推送 `v*` 版本标签，或手动启动 | 耗时检查（clippy、玩法与工业测试、加密连接、安卓、性能基准、自动代玩）和全量：“四平台回归”、“正式发版”（客户端全量测试，打包 Windows、Linux、macOS，标签触发时发布为正式 Release） |
 | 推送 `v*-rc*` 候选版标签 | 同上，发布为预发布，并用档案优化（PGO）构建客户端与服务端：训练只用无界面场景（`tools/release/pgo.sh`），三个平台各在本平台收数据。滚动版不做。手动启动勾选 `pgo` 会演练一遍训练与优化构建 |
@@ -274,7 +274,7 @@ python3 -B tools/check_names.py       # 只查改到的文件，--all 查全仓�
 python3 -B tools/ci/local.py          # 加 --list 只看会跑哪些
 ```
 
-`local.py` 按改动挑集成测试：改到的测试文件，和改动同名或引用了改动名字的测试（每个包最多 8 个），改到游戏接线时再加两项秒级冒烟。它先查格式和 64 位坐标编译（PR 上最常红的两项，范围和 PR 检查一样）；clippy 和单元测试由 PR 的“基本检查”跑，本机不重复。全部集成测试由主干每天的完整测试覆盖，`cargo test --workspace` 和 `local.py --all` 只在排查它变红时用。改了订单规则再跑 `cargo run --locked -p mw-simulator -- fixtures/orders/gear-v1.json`。画面改动仍按任务本身的验收出图。根工作区与 `network` 由根目录 `rust-toolchain.toml` 固定为 1.92.0，客户端见 `client/rust-toolchain.toml`。只改文档时检查相对链接、示例及命名。
+`local.py` 按改动挑集成测试：改到的测试文件，和改动同名或引用了改动名字的测试（每个包最多 8 个），改到游戏接线时再加两项秒级冒烟。它先查格式（范围和 PR 检查一样）；clippy 和单元测试由 PR 的“基本检查”跑，本机不重复。全部集成测试由主干每天的完整测试覆盖，`cargo test --workspace` 和 `local.py --all` 只在排查它变红时用。改了订单规则再跑 `cargo run --locked -p mw-simulator -- fixtures/orders/gear-v1.json`。画面改动仍按任务本身的验收出图。根工作区与 `network` 由根目录 `rust-toolchain.toml` 固定为 1.92.0，客户端见 `client/rust-toolchain.toml`。只改文档时检查相对链接、示例及命名。
 
 ## 4. 合并与收尾
 
@@ -282,7 +282,7 @@ python3 -B tools/ci/local.py          # 加 --list 只看会跑哪些
 
 暂时（单机联机统一 #2823 做完前）：检查全绿、PR 页面没有冲突的直接合，不在本机预检；做完后把 `tools/premerge.py` 的 `FULL_BY_DEFAULT` 改回 `True` 恢复默认预检。已获授权合并的运行 `python3 -B tools/premerge.py PR号 --merge`：它只核对检查结果和冲突状态，几秒完成，合的就是查过的那个提交。落后主干不用同步，有冲突才同步。两个各自通过的 PR 合起来编不过的情况，由定时的“主干编译”发现（每十分钟把主干最新提交整体编一遍，含 64 位）：它指出从哪个提交起不过，在那个 PR 上留言并开 Issue，发现后马上修或回退。
 
-想在合之前确认合起来能编过（例如改了被很多包用到的公开接口），加 `--full`：它把 PR 合到此刻的主干上，跑结构检查和受影响工作区的编译检查（用到[世界坐标](docs/guides/world-coords.md)的包按 32 位和 64 位各一遍），不占 CI。首次要编译依赖。
+想在合之前确认合起来能编过（例如改了被很多包用到的公开接口），加 `--full`：它把 PR 合到此刻的主干上，跑结构检查和受影响工作区的编译检查，不占 CI。首次要编译依赖。报 ``expected `i64`, found `i32` `` 的，照[世界坐标写法](docs/guides/world-coords.md)改。
 
 | 退出码 | 含义 | 怎么办 |
 | ---: | --- | --- |
