@@ -60,4 +60,6 @@ fn a_hopper_fed_line_shows_as_running() {
     assert!(!b.game.line_running(), "还没出货");
     b.beats_until("产线动起来", 2_000, |b| b.game.line_running())
         .unwrap();
+    run_ms(b, 112_000);
+    assert!(!b.game.line_running(), "料用完就停了");
 }
