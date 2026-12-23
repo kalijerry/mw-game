@@ -63,7 +63,7 @@ mod tests {
     fn card_saves_loads_and_clears() {
         let reg = ItemRegistry::from_json(
             r#"{"version":1,"items":[
-                {"key":"base:infusion_layout_card","name":"预设卡","max_stack":16,"category":"other"}]}"#,
+                {"key":"base:infusion_layout_card","name":"预设卡","max_stack":1,"category":"other"}]}"#,
         )
         .unwrap();
         let id = reg.id("base:infusion_layout_card").unwrap();

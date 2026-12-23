@@ -143,6 +143,7 @@ async fn a_recipe_is_copied_from_one_arm_to_another() -> Result<()> {
     let items = items()?;
     let inv = mw_player_store::decode_inv(&items, &snap.data)?;
     let card = items.id("infusion_layout_card").context("card item")?;
+    assert_eq!(items.get(card).max_stack, 1);
     let data = |inv: &mw_items::Inventory| {
         inv.slots()
             .iter()

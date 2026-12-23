@@ -47,8 +47,11 @@ pub(in crate::authority) fn plan_use(
         Some(CardUse::Save(edit, _)) => ("配方记到卡上了。".to_owned(), Some(edit)),
         Some(CardUse::Clear(edit)) => ("卡擦干净了。".to_owned(), Some(edit)),
         Some(CardUse::Load(id)) => {
-            st.load_card(player, pos, &id)?;
-            ("卡上的配方套给臂了。".to_owned(), None)
+            let msg = match st.load_card(player, pos, &id) {
+                Ok(()) => "卡上的配方套给臂了。",
+                Err(_) => "这台臂套不了卡上的配方。",
+            };
+            (msg.to_owned(), None)
         }
     };
     st.chat.tell(player, note)?;

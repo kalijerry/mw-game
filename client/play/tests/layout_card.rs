@@ -66,6 +66,7 @@ fn card_copies_recipe_between_arms_and_rejects_tier_one() {
 
     let (items, _) = mw_play::default_items().unwrap();
     let card_id = items.id("infusion_layout_card").unwrap();
+    assert_eq!(items.get(card_id).max_stack, 1);
     let mut inv = PlayerInv::new();
     inv.sync(&items);
     inv.inv.set(0, Some(ItemStack::new(card_id, 1)));
