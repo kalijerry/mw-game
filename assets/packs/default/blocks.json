@@ -607,6 +607,17 @@
       "model": "faces",
       "rig": "alum_digester"
     },
+    "base:alum_foil_mill_t4": {
+      "emission": 0.35,
+      "faces": {
+        "down": "tech_hull_top_t4",
+        "front": "tech_hull_control_press_steel_t4",
+        "side": "tech_hull_control_press_steel_t4",
+        "up": "tech_hull_top_t4"
+      },
+      "model": "faces",
+      "rig": "alum_foil_mill"
+    },
     "base:alum_mill_t4": {
       "emission": 0.35,
       "faces": {
@@ -639,6 +650,17 @@
       },
       "model": "faces",
       "rig": "alum_press"
+    },
+    "base:alum_profile_press_t4": {
+      "emission": 0.35,
+      "faces": {
+        "down": "tech_hull_top_t4",
+        "front": "tech_hull_control_press_violet_t4",
+        "side": "tech_hull_control_press_violet_t4",
+        "up": "tech_hull_top_t4"
+      },
+      "model": "faces",
+      "rig": "alum_profile_press"
     },
     "base:apiary_industrial_t3": {
       "emission": 0.35,

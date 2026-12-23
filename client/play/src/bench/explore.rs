@@ -2,11 +2,10 @@
 
 use super::cache::TempDir;
 use super::probe::{
-    all_targets_ready, count_rollbacks, is_clipping, place_nearby_block, playable_ready,
-    yaw_delta_px, DT,
+    all_targets_ready, count_rollbacks, is_clipping, playable_ready, yaw_delta_px, DT,
 };
 use super::stats::{peak_rss_kib, summarize_us, Percentiles};
-use crate::game::VoxelGame;
+use super::BenchHost;
 use glam::Vec2;
 use mw_player::{FrameInput, MoveInput};
 use mw_stream::{QueuePeaks, StreamConfig};
@@ -42,6 +41,7 @@ pub struct ExploreSample {
 
 /// 执行固定路线连续探索场景，验证帧耗时、队列峰值、等待耗时与零缺陷不变量。
 pub fn run_explore(
+    on: &dyn BenchHost,
     seed: i64,
     cfg: &StreamConfig,
     explore_secs: u64,
@@ -49,30 +49,32 @@ pub fn run_explore(
     settle_timeout: Duration,
 ) -> Result<ExploreSample, String> {
     let dir = TempDir::create("mw-bench-explore")?;
-    let mut game = VoxelGame::open(Some(dir.path().to_path_buf()), seed, cfg.clone())?;
+    on.create(dir.path(), seed)?;
+    let mut world = on.open(dir.path(), cfg.clone())?;
     let settle_start = Instant::now();
     let mut targets = Vec::new();
     while settle_start.elapsed() < settle_timeout {
-        game.frame(&FrameInput::default(), DT);
-        if targets.is_empty() && playable_ready(&game) {
+        world.frame(&FrameInput::default(), DT);
+        let game = world.game();
+        if targets.is_empty() && playable_ready(game) {
             targets = game.target_chunks();
         }
-        if !targets.is_empty() && all_targets_ready(&game, &targets).0 && game.stream_is_idle() {
+        if !targets.is_empty() && all_targets_ready(game, &targets).0 && game.stream_is_idle() {
             break;
         }
         std::thread::sleep(Duration::from_millis(1));
     }
-    if targets.is_empty() || !playable_ready(&game) {
+    if targets.is_empty() || !playable_ready(world.game()) {
         return Err("探索预热超时：出生点附近未能就绪".to_string());
     }
 
-    let spawn = game.spawn();
+    let spawn = world.game().spawn();
     let total_steps = (explore_secs.max(1) * 60) as usize;
     let step_budget = Duration::from_secs_f64(1.0 / 60.0);
     let mut step_samples_us = Vec::with_capacity(total_steps);
     let mut visited_chunks = HashSet::new();
     let mut confirmed_edits: HashMap<BlockPos, BlockId> = HashMap::new();
-    let mut prev_pos = game.player().body.pos;
+    let mut prev_pos = world.game().player().body.pos;
     let mut distance_traveled = 0.0f32;
     let mut clip_through_events = 0usize;
     let mut clip_through_frames = 0usize;
@@ -85,10 +87,10 @@ pub fn run_explore(
     let mut next_tick = explore_start + step_budget;
     for step in 0..total_steps {
         let frac = step as f32 / total_steps as f32;
-        let target_yaw = route_yaw(frac, step, game.player().body.pos, spawn);
+        let target_yaw = route_yaw(frac, step, world.game().player().body.pos, spawn);
         let jump = step % 48 == 0;
         let input = FrameInput {
-            mouse_delta: Vec2::new(yaw_delta_px(&game, target_yaw), 0.0),
+            mouse_delta: Vec2::new(yaw_delta_px(world.game(), target_yaw), 0.0),
             movement: MoveInput {
                 forward: 1.0,
                 sprint: true,
@@ -99,8 +101,9 @@ pub fn run_explore(
             ..FrameInput::default()
         };
         let t_step = Instant::now();
-        game.frame(&input, DT);
+        world.frame(&input, DT);
         step_samples_us.push(t_step.elapsed().as_micros() as u64);
+        let game = world.game();
 
         let cur = game.player().body.pos;
         let dx = cur.x - prev_pos.x;
@@ -116,7 +119,7 @@ pub fn run_explore(
             .chunk(),
         );
 
-        let clipping = is_clipping(&game);
+        let clipping = is_clipping(game);
         if clipping {
             clip_through_frames += 1;
             if !was_clipping {
@@ -132,26 +135,13 @@ pub fn run_explore(
         was_clipping = clipping;
 
         if step > 0 && step % 600 == 0 {
-            let prev_pitch = game.player().look.pitch;
-            if let Ok(pos) = place_nearby_block(&mut game) {
-                if let Some(id) = game.block(pos) {
-                    confirmed_edits.insert(pos, id);
-                }
-            }
-            let sens = game.player().cfg.sensitivity;
-            if sens.abs() > 1e-9 {
-                let dp = (game.player().look.pitch - prev_pitch) / sens;
-                game.frame(
-                    &FrameInput {
-                        mouse_delta: Vec2::new(0.0, dp),
-                        ..FrameInput::default()
-                    },
-                    DT,
-                );
+            if let Ok((pos, id)) = world.place() {
+                confirmed_edits.insert(pos, id);
             }
         }
+        let game = world.game();
         if step % 30 == 0 && !confirmed_edits.is_empty() {
-            let rb = count_rollbacks(&game, &confirmed_edits);
+            let rb = count_rollbacks(game, &confirmed_edits);
             if rb > 0 && first_rollback_detail.is_none() {
                 first_rollback_detail = Some(format!("step={step} rollbacks={rb}"));
             }
@@ -171,10 +161,11 @@ pub fn run_explore(
     }
 
     let wall_ms = explore_start.elapsed().as_secs_f64() * 1000.0;
+    let game = world.game();
     let timings = game.stream_timings();
     let (loaded_wait, meshed_wait) = game.stream_wait_samples();
     let (duplicate_delivery_count, duplicate_delivery_note) = duplicate_delivery_status();
-    rollback_count = rollback_count.max(count_rollbacks(&game, &confirmed_edits));
+    rollback_count = rollback_count.max(count_rollbacks(game, &confirmed_edits));
 
     Ok(ExploreSample {
         threads: cfg.threads,

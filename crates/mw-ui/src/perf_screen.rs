@@ -2,12 +2,13 @@
 //!
 //! 这里只画和认点击；测试本身由宿主跑，宿主把当前状态放进 [`PerfScreen::view`]。
 
-use crate::draw::{Align, Color, DrawList, Rect};
+mod draw;
+mod table_draw;
+
+use crate::draw::Rect;
 use crate::input::{Button, Key, UiEvent};
-use crate::settings::Settings;
-use crate::theme::*;
+use crate::theme::PAD;
 use crate::ui_audio::UiSound;
-use crate::widgets::{bar, button, draw_focus_ring, panel};
 
 /// 结果表的一行。
 #[derive(Clone, Debug, PartialEq)]
@@ -49,17 +50,17 @@ pub enum PerfAction {
     Back,
 }
 
-const WIDTH: f32 = 560.0;
-const LINE: f32 = 18.0;
-const BUTTON_H: f32 = 30.0;
-const HEAD: f32 = 34.0;
+const WIDTH: f32 = 580.0;
+pub(super) const LINE: f32 = 18.0;
+const BUTTON_H: f32 = 32.0;
+pub(super) const HEAD: f32 = 38.0;
 
 /// 性能测试页。
 #[derive(Debug)]
 pub struct PerfScreen {
     pub view: PerfView,
-    pointer: (f32, f32),
-    focus: Option<usize>,
+    pub(super) pointer: (f32, f32),
+    pub(super) focus: Option<usize>,
     sounds: Vec<UiSound>,
 }
 
@@ -86,7 +87,8 @@ impl PerfScreen {
             PerfAction::Quick | PerfAction::Full | PerfAction::OpenFolder => UiSound::Click,
         }
     }
-    fn buttons(&self) -> &'static [(PerfAction, &'static str)] {
+
+    pub(super) fn buttons(&self) -> &'static [(PerfAction, &'static str)] {
         use PerfAction::*;
         match self.view {
             PerfView::Ready => &[
@@ -95,48 +97,24 @@ impl PerfScreen {
                 (Back, "ui.perf.back"),
             ],
             PerfView::Running { .. } => &[(Cancel, "ui.perf.cancel")],
-            PerfView::Done { .. } => &[(OpenFolder, "ui.perf.folder"), (Back, "ui.perf.back")],
-            PerfView::Failed(_) => &[(OpenFolder, "ui.perf.folder"), (Back, "ui.perf.back")],
+            PerfView::Done { .. } | PerfView::Failed(_) => {
+                &[(OpenFolder, "ui.perf.folder"), (Back, "ui.perf.back")]
+            }
         }
     }
 
-    /// 页面里按钮以上的内容，一行一条：文字和颜色。
-    fn lines(&self) -> Vec<(String, Color)> {
-        let tr = |key: &str| (crate::i18n::tr(key), TEXT);
+    fn body_height(&self) -> f32 {
         match &self.view {
-            PerfView::Ready => vec![
-                tr("ui.perf.intro"),
-                tr("ui.perf.intro_quick"),
-                tr("ui.perf.intro_full"),
-                (crate::i18n::tr("ui.perf.intro_close"), WARN),
-            ],
-            PerfView::Running { status, .. } => vec![
-                tr("ui.perf.running"),
-                (status.clone(), TEXT_DIM),
-                // 进度条占一行。
-                (String::new(), TEXT),
-            ],
-            PerfView::Done { adapter, .. } => vec![
-                (adapter.clone(), TEXT_DIM),
-                (crate::i18n::tr("ui.perf.note"), TEXT_DIM),
-            ],
-            PerfView::Failed(why) => std::iter::once((crate::i18n::tr("ui.perf.failed"), WARN))
-                .chain(why.lines().map(|l| (l.to_owned(), TEXT_DIM)))
-                .collect(),
+            PerfView::Ready => LINE + 4.0 + 48.0 + 8.0 + LINE,
+            PerfView::Running { .. } => 3.0 * LINE + 12.0,
+            PerfView::Done { rows, .. } => (rows.len() + 3) as f32 * LINE + 4.0,
+            PerfView::Failed(why) => (why.lines().count() + 1) as f32 * LINE + 4.0,
         }
     }
 
-    fn table_rows(&self) -> usize {
-        match &self.view {
-            PerfView::Done { rows, .. } => rows.len() + 1,
-            _ => 0,
-        }
-    }
-
-    fn panel_rect(&self, size: (f32, f32)) -> Rect {
-        let w = WIDTH.min((size.0 - 8.0).max(200.0));
-        let body = (self.lines().len() + self.table_rows()) as f32 * LINE;
-        let h = HEAD + body + BUTTON_H + 3.0 * PAD;
+    pub(super) fn panel_rect(&self, size: (f32, f32)) -> Rect {
+        let w = WIDTH.min((size.0 - 16.0).max(200.0));
+        let h = (HEAD + self.body_height() + BUTTON_H + 3.0 * PAD).min(size.1.max(160.0));
         Rect::new(
             ((size.0 - w) / 2.0).floor().max(0.0),
             ((size.1 - h) / 2.0).floor().max(0.0),
@@ -145,7 +123,7 @@ impl PerfScreen {
         )
     }
 
-    fn button_rect(&self, size: (f32, f32), i: usize) -> Rect {
+    pub(super) fn button_rect(&self, size: (f32, f32), i: usize) -> Rect {
         let p = self.panel_rect(size);
         let n = self.buttons().len() as f32;
         let w = (p.w - PAD * (n + 1.0)) / n;
@@ -202,51 +180,6 @@ impl PerfScreen {
                 Some(action)
             }
             _ => None,
-        }
-    }
-
-    pub fn draw(&self, size: (f32, f32), settings: &Settings, out: &mut DrawList) {
-        out.look = settings.look();
-        out.fill(Rect::new(0.0, 0.0, size.0, size.1), SCRIM);
-        let p = self.panel_rect(size);
-        panel(out, p, &crate::i18n::tr("ui.perf.title"));
-        let mut y = p.y + HEAD;
-        for (text, color) in self.lines() {
-            out.text(p.x + PAD, y, &text, TEXT_SIZE, color, Align::Left);
-            y += LINE;
-        }
-        if let PerfView::Running { done, .. } = self.view {
-            let r = Rect::new(p.x + PAD, y - LINE + 4.0, p.w - 2.0 * PAD, 10.0);
-            bar(out, r, done, ACCENT);
-        }
-        if let PerfView::Done { columns, rows, .. } = &self.view {
-            // 名字占左边四成，数字列平分其余。
-            let name_w = (p.w - 2.0 * PAD) * 0.4;
-            let col_w = (p.w - 2.0 * PAD - name_w) / columns.len().max(1) as f32;
-            let right = |i: usize| p.x + PAD + name_w + (i + 1) as f32 * col_w;
-            for (i, head) in columns.iter().enumerate() {
-                out.text(right(i), y, head, TEXT_SIZE, ACCENT, Align::Right);
-            }
-            y += LINE;
-            for (ri, row) in rows.iter().enumerate() {
-                if ri % 2 == 1 {
-                    let stripe = Rect::new(p.x + PAD - 2.0, y - 1.0, p.w - 2.0 * PAD + 4.0, LINE);
-                    out.fill(stripe, SLOT);
-                }
-                out.text(p.x + PAD, y, &row.label, TEXT_SIZE, TEXT, Align::Left);
-                for (i, v) in row.values.iter().enumerate() {
-                    out.text(right(i), y, v, TEXT_SIZE, TEXT, Align::Right);
-                }
-                y += LINE;
-            }
-        }
-        for (i, (_, key)) in self.buttons().iter().enumerate() {
-            let r = self.button_rect(size, i);
-            let hover = r.contains(self.pointer.0, self.pointer.1) || self.focus == Some(i);
-            button(out, r, &crate::i18n::tr(key), hover, true);
-            if self.focus == Some(i) {
-                draw_focus_ring(out, r);
-            }
         }
     }
 }

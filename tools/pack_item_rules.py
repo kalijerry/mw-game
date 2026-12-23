@@ -32,6 +32,8 @@ lye | dust snow
 alum_liquor | dust bronze
 alum_hydroxide | dust pearl
 alumina | dust glass
+foil_aluminum | plaque ~steel
+profile_aluminum | rod ~steel
 cement_feed | dust bronze
 raw_meal | dust pearl
 hot_meal | dust bronze

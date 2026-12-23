@@ -93,6 +93,27 @@ impl WaypointsSnapshot {
         store::save(self)
     }
 
+    /// 只含 `player` 一人的副本，记到编号 `as_player` 名下；维度标识经 `dim` 换写。
+    /// 服务端把某个玩家的路标发给它的客户端时用。
+    pub fn extract(&self, player: u64, as_player: u64, dim: impl Fn(&str) -> String) -> Self {
+        let mut out = Self::default();
+        if let Some(book) = self.books.get(&player) {
+            out.books.insert(as_player, book.clone());
+        }
+        if let Some(&id) = self.selected.get(&player) {
+            out.selected.insert(as_player, id);
+        }
+        if let Some(meta) = self.meta.get(&player) {
+            let mut meta = meta.clone();
+            meta.values_mut().for_each(|m| m.dim = dim(&m.dim));
+            out.meta.insert(as_player, meta);
+        }
+        let homes = self.homes.iter().filter(|((p, _), _)| *p == player);
+        out.homes
+            .extend(homes.map(|((_, d), pos)| ((as_player, dim(d)), *pos)));
+        out
+    }
+
     fn count(&self, player: u64) -> usize {
         self.books.get(&player).map_or(0, |b| b.all().len())
     }
