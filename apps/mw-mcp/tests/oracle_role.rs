@@ -89,7 +89,13 @@ fn oracle_role_allows_readonly_evidence_export_and_hides_player_actions() {
             "oracle 应暴露 {allowed}"
         );
     }
-    for hidden in ["mw_launch", "mw_stop", "mw_agent_state", "mw_audio_cues"] {
+    for hidden in [
+        "mw_launch",
+        "mw_stop",
+        "mw_read_report",
+        "mw_agent_state",
+        "mw_audio_cues",
+    ] {
         assert!(
             !names.iter().any(|n| n == hidden),
             "oracle 不应暴露 {hidden}"
@@ -101,6 +107,12 @@ fn oracle_role_allows_readonly_evidence_export_and_hides_player_actions() {
     );
     assert_eq!(
         call_tool(&mut oracle, "mw_audio_cues", json!({}))["isError"],
+        true
+    );
+    // oracle 不得通过 mw_read_report 读取本机任意文件（如含令牌的 endpoint.json）。
+    let ep_path = dir.join("endpoint.json");
+    assert_eq!(
+        call_tool(&mut oracle, "mw_read_report", json!({"path": ep_path}))["isError"],
         true
     );
     assert_eq!(
@@ -119,6 +131,36 @@ fn oracle_role_allows_readonly_evidence_export_and_hides_player_actions() {
         )["isError"],
         true
     );
+    #[cfg(unix)]
+    {
+        let outside = std::env::temp_dir().join(format!("mw-mcp-outside-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&outside);
+        std::fs::create_dir_all(&outside).unwrap();
+        let outside_file = outside.join("victim.json");
+        std::fs::write(&outside_file, "{}").unwrap();
+        let link_dir = dir.join("link-dir");
+        let link_file = dir.join("link-file.json");
+        std::os::unix::fs::symlink(&outside, &link_dir).unwrap();
+        std::os::unix::fs::symlink(&outside_file, &link_file).unwrap();
+        assert_eq!(
+            call_tool(
+                &mut oracle,
+                "mw_report_export",
+                json!({"path": "link-dir/escaped.json"})
+            )["isError"],
+            true
+        );
+        assert_eq!(
+            call_tool(
+                &mut oracle,
+                "mw_report_export",
+                json!({"path": "link-file.json"})
+            )["isError"],
+            true
+        );
+        assert!(!outside.join("escaped.json").exists());
+        let _ = std::fs::remove_dir_all(&outside);
+    }
     let o_res = oracle
         .handle(&json!({
             "jsonrpc": "2.0", "id": 5, "method": "resources/read",

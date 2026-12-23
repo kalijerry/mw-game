@@ -73,6 +73,7 @@ const PLAYER_HIDDEN: &[&str] = &[
     "mw_agent_actors",
     "mw_agent_drops",
     "mw_agent_look",
+    "mw_agent_interact",
 ];
 
 const PLAYER_ALLOWED: &[&str] = &[
@@ -84,7 +85,6 @@ const PLAYER_ALLOWED: &[&str] = &[
     "mw_agent_wait",
     "mw_agent_widget_act",
     "mw_agent_drag",
-    "mw_agent_interact",
     "mw_agent_window",
     "mw_agent_events",
     "mw_agent_key",

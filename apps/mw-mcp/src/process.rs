@@ -136,18 +136,48 @@ pub(crate) fn build_command(
         cmd.env("MW_MAX_SHOT_EDGE", edge.to_string());
     }
     if let Some(extra) = args.get("args").and_then(Value::as_array) {
+        let mut skip_next = false;
         for item in extra.iter().filter_map(Value::as_str) {
+            if skip_next {
+                skip_next = false;
+                continue;
+            }
+            if is_protected_flag(item) {
+                skip_next = matches!(item, "--clock-mode" | "--playtest-profile" | "--backend");
+                continue;
+            }
             cmd.arg(item);
         }
     }
     if let Some(envs) = args.get("env").and_then(Value::as_object) {
         for (k, v) in envs {
+            if is_protected_env(k) {
+                continue;
+            }
             if let Some(val) = v.as_str() {
                 cmd.env(k, val);
             }
         }
     }
     cmd
+}
+
+/// 禁止通过透传 `args` 覆盖已校验的时钟、运行模式与后端参数。
+fn is_protected_flag(flag: &str) -> bool {
+    matches!(
+        flag,
+        "--clock-mode" | "--playtest-profile" | "--backend" | "--playtest"
+    ) || flag.starts_with("--clock-mode=")
+        || flag.starts_with("--playtest-profile=")
+        || flag.starts_with("--backend=")
+}
+
+/// 禁止通过透传 `env` 覆盖已校验的探针目录、时钟、证据目录与截图上限。
+fn is_protected_env(key: &str) -> bool {
+    matches!(
+        key,
+        "MW_PROBE_DIR" | "MW_CLOCK_MODE" | "MW_EVIDENCE_DIR" | "MW_MAX_SHOT_EDGE"
+    )
 }
 
 /// 轮询等待目标写出有效的 `endpoint.json`，若子进程提前退出则立即返回错误。

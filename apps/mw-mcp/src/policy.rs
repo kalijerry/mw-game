@@ -25,7 +25,6 @@ pub const PLAYER_AGENT_COMMANDS: &[&str] = &[
     "agent.wait",
     "agent.widget_act",
     "agent.drag",
-    "agent.interact",
     "agent.window",
     "agent.events",
     "agent.key",
@@ -41,7 +40,7 @@ pub const PLAYER_AGENT_COMMANDS: &[&str] = &[
 /// 单机思考暂停命令名（仅在未强制实时模式下对 `player` 开放）。
 pub const CMD_THINK_PAUSE: &str = "agent.think_pause";
 
-/// `oracle` 角色允许的静态工具（只读遥测与证据/报告导出）。
+/// `oracle` 角色允许的静态工具（只读遥测与证据/报告导出；不含任意文件读取 `mw_read_report`）。
 pub const ORACLE_STATIC_TOOLS: &[&str] = &[
     "mw_status",
     "mw_info",
@@ -55,7 +54,6 @@ pub const ORACLE_STATIC_TOOLS: &[&str] = &[
     "mw_hotspots",
     "mw_diagnose",
     "mw_report",
-    "mw_read_report",
     "mw_evidence",
     "mw_report_export",
 ];
