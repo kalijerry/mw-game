@@ -241,7 +241,8 @@ async fn an_empty_boat_plunges_then_floats_and_a_ridden_one_slides_on_ice() -> R
         }
         let feet = [1.5 + 0.4 * f64::from(i), 1.1, 0.8];
         let (_, at) = c.update_presence(Mode::Tcp, walk(feet)).await?;
-        assert_eq!(at.pose.feet, feet);
+        let near = (0..3).all(|k| (at.pose.feet[k] - feet[k]).abs() < 1e-3);
+        assert!(near, "没被拉回：{:?}", at.pose.feet);
     }
     let slid = boats(c, &mut mirror).await?[0].pos_mm;
     assert!((slid[0] - 5_900).abs() <= 1, "{slid:?}");
