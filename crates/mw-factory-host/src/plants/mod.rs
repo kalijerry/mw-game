@@ -7,12 +7,15 @@
 mod alum;
 mod battery;
 mod car;
+mod glass;
 mod nuclear;
 mod pack;
 mod refinery;
 pub(crate) mod shared;
 mod silicon;
 mod steel;
+#[cfg(test)]
+mod survival_tests;
 
 use mw_machine::{FluidIo, Mode, Recipe};
 use mw_mod_plant::{Catalog, DeviceSpec, Module, Part, Span};
@@ -26,7 +29,7 @@ pub(crate) use nuclear::REACTOR_HALL;
 pub(crate) use shared::is_plain_shell;
 
 /// 全部工厂。下标就是厂房类型编号。
-const PLANTS: [&Plant; 8] = [
+const PLANTS: [&Plant; 9] = [
     &silicon::PLANT,
     &steel::PLANT,
     &nuclear::PLANT,
@@ -35,6 +38,7 @@ const PLANTS: [&Plant; 8] = [
     &battery::PLANT,
     &car::PLANT,
     &alum::PLANT,
+    &glass::PLANT,
 ];
 
 /// 一座工厂。
