@@ -4,7 +4,7 @@ use super::{SiteAction, SitePage, SiteValue};
 use mw_mod_magic::{BeamView, BEAM_BLOCKS, BEAM_ID};
 use mw_runtime::sites::power_link::Conducts;
 use mw_runtime::sites::SiteViews;
-use mw_runtime::{BlockPos, World};
+use mw_runtime::{BlockPos, Coord, World};
 
 const DIRS: [&str; 6] = [
     "beam_east",
@@ -19,7 +19,7 @@ pub(super) fn is_block(block: &str) -> bool {
     BEAM_BLOCKS.iter().any(|(b, _)| *b == block)
 }
 
-pub(super) fn describe(sim: &World, [x, y, z]: [i32; 3]) -> Option<SitePage> {
+pub(super) fn describe(sim: &World, [x, y, z]: [Coord; 3]) -> Option<SitePage> {
     let (_, views) = sim.snapshot::<SiteViews<BeamView>>()?;
     views.get(&BlockPos::new(x, y, z)).map(|v| page(v))
 }
