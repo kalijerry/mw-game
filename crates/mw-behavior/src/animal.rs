@@ -1,6 +1,7 @@
 //! 牲畜：受惊时背着惊吓源快跑，看见手里的饲料就跟过去，平时闲逛。
 
 use crate::steer::{steer, Cells, Stride};
+use crate::swim::swim;
 use crate::wander::{paced, PACE_MM_S2};
 use crate::{heading_of, wander, Wanderer};
 use mw_coord::{delta, gap_sq, Coord};
@@ -84,6 +85,10 @@ pub fn graze(
     yaw_mdeg: i32,
     cells: &Cells<'_>,
 ) -> ([Coord; 3], i32) {
+    // 在水里先顾着上岸。
+    if let Some(afloat) = swim(cells, feet_mm, yaw_mdeg, w.speed_mm_s, dt_ms) {
+        return afloat;
+    }
     let toward = |to: [Coord; 3]| [0, 2].map(|i| i64::from(to[i]) - i64::from(feet_mm[i]));
     let (heading, speed) = if let Some(from) = senses.scare {
         let [dx, dz] = toward(from);

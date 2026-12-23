@@ -1,14 +1,47 @@
 //! 联机时自己坐的和刚下来的载具照本机算的摆：服务端发来的位置在慢线路上要晚好几秒，
 //! 照它摆，车会在下来的一刻跳回老远以外。
+use crate::actors::ActorsState;
 use crate::remote_life::RemoteActor;
+use crate::vehicles::Vehicles;
 use crate::VoxelGame;
-use mw_runtime::ActorPose;
+use mw_runtime::{ActorPose, ActorRecord};
 use mw_scene::voxel::actors::ActorRenderInstance;
+use std::collections::BTreeMap;
 
 /// 服务端说的和本机差到这么近就算跟上了，毫米。
 const NEAR_MM: f64 = 300.0;
-/// 一直对不上时最多照本机的摆多久，秒。
+/// 一直对不上，或者坐着的那辆一直不在名单里，最多照本机的摆多久，秒。
 const PATIENCE: f32 = 15.0;
+
+/// 服务端的名单分区块来：载具越过区块边界时，旧区块已经划掉它，新区块还没报上来，慢线路上要空
+/// 好一会儿。人还坐在上面，这段时间照旧留着它；一直不回来才是真的没了。
+pub(crate) fn with_ridden(
+    vehicles: &mut Vehicles,
+    (previous, hurt): (&BTreeMap<u64, ActorRecord>, &BTreeMap<u64, u16>),
+    actors: &ActorsState,
+    told: impl IntoIterator<Item = RemoteActor>,
+) -> Vec<RemoteActor> {
+    let mut all: Vec<_> = told.into_iter().collect();
+    let lost = vehicles
+        .riding
+        .filter(|id| all.iter().all(|a| a.id != *id))
+        .and_then(|id| previous.get(&id));
+    let Some(old) = lost else {
+        vehicles.unseen = None;
+        return all;
+    };
+    if *vehicles.unseen.get_or_insert(0.0) < PATIENCE {
+        all.extend(actors.kind_name(old.kind).map(|kind| RemoteActor {
+            id: old.id,
+            kind: kind.to_owned(),
+            pos_mm: old.pose.pos_mm,
+            vel_mm_s: old.pose.vel_mm_s,
+            yaw_mdeg: old.pose.yaw_mdeg,
+            hurt_seq: hurt.get(&old.id).copied().unwrap_or(0),
+        }));
+    }
+    all
+}
 
 /// 刚下来的那辆。
 pub(crate) struct Parked {

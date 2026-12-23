@@ -29,6 +29,13 @@ fn assert_inside(list: &DrawList, size: (f32, f32), what: &str) {
         match c {
             DrawCmd::Fill { rect, .. }
             | DrawCmd::Frame { rect, .. }
+            | DrawCmd::FillRounded { rect, .. }
+            | DrawCmd::FrameRounded { rect, .. }
+            | DrawCmd::Gradient { rect, .. }
+            | DrawCmd::Shadow { rect, .. }
+            | DrawCmd::HighlightEdge { rect, .. }
+            | DrawCmd::PushClip { rect }
+            | DrawCmd::Icon { rect, .. }
             | DrawCmd::Item { rect, .. } => assert!(
                 rect.x >= -eps
                     && rect.y >= -eps
@@ -46,6 +53,25 @@ fn assert_inside(list: &DrawList, size: (f32, f32), what: &str) {
                 *x >= -eps && *y >= -eps && *x <= size.0 + eps && y + s <= size.1 + eps,
                 "{what}: 文字 {text:?} 在 ({x}, {y}) 超出 {size:?}"
             ),
+            DrawCmd::Polyline { points, .. } => {
+                for p in points {
+                    assert!(
+                        p[0] >= -eps
+                            && p[1] >= -eps
+                            && p[0] <= size.0 + eps
+                            && p[1] <= size.1 + eps,
+                        "{what}: 折线点 {p:?} 超出 {size:?}"
+                    );
+                }
+            }
+            DrawCmd::Arc { center, .. } | DrawCmd::Sector { center, .. } => assert!(
+                center[0] >= -eps
+                    && center[1] >= -eps
+                    && center[0] <= size.0 + eps
+                    && center[1] <= size.1 + eps,
+                "{what}: 弧/扇心 {center:?} 超出 {size:?}"
+            ),
+            DrawCmd::PopClip => {}
         }
     }
 }

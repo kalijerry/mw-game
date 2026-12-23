@@ -13,6 +13,7 @@ path = "src/main.rs"
 mw-play = { path = "../play" }
 mw-player = { path = "../../crates/mw-player" }
 mw-items = { path = "../../crates/mw-items" }
+mw-net-glue = { path = "../glue", features = ["headless"] }
 mw-stream = { path = "../stream" }
 mw-world = { path = "../../crates/mw-world" }
 glam.workspace = true

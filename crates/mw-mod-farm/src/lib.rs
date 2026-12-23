@@ -1,5 +1,12 @@
 //! 田地、相邻杂交、温室和野生植物。露天格子按 16 列行优先排列，编号从 0 开始。
 //!
+//! ## 公开项清单
+//! - 清单与标识：[`MANIFEST`]、[`FARM_ID`]、[`FARM_DEVICES_ID`]、[`DEVICE_BLOCKS`]、[`DEVICE_PROBES`]、[`GREENHOUSE_STATION_ID`]、[`GREENHOUSE_BLOCKS`]、[`FARM_MANAGER_ID`]、[`MANAGER_BLOCK`]、[`FRAME_BLOCK`]
+//! - 模块入口：[`FarmModule`]、[`FarmHosted`]、[`FarmDevicesModule`]、[`GreenhouseStationModule`]、[`FarmManagerModule`]
+//! - 状态域与接口：[`FarmSystem`]、[`FarmSite`]、[`Pos`]、[`Harvest`]、[`FarmDevice`]、[`FarmManager`]、[`Zone`]、[`zone_choices`]、[`GhModules`]
+//! - 只读快照：[`FarmSnapshot`]、[`CellView`]、[`CropView`]、[`FarmDeviceSnapshot`]、[`FarmDeviceView`]、[`GreenhouseSnapshot`]、[`GreenhouseView`]、[`FarmManagerSnapshot`]、[`FarmManagerView`]
+//! - 宿主共享规则子模块：[`host`]（显式列出常量、作物表、采样、存档编解码与交互规则，不再通配导出）
+//!
 //! “格”是旧版槽号或 `x,y,z` 坐标；接入 [`FarmSite`] 后按位置取气候、灌溉与降雨。
 //! `till 格`、`untill 格`、`clear 格` 开垦、撤销耕地与清除作物（保留土壤）。
 //! `plant 格 作物名 [基质]`、`harvest 格`、`cross 格`、`feed 格`、`weather 温 湿 浇水开关`。

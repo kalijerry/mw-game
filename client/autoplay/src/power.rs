@@ -265,21 +265,18 @@ impl Bot {
 
     /// 给这台发电机添燃料。
     pub(crate) fn refuel(&mut self, at: BlockPos, depth: u32) -> Result<(), Stuck> {
-        let Some(tank) = self.game.industry().and_then(|i| i.generator_fuel(at)) else {
+        let Some(tank) = self.window(at).and_then(|w| w.generator) else {
             return Err("发电机不见了".into());
         };
-        if tank.fuel * 3 > tank.cap {
+        if tank.fuel.0 * 3 > tank.fuel.1 {
             return Ok(());
         }
-        let have = tank
-            .fuel_keys
-            .iter()
-            .find(|k| self.free(k) >= FUEL / 2)
-            .cloned();
+        let burns: Vec<String> = tank.fuel_items.into_iter().map(|(k, _)| k).collect();
+        let have = burns.iter().find(|k| self.free(k) >= FUEL / 2).cloned();
         let key = match have {
             Some(k) => k,
             None => {
-                let mut keys = tank.fuel_keys.clone();
+                let mut keys = burns.clone();
                 keys.sort_by(|a, b| self.book.cost(a).total_cmp(&self.book.cost(b)));
                 let key = keys.first().ok_or("发电机没有能烧的")?.clone();
                 self.obtain(&key, FUEL / 2, depth + 1)?;

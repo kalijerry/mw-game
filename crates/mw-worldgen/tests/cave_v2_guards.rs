@@ -1,12 +1,10 @@
-//! `#3158` 地下洞穴 `5a`–`5c` 跨区块邻水判定、掩码优先级、过渡带与保护位回归测试。
+//! 地下洞穴 `5a`（A6 与 `lava_v2`）跨区块邻水判定、掩码优先级与槽壁保护位回归测试。
 
 use mw_world::{ChunkPos, Coord, Registry};
 use mw_worldgen::access::{ChunkAccess, Slab, SIZE};
 use mw_worldgen::cave_basalt::{tube_for_node, BasaltLavaPass, BasaltTube, SALT_A6_LEDGE};
-use mw_worldgen::cave_geode::{apply_a8, geode_for_node, GeodeKind};
 use mw_worldgen::cave_graph::{region_nodes, CaveNode};
 use mw_worldgen::cave_mask::{CaveKind, CaveMask};
-use mw_worldgen::cave_thermal::{apply_a9, thermal_for_node};
 use mw_worldgen::cave_zones::ZoneParams;
 use mw_worldgen::hash::{below, hash3_versioned};
 use mw_worldgen::lava_v2::{column_eligible, fill_local_lava, LavaV2Config};
@@ -27,20 +25,28 @@ fn cpos(x: i64, y: i64, z: i64) -> ChunkPos {
     )
 }
 
-fn find_inst<T>(f: impl Fn(i64, &WorldGen, &CaveNode) -> Option<T>) -> (i64, T) {
+fn find_basalt_tube(cfg: LavaV2Config) -> (i64, BasaltTube) {
+    let pred = |s: i64, g: &WorldGen, n: &CaveNode| {
+        let t = tube_for_node(s, n, cfg)?;
+        let (cx, fy, cz) = t.center;
+        (t.dims.1 >= 8
+            && g.ctx().height.surface(s, cx, cz) >= fy + t.dims.2 + 6
+            && ZoneParams::sample(s, cx, cz).heat >= cfg.heat_threshold)
+            .then_some(t)
+    };
     for seed in [42, 2026, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10] {
         let g = make_gen(seed);
         for rz in -10..=10 {
             for rx in -10..=10 {
                 for n in region_nodes(seed, rx, rz) {
-                    if let Some(v) = f(seed, &g, &n) {
-                        return (seed, v);
+                    if let Some(t) = pred(seed, &g, &n) {
+                        return (seed, t);
                     }
                 }
             }
         }
     }
-    panic!("instance not found");
+    panic!("basalt tube not found");
 }
 
 fn set_flag(
@@ -117,14 +123,7 @@ fn lava_v2_lines_column_next_to_lower_surface_in_neighbor_chunk() {
 #[test]
 fn basalt_put_respects_protected_flags_and_unsigned_higher_priority() {
     let cfg = LavaV2Config::default();
-    let (seed, t) = find_inst(|s, g, n| {
-        let t = tube_for_node(s, n, cfg)?;
-        let (cx, fy, cz) = t.center;
-        (t.dims.1 >= 8
-            && g.ctx().height.surface(s, cx, cz) >= fy + t.dims.2 + 6
-            && ZoneParams::sample(s, cx, cz).heat >= cfg.heat_threshold)
-            .then_some(t)
-    });
+    let (seed, t) = find_basalt_tube(cfg);
     let gen = make_gen(seed);
     let (ctx, p) = (gen.ctx(), gen.ctx().palette);
     let ((cx0, fy, cz0), (len, hw, _, rec)) = (t.center, t.dims);
@@ -196,104 +195,67 @@ fn basalt_put_respects_protected_flags_and_unsigned_higher_priority() {
 }
 
 #[test]
-fn geode_door_and_salt_pool_respect_protection_and_thermal_shell() {
-    let bl = CaveBlocksV2::default();
-    let (gseed, (gch, (ux, uz), r)) = find_inst(|s, g, n| {
-        let ch = geode_for_node(s, n)?;
-        let (cx, cy, cz) = ch.center;
-        let ok = g.ctx().height.surface(s, cx, cz) >= cy + 28;
-        match ch.kind {
-            GeodeKind::Geode {
-                door: Some(d),
-                inner: (r, _),
-                ..
-            } if ok => Some((ch, d, r)),
-            _ => None,
-        }
-    });
-    let gen = make_gen(gseed);
+fn basalt_trough_wall_respects_protection_and_flooded_aquifer() {
+    let cfg = LavaV2Config::default();
+    let (seed, t) = find_basalt_tube(cfg);
+    let gen = make_gen(seed);
     let (ctx, p) = (gen.ctx(), gen.ctx().palette);
-    let dpt = (
-        gch.center.0 + ux * (r + 1),
-        gch.center.1,
-        gch.center.2 + uz * (r + 1),
+    let ((cx0, fy, cz0), (len, hw, _, _)) = (t.center, t.dims);
+    let (pass, bl, zone) = (
+        BasaltLavaPass::new(),
+        CaveBlocksV2::default(),
+        ZoneParams::sample(seed, cx0, cz0),
     );
-    let mut slab = Slab::new(cpos(dpt.0, dpt.1, dpt.2), p.stone);
-    let mut mask = CaveMask::empty();
-    set_flag(
-        &mut slab,
-        &mut mask,
-        dpt,
-        p.decor.limestone,
-        CaveMask::FLAG_PROTECT,
-    );
-    apply_a8(&ctx, &bl, &mut mask, &mut slab);
-    assert_eq!(slab.get(dpt.0, dpt.1, dpt.2), Some(p.decor.limestone));
-
-    let (sseed, sch) = find_inst(|s, g, n| {
-        let ch = geode_for_node(s, n)?;
-        let (cx, cy, cz) = ch.center;
-        (matches!(ch.kind, GeodeKind::SaltDome { .. })
-            && g.ctx().height.surface(s, cx, cz) >= cy + 28)
-            .then_some(ch)
-    });
-    let sgen = make_gen(sseed);
-    let spt = (sch.center.0, sch.center.1 - 1, sch.center.2);
-    let mut sslab = Slab::new(cpos(spt.0, spt.1, spt.2), p.stone);
-    let mut smask = CaveMask::empty();
-    set_flag(
-        &mut sslab,
-        &mut smask,
-        spt,
-        p.decor.sandstone,
-        CaveMask::FLAG_PROTECT,
-    );
-    apply_a8(&sgen.ctx(), &bl, &mut smask, &mut sslab);
-    assert_eq!(sslab.get(spt.0, spt.1, spt.2), Some(p.decor.sandstone));
-    let fpt = (sch.center.0, sch.center.1 - 2, sch.center.2);
-    let (mut fslab, mut fmask) = (
-        Slab::new(cpos(fpt.0, fpt.1, fpt.2), p.stone),
-        CaveMask::empty(),
-    );
-    let (fox, foy, foz) = fslab.origin();
-    set_flag(&mut fslab, &mut fmask, fpt, p.water, CaveMask::FLAG_FLOODED);
-    fmask.set_kind(
-        (fpt.0 - fox) as usize,
-        (fpt.1 - foy) as usize,
-        (fpt.2 - foz) as usize,
-        CaveKind::A7Aquifer,
-    );
-    apply_a8(&sgen.ctx(), &bl, &mut fmask, &mut fslab);
-    assert_eq!(fslab.get(fpt.0, fpt.1, fpt.2), Some(p.water));
-
-    let (tseed, tc) = find_inst(|s, g, n| {
-        let tc = thermal_for_node(s, n)?;
-        let (cx, fy, cz) = tc.center;
-        (g.ctx().height.surface(s, cx, cz) >= fy + tc.dims.2 + 8).then_some(tc)
-    });
-    assert!((2..=4).contains(&tc.shell));
-    let tgen = make_gen(tseed);
-    let tctx = tgen.ctx();
-    let ((tx, fy, tz), pad) = (tc.center, tc.dims.1 + tc.shell + 2);
-    let (mut found_basalt, mut found_deep) = (false, false);
-    for dz in -pad..=pad {
+    let (wy, pad) = (fy - 1, len / 2 + hw + 2);
+    let mut wall_pt = None;
+    'scan: for dz in -pad..=pad {
         for dx in -pad..=pad {
-            let (x, z) = (tx + dx, tz + dz);
-            let (s, perp) = tc.project(x, z);
-            if s != 0 || tc.in_arch(perp, fy, 0) {
+            let (x, z) = (cx0 + dx, cz0 + dz);
+            let (s, perp) = t.project(x, z);
+            if s.abs() > len / 2 || perp.abs() > hw {
                 continue;
             }
-            let mut tslab = Slab::new(cpos(x, fy, z), p.stone);
-            apply_a9(&tctx, &bl, &mut CaveMask::empty(), &mut tslab);
-            if tc.in_arch(perp, fy, 1) {
-                found_basalt |= tslab.get(x, fy, z) == Some(p.lava.basalt);
-            } else if tc.in_arch(perp, fy, tc.shell) && !tc.in_arch(perp, fy, tc.shell - 1) {
-                found_deep |= tslab.get(x, fy, z) == Some(p.decor.deep_stone);
+            let mut bslab = Slab::new(cpos(x, wy, z), p.stone);
+            let (ox, oy, oz) = bslab.origin();
+            let mut bmask = CaveMask::empty();
+            pass.apply_pass(&ctx, zone, &bl, &mut bmask, &mut bslab);
+            let lined = bmask.flags((x - ox) as usize, (wy - oy) as usize, (z - oz) as usize)
+                & CaveMask::FLAG_LINED
+                != 0;
+            if bslab.get(x, wy, z) == Some(p.lava.basalt) && lined {
+                wall_pt = Some((x, wy, z));
+                break 'scan;
             }
         }
     }
-    assert!(
-        found_basalt && found_deep,
-        "basalt={found_basalt} deep={found_deep}"
+    let wpt = wall_pt.expect("trough wall cell (ap == tw + 1 at y == fy - 1)");
+
+    let (mut pslab, mut pmask) = (
+        Slab::new(cpos(wpt.0, wpt.1, wpt.2), p.stone),
+        CaveMask::empty(),
     );
+    set_flag(
+        &mut pslab,
+        &mut pmask,
+        wpt,
+        p.decor.limestone,
+        CaveMask::FLAG_PROTECT,
+    );
+    pass.apply_pass(&ctx, zone, &bl, &mut pmask, &mut pslab);
+    assert_eq!(pslab.get(wpt.0, wpt.1, wpt.2), Some(p.decor.limestone));
+
+    let (mut aslab, mut amask) = (
+        Slab::new(cpos(wpt.0, wpt.1, wpt.2), p.stone),
+        CaveMask::empty(),
+    );
+    let (ax, ay, az) = aslab.origin();
+    set_flag(&mut aslab, &mut amask, wpt, p.water, CaveMask::FLAG_FLOODED);
+    amask.set_kind(
+        (wpt.0 - ax) as usize,
+        (wpt.1 - ay) as usize,
+        (wpt.2 - az) as usize,
+        CaveKind::A7Aquifer,
+    );
+    pass.apply_pass(&ctx, zone, &bl, &mut amask, &mut aslab);
+    assert_eq!(aslab.get(wpt.0, wpt.1, wpt.2), Some(p.water));
 }

@@ -66,6 +66,9 @@ pub struct LoadingScene {
     tier: Tier,
     last_anim: Instant,
     aborted: bool,
+    /// 这次装的是功能试玩场景，进去后照它布置。
+    #[cfg(feature = "trials")]
+    trial: Option<&'static mw_trials::Trial>,
 }
 
 impl LoadingScene {
@@ -106,6 +109,8 @@ impl LoadingScene {
             tier: req.tier,
             last_anim: Instant::now(),
             aborted: false,
+            #[cfg(feature = "trials")]
+            trial: None,
         }
     }
 
@@ -187,6 +192,10 @@ impl LoadingScene {
         }
         for note in p.notes {
             play.set_notice(note);
+        }
+        #[cfg(feature = "trials")]
+        if let Some(trial) = self.trial {
+            play.enter_trial(trial);
         }
         play
     }

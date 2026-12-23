@@ -1,4 +1,5 @@
 //! 所有载具和它们附近的地形。
+use crate::body::Water;
 use crate::cell::{Cell, Cell3};
 use crate::craft::{Craft, CraftId, Memory, Status};
 use crate::damage::Strain;
@@ -6,14 +7,15 @@ use crate::deck::{DeckContactReport, RingDeck};
 use crate::drive::Controls;
 use crate::grid::Grid;
 use crate::sampling::CraftMotion;
-use crate::terrain::Terrain;
+use crate::terrain::{chunk_of, Ground, Terrain};
 use crate::tune::Tune;
 use crate::wheel::Wheel;
 use mw_motion::{Pose, Quat};
-use mw_physics::UniformGravity;
+use mw_physics::{MediumField, UniformGravity};
 use rapier3d::prelude as rp;
 use rapier3d::prelude::{ColliderHandle, Vector};
-use std::collections::{BTreeMap, HashMap};
+use std::collections::{BTreeMap, BTreeSet, HashMap};
+use std::sync::Arc;
 
 /// 一步里发生的、宿主要处理的事。
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -54,6 +56,8 @@ pub struct World {
     pub(crate) owners: HashMap<ColliderHandle, CraftId>,
     /// 显式注入的统一重力场；`None` 时按 `tune.gravity` 沿 `-Y` 回退。
     pub(crate) gravity_field: Option<UniformGravity>,
+    /// 显式注入的统一介质场（大气密度、静压与温度）；`None` 时按 `tune.air`/`tune.water` 回退。
+    pub(crate) medium_field: Option<Arc<dyn MediumField + Send + Sync>>,
     /// 当前物理步对应的游戏时刻（整数毫秒）。
     pub(crate) time_ms: u64,
     /// 各载具由实际物理步得到的运动采样（不含渲染插值）。
@@ -88,6 +92,7 @@ impl World {
             crafts: BTreeMap::new(),
             owners: HashMap::new(),
             gravity_field: None,
+            medium_field: None,
             time_ms: 0,
             motion: BTreeMap::new(),
             ring_decks: Vec::new(),
@@ -131,7 +136,7 @@ impl World {
         } else {
             c.works.effort(&c.controls)
         };
-        (&c.works.motors, effort)
+        (c.works.motors(), effort)
     }
 
     /// 电动机分到的电，折合几台供足。一直有效，直到下次设置。
@@ -181,8 +186,10 @@ impl World {
     #[must_use]
     pub fn status(&self, id: CraftId) -> Option<Status> {
         let c = self.crafts.get(&id)?;
-        let g = self.effective_tune(wide(self.bodies[c.body].center_of_mass()));
-        Some(c.status(self.bodies[c.body].is_sleeping(), &g))
+        let com = wide(self.bodies[c.body].center_of_mass());
+        let g = self.effective_tune(com);
+        let med = self.medium_sample(com, self.time_ms);
+        Some(c.status(self.bodies[c.body].is_sleeping(), &g, &med))
     }
 
     /// 只含这一步新装或换过外形的碰撞体：求解器更新粗筛时跳过没变过的，所以要和原来那份一起查。
@@ -242,6 +249,29 @@ impl World {
                 b.wake_up(true);
             }
         }
+    }
+}
+
+pub(crate) fn cover(lo: Vector, hi: Vector, out: &mut BTreeSet<Cell3>) {
+    let f = |v: Vector| chunk_of([v.x, v.y, v.z].map(|v| v.floor() as i32));
+    let (a, b) = (f(lo), f(hi));
+    for x in a[0]..=b[0] {
+        for y in a[1]..=b[1] {
+            for z in a[2]..=b[2] {
+                out.insert([x, y, z]);
+            }
+        }
+    }
+}
+
+pub(crate) fn water_at(c: &Craft, p: Vector, ground: &dyn Ground) -> Water {
+    let level = ground.water(
+        [p.x, p.y, p.z].map(|v| v.floor() as i32),
+        c.reach.ceil() as i32 + 1,
+    );
+    Water {
+        level: level.unwrap_or(f32::MIN),
+        near: level.is_some_and(|l| p.y - c.reach < l + 1.0),
     }
 }
 

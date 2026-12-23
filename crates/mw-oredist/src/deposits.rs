@@ -1,4 +1,4 @@
-use crate::{world_ore::outcrop_id, Part, RegionTable, TableError, DEFAULT_OUTCROP_COLUMNS};
+use crate::{world_ore::legacy_outcrop_id, Part, RegionTable, TableError, DEFAULT_OUTCROP_COLUMNS};
 use mw_worldgen::{
     hash::{below, hash2},
     ores::{Deposit, DepositKind, DepositSource, Outcrop},
@@ -47,7 +47,7 @@ impl RegionDeposits {
         let part = |p: &Part| Ok::<_, TableError>((id(&p.0)?, p.1));
         let mut kinds = vec![];
         for k in &t.kinds {
-            let name = match (&k.outcrop, outcrop_id(&k.main.0)) {
+            let name = match (&k.outcrop, legacy_outcrop_id(&k.main.0)) {
                 (Some(n), _) => n.clone(),
                 (None, Some(n)) => n.strip_prefix("base:").unwrap_or(&n).to_owned(),
                 (None, None) => "outcrop_generic".to_owned(),

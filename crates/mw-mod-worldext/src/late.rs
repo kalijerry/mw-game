@@ -45,6 +45,12 @@ pub(crate) const LATE: &[&str] = &[
     "outcrop_gold",
     "outcrop_lead",
     "outcrop_silver",
+    // S02 收口追加：铝土、铬、铀专属露头与金/铅矿块，排在末尾不改既有编号。
+    "outcrop_bauxite",
+    "outcrop_chromium",
+    "outcrop_uranium",
+    "ore_gold",
+    "ore_lead",
 ];
 
 /// 由其他模块登记的方块：照常进 `Generators` 的方块表，但不再进运行时的登记名单，免得重复登记。

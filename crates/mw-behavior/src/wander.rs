@@ -1,6 +1,7 @@
 //! 闲逛：时间按每只生物错开分段，每段要么朝某个方向走一会儿，要么站着。
 
 use crate::steer::{steer, Cells, Stride};
+use crate::swim::swim;
 use crate::Heading;
 use mw_coord::Coord;
 
@@ -63,6 +64,9 @@ pub fn wander(
     yaw_mdeg: i32,
     cells: &Cells<'_>,
 ) -> ([Coord; 3], i32) {
+    if let Some(afloat) = swim(cells, feet_mm, yaw_mdeg, w.speed_mm_s, dt_ms) {
+        return afloat;
+    }
     let feet = feet_mm;
     let Some((want, since, left)) = w.intent(now_ms) else {
         return (feet, yaw_mdeg);

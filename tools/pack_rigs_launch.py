@@ -47,13 +47,13 @@ def pad():
 def tower():
     """A lattice tower 32 m tall. Its arms lie on the rocket while it is filled and are swung aside at other times. 8 x 32 x 8."""
     w, h = 128, 512
-    solids = [box(0, 0, 0, w, 6, w, "stone"), *lattice(6, 10, w - 6, w - 6, 6, 480, 48), box(4, 480, 8, w - 4, 486, w - 4, "gray")]
+    solids = [box(0, 0, 0, w, 6, w, "stone"), *lattice(6, 10, w - 6, w - 6, 6, 480, 48), *[box(a, 480, b, c, 486, d, "gray") for a, b, c, d in ((4, 8, w - 4, 88), (4, 88, 94, 100), (112, 88, w - 4, 100), (4, 100, w - 4, w - 4))]]
     floors = range(54, 480, 48)
     for y in floors:
         solids += [box(8, y, 12, 56, y + 2, w - 8, "graphite"), box(56, y, 12, w - 8, y + 2, 84, "graphite")]
         solids += [box(8, y + h2, 11, w - 8, y + h2 + 1.4, 12.4, "lamp_amber") for h2 in (8, 16)]
-    # Lift shaft at the back, ladder beside it, pipes up the front corner.
-    solids += [box(60, 6, 88, 92, 500, 118, "white"), *[box(68, y + 4, 87, 84, y + 28, 88, "vent_white") for y in floors], *ladder(96, 100, 6, 488)]
+    # Lift shaft at the back, a ladder beside it up through a hatch in the roof, pipes up the front corner.
+    solids += [box(60, 6, 88, 92, 500, 118, "white"), *[box(68, y + 4, 87, 84, y + 28, 88, "vent_white") for y in floors], *ladder(96, 100, 6, 486)]
     solids += [drum("y", (x, 0, 16), 3, (6, 440), tex, sides=10) for x, tex in ((14, "cyan"), (22, "white"), (30, "copper"))]
     solids += [box(50, 486, 50, 78, 504, 78, "graphite"), box(62, 500, 62, 66, h, 66, "bright"), box(20, 486, 20, 24, 498, 24, "light", glow=True), box(104, 486, 20, 108, 498, 24, "light", glow=True)]
     arms = [(118, 10, "steel"), (262, 10, "steel"), (406, 14, "white")]
