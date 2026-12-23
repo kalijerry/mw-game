@@ -51,6 +51,7 @@ mod map_claims;
 mod map_claims_drawer;
 mod map_docks;
 mod map_draw;
+mod map_frame;
 mod map_full;
 mod map_info;
 mod map_layers;
@@ -145,6 +146,8 @@ pub struct Overlay {
     f3_down: bool,
     f3_combo: bool,
     pub minimap: bool,
+    /// 小地图的样子和这一局里对它的操作。
+    pub(crate) mini: minimap::MiniState,
     /// 作弊开关：打开后生存模式也能用 /give、/clear 和飞行。
     pub cheats: bool,
     /// 联机时服务端已许可的 `/fly`。
@@ -243,6 +246,14 @@ impl Overlay {
     /// 每帧一次：同步环境时钟，刷新地图缓存。帧率由窗口按实际展示间隔提供。
     pub fn update(&mut self, game: &mw_play::VoxelGame, _dt: f32, now: f64, _paused: bool) {
         self.now = now;
+        let o = self.mini.opts;
+        let relief = mw_map::Relief {
+            slope: o.slope,
+            depth: o.depth,
+        };
+        if self.cache.set_relief(relief) {
+            self.gfx.borrow_mut().mark_dirty();
+        }
         self.follow_dimension(game);
         self.clock.sync_from_environment(&game.environment_view());
         self.clock.freeze(game.time_frozen());

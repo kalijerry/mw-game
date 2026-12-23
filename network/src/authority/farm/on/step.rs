@@ -56,20 +56,24 @@ impl AuthorityState {
             .snapshot_of::<TerrainSnapshot>(TERRAIN_ID)
             .context("terrain unavailable")?;
         // 新装入的块和被外部改过的块，灌溉范围都可能变了。
-        let present: BTreeSet<ChunkPos> = snap.chunks.keys().copied().collect();
-        let mut events: Vec<WorldEvent> = present
-            .difference(&farm.seen)
-            .map(|&c| WorldEvent::ChunkLoaded(c))
-            .collect();
+        let seen = &mut farm.seen;
+        let (gone, fresh) =
+            snap.residency_changes(&mut farm.terrain_cursor, seen.iter().copied(), |c| {
+                seen.contains(&c)
+            });
+        for c in &gone {
+            seen.remove(c);
+        }
+        let mut events: Vec<_> = fresh.iter().copied().map(WorldEvent::ChunkLoaded).collect();
         for (key, rev) in &self.chunk_revs {
             let pos = ChunkPos::new(key[0], key[1], key[2]);
-            if farm.revs.get(key) != Some(rev) && present.contains(&pos) && farm.seen.contains(&pos)
-            {
+            // 刚装入的上面已经报过。
+            if farm.revs.get(key) != Some(rev) && farm.seen.contains(&pos) {
                 events.push(WorldEvent::ChunkLoaded(pos));
             }
         }
         farm.revs.clone_from(&self.chunk_revs);
-        farm.seen = present;
+        farm.seen.extend(fresh);
         let (host, water, opaque, emission) =
             (&mut farm.host, &farm.water, &farm.opaque, &farm.emission);
         let grid = ServerGrid {

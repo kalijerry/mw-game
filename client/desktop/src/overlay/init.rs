@@ -47,6 +47,7 @@ impl Overlay {
             f3_down: false,
             f3_combo: false,
             minimap: true,
+            mini: Default::default(),
             cheats: persist::load_cheats(world.as_deref()),
             goal: goal::load(files.as_deref()),
             trial: None,
