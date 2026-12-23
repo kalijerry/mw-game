@@ -44,6 +44,8 @@ pub struct Headless {
     pub inventories: u64,
     /// 收到过几次砂床内容。
     pub beds: u64,
+    /// 最近一次收到的本人路标。
+    pub waypoints: Option<Vec<u8>>,
     /// 斜杠指令的回执，按到达顺序：成败和原文。
     pub replies: Vec<(bool, String)>,
     /// 还没回话的容器查询数。
@@ -103,6 +105,7 @@ impl Headless {
             inventories: 0,
             beds: 0,
             replies: Vec::new(),
+            waypoints: None,
             chest_wait: 0,
         };
         Ok((headless, game))
@@ -177,6 +180,7 @@ impl Headless {
                     }
                 }
                 SessionEvent::Inventory { data, .. } => self.inventory = Some(data),
+                SessionEvent::Waypoints(book) => self.waypoints = Some(book),
                 // 和桌面端一样收尾预测：确认后等下一份区块，没执行就撤掉。
                 SessionEvent::CommandAck { prediction, .. } => {
                     if self.pending.remove(&prediction) == Some(Tell::Respawn) {
