@@ -58,6 +58,7 @@ CRATES = {
     "mw-journal": ("crates/mw-journal", set()),
     "mw-keymap": ("crates/mw-keymap", set()),
     "mw-lab": ("crates/mw-lab", set()),
+    "mw-launch": ("crates/mw-launch", {"mw-coord"}),
     "mw-logistics": ("crates/mw-logistics", {"mw-coord", "mw-payload", "mw-power", "mw-world"}),
     "mw-machine": ("crates/mw-machine", {
         "mw-core", "mw-items", "mw-logistics", "mw-payload", "mw-power", "mw-sandbox", "mw-save", "mw-world",
@@ -109,6 +110,7 @@ CRATES = {
     "mw-settle": ("crates/mw-settle", {"serde", "serde_json"}),
     "mw-signal": ("crates/mw-signal", {"mw-coord"}),
     "mw-space": ("crates/mw-space", {"mw-motion", "mw-ring"}),
+    "mw-space-fall": ("crates/mw-space-fall", {"mw-coord", "mw-motion", "mw-physics", "mw-ring", "mw-space", "mw-space-store", "mw-world"}),
     "mw-vehicle": ("crates/mw-vehicle", {"mw-motion", "mw-physics", "rapier3d"}),
     "mw-vehicle-plan": ("crates/mw-vehicle-plan", set()),
     "mw-fleet": ("crates/mw-fleet", {"mw-motion", "mw-physics", "mw-save", "mw-space-store", "mw-vehicle", "mw-vehicle-plan", "mw-world"}),

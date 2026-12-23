@@ -227,12 +227,18 @@ impl super::Play {
         self.apply_quality();
         crate::global_light::forget_flip();
         self.invalidate_snapshot();
+        let skin = self
+            .vui
+            .ui
+            .take_skin()
+            .unwrap_or_else(|| crate::storage::gui_skin(self.gui.egui_ctx()));
         super::Shell {
             window: self.window,
             gui: self.gui,
             gpu: self.gpu,
             pacer: self.pacer,
             sfx: self.overlay.sfx,
+            skin,
             backdrop: Some(backdrop),
         }
     }

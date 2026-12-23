@@ -4,13 +4,13 @@ use super::blueprint_api::{cell_count, MAX_BLUEPRINT_CELLS};
 use crate::game::VoxelGame;
 use crate::i18n::{tr, tr_args};
 use mw_gear::tools_blueprint_later::Selection;
-use mw_world::{boxlist, BlockPos, BlockRegistry};
+use mw_world::{boxlist, coord, delta3, BlockPos, BlockRegistry, Coord};
 use std::collections::BTreeMap;
 
 impl VoxelGame {
     /// 两角之间的方块写成长方体清单，x 以中线为原点，y、z 从 0 起。机器设置不带。
-    pub fn export_boxlist(&mut self, a: [i32; 3], b: [i32; 3]) -> Result<String, String> {
-        let at = |[x, y, z]: [i32; 3]| BlockPos::new(x, y, z);
+    pub fn export_boxlist(&mut self, a: [Coord; 3], b: [Coord; 3]) -> Result<String, String> {
+        let at = |[x, y, z]: [Coord; 3]| BlockPos::new(x, y, z);
         if cell_count(at(a), at(b)) > MAX_BLUEPRINT_CELLS {
             return Err(tr("play.build.too_big"));
         }
@@ -50,8 +50,10 @@ impl VoxelGame {
         if volume > MAX_BLUEPRINT_CELLS {
             return Err(tr("play.build.too_big"));
         }
-        let area = Selection::from_markers(min, max);
-        let bp = area.scan("", "", |p| cells.get(&p).map(|k| (k.to_string(), 0)));
+        let area = Selection::from_markers(min.map(coord), max.map(coord));
+        let bp = area.scan("", "", |p| {
+            cells.get(&delta3(p, [0; 3])).map(|k| (k.to_string(), 0))
+        });
         self.build.blueprint = Some(bp);
         Ok(tr_args(
             "play.build.imported",

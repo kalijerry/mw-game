@@ -2,6 +2,7 @@
 use super::SpaceHost;
 use crate::game::VoxelGame;
 use glam::{DVec3, Quat, Vec3};
+use mw_player::cell_at;
 use mw_player::VoxelView;
 use mw_space_store::SpaceKey;
 use mw_world::BlockRegistry;
@@ -110,7 +111,7 @@ impl SpaceHost {
             if !local.is_finite() {
                 continue;
             }
-            let base = local.floor().as_ivec3();
+            let base = cell_at(local.as_dvec3());
             for dy in -1..=1 {
                 for dz in -1..=1 {
                     for dx in -1..=1 {
@@ -157,8 +158,8 @@ impl SpaceHost {
                 let at = (eye + (way * d).as_dvec3()).to_array();
                 let at = Vec3::from(near.placed.point_in(at).map(|v| v as f32));
                 let cell = at.floor();
-                at.y - cell.y < view.solid_height(cell.as_ivec3())
-                    && view.medium(cell.as_ivec3()) == mw_player::Medium::Solid
+                at.y - cell.y < view.solid_height(cell_at(cell.as_dvec3()))
+                    && view.medium(cell_at(cell.as_dvec3())) == mw_player::Medium::Solid
             };
             let steps = ((free + MARGIN) / STEP).ceil() as u32;
             if let Some(i) = (1..=steps).find(|&i| blocked(i as f32 * STEP)) {

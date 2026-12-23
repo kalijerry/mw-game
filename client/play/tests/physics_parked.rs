@@ -5,7 +5,7 @@ use kit::cfg_near as cfg;
 use mw_play::VoxelGame;
 use mw_player::FrameInput;
 use mw_runtime::Residency;
-use mw_world::{BlockPos, BlockRegistry, AIR};
+use mw_world::{BlockPos, BlockRegistry, Coord, AIR};
 use mw_worldgen::dimension::{DimensionDef, DimensionId};
 use mw_worldgen::versioning::GeneratorPin;
 
@@ -31,8 +31,8 @@ fn physics_and_actors_stay_frozen_while_their_dimension_is_parked() {
 
     // 主维度里：半空放一块沙、生成一只游走者，然后立刻离开。
     let f = g.player().body.pos;
-    let (x, z) = (f.x.floor() as i32 + 2, f.z.floor() as i32);
-    let ground = (0..f.y.floor() as i32 + 5)
+    let (x, z) = (f.x.floor() as Coord + 2, f.z.floor() as Coord);
+    let ground = (0..f.y.floor() as Coord + 5)
         .rev()
         .map(|y| BlockPos::new(x, y, z))
         .find(|&p| g.block(p).is_some_and(|b| b != AIR))

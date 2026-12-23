@@ -4,7 +4,7 @@
 use mw_items::{ItemStack, PlayerInv};
 use mw_play::{Mode, SiteValue, Survival, VoxelGame};
 use mw_stream::StreamConfig;
-use mw_world::{BlockPos, BlockRegistry};
+use mw_world::{coord, BlockPos, BlockRegistry};
 
 fn frames(game: &mut VoxelGame, n: usize) {
     for _ in 0..n {
@@ -29,7 +29,7 @@ fn runs_only_on_grid_power() {
         ..StreamConfig::default()
     };
     let mut game = VoxelGame::open(None, 941, cfg).unwrap();
-    let f = game.player().body.pos.floor().as_ivec3();
+    let f = mw_player::cell_at(game.player().body.pos);
     let p = BlockPos::new(f.x + 2, f.y, f.z);
     for _ in 0..3000 {
         game.frame(&Default::default(), 0.05);
@@ -126,7 +126,7 @@ fn growth_ritual_advances_nearby_wheat() {
         ..StreamConfig::default()
     };
     let mut game = VoxelGame::open(None, 944, cfg).unwrap();
-    let f = game.player().body.pos.floor().as_ivec3();
+    let f = mw_player::cell_at(game.player().body.pos);
     let p = BlockPos::new(f.x + 2, f.y, f.z);
     for _ in 0..3000 {
         game.frame(&Default::default(), 0.05);
@@ -158,7 +158,7 @@ fn growth_ritual_advances_nearby_wheat() {
     for x in -3i32..=3 {
         for z in -3i32..=3 {
             if f64::from(x * x + z * z).sqrt().round() == 3.0 {
-                let at = BlockPos::new(p.x + x, p.y, p.z + z);
+                let at = BlockPos::new(p.x + coord(x), p.y, p.z + coord(z));
                 place(&mut game, at, "base:ritual_circle_mark");
             }
         }

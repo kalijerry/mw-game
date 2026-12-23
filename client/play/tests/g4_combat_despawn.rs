@@ -9,7 +9,7 @@ use mw_player::FrameInput;
 use mw_runtime::{ActorDelta, Residency};
 use mw_stream::StreamConfig;
 use mw_world::environment::TimeOfDay;
-use mw_world::{BlockPos, BlockRegistry, AIR};
+use mw_world::{coord, BlockPos, BlockRegistry, Coord, AIR};
 use std::path::PathBuf;
 use std::sync::atomic::{AtomicU64, Ordering};
 
@@ -48,12 +48,12 @@ fn build_items() -> mw_items::ItemRegistry {
 
 /// 玩家周围 13 格见方铺石头、头上 14 格清空，满足刷怪半径 10 格与露天 12 格判定。
 fn flatten_spawn_ring(g: &mut VoxelGame) {
-    let feet = g.player().body.pos.floor().as_ivec3();
+    let feet = mw_player::cell_at(g.player().body.pos);
     let stone = g.registry().lookup("base:stone").unwrap();
     for x in -13..=13 {
         for z in -13..=13 {
             for y in (-1..14).rev() {
-                let at = BlockPos::new(feet.x + x, feet.y + y, feet.z + z);
+                let at = BlockPos::new(feet.x + coord(x), feet.y + coord(y), feet.z + coord(z));
                 g.set_block(at, if y < 0 { stone } else { AIR });
             }
         }
@@ -87,9 +87,9 @@ fn singleplayer_far_despawn_and_64_block_cap() {
         .spawn_actor_kind(
             MOB_WANDERER_KIND,
             [
-                ((p.x + 140.0) * 1_000.0) as i32,
-                (p.y * 1_000.0) as i32,
-                (p.z * 1_000.0) as i32,
+                ((p.x + 140.0) * 1_000.0) as Coord,
+                (p.y * 1_000.0) as Coord,
+                (p.z * 1_000.0) as Coord,
             ],
             Some(Residency::Ephemeral),
         )
@@ -98,9 +98,9 @@ fn singleplayer_far_despawn_and_64_block_cap() {
         .spawn_actor_kind(
             MOB_WANDERER_KIND,
             [
-                ((p.x + 142.0) * 1_000.0) as i32,
-                (p.y * 1_000.0) as i32,
-                (p.z * 1_000.0) as i32,
+                ((p.x + 142.0) * 1_000.0) as Coord,
+                (p.y * 1_000.0) as Coord,
+                (p.z * 1_000.0) as Coord,
             ],
             Some(Residency::Persistent),
         )
@@ -110,9 +110,9 @@ fn singleplayer_far_despawn_and_64_block_cap() {
         g.spawn_actor_kind(
             MOB_WANDERER_KIND,
             [
-                ((p.x + 80.0 + i as f32) * 1_000.0) as i32,
-                (p.y * 1_000.0) as i32,
-                (p.z * 1_000.0) as i32,
+                ((p.x + 80.0 + i as f32) * 1_000.0) as Coord,
+                (p.y * 1_000.0) as Coord,
+                (p.z * 1_000.0) as Coord,
             ],
             Some(Residency::Persistent),
         )

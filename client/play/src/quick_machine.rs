@@ -9,6 +9,7 @@ mod upgrade;
 use crate::game::VoxelGame;
 use crate::survival::Survival;
 use mw_player::{FrameInput, FrameOutput};
+use mw_world::{delta3, BlockPos};
 
 #[cfg(feature = "factory")]
 use crate::survival::Mode;
@@ -18,8 +19,6 @@ use mw_items::{ItemId, ItemStack};
 use mw_machine::{FaceMode, FACE_STEPS};
 #[cfg(feature = "factory")]
 use mw_player::UseAction;
-#[cfg(feature = "factory")]
-use mw_world::BlockPos;
 
 #[cfg(feature = "factory")]
 fn name(survival: &Survival<'_>, id: ItemId) -> String {
@@ -54,7 +53,7 @@ impl VoxelGame {
                 };
             }
             if used && wrench {
-                let normal = hit.normal.to_array();
+                let normal = delta3(hit.normal.to_array(), [0; 3]);
                 return self.paste_setup(pos, notes) || self.turn_face(pos, normal, notes);
             }
             if used && self.upgrade_machine(pos, survival.as_deref_mut(), notes) {

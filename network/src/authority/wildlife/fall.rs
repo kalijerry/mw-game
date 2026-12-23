@@ -111,7 +111,8 @@ impl Wildlife {
         dt_ms: u64,
         sim: Option<&mw_world::sim_range::SimRange>,
     ) {
-        let still = [DRONE_KIND, TRUCK_KIND];
+        // 箭的位置由战斗宿主写，插住了不能掉下来。
+        let still = [DRONE_KIND, TRUCK_KIND, "base:shot_arrow"];
         let fallen: Vec<(u64, ActorPose)> = self
             .actors
             .book()

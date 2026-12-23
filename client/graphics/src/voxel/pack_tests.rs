@@ -44,4 +44,10 @@ fn high_tier_is_used_only_when_requested_and_present() {
     assert!(hi.source.starts_with("// high"));
     assert_eq!(hi.caps(), Caps::default(), "自带的高档着色器不走内置通道");
     assert_eq!(ShaderPack::builtin_high().caps(), Caps::HIGH);
+    assert!(!ShaderPack::builtin_high().caps().single);
+    assert_eq!(ShaderPack::builtin_low().caps(), Caps::LOW);
+    assert!(ShaderPack::builtin_low().caps().single);
+    std::fs::write(dir.join("voxel_low.wgsl"), BUILTIN_LOW).unwrap();
+    let custom_low = ShaderPack::load(Some(&dir), Tier::Low);
+    assert_eq!(custom_low.caps(), Caps::default());
 }

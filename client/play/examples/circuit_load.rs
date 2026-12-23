@@ -6,7 +6,7 @@
 use mw_play::VoxelGame;
 use mw_player::FrameInput;
 use mw_stream::StreamConfig;
-use mw_world::{BlockPos, BlockRegistry, AIR};
+use mw_world::{coord, BlockPos, BlockRegistry, AIR};
 use std::time::Instant;
 
 fn frames(game: &mut VoxelGame, label: &str, n: usize) {
@@ -49,13 +49,19 @@ fn main() {
         id(&game, "signal_wire"),
         id(&game, "signal_lamp"),
     );
-    let feet = game.player().body.pos.floor().as_ivec3();
+    let feet = mw_player::cell_at(game.player().body.pos);
     let mut units = 0;
     // 从玩家头顶往上铺，免得改动地形。
     for y in (4..36).step_by(2) {
         for x in (-64..64).step_by(4) {
             for z in (-64..64).step_by(4) {
-                let at = |dx, dz| BlockPos::new(feet.x + x + dx, feet.y + y, feet.z + z + dz);
+                let at = |dx: i32, dz: i32| {
+                    BlockPos::new(
+                        feet.x + coord(x + dx),
+                        feet.y + coord(y),
+                        feet.z + coord(z + dz),
+                    )
+                };
                 if game.block(at(0, 0)) != Some(AIR) || game.block(at(2, 0)) != Some(AIR) {
                     continue;
                 }

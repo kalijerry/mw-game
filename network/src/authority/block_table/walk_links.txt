@@ -624,6 +624,7 @@ link	base:cosmetic_frame	c00003ff
 link	base:cover_bench	3ff
 link	base:crafter	cf000000
 link	base:crafting_crate	c00003ff
+link	base:crawler_dock_t6	3ff
 link	base:creative_source	c00003ff
 link	base:crop_breeder_t3	c00003ff
 link	base:crop_stick	c00003ff
@@ -1089,6 +1090,9 @@ link	base:lathe_t5	3ff
 link	base:lathe_wand	3ff
 link	base:lattice_cell	c00003ff
 link	base:lattice_core	c00003ff
+link	base:launch_desk_t6	3ff
+link	base:launch_pad_t6	3ff
+link	base:launch_tower_t6	3ff
 link	base:leaf_burner	c00003ff
 link	base:leaves_citrus	3ff
 link	base:leaves_frost	3ff
@@ -1097,7 +1101,6 @@ link	base:leaves_giant	3ff
 link	base:leaves_maple	3ff
 link	base:leaves_nut	3ff
 link	base:leaves_palm	3ff
-link	base:leaves_resin	3ff
 link	base:lever	f000000
 link	base:lever_on	f000000
 link	base:life_altar_base	c00003ff
@@ -1268,6 +1271,7 @@ link	base:plant_terminal_pack	c00003ff
 link	base:plant_terminal_pcb	c00003ff
 link	base:plant_terminal_reactor	c00003ff
 link	base:plant_terminal_refinery	c00003ff
+link	base:plant_terminal_rocket	c00003ff
 link	base:plant_terminal_ship	c00003ff
 link	base:plant_terminal_solar	c00003ff
 link	base:plant_terminal_steel	c00003ff
@@ -1446,6 +1450,18 @@ link	base:ritual_circle_r3	3ff
 link	base:ritual_circle_r5	3ff
 link	base:ritual_circle_r7	3ff
 link	base:ritual_offering_stand	3ff
+link	base:rk_booster_line_t7	3ff
+link	base:rk_engine_bench_t6	3ff
+link	base:rk_propellant_rack_t6	3ff
+link	base:rk_refurb_t7	3ff
+link	base:rk_sat_bench_t6	3ff
+link	base:rk_sounding_bench_t6	3ff
+link	base:rk_stack_tower_t6	3ff
+link	base:rk_stack_tower_t7	3ff
+link	base:rk_stage_line_t6	3ff
+link	base:rk_tank_printer_t7	3ff
+link	base:rk_tank_welder_t6	3ff
+link	base:rk_test_stand_t6	3ff
 link	base:robot_arm	3ff
 link	base:rod_payoff	3ff
 link	base:rod_spooler	3ff
@@ -1664,7 +1680,7 @@ link	base:tank_cell_t3	c00003ff
 link	base:tank_cell_t4	c00003ff
 link	base:tank_t1	c00003ff
 link	base:tank_t2	c00003ff
-link	base:target_block	3ff
+link	base:target_block	f000000
 link	base:template_writer_t4	c00003ff
 link	base:tender_t1	c00003ff
 link	base:thermal_pile	c00003ff

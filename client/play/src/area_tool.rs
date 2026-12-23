@@ -8,10 +8,11 @@ use crate::saving::Saving;
 use crate::survival::{Mode, Survival};
 use mw_items::ItemId;
 use mw_packs::area::{builder_tier, AreaError, AreaJob, AreaStop, AreaTool, AreaWorld};
+use mw_player::CellVec;
 use mw_player::FrameInput;
 use mw_runtime::StateStore;
 use mw_world::body::cells_of;
-use mw_world::{BlockAccess, BlockId, BlockPos, BlockRegistry, AIR, UNBREAKABLE};
+use mw_world::{BlockAccess, BlockId, BlockPos, BlockRegistry, Coord, AIR, UNBREAKABLE};
 
 pub(crate) use mw_packs::area::AREA_DOMAIN;
 
@@ -72,18 +73,18 @@ impl Reach<'_> {
 }
 
 impl AreaWorld for Reach<'_> {
-    fn block(&self, [x, y, z]: [i32; 3]) -> Option<BlockId> {
+    fn block(&self, [x, y, z]: [Coord; 3]) -> Option<BlockId> {
         self.game.dim.streamer.world().block(BlockPos::new(x, y, z))
     }
 
-    fn set(&mut self, [x, y, z]: [i32; 3], block: BlockId) {
+    fn set(&mut self, [x, y, z]: [Coord; 3], block: BlockId) {
         let at = BlockPos::new(x, y, z);
         if self.game.set_block(at, block).is_some() {
             self.game.dim.streamer.mark_interactive(at);
         }
     }
 
-    fn movable(&self, [x, y, z]: [i32; 3], block: BlockId) -> Option<ItemId> {
+    fn movable(&self, [x, y, z]: [Coord; 3], block: BlockId) -> Option<ItemId> {
         let at = BlockPos::new(x, y, z);
         let base = &self.game.dim.simulation.state().base;
         let world = self.game.dim.streamer.world();
@@ -189,8 +190,8 @@ impl VoxelGame {
             let body = self.player.body.aabb(&self.player.cfg);
             // 火把之类不挡身体，框里有人也能铺。
             let solid = self.bindings.block_of(item);
-            let inside = corners_cells(corners)
-                .any(|[x, y, z]| body.overlaps_cell(glam::IVec3::new(x, y, z)));
+            let inside =
+                corners_cells(corners).any(|[x, y, z]| body.overlaps_cell(CellVec::new(x, y, z)));
             if inside && solid.is_none_or(|b| self.registry.is_solid(b)) {
                 return say("play.area.inside", &[]);
             }
@@ -226,7 +227,7 @@ impl VoxelGame {
 }
 
 /// 两角之间的格；超过任何型号边长的选区不展开。
-fn corners_cells([a, b]: [[i32; 3]; 2]) -> impl Iterator<Item = [i32; 3]> {
+fn corners_cells([a, b]: [[Coord; 3]; 2]) -> impl Iterator<Item = [Coord; 3]> {
     let span = move |i: usize| {
         let (lo, hi) = (a[i].min(b[i]), a[i].max(b[i]));
         lo..=hi.min(lo.saturating_add(64))

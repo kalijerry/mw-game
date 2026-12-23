@@ -29,6 +29,7 @@ mod rider;
 mod ring;
 mod ring_decode;
 mod ring_save;
+mod sim_range;
 mod view;
 
 pub use cabin::{leave_cabin_mover, step_cabin_occupant, CabinDeck, CabinOccupant, OccupantMode};
@@ -48,5 +49,8 @@ pub use ring_decode::decode_ring_state;
 pub use ring_save::{
     encode_ring_state, legacy_ring_recovery, legacy_ring_recovery_for, LegacyRecovery,
     LegacyRecoveryReason, RingDecodeError, RingSaveState, SavedRingPlayer, RING_NOTE_VERSION,
+};
+pub use sim_range::{
+    box_intersects_sim_range, placed_intersects_sim_range, ring_intersects_sim_range,
 };
 pub use view::SpaceView;

@@ -1,9 +1,10 @@
 //! 联机玩家右键发电站控制台和港口调度台：服务端按镜像世界认出它们，回各自的页面。
 
-use super::domain_tests::{plan, registry};
+use super::domain_tests::{plan, registry_of, whole_plan};
 use super::FactoryHost;
 use crate::authority::{chests::ChestHost, pack_wire, terrain::TerrainSnapshot};
 use mw_packs::{SitePage, SiteValue};
+use mw_runtime::PackPlan;
 use mw_save::DirStore;
 use mw_world::{BlockPos, BlockRegistry, Chunk, ChunkPos, AIR};
 use std::collections::BTreeMap;
@@ -13,11 +14,15 @@ const DESK: BlockPos = BlockPos::new(8, 8, 8);
 
 /// 只在 [`DESK`] 放了一个 `block` 的服务端。
 fn host_with(block: &str) -> FactoryHost {
-    let reg = registry();
-    let items = Arc::new(pack_wire::build(&plan()).unwrap().0);
+    host_in(&plan(), block)
+}
+
+fn host_in(plan: &PackPlan, block: &str) -> FactoryHost {
+    let reg = registry_of(plan);
+    let items = Arc::new(pack_wire::build(plan).unwrap().0);
     let dir = tempfile::tempdir().unwrap();
     let mut store = DirStore::create(dir.path(), &reg, Default::default()).unwrap();
-    let mut host = FactoryHost::for_plan(&plan(), &reg, (1, 0), &mut store)
+    let mut host = FactoryHost::for_plan(plan, &reg, (1, 0), &mut store)
         .unwrap()
         .unwrap();
     let mut chests = ChestHost::new(items);
@@ -57,4 +62,16 @@ fn a_remote_player_opens_the_console_and_only_the_console() {
     assert_eq!(page.rows, [("station_state".into(), none)]);
     assert!(host.window_for([8, 9, 8], |_| true).is_none());
     assert!(mw_packs::has_site_page("base:control_console"));
+}
+
+#[test]
+fn a_remote_player_opens_a_launch_pad_and_sees_what_is_missing() {
+    let host = host_in(&whole_plan(), "base:launch_pad_t6");
+    let page = SitePage::decode(&host.window_for([8, 8, 8], |_| true).unwrap()).unwrap();
+    assert_eq!(page.kind, "launch");
+    let state = SiteValue::Key("launch_no_tower".into());
+    assert_eq!(page.rows[0], ("launch_state".into(), state));
+    let keys: Vec<_> = page.actions.iter().map(|a| &*a.key).collect();
+    assert_eq!(keys, ["launch:hold"]);
+    assert!(mw_packs::has_site_page("base:launch_pad_t6"));
 }

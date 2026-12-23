@@ -1,6 +1,6 @@
 //! 箱、炉共用的稳定物品键与附加数据编码。长度取字节数，任何字段超限都中止快照。
 use mw_items::{ItemData, ItemRegistry, ItemStack};
-use mw_world::BlockPos;
+use mw_world::{take_pos, BlockPos};
 
 pub(crate) fn len(n: usize) -> Result<[u8; 4], String> {
     Ok(u32::try_from(n)
@@ -61,11 +61,7 @@ impl<'a> Reader<'a> {
         Ok(u64::from_le_bytes(self.take(8)?.try_into().unwrap()))
     }
     pub fn pos(&mut self) -> Result<BlockPos, String> {
-        Ok(BlockPos::new(
-            self.word()? as i32,
-            self.word()? as i32,
-            self.word()? as i32,
-        ))
+        take_pos(&mut self.0)
     }
     pub fn text(&mut self) -> Result<&'a str, String> {
         let n = u16::from_le_bytes(self.take(2)?.try_into().unwrap());

@@ -5,8 +5,8 @@
 
 use crate::game::VoxelGame;
 use mw_world::{
-    BlockAccess, BlockId, BlockPos, BlockRegistry, Chunk, ChunkMesh, ChunkMesher, ChunkPos, Light,
-    LightRows, MeshDetail, AIR, CHUNK_SIZE,
+    coord, BlockAccess, BlockId, BlockPos, BlockRegistry, Chunk, ChunkMesh, ChunkMesher, ChunkPos,
+    Light, LightRows, MeshDetail, AIR, CHUNK_SIZE,
 };
 use std::sync::atomic::{AtomicI32, Ordering};
 use std::sync::Arc;
@@ -54,18 +54,18 @@ struct Below<'a> {
 
 impl Below<'_> {
     fn whole(&self, chunk: ChunkPos) -> bool {
-        (chunk.y + 1) * CHUNK_SIZE - 1 <= self.top
+        (chunk.y + 1) * coord(CHUNK_SIZE) - 1 <= coord(self.top)
     }
 }
 
 impl BlockAccess for Below<'_> {
     fn block(&self, pos: BlockPos) -> Option<BlockId> {
         let id = self.world.block(pos)?;
-        Some(if pos.y > self.top { AIR } else { id })
+        Some(if pos.y > coord(self.top) { AIR } else { id })
     }
 
     fn light(&self, pos: BlockPos) -> Light {
-        if pos.y > self.top {
+        if pos.y > coord(self.top) {
             Light { sky: 15, block: 0 }
         } else {
             self.world.light(pos)
@@ -86,7 +86,7 @@ impl BlockAccess for Below<'_> {
     }
 
     fn is_uniform_air(&self, pos: ChunkPos) -> bool {
-        pos.y * CHUNK_SIZE > self.top || self.world.is_uniform_air(pos)
+        pos.y * coord(CHUNK_SIZE) > coord(self.top) || self.world.is_uniform_air(pos)
     }
 }
 
@@ -100,7 +100,7 @@ impl ChunkMesher for Cutaway {
     ) -> ChunkMesh {
         match self.cut.level() {
             // 上面一层区块也在切面下时，这块的网格和不切时一样。
-            Some(top) if (chunk.y + 2) * CHUNK_SIZE - 1 > top => {
+            Some(top) if (chunk.y + 2) * coord(CHUNK_SIZE) - 1 > coord(top) => {
                 let below = Below { world, top };
                 self.inner.mesh_detail(&below, registry, chunk, detail)
             }

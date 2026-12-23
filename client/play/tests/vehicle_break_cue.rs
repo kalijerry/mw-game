@@ -5,7 +5,7 @@ use kit::{build_car as build_cart, open_wide as open};
 use mw_items::{ItemStack, PlayerInv};
 use mw_play::{default_items, Mode, SpaceBlockAction, SpaceBlockCue, Survival, VoxelGame};
 use mw_player::FrameInput;
-use mw_world::{BlockPos, BlockRegistry};
+use mw_world::{coord, BlockPos, BlockRegistry};
 
 const DT: f32 = 1.0 / 60.0;
 const FLOOR: i32 = 180;
@@ -16,7 +16,7 @@ fn load(game: &mut VoxelGame, s: &mut Survival) {
         let ready = [-30, 0, 30].into_iter().all(|x| {
             [-30, 0, 30]
                 .into_iter()
-                .all(|z| game.block(BlockPos::new(x, FLOOR, z)).is_some())
+                .all(|z| game.block(BlockPos::new(x, coord(FLOOR), z)).is_some())
         });
         if ready {
             return;
@@ -68,10 +68,10 @@ fn vehicle_dig_and_break_emit_world_positioned_cues() {
     let planks = game.registry().lookup("base:planks").unwrap();
     for x in -40..40 {
         for z in -40..40 {
-            game.set_block(BlockPos::new(x, FLOOR, z), stone);
+            game.set_block(BlockPos::new(x, coord(FLOOR), z), stone);
         }
     }
-    let core = BlockPos::new(0, FLOOR + 2, 10);
+    let core = BlockPos::new(0, coord(FLOOR + 2), 10);
     build_cart(&mut game, core);
     let key = game.launch_vehicle(core).expect("载具组装成功");
     game.player_mut().body.flying = false;
@@ -200,10 +200,10 @@ fn vehicle_blocked_break_does_not_emit_break_cue() {
     let chest = game.registry().lookup("base:chest").unwrap();
     for x in -40..40 {
         for z in -40..40 {
-            game.set_block(BlockPos::new(x, FLOOR, z), stone);
+            game.set_block(BlockPos::new(x, coord(FLOOR), z), stone);
         }
     }
-    let core = BlockPos::new(0, FLOOR + 2, 10);
+    let core = BlockPos::new(0, coord(FLOOR + 2), 10);
     build_cart(&mut game, core);
     let chest_pos = core.offset([0, 1, -2]);
     game.set_block(chest_pos, chest);

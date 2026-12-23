@@ -6,7 +6,7 @@ use mw_logistics::store::ItemStore;
 use mw_logistics::Stack;
 use mw_machine::register_machine_blocks;
 use mw_play::{Conduits, Containers, Industry};
-use mw_world::{BlockPos, BlockRegistry, Chunk, ChunkPos, Registry, World, AIR};
+use mw_world::{coord, BlockPos, BlockRegistry, Chunk, ChunkPos, Registry, World, AIR};
 
 pub struct Fx {
     pub reg: Registry,
@@ -17,7 +17,7 @@ pub struct Fx {
 }
 
 pub fn z(x: i32, z: i32) -> BlockPos {
-    BlockPos::new(x, 1, z)
+    BlockPos::new(coord(x), 1, coord(z))
 }
 
 /// 源箱 (0,1,1)、节点 (1,1,1)、管 x=2..4，目的地箱 D1 (2,1,0)、D2 (3,1,0)、D3 (5,1,1)。

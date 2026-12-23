@@ -8,11 +8,19 @@ ROOT = Path(__file__).resolve().parent.parent
 # Allowed imports between pack tool modules: a layered graph with no cycles, so a
 # module can be rewritten or reassigned without touching its neighbors.
 ALLOWED = {
+    "pack_patterns": {"pack_fine_masonry", "pack_masonry", "pack_palette", "pack_terrain"},
+    "pack_fine_trees": {"pack_biomes", "pack_fine_terrain", "pack_palette", "pack_world"},
+    "pack_fine_terrain": {"pack_palette", "pack_terrain"},
+    "pack_fine_props": {"pack_chests", "pack_fine_masonry", "pack_fine_terrain", "pack_fittings", "pack_groves", "pack_palette", "pack_props"},
+    "pack_fine_plates": {"pack_palette"},
+    "pack_fine_masonry": {"pack_fine_terrain", "pack_masonry", "pack_palette"},
+    "pack_fine_detail": {"pack_fine_terrain", "pack_palette"},
+    "pack_fine": {"pack_block_rigs", "pack_building_blocks", "pack_fine_detail", "pack_fine_props", "pack_fine_terrain", "pack_fine_trees", "pack_glass", "pack_groves", "pack_palette"},
     "pack_handdrawn": {"pack_extra", "pack_machines", "pack_machines_heavy", "pack_plant_parts", "pack_plant_plate"}, "pack_palette": set(), "pack_plant_units": {"pack_palette", "pack_canvas"}, "pack_break": {"pack_palette"}, "pack_fishing": set(), "pack_archery": set(), "pack_campfire": {"pack_palette"}, "pack_casting": {"pack_palette"}, "pack_canvas": set(), "pack_font": set(), "pack_compose": set(),
     "pack_iso": {"pack_palette"}, "pack_templates": {"pack_palette"}, "pack_gui": {"pack_palette", "pack_canvas"},
     "pack_terrain": {"pack_palette"}, "pack_terrain_hd": {"pack_palette", "pack_terrain", "pack_decor"},  "pack_frontier_hd": {"pack_palette", "pack_terrain_hd", "pack_frontier"}, "pack_specialty": {"pack_palette", "pack_plants", "pack_frontier"}, "pack_site_hd": {"pack_palette", "pack_terrain_hd", "pack_strata", "pack_ruins"}, "pack_world_hd": {"pack_palette", "pack_terrain_hd", "pack_world"}, "pack_plants": {"pack_palette", "pack_canvas"}, "pack_vault_native": {"pack_palette", "pack_surface", "pack_terrain_hd", "pack_vault", "pack_vault_ae"}, "pack_vault_ae": {"pack_palette", "pack_surface"}, "pack_icons_native": {"pack_palette", "pack_canvas", "pack_icon_kit"}, "pack_machines": {"pack_palette", "pack_surface"},
     "pack_icon_kit": {"pack_palette", "pack_canvas"},
-    "pack_rig_kit": set(), "pack_rig_tiles": {"pack_palette"},
+    "pack_rig_kit": set(), "pack_rocket_parts": {"pack_rig_kit"}, "pack_rig_tiles": {"pack_fine_plates", "pack_palette"},
     "pack_rig_topics": set(), "pack_block_rigs": {"pack_rig_tiles", "pack_rig_topics"},
     "pack_surface": {"pack_palette", "pack_canvas"},
     "pack_tubes": {"pack_palette", "pack_canvas"},
@@ -35,8 +43,8 @@ ALLOWED = {
     "pack_tech_looks": {"pack_canvas", "pack_glyphs", "pack_palette", "pack_surface", "pack_tubes"},
     "pack_tech_blocks": {"pack_groves", "pack_palette", "pack_plant_rules", "pack_tech_rules", "pack_tech_looks", "pack_whole_machines"},
     "pack_wild_plants": {"pack_palette", "pack_plants", "pack_groves", "pack_masonry"},
-    "pack_glass": {"pack_groves", "pack_iso", "pack_palette"},
-    "pack_building_blocks": {"pack_lantern", "pack_palette", "pack_masonry", "pack_terrain"}, "pack_groves": {"pack_palette", "pack_masonry", "pack_terrain"},
+    "pack_glass": {"pack_fine_terrain", "pack_groves", "pack_iso", "pack_palette"},
+    "pack_building_blocks": {"pack_lantern", "pack_masonry", "pack_palette", "pack_patterns"}, "pack_groves": {"pack_fine_terrain", "pack_masonry", "pack_palette", "pack_patterns"},
     "pack_fluid_fields": {"pack_palette"},
     "pack_hand_tools": {"pack_palette"},
     "pack_vehicle_kits": {"pack_palette", "pack_canvas"},
@@ -138,6 +146,8 @@ ALLOWED = {
         "pack_signal_blocks",
     },
     "gen_default_pack": {
+        "pack_fine",
+        "pack_fine_detail",
         "pack_handdrawn",
         "pack_block_rigs",
         "pack_break",
@@ -198,13 +208,17 @@ ALLOWED = {
         "pack_food",
         "pack_mobs",
         "pack_creatures",
+        "pack_creature_models",
         "pack_player",
+        "pack_player_models",
         "pack_steam",
         "pack_small_models",
         "pack_signal_blocks",
     },
     "check_pack": set(),
     "pack_creatures": {"pack_canvas", "pack_palette"},
+    "pack_creature_models": set(),
+    "pack_player_models": set(),
     "pack_surface_kinds": {"pack_palette"}, "pack_tech_surfaces": {"pack_glyphs", "pack_palette"},
     "pack_surface_ground": {"pack_palette", "pack_surface_kinds"}, "pack_surface_rules": {"pack_surface_ground", "pack_surface_kinds", "pack_tech_surfaces"}, "pack_surfaces": {"pack_handdrawn", "pack_palette", "pack_surface_rules", "pack_tech_blocks"},
     "pack_item_rules": set(), "pack_item_forms": {"pack_palette"}, "pack_item_forms_soft": {"pack_item_forms", "pack_palette"},
@@ -220,9 +234,9 @@ class BoundaryTests(unittest.TestCase):
         import re
         tools = ROOT / "tools"
         names = {p.stem for p in tools.glob("pack_*.py")} | {"gen_default_pack", "gen_modern_pack", "check_pack"}
-        # 机器造型每个主题一个文件，不用登记：只能用造型工具包和别的主题（互相引用成环时导入就会失败）。
+        # 机器造型每个主题一个文件，不用登记：只能用造型工具包、几个主题共用的箭体部件和别的主题（互相引用成环时导入就会失败）。
         topics = {name for name in names if name.startswith("pack_rigs_")}
-        allowed = {name: {"pack_rig_kit"} | topics - {name} for name in topics} | ALLOWED
+        allowed = {name: {"pack_rig_kit", "pack_rocket_parts"} | topics - {name} for name in topics} | ALLOWED
         self.assertEqual(names, set(allowed))
         for name in names:
             text = (tools / (name + ".py")).read_text(encoding="utf-8")

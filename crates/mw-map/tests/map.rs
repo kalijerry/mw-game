@@ -197,3 +197,25 @@ fn overlay_marker_stores_projection_fields() {
     assert_eq!(m.color, [220, 140, 60]);
     assert_eq!(m.label, "铜矿");
 }
+
+#[test]
+fn a_water_color_from_the_host_tints_water_and_leaves_land_alone() {
+    let mut cache = MapCache::default();
+    let column = |water| Column {
+        height: 0,
+        color: [200, 180, 120],
+        water,
+    };
+    cache.insert(0, 0, column(0));
+    cache.insert(1, 0, column(1));
+    cache.insert(2, 0, column(12));
+    let view = Viewport::new((1.5, 0.5), 1.0, (3, 1));
+    let before = render(&cache, &view).rgba;
+    cache.set_water_color([0, 200, 100]);
+    let after = render(&cache, &view).rgba;
+    assert_eq!(before[..4], after[..4]);
+    for at in [4, 8] {
+        assert!(after[at + 1] > after[at + 2], "{:?}", &after[at..at + 4]);
+    }
+    assert!(after[9] < after[5]);
+}

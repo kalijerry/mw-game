@@ -4,7 +4,7 @@ use super::RemoteClick;
 use crate::game_edit::face_of;
 use crate::VoxelGame;
 use mw_player::{Camera, Hit};
-use mw_world::{BlockId, BlockPos, BlockRegistry};
+use mw_world::{delta3, BlockId, BlockPos, BlockRegistry};
 
 impl VoxelGame {
     /// 放在 `at` 的 `block` 对应的点击信息。
@@ -24,7 +24,7 @@ impl VoxelGame {
             return None;
         }
         let face = face_of(hit.normal)?;
-        let n = hit.normal.to_array();
+        let n = delta3(hit.normal.to_array(), [0; 3]);
         let cell = BlockPos::new(hit.cell.x, hit.cell.y, hit.cell.z);
         // 点在可替换的方块（草丛之类）上时放进被点的那一格：点击格取它背面的邻格。
         let click = if cell.offset(n) == at {

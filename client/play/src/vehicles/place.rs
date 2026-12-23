@@ -4,6 +4,7 @@ use super::motion::Rails;
 use super::{FrameInput, FrameOutput, Mode, Survival, VoxelGame};
 use glam::DVec3;
 use mw_items::ItemStack;
+use mw_player::{cell_at, CellVec};
 use mw_player::{Hit, WorldView};
 use mw_transport::{Boat, BoatParams, RailView, BOAT_ITEM, CART_ITEM};
 
@@ -16,17 +17,13 @@ pub(crate) fn place_spot(
 ) -> Option<DVec3> {
     if item == CART_ITEM {
         let cell = target?.cell;
-        Rails(game).rail(glam::IVec3::new(cell.x, cell.y, cell.z))?;
+        Rails(game).rail(CellVec::new(cell.x, cell.y, cell.z))?;
         return Some(cell.as_dvec3() + DVec3::new(0.5, 0.125, 0.5));
     }
     let dir = game.player().look.direction().to_array();
     let water = crate::bucket_use::first_fluid(game, eye.to_array(), dir);
     let feet = match (water, target) {
-        (Some((p, _)), _) => DVec3::new(
-            f64::from(p.x) + 0.5,
-            f64::from(p.y) + 0.75,
-            f64::from(p.z) + 0.5,
-        ),
+        (Some((p, _)), _) => DVec3::new(p.x as f64 + 0.5, p.y as f64 + 0.75, p.z as f64 + 0.5),
         (None, Some(hit)) if hit.normal.y > 0 => {
             hit.adjacent().as_dvec3() + DVec3::new(0.5, 0.0, 0.5)
         }
@@ -66,7 +63,7 @@ pub(crate) fn vehicle_use(
     };
     let yaw = game.player().look.yaw;
     let spawned = if key == CART_ITEM {
-        game.spawn_cart(feet.floor().as_ivec3(), yaw)
+        game.spawn_cart(cell_at(feet), yaw)
     } else {
         game.spawn_boat(feet, yaw)
     };

@@ -6,7 +6,7 @@
 
 use crate::game::VoxelGame;
 use mw_scene::voxel::drops::{bob, copies_for, spin, DropInstance, DropShape};
-use mw_world::BlockPos;
+use mw_world::{BlockPos, Coord};
 
 impl VoxelGame {
     /// Every loose item as a drawable instance, for `drop_meshes`. `phase`
@@ -34,9 +34,9 @@ impl VoxelGame {
                 };
                 let age = d.age + d.id as f32 * 0.37;
                 let at = BlockPos::new(
-                    d.pos[0].floor() as i32,
-                    (d.pos[1] + 0.2).floor() as i32,
-                    d.pos[2].floor() as i32,
+                    d.pos[0].floor() as Coord,
+                    (d.pos[1] + 0.2).floor() as Coord,
+                    d.pos[2].floor() as Coord,
                 );
                 let light = world.light_or_sky(at, self.registry());
                 Some(DropInstance {

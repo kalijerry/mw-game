@@ -4,7 +4,7 @@
 use mw_items::{ItemStack, PlayerInv};
 use mw_play::{Mode, SiteValue, Survival, VoxelGame};
 use mw_stream::StreamConfig;
-use mw_world::{BlockPos, BlockRegistry};
+use mw_world::{coord, BlockPos, BlockRegistry};
 
 fn frames(game: &mut VoxelGame, n: usize) {
     for _ in 0..n {
@@ -37,7 +37,7 @@ fn power_crosses_a_gap_on_a_clear_line_only() {
         ..StreamConfig::default()
     };
     let mut game = VoxelGame::open(None, 946, cfg).unwrap();
-    let f = game.player().body.pos.floor().as_ivec3();
+    let f = mw_player::cell_at(game.player().body.pos);
     let p = BlockPos::new(f.x + 2, f.y + 3, f.z);
     for _ in 0..3000 {
         game.frame(&Default::default(), 0.05);
@@ -47,7 +47,7 @@ fn power_crosses_a_gap_on_a_clear_line_only() {
         std::thread::sleep(std::time::Duration::from_millis(2));
     }
     // 沿 +x：秸秆炉、中继、四格空、中继、线缆、析谐炉。
-    let along = |x: i32| BlockPos::new(p.x + x - 7, p.y, p.z);
+    let along = |x: i32| BlockPos::new(p.x + coord(x) - 7, p.y, p.z);
     for x in -1..=9 {
         place(&mut game, along(x), "base:air");
     }

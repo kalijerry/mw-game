@@ -7,8 +7,9 @@ use crate::vehicles::motion::cart_at;
 use mw_behavior::{fall, float, Cell};
 use mw_runtime::local::Interval;
 use mw_runtime::ActorPose;
+use mw_scene::voxel::arrow_mesh::ARROW_KIND;
 use mw_transport::{BOAT_KIND, CART_KIND};
-use mw_world::{BlockAccess, BlockPos, BlockRegistry, Registry, World};
+use mw_world::{BlockAccess, BlockPos, BlockRegistry, Coord, Registry, World};
 
 /// 一次推进最多补这么多步，停了很久之后不用从头掉起。
 const MAX_STEPS: u64 = 20;
@@ -27,7 +28,7 @@ fn walker(_: &str) -> Option<(i32, i64)> {
 }
 
 /// 生物认路和下落时看到的一格。整机按真实外形，其余方块按整格；没载入返回 `None`。
-pub(crate) fn creature_cell(world: &World, registry: &Registry, p: [i32; 3]) -> Option<Cell> {
+pub(crate) fn creature_cell(world: &World, registry: &Registry, p: [Coord; 3]) -> Option<Cell> {
     let at = BlockPos::new(p[0], p[1], p[2]);
     let b = world.block(at)?;
     Some(match mw_world::hull_top_mm(world, registry, at) {
@@ -68,7 +69,7 @@ impl VoxelGame {
         let sim = self.sim_range();
         let riding = self.riding();
         let (world, registry) = (self.dim.streamer.world(), &self.registry);
-        let cells = |p: [i32; 3]| creature_cell(world, registry, p);
+        let cells = |p: [Coord; 3]| creature_cell(world, registry, p);
         let actors = &self.dim.actors;
         let fallen: Vec<(u64, ActorPose)> = actors
             .active_iter()
@@ -83,7 +84,10 @@ impl VoxelGame {
                     cart_at(self, glam::Vec3::from(at).as_dvec3(), 0.0).is_some()
                 };
                 let other = kind.is_some_and(|k| {
-                    k == BOAT_KIND || k.starts_with("base:mob_") || (k == CART_KIND && railed())
+                    k == BOAT_KIND
+                        || k == ARROW_KIND
+                        || k.starts_with("base:mob_")
+                        || (k == CART_KIND && railed())
                 });
                 Some(r.id) != riding && !other && !actors.crew.holds(r.id)
             })
@@ -111,6 +115,7 @@ impl VoxelGame {
 mod tests {
     use super::*;
     use mw_behavior::{standable_mm, steer, Heading, Stride};
+    use mw_world::coord;
     use mw_world::{Chunk, ChunkPos, AIR};
 
     const STRIDE: Stride = Stride {
@@ -150,17 +155,17 @@ mod tests {
     #[test]
     fn creatures_follow_the_real_shape_of_a_machine() {
         let (world, reg) = still_on_ground();
-        let cells = |p: [i32; 3]| creature_cell(&world, &reg, p);
+        let cells = |p: [Coord; 3]| creature_cell(&world, &reg, p);
         let home = BlockPos::new(16, 1, 16);
         let block = world.block(home).unwrap();
         let taken: Vec<BlockPos> = mw_world::body::cells_of(&reg, home, block).collect();
         let east = Heading::new(4);
-        let on = |x: i32, z: i32| taken.iter().any(|c| (c.x, c.z) == (x, z));
+        let on = |x: Coord, z: Coord| taken.iter().any(|c| (c.x, c.z) == (x, z));
 
         // 釜底下是薄薄一层底板，好些列能踩着它站。
         let under = (0..32)
             .flat_map(|x| (0..32).map(move |z| (x, z)))
-            .filter(|&(x, z)| on(x, z) && standable_mm(&cells, x, z, 2, 1) == Some(BASE))
+            .filter(|&(x, z)| on(x, z) && standable_mm(&cells, x, z, 2, 1) == Some(coord(BASE)))
             .count();
         assert!(under > 0, "釜底下没有能走的地方");
 
@@ -188,7 +193,7 @@ mod tests {
                     return false;
                 };
                 (at, facing) = (next, heading);
-                if at[1] > BASE {
+                if at[1] > coord(BASE) {
                     return false;
                 }
                 let column = (at[0].div_euclid(1_000), at[2].div_euclid(1_000));
