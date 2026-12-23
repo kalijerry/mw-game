@@ -113,13 +113,16 @@ impl Plant {
         }
         // 连续窗口不记队伍，开了轮流开工就不进。
         if !self.fair_turns && self.advance_resident(target, pool, phase) {
+            self.ports.mark_stale();
             return Ok(());
         }
+        self.refresh_stale_ports();
         // 临时表不保留机器引用，拆除时所有旧端面立即失效。
         let mut s = std::mem::take(&mut self.live);
         let result = s.run(self, target, pool, orders, phase);
         if result.is_err() {
             s.invalidate();
+            self.ports.mark_stale();
         }
         self.live = s;
         result
@@ -211,7 +214,7 @@ impl Schedule {
             for page in &mut self.pages {
                 page.finish(cells, dt);
             }
-            plant.refresh_ports();
+            self.refresh_moved(plant);
             self.turned |= self.pages.iter().any(|p| p.turned);
             plant.now += dt;
             phase("industry.advance");

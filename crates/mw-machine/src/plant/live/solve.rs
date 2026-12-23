@@ -124,6 +124,16 @@ impl Schedule {
         }
     }
 
+    /// 只更新库存变过的机器的端口副本。整厂逐台复制会比推进本身还慢。
+    pub(super) fn refresh_moved(&mut self, plant: &Plant) {
+        for page in &mut self.pages {
+            for id in page.take_moved() {
+                plant.refresh_port(id);
+            }
+        }
+        plant.refresh_raw_ports();
+    }
+
     pub(super) fn visit(
         &mut self,
         pool: &impl PageExecutor,
@@ -228,6 +238,7 @@ impl Schedule {
         }
         self.turned = self.pages.iter().any(|p| p.turned);
         if local {
+            self.refresh_moved(plant);
             plant.flows = flows;
             return Ok(());
         }
@@ -248,7 +259,7 @@ impl Schedule {
                 self.visit(pool, commits, 256, |_, page| page.commit(cells));
             }
         }
-        plant.refresh_ports();
+        self.refresh_moved(plant);
         plant.flows = flows;
         Ok(())
     }
