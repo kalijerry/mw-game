@@ -11,6 +11,7 @@ use crate::voxel::actor_humanoid::{push_humanoid, ActorSkin};
 use crate::voxel::actor_legs::{push_legs, LEG_SHARE};
 use crate::voxel::actor_tip::{tip, Tip};
 use crate::voxel::actors::ActorRenderInstance;
+use crate::voxel::arrow_mesh::push_arrow;
 use crate::voxel::creature::{push_creature, CreatureSkin};
 use crate::voxel::drops::push_box;
 use crate::voxel::mesh::{ChunkMesh, MeshPart};
@@ -33,6 +34,8 @@ pub struct ActorDraw {
     pub skin: Option<ActorSkin>,
     /// 有专门造型的生物；优先于 `skin`。
     pub creature: Option<CreatureSkin>,
+    /// 箭杆、箭镞、尾羽的贴图；只有箭有。
+    pub arrow: Option<[u16; 3]>,
     /// 整只歪多少；默认站直。
     pub tip: Tip,
     /// This frame's pose; the default stands still.
@@ -90,6 +93,11 @@ fn push_actor(out: &mut MeshPart, feet: [f32; 3], d: &ActorDraw) {
     let light = [d.block_light, d.sky_light];
     if let Some(creature) = &d.creature {
         push_creature(out, feet, a.yaw, &d.anim, creature, light);
+        return;
+    }
+    if let Some(tiles) = d.arrow {
+        let tip = [feet[0], feet[1] + a.height / 2.0, feet[2]];
+        push_arrow(out, tip, a.yaw, tiles, light);
         return;
     }
     if a.kind_name == BOAT_KIND {
@@ -194,6 +202,7 @@ mod tests {
             eye_tile: 4,
             skin: None,
             creature: None,
+            arrow: None,
             tip: Tip::default(),
             anim: ActorAnim::default(),
             block_light: 0,

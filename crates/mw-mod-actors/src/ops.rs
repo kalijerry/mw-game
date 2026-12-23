@@ -98,13 +98,14 @@ pub(crate) fn run_op(
                 out.extend(events(book.load_chunk(*c)));
             }
             // 敌怪的速度由战斗击退物理（含碰撞、重力与地面摩擦）独占推进，避免被动游走无碰撞重复积分。
+            // 箭的位置由战斗宿主写；插住的箭留着速度只为记朝向，不能再积分。
             let held_vels: Vec<(u64, ActorPose)> = book
                 .active()
                 .filter(|r| {
                     r.pose.vel_mm_s != [0; 3]
                         && v.names()
                             .name(r.kind)
-                            .is_some_and(|n| n.starts_with("base:mob_"))
+                            .is_some_and(|n| n.starts_with("base:mob_") || n == "base:shot_arrow")
                 })
                 .map(|r| (r.id, r.pose))
                 .collect();

@@ -56,6 +56,7 @@ impl ActorsState {
                 curr_pos_mm: pose.pos_mm,
                 prev_yaw_mdeg: prev.yaw_mdeg,
                 curr_yaw_mdeg: pose.yaw_mdeg,
+                vel_mm_s: pose.vel_mm_s,
                 half_width_mm: spec.half_width_mm,
                 height_mm: spec.height_mm,
             });

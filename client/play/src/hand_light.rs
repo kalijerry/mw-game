@@ -9,6 +9,14 @@ const REACH: f32 = 48.;
 const STEP: f32 = 0.4;
 
 impl VoxelGame {
+    /// 手里的弓弩拉开到几成，画手用。
+    pub fn bow_draw(&self) -> f32 {
+        #[cfg(feature = "combat")]
+        return self.life.bow.progress();
+        #[cfg(not(feature = "combat"))]
+        0.
+    }
+
     /// `eye` 处的天光和方块光，0..1；区块还没照好时当作露天。
     pub fn hand_light_at(&self, eye: Vec3) -> [f32; 2] {
         let on_ring = self.dim.spaces.ring_light(eye).map(|l| [l.sky, l.block]);

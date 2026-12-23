@@ -5,7 +5,7 @@ use crate::game::VoxelGame;
 use crate::game_interact::StepFrameEnv;
 use crate::survival::{Mode, Survival};
 use mw_mod_combat::host::{
-    arrow_of, launcher_of, ArrowTier, Launcher, ARROW_ITEMS, CROSSBOW_LOAD_MS,
+    arrow_of, launcher_of, ArrowTier, Launcher, ARROW_ITEMS, BOW_DRAW_MS, CROSSBOW_LOAD_MS,
 };
 use mw_player::FrameInput;
 
@@ -32,6 +32,8 @@ pub struct ShotRequest {
 pub(crate) struct BowHost {
     drawn_ms: u64,
     drawing: Option<usize>,
+    /// 手里这件拉满要多久。
+    full_ms: u64,
     /// 上好弦的弩在哪一格。
     loaded: Option<usize>,
 }
@@ -47,6 +49,14 @@ pub(crate) enum Pull {
 }
 
 impl BowHost {
+    /// 拉弦或上弦到几成；上好弦的弩算满。
+    pub(crate) fn progress(&self) -> f32 {
+        if self.loaded.is_some() && self.loaded == self.drawing {
+            return 1.;
+        }
+        (self.drawn_ms as f32 / self.full_ms.max(1) as f32).min(1.)
+    }
+
     /// `held` 是手里发射器所在的格和种类。
     pub(crate) fn update(
         &mut self,
@@ -59,6 +69,10 @@ impl BowHost {
             self.drawn_ms = 0;
             self.drawing = None;
             return Pull::Nothing;
+        };
+        self.full_ms = match launcher {
+            Launcher::Bow => BOW_DRAW_MS,
+            Launcher::Crossbow => CROSSBOW_LOAD_MS,
         };
         if self.drawing != Some(slot) {
             self.drawn_ms = 0;
@@ -101,6 +115,21 @@ fn best_arrow(s: &Survival<'_>) -> Option<(usize, ArrowTier)> {
             })
             .map(|i| (i, tier))
     })
+}
+
+/// 射一次，手里的弓弩磨损一点，用完就坏掉。
+fn wear_launcher(s: &mut Survival<'_>, notices: &mut Vec<String>) {
+    let Some(held) = s.inv.held().filter(|_| s.mode == Mode::Survival) else {
+        return;
+    };
+    match s.items.damage_tool(held, 1) {
+        Some(worn) => s.inv.inv.set(s.inv.selected, Some(worn)),
+        None => {
+            s.inv.inv.set(s.inv.selected, None);
+            let name = crate::i18n::item_def_name(s.items.get(held.item));
+            notices.push(crate::i18n::tr_args("play.tool.broken", &[("name", &name)]));
+        }
+    }
 }
 
 /// 一次出手和要扣的箭；创造模式不扣。
@@ -171,8 +200,11 @@ impl VoxelGame {
         if !self.dispatch_shoot(&request, &mut io) {
             return;
         }
-        if let (Some(slot), Some(s)) = (order.ammo, survival) {
-            s.inv.inv.take_from(slot, 1);
+        if let Some(s) = survival {
+            if let Some(slot) = order.ammo {
+                s.inv.inv.take_from(slot, 1);
+            }
+            wear_launcher(s, fx.notices);
         }
     }
 
