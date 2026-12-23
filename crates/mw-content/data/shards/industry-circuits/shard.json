@@ -482,6 +482,9 @@
     "amount": 1
    }
   },
+  {"id": "base:plant_control", "kind": "block", "fields": {"role": "rig_control"}},
+  {"id": "base:plant_power", "kind": "block", "fields": {"role": "rig_power"}},
+  {"id": "base:plant_loader", "kind": "block", "fields": {"role": "rig_loader"}},
   {
    "id": "base:steel_coke_oven_t3",
    "kind": "block",
@@ -997,6 +1000,8 @@
   {"id": "base:body_panel", "kind": "item", "fields": {"role": "component"}},
   {"id": "base:body_frame", "kind": "item", "fields": {"role": "component"}},
   {"id": "base:body_wet", "kind": "item", "fields": {"role": "component"}},
-  {"id": "base:body_painted", "kind": "item", "fields": {"role": "component"}}
+  {"id": "base:body_painted", "kind": "item", "fields": {"role": "component"}},
+  {"id": "base:furnace_burden", "kind": "item", "fields": {"role": "component"}},
+  {"id": "base:hot_slab", "kind": "item", "fields": {"role": "component"}}
  ]
 }

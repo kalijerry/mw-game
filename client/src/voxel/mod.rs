@@ -28,6 +28,7 @@ pub mod mist;
 pub mod models;
 pub mod monitor;
 pub mod mood;
+pub mod particles;
 pub mod parts;
 pub mod parts_spec;
 pub mod plume;

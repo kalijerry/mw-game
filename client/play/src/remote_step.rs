@@ -39,14 +39,28 @@ impl VoxelGame {
         input.holds_block = held.is_some();
         input.block_passable = held.is_some_and(|b| !self.registry.is_solid(b));
         crate::creative::prepare(&mut input, survival.as_deref());
+        if survival
+            .as_deref()
+            .is_some_and(|s| s.mode == crate::survival::Mode::Survival)
+            && (self.life.dom.limits().sprint_blocked || self.life.hunger.is_eating())
+        {
+            input.movement.sprint = false;
+            input.sprint_pressed = false;
+        }
         self.wear_effects(survival.as_deref());
         let now_ms = self.remote_space_ms();
         let own = survival.as_deref_mut();
         let mut out = self.walk(&input, dt, now_ms, (held, hand), own, &mut notes);
         self.aim_at_home(&mut out);
+        let mut pre_break = None;
         if let MiningEvent::Break(cell) = out.mining {
-            if !self.predict_remote_edit(BlockPos::new(cell.x, cell.y, cell.z), AIR) {
+            let p = BlockPos::new(cell.x, cell.y, cell.z);
+            pre_break = self.block(p).map(|b| (p, b));
+            if !self.predict_remote_edit(p, AIR) {
                 out.mining = MiningEvent::Idle;
+                pre_break = None;
+            } else {
+                self.fx.note_local_break([cell.x, cell.y, cell.z]);
             }
         }
         // 移动由本机走、服务端核对位姿，升降台与弹跳垫在这里起作用。
@@ -174,6 +188,17 @@ impl VoxelGame {
             Some(life) => life.slip.follow(out.camera, dt),
             None => out.camera,
         };
+        let space_mining = self.dim.spaces.take_block_cue();
+        let fx_events = self.collect_fx_events(crate::fx_events::FxInputs {
+            mining: out.mining,
+            pre_break,
+            placed,
+            space_cue: space_mining,
+            entered_liquid: out.report.entered_liquid,
+            left_liquid: out.report.left_liquid,
+            died: false,
+            camera: &camera,
+        });
         let mut shown = FrameOutput {
             camera,
             meshes: update.meshes,
@@ -200,10 +225,11 @@ impl VoxelGame {
             autosave_due: false,
             save_notices: vec![],
             placed,
-            space_mining: self.dim.spaces.take_block_cue(),
+            space_mining,
             bench: ask.bench,
             environment: self.environment_view(),
             actors: self.actor_instances(alpha),
+            fx_events,
         };
         self.show_opened(&mut shown);
         (shown, true)

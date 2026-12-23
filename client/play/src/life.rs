@@ -57,6 +57,8 @@ pub(crate) struct Life {
     pub(crate) pending_activity: mw_mod_diet::Activity,
     /// 帧外（命令、战斗）致死，等下一帧处理遗物。
     pub(crate) pending: Option<DamageSource>,
+    /// 当前装备/仪式加成后的憋气上限（毫秒）。
+    pub(crate) max_air_ms: u32,
     /// 戴着谐盾护符时的护盾。
     #[cfg(feature = "factory")]
     pub(crate) shield: Option<mw_packs::ShieldCharm>,
@@ -76,6 +78,7 @@ impl Life {
             hunger: crate::hunger::HungerHost::new(),
             pending_activity: mw_mod_diet::Activity::default(),
             pending: None,
+            max_air_ms: 15_000,
             #[cfg(feature = "factory")]
             shield: None,
             #[cfg(feature = "factory")]
@@ -93,7 +96,7 @@ impl VoxelGame {
             health: rec.health(),
             max_health: cfg.max_health,
             air_ms: rec.air_ms(),
-            max_air_ms: cfg.max_air_ms,
+            max_air_ms: self.life.max_air_ms.max(cfg.max_air_ms),
             burning: rec.snap.burning_ms > 0,
             dead: rec.is_dead() || self.remote_dead(),
         }
@@ -186,10 +189,12 @@ impl VoxelGame {
         let world = self.dim.streamer.world();
         let kind = |p: Vec3| {
             let at = BlockPos::new(p.x.floor() as i32, p.y.floor() as i32, p.z.floor() as i32);
-            let def = world.block(at).and_then(|id| self.registry.def(id));
+            let id = world.block(at);
+            let class = id.and_then(|id| self.registry.fluid_class(id));
+            let def = id.and_then(|id| self.registry.def(id));
             (
-                def.is_some_and(|d| d.liquid && d.name.contains("lava")),
-                def.is_some_and(|d| d.liquid && !d.name.contains("lava")),
+                class == Some(mw_world::FluidClass::Lava),
+                class == Some(mw_world::FluidClass::Water),
                 def.is_some_and(|d| d.solid && d.opaque),
             )
         };
@@ -205,6 +210,7 @@ impl VoxelGame {
             regen: true,
             fast_regen: false,
             starving: false,
+            max_air_ms: self.life.max_air_ms,
         }
     }
 

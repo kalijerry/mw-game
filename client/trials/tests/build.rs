@@ -10,7 +10,7 @@ use mw_worldgen::FLAT_SURFACE;
 const LANDMARKS: &[(&str, [i32; 3], &str)] = &[
     ("monitor", [8, 4, -7], "base:camera_probe:east"),
     ("monitor", [-2, 1, -6], "base:monitor_screen:south"),
-    ("vehicles", [-30, 0, -26], "base:water"),
+    ("vehicles", [-50, 0, -32], "base:water"),
     ("blast", [0, 1, -18], "base:tnt"),
     ("blast_1k", [0, 1, -55], "base:tnt"),
     ("blast_10k", [0, 1, -70], "base:tnt"),
@@ -27,7 +27,7 @@ const LANDMARKS: &[(&str, [i32; 3], &str)] = &[
 #[test]
 fn every_trial_builds_and_reopens() {
     let root = std::env::temp_dir().join(format!("mw-trials-{}", std::process::id()));
-    for trial in mw_trials::TRIALS {
+    for trial in mw_trials::all() {
         let dir = root.join(trial.id);
         let start = std::time::Instant::now();
         mw_trials::build(trial.id, &dir).unwrap_or_else(|e| panic!("{}: {e}", trial.id));

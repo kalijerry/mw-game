@@ -85,6 +85,34 @@ impl PowerBlocks {
         self.controls.block = Some(block);
     }
 
+    /// 调节器的设置和创造电源的档位跟着方块搬到 `to`，等那里的方块出现时生效。
+    pub(crate) fn move_settings(&mut self, from: BlockPos, to: BlockPos) {
+        if let Some(value) = self.controls.set.remove(&from) {
+            self.controls.set.insert(to, value);
+        }
+        if let Some(tier) = self.creative.remove(&from) {
+            self.creative.insert(to, tier);
+        }
+    }
+
+    /// 有手动设置的位置。
+    pub(crate) fn settings(&self) -> impl Iterator<Item = BlockPos> + '_ {
+        self.controls
+            .set
+            .keys()
+            .chain(self.creative.keys())
+            .copied()
+    }
+
+    pub(crate) fn has_settings(&self, pos: BlockPos) -> bool {
+        self.controls.set.contains_key(&pos) || self.creative.contains_key(&pos)
+    }
+
+    pub(crate) fn forget_settings(&mut self, pos: BlockPos) {
+        self.controls.set.remove(&pos);
+        self.creative.remove(&pos);
+    }
+
     /// `pos` 是否放着调节器。
     pub fn is_controller_at(&self, pos: BlockPos) -> bool {
         self.controls.placed.contains(&pos)

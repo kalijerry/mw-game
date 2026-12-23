@@ -227,7 +227,12 @@ pub fn shoot(
         voxels.set_cloud_clock(clouds.unwrap_or(at.clouds), true);
         if let Some(sky) = voxels.sky_override.as_mut() {
             let [dust, heaps, veils] = at.mood;
-            sky.mood = Mood { dust, heaps, veils };
+            sky.mood = Mood {
+                dust,
+                heaps,
+                veils,
+                moon: at.moon,
+            };
         }
     }
     view::set_submerged(&mut gpu, &game, eye);
@@ -237,15 +242,6 @@ pub fn shoot(
             voxels.set_rain(0., &RainCover::default(), 0.);
         }
     }
-    if let Some(film) = film::Film::from_env()? {
-        let quality = match std::env::var("MW_UPSCALE") {
-            Ok(text) => quality(&text)?,
-            Err(_) => Quality::default(),
-        };
-        gpu.set_quality(quality);
-        let parts = (&mut gpu, &mut game, &mut weather);
-        return film.shoot(parts, at, size, quality.temporal, path);
-    }
     let wanted = std::env::var("MW_CARTS").ok();
     let wanted = wanted.and_then(|v| v.parse().ok()).unwrap_or(0);
     for _ in 0..3_600 {
@@ -254,6 +250,15 @@ pub fn shoot(
         }
         let mut out = game.frame(&FrameInput::default(), 1. / 60.);
         view::upload(&mut gpu, &mut game, &mut out);
+    }
+    if let Some(film) = film::Film::from_env()? {
+        let quality = match std::env::var("MW_UPSCALE") {
+            Ok(text) => quality(&text)?,
+            Err(_) => Quality::default(),
+        };
+        gpu.set_quality(quality);
+        let parts = (&mut gpu, &mut game, &mut weather);
+        return film.shoot(parts, at, size, quality.temporal, path);
     }
     let cubes = carts(&game);
     // 机器造型、掉落物和生物也定格在这一刻。

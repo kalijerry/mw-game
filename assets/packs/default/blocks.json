@@ -21393,6 +21393,17 @@
       },
       "model": "faces"
     },
+    "base:plant_control": {
+      "emission": 0.35,
+      "faces": {
+        "down": "tech_hull_top",
+        "front": "tech_hull_control_chip_teal",
+        "side": "tech_hull_control_chip_teal",
+        "up": "tech_hull_top"
+      },
+      "model": "faces",
+      "rig": "plant_control"
+    },
     "base:plant_exhaust": {
       "emission": 0.35,
       "faces": {
@@ -21448,6 +21459,28 @@
         "all": "factory_plant_housing"
       },
       "model": "faces"
+    },
+    "base:plant_loader": {
+      "emission": 0.35,
+      "faces": {
+        "down": "tech_hull_top",
+        "front": "tech_hull_control_crane_amber",
+        "side": "tech_hull_control_crane_amber",
+        "up": "tech_hull_top"
+      },
+      "model": "faces",
+      "rig": "plant_loader"
+    },
+    "base:plant_power": {
+      "emission": 0.35,
+      "faces": {
+        "down": "tech_hull_top",
+        "front": "tech_hull_machine_chip_amber",
+        "side": "tech_hull_machine_chip_amber",
+        "up": "tech_hull_top"
+      },
+      "model": "faces",
+      "rig": "plant_power"
     },
     "base:plant_roof": {
       "faces": {
@@ -48327,7 +48360,7 @@
       "model": "faces",
       "rig": "works_blast_furnace"
     },
-    "base:works_coke_ovens": {
+    "base:works_casting_house": {
       "emission": 0.35,
       "faces": {
         "down": "tech_hull_top",
@@ -48336,7 +48369,18 @@
         "up": "tech_hull_top"
       },
       "model": "faces",
-      "rig": "works_coke_ovens"
+      "rig": "works_casting_house"
+    },
+    "base:works_coke_oven": {
+      "emission": 0.35,
+      "faces": {
+        "down": "tech_hull_top",
+        "front": "tech_hull_machine_lines_crystal",
+        "side": "tech_hull_machine_lines_crystal",
+        "up": "tech_hull_top"
+      },
+      "model": "faces",
+      "rig": "works_coke_oven"
     },
     "base:works_converter": {
       "emission": 0.35,
@@ -48349,7 +48393,7 @@
       "model": "faces",
       "rig": "works_converter"
     },
-    "base:works_hot_stoves": {
+    "base:works_dust_catcher": {
       "emission": 0.35,
       "faces": {
         "down": "tech_hull_top",
@@ -48358,7 +48402,40 @@
         "up": "tech_hull_top"
       },
       "model": "faces",
-      "rig": "works_hot_stoves"
+      "rig": "works_dust_catcher"
+    },
+    "base:works_hot_stove": {
+      "emission": 0.35,
+      "faces": {
+        "down": "tech_hull_top",
+        "front": "tech_hull_machine_lines_crystal",
+        "side": "tech_hull_machine_lines_crystal",
+        "up": "tech_hull_top"
+      },
+      "model": "faces",
+      "rig": "works_hot_stove"
+    },
+    "base:works_ladle_furnace": {
+      "emission": 0.35,
+      "faces": {
+        "down": "tech_hull_top",
+        "front": "tech_hull_machine_lines_crystal",
+        "side": "tech_hull_machine_lines_crystal",
+        "up": "tech_hull_top"
+      },
+      "model": "faces",
+      "rig": "works_ladle_furnace"
+    },
+    "base:works_skip_hoist": {
+      "emission": 0.35,
+      "faces": {
+        "down": "tech_hull_top",
+        "front": "tech_hull_machine_lines_crystal",
+        "side": "tech_hull_machine_lines_crystal",
+        "up": "tech_hull_top"
+      },
+      "model": "faces",
+      "rig": "works_skip_hoist"
     },
     "base:works_slab_caster": {
       "emission": 0.35,
@@ -48370,6 +48447,17 @@
       },
       "model": "faces",
       "rig": "works_slab_caster"
+    },
+    "base:works_slab_cutter": {
+      "emission": 0.35,
+      "faces": {
+        "down": "tech_hull_top",
+        "front": "tech_hull_machine_lines_crystal",
+        "side": "tech_hull_machine_lines_crystal",
+        "up": "tech_hull_top"
+      },
+      "model": "faces",
+      "rig": "works_slab_cutter"
     }
   }
 }

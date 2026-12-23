@@ -1,4 +1,6 @@
 //! 方块在载具上是什么：多重、多耐撞、是哪种部件，能不能被带走。
+mod patch;
+
 use crate::heading::Heading;
 use mw_vehicle::{Cell, Part};
 use mw_world::body::{fill_block, Body};
@@ -52,6 +54,8 @@ pub struct Catalog {
     liquid: Vec<bool>,
     tough: Vec<f32>,
     core: Vec<bool>,
+    /// 每种部件的全部朝向。
+    parts: BTreeMap<BlockId, &'static str>,
     /// 天然地形。
     wild: Vec<bool>,
     /// 靠着哪一侧的邻格站住；自己站得住的为空。
@@ -75,6 +79,11 @@ impl Catalog {
                 .def(id)
                 .is_some_and(|d| family(registry, d) == CORE)
         };
+        let part = |id| {
+            let name = family(registry, registry.def(id)?);
+            let (part, _) = PARTS.iter().find(|(part, _)| *part == name)?;
+            Some((id, *part))
+        };
         Self {
             cells: ids().map(|id| cell(registry, id)).collect(),
             wild: ids().map(natural).collect(),
@@ -83,6 +92,7 @@ impl Catalog {
             liquid: ids().map(|id| registry.is_liquid(id)).collect(),
             tough: ids().map(|id| toughness(registry, id)).collect(),
             core: ids().map(is_core).collect(),
+            parts: ids().filter_map(part).collect(),
             turned: ids()
                 .filter_map(|id| Some((id, turned(registry, id)?)))
                 .collect(),
@@ -115,6 +125,11 @@ impl Catalog {
             wild: each().map(|b| b.is_none_or(|b| self.wild(b))).collect(),
             leans: each().map(|b| self.leans(b?)).collect(),
             core: each().map(|b| b.is_some_and(|b| self.is_core(b))).collect(),
+            parts: self
+                .parts
+                .iter()
+                .filter_map(|(id, name)| Some((known(*id)?, *name)))
+                .collect(),
             turned: self
                 .turned
                 .iter()
@@ -141,6 +156,12 @@ impl Catalog {
     #[must_use]
     pub fn is_core(&self, id: BlockId) -> bool {
         self.core.get(id.0 as usize).copied().unwrap_or(false)
+    }
+
+    /// 是不是名叫 `name` 的部件，朝哪边都算。
+    #[must_use]
+    pub fn is(&self, id: BlockId, name: &str) -> bool {
+        self.parts.get(&id).is_some_and(|n| *n == name)
     }
 
     /// 是不是天然地形。
