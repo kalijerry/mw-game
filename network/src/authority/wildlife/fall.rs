@@ -1,5 +1,5 @@
 //! 联机：每个固定步长按地形挪一下生物。牲畜自己走动，脚下空了的生物往下掉；
-//! 在轨的矿车、工程单位和被骑着的载具不掉；空船交给 `boats`。
+//! 工程单位和被骑着的载具不掉；空船和空矿车交给 `adrift`。
 
 use super::Wildlife;
 use crate::authority::block_table::reference;
@@ -48,19 +48,6 @@ impl AuthorityState {
             let top = table.hull_top(&view, BlockPos::new(p[0], p[1], p[2]));
             Some(top.map_or_else(whole, Cell::up_to))
         };
-        // 脚下这格或上一格（下坡段车底低于轨面）有铁轨，矿车就还受轨道约束。
-        let railed = |p: [Coord; 3]| {
-            let [x, y, z] = p.map(|v| v.div_euclid(1_000));
-            [y, y + 1].into_iter().any(|y| {
-                let [cx, cy, cz] = [x, y, z].map(|v| v.div_euclid(coord(CHUNK_SIZE)));
-                let chunk = terrain.chunks.get(&ChunkPos::new(cx, cy, cz));
-                // 区块没载入时当作还在轨上，原地不动。
-                chunk.is_none_or(|c| {
-                    let id = c.get(BlockPos::new(x, y, z).local());
-                    names.get(id.0 as usize).is_some_and(|n| is_rail(n))
-                })
-            })
-        };
         if let Some(husbandry) = self.husbandry.as_mut() {
             let fenced = |p: [Coord; 3]| {
                 let [x, y, z] = p.map(|v| v.div_euclid(coord(CHUNK_SIZE)));
@@ -80,8 +67,8 @@ impl AuthorityState {
             husbandry.graze(&mut self.wildlife, &fenced, round);
         }
         let tick_ms = u64::from(self.world.tick_ms());
-        self.wildlife.fall(&cells, &railed, tick_ms, sim.as_ref());
-        self.step_boats()
+        self.wildlife.fall(&cells, tick_ms, sim.as_ref());
+        self.step_adrift()
     }
 
     /// 手里拿着饲料的在线玩家脚位，毫米。牲畜只在主维度认饲料。
@@ -106,12 +93,17 @@ impl Wildlife {
     fn fall(
         &mut self,
         cells: &dyn Fn([Coord; 3]) -> Option<Cell>,
-        railed: &dyn Fn([Coord; 3]) -> bool,
         dt_ms: u64,
         sim: Option<&mw_world::sim_range::SimRange>,
     ) {
-        // 箭的位置由战斗宿主写，插住了不能掉下来；船在 `boats` 里按浮力推进。
-        let still = [DRONE_KIND, TRUCK_KIND, "base:shot_arrow", BOAT_KIND];
+        // 箭的位置由战斗宿主写，插住了不能掉下来；船和矿车在 `adrift` 里推进。
+        let still = [
+            DRONE_KIND,
+            TRUCK_KIND,
+            "base:shot_arrow",
+            BOAT_KIND,
+            CART_KIND,
+        ];
         let fallen: Vec<(u64, ActorPose)> = self
             .actors
             .book()
@@ -123,11 +115,7 @@ impl Wildlife {
                 }
                 let name = self.actors.names().name(r.kind);
                 // 敌怪的下落与击退在战斗宿主里一起结算。
-                let other = name.is_some_and(|n| {
-                    still.contains(&n)
-                        || n.starts_with("base:mob_")
-                        || (n == CART_KIND && railed(r.pose.pos_mm))
-                });
+                let other = name.is_some_and(|n| still.contains(&n) || n.starts_with("base:mob_"));
                 !other && !self.ridden(r.id) && !self.carried(r.id)
             })
             .filter_map(|r| {
