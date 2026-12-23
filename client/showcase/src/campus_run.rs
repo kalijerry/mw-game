@@ -6,7 +6,7 @@
 
 use crate::ctx;
 use mw_play::{ChestStack, RocketAct, VoxelGame};
-use mw_world::{BlockPos, BlockRegistry};
+use mw_world::{delta, BlockPos, BlockRegistry, Coord};
 use mw_worldgen::FLAT_SURFACE;
 
 /// 从头道工序做到第一批成品要走多久，毫秒；留了一倍余量。
@@ -15,7 +15,7 @@ const WARM_MS: u64 = 480_000;
 const ROCKET_MS: u64 = 1_800_000;
 /// 等货船和火箭时每隔这么久看一眼。
 const GLANCE_MS: u64 = 1_000;
-const CHUNK: i32 = 16;
+const CHUNK: Coord = 16;
 
 /// 厂区的供料、流向和成品柜。
 #[derive(Default)]
@@ -32,11 +32,11 @@ pub(crate) struct Flow<'a> {
     pub(crate) terminals: Vec<BlockPos>,
 }
 
-fn cell(n: &[i32]) -> Option<BlockPos> {
+fn cell(n: &[Coord]) -> Option<BlockPos> {
     let &[x, y, z] = n else {
         return None;
     };
-    Some(BlockPos::new(x, y + FLAT_SURFACE as i32, z))
+    Some(BlockPos::new(x, y + FLAT_SURFACE as Coord, z))
 }
 
 impl<'a> Flow<'a> {
@@ -44,7 +44,7 @@ impl<'a> Flow<'a> {
     pub(crate) fn take(&mut self, line: &'a str) -> Result<bool, String> {
         let bad = || format!("看不懂的一行：{line}");
         let words: Vec<&str> = line.split(' ').collect();
-        let numbers = |from: usize, to: usize| -> Option<Vec<i32>> {
+        let numbers = |from: usize, to: usize| -> Option<Vec<Coord>> {
             words
                 .get(from..to)?
                 .iter()
@@ -85,7 +85,7 @@ impl<'a> Flow<'a> {
     }
 
     /// 供料柜、管道、设备和成品柜围出的范围，也就是在生产的那片，两角。
-    fn corners(&self) -> ([i32; 2], [i32; 2]) {
+    fn corners(&self) -> ([Coord; 2], [Coord; 2]) {
         let tanks = self.fluids.iter().map(|f| f.0);
         let shelves = self
             .goods
@@ -122,10 +122,10 @@ impl<'a> Flow<'a> {
             return Ok(None);
         };
         let (low, high) = self.corners();
-        let ground = FLAT_SURFACE as i32;
+        let ground = FLAT_SURFACE as Coord;
         let half = [0, 1].map(|i| (high[i] - low[i]) / 2);
         // 载入范围是圆的，要够到角上。
-        let reach = f64::from(half[0]).hypot(f64::from(half[1])) as i32 / CHUNK + 2;
+        let reach = (half[0] as f64).hypot(half[1] as f64) as i32 / delta(CHUNK, 0) + 2;
         let view = game.view_distance();
         game.set_view_distance(view.max(reach), 1);
         game.set_vertical_view(2);

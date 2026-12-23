@@ -3,7 +3,7 @@
 use mw_play::VoxelGame;
 use mw_scene::voxel::models::Models;
 use mw_stream::StreamConfig;
-use mw_world::BlockPos;
+use mw_world::{BlockPos, Coord};
 use mw_worldgen::FLAT_SURFACE;
 
 #[test]
@@ -17,7 +17,7 @@ fn the_boiler_keeps_the_crushers_grinding() {
         ..StreamConfig::default()
     };
     let mut game = VoxelGame::open_with(&Models::default(), Some(dir.clone()), 1, cfg).unwrap();
-    let mill = BlockPos::new(0, FLAT_SURFACE as i32 + 1, -8);
+    let mill = BlockPos::new(0, FLAT_SURFACE as Coord + 1, -8);
     mw_showcase::ctx::goto(&mut game, mill).unwrap();
     mw_showcase::ctx::settle(&mut game, 30);
     let (items, _) = mw_play::default_items().unwrap();

@@ -35,11 +35,11 @@ fn charges_are_shared_between_the_sampled_spots() {
 #[test]
 fn a_pile_is_measured_from_the_corner_that_went_first() {
     // 宽 10、高 4、深 6，角上那个刚炸掉。
-    let inside = |p: IVec3| p.cmpge(IVec3::ZERO).all() && p.cmplt(IVec3::new(10, 4, 6)).all();
-    let whole = pile(IVec3::ZERO, &|p| p != IVec3::ZERO && inside(p));
+    let inside = |p: CellVec| p.cmpge(CellVec::ZERO).all() && p.cmplt(CellVec::new(10, 4, 6)).all();
+    let whole = pile(CellVec::ZERO, &|p| p != CellVec::ZERO && inside(p));
     assert_eq!(whole.charges, 240.);
     assert_eq!(whole.middle, Vec3::new(5., 2., 3.));
-    let alone = pile(IVec3::ZERO, &|_| false);
+    let alone = pile(CellVec::ZERO, &|_| false);
     assert_eq!((alone.charges, alone.middle), (1., Vec3::splat(0.5)));
 }
 
@@ -68,7 +68,7 @@ fn shaking_can_be_switched_off() {
         charges: 1.,
     };
     view.stage
-        .explode(&[blast], pile(IVec3::ZERO, &|_| false), &|_| false);
+        .explode(&[blast], pile(CellVec::ZERO, &|_| false), &|_| false);
     view.stage.frame(0.02, &[], Vec3::X, &|_| false);
     let mut settings = Settings::default();
     let shaken = view.shake(&settings, Vec3::X, Vec3::Y);

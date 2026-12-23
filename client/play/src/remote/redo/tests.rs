@@ -54,7 +54,7 @@ fn the_camera_closes_a_small_gap_smoothly_and_jumps_a_large_one() {
         fov_scale: 1.,
     };
     let mut slip = Slip::default();
-    slip.moved(Vec3::new(1., 0., 0.), Vec3::ZERO);
+    slip.moved(DVec3::new(1., 0., 0.), DVec3::ZERO);
     let mut last = 1.0;
     for _ in 0..12 {
         let x = slip.follow(camera, 1. / 60.).eye.x;
@@ -62,7 +62,7 @@ fn the_camera_closes_a_small_gap_smoothly_and_jumps_a_large_one() {
         last = x;
     }
     assert!(last < 0.05, "{last}");
-    slip.moved(Vec3::new(9., 0., 0.), Vec3::ZERO);
+    slip.moved(DVec3::new(9., 0., 0.), DVec3::ZERO);
     assert_eq!(slip.follow(camera, 0.).eye, DVec3::ZERO);
 }
 

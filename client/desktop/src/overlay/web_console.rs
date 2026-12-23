@@ -18,7 +18,7 @@ use mw_console_gateway::{
 use mw_map_world::ColumnStore;
 use mw_mod_waypoints::PlayerView;
 use mw_play::VoxelGame;
-use mw_world::ChunkPos;
+use mw_world::{ChunkPos, Coord};
 use serde_json::{json, Value};
 use std::collections::BTreeSet;
 use std::net::{Ipv4Addr, TcpListener};
@@ -58,7 +58,7 @@ pub struct WebConsole {
     store: Arc<ColumnStore>,
     map: Arc<MapService>,
     layers: Arc<Mutex<Layers>>,
-    todo: Vec<(i32, i32)>,
+    todo: Vec<(Coord, Coord)>,
     last_tick: Instant,
     last_scan: Option<Instant>,
     stop: Arc<AtomicBool>,
@@ -193,7 +193,7 @@ impl WebConsole {
 
     /// 刷新网页地图可见领地图层。
     #[cfg(any(test, feature = "claims"))]
-    pub(super) fn set_claims(&self, claims: Vec<(i32, i32, i32, i32, String)>) {
+    pub(super) fn set_claims(&self, claims: Vec<(Coord, Coord, i32, i32, String)>) {
         if let Ok(mut l) = self.layers.lock() {
             l.claims = claims;
         }
@@ -214,7 +214,7 @@ impl WebConsole {
         }
         if self.last_scan.is_none_or(|t| t.elapsed() >= RESCAN_EVERY) && self.todo.is_empty() {
             self.last_scan = Some(Instant::now());
-            let cols: BTreeSet<(i32, i32)> = game
+            let cols: BTreeSet<(Coord, Coord)> = game
                 .loaded_chunks()
                 .into_iter()
                 .map(|ChunkPos { x, z, .. }| (x, z))

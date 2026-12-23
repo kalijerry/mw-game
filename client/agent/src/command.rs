@@ -6,7 +6,7 @@ use glam::Vec3;
 use mw_chat::{Command, GameMode, TimeOp, TpTarget};
 use mw_items::ItemStack;
 use mw_play::Mode;
-use mw_world::{BlockPos, BlockRegistry};
+use mw_world::{BlockPos, BlockRegistry, Coord};
 use serde_json::{json, Value};
 
 /// 执行一条斜杠命令并返回输出行。
@@ -114,9 +114,9 @@ fn exec(s: &mut Session, cmd: Command) -> Result<Vec<String>, String> {
         }
         Command::SetBlock { at, block } => {
             let pos = BlockPos::new(
-                at[0].resolve(here.x.floor()).floor() as i32,
-                at[1].resolve(here.y.floor()).floor() as i32,
-                at[2].resolve(here.z.floor()).floor() as i32,
+                at[0].resolve(here.x.floor()).floor() as Coord,
+                at[1].resolve(here.y.floor()).floor() as Coord,
+                at[2].resolve(here.z.floor()).floor() as Coord,
             );
             let full = if block.contains(':') {
                 block.clone()

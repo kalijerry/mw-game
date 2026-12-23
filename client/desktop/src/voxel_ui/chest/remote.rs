@@ -77,6 +77,7 @@ mod tests {
     use mw_player::FrameInput;
     use mw_stream::StreamConfig;
     use mw_world::BlockRegistry;
+    use mw_world::Coord;
 
     fn game() -> VoxelGame {
         let cfg = StreamConfig {
@@ -97,7 +98,7 @@ mod tests {
     fn online_right_click_waits_for_the_server_contents_before_opening() {
         let mut g = game();
         let feet = g.player().body.pos;
-        let at = BlockPos::new(feet.x as i32 + 2, feet.y as i32, feet.z as i32);
+        let at = BlockPos::new(feet.x as Coord + 2, feet.y as Coord, feet.z as Coord);
         g.set_block(at, g.registry().lookup("base:chest").unwrap());
         let mut vui = VoxelUi::new(&g).unwrap();
         vui.set_online(true);

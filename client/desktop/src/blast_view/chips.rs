@@ -1,11 +1,12 @@
 //! 被掀飞的方块碎块：带真实贴图，落地弹两下，停一会儿缩没。
 
-use glam::{IVec3, Quat, Vec3};
+use glam::{Quat, Vec3};
 use mw_blastfx::{Blast, Dice};
 use mw_play::VoxelGame;
+use mw_player::CellVec;
 use mw_scene::voxel::vertex::{turned_normal, ChunkVertex};
 use mw_scene::voxel::{ChunkMesh, CHUNK};
-use mw_world::{BlockPos, BlockRegistry};
+use mw_world::{coord, BlockPos, BlockRegistry, Coord};
 use std::collections::BTreeMap;
 
 /// 最多同时飞着多少块。
@@ -27,7 +28,7 @@ struct Chip {
 
 pub struct Chips {
     /// 所有碎块的参照点，离世界原点再远也飞得顺。
-    base: IVec3,
+    base: CellVec,
     all: Vec<Chip>,
     dice: Dice,
     tiles: Option<BTreeMap<String, [u16; 6]>>,
@@ -37,7 +38,7 @@ pub struct Chips {
 impl Default for Chips {
     fn default() -> Self {
         Self {
-            base: IVec3::ZERO,
+            base: CellVec::ZERO,
             all: Vec::new(),
             dice: Dice::new(11),
             tiles: None,
@@ -66,7 +67,7 @@ impl Chips {
     /// 从爆炸四周的方块上掀起一批，贴图照那些方块。`cell` 是烟的格子边长，越大飞得越猛。
     pub fn fling(&mut self, game: &VoxelGame, blasts: &[Blast], cell: f32) {
         if self.all.is_empty() {
-            self.base = blasts[0].at.floor().as_ivec3();
+            self.base = mw_player::cell_at(blasts[0].at.as_dvec3());
         }
         let tiles = self
             .tiles
@@ -87,7 +88,7 @@ impl Chips {
                 let way = self.dice.way();
                 // 顺着这个方向找到头一个还在的方块，碎块就从它表面飞起。
                 let hit = (1..=(reach * 1.5) as i32).find_map(|k| {
-                    let p = (at + way * k as f32).floor().as_ivec3() + self.base;
+                    let p = mw_player::cell_at((at + way * k as f32).as_dvec3()) + self.base;
                     let def = reg.def(game.block(BlockPos::new(p.x, p.y, p.z))?)?;
                     let known = def.solid.then(|| tiles.get(def.name.as_str()))??;
                     Some((k as f32 - 1., *known))
@@ -110,10 +111,10 @@ impl Chips {
         }
     }
 
-    pub fn step(&mut self, dt: f32, solid: &dyn Fn(IVec3) -> bool) {
+    pub fn step(&mut self, dt: f32, solid: &dyn Fn(CellVec) -> bool) {
         self.revision += 1;
         let base = self.base;
-        let hard = |p: Vec3| solid(p.floor().as_ivec3() + base);
+        let hard = |p: Vec3| solid(mw_player::cell_at(p.as_dvec3()) + base);
         // 每小步不超过六十分之一秒的四分之一，快的碎块才不会穿墙。
         let parts = (dt * 240.).ceil().clamp(1., 12.);
         for c in &mut self.all {
@@ -133,16 +134,16 @@ impl Chips {
     }
 
     pub fn meshes(&self, game: &VoxelGame) -> Vec<ChunkMesh> {
-        let mut all: BTreeMap<[i32; 3], ChunkMesh> = BTreeMap::new();
-        let size = CHUNK;
+        let mut all: BTreeMap<[Coord; 3], ChunkMesh> = BTreeMap::new();
+        let size = coord(CHUNK);
         for c in &self.all {
             let half = c.half * ((c.life - c.age) / 0.5).clamp(0., 1.);
-            let block = c.at.floor().as_ivec3() + self.base;
+            let block = mw_player::cell_at(c.at.as_dvec3()) + self.base;
             let key = block.to_array().map(|v| v.div_euclid(size));
-            let near = c.at - (IVec3::from(key) * size - self.base).as_vec3();
+            let near = c.at - (CellVec::from(key) * size - self.base).as_vec3();
             let light = game.light_at(block).map_or((0, 15), |l| (l.block, l.sky));
             let mesh = all.entry(key).or_insert_with(|| ChunkMesh {
-                key: key.map(i64::from),
+                key: key.map(|v| v as i64),
                 revision: self.revision,
                 ..ChunkMesh::default()
             });

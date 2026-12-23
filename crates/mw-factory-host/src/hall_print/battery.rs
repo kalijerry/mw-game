@@ -9,6 +9,7 @@ pub(super) const BATTERY: HallPrint = HallPrint {
     terminal: [2, 1, 1],
     last: [70, 13, 24],
     shell,
+    rooms: None,
     fixtures: &[
         // 北排：搅拌、涂布加三段烘干、辊压、分切。配电柜在背后，控制柜在过道一侧。
         ([3, 1, 9], "plant_loader:south"),

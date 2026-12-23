@@ -3,7 +3,7 @@ use mw_audio::{Backend, Play, Sound, SoundTable};
 use mw_play::{DamageSource, VoxelGame};
 use mw_player::{FrameInput, MoveInput};
 use mw_stream::StreamConfig;
-use mw_world::BlockPos;
+use mw_world::{BlockPos, Coord};
 use std::{cell::RefCell, rc::Rc};
 
 struct Log(Rc<RefCell<Vec<Play>>>);
@@ -31,9 +31,9 @@ fn settle(g: &mut VoxelGame) {
         g.frame(&FrameInput::default(), 1. / 60.);
         let p = g.player().body.pos;
         let below = BlockPos::new(
-            p.x.floor() as i32,
-            p.y.floor() as i32 - 1,
-            p.z.floor() as i32,
+            p.x.floor() as Coord,
+            p.y.floor() as Coord - 1,
+            p.z.floor() as Coord,
         );
         if g.player().body.on_ground && g.block(below).is_some() {
             break;

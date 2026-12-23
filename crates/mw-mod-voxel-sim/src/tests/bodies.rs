@@ -2,7 +2,7 @@
 
 use super::schedule::settle;
 use super::*;
-use crate::{decode_v1, encode_v1, FallMode, PhysicsState, FALL_STEP_MS};
+use crate::{decode_v1, encode_v1, FallMode, PhysicsState, FALL_STEP_MS, MAX_LOOSE_DEFERS};
 use mw_world::coord;
 
 #[test]
@@ -197,4 +197,34 @@ fn switching_back_to_grid_requeues_handed_cells() {
     host.apply(&p2);
     assert!(p2.loose.is_empty());
     assert_eq!(host.get([0, 2, 0]), host.sand);
+}
+
+#[test]
+fn defer_loose_retries_rigid_handoff_and_falls_back_after_retry_limit() {
+    let mut host = Host::new();
+    let mut state = PhysicsState::new();
+    state.set_fall_mode(FallMode::Bodies);
+    let p = [2, 5, 2];
+    host.put(p, host.sand);
+    state.notify_changed(&host, p);
+
+    // 连续瞬态失败 MAX_LOOSE_DEFERS 次期间都走刚体重新上报，绝不写入格子，存档编码不变。
+    for step in 1..=u64::from(MAX_LOOSE_DEFERS) {
+        let out = state.advance(&host, step * FALL_STEP_MS);
+        assert!(out.sets.is_empty(), "第 {step} 步延后重试不应提前落格");
+        assert_eq!(out.loose, vec![vec![(p, host.sand)]]);
+        state.defer_loose(&[p]);
+    }
+    let bytes = encode_v1(&state);
+    assert_eq!(encode_v1(&decode_v1(&bytes).unwrap()), bytes);
+
+    // 超过重试上限后自动回退逐格兜底，防止永久悬空。
+    let last_loose = state.advance(&host, (u64::from(MAX_LOOSE_DEFERS) + 1) * FALL_STEP_MS);
+    assert_eq!(last_loose.loose, vec![vec![(p, host.sand)]]);
+    state.defer_loose(&[p]);
+    let fallback = state.advance(&host, (u64::from(MAX_LOOSE_DEFERS) + 2) * FALL_STEP_MS);
+    assert!(fallback.loose.is_empty());
+    host.apply(&fallback);
+    assert_eq!(host.get([2, 4, 2]), host.sand);
+    assert_eq!(host.get(p), air());
 }
