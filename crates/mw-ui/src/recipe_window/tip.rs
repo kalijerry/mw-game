@@ -22,6 +22,12 @@ impl RecipeWindow {
         out: &mut DrawList,
     ) {
         let lines = match self.hit(area, page, pointer) {
+            Some(Hit::Back) => vec![crate::i18n::tr("ui.lookup.history_back")],
+            Some(Hit::Forward) => vec![crate::i18n::tr("ui.lookup.history_forward")],
+            Some(Hit::StationTitle) => vec![
+                station_name(reg, page.station()),
+                crate::i18n::tr("ui.lookup.station_all_hint"),
+            ],
             Some(Hit::Tab(i)) => page
                 .categories
                 .get(i)
