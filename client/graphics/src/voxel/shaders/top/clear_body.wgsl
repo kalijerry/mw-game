@@ -100,10 +100,9 @@ fn ice_body(i: Thick, shown: vec4<f32>, medium: vec4<f32>, mark: vec2<f32>, x: v
     let clear_left = exp(-lost * deep_path);
 
     // 照进冰里的光：四周的天光和灯光，太阳直射，迎着光看时顺着视线散过来的那部分。
-    let lit = vec4(i.light.xy, 0., 0.);
-    let around = 0.5 * (surrounding(i.normal, lit, i.light.z) + surrounding(vec3(0., 1., 0.), lit, i.light.z));
-    var sun = day.main_light.rgb * smoothstep(0.35, 0.95, i.light.x);
-    if sun.r + sun.b > 1e-5 { sun *= sunlit(shadow_place(world, i.normal), world) * ground_shade(world); }
+    let light = lit_clear(i, world);
+    let around = light.around;
+    let sun = light.sun;
     let facing = max(dot(i.normal, g.sun.xyz), 0.);
     let toward = dot(dir, g.sun.xyz);
     let spread = 1.44 - 1.2 * toward;
@@ -135,7 +134,7 @@ fn ice_body(i: Thick, shown: vec4<f32>, medium: vec4<f32>, mark: vec2<f32>, x: v
     var mirrored_light = mix(around * 0.4, sky_mirror(r, 0.05), open * open);
     if shine > 0.03 && far < 160. {
         // 几乎贴着面看时，一个像素里挤着好几格的倒影，找到的只是碎片。
-        let echo = echo_in(i.near + i.normal * 0.02, r, 1., ICE_STEPS);
+        let echo = echo_in(i.near + i.normal * 0.02, r, 1., ICE_STEPS, 0.);
         mirrored_light = mix(mirrored_light, echo.color, echo.seen * smoothstep(0.03, 0.09, c));
     }
 
