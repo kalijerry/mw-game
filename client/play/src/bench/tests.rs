@@ -2,7 +2,6 @@
 
 use super::*;
 use crate::bench::stats::HostInfo;
-use std::time::Duration;
 
 #[test]
 fn percentile_uses_ascending_rank_and_keeps_slow_samples() {
@@ -123,29 +122,4 @@ fn parse_args_handles_standard_flags() {
         Some(std::path::Path::new("a.json"))
     );
     assert_eq!(cfg.out_md.as_deref(), Some(std::path::Path::new("a.md")));
-}
-
-#[test]
-fn short_headless_run_keeps_zero_defects() {
-    let cfg = StreamConfig {
-        radius_h: 2,
-        radius_v: 1,
-        threads: 2,
-        max_generating: 8,
-        lod: Vec::new(),
-        ..StreamConfig::default()
-    };
-    let sample = run_explore(2026, &cfg, 1, false, Duration::from_secs(30)).unwrap();
-    assert_eq!(sample.steps, 60);
-    assert_eq!(
-        sample.clip_through_events, 0,
-        "clip detected: {:?}",
-        sample.first_clip_detail
-    );
-    assert_eq!(
-        sample.rollback_count, 0,
-        "rollback detected: {:?}",
-        sample.first_rollback_detail
-    );
-    assert!(sample.wait_loaded_us.count > 0);
 }
