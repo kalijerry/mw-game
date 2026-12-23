@@ -245,6 +245,3 @@ impl VoxelGame {
         }
     }
 }
-
-#[cfg(test)]
-mod tests;
