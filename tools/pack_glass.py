@@ -20,18 +20,26 @@ def _ramp(color):
 
 
 def _glass(ramp, size=TILE):
-    """A frame, two glints and a faint body in the colour of the dye."""
+    """Crisp 1px light-tinted frame, subtle inner corners, and delicate diagonal glints."""
     if size > TILE:
         return _fine_glass(ramp, size)
     img = new_tile()
-    img.paste((*ramp[2][:3], BODY), (0, 0, TILE, TILE))
+    img.paste((*ramp[2][:3], BODY), (1, 1, TILE - 1, TILE - 1))
     for i in range(TILE):
-        for p in ((i, 0), (i, 15), (0, i), (15, i)):
-            img.putpixel(p, ramp[2])
-    for k in range(3, 9):
-        img.putpixel((k, k - 1), ramp[4])
-    for k in range(10, 13):
-        img.putpixel((k, k - 4), ramp[3])
+        img.putpixel((i, 0), ramp[3] if i < 15 else ramp[2])
+        img.putpixel((0, i), ramp[3] if i < 15 else ramp[2])
+        if i > 0:
+            img.putpixel((i, 15), ramp[1] if i > 1 else ramp[2])
+            img.putpixel((15, i), ramp[1] if i > 1 else ramp[2])
+    # Subtle inner corner accents
+    for p in ((1, 1), (14, 1), (1, 14)):
+        img.putpixel(p, (*ramp[3][:3], min(255, BODY + 58)))
+    img.putpixel((14, 14), (*ramp[1][:3], min(255, BODY + 58)))
+    # Delicate diagonal pixel glints
+    for x, y in ((3, 4), (4, 3), (3, 6), (4, 5), (5, 4)):
+        img.putpixel((x, y), ramp[4])
+    for x, y in ((11, 12), (12, 11)):
+        img.putpixel((x, y), (*ramp[4][:3], 210))
     return img
 
 
