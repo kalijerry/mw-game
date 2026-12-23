@@ -1,10 +1,16 @@
-//! 规则卡片编辑器的画法。
+//! 规则卡片编辑器的精密工控绘制：白/黑名单与全部/任一分段开关、放行计数徽章。
 
 use super::{live, select, Editor, ListScreen};
-use crate::draw::{Align, DrawList, Rect};
+use crate::console_frame::{
+    draw_console_button, draw_console_card, draw_console_panel, draw_icon_badge,
+};
+use crate::draw::{Align, DrawList, FontStyle, IconKind, Rect};
 use crate::i18n::{tr, tr_args};
 use crate::theme::*;
-use crate::widgets::{button, draw_focus_ring, grid_rects, panel, slot, text_field};
+use crate::tokens::FONT_CAPTION;
+use crate::widgets::{
+    draw_focus_ring, draw_segmented, grid_rects, slot, text_field, ButtonVariant, SegmentedState,
+};
 use mw_filter::{Cond, Join, Mode, Rule};
 use mw_items::{ItemId, ItemRegistry, ItemStack};
 
@@ -59,22 +65,27 @@ impl ListScreen {
         reg: &ItemRegistry,
         out: &mut DrawList,
     ) {
+        let tokens = out.look.tokens();
         let l = self.layout(editor);
         let hover = |r: Rect| r.contains(self.pointer.0, self.pointer.1);
         let label = &self.rows[editor.row].label;
-        panel(out, l.panel, &tr_args("ui.rule.title", &[("row", label)]));
-        button(
+        draw_console_panel(
             out,
-            l.mode,
-            &mode_name(editor.rule.mode),
-            hover(l.mode),
-            true,
+            l.panel,
+            &tr_args("ui.rule.title", &[("row", label)]),
+            Some(tokens.func_logistics.fg),
         );
-        let join = tr(match editor.rule.join {
-            Join::All => "ui.rule.all",
-            Join::Any => "ui.rule.any",
-        });
-        button(out, l.join, &join, hover(l.join), true);
+
+        let w_txt = tr("ui.rule.white");
+        let b_txt = tr("ui.rule.black");
+        let mode_state = SegmentedState::new(usize::from(editor.rule.mode == Mode::Black));
+        draw_segmented(out, l.mode, &[&w_txt, &b_txt], &mode_state, false);
+
+        let all_txt = tr("ui.rule.all");
+        let any_txt = tr("ui.rule.any");
+        let join_state = SegmentedState::new(usize::from(editor.rule.join == Join::Any));
+        draw_segmented(out, l.join, &[&all_txt, &any_txt], &join_state, false);
+
         for (i, ([not, field, value, del], card)) in
             l.cards.iter().zip(&editor.rule.cards).enumerate()
         {
@@ -84,49 +95,92 @@ impl ListScreen {
                 "ui.rule.yes"
             });
             let (name, text) = describe(&card.cond, reg);
-            button(out, *not, &yes, hover(*not), true);
-            button(out, *field, &name, hover(*field), true);
+            draw_console_button(
+                out,
+                *not,
+                &yes,
+                if card.not {
+                    ButtonVariant::Danger
+                } else {
+                    ButtonVariant::Secondary
+                },
+                None,
+                hover(*not),
+                true,
+            );
+            draw_console_button(
+                out,
+                *field,
+                &name,
+                ButtonVariant::Secondary,
+                None,
+                hover(*field),
+                true,
+            );
             if !matches!(card.cond, Cond::Food | Cond::Tool) {
                 let on = editor.focus == Some(i);
                 if matches!(card.cond, Cond::Name(_) | Cond::Key(_)) {
                     let hint = tr("ui.rule.type");
                     text_field(out, *value, &text, &hint, on, hover(*value));
                 } else {
-                    out.fill(*value, if hover(*value) { SLOT_HOVER } else { SLOT });
-                    out.frame(*value, PANEL_EDGE, 1.0);
+                    draw_console_card(out, *value, on.then_some(tokens.border_focus));
                     if on {
                         draw_focus_ring(out, *value);
                     }
                     let (shown, color) = match (&card.cond, text.is_empty()) {
-                        (Cond::Item(_), true) => (tr("ui.rule.pick"), TEXT_DIM),
-                        (_, true) if !on => (tr("ui.rule.type"), TEXT_DIM),
-                        _ => (text, TEXT),
+                        (Cond::Item(_), true) => (tr("ui.rule.pick"), tokens.text_secondary),
+                        (_, true) if !on => (tr("ui.rule.type"), tokens.text_secondary),
+                        _ => (text, tokens.text_primary),
                     };
-                    let (x, y) = (value.x + 6.0, value.y + 4.0);
-                    out.text(x, y, shown, TEXT_SIZE, color, Align::Left);
+                    out.styled_text(
+                        value.x + 6.0,
+                        value.y + 4.0,
+                        shown,
+                        FONT_CAPTION,
+                        FontStyle::Regular,
+                        Some((value.w - 10.0).max(20.0)),
+                        color,
+                        Align::Left,
+                    );
                 }
             }
-            button(out, *del, "×", hover(*del), true);
+            draw_console_button(
+                out,
+                *del,
+                "×",
+                ButtonVariant::Ghost,
+                None,
+                hover(*del),
+                true,
+            );
         }
-        button(out, l.add, &tr("ui.rule.add"), hover(l.add), true);
+        draw_console_button(
+            out,
+            l.add,
+            &tr("ui.rule.add"),
+            ButtonVariant::Secondary,
+            Some(IconKind::Plus),
+            hover(l.add),
+            true,
+        );
         self.draw_preview(editor, reg, out, (l.panel.x + PAD, l.preview_y));
         for (r, &id) in l.candidates.iter().zip(&self.candidates) {
             slot(out, reg, *r, Some(ItemStack::new(id, 1)), hover(*r), false);
         }
         let [ok, code, remove, back] = l.buttons;
-        for (r, key) in [
-            (ok, "ui.rule.ok"),
-            (code, "ui.rule.code"),
-            (remove, "ui.rule.remove"),
-            (back, "ui.rule.back"),
+        for (r, key, variant) in [
+            (ok, "ui.rule.ok", ButtonVariant::Primary),
+            (code, "ui.rule.code", ButtonVariant::Secondary),
+            (remove, "ui.rule.remove", ButtonVariant::Danger),
+            (back, "ui.rule.back", ButtonVariant::Ghost),
         ] {
             if r.w > 0.0 {
-                button(out, r, &tr(key), hover(r), true);
+                draw_console_button(out, r, &tr(key), variant, None, hover(r), true);
             }
         }
     }
 
-    /// 放行种数和头几种放行的物品。
+    /// 放行种数徽章与首批放行物品预览行。
     fn draw_preview(
         &self,
         editor: &Editor,
@@ -134,9 +188,18 @@ impl ListScreen {
         out: &mut DrawList,
         (x, y): (f32, f32),
     ) {
+        let tokens = out.look.tokens();
         let Some(rule) = live(&editor.rule) else {
-            let text = tr("ui.rule.empty");
-            out.text(x, y, text, TEXT_SIZE, TEXT_DIM, Align::Left);
+            out.styled_text(
+                x,
+                y,
+                tr("ui.rule.empty"),
+                FONT_CAPTION,
+                FontStyle::Regular,
+                None,
+                tokens.text_secondary,
+                Align::Left,
+            );
             return;
         };
         let mut cache = editor.preview.borrow_mut();
@@ -147,8 +210,20 @@ impl ListScreen {
         let Some((_, ids)) = cache.as_ref() else {
             return;
         };
-        out.text(x, y, passes(ids.len()), TEXT_SIZE, TEXT, Align::Left);
-        let cells = grid_rects(x, y + 16.0, super::super::COLS, 1);
+        let sem = if ids.is_empty() {
+            tokens.func_power
+        } else {
+            tokens.func_logistics
+        };
+        draw_icon_badge(
+            out,
+            Rect::new(x, y - 2.0, 152.0, 16.0),
+            Some(IconKind::Logistics),
+            &passes(ids.len()),
+            sem,
+            true,
+        );
+        let cells = grid_rects(x, y + 18.0, super::super::COLS, 1);
         for (r, &id) in cells.into_iter().zip(ids) {
             let stack = Some(ItemStack::new(ItemId(id), 1));
             let hover = r.contains(self.pointer.0, self.pointer.1);

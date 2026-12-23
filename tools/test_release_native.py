@@ -21,7 +21,11 @@ case "${PWD##*/}" in
         [[ "$*" != *mw-agent* ]] || name=mw-agent
         ;;
     network) name=mw-network; dst=target ;;
-    *) name=mw-mcp; dst=network/target ;;
+    *)
+        dst=network/target
+        name=mw-mcp
+        [[ "$*" != *mw-relayd* ]] || name=mw-relayd
+        ;;
 esac
 if [[ "$RUNNER_OS" == Windows ]]; then name+=.exe; fi
 if [[ "${MW_WIN_CROSS:-}" == 1 ]]; then dst+=/x86_64-pc-windows-gnu; name+=.exe; fi
@@ -71,7 +75,7 @@ class NativeRelease(unittest.TestCase):
         self.assertEqual(result.returncode, expect, result.stderr)
 
     def test_isolation_and_linux_archive(self):
-        for step in ["test", "client", "inspector", "agent", "server", "mcp"]:
+        for step in ["test", "client", "inspector", "agent", "server", "mcp", "relay"]:
             self.execute("native", step)
         calls = (self.root / "commands").read_text()
         self.assertIn("fmt --all -- --check", calls)
@@ -80,6 +84,7 @@ class NativeRelease(unittest.TestCase):
         self.assertIn("client -Cprofile-use=client.data build --release --locked", calls)
         self.assertIn("network -Cprofile-use=server.data build --release --locked", calls)
         self.assertIn("none build --release --locked -p mw-mcp --target-dir network/target", calls)
+        self.assertIn("none build --release --locked -p mw-relayd --target-dir network/target", calls)
         self.env.update(x.split("=", 1) for x in (self.root / "env").read_text().splitlines())
         for f in ["assets/fonts/font", "assets/packs/default/index", "assets/packs/modern/pack.json",
                   "docs/guides/devtools.md", "README.txt", "THIRD_PARTY_LICENSES.txt"]:
@@ -87,14 +92,15 @@ class NativeRelease(unittest.TestCase):
             (self.root / f).write_text("fixture")
         self.execute("package", "bundle", "README.txt", "build test")
         with tarfile.open(self.root / "bundle.tar.gz") as archive:
-            for name in ["mw-game", "mw-network", "mw-mcp", "mw-inspector", "mw-agent"]:
+            for name in ["mw-game", "mw-network", "mw-mcp", "mw-relayd", "mw-inspector", "mw-agent"]:
                 self.assertTrue(archive.getmember(f"bundle/{name}").mode & 0o111)
             self.assertEqual(archive.extractfile("bundle/BUILD.txt").read(), b"build test\n")
             for name in ["assets/fonts/font", "assets/packs/default/index", "assets/packs/modern/pack.json",
                          "README.txt", "开发者工具说明.md", "第三方许可证.txt"]:
                 self.assertIn(f"bundle/{name}", archive.getnames())
         with tarfile.open(self.root / "mw-server-bundle.tar.gz") as archive:
-            self.assertTrue(archive.getmember("mw-server-bundle/mw-server").mode & 0o111)
+            for name in ["mw-server", "mw-relayd"]:
+                self.assertTrue(archive.getmember(f"mw-server-bundle/{name}").mode & 0o111)
             for name in ["开服说明.txt", "第三方许可证.txt", "BUILD.txt"]:
                 self.assertIn(f"mw-server-bundle/{name}", archive.getnames())
 
@@ -126,7 +132,7 @@ class NativeRelease(unittest.TestCase):
         self.execute("package", "bundle", "README.txt", "build test")
 
     def test_assemble_requires_each_binary_once(self):
-        for job, names in [("client", ["mw-game"]), ("server", ["mw-network", "mw-mcp"]),
+        for job, names in [("client", ["mw-game"]), ("server", ["mw-network", "mw-mcp", "mw-relayd"]),
                            ("inspector", ["mw-inspector"])]:
             (self.root / "parts" / job).mkdir(parents=True)
             for name in names:
@@ -134,7 +140,8 @@ class NativeRelease(unittest.TestCase):
         self.execute("assemble", "parts")
         self.assertEqual((self.root / "env").read_text().splitlines(), [
             "EXE=parts/client/mw-game", "SRV=parts/server/mw-network",
-            "MCP=parts/server/mw-mcp", "INSPECTOR=parts/inspector/mw-inspector"])
+            "MCP=parts/server/mw-mcp", "INSPECTOR=parts/inspector/mw-inspector",
+            "RELAY=parts/server/mw-relayd"])
         (self.root / "parts/server/mw-mcp").unlink()
         self.execute("assemble", "parts", expect=1)
 
@@ -159,9 +166,9 @@ class NativeRelease(unittest.TestCase):
 
     def test_executable_suffix(self):
         self.env["RUNNER_OS"] = "Windows"
-        for step in ["client", "server", "mcp"]:
+        for step in ["client", "server", "mcp", "relay"]:
             self.execute("native", step)
         self.assertEqual((self.root / "env").read_text().splitlines(), [
             "EXE=client/target/release/mw-game.exe", "SRV=network/target/release/mw-network.exe",
-            "MCP=network/target/release/mw-mcp.exe",
+            "MCP=network/target/release/mw-mcp.exe", "RELAY=network/target/release/mw-relayd.exe",
         ])

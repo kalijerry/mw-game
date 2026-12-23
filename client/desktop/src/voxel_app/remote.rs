@@ -2,9 +2,11 @@
 
 mod login;
 mod poll;
+mod room;
 mod vehicles;
 
 pub(super) use login::{enter, last_login, server_modes};
+pub(crate) use room::DirectTunnel;
 
 use super::{gamepad, pacing, shell::Shell, wire::Wire, Play};
 use crate::overlay::{NetAction, NetHudState, Overlay};
@@ -24,6 +26,7 @@ impl Play {
     pub(super) fn open_remote(
         mut shell: Shell,
         mut cfg: RemoteConfig,
+        tunnel: Option<DirectTunnel>,
         tier: mw_graphics::voxel::pack::Tier,
     ) -> Result<Self, (Shell, String)> {
         let settings = crate::storage::load_settings().0;
@@ -124,6 +127,8 @@ impl Play {
             pad_ui: Vec::new(),
             net: Some(session),
             host: None,
+            lan: Default::default(),
+            _relay_tunnel: tunnel,
             entry_commands: Vec::new(),
             peers: Default::default(),
             last_loaded_sync: now - LOADED_SYNC_INTERVAL,

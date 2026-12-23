@@ -113,13 +113,13 @@ jobs:
       matrix:
         include:
           - { id: windows-x64-client, os: "${{ inputs.windows_cross && 'ubuntu-24.04' || 'windows-2025' }}", parts: client, cross: "${{ inputs.windows_cross && 'yes' || 'no' }}" }
-          - { id: windows-x64-server, os: "${{ inputs.windows_cross && 'ubuntu-24.04' || 'windows-2025' }}", parts: server mcp, cross: "${{ inputs.windows_cross && 'yes' || 'no' }}" }
+          - { id: windows-x64-server, os: "${{ inputs.windows_cross && 'ubuntu-24.04' || 'windows-2025' }}", parts: server mcp relay, cross: "${{ inputs.windows_cross && 'yes' || 'no' }}" }
           - { id: windows-x64-inspector, os: "${{ inputs.windows_cross && 'ubuntu-24.04' || 'windows-2025' }}", parts: inspector, cross: "${{ inputs.windows_cross && 'yes' || 'no' }}" }
           - { id: linux-x64-client, os: ubuntu-24.04, parts: client }
-          - { id: linux-x64-server, os: ubuntu-24.04, parts: server mcp }
+          - { id: linux-x64-server, os: ubuntu-24.04, parts: server mcp relay }
           - { id: linux-x64-inspector, os: ubuntu-24.04, parts: inspector }
           - { id: macos-arm64-client, os: macos-15, parts: client }
-          - { id: macos-arm64-server, os: macos-15, parts: server mcp }
+          - { id: macos-arm64-server, os: macos-15, parts: server mcp relay }
           - { id: macos-arm64-inspector, os: macos-15, parts: inspector }
     runs-on: ${{ matrix.os }}
     timeout-minutes: 60

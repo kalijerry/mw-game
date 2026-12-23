@@ -77,6 +77,7 @@ pub struct Ui {
     pub(crate) flow: Option<Box<crate::flow_view::FlowView>>,
     /// 实验版给的实验项，暂停菜单据此显示实验页。
     pub(crate) lab: Vec<crate::menu::LabRow>,
+    pub(crate) lan: Option<crate::menu::LanStatus>,
     pub(crate) touch: bool,
     pub(crate) scale: f32,
     /// 当前局饮食营养平衡视图快照（创造模式为 `None`）。
@@ -90,6 +91,17 @@ impl Ui {
             menu.lab = rows.clone();
         }
         self.lab = rows;
+    }
+
+    /// 换上局域网开放状态；暂停菜单开着时当场更新。`None` 表示这个世界不能开放。
+    pub fn set_lan(&mut self, status: Option<crate::menu::LanStatus>) {
+        if self.lan == status {
+            return;
+        }
+        if let Screen::Menu(menu) = &mut self.screen {
+            menu.set_lan(status.clone());
+        }
+        self.lan = status;
     }
 
     /// 换上这一帧的准星信息卡；`None` 表示没有可显示的目标。
@@ -128,6 +140,7 @@ impl Ui {
             overlay_hidden: false,
             flow: None,
             lab: Vec::new(),
+            lan: None,
             touch: false,
             scale: 1.0,
             diet: None,
@@ -153,7 +166,9 @@ impl Ui {
 
     /// 暂停菜单打开时游戏时间应暂停（单人）。
     pub fn pauses_game(&self) -> bool {
-        matches!(self.screen, Screen::Menu(_))
+        // 开放给局域网时世界不能因为房主开菜单就停住。
+        let shared = self.lan.as_ref().is_some_and(|l| l.is_open());
+        matches!(self.screen, Screen::Menu(_)) && !shared
     }
 
     /// 直接关闭当前界面，回到只有快捷栏的状态。
@@ -182,7 +197,9 @@ impl Ui {
     /// `capacity` 是玩家背包的格数，机器窗口按它排主背包的行数。
     pub fn open_machine(&mut self, machine: &dyn MachineModel, capacity: usize) {
         self.dock.window.close();
-        self.screen = Screen::Machine(Box::new(MachineScreen::new(self.size, machine, capacity)));
+        let mut screen = MachineScreen::new(self.size, machine, capacity);
+        screen.set_reduced_motion(self.settings.accessibility.reduces_motion());
+        self.screen = Screen::Machine(Box::new(screen));
     }
 
     /// `machine` 仅在机器界面打开时使用。
@@ -199,7 +216,10 @@ impl Ui {
             Screen::Inventory(s) => s.event(&legacy, data, player),
             Screen::Creative(s) => s.event(&legacy, data, player),
             Screen::Machine(s) => match machine {
-                Some(m) => s.event(&legacy, data, player, m),
+                Some(m) => {
+                    s.set_reduced_motion(self.settings.accessibility.reduces_motion());
+                    s.event(&legacy, data, player, m)
+                }
                 None => vec![UiAction::Closed],
             },
             Screen::Recipes(s) => {
@@ -219,9 +239,9 @@ impl Ui {
                 Some((Key::Escape, _)) => vec![UiAction::Closed],
                 _ => Vec::new(),
             },
-            Screen::List(s) => s.event(&legacy),
-            Screen::Form(s) => s.event(&legacy),
-            Screen::Route(s) => s.event(&legacy),
+            Screen::List(s) => s.event_with(&legacy, data.items),
+            Screen::Form(s) => s.event_with(&legacy, data.items),
+            Screen::Route(s) => s.event_with(&legacy, data.items),
             Screen::Frequency(s) => s.event(&legacy, data.items, player),
             Screen::Tank(s) => s.event(&legacy),
             Screen::Site(s) => s.event(&legacy),

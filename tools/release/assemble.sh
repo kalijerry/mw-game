@@ -4,7 +4,7 @@ set -euo pipefail
 in="${1:?缺少下载目录}"
 exe=""
 [[ "$RUNNER_OS" != Windows ]] || exe=".exe"
-for pair in EXE:mw-game SRV:mw-network MCP:mw-mcp INSPECTOR:mw-inspector; do
+for pair in EXE:mw-game SRV:mw-network MCP:mw-mcp INSPECTOR:mw-inspector RELAY:mw-relayd; do
     name="${pair#*:}$exe"
     found=()
     for file in "$in"/*/"$name"; do

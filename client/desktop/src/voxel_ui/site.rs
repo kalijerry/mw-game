@@ -44,9 +44,8 @@ pub(super) const ONE_CLICK: &str = "megabuild";
 pub(super) const WITH_HALL: &str = "megabuild_hall";
 
 impl OpenSite {
-    /// 只带按钮的清单页，`keys` 是各按钮的键。
     pub(super) fn buttons(pos: BlockPos, keys: impl IntoIterator<Item = String>) -> Self {
-        let action = |key: String| mw_play::SiteAction {
+        let act = |key: String| mw_play::SiteAction {
             key: key.into(),
             target: "".into(),
             op: "".into(),
@@ -54,11 +53,10 @@ impl OpenSite {
         };
         Self {
             pos,
-            actions: keys.into_iter().map(action).collect(),
+            actions: keys.into_iter().map(act).collect(),
             remote: false,
             gaps: Vec::new(),
             hidden: false,
-            // 清单不是站点页面，不重读，免得被同一格的站点页面顶掉。
             refresh: f32::INFINITY,
         }
     }
@@ -126,7 +124,7 @@ impl VoxelUi {
         page: &SitePage,
         remote: bool,
     ) {
-        let rows = page
+        let rows: Vec<_> = page
             .rows
             .iter()
             .map(|(key, value)| {
@@ -177,11 +175,14 @@ impl VoxelUi {
             "piece" | "part" => super::title::title(game, pos),
             kind => tr(&format!("ui.site.title.{kind}")),
         };
-        self.ui.ui.open_site(title, rows, buttons);
+        self.ui.ui.open_site(title, rows.clone(), buttons);
         let cells = page.actions.iter().filter(|a| cell_face(&a.key).is_some());
+        let tones: Vec<_> = page.rows.iter().map(|(_, v)| tone(v)).collect();
+        self.ui.ui.mark_site_rows(tones.clone());
+        let acts = &self.site_at.as_ref().unwrap().actions;
+        let view = super::site_view::build_view(page, &rows, &tones, acts, self.ui.items());
+        self.ui.ui.set_site_view(view);
         self.ui.ui.set_site_grid(cells.count());
-        let tones = page.rows.iter().map(|(_, value)| tone(value)).collect();
-        self.ui.ui.mark_site_rows(tones);
     }
 
     /// 开着的页面上键为 `key` 的按钮是第几个。
@@ -200,8 +201,7 @@ impl VoxelUi {
         } = self.site_at.clone()?;
         let action = actions.get(index)?;
         if action.key == ONE_CLICK || action.key == WITH_HALL {
-            let hall = action.key == WITH_HALL;
-            return self.press_build(game, pos, hall);
+            return self.press_build(game, pos, action.key == WITH_HALL);
         }
         if let Some(id) = mw_play::parse_print(&action.key) {
             self.open_print(game, pos, id);

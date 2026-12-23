@@ -1,5 +1,7 @@
 //! 体素界面的窗口测试。
 
+#[cfg(feature = "farm")]
+mod basket;
 #[cfg(feature = "factory")]
 mod covers;
 mod enchant;
@@ -8,6 +10,8 @@ mod frequency;
 #[cfg(feature = "factory")]
 mod open;
 mod pause;
+#[cfg(feature = "factory")]
+mod site;
 #[cfg(feature = "factory")]
 mod sorter;
 #[cfg(feature = "factory")]

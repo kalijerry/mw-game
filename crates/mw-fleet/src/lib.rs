@@ -73,7 +73,8 @@ pub use seen::{
 pub use telemetry::TelemetryView;
 // 宿主接线要用到的上下游类型。
 pub use mw_physics::{
-    DimensionId, FrameSample, GravitySample, PhysicsError, UniformGravity, FIXED_DT, PHYSICS_HZ,
+    AtmosphereProfile, DimensionId, FrameSample, GravitySample, MediumField, MediumSample,
+    MediumTable, PhysicsError, UniformGravity, UniformMedium, FIXED_DT, PHYSICS_HZ,
 };
 pub use mw_space_store::{Moved, Place, SpaceKey, Spaces};
 pub use mw_vehicle::{

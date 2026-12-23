@@ -14,6 +14,7 @@ use crate::fleet::{Fleet, RATE};
 use crate::ground::loaded;
 use crate::helm::coarse;
 use crate::region::{Region, REACH};
+use crate::regions::RegionEnv;
 use clock::Clock;
 use ghost::{Gap, Ghost};
 use mw_motion::Pose;
@@ -67,6 +68,7 @@ pub(crate) struct Lead {
     pub key: SpaceKey,
     /// 只有自己和旁边几辆，都在一片区域里。
     region: Region,
+    env: RegionEnv,
     clock: Clock,
     /// 每一步的按键，步号从小到大。
     past: VecDeque<Moment>,
@@ -86,15 +88,18 @@ pub(crate) struct Lead {
 }
 
 impl Lead {
-    pub fn new(key: SpaceKey, tune: Tune, step: u64) -> Self {
+    pub fn new(key: SpaceKey, tune: Tune, step: u64, env: RegionEnv) -> Self {
         let tune = Tune {
             break_craft: false,
             break_ground: false,
             ..tune
         };
+        let mut region = Region::new(1.0 / RATE as f32, tune);
+        env.apply(&mut region);
         Self {
             key,
-            region: Region::new(1.0 / RATE as f32, tune),
+            region,
+            env,
             clock: Clock::new(step as f64 + GUESS),
             past: VecDeque::new(),
             heard: 0,

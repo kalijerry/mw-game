@@ -117,6 +117,8 @@ pub(crate) struct Play {
     peers: players::Peers,
     pub(crate) net: Option<mw_net::NetSession>,
     host: Option<mw_local_host::LocalHost>,
+    lan: hosting::LanState,
+    _relay_tunnel: Option<remote::DirectTunnel>,
     /// 进场后要发给服务端的指令，发完即空。
     entry_commands: Vec<String>,
     remote_inv: remote_inv::RemoteInv,

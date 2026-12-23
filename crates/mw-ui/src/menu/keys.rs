@@ -14,9 +14,13 @@ impl Menu {
         self.page == Page::Keys && self.keys.listening.is_some()
     }
 
-    /// 按键页的搜索框正在接收文字。
+    /// 按键页的搜索框或局域网页的输入框正在接收文字。
     pub fn typing(&self) -> bool {
-        self.page == Page::Keys && self.keys.typing()
+        match self.page {
+            Page::Keys => self.keys.typing(),
+            Page::Lan => self.lan.as_ref().is_some_and(|l| l.typing()),
+            _ => false,
+        }
     }
 
     /// 把键名（`KeyE`、`Ctrl+KeyG` 这类）绑给正在等待的动作。
