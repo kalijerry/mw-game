@@ -1,5 +1,6 @@
 //! 生存方块和物品。加用例只改这个目录。
 mod admin;
+mod bed_notice;
 mod buckets;
 mod build_area;
 mod build_flat;
@@ -69,5 +70,7 @@ mod support;
 mod teleport;
 mod throws;
 mod time_freeze;
+mod time_set_machines;
 mod tools;
 mod torches;
+mod void_death;

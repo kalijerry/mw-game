@@ -3,6 +3,7 @@ use super::flower_kit::{fill_box, row};
 use crate::kit::{fill, run_ms};
 use crate::{world, World};
 use mw_net_glue::Stepper;
+use mw_player::{CellVec, Hit};
 use mw_world::{BlockPos, BlockRegistry};
 
 const SOIL: [(i32, i32); 4] = [(-2, 0), (-3, 1), (2, 2), (4, -4)];
@@ -56,4 +57,26 @@ fn powered_planter_sows_empty_farmland() {
     run_ms(b, 8000);
     let again = b.at(2, Y, 2);
     assert_eq!(name(b, again), "base:crop_wheat_s1");
+}
+
+#[test]
+fn a_planted_crop_shows_its_nutrient_and_name() {
+    let mut w = sown();
+    let b = &mut w.bench;
+    // 农田认领了这株：准星能看到养分和作物名。
+    let crop = b.at(-2, Y, 0);
+    assert_eq!(name(b, crop), "base:crop_wheat_s1");
+    let hit = Hit {
+        cell: CellVec::new(crop.x, crop.y, crop.z),
+        normal: CellVec::Y,
+        distance: 2.0,
+    };
+    // 和桌面端一样：看一眼记下要问的格子，问服务端，装回来再画卡片。
+    b.game.look_info(Some(hit), true).unwrap();
+    assert_eq!(b.game.take_looked_machine(), Some(crop));
+    let data = b.machine(crop).unwrap();
+    b.game.install_looked_machine(crop, data.as_deref());
+    let lines = b.game.look_info(Some(hit), true).unwrap().lines;
+    assert!(lines.iter().any(|l| l.contains("养分")), "{lines:?}");
+    assert!(lines.iter().any(|l| l.contains("小麦")), "{lines:?}");
 }
