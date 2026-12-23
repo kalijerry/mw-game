@@ -49,3 +49,28 @@
 | base:body_frame | 白车身段 | — | 焊好、还没上漆的一段车身 | circuits |
 | base:body_wet | 湿漆车身段 | — | 刚喷好漆、等着烘干的一段车身 | circuits |
 | base:body_painted | 漆面车身段 | — | 烘干好、可以总装的一段车身 | circuits |
+
+## 19 电路板与贴片厂
+
+电气时代的厂。铜箔和树脂板进，控制板和主板出；铜箔正路来自铜厂，压延机是慢速替代。
+
+| 键 | 名称 | 档 | 作用 | 来源 |
+| --- | --- | --- | --- | --- |
+| base:plant_terminal_pcb | 电路板厂终端 | — | 围合厂房的终端，洁净和排风达标就开工 | circuits |
+| base:pcb_foil_mill_t4 | 铜箔压延机 | t4 | 厂房内设备，铜板慢慢压成铜箔，没有铜厂时用 | circuits |
+| base:pcb_press_t4 | 层压机 | t4 | 厂房内设备，铜箔和树脂板热压成覆铜基板 | circuits |
+| base:pcb_drill_t4 | 数控钻床 | t4 | 厂房内设备，给基板成排钻孔 | circuits |
+| base:pcb_etcher_t4 | 蚀刻线 | t4 | 厂房内设备，硫液蚀掉多余的铜，留下线路 | circuits |
+| base:pcb_printer_t4 | 丝印机 | t4 | 厂房内设备，刷上阻焊层 | circuits |
+| base:pcb_mounter_t4 | 贴片机 | t4 | 厂房内设备，把元件贴到板上 | circuits |
+| base:pcb_reflow_t4 | 回流焊炉 | t4 | 厂房内设备，过炉熔锡焊牢 | circuits |
+| base:pcb_tester_t4 | 光学检测台 | t4 | 厂房内设备，检测合格后出控制板 | circuits |
+| base:pcb_mounter_t5 | 芯片贴装机 | t5 | 厂房内设备，焊好的板翻面贴上成品芯片 | circuits |
+| base:pcb_tester_t5 | 飞针测试台 | t5 | 厂房内设备，通电测试后出主板 | circuits |
+| base:pcb_laminate | 覆铜基板 | — | 压合好、还没加工的板 | circuits |
+| base:pcb_drilled | 钻孔基板 | — | 钻好孔的基板 | circuits |
+| base:pcb_etched | 蚀刻线路板 | — | 蚀出线路的裸板 | circuits |
+| base:pcb_masked | 阻焊线路板 | — | 刷好阻焊层、等着贴片 | circuits |
+| base:pcb_mounted | 贴片线路板 | — | 元件贴好、等着过炉 | circuits |
+| base:pcb_soldered | 焊接线路板 | — | 过完炉的单面板 | circuits |
+| base:pcb_chipped | 芯片主板半成品 | — | 背面贴好芯片、等着测试 | circuits |

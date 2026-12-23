@@ -212,6 +212,11 @@ pub(crate) fn car(game: &mut VoxelGame) -> Result<(), String> {
     running_hall(game, "car-hall", [86, 1, 60])
 }
 
+/// 电路板厂房，备好料正在出控制板。进场站在南墙外的洁净门前，朝北看进去。
+pub(crate) fn pcb(game: &mut VoxelGame) -> Result<(), String> {
+    running_hall(game, "pcb-hall", [30, 1, 30])
+}
+
 /// 搭好一座会运转的样板厂房，让玩家站到 `spot`（相对厂房西北下角）。
 fn running_hall(game: &mut VoxelGame, id: &str, spot: [i32; 3]) -> Result<(), String> {
     let hall = mw_showcase::running_hall::ALL

@@ -15,6 +15,13 @@ electrode_strip | plate violet
 cell_core | coil amber
 green_cell | cell slate
 body_panel | plate slate
+pcb_laminate | plate amber
+pcb_drilled | plate copper
+pcb_etched | plate teal
+pcb_masked | plate wood
+pcb_mounted | plate violet
+pcb_soldered | plate steel
+pcb_chipped | plate glow
 body_frame | plaque slate
 body_wet | plaque water
 body_painted | plaque amber

@@ -33,6 +33,7 @@ mod nuclear_tests;
 mod nuclear_warm;
 mod pack_hall;
 mod pack_shop;
+mod pcb_hall;
 mod pack_yard;
 mod plants;
 mod port_tanks;

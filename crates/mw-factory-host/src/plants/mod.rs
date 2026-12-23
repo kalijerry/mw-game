@@ -8,6 +8,7 @@ mod battery;
 mod car;
 mod nuclear;
 mod pack;
+mod pcb;
 mod refinery;
 mod shared;
 mod silicon;
@@ -25,7 +26,7 @@ pub(crate) use nuclear::REACTOR_HALL;
 pub(crate) use shared::is_plain_shell;
 
 /// 全部工厂。下标就是厂房类型编号。
-const PLANTS: [&Plant; 7] = [
+const PLANTS: [&Plant; 8] = [
     &silicon::PLANT,
     &steel::PLANT,
     &nuclear::PLANT,
@@ -33,6 +34,7 @@ const PLANTS: [&Plant; 7] = [
     &refinery::PLANT,
     &battery::PLANT,
     &car::PLANT,
+    &pcb::PLANT,
 ];
 
 /// 一座工厂。

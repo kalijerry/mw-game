@@ -18,6 +18,15 @@ battery_filler | hull port drop amber
 battery_formation | hull control chip amber
 battery_packer | hull control crane amber
 plant_terminal_car | hull machine chip amber
+plant_terminal_pcb | hull machine chip teal
+pcb_foil_mill | hull control press copper
+pcb_press | hull control press amber
+pcb_drill | hull control press glow
+pcb_etcher | hull port drop copper
+pcb_printer | hull port filter teal
+pcb_mounter | hull control crane teal
+pcb_reflow | hull control flame copper
+pcb_tester | hull machine target teal
 car_press | hull control press teal
 car_welder | hull control crane violet
 car_sprayer | hull port drop teal
