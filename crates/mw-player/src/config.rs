@@ -1,8 +1,22 @@
 //! 全部手感参数。长度单位为方块，时间为秒。
 
 use crate::cruise::CruiseConfig;
-use crate::voxel::Surface;
+use crate::voxel::{Medium, Surface};
 use mw_physics::{MaterialDef, MaterialId, MaterialPairOverride};
+
+/// 一种液体介质的移动手感参数。
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct LiquidFeel {
+    pub speed: f32,
+    pub sprint_speed: f32,
+    pub accel: f32,
+    pub friction: f32,
+    pub vertical_accel: f32,
+    pub up_speed: f32,
+    pub sink_speed: f32,
+    pub exit_speed: f32,
+    pub allow_sprint: bool,
+}
 
 /// 一种地面相对普通地面的手感，三项都是倍率。
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -79,6 +93,14 @@ pub struct PlayerConfig {
     pub swim_up_speed: f32,
     pub sink_speed: f32,
     pub water_exit_speed: f32,
+    /// 熔岩介质的移动手感（约水的 0.4 倍，禁疾跑）。
+    pub lava: LiquidFeel,
+    /// 入水缓冲：入水瞬间下落速度超过阈值时按 `plunge_damp` 衰减并封顶。
+    pub plunge_speed_threshold: f32,
+    pub plunge_damp: f32,
+    pub plunge_max_speed: f32,
+    /// 浅水（液面高度低于半格）行走时的速度倍率。
+    pub shallow_water_speed_scale: f32,
     // 攀爬：爬上与滑下梯子的速度
     pub climb_speed: f32,
     pub climb_accel: f32,
@@ -154,6 +176,21 @@ impl Default for PlayerConfig {
             swim_up_speed: 4.0,
             sink_speed: 1.6,
             water_exit_speed: 8.5,
+            lava: LiquidFeel {
+                speed: 0.96,
+                sprint_speed: 0.96,
+                accel: 3.6,
+                friction: 3.0,
+                vertical_accel: 7.2,
+                up_speed: 1.6,
+                sink_speed: 0.65,
+                exit_speed: 3.6,
+                allow_sprint: false,
+            },
+            plunge_speed_threshold: 8.0,
+            plunge_damp: 0.22,
+            plunge_max_speed: 9.0,
+            shallow_water_speed_scale: 0.7,
             climb_speed: 2.4,
             climb_accel: 30.0,
             fly_speed: 10.9,
@@ -176,6 +213,24 @@ impl Default for PlayerConfig {
 }
 
 impl PlayerConfig {
+    /// 按液体介质返回对应的移动手感参数。
+    pub fn liquid_feel(&self, m: Medium) -> LiquidFeel {
+        if m == Medium::Lava {
+            return self.lava;
+        }
+        LiquidFeel {
+            speed: self.swim_speed,
+            sprint_speed: self.swim_sprint_speed,
+            accel: self.water_accel,
+            friction: self.water_friction,
+            vertical_accel: self.water_vertical_accel,
+            up_speed: self.swim_up_speed,
+            sink_speed: self.sink_speed,
+            exit_speed: self.water_exit_speed,
+            allow_sprint: true,
+        }
+    }
+
     pub fn surface(&self, s: Surface) -> SurfaceFeel {
         match s {
             Surface::Plain => feel(1.0, 1.0, 1.0),
