@@ -1,5 +1,8 @@
-//! 中继一侧的状态：哪个房间端口归哪台开服机器，哪个玩家地址是几号会话。
-use crate::wire::{decode, encode, Message, Refusal};
+//! 中继一侧的状态：哪个房间端口归哪台开服机器，哪个玩家地址是几号会话，以及按房间码撮合打洞。
+use crate::{
+    code::ROOM_CODE_LEN,
+    wire::{encode, Message},
+};
 use aws_lc_rs::{digest, hmac, rand};
 use std::{collections::HashMap, net::SocketAddr};
 
@@ -52,6 +55,7 @@ pub struct Outbound {
 
 struct Room {
     id: [u8; 16],
+    code: [u8; ROOM_CODE_LEN],
     host: SocketAddr,
     seen: u64,
     window: u64,
@@ -159,7 +163,7 @@ impl Relay {
         room.used <= cap
     }
 
-    /// 处理 `socket` 上从 `from` 收到的数据报。
+    /// 处理 `socket` 上从 `from` 收到的数据报，只返回第一条出站包（旧接口兼容）。
     pub fn receive(
         &mut self,
         socket: usize,
@@ -167,12 +171,25 @@ impl Relay {
         data: &[u8],
         now: u64,
     ) -> Option<Outbound> {
+        self.receive_all(socket, from, data, now).into_iter().next()
+    }
+
+    /// 处理 `socket` 上从 `from` 收到的数据报，返回需要发出的全部数据报。
+    pub fn receive_all(
+        &mut self,
+        socket: usize,
+        from: SocketAddr,
+        data: &[u8],
+        now: u64,
+    ) -> Vec<Outbound> {
         if socket == CONTROL {
-            self.host_packet(from, data, now)
+            self.host_or_lookup(from, data, now)
         } else if socket <= self.rooms.len() {
             self.client_packet(socket - 1, from, data, now)
+                .into_iter()
+                .collect()
         } else {
-            None
+            Vec::new()
         }
     }
 
@@ -215,62 +232,8 @@ impl Relay {
             }),
         })
     }
-
-    fn host_packet(&mut self, from: SocketAddr, data: &[u8], now: u64) -> Option<Outbound> {
-        let reply = |message: Message<'_>| Outbound {
-            socket: CONTROL,
-            to: from,
-            data: encode(&message),
-        };
-        match decode(data)? {
-            Message::Hello => Some(reply(Message::Challenge {
-                cookie: self.cookie(from),
-            })),
-            Message::Register { cookie, room, mac } => {
-                if cookie != self.cookie(from) {
-                    return Some(reply(Message::Refused(Refusal::Cookie)));
-                }
-                if !self.key_ok(&cookie, &room, &mac) {
-                    return Some(reply(Message::Refused(Refusal::Key)));
-                }
-                let Some(i) = self.slot(&room) else {
-                    return Some(reply(Message::Refused(Refusal::Full)));
-                };
-                match self.rooms[i].as_mut() {
-                    Some(held) => (held.host, held.seen) = (from, now),
-                    None => {
-                        self.rooms[i] = Some(Room {
-                            id: room,
-                            host: from,
-                            seen: now,
-                            window: now,
-                            used: 0,
-                        })
-                    }
-                }
-                let port = self.config.base_port + i as u16;
-                Some(reply(Message::Registered { port }))
-            }
-            Message::Data { session, payload } => {
-                let entry = self.sessions.get_mut(&session)?;
-                let (room, client) = (entry.room, entry.client);
-                if self.rooms[room].as_ref()?.host != from {
-                    return None;
-                }
-                (entry.seen, entry.answered) = (now, true);
-                if !self.within_rate(room, payload.len(), now) {
-                    return None;
-                }
-                Some(Outbound {
-                    socket: room + 1,
-                    to: client,
-                    data: payload.to_vec(),
-                })
-            }
-            _ => None,
-        }
-    }
 }
 
+mod control;
 #[cfg(test)]
 mod tests;

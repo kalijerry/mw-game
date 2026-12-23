@@ -4,6 +4,7 @@
 //! 所有命令都在主循环线程中通过 `Mailbox::drain` 与非阻塞延迟队列执行，
 //! 合成输入走与真实键鼠相同的事件与绑定路径。
 
+pub mod audio_feed;
 pub mod dispatch;
 pub mod events;
 pub mod ext;
@@ -19,6 +20,7 @@ pub mod scene_state;
 pub mod schema;
 pub mod shot;
 pub mod ui_scan;
+pub mod ui_tree;
 pub mod world;
 
 pub use events::EventLog;

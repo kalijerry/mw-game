@@ -100,6 +100,8 @@ impl VoxelGame {
             notices: Vec::new(),
             chest: None,
             furnace: None,
+            #[cfg(feature = "farm")]
+            basket: None,
             #[cfg(feature = "factory")]
             sorter: None,
             #[cfg(feature = "factory")]

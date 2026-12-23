@@ -17,6 +17,8 @@ mod area_tool;
 #[cfg(feature = "factory")]
 mod arrow_use;
 mod base_state;
+#[cfg(feature = "farm")]
+pub mod basket;
 mod beds;
 pub mod bench;
 mod blocks;
@@ -102,8 +104,6 @@ mod game;
 mod game_budget;
 mod game_edit;
 mod game_edit_finish;
-#[cfg(test)]
-mod game_edit_finish_tests;
 #[cfg(test)]
 mod game_edit_tests;
 mod game_interact;

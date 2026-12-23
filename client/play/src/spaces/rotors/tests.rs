@@ -1,28 +1,40 @@
 use super::*;
 use crate::game::VoxelGame;
+use crate::pack::PackConfig;
 use mw_mod_structure::{gyro_forge_blueprint, star_forge_blueprint};
 use mw_player::Player;
+use mw_scene::voxel::models::Models;
 use mw_space_walk::Rider;
 use mw_world::spectacle::{Spectacle, SpectacleKind};
-use mw_world::Coord;
+use mw_world::{Chunk, ChunkPos, ChunkSource, Coord};
 use std::collections::HashSet;
 use std::sync::OnceLock;
 use std::time::{Duration, Instant};
 
 const FORGE: BlockPos = BlockPos::new(100, 4, -40);
 
+struct Empty;
+impl ChunkSource for Empty {
+    fn generate(&self, _: ChunkPos) -> Chunk {
+        Chunk::default()
+    }
+}
+
+/// 联机客户端装配，不在本机跑规则。
+fn remote() -> VoxelGame {
+    let small = mw_stream::StreamConfig {
+        radius_h: 1,
+        radius_v: 1,
+        threads: 1,
+        ..Default::default()
+    };
+    let (models, packs) = (Models::default(), PackConfig::default());
+    VoxelGame::open_remote(&models, Arc::new(Empty), glam::Vec3::ZERO, small, packs).unwrap()
+}
+
 fn registry() -> Arc<Registry> {
     static SHARED: OnceLock<Arc<Registry>> = OnceLock::new();
-    let open = || {
-        let small = mw_stream::StreamConfig {
-            radius_h: 1,
-            radius_v: 1,
-            threads: 1,
-            ..Default::default()
-        };
-        VoxelGame::open(None, 1, small).unwrap().registry.clone()
-    };
-    SHARED.get_or_init(open).clone()
+    SHARED.get_or_init(|| remote().registry.clone()).clone()
 }
 
 /// 用游戏里实际的姿态转，四个朝向都不能碰到静止的方块。
@@ -82,14 +94,7 @@ fn inner_rings_ride_on_the_outer_ones() {
 /// 联机时天仪的环和炉心都照服务端发来的景象画：停着只转，开着才亮，撤了就没有。
 #[test]
 fn a_remote_gyro_turns_and_glows_as_the_server_says() {
-    let small = mw_stream::StreamConfig {
-        radius_h: 1,
-        radius_v: 1,
-        threads: 1,
-        ..Default::default()
-    };
-    let mut game = VoxelGame::open(None, 1, small).unwrap();
-    game.remote_life = Some(Default::default());
+    let mut game = remote();
     let turning = |game: &mut VoxelGame| {
         game.turn_rotors(5_000);
         let seen = game.dim.spaces.rotors.giants.values();

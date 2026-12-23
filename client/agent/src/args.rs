@@ -4,7 +4,7 @@ use mw_playtest::AgentProfile;
 use std::path::PathBuf;
 
 /// `mw-agent` 启动参数。
-#[derive(Clone, Debug, Default, PartialEq, Eq)]
+#[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Args {
     /// 新建世界的随机种子。
     pub seed: Option<i64>,
@@ -22,10 +22,28 @@ pub struct Args {
     pub port: u16,
     /// JSONL 脚本文件路径；指定后不开探针，逐行执行并打印应答。
     pub script: Option<PathBuf>,
-    /// 试玩运行模式（`authentic` 默认关作弊并启用门禁，`dev` 开启开发命令）。
+    /// 试玩运行模式（默认 `dev` 兼容既有代理工具；传 `authentic` 时关作弊并启用门禁）。
     pub playtest_profile: AgentProfile,
     /// 确定性 JSONL 旁路回放输出路径。
     pub replay_out: Option<PathBuf>,
+}
+
+impl Default for Args {
+    fn default() -> Self {
+        Self {
+            seed: None,
+            trial: None,
+            creative: false,
+            flat: false,
+            classic: false,
+            world: None,
+            port: 0,
+            script: None,
+            // 默认保持 dev 以兼容既有 #2454 MCP 与脚本入口；仅显式 authentic 时收紧门禁。
+            playtest_profile: AgentProfile::Dev,
+            replay_out: None,
+        }
+    }
 }
 
 impl Args {
@@ -145,9 +163,9 @@ mod tests {
     }
 
     #[test]
-    fn defaults_to_authentic_and_accepts_both_forms() {
+    fn defaults_to_dev_and_accepts_both_forms() {
         let def = Args::parse(std::iter::empty::<&str>()).unwrap();
-        assert_eq!(def.playtest_profile, AgentProfile::Authentic);
+        assert_eq!(def.playtest_profile, AgentProfile::Dev);
         assert_eq!(def.replay_out, None);
 
         let eq_form =
@@ -155,8 +173,8 @@ mod tests {
         assert_eq!(eq_form.playtest_profile, AgentProfile::Authentic);
         assert_eq!(eq_form.replay_out, Some(PathBuf::from("/tmp/r.jsonl")));
 
-        let sp_form = Args::parse(["--playtest-profile", "dev"]).unwrap();
-        assert_eq!(sp_form.playtest_profile, AgentProfile::Dev);
+        let sp_form = Args::parse(["--playtest-profile", "authentic"]).unwrap();
+        assert_eq!(sp_form.playtest_profile, AgentProfile::Authentic);
     }
 
     #[test]

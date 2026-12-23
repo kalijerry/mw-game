@@ -2,7 +2,10 @@
 //! 绝不走本地 `Overlay::submit` 分支或产生本地副作用。
 
 use super::Play;
-use mw_chat::{Cheat, Command, EditCmd, Kind, RingOp, Submitted, TimeOp, TpTarget, WaypointOp};
+use mw_chat::{
+    Cheat, Command, Coord as Coordinate, EditCmd, Kind, RingOp, Submitted, TimeOp, TpTarget,
+    WaypointOp,
+};
 use mw_net::{ChatKind, PlayerId, SessionEvent};
 use mw_play::RemoteSculpt;
 use mw_ui::i18n::{tr, tr_args};
@@ -54,9 +57,7 @@ impl Play {
                 }
                 Command::SetBlock { at, block } => {
                     let here = self.game.player().body.pos;
-                    let x = at[0].resolve(here.x.floor()).floor() as i32;
-                    let y = at[1].resolve(here.y.floor()).floor() as i32;
-                    let z = at[2].resolve(here.z.floor()).floor() as i32;
+                    let [x, y, z] = block_at(at, here.to_array());
                     match self.game.find_block(&block) {
                         Ok(id) => {
                             let def = self.game.registry().def(id);
@@ -156,9 +157,8 @@ impl Play {
                 Command::Boxlist { import, name } => {
                     self.overlay.boxlist_command(import, &name, &mut self.game);
                 }
-                Command::Help(_) => {
-                    self.overlay.say(Kind::System, tr("desk.net.cmd_help"));
-                }
+                // 能不能用由服务端裁决，这里全部列出。
+                Command::Help(name) => self.overlay.help(name.as_deref(), true),
                 // 切换类指令在本机定好目标值再发。
                 Command::Fly(want) => {
                     let on = want.unwrap_or(!self.game.flying());
@@ -240,5 +240,25 @@ impl Play {
             }
             ChatKind::System => self.overlay.say(Kind::System, text),
         }
+    }
+}
+
+/// `/setblock` 落在哪一格：相对坐标以脚下的格为基准。
+fn block_at(at: [Coordinate; 3], here: [f64; 3]) -> [Coord; 3] {
+    std::array::from_fn(|k| at[k].resolve(here[k].floor()).floor() as Coord)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn far_block_coordinates_are_sent_as_typed() {
+        let parsed = mw_chat::parse("/setblock 5000000000 ~1 -3000000000 stone");
+        let Ok(Command::SetBlock { at, .. }) = parsed else {
+            panic!("{parsed:?}");
+        };
+        let got = block_at(at, [0.5, 64.0, 0.5]);
+        assert_eq!(got, [5_000_000_000, 65, -3_000_000_000]);
     }
 }

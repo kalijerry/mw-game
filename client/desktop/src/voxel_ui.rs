@@ -2,6 +2,8 @@
 
 use crate::{gameui::GameUi, storage};
 
+#[cfg(feature = "farm")]
+mod basket;
 mod casting;
 mod chest;
 #[cfg(feature = "factory")]
@@ -12,6 +14,8 @@ mod disposal;
 mod enchant;
 mod enchant_preview;
 mod enchant_view;
+#[cfg(feature = "factory")]
+mod external_chrome;
 mod frame;
 #[cfg(feature = "factory")]
 mod frequency;
@@ -42,6 +46,8 @@ mod site_rig;
 mod site_station;
 #[cfg(feature = "factory")]
 mod site_tone;
+#[cfg(feature = "factory")]
+mod site_view;
 #[cfg(feature = "factory")]
 mod sorter;
 #[cfg(feature = "factory")]
@@ -84,6 +90,9 @@ pub struct VoxelUi {
     remote_machine: Option<machine::RemoteMachine>,
     /// 正在显示的箱子窗口对应的位置。
     chest: Option<BlockPos>,
+    /// 正在显示的手提篮窗口对应的快捷栏格号。
+    #[cfg(feature = "farm")]
+    basket: Option<usize>,
     refill: refill::Refill,
     /// 正在显示的底座熔炉窗口对应的位置。
     furnace: Option<BlockPos>,
@@ -158,6 +167,8 @@ impl VoxelUi {
             enchant: None,
             trading: None,
             chest: None,
+            #[cfg(feature = "farm")]
+            basket: None,
             furnace: None,
             #[cfg(feature = "vault")]
             terminal: None,
@@ -210,6 +221,10 @@ impl VoxelUi {
         if let Some(full) = self.run_chest(game, ctx, &mut raw, extra) {
             return full;
         }
+        #[cfg(feature = "farm")]
+        if let Some(full) = self.run_basket(ctx, &mut raw, extra) {
+            return full;
+        }
         #[cfg(feature = "factory")]
         if let Some(full) = self.run_remote_machine(game, ctx, &mut raw, extra) {
             return full;
@@ -255,6 +270,10 @@ impl VoxelUi {
             self.enchant = None;
             self.trading = None;
             self.chest = None;
+            #[cfg(feature = "farm")]
+            {
+                self.basket = None;
+            }
             self.furnace = None;
             #[cfg(feature = "vault")]
             {
