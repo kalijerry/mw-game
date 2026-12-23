@@ -145,6 +145,12 @@ fn block_defs(registry: &Registry) -> Result<Vec<BlockDef>, String> {
     picked.waving = true;
     picked.break_ms = 0;
     defs.push(picked);
+    let mut cut = slots.solid(super::gather::FIBER_GRASS_CUT, TextureLayout::Cube)?;
+    cut.solid = false;
+    cut.opaque = false;
+    cut.waving = true;
+    cut.break_ms = 0;
+    defs.push(cut);
     Ok(defs)
 }
 

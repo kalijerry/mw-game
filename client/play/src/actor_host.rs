@@ -23,6 +23,11 @@ impl<'a> ActorHost<'a> {
         self.state.spawn_kind(kind, pos_mm, residency)
     }
 
+    /// 这个种类的碰撞规格。
+    pub fn spec(&self, kind: Handle) -> Option<mw_runtime::ActorSpec> {
+        self.state.spec(kind)
+    }
+
     /// 生物 `id` 打了人，画面上前扑一下。
     pub fn strike(&mut self, id: u64) {
         self.state.motions.strike(id);

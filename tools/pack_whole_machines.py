@@ -14,7 +14,7 @@ def whole_machines():
     keys = []
     for topic in re.findall(r"crate::(\w+_items)::TOPIC", listed):
         text = (SOURCE / f"{topic}.rs").read_text(encoding="utf-8")
-        table = re.search(r": \[Entry; (\d+)\] = \[(.*?)\n\];", text, re.S)
+        table = re.search(r": \[Entry; (\d+)\] = \[(.*?)\];", text, re.S)
         found = [parts[int(n)] if n else key for key, n in re.findall(r'\(\s*(?:"(\w+)"|PART_KEYS\[(\d+)\]),\s*"', table.group(2))]
         if len(found) != int(table.group(1)):
             raise ValueError(f"{topic}.rs: read {len(found)} of {table.group(1)} machines")

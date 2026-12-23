@@ -10,14 +10,18 @@
 mod shard_adapter;
 mod site;
 mod system;
+pub use mw_structure::gyro_forge_blueprint::{
+    gyro_forge_blueprint, GYRO_FORGE_CORE, GYRO_FORGE_ID,
+};
 /// 按朝向列出蓝图的每一格，照着搭用。
 pub use mw_structure::industry_structures_2::preview;
 pub use mw_structure::power_plants::hall_cells;
+/// 巨构成形后会转的部分。
+pub use mw_structure::rotor::{Rotor, Turning, TURNINGS};
 pub use mw_structure::star_forge_blueprint::{
     star_forge_blueprint, star_forge_parts, Dock, STAR_FORGE_CORE, STAR_FORGE_DOCKS, STAR_FORGE_ID,
 };
 /// 识别结构用的蓝图。
-pub use mw_structure::star_forge_rotors::{Rotor, STAR_FORGE_ROTORS};
 pub use mw_structure::Blueprint;
 pub use mw_structure::Slot;
 pub use mw_structure::{Facing, PlanCell, Shape};

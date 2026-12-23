@@ -76,7 +76,8 @@ impl FactoryState {
         self.vault_towers.apply(factory, seen, events, formed);
         self.resolvers.apply(factory, seen, events, formed);
         self.resolvers.relink(factory);
-        self.catalyst_forges.apply(factory, seen, events, formed);
+        self.catalyst_forges
+            .apply(factory, seen, events, structures.changes(), formed);
         self.catalyst_forges.relink(factory);
         self.star_forges
             .apply(factory, seen, events, structures.controllers(), |pos| {

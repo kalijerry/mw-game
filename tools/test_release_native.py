@@ -24,6 +24,7 @@ case "${PWD##*/}" in
     *) name=mw-mcp; dst=network/target ;;
 esac
 if [[ "$RUNNER_OS" == Windows ]]; then name+=.exe; fi
+if [[ "${MW_WIN_CROSS:-}" == 1 ]]; then dst+=/x86_64-pc-windows-gnu; name+=.exe; fi
 mkdir -p "$dst/release"
 cp "$FAKE" "$dst/release/$name"
 """
@@ -46,7 +47,7 @@ class NativeRelease(unittest.TestCase):
         self.addCleanup(temp.cleanup)
         self.root = root = Path(temp.name)
         (root / "tools/release").mkdir(parents=True)
-        for script in ["native.sh", "assemble.sh", "prune_deps.sh", "package.sh", "server_package.sh", "开服说明.txt"]:
+        for script in ["native.sh", "smoke.sh", "assemble.sh", "prune_deps.sh", "package.sh", "server_package.sh", "开服说明.txt"]:
             shutil.copy(RELEASE / script, root / "tools/release")
         for directory in ["client", "network", "bin"]:
             (root / directory).mkdir()
@@ -146,6 +147,15 @@ class NativeRelease(unittest.TestCase):
         self.execute("prune_deps", "target", "missing")
         left = sorted(str(p.relative_to(release)) for p in release.rglob("*") if p.is_file())
         self.assertEqual(left, [".fingerprint/serde-1/x", "deps/libserde-1.rlib"])
+
+    def test_windows_cross_skips_running_and_rejects_extra_libraries(self):
+        self.env.update(MW_WIN_CROSS="1", CRASH="1")
+        self.script("bin/x86_64-w64-mingw32-objdump", 'echo "DLL Name: ${DLL:-kernel32.dll}"')
+        self.execute("native", "client")
+        self.assertEqual((self.root / "env").read_text(),
+                         "EXE=client/target/x86_64-pc-windows-gnu/release/mw-game.exe\n")
+        self.env["DLL"] = "libstdc++-6.dll"
+        self.execute("native", "client", expect=1)
 
     def test_executable_suffix(self):
         self.env["RUNNER_OS"] = "Windows"
