@@ -107,6 +107,20 @@ impl<S: FurnaceSlots> ItemStore for FurnacePort<S> {
         stack.count - left
     }
 
+    // 成品退回成品格，不能当原料再放一遍。
+    fn put_back(&mut self, stack: Stack) -> u32 {
+        let at = FURNACE_OUTPUT_SLOT as usize;
+        let item = ItemStack::new(ItemId(stack.item), stack.count);
+        let have = match self.slots.read().get(at) {
+            Some(None) => 0,
+            Some(Some(s)) if s.same_kind(&item) => s.count,
+            _ => return 0,
+        };
+        self.slots
+            .write(at, Some(item.with_count(have + stack.count)));
+        stack.count
+    }
+
     fn take(&mut self, max: u32, filter: &dyn Fn(u32) -> bool) -> Option<Stack> {
         let stack = self.output(filter)?;
         let count = stack.count.min(max);
@@ -139,5 +153,35 @@ impl<S: FurnaceSlots> ItemStore for FurnacePort<S> {
         let slots = self.slots.read();
         let same = slots.iter().flatten().filter(|s| s.item.0 == item);
         Some(same.map(|s| s.count).sum())
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    impl FurnaceSlots for Vec<Option<ItemStack>> {
+        fn read(&self) -> Vec<Option<ItemStack>> {
+            self.clone()
+        }
+        fn write(&mut self, slot: usize, stack: Option<ItemStack>) {
+            self[slot] = stack;
+        }
+    }
+
+    /// 成品取走后没送出去：回到成品格。它本身也能烧炼时，更不能进原料格。
+    #[test]
+    fn refused_goods_return_to_the_output_slot() {
+        let out = FURNACE_OUTPUT_SLOT as usize;
+        let takes = BTreeMap::from([(3, (true, true, 64))]);
+        let mut slots = vec![None; out + 1];
+        slots[out] = Some(ItemStack::new(ItemId(3), 9));
+        let before = slots.clone();
+        let mut port = FurnacePort::new(slots, Arc::new(FurnaceRules { takes }));
+        for max in [4, 9] {
+            let got = port.take(max, &|_| true).unwrap();
+            assert_eq!(port.put_back(got), max);
+            assert_eq!(port.slots, before);
+        }
     }
 }
