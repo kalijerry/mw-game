@@ -209,6 +209,20 @@ impl NetSession {
         let _ = self.cmd_tx.send(WorkerMsg::Hold(held));
     }
 
+    /// 立刻拉取一轮最新的生物与环境快照，并在事件入队后通知返回的接收端。
+    /// 若已有旧查询在途，会等旧查询结束再补发一轮新查询；未连接或会话结束时立即通知。
+    pub fn sync_wildlife_now(&self) -> mpsc::Receiver<()> {
+        let (tx, rx) = mpsc::channel();
+        if self
+            .cmd_tx
+            .send(WorkerMsg::SyncWildlife(tx.clone()))
+            .is_err()
+        {
+            let _ = tx.send(());
+        }
+        rx
+    }
+
     /// 把已经交来的操作发完，断开会话，等后台工作线程退出。没连着时操作作废。
     ///
     /// 会等请求往返，只在服务也在本机时用。

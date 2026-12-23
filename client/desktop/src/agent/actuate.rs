@@ -54,6 +54,26 @@ pub fn check_think_pause_target(
     Ok(())
 }
 
+/// 构造 `agent.think_pause` 应答载荷（附带当前生效/冻结时刻快照）。
+pub fn think_pause_reply(
+    paused: bool,
+    think_paused: bool,
+    sim_tick: u64,
+    day_fraction: f32,
+    clock_text: &str,
+    day_phase: &str,
+) -> Value {
+    serde_json::json!({
+        "ok": true,
+        "paused": paused,
+        "think_paused": think_paused,
+        "sim_tick": sim_tick,
+        "day_fraction": day_fraction,
+        "clock_text": clock_text,
+        "day_phase": day_phase,
+    })
+}
+
 /// 跨帧平滑原语执行槽。
 pub enum ActiveActuate {
     /// 平滑限速视角旋转。

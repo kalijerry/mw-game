@@ -221,3 +221,39 @@ async fn creatures_stay_listed_while_their_chunk_is_fetched_again() {
     w.sync_wildlife().await;
     assert!(!w.wildlife.holds(pos), "真的离开了才放下");
 }
+
+#[tokio::test]
+async fn sync_wildlife_refreshes_after_in_flight_poll_before_notifying() {
+    let Rig { mut w, rx, .. } = rig().await;
+    let (tx, wait_rx) = std::sync::mpsc::channel();
+    let job = w.wildlife_job();
+    w.polls.start(super::polls::Kind::Wildlife, job);
+
+    w.request_wildlife_sync(tx);
+    assert!(w.polls.wildlife_refresh_pending);
+    assert!(wait_rx.try_recv().is_err());
+
+    let super::polls::Arrival::Poll(first) = w.next_landed().await else {
+        panic!("expected first wildlife poll");
+    };
+    w.land(first).await;
+    assert!(!w.polls.wildlife_refresh_pending);
+    assert!(
+        wait_rx.try_recv().is_err(),
+        "旧查询落地后应补发一轮新查询再通知"
+    );
+
+    let super::polls::Arrival::Poll(second) = w.next_landed().await else {
+        panic!("expected second wildlife poll");
+    };
+    w.land(second).await;
+    assert!(wait_rx.try_recv().is_ok());
+    assert!(rx
+        .try_iter()
+        .any(|e| matches!(e, SessionEvent::Wildlife(_))));
+
+    w.connected = false;
+    let (tx_disc, wait_disc) = std::sync::mpsc::channel();
+    w.request_wildlife_sync(tx_disc);
+    assert!(wait_disc.try_recv().is_ok());
+}
