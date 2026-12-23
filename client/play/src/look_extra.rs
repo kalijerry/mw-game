@@ -106,7 +106,14 @@ impl VoxelGame {
         if !furnaces.is_furnace(self.dim.streamer.world(), pos) {
             return Vec::new();
         }
-        let Some(shared) = furnaces.peek(pos) else {
+        // 联机局没有模拟器，看服务端回来的那一份。
+        let shared = match &self.remote_life {
+            Some(life) => (life.furnace.as_ref())
+                .filter(|(at, _)| *at == pos)
+                .map(|(_, f)| f.clone()),
+            None => furnaces.peek(pos),
+        };
+        let Some(shared) = shared else {
             return vec![LookLine::brief(crate::i18n::tr("play.look.furnace.idle"))];
         };
         let f = shared.read().unwrap_or_else(|e| e.into_inner());

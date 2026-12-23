@@ -5,6 +5,8 @@
 //! - 一次性 `Impulse` 按 `(caller_pack, op_seq)` 去重，重复重发不再叠加。
 //! - 持续 `Force` 按 `(caller_pack, op_seq)` 去重，仅在 `[start_ms, expires_at_ms)` 内生效。
 //! - 结算顺序严格按 `(time_ms, source_order, op_seq)` 稳定排序，与调度分段方式无关。
+//! - 非质心作用点 `at_local` 完整保留至结算输出并累计右手系力矩冲量 `r × J`。
+use crate::requests_support::{apply_impulse, validate_common, ForceSettlement};
 use crate::{ForceRequest, PhysicsError};
 use std::collections::{BTreeMap, BTreeSet};
 
@@ -14,21 +16,6 @@ pub trait ForceAuthority {
     fn authorize_and_mass(&self, target_id: u64, caller_pack: &str) -> Option<f64>;
 }
 
-/// 单个目标在一次物理步内的受力结算结果。
-#[derive(Clone, Debug, PartialEq)]
-pub struct ForceSettlement {
-    /// 目标物体标识。
-    pub target_id: u64,
-    /// 本步合计施加的线冲量（质量 × 格/秒）。
-    pub impulse_local: [f64; 3],
-    /// 本步产生的速度增量（格/秒），等于 `impulse_local / mass`。
-    pub delta_vel_local: [f64; 3],
-    /// 本步实际生效的操作键 `(caller_pack, op_seq)`，按结算顺序排列。
-    pub applied_ops: Vec<(String, u64)>,
-    /// 结算时因无权限或目标失效被拒的操作 `(caller_pack, op_seq, error)`。
-    pub rejected: Vec<(String, u64, PhysicsError)>,
-}
-
 #[derive(Clone, Debug)]
 struct QueuedImpulse {
     time_ms: u64,
@@ -36,6 +23,7 @@ struct QueuedImpulse {
     op_seq: u64,
     target_id: u64,
     caller_pack: String,
+    at_local: Option<[f64; 3]>,
     impulse_local: [f64; 3],
 }
 
@@ -47,6 +35,7 @@ struct ActiveForce {
     op_seq: u64,
     target_id: u64,
     caller_pack: String,
+    at_local: Option<[f64; 3]>,
     force_local: [f64; 3],
 }
 
@@ -103,6 +92,7 @@ impl ForceQueue {
                     op_seq,
                     target_id,
                     caller_pack,
+                    at_local: at_local.map(|p| p.map(f64::from)),
                     impulse_local: impulse_local.map(f64::from),
                 });
                 Ok(true)
@@ -138,6 +128,7 @@ impl ForceQueue {
                     op_seq,
                     target_id,
                     caller_pack,
+                    at_local: at_local.map(|p| p.map(f64::from)),
                     force_local: force_local.map(f64::from),
                 });
                 Ok(true)
@@ -149,7 +140,7 @@ impl ForceQueue {
     ///
     /// 冲量按 `(time_ms, source_order, op_seq)` 排序后结算，并在结算前二次验权；
     /// 持续力按与 `[start_ms / 1000, expires_at_ms / 1000)` 的重叠时长积分，
-    /// 保证不同调度分段得到一致的总冲量与速度增量。
+    /// 保证不同调度分段得到一致的总冲量、力矩冲量与速度增量。
     ///
     /// # Errors
     ///
@@ -183,6 +174,7 @@ impl ForceQueue {
                     item.target_id,
                     &item.caller_pack,
                     item.op_seq,
+                    item.at_local,
                     item.impulse_local,
                 );
             } else {
@@ -211,6 +203,7 @@ impl ForceQueue {
                     f.target_id,
                     &f.caller_pack,
                     f.op_seq,
+                    f.at_local,
                     impulse,
                 );
             }
@@ -233,62 +226,4 @@ impl ForceQueue {
     pub fn active_force_count(&self) -> usize {
         self.active_forces.len()
     }
-}
-
-fn apply_impulse(
-    by_target: &mut BTreeMap<u64, ForceSettlement>,
-    authority: &dyn ForceAuthority,
-    target_id: u64,
-    caller_pack: &str,
-    op_seq: u64,
-    impulse: [f64; 3],
-) {
-    let entry = by_target
-        .entry(target_id)
-        .or_insert_with(|| ForceSettlement {
-            target_id,
-            impulse_local: [0.0; 3],
-            delta_vel_local: [0.0; 3],
-            applied_ops: Vec::new(),
-            rejected: Vec::new(),
-        });
-    let Some(mass) = authority.authorize_and_mass(target_id, caller_pack) else {
-        entry.rejected.push((
-            caller_pack.to_owned(),
-            op_seq,
-            PhysicsError::PermissionDeniedOrStale(target_id),
-        ));
-        return;
-    };
-    for ((imp, dv), &add) in entry
-        .impulse_local
-        .iter_mut()
-        .zip(&mut entry.delta_vel_local)
-        .zip(&impulse)
-    {
-        *imp += add;
-        *dv += add / mass;
-    }
-    entry.applied_ops.push((caller_pack.to_owned(), op_seq));
-}
-
-fn validate_common(
-    caller_pack: &str,
-    at_local: Option<[f32; 3]>,
-    vec: [f32; 3],
-) -> Result<(), PhysicsError> {
-    if caller_pack.is_empty() || caller_pack.trim() != caller_pack {
-        return Err(PhysicsError::InvalidValue(
-            "调用方包标识不能为空或包含首尾空白".into(),
-        ));
-    }
-    if let Some(p) = at_local {
-        if !p.iter().all(|c| c.is_finite()) {
-            return Err(PhysicsError::InvalidValue("作用点包含非有限数值".into()));
-        }
-    }
-    if !vec.iter().all(|c| c.is_finite()) {
-        return Err(PhysicsError::InvalidValue("受力向量包含非有限数值".into()));
-    }
-    Ok(())
 }

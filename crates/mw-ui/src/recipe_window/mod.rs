@@ -50,6 +50,8 @@ struct View {
 pub struct RecipeWindow {
     history: LookupHistory<View>,
     sounds: Vec<UiSound>,
+    /// `+` 按钮右键快捷菜单：`(卡片索引, 锚点坐标)`。
+    pub(crate) plus_menu: Option<(usize, (f32, f32))>,
 }
 
 impl RecipeWindow {
@@ -90,6 +92,7 @@ impl RecipeWindow {
         if self.target() == Some(&target) {
             return;
         }
+        self.plus_menu = None;
         self.history.push(View {
             target,
             category: 0,
@@ -141,6 +144,7 @@ impl RecipeWindow {
 
     /// 回到上一步；没有上一步就关掉窗口。
     pub fn go_back(&mut self) {
+        self.plus_menu = None;
         if !self.history.go_back() {
             self.history.clear();
         }
@@ -148,15 +152,18 @@ impl RecipeWindow {
 
     /// 前进到下一步；无前进历史时返回 `false`。
     pub fn go_forward(&mut self) -> bool {
+        self.plus_menu = None;
         self.history.go_forward()
     }
 
     pub fn close(&mut self) {
+        self.plus_menu = None;
         self.history.clear();
     }
 
     /// 换页签，首尾相接。
     pub(crate) fn step_category(&mut self, step: i32, total: usize) {
+        self.plus_menu = None;
         if let Some(v) = self.history.current_mut() {
             v.category = wrap(v.category, step, total);
             v.page = 0;
@@ -164,12 +171,14 @@ impl RecipeWindow {
     }
 
     pub(crate) fn set_category(&mut self, i: usize) {
+        self.plus_menu = None;
         if let Some(v) = self.history.current_mut() {
             (v.category, v.page) = (i, 0);
         }
     }
 
     pub(crate) fn step_page(&mut self, step: i32, total: usize) {
+        self.plus_menu = None;
         if let Some(v) = self.history.current_mut() {
             v.page = wrap(v.page, step, total);
         }
