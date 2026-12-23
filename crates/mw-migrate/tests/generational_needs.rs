@@ -3,7 +3,6 @@
 use mw_migrate::{
     current_targets, needs_upgrade, open_or_upgrade, DirFs, Options, Refusal, Registry,
 };
-use mw_save::generation::MAX_MANIFEST_VERSION;
 use mw_save::{DirStore, StateStore, WorldMeta};
 use mw_world::Registry as BlockRegistry;
 use std::fs;
@@ -63,7 +62,7 @@ fn needs_upgrade_rejects_future_manifest_version_and_detects_journal() {
     )
     .unwrap();
 
-    let future = MAX_MANIFEST_VERSION + 1;
+    let future = mw_save::generation::MAX_MANIFEST_VERSION + 1;
     let text = format!("mw-save-manifest {future}\ngen 2\n");
     fs::write(d.join("save.2.manifest"), text).unwrap();
     let err = needs_upgrade(&DirFs::new(&d), &current_targets()).unwrap_err();

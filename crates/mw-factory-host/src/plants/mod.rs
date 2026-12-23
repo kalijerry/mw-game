@@ -12,6 +12,7 @@ mod copper;
 mod glass;
 mod nuclear;
 mod pack;
+mod pcb;
 mod refinery;
 pub(crate) mod shared;
 mod ship;
@@ -32,7 +33,7 @@ pub(crate) use nuclear::REACTOR_HALL;
 pub(crate) use shared::is_plain_shell;
 
 /// 全部工厂。下标就是厂房类型编号。
-const PLANTS: [&Plant; 11] = [
+const PLANTS: [&Plant; 12] = [
     &silicon::PLANT,
     &steel::PLANT,
     &nuclear::PLANT,
@@ -44,6 +45,7 @@ const PLANTS: [&Plant; 11] = [
     &glass::PLANT,
     &ship::PLANT,
     &copper::PLANT,
+    &pcb::PLANT,
 ];
 
 /// 一座工厂。
@@ -140,12 +142,14 @@ impl Step {
     }
 }
 
-/// 这种方块是不是厂房里的设备或配套组件，也就是右键有没有自己的页面。`block` 带 `base:`，朝向后缀可有可无。
+/// 这种方块是不是厂房里的设备、配套组件或大机器的工序段，也就是右键有没有自己的页面。`block` 带 `base:`，朝向后缀可有可无。
 pub fn is_plant_piece(block: &str) -> bool {
     let name = block.strip_prefix("base:").unwrap_or(block);
     let name = name.split(':').next().unwrap_or(name);
     let device = |p: &&Plant| p.steps.iter().any(|s| s.block == name);
-    PLANTS.iter().any(device) || shared::MODULES.iter().any(|(m, _)| *m == name)
+    PLANTS.iter().any(device)
+        || shared::MODULES.iter().any(|(m, _)| *m == name)
+        || crate::rigs::is_stage(name)
 }
 
 /// 厂房类型编号对应的终端方块，不带 `base:`。

@@ -46,9 +46,14 @@ impl Writer {
     pub fn str(&mut self, v: &str) -> &mut Self {
         self.bytes(v.as_bytes())
     }
-    /// 追加方块坐标，依次为 x、y、z，各 4 字节小端有符号整数。
+    /// 追加方块坐标，依次为 x、y、z，格式见 [`mw_coord::put`]。
     pub fn pos(&mut self, p: BlockPos) -> &mut Self {
-        self.i32(p.x).i32(p.y).i32(p.z)
+        self.coords([p.x, p.y, p.z])
+    }
+    /// 追加三根轴的世界坐标，格式同 [`Writer::pos`]；给不用 `BlockPos` 的包。
+    pub fn coords(&mut self, p: [mw_coord::Coord; 3]) -> &mut Self {
+        mw_coord::put3(&mut self.buf, p);
+        self
     }
     /// 取走已写的字节。
     pub fn finish(&mut self) -> Vec<u8> {
@@ -101,9 +106,14 @@ impl<'a> Reader<'a> {
     pub fn str(&mut self) -> Result<&'a str, String> {
         std::str::from_utf8(self.bytes()?).map_err(|_| "字符串不是 UTF-8".to_string())
     }
-    /// 读三个依次排列的 `i32`，组成方块坐标；数据不足返回 `Err`。
+    /// 读 [`Writer::pos`] 写的方块坐标；数据不足返回 `Err`。
     pub fn pos(&mut self) -> Result<BlockPos, String> {
-        Ok(BlockPos::new(self.i32()?, self.i32()?, self.i32()?))
+        let [x, y, z] = self.coords()?;
+        Ok(BlockPos::new(x, y, z))
+    }
+    /// 读 [`Writer::coords`] 写的三根轴坐标；数据不足返回 `Err`。
+    pub fn coords(&mut self) -> Result<[mw_coord::Coord; 3], String> {
+        mw_coord::take3(&mut self.rest).map_err(|e| e.to_string())
     }
     /// 读完了没有。
     pub fn is_empty(&self) -> bool {

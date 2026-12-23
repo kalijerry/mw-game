@@ -25,6 +25,8 @@ pub struct FactoryState {
     pub vacuum: crate::VacuumSite,
     /// 管线标签。
     pub conduits: Conduits,
+    /// 打标设置落下后等着沿管网铺开的。
+    pub(crate) pending_labels: Vec<(mw_world::BlockPos, u16, mw_logistics::tag_look::TagLook)>,
     /// 储罐。
     pub tanks: Tanks,
     /// 同频箱入口与各玩家的私人库存。
@@ -37,6 +39,8 @@ pub struct FactoryState {
     pub powerplants: PowerPlantSite,
     /// 巨型工厂厂房。
     pub(crate) plant: PlantFactory,
+    /// 港口与航线。
+    pub(crate) seaport: crate::seaport::Seaport,
     /// 报警灯与蜂鸣器。
     pub alarms: crate::alarms::Alarms,
     /// 储能阵列。
@@ -122,6 +126,7 @@ impl FactoryState {
         industry.register_priority_use(registry);
         industry.register_creative_use();
         industry.bind_blocks(registry);
+        crate::current::register_charge_ports(&mut industry.shop.factory, registry);
         let mut conduits = Conduits::new(registry);
         let mut tanks = Tanks::new(registry);
         let mut frequencies = crate::frequency::Frequencies::new(registry);
@@ -176,12 +181,14 @@ impl FactoryState {
                 industry,
                 vacuum: crate::VacuumSite::new(registry),
                 conduits,
+                pending_labels: Vec::new(),
                 tanks,
                 frequencies,
                 structures,
                 thermal,
                 powerplants,
                 plant,
+                seaport: crate::seaport::Seaport::new(registry),
                 alarms: crate::alarms::Alarms::new(registry),
                 storage: StorageSite::new(registry),
                 pumped,

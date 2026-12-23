@@ -38,7 +38,7 @@ python3 -B -m unittest discover -s tools
 
 [结构检查](tools/check_structure.py)依据真实包名、目录、工作区、入口路径和直接依赖类型检查[模块分工](ARCHITECTURE.md)。条件依赖、可选项和重命名也要检查。新增模块、外部库或跨模块调用时，在同一 PR 说明用途、在 `tools/crate_rules.py`（`crates/` 下的包）、`tools/wiring_rules.py`（接线与宿主）或 `tools/package_rules.py`（应用与客户端）登记并补测试。
 
-按[接入清单](docs/standards/checklist.md)核对 `底座 ← 接线模块 → 规则库`。规则库不得直接或间接依赖底座或接线模块。接线模块不能经其他包引用同层模块或宿主，只能直接引用底座、本线规则库及允许的外部库。底座只允许直接引用 `mw-save`、`mw-migrate`、可选 `mw-telemetry` 与允许的外部库。**编排层**（目前只有 `mw-actions`）是例外：它位于接线模块之上，可依赖 `mw-runtime`、`mw-mod-*` 域包与依赖表允许的规则库，但不得引用宿主、客户端或图形；接线模块与规则库不得反向引用编排层，各 `mw-mod-*` 之间仍禁止互引。锁文件遇到同名包时按版本、来源区分，避免把另一版本的依赖算进来。
+按[接入清单](docs/standards/checklist.md)核对 `底座 ← 接线模块 → 规则库`。规则库不得直接或间接依赖底座或接线模块。接线模块不能经其他包引用同层模块或宿主，只能直接引用底座、本线规则库及允许的外部库。底座只允许直接引用 `mw-coord`、`mw-save`、`mw-migrate`、可选 `mw-telemetry` 与允许的外部库。**编排层**（目前只有 `mw-actions`）是例外：它位于接线模块之上，可依赖 `mw-runtime`、`mw-mod-*` 域包与依赖表允许的规则库，但不得引用宿主、客户端或图形；接线模块与规则库不得反向引用编排层，各 `mw-mod-*` 之间仍禁止互引。锁文件遇到同名包时按版本、来源区分，避免把另一版本的依赖算进来。
 
 规则库正式代码禁用 `std::thread::spawn`、`Instant::now`、`SystemTime::now`。静态检查识别单文件内的常见路径和显式导入别名，跳过集成测试目录及明确标注 `#[test]` 或 `#[cfg(test)]` 的项。`mw-bench`、`mw-telemetry` 和 `mw-trace` 可读取墙钟做测量。评审还需核对宏展开、跨文件重导出、作用域线程和线程池，确保规则只使用游戏时间及宿主分配的线程预算。
 
@@ -129,7 +129,7 @@ python3 -B -m unittest discover -s tools
 | `mw-claims` | `mw-world` |
 | `mw-machine-ui` | `mw-machine`、`mw-logistics`、`mw-items`、`mw-ui`，仅测试可引用 `mw-power` 和 `mw-sandbox` |
 | `mw-combat` | 无 |
-| `mw-telemetry` | `mw-trace` |
+| `mw-telemetry` | `mw-coord`、`mw-trace` |
 | `mw-trace` | 无 |
 | `mw-trace-model` | `mw-trace` |
 | `mw-crashdump` | 无（外部库 `minidump-writer`，Linux 另用 `libc`） |
@@ -143,7 +143,10 @@ python3 -B -m unittest discover -s tools
 | `mw-player-store` | `mw-items`、`mw-save`、`mw-session`，仅测试可引用 `mw-world` |
 | `mw-demo` | `mw-machine` |
 | `mw-economy` | 无 |
-| `mw-runtime` | `mw-save`、`mw-migrate`、可选 `mw-telemetry` |
+| `mw-coord` | 无 |
+| `mw-world` | `mw-coord` |
+| `mw-save` | `mw-coord`、`mw-world` |
+| `mw-runtime` | `mw-coord`、`mw-save`、`mw-migrate`、可选 `mw-telemetry` |
 | `mw-actions` | `mw-player`、`mw-runtime`、`glam`、`mw-enchant`、`mw-items`、`mw-world`、`mw-sandbox`、`mw-mod-player`、`mw-mod-terrain`、`mw-mod-containers`、`mw-mod-drops`、`mw-mod-vitals`、`mw-mod-diet`、`mw-mod-environment`；其余域包随后续波次加入 |
 | `mw-mod-blocks` | `mw-items`、`mw-runtime`、`mw-world` |
 | `mw-mod-waypoints` | `mw-items`、`mw-runtime` |
@@ -213,7 +216,8 @@ python3 -B -m unittest discover -s tools
 | `mw-metal` | 并行原生 macOS Metal 后端：`mw-scene`、`mw-trace`、`egui`、`bytemuck`、`glam`、`png`、`raw-window-handle`；仅 macOS 另用 `naga`、`objc2`、`objc2-foundation`、`objc2-metal`、`objc2-quartz-core`、`raw-window-metal`；与 `mw-graphics`、`wgpu` 互不引用，位于客户端工作区 |
 | `mw-uipaint` | `mw-keymap`、`mw-ui`、`mw-items`，仅测试可引用 `mw-sandbox`，位于客户端工作区 |
 | `mw-inspector` | 引擎调试器窗口：`egui`、`egui-winit`、`glam`、`mw-graphics`、`mw-scene`、`mw-telemetry`、`mw-trace-model`、`serde_json`、`winit`；不得依赖玩法或存档，位于客户端工作区 |
-| `mw-desktop` | 底座：`egui`、`egui-winit`、`glam`、`mw-audio`、`mw-audio-out`、`mw-chat`、`mw-graphics`、`mw-items`、`mw-map`、`mw-mod-waypoints`、`mw-play`（无默认特性）、`mw-player`、`mw-scene`、`mw-stream`、`mw-telemetry`、`mw-crashdump`、`mw-ui`、`mw-uipaint`、`mw-world`、`serde_json`、`winit`；仅 macOS 另用 `mw-metal`（`--backend=metal` 并行原生 Metal 后端）；可选 `gamepad`（默认开）用 `gilrs`；可选 `factory` 另用 `mw-play/factory`、`mw-machine-ui`；可选 `vault` 含 `factory` 并用 `mw-play/vault`；可选 `claims` 另用 `mw-mod-claims`、`mw-runtime`、`mw-save` |
+| `mw-local-host` | `anyhow`、`aws-lc-rs`、`mw-migrate`、`mw-net`、`mw-network`、`mw-runtime`、`mw-save`、`mw-world`，仅测试可引用 `tempfile`；不得依赖窗口、画面或玩法界面，位于客户端工作区 |
+| `mw-desktop` | 底座：`egui`、`egui-winit`、`glam`、`mw-audio`、`mw-audio-out`、`mw-chat`、`mw-graphics`、`mw-items`、`mw-local-host`、`mw-map`、`mw-mod-waypoints`、`mw-play`（无默认特性）、`mw-player`、`mw-scene`、`mw-stream`、`mw-telemetry`、`mw-crashdump`、`mw-ui`、`mw-uipaint`、`mw-world`、`serde_json`、`winit`；仅 macOS 另用 `mw-metal`（`--backend=metal` 并行原生 Metal 后端）；可选 `gamepad`（默认开）用 `gilrs`；可选 `factory` 另用 `mw-play/factory`、`mw-machine-ui`；可选 `vault` 含 `factory` 并用 `mw-play/vault`；可选 `claims` 另用 `mw-mod-claims`、`mw-runtime`、`mw-save` |
 
 客户端的场景数据与存档不得依赖窗口、任务框架或图形库。检查器按锁文件检查间接依赖。按常规声明组织源文件，避免用路径属性、内嵌源码或符号链接绕过依赖关系。试玩的工厂调用由会话层管理，三维上下文由渲染器创建。脚本对常见的越界写法做静态检查，仍需人工复核间接依赖和实际数据流。
 

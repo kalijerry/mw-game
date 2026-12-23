@@ -211,10 +211,12 @@ pub(super) mod card;
 pub(super) mod chest_source;
 mod chunks;
 mod clock;
+mod docks;
 mod domain;
 mod furnaces;
 pub(super) mod link;
 mod open;
+mod plant_pages;
 mod power_pages;
 mod rehearsal;
 mod replayed_returns;
@@ -235,6 +237,10 @@ mod domain_tests;
 mod exec_tests;
 #[cfg(test)]
 mod expedition_tests;
+#[cfg(test)]
+mod label_tests;
+#[cfg(test)]
+mod late_chunk_tests;
 #[cfg(test)]
 mod link_tests;
 #[cfg(test)]
