@@ -1,23 +1,82 @@
-//! 坐在载具上时快捷栏上方的几行字，见 `voxel_app::dash`。
+//! 坐在载具上时快捷栏上方的几行字与遥测/告警着色，见 `voxel_app::dash`。
 use super::Overlay;
 use egui::{Align2, Color32, Painter, Pos2, Rect};
 use mw_hudlayout::{Layer, Stage};
 
 /// 每行多高。
 const LINE: f32 = 22.;
+/// 最多同时排多少行仪表盘文字。
+const NAMES: [&str; 8] = [
+    "dash_0", "dash_1", "dash_2", "dash_3", "dash_4", "dash_5", "dash_6", "dash_7",
+];
+
+/// 仪表盘单行文字的显示语气。
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub enum DashTone {
+    /// 常规读数与按键提示。
+    #[default]
+    Normal,
+    /// 飞行/航海/气动遥测行。
+    Telemetry,
+    /// 需要注意的提示（缺电、进水等）。
+    Caution,
+    /// 失速/倾覆告警。
+    Alert,
+}
+
+/// 仪表盘单行显示内容与配色语气。
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct DashLine {
+    /// 已本地化的显示文本。
+    pub text: String,
+    /// 配色语气。
+    pub tone: DashTone,
+}
+
+impl DashLine {
+    /// 构造常规文字行。
+    #[must_use]
+    pub fn normal(text: String) -> Self {
+        Self {
+            text,
+            tone: DashTone::Normal,
+        }
+    }
+
+    /// 构造指定语气的文字行。
+    #[must_use]
+    pub fn with_tone(text: String, tone: DashTone) -> Self {
+        Self { text, tone }
+    }
+}
+
+/// 将仪表盘语气映射为高对比度 HUD 颜色。
+#[must_use]
+pub fn dash_color(tone: DashTone) -> Color32 {
+    match tone {
+        DashTone::Normal => Color32::WHITE,
+        DashTone::Telemetry => Color32::from_rgb(175, 232, 255),
+        DashTone::Caution => Color32::from_rgb(255, 214, 112),
+        DashTone::Alert => Color32::from_rgb(255, 112, 92),
+    }
+}
 
 impl Overlay {
     /// 从下往上排，最后一行贴着快捷栏。返回各行占的地方，从下往上。
-    pub(super) fn draw_dash(&self, p: &Painter, stage: &mut Stage, lines: &[String]) -> Vec<Rect> {
-        const NAMES: [&str; 3] = ["dash_0", "dash_1", "dash_2"];
+    pub(super) fn draw_dash(
+        &self,
+        p: &Painter,
+        stage: &mut Stage,
+        lines: &[DashLine],
+    ) -> Vec<Rect> {
         let screen = super::stage::from_layout(stage.screen());
         let up = lines.iter().rev().zip(NAMES).enumerate();
         up.map(|(i, (line, id))| {
             let y = screen.bottom() - 70. - LINE * i as f32;
             let at = (Pos2::new(screen.center().x, y), Align2::CENTER_BOTTOM);
             let (at, anchor) =
-                super::stage::placed(p, stage, id, Layer::Info, at.0, at.1, line, 15.);
-            super::hud::label(p, at, anchor, line, 15., Color32::WHITE)
+                super::stage::placed(p, stage, id, Layer::Info, at.0, at.1, &line.text, 15.);
+            super::hud::label(p, at, anchor, &line.text, 15., dash_color(line.tone))
         })
         .collect()
     }
@@ -45,12 +104,34 @@ mod tests {
                 .layer_painter(LayerId::new(Order::Foreground, "dash".into()));
             let mut stage = Stage::new(Cell::new(0., 0., 640., 360.), 4.);
             stage.reserve("hotbar", Layer::Hud, hotbar);
-            let lines = ["提示", "速度", "按键"].map(String::from);
+            let lines = [
+                DashLine::with_tone("失速告警".into(), DashTone::Alert),
+                DashLine::with_tone("起飞提示".into(), DashTone::Caution),
+                DashLine::with_tone("空速 30".into(), DashTone::Telemetry),
+                DashLine::normal("速度 30".into()),
+                DashLine::normal("按键".into()),
+            ];
             spots = Overlay::new(None).draw_dash(&p, &mut stage, &lines);
         });
-        // 从下往上：按键、速度、提示，谁也不压谁。
+        assert_eq!(spots.len(), 5);
         assert!(spots[0].bottom() <= hotbar.y);
-        assert!(spots[1].bottom() <= spots[0].top());
-        assert!(spots[2].bottom() <= spots[1].top());
+        for pair in spots.windows(2) {
+            assert!(pair[1].bottom() <= pair[0].top());
+        }
+    }
+
+    #[test]
+    fn dash_tones_use_distinct_colors() {
+        let colors = [
+            dash_color(DashTone::Normal),
+            dash_color(DashTone::Telemetry),
+            dash_color(DashTone::Caution),
+            dash_color(DashTone::Alert),
+        ];
+        for i in 0..colors.len() {
+            for j in (i + 1)..colors.len() {
+                assert_ne!(colors[i], colors[j]);
+            }
+        }
     }
 }
