@@ -1994,6 +1994,10 @@ dependencies = [
 ]
 
 [[package]]
+name = "mw-sea-lane"
+version = "0.2.0"
+
+[[package]]
 name = "mw-seed-preview"
 version = "0.2.0"
 dependencies = [
