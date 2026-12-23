@@ -2,9 +2,9 @@
 mod common;
 use common::{Yard, FLOOR};
 use mw_fleet::{Controls, Heading, SpaceKey};
-use mw_world::{BlockPos, AIR};
+use mw_world::{coord, BlockPos, AIR};
 
-const HOME: BlockPos = BlockPos::new(0, FLOOR + 1, -10);
+const HOME: BlockPos = BlockPos::new(0, coord(FLOOR + 1), -10);
 
 /// 按图纸用方块搭一辆，返回驾驶座的位置。
 fn build(y: &mut Yard, kind: &str, at: BlockPos) -> BlockPos {
@@ -40,9 +40,9 @@ fn inside(y: &Yard, key: SpaceKey, other: SpaceKey) -> usize {
     let theirs = y.spaces.get(other).unwrap();
     let cells = y.spaces.get(key).unwrap().cells();
     let hit = |c: &BlockPos| {
-        let mid = p.point_out([c.x, c.y, c.z].map(|v| f64::from(v) + 0.5));
+        let mid = p.point_out([c.x, c.y, c.z].map(|v| v as f64 + 0.5));
         let [x, h, z] = q.point_in(mid).map(|v| v.floor() as i32);
-        theirs.get(BlockPos::new(x, h, z)) != AIR
+        theirs.get(BlockPos::new(coord(x), coord(h), coord(z))) != AIR
     };
     cells.iter().filter(|(c, _)| hit(c)).count()
 }
@@ -60,7 +60,7 @@ fn a_car_that_rams_a_plane_keeps_its_wheels_and_settles() {
         for steer in [-0.3, 0.0, 0.3] {
             let mut y = Yard::new();
             let plane = build(&mut y, "plane", HOME);
-            let core = build(&mut y, "car", BlockPos::new(aim, FLOOR + 1, 16));
+            let core = build(&mut y, "car", BlockPos::new(aim, coord(FLOOR + 1), 16));
             let car = y.launch(core, Heading::North).unwrap();
             y.run(1.0);
             for part in [0.0, steer, 0.0] {
@@ -94,23 +94,23 @@ fn an_unmanned_car_falls_when_its_support_goes() {
     let mut y = Yard::new();
     // 车头架在木台上，翘着停稳。
     let planks = y.id("base:planks");
-    let core = build(&mut y, "car", BlockPos::new(0, FLOOR + 4, 0));
+    let core = build(&mut y, "car", BlockPos::new(0, coord(FLOOR + 4), 0));
     let stand: Vec<_> = (-4..=4)
         .flat_map(|x| (-6..=6).flat_map(move |z| (1..=3).map(move |h| (x, h, z))))
         .collect();
     let car = y.launch(core, Heading::North).unwrap();
     for &(x, h, z) in &stand {
-        y.set(BlockPos::new(x, FLOOR + h, z), planks);
+        y.set(BlockPos::new(x, coord(FLOOR + h), z), planks);
     }
     y.run(6.0);
     let high = y.fleet.pose(car).unwrap().at[1];
     assert!(y.fleet.status(car).unwrap().asleep, "停稳了会歇着");
     for &(x, h, z) in stand.iter().filter(|s| s.2 < 0) {
-        y.set(BlockPos::new(x, FLOOR + h, z), AIR);
+        y.set(BlockPos::new(x, coord(FLOOR + h), z), AIR);
     }
     y.run(6.0);
     for &(x, h, z) in &stand {
-        y.set(BlockPos::new(x, FLOOR + h, z), AIR);
+        y.set(BlockPos::new(x, coord(FLOOR + h), z), AIR);
     }
     y.run(8.0);
     assert!(y.fleet.pose(car).unwrap().at[1] < high - 2.0, "落回地面");

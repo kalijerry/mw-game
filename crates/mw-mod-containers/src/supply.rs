@@ -3,6 +3,7 @@
 use crate::hopper::{room, Port};
 use crate::{Containers, ContainersStage, Write};
 use mw_items::ItemStack;
+use mw_runtime::Coord;
 use std::collections::BTreeMap;
 
 /// 往 `pos` 处的普通容器放进 `add`（物品键与件数），再取走 `take` 一件的差量。
@@ -10,7 +11,7 @@ use std::collections::BTreeMap;
 /// 只碰没有附加数据的物品。没有容器、放不下或没有可取的时返回 `None`，不会只做一半。
 pub fn supply_stage(
     state: &Containers,
-    pos: [i32; 3],
+    pos: [Coord; 3],
     add: &[(String, u32)],
     take: Option<&str>,
 ) -> Option<ContainersStage> {
@@ -43,7 +44,7 @@ pub fn supply_stage(
 /// 按 `boxes` 的顺序放进 `count` 件 `key` 的差量。合起来放不下或物品不认识时返回 `None`。
 pub fn supply_put(
     state: &Containers,
-    boxes: &[[i32; 3]],
+    boxes: &[[Coord; 3]],
     key: &str,
     count: u32,
 ) -> Option<ContainersStage> {
@@ -76,7 +77,7 @@ pub fn supply_put(
 }
 
 /// `boxes` 各容器里没有附加数据的物品合计，按物品键。没有容器的坐标跳过。
-pub fn supply_stock(state: &Containers, boxes: &[[i32; 3]]) -> BTreeMap<String, u32> {
+pub fn supply_stock(state: &Containers, boxes: &[[Coord; 3]]) -> BTreeMap<String, u32> {
     let mut out = BTreeMap::new();
     for chest in boxes.iter().filter_map(|&at| state.get(at)) {
         for s in chest.slots().iter().flatten().filter(|s| s.data.is_none()) {
@@ -90,7 +91,7 @@ pub fn supply_stock(state: &Containers, boxes: &[[i32; 3]]) -> BTreeMap<String, 
 /// 合计不够时返回 `None`，不会只取一部分。
 pub fn supply_take(
     state: &Containers,
-    boxes: &[[i32; 3]],
+    boxes: &[[Coord; 3]],
     want: &BTreeMap<String, u32>,
 ) -> Option<ContainersStage> {
     let mut left = want.clone();
@@ -133,9 +134,10 @@ pub fn supply_take(
 mod tests {
     use super::*;
     use crate::{commit, Chest};
+    use mw_runtime::Coord;
     use std::sync::Arc;
 
-    const AT: [i32; 3] = [1, 2, 3];
+    const AT: [Coord; 3] = [1, 2, 3];
 
     fn depot(slots: usize) -> Containers {
         let items = Arc::new(

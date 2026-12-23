@@ -8,6 +8,7 @@ use crate::crafter::{CRAFTER_BLOCK, CRAFTER_OUTPUT};
 use crate::dock::dock;
 use crate::{fuel_burn_ms, FURNACE_FUEL_SLOT, FURNACE_OUTPUT_SLOT};
 use mw_items::{ItemRegistry, ItemStack};
+use mw_runtime::{shift, Coord};
 use std::collections::BTreeMap;
 
 mod staged;
@@ -73,25 +74,25 @@ pub fn spout(name: &str) -> Option<[i32; 3]> {
 /// 宿主提供给漏斗的世界视图。
 pub trait HopperWorld {
     /// 该格的方块名；区块未加载返回 `None`。
-    fn block_name(&self, pos: [i32; 3]) -> Option<&str>;
+    fn block_name(&self, pos: [Coord; 3]) -> Option<&str>;
     /// 该格容器的全部槽位；没有容器返回 `None`。
-    fn slots(&mut self, pos: [i32; 3]) -> Option<Vec<Option<ItemStack>>>;
+    fn slots(&mut self, pos: [Coord; 3]) -> Option<Vec<Option<ItemStack>>>;
     /// 写回槽位，长度与读到的相同。
-    fn set_slots(&mut self, pos: [i32; 3], slots: Vec<Option<ItemStack>>);
+    fn set_slots(&mut self, pos: [Coord; 3], slots: Vec<Option<ItemStack>>);
     /// 放在 `hopper` 处的漏斗能否存取 `target` 处的容器（按容器锁判断）。
-    fn allows(&self, hopper: [i32; 3], target: [i32; 3]) -> bool;
+    fn allows(&self, hopper: [Coord; 3], target: [Coord; 3]) -> bool;
     /// 漏斗是否被信号停住，默认不停。
-    fn halted(&self, _hopper: [i32; 3]) -> bool {
+    fn halted(&self, _hopper: [Coord; 3]) -> bool {
         false
     }
 }
 
-type Fresh = BTreeMap<([i32; 3], usize), u32>;
+type Fresh = BTreeMap<([Coord; 3], usize), u32>;
 
 /// 让 `hoppers`（按给出的顺序）各搬运一个周期，返回是否搬动过东西。
 pub fn step_hoppers(
     world: &mut dyn HopperWorld,
-    hoppers: &[[i32; 3]],
+    hoppers: &[[Coord; 3]],
     items: &ItemRegistry,
 ) -> bool {
     let mut fresh = Fresh::new();
@@ -103,7 +104,7 @@ pub fn step_hoppers(
         if world.halted(pos) {
             continue;
         }
-        let front = [pos[0] + out[0], pos[1] + out[1], pos[2] + out[2]];
+        let front = shift(pos, out);
         let above = [pos[0], pos[1] + 1, pos[2]];
         moved |= transfer(world, pos, (pos, front), out[1] < 0, items, &mut fresh);
         moved |= transfer(world, pos, (above, pos), true, items, &mut fresh);
@@ -114,8 +115,8 @@ pub fn step_hoppers(
 /// 从 `from` 搬一件到 `to`；`down` 表示从上往下送（决定进熔炉的哪个槽）。
 fn transfer(
     world: &mut dyn HopperWorld,
-    hopper: [i32; 3],
-    (from, to): ([i32; 3], [i32; 3]),
+    hopper: [Coord; 3],
+    (from, to): ([Coord; 3], [Coord; 3]),
     down: bool,
     items: &ItemRegistry,
     fresh: &mut Fresh,

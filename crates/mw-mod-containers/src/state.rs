@@ -3,6 +3,7 @@
 use crate::{Burn, Chest, ContainersStage, Write};
 use mw_items::{ItemData, ItemRegistry, ItemStack};
 use mw_runtime::action::ResKey;
+use mw_runtime::Coord;
 use std::collections::BTreeMap;
 use std::sync::Arc;
 
@@ -14,8 +15,8 @@ pub struct Containers {
     items: Arc<ItemRegistry>,
     /// 换算抽屉的物品对，不落盘，由宿主按配方表装上。
     pairs: crate::Pairs,
-    pub(crate) chests: BTreeMap<[i32; 3], Chest>,
-    revs: BTreeMap<[i32; 3], u64>,
+    pub(crate) chests: BTreeMap<[Coord; 3], Chest>,
+    revs: BTreeMap<[Coord; 3], u64>,
     changes: crate::changes::Changes,
     /// 与普通箱子隔离的手动弃置记录。
     pub disposals: crate::disposal::Disposals,
@@ -51,19 +52,19 @@ impl Containers {
     }
 
     /// 该坐标的容器。
-    pub fn get(&self, pos: [i32; 3]) -> Option<&Chest> {
+    pub fn get(&self, pos: [Coord; 3]) -> Option<&Chest> {
         self.chests.get(&pos)
     }
 
     /// 该坐标的修订号，从未提交过为 0。修订不落盘，重载后归零。
-    pub fn revision(&self, pos: [i32; 3]) -> u64 {
+    pub fn revision(&self, pos: [Coord; 3]) -> u64 {
         self.revs.get(&pos).copied().unwrap_or(0)
     }
 
     /// 自 `seen` 上次读取以来内容可能变过的坐标，含放置和拆除，按最后一次改动的先后。第一次读，
     /// 或 `seen` 记的不是这份集合（读档、克隆）时返回 `None`，应全部核对。
     /// 熔炉的烧炼推进不算在内，熔炉由读取方按内容核对。
-    pub fn changed_since(&self, seen: &mut crate::Seen) -> Option<Vec<[i32; 3]>> {
+    pub fn changed_since(&self, seen: &mut crate::Seen) -> Option<Vec<[Coord; 3]>> {
         self.changes.since(seen)
     }
 
@@ -78,19 +79,19 @@ impl Containers {
     }
 
     /// 全部容器，按坐标升序。
-    pub fn iter(&self) -> impl Iterator<Item = (&[i32; 3], &Chest)> {
+    pub fn iter(&self) -> impl Iterator<Item = (&[Coord; 3], &Chest)> {
         self.chests.iter()
     }
 
     /// 宿主装载或替换一个容器，不改修订。返回被替换的旧容器。
-    pub fn insert(&mut self, pos: [i32; 3], chest: Chest) -> Option<Chest> {
+    pub fn insert(&mut self, pos: [Coord; 3], chest: Chest) -> Option<Chest> {
         self.changes.mark(pos);
         self.chests.insert(pos, chest)
     }
 
     /// 宿主（工厂线）整体替换一个容器的槽位：沿用原有的燃烧状态，没有该容器就新建；该坐标修订加一。
     /// 不经暂存差量，所以不改容器域修订，也不进交接日志：工厂的搬运由崩溃重放重新算出。
-    pub fn set_slots(&mut self, pos: [i32; 3], slots: Vec<Option<ItemStack>>) {
+    pub fn set_slots(&mut self, pos: [Coord; 3], slots: Vec<Option<ItemStack>>) {
         self.changes.mark(pos);
         let burn = self.chests.get(&pos).and_then(|c| c.burn.clone());
         let word = self.chests.get(&pos).map_or(0, Chest::cap_word);
@@ -101,12 +102,12 @@ impl Containers {
         *rev = rev.saturating_add(1);
     }
 
-    pub(crate) fn restore(&mut self, pos: [i32; 3], chest: Chest) {
+    pub(crate) fn restore(&mut self, pos: [Coord; 3], chest: Chest) {
         self.changes.mark(pos);
         self.chests.insert(pos, chest);
     }
 
-    pub(crate) fn contains(&self, pos: [i32; 3]) -> bool {
+    pub(crate) fn contains(&self, pos: [Coord; 3]) -> bool {
         self.chests.contains_key(&pos)
     }
 

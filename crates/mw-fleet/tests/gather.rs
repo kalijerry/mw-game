@@ -2,7 +2,7 @@
 mod common;
 use common::{Yard, CAR, FLOOR};
 use mw_fleet::Heading;
-use mw_world::{BlockPos, AIR};
+use mw_world::{coord, BlockPos, AIR};
 
 #[test]
 fn stones_doors_and_torches_on_deck_come_along_but_the_ground_stays() {
@@ -13,7 +13,7 @@ fn stones_doors_and_torches_on_deck_come_along_but_the_ground_stays() {
     y.set(deck, stone);
     y.set(deck.offset([0, 1, 0]), torch);
     // 立在地上的火把，还有它旁边的木板，都挨着车却不是车上的。
-    let beside = BlockPos::new(CAR.x + 4, FLOOR + 1, CAR.z);
+    let beside = BlockPos::new(CAR.x + 4, coord(FLOOR + 1), CAR.z);
     y.set(beside, torch);
     y.set(beside.offset([1, 0, 0]), planks);
     let before = y.count();

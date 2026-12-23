@@ -3,6 +3,7 @@ use crate::wire::{len, slot, Reader};
 use mw_items::ItemRegistry;
 use mw_logistics::{logistics_misc_later::DisposalBin, Stack};
 use mw_runtime::action::ResKey;
+use mw_runtime::{put3, Coord};
 use std::{collections::BTreeMap, sync::Arc};
 
 pub use mw_logistics::logistics_misc_later::{BIN_RECOVER_MAX, BIN_RECOVER_MS};
@@ -213,7 +214,7 @@ impl DisposalSummary {
 
 /// 只保存有内容的坐标，按坐标升序编码。
 #[derive(Clone, Default, Debug, PartialEq, Eq)]
-pub struct Disposals(BTreeMap<[i32; 3], Disposal>);
+pub struct Disposals(BTreeMap<[Coord; 3], Disposal>);
 
 impl Disposals {
     /// 无记录时无需在存档中建立此域。
@@ -222,12 +223,12 @@ impl Disposals {
     }
 
     /// 单点快照，不复制其他坐标。
-    pub fn get(&self, pos: [i32; 3]) -> Option<&Disposal> {
+    pub fn get(&self, pos: [Coord; 3]) -> Option<&Disposal> {
         self.0.get(&pos)
     }
 
     /// 替换、清空或移除单点。
-    pub fn set(&mut self, pos: [i32; 3], site: Option<Disposal>) {
+    pub fn set(&mut self, pos: [Coord; 3], site: Option<Disposal>) {
         if let Some(site) = site.filter(|s| !s.recent.is_empty() || s.is_sink()) {
             self.0.insert(pos, site);
         } else {
@@ -240,9 +241,7 @@ impl Disposals {
         let mut out = vec![1];
         out.extend(len(self.0.len())?);
         for (pos, site) in &self.0 {
-            for x in pos {
-                out.extend(x.to_le_bytes());
-            }
+            put3(&mut out, *pos);
             site.encode(&mut out)?;
         }
         Ok(out)

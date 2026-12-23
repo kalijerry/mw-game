@@ -1,6 +1,7 @@
 //! 依坐标记录放置者。上锁后玩家和设备分别走 Lock 的授权规则。
 
 use mw_logistics::logistics_x_later::{Actor, Lock, Ports, PORTS};
+use mw_runtime::Coord;
 use std::{collections::BTreeMap, sync::Arc};
 
 /// 玩家名单的协议上限，限制单窗口数据大小及规则库名单查找成本。
@@ -123,7 +124,7 @@ impl Access {
 /// 一个维度的容器锁。装配时管线只取得本格的权限位图。
 #[derive(Debug, Default)]
 pub struct Locks {
-    pub(crate) rows: BTreeMap<[i32; 3], Arc<Access>>,
+    pub(crate) rows: BTreeMap<[Coord; 3], Arc<Access>>,
     ports: Ports,
 }
 
@@ -144,12 +145,12 @@ impl Locks {
     }
 
     /// 查询目标格，不复制授权名单。
-    pub fn get(&self, pos: [i32; 3]) -> Option<&Arc<Access>> {
+    pub fn get(&self, pos: [Coord; 3]) -> Option<&Arc<Access>> {
         self.rows.get(&pos)
     }
 
     /// 未登记的旧容器开放。
-    pub fn allows(&self, pos: [i32; 3], who: u64) -> bool {
+    pub fn allows(&self, pos: [Coord; 3], who: u64) -> bool {
         self.get(pos).is_none_or(|a| a.allows(who))
     }
 
@@ -159,7 +160,7 @@ impl Locks {
     }
 
     /// 提交已核对的单格差量；拆除时传 None。
-    pub fn set(&mut self, pos: [i32; 3], next: Option<Arc<Access>>) {
+    pub fn set(&mut self, pos: [Coord; 3], next: Option<Arc<Access>>) {
         if let Some(next) = next {
             self.ports.update(pos, next.lock.as_ref());
             self.rows.insert(pos, next);

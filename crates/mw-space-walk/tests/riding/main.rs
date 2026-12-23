@@ -1,10 +1,12 @@
 //! 上下大环和载具、被推开、斜坡下滑。
 mod scene;
 
-use glam::{IVec3, Vec3};
+use glam::Vec3;
 use mw_motion::{Pose, Quat};
+use mw_player::CellVec;
 use mw_player::{MoveInput, VoxelView};
 use mw_space_walk::Nearby;
+use mw_world::coord;
 use scene::{Scene, DT, RING};
 use std::f64::consts::TAU;
 
@@ -164,7 +166,7 @@ fn a_moving_wall_pushes_people_and_reports_crushing() {
     let wall = s.player.body.pos.x.ceil() as i32 + 3;
     for y in 0..4 {
         for z in -3..4 {
-            s.land.block(wall, y, z);
+            s.land.block(coord(wall), y, z);
         }
     }
     let crushed = (0..60).any(|_| s.frame(MoveInput::default()).crushed);
@@ -227,8 +229,8 @@ fn the_rim_is_a_fixed_walkway() {
         priority: 0,
     };
     let v = near.view(&s.reg);
-    let (deck, rim) = (IVec3::new(4, -1, 5), IVec3::new(4, -1, 30));
+    let (deck, rim) = (CellVec::new(4, -1, 5), CellVec::new(4, -1, 30));
     assert!(v.break_seconds(deck).is_some() && v.break_seconds(rim).is_none());
-    assert!(v.replaceable(deck + IVec3::Y) && !v.replaceable(rim + IVec3::Y));
-    assert!(v.break_seconds(IVec3::new(4, -4, 5)).is_none());
+    assert!(v.replaceable(deck + CellVec::Y) && !v.replaceable(rim + CellVec::Y));
+    assert!(v.break_seconds(CellVec::new(4, -4, 5)).is_none());
 }

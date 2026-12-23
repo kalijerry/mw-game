@@ -11,7 +11,7 @@ use crate::sheet::{Sheet, SheetError};
 use crate::site::Site;
 use mw_save::{Reader, Writer};
 use mw_signal::{Cell, Chip, Dir, Part, FACES, MAX_LEVEL};
-use mw_world::BlockPos;
+use mw_world::{coord, BlockPos, Coord};
 use std::collections::{BTreeMap, BTreeSet, HashMap};
 use std::hash::{DefaultHasher, Hash, Hasher};
 use std::sync::{Arc, Weak};
@@ -188,8 +188,10 @@ impl Site {
     /// 一个立方体区域里的件，连同空白芯片，升序。刚改过、还没生效的也算上。
     pub(crate) fn cells_in(&mut self, min: Cell, side: i32) -> BTreeSet<Cell> {
         self.circuit.settle();
-        let inside = |c: &Cell| (0..3).all(|k| (0..side).contains(&c[k].wrapping_sub(min[k])));
-        let slab = [min[0], i32::MIN, i32::MIN]..=[min[0].saturating_add(side), i32::MAX, i32::MAX];
+        let inside =
+            |c: &Cell| (0..3).all(|k| (0..coord(side)).contains(&c[k].wrapping_sub(min[k])));
+        let slab = [min[0], Coord::MIN, Coord::MIN]
+            ..=[min[0].saturating_add(coord(side)), Coord::MAX, Coord::MAX];
         let blank = self.chips.blank.range(slab).copied().filter(inside);
         blank.chain(self.circuit.cells_in(min, side)).collect()
     }

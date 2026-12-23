@@ -5,6 +5,7 @@
 
 use crate::Slot;
 use mw_runtime::action::ResKey;
+use mw_runtime::{take3, Coord};
 
 pub(crate) fn len(n: usize) -> Result<[u8; 4], String> {
     Ok(u32::try_from(n)
@@ -55,12 +56,8 @@ impl<'a> Reader<'a> {
     pub fn time(&mut self) -> Result<u64, String> {
         Ok(u64::from_le_bytes(self.take(8)?.try_into().unwrap()))
     }
-    pub fn pos(&mut self) -> Result<[i32; 3], String> {
-        Ok([
-            self.word()? as i32,
-            self.word()? as i32,
-            self.word()? as i32,
-        ])
+    pub fn pos(&mut self) -> Result<[Coord; 3], String> {
+        take3(&mut self.0).map_err(|e| e.to_string())
     }
     pub fn text(&mut self) -> Result<&'a str, String> {
         let n = u16::from_le_bytes(self.take(2)?.try_into().unwrap());

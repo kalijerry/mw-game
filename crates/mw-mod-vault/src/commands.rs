@@ -1,6 +1,7 @@
 //! 库网与盘架运行时命令解析与执行。
 
 use crate::system::{VaultChanged, VaultSystem};
+use mw_runtime::Coord;
 use mw_vault::access::{Perm, PlayerId};
 use mw_vault::channels::DeviceKind;
 use mw_vault::media::{Medium, Store};
@@ -38,7 +39,7 @@ fn parse_pos(parts: &mut std::str::SplitAsciiWhitespace<'_>) -> Result<BlockPos,
 pub(crate) fn check_pos(p: BlockPos) -> Result<(), String> {
     if [p.x, p.y, p.z]
         .iter()
-        .any(|v| matches!(*v, i32::MIN | i32::MAX))
+        .any(|v| matches!(*v, Coord::MIN | Coord::MAX))
     {
         return Err("库网坐标越界".into());
     }
