@@ -138,6 +138,12 @@ pub fn write_save(
     }
     let meta = WorldMeta {
         spawn: Some(spawn),
+        // 重开后掉落物按这张名单认回来。
+        records: [(
+            "items.names".into(),
+            "base:cobble,base:plank,base:chest,base:iron_pick,base:stone".into(),
+        )]
+        .into(),
         ..WorldMeta::default()
     };
     let mut store = DirStore::create_generational(dir, blocks, meta)?;

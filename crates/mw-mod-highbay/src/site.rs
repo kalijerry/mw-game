@@ -2,6 +2,7 @@
 
 use std::collections::{BTreeMap, BTreeSet};
 
+use mw_coord::gap_sq;
 use mw_high_bay::{Bays, Pos, Spot};
 use mw_world::{body::turned, BlockId, BlockPos, BlockRegistry};
 
@@ -84,10 +85,7 @@ impl HighBaySite {
     pub(crate) fn assigned(&self) -> BTreeMap<Pos, (Pos, u8)> {
         let mut out = BTreeMap::new();
         for (&crane, &turn) in &self.cranes {
-            let far = |d: &Pos| {
-                let gap = |i: usize| i64::from(d[i]) - i64::from(crane[i]);
-                gap(0).pow(2) + gap(2).pow(2)
-            };
+            let far = |d: &Pos| gap_sq(d[0], crane[0]) + gap_sq(d[2], crane[2]);
             let free = self.desks.iter().filter(|d| !out.contains_key(*d));
             if let Some((gap, desk)) = free.map(|d| (far(d), *d)).min() {
                 if gap <= i64::from(REACH).pow(2) {
