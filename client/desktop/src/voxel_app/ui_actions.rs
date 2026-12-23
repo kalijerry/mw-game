@@ -20,6 +20,7 @@ impl Play {
             UiAction::Casting(cmd) => self.vui.apply_casting(&mut self.game, cmd),
             UiAction::RunAction(id) => self.run_action(&id),
             UiAction::WheelChanged(_) => self.save_settings_now(),
+            UiAction::BookmarksChanged => {}
             UiAction::SaveGame => self.save(),
             UiAction::QuitToTitle => {
                 self.save_on_exit();

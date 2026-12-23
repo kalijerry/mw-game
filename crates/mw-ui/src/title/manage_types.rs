@@ -12,6 +12,8 @@ pub enum WorldHealthBadge {
     HasCorrupt(usize),
     /// 元数据缺失或无法解析。
     MetaCorrupt,
+    /// 旧单机建的世界，现在用着的本地服务器打不开。
+    OldSinglePlayer,
 }
 
 impl WorldHealthBadge {
@@ -23,6 +25,7 @@ impl WorldHealthBadge {
                 crate::i18n::tr_args("ui.manage.health.corrupt", &[("n", &n.to_string())])
             }
             Self::MetaCorrupt => crate::i18n::tr("ui.manage.health.meta"),
+            Self::OldSinglePlayer => crate::i18n::tr("ui.manage.health.old"),
         }
     }
 
@@ -31,7 +34,7 @@ impl WorldHealthBadge {
         match self {
             Self::Healthy => GOOD,
             Self::HasCorrupt(_) => ENERGY,
-            Self::MetaCorrupt => WARN,
+            Self::MetaCorrupt | Self::OldSinglePlayer => WARN,
         }
     }
 }

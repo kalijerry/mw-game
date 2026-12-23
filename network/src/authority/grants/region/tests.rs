@@ -36,7 +36,7 @@ fn region_round_trip_renews_only_expired_subscriptions() {
 
 #[test]
 fn sim_distance_cap_clamps_to_view_radius() {
-    let mut g = AuthorityGrants::new();
+    let g = AuthorityGrants::new();
     assert_eq!(g.view_radius(), DEFAULT_VIEW);
     assert_eq!(g.sim_distance(), DEFAULT_SIM_DISTANCE);
     g.set_sim_distance(20);
@@ -72,4 +72,28 @@ fn horizontal_limit_follows_coordinate_width_and_vertical_does_not() {
     let ends = [everywhere.start, everywhere.end].map(|p| [p.x, p.y, p.z]);
     let [w, t] = [wide, tall].map(|v| v as mw_coord::Coord);
     assert_eq!(ends, [[-w, -t, -w], [w, t, w]]);
+}
+
+#[test]
+fn changing_the_open_range_moves_standing_windows_at_once() {
+    let mut g = AuthorityGrants::new();
+    g.set_view_radius([4, 2]);
+    let id = PlayerId(1);
+    g.regions
+        .add(&["1", "read", "-32", "-4", "-8", "32", "4", "8"])
+        .unwrap();
+    // 服务端拿的是克隆，改动两边都看得到。
+    let served = g.clone();
+    served.track_position(id, [0.0_f32; 3]);
+    let (near, far) = (ChunkPos::new(0, 0, 0), ChunkPos::new(6, 0, 0));
+    let kept = served.subscription(id, near).unwrap();
+    assert_eq!(served.subscription(id, far), None);
+
+    // 人站着不动，放大后立刻看得到，原来看得到的不用重取。
+    g.set_view_radius([8, 2]);
+    assert!(served.subscription(id, far).unwrap() > kept);
+    assert_eq!(served.subscription(id, near), Some(kept));
+    g.set_view_radius([4, 2]);
+    assert_eq!(served.subscription(id, far), None);
+    assert_eq!(served.subscription(id, near), Some(kept));
 }

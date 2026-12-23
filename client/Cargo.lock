@@ -2970,6 +2970,7 @@ dependencies = [
  "mw-session",
  "mw-sites",
  "mw-space",
+ "mw-space-fall",
  "mw-space-store",
  "mw-space-walk",
  "mw-telemetry",

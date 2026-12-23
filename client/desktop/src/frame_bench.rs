@@ -5,17 +5,17 @@
 //! 每帧等显卡做完再开始下一帧，相邻两帧互不干扰。结果写成 `frame-bench.md`，
 //! 每组另存三张图，供两个版本逐像素对比。
 //!
-//! 环境变量：`MW_BENCH_WORLD` 存档目录（在副本上打开；没有就用种子 2026 的新世界）、
+//! 环境变量：`MW_BENCH_WORLD` 存档目录（在副本上打开，人在存档里停下的地方；没有就用种子 2026 的新世界）、
 //! `MW_BENCH_AT` 机位 `x,y,z`、`MW_BENCH_RADIUS` 水平视距（默认 12）、
 //! `MW_BENCH_FRAMES` 每轮帧数（默认 300）、`MW_BENCH_ROUNDS` 轮数（默认 5）、
 //! `MW_BENCH_SIZE` 界面大小 `宽,高`（默认 1600,1000）、`MW_BENCH_RATIO` 像素与界面点数之比
 //! （默认 1；没有显卡时调到 0.25，软件光栅化少占处理器，界面图形数量不变）。
 
+use crate::tool_world::ToolWorld;
 use crate::{overlay::Overlay, survival::Mode, voxel_ui::VoxelUi, voxel_view as view};
 use glam::{Mat3, Vec3};
 use mw_graphics::voxel::pack::Tier;
 use mw_graphics::Renderer;
-use mw_play::VoxelGame;
 use mw_player::FrameInput;
 use mw_scene::{scene::Frame, voxel::ChunkMesh};
 use mw_stream::StreamConfig;
@@ -23,6 +23,7 @@ use std::path::Path;
 use std::time::{Duration, Instant};
 
 mod cases;
+mod place;
 mod report;
 use cases::{Motion, Panel, CASES};
 use report::Samples;
@@ -40,7 +41,7 @@ fn list(name: &str) -> Option<Vec<f32>> {
 }
 
 struct Rig {
-    game: VoxelGame,
+    world: ToolWorld,
     vui: VoxelUi,
     gpu: Renderer,
     overlay: Overlay,
@@ -54,7 +55,7 @@ struct Rig {
 }
 
 impl Rig {
-    fn open(compat: bool, tier: Tier, world: Option<&Path>) -> Result<Self, String> {
+    fn open(compat: bool, tier: Tier, source: Option<&Path>) -> Result<Self, String> {
         let size = list("MW_BENCH_SIZE")
             .filter(|v| v.len() == 2)
             .map_or([1600., 1000.], |v| [v[0], v[1]]);
@@ -70,24 +71,27 @@ impl Rig {
         };
         let (models, problems) = crate::voxel_pack::models();
         problems.iter().for_each(|p| eprintln!("{p}"));
-        let mut game = VoxelGame::open_with(&models, world.map(Path::to_path_buf), 2026, cfg)?;
+        let mut world = match source {
+            Some(save) => ToolWorld::open_copy(&models, save, cfg)?,
+            None => ToolWorld::create(&models, 2026, cfg)?,
+        };
         // 正午并停住时钟：画面看得清，前后两次运行也落在同一时刻。
-        game.set_time_hours(12.);
-        game.set_time_frozen(true);
-        view::enable(&mut gpu, &game.tile_blocks(), &game.tile_names(), tier)?;
+        world.command("/time set 12")?;
+        world.command("/time stop")?;
+        view::enable(
+            &mut gpu,
+            &world.game.tile_blocks(),
+            &world.game.tile_names(),
+            tier,
+        )?;
         view::fit_fog(&mut gpu, radius_h);
-        let at = list("MW_BENCH_AT").filter(|v| v.len() == 3);
-        if let Some(at) = &at {
-            game.player_mut().body.can_fly = true;
-            game.player_mut().body.flying = true;
-            game.teleport(Vec3::new(at[0], at[1], at[2]));
-        }
+        place::stand(&mut world, source)?;
         let ctx = egui::Context::default();
         crate::storage::fonts(&ctx);
         let mut rig = Self {
-            vui: VoxelUi::in_world(&game)?,
+            vui: VoxelUi::in_world(&world.game)?,
             overlay: Overlay::new(None),
-            game,
+            world,
             gpu,
             ctx,
             size,
@@ -103,19 +107,23 @@ impl Rig {
     fn settle(&mut self) -> Result<(), String> {
         let deadline = Instant::now() + Duration::from_secs(300);
         let mut calm = 0;
+        let mut loaded = 0;
         let mut meshes = std::collections::BTreeMap::new();
-        while calm < 20 {
+        while calm < 100 {
             if Instant::now() > deadline {
                 return Err("等待区块加载超时".into());
             }
-            let out = self.game.frame(&FrameInput::default(), 0.);
+            let out = self.world.frame(&FrameInput::default(), 0.);
             for key in &out.removed {
                 meshes.remove(&key.map(i64::from));
             }
             meshes.extend(out.meshes.iter().map(|m| (m.key, m.clone())));
             view::set_environment(&mut self.gpu, &out.environment);
             self.eye = out.camera.eye.as_vec3();
-            let idle = self.game.stream_is_idle() && !self.game.teleporting();
+            // 区块是服务端陆续发来的，个数不再变才算到齐。
+            let now = self.world.game.loaded_chunks().len();
+            let arriving = std::mem::replace(&mut loaded, now) != now;
+            let idle = self.world.game.stream_is_idle() && !arriving;
             calm = if idle { calm + 1 } else { 0 };
             std::thread::sleep(Duration::from_millis(2));
         }
@@ -137,7 +145,7 @@ impl Rig {
         all.truncate(8);
         self.near = all;
         for _ in 0..40 {
-            self.overlay.update(&self.game, 0., 0., false);
+            self.overlay.update(&self.world.game, 0., 0., false);
         }
         Ok(())
     }
@@ -181,7 +189,7 @@ impl Rig {
             }
         }
         let perf = ("Immediate", 4.2, None);
-        let mut hud = crate::voxel_app::hud_info(&self.game, &self.vui.ui, None, perf);
+        let mut hud = crate::voxel_app::hud_info(&self.world.game, &self.vui.ui, None, perf);
         if matches!(panel, Panel::Moving | Panel::Debug) {
             (hud.pos, hud.yaw) = (eye.as_dvec3(), yaw);
         }
@@ -214,9 +222,9 @@ impl Rig {
         };
         let overlay = &self.overlay;
         let t0 = Instant::now();
-        let full = self
-            .vui
-            .run(&mut self.game, &self.ctx, raw, &|c| overlay.draw(c, &hud));
+        let full = self.vui.run(&mut self.world.game, &self.ctx, raw, &|c| {
+            overlay.draw(c, &hud)
+        });
         let layout = t0.elapsed();
         self.gpu.draw(&frame, &self.ctx, full, file)?;
         if let Some(samples) = samples {
@@ -233,11 +241,7 @@ pub fn run(dir: &Path, compat: bool, tier: Tier) -> Result<(), String> {
         number("MW_BENCH_ROUNDS", 5).max(1),
     );
     let source = std::env::var_os("MW_BENCH_WORLD");
-    let copy = mw_play::bench::cache::TempDir::create("mw-frame-bench")?;
-    if let Some(src) = &source {
-        mw_play::bench::cache::copy_dir_recursive(Path::new(src), copy.path())?;
-    }
-    let mut rig = Rig::open(compat, tier, source.as_ref().map(|_| copy.path()))?;
+    let mut rig = Rig::open(compat, tier, source.as_ref().map(Path::new))?;
     rig.vui.ui.set_mode(Mode::Survival);
     rig.vui.ui.clear_inventory();
     for (item, count) in [

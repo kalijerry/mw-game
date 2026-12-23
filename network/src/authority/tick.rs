@@ -7,12 +7,20 @@ use anyhow::Result;
 pub(super) fn tick(st: &mut AuthorityState) -> Result<()> {
     st.expire_players();
     st.tick_load_tickets();
+    // `/tick` 停住时只把改动发出去，世界不走。
+    if !st.srv_world.hold.advance() {
+        return st
+            .step_web()
+            .and_then(|_| st.beat_journal())
+            .and_then(|_| refresh_publications(st).map(|_| ()));
+    }
     st.step_world()
         .and_then(|_| st.step_forces())
         .map(|_| st.reconcile_residency())
         .and_then(|_| st.step_wildlife())
         .and_then(|_| st.step_nature())
         .and_then(|_| st.step_fleet())
+        .and_then(|_| st.step_space_fall())
         .and_then(|_| st.step_passengers())
         .and_then(|_| st.step_hamlets())
         .and_then(|_| st.step_circuit())

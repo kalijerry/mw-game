@@ -80,6 +80,11 @@ impl VoxelGame {
         self.dim.streamer.set_vertical(radius_v);
     }
 
+    /// 当前竖直加载半径（区块）。
+    pub fn vertical_view(&self) -> i32 {
+        self.dim.streamer.view_radii().1
+    }
+
     /// 蓬松树叶画到水平多少个区块以内，0 为关。
     pub fn set_bushy_leaves(&mut self, radius: i32) {
         self.dim.streamer.set_bushy(radius);

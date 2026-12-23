@@ -1,9 +1,9 @@
 name: 主干编译
-# 合并前暂时不做本机预检，合入后在主干整体编一遍（含 64 位坐标）。连着合入时排队的只留最新一次。
+# 合并前暂时不做本机预检，改由这里每十分钟把主干最新提交整体编一遍（含 64 位坐标）；编过的提交不重编。
+# 用定时而不是每次合入触发：连着合入时排队任务会被顶掉记成取消，提交上显示红叉。
 on:
-  push:
-    branches: [main]
-    paths: ['**/*.rs', '**/*.wgsl', '**/*.toml', '**/Cargo.lock', 'crates/**', 'client/**', 'network/**', 'assets/**', 'tools/ci/**', '**/workflows/main-check.yml']
+  schedule:
+    - cron: '*/10 * * * *'
   workflow_dispatch:
 permissions:
   contents: read
@@ -21,9 +21,6 @@ jobs:
       fail-fast: false
       matrix:
         workspace: [root, client, network]
-    # 正在编的不打断，排队的被更新的顶掉。
-    concurrency:
-      group: main-check-${{ matrix.workspace }}
     runs-on: ubuntu-24.04
     timeout-minutes: 40
     steps:
@@ -31,7 +28,18 @@ jobs:
         with:
           persist-credentials: false
           fetch-depth: 200
+      - name: 这个提交编过没有
+        id: seen
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+        run: |
+          good=$(gh api "repos/$REPO/actions/workflows/main-check.yml/runs?branch=main&status=success&per_page=1" \
+            --jq '.workflow_runs[0].head_sha // empty' || true)
+          echo "good=$good" >> "$GITHUB_OUTPUT"
+          if [ "$good" = "$(git rev-parse HEAD)" ]; then echo "done=1" >> "$GITHUB_OUTPUT"; fi
       - name: 准备工具链与开发包
+        if: ${{ steps.seen.outputs.done != '1' }}
         env:
           WORKSPACE: ${{ matrix.workspace }}
         run: |
@@ -41,6 +49,7 @@ jobs:
             sudo apt-get install -y --no-install-recommends libasound2-dev libudev-dev pkg-config
           fi
       - uses: actions/cache/restore@1bd1e32a3bdc45362d1e726936510720a7c30a57
+        if: ${{ steps.seen.outputs.done != '1' }}
         with:
           path: |
             ~/.cargo/registry/index
@@ -52,14 +61,11 @@ jobs:
           key: basic-v3-${{ runner.os }}-${{ matrix.workspace }}-lint-${{ hashFiles('**/Cargo.lock', '**/rust-toolchain.toml', 'tools/ci/rust.sh') }}
           restore-keys: basic-v3-${{ runner.os }}-${{ matrix.workspace }}-lint-
       - name: 编译
+        if: ${{ steps.seen.outputs.done != '1' }}
         env:
-          GH_TOKEN: ${{ github.token }}
-          REPO: ${{ github.repository }}
           WORKSPACE: ${{ matrix.workspace }}
-        run: |
-          good=$(gh api "repos/$REPO/actions/workflows/main-check.yml/runs?branch=main&status=success&per_page=1" \
-            --jq '.workflow_runs[0].head_sha // empty' || true)
-          python3 -B tools/ci/main_check.py "$WORKSPACE" --good "$good" --report report.txt
+          GOOD: ${{ steps.seen.outputs.good }}
+        run: python3 -B tools/ci/main_check.py "$WORKSPACE" --good "$GOOD" --report report.txt
       - name: 在引起问题的 PR 上留言
         if: ${{ failure() }}
         env:
@@ -71,4 +77,6 @@ jobs:
           echo "::error::$(cat report.txt)"
           number=$(grep -oE '\(#[0-9]+\)' report.txt | tail -1 | tr -dc '0-9')
           [ -n "$number" ] || exit 0
+          seen=$(gh api "repos/$REPO/issues/$number/comments?per_page=100" --jq '.[].body')
+          if grep -qF "$(cat report.txt)" <<< "$seen"; then exit 0; fi
           gh api -X POST "repos/$REPO/issues/$number/comments" -f body="$(cat report.txt) $(gh api "repos/$REPO/actions/runs/$RUN_ID" --jq .html_url)" >/dev/null
