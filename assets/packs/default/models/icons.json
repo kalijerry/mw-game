@@ -7399,6 +7399,10 @@
       "texture": "item/parcel"
     },
     {
+      "key": "base:server_node",
+      "texture": "item/parcel"
+    },
+    {
       "key": "base:shears",
       "texture": "item/shears"
     },

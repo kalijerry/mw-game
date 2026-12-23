@@ -15,6 +15,8 @@ pub const PLANT_HALLS: &str = "workshop_plant_halls";
 pub const SEAPORT: &str = "workshop_seaport";
 /// 立体仓库。
 pub const HIGHBAY: &str = "workshop_highbay";
+/// 机房算力出口。
+pub const DATACENTER: &str = "workshop_datacenter";
 /// 储能阵列的存量域；旧存档没有它，按没有阵列读入。
 pub const STORAGE: &str = "workshop_storage";
 

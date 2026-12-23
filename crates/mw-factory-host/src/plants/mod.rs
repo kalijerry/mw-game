@@ -10,6 +10,7 @@ mod battery;
 mod car;
 mod cement;
 mod copper;
+mod datacenter;
 mod glass;
 mod lookup;
 mod nuclear;
@@ -39,7 +40,7 @@ pub(crate) use nuclear::REACTOR_HALL;
 pub(crate) use shared::is_plain_shell;
 
 /// 全部工厂。下标就是厂房类型编号。
-const PLANTS: [&Plant; 15] = [
+const PLANTS: [&Plant; 16] = [
     &silicon::PLANT,
     &steel::PLANT,
     &nuclear::PLANT,
@@ -55,6 +56,7 @@ const PLANTS: [&Plant; 15] = [
     &water::PLANT,
     &cement::PLANT,
     &solar::PLANT,
+    &datacenter::PLANT,
 ];
 
 /// 没接出料口就直接排掉的流体。

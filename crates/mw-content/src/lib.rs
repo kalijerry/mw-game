@@ -18,6 +18,7 @@ mod content_shell;
 mod content_unmade;
 mod copperworks_items;
 mod data;
+mod datacenter_items;
 mod defaults;
 mod endgame_catalyst_recipes;
 pub mod endgame_forge_recipes;

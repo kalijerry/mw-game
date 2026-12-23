@@ -94,8 +94,20 @@ impl Racked {
 
 impl VaultNet {
     pub(crate) fn sync_cabinets(&mut self) {
-        let sources = self.racked.sources();
+        let mut sources = self.racked.sources();
+        sources.extend(self.halls.iter().map(|(&at, &from)| (at, from)));
         self.network.set_sources(sources);
+    }
+
+    /// 换掉厂房给的算力：每个出口方块一项（组键、每刻份数、订单调度路数），
+    /// 贴着控制核时计入那张网，同一组只计一次。
+    pub fn set_hall_compute(&mut self, halls: BTreeMap<BlockPos, (BlockPos, u32, u32)>) {
+        let supply = |(at, (group, units, slots))| (at, (group, Supply { units, slots }));
+        let halls = halls.into_iter().map(supply).collect();
+        if self.halls != halls {
+            self.halls = halls;
+            self.sync_cabinets();
+        }
     }
 
     /// 点开 `pos` 看到的整柜；不是机柜返回 `None`。

@@ -52,6 +52,7 @@ pv_junction | plaque slate
 pv_cell | plaque violet grid
 pv_junction_coated | plaque violet
 pv_cell_fine | plaque teal grid
+server_node | plaque slate grid
 copper_busbar | plaque copper grid
 soda_ash | dust slate
 glass_batch | sack slate

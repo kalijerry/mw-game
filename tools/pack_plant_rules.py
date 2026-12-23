@@ -28,6 +28,9 @@ pv_saw | hull machine saw violet
 pv_diffuser | hull control flame violet
 pv_coater | hull control beam violet
 pv_printer | hull control press teal
+plant_terminal_data | hull machine chip violet
+plant_hvac | hull port wind steel
+plant_esd_floor | hull machine grid steel
 pv_laminator | hull control caster violet
 copper_flash_shaft | hull control flame copper
 copper_flash_settler | hull control ore copper
