@@ -111,9 +111,9 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { id: windows-x64-client, os: "${{ inputs.windows_native && 'windows-2025' || 'ubuntu-24.04' }}", parts: client, cross: "${{ !inputs.windows_native }}" }
-          - { id: windows-x64-server, os: "${{ inputs.windows_native && 'windows-2025' || 'ubuntu-24.04' }}", parts: server mcp, cross: "${{ !inputs.windows_native }}" }
-          - { id: windows-x64-inspector, os: "${{ inputs.windows_native && 'windows-2025' || 'ubuntu-24.04' }}", parts: inspector, cross: "${{ !inputs.windows_native }}" }
+          - { id: windows-x64-client, os: "${{ inputs.windows_native && 'windows-2025' || 'ubuntu-24.04' }}", parts: client, cross: "${{ !inputs.windows_native && 'yes' || 'no' }}" }
+          - { id: windows-x64-server, os: "${{ inputs.windows_native && 'windows-2025' || 'ubuntu-24.04' }}", parts: server mcp, cross: "${{ !inputs.windows_native && 'yes' || 'no' }}" }
+          - { id: windows-x64-inspector, os: "${{ inputs.windows_native && 'windows-2025' || 'ubuntu-24.04' }}", parts: inspector, cross: "${{ !inputs.windows_native && 'yes' || 'no' }}" }
           - { id: linux-x64-client, os: ubuntu-24.04, parts: client }
           - { id: linux-x64-server, os: ubuntu-24.04, parts: server mcp }
           - { id: linux-x64-inspector, os: ubuntu-24.04, parts: inspector }
@@ -142,7 +142,7 @@ jobs:
           rustup toolchain install 1.92.0 --profile minimal
           rustup default 1.92.0
       - name: 准备交叉编译（Windows 版默认在 Linux 上编）
-        if: matrix.cross == 'true'
+        if: matrix.cross == 'yes'
         run: bash tools/release/win_cross.sh "$GITHUB_ENV"
       - uses: actions/cache@1bd1e32a3bdc45362d1e726936510720a7c30a57
         with:
@@ -159,8 +159,8 @@ jobs:
           path: |
             client/target
             network/target
-          key: publish-deps-v1-${{ matrix.cross == 'true' && 'cross-' || '' }}${{ matrix.id }}-${{ hashFiles('**/Cargo.lock', '**/rust-toolchain.toml', '**/Cargo.toml') }}
-          restore-keys: publish-deps-v1-${{ matrix.cross == 'true' && 'cross-' || '' }}${{ matrix.id }}-
+          key: publish-deps-v1-${{ matrix.cross == 'yes' && 'cross-' || '' }}${{ matrix.id }}-${{ hashFiles('**/Cargo.lock', '**/rust-toolchain.toml', '**/Cargo.toml') }}
+          restore-keys: publish-deps-v1-${{ matrix.cross == 'yes' && 'cross-' || '' }}${{ matrix.id }}-
       - name: 编译
         run: |
           mkdir -p bin
@@ -170,6 +170,8 @@ jobs:
           while IFS='=' read -r _ file; do
             cp "$file" bin/
           done < "$RUNNER_TEMP/built"
+          # 交叉编译没生效时编出来的是 Linux 程序，在这里就停。
+          if [[ "${{ matrix.id }}" == windows-* ]]; then ls bin/*.exe; fi
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:
           name: bin-${{ matrix.id }}
