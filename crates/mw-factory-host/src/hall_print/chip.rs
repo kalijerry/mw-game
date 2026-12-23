@@ -10,6 +10,7 @@ pub(super) const CHIP: HallPrint = HallPrint {
     terminal: [2, 1, 1],
     last: [64, 13, 26],
     shell,
+    rooms: Some(rooms),
     fixtures: &[
         ([3, 1, 8], "crystal_puller_t5:south"),
         ([7, 1, 8], "crystal_puller_t5:south"),
@@ -52,22 +53,52 @@ pub(super) const CHIP: HallPrint = HallPrint {
         ([64, 1, 4], "port_energy_t5"),
         ([64, 1, 6], "port_energy_t5"),
         ([64, 1, 8], "port_energy_t5"),
-        ([4, 1, 0], "cleanroom_door"),
-        ([4, 2, 0], "cleanroom_door"),
+        ([4, 1, 0], "air_shower"),
+        ([4, 2, 0], "air_shower"),
+        ([6, 2, 0], "plant_gauge"),
     ],
 };
 
-/// 南北两面各开两条带形窗，屋顶三条采光带，其间满铺过滤单元，南沿一排排风扇。
+/// 光刻区从西到东的两道隔墙。
+const LITHO: (i32, i32) = (22, 42);
+
+/// 这一列在不在光刻区里，隔墙也算。
+fn litho(x: i32) -> bool {
+    (LITHO.0..=LITHO.1).contains(&x)
+}
+
+/// 南北两面各开两条带形窗，屋顶三条采光带，一半是灯板一半是天窗，其间满铺过滤单元，南沿一排排风扇。
+/// 南排的光刻区从地板到屋顶都换成黄光区的。
 fn shell([x, y, z]: PrintCell) -> &'static str {
-    let pillar = x % 8 == 0;
+    let (pillar, yellow) = (x % 8 == 0, litho(x) && z >= 14);
     match (y, z) {
-        (0, _) => "cleanroom_panel",
+        (0, 0 | 26) => "concrete",
+        (0, _) if yellow => "yellowroom_floor",
+        (0, _) => "plant_esd_floor",
         (13, 24) if x % 6 == 2 => "plant_exhaust",
+        (13, 14 | 17 | 19) if yellow && x % 4 == 2 => "plant_filter_yellow",
         (13, 5 | 7 | 10 | 14 | 17 | 19) if x % 4 == 2 => "plant_filter_t3",
+        (13, 22) if yellow && x % 8 < 4 => "yellowroom_ceiling",
+        (13, 22) if yellow && !pillar => "yellowroom_window",
+        (13, 3 | 12 | 22) if x % 8 < 4 => "cleanroom_ceiling",
         (13, 3 | 12 | 22) if !pillar => "plant_glass",
         (13, _) => "plant_roof",
         (_, 0 | 26) if pillar => "plant_column",
+        (3..=5 | 9..=10, 26) if yellow => "yellowroom_window",
         (3..=5 | 9..=10, 0 | 26) => "plant_glass",
-        _ => "plant_wall",
+        _ if yellow => "yellowroom_wall",
+        _ => "cleanroom_wall",
     }
+}
+
+/// 光刻区的隔间：两侧通高的防紫外窗，朝过道那面只在设备上方垂下一截，人和料照常进出。
+fn rooms([x, y, z]: PrintCell) -> Option<&'static str> {
+    let side = (x == LITHO.0 || x == LITHO.1) && z >= 17;
+    let front = litho(x) && z == 16 && y >= 7;
+    let frame = y == 1 || y == 12 || front && y == 7;
+    (side || front).then_some(if frame {
+        "yellowroom_wall"
+    } else {
+        "yellowroom_window"
+    })
 }

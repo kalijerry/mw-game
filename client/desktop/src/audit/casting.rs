@@ -6,7 +6,7 @@ use glam::Vec3;
 use mw_player::FrameInput;
 use mw_ui::casting::CastingCmd;
 use mw_ui::{Key, Screen};
-use mw_world::{BlockPos, BlockRegistry};
+use mw_world::{BlockPos, BlockRegistry, Coord};
 
 /// 能一锅浇满镐、斧、铲的槽：两端的格子。
 const GROOVES: [[(u8, u8); 2]; 4] = [
@@ -22,9 +22,9 @@ pub(super) fn scene(a: &mut Audit) -> Result<(), String> {
     a.vui.ui.clear_inventory();
     let feet = a.game.player().body.pos;
     let bed = BlockPos::new(
-        feet.x.floor() as i32 + 2,
-        feet.y.floor() as i32,
-        feet.z.floor() as i32,
+        feet.x.floor() as Coord + 2,
+        feet.y.floor() as Coord,
+        feet.z.floor() as Coord,
     );
     for (step, name) in [
         ([0, 0, 0], "base:casting_bed"),

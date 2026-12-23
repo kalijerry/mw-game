@@ -8,14 +8,15 @@ pub struct Tune {
     ///
     /// 起飞、滑翔与失重由显式升力、浮力、推力与环境重力样本决定，不要靠切换此常量模拟。
     pub gravity: f32,
-    /// 空气密度，默认 0.026。比真实大，几格大的翅膀就能飞。
+    /// 未注入 `MediumField` 时的回退空气密度，默认 0.026。
+    ///
+    /// 正式场景应通过 `World::set_medium_field` / `World::set_atmosphere` 注入介质场；
+    /// 注入后该字段不再参与气动、阻力、推进与气囊浮力计算。
     pub air: f32,
     /// 水的密度，默认 1。
     pub water: f32,
     /// 水里与速度成正比的阻力，默认 0.35。
     pub water_damp: f32,
-    /// 每格气室在满温时的升力，默认 5.2。
-    pub gas_lift: f32,
     /// 每台发动机的最大推力，默认 186。
     pub engine_push: f32,
     /// 每台电动机供足电时的最大推力，默认 280。
@@ -51,7 +52,6 @@ impl Default for Tune {
             air: 0.026,
             water: 1.0,
             water_damp: 0.35,
-            gas_lift: 5.2,
             engine_push: 186.0,
             motor_push: 280.0,
             propeller_speed: 46.0,

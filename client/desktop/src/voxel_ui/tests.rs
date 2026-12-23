@@ -15,6 +15,7 @@ use super::*;
 use mw_stream::StreamConfig;
 #[cfg(feature = "factory")]
 use mw_ui::TagChoice;
+use mw_world::Coord;
 
 fn game() -> VoxelGame {
     let cfg = StreamConfig {
@@ -62,7 +63,7 @@ fn escape() -> egui::RawInput {
 fn a_machine_opens_in_a_window_and_esc_closes_it() {
     let mut g = game();
     let feet = g.player().body.pos;
-    let at = BlockPos::new(feet.x as i32 + 2, feet.y as i32, feet.z as i32);
+    let at = BlockPos::new(feet.x as Coord + 2, feet.y as Coord, feet.z as Coord);
     let press = g.registry().lookup("base:press").unwrap();
     g.set_block(at, press);
     g.frame(&FrameInput::default(), 0.016);
@@ -88,7 +89,7 @@ fn a_machine_opens_in_a_window_and_esc_closes_it() {
 fn breaking_the_machine_under_an_open_window_closes_it() {
     let mut g = game();
     let feet = g.player().body.pos;
-    let at = BlockPos::new(feet.x as i32 + 2, feet.y as i32, feet.z as i32);
+    let at = BlockPos::new(feet.x as Coord + 2, feet.y as Coord, feet.z as Coord);
     g.set_block(at, g.registry().lookup("base:press").unwrap());
     g.frame(&FrameInput::default(), 0.016);
     let mut vui = VoxelUi::new(&g).unwrap();
@@ -109,7 +110,7 @@ fn breaking_the_machine_under_an_open_window_closes_it() {
 fn the_label_picker_tags_the_whole_conduit_network() {
     let mut g = game();
     let feet = g.player().body.pos;
-    let at = BlockPos::new(feet.x as i32 + 2, feet.y as i32, feet.z as i32);
+    let at = BlockPos::new(feet.x as Coord + 2, feet.y as Coord, feet.z as Coord);
     let id = g.registry().lookup("base:pipe_t0").unwrap();
     g.set_block(at, id);
     g.set_block(BlockPos::new(at.x + 1, at.y, at.z), id);
@@ -137,7 +138,7 @@ fn the_label_picker_tags_the_whole_conduit_network() {
 fn a_chest_opens_in_a_window_and_closes_when_broken() {
     let mut g = game();
     let feet = g.player().body.pos;
-    let at = BlockPos::new(feet.x as i32 + 2, feet.y as i32, feet.z as i32);
+    let at = BlockPos::new(feet.x as Coord + 2, feet.y as Coord, feet.z as Coord);
     g.set_block(at, g.registry().lookup("base:chest").unwrap());
     let mut vui = VoxelUi::new(&g).unwrap();
     let ctx = egui::Context::default();

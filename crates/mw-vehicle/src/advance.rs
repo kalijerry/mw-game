@@ -1,41 +1,19 @@
 //! 推进一步：装地形、攒力、交给求解器、处理撞击。
-use crate::body::{Frame, Water};
-use crate::cell::Cell3;
-use crate::craft::{Craft, CraftId};
+use crate::aero_drag;
+use crate::body::Frame;
+use crate::craft::CraftId;
 use crate::damage;
+use crate::grazing::GrazingContactHook;
 use crate::skin;
-use crate::terrain::{chunk_of, Ground};
+use crate::terrain::Ground;
 use crate::wheel::{self, Touch};
-use crate::world::{Event, World};
+use crate::world::{cover, water_at, Event, World};
 use rapier3d::prelude as rp;
 use rapier3d::prelude::Vector;
 use std::collections::BTreeSet;
 
 /// 每步最多提前装几块地形。
 const AHEAD: usize = 6;
-
-fn cover(lo: Vector, hi: Vector, out: &mut BTreeSet<Cell3>) {
-    let f = |v: Vector| chunk_of([v.x, v.y, v.z].map(|v| v.floor() as i32));
-    let (a, b) = (f(lo), f(hi));
-    for x in a[0]..=b[0] {
-        for y in a[1]..=b[1] {
-            for z in a[2]..=b[2] {
-                out.insert([x, y, z]);
-            }
-        }
-    }
-}
-
-fn water_at(c: &Craft, p: Vector, ground: &dyn Ground) -> Water {
-    let level = ground.water(
-        [p.x, p.y, p.z].map(|v| v.floor() as i32),
-        c.reach.ceil() as i32 + 1,
-    );
-    Water {
-        level: level.unwrap_or(f32::MIN),
-        near: level.is_some_and(|l| p.y - c.reach < l + 1.0),
-    }
-}
 
 impl World {
     /// 推进一个固定步长，返回这一步发生的事。
@@ -56,8 +34,13 @@ impl World {
             ..Default::default()
         };
         let g = self.gravity_sample([0.0; 3], self.time_ms).accel;
+        let gravity = Vector::new(g[0] as f32, g[1] as f32, g[2] as f32);
+        let hooks = GrazingContactHook {
+            dt: self.dt,
+            gravity,
+        };
         self.pipeline.step(
-            Vector::new(g[0] as f32, g[1] as f32, g[2] as f32),
+            gravity,
             &set,
             &mut self.islands,
             &mut self.broad,
@@ -68,7 +51,7 @@ impl World {
             &mut self.multi,
             &mut self.soft,
             &mut self.ccd,
-            &(),
+            &hooks,
             &(),
         );
         let mut events = self.crash(ground);
@@ -170,10 +153,17 @@ impl World {
 
     fn push(&mut self, id: CraftId, ground: &dyn Ground, temp_bp: Option<&rp::DefaultBroadPhase>) {
         let dt = self.dt;
-        let tune = self.crafts.get(&id).map_or(self.tune, |c| {
-            let com = self.bodies[c.body].center_of_mass();
-            self.effective_tune([f64::from(com.x), f64::from(com.y), f64::from(com.z)])
-        });
+        let (tune, med) = match self.crafts.get(&id) {
+            Some(c) => {
+                let com = self.bodies[c.body].center_of_mass();
+                let at = [f64::from(com.x), f64::from(com.y), f64::from(com.z)];
+                (
+                    self.effective_tune(at),
+                    self.medium_sample(at, self.time_ms),
+                )
+            }
+            None => (self.tune, self.medium_sample([0.0; 3], self.time_ms)),
+        };
         let Some(c) = self.crafts.get_mut(&id) else {
             return;
         };
@@ -188,13 +178,15 @@ impl World {
         let body = &self.bodies[c.body];
         let mut f = Frame::new(body, water_at(c, body.center_of_mass(), ground));
         let weight = c.mass * tune.gravity;
-        c.heat = c.works.heat(&f, weight, c.full_lift(&tune), &ctl);
+        let full_gas = c.full_lift(&med, &tune);
+        c.heat = c.works.step_heat(c.heat, &f, weight, full_gas, &ctl, dt);
         let mut holds = std::mem::take(&mut c.holds);
-        skin::lift(&mut f, &c.solids, &mut holds, c.heat, dt, &tune);
+        skin::lift(&mut f, &c.solids, &mut holds, c.heat, dt, &med, &tune);
         c.holds = holds;
         skin::drag(&mut f, &c.faces, &tune);
+        aero_drag::apply(&mut f, &c.faces, med.air_density as f32, Vector::ZERO, dt);
         c.works
-            .apply(&mut f, (&ctl, c.current), (c.mass, dt), &tune);
+            .apply(&mut f, (&ctl, c.current), (c.mass, dt), &med, &tune);
         if !c.wheels.is_empty() {
             let filter = rp::QueryFilter::default().exclude_rigid_body(c.body);
             let dispatch = self.narrow.query_dispatcher();
@@ -217,14 +209,16 @@ impl World {
                         a.1.time_of_impact.total_cmp(&b.1.time_of_impact)
                     };
                     let (h, hit) = hits.into_iter().flatten().min_by(near)?;
+                    let body = colliders
+                        .get(h)
+                        .and_then(|c| c.parent())
+                        .and_then(|b| bodies.get(b).map(|rb| (b, rb)));
                     let at = ray.origin + ray.dir * hit.time_of_impact;
-                    let under = colliders.get(h).and_then(|c| c.parent());
-                    let body = under.and_then(|b| bodies.get(b));
                     Some(Touch {
                         far: hit.time_of_impact,
                         normal: hit.normal,
-                        velocity: body.map_or(Vector::ZERO, |b| b.velocity_at_point(at)),
-                        body: under.zip(body.map(|b| b.mass())),
+                        velocity: body.map_or(Vector::ZERO, |(_, rb)| rb.velocity_at_point(at)),
+                        body: body.map(|(b, rb)| (b, rb.mass())),
                     })
                 },
             );

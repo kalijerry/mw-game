@@ -113,7 +113,7 @@ async fn dim_switch_survives_crash_and_boundary() -> Result<()> {
     up.auth.save_at_boundary(&dir)?;
     let shard = stored_player(&dir, &blocks, 5)?;
     assert_eq!(shard.dimension, "expedition:deep");
-    assert_eq!(shard.position.map(|v| v as f32), spawn.feet);
+    assert_eq!(shard.position, spawn.feet);
     crash(up).await;
 
     // 边界之后重启：分片里的维度被恢复。

@@ -21,10 +21,14 @@ const HOME: ChunkPos = ChunkPos { x: 0, y: 0, z: 0 };
 
 /// z ≥ 2 是一格深的水道，出生点一侧是石岸。
 fn make_save(dir: &Path) -> Result<()> {
+    make_save_on(dir, "base:stone")
+}
+
+fn make_save_on(dir: &Path, floor: &str) -> Result<()> {
     let mut blocks = Registry::new();
-    for n in ["base:stone", "base:water", "base:rail"] {
+    for n in ["base:stone", "base:water", "base:rail", "base:ice"] {
         let mut def = BlockDef::solid(n, 1);
-        def.solid = n == "base:stone";
+        def.solid = n == "base:stone" || n == "base:ice";
         blocks.register(def).map_err(|e| anyhow!(e))?;
     }
     let meta = WorldMeta {
@@ -36,7 +40,7 @@ fn make_save(dir: &Path) -> Result<()> {
     let mut chunk = Chunk::default();
     for x in 0..16u8 {
         for z in 0..16u8 {
-            chunk.set(LocalPos::new(x, 0, z), blocks.lookup("base:stone").unwrap());
+            chunk.set(LocalPos::new(x, 0, z), blocks.lookup(floor).unwrap());
             if z >= 2 {
                 chunk.set(LocalPos::new(x, 1, z), blocks.lookup("base:water").unwrap());
             }
@@ -80,7 +84,7 @@ async fn a_boat_is_placed_ridden_and_taken_back() -> Result<()> {
     let mut mirror = WildlifeClient::default();
     let (_, here) = c.update_presence(Mode::Tcp, PlayerMove::default()).await?;
     let mut sequence = 0;
-    let mut walk = |feet: [f32; 3]| {
+    let mut walk = |feet: [f64; 3]| {
         sequence += 1;
         PlayerMove {
             lease: here.lease,
@@ -109,7 +113,7 @@ async fn a_boat_is_placed_ridden_and_taken_back() -> Result<()> {
             u.auth.tick()?;
         }
         let (_, at) = c.update_presence(Mode::Tcp, walk(feet)).await?;
-        assert_eq!(at.pose.feet, feet);
+        assert_eq!(at.pose.feet, mw_wire::wire_feet(feet));
     }
     let moved = boats(c, &mut mirror).await?;
     assert_eq!(moved[0].pos_mm, [500, 1750, 4000]);
@@ -184,6 +188,64 @@ async fn a_cart_stays_on_the_track_while_following_its_rider() -> Result<()> {
         c.fetch_wildlife(Mode::Tcp, &mut mirror, &[HOME]).await?;
         assert_eq!(cart(&mirror).map(|a| a.pos_mm), Some(expect));
     }
+    u.handle.abort();
+    Ok(())
+}
+
+#[tokio::test]
+async fn an_empty_boat_plunges_then_floats_and_a_ridden_one_slides_on_ice() -> Result<()> {
+    let home = tempfile::tempdir()?;
+    let dir = home.path().join("save");
+    make_save_on(&dir, "base:ice")?;
+    let id = Identity::load_or_create(&home.path().join("id"))?;
+    let u: Up = start_with(&dir, &id, grants(false)?, |_| ()).await?.0;
+    let c = &u.client;
+    let send = |op: u64, cmd: AuthorityCommand| async move {
+        c.submit_command(Mode::Tcp, OpId(op), &cmd).await
+    };
+    let mut mirror = WildlifeClient::default();
+    let (_, here) = c.update_presence(Mode::Tcp, PlayerMove::default()).await?;
+    let mut sequence = 0;
+    let mut walk = |feet: [f64; 3]| {
+        sequence += 1;
+        PlayerMove {
+            lease: here.lease,
+            sequence,
+            pose: Some(PlayerPose { feet, ..here.pose }),
+        }
+    };
+    c.update_presence(Mode::Tcp, walk([0.5, 1.0, 0.6])).await?;
+    c.submit_server_command(Mode::Tcp, OpId(2), "/give boat 2")
+        .await?;
+
+    // 从水面上空放手：水面在 1.875，先沉过吃水线（1.625），再浮回来停住。
+    send(3, boat(0, 0, [2500, 4000, 3500])).await?;
+    let mut low = Coord::MAX;
+    for _ in 0..60 {
+        u.auth.tick()?;
+        low = low.min(boats(c, &mut mirror).await?[0].pos_mm[1]);
+    }
+    let rest = boats(c, &mut mirror).await?[0].clone();
+    assert!(low < 1500, "落水后要先沉下去：{low}");
+    assert!((rest.pos_mm[1] - 1625).abs() <= 5, "{:?}", rest.pos_mm);
+    assert_eq!([rest.pos_mm[0], rest.pos_mm[2]], [2500, 3500]);
+    send(4, boat(3, rest.id, [0; 3])).await?;
+
+    // 冰上滑得快，一步 0.4 格，船要跟得上。
+    send(5, boat(0, 0, [1500, 1000, 800])).await?;
+    let ship = boats(c, &mut mirror).await?[0].id;
+    send(6, boat(1, ship, [0; 3])).await?;
+    for i in 0..12 {
+        for _ in 0..4 {
+            u.auth.tick()?;
+        }
+        let feet = [1.5 + 0.4 * f64::from(i), 1.1, 0.8];
+        let (_, at) = c.update_presence(Mode::Tcp, walk(feet)).await?;
+        let near = (0..3).all(|k| (at.pose.feet[k] - feet[k]).abs() < 1e-3);
+        assert!(near, "没被拉回：{:?}", at.pose.feet);
+    }
+    let slid = boats(c, &mut mirror).await?[0].pos_mm;
+    assert!((slid[0] - 5_900).abs() <= 1, "{slid:?}");
     u.handle.abort();
     Ok(())
 }

@@ -44,7 +44,7 @@ pub(super) fn label(key: &str) -> Option<String> {
 /// 离 `eye` 最近的缺口，连同偏航、俯仰（弧度）和距离（格，取整）。
 fn nearest(gaps: &[BlockPos], eye: glam::DVec3) -> Option<(BlockPos, [f32; 2], u32)> {
     let way = |p: &BlockPos| {
-        let middle = glam::DVec3::new(p.x.into(), p.y.into(), p.z.into()) + 0.5;
+        let middle = glam::DVec3::new(p.x as f64, p.y as f64, p.z as f64) + 0.5;
         (middle - eye).as_vec3()
     };
     let near = |a: &&BlockPos, b: &&BlockPos| way(a).length().total_cmp(&way(b).length());

@@ -4,7 +4,7 @@ use mw_play::VoxelGame;
 use mw_player::FrameInput;
 use mw_scene::voxel::models::Models;
 use mw_stream::StreamConfig;
-use mw_world::{BlockPos, BlockRegistry};
+use mw_world::{coord, BlockPos, BlockRegistry};
 use mw_worldgen::FLAT_SURFACE;
 use std::time::Duration;
 
@@ -15,7 +15,7 @@ const SHED_OUT: [i32; 3] = [23, 3, -44];
 const SPOUT: [i32; 3] = [23, 3, -42];
 
 fn at([x, y, z]: [i32; 3]) -> BlockPos {
-    BlockPos::new(x, FLAT_SURFACE as i32 + y, z)
+    BlockPos::new(coord(x), coord(FLAT_SURFACE as i32 + y), coord(z))
 }
 
 fn run(game: &mut VoxelGame, keys: &FrameInput, frames: u32) {

@@ -47,7 +47,8 @@ mod slip;
 
 pub use bodies::orphans;
 pub use catalog::{
-    Catalog, BURNER, CORE, ENGINE, ENVELOPE, FIN, GYRO, MOTOR, PROPELLER, ROTOR, WHEEL, WING,
+    aggregate_cargo_mass, cargo_delta_for_cell, shape_volume_fraction, CargoMassSource, Catalog,
+    BURNER, CORE, ENGINE, ENVELOPE, FIN, GYRO, MOTOR, PROPELLER, ROTOR, WHEEL, WING,
 };
 pub use catch::catches;
 pub use deploy::Kit;

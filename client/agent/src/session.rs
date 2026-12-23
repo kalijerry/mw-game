@@ -7,7 +7,7 @@ use mw_play::{FrameOutput, Mode, PackConfig, Survival, VoxelGame, WorldProfile};
 use mw_player::FrameInput;
 use mw_scene::voxel::models::Models;
 use mw_stream::StreamConfig;
-use mw_world::BlockPos;
+use mw_world::{BlockPos, Coord};
 use std::path::PathBuf;
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::Arc;
@@ -233,9 +233,9 @@ impl Session {
         for _ in 0..500 {
             let p = self.game.player().body.pos;
             let c = BlockPos::new(
-                p.x.floor() as i32,
-                (p.y + 0.05).floor() as i32,
-                p.z.floor() as i32,
+                p.x.floor() as Coord,
+                (p.y + 0.05).floor() as Coord,
+                p.z.floor() as Coord,
             );
             let missing = (-1..=1).any(|x| {
                 (-1..=1).any(|z| self.game.block(c.offset([x * 16, 0, z * 16])).is_none())

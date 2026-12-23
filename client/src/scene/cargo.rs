@@ -1,13 +1,14 @@
 //! Cargo moving inside pipes and belts, drawn as small cubes. The scene only
 //! knows plain integers; the caller converts logistics data into these marks.
 use super::Cube;
+use mw_world::Coord;
 
 /// One packet inside one route cell. `from` and `to` are neighbour cells.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct CargoMark {
-    pub cell: [i32; 3],
-    pub from: Option<[i32; 3]>,
-    pub to: Option<[i32; 3]>,
+    pub cell: [Coord; 3],
+    pub from: Option<[Coord; 3]>,
+    pub to: Option<[Coord; 3]>,
     /// 0 at the entry edge, 1000 at the exit edge.
     pub permille: u32,
     pub count: u32,
@@ -17,18 +18,18 @@ pub struct CargoMark {
 /// Fill level of one fluid pipe cell.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct FluidMark {
-    pub cell: [i32; 3],
+    pub cell: [Coord; 3],
     pub fill_permille: u32,
     pub color: u32,
 }
 
 const PIPE_SIDE: f32 = 0.5;
 
-fn center(c: [i32; 3]) -> [f32; 3] {
+fn center(c: [Coord; 3]) -> [f32; 3] {
     c.map(|v| v as f32 + 0.5)
 }
 
-fn toward(c: [i32; 3], n: [i32; 3], k: f32) -> [f32; 3] {
+fn toward(c: [Coord; 3], n: [Coord; 3], k: f32) -> [f32; 3] {
     let (a, b) = (center(c), center(n));
     [0, 1, 2].map(|i| a[i] + (b[i] - a[i]) * k)
 }
@@ -86,7 +87,7 @@ pub fn fluid_cubes(marks: &[FluidMark]) -> Vec<Cube> {
 mod tests {
     use super::*;
 
-    fn mark(from: Option<[i32; 3]>, to: Option<[i32; 3]>, permille: u32) -> CargoMark {
+    fn mark(from: Option<[Coord; 3]>, to: Option<[Coord; 3]>, permille: u32) -> CargoMark {
         CargoMark {
             cell: [1, 0, 0],
             from,

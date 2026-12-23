@@ -129,8 +129,8 @@ impl AuthorityState {
     }
 
     /// 在本维度的在线玩家和他们的位置。
-    fn people_here(&self) -> Vec<(PlayerId, [f32; 3])> {
-        let mut people = self.online_positions();
+    fn people_here(&self) -> Vec<(PlayerId, [f64; 3])> {
+        let mut people = self.online_feet();
         people.retain(|(p, _)| self.dims.current(*p).dim == self.cur_dim);
         people
     }

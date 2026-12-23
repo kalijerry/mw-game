@@ -7,7 +7,7 @@ use crate::path::mid;
 use glam::Vec3;
 use mw_items::ItemId;
 use mw_player::FrameInput;
-use mw_world::{BlockId, BlockPos, BlockRegistry, MiningTool, ToolKind};
+use mw_world::{BlockId, BlockPos, BlockRegistry, Coord, MiningTool, ToolKind};
 
 /// 准星够得着的距离，留一点余地。
 const REACH: f32 = 4.6;
@@ -232,9 +232,9 @@ impl Bot {
             self.settle();
             let Some(at) = self.loose(id) else { return };
             let cell = BlockPos::new(
-                at.x.floor() as i32,
-                at.y.floor() as i32,
-                at.z.floor() as i32,
+                at.x.floor() as Coord,
+                at.y.floor() as Coord,
+                at.z.floor() as Coord,
             );
             let near = move |_: &Bot, p: BlockPos| (mid(p) - at).length() < 1.5;
             if self.go(mid(cell), &near).is_err() {
@@ -265,6 +265,6 @@ fn in_reach(p: BlockPos, at: BlockPos) -> bool {
     eye_at(p).distance(mid(at)) < REACH - 0.6 && key3(p) != key3(at) && key3(below) != key3(at)
 }
 
-fn key3(p: BlockPos) -> [i32; 3] {
+fn key3(p: BlockPos) -> [Coord; 3] {
     [p.x, p.y, p.z]
 }

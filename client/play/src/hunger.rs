@@ -194,7 +194,8 @@ impl VoxelGame {
         let food: Vec<usize> = (0..s.inv.inv.len())
             .filter(|&i| {
                 let item = s.inv.inv.get(i).map(|h| h.item);
-                item.is_some_and(|id| s.items.get(id).food.is_some())
+                // 药剂不顶饱（饱足 0），护符不替玩家喝。
+                item.is_some_and(|id| s.items.get(id).food.as_ref().is_some_and(|f| f.satiety > 0))
             })
             .collect();
         for slot in food {

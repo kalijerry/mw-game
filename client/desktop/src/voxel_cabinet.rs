@@ -72,6 +72,7 @@ mod tests {
     use mw_stream::StreamConfig;
     use mw_ui::Screen;
     use mw_world::BlockRegistry;
+    use mw_world::Coord;
 
     fn game() -> VoxelGame {
         let cfg = StreamConfig {
@@ -108,7 +109,7 @@ mod tests {
     fn stacked_cabinet_assembles_a_server_and_takes_it_apart() {
         let mut g = game();
         let f = g.player().body.pos;
-        let low = BlockPos::new(f.x as i32 + 3, f.y as i32 + 6, f.z as i32);
+        let low = BlockPos::new(f.x as Coord + 3, f.y as Coord + 6, f.z as Coord);
         let high = BlockPos::new(low.x, low.y + 1, low.z);
         let cabinet = g.registry().lookup("base:rack_cabinet").unwrap();
         g.set_block(low, cabinet);

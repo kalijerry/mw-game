@@ -133,6 +133,20 @@ pub fn walker(species: &str) -> Option<(i32, i64)> {
         .map(|(_, s)| (s.half_width_mm, i64::from(s.speed_mm_s)))
 }
 
+/// 掉进水里时脚在水面下多深（毫米）：牲畜按体型，村民、坐骑、工作犬和游荡者取中间值；
+/// 不会浮水的东西（船、矿车、箭等）返回 `None`。
+pub fn float_draft_mm(kind: &str) -> Option<i32> {
+    let others = [
+        "base:villager",
+        "base:mount",
+        "base:fauna_work_hound",
+        "base:wanderer",
+    ];
+    walker(kind)
+        .map(|(half_width_mm, _)| half_width_mm * 3 / 2)
+        .or_else(|| others.contains(&kind).then_some(600))
+}
+
 /// 牧场三个物种的生物规格，顺序与登记顺序一致：乳牛、家禽、绒羊。
 pub fn actor_specs() -> [(&'static str, ActorSpec); 3] {
     [

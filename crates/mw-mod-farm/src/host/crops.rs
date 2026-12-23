@@ -1,6 +1,7 @@
 //! 露天耕地能种的作物：种子与产物键名、四个外观阶段方块，以及宿主用的作物表。
 //! 作物表在 `data/field_crops.json`。
 
+use mw_crops::bio_cls_crop_later::Light;
 use mw_crops::CropTable;
 
 /// 一种露天作物。
@@ -39,7 +40,7 @@ macro_rules! crop {
 }
 
 /// 露天作物表。小麦排第一，它的气候窗口比分片数据宽一档，保持原有手感。
-pub const FIELD_CROPS: [FieldCrop; 14] = [
+pub const FIELD_CROPS: [FieldCrop; 34] = [
     crop!("wheat", 4),
     crop!("rye", 4),
     crop!("rice", 4),
@@ -54,7 +55,35 @@ pub const FIELD_CROPS: [FieldCrop; 14] = [
     crop!("melon", 5),
     crop!("berry", 3, "berry"),
     crop!("fiber", 3, "fiber"),
+    crop!("coffee", 4),
+    crop!("tea", 3),
+    crop!("hops", 3),
+    crop!("grape", 4),
+    crop!("cane", 3),
+    crop!("flax", 4),
+    crop!("bamboo", 3),
+    crop!("cactus", 4),
+    crop!("glowcap", 3),
+    crop!("cocoa", 4),
+    crop!("peanut", 4),
+    crop!("cucumber", 3),
+    crop!("garlic", 3),
+    crop!("leek", 3),
+    crop!("beet", 4),
+    crop!("barley", 4),
+    crop!("cotton", 4),
+    crop!("sunseed", 4),
+    crop!("herb", 3),
+    crop!("shroom", 3),
 ];
+
+/// 这种作物要的光照：荧光菇和菇喜暗，要在夜里或有顶遮天的地方才长。
+pub fn light_of_crop(id: &str) -> Light {
+    match id {
+        "glowcap" | "shroom" => Light::Night,
+        _ => Light::Any,
+    }
+}
 
 /// 按种子物品键名找作物。
 pub fn crop_of_seed(item: &str) -> Option<&'static FieldCrop> {
