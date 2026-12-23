@@ -1,6 +1,7 @@
 //! 服务端农耕：与单机同一份规则、同名同字节的 `farm_plots` 域，交互走现有 Use 与 Break 命令。
 #![cfg(feature = "farm")]
 
+mod dims;
 mod plants;
 mod rig;
 use anyhow::Result;

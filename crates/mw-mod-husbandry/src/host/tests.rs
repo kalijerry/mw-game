@@ -157,3 +157,22 @@ fn two_cows_and_two_feedings_can_breed() {
     run(&mut host, &mut fake, 1_000, 2_000);
     assert_eq!(host.use_idle(POS, 2_000), TroughUse::Bred);
 }
+
+#[test]
+fn a_penned_fleece_animal_yields_fleece_through_the_trough() {
+    let mut host = HusbandryHost::new();
+    let mut fake = Fake {
+        strays: vec![Stray {
+            species: ANIMAL_FLEECE_KIND.into(),
+            ..cow(1)
+        }],
+        ..Fake::default()
+    };
+    assert_eq!(host.feed(POS, 0, &mut fake), TroughUse::Fed);
+    run(&mut host, &mut fake, 0, 1);
+    run(&mut host, &mut fake, 1, 14_000);
+    let TroughUse::Took(items) = host.use_idle(POS, 14_000) else {
+        panic!("应取到绒毛");
+    };
+    assert!(items.iter().any(|(k, n)| k == "fleece" && *n >= 1));
+}

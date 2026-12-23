@@ -208,3 +208,25 @@ pub fn new_game() -> VoxelGame {
     };
     VoxelGame::new(7, cfg).unwrap()
 }
+
+/// 一个区块都收不到的来源。
+struct NoChunks;
+
+impl mw_world::ChunkSource for NoChunks {
+    fn generate(&self, _: mw_world::ChunkPos) -> mw_world::Chunk {
+        unreachable!("联机端不在本机生成区块")
+    }
+    fn try_generate(&self, _: mw_world::ChunkPos) -> Option<mw_world::Chunk> {
+        None
+    }
+    fn deferred(&self) -> bool {
+        true
+    }
+}
+
+/// 不开服务、收不到区块的联机端：只用来取方块表、物品表和画面数据。
+pub fn blank_remote(models: &Models) -> VoxelGame {
+    let source = std::sync::Arc::new(NoChunks);
+    let packs = mw_play::PackConfig::default();
+    VoxelGame::open_remote(models, source, glam::Vec3::ZERO, cfg_single(), packs).unwrap()
+}

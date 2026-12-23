@@ -45,7 +45,8 @@ impl Play {
     pub(super) fn finish_ui_frame(&mut self, events: &winit::event_loop::ActiveEventLoop) {
         self.overlay.sfx.play_ui_sounds(self.vui.ui.take_sounds());
         for action in self.vui.take_actions() {
-            self.ui_action(events, action);
+            // 改设置、存档退出等会在这里当场做完。
+            crate::probe::timed("ui.action", || self.ui_action(events, action));
         }
     }
 

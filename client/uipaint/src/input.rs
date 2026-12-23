@@ -185,6 +185,9 @@ impl Translator {
                 Event::Ime(egui::ImeEvent::Commit(t)) if typing => {
                     out.extend(t.chars().map(UiEvent::Char))
                 }
+                Event::Paste(text) if !text.is_empty() => {
+                    out.push(UiEvent::Paste(text.clone()));
+                }
                 Event::Key {
                     key,
                     pressed: true,
@@ -241,5 +244,27 @@ impl Translator {
             },
         };
         Some(UiEvent::key_with_mods(mapped, ui_mods(mods)))
+    }
+}
+
+#[cfg(test)]
+mod paste_tests {
+    use super::Translator;
+    use egui::Event;
+    use mw_ui::UiEvent;
+
+    #[test]
+    fn translates_egui_paste_event_to_ui_event_paste() {
+        let mut t = Translator::new(1.0);
+        let got = t.translate_in(
+            &[
+                Event::Paste("".into()),
+                Event::Paste("{\"version\":1}".into()),
+            ],
+            0.1,
+            false,
+            true,
+        );
+        assert_eq!(got, vec![UiEvent::Paste("{\"version\":1}".into())]);
     }
 }

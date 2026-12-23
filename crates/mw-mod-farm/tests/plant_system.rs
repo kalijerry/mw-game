@@ -1,9 +1,14 @@
 //! 统一植物生长宿主集成测试：作物错峰、切分一致性、暗室光照、堆肥催熟与收获掉种。
 
-use mw_mod_farm::host::{has_growth_light, Env, FarmHost, Grid, PlotState};
+use mw_mod_farm::host::{
+    has_growth_light, CompostResult, Env, FarmHost, Grid, PlantBlock, PlotState,
+};
 use mw_runtime::local::Interval;
-use mw_world::environment::{Environment, WeatherRegistry, DEFAULT_DAY_MS};
-use mw_world::{BlockId, BlockPos, Chunk, ChunkPos, WorldEvent};
+use mw_world::environment::{
+    Environment, WeatherRegistry, DEFAULT_DAY_MS, WEATHER_CLEAR, WEATHER_RAIN,
+};
+use mw_world::{BlockId, BlockPos, Chunk, ChunkPos, Precipitation, WorldEvent};
+use mw_worldgen::water_tone::precipitation_at;
 use std::collections::BTreeMap;
 
 const WATER: BlockId = BlockId(2);
@@ -188,4 +193,80 @@ fn harvest_with_drops_gives_one_or_two_seeds_deterministically() {
         saw_two |= drops.seeds == 2;
     }
     assert!(saw_one && saw_two, "35% 概率应在 32 个种子内出现 1 与 2");
+}
+
+#[test]
+fn dark_sapling_waits_and_refuses_compost_until_the_roof_is_gone() {
+    let sapling = BlockPos::new(2, 1, 2);
+    let roof = sapling.offset([0, 2, 0]);
+    let mut grid = TestGrid::default();
+    grid.set(roof, STONE);
+    let mut host = FarmHost::new();
+    with_env(|env| {
+        host.plant_sapling_seeded(sapling, 0, env.seed);
+        let step = |host: &mut FarmHost, grid: &TestGrid, from, to| {
+            host.step(grid, env, &[], Interval { from, to });
+        };
+        step(&mut host, &grid, 0, 1_000);
+        assert_eq!(
+            host.sapling(sapling).and_then(|s| s.blocked),
+            Some(PlantBlock::Dark)
+        );
+        assert_eq!(
+            host.feed_sapling(sapling, 1_000, env.seed),
+            CompostResult::NotApplicable,
+            "暗处的树苗不吃堆肥"
+        );
+        grid.set(roof, BlockId(0));
+        step(&mut host, &grid, 1_000, 2_000);
+        assert_eq!(host.sapling(sapling).and_then(|s| s.blocked), None);
+        assert_ne!(
+            host.feed_sapling(sapling, 2_000, env.seed),
+            CompostResult::NotApplicable
+        );
+    });
+}
+
+#[test]
+fn rain_alone_waters_a_dry_plot_and_the_nutrient_survives_a_save() {
+    let pos = BlockPos::new(2, 0, 2);
+    let mut grid = TestGrid::default();
+    grid.load(ChunkPos::new(0, 0, 0));
+    // 挑一个此处下雨（而不是下雪或无降水）的种子。
+    let seed = (0..1_000i64)
+        .find(|&s| precipitation_at(s, 2, 2).at_height(0) == Precipitation::Rain)
+        .unwrap();
+    let weather = WeatherRegistry::new();
+    let mut state = Environment::new(DEFAULT_DAY_MS).unwrap();
+    let mut host = FarmHost::new();
+    host.till(pos, 0);
+    host.plant_cell(pos, 0);
+    let mut step = |host: &mut FarmHost, sky: &str, from, to| {
+        // 环境时钟走到本步终点再定天气，这一步读到的就是指定的天气。
+        state.advance_to(to, seed as u64, &weather);
+        state.set_weather(sky, &weather).unwrap();
+        let view = state.view(&weather);
+        let env = Env {
+            seed,
+            weather: &weather,
+            view: &view,
+        };
+        let loaded = [WorldEvent::ChunkLoaded(ChunkPos::new(0, 0, 0))];
+        host.refresh(&grid, env, pos, from);
+        host.step(&grid, env, &loaded, Interval { from, to });
+    };
+    step(&mut host, WEATHER_CLEAR, 0, 1_000);
+    assert_eq!(
+        host.cell(pos).and_then(|c| c.state),
+        Some(PlotState::Blocked(mw_crops::Block::Dry))
+    );
+    for t in 1..50 {
+        step(&mut host, WEATHER_RAIN, t * 1_000, (t + 1) * 1_000);
+    }
+    let cell = host.cell(pos).unwrap();
+    assert_eq!(cell.state, Some(PlotState::Mature), "只靠雨水也能长熟");
+    assert_eq!(cell.nutrient, 96);
+    let mut back = FarmHost::new();
+    back.load(Some(&host.save())).unwrap();
+    assert_eq!(back.cell(pos).map(|c| c.nutrient), Some(96));
 }
