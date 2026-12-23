@@ -60,6 +60,7 @@ mod shadow_cache_tests;
 mod shadow_layer;
 mod sky_probe;
 mod spaces;
+mod stained;
 mod stats;
 pub mod surface;
 pub(crate) mod surface_array;
