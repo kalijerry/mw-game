@@ -1,6 +1,6 @@
 //! 一边的游戏加背包。脚本只通过这里动手和观察，两种宿主的差别都收在里面。
 
-use glam::{Vec2, Vec3};
+use glam::{DVec3, Vec2};
 use mw_items::{ItemRegistry, ItemStack, PlayerInv};
 use mw_net_glue::Headless;
 use mw_play::{Mode, Survival, VoxelGame};
@@ -19,7 +19,7 @@ pub struct Side {
     pub(crate) items: Arc<ItemRegistry>,
     pub(crate) inv: PlayerInv,
     pub(crate) net: Option<Headless>,
-    eye: Vec3,
+    eye: DVec3,
     /// 打开着的箱子或熔炉。
     pub(crate) boxed: Option<BlockPos>,
     /// 这次右键要开的箱子或熔炉。
@@ -48,17 +48,52 @@ impl Side {
         Self::ready(game, Some(net), origin)
     }
 
+    /// 进程内服务，场地搭在 `at`。人先以创造模式传送过去，边掉边铺好落脚处，再传送回来站稳。
+    pub fn hosted_at(dir: PathBuf, at: [Coord; 3]) -> Self {
+        let (net, game) = Headless::open(&dir, crate::cfg(), true).unwrap();
+        let mut side = Self::new(game, Some(net), at);
+        side.until("进服", |s| s.game.remote_ready());
+        side.order("/gamemode creative").unwrap();
+        let [x, y, z] = at;
+        let go = format!("/tp {x} {y} {z}");
+        let floor = format!("/setblock {x} {} {z} base:stone", y - 1);
+        // 刚进服时服务端还没收到第一次位置上报，不认得人在哪。
+        side.until("传送", |s| s.order(&go).is_ok());
+        side.order(&floor).unwrap();
+        side.order(&go).unwrap();
+        side.prepare();
+        side.order("/gamemode survival").unwrap();
+        side.lowest = u32::MAX;
+        side
+    }
+
+    /// 发一条指令，等到回执；没成功时返回原因。
+    fn order(&mut self, line: &str) -> Result<(), String> {
+        let net = self.net.as_mut().unwrap();
+        net.replies.clear();
+        net.server_command(line.to_owned());
+        self.until(line, |s| !s.net.as_ref().unwrap().replies.is_empty());
+        let (ok, message) = self.net.as_ref().unwrap().replies[0].clone();
+        ok.then_some(()).ok_or(message)
+    }
+
     /// 等人落稳，再在脚边搭一块 5×5 的石头台面，上面三层清空。
     fn ready(game: VoxelGame, net: Option<Headless>, origin: [Coord; 3]) -> Self {
+        let mut side = Self::new(game, net, origin);
+        side.prepare();
+        side
+    }
+
+    fn new(game: VoxelGame, net: Option<Headless>, origin: [Coord; 3]) -> Self {
         let items = game.shared_catalog().0;
         let mut inv = PlayerInv::new();
         inv.sync(&items);
-        let mut side = Self {
+        Self {
             game,
             items,
             inv,
             net,
-            eye: Vec3::ZERO,
+            eye: DVec3::ZERO,
             boxed: None,
             asked: None,
             opened: None,
@@ -66,7 +101,11 @@ impl Side {
             origin,
             seen: Vec::new(),
             lowest: u32::MAX,
-        };
+        }
+    }
+
+    fn prepare(&mut self) {
+        let side = self;
         side.until("区块到齐", |s| {
             (-2..=2).all(|dx| {
                 (-2..=2).all(|dz| (-2..3).all(|dy| s.game.block(s.at(dx, dy, dz)).is_some()))
@@ -81,7 +120,6 @@ impl Side {
             }
         }
         side.frames(40);
-        side
     }
 
     pub fn at(&self, dx: i32, dy: i32, dz: i32) -> BlockPos {
@@ -107,7 +145,7 @@ impl Side {
             mode: Mode::Survival,
         };
         let out = self.game.frame_with(&input, DT, &mut survival);
-        self.eye = out.camera.eye.as_vec3();
+        self.eye = out.camera.eye;
         self.lowest = self.lowest.min(self.game.vitals_view().health);
         self.asked = out.chest.or(out.furnace).or(self.asked);
         self.opened = out.opened.or(self.opened);
@@ -180,10 +218,11 @@ impl Side {
     /// 准星移到相对原点的一点上。
     pub fn aim(&mut self, rel: [f32; 3]) {
         let [x, y, z] = self.origin;
-        let point = Vec3::new(x as f32, y as f32, z as f32) + Vec3::from_array(rel);
+        let point =
+            DVec3::new(x as f64, y as f64, z as f64) + DVec3::from_array(rel.map(f64::from));
         for _ in 0..4 {
             let player = self.game.player();
-            let to = point - self.eye;
+            let to = (point - self.eye).as_vec3();
             let yaw = to.x.atan2(-to.z);
             let pitch = to.y.atan2(to.x.hypot(to.z));
             let turn = std::f32::consts::TAU;

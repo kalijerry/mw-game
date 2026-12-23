@@ -131,10 +131,7 @@ pub(super) fn to_waypoint(
     let w = st.waypoints.as_ref().context("waypoints are not enabled")?;
     let [x, y, z] = w.named(player.0, &dim, name).context("no such waypoint")?;
     let feet = [x as f64 + 0.5, y as f64, z as f64 + 0.5];
-    ensure!(
-        st.teleport_player(player, ticket, feet),
-        "unsafe or unauthorized destination"
-    );
+    super::presence::arrive(st, player, ticket, feet)?;
     Ok(message(format!("teleported to {name}")))
 }
 
@@ -162,10 +159,7 @@ fn teleport(
     feet: [f64; 3],
     done: &Done,
 ) -> Result<ServerCommandReceipt> {
-    ensure!(
-        st.teleport_player(player, ticket, feet),
-        "unsafe or unauthorized destination"
-    );
+    super::presence::arrive(st, player, ticket, feet)?;
     Ok(reply(done))
 }
 

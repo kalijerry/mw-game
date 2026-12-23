@@ -150,10 +150,7 @@ fn run_inner(
                     && pos[2].abs() <= limit_f32,
                 "teleport coordinates out of range"
             );
-            anyhow::ensure!(
-                st.teleport_player(player, ticket, *pos),
-                "unsafe or unauthorized destination"
-            );
+            super::presence::arrive(st, player, ticket, *pos)?;
             st.srv_world.teleport_revision = rev;
             Ok(ServerCommandReceipt {
                 outcome: ServerCommandOutcome::Applied,

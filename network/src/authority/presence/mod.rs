@@ -2,6 +2,7 @@
 mod aboard;
 mod adopt;
 mod apply;
+mod arrive;
 mod fall;
 mod held;
 mod lift;
@@ -17,6 +18,7 @@ pub(super) mod stats;
 mod stuck;
 mod transport;
 mod way;
+pub(in crate::authority) use arrive::arrive;
 use mw_wire::{MotionMode, MoveMeta};
 pub(in crate::authority) use persist::{
     load_all as load_saved, save_all as save_saved, SavedPresence,
