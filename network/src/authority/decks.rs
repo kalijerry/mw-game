@@ -1,8 +1,6 @@
 //! 附着空间在服务端的样子：大环按模拟时间转，载具由物理推着走，都给出此刻的姿态和方块。
-//!
-//! 大环上的挖放和它的修订在 `ring_edit`。熔星炉的环由 `forge` 在成形时放上、控制器拆掉时收走，
-//! 发给客户端见 `decks_query`。载具的推进在 `yard`，方块变化怎样进交接日志在 `journal`，出发和停车的
-//! 命令在 `exec_fleet`。
+//! 大环挖放与修订在 `ring_edit`，熔星炉环在 `forge`，下发见 `decks_query`，
+//! 载具推进在 `yard`，交接日志在 `journal`，出发和停车命令在 `exec_fleet`。
 mod cargo;
 mod current;
 mod fall;
@@ -203,8 +201,7 @@ impl Decks {
                 continue;
             };
             let changes = space.take_changes();
-            let fresh = !self.known.contains_key(&key);
-            if fresh {
+            if !self.known.contains_key(&key) {
                 out.push(Delta::Put(key, space.note().to_vec(), space.cells()));
             } else if !changes.is_empty() {
                 let cells = changes.into_iter().map(|c| (c.pos, c.new)).collect();
