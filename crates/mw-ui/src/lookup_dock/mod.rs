@@ -54,6 +54,8 @@ pub struct LookupDock {
     pub(crate) pointer: (f32, f32),
     pub(crate) cache: Cache,
     pub(crate) toolbar: ToolbarState,
+    /// 窄屏/触控下右侧目录抽屉是否展开（与左收藏栏抽屉互斥）。
+    pub(crate) drawer_open: bool,
     /// 机器等级与流体配方，宿主装入前为空。
     pub(crate) book: Rc<StationBook>,
     pub window: RecipeWindow,
@@ -263,6 +265,16 @@ impl LookupDock {
     /// 搜索历史下拉按钮矩形。
     pub fn history_button(rect: Rect) -> Rect {
         toolbar::history_button(rect)
+    }
+
+    /// 窄屏下右侧目录抽屉是否已展开。
+    pub fn drawer_open(&self) -> bool {
+        self.drawer_open
+    }
+
+    /// 设置窄屏下右侧目录抽屉的展开状态。
+    pub fn set_drawer_open(&mut self, open: bool) {
+        self.drawer_open = open;
     }
 
     /// 变体折叠组角标点击区。

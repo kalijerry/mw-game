@@ -5,7 +5,7 @@ use mw_items::{ItemId, PlayerInv};
 use crate::action::UiAction;
 use crate::draw::{DrawCmd, DrawList, Rect};
 use crate::input::{Key, UiEvent};
-use crate::layout_3col::{compute as compute_3col, Layout3Col};
+use crate::layout_3col::{compute_responsive, Layout3Col};
 use crate::lookup_dock::{placement_from, DockView, Placement};
 use crate::machine::MachineModel;
 use crate::ui::{Data, Screen, Ui};
@@ -35,7 +35,15 @@ impl Ui {
         };
         self.scope
             .recipe_panel
-            .then(|| compute_3col(self.size, panel, self.rail.drawer_open()))
+            .then(|| {
+                compute_responsive(
+                    self.size,
+                    panel,
+                    self.rail.drawer_open(),
+                    self.dock.drawer_open(),
+                    self.touch,
+                )
+            })
             .flatten()
     }
 
@@ -138,7 +146,10 @@ impl Ui {
         machine: Option<&dyn MachineModel>,
     ) -> Option<ItemId> {
         if let Some(lay) = self.layout_3col() {
-            if let Some((gid, idx)) = self.rail.hovered_entry(lay.rail, &self.bookmarks) {
+            if let Some((gid, idx)) = self
+                .rail
+                .hovered_entry(lay.rail, &self.bookmarks, self.touch)
+            {
                 if let Some(key) = self
                     .bookmarks
                     .group(&gid)

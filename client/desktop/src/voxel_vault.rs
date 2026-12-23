@@ -2,6 +2,7 @@
 //!
 //! 界面只交出意图，这里借游戏的终端入口执行，再把新条目换给界面。
 
+mod fluid;
 mod online;
 
 use crate::voxel_ui::VoxelUi;
@@ -180,6 +181,11 @@ impl VoxelUi {
                     }
                 }
             }
+            UiAction::VaultTake {
+                fluid: true,
+                key,
+                amount,
+            } => self.take_fluid_local(game, pos, *key, *amount),
             // 网络按种类记数：带附加数据的（盘、卡、用过的工具）存进去会丢内容，不收。
             UiAction::VaultPut { slot } => {
                 let stack = self.ui.with_survival(|s| s.inv.inv.get(*slot));

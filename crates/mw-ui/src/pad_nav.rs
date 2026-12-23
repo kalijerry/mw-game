@@ -112,13 +112,18 @@ pub fn pad_ui_events(frame: &PadFrame, stick: &mut StickNav, dt: f32) -> Vec<UiE
     } else if let Some(dir) = stick.update(frame.move_axis, dt) {
         out.push(UiEvent::Key(dir_key(dir)));
     }
+    let lt_held = frame.held.contains(&PadButton::LeftTrigger);
     for &btn in &frame.pressed {
         match btn {
             PadButton::South => out.push(UiEvent::Key(Key::Enter)),
             PadButton::East => out.push(UiEvent::Key(Key::Escape)),
+            PadButton::West if lt_held => out.push(UiEvent::Key(Key::LookupUses)),
             PadButton::West => out.push(UiEvent::Key(Key::Tab)),
+            PadButton::North => out.push(UiEvent::Key(Key::BookmarkToggle)),
             PadButton::LeftBumper => out.push(UiEvent::Key(Key::PrevPage)),
             PadButton::RightBumper => out.push(UiEvent::Key(Key::NextPage)),
+            PadButton::RightTrigger => out.push(UiEvent::Key(Key::LookupRecipes)),
+            PadButton::Select => out.push(UiEvent::Key(Key::ContextMenu)),
             _ => {}
         }
     }
@@ -183,4 +188,110 @@ pub fn move_rect_focus(
         }
     }
     Some(best.map_or(cur, |(i, _)| i))
+}
+
+/// 三栏协同界面（左收藏栏 ↔ 中主面板 ↔ 右目录栏）的焦点栏位。
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub enum FocusColumn {
+    LeftRail,
+    #[default]
+    Center,
+    RightDock,
+}
+
+impl FocusColumn {
+    /// 按 `LB` (`dir < 0`) / `RB` (`dir > 0`) 在可用栏位间循环跃迁。
+    pub fn step(self, dir: i32, has_rail: bool, has_dock: bool) -> Self {
+        let mut order = Vec::with_capacity(3);
+        if has_rail {
+            order.push(Self::LeftRail);
+        }
+        order.push(Self::Center);
+        if has_dock {
+            order.push(Self::RightDock);
+        }
+        let pos = order.iter().position(|&c| c == self).unwrap_or(0) as i32;
+        order[(pos + dir.signum()).rem_euclid(order.len() as i32) as usize]
+    }
+}
+
+/// 零修饰键上下文菜单条目（供手柄、触控与单键鼠点击调用）。
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum PadQuickAction {
+    BookmarkItem,
+    SaveRecipe,
+    SaveChain,
+    LookupRecipes,
+    LookupUses,
+    OpenBom,
+    FillOne,
+    FillMax,
+    ChainCraft,
+    PinHud,
+    ExportPreset,
+    ImportPreset,
+}
+
+impl PadQuickAction {
+    pub fn label(self) -> String {
+        let key = match self {
+            Self::BookmarkItem => "ui.pad.atlas.bookmark",
+            Self::SaveRecipe => "ui.pad.atlas.save_recipe",
+            Self::SaveChain => "ui.pad.atlas.save_chain",
+            Self::LookupRecipes => "ui.pad.atlas.lookup_recipes",
+            Self::LookupUses => "ui.pad.atlas.lookup_uses",
+            Self::OpenBom => "ui.pad.atlas.open_bom",
+            Self::FillOne => "ui.pad.atlas.fill_one",
+            Self::FillMax => "ui.pad.atlas.fill_max",
+            Self::ChainCraft => "ui.pad.atlas.chain_craft",
+            Self::PinHud => "ui.pad.atlas.pin_hud",
+            Self::ExportPreset => "ui.pad.atlas.export_preset",
+            Self::ImportPreset => "ui.pad.atlas.import_preset",
+        };
+        crate::i18n::tr(key)
+    }
+}
+
+/// 无修饰键弹出操作菜单状态。
+#[derive(Clone, Debug, PartialEq)]
+pub struct PadActionMenu {
+    pub anchor: (f32, f32),
+    pub items: Vec<PadQuickAction>,
+    pub selected: usize,
+}
+
+impl PadActionMenu {
+    pub fn rect(&self, screen: (f32, f32), touch: bool) -> (Rect, f32) {
+        let rh = if touch { 44.0 } else { 36.0 };
+        let w = 188.0_f32.min((screen.0 - 16.0).max(140.0));
+        let h = 30.0 + self.items.len() as f32 * rh;
+        let x = self
+            .anchor
+            .0
+            .clamp(8.0, (screen.0 - w - 8.0).max(8.0))
+            .floor();
+        let y = self
+            .anchor
+            .1
+            .clamp(8.0, (screen.1 - h - 8.0).max(8.0))
+            .floor();
+        (Rect::new(x, y, w, h), rh)
+    }
+
+    pub fn row_rects(&self, screen: (f32, f32), touch: bool) -> Vec<Rect> {
+        let (r, rh) = self.rect(screen, touch);
+        (0..self.items.len())
+            .map(|i| Rect::new(r.x + 4.0, r.y + 24.0 + i as f32 * rh, r.w - 8.0, rh - 2.0))
+            .collect()
+    }
+}
+
+/// 三栏手柄导航与快捷动作菜单状态。
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct ThreeColNav {
+    pub column: FocusColumn,
+    pub rail_focus: Option<usize>,
+    pub dock_focus: Option<usize>,
+    pub action_menu: Option<PadActionMenu>,
+    pub show_hint_bar: bool,
 }
