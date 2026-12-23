@@ -17,7 +17,7 @@ mod world;
 pub use command::session_cmd;
 pub use edit::edit_cmd;
 #[cfg(feature = "headless")]
-pub use headless::{Died, Headless, Outcome};
+pub use headless::{Died, Headless, Outcome, MAX_VIEW};
 pub use scene::{remote_actor, scene_drop};
 #[cfg(feature = "headless")]
 pub use stepper::Stepper;

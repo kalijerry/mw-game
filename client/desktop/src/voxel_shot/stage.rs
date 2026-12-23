@@ -18,8 +18,6 @@ use std::{
     time::{Duration, Instant},
 };
 
-/// 站着时眼睛离脚下多高。
-const EYE: f32 = 1.62;
 /// 玩家身体宽度的一半。
 const HALF_WIDTH: f32 = 0.3;
 /// 最高从这里往下找地面。
@@ -150,18 +148,13 @@ impl Stage {
     /// 飞到镜头眼睛在 `eye` 的地方，区块以那里为中心收。
     pub(super) fn hover(&mut self, eye: Vec3) -> Result<(), String> {
         if let Self::Hosted(w) = self {
-            // 先试眼睛正好在机位上；头顶太挤时退回把脚放在机位。
-            let feet = eye - Vec3::Y * EYE;
+            // 和旧单机一样，脚放在机位点上；镜头另按机位算。
             w.command("/gamemode creative")?;
-            let at = if w.travel(feet).is_ok() {
-                feet
-            } else {
-                w.travel(eye).map(|()| eye)?
-            };
+            w.travel(eye)?;
             let player = w.game.player_mut();
             player.body.can_fly = true;
             player.body.flying = true;
-            player.teleport(at);
+            player.teleport(eye);
             return Ok(());
         }
         let game = self.game();
@@ -216,7 +209,14 @@ impl Stage {
                 g.set_weather(weather).map(drop)
             }
             Self::Hosted(w) => {
-                w.command(&format!("/time set {}", hours.rem_euclid(24.)))?;
+                let hours = hours.rem_euclid(24.);
+                w.command(&format!("/time set {hours}"))?;
+                // 和天气一样，时刻随通知到画面这边。
+                w.wait("time", |w| {
+                    let view = w.game.environment_view();
+                    let now = view.phase_ms as f64 / view.day_length_ms as f64 * 24.;
+                    (now - f64::from(hours)).abs() < 0.05
+                })?;
                 w.command(&format!("/weather {weather}"))?;
                 // 天气随服务端的通知到画面这边，回执不代表已经到了。
                 let id = format!("base:{weather}");

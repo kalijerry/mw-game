@@ -17,6 +17,9 @@ use mw_stream::StreamConfig;
 use mw_world::{BlockPos, Coord};
 use std::{collections::BTreeMap, path::Path, sync::Arc};
 
+/// 服务端肯开放的最大范围（水平、上下，区块）；要看得更远，这条路走不通。
+pub use mw_network::authority::MAX_VIEW;
+
 /// 本机玩家的票据。服务只在进程内，不对外。
 const TICKET: [u8; 32] = [7; 32];
 
