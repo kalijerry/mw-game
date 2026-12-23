@@ -113,7 +113,11 @@ impl Overlay {
         pal: &HudPalette,
         info: &HudInfo,
     ) {
-        let _ = self.draw_dash(p, stage, pal, &info.dash);
+        if let Some(model) = &info.vehicle_hud {
+            let _ = self.draw_vehicle_hud(p, stage, pal, model);
+        } else {
+            let _ = self.draw_dash(p, stage, pal, &info.dash);
+        }
         let screen = from_layout(stage.screen());
         let mut pills: Vec<(String, Color32)> = vec![(
             if info.creative {

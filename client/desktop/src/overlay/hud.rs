@@ -46,6 +46,8 @@ pub struct HudInfo<'a> {
     pub fps: f32,
     pub prompt_hint: Option<String>,
     pub dash: Vec<super::dash_draw::DashLine>,
+    /// 四模矢量平视驾驶舱 HUD 视图模型（未驾驶载具时为 `None`）。
+    pub vehicle_hud: Option<mw_ui::vehicle_hud::VehicleHudModel>,
     pub in_lava: bool,
     pub hurt_flash: f32,
     pub extra: Vec<String>,

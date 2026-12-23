@@ -47,13 +47,22 @@ impl VoxelGame {
         term: BlockPos,
         pattern: &Pattern,
     ) -> Option<CraftPreview> {
-        let (out, need) = self.craft_plan(pattern)?;
         let entries = self.vault_entries(term, &Terminal::default())?;
         let have: HashMap<u32, u64> = entries
             .iter()
             .filter(|e| e.medium == Medium::Item)
             .map(|e| (e.key, e.count))
             .collect();
+        self.craft_preview_from(pattern, &have)
+    }
+
+    /// 同 [`Self::vault_craft_preview`]，现货由调用方给（联机时是服务端发来的终端内容）。
+    pub fn craft_preview_from(
+        &self,
+        pattern: &Pattern,
+        have: &HashMap<u32, u64>,
+    ) -> Option<CraftPreview> {
+        let (out, need) = self.craft_plan(pattern)?;
         let ready = need
             .iter()
             .all(|s| have.get(&s.item.0).copied().unwrap_or(0) >= u64::from(s.count));

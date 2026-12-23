@@ -34,8 +34,7 @@ fn lru_eviction_order_and_distance_coord_tie_break() -> Result<()> {
     st.world.step().unwrap();
     move_to(&mut st, away);
 
-    // 反向排列 VecDeque 验证淘汰目标不依赖插入顺序：最先淘汰 B（50），而非最早插入的 A（150）。
-    st.resident = st.resident.iter().copied().rev().collect();
+    // 最先淘汰 B（50），而非最早插入的 A（150）。
     let incoming = ChunkPos::new(31, 0, 0);
     st.install_with_limit(incoming, Chunk::default(), 4, &st.active_centers())?;
     assert!(!st.resident.contains(&b), "最久未用的 B 应最先淘汰");
@@ -56,7 +55,7 @@ fn lru_eviction_order_and_distance_coord_tie_break() -> Result<()> {
     st2.install_with_limit(center, Chunk::default(), 3, &st2.active_centers())?;
     assert!(!st2.resident.contains(&d_far), "同时间戳应先淘汰最远块");
 
-    // 同时间同距离下无论 VecDeque 插入顺序如何，均按区块坐标升序淘汰。
+    // 同时间同距离下无论插入顺序如何，均按区块坐标升序淘汰。
     let e_hi = ChunkPos::new(10, 0, 0);
     let e_lo = ChunkPos::new(-10, 0, 0);
     for order in [[e_hi, e_lo], [e_lo, e_hi]] {

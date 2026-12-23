@@ -83,7 +83,7 @@ fn plan(st: &mut AuthorityState, ticket: &[u8; 32], player: PlayerId, now: u64) 
         .map_err(|r| anyhow!("refill rejected: {r:?}"))?;
     // 落点必须能写进在线位姿：没有有效位姿的玩家无法告诉别人和自己新位置。
     ensure!(
-        st.player_feet(player).is_some(),
+        st.joined_feet(player).is_some(),
         "respawn point unavailable"
     );
     let feet = respawn_feet(st, ticket, player)?;
@@ -109,7 +109,7 @@ fn plan(st: &mut AuthorityState, ticket: &[u8; 32], player: PlayerId, now: u64) 
 fn respawn_feet(st: &mut AuthorityState, ticket: &[u8; 32], player: PlayerId) -> Result<[f64; 3]> {
     if let Some((bed, feet)) = bound_bed(st, player) {
         // 床可能远在视距外：先载入，把视距中心挪过去核对，再挪回来，提交时才真正过去。
-        let before = st.player_feet(player);
+        let before = st.joined_feet(player);
         load(st, bed);
         st.grants.approach(player, feet);
         let ok = bed_stands(st, bed) && clear(st, ticket, feet, feet);

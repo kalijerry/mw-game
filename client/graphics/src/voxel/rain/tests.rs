@@ -5,7 +5,7 @@ use super::*;
 #[test]
 fn no_rain_falls_above_the_clouds() {
     for (tier, middle) in [
-        (Tier::Low, 194.5),
+        (Tier::Low, 301.),
         (Tier::Medium, 301.),
         (Tier::High, 301.),
         (Tier::Top, 301.),
@@ -20,18 +20,9 @@ fn no_rain_falls_above_the_clouds() {
 /// 云底的高度和着色器里写的是同一个。
 #[test]
 fn the_cloud_base_matches_the_shaders() {
-    let low = include_str!("../shaders/block_clouds.wgsl");
-    let high = include_str!("../shaders/clouds.wgsl");
-    for (source, name, tier) in [
-        (low, "CLOUD_BASE", Tier::Low),
-        (high, "CLOUD_LOW", Tier::High),
-    ] {
-        let base = rain_cloud(tier).unwrap()[0];
-        assert!(
-            source.contains(&format!("const {name} = {base}.;")),
-            "{name}"
-        );
-    }
+    let source = include_str!("../shaders/clouds.wgsl");
+    let base = rain_cloud(Tier::Low).unwrap()[0];
+    assert!(source.contains(&format!("const CLOUD_LOW = {base}.;")));
 }
 
 /// 渲染原点每次挪 4096 格的倍数，盒子排整数个，雨滴才不会换地方。

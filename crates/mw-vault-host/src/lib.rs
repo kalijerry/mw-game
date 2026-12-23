@@ -18,6 +18,7 @@ mod keep;
 mod machine_ports;
 mod net;
 mod op;
+mod op_codec;
 mod order;
 mod pocket;
 mod ports;
