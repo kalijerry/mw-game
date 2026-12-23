@@ -164,6 +164,9 @@ impl Overlay {
         pal: &HudPalette,
         info: &HudInfo,
     ) {
+        if self.window_open {
+            return;
+        }
         if let Some((id, note)) = &self.trial {
             if !self.debug {
                 self.draw_trial(p, stage, pal, id, note.as_deref());
