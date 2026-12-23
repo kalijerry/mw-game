@@ -261,8 +261,6 @@ impl Play {
             crate::probe::draw_times(self.gpu.draw_times());
             #[cfg(feature = "lab")]
             crate::lab::frame(&mut self.vui.ui.ui);
-            #[cfg(feature = "lab")]
-            self.serve_upscale_key();
             crate::probe::frame();
         }
         for action in self.vui.take_actions() {

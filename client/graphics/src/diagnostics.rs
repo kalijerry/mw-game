@@ -98,21 +98,6 @@ impl Renderer {
         self.stage.targets.temporal.is_some()
     }
 
-    /// 装上或撤掉宿主自己的超分算法，当场生效；见 [`crate::UpscalerFactory`]。
-    pub fn set_upscaler(&mut self, factory: Option<crate::UpscalerFactory>) {
-        self.stage.set_upscaler(factory);
-    }
-
-    /// 本帧是不是装上的算法在放大。
-    pub fn external_upscaling(&self) -> bool {
-        self.stage.external_active()
-    }
-
-    /// 装上的算法为什么被撤掉了。
-    pub fn upscaler_problem(&self) -> Option<&str> {
-        self.stage.upscaler_problem()
-    }
-
     /// 上一帧用的超分算法；没走时域超分时为 `None`。
     pub fn upscale_method(&self) -> Option<UpscaleMethod> {
         self.stage.method()
@@ -123,10 +108,10 @@ impl Renderer {
         self.stage.guides()
     }
 
-    /// 选了厂商算法却改用通用算法的原因。
+    /// 所选超分算法无法启用，改用其他算法的原因。
     pub fn upscale_refused(&self) -> Option<&str> {
         let early = self.screen.upscalers.refused.as_deref();
-        early.or_else(|| self.stage.refused())
+        self.stage.refused().or(early)
     }
 
     /// 当前呈现模式名；离屏渲染没有。

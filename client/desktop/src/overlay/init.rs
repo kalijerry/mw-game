@@ -13,7 +13,6 @@ impl Overlay {
             pin: Default::default(),
             peek: Default::default(),
             gen_test: Default::default(),
-            upscale_next: false,
             chat: Chat::default(),
             clock: DayClock::default(),
             waypoints: PlayerView::new(points_io::SOLO, &main_slug, cfg!(feature = "claims")),

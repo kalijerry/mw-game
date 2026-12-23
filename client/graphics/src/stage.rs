@@ -1,7 +1,7 @@
 //! 场景画到哪里、怎么放大：画质选择、后台编译和退回。
 //!
 //! 时域超分要另一套输出格式的管线。它们在工作线程里编译，编好之前继续用普通放大，
-//! 所以切换设置不会停住画面。任何一步失败都退回普通放大，并留下原因。
+//! 所以切换设置不会停住画面。首选失败时按算法回退，最后用普通放大并留下原因。
 use crate::blit::Blit;
 use crate::motion::Motion;
 use crate::pipeline::{Encoding, Output, PassLayouts, PassSet};
@@ -16,11 +16,55 @@ use std::time::Instant;
 use wgpu::*;
 
 mod build;
-mod external;
-mod quality;
 use build::TEMPORAL;
-pub use external::UpscalerFactory;
-pub use quality::{Mode, Quality};
+
+/// 场景的画质选择。界面始终按窗口原生分辨率绘制，不受影响。
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Quality {
+    /// 渲染比例，每条边占窗口的几成；1 为原生分辨率。
+    pub scale: f32,
+    /// 开启时域超分。比例为 1 时只起抗锯齿作用。
+    pub temporal: bool,
+    /// 时域超分的锐化强度，0 到 1。
+    pub sharpness: f32,
+    /// 时域超分首选算法。
+    pub method: Method,
+}
+
+impl Quality {
+    /// 最低渲染比例。
+    pub const MIN_SCALE: f32 = 0.33;
+
+    fn clamped(self) -> Self {
+        let or = |v: f32, d| if v.is_finite() { v } else { d };
+        Self {
+            scale: or(self.scale, 1.).clamp(Self::MIN_SCALE, 1.),
+            temporal: self.temporal,
+            method: self.method,
+            sharpness: or(self.sharpness, 0.).clamp(0., 1.),
+        }
+    }
+}
+
+impl Default for Quality {
+    fn default() -> Self {
+        Self {
+            scale: 1.,
+            temporal: false,
+            sharpness: 0.3,
+            method: Method::General,
+        }
+    }
+}
+
+/// 场景颜色怎么写，由着色器包和设置决定。
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct Mode {
+    /// 写线性亮度，由后处理映射到窗口。
+    pub linear: bool,
+    /// 固定单采样，不随窗口设置。
+    pub single: bool,
+}
 
 /// 时域超分运行时要的一整套东西。
 pub struct Kit {
@@ -29,8 +73,6 @@ pub struct Kit {
     pub upscaler: Box<dyn Upscaler>,
     /// `upscaler` 实际是哪种算法。
     pub method: Method,
-    /// `upscaler` 是不是宿主装上的。
-    pub external: bool,
 }
 
 type Built = Result<(Kit, Option<PipelineSet>), String>;
@@ -38,7 +80,7 @@ type Built = Result<(Kit, Option<PipelineSet>), String>;
 /// 时域超分的准备情况。
 enum Temporal {
     Off,
-    Building(Receiver<Built>),
+    Building(Receiver<Built>, Instant),
     Ready(Box<Kit>),
     Failed(String),
 }
@@ -62,9 +104,8 @@ pub struct Stage {
     /// 窗口的格式和采样数。
     window: Output,
     temporal: Temporal,
-    /// 厂商算法中途失败的原因；有值时改用通用算法。
+    /// 首选算法未能启用的原因。
     refused: Option<String>,
-    external: external::External,
     last: Option<Instant>,
 }
 
@@ -81,7 +122,6 @@ impl Stage {
             window: output,
             temporal: Temporal::Off,
             refused: None,
-            external: Default::default(),
             last: None,
         }
     }
@@ -180,7 +220,7 @@ impl Stage {
         }
     }
 
-    /// 厂商算法中途失败、已改用通用算法的原因。
+    /// 首选算法失败后改用其他算法的原因。
     pub fn refused(&self) -> Option<&str> {
         self.refused.as_deref()
     }
