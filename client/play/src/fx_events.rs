@@ -8,7 +8,7 @@ mod tests;
 
 use crate::booms::Boom;
 use mw_player::MiningEvent;
-use mw_world::{BlockId, BlockPos};
+use mw_world::{BlockId, BlockPos, Coord};
 use std::collections::VecDeque;
 
 /// 远端方块破坏事件最大缓存数。
@@ -124,20 +124,20 @@ pub(crate) struct FxState {
     last_eating: f32,
     last_eating_key: Option<String>,
     last_mining: Option<(BlockPos, BlockId)>,
-    remote_breaks: VecDeque<([i32; 3], BlockId)>,
-    local_breaks: VecDeque<[i32; 3]>,
+    remote_breaks: VecDeque<([Coord; 3], BlockId)>,
+    local_breaks: VecDeque<[Coord; 3]>,
     queued: Vec<FxEvent>,
 }
 
 impl FxState {
-    pub(crate) fn note_local_break(&mut self, cell: [i32; 3]) {
+    pub(crate) fn note_local_break(&mut self, cell: [Coord; 3]) {
         self.local_breaks.push_back(cell);
         if self.local_breaks.len() > MAX_LOCAL_BREAKS {
             self.local_breaks.pop_front();
         }
     }
 
-    pub(crate) fn note_remote_break(&mut self, cell: [i32; 3], block: BlockId) {
+    pub(crate) fn note_remote_break(&mut self, cell: [Coord; 3], block: BlockId) {
         if let Some(pos) = self.local_breaks.iter().position(|c| *c == cell) {
             self.local_breaks.remove(pos);
             return;

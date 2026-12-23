@@ -2,7 +2,7 @@
 
 use super::FactoryHost;
 use mw_coord::Coord;
-use mw_factory_host::{CartMark, ShipMark};
+use mw_factory_host::{CartMark, FactoryState, RocketMark, ShipMark};
 use mw_packs::SitePage;
 use mw_world::{BlockAccess, BlockPos};
 
@@ -22,6 +22,13 @@ impl FactoryHost {
         }
         if let Some(view) = state.dock_view(at) {
             return Some(mw_packs::dock_page(at, &view, |id| state.item_key(id)));
+        }
+        if state.is_launch_part(at) {
+            let rocket = |kind| FactoryState::rocket_key(kind).map(str::to_owned);
+            let view = state.launch_view(at);
+            return Some(mw_packs::launch_page(view.as_ref(), rocket, |id| {
+                state.item_key(id)
+            }));
         }
         let block = self.mirror.block(at);
         let name = block.and_then(|id| self.origin.block_name(id));
@@ -48,5 +55,14 @@ impl FactoryHost {
         radius: i32,
     ) -> Vec<ShipMark> {
         self.state.ship_marks(center, radius)
+    }
+
+    /// 发射台在 `center` 水平 `radius` 格以内的火箭和转运车。
+    pub(in crate::authority) fn rocket_marks(
+        &self,
+        center: [Coord; 3],
+        radius: i32,
+    ) -> Vec<RocketMark> {
+        self.state.rocket_marks(center, radius)
     }
 }

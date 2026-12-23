@@ -123,7 +123,11 @@ fn delayed_catch_up_does_not_overwrite_a_replacement_block() {
 fn legacy(water: Option<Water>) -> Vec<u8> {
     let mut e = Enc::default();
     e.u32(1).u32(1);
-    e.u32(POS.x as u32).u32(POS.y as u32).u32(POS.z as u32);
+    let mut at = Vec::new();
+    mw_world::put_pos(&mut at, POS);
+    for b in at {
+        e.u8(b);
+    }
     Soil { nutrient: 100 }.encode(&mut e);
     e.u8(1);
     Plot::plant(0, WILD_TRAITS, 0).encode(&mut e);

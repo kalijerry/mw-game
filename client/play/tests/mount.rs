@@ -10,7 +10,7 @@ use mw_play::{
 };
 use mw_player::{FrameInput, MoveInput};
 use mw_stream::StreamConfig;
-use mw_world::{BlockPos, BlockRegistry};
+use mw_world::{coord, BlockPos, BlockRegistry, Coord};
 
 fn frames(game: &mut VoxelGame, s: &mut Survival, input: FrameInput, n: u32) {
     for _ in 0..n {
@@ -48,26 +48,29 @@ fn saddle_ride_up_a_step_and_take_the_saddle_back() {
         std::thread::sleep(std::time::Duration::from_millis(2));
     }
     let feet = game.player().body.pos;
-    let (cx, cy, cz) = (feet.x as i32, feet.y.floor() as i32, feet.z as i32);
+    let (cx, cy, cz) = (feet.x as i32, feet.y.floor() as Coord, feet.z as i32);
     let stone = game.registry().lookup("base:stone").unwrap();
     for x in -3..=16 {
         for z in -3..=3 {
-            game.set_block(BlockPos::new(cx + x, cy - 1, cz + z), stone);
+            game.set_block(BlockPos::new(coord(cx + x), cy - 1, coord(cz + z)), stone);
             for y in 0..5 {
-                game.set_block(BlockPos::new(cx + x, cy + y, cz + z), mw_world::AIR);
+                game.set_block(
+                    BlockPos::new(coord(cx + x), cy + y, coord(cz + z)),
+                    mw_world::AIR,
+                );
             }
         }
     }
     // 东边七格起地面高一格。
     for x in 7..=16 {
         for z in -3..=3 {
-            game.set_block(BlockPos::new(cx + x, cy, cz + z), stone);
+            game.set_block(BlockPos::new(coord(cx + x), cy, coord(cz + z)), stone);
         }
     }
     game.player_mut()
         .teleport(Vec3::new(cx as f32 + 0.5, cy as f32, cz as f32 + 0.5));
     let spot = Vec3::new(cx as f32 + 2.5, cy as f32, cz as f32 + 0.5);
-    let mm = spot.to_array().map(|v| (v * 1000.0) as i32);
+    let mm = spot.to_array().map(|v| (v * 1000.0) as Coord);
     let animal = game
         .spawn_actor_kind(MOUNT_HOST_KIND, mm, None)
         .expect("畜牧包登记了奶畜");

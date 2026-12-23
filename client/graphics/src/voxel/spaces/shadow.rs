@@ -164,7 +164,8 @@ impl VoxelRenderer {
         encoder: &mut CommandEncoder,
         shadow: &Shadow,
         i: usize,
-        pipelines: [Option<&RenderPipeline>; 2],
+        pipeline: &RenderPipeline,
+        frames: Option<&RenderPipeline>,
     ) {
         let layer = &self.spaces.shadows.layers[i];
         let Some(mixed) = shadow.mixed.as_ref().filter(|_| layer.due) else {
@@ -198,19 +199,12 @@ impl VoxelRenderer {
         if let Some(group) = self.surfaces.group().filter(|_| self.caps().deferred) {
             pass.set_bind_group(1, group, &[]);
         }
-        for pipeline in pipelines.iter().copied().flatten() {
-            pass.set_pipeline(pipeline);
-            for space in drawn.iter().filter_map(|d| self.spaces.all.get(&d.0)) {
-                pass.set_bind_group(2, &space.group, &[]);
-                space.casters[i].record(&mut pass, &self.arena);
-            }
+        pass.set_pipeline(pipeline);
+        for space in drawn.iter().filter_map(|d| self.spaces.all.get(&d.0)) {
+            pass.set_bind_group(2, &space.group, &[]);
+            space.casters[i].record(&mut pass, &self.arena);
         }
-        if let Some(frames) = self
-            .pipelines
-            .frame_shadow
-            .as_ref()
-            .filter(|_| pipelines[1].is_some())
-        {
+        if let Some(frames) = frames {
             pass.set_pipeline(frames);
             for space in drawn.iter().filter_map(|d| self.spaces.all.get(&d.0)) {
                 pass.set_bind_group(2, &space.group, &[]);

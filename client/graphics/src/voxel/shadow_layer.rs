@@ -51,9 +51,7 @@ impl Casters {
     ) {
         let reach = (radius + REACH) * (radius + REACH);
         let near = (0..table.len() as u32).filter(|&slot| {
-            let chunk = table.chunk(slot);
-            (chunk.opaque.is_some() || chunk.sheets.clear)
-                && select::distance_sq(table, slot, eye) <= reach
+            table.chunk(slot).sun_caster() && select::distance_sq(table, slot, eye) <= reach
         });
         self.order.sort(table, eye, near);
         self.order.truncate(limit);
@@ -155,7 +153,12 @@ impl VoxelRenderer {
                 pass.set_pipeline(pipeline);
                 self.draw_part_shadows(&mut pass);
             }
-            if let Some(pipeline) = self.pipelines.shadow.as_ref() {
+            if let Some(pipeline) = self
+                .pipelines
+                .model_shadow
+                .as_ref()
+                .or(self.pipelines.shadow.as_ref())
+            {
                 pass.set_pipeline(pipeline);
                 pass.set_bind_group(2, &self.dynamic_origin_group, &[]);
                 self.dynamic.draw(&mut pass);
@@ -239,7 +242,7 @@ impl VoxelRenderer {
                 "shadow",
                 shadow.still.as_ref().unwrap_or(&shadow.view),
                 &self.pipelines.shadow,
-                self.pipelines.plant_shadow.as_ref(),
+                self.pipelines.frame_shadow.as_ref(),
             ),
             (
                 "shadow_far",
@@ -249,16 +252,16 @@ impl VoxelRenderer {
             ),
         ];
         for (i, (layer, target)) in self.casters.iter().zip(targets).enumerate() {
-            let (name, view, pipeline, plants) = target;
+            let (name, view, pipeline, frames) = target;
             if let Some(pipeline) = pipeline.as_ref().filter(|_| layer.dirty) {
-                self.draw_layer(encoder, layer, view, [Some(pipeline), plants], timer);
+                self.draw_layer(encoder, layer, view, pipeline, frames, timer);
             }
             if i == 0 {
                 self.draw_stained(encoder, shadow);
                 self.overlay_parts(encoder, timer);
             }
             if let Some(pipeline) = pipeline {
-                self.draw_moving_shadows(encoder, shadow, i, [Some(pipeline), plants]);
+                self.draw_moving_shadows(encoder, shadow, i, pipeline, frames);
             }
             // 没重画也打点：报告里这一步是 0，而不是缺一行。
             if let Some(t) = timer {
@@ -272,21 +275,14 @@ impl VoxelRenderer {
         encoder: &mut CommandEncoder,
         layer: &ShadowLayer,
         view: &TextureView,
-        pipelines: [Option<&RenderPipeline>; 2],
+        pipeline: &RenderPipeline,
+        frames: Option<&RenderPipeline>,
         timer: Option<&GpuTimer>,
     ) {
         let mut pass = self.shadow_pass(encoder, view, LoadOp::Clear(1.), timer);
-        for pipeline in pipelines.iter().copied().flatten() {
-            pass.set_pipeline(pipeline);
-            layer.casters.record(&mut pass, &self.arena);
-        }
-        // 镂空的影子只有近处那张有。
-        if let Some(frames) = self
-            .pipelines
-            .frame_shadow
-            .as_ref()
-            .filter(|_| pipelines[1].is_some())
-        {
+        pass.set_pipeline(pipeline);
+        layer.casters.record(&mut pass, &self.arena);
+        if let Some(frames) = frames {
             pass.set_pipeline(frames);
             layer
                 .casters

@@ -4,7 +4,7 @@
 use super::RemoteCmd;
 use crate::game::VoxelGame;
 use mw_casting::{bed_text, read_window};
-use mw_world::BlockPos;
+use mw_world::{BlockPos, Coord};
 
 impl VoxelGame {
     /// 返回这次右键是否开了砂床窗口。
@@ -26,7 +26,7 @@ impl VoxelGame {
     }
 
     /// 收下服务端回的砂床窗口；不是砂床窗口返回假，交给机器窗口处理。
-    pub fn apply_remote_casting(&mut self, pos: [i32; 3], data: &[u8]) -> bool {
+    pub fn apply_remote_casting(&mut self, pos: [Coord; 3], data: &[u8]) -> bool {
         match read_window(data) {
             None => false,
             Some(Ok(beds)) => {

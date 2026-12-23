@@ -26,7 +26,7 @@ impl Parked {
 
     /// 服务端发来 `a`：还没跟上就换成本机的位置，返回 `true`；跟上了返回 `false`。
     fn hold(&self, a: &mut RemoteActor) -> bool {
-        let far = |i: usize| f64::from(self.pose.pos_mm[i]) - f64::from(a.pos_mm[i]);
+        let far = |i: usize| self.pose.pos_mm[i] as f64 - a.pos_mm[i] as f64;
         let away = (0..3).map(|i| far(i).powi(2)).sum::<f64>().sqrt();
         if away <= NEAR_MM {
             return false;
@@ -72,12 +72,13 @@ impl VoxelGame {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use mw_world::coord;
 
     fn told(x: i32) -> RemoteActor {
         RemoteActor {
             id: 7,
             kind: "base:boat".into(),
-            pos_mm: [x, 0, 0],
+            pos_mm: [coord(x), 0, 0],
             vel_mm_s: [0; 3],
             yaw_mdeg: 0,
             hurt_seq: 0,

@@ -1,7 +1,7 @@
 mod kit;
 use kit::{cfg, run};
 use mw_play::VoxelGame;
-use mw_world::{BlockPos, BlockRegistry, AIR};
+use mw_world::{BlockPos, BlockRegistry, Coord, AIR};
 
 #[test]
 fn sand_placed_in_mid_air_falls_and_lands_on_the_ground() {
@@ -10,8 +10,8 @@ fn sand_placed_in_mid_air_falls_and_lands_on_the_ground() {
     let sand = g.registry().lookup("base:sand").expect("沙已登记");
     assert!(g.registry().def(sand).unwrap().falling, "沙是重力方块");
     let f = g.player().body.pos;
-    let (x, z) = (f.x.floor() as i32 + 2, f.z.floor() as i32);
-    let top = f.y.floor() as i32 + 4;
+    let (x, z) = (f.x.floor() as Coord + 2, f.z.floor() as Coord);
+    let top = f.y.floor() as Coord + 4;
     // 落点：从放置点往下数第一个非空气格的上方。
     let ground = (0..top)
         .rev()
@@ -32,8 +32,8 @@ fn digging_out_the_support_drops_the_sand_above() {
     run(&mut g, 300);
     let sand = g.registry().lookup("base:sand").unwrap();
     let f = g.player().body.pos;
-    let (x, z) = (f.x.floor() as i32 + 2, f.z.floor() as i32);
-    let y = f.y.floor() as i32 + 3;
+    let (x, z) = (f.x.floor() as Coord + 2, f.z.floor() as Coord);
+    let y = f.y.floor() as Coord + 3;
     // 空中一格石头托着一块沙：先放石头，再放沙，沙不动；拿掉石头，沙落下。
     let stone = g.registry().lookup("base:stone").unwrap();
     g.set_block(BlockPos::new(x, y, z), stone);
@@ -64,8 +64,8 @@ fn a_flower_is_dropped_when_the_ground_under_it_goes_and_cannot_be_placed_in_the
     );
     let stone = g.registry().lookup("base:stone").unwrap();
     let f = g.player().body.pos;
-    let (x, z) = (f.x.floor() as i32 + 2, f.z.floor() as i32);
-    let y = f.y.floor() as i32 + 3;
+    let (x, z) = (f.x.floor() as Coord + 2, f.z.floor() as Coord);
+    let y = f.y.floor() as Coord + 3;
     g.set_block(BlockPos::new(x, y, z), stone);
     g.set_block(BlockPos::new(x, y + 1, z), flower);
     run(&mut g, 60);

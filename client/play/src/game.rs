@@ -4,6 +4,7 @@ mod loading;
 mod open;
 
 pub use loading::{LoadingReadiness, OpenRequest, OpenStage};
+use mw_world::{BlockAccess, BlockId, BlockPos, Coord, Registry};
 
 use crate::admin::Admin;
 use crate::blocks::Hotbar;
@@ -16,7 +17,6 @@ use crate::survival::{Bindings, Survival};
 use mw_player::FrameInput;
 use mw_player::Player;
 use mw_scene::voxel::{models::Models, slots::TextureSlots};
-use mw_world::{BlockAccess, BlockId, BlockPos, Registry};
 use std::sync::Arc;
 
 /// 一局可玩体素世界的宿主。不装工厂或库网时仍可作为完整方块沙盒运行。
@@ -113,13 +113,16 @@ impl VoxelGame {
     }
 
     /// 查询地形域里指定区块的修订号；从未经过地形域提交的区块为 0。
-    pub fn terrain_chunk_rev(&self, chunk: [i32; 3]) -> u64 {
+    pub fn terrain_chunk_rev(&self, chunk: [Coord; 3]) -> u64 {
         self.dim.simulation.state().actions.terrain.rev(chunk)
     }
 
     /// 经地形域提交一组格子写入，推进涉及区块修订并清理被覆盖格的容器归属。
     /// 远程局或写入被拒绝（未加载、被宿主编辑检查拦截）时整批拒绝，返回空。
-    pub(crate) fn commit_terrain_blocks(&mut self, sets: &[(BlockPos, BlockId)]) -> Vec<[i32; 3]> {
+    pub(crate) fn commit_terrain_blocks(
+        &mut self,
+        sets: &[(BlockPos, BlockId)],
+    ) -> Vec<[Coord; 3]> {
         let now_ms = self.dim.simulation.now_ms();
         let (touched, changed) = {
             let Some(state) = self.dim.simulation.edit(crate::actions::ACTIONS_ID) else {

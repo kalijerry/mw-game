@@ -73,25 +73,32 @@ pub fn draw(data: &Data, player: &PlayerInv, size: (f32, f32), survival: bool, o
 
 fn crosshair(size: (f32, f32), out: &mut DrawList) {
     let (cx, cy) = (size.0 / 2.0, size.1 / 2.0);
+    let r = Rect::new(cx - 8.0, cy - 8.0, 16.0, 16.0);
     let color = TEXT.with_alpha(200);
-    out.fill(Rect::new(cx - 1.0, cy - 8.0, 2.0, 16.0), color);
-    out.fill(Rect::new(cx - 8.0, cy - 1.0, 16.0, 2.0), color);
+    out.skin("crosshair", r, |out| {
+        out.fill(Rect::new(cx - 1.0, cy - 8.0, 2.0, 16.0), color);
+        out.fill(Rect::new(cx - 8.0, cy - 1.0, 16.0, 2.0), color);
+    });
 }
 
 /// 一个凹下去的格子：灰色隔条，上左压暗、下右提亮。
 fn well(out: &mut DrawList, r: Rect) {
-    out.fill(r, WELL_FILL);
-    out.frame(r, RIM, ART);
-    bevel(out, r.inset(ART), BEVEL_SHADE, BEVEL_LIGHT);
+    out.skin("slot", r, |out| {
+        out.fill(r, WELL_FILL);
+        out.frame(r, RIM, ART);
+        bevel(out, r.inset(ART), BEVEL_SHADE, BEVEL_LIGHT);
+    });
 }
 
 /// 选中框比格子大一圈，亮而粗，压在相邻格子上。
 fn selection(out: &mut DrawList, r: Rect) {
     let outer = r.inset(-2.0 * ART);
-    out.frame(outer, OUTLINE, ART);
-    out.frame(outer.inset(ART), SELECT, ART);
-    out.frame(outer.inset(2.0 * ART), SELECT_SHADE, ART);
-    out.frame(outer.inset(3.0 * ART), OUTLINE, ART);
+    out.skin("slot_selected", outer, |out| {
+        out.frame(outer, OUTLINE, ART);
+        out.frame(outer.inset(ART), SELECT, ART);
+        out.frame(outer.inset(2.0 * ART), SELECT_SHADE, ART);
+        out.frame(outer.inset(3.0 * ART), OUTLINE, ART);
+    });
 }
 
 fn stack(out: &mut DrawList, reg: &ItemRegistry, r: Rect, s: ItemStack) {

@@ -3,7 +3,7 @@
 use mw_mod_drops::{Field, MaterialDef, MaterialId};
 use mw_player::{PlayerConfig, Surface};
 use mw_world::fluid::drift;
-use mw_world::{BlockAccess, BlockId, BlockPos, BlockRegistry, World};
+use mw_world::{BlockAccess, BlockId, BlockPos, BlockRegistry, Coord, World};
 
 /// 将 `mw-player` 的标准表面类别映射为共享稳定材质标识。
 fn surface_material_id(surface: Surface) -> MaterialId {
@@ -54,30 +54,30 @@ pub(crate) struct Ground<'a> {
 }
 
 impl Ground<'_> {
-    fn block(&self, c: [i32; 3]) -> Option<BlockId> {
+    fn block(&self, c: [Coord; 3]) -> Option<BlockId> {
         self.world.block(BlockPos::new(c[0], c[1], c[2]))
     }
 }
 
 impl Field for Ground<'_> {
-    fn solid(&self, c: [i32; 3]) -> bool {
+    fn solid(&self, c: [Coord; 3]) -> bool {
         self.block(c)
             .is_none_or(|b| self.reg.is_solid(b) && !self.reg.is_liquid(b))
     }
 
-    fn wet(&self, c: [i32; 3]) -> bool {
+    fn wet(&self, c: [Coord; 3]) -> bool {
         self.block(c).is_some_and(|b| self.reg.is_liquid(b))
     }
 
-    fn flow(&self, c: [i32; 3]) -> [f32; 2] {
+    fn flow(&self, c: [Coord; 3]) -> [f32; 2] {
         drift(self.world, self.reg, BlockPos::new(c[0], c[1], c[2]))
     }
 
-    fn material_id(&self, c: [i32; 3]) -> MaterialId {
+    fn material_id(&self, c: [Coord; 3]) -> MaterialId {
         block_material_in(self.reg, self.block(c), self.physics).0
     }
 
-    fn material(&self, c: [i32; 3]) -> MaterialDef {
+    fn material(&self, c: [Coord; 3]) -> MaterialDef {
         block_material_in(self.reg, self.block(c), self.physics).1
     }
 }

@@ -5,7 +5,7 @@
 use crate::game::VoxelGame;
 use mw_construct::BuildPlan;
 use mw_factory_host::{hall_prints_of, hall_turn, HallPlan, HallPrint};
-use mw_world::{BlockPos, BlockRegistry};
+use mw_world::{BlockPos, BlockRegistry, Coord};
 
 /// 站点页上图纸按钮的前缀，后接图纸的稳定键。
 const PRINT_KEY: &str = "print_";
@@ -55,7 +55,7 @@ impl VoxelGame {
         terminal: BlockPos,
         id: &str,
         turn: u8,
-        depot: Option<[i32; 3]>,
+        depot: Option<[Coord; 3]>,
     ) -> Result<usize, usize> {
         let Some(plan) = self.hall_plan(terminal, id, turn) else {
             return Ok(0);

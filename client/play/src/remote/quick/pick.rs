@@ -9,7 +9,7 @@ use mw_factory_host::{MachineWindow, PipeWindow};
 use mw_items::ItemId;
 use mw_machine::FACE_STEPS;
 use mw_player::{FrameInput, FrameOutput, UseAction};
-use mw_world::{BlockId, BlockPos, BlockRegistry};
+use mw_world::{delta3, BlockId, BlockPos, BlockRegistry};
 
 impl VoxelGame {
     /// 不经窗口给 `pos` 处的机器发一条设置；单机返回 `false`。
@@ -80,7 +80,7 @@ impl VoxelGame {
             if !used || hand.is_none() {
                 return;
             }
-            let normal = hit.normal.to_array();
+            let normal = delta3(hit.normal.to_array(), [0; 3]);
             let upgrade = held.is_some_and(|h| self.is_higher_tier(h.item, pos));
             Ask::Use {
                 upgrade,
