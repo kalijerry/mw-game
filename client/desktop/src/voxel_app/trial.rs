@@ -26,7 +26,7 @@ pub(super) fn groups() -> Vec<mw_ui::TrialGroup> {
 impl App {
     #[cfg(feature = "trials")]
     pub(super) fn start_trial(&mut self, events: &ActiveEventLoop, shell: Shell, id: &str) {
-        let setting = crate::storage::load_settings().0.local_host;
+        let setting = crate::storage::load_settings().0.solo_server;
         let hosted = super::hosting::wanted(setting);
         let built = mw_trials::find(id)
             .ok_or_else(|| id.to_owned())

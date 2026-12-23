@@ -1,13 +1,12 @@
 //! 远程联机接入、进服前必需玩法包握手、事件收取与操作转发。凭证只交给联机包，日志与错误消息不可包含密码或凭证。
 
-mod ack;
 mod login;
 mod poll;
 mod vehicles;
 
 pub(super) use login::{enter, last_login, server_modes};
 
-use super::{gamepad, pacing, shell::Shell, Play};
+use super::{gamepad, pacing, shell::Shell, wire::Wire, Play};
 use crate::overlay::{NetAction, NetHudState, Overlay};
 use crate::{voxel_ui::VoxelUi, voxel_view as view};
 use glam::{Vec2, Vec3};
@@ -139,6 +138,22 @@ impl Play {
         play.init_settings();
         play.sync_cursor();
         Ok(play)
+    }
+
+    /// 用当前会话做一次界面转发，攒下的提示随后显示。没有会话时返回 `None`。
+    pub(super) fn wire<R>(&mut self, f: impl FnOnce(&mut Wire) -> R) -> Option<R> {
+        let mut notices = Vec::new();
+        let out = f(&mut Wire {
+            session: self.net.as_ref()?,
+            vui: &mut self.vui,
+            game: &mut self.game,
+            inv: &mut self.remote_inv,
+            notices: &mut notices,
+        });
+        for note in notices {
+            self.push_notice(note);
+        }
+        Some(out)
     }
 
     pub(super) fn forward_remote_edit(&mut self) {

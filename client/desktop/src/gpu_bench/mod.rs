@@ -4,7 +4,7 @@
 //! （`--gpu-compare 旧.json 新.json`）。参数见 `docs/guides/gpu-bench.md`，`MW_COVER` 换装饰草档位。
 
 mod args;
-mod case;
+pub(crate) mod case;
 mod compare;
 pub mod live;
 pub(crate) mod progress;

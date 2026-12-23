@@ -27,10 +27,14 @@ impl VoxelRenderer {
         depth: &Texture,
         old: Option<Water>,
     ) -> Result<Water, String> {
+        let spare = self.water.waves.take();
         let water = crate::guarded(device, || {
             let (waves, sized) = match old {
                 Some(w) => (w.waves, Some((w.behind, w.planar, w.probe))),
-                None => (Waves::new(device, &self.queue), None),
+                None => {
+                    let waves = spare.unwrap_or_else(|| Waves::new(device, &self.queue));
+                    (waves, None)
+                }
             };
             let (behind, planar, probe) =
                 sized.filter(|(b, ..)| b.fits(color)).unwrap_or_else(|| {

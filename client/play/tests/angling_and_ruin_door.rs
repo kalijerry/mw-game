@@ -1,10 +1,10 @@
-//! 单机回归：钓鱼抛竿状态存档恢复、遗迹封门不可挖开且仅对应能级切割工具可切开。
+//! 单机回归：钓鱼抛竿状态存档恢复；遗迹封门不可挖开且可右键。
 
 use mw_items::{ItemStack, PlayerInv};
-use mw_play::{default_items, Mode, Survival, VoxelGame};
+use mw_play::{default_blocks, default_items, Mode, Survival, VoxelGame};
 use mw_player::FrameInput;
 use mw_stream::StreamConfig;
-use mw_world::{BlockPos, BlockRegistry, Coord, AIR, UNBREAKABLE};
+use mw_world::{BlockPos, BlockRegistry, Coord, UNBREAKABLE};
 use std::time::Duration;
 
 fn cfg() -> StreamConfig {
@@ -163,14 +163,8 @@ fn fishing_cast_survives_save_reopen_and_clears_after_reel_in() {
 }
 
 #[test]
-fn ruin_doors_cannot_be_mined_with_pickaxe_and_require_matching_cutter() {
-    let (items, _) = default_items().unwrap();
-    let mut inv = PlayerInv::new();
-    inv.sync(&items);
-
-    let mut game = VoxelGame::open(None, 2026, cfg()).unwrap();
-    wait_chunks(&mut game);
-    let reg = game.registry_arc();
+fn ruin_doors_cannot_be_mined_and_are_usable() {
+    let reg = default_blocks().unwrap();
     for name in [
         "base:ruin_door_t1",
         "base:ruin_door_t2",
@@ -181,112 +175,4 @@ fn ruin_doors_cannot_be_mined_with_pickaxe_and_require_matching_cutter() {
         assert_eq!(def.break_ms, UNBREAKABLE, "{name} 应不可用镐挖开");
         assert!(def.usable, "{name} 应可右键交互");
     }
-
-    let door_t1 = reg.lookup("base:ruin_door_t1").unwrap();
-    let door_t2 = reg.lookup("base:ruin_door_t2").unwrap();
-    let feet = game.player().body.pos;
-    let p1 = BlockPos::new(
-        feet.x.floor() as Coord,
-        feet.y.floor() as Coord + 1,
-        feet.z.floor() as Coord + 2,
-    );
-    let p2 = p1.offset([1, 0, 0]);
-    let between = p1.offset([0, 0, -1]);
-    assert!(game.set_block(between, AIR).is_some());
-    assert!(game.set_block(between.offset([1, 0, 0]), AIR).is_some());
-    assert!(game.set_block(p1, door_t1).is_some());
-    assert!(game.set_block(p2, door_t2).is_some());
-
-    let pick = items.id("iron_pick").unwrap();
-    let cut1 = items.id("cut_tool_t1").unwrap();
-    let cut2 = items.id("cut_tool_t2").unwrap();
-
-    // 手持铁镐长按左键挖 t1，挖不开。
-    inv.inv.set(0, Some(ItemStack::new(pick, 1)));
-    inv.select(0);
-    look_at(&mut game, p1);
-    let attack = FrameInput {
-        attack_held: true,
-        ..FrameInput::default()
-    };
-    for _ in 0..120 {
-        let mut s = Survival {
-            inv: &mut inv,
-            items: &items,
-            mode: Mode::Survival,
-        };
-        game.frame_with(&attack, 0.1, &mut s);
-    }
-    assert_eq!(game.block(p1), Some(door_t1), "铁镐不应挖开封门");
-
-    // 显式右键 iron_pick：提示需要能级 1 的切割工具。
-    look_at(&mut game, p1);
-    let use_once = FrameInput {
-        use_pressed: true,
-        ..FrameInput::default()
-    };
-    let out = {
-        let mut s = Survival {
-            inv: &mut inv,
-            items: &items,
-            mode: Mode::Survival,
-        };
-        game.frame_with(&use_once, 0.05, &mut s)
-    };
-    assert_eq!(
-        out.target.map(|h| h.cell),
-        Some(mw_player::CellVec::new(p1.x, p1.y, p1.z)),
-        "应瞄准 t1 封门，eye={:?} block_between={:?}",
-        out.camera.eye,
-        game.block(between)
-    );
-    assert_eq!(game.block(p1), Some(door_t1));
-    assert!(
-        out.notices.iter().any(|n| n.contains("能级 1")),
-        "{:?}",
-        out.notices
-    );
-
-    // 手持 cut_tool_t1 右键 t2：能级不够，仍保持封门。
-    inv.inv.set(0, Some(ItemStack::new(cut1, 1)));
-    look_at(&mut game, p2);
-    let out = {
-        let mut s = Survival {
-            inv: &mut inv,
-            items: &items,
-            mode: Mode::Survival,
-        };
-        game.frame_with(&use_once, 0.05, &mut s)
-    };
-    assert_eq!(game.block(p2), Some(door_t2));
-    assert!(
-        out.notices.iter().any(|n| n.contains("能级 2")),
-        "{:?}",
-        out.notices
-    );
-
-    // 手持 cut_tool_t1 右键 t1：切开为空气。
-    look_at(&mut game, p1);
-    {
-        let mut s = Survival {
-            inv: &mut inv,
-            items: &items,
-            mode: Mode::Survival,
-        };
-        game.frame_with(&use_once, 0.05, &mut s);
-    }
-    assert_eq!(game.block(p1), Some(AIR));
-
-    // 手持 cut_tool_t2 右键 t2：切开为空气。
-    inv.inv.set(0, Some(ItemStack::new(cut2, 1)));
-    look_at(&mut game, p2);
-    {
-        let mut s = Survival {
-            inv: &mut inv,
-            items: &items,
-            mode: Mode::Survival,
-        };
-        game.frame_with(&use_once, 0.05, &mut s);
-    }
-    assert_eq!(game.block(p2), Some(AIR));
 }

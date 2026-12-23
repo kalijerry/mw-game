@@ -8,7 +8,7 @@ use mw_net::{
     CommandFailure, LocalConfig, NetSession, PlayerPose, PredictionId, RemoteChunkSource,
     SessionEvent, SessionState,
 };
-use mw_network::authority::{AuthorityConfig, AuthorityGrants, AuthorityService, OWNER};
+use mw_network::authority::{AuthorityConfig, AuthorityGrants, AuthorityService};
 use mw_play::{DamageSource, RemoteCmd, Tell, VoxelGame};
 use mw_scene::voxel::models::Models;
 use mw_stream::StreamConfig;
@@ -16,6 +16,7 @@ use mw_world::{BlockPos, Coord};
 use std::{collections::BTreeMap, path::Path, sync::Arc};
 
 mod vault;
+mod view;
 pub use vault::VaultReply;
 
 /// 本机玩家的票据。服务只在进程内，不对外。
@@ -81,7 +82,7 @@ impl Headless {
         let near = [-1, 0, 2].map(|dy| BlockPos::new(x, y + dy, z).chunk());
         let grants =
             AuthorityGrants::for_owner(&TICKET, "me", near.into()).map_err(|e| format!("{e:#}"))?;
-        grants.set_host(OWNER, cheats);
+        view::set_host(&grants, cheats, &view);
         let auth = AuthorityService::open(AuthorityConfig::from_saved(dir, grants))
             .map_err(|e| format!("{e:#}"))?;
         let packs = auth.requirements().clone();
