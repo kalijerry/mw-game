@@ -27,3 +27,15 @@ pub fn wet_zones(sim: &World) -> Vec<([Coord; 3], u32)> {
         .map(|(p, v)| ([p.x, p.y, p.z], v.wet_radius))
         .collect()
 }
+
+/// 丰收仪式正在生效的区域：（中心，半径）。农田宿主每步取一次。
+pub fn bounty_zones(sim: &World) -> Vec<([Coord; 3], u32)> {
+    let Some((_, views)) = sim.snapshot::<SiteViews<AltarView>>() else {
+        return Vec::new();
+    };
+    views
+        .iter()
+        .filter(|(_, v)| v.bounty_left_ms > 0)
+        .map(|(p, v)| ([p.x, p.y, p.z], v.bounty_radius))
+        .collect()
+}

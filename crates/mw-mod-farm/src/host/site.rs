@@ -30,14 +30,16 @@ pub struct Readings {
     fixed_climate: Option<Climate>,
     /// 宿主划定的保湿区域：（中心，水平半径）。
     wet: Vec<([Coord; 3], u32)>,
+    /// 宿主划定的丰收区域。
+    bounty: Vec<([Coord; 3], u32)>,
 }
 
 /// 与模块共享的读数。模块只读，宿主在每步开头更新。
 #[derive(Clone)]
 pub struct SharedSite(Arc<Mutex<Readings>>);
 
-/// 保湿区域是否盖住这块地：水平距离和高差都不超过半径（按格取方形）。
-fn wet_covers(zones: &[([Coord; 3], u32)], at: [Coord; 3]) -> bool {
+/// 保湿或丰收区域是否盖住这块地：水平距离和高差都不超过半径（按格取方形）。
+fn zone_covers(zones: &[([Coord; 3], u32)], at: [Coord; 3]) -> bool {
     let near =
         |a: Coord, b: Coord, r: u32| (i64::from(a) - i64::from(b)).unsigned_abs() <= u64::from(r);
     zones
@@ -72,6 +74,7 @@ impl SharedSite {
             lit: BTreeMap::new(),
             fixed_climate: None,
             wet: Vec::new(),
+            bounty: Vec::new(),
         })))
     }
     fn lock(&self) -> std::sync::MutexGuard<'_, Readings> {
@@ -87,6 +90,14 @@ impl SharedSite {
     /// 换掉保湿区域。区域里的耕地不靠水源也算灌溉到。
     pub fn set_wet_zones(&self, zones: Vec<([Coord; 3], u32)>) {
         self.lock().wet = zones;
+    }
+    /// 换掉丰收区域。区域里收成熟作物多得一份。
+    pub fn set_bounty_zones(&self, zones: Vec<([Coord; 3], u32)>) {
+        self.lock().bounty = zones;
+    }
+    /// 这块地是否在丰收区域里。
+    pub fn bountiful(&self, pos: BlockPos) -> bool {
+        zone_covers(&self.lock().bounty, [pos.x, pos.y, pos.z])
     }
     /// 记录一块地本步的灌溉读数，从 `from` 起换用 `cur`。
     pub fn set(&self, pos: BlockPos, old: bool, cur: bool, from: u64) {
@@ -135,7 +146,7 @@ impl FarmSite for SharedSite {
     }
     fn irrigated(&self, pos: Pos, at: u64) -> (bool, u64) {
         let block = block_of(pos);
-        if wet_covers(&self.lock().wet, [block.x, block.y, block.z]) {
+        if zone_covers(&self.lock().wet, [block.x, block.y, block.z]) {
             return (true, u64::MAX);
         }
         let Some(r) = self.lock().beds.get(&pos).copied() else {

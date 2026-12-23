@@ -37,6 +37,8 @@ pub(crate) fn encode_altar(a: &RiteAltar) -> Vec<u8> {
     out.extend(a.wet_left_ms.to_le_bytes());
     out.extend(a.wet_radius.to_le_bytes());
     out.extend(a.refill_radius.to_le_bytes());
+    out.extend(a.bounty_left_ms.to_le_bytes());
+    out.extend(a.bounty_radius.to_le_bytes());
     encode_field(&mut out, &a.field);
     out
 }
@@ -166,6 +168,8 @@ pub(crate) fn decode_altar(bytes: &[u8]) -> Result<RiteAltar, String> {
     let wet_left_ms = u64::from_le_bytes(r.take(8)?.try_into().unwrap());
     let wet_radius = r.u32()?;
     let refill_radius = r.u32()?;
+    let bounty_left_ms = u64::from_le_bytes(r.take(8)?.try_into().unwrap());
+    let bounty_radius = r.u32()?;
     let field = r.field()?;
     if !r.0.is_empty() {
         return Err("存档有多余字节".into());
@@ -181,6 +185,8 @@ pub(crate) fn decode_altar(bytes: &[u8]) -> Result<RiteAltar, String> {
         wet_left_ms,
         wet_radius,
         refill_radius,
+        bounty_left_ms,
+        bounty_radius,
         field,
     })
 }

@@ -13,6 +13,7 @@
 //! - `grow`：生长仪式，成本与供奉物固定，要半径 3 以上的法阵，催长法阵里的作物一阶；
 //! - `irrigate`：润泽仪式，10 分钟内法阵半径 2 倍以内的耕地保持湿润；
 //! - `refill`：补谐仪式（要半径 5 的法阵），法阵半径 2 倍以内装着谐质的罐补满；宿主送达后回 `pulsed`；
+//! - `harvest`：丰收仪式（要半径 7 的法阵），10 分钟内法阵半径 2 倍以内的成熟作物多收一份；
 //! - `calm`：安宁仪式，要半径 3 以上的法阵，10 分钟内祭台周围不刷敌怪，范围是法阵半径的 8 倍；
 //! - `echo`：谐场回涌，要半径 7 的法阵，只耗供奉物，储量立即回补上限的 25%，有冷却；
 //! - `store 物品 件数`：玩家把供奉物放上供奉台；
@@ -47,6 +48,8 @@ pub struct RiteAltar {
     pub(crate) wet_left_ms: u64,
     pub(crate) wet_radius: u32,
     pub(crate) refill_radius: u32,
+    pub(crate) bounty_left_ms: u64,
+    pub(crate) bounty_radius: u32,
     pub(crate) field: Field,
 }
 
@@ -100,6 +103,8 @@ impl Site for RiteAltar {
             wet_left_ms: 0,
             wet_radius: 0,
             refill_radius: 0,
+            bounty_left_ms: 0,
+            bounty_radius: 0,
             field: Field::default(),
         })
     }
@@ -151,6 +156,7 @@ impl Site for RiteAltar {
             ("calm", []) => self.calm(),
             ("irrigate", []) => self.irrigate(),
             ("refill", []) => self.refill(),
+            ("harvest", []) => self.bounty(),
             ("pulsed", []) => {
                 self.refill_radius = 0;
                 Ok(Vec::new())
@@ -216,7 +222,11 @@ impl Site for RiteAltar {
         self.calm_left_ms = self.calm_left_ms.saturating_sub(to - from);
         let wet = self.wet_left_ms > 0;
         self.wet_left_ms = self.wet_left_ms.saturating_sub(to - from);
-        let ended = (calm && self.calm_left_ms == 0) || (wet && self.wet_left_ms == 0);
+        let bounty = self.bounty_left_ms > 0;
+        self.bounty_left_ms = self.bounty_left_ms.saturating_sub(to - from);
+        let ended = (calm && self.calm_left_ms == 0)
+            || (wet && self.wet_left_ms == 0)
+            || (bounty && self.bounty_left_ms == 0);
         let scanning = self.field.tick(to - from);
         ended || scanning || self.env.cur() != before
     }
@@ -236,6 +246,8 @@ impl Site for RiteAltar {
             wet_left_ms: self.wet_left_ms,
             wet_radius: self.wet_radius,
             refill_radius: self.refill_radius,
+            bounty_left_ms: self.bounty_left_ms,
+            bounty_radius: self.bounty_radius,
             requests: self.field.out.pending().to_vec(),
         }
     }

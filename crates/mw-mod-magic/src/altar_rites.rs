@@ -10,6 +10,8 @@ const GROWTH: &str = "base:ritual_growth";
 const CALM: &str = "base:ritual_calm";
 /// 补谐仪式的标识。
 const REFILL: &str = "base:ritual_refill";
+/// 丰收仪式的标识。
+const HARVEST: &str = "base:ritual_harvest_boost";
 /// 润泽仪式的标识。
 const IRRIGATE: &str = "base:ritual_irrigate";
 /// 谐场回涌的标识。
@@ -36,6 +38,14 @@ const REFILL_COST: u32 = 1_500;
 const REFILL_OFFERING: u32 = 2;
 /// 补谐范围是法阵半径的几倍。
 const REFILL_REACH: u32 = 2;
+/// 丰收仪式耗的储量。
+const HARVEST_COST: u32 = 2_500;
+/// 丰收仪式耗的药草束件数。
+const HARVEST_OFFERING: u32 = 3;
+/// 丰收持续多久（游戏毫秒）。
+const BOUNTY_MS: u64 = 600_000;
+/// 丰收范围是法阵半径的几倍。
+const BOUNTY_REACH: u32 = 2;
 /// 谐场回涌耗的药草束件数。
 const ECHO_OFFERING: u32 = 2;
 /// 储量上限是评分的 100 倍、每秒回复评分点，所以回补上限的百分之几就是攒几秒。
@@ -78,6 +88,16 @@ impl RiteAltar {
         self.spend(REFILL, REFILL_COST, REFILL_OFFERING)?;
         self.refill_radius = self.field.circle() * REFILL_REACH;
         self.record(REFILL)
+    }
+
+    pub(crate) fn bounty(&mut self) -> Result<Vec<u8>, String> {
+        if self.bounty_left_ms > 0 {
+            return Err("丰收还在生效".into());
+        }
+        self.spend(HARVEST, HARVEST_COST, HARVEST_OFFERING)?;
+        self.bounty_left_ms = BOUNTY_MS;
+        self.bounty_radius = self.field.circle() * BOUNTY_REACH;
+        self.record(HARVEST)
     }
 
     pub(crate) fn echo(&mut self) -> Result<Vec<u8>, String> {

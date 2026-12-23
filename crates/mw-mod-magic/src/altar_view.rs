@@ -35,6 +35,10 @@ pub struct AltarView {
     pub wet_radius: u32,
     /// 待送达的补谐半径，0 表示没有。
     pub refill_radius: u32,
+    /// 丰收还剩多久（游戏毫秒），0 表示没有生效。
+    pub bounty_left_ms: u64,
+    /// 丰收生效时的半径（格）。
+    pub bounty_radius: u32,
     /// 挂着的世界请求。
     pub requests: Vec<WorldRequest>,
 }
