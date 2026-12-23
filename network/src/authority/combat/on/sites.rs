@@ -3,7 +3,7 @@
 
 use super::CombatServer;
 use crate::authority::terrain::TerrainSnapshot;
-use mw_mod_combat::host::site_of;
+use mw_mod_combat::host::{site_of, SiteKind};
 use mw_session::PlayerId;
 use mw_world::{coord, delta, BlockId, BlockPos, ChunkPos, Coord, LocalPos, CHUNK_SIZE};
 use std::collections::BTreeMap;
@@ -14,6 +14,10 @@ pub(super) struct SiteScan {
     terrain_cursor: Option<u64>,
     seen: BTreeMap<ChunkPos, u64>,
     broken: Vec<[Coord; 3]>,
+    /// 已经告诉过警报器宿主的通断。
+    powered: BTreeMap<[Coord; 3], bool>,
+    /// 每名玩家上次听到警报的时刻。
+    rang: BTreeMap<PlayerId, u64>,
 }
 
 impl SiteScan {
@@ -23,6 +27,8 @@ impl SiteScan {
             terrain_cursor: None,
             seen: BTreeMap::new(),
             broken: Vec::new(),
+            powered: BTreeMap::new(),
+            rang: BTreeMap::new(),
         }
     }
 
@@ -43,7 +49,27 @@ impl SiteScan {
     }
 }
 
+/// 警报一直响着时，隔这么久（游戏毫秒）再提醒一次。
+const REMIND_MS: u64 = 10_000;
+
 impl CombatServer {
+    /// 把电路给警报器的通断告诉战斗宿主，只发变了的。
+    fn power_sirens(&mut self, signal: &dyn Fn([Coord; 3]) -> bool, now: u64) {
+        let sirens: BTreeMap<_, _> = self
+            .host
+            .sites()
+            .into_iter()
+            .filter(|(_, kind)| *kind == SiteKind::Siren)
+            .map(|(at, _)| (at, signal(at)))
+            .collect();
+        for (&at, &on) in &sirens {
+            if self.sites.powered.get(&at) != Some(&on) {
+                self.host.siren_power(now, at, on);
+            }
+        }
+        self.sites.powered = sirens;
+    }
+
     /// 扫描修订变了的区块，让设施登记与方块一致，再把结算推进到 `now`。
     /// 返回被陷阱击倒的敌怪编号，调用方移除生物。
     pub(super) fn sync_and_settle(
@@ -51,6 +77,7 @@ impl CombatServer {
         terrain: &TerrainSnapshot,
         revs: &BTreeMap<[Coord; 3], u64>,
         players: &[(PlayerId, [f64; 3])],
+        signal: &dyn Fn([Coord; 3]) -> bool,
         now: u64,
     ) -> Vec<u64> {
         for (cp, chunk, rev) in
@@ -96,11 +123,16 @@ impl CombatServer {
             .iter()
             .map(|&(id, f)| (id.0, f.map(|v| v.floor() as Coord)))
             .collect();
-        self.host
-            .settle(now, &cells)
-            .killed
-            .into_iter()
-            .map(|(id, _)| id)
-            .collect()
+        self.power_sirens(signal, now);
+        let out = self.host.settle(now, &cells);
+        for player in out.alerted.iter().flat_map(|(_, ids)| ids) {
+            let player = PlayerId(*player);
+            let last = self.sites.rang.get(&player);
+            if last.is_none_or(|&at| now.saturating_sub(at) >= REMIND_MS) {
+                self.sites.rang.insert(player, now);
+                self.told.push((player, "警报器响了".into()));
+            }
+        }
+        out.killed.into_iter().map(|(id, _)| id).collect()
     }
 }
