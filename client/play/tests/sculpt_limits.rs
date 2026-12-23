@@ -7,7 +7,7 @@ use common::cfg;
 use mw_play::{SculptBrushRequest, SculptRequest, VoxelGame};
 use mw_player::FrameInput;
 use mw_sculpt::MAX_SMOOTH_ITERATIONS;
-use mw_world::{BlockPos, BlockRegistry, AIR};
+use mw_world::{BlockPos, BlockRegistry, Coord, AIR};
 use std::collections::{BTreeMap, BTreeSet};
 use std::time::{Duration, Instant};
 
@@ -20,9 +20,9 @@ fn settled_game() -> VoxelGame {
     }
     let here = g.player().body.pos;
     let probe = BlockPos::new(
-        here.x.floor() as i32 + 2,
-        here.y.floor() as i32 + 6,
-        here.z.floor() as i32,
+        here.x.floor() as Coord + 2,
+        here.y.floor() as Coord + 6,
+        here.z.floor() as Coord,
     );
     while Instant::now() < deadline && g.block(probe).is_none() {
         g.frame(&FrameInput::default(), 1. / 60.);
@@ -96,9 +96,9 @@ fn play_sculpt_enforces_smooth_limit_and_stateful_cut_paste_symmetry() {
 
     let here = game.player().body.pos;
     let base = BlockPos::new(
-        here.x.floor() as i32,
-        here.y.floor() as i32,
-        here.z.floor() as i32,
+        here.x.floor() as Coord,
+        here.y.floor() as Coord,
+        here.z.floor() as Coord,
     );
     let stone = game.registry().lookup("base:stone").unwrap();
     let chest = game.registry().lookup("base:chest").unwrap();

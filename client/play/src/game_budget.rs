@@ -89,6 +89,7 @@ fn generate(seed: i64, palette: Palette, workers: &WorldWorkers) -> Result<NewWo
                         distance,
                     })
                     .to_vec(),
+                starter_flora: true,
                 ..GuaranteePreset::default()
             },
             workers.budget().sim.min(workers.budget().chunks),

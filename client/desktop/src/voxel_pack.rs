@@ -64,6 +64,40 @@ pub fn modern_ui() -> bool {
         .is_some_and(|text| declares_modern(&text))
 }
 
+/// 读取叠层材质包的 `environment.json`，并仅保留相对默认包发生变化的覆盖项。
+pub fn environment() -> mw_scene::voxel::environment::EnvironmentPack {
+    let dirs = stack_dirs();
+    let default = default_dir();
+    environment_from(&dirs, default.as_deref())
+}
+
+/// 按给定包栈和默认包基线合并 `environment.json` 覆盖项；解析失败时记录告警并回退。
+pub fn environment_from(
+    dirs: &[PathBuf],
+    default_dir: Option<&Path>,
+) -> mw_scene::voxel::environment::EnvironmentPack {
+    use mw_scene::voxel::environment::EnvironmentPack;
+    let read_env = |dir: &Path| {
+        let path = dir.join("environment.json");
+        let text = fs::read_to_string(&path).ok()?;
+        match EnvironmentPack::parse(&text) {
+            Ok(env) => Some(env),
+            Err(e) => {
+                eprintln!("材质包氛围：跳过 {}：{e}", path.display());
+                None
+            }
+        }
+    };
+    let base = default_dir.and_then(read_env).unwrap_or_default();
+    let mut merged = base;
+    for dir in dirs {
+        if let Some(env) = read_env(dir) {
+            merged.merge_overlay(&env);
+        }
+    }
+    merged.diff_from(&base)
+}
+
 /// 读取全部叠起来的包；独立玩家包缺少 `item/` 图标时回退到内置默认包。
 pub fn load_stack() -> Result<pack_load::PackStack, String> {
     let dirs = stack_dirs();

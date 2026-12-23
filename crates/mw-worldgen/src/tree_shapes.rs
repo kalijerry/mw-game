@@ -103,11 +103,15 @@ impl Shape {
     }
 }
 
+/// 暖湿林里约八棵有一棵树脂树。
+const RESIN_ONE_IN: u64 = 8;
+
 /// 树种。
 pub fn species(biome: Biome, h: u64) -> Species {
     use Biome::*;
     let odd = h.rotate_left(20) & 1 == 0;
     match biome {
+        SteamForest | Rainforest if h.rotate_left(44) % RESIN_ONE_IN == 0 => Species::Resin,
         Tundra | Taiga | SnowRidge => Species::Pine,
         SteamForest => Species::Steam,
         Highland | Grove if odd => Species::Birch,

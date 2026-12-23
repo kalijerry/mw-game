@@ -8,7 +8,7 @@ use mw_mod_drops::{DropLocation, DEFAULT_DIM};
 use mw_play::{default_items, Mode, Survival, VoxelGame};
 use mw_player::{FrameInput, MoveInput};
 use mw_space_store::SpaceKey;
-use mw_world::{BlockPos, BlockRegistry, AIR};
+use mw_world::{coord, BlockPos, BlockRegistry, AIR};
 use std::path::PathBuf;
 
 const DT: f32 = 1.0 / 60.0;
@@ -26,7 +26,7 @@ fn load(game: &mut VoxelGame, s: &mut Survival) {
         let ready = [-30, 0, 30].iter().all(|&x| {
             [-30, 0, 30]
                 .iter()
-                .all(|&z| game.block(BlockPos::new(x, FLOOR, z)).is_some())
+                .all(|&z| game.block(BlockPos::new(x, coord(FLOOR), z)).is_some())
         });
         if ready {
             return;
@@ -91,10 +91,10 @@ impl Rig {
         let stone = game.registry().lookup("base:stone").unwrap();
         for x in -40..40 {
             for z in -40..40 {
-                game.set_block(BlockPos::new(x, FLOOR, z), stone);
+                game.set_block(BlockPos::new(x, coord(FLOOR), z), stone);
             }
         }
-        let core = BlockPos::new(0, FLOOR + 2, 10);
+        let core = BlockPos::new(0, coord(FLOOR + 2), 10);
         build_vehicle(&mut game, core);
         if let Some(off) = hole {
             game.set_block(core.offset(off), AIR);

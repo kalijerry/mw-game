@@ -8,7 +8,7 @@ use mw_scene::voxel::actor_humanoid::ActorSkin;
 use mw_scene::voxel::actor_mesh::ActorDraw;
 use mw_scene::voxel::actors::ActorRenderInstance;
 use mw_scene::voxel::creature::{CreatureSkin, Species};
-use mw_world::BlockPos;
+use mw_world::{BlockPos, Coord};
 
 /// Block whose first face paints actors when the pack has it.
 const ACTOR_BLOCK: &str = "base:clay";
@@ -38,9 +38,9 @@ impl VoxelGame {
                     .map_or(default_tile, |t| t[0]);
                 let eye_tile = blocks.get(ACTOR_EYE_BLOCK).map_or(tile, |t| t[0]);
                 let at = BlockPos::new(
-                    a.pos[0].floor() as i32,
-                    (a.pos[1] + a.height * 0.5).floor() as i32,
-                    a.pos[2].floor() as i32,
+                    a.pos[0].floor() as Coord,
+                    (a.pos[1] + a.height * 0.5).floor() as Coord,
+                    a.pos[2].floor() as Coord,
                 );
                 let light = world.light_or_sky(at, self.registry());
                 ActorDraw {

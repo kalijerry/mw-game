@@ -4,7 +4,7 @@ use super::VoxelGame;
 use crate::pack::PackConfig;
 use mw_scene::voxel::models::Models;
 use mw_stream::{StreamConfig, StreamUpdate};
-use mw_world::{fluid, BlockPos, ChunkPos};
+use mw_world::{fluid, BlockPos, ChunkPos, Coord};
 use std::path::PathBuf;
 
 /// 开局装配期间对外报告的阶段。
@@ -79,14 +79,14 @@ impl VoxelGame {
         let feet = self.player.body.pos;
         let eye = self.player.camera().eye;
         let feet_cell = BlockPos::new(
-            feet.x.floor() as i32,
-            feet.y.floor() as i32,
-            feet.z.floor() as i32,
+            feet.x.floor() as Coord,
+            feet.y.floor() as Coord,
+            feet.z.floor() as Coord,
         );
         let below_cell = BlockPos::new(
-            feet.x.floor() as i32,
-            (feet.y - 0.1).floor() as i32,
-            feet.z.floor() as i32,
+            feet.x.floor() as Coord,
+            (feet.y - 0.1).floor() as Coord,
+            feet.z.floor() as Coord,
         );
         let cc = feet_cell.chunk();
         let below_chunk = below_cell.chunk();

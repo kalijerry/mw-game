@@ -7,7 +7,7 @@ mod ring_site;
 
 use mw_items::{ItemId, ItemStack};
 use mw_mod_drops::{DropLocation, DEFAULT_DIM};
-use mw_world::BlockPos;
+use mw_world::{BlockPos, Coord};
 use ring_site::{click, idle, Site};
 use std::path::PathBuf;
 
@@ -155,7 +155,7 @@ fn a_wide_machine_goes_down_whole_and_comes_up_whole() {
     let ahead = |y: &mut Site, pitch: f32| y.game.player_mut().look.pitch = pitch;
     let solid = |y: &Site| {
         let feet = y.game.on_space().unwrap().1;
-        let [u, s] = [feet.x, feet.z].map(|v| v.floor() as i32);
+        let [u, s] = [feet.x, feet.z].map(|v| v.floor() as Coord);
         let near =
             (-8..=8).flat_map(|x| (0..5).flat_map(move |h| (-8..=8).map(move |z| (x, h, z))));
         let cells = near.map(|(x, h, z)| BlockPos::new(u + x, h, s + z));

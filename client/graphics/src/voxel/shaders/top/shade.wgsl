@@ -40,11 +40,13 @@ fn cloud_gap(p: vec3<f32>) -> f32 {
     let grey = day.cloud.w;
     if !on(FX_CLOUDS) { return 1. - 0.75 * grey; }
     let q = (shade_place(p) - shade_centre()) / SHADE_REACH;
-    let t = textureSampleLevel(shade_map, cloud_clamp, q * 0.5 + 0.5, 0.).r;
     // 图外当作半遮。
     let inside = 1. - smoothstep(0.85, 1., max(abs(q.x), abs(q.y)));
     let above = smoothstep(CLOUD_LOW, MASS_TOP, p.y);
-    return mix(mix(mix(0.6, 0.25, grey), t, inside), 1., above);
+    let outside = mix(0.6, 0.25, grey);
+    if inside <= 0. { return mix(outside, 1., above); }
+    let t = textureSampleLevel(shade_map, cloud_clamp, q * 0.5 + 0.5, 0.).r;
+    return mix(mix(outside, t, inside), 1., above);
 }
 
 // 雨天云洞正下方的地面比云薄的地方再亮几倍。
@@ -53,8 +55,11 @@ const HOLE_TINT = vec3(1.34, 1.06, 0.52);
 
 // 主光照到地面和物体上还剩多少；雨天云洞正下方大于 1。
 fn cloud_shade(p: vec3<f32>) -> f32 {
+    return shade_from_gap(cloud_gap(p));
+}
+
+fn shade_from_gap(gap: f32) -> f32 {
     let grey = day.cloud.w;
-    let gap = cloud_gap(p);
     if grey <= 0. { return gap; }
     // 阴天漏下来的光斑边界收紧，亮处更亮；太阳贴近地平线时，光从云层底下斜着照进来，云挡不住。
     // 云洞正下方再亮一截：周围都沉在云影里，草坡被一束光扫亮才显得出来。
@@ -64,8 +69,9 @@ fn cloud_shade(p: vec3<f32>) -> f32 {
 
 // 照到物体上的主光剩多少，带颜色：云洞漏下的日光没有被厚云搅匀，比四周的青灰暖。
 fn ground_shade(p: vec3<f32>) -> vec3<f32> {
-    let hole = day.cloud.w * (1. - under_clouds()) * smoothstep(0.3, 0.8, cloud_gap(p));
-    return cloud_shade(p) * mix(vec3(1.), HOLE_TINT, hole);
+    let gap = cloud_gap(p);
+    let hole = day.cloud.w * (1. - under_clouds()) * smoothstep(0.3, 0.8, gap);
+    return shade_from_gap(gap) * mix(vec3(1.), HOLE_TINT, hole);
 }
 
 // 清晨和雨天贴着水面和谷底的雾一团浓一团淡，`p` 是视线尽头。平均仍是 1。

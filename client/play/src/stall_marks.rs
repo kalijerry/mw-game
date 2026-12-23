@@ -3,6 +3,7 @@
 
 use crate::game::VoxelGame;
 use mw_machine::Diagnosis;
+use mw_player::cell_at;
 use mw_world::BlockPos;
 
 /// 只提示玩家附近这么远（格）以内的机器。
@@ -38,7 +39,7 @@ impl VoxelGame {
         if !drained && self.pipe_cargo().is_empty() {
             return false;
         }
-        let at = self.player().body.pos.floor().as_ivec3();
+        let at = cell_at(self.player().body.pos);
         let center = BlockPos::new(at.x, at.y, at.z);
         let factory = self.dim.simulation.state().factory.as_ref();
         factory.is_none_or(|f| f.industry.shop.any_running_near(center, RADIUS))
@@ -55,12 +56,12 @@ impl VoxelGame {
         let Some(factory) = factory.filter(|_| enabled) else {
             return Vec::new();
         };
-        let at = self.player().body.pos.floor().as_ivec3();
+        let at = cell_at(self.player().body.pos);
         let center = BlockPos::new(at.x, at.y, at.z);
         let jams = factory.industry.pipes().jammed_cells();
         let near = |p: &BlockPos| {
-            p.x.abs_diff(center.x).max(p.z.abs_diff(center.z)) <= RADIUS.unsigned_abs()
-                && p.y.abs_diff(center.y) <= RADIUS.unsigned_abs() / 2
+            p.x.abs_diff(center.x).max(p.z.abs_diff(center.z)) <= RADIUS as _
+                && p.y.abs_diff(center.y) <= (RADIUS / 2) as _
         };
         factory
             .industry

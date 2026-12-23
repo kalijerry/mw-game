@@ -217,28 +217,30 @@ impl TicketHost {
     }
 
     /// 当前受票据覆盖的所有区块（仅 `LoadTickets` 内的票据）。
-    #[allow(dead_code)]
     pub(in crate::authority) fn forced_chunks(&self) -> &BTreeSet<ChunkPos> {
         self.tickets.forced_chunks()
     }
 }
 
 impl super::state::AuthorityState {
-    /// 每个模拟刻按世界整数游戏毫秒清理过期临时票据，并立即对账驻留/停放状态。
+    /// 每个模拟刻按世界整数游戏毫秒清理过期临时票据，并同步有效模拟集合与驻留/停放状态。
     pub(in crate::authority) fn tick_load_tickets(&mut self) {
         let now = self.world.now_ms();
-        if !self.load_tickets.expire(now).is_empty() {
+        let expired = !self.load_tickets.expire(now).is_empty();
+        self.sync_forced_sim_chunks();
+        if expired {
             self.reconcile_residency();
         }
     }
 
-    /// 区域模式重启时，按存档恢复的加载票把未驻留的强制区块重新挂载。
+    /// 开服/恢复时清理过期票据并同步 `forced_sim_chunks`；区域模式同时重新挂载强制区块。
     pub(in crate::authority) fn resume_ticket_chunks(&mut self) -> Result<()> {
+        let now = self.world.now_ms();
+        let _ = self.load_tickets.expire(now);
+        self.sync_forced_sim_chunks();
         if !self.has_chunk_loader() {
             return Ok(());
         }
-        let now = self.world.now_ms();
-        let _ = self.load_tickets.expire(now);
         let list: Vec<ChunkPos> = self.load_tickets.forced_chunks().iter().copied().collect();
         if list.is_empty() {
             return Ok(());

@@ -8,7 +8,7 @@ use mw_scene::voxel::{RingBend, SpaceId};
 use mw_space_mesh::RingMesher;
 use mw_space_store::{Change, SpaceKey};
 use mw_space_walk::ring_shape_of;
-use mw_world::{BlockId, BlockPos, BlockRegistry, Light, Registry};
+use mw_world::{BlockId, BlockPos, BlockRegistry, Coord, Light, Registry};
 use std::collections::BTreeMap;
 use std::sync::mpsc::{sync_channel, Receiver, TryRecvError};
 use std::sync::Arc;
@@ -100,7 +100,7 @@ impl SpaceHost {
             if !(0.0..NEAR).contains(&on[1]) {
                 return None;
             }
-            let [x, y, z] = on.map(|v| v.floor() as i32);
+            let [x, y, z] = on.map(|v| v.floor() as Coord);
             let cell = self.spaces.get(key)?.normalize(BlockPos::new(x, y, z));
             Some(mesher.light(cell))
         })

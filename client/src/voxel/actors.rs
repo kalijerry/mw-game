@@ -14,9 +14,9 @@ pub struct ActorMotion {
     /// Stable kind name (e.g. `"base:wanderer"`).
     pub kind_name: String,
     /// Previous tick world position in millimeters `(x, y, z)`.
-    pub prev_pos_mm: [i32; 3],
+    pub prev_pos_mm: [i64; 3],
     /// Current tick world position in millimeters `(x, y, z)`.
-    pub curr_pos_mm: [i32; 3],
+    pub curr_pos_mm: [i64; 3],
     /// Previous tick yaw angle in millidegrees.
     pub prev_yaw_mdeg: i32,
     /// Current tick yaw angle in millidegrees.
@@ -74,9 +74,9 @@ pub fn interpolate_actors(actors: &[ActorMotion], alpha: f32) -> Vec<ActorRender
         .iter()
         .map(|a| {
             let pos = std::array::from_fn(|i| {
-                let p0 = a.prev_pos_mm[i] as f32;
-                let p1 = a.curr_pos_mm[i] as f32;
-                (p0 + (p1 - p0) * t) / 1_000.0
+                let p0 = a.prev_pos_mm[i] as f64;
+                let p1 = a.curr_pos_mm[i] as f64;
+                ((p0 + (p1 - p0) * f64::from(t)) / 1_000.0) as f32
             });
             ActorRenderInstance {
                 id: a.id,

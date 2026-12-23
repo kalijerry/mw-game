@@ -2,7 +2,7 @@
 
 use crate::game::VoxelGame;
 use crate::survival::Survival;
-use glam::IVec3;
+use mw_player::CellVec;
 use mw_player::{Hit, UseAction};
 use mw_world::{BlockPos, BlockRegistry};
 
@@ -56,7 +56,7 @@ impl VoxelGame {
         let Some(UseAction::Use(c)) = action else {
             return None;
         };
-        let normal = hit.map_or(IVec3::Y, |h| h.normal);
+        let normal = hit.map_or(CellVec::Y, |h| h.normal);
         self.cover_target(BlockPos::new(c.x, c.y, c.z), normal, survival)
     }
 
@@ -64,7 +64,7 @@ impl VoxelGame {
     pub(crate) fn cover_target(
         &mut self,
         pos: BlockPos,
-        normal: IVec3,
+        normal: CellVec,
         survival: Option<&Survival>,
     ) -> Option<CoverTarget> {
         let held = survival?;
@@ -73,19 +73,19 @@ impl VoxelGame {
             return None;
         }
         let face = [
-            IVec3::X,
-            IVec3::NEG_X,
-            IVec3::Y,
-            IVec3::NEG_Y,
-            IVec3::Z,
-            IVec3::NEG_Z,
+            CellVec::X,
+            CellVec::NEG_X,
+            CellVec::Y,
+            CellVec::NEG_Y,
+            CellVec::Z,
+            CellVec::NEG_Z,
         ]
         .iter()
         .position(|&n| n == normal)? as u8;
         let item = item.clone();
         let host = if self.remote_edits.is_some() {
             // 联机本机没有工厂状态：可能开得出窗口的格都算宿主，装不装得上由服务端裁决。
-            let at = IVec3::new(pos.x, pos.y, pos.z);
+            let at = CellVec::new(pos.x, pos.y, pos.z);
             let ask = self.pick_remote_window(Some(UseAction::Use(at)));
             ask.chest.or(ask.tank).or(ask.opened).is_some()
         } else {

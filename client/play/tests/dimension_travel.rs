@@ -2,7 +2,7 @@
 mod kit;
 use kit::cfg_near as cfg;
 use mw_play::{DamageSource, VoxelGame};
-use mw_world::{BlockPos, BlockRegistry};
+use mw_world::{coord, BlockPos, BlockRegistry, Coord};
 use mw_worldgen::dimension::DimensionId;
 use std::collections::HashSet;
 use std::path::{Path, PathBuf};
@@ -26,9 +26,9 @@ fn arrive(game: &mut VoxelGame) -> Vec<mw_play::FrameOutput> {
         outs.push(game.frame(&Default::default(), 0.0));
         let f = game.player().body.pos;
         let below = BlockPos::new(
-            f.x.floor() as i32,
-            f.y.floor() as i32 - 1,
-            f.z.floor() as i32,
+            f.x.floor() as Coord,
+            f.y.floor() as Coord - 1,
+            f.z.floor() as Coord,
         );
         if !game.arriving() && game.block(below).is_some() && game.stream_is_idle() {
             return outs;
@@ -40,7 +40,11 @@ fn arrive(game: &mut VoxelGame) -> Vec<mw_play::FrameOutput> {
 
 fn feet(game: &VoxelGame) -> BlockPos {
     let f = game.player().body.pos;
-    BlockPos::new(f.x.floor() as i32, f.y.floor() as i32, f.z.floor() as i32)
+    BlockPos::new(
+        f.x.floor() as Coord,
+        f.y.floor() as Coord,
+        f.z.floor() as Coord,
+    )
 }
 
 /// 脚下实心、身体两格是空气、不在液体里。
@@ -48,7 +52,7 @@ fn assert_safe_stand(game: &VoxelGame) {
     let p = feet(game);
     let reg = game.registry();
     let at = |dy: i32| {
-        game.block(BlockPos::new(p.x, p.y + dy, p.z))
+        game.block(BlockPos::new(p.x, p.y + coord(dy), p.z))
             .expect("已载入")
     };
     assert!(
@@ -123,8 +127,8 @@ fn dim_creates_switches_isolates_coordinates_and_lands_on_safe_ground() {
 #[test]
 fn switching_withdraws_old_meshes_and_remeshes_the_returning_dimension() {
     let mut game = VoxelGame::new(937, cfg()).unwrap();
-    let mut live: HashSet<[i32; 3]> = HashSet::new();
-    let track = |live: &mut HashSet<[i32; 3]>, outs: Vec<mw_play::FrameOutput>| {
+    let mut live: HashSet<[Coord; 3]> = HashSet::new();
+    let track = |live: &mut HashSet<[Coord; 3]>, outs: Vec<mw_play::FrameOutput>| {
         for o in outs {
             for k in &o.removed {
                 live.remove(k);
@@ -132,7 +136,7 @@ fn switching_withdraws_old_meshes_and_remeshes_the_returning_dimension() {
             live.extend(
                 o.meshes
                     .iter()
-                    .map(|m| m.key.map(|v| i32::try_from(v).unwrap())),
+                    .map(|m| m.key.map(|v| Coord::try_from(v).unwrap())),
             );
         }
     };

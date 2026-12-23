@@ -29,6 +29,10 @@ pub(crate) struct Port {
 }
 
 impl Port {
+    pub fn is_at(&self, pos: BlockPos) -> bool {
+        self.pos == Some(pos)
+    }
+
     pub fn set(&mut self, pos: Option<BlockPos>) {
         if self.pos != pos {
             *self = Self { pos, machine: None };

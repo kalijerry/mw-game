@@ -101,3 +101,14 @@ fn due_saplings_wait_for_their_chunk_and_survive_a_save() {
     assert_eq!(due, vec![(at, 1_000)]);
     assert!(saplings.0.is_empty());
 }
+
+#[test]
+fn resin_sapling_grows_a_trunk_with_one_resin_segment() {
+    let pos = BlockPos::new(0, 64, 0);
+    let air = |_: BlockPos| Some("base:air".to_owned());
+    let edits = grow_edits(7, pos, "base:sapling_resin", &air).unwrap();
+    let resin: Vec<_> = edits.iter().filter(|e| e.1 == "base:log_resin").collect();
+    assert_eq!(resin.len(), 1);
+    assert_eq!(resin[0].0.y, pos.y + 1);
+    assert!(edits.iter().any(|e| e.1 == "base:leaves_resin"));
+}

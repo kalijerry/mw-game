@@ -5,15 +5,15 @@ use crate::remote_life::{chunk, RemoteActor};
 use crate::VoxelGame;
 use glam::DVec3;
 use mw_crew::{is_working, Order, DRONE_KIND, TRUCK_KIND};
-use mw_world::ChunkPos;
+use mw_world::{ChunkPos, Coord};
 use std::collections::BTreeMap;
 
 /// 一台单位最近两次报来的位置。
 #[derive(Clone, Copy, Debug)]
 struct Unit {
     truck: bool,
-    from: [i32; 3],
-    to: [i32; 3],
+    from: [Coord; 3],
+    to: [Coord; 3],
     working: bool,
 }
 
@@ -58,7 +58,7 @@ impl Units {
 impl VoxelGame {
     /// 把在 `post`（指挥台，搭建时是控制器）下的工程命令交给服务端裁决。
     /// 单机里没有作用，返回 `false`。
-    pub fn request_crew(&mut self, post: [i32; 3], order: Order) -> bool {
+    pub fn request_crew(&mut self, post: [Coord; 3], order: Order) -> bool {
         self.push_remote_use(RemoteCmd::Crew { post, order });
         self.remote_life.is_some()
     }
@@ -81,13 +81,14 @@ mod tests {
     use super::*;
     use mw_command::Area;
     use mw_crew::{working_mark, Job};
+    use mw_world::coord;
     use mw_world::environment::Environment;
 
     fn show(game: &mut VoxelGame, serial: u64, units: &[(u64, &str, i32, bool)]) {
         let actors = units.iter().map(|&(id, kind, x, working)| RemoteActor {
             id,
             kind: kind.to_owned(),
-            pos_mm: [x, 18_000, 500],
+            pos_mm: [coord(x), 18_000, 500],
             vel_mm_s: [0; 3],
             yaw_mdeg: working_mark(working),
             hurt_seq: 0,

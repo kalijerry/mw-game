@@ -118,7 +118,6 @@ mw-ring = { path = "crates/mw-ring" }
 mw-space = { path = "crates/mw-space" }
 mw-space-store = { path = "crates/mw-space-store" }
 mw-space-walk = { path = "crates/mw-space-walk" }
-mw-passengers = { path = "crates/mw-passengers" }
 mw-motion = { path = "crates/mw-motion" }
 mw-physics = { path = "crates/mw-physics" }
 mw-vehicle = { path = "crates/mw-vehicle" }

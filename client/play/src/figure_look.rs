@@ -3,7 +3,7 @@
 use crate::game::VoxelGame;
 use mw_scene::voxel::drops::DropShape;
 use mw_scene::voxel::figure::{FigureDraw, Person, Pose, Style, TILE_NAMES};
-use mw_world::BlockPos;
+use mw_world::{coord, BlockPos};
 
 impl VoxelGame {
     /// 本机玩家此刻的样子。`acting`：正在挖或打。联机时的其他玩家另由宿主拼。
@@ -55,7 +55,10 @@ impl VoxelGame {
         let light = self.dim.spaces.ring_light(chest).unwrap_or_else(|| {
             let at = chest.floor().as_ivec3();
             let world = self.dim.streamer.world();
-            world.light_or_sky(BlockPos::new(at.x, at.y, at.z), self.registry())
+            world.light_or_sky(
+                BlockPos::new(coord(at.x), coord(at.y), coord(at.z)),
+                self.registry(),
+            )
         });
         FigureDraw {
             person,

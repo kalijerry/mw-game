@@ -4,7 +4,7 @@
 
 use crate::game::VoxelGame;
 use mw_hamlet::{landmarks, residents, sites_in, Cell, BLOCKS};
-use mw_world::{BlockAccess, BlockPos, BlockRegistry, Registry};
+use mw_world::{BlockAccess, BlockPos, BlockRegistry, Coord, Registry};
 use mw_worldgen::terrain::LayeredTerrain;
 use mw_worldgen::WorldGen;
 
@@ -78,7 +78,7 @@ impl VoxelGame {
             }
             // 井对得上才算这里真的生成过村子：别的世界类型和还没装载的区块都对不上。
             let built = landmarks(&site).into_iter().all(|([x, y, z], cell)| {
-                let at = BlockPos::new(x as i32, y as i32, z as i32);
+                let at = BlockPos::new(x as Coord, y as Coord, z as Coord);
                 let want = self.registry.lookup(BLOCKS[cell as usize]);
                 cell != Cell::Air && self.dim.streamer.world().block(at) == want
             });
@@ -87,7 +87,7 @@ impl VoxelGame {
             }
             let mut moved_in = false;
             for [x, y, z] in residents(&site) {
-                let at = BlockPos::new(x as i32, y as i32, z as i32);
+                let at = BlockPos::new(x as Coord, y as Coord, z as Coord);
                 moved_in |= self.invite_villager(at).is_some();
             }
             if moved_in {
@@ -153,7 +153,7 @@ mod tests {
         let std_digest = site_chunk_digest(&std_gen, probe);
         let fr_digest = site_chunk_digest(&fr_gen, probe);
         assert_eq!(std_digest, 0x66d4_788a_818c_141f);
-        assert_eq!(fr_digest, 0xc6cb_2fa7_1f85_8762);
+        assert_eq!(fr_digest, 0x90db_d621_89b0_17db);
         assert_ne!(std_digest, fr_digest);
     }
 }

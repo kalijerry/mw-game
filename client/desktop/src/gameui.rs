@@ -8,7 +8,7 @@ use mw_items::{ItemRegistry, RecipeRegistry};
 use mw_play::PlayerHost;
 use mw_ui::machine::MachineModel;
 use mw_ui::{Data, DrawList, Key, Screen, Settings, Ui, UiAction, UiEvent};
-use mw_uipaint::{FlatIcons, IconSource, PackIcons, PaintCache, Translator};
+use mw_uipaint::{FlatIcons, GuiSkin, IconSource, PackIcons, PaintCache, Translator};
 use std::sync::Arc;
 
 pub struct GameUi {
@@ -26,6 +26,8 @@ pub struct GameUi {
     extra_events: Vec<UiEvent>,
     translator: Translator,
     icons: Option<PackIcons>,
+    /// 材质包界面皮肤（`gui.json` 与 `textures/gui/*.png`）。
+    skin: Option<GuiSkin>,
     /// 绘制命令没变时沿用上一帧的图形；命令列表的内存也来回复用。
     painted: PaintCache,
     list: DrawList,
@@ -79,6 +81,7 @@ impl GameUi {
             sounds: Vec::new(),
             extra_events: Vec::new(),
             icons: None,
+            skin: None,
             painted: PaintCache::default(),
             list: DrawList::default(),
             points: (0., 0.),
@@ -109,6 +112,11 @@ impl GameUi {
 
     pub fn scale(&self) -> f32 {
         self.scale
+    }
+
+    /// 取走已加载的材质包界面皮肤（返回标题界面时移交复用）。
+    pub fn take_skin(&mut self) -> Option<GuiSkin> {
+        self.skin.take()
     }
 
     /// 快捷栏在屏幕上的矩形，单位是 egui 点；窗口大小还没定下来时为 `None`。
@@ -245,6 +253,9 @@ impl GameUi {
             }
             self.icons = Some(icons);
         }
+        if self.skin.is_none() {
+            self.skin = Some(crate::storage::gui_skin(ctx));
+        }
         let icons: &dyn IconSource = match &self.icons {
             Some(icons) => {
                 for problem in icons.take_problems() {
@@ -255,7 +266,7 @@ impl GameUi {
             None => &FlatIcons,
         };
         self.sounds.extend(self.ui.take_sounds());
-        self.list.cmds.clear();
+        self.list.clear();
         let shown = machine.as_deref();
         self.ui
             .draw_screen(&data, self.host.inv(), shown, &mut self.list);
@@ -266,12 +277,13 @@ impl GameUi {
         }
         crate::agent::set_ui_snapshot(&self.list, scale);
         let layer = egui::LayerId::new(egui::Order::Foreground, egui::Id::new("mw-ui"));
-        self.painted.paint(
+        self.painted.paint_with_skin(
             &ctx.layer_painter(layer),
             &mut self.list,
             scale,
             egui::Vec2::ZERO,
             icons,
+            self.skin.as_ref(),
         );
     }
 }

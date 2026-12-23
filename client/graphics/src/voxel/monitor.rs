@@ -107,8 +107,7 @@ impl VoxelRenderer {
     ) -> bool {
         let [ox, oz] = self.origin.blocks();
         let [x, y, z] = feed.camera;
-        let chunk =
-            [i64::from(x) - ox, i64::from(y), i64::from(z) - oz].map(|v| v.div_euclid(16) as i32);
+        let chunk = [x - ox, y, z - oz].map(|v| v.div_euclid(16) as i32);
         if self.chunks.get(&chunk).is_none() {
             return false;
         }

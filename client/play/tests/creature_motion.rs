@@ -6,6 +6,7 @@ use mw_play::{combat_pack, Mode, PackConfig, Survival, VoxelGame, MOB_WANDERER_K
 use mw_player::FrameInput;
 use mw_runtime::Residency;
 use mw_stream::StreamConfig;
+use mw_world::Coord;
 use std::time::Duration;
 
 #[test]
@@ -37,7 +38,7 @@ fn a_cleared_mob_topples_before_it_is_gone() {
     let mut inv = mw_items::PlayerInv::default();
     let eye = game.player().camera().eye.as_vec3();
     let p = eye + game.player().look.direction() * 2.0;
-    let mm = [p.x, eye.y.floor() - 1.0, p.z].map(|v| (v * 1_000.) as i32);
+    let mm = [p.x, eye.y.floor() - 1.0, p.z].map(|v| (v * 1_000.) as Coord);
     let id = game
         .spawn_actor_kind(MOB_WANDERER_KIND, mm, Some(Residency::Persistent))
         .expect("种类已登记");

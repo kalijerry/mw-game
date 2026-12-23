@@ -2,7 +2,8 @@
 use super::{SpaceHost, Stash};
 use crate::game::VoxelGame;
 use crate::survival::{Hand, Survival};
-use glam::{IVec3, Vec3};
+use glam::Vec3;
+use mw_player::CellVec;
 use mw_player::{
     Carried, FrameInput, FrameOutput, Medium, MiningEvent, MoveInput, Player, Surface, UseAction,
     VoxelView, WorldView,
@@ -23,34 +24,34 @@ const FORGE_MAG_BOOTS: SurfaceConstraint = SurfaceConstraint::mag_boots(40.0, 0.
 pub(crate) struct Loaded<'a, W: BlockAccess, R: BlockRegistry>(pub(crate) WorldView<'a, W, R>);
 
 impl<W: BlockAccess, R: BlockRegistry> VoxelView for Loaded<'_, W, R> {
-    fn medium(&self, c: IVec3) -> Medium {
+    fn medium(&self, c: CellVec) -> Medium {
         match self.0.world.block(BlockPos::new(c.x, c.y, c.z)) {
             None => Medium::Air,
             Some(_) => self.0.medium(c),
         }
     }
 
-    fn solid_height(&self, c: IVec3) -> f32 {
+    fn solid_height(&self, c: CellVec) -> f32 {
         self.0.solid_height(c)
     }
 
     /// 只有整机按真实外形推人，从机器底下经过不会被整格挤开；其余方块仍从格底算到顶。
     /// 桥沿的上半砖要是只算上半块，环上的人会贴到砖沿底下，起跳时没有往前的速度，跳不回桥上。
-    fn collision_boxes(&self, c: IVec3) -> Option<Vec<mw_player::Aabb>> {
+    fn collision_boxes(&self, c: CellVec) -> Option<Vec<mw_player::Aabb>> {
         let at = BlockPos::new(c.x, c.y, c.z);
         mw_world::hull_top_mm(self.0.world, self.0.registry, at)?;
         self.0.collision_boxes(c)
     }
 
-    fn surface(&self, c: IVec3) -> Surface {
+    fn surface(&self, c: CellVec) -> Surface {
         self.0.surface(c)
     }
 
-    fn material(&self, c: IVec3) -> mw_physics::MaterialId {
+    fn material(&self, c: CellVec) -> mw_physics::MaterialId {
         self.0.material(c)
     }
 
-    fn current(&self, c: IVec3) -> glam::Vec2 {
+    fn current(&self, c: CellVec) -> glam::Vec2 {
         self.0.current(c)
     }
 }

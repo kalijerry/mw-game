@@ -9,6 +9,7 @@ use mw_mod_combat::CombatSystem;
 use mw_play::{combat_pack, PackConfig, VoxelGame, COMBAT_STATE_DOMAIN, MOB_WANDERER_KIND};
 use mw_player::FrameInput;
 use mw_runtime::{Reader, Residency, StateStore, System, Writer};
+use mw_world::Coord;
 
 fn open(dir: &std::path::Path) -> VoxelGame {
     VoxelGame::open_with_packs(
@@ -38,9 +39,9 @@ fn legacy_combat_state_imports_losslessly_and_resaves_in_the_new_layout() {
         run_frames(&mut g, 180);
         let feet = g.player().body.pos;
         let pos = [
-            ((feet.x + 20.0) * 1_000.0) as i32,
-            (feet.y * 1_000.0) as i32,
-            (feet.z * 1_000.0) as i32,
+            ((feet.x + 20.0) * 1_000.0) as Coord,
+            (feet.y * 1_000.0) as Coord,
+            (feet.z * 1_000.0) as Coord,
         ];
         let id = g
             .spawn_actor_kind(MOB_WANDERER_KIND, pos, Some(Residency::Persistent))

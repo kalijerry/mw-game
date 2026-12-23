@@ -71,7 +71,7 @@ impl Yard {
             feet,
             ..Default::default()
         }));
-        let [x, y, z] = feet.map(|v| v.floor() as i32);
+        let [x, y, z] = feet.map(|v| v.floor() as mw_world::Coord);
         yard.at = BlockPos::new(x + 1, y + 1, z);
         yard.session.set_loaded_chunks(vec![yard.at.chunk()]);
         yard
