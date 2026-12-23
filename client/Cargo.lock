@@ -1779,6 +1779,7 @@ dependencies = [
 name = "mw-behavior"
 version = "0.2.0"
 dependencies = [
+ "mw-coord",
  "mw-physics",
 ]
 
@@ -1798,11 +1799,15 @@ dependencies = [
 [[package]]
 name = "mw-camera"
 version = "0.2.0"
+dependencies = [
+ "mw-coord",
+]
 
 [[package]]
 name = "mw-casting"
 version = "0.2.0"
 dependencies = [
+ "mw-coord",
  "mw-save",
 ]
 
@@ -1844,6 +1849,7 @@ dependencies = [
 name = "mw-combat"
 version = "0.2.0"
 dependencies = [
+ "mw-coord",
  "mw-physics",
  "serde",
  "serde_json",
@@ -1854,6 +1860,7 @@ name = "mw-command"
 version = "0.2.0"
 dependencies = [
  "glam 0.29.3",
+ "mw-coord",
 ]
 
 [[package]]
@@ -1940,6 +1947,7 @@ version = "0.2.0"
 dependencies = [
  "glam 0.29.3",
  "mw-command",
+ "mw-coord",
  "mw-pathfind",
 ]
 
@@ -1947,6 +1955,7 @@ dependencies = [
 name = "mw-crops"
 version = "0.2.0"
 dependencies = [
+ "mw-coord",
  "mw-genome",
  "serde",
  "serde_json",
@@ -1994,6 +2003,7 @@ dependencies = [
  "mw-mod-claims",
  "mw-mod-waypoints",
  "mw-net",
+ "mw-net-glue",
  "mw-network",
  "mw-play",
  "mw-player",
@@ -2030,6 +2040,7 @@ dependencies = [
 name = "mw-drops"
 version = "0.2.0"
 dependencies = [
+ "mw-coord",
  "mw-physics",
  "mw-space",
 ]
@@ -2056,11 +2067,15 @@ dependencies = [
 [[package]]
 name = "mw-endgame"
 version = "0.2.0"
+dependencies = [
+ "mw-coord",
+]
 
 [[package]]
 name = "mw-endgame-grid"
 version = "0.2.0"
 dependencies = [
+ "mw-coord",
  "mw-endgame",
  "mw-power",
 ]
@@ -2191,6 +2206,9 @@ dependencies = [
 [[package]]
 name = "mw-gridstore"
 version = "0.2.0"
+dependencies = [
+ "mw-coord",
+]
 
 [[package]]
 name = "mw-hamlet"
@@ -2333,6 +2351,7 @@ dependencies = [
 name = "mw-logistics"
 version = "0.2.0"
 dependencies = [
+ "mw-coord",
  "mw-payload",
  "mw-power",
  "mw-world",
@@ -2374,11 +2393,15 @@ dependencies = [
 [[package]]
 name = "mw-map"
 version = "0.2.0"
+dependencies = [
+ "mw-coord",
+]
 
 [[package]]
 name = "mw-map-world"
 version = "0.2.0"
 dependencies = [
+ "mw-coord",
  "mw-map",
  "mw-world",
 ]
@@ -2632,6 +2655,7 @@ dependencies = [
 name = "mw-mod-magic"
 version = "0.2.0"
 dependencies = [
+ "mw-gear",
  "mw-magic",
  "mw-rites",
  "mw-runtime",
@@ -2779,6 +2803,7 @@ dependencies = [
  "anyhow",
  "glam 0.29.3",
  "mw-items",
+ "mw-net-glue",
  "mw-network",
  "mw-play",
  "mw-player",
@@ -2794,6 +2819,16 @@ dependencies = [
 ]
 
 [[package]]
+name = "mw-net-glue"
+version = "0.2.0"
+dependencies = [
+ "mw-net",
+ "mw-network",
+ "mw-play",
+ "mw-world",
+]
+
+[[package]]
 name = "mw-network"
 version = "0.1.0"
 dependencies = [
@@ -2804,6 +2839,7 @@ dependencies = [
  "mw-actions",
  "mw-behavior",
  "mw-camera",
+ "mw-casting",
  "mw-cheats",
  "mw-circuit",
  "mw-command",
@@ -2940,6 +2976,9 @@ dependencies = [
 [[package]]
 name = "mw-pathfind"
 version = "0.2.0"
+dependencies = [
+ "mw-coord",
+]
 
 [[package]]
 name = "mw-payload"
@@ -3074,6 +3113,7 @@ dependencies = [
 name = "mw-player-store"
 version = "0.2.0"
 dependencies = [
+ "mw-coord",
  "mw-items",
  "mw-save",
  "mw-session",
@@ -3184,6 +3224,7 @@ dependencies = [
 name = "mw-sandbox"
 version = "0.2.0"
 dependencies = [
+ "mw-gear",
  "mw-items",
  "mw-world",
 ]
@@ -3226,6 +3267,9 @@ dependencies = [
 [[package]]
 name = "mw-sea-lane"
 version = "0.2.0"
+dependencies = [
+ "mw-coord",
+]
 
 [[package]]
 name = "mw-session"
@@ -3251,6 +3295,9 @@ dependencies = [
 [[package]]
 name = "mw-signal"
 version = "0.2.0"
+dependencies = [
+ "mw-coord",
+]
 
 [[package]]
 name = "mw-sites"
@@ -3352,6 +3399,7 @@ name = "mw-transport"
 version = "0.2.0"
 dependencies = [
  "glam 0.29.3",
+ "mw-coord",
  "mw-physics",
  "mw-player",
 ]
@@ -3401,6 +3449,7 @@ dependencies = [
 name = "mw-vault"
 version = "0.2.0"
 dependencies = [
+ "mw-coord",
  "mw-items",
  "mw-world",
  "mw-worldgen",
@@ -3452,6 +3501,7 @@ version = "0.2.0"
 name = "mw-village"
 version = "0.2.0"
 dependencies = [
+ "mw-coord",
  "serde",
  "serde_json",
 ]

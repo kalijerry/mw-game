@@ -5,7 +5,9 @@ use crate::look_extra::LookLine;
 use crate::pack::GameplayPack;
 use crate::pack_ctx::{InteractionOutcome, PackContext};
 use crate::packs::farm_data::{FARMLAND_BLOCK, FARM_PACK_ID, FARM_PLOTS_DOMAIN};
-use crate::packs::farm_ops::{crop_stage_of, format_look, harvest_cell, refresh_cell, step_frame};
+use crate::packs::farm_ops::{
+    crop_stage_of, format_look, grow_with_wand, harvest_cell, refresh_cell, step_frame,
+};
 use crate::packs::farm_plants::{
     handle_feed_sapling, handle_feed_wild, handle_plant_sapling, handle_plant_wild, look_plant,
     on_break_plant,
@@ -13,8 +15,8 @@ use crate::packs::farm_plants::{
 use glam::IVec3;
 use mw_items::{Catalog, DataError, ItemRegistry};
 use mw_mod_farm::host::{
-    crop_of_block, seed_traits, use_kind, FarmHost, UseKind, CROP_STICK, CROP_STICK_BLOCK,
-    TRAITS_KEY,
+    crop_of_block, seed_traits, use_kind, FarmHost, UseKind, BERRIES_PER_PICK, BERRY_BUSH,
+    BERRY_BUSH_PICKED, CROP_STICK, CROP_STICK_BLOCK, TRAITS_KEY,
 };
 use mw_runtime::local::Interval;
 use mw_runtime::StateStore;
@@ -152,6 +154,17 @@ impl GameplayPack for FarmPack {
                 refresh_cell(&mut self.host, ctx, pos);
                 InteractionOutcome::Consumed
             }
+            Some(UseKind::PickBush) => {
+                let Some(picked) = ctx.registry.lookup(BERRY_BUSH_PICKED) else {
+                    return InteractionOutcome::Ignored;
+                };
+                if !ctx.commit_block(pos, picked) {
+                    return InteractionOutcome::Ignored;
+                }
+                let _ = ctx.drop_by_key(pos, "berry", BERRIES_PER_PICK);
+                self.host.pick_bush(pos, ctx.now_ms, ctx.seed);
+                InteractionOutcome::Consumed
+            }
             Some(UseKind::Harvest) => {
                 let farm_pos = pos.offset([0, -1, 0]);
                 if self.host.cell(farm_pos).is_some_and(|c| c.state.is_some())
@@ -181,7 +194,7 @@ impl GameplayPack for FarmPack {
             }
             Some(UseKind::FeedSapling) => handle_feed_sapling(&mut self.host, pos, ctx),
             Some(UseKind::FeedWild) => handle_feed_wild(&mut self.host, pos, ctx),
-            None => InteractionOutcome::Ignored,
+            None => grow_with_wand(&mut self.host, pos, &name, ctx),
         }
     }
 
@@ -198,6 +211,15 @@ impl GameplayPack for FarmPack {
             let drops = self.host.break_crop(pos, stage, ctx.now_ms);
             let _ = ctx.drop_by_key(pos, crop.produce, drops.produce);
             let _ = ctx.drop_by_key(pos, crop.seed, drops.seeds);
+            return InteractionOutcome::Consumed;
+        }
+        if name == BERRY_BUSH || name == BERRY_BUSH_PICKED {
+            // 挖起来就是移栽：得到一粒浆果种子。
+            self.host.remove_wild(pos);
+            if name == BERRY_BUSH {
+                let _ = ctx.drop_by_key(pos, "berry", BERRIES_PER_PICK);
+            }
+            let _ = ctx.drop_by_key(pos, "seed_berry", 1);
             return InteractionOutcome::Consumed;
         }
         if name == CROP_STICK_BLOCK {
@@ -237,6 +259,14 @@ impl GameplayPack for FarmPack {
         _registry: &Registry,
         _items: &ItemRegistry,
     ) -> Vec<LookLine> {
+        if block_id == BERRY_BUSH || block_id == BERRY_BUSH_PICKED {
+            let key = if block_id == BERRY_BUSH {
+                "play.farm.bush_ripe"
+            } else {
+                "play.farm.bush_picked"
+            };
+            return vec![LookLine::brief(crate::i18n::tr(key))];
+        }
         if block_id == CROP_STICK_BLOCK {
             let hint = crate::i18n::tr("play.farm.stick_hint");
             return vec![LookLine::brief(hint)];

@@ -3,6 +3,8 @@
 //! 单机与独立服务端共用同一套整数运算（毫米、毫米每秒、毫秒、千分比），
 //! 保证不同更新频率与推进切分下得到完全一致的落点与速度。
 
+use mw_coord::{coord, Coord};
+
 /// 生物受近战命中后的无敌时间（游戏毫秒）。
 pub const MELEE_INVULN_MS: u64 = 400;
 /// 服务端每名玩家两次近战攻击之间的最小间隔（游戏毫秒）。
@@ -46,8 +48,8 @@ pub const DEFAULT_WEAPON_KNOCKBACK: KnockbackProfile = KnockbackProfile {
 /// 水平方向由 `attacker_mm` 指向 `target_mm`；两者水平重合时只保留竖直上抛。
 /// `resistance_permille` 取值 `0..=1000`（超过按 `1000` 夹紧），为 `1000` 时返回零向量。
 pub fn melee_impulse(
-    attacker_mm: [i32; 3],
-    target_mm: [i32; 3],
+    attacker_mm: [Coord; 3],
+    target_mm: [Coord; 3],
     profile: KnockbackProfile,
     sprinting: bool,
     resistance_permille: u16,
@@ -125,17 +127,18 @@ pub fn knockback_steps(from_ms: u64, to_ms: u64) -> impl Iterator<Item = u64> {
 }
 
 /// 按格查方块从格底往上挡到多高，毫米：0 是空处，1000 是整格，没载入返回 `None`。
-type Tops<'a> = &'a dyn Fn([i32; 3]) -> Option<i32>;
+type Tops<'a> = &'a dyn Fn([Coord; 3]) -> Option<i32>;
 
 /// 这一格挡人的部分顶在多高，毫米；空处返回 `None`。
-fn top_of(tops: Tops<'_>, cell: [i32; 3]) -> Option<i64> {
+fn top_of(tops: Tops<'_>, cell: [Coord; 3]) -> Option<i64> {
     // 未加载的区块按整格阻挡处理，防止生物被击退进未载入区域。
     let top = tops(cell).unwrap_or(1_000);
     (top > 0).then(|| i64::from(cell[1]) * 1_000 + i64::from(top))
 }
 
 /// 半宽 `hw` 的身体在 `pos` 是否踩在方块顶上；区块没载入按踩着算。
-pub fn on_ground(pos: [i32; 3], hw: i32, tops: Tops<'_>) -> bool {
+pub fn on_ground(pos: [Coord; 3], hw: i32, tops: Tops<'_>) -> bool {
+    let hw = coord(hw);
     let below_y = (pos[1] - 1).div_euclid(1_000);
     let x0 = (pos[0] - hw).div_euclid(1_000);
     let x1 = (pos[0] + hw - 1).div_euclid(1_000);
@@ -152,7 +155,7 @@ pub fn on_ground(pos: [i32; 3], hw: i32, tops: Tops<'_>) -> bool {
 }
 
 fn sweep_axis(
-    pos: &mut [i32; 3],
+    pos: &mut [Coord; 3],
     axis: usize,
     delta: i64,
     hw: i32,
@@ -162,6 +165,7 @@ fn sweep_axis(
     if delta == 0 {
         return false;
     }
+    let (hw, height) = (coord(hw), coord(height));
     let (lo, hi) = if axis == 1 { (0, height) } else { (-hw, hw) };
     let r = |ax: usize| {
         let (a, b) = if ax == 1 { (0, height) } else { (-hw, hw) };
@@ -177,7 +181,7 @@ fn sweep_axis(
     let target = i64::from(cur) + delta;
     let feet = i64::from(pos[1]);
     // 第 `c` 排里挡人部分的顶，只看比脚高的；往下扫时改看脚下的，取最高。
-    let highest = |c: i32, below: bool| {
+    let highest = |c: Coord, below: bool| {
         let cells = r1.clone().flat_map(|a| r2.clone().map(move |b| (a, b)));
         cells
             .filter_map(|(a, b)| {
@@ -190,10 +194,10 @@ fn sweep_axis(
             .filter(|&top| (top <= feet) == below)
             .max()
     };
-    let check = |c: i32| highest(c, false).is_some();
+    let check = |c: Coord| highest(c, false).is_some();
     if delta > 0 {
         let old_max = (cur + hi - 1).div_euclid(1_000);
-        let new_max = (target + i64::from(hi) - 1).div_euclid(1_000) as i32;
+        let new_max = (target + i64::from(hi) - 1).div_euclid(1_000) as Coord;
         for c in (old_max + 1)..=new_max {
             if check(c) {
                 pos[axis] = c * 1_000 - hi;
@@ -201,16 +205,16 @@ fn sweep_axis(
             }
         }
     } else if axis == 1 {
-        let last = target.div_euclid(1_000) as i32;
+        let last = target.div_euclid(1_000) as Coord;
         for c in (last..=cur.div_euclid(1_000)).rev() {
             if let Some(top) = highest(c, true).filter(|&top| top > target) {
-                pos[1] = top as i32;
+                pos[1] = top as Coord;
                 return true;
             }
         }
     } else {
         let old_min = (cur + lo).div_euclid(1_000);
-        let new_min = (target + i64::from(lo)).div_euclid(1_000) as i32;
+        let new_min = (target + i64::from(lo)).div_euclid(1_000) as Coord;
         for c in (new_min..old_min).rev() {
             if check(c) {
                 pos[axis] = (c + 1) * 1_000 - lo;
@@ -218,7 +222,7 @@ fn sweep_axis(
             }
         }
     }
-    pos[axis] = target.clamp(i64::from(i32::MIN), i64::from(i32::MAX)) as i32;
+    pos[axis] = target.clamp(i64::from(Coord::MIN), i64::from(Coord::MAX)) as Coord;
     false
 }
 
@@ -226,13 +230,13 @@ fn sweep_axis(
 ///
 /// 返回 `(新脚位毫米, 新速度毫米每秒, 是否落地)`。
 pub fn step_knockback_body(
-    pos_mm: [i32; 3],
+    pos_mm: [Coord; 3],
     vel_mm_s: [i32; 3],
     half_width_mm: i32,
     height_mm: i32,
     dt_ms: u64,
-    tops: impl Fn([i32; 3]) -> Option<i32>,
-) -> ([i32; 3], [i32; 3], bool) {
+    tops: impl Fn([Coord; 3]) -> Option<i32>,
+) -> ([Coord; 3], [i32; 3], bool) {
     let dt = dt_ms as i64;
     let mut pos = pos_mm;
     let (mut vx, mut vy, mut vz) = (

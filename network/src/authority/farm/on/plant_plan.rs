@@ -5,7 +5,8 @@ use anyhow::{bail, Context, Result};
 use mw_actions::base::{BaseStages, BaseViews};
 use mw_mod_farm::host::{
     crop_stage_of, is_sapling_block, seed_data, CompostResult, Env, FarmHost, Grid, UseKind,
-    WildPlantKind, COMPOST, CROP_STICK_BLOCK, FARMLAND_BLOCK, TRAITS_KEY,
+    WildPlantKind, BERRIES_PER_PICK, BERRY_BUSH, BERRY_BUSH_PICKED, COMPOST, CROP_STICK_BLOCK,
+    FARMLAND_BLOCK, TRAITS_KEY,
 };
 use mw_mod_player::{Op, PlayerStage};
 use mw_runtime::action::ResKey;
@@ -25,6 +26,8 @@ pub(super) struct PlantCtx<'a, 'b> {
     pub pos: [i32; 3],
     pub name: &'a str,
     pub now: u64,
+    /// 用催长棒头催熟时扣谐的那一步，代替扣堆肥。
+    pub wand: Option<Op>,
 }
 
 /// 作物和树苗挡不住视线：否则一块田里前排种下后，后排既种不了也收不到。
@@ -57,6 +60,7 @@ fn take_one(
 pub(super) fn is_tracked_break(name: &str) -> bool {
     name == FARMLAND_BLOCK
         || name == CROP_STICK_BLOCK
+        || name == BERRY_BUSH
         || crop_stage_of(name).is_some()
         || is_sapling_block(name)
         || WildPlantKind::from_block(name).is_some()
@@ -90,6 +94,7 @@ pub(super) fn apply_plant_use(ctx: PlantCtx<'_, '_>, kind: UseKind) -> Result<bo
         UseKind::FeedSapling => feed_sapling(ctx),
         UseKind::FeedWild => feed_wild(ctx),
         UseKind::Harvest => harvest_crop(ctx),
+        UseKind::PickBush => pick_bush(ctx),
         UseKind::Till | UseKind::Plant(_) | UseKind::PlaceStick => Ok(false),
     }
 }
@@ -116,6 +121,8 @@ fn plant_wild(ctx: PlantCtx<'_, '_>, kind: WildPlantKind) -> Result<()> {
     let target = match kind {
         WildPlantKind::Cactus | WildPlantKind::Reed => [ctx.pos[0], ctx.pos[1] + 1, ctx.pos[2]],
         WildPlantKind::Vine => [ctx.pos[0], ctx.pos[1] - 1, ctx.pos[2]],
+        // 浆果丛没有对应的手持种法。
+        WildPlantKind::Berry => bail!("not plantable"),
     };
     if ctx.views.terrain.block(target) != Some(AIR) {
         bail!("target not free");
@@ -132,6 +139,18 @@ fn plant_wild(ctx: PlantCtx<'_, '_>, kind: WildPlantKind) -> Result<()> {
     Ok(())
 }
 
+fn pick_bush(ctx: PlantCtx<'_, '_>) -> Result<bool> {
+    let picked = super::plan::block_id(ctx.block_names, BERRY_BUSH_PICKED)?;
+    let ops = vec![Op::Give {
+        key: ResKey::plain("berry".to_owned()),
+        count: BERRIES_PER_PICK,
+    }];
+    ctx.stages.player = player_stage(ctx.views, ctx.player, ops)?;
+    ctx.draft.pick_bush(bp(ctx.pos), ctx.now, ctx.env.seed);
+    ctx.stages.terrain.set(ctx.pos, BlockId(picked));
+    Ok(true)
+}
+
 fn feed_crop(ctx: PlantCtx<'_, '_>) -> Result<bool> {
     let down = if crop_stage_of(ctx.name).is_some() {
         1
@@ -144,7 +163,11 @@ fn feed_crop(ctx: PlantCtx<'_, '_>) -> Result<bool> {
     if !used && boost == CompostResult::NotApplicable {
         return Ok(false);
     }
-    ctx.stages.player = take_one(ctx.views, ctx.player, ctx.creative, COMPOST)?;
+    ctx.stages.player = match ctx.wand {
+        Some(op) if !ctx.creative => player_stage(ctx.views, ctx.player, vec![op])?,
+        Some(_) => PlayerStage::default(),
+        None => take_one(ctx.views, ctx.player, ctx.creative, COMPOST)?,
+    };
     Ok(true)
 }
 

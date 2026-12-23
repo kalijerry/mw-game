@@ -66,6 +66,8 @@ pub struct MachineWindow {
     pub pumped: Option<PumpedReadout>,
     /// 六个面进出的打包值（见 `mw_machine::Machine::faces`）；不是机器或全通为 0。
     pub faces: u16,
+    /// 机器自带的小储罐，输入在前。
+    pub tanks: Vec<crate::SideTank>,
 }
 
 /// 窗口里列出的一条停摆记录。
@@ -149,8 +151,8 @@ fn source_state(g: &GeneratorView) -> (WindowState, u8) {
 impl FactoryState {
     /// 某位置机器（或发电机）的窗口内容；那里什么都没有为 `None`。`rev` 由宿主传入。
     pub fn machine_window(&self, pos: BlockPos, rev: u64) -> Option<MachineWindow> {
-        // 调度台有自己的页面，不当普通机器开窗。
-        if self.dock_view(pos).is_some() {
+        // 调度台和配套组件有自己的页面，不当普通机器开窗。
+        if self.dock_view(pos).is_some() || self.is_rig_module(pos) {
             return None;
         }
         let ind = &self.industry;
@@ -286,6 +288,7 @@ impl FactoryState {
             outages,
             pumped,
             faces,
+            tanks: ind.side_tanks(pos),
         })
     }
 }

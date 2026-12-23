@@ -46,6 +46,8 @@ pub mod rack;
 mod registry;
 mod site_page;
 mod sites;
+#[cfg(feature = "magic")]
+mod sites_magic;
 #[cfg(feature = "structure")]
 mod structure;
 #[cfg(feature = "machine")]
@@ -77,12 +79,24 @@ pub use mw_mod_farm::{
 };
 #[cfg(feature = "magic")]
 pub use mw_mod_magic::{
-    AltarView, BrewView, DistillView, FurnaceView, TableView, ALTAR_ID, BREW_ID, DISTILL_ID,
-    FURNACE_ID, TABLE_ID,
+    AltarView, BrewView, DistillView, FurnaceView, GeneratorView, TableView, ALTAR_ID, BREW_ID,
+    DISTILL_ID, FURNACE_ID, GENERATOR_ID, TABLE_ID,
 };
+/// 充谐台。
+#[cfg(feature = "magic")]
+pub use mw_mod_magic::{ChargerView, CHARGER_BLOCK, CHARGER_ID};
+#[cfg(feature = "magic")]
+pub use mw_mod_magic::{EnrichView, SewingView, ENRICH_ID, SEWING_ID};
+/// `pos` 处充谐台上的刚、流、炽、蚀；那里没有充谐台为 `None`。
+#[cfg(feature = "magic")]
+pub fn charger_stock(sim: &mw_runtime::World, [x, y, z]: [i32; 3]) -> Option<[u32; 4]> {
+    let (_, views) = sim.snapshot::<mw_runtime::sites::SiteViews<ChargerView>>()?;
+    let at = mw_runtime::BlockPos::new(x, y, z);
+    views.get(&at).map(|v| v.stock)
+}
 /// 魔法站点的出货视图，宿主用它们登记出货盘。
 #[cfg(feature = "magic")]
-pub use mw_mod_magic::{ArmView, ARM_ID};
+pub use mw_mod_magic::{ArmView, CoreView, ReactorView, ARM_ID, CORE_ID, REACTOR_ID};
 /// 谐质网络的工作台要从箱子取料出货，宿主用这些登记。
 #[cfg(feature = "magic")]
 pub use mw_mod_magic::{NetView as EssenceNetView, STORE_ID as ESSENCE_NET_ID};
@@ -102,7 +116,9 @@ pub use site_page::{
     SiteValue,
 };
 #[cfg(feature = "plant")]
-pub use site_page::{dock_page, gap_cell, piece_page, plant_page, SWITCH_OFF, SWITCH_ON};
+pub use site_page::{
+    dock_page, gap_cell, lone_page, piece_page, plant_page, SWITCH_OFF, SWITCH_ON,
+};
 #[cfg(feature = "powerplant")]
 pub use site_page::{parse_station_valve, part_page, station_page, SCRAM_ALL};
 #[cfg(feature = "culture")]

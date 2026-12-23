@@ -11,6 +11,7 @@ mod alum_shop;
 mod battery;
 mod car_hall;
 mod car_shop;
+mod cement_shop;
 mod chip;
 mod chip_shop;
 mod copper;
@@ -40,7 +41,7 @@ pub type PrintCell = [i32; 3];
 const TURNS: [&str; 4] = ["", ":east", ":south", ":west"];
 
 /// 全部图纸。下标就是图纸编号，联机命令里传的是它。
-pub const HALL_PRINTS: [&HallPrint; 25] = [
+pub const HALL_PRINTS: [&HallPrint; 28] = [
     &chip::CHIP,
     &pack::PACK,
     &steel::STEEL,
@@ -66,6 +67,9 @@ pub const HALL_PRINTS: [&HallPrint; 25] = [
     &copper_shop::COPPER_SHOP,
     &pcb_hall::PCB_HALL,
     &pcb_shop::PCB_SHOP,
+    &drawing::WATER_SHOP,
+    &drawing::WATER_HALL,
+    &cement_shop::CEMENT_SHOP,
 ];
 
 /// 一张厂房图纸。方块名都不带 `base:`。

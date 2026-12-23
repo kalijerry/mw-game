@@ -52,9 +52,11 @@ pub(super) struct AuthorityState {
     pub(super) chat: ChatHub,
     /// 种子、生成器版本与预设，`/seed` 用。
     pub(super) world_info: (i64, u32, String),
+    pub(super) news: super::news::NewsHost,
     pub(super) angling: super::fishing::Angling,
     pub(super) bells: super::bell::Bells,
-    pub(super) campfires: super::campfire::Campfires,
+    pub(super) campfires: super::hand_use::campfire::Campfires,
+    pub(super) casting: super::hand_use::casting::CastingHost,
     pub(super) area: super::area::AreaLog,
     pub(super) sculpt: super::sculpt::SculptHost,
     pub(super) srv_world: ServerWorldState,

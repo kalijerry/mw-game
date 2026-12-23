@@ -1,16 +1,16 @@
 //! 联机背包与拾取转发：命令按序发出；只要仍有命令在途就暂存服务端背包，落定后再覆盖预测。
 
 #[cfg(feature = "factory")]
+mod look;
 mod machine;
-mod session_cmd;
 #[cfg(feature = "vault")]
 mod vault;
 
 use super::Play;
 use mw_net::PredictionId;
+use mw_net_glue::session_cmd;
 use mw_play::{Action, RemoteCmd, Tell};
 use mw_world::BlockPos;
-use session_cmd::session_cmd;
 use std::collections::{BTreeMap, BTreeSet};
 
 /// 箱子或熔炉窗口开启后定期复核目标。
@@ -28,6 +28,8 @@ pub(super) struct RemoteInv {
     pub(super) chest_dirty: bool,
     /// 距上次向服务端取容器内容过去的秒数。
     box_poll: f32,
+    /// 准星指着的箱子。
+    look: look::LookSync,
     /// 结论要告诉玩家的命令（进食、开门、睡觉）。
     tell: BTreeMap<PredictionId, Tell>,
     /// 联机机器窗口的同步状态。
@@ -168,6 +170,14 @@ impl Play {
         if let Some(pos) = self.vui.take_chest_request() {
             session.query_chest([pos.x, pos.y, pos.z]);
             self.remote_inv.awaiting_chest = Some(pos);
+        }
+        let idle = self.vui.open_box_pos().is_none();
+        self.remote_inv.look(session, &mut self.game, idle, dt);
+        #[cfg(feature = "factory")]
+        {
+            let idle = self.vui.open_machine_pos().is_none();
+            self.remote_inv
+                .look_machine(session, &mut self.game, idle, dt);
         }
         #[cfg(feature = "factory")]
         machine::forward(session, &mut self.vui, &mut self.remote_inv, dt);

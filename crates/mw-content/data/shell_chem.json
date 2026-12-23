@@ -68,7 +68,10 @@
   "catalyst_residue_t7",
   "raw_iron",
   "raw_steel",
-  "top_gas"
+  "top_gas",
+  "waste_water",
+  "settled_water",
+  "treated_water"
  ],
  "machines": [
   {
@@ -2770,6 +2773,225 @@
    ],
    "time_ms": 10000,
    "energy": 1920
+  },
+  {
+   "key": "fuse_casing_t7",
+   "station": "foundry_controller_t3",
+   "items": [
+    [
+     "casing_t6",
+     1
+    ],
+    [
+     "stellar_particle",
+     4
+    ]
+   ],
+   "inputs": [
+    [
+     "molten_platinum",
+     800
+    ]
+   ],
+   "outputs": [],
+   "item_outputs": [
+    [
+     "casing_t7",
+     1
+    ]
+   ],
+   "time_ms": 15000,
+   "energy": 2400
+  },
+  {
+   "key": "tin_board_t2",
+   "station": "caster_t2",
+   "items": [
+    [
+     "control_board_t1",
+     1
+    ],
+    [
+     "iron_plate",
+     1
+    ],
+    [
+     "wire",
+     2
+    ]
+   ],
+   "inputs": [
+    [
+     "molten_tin",
+     100
+    ]
+   ],
+   "outputs": [],
+   "item_outputs": [
+    [
+     "control_board_t2",
+     1
+    ]
+   ],
+   "time_ms": 10000,
+   "energy": 400
+  },
+  {
+   "key": "etch_board_t3",
+   "station": "electrolyzer_t3",
+   "items": [
+    [
+     "control_board_t2",
+     1
+    ],
+    [
+     "plate_brass",
+     1
+    ],
+    [
+     "wire",
+     4
+    ]
+   ],
+   "inputs": [
+    [
+     "water",
+     1000
+    ]
+   ],
+   "outputs": [],
+   "item_outputs": [
+    [
+     "control_board_t3",
+     1
+    ]
+   ],
+   "time_ms": 10000,
+   "energy": 1600
+  },
+  {
+   "key": "cast_board_t4",
+   "station": "caster_t2",
+   "items": [
+    [
+     "control_board_t3",
+     1
+    ],
+    [
+     "plate_aluminum",
+     1
+    ],
+    [
+     "wire",
+     4
+    ]
+   ],
+   "inputs": [
+    [
+     "molten_aluminum",
+     200
+    ]
+   ],
+   "outputs": [],
+   "item_outputs": [
+    [
+     "control_board_t4",
+     1
+    ]
+   ],
+   "time_ms": 10000,
+   "energy": 400
+  },
+  {
+   "key": "nickel_board_t5",
+   "station": "foundry_controller_t3",
+   "items": [
+    [
+     "control_board_t4",
+     1
+    ],
+    [
+     "plate_titanium",
+     1
+    ]
+   ],
+   "inputs": [
+    [
+     "molten_nickel",
+     100
+    ]
+   ],
+   "outputs": [],
+   "item_outputs": [
+    [
+     "control_board_t5",
+     1
+    ]
+   ],
+   "time_ms": 10000,
+   "energy": 1600
+  },
+  {
+   "key": "plug_board_t6",
+   "station": "foundry_controller_t3",
+   "items": [
+    [
+     "control_board_t5",
+     1
+    ],
+    [
+     "plate_tungsten",
+     1
+    ],
+    [
+     "powder_tungsten",
+     2
+    ]
+   ],
+   "inputs": [
+    [
+     "nitrogen",
+     1000
+    ]
+   ],
+   "outputs": [],
+   "item_outputs": [
+    [
+     "control_board_t6",
+     1
+    ]
+   ],
+   "time_ms": 10000,
+   "energy": 1600
+  },
+  {
+   "key": "bond_board_t7",
+   "station": "foundry_controller_t3",
+   "items": [
+    [
+     "control_board_t6",
+     1
+    ],
+    [
+     "wire_platinum",
+     8
+    ]
+   ],
+   "inputs": [
+    [
+     "molten_platinum",
+     200
+    ]
+   ],
+   "outputs": [],
+   "item_outputs": [
+    [
+     "control_board_t7",
+     1
+    ]
+   ],
+   "time_ms": 10000,
+   "energy": 1600
   },
   {
    "key": "cast_casing_t2",

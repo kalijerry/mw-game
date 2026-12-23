@@ -13,6 +13,7 @@
 //! 蓝图只回答“成没成形、口在哪”，成形后设备做什么由接线模块 `mw-mod-powerplant` 负责。
 
 mod basin;
+mod brick_boiler;
 mod dry_store;
 mod enriched;
 mod fission;
@@ -21,11 +22,13 @@ mod grand_turbine;
 mod hall;
 mod incinerator;
 mod parts;
+mod piston;
 mod plan;
 mod pool;
 mod turbine;
 
 pub use basin::{basin_blueprint_json, BASIN_ID};
+pub use brick_boiler::{brick_boiler_blueprint_json, BRICK_BOILER_ID};
 pub use dry_store::{dry_store_blueprint_json, CASK_BLOCK, DRY_STORE_ID};
 pub use enriched::{
     enriched_blueprint_json, BOOSTER_BLOCK, COOLANT_BLOCK, ENRICHED_ID, WASTE_BLOCK,
@@ -43,6 +46,7 @@ pub use grand_turbine::{grand_turbine_blueprint_json, FLUID_OUT_PREFIX, GRAND_TU
 pub use hall::{hall_cells, HallCell};
 pub use incinerator::{incinerator_blueprint_json, INCINERATOR_ID};
 pub use parts::{PlantPart, PLANT_PARTS};
+pub use piston::{piston_blueprint_json, PISTON_CONTROLLERS, PISTON_ID};
 pub use plan::{tiers, WINDOW};
 pub use pool::{pool_blueprint_json, FLUID_IN_PREFIX, POOL_GRID_BLOCK, POOL_ID};
 pub use turbine::{turbine_blueprint_json, INLET_BLOCK, OUTLET_BLOCK, TURBINE_ID, VALVE_BLOCK};
@@ -120,6 +124,16 @@ pub fn power_plant_blueprints() -> Vec<PlantBlueprint> {
             id: DRY_STORE_ID,
             json: dry_store_blueprint_json(),
             blocks: dry_store::block_names(),
+        },
+        PlantBlueprint {
+            id: BRICK_BOILER_ID,
+            json: brick_boiler_blueprint_json(),
+            blocks: brick_boiler::block_names(),
+        },
+        PlantBlueprint {
+            id: PISTON_ID,
+            json: piston_blueprint_json(),
+            blocks: piston::block_names(),
         },
     ]
 }

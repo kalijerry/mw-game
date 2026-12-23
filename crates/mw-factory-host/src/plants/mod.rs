@@ -8,8 +8,10 @@ mod alum;
 mod assembly;
 mod battery;
 mod car;
+mod cement;
 mod copper;
 mod glass;
+mod lookup;
 mod nuclear;
 mod pack;
 mod pcb;
@@ -20,9 +22,12 @@ mod silicon;
 mod steel;
 #[cfg(test)]
 mod survival_tests;
+mod water;
 
+pub(crate) use lookup::halls_for;
+pub use lookup::is_plant_piece;
 use mw_machine::{FluidIo, Mode, Recipe};
-use mw_mod_plant::{Catalog, DeviceSpec, Module, Part, Span};
+use mw_mod_plant::{Catalog, DeviceSpec, Module, Part, Res, Span};
 use mw_plant_hall::{HallType, Need};
 use mw_world::{BlockId, BlockRegistry};
 
@@ -33,7 +38,7 @@ pub(crate) use nuclear::REACTOR_HALL;
 pub(crate) use shared::is_plain_shell;
 
 /// 全部工厂。下标就是厂房类型编号。
-const PLANTS: [&Plant; 12] = [
+const PLANTS: [&Plant; 14] = [
     &silicon::PLANT,
     &steel::PLANT,
     &nuclear::PLANT,
@@ -46,7 +51,12 @@ const PLANTS: [&Plant; 12] = [
     &ship::PLANT,
     &copper::PLANT,
     &pcb::PLANT,
+    &water::PLANT,
+    &cement::PLANT,
 ];
+
+/// 没接出料口就直接排掉的流体。
+const DRAINS: [&str; 1] = ["waste_water"];
 
 /// 一座工厂。
 struct Plant {
@@ -142,16 +152,6 @@ impl Step {
     }
 }
 
-/// 这种方块是不是厂房里的设备、配套组件、大机器的工序段或要配套的变压器，也就是右键有没有自己的页面。`block` 带 `base:`，朝向后缀可有可无。
-pub fn is_plant_piece(block: &str) -> bool {
-    let name = block.strip_prefix("base:").unwrap_or(block);
-    let name = name.split(':').next().unwrap_or(name);
-    let device = |p: &&Plant| p.steps.iter().any(|s| s.block == name);
-    PLANTS.iter().any(device)
-        || shared::MODULES.iter().any(|(m, _)| *m == name)
-        || crate::rigs::has_page(name)
-}
-
 /// 厂房类型编号对应的终端方块，不带 `base:`。
 pub(crate) fn terminal_block(hall: usize) -> Option<&'static str> {
     PLANTS.get(hall).map(|p| p.terminal)
@@ -167,8 +167,10 @@ pub(crate) fn sealing_blocks(blocks: &dyn BlockRegistry) -> BTreeSet<BlockId> {
 /// 按方块名与当前物品表装配对照表。
 pub(crate) fn catalog(blocks: &dyn BlockRegistry, industry: &Industry) -> Catalog {
     let mut out = Catalog::default();
+    let drains = DRAINS.iter().filter_map(|key| industry.shop.fluid_id(key));
+    out.drains = drains.map(Res::Fluid).collect();
     let block = |name: &str| blocks.lookup(&format!("base:{name}"));
-    shared::parts(|name, part| {
+    let mut put = |name: &str, part| {
         let Some(id) = block(name) else {
             return;
         };
@@ -182,7 +184,17 @@ pub(crate) fn catalog(blocks: &dyn BlockRegistry, industry: &Industry) -> Catalo
             out.parts.insert(id, part);
             out.spans.insert(id, Span::of(blocks, id));
         }
+    };
+    shared::parts(&mut put);
+    // 工序段只给一种设备用，也是配套。
+    let modules = PLANTS.iter().flat_map(|p| p.steps).flat_map(|s| s.modules);
+    let stages = modules.filter_map(|m| match m {
+        Module::Stage(name) => Some(*name),
+        _ => None,
     });
+    for name in stages.chain(crate::rigs::EXTRAS) {
+        put(name, Part::Module(Module::Stage(name)));
+    }
     for (hall, plant) in PLANTS.into_iter().enumerate() {
         out.halls.push(HallType {
             name: plant.name.into(),
