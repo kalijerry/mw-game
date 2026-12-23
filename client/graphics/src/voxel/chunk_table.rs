@@ -25,6 +25,13 @@ pub(super) struct GpuChunk {
     pub lamps: Vec<Lamp>,
 }
 
+impl GpuChunk {
+    /// 与太阳阴影图的候选集一致，纯水面和空区块不投影。
+    pub fn sun_caster(&self) -> bool {
+        self.opaque.is_some() || self.sheets.clear
+    }
+}
+
 /// 半透明的面分两种，各有自己的通道，没有的那种整步跳过。
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub(super) struct Sheets {
@@ -76,6 +83,11 @@ impl ChunkTable {
 
     pub fn get(&self, key: &[i32; 3]) -> Option<&GpuChunk> {
         self.index.get(key).map(|&i| &self.chunks[i as usize])
+    }
+
+    /// 按坐标找绘制槽位。增删区块或切换渲染原点后要重新查。
+    pub fn slot(&self, key: &[i32; 3]) -> Option<u32> {
+        self.index.get(key).copied()
     }
 
     /// 槽位顺序的区块坐标。
