@@ -7,7 +7,7 @@ use mw_play::{
 };
 use mw_player::FrameInput;
 use mw_stream::StreamConfig;
-use mw_world::{BlockPos, BlockRegistry};
+use mw_world::{coord, BlockPos, BlockRegistry, Coord};
 use std::time::Duration;
 
 #[test]
@@ -35,9 +35,9 @@ fn animals_follow_fodder_and_stay_inside_walls() {
     let feet = game.player().body.pos;
     let at = |dx: i32, dy: i32, dz: i32| {
         BlockPos::new(
-            feet.x.floor() as i32 + dx,
-            feet.y.round() as i32 + dy,
-            feet.z.floor() as i32 + dz,
+            feet.x.floor() as Coord + coord(dx),
+            feet.y.round() as Coord + coord(dy),
+            feet.z.floor() as Coord + coord(dz),
         )
     };
     // 一块四面有墙的平地。

@@ -2,8 +2,8 @@
 
 use crate::survival::{Hand, Mode, Survival};
 use crate::{default_items, VoxelGame};
-use glam::IVec3;
 use mw_items::{ItemStack, PlayerInv};
+use mw_player::CellVec;
 use mw_player::UseAction;
 use mw_stream::StreamConfig;
 use mw_world::{BlockPos, BlockRegistry};
@@ -35,7 +35,7 @@ fn direct_place_fallback_does_not_consume_when_cell_already_has_same_block() {
         mode: Mode::Survival,
     };
     let placed = game.place_block(
-        Some(UseAction::Place(IVec3::new(at.x, at.y, at.z))),
+        Some(UseAction::Place(CellVec::new(at.x, at.y, at.z))),
         None,
         &camera,
         Some(stone),

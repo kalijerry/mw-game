@@ -11,6 +11,7 @@ use mw_player::FrameInput;
 use mw_runtime::Residency;
 use mw_stream::StreamConfig;
 use mw_world::environment::TimeOfDay;
+use mw_world::Coord;
 
 fn run(g: &mut VoxelGame, s: &mut Survival<'_>, input: &FrameInput, secs: f32) {
     for _ in 0..(secs / 0.05) as usize {
@@ -56,7 +57,7 @@ fn reviving_clears_the_campers_then_shelters_for_a_minute() {
     let eye = g.player().camera().eye.as_vec3();
     let near = eye + g.player().look.direction() * 2.0;
     let feet = g.player().body.pos;
-    let at = [near.x, feet.y as f32, near.z].map(|v| (v * 1_000.0) as i32);
+    let at = [near.x, feet.y as f32, near.z].map(|v| (v * 1_000.0) as Coord);
     g.spawn_actor_kind(MOB_WANDERER_KIND, at, Some(Residency::Ephemeral))
         .unwrap();
     let aim = glam::Vec3::new(near.x, feet.y as f32 + 0.9, near.z) - eye;

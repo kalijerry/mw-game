@@ -5,6 +5,7 @@ use block::Block;
 use glam::Vec3;
 use mw_scene::voxel::atmosphere::{Atmosphere, CLEAR_SIZE, SPREAD_SIZE};
 use mw_scene::voxel::daylight::Daylight;
+use mw_scene::voxel::environment::EnvironmentPack;
 use mw_scene::voxel::sky::SkyState;
 use wgpu::util::{DeviceExt, TextureDataOrder};
 use wgpu::*;
@@ -33,7 +34,7 @@ pub(super) struct Heavens {
     sampler: Sampler,
     painter: Option<Painter>,
     painter_failed: bool,
-    now: Option<(SkyState, Daylight)>,
+    now: Option<(SkyState, Daylight, EnvironmentPack)>,
     /// 颜色换过了，全景还没重画。
     stale: bool,
 }
@@ -128,25 +129,30 @@ impl Heavens {
     }
 
     /// 算出这一刻的光。返回给其余着色器用的天空状态：太阳方向换成投影子的主光，颜色取自大气。
-    pub fn update(&mut self, queue: &Queue, sky: &SkyState) -> SkyState {
-        let near = |old: &SkyState| {
+    pub fn update(&mut self, queue: &Queue, sky: &SkyState, env: &EnvironmentPack) -> SkyState {
+        let near = |old: &SkyState, old_env: &EnvironmentPack| {
             let turned = Vec3::from(old.sun_dir).distance(Vec3::from(sky.sun_dir));
             turned < STILL
                 && (old.overcast - sky.overcast).abs() < 0.002
                 && (old.storm - sky.storm).abs() < 0.002
                 && old.mood.near(&sky.mood)
+                && old_env == env
         };
-        if !self.now.as_ref().is_some_and(|(old, _)| near(old)) {
-            self.now = Some((*sky, Daylight::of(sky)));
+        if !self
+            .now
+            .as_ref()
+            .is_some_and(|(old, _, old_env)| near(old, old_env))
+        {
+            self.now = Some((*sky, Daylight::of(sky), *env));
             self.stale = true;
         }
         // 太阳一格一格地挪，云上的亮处和光柱就会一顿一顿，所以方向每帧都换。
-        if let Some((_, day)) = &mut self.now {
+        if let Some((_, day, active_env)) = &mut self.now {
             day.turn(sky.sun_dir.into());
-            let block = Block::new(day, sky);
+            let block = Block::new(day, sky, active_env);
             queue.write_buffer(&self.block, 0, bytemuck::bytes_of(&block));
         }
-        let Some((_, day)) = &self.now else {
+        let Some((_, day, _)) = &self.now else {
             return *sky;
         };
         SkyState {
@@ -163,7 +169,7 @@ impl Heavens {
     }
 
     pub fn daylight(&self) -> Option<&Daylight> {
-        self.now.as_ref().map(|(_, day)| day)
+        self.now.as_ref().map(|(_, day, _)| day)
     }
 
     fn painter(&self, device: &Device, queue: &Queue) -> Painter {

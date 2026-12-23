@@ -34,11 +34,15 @@ impl InputState {
         self.down[0] || self.down[1]
     }
 
+    /// 左右任一 Shift 是否按着。
+    pub fn shift(&self) -> bool {
+        self.down[4] || self.down[5]
+    }
+
     /// 这个键连同按着的修饰键叫什么。
     pub fn chord(&self, key: KeyCode) -> String {
-        let shift = self.down[4] || self.down[5];
         let alt = self.down[2] || self.down[3];
-        mw_keymap::chord(self.ctrl(), alt, shift, &format!("{key:?}"))
+        mw_keymap::chord(self.ctrl(), alt, self.shift(), &format!("{key:?}"))
     }
 
     /// 改键监听中的一次按下或松开；凑出完整的键时返回它的名字。
@@ -93,5 +97,19 @@ mod tests {
             s.capture(KeyCode::ShiftLeft, false).as_deref(),
             Some("ShiftLeft")
         );
+    }
+
+    #[test]
+    fn shift_tracks_left_right_and_clear() {
+        let mut s = InputState::default();
+        assert!(!s.shift());
+        s.track(KeyCode::ShiftLeft, true);
+        assert!(s.shift());
+        s.track(KeyCode::ShiftLeft, false);
+        assert!(!s.shift());
+        s.track(KeyCode::ShiftRight, true);
+        assert!(s.shift());
+        s.clear();
+        assert!(!s.shift());
     }
 }

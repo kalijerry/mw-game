@@ -94,6 +94,8 @@ pub(super) fn run(
             let at = feet(st, player)?.map(f64::from);
             let receipt = reply(&done);
             st.stock_ring(((who.0, who.1, who.3), &receipt.encode()?), at)?;
+            // 调试构建里铺环可能耗时超过位置租约，但模拟线程自身被占用期间无法处理心跳。
+            st.renew_lease(player);
             Ok(receipt)
         }
         Cheat::Ring(RingCmd::Clear) => {

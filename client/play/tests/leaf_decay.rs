@@ -5,7 +5,7 @@ use mw_items::{ItemStack, PlayerInv};
 use mw_play::{default_items, Mode, Survival, VoxelGame};
 use mw_player::{FrameInput, Hit};
 use mw_stream::StreamConfig;
-use mw_world::{BlockPos, BlockRegistry, MiningTool, ToolKind, AIR};
+use mw_world::{BlockPos, BlockRegistry, Coord, MiningTool, ToolKind, AIR};
 use std::path::PathBuf;
 
 fn cfg() -> StreamConfig {
@@ -81,11 +81,11 @@ fn crosshair_hints_distinguish_clearable_and_shears_harvest() {
         mode: Mode::Survival,
     };
     settle(&mut g, &mut s);
-    let p = g.player().body.pos.floor().as_ivec3();
+    let p = mw_player::cell_at(g.player().body.pos);
     let at = BlockPos::new(p.x + 1, p.y, p.z);
     let hit = Some(Hit {
-        cell: glam::IVec3::new(at.x, at.y, at.z),
-        normal: glam::IVec3::Y,
+        cell: mw_player::CellVec::new(at.x, at.y, at.z),
+        normal: mw_player::CellVec::Y,
         distance: 1.0,
     });
     let shears = MiningTool {
@@ -148,9 +148,9 @@ fn shears_roundtrip_and_support_removal_cannot_bypass_shears() {
     settle(&mut g, &mut s);
     let f = g.player().body.pos;
     let at = BlockPos::new(
-        f.x.floor() as i32 + 2,
-        f.y.floor() as i32 + 2,
-        f.z.floor() as i32,
+        f.x.floor() as Coord + 2,
+        f.y.floor() as Coord + 2,
+        f.z.floor() as Coord,
     );
     let stone = g.registry().lookup("base:stone").unwrap();
     let grass_tuft = g.registry().lookup("base:grass_tuft").unwrap();
@@ -214,9 +214,9 @@ fn leaf_decay_runs_gradually_after_chopping_log_and_survives_save_reload() {
         settle(&mut g, &mut s);
         let f = g.player().body.pos;
         let o = BlockPos::new(
-            f.x.floor() as i32 + 3,
-            f.y.floor() as i32 + 4,
-            f.z.floor() as i32,
+            f.x.floor() as Coord + 3,
+            f.y.floor() as Coord + 4,
+            f.z.floor() as Coord,
         );
         let log = g.registry().lookup("base:log").unwrap();
         let leaves = g.registry().lookup("base:leaves").unwrap();

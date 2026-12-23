@@ -56,7 +56,7 @@ fn settle(game: &mut VoxelGame, check: impl Fn(&VoxelGame)) {
 }
 
 fn build(game: &mut VoxelGame) -> BlockPos {
-    let feet = game.player().body.pos.floor().as_ivec3();
+    let feet = mw_player::cell_at(game.player().body.pos);
     let origin = BlockPos::new(feet.x, feet.y, feet.z).chunk().origin();
     // 发电机、十六格电缆和破碎机分别在连续三个区块中。
     let start = BlockPos::new(origin.x - 1, feet.y + 2, feet.z + 1);

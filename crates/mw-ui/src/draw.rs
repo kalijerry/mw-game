@@ -86,14 +86,55 @@ pub enum DrawCmd {
     },
 }
 
+/// 记录一段由材质包界面元素覆盖的绘制命令区间（`[start, end)`）。
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct SkinSpan {
+    /// 对应 `cmds` 中的起始下标。
+    pub start: usize,
+    /// 对应 `cmds` 中的结束下标（不含）。
+    pub end: usize,
+    /// 对应 `gui.json` 中 `elements` 的键名（如 `"panel"`、`"slot"`）。
+    pub element: &'static str,
+    /// 目标矩形（逻辑像素）。
+    pub rect: Rect,
+}
+
 #[derive(Clone, Debug, Default)]
 pub struct DrawList {
     pub cmds: Vec<DrawCmd>,
+    /// 与 `cmds` 对齐的界面元素皮肤区间；无覆盖时由后端回退到普通命令。
+    pub skins: Vec<SkinSpan>,
     /// 当前外观，见 [`crate::skin`]。
     pub(crate) look: crate::skin::Look,
 }
 
 impl DrawList {
+    /// 返回当前绘制列表使用的外观。
+    pub fn look(&self) -> crate::skin::Look {
+        self.look
+    }
+
+    /// 清空绘制命令与皮肤区间，保留容量复用。
+    pub fn clear(&mut self) {
+        self.cmds.clear();
+        self.skins.clear();
+    }
+
+    /// 记录 `element` 的回退绘制命令区间；启用皮肤贴图覆盖时后端可用贴图替代这段命令。
+    pub fn skin(&mut self, element: &'static str, rect: Rect, f: impl FnOnce(&mut Self)) {
+        let start = self.cmds.len();
+        f(self);
+        let end = self.cmds.len();
+        if end > start {
+            self.skins.push(SkinSpan {
+                start,
+                end,
+                element,
+                rect,
+            });
+        }
+    }
+
     pub fn fill(&mut self, rect: Rect, color: Color) {
         let color = self.look.fill(color);
         self.cmds.push(DrawCmd::Fill { rect, color });
@@ -143,6 +184,7 @@ impl DrawList {
 
     /// 把 `other` 横移 `dx` 后接在后面。铺满 `full_width` 的底色不移，避免露边。
     pub(crate) fn append_shifted(&mut self, other: DrawList, dx: f32, full_width: f32) {
+        let offset = self.cmds.len();
         self.cmds.extend(other.cmds.into_iter().map(|mut c| {
             match &mut c {
                 DrawCmd::Fill { rect, .. } if rect.w >= full_width => {}
@@ -152,6 +194,14 @@ impl DrawList {
                 DrawCmd::Text { x, .. } => *x += dx,
             }
             c
+        }));
+        self.skins.extend(other.skins.into_iter().map(|mut s| {
+            s.start += offset;
+            s.end += offset;
+            if s.rect.w < full_width {
+                s.rect.x += dx;
+            }
+            s
         }));
     }
 

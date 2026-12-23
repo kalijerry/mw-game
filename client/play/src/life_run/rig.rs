@@ -11,7 +11,7 @@ use mw_mod_environment::EnvironmentState;
 use mw_mod_player::PlayersState;
 use mw_mod_terrain::{BreakSpec, TerrainRead, TerrainState, TerrainWrite};
 use mw_runtime::action::Reject;
-use mw_world::BlockId;
+use mw_world::{BlockId, Coord};
 use std::sync::Arc;
 
 /// 一次请求要用的宿主侧状态：读用快照，写落到这里的可写部分。
@@ -36,16 +36,16 @@ pub(crate) struct Done {
 struct NoTerrain;
 
 impl TerrainRead for NoTerrain {
-    fn block(&self, _: [i32; 3]) -> Option<BlockId> {
+    fn block(&self, _: [Coord; 3]) -> Option<BlockId> {
         None
     }
-    fn chunk_rev(&self, _: [i32; 3]) -> Option<u64> {
+    fn chunk_rev(&self, _: [Coord; 3]) -> Option<u64> {
         None
     }
     fn break_spec(&self, _: BlockId) -> Option<BreakSpec> {
         None
     }
-    fn solid(&self, _: [i32; 3]) -> bool {
+    fn solid(&self, _: [Coord; 3]) -> bool {
         false
     }
     fn block_id(&self, _: &str) -> Option<BlockId> {
@@ -56,7 +56,7 @@ impl TerrainRead for NoTerrain {
 struct NoWriter;
 
 impl TerrainWrite for NoWriter {
-    fn set(&mut self, _: [i32; 3], _: BlockId) {}
+    fn set(&mut self, _: [Coord; 3], _: BlockId) {}
 }
 
 impl LifeDomains {

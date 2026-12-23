@@ -4,7 +4,7 @@
 //! 仅当收到服务端 `MWE1/D` 确认击杀序号后，才转入 `Motions::dying` 播放 1.0 s 死亡动画。
 
 use mw_scene::voxel::actors::ActorRenderInstance;
-use mw_world::ChunkPos;
+use mw_world::{ChunkPos, Coord};
 use std::collections::BTreeMap;
 use std::time::{Duration, Instant};
 
@@ -15,7 +15,7 @@ pub struct RemoteActor {
     /// 种类名。
     pub kind: String,
     /// 毫米坐标。
-    pub pos_mm: [i32; 3],
+    pub pos_mm: [Coord; 3],
     /// 毫米每秒速度。
     pub vel_mm_s: [i32; 3],
     /// 毫度朝向。
@@ -96,7 +96,7 @@ impl RemoteDeaths {
             .recently_gone
             .iter()
             .filter(|(_, (_, a))| {
-                crate::remote_life::chunk(a.pos.map(|v| (v * 1_000.0) as i32)) == pos
+                crate::remote_life::chunk(a.pos.map(|v| (v * 1_000.0) as Coord)) == pos
             })
             .map(|(&id, _)| id)
             .collect();

@@ -7,10 +7,11 @@ use super::RemoteCmd;
 use crate::doors::DoorIds;
 use crate::survival::{Mode, Survival};
 use crate::{Death, VoxelGame};
+use mw_player::cell_at;
 use mw_player::{FrameInput, UseAction};
 use mw_sandbox::opening::rest_spots;
 use mw_vitals::DamageSource;
-use mw_world::{BlockPos, BlockRegistry};
+use mw_world::{BlockPos, BlockRegistry, Coord};
 
 /// 右键由服务端的远行规则裁决的方块。
 fn voyage_block(name: &str) -> bool {
@@ -107,7 +108,7 @@ impl VoxelGame {
         {
             return false;
         }
-        let feet = self.player.body.pos.floor().as_ivec3().to_array();
+        let feet = cell_at(self.player.body.pos).to_array();
         self.push_remote_use(RemoteCmd::ToolUse { pos: feet });
         true
     }
@@ -192,7 +193,7 @@ impl VoxelGame {
     /// 服务端通知本玩家死亡：给界面一份与单机相同的死亡记录。
     ///
     /// 位置取本机当前位置（以服务端上报为准）。
-    pub fn remote_death(&mut self, relic: Option<[i32; 3]>, cause: DamageSource) -> Death {
+    pub fn remote_death(&mut self, relic: Option<[Coord; 3]>, cause: DamageSource) -> Death {
         self.mark_remote_dead();
         Death {
             at: self.player.body.pos,

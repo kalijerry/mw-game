@@ -5,7 +5,7 @@
 //! 与区块修订全部由远端服务端经地形域提交。
 
 use crate::VoxelGame;
-use mw_world::{BlockId, BlockPos, BlockRegistry, Chunk, ChunkPos};
+use mw_world::{BlockId, BlockPos, BlockRegistry, Chunk, ChunkPos, Coord};
 use std::{
     collections::{BTreeMap, BTreeSet},
     num::NonZeroU64,
@@ -15,7 +15,7 @@ use std::{
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct RemoteClick {
     /// 被点击方块的世界坐标；放置位置是它 `face` 面的相邻格。
-    pub pos: [i32; 3],
+    pub pos: [Coord; 3],
     /// 命中面，0 为 +x、1 为 -x、2 为 +y、3 为 -y、4 为 +z、5 为 -z。
     pub face: u8,
     /// 放置环境编码，`Placement::to_code`。

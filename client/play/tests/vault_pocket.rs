@@ -4,7 +4,7 @@ use mw_items::{ItemStack, PlayerInv};
 use mw_play::{default_items, Mode, Survival, VoxelGame};
 use mw_player::FrameInput;
 use mw_stream::StreamConfig;
-use mw_world::{BlockPos, BlockRegistry};
+use mw_world::{BlockPos, BlockRegistry, Coord};
 
 fn settle(g: &mut VoxelGame, s: &mut Survival, frames: usize) {
     for _ in 0..frames {
@@ -26,7 +26,11 @@ fn the_pocket_terminal_opens_the_network_only_within_range() {
     };
     settle(&mut g, &mut s, 200);
     let p = g.player().body.pos;
-    let feet = BlockPos::new(p.x.floor() as i32, p.y.floor() as i32, p.z.floor() as i32);
+    let feet = BlockPos::new(
+        p.x.floor() as Coord,
+        p.y.floor() as Coord,
+        p.z.floor() as Coord,
+    );
     let at = |dx: i32| feet.offset([dx, 5, 0]);
     let pocket = items.id("vault_tool_pocket").unwrap();
     *s.inv.inv.slot_mut(0) = Some(ItemStack::new(pocket, 1));

@@ -36,9 +36,9 @@ fn creatures_and_idle_mounts_ride_a_moving_car() {
     let _ = std::fs::remove_dir_all(&dir);
     let mut y = Yard::open(&dir, None, Vec3::new(0.5, FLOOR as f32 + 5.0, 16.5));
     bare(&mut y);
-    let top = f64::from(CORE.y) + 1.0;
+    let top = CORE.y as f64 + 1.0;
     let spot = |x: f64, z: f64| {
-        [f64::from(CORE.x) + x, top, f64::from(CORE.z) + z].map(|v| (v * 1_000.0) as i32)
+        [CORE.x as f64 + x, top, CORE.z as f64 + z].map(|v| (v * 1_000.0) as mw_world::Coord)
     };
     let rider = y
         .game
@@ -81,7 +81,7 @@ fn the_station_wall_carries_a_creature_round() {
         game.frame(&FrameInput::default(), DT);
     }
     let feet = game.player().body.pos.as_vec3() + Vec3::new(0.0, 0.2, 0.0);
-    let mm = feet.to_array().map(|v| (v * 1_000.0) as i32);
+    let mm = feet.to_array().map(|v| (v * 1_000.0) as mw_world::Coord);
     let id = game.spawn_passive_actor(mm, Residency::Persistent);
     for _ in 0..1_800 {
         game.frame(&FrameInput::default(), DT);

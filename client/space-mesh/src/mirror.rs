@@ -2,7 +2,7 @@
 use mw_ring::{RingShape, SKIN_LAYERS};
 use mw_space_store::Change;
 use mw_world::{
-    BlockId, BlockPos, BlockRegistry, Chunk, ChunkPos, FloodLight, LightEngine, World, AIR,
+    coord, BlockId, BlockPos, BlockRegistry, Chunk, ChunkPos, FloodLight, LightEngine, World, AIR,
     CHUNK_SIZE,
 };
 use std::collections::BTreeSet;
@@ -35,9 +35,9 @@ impl Mirror {
         for x in -1..=size[0] {
             for z in -1..=size[1] {
                 out.world
-                    .insert_chunk(ChunkPos::new(x, FLOOR, z), out.floor());
+                    .insert_chunk(ChunkPos::new(coord(x), coord(FLOOR), coord(z)), out.floor());
                 out.world
-                    .insert_chunk(ChunkPos::new(x, 0, z), Chunk::filled(AIR));
+                    .insert_chunk(ChunkPos::new(coord(x), 0, coord(z)), Chunk::filled(AIR));
             }
         }
         for &(at, id) in cells {
@@ -51,7 +51,7 @@ impl Mirror {
         let mut chunk = Chunk::filled(self.hull);
         for depth in 1..=SKIN_LAYERS {
             for i in 0..CHUNK_SIZE * CHUNK_SIZE {
-                let p = BlockPos::new(i % CHUNK_SIZE, -depth, i / CHUNK_SIZE);
+                let p = BlockPos::new(coord(i % CHUNK_SIZE), coord(-depth), coord(i / CHUNK_SIZE));
                 chunk.set(p.local(), AIR);
             }
         }
@@ -67,12 +67,12 @@ impl Mirror {
 
     fn set(&mut self, at: BlockPos, id: BlockId, registry: &dyn BlockRegistry) {
         // 硬壳以内不归玩家管，就算存了方块也不画。
-        if at.y < -SKIN_LAYERS {
+        if at.y < coord(-SKIN_LAYERS) {
             return;
         }
         let [along, around] = self.size.map(|n| n * CHUNK_SIZE);
-        for u in [at.x - along, at.x, at.x + along] {
-            for s in [at.z - around, at.z, at.z + around] {
+        for u in [at.x - coord(along), at.x, at.x + coord(along)] {
+            for s in [at.z - coord(around), at.z, at.z + coord(around)] {
                 let copy = BlockPos::new(u, at.y, s);
                 if !self.covers(copy.chunk()) {
                     continue;
@@ -99,7 +99,7 @@ impl Mirror {
     }
 
     fn covers(&self, p: ChunkPos) -> bool {
-        (-1..=self.size[0]).contains(&p.x) && (-1..=self.size[1]).contains(&p.z)
+        (-1..=coord(self.size[0])).contains(&p.x) && (-1..=coord(self.size[1])).contains(&p.z)
     }
 
     /// 一格方块变了以后，面或角的遮蔽可能跟着变的区块，最多八个。
@@ -107,7 +107,12 @@ impl Mirror {
         let [along, around] = self.size.map(|n| n * CHUNK_SIZE);
         (0..27).map(move |i| {
             let p = at.offset([i % 3 - 1, i / 3 % 3 - 1, i / 9 - 1]);
-            BlockPos::new(p.x.rem_euclid(along), p.y, p.z.rem_euclid(around)).chunk()
+            BlockPos::new(
+                p.x.rem_euclid(coord(along)),
+                p.y,
+                p.z.rem_euclid(coord(around)),
+            )
+            .chunk()
         })
     }
 
@@ -118,7 +123,9 @@ impl Mirror {
         self.world.take_modified();
         let dirty = self.world.take_dirty().into_iter();
         dirty
-            .filter(|p| (0..self.size[0]).contains(&p.x) && (0..self.size[1]).contains(&p.z))
+            .filter(|p| {
+                (0..coord(self.size[0])).contains(&p.x) && (0..coord(self.size[1])).contains(&p.z)
+            })
             .collect()
     }
 }

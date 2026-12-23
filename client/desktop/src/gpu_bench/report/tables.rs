@@ -83,29 +83,43 @@ fn mean_p99(x: Summary) -> String {
     format!("{:.2} / {:.2}", x.mean, x.p99)
 }
 
-/// 帧预算表的步骤，和它包含的绘制步骤。
-const BUDGET: [(&str, &[&str]); 7] = [
-    ("阴影图", &["shadow", "shadow_far"]),
+/// 最高档把云影、水面和玻璃等单独打点，其他档位的水面计在半透明里。
+const BUDGET: [(&str, &[&str]); 10] = [
+    ("阴影图与灯影", &["shadow", "shadow_far", "lamps"]),
     ("不透明方块", &["opaque"]),
-    ("天空与云", &["clouds", "sky"]),
-    ("水、玻璃、雨", &["translucent"]),
+    ("天空与云", &["clouds", "sky", "shade"]),
+    ("打光", &["light"]),
+    (
+        "水面、波形、平面倒影与半透明",
+        &["waves", "planar", "water", "glass", "translucent"],
+    ),
+    ("雾与水下", &["air"]),
     ("光柱", &["shafts"]),
     ("全局光照", &["global light"]),
-    ("光晕、曝光、曲线", &["post"]),
+    ("超分", &["upscale"]),
+    ("后处理", &["post"]),
 ];
 
 /// 按帧预算表归类。先在每一帧里相加再求分位，所以不能拿步骤表的数字直接加出来。
 fn budget(out: &mut String, series: &[Series]) {
-    out.push_str("\n## 对照帧预算\n\n平均 / 最慢 1%，单位毫秒。步骤和帧预算文档的表相同。\n\n");
+    out.push_str(
+        "\n## 对照帧预算\n\n平均 / 99 分位，单位毫秒。其他含远景、界面等未单列的步骤。\n\n",
+    );
     let mut head = vec!["配置".to_owned(), "机位".to_owned(), "整帧".to_owned()];
     head.extend(BUDGET.iter().map(|(name, _)| (*name).to_owned()));
+    head.push("其他".to_owned());
     header(out, head);
     for s in series.iter().filter(|s| s.case.off.is_none()) {
         let mut cells = vec![s.case.key(), s.title.to_owned()];
         let whole = s.summary(FRAME);
         cells.push(whole.map_or("测不到".into(), mean_p99));
-        for (_, steps) in &BUDGET {
-            cells.push(s.together(steps).map_or("—".into(), mean_p99));
+        let mut groups = vec![Vec::new(); BUDGET.len() + 1];
+        for pass in s.passes() {
+            let group = BUDGET.iter().position(|(_, steps)| steps.contains(&pass));
+            groups[group.unwrap_or(BUDGET.len())].push(pass);
+        }
+        for steps in groups {
+            cells.push(s.together(&steps).map_or("—".into(), mean_p99));
         }
         row(out, cells);
     }
@@ -237,14 +251,7 @@ mod tests {
     use super::*;
     use mw_graphics::voxel::pack::Tier;
 
-    #[test]
-    fn budget_steps_are_added_within_a_frame_before_ranking() {
-        // 两张阴影图错开重画：每帧合计都是 3，分别取最慢再相加会得到 6。
-        let frame = |near, far| Sample {
-            gpu_ms: Some(5.),
-            passes: vec![("shadow", near), ("shadow_far", far)],
-            ..Sample::default()
-        };
+    fn budget_for(samples: Vec<Sample>) -> String {
         let series = Series {
             station: "live",
             title: "玩家当前位置",
@@ -255,10 +262,36 @@ mod tests {
             counts: Vec::new(),
             memory: Default::default(),
             pages: [PageUse::default(); 2],
-            rounds: vec![vec![frame(3., 0.), frame(0., 3.)]],
+            rounds: vec![samples],
         };
         let mut out = String::new();
         budget(&mut out, &[series]);
+        out
+    }
+
+    #[test]
+    fn budget_steps_are_added_within_a_frame_before_ranking() {
+        // 两张阴影图错开重画：每帧合计都是 3，分别取最慢再相加会得到 6。
+        let frame = |near, far| Sample {
+            gpu_ms: Some(5.),
+            passes: vec![("shadow", near), ("shadow_far", far)],
+            ..Sample::default()
+        };
+        let out = budget_for(vec![frame(3., 0.), frame(0., 3.)]);
         assert!(out.contains("| 5.00 / 5.00 | 3.00 / 3.00 | — |"), "{out}");
+    }
+
+    #[test]
+    fn budget_counts_each_water_step_once_and_keeps_unknown_steps() {
+        let water = ["waves", "planar", "water", "glass", "translucent"];
+        let mut passes: Vec<_> = water.into_iter().map(|name| (name, 3.)).collect();
+        passes.extend([("air", 1.), ("extra", 7.)]);
+        let out = budget_for(vec![Sample {
+            gpu_ms: Some(23.),
+            passes,
+            ..Sample::default()
+        }]);
+        assert!(out.contains("| 15.00 / 15.00 | 1.00 / 1.00 |"), "{out}");
+        assert!(out.ends_with("| 7.00 / 7.00 |\n"), "{out}");
     }
 }

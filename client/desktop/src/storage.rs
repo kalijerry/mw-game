@@ -1,5 +1,6 @@
 mod first_run;
 mod folder;
+mod fonts;
 mod locale;
 mod player;
 mod roots;
@@ -207,69 +208,26 @@ pub fn write_keymap(path: &Path, text: &str) -> Result<(), String> {
 }
 
 pub fn fonts(ctx: &egui::Context) {
-    let mut paths: Vec<PathBuf> = env::var_os("MW_FONT")
-        .map(PathBuf::from)
-        .into_iter()
-        .collect();
-    // 包内字体优先，三个平台统一；找不到才退回系统字体。
-    paths.extend(
-        [env::current_dir().ok(), env::current_exe().ok()]
-            .into_iter()
-            .flatten()
-            .flat_map(|start| {
-                start
-                    .ancestors()
-                    .map(|d| d.join("assets/fonts/cjk.ttf"))
-                    .collect::<Vec<_>>()
-            }),
+    let mw_font = env::var_os("MW_FONT").map(PathBuf::from);
+    let dirs = crate::voxel_pack::stack_dirs();
+    fonts::load_fonts_with_sources(ctx, mw_font, &dirs);
+}
+
+/// 加载当前材质包叠层的界面皮肤并同步原生 `egui` 配色。
+pub fn gui_skin(ctx: &egui::Context) -> mw_uipaint::GuiSkin {
+    let skin = mw_uipaint::GuiSkin::load(
+        ctx,
+        &crate::voxel_pack::stack_dirs(),
+        crate::voxel_pack::default_dir().as_deref(),
     );
-    if let Some(root) = env::var_os("WINDIR") {
-        let dir = PathBuf::from(root).join("Fonts");
-        paths.extend(
-            [
-                "msyh.ttc",
-                "msyh.ttf",
-                "simhei.ttf",
-                "simsun.ttc",
-                "msjh.ttc",
-                "YuGothM.ttc",
-            ]
-            .map(|f| dir.join(f)),
-        );
-    }
-    let dir = PathBuf::from("/System/Library/Fonts");
-    paths.extend(
-        [
-            "PingFang.ttc",
-            "STHeiti Light.ttc",
-            "Hiragino Sans GB.ttc",
-            "STHeiti Medium.ttc",
-        ]
-        .map(|f| dir.join(f)),
-    );
-    paths.extend(
-        [
-            "/usr/share/fonts/opentype/noto/NotoSansCJK-Regular.ttc",
-            "/usr/share/fonts/truetype/noto/NotoSansCJK-Regular.ttc",
-            "/usr/share/fonts/opentype/noto/NotoSansSC-Regular.otf",
-            "/usr/share/fonts/truetype/wqy/wqy-zenhei.ttc",
-            "/usr/share/fonts/truetype/wqy/wqy-microhei.ttc",
-            "/usr/share/fonts/truetype/droid/DroidSansFallbackFull.ttf",
-        ]
-        .map(PathBuf::from),
-    );
-    let Some(bytes) = paths.into_iter().find_map(|p| fs::read(p).ok()) else {
-        eprintln!("找不到中文字体：assets/fonts/cjk.ttf 缺失，可用 MW_FONT 指定字体文件。");
-        return;
-    };
-    let mut fonts = egui::FontDefinitions::default();
-    fonts
-        .font_data
-        .insert("cjk".to_owned(), egui::FontData::from_owned(bytes).into());
-    for family in fonts.families.values_mut() {
-        family.push("cjk".to_owned());
-    }
-    ctx.set_fonts(fonts);
+    skin.apply_egui_visuals(ctx);
+    skin
+}
+
+/// 初始化字体并加载当前材质包界面皮肤。
+pub fn init_gui(ctx: &egui::Context) -> mw_uipaint::GuiSkin {
+    fonts(ctx);
+    gui_skin(ctx)
 }
 
 #[cfg(test)]

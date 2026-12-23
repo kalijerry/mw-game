@@ -52,6 +52,15 @@ impl VoxelGame {
             .is_some_and(|f| f.set_dock_route(p, route))
     }
 
+    /// 向 `p` 处的发射场下令（`launch:<动作>`）；那里没有发射场或现在不能发射返回 `false`。
+    pub fn order_launch(&mut self, p: BlockPos, spec: &str) -> bool {
+        self.dim
+            .simulation
+            .edit(mw_mod_machine::MACHINE_ID)
+            .and_then(|m| m.factory.as_mut())
+            .is_some_and(|f| f.order_launch(p, spec))
+    }
+
     /// `p` 处是不是立体仓库的操作台。
     pub fn is_bay(&self, p: BlockPos) -> bool {
         let factory = self.dim.simulation.state().factory.as_ref();

@@ -230,3 +230,28 @@ fn a_stale_pack_does_not_win_over_the_matching_one() {
     assert_eq!(find("old/mw-game", "elsewhere"), Some(old));
     std::fs::remove_dir_all(&root).unwrap();
 }
+
+#[test]
+fn environment_pack_defaults_empty_and_applies_custom_overrides() {
+    let base = super::default_dir().unwrap();
+    assert!(super::environment_from(std::slice::from_ref(&base), Some(&base)).is_empty());
+
+    let custom = std::env::temp_dir().join(format!("mw-env-pack-{}", std::process::id()));
+    std::fs::create_dir_all(&custom).unwrap();
+    std::fs::write(
+        custom.join("environment.json"),
+        r##"{"sky":{"day":"#ff6633"},"fog":{"color":"#44aa88","start":0.3,"end":0.9}}"##,
+    )
+    .unwrap();
+    let diff = super::environment_from(&[base.clone(), custom.clone()], Some(&base));
+    assert!(diff.sky.day.is_some());
+    assert!(diff.sky.night.is_none());
+    assert!(diff.fog.color.is_some());
+    assert_eq!(diff.fog.start, Some(0.3));
+    assert_eq!(diff.fog.end, Some(0.9));
+
+    std::fs::write(custom.join("environment.json"), "{").unwrap();
+    let broken = super::environment_from(&[base.clone(), custom.clone()], Some(&base));
+    assert!(broken.is_empty());
+    std::fs::remove_dir_all(&custom).unwrap();
+}

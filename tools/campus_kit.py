@@ -14,6 +14,8 @@ class Site:
         self.views = []
         # 运转的厂区才有：管道往哪边流、开工前哪只柜放什么、哪只罐灌什么、成品进哪只柜。
         self.arrows, self.goods, self.fluids, self.product = [], [], [], None
+        # 发射台的主格；有它的厂区推进到火箭加满、开始倒计时。
+        self.pad = None
 
     def put(self, x, y, z, key):
         self.cells[(round(x), round(y), round(z))] = key
@@ -238,4 +240,5 @@ class Site:
         out += ["* " + " ".join(map(str, (*at, key, n))) for at, key, n in self.goods]
         out += ["% " + " ".join(map(str, (*at, key, n))) for at, key, n in self.fluids]
         out += ["! " + " ".join(map(str, self.product))] if self.product else []
+        out += ["^ " + " ".join(map(str, self.pad))] if self.pad else []
         return "\n".join(out) + "\n"

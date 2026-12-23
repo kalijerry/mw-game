@@ -1,12 +1,11 @@
 //! 超远视距的装配：后台线程按世界生成规则算高度场，走远了就换一张。
 
+use crate::block_colors::BlockColors;
 use mw_graphics::voxel::pack::Tier;
-use mw_graphics::voxel::textures::TileSet;
 use mw_graphics::Renderer;
 use mw_horizon::{Bed, Cell as Spot, Feed, Field, Horizon, CELL, ID, REACH};
 use mw_play::{FarTerrain, VoxelGame};
 use std::cell::{Cell, RefCell};
-use std::collections::HashMap;
 use std::sync::mpsc::{channel, Receiver, Sender};
 use std::sync::Arc;
 
@@ -28,37 +27,17 @@ thread_local! {
     static FAILED: Cell<bool> = const { Cell::new(false) };
 }
 
-/// 每种方块顶面贴图里不透明像素的平均色。
-fn colors(game: &VoxelGame) -> HashMap<String, [u8; 3]> {
+/// 按当前档位的方块表算颜色，和地图同一套算法。
+fn colors(game: &VoxelGame) -> BlockColors {
     let blocks = game.tile_blocks();
     let (tiles, _) = crate::voxel_pack::tiles_at(Some(32), &blocks, &game.tile_names());
-    blocks
-        .iter()
-        .map(|(name, faces)| (name.to_string(), average(&tiles, usize::from(faces[2]))))
-        .collect()
-}
-
-fn average(tiles: &TileSet, layer: usize) -> [u8; 3] {
-    let mut sum = [0u64; 3];
-    let mut count = 0;
-    let pixels = tiles
-        .layers
-        .get(layer)
-        .into_iter()
-        .flat_map(|l| l.chunks(4));
-    for pixel in pixels.filter(|p| p[3] > 127) {
-        count += 1;
-        for (total, &v) in sum.iter_mut().zip(pixel) {
-            *total += u64::from(v);
-        }
-    }
-    sum.map(|v| (v / count.max(1)) as u8)
+    BlockColors::from_tiles(&blocks, &tiles)
 }
 
 /// 后台线程：收中心点，算好一张远景发回来。发送端丢掉后自己退出。
 fn worker(
     terrain: FarTerrain,
-    colors: Arc<HashMap<String, [u8; 3]>>,
+    colors: Arc<BlockColors>,
 ) -> Result<(Sender<[i32; 2]>, Receiver<Field>), String> {
     let (ask, asked) = channel::<[i32; 2]>();
     let (done, ready) = channel();
@@ -71,7 +50,7 @@ fn worker(
                 }
                 let field = Field::build(Field::origin_around(center.map(i64::from)), |x, z| {
                     let paint = |name: &str, shade: u16| {
-                        let color = colors.get(name).copied().unwrap_or([128; 3]);
+                        let color = colors.get(name).unwrap_or([128; 3]);
                         color.map(|v| (u16::from(v) * shade / 100) as u8)
                     };
                     let half = i64::from(CELL) / 2;
