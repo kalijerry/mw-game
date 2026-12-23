@@ -108,7 +108,7 @@ impl Watch {
 }
 
 /// 一拍或一条命令之后：看看谁等的东西变了。
-pub(super) fn tell_all(st: &mut AuthorityState) {
+pub(in crate::authority) fn tell_all(st: &mut AuthorityState) {
     let players: Vec<_> = st.news.waiting.keys().copied().collect();
     for player in players {
         tell(st, player);

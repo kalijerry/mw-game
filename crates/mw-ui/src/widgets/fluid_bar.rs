@@ -96,8 +96,11 @@ pub fn draw_fluid_bar(out: &mut DrawList, rect: Rect, spec: &FluidBarSpec<'_>) {
         0.0
     };
 
-    // E0 内凹槽底。
-    out.fill_rounded(rect, radius, tokens.surface_recessed);
+    // E0 内凹槽底与外框。
+    out.skin("bar_fluid_frame", rect, |out| {
+        out.fill_rounded(rect, radius, tokens.surface_recessed);
+        out.frame_rounded(rect, radius, tokens.border_default, 1.0);
+    });
 
     let inner = rect.inset(1.0);
     if inner.w > 0.0 && inner.h > 0.0 {
@@ -109,13 +112,17 @@ pub fn draw_fluid_bar(out: &mut DrawList, rect: Rect, spec: &FluidBarSpec<'_>) {
                     FluidBarOrientation::Vertical => {
                         let fh = (inner.h * frac).max(1.0).min(inner.h);
                         let fill_r = Rect::new(inner.x, inner.bottom() - fh, inner.w, fh);
-                        out.fill(fill_r, fluid);
+                        out.skin("bar_fluid_fill", fill_r, |out| {
+                            out.fill(fill_r, fluid);
+                        });
                         out.fill(Rect::new(fill_r.x, fill_r.y, fill_r.w, 1.0), meniscus);
                     }
                     FluidBarOrientation::Horizontal => {
                         let fw = (inner.w * frac).max(1.0).min(inner.w);
                         let fill_r = Rect::new(inner.x, inner.y, fw, inner.h);
-                        out.fill(fill_r, fluid);
+                        out.skin("bar_fluid_fill", fill_r, |out| {
+                            out.fill(fill_r, fluid);
+                        });
                         out.fill(
                             Rect::new(fill_r.right() - 1.0, fill_r.y, 1.0, fill_r.h),
                             meniscus,
@@ -144,9 +151,6 @@ pub fn draw_fluid_bar(out: &mut DrawList, rect: Rect, spec: &FluidBarSpec<'_>) {
             }
         });
     }
-
-    // 外框描边。
-    out.frame_rounded(rect, radius, tokens.border_default, 1.0);
 
     // 等宽读数或空槽提示（内凹槽位上使用 text_primary + 微背板保证可读性）。
     if spec.show_label && rect.w >= 18.0 && rect.h >= 12.0 {

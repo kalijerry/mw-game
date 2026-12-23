@@ -81,6 +81,8 @@ impl VaultScreen {
 
     fn pattern_changed(&mut self) -> Option<Vec<UiAction>> {
         self.preview = None;
+        self.fill_deficits.clear();
+        self.pending_batches = None;
         Some(vec![UiAction::VaultPattern(self.pattern)])
     }
 
@@ -130,9 +132,14 @@ impl VaultScreen {
         for i in 0..9 {
             let r = self.craft_cell_rect(i);
             well(out, r, r.contains(px, py));
+            let deficit = self.fill_deficits.iter().any(|d| d.grid_slot == i);
             if let Some(k) = self.pattern[i].filter(|&k| (k as usize) < items.len()) {
                 let id = ItemId(k);
                 out.item(r.inset(4.0), id, Color::rgb(items.get(id).color));
+            }
+            if deficit {
+                out.fill(r.inset(2.0), WARN.with_alpha(90));
+                out.frame(r, WARN, 1.5);
             }
         }
         let tokens = out.look.tokens();
@@ -204,6 +211,23 @@ impl VaultScreen {
             );
             return true;
         }
+        for i in 0..9 {
+            if self.craft_cell_rect(i).contains(x, y) {
+                if let Some(d) = self.fill_deficits.iter().find(|d| d.grid_slot == i) {
+                    let name = items.get(d.item).name.as_str();
+                    let tip = crate::i18n::tr_args(
+                        "ui.vault.tip.slot_missing",
+                        &[
+                            ("name", name),
+                            ("have", &d.have.to_string()),
+                            ("need", &d.need.to_string()),
+                        ],
+                    );
+                    tooltip_lines(out, &[&tip], x, y, self.size);
+                    return true;
+                }
+            }
+        }
         if self.result_rect().contains(x, y) {
             let tip = match self.preview {
                 Some(p) if (p.item as usize) < items.len() => {
@@ -218,6 +242,12 @@ impl VaultScreen {
                     });
                     let mut lines = name;
                     lines.push(hint);
+                    if let Some(n) = self.pending_batches.filter(|_| p.ready) {
+                        lines.push(crate::i18n::tr_args(
+                            "ui.vault.tip.batch_hint",
+                            &[("n", &n.to_string())],
+                        ));
+                    }
                     lines
                 }
                 _ => vec![crate::i18n::tr("ui.vault.tip.pattern")],

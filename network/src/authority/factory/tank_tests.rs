@@ -46,3 +46,35 @@ fn a_tank_answers_with_its_column_and_asking_changes_nothing() {
     assert_eq!(host.rev(), 0);
     assert_eq!(host.window_data([9, 9, 9]), None);
 }
+
+#[test]
+fn breaking_a_filled_tank_records_and_hands_out_its_spilled_fluid() {
+    let mut host = host_with_tanks();
+    let id = host.state.industry.fluid_key(1).map(str::to_owned);
+    let t = host.state.tanks.tank_at(&host.mirror, POS).unwrap();
+    t.write().unwrap().fill(1, 7_000).unwrap();
+    let mut chunk = Chunk::filled(AIR);
+    let tank = registry().lookup("base:tank").unwrap();
+    let above = mw_world::BlockPos::new(POS.x, POS.y + 1, POS.z);
+    chunk.set(above.local(), tank);
+    let snap = TerrainSnapshot {
+        log: Default::default(),
+        placements: 0,
+        chunks: BTreeMap::from([(ChunkPos::new(0, 0, 0), chunk)]),
+    };
+    host.step(&snap, &BTreeMap::from([([0, 0, 0], 2)]), 0)
+        .unwrap();
+    let spilled = host.take_spilled_fluids();
+    assert_eq!(spilled.len(), 1);
+    assert_eq!(
+        spilled[0],
+        SpilledFluid {
+            pos: [POS.x, POS.y, POS.z],
+            fluid: 1,
+            key: id,
+            ml: 7_000,
+        }
+    );
+    assert_eq!(host.lost_fluids, 1);
+    assert!(host.take_spilled_fluids().is_empty());
+}

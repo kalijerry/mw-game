@@ -245,7 +245,8 @@ pub use death_query::{DeathNotice, DEATH_NOTICE_LEN};
 pub(crate) use decks_query::DECKS_REQUEST;
 pub use decks_query::{DeckChange, DeckList, DeckPatch, DeckRing, MAX_DECK_BYTES};
 pub use face_codec::{decode_faces, encode_faces, MAX_FACES};
-pub use factory_query::MachineSnapshot;
+mod exports;
+pub use exports::*;
 pub(crate) use factory_query::FACTORY_REQUEST;
 pub use grants::{
     hash_ticket, AuthorityGrants, CommandPerm, TicketDigest, DEFAULT_SIM_DISTANCE, DEFAULT_VIEW,
@@ -292,7 +293,6 @@ pub use srv_cmd_admin::WhitelistOp;
 pub use srv_cmd_forceload::{ForceloadCmd, ForceloadRemove};
 pub use stage::{FactoryState, Scene};
 pub use terrain::{TerrainModule, TerrainSnapshot, TerrainSystem, TERRAIN_ID};
-pub use vault_query::VaultSnapshot;
 pub(crate) use vault_query::VAULT_REQUEST;
 pub use vehicle_query::VEHICLE_RANGE;
 pub(crate) use vehicle_query::{helm::HELM_REQUEST, VEHICLE_REQUEST};

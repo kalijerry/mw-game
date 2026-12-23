@@ -111,6 +111,7 @@ pub(super) struct AuthorityState {
     pub(super) started: super::clock::Clock,
     /// 正在后台写盘的存档。
     pub(super) saving: super::boundary_bg::Saving,
+    unreadable: mount::UnreadableReport,
     publications: Arc<RwLock<BTreeMap<ChunkPos, Arc<Publication>>>>,
 }
 

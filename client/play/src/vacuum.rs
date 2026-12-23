@@ -49,17 +49,6 @@ impl VoxelGame {
         queued
     }
 
-    /// 查看单机吸物箱的名单。没有卡时不限制物品种类，空名单拒收全部。
-    pub fn vacuum_filter(&self, pos: BlockPos) -> Option<&[String]> {
-        self.dim
-            .simulation
-            .state()
-            .factory
-            .as_ref()?
-            .vacuum
-            .allow([pos.x, pos.y, pos.z])
-    }
-
     /// 给已登记的单机吸物箱设置名单，物品使用本局物品表的稳定名称。
     pub fn set_vacuum_filter(
         &mut self,

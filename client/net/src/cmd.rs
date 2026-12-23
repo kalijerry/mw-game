@@ -148,6 +148,8 @@ pub enum SessionCmd {
     ChainCraft(crate::ChainCraftCmd),
     /// 关窗：合成格与光标上的物品退回背包。
     GridClear,
+    /// 创造模式成批放方块。
+    PasteBlocks(Vec<([Coord; 3], String)>),
     /// 丢出手持格（`from` 0）或光标（`from` 1）上的 `count` 件。
     Throw {
         /// 来源：0 手持格，1 光标。
@@ -242,6 +244,7 @@ impl SessionCmd {
             Self::Interact { pos } => AuthorityCommand::Interact { pos },
             Self::Chip { pos, from } => AuthorityCommand::Chip { pos, from },
             Self::Area(corners, sneak) => AuthorityCommand::Area { corners, sneak },
+            Self::PasteBlocks(cells) => AuthorityCommand::PasteBlocks { cells },
             Self::FeedHound { actor_id } => AuthorityCommand::FeedHound { actor_id },
             Self::TendAnimal { actor_id } => AuthorityCommand::TendAnimal { actor_id },
             Self::Inv {

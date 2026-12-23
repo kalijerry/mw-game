@@ -4,6 +4,7 @@ use mw_items::flow::Node;
 use mw_items::Inventory;
 
 use super::bom_list::{filter_button_rect, list_viewport};
+use super::chain::{buttons, Control};
 use super::draw::screen;
 use super::layout::CARD_W;
 use super::picker::RecipePicker;
@@ -11,45 +12,6 @@ use super::{Camera, FlowView, Scene, ViewMode, COUNTS, HEADER};
 use crate::draw::Rect;
 use crate::input::{Button, Key, UiEvent};
 use crate::ui_audio::UiSound;
-
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub(super) enum Control {
-    Back,
-    ChainCraft,
-    ViewMode,
-    ReuseHeld,
-    Fewer,
-    More,
-    All,
-    Fit,
-    Close,
-}
-
-/// 顶栏右侧的按钮。
-pub(super) fn buttons(size: (f32, f32), back: bool, mode: ViewMode) -> Vec<(Control, Rect)> {
-    let mut right = size.0 - 8.0;
-    let mut out = Vec::new();
-    let tree = mode == ViewMode::Tree;
-    let spec = [
-        (Control::Close, 24.0, true),
-        (Control::Fit, 58.0, tree),
-        (Control::All, 68.0, tree),
-        (Control::More, 24.0, true),
-        (Control::Fewer, 24.0, true),
-        (Control::ReuseHeld, 108.0, true),
-        (Control::ViewMode, 78.0, true),
-        (Control::ChainCraft, 74.0, true),
-        (Control::Back, 48.0, back),
-    ];
-    for (c, w, show) in spec {
-        if show {
-            right -= w;
-            out.push((c, Rect::new(right, 11.0, w, 24.0)));
-            right -= 5.0;
-        }
-    }
-    out
-}
 
 pub(super) struct CardParts {
     pub icon: Rect,
@@ -163,9 +125,14 @@ impl FlowView {
             return false;
         }
         if py < HEADER {
-            let hit = buttons(self.size, !self.back.is_empty(), self.view_mode)
-                .into_iter()
-                .find(|(_, r)| r.contains(px, py));
+            let hit = buttons(
+                self.size,
+                !self.back.is_empty(),
+                self.view_mode,
+                self.dispatch_count,
+            )
+            .into_iter()
+            .find(|(_, r)| r.contains(px, py));
             return hit.is_some_and(|(c, _)| self.control(c, inv));
         }
         if self.view_mode == ViewMode::FlatBom {
@@ -251,6 +218,11 @@ impl FlowView {
                 return true;
             }
             Control::Back => self.go_back(),
+            Control::DispatchOrder => {
+                self.pending_dispatch = true;
+                self.sounds.push(UiSound::Click);
+                return true;
+            }
             Control::ChainCraft => {
                 use mw_items::craft_plan::ChainModeKind::{MaxExecutable, Once};
                 self.pending_chain = Some(if self.shift_held { MaxExecutable } else { Once });

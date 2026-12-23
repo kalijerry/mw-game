@@ -50,10 +50,16 @@ mod map_aerial;
 mod map_docks;
 mod map_draw;
 mod map_full;
+mod map_info;
+mod map_layers;
+mod map_limits;
 mod map_mobs;
 mod map_sidebar;
 mod map_source;
 mod map_store;
+mod map_view;
+mod map_waypoints;
+mod minimap;
 mod net_draw;
 mod net_players;
 mod peek;
@@ -143,6 +149,8 @@ pub struct Overlay {
     map_feed: map_source::MapFeed,
     /// 小地图上的生物和其他玩家。
     pub dots: map_mobs::Dots,
+    /// 服务器关掉了哪些地图功能。
+    pub limits: map_limits::MapLimits,
     map_store: map_store::MapStore,
     /// 地图缓存与路标当前对应的维度（`FileSlug`），随活动维度切换，见 `dimension`。
     dim: String,
