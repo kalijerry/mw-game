@@ -1,10 +1,11 @@
-//! 准星信息卡：看着方块、机器或掉落物时屏幕上方居中的小面板。
+//! 准星信息卡：看着方块、机器或掉落物时屏幕上方居中的轻量 E2 卡片。
 //!
-//! 第一行是名称，第二行是完整 id 和来源，其余是详细行；左边是物品图标。
-//! 内容由游戏层给出，这里只管画。
+//! 左侧 28×28 图标凹槽，右侧标题 `Semibold`、来源标识徽章、细分隔线与等宽数值状态行。
 
-use crate::draw::{Align, Color, DrawList, Rect};
-use crate::theme::*;
+use crate::draw::{Align, Color, DrawList, FontStyle, Rect};
+use crate::skin::Look;
+use crate::theme::TEXT_SIZE;
+use crate::tokens::Radius;
 use crate::widgets;
 use mw_items::ItemId;
 
@@ -19,6 +20,7 @@ pub struct LookCard {
 
 const ICON: f32 = 28.0;
 const LINE: f32 = 16.0;
+const PAD: f32 = 8.0;
 
 /// 信息卡占的矩形：屏幕上方居中，过长文本按窄屏安全收束。
 pub fn card_rect(card: &LookCard, size: (f32, f32)) -> Rect {
@@ -27,13 +29,14 @@ pub fn card_rect(card: &LookCard, size: (f32, f32)) -> Rect {
         .iter()
         .enumerate()
         .map(|(i, l)| {
-            let sz = if i == 0 { TEXT_SIZE + 3.0 } else { TEXT_SIZE };
+            let sz = if i == 0 { TEXT_SIZE + 2.0 } else { TEXT_SIZE };
             widgets::text_width_at(l, sz)
         })
         .fold(0.0, f32::max);
-    let max_w = (size.0 - 16.0).max(ICON + 24.0);
-    let w = (text + ICON + 24.0).min(max_w);
-    let h = (card.lines.len() as f32 * LINE + 14.0).max(ICON + 14.0);
+    let max_w = (size.0 - 16.0).max(ICON + 28.0);
+    let w = (text + ICON + 28.0).min(max_w);
+    let extra_div = if card.lines.len() > 2 { 5.0 } else { 0.0 };
+    let h = (card.lines.len() as f32 * LINE + PAD * 2.0 + extra_div).max(ICON + PAD * 2.0);
     Rect::new(((size.0 - w) / 2.0).floor().max(0.0), 10.0, w, h)
 }
 
@@ -42,41 +45,51 @@ pub fn draw(card: &LookCard, reg: &mw_items::ItemRegistry, size: (f32, f32), out
         return;
     }
     let r = card_rect(card, size);
-    let (bg, border, border_w, title_c, id_c, body_c) = if let Some(p) = out.look.palette() {
-        let bw = if out.look.flat() { 1.0 } else { 2.0 };
-        (
-            p.panel.with_alpha(TIP_BG.3),
-            p.accent,
-            bw,
-            p.ink,
-            p.accent,
-            p.dim,
-        )
+    let tokens = out.look.tokens();
+    let classic = out.look == Look::Classic;
+    let radius = if classic {
+        Radius::R0.corners()
     } else {
-        (TIP_BG, ACCENT, 1.5, TEXT, ACCENT, TEXT_DIM)
+        Radius::R2.corners()
     };
+    let bg = tokens.surface_elevated.with_alpha(228);
     let look = std::mem::take(&mut out.look);
-    out.fill(r, bg);
-    out.frame(r, border, border_w);
-    if let Some(item) = card.icon {
-        let icon = Rect::new(r.x + 8.0, r.y + 8.0, ICON, ICON);
-        out.item(icon, item, Color::rgb(reg.get(item).color));
+    out.fill_rounded(r, radius, bg);
+    if !classic {
+        out.highlight_edge(r, radius, tokens.border_highlight);
     }
-    let x = r.x + 16.0 + ICON;
+    out.frame_rounded(r, radius, tokens.border_default, 1.0);
+    // 左侧 28×28 图标凹槽。
+    let well = Rect::new(r.x + PAD, r.y + PAD, ICON, ICON);
+    out.fill_rounded(well, radius, tokens.surface_recessed);
+    out.frame_rounded(well, radius, tokens.border_subtle, 1.0);
+    if let Some(item) = card.icon {
+        out.item(well.inset(2.0), item, Color::rgb(reg.get(item).color));
+    }
+    let x = well.right() + 10.0;
+    let max_text_w = (r.right() - x - PAD).max(0.0);
+    let mut y = r.y + PAD - 1.0;
     for (i, line) in card.lines.iter().enumerate() {
-        let (size, color) = match i {
-            0 => (TEXT_SIZE + 3.0, title_c),
-            1 => (TEXT_SIZE, id_c),
-            _ => (TEXT_SIZE, body_c),
+        if i == 2 {
+            out.fill(Rect::new(x, y + 1.0, max_text_w, 1.0), tokens.border_subtle);
+            y += 5.0;
+        }
+        let (size, style, color) = match i {
+            0 => (TEXT_SIZE + 2.0, FontStyle::Semibold, tokens.text_primary),
+            1 => (TEXT_SIZE, FontStyle::Regular, tokens.accent_primary.fg),
+            _ => (TEXT_SIZE, FontStyle::MonoNumeric, tokens.text_secondary),
         };
-        out.plain_text(
+        out.styled_text(
             x,
-            r.y + 7.0 + i as f32 * LINE,
+            y,
             line,
             size,
+            style,
+            Some(max_text_w),
             color,
             Align::Left,
         );
+        y += LINE;
     }
     out.look = look;
 }

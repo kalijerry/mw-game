@@ -37,23 +37,23 @@ const MOUNT_HOP: f32 = 1.0;
 const CART_HOP: f32 = 0.9;
 
 /// 一次位姿上报里载具最多跟着走多远（格），超出视为被传送走了。
-const MAX_HOP: f32 = 4.0;
+pub(super) const MAX_HOP: f32 = 4.0;
 
 /// 客户端上去就走，不等服务端点头。命令路上耽搁时人已经走出去了，最多追这么远（格）。
 pub(in crate::authority) const LATE: f32 = 10.0;
 
 /// 谁坐着哪辆。
 pub(super) struct Ride {
-    id: u64,
+    pub(super) id: u64,
     /// 服务端已经见过人坐在上面。之前允许载具一下追上去。
-    seated: bool,
+    pub(super) seated: bool,
     /// “下来”已经到了，之前骑的几步可能还在路上：跟到人真的离开座位为止。
-    leaving: bool,
+    pub(super) leaving: bool,
 }
 
 /// 下来时一步挪出这么远，或者高低差这么多，就是离开座位了（格）。
-const OFF: f32 = 0.6;
-const OFF_UP: f32 = 0.3;
+pub(super) const OFF: f32 = 0.6;
+pub(super) const OFF_UP: f32 = 0.3;
 
 /// 载具底部的一个位置能不能待。
 #[derive(Clone, Copy, Default)]
@@ -139,6 +139,10 @@ impl Wildlife {
         self.riders.contains_key(&player)
     }
 
+    pub(in crate::authority) fn ride_of(&self, player: u64) -> Option<u64> {
+        self.riders.get(&player).map(|r| r.id)
+    }
+
     /// 乘坐者的位姿通过校验后把载具挪过去，`footing` 说座位比车底高这么多时，车底那个位置能不能待。船上岸或上冰后能滑，但一步挪得太远算人下来了；矿车离了铁轨只跟小步。
     pub(in crate::authority) fn follow_rider(
         &mut self,
@@ -167,6 +171,12 @@ impl Wildlife {
         let [dx, dy, dz]: [f32; 3] =
             std::array::from_fn(|i| (to[i] - old.pos_mm[i] as f64 / 1000.0) as f32);
         let hop = dx.hypot(dz);
+        if self.carried(id) {
+            if leaving && (hop > OFF || dy.abs() > OFF_UP) {
+                self.riders.remove(&player);
+            }
+            return;
+        }
         let spot = footing(seat);
         let (held, most) = match kind.as_str() {
             // 冲出轨道后也跟着飞，下车挪到旁边那一步不跟。

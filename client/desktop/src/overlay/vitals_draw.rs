@@ -1,18 +1,13 @@
-//! 生命条、饱腹条、氧气条和死亡画面。生命条贴快捷栏左端、饱腹条贴右端，都在快捷栏正上方；
-//! 氧气条在饱腹条上一行。尺寸跟界面缩放一起走，位置由快捷栏的实际矩形决定。
+//! 生命条、饱腹条、氧气条与熔岩热浪暗角。生命条贴快捷栏左端、饱腹条贴右端，
+//! 都在快捷栏正上方；无历练进度时收回经验槽高度。死亡界面已拆至 `death_draw.rs`。
 
+use super::theme_bridge::HudPalette;
 use super::vitals_icons::{self, art_size, Fill, Tones, ARMOR, BUBBLE, CELLS, DRUMSTICK, HEART};
-use super::{hud::label, Overlay};
-use egui::{Align2, Color32, Painter, Pos2, Rect};
+use super::vitals_layout::{row_width, FOOD_PITCH, PER_ICON, PITCH};
+pub(super) use super::vitals_layout::{vitals_rects, vitals_rects_for};
+use super::Overlay;
+use egui::{Color32, Painter, Pos2, Rect, Stroke, StrokeKind};
 use mw_play::{HungerView, VitalsView};
-use mw_ui::i18n::tr;
-
-/// 图标行底边到快捷栏上沿的距离，界面单位。中间留给经验槽。
-const LIFT: f32 = mw_ui::hud::XP_LIFT + 2. * mw_ui::hud::ART;
-/// 每颗心、每格饱腹代表的点数。
-const PER_ICON: u32 = 2;
-/// 相邻图标的起点间隔，美术像素：比图标窄一格，描边叠在一起。
-const PITCH: f32 = (CELLS - 1) as f32;
 
 const HEART_TONES: Tones = [
     Color32::from_rgb(214, 36, 54),
@@ -40,18 +35,6 @@ const ARMOR_TONES: Tones = [
     Color32::from_rgb(98, 110, 126),
 ];
 
-/// 饱腹图标轮廓是斜的，叠着画分不清有几个，一格挨一格摆。
-const FOOD_PITCH: f32 = CELLS as f32;
-
-/// 一行 `n` 个图标的宽度。
-fn row_width(n: u32, art: f32, pitch: f32) -> f32 {
-    if n == 0 {
-        0.
-    } else {
-        ((n - 1) as f32 * pitch + CELLS as f32) * art
-    }
-}
-
 fn fill_of(have: u32, half: Fill) -> Fill {
     match have {
         0 => Fill::Empty,
@@ -60,22 +43,52 @@ fn fill_of(have: u32, half: Fill) -> Fill {
     }
 }
 
-fn hearts(p: &Painter, from: Pos2, art: f32, v: &VitalsView) {
+/// 生存体征条单帧共享样式与动画上下文。
+struct VitalsStyle<'a> {
+    pal: &'a HudPalette,
+    time: f64,
+    reduced_motion: bool,
+    hurt_flash: f32,
+}
+
+fn hearts(p: &Painter, from: Pos2, art: f32, v: &VitalsView, st: &VitalsStyle<'_>) {
     let tones = if v.burning {
         BURNING_TONES
     } else {
         HEART_TONES
     };
+    let low_hp = v.max_health > 0 && v.health * 4 <= v.max_health;
+    let pulse = if low_hp && !st.reduced_motion {
+        ((st.time * 5.0).sin() * 0.5 + 0.5) as f32
+    } else {
+        0.0
+    };
+    if st.hurt_flash > 0.05 && !st.reduced_motion {
+        let flash_r = Rect::from_min_size(
+            from,
+            egui::vec2(
+                row_width(v.max_health.div_ceil(PER_ICON), art, PITCH),
+                CELLS as f32 * art,
+            ),
+        )
+        .expand(1.5);
+        let a = (st.hurt_flash.clamp(0.0, 1.0) * 140.0).round() as u8;
+        p.rect_filled(flash_r, st.pal.r1, Color32::from_white_alpha(a));
+    }
+    let dy = if low_hp && !st.reduced_motion && pulse > 0.72 {
+        -art * 0.5
+    } else {
+        0.0
+    };
     for i in 0..v.max_health.div_ceil(PER_ICON) {
-        let at = Pos2::new(from.x + i as f32 * PITCH * art, from.y);
+        let at = Pos2::new(from.x + i as f32 * PITCH * art, from.y + dy);
         let have = v.health.saturating_sub(i * PER_ICON).min(PER_ICON);
         let fill = fill_of(have, Fill::Left);
-        vitals_icons::draw(p, at, art, &HEART, fill, tones);
+        vitals_icons::draw(p, at, art, &HEART, fill, tones, st.pal.is_light);
     }
 }
 
 /// 计算饱腹条图标的竖直抖动偏移（像素）。
-/// 饱食度 `<= 6` 时持续轻抖；更高但 `shaking == true`（饱和耗尽且在消耗）时每隔约 3 秒短促抖动一次。
 pub(super) fn shake_offset(time: f64, idx: u32, art: f32, bar: u8) -> f32 {
     let active = if bar <= 6 {
         true
@@ -94,203 +107,111 @@ pub(super) fn shake_offset(time: f64, idx: u32, art: f32, bar: u8) -> f32 {
     }
 }
 
-/// 饱腹条画在快捷栏右上方，从右往左数，减少时左边的先空。
-fn drumsticks(p: &Painter, right: f32, y: f32, art: f32, time: f64, h: &HungerView) {
-    // 从左往右画，和生命行一样让右边的描边压住左边。
+fn drumsticks(p: &Painter, right: f32, y: f32, art: f32, h: &HungerView, st: &VitalsStyle<'_>) {
     for i in (0..u32::from(h.max).div_ceil(PER_ICON)).rev() {
-        let dy = if h.shaking {
-            shake_offset(time, i, art, h.bar)
+        let dy = if h.shaking && !st.reduced_motion {
+            shake_offset(st.time, i, art, h.bar)
         } else {
             0.0
         };
         let at = Pos2::new(right - (i as f32 * FOOD_PITCH + CELLS as f32) * art, y + dy);
         let have = u32::from(h.bar).saturating_sub(i * PER_ICON).min(PER_ICON);
-        let fill = fill_of(have, Fill::Right);
-        vitals_icons::draw(p, at, art, &DRUMSTICK, fill, FOOD_TONES);
+        vitals_icons::draw(
+            p,
+            at,
+            art,
+            &DRUMSTICK,
+            fill_of(have, Fill::Right),
+            FOOD_TONES,
+            st.pal.is_light,
+        );
     }
 }
 
-/// 在饱腹条上方绘制细长的进食进度条。
-fn draw_eating_bar(p: &Painter, rect: Rect, fraction: f32) {
+fn draw_eating_bar(p: &Painter, rect: Rect, fraction: f32, pal: &HudPalette) {
     let f = fraction.clamp(0.0, 1.0);
-    let bg = mw_ui::theme::PANEL;
-    let bar = mw_ui::theme::ACCENT;
-    let edge = mw_ui::theme::PANEL_EDGE;
-    p.rect_filled(
-        rect,
-        0.0,
-        Color32::from_rgba_unmultiplied(bg.0, bg.1, bg.2, 210),
-    );
+    p.rect_filled(rect, pal.r1, pal.surface_recessed);
     let fill = Rect::from_min_size(rect.min, egui::vec2(rect.width() * f, rect.height()));
-    p.rect_filled(fill, 0.0, Color32::from_rgb(bar.0, bar.1, bar.2));
+    if fill.width() > 0.0 {
+        p.rect_filled(fill, pal.r1, pal.accent);
+    }
     p.rect_stroke(
         rect,
-        0.0,
-        egui::Stroke::new(1.0_f32, Color32::from_rgb(edge.0, edge.1, edge.2)),
-        egui::StrokeKind::Inside,
+        pal.r1,
+        Stroke::new(1.0_f32, pal.border_default),
+        StrokeKind::Inside,
     );
 }
 
-fn bubbles(p: &Painter, right: f32, y: f32, art: f32, v: &VitalsView) {
+fn bubbles(p: &Painter, right: f32, y: f32, art: f32, v: &VitalsView, st: &VitalsStyle<'_>) {
     let total = 10u32;
     let per = (v.max_air_ms / total).max(1);
+    let low_air = v.max_air_ms > 0 && v.air_ms * 4 <= v.max_air_ms;
+    let dy = if low_air && !st.reduced_motion && (st.time * 6.0).sin() > 0.3 {
+        -art * 0.5
+    } else {
+        0.0
+    };
     for i in (0..total).rev() {
         if v.air_ms.saturating_sub(i * per) == 0 {
             continue;
         }
-        let at = Pos2::new(right - (i as f32 * PITCH + CELLS as f32) * art, y);
-        vitals_icons::draw(p, at, art, &BUBBLE, Fill::Full, AIR_TONES);
+        let at = Pos2::new(right - (i as f32 * PITCH + CELLS as f32) * art, y + dy);
+        vitals_icons::draw(p, at, art, &BUBBLE, Fill::Full, AIR_TONES, st.pal.is_light);
     }
 }
 
-fn armor_bar(p: &Painter, from: Pos2, art: f32, v: &VitalsView) {
+fn armor_bar(p: &Painter, from: Pos2, art: f32, v: &VitalsView, light: bool) {
     for i in 0..10u32 {
         let at = Pos2::new(from.x + i as f32 * PITCH * art, from.y);
         let have = v.armor.min(20).saturating_sub(i * PER_ICON).min(PER_ICON);
-        vitals_icons::draw(p, at, art, &ARMOR, fill_of(have, Fill::Left), ARMOR_TONES);
-    }
-}
-
-/// 各条占的矩形，布局与绘制分开，方便测试。
-pub(super) struct VitalsRects {
-    pub hearts: Rect,
-    pub armor: Option<Rect>,
-    pub hunger: Option<Rect>,
-    pub eating: Option<Rect>,
-    pub air: Option<Rect>,
-}
-
-/// 生命条贴快捷栏左端，饱腹条贴右端，都在经验槽上方；进食条贴饱腹条上方；氧气条再往上。
-/// `scale` 是界面缩放，`art` 是一个美术像素的边长（点）。
-pub(super) fn vitals_rects(
-    hotbar: Rect,
-    scale: f32,
-    art: f32,
-    v: &VitalsView,
-    hunger: Option<&HungerView>,
-) -> VitalsRects {
-    let icon = CELLS as f32 * art;
-    let y = hotbar.top() - LIFT * scale - icon;
-    let hearts = Rect::from_min_size(
-        Pos2::new(hotbar.left(), y),
-        egui::vec2(row_width(v.max_health.div_ceil(PER_ICON), art, PITCH), icon),
-    );
-    let armor = (v.armor > 0).then(|| {
-        Rect::from_min_size(
-            Pos2::new(hotbar.left(), hearts.top() - icon - art),
-            egui::vec2(row_width(10, art, PITCH), icon),
-        )
-    });
-    let right_row = |n: u32, y: f32, pitch: f32| {
-        let w = row_width(n, art, pitch);
-        Rect::from_min_size(Pos2::new(hotbar.right() - w, y), egui::vec2(w, icon))
-    };
-    let hunger_rect = hunger
-        .filter(|h| h.max > 0)
-        .map(|h| right_row(u32::from(h.max).div_ceil(PER_ICON), y, FOOD_PITCH));
-    let eating = hunger
-        .filter(|h| h.max > 0 && h.eating > 0.0)
-        .and(hunger_rect)
-        .map(|hr| {
-            let bar_h = (2.5 * art).max(4.0);
-            Rect::from_min_size(
-                Pos2::new(hr.left(), hr.top() - bar_h - art),
-                egui::vec2(hr.width(), bar_h),
-            )
-        });
-    let air_y = if let Some(er) = eating {
-        er.top() - icon - art
-    } else if hunger_rect.is_some() {
-        y - icon - art
-    } else {
-        y
-    };
-    let air = (v.air_ms < v.max_air_ms).then(|| right_row(10, air_y, PITCH));
-    VitalsRects {
-        hearts,
-        armor,
-        hunger: hunger_rect,
-        eating,
-        air,
+        vitals_icons::draw(
+            p,
+            at,
+            art,
+            &ARMOR,
+            fill_of(have, Fill::Left),
+            ARMOR_TONES,
+            light,
+        );
     }
 }
 
 impl Overlay {
     /// 生存模式下的生命条、饱腹条与氧气条；创造模式不画。
-    /// `hotbar` 是快捷栏在屏幕上的实际矩形，`scale` 是界面缩放。
+    #[allow(clippy::too_many_arguments)]
     pub(super) fn draw_vitals(
         &self,
         p: &Painter,
+        pal: &HudPalette,
         hotbar: Rect,
         scale: f32,
         v: &VitalsView,
         hunger: Option<&HungerView>,
+        has_xp: bool,
+        hurt_flash: f32,
+        reduced_motion: bool,
     ) {
         let art = art_size(mw_ui::hud::ART * scale, p.ctx().pixels_per_point());
-        let time = p.ctx().input(|i| i.time);
-        let r = vitals_rects(hotbar, scale, art, v, hunger);
-        hearts(p, r.hearts.min, art, v);
+        let st = VitalsStyle {
+            pal,
+            time: p.ctx().input(|i| i.time),
+            reduced_motion,
+            hurt_flash,
+        };
+        let r = vitals_rects_for(hotbar, scale, art, v, hunger, has_xp);
+        hearts(p, r.hearts.min, art, v, &st);
         if let Some(rect) = r.armor {
-            armor_bar(p, rect.min, art, v);
+            armor_bar(p, rect.min, art, v, pal.is_light);
         }
         if let (Some(h), Some(rect)) = (hunger.filter(|h| h.max > 0), r.hunger) {
-            drumsticks(p, rect.right(), rect.top(), art, time, h);
+            drumsticks(p, rect.right(), rect.top(), art, h, &st);
         }
         if let (Some(h), Some(rect)) = (hunger, r.eating) {
-            draw_eating_bar(p, rect, h.eating);
+            draw_eating_bar(p, rect, h.eating, pal);
         }
         if let Some(rect) = r.air {
-            bubbles(p, rect.right(), rect.top(), art, v);
+            bubbles(p, rect.right(), rect.top(), art, v, &st);
         }
-    }
-
-    /// 镜头浸在熔岩里时的橙红遮罩与深色热浪边框。
-    pub(super) fn draw_lava_veil(&self, p: &Painter, screen: Rect) {
-        p.rect_filled(
-            screen,
-            0.,
-            Color32::from_rgba_unmultiplied(208, 56, 12, 218),
-        );
-        p.rect_stroke(
-            screen,
-            0.,
-            egui::Stroke::new(24.0_f32, Color32::from_rgba_unmultiplied(120, 18, 4, 150)),
-            egui::StrokeKind::Inside,
-        );
-    }
-
-    /// 死亡画面：压暗、写死因和重生提示。
-    pub(super) fn draw_death(&self, p: &Painter, screen: Rect) {
-        p.rect_filled(
-            screen,
-            0.,
-            Color32::from_rgba_unmultiplied(120, 10, 10, 150),
-        );
-        let c = screen.center();
-        label(
-            p,
-            Pos2::new(c.x, c.y - 40.),
-            Align2::CENTER_CENTER,
-            &tr("desk.vitals.dead"),
-            40.,
-            Color32::WHITE,
-        );
-        let cause = self.death_cause.as_deref().unwrap_or("");
-        label(
-            p,
-            Pos2::new(c.x, c.y + 10.),
-            Align2::CENTER_CENTER,
-            cause,
-            18.,
-            Color32::from_gray(230),
-        );
-        label(
-            p,
-            Pos2::new(c.x, c.y + 50.),
-            Align2::CENTER_CENTER,
-            &tr("desk.vitals.respawn"),
-            16.,
-            Color32::from_rgb(255, 232, 160),
-        );
     }
 }

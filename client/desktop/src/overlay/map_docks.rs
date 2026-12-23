@@ -4,8 +4,9 @@
 
 use super::hud::HudInfo;
 use super::map_draw::{full_rect, pos, PIXEL};
+use super::theme_bridge::HudPalette;
 use super::Overlay;
-use egui::{Align2, Color32, FontId, Painter, Pos2, Rect, Stroke};
+use egui::{Align2, FontId, Painter, Pos2, Rect, Stroke};
 use mw_map::Viewport;
 use mw_play::docks::DockPoint;
 use mw_ui::i18n::tr;
@@ -25,16 +26,23 @@ fn mark(feet: (f32, f32), view: &Viewport, rect: Rect) -> Pos2 {
 }
 
 impl Overlay {
-    /// 画停靠点。生存身份去不了的画成灰色。
-    pub(super) fn draw_docks(&self, p: &Painter, view: &Viewport, rect: Rect, info: &HudInfo) {
+    /// 画停靠点。生存身份去不了的画成禁用灰。
+    pub(super) fn draw_docks(
+        &self,
+        p: &Painter,
+        view: &Viewport,
+        rect: Rect,
+        info: &HudInfo,
+        pal: &HudPalette,
+    ) {
         let hover = self.map.hover.map(|(x, y)| Pos2::new(x, y));
         for dock in &self.docks {
             let c = mark((dock.feet.x, dock.feet.z), view, rect);
             let open = info.creative || dock.powered;
             let color = if open {
-                Color32::from_rgb(140, 235, 150)
+                pal.logistics
             } else {
-                Color32::from_gray(140)
+                pal.text_disabled
             };
             p.circle_stroke(c, 6., Stroke::new(2_f32, color));
             p.circle_filled(c, 2., color);
