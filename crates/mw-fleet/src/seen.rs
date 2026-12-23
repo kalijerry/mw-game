@@ -29,6 +29,23 @@ pub struct VehicleFrame {
     pub vehicles: Vec<VehicleView>,
     /// 站在载具和大环上的生物与小载具。
     pub riders: Vec<RiderView>,
+    /// 附着空间（大环/载具）内正在按真实物理下落的重力方块快照。
+    pub space_falls: Vec<SpaceFallView>,
+}
+
+/// 附着空间内一个正在下落的重力方块体（宿主空间局部坐标，供客户端插值绘制）。
+#[derive(Clone, Debug, PartialEq)]
+pub struct SpaceFallView {
+    /// 当前维度内唯一编号。
+    pub id: u64,
+    /// 所属附着空间编号（大环或有核心载具）。
+    pub host: u32,
+    /// 下落体原点在宿主空间内的局部坐标。
+    pub pos: [f64; 3],
+    /// 下落体在宿主空间内的局部速度（格/秒）。
+    pub vel: [f64; 3],
+    /// 组成该下落体的方块偏移与方块名。
+    pub cells: Vec<([i32; 3], String)>,
 }
 
 /// 一只生物站在哪个空间的哪里。

@@ -115,6 +115,12 @@ impl Play {
         dt: f32,
     ) -> Result<(FrameOutput, bool, bool), String> {
         let dt = self.overlay.time_hold.dt(dt);
+        self.overlay.time_hold.hosted = self.host.is_some();
+        for line in self.overlay.time_hold.take_lines() {
+            if let Some(session) = &self.net {
+                session.send_server_command(line);
+            }
+        }
         let defer = self.may_defer()
             && !self.immediate
             && !self.shot

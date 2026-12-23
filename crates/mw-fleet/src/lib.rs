@@ -67,7 +67,9 @@ pub use note::{decode_note, extract_hydro, HydroNote, VehicleNote, NOTE_VERSION}
 pub use park::{Cleared, Parked, Stuck};
 pub use pocket::{pocket, pocketed, PINNED};
 pub use run::Outcome;
-pub use seen::{DeckEdit, RiderView, VehicleAsk, VehicleBlocks, VehicleFrame, VehicleView};
+pub use seen::{
+    DeckEdit, RiderView, SpaceFallView, VehicleAsk, VehicleBlocks, VehicleFrame, VehicleView,
+};
 pub use telemetry::TelemetryView;
 // 宿主接线要用到的上下游类型。
 pub use mw_physics::{

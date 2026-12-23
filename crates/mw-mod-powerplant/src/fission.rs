@@ -104,7 +104,20 @@ impl Device for FissionCore {
         self.core.life_half_ms(row, col)
     }
 
+    fn set_valve(&mut self, ml_s: u64) -> bool {
+        self.core.set_manual_stop(ml_s == 0);
+        true
+    }
+
+    fn valve_range(&self) -> Option<(u64, u64, u64)> {
+        let on = u64::from(!self.core.manual_stop());
+        Some((on, 1, 1))
+    }
+
     fn stall(&self, _ports: &Ports, _ids: &Ids) -> Option<Stall> {
+        if self.core.manual_stop() {
+            return Some(Stall::TurnedOff);
+        }
         let live = self.core.layout().live_rods();
         let any = live.iter().flatten().any(|on| *on);
         (!any).then_some(Stall::NoFuel)
@@ -133,5 +146,24 @@ mod tests {
         assert_eq!(FissionCore::restore(&f.save()).unwrap(), f);
         f.carry = ML_X24;
         assert!(FissionCore::restore(&f.save()).is_none());
+    }
+
+    #[test]
+    fn manual_stop_through_valve_persists_and_reports_turned_off() {
+        let mut f = FissionCore::new();
+        f.set_cell(12, Cell::Rod, true);
+        let ports = Ports::new(Vec::new());
+        let ids = Ids::default();
+        assert_eq!(f.valve_range(), Some((1, 1, 1)));
+        assert_eq!(f.stall(&ports, &ids), None);
+        assert!(f.set_valve(0));
+        assert_eq!(f.valve_range(), Some((0, 1, 1)));
+        assert_eq!(f.stall(&ports, &ids), Some(Stall::TurnedOff));
+        let back = FissionCore::restore(&f.save()).unwrap();
+        assert_eq!(back.valve_range(), Some((0, 1, 1)));
+        assert_eq!(back.stall(&ports, &ids), Some(Stall::TurnedOff));
+        assert!(f.set_valve(1));
+        assert_eq!(f.valve_range(), Some((1, 1, 1)));
+        assert_eq!(f.stall(&ports, &ids), None);
     }
 }

@@ -89,7 +89,7 @@ fn dist_sq(a: [Coord; 3], b: [Coord; 3]) -> i128 {
         .sum()
 }
 fn mid_mm(a: [Coord; 3], b: [Coord; 3]) -> [Coord; 3] {
-    [0, 1, 2].map(|i| (i64::from(a[i]) + i64::from(b[i])).div_euclid(2) as Coord)
+    [0, 1, 2].map(|i| (a[i] + b[i]).div_euclid(2) as Coord)
 }
 fn harvest(slot: &mut u64, step: u64, now: u64, ok: AnimalUse) -> AnimalUse {
     if *slot > now {

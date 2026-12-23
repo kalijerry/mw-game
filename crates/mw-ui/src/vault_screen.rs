@@ -101,6 +101,7 @@ pub struct VaultScreen {
     lines: usize,
     disks: VaultDisks,
     bag: bag::Bag,
+    search_focused: bool,
     sounds: Vec<UiSound>,
 }
 
@@ -141,6 +142,7 @@ impl VaultScreen {
             lines,
             disks: VaultDisks::default(),
             bag: bag::Bag::new(rect, capacity),
+            search_focused: false,
             sounds: Vec::new(),
         }
     }
@@ -152,6 +154,11 @@ impl VaultScreen {
 
     pub(super) fn push_sound(&mut self, sound: UiSound) {
         self.sounds.push(sound);
+    }
+
+    /// 搜索框是否拥有输入焦点。
+    pub fn is_search_focused(&self) -> bool {
+        self.search_focused
     }
 
     pub fn set_disks(&mut self, disks: VaultDisks) {
@@ -254,38 +261,14 @@ impl VaultScreen {
         if let UiEvent::Move { x, y } = *ev {
             self.pointer = (x, y);
         }
+        if let Some((button, _)) = ev.press_info() {
+            if self.update_search_focus(button) {
+                return vec![];
+            }
+        }
         if let Some(actions) = self.bag_event(ev, items, player) {
             return actions;
         }
-        match *ev {
-            UiEvent::Key(Key::Escape) => return self.close(items, player),
-            UiEvent::Scroll(d) => {
-                let max = self.max_first();
-                self.first = (self.first as i64 + i64::from(d)).clamp(0, max as i64) as usize;
-            }
-            UiEvent::Char(c) if !c.is_control() && self.query.search.chars().count() < 24 => {
-                self.query.search.push(c);
-                self.first = 0;
-                return self.changed();
-            }
-            UiEvent::Key(Key::Backspace) => {
-                if self.query.search.pop().is_some() {
-                    self.first = 0;
-                    return self.changed();
-                }
-            }
-            UiEvent::Press {
-                button: Button::Middle,
-                shift,
-            } => {
-                if self.over_craftable() {
-                    return self.click(shift, Button::Middle);
-                }
-                self.pick_ghost()
-            }
-            UiEvent::Press { button, shift } => return self.click(shift, button),
-            _ => {}
-        }
-        vec![]
+        self.handle_panel_event(ev, items, player)
     }
 }

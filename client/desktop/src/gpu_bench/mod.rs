@@ -9,7 +9,9 @@ mod compare;
 pub mod live;
 pub(crate) mod progress;
 mod report;
+#[cfg(feature = "factory")]
 mod route;
+#[cfg(feature = "factory")]
 mod scenery;
 mod stations;
 mod stats;
@@ -18,14 +20,16 @@ mod walk;
 
 pub use compare::run as compare;
 
+#[cfg(feature = "factory")]
+use crate::tool_world::ToolWorld;
 use crate::voxel_view as view;
 use mw_graphics::Renderer;
-use mw_play::VoxelGame;
 use mw_stream::{LodRing, StreamConfig};
 use std::{ffi::OsString, path::Path};
 
 const SEED: i64 = 42;
 
+#[cfg(feature = "factory")]
 pub fn run(dir: &Path, args: &[OsString], compat: bool) -> Result<(), String> {
     let plan = args::Plan::parse(args)?;
     let first = &plan.cases[0];
@@ -39,7 +43,8 @@ pub fn run(dir: &Path, args: &[OsString], compat: bool) -> Result<(), String> {
     };
     let (models, problems) = crate::voxel_pack::models();
     problems.iter().for_each(|p| eprintln!("{p}"));
-    let mut game = VoxelGame::open_with(&models, None, SEED, cfg)?;
+    let mut world = ToolWorld::create(&models, SEED, cfg)?;
+    let game = &mut world.game;
     game.set_ground_cover(crate::voxel_app::cover_from_env());
     for line in view::enable(
         &mut gpu,
@@ -51,8 +56,14 @@ pub fn run(dir: &Path, args: &[OsString], compat: bool) -> Result<(), String> {
     }
     view::fit_fog(&mut gpu, plan.radius);
     #[cfg(feature = "lab")]
-    crate::lab::apply(&mut gpu, &game);
-    let (series, notes) = route::run(&mut game, &mut gpu, &plan, dir)?;
+    crate::lab::apply(&mut gpu, game);
+    let (series, notes) = route::run(&mut world, &mut gpu, &plan, dir)?;
     let head = report::Head::new(gpu.gpu_report(), plan.rounds, plan.radius, notes);
     report::write(dir, &head, &series)
+}
+
+/// 固定机位里有工厂方块，纯底座构建不带这项测速。
+#[cfg(not(feature = "factory"))]
+pub fn run(_dir: &Path, _args: &[OsString], _compat: bool) -> Result<(), String> {
+    Err("--gpu-bench 需要带工厂内容的构建".into())
 }

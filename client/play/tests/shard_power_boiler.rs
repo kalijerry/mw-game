@@ -4,16 +4,17 @@
 mod power_support;
 
 use mw_machine::wind::{wind_permille, WINDOW_MS};
-use mw_play::{Industry, VoxelGame};
-use power_support::{at, game, row};
+use mw_play::Industry;
+use mw_world::Registry;
+use power_support::{at, blocks, row};
 
 /// 水与蒸汽的流体编号（电力分片流体表）。
 const WATER: u32 = 1;
 const STEAM: u32 = 16;
 
-fn boiler_rig(g: &VoxelGame, fuel: &str, water: u32) -> Industry {
-    let mut ind = Industry::new(g.registry()).unwrap();
-    let (world, events) = row(g, &[(0, "base:boiler_small_t0")]);
+fn boiler_rig(reg: &Registry, fuel: &str, water: u32) -> Industry {
+    let mut ind = Industry::new(reg).unwrap();
+    let (world, events) = row(reg, &[(0, "base:boiler_small_t0")]);
     ind.apply(&world, &events);
     assert_eq!(ind.fluid_key(STEAM), Some("steam"));
     let item = ind.items().id(fuel).unwrap().0;
@@ -38,8 +39,8 @@ fn run(ind: &mut Industry, frames: u32, dt: f32) {
 
 #[test]
 fn boiler_turns_coal_and_water_into_steam() {
-    let g = game();
-    let mut ind = boiler_rig(&g, "coal", 2000);
+    let reg = blocks();
+    let mut ind = boiler_rig(&reg, "coal", 2000);
     run(&mut ind, 1700, 0.1);
     assert_eq!(
         steam(&ind),
@@ -54,16 +55,16 @@ fn boiler_turns_coal_and_water_into_steam() {
 
 #[test]
 fn boiler_without_water_makes_no_steam() {
-    let g = game();
-    let mut ind = boiler_rig(&g, "log", 100);
+    let reg = blocks();
+    let mut ind = boiler_rig(&reg, "log", 100);
     run(&mut ind, 300, 0.1);
     assert_eq!(steam(&ind), 0);
 }
 
 #[test]
 fn boiler_output_follows_game_time_not_frame_count() {
-    let g = game();
-    let (mut a, mut b) = (boiler_rig(&g, "log", 1000), boiler_rig(&g, "log", 1000));
+    let reg = blocks();
+    let (mut a, mut b) = (boiler_rig(&reg, "log", 1000), boiler_rig(&reg, "log", 1000));
     run(&mut a, 2400, 0.05);
     run(&mut b, 1, 120.0);
     assert_eq!(
@@ -91,9 +92,9 @@ fn hub_output(ind: &Industry) -> u64 {
 
 #[test]
 fn wind_hub_follows_wind_and_needs_open_sky() {
-    let g = game();
-    let mut ind = Industry::new(g.registry()).unwrap();
-    let (world, events) = row(&g, &[(0, "base:wind_hub")]);
+    let reg = blocks();
+    let mut ind = Industry::new(&reg).unwrap();
+    let (world, events) = row(&reg, &[(0, "base:wind_hub")]);
     ind.apply(&world, &events);
     let mut outs = std::collections::BTreeSet::new();
     for _ in 0..200 {
@@ -107,13 +108,13 @@ fn wind_hub_follows_wind_and_needs_open_sky() {
 #[test]
 fn roofed_wind_hub_gives_nothing() {
     use mw_world::{BlockRegistry, Chunk, ChunkPos, World, AIR};
-    let g = game();
-    let mut ind = Industry::new(g.registry()).unwrap();
+    let reg = blocks();
+    let mut ind = Industry::new(&reg).unwrap();
     let mut w = World::new();
     w.insert_chunk(ChunkPos::new(0, 0, 0), Chunk::filled(AIR));
     w.drain_events();
-    let hub = g.registry().lookup("base:wind_hub").unwrap();
-    let stone = g.registry().lookup("base:stone").unwrap();
+    let hub = reg.lookup("base:wind_hub").unwrap();
+    let stone = reg.lookup("base:stone").unwrap();
     w.set_block(at(0), hub);
     // 风机自己占到主格上面第四格，再往上才算顶盖。
     let hub_at = at(0);
@@ -140,9 +141,9 @@ fn tank_amount(ind: &Industry, out: bool) -> u32 {
 }
 
 fn rig(block: &str, fill: &[(usize, u32, u32)]) -> Industry {
-    let g = game();
-    let mut ind = Industry::new(g.registry()).unwrap();
-    let (world, events) = row(&g, &[(0, block)]);
+    let reg = blocks();
+    let mut ind = Industry::new(&reg).unwrap();
+    let (world, events) = row(&reg, &[(0, block)]);
     ind.apply(&world, &events);
     ind.with_machine(at(0), |m| {
         for &(tank, fluid, ml) in fill {
@@ -216,8 +217,8 @@ fn solar_still_makes_distilled_water_slowly() {
 
 #[test]
 fn small_boiler_warms_up_once_and_results_ignore_frame_rate() {
-    let g = game();
-    let (mut a, mut b) = (boiler_rig(&g, "log", 1000), boiler_rig(&g, "log", 1000));
+    let reg = blocks();
+    let (mut a, mut b) = (boiler_rig(&reg, "log", 1000), boiler_rig(&reg, "log", 1000));
     // 冷态：升温一百秒加烧木十八秒，一百一十八秒之前一滴汽也没有。
     run(&mut a, 1170, 0.1);
     run(&mut b, 1, 117.0);
@@ -238,15 +239,15 @@ fn small_boiler_warms_up_once_and_results_ignore_frame_rate() {
 #[test]
 fn small_boiler_warm_state_survives_a_save_round_trip() {
     use power_support::Mem;
-    let g = game();
-    let mut ind = boiler_rig(&g, "log", 1000);
+    let reg = blocks();
+    let mut ind = boiler_rig(&reg, "log", 1000);
     run(&mut ind, 1200, 0.1);
     assert_eq!(steam(&ind), 360);
     let mut store = Mem::default();
     assert!(ind.save_state(&mut store).is_empty());
-    let mut back = Industry::new(g.registry()).unwrap();
+    let mut back = Industry::new(&reg).unwrap();
     assert!(back.load_state(&mut store).is_empty());
-    let (world, events) = row(&g, &[(0, "base:boiler_small_t0")]);
+    let (world, events) = row(&reg, &[(0, "base:boiler_small_t0")]);
     back.apply(&world, &events);
     let log = back.items().id("log").unwrap().0;
     back.with_machine(at(0), |m| m.input.insert(log, 1))

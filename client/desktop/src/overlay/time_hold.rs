@@ -1,4 +1,5 @@
-//! F3+H 停住单机的游戏时间，F3+N 走一小步。只改每帧交给游戏的时长，规则不知道自己被停住。
+//! F3+H 停住单机的游戏时间，F3+N 走一小步。画面这边只改每帧交给游戏的时长；接着本地
+//! 宿主时，同样的操作再发 `/tick` 指令让服务端的世界也停住。
 
 /// 一步的长度，秒。
 const STEP: f32 = 0.05;
@@ -8,6 +9,10 @@ const STEP: f32 = 0.05;
 pub struct TimeHold {
     held: bool,
     steps: u32,
+    /// 世界由本机的宿主推进（每帧由外面告知）。
+    pub hosted: bool,
+    /// 还没发给服务端的指令。
+    lines: Vec<&'static str>,
 }
 
 impl TimeHold {
@@ -19,15 +24,32 @@ impl TimeHold {
     pub fn toggle(&mut self) {
         self.held = !self.held;
         self.steps = 0;
+        self.tell(if self.held {
+            "/tick freeze on"
+        } else {
+            "/tick freeze off"
+        });
     }
 
     /// 走一步；时间还在走时先停住。
     pub fn step(&mut self) {
         if self.held {
             self.steps += 1;
+            self.tell("/tick step");
         } else {
             self.toggle();
         }
+    }
+
+    fn tell(&mut self, line: &'static str) {
+        if self.hosted {
+            self.lines.push(line);
+        }
+    }
+
+    /// 取走要发给服务端的指令。
+    pub fn take_lines(&mut self) -> Vec<&'static str> {
+        std::mem::take(&mut self.lines)
     }
 
     /// 这一帧该给游戏多长时间。每帧至多走一步，连按几下就分几帧走完。
@@ -62,6 +84,22 @@ mod tests {
         assert_eq!(t.dt(0.016), 0.016);
         t.toggle();
         assert_eq!(t.dt(0.016), 0., "继续以后不补走旧的步数");
+    }
+
+    #[test]
+    fn a_hosted_world_is_told_the_same_things() {
+        let mut t = TimeHold::default();
+        t.toggle();
+        assert!(t.take_lines().is_empty(), "旧单机不发指令");
+        t.toggle();
+        t.hosted = true;
+        t.step();
+        t.step();
+        t.toggle();
+        assert_eq!(
+            t.take_lines(),
+            ["/tick freeze on", "/tick step", "/tick freeze off"]
+        );
     }
 
     /// 真的世界：停住时游戏时刻不变，走几步就前进几个 50 毫秒。

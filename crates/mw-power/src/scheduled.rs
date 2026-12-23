@@ -55,7 +55,7 @@ impl ScheduledFlow {
         loads: &[LoadReq],
         pool: &impl PageExecutor,
     ) -> Allocation {
-        if allocator.supports_scheduled_flow() && !loads.is_empty() && !grid.topology().directed {
+        if allocator.supports_scheduled_flow() && !grid.topology().directed {
             self.refresh(grid);
             if let Some(plan) = &mut self.tree {
                 if allocator.supports_ranked_trees() {
@@ -64,6 +64,10 @@ impl ScheduledFlow {
                         .solve(&input)
                         .unwrap_or_else(|| allocator.allocate(&input));
                 }
+            }
+            // 往下的几种都只管送电，没有申请时不必试。
+            if loads.is_empty() {
+                return allocator.allocate(&grid.allocation_input(loads));
             }
             if let Some(plan) = &mut self.islands {
                 if let Some(result) = plan.solve(grid, loads, pool) {

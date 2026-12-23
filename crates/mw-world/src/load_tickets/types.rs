@@ -7,7 +7,7 @@ use std::fmt;
 /// 存档域名称，供单机与服务端按维度保存和读取加载票。
 pub const LOAD_TICKETS_DOMAIN: &str = "load_tickets";
 /// 当前加载票存档格式版本号。
-pub const LOAD_TICKETS_VERSION: u32 = if mw_coord::WIDE { 2 } else { 1 };
+pub const LOAD_TICKETS_VERSION: u32 = 2;
 /// 每个世界默认允许的最大去重强制区块数。
 pub const DEFAULT_WORLD_TICKET_LIMIT: usize = 256;
 /// 服务端单名玩家默认允许的最大去重强制区块数。
@@ -75,9 +75,9 @@ impl LoadTicket {
     pub fn covers(&self, pos: ChunkPos) -> bool {
         let rh = i64::from(self.radius_h);
         let rv = i64::from(self.radius_v);
-        (i64::from(pos.x) - i64::from(self.center.x)).abs() <= rh
-            && (i64::from(pos.z) - i64::from(self.center.z)).abs() <= rh
-            && (i64::from(pos.y) - i64::from(self.center.y)).abs() <= rv
+        (pos.x - self.center.x).abs() <= rh
+            && (pos.z - self.center.z).abs() <= rh
+            && (pos.y - self.center.y).abs() <= rv
     }
 
     /// 判断在游戏时刻 `now_ms` 该票据是否已到期。

@@ -286,7 +286,7 @@ impl FactoryState {
             generator,
             recipes,
             choice,
-            valve: self.powerplants.valve_range(pos),
+            valve: crate::plant_reason::valve_range(&self.powerplants, pos),
             meter,
             outages,
             pumped,

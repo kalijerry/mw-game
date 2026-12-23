@@ -19,6 +19,7 @@ pub(crate) fn into_base_drop(d: mw_machine::Dropped) -> Dropped {
     Dropped {
         pos: d.pos,
         items: d.items,
+        data_items: Vec::new(),
         fluids: d.fluids,
     }
 }
@@ -87,9 +88,9 @@ impl ItemStore for ChestBridge {
 
 fn hub_identity(pos: BlockPos) -> usize {
     // 联柜器没有自己的存储，用坐标折成一个稳定的端点身份。
-    let h = (pos.x as i64).wrapping_mul(73_856_093)
-        ^ (pos.y as i64).wrapping_mul(19_349_663)
-        ^ (pos.z as i64).wrapping_mul(83_492_791);
+    let h = pos.x.wrapping_mul(73_856_093)
+        ^ pos.y.wrapping_mul(19_349_663)
+        ^ pos.z.wrapping_mul(83_492_791);
     h as usize | 1
 }
 

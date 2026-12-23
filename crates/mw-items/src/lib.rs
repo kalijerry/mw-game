@@ -11,9 +11,12 @@
 #![warn(missing_docs)]
 
 pub mod armor;
+pub mod bookmark;
+pub mod bookmark_preset;
 mod catalog;
 pub mod data;
 pub mod enchant;
+pub mod enchant_stats;
 pub mod expand;
 pub mod flow;
 pub mod food;
@@ -65,6 +68,14 @@ pub mod transfer;
 mod work_modules;
 
 pub use armor::{ArmorSlot, ArmorSpec, ArmorStats, ARMOR_KINDS, ARMOR_SLOTS, ARMOR_WEAR_KEY};
+pub use bookmark::{
+    BookmarkEntry, BookmarkError, BookmarkStore, GroupMode, PreferredRecipe, RecipeGroup,
+    BOOKMARK_STORE_VERSION, MAX_BATCH_MULTIPLIER, MAX_SEARCH_HISTORY, MIN_BATCH_MULTIPLIER,
+};
+pub use bookmark_preset::{
+    PresetError, PresetImportReport, RecipeGroupPreset, MAX_PRESET_BYTES, MAX_PRESET_ENTRIES,
+    PRESET_VERSION,
+};
 pub use catalog::Catalog;
 pub use data::{DataId, ItemData};
 pub use enchant::{PlayerProgress, ENCH_DATA_KEY};

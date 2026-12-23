@@ -105,8 +105,8 @@ fn try_step(
     let [dx, dz] = heading.dir();
     let at = |reach: i64| {
         [
-            i64::from(feet_mm[0]) + dx * reach / 1_000,
-            i64::from(feet_mm[2]) + dz * reach / 1_000,
+            feet_mm[0] + dx * reach / 1_000,
+            feet_mm[2] + dz * reach / 1_000,
         ]
         .map(|v| v as Coord)
     };

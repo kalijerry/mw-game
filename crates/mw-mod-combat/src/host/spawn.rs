@@ -137,7 +137,7 @@ impl CombatHost {
     /// `feet` 是否落在某个区域里：水平距离与高度差都不超过半径。
     fn is_quiet(&self, feet: [Coord; 3]) -> bool {
         self.quiet.iter().any(|&(c, r)| {
-            let d = [0, 1, 2].map(|i| i64::from(feet[i]) - i64::from(c[i]));
+            let d = [0, 1, 2].map(|i| feet[i] - c[i]);
             let r = i64::from(r);
             d[0].saturating_mul(d[0])
                 .saturating_add(d[2].saturating_mul(d[2]))

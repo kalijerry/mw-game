@@ -70,6 +70,19 @@ impl ItemRegistry {
             (new_wear > 0).then(|| new_wear.to_le_bytes().to_vec()),
         ))
     }
+
+    /// 对工具恢复 `amount` 点耐久（减少 `tool.wear`，下限为 `0`）。
+    pub fn repair_tool(&self, stack: ItemStack, amount: u32) -> ItemStack {
+        if amount == 0 || self.max_durability(stack).is_none() {
+            return stack;
+        }
+        let new_wear = self.tool_wear(stack).saturating_sub(amount);
+        self.with_entry(
+            stack,
+            TOOL_WEAR_KEY,
+            (new_wear > 0).then(|| new_wear.to_le_bytes().to_vec()),
+        )
+    }
 }
 
 #[cfg(test)]

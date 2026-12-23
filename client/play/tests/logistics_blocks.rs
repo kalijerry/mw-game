@@ -3,7 +3,7 @@
 
 use mw_content::logistics_blocks::register_logistics_blocks;
 use mw_machine::register_machine_blocks;
-use mw_play::{Conduits, Containers, Industry};
+use mw_play::{ChestStack, Chests, Conduits, Containers, Industry};
 use mw_world::{coord, BlockPos, BlockRegistry, Chunk, ChunkPos, Registry, World, AIR};
 
 struct Fx {
@@ -165,72 +165,56 @@ fn breaking_a_sealed_pipe_returns_cargo_to_the_source() {
     assert_eq!(src + fx.delivered(4), 8, "货物不丢");
 }
 
-mod in_game {
-    use mw_play::{ChestStack, VoxelGame};
-    use mw_player::FrameInput;
-    use mw_stream::StreamConfig;
-    use mw_world::coord;
-    use mw_world::Coord;
-    use mw_world::{BlockPos, BlockRegistry};
-
-    fn game() -> VoxelGame {
-        let cfg = StreamConfig {
-            radius_h: 2,
-            radius_v: 1,
-            threads: 2,
-            ..StreamConfig::default()
-        };
-        let mut g = VoxelGame::new(7, cfg).unwrap();
-        for _ in 0..300 {
-            g.frame(&FrameInput::default(), 0.016);
-            std::thread::sleep(std::time::Duration::from_millis(2));
-        }
-        g
+/// 按游戏默认装配出的方块表，逐个放下再拆掉。
+#[test]
+fn upgraded_chests_and_tanks_are_real_containers_with_their_sizes() {
+    let reg = mw_play::default_blocks().unwrap();
+    let (items, _) = mw_play::default_items().unwrap();
+    let mut chests = Chests::new(&reg, std::sync::Arc::new(items));
+    let mut cont = Containers::new(&reg, 64);
+    let mut world = World::new();
+    world.insert_chunk(ChunkPos::new(0, 0, 0), Chunk::filled(AIR));
+    world.drain_events();
+    let put = |world: &mut World, cont: &mut Containers, chests: &mut Chests, block| {
+        world.set_block(at(1), block);
+        let events = world.drain_events();
+        chests.on_events(world, &events);
+        cont.on_events(world, &events);
+    };
+    for (name, slots) in [
+        ("base:chest_t1", 36),
+        ("base:chest_t2", 54),
+        ("base:chest_t3", 72),
+    ] {
+        put(
+            &mut world,
+            &mut cont,
+            &mut chests,
+            reg.lookup(name).unwrap(),
+        );
+        let chest = chests
+            .chest_at(&world, at(1))
+            .unwrap_or_else(|| panic!("{name} 应是箱子"));
+        assert_eq!(chest.read().unwrap().slots().len(), slots, "{name} 的格数");
+        let stack = ChestStack::new(mw_items::ItemId(3), 40);
+        assert_eq!(chest.write().unwrap().give(stack), 40);
+        put(&mut world, &mut cont, &mut chests, AIR);
     }
-
-    fn spot(g: &VoxelGame, dx: i32) -> BlockPos {
-        let f = g.player().body.pos;
-        BlockPos::new(
-            f.x.floor() as Coord + coord(dx),
-            f.y.floor() as Coord + 3,
-            f.z.floor() as Coord,
-        )
-    }
-
-    #[test]
-    fn upgraded_chests_and_tanks_are_real_containers_with_their_sizes() {
-        let mut g = game();
-        for (name, slots) in [
-            ("base:chest_t1", 36),
-            ("base:chest_t2", 54),
-            ("base:chest_t3", 72),
-        ] {
-            let at = spot(&g, 2);
-            g.set_block(at, g.registry().lookup(name).unwrap());
-            let chest = g.chest_at(at).unwrap_or_else(|| panic!("{name} 应是箱子"));
-            assert_eq!(chest.read().unwrap().slots().len(), slots, "{name} 的格数");
-            assert_eq!(
-                chest
-                    .write()
-                    .unwrap()
-                    .give(ChestStack::new(mw_items::ItemId(3), 40)),
-                40
-            );
-            g.set_block(at, mw_world::AIR);
-            g.frame(&FrameInput::default(), 0.016);
-        }
-        for (name, ml) in [
-            ("base:tank_t1", 36_000),
-            ("base:tank_t2", 96_000),
-            ("base:mass_tank_t0", 256_000),
-            ("base:mass_tank_t7", 4_194_304_000),
-        ] {
-            let at = spot(&g, 3);
-            g.set_block(at, g.registry().lookup(name).unwrap());
-            let tank = g.tank_at(at).unwrap_or_else(|| panic!("{name} 应是储罐"));
-            assert_eq!(tank.read().unwrap().capacity(), ml, "{name} 的容量");
-            g.set_block(at, mw_world::AIR);
-            g.frame(&FrameInput::default(), 0.016);
-        }
+    for (name, ml) in [
+        ("base:tank_t1", 36_000),
+        ("base:tank_t2", 96_000),
+        ("base:mass_tank_t0", 256_000),
+        ("base:mass_tank_t7", 4_194_304_000),
+    ] {
+        put(
+            &mut world,
+            &mut cont,
+            &mut chests,
+            reg.lookup(name).unwrap(),
+        );
+        let tank = cont.tanks().tank_at(&world, at(1));
+        let tank = tank.unwrap_or_else(|| panic!("{name} 应是储罐"));
+        assert_eq!(tank.read().unwrap().capacity(), ml, "{name} 的容量");
+        put(&mut world, &mut cont, &mut chests, AIR);
     }
 }

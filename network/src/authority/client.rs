@@ -31,6 +31,7 @@ pub struct LiveClient {
     outbox: Outbox,
     scope: Mutex<DimScope>,
     pub(super) tables: crate::sync::KnownTables,
+    pub(super) local_tables: crate::sync::LocalTables,
 }
 
 impl LiveClient {

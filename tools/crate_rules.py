@@ -69,7 +69,7 @@ CRATES = {
     "mw-map": ("crates/mw-map", {"mw-coord"}),
     "mw-map-world": ("crates/mw-map-world", {"mw-coord", "mw-map", "mw-world"}),
     "mw-maptile": ("crates/mw-maptile", {"mw-coord", "mw-map"}),
-    "mw-migrate": ("crates/mw-migrate", {"mw-save"}),
+    "mw-migrate": ("crates/mw-migrate", {"mw-coord", "mw-save"}),
     "mw-motion": ("crates/mw-motion", set()),
     "mw-oredist": ("crates/mw-oredist", {"mw-fluidfield", "mw-worldgen", "serde", "serde_json"}),
     "mw-pathfind": ("crates/mw-pathfind", {"mw-coord"}),

@@ -6,7 +6,7 @@ const CONTACT_WIDE = 0.12; // 贴着镜头时，最多看画面高度的几成
 
 fn contact(to: vec3<f32>, v: vec3<f32>, n: vec3<f32>, ahead: f32, at: vec2<f32>) -> f32 {
     // 水中倒影用另一台相机再画一遍，不值得算这个。
-    if lens.planes.z != 0. { return 1.; }
+    if CONTACT_SLICES == 0 || lens.planes.z != 0. { return 1.; }
     let size = vec2<f32>(textureDimensions(depth_map));
     let unit = size.y / length(lens.down.xyz) / ahead; // 一格占多少像素
     let wide = min(CONTACT_REACH * unit, size.y * CONTACT_WIDE);

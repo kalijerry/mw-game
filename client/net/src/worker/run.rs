@@ -55,6 +55,7 @@ pub(crate) fn run(
             mode: w.cfg.mode,
             blocks: w.blocks.clone(),
             ops: w.scene_op.clone(),
+            source: w.source.clone(),
             wanted: req_rx,
             pose: pose_rx,
         }));

@@ -88,9 +88,9 @@ fn diffs(seed: i64, span: i32, cys: std::ops::Range<i32>) -> Vec<((i64, i64, i64
                     if was != id {
                         let o = pos.origin();
                         let at = (
-                            i64::from(o.x) + i64::from(lp.x),
-                            i64::from(o.y) + i64::from(lp.y),
-                            i64::from(o.z) + i64::from(lp.z),
+                            o.x + i64::from(lp.x),
+                            o.y + i64::from(lp.y),
+                            o.z + i64::from(lp.z),
                         );
                         out.push((at, was.0, id.0));
                     }

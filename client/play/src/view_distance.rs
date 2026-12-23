@@ -80,6 +80,11 @@ impl VoxelGame {
         self.dim.streamer.set_vertical(radius_v);
     }
 
+    /// 当前竖直加载半径（区块）。
+    pub fn vertical_view(&self) -> i32 {
+        self.dim.streamer.view_radii().1
+    }
+
     /// 蓬松树叶画到水平多少个区块以内，0 为关。
     pub fn set_bushy_leaves(&mut self, radius: i32) {
         self.dim.streamer.set_bushy(radius);
@@ -88,6 +93,11 @@ impl VoxelGame {
     /// 装饰草的三圈范围，见 [`mw_stream::cover_rings`]；全 0 为关。
     pub fn set_ground_cover(&mut self, rings: mw_stream::CoverRings) {
         self.dim.streamer.set_cover(rings);
+    }
+
+    /// 草丛之间的空地是否也铺矮草。
+    pub fn set_ground_carpet(&mut self, carpet: bool) {
+        self.dim.streamer.set_carpet(carpet);
     }
 
     /// 当前水平加载半径（区块）。

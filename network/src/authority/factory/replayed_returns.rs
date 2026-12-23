@@ -71,8 +71,7 @@ impl AuthorityState {
         let found = pending.iter().enumerate().skip(host.return_skip).find_map(
             |(index, (at, key, count))| {
                 let item = table_index(self, &ResKey::plain(key.clone()))?;
-                let [Some(x), Some(y), Some(z)] =
-                    at.map(|v| mw_world::from_i64(i64::from(v) * 1000 + 500))
+                let [Some(x), Some(y), Some(z)] = at.map(|v| mw_world::from_i64(v * 1000 + 500))
                 else {
                     return None;
                 };

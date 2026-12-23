@@ -10,6 +10,9 @@ pub struct Dropped {
     pub pos: BlockPos,
     /// 要落地的物品 `(ItemId, count)` 列表。
     pub items: Vec<(u32, u32)>,
+    /// 携带附加数据（如 `ench.v1`）的物品 `(ItemId, count, data_handle)` 列表；
+    /// `data_handle` 与 `mw-drops` 一致：`DataId(n)` 编码为 `n + 1`。
+    pub data_items: Vec<(u32, u32, u32)>,
     /// 无法放进背包、保留给流体处理方的流体 `(FluidId, ml)` 列表。
     pub fluids: Vec<(u32, u32)>,
 }
@@ -26,4 +29,31 @@ pub(crate) fn max_stack_or(items: &ItemRegistry, id: u32) -> u32 {
     } else {
         64
     }
+}
+
+/// 将 `Dropped` 中的普通物品与带 `ItemData` 物品全部无损落入 `DropsSystem`，仅返回未处理的流体。
+pub(crate) fn emit_dropped(
+    drops: &mut mw_mod_drops::DropsSystem,
+    items: &ItemRegistry,
+    dropped: Vec<Dropped>,
+) -> Vec<Dropped> {
+    let mut spilled = Vec::new();
+    for d in dropped {
+        let at = [d.pos.x, d.pos.y, d.pos.z];
+        for &(item, n) in &d.items {
+            drops.broken(at, item, n, max_stack_or(items, item));
+        }
+        for &(item, n, data) in &d.data_items {
+            drops.broken_with(at, item, data, n, max_stack_or(items, item));
+        }
+        if !d.fluids.is_empty() {
+            spilled.push(Dropped {
+                pos: d.pos,
+                items: Vec::new(),
+                data_items: Vec::new(),
+                fluids: d.fluids,
+            });
+        }
+    }
+    spilled
 }

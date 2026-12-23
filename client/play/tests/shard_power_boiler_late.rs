@@ -6,7 +6,7 @@ mod power_support;
 use mw_machine::{DAYLIGHT_MS, DAY_MS};
 use mw_play::Industry;
 use mw_world::{BlockRegistry, Chunk, ChunkPos, World, AIR};
-use power_support::{at, game, row};
+use power_support::{at, blocks, row};
 
 const STEAM: u32 = 16;
 
@@ -24,13 +24,13 @@ fn tank_amount(ind: &Industry, out: bool) -> u32 {
 
 #[test]
 fn water_pump_t0_requires_adjacent_water_surface() {
-    let g = game();
-    let mut ind = Industry::new(g.registry()).unwrap();
+    let reg = blocks();
+    let mut ind = Industry::new(&reg).unwrap();
     let mut w = World::new();
     w.insert_chunk(ChunkPos::new(0, 0, 0), Chunk::filled(AIR));
     w.drain_events();
-    let pump = g.registry().lookup("base:water_pump_t0").unwrap();
-    let water = g.registry().lookup("base:water").unwrap();
+    let pump = reg.lookup("base:water_pump_t0").unwrap();
+    let water = reg.lookup("base:water").unwrap();
     let pos = at(0);
     w.set_block(pos, pump);
     let ev = w.drain_events();
@@ -63,9 +63,9 @@ fn water_pump_t0_requires_adjacent_water_surface() {
 
 #[test]
 fn solar_still_t0_works_only_during_daytime() {
-    let g = game();
-    let mut ind = Industry::new(g.registry()).unwrap();
-    let (world, events) = row(&g, &[(0, "base:solar_still_t0")]);
+    let reg = blocks();
+    let mut ind = Industry::new(&reg).unwrap();
+    let (world, events) = row(&reg, &[(0, "base:solar_still_t0")]);
     ind.apply(&world, &events);
     let distilled = fluid_id(&ind, "distilled_water");
 
@@ -100,9 +100,9 @@ fn solar_still_t0_works_only_during_daytime() {
 
 #[test]
 fn relief_valve_signal_controls_venting() {
-    let g = game();
-    let mut ind = Industry::new(g.registry()).unwrap();
-    let (world, events) = row(&g, &[(0, "base:steam_relief_valve_t0")]);
+    let reg = blocks();
+    let mut ind = Industry::new(&reg).unwrap();
+    let (world, events) = row(&reg, &[(0, "base:steam_relief_valve_t0")]);
     ind.apply(&world, &events);
     ind.with_machine(at(0), |m| {
         m.tanks_in[0].write().unwrap().fill(STEAM, 3000).unwrap();
@@ -133,9 +133,9 @@ fn relief_valve_signal_controls_venting() {
 
 #[test]
 fn small_boiler_cools_down_after_fuel_stops() {
-    let g = game();
-    let mut ind = Industry::new(g.registry()).unwrap();
-    let (world, events) = row(&g, &[(0, "base:boiler_small_t0")]);
+    let reg = blocks();
+    let mut ind = Industry::new(&reg).unwrap();
+    let (world, events) = row(&reg, &[(0, "base:boiler_small_t0")]);
     ind.apply(&world, &events);
     let water = fluid_id(&ind, "water");
     let log = ind.items().id("log").unwrap().0;

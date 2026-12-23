@@ -120,6 +120,7 @@ impl Play {
         }
         if let Some(chunks) = trial.vertical_view() {
             self.game.set_vertical_view(chunks);
+            self.sync_host_range(self.game.view_distance());
             // 雾按水平视距算，塔顶离得远会融进天色；只把雾推远，水平加载范围不变。
             crate::voxel_view::fit_fog(&mut self.gpu, chunks);
         }

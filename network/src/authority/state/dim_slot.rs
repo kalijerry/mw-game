@@ -51,6 +51,8 @@ pub(in crate::authority) struct DimSlot {
     pub(super) forced_sim_chunks: super::sim_range::ForcedSim,
     /// 该维度的工厂线：机器按坐标属于所在维度，各维度有自己的工厂状态与域修订。
     pub(super) factory: Option<crate::authority::factory::FactoryHost>,
+    /// 空维度延迟装配工厂线的参数，首次挂载区块或重放日志时才真正开厂。
+    pub(super) factory_lazy: Option<super::dim_build::LazyFactory>,
 }
 
 impl DimSlot {
@@ -96,6 +98,7 @@ impl DimSlot {
             drop_sim_gate: mw_mod_drops::SimGate::new(),
             forced_sim_chunks,
             factory,
+            factory_lazy: None,
         }
     }
 }
@@ -126,6 +129,7 @@ impl AuthorityState {
         swap(&mut self.drop_sim_gate, &mut slot.drop_sim_gate);
         swap(&mut self.forced_sim_chunks, &mut slot.forced_sim_chunks);
         swap(&mut self.factory, &mut slot.factory);
+        swap(&mut self.factory_lazy, &mut slot.factory_lazy);
     }
 
     /// 容器差量对应的日志部分；额外维度的域名带 `@维度标识`。

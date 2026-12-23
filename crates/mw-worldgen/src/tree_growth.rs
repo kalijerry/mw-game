@@ -41,13 +41,7 @@ pub fn planted_cells_varied(
     species: Species,
 ) -> (Vec<[Coord; 3]>, Vec<[Coord; 3]>) {
     let s = mixed_seed(seed, salt);
-    let h = hash3(
-        s,
-        PURPOSE_TREE_SHAPE,
-        i64::from(x),
-        i64::from(y),
-        i64::from(z),
-    );
+    let h = hash3(s, PURPOSE_TREE_SHAPE, x, y, z);
     let shape = pick_shape(species, h);
     let (min, count) = shape.trunk();
     let trunk = (min + below(h.rotate_left(19), count) as i64) as Coord;
@@ -67,13 +61,7 @@ pub fn planted_cells_varied(
                 let bz = z + dz as Coord;
                 let is_outer_corner = r >= 2 && dy != max_dy && dx * dx + dz * dz > r * r;
                 if is_outer_corner {
-                    let ph = hash3(
-                        s,
-                        PURPOSE_TREE_PRUNE,
-                        i64::from(bx),
-                        i64::from(by),
-                        i64::from(bz),
-                    );
+                    let ph = hash3(s, PURPOSE_TREE_PRUNE, bx, by, bz);
                     if below(ph, 100) < CORNER_PRUNE_PERCENT {
                         continue;
                     }

@@ -1,7 +1,9 @@
 //! 载具查询的字节格式，全部小端。长度先于分配核对，多余的字节一律拒绝。
+mod falls;
 use super::forms::{count, end, flag, level, option, put_pose, read_level, read_pose};
 use super::telemetry::{put_telemetry, read_telemetry};
 use anyhow::{anyhow, ensure, Result};
+pub(crate) use falls::MAX_SPACE_FALLS;
 use mw_fleet::{
     Gauge, Heading, RiderView, VehicleAsk, VehicleBlocks, VehicleFrame, VehicleView, MOST,
 };
@@ -116,6 +118,7 @@ pub(super) fn encode_frame(f: &VehicleFrame) -> Vec<u8> {
             w.u32(v.to_bits());
         }
     }
+    falls::encode_space_falls(&mut w, &f.space_falls);
     w.finish()
 }
 
@@ -144,6 +147,7 @@ fn read_frame(bytes: &[u8]) -> Result<VehicleFrame, String> {
     for _ in 0..count(&mut r, MAX_RIDERS)? {
         f.riders.push(read_rider(&mut r)?);
     }
+    f.space_falls = falls::read_space_falls(&mut r)?;
     end(&r)?;
     Ok(f)
 }

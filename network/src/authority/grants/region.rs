@@ -3,6 +3,10 @@ use super::*;
 use mw_coord::{coord, Coord};
 use std::sync::{Arc, RwLock};
 
+mod reach;
+use reach::Reach;
+pub use reach::{DEFAULT_SIM_DISTANCE, DEFAULT_VIEW, MAX_VIEW};
+
 #[derive(Clone, Debug)]
 pub(super) struct Rule {
     start: ChunkPos,
@@ -11,28 +15,10 @@ pub(super) struct Rule {
     deny: bool,
 }
 
-/// 服务端开放给每名玩家的区块范围：水平与上下半径，单位区块。
-#[derive(Clone, Copy, Debug)]
-struct ViewRadius([u8; 2]);
-
-impl Default for ViewRadius {
-    fn default() -> Self {
-        Self(DEFAULT_VIEW)
-    }
-}
-
-/// 默认开放范围，盖得住客户端默认视距 12。
-pub const DEFAULT_VIEW: [u8; 2] = [12, 6];
-/// 默认模拟距离上限（区块），不大于服务端水平视距。
-pub const DEFAULT_SIM_DISTANCE: u8 = 8;
-/// 开服者能设到的最大范围。
-pub const MAX_VIEW: [u8; 2] = [24, 8];
-
 #[derive(Clone, Debug, Default)]
 pub(super) struct Regions {
-    view: ViewRadius,
-    /// 服务端显式配置的模拟距离上限；`None` 时取 `min(view[0], DEFAULT_SIM_DISTANCE)`。
-    sim_cap: Option<u8>,
+    /// 各份克隆共用一份，本机单人世界玩到一半也能改。
+    reach: Arc<RwLock<Reach>>,
     pub(super) rules: BTreeMap<PlayerId, Vec<Rule>>,
     pub(super) centers: Arc<RwLock<BTreeMap<PlayerId, Window>>>,
 }
@@ -43,14 +29,16 @@ pub(super) struct Regions {
 pub(super) struct Window {
     pub(super) center: Option<ChunkPos>,
     revision: u64,
+    radius: [u8; 2],
     axes: [BTreeMap<Coord, u64>; 3],
 }
 impl Window {
     fn update(&mut self, next: Option<ChunkPos>, [h, v]: [u8; 2]) {
-        if self.center == next {
+        if self.center == next && self.radius == [h, v] {
             return;
         }
         self.center = next;
+        self.radius = [h, v];
         self.revision = self.revision.saturating_add(1);
         let Some(c) = next else {
             self.axes = Default::default();
@@ -91,14 +79,10 @@ impl Rule {
 }
 
 /// 区域坐标三根轴各自的绝对值上限（区块），都留出生成器采样邻域及完整区块的余量。
-/// 垂直方向按 32 位毫米坐标算；64 位坐标时水平方向放到世界边界。
+/// 垂直方向按 32 位毫米坐标算；水平方向放到世界边界。
 fn bound() -> [Coord; 3] {
     let tall = coord(i32::MAX / (1000 * mw_world::CHUNK_SIZE) - 2);
-    let wide = if mw_world::WIDE {
-        (mw_world::HORIZONTAL_LIMIT / i64::from(mw_world::CHUNK_SIZE) - 2) as Coord
-    } else {
-        tall
-    };
+    let wide = mw_world::HORIZONTAL_LIMIT / i64::from(mw_world::CHUNK_SIZE) - 2;
     [wide, tall, wide]
 }
 
@@ -179,35 +163,6 @@ impl AuthorityGrants {
         allow
     }
 
-    /// 设开放范围（水平、上下半径，区块），超出 [`MAX_VIEW`] 的按上限算。开服前设。
-    pub fn set_view_radius(&mut self, [h, v]: [u8; 2]) {
-        let h = h.clamp(1, MAX_VIEW[0]);
-        self.regions.view = ViewRadius([h, v.clamp(1, MAX_VIEW[1])]);
-        if let Some(cap) = self.regions.sim_cap.as_mut() {
-            *cap = (*cap).clamp(1, h);
-        }
-    }
-
-    /// 设模拟距离上限（水平半径，区块），自动收敛到 `1..=view_radius[0]`。
-    pub fn set_sim_distance(&mut self, radius_h: u8) {
-        let view_h = self.regions.view.0[0];
-        self.regions.sim_cap = Some(radius_h.clamp(1, view_h));
-    }
-
-    /// 当前模拟距离上限（水平半径，区块），恒不大于 `view_radius[0]`。
-    pub fn sim_distance(&self) -> u8 {
-        let view_h = self.regions.view.0[0];
-        self.regions
-            .sim_cap
-            .unwrap_or_else(|| view_h.min(DEFAULT_SIM_DISTANCE))
-            .clamp(1, view_h)
-    }
-
-    /// 当前开放范围。进服回复会告诉客户端，客户端只要范围内的区块。
-    pub fn view_radius(&self) -> [u8; 2] {
-        self.regions.view.0
-    }
-
     /// 记住的位置按规则可达时，先把视距中心挪过去，落点核对才看得到那里。
     pub(in crate::authority) fn approach(&self, player: PlayerId, feet: [f64; 3]) -> bool {
         let chunk = feet.map(|f| (f.floor() as Coord).div_euclid(coord(mw_world::CHUNK_SIZE)));
@@ -229,17 +184,19 @@ impl AuthorityGrants {
             return self.clear_position(player);
         }
         let [x, y, z] = feet.map(|f| (f.floor() as Coord).div_euclid(coord(mw_world::CHUNK_SIZE)));
+        let view = self.view_radius();
         if let Ok(mut map) = self.regions.centers.write() {
             map.entry(player)
                 .or_default()
-                .update(Some(ChunkPos::new(x, y, z)), self.regions.view.0);
+                .update(Some(ChunkPos::new(x, y, z)), view);
         }
     }
     /// 离场或租约失效后移除区域视距。
     pub fn clear_position(&self, player: PlayerId) {
+        let view = self.view_radius();
         if let Ok(mut map) = self.regions.centers.write() {
             if let Some(w) = map.get_mut(&player) {
-                w.update(None, self.regions.view.0);
+                w.update(None, view);
             }
         }
     }

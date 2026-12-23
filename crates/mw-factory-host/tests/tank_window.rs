@@ -111,3 +111,21 @@ fn the_window_round_trips_and_rejects_damaged_bytes() {
     };
     assert!(TankWindow::decode(&over.encode()).is_err());
 }
+
+#[test]
+fn pouring_never_mixes_two_fluids() {
+    let (reg, mut world, mut state) = site();
+    let (from, to) = (at(1), at(3));
+    for pos in [from, to] {
+        world.set_block(pos, reg.lookup("base:tank").unwrap());
+    }
+    for (pos, fluid, ml) in [(from, 1, 5_000), (to, 2, 3_000)] {
+        let tank = state.tanks.tank_at(&world, pos).unwrap();
+        assert_eq!(tank.write().unwrap().fill(fluid, ml), Ok(ml));
+    }
+    state.tanks.pour(from, to, 4_000);
+    for (pos, held) in [(from, (1, 5_000)), (to, (2, 3_000))] {
+        let tank = state.tanks.tank_at(&world, pos).unwrap();
+        assert_eq!(tank.read().unwrap().contents(), Some(held));
+    }
+}

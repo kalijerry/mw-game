@@ -126,14 +126,21 @@ impl ChunkMesher for Checking {
     }
 }
 
-const DETAILS: [MeshDetail; 2] = [
+const DETAILS: [MeshDetail; 3] = [
     MeshDetail {
         bushy_leaves: false,
         cover: 0,
+        carpet: false,
     },
     MeshDetail {
         bushy_leaves: true,
         cover: 3,
+        carpet: false,
+    },
+    MeshDetail {
+        bushy_leaves: false,
+        cover: 2,
+        carpet: true,
     },
 ];
 
@@ -166,7 +173,7 @@ fn random_worlds_mesh_exactly_like_the_cell_by_cell_reference() {
         let cells: Vec<BlockPos> = (0..600)
             .map(|i| BlockPos::new(i % 10 + 10, i / 10 % 6, i / 60 + 3))
             .collect();
-        models.set(1, &cells);
+        models.set(BlockPos::new(1, 0, 0), &cells);
         ModelMesher::new(Arc::new(Checking), models).mesh_detail(&w, &r, HOME, DETAILS[1]);
         let m = GreedyMesher.mesh(&w, &r, HOME).opaque;
         flipped += m.indices.chunks(6).filter(|i| i[0] % 4 == 1).count();

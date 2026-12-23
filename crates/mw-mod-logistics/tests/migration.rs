@@ -9,21 +9,16 @@ use mw_machine::register_machine_blocks;
 use mw_mod_logistics::site::{Conduits, Containers};
 use mw_mod_logistics::{LogisticsModule, LogisticsSnapshot, LOGISTICS_ID};
 use mw_runtime::{MemoryStore, ModuleSet, RawCmd, StateStore, World as RtWorld, WorldConfig};
-use mw_world::{
-    put_pos, BlockPos, BlockRegistry, Chunk, ChunkPos, Coord, Registry, World, AIR, WIDE,
-};
+use mw_world::{put_pos, BlockPos, BlockRegistry, Chunk, ChunkPos, Coord, Registry, World, AIR};
 
 fn u32s(vals: &[u32]) -> Vec<u8> {
     vals.iter().flat_map(|v| v.to_le_bytes()).collect()
 }
 
-/// 一格的位置。32 位坐标下就是三个小端整数；换成 64 位后写法随坐标统一格式走。
+/// 一格的位置。写法随坐标统一格式走。
 fn at(x: Coord, y: Coord, z: Coord) -> Vec<u8> {
     let mut b = Vec::new();
     put_pos(&mut b, BlockPos::new(x, y, z));
-    if !WIDE {
-        assert_eq!(b, [x, y, z].map(|v| v.to_le_bytes()).concat());
-    }
     b
 }
 

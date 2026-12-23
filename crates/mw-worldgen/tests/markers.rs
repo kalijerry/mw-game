@@ -39,10 +39,7 @@ fn markers_sit_on_matching_fields_only() {
     let seed = 5;
     let (vents, springs) = scan(seed, 20);
     let map = LatticeFields::new(seed);
-    let fluid = |p: &BlockPos| {
-        map.field_at(i64::from(p.x), i64::from(p.z))
-            .map(|f| f.fluid)
-    };
+    let fluid = |p: &BlockPos| map.field_at(p.x, p.z).map(|f| f.fluid);
     assert!(vents
         .iter()
         .all(|p| fluid(p).as_deref() == Some("light_gas")));

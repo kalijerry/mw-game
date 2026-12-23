@@ -15,6 +15,8 @@ pub mod ops;
 mod ops_disenchant;
 pub mod resonance;
 pub mod rng;
+pub mod runtime;
+pub mod runtime_effects;
 pub mod synergy;
 pub mod types;
 
@@ -38,6 +40,16 @@ pub use resonance::{
     SCAN_CELL_COUNT, SCAN_DY_MAX, SCAN_DY_MIN, SCAN_RADIUS_XZ,
 };
 pub use rng::{fnv1a64, generate_preview, PreviewSeed, RouteKind, RouteOffer, SplitMix64};
+pub use runtime::{
+    ArmorRuntimeState, TempBlockEntry, TempBlockTracker, ToolRuntimeState, GREED_EXHAUST_COST,
+    MOLTEN_FREE_WEAR_INTERVAL, OVERHEAT_DURATION_MS, OVERHEAT_GAP_MS, OVERHEAT_SPEED_PERMILLE,
+    OVERHEAT_STREAK_LIMIT, TEMP_BLOCK_TTL_MS, THORN_COOLDOWN_MS, THORN_SHOCK_DAMAGE_PERMILLE,
+    THORN_SHOCK_RADIUS, WIND_GLIDE_FALL_CAP_MM_S, WIND_GLIDE_SAFE_FALL_BONUS,
+};
+pub use runtime_effects::{
+    apply_feather_drop_damage, apply_magma_damage, area_work_offsets,
+    effective_mine_speed_permille, stride_offsets, thorn_shock_pulse_damage, vein_chain_bfs,
+};
 pub use synergy::{
     active_synergies, active_synergies_across, has_synergy, SynergyDef, SynergyId, SYNERGIES,
 };
