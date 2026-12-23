@@ -127,12 +127,13 @@ impl VoxelGame {
             saving: None,
             player_slot: Default::default(),
             manual_autosave: false,
+            dwell: mw_world::DwellTracker::new(0),
             profile,
             #[cfg(feature = "factory")]
             industry_pool: None,
             workers,
             generator: mw_worldgen::versioning::GeneratorPin::default(),
-            admin: Admin::new(0, spawn),
+            admin: Admin::new(0, spawn.into()),
             life: Life::new(),
             env,
             times: Default::default(),
@@ -188,6 +189,12 @@ impl VoxelGame {
 #[cfg(test)]
 mod tests;
 
+#[cfg(all(test, feature = "factory"))]
+mod arrow_tests;
+#[cfg(all(test, feature = "factory"))]
+mod cover_tests;
+#[cfg(test)]
+mod far_tests;
 #[cfg(test)]
 mod inv_tests;
 #[cfg(test)]
@@ -198,5 +205,7 @@ mod pick_tests;
 mod respawn_tests;
 #[cfg(test)]
 mod rest_tests;
+#[cfg(test)]
+mod sculpt_tests;
 #[cfg(test)]
 mod uses_tests;

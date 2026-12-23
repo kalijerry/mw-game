@@ -50,7 +50,7 @@ impl Renderer {
             return Ok(());
         }
         let passes = &self.pipelines.layouts;
-        self.stage.set_samples(&s.device, samples, passes);
+        self.stage.set_samples(&s.device, samples, passes)?;
         if let Some(v) = &mut self.voxel {
             v.set_output(&s.device, self.stage.base_output(self.stage.mode()))?;
         }
@@ -108,10 +108,10 @@ impl Renderer {
         self.stage.guides()
     }
 
-    /// 选了厂商算法却改用通用算法的原因。
+    /// 所选超分算法无法启用，改用其他算法的原因。
     pub fn upscale_refused(&self) -> Option<&str> {
         let early = self.screen.upscalers.refused.as_deref();
-        early.or_else(|| self.stage.refused())
+        self.stage.refused().or(early)
     }
 
     /// 当前呈现模式名；离屏渲染没有。

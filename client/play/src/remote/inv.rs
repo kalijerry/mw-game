@@ -30,6 +30,8 @@ pub enum RemoteCmd {
         /// 工作犬编号。
         actor_id: u64,
     },
+    /// 用手持物照料牲畜（挤奶、剪毛或喂食），结果由服务端告知。
+    TendAnimal { actor_id: u64 },
     /// 背包槽位操作。
     Inv {
         /// 0 点选、1 拖放、2 快速移动、3 选中快捷栏。
@@ -276,7 +278,7 @@ impl VoxelGame {
 
     /// 玩家附近、近期没有请求过的掉落堆。同一堆在冷却内不重复发，服务端按先后决定归属。
     pub fn remote_pickups(&mut self, dt_ms: u32) -> Vec<RemoteCmd> {
-        let center = self.player.body.pos + glam::Vec3::new(0., 0.9, 0.);
+        let center = (self.player.body.pos + glam::DVec3::new(0., 0.9, 0.)).as_vec3();
         let (Some(life), Some(edits)) = (&self.remote_life, &mut self.remote_edits) else {
             return Vec::new();
         };

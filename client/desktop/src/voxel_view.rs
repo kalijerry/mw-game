@@ -52,10 +52,10 @@ pub fn fit_fog(gpu: &mut Renderer, radius_chunks: i32) {
 
 /// 把一帧的网格交给渲染器。返回附着空间有没有送来新网格。
 pub fn upload(gpu: &mut Renderer, game: &mut mw_play::VoxelGame, out: &mut FrameOutput) -> bool {
-    gpu.follow(out.camera.eye.into());
+    gpu.follow(out.camera.eye);
     crate::voxel_grid::update(gpu, game, out);
     let sight = gpu.voxels().map_or(0., |(v, _)| v.fog[1]);
-    let spaces = game.space_draws(out.camera.eye, sight);
+    let spaces = game.space_draws(out.camera.eye.as_vec3(), sight);
     let news = spaces.frames.iter().any(|s| !s.meshes.is_empty());
     if let Some((voxels, device)) = gpu.voxels() {
         for key in out.removed.drain(..) {
@@ -278,8 +278,9 @@ pub fn set_environment(gpu: &mut Renderer, env: &mw_world::environment::Environm
     }
 }
 
-/// 大型设备的光束、池水蓝光和白汽交给渲染器，`dt` 是离上一帧的秒数。每帧调用。
+/// 大型设备的光束、池水蓝光、白汽和监控屏交给渲染器，`dt` 是离上一帧的秒数。每帧调用。
 pub fn set_spectacles(gpu: &mut Renderer, game: &mw_play::VoxelGame, dt: f32) {
+    gpu.set_monitors(game.monitors());
     if let Some((voxels, _)) = gpu.voxels() {
         let (beams, plumes) = game.spectacles();
         voxels.set_energy(&beams);

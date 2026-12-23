@@ -6,7 +6,7 @@
 
 use crate::game::VoxelGame;
 use crate::survival::{Mode, Survival};
-use glam::Vec3;
+use glam::DVec3;
 use mw_player::{FrameInput, StepReport};
 use mw_vitals::{fall_damage, DamageSource, Hit, Surroundings};
 use mw_world::{BlockAccess, BlockPos, BlockRegistry};
@@ -15,20 +15,24 @@ use mw_world::{BlockAccess, BlockPos, BlockRegistry};
 pub(crate) const VOID_Y: f32 = -32.0;
 
 /// 床铺绑定和读档校验共用同一个脚底位置。
-pub(crate) fn bed_feet(pos: BlockPos) -> Vec3 {
-    Vec3::new(pos.x as f32 + 0.5, pos.y as f32 + 1.0, pos.z as f32 + 0.5)
+pub(crate) fn bed_feet(pos: BlockPos) -> DVec3 {
+    DVec3::new(
+        f64::from(pos.x) + 0.5,
+        f64::from(pos.y) + 1.0,
+        f64::from(pos.z) + 0.5,
+    )
 }
 
 /// 一次死亡。
 #[derive(Clone, Debug, PartialEq)]
 pub struct Death {
-    pub at: Vec3,
+    pub at: DVec3,
     pub source: DamageSource,
     /// 遗物箱所在格；没放成（比如区块没加载）时为空，物品仍在背包里。
     pub relic: Option<BlockPos>,
 }
 
-/// 给界面画血条、氧气条用的快照。
+/// 给界面画血条、氧气条与护甲条用的快照。
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub struct VitalsView {
     pub health: u32,
@@ -37,13 +41,19 @@ pub struct VitalsView {
     pub max_air_ms: u32,
     pub burning: bool,
     pub dead: bool,
+    /// 当前总护甲值。
+    pub armor: u32,
+    /// 当前总护甲韧性。
+    pub armor_toughness: u32,
+    /// 当前总击退抗性（千分比，0..=1000）。
+    pub knockback_resistance_permille: u16,
 }
 
 pub(crate) struct Life {
     /// 体征与饮食域状态，本机玩家的唯一写者。
     pub dom: crate::life_run::LifeDomains,
     /// 玩家自己设的重生点；没有就回出生点。
-    pub respawn: Option<Vec3>,
+    pub respawn: Option<DVec3>,
     /// 绑定的床铺方块坐标；重生时校验是否仍为 `base:bed`。
     pub respawn_bed: Option<BlockPos>,
     /// 个人重生点所在维度；旧存档没有记录，恒为主维度。
@@ -59,6 +69,10 @@ pub(crate) struct Life {
     pub(crate) pending: Option<DamageSource>,
     /// 当前装备/仪式加成后的憋气上限（毫秒）。
     pub(crate) max_air_ms: u32,
+    /// 当前穿戴护甲汇总属性。
+    pub(crate) armor: mw_items::ArmorStats,
+    /// 待结算的护甲耐久损耗（原始命中伤害点数）。
+    pub(crate) pending_armor_wear: Vec<u32>,
     /// 戴着谐盾护符时的护盾。
     #[cfg(feature = "factory")]
     pub(crate) shield: Option<mw_packs::ShieldCharm>,
@@ -79,6 +93,8 @@ impl Life {
             pending_activity: mw_mod_diet::Activity::default(),
             pending: None,
             max_air_ms: 15_000,
+            armor: mw_items::ArmorStats::default(),
+            pending_armor_wear: Vec::new(),
             #[cfg(feature = "factory")]
             shield: None,
             #[cfg(feature = "factory")]
@@ -99,6 +115,9 @@ impl VoxelGame {
             max_air_ms: self.life.max_air_ms.max(cfg.max_air_ms),
             burning: rec.snap.burning_ms > 0,
             dead: rec.is_dead() || self.remote_dead(),
+            armor: self.life.armor.defense,
+            armor_toughness: self.life.armor.toughness,
+            knockback_resistance_permille: self.life.armor.knockback_resistance_permille,
         }
     }
 
@@ -187,7 +206,7 @@ impl VoxelGame {
     fn surroundings(&self) -> Surroundings {
         let b = &self.player.body;
         let world = self.dim.streamer.world();
-        let kind = |p: Vec3| {
+        let kind = |p: DVec3| {
             let at = BlockPos::new(p.x.floor() as i32, p.y.floor() as i32, p.z.floor() as i32);
             let id = world.block(at);
             let class = id.and_then(|id| self.registry.fluid_class(id));
@@ -198,14 +217,14 @@ impl VoxelGame {
                 def.is_some_and(|d| d.solid && d.opaque),
             )
         };
-        let (lava, water, _) = kind(b.pos + Vec3::Y * 0.4);
-        let (_, head_water, head_solid) = kind(b.pos + Vec3::Y * b.eye_height);
+        let (lava, water, _) = kind(b.pos + DVec3::Y * 0.4);
+        let (_, head_water, head_solid) = kind(b.pos + DVec3::Y * f64::from(b.eye_height));
         Surroundings {
             in_lava: lava,
             in_water: water,
             head_in_water: head_water,
             head_in_solid: head_solid,
-            below_void: b.pos.y < VOID_Y,
+            below_void: b.pos.y < f64::from(VOID_Y),
             // 自然回复是否允许、是否快回与是否饥饿扣血由饮食域决定，`run_life` 会覆盖这里的值。
             regen: true,
             fast_regen: false,

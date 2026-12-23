@@ -65,11 +65,14 @@ impl App {
             if pacer.hidden() {
                 due = pacer.tick_due(Instant::now());
                 flow = ControlFlow::WaitUntil(pacer.next_tick());
-            } else if pacer.background() {
-                flow = ControlFlow::WaitUntil(Instant::now() + Duration::from_millis(100));
+            } else if pacer.background() || crate::agent::active() {
+                flow = ControlFlow::WaitUntil(Instant::now() + Duration::from_millis(50));
             }
         }
         events.set_control_flow(flow);
+        if crate::agent::active() {
+            self.pump_agent(events);
+        }
         if let (true, Some(Scene::Play(play))) = (due, &mut self.scene) {
             if let Err(e) = play.background_tick(events) {
                 self.fail(events, e);
@@ -127,6 +130,7 @@ impl Play {
         self.immediate = true;
         let (mut out, ..) = self.update_frame(&input, dt)?;
         self.forward_remote_edit();
+        self.forward_remote_claims();
         crate::voxel_view::upload(&mut self.gpu, &mut self.game, &mut out);
         self.on_life(&out, dt);
         self.holding = out.holding.clone();

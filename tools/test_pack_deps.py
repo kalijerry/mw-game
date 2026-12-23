@@ -8,7 +8,7 @@ ROOT = Path(__file__).resolve().parent.parent
 # Allowed imports between pack tool modules: a layered graph with no cycles, so a
 # module can be rewritten or reassigned without touching its neighbors.
 ALLOWED = {
-    "pack_handdrawn": {"pack_extra", "pack_machines", "pack_machines_heavy"}, "pack_palette": set(), "pack_break": {"pack_palette"}, "pack_fishing": set(), "pack_campfire": {"pack_palette"}, "pack_casting": {"pack_palette"}, "pack_canvas": set(), "pack_font": set(), "pack_compose": set(),
+    "pack_handdrawn": {"pack_extra", "pack_machines", "pack_machines_heavy"}, "pack_palette": set(), "pack_plant_units": {"pack_palette", "pack_canvas"}, "pack_break": {"pack_palette"}, "pack_fishing": set(), "pack_campfire": {"pack_palette"}, "pack_casting": {"pack_palette"}, "pack_canvas": set(), "pack_font": set(), "pack_compose": set(),
     "pack_iso": {"pack_palette"}, "pack_templates": {"pack_palette"}, "pack_gui": {"pack_palette", "pack_canvas"},
     "pack_terrain": {"pack_palette"}, "pack_terrain_hd": {"pack_palette", "pack_terrain", "pack_decor"},  "pack_frontier_hd": {"pack_palette", "pack_terrain_hd", "pack_frontier"}, "pack_specialty": {"pack_palette", "pack_plants", "pack_frontier"}, "pack_site_hd": {"pack_palette", "pack_terrain_hd", "pack_strata", "pack_ruins"}, "pack_world_hd": {"pack_palette", "pack_terrain_hd", "pack_world"}, "pack_plants": {"pack_palette", "pack_canvas"}, "pack_vault_native": {"pack_palette", "pack_surface", "pack_terrain_hd", "pack_vault", "pack_vault_ae"}, "pack_vault_ae": {"pack_palette", "pack_surface"}, "pack_icons_native": {"pack_palette", "pack_canvas", "pack_icon_kit"}, "pack_machines": {"pack_palette", "pack_surface"},
     "pack_icon_kit": {"pack_palette", "pack_canvas"},
@@ -35,6 +35,7 @@ ALLOWED = {
     "pack_tech_looks": {"pack_canvas", "pack_glyphs", "pack_palette", "pack_surface", "pack_tubes"},
     "pack_tech_blocks": {"pack_groves", "pack_palette", "pack_plant_rules", "pack_tech_rules", "pack_tech_looks"},
     "pack_wild_plants": {"pack_palette", "pack_plants", "pack_groves", "pack_masonry"},
+    "pack_glass": {"pack_groves", "pack_iso", "pack_palette"},
     "pack_building_blocks": {"pack_lantern", "pack_palette", "pack_masonry", "pack_terrain"}, "pack_groves": {"pack_palette", "pack_masonry", "pack_terrain"},
     "pack_fluid_fields": {"pack_palette"},
     "pack_hand_tools": {"pack_palette"},
@@ -43,6 +44,7 @@ ALLOWED = {
     "pack_villager": {"pack_palette", "pack_canvas"},
     "pack_lantern": {"pack_palette", "pack_fixture_blocks"},
     "pack_items": {
+        "pack_glass",
         "pack_villager",
         "pack_lantern",
         "pack_fishing",
@@ -79,7 +81,7 @@ ALLOWED = {
     "pack_parts": set(), "pack_tags": {"pack_palette", "pack_canvas", "pack_tag_icons"},
     "pack_tag_icons": {"pack_palette", "pack_canvas"},
     "pack_decor": {"pack_palette"}, "pack_strata": {"pack_palette", "pack_terrain"}, "pack_decor_blocks": set(),
-    "pack_plant_parts": {"pack_palette", "pack_canvas", "pack_machines"}, "pack_plant_plate": {"pack_palette", "pack_canvas"}, "pack_factory_shell": {"pack_canvas"},
+    "pack_plant_parts": {"pack_plant_units", "pack_palette", "pack_canvas", "pack_machines"}, "pack_plant_plate": {"pack_palette", "pack_canvas"}, "pack_factory_shell": {"pack_canvas"},
     "pack_farm_blocks": {"pack_fixture_blocks", "pack_palette", "pack_plants"}, "pack_small_models": {"pack_canvas"}, "pack_signal_blocks": {"pack_canvas"},
     "pack_shell_blocks": {
         "pack_factory_shell",
@@ -207,7 +209,7 @@ ALLOWED = {
     "pack_modern": {"pack_palette"}, "gen_modern_pack": {"pack_petals", "pack_surfaces", "pack_modern", "pack_foliage", "pack_palette"},
 }
 for user in ("pack_manifest", "gen_default_pack"):
-    ALLOWED[user] |= {"pack_charge", "pack_farm_blocks"}
+    ALLOWED[user] |= {"pack_charge", "pack_farm_blocks", "pack_glass"}
 
 
 class BoundaryTests(unittest.TestCase):

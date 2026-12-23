@@ -1,7 +1,9 @@
 //! 光影档位、渲染比例与超分。
 //!
-//! 光影档位：开局按设置或启动参数选，游戏里改设置当场换。启用不了时临时用低一档
-//! （最高、高、低、标准）并提示；保存的档位不改，下次启动照原样再试。
+//! 光影档位：开局按设置或启动参数选，游戏里改设置当场换。启用不了时退回低一档
+//! （最高、高、低、标准）并提示；若非启动参数临时指定，则同步写回设置以免下次启动重复失败。
+
+mod status;
 
 use super::Play;
 use crate::voxel_view as view;
@@ -13,6 +15,8 @@ use mw_ui::settings::{self, Settings, ShaderTier};
 /// 所以要记住设置本身的值，改别的选项时才不会把它换掉。
 pub(super) struct Shaders {
     setting: ShaderTier,
+    /// 本次开局是否由命令行参数（`--low`/`--high`/`--top`）临时指定光影档位。
+    forced: bool,
     /// 开局时想用的档位没能启用，实际用的是这一档，还没告诉玩家。
     settled: Option<ShaderTier>,
     /// 最高档在多少像素的窗口下确认过显存够用。
@@ -20,7 +24,7 @@ pub(super) struct Shaders {
     /// 已经提示过超分用不了，重新打开超分前不再提示。
     warned: bool,
     /// 已经提示过所选的超分方式用不了。
-    refusal_shown: bool,
+    refusal_shown: Option<UpscaleMethod>,
     /// 这次运行里超分用不了，“自动”比例不再降，否则只剩发糊的普通放大。
     unavailable: bool,
     /// “自动”渲染比例的判断。
@@ -85,6 +89,7 @@ fn named(tier: Tier) -> ShaderTier {
 /// 设置里的超分方式对应渲染器的哪种算法。
 pub(super) fn method(settings: &Settings) -> UpscaleMethod {
     match settings.upscale.method() {
+        settings::UpscaleMethod::Ai => UpscaleMethod::Ai,
         settings::UpscaleMethod::General => UpscaleMethod::General,
         settings::UpscaleMethod::Own => UpscaleMethod::Own,
         settings::UpscaleMethod::XessSr => UpscaleMethod::XessSr,
@@ -134,32 +139,63 @@ impl Shaders {
         let settled = (got != asked).then(|| named(got));
         Ok(Self {
             setting,
+            forced: forced != Tier::Baseline,
             settled,
             roomy: 0,
             auto: Default::default(),
             warned: false,
-            refusal_shown: false,
+            refusal_shown: None,
             unavailable: false,
         })
+    }
+
+    /// 同步设置里的光影档位。返回 `(回退后的档位, 是否应写回 settings.json)`。
+    fn sync_tier(
+        &mut self,
+        settings: &mut Settings,
+        switch: impl FnOnce(ShaderTier) -> ShaderTier,
+    ) -> (Option<ShaderTier>, bool) {
+        if let Some(got) = self.settled.take() {
+            if !self.forced {
+                settings.shaders = got;
+                self.setting = got;
+                return (Some(got), true);
+            }
+            return (Some(got), false);
+        }
+        let want = settings.shaders;
+        if want != self.setting {
+            self.forced = false;
+            let got = switch(want);
+            if got != want {
+                settings.shaders = got;
+                self.setting = got;
+                return (Some(got), true);
+            }
+            self.setting = want;
+        }
+        (None, false)
     }
 }
 
 impl Play {
-    /// 设置里的光影改了就当场换，世界不重新加载。
+    /// 设置里的光影改了就当场换，世界不重新加载。启用失败时同步写回可用档位。
     pub(super) fn apply_shaders(&mut self) {
-        let want = self.vui.ui.ui.settings.shaders;
-        let mut settled = self.shaders.settled.take();
-        if want != self.shaders.setting {
-            settled = Some(settle(&mut self.gpu, want, Renderer::room_for_top))
-                .filter(|got| *got != want);
-            self.shaders.setting = want;
+        let gpu = &mut self.gpu;
+        let (settled, persist) = self
+            .shaders
+            .sync_tier(&mut self.vui.ui.ui.settings, |want| {
+                settle(gpu, want, Renderer::room_for_top)
+            });
+        if persist {
+            self.save_settings_now();
         }
         if let Some(got) = settled {
             self.tell_fallback(got);
         }
     }
 
-    /// 想用的档位没能启用，告诉玩家暂时用的是 `got`。保存的设置不动。
+    /// 想用的档位没能启用，告诉玩家改用的是 `got`。
     fn tell_fallback(&mut self, got: ShaderTier) {
         self.set_notice(mw_ui::i18n::tr(match got {
             ShaderTier::High => "desk.shaders.top_failed",
@@ -184,6 +220,11 @@ impl Play {
             report(&e);
             let got = settle(&mut self.gpu, ShaderTier::High, Renderer::room_for_top);
             if self.shaders.setting == ShaderTier::Top {
+                if !self.shaders.forced {
+                    self.vui.ui.ui.settings.shaders = got;
+                    self.shaders.setting = got;
+                    self.save_settings_now();
+                }
                 self.tell_fallback(got);
             }
             return;
@@ -227,66 +268,10 @@ impl Play {
         self.gpu.set_quality(Quality {
             scale: f32::from(u.scale()) / 100.,
             temporal,
-            sharpness: u.sharpness,
+            sharpness: u.sharpness(),
             method: method(&self.vui.ui.ui.settings),
         });
         self.apply_generation();
-    }
-
-    /// 每帧看一眼超分有没有启用失败。只在玩家自己打开时提示，且只提示一次；
-    /// 设置保留，换台电脑或驱动后仍可用。
-    pub(super) fn watch_quality(&mut self) {
-        let settings = &self.vui.ui.ui.settings;
-        let asked = settings.upscale.temporal == Some(true);
-        let automatic = settings.upscale.scale.is_none();
-        if automatic && !self.shaders.unavailable && self.gpu.render_size().1.is_some() {
-            self.shaders.unavailable = true;
-            self.apply_quality();
-            return;
-        }
-        // 玩家自己选了比例时的耗时说明不了原生分辨率有多慢。
-        let slow = |ms| automatic && self.shaders.auto.observe(ms);
-        if self.gpu.gpu_ms().is_some_and(slow) {
-            self.apply_quality();
-            return;
-        }
-        let vendor = method(settings) == UpscaleMethod::XessSr;
-        if vendor && !self.shaders.refusal_shown && self.gpu.upscale_refused().is_some() {
-            self.shaders.refusal_shown = true;
-            self.set_notice(mw_ui::i18n::tr("desk.upscale.xess_unavailable"));
-        }
-        if !asked || self.shaders.warned || self.gpu.render_size().1.is_none() {
-            return;
-        }
-        self.shaders.warned = true;
-        self.set_notice(mw_ui::i18n::tr("desk.upscale.unavailable"));
-    }
-
-    /// F3 里的一行：场景实际绘制的尺寸，以及超分是否真的在用。
-    pub(super) fn resolution_line(&self) -> String {
-        let ([w, h], problem) = self.gpu.render_size();
-        let used = self.gpu.upscale_method();
-        let state = if used == Some(UpscaleMethod::XessSr) {
-            "xess"
-        } else if used == Some(UpscaleMethod::Own) {
-            "own"
-        } else if self.gpu.upscaling() {
-            "on"
-        } else if problem.is_some() {
-            "failed"
-        } else if self.vui.ui.ui.settings.upscale.temporal() {
-            "waiting"
-        } else {
-            "off"
-        };
-        mw_ui::i18n::tr_args(
-            "desk.hud.dbg_scene",
-            &[
-                ("w", &w.to_string()),
-                ("h", &h.to_string()),
-                ("up", &mw_ui::i18n::tr(&format!("desk.hud.upscale.{state}"))),
-            ],
-        )
     }
 }
 

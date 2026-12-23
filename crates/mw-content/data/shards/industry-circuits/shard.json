@@ -485,6 +485,9 @@
   {"id": "base:plant_control", "kind": "block", "fields": {"role": "rig_control"}},
   {"id": "base:plant_power", "kind": "block", "fields": {"role": "rig_power"}},
   {"id": "base:plant_loader", "kind": "block", "fields": {"role": "rig_loader"}},
+  {"id": "base:plant_furnace", "kind": "block", "fields": {"role": "rig_furnace"}},
+  {"id": "base:plant_cooler", "kind": "block", "fields": {"role": "rig_cooler"}},
+  {"id": "base:plant_pump", "kind": "block", "fields": {"role": "rig_pump"}},
   {
    "id": "base:steel_coke_oven_t3",
    "kind": "block",
@@ -859,6 +862,15 @@
     "tier": 5,
     "fields": {
       "role": "hall_device",
+      "makes": "base:wet_coil"
+    }
+  },
+  {
+    "id": "base:battery_dryer_t5",
+    "kind": "block",
+    "tier": 5,
+    "fields": {
+      "role": "hall_device",
       "makes": "base:electrode_coil"
     }
   },
@@ -952,6 +964,13 @@
     }
   },
   {
+    "id": "base:wet_coil",
+    "kind": "item",
+    "fields": {
+      "role": "component"
+    }
+  },
+  {
     "id": "base:pressed_coil",
     "kind": "item",
     "fields": {
@@ -1001,6 +1020,18 @@
   {"id": "base:body_frame", "kind": "item", "fields": {"role": "component"}},
   {"id": "base:body_wet", "kind": "item", "fields": {"role": "component"}},
   {"id": "base:body_painted", "kind": "item", "fields": {"role": "component"}},
+  {"id": "base:plant_terminal_ship", "kind": "block", "fields": {"role": "terminal", "hall": "ship"}},
+  {"id": "base:ship_cutter_t4", "kind": "block", "tier": 4, "fields": {"role": "hall_device", "makes": "base:hull_plate"}},
+  {"id": "base:ship_welder_t4", "kind": "block", "tier": 4, "fields": {"role": "hall_device", "makes": "base:hull_block"}},
+  {"id": "base:ship_sprayer_t4", "kind": "block", "tier": 4, "fields": {"role": "hall_device", "makes": "base:hull_painted"}},
+  {"id": "base:ship_screw_t4", "kind": "block", "tier": 4, "fields": {"role": "hall_device", "makes": "base:vehicle_propeller"}},
+  {"id": "base:ship_rudder_t4", "kind": "block", "tier": 4, "fields": {"role": "hall_device", "makes": "base:vehicle_fin"}},
+  {"id": "base:ship_dock_t4", "kind": "block", "tier": 4, "fields": {"role": "hall_device", "makes": "base:hull_joined"}},
+  {"id": "base:ship_outfit_t4", "kind": "block", "tier": 4, "fields": {"role": "hall_device", "makes": "base:vehicle_kit_boat"}},
+  {"id": "base:hull_plate", "kind": "item", "fields": {"role": "component"}},
+  {"id": "base:hull_block", "kind": "item", "fields": {"role": "component"}},
+  {"id": "base:hull_painted", "kind": "item", "fields": {"role": "component"}},
+  {"id": "base:hull_joined", "kind": "item", "fields": {"role": "component"}},
   {"id": "base:furnace_burden", "kind": "item", "fields": {"role": "component"}},
   {"id": "base:hot_slab", "kind": "item", "fields": {"role": "component"}},
   {"id": "base:plant_terminal_alum", "kind": "block", "fields": {"role": "terminal", "hall": "alum"}},
@@ -1015,6 +1046,23 @@
   {"id": "base:alum_liquor", "kind": "item", "fields": {"role": "component"}},
   {"id": "base:alum_hydroxide", "kind": "item", "fields": {"role": "component"}},
   {"id": "base:alumina", "kind": "item", "fields": {"role": "component"}},
+  {"id": "base:plant_terminal_glass", "kind": "block", "fields": {"role": "terminal", "hall": "glass"}},
+  {"id": "base:glass_soda_kiln_t3", "kind": "block", "tier": 3, "fields": {"role": "hall_device", "makes": "base:soda_ash"}},
+  {"id": "base:glass_pot_kiln_t3", "kind": "block", "tier": 3, "fields": {"role": "hall_device", "makes": "base:glass"}},
+  {"id": "base:glass_batcher_t4", "kind": "block", "tier": 4, "fields": {"role": "hall_device", "makes": "base:glass_batch"}},
+  {"id": "base:glass_melter_t4", "kind": "block", "tier": 4, "fields": {"role": "hall_device", "makes": "base:glass_gob"}},
+  {"id": "base:glass_float_bath_t4", "kind": "block", "tier": 4, "fields": {"role": "hall_device", "makes": "base:glass_ribbon"}},
+  {"id": "base:glass_lehr_t4", "kind": "block", "tier": 4, "fields": {"role": "hall_device", "makes": "base:glass_sheet"}},
+  {"id": "base:glass_cutter_t4", "kind": "block", "tier": 4, "fields": {"role": "hall_device", "makes": "base:glass_blank"}},
+  {"id": "base:glass_temperer_t4", "kind": "block", "tier": 4, "fields": {"role": "hall_device", "makes": "base:glass"}},
+  {"id": "base:glass_polisher_t4", "kind": "block", "tier": 4, "fields": {"role": "hall_device", "makes": "base:substrate_glass"}},
+  {"id": "base:soda_ash", "kind": "item", "fields": {"role": "component"}},
+  {"id": "base:glass_batch", "kind": "item", "fields": {"role": "component"}},
+  {"id": "base:glass_gob", "kind": "item", "fields": {"role": "component"}},
+  {"id": "base:glass_ribbon", "kind": "item", "fields": {"role": "component"}},
+  {"id": "base:glass_sheet", "kind": "item", "fields": {"role": "component"}},
+  {"id": "base:glass_blank", "kind": "item", "fields": {"role": "component"}},
+  {"id": "base:substrate_glass", "kind": "item", "fields": {"role": "component"}},
   {"id": "base:plant_terminal_pcb", "kind": "block", "fields": {"role": "terminal", "hall": "pcb"}},
   {"id": "base:pcb_foil_mill_t4", "kind": "block", "tier": 4, "fields": {"role": "hall_device", "makes": "base:copper_foil"}},
   {"id": "base:pcb_press_t4", "kind": "block", "tier": 4, "fields": {"role": "hall_device", "makes": "base:pcb_laminate"}},

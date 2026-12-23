@@ -3,7 +3,7 @@
 use crate::actor_host::ActorHost;
 use crate::dropped::Dropped;
 use crate::survival::{Bindings, Mode};
-use glam::Vec3;
+use glam::DVec3;
 use mw_items::{ItemRegistry, ItemStack, PlayerInv};
 use mw_vitals::DamageSource;
 use mw_world::environment::{EnvironmentView, WeatherRegistry};
@@ -84,8 +84,8 @@ pub struct PackContext<'a> {
     pub env: &'a EnvironmentView,
     /// 与当前环境共用的天气表，供长区间追赶时查询自然天气。
     pub weather: &'a WeatherRegistry,
-    pub player_pos: Vec3,
-    pub player_eye: Vec3,
+    pub player_pos: DVec3,
+    pub player_eye: DVec3,
     /// 当前帧玩家是否处于疾跑状态，供近战击退加成使用。
     pub player_sprinting: bool,
     pub seed: i64,
@@ -93,16 +93,19 @@ pub struct PackContext<'a> {
     /// 本次派发结束后广播给全部玩法包的事件。
     pub events: &'a mut Vec<PackEvent>,
     /// 地形域修订与待发记录；玩法包通过 [`Self::commit_block`] 等入口写格子。
+    #[cfg_attr(not(feature = "factory"), allow(dead_code))]
     pub(crate) terrain: &'a mut mw_mod_terrain::TerrainState,
 }
 
 impl PackContext<'_> {
     /// 经地形域提交单格方块写入并推进所在区块修订；未加载或被宿主拒绝时返回 `false`。
+    #[cfg_attr(not(feature = "factory"), allow(dead_code))]
     pub(crate) fn commit_block(&mut self, pos: BlockPos, block: BlockId) -> bool {
         !self.commit_blocks(&[(pos, block)]).is_empty()
     }
 
     /// 经地形域成批提交方块写入，每个被触及的区块修订只加一。
+    #[cfg_attr(not(feature = "factory"), allow(dead_code))]
     pub(crate) fn commit_blocks(&mut self, sets: &[(BlockPos, BlockId)]) -> Vec<[i32; 3]> {
         crate::actions::commit_terrain_checked(
             self.world,

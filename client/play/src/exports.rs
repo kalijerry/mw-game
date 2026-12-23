@@ -36,6 +36,7 @@ pub use crate::fx_events::FxEvent;
 pub use crate::game::{FrameOutput, LoadingReadiness, OpenRequest, OpenStage, VoxelGame};
 pub use crate::hunger::{level_key, level_of, HungerView, EAT_MS};
 pub use crate::life::{Death, VitalsView};
+pub use crate::load_tickets::LOCAL_TICKET_OWNER;
 pub use crate::look_extra::{LookLine, LookProvider, LookTarget};
 pub use crate::look_info::LookInfo;
 pub use crate::models::conduit_group;
@@ -48,7 +49,7 @@ pub use crate::registry_setup::{build_physics_with, default_items, physics_regis
 pub use crate::remote::{decode_server_inventory, RemoteClick, RemoteCmd, Tell};
 pub use crate::remote_life::{RemoteActor, RemoteDrop};
 pub use crate::saving_meta::SaveNotice;
-pub use crate::sculpt::{SculptBrushRequest, SculptRequest};
+pub use crate::sculpt::{RemoteSculpt, SculptBrushRequest, SculptRequest};
 pub use crate::spaces::{
     Craft, Dash, DashHint, DeckPose, RemoteDecks, RingPlan, RingReadout, RingSpinMode,
     SpaceBlockAction, SpaceBlockCue, Stance,
@@ -62,6 +63,7 @@ pub use mw_mod_containers::Access as LockWindow;
 #[cfg(feature = "husbandry")]
 pub use mw_mod_husbandry::{HusbandrySnapshot, APIARY_SITES_ID, INDUSTRIAL_BLOCK, WOOD_BLOCK};
 pub use mw_runtime::profile::{SimMode, WorldProfile};
+pub use mw_runtime::Residency;
 pub use mw_runtime::{
     MissingPackPolicy, PackPlan, PackRequirements, RequiredPack, RequirementMismatch, SavedPacks,
     SemVer, SimPool, ThreadBudget, ThreadMode, ENGINE_VERSION, SAVED_PACKS_RECORD_KEY,
@@ -69,6 +71,10 @@ pub use mw_runtime::{
 pub use mw_space_walk::Footing;
 pub use mw_vitals::DamageSource;
 pub use mw_world::environment::{EnvironmentView, TimeOfDay, WeatherRegistry};
+pub use mw_world::{
+    LoadTicket, TicketBudget, TicketError, TicketSource, DEFAULT_PLAYER_TICKET_LIMIT,
+    DEFAULT_SPAWN_LOAD_RADIUS, DEFAULT_TICKET_VERTICAL_RADIUS, DEFAULT_WORLD_TICKET_LIMIT,
+};
 pub use mw_worldgen::seed_from_text;
 pub use mw_worldgen::vista::{View as VistaView, Vista};
 pub use mw_worldgen::FLAT_PRESET;

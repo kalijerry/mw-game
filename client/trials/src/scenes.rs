@@ -1,8 +1,8 @@
 //! 超平坦地面上的场景。坐标以出生点为原点，`-z` 是北，也就是进场时面朝的方向。
 
-mod halls;
+mod plants;
 mod voyage;
-pub(crate) use halls::{alum, battery, car, pcb};
+pub(crate) use plants::*;
 pub(crate) use voyage::voyage;
 
 use glam::Vec3;
@@ -186,32 +186,6 @@ pub(crate) fn nuclear(game: &mut VoxelGame) -> Result<(), String> {
     let gate = BlockPos::new(x, y + 6, z);
     mw_showcase::ctx::revive(game);
     goto(game, gate)?;
-    settle(game, 5);
-    Ok(())
-}
-
-/// 展示世界的炼化厂房，备好料正在出塑料。进场飞在两排设备之间的走道上。
-pub(crate) fn refinery(game: &mut VoxelGame) -> Result<(), String> {
-    let mut halls = mw_showcase::running_hall::ALL.iter();
-    let sample = halls.find(|s| s.id == "refinery-hall");
-    let sample = sample.ok_or("没有炼化厂房样板")?;
-    let report = sample.build(game)?;
-    if report.failed() {
-        return Err(report.lines.join("\n"));
-    }
-    let aisle = sample.origin.offset([3, 6, 11]);
-    mw_showcase::ctx::revive(game);
-    goto(game, aisle)?;
-    settle(game, 5);
-    Ok(())
-}
-
-/// 整座汽车厂区：五栋车间互相供料，正在出整车。进场站在停车场北边的路上，面朝总装车间的玻璃南墙。
-pub(crate) fn car_campus(game: &mut VoxelGame) -> Result<(), String> {
-    mw_showcase::campus::raise(game, "car")?;
-    mw_showcase::ctx::revive(game);
-    goto(game, at(-10, 1, 50))?;
-    game.teleport(Vec3::new(-9.5, GROUND as f32 + 1.05, 50.5));
     settle(game, 5);
     Ok(())
 }

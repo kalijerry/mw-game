@@ -23,7 +23,7 @@ impl ChunkStreamer {
     /// 立即撤销地形、网格及在途结果。下一帧通知渲染器移除。
     pub fn revoke(&mut self, pos: ChunkPos) {
         let mut out = StreamUpdate::default();
-        self.unload(&[pos], &mut out);
+        self.unload_with(&[pos], false, &mut out);
         self.lighting.remove(&pos);
         self.revoked.extend(out.removed);
     }
@@ -61,14 +61,7 @@ impl ChunkStreamer {
 
     /// 位于加载范围内。`slack` 为卸载滞后量，加载范围本身为 0。
     pub(super) fn within(&self, p: ChunkPos, slack: i32) -> bool {
-        let (dx, dz) = (
-            i64::from(p.x - self.center.x),
-            i64::from(p.z - self.center.z),
-        );
-        let rh = i64::from(self.cfg.radius_h + slack);
-        let near = dx * dx + dz * dz <= rh * rh
-            && (p.y - self.center.y).abs() <= self.cfg.radius_v + slack;
-        near || self.watched(p, slack)
+        self.within_view(p, slack) || self.watched(p, slack) || self.is_ticketed(p)
     }
 
     pub(super) fn desired(&self, p: ChunkPos) -> bool {
@@ -126,6 +119,7 @@ impl ChunkStreamer {
             let pos = ChunkPos::new(center.x + dx, center.y + dy, center.z + dz);
             self.request_chunk(pos);
         }
+        self.request_ticketed();
     }
 
     /// 派发一个区块的生成任务；已加载或在生成中的跳过。
@@ -134,6 +128,12 @@ impl ChunkStreamer {
             return;
         }
         self.metrics.on_requested(pos);
+        if !self.source.deferred() {
+            if let Some(chunk) = self.clean_cache.take(pos) {
+                self.arrived.push_back((pos, chunk));
+                return;
+            }
+        }
         let (source, tx, ns) = (
             Arc::clone(&self.source),
             self.tx.clone(),

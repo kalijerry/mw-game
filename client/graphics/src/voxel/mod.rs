@@ -32,6 +32,7 @@ mod init;
 mod lamp_maps;
 pub mod layers;
 mod mirror;
+pub(crate) mod monitor;
 mod motion;
 pub(crate) mod overdraw;
 pub mod pack;
@@ -84,8 +85,7 @@ use indirect::{indirect_buffer, IndirectBuffers};
 use mw_scene::voxel::sky::SkyState;
 use pack::ShaderPack;
 use wgpu::*;
-
-/// Initial capacity hint for the growable chunk origins buffer (no longer truncates draws).
+/// Initial capacity of the growable chunk origins buffer.
 pub const INITIAL_DRAWN_CAP: usize = 4096;
 /// One chunk origin (xyz + pad) per draw in the origins storage buffer.
 const ORIGIN_BYTES: u64 = 16;
@@ -138,6 +138,7 @@ pub struct VoxelRenderer {
     water: water::Wet,
     /// 冰和玻璃的贴图，画面里有时才建。
     clear: Option<clear::Clear>,
+    clear_failed: bool,
     origins: GrowBuffer,
     origin_layout: BindGroupLayout,
     /// 近处、远处两张阴影图各自的投射体。

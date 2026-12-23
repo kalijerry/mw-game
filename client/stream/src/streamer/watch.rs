@@ -105,16 +105,30 @@ impl ChunkStreamer {
         }
         let slack = self.loader.hysteresis;
         let mut list = self.loader.plan_unload(&self.world, self.center_block());
-        list.retain(|p| !self.watched(*p, slack));
+        list.retain(|p| !self.watched(*p, slack) && !self.is_ticketed(*p));
         list
     }
 
     pub(super) fn unload(&mut self, list: &[ChunkPos], out: &mut StreamUpdate) {
+        self.unload_with(list, true, out);
+    }
+
+    pub(super) fn unload_with(
+        &mut self,
+        list: &[ChunkPos],
+        cache_clean: bool,
+        out: &mut StreamUpdate,
+    ) {
         for &pos in list {
             let modified = self.world.is_modified(pos);
             if let Some(chunk) = self.world.remove_chunk(pos) {
                 if modified {
+                    self.clean_cache.remove(pos);
                     out.evicted.push((pos, chunk));
+                } else if cache_clean && !self.source.deferred() {
+                    self.clean_cache.insert(pos, chunk);
+                } else {
+                    self.clean_cache.remove(pos);
                 }
             }
             self.latest.remove(&pos);

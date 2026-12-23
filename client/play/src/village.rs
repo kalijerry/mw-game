@@ -146,7 +146,8 @@ impl VoxelGame {
                 let d = [0, 2].map(|i| home[i] as f32 + 0.5 - r.pose.pos_mm[i] as f32 / 1000.0);
                 let far = d[0].hypot(d[1]);
                 let speed = VILLAGER_SPEC.speed_mm_s as f32;
-                let vel = [(d[0] / far * speed) as i32, 0, (d[1] / far * speed) as i32];
+                let vy = r.pose.vel_mm_s[1];
+                let vel = [(d[0] / far * speed) as i32, vy, (d[1] / far * speed) as i32];
                 let yaw = d[0].atan2(d[1]).to_degrees().rem_euclid(360.0);
                 (far > ROAM && r.pose.vel_mm_s != vel).then_some((
                     r.id,
@@ -238,7 +239,12 @@ impl VoxelGame {
                     left -= n;
                     if let Some(over) = s.inv.give(s.items, ItemStack::new(item, n)) {
                         let p = self.player.body.pos;
-                        self.drop_item([p.x, p.y + 0.5, p.z], over, max, 0.5);
+                        self.drop_item(
+                            (p + glam::DVec3::Y * 0.5).as_vec3().to_array(),
+                            over,
+                            max,
+                            0.5,
+                        );
                     }
                 }
             }

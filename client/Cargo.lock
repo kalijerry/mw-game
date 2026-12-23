@@ -1722,6 +1722,24 @@ dependencies = [
 ]
 
 [[package]]
+name = "mw-agent"
+version = "0.2.0"
+dependencies = [
+ "glam 0.29.3",
+ "mw-chat",
+ "mw-items",
+ "mw-play",
+ "mw-player",
+ "mw-scene",
+ "mw-stream",
+ "mw-telemetry",
+ "mw-trials",
+ "mw-world",
+ "mw-worldgen",
+ "serde_json",
+]
+
+[[package]]
 name = "mw-android"
 version = "0.2.0"
 dependencies = [
@@ -1759,6 +1777,22 @@ dependencies = [
 [[package]]
 name = "mw-behavior"
 version = "0.2.0"
+dependencies = [
+ "mw-physics",
+]
+
+[[package]]
+name = "mw-blastfx"
+version = "0.2.0"
+dependencies = [
+ "bytemuck",
+ "egui",
+ "glam 0.29.3",
+ "mw-graphics",
+ "mw-scene",
+ "png",
+ "wgpu",
+]
 
 [[package]]
 name = "mw-camera"
@@ -1801,6 +1835,7 @@ dependencies = [
 name = "mw-combat"
 version = "0.2.0"
 dependencies = [
+ "mw-physics",
  "serde",
  "serde_json",
 ]
@@ -1923,6 +1958,7 @@ dependencies = [
  "glam 0.29.3",
  "mw-audio",
  "mw-audio-out",
+ "mw-blastfx",
  "mw-chat",
  "mw-command",
  "mw-console-gateway",
@@ -1989,6 +2025,10 @@ dependencies = [
  "serde",
  "serde_json",
 ]
+
+[[package]]
+name = "mw-enchant"
+version = "0.2.0"
 
 [[package]]
 name = "mw-enclosure"
@@ -2195,6 +2235,7 @@ dependencies = [
 name = "mw-items"
 version = "0.2.0"
 dependencies = [
+ "mw-enchant",
  "mw-gear",
  "mw-payload",
  "serde",
@@ -2535,6 +2576,7 @@ dependencies = [
  "mw-content",
  "mw-items",
  "mw-machine",
+ "mw-plant-parts",
  "mw-power",
  "mw-power-opt",
  "mw-runtime",
@@ -2687,6 +2729,7 @@ dependencies = [
  "mw-network",
  "mw-play",
  "mw-player",
+ "mw-runtime",
  "mw-save",
  "mw-scene",
  "mw-session",
@@ -2757,6 +2800,7 @@ dependencies = [
  "mw-save",
  "mw-sculpt",
  "mw-session",
+ "mw-sites",
  "mw-space",
  "mw-space-store",
  "mw-space-walk",
@@ -2942,6 +2986,7 @@ dependencies = [
  "mw-save",
  "mw-scene",
  "mw-sculpt",
+ "mw-sites",
  "mw-space",
  "mw-space-mesh",
  "mw-space-store",
@@ -3146,6 +3191,14 @@ name = "mw-signal"
 version = "0.2.0"
 
 [[package]]
+name = "mw-sites"
+version = "0.2.0"
+dependencies = [
+ "mw-world",
+ "mw-worldgen",
+]
+
+[[package]]
 name = "mw-space"
 version = "0.2.0"
 dependencies = [
@@ -3235,6 +3288,7 @@ name = "mw-transport"
 version = "0.2.0"
 dependencies = [
  "glam 0.29.3",
+ "mw-physics",
  "mw-player",
 ]
 

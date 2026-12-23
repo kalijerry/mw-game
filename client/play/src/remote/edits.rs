@@ -36,6 +36,10 @@ pub(crate) struct Edits {
     baseline: BTreeMap<BlockPos, BlockId>,
     pending: Vec<Predicted>,
     pub(super) sync: super::inv::Sync,
+    /// 要原样发给服务端的命令行。
+    lines: Vec<String>,
+    /// 服务端给的远景取样参数：种子、生成器版本、是否超平坦。
+    pub(crate) far: Option<(i64, u32, bool)>,
 }
 
 impl Edits {
@@ -71,6 +75,25 @@ impl Edits {
 }
 
 impl VoxelGame {
+    pub(crate) fn push_remote_line(&mut self, line: String) {
+        if let Some(edits) = self.remote_edits.as_mut() {
+            edits.lines.push(line);
+        }
+    }
+
+    /// 记下服务端给的世界种子，远处地形和俯视地图靠它。
+    pub fn set_remote_far(&mut self, far: Option<(i64, u32, bool)>) {
+        if let Some(edits) = self.remote_edits.as_mut() {
+            edits.far = far;
+        }
+    }
+
+    /// 取走要发给服务端的命令行。
+    pub fn take_remote_lines(&mut self) -> Vec<String> {
+        let edits = self.remote_edits.as_mut();
+        edits.map_or_else(Vec::new, |e| std::mem::take(&mut e.lines))
+    }
+
     pub(crate) fn predict_remote_edit(&mut self, pos: BlockPos, block: BlockId) -> bool {
         self.predict_remote_place(pos, block, None)
     }

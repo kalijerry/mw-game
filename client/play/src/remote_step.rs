@@ -52,6 +52,12 @@ impl VoxelGame {
         let own = survival.as_deref_mut();
         let mut out = self.walk(&input, dt, now_ms, (held, hand), own, &mut notes);
         self.aim_at_home(&mut out);
+        // 选区权杖点掉的这一下，不再挖、放、开窗。
+        if self.step_sculpt_tool(&input, &mut out, &mut notes) {
+            out.action = None;
+            input.use_pressed = false;
+            input.use_held = false;
+        }
         let mut pre_break = None;
         if let MiningEvent::Break(cell) = out.mining {
             let p = BlockPos::new(cell.x, cell.y, cell.z);
@@ -74,9 +80,11 @@ impl VoxelGame {
         self.run_build(&out, survival.as_deref_mut(), &mut notes);
         #[cfg(feature = "factory")]
         self.run_remote_jobs((dt.max(0.) * 1000.) as u32);
-        // 喂到工作犬上的这次按键不再开门、开窗或放方块。
-        let holding = survival.as_deref().is_some_and(|s| s.inv.held().is_some());
-        if self.pick_remote_feed(&input, &out, holding) {
+        // 喂到工作犬或照料牲畜上的这次按键不再开门、开窗或放方块。
+        let held_key = survival
+            .as_deref()
+            .and_then(|s| s.inv.held().map(|st| s.items.get(st.item).key.as_str()));
+        if self.pick_remote_feed(&input, &out, held_key) {
             out.action = None;
         }
         #[cfg(feature = "factory")]
@@ -120,9 +128,18 @@ impl VoxelGame {
         let used = used || self.pick_remote_card(out.action, survival.as_deref());
         let used =
             used || self.pick_remote_tool(input.use_pressed, out.target, survival.as_deref());
+        let used =
+            used || self.pick_remote_compass(input.use_pressed, out.action, survival.as_deref());
         // 农活认手持物和方块，做了就不再放置或开窗；按住扫过的格和潜行的周围八格一并做。
         #[cfg(feature = "farm")]
         let used = used || self.pick_remote_farm(&input, &mut out, survival.as_deref());
+        // 手持面件右键宿主：开面件窗口，不开宿主自己的窗口。
+        #[cfg(feature = "factory")]
+        let cover = (!used)
+            .then(|| self.pick_cover(out.action, out.target, survival.as_deref()))
+            .flatten();
+        #[cfg(feature = "factory")]
+        let used = used || cover.is_some();
         if !used {
             ask = self.pick_remote_window(out.action);
             #[cfg(feature = "vault")]
@@ -144,7 +161,11 @@ impl VoxelGame {
             }
         }
         #[cfg(feature = "factory")]
-        self.pick_remote_quick(&input, &out, survival.as_deref(), &mut ask);
+        match &cover {
+            // 按住不放也不再当成往这台里放料。
+            Some(target) => self.swept = Some(target.pos),
+            None => self.pick_remote_quick(&input, &out, survival.as_deref(), &mut ask),
+        }
         #[cfg(feature = "factory")]
         if pouch {
             ask.opened = Some(crate::POUCH);
@@ -215,7 +236,7 @@ impl VoxelGame {
             #[cfg(feature = "factory")]
             sorter: None,
             #[cfg(feature = "factory")]
-            cover: None,
+            cover,
             #[cfg(feature = "factory")]
             tank: ask.tank,
             #[cfg(feature = "factory")]

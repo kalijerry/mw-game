@@ -43,6 +43,7 @@ pub(super) fn save_boundary(st: &mut AuthorityState, dir: &Path) -> Result<()> {
         })
         .and_then(|()| super::packs::save(&mut store, &st.world, &st.pack_history))
         .and_then(|()| st.wildlife.save(&mut store))
+        .and_then(|()| st.load_tickets.save(&mut store))
         .and_then(|()| st.circuit.save(&mut store))
         .and_then(|()| st.area.save(&mut store))
         .and_then(|()| st.decks.save(&mut store, &reg))
@@ -95,7 +96,7 @@ pub(super) fn save_boundary(st: &mut AuthorityState, dir: &Path) -> Result<()> {
 
 /// 在给定存储上提交脏区块、会话账本与运行时系统域；仅在全部落盘成功后清空脏集。
 #[cfg(test)]
-pub(super) fn save_boundary_with<S: ChunkStore + StateStore>(
+pub(in crate::authority) fn save_boundary_with<S: ChunkStore + StateStore>(
     world: &World,
     sessions: &SessionServer,
     dirty_chunks: &mut BTreeSet<ChunkPos>,

@@ -1,7 +1,6 @@
 //! 生命相关的叠加界面测试：命令、死亡记录、血条与死亡画面。
 
 use super::tests::{frame_with, rig, say};
-use glam::Vec3;
 use mw_play::{DamageSource, Death, VitalsView};
 
 #[test]
@@ -26,7 +25,7 @@ fn deaths_keep_only_the_last_three_marks() {
     let (mut o, _g, _u) = rig();
     for i in 0..5 {
         o.on_death(&Death {
-            at: Vec3::new(i as f32, 70., 0.),
+            at: glam::DVec3::new(f64::from(i), 70., 0.),
             source: DamageSource::Fall,
             relic: None,
         });
@@ -49,6 +48,7 @@ fn hearts_bubbles_and_death_screen_draw() {
         max_air_ms: 15000,
         burning: false,
         dead,
+        ..VitalsView::default()
     };
     let none = frame_with(&o, &ctx, None);
     let alive = frame_with(&o, &ctx, Some(view(13, 6000, false)));
@@ -97,6 +97,7 @@ fn hunger_bar_draws_more_than_none() {
         max_air_ms: 15000,
         burning: false,
         dead: false,
+        ..VitalsView::default()
     };
     let h = HungerView {
         bar: 12,
@@ -120,7 +121,7 @@ fn lava_veil_draws_when_head_in_lava() {
     let (o, _g, _u) = rig();
     let ctx = egui::Context::default();
     let mut info = super::hud::HudInfo {
-        pos: Vec3::ZERO,
+        pos: glam::DVec3::ZERO,
         biome: "",
         yaw: 0.,
         pitch: 0.,

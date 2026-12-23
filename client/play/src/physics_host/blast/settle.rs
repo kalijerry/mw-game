@@ -21,7 +21,7 @@ impl VoxelGame {
             self.apply_damage(source, amount);
         }
         let blast = &mut self.dim.physics.blast;
-        let body = self.player.body.pos + Vec3::Y * 0.9;
+        let body = self.player.body.pos + glam::DVec3::Y * 0.9;
         let cell = body.floor().as_ivec3().to_array();
         let hit = blast.state.expose(&mut blast.player, cell);
         blast.struck.clear();
@@ -46,7 +46,8 @@ impl VoxelGame {
             blast.actors.clear();
         }
         if let Some(hit) = hit {
-            self.player.body.vel += shove(hit);
+            let push = shove(hit).to_array();
+            self.player.body.vel += Vec3::from_array(self.life.armor.reduce_knockback_f32(push));
             if hit.damage > 0 {
                 self.apply_damage(DamageSource::Explosion, hit.damage);
             }

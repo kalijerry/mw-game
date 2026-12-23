@@ -26,13 +26,14 @@ pub use online::DeckPose;
 pub(super) use outside::hide;
 pub(crate) use sight::DeckFeet;
 pub(super) use windows::Opened;
+pub(super) use works::Works;
 
 #[cfg(not(feature = "factory"))]
 use works_none as works;
 
 use super::SpaceHost;
 use crate::game::VoxelGame;
-use glam::Vec3;
+use glam::DVec3;
 use mw_fleet::{Catalog, Controls, Fleet, Heading, Tune, PROPELLER, ROTOR, WHEEL};
 use mw_motion::Pose;
 use mw_scene::voxel::rig::craft::Pieces;
@@ -61,7 +62,6 @@ pub(super) struct Yard {
     online: online::Online,
     outside: outside::Outside,
     lean: lean::Lean,
-    pub works: works::Works,
     craft: dash::Kind,
     /// 上一帧潜行键是否按着：按下的那一下才下车。
     sneak_down: bool,
@@ -90,7 +90,6 @@ impl Yard {
             online: Default::default(),
             outside: Default::default(),
             lean: Default::default(),
-            works: Default::default(),
             craft: Default::default(),
             sneak_down: false,
             yaw: 0.0,
@@ -99,9 +98,7 @@ impl Yard {
 
     /// 认领读出来的载具并校验维度标识，返回读不懂或跨维度的编号。
     pub fn restore_in(&mut self, spaces: &Spaces, expected_dim: &str) -> Vec<SpaceKey> {
-        let unread = self.fleet.restore_in(spaces, &self.catalog, expected_dim);
-        self.works = works::Works::restored(self.fleet.keys());
-        unread
+        self.fleet.restore_in(spaces, &self.catalog, expected_dim)
     }
 
     /// 这种方块能不能带着里面的东西离开主世界，载具和大环上都一样。
@@ -114,7 +111,7 @@ impl Yard {
         self.catalog.cell(block).is_some() && registry.body(block).is_none()
     }
 
-    fn seat(&self, key: SpaceKey) -> Option<(Vec3, f32)> {
+    fn seat(&self, key: SpaceKey) -> Option<(DVec3, f32)> {
         let core = self.fleet.core(key)?;
         let pose = self.fleet.shown(key)?;
         Some((over(&pose, core, 1.0), self.ahead(key, &pose)))
@@ -145,13 +142,13 @@ fn turning(registry: &Registry) -> Vec<BlockId> {
 }
 
 /// 某一格底面正中往上 `up` 格，在世界的哪里。
-fn over(pose: &Pose, p: BlockPos, up: f64) -> Vec3 {
+fn over(pose: &Pose, p: BlockPos, up: f64) -> DVec3 {
     let mid = [
         f64::from(p.x) + 0.5,
         f64::from(p.y) + up,
         f64::from(p.z) + 0.5,
     ];
-    Vec3::from(pose.point_out(mid).map(|v| v as f32))
+    DVec3::from(pose.point_out(mid))
 }
 
 /// 停车和清理残骸时可以盖掉的方块：空气、水和花草。
