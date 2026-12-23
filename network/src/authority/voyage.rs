@@ -112,7 +112,7 @@ pub(super) fn use_block(
         st.void_logged(logged, player, who.1, who.2);
         bail!("dimension switch failed: {e}");
     }
-    st.in_dim(&target, AuthorityState::ensure_factory)??;
+    st.ensure_factory_in(&target)?;
     st.players.change_dimension(player, target.as_str(), leave);
     // 与 `/dim` 一样：位姿作废，客户端重取作用域后从落点重新入场。
     st.leave(player);
@@ -254,10 +254,8 @@ fn place_beacon(st: &mut AuthorityState, who: (PlayerId, OpId, u64, Digest)) -> 
         bail!("beacon submit failed: {e:?}");
     }
     st.mark_chunk_dirty(chunk);
-    st.dim_spawns.insert(
-        st.cur_dim.clone(),
-        [i64::from(x), i64::from(stand), i64::from(z)],
-    );
+    st.dim_spawns
+        .insert(st.cur_dim.clone(), [x, i64::from(stand), z]);
     Ok(())
 }
 

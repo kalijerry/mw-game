@@ -25,6 +25,7 @@ pub(super) const TRIALS: &[Trial] = &[
             ("glass", 16),
             ("log", 16),
             ("iron_ingot", 16),
+            ("infusion_layout_card", 1),
         ],
         look: (0., -0.45),
         scene: Scene::Flat(infusion::build),

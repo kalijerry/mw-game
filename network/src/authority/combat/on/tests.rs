@@ -261,6 +261,8 @@ fn pending_hits_keep_only_the_newest() {
             mob: 1,
             player: ME,
             damage: 2,
+            attacker_pos_mm: [0, 5_000, 0],
+            knockback_mm_s: [5_000, 2_770, 0],
         });
     }
     let hits = combat.take_hits();

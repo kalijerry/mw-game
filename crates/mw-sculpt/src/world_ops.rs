@@ -150,7 +150,7 @@ impl SculptWorld for WorldAdapter<'_> {
 
 /// 校验单格坐标是否位于允许编辑范围内。
 pub fn check_bounds(pos: BlockPos) -> Result<(), SculptError> {
-    if !mw_world::in_horizontal_bounds(i64::from(pos.x), i64::from(pos.z))
+    if !mw_world::in_horizontal_bounds(pos.x, pos.z)
         || delta(pos.y, 0).unsigned_abs() > MAX_ABS_Y as u32
     {
         return Err(SculptError::OutOfBounds);

@@ -52,9 +52,10 @@ fn registry(fail_at: usize) -> Registry {
 }
 fn region(x: i32) -> Vec<u8> {
     let mut b = b"MWRG".to_vec();
-    for v in [1, 1, x, 0, 0, 1] {
-        b.extend(v.to_le_bytes())
-    }
+    // 版本、条数各四字节，三个坐标各八字节，再加四字节长度。
+    b.extend([1u32, 1].into_iter().flat_map(u32::to_le_bytes));
+    b.extend([i64::from(x), 0, 0].into_iter().flat_map(i64::to_le_bytes));
+    b.extend(1u32.to_le_bytes());
     b.push(15);
     let hash = b.iter().fold(2166136261u32, |v, &b| {
         (v ^ u32::from(b)).wrapping_mul(16777619)

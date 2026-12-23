@@ -2476,6 +2476,7 @@ dependencies = [
 name = "mw-migrate"
 version = "0.2.0"
 dependencies = [
+ "mw-coord",
  "mw-save",
 ]
 

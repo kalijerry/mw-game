@@ -46,6 +46,13 @@ impl VoxelGame {
         sites.command(target, op, pos, args)
     }
 
+    /// `pos` 处的机械臂能不能用预设卡、选着什么配方；那里没有臂为 `None`。
+    #[cfg(feature = "factory")]
+    pub fn arm_card(&self, pos: BlockPos) -> Option<(bool, Option<&'static str>)> {
+        let factory = self.dim.simulation.state().factory.as_ref()?;
+        mw_packs::arm_card(factory.sites.as_ref()?.sim(), [pos.x, pos.y, pos.z])
+    }
+
     /// `pos` 处充谐台上的四种基谐；那里不是充谐台为 `None`。
     #[cfg(feature = "factory")]
     pub fn charger_stock(&mut self, pos: BlockPos) -> Option<[u32; 4]> {

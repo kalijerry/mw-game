@@ -94,6 +94,38 @@ pub fn standable_mm(
     Some((y - 1) * 1_000 + coord(floor.top_mm))
 }
 
+/// 检查身体水平占格 `±half_width_mm` 在 `feet_mm` 处是否避开墙体与液体。
+///
+/// 脚底同层（`y0`）若为可一步踏上的单格台阶（上方 `y0 + 1`、`y0 + 2` 畅通）则放行，
+/// 其余两格墙、悬挑顶板与不可站立障碍均阻挡，避免游走或绕行时把身体探入实心方块。
+fn wall_clear(cells: &Cells<'_>, feet_mm: [Coord; 3], half_width_mm: i32) -> bool {
+    if half_width_mm <= 0 {
+        return true;
+    }
+    let hw = coord(half_width_mm);
+    let feet = feet_mm[1];
+    let y0 = feet_mm[1].div_euclid(1_000);
+    let x0 = (feet_mm[0] - hw).div_euclid(1_000);
+    let x1 = (feet_mm[0] + hw - 1).div_euclid(1_000);
+    let z0 = (feet_mm[2] - hw).div_euclid(1_000);
+    let z1 = (feet_mm[2] + hw - 1).div_euclid(1_000);
+    for x in x0..=x1 {
+        for z in z0..=z1 {
+            let Some(low) = cells([x, y0, z]) else {
+                return false;
+            };
+            if low.liquid || !open(cells, [x, y0 + 1, z]) {
+                return false;
+            }
+            let low_blocks = low.solid && y0 * 1_000 + i64::from(low.top_mm) > feet;
+            if low_blocks && !open(cells, [x, y0 + 2, z]) {
+                return false;
+            }
+        }
+    }
+    true
+}
+
 /// 脚在 `feet_mm`，朝 `heading` 走一步后落在哪；走不过去返回 `None`。
 fn try_step(
     cells: &Cells<'_>,
@@ -105,8 +137,8 @@ fn try_step(
     let [dx, dz] = heading.dir();
     let at = |reach: i64| {
         [
-            i64::from(feet_mm[0]) + dx * reach / 1_000,
-            i64::from(feet_mm[2]) + dz * reach / 1_000,
+            feet_mm[0] + dx * reach / 1_000,
+            feet_mm[2] + dz * reach / 1_000,
         ]
         .map(|v| v as Coord)
     };
@@ -129,7 +161,8 @@ fn try_step(
     if ground_mm > feet_mm[1] && !standing() {
         return None;
     }
-    Some([next[0], ground_mm.max(feet_mm[1]), next[1]])
+    let landed = [next[0], ground_mm.max(feet_mm[1]), next[1]];
+    wall_clear(cells, landed, s.half_width_mm).then_some(landed)
 }
 
 /// 想朝 `want` 走：依次试正前方、两侧 45、90、135 度，返回新脚位和实际朝向。
@@ -233,5 +266,17 @@ mod tests {
             ..STRIDE
         };
         assert_eq!(steer(&pillar, [500, 5_000, 500], h, h, stride), None);
+    }
+
+    #[test]
+    fn diagonal_walk_never_pokes_side_into_adjacent_wall() {
+        // 墙在 x >= 3 且 y = 5..=6；生物贴墙斜走东北（heading 2）时不得把右半身探进 x = 3。
+        let wall = world(|y| (y == 5 || y == 6).then_some(SOLID));
+        let ne = Heading::new(2);
+        let (next, _) = steer(&wall, [2_650, 5_000, 500], ne, ne, STRIDE).expect("可沿墙绕行");
+        assert!(
+            next[0] + coord(STRIDE.half_width_mm) <= 3_000,
+            "斜向贴墙不应把身体探入墙内：{next:?}"
+        );
     }
 }

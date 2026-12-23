@@ -108,6 +108,22 @@ fn entries<'a>(
             .map(Entry::Fluid)
             .collect(),
         Target::AllFluids => fluids.map(Entry::Fluid).collect(),
+        Target::Station { station } => {
+            if station == CRAFTING {
+                data.recipes
+                    .all()
+                    .iter()
+                    .filter(|r| r.is_grid())
+                    .map(Entry::Items)
+                    .collect()
+            } else {
+                data.recipes
+                    .at_station(station)
+                    .map(Entry::Items)
+                    .chain(fluids.filter(|f| f.station == *station).map(Entry::Fluid))
+                    .collect()
+            }
+        }
     }
 }
 
@@ -191,7 +207,7 @@ fn fluid_card(f: &FluidRecipe, data: &Data) -> Card {
 impl RecipeWindow {
     /// 当前页；窗口没开时为 `None`。`data` 的配方表应已按范围过滤。
     pub fn page(&self, data: &Data, inv: &Inventory, book: &StationBook) -> Option<Page> {
-        let v = self.view.as_ref()?;
+        let v = self.history.current()?;
         let all = entries(&v.target, data, inv, book);
         let mut categories: Vec<String> = Vec::new();
         for e in &all {

@@ -149,8 +149,7 @@ fn outer_corner_pruning_works_and_stays_in_bounds() {
 fn legacy_planted_cells_is_unchanged() {
     let (seed, x, y, z) = (555i64, coord(10), coord(70), coord(-8));
     let (min, count) = Shape::Round.trunk();
-    let expected_trunk =
-        (min + below(hash2(seed, 0x503, i64::from(x), i64::from(z)), count) as i64) as Coord;
+    let expected_trunk = (min + below(hash2(seed, 0x503, x, z), count) as i64) as Coord;
     let (logs, leaves) = planted_cells(seed, x, y, z, Species::Oak);
     assert_eq!(logs.len() as Coord, expected_trunk);
     assert_eq!(logs.first().copied(), Some([x, y, z]));

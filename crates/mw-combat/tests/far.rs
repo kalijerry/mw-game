@@ -1,7 +1,7 @@
 //! 击退在远处和原点附近推出同样的轨迹。
 
 use mw_combat::step_knockback_body;
-use mw_coord::{Coord, HORIZONTAL_LIMIT, WIDE};
+use mw_coord::{Coord, HORIZONTAL_LIMIT};
 
 fn thrown(at: Coord) -> Vec<([Coord; 3], [i32; 3], bool)> {
     let solid = move |[x, y, _]: [Coord; 3]| Some(if y < 5 || x - at == 4 { 1_000 } else { 0 });
@@ -21,11 +21,7 @@ fn far_knockback_matches_the_origin() {
     let near = thrown(0);
     assert!(near.iter().any(|s| !s.2) && near.last().is_some_and(|s| s.2));
     // 毫米坐标在 32 位下只到约二百万格。
-    let edge = if WIDE {
-        HORIZONTAL_LIMIT - 64
-    } else {
-        1_900_000
-    };
+    let edge = HORIZONTAL_LIMIT - 64;
     let edge = Coord::try_from(edge).unwrap();
     for at in [1_000_000, -1_000_000, edge, -edge] {
         assert_eq!(thrown(at), near, "{at}");

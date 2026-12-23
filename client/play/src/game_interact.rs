@@ -2,12 +2,12 @@
 
 use crate::dropped::Dropped;
 use crate::game::VoxelGame;
+use crate::pack_ctx::PendingDamage;
 use crate::pack_dispatch::{PackStepIO, MELEE_COOLDOWN_MS};
 use crate::survival::Survival;
 use crate::Mode;
 use glam::DVec3;
 use mw_player::{FrameInput, FrameOutput as PlayerOutput};
-use mw_vitals::DamageSource;
 use mw_world::environment::EnvironmentView;
 
 pub(crate) struct StepFrameEnv<'a> {
@@ -19,7 +19,7 @@ pub(crate) struct StepFrameEnv<'a> {
     pub melee_bonus: u32,
     pub drops: &'a mut Vec<Dropped>,
     pub notices: &'a mut Vec<String>,
-    pub pending_damage: &'a mut Vec<(DamageSource, u32)>,
+    pub pending_damage: &'a mut Vec<PendingDamage>,
 }
 
 impl StepFrameEnv<'_> {

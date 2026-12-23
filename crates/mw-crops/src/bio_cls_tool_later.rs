@@ -60,9 +60,7 @@ pub fn locate_hive(
         if filter.is_some_and(|f| f != h.breed) {
             continue;
         }
-        let d: i64 = (0..3)
-            .map(|k| (i64::from(h.pos[k]) - i64::from(from[k])).pow(2))
-            .sum();
+        let d = mw_coord::dist_sq(h.pos, from);
         if d <= limit && best.is_none_or(|(_, b)| d < b) {
             best = Some((index, d));
         }

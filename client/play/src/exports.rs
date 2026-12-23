@@ -55,8 +55,9 @@ pub use crate::remote_life::{RemoteActor, RemoteDrop};
 pub use crate::saving_meta::SaveNotice;
 pub use crate::sculpt::{RemoteSculpt, SculptBrushRequest, SculptRequest};
 pub use crate::spaces::{
-    Craft, Dash, DashHint, DeckPose, Gauge, RemoteDecks, RingPlan, RingReadout, RingSpinMode,
-    SpaceBlockAction, SpaceBlockCue, Stance,
+    CenterKind, CenterPoint, Craft, Dash, DashHint, DashTelemetry, DeckPose, Gauge, RemoteDecks,
+    RingPlan, RingReadout, RingSpinMode, SpaceBlockAction, SpaceBlockCue, Stance,
+    VehicleCenterMarks,
 };
 pub use crate::survival::{Bindings, Hand, Mode, Survival};
 #[cfg(feature = "factory")]
@@ -115,8 +116,8 @@ pub use {
     mw_logistics::tag_look::{TagLook, NAME_MAX},
     mw_mod_structure::kiln_bricks,
     mw_packs::{
-        gap_cell, parse_put, parse_station_valve, parse_take, SiteAction, SitePage, SiteValue,
-        LAB_TERMINAL_BLOCK, SCRAM_ALL, SWITCH_OFF, SWITCH_ON,
+        gap_cell, parse_put, parse_station_core, parse_station_valve, parse_take, SiteAction,
+        SitePage, SiteValue, LAB_TERMINAL_BLOCK, SCRAM_ALL, SWITCH_OFF, SWITCH_ON,
     },
 };
 #[cfg(feature = "vault")]

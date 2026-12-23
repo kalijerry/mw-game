@@ -71,6 +71,10 @@ pub trait MachineModel {
     }
     /// 玩家点了阀门按钮：新的进汽量（毫升/秒）。设备落实，窗口不管结果。
     fn set_valve(&mut self, _ml_s: u64) {}
+    /// 标题栏右侧是否显示“补盖厂房”按钮（已成形、有配套厂房可补盖的设备返回 `true`）。
+    fn can_cover_hall(&self) -> bool {
+        false
+    }
 }
 
 pub struct MachineScreen {
@@ -180,6 +184,16 @@ impl MachineScreen {
         )
     }
 
+    /// 标题栏右侧的“补盖厂房”按钮（非整理容器才会出现）。
+    fn hall_button(&self) -> Rect {
+        Rect::new(
+            self.rect.right() - PAD - 80.0,
+            self.rect.y + 4.0,
+            80.0,
+            20.0,
+        )
+    }
+
     pub fn event(
         &mut self,
         ev: &UiEvent,
@@ -245,6 +259,11 @@ impl MachineScreen {
                 sort_range(data.items, machine.inv_mut(), 0..n, &[]);
                 self.sounds.push(UiSound::Click);
                 return Vec::new();
+            }
+            if !machine.sortable() && machine.can_cover_hall() && self.hall_button().contains(x, y)
+            {
+                self.sounds.push(UiSound::Click);
+                return vec![UiAction::CoverHall];
             }
         }
         let mut ctx = Ctx { player, machine };

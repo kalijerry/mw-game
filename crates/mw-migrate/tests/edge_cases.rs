@@ -3,6 +3,14 @@
 
 use mw_migrate::*;
 
+/// 本文件的存档都写成第 1 版，目标也从第 1 版起算，不随正式格式升版改动。
+fn targets_v1() -> mw_migrate::Targets {
+    mw_migrate::Targets {
+        meta: 1,
+        ..mw_migrate::current_targets()
+    }
+}
+
 const META: &str = "world.txt";
 const TEXT: &str = "mw-world-save 1\nseed 42\nnames 2\nbase:air\nbase:stone\n";
 
@@ -77,7 +85,7 @@ fn valid_empty_mwst_is_preserved() {
     fs.files
         .insert("state.runtime-meta.mws".into(), empty.clone());
 
-    let mut targets = current_targets();
+    let mut targets = targets_v1();
     targets.states.insert("base-empty".into(), 1);
     targets.states.insert("runtime-meta".into(), 1);
 
@@ -135,7 +143,7 @@ fn runtime_state_u32_version_and_scope_normalization() {
         1
     );
 
-    let mut targets = current_targets();
+    let mut targets = targets_v1();
     targets.states.insert("base:foo".into(), 257);
 
     let report = migrate(&mut fs, &reg, &targets, &Options::default());
@@ -155,7 +163,7 @@ fn runtime_state_u32_version_and_scope_normalization() {
     let bad_domain = with_checksum(bad_domain);
     let mut bad_fs = base_fs();
     bad_fs.files.insert("state.base-bad.mws".into(), bad_domain);
-    let probed = probe(&bad_fs, &current_targets()).unwrap();
+    let probed = probe(&bad_fs, &targets_v1()).unwrap();
     let entry = probed
         .files
         .iter()
@@ -181,7 +189,7 @@ fn runtime_state_u32_version_and_scope_normalization() {
             tag: 0x55,
         }))
         .unwrap();
-    let mut meta_targets = current_targets();
+    let mut meta_targets = targets_v1();
     meta_targets.states.insert("runtime-meta".into(), 2);
     let report = migrate(&mut meta_fs, &meta_reg, &meta_targets, &Options::default());
     assert_eq!(report.outcome, Outcome::Migrated);
@@ -201,7 +209,7 @@ fn corrupt_high_version_byte_is_quarantined_not_too_new() {
     let corrupt = vec![b'M', b'W', b'S', b'T', 0xFF, 0x00, 0x01, 0x02, 0x03, 0x04];
     fs.files.insert(file.into(), corrupt.clone());
 
-    let targets = current_targets();
+    let targets = targets_v1();
     let abort_opt = Options {
         corrupt: CorruptPolicy::Abort,
         ..Options::default()
@@ -238,7 +246,7 @@ fn backup_retention_sorts_numerically() {
         renames: vec![("base:stone".into(), "base:rock".into())],
     }))
     .unwrap();
-    let mut targets = current_targets();
+    let mut targets = targets_v1();
     targets.meta = 11;
     let opts = Options {
         stamp: 1,
@@ -270,7 +278,7 @@ fn rename_blocks_rejects_duplicate_target_name() {
     .unwrap();
 
     let mut fs = base_fs();
-    let mut targets = current_targets();
+    let mut targets = targets_v1();
     targets.meta = 2;
     let report = migrate(&mut fs, &reg, &targets, &Options::default());
     assert!(

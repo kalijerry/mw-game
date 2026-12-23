@@ -26,7 +26,15 @@ pub(crate) fn build(
     let lowest_tier = (top_land - (tiers - 1) * 8).max(bottom_y + 2);
     let mid_y = (top_land - 8).max(lowest_tier);
 
-    // 1. 地表破木矿架入口与导轨（锚点对齐，不埋不悬）。
+    // 1. 地表矿架入口：圆石井口裙边、双木门架、人字斜坡木棚顶、延伸铁轨与警示灯柱。
+    for dz in -2..=2i64 {
+        for dx in -2..=2i64 {
+            if dx.abs() <= 1 && dz.abs() <= 1 {
+                continue;
+            }
+            out.set(Pass::Foundation, [ax + dx, surf, az + dz], m.cobble, true);
+        }
+    }
     for dy in 1..=3 {
         for dx in [-2i64, 2] {
             out.set(Pass::Shell, [ax + dx, surf + dy, az - 2], m.log, true);
@@ -37,13 +45,55 @@ pub(crate) fn build(
         out.set(Pass::Shell, [ax + dx, surf + 4, az - 2], m.planks, true);
         out.set(Pass::Shell, [ax + dx, surf + 4, az + 2], m.planks, true);
     }
+    // 人字斜坡木棚顶（保持竖井正上方 dx=0, dz=-1..=1 净空，屋脊抬升至 surf+5）。
+    for dz in -2..=2i64 {
+        for dx in -3..=3i64 {
+            if dx == 0 {
+                if dz.abs() <= 1 {
+                    out.set(Pass::Excavate, [ax, surf + 4, az + dz], m.air, true);
+                }
+                continue;
+            }
+            let roof = if dx.abs() == 3 {
+                palette.huts.plank_slab
+            } else {
+                m.planks
+            };
+            out.set(Pass::Shell, [ax + dx, surf + 4, az + dz], roof, true);
+        }
+        out.set(Pass::Shell, [ax, surf + 5, az + dz], m.planks, true);
+    }
     out.set(Pass::Fixtures, [ax + 2, surf + 1, az + 3], m.lantern, true);
     out.set(Pass::Fixtures, [ax - 2, surf + 1, az + 3], m.torch, true);
-    for dz in 2..=4 {
+    for dz in 2..=6i64 {
         let g = height.surface(seed, ax, az + dz);
         out.set(Pass::Foundation, [ax, g, az + dz], m.cobble, true);
-        out.set(Pass::Fixtures, [ax, g + 1, az + dz], m.rail, true);
+        let rail = if dz == 4 { m.rail_booster } else { m.rail };
+        out.set(Pass::Fixtures, [ax, g + 1, az + dz], rail, true);
     }
+    let g_end = height.surface(seed, ax, az + 7);
+    out.set(Pass::Foundation, [ax, g_end, az + 7], m.cobble, true);
+    out.set(Pass::Shell, [ax, g_end + 1, az + 7], m.log, true);
+    let g_post = height.surface(seed, ax + 2, az + 6);
+    out.set(Pass::Foundation, [ax + 2, g_post, az + 6], m.cobble, true);
+    out.set(Pass::Fixtures, [ax + 2, g_post + 1, az + 6], m.fence, true);
+    out.set(Pass::Fixtures, [ax + 2, g_post + 2, az + 6], m.fence, true);
+    out.set(
+        Pass::Fixtures,
+        [ax + 2, g_post + 3, az + 6],
+        m.lantern,
+        true,
+    );
+    let g_crate = height.surface(seed, ax - 2, az + 4);
+    out.set(Pass::Foundation, [ax - 2, g_crate, az + 4], m.cobble, true);
+    out.set(Pass::Fixtures, [ax - 2, g_crate + 1, az + 4], m.chest, true);
+    let g_rail_guard = height.surface(seed, ax - 2, az + 5);
+    out.set(
+        Pass::Fixtures,
+        [ax - 2, g_rail_guard + 1, az + 5],
+        m.fence,
+        true,
+    );
 
     // 2. 中心贯通垂直提升竖井 + 木桁架 + 悬梯 + 底坑安全水池。
     out.entry_shaft([ax, az], surf, bottom_y + 1, m.cobble, m.ladder, m.air);

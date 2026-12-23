@@ -2,16 +2,17 @@
 use mw_runtime::coord;
 use mw_runtime::Coord;
 
+use super::chase::chase_step;
 use super::data::{
     ARCHER_COOLDOWN_MS, ARCHER_HOLD_MAX_MM, ARCHER_HOLD_MIN_MM, ARCHER_RANGE_MM, BASE_MOB_DAMAGE,
     MOB_AGGRO_RADIUS_MM, MOB_ARCHER_KIND, MOB_ATTACK_COOLDOWN_MS, MOB_ATTACK_RADIUS_MM,
     MOB_BLINKER_KIND, MOB_CHASE_SPEED_MM_S, MOB_SHOCKER_KIND,
 };
 use super::driver::CombatHost;
-use super::ground::{line_clear, standable_mm, Ground};
-use super::idle::{detour, live_poses};
+use super::ground::{line_clear, Ground};
+use super::idle::live_poses;
 use mw_behavior::wet;
-use mw_combat::{resolve, Elite, NoArmor};
+use mw_combat::{melee_impulse, resolve, Elite, NoArmor, MOB_ATTACK_KNOCKBACK};
 use mw_runtime::ActorPose;
 
 /// 远程敌怪的眼高（毫米），视线从这里出发。
@@ -30,7 +31,7 @@ pub struct Target {
     pub eye_y_mm: i64,
 }
 
-/// 一次敌怪近战命中，伤害已按精英词缀与护甲结算，由宿主交给玩家体征。
+/// 一次敌怪命中，伤害已按精英词缀与护甲结算，由宿主交给玩家体征并施加击退。
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct MobHit {
     /// 出手的敌怪编号。
@@ -39,6 +40,10 @@ pub struct MobHit {
     pub player: u64,
     /// 实际应扣的生命。
     pub damage: u32,
+    /// 出手敌怪的脚位（毫米），供受击方向反馈与击退计算。
+    pub attacker_pos_mm: [Coord; 3],
+    /// 未经玩家护甲击退抗性衰减的基础击退初速度（毫米每秒）。
+    pub knockback_mm_s: [i32; 3],
 }
 
 /// 一次推进的结果，按敌怪顺序排列，宿主依次落实。
@@ -136,8 +141,8 @@ impl CombatHost {
                 (MOB_ATTACK_RADIUS_MM, MOB_ATTACK_COOLDOWN_MS)
             };
             let near = targets.iter().map(|t| {
-                let dx = t.pos_mm[0] - i64::from(pose.pos_mm[0]);
-                let dz = t.pos_mm[1] - i64::from(pose.pos_mm[2]);
+                let dx = t.pos_mm[0] - pose.pos_mm[0];
+                let dz = t.pos_mm[1] - pose.pos_mm[2];
                 (
                     dx.saturating_mul(dx).saturating_add(dz.saturating_mul(dz)),
                     t.key,
@@ -147,7 +152,7 @@ impl CombatHost {
                 )
             });
             // 高低也要算：隔着几层地面的怪既不追，也打不着。
-            let rise_of = |eye_y: i64| (eye_y - i64::from(pose.pos_mm[1]) - ARCHER_EYE_MM).abs();
+            let rise_of = |eye_y: i64| (eye_y - pose.pos_mm[1] - ARCHER_EYE_MM).abs();
             let chased = near.min_by_key(|&(d, k, ..)| (d, k)).filter(|t| {
                 t.0 <= MOB_AGGRO_RADIUS_MM * MOB_AGGRO_RADIUS_MM
                     && rise_of(t.4) <= MOB_AGGRO_RADIUS_MM
@@ -185,9 +190,9 @@ impl CombatHost {
             let sees = line_clear(
                 g,
                 [
-                    i64::from(pose.pos_mm[0]),
-                    i64::from(pose.pos_mm[1]) + ARCHER_EYE_MM,
-                    i64::from(pose.pos_mm[2]),
+                    pose.pos_mm[0],
+                    pose.pos_mm[1] + ARCHER_EYE_MM,
+                    pose.pos_mm[2],
                 ],
                 [t_x(&pose, dx), eye_y, t_z(&pose, dz)],
             );
@@ -242,20 +247,7 @@ impl CombatHost {
                         ..pose
                     }
                 } else {
-                    match standable_mm(g, nx.div_euclid(1_000), nz.div_euclid(1_000), cur_y + 1, 3)
-                    {
-                        Some(ground_mm) => ActorPose {
-                            // 脚下变低时不瞬移下去，保持高度交给重力。
-                            pos_mm: [nx, ground_mm.max(pose.pos_mm[1]), nz],
-                            vel_mm_s: [0; 3],
-                            yaw_mdeg: yaw,
-                        },
-                        // 正前方是墙或深坑：绕过去。后退的弓手只停下。
-                        None => detour(g, &pose, yaw, step).unwrap_or(ActorPose {
-                            yaw_mdeg: yaw,
-                            ..pose
-                        }),
-                    }
+                    chase_step(g, &pose, move_x, move_z, yaw, step)
                 };
                 out.poses.push((id, next));
             }
@@ -267,10 +259,15 @@ impl CombatHost {
                 let dmg_pct = elite.as_ref().map_or(100, Elite::damage_percent);
                 let raw = (BASE_MOB_DAMAGE * dmg_pct / 100).max(1);
                 let resolved = resolve(None, &NoArmor, raw, (1, 0), (0, 0), now_ms);
+                let target_mm = [t_x(&pose, dx), pose.pos_mm[1], t_z(&pose, dz)];
+                let knockback_mm_s =
+                    melee_impulse(pose.pos_mm, target_mm, MOB_ATTACK_KNOCKBACK, false, 0);
                 out.hits.push(MobHit {
                     mob: id,
                     player: key,
                     damage: resolved.taken,
+                    attacker_pos_mm: pose.pos_mm,
+                    knockback_mm_s,
                 });
                 self.send(now_ms, &format!("attacked {id} {now_ms}"));
             }
@@ -280,9 +277,9 @@ impl CombatHost {
 }
 
 fn t_x(pose: &ActorPose, dx: i64) -> i64 {
-    i64::from(pose.pos_mm[0]) + dx
+    pose.pos_mm[0] + dx
 }
 
 fn t_z(pose: &ActorPose, dz: i64) -> i64 {
-    i64::from(pose.pos_mm[2]) + dz
+    pose.pos_mm[2] + dz
 }

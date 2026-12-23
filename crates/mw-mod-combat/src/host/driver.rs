@@ -68,6 +68,8 @@ pub struct CombatHost {
     pub(super) bark_at: BTreeMap<u64, u64>,
     /// 击退、无敌与玩家攻速冷却；不入存档。
     pub(super) kb: KnockbackState,
+    /// 敌怪头部陷入实心方块时的窒息累计毫秒；不入存档。
+    pub(super) suffocate_ms: BTreeMap<u64, u64>,
     /// 临时敌怪远离消失计时；不入存档。
     pub(super) despawn: DespawnState,
     /// 在飞的箭与出手间隔；不入存档。
@@ -88,6 +90,7 @@ impl CombatHost {
             sheltered: BTreeMap::new(),
             bark_at: BTreeMap::new(),
             kb: KnockbackState::default(),
+            suffocate_ms: BTreeMap::new(),
             despawn: DespawnState::default(),
             arrows: Default::default(),
         };
@@ -142,6 +145,7 @@ impl CombatHost {
             sheltered: self.sheltered.clone(),
             bark_at: self.bark_at.clone(),
             kb: self.kb.clone(),
+            suffocate_ms: self.suffocate_ms.clone(),
             despawn: self.despawn.clone(),
             arrows: self.arrows.clone(),
         }
@@ -217,6 +221,7 @@ impl CombatHost {
             self.bark_at.remove(&id);
         }
         self.kb.prune_gone(live);
+        self.suffocate_ms.retain(|id, _| live.contains(id));
         self.despawn.prune_gone(live);
     }
 

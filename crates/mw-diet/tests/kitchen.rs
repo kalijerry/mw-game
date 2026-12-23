@@ -184,11 +184,7 @@ fn kitchen_bytes_and_duplicate_input_conservation() {
 /// 橱柜在世界边上：连成一片的算法和存取都与原点一致。
 #[test]
 fn cabinets_at_the_world_edge_connect_and_round_trip() {
-    let edge = if mw_coord::WIDE {
-        mw_coord::HORIZONTAL_LIMIT - 8
-    } else {
-        2_000_000_000
-    };
+    let edge = mw_coord::HORIZONTAL_LIMIT - 8;
     for base in [edge, -edge].map(|v| mw_coord::from_i64(v).unwrap()) {
         let near = layout(at(0), &[at(1), at(2), at(4)]);
         let far = layout(at(base), &[at(base + 1), at(base + 2), at(base + 4)]);

@@ -132,7 +132,7 @@ pub fn planted_cells(
         _ => Shape::Round,
     };
     let (min, count) = shape.trunk();
-    let h = hash2(seed, 0x503, i64::from(x), i64::from(z));
+    let h = hash2(seed, 0x503, x, z);
     let trunk = (min + below(h, count) as i64) as Coord;
     let top = y - 1 + trunk;
     let logs = (y..=top).map(|ly| [x, ly, z]).collect();

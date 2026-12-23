@@ -4,16 +4,25 @@
 
 use super::machine::KIND_CONFIGURE;
 use super::{MachineCmd, VoxelUi};
-use mw_play::{parse_station_valve, SiteAction, SiteValue, VoxelGame, SCRAM_ALL};
+use mw_play::{
+    parse_station_core, parse_station_valve, SiteAction, SiteValue, VoxelGame, SCRAM_ALL,
+};
 use mw_ui::i18n::{tr, tr_args};
 use mw_world::{BlockPos, Coord};
 
 /// 按钮文字；不是停堆按钮为 `None`。
 pub(super) fn label(key: &str) -> Option<String> {
-    let (number, _, want) = parse_station_valve(key)?;
+    if let Some((number, _, want)) = parse_station_valve(key) {
+        let text = match want {
+            0 => "ui.site.act.scram",
+            _ => "ui.site.act.restart",
+        };
+        return Some(tr_args(text, &[("n", &number.to_string())]));
+    }
+    let (number, _, want) = parse_station_core(key)?;
     let text = match want {
-        0 => "ui.site.act.scram",
-        _ => "ui.site.act.restart",
+        0 => "ui.site.act.scram_small",
+        _ => "ui.site.act.restart_small",
     };
     Some(tr_args(text, &[("n", &number.to_string())]))
 }
@@ -31,7 +40,11 @@ pub(super) fn row(key: &str, value: &SiteValue) -> Option<String> {
 
 /// 按下 `key` 要改的堆芯与设定；不是停堆按钮为空。
 fn orders(key: &str, page: &[SiteAction]) -> Vec<([Coord; 3], u64)> {
-    let one = |k: &str| parse_station_valve(k).map(|(_, pos, want)| (pos, want));
+    let one = |k: &str| {
+        parse_station_valve(k)
+            .or_else(|| parse_station_core(k))
+            .map(|(_, pos, want)| (pos, want))
+    };
     if key != SCRAM_ALL {
         return one(key).into_iter().collect();
     }
@@ -80,7 +93,8 @@ mod tests {
             "scram_all",
             "valve:1:1 2 3:0",
             "valve:2:4 5 6:32000",
-            "valve:3:7 8 9:0",
+            "core:3:7 8 9:0",
+            "core:4:10 11 12:1",
         ]
         .map(|key| SiteAction {
             key: key.into(),
@@ -91,6 +105,11 @@ mod tests {
         .into();
         assert_eq!(orders("scram_all", &page), [([1, 2, 3], 0), ([7, 8, 9], 0)]);
         assert_eq!(orders("valve:2:4 5 6:32000", &page), [([4, 5, 6], 32_000)]);
+        assert_eq!(orders("core:4:10 11 12:1", &page), [([10, 11, 12], 1)]);
         assert!(orders("register", &page).is_empty());
+        assert!(super::label("valve:1:1 2 3:0").is_some());
+        assert!(super::label("core:3:7 8 9:0").is_some());
+        assert!(super::label("core:4:10 11 12:1").is_some());
+        assert!(super::label("register").is_none());
     }
 }

@@ -1,5 +1,6 @@
 //! 一辆载具：格子、求解器里的刚体，以及从格子算出来的缓存。
 use crate::cell::Cell3;
+use crate::centers::{ForceLedger, PhysicalCenters, VehicleTelemetry};
 use crate::dense::Dense;
 use crate::drive::{Controls, Works};
 use crate::flood::{build_holds, Hold};
@@ -42,6 +43,10 @@ pub struct Status {
     pub takeoff: Option<f32>,
     /// 停稳休眠了。休眠的载具几乎不花计算。
     pub asleep: bool,
+    /// 五大物理中心（载具局部坐标）。
+    pub centers: PhysicalCenters,
+    /// 载具综合遥测快照。
+    pub telemetry: VehicleTelemetry,
 }
 
 /// 格子和姿态之外还要存的东西。读档时交给 [`crate::World::recall`]，否则船里的水会凭空消失。
@@ -69,6 +74,7 @@ pub(crate) struct Craft {
     pub flood_deltas: Vec<CargoMassDelta>,
     pub flood_mass: f32,
     pub hydro_status: HydroStatus,
+    pub last_ledger: ForceLedger,
     pub mass: f32,
     pub center: Vector,
     pub heat: f32,
@@ -102,6 +108,7 @@ impl Craft {
             flood_deltas: Vec::new(),
             flood_mass: 0.0,
             hydro_status: HydroStatus::default(),
+            last_ledger: ForceLedger::default(),
             mass: 0.0,
             center: Vector::ZERO,
             heat: 0.0,
@@ -132,21 +139,7 @@ impl Craft {
         let old = std::mem::take(&mut self.holds);
         self.holds = build_holds(&rooms, &self.grid, &dense, &old);
         self.hydro_cells = build_hydro_cells(&self.grid, &self.holds);
-        self.flood_deltas = self
-            .holds
-            .iter()
-            .filter(|h| !h.gas && h.flood > 1e-6)
-            .map(|h| CargoMassDelta {
-                cell: [0, 0, 0],
-                mass: h.flood * h.volume(),
-                local_offset: (h.flood_center - Vector::splat(0.5)).into(),
-            })
-            .collect();
-        self.flood_mass = self.flood_deltas.iter().map(|d| d.mass).sum();
-        if let Some(mp) = self.mass_properties() {
-            self.mass = mp.mass();
-            self.center = mp.local_com;
-        }
+        self.sync_flood_cache();
         if let Some((lo, hi)) = self.grid.bounds() {
             let far = |i: usize| (hi[i] as f32 + 1.0 - m.center[i]).max(m.center[i] - lo[i] as f32);
             self.reach = Vector::new(far(0), far(1), far(2)).length();
@@ -190,6 +183,25 @@ impl Craft {
             } else {
                 0.0
             };
+        }
+        self.sync_flood_cache();
+    }
+
+    pub(crate) fn sync_flood_cache(&mut self) {
+        self.flood_deltas = self
+            .holds
+            .iter()
+            .filter(|h| !h.gas && h.flood > 1e-6)
+            .map(|h| CargoMassDelta {
+                cell: [0, 0, 0],
+                mass: h.flood * h.volume(),
+                local_offset: (h.flood_center - Vector::splat(0.5)).into(),
+            })
+            .collect();
+        self.flood_mass = self.flood_deltas.iter().map(|d| d.mass).sum();
+        if let Some(mp) = self.mass_properties() {
+            self.mass = mp.mass();
+            self.center = mp.local_com;
         }
     }
 
@@ -278,20 +290,8 @@ impl Craft {
         cells as f32 * gas_lift_per_cell(med, tune.gravity, 1.0)
     }
 
-    pub fn status(&self, asleep: bool, tune: &Tune, med: &MediumSample) -> Status {
-        let (mut wet, mut all) = (0.0, 0.0);
-        for h in self.holds.iter().filter(|h| !h.gas) {
-            wet += h.flood * h.cells.len() as f32;
-            all += h.cells.len() as f32;
-        }
-        Status {
-            mass: self.mass,
-            center: self.center.into(),
-            heat: self.heat,
-            buoyant: self.full_lift(med, tune) / (self.mass * tune.gravity),
-            flood: if all > 0.0 { wet / all } else { 0.0 },
-            takeoff: self.works.takeoff_speed(self.mass, tune, med),
-            asleep,
-        }
+    pub fn status(&self, body: &RigidBody, tune: &Tune, med: &MediumSample) -> Status {
+        let (p, v, r) = (body.center_of_mass(), body.linvel(), *body.rotation());
+        crate::telemetry::assemble_status(self, body.is_sleeping(), p, v, r, tune, med)
     }
 }

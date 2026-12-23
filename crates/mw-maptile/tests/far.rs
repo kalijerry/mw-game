@@ -1,6 +1,6 @@
 //! 世界边上的瓦片、迷雾和重画记录与原点一致。
 
-use mw_coord::{coord, delta, from_i64, Coord, HORIZONTAL_LIMIT, WIDE};
+use mw_coord::{coord, delta, from_i64, Coord, HORIZONTAL_LIMIT};
 use mw_map::{Column, MapSource};
 use mw_maptile::{build_level0, mask_unexplored, DirtyQueue, FogMap, Tile, TILE};
 
@@ -21,11 +21,7 @@ impl MapSource for Slope {
 /// 离原点最远、又对齐到五级瓦片的位置，正负各一个。
 fn edges() -> [Coord; 2] {
     let side = 64 * 32;
-    let far = if WIDE {
-        HORIZONTAL_LIMIT
-    } else {
-        2_000_000_000
-    };
+    let far = HORIZONTAL_LIMIT;
     let far = from_i64(far / side * side).unwrap();
     [far, -far]
 }

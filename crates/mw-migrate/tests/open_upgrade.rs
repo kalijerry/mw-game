@@ -4,7 +4,7 @@ use mw_migrate::{
     builtin, current_targets, open_or_upgrade, OpenError, Options, Outcome, Refusal, RenameBlocks,
     SaveLock, LOCK_FILE,
 };
-use mw_save::{ChunkStore, DirStore, StateStore, WorldMeta, Writer};
+use mw_save::{ChunkStore, DirStore, StateStore, WorldMeta, Writer, FORMAT_VERSION};
 use mw_world::{BlockDef, Chunk, ChunkPos, Registry};
 use std::fs;
 use std::path::{Path, PathBuf};
@@ -119,7 +119,7 @@ fn future_version_and_invalid_meta_are_refused_without_mutation() {
         err,
         Err(OpenError::Refused(Refusal::TooNew {
             found: 99,
-            supported: 1,
+            supported: FORMAT_VERSION,
             ..
         }))
     ));
@@ -175,12 +175,12 @@ fn legacy_fixture_auto_upgrades_creates_clean_backup_and_skips_lockfile() {
     let mut migrations = builtin();
     migrations
         .add(Box::new(RenameBlocks {
-            from: 1,
+            from: FORMAT_VERSION,
             renames: vec![("base:stone".into(), "base:rock".into())],
         }))
         .unwrap();
     let mut targets = current_targets();
-    targets.meta = 2;
+    targets.meta = FORMAT_VERSION + 1;
 
     let dummy = TempDir::new("dummy");
     let opened = open_or_upgrade(
@@ -195,11 +195,17 @@ fn legacy_fixture_auto_upgrades_creates_clean_backup_and_skips_lockfile() {
     assert!(opened.is_ok());
     drop(opened);
     let upgraded_text = fs::read_to_string(dir.0.join("world.txt")).unwrap();
-    assert!(upgraded_text.starts_with("mw-world-save 2\n"));
+    assert!(upgraded_text.starts_with(&format!("mw-world-save {}\n", FORMAT_VERSION + 1)));
     assert!(upgraded_text.contains("base:rock"));
-    assert!(dir.0.join("backup.v1.0000/world.txt").exists());
+    assert!(dir
+        .0
+        .join(format!("backup.v{FORMAT_VERSION}.0000/world.txt"))
+        .exists());
     assert!(
-        !dir.0.join("backup.v1.0000").join(LOCK_FILE).exists(),
+        !dir.0
+            .join(format!("backup.v{FORMAT_VERSION}.0000"))
+            .join(LOCK_FILE)
+            .exists(),
         "锁文件不得写入备份目录"
     );
     assert!(!dir.0.join(LOCK_FILE).exists());

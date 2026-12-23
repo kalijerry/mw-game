@@ -55,7 +55,7 @@ impl AuthorityState {
         pos: [Coord; 3],
         (item, count): (u32, u32),
     ) -> Result<bool> {
-        let [x, y, z] = pos.map(|v| i64::from(v) * 1000 + 500);
+        let [x, y, z] = pos.map(|v| v * 1000 + 500);
         let payload = format!("scatter {x} {y} {z} {item} {count} 0").into_bytes();
         self.land_host(DROPS_ID, writer, payload, ContainersStage::default(), None)
     }
@@ -67,7 +67,7 @@ impl AuthorityState {
         (space, pos): (u32, [Coord; 3]),
         (item, count): (u32, u32),
     ) -> Result<bool> {
-        let [x, y, z] = pos.map(|v| i64::from(v) * 1000 + 500);
+        let [x, y, z] = pos.map(|v| v * 1000 + 500);
         let loc = DropLocation::in_space(self.cur_dim.as_str(), space);
         let (dim, frame) = (&loc.dim, &loc.frame);
         let line = format!("spawn_in {x} {y} {z} 0 0 0 {item} {count} 400 {dim} 1 {space} {frame}");

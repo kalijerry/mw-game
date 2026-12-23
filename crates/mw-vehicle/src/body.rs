@@ -1,4 +1,5 @@
 //! 一个物理步里载具的运动状态，和攒起来的力。
+use crate::centers::ForceLedger;
 use rapier3d::prelude::{AngularInertia, RigidBody, Rotation, Vector};
 
 /// 局地水面平面的取样：一个步长内在载具投影足迹上视为局部平面。
@@ -43,6 +44,7 @@ pub(crate) struct Frame {
     turning: AngularInertia,
     pub force: Vector,
     pub torque: Vector,
+    pub ledger: ForceLedger,
 }
 
 impl Frame {
@@ -61,6 +63,7 @@ impl Frame {
                 .world_inv_inertia(body.rotation()),
             force: Vector::ZERO,
             torque: Vector::ZERO,
+            ledger: ForceLedger::default(),
         }
     }
 
@@ -89,6 +92,11 @@ impl Frame {
         self.rotation.inverse() * d
     }
 
+    /// 外面坐标换回载具局部格子坐标系。
+    pub fn un_out(&self, p: Vector) -> Vector {
+        self.rotation.inverse() * (p - self.at)
+    }
+
     /// 外面某点跟着载具走的速度。
     pub fn velocity_at(&self, p: Vector) -> Vector {
         self.velocity + self.spin.cross(p - self.center)
@@ -97,6 +105,41 @@ impl Frame {
     pub fn push_at(&mut self, force: Vector, p: Vector) {
         self.force += force;
         self.torque += (p - self.center).cross(force);
+    }
+
+    /// 施加升力并记入升力中心（CoL）账本。
+    pub fn push_lift(&mut self, force: Vector, p: Vector) {
+        self.push_at(force, p);
+        self.ledger.lift.record(self.un_out(p), self.un_turn(force));
+    }
+
+    /// 施加阻力并记入阻力中心（CoD）账本。
+    pub fn push_drag(&mut self, force: Vector, p: Vector) {
+        self.push_at(force, p);
+        self.ledger.drag.record(self.un_out(p), self.un_turn(force));
+    }
+
+    /// 施加推力并记入推力中心（CoT）账本。
+    pub fn push_thrust(&mut self, force: Vector, p: Vector) {
+        self.push_at(force, p);
+        self.ledger
+            .thrust
+            .record(self.un_out(p), self.un_turn(force));
+    }
+
+    /// 施加浮力并记入浮心（CoB）账本。
+    pub fn push_buoyancy(&mut self, force: Vector, p: Vector) {
+        self.push_at(force, p);
+        self.ledger
+            .buoyancy
+            .record(self.un_out(p), self.un_turn(force));
+    }
+
+    /// 记录本步所有翼面中的最大失速混合因子。
+    pub fn note_stall(&mut self, stall: f32) {
+        if stall.is_finite() {
+            self.ledger.max_stall = self.ledger.max_stall.max(stall);
+        }
     }
 
     /// 在 `p` 沿单位方向 `n` 推，相当于推多重的东西。

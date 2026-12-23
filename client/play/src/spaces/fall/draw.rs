@@ -97,7 +97,7 @@ fn build_body_meshes(
         }
         *revision += 1;
         out.push(ChunkMesh {
-            key: [i64::from(c.x), i64::from(c.y), i64::from(c.z)],
+            key: [c.x, c.y, c.z],
             revision: *revision,
             opaque,
             translucent,

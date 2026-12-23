@@ -5,7 +5,7 @@ use mw_world::{BlockPos, Coord, HORIZONTAL_LIMIT};
 
 #[test]
 fn sculpt_bounds_follow_world_horizontal_limit() {
-    assert_eq!(MAX_ABS_XZ as i64, HORIZONTAL_LIMIT);
+    assert_eq!(MAX_ABS_XZ, HORIZONTAL_LIMIT);
     // 超过旧 3000 万限制但在统一上限内。
     assert_eq!(
         check_bounds(BlockPos::new(40_000_000, 0, -40_000_000)),

@@ -233,3 +233,26 @@ fn authority_armor_breaks_on_lethal_or_final_hit_and_keeps_relic_flow() {
         "致死一击同样应结算护甲磨损碎裂"
     );
 }
+
+#[test]
+fn a_worn_shield_charm_soaks_hits_on_the_server() {
+    use super::life_tick_tests::{health, host as plain_host, P};
+    let reg = ItemRegistry::from_json(
+        r#"{"items":[{"key":"charm_shield","name":"谐盾护符","category":"other"}]}"#,
+    )
+    .unwrap();
+    let charm = reg.id("charm_shield").unwrap();
+    let recipes = mw_items::RecipeRegistry::from_json(&reg, r#"{"recipes":[]}"#).unwrap();
+    let mut st = plain_host(mw_mod_diet::Intensity::Standard, 20);
+    let mut core = st.players.state.core(P.0).unwrap().clone();
+    st.players = super::players::Players::new(Arc::new(reg), Arc::new(recipes));
+    core.active_mut()
+        .trinkets
+        .set(5, Some(ItemStack::new(charm, 1)));
+    st.players.state.insert(P.0, core, 0);
+    // 护盾 20 点：第一下 15 全挡，第二下 8 只穿过 3。
+    st.hurt(P, 15, DamageSource::Turret).unwrap();
+    assert_eq!(health(&st), 20);
+    st.hurt(P, 8, DamageSource::Turret).unwrap();
+    assert_eq!(health(&st), 17);
+}

@@ -12,3 +12,21 @@ fn far_terrain_needs_the_seed_from_the_server() {
     game.set_remote_far(None);
     assert!(game.far_terrain().is_none());
 }
+
+/// 生态名按服务端给的种子算，和用这个种子开的单机一样。
+#[test]
+fn biome_names_follow_the_seed_from_the_server() {
+    let mut game = remote();
+    let local = game.seed();
+    let cells: Vec<_> = (0..64)
+        .map(|i| mw_player::cell_at(glam::DVec3::new(f64::from(i) * 700., 64., 0.)))
+        .collect();
+    let names = |game: &crate::VoxelGame| -> Vec<_> {
+        cells.iter().map(|&c| game.biome_label_at(c)).collect()
+    };
+    let before = names(&game);
+    game.set_remote_far(Some((local + 1, 1, false)));
+    assert_ne!(names(&game), before);
+    game.set_remote_far(Some((local, 1, false)));
+    assert_eq!(names(&game), before);
+}

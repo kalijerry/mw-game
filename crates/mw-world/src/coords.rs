@@ -1,7 +1,7 @@
 //! 世界坐标。x、z 为水平轴，y 向上。区块为 16 × 16 × 16 的立方体，向上下无限延伸。
 
 pub use mw_coord::{
-    coord, coord3, delta, delta3, from_i64, hash_bits, shift, Coord, HORIZONTAL_LIMIT, WIDE,
+    coord, coord3, delta, delta3, from_i64, gap_sq, hash_bits, shift, Coord, HORIZONTAL_LIMIT,
     WORLD_LIMIT,
 };
 pub use mw_coord::{put as put_coord, take as take_coord};

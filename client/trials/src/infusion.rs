@@ -41,7 +41,9 @@ pub(crate) fn build(game: &mut VoxelGame) -> Result<(), String> {
     place(game, 0, Z, "infusion_table_t1")?;
     let furnace = id(game, "essence_furnace")?;
     put(game, at(0, 2, Z), furnace)?;
-    place(game, 1, Z, "infusion_arm_t1")?;
+    place(game, 1, Z, "infusion_arm_t2")?;
+    // 第二台空臂，拿预设卡把配方套过去。
+    place(game, 4, Z, "infusion_arm_t2")?;
     place(game, 2, Z, "chest")?;
     for x in -2..=1 {
         place(game, x, Z - 1, "cable")?;

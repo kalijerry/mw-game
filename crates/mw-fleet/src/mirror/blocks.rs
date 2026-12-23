@@ -64,15 +64,16 @@ pub(super) fn moor(fleet: &mut Fleet, spaces: &Spaces, catalog: &Catalog, v: &Ve
         })
         .collect();
     let old = fleet.berths.remove(&key);
-    let (pose, roll, steer) = match old.map(|b| b.state) {
-        Some(State::Mirrored(pose, spin)) => (pose, spin.roll, spin.steer),
-        _ => (v.pose, 0.0, 0.0),
+    let (pose, roll, steer, old_telemetry) = match old.map(|b| b.state) {
+        Some(State::Mirrored(pose, spin)) => (pose, spin.roll, spin.steer, spin.telemetry),
+        _ => (v.pose, 0.0, 0.0, None),
     };
     let spin = Spin {
         parts,
         controls: Controls::default(),
         roll,
         steer,
+        telemetry: old_telemetry,
     };
     let berth = Berth {
         state: State::Mirrored(pose, spin),

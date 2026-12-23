@@ -32,10 +32,7 @@ impl AccessPoint {
         if !self.online || self.area != area {
             return false;
         }
-        let d: i64 = (0..3)
-            .map(|i| (i64::from(pos[i]) - i64::from(self.at[i])).pow(2))
-            .sum();
-        d <= self.radius() * self.radius()
+        mw_coord::dist_sq(pos, self.at) <= self.radius() * self.radius()
     }
 }
 

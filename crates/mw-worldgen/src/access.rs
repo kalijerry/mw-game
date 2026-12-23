@@ -37,7 +37,7 @@ impl Slab {
 impl ChunkAccess for Slab {
     fn origin(&self) -> (i64, i64, i64) {
         let o: BlockPos = self.pos.origin();
-        (i64::from(o.x), i64::from(o.y), i64::from(o.z))
+        (o.x, o.y, o.z)
     }
 
     fn get(&self, x: i64, y: i64, z: i64) -> Option<BlockId> {
