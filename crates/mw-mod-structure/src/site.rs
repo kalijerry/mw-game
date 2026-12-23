@@ -1,10 +1,8 @@
 //! 在地形宿主已经拥有的世界上增量复检，无需再造区块或维护一份方块表。
 use crate::StructureSnapshot;
-use mw_structure::gyro_forge_blueprint::gyro_forge_blueprint;
 use mw_structure::power_plants::hall_cells;
 use mw_structure::smelter_blueprint::{smelter_block_names, smelter_blueprint_json};
-use mw_structure::star_forge_blueprint::star_forge_blueprint;
-use mw_structure::{Blueprint, Check, Formed, Remembered, Shape, Structures};
+use mw_structure::{Blueprint, Check, Formed, Remembered, Shape, SharedBlueprint, Structures};
 use mw_world::{BlockId, BlockPos, BlockRegistry, ChunkPos, World, WorldEvent, AIR};
 use std::collections::BTreeSet;
 
@@ -99,9 +97,8 @@ impl StructureSite {
 
     /// 装上熔星炉和三轴天仪的蓝图；方块表缺哪一座用到的方块就不装哪一座。格子太多，不走 JSON。
     pub fn add_giants(&mut self, blocks: &dyn BlockRegistry) {
-        let giants = [star_forge_blueprint(blocks), gyro_forge_blueprint(blocks)];
-        for giant in giants.into_iter().flatten() {
-            self.add_blueprint(giant);
+        for giant in SharedBlueprint::giants(blocks) {
+            self.0.add_shared(giant);
         }
     }
 

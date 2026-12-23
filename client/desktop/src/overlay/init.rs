@@ -5,8 +5,18 @@ use super::*;
 impl Overlay {
     /// 创建默认叠加界面状态；有世界目录时稍后由 `load_home` 读取路标与领地。
     pub fn new(world: Option<PathBuf>) -> Self {
+        Self::build(world.clone(), world)
+    }
+
+    /// 本地宿主的世界：探索过的地图和目标存在世界目录里，世界存档和作弊开关只由宿主写。
+    pub fn hosted(dir: PathBuf) -> Self {
+        Self::build(None, Some(dir))
+    }
+
+    /// `world` 是旧单机自己存档的世界，`files` 是界面层放自己文件的目录。
+    fn build(world: Option<PathBuf>, files: Option<PathBuf>) -> Self {
         let main_slug = mw_play::main_dimension_slug();
-        let mut map_store = map_store::MapStore::new(world.clone());
+        let mut map_store = map_store::MapStore::new(files.clone());
         let mut out = Self {
             gpu_export: Default::default(),
             time_hold: Default::default(),
@@ -19,7 +29,7 @@ impl Overlay {
             waypoints: PlayerView::new(points_io::SOLO, &main_slug, cfg!(feature = "claims")),
             waypoints_ready: false,
             claims: claims::ClaimsEntry::default(),
-            web: web_console::WebConsole::from_env(world.clone()),
+            web: web_console::WebConsole::from_env(files.clone()),
             window_open: false,
             shown: true,
             debug: false,
@@ -34,7 +44,7 @@ impl Overlay {
             f3_combo: false,
             minimap: true,
             cheats: persist::load_cheats(world.as_deref()),
-            goal: goal::load(world.as_deref()),
+            goal: goal::load(files.as_deref()),
             trial: None,
             map: map_draw::MapState::default(),
             docks: Vec::new(),
@@ -45,6 +55,8 @@ impl Overlay {
             gfx: RefCell::default(),
             dim: main_slug,
             world,
+            files,
+            saved_at: 0.,
             now: 0.,
             swallow: false,
             death_cause: None,

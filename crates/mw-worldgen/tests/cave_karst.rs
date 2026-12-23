@@ -188,7 +188,7 @@ fn a1_aligned_with_sinkhole_portal_unlocks_roof_and_hardens_mouth() {
     let sink = portals
         .portals_in(&ctx, -600, -600, 600, 600)
         .into_iter()
-        .find(|p| p.kind == PortalKind::Sinkhole)
+        .find(|p| p.kind == PortalKind::Sinkhole && p.throat_top > p.throat_bottom + 12)
         .expect("sinkhole portal");
     let a = a1_spec_from_portal(ctx.seed, &sink);
     assert!(a.portal_aligned && a.y_bot >= 10 && (14..=34).contains(&(a.r0 * 2)));

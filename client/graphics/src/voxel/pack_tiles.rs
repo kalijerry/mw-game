@@ -4,7 +4,7 @@ mod joins;
 use super::compose::{missing, Image};
 
 use super::pack_load::PackStack;
-use super::surface::Surface;
+use super::surface::{Surface, FINE_ART};
 use super::textures::TileSet;
 use mw_scene::voxel::finishes::{COVER_PREFIX, HIGH_PREFIX, SHEET_PREFIXES};
 use mw_scene::voxel::glow::{Glow, Soaks};
@@ -184,7 +184,9 @@ impl PackStack {
             _ => base,
         };
         let drawn = self.texture(&look.texture).map_or(size, |t| t.width);
-        Surface::new(merged.map(|m| m.px), size / drawn.max(1), blocks, glow)
+        let mut surface = Surface::new(merged.map(|m| m.px), size / drawn.max(1), blocks, glow);
+        surface.fine = !surface.map.is_empty() && drawn >= FINE_ART * blocks;
+        surface
     }
 }
 

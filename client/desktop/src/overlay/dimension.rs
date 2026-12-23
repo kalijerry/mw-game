@@ -26,6 +26,15 @@ impl Overlay {
         self.waypoints.enter(&slug);
         self.dim = slug;
     }
+
+    /// 每帧一次：满 30 秒存一次地图，不等落盘。世界不归本端存档时用。
+    pub fn save_in_turn(&mut self) -> Vec<String> {
+        if self.now - self.saved_at < 30. {
+            return Vec::new();
+        }
+        self.saved_at = self.now;
+        self.save(false)
+    }
 }
 
 #[cfg(test)]

@@ -17,6 +17,7 @@ use mw_world::BlockPos;
 use std::sync::Arc;
 use std::time::{Duration, Instant};
 
+pub use open::MOUNT;
 #[allow(unused_imports)]
 pub use terrain::{chunks, terrain, CORE, FLOOR, TRACK};
 pub use trunk::{trunk_bytes, MILL, TRUNK};
@@ -29,13 +30,13 @@ pub struct Client {
     /// 手里的东西。为空时用固定的快捷栏。
     pub bag: Option<(PlayerInv, ItemRegistry)>,
     pub ready: bool,
-    /// 服务端说的小船和矿车：编号和位置。
+    /// 服务端说的小船、矿车和坐骑：编号和位置。
     pub boats: Vec<(u64, Vec3)>,
     /// 上一帧走了多少秒。
     pub dt: f32,
     /// 服务端对按键的回答，最近一份。
     pub tells: String,
-    /// 服务端背包的修订号和场景里最近见到的掉落物。
+    /// 服务端背包的修订号，场景里最近的掉落物。
     pub inventory: u64,
     pub drop: Option<u64>,
     /// 最近一次右键打开的箱子。
@@ -100,7 +101,7 @@ impl Client {
                     self.boats = view
                         .actors
                         .iter()
-                        .filter(|a| ["base:boat", "base:cart"].contains(&&*a.kind))
+                        .filter(|a| ["base:boat", "base:cart", MOUNT].contains(&&*a.kind))
                         .map(|a| (a.id, Vec3::from(a.pos_mm.map(|v| v as f32 / 1000.0))))
                         .collect();
                     let all = view.actors.into_iter().map(|a| RemoteActor {
@@ -146,8 +147,7 @@ impl Client {
                     game.install_remote_chest(at, &data).unwrap();
                 }
                 SessionEvent::MachineContents { pos, .. } => {
-                    let at = BlockPos::new(pos[0], pos[1], pos[2]);
-                    self.machine = Some(at);
+                    self.machine = Some(BlockPos::new(pos[0], pos[1], pos[2]));
                 }
                 SessionEvent::MachineQueryFailed { error, .. } => println!("机器打不开：{error}"),
                 SessionEvent::ChestQueryFailed { error, .. } => println!("打不开：{error}"),
