@@ -860,6 +860,8 @@ desk.death.relic = {cause}，物品留在了遗物箱里
 desk.death.msg = 你{cause}（{x} {y} {z}）
 # --- chat_draw.rs ---
 desk.chat.tab_hint = Tab 补全：{list}
+desk.chat.placeholder = Enter 发送 · Tab 补全 · ↑↓ 历史
+desk.chat.tab_label = Tab 补全：
 # --- map_draw.rs / map_full.rs ---
 desk.map.north = 北
 desk.map.home = 家
