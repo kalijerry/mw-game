@@ -1,8 +1,12 @@
 //! Power paths in stable link order. Search starts at the load and ends at
 //! a supply. Each link has one capacity shared by both directions.
 
+mod reason;
+mod search;
+
 use crate::components::{Components, Graph};
 use crate::{GridSpec, LinkKind, Power, Topology, Wait};
+use search::Search;
 
 #[derive(Clone, Copy, PartialEq, Eq)]
 pub(crate) enum Method {
@@ -14,9 +18,22 @@ pub(crate) enum Method {
     Charging,
 }
 
+/// Why a push moved less than it was asked to.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(crate) enum Cut {
+    /// This link is full.
+    Link(usize),
+    /// No link leads there.
+    NoPath,
+    /// Ask [`Routes::reason`] before the batch is finished. Finding the link takes a
+    /// walk along the whole path, and only the last failure of a batch is ever told.
+    Ask,
+}
+
 pub(crate) struct Routes<'a> {
     graph: Graph<'a>,
     method: Method,
+    directed: bool,
     components: Components,
     // Last saturated tree edge, valid for the current load until flow changes.
     cut: Option<(usize, usize)>,
@@ -29,12 +46,19 @@ pub(crate) struct Routes<'a> {
     // Journal at most one entry per link for a tentative batch.
     changed: Vec<bool>,
     undo: Vec<(usize, i128)>,
-    // Reuse search storage and clear only vertices visited last time.
-    seen: Vec<bool>,
+    /// Predecessors along the unique paths of trees.
     parent: Vec<(usize, usize)>,
-    queue: Vec<usize>,
+    /// Searches over links with room left, and over all links.
+    open: Search,
+    wired: Search,
+    /// The failure behind the last [`Cut::Ask`], and its reason once looked up.
+    asked: Option<(usize, usize)>,
+    reason: Option<usize>,
     /// 查找走过的步数，用来判断这张网对逐请求查找是否太贵。
     pub(crate) spent: u64,
+    /// Search from scratch every time, to compare against.
+    #[cfg(test)]
+    afresh: bool,
 }
 
 impl<'a> Routes<'a> {
@@ -43,34 +67,55 @@ impl<'a> Routes<'a> {
         let nodes = graph.adj.len();
         Self {
             spent: 0,
+            #[cfg(test)]
+            afresh: false,
             components: Components::new(&graph.adj),
             cut: None,
             shortfall: Vec::new(),
             shortfall_valid: Vec::new(),
             graph,
             method,
+            directed: topo.directed,
             flow: vec![0; spec.links.len()],
             changed: vec![false; spec.links.len()],
             undo: Vec::new(),
-            seen: vec![false; nodes],
             parent: vec![(0, 0); nodes],
-            queue: Vec::new(),
+            open: Search::default(),
+            wired: Search::default(),
+            asked: None,
+            reason: None,
         }
     }
 
     pub(crate) fn finish_batch(&mut self, accepted: bool) {
         self.cut = None;
-        for (edge, old) in self.undo.drain(..) {
+        (self.asked, self.reason) = (None, None);
+        let mut undo = std::mem::take(&mut self.undo);
+        for (edge, old) in undo.drain(..) {
             self.changed[edge] = false;
             if !accepted {
-                self.flow[edge] = old;
+                self.set_flow(edge, old);
             }
         }
+        self.undo = undo;
     }
 
     pub(crate) fn begin_charging(&mut self) {
         if self.method == Method::Flow {
             self.method = Method::Charging;
+            self.open.restart();
+        }
+    }
+
+    /// The running search stands until some link fills up or gets room again.
+    fn set_flow(&mut self, edge: usize, flow: i128) {
+        let link = &self.graph.links[edge];
+        let (a, b) = (link.a, link.b);
+        let full = |r: &Self| (r.room(edge, a) == 0, r.room(edge, b) == 0);
+        let before = full(self);
+        self.flow[edge] = flow;
+        if before != full(self) {
+            self.open.restart();
         }
     }
 
@@ -114,109 +159,36 @@ impl<'a> Routes<'a> {
         i128::from(self.graph.links[edge].capacity) - taken
     }
 
-    fn search(&mut self, from: usize, to: usize, respect_capacity: bool) -> bool {
-        for n in self.queue.drain(..) {
-            self.seen[n] = false;
+    fn search(&mut self, from: usize, to: usize) -> bool {
+        #[cfg(test)]
+        if self.afresh {
+            self.open.restart();
+            self.wired.restart();
         }
-        self.queue.push(from);
-        self.seen[from] = true;
-        let mut head = 0;
-        while head < self.queue.len() {
-            let n = self.queue[head];
-            head += 1;
-            if n == to {
-                self.spent += head as u64;
-                return true;
-            }
-            for &(edge, other) in &self.graph.adj[n] {
-                if self.seen[other]
-                    || (respect_capacity && self.room(edge, n) == 0)
-                    || (!respect_capacity && self.against_valve(edge, n))
-                {
-                    continue;
-                }
-                self.seen[other] = true;
-                self.parent[other] = (n, edge);
-                self.queue.push(other);
-            }
-        }
-        self.spent += self.queue.len() as u64;
-        false
-    }
-
-    // Called after a failed search. A physically connected supply can
-    // explain its bottleneck even if no power can cross it at this instant.
-    fn blocked(&mut self, from: usize, to: usize) -> Option<usize> {
-        if !self.search(from, to, false) {
-            return None;
-        }
-        let mut limit = None;
-        let mut at = to;
-        while at != from {
-            let (prev, edge) = self.parent[at];
-            if self.room(edge, prev) == 0 {
-                limit = Some(edge);
-            }
-            at = prev;
-        }
-        limit
+        // Borrowed apart from the rest, which decides what can be crossed.
+        let mut open = std::mem::take(&mut self.open);
+        let (found, visited) =
+            open.reach(&self.graph.adj, from, to, |edge, n| self.room(edge, n) != 0);
+        self.open = open;
+        self.spent += visited;
+        found
     }
 
     pub(crate) fn root(&self, node: usize) -> usize {
         self.components.root(self.graph.index(node))
     }
 
-    pub(crate) fn consumed(&mut self, root: usize) {
-        if let Some(valid) = self.shortfall_valid.get_mut(root) {
-            *valid = false;
+    fn step(&self, tree: bool, at: usize) -> (usize, usize) {
+        if tree {
+            self.parent[at]
+        } else {
+            self.open.step(at)
         }
-    }
-
-    // A sole remaining supply smaller than the batch cannot grant it.
-    // On a tree, compute the exact failure for every load in one traversal
-    // instead of reserving and rolling back the same partial path each time.
-    // At equal minima the edge nearest the load wins. An exact delivery of
-    // all remaining power leaves SourceShort, even if it fills the last edge.
-    pub(crate) fn shortfall(&mut self, load: usize, supply: usize, have: Power) -> Option<Wait> {
-        if load == supply {
-            return Some(Wait::SourceShort);
-        }
-        let (load, supply) = (self.graph.index(load), self.graph.index(supply));
-        if !self.components.tree(supply) {
-            return None;
-        }
-        let root = self.components.root(supply);
-        if self.shortfall_valid.is_empty() {
-            self.shortfall_valid.resize(self.graph.adj.len(), false);
-            self.shortfall
-                .resize(self.graph.adj.len(), Wait::SourceShort);
-        }
-        if self.shortfall_valid[root] {
-            return Some(self.shortfall[load]);
-        }
-        self.shortfall_valid[root] = true;
-        self.shortfall[supply] = Wait::SourceShort;
-        let mut stack = vec![(supply, usize::MAX, i128::from(have))];
-        while let Some((node, prev, limit)) = stack.pop() {
-            for &(edge, next) in &self.graph.adj[node] {
-                if next == prev {
-                    continue;
-                }
-                let room = self.room(edge, next);
-                self.shortfall[next] = if room <= limit && room < i128::from(have) {
-                    Wait::Link(edge)
-                } else {
-                    self.shortfall[node]
-                };
-                stack.push((next, node, room.min(limit)));
-            }
-        }
-        Some(self.shortfall[load])
     }
 
     /// Take up to cap. Every augmentation preserves net draw and delivery at
     /// intermediate nodes, including terminals of earlier accepted batches.
-    pub(crate) fn push(&mut self, from: usize, to: usize, cap: Power) -> (Power, Option<usize>) {
+    pub(crate) fn push(&mut self, from: usize, to: usize, cap: Power) -> (Power, Option<Cut>) {
         self.spent += 1;
         if from == to {
             self.cut = None;
@@ -224,29 +196,29 @@ impl<'a> Routes<'a> {
         }
         let (from, to) = (self.graph.index(from), self.graph.index(to));
         if self.components.root(from) != self.components.root(to) {
-            return (0, None);
+            return (0, Some(Cut::NoPath));
         }
         let tree = self.components.tree(from);
         if tree {
             if let Some((previous, edge)) = self.cut {
                 let link = self.graph.links[edge];
                 if previous == from && self.components.crosses(from, to, edge, link.a, link.b) {
-                    return (0, Some(edge));
+                    return (0, Some(Cut::Link(edge)));
                 }
             }
             self.components.path(from, to, &mut self.parent);
         }
         let mut moved = 0;
         while moved < cap {
-            if !tree && !self.search(from, to, true) {
-                return (moved, self.blocked(from, to));
+            if !tree && !self.search(from, to) {
+                return (moved, Some(self.stopped(from, to)));
             }
             let mut amount = i128::from(cap - moved);
             let mut limit = None;
             let mut at = to;
             while at != from {
                 self.spent += 1;
-                let (prev, edge) = self.parent[at];
+                let (prev, edge) = self.step(tree, at);
                 let room = self.room(edge, prev);
                 if room <= amount {
                     amount = room;
@@ -259,29 +231,40 @@ impl<'a> Routes<'a> {
             if tree {
                 self.cut = limit.map(|edge| (from, edge));
                 if amount == 0 {
-                    return (moved, limit);
+                    return (moved, limit.map(Cut::Link));
                 }
             }
+            // An open question is about the flow before this change.
+            self.reason();
             at = to;
             while at != from {
-                let (prev, edge) = self.parent[at];
+                let (prev, edge) = self.step(tree, at);
                 let old = self.flow[edge];
                 if !self.changed[edge] {
                     self.changed[edge] = true;
                     self.undo.push((edge, old));
                 }
-                self.flow[edge] = if self.method == Method::Flow {
+                let new = if self.method == Method::Flow {
                     old + amount * self.direction(edge, prev)
                 } else {
                     old.abs() + amount
                 };
+                // No search ever enters a tree.
+                if tree {
+                    self.flow[edge] = new;
+                } else {
+                    self.set_flow(edge, new);
+                }
                 at = prev;
             }
             moved += amount as Power;
             if (tree || self.method == Method::Greedy) && moved < cap {
-                return (moved, limit);
+                return (moved, limit.map(Cut::Link));
             }
         }
         (moved, None)
     }
 }
+
+#[cfg(test)]
+mod tests;

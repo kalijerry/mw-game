@@ -3087,6 +3087,7 @@ dependencies = [
  "mw-mod-husbandry",
  "mw-mod-logistics",
  "mw-mod-machine",
+ "mw-mod-magic",
  "mw-mod-player",
  "mw-mod-power",
  "mw-mod-structure",

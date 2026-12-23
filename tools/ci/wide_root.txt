@@ -171,6 +171,7 @@ mw-vitals
 mw-voyage
 mw-wear
 mw-wiki
+mw-wire
 mw-world
 mw-worldgen
 mw-zone
