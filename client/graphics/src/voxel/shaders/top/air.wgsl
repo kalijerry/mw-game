@@ -167,7 +167,7 @@ fn air_glow(dir: vec3<f32>, sky: f32, open: f32) -> AirGlow {
     // 厚云底下的雾不会比云亮。太阳低时日光从云底下斜穿过来，朝太阳那边的雾亮成一片。
     // 清早和傍晚的阴天，天边一圈雾比头顶的云亮。
     let low = 1. - smoothstep(0.36, 0.58, g.sun.y);
-    let lit = mix(1.15 + LOW_MIST * low + VALLEY_MIST * (1. - under_clouds()) * (1. - open), 1.9 + LOW_MIST * low, under_clouds() * smoothstep(0.3, 1., c));
+    let lit = mix(1.15 + LOW_MIST * low + VALLEY_MIST * (1. - under_clouds()) * (1. - smoothstep(0., 0.35, open)), 1.9 + LOW_MIST * low, under_clouds() * smoothstep(0.3, 1., c));
     // 雨雾里的光弹了许多次，比云的青灰更中性；天空那边仍是云的颜色。
     let veil = overcast_tint();
     let milky = max(mix(0.75, 0.5, under_clouds()) * day.cloud.w * (1. - open * mix(smoothstep(0.05, 0.25, dir.y), smoothstep(-0.02, 0.14, dir.y), under_clouds())), 0.75 * warm);
