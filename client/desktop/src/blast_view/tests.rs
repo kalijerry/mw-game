@@ -1,14 +1,7 @@
 use super::*;
-use mw_stream::StreamConfig;
 
 fn game() -> VoxelGame {
-    let cfg = StreamConfig {
-        radius_h: 1,
-        radius_v: 1,
-        threads: 1,
-        ..StreamConfig::default()
-    };
-    VoxelGame::new(7, cfg).unwrap()
+    crate::test_game::blank(&Default::default())
 }
 
 fn boom(charges: u32, spots: u8) -> Boom {

@@ -1,20 +1,27 @@
-//! 真实后台会话到无窗口游戏帧：保留旧域实体、空闲不推进、撤权清场。
+//! 真实后台会话到无窗口游戏帧：服务端的实体到得了客户端、空闲不推进、撤权清场。
 use glam::Vec3;
+use mw_mod_drops::{DropsModule, DROPS_ID};
 use mw_net::{Mode, NetSession, PlayerId, RemoteChunkSource, RemoteConfig, SessionEvent, Trust};
 use mw_network::{
-    authority::{hash_ticket, AuthorityConfig, AuthorityGrants, AuthorityService},
+    authority::{hash_ticket, AuthorityConfig, AuthorityGrants, AuthorityService, CommandPerm},
     identity::Identity,
     Server,
 };
 use mw_play::{PackConfig, RemoteActor, RemoteDrop, VoxelGame};
-use mw_save::{ChunkStore, DirStore, StateStore, WorldMeta};
+use mw_runtime::{ModuleSet, RawCmd, WorldConfig};
+use mw_save::{ChunkStore, DirStore, WorldMeta};
 use mw_scene::voxel::models::Models;
 use mw_world::{BlockRegistry, Chunk, ChunkPos, LocalPos};
 use std::time::{Duration, Instant};
 
 const POS: ChunkPos = ChunkPos::new(0, 0, 0);
 
-fn consume(game: &mut VoxelGame, session: &NetSession, ready: impl Fn(&VoxelGame) -> bool) {
+fn consume(
+    game: &mut VoxelGame,
+    session: &NetSession,
+    seen: &mut Option<u64>,
+    ready: impl Fn(&VoxelGame) -> bool,
+) {
     let start = Instant::now();
     while start.elapsed() < Duration::from_secs(10) {
         for ev in session.poll_events() {
@@ -43,19 +50,22 @@ fn consume(game: &mut VoxelGame, session: &NetSession, ready: impl Fn(&VoxelGame
                     }),
                 ),
                 SessionEvent::ChunkRevoked { pos } => game.revoke_remote_scene(pos),
-                SessionEvent::Wildlife(v) => game.apply_remote_wildlife(
-                    v.serial,
-                    v.revision,
-                    v.env,
-                    v.actors.into_iter().map(|a| RemoteActor {
-                        id: a.id,
-                        kind: a.kind,
-                        pos_mm: a.pos_mm,
-                        vel_mm_s: a.vel_mm_s,
-                        yaw_mdeg: a.yaw_mdeg,
-                        hurt_seq: a.hurt_seq,
-                    }),
-                ),
+                SessionEvent::Wildlife(v) => {
+                    *seen = v.actors.first().map(|a| a.id).or(*seen);
+                    game.apply_remote_wildlife(
+                        v.serial,
+                        v.revision,
+                        v.env,
+                        v.actors.into_iter().map(|a| RemoteActor {
+                            id: a.id,
+                            kind: a.kind,
+                            pos_mm: a.pos_mm,
+                            vel_mm_s: a.vel_mm_s,
+                            yaw_mdeg: a.yaw_mdeg,
+                            hurt_seq: a.hurt_seq,
+                        }),
+                    )
+                }
                 _ => {}
             }
         }
@@ -65,6 +75,39 @@ fn consume(game: &mut VoxelGame, session: &NetSession, ready: impl Fn(&VoxelGame
         std::thread::sleep(Duration::from_millis(20));
     }
     panic!("missing remote scene transition")
+}
+
+/// 一格石台，半空放着 5 个石头掉落物。
+fn seed_save(dir: &std::path::Path, blocks: &mw_world::Registry) {
+    let (items, _) = mw_play::default_items().unwrap();
+    let mut meta = WorldMeta::default();
+    meta.records.insert(
+        "items.names".into(),
+        items
+            .ids()
+            .map(|id| format!("base:{}", items.get(id).key))
+            .collect::<Vec<_>>()
+            .join(","),
+    );
+    let mut store = DirStore::create(dir, blocks, meta).unwrap();
+    let mut floor = Chunk::default();
+    floor.set(LocalPos::new(2, 3, 2), blocks.lookup("base:stone").unwrap());
+    store.put(POS, &floor);
+    let mut modules = ModuleSet::new();
+    modules.add(DropsModule);
+    let mut world = modules.build(WorldConfig::default()).unwrap();
+    let stone = items.id("stone").unwrap().0;
+    world
+        .submit(RawCmd {
+            target: DROPS_ID.into(),
+            player: 1,
+            op: 1,
+            expected_revision: 0,
+            payload: format!("spawn 2000 4000 2000 0 0 0 {stone} 5 0").into_bytes(),
+        })
+        .unwrap();
+    world.save(&mut store).unwrap();
+    store.flush().unwrap();
 }
 
 #[test]
@@ -81,56 +124,10 @@ fn worker_forwards_scene_and_world_state_without_simulating_or_picking_up() {
         PackConfig::sandbox_only(),
     )
     .unwrap();
-    let actor = {
-        let mut local = VoxelGame::open_with_packs(
-            &models,
-            Some(home.path().join("solo")),
-            7,
-            Default::default(),
-            Default::default(),
-            PackConfig::sandbox_only(),
-        )
-        .unwrap();
-        let actor = local.spawn_wanderer_at([2., 4., 2.]);
-        assert!(local.drop_by_key([2., 4., 2.], "stone", 5));
-        local.set_weather("rain").unwrap();
-        local.save().unwrap();
-        let mut meta = WorldMeta::default();
-        let items = local.items();
-        meta.records.insert(
-            "items.names".into(),
-            items
-                .ids()
-                .map(|id| format!("base:{}", items.get(id).key))
-                .collect::<Vec<_>>()
-                .join(","),
-        );
-        let mut store = DirStore::create(&dir, game.registry(), meta).unwrap();
-        let mut floor = Chunk::default();
-        floor.set(
-            LocalPos::new(2, 3, 2),
-            game.registry().lookup("base:stone").unwrap(),
-        );
-        store.put(POS, &floor);
-        local
-            .with_save_store(|old| {
-                for domain in [
-                    "actors",
-                    "actor_clock",
-                    "actor_names",
-                    "drops",
-                    "environment",
-                ] {
-                    let bytes = old.read_state(domain).unwrap().unwrap();
-                    store.write_state(domain, &bytes).unwrap();
-                }
-            })
-            .unwrap();
-        store.flush().unwrap();
-        actor
-    };
+    seed_save(&dir, game.registry());
     let key = [21; 32];
     let mut grants = AuthorityGrants::new();
+    grants.grant_commands(PlayerId(1), [CommandPerm::Creative, CommandPerm::Weather]);
     grants
         .grant(hash_ticket(&key), PlayerId(1), 1, POS)
         .unwrap();
@@ -152,9 +149,15 @@ fn worker_forwards_scene_and_world_state_without_simulating_or_picking_up() {
     let task = rt.spawn(server.run());
     let session = NetSession::connect_with_source(cfg, game.registry_arc(), source, requests);
     session.set_loaded_chunks(vec![POS]);
-    consume(&mut game, &session, |g| {
-        g.active_actor_count() == 1 && g.loose_items().count() == 1
+    session.send_server_command("/summon base:wanderer 2 4 2 persistent".to_owned());
+    session.send_server_command("/weather rain".to_owned());
+    let mut seen = None;
+    consume(&mut game, &session, &mut seen, |g| {
+        g.active_actor_count() == 1
+            && g.loose_items().count() == 1
+            && g.environment_view().weather == "base:rain"
     });
+    let actor = seen.expect("服务端下发了生物");
     let sky = game.environment_view();
     assert_eq!(sky.weather, "base:rain");
     let before = game.actor_record(actor).unwrap();
@@ -169,10 +172,12 @@ fn worker_forwards_scene_and_world_state_without_simulating_or_picking_up() {
     assert_eq!(game.actor_record(actor), Some(before));
     assert_eq!(game.loose_items().next(), Some(&dropped));
     bus.tick().unwrap();
-    consume(&mut game, &session, |g| g.environment_view().sim_ms == 50);
+    consume(&mut game, &session, &mut seen, |g| {
+        g.environment_view().sim_ms == 50
+    });
     assert_ne!(game.actor_record(actor).unwrap().pose, before.pose);
     grants.set_visible(PlayerId(1), POS, false).unwrap();
-    consume(&mut game, &session, |g| {
+    consume(&mut game, &session, &mut seen, |g| {
         g.active_actor_count() == 0 && g.loose_items().count() == 0
     });
     session.disconnect();

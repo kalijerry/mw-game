@@ -5,7 +5,6 @@ use mw_graphics::voxel::{
     pack_load,
     textures::TileSet,
 };
-use mw_play::VoxelGame;
 use mw_world::{BlockId, BlockRegistry, Shape};
 
 /// 显卡一个纹理数组给满 [`PAGE`] 层时，几页一共能放的层数。
@@ -19,8 +18,7 @@ const MAX_USE_PERCENT: usize = 80;
 fn tile_layers_keep_headroom() {
     let (models, problems) = super::models();
     assert!(problems.is_empty(), "{problems:?}");
-    let game =
-        VoxelGame::open_profile(&models, None, 1, Default::default(), Default::default()).unwrap();
+    let game = crate::test_game::blank(&models);
     let base = super::default_dir().unwrap();
     let modern = base.with_file_name("modern");
     for dirs in [vec![base.clone()], vec![base, modern]] {
@@ -186,7 +184,7 @@ fn small_blocks_have_small_models_in_the_pack() {
 #[test]
 fn blocks_that_look_different_do_not_share_a_texture_id() {
     let (models, _) = super::models();
-    let game = VoxelGame::open_with(&models, None, 1, Default::default()).unwrap();
+    let game = crate::test_game::blank(&models);
     let blocks = std::fs::read_to_string(super::pack_dir().unwrap().join("blocks.json")).unwrap();
     let table: serde_json::Value = serde_json::from_str(&blocks).unwrap();
     let registry = game.registry();

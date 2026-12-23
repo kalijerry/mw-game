@@ -70,14 +70,11 @@ pub fn current() -> Arc<BlockColors> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use mw_play::VoxelGame;
 
     /// 默认材质包里，关键词表分不开的方块现在颜色不同，草地是染过色的绿。
     #[test]
     fn colors_come_from_the_pack_top_faces() {
-        let game =
-            VoxelGame::open_with(&crate::voxel_pack::models().0, None, 1, Default::default())
-                .unwrap();
+        let game = crate::test_game::blank(&crate::voxel_pack::models().0);
         let blocks = game.tile_blocks();
         let (tiles, _) = crate::voxel_pack::tiles_at(Some(32), &blocks, &game.tile_names());
         let colors = BlockColors::from_tiles(&blocks, &tiles);
