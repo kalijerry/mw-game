@@ -9,6 +9,7 @@ mod altar;
 mod apiary;
 #[cfg(feature = "plant")]
 mod bay;
+#[cfg(feature = "magic")]
 mod beam;
 #[cfg(feature = "magic")]
 mod charger;
@@ -28,6 +29,8 @@ mod greenhouse;
 mod industry_research;
 #[cfg(feature = "magic")]
 mod infusion;
+#[cfg(feature = "diet")]
+mod kitchen;
 #[cfg(feature = "culture")]
 mod lab;
 #[cfg(feature = "magic")]
@@ -44,6 +47,8 @@ mod part;
 mod piece;
 #[cfg(feature = "plant")]
 mod plant;
+#[cfg(feature = "magic")]
+mod planter;
 #[cfg(feature = "blocks")]
 mod puzzle;
 #[cfg(feature = "magic")]
@@ -164,7 +169,13 @@ pub fn has_site_page(block: &str) -> bool {
         #[cfg(feature = "magic")]
         mw_mod_magic::SEWING_BLOCK | mw_mod_magic::ENRICH_BLOCK | mw_mod_magic::DYE_BLOCK => true,
         #[cfg(feature = "magic")]
-        b if generator::is_block(b) || beam::is_block(b) || lattice::is_block(b) => true,
+        b if generator::is_block(b)
+            || beam::is_block(b)
+            || lattice::is_block(b)
+            || planter::is_block(b) =>
+        {
+            true
+        }
         #[cfg(feature = "machine")]
         b if endgame::is_block(b) => true,
         #[cfg(feature = "plant")]
@@ -177,6 +188,8 @@ pub fn has_site_page(block: &str) -> bool {
         name if magic_net::is_block(name) => true,
         #[cfg(feature = "husbandry")]
         mw_mod_husbandry::WOOD_BLOCK | mw_mod_husbandry::INDUSTRIAL_BLOCK => true,
+        #[cfg(feature = "diet")]
+        mw_mod_diet::STOVE_BLOCK => true,
         _ => {
             let _ = block;
             false
@@ -215,6 +228,10 @@ pub fn describe_site(sim: &World, pos: [Coord; 3]) -> Option<SitePage> {
         return Some(page);
     }
     #[cfg(feature = "magic")]
+    if let Some(page) = planter::describe(sim, pos) {
+        return Some(page);
+    }
+    #[cfg(feature = "magic")]
     if let Some(page) = lattice::describe(sim, pos) {
         return Some(page);
     }
@@ -248,6 +265,10 @@ pub fn describe_site(sim: &World, pos: [Coord; 3]) -> Option<SitePage> {
     }
     #[cfg(feature = "research")]
     if let Some(page) = industry_research::describe(sim, pos) {
+        return Some(page);
+    }
+    #[cfg(feature = "diet")]
+    if let Some(page) = kitchen::describe(sim, pos) {
         return Some(page);
     }
     #[cfg(feature = "husbandry")]

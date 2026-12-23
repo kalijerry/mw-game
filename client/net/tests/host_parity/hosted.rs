@@ -125,6 +125,7 @@ impl Hosted {
                     self.chest = data.map(|data| (pos, data));
                 }
                 SessionEvent::MachineContents { data, .. } => self.machine = Some(data),
+                SessionEvent::Vitals { text } => game.apply_remote_status(&text),
                 SessionEvent::ChunkRevoked { pos } => game.revoke_remote_scene(pos),
                 SessionEvent::Inventory { data, .. } => {
                     *inv = mw_play::decode_server_inventory(items, &data).unwrap();

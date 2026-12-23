@@ -75,5 +75,6 @@
  {"id": "magic_beam_splitter", "station": "workbench", "shapeless": ["beam_relay", "glass", "glass", "quartz"], "output": {"item": "beam_splitter", "count": 1}},
  {"id": "magic_beam_lens_long", "station": "workbench", "shapeless": ["glass", "glass", "glass", "quartz", "quartz", "plate_bronze"], "output": {"item": "beam_lens_long", "count": 1}},
 {"id": "magic_lattice_core", "station": "workbench", "shapeless": ["plate_bronze", "plate_bronze", "plate_bronze", "quartz", "quartz", "quartz", "glass", "glass"], "output": {"item": "lattice_core", "count": 1}},
-{"id": "magic_lattice_cell", "station": "workbench", "shapeless": ["glass", "bone_meal"], "output": {"item": "lattice_cell", "count": 8}}
+{"id": "magic_lattice_cell", "station": "workbench", "shapeless": ["glass", "bone_meal"], "output": {"item": "lattice_cell", "count": 8}},
+{"id": "magic_area_planter", "station": "workbench", "shapeless": ["plate_bronze", "plate_bronze", "plank", "plank", "quartz", "glass"], "output": {"item": "area_planter", "count": 1}}
 ]}

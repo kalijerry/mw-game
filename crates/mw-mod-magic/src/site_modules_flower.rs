@@ -1,4 +1,4 @@
-//! 花魔力网络的站点模块：光束中继与元胞阵核。
+//! 花魔力网络的站点模块：光束中继、元胞阵核与区域种植装置。
 
 use mw_runtime::{BuildError, Builder, Module};
 
@@ -39,6 +39,25 @@ impl Module for LatticeModule {
             [LATTICE_BLOCK, crate::CELL_BLOCK].map(str::to_owned),
         )?;
         b.system(mw_runtime::sites::Sites::<crate::LatticeCore>::new(
+            b.seed(),
+        ))
+    }
+}
+
+/// 区域种植装置方块。
+pub const PLANTER_BLOCK: &str = "base:area_planter";
+
+/// 区域种植装置站点模块，供站点宿主装入。
+pub struct PlanterModule;
+impl Module for PlanterModule {
+    fn id(&self) -> &'static str {
+        crate::PLANTER_ID
+    }
+    fn build(&self, b: &mut Builder) -> Result<(), BuildError> {
+        let reg = b.registry();
+        reg.kind("block");
+        reg.ids("block", std::iter::once(PLANTER_BLOCK.to_owned()))?;
+        b.system(mw_runtime::sites::Sites::<crate::AreaPlanter>::new(
             b.seed(),
         ))
     }

@@ -67,6 +67,11 @@ pub(crate) fn display(game: &mut VoxelGame) -> Result<(), String> {
     campus(game, "display", [26, 1])
 }
 
+/// 飞机厂区：站在滑行道上，西北是停机坪和两栋拱顶机库，身后几步就是停在跑道南头的飞机。
+pub(crate) fn air_campus(game: &mut VoxelGame) -> Result<(), String> {
+    campus(game, "air", [88, 22])
+}
+
 /// 搭好一整座厂区并开工，让玩家站到地面上的 `x`、`z`。
 fn campus(game: &mut VoxelGame, slug: &str, [x, z]: [i32; 2]) -> Result<(), String> {
     mw_showcase::campus::raise(game, slug)?;

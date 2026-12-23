@@ -77,6 +77,8 @@ pub const HALL_PRINTS: &[&HallPrint] = &[
     &drawing::DISPLAY_SHOP,
     &drawing::DISPLAY_HALL,
     &warehouse::WAREHOUSE,
+    &drawing::AIR_SHOP,
+    &drawing::AIR_HALL,
 ];
 
 /// 一张厂房图纸。方块名都不带 `base:`。

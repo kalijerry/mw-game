@@ -33,4 +33,10 @@ impl Side {
         let n = self.count(key).to_string();
         self.seen.push((format!("背包 {key}"), n));
     }
+
+    /// 记到现在为止的最低生命值。
+    pub fn see_health(&mut self) {
+        let hp = self.lowest.to_string();
+        self.seen.push(("生命".into(), hp));
+    }
 }

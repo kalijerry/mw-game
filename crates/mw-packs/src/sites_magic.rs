@@ -166,4 +166,14 @@ pub(crate) fn bind(
         mw_mod_magic::LATTICE_ID,
         mw_runtime::sites::world_link::collect::<mw_mod_magic::LatticeView>,
     ));
+    modules.add(mw_mod_magic::PlanterModule);
+    sites.push(PackSite {
+        block: mw_mod_magic::PLANTER_BLOCK,
+        target: mw_mod_magic::PLANTER_ID,
+        place_args: "",
+    });
+    world_sites.push((
+        mw_mod_magic::PLANTER_ID,
+        mw_runtime::sites::world_link::collect::<mw_mod_magic::PlanterView>,
+    ));
 }

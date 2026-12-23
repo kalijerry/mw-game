@@ -875,6 +875,7 @@ dependencies = [
 name = "mw-content"
 version = "0.2.0"
 dependencies = [
+ "mw-diet",
  "mw-items",
  "mw-machine",
  "mw-power",
