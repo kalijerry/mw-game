@@ -14,7 +14,7 @@ fn misty() -> f32 {
     return smoothstep(0.0026, 0.0038, day.haze.x) * (1. - smoothstep(0.1, 0.5, day.cloud.w)) * day.haze.w;
 }
 
-// 晨雾里水面映的多半是四面发白的雾，不是金色的太阳：颜色去掉八成，成一片银光。
+// 晨雾里水面（河湖和海都算）映的多半是四面发白的雾，不是金色的太阳：颜色去掉八成，成一片银光。
 fn silvered(light: vec3<f32>) -> vec3<f32> {
     let plain = dot(light, vec3(0.2126, 0.7152, 0.0722)) * vec3(1.02, 1., 1.02);
     return mix(light, plain, 0.8 * misty());

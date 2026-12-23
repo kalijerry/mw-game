@@ -82,7 +82,8 @@ const SWELL = vec4(0.45, 0.4, 0.15, 0.);
 fn chop(size: f32, sea: f32) -> vec4<f32> {
     let t = clamp((size - STILL) / (1. - STILL), 0., 1.);
     // 晨雾里河面的波光全靠几格宽的波显出来，多加一倍多。
-    let shown = 1. + vec4(0., 0., 1.2, 0.) * misty();
+    // 日出那一刻主光从月亮换成太阳，misty 会跳，所以等太阳升起来再慢慢加。
+    let shown = 1. + vec4(0., 0., 1.2, 0.) * misty() * smoothstep(0.02, 0.2, g.sun.y);
     let stirred = vec4(0.3, 0.9, 1.4, 1.4) * shown * smoothstep(0., 0.35, t) * (1. - sea);
     return (STILL + (1. - STILL) * pow(vec4(t), vec4(1.2, 0.8, 0.35, 0.3))) * (0.85 + stirred + SWELL * sea);
 }
