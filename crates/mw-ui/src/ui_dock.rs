@@ -39,17 +39,19 @@ impl Ui {
         machine: Option<&dyn MachineModel>,
         out: &mut DrawList,
     ) {
+        let active_look = match self.screen {
+            Screen::Hud => Default::default(),
+            _ => self.settings.look(),
+        };
         let mut list = DrawList {
-            look: match self.screen {
-                Screen::Hud => Default::default(),
-                _ => self.settings.look(),
-            },
+            look: active_look,
             ..DrawList::default()
         };
         self.screen_draw(data, player, machine, &mut list);
+        out.set_look(active_look);
         match self.placement() {
             Some(p) if p.shift < 0.0 => out.append_shifted(list, p.shift, self.size.0),
-            _ => out.cmds.append(&mut list.cmds),
+            _ => out.append(list),
         }
     }
 
@@ -87,5 +89,64 @@ impl Ui {
             DrawCmd::Item { rect, item, .. } if rect.contains(x, y) => Some(*item),
             _ => None,
         })
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use mw_items::{ItemRegistry, PlayerInv, RecipeRegistry};
+
+    use crate::draw::DrawList;
+    use crate::settings::{Settings, UiBrightness, UiStyle};
+    use crate::skin::Look;
+    use crate::ui::{Data, Ui};
+
+    #[test]
+    fn draw_screen_preserves_skins_and_look_with_or_without_dock() {
+        let items = ItemRegistry::default();
+        let recipes = RecipeRegistry::default();
+        let data = Data {
+            items: &items,
+            recipes: &recipes,
+        };
+        let player = PlayerInv::new();
+        let mut settings = Settings::default();
+        settings.appearance.style = UiStyle::Modern;
+        settings.appearance.brightness = UiBrightness::Light;
+
+        // 1. 无常驻查询栏（placement == None）：skins 不得被丢弃，且 out.look 同步为 Light。
+        let mut ui = Ui::new((800.0, 600.0), settings.clone());
+        ui.open_inventory(false);
+        let mut out = DrawList::default();
+        ui.draw_screen(&data, &player, None, &mut out);
+        assert_eq!(out.look(), Look::Light);
+        assert!(
+            out.skins.iter().any(|s| s.element == "panel"),
+            "无查询栏路径必须完整保留 SkinSpan"
+        );
+
+        // 2. 开启查询栏且宽屏 shift == 0.0：同样完整保留 skins 且同步 look。
+        let mut wide = Ui::new((1600.0, 900.0), settings.clone());
+        wide.scope.enable_recipes();
+        wide.open_inventory(false);
+        let mut out_wide = DrawList::default();
+        wide.draw_screen(&data, &player, None, &mut out_wide);
+        assert_eq!(out_wide.look(), Look::Light);
+        assert!(
+            out_wide.skins.iter().any(|s| s.element == "panel"),
+            "含查询栏不偏移路径必须完整保留 SkinSpan"
+        );
+
+        // 3. 开启查询栏且窄屏触发 shift < 0.0：完整保留 skins 且同步 look。
+        let mut shifted = Ui::new((760.0, 600.0), settings);
+        shifted.scope.enable_recipes();
+        shifted.open_inventory(false);
+        let mut out_shifted = DrawList::default();
+        shifted.draw_screen(&data, &player, None, &mut out_shifted);
+        assert_eq!(out_shifted.look(), Look::Light);
+        assert!(
+            out_shifted.skins.iter().any(|s| s.element == "panel"),
+            "含查询栏左移路径必须完整保留 SkinSpan"
+        );
     }
 }

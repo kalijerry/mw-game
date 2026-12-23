@@ -3,6 +3,7 @@
 //! 末尾可选尾段向后兼容 `MWS1`（旧版树苗）、`MWS2`（多阶段树苗）与 `MWP1`（自然植物）。
 
 use super::sapling::{SaplingState, Saplings, SAPLING_STAGES};
+use super::save_extras::Extras;
 use super::site::pos_of;
 use super::water::{valid_water, Water};
 use super::wild_plant::{WildPlantKind, WildPlantState, WildPlants};
@@ -27,8 +28,6 @@ const SAPLINGS_V1: u32 = u32::from_le_bytes(*b"MWS1");
 const SAPLINGS_V2: u32 = u32::from_le_bytes(*b"MWS2");
 // 自然植物（仙人掌、藤蔓、芦苇）段。
 const WILD_V1: u32 = u32::from_le_bytes(*b"MWP1");
-// 洒水壶浇过的地。
-const WATERED_V1: u32 = u32::from_le_bytes(*b"MWC1");
 const UNSAMPLED: u64 = u64::MAX;
 
 /// 水源缓存：键是耕地坐标，值是半径内各区块最近一次采样的水源数。
@@ -55,13 +54,13 @@ fn decode_block(code: u8) -> Result<Option<PlantBlock>, String> {
     }
 }
 
-fn write_pos(e: &mut Enc, pos: BlockPos) {
+pub(super) fn write_pos(e: &mut Enc, pos: BlockPos) {
     for v in [pos.x, pos.y, pos.z] {
         coords::put(e, v);
     }
 }
 
-fn read_pos(d: &mut Dec<'_>) -> Result<BlockPos, String> {
+pub(super) fn read_pos(d: &mut Dec<'_>) -> Result<BlockPos, String> {
     Ok(BlockPos::new(
         coords::take(d)?,
         coords::take(d)?,
@@ -75,7 +74,7 @@ pub fn encode(
     cache: &WaterCache,
     saplings: &Saplings,
     wild_plants: &WildPlants,
-    watered: &[(BlockPos, u64)],
+    extras: &Extras,
 ) -> Vec<u8> {
     let mut e = Enc::default();
     e.u32(SAVE_VERSION).bytes(&farm.save());
@@ -105,13 +104,7 @@ pub fn encode(
                 .u8(encode_block(state.blocked));
         }
     }
-    if !watered.is_empty() {
-        e.u32(WATERED_V1).u32(watered.len() as u32);
-        for (pos, until) in watered {
-            write_pos(&mut e, *pos);
-            e.u64(*until);
-        }
-    }
+    extras.write(&mut e);
     e.finish()
 }
 
@@ -125,8 +118,8 @@ pub struct Decoded {
     pub saplings: Saplings,
     /// 自然植物。
     pub wild_plants: WildPlants,
-    /// 浇过水的地与到期时刻。
-    pub watered: Vec<(BlockPos, u64)>,
+    /// 浇过的地和舀过的蜂巢。
+    pub extras: Extras,
 }
 
 /// 读入存档：`fresh` 是尚未装入状态的空系统，v1 经 `adopt` 导入，其余经模块的恢复入口。
@@ -138,7 +131,7 @@ pub fn decode(bytes: &[u8], fresh: &FarmSystem) -> Result<Decoded, String> {
             cache,
             saplings: Saplings::default(),
             wild_plants: WildPlants::default(),
-            watered: Vec::new(),
+            extras: Extras::default(),
         }),
         v @ NO_MODULES_VERSION..=SAVE_VERSION => {
             let farm = fresh.restore(v, d.bytes()?)?;
@@ -151,26 +144,26 @@ pub fn decode(bytes: &[u8], fresh: &FarmSystem) -> Result<Decoded, String> {
                 }
                 cache.insert(pos, n.to_le_bytes());
             }
-            let (saplings, wild_plants, watered) = decode_tails(&mut d)?;
+            let (saplings, wild_plants, extras) = decode_tails(&mut d)?;
             d.finish()?;
             Ok(Decoded {
                 farm,
                 cache,
                 saplings,
                 wild_plants,
-                watered,
+                extras,
             })
         }
         v => Err(format!("不支持的农田存档版本 {v}")),
     }
 }
 
-type Tails = (Saplings, WildPlants, Vec<(BlockPos, u64)>);
+type Tails = (Saplings, WildPlants, Extras);
 
 fn decode_tails(d: &mut Dec<'_>) -> Result<Tails, String> {
     let mut saplings = Saplings::default();
     let mut wild = WildPlants::default();
-    let mut watered = Vec::new();
+    let mut extras = Extras::default();
     while !d.is_empty() {
         match d.u32()? {
             SAPLINGS_V1 => {
@@ -227,15 +220,10 @@ fn decode_tails(d: &mut Dec<'_>) -> Result<Tails, String> {
                     );
                 }
             }
-            WATERED_V1 => {
-                for _ in 0..d.u32()? {
-                    watered.push((read_pos(d)?, d.u64()?));
-                }
-            }
-            _ => return Err("未知的农田存档尾段".into()),
+            tag => extras.read(tag, d)?,
         }
     }
-    Ok((saplings, wild, watered))
+    Ok((saplings, wild, extras))
 }
 
 fn decode_legacy(bytes: &[u8], fresh: &FarmSystem) -> Result<(FarmSystem, WaterCache), String> {

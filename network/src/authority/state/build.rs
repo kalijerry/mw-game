@@ -200,6 +200,7 @@ pub(in crate::authority) fn build_state(
     let initial_ms = world.now_ms();
     let last_terrain_rev = world.revision(TERRAIN_ID).unwrap_or(0);
     let last_drops_rev = world.revision(DROPS_ID).unwrap_or(0);
+    let pin = read_pin(&save.meta.records).map_err(|e| anyhow!("generator pin: {e}"))?;
     let mut state = {
         AuthorityState {
             world,
@@ -236,16 +237,15 @@ pub(in crate::authority) fn build_state(
             news: Default::default(),
             angling: crate::authority::fishing::Angling::new(
                 save.meta.seed,
-                read_pin(&save.meta.records).is_ok_and(|p| p.preset == DEFAULT_PRESET),
+                pin.preset == DEFAULT_PRESET,
             ),
-            world_info: read_pin(&save.meta.records)
-                .map(|p| (save.meta.seed, p.version, p.preset))
-                .map_err(|e| anyhow!("generator pin: {e}"))?,
+            world_info: (save.meta.seed, pin.version, pin.preset),
             srv_world: ServerWorldState::default(),
             blocks,
             items,
             block_table,
             physics,
+            gravity: Default::default(),
             forces: crate::authority::forces::ForceHost::new(initial_ms),
             chunk_revs: BTreeMap::new(),
             block_names,

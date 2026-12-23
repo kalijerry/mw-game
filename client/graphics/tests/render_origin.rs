@@ -133,9 +133,9 @@ const TIERS: [Tier; 3] = [Tier::Baseline, Tier::High, Tier::Top];
 
 #[test]
 fn a_scene_looks_the_same_wherever_it_stands() {
-    // 最高档的水波和水底光斑钉在世界里，挪了地方自然是另一片波，由下一条测试查。
+    // 高档和最高档的水波和水底光斑钉在世界里，挪了地方自然是另一片波，由下一条测试查。
     let still = |stage: &mut Stage, tier| {
-        if tier == Tier::Top {
+        if tier != Tier::Baseline {
             let effects = &mut stage.r.voxels().expect("区块").0.effects;
             *effects = effects.without(Effects::WATER);
         }

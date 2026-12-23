@@ -14,7 +14,6 @@ pub(super) fn begin_scene<'e>(
     clear: bool,
     last: bool,
     keep_depth: bool,
-    queries: Option<&'e QuerySet>,
 ) -> RenderPass<'e> {
     let keep = |kept: bool| {
         if kept {
@@ -23,7 +22,7 @@ pub(super) fn begin_scene<'e>(
             StoreOp::Discard
         }
     };
-    // 运动通道和光柱要读深度，其余时候不写回显存。
+    // 运动通道和远景要读深度，其余时候不写回显存。
     let mut depth = depth_attachment(&images.depth.view, keep(keep_depth));
     if let Some(ops) = depth.as_mut().and_then(|d| d.depth_ops.as_mut()) {
         if !clear {
@@ -46,7 +45,6 @@ pub(super) fn begin_scene<'e>(
             },
         })],
         depth_stencil_attachment: depth,
-        occlusion_query_set: queries,
         ..Default::default()
     })
 }

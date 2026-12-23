@@ -1,24 +1,42 @@
 //! 渲染器无关的绘制命令。界面只产出命令列表，后端按自己的方式画出。
 
-use mw_items::ItemId;
+mod list;
+mod merge;
+mod primitives;
+#[cfg(test)]
+mod tests;
 
-#[derive(Clone, Copy, Debug, Default, PartialEq)]
+pub use list::DrawList;
+pub use primitives::{Corners, FontStyle, GradientDir, IconKind, Shadow};
+
+use mw_items::ItemId;
+use serde::{Deserialize, Serialize};
+
+/// 逻辑像素矩形。
+#[derive(Clone, Copy, Debug, Default, PartialEq, Serialize, Deserialize)]
 pub struct Rect {
+    /// 左边缘 X 坐标。
     pub x: f32,
+    /// 上边缘 Y 坐标。
     pub y: f32,
+    /// 矩形宽度。
     pub w: f32,
+    /// 矩形高度。
     pub h: f32,
 }
 
 impl Rect {
-    pub fn new(x: f32, y: f32, w: f32, h: f32) -> Self {
+    /// 按左上角与宽高构造矩形。
+    pub const fn new(x: f32, y: f32, w: f32, h: f32) -> Self {
         Self { x, y, w, h }
     }
 
+    /// 判断点 `(px, py)` 是否落在矩形内（左闭右开、上闭下开）。
     pub fn contains(&self, px: f32, py: f32) -> bool {
         px >= self.x && px < self.x + self.w && py >= self.y && py < self.y + self.h
     }
 
+    /// 向内收缩 `d` 逻辑像素，宽高不小于零。
     pub fn inset(&self, d: f32) -> Rect {
         Rect::new(
             self.x + d,
@@ -28,59 +46,163 @@ impl Rect {
         )
     }
 
+    /// 计算与另一矩形的交集（用于嵌套裁切计算）；无交集返回 `None`。
+    pub fn intersect(&self, other: Rect) -> Option<Rect> {
+        let x0 = self.x.max(other.x);
+        let y0 = self.y.max(other.y);
+        let x1 = self.right().min(other.right());
+        let y1 = self.bottom().min(other.bottom());
+        (x1 > x0 && y1 > y0).then_some(Rect::new(x0, y0, x1 - x0, y1 - y0))
+    }
+
+    /// 右边缘 X 坐标。
     pub fn right(&self) -> f32 {
         self.x + self.w
     }
 
+    /// 下边缘 Y 坐标。
     pub fn bottom(&self) -> f32 {
         self.y + self.h
     }
 }
 
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+/// 8 位 sRGBA 颜色（非预乘）。
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, Serialize, Deserialize)]
 pub struct Color(pub u8, pub u8, pub u8, pub u8);
 
 impl Color {
+    /// 从 24 位 `0xRRGGBB` 构造不透明颜色。
     pub const fn rgb(hex: u32) -> Self {
         Color((hex >> 16) as u8, (hex >> 8) as u8, hex as u8, 255)
     }
 
+    /// 构造带指定透明度的 RGBA 颜色。
+    pub const fn rgba(r: u8, g: u8, b: u8, a: u8) -> Self {
+        Color(r, g, b, a)
+    }
+
+    /// 返回替换为新透明度 `a` 后的颜色。
     pub const fn with_alpha(self, a: u8) -> Self {
         Color(self.0, self.1, self.2, a)
     }
 }
 
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+/// 文本水平对齐方式。
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, Serialize, Deserialize)]
 pub enum Align {
+    /// 左对齐。
     Left,
+    /// 水平居中。
     Center,
+    /// 右对齐。
     Right,
 }
 
-#[derive(Clone, Debug, PartialEq)]
+mod item_id_serde {
+    use mw_items::ItemId;
+    use serde::{Deserialize, Deserializer, Serializer};
+
+    pub(super) fn serialize<S: Serializer>(item: &ItemId, s: S) -> Result<S::Ok, S::Error> {
+        s.serialize_u32(item.0)
+    }
+
+    pub(super) fn deserialize<'de, D: Deserializer<'de>>(d: D) -> Result<ItemId, D::Error> {
+        u32::deserialize(d).map(ItemId)
+    }
+}
+
+/// 渲染后端无关的绘制指令。
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub enum DrawCmd {
-    Fill {
-        rect: Rect,
-        color: Color,
-    },
-    /// 向内描边。
+    /// 直角实色填充。
+    Fill { rect: Rect, color: Color },
+    /// 直角向内描边。
     Frame {
         rect: Rect,
         color: Color,
         width: f32,
     },
-    /// 文字锚点为 (x, y)：`align` 决定横向对齐，y 为文字顶端。
+    /// 圆角实色填充。
+    FillRounded {
+        rect: Rect,
+        radius: Corners,
+        color: Color,
+    },
+    /// 圆角向内描边。
+    FrameRounded {
+        rect: Rect,
+        radius: Corners,
+        color: Color,
+        width: f32,
+    },
+    /// 线性渐变填充（由渲染层经 4 顶点网格插值绘制）。
+    Gradient {
+        rect: Rect,
+        radius: Corners,
+        dir: GradientDir,
+        start: Color,
+        end: Color,
+    },
+    /// 柔边阴影描述。
+    Shadow { rect: Rect, shadow: Shadow },
+    /// 左上 45° 1px 受光高光边。
+    HighlightEdge {
+        rect: Rect,
+        radius: Corners,
+        color: Color,
+    },
+    /// 压入裁切区域（与上层裁切取交集）。
+    PushClip { rect: Rect },
+    /// 弹出最近一次压入的裁切区域。
+    PopClip,
+    /// 矢量折线或闭合多边形描边。
+    Polyline {
+        points: Vec<[f32; 2]>,
+        color: Color,
+        width: f32,
+        closed: bool,
+    },
+    /// 矢量圆弧描边（起止角单位弧度）。
+    Arc {
+        center: [f32; 2],
+        radius: f32,
+        start_angle: f32,
+        end_angle: f32,
+        color: Color,
+        width: f32,
+    },
+    /// 矢量扇形 / 环形扇区填充。
+    Sector {
+        center: [f32; 2],
+        inner_radius: f32,
+        outer_radius: f32,
+        start_angle: f32,
+        end_angle: f32,
+        color: Color,
+    },
+    /// 语义矢量界面图标。
+    Icon {
+        rect: Rect,
+        kind: IconKind,
+        color: Color,
+    },
+    /// 文字锚点为 `(x, y)`：`align` 决定横向对齐，`y` 为文字顶端。
     Text {
         x: f32,
         y: f32,
         text: String,
         size: f32,
+        #[serde(default)]
+        style: FontStyle,
+        #[serde(default)]
+        max_width: Option<f32>,
         color: Color,
         align: Align,
     },
     /// 物品图标。后端按 `item` 找贴图，没有贴图就用 `color` 画色块。
     Item {
         rect: Rect,
+        #[serde(with = "item_id_serde")]
         item: ItemId,
         color: Color,
     },
@@ -99,121 +221,8 @@ pub struct SkinSpan {
     pub rect: Rect,
 }
 
-#[derive(Clone, Debug, Default)]
-pub struct DrawList {
-    pub cmds: Vec<DrawCmd>,
-    /// 与 `cmds` 对齐的界面元素皮肤区间；无覆盖时由后端回退到普通命令。
-    pub skins: Vec<SkinSpan>,
-    /// 当前外观，见 [`crate::skin`]。
-    pub(crate) look: crate::skin::Look,
-}
-
-impl DrawList {
-    /// 返回当前绘制列表使用的外观。
-    pub fn look(&self) -> crate::skin::Look {
-        self.look
-    }
-
-    /// 清空绘制命令与皮肤区间，保留容量复用。
-    pub fn clear(&mut self) {
-        self.cmds.clear();
-        self.skins.clear();
-    }
-
-    /// 记录 `element` 的回退绘制命令区间；启用皮肤贴图覆盖时后端可用贴图替代这段命令。
-    pub fn skin(&mut self, element: &'static str, rect: Rect, f: impl FnOnce(&mut Self)) {
-        let start = self.cmds.len();
-        f(self);
-        let end = self.cmds.len();
-        if end > start {
-            self.skins.push(SkinSpan {
-                start,
-                end,
-                element,
-                rect,
-            });
-        }
-    }
-
-    pub fn fill(&mut self, rect: Rect, color: Color) {
-        let color = self.look.fill(color);
-        self.cmds.push(DrawCmd::Fill { rect, color });
-    }
-
-    pub fn frame(&mut self, rect: Rect, color: Color, width: f32) {
-        let color = self.look.frame(color);
-        self.cmds.push(DrawCmd::Frame { rect, color, width });
-    }
-
-    pub fn text(
-        &mut self,
-        x: f32,
-        y: f32,
-        text: impl Into<String>,
-        size: f32,
-        color: Color,
-        align: Align,
-    ) {
-        let color = self.look.text(color);
-        self.plain_text(x, y, text, size, color, align);
-    }
-
-    /// 不随外观换色的文字：格子上的数量、深底提示框。
-    pub(crate) fn plain_text(
-        &mut self,
-        x: f32,
-        y: f32,
-        text: impl Into<String>,
-        size: f32,
-        color: Color,
-        align: Align,
-    ) {
-        self.cmds.push(DrawCmd::Text {
-            x,
-            y,
-            text: text.into(),
-            size,
-            color,
-            align,
-        });
-    }
-
-    pub fn item(&mut self, rect: Rect, item: ItemId, color: Color) {
-        self.cmds.push(DrawCmd::Item { rect, item, color });
-    }
-
-    /// 把 `other` 横移 `dx` 后接在后面。铺满 `full_width` 的底色不移，避免露边。
-    pub(crate) fn append_shifted(&mut self, other: DrawList, dx: f32, full_width: f32) {
-        let offset = self.cmds.len();
-        self.cmds.extend(other.cmds.into_iter().map(|mut c| {
-            match &mut c {
-                DrawCmd::Fill { rect, .. } if rect.w >= full_width => {}
-                DrawCmd::Fill { rect, .. }
-                | DrawCmd::Frame { rect, .. }
-                | DrawCmd::Item { rect, .. } => rect.x += dx,
-                DrawCmd::Text { x, .. } => *x += dx,
-            }
-            c
-        }));
-        self.skins.extend(other.skins.into_iter().map(|mut s| {
-            s.start += offset;
-            s.end += offset;
-            if s.rect.w < full_width {
-                s.rect.x += dx;
-            }
-            s
-        }));
-    }
-
-    pub fn texts(&self) -> impl Iterator<Item = &str> {
-        self.cmds.iter().filter_map(|c| match c {
-            DrawCmd::Text { text, .. } => Some(text.as_str()),
-            _ => None,
-        })
-    }
-}
-
 /// 渲染后端实现这一个接口即可接入界面。
 pub trait Painter {
+    /// 绘制一批渲染后端无关的命令。
     fn paint(&mut self, cmds: &[DrawCmd]);
 }

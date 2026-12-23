@@ -17,6 +17,7 @@ pub mod compose;
 mod crack;
 pub mod cull;
 mod deferred;
+pub mod detail;
 mod dynamic;
 pub mod effects;
 mod energy;
@@ -183,8 +184,6 @@ pub struct VoxelRenderer {
     plumes: plume::Plumes,
     particles: particles::Particles,
     crack: crack::Crack,
-    /// 天空有没有露出来，决定云图画多细。
-    sky_probe: sky_probe::SkyProbe,
     pub pack_origin: String,
     /// 渲染原点。区块表、水面这些按减过它的坐标记。
     origin: crate::origin::Origin,

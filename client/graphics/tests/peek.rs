@@ -115,6 +115,7 @@ fn overdraw_is_counted_exactly_and_turning_it_off_restores_the_picture() {
             .expect("着色器包");
         let (v, device) = r.voxels().expect("区块");
         assert_eq!(v.tier(), tier);
+        let layered = v.layered();
         v.upload(device, &[strips()]);
         // 头几帧阴影和曝光还没稳定。
         for _ in 0..3 {
@@ -131,7 +132,7 @@ fn overdraw_is_counted_exactly_and_turning_it_off_restores_the_picture() {
 
         let all = r.peeks();
         assert!(all.contains(&Peek::Depth) && all[0] == Peek::Overdraw);
-        assert_eq!(all.contains(&Peek::Normal), tier == Tier::Top);
+        assert_eq!(all.contains(&Peek::Normal), layered);
         for what in all {
             r.set_peek(Some(what));
             assert!(shot(&mut r, "peek") != plain, "{tier:?} {what:?} 没有显示");

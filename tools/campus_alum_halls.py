@@ -13,10 +13,10 @@ TERMINAL = "plant_terminal_alum"
 SUPPLY = 2_000_000
 
 
-def rows(hall, left, z, groups, gap=3):
-    """同一排摆几组，每组自带一台控制柜和配电柜，组间留过道。"""
+def rows(hall, kind, left, z, groups, gap=3):
+    """同一排摆几组，每组自带一台控制柜和配电柜，组间留过道；`kind` 是这座厂的工位表。"""
     for kinds in groups:
-        left = hall.row(kinds, left, z, KIND) + gap
+        left = hall.row(kinds, left, z, kind) + gap
 
 
 def supply(hall, top, piles):
@@ -37,10 +37,10 @@ def alum_hall(s):
     for z in (-64, -47, -34, -20):
         s.lights(xs, (z - 3, z + 3), 14, step=(9, 7))
         s.box((xs[0] + 6, xs[1] - 6), 17, z, "glass")
-    rows(hall, -39, -55, ([LOAD, DIGEST, DIGEST], [PRECIPITATE, PRECIPITATE]))
-    rows(hall, -39, -43, ([CALCINE, CALCINE],))
-    rows(hall, -39, -29, ([CELL] * 4, [CELL] * 4))
-    rows(hall, -39, -18, ([CAST, CAST], [LOAD, MILL, MILL], [PRESS, PRESS]))
+    rows(hall, KIND, -39, -55, ([LOAD, DIGEST, DIGEST], [PRECIPITATE, PRECIPITATE]))
+    rows(hall, KIND, -39, -43, ([CALCINE, CALCINE],))
+    rows(hall, KIND, -39, -29, ([CELL] * 4, [CELL] * 4))
+    rows(hall, KIND, -39, -18, ([CAST, CAST], [LOAD, MILL, MILL], [PRESS, PRESS]))
     supply(hall, -62, 3)
     hall.ship("east", -30)
     return hall.finish(door=-3)
@@ -54,9 +54,9 @@ def alum_shop(s):
     show_windows(s, xs, zs[1], (2, 7), 9)
     s.trusses(xs, zs, 15, 9)
     s.lights(xs, zs, 14, step=(9, 9))
-    rows(hall, 68, -46, ([LOAD, DIGEST], [PRECIPITATE], [CALCINE]))
-    rows(hall, 68, -32, ([CELL] * 4, [PRESS]))
-    rows(hall, 68, -19, ([CAST], [LOAD, MILL]))
+    rows(hall, KIND, 68, -46, ([LOAD, DIGEST], [PRECIPITATE], [CALCINE]))
+    rows(hall, KIND, 68, -32, ([CELL] * 4, [PRESS]))
+    rows(hall, KIND, 68, -19, ([CAST], [LOAD, MILL]))
     supply(hall, -52, 1)
     hall.ship("east", -28)
     return hall.finish(door=93)

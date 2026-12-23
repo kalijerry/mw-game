@@ -24,7 +24,6 @@ fn every_shader_the_renderer_builds_is_valid() {
     ]
     .map(|(name, source)| (name.to_owned(), source.to_owned()))
     .into();
-    all.extend([1, 4].map(|n| (format!("shafts x{n}"), crate::shafts::source(n))));
     all.extend(crate::peek::shader_sources());
     all.extend(crate::upscale::shader_sources());
     all.extend(crate::voxel::shader_sources());
