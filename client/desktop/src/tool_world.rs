@@ -59,7 +59,8 @@ impl ToolWorld {
     /// 走一帧：收服务端的东西，推进画面这边，再把自己的位置报回去。
     /// 返回的网格增量含等指令回话时攒下的部分，一个不少。
     pub(crate) fn frame(&mut self, input: &FrameInput, dt: f32) -> FrameOutput {
-        let mut out = self.step(input, dt);
+        // 相机在哪由调用方定：服务端觉得走得太快发来的校正不能挪动它。
+        let mut out = self.step(input, dt, true);
         self.backlog.absorb(&mut out);
         let held = std::mem::take(&mut self.backlog);
         out.removed = held.removed.into_values().collect();
@@ -67,8 +68,12 @@ impl ToolWorld {
         out
     }
 
-    fn step(&mut self, input: &FrameInput, dt: f32) -> FrameOutput {
+    fn step(&mut self, input: &FrameInput, dt: f32, hold: bool) -> FrameOutput {
+        let held = self.game.player().body.pos;
         self.net.receive(&mut self.game, &self.items, &mut self.inv);
+        if hold && self.game.player().body.pos != held {
+            self.game.player_mut().teleport(held);
+        }
         let out = self.game.frame(input, dt);
         self.net.send(&mut self.game, dt);
         out
@@ -83,6 +88,16 @@ impl ToolWorld {
             Some((false, why)) => Err(format!("{line}: {why}")),
             _ => Ok(()),
         }
+    }
+
+    /// 在服务端把 `feet` 处站人的两格挖空，之后才传得进地下。
+    pub(crate) fn carve(&mut self, feet: Vec3) -> Result<(), String> {
+        let cell = mw_player::cell_at(feet.as_dvec3());
+        for dy in 0..2 {
+            let (x, y, z) = (cell.x, cell.y + dy, cell.z);
+            self.command(&format!("/setblock {x} {y} {z} base:air"))?;
+        }
+        Ok(())
     }
 
     /// 让服务端把人挪到 `feet`。服务端只收已经装好、身体不卡在方块里的落点，
@@ -137,7 +152,7 @@ impl ToolWorld {
             if Instant::now() >= deadline {
                 return Err(format!("timed out waiting for {what}"));
             }
-            let mut out = self.step(&FrameInput::default(), 0.);
+            let mut out = self.step(&FrameInput::default(), 0., false);
             self.backlog.absorb(&mut out);
             std::thread::sleep(Duration::from_millis(2));
         }
