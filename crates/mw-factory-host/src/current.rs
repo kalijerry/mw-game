@@ -1,4 +1,5 @@
-//! 载具用电：电动机按操作杆从车上的电网取电，充电口面对面时把两边的电网接通。
+//! 载具和工厂之间的往来：电动机按操作杆从车上的电网取电，充电口面对面时把两边的电网接通，
+//! 流体对接口按拍送液（见 `pour.rs`）。
 //!
 //! 哪些口对上、各台电动机要出几成力由 `mw-fleet` 给出，这里换成工厂的改动。改动要不要记日志由宿主
 //! 决定：服务端先记再改，重放时照样改一遍，用掉的电才一致。
@@ -13,7 +14,7 @@ pub const MOTOR_DRAW: u64 = 30;
 /// 充电口的方块名，朝北；另外三个朝向带后缀。
 pub const DOCK_POWER: &str = "base:dock_power";
 
-/// 对载具用电的一次改动。
+/// 载具用电或流体对接的一次改动。
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Current {
     /// 两个充电口对上了。
@@ -22,6 +23,15 @@ pub enum Current {
     Part(BlockPos),
     /// 电动机每秒要多少电，0 是不用了。
     Motor(BlockPos, u64),
+    /// 供液口往对着的受液口送这么多毫升。
+    Pour {
+        /// 供液口。
+        from: BlockPos,
+        /// 受液口。
+        to: BlockPos,
+        /// 毫升数。
+        ml: u32,
+    },
 }
 
 /// 方块名对应的充电口朝哪边；不是充电口返回 `None`。
@@ -87,9 +97,12 @@ impl FactoryState {
                 Current::Part(a) => parted.push(a),
                 Current::Meet(a, b) => met.push((a, b)),
                 Current::Motor(at, need) => factory.set_motor(at, need),
+                Current::Pour { from, to, ml } => self.tanks.pour(from, to, ml),
             }
         }
-        factory.switch_docks(&parted, &met);
+        if !(parted.is_empty() && met.is_empty()) {
+            factory.switch_docks(&parted, &met);
+        }
     }
 
     /// 这台电动机最近分到所需电量的千分之几。

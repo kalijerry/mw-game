@@ -65,7 +65,7 @@ pub(super) fn encode_frame(f: &VehicleFrame) -> Vec<u8> {
         w.u32(v);
     });
     let g = f.gauge;
-    let lit = [g.loads, g.unloads, g.plugged];
+    let lit = [g.loads, g.unloads, g.plugged, g.fills, g.drains];
     let bits = lit.iter().enumerate().map(|(i, &on)| u8::from(on) << i);
     w.u8(bits.sum());
     option(&mut w, g.power, |w, p| {
@@ -134,7 +134,7 @@ fn read_frame(bytes: &[u8]) -> Result<VehicleFrame, String> {
 
 fn read_gauge(r: &mut Reader<'_>) -> Result<Gauge, String> {
     let bits = r.u8()?;
-    if bits > 7 {
+    if bits > 31 {
         return Err("对接状况不认识".into());
     }
     let power = if flag(r)? { Some(r.u8()?) } else { None };
@@ -145,6 +145,8 @@ fn read_gauge(r: &mut Reader<'_>) -> Result<Gauge, String> {
         loads: bits & 1 != 0,
         unloads: bits & 2 != 0,
         plugged: bits & 4 != 0,
+        fills: bits & 8 != 0,
+        drains: bits & 16 != 0,
         power,
     })
 }

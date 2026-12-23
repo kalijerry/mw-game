@@ -12,6 +12,7 @@ use std::time::Duration;
 const CORE: [i32; 3] = [18, 3, -17];
 const SHED_IN: [i32; 3] = [23, 3, -43];
 const SHED_OUT: [i32; 3] = [23, 3, -44];
+const SPOUT: [i32; 3] = [23, 3, -42];
 
 fn at([x, y, z]: [i32; 3]) -> BlockPos {
     BlockPos::new(x, FLAT_SURFACE as i32 + y, z)
@@ -73,6 +74,8 @@ fn the_truck_trades_cargo_at_the_station() {
     run(&mut game, &brake, 60 * 8);
     assert_eq!(count(&mut game, at(SHED_IN), "cobble"), 256, "没有卸货");
     assert_eq!(count(&mut game, at(SHED_OUT), "coal"), 0, "没有装车");
+    let tank = game.tank_at(at(SPOUT)).expect("供液口");
+    assert_eq!(tank.read().unwrap().amount(), 0, "没有加水");
     drop(game);
     std::fs::remove_dir_all(&dir).unwrap();
 }

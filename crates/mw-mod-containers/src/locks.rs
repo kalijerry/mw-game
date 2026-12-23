@@ -26,6 +26,14 @@ pub fn lock_slots(name: &str) -> Option<usize> {
         "drawer_2" | "drawer_slim_2" | "buffer_chest_t1" => 2,
         "drawer_4" | "drawer_slim_4" | "buffer_chest_t2" => 4,
         "buffer_chest_t3" => 9,
+        "dock_fluid_out"
+        | "dock_fluid_out:east"
+        | "dock_fluid_out:south"
+        | "dock_fluid_out:west"
+        | "dock_fluid_in"
+        | "dock_fluid_in:east"
+        | "dock_fluid_in:south"
+        | "dock_fluid_in:west" => 0,
         "tank" | "tank_t1" | "tank_t2" | "tank_blast" | "mass_tank_t0" | "mass_tank_t1"
         | "mass_tank_t2" | "mass_tank_t3" | "mass_tank_t4" | "mass_tank_t5" | "mass_tank_t6"
         | "mass_tank_t7" => 0,
