@@ -488,7 +488,6 @@ key.scene.window = 窗口
 key.scene.vehicle = 载具
 key.scene.tool = 工具
 key.page.title = 按键
-key.page.reserved = {key} 是全局保留键，不能绑给这个动作
 key.page.listen = 按下新键…
 key.page.search = 搜索动作
 key.page.only_conflicts = 只看冲突

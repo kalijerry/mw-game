@@ -269,3 +269,18 @@ fn window_lookup_chords_rebinds_and_all_event_modifiers_propagate() {
         UiEvent::Key(mw_ui::Key::LookupForward)
     );
 }
+
+#[test]
+fn a_rebound_inventory_key_beats_a_window_default() {
+    use mw_ui::{Action, KeyBinds, UiEvent};
+
+    let mut binds = KeyBinds::default();
+    binds.rebind(Action::Inventory, "KeyR");
+    let mut t = Translator::new(1.0);
+    t.keys = KeyMap::from_binds(&binds, true);
+    t.window_open = true;
+    assert_eq!(
+        t.translate(&[key_event(Key::R)], 0.0, false),
+        vec![UiEvent::Key(mw_ui::Key::Inventory)]
+    );
+}

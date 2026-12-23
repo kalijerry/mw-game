@@ -160,10 +160,8 @@ impl KeysPage {
         if matches!(chord, "Delete" | "Backspace") {
             map.unbind(&id);
             self.note = crate::i18n::tr_args("key.page.unbound", &[("name", &name)]);
-        } else if !map.bind(&id, chord) {
-            let key = key_label(chord);
-            self.note = crate::i18n::tr_args("key.page.reserved", &[("key", &key)]);
         } else {
+            map.bind(&id, chord);
             let key = key_label(chord);
             self.note = match map.conflicts(&id).first() {
                 Some(o) => {

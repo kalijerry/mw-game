@@ -270,16 +270,16 @@ fn defaults_fit_the_scene_rules() {
     }
     for def in k.keymap().actions() {
         assert!(k.keymap().conflicts(&def.id).is_empty(), "{}", def.id);
-        if def.scene != Scene::Global {
-            assert!(!k.keymap().is_reserved(k.keymap().binding(&def.id)));
-        }
     }
     let car = Scene::Vehicle(Ride::Ground);
     let view = k.keymap().resolve("F5", &car, false).map(|a| a.id.clone());
     assert_eq!(view, Some(Action::CameraView.id()));
-    // 全局键改不进场景动作。
+    // 玩家改的键压过别的动作的默认键；只有 Esc 绑不上。
+    assert_eq!(k.rebind(Action::Map, "KeyN"), Some(Action::SelectCorner));
+    assert_eq!(k.action_in("KeyN", false), Some(Action::Map));
+    assert_eq!(k.rebind(Action::Dash, "KeyW"), None);
+    assert_eq!(k.action_in("KeyW", false), Some(Action::Dash));
     let forward = Action::Forward.id();
-    for key in ["KeyT", "KeyM", "F3", "F9", "Tab"] {
-        assert!(!k.keymap_mut().bind(&forward, key), "{key}");
-    }
+    assert!(!k.keymap_mut().bind(&forward, "Escape"));
+    assert!(k.keymap_mut().bind(&forward, "F9"));
 }

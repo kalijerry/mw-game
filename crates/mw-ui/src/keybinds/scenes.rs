@@ -1,13 +1,10 @@
-//! 自带动作归哪个场景，以及全局保留键、跨场景放行和提示条的主要动作。
+//! 自带动作归哪个场景、跨场景放行和提示条的主要动作。
 
 use super::Action;
 use mw_keymap::{Keymap, Ride, Scene};
 
-/// 这些固定键只有全局动作能绑；Esc 另由按键页拦下当作取消。
-const RESERVED: [&str; 4] = ["Escape", "F9", "Enter", "NumpadEnter"];
-
-/// 键位跟着玩家走、但不许场景层盖掉的全局动作。
-const GUARDED: [Action; 8] = [
+/// 除背包、快捷栏外，这些在任何场景都按得出来，归全局层。
+const ANYWHERE: [Action; 8] = [
     Action::HideHud,
     Action::Screenshot,
     Action::DebugInfo,
@@ -28,7 +25,7 @@ impl Action {
             | Action::ProbePanel
             | Action::LookPanel => Scene::Global,
             Action::Dash | Action::FlySpeed => Scene::Flight,
-            a if GUARDED.contains(&a) => Scene::Global,
+            a if ANYWHERE.contains(&a) => Scene::Global,
             _ => Scene::Play,
         }
     }
@@ -36,12 +33,6 @@ impl Action {
 
 /// 把场景规则写进刚建好的登记表。
 pub(super) fn register(map: &mut Keymap) {
-    for chord in RESERVED {
-        map.reserve(chord);
-    }
-    for action in GUARDED {
-        map.guard(&action.id());
-    }
     for ride in [Ride::Ground, Ride::Water, Ride::Air] {
         for action in [Action::CameraView, Action::Interact] {
             map.share(&action.id(), Scene::Vehicle(ride));

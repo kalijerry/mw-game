@@ -106,9 +106,18 @@ impl KeyBinds {
         } else {
             (Scene::Play, Scene::Window)
         };
-        // 冲刺和调速登记在飞行层；分发还不分场景，放在最后一起认。
-        let order = [first, Scene::Global, second, Scene::Flight];
-        let def = self.map.lookup(key, &order)?;
+        // 冲刺和调速登记在飞行层；分发还不分场景，跟步行层一起认。
+        let mut near = vec![first.clone(), Scene::Global];
+        let mut far = vec![second];
+        if first == Scene::Play {
+            near.push(Scene::Flight);
+        } else {
+            far.push(Scene::Flight);
+        }
+        let def = self
+            .map
+            .lookup(key, &near)
+            .or_else(|| self.map.lookup(key, &far))?;
         Action::from_id(&def.id)
     }
 

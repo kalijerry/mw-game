@@ -488,7 +488,6 @@ key.scene.window = In Window
 key.scene.vehicle = Vehicle
 key.scene.tool = Tool
 key.page.title = Keybinds
-key.page.reserved = {key} is reserved and cannot be bound to this action
 key.page.listen = Press a key...
 key.page.search = Search actions
 key.page.only_conflicts = Conflicts only

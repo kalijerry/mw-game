@@ -1,4 +1,4 @@
-//! 按场景认键：落层、覆盖、保留键、放行和主要动作。
+//! 按场景认键：落层、覆盖、玩家改键优先、放行和主要动作。
 
 use mw_keymap::{ActionDef, Keymap, Ride, Scene};
 
@@ -26,9 +26,6 @@ fn base() -> Keymap {
     ] {
         k.add_builtin(def(id, scene, key)).unwrap();
     }
-    k.reserve("Escape");
-    k.reserve("F9");
-    k.guard("mw:chat");
     k.share("mw:view", Scene::Vehicle(Ride::Ground));
     k
 }
@@ -56,25 +53,33 @@ fn upper_scenes_cover_lower_ones_and_fall_through_otherwise() {
 }
 
 #[test]
-fn reserved_keys_cannot_be_taken_by_a_scene() {
+fn a_key_the_player_chose_beats_another_default() {
     let mut k = base();
-    for key in ["Escape", "F9", "KeyT"] {
-        assert!(!k.bind("mw:brake", key), "{key}");
-        assert_eq!(k.binding("mw:brake"), "Space");
-    }
-    // 导入的旧方案里带着保留键，也只认全局动作。
-    k.set_overrides([("mw:copy".to_string(), "KeyT".to_string())].into());
-    assert_eq!(hit(&k, "KeyT", Scene::Play, false), Some("mw:chat"));
-    // 全局动作改了键，保护跟着走。
-    k.reset_all();
-    assert!(k.bind("mw:chat", "KeyY"));
-    assert!(!k.bind("mw:jump", "KeyY"));
+    // 玩家把步行层的跳绑到全局聊天的默认键上：认玩家的。
     assert!(k.bind("mw:jump", "KeyT"));
-    // 扩展的建议键撞上保留键时不绑。
-    k.register(def("a:x", Scene::Play, "F9")).unwrap();
-    k.register(def("a:y", Scene::Global, "F9")).unwrap();
+    assert_eq!(hit(&k, "KeyT", Scene::Play, false), Some("mw:jump"));
+    assert!(k.yields("mw:chat"));
+    // 全局动作绑到场景层默认键上，同样认玩家的。
+    k.reset_all();
+    assert!(k.bind("mw:bag", "KeyG"));
+    assert_eq!(hit(&k, "KeyG", Scene::Play, false), Some("mw:bag"));
+    assert_eq!(hit(&k, "KeyG", Scene::Flight, true), Some("mw:bag"));
+    let scenes = [Scene::Play, Scene::Global];
+    assert_eq!(k.lookup("KeyG", &scenes).unwrap().id, "mw:bag");
+    // 不同场景互不让路。
+    assert!(!k.yields("mw:turn"));
+}
+
+#[test]
+fn only_escape_is_fixed() {
+    let mut k = base();
+    assert!(!k.bind("mw:jump", "Escape"));
+    assert!(!k.bind("mw:chat", "Escape"));
+    for key in ["F9", "Enter", "Tab", "KeyT"] {
+        assert!(k.bind("mw:jump", key), "{key}");
+    }
+    k.register(def("a:x", Scene::Play, "Escape")).unwrap();
     assert_eq!(k.binding("a:x"), "");
-    assert_eq!(k.binding("a:y"), "F9");
 }
 
 #[test]
