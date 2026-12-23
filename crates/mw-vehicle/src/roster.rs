@@ -45,8 +45,7 @@ fn check_size(grid: &Grid) -> Result<(), Refuse> {
 }
 
 fn check_cell(c: &Cell) -> Result<(), Refuse> {
-    let fine = c.mass.is_finite() && c.mass >= 0.0 && c.mass < 1e4 && c.toughness >= 0.0;
-    fine.then_some(()).ok_or(Refuse::BadCell)
+    c.is_valid().then_some(()).ok_or(Refuse::BadCell)
 }
 
 fn check_grid(grid: &Grid) -> Result<(), Refuse> {
@@ -185,15 +184,11 @@ impl World {
             .iter()
             .filter_map(|(_, c)| c.as_ref())
             .try_for_each(check_cell)?;
-        let mut undo = Vec::with_capacity(changes.len());
-        for &(at, cell) in changes {
-            undo.push((at, craft.grid.put(at, cell)));
-        }
+        let undo = craft.grid.edit_many(changes);
         if !craft.grid.is_empty() {
             if let Err(e) = check_size(&craft.grid) {
-                for (at, was) in undo.into_iter().rev() {
-                    craft.grid.put(at, was);
-                }
+                let back: Vec<_> = undo.into_iter().rev().collect();
+                craft.grid.edit_many(&back);
                 return Err(e);
             }
         }
