@@ -1,10 +1,11 @@
 //! 掉落物的一步物理：复用 `mw-physics` 重力场、参考系动力学与库仑接触摩擦求解。
 //!
 //! 水流与浮力作为显式介质作用处理；真空/运动参考系下不叠加旧版 `1 - ground_friction*dt`
-//! 线性衰减。沿轴分段扫掠避免高速穿越 1 格厚舱壁。
+//! 线性衰减。沿轴连续扫掠避免高速穿越薄台面、护栏或舱壁。
 
 use crate::drops::ItemDrop;
 use crate::env::{DropEnv, DEFAULT_SURFACE_MATERIAL, DEFAULT_SURFACE_MATERIAL_ID};
+use crate::shape::{probe_hit, sweep_axis, CellBox};
 use mw_coord::Coord;
 use mw_physics::contact::{
     normal_load_from_accel, resolve_material_pair, solve_contact, ContactInput,
@@ -18,10 +19,7 @@ pub const RADIUS: f32 = 0.125;
 const CONTACT_PROBE: f32 = 1e-3;
 
 /// 正向贴面防嵌入微小退让（格）。
-const FACE_EPS: f32 = 1e-4;
-
-/// 扫掠碰撞单步最大移动距离（格），小于 1 格以防穿墙。
-const MAX_SWEEP_STEP: f32 = 0.25;
+pub(crate) const FACE_EPS: f32 = 1e-4;
 
 /// 掉落物脚下的世界（只读采样）。`cell` 是整数格坐标。
 pub trait Field {
@@ -31,6 +29,13 @@ pub trait Field {
     fn wet(&self, cell: [Coord; 3]) -> bool;
     /// 该格水平水流（x、z 方向，格每秒）；静水为零。
     fn flow(&self, cell: [Coord; 3]) -> [f32; 2];
+    /// 该格阻挡掉落物的局部盒子列表（坐标相对该格最小角，单位为格）。
+    ///
+    /// 返回 `None` 表示按整格处理并回退 [`Self::solid`]；
+    /// 返回 `Some(vec![])` 表示该格完全不阻挡掉落物。
+    fn boxes(&self, _cell: [Coord; 3]) -> Option<Vec<CellBox>> {
+        None
+    }
     /// 该格表面稳定材质标识；未覆盖时返回 `"base:plain"`。
     fn material_id(&self, _cell: [Coord; 3]) -> MaterialId {
         MaterialId(DEFAULT_SURFACE_MATERIAL_ID.to_owned())
@@ -193,8 +198,6 @@ fn find_compressed_contacts(
     let mut out = Vec::new();
     let corner = RADIUS - FACE_EPS;
     for axis in 0..3 {
-        let a1 = (axis + 1) % 3;
-        let a2 = (axis + 2) % 3;
         for sign in [-1.0f32, 1.0f32] {
             let mut normal = [0.0f64; 3];
             normal[axis] = -f64::from(sign);
@@ -207,25 +210,17 @@ fn find_compressed_contacts(
             if load <= 0.0 {
                 continue;
             }
-            let mut probe = pos;
-            probe[axis] += sign * (RADIUS + CONTACT_PROBE);
-            let mut hit = None;
-            for o1 in [-corner, corner] {
-                for o2 in [-corner, corner] {
-                    let mut p = probe;
-                    p[a1] += o1;
-                    p[a2] += o2;
-                    let cell = cell_of(p);
-                    if field.solid(cell) {
-                        hit = Some(cell);
-                        break;
-                    }
-                }
-                if hit.is_some() {
-                    break;
-                }
+            let mut p_min = [pos[0] - corner, pos[1] - corner, pos[2] - corner];
+            let mut p_max = [pos[0] + corner, pos[1] + corner, pos[2] + corner];
+            let reach = RADIUS + CONTACT_PROBE;
+            if sign < 0.0 {
+                p_min[axis] = pos[axis] - reach;
+                p_max[axis] = pos[axis] - RADIUS + FACE_EPS;
+            } else {
+                p_min[axis] = pos[axis] + RADIUS - FACE_EPS;
+                p_max[axis] = pos[axis] + reach;
             }
-            if let Some(cell) = hit {
+            if let Some(cell) = probe_hit(field, p_min, p_max) {
                 let mat_id = field.material_id(cell);
                 let mat_def = field.material(cell);
                 let effective = resolve_material_pair(
@@ -248,53 +243,22 @@ fn find_compressed_contacts(
     out
 }
 
-/// 沿三个坐标轴分段扫掠移动，碰撞后精确贴齐方块面并防止高速穿墙。
+/// 沿三个坐标轴连续扫掠移动，碰撞后精确贴齐阻挡盒面并防止高速穿过薄台面或护栏。
 fn move_swept(d: &mut ItemDrop, dt: f32, field: &dyn Field, restitution: f32) {
     for axis in 0..3 {
         let delta = d.vel[axis] * dt;
-        if delta == 0.0 {
+        if delta == 0.0 || !delta.is_finite() {
             continue;
         }
-        let steps = (delta.abs() / MAX_SWEEP_STEP).ceil().max(1.0) as u32;
-        let part = delta / steps as f32;
-        for _ in 0..steps {
-            let mut next = d.pos;
-            next[axis] += part;
-            if let Some(hit) = blocking_coord(field, next, axis, part.signum()) {
-                d.pos[axis] = if part < 0.0 {
-                    (hit + 1) as f32 + RADIUS
-                } else {
-                    hit as f32 - RADIUS - FACE_EPS
-                };
-                d.vel[axis] = if restitution > 0.0 {
-                    -d.vel[axis] * restitution
-                } else {
-                    0.0
-                };
-                break;
-            }
-            d.pos = next;
+        if let Some(stop) = sweep_axis(field, d.pos, axis, delta) {
+            d.pos[axis] = stop;
+            d.vel[axis] = if restitution > 0.0 {
+                -d.vel[axis] * restitution
+            } else {
+                0.0
+            };
+        } else {
+            d.pos[axis] += delta;
         }
     }
-}
-
-/// 若小立方体放在 `at` 嵌进实心格，返回沿 `axis` 前进方向 `dir` 命中的格坐标。
-fn blocking_coord(field: &dyn Field, at: [f32; 3], axis: usize, dir: f32) -> Option<Coord> {
-    let mut best: Option<Coord> = None;
-    for dx in [-RADIUS, RADIUS] {
-        for dy in [-RADIUS, RADIUS] {
-            for dz in [-RADIUS, RADIUS] {
-                let cell = cell_of([at[0] + dx, at[1] + dy, at[2] + dz]);
-                if field.solid(cell) {
-                    let c = cell[axis];
-                    best = Some(match best {
-                        None => c,
-                        Some(prev) if dir < 0.0 => prev.max(c),
-                        Some(prev) => prev.min(c),
-                    });
-                }
-            }
-        }
-    }
-    best
 }

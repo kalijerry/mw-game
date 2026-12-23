@@ -31,6 +31,8 @@ pub(crate) fn datacenter(game: &mut VoxelGame) -> Result<(), String> {
     for z in [4, 8] {
         set(game, cell([25, 1, z]), "cable_t6")?;
         set(game, cell([26, 1, z]), "creative_source")?;
+        // 整间机房的用电超过两台创造电源，每口再贴一台。
+        set(game, cell([25, 2, z]), "creative_source")?;
     }
     set(game, cell([21, 1, 8]), "vault_hub_core")?;
     settle(game, 40);

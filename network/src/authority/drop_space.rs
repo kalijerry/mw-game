@@ -3,10 +3,11 @@
 use super::act_views::{stack_of, DropsSnap};
 use super::block_table::BlockTable;
 use super::decks::{DeckCell, Decks};
+use super::drop_field::walk_cell_boxes;
 use super::state::AuthorityState;
 use crate::coords::to_mm;
 use anyhow::{anyhow, bail, Result};
-use mw_mod_drops::{DropEnv, DropLocation, DropsSnapshot, Field, SpaceResolver, DROPS_ID};
+use mw_mod_drops::{CellBox, DropEnv, DropLocation, DropsSnapshot, Field, SpaceResolver, DROPS_ID};
 use mw_motion::Time;
 use mw_physics::{frame_sample_for_placed, FrameSample, DEFAULT_BASE_GRAVITY};
 use mw_ring::RingShape;
@@ -14,7 +15,7 @@ use mw_runtime::action::{Pin, Scope};
 use mw_session::PlayerId;
 use mw_space_store::{Snapshot, SpaceKey};
 use mw_space_walk::{ring_shape_of, Ring};
-use mw_world::{BlockId, BlockPos, Coord};
+use mw_world::{BlockAccess, BlockId, BlockPos, Coord};
 use std::collections::BTreeMap;
 use std::sync::{Arc, RwLock};
 
@@ -30,9 +31,21 @@ impl SpaceCellField {
     }
 }
 
+struct SnapshotView<'a>(&'a Snapshot);
+
+impl BlockAccess for SnapshotView<'_> {
+    fn block(&self, pos: BlockPos) -> Option<BlockId> {
+        Some(self.0.get(pos))
+    }
+}
+
 impl Field for SpaceCellField {
     fn solid(&self, cell: [Coord; 3]) -> bool {
         self.table.is_solid(self.at(cell))
+    }
+
+    fn boxes(&self, cell: [Coord; 3]) -> Option<Vec<CellBox>> {
+        walk_cell_boxes(&self.table, &SnapshotView(&self.cells), self.at(cell), cell)
     }
 
     fn wet(&self, cell: [Coord; 3]) -> bool {

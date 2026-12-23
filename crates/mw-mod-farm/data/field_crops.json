@@ -13,6 +13,26 @@
     {"id": "chili", "temp": 4, "temp_tol": 1, "humid": 0, "humid_tol": 1, "stages": 4, "stage_ms": 10000, "rate_milli": 2000, "produce": "produce_chili"},
     {"id": "melon", "temp": 4, "temp_tol": 1, "humid": 1, "humid_tol": 1, "stages": 5, "stage_ms": 10000, "rate_milli": 2000, "produce": "produce_melon"},
     {"id": "berry", "temp": 2, "temp_tol": 1, "humid": 2, "humid_tol": 1, "stages": 3, "stage_ms": 10000, "rate_milli": 2000, "produce": "berry"},
-    {"id": "fiber", "temp": 2, "temp_tol": 2, "humid": 1, "humid_tol": 1, "stages": 3, "stage_ms": 10000, "rate_milli": 1000, "produce": "fiber"}
+    {"id": "fiber", "temp": 2, "temp_tol": 2, "humid": 1, "humid_tol": 1, "stages": 3, "stage_ms": 10000, "rate_milli": 1000, "produce": "fiber"},
+    {"id": "coffee", "temp": 3, "temp_tol": 1, "humid": 1, "humid_tol": 1, "stages": 4, "stage_ms": 10000, "rate_milli": 1000, "produce": "produce_coffee"},
+    {"id": "tea", "temp": 1, "temp_tol": 1, "humid": 2, "humid_tol": 1, "stages": 3, "stage_ms": 10000, "rate_milli": 1200, "produce": "produce_tea"},
+    {"id": "hops", "temp": 1, "temp_tol": 1, "humid": 1, "humid_tol": 1, "stages": 3, "stage_ms": 10000, "rate_milli": 1000, "produce": "produce_hops"},
+    {"id": "grape", "temp": 2, "temp_tol": 1, "humid": 1, "humid_tol": 1, "stages": 4, "stage_ms": 10000, "rate_milli": 1200, "produce": "produce_grape"},
+    {"id": "cane", "temp": 3, "temp_tol": 1, "humid": 2, "humid_tol": 1, "stages": 3, "stage_ms": 10000, "rate_milli": 1500, "produce": "produce_cane"},
+    {"id": "flax", "temp": 1, "temp_tol": 1, "humid": 1, "humid_tol": 1, "stages": 4, "stage_ms": 10000, "rate_milli": 1100, "produce": "produce_flax"},
+    {"id": "bamboo", "temp": 3, "temp_tol": 1, "humid": 2, "humid_tol": 1, "stages": 3, "stage_ms": 10000, "rate_milli": 1800, "produce": "produce_bamboo"},
+    {"id": "cactus", "temp": 4, "temp_tol": 1, "humid": 0, "humid_tol": 1, "stages": 4, "stage_ms": 10000, "rate_milli": 1000, "produce": "produce_cactus"},
+    {"id": "glowcap", "temp": 1, "temp_tol": 1, "humid": 2, "humid_tol": 1, "stages": 3, "stage_ms": 10000, "rate_milli": 800, "produce": "produce_glowcap"},
+    {"id": "cocoa", "temp": 4, "temp_tol": 1, "humid": 2, "humid_tol": 1, "stages": 4, "stage_ms": 10000, "rate_milli": 1000, "produce": "produce_cocoa"},
+    {"id": "peanut", "temp": 2, "temp_tol": 1, "humid": 1, "humid_tol": 1, "stages": 4, "stage_ms": 10000, "rate_milli": 1100, "produce": "produce_peanut"},
+    {"id": "cucumber", "temp": 2, "temp_tol": 1, "humid": 1, "humid_tol": 1, "stages": 3, "stage_ms": 10000, "rate_milli": 1500, "produce": "produce_cucumber"},
+    {"id": "garlic", "temp": 1, "temp_tol": 1, "humid": 0, "humid_tol": 1, "stages": 3, "stage_ms": 10000, "rate_milli": 1200, "produce": "produce_garlic"},
+    {"id": "leek", "temp": 1, "temp_tol": 1, "humid": 1, "humid_tol": 1, "stages": 3, "stage_ms": 10000, "rate_milli": 1400, "produce": "produce_leek"},
+    {"id": "beet", "temp": 1, "temp_tol": 1, "humid": 1, "humid_tol": 1, "stages": 4, "stage_ms": 10000, "rate_milli": 1300, "produce": "produce_beet"},
+    {"id": "barley", "temp": 1, "temp_tol": 1, "humid": 0, "humid_tol": 1, "stages": 4, "stage_ms": 10000, "rate_milli": 1400, "produce": "produce_barley"},
+    {"id": "cotton", "temp": 3, "temp_tol": 1, "humid": 1, "humid_tol": 1, "stages": 4, "stage_ms": 10000, "rate_milli": 1000, "produce": "produce_cotton"},
+    {"id": "sunseed", "temp": 2, "temp_tol": 1, "humid": 1, "humid_tol": 1, "stages": 4, "stage_ms": 10000, "rate_milli": 1100, "produce": "produce_sunseed"},
+    {"id": "herb", "temp": 2, "temp_tol": 2, "humid": 1, "humid_tol": 1, "stages": 3, "stage_ms": 10000, "rate_milli": 1200, "produce": "produce_herb"},
+    {"id": "shroom", "temp": 1, "temp_tol": 1, "humid": 2, "humid_tol": 1, "stages": 3, "stage_ms": 10000, "rate_milli": 1500, "produce": "produce_shroom"}
   ]
 }

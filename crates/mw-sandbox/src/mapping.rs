@@ -104,7 +104,7 @@ pub fn is_no_drop(block: &str) -> bool {
 const SEED_GRASS: [&str; 2] = ["base:grass_tuft", "base:tall_grass"];
 
 /// 草里另外藏着的其他作物种子。
-const WILD_SEEDS: [&str; 12] = [
+const WILD_SEEDS: [&str; 32] = [
     "seed_rye",
     "seed_rice",
     "seed_maize",
@@ -117,6 +117,26 @@ const WILD_SEEDS: [&str; 12] = [
     "seed_chili",
     "seed_melon",
     "seed_berry",
+    "seed_coffee",
+    "seed_tea",
+    "seed_hops",
+    "seed_grape",
+    "seed_cane",
+    "seed_flax",
+    "seed_bamboo",
+    "seed_cactus",
+    "seed_glowcap",
+    "seed_cocoa",
+    "seed_peanut",
+    "seed_cucumber",
+    "seed_garlic",
+    "seed_leek",
+    "seed_beet",
+    "seed_barley",
+    "seed_cotton",
+    "seed_sunseed",
+    "seed_herb",
+    "seed_shroom",
 ];
 
 /// `(树叶, 能掉的树苗)`。
