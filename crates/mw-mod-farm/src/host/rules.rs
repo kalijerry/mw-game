@@ -3,7 +3,6 @@
 
 use super::book::WaterBook;
 use super::crops::field_table;
-use super::data::cell_arg;
 use super::light::{has_adjacent_water, has_growth_light};
 use super::sapling::Saplings;
 use super::save::{decode, encode};
@@ -60,8 +59,8 @@ pub struct Stepped {
 #[derive(Clone)]
 pub struct FarmHost {
     pub(super) farm: FarmSystem,
-    site: SharedSite,
-    book: WaterBook,
+    pub(super) site: SharedSite,
+    pub(super) book: WaterBook,
     pub(super) saplings: Saplings,
     pub(super) wild_plants: WildPlants,
 }
@@ -152,15 +151,31 @@ impl FarmHost {
         events: &[WorldEvent],
         time: Interval,
     ) -> Stepped {
+        self.step_in(grid, env, events, time, &|_| true)
+    }
+
+    /// 仅推进满足 `active` 的区块里的耕地与树苗；范围外保留进度与脏标记，重新进入后继续推进。
+    pub fn step_in(
+        &mut self,
+        grid: &dyn Grid,
+        env: Env<'_>,
+        events: &[WorldEvent],
+        time: Interval,
+        active: &dyn Fn(ChunkPos) -> bool,
+    ) -> Stepped {
         let changes = water_changes(grid, events, &mut self.book.dirty);
         if time.to == time.from && self.book.dirty.is_empty() {
             return Stepped::default();
         }
+        let dt_ms = time.to.saturating_sub(time.from);
         self.site.refresh_env(env.seed, env.weather, env.view);
         let before: BTreeMap<Pos, u8> = self.farm.stages().into_iter().collect();
         let mut synced = BTreeSet::new();
         for &pos in before.keys() {
             let at = block_of(pos);
+            if !active(at.chunk()) {
+                continue;
+            }
             let refresh = source_changed(at, &self.book.dirty);
             let wanted = time.to > time.from || refresh;
             let changes = refresh.then_some(&changes);
@@ -172,7 +187,8 @@ impl FarmHost {
                 self.site.set_lit(at, has_growth_light(grid, crop_pos));
             }
         }
-        self.farm.advance(time.to);
+        self.farm
+            .advance_in(time.to, dt_ms, &|p| active(block_of(p).chunk()));
         self.site.settle();
         let sync = self
             .farm
@@ -181,15 +197,22 @@ impl FarmHost {
             .filter(|(pos, stage)| synced.contains(pos) || before.get(pos) != Some(stage))
             .map(|(pos, stage)| (block_of(pos), self.shown_stage(pos, stage)))
             .collect();
-        self.book.dirty.clear();
-        let grow = self.saplings.step_all(time.to, env.seed, grid, |p| {
-            is_raining_at(env, p, time.to)
-                || has_adjacent_water(grid, p)
-                || has_adjacent_water(grid, p.offset([0, -1, 0]))
+        self.book.dirty.retain(|&c| !active(c));
+        self.saplings.defer_inactive(dt_ms, |p| active(p.chunk()));
+        let grow = self.saplings.step_all_in(
+            time.to,
+            env.seed,
+            grid,
+            |p| active(p.chunk()),
+            |p| {
+                is_raining_at(env, p, time.to)
+                    || has_adjacent_water(grid, p)
+                    || has_adjacent_water(grid, p.offset([0, -1, 0]))
+            },
+        );
+        let wild_grow = self.wild_plants.due_positions(time.to, |p| {
+            active(p.chunk()) && grid.chunk(p.chunk()).is_some()
         });
-        let wild_grow = self
-            .wild_plants
-            .due_positions(time.to, |p| grid.chunk(p.chunk()).is_some());
         Stepped {
             ran: true,
             sync,
@@ -224,22 +247,5 @@ impl FarmHost {
             })
             .flatten();
         (ready, stage)
-    }
-
-    /// 开垦：撤销旧状态再开垦，水源缓存与读数清掉。
-    pub fn till(&mut self, pos: BlockPos, now: u64) {
-        self.book.cache.remove(&pos);
-        self.site.forget(pos);
-        let _ = self.run(now, format!("untill {}", cell_arg(pos)));
-        let _ = self.run(now, format!("till {}", cell_arg(pos)));
-    }
-
-    /// 拆除耕地：撤销耕地。返回该格原本有植株（上方的作物方块要一并移除并掉种子）。
-    pub fn break_farmland(&mut self, pos: BlockPos, now: u64) -> Option<bool> {
-        let cell = self.cell(pos)?;
-        let _ = self.run(now, format!("untill {}", cell_arg(pos)));
-        self.book.cache.remove(&pos);
-        self.site.forget(pos);
-        Some(cell.state.is_some())
     }
 }

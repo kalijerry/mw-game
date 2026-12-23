@@ -1,4 +1,4 @@
-//! [`FarmHost`] 的露天作物：种植、收获、拆除，以及作物表阶段到外观阶段的换算。
+//! 农耕宿主的单格交互规则（开垦、种植、收获、堆肥与拆除）；自 `rules.rs` 拆分以控制单文件规模。
 
 use super::crops::{crop_of_id, visual_stage, FieldCrop, FIELD_CROPS};
 use super::data::cell_arg;
@@ -8,10 +8,12 @@ use crate::Pos;
 use mw_world::BlockPos;
 
 impl FarmHost {
-    /// 某块地此刻应显示的外观阶段。
-    pub(super) fn shown_stage(&self, pos: Pos, stage: u8) -> u8 {
-        let crop = self.farm.crop_id_at(pos).and_then(|id| crop_of_id(&id));
-        crop.map_or(stage, |c| visual_stage(stage, c.stages))
+    /// 开垦：撤销旧状态再开垦，水源缓存与读数清掉。
+    pub fn till(&mut self, pos: BlockPos, now: u64) {
+        self.book.cache.remove(&pos);
+        self.site.forget(pos);
+        let _ = self.run(now, format!("untill {}", cell_arg(pos)));
+        let _ = self.run(now, format!("till {}", cell_arg(pos)));
     }
 
     /// 种小麦，见 [`Self::plant_crop`]。
@@ -29,6 +31,12 @@ impl FarmHost {
     /// 该耕地上种着哪种作物。
     pub fn crop_at(&self, pos: BlockPos) -> Option<&'static FieldCrop> {
         crop_of_id(&self.farm.crop_id_at(pos_of(pos))?)
+    }
+
+    /// 某块地此刻应显示的外观阶段。
+    pub(super) fn shown_stage(&self, pos: Pos, stage: u8) -> u8 {
+        let crop = self.farm.crop_id_at(pos).and_then(|id| crop_of_id(&id));
+        crop.map_or(stage, |c| visual_stage(stage, c.stages))
     }
 
     /// 收获：调用前须已 [`Self::refresh`] 到此刻。模块按此刻水源和降雨结算，
@@ -71,5 +79,14 @@ impl FarmHost {
                 seeds: 1,
             }
         }
+    }
+
+    /// 拆除耕地：撤销耕地。返回该格原本有植株（上方的作物方块要一并移除并掉种子）。
+    pub fn break_farmland(&mut self, pos: BlockPos, now: u64) -> Option<bool> {
+        let cell = self.cell(pos)?;
+        let _ = self.run(now, format!("untill {}", cell_arg(pos)));
+        self.book.cache.remove(&pos);
+        self.site.forget(pos);
+        Some(cell.state.is_some())
     }
 }
