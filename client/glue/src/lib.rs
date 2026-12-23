@@ -4,6 +4,8 @@
 //! 测试台架（[`Stepper`]）。
 #![deny(missing_docs)]
 
+#[cfg(feature = "headless")]
+pub mod bench;
 mod command;
 mod edit;
 #[cfg(feature = "headless")]
@@ -23,5 +25,6 @@ pub use mw_network::authority::MAX_VIEW;
 pub use scene::{remote_actor, scene_drop};
 #[cfg(feature = "headless")]
 pub use stepper::Stepper;
+pub use window::fill::{fill_action, fill_authority_cmd, fill_from_ui_action, fill_remote_cmd};
 pub use window::{translate, translate_each, window_cmd, Window};
 pub use world::{apply_world, correct, Applied};

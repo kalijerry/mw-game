@@ -43,6 +43,17 @@ pub fn session_cmd(cmd: RemoteCmd) -> SessionCmd {
             expect_rev: 0,
         },
         RemoteCmd::Craft { dim, mode } => SessionCmd::Craft { dim, mode },
+        RemoteCmd::FillGrid {
+            recipe_id,
+            dim,
+            mode,
+            containers,
+        } => SessionCmd::FillGrid {
+            recipe_id,
+            dim,
+            mode,
+            containers,
+        },
         RemoteCmd::Throw { from, count, aim } => SessionCmd::Throw { from, count, aim },
         RemoteCmd::Palette { item, button } => SessionCmd::Palette { item, button },
         RemoteCmd::Container {

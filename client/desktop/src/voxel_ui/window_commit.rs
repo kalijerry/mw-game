@@ -170,6 +170,25 @@ impl VoxelUi {
         }
     }
 
+    /// 排队一条原子配方填料动作：单机走本地 `mw-actions` 提交，联机经 `refill` 发往服务端。
+    pub(crate) fn queue_fill_recipe(
+        &mut self,
+        game: &VoxelGame,
+        recipe_id: String,
+        dim: u8,
+        mode: mw_items::fill_plan::FillMode,
+    ) {
+        let containers = game.nearby_fill_containers(self.container_pos());
+        let Some(action) = mw_net_glue::fill_action(recipe_id, dim, mode, containers) else {
+            return;
+        };
+        if self.local.online {
+            self.local.refill.push(action);
+        } else {
+            self.local.staged.push(action);
+        }
+    }
+
     /// 帧开头调用：把排队的动作交给游戏，并取走上一批的结果，被拒的写进诊断日志。
     pub(super) fn submit_staged(&mut self, game: &mut VoxelGame) {
         if !self.local.online {
