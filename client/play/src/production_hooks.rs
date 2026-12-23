@@ -17,11 +17,9 @@ pub(crate) fn build_hooks() -> Vec<Hook<PlayState>> {
     let mut hooks: Vec<Hook<PlayState>> = Vec::new();
     // 玩家动作先于其他阶段回调：挖放、拾取、背包与箱包都在这里提交，
     // 之后的方块事件钩子看到的是已提交的世界。
-    hooks.push(Hook(
-        crate::actions::ACTIONS_ID,
-        Commands,
-        crate::actions::run_hook,
-    ));
+    hooks.push(Hook(crate::actions::ACTIONS_ID, Commands, |p, f, t| {
+        crate::actions::run_hook(p, f, t)
+    }));
     #[cfg(feature = "vault")]
     hooks.push(Hook(mw_mod_vault::VAULT_ID, Commands, |p, f, _| {
         let Some(vault) = p.vault.as_mut() else {
@@ -102,6 +100,10 @@ pub(crate) fn build_hooks() -> Vec<Hook<PlayState>> {
         changed
     }));
     hooks.push(Hook(DROPS_ID, PostSim, |p, f, _t| {
+        f.drops = p
+            .settled
+            .stow(&mut p.base.chests, std::mem::take(&mut f.drops));
+        p.settled.landed();
         if let Some(s) = f.survival.as_ref() {
             p.settled.creative = s.mode == Mode::Creative;
             let drops = std::mem::take(&mut f.drops);
@@ -121,6 +123,7 @@ pub(crate) fn build_hooks() -> Vec<Hook<PlayState>> {
         p.base.loose.step(
             f.streamer.world(),
             f.registry,
+            f.phys_registry,
             f.dt,
             f.eye,
             f.survival.as_mut(),

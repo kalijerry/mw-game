@@ -29,10 +29,14 @@ impl Play {
         if let Some(msg) = self.overlay.sfx.take_notice() {
             self.push_notice_for(msg, Duration::from_secs(4));
         }
+        for (name, at) in self.game.take_archive_marks() {
+            self.overlay.on_archive_mark(&name, at);
+        }
         if let Some(death) = out.died.as_ref() {
             crate::agent::record_event(self.game.global_time_ms(), "death", format!("{death:?}"));
             self.vui.ui.close_for_death();
             self.overlay.on_death(death);
+            self.sync_cursor();
         }
     }
 
@@ -51,6 +55,7 @@ impl Play {
             }
         } else if !repeat && self.game.respawn() {
             self.overlay.on_respawn();
+            self.sync_cursor();
         }
         true
     }

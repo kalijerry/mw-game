@@ -1,36 +1,12 @@
-//! 标题菜单向宿主交出的动作与联机传输模式选项。
+//! 标题菜单向宿主交出的动作。
 
 use crate::settings::Settings;
 
-/// 联机连接页可选的传输模式。
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum ConnectMode {
-    /// 先尝试 QUIC，超时或不可达时回退到加密 TCP。
-    Auto,
-    /// 仅使用 QUIC。
-    Quic,
-    /// 仅使用加密 TCP。
-    Tcp,
-}
-
-impl ConnectMode {
-    /// 按 `Auto -> QUIC -> TCP -> Auto` 顺序切换。
-    pub fn next(self) -> Self {
-        match self {
-            Self::Auto => Self::Quic,
-            Self::Quic => Self::Tcp,
-            Self::Tcp => Self::Auto,
-        }
-    }
-
-    /// 对应的本地化文案键。
-    pub fn label_key(self) -> &'static str {
-        match self {
-            Self::Auto => "ui.title.connect_mode_auto",
-            Self::Quic => "ui.title.connect_mode_quic",
-            Self::Tcp => "ui.title.connect_mode_tcp",
-        }
-    }
+/// 试玩页里的一类场景，宿主用 `Title::with_trials` 交给标题菜单。
+pub struct TrialGroup {
+    pub id: &'static str,
+    /// 场景标识，按显示顺序。
+    pub trials: Vec<&'static str>,
 }
 
 /// 新建世界时可选的世界配置类型。与运行时的 `WorldProfile` 解耦。
@@ -155,6 +131,38 @@ impl PackSelection {
     }
 }
 
+/// 联机走哪种协议。
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub enum ConnectMode {
+    /// 先 QUIC，连不上就用 TCP。
+    #[default]
+    Auto,
+    /// 只用 QUIC（UDP）。
+    Quic,
+    /// 只用 TCP。
+    Tcp,
+}
+
+impl ConnectMode {
+    /// 按自动、QUIC、TCP 的顺序轮换。
+    pub fn next(self) -> Self {
+        match self {
+            Self::Auto => Self::Quic,
+            Self::Quic => Self::Tcp,
+            Self::Tcp => Self::Auto,
+        }
+    }
+
+    /// 对应的本地化文案键。
+    pub fn label_key(self) -> &'static str {
+        match self {
+            Self::Auto => "ui.title.connect_mode_auto",
+            Self::Quic => "ui.title.connect_mode_quic",
+            Self::Tcp => "ui.title.connect_mode_tcp",
+        }
+    }
+}
+
 /// 标题菜单交给游戏处理的结果。
 #[derive(Clone, Debug, PartialEq)]
 pub enum TitleAction {
@@ -165,6 +173,8 @@ pub enum TitleAction {
         seed_text: String,
         /// 新建世界选定的配置类型。
         profile: WorldProfileKind,
+        /// 地形是否选了超平坦。废城探险的固定地图恒为 `false`。
+        flat: bool,
         /// 新建世界选定的可选玩法包开关。
         packs: PackSelection,
     },
@@ -180,15 +190,19 @@ pub enum TitleAction {
         /// 目标世界标识。
         slug: String,
     },
-    /// 请求连接至远程实时权威服务端。`ticket` 为原始 64 位十六进制或文件路径，仅内存传递。
+    /// 请求用账号进入远程服务端。密码仅在内存传递。
     ConnectServer {
-        /// 服务端地址（`ip:port`）。
+        /// 服务端地址，`主机` 或 `主机:端口`。
         addr: String,
-        /// SPKI SHA-256 指纹（私服）或公网域名。
-        trust: String,
-        /// 票据（64 位十六进制）或本地票据文件路径。
-        ticket: String,
-        /// 传输模式。
+        /// 账号名。
+        name: String,
+        /// 密码；为空表示用这台电脑记住的登录。
+        password: String,
+        /// 邀请码，服主没设时留空。
+        invite: String,
+        /// 为真时注册新账号，否则登录。
+        register: bool,
+        /// 走哪种协议。
         mode: ConnectMode,
     },
     /// 重命名世界显示名。
@@ -222,6 +236,8 @@ pub enum TitleAction {
         /// 玩家输入的确认标识，必须与 `slug` 一致。
         confirm_slug: String,
     },
+    /// 在系统的文件管理器里打开存档根目录。
+    OpenSaveFolder,
     /// 设置页点了“性能测试…”。
     PerfTest,
     /// 设置改动，随时生效。

@@ -121,13 +121,25 @@ fn run_inner(
         ServerCommand::Dim { dim } => run_dim(st, player, ticket, who, dim),
         ServerCommand::Kill => super::exec_kill::run_kill(st, player, ticket, who),
         ServerCommand::Waypoint(line) => super::waypoints::run(st, player, line),
+        ServerCommand::Claim(line) => super::claims::run(st, player, line),
         ServerCommand::WebPair => super::web_step::run_webpair(st, player),
+        ServerCommand::Sculpt { args } => {
+            super::sculpt::execute_sculpt(st, player, ticket, who, args)
+        }
         ServerCommand::Tp { pos } => {
             let rev = st
                 .srv_world
                 .teleport_revision
                 .checked_add(1)
                 .context("teleport revision exhausted")?;
+            let limit_f32 = mw_world::HORIZONTAL_LIMIT_F32 as f64;
+            anyhow::ensure!(
+                pos.iter().all(|v| v.is_finite())
+                    && mw_world::in_horizontal_bounds_f64(pos[0], pos[2])
+                    && pos[0].abs() <= limit_f32
+                    && pos[2].abs() <= limit_f32,
+                "teleport coordinates out of range"
+            );
             anyhow::ensure!(
                 st.teleport_player(player, ticket, pos.map(|v| v as f32)),
                 "unsafe or unauthorized destination"
@@ -168,6 +180,9 @@ fn run_setblock(
     pos: [i32; 3],
     block: &str,
 ) -> Result<ServerCommandReceipt> {
+    if !st.claims_allow_edit(who.0, pos) {
+        bail!("claim permission denied");
+    }
     if st.chests.containers.disposals.get(pos).is_some() {
         bail!("先拆除原弃置点");
     }
@@ -175,11 +190,7 @@ fn run_setblock(
         bail!("请先拆除原有箱罐");
     }
     let expected_revision = st.world.revision(TERRAIN_ID).context("terrain missing")?;
-    let block = if block.contains(':') {
-        block.to_owned()
-    } else {
-        format!("base:{block}")
-    };
+    let block = super::cmd_names::block_name(&st.block_names, block)?;
     st.gate_charge_name(who.0, &block)?;
     let payload = format!("place {} {} {} {block}", pos[0], pos[1], pos[2]).into_bytes();
     // 管理命令由独立回执表去重。保留零号写者，避免抬高玩家普通编辑的操作号。

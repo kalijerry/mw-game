@@ -1,19 +1,31 @@
 //! 把 `mw-world` 的世界和注册表接成玩家看到的 [`VoxelView`]。
 
 use crate::collide::Aabb;
-use crate::voxel::{Medium, VoxelView};
-use glam::{IVec3, Vec3};
+use crate::voxel::{Medium, Surface, VoxelView};
+use glam::{IVec3, Vec2, Vec3};
+use mw_physics::{MaterialId, PhysicsRegistry};
 use mw_world::block::UNBREAKABLE;
-use mw_world::{BlockAccess, BlockPos, BlockRegistry, HarvestReq};
+use mw_world::{drift, BlockAccess, BlockPos, BlockRegistry, HarvestReq};
 
 pub struct WorldView<'a, W: BlockAccess, R: BlockRegistry> {
     pub world: &'a W,
     pub registry: &'a R,
+    physics: Option<&'a PhysicsRegistry>,
 }
 
 impl<'a, W: BlockAccess, R: BlockRegistry> WorldView<'a, W, R> {
     pub fn new(world: &'a W, registry: &'a R) -> Self {
-        Self { world, registry }
+        Self {
+            world,
+            registry,
+            physics: None,
+        }
+    }
+
+    /// 绑定启动时冻结的只读物理注册表，使 [`VoxelView::material`] 优先按方块名查表。
+    pub fn with_physics(mut self, physics: &'a PhysicsRegistry) -> Self {
+        self.physics = Some(physics);
+        self
     }
 }
 
@@ -35,8 +47,57 @@ impl<W: BlockAccess, R: BlockRegistry> VoxelView for WorldView<'_, W, R> {
         match self.world.block(pos(c)) {
             None => Medium::Solid,
             Some(id) if self.registry.is_solid(id) => Medium::Solid,
-            Some(id) if self.registry.is_liquid(id) => Medium::Liquid,
-            Some(_) => Medium::Air,
+            Some(id) => match self.registry.fluid_class(id) {
+                Some(mw_world::FluidClass::Lava) => Medium::Lava,
+                Some(mw_world::FluidClass::Water) => Medium::Liquid,
+                None => Medium::Air,
+            },
+        }
+    }
+
+    fn surface(&self, c: IVec3) -> Surface {
+        let def = self
+            .world
+            .block(pos(c))
+            .and_then(|id| self.registry.def(id));
+        let name = def.map_or("", |d| d.name.as_str());
+        match name.strip_prefix("base:").unwrap_or(name) {
+            "ice" => Surface::Ice,
+            "sand" | "red_sand" | "gravel" => Surface::Sand,
+            "clay" | "silt" => Surface::Mud,
+            "snow" => Surface::Snow,
+            _ => Surface::Plain,
+        }
+    }
+
+    fn material(&self, c: IVec3) -> MaterialId {
+        if let Some(physics) = self.physics {
+            if let Some(def) = self
+                .world
+                .block(pos(c))
+                .and_then(|id| self.registry.def(id))
+            {
+                if let Some(mat) = physics.block_material(&def.name) {
+                    return mat.clone();
+                }
+            }
+        }
+        self.surface(c).material_id()
+    }
+
+    fn current(&self, c: IVec3) -> Vec2 {
+        drift(self.world, self.registry, pos(c)).into()
+    }
+
+    fn fluid_height(&self, c: IVec3) -> f32 {
+        let p = pos(c);
+        let Some(info) = mw_world::fluid_at(self.world, self.registry, p) else {
+            return 1.0;
+        };
+        if mw_world::fluid::is_full(self.world, self.registry, p, info) {
+            1.0
+        } else {
+            mw_world::level_height(info.level)
         }
     }
 

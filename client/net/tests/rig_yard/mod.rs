@@ -58,7 +58,8 @@ pub fn models() -> Models {
     let templates = Templates::parse(&read("models/templates.json")).unwrap();
     let blocks = read("blocks.json");
     let mut models = Models::from_pack(&templates, &blocks, &mw_play::conduit_group).unwrap();
-    models.add_rigs(&blocks, &read("models/rigs.json")).unwrap();
+    let rigs = mw_scene::voxel::rig::book::topics(dir.as_ref()).unwrap();
+    models.add_rigs(&blocks, &rigs).unwrap();
     models
 }
 
@@ -148,6 +149,7 @@ impl Player {
             feet: player.body.pos.to_array(),
             yaw: player.look.yaw.rem_euclid(std::f32::consts::TAU),
             pitch: player.look.pitch,
+            crouching: player.body.crouching,
             ..PlayerPose::default()
         });
         session.set_pose(pose);

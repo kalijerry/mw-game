@@ -1,14 +1,19 @@
 //! 渲染器持有的那一份网格：要用时才建，装配入口经 [`GridWriter`] 写入。
-use super::{Material, Tracing, VoxelGrid, CELLS};
+use super::{Material, ShapeBox, Tracing, VoxelGrid, CELLS};
+use crate::origin::Origin;
 use crate::voxel::VoxelRenderer;
 use crate::Renderer;
+use std::sync::atomic::{AtomicU64, Ordering};
 use wgpu::Queue;
+
+static NEXT_SERIAL: AtomicU64 = AtomicU64::new(1);
 
 /// 往网格里写材质和区块。
 pub struct GridWriter<'a> {
     grid: &'a mut VoxelGrid,
     queue: &'a Queue,
     voxels: Option<&'a VoxelRenderer>,
+    origin: Origin,
 }
 
 impl GridWriter<'_> {
@@ -19,23 +24,45 @@ impl GridWriter<'_> {
 
     /// 换掉整张材质表：第 `i` 项对应格里的编号 `i`，贴图用区块网格那套槽位号。
     /// 要先于用到它的区块写入。
-    pub fn set_materials(&mut self, mut materials: Vec<Material>) {
+    pub fn set_materials(&mut self, materials: Vec<Material>) {
+        self.set_shaped_materials(materials, Vec::new());
+    }
+
+    /// 同上，另给盒子拼成的方块用的形状，[`Material::shape`] 是 `shapes` 的下标。
+    pub fn set_shaped_materials(
+        &mut self,
+        mut materials: Vec<Material>,
+        mut shapes: Vec<Vec<ShapeBox>>,
+    ) {
         if let Some(v) = self.voxels {
-            for tile in materials.iter_mut().flat_map(|m| &mut m.tiles) {
+            let whole = materials.iter_mut().flat_map(|m| &mut m.tiles);
+            let boxes = shapes.iter_mut().flatten().flat_map(|b| &mut b.tiles);
+            for tile in whole.chain(boxes) {
                 *tile = v.tile_layer(*tile);
             }
         }
-        self.grid.set_materials(self.queue, materials);
+        self.grid.set_materials(self.queue, materials, &shapes);
     }
 
     /// 区块加载或改动。格编码见 [`super::cell`]。
-    pub fn set(&mut self, chunk: [i32; 3], cells: &[u32; CELLS]) {
-        self.grid.set(self.queue, chunk, cells);
+    pub fn set(&mut self, chunk: [i64; 3], cells: &[u32; CELLS]) {
+        if let Some(local) = self.origin.try_chunk(chunk) {
+            self.grid.set(self.queue, local, cells);
+        }
+    }
+
+    /// 区块已经加载、排着队等写入。写入前射线把它当作看不清，而不是露天。
+    pub fn expect(&mut self, chunk: [i64; 3]) {
+        if let Some(local) = self.origin.try_chunk(chunk) {
+            self.grid.expect(self.queue, local);
+        }
     }
 
     /// 区块卸载。
-    pub fn remove(&mut self, chunk: [i32; 3]) {
-        self.grid.remove(self.queue, chunk);
+    pub fn remove(&mut self, chunk: [i64; 3]) {
+        if let Some(local) = self.origin.try_chunk(chunk) {
+            self.grid.remove(self.queue, local);
+        }
     }
 }
 
@@ -55,13 +82,14 @@ impl Renderer {
         }
         let device = &self.screen.device;
         let grid = self.grid.get_or_insert_with(|| {
-            self.grids += 1;
-            VoxelGrid::numbered(device, self.grids)
+            // 全程序一起编号：换了渲染器也要重写，装配入口靠编号认网格。
+            VoxelGrid::numbered(device, NEXT_SERIAL.fetch_add(1, Ordering::Relaxed))
         });
         Some(GridWriter {
             grid,
             queue: &self.screen.queue,
             voxels: self.voxel.as_ref(),
+            origin: self.origin,
         })
     }
 

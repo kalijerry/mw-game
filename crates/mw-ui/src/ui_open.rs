@@ -11,7 +11,7 @@ use crate::recipe_view::RecipeScreen;
 use crate::route_screen::RouteScreen;
 use crate::tank_screen::{TankRow, TankScreen};
 use crate::ui::{Data, Screen, Ui};
-use crate::vault_screen::{VaultPreview, VaultRow, VaultScreen};
+use crate::vault_screen::{VaultDisks, VaultPreview, VaultRow, VaultScreen};
 
 impl Ui {
     pub fn open_recipes(&mut self, data: &Data) {
@@ -135,6 +135,13 @@ impl Ui {
         self.screen = Screen::Site(Box::new(screen));
     }
 
+    /// 把开着的站点页开头 `cells` 个按钮排成盘面。
+    pub fn set_site_grid(&mut self, cells: usize) {
+        if let Screen::Site(page) = &mut self.screen {
+            page.set_grid(cells);
+        }
+    }
+
     /// 给开着的站点页逐行标状态性质。
     pub fn mark_site_rows(&mut self, tones: Vec<crate::machine::Tone>) {
         if let Screen::Site(page) = &mut self.screen {
@@ -155,8 +162,16 @@ impl Ui {
     }
 
     /// 打开库网终端页。`rows` 是按默认条件查出的条目。
-    pub fn open_vault(&mut self, rows: Vec<VaultRow>) {
-        self.screen = Screen::Vault(Box::new(VaultScreen::new(self.size, rows)));
+    /// `capacity` 是玩家主背包的格数。
+    pub fn open_vault(&mut self, rows: Vec<VaultRow>, capacity: usize) {
+        self.screen = Screen::Vault(Box::new(VaultScreen::new(self.size, rows, capacity)));
+    }
+
+    /// 换上终端网络的盘占用。终端页没开着时什么也不做。
+    pub fn set_vault_disks(&mut self, disks: VaultDisks) {
+        if let Screen::Vault(s) = &mut self.screen {
+            s.set_disks(disks);
+        }
     }
 
     /// 换上重新查询后的条目。终端页没开着时什么也不做。

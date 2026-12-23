@@ -60,7 +60,15 @@
   "nutrient",
   "resolver_medium_gas",
   "resolver_medium_hot",
-  "hot_blast"
+  "hot_blast",
+  "solvent",
+  "catalyst_fluid_t6",
+  "catalyst_residue_t6",
+  "catalyst_fluid_t7",
+  "catalyst_residue_t7",
+  "raw_iron",
+  "raw_steel",
+  "top_gas"
  ],
  "generators": [
   {
@@ -558,7 +566,8 @@
    "tanks_in": [],
    "tanks_out": [
     2000
-   ]
+   ],
+   "world_input": "water_surface"
   },
   {
    "block": "base:solar_still_t0",
@@ -571,7 +580,8 @@
    "tanks_in": [],
    "tanks_out": [
     2000
-   ]
+   ],
+   "world_input": "daylight"
   },
   {
    "block": "base:boiler_firebox_liquid_t2",
@@ -600,7 +610,8 @@
    "tanks_in": [
     4000
    ],
-   "tanks_out": []
+   "tanks_out": [],
+   "controlled": true
   }
  ],
  "fluid_recipes": [

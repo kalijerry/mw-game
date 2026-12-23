@@ -3,7 +3,9 @@
 use crate::client::{Outlet, Plant, Plants};
 use crate::device::Ids;
 use crate::kind::{port_rating, Kind};
+use crate::patches::Patches;
 use crate::ports::{PortBlocks, Ports, Role};
+use crate::screens::Screens;
 use crate::well::{Magnets, Well};
 use mw_machine::{Factory, SiteKind, SiteSpec};
 use mw_power::{ChargeMode, MAX_TIER};
@@ -25,6 +27,11 @@ pub(crate) struct Saved {
 
 /// 大型发电设备站点。
 pub struct PowerPlantSite {
+    pub(crate) console: Option<BlockId>,
+    pub(crate) screens: Screens,
+    plume: Option<BlockId>,
+    /// 冷却塔汽口。
+    pub(crate) mouths: Patches,
     controllers: BTreeMap<BlockId, (Kind, u8)>,
     port_blocks: PortBlocks,
     tracked: BTreeSet<BlockPos>,
@@ -48,6 +55,10 @@ impl PowerPlantSite {
         };
         factory.plant.add_client(Box::new(plants.clone()));
         Self {
+            console: blocks.lookup(crate::station::CONSOLE_BLOCK),
+            screens: Screens::new(blocks),
+            plume: blocks.lookup(crate::spectacle::PLUME_BLOCK),
+            mouths: Patches::default(),
             controllers: Kind::lookup(blocks),
             port_blocks: PortBlocks::new(blocks),
             tracked: BTreeSet::new(),
@@ -75,6 +86,8 @@ impl PowerPlantSite {
     }
 
     fn observe(&mut self, pos: BlockPos, block: BlockId) {
+        self.screens.observe(pos, block);
+        self.mouths.observe(pos, self.plume == Some(block));
         if self.controllers.contains_key(&block) {
             self.tracked.insert(pos);
         }
@@ -119,6 +132,8 @@ impl PowerPlantSite {
                 _ => {}
             }
         }
+        self.screens.regroup();
+        self.mouths.regroup();
         self.refresh(factory, world, formed);
         self.changed.clear();
     }
@@ -170,6 +185,7 @@ impl PowerPlantSite {
                 Some(plant) if plant.kind == kind => {
                     plant.ports = ports;
                     plant.outlets = outlets;
+                    plant.turn = facing as u8;
                     plant.cells.clone_from(&info.cells);
                 }
                 _ => {
@@ -190,6 +206,7 @@ impl PowerPlantSite {
                             device,
                             ports,
                             outlets,
+                            turn: facing as u8,
                             last_ms,
                             granted: 0,
                             cells: info.cells.clone(),
@@ -197,6 +214,7 @@ impl PowerPlantSite {
                             generating_until: 0,
                             active: false,
                             full: false,
+                            meter: Default::default(),
                         },
                     );
                 }

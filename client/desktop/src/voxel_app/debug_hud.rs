@@ -21,6 +21,7 @@ impl Play {
     ) {
         use mw_ui::i18n::{tr, tr_args};
         self.show_fps(hud);
+        hud.dash = self.dash_lines();
         // 用触屏时按钮就在屏幕上，不提示键盘按键。
         hud.prompt_hint = (!self.touch.seen()).then(|| {
             mw_ui::hud_hint(
@@ -38,6 +39,7 @@ impl Play {
             hud.extra.push(super::status::render_stats_line(vs));
         }
         hud.extra.push(self.resolution_line());
+        hud.extra.push(self.generation_line());
         let view = match self.overlay.view {
             mw_player::ViewMode::First => "desk.flow.view_first",
             mw_player::ViewMode::Back => "desk.flow.view_back",

@@ -110,7 +110,7 @@ impl Rig {
             }
             let out = self.game.frame(&FrameInput::default(), 0.);
             for key in &out.removed {
-                meshes.remove(key);
+                meshes.remove(&key.map(i64::from));
             }
             meshes.extend(out.meshes.iter().map(|m| (m.key, m.clone())));
             view::set_environment(&mut self.gpu, &out.environment);
@@ -125,7 +125,7 @@ impl Rig {
                 voxels.upload(device, std::slice::from_ref(mesh));
             }
         }
-        let centre = |k: [i32; 3]| Vec3::from(k.map(|v| v as f32 * 16. + 8.));
+        let centre = |k: [i64; 3]| Vec3::from(k.map(|v| (v * 16 + 8) as f32));
         let mut all: Vec<_> = meshes
             .into_values()
             .filter(|m| !m.opaque.is_empty())
@@ -187,7 +187,7 @@ impl Rig {
         }
         // 累计建网格次数随加载快慢变，固定住才能逐像素对比。
         hud.meshes = 0;
-        hud.show_fps = true;
+        hud.fps_line = Some(format!("{:.0} FPS", hud.fps));
         hud.fps = 240.;
         hud.prompt_hint = Some("E 背包  ·  Esc 菜单".into());
         let mut raw = egui::RawInput {
@@ -201,7 +201,7 @@ impl Rig {
         let viewport = raw.viewports.entry(raw.viewport_id).or_default();
         viewport.native_pixels_per_point = Some(self.ratio);
         let frame = Frame {
-            eye,
+            eye: eye.into(),
             forward,
             up: Vec3::Y,
             seconds: 0.,

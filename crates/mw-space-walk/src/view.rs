@@ -1,8 +1,8 @@
 //! 空间里的方块，变成玩家看到的视图。
 use crate::convert::{d3, f3};
-use glam::{IVec3, Vec3};
-use mw_player::{Aabb, Bend, Medium, VoxelView, WorldView};
-use mw_ring::{Cell, RingShape};
+use glam::{IVec3, Vec2, Vec3};
+use mw_player::{Aabb, Bend, Medium, Surface, VoxelView, WorldView};
+use mw_ring::{Cell, PlaceCheck, RingShape};
 use mw_space::Grid;
 use mw_space_store::Space;
 use mw_world::{BlockRegistry, HarvestReq};
@@ -17,7 +17,8 @@ pub struct SpaceView<'a, R: BlockRegistry> {
 }
 
 impl<'a, R: BlockRegistry> SpaceView<'a, R> {
-    /// 建立视图。`down` 是重力方向，按格子三个轴给出；大环和水平的平台传 [`Vec3::NEG_Y`]，
+    /// 建立视图。`down` 是重力方向，按格子三个轴给出；大环传 [`Vec3::ZERO`]
+    /// （真实受力由 `mw-physics` 随体系与接触求解计算），水平平台传 [`Vec3::NEG_Y`]，
     /// 倾斜的载具传外层的正下方换到格子里的结果。
     #[must_use]
     pub fn new(space: &'a Space, registry: &'a R, grid: Grid, down: Vec3) -> Self {
@@ -26,6 +27,19 @@ impl<'a, R: BlockRegistry> SpaceView<'a, R> {
             grid,
             down,
         }
+    }
+
+    /// 绑定启动时冻结的只读物理注册表，使空间内方块也能按登记表解析材质。
+    #[must_use]
+    pub fn with_physics(mut self, physics: &'a mw_physics::PhysicsRegistry) -> Self {
+        self.cells = self.cells.with_physics(physics);
+        self
+    }
+
+    /// 空间网格形状。
+    #[must_use]
+    pub fn grid(&self) -> Grid {
+        self.grid
     }
 
     fn ring(&self) -> Option<&RingShape> {
@@ -43,6 +57,17 @@ impl<'a, R: BlockRegistry> SpaceView<'a, R> {
     fn editable(&self, c: IVec3) -> bool {
         self.ring().is_none_or(|ring| ring.buildable(cell(c)))
     }
+
+    fn placeable(&self, c: IVec3) -> bool {
+        self.ring().is_none_or(|ring| ring.placeable(cell(c)))
+    }
+
+    /// 校验能否在该格放置方块（区分边缘/骨架不可建与内甲板超限）。
+    #[must_use]
+    pub fn check_place(&self, c: IVec3) -> PlaceCheck {
+        self.ring()
+            .map_or(PlaceCheck::Allowed, |ring| ring.check_place(cell(c)))
+    }
 }
 
 fn cell(c: IVec3) -> Cell {
@@ -59,6 +84,30 @@ impl<R: BlockRegistry> VoxelView for SpaceView<'_, R> {
             Medium::Solid
         } else {
             self.cells.medium(c)
+        }
+    }
+
+    fn surface(&self, c: IVec3) -> Surface {
+        if self.frame(c) {
+            Surface::Plain
+        } else {
+            self.cells.surface(c)
+        }
+    }
+
+    fn material(&self, c: IVec3) -> mw_physics::MaterialId {
+        if self.frame(c) {
+            Surface::Plain.material_id()
+        } else {
+            self.cells.material(c)
+        }
+    }
+
+    fn current(&self, c: IVec3) -> Vec2 {
+        if self.frame(c) {
+            Vec2::ZERO
+        } else {
+            self.cells.current(c)
         }
     }
 
@@ -105,7 +154,7 @@ impl<R: BlockRegistry> VoxelView for SpaceView<'_, R> {
     }
 
     fn in_bounds(&self, c: IVec3) -> bool {
-        self.editable(c)
+        self.placeable(c)
     }
 }
 

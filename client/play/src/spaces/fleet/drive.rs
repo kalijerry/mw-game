@@ -22,12 +22,14 @@ impl VoxelGame {
         self.check_driver(&mut input);
         self.click_core(&mut input, notices);
         self.use_kit(&mut input, survival.as_deref_mut(), notices);
+        let decks = self.dim.spaces.ring_decks(now_ms);
         let Some(yard) = self.dim.spaces.yard.as_mut() else {
             return input;
         };
         if let (Some(key), Some(levers)) = (yard.driving, yard.take_levers(&mut input)) {
             yard.fleet.control(key, levers);
         }
+        yard.fleet.set_ring_decks(decks);
         let world = self.dim.streamer.world();
         let spaces = &mut self.dim.spaces.spaces;
         let out = yard.fleet.step(world, spaces, &yard.catalog, now_ms);
@@ -35,6 +37,7 @@ impl VoxelGame {
         self.settle_outcome(out, survival.as_deref_mut());
         self.clear_wrecks(survival.as_deref_mut());
         self.return_strays(survival);
+        self.sync_works();
         self.follow_seat();
         input
     }
@@ -45,6 +48,7 @@ impl VoxelGame {
             return;
         };
         if let Some(key) = yard.driving {
+            yard.know_craft(&self.dim.spaces.spaces, key);
             match yard.seat(key) {
                 Some((feet, yaw)) => {
                     self.player.look.yaw += turn(yard.yaw, yaw);
@@ -82,7 +86,7 @@ impl VoxelGame {
 
     /// 看着载具右键：核心就坐上去，潜行时放回世界。地上的核心在这里出发。
     pub(super) fn click_core(&mut self, input: &mut FrameInput, notices: &mut Vec<String>) {
-        if self.driving().is_some() || !(input.use_pressed || input.use_held || input.attack_held) {
+        if !(input.use_pressed || input.use_held || input.attack_held) {
             return;
         }
         let (eye, way) = self.gaze();
@@ -101,6 +105,7 @@ impl VoxelGame {
                     .and_then(|y| y.fleet.core(a.key));
                 let pressed = input.use_pressed;
                 // 潜行时照常放方块，不打开。
+                let seated = self.driving().is_some();
                 let busy = pressed
                     && (core == Some(a.at)
                         || !input.movement.sneak && self.open_aboard(a.key, a.at));
@@ -114,7 +119,7 @@ impl VoxelGame {
                         yard.outside.hands = hands;
                     }
                 }
-                if !pressed || core != Some(a.at) {
+                if !pressed || core != Some(a.at) || seated {
                     return;
                 }
                 match (self.remote_life.is_some(), input.movement.sneak) {
@@ -131,8 +136,8 @@ impl VoxelGame {
                 }
             }
             None => {
-                let Some(hit) = ground.filter(|_| input.use_pressed && !input.movement.sneak)
-                else {
+                let clicks = input.use_pressed && !input.movement.sneak && self.driving().is_none();
+                let Some(hit) = ground.filter(|_| clicks) else {
                     return;
                 };
                 let at = BlockPos::new(hit.cell.x, hit.cell.y, hit.cell.z);

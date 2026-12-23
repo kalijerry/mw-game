@@ -6,6 +6,8 @@ mod block_pack;
 mod control;
 mod cover;
 mod fields;
+mod live;
+mod particles;
 mod shaders;
 mod text;
 mod upscale;
@@ -14,6 +16,8 @@ pub use appearance::{Appearance, UiBrightness, UiStyle};
 pub use block_pack::BlockPack;
 pub use cover::GroundCover;
 pub use fields::{Field, FIELDS, FPS_CAPS};
+pub use live::FrameGenLive;
+pub use particles::ParticleDensity;
 pub use shaders::ShaderTier;
 pub use upscale::{UpscaleMethod, UpscaleSettings};
 
@@ -51,6 +55,8 @@ pub struct Settings {
     pub detail_distance: u32,
     /// 垂直视野，度。
     pub fov: f32,
+    /// 创造飞行速度，方块每秒；0 是自动（越空旷越快）。游戏里按住调速键改。
+    pub fly_speed: f32,
     /// 鼠标灵敏度倍率。
     pub sensitivity: f32,
     /// 界面缩放；0 为自动，按窗口大小选放得下的最大整数倍。
@@ -67,10 +73,14 @@ pub struct Settings {
     pub bushy_leaves: bool,
     /// 地面装饰草的疏密，实际画多少见 [`Settings::shown_cover`]。
     pub ground_cover: GroundCover,
+    /// 通用粒子密度（全部 / 减少 / 关闭）。
+    pub particles: ParticleDensity,
     /// 光晕与自动曝光，只在高档光影下起作用。真机耗时量过之前默认关。
     pub glow: bool,
-    /// 景深，只在最高档光影下起作用。拍照用，默认关。
+    /// 景深，只在最高档光影下起作用：只虚焦点后面的背景，手边的东西始终清楚。默认关。
     pub depth_blur: bool,
+    /// 光追全局光照，只有最高档光影有。
+    pub global_light: bool,
     /// 渲染比例与超分。
     pub upscale: UpscaleSettings,
     /// 界面风格与明暗。
@@ -122,6 +132,7 @@ impl Default for Settings {
             render_distance: 12,
             detail_distance: 10,
             fov: 75.0,
+            fly_speed: 0.0,
             sensitivity: 1.0,
             gui_scale: 0.0,
             master_volume: 0.8,
@@ -130,8 +141,10 @@ impl Default for Settings {
             block_pack: BlockPack::default(),
             bushy_leaves: true,
             ground_cover: GroundCover::default(),
+            particles: ParticleDensity::default(),
             glow: false,
             depth_blur: false,
+            global_light: true,
             upscale: UpscaleSettings::default(),
             appearance: Appearance::default(),
             fps_cap: 0,
@@ -161,6 +174,11 @@ impl Settings {
         self.render_distance = self.render_distance.clamp(2, MAX_VIEW_CHUNKS);
         self.detail_distance = self.detail_distance.clamp(2, MAX_VIEW_CHUNKS);
         self.fov = self.fov.clamp(50.0, 110.0);
+        self.fly_speed = if self.fly_speed > 0.0 {
+            self.fly_speed.clamp(2.0, 200.0)
+        } else {
+            0.0
+        };
         self.sensitivity = self.sensitivity.clamp(0.1, 3.0);
         if self.gui_scale > 0.0 {
             self.gui_scale = self.gui_scale.clamp(1.0, 3.0);

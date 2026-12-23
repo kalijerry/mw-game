@@ -9,10 +9,16 @@ use super::Play;
 use mw_graphics::voxel::pack::Tier;
 use winit::event_loop::ActiveEventLoop;
 
-/// 标题菜单里列出的场景。
-pub(super) fn ids() -> Vec<&'static str> {
+/// 标题菜单里按类别列出的场景。
+pub(super) fn groups() -> Vec<mw_ui::TrialGroup> {
     #[cfg(feature = "trials")]
-    return mw_trials::TRIALS.iter().map(|t| t.id).collect();
+    return mw_trials::GROUPS
+        .iter()
+        .map(|g| mw_ui::TrialGroup {
+            id: g.id,
+            trials: g.trials.iter().map(|t| t.id).collect(),
+        })
+        .collect();
     #[cfg(not(feature = "trials"))]
     Vec::new()
 }
@@ -34,7 +40,7 @@ impl App {
         let tier = if trial.top_tier { Tier::Top } else { self.tier };
         let profile = mw_play::WorldProfile::stable();
         let seed = fresh_seed();
-        match Play::open(shell, Some(dir), seed, profile, None, tier, false, false) {
+        match Play::open(shell, Some(dir), seed, profile, None, tier, false, None) {
             Ok(mut play) => {
                 play.enter_trial(trial);
                 self.scene = Some(Scene::Play(Box::new(play)));
@@ -84,6 +90,11 @@ impl Play {
                 self.set_notice(e);
             }
         }
+        if let Some(chunks) = trial.vertical_view() {
+            self.game.set_vertical_view(chunks);
+            // 雾按水平视距算，塔顶离得远会融进天色；只把雾推远，水平加载范围不变。
+            crate::voxel_view::fit_fog(&mut self.gpu, chunks);
+        }
         self.game.allow_flight(trial.creative);
         self.game.set_flying(trial.flying);
         let look = &mut self.game.player_mut().look;
@@ -101,7 +112,11 @@ impl Play {
             self.set_notice(text.clone());
             note = Some(text);
         }
+        if trial.sweeps() {
+            self.demo_generation();
+        }
         self.overlay.show_trial(trial.id, note);
+        self.sync_cursor();
     }
 
     /// 站到景观对比图的机位上：位置、朝向、时刻、天气和视距都照它来。之后可以自由走动。

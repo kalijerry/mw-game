@@ -1,13 +1,17 @@
 //! 体素局的画面：材质包到纹理数组、准星目标的线框和裂纹、屏幕上的提示。
 
+mod crack;
+pub use crack::{clear_crack, set_crack};
+
 use glam::Vec3;
 use mw_graphics::voxel::pack::{ShaderPack, Tier};
 use mw_graphics::Renderer;
 use mw_play::FrameOutput;
 use mw_scene::scene::outline::{self, LocalBox};
-use mw_scene::scene::{crack::crack, Cube};
+use mw_scene::scene::Cube;
 use mw_scene::voxel::rain::RainCover;
 use mw_scene::voxel::sky::{SkyState, Weather};
+use mw_world::Precipitation;
 
 /// 每帧重算几行能不能淋到雨；一圈 32 行，八帧轮完。
 const RAIN_ROWS: i32 = 4;
@@ -22,6 +26,11 @@ pub fn enable(
     let (set, mut log) = crate::voxel_pack::tiles(blocks, named);
     let pack = ShaderPack::load(None, tier);
     log.push(format!("着色器：{}", gpu.enable_voxels(&set, &pack)?));
+    if let Some((size, layers)) = crate::voxel_pack::crack_textures() {
+        if let Err(e) = gpu.set_crack_textures(size, &layers) {
+            log.push(format!("裂纹贴图改用内置退路：{e}"));
+        }
+    }
     Ok(log)
 }
 
@@ -43,12 +52,17 @@ pub fn fit_fog(gpu: &mut Renderer, radius_chunks: i32) {
 
 /// 把一帧的网格交给渲染器。返回附着空间有没有送来新网格。
 pub fn upload(gpu: &mut Renderer, game: &mut mw_play::VoxelGame, out: &mut FrameOutput) -> bool {
+    gpu.follow(out.camera.eye.into());
     crate::voxel_grid::update(gpu, game, out);
-    let spaces = game.space_draws();
+    let sight = gpu.voxels().map_or(0., |(v, _)| v.fog[1]);
+    let spaces = game.space_draws(out.camera.eye, sight);
     let news = spaces.frames.iter().any(|s| !s.meshes.is_empty());
     if let Some((voxels, device)) = gpu.voxels() {
         for key in out.removed.drain(..) {
-            voxels.remove(key);
+            voxels.remove(key.map(i64::from));
+        }
+        if !out.meshes.is_empty() {
+            voxels.know_liquids(&game.liquid_tiles());
         }
         voxels.upload(device, &out.meshes);
         for id in spaces.gone {
@@ -62,51 +76,46 @@ pub fn upload(gpu: &mut Renderer, game: &mut mw_play::VoxelGame, out: &mut Frame
                 voxels.bend_space(device, s.id, ring);
             }
             voxels.upload_space(device, s.id, &s.meshes);
-            voxels.place_space(device, s.id, s.place, s.cut);
+            if s.hidden {
+                voxels.hide_space(s.id);
+            } else {
+                voxels.place_space(device, s.id, s.place, s.cut);
+            }
         }
     }
     news
 }
 
-/// 站在附着空间上时，瞄准的那一格的线框和裂纹，跟着空间一起歪。
+/// 站在附着空间上时，瞄准的那一格的线框，跟着空间一起歪。
 pub fn space_marks(game: &mw_play::VoxelGame) -> Vec<(Cube, glam::Quat)> {
     let Some(aim) = game.space_aim() else {
         return Vec::new();
     };
     let mut cubes = Vec::new();
-    trace(aim.cell, &aim.groups, aim.crack, &mut cubes);
+    trace(aim.cell, &aim.groups, &mut cubes);
     let turned = |c: Cube| {
-        let (center, size, turn) = aim.put(c.center, c.size);
-        let (center, size) = (center.to_array(), size.to_array());
+        let (center, size, turn) = aim.put(c.center.map(|v| v as f32), c.size);
+        let (center, size) = (center.to_array().map(f64::from), size.to_array());
         (Cube { center, size, ..c }, turn)
     };
     cubes.into_iter().map(turned).collect()
 }
 
-/// 目标方块沿实际形状的细线框，加上挖掘进度的裂纹。
+/// 目标方块沿实际形状的细线框。
 pub fn marks(out: &FrameOutput, game: &mw_play::VoxelGame) -> Vec<Cube> {
     let mut cubes = Vec::new();
     let Some(hit) = out.target else {
         return cubes;
     };
-    let crack = match out.mining {
-        mw_player::MiningEvent::Progress { fraction, .. } => Some(fraction),
-        _ => None,
-    };
     let cell = hit.cell.to_array();
-    trace(cell, &game.outline_groups(cell), crack, &mut cubes);
+    trace(cell, &game.outline_groups(cell), &mut cubes);
     cubes
 }
 
-/// 画一格的线框，在挖时加上裂纹。
-fn trace(cell: [i32; 3], groups: &[Vec<LocalBox>], cracked: Option<f32>, cubes: &mut Vec<Cube>) {
+/// 画一格的线框。
+fn trace(cell: [i32; 3], groups: &[Vec<LocalBox>], cubes: &mut Vec<Cube>) {
     for boxes in groups {
         outline::outline(cell, boxes, cubes);
-    }
-    if let Some(fraction) = cracked {
-        let start = cubes.len();
-        crack(cell, fraction, cubes);
-        outline::fit(&mut cubes[start..], cell, outline::bounds(&groups.concat()));
     }
 }
 
@@ -126,7 +135,7 @@ pub fn stall_cubes(stalls: &[(mw_world::BlockPos, mw_play::stall_marks::StallKin
                 K::Switched => 0x4aa8ff,
             };
             Cube {
-                center: [p.x as f32 + 0.5, p.y as f32 + 1.3, p.z as f32 + 0.5],
+                center: [p.x as f64 + 0.5, p.y as f64 + 1.3, p.z as f64 + 0.5],
                 size: [0.18; 3],
                 color,
                 glow: 1.,
@@ -149,7 +158,7 @@ pub fn face_cubes(marks: &[mw_play::FaceMark]) -> Vec<Cube> {
                 FaceMode::Closed => 0xff4a3c,
             };
             out.push(Cube {
-                center: std::array::from_fn(|i| m.cell[i] as f32 + 0.5 + step[i] as f32 * 0.51),
+                center: std::array::from_fn(|i| m.cell[i] as f64 + 0.5 + step[i] as f64 * 0.51),
                 size: std::array::from_fn(|i| if step[i] == 0 { 0.34 } else { 0.03 }),
                 color,
                 glow: 1.,
@@ -178,7 +187,7 @@ pub fn outline_cubes(min: [i32; 3], max: [i32; 3]) -> Vec<Cube> {
                 center[axis] = lo[axis] + i as f32 * 0.5;
                 (center[u], center[v]) = (corner[0], corner[1]);
                 out.push(Cube {
-                    center,
+                    center: center.map(f64::from),
                     size: [0.07; 3],
                     color: 0x7fe0ff,
                     glow: 1.,
@@ -216,7 +225,12 @@ impl WeatherView {
     /// 每帧调用。第一帧直接用当前天气，之后按 `dt` 秒过渡。
     pub fn update(&mut self, gpu: &mut Renderer, game: &mw_play::VoxelGame, eye: Vec3, dt: f32) {
         let env = game.environment_view();
-        let goal = Weather::of(&env);
+        let mut goal = Weather::of(&env);
+        // 镜头所在处下雪或什么都不下时，地面不打湿。
+        if precipitation_near(game, eye) != Precipitation::Rain {
+            goal.wet = 0.;
+        }
+        let fresh = self.now.is_none();
         let now = self.now.map_or(goal, |w| w.toward(goal, dt));
         self.now = Some(now);
         if now.rain > 0. {
@@ -228,22 +242,32 @@ impl WeatherView {
                 let top = game.liquid_top([x, y - 1, z]);
                 top.map_or(0., |top| y as f32 - top + LIQUID_DROP)
             };
-            self.cover.refresh(eye.to_array(), RAIN_ROWS, open, sink);
+            let kind = |x, z| game.precipitation_at(x, z);
+            self.cover
+                .refresh(eye.to_array(), RAIN_ROWS, open, sink, kind);
         } else {
             self.cover.clear();
         }
         if let Some((voxels, _)) = gpu.voxels() {
             voxels.sky_override = Some(SkyState::with_weather(&env, now));
+            voxels.set_cloud_clock(env.sim_ms as f64 / 1000., fresh);
             let rain = if self.dry { 0. } else { now.rain };
-            voxels.set_rain(rain, &self.cover);
+            voxels.set_rain(rain, &self.cover, eye.y);
         }
     }
+}
+
+/// 镜头所在处下什么。
+pub fn precipitation_near(game: &mw_play::VoxelGame, eye: Vec3) -> Precipitation {
+    let cell = eye.floor().as_ivec3();
+    game.precipitation_at(cell.x, cell.z).at_height(cell.y)
 }
 
 /// 告诉渲染器镜头 `eye` 是不是在水里。`eye` 要给真正画画面的位置，第三人称和指挥台的镜头不在玩家眼睛上。
 pub fn set_submerged(gpu: &mut Renderer, game: &mw_play::VoxelGame, eye: Vec3) {
     if let Some((voxels, _)) = gpu.voxels() {
         voxels.set_submerged(game.submerged_at(eye));
+        voxels.set_in_lava(game.head_in_lava(eye));
     }
 }
 
@@ -254,9 +278,11 @@ pub fn set_environment(gpu: &mut Renderer, env: &mw_world::environment::Environm
     }
 }
 
-/// 点着的恒星熔炉的光球和光束交给渲染器。每帧调用。
-pub fn set_energy(gpu: &mut Renderer, game: &mw_play::VoxelGame) {
+/// 大型设备的光束、池水蓝光和白汽交给渲染器，`dt` 是离上一帧的秒数。每帧调用。
+pub fn set_spectacles(gpu: &mut Renderer, game: &mw_play::VoxelGame, dt: f32) {
     if let Some((voxels, _)) = gpu.voxels() {
-        voxels.set_energy(&game.energy_beams());
+        let (beams, plumes) = game.spectacles();
+        voxels.set_energy(&beams);
+        voxels.set_plumes(&plumes, dt);
     }
 }

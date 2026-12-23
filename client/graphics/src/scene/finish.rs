@@ -2,11 +2,15 @@
 use crate::motion::Movers;
 use crate::post::blur::{Blur, Detail, Shot};
 use crate::post::Look;
+use crate::shading::DepthBlur;
 use crate::upscale::Inputs;
 use crate::view::{Lens, Step, NEAR};
 use crate::voxel::effects::Effects;
 use crate::Renderer;
 use wgpu::*;
+
+/// 玩的时候景深对焦最近按这么多格算：在屋里看脚边，对面的墙也是清楚的。
+const PLAY_FOCUS: f32 = 8.;
 
 impl Renderer {
     /// 把场景颜色写到窗口：线性亮度走后处理，其余直接铺。`upscaled` 时读放大后的结果，
@@ -48,7 +52,7 @@ impl Renderer {
             // 离屏截图只画一两帧，曝光直接到位，结果才可重复。
             post.reset();
         }
-        let color = if film && self.depth_blur {
+        let color = if film && self.depth_blur != DepthBlur::Off {
             let blur = post
                 .blur
                 .get_or_insert_with(|| Blur::new(&s.device, Detail::BEST));
@@ -59,7 +63,16 @@ impl Renderer {
                 color: &image.view,
                 depth: sunk.as_ref().unwrap_or(&t.depth.view),
                 far,
-                open: if sunk.is_some() { 0.3 } else { 1. },
+                open: match (&sunk, self.depth_blur) {
+                    (Some(_), DepthBlur::Photo) => [0.3, 0.3],
+                    (Some(_), _) => [0.3, 0.],
+                    (None, DepthBlur::Photo) => [1., 1.],
+                    (None, _) => [1., 0.],
+                },
+                closest: match (&sunk, self.depth_blur) {
+                    (None, DepthBlur::Background) => PLAY_FOCUS,
+                    _ => 0.,
+                },
                 size: s.size,
                 delta_ms,
             };
@@ -118,6 +131,10 @@ impl Renderer {
             sharpness,
             reset: step.reset,
         };
+        #[cfg(feature = "training-capture")]
+        if let Some(probe) = &mut self.probe {
+            probe.record(&s.device, encoder, earlier, &inputs);
+        }
         match kit.upscaler.record(encoder, &inputs) {
             Ok(None) => true,
             Ok(Some(own)) => {

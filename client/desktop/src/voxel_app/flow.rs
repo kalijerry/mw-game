@@ -1,35 +1,9 @@
 //! 体素局窗口循环的输入采样、鼠标捕获和界面动作。
 
 use super::Play;
-use winit::{keyboard::KeyCode as Key, window::CursorGrabMode};
+use winit::keyboard::KeyCode as Key;
 
 impl Play {
-    pub(crate) fn grab(&mut self, on: bool) {
-        // 触屏没有鼠标可捕获，手指直接算数。
-        self.locked = on
-            && (self.touch.seen()
-                || self
-                    .window
-                    .set_cursor_grab(CursorGrabMode::Locked)
-                    .or_else(|_| self.window.set_cursor_grab(CursorGrabMode::Confined))
-                    .is_ok());
-        if !self.locked {
-            let _ = self.window.set_cursor_grab(CursorGrabMode::None);
-        }
-        self.window.set_cursor_visible(!self.locked);
-        self.attack = false;
-        self.using = false;
-        if !self.locked {
-            self.touch.clear();
-            self.pad.reset_latch();
-            // 失去捕获时松开的键收不到，清掉才不会松键后继续走。
-            self.keys.clear();
-            self.sprint_tap = false;
-            self.input.clear();
-            self.overlay.show_players = false;
-        }
-    }
-
     /// F11：窗口与无边框全屏互换。
     pub(super) fn toggle_fullscreen(&mut self) {
         let full = self.window.fullscreen().is_some();
@@ -39,8 +13,9 @@ impl Play {
 
     pub(super) fn on_focus(&mut self, focused: bool) {
         self.overlay.sfx.set_focused(focused);
+        self.cursor_state.note_focus(focused);
+        self.sync_cursor();
         if !focused {
-            self.grab(false);
             self.pad.reset();
         }
     }
@@ -59,6 +34,8 @@ impl Play {
             self.vui.ui.toggle_mode().map_or_else(
                 |e| e,
                 |m| {
+                    let ok = self.overlay.may_cheat(m == crate::survival::Mode::Creative);
+                    self.game.set_sculpt_allowed(ok);
                     let name = mw_ui::i18n::tr(m.label_key());
                     mw_ui::i18n::tr_args("desk.flow.mode_named", &[("mode", &name)])
                 },
@@ -82,7 +59,33 @@ impl Play {
         [eye, forward, up]
     }
 
-    /// 本帧叠在画面上的标记：准星线框和裂纹，加上 F3 调试层与第三人称身体。
+    /// 画面里看得见自己：第三人称或指挥台。
+    pub(super) fn shows_self(&self) -> bool {
+        self.command.active() || self.overlay.view != mw_player::ViewMode::First
+    }
+
+    /// 这一帧要画哪些玩家。自己在第三人称和指挥台里看得见，第一人称只留影子和倒影。
+    pub(super) fn people(&self, out: &mw_play::FrameOutput, used: bool) -> crate::moving::People {
+        let me = self
+            .game
+            .own_person(used || !matches!(out.mining, mw_player::MiningEvent::Idle));
+        let mut people = crate::moving::People {
+            seen: Vec::new(),
+            unseen: None,
+            holding: self.peers.holding().clone(),
+        };
+        if let Some(key) = self.game.holding() {
+            people.holding.insert(0, key.to_owned());
+        }
+        match (out.vitals.dead, self.shows_self()) {
+            (true, _) => {}
+            (false, true) => people.seen.push(me),
+            (false, false) => people.unseen = Some(me),
+        }
+        people
+    }
+
+    /// 本帧叠在画面上的标记：准星线框和裂纹，加上 F3 调试层。
     pub(super) fn frame_marks(
         &self,
         out: &mw_play::FrameOutput,
@@ -106,9 +109,6 @@ impl Play {
         marks.extend(self.pinned_cubes());
         let player = self.game.player();
         let (feet, cfg) = (player.body.pos, &player.cfg);
-        if self.command.active() || self.overlay.view != mw_player::ViewMode::First {
-            marks.extend(dm::body(feet, cfg.radius, cfg.height));
-        }
         if self.overlay.debug && self.overlay.show_chunks {
             marks.extend(dm::chunk_borders(feet));
         }
@@ -151,6 +151,8 @@ impl Play {
     /// 生存模式下推进开局目标。
     pub(super) fn update_goal(&mut self) {
         let ui = &self.vui.ui;
+        // 开着格子窗口时右侧是物品列表，小地图和坐标让开。
+        self.overlay.window_open = ui.window_open();
         if ui.mode() == crate::survival::Mode::Creative {
             return;
         }

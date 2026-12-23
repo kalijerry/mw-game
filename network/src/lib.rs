@@ -1,13 +1,16 @@
 //! Encrypted probe, public chunks and opt-in player scene synchronization. Only the selected connection sends a request.
 #![forbid(unsafe_code)]
 pub mod authority;
+mod chooser;
 mod client;
+mod congestion;
 pub mod dimension;
 mod error;
 mod frame;
 pub mod identity;
 mod limiter;
 mod limits;
+pub mod netsim;
 pub mod save_read;
 mod serve;
 mod serve_quic;
@@ -23,7 +26,7 @@ pub mod traffic;
 pub mod trust;
 pub mod web;
 
-pub use client::{fetch_chunk, probe};
+pub use client::{fetch_chunk, observe_fingerprint, probe};
 pub use error::RequestError;
 pub use limiter::Limiter;
 pub use limits::Limits;

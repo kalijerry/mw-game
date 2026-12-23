@@ -12,11 +12,26 @@ use mw_sandbox::opening::rest_spots;
 use mw_vitals::DamageSource;
 use mw_world::{BlockPos, BlockRegistry};
 
+/// 右键由服务端的远行规则裁决的方块。
+fn voyage_block(name: &str) -> bool {
+    use mw_voyage::capsule::{Ship, BEACON};
+    name == BEACON
+        || name == mw_voyage::structures::CARGO_CONSOLE
+        || Ship::of_console(name).is_some()
+}
+
 impl VoxelGame {
     pub(crate) fn push_remote_use(&mut self, cmd: RemoteCmd) {
         if let Some(edits) = self.remote_edits.as_mut() {
             edits.sync.uses.push(cmd);
         }
+    }
+
+    /// 联机且已收到首份服务端背包时为真。
+    pub(crate) fn remote_inv_ready(&self) -> bool {
+        self.remote_edits
+            .as_ref()
+            .is_some_and(|edits| edits.sync.selected.is_some())
     }
 
     /// 右键点在门、床或状态方块上：门切换，床睡下，其余交服务端裁决。返回这次右键是否已有去处。
@@ -38,7 +53,7 @@ impl VoxelGame {
             RemoteCmd::ToolUse {
                 pos: [at.x, at.y, at.z],
             }
-        } else if self.registry.lookup(mw_sandbox::bed::BED_BLOCK) == Some(id) {
+        } else if crate::beds::is_bed(&*self.registry, id) {
             RemoteCmd::Sleep {
                 bed: [at.x, at.y, at.z],
             }
@@ -51,6 +66,11 @@ impl VoxelGame {
             // 夜里右键篝火：没有床也能靠着它睡到天亮。
             RemoteCmd::Sleep {
                 bed: [at.x, at.y, at.z],
+            }
+        } else if self.registry.def(id).is_some_and(|d| voyage_block(&d.name)) {
+            // 远行舱控制台起航、返航信标回家、货运控制台清点钻机。
+            RemoteCmd::ToolUse {
+                pos: [at.x, at.y, at.z],
             }
         } else if self.registry.def(id).is_some_and(|d| {
             mw_mod_blocks::interactive(&d.name)
@@ -85,7 +105,7 @@ impl VoxelGame {
         true
     }
 
-    /// 手持食物按住右键，累计满 [`crate::EAT_MS`] 发一次 `Eat`。饱腹不同步到本机，
+    /// 手持食物按住右键，按该食物的进食时长累计满后发一次 `Eat`。饱腹不同步到本机，
     /// 吃不吃得下由服务端判定，被拒的原因由宿主提示。创造模式不吃。
     pub(crate) fn tick_remote_eating(
         &mut self,
@@ -97,15 +117,15 @@ impl VoxelGame {
             .filter(|s| s.mode == Mode::Survival)
             .and_then(|s| {
                 let held = s.inv.held()?;
-                s.items.get(held.item).food.as_ref()?;
-                Some((held.item, s.inv.selected))
+                let f = s.items.get(held.item).food.as_ref()?;
+                Some((held.item, s.inv.selected, f.eat_duration_ms()))
             })
             .filter(|_| input.use_held);
-        let Some((item, slot)) = food else {
+        let Some((item, slot, eat_ms)) = food else {
             self.life.hunger.reset_eating();
             return;
         };
-        if self.life.hunger.hold(item, ms) {
+        if self.life.hunger.hold_for(item, ms, eat_ms) {
             let slot = u16::try_from(slot).unwrap_or(u16::MAX);
             self.push_remote_use(RemoteCmd::Eat { slot });
         }
@@ -115,7 +135,11 @@ impl VoxelGame {
     pub fn apply_remote_status(&mut self, text: &str) {
         let (vitals, diet) = text.split_once('\n').unwrap_or((text, ""));
         let now = self.dim.simulation.now_ms();
+        let before = self.vitals_view().health;
         self.life.dom.restore_vitals(vitals, now);
+        if self.vitals_view().health < before {
+            self.nearest_mob_strikes();
+        }
         self.life.dom.restore_diet(diet);
     }
 

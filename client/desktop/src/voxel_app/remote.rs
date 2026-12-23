@@ -1,11 +1,11 @@
-//! 远程联机接入、进服前必需玩法包握手、事件收取与操作转发。票据只交给联机包，日志与错误消息不可包含票据。
+//! 远程联机接入、进服前必需玩法包握手、事件收取与操作转发。凭证只交给联机包，日志与错误消息不可包含密码或凭证。
 
 mod ack;
-mod connect;
+mod login;
 mod poll;
 mod vehicles;
 
-pub(super) use connect::parse_connect;
+pub(super) use login::{enter, last_login, server_modes};
 
 use super::{gamepad, pacing, shell::Shell, Play};
 use crate::overlay::{NetAction, NetHudState, Overlay};
@@ -65,6 +65,7 @@ impl Play {
         };
         view::fit_fog(&mut shell.gpu, radius_h);
         let (window, gui, gpu, pacer) = shell.into_parts();
+        let focused = window.has_focus();
         window.request_redraw();
         let now = Instant::now();
         let mut play = Self {
@@ -81,7 +82,9 @@ impl Play {
             display: Default::default(),
             present: String::new(),
             shaders,
+            generation: Default::default(),
             weather: Default::default(),
+            particles: Default::default(),
             moving: Default::default(),
             hand: Default::default(),
             start: now,
@@ -96,7 +99,7 @@ impl Play {
             use_pressed: false,
             holding: String::new(),
             overlay,
-            free: false,
+            cursor_state: super::cursor::CursorState::new(focused),
             ime: false,
             sprint_tap: false,
             input: Default::default(),
@@ -123,6 +126,7 @@ impl Play {
         crate::diag::set_world_meta("remote", false, play.game.enabled_modules());
         play.notices.extend(play.vui.take_notices(), now);
         play.init_settings();
+        play.sync_cursor();
         Ok(play)
     }
 

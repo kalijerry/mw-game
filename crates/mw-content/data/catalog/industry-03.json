@@ -971,22 +971,20 @@
     {
       "file": "content-supplement",
       "section": "15.5",
-      "listed_as": "base:blueprint_scanner、base:projection_marker",
+      "listed_as": "base:blueprint_scanner",
       "ids": [
-        "base:blueprint_scanner",
-        "base:projection_marker"
+        "base:blueprint_scanner"
       ],
       "name": "工具类",
       "kind": "data",
       "class": "ref",
       "tier": null,
-      "role": "蓝图旋转、镜像与分层查看",
+      "role": "蓝图旋转与镜像",
       "origin": "工具类",
       "phase": "later",
       "owner": "tools",
       "existing": [
-        "base:blueprint_scanner",
-        "base:projection_marker"
+        "base:blueprint_scanner"
       ]
     },
     {
@@ -1521,6 +1519,60 @@
      "existing": [
       "base:refinery_flare_t4"
      ]
+    },
+    {
+      "file": "content",
+      "section": "7",
+      "listed_as": "base:refinery_rubber_reactor_t4",
+      "ids": [
+        "base:refinery_rubber_reactor_t4"
+      ],
+      "name": "橡胶反应釜",
+      "kind": "block",
+      "class": "structure",
+      "tier": "t4",
+      "role": "厂房内设备，石脑油加硫粉聚合硫化成橡胶板",
+      "origin": "circuits",
+      "phase": "first",
+      "existing": [
+        "base:refinery_rubber_reactor_t4"
+      ]
+    },
+    {
+      "file": "content",
+      "section": "7",
+      "listed_as": "base:refinery_extractor_t4",
+      "ids": [
+        "base:refinery_extractor_t4"
+      ],
+      "name": "抽提塔",
+      "kind": "block",
+      "class": "structure",
+      "tier": "t4",
+      "role": "厂房内设备，从石脑油里抽出溶剂药液",
+      "origin": "circuits",
+      "phase": "first",
+      "existing": [
+        "base:refinery_extractor_t4"
+      ]
+    },
+    {
+      "file": "content",
+      "section": "7",
+      "listed_as": "base:refinery_paint_mixer_t4",
+      "ids": [
+        "base:refinery_paint_mixer_t4"
+      ],
+      "name": "调漆机",
+      "kind": "block",
+      "class": "structure",
+      "tier": "t4",
+      "role": "厂房内设备，溶剂加石英粉调成白色涂料",
+      "origin": "circuits",
+      "phase": "first",
+      "existing": [
+        "base:refinery_paint_mixer_t4"
+      ]
     },
     {
       "file": "content",

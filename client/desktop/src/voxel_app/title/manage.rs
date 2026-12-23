@@ -2,36 +2,28 @@
 
 use super::TitleScene;
 use crate::storage;
-use crate::voxel_app::shell::{fresh_seed, Launch};
+use crate::voxel_app::shell::Launch;
 use mw_ui::TitleAction;
 
 impl TitleScene {
+    /// 把指定存档请求交给加载场景，元数据校验在后台线程完成，不回落到其他存档。
     pub(super) fn open_world(&mut self, slug: &str) -> Option<Launch> {
-        match storage::selected_world_dir(slug) {
-            Ok(dir) => Some(Launch::Local {
-                dir: Some(dir),
-                seed: fresh_seed(),
-                profile: mw_play::WorldProfile::stable(),
-                packs: None,
-                is_new: false,
-                expedition: false,
-            }),
-            Err(reason) => {
-                let msg = mw_ui::i18n::tr_args(
-                    "desk.title.open_failed",
-                    &[("slug", slug), ("error", &reason)],
-                );
-                self.title.set_status(Some(msg.clone()));
-                self.notice = Some(msg);
-                None
-            }
-        }
+        Some(Launch::OpenWorld {
+            slug: slug.to_owned(),
+        })
     }
 
     pub(super) fn manage_world(&mut self, action: TitleAction) {
         if let TitleAction::OpenTrial { id } = action {
             self.notice = Some(mw_ui::i18n::tr("desk.trial.building"));
             self.trial = Some(id);
+            return;
+        }
+        if action == TitleAction::OpenSaveFolder {
+            if let Err(e) = storage::open_save_folder() {
+                self.title.set_status(None);
+                self.notice = Some(e);
+            }
             return;
         }
         const KEEP_BACKUPS: usize = 5;

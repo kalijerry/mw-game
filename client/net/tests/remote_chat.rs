@@ -195,6 +195,7 @@ fn report_spawn(session: &NetSession, yaw: f32) -> PlayerPose {
         pitch: 0.25,
         aboard: None,
         lift: None,
+        crouching: false,
     };
     assert_eq!(pose.feet, [2.5, 2., 3.5]);
     session.set_pose(Some(pose));
@@ -247,7 +248,10 @@ fn teleport_keeps_presence_while_waiting_for_collision_and_disconnect_removes_it
                 SessionEvent::ChunkUpdated { pos, .. } if spawned => {
                     loaded |= pos == ChunkPos::new(0, 0, 0);
                 }
-                SessionEvent::Presence { correction, .. } => assert_eq!(correction, None),
+                SessionEvent::Presence { correction, .. } => {
+                    // 校正可能先于出生点到达，但只会指向传送的目的地。
+                    assert!(correction.is_none_or(|c| c.pose.feet == target && c.after.is_empty()))
+                }
                 _ => {}
             }
         }
@@ -263,6 +267,8 @@ fn teleport_keeps_presence_while_waiting_for_collision_and_disconnect_removes_it
     a.set_pose(Some(after));
     wait_for("暂停后仍使用传送位置", || {
         let mut turned = false;
+        // 宿主每帧都收事件：传送后的新校正号由它带给会话。
+        a.poll_events();
         for event in b.poll_events() {
             if let SessionEvent::Presence { players, .. } = event {
                 assert_eq!(players.len(), 1, "等待碰撞期间不能离场");

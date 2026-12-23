@@ -127,12 +127,10 @@ impl Play {
         let creative = self.vui.ui.mode() == crate::survival::Mode::Creative;
         self.game.set_cruise(self.net.is_none() || creative);
         let alive = !self.game.vitals_view().dead;
-        self.game.set_dash(active && alive && held(Key::KeyX));
-        // 飞行中按着疾跑键滚动滚轮是换飞行档位，不换快捷栏。
-        if active && raw_scroll != 0 && self.game.flying() && held(Key::ControlLeft) {
-            self.game.shift_fly_gear(-raw_scroll);
-            raw_scroll = 0;
-        }
+        self.game.set_dash(active && alive && held(Key::KeyZ));
+        // 按住调速键时鼠标左右和滚轮归速度条，镜头不动。
+        let tuning = active && alive && held(Key::KeyX) && self.game.can_tune_flight();
+        self.tune_flight(tuning, &mut mouse_delta, &mut raw_scroll);
         let raw_slot = self.slot.take();
         FrameInput {
             mouse_delta,
@@ -148,11 +146,12 @@ impl Play {
                 MoveInput::default()
             },
             sprint_pressed: active && sprint_tap,
-            attack_held,
+            // 开关式按键也要松开：菜单开着时不能接着挖、接着用。
+            attack_held: active && attack_held,
             creative_break: false,
             holds_weapon: false,
             use_pressed: active && use_tap,
-            use_held,
+            use_held: active && use_held,
             scroll: if active {
                 raw_scroll + pad.hotbar_step
             } else {
@@ -160,6 +159,7 @@ impl Play {
             },
             slot_key: if active { raw_slot } else { None },
             holds_block: true,
+            block_passable: false,
             held_tool: None,
         }
     }

@@ -10,10 +10,10 @@ impl Play {
         #[cfg(feature = "vault")]
         self.vui.vault_action(&mut self.game, &action);
         match action {
-            UiAction::Opened => self.grab(false),
+            UiAction::Opened => self.sync_cursor(),
             UiAction::Closed => {
                 self.last = Instant::now();
-                self.grab(true);
+                self.sync_cursor();
                 self.save_settings_now();
             }
             UiAction::Dispose { recover } => self.vui.apply_disposal(&mut self.game, recover),
@@ -83,7 +83,8 @@ impl Play {
             // 库网终端的动作在 `VoxelUi::vault_action` 里处理。
             UiAction::VaultQuery(_)
             | UiAction::VaultTake { .. }
-            | UiAction::VaultPutHeld
+            | UiAction::VaultPut { .. }
+            | UiAction::VaultPutCursor { .. }
             | UiAction::VaultPattern(_)
             | UiAction::VaultCraft { .. }
             | UiAction::PatternEdit(_)

@@ -67,9 +67,23 @@ impl VoxelGame {
             "base:vault_rack",
             "base:vault_bulk_core",
             "base:vault_port_out",
+            "base:vault_port_signal",
         ]
         .iter()
         .any(|name| self.registry().lookup(name) == Some(id))
+    }
+
+    /// 右键的是不是库存信号口。
+    pub fn online_signal_port(&self, pos: mw_world::BlockPos) -> bool {
+        let port = self.registry().lookup("base:vault_port_signal");
+        port.is_some() && self.dim.streamer.world().block(pos) == port
+    }
+
+    /// 库存信号口现状的提示，`item` 是登记键，空串是没指定。
+    pub fn signal_port_notice(&self, item: &str, target: u32, level: u32) -> String {
+        let named = self.items().id(item);
+        let named = named.map(|id| crate::i18n::item_def_name(self.items().get(id)));
+        crate::vault_disks::signal_notice(named, target, level as u8)
     }
 
     /// 右键的是不是流体导出口（空手时换液体）。
@@ -116,6 +130,39 @@ impl VoxelGame {
                 .into_iter()
                 .any(|step| tank.is_some() && world.block(pos.offset(step)) == tank)
         })
+    }
+
+    /// 右键单品巨库控制器是为了看现状或开关超量销毁时给出开关与否：
+    /// 空手只看，拿扳手切换；拿着别的东西是指定物品，返回 `None`。
+    pub fn online_bulk_look(
+        &self,
+        pos: mw_world::BlockPos,
+        held: Option<mw_items::ItemStack>,
+    ) -> Option<bool> {
+        let core = self.registry().lookup("base:vault_bulk_core")?;
+        if self.dim.streamer.world().block(pos) != Some(core) {
+            return None;
+        }
+        match held {
+            None => Some(false),
+            Some(h) => {
+                (self.items().get(h.item).key == crate::arrow_use::ARROW_ITEM).then_some(true)
+            }
+        }
+    }
+
+    /// 联机单品巨库的现状提示；`item` 是指定的物品登记键，没指定为空。
+    pub fn bulk_notice(
+        &self,
+        layers: u32,
+        item: &str,
+        used: u64,
+        cap: u64,
+        void_overflow: bool,
+    ) -> String {
+        let named = self.items().id(item);
+        let name = named.map(|id| crate::i18n::item_def_name(self.items().get(id)));
+        crate::vault_disks::item_bulk_notice(layers, name.as_deref(), used, cap, void_overflow)
     }
 
     /// 右键的是单品巨库控制器时，给出指定物品的命令和给玩家的提示。

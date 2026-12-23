@@ -1,10 +1,11 @@
-//! 掉落物对外的接口：丢出手里的东西、从别的模块落下物品、给渲染看全部掉落物。
+//! 掉落物对外的接口：丢出手里的东西、从别的模块落下物品、附着空间隔离投放与取回。
 
 use crate::game::VoxelGame;
 use crate::survival::Survival;
 use glam::Vec3;
 use mw_items::ItemStack;
-use mw_mod_drops::ItemDrop;
+use mw_mod_drops::{DropLocation, ItemDrop, DEFAULT_DIM};
+use mw_space_store::SpaceKey;
 
 impl VoxelGame {
     fn throw_origin(&self) -> (Vec3, Vec3) {
@@ -72,11 +73,41 @@ impl VoxelGame {
     }
 
     /// 把一堆物品从玩家眼前丢出去，例如背包界面里拖到窗口外。
+    /// 在附着空间内时保留玩家相对速度并按实际出手点位置生成在该空间内。
     /// 掉落物模块停用时为空操作。
     pub fn throw_stack(&mut self, stack: ItemStack) {
+        if let Some((key, inner)) = self.on_space_motion() {
+            let loc = DropLocation::in_space(DEFAULT_DIM, key.0);
+            let eye = inner.pos + Vec3::Y * self.player().body.eye_height;
+            let forward = inner.look.direction();
+            let mut start = eye + forward * 0.4;
+            start.y -= 0.2;
+            let mut vel = inner.vel + forward * 5.0;
+            vel.y += 1.5;
+            if let Some(state) = self.dim.simulation.edit(mw_mod_drops::DROPS_ID) {
+                state
+                    .base
+                    .loose
+                    .throw_in_with_vel(loc, start.to_array(), vel.to_array(), stack);
+            }
+            return;
+        }
         let (eye, forward) = self.throw_origin();
         if let Some(state) = self.dim.simulation.edit(mw_mod_drops::DROPS_ID) {
             state.base.loose.throw(eye, forward, stack);
+        }
+    }
+
+    /// 在指定附着空间/参考系内抛出一堆物品。
+    pub fn throw_stack_in(
+        &mut self,
+        loc: DropLocation,
+        eye: Vec3,
+        forward: Vec3,
+        stack: ItemStack,
+    ) {
+        if let Some(state) = self.dim.simulation.edit(mw_mod_drops::DROPS_ID) {
+            state.base.loose.throw_in(loc, eye, forward, stack);
         }
     }
 
@@ -91,6 +122,67 @@ impl VoxelGame {
                 .drops_mut()
                 .scatter(pos, stack.item.0, stack.count, max_stack, delay);
         }
+    }
+
+    /// 在指定空间/参考系的局部位置 `pos` 生成一堆物品，严格与其他空间隔离。
+    pub fn drop_item_in(
+        &mut self,
+        loc: DropLocation,
+        pos: [f32; 3],
+        stack: ItemStack,
+        max_stack: u32,
+        delay: f32,
+    ) {
+        if let Some(state) = self.dim.simulation.edit(mw_mod_drops::DROPS_ID) {
+            state.base.loose.drops_mut().scatter_in(
+                loc,
+                pos,
+                stack.item.0,
+                stack.count,
+                max_stack,
+                delay,
+            );
+        }
+    }
+
+    /// 从指定附着空间内拾取玩家附近的掉落物（严格不跨空间拾取）。
+    pub fn collect_in_space(
+        &mut self,
+        key: SpaceKey,
+        local_body: [f32; 3],
+        dt: f32,
+        s: &mut Survival<'_>,
+    ) -> Vec<(u32, u32)> {
+        let loc = DropLocation::in_space(DEFAULT_DIM, key.0);
+        let Some(state) = self.dim.simulation.edit(mw_mod_drops::DROPS_ID) else {
+            return Vec::new();
+        };
+        let mut accept = |item: u32, count: u32| {
+            let stack = ItemStack::new(mw_items::ItemId(item), count);
+            s.give_all(Some(stack))
+                .into_iter()
+                .map(|rem| rem.count)
+                .sum()
+        };
+        state
+            .base
+            .loose
+            .drops_mut()
+            .collect_in(&loc, local_body, dt, &mut accept)
+    }
+
+    /// 查询掉落物所属的维度、附着空间与参考系标识。
+    pub fn drop_location(&self, id: u64) -> DropLocation {
+        self.dim.simulation.state().base.loose.all().location_of(id)
+    }
+
+    /// 仅迭代属于指定空间/参考系的本地掉落物。
+    pub fn loose_items_in<'a>(
+        &'a self,
+        loc: &'a DropLocation,
+    ) -> impl Iterator<Item = &'a ItemDrop> {
+        let drops = self.dim.simulation.state().base.loose.all();
+        drops.iter().filter(move |d| drops.is_in(d.id, loc))
     }
 
     /// 世界里全部的掉落物，渲染每帧读一次。

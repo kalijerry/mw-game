@@ -6,6 +6,7 @@
 #![warn(missing_docs)]
 #![forbid(unsafe_code)]
 
+mod aboard;
 mod alarms;
 mod blueprints;
 mod camera;
@@ -34,6 +35,7 @@ mod endgame_state;
 mod face_mark;
 pub mod frequency;
 mod fuel;
+mod hall_print;
 mod industry;
 mod inline_host;
 mod machine_window;
@@ -59,6 +61,7 @@ pub use mw_filter::SCRIPT_PREFIX;
 pub use rules::select_rule;
 mod save;
 mod site_family;
+mod site_fluid;
 mod site_host;
 mod site_power;
 mod site_prefix;
@@ -69,7 +72,9 @@ mod site_store;
 mod site_supply;
 mod slices;
 mod source;
+mod spectacle;
 mod state;
+mod station_view;
 mod structure_shapes;
 mod switch_use;
 mod tank_window;
@@ -90,6 +95,7 @@ pub use core_sample::{core_sample, CORE_SAMPLE_COUNT};
 pub use domains::{ENDGAME_SITE, RESOLVER, SMELTER_IO, THERMAL, VAULT_TOWER};
 pub use face_mark::FaceMark;
 pub use fuel::GeneratorFuel;
+pub use hall_print::{hall_prints_of, hall_turn, HallPlan, HallPrint, PrintCell, HALL_PRINTS};
 pub use industry::Industry;
 pub use machine_window::{
     GeneratorWindow, MachineWindow, MissingRow, OutageRow, RecipeRow, WindowState,
@@ -100,19 +106,21 @@ pub use mw_camera::{
     Actor as CameraActor, ActorKind as CameraActorKind, Scene as CameraScene,
     Volume as CameraVolume,
 };
-pub use mw_machine::{press_line, GridHealth, PowerClass};
+pub use mw_machine::{press_line, GridHealth, Haul, PowerClass};
 pub use mw_mod_camera::CameraView;
 pub use mw_mod_factory::{
-    cover_item, inline_item, parse_cover, parse_inline, CoverWant, InlineWant,
+    cover_item, inline_item, parse_cover, parse_inline, CoverWant, InlineWant, COVER_PREFIX,
 };
 pub use mw_mod_factory::{
     faces_item, filter_item, list_item, parse_recipe, parse_rule, recipe_item, rule_item,
-    use_notice_code, use_notice_key, valve_item, FILTER_PREFIX, LIST_PREFIX, RULE_PREFIX,
+    switch_item, use_notice_code, use_notice_key, valve_item, FILTER_PREFIX, LIST_PREFIX,
+    RULE_PREFIX,
 };
 pub use mw_mod_plant::{HallView, PortKind as PlantPort};
 pub use mw_mod_storage::PumpedReadout;
 pub use pipe_window::PipeWindow;
 pub use plan_sheet::{CellState, PlanSheet, DIAGRAM_LIMIT};
+pub use plants::is_plant_piece;
 pub use site_host::{Dismantled, SiteBinding, SiteHost, DOMAIN_PREFIX};
 pub use site_press::{SiteCommand, SiteResolver, SITE_SPEC};
 pub use state::FactoryState;

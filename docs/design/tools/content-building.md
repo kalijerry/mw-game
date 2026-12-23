@@ -2,7 +2,7 @@
 
 **状态**　提案，待维护者确认。关联 Issue #165。
 
-本文件列出建造工具、蓝图、方块变体、框架、装饰与家具、门、桥与栈道、走道、灯具与地面标线。对应篇目：`drawbridge`、`area-builder`、`builder-wand`、`blueprint-projection`、`block-variants`、`frame-blocks`、`shape-cutting`、`micro-tiles`、`display-furniture`、`animated-doors`、`catwalks`、`floodlights`、`floor-markings`。
+本文件列出建造工具、蓝图、方块变体、框架、装饰与家具、门、桥与栈道、走道、灯具与地面标线。对应篇目：`drawbridge`、`area-builder`、`builder-wand`、`blueprint-build`、`block-variants`、`frame-blocks`、`shape-cutting`、`micro-tiles`、`display-furniture`、`animated-doors`、`catwalks`、`floodlights`、`floor-markings`。
 
 **ID 约定**　`base:` 加小写下划线。外观是方块的属性而不是独立物品，外观值用 `base:look_方块_风格` 记录，只出现在“外观属性值”节，计入数据条目，不计入物品数。`{轴}` 展开轴见总览。
 
@@ -14,12 +14,11 @@
 | --- | --- | --- | --- | --- |
 | `base:wand_{wood,copper,steel}` | {木/铜/钢}延展杖 | t0/t1/t3 | 一次放置 9 / 25 / 64 块，四向相连、同种方块；消耗手中方块，不耗耐久 | `builder-wand` |
 | `base:area_builder_{l1,l2,l3}` | 区域建造器 {一/二/三}型 | t3/t4/t5 | 填充、清除、替换、复制、粘贴；区域上限 16 / 32 / 64 立方，每秒 20 / 80 / 320 块，每块耗 10 能量；一型在三级产线解锁，二、三型随四、五级产线出现（提议，见总览） | `area-builder` |
-| `base:blueprint_sheet` | 空白蓝图 | t0 | 记录尺寸、方块表、每格编号与可选机器配置的文本蓝图 | `blueprint-projection` |
-| `base:blueprint_scanner` | 蓝图扫描器 | t1 | 把选区保存成蓝图，带格式版本 | `blueprint-projection` |
-| `base:projection_marker` | 投影标记 | t1 | 世界中的标记物，随存档保存，队伍共享；显示全部/当前层/仅错误 | `blueprint-projection` |
+| `base:blueprint_sheet` | 空白蓝图 | t0 | 记录尺寸、方块表、每格编号与可选机器配置的文本蓝图 | `blueprint-build` |
+| `base:blueprint_scanner` | 蓝图扫描器 | t1 | 把选区保存成蓝图，带格式版本 | `blueprint-build` |
 | `base:chisel` | 雕刻刀 | t0 | 滚轮切换外观，右键已放置方块改变外观，不耗材料与耐久 | `block-variants` |
-| `base:measure_tape` | 卷尺 | t0 | 右键两点显示三向距离与体积，可在世界里留 60 秒虚线；不放置不消耗，用来规划蓝图与区域（补充） | `area-builder`、`blueprint-projection` |
-| `base:blueprint_book` | 蓝图册 | t1 | 收纳最多 16 张蓝图并按名称切换，队伍共享时按原作者保留署名（补充） | `blueprint-projection` |
+| `base:measure_tape` | 卷尺 | t0 | 右键两点显示三向距离与体积，可在世界里留 60 秒虚线；不放置不消耗，用来规划蓝图与区域（补充） | `area-builder`、`blueprint-build` |
+| `base:blueprint_book` | 蓝图册 | t1 | 收纳最多 16 张蓝图并按名称切换，队伍共享时按原作者保留署名（补充） | `blueprint-build` |
 
 ## 伸缩臂、信号与门锁（8 条）
 
@@ -76,7 +75,7 @@
 | `base:table` | 桌子 | t0 | 装饰，台面可放小物件（补充） | `display-furniture` |
 | `base:chair` | 椅子 | t0 | 可坐下，不改变重生点（补充） | `display-furniture` |
 | `base:carpet_{color8}` | {色}地毯 | t0 | 8 色，不影响碰撞（补充） | `display-furniture` |
-| `base:item_frame` | 展示框 | t0 | 贴墙放一件物品，可旋转，不被物流抽取；与展示架分工：框只看，架可存（补充） | `display-furniture` |
+| `base:display_frame` | 展示框 | t0 | 贴墙放一件物品，可旋转，不被物流抽取；与展示架分工：框只看，架可存（补充） | `display-furniture` |
 | `base:armor_stand` | 护甲架 | t0 | 摆一整套护甲与主手物品，右键整体换装，用来给护甲搭配留位（补充） | `display-furniture`、`modular-armor` |
 | `base:banner_{color8}` | {色}旗帜（首版不做） | t0 | 8 色，挂墙装饰；队伍旗也不做，装饰用染色地毯与展示框代替 | `display-furniture` |
 

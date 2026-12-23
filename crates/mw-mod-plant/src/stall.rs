@@ -15,6 +15,9 @@ impl Hall {
         if checking {
             return Some(Stall::Checking);
         }
+        if let Some(owner) = self.yields_to {
+            return Some(Stall::Shared(owner));
+        }
         if !assessment.missing.is_empty() {
             return Some(Stall::Conditions);
         }
@@ -28,7 +31,11 @@ impl Hall {
             });
         }
         if self.line.groups().next().is_none() {
-            return Some(Stall::NoDevices);
+            if self.rigs.switched_off() {
+                return Some(Stall::SwitchedOff);
+            }
+            let lacking = self.rigs.lacking().into_iter().next();
+            return Some(lacking.map_or(Stall::NoDevices, Stall::Module));
         }
         if self.line.groups().any(|(_, g)| g.busy() > 0) {
             return None;

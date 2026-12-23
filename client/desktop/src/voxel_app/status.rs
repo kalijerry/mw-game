@@ -34,9 +34,11 @@ pub fn hud_info<'a>(
         vitals: Some(game.vitals_view()).filter(|v| v.dead || ui.mode() != Mode::Creative),
         hotbar: ui.hotbar_bounds(),
         gui_scale: ui.scale(),
-        show_fps: false,
+        fps_line: None,
         fps: 0.,
         prompt_hint: None,
+        dash: Vec::new(),
+        in_lava: game.head_in_lava(player.camera().eye),
         extra: Vec::new(),
     }
 }

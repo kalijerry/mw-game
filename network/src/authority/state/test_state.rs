@@ -9,17 +9,20 @@ impl AuthorityState {
         publications: Arc<RwLock<BTreeMap<ChunkPos, Arc<Publication>>>>,
         published_drops: BTreeMap<ChunkPos, BTreeMap<u64, Entity>>,
     ) -> Self {
+        let initial_ms = world.now_ms();
         let last_terrain_rev = world.revision(TERRAIN_ID).unwrap_or(0);
         let last_drops_rev = world.revision(DROPS_ID).unwrap_or(0);
         Self {
             chat: Default::default(),
             bells: Default::default(),
             area: Default::default(),
+            sculpt: Default::default(),
             angling: super::super::fishing::Angling::new(0),
             dims: Default::default(),
             cur_dim: mw_worldgen::dimension::DimensionId::main(),
             parked: Default::default(),
             dim_spawns: Default::default(),
+            voyage: Default::default(),
             sleepers: Default::default(),
             loaders: Default::default(),
             presence: Default::default(),
@@ -55,11 +58,14 @@ impl AuthorityState {
             )
             .unwrap(),
             decks: Default::default(),
+            drop_field: Default::default(),
+            space_drops: Default::default(),
             farm: None,
             husbandry: None,
             combat: None,
             economy: None,
             waypoints: None,
+            claims: None,
             factory: None,
             handoff: None,
             sessions: SessionServer::new(SessionConfig::default()),
@@ -72,6 +78,8 @@ impl AuthorityState {
                 )
                 .unwrap(),
             ),
+            physics: Arc::new(mw_physics::PhysicsRegistry::with_defaults()),
+            forces: super::super::forces::ForceHost::new(initial_ms),
             chunk_revs: BTreeMap::new(),
             block_names: blocks.names().to_vec(),
             blocks,

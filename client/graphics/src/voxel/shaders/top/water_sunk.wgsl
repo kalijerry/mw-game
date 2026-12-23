@@ -1,7 +1,6 @@
 // 镜头在水里：到眼前的光一路被水吸走，水里又散进来天光和日光，水底有光斑，水中有光柱。
 const SUNK_STEPS = 14;
 
-fn sunk_tone() -> vec3<f32> { return WATER_TONE[u32(planar.sunk.w)]; }
 fn is_sunk() -> bool { return planar.sunk.x > -1e5; }
 
 @fragment fn sunk_fs(@builtin(position) at: vec4<f32>) -> @location(0) vec4<f32> {
@@ -13,8 +12,9 @@ fn is_sunk() -> bool { return planar.sunk.x > -1e5; }
     let dir = to / far;
     let surface = planar.sunk.x;
     let light = planar.sunk.yz;
-    let tone = sunk_tone();
-    let sea = sea_at(g.eye_time.xyz);
+    let here = water_at(g.eye_time.xyz);
+    let sea = here.x;
+    let tone = tone_of(here.yzw);
     let extinct = extinct_in(sea, tone);
     // 没有画出水面的地方（加载范围之外）也只算到水面为止。
     var path = min(far, 160.);
@@ -45,7 +45,7 @@ fn is_sunk() -> bool { return planar.sunk.x > -1e5; }
         let s = reach * a * a;
         let q = g.eye_time.xyz + dir * s;
         let under = max(surface - q.y, 0.);
-        let ray = net_at(q.xz + way.xz / way.y * under + vec2(0.16, 0.10) * g.eye_time.w, NET_WIDE.y, 0.45);
+        let ray = net_at(q.xz + way.xz / way.y * under + vec2(0.16, 0.10) * g.eye_time.w, wave_table.starts[2].zw, NET_WIDE.y, 0.45);
         let beam = air_sunlit(q) * mix(1., ray * ray, 0.75);
         let step_long = reach * 2. * a / f32(SUNK_STEPS);
         glow += exp(-extinct * s) * step_long * (sun * beam * exp(-extinct * under / way.y) + around * exp(-extinct * under));

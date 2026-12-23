@@ -64,7 +64,7 @@ impl Camera {
             view: view.to_cols_array(),
             inverse: view.inverse().to_cols_array(),
             light: light.to_cols_array(),
-            eye_time: frame.eye.extend(frame.seconds).to_array(),
+            eye_time: frame.eye.as_vec3().extend(frame.seconds).to_array(),
             lit: Lit {
                 sun: sun.extend(encoding as u8 as f32).to_array(),
                 ..Lit::zeroed()
@@ -126,7 +126,7 @@ pub const INSTANCE: VertexBufferLayout<'static> = VertexBufferLayout {
 pub const LAYOUTS: &[VertexBufferLayout<'static>] = &[MESH, INSTANCE];
 
 fn pack(c: &Cube, orientation: Quat) -> [f32; 14] {
-    let [x, y, z] = c.center;
+    let [x, y, z] = c.center.map(|v| v as f32);
     let [w, h, d] = c.size;
     let [_, r, g, b] = c.color.to_be_bytes();
     [
@@ -169,6 +169,12 @@ impl Batch {
     ) {
         self.keep_previous();
         self.write(device, queue, cubes, rotated);
+    }
+
+    /// 换了渲染原点，上一帧的实例对不上了。
+    pub fn forget_previous(&mut self) {
+        self.buffer = None;
+        self.was = None;
     }
 
     /// 本帧的缓冲留作“上一帧”，原来那份换来写新数据。

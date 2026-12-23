@@ -1,7 +1,6 @@
 //! 单个面的顶点属性计算与四边形输出，逐面与合并面两种网格生成器共用。
 
-use crate::block::BlockId;
-use crate::block::{BlockRegistry, WHITE};
+use crate::block::{BlockId, BlockRegistry, AIR, WHITE};
 use crate::coords::{BlockPos, ChunkPos, Face};
 use crate::cull::{FaceRows, Masks};
 use crate::face_buf::NeighborBuf;
@@ -14,10 +13,15 @@ use crate::world::{BlockAccess, Light};
 /// 一个面的全部可见属性。两个面此结构相等，且 [`FaceInfo::uniform`]，才能合并。
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct FaceInfo {
+    /// 纹理槽位，逻辑编号，渲染器映射到图集。
     pub texture: u32,
+    /// 顶点标志位，取值见 `mesh` 模块的 `FLAG_*` 常量。
     pub flags: u8,
+    /// 四角环境遮蔽等级，0..=3，3 最暗。
     pub ao: [u8; 4],
+    /// 四角天光，0..=255，即 0..=15 的平均值乘 17。
     pub sky: [u8; 4],
+    /// 四角方块光，0..=255，即 0..=15 的平均值乘 17。
     pub block: [u8; 4],
     /// 四角的方块光色调。
     pub tint: [[u8; 3]; 4],
@@ -36,8 +40,11 @@ impl FaceInfo {
 
 /// 读取世界与注册表的上下文（含 18³ 扁平邻域缓冲）。
 pub struct Sampler<'a> {
+    /// 世界读取接口。
     pub world: &'a dyn BlockAccess,
+    /// 方块属性查询接口。
     pub registry: &'a dyn BlockRegistry,
+    /// 光色采样场。
     pub tint: TintField,
     pub(crate) buf: NeighborBuf,
     /// 邻域里各种方块的画法，下标为 `buf` 的代号。
@@ -76,6 +83,7 @@ impl<'a> Sampler<'a> {
 }
 
 impl Sampler<'_> {
+    /// 该格的方块编号；邻域缓冲缺省时取世界，未加载按空气。
     #[inline]
     pub fn block(&self, p: BlockPos) -> BlockId {
         self.buf
@@ -83,11 +91,13 @@ impl Sampler<'_> {
             .unwrap_or_else(|| self.world.block(p).unwrap_or(BlockId(0)))
     }
 
+    /// 该格的光照（天光与方块光）。
     #[inline]
     pub fn light(&self, p: BlockPos) -> Light {
         self.buf.light(p).unwrap_or_else(|| self.world.light(p))
     }
 
+    /// 该格的方块是否不透明。
     #[inline]
     pub fn opaque(&self, p: BlockPos) -> bool {
         self.registry.is_opaque(self.block(p))
@@ -104,7 +114,9 @@ impl Sampler<'_> {
     /// 本区块朝 `Face::ALL[fi]` 露出的全部整方块面，返回面数。
     pub(crate) fn exposed(&self, fi: usize, out: &mut FaceRows) -> usize {
         let hide = self.detail.bushy_leaves;
-        self.masks.exposed(&self.buf, &self.looks, fi, hide, out)
+        let real = |p| self.world.real_block(p);
+        self.masks
+            .exposed(&self.buf, &self.looks, fi, hide, &real, out)
     }
 
     /// 邻域缓冲里下标为 `i` 的格子的光色。
@@ -132,7 +144,10 @@ impl Sampler<'_> {
             return None;
         }
         let n = self.block(pos.neighbor(face));
-        if r.face_occludes(n, face.opposite()) || (r.is_translucent(id) && n == id) {
+        // 冰和玻璃看得穿，挨着粗区块也不能多画侧面，所以看邻居真正是什么。
+        let same = r.is_translucent(id)
+            && (n == id || (n == AIR && self.world.real_block(pos.neighbor(face)) == Some(id)));
+        if r.face_occludes(n, face.opposite()) || same {
             return None;
         }
         // 树冠外层已被叶簇盖住，树叶之间的面看不见，不画可少填很多像素。
@@ -221,7 +236,11 @@ pub fn emit_quad(
         }
         mesh.vertices.push(Vertex {
             pos: p,
-            uv: [(du * w) as f32, (dv * h) as f32],
+            uv: if info.flags & FLAG_LIQUID_SURFACE != 0 {
+                [0.; 2]
+            } else {
+                [(du * w) as f32, (dv * h) as f32]
+            },
             face: fi,
             texture: info.texture,
             ao: info.ao[k],

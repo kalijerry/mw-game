@@ -5,6 +5,9 @@ use mw_net::SessionCmd;
 /// 车上的箱子，相对核心。
 pub const TRUNK: [i32; 3] = [-1, 0, 1];
 
+/// 车上的粉碎机，相对核心。
+pub const MILL: [i32; 3] = [1, 0, -1];
+
 /// 存档里箱子的内容，按 `chests` v4 手工拼出：27 格，第一格是 8 个圆石。
 pub fn trunk_bytes() -> Vec<u8> {
     let mut out = vec![4];
@@ -25,6 +28,7 @@ pub fn trunk_bytes() -> Vec<u8> {
 
 impl Client {
     /// 打开着的箱子里一共几件东西；内容还没到时为 0。
+    #[allow(dead_code)]
     pub fn inside(&mut self) -> u32 {
         let chest = self.opened.and_then(|at| self.game.chest_at(at));
         chest.map_or(0, |c| {
@@ -34,6 +38,7 @@ impl Client {
     }
 
     /// 从打开着的箱子的第一格拿 `count` 件。
+    #[allow(dead_code)]
     pub fn take(&mut self, count: u32) {
         let at = self.opened.unwrap();
         self.session.send(SessionCmd::Container {

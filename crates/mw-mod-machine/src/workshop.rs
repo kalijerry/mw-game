@@ -187,6 +187,11 @@ impl Workshop {
             .unwrap_or_default()
     }
 
+    /// 这种方块有没有加工配方。
+    pub fn has_recipes(&self, block: mw_world::BlockId) -> bool {
+        self.choices.has(block)
+    }
+
     /// 该位置的机器放进 `item` 时自动会做的配方（默认配方）。没有机器或不能加工该料为 `None`。
     pub fn default_recipe_at(&self, pos: BlockPos, item: u32) -> Option<u32> {
         self.read_machine(pos, |m| self.choices.default_for(m, item))
@@ -216,6 +221,26 @@ impl Workshop {
     /// 位置上是否存在可用机器。
     pub fn is_machine(&self, pos: BlockPos) -> bool {
         self.factory.machines.machine_at(pos).is_some()
+    }
+
+    /// 位置上是否为手动/信号控制的阀门。
+    pub fn is_valve_at(&self, pos: BlockPos) -> bool {
+        self.factory.is_valve_at(pos)
+    }
+
+    /// 受控阀门当前有效开启状态，不是受控阀门则返回 `None`。
+    pub fn valve_open(&self, pos: BlockPos) -> Option<bool> {
+        self.factory.valve_open(pos)
+    }
+
+    /// 设置受控阀门的手动开关状态，返回设置后的有效状态。
+    pub fn set_valve_open(&mut self, pos: BlockPos, open: bool) -> Option<bool> {
+        self.factory.set_valve_open(pos, open)
+    }
+
+    /// 翻转受控阀门的手动开关状态，返回翻转后的有效状态。
+    pub fn toggle_valve(&mut self, pos: BlockPos) -> Option<bool> {
+        self.factory.toggle_valve(pos)
     }
 }
 

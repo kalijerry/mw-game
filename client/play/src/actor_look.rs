@@ -7,6 +7,7 @@ use crate::game::VoxelGame;
 use mw_scene::voxel::actor_humanoid::ActorSkin;
 use mw_scene::voxel::actor_mesh::ActorDraw;
 use mw_scene::voxel::actors::ActorRenderInstance;
+use mw_scene::voxel::creature::{CreatureSkin, Species};
 use mw_world::BlockPos;
 
 /// Block whose first face paints actors when the pack has it.
@@ -23,9 +24,12 @@ impl VoxelGame {
             .get_or_init(|| self.tile_blocks().into_iter().collect());
         let default_tile = blocks.get(ACTOR_BLOCK).map_or(0, |t| t[0]);
         let world = self.dim.streamer.world();
-        actors
-            .iter()
-            .map(|a| {
+        let standing = actors.iter().map(|a| (a.clone(), self.strike_tip(a.id)));
+        standing
+            .chain(self.falling_actors())
+            .map(|(a, tip)| {
+                let a = &a;
+                let hurt = self.actor_hurt(a.id);
                 let tile = self
                     .dim
                     .actors
@@ -42,13 +46,31 @@ impl VoxelGame {
                 ActorDraw {
                     actor: a.clone(),
                     skin: self.actor_skin(&a.kind_name),
+                    anim: Default::default(),
+                    creature: self.creature_skin(a),
+                    tip,
                     tile,
                     eye_tile,
                     block_light: light.block * 17,
                     sky_light: light.sky * 17,
+                    hurt,
                 }
             })
             .collect()
+    }
+
+    /// 有专门造型的种类；内容包缺贴图时退回盒子。
+    fn creature_skin(&self, a: &ActorRenderInstance) -> Option<CreatureSkin> {
+        let species = Species::of(&a.kind_name)?;
+        let mut tiles = [0; 6];
+        for (slot, name) in tiles.iter_mut().zip(species.tile_names()) {
+            *slot = self.models.icon_id(&name).map(|id| self.slots.slot(id))?;
+        }
+        Some(CreatureSkin {
+            species,
+            tiles,
+            down: self.actor_is_down(a.id),
+        })
     }
 
     /// Humanoid skin of a hostile kind, from the pack's `mob_*` textures;

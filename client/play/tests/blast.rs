@@ -4,7 +4,7 @@ use mw_play::{PackConfig, VoxelGame, WorldProfile};
 use mw_player::FrameInput;
 use mw_scene::voxel::models::Models;
 use mw_stream::StreamConfig;
-use mw_world::{BlockId, BlockPos, BlockRegistry, AIR};
+use mw_world::{BlockId, BlockPos, BlockRegistry, Chunk, ChunkPos, LocalPos, AIR};
 use mw_worldgen::{FLAT_PRESET, FLAT_SURFACE};
 use std::ops::RangeInclusive;
 use std::path::{Path, PathBuf};
@@ -97,12 +97,12 @@ fn a_lit_charge_digs_a_crater_and_the_same_one_at_any_frame_rate() {
         let mut g = open(None);
         let p = site(3);
         for dx in 0..3 {
-            g.set_block(at(p, dx, 0, 0), id(&g, "base:charge"));
+            g.set_block(at(p, dx, 0, 0), id(&g, "base:tnt"));
         }
         // 旁边一片会塌的沙子，里面隔几格埋着接力的炸药：沙子落到哪会影响后面炸到哪。
         for (dx, dy, dz) in cells(-9..=9, -2..=2, -9..=-3) {
             let relay = dy == 0 && dx % 3 == 0 && dz % 3 == 0;
-            let block = if relay { "base:charge" } else { "base:sand" };
+            let block = if relay { "base:tnt" } else { "base:sand" };
             g.set_block(at(p, dx, dy, dz), id(&g, block));
         }
         assert_eq!(g.ignite_charges(&[pos(p), pos(p), [0, 0, 0]], 500), 1);
@@ -121,7 +121,7 @@ fn a_lit_charge_digs_a_crater_and_the_same_one_at_any_frame_rate() {
 fn chests_machines_and_bedrock_stay_while_planks_go() {
     let mut g = open(None);
     let p = site(2);
-    for (dx, name) in [(1, "base:planks"), (-1, "base:chest"), (0, "base:charge")] {
+    for (dx, name) in [(1, "base:planks"), (-1, "base:chest"), (0, "base:tnt")] {
         g.set_block(at(p, dx, 0, 0), id(&g, name));
     }
     g.set_block(at(p, 0, 0, 1), id(&g, "base:furnace"));
@@ -140,11 +140,11 @@ fn standing_next_to_a_blast_hurts_and_far_away_does_not() {
     let feet = g.player().body.pos.floor().as_ivec3();
     let near = BlockPos::new(feet.x + 2, feet.y, feet.z);
     let full = g.vitals_view().health;
-    g.set_block(at(near, 30, 0, 0), id(&g, "base:charge"));
+    g.set_block(at(near, 30, 0, 0), id(&g, "base:tnt"));
     g.ignite_charges(&[pos(at(near, 30, 0, 0))], 100);
     burn(&mut g, 0.016);
     assert_eq!(g.vitals_view().health, full, "离得远不受伤");
-    g.set_block(near, id(&g, "base:charge"));
+    g.set_block(near, id(&g, "base:tnt"));
     g.ignite_charges(&[pos(near)], 100);
     burn(&mut g, 0.016);
     g.frame(&FrameInput::default(), 0.016);
@@ -158,7 +158,7 @@ fn a_save_made_while_the_fuse_burns_blows_up_after_loading() {
     let p = site(3);
     {
         let mut g = open(Some(dir.to_path_buf()));
-        g.set_block(p, id(&g, "base:charge"));
+        g.set_block(p, id(&g, "base:tnt"));
         g.ignite_charges(&[pos(p)], 5_000);
         g.frame(&FrameInput::default(), 0.016);
         g.save().unwrap();
@@ -176,7 +176,7 @@ fn a_save_made_while_the_fuse_burns_blows_up_after_loading() {
 fn quitting_mid_blast_and_coming_back_digs_the_same_crater() {
     let p = site(6);
     let lay = |g: &mut VoxelGame| {
-        let charge = id(g, "base:charge");
+        let charge = id(g, "base:tnt");
         let mut sites = Vec::new();
         for (dx, dy, dz) in cells(-3..=3, -3..=3, -3..=3) {
             g.set_block(at(p, dx, dy, dz), charge);
@@ -231,7 +231,7 @@ fn a_crater_beside_deep_water_fills_up() {
     }
     let torch = at(p, 0, FLAT_SURFACE as i32 - p.y, 0);
     g.set_block(torch, id(&g, "base:torch_floor"));
-    let charge = id(&g, "base:charge");
+    let charge = id(&g, "base:tnt");
     let mut sites = Vec::new();
     for (dx, dy, dz) in cells(-2..=2, -2..=2, -2..=2) {
         g.set_block(at(p, dx, dy, dz), charge);
@@ -254,4 +254,37 @@ fn a_crater_beside_deep_water_fills_up() {
         Some(id(&g, "base:torch_floor")),
         "悬空的火把掉下来"
     );
+}
+
+#[test]
+fn a_detonation_is_reported_once_for_the_sound() {
+    let mut g = open(None);
+    let at = [8, FLAT_SURFACE as i32 + 1, 8];
+    let charge = id(&g, "base:tnt");
+    g.set_block(BlockPos::new(at[0], at[1], at[2]), charge);
+    assert_eq!(g.booms_after(0).1, []);
+    assert_eq!(g.ignite_charges(&[at], 100), 1);
+    for _ in 0..60 {
+        g.frame(&FrameInput::default(), 0.05);
+    }
+    let (seen, booms) = g.booms_after(0);
+    assert_eq!(booms.len(), 1);
+    assert_eq!(booms[0].charges, 1);
+    assert!((booms[0].at[0] - 8.5).abs() < 0.1);
+    assert!(g.booms_after(seen).1.is_empty());
+}
+
+#[test]
+fn a_remote_update_that_removes_lit_charges_counts_as_a_blast() {
+    let mut g = open(None);
+    let (lit, pos) = (id(&g, "base:tnt_lit"), ChunkPos::new(0, 40, 0));
+    let mut chunk = Chunk::filled(AIR);
+    g.apply_remote_chunk(pos, chunk.clone());
+    chunk.set(LocalPos { x: 1, y: 2, z: 3 }, lit);
+    g.apply_remote_chunk(pos, chunk);
+    assert!(g.booms_after(0).1.is_empty(), "摆上去不算炸");
+    g.apply_remote_chunk(pos, Chunk::filled(AIR));
+    let booms = g.booms_after(0).1;
+    assert_eq!(booms.len(), 1);
+    assert_eq!(booms[0].at, [1.5, 642.5, 3.5]);
 }

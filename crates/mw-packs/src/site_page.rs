@@ -26,15 +26,25 @@ mod magic;
 #[cfg(feature = "magic")]
 mod magic_net;
 #[cfg(feature = "plant")]
+mod piece;
+#[cfg(feature = "plant")]
 mod plant;
+#[cfg(feature = "blocks")]
+mod puzzle;
 #[cfg(feature = "magic")]
 mod research;
+#[cfg(feature = "powerplant")]
+mod station;
 mod wire;
 
 #[cfg(feature = "machine")]
 pub use endgame::endgame_page;
 #[cfg(feature = "plant")]
+pub use piece::{piece_page, SWITCH_OFF, SWITCH_ON};
+#[cfg(feature = "plant")]
 pub use plant::{gap_cell, plant_page};
+#[cfg(feature = "powerplant")]
+pub use station::{parse_station_valve, station_page, SCRAM_ALL};
 
 use mw_runtime::World;
 use std::borrow::Cow;
@@ -116,6 +126,8 @@ pub fn has_site_page(block: &str) -> bool {
         b if farm::is_block(b) => true,
         #[cfg(feature = "blocks")]
         b if expedition::is_block(b) => true,
+        #[cfg(feature = "blocks")]
+        b if puzzle::is_block(b) => true,
         #[cfg(feature = "magic")]
         mw_mod_magic::RESEARCH_BLOCK => true,
         #[cfg(feature = "magic")]
@@ -130,6 +142,8 @@ pub fn has_site_page(block: &str) -> bool {
         b if endgame::is_block(b) => true,
         #[cfg(feature = "plant")]
         b if plant::is_block(b) => true,
+        #[cfg(feature = "powerplant")]
+        b if station::is_block(b) => true,
         #[cfg(feature = "magic")]
         name if magic_net::is_block(name) => true,
         #[cfg(feature = "husbandry")]
@@ -153,6 +167,10 @@ pub fn describe_site(sim: &World, pos: [i32; 3]) -> Option<SitePage> {
     }
     #[cfg(feature = "blocks")]
     if let Some(page) = expedition::describe(sim, pos) {
+        return Some(page);
+    }
+    #[cfg(feature = "blocks")]
+    if let Some(page) = puzzle::describe(sim, pos) {
         return Some(page);
     }
     #[cfg(feature = "magic")]

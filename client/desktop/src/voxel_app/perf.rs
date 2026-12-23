@@ -31,7 +31,8 @@ pub struct PerfScene {
 }
 
 impl PerfScene {
-    pub fn new(shell: Shell, compat: bool) -> Self {
+    pub fn new(mut shell: Shell, compat: bool) -> Self {
+        super::backdrop::clear_world_residuals(&mut shell.gpu);
         let (settings, _) = storage::load_settings();
         storage::apply_locale(&settings.locale);
         let scale = crate::gameui::start_scale(settings.gui_scale);
@@ -104,7 +105,9 @@ impl PerfScene {
             }
             PerfAction::OpenFolder => {
                 if let Some(run) = &self.run {
-                    run::open_folder(run.dir());
+                    if let Err(e) = crate::storage::open_folder(run.dir()) {
+                        eprintln!("{e}");
+                    }
                 }
             }
             PerfAction::Back => return true,
@@ -167,7 +170,7 @@ impl PerfScene {
         }
         // 眼睛放到高空朝上看：进过世界再来这里时，区块全在视野外，几乎不花显卡。
         let frame = Frame {
-            eye: Vec3::new(0., 10_000., 0.),
+            eye: Vec3::new(0., 10_000., 0.).into(),
             forward: Vec3::new(0., 0.9, 0.436),
             up: Vec3::Y,
             seconds: 0.,

@@ -1,9 +1,29 @@
 //! 在附着空间里挖和放。只认不需要后台运转的普通方块。
+mod drops;
+
+use super::SpaceHost;
 use crate::game::VoxelGame;
 use crate::survival::{Hand, Mode, Survival};
 use mw_player::{FrameInput, FrameOutput, MiningEvent, UseAction};
 use mw_space_store::SpaceKey;
 use mw_world::{can_harvest, can_stand, BlockId, BlockPos, BlockRegistry, AIR};
+
+impl SpaceHost {
+    /// 能不能把这种方块放在 `key` 上。
+    pub(super) fn accepts(
+        &self,
+        registry: &dyn BlockRegistry,
+        key: SpaceKey,
+        block: BlockId,
+    ) -> bool {
+        let yard = self.yard.as_ref();
+        if self.rings.contains_key(&key) {
+            mw_forge_ring::takes(registry, block) || yard.is_some_and(|y| y.carries(block))
+        } else {
+            yard.is_some_and(|y| y.takes(registry, block))
+        }
+    }
+}
 
 impl VoxelGame {
     pub(super) fn edit_space(
@@ -15,6 +35,9 @@ impl VoxelGame {
         survival: Option<&mut Survival<'_>>,
         notices: &mut Vec<String>,
     ) {
+        if matches!(out.mining, MiningEvent::Break(_)) || out.action.is_some() {
+            self.dim.spaces.orphans.touched(key);
+        }
         if let MiningEvent::Break(c) = out.mining {
             self.dig_space(key, BlockPos::new(c.x, c.y, c.z), input, survival, notices);
         } else if let (Some(UseAction::Place(c)), Some(hit), (Some(block), hand)) =
@@ -41,12 +64,18 @@ impl VoxelGame {
         if space.get(at) == AIR {
             return;
         }
+        let vehicle = self.dim.spaces.yard.as_ref();
+        let at = match vehicle.is_some_and(|y| y.fleet.pose(key).is_some()) {
+            true => self.strip_body(key, at),
+            false => at,
+        };
         if !self.can_unpack(key, at, survival.as_deref()) {
             notices.push(crate::i18n::tr("play.vehicle.bag_full"));
             return;
         }
         let feet = self.dim.spaces.rider.outer_feet(&self.player);
         let feet = feet.map(|v| v as f32);
+        let world_at = self.dim.spaces.world_center(key, at);
         let Some(old) = self
             .dim
             .spaces
@@ -58,6 +87,9 @@ impl VoxelGame {
         };
         if !self.reweigh(key, at, old, survival.as_deref_mut()) {
             return;
+        }
+        if let Some(world_at) = world_at {
+            self.dim.spaces.note_break(old, world_at);
         }
         let inside = self.unpack(key, at);
         self.hand_out(inside, feet, true, survival.as_deref_mut());
@@ -76,16 +108,14 @@ impl VoxelGame {
             .as_deref_mut()
             .filter(|s| gives && s.mode == Mode::Survival)
         {
-            // 掉落物还不会跟着环走，先直接进背包，放不下的落在主世界里玩家的位置。
+            // 优先直接进背包；放不下的留在当前附着空间/舱内（局部坐标），不退回主世界。
             let item = self.bindings.drop_of(old);
             let rest = s.give_all(item.map(|i| mw_items::ItemStack::new(i, 1)));
             if !rest.is_empty() {
-                let feet = self.dim.spaces.rider.outer_feet(&self.player);
-                let [x, y, z] = feet.map(|v| v.floor() as i32);
+                let loc = mw_mod_drops::DropLocation::in_space(mw_mod_drops::DEFAULT_DIM, key.0);
                 if let Some(state) = self.dim.simulation.edit(mw_mod_drops::DROPS_ID) {
-                    let below = BlockPos::new(x, y, z);
                     let loose = &mut state.base.loose;
-                    loose.drop_broken(s.items, s.mode, &self.bindings, old, below);
+                    loose.drop_broken_in(loc, s.items, s.mode, &self.bindings, old, at);
                 }
             }
         }
@@ -100,14 +130,12 @@ impl VoxelGame {
         mut survival: Option<&mut Survival<'_>>,
         notices: &mut Vec<String>,
     ) {
-        let yard = self.dim.spaces.yard.as_ref();
-        let vehicle = yard.filter(|y| y.fleet.pose(key).is_some());
-        let fits = vehicle.map_or_else(
-            || mw_forge_ring::takes(&*self.registry, block),
-            |y| y.takes(&*self.registry, block),
-        );
-        if !fits {
-            notices.push(crate::i18n::tr("play.space.not_yet"));
+        if !self.dim.spaces.accepts(&*self.registry, key, block) {
+            let ring = self.dim.spaces.rings.contains_key(&key);
+            notices.push(crate::i18n::tr(match ring {
+                true => "play.space.not_yet",
+                false => "play.vehicle.no_fit",
+            }));
             return;
         }
         #[cfg(feature = "factory")]
@@ -123,20 +151,30 @@ impl VoxelGame {
         let Some(space) = self.dim.spaces.spaces.get_mut(key) else {
             return;
         };
+        if self.dim.spaces.rings.contains_key(&key) {
+            if let Err(msg) = super::ring::check_ring_place(space, at) {
+                notices.extend(msg);
+                return;
+            }
+        }
         let old = space.get(at);
-        if !can_stand(&*space, &*self.registry, at, block) || space.set(at, block).is_none() {
+        if old == block
+            || !can_stand(&*space, &*self.registry, at, block)
+            || space.set(at, block).is_none()
+        {
             return;
         }
         if !self.reweigh(key, at, old, survival.as_deref_mut()) {
             return;
         }
+        self.dim.spaces.note_place(key, at, block);
         if let Some(s) = survival {
             s.consume_from(hand);
         }
     }
 
     /// 载具上改过一格后重算重量，挖断的部分分出去。改不了时把那一格换回 `old`，返回假。
-    fn reweigh(
+    pub(super) fn reweigh(
         &mut self,
         key: SpaceKey,
         at: BlockPos,
@@ -147,6 +185,7 @@ impl VoxelGame {
         let Some(yard) = host.yard.as_mut().filter(|y| y.fleet.pose(key).is_some()) else {
             return true;
         };
+        yard.works.touch(key);
         match yard.fleet.edited(&mut host.spaces, &yard.catalog, key, at) {
             Some(out) => {
                 self.settle_outcome(out, survival);
@@ -161,3 +200,6 @@ impl VoxelGame {
         }
     }
 }
+
+#[cfg(test)]
+mod tests;

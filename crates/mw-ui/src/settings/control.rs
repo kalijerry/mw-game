@@ -2,7 +2,8 @@
 
 use super::audio::SoundChannel;
 use super::{
-    BlockPack, Field, GroundCover, Settings, ShaderTier, FPS_CAPS, MAX_THREADS, MAX_VIEW_CHUNKS,
+    BlockPack, Field, GroundCover, ParticleDensity, Settings, ShaderTier, FPS_CAPS, MAX_THREADS,
+    MAX_VIEW_CHUNKS,
 };
 use crate::keybinds::accessibility::HoldMode;
 
@@ -57,6 +58,7 @@ impl Settings {
             Field::Vsync
                 | Field::Glow
                 | Field::DepthBlur
+                | Field::GlobalLight
                 | Field::Upscale
                 | Field::UpscaleMethod
                 | Field::FrameGen
@@ -83,6 +85,7 @@ impl Settings {
         match f {
             Field::Vsync => self.vsync = !self.vsync,
             Field::Glow => self.glow = !self.glow,
+            Field::GlobalLight => self.global_light = !self.global_light,
             Field::DepthBlur => self.depth_blur = !self.depth_blur,
             Field::Upscale => self.upscale.toggle(),
             Field::UpscaleMethod => self.upscale.toggle_method(),
@@ -140,9 +143,11 @@ impl Settings {
             Field::MuteUnfocused => self.audio.mute_unfocused as u8 as f32,
             Field::Vsync => self.vsync as u8 as f32,
             Field::Glow => self.glow as u8 as f32,
+            Field::GlobalLight => self.global_light as u8 as f32,
             Field::DepthBlur => self.depth_blur as u8 as f32,
             Field::Shaders => self.shaders.fraction(),
             Field::GroundCover => self.ground_cover.fraction(),
+            Field::Particles => self.particles.fraction(),
             Field::BlockPack => self.block_pack.fraction(),
             Field::FpsCap => {
                 let i = FPS_CAPS
@@ -210,6 +215,7 @@ impl Settings {
                 self.upscale.needs_smoothing = self.shaders.needs_smoothing();
             }
             Field::GroundCover => self.ground_cover = GroundCover::at(t),
+            Field::Particles => self.particles = ParticleDensity::at(t),
             Field::BlockPack => self.block_pack = BlockPack::at(t),
             Field::FpsCap => {
                 let i = (t * (FPS_CAPS.len() - 1) as f32).round() as usize;
@@ -225,6 +231,7 @@ impl Settings {
             Field::ChunkThreads => self.chunk_threads = threads_at(t),
             Field::Vsync
             | Field::Glow
+            | Field::GlobalLight
             | Field::DepthBlur
             | Field::ShowFps
             | Field::BushyLeaves

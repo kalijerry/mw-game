@@ -9,10 +9,21 @@ impl VoxelRenderer {
     /// 摆放一个会动的格子，每帧给一次；编号没见过就新建。
     /// `cut` 表示这次和上一帧接不上（传送、重新载入），这一帧不算运动。
     pub fn place_space(&mut self, device: &Device, id: SpaceId, place: Placement, cut: bool) {
+        let mut place = place;
+        let [x, z] = self.origin.blocks();
+        place.at.x -= x as f64;
+        place.at.z -= z as f64;
         let space = self.space(device, id);
         space.place = Some(place);
         if cut {
             space.was = None;
+        }
+    }
+
+    /// 这一帧起不画这个格子，也不投影子，网格留着；再 [`Self::place_space`] 就回来，算作断开。
+    pub fn hide_space(&mut self, id: SpaceId) {
+        if let Some(space) = self.spaces.all.get_mut(&id) {
+            (space.place, space.was) = (None, None);
         }
     }
 
@@ -27,7 +38,12 @@ impl VoxelRenderer {
     pub fn upload_space(&mut self, device: &Device, id: SpaceId, meshes: &[ChunkMesh]) {
         self.space(device, id);
         for m in meshes {
-            if let Some(old) = self.spaces.all.get(&id).and_then(|s| s.table.get(&m.key)) {
+            let key = [
+                i32::try_from(m.key[0]).expect("space chunk x out of i32 range"),
+                i32::try_from(m.key[1]).expect("space chunk y out of i32 range"),
+                i32::try_from(m.key[2]).expect("space chunk z out of i32 range"),
+            ];
+            if let Some(old) = self.spaces.all.get(&id).and_then(|s| s.table.get(&key)) {
                 if old.revision == m.revision {
                     continue;
                 }
@@ -35,7 +51,7 @@ impl VoxelRenderer {
             }
             let chunk = self.store(device, m);
             if let Some(space) = self.spaces.all.get_mut(&id) {
-                space.table.insert(m.key, chunk);
+                space.table.insert(key, chunk);
             }
         }
     }
@@ -87,10 +103,20 @@ impl VoxelRenderer {
         }
     }
 
-    /// 最高档水面通道里的半透明方块，由远到近。`which` 选画水还是补画玻璃的那组绑定。
-    pub(in crate::voxel) fn record_wet_spaces(&self, pass: &mut RenderPass<'_>, which: usize) {
+    /// 最高档的水面，由远到近。
+    pub(in crate::voxel) fn record_wet_spaces(&self, pass: &mut RenderPass<'_>) {
         for space in self.spaces.visible() {
             if let Some(groups) = &space.water {
+                pass.set_bind_group(2, &groups[0], &[]);
+                space.record(pass, &self.translucent_arena, 1);
+            }
+        }
+    }
+
+    /// 最高档的冰和玻璃，由远到近。`which` 选记距离还是上色的那组绑定。
+    pub(in crate::voxel) fn record_thick_spaces(&self, pass: &mut RenderPass<'_>, which: usize) {
+        for space in self.spaces.visible() {
+            if let Some(groups) = &space.clear {
                 pass.set_bind_group(2, &groups[which], &[]);
                 space.record(pass, &self.translucent_arena, 1);
             }
@@ -103,6 +129,8 @@ impl VoxelRenderer {
             if space.was.is_some() && space.was != space.place {
                 pass.set_bind_group(1, &space.group, &[]);
                 space.record(pass, &self.arena, 0);
+                // 玻璃的边框也写了深度；透亮处深度对不上，着色器会跳过。
+                space.record(pass, &self.translucent_arena, 1);
             }
         }
     }

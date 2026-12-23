@@ -4,15 +4,22 @@ use crate::game::VoxelGame;
 use crate::survival::{Hand, Survival};
 use glam::{IVec3, Vec3};
 use mw_player::{
-    Carried, FrameInput, FrameOutput, Medium, MiningEvent, Player, VoxelView, WorldView,
+    Carried, FrameInput, FrameOutput, Medium, MiningEvent, MoveInput, Player, Surface, UseAction,
+    VoxelView, WorldView,
 };
-use mw_space_walk::Rider;
+use mw_space::Grid;
+use mw_space_walk::{Rider, SurfaceConstraint};
 use mw_world::{BlockAccess, BlockId, BlockPos, BlockRegistry};
 
-/// 主世界用来推人和找落脚处的视图：没载入的地方当空气。
+/// 熔星炉维修环使用的显式可移除磁力靴约束（决策 0011 §5.1）。
+/// 熔星炉本身转速很慢（周期 240 s，ω²r ≈ 0.048），绕圆边与环顶巡检须显式开启此约束。
+const FORGE_MAG_BOOTS: SurfaceConstraint =
+    SurfaceConstraint::mag_boots(mw_physics::DEFAULT_BASE_GRAVITY, 2.0);
+
+/// 主世界用来推人、找落脚处和挡镜头的视图：没载入的地方当空气。
 ///
 /// 走路的视图把没载入当实心，免得掉进还没生成的地面；用它来推人，会把环上的人从虚无里挤开。
-struct Loaded<'a, W: BlockAccess, R: BlockRegistry>(WorldView<'a, W, R>);
+pub(crate) struct Loaded<'a, W: BlockAccess, R: BlockRegistry>(pub(crate) WorldView<'a, W, R>);
 
 impl<W: BlockAccess, R: BlockRegistry> VoxelView for Loaded<'_, W, R> {
     fn medium(&self, c: IVec3) -> Medium {
@@ -25,12 +32,30 @@ impl<W: BlockAccess, R: BlockRegistry> VoxelView for Loaded<'_, W, R> {
     fn solid_height(&self, c: IVec3) -> f32 {
         self.0.solid_height(c)
     }
+
+    fn surface(&self, c: IVec3) -> Surface {
+        self.0.surface(c)
+    }
+
+    fn material(&self, c: IVec3) -> mw_physics::MaterialId {
+        self.0.material(c)
+    }
+
+    fn current(&self, c: IVec3) -> glam::Vec2 {
+        self.0.current(c)
+    }
 }
 
 impl SpaceHost {
     /// 一帧开头：玩家还在上一帧交出去的位置，就换回格子坐标；被传送走了就算离开空间。
     fn restore(&mut self, player: &mut Player) {
-        let Some(Stash { inner, shown }) = self.stash.take() else {
+        let Some(Stash {
+            inner,
+            shown,
+            on_ground,
+            crouching,
+        }) = self.stash.take()
+        else {
             return;
         };
         // 脚下的载具放回了世界，或撞没了：人留在主世界的原处。
@@ -41,6 +66,8 @@ impl SpaceHost {
         }
         let Some(shown) = shown else {
             player.carry(inner);
+            player.body.on_ground = on_ground;
+            player.body.crouching = crouching;
             return;
         };
         if player.body.pos != shown.pos {
@@ -76,6 +103,8 @@ impl SpaceHost {
         self.stash = Some(Stash {
             inner,
             shown: Some(shown),
+            on_ground: player.body.on_ground,
+            crouching: player.body.crouching,
         });
     }
 }
@@ -95,25 +124,84 @@ impl VoxelGame {
     ) -> FrameOutput {
         self.dim.spaces.now_ms = now_ms;
         self.dim.spaces.target = None;
+        self.dim.spaces.block_cue = None;
         self.dim.spaces.flying = self.player.body.flying;
         #[cfg(feature = "factory")]
         self.turn_rotors(now_ms);
         if self.dim.spaces.quiet() {
             self.dim.spaces.view = None;
-            let world = WorldView::new(self.dim.streamer.world(), &*self.registry);
-            return self.player.update(&world, input, dt);
+            self.forget_stance();
+            let world = WorldView::new(self.dim.streamer.world(), &*self.registry)
+                .with_physics(&self.physics);
+            let mut out = self.player.update(&world, input, dt);
+            if self.clamp_player_horizontal(now_ms, notices) {
+                out.camera = self.player.camera();
+            }
+            return out;
         }
         self.lean_view(dt);
-        let world = WorldView::new(self.dim.streamer.world(), &*self.registry);
+        let free_to_walk =
+            !self.player.body.flying && self.riding().is_none() && self.driving().is_none();
+        let world =
+            WorldView::new(self.dim.streamer.world(), &*self.registry).with_physics(&self.physics);
         let host = &mut self.dim.spaces;
         host.restore(&mut self.player);
         let current = host.rider.current();
-        let nearby = host.nearby(now_ms);
-        let here = nearby.iter().find(|n| Some(n.key) == current);
-        let mut out = match here {
-            Some(n) => self.player.update(&n.view(&*self.registry), input, dt),
-            None => self.player.update(&world, input, dt),
+        let (step_kind, mut out) = {
+            let nearby = host.nearby(now_ms);
+            let here = nearby.iter().find(|n| Some(n.key) == current);
+            let kind = here.and_then(|n| match n.placed.grid {
+                Grid::Ring(_) if free_to_walk => Some((n.key, true)),
+                Grid::Straight
+                    if free_to_walk
+                        && host
+                            .yard
+                            .as_ref()
+                            .is_some_and(|y| y.cabin_sample(n.key).is_some()) =>
+                {
+                    Some((n.key, false))
+                }
+                _ => None,
+            });
+            match (here, kind) {
+                (Some(n), Some(_)) => {
+                    let (saved_body, saved_prev) =
+                        (self.player.body.clone(), self.player.previous());
+                    let no_move = FrameInput {
+                        movement: MoveInput {
+                            sneak: input.movement.sneak,
+                            ..MoveInput::default()
+                        },
+                        ..*input
+                    };
+                    let out = self.player.update(&n.view(&*self.registry), &no_move, dt);
+                    let look = self.player.look;
+                    self.player.body = saved_body;
+                    self.player.carry(Carried {
+                        pos: self.player.body.pos,
+                        previous: saved_prev,
+                        vel: self.player.body.vel,
+                        look,
+                    });
+                    (kind, out)
+                }
+                (Some(n), None) => (
+                    None,
+                    self.player.update(&n.view(&*self.registry), input, dt),
+                ),
+                (None, _) => (None, self.player.update(&world, input, dt)),
+            }
         };
+        if let Some((key, is_ring)) = step_kind {
+            self.dim.spaces.step_attached_physics(
+                &mut self.player,
+                &self.registry,
+                &input.movement,
+                (key, is_ring, now_ms, dt),
+                FORGE_MAG_BOOTS,
+            );
+            out.camera = self.player.camera();
+        }
         // 坐着时跟着座位，不换空间。
         if self.riding().is_none() && self.driving().is_none() {
             let mut rider = std::mem::take(&mut self.dim.spaces.rider);
@@ -130,6 +218,9 @@ impl VoxelGame {
         let seen = out.target;
         if let Some(key) = current {
             self.dim.spaces.note_aim(key, &out);
+            if let Some(UseAction::Use(c)) = out.action {
+                self.open_aboard(key, BlockPos::new(c.x, c.y, c.z));
+            }
             if self.remote_life.is_none() {
                 let own = survival.as_deref_mut();
                 self.edit_space(key, &out, input, held, own, notices);
@@ -140,14 +231,16 @@ impl VoxelGame {
         }
         let (eye, turn) = self.dim.spaces.rider.camera(&self.player);
         self.dim.spaces.view = Some((eye, turn));
+        self.note_stance(dt);
         if self.work_outside((input, dt), seen, held, survival, notices) {
             super::fleet::hide(&mut out);
         }
         if self.dim.spaces.rider.current().is_some() {
             self.dim.spaces.stow(&mut self.player);
+            out.camera = self.player.camera();
             out.camera.eye = Vec3::from(eye.map(|v| v as f32));
             (out.camera.yaw, out.camera.pitch) = (self.player.look.yaw, self.player.look.pitch);
-        } else if current.is_some() {
+        } else if self.clamp_player_horizontal(now_ms, notices) || current.is_some() {
             out.camera = self.player.camera();
         }
         out

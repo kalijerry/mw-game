@@ -42,8 +42,15 @@ fn gamemode_give_clear_and_fly_follow_the_mode() {
     assert!(say(&mut o, &mut g, &mut u, "/give stone 2").contains("已给你"));
     say(&mut o, &mut g, &mut u, "/clear");
     assert!(say(&mut o, &mut g, &mut u, "/fly on").contains("开启"));
+    assert!(g.player().body.can_fly && g.flying());
+    assert!(say(&mut o, &mut g, &mut u, "/fly off").contains("关闭"));
+    assert!(
+        g.player().body.can_fly && !g.flying(),
+        "/fly off 后应保留飞行权限"
+    );
+    assert!(say(&mut o, &mut g, &mut u, "/fly on").contains("开启"));
     say(&mut o, &mut g, &mut u, "/cheats off");
-    assert!(!g.flying(), "关掉作弊时生存模式的飞行结束");
+    assert!(!g.player().body.can_fly && !g.flying(), "关作弊回收飞行");
     assert!(say(&mut o, &mut g, &mut u, "/gamemode creative").contains("/cheats on"));
     assert_eq!(u.mode(), Mode::Survival, "生存无作弊时不能自己切到创造");
     say(&mut o, &mut g, &mut u, "/cheats on");
@@ -157,9 +164,11 @@ pub(super) fn frame_with2(
         hunger,
         hotbar: None,
         gui_scale: 1.,
-        show_fps: false,
+        fps_line: None,
         fps: 0.,
         prompt_hint: None,
+        dash: Vec::new(),
+        in_lava: false,
         extra: Vec::new(),
     };
     let raw = egui::RawInput {
@@ -235,19 +244,18 @@ fn update_explores_the_map_and_right_click_adds_a_waypoint() {
         hunger: None,
         hotbar: None,
         gui_scale: 1.,
-        show_fps: false,
+        fps_line: None,
         fps: 0.,
         prompt_hint: None,
+        dash: Vec::new(),
+        in_lava: false,
         extra: Vec::new(),
     };
     o.map.hover = Some((640., 400.));
     let note = o.waypoint_at_hover((1280., 800.), &info).expect("added");
     assert!(note.contains("路标1"));
     o.map.hover = Some((1.0, 1.0));
-    assert!(
-        o.waypoint_at_hover((1280., 800.), &info).is_none(),
-        "outside the map"
-    );
+    assert!(o.waypoint_at_hover((1280., 800.), &info).is_none());
 }
 
 #[test]

@@ -72,7 +72,7 @@ chem_controller | hull control flask teal
 chest_blast|tank_blast | hull machine shield crystal
 chest_display|dense_core_shelf | timber carved shelf gold
 chest_vacuum | hull machine box_in violet
-pattern_chest|vault_(board|room)_sweep | hull machine grid violet
+pattern_chest|vault_(board|room)_sweep|vault_board_sudoku | hull machine grid violet
 chimney | brass shell bricks copper
 claim_boundary|gate_segment | hull shell lock gold
 home_anchor | hull machine home gold
@@ -95,7 +95,7 @@ server_room_controller | hull control lines glow
 conduit_fluid_press | hull port press teal
 conduit_panel|pipe_rack | hull shell pipe violet
 constant_water_tank | pearl machine tank water
-control_console|info_screen|remote_window|resolver_status_panel | hull machine screen glow
+control_console|remote_window|resolver_status_panel | hull machine screen glow
 crafting_crate | timber carved cross_tools amber
 creative_source | hull machine star gold
 crop_breeder|gene_bank | pearl machine dna tubegreen
@@ -182,7 +182,7 @@ geothermal_.* | brass port heat crystal
 grain_bin | timber carved seed gold
 grid_diode | hull port diode amber
 grid_label|tier_plaque | hull machine tag amber
-grid_meter|readout_plate|reservoir_gauge | hull machine gauge amber
+grid_meter|readout_plate|reservoir_gauge|fluid_gauge | hull machine gauge amber
 grindstone | stone carved ring steel
 guard_turret|turret_wall | hull machine target crystal
 herb_distillery | timber carved flask tubegreen
@@ -232,7 +232,6 @@ transfer_node_fluid|port_(supply|fluid_multi) | hull port drop teal
 plasma_tank | hull port tank violet
 plasma_.* | hull machine atom violet
 port_(exhaust|void) | hull port wind steel
-projection_marker | hull machine grid gold
 sawmill | pearl machine saw steel
 pump_rig|pump_unit.* | pearl machine pump water
 pumped_station_controller | hull control level_up water

@@ -1,4 +1,4 @@
-//! 大环上的方块规则。环上没有机器运转，玩法包的方块在那里只是摆设，挖放不必经过它们的宿主，
+//! 大环和载具上的方块规则。玩法包的方块在那里不运转，挖放不必经过它们的宿主，
 //! 所以按本局完整的方块表给规格；主世界里仍以 [`BlockTable::spec`] 为准。
 use super::BlockTable;
 use mw_items::ItemRegistry;
@@ -26,6 +26,19 @@ impl BlockTable {
                 .map(|id| id.is_some_and(|id| mw_forge_ring::takes(registry, id)))
                 .collect(),
         };
+    }
+
+    /// 参考表和各包宿主都没给规格的方块，按本局方块表补上怎么挖、掉什么；实心与碰撞不动。
+    /// 机器里的货由工厂宿主在方块消失后退出来，有盘的库网方块另有拦截。
+    pub(in crate::authority) fn learn_packs(&mut self, registry: &Registry, items: &ItemRegistry) {
+        let drop = |name: &str| mw_sandbox::mapping::drop_for_block(items, super::undyed(name));
+        for (name, spec) in self.names.iter().zip(&mut self.specs).skip(1) {
+            if spec.is_none() {
+                *spec = registry
+                    .lookup(name)
+                    .and_then(|id| break_spec_from(registry, id, drop));
+            }
+        }
     }
 
     /// 环上的 `block` 怎么挖。

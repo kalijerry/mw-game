@@ -4,13 +4,13 @@ use super::Play;
 use crate::{overlay::HudInfo, voxel_view as view};
 use mw_stream::{rings_for, StreamConfig};
 
-/// 大环最远画到多远，格。再远也看不出来了。
-const RING_FAR: f32 = 800.;
-
 impl Play {
     /// 按设置里的帧率上限和窗口焦点补足这一帧的时间。
     pub(super) fn limit_rate(&mut self) {
-        self.pacer.wait(self.vui.ui.ui.settings.fps_cap);
+        let cap = self.pace_generation();
+        let start = std::time::Instant::now();
+        self.pacer.wait(cap);
+        crate::trace::waited(start.elapsed());
     }
 
     /// 开局时枚举可用音频输出设备并应用已保存设置。
@@ -40,6 +40,7 @@ impl Play {
         self.game.set_view_distance(radius, detail);
         self.game.set_bushy_leaves(bushy);
         self.game.set_ground_cover(cover);
+        self.particles.set_density(s.particles);
         self.game.set_vehicle_tilt(tilt);
         view::fit_fog(&mut self.gpu, radius);
         self.overlay.sfx.apply_settings(s);
@@ -81,16 +82,15 @@ impl Play {
     /// 远裁剪面：比加载半径多留一截，视距拉远时远景不被裁掉。
     pub(super) fn far(&self) -> f32 {
         let far = (self.game.view_distance() as f32 * 16. * 1.5).max(220.);
-        // 大环比地形看得远，太远的也已经融进天色。
+        // 大环和巨型建筑比地形看得远。
         let eye = self.game.player().body.pos;
-        let ring = self.game.ring_reach(eye).map_or(0., |r| r.min(RING_FAR));
-        let far = far.max(ring);
+        let far = far.max(self.game.giant_reach(eye));
         self.command.far().map_or(far, |f| f.max(far))
     }
 
-    /// 设置里开了“显示帧率”就把它交给 HUD。
+    /// 帧率交给 HUD；左上角那一行只在设置里开了“显示帧率”或正在测试插帧时有。
     pub(super) fn show_fps(&self, hud: &mut HudInfo<'_>) {
-        hud.show_fps = self.vui.ui.ui.settings.show_fps;
+        hud.fps_line = self.fps_line();
         hud.fps = self.display.fps();
     }
 }

@@ -14,6 +14,7 @@ from gen_nuclear_plant_parts import (
 from gen_nuclear_plant_fuel import basin, dry_store, fuel_hall, spent_lines
 from gen_nuclear_plant_pipes import big_loop, connect, small_loops
 from gen_nuclear_plant_units import grand_turbine, pool, storage
+from gen_nuclear_plant_warm import COLD as COLD_IN, WARM, glasshouse, warm_loop
 from gen_nuclear_plant_yard import switchyard, water_side, yard
 
 OUT = Path(__file__).resolve().parent.parent / "client/showcase/data/nuclear_plant.txt"
@@ -102,10 +103,10 @@ def control_room():
     box(-13, 11, 4, 13, 16, 4, AIR)
     for x in range(-12, 13):
         for y in (12, 13, 14, 15):
-            put(x, y, 5, "remote_window" if y < 14 or abs(x) < 7 else "resolver_status_panel")
+            put(x, y, 5, "info_screen")
     box(-12, 10, 6, 12, 10, 15, TRIM)
     for x in (-8, 0, 8):
-        box(x - 2, 11, 10, x + 2, 11, 10, "line_casing_t5")
+        box(x - 2, 11, 10, x + 2, 11, 10, "control_console")
     for x in range(-10, 11, 5):
         put(x, 17, 9, PANEL)
         put(x, 17, 13, PANEL)
@@ -229,12 +230,14 @@ def main():
     water_side()
     switchyard()
     yard()
+    glasshouse()
     seal_walls()
     corners = sorted((cx + dx, z) for cx in UNITS for dx, z in CORES)
     big = [big_loop(s, p, g) for s, p, g in zip((-1, 1), pools, grands)]
     ports = [p for (steam, water, _), (inlets, drains) in zip(pools, grands)
              for p in (*steam, *water, *inlets, *drains)]
-    pipes = connect([*big, small_loops(corners, FED), spent_lines(racks)], ports)
+    ports += [COLD_IN, WARM]
+    pipes = connect([*big, warm_loop(), small_loops(corners, FED), spent_lines(racks)], ports)
     PIPES.write_text("".join(
         f"{kind} {' '.join(map(str, a + b))}\n" for kind, a, b, _ in pipes), encoding="utf-8")
     print([n for *_, n in pipes])

@@ -105,6 +105,15 @@ pub(super) fn advance(
     combat.last_ms = now;
     if players.is_empty() {
         combat.host.sync_gone(now, &wildlife.live_ids());
+        let ground = ServerGround {
+            terrain,
+            flags: &combat.flags,
+            penalty,
+        };
+        let mobs = wildlife.active_of_any(&MOB_KINDS);
+        for (id, pose) in combat.host.step_knockback(now, &mobs, &ground) {
+            wildlife.set_pose(id, pose);
+        }
         return;
     }
     let ground = ServerGround {
@@ -135,10 +144,10 @@ pub(super) fn advance(
         .collect();
     let mobs = wildlife.active_of_any(&MOB_KINDS);
     let out = combat.host.step_ai(now, dt, &mobs, &targets, &ground);
-    for id in out.frozen {
+    for id in out.frozen.into_iter().chain(out.idle) {
         wildlife.freeze(id);
     }
-    for (id, pose) in out.poses {
+    for (id, pose) in out.strolls.into_iter().chain(out.poses) {
         wildlife.set_pose(id, pose);
     }
     combat.sites.note_broken(&out.broken);

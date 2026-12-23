@@ -7,7 +7,7 @@ use glam::Vec3;
 use mw_items::{ItemRegistry, ItemStack, PlayerInv};
 use mw_vitals::DamageSource;
 use mw_world::environment::{EnvironmentView, WeatherRegistry};
-use mw_world::{BlockPos, Registry, World};
+use mw_world::{BlockId, BlockPos, Registry, World};
 
 /// 玩法包之间的单向通知：发出方不依赖接收方，接收方按需忽略。
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -23,15 +23,26 @@ pub enum PackEvent {
         /// 离基地的水平距离（格）。
         dist: u32,
     },
-    /// 宿主发出：生物被冲击波扫到，由管着它生命的包扣血。
+    /// 宿主发出：生物被冲击波扫到，由管着它生命的包扣血并施加击退冲量。
     Blasted {
         /// 生物编号。
         actor_id: u64,
-        /// 伤害点数。
+        /// 伤害点数，0 表示只被推开。
         damage: u32,
+        /// 冲击波推开方向（未归一化，复用 `mw_mod_blast::Hit::push`）。
+        push: [i32; 3],
+        /// 冲击波到达强度（复用 `mw_mod_blast::Hit::force`）。
+        force: u16,
     },
     /// 宿主发出：本机玩家死后复活了。
     PlayerRevived,
+    /// 宿主发出：信号线给一座警报器通了或断了信号。
+    SirenSignal {
+        /// 警报器的方块位置。
+        pos: BlockPos,
+        /// 是否有信号。
+        on: bool,
+    },
 }
 
 /// 玩法包处理方块或生物交互后的结果。
@@ -75,13 +86,34 @@ pub struct PackContext<'a> {
     pub weather: &'a WeatherRegistry,
     pub player_pos: Vec3,
     pub player_eye: Vec3,
+    /// 当前帧玩家是否处于疾跑状态，供近战击退加成使用。
+    pub player_sprinting: bool,
     pub seed: i64,
     pub now_ms: u64,
     /// 本次派发结束后广播给全部玩法包的事件。
     pub events: &'a mut Vec<PackEvent>,
+    /// 地形域修订与待发记录；玩法包通过 [`Self::commit_block`] 等入口写格子。
+    pub(crate) terrain: &'a mut mw_mod_terrain::TerrainState,
 }
 
 impl PackContext<'_> {
+    /// 经地形域提交单格方块写入并推进所在区块修订；未加载或被宿主拒绝时返回 `false`。
+    pub(crate) fn commit_block(&mut self, pos: BlockPos, block: BlockId) -> bool {
+        !self.commit_blocks(&[(pos, block)]).is_empty()
+    }
+
+    /// 经地形域成批提交方块写入，每个被触及的区块修订只加一。
+    pub(crate) fn commit_blocks(&mut self, sets: &[(BlockPos, BlockId)]) -> Vec<[i32; 3]> {
+        crate::actions::commit_terrain_checked(
+            self.world,
+            self.registry,
+            self.terrain,
+            sets,
+            self.now_ms,
+        )
+        .0
+    }
+
     /// 查询当前主手物品堆（若有背包且非空）。
     pub fn held_item(&self) -> Option<ItemStack> {
         self.inv.as_ref().and_then(|inv| inv.held())

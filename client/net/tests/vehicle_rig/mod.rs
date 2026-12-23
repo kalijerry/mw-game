@@ -16,7 +16,7 @@ use std::collections::BTreeMap;
 use std::sync::Arc;
 use std::time::{Duration, Instant};
 
-pub use trunk::{trunk_bytes, TRUNK};
+pub use trunk::{trunk_bytes, MILL, TRUNK};
 
 pub const FLOOR: i32 = 4;
 pub const CORE: BlockPos = BlockPos { x: 8, y: 7, z: 9 };
@@ -54,6 +54,7 @@ pub fn terrain(blocks: &Registry) -> BTreeMap<ChunkPos, Chunk> {
         }
     }
     put(TRUNK, id("base:chest"));
+    put(MILL, id("base:crusher"));
     put([0, 0, -2], id("base:vehicle_engine"));
     put(
         [0, 0, 0],
@@ -72,6 +73,8 @@ pub struct Client {
     pub ready: bool,
     /// 最近一次右键打开的箱子。
     pub opened: Option<BlockPos>,
+    /// 右键的机器，服务端已经答话。这里的服务端不带工厂，内容在服务端自己的测试里核对。
+    pub machine: Option<BlockPos>,
 }
 
 impl Client {
@@ -96,6 +99,7 @@ impl Client {
             bag: None,
             ready: false,
             opened: None,
+            machine: None,
         }
     }
 
@@ -121,9 +125,17 @@ impl Client {
                     ..
                 } => {
                     self.others = players;
-                    if let Some(p) = correction {
+                    if let Some(c) = correction {
                         self.corrected += 1;
-                        game.correct_position(p.feet, p.aboard.map(|a| (a.space, a.feet)));
+                        match c.pose.aboard {
+                            Some(a) => {
+                                game.correct_position(c.pose.feet, Some((a.space, a.feet)));
+                            }
+                            None => {
+                                let feet = game.replay_walk(c.pose.feet, &c.after);
+                                self.session.retrace(&feet);
+                            }
+                        }
                     }
                 }
                 SessionEvent::ChestContents { pos, data, .. } => {
@@ -131,6 +143,11 @@ impl Client {
                     let data = data.expect("箱子在");
                     game.install_remote_chest(at, &data).unwrap();
                 }
+                SessionEvent::MachineContents { pos, .. } => {
+                    let at = BlockPos::new(pos[0], pos[1], pos[2]);
+                    self.machine = Some(at);
+                }
+                SessionEvent::MachineQueryFailed { error, .. } => println!("机器打不开：{error}"),
                 SessionEvent::ChestQueryFailed { error, .. } => println!("打不开：{error}"),
                 SessionEvent::CommandErr { error, .. } => println!("被拒：{error}"),
                 _ => {}
@@ -151,6 +168,9 @@ impl Client {
         if let Some(at) = out.chest {
             self.opened = Some(at);
             self.session.query_chest([at.x, at.y, at.z]);
+        }
+        if let Some(at) = out.opened {
+            self.session.query_machine([at.x, at.y, at.z]);
         }
         self.ready = game.remote_ready();
         for cmd in game.remote_use_cmds() {
@@ -173,12 +193,14 @@ impl Client {
                 pitch: d.pitch,
             }),
             lift: None,
+            crouching: player.body.crouching,
         });
         self.session.set_pose(pose);
         self.session.ask_vehicles(game.vehicle_ask());
     }
 
     /// 手里拿上一件 `item`，和服务端背包里的一样。
+    #[allow(dead_code)]
     pub fn hold(&mut self, item: &str) {
         let (items, _) = default_items().unwrap();
         let stack = ItemStack::new(items.id(item).unwrap(), 1);
@@ -196,6 +218,7 @@ impl Client {
     }
 
     /// 这个客户端看到的载具上有几格方块。
+    #[allow(dead_code)]
     pub fn cells(&self) -> usize {
         let Some(&key) = self.game.vehicles().first() else {
             return 0;

@@ -82,7 +82,7 @@ impl Check {
             glow: 0.,
         }];
         let frame = Frame {
-            eye: Vec3::new(0.02 * t, 4., -4.),
+            eye: Vec3::new(0.02 * t, 4., -4.).into(),
             forward: Vec3::new(0., -0.15, 1.).normalize(),
             up: Vec3::Y,
             seconds: t / 60.,
@@ -140,7 +140,7 @@ impl Check {
 
 fn install(gpu: &mut Renderer) -> Result<(), String> {
     gpu.set_frame_generator(|device| Box::new(Extrapolator::new(device)))?;
-    gpu.generate_always();
+    gpu.set_generation_mode(mw_graphics::framegen::Mode::Always);
     Ok(())
 }
 

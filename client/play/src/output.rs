@@ -55,13 +55,34 @@ pub struct FrameOutput {
     pub bench: bool,
     /// 本帧放下方块的位置，给放置音效用。
     pub placed: Option<BlockPos>,
+    /// 本帧附着空间（载具、大环）里的方块挖掘、破坏或放置提示，给音效用。
+    pub space_mining: Option<crate::spaces::SpaceBlockCue>,
     /// 本帧推进后的只读环境快照（时间相位与天气参数）。
     pub environment: EnvironmentView,
     /// 本帧的插值生物渲染实例。
     pub actors: Vec<mw_scene::voxel::actors::ActorRenderInstance>,
+    /// 本帧统一表现事件（音效与粒子共用）。
+    pub fx_events: Vec<crate::fx_events::FxEvent>,
 }
 
 impl crate::game::VoxelGame {
+    /// 手持物的键（如 `base:stone`），空手为 `None`。
+    pub(crate) fn holding_key(
+        &self,
+        s: Option<&crate::survival::Survival<'_>>,
+        held: Option<mw_world::BlockId>,
+    ) -> Option<String> {
+        match s {
+            Some(s) => s
+                .inv
+                .held()
+                .map(|h| format!("base:{}", s.items.get(h.item).key)),
+            None => held
+                .and_then(|b| mw_world::BlockRegistry::def(self.registry(), b))
+                .map(|d| d.name.clone()),
+        }
+    }
+
     /// 手持物的名字，给准星旁的提示用：生存看手持格，创造看快捷栏的方块。
     pub(crate) fn holding_name(
         &self,

@@ -105,16 +105,20 @@ impl DirStore {
     pub(crate) fn new(dir: PathBuf, registry: &dyn BlockRegistry, mut meta: WorldMeta) -> Self {
         let remap = meta.names.remap_to(registry);
         let mut table: Vec<String> = meta.names.names().to_vec();
+        // 两千多种方块逐个线性找会要几毫秒，联机时每载入一块地形都要付一次。
+        let mut index: HashMap<String, u32> = HashMap::with_capacity(table.len());
+        for (at, name) in table.iter().enumerate() {
+            index.entry(name.clone()).or_insert(at as u32);
+        }
         let to_saved = (0..registry.len() as u32)
             .map(|i| {
                 let name = registry
                     .def(BlockId(i))
                     .map_or_else(String::new, |d| d.name.clone());
-                let at = table.iter().position(|n| *n == name).unwrap_or_else(|| {
-                    table.push(name);
-                    table.len() - 1
-                });
-                BlockId(at as u32)
+                BlockId(*index.entry(name).or_insert_with_key(|name| {
+                    table.push(name.clone());
+                    table.len() as u32 - 1
+                }))
             })
             .collect();
         meta.names = NameTable::from_names(table);
@@ -144,6 +148,7 @@ impl DirStore {
         self.problems.push(text);
     }
 
+    /// 当前内存中的世界元数据（打开时读入，[`Self::update_meta`] 会改写）。
     pub fn meta(&self) -> &WorldMeta {
         &self.meta
     }
@@ -153,6 +158,7 @@ impl DirStore {
         self.remap.missing()
     }
 
+    /// 内存中已解码的区域数，不是磁盘上的文件数。
     pub fn cached_regions(&self) -> usize {
         self.regions.len()
     }

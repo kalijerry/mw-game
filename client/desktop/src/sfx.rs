@@ -8,19 +8,18 @@ use mw_audio::{
     surface_of, Backend, Cue, Mixer, Sound, SoundTable, Stepper, Surface, Surroundings,
 };
 use mw_play::{FrameOutput, VoxelGame};
-use mw_player::MiningEvent;
 use mw_world::{BlockPos, BlockRegistry};
 
 mod backend;
+mod blast;
 mod horn;
+mod mining;
 mod surroundings;
+mod turbine;
 mod weather;
 
 use backend::AudioBackend;
 pub use backend::Silent;
-
-/// 挖掘中每隔多久响一下，秒。
-const DIG_EVERY: f32 = 0.28;
 
 pub struct Sfx {
     pub mixer: Mixer,
@@ -30,14 +29,13 @@ pub struct Sfx {
     last_pos: Option<Vec3>,
     was_ground: bool,
     was_liquid: bool,
+    swim_dist: f32,
     fall_speed: f32,
-    /// 上一帧的生命值；第一帧之前为空，免得一开局就当成受伤。
-    health: Option<u32>,
-    eating: f32,
-    dig_timer: f32,
-    dig_surface: Surface,
+    mining: mining::MiningSound,
     weather: weather::WeatherSound,
     horn: horn::HornSound,
+    turbine: turbine::TurbineSound,
+    blast: blast::BlastSound,
     /// 已经响过的敲钟次数。
     rung: u32,
 }
@@ -79,21 +77,9 @@ impl Sfx {
             (AudioBackend::Device(Box::new(speaker)), notice)
         };
         Self {
-            mixer: Mixer::new(table),
             backend,
             pending_notice,
-            stepper: Stepper::default(),
-            last_pos: None,
-            was_ground: true,
-            was_liquid: false,
-            fall_speed: 0.0,
-            health: None,
-            eating: 0.0,
-            dig_timer: 0.0,
-            dig_surface: Surface::Stone,
-            weather: weather::WeatherSound::default(),
-            horn: horn::HornSound::default(),
-            rung: 0,
+            ..Self::new(table, Box::new(Silent))
         }
     }
 
@@ -160,13 +146,13 @@ impl Sfx {
             last_pos: None,
             was_ground: true,
             was_liquid: false,
+            swim_dist: 0.0,
             fall_speed: 0.0,
-            health: None,
-            eating: 0.0,
-            dig_timer: 0.0,
-            dig_surface: Surface::Stone,
+            mining: mining::MiningSound::default(),
             weather: weather::WeatherSound::default(),
             horn: horn::HornSound::default(),
+            turbine: turbine::TurbineSound::default(),
+            blast: blast::BlastSound::default(),
             rung: 0,
         }
     }
@@ -194,11 +180,27 @@ impl Sfx {
             surroundings::around(eye, |p| game.block(p).map(|_| surface_at(game, p)));
         self.mixer.set_surroundings(around);
         // 雨雷是环境声，不分方位，不随位置衰减。
-        for cue in self.weather.update(&out.environment, dt) {
+        let here = crate::voxel_view::precipitation_near(game, at);
+        for cue in self.weather.update_at(&out.environment, here, dt) {
             self.emit(cue);
         }
         let near = || game.sounding_horn_near(eye, horn::RADIUS);
         if let Some(cue) = self.horn.update(dt, eye, near) {
+            self.emit(cue);
+        }
+        let booms: Vec<_> = out
+            .fx_events
+            .iter()
+            .filter_map(|e| match e {
+                mw_play::FxEvent::Boom { boom } => Some(*boom),
+                _ => None,
+            })
+            .collect();
+        for cue in self.blast.update(dt, eye, self.blast.seen, &booms) {
+            self.emit(cue);
+        }
+        let near = || game.turbine_near(eye, turbine::RADIUS);
+        if let Some(cue) = self.turbine.update(dt, eye, near) {
             self.emit(cue);
         }
         let (rung, bell) = game.bell_rung();
@@ -208,6 +210,7 @@ impl Sfx {
                 self.emit(Cue::new(Sound::Bell).at(bell));
             }
         }
+        let moved_3d = self.last_pos.map_or(0.0, |p| (at - p).length());
         let moved = self
             .last_pos
             .map_or(0.0, |p| (at.x - p.x).hypot(at.z - p.z));
@@ -242,53 +245,42 @@ impl Sfx {
             self.fall_speed = 0.0;
         }
         self.was_ground = body.on_ground;
-        if body.in_liquid && !self.was_liquid {
-            self.emit(Cue::new(Sound::Splash).at(eye));
+        if !body.in_liquid && self.was_liquid {
+            self.emit(Cue::new(Sound::SplashOut).at(eye));
+            self.swim_dist = 0.0;
+        }
+        if body.in_liquid && !body.flying {
+            self.swim_dist += moved_3d;
+            let stride = if body.sprinting { 1.4 } else { 2.0 };
+            if self.swim_dist >= stride {
+                self.swim_dist -= stride;
+                let vol = if body.sprinting { 0.85 } else { 0.65 };
+                self.emit(Cue::new(Sound::Swim).volume(vol).at(eye));
+            }
         }
         self.was_liquid = body.in_liquid;
-
-        self.dig_timer = (self.dig_timer - dt).max(0.0);
-        match out.mining {
-            MiningEvent::Progress { cell, .. } => {
-                let p = BlockPos::new(cell.x, cell.y, cell.z);
-                self.dig_surface = surface_at(game, p);
-                if self.dig_timer == 0.0 {
-                    self.dig_timer = DIG_EVERY;
-                    let c = [
-                        cell.x as f32 + 0.5,
-                        cell.y as f32 + 0.5,
-                        cell.z as f32 + 0.5,
-                    ];
-                    self.emit(Cue::new(Sound::Dig(self.dig_surface)).at(c));
+        self.mining.update(&out.fx_events, dt, &mut |cue| {
+            self.mixer.emit(cue, &mut self.backend);
+        });
+        for ev in &out.fx_events {
+            match ev {
+                mw_play::FxEvent::WaterEnter { at, .. } => {
+                    self.swim_dist = 0.0;
+                    self.emit(Cue::new(Sound::Splash).at(*at));
                 }
+                mw_play::FxEvent::EatFinish { .. } => self.emit(Cue::new(Sound::Eat)),
+                mw_play::FxEvent::Hurt { .. } => {
+                    let s = if out.vitals.air_ms == 0 && body.head_in_liquid && !body.head_in_lava {
+                        Sound::Drown
+                    } else {
+                        Sound::Hurt
+                    };
+                    self.emit(Cue::new(s));
+                }
+                mw_play::FxEvent::Death { .. } => self.emit(Cue::new(Sound::Death)),
+                _ => {}
             }
-            MiningEvent::Break(cell) => {
-                let c = [
-                    cell.x as f32 + 0.5,
-                    cell.y as f32 + 0.5,
-                    cell.z as f32 + 0.5,
-                ];
-                self.emit(Cue::new(Sound::Break(self.dig_surface)).at(c));
-            }
-            MiningEvent::Idle => {}
         }
-        if let Some(p) = out.placed {
-            let c = [p.x as f32 + 0.5, p.y as f32 + 0.5, p.z as f32 + 0.5];
-            self.emit(Cue::new(Sound::Place(surface_at(game, p))).at(c));
-        }
-
-        let v = out.vitals;
-        if out.died.is_some() {
-            self.emit(Cue::new(Sound::Death));
-        } else if self.health.is_some_and(|h| v.health < h) && !v.dead {
-            self.emit(Cue::new(Sound::Hurt));
-        }
-        self.health = Some(v.health);
-        let eating = game.hunger_view().eating;
-        if self.eating > 0.9 && eating == 0.0 {
-            self.emit(Cue::new(Sound::Eat));
-        }
-        self.eating = eating;
     }
 }
 

@@ -52,6 +52,7 @@ pub(crate) struct ActorsState {
     pending_deltas: Vec<ActorDelta>,
     capture_deltas: bool,
     last_deltas: Vec<ActorDelta>,
+    pub(crate) motions: crate::combat_motion::Motions,
 }
 
 /// 读本维度的三个旧域，缺的域交给解码当作没存过。
@@ -104,6 +105,7 @@ impl ActorsState {
             pending_deltas: Vec::new(),
             capture_deltas: false,
             last_deltas: Vec::new(),
+            motions: Default::default(),
         })
     }
 
@@ -156,6 +158,18 @@ impl ActorsState {
 
     pub(crate) fn remove_actor(&mut self, id: u64) -> Option<ActorRecord> {
         let rec = self.record(id)?;
+        self.apply(Op::Despawn { id }).ok()?;
+        Some(rec)
+    }
+
+    pub(crate) fn kill_actor(&mut self, id: u64) -> Option<ActorRecord> {
+        let rec = self.record(id)?;
+        let kind_name = self.kind_name(rec.kind).map(str::to_owned);
+        let spec = self.spec(rec.kind);
+        if let (Some(kind_name), Some(spec)) = (kind_name, spec) {
+            let seen = crate::combat_motion::death::render_instance(&rec, kind_name, &spec);
+            self.motions.mark_dying(id, seen, std::time::Instant::now());
+        }
         self.apply(Op::Despawn { id }).ok()?;
         Some(rec)
     }

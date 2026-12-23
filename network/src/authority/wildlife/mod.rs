@@ -3,16 +3,20 @@ mod admin;
 mod blast;
 mod client;
 mod crew;
+mod deaths;
 mod domain;
+mod fall;
 mod feet;
 #[cfg(feature = "combat")]
 mod hostile;
+mod hurt;
 mod kinds;
 mod limits;
 pub use limits::WildlifeLimits;
 mod pasture;
 mod physics;
 mod physics_view;
+pub(super) use physics_view::PhysicsBlocks;
 mod service;
 mod streams;
 #[cfg(test)]
@@ -31,13 +35,10 @@ mod wire;
 
 use super::AuthorityGrants;
 use anyhow::{anyhow, ensure, Context, Result};
-use domain::{deltas, run_actors, run_env};
+use domain::{deltas, read_actor_group, run_actors, run_env};
 use mw_mod_actors::{decode_group, encode_group, ActorsRead, ActorsState, Op as ActorOp};
 use mw_mod_environment::{EnvironmentState, Op as EnvOp};
-use mw_runtime::{
-    actors_save::{ACTORS_DOMAIN, ACTOR_CLOCK_DOMAIN, ACTOR_NAMES_DOMAIN},
-    ActorDelta, ActorSpec, Residency, StateStore,
-};
+use mw_runtime::{ActorDelta, ActorSpec, Residency, StateStore};
 use mw_save::ENVIRONMENT_DOMAIN;
 use mw_wire::EnvironmentSync;
 use mw_world::{
@@ -73,22 +74,13 @@ pub(super) struct Wildlife {
     physics: physics::PhysicsHost,
     blast: blast::BlastHost,
     crews: crew::CrewHost,
-    /// 正在乘载具的玩家与载具编号。只在内存里，重启后都算下了船。
+    /// 正在乘载具的玩家与载具编号；只在内存里，重启后都算下了船。
     riders: std::collections::BTreeMap<u64, u64>,
+    /// 各活跃生物的受伤序号，任何伤害源均递增，销毁时清理。
+    hurt_seqs: std::collections::BTreeMap<u64, u16>,
+    /// 近期击杀记录，经 `MWE1/D` 区分死亡与卸载。
+    deaths: deaths::RecentDeaths,
     pub(super) village: village::Village,
-}
-
-/// 读本世界的三个旧生物域，缺的域交给解码当作没存过。
-fn read_actor_group(
-    store: &mut dyn StateStore,
-) -> Result<std::collections::BTreeMap<&'static str, Vec<u8>>> {
-    let mut out = std::collections::BTreeMap::new();
-    for name in [ACTORS_DOMAIN, ACTOR_NAMES_DOMAIN, ACTOR_CLOCK_DOMAIN] {
-        if let Some(bytes) = store.read_state(name)? {
-            out.insert(name, bytes);
-        }
-    }
-    Ok(out)
 }
 
 impl Wildlife {
@@ -152,12 +144,12 @@ impl Wildlife {
         }
         let table = actors.names().names().to_vec();
         let mut streams = Streams::new(limits, table)?;
-        let initial = actors
+        let initial: Vec<_> = actors
             .book()
             .active()
             .copied()
             .map(ActorDelta::Spawned)
-            .collect::<Vec<_>>();
+            .collect();
         streams.publish(actors.book(), &initial);
         let mut host = Self {
             actors,
@@ -172,6 +164,8 @@ impl Wildlife {
             blast: blast::BlastHost::open(store, now)?,
             crews: crew::CrewHost::open(store)?,
             riders: Default::default(),
+            hurt_seqs: Default::default(),
+            deaths: Default::default(),
             village: village::Village::open(store)?,
         };
         for &pos in positions {
@@ -288,6 +282,14 @@ impl Wildlife {
         }
         if query.body == b"V" {
             return Ok(self.village.seen_by(player.0).encode());
+        }
+        if query.body == b"H" {
+            return self.encode_hurt_seqs(player, grants);
+        }
+        if query.body == b"D" {
+            return Ok(self.deaths.encode_visible(|pos| {
+                self.loaded.contains(&pos) && grants.subscription(player, pos).is_some()
+            }));
         }
         self.streams.reply(player, &query.body, |pos| {
             grants

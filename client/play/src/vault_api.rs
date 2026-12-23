@@ -32,6 +32,12 @@ impl VoxelGame {
         vault.entries_with(term, view, &name, &extra)
     }
 
+    /// 终端所在网络里物品盘的占用。库网未启用时全为 0。
+    pub fn vault_disk_use(&mut self, term: BlockPos) -> mw_vault_host::DiskUse {
+        let vault = self.dim.simulation.state().vault.as_ref();
+        vault.map_or_else(Default::default, |v| v.disk_use(term))
+    }
+
     /// 挨着储罐的导出口换下一种要送的液体，含义同 `VaultNet::cycle_port_fluid`。
     pub fn cycle_port_fluid(&mut self, port: BlockPos) -> Option<Option<u32>> {
         let p = self.dim.simulation.edit(mw_mod_vault::VAULT_ID)?;
@@ -52,6 +58,11 @@ impl VoxelGame {
         let p = self.dim.simulation.edit(mw_mod_vault::VAULT_ID)?;
         let items = p.base.items.clone();
         let vault = p.vault.as_mut()?;
+        // 经随身终端打开的窗口，没电就不能动货。
+        let remote = vault.pocket_is_remote(term);
+        if remote && !vault.pocket_spend(0) {
+            return Some(Ok(0));
+        }
         let disks = vault.put(term, medium, key, n)?;
         let stored = *disks.as_ref().unwrap_or(&0);
         if medium != Medium::Item || stored >= n {
@@ -84,6 +95,9 @@ impl VoxelGame {
         let p = self.dim.simulation.edit(mw_mod_vault::VAULT_ID)?;
         let items = p.base.items.clone();
         let vault = p.vault.as_mut()?;
+        if vault.pocket_is_remote(term) && !vault.pocket_spend(0) {
+            return Some(Ok(0));
+        }
         let disks = vault.take(term, medium, key, n, limit)?;
         let got = *disks.as_ref().unwrap_or(&0);
         let want = n.min(limit);

@@ -14,7 +14,7 @@ const HULL_TOP: f32 = (CHUNK - SKIN_LAYERS) as f32;
 /// 弯好的面，按空间里的区块分开。
 pub(crate) fn bend(shape: &RingShape, flat: &ChunkMesh) -> BTreeMap<[i32; 3], Faces> {
     let mut out: BTreeMap<[i32; 3], Faces> = BTreeMap::new();
-    let origin = Vec3::from(flat.origin()).as_dvec3();
+    let origin = DVec3::from_array(flat.origin());
     for (which, part) in [&flat.opaque, &flat.translucent].into_iter().enumerate() {
         // 正反两面都画的面片会连着出现两次，用同样四个顶点；渲染器认这个，要照样留着。
         let mut last = None;
@@ -41,6 +41,42 @@ pub(crate) fn bend(shape: &RingShape, flat: &ChunkMesh) -> BTreeMap<[i32; 3], Fa
             }
             let base = faces.vertices.len() as u32 - 4;
             faces.indices.extend(quad.iter().map(|i| base + i - first));
+        }
+    }
+    out
+}
+
+/// 弯之前把大面切成多长，沿环、绕截面，格。截面的圆角半径只有 6 格，要切得细一些。
+const PIECE: [f32; 3] = [8., 16., 4.];
+
+/// 把合并出来的大矩形切小。只认四角依次相连的矩形。
+pub(crate) fn split(part: &MeshPart) -> MeshPart {
+    let mut out = MeshPart::default();
+    for quad in part.indices.chunks_exact(6) {
+        let first = quad.iter().copied().min().unwrap_or(0);
+        let c = &part.vertices[first as usize..first as usize + 4];
+        let p = [0, 1, 2, 3].map(|i| Vec3::from(c[i].pos));
+        let pieces = |edge: Vec3| {
+            let n = (edge.abs() / Vec3::from(PIECE)).max_element();
+            (n.ceil() as u32).max(1)
+        };
+        let (across, down) = (pieces(p[1] - p[0]), pieces(p[3] - p[0]));
+        for i in 0..across * down {
+            let base = out.vertices.len() as u32;
+            for corner in [[0, 0], [1, 0], [1, 1], [0, 1]] {
+                let a = (i % across + corner[0]) as f32 / across as f32;
+                let b = (i / across + corner[1]) as f32 / down as f32;
+                let mix = |v: [f32; 4]| {
+                    (v[0] * (1. - a) + v[1] * a) * (1. - b) + (v[3] * (1. - a) + v[2] * a) * b
+                };
+                out.vertices.push(ChunkVertex {
+                    pos: std::array::from_fn(|k| mix([0, 1, 2, 3].map(|j| p[j][k]))),
+                    u: mix([0, 1, 2, 3].map(|j| f32::from(c[j].u))) as u8,
+                    v: mix([0, 1, 2, 3].map(|j| f32::from(c[j].v))) as u8,
+                    ..c[0]
+                });
+            }
+            out.indices.extend(quad.iter().map(|k| base + k - first));
         }
     }
     out

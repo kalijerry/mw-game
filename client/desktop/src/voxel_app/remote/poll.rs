@@ -1,6 +1,7 @@
 //! 逐帧收取联机事件，分派给场景、背包、窗口和提示。
 
 use super::{Play, LOADED_SYNC_INTERVAL};
+use crate::voxel_app::players::correct;
 use mw_net::{CommandFailure, SessionEvent, SessionState};
 use mw_play::Tell;
 use mw_ui::i18n::{tr, tr_args};
@@ -31,11 +32,12 @@ impl Play {
                     revision,
                     chunk,
                     drops,
-                    beams,
+                    spectacles,
                 } => {
-                    self.game.set_remote_beams(pos, beams);
+                    self.game.set_remote_spectacles(pos, spectacles);
                     self.install_scene(pos, revision, chunk, drops)
                 }
+                SessionEvent::ActorDeaths(deaths) => self.game.note_remote_deaths(&deaths),
                 SessionEvent::Wildlife(view) => self.install_wildlife(view),
                 SessionEvent::ChunkRevoked { pos } => self.game.revoke_remote_scene(pos),
                 SessionEvent::DimensionChanged { scope } => {
@@ -47,10 +49,14 @@ impl Play {
                     correction,
                     players,
                     received,
+                    ..
                 } => {
-                    self.peers
-                        .apply(&mut self.game, correction, players, received);
+                    if let (Some(c), Some(session)) = (&correction, &self.net) {
+                        correct(&mut self.game, session, c);
+                    }
+                    self.peers.apply(&self.game, players, received);
                 }
+                SessionEvent::Held(list) => self.peers.hold(list),
                 SessionEvent::Vehicles(frame) => self.install_vehicles(&frame),
                 #[cfg(feature = "factory")]
                 SessionEvent::Motions(told) => self.game.tell_motions(&told),

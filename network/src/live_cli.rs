@@ -1,6 +1,7 @@
 //! 无界面实时权威服务端（`live`）与无图形测试客户端（`place`）命令行入口。
 
-use crate::{diag, USAGE};
+use crate::shutdown_signal::wait_shutdown;
+use crate::{diag, host_cli::Access, portmap_cli, USAGE};
 use anyhow::{bail, ensure, Context, Result};
 use mw_network::{
     authority::{AuthorityCommand, AuthorityConfig, AuthorityGrants, AuthorityService, LiveClient},
@@ -36,48 +37,12 @@ pub(super) fn extract_stop_file(options: &[String]) -> Result<(Option<PathBuf>, 
     Ok((stop_file, rest))
 }
 
-/// 等待跨平台优雅停机信号：Ctrl+C、Unix `SIGTERM` 或 `--stop-file` 出现。
-pub(super) async fn wait_shutdown(stop_file: Option<&Path>) -> Result<&'static str> {
-    let poll_stop = async move {
-        match stop_file {
-            Some(path) => {
-                let mut interval = tokio::time::interval(Duration::from_millis(50));
-                loop {
-                    interval.tick().await;
-                    if matches!(path.try_exists(), Ok(true)) {
-                        break;
-                    }
-                }
-            }
-            None => std::future::pending::<()>().await,
-        }
-    };
-    #[cfg(unix)]
-    {
-        let mut sigterm = tokio::signal::unix::signal(tokio::signal::unix::SignalKind::terminate())
-            .context("register SIGTERM handler")?;
-        tokio::select! {
-            res = tokio::signal::ctrl_c() => {
-                res?;
-                Ok("ctrl_c")
-            }
-            _ = sigterm.recv() => Ok("sigterm"),
-            _ = poll_stop => Ok("stop_file"),
-        }
-    }
-    #[cfg(not(unix))]
-    {
-        tokio::select! {
-            res = tokio::signal::ctrl_c() => {
-                res?;
-                Ok("ctrl_c")
-            }
-            _ = poll_stop => Ok("stop_file"),
-        }
-    }
-}
-
-pub(super) async fn serve_live(addr: SocketAddr, mode: Mode, options: &[String]) -> Result<()> {
+pub(super) async fn serve_live(
+    addr: SocketAddr,
+    mode: Mode,
+    options: &[String],
+    open: Option<Access<'_>>,
+) -> Result<()> {
     let diag = diag::init();
     let (limits, options) = Limits::take_flags(options).map_err(anyhow::Error::msg)?;
     let (stop_file, stripped) = extract_stop_file(&options)?;
@@ -133,9 +98,12 @@ pub(super) async fn serve_live(addr: SocketAddr, mode: Mode, options: &[String])
     } else {
         None
     };
-    let (id_opts, world_dir, access_file) = match rest {
-        [opts @ .., world, dir, access, file] if world == "--world" && access == "--access" => {
-            (opts, Path::new(dir), Path::new(file))
+    let (id_opts, world_dir, access) = match rest {
+        [opts @ .., world, dir, flag, file] if world == "--world" && flag == "--access" => {
+            (opts, Path::new(dir), Access::File(Path::new(file)))
+        }
+        [opts @ .., world, dir] if world == "--world" && open.is_some() => {
+            (opts, Path::new(dir), open.context(USAGE)?)
         }
         _ => bail!("{USAGE}"),
     };
@@ -146,7 +114,15 @@ pub(super) async fn serve_live(addr: SocketAddr, mode: Mode, options: &[String])
         }
         _ => bail!("{USAGE}"),
     };
-    let (revision, grants) = AuthorityGrants::from_access_file(access_file)?;
+    // 账号开服时打印进服地址；`Some(true)` 另请路由器开端口。
+    let announce = match &access {
+        Access::Accounts(open) => Some(open.portmap()),
+        Access::File(_) => None,
+    };
+    let (revision, grants) = match access {
+        Access::File(file) => AuthorityGrants::from_access_file(file)?,
+        Access::Accounts(open) => (1, open.grants(world_dir)?),
+    };
     let mut cfg = AuthorityConfig::from_saved(world_dir, grants);
     cfg.initial_revision = revision;
     cfg.publish = publish;
@@ -184,7 +160,13 @@ pub(super) async fn serve_live(addr: SocketAddr, mode: Mode, options: &[String])
         "READY {local} {mode:?} SPKI-SHA256 {pin} THREADS {}/{}/{}",
         b.sim, b.chunks, b.reserved
     );
+    if let Some(automatic) = announce {
+        portmap_cli::announce(local.port(), automatic);
+    }
     std::io::stdout().flush()?;
+    let forward = (announce == Some(true))
+        .then(|| portmap_cli::Forward::start(local.port()))
+        .flatten();
     let run_res = {
         let mut run = std::pin::pin!(server.run());
         tokio::select! {
@@ -224,6 +206,10 @@ pub(super) async fn serve_live(addr: SocketAddr, mode: Mode, options: &[String])
     }
     authority.save_at_boundary(world_dir)?;
     diag::log_info(&diag, "live boundary save completed");
+    // 存档写完再撤映射：关窗口时系统给的时间有限，先保数据。
+    if let Some(forward) = forward {
+        forward.stop();
+    }
     run_res
 }
 

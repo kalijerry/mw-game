@@ -18,22 +18,31 @@ husbandry = ["dep:mw-mod-husbandry"]
 combat = ["dep:mw-mod-combat", "mw-packs/economy"]
 
 [dependencies]
+mw-behavior = { path = "../crates/mw-behavior" }
 mw-camera = { path = "../crates/mw-camera" }
+mw-core = { path = "../crates/mw-core" }
 mw-factory-host = { path = "../crates/mw-factory-host" }
 mw-vault-host = { path = "../crates/mw-vault-host" }
 mw-rehearsal = { path = "../crates/mw-rehearsal" }
 mw-mod-factory = { path = "../crates/mw-mod-factory" }
 mw-mod-logistics = { path = "../crates/mw-mod-logistics" }
 mw-pack-host = { path = "../apps/mw-pack-host" }
-mw-packs = { path = "../crates/mw-packs", features = ["farm", "husbandry", "combat", "factory", "vault", "endgame", "magic", "blocks", "culture", "research", "waypoints", "area"] }
+mw-packs = { path = "../crates/mw-packs", features = ["farm", "husbandry", "combat", "factory", "vault", "endgame", "magic", "blocks", "culture", "research", "waypoints", "area", "claims"] }
 mw-mod-farm = { path = "../crates/mw-mod-farm", optional = true }
 mw-mod-husbandry = { path = "../crates/mw-mod-husbandry", optional = true }
 mw-mod-combat = { path = "../crates/mw-mod-combat", optional = true }
 mw-mod-economy = { path = "../crates/mw-mod-economy" }
+mw-mod-claims = { path = "../crates/mw-mod-claims" }
 mw-mod-waypoints = { path = "../crates/mw-mod-waypoints" }
 mw-village = { path = "../crates/mw-village" }
+mw-voyage = { path = "../crates/mw-voyage" }
 anyhow = "1"
+miniz_oxide = "0.8"
+mw-accounts = { path = "../crates/mw-accounts" }
+mw-portmap = { path = "../crates/mw-portmap" }
 quinn = { version = "0.11.12", default-features = false, features = ["runtime-tokio", "rustls-aws-lc-rs"] }
+# 拥塞控制接口要用到它的往返时延类型，quinn 没有转出。版本随 quinn。
+quinn-proto = { version = "0.11.19", default-features = false }
 rcgen = { version = "0.14.7", default-features = false, features = ["aws_lc_rs", "pem"] }
 aws-lc-rs = "1"
 rustls = { version = "0.23.49", default-features = false, features = ["aws_lc_rs", "std"] }
@@ -74,6 +83,7 @@ mw-player-store = { path = "../crates/mw-player-store" }
 mw-fleet = { path = "../crates/mw-fleet" }
 mw-vehicle-plan = { path = "../crates/mw-vehicle-plan" }
 mw-motion = { path = "../crates/mw-motion" }
+mw-physics = { path = "../crates/mw-physics" }
 mw-forge-ring = { path = "../crates/mw-forge-ring" }
 mw-ring = { path = "../crates/mw-ring" }
 mw-space = { path = "../crates/mw-space" }
@@ -85,5 +95,10 @@ mw-construct = { path = "../crates/mw-construct" }
 mw-crew = { path = "../crates/mw-crew" }
 mw-circuit = { path = "../crates/mw-circuit" }
 mw-sandbox = { path = "../crates/mw-sandbox" }
+mw-sculpt = { path = "../crates/mw-sculpt" }
 mw-telemetry = { path = "../crates/mw-telemetry" }
 mw-crashdump = { path = "../crates/mw-crashdump" }
+
+[dev-dependencies]
+glam = "0.29"
+mw-player = { path = "../crates/mw-player" }

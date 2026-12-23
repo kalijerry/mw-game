@@ -1,7 +1,15 @@
 //! 移动提议与可见玩家全量帧。身份仅由服务端从票据解析，移动帧不携带姓名或玩家号。
+mod motion;
+mod snapshot;
+
+pub use motion::{
+    valid_dim_id, FrameStamp, MotionMode, MotionState, MoveMeta, MAX_DIM_LEN, MAX_REL_SPEED,
+    MOTION_EXT_TAG, MOTION_META_FORMAT,
+};
+
 use crate::{
     codec::{bytes, put, Input},
-    open, try_seal, Kind, WireError,
+    held, open, try_seal, HeldList, Kind, WireError,
     WireError::BadRun,
     WIRE_VERSION,
 };
@@ -38,6 +46,8 @@ pub struct PlayerPose {
     pub aboard: Option<Aboard>,
     /// 刚用升降台跨层时的方向：跳跃上行、潜行下行。服务端只用来核对本次移动，不转发。
     pub lift: Option<LiftDir>,
+    /// 是否处于潜行状态。服务端据此按 1.5 格体高核对碰撞。
+    pub crouching: bool,
 }
 
 /// 升降台跨层的方向。
@@ -76,12 +86,16 @@ pub struct VisiblePlayer {
 pub struct Presence {
     /// 当前租约。
     pub lease: u64,
-    /// 已处理的输入序号。
+    /// 已处理的输入序号。报路径时是最后采纳的那一步。
     pub sequence: u64,
+    /// 第几次校正。变了表示位置被服务端改过，客户端要从 `pose` 重新走。
+    pub turn: u32,
     /// 请求者自己的权威位姿，用于纠正越界移动。
     pub pose: PlayerPose,
     /// 该请求者可见的其他玩家。
     pub players: Vec<VisiblePlayer>,
+    /// 他们手里拿着什么；没变化时为空。
+    pub held: Option<HeldList>,
 }
 
 /// 允许短的可打印姓名，拒绝空白、控制字符和双向文本覆盖。
@@ -118,7 +132,7 @@ impl Stance {
         Ok(())
     }
 
-    fn read(input: &mut Input<'_>) -> Result<Self, WireError> {
+    pub(super) fn read(input: &mut Input<'_>) -> Result<Self, WireError> {
         let mut f = || -> Result<f32, WireError> {
             Ok(f32::from_le_bytes(input.take(4)?.try_into().unwrap()))
         };
@@ -127,15 +141,16 @@ impl Stance {
 }
 
 impl PlayerPose {
-    fn write(self, out: &mut Vec<u8>) -> Result<(), WireError> {
+    pub(crate) fn write(self, out: &mut Vec<u8>) -> Result<(), WireError> {
         Stance(self.feet, self.yaw, self.pitch).write(out)?;
-        // 低位是“在结构上”，其余两位是升降台方向。
+        // 位 0 是“在结构上”，位 1..=2 是升降台方向，位 3 是潜行状态；其余高位必须为零。
         let lift = match self.lift {
             None => 0,
             Some(LiftDir::Up) => 1,
             Some(LiftDir::Down) => 2,
         };
-        out.push(u8::from(self.aboard.is_some()) | (lift << 1));
+        let tag = u8::from(self.aboard.is_some()) | (lift << 1) | (u8::from(self.crouching) << 3);
+        out.push(tag);
         if let Some(a) = self.aboard {
             put(out, u64::from(a.space));
             Stance(a.feet, a.yaw, a.pitch).write(out)?;
@@ -143,15 +158,19 @@ impl PlayerPose {
         Ok(())
     }
 
-    fn read(input: &mut Input<'_>) -> Result<Self, WireError> {
+    pub(crate) fn read(input: &mut Input<'_>) -> Result<Self, WireError> {
         let Stance(feet, yaw, pitch) = Stance::read(input)?;
         let tag = input.byte()?;
-        let lift = match tag >> 1 {
+        if (tag >> 4) != 0 {
+            return Err(BadRun);
+        }
+        let lift = match (tag >> 1) & 0x03 {
             0 => None,
             1 => Some(LiftDir::Up),
             2 => Some(LiftDir::Down),
             _ => return Err(BadRun),
         };
+        let crouching = (tag & 0x08) != 0;
         let aboard = match tag & 1 {
             0 => None,
             1 => {
@@ -172,11 +191,12 @@ impl PlayerPose {
             pitch,
             aboard,
             lift,
+            crouching,
         })
     }
 }
 
-fn payload(frame: &[u8], expected: Kind) -> Result<Input<'_>, WireError> {
+pub(super) fn payload(frame: &[u8], expected: Kind) -> Result<Input<'_>, WireError> {
     let (_, kind, body) = open(frame)?;
     if kind != expected {
         return Err(WireError::BadKind(kind.tag()));
@@ -185,7 +205,7 @@ fn payload(frame: &[u8], expected: Kind) -> Result<Input<'_>, WireError> {
 }
 
 impl PlayerMove {
-    fn check(self) -> Result<Self, WireError> {
+    pub(super) fn check(self) -> Result<Self, WireError> {
         if self == Self::default() || (self.lease != 0 && self.sequence != 0) {
             Ok(self)
         } else {
@@ -193,8 +213,7 @@ impl PlayerMove {
         }
     }
 
-    /// 编码一帧入场、移动或离开请求。
-    pub fn seal(self) -> Result<Vec<u8>, WireError> {
+    pub(super) fn encode_body(self) -> Result<Vec<u8>, WireError> {
         self.check()?;
         let mut out = Vec::new();
         put(&mut out, self.lease);
@@ -203,84 +222,19 @@ impl PlayerMove {
         if let Some(pose) = self.pose {
             pose.write(&mut out)?;
         }
-        try_seal(WIRE_VERSION, Kind::PlayerMove, &out)
+        Ok(out)
+    }
+
+    /// 编码一帧入场、移动或离开请求。
+    pub fn seal(self) -> Result<Vec<u8>, WireError> {
+        try_seal(WIRE_VERSION, Kind::PlayerMove, &self.encode_body()?)
     }
 
     /// 解码完整移动帧，拒绝非有限坐标、无效租约与多余字节。
     pub fn open(frame: &[u8]) -> Result<Self, WireError> {
         let mut input = payload(frame, Kind::PlayerMove)?;
-        let lease = input.num()?;
-        let sequence = input.num()?;
-        let pose = match input.byte()? {
-            0 => None,
-            1 => Some(PlayerPose::read(&mut input)?),
-            _ => return Err(BadRun),
-        };
+        let mv = Self::read_body(&mut input)?;
         input.end()?;
-        Self {
-            lease,
-            sequence,
-            pose,
-        }
-        .check()
-    }
-}
-
-impl Presence {
-    /// 编码可见玩家快照，拒绝重复编号。
-    pub fn seal(&self) -> Result<Vec<u8>, WireError> {
-        if self.lease == 0 || self.players.len() > MAX_VISIBLE_PLAYERS {
-            return Err(BadRun);
-        }
-        let mut out = Vec::new();
-        put(&mut out, self.lease);
-        put(&mut out, self.sequence);
-        self.pose.write(&mut out)?;
-        put(&mut out, self.players.len() as u64);
-        let mut previous = 0;
-        for player in &self.players {
-            if player.id <= previous || !valid_player_name(&player.name) {
-                return Err(BadRun);
-            }
-            previous = player.id;
-            put(&mut out, player.id);
-            bytes(&mut out, player.name.as_bytes());
-            player.pose.write(&mut out)?;
-        }
-        try_seal(WIRE_VERSION, Kind::Presence, &out)
-    }
-
-    /// 全帧验证通过后才可用作替换基线。
-    pub fn open(frame: &[u8]) -> Result<Self, WireError> {
-        let mut input = payload(frame, Kind::Presence)?;
-        let lease = input.next_rev(0)?;
-        let sequence = input.num()?;
-        let pose = PlayerPose::read(&mut input)?;
-        let count = input.small()? as usize;
-        if count > MAX_VISIBLE_PLAYERS {
-            return Err(BadRun);
-        }
-        let mut players = Vec::with_capacity(count);
-        let mut previous = 0;
-        for _ in 0..count {
-            let id = input.next_rev(previous)?;
-            previous = id;
-            let name = std::str::from_utf8(input.bytes()?).map_err(|_| BadRun)?;
-            if !valid_player_name(name) {
-                return Err(BadRun);
-            }
-            players.push(VisiblePlayer {
-                id,
-                name: name.to_owned(),
-                pose: PlayerPose::read(&mut input)?,
-            });
-        }
-        input.end()?;
-        Ok(Self {
-            lease,
-            sequence,
-            pose,
-            players,
-        })
+        Ok(mv)
     }
 }

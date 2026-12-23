@@ -5,10 +5,11 @@ mod windows;
 use crate::game::{FrameOutput, VoxelGame};
 use crate::game_interact::StepFrameEnv;
 use crate::production::Frame;
-use crate::survival::{Hand, Survival};
+use crate::survival::{Hand, Mode, Survival};
 use glam::IVec3;
 use mw_player::FrameInput;
 use mw_world::BlockPos;
+use mw_world::BlockRegistry as _;
 use std::time::Duration;
 use windows::Click;
 
@@ -60,16 +61,47 @@ impl VoxelGame {
         #[cfg(feature = "factory")]
         let pouch = crate::frequency::use_pouch(&mut input, survival.as_deref());
         input.holds_block = held.is_some();
+        input.block_passable = held.is_some_and(|b| !self.registry.is_solid(b));
         self.times.lap("input");
-        self.tick_hunger(&mut input, survival.as_deref_mut(), player_ms);
+        self.tick_hunger(&mut input, survival.as_deref_mut(), player_ms, &mut notices);
         crate::creative::prepare(&mut input, survival.as_deref());
         self.times.lap("hunger");
         self.wear_effects(survival.as_deref());
         let own = survival.as_deref_mut();
+        let pos_before = self.player.body.pos;
+        self.settle_forces(time.from, time.to);
         let mut out = self.walk(&input, dt, time.to, (held, hand), own, &mut notices);
         self.aim_at_home(&mut out);
         self.times.lap("player");
-        let died = self.tick_life(&out.report, survival.as_deref_mut(), player_ms);
+        let activity = if survival
+            .as_deref()
+            .is_some_and(|s| s.mode == Mode::Survival)
+            && !self.player.body.flying
+            && !self.teleporting()
+        {
+            let delta = self.player.body.pos - pos_before;
+            let horiz = delta.x.hypot(delta.z);
+            let mut act = mw_mod_diet::Activity::default();
+            if horiz.is_finite() && horiz <= 4.0 {
+                let mm = (horiz * 1000.0).round() as u32;
+                if self.player.body.in_liquid {
+                    act.swim_mm = mm;
+                } else if self.player.body.sprinting {
+                    act.sprint_mm = mm;
+                }
+            }
+            if out.report.jumped {
+                if self.player.body.sprinting {
+                    act.sprint_jumps = 1;
+                } else {
+                    act.jumps = 1;
+                }
+            }
+            act
+        } else {
+            mw_mod_diet::Activity::default()
+        };
+        let died = self.tick_life(&out.report, survival.as_deref_mut(), player_ms, activity);
         self.times.lap("life");
 
         self.attack_cooldown_ms = self.attack_cooldown_ms.saturating_sub(dt_ms);
@@ -80,6 +112,7 @@ impl VoxelGame {
             env: &env_view,
             player_pos,
             player_eye,
+            player_sprinting: self.player.body.sprinting,
             drops: &mut pack_drops,
             notices: &mut notices,
             pending_damage: &mut pending_damage,
@@ -87,7 +120,15 @@ impl VoxelGame {
         let (actor_attacked, used_actor) =
             self.route_actor_interactions(&input, &out, survival.as_deref_mut(), &mut fx);
         let mut requests = Vec::new();
+        let used_actor = used_actor || self.step_sculpt_tool(&input, &mut out, fx.notices);
         let used = (input.use_pressed, used_actor);
+        let pre_break = match out.mining {
+            mw_player::MiningEvent::Break(cell) => {
+                let p = pos(cell);
+                self.block(p).map(|b| (p, b))
+            }
+            _ => None,
+        };
         self.handle_mining_event(
             self.tool_mining(out.mining, used, out.target, survival.as_deref()),
             &input,
@@ -135,6 +176,7 @@ impl VoxelGame {
         self.dim.actors.on_world_events(&events);
         self.dim.spaces.on_world_events(&events);
         self.dim.actors.step_frame(time);
+        self.drop_actors(time);
         self.step_circuit(&events, time.to);
         crate::casting::on_events(&mut self.dim.casting, &self.registry, &events);
         self.note_rigs(&events);
@@ -153,6 +195,7 @@ impl VoxelGame {
             player: &self.player,
             bindings: &self.bindings,
             physics: &mut self.dim.physics,
+            phys_registry: &self.physics,
             survival: survival.as_deref_mut().map(Survival::borrow_frame),
             events: &device_events,
             terrain_events: &events,
@@ -176,6 +219,7 @@ impl VoxelGame {
         };
         self.dim.simulation.advance(elapsed, &mut scene);
         let (drops, results) = (scene.drops, scene.results);
+        self.step_active_space_drops(time.from, time.to);
         #[cfg(feature = "factory")]
         self.pump_site_writes();
         #[cfg(feature = "factory")]
@@ -192,6 +236,18 @@ impl VoxelGame {
         self.times.lap("save");
         notices.extend(windows.notes);
         let name = self.holding_name(survival.as_deref(), held);
+        self.in_hand = self.holding_key(survival.as_deref(), held);
+        let space_mining = self.dim.spaces.take_block_cue();
+        let fx_events = self.collect_fx_events(crate::fx_events::FxInputs {
+            mining: out.mining,
+            pre_break,
+            placed,
+            space_cue: space_mining,
+            entered_liquid: out.report.entered_liquid,
+            left_liquid: out.report.left_liquid,
+            died: died.is_some(),
+            camera: &out.camera,
+        });
         let mut frame = FrameOutput {
             camera: out.camera,
             meshes: update.meshes,
@@ -218,9 +274,11 @@ impl VoxelGame {
             autosave_due,
             save_notices,
             placed,
+            space_mining,
             bench: windows.bench,
             environment: self.environment_view(),
             actors: self.dim.actors.instances(1.0),
+            fx_events,
         };
         self.show_opened(&mut frame);
         (frame, windows.used)

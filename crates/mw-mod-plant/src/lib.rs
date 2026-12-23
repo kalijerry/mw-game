@@ -14,12 +14,14 @@ mod crew;
 mod factory;
 mod hall;
 mod haul;
+mod rank;
 mod running;
 mod save;
 mod shelter;
 mod site;
 mod stall;
 mod survey;
+mod switch;
 mod view;
 
 pub use catalog::{Catalog, DeviceSpec, Part};
@@ -28,8 +30,9 @@ pub use factory::PlantFactory;
 pub use haul::Trip;
 pub use mw_plant_hall::{Capability, Missing};
 pub use mw_plant_line::Res;
+pub use mw_plant_parts::{Module, Span, STATIONS_PER_MODULE};
 pub use site::{PlantSite, CELLS_PER_TICK};
-pub use view::{HallIo, HallView, PortKind, Stall};
+pub use view::{HallIo, HallView, PieceView, PortKind, Stall};
 
 /// 玩法包静态清单。
 pub const MANIFEST: mw_runtime::PackManifest = mw_runtime::PackManifest {

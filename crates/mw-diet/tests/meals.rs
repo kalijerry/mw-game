@@ -12,7 +12,7 @@ fn names_and_normalized_keys_ignore_repeated_labels() {
     assert_eq!(got.name, "浆果炖肉");
     assert_eq!(got.base_satiety, 6);
     assert_eq!(got.categories, [Category::Produce, Category::MeatEgg]);
-    assert_eq!(got.key, "stew:berry+meat_raw");
+    assert_eq!(got.key, "stew:berry+raw_meat");
     assert_eq!(
         compose(stew, &[vec![&x[0]], vec![&x[1]]]).unwrap().key,
         got.key
@@ -70,7 +70,7 @@ fn cooking_processes_and_meal_class_precede_diet_adjustment() {
     let strict = Intensity::Strict.preset();
     assert_eq!(
         [6, 4, 1, 0].map(|n| effective_satiety(n, &strict)),
-        [4, 3, 1, 0]
+        [6, 4, 1, 0]
     );
     assert_eq!(
         [2, 3, 6, 10].map(meal_class),

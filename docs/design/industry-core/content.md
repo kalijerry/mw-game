@@ -129,7 +129,7 @@
 | base:order_terminal_t1 | 订单终端 | t1 | 下单、预览首批与整单交期、峰值功率和能耗，显示卡点原因 | 0004 |
 | base:research_bench_t3 | 研究台 | t3 | 放样品扫描，消耗算力，完成后按存档永久解锁配方 | research |
 | base:blueprint_blank | 空白蓝图 | — | 记录一种结构的外壳格、端口与伸缩段 | structures |
-| base:blueprint_<结构> | 结构蓝图 | —（×11） | 每种结构一张，对应第 2.1 节的 11 种控制器，可在世界中投影预览 | structures |
+| base:blueprint_<结构> | 结构蓝图 | —（×11） | 每种结构一张，对应第 2.1 节的 11 种控制器，可照着直接搭建 | structures |
 | base:signal_switch | 信号开关 | — | 手动或定时在信号线上发出开、关信号，用来暂停产线或开关加速器 | 查漏 |
 | base:sensor_stock | 库存传感器 | — | 读箱子、仓库或储罐的库存，高于或低于设定值时在信号线上发信号 | 查漏 |
 | base:status_lamp | 状态灯 | — | 随信号线颜色显示运行、缺料、满仓、停机，远看就能巡视产线 | 查漏 |
@@ -194,6 +194,9 @@
 | base:refinery_reformer_t4 | 重整反应器 | t4 | 厂房内设备，石脑油重整成燃料油，顺带出氢 | circuits |
 | base:refinery_polymerizer_t4 | 聚合釜 | t4 | 厂房内设备，轻气加催化剂聚合成塑料板 | circuits |
 | base:refinery_flare_t4 | 火炬 | t4 | 厂房内设备，烧掉用不完的轻气 | circuits |
+| base:refinery_rubber_reactor_t4 | 橡胶反应釜 | t4 | 厂房内设备，石脑油加硫粉聚合硫化成橡胶板 | circuits |
+| base:refinery_extractor_t4 | 抽提塔 | t4 | 厂房内设备，从石脑油里抽出溶剂药液 | circuits |
+| base:refinery_paint_mixer_t4 | 调漆机 | t4 | 厂房内设备，溶剂加石英粉调成白色涂料 | circuits |
 | base:crystal_puller_t5 | 单晶炉 | t5 | 厂房内设备，沙和氢气拉成硅晶锭 | circuits |
 | base:wafer_cleaner_t5 | 晶圆清洗台 | t5 | 厂房内设备，用蒸馏水洗净原片 | circuits |
 | base:wafer_implanter_t5 | 掺杂机 | t5 | 厂房内设备，往净片里打入杂质 | circuits |

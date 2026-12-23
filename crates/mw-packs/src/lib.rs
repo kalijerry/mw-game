@@ -60,6 +60,9 @@ pub use intent::{base_material_items, translate_intent, MAX_INTENT_FIELD};
 pub use logistics::{register_drawer_blocks, register_frequency_chest};
 #[cfg(feature = "machine")]
 pub use machine::register_machine_bodies;
+/// 数独、序列记忆与排查板的站点视图与目标名，宿主据此出货。
+#[cfg(feature = "blocks")]
+pub use mw_mod_blocks::puzzles::site::{PuzzleView, PUZZLE_ID};
 #[cfg(feature = "culture")]
 pub use mw_mod_culture::{CultureView, CULTURE_ID as LAB_ID};
 /// 被动农区机器要看周围方块，宿主用这些登记世界读取。
@@ -80,7 +83,9 @@ pub use mw_mod_magic::{NetView as EssenceNetView, STORE_ID as ESSENCE_NET_ID};
 /// 谐盾护符在伤害结算前吸收。
 #[cfg(feature = "magic")]
 pub use mw_mod_magic::{NourishCharm, ShieldCharm};
-pub use registry::{ActorKind, BlockStage, PackContent, PackEntry, PackRegistry};
+pub use registry::{
+    apply_pack_physics, ActorKind, BlockStage, PackContent, PackEntry, PackPhysics, PackRegistry,
+};
 #[cfg(feature = "machine")]
 pub use site_page::endgame_page;
 pub use site_page::{
@@ -88,7 +93,9 @@ pub use site_page::{
     SiteValue,
 };
 #[cfg(feature = "plant")]
-pub use site_page::{gap_cell, plant_page};
+pub use site_page::{gap_cell, piece_page, plant_page, SWITCH_OFF, SWITCH_ON};
+#[cfg(feature = "powerplant")]
+pub use site_page::{parse_station_valve, station_page, SCRAM_ALL};
 #[cfg(feature = "culture")]
 pub use sites::LAB_TERMINAL_BLOCK;
 #[cfg(feature = "research")]

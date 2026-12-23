@@ -11,6 +11,7 @@ use mw_journal::Handoff;
 use mw_mod_player::{Op, PlayerStage};
 use mw_runtime::action::ResKey;
 use mw_session::{Digest, OpId, PlayerId};
+use mw_vault_host::VAULT_CURSOR;
 use mw_vault_host::{BagMove, Carried, GearOp, VaultOp};
 
 /// 已通过票据与会话准入的库网命令。拒绝时状态未变，结论封存为未执行。
@@ -58,6 +59,17 @@ fn run(
     if !super::vault_reach::reaches(st, player, *pos) {
         bail!("终端够不着");
     }
+    // 经随身终端动货要有电，做成了才扣。
+    let remote = matches!(action, VaultOp::Take { .. } | VaultOp::Put { .. })
+        && super::vault_reach::only_by_pocket(st, player, *pos);
+    if remote
+        && !st
+            .factory
+            .as_ref()
+            .is_some_and(|f| f.vault_charged(player.0))
+    {
+        bail!("随身终端没电了，到终端跟前右键一次充满");
+    }
     let action = &fill_carried(st, player, action)?;
     let host = st
         .factory
@@ -100,6 +112,9 @@ fn run(
     }
     if let Some(stage) = player_stage {
         st.players.commit_stage(stage, st.world.now_ms());
+    }
+    if let (true, Some(f)) = (remote, st.factory.as_mut()) {
+        f.vault_spend(player.0);
     }
     Ok(receipt)
 }
@@ -173,6 +188,10 @@ fn bag_stage(
     };
     let op = match action {
         VaultOp::Take { item, qty } => Op::Give {
+            key: plain(item),
+            count: *qty,
+        },
+        VaultOp::Put { slot, item, qty } if *slot == VAULT_CURSOR => Op::TakeCursor {
             key: plain(item),
             count: *qty,
         },

@@ -23,6 +23,7 @@ mod circuit_chip;
 #[cfg(test)]
 mod circuit_tests;
 mod client;
+mod client_batch;
 mod client_cargo;
 mod client_chat;
 mod client_chest;
@@ -32,6 +33,7 @@ mod client_factory;
 mod client_motion;
 mod client_vault;
 mod client_vehicle;
+mod cmd_names;
 mod combat;
 mod command;
 mod command_codec;
@@ -62,7 +64,13 @@ mod diet_io;
 mod dim_route;
 mod dim_switch;
 mod dispatch;
+mod drop_field;
 mod drop_replay;
+mod drop_space;
+#[cfg(test)]
+mod drop_space_accel_tests;
+#[cfg(test)]
+mod drop_space_tests;
 mod economy;
 mod exec;
 mod exec_act;
@@ -72,6 +80,7 @@ mod exec_blocks;
 mod exec_craft;
 mod exec_crew;
 mod exec_deck;
+mod exec_deck_sight;
 mod exec_factory;
 mod exec_fleet;
 mod exec_intent;
@@ -95,6 +104,7 @@ mod factory_query;
 mod factory_step;
 mod farm;
 mod fishing;
+mod forces;
 mod gate;
 mod grants;
 mod grants_policy;
@@ -121,25 +131,34 @@ mod mob_hits;
 #[cfg(test)]
 mod mob_hits_tests;
 mod motion_query;
+mod new_world;
 mod pack_wire;
 mod packs;
 mod players;
 mod players_io;
+mod sculpt;
 mod treasure;
 mod vault_query;
 mod vault_reach;
 mod vehicle_query;
 pub use mw_circuit::ChipSource;
 pub use players_io::{enable_player_db, load_saved_player, stage_saved_player};
+mod accounts;
 mod area;
 mod backup;
 mod bell;
+mod claims;
 mod policy;
 mod policy_log;
 mod pool;
 mod presence;
 mod publish;
-pub use mw_wire::{Aboard, LiftDir, PlayerMove, PlayerPose, Presence, VisiblePlayer};
+pub use mw_wire::{
+    Aboard, FrameStamp, HeldList, LiftDir, MotionMode, MotionState, MoveMeta, PathStep, PlayerMove,
+    PlayerPath, PlayerPose, Presence, VisiblePlayer, MAX_PATH_STEPS, MAX_REL_SPEED,
+    MAX_STEP_AGE_MS,
+};
+pub use presence::MoveRejectCounts;
 pub(crate) use presence::PRESENCE_REQUEST;
 mod queue;
 mod recovery;
@@ -155,13 +174,22 @@ mod terrain;
 mod tool_use;
 mod vitals;
 mod vitals_io;
+mod voyage;
+mod voyage_freight;
+mod voyage_ledger;
 mod waypoints;
 mod web_exec;
+mod web_orders;
 mod web_snapshot;
 mod web_step;
 mod wildlife;
 mod writers;
 
+pub use accounts::BUILD;
+pub(crate) use accounts::{ACCOUNT_REQUEST, BUILD_REQUEST};
+/// 账号认证接口与文件实现，供开服程序与客户端组装。
+pub use mw_accounts::{self as accounts_api};
+pub use new_world::create_world;
 pub(crate) use wildlife::REQUEST as WILDLIFE_REQUEST;
 pub use wildlife::{WildActor, WildlifeClient, WildlifeLimits, WildlifeView};
 
@@ -187,7 +215,7 @@ pub use decks_query::{DeckChange, DeckList, DeckPatch, DeckRing, MAX_DECK_BYTES}
 pub use face_codec::{decode_faces, encode_faces, MAX_FACES};
 pub use factory_query::MachineSnapshot;
 pub(crate) use factory_query::FACTORY_REQUEST;
-pub use grants::{hash_ticket, AuthorityGrants, CommandPerm, TicketDigest};
+pub use grants::{hash_ticket, AuthorityGrants, CommandPerm, TicketDigest, DEFAULT_VIEW, MAX_VIEW};
 pub use handshake::HandshakeReply;
 pub(crate) use handshake::REQUIREMENTS_REQUEST;
 pub use inv_query::InvSnapshot;
@@ -205,8 +233,9 @@ pub use mw_runtime::{
 pub use mw_vault_host::{
     Carried, DraftNames, GearOp, Named as RemoteNamed, PlanAsk, RemoteCabinet, RemoteCard,
     RemoteDisk, RemoteLine, RemoteOrder, RemotePage, RemotePlan, RemoteProvider, TerminalView,
-    VaultOp, MAX_MOVE_QTY,
+    VaultOp, MAX_MOVE_QTY, MAX_ORDER_QTY, VAULT_CURSOR,
 };
+pub use pack_wire::physics_registry as pack_physics_registry;
 pub use policy::{validate_display_name, BlastAccess, MAX_DISPLAY_NAME_BYTES};
 pub use recovery::{CommandOutcome, Spawn};
 pub(crate) use recovery::{QUERY_REQUEST, SPAWN_REQUEST};

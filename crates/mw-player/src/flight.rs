@@ -1,11 +1,12 @@
 //! 飞行：创造模式下不受重力的移动。空格上升、潜行下降，落到地面自动结束。
 
 use crate::body::{toward, toward_f, Body, StepReport};
-use crate::collide::{liquid_at, supported, sweep, Aabb};
+use crate::collide::{liquid_at_medium, supported, sweep, Aabb};
 use crate::config::PlayerConfig;
 use crate::cruise::Drive;
 use crate::input::MoveInput;
 use crate::movement::{move_horizontal, stride};
+use crate::voxel::Medium;
 use crate::voxel::VoxelView;
 use glam::{Vec2, Vec3};
 
@@ -21,8 +22,12 @@ impl Body {
     ) -> StepReport {
         let rep = StepReport::default();
         self.crouching = false;
-        self.in_liquid = liquid_at(v, self.pos + Vec3::Y * 0.4);
-        self.head_in_liquid = liquid_at(v, self.eye());
+        let body_med = liquid_at_medium(v, self.pos + Vec3::Y * 0.4);
+        let head_med = liquid_at_medium(v, self.eye());
+        self.in_liquid = body_med.is_some();
+        self.head_in_liquid = head_med.is_some();
+        self.in_lava = body_med == Some(Medium::Lava);
+        self.head_in_lava = head_med == Some(Medium::Lava);
 
         let (s, co) = yaw.sin_cos();
         let raw = Vec3::new(s, 0.0, -co) * i.forward + Vec3::new(co, 0.0, s) * i.right;
@@ -44,7 +49,9 @@ impl Body {
         // 加减速跟着当前速度放大，高速时刹车不会滑出几十格。
         let gain = (self.vel.length().max(top) / c.fly_speed).max(1.0);
         let rate = if moving { c.fly_accel } else { c.fly_friction };
-        let h = toward(h, wish * top * amount, rate * gain * dt);
+        // 冲刺那种高速按指数再刹一把，免得松手后滑出几十格。
+        let over = (h.length() - c.fly_sprint_speed.max(top)).max(0.0) * c.fly_brake;
+        let h = toward(h, wish * top * amount, (rate * gain + over) * dt);
         self.vel.x = h.x;
         self.vel.z = h.y;
 

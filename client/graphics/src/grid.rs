@@ -6,9 +6,13 @@ use crate::lights::LightList;
 use wgpu::*;
 
 mod access;
+mod part;
+mod shape;
 mod tracing;
 
 pub use access::GridWriter;
+pub use part::{LampLook, LampPart, LAMP_PARTS};
+pub use shape::{ShapeBox, SHAPE_BOXES};
 pub use tracing::Tracing;
 
 /// 每个方向能放下的区块数（x、y、z）。
@@ -35,28 +39,52 @@ pub struct Material {
     pub emission: u8,
     /// 六个面的贴图，顺序是 +X、−X、+Y、−Y、+Z、−Z。
     pub tiles: [u16; 6],
+    /// 标了 [`LAMP_ONLY`] 的灯在倒影里的样子。填了就不存贴图。
+    pub lamp: Option<LampLook>,
+    /// 标了 [`SHAPED`] 的方块用哪一份形状，是 [`VoxelGrid::set_materials`] 里 `shapes` 的下标。填了就不存贴图。
+    pub shape: Option<u16>,
 }
 
 impl Material {
-    /// 显卡上的一项：第一个字是颜色和发光，后三个字每个放一对面的贴图，正面在低位。
+    /// 显卡上的一项：第一个字是颜色和发光，后三个字每个放一对面的贴图，正面在低位；
+    /// 不是整格的灯改放 [`LampLook`]。
     fn packed(self) -> [u32; 4] {
         let [r, g, b] = self.albedo;
         let pair = |i: usize| u32::from(self.tiles[i]) | u32::from(self.tiles[i + 1]) << 16;
         let first = u32::from_le_bytes([r, g, b, self.emission.min(15)]);
+        if let Some(lamp) = self.lamp {
+            let [a, b, c] = lamp.packed();
+            return [first, a, b, c];
+        }
         [first, pair(0), pair(2), pair(4)]
     }
 }
 
 /// 一格的编码：0–15 位材质编号（0 是空气），16–19 位天光，20–23 位方块光，
-/// 24 位 [`LEAFY`]，25 位 [`LAMP_ONLY`]，其余保留。
+/// 24 位 [`LEAFY`]，25 位 [`LAMP_ONLY`]，两位都有是 [`SHAPED`]，26–31 位是它连着哪几个方向；
+/// 材质编号为 0 时 26、27 位是 [`WATER`] 和 [`SPRIG`]。
 pub fn cell(material: u16, sky: u8, block: u8) -> u32 {
     u32::from(material) | u32::from(sky.min(15)) << 16 | u32::from(block.min(15)) << 20
 }
 
 /// 贴图有洞的整格方块（树叶）：倒影按贴图穿过去，间接光当空气。
 pub const LEAFY: u32 = 1 << 24;
-/// 不是整格的发光方块（火把）：只给间接光用，倒影里不画成一整格。
+/// 不是整格的发光方块（火把）：倒影里只画 [`Material::lamp`] 那几个盒子，标了就要填。
 pub const LAMP_ONLY: u32 = 1 << 25;
+
+/// 盒子拼成的方块（台阶、栅栏、管道）：只有 [`Material::shape`] 那几个盒子挡射线，标了就要填。
+pub const SHAPED: u32 = LEAFY | LAMP_ONLY;
+
+/// 这一格是水。材质编号仍是 0，射线照样穿过去，只有水面要知道光在水里走了多远。
+/// 和 [`links`] 共用高位，那边的格子材质编号不为 0。
+pub const WATER: u32 = 1 << 26;
+/// 这一格是花草。长在水里的占着一整格，不能当成水到这里为止。
+pub const SPRIG: u32 = 1 << 27;
+
+/// [`SHAPED`] 的格子连着哪几个方向，第 `i` 位是第 `i` 个面。
+pub fn links(mask: u8) -> u32 {
+    u32::from(mask & 63) << 26
+}
 
 /// 这一格有没有东西。只看材质编号，光照位不算。
 pub fn occupied(cell: u32) -> bool {
@@ -136,7 +164,8 @@ impl VoxelGrid {
         &self.cells
     }
 
-    /// 每槽位一项：`vec4<i32>`（区块坐标和占用格数）加 `vec4<u32>`（前两个是小块掩码）。
+    /// 每槽位一项：`vec4<i32>`（区块坐标和占用格数）加 `vec4<u32>`（前两个是小块掩码，
+    /// 第三个为 1 表示内容还没写进来）。
     pub fn slots(&self) -> &Buffer {
         &self.slots
     }
@@ -163,13 +192,14 @@ impl VoxelGrid {
         &self.lights
     }
 
-    /// 换掉整张材质表：第 `i` 项对应编号 `i`。超出 [`MATERIALS`] 的部分不要。
-    pub fn set_materials(&mut self, queue: &Queue, materials: Vec<Material>) {
-        let packed: Vec<_> = materials
-            .iter()
-            .take(MATERIALS)
-            .map(|m| m.packed())
-            .collect();
+    /// 换掉整张材质表：第 `i` 项对应编号 `i`。超出 [`MATERIALS`] 的部分不要，盒子也算在里面。
+    pub fn set_materials(
+        &mut self,
+        queue: &Queue,
+        materials: Vec<Material>,
+        shapes: &[Vec<ShapeBox>],
+    ) {
+        let packed = shape::table(&materials, shapes);
         queue.write_buffer(&self.materials, 0, bytemuck::cast_slice(&packed));
         self.table = materials;
     }
@@ -181,11 +211,24 @@ impl VoxelGrid {
         // 全是空气也要写：旁边区块的面要读这里的光照。
         let offset = u64::from(at) * CELL_BYTES;
         queue.write_buffer(&self.cells, offset, bytemuck::cast_slice(cells));
-        self.record(queue, at, chunk, filled, mask);
+        self.record(queue, at, chunk, filled, mask, false);
         if let Some(old) = self.held[at as usize].replace(chunk) {
             self.lights.remove(old);
         }
         self.lights.set(chunk, cells, &self.table);
+    }
+
+    /// 区块已经加载，内容还没轮到写。射线穿过它时不能说看见了天空。
+    /// 已经写过内容的区块保持原样，等新内容来换。
+    pub fn expect(&mut self, queue: &Queue, chunk: [i32; 3]) {
+        let at = slot(chunk);
+        if self.held[at as usize] == Some(chunk) {
+            return;
+        }
+        self.record(queue, at, chunk, 0, 0, true);
+        if let Some(old) = self.held[at as usize].replace(chunk) {
+            self.lights.remove(old);
+        }
     }
 
     /// 区块卸载。槽位已被别的区块顶掉时什么也不做。
@@ -193,15 +236,24 @@ impl VoxelGrid {
         let at = slot(chunk);
         if self.held[at as usize] == Some(chunk) {
             // 记一个到不了的坐标，着色器才知道这里没有数据。
-            self.record(queue, at, [i32::MAX; 3], 0, 0);
+            self.record(queue, at, [i32::MAX; 3], 0, 0, false);
             self.held[at as usize] = None;
             self.lights.remove(chunk);
         }
     }
 
-    fn record(&self, queue: &Queue, at: u32, [x, y, z]: [i32; 3], filled: i32, mask: u64) {
+    fn record(
+        &self,
+        queue: &Queue,
+        at: u32,
+        [x, y, z]: [i32; 3],
+        filled: i32,
+        mask: u64,
+        waiting: bool,
+    ) {
         let offset = u64::from(at) * SLOT_BYTES;
-        let record = [x, y, z, filled, mask as i32, (mask >> 32) as i32, 0, 0];
+        let (low, high) = (mask as i32, (mask >> 32) as i32);
+        let record = [x, y, z, filled, low, high, i32::from(waiting), 0];
         queue.write_buffer(&self.slots, offset, bytemuck::cast_slice(&record));
     }
 }

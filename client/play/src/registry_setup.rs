@@ -10,7 +10,7 @@ use mw_worldgen::Palette;
 pub fn default_items() -> Result<(ItemRegistry, RecipeRegistry), DataError> {
     let (cfg, _, _) =
         crate::pack_manifest::prepare_pack_config(Default::default()).map_err(DataError)?;
-    build_catalog(cfg.enable_factory, cfg.enable_vault, &cfg.packs)
+    build_catalog(cfg.enable_factory, cfg.enable_vault, &cfg.packs, &[])
 }
 
 /// 配方查询用的机器等级与流体配方。
@@ -19,11 +19,12 @@ pub fn station_book() -> Result<mw_items::StationBook, String> {
     mw_content::station_book().map_err(|e| e.to_string())
 }
 
-/// 按运行期开关和额外玩法包装配物品与配方表。
+/// 按运行期开关和额外玩法包装配物品与配方表。`order` 是存档记下的物品顺序。
 pub(crate) fn build_catalog(
     enable_factory: bool,
     enable_vault: bool,
     packs: &[Box<dyn GameplayPack>],
+    order: &[String],
 ) -> Result<(ItemRegistry, RecipeRegistry), DataError> {
     let mut catalog = Catalog::default();
     fill_base(&mut catalog, enable_factory, enable_vault, packs)?;
@@ -35,7 +36,7 @@ pub(crate) fn build_catalog(
         mw_packs::builtin().append_late_items(&plan, &mut catalog, &known)?;
         mw_voyage::blocks::append_items(&mut catalog)?;
     }
-    catalog.build()
+    catalog.build_ordered(order)
 }
 
 /// 沙盒、工厂、库网与各玩法包的物品和配方，按历史顺序追加。
@@ -155,6 +156,47 @@ pub(crate) fn build_with(
         palette
     };
     Ok((registry, palette, terrain_end))
+}
+
+/// 按装配计划生成单机与独服共用的冻结物理注册表（底座默认材质 + 计划内包声明）。
+pub fn physics_registry(
+    plan: &mw_runtime::PackPlan,
+) -> Result<mw_physics::PhysicsRegistry, String> {
+    mw_packs::builtin()
+        .build_physics_registry(plan)
+        .map_err(|e| e.to_string())
+}
+
+/// 按装配计划与额外挂载的 [`GameplayPack`] 生成冻结物理注册表。
+pub fn build_physics_with(
+    plan: &mw_runtime::PackPlan,
+    packs: &[Box<dyn GameplayPack>],
+) -> Result<mw_physics::PhysicsRegistry, String> {
+    let mut builder = mw_physics::PhysicsRegistryBuilder::with_defaults();
+    let builtin = mw_packs::builtin();
+    for manifest in &plan.ordered {
+        let deps = manifest.deps.iter().map(|d| d.id.to_owned());
+        builder.with_pack_deps(manifest.id, deps);
+        if let Some(entry) = builtin.get(manifest.id) {
+            mw_packs::apply_pack_physics(&mut builder, manifest.id, entry.content.physics())
+                .map_err(|e| e.to_string())?;
+        }
+    }
+    for pack in packs {
+        let source_pack = if let Some(manifest) = pack.manifest() {
+            let deps = manifest.deps.iter().map(|d| d.id.to_owned());
+            builder.with_pack_deps(manifest.id, deps);
+            if builtin.get(manifest.id).is_some() && plan.contains(manifest.id) {
+                continue;
+            }
+            manifest.id
+        } else {
+            pack.id()
+        };
+        mw_packs::apply_pack_physics(&mut builder, source_pack, pack.physics())
+            .map_err(|e| e.to_string())?;
+    }
+    builder.freeze().map_err(|e| e.to_string())
 }
 
 /// 工厂线（及库网）在注册表里的装配计划；两者都是静态清单，不做依赖解析。

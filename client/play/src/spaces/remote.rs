@@ -4,12 +4,12 @@
 use super::{Rider, SpaceHost, Stash};
 use crate::game::VoxelGame;
 use glam::{DQuat, DVec3, Quat, Vec3};
-use mw_forge_ring::{decode_owner, wrap, Facing};
+use mw_forge_ring::{decode_owner, Facing};
 use mw_motion::Time;
 use mw_player::{Carried, Look};
 use mw_space::Placed;
 use mw_space_store::{Space, SpaceKey};
-use mw_space_walk::decode_ring;
+use mw_space_walk::{decode_ring, ring_shape_of};
 use mw_stream::SlotMap;
 use mw_world::{BlockPos, BlockRegistry, Registry, AIR};
 use std::collections::BTreeSet;
@@ -23,9 +23,12 @@ const TRUST: f64 = 0.5;
 /// 误差在这么长时间里慢慢改完，毫秒。改完之前时间一直往前走，环不会倒转。
 const SPREAD_MS: f64 = 1000.0;
 
-/// 服务端的游戏时间，两次校对之间按本机时钟往下算。
+/// 服务端的游戏时间，两次校对之间按本机时钟往下算，拒收过期回退帧以免站体倒转。
 #[derive(Default)]
-pub(super) struct Clock(Option<Anchor>);
+pub(super) struct Clock {
+    anchor: Option<Anchor>,
+    last_server_ms: Option<u64>,
+}
 
 #[derive(Clone, Copy)]
 struct Anchor {
@@ -36,21 +39,29 @@ struct Anchor {
 }
 
 impl Clock {
-    fn sync(&mut self, server_ms: u64, received: Instant) {
+    /// 仅当 `server_ms` 不早于已采纳的权威时刻时校对；返回是否采纳。
+    fn sync(&mut self, server_ms: u64, received: Instant) -> bool {
+        if self.last_server_ms.is_some_and(|prev| server_ms < prev) {
+            return false;
+        }
+        self.last_server_ms = Some(server_ms);
         let told = server_ms as f64;
-        let (ms, fix) = match self.0.map(|a| a.show(received)) {
-            Some(shown) if (told - shown).abs() < JUMP_MS => (shown, (told - shown) * TRUST),
+        let (ms, fix) = match self.anchor.map(|a| a.show(received)) {
+            Some(shown) if (told - shown).abs() < JUMP_MS => {
+                (shown, ((told - shown) * TRUST).max(-SPREAD_MS + 1.0))
+            }
             _ => (told, 0.0),
         };
-        self.0 = Some(Anchor {
+        self.anchor = Some(Anchor {
             at: received,
             ms,
             fix,
         });
+        true
     }
 
     fn show(&self, now: Instant) -> u64 {
-        self.0.map_or(0, |a| a.show(now) as u64)
+        self.anchor.map_or(0, |a| a.show(now) as u64)
     }
 }
 
@@ -84,7 +95,13 @@ pub struct RemoteDecks {
 impl SpaceHost {
     /// 远程局的空表，内容等服务端发来。
     pub(crate) fn remote(registry: &Arc<Registry>, slots: SlotMap) -> Result<Self, String> {
-        let mut host = Self::open(registry, None, slots)?;
+        let mut host = Self::open(
+            registry,
+            None,
+            slots,
+            mw_worldgen::dimension::DimensionId::main().as_str(),
+            0,
+        )?;
         host.told = Some(Told::default());
         Ok(host)
     }
@@ -92,7 +109,7 @@ impl SpaceHost {
     /// 放进一座环的方块。已经有的只改不同的格子，画面照常只补改过的地方。
     fn fill(&mut self, key: SpaceKey, bytes: &[u8]) -> Result<(), String> {
         let registry = self.registry.clone().ok_or("没有方块表")?;
-        let wrap = wrap().ok_or("大环的尺寸不能首尾相接")?;
+        let wrap = super::ring::remote_ring_wrap(self, key).ok_or("大环尺寸无效")?;
         let (mut next, missing) =
             Space::unpack(bytes, Some(wrap), &*registry).map_err(|e| e.to_string())?;
         if !missing.is_empty() {
@@ -139,10 +156,12 @@ impl SpaceHost {
         Ok(())
     }
 
-    /// 手里有方块的环。载具也在同一张表里，由车队自己管。
-    fn rings_held(&self) -> Vec<SpaceKey> {
-        let rings = self.spaces.iter().filter(|(_, s)| s.wrap().is_some());
-        rings.map(|(key, _)| key).collect()
+    fn listed_ids(&self) -> Vec<SpaceKey> {
+        self.spaces
+            .iter()
+            .filter(|(_, s)| s.wrap().is_some())
+            .map(|(k, _)| k)
+            .collect()
     }
 
     /// 照清单增减环。没收到方块的先不放。
@@ -150,7 +169,9 @@ impl SpaceHost {
         let Some(told) = &mut self.told else {
             return Err("不是远程局".into());
         };
-        told.clock.sync(decks.now_ms, decks.received);
+        if !told.clock.sync(decks.now_ms, decks.received) {
+            return Ok(());
+        }
         told.forges = (decks.forges.iter())
             .filter_map(|&([x, y, z], facing)| {
                 let facing = *Facing::ALL.get(usize::from(facing))?;
@@ -159,7 +180,7 @@ impl SpaceHost {
             .collect();
         let listed: BTreeSet<SpaceKey> = decks.rings.iter().map(|r| SpaceKey(r.0)).collect();
         for key in self
-            .rings_held()
+            .listed_ids()
             .into_iter()
             .filter(|key| !listed.contains(key))
         {
@@ -196,6 +217,8 @@ impl SpaceHost {
                 look,
             },
             shown: None,
+            on_ground: false,
+            crouching: false,
         });
         true
     }
@@ -203,7 +226,8 @@ impl SpaceHost {
     /// 一座环此刻的样子；载具不算。
     pub(super) fn placed(&self, key: SpaceKey) -> Option<Placed> {
         let now = Time::from_ms(i64::try_from(self.now_ms).ok()?);
-        self.rings.get(&key)?.placed(now)
+        let shape = ring_shape_of(self.spaces.get(key)?);
+        self.rings.get(&key)?.placed_for(shape, now)
     }
 }
 
@@ -237,7 +261,7 @@ impl VoxelGame {
     /// 换维度：旧维度的环全部收走，画面下一帧撤下。
     pub(crate) fn forget_remote_decks(&mut self) {
         let host = &mut self.dim.spaces;
-        host.rings_held()
+        host.listed_ids()
             .into_iter()
             .for_each(|key| host.remove_ring(key));
         host.told = Some(Told::default());
@@ -249,18 +273,24 @@ impl VoxelGame {
         told.map_or(0, |t| t.clock.show(Instant::now()))
     }
 
-    /// 站在环上时脚下的歪斜。载具上的人始终站直，不是环就为 `None`。
+    /// 站在环上或载具上时，脚下的格子在主世界里的朝向。载具歪得太厉害时人站直，只跟着它转弯。
     pub fn deck_tilt(&self, space: u32, feet: [f32; 3]) -> Option<Quat> {
-        let placed = self.dim.spaces.placed(SpaceKey(space))?;
-        let turn = DQuat::from_array(placed.turn_at(feet.map(f64::from)).0);
-        Some(turn.normalize().as_quat())
+        let key = SpaceKey(space);
+        if let Some(placed) = self.dim.spaces.placed(key) {
+            let turn = DQuat::from_array(placed.turn_at(feet.map(f64::from)).0);
+            return Some(turn.normalize().as_quat());
+        }
+        self.dim.spaces.yard.as_ref()?.footing(key)
     }
 
-    /// 环上两点之间沿格子最近的走法：`to` 换成离 `from` 不超过半圈的写法。
-    pub fn deck_near(&self, from: Vec3, to: Vec3) -> Vec3 {
-        let grid = mw_space::Grid::Ring(mw_ring::RingShape::standard());
-        let near = grid.near(to.as_dvec3().to_array(), from.as_dvec3().to_array());
-        DVec3::from(near).as_vec3()
+    /// 环上两点之间沿格子最近的走法：`to` 换成离 `from` 不超过半圈的写法。载具上原样返回。
+    pub fn deck_near(&self, space: u32, from: Vec3, to: Vec3) -> Vec3 {
+        let (key, s) = (SpaceKey(space), &self.dim.spaces);
+        let Some(sp) = s.spaces.get(key).filter(|_| s.rings.contains_key(&key)) else {
+            return to;
+        };
+        let g = mw_space::Grid::Ring(ring_shape_of(sp));
+        DVec3::from(g.near(to.as_dvec3().to_array(), from.as_dvec3().to_array())).as_vec3()
     }
 }
 

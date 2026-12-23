@@ -141,7 +141,8 @@ impl Play {
         } else if focus.captured() {
             self.overlay_click(button, down);
         } else if down && !self.locked {
-            self.grab(true);
+            self.cursor_state.note_focus(true);
+            self.sync_cursor();
         } else {
             let keys = &self.vui.ui.ui.settings.keys;
             match keys.action_in(&name, window) {
@@ -192,7 +193,12 @@ impl Play {
             return;
         }
         let in_play = self.locked && !self.vui.ui.open();
-        match self.overlay.key(k, text, repeat, in_play) {
+        let chat_was_open = self.overlay.chat.is_open();
+        let press = self.overlay.key(k, text, repeat, in_play);
+        if !chat_was_open && self.overlay.chat.is_open() {
+            self.load_chat_names();
+        }
+        match press {
             Press::Used(Some(sent)) => {
                 if self.net.is_some() {
                     self.submit_remote(sent);
@@ -200,7 +206,7 @@ impl Play {
                     self.overlay.submit(sent, &mut self.game, &mut self.vui.ui);
                 }
             }
-            Press::Used(None) => {}
+            Press::Used(None) => self.forward_remote_claims(),
             Press::Pass if !repeat => self.key_down(k),
             Press::Pass => {}
         }
@@ -238,16 +244,7 @@ impl Play {
     /// 聊天或地图开着就释放鼠标；聊天开着才启用输入法。每帧调用。
     pub(super) fn sync_overlay(&mut self) {
         self.refresh_docks();
-        let free = self.overlay.captures();
-        if free != self.free {
-            self.free = free;
-            if free {
-                self.keys.clear();
-                self.grab(false);
-            } else if !self.vui.ui.open() {
-                self.grab(true);
-            }
-        }
+        self.sync_cursor();
         if let Some(text) = self.overlay.clipboard.take() {
             self.gui.egui_ctx().copy_text(text);
         }

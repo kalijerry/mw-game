@@ -40,6 +40,26 @@ impl VoxelRenderer {
     /// 镜头是不是在水里，每帧给一次。只有最高档用。
     pub fn set_submerged(&mut self, over: Option<Submerged>) {
         self.water.over = over;
+        if over.is_none() {
+            self.water.sunk = None;
+        }
+    }
+
+    /// 镜头是否浸在熔岩里；为真时雾效切换为橙红色极短视距。
+    pub fn set_in_lava(&mut self, in_lava: bool) {
+        self.water.in_lava = in_lava;
+    }
+
+    pub fn is_in_lava(&self) -> bool {
+        self.water.in_lava
+    }
+
+    pub(in crate::voxel) fn fog(&self, sky_fog: [f32; 3], range: [f32; 2]) -> ([f32; 3], [f32; 2]) {
+        if self.water.in_lava {
+            ([0.72, 0.16, 0.02], [0.25, 2.5])
+        } else {
+            (sky_fog, range)
+        }
     }
 
     pub(in crate::voxel) fn is_sunk(&self) -> bool {
@@ -58,8 +78,12 @@ impl VoxelRenderer {
         self.water.sunk = over.and_then(|over| {
             let at = Vec3::new(eye.x, over.surface, eye.z);
             let drawn = self.water.levels.over(at);
-            let (surface, tone) = drawn.unwrap_or((over.surface, 0));
-            (eye.y < surface).then_some([surface, over.sky, over.lamp, f32::from(tone)])
+            let mut surface = drawn.unwrap_or(over.surface);
+            // 整格高的水面贴在冰或玻璃底下，旁边露天的水面比它低，不能拿来用。
+            if over.surface.fract() == 0. {
+                surface = over.surface;
+            }
+            (eye.y < surface).then_some([surface, over.sky, over.lamp, 0.])
         });
     }
 
@@ -77,5 +101,37 @@ impl VoxelRenderer {
         pass.set_bind_group(2, &water.groups[1], &[]);
         pass.draw(0..3, 0..1);
         true
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use crate::voxel::{pack::ShaderPack, textures::TileSet};
+    use crate::Renderer;
+    use mw_scene::voxel::submerged::Submerged;
+
+    #[test]
+    fn set_submerged_none_clears_over_and_sunk() {
+        let Ok(mut gpu) = Renderer::offscreen([64, 64], false) else {
+            return;
+        };
+        gpu.enable_voxels(&TileSet::placeholder(4), &ShaderPack::builtin())
+            .expect("着色器包");
+        let (voxels, _) = gpu.voxels().expect("voxel renderer");
+        voxels.set_submerged(Some(Submerged {
+            surface: 63.0,
+            sky: 1.0,
+            lamp: 0.0,
+        }));
+        voxels.water.sunk = Some([63.0, 1.0, 0.0, 0.0]);
+        assert!(voxels.is_sunk());
+
+        voxels.set_submerged(None);
+        assert!(voxels.water.over.is_none());
+        assert!(!voxels.is_sunk());
+        voxels.set_in_lava(true);
+        assert!(voxels.is_in_lava());
+        voxels.set_in_lava(false);
+        assert!(!voxels.is_in_lava());
     }
 }

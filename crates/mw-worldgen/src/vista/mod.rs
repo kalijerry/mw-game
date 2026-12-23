@@ -1,5 +1,5 @@
 //! 光影验收用的八处固定景观。每处是一个生成器预设，地形、水面、植被和树只由坐标决定，
-//! 几百格外也是真方块；房屋、灯和机位由展示世界生成器另外摆放。
+//! 几百格外也是真方块；房屋、灯和机位由 `mw-showcase` 另外摆放。
 //!
 //! 观景方向朝西（日落的方向），只有晨雾里的河湾朝东，迎着早晨的太阳。景观内部用本地坐标：`u` 向右，`v` 向前，原点是机位。
 
@@ -13,6 +13,7 @@ use crate::ores::ScatteredDeposits;
 use crate::palette::{BlockId, Palette};
 use crate::terrain::HeightSource;
 
+mod cover;
 mod land;
 mod tree;
 mod view;
@@ -172,7 +173,7 @@ impl Vista {
     /// 地面上长的植物。
     fn plant(self, u: i64, v: i64) -> Option<Flora> {
         let mut left = below(roll(1, u, v), 1000) as i64;
-        land::cover(self, u, v).iter().find_map(|&(flora, share)| {
+        cover::cover(self, u, v).iter().find_map(|&(flora, share)| {
             left -= share;
             (left < 0).then_some(flora)
         })

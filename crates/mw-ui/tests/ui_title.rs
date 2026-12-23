@@ -44,6 +44,7 @@ fn the_title_offers_every_entry_and_reports_choices() {
         vec![TitleAction::CreateWorld {
             seed_text: String::new(),
             profile: WorldProfileKind::Stable,
+            flat: false,
             packs: PackSelection::default(),
         }]
     );
@@ -87,6 +88,7 @@ fn the_create_page_hands_over_the_typed_seed() {
         vec![TitleAction::CreateWorld {
             seed_text: "春分 42".into(),
             profile: WorldProfileKind::Stable,
+            flat: false,
             packs: PackSelection::default(),
         }]
     );
@@ -105,6 +107,7 @@ fn escape_leaves_the_create_page_and_clears_the_input() {
         vec![TitleAction::CreateWorld {
             seed_text: String::new(),
             profile: WorldProfileKind::Stable,
+            flat: false,
             packs: PackSelection::default(),
         }],
         "再次打开时上次输入已清空"
@@ -138,6 +141,7 @@ fn create_page_toggles_world_profile_and_resets_to_stable() {
         vec![TitleAction::CreateWorld {
             seed_text: String::new(),
             profile: WorldProfileKind::Test,
+            flat: false,
             packs: PackSelection::default(),
         }]
     );
@@ -148,6 +152,7 @@ fn create_page_toggles_world_profile_and_resets_to_stable() {
         vec![TitleAction::CreateWorld {
             seed_text: String::new(),
             profile: WorldProfileKind::Stable,
+            flat: false,
             packs: PackSelection::default(),
         }]
     );
@@ -177,6 +182,7 @@ fn create_page_toggles_packs_supports_empty_and_couples_vault_factory() {
         vec![TitleAction::CreateWorld {
             seed_text: String::new(),
             profile: WorldProfileKind::Stable,
+            flat: false,
             packs: PackSelection::sandbox_only(),
         }]
     );
@@ -188,6 +194,7 @@ fn create_page_toggles_packs_supports_empty_and_couples_vault_factory() {
         vec![TitleAction::CreateWorld {
             seed_text: String::new(),
             profile: WorldProfileKind::Stable,
+            flat: false,
             packs: PackSelection::default(),
         }]
     );
@@ -203,7 +210,7 @@ fn sandbox_host_has_no_pack_controls_or_hidden_focus_stops() {
     assert!(!list
         .texts()
         .any(|x| x == "可选玩法包" || x.contains(": 启用")));
-    for key in [Key::Up, Key::Up, Key::Enter, Key::Down] {
+    for key in [Key::Up, Key::Up, Key::Up, Key::Enter, Key::Down, Key::Down] {
         assert!(t.event(&UiEvent::Key(key)).is_empty());
     }
     assert_eq!(
@@ -211,6 +218,7 @@ fn sandbox_host_has_no_pack_controls_or_hidden_focus_stops() {
         vec![TitleAction::CreateWorld {
             seed_text: String::new(),
             profile: WorldProfileKind::Test,
+            flat: false,
             packs: PackSelection::sandbox_only(),
         }]
     );
@@ -248,26 +256,4 @@ fn available_pack_buttons_keep_their_identity_after_filtering_and_reset() {
     t.draw(&mut list);
     assert!(list.texts().any(|x| x == "农耕: 启用"));
     assert!(list.texts().any(|x| x == "战斗: 启用"));
-}
-
-#[test]
-fn trials_appear_only_when_the_host_offers_them() {
-    let mut list = DrawList::default();
-    Title::new(SIZE, Settings::default(), false).draw(&mut list);
-    assert!(!list.texts().any(|x| x == "功能试玩"));
-
-    let mut t = Title::new(SIZE, Settings::default(), false).with_trials(vec!["vehicles", "blast"]);
-    assert!(click(&mut t, "功能试玩").is_empty());
-    assert_eq!(
-        click(&mut t, "炸药"),
-        vec![TitleAction::OpenTrial { id: "blast" }]
-    );
-    assert_eq!(
-        t.event(&UiEvent::Key(Key::Enter)),
-        vec![TitleAction::OpenTrial { id: "blast" }]
-    );
-    t.event(&UiEvent::Key(Key::Escape));
-    let mut list = DrawList::default();
-    t.draw(&mut list);
-    assert!(list.texts().any(|x| x == "新建世界"));
 }

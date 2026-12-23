@@ -96,9 +96,11 @@ impl VoxelGame {
             autosave_due: false,
             save_notices: Vec::new(),
             placed: None,
+            space_mining: None,
             bench: false,
             environment: self.environment_view(),
             actors: Vec::new(),
+            fx_events: Vec::new(),
         }
     }
 }

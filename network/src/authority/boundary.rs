@@ -36,16 +36,23 @@ pub(super) fn save_boundary(st: &mut AuthorityState, dir: &Path) -> Result<()> {
             diet_saved = st.diets.stage_save(&mut store)?;
             Ok(())
         })
+        .and_then(|()| {
+            // 按编号记物品的域靠这张表换版不错位。
+            let order = mw_items::encode_order(st.players.registry());
+            Ok(store.write_state(mw_items::ORDER_DOMAIN, &order)?)
+        })
         .and_then(|()| super::packs::save(&mut store, &st.world, &st.pack_history))
         .and_then(|()| st.wildlife.save(&mut store))
         .and_then(|()| st.circuit.save(&mut store))
         .and_then(|()| st.area.save(&mut store))
         .and_then(|()| st.decks.save(&mut store, &reg))
+        .and_then(|()| st.voyage.save(&mut store))
         .and_then(|()| st.farm.as_ref().map_or(Ok(()), |f| f.save(&mut store)))
         .and_then(|()| st.husbandry.as_ref().map_or(Ok(()), |h| h.save(&mut store)))
         .and_then(|()| st.combat.as_ref().map_or(Ok(()), |c| c.save(&mut store)))
         .and_then(|()| st.economy.as_ref().map_or(Ok(()), |e| e.save(&mut store)))
         .and_then(|()| st.waypoints.as_ref().map_or(Ok(()), |w| w.save(&mut store)))
+        .and_then(|()| st.claims.as_ref().map_or(Ok(()), |c| c.save(&mut store)))
         .and_then(|()| st.factory.as_mut().map_or(Ok(()), |f| f.save(&mut store)))
         .and_then(|()| {
             // 玩家分片与世界同一批次提交，所以本代已含日志里到当前最后一条为止的全部记录。

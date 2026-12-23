@@ -2,13 +2,16 @@
 
 mod actors;
 mod config;
+mod signin;
 mod source;
+mod trail;
 mod worker;
 
 pub use config::{negotiate_server_packs, RemoteConfig};
 pub use mw_network::authority::WildlifeView;
 pub use mw_network::authority::{
-    Aboard, CargoMark, DeckChange, DeckList, LiftDir, PlayerPose, VisiblePlayer,
+    Aboard, CargoMark, DeckChange, DeckList, FrameStamp, LiftDir, MotionMode, MotionState,
+    MoveMeta, PlayerPose, VisiblePlayer,
 };
 pub use mw_network::authority::{
     AuthorityCommand, ChatKind, CommandReceipt, HandshakeReply, PackRequirements, RequiredPack,
@@ -21,7 +24,11 @@ pub use mw_network::sync::SceneDrop;
 pub use mw_network::traffic::{Tally, Traffic};
 pub use mw_network::{trust::Trust, Mode, Transport};
 pub use mw_session::{OpId, PlayerId};
+pub use signin::{
+    check_build, check_token, server_fingerprint, sign_in, AuthError, Kind, Request, SignInError,
+};
 pub use source::RemoteChunkSource;
+pub use trail::Correction;
 
 pub use actors::{ActorNameTable, ActorSnapshot, ActorStatus, TrackedActor, MAX_ACTOR_CHUNKS};
 
@@ -78,7 +85,9 @@ mod cmd_life_tests;
 mod cmd_tests;
 pub use cmd::SessionCmd;
 pub use mw_network::authority::{Carried, DraftNames, GearOp};
-pub use mw_network::authority::{PlanAsk, RemoteLine, RemotePlan, TerminalView, VaultOp};
+pub use mw_network::authority::{
+    PlanAsk, RemoteLine, RemotePlan, TerminalView, VaultOp, MAX_ORDER_QTY, VAULT_CURSOR,
+};
 pub use mw_network::authority::{
     RemoteCabinet, RemoteCard, RemoteDisk, RemoteNamed, RemotePage, RemoteProvider,
 };
@@ -88,39 +97,21 @@ pub const MAX_MOVE_QTY: u32 = mw_network::authority::MAX_MOVE_QTY;
 mod event;
 mod session_craft;
 mod session_life;
+mod session_move;
 mod session_vehicle;
 pub use event::{CommandFailure, PredictionId, SessionEvent};
 
-pub(crate) enum WorkerMsg {
-    SendCmd(PredictionId, SessionCmd),
-    SendChat {
-        serial: u64,
-        kind: ChatKind,
-        text: String,
-    },
-    SendServerCmd {
-        serial: u64,
-        line: String,
-    },
-    SetLoadedChunks(Vec<ChunkPos>),
-    RefreshChunks(Vec<ChunkPos>),
-    QueryChest([i32; 3]),
-    QueryMachine([i32; 3]),
-    QueryVault([i32; 3], Option<PlanAsk>),
-    EnableActors(usize, ActorNameTable, Vec<ChunkPos>, actors::ActorFeed),
-    SetActorChunks(Vec<ChunkPos>),
-    DisableActors,
-    Reconnect,
-    Disconnect,
-}
+pub(crate) use worker::WorkerMsg;
 
 /// 面向主线程的无阻塞联机会话句柄。
 pub struct NetSession {
     source: Arc<RemoteChunkSource>,
     pose: tokio::sync::watch::Sender<(u64, Option<PlayerPose>)>,
+    walk: session_move::Walk,
     vehicles: tokio::sync::watch::Sender<Option<VehicleAsk>>,
     motions: tokio::sync::watch::Sender<Vec<[i32; 3]>>,
     spawn_serial: AtomicU64,
+    chunk_update_seq: AtomicU64,
     cmd_tx: tokio_mpsc::UnboundedSender<WorkerMsg>,
     event_rx: Mutex<mpsc::Receiver<SessionEvent>>,
     actors: actors::ActorFeed,
@@ -147,6 +138,7 @@ impl NetSession {
         let (event_tx, event_rx) = mpsc::channel();
         let src = Arc::clone(&source);
         let (pose, pose_rx) = tokio::sync::watch::channel((0, None));
+        let (walk, trail_rx) = session_move::Walk::new();
         let (vehicles, vehicle_rx) = tokio::sync::watch::channel(None);
         let (motions, motion_rx) = tokio::sync::watch::channel(Vec::new());
         let traffic = Arc::<OnceLock<_>>::default();
@@ -163,6 +155,7 @@ impl NetSession {
                         cmd_rx,
                         event_tx,
                         pose_rx,
+                        trail_rx,
                         vehicle_rx,
                         motion_rx,
                         traffic: shared,
@@ -173,9 +166,11 @@ impl NetSession {
         Self {
             source,
             pose,
+            walk,
             vehicles,
             motions,
             spawn_serial: AtomicU64::new(0),
+            chunk_update_seq: AtomicU64::new(0),
             cmd_tx,
             event_rx: Mutex::new(event_rx),
             actors: actors::ActorFeed::default(),
@@ -203,13 +198,8 @@ impl NetSession {
             .ok()?;
         let prediction = PredictionId(NonZeroU64::new(last + 1)?);
         self.cmd_tx.send(WorkerMsg::SendCmd(prediction, cmd)).ok()?;
+        self.walk.asked(prediction);
         Some(prediction)
-    }
-
-    /// 位姿只保留最新一份，不与可靠命令共用排队额度。失去碰撞基线时传空。
-    pub fn set_pose(&self, pose: Option<PlayerPose>) {
-        self.pose
-            .send_replace((self.spawn_serial.load(Ordering::Relaxed), pose));
     }
 
     /// 异步发送一条普通聊天消息至服务端广播通道。
@@ -255,7 +245,10 @@ impl NetSession {
 
     /// 同步客户端当前已加载区块集合，供后台轮询增量更新。
     pub fn set_loaded_chunks(&self, chunks: Vec<ChunkPos>) {
-        let _ = self.cmd_tx.send(WorkerMsg::SetLoadedChunks(chunks));
+        let ack_seq = self.chunk_update_seq.load(Ordering::Relaxed);
+        let _ = self
+            .cmd_tx
+            .send(WorkerMsg::SetLoadedChunks { chunks, ack_seq });
     }
 
     /// 非阻塞排空当前所有已到达的联机事件。
@@ -264,9 +257,16 @@ impl NetSession {
             return Vec::new();
         };
         let mut out = Vec::new();
-        while let Ok(ev) = rx.try_recv() {
-            if matches!(ev, SessionEvent::Spawn { .. }) {
-                self.spawn_serial.fetch_add(1, Ordering::Relaxed);
+        while let Ok(mut ev) = rx.try_recv() {
+            self.track_walk(&mut ev);
+            match &ev {
+                SessionEvent::Spawn { .. } => {
+                    self.spawn_serial.fetch_add(1, Ordering::Relaxed);
+                }
+                SessionEvent::ChunkUpdated { .. } => {
+                    self.chunk_update_seq.fetch_add(1, Ordering::Relaxed);
+                }
+                _ => {}
             }
             out.push(ev);
         }

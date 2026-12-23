@@ -4,6 +4,8 @@
 //   cloud_layer(at, dir, back)     沿视线叠上云
 //   mirrored_clouds(at, dir, back) 水面里看到的云，可以更省
 // 空气里的光柱不在这里算，见 ../../shafts.wgsl。
+// 草叶和液面摆动的空间频率：约 0.9、0.8、0.7、0.5，取成每 4096 格整数个周期，换渲染原点时不跳。
+const WAVES = vec4(587., 521., 456., 326.) * (6.28318530718 / 4096.);
 @group(1) @binding(0) var tiles: texture_2d_array<f32>;
 @group(1) @binding(1) var tile_sampler: sampler;
 @group(1) @binding(4) var tiles_more: texture_2d_array<f32>;
@@ -44,6 +46,7 @@ struct Out {
     @location(6) @interpolate(flat) flags: u32,
     @location(7) sky: f32,
     @location(8) water: vec3<f32>,
+    @location(9) @interpolate(flat) hurt: f32,
 }
 
 const SWAY = 1u;
@@ -52,6 +55,12 @@ const CARD = 17u;
 const LIQUID = 2u;
 const EMISSIVE = 4u;
 const FINE_UV = 8u;
+// 生物受击乘色：16 无摆动无液体时标出受伤强度，写入 ao 两位。
+const HURT = 16u;
+const HURT_TINT = vec3(1., 0.35, 0.35);
+fn is_hurt(flags: u32) -> bool { return (flags & (HURT | SWAY | LIQUID)) == HURT; }
+fn hurt_level(flags: u32, ao: u32) -> f32 { return select(0., f32(ao + 1u) * 0.25, is_hurt(flags)); }
+fn hurt_rgb(rgb: vec3<f32>, s: f32) -> vec3<f32> { return rgb * mix(vec3(1.), HURT_TINT, s); }
 // 标志 16|32：所在生态的水色（原色、热带、沼泽、寒带）。
 const WATER_TONE = array<vec3<f32>, 4>(
     vec3(1., 1., 1.), vec3(0.62, 1.2, 0.98), vec3(0.9, 1.0, 0.55), vec3(0.66, 0.74, 1.04));
@@ -100,7 +109,8 @@ fn sky_side(n: vec3<f32>) -> f32 {
 fn seen_by_sun(i: In, inst: u32, light: mat4x4<f32>) -> vec4<f32> {
     // 阴影图不是每帧重画，这里不加随风摆动，免得影子和树叶错开。
     // 叶簇不进阴影图：这一步没有透明测试，画进去会投出整块方形影子。
-    if ((i.a.w >> 2u) & CARD) == CARD { return vec4(2., 2., 2., 1.); }
+    // 火苗自己发光，不投影子。
+    if ((i.a.w >> 2u) & CARD) == CARD || is_flame(i.a.w >> 2u) { return vec4(2., 2., 2., 1.); }
     return light * vec4(settled(i.pos + origins[inst].xyz), 1.);
 }
 
@@ -118,11 +128,11 @@ fn placed(i: In, inst: u32) -> vec3<f32> {
     var p = i.pos + origins[inst].xyz;
     let t = g.eye_time.w;
     if (flags & SWAY) != 0u {
-        p.x += sin(t * 1.7 + p.z * 0.9 + p.y) * 0.04;
-        p.z += cos(t * 1.3 + p.x * 0.8) * 0.04;
+        p.x += sin(t * 1.7 + p.z * WAVES.x + p.y) * 0.04;
+        p.z += cos(t * 1.3 + p.x * WAVES.y) * 0.04;
     }
     if (flags & LIQUID) != 0u {
-        p.y += sin(t * 1.1 + p.x * 0.7 + p.z * 0.5) * 0.03 - 0.1;
+        p.y += sin(t * 1.1 + p.x * WAVES.z + p.z * WAVES.w) * 0.03 - 0.1;
     }
     return settled(p);
 }
@@ -206,6 +216,8 @@ fn outward(i: In, p: vec3<f32>, n: vec3<f32>) -> Out {
     o.clip = on_film(p);
     o.uv = vec2(f32(i.a.y), f32(i.a.z));
     if (flags & FINE_UV) != 0u { o.uv /= 32.; }
+    // 水面的这两项是流向，贴图按位置铺。
+    if (flags & (LIQUID | EMISSIVE)) == LIQUID { o.uv = i.pos.xz; }
     o.tile = i.l.x | (i.l.y << 8u);
     o.world = p;
     o.flags = flags;
@@ -219,7 +231,9 @@ fn outward(i: In, p: vec3<f32>, n: vec3<f32>) -> Out {
         // 叶片薄，背光的一面也透出光来。
         facing = mix(facing, 0.75, 0.5);
     }
-    let ao = AO[i.a.w & 3u];
+    let hurt = is_hurt(flags);
+    o.hurt = hurt_level(flags, i.a.w & 3u);
+    let ao = select(AO[i.a.w & 3u], 1., hurt);
     o.ambient = ambient_light(sky_side(n), sky, block, ao);
     // 直射光也吃一点遮蔽，墙角不至于发平。
     o.sun = direct_sun(facing, sky) * mix(1., ao, 0.35);
@@ -228,21 +242,40 @@ fn outward(i: In, p: vec3<f32>, n: vec3<f32>) -> Out {
     return o;
 }
 
-// 算雾用的距离。大环比地形融得晚，见 spaces.rs 的 CLEAR。
+// 算雾用的距离。大环比地形融得晚，见 `RingBend::CLEAR`。
 fn hazy(to: vec3<f32>) -> vec3<f32> {
     return to / max(space.ring.z, 1.);
 }
 
 @fragment fn opaque(i: Out) -> @location(0) vec4<f32> {
     let tex = tile_color(i.uv, i.tile);
-    if tex.a < 0.5 { discard; }
-    let shown = encode(haze(tone(shade(i, tex)), hazy(i.world - g.eye_time.xyz)));
+    let flame = is_flame(i.flags);
+    var lit: vec3<f32>;
+    if flame {
+        let f = flame_color(i.uv, i.tile, i.world);
+        if f.a <= 0. { discard; }
+        lit = to_linear(f.rgb) * (0.75 + 0.7 * f.a);
+    } else {
+        if tex.a < 0.5 { discard; }
+        lit = shade(i, vec4(hurt_rgb(tex.rgb, i.hurt), tex.a));
+    }
+    let shown = encode(haze(tone(lit), hazy(i.world - g.eye_time.xyz)));
     // 发光方块真正比白墙亮，后处理才有光晕可取；显示空间里装不下这部分。
     let glows = (i.flags & EMISSIVE) != 0u && on(FX_LAMP) && linear_output();
     return vec4(shown.rgb * select(1., 2.5, glows), 1.);
 }
 
-@fragment fn translucent(i: Out) -> @location(0) vec4<f32> {
+// 半透明方块里完全不透明的像素（玻璃的边框）先当实心的画，写了深度，前后次序才对。
+@fragment fn rims(i: Out) -> @location(0) vec4<f32> {
+    let tex = tile_color(i.uv, i.tile);
+    if tex.a < 0.9 || (i.flags & LIQUID) != 0u { discard; }
+    return vec4(encode(haze(tone(shade(i, tex)), hazy(i.world - g.eye_time.xyz))).rgb, 1.);
+}
+
+@fragment fn translucent(i: Out, @builtin(front_facing) front: bool) -> @location(0) vec4<f32> {
+    // 冰和玻璃的背面不画：同一个区块里底面叠在顶面之上，隔着区块边界却是顶面叠在底面之上，
+    // 交界处就多一条浅带。水面从水下也要看得见。
+    if !front && (i.flags & LIQUID) == 0u { discard; }
     let tex = tile_color(i.uv, i.tile);
     let to = i.world - g.eye_time.xyz;
     var c = tone(shade(i, vec4(tex.rgb * i.water, tex.a)));

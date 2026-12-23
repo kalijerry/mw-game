@@ -80,7 +80,9 @@ impl Overlay {
                 } else {
                     self.ok(tr_args("desk.exec.mode_same", &[("mode", &mode_name)]));
                 }
-                game.allow_flight(self.may_cheat(ui.mode() == Mode::Creative));
+                let ok = self.may_cheat(ui.mode() == Mode::Creative);
+                game.allow_flight(ok);
+                game.set_sculpt_allowed(ok);
             }
             Command::Tp(t) => self.teleport(t, here, game),
             Command::SetHome => {
@@ -115,11 +117,19 @@ impl Overlay {
                 }
             }
             Command::SetBlock { at, block } => {
-                let cell = glam::IVec3::new(
-                    at[0].resolve(here.x.floor() as f64).floor() as i32,
-                    at[1].resolve(here.y.floor() as f64).floor() as i32,
-                    at[2].resolve(here.z.floor() as f64).floor() as i32,
-                );
+                let raw = [
+                    at[0].resolve(f64::from(here.x.floor())),
+                    at[1].resolve(f64::from(here.y.floor())),
+                    at[2].resolve(f64::from(here.z.floor())),
+                ];
+                let (Some(x), Some(y), Some(z)) = (
+                    mw_world::floor_to_coord(raw[0]),
+                    mw_world::floor_to_coord(raw[1]),
+                    mw_world::floor_to_coord(raw[2]),
+                ) else {
+                    return self.fail(tr("play.setblock.out_of_range"));
+                };
+                let cell = glam::IVec3::new(x, y, z);
                 match game.set_block_checked(cell, &block) {
                     Ok(name) => self.ok(tr_args(
                         "desk.exec.setblock_ok",
@@ -157,6 +167,21 @@ impl Overlay {
                 game.set_speed_scale(k);
                 self.ok(tr_args("desk.exec.speed", &[("k", &k.to_string())]));
             }
+            Command::Gravity(want) => {
+                let old = game.set_old_gravity(want);
+                self.ok(tr(if old {
+                    "desk.exec.gravity_old"
+                } else {
+                    "desk.exec.gravity_new"
+                }));
+            }
+            Command::TntSpeed(n) => {
+                if !self.may_cheat(ui.mode() == Mode::Creative) {
+                    return self.fail(tr_args("desk.exec.need_cheats", &[("cmd", "tntspeed")]));
+                }
+                game.set_blast_speed(n);
+                self.ok(tr_args("desk.exec.tntspeed", &[("n", &n.to_string())]));
+            }
             Command::Pos => {
                 let c = cell(here);
                 let yaw = game.player().look.yaw;
@@ -176,7 +201,9 @@ impl Overlay {
             Command::Cheats(want) => {
                 let on = want.unwrap_or(!self.cheats);
                 self.set_cheats(on);
-                game.allow_flight(self.may_cheat(ui.mode() == Mode::Creative));
+                let ok = self.may_cheat(ui.mode() == Mode::Creative);
+                game.allow_flight(ok);
+                game.set_sculpt_allowed(ok);
                 self.ok(tr(if on {
                     "desk.exec.cheats_on"
                 } else {
@@ -226,6 +253,7 @@ impl Overlay {
             Command::Ring(op) => self.ring_command(op, game),
             Command::Vehicle(kind) => self.vehicle_command(kind, game),
             Command::Dim(name) => self.dim_command(name, game),
+            Command::Edit(op) => self.edit_command(op, game, ui),
             Command::Spawnpoint => {
                 game.set_respawn(Some(here));
                 self.ok(tr_args(

@@ -71,6 +71,7 @@ pub struct PowerBlocks {
     pub(crate) feeds: BTreeMap<BlockPos, (usize, usize)>,
     site: site_terminal::Terminals,
     drive: drive::Driven,
+    weather: free::Weather,
 }
 
 mod control;
@@ -123,6 +124,11 @@ impl PowerBlocks {
     /// Keep saved fuel or charge for the block that will appear at `pos`.
     pub fn park(&mut self, pos: BlockPos, energy: Energy) {
         self.parked.insert(pos, energy);
+    }
+
+    /// Take back energy parked at `pos` that no block has claimed.
+    pub(crate) fn unpark(&mut self, pos: BlockPos) -> Option<Energy> {
+        self.parked.remove(&pos)
     }
 
     /// Fuel in each generator tank and charge in each store, by position. Free

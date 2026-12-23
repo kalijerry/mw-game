@@ -15,18 +15,22 @@ mod extensions;
 mod far_view;
 mod frame_bench;
 mod gameui;
+mod global_light;
 mod gpu_bench;
 mod hand;
 #[cfg(feature = "lab")]
 mod lab;
+mod metal_backend;
 mod moving;
 mod overlay;
+pub mod particles;
 mod probe;
 mod sfx;
 mod storage;
 mod survival;
 #[cfg(feature = "factory")]
 mod tag_palette;
+mod top_effects;
 mod trace;
 mod voxel_app;
 #[cfg(feature = "vault")]
@@ -103,6 +107,9 @@ fn run() -> Result<(), String> {
     );
     let args: Vec<_> = env::args_os().skip(1).collect();
     let has = |key: &str| args.iter().any(|v| v == key);
+    if metal_backend::resolve_backend(&args)? == metal_backend::RenderBackend::Metal {
+        return metal_backend::dispatch(&args, has("--smoke"), snapshot_time());
+    }
     // 要在实验状态布防之前分流：它自己只派子进程。
     #[cfg(feature = "lab")]
     if let Some(i) = args.iter().position(|v| v == "--lab-bench") {

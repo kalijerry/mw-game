@@ -482,6 +482,9 @@
     "amount": 1
    }
   },
+  {"id": "base:plant_control", "kind": "block", "fields": {"role": "rig_control"}},
+  {"id": "base:plant_power", "kind": "block", "fields": {"role": "rig_power"}},
+  {"id": "base:plant_loader", "kind": "block", "fields": {"role": "rig_loader"}},
   {
    "id": "base:steel_coke_oven_t3",
    "kind": "block",
@@ -587,6 +590,33 @@
    "fields": {
     "role": "hall_device",
     "makes": "light_gas"
+   }
+  },
+  {
+   "id": "base:refinery_rubber_reactor_t4",
+   "kind": "block",
+   "tier": 4,
+   "fields": {
+    "role": "hall_device",
+    "makes": "base:plate_rubber"
+   }
+  },
+  {
+   "id": "base:refinery_extractor_t4",
+   "kind": "block",
+   "tier": 4,
+   "fields": {
+    "role": "hall_device",
+    "makes": "base:solvent"
+   }
+  },
+  {
+   "id": "base:refinery_paint_mixer_t4",
+   "kind": "block",
+   "tier": 4,
+   "fields": {
+    "role": "hall_device",
+    "makes": "base:paint_white"
    }
   },
   {
@@ -805,6 +835,173 @@
     "role": "component",
     "generation": 4
    }
-  }
+  },
+  {
+    "id": "base:plant_terminal_battery",
+    "kind": "block",
+    "fields": {
+      "role": "terminal",
+      "hall": "battery"
+    }
+  },
+  {
+    "id": "base:battery_mixer_t5",
+    "kind": "block",
+    "tier": 5,
+    "fields": {
+      "role": "hall_device",
+      "makes": "base:electrode_slurry"
+    }
+  },
+  {
+    "id": "base:battery_coater_t5",
+    "kind": "block",
+    "tier": 5,
+    "fields": {
+      "role": "hall_device",
+      "makes": "base:electrode_coil"
+    }
+  },
+  {
+    "id": "base:battery_calender_t5",
+    "kind": "block",
+    "tier": 5,
+    "fields": {
+      "role": "hall_device",
+      "makes": "base:pressed_coil"
+    }
+  },
+  {
+    "id": "base:battery_slitter_t5",
+    "kind": "block",
+    "tier": 5,
+    "fields": {
+      "role": "hall_device",
+      "makes": "base:electrode_strip"
+    }
+  },
+  {
+    "id": "base:battery_winder_t5",
+    "kind": "block",
+    "tier": 5,
+    "fields": {
+      "role": "hall_device",
+      "makes": "base:cell_core"
+    }
+  },
+  {
+    "id": "base:battery_filler_t5",
+    "kind": "block",
+    "tier": 5,
+    "fields": {
+      "role": "hall_device",
+      "makes": "base:green_cell"
+    }
+  },
+  {
+    "id": "base:battery_formation_t5",
+    "kind": "block",
+    "tier": 5,
+    "fields": {
+      "role": "hall_device",
+      "makes": "base:battery_cell"
+    }
+  },
+  {
+    "id": "base:battery_packer_t5",
+    "kind": "block",
+    "tier": 5,
+    "fields": {
+      "role": "hall_device",
+      "makes": "base:battery_pack_t2"
+    }
+  },
+  {
+    "id": "base:lithium_salt",
+    "kind": "item",
+    "fields": {
+      "role": "component"
+    }
+  },
+  {
+    "id": "base:graphite_powder",
+    "kind": "item",
+    "fields": {
+      "role": "component"
+    }
+  },
+  {
+    "id": "base:separator_film",
+    "kind": "item",
+    "fields": {
+      "role": "component"
+    }
+  },
+  {
+    "id": "base:electrode_slurry",
+    "kind": "item",
+    "fields": {
+      "role": "component"
+    }
+  },
+  {
+    "id": "base:electrode_coil",
+    "kind": "item",
+    "fields": {
+      "role": "component"
+    }
+  },
+  {
+    "id": "base:pressed_coil",
+    "kind": "item",
+    "fields": {
+      "role": "component"
+    }
+  },
+  {
+    "id": "base:electrode_strip",
+    "kind": "item",
+    "fields": {
+      "role": "component"
+    }
+  },
+  {
+    "id": "base:cell_core",
+    "kind": "item",
+    "fields": {
+      "role": "component"
+    }
+  },
+  {
+    "id": "base:green_cell",
+    "kind": "item",
+    "fields": {
+      "role": "component"
+    }
+  },
+  {
+    "id": "base:battery_cell",
+    "kind": "item",
+    "fields": {
+      "role": "component"
+    }
+  },
+  {"id": "base:plant_terminal_car", "kind": "block", "fields": {"role": "terminal", "hall": "car"}},
+  {"id": "base:car_press_t4", "kind": "block", "tier": 4, "fields": {"role": "hall_device", "makes": "base:body_panel"}},
+  {"id": "base:car_welder_t4", "kind": "block", "tier": 4, "fields": {"role": "hall_device", "makes": "base:body_frame"}},
+  {"id": "base:car_sprayer_t4", "kind": "block", "tier": 4, "fields": {"role": "hall_device", "makes": "base:body_wet"}},
+  {"id": "base:car_oven_t4", "kind": "block", "tier": 4, "fields": {"role": "hall_device", "makes": "base:body_painted"}},
+  {"id": "base:car_engine_line_t4", "kind": "block", "tier": 4, "fields": {"role": "hall_device", "makes": "base:vehicle_engine"}},
+  {"id": "base:car_tyre_press_t4", "kind": "block", "tier": 4, "fields": {"role": "hall_device", "makes": "base:vehicle_wheel"}},
+  {"id": "base:car_dash_line_t4", "kind": "block", "tier": 4, "fields": {"role": "hall_device", "makes": "base:vehicle_core"}},
+  {"id": "base:car_final_t4", "kind": "block", "tier": 4, "fields": {"role": "hall_device", "makes": "base:vehicle_kit_car"}},
+  {"id": "base:truck_final_t4", "kind": "block", "tier": 4, "fields": {"role": "hall_device", "makes": "base:vehicle_kit_truck"}},
+  {"id": "base:digger_final_t4", "kind": "block", "tier": 4, "fields": {"role": "hall_device", "makes": "base:vehicle_kit_digger"}},
+  {"id": "base:body_panel", "kind": "item", "fields": {"role": "component"}},
+  {"id": "base:body_frame", "kind": "item", "fields": {"role": "component"}},
+  {"id": "base:body_wet", "kind": "item", "fields": {"role": "component"}},
+  {"id": "base:body_painted", "kind": "item", "fields": {"role": "component"}},
+  {"id": "base:furnace_burden", "kind": "item", "fields": {"role": "component"}},
+  {"id": "base:hot_slab", "kind": "item", "fields": {"role": "component"}}
  ]
 }

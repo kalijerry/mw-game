@@ -101,6 +101,7 @@ pub(super) fn handle_request(st: &mut AuthorityState, req: SimRequest) {
             st.expire_players();
             let res = st
                 .step_world()
+                .and_then(|_| st.step_forces())
                 .and_then(|_| st.wildlife.tick(st.world.tick_ms().into()))
                 .and_then(|_| st.step_nature())
                 .and_then(|_| st.step_fleet())
@@ -112,6 +113,7 @@ pub(super) fn handle_request(st: &mut AuthorityState, req: SimRequest) {
                 .and_then(|_| st.step_combat())
                 .and_then(|_| st.step_factory())
                 .and_then(|_| st.step_hoppers())
+                .and_then(|_| st.step_freight())
                 .and_then(|_| st.step_web())
                 .and_then(|_| st.beat_journal())
                 .and_then(|_| refresh_publications(st).map(|_| ()))

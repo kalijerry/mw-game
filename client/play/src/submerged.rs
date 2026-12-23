@@ -25,12 +25,27 @@ impl VoxelGame {
             }
             top = top.offset([0, 1, 0]);
         }
+        let above = world.block(top.offset([0, 1, 0]));
+        let surface = match above {
+            Some(id) if fluid::lifts_surface(self.registry(), id) => (top.y + 1) as f32,
+            _ => fluid::surface_y(world, self.registry(), top)?,
+        };
         let light = self.light_at(cell)?;
         Some(Submerged {
-            surface: fluid::surface_y(world, self.registry(), top)?,
+            surface,
             sky: f32::from(light.sky) / 15.,
             lamp: f32::from(light.block) / 15.,
         })
+    }
+    /// 镜头 `eye` 是否浸在熔岩里（用于橙红色遮罩与极短可视距离）。
+    pub fn head_in_lava(&self, eye: glam::Vec3) -> bool {
+        let world = self.dim.streamer.world();
+        let Some(info) = fluid::submerged_in(world, self.registry(), eye.to_array()) else {
+            return false;
+        };
+        self.registry()
+            .fluid_kind(info.kind)
+            .is_some_and(|k| k.class == mw_world::FluidClass::Lava)
     }
 }
 

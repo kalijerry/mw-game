@@ -6,7 +6,7 @@ use std::collections::{BTreeMap, BTreeSet};
 
 use mw_enclosure::{Interior, NEAR};
 use mw_plant_hall::{evaluate, Capability, Census};
-use mw_world::{BlockAccess, BlockPos, ChunkPos, AIR};
+use mw_world::{BlockAccess, BlockId, BlockPos, ChunkPos, AIR};
 
 use crate::aisle::low;
 use crate::catalog::{Catalog, Part};
@@ -18,12 +18,13 @@ use crate::view::PortKind;
 struct Found {
     providers: BTreeMap<BlockPos, (Capability, u64)>,
     ports: BTreeMap<BlockPos, PortKind>,
-    devices: BTreeMap<BlockPos, usize>,
+    /// 设备和配套组件。
+    pieces: BTreeMap<BlockPos, BlockId>,
 }
 
 impl Found {
-    fn put(&mut self, pos: BlockPos, part: Option<Part>, produces: bool) {
-        match part {
+    fn put(&mut self, pos: BlockPos, block: BlockId, catalog: &Catalog, produces: bool) {
+        match catalog.part(block) {
             Some(Part::Provider {
                 capability, amount, ..
             }) => {
@@ -32,8 +33,8 @@ impl Found {
             Some(Part::Port(kind)) if produces => {
                 self.ports.insert(pos, kind);
             }
-            Some(Part::Device(index)) => {
-                self.devices.insert(pos, index);
+            Some(Part::Device(_) | Part::Module(_)) => {
+                self.pieces.insert(pos, block);
             }
             _ => {}
         }
@@ -42,7 +43,7 @@ impl Found {
     fn clear(&mut self, pos: BlockPos) {
         self.providers.remove(&pos);
         self.ports.remove(&pos);
-        self.devices.remove(&pos);
+        self.pieces.remove(&pos);
     }
 }
 
@@ -91,7 +92,7 @@ impl Hall {
             return;
         };
         let known = self.providers.keys().chain(self.ports.keys());
-        let known = known.chain(self.devices.keys()).copied();
+        let known = known.chain(self.pieces.keys()).copied();
         let known = known.filter(|p| p.chunk() == chunk);
         let now = parts.iter().copied().filter(|&p| near(&formed.interior, p));
         let all: Vec<_> = known.chain(now).collect();
@@ -131,7 +132,7 @@ impl Hall {
                 let found = Found {
                     providers: std::mem::take(&mut self.providers),
                     ports: std::mem::take(&mut self.ports),
-                    devices: self.devices.clone(),
+                    pieces: self.pieces.clone(),
                 };
                 self.settle(world, catalog, found);
             }
@@ -155,15 +156,15 @@ impl Hall {
                 blocked.insert(pos);
             }
             if let Some(block) = here {
-                return found.put(pos, catalog.part(block), produces);
+                return found.put(pos, block, catalog, produces);
             }
             // 少看一格就会把那边的设备当成拆掉，丢掉在制批次。
             *away = Some(pos);
             let kept = self.providers.get(&pos).copied();
             found.providers.extend(kept.map(|k| (pos, k)));
             found.ports.extend(self.ports.get(&pos).map(|&k| (pos, k)));
-            let device = self.devices.get(&pos).copied();
-            found.devices.extend(device.map(|i| (pos, i)));
+            let piece = self.pieces.get(&pos).copied();
+            found.pieces.extend(piece.map(|b| (pos, b)));
         });
         if !census.done() {
             self.survey = Some(survey);
@@ -175,9 +176,11 @@ impl Hall {
             return spent;
         }
         let open = |p: &BlockPos| {
-            let here = world.block(*p).map(|b| catalog.part(b));
-            match here.or_else(|| self.edits.get(p).copied()) {
-                Some(part) => part == Some(Part::Door { open: true }),
+            let edited = || self.edits.get(p).copied();
+            match world.block(*p).map(Some).or_else(edited) {
+                Some(block) => {
+                    block.and_then(|b| catalog.part(b)) == Some(Part::Door { open: true })
+                }
                 None => self.open_doors.contains(p),
             }
         };
@@ -195,8 +198,9 @@ impl Hall {
         for (pos, edited) in std::mem::take(&mut self.edits) {
             found.clear(pos);
             if near(&formed.interior, pos) {
-                let here = world.block(pos).map(|b| catalog.part(b));
-                found.put(pos, here.unwrap_or(edited), produces(catalog, self.kind));
+                if let Some(block) = world.block(pos).or(edited) {
+                    found.put(pos, block, catalog, produces(catalog, self.kind));
+                }
             }
         }
         self.dirty = false;
@@ -205,9 +209,23 @@ impl Hall {
             self.assessment = Some(evaluate(hall, &formed.interior, &points, self.depth));
         }
         self.providers = found.providers;
-        let ours = |i: &usize| catalog.devices.get(*i).is_some_and(|d| d.hall == self.kind);
-        found.devices.retain(|_, i| ours(i));
-        self.sync_devices(catalog, found.devices);
+        let owner = self.yields_to.is_none();
+        let ours = |b: &BlockId| match catalog.part(*b) {
+            Some(Part::Device(i)) => catalog.devices.get(i).is_some_and(|d| d.hall == self.kind),
+            Some(Part::Module(_)) => true,
+            _ => false,
+        };
+        found.pieces.retain(|_, b| owner && ours(b));
+        if owner {
+            // 拆掉的控制柜重新放下时是开着的。
+            self.off.retain(|p| found.pieces.contains_key(p));
+        }
+        self.rigs = catalog.rigs(&found.pieces, &self.off);
+        self.pieces = found.pieces;
+        self.sync_devices(catalog, self.rigs.ready());
+        if !owner {
+            found.ports.clear();
+        }
         let count = |k| found.ports.values().filter(|&&v| v == k).count() as u64;
         self.line.intake.per_second = count(PortKind::In) * PORT_RATE;
         self.line.output.per_second = count(PortKind::Out) * PORT_RATE;

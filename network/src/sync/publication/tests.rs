@@ -1,6 +1,7 @@
 use super::*;
-use mw_wire::open;
-use mw_world::{ChunkPos, LocalPos};
+use aws_lc_rs::digest::{digest, SHA256};
+use mw_wire::{open, Kind};
+use mw_world::{BlockId, ChunkPos, LocalPos};
 
 fn frame_kinds(reply: &[u8]) -> Vec<Kind> {
     let mut rest = &reply[4 + 32..];
@@ -116,7 +117,7 @@ fn water_tones_travel_with_the_full_scene_only() {
         revision: 1,
         chunk: Chunk::default(),
         entities: BTreeMap::new(),
-        tones: Some([0b0110_0001; 64]),
+        tones: Some([0b0110_0001; 128]),
     };
     let mut pub_ = Publication::new(scene.clone(), blocks).unwrap();
     let registry = mw_world::Registry::new();

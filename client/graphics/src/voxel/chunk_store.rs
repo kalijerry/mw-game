@@ -6,6 +6,7 @@ use super::layers::LayerTable;
 use super::quads::quads;
 use super::shadow_cache::ShadowCache;
 use super::stats::VoxelStats;
+use super::water::Liquids;
 use super::VoxelRenderer;
 use mw_scene::voxel::{ChunkMesh, Frustum, MeshPart};
 use std::collections::HashSet;
@@ -26,15 +27,20 @@ pub(super) fn apply_shadow_invalidation(cache: &mut ShadowCache, change: ChunkCh
     }
 }
 
+/// 半透明部分，水排在最前面。
 fn upload_part(
     arena: &mut Arena,
     device: &Device,
     queue: &Queue,
     part: &MeshPart,
-    layers: &LayerTable,
+    (liquids, layers): (&Liquids, &LayerTable),
 ) -> Option<Slice> {
     (part.is_valid() && !part.is_empty()).then(|| {
-        let order: Vec<u32> = quads(part).flatten().collect();
+        // 一个区块里不再逐面排远近。人多半从水上往下看，水先画，冰和玻璃才不会被水盖住。
+        // 最高档另有通道，不受这里的先后影响。
+        let mut faces: Vec<[u32; 4]> = quads(part).collect();
+        faces.sort_by_key(|q| !liquids.is_wet(&part.vertices[q[0] as usize], layers));
+        let order: Vec<u32> = faces.into_iter().flatten().collect();
         arena.alloc(device, queue, &pack(part, &order, layers))
     })
 }
@@ -79,18 +85,26 @@ impl VoxelRenderer {
         }
     }
 
+    /// 告诉渲染器哪些贴图是透明液体的，要在上传网格之前说。
+    pub fn know_liquids(&mut self, tiles: &[u16]) {
+        self.water.liquids.know(tiles, &self.layers);
+    }
+
     /// Adds or replaces chunks whose revision changed; unchanged ones are skipped.
     pub fn upload(&mut self, device: &Device, meshes: &[ChunkMesh]) {
         for m in meshes {
+            let Some(key) = self.origin.try_chunk(m.key) else {
+                continue;
+            };
             let same = |c: &GpuChunk| c.revision == m.revision;
-            if self.chunks.get(&m.key).is_some_and(same) {
+            if self.chunks.get(&key).is_some_and(same) {
                 continue;
             }
-            self.free_slices(m.key);
-            self.water.levels.learn(m.key, &m.translucent);
+            self.free_slices(key);
+            self.water.levels.learn(key, &m.translucent);
             let chunk = self.store(device, m);
-            self.chunks.insert(m.key, chunk);
-            self.shadow_changed(ChunkChange::Uploaded(m.key));
+            self.chunks.insert(key, chunk);
+            self.shadow_changed(ChunkChange::Uploaded(key));
         }
     }
 
@@ -109,8 +123,9 @@ impl VoxelRenderer {
                 device,
                 queue,
                 &m.translucent,
-                layers,
+                (&self.water.liquids, layers),
             ),
+            sheets: self.water.liquids.sort(&m.translucent, layers),
             lamps: m.lamps.clone(),
         }
     }
@@ -122,7 +137,13 @@ impl VoxelRenderer {
         }
     }
 
-    pub fn remove(&mut self, key: [i32; 3]) {
+    pub fn remove(&mut self, key: [i64; 3]) {
+        if let Some(local) = self.origin.try_chunk(key) {
+            self.remove_local(local);
+        }
+    }
+
+    fn remove_local(&mut self, key: [i32; 3]) {
         self.free_slices(key);
         self.water.levels.forget(&key);
         if self.chunks.remove(&key).is_some() {
@@ -133,24 +154,44 @@ impl VoxelRenderer {
     /// Replaces all dynamic models (dropped items and actors) using the 3-slot
     /// dynamic ring buffer; drawn in a single merged call without touching terrain chunks.
     pub fn set_dynamic(&mut self, device: &Device, meshes: &[ChunkMesh]) {
+        let local: Vec<ChunkMesh>;
+        let meshes = if self.origin == Default::default() {
+            meshes
+        } else {
+            let moved = |m: &ChunkMesh| {
+                let key = self.origin.try_chunk(m.key)?.map(i64::from);
+                Some(ChunkMesh { key, ..m.clone() })
+            };
+            local = meshes.iter().filter_map(moved).collect();
+            &local
+        };
         self.dynamic
+            .upload(device, &self.queue, meshes, &self.layers);
+    }
+
+    /// 替换主画面里看不见、但要投影子和出现在水面倒影里的模型。
+    pub fn set_unseen(&mut self, device: &Device, meshes: &[ChunkMesh]) {
+        self.unseen
             .upload(device, &self.queue, meshes, &self.layers);
     }
 
     pub fn clear(&mut self) {
         let keys: Vec<_> = self.chunks.keys().to_vec();
         for k in keys {
-            self.remove(k);
+            self.remove_local(k);
         }
         self.clear_spaces();
         self.dynamic.clear();
+        self.unseen.clear();
         self.parts.clear();
+        self.sky_override = None;
         self.shadow_changed(ChunkChange::Cleared);
     }
 
+    /// 正在显示体素世界。飞得很高时周围一块网格也没有，天空仍归这里画。
     pub fn has_chunks(&self) -> bool {
         let still = self.chunks.is_empty() && self.spaces.all.is_empty();
-        !still || self.dynamic.has_draw() || self.parts.draws() > 0
+        !still || self.sky_override.is_some() || self.dynamic.has_draw() || self.parts.draws() > 0
     }
 
     /// Arena pages and vertices in use, for diagnostics.
@@ -176,8 +217,10 @@ impl VoxelRenderer {
     }
 
     /// 指定区块坐标是否已上传地形网格。
-    pub fn has_uploaded_chunk(&self, key: [i32; 3]) -> bool {
-        self.chunks.get(&key).is_some()
+    pub fn has_uploaded_chunk(&self, key: [i64; 3]) -> bool {
+        self.origin
+            .try_chunk(key)
+            .is_some_and(|local| self.chunks.get(&local).is_some())
     }
 
     /// 返回上一帧的体素渲染统计结果（`draw` 尚未执行时读到的是上一帧数据），并刷新当前实时 `Arena` 页数与占用。
@@ -193,12 +236,13 @@ impl VoxelRenderer {
 
     /// 检查给定目标区块集合是否均已进入本次绘制队列，或位于视锥之外（可剔除）。
     /// 每次现建集合，供基准核对用；在 `draw` 之后、下一次增删区块之前调用。
-    pub fn all_drawn_or_culled(&self, targets: &[[i32; 3]], frustum: &Frustum) -> bool {
+    pub fn all_drawn_or_culled(&self, targets: &[[i64; 3]], frustum: &Frustum) -> bool {
         let keys = self.chunks.keys();
         let drawn = self
             .selection
             .slots()
             .filter_map(|slot| keys.get(slot as usize).copied())
+            .map(|key| self.origin.world_chunk(key))
             .collect();
         all_drawn_or_culled_in(&drawn, targets, frustum)
     }
@@ -206,12 +250,12 @@ impl VoxelRenderer {
 
 /// 基于哈希集合的 O(1) 可见/已绘判定，供 `all_drawn_or_culled` 与单元测试复用。
 pub(super) fn all_drawn_or_culled_in(
-    drawn: &HashSet<[i32; 3]>,
-    targets: &[[i32; 3]],
+    drawn: &HashSet<[i64; 3]>,
+    targets: &[[i64; 3]],
     frustum: &Frustum,
 ) -> bool {
     targets.iter().all(|key| {
-        let o = key.map(|v| (v * 16) as f32);
+        let o = key.map(|v| (v as f64 * 16.) as f32);
         !frustum.intersects_aabb(o, o.map(|v| v + 16.)) || drawn.contains(key)
     })
 }

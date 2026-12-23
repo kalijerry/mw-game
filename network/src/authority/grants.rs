@@ -3,6 +3,7 @@
 //! 区块访问由三层共同决定：动态访问策略（封禁、踢出、白名单）、静态授权（出生区块与
 //! `region` 规则）和宿主维护的订阅代次。任何一层拒绝，请求都不能读取或修改区块。
 
+mod open;
 mod permissions;
 mod region;
 use super::grants_policy::apply_directive;
@@ -12,6 +13,7 @@ use aws_lc_rs::digest::{digest, SHA256};
 use mw_session::PlayerId;
 use mw_world::ChunkPos;
 pub use permissions::CommandPerm;
+pub use region::{DEFAULT_VIEW, MAX_VIEW};
 use std::collections::{BTreeMap, BTreeSet};
 use std::fs;
 use std::path::Path;
@@ -41,6 +43,7 @@ pub struct AuthorityGrants {
     visible: BTreeSet<(PlayerId, ChunkPos)>,
     subscriptions: Arc<RwLock<Subscriptions>>,
     pub(super) policy: SharedPolicy,
+    open: Option<Arc<open::Open>>,
 }
 
 impl AuthorityGrants {
@@ -124,7 +127,7 @@ impl AuthorityGrants {
         grants.regions.validate(&players)?;
         for (player, p) in &grants.visible {
             ensure!(
-                grants.regions.permits(*player, *p, false, true),
+                grants.ruled(*player, *p, false),
                 "spawn grant intersects denied region"
             );
         }
@@ -133,10 +136,16 @@ impl AuthorityGrants {
             "unknown command player"
         );
         // 管理员命令留下的封禁与白名单变更在授权文件之后重放，之后的变更继续写入同一日志。
-        let log = super::policy_log::path_for(path);
-        super::policy_log::replay(&grants, &log)?;
-        grants.policy.set_log(log);
+        grants.keep_policy_log(path)?;
         Ok((version, grants))
+    }
+
+    /// 把运行期的封禁与白名单变更记到 `base` 旁的策略日志，并先重放已有内容。
+    pub fn keep_policy_log(&self, base: &Path) -> Result<()> {
+        let log = super::policy_log::path_for(base);
+        super::policy_log::replay(self, &log)?;
+        self.policy.set_log(log);
+        Ok(())
     }
 
     /// 展示用姓名：未登记时显示玩家号。只用于显示，不参与授权或去重。
@@ -147,7 +156,16 @@ impl AuthorityGrants {
 
     /// 仅凭明文票据解析已验 `(PlayerId, generation)`，不做封禁/踢出/白名单过滤。
     pub(crate) fn resolve_ticket(&self, ticket: &TicketDigest) -> Option<(PlayerId, u64)> {
-        self.tickets.get(&hash_ticket(ticket)).copied()
+        let digest = hash_ticket(ticket);
+        self.identify(&digest)
+    }
+
+    /// 授权表里的票据优先；否则是账号登录凭证，会话代次固定为 1。
+    fn identify(&self, digest: &TicketDigest) -> Option<(PlayerId, u64)> {
+        self.tickets.get(digest).copied().or_else(|| {
+            let player = self.open.as_ref()?.directory.resolve(digest)?;
+            Some((PlayerId(player), 1))
+        })
     }
 
     /// 先把封禁或白名单变更写入策略日志，再改内存；写日志失败时命令整体失败。
@@ -167,7 +185,7 @@ impl AuthorityGrants {
         generation: u64,
         pos: ChunkPos,
     ) -> bool {
-        self.tickets.get(digest) == Some(&(id, generation)) && self.allowed(id, pos)
+        self.identify(digest) == Some((id, generation)) && self.allowed(id, pos)
     }
 
     /// 校验明文票据、动态访问策略及指定区块访问权限。
@@ -195,8 +213,7 @@ impl AuthorityGrants {
     }
 
     fn granted(&self, player: PlayerId, pos: ChunkPos) -> bool {
-        self.regions
-            .permits(player, pos, false, self.visible.contains(&(player, pos)))
+        self.permits(player, pos, false)
     }
 
     fn allowed(&self, player: PlayerId, pos: ChunkPos) -> bool {
@@ -208,9 +225,7 @@ impl AuthorityGrants {
         if self.policy.check_allowed(player).is_err() || !self.granted(player, pos) {
             return None;
         }
-        let offset = self
-            .regions
-            .offset(player, pos, self.visible.contains(&(player, pos)))?;
+        let offset = self.regions.offset(player, pos, self.exact(player, pos))?;
         let guard = self.subscriptions.read().ok()?;
         match guard.authorize(player, pos, 0) {
             PartAccess::Granted(epoch) => epoch.checked_add(offset),
@@ -224,7 +239,7 @@ impl AuthorityGrants {
         ensure!(self.granted(player, pos), "outside grant");
         let offset = self
             .regions
-            .offset(player, pos, self.visible.contains(&(player, pos)))
+            .offset(player, pos, self.exact(player, pos))
             .context("outside view")?;
         let mut guard = self
             .subscriptions
@@ -255,6 +270,11 @@ impl AuthorityGrants {
 
     /// 返回授权表覆盖的全部去重区块坐标。
     pub fn positions(&self) -> BTreeSet<ChunkPos> {
-        self.visible.iter().map(|&(_, pos)| pos).collect()
+        let open = self.open.iter().flat_map(|o| o.spawn.iter().copied());
+        self.visible
+            .iter()
+            .map(|&(_, pos)| pos)
+            .chain(open)
+            .collect()
     }
 }

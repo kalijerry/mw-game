@@ -1,0 +1,70 @@
+# 工业核心：各座工厂的专用条目
+
+[详细内容清单](content.md) 的分册，约定同那一篇。按厂分节，每座厂一节。厂房怎么围合、什么条件开工见 [电路篇](circuits.md) 第 2 节。数值都是暂定。
+
+## 17 电池厂
+
+信息时代的厂。进料是镍粉、锂盐、石墨粉、铝板、铜板、隔膜、钢板和石脑油，出二级电池组，八个电池组装一个二级储能柜。锂盐由黏土离心分出；石墨粉用焦炭粉碎，或用煤粉慢做；隔膜用塑料板，或用布慢做。
+
+| id | 名称 | 档位 | 一句话作用 | 来源篇 |
+| --- | --- | --- | --- | --- |
+| base:plant_terminal_battery | 电池厂房终端 | — | 围合厂房的终端，洁净和排风达标就开工 | circuits |
+| base:battery_mixer_t5 | 搅拌机 | t5 | 厂房内设备，镍粉、锂盐和石墨粉搅成电极浆料 | circuits |
+| base:battery_coater_t5 | 涂布机 | t5 | 厂房内设备，浆料涂上铝箔铜箔烘干成极卷 | circuits |
+| base:battery_calender_t5 | 辊压机 | t5 | 厂房内设备，把极卷压实 | circuits |
+| base:battery_slitter_t5 | 分切机 | t5 | 厂房内设备，宽极卷切成窄极片 | circuits |
+| base:battery_winder_t5 | 卷绕机 | t5 | 厂房内设备，极片夹隔膜卷成卷芯 | circuits |
+| base:battery_filler_t5 | 注液机 | t5 | 厂房内设备，卷芯装壳注入电解液 | circuits |
+| base:battery_formation_t5 | 化成架 | t5 | 厂房内设备，成批充放电分容 | circuits |
+| base:battery_packer_t5 | 成组线 | t5 | 厂房内设备，八只电芯装成一个电池组 | circuits |
+| base:lithium_salt | 锂盐 | — | 黏土里分出的锂料，配正极和电解液 | circuits |
+| base:graphite_powder | 石墨粉 | — | 焦炭或煤粉做的负极料 | circuits |
+| base:separator_film | 隔膜 | — | 塑料板或布做的电芯隔层 | circuits |
+| base:electrode_slurry | 电极浆料 | — | 涂布用的浆料 | circuits |
+| base:electrode_coil | 涂布极卷 | — | 涂好烘干的宽极卷 | circuits |
+| base:pressed_coil | 辊压极卷 | — | 压实后的极卷 | circuits |
+| base:electrode_strip | 极片 | — | 分切好的窄极片 | circuits |
+| base:cell_core | 卷芯 | — | 极片和隔膜卷成的芯 | circuits |
+| base:green_cell | 待化成电芯 | — | 注好液、还没充过电的电芯 | circuits |
+| base:battery_cell | 动力电芯 | — | 化成分容合格的电芯 | circuits |
+
+## 18 汽车厂
+
+电气时代的厂。钢板冲压、焊接、喷漆、烘干成车身段；发动机、车轮和载具核心各有一条分装线，也可以把手工做的直接送进厂；三条总装线分别下线小车、卡车和工程车。总装的用料从 `mw-vehicle-plan` 的图纸现算：木板、铁块、铜块每 8 格合一段车身（零头进一），玻璃、发动机、车轮和核心照图纸的件数，所以图纸改了这里自动跟着变。橡胶板和白涂料由炼化厂支线大量供应，也可以用树脂加煤粉、树脂加白染料慢做；一级电池组用铅板和铜板做，或由一个二级电池组拆成四个。
+
+| id | 名称 | 档位 | 一句话作用 | 来源篇 |
+| --- | --- | --- | --- | --- |
+| base:plant_terminal_car | 汽车厂房终端 | — | 围合厂房的终端，洁净和排风达标就开工 | circuits |
+| base:car_press_t4 | 冲压工位 | t4 | 冲压线的一个工位，大压机把钢板压成车身冲压件 | circuits |
+| base:car_welder_t4 | 焊装工位 | t4 | 焊装线的一个工位，机器人把冲压件焊成白车身段 | circuits |
+| base:car_sprayer_t4 | 喷涂工位 | t4 | 喷涂室的一段，给白车身段喷漆 | circuits |
+| base:car_oven_t4 | 烘干段 | t4 | 烘干炉的一段，成批烘干漆面 | circuits |
+| base:car_engine_line_t4 | 动力装配工位 | t4 | 动力分装线的一个工位，钢板、铜板和黄铜齿轮装成发动机 | circuits |
+| base:car_tyre_press_t4 | 车轮硫化工位 | t4 | 车轮分装线的一个工位，橡胶板和钢板压成车轮 | circuits |
+| base:car_dash_line_t4 | 驾驶舱工位 | t4 | 驾驶舱分装线的一个工位，控制板、电池组和塑料板装成载具核心 | circuits |
+| base:car_final_t4 | 小车总装工位 | t4 | 小车总装线的一个工位，总装并下线整车小车 | circuits |
+| base:truck_final_t4 | 卡车总装工位 | t4 | 卡车总装线的一个工位，总装并下线整车卡车 | circuits |
+| base:digger_final_t4 | 工程车总装工位 | t4 | 工程车总装线的一个工位，总装并下线整车工程车 | circuits |
+| base:body_panel | 车身冲压件 | — | 钢板压出的车身板件 | circuits |
+| base:body_frame | 白车身段 | — | 焊好、还没上漆的一段车身 | circuits |
+| base:body_wet | 湿漆车身段 | — | 刚喷好漆、等着烘干的一段车身 | circuits |
+| base:body_painted | 漆面车身段 | — | 烘干好、可以总装的一段车身 | circuits |
+
+## 19 设备配套组件
+
+厂房里的大设备由几种独立方块挨着拼成，没有哪一块代表整台。干活的是工位，摆几个就有几倍产量；配套各厂共用，每台最多带四个工位，挨着的两组自动并成一组。缺配套的工位停着，页面说清缺哪样。
+
+| id | 名称 | 档位 | 一句话作用 | 来源篇 |
+| --- | --- | --- | --- | --- |
+| base:plant_control | 控制柜 | — | 设备的配套组件，挨着工位放，每台带四个工位 | circuits |
+| base:plant_power | 配电柜 | — | 设备的配套组件，挨着工位放，每台带四个工位 | circuits |
+| base:plant_loader | 上下料台 | — | 设备的配套组件，挨着工位放，每台带四个工位 | circuits |
+
+## 20 大型钢铁厂的中间料
+
+大型钢铁厂的设备拆成十种组件，一件一道工序，由中间料串起来。混合铁水、粗钢水和荒煤气是流体，只在厂里流转；下面两样是物品。
+
+| id | 名称 | 档位 | 一句话作用 | 来源篇 |
+| --- | --- | --- | --- | --- |
+| base:furnace_burden | 高炉炉料 | — | 按比例配好的矿和焦，从高炉顶上加进去 | circuits |
+| base:hot_slab | 红热板坯 | — | 连铸机拉出来、还没切断的板坯 | circuits |

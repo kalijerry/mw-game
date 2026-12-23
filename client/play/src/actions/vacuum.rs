@@ -48,6 +48,7 @@ pub(crate) fn advance(p: &mut PlayState, f: &mut Frame<'_>, time: Interval) -> b
             p.base.loose.step(
                 f.streamer.world(),
                 f.registry,
+                f.phys_registry,
                 1. / 64.,
                 f.eye,
                 f.survival.as_mut(),
@@ -59,7 +60,7 @@ pub(crate) fn advance(p: &mut PlayState, f: &mut Frame<'_>, time: Interval) -> b
                 .loose
                 .all()
                 .iter()
-                .filter(|d| d.delay <= 0.)
+                .filter(|d| d.delay <= 0. && p.base.loose.all().is_overworld(d.id))
                 .map(|d| (d.id, d.pos));
             let requests = site.candidates(to, drops);
             if !requests.is_empty() {

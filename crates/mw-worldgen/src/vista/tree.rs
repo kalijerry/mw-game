@@ -23,6 +23,10 @@ struct Wood {
     trunk: (i64, u64),
     /// 树冠半径与高度（半轴）。
     crown: (i64, i64),
+    /// 尖塔形：树冠下宽上尖。
+    spire: bool,
+    /// 每棵树的大小各不相同，从灌木到高出一头的老树。
+    mixed: bool,
 }
 
 fn wood(vista: Vista, u: i64, v: i64) -> Option<Wood> {
@@ -33,8 +37,12 @@ fn wood(vista: Vista, u: i64, v: i64) -> Option<Wood> {
             species,
             trunk,
             crown,
+            spire: false,
+            mixed: false,
         })
     };
+    // 远处的林子：大小不一，一片密一片空。
+    let mixed = |w: Option<Wood>| w.map(|w| Wood { mixed: true, ..w });
     match vista {
         Vista::LampRoom if u > 7 && v > 14 && v < 50 => make(12, 700, Species::Oak, (7, 3), (5, 2)),
         Vista::LampRoom if v > 230 => make(9, 600, Species::Pine, (7, 6), (2, 5)),
@@ -42,20 +50,32 @@ fn wood(vista: Vista, u: i64, v: i64) -> Option<Wood> {
         Vista::GoldenVillage if (33..45).contains(&v) && (2..15).contains(&u) => {
             make(6, 1000, Species::Oak, (7, 3), (3, 3))
         }
-        Vista::GoldenVillage if v > 90 => make(11, 420, Species::Oak, (4, 3), (3, 3)),
+        // 远山上是矮而密的树冠，山的轮廓毛茸茸的，不是方块台阶上插着一根根树。
+        Vista::GoldenVillage if v > 90 => mixed(make(7, 900, Species::Oak, (2, 3), (4, 3))),
         // 湖和朝着镜头的岸留空；林子一片一片的，阔叶与松树相间，高低不一。
         Vista::RainValley if ((u - 40) / 2).pow(2) + (v - 190).pow(2) < 62 * 62 => None,
+        // 山脊上是矮而密的连成一片的树冠：单棵高树在天际线上会像一排方柱。
+        Vista::RainValley if v > 270 => mixed(make(7, 880, Species::Oak, (2, 3), (4, 3))),
         Vista::RainValley if v > 115 && bumps(60, 44, 6, u, v) > 1 => {
-            make(12, 620, Species::Oak, (5, 7), (4, 4))
+            mixed(make(9, 750, Species::Oak, (3, 4), (5, 3)))
         }
-        Vista::RainValley if v > 115 => make(17, 300, Species::Pine, (6, 11), (3, 6)),
+        Vista::RainValley if v > 115 => {
+            let pine = make(8, 620, Species::Pine, (3, 4), (4, 5));
+            mixed(pine.map(|w| Wood { spire: true, ..w }))
+        }
         Vista::RainValley if u < -16 && v > 20 => make(26, 350, Species::Oak, (5, 2), (4, 2)),
-        // 树墙从左近处斜着收到画面中间。
-        Vista::DawnMeadow if u < -9 + v / 3 && v > 4 => make(8, 940, Species::Oak, (9, 9), (5, 7)),
+        // 树墙从左近处斜着收到画面中间，树冠垂到地面，看不到后面的天。
+        Vista::DawnMeadow if u < -10 + v / 2 && v > 12 => {
+            mixed(make(7, 1000, Species::Oak, (6, 6), (5, 7)))
+        }
         Vista::MistyRiver if (24..45).contains(&v) && u < -4 => {
             make(15, 520, Species::Oak, (6, 6), (3, 4))
         }
-        Vista::MistyRiver if v > 125 => make(15, 420, Species::Oak, (6, 6), (3, 4)),
+        // 对岸一簇一簇的，簇与簇之间空开，前后错落。
+        Vista::MistyRiver if v > 112 && bumps(61, 38, 6, u, v) > -1 => {
+            mixed(make(10, 700, Species::Oak, (4, 5), (4, 4)))
+        }
+        Vista::MistyRiver if v > 112 => mixed(make(21, 300, Species::Oak, (6, 6), (4, 4))),
         Vista::MoonCove if u > 38 + v.max(0) / 4 => make(10, 480, Species::Oak, (4, 4), (3, 3)),
         _ => None,
     }
@@ -92,8 +112,17 @@ fn plant(p: &Palette, chunk: &mut dyn ChunkAccess, w: &Wood, at: (i64, i64, i64)
     let (log, leaves) = p.land.wood(w.species, (p.log, p.leaves));
     let (x, base, z) = at;
     let trunk = w.trunk.0 + below(h.rotate_left(13), w.trunk.1) as i64;
+    // 十分之几的大小：小的多，大的少。树冠最宽不超过 REACH 减去歪出去的两格。
+    let size = if w.mixed {
+        [5, 6, 8, 10, 11, 13, 15][below(h.rotate_left(52), 7) as usize]
+    } else {
+        10
+    };
+    let scaled = |n: i64| (n * size / 10).max(1);
+    let trunk = scaled(trunk);
     let top = base + trunk;
-    let (wide, high) = w.crown;
+    let wide = scaled(w.crown.0).clamp(2, w.crown.0.max(REACH - 2));
+    let high = scaled(w.crown.1).max(2);
     // 主冠之外再歪着叠一小团。
     let lean = |turn: u32| below(h.rotate_left(turn), 3) as i64 - 1;
     let blobs = [
@@ -109,8 +138,14 @@ fn plant(p: &Palette, chunk: &mut dyn ChunkAccess, w: &Wood, at: (i64, i64, i64)
             for dz in -r..=r {
                 for dx in -r..=r {
                     // 椭球方程两边同乘，只用整数。
-                    let size = (dx * dx + dz * dz) * tall * tall + dy * dy * r * r;
-                    let full = r * r * tall * tall;
+                    let (size, full) = if w.spire {
+                        // 圆锥：半径从底部的 r 收到顶上的一格。
+                        let wide = r * (tall - dy) + tall;
+                        ((dx * dx + dz * dz) * 4 * tall * tall, wide * wide)
+                    } else {
+                        let size = (dx * dx + dz * dz) * tall * tall + dy * dy * r * r;
+                        (size, r * r * tall * tall)
+                    };
                     let (cx, cy, cz) = (x + bx + dx, top + by + dy, z + bz + dz);
                     let rim = size * 10 > full * 6;
                     let missing = rim && below(hash3(7, 0x903, cx, cy, cz), 10) < 4;
