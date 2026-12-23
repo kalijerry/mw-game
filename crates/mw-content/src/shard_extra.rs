@@ -128,6 +128,8 @@ fn glow(id: &str) -> Option<(u8, [u8; 3])> {
 
 /// 带着工装与矿晶的分组。
 const TEXTILE_GROUP: &str = "magic-fiber-weaving-equipment";
+/// 带着陶罐（土窑烧制）的分组。
+const ALTAR_LATER_GROUP: &str = "magic-life-essence-altar-later";
 
 /// 追加 `groups` 的物品与方块放置物品。`known` 是追加前已登记的物品表，同名的跳过。
 ///
@@ -164,11 +166,15 @@ pub fn append_extra_items(
             }
         }
     }
-    let recipes = if groups.iter().any(|g| g.name == TEXTILE_GROUP) {
+    let mut recipes = if groups.iter().any(|g| g.name == TEXTILE_GROUP) {
         crate::shard_extra_textile::crush_recipes(catalog)
     } else {
         Vec::new()
     };
+    if groups.iter().any(|g| g.name == ALTAR_LATER_GROUP) {
+        let has = |k: &str| catalog.has_item(k) || taken.contains(k);
+        recipes.extend(crate::shard_items::clay_jar_recipe(&has));
+    }
     catalog.append(
         &json!({ "items": rows }).to_string(),
         &json!({ "recipes": recipes }).to_string(),
