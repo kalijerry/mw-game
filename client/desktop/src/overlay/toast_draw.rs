@@ -1,7 +1,7 @@
 //! 语义 Toast 堆栈（最多 3 条 + `+N` 余量角标）与独立时间暂停常驻徽章绘制。
 
 use super::hud::HudInfo;
-use super::theme_bridge::{mono_font, paint_hud_panel, semibold_font, HudPalette};
+use super::theme_bridge::{mono_font, paint_hud_skin, semibold_font, HudPalette};
 use egui::{Align2, FontId, Painter, Pos2, Rect, Stroke, StrokeKind};
 use mw_hudlayout::{Layer, Shift, Stage};
 use mw_ui::NoticeLevel;
@@ -45,7 +45,15 @@ pub(super) fn draw_toasts(p: &Painter, stage: &mut Stage, pal: &HudPalette, info
                 Pos2::new(area.left() + item.offset_x, y),
                 egui::vec2(max_w, card_h),
             );
-            paint_hud_panel(p, card, pal, pal.r2, Some(bar_c));
+            paint_hud_skin(
+                p,
+                card,
+                pal,
+                info.skin.as_deref(),
+                "toast_frame",
+                pal.r2,
+                Some(bar_c),
+            );
             let text = if item.count > 1 {
                 format!("{} ×{}", item.text, item.count)
             } else {
@@ -108,7 +116,15 @@ pub(super) fn draw_toasts(p: &Painter, stage: &mut Stage, pal: &HudPalette, info
             super::stage::to_layout(want),
             Shift::Down,
         ));
-        paint_hud_panel(p, r, pal, pal.r1, Some(pal.power));
+        paint_hud_skin(
+            p,
+            r,
+            pal,
+            info.skin.as_deref(),
+            "panel_hud",
+            pal.r1,
+            Some(pal.power),
+        );
         p.galley(Pos2::new(r.left() + 8.0, r.top() + 3.0), g, pal.power);
     }
 }

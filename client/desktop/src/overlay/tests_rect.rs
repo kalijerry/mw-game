@@ -43,6 +43,7 @@ fn draw_at(o: &Overlay, size: (f32, f32)) {
         toasts: Vec::new(),
         toast_queued: 0,
         frozen_badge: None,
+        skin: None,
     };
     let raw = egui::RawInput {
         screen_rect: Some(egui::Rect::from_min_size(

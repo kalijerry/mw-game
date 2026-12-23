@@ -166,6 +166,7 @@ fn hud_for(
         toasts: Vec::new(),
         toast_queued: 0,
         frozen_badge: None,
+        skin: None,
     }
 }
 

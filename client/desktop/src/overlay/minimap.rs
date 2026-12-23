@@ -3,7 +3,7 @@
 use super::hud::HudInfo;
 use super::map_draw::{arrow, mini_side, upload};
 use super::map_view::MapView;
-use super::theme_bridge::{paint_hud_panel, semibold_font, HudPalette};
+use super::theme_bridge::{paint_hud_skin, semibold_font, HudPalette};
 use super::{Overlay, MINI_PX};
 use egui::{Align2, Color32, Painter, Pos2, Rect};
 use mw_ui::i18n::tr;
@@ -30,7 +30,15 @@ impl Overlay {
             mw_hudlayout::Layer::Hud,
             super::stage::to_layout(frame),
         );
-        paint_hud_panel(p, frame, pal, pal.r1, None);
+        paint_hud_skin(
+            p,
+            frame,
+            pal,
+            info.skin.as_deref(),
+            "minimap_frame",
+            pal.r1,
+            None,
+        );
         {
             let g = &mut *self.gfx.borrow_mut();
             let center = (info.pos.x, info.pos.z);

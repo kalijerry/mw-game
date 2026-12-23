@@ -147,6 +147,7 @@ fn lava_veil_draws_when_head_in_lava() {
         toasts: Vec::new(),
         toast_queued: 0,
         frozen_badge: None,
+        skin: None,
     };
     let count = |info: &super::hud::HudInfo| {
         let mut out = ctx.run_ui(egui::RawInput::default(), |ui| o.draw(ui.ctx(), info));

@@ -2,7 +2,7 @@
 
 use super::hud::HudInfo;
 use super::stage::to_layout;
-use super::theme_bridge::{paint_hud_panel, semibold_font, HudPalette};
+use super::theme_bridge::{paint_hud_panel, paint_hud_skin, semibold_font, HudPalette};
 use super::Overlay;
 use egui::{Align2, Color32, FontId, Painter, Pos2, Rect};
 use mw_hudlayout::{Layer, Stage};
@@ -56,10 +56,12 @@ pub(super) fn goal_wrap_width(stage: &Stage, text_left: f32, max_w: f32) -> f32 
 }
 
 /// 绘制左上角标题 + 折行正文卡片，并向 `Stage` 登记占位矩形。
+#[allow(clippy::too_many_arguments)]
 pub(super) fn draw_goal_card(
     p: &Painter,
     stage: &mut Stage,
     pal: &HudPalette,
+    skin: Option<&mw_uipaint::GuiSkin>,
     ids: (&'static str, &'static str),
     title: &str,
     body: &str,
@@ -85,7 +87,15 @@ pub(super) fn draw_goal_card(
     );
     let title_at = Pos2::new(text_left, top + LABEL_PAD.y);
     let title_outer = Rect::from_min_size(title_at, title_galley.size()).expand2(LABEL_PAD);
-    paint_chip(p, title_outer, pal, true);
+    paint_hud_skin(
+        p,
+        title_outer,
+        pal,
+        skin,
+        "panel_hud",
+        pal.r1,
+        Some(pal.accent),
+    );
     p.galley(title_at, title_galley, pal.accent);
     stage.reserve(ids.0, Layer::Hud, to_layout(title_outer));
 
@@ -97,7 +107,7 @@ pub(super) fn draw_goal_card(
     );
     let body_at = Pos2::new(text_left, title_outer.bottom() + 3. + LABEL_PAD.y);
     let body_outer = Rect::from_min_size(body_at, body_galley.size()).expand2(LABEL_PAD);
-    paint_chip(p, body_outer, pal, false);
+    paint_hud_skin(p, body_outer, pal, skin, "panel_hud", pal.r1, None);
     p.galley(body_at, body_galley, pal.text_primary);
     stage.reserve(ids.1, Layer::Hud, to_layout(body_outer));
     Some((title_outer, body_outer))
@@ -136,6 +146,7 @@ impl Overlay {
         p: &Painter,
         stage: &mut Stage,
         pal: &HudPalette,
+        skin: Option<&mw_uipaint::GuiSkin>,
         id: &str,
         note: Option<&str>,
     ) {
@@ -149,6 +160,7 @@ impl Overlay {
             p,
             stage,
             pal,
+            skin,
             ("trial_title", "trial_body"),
             &title,
             &hint,
@@ -165,7 +177,7 @@ impl Overlay {
     ) {
         if let Some((id, note)) = &self.trial {
             if !self.debug {
-                self.draw_trial(p, stage, pal, id, note.as_deref());
+                self.draw_trial(p, stage, pal, info.skin.as_deref(), id, note.as_deref());
             }
             return;
         }
@@ -194,6 +206,7 @@ impl Overlay {
             p,
             stage,
             pal,
+            info.skin.as_deref(),
             ("goal_title", "goal_body"),
             &title,
             &tr(KEYS[step]),

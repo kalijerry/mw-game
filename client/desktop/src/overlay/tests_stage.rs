@@ -50,6 +50,7 @@ fn empty_info(look: Look) -> HudInfo<'static> {
         toasts: Vec::new(),
         toast_queued: 0,
         frozen_badge: None,
+        skin: None,
     }
 }
 
@@ -147,6 +148,7 @@ fn all_four_viewports_keep_stage_entries_in_bounds_and_disjoint() {
                 &p,
                 &mut stage,
                 &pal,
+                None,
                 ("goal_title", "goal_body"),
                 "开局目标 1/10",
                 "砍树并合成木板和工作台。",
@@ -154,7 +156,7 @@ fn all_four_viewports_keep_stage_entries_in_bounds_and_disjoint() {
             )
             .expect("goal card should draw");
             // 精英血条（避让 look_card）
-            draw_combat(&p, &mut stage, &pal, Some(&combat), false);
+            draw_combat(&p, &mut stage, &pal, None, Some(&combat), false);
             // 探针面板（动态锚定，不重叠右上仪表组 / look_card / elite_bar）
             let probe = probe_rect(&mut stage, 140.0, 320.0);
             assert!(

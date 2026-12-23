@@ -51,6 +51,7 @@ pub fn hud_info<'a>(
         toasts: Vec::new(),
         toast_queued: 0,
         frozen_badge: None,
+        skin: ui.skin(),
     }
 }
 

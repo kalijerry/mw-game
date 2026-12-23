@@ -48,6 +48,7 @@ fn draw(o: &Overlay, ctx: &egui::Context, pos: DVec3) -> Option<Vec<u8>> {
         toasts: Vec::new(),
         toast_queued: 0,
         frozen_badge: None,
+        skin: None,
     };
     let input = egui::RawInput {
         screen_rect: Some(egui::Rect::from_min_size(
