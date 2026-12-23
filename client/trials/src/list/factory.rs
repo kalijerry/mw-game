@@ -226,7 +226,7 @@ pub(super) const TRIALS: &[Trial] = &[
         top_tier: false,
         items: &[],
         look: (0., 0.15),
-        scene: Scene::Flat(scenes::catalyst),
+        scene: Scene::Hosted(Hosted::standing(scenes::catalyst, 0, 0)),
     },
     Trial {
         id: "steel",
@@ -253,7 +253,7 @@ pub(super) const TRIALS: &[Trial] = &[
         top_tier: false,
         items: &[],
         look: (std::f32::consts::PI, 0.),
-        scene: Scene::Flat(scenes::highbay),
+        scene: Scene::Hosted(Hosted::standing(scenes::highbay, 1, -1)),
     },
 ];
 

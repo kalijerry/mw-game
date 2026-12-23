@@ -113,6 +113,39 @@ impl Scene<'_> {
         done.map_err(anyhow::Error::msg)
     }
 
+    /// 往 `pos` 处机器的第一个进液罐灌 `ml` 毫升。
+    pub fn pour(&mut self, pos: [Coord; 3], fluid: &str, ml: u32) -> Result<()> {
+        let at = BlockPos::new(pos[0], pos[1], pos[2]);
+        let industry = &mut self.factory()?.industry;
+        let id = industry.shop.fluid_id(fluid);
+        let id = id.with_context(|| format!("没有流体 {fluid}"))?;
+        let done = industry.with_machine(at, |m| {
+            let mut tank = m.tanks_in[0].write().ok()?;
+            tank.fill(id, ml).ok()
+        });
+        ensure!(done.flatten() == Some(ml), "{fluid} 没灌进去");
+        Ok(())
+    }
+
+    /// 向 `pos` 处的站点发一条命令，和界面上的操作走同一处。
+    pub fn command(&mut self, target: &str, op: &str, pos: [Coord; 3], args: &str) -> Result<()> {
+        let at = BlockPos::new(pos[0], pos[1], pos[2]);
+        let sites = self.factory()?.sites.as_mut().context("没有装配站点")?;
+        sites
+            .command(target, op, at, args)
+            .map_err(anyhow::Error::msg)?;
+        Ok(())
+    }
+
+    /// 在 `pos_mm`（毫米）放一只常驻生物。
+    pub fn summon(&mut self, kind: &str, pos_mm: [Coord; 3]) -> Result<()> {
+        self.land()?;
+        let stays = Some(mw_runtime::Residency::Persistent);
+        let id = self.st.wildlife.summon(kind, pos_mm, stays);
+        id.with_context(|| format!("放不出 {kind}"))?;
+        Ok(())
+    }
+
     /// 工厂线状态（机器、电网、储罐、结构），已和刚摆的方块对齐。
     pub fn factory(&mut self) -> Result<&mut FactoryState> {
         self.land()?;

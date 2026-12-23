@@ -1,6 +1,6 @@
 //! “种植与养殖”类的试玩场景。
 
-use crate::{farming, farming_plots, hosted::Hosted, Scene, Trial};
+use crate::{farming, hosted::Hosted, Scene, Trial};
 
 pub(super) const TRIALS: &[Trial] = &[
     Trial {
@@ -37,7 +37,7 @@ pub(super) const TRIALS: &[Trial] = &[
             ("berry", 16),
         ],
         look: (0., -0.5),
-        scene: Scene::Flat(farming::build),
+        scene: Scene::Hosted(Hosted::standing(farming::build, 0, 0)),
     },
     Trial {
         id: "late_crops",
@@ -69,7 +69,7 @@ pub(super) const TRIALS: &[Trial] = &[
             ("seed_shroom", 16),
         ],
         look: (0., -0.5),
-        scene: Scene::Hosted(Hosted::standing(farming_plots::late, 0, 0)),
+        scene: Scene::Hosted(Hosted::standing(farming::late, 0, 0)),
     },
     Trial {
         id: "kitchen",
@@ -93,7 +93,7 @@ pub(super) const TRIALS: &[Trial] = &[
             ("berry", 16),
         ],
         look: (0., -0.6),
-        scene: Scene::Flat(farming::kitchen),
+        scene: Scene::Hosted(Hosted::standing(farming::kitchen, 0, 0)),
     },
     Trial {
         id: "bees",
@@ -106,6 +106,6 @@ pub(super) const TRIALS: &[Trial] = &[
             ("hive_frame_life", 1),
         ],
         look: (0., -0.4),
-        scene: Scene::Hosted(Hosted::standing(farming_plots::bees, 0, 0)),
+        scene: Scene::Hosted(Hosted::standing(farming::bees, 0, 0)),
     },
 ];
