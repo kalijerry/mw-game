@@ -21,6 +21,8 @@ fn hit(st: &mut AuthorityState, at_ms: u64, damage: u32) {
         mob: 9,
         player: P,
         damage,
+        attacker_pos_mm: [1_000, 5_000, 0],
+        knockback_mm_s: [-5_000, 2_770, 0],
     };
     st.combat.as_mut().unwrap().push_hit(hit);
 }
@@ -148,4 +150,32 @@ fn creative_and_offline_players_ignore_hits() {
         .insert(P, st.started.elapsed().as_millis() as u64);
     run(&mut st, 1000, 2000);
     assert_eq!(health(&st), 20, "命中不会留到玩家再次上线");
+}
+
+#[test]
+fn mob_hit_emits_hurt_line_in_status_skips_invuln_and_clears_on_respawn() {
+    let mut st = armed(20);
+    let before = super::death_query::status(&st, P);
+    assert_eq!(before.lines().count(), 2, "未受伤时不含 hurt 行");
+
+    // 同一格内两击：第一击生效并写入 hurt，第二击被 500 ms 无敌吸收，不应写第二条 hurt。
+    hit(&mut st, 1200, 3);
+    hit(&mut st, 1800, 5);
+    run(&mut st, 1000, 1000);
+    let after = super::death_query::status(&st, P);
+    let hurt_lines: Vec<&str> = after.lines().filter(|l| l.starts_with("hurt ")).collect();
+    assert_eq!(
+        hurt_lines,
+        vec!["hurt 1 mob 3 -5000 2770 0 1 1000 5000 0"],
+        "应仅记录实际生效的命中及击退与来源坐标"
+    );
+
+    // 清空受击记录后状态回到两行，且下次命中序号单调递增为 2。
+    st.vitals.clear_hurts(P.0);
+    assert_eq!(super::death_query::status(&st, P).lines().count(), 2);
+    hit(&mut st, 2200, 2);
+    run(&mut st, 1000, 1000);
+    let again = super::death_query::status(&st, P);
+    let hurt_lines: Vec<&str> = again.lines().filter(|l| l.starts_with("hurt ")).collect();
+    assert_eq!(hurt_lines, vec!["hurt 2 mob 2 -5000 2770 0 1 1000 5000 0"]);
 }

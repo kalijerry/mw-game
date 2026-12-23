@@ -118,5 +118,26 @@
       ]
     ],
     "empty": 4
+  },
+  "vein_table": {
+    "archetypes": [
+      "fault_lode",
+      "magmatic_pipe",
+      "stratiform",
+      "specialty_pocket"
+    ],
+    "hosts": [
+      "stone",
+      "deep_stone",
+      "limestone",
+      "sandstone"
+    ],
+    "grade_profile": {
+      "alteration_pct": 20,
+      "low_pct": 34,
+      "standard_pct": 34,
+      "rich_pct": 12
+    },
+    "companion_bonus_w": 1
   }
 }

@@ -135,6 +135,7 @@ fn lava_veil_draws_when_head_in_lava() {
         prompt_hint: None,
         dash: Vec::new(),
         in_lava: false,
+        hurt_flash: 0.,
         extra: Vec::new(),
     };
     let count = |info: &super::hud::HudInfo| {

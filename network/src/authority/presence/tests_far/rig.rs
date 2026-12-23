@@ -1,6 +1,9 @@
 //! 远处场景的公共布置：走授权文件开区域、铺地面、进服和走动。
 use super::super::*;
-use crate::authority::{AuthorityGrants, TerrainModule};
+use crate::authority::block_table::BlockTable;
+use crate::authority::drop_field::ServerDropField;
+use crate::authority::drop_space::ServerSpaceDrops;
+use crate::authority::{pack_wire, AuthorityGrants, TerrainModule};
 use crate::dimension::DimScope;
 use mw_runtime::{ModuleSet, WorldConfig};
 use mw_world::{coord, BlockId, Chunk, ChunkPos, Coord, LocalPos, NameTable};
@@ -69,8 +72,23 @@ pub(super) fn site(at: Coord, walls: &[[u8; 3]]) -> Result<Site> {
     }
     let names = ["base:air", "base:stone"].map(String::from).to_vec();
     let names = Arc::new(NameTable::from_names(names));
+    let table = Arc::new(BlockTable::build(
+        names.names(),
+        &mw_sandbox::builtin().unwrap().0,
+    )?);
+    let field = ServerDropField::with_table(Arc::clone(&table));
+    let space_drops = ServerSpaceDrops::default();
     let mut modules = ModuleSet::new();
     modules.add(TerrainModule::new((*names).clone(), chunks));
+    pack_wire::add_drops_with_field(
+        &mut modules,
+        None,
+        &names,
+        None,
+        Arc::new(field.clone()),
+        Arc::new(space_drops.clone()),
+        mw_mod_drops::SimGate::new(),
+    );
     let mut st = AuthorityState::for_test(
         modules.build(WorldConfig::default()).unwrap(),
         names.clone(),
@@ -78,6 +96,10 @@ pub(super) fn site(at: Coord, walls: &[[u8; 3]]) -> Result<Site> {
         Default::default(),
         Default::default(),
     );
+    st.block_table = table;
+    st.drop_field = field;
+    st.space_drops = space_drops;
+    st.sync_drop_fields();
     st.grants = grants(home)?;
     let corner = home.origin();
     let origin = [corner.x, corner.y, corner.z];

@@ -10,7 +10,9 @@ use crate::palette::Palette;
 use crate::province::{LayeredProvinces, ProvinceSource};
 use crate::terrain::HeightSource;
 use crate::vein_capsule::{capsule_ratio_q10, eval_capsule, inclusion_noise_q10};
+use crate::vein_grade::grade_at;
 use crate::vein_layout::veins_intersecting;
+use crate::vein_paragenesis::{pick_vein_block, template_for_block};
 use crate::vein_types::{Vec3i, VeinAabb, VeinArchetype, VeinCellQuery, VeinDescriptor, VeinHit};
 
 /// 在给定体素坐标求值单条矿脉；未命中或超出 AABB 返回 `None`。
@@ -171,8 +173,14 @@ impl Stage for VeinStageV2 {
                                 continue;
                             }
                         }
-                        if eval_vein(ctx.seed, v, p).is_some() {
-                            chunk.set(x, y, z, v.main_ore);
+                        if let Some(hit) = eval_vein(ctx.seed, v, p) {
+                            let tier = grade_at(ctx.seed, p, hit.ratio_q10, hit.is_stringer);
+                            let tmpl = template_for_block(ctx.palette, v.main_ore);
+                            if let Some(block) =
+                                pick_vein_block(ctx.seed, p, tier, tmpl, ctx.palette, v.main_ore)
+                            {
+                                chunk.set(x, y, z, block);
+                            }
                         }
                     }
                 }

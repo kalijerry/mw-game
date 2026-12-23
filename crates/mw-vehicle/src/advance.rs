@@ -234,6 +234,7 @@ impl World {
                 },
             );
         }
+        c.last_ledger = f.ledger;
         let b = &mut self.bodies[c.body];
         b.reset_forces(false);
         b.reset_torques(false);

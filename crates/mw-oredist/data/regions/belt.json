@@ -116,5 +116,21 @@
         ]
       ]
     }
-  ]
+  ],
+  "vein_table": {
+    "archetypes": [
+      "orbital_clump"
+    ],
+    "hosts": [
+      "clump_rock",
+      "clump_crust"
+    ],
+    "grade_profile": {
+      "alteration_pct": 20,
+      "low_pct": 35,
+      "standard_pct": 35,
+      "rich_pct": 10
+    },
+    "companion_bonus_w": 0
+  }
 }

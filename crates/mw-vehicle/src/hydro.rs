@@ -102,7 +102,7 @@ pub(crate) fn apply_buoyancy(
         if h.gas {
             if gas_cell > 0.0 && !h.cells.is_empty() {
                 let sum: Vector = h.cells.iter().copied().sum();
-                f.push_at(
+                f.push_buoyancy(
                     up * (gas_cell * h.cells.len() as f32),
                     f.out(sum / h.cells.len() as f32),
                 );
@@ -199,7 +199,7 @@ pub(crate) fn apply_buoyancy(
         };
     }
     let cob = cob_moment / v_disp;
-    f.push_at(-gravity_vec * (rho_w * v_disp), cob);
+    f.push_buoyancy(-gravity_vec * (rho_w * v_disp), cob);
     let (i_wp_t, i_wp_l) = wp.moments();
     let kb_minus_kg = (cob - f.center).dot(water.normal);
     HydroStatus {
@@ -265,7 +265,7 @@ pub(crate) fn apply_water_drag(
             let cd = face.drag_coeff.max(0.1) * lat;
             let mag = 0.5 * rho_water * wet * cd * into * into + tune.water_damp * wet * into * lat;
             let cap = f.heft(p, n) * into * DRAG_STABILITY_FRACTION / share;
-            f.push_at(n * -(mag * face.area).min(cap), p);
+            f.push_drag(n * -(mag * face.area).min(cap), p);
         }
         let v_tan = v_rel - n * into;
         let vt = v_tan.length();
@@ -274,7 +274,7 @@ pub(crate) fn apply_water_drag(
             let mag = 0.5 * rho_water * wet * SKIN_FRICTION_CD * vt * vt
                 + tune.water_damp * 0.25 * wet * vt;
             let cap = f.heft(p, tan_dir) * vt * DRAG_STABILITY_FRACTION / share;
-            f.push_at(tan_dir * -(mag * face.area).min(cap), p);
+            f.push_drag(tan_dir * -(mag * face.area).min(cap), p);
         }
     }
 }

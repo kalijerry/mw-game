@@ -127,20 +127,10 @@ pub(in crate::authority) fn plan_use(
         p == pos || views.terrain.solid(p)
     })
     .map_err(|r| anyhow!("rejected: {r:?}"))?;
-    let chunk = pos.map(|v| v.div_euclid(coord(CHUNK_SIZE)));
-    let chunk = ChunkPos::new(chunk[0], chunk[1], chunk[2]);
     if edits.is_empty() {
         st.chat
             .tell(player, "台上没有能收的谐质，或没有可装棒头的棒。".into())?;
-        let (revision, t) = st
-            .world
-            .snapshot_of::<TerrainSnapshot>(TERRAIN_ID)
-            .context("terrain unavailable")?;
-        return Ok(Some(Used::Quiet(CommandReceipt {
-            chunk,
-            revision,
-            placements: t.placements,
-        })));
+        return quiet(st, pos).map(Some);
     }
     // 创造模式装棒头不扣手里的棒头。
     let creative = core.mode == Mode::Creative;
@@ -158,10 +148,20 @@ pub(in crate::authority) fn plan_use(
             .take_charge(pos, n)
             .map_err(|e| anyhow!(e))?;
     }
-    Ok(Some(Used::Commit(Box::new(Planned {
+    Ok(Some(commit(player_stage, pos)))
+}
+
+fn chunk_of(pos: [Coord; 3]) -> ChunkPos {
+    let [x, y, z] = pos.map(|v| v.div_euclid(coord(CHUNK_SIZE)));
+    ChunkPos::new(x, y, z)
+}
+
+/// 只改背包的一次提交。
+fn commit(player: PlayerStage, pos: [Coord; 3]) -> Used {
+    Used::Commit(Box::new(Planned {
         outcome: Outcome {
             stages: BaseStages {
-                player: player_stage,
+                player,
                 ..BaseStages::default()
             },
             ledger: Ledger::default(),
@@ -170,8 +170,33 @@ pub(in crate::authority) fn plan_use(
             output: Vec::new(),
             handoff: None,
         },
-        chunk,
-    }))))
+        chunk: chunk_of(pos),
+    }))
+}
+
+/// 换掉背包里一格。
+pub(super) fn commit_edit(
+    views: &BaseViews<'_>,
+    player: PlayerId,
+    main: &Inventory,
+    edit: Edit,
+    pos: [Coord; 3],
+) -> Result<Used> {
+    let ops = vec![op(views, main, edit)?];
+    Ok(commit(stage(views, player, ops)?, pos))
+}
+
+/// 接手了这次右键，但没有要提交的改动。
+pub(super) fn quiet(st: &mut AuthorityState, pos: [Coord; 3]) -> Result<Used> {
+    let (revision, t) = st
+        .world
+        .snapshot_of::<TerrainSnapshot>(TERRAIN_ID)
+        .context("terrain unavailable")?;
+    Ok(Used::Quiet(CommandReceipt {
+        chunk: chunk_of(pos),
+        revision,
+        placements: t.placements,
+    }))
 }
 
 /// 手持搬运棒头点装着东西的箱子：排一次吸取，返回扣过谐的那格。
@@ -202,6 +227,14 @@ fn gather(
 }
 
 impl FactoryHost {
+    /// `pos` 处的机械臂能不能用预设卡、选着什么配方。
+    pub(in crate::authority) fn arm_card(
+        &self,
+        pos: [Coord; 3],
+    ) -> Option<(bool, Option<&'static str>)> {
+        mw_packs::arm_card(self.state.sites.as_ref()?.sim(), pos)
+    }
+
     /// `pos` 处充谐台上的四种基谐；那里不是充谐台为 `None`。
     pub(in crate::authority) fn charger_stock(&self, pos: [Coord; 3]) -> Option<[u32; 4]> {
         mw_packs::charger_stock(self.state.sites.as_ref()?.sim(), pos)
