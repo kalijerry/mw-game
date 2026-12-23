@@ -74,6 +74,7 @@ fn fly(trial: &str, spot: [i32; 2]) {
         from[2] - at[2]
     );
     assert!(at[1] - from[1] > 10.0, "飞起来了：{from:?} {at:?}");
+    assert!(from[2] - at[2] > 50.0, "机头朝北，往北飞：{from:?} {at:?}");
     assert!(matches!(hints[0], DashHint::Faster(_)), "先提示加速");
     assert!(hints.contains(&DashHint::PullUp), "够快了提示抬头");
     drop(game);

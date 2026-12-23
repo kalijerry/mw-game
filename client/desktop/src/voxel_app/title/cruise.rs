@@ -180,7 +180,7 @@ impl super::TitleScene {
             TitleBackgroundMode::WorldBackdrop(backdrop) => {
                 self.shell.gpu.time_of_day = 0.3 + seconds / DAY_SECONDS;
                 mw_scene::scene::Frame {
-                    eye: backdrop.eye.into(),
+                    eye: backdrop.eye,
                     forward: backdrop.forward_at(seconds),
                     up: Vec3::Y,
                     seconds,
@@ -212,7 +212,7 @@ impl super::TitleScene {
             TitleBackgroundMode::StaticFallback => {
                 self.shell.gpu.time_of_day = CRUISE_TIME_OF_DAY;
                 mw_scene::scene::Frame {
-                    eye: super::super::backdrop::DEFAULT_EYE.into(),
+                    eye: super::super::backdrop::DEFAULT_EYE,
                     forward: Vec3::new(0., super::super::backdrop::DEFAULT_PITCH, 1.),
                     up: Vec3::Y,
                     seconds: 0.,
@@ -263,7 +263,7 @@ mod tests {
             TitleBackgroundMode::StaticFallback
         );
         let world_bg = TitleBackdrop {
-            eye: Vec3::new(0.5, 70.0, 0.5),
+            eye: glam::DVec3::new(0.5, 70.0, 0.5),
             yaw: 0.0,
             pitch: -0.18,
         };

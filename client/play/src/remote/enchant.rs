@@ -2,6 +2,7 @@
 
 use super::inv::RemoteCmd;
 use crate::game::VoxelGame;
+use crate::survival::Survival;
 
 /// 服务端发来的历练与铭刻候选数值。
 #[derive(Clone, Copy, Debug, Default)]
@@ -34,5 +35,13 @@ impl VoxelGame {
         }
         self.push_remote_use(RemoteCmd::Enchant(op.clone()));
         true
+    }
+
+    /// 记下主手和护甲上磁引铭刻的拾取半径。
+    pub(crate) fn note_remote_magnet(&mut self, survival: Option<&Survival<'_>>) {
+        let radius = survival.map_or(0, |s| s.inv.max_magnet_radius(s.items, false, [false; 4]));
+        if let Some(edits) = self.remote_edits.as_mut() {
+            edits.sync.magnet = f32::from(radius);
+        }
     }
 }

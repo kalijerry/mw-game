@@ -18,6 +18,7 @@ mod fire;
 mod furnace;
 mod hive;
 mod inv;
+mod mine;
 mod open;
 pub(crate) mod parked;
 mod wand;

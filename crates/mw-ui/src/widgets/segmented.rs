@@ -196,8 +196,10 @@ pub fn draw_segmented(
     let active_idx = state.selected.min(n - 1);
 
     // 外轨道：E0 内凹槽。
-    out.fill_rounded(rect, outer_r, tokens.surface_recessed);
-    out.frame_rounded(rect, outer_r, tokens.border_default, 1.0);
+    out.skin("panel_inset", rect, |out| {
+        out.fill_rounded(rect, outer_r, tokens.surface_recessed);
+        out.frame_rounded(rect, outer_r, tokens.border_default, 1.0);
+    });
 
     // 高亮选中滑块底板。
     let pos = if reduced_motion {
@@ -212,31 +214,33 @@ pub fn draw_segmented(
     } else {
         tokens.surface_base
     };
-    out.fill_rounded(pill, pill_r, pill_bg);
-    if !classic && state.enabled {
-        out.highlight_edge(pill, pill_r, tokens.border_highlight);
-    }
-    out.frame_rounded(
-        pill,
-        pill_r,
-        if state.enabled {
-            tokens.accent_primary.border
-        } else {
-            tokens.border_subtle
-        },
-        1.0,
-    );
-    if state.enabled && pill.h >= 4.0 && pill.w >= 8.0 {
-        out.fill(
-            Rect::new(
-                pill.x + 4.0,
-                pill.bottom() - 2.0,
-                (pill.w - 8.0).max(0.0),
-                2.0,
-            ),
-            tokens.accent_primary.fg,
+    out.skin("tab_active", pill, |out| {
+        out.fill_rounded(pill, pill_r, pill_bg);
+        if !classic && state.enabled {
+            out.highlight_edge(pill, pill_r, tokens.border_highlight);
+        }
+        out.frame_rounded(
+            pill,
+            pill_r,
+            if state.enabled {
+                tokens.accent_primary.border
+            } else {
+                tokens.border_subtle
+            },
+            1.0,
         );
-    }
+        if state.enabled && pill.h >= 4.0 && pill.w >= 8.0 {
+            out.fill(
+                Rect::new(
+                    pill.x + 4.0,
+                    pill.bottom() - 2.0,
+                    (pill.w - 8.0).max(0.0),
+                    2.0,
+                ),
+                tokens.accent_primary.fg,
+            );
+        }
+    });
 
     // 悬停提示与各段标签。
     let font_size = FONT_TITLE.min(rect.h.max(FONT_CAPTION));

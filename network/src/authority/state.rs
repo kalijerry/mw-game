@@ -47,6 +47,8 @@ pub(super) struct AuthorityState {
     pub(super) world_seed: u64,
     /// 历练防刷追踪器：玩家放置矿石标记与首次合成里程碑。
     pub(super) xp: mw_actions::enchant::XpTracker,
+    /// 各玩家挖掘时的铭刻状态。
+    pub(super) dig: std::collections::BTreeMap<u64, mw_actions::enchant::DigState>,
     pub(super) save_dir: std::path::PathBuf,
     pub(super) pack_history: SavedPacks,
     pub(super) sessions: SessionServer,
@@ -109,6 +111,7 @@ pub(super) struct AuthorityState {
     pub(super) started: super::clock::Clock,
     /// 正在后台写盘的存档。
     pub(super) saving: super::boundary_bg::Saving,
+    unreadable: mount::UnreadableReport,
     publications: Arc<RwLock<BTreeMap<ChunkPos, Arc<Publication>>>>,
 }
 

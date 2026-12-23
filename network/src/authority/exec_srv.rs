@@ -96,10 +96,12 @@ fn run_inner(
     let who = (player, ctx.0, ctx.2, ctx.1);
     match cmd {
         ServerCommand::SetBlock { pos, block } => run_setblock(st, who, *pos, block),
-        ServerCommand::Give { item, count } => {
+        ServerCommand::Give { item, count, ench } => {
             let now = st.world.now_ms();
             st.ensure_player(player, ticket, st.started.elapsed().as_millis() as u64)?;
-            let stage = st.players.plan_give(player, item, *count)?;
+            let stage = st
+                .players
+                .plan_give_with(player, item, *count, ench.as_deref())?;
             // 先落日志再提交：玩家域提交不可失败，修订加一即回执里的新修订。
             let bump = u64::from(!mw_runtime::action::Stage::is_empty(&stage));
             let receipt = ServerCommandReceipt {

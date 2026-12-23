@@ -106,7 +106,7 @@ mod inner {
         }
     }
 
-    fn normalize(line: &str, player_pos: glam::Vec3) -> Result<String, String> {
+    fn normalize(line: &str, player_pos: glam::DVec3) -> Result<String, String> {
         let body = line.trim().trim_start_matches('/');
         let parts: Vec<&str> = body.split_ascii_whitespace().collect();
         match parts.as_slice() {
@@ -232,7 +232,7 @@ mod inner {
         game: &mut VoxelGame,
         line: &str,
     ) -> Result<(String, ClaimsView), String> {
-        let cmd = normalize(line, game.player().body.pos.as_vec3())?;
+        let cmd = normalize(line, game.player().body.pos)?;
         if let Some(res) = game.with_save_store(|s| with_store(s, Some(&cmd))) {
             let (msg, view) = res?;
             return Ok((msg.unwrap_or_default(), view));

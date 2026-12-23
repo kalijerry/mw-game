@@ -6,6 +6,7 @@ rust-version = "1.92"
 publish.workspace = true
 
 [dependencies]
+mw-armor = { path = "../mw-armor" }
 mw-motion.workspace = true
 mw-physics.workspace = true
 mw-save.workspace = true

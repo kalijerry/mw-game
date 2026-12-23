@@ -189,6 +189,7 @@ impl Plant {
                 let state = &mut powered[row];
                 let mut machine = write_lock(&self.parallel.cells[row]);
                 if let Some(n) = state.starts {
+                    machine.gate_clock(now);
                     machine.start(n);
                     state.running.extend_true(n as usize);
                 }

@@ -10,7 +10,7 @@ from check_entity_models import check_entity_models
 from check_icons import check_icons
 from check_surfaces import check_surface_fields, check_surfaces
 from check_templates import LIMITS, check_tilt, expand
-from check_ui_env import check_environment, check_gui_tokens, check_vector_fonts
+from check_ui_env import check_environment, check_gui_assets, check_gui_tokens, check_vector_fonts
 
 MODELS = {"faces", "connector", "cross"}
 FACE_KEYS = {"all", "side", "up", "down", "north", "south", "east", "west", "front"}
@@ -236,14 +236,7 @@ def check_pack(pack):
 def check_gui(pack, errors):
     data = load(pack / "gui.json", errors) if (pack / "gui.json").is_file() else None
     check_gui_tokens(data, errors)
-    for name, el in (data or {}).get("elements", {}).items():
-        size = tex_size(pack, "gui", el.get("texture", ""))
-        if size is None:
-            errors.append(f"gui.json: {name} has no texture gui/{el.get('texture')}")
-            continue
-        cut = el.get("slice")
-        if cut and (len(cut) != 4 or 2 * max(cut) >= min(size)):
-            errors.append(f"gui.json: {name} slice {cut} does not fit {size}")
+    check_gui_assets(pack, data, errors)
 
 
 def check_fonts(pack, errors):

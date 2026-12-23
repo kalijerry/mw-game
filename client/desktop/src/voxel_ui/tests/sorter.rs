@@ -1,4 +1,4 @@
-//! 分拣管名单窗口：右键的出口数、应用后写进这一格、再打开能读回。
+//! 分拣管名单窗口：右键的出口数、应用时发给服务端的名单、装进服务端现值后能读回。
 
 use super::*;
 use mw_ui::ListChoice;
@@ -19,12 +19,18 @@ fn t_junction(g: &mut VoxelGame) -> BlockPos {
 }
 
 #[test]
-fn the_sorter_window_writes_lists_to_the_cell_and_reads_them_back() {
-    let mut g = game();
+fn the_sorter_window_sends_lists_for_the_cell_and_reads_them_back() {
+    let mut g = crate::test_world::standing();
     let at = t_junction(&mut g);
     assert_eq!(g.sorter_exits(at), 2, "三面接管，减去入口剩两个出口");
     let mut vui = VoxelUi::new(&g).unwrap();
-    vui.open_sorter(&mut g, at);
+    vui.local.online = true;
+    let reply = |lines: &[&str]| {
+        let lines = lines.iter().map(|l| (*l).to_owned()).collect();
+        mw_play::PipeWindow { rev: 1, lines }.encode()
+    };
+    vui.adopt_remote_machine(&g, at, &reply(&["filter:"]), true)
+        .unwrap();
     assert!(matches!(vui.ui.ui.screen, mw_ui::Screen::List(_)));
     assert!(vui.take_actions().contains(&UiAction::Opened));
     let coal = vui.ui.items().id("coal").unwrap();
@@ -37,12 +43,15 @@ fn the_sorter_window_writes_lists_to_the_cell_and_reads_them_back() {
     };
     let note = vui.apply_lists(&mut g, choice);
     assert_eq!(note, mw_ui::i18n::tr("desk.vui.sorter_applied"));
-    assert_eq!(
-        g.pipe_config(at),
-        vec!["filter:coal".to_owned(), "list:1:coal,stick".to_owned()]
-    );
+    let specs: Vec<_> = vui
+        .take_machine_cmds()
+        .into_iter()
+        .map(|c| c.item)
+        .collect();
+    assert_eq!(specs, ["filter:coal", "list:0:", "list:1:coal,stick"]);
     // 再打开：现有设置回到各行里，名单页画出三个已选物品加两个候选。
-    vui.open_sorter(&mut g, at);
+    let now = reply(&["filter:coal", "list:1:coal,stick"]);
+    vui.adopt_remote_machine(&g, at, &now, true).unwrap();
     assert!(matches!(vui.ui.ui.screen, mw_ui::Screen::List(_)));
     let mut list = mw_ui::DrawList::default();
     let data = mw_ui::Data {
@@ -60,7 +69,7 @@ fn the_sorter_window_writes_lists_to_the_cell_and_reads_them_back() {
 
 #[test]
 fn online_the_server_content_opens_the_list_page_and_apply_becomes_commands() {
-    let mut g = game();
+    let mut g = crate::test_world::standing();
     let at = t_junction(&mut g);
     let mut vui = VoxelUi::new(&g).unwrap();
     vui.local.online = true;
@@ -88,21 +97,20 @@ fn online_the_server_content_opens_the_list_page_and_apply_becomes_commands() {
     assert!(cmds
         .iter()
         .all(|c| c.pos == [at.x, at.y, at.z] && c.count == 1));
-    // 联机时本机工厂不动：单机路径没有写入。
-    assert_eq!(g.pipe_config(at), vec!["filter:".to_owned()]);
 }
 
 #[test]
 fn the_filter_pipe_window_has_one_row_and_takes_nine_items() {
-    let mut g = game();
-    let feet = g.player().body.pos;
-    let at = BlockPos::new(feet.x as Coord + 2, feet.y as Coord, feet.z as Coord);
-    let filter = g.registry().lookup("base:pipe_filter").unwrap();
-    g.set_block(at, filter);
-    g.frame(&FrameInput::default(), 0.016);
-    assert!(g.is_filter_pipe(at));
-    let mut vui = VoxelUi::new(&g).unwrap();
-    vui.open_sorter(&mut g, at);
+    let dir = tempfile::tempdir().unwrap();
+    let mut b = bench(dir.path());
+    let at = b.at(2, 0, 0);
+    b.set([2, 0, 0], "base:pipe_filter").unwrap();
+    b.beats(5).unwrap();
+    assert!(b.game.is_filter_pipe(at));
+    let mut vui = VoxelUi::new(&b.game).unwrap();
+    vui.local.online = true;
+    let data = pipe_data(&mut b, at);
+    vui.adopt_remote_machine(&b.game, at, &data, true).unwrap();
     assert!(matches!(vui.ui.ui.screen, mw_ui::Screen::List(_)));
     let names = [
         "coal",
@@ -118,7 +126,7 @@ fn the_filter_pipe_window_has_one_row_and_takes_nine_items() {
     let ids: Vec<_> = names.iter().filter_map(|n| vui.ui.items().id(n)).collect();
     assert_eq!(ids.len(), 9, "九种物品都在物品表里");
     let note = vui.apply_lists(
-        &mut g,
+        &mut b.game,
         ListChoice {
             rows: vec![ids],
             rules: vec![None],
@@ -126,14 +134,15 @@ fn the_filter_pipe_window_has_one_row_and_takes_nine_items() {
         },
     );
     assert_eq!(note, mw_ui::i18n::tr("desk.vui.sorter_applied"));
-    let line = g.pipe_config(at).remove(0);
+    send(&mut b, &mut vui);
+    let line = pipe_lines(&pipe_data(&mut b, at)).remove(0);
     assert_eq!(line.matches(',').count(), 8, "九项都写进去了：{line}");
 }
 
 #[test]
 fn handheld_order_opens_from_inventory_and_sends_only_one_command_to_the_bound_desk() {
     use mw_ui::{Key, UiEvent};
-    let mut g = game();
+    let mut g = crate::test_world::standing();
     let mut vui = VoxelUi::new(&g).unwrap();
     vui.local.online = true;
     // 绑定的调度台位置，按当前坐标宽度写。
@@ -171,28 +180,39 @@ fn handheld_order_opens_from_inventory_and_sends_only_one_command_to_the_bound_d
 
 #[test]
 fn a_rule_row_is_written_as_a_rule_and_comes_back_on_reopen() {
-    let mut g = game();
-    let at = t_junction(&mut g);
-    let mut vui = VoxelUi::new(&g).unwrap();
-    let choice = || ListChoice {
+    let dir = tempfile::tempdir().unwrap();
+    let mut b = bench(dir.path());
+    // 一格分拣管，三面接管。
+    b.set([0, 0, 2], "base:pipe_sorter").unwrap();
+    for rel in [[1, 0, 2], [-1, 0, 2], [0, 0, 3]] {
+        b.set(rel, "base:pipe_t0").unwrap();
+    }
+    b.beats(5).unwrap();
+    let at = b.at(0, 0, 2);
+    let mut vui = VoxelUi::new(&b.game).unwrap();
+    vui.local.online = true;
+    let data = pipe_data(&mut b, at);
+    vui.adopt_remote_machine(&b.game, at, &data, true).unwrap();
+    let choice = ListChoice {
         rows: vec![vec![], vec![], vec![]],
         rules: vec![None, Some("white;all;food".into()), None],
         code: None,
     };
-    vui.open_sorter(&mut g, at);
-    vui.apply_lists(&mut g, choice());
-    let config = g.pipe_config(at);
+    vui.apply_lists(&mut b.game, choice);
+    send(&mut b, &mut vui);
+    let data = pipe_data(&mut b, at);
+    let config = pipe_lines(&data);
     assert!(
         config.contains(&"rule:0:white;all;food".to_owned()),
         "{config:?}"
     );
 
     // 重开后这一行显示成规则摘要。
-    vui.open_sorter(&mut g, at);
+    vui.adopt_remote_machine(&b.game, at, &data, true).unwrap();
     let mut list = mw_ui::DrawList::default();
     let data = mw_ui::Data {
-        items: g.items(),
-        recipes: g.recipes(),
+        items: b.game.items(),
+        recipes: b.game.recipes(),
     };
     vui.ui.ui.draw(&data, vui.ui.player(), None, &mut list);
     let white = mw_ui::i18n::tr("ui.rule.white");

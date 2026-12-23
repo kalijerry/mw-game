@@ -10,7 +10,7 @@ pub(super) const TRIALS: &[Trial] = &[
         top_tier: false,
         items: &[("wooden_sword", 1)],
         look: (0., -0.2),
-        scene: Scene::Flat(creatures::build),
+        scene: Scene::Hosted(Hosted::standing(creatures::build, 0, 0)),
     },
     Trial {
         id: "archery",
@@ -25,7 +25,7 @@ pub(super) const TRIALS: &[Trial] = &[
             ("arrow_steel", 64),
         ],
         look: (0., 0.),
-        scene: Scene::Flat(archery::build),
+        scene: Scene::Hosted(Hosted::standing(archery::build, 0, 0)),
     },
     Trial {
         id: "blast",

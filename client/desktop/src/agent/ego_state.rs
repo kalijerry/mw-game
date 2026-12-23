@@ -60,7 +60,7 @@ pub fn crosshair_target(game: &VoxelGame, include_entity_id: bool) -> Option<Cro
         d += step;
     }
 
-    let actor_hit = game.hit_actor(eye.as_vec3().to_array(), dir.to_array(), reach);
+    let actor_hit = game.hit_actor(eye.to_array(), dir.to_array(), reach);
     if let Some(actor) = actor_hit {
         let closer_than_block = block_hit
             .as_ref()
@@ -108,7 +108,7 @@ pub fn ego_state_json(
     };
 
     let mut state = EgocentricState {
-        sim_tick: game.global_time_ms() / 50,
+        sim_tick: super::effective_time_ms(game.global_time_ms()) / 50,
         position: [body.pos.x, body.pos.y, body.pos.z],
         block_pos: [head.x, head.y, head.z],
         yaw_deg: p.look.yaw.to_degrees(),

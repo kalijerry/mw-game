@@ -6,6 +6,7 @@
 
 pub mod actuate;
 pub mod audio_feed;
+pub mod command_wait;
 pub mod dispatch;
 pub mod ego_state;
 pub mod events;
@@ -46,6 +47,7 @@ use std::sync::{Mutex, OnceLock};
 pub(crate) struct AgentShared {
     ui: Vec<ui_scan::UiElement>,
     events: EventLog,
+    clock: events::PlayClock,
     pending_actions: Vec<mw_play::ActionResult>,
     deferred: VecDeque<DeferredReq>,
     egui_events: Vec<egui::Event>,
@@ -107,11 +109,39 @@ pub fn ui_elements() -> Vec<ui_scan::UiElement> {
     hub.inner.lock().map(|s| s.ui.clone()).unwrap_or_default()
 }
 
+/// 同步当前游玩局的时间源（`remote=true` 时从首次观测时刻起走单调累计游玩毫秒）。
+pub fn sync_play_clock(remote: bool) {
+    let Some(hub) = HUB.get() else { return };
+    if let Ok(mut s) = hub.inner.lock() {
+        s.clock.sync(remote, std::time::Instant::now());
+    }
+}
+
+/// 离开游玩局时复位代理时间源，使标题、性能与加载页沿用各自传入时间。
+pub fn reset_play_clock() {
+    let Some(hub) = HUB.get() else { return };
+    if let Ok(mut s) = hub.inner.lock() {
+        s.clock.reset();
+    }
+}
+
+/// 解析对外暴露的毫秒时间戳：单机透传 `sim_ms`，接服务端时返回不倒退的累计游玩毫秒。
+pub fn effective_time_ms(sim_ms: u64) -> u64 {
+    let Some(hub) = HUB.get() else {
+        return sim_ms;
+    };
+    hub.inner
+        .lock()
+        .map(|mut s| s.clock.resolve(sim_ms, std::time::Instant::now()))
+        .unwrap_or(sim_ms)
+}
+
 /// 记录一条代理可见事件。
 pub fn record_event(t_ms: u64, kind: &str, text: impl Into<String>) {
     let Some(hub) = HUB.get() else { return };
     if let Ok(mut s) = hub.inner.lock() {
-        s.events.push(t_ms, kind, text);
+        let resolved = s.clock.resolve(t_ms, std::time::Instant::now());
+        s.events.push(resolved, kind, text);
     }
 }
 
@@ -119,7 +149,8 @@ pub fn record_event(t_ms: u64, kind: &str, text: impl Into<String>) {
 pub fn sync_chat(t_ms: u64, lines: &[&mw_chat::Line]) {
     let Some(hub) = HUB.get() else { return };
     if let Ok(mut s) = hub.inner.lock() {
-        s.events.sync_chat(t_ms, lines);
+        let resolved = s.clock.resolve(t_ms, std::time::Instant::now());
+        s.events.sync_chat(resolved, lines);
     }
 }
 
@@ -127,12 +158,13 @@ pub fn sync_chat(t_ms: u64, lines: &[&mw_chat::Line]) {
 pub fn record_action_results(t_ms: u64, results: &[mw_play::ActionResult]) {
     let Some(hub) = HUB.get() else { return };
     if let Ok(mut s) = hub.inner.lock() {
+        let resolved = s.clock.resolve(t_ms, std::time::Instant::now());
         for r in results {
             let text = match &r.outcome {
                 Ok(out) => format!("op={} ok ({} bytes)", r.op, out.len()),
                 Err(e) => format!("op={} rejected: {e:?}", r.op),
             };
-            s.events.push(t_ms, "action", text);
+            s.events.push(resolved, "action", text);
         }
         s.pending_actions.extend(results.iter().cloned());
     }

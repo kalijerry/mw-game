@@ -49,7 +49,7 @@ impl NewWorldSpec {
 const NOT_IN_GAME: [&str; 2] = ["culture", "research"];
 
 /// 要启用的玩法包按依赖排好。要了没编进来的包时报错。
-fn pack_plan(wanted: Option<&[String]>) -> Result<PackPlan> {
+pub(super) fn pack_plan(wanted: Option<&[String]>) -> Result<PackPlan> {
     let all = mw_packs::builtin().manifests();
     if let Some(missing) = wanted
         .into_iter()
@@ -73,7 +73,7 @@ fn pack_plan(wanted: Option<&[String]>) -> Result<PackPlan> {
 }
 
 /// 新世界的方块表：按单机开局的装配顺序登记，再补上只有服务端认识的几种。
-fn block_registry(plan: &PackPlan) -> Result<Registry, String> {
+pub(super) fn block_registry(plan: &PackPlan) -> Result<Registry, String> {
     let packs = mw_packs::builtin();
     let mut blocks = Registry::new();
     Palette::register(&mut blocks)?;
@@ -108,6 +108,12 @@ fn block_registry(plan: &PackPlan) -> Result<Registry, String> {
         }
     }
     Ok(blocks)
+}
+
+/// 全部玩法包装配出的完整方块表，和客户端同一套登记。服务端认方块属性只看它。
+pub(super) fn full_registry() -> Result<Registry, String> {
+    let ordered = mw_packs::builtin().manifests();
+    block_registry(&PackPlan { ordered })
 }
 
 /// 按预设定出生点和要记下的保底方块。超平坦、固定地图和景观的出生点是固定的。

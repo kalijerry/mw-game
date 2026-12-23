@@ -185,7 +185,7 @@ impl Case {
         if !self.layered() || passes.is_empty() {
             return None;
         }
-        // 标准档不算全局光照。
+        // 低档和标准档不算全局光照。
         if !matches!(self.tier, Tier::Low | Tier::Medium)
             && !passes.iter().any(|p| p.name == mw_radiance::ID)
         {

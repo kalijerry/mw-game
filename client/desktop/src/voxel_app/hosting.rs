@@ -103,7 +103,7 @@ pub(super) fn create(
     mw_local_host::create(dir, &spec)
 }
 
-/// 功能试玩的场景目录。没交给本地宿主的（开关关着时现搭的）走旧单机。
+/// 功能试玩的场景目录。没交给本地宿主的不走本地宿主。
 fn is_trial(dir: &Path) -> bool {
     dir.parent().and_then(Path::file_name) == Some("trials".as_ref())
 }

@@ -3,9 +3,9 @@ use crate::{
     game::{FrameOutput, VoxelGame},
     survival::{Hand, Survival},
 };
-use mw_player::{FrameInput, MiningEvent, UseAction};
+use mw_player::{FrameInput, UseAction};
+use mw_world::BlockPos;
 use mw_world::BlockRegistry as _;
-use mw_world::{BlockPos, AIR};
 
 impl VoxelGame {
     pub(crate) fn remote_step(
@@ -62,6 +62,7 @@ impl VoxelGame {
             input.sprint_pressed = false;
         }
         self.wear_effects(survival.as_deref());
+        self.note_remote_magnet(survival.as_deref());
         let now_ms = self.remote_space_ms();
         let own = survival.as_deref_mut();
         let mut out = self.walk(&input, dt, now_ms, (held, hand), own, &mut notes);
@@ -72,18 +73,8 @@ impl VoxelGame {
             input.use_pressed = false;
             input.use_held = false;
         }
-        let mut pre_break = None;
-        if let MiningEvent::Break(cell) = out.mining {
-            let p = BlockPos::new(cell.x, cell.y, cell.z);
-            pre_break = self.block(p).map(|b| (p, b));
-            if !self.predict_remote_edit(p, AIR) {
-                out.mining = MiningEvent::Idle;
-                pre_break = None;
-            } else {
-                self.fx.note_local_break([cell.x, cell.y, cell.z]);
-                self.warn_remote_wear(survival.as_deref(), &mut notes);
-            }
-        }
+        let held_by = survival.as_deref();
+        let pre_break = self.remote_mine(&mut out.mining, out.target, &input, held_by, &mut notes);
         // 移动由本机走、服务端核对位姿，升降台与弹跳垫在这里起作用。
         self.tick_lift(&out.report);
         if let Some(landing) = out.report.landed {
@@ -247,6 +238,7 @@ impl VoxelGame {
             Some(life) => life.slip.follow(out.camera, dt),
             None => out.camera,
         };
+        self.sound_settled();
         let space_mining = self.dim.spaces.take_block_cue();
         let fx_events = self.collect_fx_events(crate::fx_events::FxInputs {
             mining: out.mining,

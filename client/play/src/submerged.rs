@@ -17,7 +17,7 @@ impl VoxelGame {
     /// `eye` 在水里时给出头顶的水；在空气里或岩浆这类不透光的液体里为 `None`。
     pub fn submerged_at(&self, eye: glam::DVec3) -> Option<Submerged> {
         let world = self.dim.streamer.world();
-        let info = clear_liquid(world, self.registry(), eye.as_vec3().to_array())?;
+        let info = clear_liquid(world, self.registry(), eye.to_array())?;
         let cell = cell_at(eye);
         let mut top = BlockPos::new(cell.x, cell.y, cell.z);
         for _ in 0..REACH {
@@ -41,8 +41,7 @@ impl VoxelGame {
     /// 镜头 `eye` 是否浸在熔岩里（用于橙红色遮罩与极短可视距离）。
     pub fn head_in_lava(&self, eye: glam::DVec3) -> bool {
         let world = self.dim.streamer.world();
-        let Some(info) = fluid::submerged_in(world, self.registry(), eye.as_vec3().to_array())
-        else {
+        let Some(info) = fluid::submerged_in(world, self.registry(), eye.to_array()) else {
             return false;
         };
         self.registry()
@@ -54,7 +53,7 @@ impl VoxelGame {
 fn clear_liquid(
     world: &dyn BlockAccess,
     registry: &dyn BlockRegistry,
-    eye: [f32; 3],
+    eye: [f64; 3],
 ) -> Option<FluidInfo> {
     let info = fluid::submerged_in(world, registry, eye)?;
     let kind = registry.fluid_kind(info.kind)?;

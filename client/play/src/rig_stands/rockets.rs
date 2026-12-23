@@ -1,7 +1,7 @@
 //! 发射场上的火箭、转运车和火光：不是方块，按时刻另摆造型。位置和高度由 `RocketMark` 算好。
 
 use crate::game::VoxelGame;
-use glam::{Quat, Vec3};
+use glam::{DVec3, Quat, Vec3};
 use mw_factory_host::{RocketAct, RocketMark, ROCKET_BASE};
 use mw_scene::voxel::rig::{crowd::Stand, Look, Placed};
 
@@ -33,10 +33,10 @@ fn stands(
     let seconds = (now_ms % super::WRAP_MS) as f32 / 1000.;
     let [x, y, z] = mark.pad;
     let id = super::key(mw_world::BlockPos::new(x, y, z)) ^ 3;
-    let place = Vec3::from(mark.place().map(|v| v as f32));
+    let place = DVec3::from(mark.place());
     let mut out = Vec::new();
     // `at` 是造型底面中心；`n` 让同一座台上的几样东西各有编号。
-    let mut stand = |n: u64, name: &str, at: Vec3, tilt: Quat| {
+    let mut stand = |n: u64, name: &str, at: DVec3, tilt: Quat| {
         let Some((rig, size)) = find(name) else {
             return;
         };
@@ -45,7 +45,7 @@ fn stands(
             id: id.wrapping_add(n),
             rig,
             placed: Placed {
-                at: (at - tilt * middle).to_array(),
+                at: (at - (tilt * middle).as_dvec3()).to_array(),
                 turns: 0,
                 tilt,
                 look: Look::Run,
@@ -56,21 +56,21 @@ fn stands(
         });
         if name == FLAME {
             if let Some(last) = out.last_mut() {
-                last.placed.at[1] -= size[1] as f32;
+                last.placed.at[1] -= f64::from(size[1]);
             }
         }
     };
     let level = Quat::IDENTITY;
     let rocket = ROCKETS.get(usize::from(mark.kind)).copied();
-    let ground = Vec3::new(place.x, y as f32, place.z);
-    let height = f64::from(place.y) - y as f64 - ROCKET_BASE;
+    let ground = DVec3::new(place.x, y as f64, place.z);
+    let height = place.y - y as f64 - ROCKET_BASE;
     match mark.act {
         RocketAct::Haul | RocketAct::Home => {
             let [x, z] = mark.heading();
             let tilt = Quat::from_rotation_y((-z).atan2(x) as f32);
             stand(1, CRAWLER, place, tilt);
             if let (RocketAct::Haul, Some(name)) = (mark.act, rocket) {
-                stand(0, name, place + Vec3::Y * ROCKET_BASE as f32, level);
+                stand(0, name, place + DVec3::Y * ROCKET_BASE, level);
             }
         }
         RocketAct::Stand | RocketAct::Count => {
@@ -89,7 +89,7 @@ fn stands(
             }
             // 烟柱从尾焰下头一截截往下叠，叠到台面为止。
             for n in 1..=TRAILS {
-                let at = place - Vec3::Y * (FLAME_TALL + TRAIL_TALL * f32::from(n));
+                let at = place - DVec3::Y * f64::from(FLAME_TALL + TRAIL_TALL * f32::from(n));
                 if at.y < ground.y {
                     break;
                 }

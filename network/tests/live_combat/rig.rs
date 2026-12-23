@@ -127,7 +127,7 @@ pub async fn rig_packs(
     for pos in chunks() {
         grants.grant(hash_ticket(&TICKET), PlayerId(7), 1, pos)?;
     }
-    grants.grant_commands(PlayerId(7), [CommandPerm::Give]);
+    grants.grant_commands(PlayerId(7), [CommandPerm::Give, CommandPerm::Creative]);
     let mut cfg = AuthorityConfig::new(&dir, grants);
     cfg.tick_ms = TICK_MS;
     if !packs.is_empty() {

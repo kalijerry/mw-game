@@ -95,6 +95,8 @@ impl AuthorityState {
     pub(in crate::authority) fn step_combat(&mut self) -> Result<()> {
         Ok(())
     }
+
+    pub(in crate::authority) fn track_summoned(&mut self, _: &str, _: u64) {}
 }
 
 pub(in crate::authority) fn open(

@@ -7,7 +7,7 @@ use mw_items::ItemRegistry;
 use super::bom_list::draw_bom_list;
 use super::bom_tip::{draw_bom_tooltip, format_bom_tooltip};
 use super::card::{amount, res_name, CardFocus};
-use super::events::{buttons, Control};
+use super::chain::{buttons, Control};
 use super::layout::{CARD_H, CARD_W};
 use super::wire::{draw_wire, hover_neighbors, wire_palette};
 use super::{Camera, FlowView, Scene, ViewMode, HEADER};
@@ -90,6 +90,9 @@ impl FlowView {
             Rect::new(0.0, 0.0, self.size.0, self.size.1),
             tokens.surface_recessed,
         );
+        let dispatch_n = self
+            .dispatch_plan_for(&bom)
+            .map_or(0, |p| p.order_targets.len());
         if self.view_mode == ViewMode::FlatBom {
             draw_bom_list(
                 out,
@@ -100,7 +103,7 @@ impl FlowView {
                 self.pointer,
                 self.shift_held,
             );
-            self.header(out, reg, &s);
+            self.header(out, reg, &s, dispatch_n);
             return;
         }
         let hover = self.picker.is_none().then(|| self.card_at(&s)).flatten();
@@ -129,7 +132,7 @@ impl FlowView {
             };
             self.card(out, reg, &s, &bom, pool, at, r, focus);
         }
-        self.header(out, reg, &s);
+        self.header(out, reg, &s, dispatch_n);
         if let Some(picker) = &self.picker {
             picker.draw(
                 &self.book,
@@ -144,7 +147,7 @@ impl FlowView {
         }
     }
 
-    fn header(&self, out: &mut DrawList, reg: &ItemRegistry, s: &Scene) {
+    fn header(&self, out: &mut DrawList, reg: &ItemRegistry, s: &Scene, dispatch_n: usize) {
         let tokens = out.look.tokens();
         out.fill(
             Rect::new(0.0, 0.0, self.size.0, HEADER),
@@ -186,9 +189,14 @@ impl FlowView {
             tokens.text_secondary,
             Align::Left,
         );
-        for (control, r) in buttons(self.size, !self.back.is_empty(), self.view_mode) {
+        for (control, r) in buttons(self.size, !self.back.is_empty(), self.view_mode, dispatch_n) {
             let (label, variant, active) = match control {
                 Control::Back => (tr("ui.flow.back"), ButtonVariant::Ghost, false),
+                Control::DispatchOrder => (
+                    tr_args("ui.vault.dispatch.btn_n", &[("n", &dispatch_n.to_string())]),
+                    ButtonVariant::Primary,
+                    true,
+                ),
                 Control::ChainCraft => (tr("ui.chain.btn"), ButtonVariant::Primary, false),
                 Control::ViewMode => (
                     tr(if self.view_mode == ViewMode::Tree {

@@ -217,3 +217,24 @@ fn at_station_lists_the_same_recipes_in_the_same_order() {
     }
     assert_eq!(rec.at_station("nowhere").count(), 0);
 }
+
+#[test]
+fn a_bed_is_crafted_from_fiber_over_planks_and_does_not_stack() {
+    let (r, rec) = builtin().unwrap();
+    assert_eq!(r.max_stack(r.id("bed").unwrap()), 1);
+    let mut g = Grid::new(3, 3);
+    put(
+        &mut g,
+        &r,
+        &[
+            (0, "fiber"),
+            (1, "fiber"),
+            (2, "fiber"),
+            (3, "plank"),
+            (4, "plank"),
+            (5, "plank"),
+        ],
+    );
+    let out = g.craft_once(&rec).unwrap();
+    assert_eq!((out.item, out.count), (r.id("bed").unwrap(), 1));
+}

@@ -3,61 +3,12 @@
 
 mod actions_kit;
 
-use actions_kit::{cfg, Rig};
-use mw_play::{Mode, VoxelGame};
-use mw_world::{BlockPos, AIR};
-use std::time::Duration;
-
-fn place(rig: &mut Rig) {
-    rig.game
-        .set_block(rig.floor, rig.block("base:chest_vacuum"))
-        .unwrap();
-    rig.game.frame(&Default::default(), 0.);
-}
+use actions_kit::Rig;
+use mw_play::Mode;
+use mw_world::BlockPos;
 
 fn nearby(at: BlockPos, dx: f32) -> [f32; 3] {
     [at.x as f32 + dx + 0.5, at.y as f32 + 1.5, at.z as f32 + 0.5]
-}
-
-#[test]
-fn save_between_pulses_keeps_the_deadline_and_removal_does_not_leave_a_collector() {
-    let dir = std::env::temp_dir().join(format!("mw-play-vacuum-{}", std::process::id()));
-    let _ = std::fs::remove_dir_all(&dir);
-    let mut rig = Rig::open(Some(dir.clone()), Mode::Survival);
-    place(&mut rig);
-    let at = rig.floor;
-    let block = rig.block("base:chest_vacuum");
-    rig.game
-        .set_vacuum_filter(at, Some(vec!["stone".into()]))
-        .unwrap();
-    assert!(rig.game.drop_by_key(nearby(at, 2.), "stone", 7));
-    rig.game.frame(&Default::default(), 0.375);
-    let before = rig.game.global_time_ms();
-    rig.game.save().unwrap();
-    drop(rig);
-    let mut g = VoxelGame::open(Some(dir.clone()), 2026, cfg()).unwrap();
-    for _ in 0..500 {
-        g.frame(&Default::default(), 0.);
-        if g.block(at) == Some(block) {
-            break;
-        }
-        std::thread::sleep(Duration::from_millis(2));
-    }
-    assert_eq!(g.global_time_ms(), before);
-    assert_eq!(g.vacuum_filter(at).unwrap(), ["stone"]);
-    let chest = g.chest_at(at).unwrap();
-    g.frame(&Default::default(), 0.0625);
-    assert_eq!(chest.read().unwrap().total(), 0);
-    g.frame(&Default::default(), 0.0625);
-    assert_eq!(chest.read().unwrap().total(), 7);
-    g.set_block(at, AIR).unwrap();
-    g.save().unwrap(); // 还没有运行下一帧。
-    assert!(g.vacuum_filter(at).is_none());
-    g.frame(&Default::default(), 1.);
-    assert_eq!(g.loose_items().map(|d| d.count).sum::<u32>(), 7);
-    assert!(g.chest_at(at).is_none());
-    drop(g);
-    std::fs::remove_dir_all(dir).unwrap();
 }
 
 #[test]

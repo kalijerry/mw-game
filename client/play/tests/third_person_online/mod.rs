@@ -96,6 +96,12 @@ impl Online {
         self.tell();
     }
 
+    /// 让服务端的清单说这座环里没有主世界重力；本机自己开的下一份清单就盖掉了。
+    pub fn vacuum(&mut self) {
+        self.note.extend_from_slice(b"ring_gravity vacuum\n");
+        self.tell();
+    }
+
     fn tell(&mut self) {
         let rings = if self.listed {
             vec![(self.key.0, self.note.clone())]

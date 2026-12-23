@@ -4,12 +4,13 @@
 //! 生物取自游戏当前的实例表（联机时就是服务端已经发来的那些），玩家由窗口循环从
 //! 联机可见名单填，这里不向服务端多要数据。上下差太远的不画，免得地底洞里的敌怪叠在地表上。
 
-use egui::{Color32, Painter, Pos2, Rect, Stroke};
+use super::map_view::MapView;
+use egui::{Color32, Painter, Stroke};
 use mw_play::VoxelGame;
 use mw_ui::settings::{MapMark, MapMarks};
 
 /// 和玩家高度差在这以内才画，格。
-const BAND: f32 = 24.;
+const BAND: f64 = 24.;
 const DOT: f32 = 3.5;
 
 /// 按种类名归类；船、矿车、飞行中的箭和工程单位不是生物，不上图。
@@ -39,7 +40,7 @@ fn color_of(mark: MapMark) -> Color32 {
 #[derive(Clone, Copy, Debug)]
 pub(crate) struct PlayerDot {
     /// 脚底位置。
-    pub feet: [f32; 3],
+    pub feet: [f64; 3],
     /// 朝向，弧度，和本机玩家的 `yaw` 同一套。
     pub yaw: f32,
 }
@@ -47,7 +48,7 @@ pub(crate) struct PlayerDot {
 /// 这一帧要画的点。
 #[derive(Default)]
 pub(crate) struct Dots {
-    creatures: Vec<([f32; 2], MapMark)>,
+    creatures: Vec<([f64; 2], MapMark)>,
     /// 联机时的其他玩家，窗口循环每帧整份换掉。
     pub players: Vec<PlayerDot>,
     /// 设置里开着哪几类。
@@ -57,33 +58,32 @@ pub(crate) struct Dots {
 impl Dots {
     /// 重新收一遍玩家附近高度的生物。
     pub fn collect(&mut self, game: &VoxelGame) {
-        let y = game.player().body.pos.y as f32;
+        let y = game.player().body.pos.y;
         self.creatures.clear();
         self.creatures.extend(
             game.actor_instances(1.0)
                 .iter()
-                .filter(|a| (a.pos[1] as f32 - y).abs() <= BAND)
-                .filter_map(|a| Some(([a.pos[0] as f32, a.pos[2] as f32], kind_of(&a.kind_name)?))),
+                .filter(|a| (a.pos[1] - y).abs() <= BAND)
+                .filter_map(|a| Some(([a.pos[0], a.pos[2]], kind_of(&a.kind_name)?))),
         );
     }
 
-    /// 画进 `rect`。`place` 把世界的 `(x, z)` 换成屏幕点。
-    pub fn draw(&self, p: &Painter, rect: Rect, y: f32, place: impl Fn(f32, f32) -> Pos2) {
-        let inside = rect.shrink(DOT);
+    /// 按投影 `view` 画到一张地图上。
+    pub fn draw(&self, p: &Painter, view: &MapView) {
         let shown = self.creatures.iter().filter(|c| self.show.shows(c.1));
         for &([x, z], kind) in shown {
-            let c = place(x, z);
-            if inside.contains(c) {
+            let c = view.place(x, z);
+            if view.visible(c, DOT) {
                 p.circle(c, DOT, color_of(kind), Stroke::new(1_f32, Color32::BLACK));
             }
         }
         for dot in self
             .players
             .iter()
-            .filter(|d| (d.feet[1] - y).abs() <= BAND)
+            .filter(|d| (d.feet[1] - view.y).abs() <= BAND)
         {
-            let c = place(dot.feet[0], dot.feet[2]);
-            if inside.contains(c) {
+            let c = view.place(dot.feet[0], dot.feet[2]);
+            if view.visible(c, DOT) {
                 super::map_draw::arrow_of(p, c, dot.yaw, 6., color_of(MapMark::Player));
             }
         }
@@ -92,7 +92,7 @@ impl Dots {
 
 #[cfg(test)]
 mod tests {
-    use super::super::tests::rig;
+    use super::super::tests_singleplayer::rig;
     use super::*;
 
     #[test]

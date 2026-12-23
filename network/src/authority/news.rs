@@ -29,6 +29,8 @@ const HOLD: Duration = Duration::from_secs(2);
 const LOG: usize = 4096;
 /// 一次最多报这么多个区块，剩下的下一次接着报。
 const MAX_CHUNKS: usize = 64;
+/// 一次最多下发这么多个最先到期的引信，避免大量炸药同时点燃时通知包暴涨。
+const MAX_FUSES: usize = 16;
 
 pub(super) struct Watch {
     ticket: [u8; 32],
@@ -106,7 +108,7 @@ impl Watch {
 }
 
 /// 一拍或一条命令之后：看看谁等的东西变了。
-pub(super) fn tell_all(st: &mut AuthorityState) {
+pub(in crate::authority) fn tell_all(st: &mut AuthorityState) {
     let players: Vec<_> = st.news.waiting.keys().copied().collect();
     for player in players {
         tell(st, player);
@@ -150,14 +152,39 @@ fn compare(st: &mut AuthorityState, player: PlayerId, watch: &Watch) -> News {
         let home = st.claims.as_ref().and_then(|c| c.home(player));
         (seen.waypoints != stamp).then(|| (stamp, w.book_of(player.0, home)))
     });
+    let lit = nearby_fuses(st, player, watch);
+    let fuses = (Seen::fuses_of(&lit) != seen.fuses).then_some(lit);
     News {
         waypoints,
+        fuses,
         inventory,
         life: died || status != seen.status,
         chat: st.chat.has_since(player, seen.chat),
         scenes,
         chunks,
     }
+}
+
+/// 玩家视距内且有权看的、最先到期的最多 [`MAX_FUSES`] 根炸药引信。
+fn nearby_fuses(
+    st: &mut AuthorityState,
+    player: PlayerId,
+    watch: &Watch,
+) -> Vec<([Coord; 3], u64)> {
+    let dim = super::dim_route::issuer_dim(st, &watch.ticket);
+    let ticket = watch.ticket;
+    st.in_dim(&dim, |st| {
+        if st.blast_empty() {
+            return Vec::new();
+        }
+        let Some(feet) = st.player_feet(player) else {
+            return Vec::new();
+        };
+        let center = super::presence::chunk_of(feet);
+        let radius = st.grants.view_radius().map(|r| i64::from(r) + 1);
+        st.soonest_fuses(&ticket, center, radius, MAX_FUSES)
+    })
+    .unwrap_or_default()
 }
 
 /// 游标之后变过、在玩家视距内且有权看的区块与各自最新的修订，和新的游标。
@@ -176,7 +203,7 @@ fn changed_chunks(
         return (Vec::new(), end);
     };
     let center = super::presence::chunk_of(feet);
-    let [h, v] = st.grants.view_radius().map(|r| i64::from(r) + 1);
+    let [h, v] = st.grants.view_of(player).map(|r| i64::from(r) + 1);
     let near = |a: Coord, b: Coord, r| (a - b).abs() <= r;
     let first = st.news.log.partition_point(|(seq, _)| *seq < from);
     let mut found = BTreeMap::new();

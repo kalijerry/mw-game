@@ -135,8 +135,11 @@ pub fn draw_toggle(out: &mut DrawList, rect: Rect, state: &ToggleState, reduced_
         bg = lerp_color(bg, tokens.surface_base, 0.5);
         border = tokens.text_disabled;
     }
-    out.fill_rounded(track, radius, bg);
-    out.frame_rounded(track, radius, border, 1.0);
+    let track_elem = if state.on { "toggle_on" } else { "toggle_off" };
+    out.skin(track_elem, track, |out| {
+        out.fill_rounded(track, radius, bg);
+        out.frame_rounded(track, radius, border, 1.0);
+    });
 
     let pad = 2.0;
     let knob_d = (track.h - pad * 2.0).max(4.0);
@@ -149,10 +152,12 @@ pub fn draw_toggle(out: &mut DrawList, rect: Rect, state: &ToggleState, reduced_
     } else {
         tokens.text_primary
     };
-    out.fill_rounded(knob, radius, knob_color);
-    if !classic && state.enabled {
-        out.frame_rounded(knob, radius, tokens.border_default.with_alpha(96), 1.0);
-    }
+    out.skin("toggle_knob", knob, |out| {
+        out.fill_rounded(knob, radius, knob_color);
+        if !classic && state.enabled {
+            out.frame_rounded(knob, radius, tokens.border_default.with_alpha(96), 1.0);
+        }
+    });
     if state.focused && state.enabled {
         draw_double_focus_ring(out, track, radius, tokens);
     }

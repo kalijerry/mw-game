@@ -1,6 +1,6 @@
 //! “工厂厂区”类的试玩场景。
 
-use crate::{scenes, Scene, Trial};
+use crate::{hosted::Hosted, scenes, Scene, Trial};
 
 pub(super) const TRIALS: &[Trial] = &[
     Trial {
@@ -19,7 +19,7 @@ pub(super) const TRIALS: &[Trial] = &[
         top_tier: false,
         items: &[("coal", 64), ("copper_ore", 64)],
         look: (0.3, -0.2),
-        scene: Scene::Flat(crate::steam::build),
+        scene: Scene::Hosted(Hosted::standing(crate::steam::build, -2, -3)),
     },
     Trial {
         id: "battery",
@@ -226,7 +226,7 @@ pub(super) const TRIALS: &[Trial] = &[
         top_tier: false,
         items: &[],
         look: (0., 0.15),
-        scene: Scene::Flat(scenes::catalyst),
+        scene: Scene::Hosted(Hosted::standing(scenes::catalyst, 0, 0)),
     },
     Trial {
         id: "steel",
@@ -253,7 +253,7 @@ pub(super) const TRIALS: &[Trial] = &[
         top_tier: false,
         items: &[],
         look: (std::f32::consts::PI, 0.),
-        scene: Scene::Flat(scenes::highbay),
+        scene: Scene::Hosted(Hosted::standing(scenes::highbay, 1, -1)),
     },
 ];
 

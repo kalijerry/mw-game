@@ -63,6 +63,8 @@ pub enum LiftDir {
 }
 
 /// 零租约、零序号用于领取新租约。其余请求都须带服务端签发的租约。
+///
+/// 位姿为空代表主动退出；序号是 [`PlayerMove::KEEPALIVE`] 时例外，只续租约。
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
 pub struct PlayerMove {
     /// 本次上线的租约。
@@ -219,6 +221,18 @@ pub(super) fn payload(frame: &[u8], expected: Kind) -> Result<Input<'_>, WireErr
 }
 
 impl PlayerMove {
+    /// 续租约用的序号：客户端没有位置可报时（地形还没装上）表明自己还在。
+    pub const KEEPALIVE: u64 = u64::MAX;
+
+    /// 只续租约、不动也不离开的请求。
+    pub fn keepalive(lease: u64) -> Self {
+        Self {
+            lease,
+            sequence: Self::KEEPALIVE,
+            pose: None,
+        }
+    }
+
     pub(super) fn check(self) -> Result<Self, WireError> {
         if self == Self::default() || (self.lease != 0 && self.sequence != 0) {
             Ok(self)

@@ -2,7 +2,7 @@
 //!
 //! 供料放在厂外的抽屉柜和水罐里，成品进厂外的抽屉柜。读档后成品继续变多才算通过。
 
-use crate::ctx::{advance_ms, goto, put, revive, settle, wait_loaded};
+use crate::ctx::{advance_ms, goto, park, put, revive, settle, wait_loaded};
 use crate::plants::{block, off};
 use crate::ZoneReport;
 use mw_play::{ChestStack, HallPrint, VoxelGame, HALL_PRINTS};
@@ -119,10 +119,7 @@ impl Sample {
         }
         for &(at, vehicle) in self.parked {
             let plan = mw_vehicle_plan::plan(vehicle).ok_or(format!("没有载具图纸 {vehicle}"))?;
-            for (cell, name) in plan.cells() {
-                let id = block(game, name.trim_start_matches("base:"))?;
-                put(game, self.at([0, 1, 2].map(|i| at[i] + cell[i])), id)?;
-            }
+            park(game, self.at(at), &plan)?;
         }
         Ok(())
     }

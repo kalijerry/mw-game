@@ -2,6 +2,7 @@
 
 use super::hud::HudInfo;
 use super::map_draw::{arrow, full_rect, marker, pos, upload, PIXEL};
+use super::map_view::MapView;
 use super::theme_bridge::{mono_font, paint_hud_panel, HudPalette};
 use super::Overlay;
 use egui::{Align2, Color32, FontId, Painter, Pos2, Rect, Stroke, StrokeKind};
@@ -25,10 +26,7 @@ impl Overlay {
         let top_y = (y - top_bar_h - 4.0).max(4.0);
         let rect = Rect::from_min_size(Pos2::new(x, y), egui::vec2(w, h));
         let size = ((w / PIXEL) as u32, (h / PIXEL) as u32);
-        let center = (
-            info.pos.x as f32 + self.map.pan.0,
-            info.pos.z as f32 + self.map.pan.1,
-        );
+        let center = (info.pos.x + self.map.pan.0, info.pos.z + self.map.pan.1);
         let view = Viewport::new(center, self.map.scale, size);
         {
             let mut g = self.gfx.borrow_mut();
@@ -65,16 +63,16 @@ impl Overlay {
                 view.to_world(size.0 as f32, size.1 as f32),
             );
             let line = Stroke::new(1_f32, Color32::from_white_alpha(28));
-            let first = |v: f32| (v / 16.).floor() as Coord + 1;
+            let first = |v: f64| (v / 16.).floor() as Coord + 1;
             for k in first(lo.0)..=(hi.0 / 16.).floor() as Coord {
-                let gx = pos((k * 16) as f32, lo.1, &view, rect.min, PIXEL).x;
+                let gx = pos((k * 16) as f64, lo.1, &view, rect.min, PIXEL).x;
                 clip.line_segment(
                     [Pos2::new(gx, rect.top()), Pos2::new(gx, rect.bottom())],
                     line,
                 );
             }
             for k in first(lo.1)..=(hi.1 / 16.).floor() as Coord {
-                let gy = pos(lo.0, (k * 16) as f32, &view, rect.min, PIXEL).y;
+                let gy = pos(lo.0, (k * 16) as f64, &view, rect.min, PIXEL).y;
                 clip.line_segment(
                     [Pos2::new(rect.left(), gy), Pos2::new(rect.right(), gy)],
                     line,
@@ -92,8 +90,8 @@ impl Overlay {
                 continue;
             }
             let c = pos(
-                wp.pos[0] as f32 + 0.5,
-                wp.pos[2] as f32 + 0.5,
+                wp.pos[0] as f64 + 0.5,
+                wp.pos[2] as f64 + 0.5,
                 &view,
                 rect.min,
                 PIXEL,
@@ -111,7 +109,7 @@ impl Overlay {
         }
         if self.map.show_waypoints {
             if let Some(h) = self.waypoints.home {
-                let c = pos(h[0] as f32 + 0.5, h[2] as f32 + 0.5, &view, rect.min, PIXEL);
+                let c = pos(h[0] as f64 + 0.5, h[2] as f64 + 0.5, &view, rect.min, PIXEL);
                 if rect.contains(c) {
                     marker(&clip, c, pal.fluid);
                     clip.text(
@@ -127,10 +125,10 @@ impl Overlay {
         if self.map.show_docks {
             self.draw_docks(&clip, &view, rect, info, pal);
         }
-        self.dots.draw(&clip, rect, info.pos.y as f32, |mx, mz| {
-            pos(mx, mz, &view, rect.min, PIXEL)
-        });
-        let me = pos(info.pos.x as f32, info.pos.z as f32, &view, rect.min, PIXEL);
+        let origin = rect.min + egui::vec2(size.0 as f32, size.1 as f32) * PIXEL / 2.;
+        let shown = MapView::new(center, info.pos.y, rect, origin, PIXEL / self.map.scale);
+        self.dots.draw(&clip, &shown);
+        let me = pos(info.pos.x, info.pos.z, &view, rect.min, PIXEL);
         if rect.contains(me) {
             arrow(&clip, me, info.yaw, 9.);
         }
@@ -188,16 +186,13 @@ impl Overlay {
     }
 
     /// 鼠标指着的世界坐标（x, z），不在地图上时为 `None`。
-    pub fn hover_world(&self, sw: f32, sh: f32, info: &HudInfo) -> Option<(f32, f32)> {
+    pub fn hover_world(&self, sw: f32, sh: f32, info: &HudInfo) -> Option<(f64, f64)> {
         let (mx, my) = self.map.hover?;
         let (x, y, w, h) = full_rect((sw, sh));
         if mx < x || my < y || mx >= x + w || my >= y + h {
             return None;
         }
-        let center = (
-            info.pos.x as f32 + self.map.pan.0,
-            info.pos.z as f32 + self.map.pan.1,
-        );
+        let center = (info.pos.x + self.map.pan.0, info.pos.z + self.map.pan.1);
         let view = Viewport::new(
             center,
             self.map.scale,

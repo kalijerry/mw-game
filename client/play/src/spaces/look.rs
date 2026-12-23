@@ -90,8 +90,8 @@ const NEAR: f64 = 8.0;
 
 impl SpaceHost {
     /// 主世界的一点若贴着某座环的表面，那里有多亮。环的方块不在主世界里，主世界的光照不知道它。
-    pub(crate) fn ring_light(&self, at: glam::Vec3) -> Option<Light> {
-        let at = at.as_dvec3().to_array();
+    pub(crate) fn ring_light(&self, at: glam::DVec3) -> Option<Light> {
+        let at = at.to_array();
         self.looks.0.iter().find_map(|(&key, look)| {
             let Progress::Ready(mesher) = &look.progress else {
                 return None;
@@ -163,7 +163,7 @@ impl SpaceHost {
             }
             let place = placement(&pose);
             let size = (shape.radius() + shape.rim()) as f32 * 2.0 + shape.deck_width() as f32;
-            let far = self.outlook.eye.distance(place.at.as_vec3()) - size / 2.0;
+            let far = self.outlook.eye.distance(place.at) as f32 - size / 2.0;
             let owned = self.owners.contains_key(&key);
             let sight = ring_sight(self.outlook.sight, owned);
             let hidden = !detail::seen(far, size, sight);

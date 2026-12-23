@@ -53,7 +53,7 @@ impl VoxelGame {
         let (eye, way) = self.gaze();
         let limit = target.map_or(self.player().cfg.reach, |h| h.distance);
         let elite = self
-            .hit_actor(eye.as_vec3().to_array(), way.to_array(), limit)
+            .hit_actor(eye.to_array(), way.to_array(), limit)
             .and_then(|actor| {
                 let packs = &self.dim.simulation.state().packs;
                 packs

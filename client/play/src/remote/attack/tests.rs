@@ -14,6 +14,7 @@ fn actor(id: u64, kind: &str, at: Vec3) -> RemoteActor {
         vel_mm_s: [0; 3],
         yaw_mdeg: 0,
         hurt_seq: 0,
+        down: false,
     }
 }
 
@@ -161,4 +162,32 @@ fn remote_death_event_plays_animation_while_unload_vanishes() {
     let pos = crate::remote_life::chunk(near.to_array().map(|v| (v * 1_000.0) as Coord));
     game.revoke_remote_scene(pos);
     assert!(game.falling_actors().is_empty());
+}
+
+#[test]
+fn remote_down_state_drives_actor_is_down_and_clears_on_recovery_or_revoke() {
+    let mut game = remote();
+    ready(&mut game);
+    let near = ahead(&game, 2.0);
+    let env = || Environment::new(24_000).unwrap();
+    let hound = |down: bool| {
+        let mut a = actor(15, "base:fauna_work_hound", near);
+        a.down = down;
+        a
+    };
+
+    game.apply_remote_wildlife(1, 1, env(), [hound(false)]);
+    assert!(!game.actor_is_down(15));
+
+    game.apply_remote_wildlife(2, 1, env(), [hound(true)]);
+    assert!(game.actor_is_down(15));
+
+    game.apply_remote_wildlife(3, 1, env(), [hound(false)]);
+    assert!(!game.actor_is_down(15));
+
+    game.apply_remote_wildlife(4, 1, env(), [hound(true)]);
+    assert!(game.actor_is_down(15));
+    let pos = crate::remote_life::chunk(near.to_array().map(|v| (v * 1_000.0) as Coord));
+    game.revoke_remote_scene(pos);
+    assert!(!game.actor_is_down(15));
 }

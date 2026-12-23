@@ -51,6 +51,12 @@ impl Playback {
         true
     }
 
+    /// `at` 是不是还在等服务端的结果。
+    #[must_use]
+    pub fn guessing(&self, key: SpaceKey, at: BlockPos) -> bool {
+        self.guesses.iter().any(|g| (g.key, g.at) == (key, at))
+    }
+
     /// 服务端拒绝了：还没有结果的改动全部换回去。
     pub fn unguess(&mut self, spaces: &mut Spaces) {
         for g in std::mem::take(&mut self.guesses) {

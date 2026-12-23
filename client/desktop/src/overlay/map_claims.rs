@@ -92,10 +92,10 @@ impl Overlay {
         }
         let mut labeled = std::collections::HashSet::new();
         for (bx, bz, bw, bh, name) in rects {
-            let p0 = pos(*bx as f32, *bz as f32, view, rect.min, PIXEL);
+            let p0 = pos(*bx as f64, *bz as f64, view, rect.min, PIXEL);
             let p1 = pos(
-                (*bx + coord(*bw)) as f32,
-                (*bz + coord(*bh)) as f32,
+                (*bx + coord(*bw)) as f64,
+                (*bz + coord(*bh)) as f64,
                 view,
                 rect.min,
                 PIXEL,

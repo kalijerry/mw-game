@@ -140,6 +140,7 @@ pub use {
     crate::vault_drive::DriveSlot,
     crate::vault_region::REGION_ENTRY,
     mw_vault_host::{
-        fluid_bucket_item, DiskUse as VaultDiskUse, EMPTY_BUCKET, FLUID_BUCKET_ML, MAX_MOVE_QTY,
+        fluid_bucket_item, max_vault_craft_batches, plan_vault_craft, DiskUse as VaultDiskUse,
+        VaultCraftConfig, EMPTY_BUCKET, FLUID_BUCKET_ML, MAX_MOVE_QTY,
     },
 };

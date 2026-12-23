@@ -57,9 +57,15 @@ pub(crate) fn restore_state(
     if dirty_flag > 1 {
         return Err("掉落物存档脏标记非法".into());
     }
+    let drop_bytes = r.bytes()?;
+    let inner_has_locs = drop_bytes
+        .get(..4)
+        .and_then(|s| s.try_into().ok())
+        .map(u32::from_le_bytes)
+        == Some(6);
     let mut drops = Drops::new();
     drops
-        .restore(r.bytes()?)
+        .restore(drop_bytes)
         .map_err(|e| format!("掉落物状态解码失败：{e}"))?;
     let q_len = r.u32()? as usize;
     let mut queued = Vec::with_capacity(q_len.min(256));
@@ -71,7 +77,7 @@ pub(crate) fn restore_state(
     if !r.is_empty() {
         return Err("掉落物存档存在多余字节".into());
     }
-    Ok(DropsSystem {
+    let mut sys = DropsSystem {
         now_ms,
         ground_y,
         max_stack,
@@ -86,5 +92,9 @@ pub(crate) fn restore_state(
         sim_gate: template.sim_gate.clone(),
         fixed: template.fixed,
         rev: 0,
-    })
+    };
+    if !inner_has_locs {
+        sys.normalize_legacy_locs();
+    }
+    Ok(sys)
 }

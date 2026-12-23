@@ -20,7 +20,7 @@ pub(super) enum MapCmd {
     ToggleClaimsDrawer,
     ToggleClaimEdit,
     ClaimCmd(String),
-    Focus((f32, f32), (f32, f32)),
+    Focus((f64, f64), (f64, f64)),
     Delete(String),
 }
 
@@ -192,8 +192,8 @@ impl Overlay {
                     );
                     if ui.allocate_rect(focus_r, egui::Sense::click()).clicked() {
                         *self.map_sidebar_cmd.borrow_mut() = Some(MapCmd::Focus(
-                            (info.pos.x as f32, info.pos.z as f32),
-                            (wp.pos[0] as f32, wp.pos[2] as f32),
+                            (info.pos.x, info.pos.z),
+                            (wp.pos[0] as f64, wp.pos[2] as f64),
                         ));
                     }
                     ui.painter().text(

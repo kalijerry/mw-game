@@ -216,11 +216,11 @@ impl VoxelGame {
             .docks()
             .into_iter()
             .filter_map(|d| {
-                let (dx, dz) = (d.feet.x - me.x as f32, d.feet.z - me.z as f32);
-                let distance = dx.hypot(dz);
+                let (dx, dz) = (d.feet.x - me.x, d.feet.z - me.z);
+                let distance = dx.hypot(dz) as f32;
                 (distance <= DOCK_BEARING_RANGE).then(|| SpaceDockBearing {
                     name_key: d.name_key,
-                    rel_rad: wrap_pi(dx.atan2(-dz) - yaw),
+                    rel_rad: wrap_pi(dx.atan2(-dz) as f32 - yaw),
                     distance,
                     powered: d.powered,
                 })

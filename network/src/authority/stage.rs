@@ -11,7 +11,8 @@ use anyhow::{anyhow, ensure, Context, Result};
 use mw_coord::{coord, Coord};
 use mw_items::ItemStack;
 use mw_mod_containers::ContainersStage;
-use mw_world::{BlockId, ChunkPos, CHUNK_SIZE};
+use mw_world::spectacle::Spectacle;
+use mw_world::{BlockId, BlockPos, ChunkPos, CHUNK_SIZE};
 use std::collections::{BTreeMap, BTreeSet};
 use std::sync::mpsc;
 
@@ -90,6 +91,62 @@ impl Scene<'_> {
             .sum())
     }
 
+    /// 给 `pos` 处的机器或站点交料，和玩家在窗口里放料走同一处。
+    pub fn feed(&mut self, pos: [Coord; 3], item: &str, count: u32) -> Result<()> {
+        let at = BlockPos::new(pos[0], pos[1], pos[2]);
+        let got = self.factory()?.hand_in(at, item, count);
+        ensure!(got == Ok(count), "{item} 没交进去：{got:?}");
+        Ok(())
+    }
+
+    /// 给 `pos` 处的发电机加燃料。
+    pub fn fuel(&mut self, pos: [Coord; 3], item: &str, count: u32) -> Result<()> {
+        let at = BlockPos::new(pos[0], pos[1], pos[2]);
+        let got = self.factory()?.industry.add_fuel(at, item, count);
+        ensure!(got > 0, "{item} 加不进去");
+        Ok(())
+    }
+
+    /// 按下 `pos` 处页面上键为 `key` 的按钮。
+    pub fn press(&mut self, pos: [Coord; 3], key: &str) -> Result<()> {
+        let at = BlockPos::new(pos[0], pos[1], pos[2]);
+        let done = self.factory()?.press_site(at, key);
+        done.map_err(anyhow::Error::msg)
+    }
+
+    /// 往 `pos` 处机器的第一个进液罐灌 `ml` 毫升。
+    pub fn pour(&mut self, pos: [Coord; 3], fluid: &str, ml: u32) -> Result<()> {
+        let at = BlockPos::new(pos[0], pos[1], pos[2]);
+        let industry = &mut self.factory()?.industry;
+        let id = industry.shop.fluid_id(fluid);
+        let id = id.with_context(|| format!("没有流体 {fluid}"))?;
+        let poured = industry.with_machine(at, |machine| {
+            let mut tank = machine.tanks_in[0].write().ok()?;
+            tank.fill(id, ml).ok()
+        });
+        ensure!(poured.flatten() == Some(ml), "{fluid} 没灌进去");
+        Ok(())
+    }
+
+    /// 向 `pos` 处的站点发一条命令，和界面上的操作走同一处。
+    pub fn command(&mut self, target: &str, op: &str, pos: [Coord; 3], args: &str) -> Result<()> {
+        let at = BlockPos::new(pos[0], pos[1], pos[2]);
+        let sites = self.factory()?.sites.as_mut().context("没有装配站点")?;
+        sites
+            .command(target, op, at, args)
+            .map_err(anyhow::Error::msg)?;
+        Ok(())
+    }
+
+    /// 在 `pos_mm`（毫米）放一只常驻生物。
+    pub fn summon(&mut self, kind: &str, pos_mm: [Coord; 3]) -> Result<()> {
+        self.land()?;
+        let stays = Some(mw_runtime::Residency::Persistent);
+        let id = self.st.wildlife.summon(kind, pos_mm, stays);
+        id.with_context(|| format!("放不出 {kind}"))?;
+        Ok(())
+    }
+
     /// 工厂线状态（机器、电网、储罐、结构），已和刚摆的方块对齐。
     pub fn factory(&mut self) -> Result<&mut FactoryState> {
         self.land()?;
@@ -100,6 +157,13 @@ impl Scene<'_> {
             .as_mut()
             .ok_or_else(|| anyhow!("没开工厂包"))?;
         Ok(host.state_mut())
+    }
+
+    /// 要下发给客户端的景象（监控画面、光束等）。
+    pub fn spectacles(&mut self) -> Result<Vec<Spectacle>> {
+        self.factory()?;
+        let host = self.st.factory.as_ref().context("没开工厂包")?;
+        Ok(host.spectacles().into_iter().map(|(_, s)| s).collect())
     }
 
     /// 世界走 `n` 拍。

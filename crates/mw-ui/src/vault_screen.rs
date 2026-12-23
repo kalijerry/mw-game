@@ -9,11 +9,17 @@
 mod bag;
 mod click;
 mod craft;
+mod dispatch;
+mod dispatch_types;
 mod draw;
+mod fill;
 
-use std::collections::HashMap;
+use std::collections::{BTreeMap, BTreeSet, HashMap};
 
+use mw_items::fill_plan::SlotDeficit;
 use mw_items::{ItemRegistry, PlayerInv};
+
+pub use dispatch::{DispatchRow, DispatchTargetPreview, VaultDispatchPreview, VaultOrderDispatch};
 
 use crate::action::UiAction;
 use crate::draw::Rect;
@@ -107,6 +113,15 @@ pub struct VaultScreen {
     bag: bag::Bag,
     search_focused: bool,
     sounds: Vec<UiSound>,
+    /// 未过滤的完整库网现货与蓝图集合，供 `+` 填料与 BOM 派单使用。
+    catalog_stock: BTreeMap<u32, u64>,
+    catalog_craftables: BTreeSet<u32>,
+    /// `+` 填料后在合成格上高亮显示的缺料虚影槽位。
+    fill_deficits: Vec<SlotDeficit>,
+    /// `Shift+` 填料后记录的可批次数提示。
+    pending_batches: Option<u32>,
+    /// BOM 工单一键派发状态与预演确认弹窗。
+    dispatch: VaultOrderDispatch,
 }
 
 impl VaultScreen {
@@ -128,6 +143,7 @@ impl VaultScreen {
             w,
             h,
         );
+        let (catalog_stock, catalog_craftables) = fill::catalog_from_rows(&rows);
         Self {
             query: VaultQuery {
                 search: String::new(),
@@ -149,6 +165,11 @@ impl VaultScreen {
             bag: bag::Bag::new(rect, capacity),
             search_focused: false,
             sounds: Vec::new(),
+            catalog_stock,
+            catalog_craftables,
+            fill_deficits: Vec::new(),
+            pending_batches: None,
+            dispatch: VaultOrderDispatch::default(),
         }
     }
 
@@ -168,17 +189,6 @@ impl VaultScreen {
 
     pub fn set_disks(&mut self, disks: VaultDisks) {
         self.disks = disks;
-    }
-
-    /// 设置流体条目编号到稳定流体标识的映射，供格子复用 `recipe_window::fluid_color`。
-    pub fn set_fluid_keys(&mut self, keys: HashMap<u32, String>) {
-        self.fluid_keys = keys;
-    }
-
-    pub(super) fn fluid_key_of<'a>(&'a self, row: &'a VaultRow) -> &'a str {
-        self.fluid_keys
-            .get(&row.key)
-            .map_or(row.name.as_str(), String::as_str)
     }
 
     /// 网格可见行数。
@@ -256,14 +266,6 @@ impl VaultScreen {
         self.rows.get(self.first * COLS + i)
     }
 
-    fn over_craftable(&self) -> bool {
-        let (x, y) = self.pointer;
-        (0..COLS * self.lines)
-            .find(|&i| self.cell_rect(i).contains(x, y))
-            .and_then(|i| self.row_at(i))
-            .is_some_and(|r| r.craftable)
-    }
-
     fn changed(&self) -> Vec<UiAction> {
         vec![UiAction::VaultQuery(self.query.clone())]
     }
@@ -276,6 +278,9 @@ impl VaultScreen {
     ) -> Vec<UiAction> {
         if let UiEvent::Move { x, y } = *ev {
             self.pointer = (x, y);
+        }
+        if let Some(actions) = self.dispatch_modal_event(ev) {
+            return actions;
         }
         if let Some((button, _)) = ev.press_info() {
             if self.update_search_focus(button) {
