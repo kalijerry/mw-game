@@ -144,6 +144,7 @@ fn weak_walk() {
             me.session.set_pose(Some(PlayerPose {
                 feet: player.body.pos.as_vec3().to_array(),
                 yaw: player.look.yaw.rem_euclid(std::f32::consts::TAU),
+                crouching: player.body.crouching,
                 ..Default::default()
             }));
         } else {

@@ -39,7 +39,14 @@ impl Slip {
 }
 
 /// 按现在的方块走一步位移，碰到东西就停在那里或沿着它滑。
-fn retry<V: VoxelView>(v: &V, cfg: &PlayerConfig, tall: f32, mut pos: DVec3, by: Vec3) -> DVec3 {
+fn retry<V: VoxelView>(
+    v: &V,
+    cfg: &PlayerConfig,
+    tall: f32,
+    crouch: bool,
+    mut pos: DVec3,
+    by: Vec3,
+) -> DVec3 {
     let body = |pos| Aabb::from_feet(pos, cfg.radius, tall);
     // 上升先抬再平移，下降先平移再落，和台阶、跳跃的真实路线一致。
     if by.y > 0. {
@@ -47,7 +54,7 @@ fn retry<V: VoxelView>(v: &V, cfg: &PlayerConfig, tall: f32, mut pos: DVec3, by:
     }
     let grounded = by.y <= 0. && supported(v, &body(pos), 0.05);
     let flat = Vec2::new(by.x, by.z);
-    pos = move_horizontal(v, cfg, pos, tall, flat, false, grounded)
+    pos = move_horizontal(v, cfg, pos, tall, flat, crouch, grounded)
         .0
         .pos;
     if by.y < 0. {
@@ -69,9 +76,17 @@ impl VoxelGame {
             let view = WorldView::new(self.dim.streamer.world(), &*self.registry);
             let tall = self.player.body.aabb(&self.player.cfg);
             let tall = (tall.max.y - tall.min.y) as f32;
+            let crouch = self.player.body.crouching;
             let mut pos = Vec3::from_array(feet).as_dvec3();
             for &by in after {
-                pos = retry(&view, &self.player.cfg, tall, pos, Vec3::from_array(by));
+                pos = retry(
+                    &view,
+                    &self.player.cfg,
+                    tall,
+                    crouch,
+                    pos,
+                    Vec3::from_array(by),
+                );
                 reached.push(pos.as_vec3().to_array());
             }
             self.player.shift(pos);

@@ -10,7 +10,8 @@ mod worker;
 pub use config::{negotiate_server_packs, RemoteConfig};
 pub use mw_network::authority::WildlifeView;
 pub use mw_network::authority::{
-    Aboard, CargoMark, DeckChange, DeckList, LiftDir, PlayerPose, VisiblePlayer,
+    Aboard, CargoMark, DeckChange, DeckList, FrameStamp, LiftDir, MotionMode, MotionState,
+    MoveMeta, PlayerPose, VisiblePlayer,
 };
 pub use mw_network::authority::{
     AuthorityCommand, ChatKind, CommandReceipt, HandshakeReply, PackRequirements, RequiredPack,
@@ -84,7 +85,9 @@ mod cmd_life_tests;
 mod cmd_tests;
 pub use cmd::SessionCmd;
 pub use mw_network::authority::{Carried, DraftNames, GearOp};
-pub use mw_network::authority::{PlanAsk, RemoteLine, RemotePlan, TerminalView, VaultOp};
+pub use mw_network::authority::{
+    PlanAsk, RemoteLine, RemotePlan, TerminalView, VaultOp, MAX_ORDER_QTY, VAULT_CURSOR,
+};
 pub use mw_network::authority::{
     RemoteCabinet, RemoteCard, RemoteDisk, RemoteNamed, RemotePage, RemoteProvider,
 };

@@ -1,7 +1,7 @@
 //! `--snapshot 路径`：不开窗口，等区块加载稳定后把体素局的画面存成 PNG。
 //!
 //! 环境变量：`MW_SEED` 种子；`MW_AT` 机位列表，形如 `x,z,偏航;x,z,偏航`（偏航为度，0 朝北；可再加一项俯仰，度），
-//! `MW_DEMO=lights` 在面前放岩浆和火把，`yard` 在南边搭一座小院，`blocks` 摆出 `MW_BLOCKS` 名单，`surfaces` 摆材质样板，`ice` 搭冰池，`glass` 搭玻璃样板，`circuit` 搭一片运行中的信号电路，`halls` 见 `halls`，`stream` 引一股水流下几级台阶，`bend` 是会转弯分叉的平渠；`MW_SECONDS=2.5` 指定动画走到第几秒，看水波、流水和草叶怎么动。
+//! `MW_DEMO=lights` 在面前放岩浆和火把，`yard` 在南边搭一座小院，`blocks` 摆出 `MW_BLOCKS` 名单，`surfaces` 摆材质样板，`ice` 搭冰池，`glass` 搭玻璃样板，`circuit` 搭一片运行中的信号电路，`halls` 见 `halls`，`stream` 引一股水流下几级台阶，`bend` 是会转弯分叉的平渠，`tank` 是两面玻璃的水池；`MW_SECONDS=2.5` 指定动画走到第几秒，看水波、流水和草叶怎么动。
 //! 每个机位存一张 `路径-序号.png`，玩家从高处落到那里的地面再拍；没有 `MW_AT` 时在出生点拍一张。`MW_LEAVES=0` 关掉蓬松树叶，
 //! `MW_COVER=off/sparse/standard/lush` 换装饰草档位（缺省标准），`MW_GLOW=1` 打开高档的光晕与自动曝光，`MW_WEATHER=rain` 或 `thunder` 换天气，`MW_VIEW=12,10` 换视距和细节距离（区块，缺省只加载一小圈），
 //! `MW_VISTA=目录` 载入 `mw-showcase --vista` 生成的景观存档，机位、时刻、天气和视距都按景观来，
@@ -11,7 +11,8 @@
 //! `MW_CAMPUS=目录` 载入 `mw-showcase --vista campus-…` 生成的厂区存档，按自带机位各拍一张，见 `campus`。
 //! `MW_CLIMB=150,300,600` 让玩家飞到这么高往下看，见 `climb`。
 //! `MW_HAND=torch` 画出拿着东西的手，`MW_HAND_FILM=目录` 录手的短片，见 `hand`。
-//! `MW_VEHICLES=car,3` 搭一辆现成的载具开出去，从旁边跟拍三秒，见 `vehicles`；`MW_FLY` 飞到几个高度各拍一张，见 `fly`。
+//! `MW_VEHICLES=car,3` 搭一辆现成的载具开出去，从旁边跟拍三秒，见 `vehicles`；`MW_FLY` 飞到几个高度各拍一张，见 `fly`；
+//! `MW_TRIAL` 在功能试玩场景里拍，见 `trial`。
 
 #[cfg(feature = "factory")]
 mod afar;
@@ -32,12 +33,14 @@ mod rigs;
 mod ring;
 mod rooms;
 mod spots;
+#[cfg(feature = "trials")]
+mod trial;
 mod vehicles;
 mod vista;
 mod yard;
 
 use crate::voxel_view as view;
-use demos::{demo_bend, demo_drops, demo_lights, demo_row, demo_stream};
+use demos::{demo_bend, demo_drops, demo_lights, demo_row, demo_stream, demo_tank};
 use glam::Vec3;
 use mw_graphics::{DepthBlur, Renderer};
 use mw_play::VoxelGame;
@@ -171,6 +174,10 @@ pub fn run(
     if let Some(scene) = text("MW_FLY") {
         return fly::run(path, &scene, compat, tier);
     }
+    #[cfg(feature = "trials")]
+    if let Some(scene) = text("MW_TRIAL") {
+        return trial::run(path, &scene, compat, tier);
+    }
     if let Some(dir) = env::var_os("MW_CAMPUS") {
         return campus::run(path, Path::new(&dir), compat, tier);
     }
@@ -244,6 +251,7 @@ pub fn run(
                     "lights" => demo_lights(&mut game),
                     "stream" => demo_stream(&mut game, &mut gpu),
                     "bend" => demo_bend(&mut game, &mut gpu),
+                    "tank" => demo_tank(&mut game, &mut gpu),
                     _ => demo_row(&mut game),
                 }
                 settle(&mut game, &mut gpu);

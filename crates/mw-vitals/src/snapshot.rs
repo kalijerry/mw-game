@@ -16,6 +16,7 @@ pub struct Snapshot {
     pub drown_ms: u32,
     pub suffocate_ms: u32,
     pub void_ms: u32,
+    pub starve_ms: u32,
     pub dead: bool,
     pub invulnerable: bool,
 }
@@ -35,6 +36,7 @@ impl Vitals {
             drown_ms: self.drown_ms,
             suffocate_ms: self.suffocate_ms,
             void_ms: self.void_ms,
+            starve_ms: self.starve_ms,
             dead: self.dead,
             invulnerable: self.invulnerable,
         }
@@ -44,7 +46,7 @@ impl Vitals {
     pub fn from_snapshot(cfg: VitalsConfig, s: &Snapshot) -> Self {
         let mut v = Self::new(cfg);
         v.health = s.health.min(v.cfg.max_health);
-        v.air_ms = s.air_ms.min(v.cfg.max_air_ms);
+        v.air_ms = s.air_ms.min(v.cfg.max_air_ms.saturating_mul(10));
         v.burning_ms = s.burning_ms;
         v.invuln_ms = s.invuln_ms;
         v.since_hurt_ms = s.since_hurt_ms;
@@ -54,6 +56,7 @@ impl Vitals {
         v.drown_ms = s.drown_ms;
         v.suffocate_ms = s.suffocate_ms;
         v.void_ms = s.void_ms;
+        v.starve_ms = s.starve_ms;
         v.dead = v.health == 0;
         v.invulnerable = s.invulnerable;
         v

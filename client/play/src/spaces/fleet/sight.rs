@@ -2,9 +2,9 @@
 use super::SpaceHost;
 use glam::{DVec3, Vec3};
 use mw_player::{raycast, Hit, WorldView};
-use mw_ring::RingShape;
 use mw_space::Grid;
 use mw_space_store::SpaceKey;
+use mw_space_walk::ring_shape_of;
 use mw_world::{BlockPos, Registry};
 
 /// 视线碰到的载具。
@@ -79,10 +79,13 @@ impl SpaceHost {
             })
         });
         let ring = self.rider.current().filter(|k| self.rings.contains_key(k));
-        let ring = ring.zip(self.stash).map(|(key, stash)| DeckFeet {
-            key,
-            feet: stash.inner.pos.to_array(),
-            grid: Grid::Ring(RingShape::standard()),
+        let ring = ring.zip(self.stash).and_then(|(key, stash)| {
+            let shape = ring_shape_of(self.spaces.get(key)?);
+            Some(DeckFeet {
+                key,
+                feet: stash.inner.pos.to_array(),
+                grid: Grid::Ring(shape),
+            })
         });
         near.chain(ring).collect()
     }

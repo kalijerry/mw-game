@@ -180,6 +180,28 @@ fn breaking_vehicle_block_plays_wood_dig_and_break_at_world_pos() {
     g.player_mut().look.pitch = way.y.asin();
     log.borrow_mut().clear();
 
+    // 放置阶段：选快捷栏第 4 格（base:log，木质）放在载具旁边，应发出带三维坐标的 Place(Wood)。
+    g.player_mut().hotbar.select(4);
+    let place = FrameInput {
+        use_pressed: true,
+        use_held: true,
+        ..idle
+    };
+    let out = g.frame(&place, dt);
+    sfx.update(&g, &out, dt);
+    let place_play = log
+        .borrow()
+        .iter()
+        .find(|p| p.sound == Some(Sound::Place(Surface::Wood)))
+        .cloned()
+        .expect("在载具上放置木头应播放木质放置音效");
+    let place_at = place_play.at.expect("放置音效须带三维声源位置");
+    assert!(
+        (glam::Vec3::from_array(place_at) - center).length() < 1.8,
+        "放置声源应位于载具方块主世界位置附近: at={place_at:?}, center={center:?}"
+    );
+    log.borrow_mut().clear();
+
     // 挖掘阶段：应触发 Wood 的 Dig 音效，位置靠近主世界木板中心。
     let dig = FrameInput {
         attack_held: true,
@@ -218,4 +240,48 @@ fn breaking_vehicle_block_plays_wood_dig_and_break_at_world_pos() {
     );
     drop(g);
     let _ = std::fs::remove_dir_all(&dir);
+}
+
+#[test]
+fn swimming_plays_splash_swim_exit_and_drown_cues() {
+    let (mut g, mut sfx, log) = rig();
+    settle(&mut g);
+    let out = g.frame(&FrameInput::default(), 1. / 60.);
+    sfx.update(&g, &out, 1. / 60.);
+    log.borrow_mut().clear();
+
+    // 入水 + 划水。
+    let mut at = g.player().body.pos;
+    g.player_mut().body.in_liquid = true;
+    g.player_mut().body.head_in_liquid = true;
+    g.player_mut().body.head_in_lava = false;
+    let mut enter_out = out;
+    enter_out.fx_events.push(mw_play::FxEvent::WaterEnter {
+        at: at.as_vec3().to_array(),
+        speed: 1.0,
+    });
+    sfx.update(&g, &enter_out, 1. / 60.);
+    assert!(has(&log, |s| s == Sound::Splash));
+
+    at.z -= 2.5;
+    g.player_mut().body.pos = at;
+    enter_out.fx_events.clear();
+    sfx.update(&g, &enter_out, 1. / 60.);
+    assert!(has(&log, |s| s == Sound::Swim));
+
+    // 水下缺氧受伤 -> 呛水音效。
+    let mut drown_out = enter_out;
+    drown_out.vitals.air_ms = 0;
+    drown_out.fx_events.push(mw_play::FxEvent::Hurt {
+        at: at.as_vec3().to_array(),
+    });
+    sfx.update(&g, &drown_out, 1. / 60.);
+    assert!(has(&log, |s| s == Sound::Drown));
+
+    // 出水 -> 出水水花声。
+    g.player_mut().body.in_liquid = false;
+    g.player_mut().body.head_in_liquid = false;
+    drown_out.fx_events.clear();
+    sfx.update(&g, &drown_out, 1. / 60.);
+    assert!(has(&log, |s| s == Sound::SplashOut));
 }

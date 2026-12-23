@@ -72,7 +72,6 @@ pub struct Player {
 
 impl Player {
     pub fn new(pos: impl Into<DVec3>, cfg: PlayerConfig) -> Self {
-        let pos = pos.into();
         let body = Body::new(pos, &cfg);
         Self {
             clock: FixedClock::new(cfg.tick_hz, cfg.max_steps_per_frame),
@@ -85,7 +84,7 @@ impl Player {
             jump_tap: DoubleTap::default(),
             sprint: Sprint::default(),
             seat: None,
-            prev_pos: pos,
+            prev_pos: body.pos,
             prev_eye: body.eye_height,
             body,
             cfg,
@@ -105,10 +104,8 @@ impl Player {
     /// 把玩家直接放到 `feet`（脚底中心），清掉速度。相机不做插值，直接跳过去。
     pub fn teleport(&mut self, feet: impl Into<DVec3>) {
         let feet = feet.into();
-        self.body.pos = feet;
-        self.body.vel = Vec3::ZERO;
-        self.body.apex_y = feet.y;
-        self.prev_pos = feet;
+        (self.body.pos, self.body.vel) = (feet, Vec3::ZERO);
+        (self.body.apex_y, self.prev_pos) = (feet.y, feet);
         self.prev_eye = self.body.eye_height;
         self.cruise.reset();
         self.body.drive = Drive::default();
@@ -146,6 +143,7 @@ impl Player {
             self.teleport(feet);
             let b = &mut self.body;
             (b.on_ground, b.in_liquid, b.head_in_liquid) = (true, false, false);
+            (b.in_lava, b.head_in_lava) = (false, false);
             (b.crouching, b.sprinting, b.flying, b.fov_boost) = (false, false, false, 0.0);
         }
     }
@@ -196,10 +194,14 @@ impl Player {
         for _ in 0..if self.seat.is_some() { 0 } else { steps } {
             self.prev_pos = self.body.pos;
             self.prev_eye = self.body.eye_height;
-            report.merge(
-                self.body
-                    .step(v, &self.cfg, self.look.yaw, &movement, self.clock.dt()),
-            );
+            report.merge(self.body.step_with_pitch(
+                v,
+                &self.cfg,
+                self.look.yaw,
+                self.look.pitch,
+                &movement,
+                self.clock.dt(),
+            ));
         }
 
         let camera = self.camera();

@@ -15,6 +15,7 @@ mod background;
 mod binds;
 mod command;
 mod cursor;
+mod dash;
 mod debug_hud;
 mod events;
 mod flow;
@@ -68,6 +69,7 @@ struct Play {
     shaders: shaders::Shaders,
     generation: framegen::Control,
     weather: view::WeatherView,
+    particles: crate::particles::ParticleHost,
     moving: crate::moving::Moving,
     hand: crate::hand::Hand,
     start: Instant,
@@ -160,6 +162,8 @@ impl Play {
         self.tell_light_flip();
         view::upload(&mut self.gpu, &mut self.game, &mut out);
         self.on_life(&out, dt);
+        self.particles
+            .update(&mut self.gpu, &self.game, &out.fx_events, dt);
         self.holding = out.holding.clone();
         self.notices.extend(out.notices.drain(..), now);
         self.show_save_notices(std::mem::take(&mut out.save_notices));

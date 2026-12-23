@@ -15,8 +15,25 @@ pub struct Surroundings {
     pub head_in_solid: bool,
     /// 掉到了世界底部以下。
     pub below_void: bool,
-    /// 允许自然回复。饱腹为 0 时宿主传假。
+    /// 允许自然回复。饱腹低于 18 时宿主传假。
     pub regen: bool,
+    /// 满饱食且有饱和度，启用快速自然回复。
+    pub fast_regen: bool,
+    /// 饱食度归零，周期性触发饥饿扣血。
+    pub starving: bool,
+    /// 可选憋气上限覆写（毫秒）；`0` 表示沿用 `VitalsConfig::max_air_ms`。
+    pub max_air_ms: u32,
+}
+
+impl Surroundings {
+    /// 生效的憋气上限（毫秒）。
+    pub fn effective_max_air(&self, cfg: &VitalsConfig) -> u32 {
+        if self.max_air_ms > 0 {
+            self.max_air_ms
+        } else {
+            cfg.max_air_ms
+        }
+    }
 }
 
 /// 一次实际生效的伤害。

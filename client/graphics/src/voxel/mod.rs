@@ -1,5 +1,4 @@
-//! Chunk-mesh drawing: upload by revision, frustum culling, sky and fog.
-//! The caller owns the render pass; this type only records draws into it.
+//! Chunk-mesh drawing: upload, culling, sky and fog. Only records draws; the caller owns the render pass.
 mod air;
 mod arena;
 pub mod batch;
@@ -29,6 +28,7 @@ mod geometry_group;
 mod gpu_buf;
 mod heavens;
 mod indirect;
+mod init;
 mod lamp_maps;
 pub mod layers;
 mod mirror;
@@ -41,6 +41,7 @@ mod pack_load_tests;
 #[cfg(test)]
 mod pack_tests;
 mod pack_tiles;
+mod particles;
 pub(crate) mod parts;
 mod peeks;
 pub(crate) mod pipeline_set;
@@ -60,6 +61,7 @@ mod shadow_cache_tests;
 mod shadow_layer;
 mod sky_probe;
 mod spaces;
+mod stained;
 mod stats;
 pub mod surface;
 pub(crate) mod surface_array;
@@ -81,7 +83,6 @@ use gpu_buf::GrowBuffer;
 use indirect::{indirect_buffer, IndirectBuffers};
 use mw_scene::voxel::sky::SkyState;
 use pack::ShaderPack;
-use textures::TileSet;
 use wgpu::*;
 
 /// Initial capacity hint for the growable chunk origins buffer (no longer truncates draws).
@@ -109,7 +110,7 @@ struct Globals {
     inv_eye_proj: [f32; 16],
     /// xyz 手里亮着的东西在哪里，w 它的亮度 0..1（方块光级除以 15），0 为没有。
     held: [f32; 4],
-    /// x、z：渲染原点，以 4096 格为单位，见 [`crate::origin`]。
+    /// x、z：渲染原点，以 4096 格为单位，见 [`crate::origin`]；w：帧序号，见 [`crate::view::View::turn`]。
     origin: [i32; 4],
     /// 镜头旁边的载具，见 [`spaces::Spaces::cabin`]；半边长的 w 为 0 时没有。
     cabin: [f32; 16],
@@ -174,6 +175,7 @@ pub struct VoxelRenderer {
     rain: rain::Rain,
     energy: energy::Energy,
     plumes: plume::Plumes,
+    particles: particles::Particles,
     crack: crack::Crack,
     /// 天空有没有露出来，决定云图画多细。
     sky_probe: sky_probe::SkyProbe,
@@ -186,115 +188,4 @@ pub struct VoxelRenderer {
     layers: layers::LayerTable,
     /// 建渲染器时请求的包没能用上的原因。
     fallback: Option<String>,
-}
-
-impl VoxelRenderer {
-    /// 参考图会从路径起点重放，不能沿用上一遍末尾的阴影锚点或天空查询。
-    #[cfg(feature = "training-capture")]
-    pub(crate) fn reset_capture(&mut self, device: &Device) {
-        self.casters.iter_mut().for_each(|c| c.cache.reset());
-        self.sky_probe = sky_probe::SkyProbe::new(device);
-    }
-
-    /// Builds pipelines from `pack`. A pack that fails validation is replaced
-    /// by the built-in baseline, and the reason is returned in the log line.
-    pub fn new(
-        device: &Device,
-        queue: &Queue,
-        output: Output,
-        mdi: bool,
-        tiles: &TileSet,
-        pack: &ShaderPack,
-    ) -> Result<Self, String> {
-        let per_page = (device.limits().max_texture_array_layers as usize).min(layers::PAGE);
-        let limit = per_page * layers::PAGES;
-        let layers = layers::dedupe(tiles, limit);
-        if layers.dropped > 0 {
-            eprintln!(
-                "贴图超过显卡能装的 {limit} 层：{} 张不同的图画成缺失贴图",
-                layers.dropped
-            );
-        }
-        let tiles = &layers.set;
-        let indices = quads::index_buffer(device);
-        let mut fallback = None;
-        let built = match pipelines::build(device, queue, output, (tiles, per_page), pack) {
-            Err(e)
-                if pack.tier != pack::Tier::Baseline
-                    || pack.origin != ShaderPack::builtin().origin =>
-            {
-                fallback = Some(format!(
-                    "着色器包 {} 不可用，改用内置基础档：{e}",
-                    pack.origin
-                ));
-                let builtin = ShaderPack::builtin();
-                (
-                    pipelines::build(device, queue, output, (tiles, per_page), &builtin)?,
-                    builtin,
-                )
-            }
-            other => (other?, pack.clone()),
-        };
-        let (b, used) = built;
-        let origin_usage = BufferUsages::STORAGE | BufferUsages::COPY_DST;
-        let mut made = Self {
-            surfaces: surface_array::Surfaces::new(tiles, b.tiles, per_page),
-            layouts: b.layouts,
-            pipelines: b.pipelines,
-            wide: None,
-            use_wide: false,
-            globals: b.globals,
-            globals_now: bytemuck::Zeroable::zeroed(),
-            lens: b.lens,
-            heavens: b.heavens,
-            geometry: None,
-            water: water::Wet::default(),
-            clear: None,
-            origins: GrowBuffer::from_existing(
-                b.origins,
-                ORIGIN_BYTES * INITIAL_DRAWN_CAP as u64,
-                "chunk origins",
-                origin_usage,
-            ),
-            origin_layout: b.origin_layout,
-            casters: shadow_layer::ShadowLayer::pair(device, mdi),
-            dynamic_origin_group: b.dynamic_origin_group,
-            dynamic: DynamicRing::new(device),
-            unseen: DynamicRing::new(device),
-            parts: parts::Parts::new(device),
-            layers: layers.table.paged(per_page),
-            groups: b.groups,
-            shadow: b.shadow,
-            shadow_on: false,
-            chunks: ChunkTable::default(),
-            spaces: spaces::Spaces::new(b.rest),
-            arena: Arena::new("opaque vertex page", indices.clone()),
-            translucent_arena: Arena::new("translucent vertex page", indices),
-            queue: queue.clone(),
-            selection: select::Selection::default(),
-            indirect: mdi.then(|| IndirectBuffers::new(device)),
-            last_stats: VoxelStats::default(),
-            prepare_times: Default::default(),
-            fog: [90., 150.],
-            hand_lamp: [0.; 4],
-            sky_override: None,
-            cloud_clock: Default::default(),
-            rain: rain::Rain::default(),
-            energy: Default::default(),
-            plumes: Default::default(),
-            crack: Default::default(),
-            sky_probe: sky_probe::SkyProbe::new(device),
-            pack_origin: used.origin.clone(),
-            origin: Default::default(),
-            pack: used,
-            effects: effects::Effects::ALL,
-            fallback,
-        };
-        let pack = made.pack.clone();
-        if let Err(e) = made.load_surfaces(device, &pack) {
-            made.fallback = Some(format!("显存装不下材质图，改用内置基础档：{e}"));
-            made.set_pack(device, output, &ShaderPack::builtin())?;
-        }
-        Ok(made)
-    }
 }

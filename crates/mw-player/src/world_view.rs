@@ -3,17 +3,29 @@
 use crate::collide::Aabb;
 use crate::voxel::{Medium, Surface, VoxelView};
 use glam::{DVec3, IVec3, Vec2};
+use mw_physics::{MaterialId, PhysicsRegistry};
 use mw_world::block::UNBREAKABLE;
 use mw_world::{drift, BlockAccess, BlockPos, BlockRegistry, HarvestReq};
 
 pub struct WorldView<'a, W: BlockAccess, R: BlockRegistry> {
     pub world: &'a W,
     pub registry: &'a R,
+    physics: Option<&'a PhysicsRegistry>,
 }
 
 impl<'a, W: BlockAccess, R: BlockRegistry> WorldView<'a, W, R> {
     pub fn new(world: &'a W, registry: &'a R) -> Self {
-        Self { world, registry }
+        Self {
+            world,
+            registry,
+            physics: None,
+        }
+    }
+
+    /// 绑定启动时冻结的只读物理注册表，使 [`VoxelView::material`] 优先按方块名查表。
+    pub fn with_physics(mut self, physics: &'a PhysicsRegistry) -> Self {
+        self.physics = Some(physics);
+        self
     }
 }
 
@@ -36,8 +48,11 @@ impl<W: BlockAccess, R: BlockRegistry> VoxelView for WorldView<'_, W, R> {
         match self.world.block(pos(c)) {
             None => Medium::Solid,
             Some(id) if self.registry.is_solid(id) => Medium::Solid,
-            Some(id) if self.registry.is_liquid(id) => Medium::Liquid,
-            Some(_) => Medium::Air,
+            Some(id) => match self.registry.fluid_class(id) {
+                Some(mw_world::FluidClass::Lava) => Medium::Lava,
+                Some(mw_world::FluidClass::Water) => Medium::Liquid,
+                None => Medium::Air,
+            },
         }
     }
 
@@ -56,8 +71,35 @@ impl<W: BlockAccess, R: BlockRegistry> VoxelView for WorldView<'_, W, R> {
         }
     }
 
+    fn material(&self, c: IVec3) -> MaterialId {
+        if let Some(physics) = self.physics {
+            if let Some(def) = self
+                .world
+                .block(pos(c))
+                .and_then(|id| self.registry.def(id))
+            {
+                if let Some(mat) = physics.block_material(&def.name) {
+                    return mat.clone();
+                }
+            }
+        }
+        self.surface(c).material_id()
+    }
+
     fn current(&self, c: IVec3) -> Vec2 {
         drift(self.world, self.registry, pos(c)).into()
+    }
+
+    fn fluid_height(&self, c: IVec3) -> f32 {
+        let p = pos(c);
+        let Some(info) = mw_world::fluid_at(self.world, self.registry, p) else {
+            return 1.0;
+        };
+        if mw_world::fluid::is_full(self.world, self.registry, p, info) {
+            1.0
+        } else {
+            mw_world::level_height(info.level)
+        }
     }
 
     /// 看得见、不实心、不是液体本身的方块（植物、火把、水草）：准星能选中，也能挖。

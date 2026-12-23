@@ -79,9 +79,39 @@ pub fn any_solid<V: VoxelView + ?Sized>(v: &V, b: &Aabb) -> bool {
     })
 }
 
-/// 盒子内是否有液体格（取盒子中心点所在格以外的整体判断由调用方负责）。
+/// 采样点浸在液体液面以下时返回该介质种类（水或熔岩）。
+pub fn liquid_at_medium<V: VoxelView + ?Sized>(v: &V, p: DVec3) -> Option<Medium> {
+    let c = p.floor().as_ivec3();
+    let m = v.medium(c);
+    (m.is_liquid() && (p.y - f64::from(c.y)) < f64::from(v.fluid_height(c))).then_some(m)
+}
+
+/// 采样点是否位于液体液面以下。
 pub fn liquid_at<V: VoxelView + ?Sized>(v: &V, p: DVec3) -> bool {
-    v.medium(p.floor().as_ivec3()) == Medium::Liquid
+    liquid_at_medium(v, p).is_some()
+}
+
+/// 判断身体处的液体状态：返回 `(游泳介质, 是否踩在浅水中)`。
+/// 液面低于半格的流动水只减速行走，不进入游泳状态。
+pub fn body_liquid<V: VoxelView + ?Sized>(v: &V, feet: DVec3) -> (Option<Medium>, bool) {
+    let sample = feet + DVec3::Y * 0.4;
+    let cell = sample.floor().as_ivec3();
+    let feet_cell = (feet + DVec3::Y * 0.05).floor().as_ivec3();
+    let m = v.medium(cell);
+    if m.is_liquid() {
+        let h = v.fluid_height(cell);
+        if cell == feet.floor().as_ivec3() && h < 0.5 {
+            let shallow = (feet.y + 0.05 - f64::from(cell.y)) < f64::from(h);
+            return (None, shallow);
+        }
+        if (sample.y - f64::from(cell.y)) < f64::from(h) {
+            return (Some(m), false);
+        }
+    }
+    let fm = v.medium(feet_cell);
+    let shallow = fm.is_liquid()
+        && (feet.y + 0.05 - f64::from(feet_cell.y)) < f64::from(v.fluid_height(feet_cell));
+    (None, shallow)
 }
 
 /// 沿一个轴移动 `delta`，返回不穿过实心格的最大位移。

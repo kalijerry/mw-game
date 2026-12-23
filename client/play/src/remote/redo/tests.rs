@@ -6,7 +6,7 @@ fn walk(view: &GridView, from: Vec3, steps: &[Vec3]) -> Vec3 {
     steps
         .iter()
         .fold(from.as_dvec3(), |pos, &by| {
-            retry(view, &cfg, cfg.height, pos, by)
+            retry(view, &cfg, cfg.height, false, pos, by)
         })
         .as_vec3()
 }
@@ -64,4 +64,21 @@ fn the_camera_closes_a_small_gap_smoothly_and_jumps_a_large_one() {
     assert!(last < 0.05, "{last}");
     slip.moved(Vec3::new(9., 0., 0.), Vec3::ZERO);
     assert_eq!(slip.follow(camera, 0.).eye, DVec3::ZERO);
+}
+
+#[test]
+fn replaying_while_crouching_keeps_edge_guard() {
+    let mut view = GridView {
+        floor_y: -10,
+        ..Default::default()
+    };
+    view.block(0, 0, 0);
+    let cfg = PlayerConfig::default();
+    let steps = [Vec3::new(0.2, 0., 0.); 10];
+    let end = steps
+        .iter()
+        .fold(glam::DVec3::new(0.5, 1., 0.5), |pos, &by| {
+            retry(&view, &cfg, cfg.crouch_height, true, pos, by)
+        });
+    assert!(end.x <= 1.35 && (end.y - 1.).abs() < 1e-3, "{end}");
 }
