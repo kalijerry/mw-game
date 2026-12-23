@@ -6,7 +6,7 @@ use mw_player::FrameInput;
 use mw_stream::StreamConfig;
 use mw_ui::slot_ops::{SlotOp, KIND_CLICK, KIND_OTHER, KIND_QUICK};
 use mw_ui::slots::Region;
-use mw_world::BlockRegistry;
+use mw_world::{BlockRegistry, Coord};
 
 pub(super) fn setup() -> (VoxelGame, VoxelUi, BlockPos) {
     setup_with("base:chest")
@@ -25,7 +25,7 @@ pub(super) fn setup_with(block: &str) -> (VoxelGame, VoxelUi, BlockPos) {
         std::thread::sleep(std::time::Duration::from_millis(2));
     }
     let feet = g.player().body.pos;
-    let at = BlockPos::new(feet.x as i32 + 2, feet.y as i32, feet.z as i32);
+    let at = BlockPos::new(feet.x as Coord + 2, feet.y as Coord, feet.z as Coord);
     g.set_block(at, g.registry().lookup(block).unwrap());
     g.frame(&FrameInput::default(), 0.016);
     let vui = VoxelUi::new(&g).unwrap();

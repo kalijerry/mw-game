@@ -182,11 +182,12 @@ impl ChunkStreamer {
 
     /// 推进一步。`eye` 是玩家的世界坐标。每帧调用一次，耗时由 [`StreamConfig`] 限定。
     pub fn update(&mut self, eye: BlockPos) -> StreamUpdate {
-        self.center = eye.chunk();
+        let from = std::mem::replace(&mut self.center, eye.chunk());
         let mut out = StreamUpdate::default();
         out.removed.append(&mut self.revoked);
         let t = Instant::now();
         self.depth.tick(t, &self.worker_ns);
+        self.pace_jump(from, t);
         let moved = self.center != self.planned_at;
         if moved {
             self.planned_at = self.center;
@@ -225,7 +226,7 @@ impl ChunkStreamer {
     }
 
     fn collect(&mut self, out: &mut StreamUpdate) {
-        let budget = budget::Budget::new(budget::COLLECT);
+        let budget = budget::Budget::new(self.depth.time_per_frame(budget::COLLECT));
         let mut handled = 0;
         loop {
             if handled > 0 && budget.spent() {
@@ -281,6 +282,7 @@ impl ChunkStreamer {
 }
 
 mod budget;
+mod cover;
 mod depth;
 mod finishes;
 mod group;

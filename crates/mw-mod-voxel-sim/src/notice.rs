@@ -143,7 +143,10 @@ impl PhysicsState {
         self.leaves.note_placed(cells, changed);
         let mut leaf_changed = Vec::new();
         for &p in changed {
-            if !self.fall.handed.is_empty() || !self.fall.grid_only.is_empty() {
+            if !self.fall.handed.is_empty()
+                || !self.fall.grid_only.is_empty()
+                || !self.fall.defer_counts.is_empty()
+            {
                 let is_falling = cells
                     .block(p)
                     .is_some_and(|b| reg.def(b).is_some_and(|d| d.falling));
@@ -151,6 +154,7 @@ impl PhysicsState {
                     let k = key_of(arr(p));
                     self.fall.handed.remove(&k);
                     self.fall.grid_only.remove(&k);
+                    self.fall.defer_counts.remove(&k);
                 }
             }
             // 逐格通知流体时看的是本格与六个邻格各自的邻格，正好是两步以内。
@@ -165,7 +169,10 @@ impl PhysicsState {
             if marks.as_mut().is_some_and(|(_, m, _)| !m.near(cells, p, 1)) {
                 continue;
             }
-            let around = Face::ALL.iter().map(|&f| (p.neighbor(f), f == Face::PosY));
+            let up = self.fall.up_face();
+            let around = Face::ALL
+                .iter()
+                .map(|&f| (p.neighbor(f), up.is_none_or(|u| f == u)));
             for (q, may_fall) in around.chain([(p, true)]) {
                 let Some(def) = cells.block(q).and_then(|b| reg.def(b)) else {
                     continue;

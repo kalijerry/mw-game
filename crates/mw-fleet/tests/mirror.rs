@@ -205,3 +205,76 @@ fn filling_a_hole_the_server_has_not_answered_yet_is_not_lost() {
     playback.unguess(&mut spaces);
     assert_eq!(shown(&spaces), new);
 }
+
+#[test]
+fn idle_polling_gap_does_not_stall_short_loose_drop_after_wakeup() {
+    let y = Yard::new();
+    let (mut fleet, mut spaces) = (Fleet::new(Tune::default()), Spaces::new());
+    let mut playback = Playback::default();
+    let find = |n: &str| y.registry.lookup(n);
+
+    // 模拟长时间空闲轮询（每 250 ms 一帧空载具列表）。
+    for step in 1..=10u64 {
+        let idle = VehicleFrame {
+            now_ms: step * 250,
+            ..VehicleFrame::default()
+        };
+        playback.take(&mut fleet, &mut spaces, &y.catalog, &idle, &find);
+        playback.show(&mut fleet, 0.25);
+    }
+
+    // 第 2750 ms 刚从空闲唤醒出现一个短距无核心下落体（3 格高度，约 400 ms 落完）。
+    let key = SpaceKey(9);
+    let sand_blocks = || VehicleBlocks {
+        names: vec!["base:stone".to_owned()],
+        cells: vec![([0, 0, 0], 0)],
+    };
+    let mut shown_ys = Vec::new();
+    for step in 0..=7u64 {
+        let t_ms = 2750 + step * 50;
+        let t_s = (step as f64) * 0.05;
+        let y_pos = (10.0 - 0.5 * 20.0 * t_s * t_s).max(7.0);
+        let vy = -20.0 * t_s;
+        let view = VehicleView {
+            key: key.0,
+            revision: 1,
+            core: None,
+            heading: Heading::North,
+            driver: None,
+            levers: [0.0; 3],
+            pose: mw_motion::Pose {
+                at: [5.0, y_pos, 5.0],
+                turn: mw_motion::Quat::IDENTITY,
+                velocity: [0.0, vy, 0.0],
+                spin: [0.0; 3],
+            },
+            blocks: (step == 0).then(sand_blocks),
+        };
+        let frame = VehicleFrame {
+            now_ms: t_ms,
+            vehicles: vec![view],
+            ..VehicleFrame::default()
+        };
+        playback.take(&mut fleet, &mut spaces, &y.catalog, &frame, &find);
+        for _ in 0..3 {
+            playback.show(&mut fleet, 0.05 / 3.0);
+            if let Some(p) = fleet.shown(key) {
+                shown_ys.push(p.at[1]);
+            }
+        }
+    }
+
+    // 未受 250 ms 空闲间隔拉高到 ~395 ms 滞后：前 350 ms 内应已有显著连续下降样本。
+    let moving: Vec<f64> = shown_ys
+        .iter()
+        .copied()
+        .filter(|&y| y < 9.95 && y > 7.05)
+        .collect();
+    assert!(
+        moving.len() >= 6,
+        "空闲唤醒后的短距下落应采到连续空中姿态，实得 {moving:?}（全部 {shown_ys:?}）"
+    );
+    for pair in shown_ys.windows(2) {
+        assert!(pair[1] <= pair[0] + 1e-6, "下落高度不应回升: {pair:?}");
+    }
+}

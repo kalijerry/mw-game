@@ -1,7 +1,7 @@
 """火箭厂区的厂房：连着高塔的火箭厂房、起步用的探空火箭车间和推进剂站。三栋都能开工，前两栋各导出一张一键图纸。"""
 from campus_car_halls import show_windows
 from campus_car_yard import BLUE
-from campus_display_halls import strips
+from campus_clean import strips
 from campus_hall import Hall, stations
 
 KIND = stations("rocket")

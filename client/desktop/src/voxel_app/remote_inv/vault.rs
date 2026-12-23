@@ -8,7 +8,7 @@ use mw_net::{
     NetSession, RemotePage, SessionCmd, SessionEvent, TerminalView, VaultOp, VAULT_CURSOR,
 };
 use mw_ui::i18n::{tr, tr_args};
-use mw_world::BlockPos;
+use mw_world::{BlockPos, Coord};
 
 /// 页面开着时的刷新间隔，毫秒。
 const REFRESH_MS: f32 = 1000.0;
@@ -77,7 +77,7 @@ impl Play {
     }
 
     /// 服务端终端内容到了。
-    fn on_vault_contents(&mut self, pos: [i32; 3], view: Option<TerminalView>) {
+    fn on_vault_contents(&mut self, pos: [Coord; 3], view: Option<TerminalView>) {
         let pos = BlockPos::new(pos[0], pos[1], pos[2]);
         if let Some(RemotePage::Port { fluid, item }) = view.as_ref().and_then(|v| v.page.as_ref())
         {
@@ -126,7 +126,7 @@ impl Play {
     }
 
     /// 终端查询失败。
-    fn on_vault_failed(&mut self, pos: [i32; 3], error: &str) {
+    fn on_vault_failed(&mut self, pos: [Coord; 3], error: &str) {
         if self.remote_inv.vault.awaiting == Some(BlockPos::new(pos[0], pos[1], pos[2])) {
             self.remote_inv.vault.awaiting = None;
             self.push_notice(tr_args("desk.net.vault_failed", &[("error", error)]));

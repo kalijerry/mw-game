@@ -41,7 +41,7 @@ from pack_extra import extra_tiles, tube_tiles
 from pack_font import build as build_font
 from pack_groves import grove_tiles
 from pack_gui import gui_tiles
-from pack_handdrawn import NAMES as HAND, NEW as HAND_ONLY, icons as hand_icons, load as load_hand
+from pack_handdrawn import NAMES as HAND, NEW as HAND_ONLY, icons as hand_icons, item_originals, load as load_hand
 from pack_icon_kit import kit_icons
 from pack_item_looks import drop_icon, table_icons
 from pack_fluid_fields import FLUID_COLORS
@@ -52,6 +52,8 @@ from pack_machines_heavy import heavy_machine_tiles
 from pack_mobs import mob_tiles
 from pack_player import player_tiles
 from pack_creatures import creature_tiles
+from pack_creature_models import write_creature_models
+from pack_player_models import write_player_models
 from pack_icons_index import write_icons
 from pack_manifest import ICON_SOURCES, blocks, write_manifests
 from pack_palette import TILE, save, upscale
@@ -101,6 +103,7 @@ MORE_ITEMS = ("bread", "wooden_hoe", "trough", "pen_fence", "raw_meat", "cooked_
               "silicon_brick", "pv_junction", "pv_cell", "pv_junction_coated", "pv_cell_fine",
               "panel_filmed", "panel_exposed", "panel_array", "panel_cell", "panel_module", "panel_lit", "panel_thin",
               "display_panel", "display_panel_fine",
+              "servo_motor", "joint_reducer", "flat_coil", "joint_module", "sensor_head", "carrier_untested", "builder_untested", "robot_carrier", "robot_builder",
               "rocket_tank", "rocket_tank_printed", "rocket_engine_raw", "rocket_engine", "rocket_stage", "rocket_booster", "rocket_booster_used",
               "collector_satellite", "propellant_can", "rocket_sounding", "rocket_carrier", "rocket_reusable",
                "aero_skin", "fuselage_section", "fuselage_painted", "airframe_joined", "plane_untested", "carbon_tow", "composite_green",
@@ -156,6 +159,7 @@ def generate(out, size=16, repaint=None):
     if size % TILE:
         raise ValueError("size must be a multiple of 16")
     out, k = Path(out), size // TILE
+    originals = {} if repaint else item_originals()  # 写任何文件之前读，否则会读到刚盖上的脚本图标
     legacy, machines, tubes = block_groups(size)
     foliage = {**foliage_tiles(size), **petal_tiles(size), **grass_card_tiles(size)}
     # 手绘原稿只有 16 像素，盖在同名的脚本贴图上；更大的尺寸照原稿加细，改画的材质包仍用脚本画。
@@ -217,6 +221,8 @@ def generate(out, size=16, repaint=None):
     write_maps(out / "textures" / "block", surfaces)
     write_manifests(out, advance, size, templates(), with_rigs(with_emission(blocks(), surfaces)))
     write_rigs(out)
+    write_creature_models(out)
+    write_player_models(out)
     # Block items without a hand-drawn icon, and every prop: an isometric view of the block itself.
     modeled = block_icons(out, registered_items(), hand_drawn, size, [*MODEL_ICONS, *chest_blocks()])
     for name, img in modeled.items():
@@ -229,6 +235,10 @@ def generate(out, size=16, repaint=None):
     table = table_icons([k for k in dict.fromkeys([*shard_item_keys(), *MORE_ITEMS]) if k not in done], size)
     for name, img in table.items():
         save(img, out / "textures" / "item" / (name + ".png"))
+    if size > TILE:
+        originals = refine_all(originals, [originals], size, icon_material, lambda name: True)
+    for name, img in originals.items():  # 物品原稿盖过上面任何脚本图标
+        save(upscale(img, size // img.width), out / "textures" / "item" / (name + ".png"))
     write_icons(out, size, {name: drop_icon(name) for name in table if name != "parcel"})
 
 

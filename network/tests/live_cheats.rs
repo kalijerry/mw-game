@@ -47,7 +47,7 @@ impl Player {
         assert!(self.run(line).await.is_err(), "{line} must be refused");
     }
 
-    async fn join(&self) -> Result<[f32; 3]> {
+    async fn join(&self) -> Result<[f64; 3]> {
         let (_, spawn) = self
             .client
             .update_presence(Mode::Tcp, PlayerMove::default())

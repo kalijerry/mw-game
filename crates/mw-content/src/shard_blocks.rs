@@ -121,17 +121,22 @@ pub fn register_shell_blocks(reg: &mut Registry) -> Result<Vec<BlockId>, String>
 }
 
 /// 看得穿的外壳方块（不带 `base:`）。
-const CLEAR_SHELLS: [&str; 4] = [
+const CLEAR_SHELLS: [&str; 5] = [
     "shell_window",
     "plant_window_band",
     "plant_truss",
     "plant_glass",
+    "yellowroom_window",
 ];
 
-/// 本身就发光的钢坯：键、亮度、颜色；与 `tools/pack_factory_shell.py` 的 `FACTORY_LIGHT` 一致。
-const HOT_BLOCKS: [(&str, u8, [u8; 3]); 2] = [
+/// 本身就发光的钢坯和灯板：键、亮度、颜色；与 `tools/pack_factory_shell.py` 的 `FACTORY_LIGHT`、
+/// `tools/pack_cleanroom.py` 的 `LIGHT` 一致。
+const HOT_BLOCKS: [(&str, u8, [u8; 3]); 5] = [
     ("hot_steel", 13, [255, 138, 44]),
     ("cooling_steel", 5, [224, 82, 42]),
+    ("cleanroom_ceiling", 14, [224, 244, 255]),
+    ("yellowroom_ceiling", 14, [255, 196, 84]),
+    ("plant_filter_yellow", 7, [255, 196, 84]),
 ];
 
 /// 整体模型的整板外观方块（只给网格当贴图用）。
@@ -157,7 +162,7 @@ pub const CASING_PREFIXES: [&str; 4] = [
 ///
 /// 汽轮机、富集堆、等离子涡轮的控制器同时是工场机器（装叶轮、收流体）：变体在工场的登记表里是本名的别名
 /// （`mw_machine::Factory::alias_block`），换外观不算机器变化，机器里的东西留着。
-pub const GLOW_PARTS: [&str; 28] = [
+pub const GLOW_PARTS: [&str; 29] = [
     "incinerator_large_controller_t3",
     "turbine_controller_t3",
     "enriched_reactor_controller_t4",
@@ -186,6 +191,7 @@ pub const GLOW_PARTS: [&str; 28] = [
     "alarm_lamp",
     "alarm_horn",
     "info_screen",
+    "plant_gauge",
 ];
 
 /// 给 [`GLOW_PARTS`] 里已登记的方块追加 `_ready`、`_lit` 两个发光变体，返回新登记的编号。
@@ -204,6 +210,7 @@ pub fn register_glow_twins(reg: &mut Registry) -> Result<Vec<BlockId>, String> {
         };
         let grid = key.starts_with("pool_core_grid");
         let screen = key == "info_screen";
+        let gauge = key == "plant_gauge";
         let light = if grid {
             // 池水会吸光，格架要够亮，蓝光才照得到水面。
             14
@@ -215,7 +222,7 @@ pub fn register_glow_twins(reg: &mut Registry) -> Result<Vec<BlockId>, String> {
             4
         };
         // 信息屏的待机是“那台设备停着”，要一眼看得见。
-        let ready = if screen { 4 } else { 2 };
+        let ready = if screen || gauge { 4 } else { 2 };
         for (suffix, emission) in [(READY_SUFFIX, ready), (LIT_SUFFIX, light)] {
             let twin = format!("{name}{suffix}");
             if reg.lookup(&twin).is_some() {
@@ -230,6 +237,10 @@ pub fn register_glow_twins(reg: &mut Registry) -> Result<Vec<BlockId>, String> {
                 [88, 200, 255]
             } else if screen && suffix == READY_SUFFIX {
                 [255, 184, 74]
+            } else if gauge && suffix == READY_SUFFIX {
+                [255, 86, 74]
+            } else if gauge {
+                [96, 255, 150]
             } else {
                 [126, 240, 255]
             };

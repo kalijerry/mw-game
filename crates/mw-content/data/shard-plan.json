@@ -1176,7 +1176,16 @@
 "base:pcb_chipped",
 "base:warehouse_desk_t4",
 "base:stacker_crane_t4",
-"base:high_rack_t4"
+"base:high_rack_t4",
+"base:cleanroom_wall",
+"base:cleanroom_ceiling",
+"base:yellowroom_wall",
+"base:yellowroom_ceiling",
+"base:yellowroom_floor",
+"base:yellowroom_window",
+"base:plant_filter_yellow",
+"base:air_shower",
+"base:plant_gauge"
 ],
 "industry-cls-machine-later": [
 "base:alloyer_t1",

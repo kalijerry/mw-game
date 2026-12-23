@@ -1,12 +1,12 @@
 //! 超远视距的装配：后台线程按世界生成规则算高度场，走远了就换一张。
 
+use crate::block_colors::BlockColors;
 use mw_graphics::voxel::pack::Tier;
-use mw_graphics::voxel::textures::TileSet;
 use mw_graphics::Renderer;
 use mw_horizon::{Bed, Cell as Spot, Feed, Field, Horizon, CELL, ID, REACH};
 use mw_play::{FarTerrain, VoxelGame};
+use mw_world::{coord, Coord};
 use std::cell::{Cell, RefCell};
-use std::collections::HashMap;
 use std::sync::mpsc::{channel, Receiver, Sender};
 use std::sync::Arc;
 
@@ -15,9 +15,9 @@ const RECENTER: i32 = 384;
 
 struct State {
     feed: Feed,
-    ask: Sender<[i32; 2]>,
+    ask: Sender<[Coord; 2]>,
     ready: Receiver<Field>,
-    center: [i32; 2],
+    center: [Coord; 2],
     /// 要了一张还没收到。
     waiting: bool,
 }
@@ -28,39 +28,19 @@ thread_local! {
     static FAILED: Cell<bool> = const { Cell::new(false) };
 }
 
-/// 每种方块顶面贴图里不透明像素的平均色。
-fn colors(game: &VoxelGame) -> HashMap<String, [u8; 3]> {
+/// 按当前档位的方块表算颜色，和地图同一套算法。
+fn colors(game: &VoxelGame) -> BlockColors {
     let blocks = game.tile_blocks();
-    let (tiles, _) = crate::voxel_pack::tiles(&blocks, &game.tile_names());
-    blocks
-        .iter()
-        .map(|(name, faces)| (name.to_string(), average(&tiles, usize::from(faces[2]))))
-        .collect()
-}
-
-fn average(tiles: &TileSet, layer: usize) -> [u8; 3] {
-    let mut sum = [0u64; 3];
-    let mut count = 0;
-    let pixels = tiles
-        .layers
-        .get(layer)
-        .into_iter()
-        .flat_map(|l| l.chunks(4));
-    for pixel in pixels.filter(|p| p[3] > 127) {
-        count += 1;
-        for (total, &v) in sum.iter_mut().zip(pixel) {
-            *total += u64::from(v);
-        }
-    }
-    sum.map(|v| (v / count.max(1)) as u8)
+    let (tiles, _) = crate::voxel_pack::tiles_at(Some(32), &blocks, &game.tile_names());
+    BlockColors::from_tiles(&blocks, &tiles)
 }
 
 /// 后台线程：收中心点，算好一张远景发回来。发送端丢掉后自己退出。
 fn worker(
     terrain: FarTerrain,
-    colors: Arc<HashMap<String, [u8; 3]>>,
-) -> Result<(Sender<[i32; 2]>, Receiver<Field>), String> {
-    let (ask, asked) = channel::<[i32; 2]>();
+    colors: Arc<BlockColors>,
+) -> Result<(Sender<[Coord; 2]>, Receiver<Field>), String> {
+    let (ask, asked) = channel::<[Coord; 2]>();
     let (done, ready) = channel();
     std::thread::Builder::new()
         .name("horizon".into())
@@ -71,7 +51,7 @@ fn worker(
                 }
                 let field = Field::build(Field::origin_around(center.map(i64::from)), |x, z| {
                     let paint = |name: &str, shade: u16| {
-                        let color = colors.get(name).copied().unwrap_or([128; 3]);
+                        let color = colors.get(name).unwrap_or([128; 3]);
                         color.map(|v| (u16::from(v) * shade / 100) as u8)
                     };
                     let half = i64::from(CELL) / 2;
@@ -112,9 +92,9 @@ fn worker(
     Ok((ask, ready))
 }
 
-fn here(game: &VoxelGame) -> [i32; 2] {
+fn here(game: &VoxelGame) -> [Coord; 2] {
     let p = game.player().body.pos;
-    [p.x.floor() as i32, p.z.floor() as i32]
+    [p.x.floor() as Coord, p.z.floor() as Coord]
 }
 
 /// 实验页打开时，最高档以外也画。
@@ -181,14 +161,14 @@ fn frame(game: &VoxelGame) {
             return;
         };
         let at = here(game);
-        if (0..2).any(|i| (at[i] - state.center[i]).abs() > RECENTER) {
+        if (0..2).any(|i| (at[i] - state.center[i]).abs() > coord(RECENTER)) {
             state.center = at;
             state.waiting = state.ask.send(at).is_ok();
         }
         let radius = game.view_distance();
         let mut inbox = state.feed.borrow_mut();
-        // 留一圈重叠：边上的区块还没出网格时由远景顶上。
-        inbox.near = ((radius - 1).max(1) * 16) as f32;
+        // 刚传送完区块没到时，远景从实际画到的地方接手，不在视距边上切出一圈侧壁。
+        inbox.near = game.drawn_reach();
         inbox.floor = Some(game.loaded_floor() as f32 + 16.);
         inbox.fog = fog_range(radius);
         // 近处水面比整格低 0.225。

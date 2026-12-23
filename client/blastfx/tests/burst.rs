@@ -1,5 +1,5 @@
 //! 爆炸真的画得出来，散尽后画面和没炸过一样。没有能离屏渲染的设备时自动跳过。
-use glam::{IVec3, Vec3};
+use glam::{I64Vec3, Vec3};
 use mw_blastfx::{Blast, BlastFx, Pile, Shared, Stage, ID};
 use mw_graphics::grid::{cell, Material, CELLS};
 use mw_graphics::voxel::pack::ShaderPack;
@@ -35,7 +35,7 @@ fn floor() -> ChunkMesh {
     }
 }
 
-fn solid(p: IVec3) -> bool {
+fn solid(p: I64Vec3) -> bool {
     p.y < 1
 }
 
