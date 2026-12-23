@@ -20,9 +20,7 @@ pub enum FrameGenLive {
     Struggling,
     /// 超分没有启用，没有运动信息。
     NoMotion,
-    /// 屏幕每秒刷新的次数太少，多送的画面显示不出来。
-    Screen(u16),
-    /// 真实帧已经接近屏幕的刷新率，不需要插。
+    /// 开着垂直同步，真实帧已经占满屏幕刷新率，没有空位插。
     CaughtUp(u16),
 }
 
@@ -48,7 +46,6 @@ impl FrameGenLive {
             Self::Capped => ("capped", vec![]),
             Self::Struggling => ("struggling", vec![]),
             Self::NoMotion => ("no_motion", vec![]),
-            Self::Screen(hz) => ("screen", vec![("hz", hz)]),
             Self::CaughtUp(hz) => ("caught_up", vec![("hz", hz)]),
         };
         let args: Vec<_> = args.iter().map(|(k, n)| (*k, n.to_string())).collect();
@@ -73,7 +70,6 @@ mod tests {
             FrameGenLive::Capped,
             FrameGenLive::Struggling,
             FrameGenLive::NoMotion,
-            FrameGenLive::Screen(60),
             FrameGenLive::CaughtUp(144),
         ];
         for live in all {

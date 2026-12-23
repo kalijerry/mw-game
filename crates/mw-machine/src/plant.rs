@@ -154,14 +154,17 @@ impl Plant {
         if self.parallel.cells.len() == self.next_id {
             let cell = &self.parallel.cells[index];
             self.publish_resident(index);
+            self.settle_row(index);
             self.parallel.publish(index);
             return read_lock(cell);
         }
+        self.settle_row(index);
         read_lock(&self.machines[&index])
     }
 
     pub fn machine_mut(&mut self, index: usize) -> RwLockWriteGuard<'_, Machine> {
-        self.close_resident();
+        self.leave_resident();
+        self.settle_row(index);
         self.parallel.invalidate();
         self.parallel.edit_site(index);
         self.flush_port_dirty(index);
@@ -195,6 +198,8 @@ impl Plant {
     pub(crate) fn face_handle(&self, index: usize) -> Option<(Weak<RwLock<Machine>>, Notice)> {
         let cell = self.machines.get(&index)?;
         self.publish_resident(index);
+        self.settle_row(index);
+        self.watches.watch(index);
         self.parallel.publish(index);
         self.parallel.expose();
         Some((Arc::downgrade(cell), self.watches.notice(index)))

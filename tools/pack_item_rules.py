@@ -80,6 +80,7 @@ propellant_can | sack water
 rocket_sounding | plaque amber
 rocket_carrier | plaque pearl
 rocket_reusable | plaque slate
+server_node | plaque slate grid
 copper_busbar | plaque copper grid
 soda_ash | dust slate
 glass_batch | sack slate

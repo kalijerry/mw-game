@@ -44,6 +44,7 @@ pub struct FactoryState {
     /// 发射场。
     pub(crate) launch: crate::launch::Launch,
     pub(crate) highbay: crate::highbay::HighBay,
+    pub(crate) datacenters: crate::datacenter::DataCenters,
     /// 报警灯与蜂鸣器。
     pub alarms: crate::alarms::Alarms,
     /// 储能阵列。
@@ -196,6 +197,7 @@ impl FactoryState {
                 seaport: crate::seaport::Seaport::new(registry),
                 highbay: crate::highbay::HighBay::new(registry),
                 launch,
+                datacenters: crate::datacenter::DataCenters::new(registry),
                 alarms: crate::alarms::Alarms::new(registry),
                 storage: StorageSite::new(registry),
                 pumped,

@@ -10745,6 +10745,50 @@
         ]
       }
     },
+    "base:dc_bench_t6": {
+      "emission": 0.35,
+      "faces": {
+        "down": "tech_hull_top",
+        "front": "tech_hull_machine_lines_crystal",
+        "side": "tech_hull_machine_lines_crystal",
+        "up": "tech_hull_top"
+      },
+      "model": "faces",
+      "rig": "dc_bench"
+    },
+    "base:dc_rack_t6": {
+      "emission": 0.35,
+      "faces": {
+        "down": "tech_hull_top",
+        "front": "tech_hull_machine_lines_crystal",
+        "side": "tech_hull_machine_lines_crystal",
+        "up": "tech_hull_top"
+      },
+      "model": "faces",
+      "rig": "dc_rack"
+    },
+    "base:dc_switch_t6": {
+      "emission": 0.35,
+      "faces": {
+        "down": "tech_hull_top",
+        "front": "tech_hull_machine_lines_crystal",
+        "side": "tech_hull_machine_lines_crystal",
+        "up": "tech_hull_top"
+      },
+      "model": "faces",
+      "rig": "dc_switch"
+    },
+    "base:dc_tower_t6": {
+      "emission": 0.35,
+      "faces": {
+        "down": "tech_hull_top",
+        "front": "tech_hull_machine_lines_crystal",
+        "side": "tech_hull_machine_lines_crystal",
+        "up": "tech_hull_top"
+      },
+      "model": "faces",
+      "rig": "dc_tower"
+    },
     "base:decay_generator_t1": {
       "emission": 0.35,
       "faces": {
@@ -24034,6 +24078,16 @@
       "model": "faces",
       "rig": "plant_cooler"
     },
+    "base:plant_esd_floor": {
+      "emission": 0.35,
+      "faces": {
+        "down": "tech_hull_top",
+        "front": "tech_hull_machine_grid_steel",
+        "side": "tech_hull_machine_grid_steel",
+        "up": "tech_hull_top"
+      },
+      "model": "faces"
+    },
     "base:plant_exhaust": {
       "emission": 0.35,
       "faces": {
@@ -24098,6 +24152,16 @@
     "base:plant_housing": {
       "faces": {
         "all": "factory_plant_housing"
+      },
+      "model": "faces"
+    },
+    "base:plant_hvac": {
+      "emission": 0.35,
+      "faces": {
+        "down": "tech_hull_top",
+        "front": "tech_hull_port_wind_steel",
+        "side": "tech_hull_port_wind_steel",
+        "up": "tech_hull_top"
       },
       "model": "faces"
     },
@@ -24202,6 +24266,16 @@
         "down": "tech_hull_top",
         "front": "tech_hull_machine_chip_copper",
         "side": "tech_hull_machine_chip_copper",
+        "up": "tech_hull_top"
+      },
+      "model": "faces"
+    },
+    "base:plant_terminal_data": {
+      "emission": 0.35,
+      "faces": {
+        "down": "tech_hull_top",
+        "front": "tech_hull_machine_chip_violet",
+        "side": "tech_hull_machine_chip_violet",
         "up": "tech_hull_top"
       },
       "model": "faces"
@@ -46443,7 +46517,6 @@
       "faces": {
         "all": "target"
       },
-      "feature": "factory",
       "model": "faces",
       "parts": {
         "boxes": [

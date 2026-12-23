@@ -46,6 +46,7 @@ impl FactoryState {
         out.extend(self.seaport.apply(world, events));
         out.extend(self.highbay.apply(world, events));
         out.extend(self.launch.apply(world, events));
+        self.datacenters.apply(events);
         out.extend(
             self.industry
                 .run_pipes(world, &mut self.conduits, containers, events),

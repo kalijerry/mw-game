@@ -7531,6 +7531,10 @@
       "texture": "item/parcel"
     },
     {
+      "key": "base:server_node",
+      "texture": "item/parcel"
+    },
+    {
       "key": "base:shears",
       "texture": "item/shears"
     },
@@ -8181,6 +8185,10 @@
     {
       "key": "base:tar_residue",
       "texture": "item/parcel"
+    },
+    {
+      "key": "base:target_block",
+      "texture": "item/target_block"
     },
     {
       "key": "base:tea_dried",

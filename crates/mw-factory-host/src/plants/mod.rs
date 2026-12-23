@@ -11,6 +11,7 @@ mod battery;
 mod car;
 mod cement;
 mod copper;
+mod datacenter;
 mod display;
 mod glass;
 mod lookup;
@@ -61,6 +62,7 @@ const PLANTS: &[&Plant] = &[
     &display::PLANT,
     &rocket::PLANT,
     &air::PLANT,
+    &datacenter::PLANT,
 ];
 
 /// 没接出料口就直接排掉的流体。
