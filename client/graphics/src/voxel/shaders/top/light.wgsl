@@ -31,8 +31,9 @@ fn ahead_of(depth: f32) -> f32 {
 
 // 湿草坪逆光那条亮带有多亮。
 const DEW_SHINE = 2.2;
-// 叶尖上的水珠直接映出的那道白光有多亮。
-const DEW_GLEAM = 1.5;
+// 叶尖上的水膜映出的那道白光有多亮，以及水膜起伏的坡度。
+const DEW_GLEAM = 14.;
+const DEW_ROLL = 0.2;
 // 阴沉沉的白天，露天处的灯显得亮出这么多倍：眼睛适应了四周的暗，按真实比例画灯像没点着。
 const LAMP_IN_GLOOM = 6.;
 // 晨霭里背阴处的光乘上它：偏冷，雾气四面散来的光也让暗处更亮。
@@ -71,12 +72,26 @@ fn dewy(v: vec3<f32>) -> f32 {
     return DEW_SHINE * facing * facing * (1. - smoothstep(0.3, 0.5, g.sun.y));
 }
 
-// 同一条亮带的正中间：越贴着地面看、越正对太阳，水珠映出的白光越亮，盖过草的绿。
-fn gleaming(v: vec3<f32>) -> f32 {
-    let flat = max(length(v.xz) * length(g.sun.xz), 1e-4);
-    let facing = smoothstep(0.88, 1., -dot(v.xz, g.sun.xz) / flat);
-    let low = 1. - abs(v.y);
-    return DEW_GLEAM * facing * low * low * low * (1. - smoothstep(0.3, 0.5, g.sun.y));
+// 同一条亮带的正中间：叶尖上连成片的水膜像起伏很小的水面，低太阳在正前方映出一条又窄又长的白光。
+// 起伏用 `DEW_ROLL` 的坡度算，两侧几度就暗下去。低头看脚下时视线穿进草叶之间，水膜被挡住，光只留在远处。`n` 是水膜大处的朝向。
+fn gleaming(v: vec3<f32>, n: vec3<f32>) -> f32 {
+    let h = normalize(v + g.sun.xyz);
+    let up = max(dot(h, n), 1e-3);
+    let spread = DEW_ROLL * DEW_ROLL;
+    let tilt = (1. - up * up) / (up * up);
+    let bent = pow(1. - max(dot(v, h), 0.), 5.);
+    let lobe = exp(-tilt / spread) / (3.14159 * spread * up * up * up * up);
+    let skim = pow(1. - abs(v.y), 5.);
+    return DEW_GLEAM * skim * lobe * (0.02 + 0.98 * bent) * 0.25 / max(v.y, 0.12) * (1. - smoothstep(0.3, 0.5, g.sun.y));
+}
+
+// 相对相机的一点上水膜厚不厚：草根低的地方存得住水，反光连成片；高出来的地方只挂着水珠，亮带在那里断开。
+fn filmed(at: vec3<f32>) -> f32 {
+    let eye = floor(g.eye_time.xyz);
+    let base = vec3<i32>(eye) + vec3(g.origin.x, 0, g.origin.z) * 4096;
+    let local = at + (g.eye_time.xyz - eye);
+    let low = puff(base, local, 1, 2) * 0.6 + puff(base, local, 5, 4) * 0.4;
+    return mix(0.12, 1.6, smoothstep(0.42, 0.58, low));
 }
 
 // 云洞照亮的草坡反到竖着的面 `p` 上的光。只有面前的地真的晒着太阳才有：屋里、载具里、树荫下没有；
@@ -105,7 +120,7 @@ fn slope_bounce(p: vec3<f32>, face: vec3<f32>, sky: f32) -> vec3<f32> {
 
     var skin = Skin(albedo(shown.rgb), unfold(shape.xy), mat.x, mat.y, lit.w);
     let standing = turf_pool(kind, to, lit.x);
-    if standing.depth > 0. { skin.n = normalize(mix(skin.n, standing.n, standing.depth)); }
+    if standing.depth > 0. { skin.n = normalize(mix(skin.n, standing.n, smoothstep(0.1, 0.5, standing.depth))); }
     let pool = max(clamp(mat.w * 2. - 1., 0., 1.), standing.depth);
     let turf = turfy(skin) * (1. - pool);
     if mat.w > 0. { skin = soaked(skin, max(min(mat.w * 2., 1.), pool), pool); }
@@ -141,16 +156,23 @@ fn slope_bounce(p: vec3<f32>, face: vec3<f32>, sky: f32) -> vec3<f32> {
     let sun = day.main_light.rgb * smoothstep(0.35, 0.95, lit.x) * mix(1., ao, select(0.25, 0.5, lit.w > 0.)) * shape.a;
     if sun.r + sun.b > 1e-5 && (dot(face, g.sun.xyz) > 0. || lit.w > 0.) {
         let beam = sun * sunlit(shadow_place(world, face), world) * ground_shade(world) * sun_tint(world) * mix(vec3(1.), DAWN_GOLD, dawn);
-        var direct = material_direct(skin, v, g.sun.xyz, beam);
+        // 湿的侧面从水里往上看，斜斜映着太阳，白成一条，把灯窗的颜色都盖住了；倒影里除了金属都只留散开的光。
+        // 再粗就会带上布料那样的绒毛光。
+        var plain = skin;
+        if lens.planes.z != 0. { plain.rough = max(plain.rough, 0.86 * (1. - skin.metal)); }
+        var direct = material_direct(plain, v, g.sun.xyz, beam);
         // 夜里曝光拉得高，石头上一个光滑的格子映着月亮会比月亮还亮；只有积水和金属才那样闪。
         let dull = (1. - day.haze.w) * (1. - pool) * (1. - skin.metal);
         direct = mix(direct, min(direct, beam * (skin.albedo + MOON_GLOSS)), dull);
         c += direct;
-        // 贴图上深一点的格子是叶子之间的缝，水珠少。
-        let tips = 0.35 + 0.65 * smoothstep(0.02, 0.16, bright_of(skin.albedo));
+        // 贴图上深一点的格子是叶子之间的缝，水少一点。
+        let tips = 0.75 + 0.25 * smoothstep(0.02, 0.16, bright_of(skin.albedo));
         // 水珠映的是云缝里那片天，比直射光白。
-        let glint = bright_of(beam) * vec3(1.10, 1., 0.70) * (gleaming(v) * tips);
-        c += (beam * skin.albedo * (dewy(v) / 3.14159) + glint) * (turf * min(mat.w * 2., 1.));
+        let dew = turf * min(mat.w * 2., 1.) * max(face.y, 0.);
+        if dew > 0. {
+            let glint = bright_of(beam) * vec3(1.22, 1., 0.62) * (gleaming(v, vec3(0., 1., 0.)) * tips * filmed(to));
+            c += (beam * skin.albedo * (dewy(v) / 3.14159) + glint) * dew;
+        }
     }
     let gloom = 1. + LAMP_IN_GLOOM * day.cloud.w * lit.x * day.sun_light.w;
     c += lamps.light * ao * gloom;

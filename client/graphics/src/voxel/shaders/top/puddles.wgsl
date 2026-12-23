@@ -3,7 +3,7 @@
 const SOAKED = 249u;
 const CLOTH = 1u;
 const TURF = 2u;
-const TURF_POOL = 0.85;  // 草皮上的水最多盖住几成，剩下的是露出水面的草
+const TURF_POOL = 0.95;  // 草皮上的水最多盖住几成，剩下的是露出水面的草
 const FILM_SHINE = 0.5;  // 湿布贴着表面、正对太阳看时映出几成
 
 // 渗水面的种类借金属那一格存，见 surface.rs。
@@ -18,16 +18,26 @@ fn turf_pool(kind: u32, to: vec3<f32>, sky: f32) -> Standing {
     if kind != TURF || wet <= 0. { return o; }
     let eye = floor(g.eye_time.xz);
     let spot = Spot(vec2<i32>(eye) + g.origin.xz * 4096, to.xz + (g.eye_time.xz - eye));
-    // 和泥地用同一片起伏，水才连得过去，见 dampness。
-    let low = soft_noise(lattice(spot, 1, 5, vec2(0.))) * 0.7 + soft_noise(lattice(spot, 5, 8, vec2(17.))) * 0.3;
-    let edge = 1. - wet * 0.62;
-    let pool = wet * smoothstep(edge, edge + 0.2, low + 0.1) * TURF_POOL;
+    // 水洼边沿踩着贴图的像素格走。比泥地的积水碎，一洼两三格，洼与洼之间露着草皮。
+    var inch = spot;
+    inch.local = (floor(spot.local * 16.) + 0.5) / 16.;
+    let low = soft_noise(lattice(inch, 2, 5, vec2(0.))) * 0.65 + soft_noise(lattice(inch, 6, 5, vec2(17.))) * 0.35;
+    let edge = 1. - wet * 0.5;
+    let pool = wet * smoothstep(edge, edge + 0.05, low) * TURF_POOL;
     if pool <= 0. { return o; }
     let lie = lie_of(to);
     o.depth = pool * lie.x;
     o.reeds = lie.y;
-    o.n = normalize(o.n + drops(spot, length(to)));
+    o.n = normalize(o.n + drops(spot, length(to)) + stirred(spot));
     return o;
+}
+
+// 风吹得水面微微起伏，低太阳的倒影拉成一道道亮纹。
+fn stirred(p: Spot) -> vec3<f32> {
+    let drift = vec2(g.eye_time.w * 0.35, g.eye_time.w * 0.2);
+    let x = soft_noise(lattice(p, 3, 1, drift)) - 0.5;
+    let z = soft_noise(lattice(p, 4, 1, 9.3 - drift)) - 0.5;
+    return vec3(x, 0., z) * 0.05;
 }
 
 // 地势：x 是这里留得住几成水，y 是四周的草有多密。水从坡边流走，丛生的草根旁边也留不住。
