@@ -17,7 +17,6 @@ pub(super) mod stats;
 mod stuck;
 mod transport;
 mod way;
-
 use mw_wire::{MotionMode, MoveMeta};
 pub(in crate::authority) use persist::{
     load_all as load_saved, save_all as save_saved, SavedPresence,
