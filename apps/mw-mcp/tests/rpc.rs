@@ -48,10 +48,11 @@ fn tools_reach_probe_and_report_file() {
     };
     let s = call("mw_frame_stats", json!({"last": 20}));
     assert_eq!(s["result"]["isError"], false);
-    assert!(s["result"]["content"][0]["text"]
-        .as_str()
-        .unwrap()
-        .contains("\"frames\": 20"));
+    let text = s["result"]["content"][0]["text"].as_str().unwrap();
+    // 默认紧凑 JSON 响应，不含多余缩进换行。
+    assert!(!text.contains('\n'), "应为紧凑响应：{text}");
+    let parsed: Value = serde_json::from_str(text).unwrap();
+    assert_eq!(parsed["stats"]["frames"], 20);
     let l = call("mw_logs", json!({"level": "warn"}));
     assert!(l["result"]["content"][0]["text"]
         .as_str()

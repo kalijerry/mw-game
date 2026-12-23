@@ -56,6 +56,7 @@ mod title;
 mod touch;
 mod trial;
 mod ui_actions;
+mod vehicles;
 pub(crate) mod wire;
 
 pub(crate) struct Play {
@@ -116,7 +117,8 @@ pub(crate) struct Play {
     pad_ui: Vec<mw_ui::UiEvent>,
     peers: players::Peers,
     pub(crate) net: Option<mw_net::NetSession>,
-    host: Option<mw_local_host::LocalHost>,
+    pub(crate) host: Option<mw_local_host::LocalHost>,
+    lan: hosting::LanState,
     _relay_tunnel: Option<remote::DirectTunnel>,
     /// 进场后要发给服务端的指令，发完即空。
     entry_commands: Vec<String>,
@@ -176,8 +178,7 @@ impl Play {
         let notice = self.notice_line(now);
         self.update_look(&out, input.movement.sneak);
         let cargo = self.cargo_marks();
-        let raw = self.egui_input();
-        let camera = self.camera_view(&out);
+        let (raw, camera) = (self.egui_input(), self.camera_view(&out));
         self.update_hand(&out, &input, camera, dt);
         let perf = (
             self.present.as_str(),
@@ -211,6 +212,7 @@ impl Play {
         let mut people = self.people(&out, input.use_pressed);
         self.overlay.dots.players = self.peers.dots();
         self.overlay.dots.show = self.vui.ui.ui.settings.map_marks;
+        let dock = self.command_dock_snapshot();
         let (others, avatars) = self.peers.visible(&self.game, eye);
         people.seen.extend(others);
         self.moving.people = people;
@@ -226,18 +228,18 @@ impl Play {
         #[cfg(feature = "factory")]
         view::set_breach(&mut self.gpu, self.vui.site_gaps());
         self.overlay.peek.apply(&mut self.gpu);
-        let (overlay, command) = (&self.overlay, &self.command);
-        let touch = (!self.vui.ui.open() && !overlay.captures()).then_some(&self.touch);
+        let touch = (!self.vui.ui.open() && !self.overlay.captures()).then_some(&self.touch);
         self.vui.ui.set_touch(self.touch.seen());
-        let (cut, keeps) = (self.game.cutaway(), self.game.keeps_sites());
+        let (overlay, look, dock_act) = (&self.overlay, hud.look, std::cell::Cell::new(None));
         let full = timed("ui", || {
             self.vui.run(&mut self.game, &ctx, raw, &|c| {
                 mw_graphics::players::draw_names(c, &frame, &avatars);
                 overlay.draw(c, &hud);
-                Self::command_panel(command, cut, keeps, c);
+                dock_act.set(command::panel::draw_opt(c, look, dock.as_ref()));
                 touch.inspect(|t| t.draw(c));
             })
         });
+        self.finish_dock(dock_act.get());
         self.forward_remote_inventory(dt);
         let deferred = defer
             && self.may_defer()
@@ -283,9 +285,6 @@ impl Play {
         }
         self.finish_ui_frame(events);
         self.serve_keymap_request();
-        if let Some(action) = self.overlay.take_net_action() {
-            self.handle_net_action(action);
-        }
         // 首次填充只申请下一次重绘；上一份画面还没展示，不能再等一个限帧周期。
         self.watch_quality();
         if !priming {

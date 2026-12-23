@@ -258,3 +258,39 @@ fn gliding_caps_the_fall_and_lands_softly() {
     let l = landing.expect("落地");
     assert!(l.fall < 0.1, "滑翔落地不算坠落：{}", l.fall);
 }
+
+#[test]
+fn fall_from_35() {
+    let c = PlayerConfig::default();
+    let check = |w: &GridView, pos: glam::DVec3, h: i64, fps: f32, walk: bool| {
+        let mut p = Player::new(pos, c.clone());
+        let mut run_s = |mov: MoveInput, secs: f32| -> Vec<_> {
+            let inp = FrameInput {
+                movement: mov,
+                ..Default::default()
+            };
+            (0..(fps * secs).round() as u32)
+                .filter_map(|_| p.update(w, &inp, 1.0 / fps).report.landed)
+                .collect()
+        };
+        if walk {
+            run_s(MoveInput::default(), 1.0);
+        }
+        let mov = if walk { fwd() } else { MoveInput::default() };
+        let hits = run_s(mov, 3.0);
+        let expect_v = (2.0 * c.gravity * h as f32).sqrt();
+        assert_eq!(hits.len(), 1, "walk={walk} h={h} fps={fps}: {hits:?}");
+        assert!((hits[0].fall - h as f32).abs() < 0.01, "{:?}", hits[0]);
+        assert!((hits[0].speed - expect_v).abs() < 1.0, "{:?}", hits[0]);
+        assert!(run_s(MoveInput::default(), 1.0).is_empty(), "repeat");
+        assert!(p.body.on_ground && p.body.pos.y.abs() < 1e-3);
+    };
+    for h in [34_i64, 35, 36] {
+        let (flat, mut ledge, y) = (GridView::flat(), GridView::flat(), h as f64);
+        ledge.block(5, h - 1, 5);
+        for fps in [30.0, 60.0, 120.0, 144.0] {
+            check(&flat, glam::DVec3::new(0.5, y, 0.5), h, fps, false);
+            check(&ledge, glam::DVec3::new(5.5, y + 0.7, 5.5), h, fps, true);
+        }
+    }
+}

@@ -5,11 +5,10 @@ use mw_items::{ItemRegistry, PreferredRecipe};
 
 use super::card::res_name;
 use super::HEADER;
-use crate::draw::{Align, DrawList, Rect};
+use crate::draw::{Align, DrawList, FontStyle, Rect};
 use crate::recipe_window::station_name;
-use crate::theme::{
-    ACCENT, GOOD, PANEL, PANEL_EDGE, PANEL_LIGHT, SLOT, SLOT_HOVER, TEXT, TEXT_DIM, TEXT_SIZE,
-};
+use crate::skin::Look;
+use crate::tokens::{Radius, FONT_CAPTION, FONT_MICRO};
 
 const PICKER_W: f32 = 276.0;
 const ROW_H: f32 = 26.0;
@@ -120,7 +119,7 @@ impl RecipePicker {
         }
     }
 
-    /// 绘制原地配方切换浮层（复用 `theme.rs` 色板，自动适配 `Look`）。
+    /// 绘制原地配方切换浮层（统一复用 `ThemeTokens`，自适应暗/浅/经典三档外观）。
     pub(super) fn draw(
         &self,
         book: &FlowBook,
@@ -130,17 +129,26 @@ impl RecipePicker {
         pointer: (f32, f32),
         out: &mut DrawList,
     ) {
+        let tokens = out.look.tokens();
+        let rad = if out.look == Look::Classic {
+            Radius::R0.corners()
+        } else {
+            Radius::R2.corners()
+        };
         let panel = self.rect(book, screen);
-        out.fill(panel, PANEL);
-        out.frame(panel, ACCENT, 2.0);
+        out.fill_rounded(panel, rad, tokens.surface_console);
+        out.highlight_edge(panel, rad, tokens.border_highlight);
+        out.frame_rounded(panel, rad, tokens.accent_primary.fg, 1.5);
         let name = res_name(reg, book.res(self.res));
         let title = crate::i18n::tr_args("ui.flow.picker.title", &[("name", &name)]);
-        out.text(
+        out.styled_text(
             panel.x + PAD,
             panel.y + 6.0,
             title,
-            TEXT_SIZE,
-            ACCENT,
+            FONT_CAPTION,
+            FontStyle::Semibold,
+            Some(panel.w - 2.0 * PAD),
+            tokens.accent_primary.fg,
             Align::Left,
         );
         let pref_id = preferred.get(&self.item_key).map(String::as_str);
@@ -160,22 +168,26 @@ impl RecipePicker {
                 .collect::<Vec<_>>()
                 .join("+");
             let label = format!("{}. {} ({inputs} → ×{})", idx + 1, station, way.out);
-            out.text(
+            out.styled_text(
                 r.x + 6.0,
                 r.y + 6.0,
                 label,
-                TEXT_SIZE - 1.0,
-                TEXT,
+                FONT_MICRO,
+                FontStyle::MonoNumeric,
+                Some((r.w - if is_pref { 68.0 } else { 12.0 }).max(40.0)),
+                tokens.text_primary,
                 Align::Left,
             );
             if is_pref {
                 let tag = crate::i18n::tr("ui.flow.picker.preferred");
-                out.text(
+                out.styled_text(
                     r.right() - 6.0,
                     r.y + 6.0,
                     tag,
-                    TEXT_SIZE - 2.0,
-                    GOOD,
+                    FONT_MICRO,
+                    FontStyle::Semibold,
+                    None,
+                    tokens.func_logistics.fg,
                     Align::Right,
                 );
             }
@@ -184,29 +196,42 @@ impl RecipePicker {
         let raw_hover = raw_r.contains(pointer.0, pointer.1);
         draw_row_bg(out, raw_r, raw_hover, self.current.is_none());
         let raw_label = crate::i18n::tr("ui.flow.picker.raw");
-        out.text(
+        out.styled_text(
             raw_r.x + 6.0,
             raw_r.y + 6.0,
             raw_label,
-            TEXT_SIZE - 1.0,
-            TEXT_DIM,
+            FONT_MICRO,
+            FontStyle::Regular,
+            Some(raw_r.w - 12.0),
+            tokens.text_secondary,
             Align::Left,
         );
     }
 }
 
 fn draw_row_bg(out: &mut DrawList, r: Rect, hover: bool, selected: bool) {
-    let bg = if selected {
-        PANEL_LIGHT
-    } else if hover {
-        SLOT_HOVER
+    let tokens = out.look.tokens();
+    let rad = if out.look == Look::Classic {
+        Radius::R0.corners()
     } else {
-        SLOT
+        Radius::R1.corners()
     };
-    out.fill(r, bg);
-    out.frame(
+    let bg = if selected {
+        tokens.func_vault.bg
+    } else if hover {
+        tokens.surface_elevated
+    } else {
+        tokens.surface_recessed
+    };
+    out.fill_rounded(r, rad, bg);
+    out.frame_rounded(
         r,
-        if selected { ACCENT } else { PANEL_EDGE },
+        rad,
+        if selected {
+            tokens.func_vault.fg
+        } else {
+            tokens.border_subtle
+        },
         if selected { 1.5 } else { 1.0 },
     );
 }

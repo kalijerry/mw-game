@@ -58,6 +58,16 @@ impl Ui {
         matches!(self.screen, Screen::Enchant(_))
     }
 
+    pub fn open_creative(&mut self, reg: &mw_items::ItemRegistry) {
+        self.dock.window.close();
+        self.screen =
+            Screen::Creative(Box::new(crate::creative_screen::CreativeScreen::with_tabs(
+                self.size,
+                reg,
+                &self.scope.creative_tabs,
+            )));
+    }
+
     /// 让位给宿主画的窗口，见 [`Screen::External`]。
     pub fn open_external(&mut self) {
         self.dock.window.close();
@@ -182,6 +192,13 @@ impl Ui {
     pub fn show_site_layers(&mut self, layers: Vec<crate::site_diagram::Layer>) {
         if let Screen::Site(page) = &mut self.screen {
             page.set_layers(layers);
+        }
+    }
+
+    /// 为开着的站点页设置专题布局视图（能源核电/蓝图/农牧/谐质研究/交易/通用）。
+    pub fn set_site_view(&mut self, view: crate::site_screen::SiteView) {
+        if let Screen::Site(page) = &mut self.screen {
+            page.set_view(view);
         }
     }
 

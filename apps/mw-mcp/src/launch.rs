@@ -1,13 +1,15 @@
 //! 子进程生命周期管理与当前目标跟踪。
 //!
 //! 为每个实例分配独立的临时探针目录、启动并等待 `endpoint.json` 就绪、优雅退出并在
-//! `mw-mcp` 退出时清理自己拉起的子进程。当前目标保存在进程内状态中，不修改环境变量。
+//! `mw-mcp` 退出时清理自己拉起的子进程。当前目标与角色状态保存在进程内，不修改环境变量。
 
 use crate::agent::{fetch_host_tools, AgentTool};
-use crate::process::{
-    build_command, find_binary, wait_for_agent_ready, wait_for_endpoint, wait_or_kill,
-};
+use crate::launch_opts::{validate_launch_opts, LaunchOpts};
+use crate::policy;
+use crate::process::spawn_and_wait;
 use crate::server::{self, ManagedServer};
+use crate::targets;
+use mw_playtest::McpRole;
 use mw_telemetry::client;
 use serde_json::{json, Value};
 use std::path::{Path, PathBuf};
@@ -15,7 +17,6 @@ use std::process::Child;
 use std::time::Duration;
 
 const LAUNCH_WAIT_SECS: u64 = 90;
-const STOP_GRACE_MS: u64 = 3_000;
 
 /// 由 `mw-mcp` 管理的子进程目标。
 pub struct ManagedTarget {
@@ -26,8 +27,19 @@ pub struct ManagedTarget {
     child: Child,
 }
 
+impl ManagedTarget {
+    /// 返回受管子进程的 PID。
+    pub(crate) fn pid(&self) -> u32 {
+        self.child.id()
+    }
+
+    /// 返回受管子进程句柄的可变引用。
+    pub(crate) fn child_mut(&mut self) -> &mut Child {
+        &mut self.child
+    }
+}
+
 /// 进程内目标与子进程管理器。
-#[derive(Default)]
 pub struct Manager {
     targets: Vec<ManagedTarget>,
     servers: Vec<ManagedServer>,
@@ -35,12 +47,63 @@ pub struct Manager {
     counter: u64,
     cached_tools: Vec<AgentTool>,
     cached_for: Option<PathBuf>,
+    role: McpRole,
+    allow_think_pause: bool,
+    evidence_dir: Option<PathBuf>,
+    max_shot_edge: Option<u32>,
+}
+
+impl Default for Manager {
+    fn default() -> Self {
+        Self::with_role(McpRole::Dev)
+    }
 }
 
 impl Manager {
-    /// 创建空的管理器。
+    /// 创建默认（`dev` 角色）管理器，兼容 `#2454` 既有流程。
     pub fn new() -> Self {
         Self::default()
+    }
+
+    /// 创建绑定指定 [`McpRole`] 的管理器。
+    pub fn with_role(role: McpRole) -> Self {
+        Self {
+            targets: Vec::new(),
+            servers: Vec::new(),
+            current: None,
+            counter: 0,
+            cached_tools: Vec::new(),
+            cached_for: None,
+            role,
+            allow_think_pause: true,
+            evidence_dir: None,
+            max_shot_edge: None,
+        }
+    }
+
+    /// 返回当前 MCP 角色。
+    pub const fn role(&self) -> McpRole {
+        self.role
+    }
+
+    /// 是否允许向 `player` 角色暴露 `agent.think_pause`。
+    pub const fn allows_think_pause(&self) -> bool {
+        self.allow_think_pause
+    }
+
+    /// 配置当前会话的截图长边上限（像素）。
+    pub fn set_max_shot_edge(&mut self, edge: Option<u32>) {
+        self.max_shot_edge = edge;
+    }
+
+    /// 返回当前配置的截图长边上限（像素）。
+    pub const fn max_shot_edge(&self) -> Option<u32> {
+        self.max_shot_edge
+    }
+
+    /// 返回当前配置的证据目录。
+    pub fn evidence_dir(&self) -> Option<&Path> {
+        self.evidence_dir.as_deref()
     }
 
     /// 返回当前显式选中的探针目录（未选中时为 `None`）。
@@ -57,22 +120,37 @@ impl Manager {
         default.join("endpoint.json").is_file().then_some(default)
     }
 
-    /// 查询当前在线目标的动态代理工具并刷新缓存。
+    /// 读取当前目标 `endpoint.json` 中的 `profile` 字段。
+    pub fn active_endpoint_profile(&self) -> Option<String> {
+        let dir = self.active_dir()?;
+        client::discover_at(&dir).ok().and_then(|ep| ep.profile)
+    }
+
+    /// 查询当前在线目标的动态工具，按角色与 `endpoint.json` 的 `profile` 白名单过滤。
     pub fn dynamic_tools(&mut self) -> Vec<AgentTool> {
         let Some(dir) = self.active_dir() else {
-            self.cached_tools.clear();
-            self.cached_for = None;
+            self.clear_cache();
             return Vec::new();
         };
+        let ep_profile = client::discover_at(&dir).ok().and_then(|ep| ep.profile);
+        if policy::check_endpoint_profile(self.role, ep_profile.as_deref()).is_err() {
+            self.clear_cache();
+            return Vec::new();
+        }
+        let allowed =
+            policy::dynamic_policy(self.role, ep_profile.as_deref(), self.allow_think_pause);
         match fetch_host_tools(&dir) {
             Ok(tools) => {
-                self.cached_tools = tools.clone();
+                let filtered: Vec<AgentTool> = tools
+                    .into_iter()
+                    .filter(|t| allowed.is_allowed(&t.host_name))
+                    .collect();
+                self.cached_tools = filtered.clone();
                 self.cached_for = Some(dir);
-                tools
+                filtered
             }
             Err(_) => {
-                self.cached_tools.clear();
-                self.cached_for = None;
+                self.clear_cache();
                 Vec::new()
             }
         }
@@ -94,46 +172,27 @@ impl Manager {
             .cloned()
     }
 
-    /// 启动无头、桌面代理实例或独立服务端，等待就绪。
+    /// 启动无头、桌面代理实例或独立服务端，校验参数并等待就绪。
     pub fn launch(&mut self, args: &Value) -> Result<Value, String> {
         let kind = args["target"]
             .as_str()
             .ok_or("缺少 target 参数（headless、desktop 或 server）")?;
+        let opts = validate_launch_opts(kind, args)?;
+        self.allow_think_pause = opts.allows_think_pause();
+        if let Some(dir) = &opts.evidence_dir {
+            self.evidence_dir = Some(dir.clone());
+        }
+        if let Some(edge) = opts.max_shot_edge {
+            self.max_shot_edge = Some(edge);
+        }
+        self.counter += 1;
         if kind == "server" {
-            self.counter += 1;
             let (srv, info) = server::launch_server_temp(self.counter, args)?;
             self.servers.push(srv);
             return Ok(info);
         }
-        let bin = find_binary(kind)?;
-        self.counter += 1;
-        let dir = std::env::temp_dir().join("mw-probe").join(format!(
-            "agent-{}-{}",
-            std::process::id(),
-            self.counter
-        ));
-        std::fs::create_dir_all(&dir).map_err(|e| format!("创建探针目录失败：{e}"))?;
-        let mut child = build_command(&bin, kind, &dir, args)
-            .spawn()
-            .map_err(|e| format!("启动 {} 失败：{e}", bin.display()))?;
-        let ep = match wait_for_endpoint(&dir, &mut child, Duration::from_secs(LAUNCH_WAIT_SECS))
-            .and_then(|ep| {
-                wait_for_agent_ready(
-                    &dir,
-                    kind,
-                    &mut child,
-                    Duration::from_secs(LAUNCH_WAIT_SECS),
-                )
-                .map(|()| ep)
-            }) {
-            Ok(ep) => ep,
-            Err(e) => {
-                let _ = child.kill();
-                let _ = child.wait();
-                let _ = std::fs::remove_dir_all(&dir);
-                return Err(e);
-            }
-        };
+        let timeout = Duration::from_secs(LAUNCH_WAIT_SECS);
+        let (dir, child, ep) = spawn_and_wait(kind, self.counter, args, &opts, timeout)?;
         let pid = child.id();
         self.targets.push(ManagedTarget {
             dir: dir.clone(),
@@ -154,6 +213,9 @@ impl Manager {
             "addr": ep.addr,
             "kind": ep.kind,
             "control": ep.control,
+            "profile": ep.profile,
+            "clock": opts.clock.map(LaunchOpts::clock_str),
+            "backend": opts.backend.map(|b| b.as_str()),
             "tools": tool_names,
         }))
     }
@@ -162,43 +224,12 @@ impl Manager {
     pub fn list_targets(&mut self) -> Value {
         self.prune_exited();
         let active = self.active_dir();
-        let mut rows = Vec::new();
-        for t in &self.targets {
-            let ep = client::discover_at(&t.dir).ok();
-            rows.push(json!({
-                "dir": t.dir,
-                "kind": ep.as_ref().and_then(|e| e.kind.clone()).unwrap_or_else(|| t.kind.clone()),
-                "pid": t.child.id(),
-                "addr": ep.as_ref().map(|e| e.addr.as_str()),
-                "control": ep.as_ref().is_some_and(|e| e.control),
-                "online": ep.is_some(),
-                "managed": true,
-                "current": active.as_deref() == Some(t.dir.as_path()),
-            }));
-        }
-        server::append_target_rows(&self.servers, &mut rows);
-        let default = mw_telemetry::probe::default_dir();
-        if !self.targets.iter().any(|t| t.dir == default) {
-            if let Ok(ep) = client::discover_at(&default) {
-                rows.push(json!({
-                    "dir": default,
-                    "kind": ep.kind,
-                    "pid": ep.pid,
-                    "addr": ep.addr,
-                    "control": ep.control,
-                    "online": true,
-                    "managed": false,
-                    "current": active.as_deref() == Some(default.as_path()),
-                }));
-            }
-        }
-        json!({"ok": true, "current": active, "targets": rows})
+        targets::format_target_list(&self.targets, &self.servers, active.as_deref())
     }
 
     /// 切换当前目标目录。
     pub fn select(&mut self, args: &Value) -> Result<Value, String> {
-        let raw = args["dir"].as_str().ok_or("缺少 dir 参数")?;
-        let dir = PathBuf::from(raw);
+        let dir = PathBuf::from(args["dir"].as_str().ok_or("缺少 dir 参数")?);
         let ep = client::discover_at(&dir)?;
         self.current = Some(dir.clone());
         let tool_names: Vec<String> = self
@@ -213,6 +244,7 @@ impl Manager {
             "kind": ep.kind,
             "pid": ep.pid,
             "control": ep.control,
+            "profile": ep.profile,
             "tools": tool_names,
         }))
     }
@@ -224,35 +256,23 @@ impl Manager {
         if let Some(res) = server::try_stop(&mut self.servers, spec) {
             return res;
         }
-        let dir = self.resolve_stop_target(spec)?;
-        let quit_reply =
-            client::ask_at(&dir, json!({"cmd": "agent.quit"}), Duration::from_secs(5)).ok();
-        let mut killed = false;
-        if let Some(pos) = self.targets.iter().position(|t| t.dir == dir) {
-            let mut target = self.targets.remove(pos);
-            killed = wait_or_kill(&mut target.child, Duration::from_millis(STOP_GRACE_MS));
-        }
+        let dir = targets::resolve_stop_target(&self.targets, self.current.as_deref(), spec)?;
+        let (quit_reply, killed) = targets::stop_managed_target(&mut self.targets, &dir);
         if self.current.as_deref() == Some(dir.as_path()) {
             self.current = None;
-            self.cached_tools.clear();
-            self.cached_for = None;
+            self.clear_cache();
         }
         Ok(json!({"ok": true, "stopped": dir, "quit_reply": quit_reply, "killed": killed}))
     }
 
     /// 结束所有由本进程拉起的子进程，在 stdin 关闭或对象析构时调用。
     pub fn shutdown_all(&mut self) {
-        let targets = std::mem::take(&mut self.targets);
-        for mut target in targets {
-            let _ = client::ask_at(
-                &target.dir,
-                json!({"cmd": "agent.quit"}),
-                Duration::from_millis(800),
-            );
-            wait_or_kill(&mut target.child, Duration::from_millis(1_500));
-        }
-        server::shutdown_all(&mut self.servers);
+        targets::shutdown_targets(&mut self.targets, &mut self.servers);
         self.current = None;
+        self.clear_cache();
+    }
+
+    fn clear_cache(&mut self) {
         self.cached_tools.clear();
         self.cached_for = None;
     }
@@ -261,29 +281,6 @@ impl Manager {
         self.targets
             .retain_mut(|t| matches!(t.child.try_wait(), Ok(None)));
         server::prune_exited(&mut self.servers);
-    }
-
-    fn resolve_stop_target(&self, spec: Option<&str>) -> Result<PathBuf, String> {
-        match spec {
-            None | Some("current") => self
-                .current
-                .clone()
-                .or_else(|| self.targets.last().map(|t| t.dir.clone()))
-                .ok_or_else(|| "当前没有可停止的目标".into()),
-            Some(s) => {
-                let p = PathBuf::from(s);
-                if self.targets.iter().any(|t| t.dir == p) || p.join("endpoint.json").is_file() {
-                    return Ok(p);
-                }
-                let by_kind: Vec<&ManagedTarget> =
-                    self.targets.iter().filter(|t| t.kind == s).collect();
-                match by_kind.as_slice() {
-                    [one] => Ok(one.dir.clone()),
-                    [] => Err(format!("找不到目标 {s}")),
-                    _ => Err(format!("存在多个 {s} 目标，请改用探针目录路径指定")),
-                }
-            }
-        }
     }
 }
 

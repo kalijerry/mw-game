@@ -134,6 +134,7 @@ fn lava_veil_draws_when_head_in_lava() {
         fps: 0.,
         prompt_hint: None,
         dash: Vec::new(),
+        vehicle_hud: None,
         in_lava: false,
         hurt_flash: 0.,
         extra: Vec::new(),

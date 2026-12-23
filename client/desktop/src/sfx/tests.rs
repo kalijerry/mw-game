@@ -1,10 +1,13 @@
 use super::Sfx;
 use mw_audio::{Backend, Play, Sound, SoundTable};
 use mw_play::{DamageSource, VoxelGame};
-use mw_player::{FrameInput, MoveInput};
+use mw_player::FrameInput;
 use mw_stream::StreamConfig;
 use mw_world::{BlockPos, Coord};
 use std::{cell::RefCell, rc::Rc};
+
+mod online;
+pub(super) mod rig;
 
 struct Log(Rc<RefCell<Vec<Play>>>);
 
@@ -46,55 +49,15 @@ fn has(log: &Rc<RefCell<Vec<Play>>>, f: impl Fn(Sound) -> bool) -> bool {
     log.borrow().iter().filter_map(|p| p.sound).any(f)
 }
 
+// 联机帧不发 `FxEvent::Death`，死亡声暂时只能在本机局里验。
 #[test]
-fn walking_makes_footsteps_and_damage_makes_hurt_and_death() {
+fn lethal_damage_makes_death_cue() {
     let (mut g, mut sfx, log) = rig();
     settle(&mut g);
-    let walk = FrameInput {
-        movement: MoveInput {
-            forward: 1.0,
-            ..Default::default()
-        },
-        ..FrameInput::default()
-    };
-    for _ in 0..240 {
-        let out = g.frame(&walk, 1. / 60.);
-        sfx.update(&g, &out, 1. / 60.);
-    }
-    assert!(has(&log, |s| matches!(s, Sound::Step(_))), "走路该有脚步声");
-
-    g.apply_damage(DamageSource::Turret, 3);
-    let out = g.frame(&FrameInput::default(), 1. / 60.);
-    sfx.update(&g, &out, 1. / 60.);
-    assert!(has(&log, |s| s == Sound::Hurt));
-
     g.apply_damage(DamageSource::Command, 999);
     let out = g.frame(&FrameInput::default(), 1. / 60.);
     sfx.update(&g, &out, 1. / 60.);
     assert!(has(&log, |s| s == Sound::Death));
-}
-
-#[test]
-fn standing_still_is_silent() {
-    let (mut g, mut sfx, log) = rig();
-    settle(&mut g);
-    for _ in 0..240 {
-        let out = g.frame(&FrameInput::default(), 1. / 60.);
-        sfx.update(&g, &out, 1. / 60.);
-    }
-    log.borrow_mut().clear();
-    for _ in 0..120 {
-        let out = g.frame(&FrameInput::default(), 1. / 60.);
-        sfx.update(&g, &out, 1. / 60.);
-    }
-    assert!(
-        log.borrow().is_empty(),
-        "{:?}",
-        log.borrow()
-            .iter()
-            .map(|p| p.key.clone())
-            .collect::<Vec<_>>()
-    );
 }
 
 #[test]
@@ -198,7 +161,7 @@ fn breaking_vehicle_block_plays_wood_dig_and_break_at_world_pos() {
         .expect("在载具上放置木头应播放木质放置音效");
     let place_at = place_play.at.expect("放置音效须带三维声源位置");
     assert!(
-        (glam::Vec3::from_array(place_at) - center).length() < 1.8,
+        (glam::DVec3::from_array(place_at).as_vec3() - center).length() < 1.8,
         "放置声源应位于载具方块主世界位置附近: at={place_at:?}, center={center:?}"
     );
     log.borrow_mut().clear();
@@ -234,57 +197,11 @@ fn breaking_vehicle_block_plays_wood_dig_and_break_at_world_pos() {
         .cloned()
         .expect("瞬破载具木板应播放木质破坏音效");
     let at = break_play.at.expect("破坏音效须带三维声源位置");
-    let dist = (glam::Vec3::from_array(at) - center).length();
+    let dist = (glam::DVec3::from_array(at).as_vec3() - center).length();
     assert!(
         dist < 1.5,
         "声源应位于载具方块主世界位置附近: at={at:?}, center={center:?}"
     );
     drop(g);
     let _ = std::fs::remove_dir_all(&dir);
-}
-
-#[test]
-fn swimming_plays_splash_swim_exit_and_drown_cues() {
-    let (mut g, mut sfx, log) = rig();
-    settle(&mut g);
-    let out = g.frame(&FrameInput::default(), 1. / 60.);
-    sfx.update(&g, &out, 1. / 60.);
-    log.borrow_mut().clear();
-
-    // 入水 + 划水。
-    let mut at = g.player().body.pos;
-    g.player_mut().body.in_liquid = true;
-    g.player_mut().body.head_in_liquid = true;
-    g.player_mut().body.head_in_lava = false;
-    let mut enter_out = out;
-    enter_out.fx_events.push(mw_play::FxEvent::WaterEnter {
-        at: at.as_vec3().to_array(),
-        speed: 1.0,
-    });
-    sfx.update(&g, &enter_out, 1. / 60.);
-    assert!(has(&log, |s| s == Sound::Splash));
-
-    at.z -= 2.5;
-    g.player_mut().body.pos = at;
-    enter_out.fx_events.clear();
-    sfx.update(&g, &enter_out, 1. / 60.);
-    assert!(has(&log, |s| s == Sound::Swim));
-
-    // 水下缺氧受伤 -> 呛水音效。
-    let mut drown_out = enter_out;
-    drown_out.vitals.air_ms = 0;
-    drown_out.fx_events.push(mw_play::FxEvent::Hurt {
-        at: at.as_vec3().to_array(),
-        amount: 2,
-        from: None,
-    });
-    sfx.update(&g, &drown_out, 1. / 60.);
-    assert!(has(&log, |s| s == Sound::Drown));
-
-    // 出水 -> 出水水花声。
-    g.player_mut().body.in_liquid = false;
-    g.player_mut().body.head_in_liquid = false;
-    drown_out.fx_events.clear();
-    sfx.update(&g, &drown_out, 1. / 60.);
-    assert!(has(&log, |s| s == Sound::SplashOut));
 }

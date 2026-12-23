@@ -107,7 +107,7 @@ impl Fleet {
         self.physics.gravity_sample(at, time_ms)
     }
 
-    /// 读取由实际物理步生成的载具空间参考系样本；冻结、镜像或重置时加速度为零。
+    /// 读取由实际物理步或服务端权威帧生成的载具空间参考系样本；冻结、首次镜像或重置时加速度为零。
     ///
     /// 严禁使用 [`Self::shown`] 或插值混合量估算加速度。
     #[must_use]
@@ -125,7 +125,15 @@ impl Fleet {
                     spin_accel_local: b.heading.back_way(s.spin_accel_local),
                 })
             }
-            State::Frozen(pose, _) | State::Mirrored(pose, _) => {
+            State::Mirrored(pose, spin) => {
+                if let Some(sample) = spin.motion.sample() {
+                    return Some(sample);
+                }
+                let time_ms = self.done.unwrap_or(0) * 1000 / RATE;
+                let g = self.physics.gravity_sample(pose.at, time_ms).accel;
+                Some(frame_sample_from_pose(time_ms, pose, g, [0.0; 3], [0.0; 3]))
+            }
+            State::Frozen(pose, _) => {
                 let time_ms = self.done.unwrap_or(0) * 1000 / RATE;
                 let g = self.physics.gravity_sample(pose.at, time_ms).accel;
                 Some(frame_sample_from_pose(time_ms, pose, g, [0.0; 3], [0.0; 3]))
@@ -144,12 +152,13 @@ impl Fleet {
 
     /// 重置载具的物理步采样锚点（传送、断开或重载后调用）。
     pub fn reset_motion_anchor(&mut self, key: SpaceKey) {
-        if let Some(Berth {
-            state: State::Live(id),
-            ..
-        }) = self.berths.get(&key)
-        {
-            self.physics.reset_motion_anchor(*id);
+        let Some(berth) = self.berths.get_mut(&key) else {
+            return;
+        };
+        match &mut berth.state {
+            State::Live(id) => self.physics.reset_motion_anchor(*id),
+            State::Mirrored(_, spin) => spin.motion.reset(),
+            State::Frozen(..) => {}
         }
     }
 

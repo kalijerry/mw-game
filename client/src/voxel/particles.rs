@@ -57,9 +57,9 @@ pub enum ParticleSource {
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct Particle {
     /// 当前世界坐标（格）。
-    pub pos: [f32; 3],
+    pub pos: [f64; 3],
     /// 上一步的世界坐标（格）。
-    pub prev_pos: [f32; 3],
+    pub prev_pos: [f64; 3],
     /// 当前速度（格每秒）。
     pub vel: [f32; 3],
     /// 已存在秒数。
@@ -230,12 +230,12 @@ impl ParticleSystem {
     }
 
     /// 发射受击红色小火花（预留给生物受击系统复用）。
-    pub fn emit_hit_sparks(&mut self, at: [f32; 3]) {
+    pub fn emit_hit_sparks(&mut self, at: [f64; 3]) {
         self.emit(&hit_spark(at));
     }
 
     /// 发射死亡烟团（预留给生物死亡系统复用）。
-    pub fn emit_death_smoke(&mut self, at: [f32; 3]) {
+    pub fn emit_death_smoke(&mut self, at: [f64; 3]) {
         self.emit(&death_smoke(at));
     }
 

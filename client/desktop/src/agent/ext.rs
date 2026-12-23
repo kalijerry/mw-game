@@ -39,6 +39,9 @@ fn is_deferred_cmd(cmd: &str) -> bool {
             | "agent.screenshot"
             | "agent.action"
             | "agent.interact"
+            | "agent.look_delta"
+            | "agent.hold"
+            | "agent.drag"
     )
 }
 
@@ -46,12 +49,19 @@ fn is_known_cmd(cmd: &str) -> bool {
     matches!(
         cmd,
         "agent.state"
+            | "agent.ego_state"
             | "agent.inventory"
             | "agent.look"
+            | "agent.look_delta"
+            | "agent.hold"
+            | "agent.widget_act"
+            | "agent.drag"
+            | "agent.think_pause"
             | "agent.act"
             | "agent.wait"
             | "agent.blocks"
             | "agent.find"
+            | "agent.goto"
             | "agent.command"
             | "agent.action"
             | "agent.interact"
@@ -76,13 +86,16 @@ fn is_known_cmd(cmd: &str) -> bool {
 
 impl Extension for DesktopExt {
     fn tools(&self) -> Value {
-        schema::tools_json()
+        schema::tools_json_for(super::profile::active_profile())
     }
 
     fn handle(&self, req: &Value) -> Option<Value> {
         let cmd = req.get("cmd").and_then(Value::as_str)?;
         if !is_known_cmd(cmd) {
             return None;
+        }
+        if let Err(reason) = super::profile::check_request(super::profile::active_profile(), req) {
+            return Some(err_json(reason));
         }
         let default_ms = if is_deferred_cmd(cmd) {
             DEFERRED_TIMEOUT_MS
@@ -118,10 +131,17 @@ impl Extension for DesktopExt {
     }
 }
 
-/// 检查启动参数或环境变量是否启用代理控制模式。
+/// 检查启动参数或环境变量是否启用代理控制模式，并同步解析 `authentic|dev` 模式。
 pub fn enabled(args: &[std::ffi::OsString]) -> bool {
-    args.iter().any(|a| a == "--agent")
-        || std::env::var_os("MW_AGENT").is_some_and(|v| v != "0" && !v.is_empty())
+    let mw_agent_env = std::env::var_os("MW_AGENT").is_some_and(|v| v != "0" && !v.is_empty());
+    let mode = super::profile::resolve_launch_mode(args, mw_agent_env);
+    if let Some(bad) = &mode.invalid_profile {
+        eprintln!("无效的 --playtest-profile={bad:?}，仅支持 authentic 或 dev；已回退到 authentic");
+    }
+    if mode.enabled {
+        super::profile::set_active_profile(mode.profile);
+    }
+    mode.enabled
 }
 
 /// 初始化代理状态（仅在启用时调用一次）。

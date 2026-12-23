@@ -19,6 +19,7 @@ pub use crate::combat_motion::{
     hurt_intensity, ActorHurtEvent, HURT_FADE_MS, HURT_HOLD_MS, HURT_TINT, HURT_TOTAL_MS,
 };
 pub use crate::creative::{held_mining_tool, is_weapon};
+pub use crate::crew_status::CrewStatusView;
 pub use crate::debug_probe::{unpack_light, LightLevels};
 pub use crate::dimension_api::main_dimension_slug;
 pub use crate::dimension_travel::{
@@ -52,13 +53,14 @@ pub use crate::player_record::{PlayerRecord, PlayerRecordLoad, RecordSource, PLA
 pub use crate::registry_setup::{
     build_physics_with, default_blocks, default_items, physics_registry,
 };
-pub use crate::remote::{decode_server_inventory, RemoteClick, RemoteCmd, Tell};
+pub use crate::remote::{decode_server_inventory, RemoteClick, RemoteCmd, RemoteEnchant, Tell};
 pub use crate::remote_life::{RemoteActor, RemoteDrop};
 pub use crate::saving_meta::SaveNotice;
 pub use crate::sculpt::{RemoteSculpt, SculptBrushRequest, SculptRequest};
 pub use crate::spaces::{
-    CenterKind, CenterPoint, Craft, Dash, DashHint, DashTelemetry, DeckPose, Gauge, RemoteDecks,
-    RingPlan, RingReadout, RingSpinMode, SpaceBlockAction, SpaceBlockCue, Stance,
+    vehicle_blueprints, BlueprintKind, BlueprintPartView, BlueprintView, CenterKind, CenterPoint,
+    Craft, Dash, DashAttitude, DashHint, DashTelemetry, DeckPose, FleetEntryView, Gauge,
+    RemoteDecks, RingPlan, RingReadout, RingSpinMode, SpaceBlockAction, SpaceBlockCue, Stance,
     VehicleCenterMarks,
 };
 pub use crate::survey_client::SurveyClientState;

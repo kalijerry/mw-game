@@ -3,6 +3,8 @@
 mod draw;
 mod keys;
 mod lab;
+mod lan;
+mod lan_draw;
 mod nav;
 
 use crate::action::UiAction;
@@ -20,9 +22,11 @@ pub enum Page {
     Keys,
     PadBinds,
     Lab,
+    Lan,
 }
 
 pub use lab::LabRow;
+pub use lan::LanStatus;
 
 const MAIN_ITEMS: [&str; 5] = [
     "ui.menu.resume",
@@ -46,6 +50,8 @@ pub struct Menu {
     pad_binds: PadBindsPage,
     /// 实验项；为空时主菜单没有实验功能入口。
     pub lab: Vec<LabRow>,
+    /// 局域网开放页；`None` 时主菜单没有这个入口。
+    lan: Option<lan::LanPage>,
     /// 底部功能键提示的输入设备模式（键鼠 / 手柄）。
     pub prompt_mode: crate::keybinds::pad_adapter::InputPromptMode,
     touch: bool,
@@ -73,6 +79,7 @@ impl Menu {
             },
             pad_binds: PadBindsPage::default(),
             lab: Vec::new(),
+            lan: None,
             prompt_mode: crate::keybinds::pad_adapter::InputPromptMode::KeyboardMouse,
             touch: false,
             scale: 1.0,
@@ -105,6 +112,9 @@ impl Menu {
         let mut items = MAIN_ITEMS.to_vec();
         if !self.lab.is_empty() {
             items.insert(2, "ui.menu.lab");
+        }
+        if self.lan.is_some() {
+            items.insert(2, "ui.menu.lan");
         }
         items
     }
@@ -147,6 +157,8 @@ impl Menu {
             }
         } else if self.page == Page::Lab {
             return self.lab_event(ev);
+        } else if self.page == Page::Lan {
+            return self.lan_event(ev);
         }
         match (ev, self.page) {
             (&UiEvent::Move { x, y }, _) => {
@@ -238,6 +250,11 @@ impl Menu {
             Some("ui.menu.lab") => {
                 self.sounds.push(UiSound::Click);
                 self.open_page(Page::Lab);
+                vec![]
+            }
+            Some("ui.menu.lan") => {
+                self.sounds.push(UiSound::Click);
+                self.open_page(Page::Lan);
                 vec![]
             }
             Some("ui.menu.save") => {

@@ -41,6 +41,7 @@ pub struct Server {
     quic_tls: Arc<rustls::ServerConfig>,
     acceptor: TlsAcceptor,
     addr: SocketAddr,
+    allow: fn(std::net::IpAddr) -> bool,
 }
 
 /// 连接层的传输参数：请求很小，接收窗口压低；单向流不开放。
@@ -84,6 +85,7 @@ impl Server {
             quic,
             quic_tls,
             addr,
+            allow: |_| true,
             acceptor: TlsAcceptor::from(tcp_tls),
         })
     }
@@ -134,6 +136,12 @@ impl Server {
         self
     }
 
+    /// 只受理 `allow` 放行的来源地址，其余连接在握手前就断掉。
+    pub fn with_peer_filter(mut self, allow: fn(std::net::IpAddr) -> bool) -> Self {
+        self.allow = allow;
+        self
+    }
+
     /// 优雅关机句柄。`run` 开始后调用 [`Shutdown::trigger`]。
     pub fn shutdown_handle(&self) -> Shutdown {
         Shutdown(self.stop.clone())
@@ -181,6 +189,9 @@ impl Server {
                 _ = shutdown(&mut stop) => break,
                 accepted = self.accept_tcp() => match accepted {
                     Ok((socket, peer)) => {
+                        if !(self.allow)(peer.ip()) {
+                            continue;
+                        }
                         let _ = socket.set_nodelay(true);
                         let Some(permit) = limiter.connection(peer.ip(), fd_cap) else { continue };
                         workers.spawn(serve_tcp(
@@ -193,6 +204,10 @@ impl Server {
                 incoming = self.accept_quic() => {
                     let incoming = incoming?;
                     let ip = incoming.remote_address().ip();
+                    if !(self.allow)(ip) {
+                        incoming.refuse();
+                        continue;
+                    }
                     let Some(handshake) = limiter.handshake() else {
                         incoming.refuse();
                         continue;

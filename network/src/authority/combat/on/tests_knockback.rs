@@ -218,7 +218,7 @@ fn walk_steps(
     }
     let path = mw_wire::PlayerPath {
         lease,
-        turn: 0,
+        turn: 1,
         unsettled: false,
         steps: path_steps,
     };
@@ -238,6 +238,14 @@ fn server_applies_sprint_knockback_bonus_only_while_sprinting() {
         .unwrap()
         .lease;
     assert!(st.place_player(me, [2.0, 5.0, 2.0]));
+    // 服务端挪过人，客户端第一次上报只换到新的校正号，之后的路才作数。
+    let sync = mw_wire::PlayerPath {
+        lease,
+        turn: 0,
+        unsettled: false,
+        steps: Vec::new(),
+    };
+    st.follow_path(&ticket, &scope, &sync).unwrap();
     let cmd = AuthorityCommand::Attack { actor_id: mob_id };
     let hit = |st: &mut crate::authority::state::AuthorityState, x: f64, op: u64| {
         let pos_mm = [(x * 1_000.0).round() as Coord + 1_500, 5_000, 2_000];

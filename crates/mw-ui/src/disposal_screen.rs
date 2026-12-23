@@ -1,11 +1,16 @@
-//! 只允许明确点击的破坏性操作。按回车不提交。
+//! 销毁器与排液槽工控页：危险确认按钮使用绯红防护变体，回车不提交。
+
 use crate::action::UiAction;
-use crate::draw::{Align, DrawList, Rect};
+use crate::console_frame::{
+    draw_console_button, draw_console_card, draw_console_panel, draw_console_scrim,
+};
+use crate::draw::{Align, DrawList, FontStyle, IconKind, Rect};
 use crate::i18n::{tr, tr_args};
 use crate::input::{Button, Key, UiEvent};
-use crate::theme::*;
+use crate::theme::PAD;
+use crate::tokens::{FONT_BODY, FONT_CAPTION};
 use crate::ui_audio::UiSound;
-use crate::widgets::{button, panel};
+use crate::widgets::ButtonVariant;
 
 pub struct Screen {
     size: (f32, f32),
@@ -101,29 +106,46 @@ impl Screen {
     }
 
     pub fn draw(&self, out: &mut DrawList) {
-        out.fill(Rect::new(0., 0., self.size.0, self.size.1), SCRIM);
+        let tokens = out.look.tokens();
+        draw_console_scrim(out, self.size);
         let (title, empty) = if self.lost.is_some() {
             (tr("ui.sink.title"), tr("ui.sink.empty"))
         } else {
             (tr("ui.disposal.title"), tr("ui.disposal.empty"))
         };
-        panel(out, self.rect, &title);
+        draw_console_panel(out, self.rect, &title, Some(tokens.func_danger.fg));
         let held = self.held.as_deref().unwrap_or(&empty);
-        out.text(
+        out.styled_text(
             self.rect.x + PAD,
             self.rect.y + 32.,
             held,
-            TEXT_SIZE,
-            TEXT,
+            FONT_BODY,
+            if self.held.is_some() {
+                FontStyle::Semibold
+            } else {
+                FontStyle::Regular
+            },
+            Some((self.rect.w - 2. * PAD).max(40.0)),
+            if self.held.is_some() {
+                tokens.text_primary
+            } else {
+                tokens.text_secondary
+            },
             Align::Left,
         );
         let n = self.stacks.to_string();
         let recent = if let Some([water, lava]) = self.lost {
-            for (i, label) in [
-                tr_args("ui.sink.water", &[("ml", &water.to_string())]),
-                tr_args("ui.sink.lava", &[("ml", &lava.to_string())]),
+            for (i, (label, swatch)) in [
+                (
+                    tr_args("ui.sink.water", &[("ml", &water.to_string())]),
+                    tokens.func_fluid.fg,
+                ),
+                (
+                    tr_args("ui.sink.lava", &[("ml", &lava.to_string())]),
+                    tokens.accent_primary.fg,
+                ),
             ]
-            .iter()
+            .into_iter()
             .enumerate()
             {
                 let row = Rect::new(
@@ -132,26 +154,50 @@ impl Screen {
                     self.rect.w - 2. * PAD,
                     23.,
                 );
-                out.fill(row, SLOT);
-                out.text(row.x + 6., row.y + 3., label, TEXT_SIZE, TEXT, Align::Left);
+                draw_console_card(out, row, None);
+                out.fill(Rect::new(row.x + 6., row.y + 6., 10., 10.), swatch);
+                out.icon(
+                    Rect::new(row.x + 20., row.y + 5., 12., 12.),
+                    IconKind::Fluid,
+                    swatch,
+                );
+                out.styled_text(
+                    row.x + 36.,
+                    row.y + 4.,
+                    label,
+                    FONT_CAPTION,
+                    FontStyle::MonoNumeric,
+                    Some((row.w - 42.).max(40.)),
+                    tokens.text_primary,
+                    Align::Left,
+                );
             }
             tr_args("ui.sink.recent", &[("n", &n)])
         } else {
             tr_args("ui.disposal.recent", &[("n", &n)])
         };
-        out.text(
+        out.styled_text(
             self.rect.x + PAD,
             self.rect.y + 56.,
             &recent,
-            TEXT_SIZE,
-            TEXT_DIM,
+            FONT_CAPTION,
+            FontStyle::MonoNumeric,
+            Some((self.rect.w - 2. * PAD).max(40.)),
+            tokens.text_secondary,
             Align::Left,
         );
-        for (r, active, label) in self.controls() {
-            button(
+        for (i, (r, active, label)) in self.controls().into_iter().enumerate() {
+            let (variant, icon) = match i {
+                0 => (ButtonVariant::Danger, Some(IconKind::Warn)),
+                1 => (ButtonVariant::Secondary, Some(IconKind::Refresh)),
+                _ => (ButtonVariant::Ghost, Some(IconKind::Close)),
+            };
+            draw_console_button(
                 out,
                 r,
                 &tr(label),
+                variant,
+                icon,
                 r.contains(self.pointer.0, self.pointer.1),
                 active,
             );

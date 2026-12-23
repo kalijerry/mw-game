@@ -149,6 +149,7 @@ impl Play {
             pad_ui: Vec::new(),
             net: None,
             host: None,
+            lan: Default::default(),
             _relay_tunnel: None,
             entry_commands: Vec::new(),
             peers: Default::default(),

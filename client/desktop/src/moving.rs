@@ -112,7 +112,7 @@ impl Moving {
             .last
             .replace(now)
             .map_or(0.0, |was| now.duration_since(was).as_secs_f32());
-        self.drops(game, actors, dt, frame.eye.as_vec3().to_array());
+        self.drops(game, actors, dt, frame.eye.to_array());
         let debris = std::mem::take(&mut self.debris);
         let meshes = actor_mesh::merge_dynamic(std::mem::take(&mut self.meshes), debris);
         self.cast.show(gpu, game, &self.people, dt, meshes);
@@ -120,7 +120,7 @@ impl Moving {
     }
 
     /// 掉落物：方块用真实贴图的小方块，其他物品是图标做的薄片。生物是盒子拼的模型，按 [`Animator`] 迈步和转头。
-    fn drops(&mut self, game: &VoxelGame, actors: &[ActorRenderInstance], dt: f32, eye: [f32; 3]) {
+    fn drops(&mut self, game: &VoxelGame, actors: &[ActorRenderInstance], dt: f32, eye: [f64; 3]) {
         self.revision += 1;
         let mut draws = game.actor_draws(actors);
         for (draw, anim) in draws
