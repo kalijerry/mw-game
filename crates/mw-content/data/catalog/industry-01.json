@@ -1077,7 +1077,7 @@
       "ids": [
         "base:cleanroom_panel"
       ],
-      "name": "洁净壁板",
+      "name": "洁净格栅板",
       "kind": "block",
       "class": "structure",
       "tier": null,
@@ -1902,7 +1902,10 @@
       "role": "高导电材料，材料表已有银，缺矿石块，新增",
       "origin": "补·ore",
       "phase": "later",
-      "owner": "world"
+      "owner": "world",
+      "existing": [
+        "base:ore_silver"
+      ]
     },
     {
       "file": "content-materials",
@@ -1954,7 +1957,10 @@
       "role": "高阶结构金属，新增",
       "origin": "补·ore",
       "phase": "later",
-      "owner": "world"
+      "owner": "world",
+      "existing": [
+        "base:ore_titanium"
+      ]
     },
     {
       "file": "content-materials",
@@ -2083,8 +2089,11 @@
         "owner:base:outcrop_tungsten": "world"
       },
       "existing": [
+        "base:outcrop_bauxite",
+        "base:outcrop_chromium",
         "base:outcrop_titanium",
-        "base:outcrop_tungsten"
+        "base:outcrop_tungsten",
+        "base:outcrop_uranium"
       ]
     },
     {

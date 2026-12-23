@@ -7,6 +7,7 @@ use mw_keymap::{Scene, Target, Trigger};
 use mw_ui::i18n::tr;
 use mw_ui::keybinds::Action;
 use mw_ui::{interact_entry, QuickEntry, UiEvent};
+use mw_world::Coord;
 use std::time::Duration;
 
 impl Play {
@@ -158,11 +159,14 @@ pub(super) struct Looked {
 }
 
 impl Looked {
-    pub(super) fn new(title: String, item: Option<ItemId>, block: String, pos: [i32; 3]) -> Self {
+    pub(super) fn new(title: String, item: Option<ItemId>, block: String, pos: [Coord; 3]) -> Self {
         Self {
             title,
             item,
-            target: Target { block, pos },
+            target: Target {
+                block,
+                pos: pos.map(|v| v as i64),
+            },
         }
     }
 }

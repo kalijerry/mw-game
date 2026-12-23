@@ -5,13 +5,14 @@
 mod chips;
 
 use chips::Chips;
-use glam::{IVec3, Vec3};
+use glam::{I64Vec3, Vec3};
 use mw_blastfx::{Blast, BlastFx, Pile, Shared, Stage, ID};
 use mw_graphics::Renderer;
 use mw_play::{Boom, FxEvent, VoxelGame};
+use mw_player::CellVec;
 use mw_scene::voxel::ChunkMesh;
 use mw_ui::settings::Settings;
-use mw_world::{BlockId, BlockPos, BlockRegistry};
+use mw_world::{coord, BlockId, BlockPos, BlockRegistry, Coord};
 use std::cell::RefCell;
 
 /// 炸药方块，没点着的和点着的。
@@ -69,28 +70,41 @@ pub struct BlastView {
     felt: f32,
 }
 
-fn solid(game: &VoxelGame, p: IVec3) -> bool {
+/// 爆炸画面包按 64 位记格子。
+fn wide(p: CellVec) -> I64Vec3 {
+    I64Vec3::from_array(p.to_array().map(|v| v as i64))
+}
+
+fn near(p: I64Vec3) -> CellVec {
+    CellVec::from_array(p.to_array().map(|v| v as Coord))
+}
+
+fn solid(game: &VoxelGame, p: CellVec) -> bool {
     let block = game.block(BlockPos::new(p.x, p.y, p.z));
     block.is_some_and(|b| game.registry().is_solid(b))
 }
 
 /// 是不是还没炸的炸药。
-fn charge(game: &VoxelGame, p: IVec3) -> bool {
+fn charge(game: &VoxelGame, p: CellVec) -> bool {
     let block: Option<BlockId> = game.block(BlockPos::new(p.x, p.y, p.z));
     let reg = game.registry();
     block.is_some() && CHARGES.iter().any(|name| reg.lookup(name) == block)
 }
 
 /// 从爆炸的地方往三个方向数还没炸的炸药，估出整堆在哪、有多少个。
-fn pile(at: IVec3, charge: &dyn Fn(IVec3) -> bool) -> Pile {
-    let one = |way: IVec3| {
+fn pile(at: CellVec, charge: &dyn Fn(CellVec) -> bool) -> Pile {
+    let one = |way: CellVec| {
         // 挨着的几格这一步已经炸没了。
-        let from = (1..=3).find(|k| charge(at + way * *k)).unwrap_or(FAR);
-        let last = (from..FAR).take_while(|k| charge(at + way * *k)).last();
+        let from = (1..=3)
+            .find(|k| charge(at + way * *k))
+            .unwrap_or(coord(FAR));
+        let last = (from..coord(FAR))
+            .take_while(|k| charge(at + way * *k))
+            .last();
         last.unwrap_or(0) as f32
     };
     let (mut middle, mut charges) = (at.as_vec3() + 0.5, 1.);
-    for axis in [IVec3::X, IVec3::Y, IVec3::Z] {
+    for axis in [CellVec::X, CellVec::Y, CellVec::Z] {
         let (ahead, behind) = (one(axis), one(-axis));
         middle += axis.as_vec3() * (ahead - behind) * 0.5;
         charges *= 1. + ahead + behind;
@@ -145,8 +159,10 @@ impl BlastView {
                 continue;
             }
             let blasts = spots(boom);
-            let whole = pile(blasts[0].at.floor().as_ivec3(), &|p| charge(game, p));
-            let ground = |p| solid(p) && !charge(game, p);
+            let whole = pile(mw_player::cell_at(blasts[0].at.as_dvec3()), &|p| {
+                charge(game, p)
+            });
+            let ground = |p| solid(near(p)) && !charge(game, near(p));
             self.stage.explode(&blasts, whole, &ground);
             let carry = 40. + 14. * (boom.charges as f32).cbrt();
             self.felt = self.felt.max(1. - away / carry).clamp(0., 1.);
@@ -154,12 +170,12 @@ impl BlastView {
         }
         self.felt *= (-0.8 * dt).exp();
         self.chips.step(dt, &solid);
-        let fuses: Vec<(IVec3, f32)> = game
+        let fuses: Vec<(I64Vec3, f32)> = game
             .fuses(FUSES)
             .into_iter()
-            .map(|(at, left)| (at, (1. - left as f32 / FUSE_MS).clamp(0., 1.) * 0.95))
+            .map(|(at, left)| (wide(at), (1. - left as f32 / FUSE_MS).clamp(0., 1.) * 0.95))
             .collect();
-        shared.put(self.stage.frame(dt, &fuses, forward, &solid));
+        shared.put(self.stage.frame(dt, &fuses, forward, &|p| solid(near(p))));
     }
 
     /// 爆炸由这里画，通用粒子不用管。
@@ -174,7 +190,7 @@ impl BlastView {
 
     /// 爆炸把镜头震偏一点，给出震过的朝向。
     pub fn shake(&self, settings: &Settings, forward: Vec3, up: Vec3) -> Vec3 {
-        if !settings.accessibility.blast_shake || !self.active {
+        if !settings.accessibility.shakes_on_blast() || !self.active {
             return forward;
         }
         let [right, rise] = self.stage.sway().map(|v| v * self.felt);

@@ -20,7 +20,7 @@ ALLOWED = {
     "pack_iso": {"pack_palette"}, "pack_templates": {"pack_palette"}, "pack_gui": {"pack_palette", "pack_canvas"},
     "pack_terrain": {"pack_palette"}, "pack_terrain_hd": {"pack_palette", "pack_terrain", "pack_decor"},  "pack_frontier_hd": {"pack_palette", "pack_terrain_hd", "pack_frontier"}, "pack_specialty": {"pack_palette", "pack_plants", "pack_frontier"}, "pack_site_hd": {"pack_palette", "pack_terrain_hd", "pack_strata", "pack_ruins"}, "pack_world_hd": {"pack_palette", "pack_terrain_hd", "pack_world"}, "pack_plants": {"pack_palette", "pack_canvas"}, "pack_vault_native": {"pack_palette", "pack_surface", "pack_terrain_hd", "pack_vault", "pack_vault_ae"}, "pack_vault_ae": {"pack_palette", "pack_surface"}, "pack_icons_native": {"pack_palette", "pack_canvas", "pack_icon_kit"}, "pack_machines": {"pack_palette", "pack_surface"},
     "pack_icon_kit": {"pack_palette", "pack_canvas"},
-    "pack_rig_kit": set(), "pack_rocket_parts": {"pack_rig_kit"}, "pack_rig_tiles": {"pack_fine_plates", "pack_palette"},
+    "pack_cleanroom": set(), "pack_rig_kit": set(), "pack_rocket_parts": {"pack_rig_kit"}, "pack_rig_tiles": {"pack_fine_plates", "pack_palette"},
     "pack_rig_topics": set(), "pack_block_rigs": {"pack_rig_tiles", "pack_rig_topics"},
     "pack_surface": {"pack_palette", "pack_canvas"},
     "pack_tubes": {"pack_palette", "pack_canvas"},
@@ -93,6 +93,7 @@ ALLOWED = {
     "pack_plant_parts": {"pack_plant_units", "pack_palette", "pack_canvas", "pack_machines"}, "pack_plant_plate": {"pack_palette", "pack_canvas"}, "pack_factory_shell": {"pack_canvas"},
     "pack_farm_blocks": {"pack_crops", "pack_fixture_blocks", "pack_palette", "pack_plants"}, "pack_crops": {"pack_palette", "pack_plants"}, "pack_small_models": {"pack_canvas"}, "pack_signal_blocks": {"pack_canvas"},
     "pack_shell_blocks": {
+        "pack_cleanroom",
         "pack_factory_shell",
         "pack_whole_machines",
         "pack_plant_parts",
@@ -216,6 +217,7 @@ ALLOWED = {
         "pack_signal_blocks",
     },
     "check_pack": set(),
+    "pack_digest": set(),
     "pack_creatures": {"pack_canvas", "pack_palette"},
     "pack_creature_models": set(),
     "pack_player_models": set(),
@@ -224,7 +226,10 @@ ALLOWED = {
     "pack_item_rules": set(), "pack_item_forms": {"pack_palette"}, "pack_item_forms_soft": {"pack_item_forms", "pack_palette"},
     "pack_item_looks": {"pack_canvas", "pack_compose", "pack_food", "pack_glyphs", "pack_icon_kit", "pack_item_forms", "pack_item_forms_soft", "pack_item_rules", "pack_palette"},
     "pack_modern": {"pack_palette"}, "gen_modern_pack": {"pack_petals", "pack_surfaces", "pack_modern", "pack_foliage", "pack_palette", "pack_real"},
-    "pack_real": {"pack_real_green", "pack_real_ground", "pack_real_wood", "pack_palette"}, "pack_real_kit": set(),
+    "pack_real": {"pack_real_green", "pack_real_ground", "pack_real_variants", "pack_real_wood", "pack_palette"}, "pack_real_kit": set(),
+    "pack_real_cover": {"pack_real_green", "pack_real_kit"},
+    "pack_real_land": {"pack_real_kit", "pack_real_ground"},
+    "pack_real_variants": {"pack_real_cover", "pack_real_green", "pack_real_ground", "pack_real_land", "pack_real_wood", "pack_real_kit"},
     "pack_real_green": {"pack_real_kit"}, "pack_real_ground": {"pack_real_kit"}, "pack_real_wood": {"pack_real_kit"},
 }
 for user in ("pack_manifest", "gen_default_pack"):

@@ -6,7 +6,6 @@
 
 use super::charge::charge;
 use super::compact::MAX_TOTAL;
-use super::direct::draw;
 use super::{Paths, Terminal, Tree, BUDGET, BUDGET_PER_ITEM, EMPTY, NONE};
 use crate::route::Method;
 use crate::shared::Pools;
@@ -41,17 +40,7 @@ struct Dispatch<'a> {
 
 impl Tree {
     pub(in crate::scheduled) fn solve(&mut self, input: &AllocInput) -> Option<Allocation> {
-        self.solve_after(input, None)
-    }
-
-    /// 同 [`Self::solve`]，但先一次供上 `served` 记下的各节点申请之和，不占端口额度，
-    /// 再逐项处理 `input` 里的申请。`served` 须出自 [`Self::grants`]。不支持多端口储能。
-    pub(in crate::scheduled) fn solve_after(
-        &mut self,
-        input: &AllocInput,
-        served: Option<&[i64]>,
-    ) -> Option<Allocation> {
-        if served.is_none() && self.deep && !self.gave_up {
+        if self.deep && !self.gave_up {
             let items = (input.spec.nodes + input.loads.len()) as u64;
             let budget = BUDGET + BUDGET_PER_ITEM * items;
             if let Some(found) = allocate_within(input, Method::Flow, budget) {
@@ -59,65 +48,32 @@ impl Tree {
             }
             self.gave_up = true;
         }
-        let mut total: Power = 0;
-        let mut supplies = Vec::with_capacity(self.order.len());
-        for &terminal in &self.order {
-            let (port, left) = terminal.offer(input);
-            if left != 0 {
-                total = total.checked_add(left)?;
-                supplies.push(Supply {
-                    terminal,
-                    node: port.node,
-                    left,
-                    next: NONE,
-                });
-            }
-        }
+        let mut supplies = self.offers(input)?;
         // A single short source benefits from the general solver's
         // all-load shortfall cache.
-        if (supplies.len() < 2 && served.is_none()) || total > MAX_TOTAL {
+        if supplies.len() < 2 {
             return None;
         }
         self.fold(input.loads, input.spec.links.len());
         let tree = &*self;
         let branches = tree.compact.branches.as_slice();
-        let mut out = Allocation {
-            source_out: vec![0; input.spec.sources.len()],
-            store_out: vec![0; input.spec.stores.len()],
-            store_in: vec![0; input.spec.stores.len()],
-            ..Allocation::default()
-        };
+        let mut out = blank(input);
         for s in &mut supplies {
             s.node = tree.place(s.node);
         }
-        let mut state = vec![EMPTY; branches.len()];
-        if let Some(served) = served {
-            for s in &supplies {
-                *out.output(s.terminal) = s.left;
-            }
-            let flow = draw(&tree.compact, &mut supplies, served)?;
-            for s in &supplies {
-                *out.output(s.terminal) -= s.left;
-            }
-            for (state, flow) in state.iter_mut().zip(flow) {
-                state.flow = flow;
-            }
-        }
-        let mut active = Supplies::new(tree.compact.roots.len(), supplies.len());
-        for (rank, s) in supplies.iter().enumerate().filter(|(_, s)| s.left != 0) {
-            active.append(branches[s.node].root as usize, rank);
-        }
+        let active = tree.active(&supplies);
         let mut pools = Pools::discharge(input);
         for (rank, s) in supplies.iter().enumerate() {
+            let root = branches[s.node].root as usize;
             if let Terminal::Store(i) = s.terminal {
-                pools.join(i, rank, branches[s.node].root as usize);
+                pools.join(i, rank, root);
             }
         }
-        let mut paths = Paths { branches, state };
+        let mut paths = Paths {
+            branches,
+            state: vec![EMPTY; branches.len()],
+        };
         for (rank, s) in supplies.iter_mut().enumerate().rev() {
-            if s.left == 0 {
-                continue;
-            }
             s.next = std::mem::replace(&mut paths.state[s.node].local, rank as u32);
         }
         for i in (0..paths.state.len()).rev() {
@@ -136,21 +92,65 @@ impl Tree {
             |node| tree.place(node),
             |load| dispatch.request(tree.place(load.port.node), load.demand, &mut out),
         );
-        // Charging adds to what delivery already uses and never reverses it.
-        let mut used: Vec<i64> = dispatch.paths.state.iter().map(|s| s.flow.abs()).collect();
-        charge(tree, input, &mut dispatch.supplies, &mut used, &mut out);
-        out.link_used = tree
-            .compact
-            .owner
-            .iter()
+        let used = dispatch.paths.state.iter().map(|s| s.flow.abs()).collect();
+        tree.finish(input, &mut dispatch.supplies, used, &mut out);
+        Some(out)
+    }
+
+    /// 此刻还拿得出电的供给，按次序排列。总量大到可能溢出时返回 `None`。
+    pub(super) fn offers(&self, input: &AllocInput) -> Option<Vec<Supply>> {
+        let mut total: Power = 0;
+        let mut supplies = Vec::with_capacity(self.order.len());
+        for &terminal in &self.order {
+            let (port, left) = terminal.offer(input);
+            if left != 0 {
+                total = total.checked_add(left)?;
+                supplies.push(Supply {
+                    terminal,
+                    node: port.node,
+                    left,
+                    next: NONE,
+                });
+            }
+        }
+        (total <= MAX_TOTAL).then_some(supplies)
+    }
+
+    /// 各片电网里还有剩余的供给。
+    pub(super) fn active(&self, supplies: &[Supply]) -> Supplies {
+        let mut active = Supplies::new(self.compact.roots.len(), supplies.len());
+        for (rank, s) in supplies.iter().enumerate().filter(|(_, s)| s.left != 0) {
+            active.append(self.compact.branches[s.node].root as usize, rank);
+        }
+        active
+    }
+
+    /// Charging adds to what delivery already uses and never reverses it.
+    pub(super) fn finish(
+        &self,
+        input: &AllocInput,
+        supplies: &mut [Supply],
+        mut used: Vec<i64>,
+        out: &mut Allocation,
+    ) {
+        charge(self, input, supplies, &mut used, out);
+        out.link_used = (self.compact.owner.iter())
             .map(|&at| used.get(at as usize).map_or(0, |&flow| flow as Power))
             .collect();
-        Some(out)
+    }
+}
+
+pub(super) fn blank(input: &AllocInput) -> Allocation {
+    Allocation {
+        source_out: vec![0; input.spec.sources.len()],
+        store_out: vec![0; input.spec.stores.len()],
+        store_in: vec![0; input.spec.stores.len()],
+        ..Allocation::default()
     }
 }
 
 impl Allocation {
-    fn output(&mut self, terminal: Terminal) -> &mut Power {
+    pub(super) fn output(&mut self, terminal: Terminal) -> &mut Power {
         match terminal {
             Terminal::Source(i) => &mut self.source_out[i],
             Terminal::Store(i) => &mut self.store_out[i],

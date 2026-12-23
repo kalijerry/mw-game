@@ -5,6 +5,7 @@ from PIL import Image
 
 import pack_real_green as green
 import pack_real_ground as ground
+import pack_real_variants as variants
 import pack_real_wood as wood
 from pack_palette import save
 
@@ -45,6 +46,7 @@ def write(out, classic):
     root = Path(out) / "textures/block"
     root.mkdir(parents=True, exist_ok=True)
     found = tiles()
+    found.update(variants.tiles(classic))
     found.update(ores(Path(classic), found["stone"]))
     for name, (color, surface) in found.items():
         save(color, root / (name + ".png"))

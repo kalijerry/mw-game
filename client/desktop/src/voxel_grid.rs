@@ -8,7 +8,7 @@ mod table;
 use mw_graphics::grid::{cell, links, GridWriter, CELLS, SPAN};
 use mw_graphics::Renderer;
 use mw_play::{FrameOutput, VoxelGame};
-use mw_world::{BlockPos, ChunkPos};
+use mw_world::{delta, BlockPos, ChunkPos, Coord};
 use std::cell::RefCell;
 use std::collections::BTreeSet;
 use std::time::{Duration, Instant};
@@ -21,8 +21,8 @@ use table::Table;
 const PER_FRAME: Duration = Duration::from_micros(300);
 
 /// 网格只有 [`SPAN`] 个区块宽：只留中心周围这一圈，别的区块会和它们抢槽位。
-fn in_window(center: [i32; 3], key: [i32; 3]) -> bool {
-    (0..3).all(|i| (-SPAN[i] / 2..SPAN[i] / 2).contains(&(key[i] - center[i])))
+fn in_window(center: [Coord; 3], key: [Coord; 3]) -> bool {
+    (0..3).all(|i| (-SPAN[i] / 2..SPAN[i] / 2).contains(&delta(key[i], center[i])))
 }
 
 struct State {
@@ -31,28 +31,28 @@ struct State {
     table: Table,
     queue: Queue,
     /// 相机所在区块，网格窗口以它为中心。
-    center: [i32; 3],
+    center: [Coord; 3],
     /// 已经送进网格的区块。
-    resident: BTreeSet<[i32; 3]>,
+    resident: BTreeSet<[Coord; 3]>,
 }
 
 impl State {
     /// 排队等读。有方块却还没读到的区块先在网格里记一笔；全是空气的本来就看得穿，不用记。
-    fn queue(&mut self, grid: &mut GridWriter<'_>, game: &VoxelGame, key: [i32; 3]) {
+    fn queue(&mut self, grid: &mut GridWriter<'_>, game: &VoxelGame, key: [Coord; 3]) {
         if !in_window(self.center, key) {
             return;
         }
         let known = self.resident.contains(&key);
         let [x, y, z] = key;
         if self.queue.push(key, known) && !known && game.has_blocks(ChunkPos { x, y, z }) {
-            grid.expect(key.map(i64::from));
+            grid.expect(key.map(|v| v as i64));
         }
     }
 
-    fn drop_chunk(&mut self, grid: &mut GridWriter<'_>, key: [i32; 3]) {
+    fn drop_chunk(&mut self, grid: &mut GridWriter<'_>, key: [Coord; 3]) {
         let waiting = self.queue.cancel(key);
         if self.resident.remove(&key) || waiting {
-            grid.remove(key.map(i64::from));
+            grid.remove(key.map(|v| v as i64));
         }
     }
 
@@ -89,12 +89,12 @@ thread_local! {
     static STATE: RefCell<Option<State>> = const { RefCell::new(None) };
 }
 
-fn chunk_of(game: &VoxelGame) -> [i32; 3] {
+fn chunk_of(game: &VoxelGame) -> [Coord; 3] {
     game.player()
         .body
         .pos
         .to_array()
-        .map(|v| (v.floor() as i32).div_euclid(16))
+        .map(|v| (v.floor() as Coord).div_euclid(16))
 }
 
 fn start(grid: &mut GridWriter<'_>, game: &VoxelGame) -> State {
@@ -111,12 +111,16 @@ fn start(grid: &mut GridWriter<'_>, game: &VoxelGame) -> State {
     new
 }
 
-fn read(game: &VoxelGame, table: &Table, [x, y, z]: [i32; 3]) -> Option<Box<[u32; CELLS]>> {
+fn read(game: &VoxelGame, table: &Table, [x, y, z]: [Coord; 3]) -> Option<Box<[u32; CELLS]>> {
     let mut cells = Box::new([0; CELLS]);
     let loaded = game.each_cell(ChunkPos { x, y, z }, |i, block, light| {
         cells[i] = table.cell(block) | cell(0, light >> 4, light & 15);
         if table.has_arms(block) {
-            let (a, b, c) = ((i % 16) as i32, (i / 256) as i32, (i / 16 % 16) as i32);
+            let (a, b, c) = (
+                (i % 16) as Coord,
+                (i / 256) as Coord,
+                (i / 16 % 16) as Coord,
+            );
             let at = BlockPos::new(x * 16 + a, y * 16 + b, z * 16 + c);
             cells[i] |= links(game.links(at));
         }
@@ -140,16 +144,16 @@ pub fn update(gpu: &mut Renderer, game: &VoxelGame, out: &FrameOutput) {
         }
         state.recenter(&mut grid, game);
         for mesh in &out.meshes {
-            state.queue(&mut grid, game, mesh.key.map(|v| i32::try_from(v).unwrap()));
+            state.queue(&mut grid, game, mesh.key.map(|v| v as Coord));
         }
         let start = Instant::now();
         while let Some(key) = state.queue.pop() {
             if let Some(cells) = read(game, &state.table, key) {
-                grid.set(key.map(i64::from), &cells);
+                grid.set(key.map(|v| v as i64), &cells);
                 state.resident.insert(key);
             } else {
                 state.resident.remove(&key);
-                grid.remove(key.map(i64::from));
+                grid.remove(key.map(|v| v as i64));
             }
             if start.elapsed() >= PER_FRAME {
                 break;
@@ -175,7 +179,7 @@ mod tests {
         for x in -20..20 {
             for y in -8..8 {
                 for z in 20..60 {
-                    if in_window(center, [x, y, z]) {
+                    if in_window(center, mw_world::coord3([x, y, z])) {
                         inside += 1;
                         slots.insert(mw_graphics::grid::slot([x, y, z]));
                     }

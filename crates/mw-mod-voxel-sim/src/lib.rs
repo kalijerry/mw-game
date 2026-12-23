@@ -44,7 +44,7 @@ pub use leaves::{
 };
 pub use module::PhysicsModule;
 pub use stage::PhysicsStage;
-pub use state::PhysicsState;
+pub use state::{PhysicsState, MAX_LOOSE_DEFERS};
 pub use system::{PhysicsSnapshot, PhysicsSystem};
 
 /// 物理域与系统的稳定标识，同 `mw_runtime::System::name`。

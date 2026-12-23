@@ -9,7 +9,7 @@ use mw_items::{ItemId, ItemStack};
 use mw_net::{PlanAsk, TerminalView, VaultOp, MAX_MOVE_QTY, VAULT_CURSOR};
 use mw_play::{VaultFilter, VoxelGame};
 use mw_ui::{Screen, UiAction};
-use mw_world::BlockPos;
+use mw_world::{BlockPos, Coord};
 
 /// 联机终端页的状态。
 #[derive(Default)]
@@ -23,7 +23,7 @@ pub(crate) struct OnlineTerminal {
     /// 正开着的终端：位置、查询条件、最近一次内容。
     open: Option<(BlockPos, VaultFilter, TerminalView)>,
     /// 等着发给服务端的操作。
-    ops: Vec<([i32; 3], VaultOp)>,
+    ops: Vec<([Coord; 3], VaultOp)>,
     /// 等着服务端算的下单计划。
     plan: Option<PlanAsk>,
     /// 要尽快再问一次。
@@ -69,7 +69,7 @@ impl VoxelUi {
     fn store_online(
         &mut self,
         game: &VoxelGame,
-        at: [i32; 3],
+        at: [Coord; 3],
         slot: u16,
         stack: Option<ItemStack>,
         most: u32,
@@ -118,7 +118,7 @@ impl VoxelUi {
     }
 
     /// 本帧要发的操作。
-    pub(crate) fn take_vault_ops(&mut self) -> Vec<([i32; 3], VaultOp)> {
+    pub(crate) fn take_vault_ops(&mut self) -> Vec<([Coord; 3], VaultOp)> {
         std::mem::take(&mut self.online_terminal.ops)
     }
 

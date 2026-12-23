@@ -5,7 +5,7 @@ use super::tests::{rig, say};
 use crate::survival::Mode;
 use mw_play::{DamageSource, FurnaceStack, FURNACE_FUEL_SLOT};
 use mw_player::FrameInput;
-use mw_world::{BlockPos, BlockRegistry};
+use mw_world::{BlockPos, BlockRegistry, Coord};
 
 fn advance_to_ms(game: &mut mw_play::VoxelGame, target_ms: u64) {
     while game.base_snapshot().now_ms < target_ms {
@@ -30,9 +30,9 @@ fn time_set_day_at_305s_keeps_simulation_and_furnace_unchanged() {
     }
     let f = g.player().body.pos;
     let at = BlockPos::new(
-        f.x.floor() as i32 + 2,
-        f.y.floor() as i32 + 3,
-        f.z.floor() as i32,
+        f.x.floor() as Coord + 2,
+        f.y.floor() as Coord + 3,
+        f.z.floor() as Coord,
     );
     let stone = g.registry().lookup("base:stone").unwrap();
     let furnace_block = g.registry().lookup("base:furnace").unwrap();

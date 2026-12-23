@@ -41,10 +41,16 @@ pub enum Flora {
     BerryBush,
     /// 结着草籽的野生纤维草。
     FiberGrass,
+    /// 野生蜂巢，按里面的蜂种分：原野、林荫、寒地、湿地、深层。
+    HiveField,
+    HiveShade,
+    HiveFrost,
+    HiveMarsh,
+    HiveDeep,
 }
 
 impl Flora {
-    pub const ALL: [Flora; 31] = {
+    pub const ALL: [Flora; 36] = {
         use Flora::*;
         [
             GrassTuft,
@@ -78,6 +84,11 @@ impl Flora {
             Seagrass,
             BerryBush,
             FiberGrass,
+            HiveField,
+            HiveShade,
+            HiveFrost,
+            HiveMarsh,
+            HiveDeep,
         ]
     };
 
@@ -115,6 +126,11 @@ impl Flora {
             Seagrass => "sea_grass",
             BerryBush => "wild_berry_bush",
             FiberGrass => "wild_fiber_grass",
+            HiveField => "wild_hive_field",
+            HiveShade => "wild_hive_shade",
+            HiveFrost => "wild_hive_frost",
+            HiveMarsh => "wild_hive_marsh",
+            HiveDeep => "wild_hive_deep",
         }
     }
 

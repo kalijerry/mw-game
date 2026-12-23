@@ -10,7 +10,7 @@ use mw_items::{Inventory, ItemId, ItemRegistry};
 use mw_machine_ui::{totals, IN_SLOTS, OUT_SLOTS};
 use mw_play::{MachineWindow, VoxelGame};
 use mw_ui::UiAction;
-use mw_world::BlockPos;
+use mw_world::{BlockPos, Coord};
 
 /// 工厂窗口命令的种类编码，与线上命令（标签 18）一致：放入、加燃料、取走。
 pub const KIND_INSERT: u8 = 0;
@@ -29,7 +29,7 @@ pub const KIND_CHOOSE: u8 = 3;
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct MachineCmd {
     /// 机器方块坐标。
-    pub pos: [i32; 3],
+    pub pos: [Coord; 3],
     /// 操作种类。
     pub kind: u8,
     /// 物品稳定名称。

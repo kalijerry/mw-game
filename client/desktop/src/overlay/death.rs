@@ -4,6 +4,7 @@ use super::Overlay;
 use mw_chat::Kind;
 use mw_play::Death;
 use mw_ui::i18n::tr_args;
+use mw_world::Coord;
 
 impl Overlay {
     /// 玩家死了：写进聊天、显示死亡画面，并在地图上记一个死亡点。
@@ -14,9 +15,9 @@ impl Overlay {
             None => cause.to_string(),
         });
         let at = [
-            d.at.x.floor() as i32,
-            d.at.y.floor() as i32,
-            d.at.z.floor() as i32,
+            d.at.x.floor() as Coord,
+            d.at.y.floor() as Coord,
+            d.at.z.floor() as Coord,
         ];
         self.chat.say(
             Kind::System,
@@ -37,7 +38,7 @@ impl Overlay {
     }
 
     /// 把档案柜给出的矿床记到地图上；同名标记已经有了就不重复记。
-    pub fn on_archive_mark(&mut self, name: &str, at: [i32; 3]) {
+    pub fn on_archive_mark(&mut self, name: &str, at: [Coord; 3]) {
         if self.waypoints.find(name).is_some() {
             return;
         }

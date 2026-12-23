@@ -2,7 +2,7 @@
 
 use crate::bot::Bot;
 use mw_player::FrameInput;
-use mw_world::{BlockPos, BlockRegistry};
+use mw_world::{BlockPos, BlockRegistry, Coord};
 
 /// 气剩这么多毫秒就去换气。
 const LOW_AIR: u32 = 7_000;
@@ -22,9 +22,9 @@ impl Bot {
     pub(crate) fn under_water(&self) -> bool {
         let e = self.eye();
         self.wet(BlockPos::new(
-            e.x.floor() as i32,
-            e.y.floor() as i32,
-            e.z.floor() as i32,
+            e.x.floor() as Coord,
+            e.y.floor() as Coord,
+            e.z.floor() as Coord,
         ))
     }
 

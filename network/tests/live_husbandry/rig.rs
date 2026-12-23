@@ -49,6 +49,8 @@ pub fn pen_pos() -> PenPos {
 pub struct Saved {
     /// `husbandry_state` 域字节；有则像单机存档一样带着畜牧方块并摆好饲槽。
     pub domain: Option<Vec<u8>>,
+    /// 饲槽那一格改摆一个原野野蜂巢。
+    pub hive: bool,
     /// 已有的生物三个旧域。
     pub actors: Vec<(&'static str, Vec<u8>)>,
 }
@@ -57,6 +59,11 @@ pub fn make_save(dir: &Path, saved: &Saved, blocks_in_save: bool) -> Result<Regi
     let mut blocks = registry();
     if blocks_in_save {
         mw_mod_husbandry::host::register_blocks(&mut blocks).unwrap();
+    }
+    if saved.hive {
+        blocks
+            .register(BlockDef::solid("base:wild_hive_field", 1))
+            .unwrap();
     }
     let meta = WorldMeta {
         spawn: Some([0, 0, 0]),
@@ -67,6 +74,9 @@ pub fn make_save(dir: &Path, saved: &Saved, blocks_in_save: bool) -> Result<Regi
     let mut chunk = ground();
     if saved.domain.is_some() {
         // 单机存档：饲槽已经摆在泥土上方，方块表里它排在泥土之后。
+        chunk.set(LocalPos::new(2, 1, 0), BlockId(2));
+    }
+    if saved.hive {
         chunk.set(LocalPos::new(2, 1, 0), BlockId(2));
     }
     store.begin_batch();
@@ -113,7 +123,12 @@ pub async fn rig_with(saved: Saved, blocks_in_save: bool, packs: bool) -> Result
     let mut cfg = AuthorityConfig::new(&dir, grants);
     cfg.tick_ms = TICK_MS;
     if packs {
-        cfg.packs = vec![mw_mod_husbandry::MANIFEST];
+        // 蜂个体物品随工业分片登记，收蜂巢要装齐内置包。
+        cfg.packs = if saved.hive {
+            mw_packs::builtin().manifests()
+        } else {
+            vec![mw_mod_husbandry::MANIFEST]
+        };
     }
     let auth = AuthorityService::open(cfg)?;
     let server = Server::bind("127.0.0.1:0".parse()?, Mode::Auto, &id)
@@ -223,6 +238,14 @@ impl Rig {
             catalog
                 .append(FLEECE_ITEM_JSON, r#"{"recipes":[]}"#)
                 .unwrap();
+        }
+        for key in ["bee_queen", "bee_drone"] {
+            if !catalog.has_item(key) {
+                let item = format!(
+                    r#"{{"items":[{{"key":"{key}","name":"{key}","category":"material","max_stack":1,"color":0}}]}}"#
+                );
+                catalog.append(&item, r#"{"recipes":[]}"#).unwrap();
+            }
         }
         let (items, _) = catalog.build().unwrap();
         // 玩家从没连过时没有分片，件数都是零。

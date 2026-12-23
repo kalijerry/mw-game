@@ -1,10 +1,11 @@
 //! 发电机窗口：能打开，放进去的燃料倒进油箱，发电机被拆则关窗。
 
 use super::*;
+use mw_world::Coord;
 
 fn placed(g: &mut VoxelGame) -> BlockPos {
     let feet = g.player().body.pos;
-    let at = BlockPos::new(feet.x as i32 + 2, feet.y as i32, feet.z as i32);
+    let at = BlockPos::new(feet.x as Coord + 2, feet.y as Coord, feet.z as Coord);
     let gen = g.registry().lookup("base:generator").unwrap();
     g.set_block(at, gen);
     g.frame(&FrameInput::default(), 0.016);

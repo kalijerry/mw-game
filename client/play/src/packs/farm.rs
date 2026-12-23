@@ -187,6 +187,18 @@ impl GameplayPack for FarmPack {
                 refresh_cell(&mut self.host, ctx, farm_pos);
                 InteractionOutcome::Consumed
             }
+            Some(UseKind::Water) => {
+                let farm_pos = match crop_stage_of(&name) {
+                    Some(_) => pos.offset([0, -1, 0]),
+                    None => pos,
+                };
+                refresh_cell(&mut self.host, ctx, farm_pos);
+                if !self.host.water_around(farm_pos, ctx.now_ms) {
+                    return InteractionOutcome::Ignored;
+                }
+                refresh_cell(&mut self.host, ctx, farm_pos);
+                InteractionOutcome::Consumed
+            }
             Some(UseKind::FeedSapling) => handle_feed_sapling(&mut self.host, pos, ctx),
             Some(UseKind::FeedWild) => handle_feed_wild(&mut self.host, pos, ctx),
             None => grow_with_wand(&mut self.host, pos, &name, ctx),

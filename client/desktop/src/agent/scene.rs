@@ -3,7 +3,7 @@
 use crate::agent::{self, parse::MAX_FIND_RESULTS};
 use crate::gameui::GameUi;
 use mw_play::{Residency, VoxelGame};
-use mw_world::{BlockPos, BlockRegistry};
+use mw_world::{BlockPos, BlockRegistry, Coord};
 use serde_json::{json, Value};
 
 pub use crate::agent::scene_state::{append_extra_inv, append_extra_state, record_fx_events};
@@ -109,7 +109,7 @@ pub fn spawn_actor_json(game: &mut VoxelGame, online: bool, req: &Value) -> Valu
         None => None,
         Some(other) => return agent::err_json(format!("不支持的 residency：{other}")),
     };
-    let mm = pos.map(|v| (v * 1_000.0).round() as i32);
+    let mm = pos.map(|v| (v * 1_000.0).round() as Coord);
     match game.spawn_actor_kind(kind, mm, res) {
         Some(id) => json!({"ok": true, "id": id, "kind": kind, "pos": pos}),
         None => agent::err_json(format!("未知生物种类或无法生成：{kind}")),

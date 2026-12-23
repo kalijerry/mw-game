@@ -58,7 +58,7 @@ fn apply(
     // 额外维度里暂时不住村民：日志里的村庄域只认主世界。
     ensure!(st.cur_dim == DimensionId::main(), "no villagers here");
     st.ensure_player(player, ticket, now)?;
-    let feet = st.player_position(player).context("not placed yet")?;
+    let feet = st.player_feet(player).context("not placed yet")?;
     let at = if op == INVITE {
         pos_mm
     } else {
@@ -68,10 +68,13 @@ fn apply(
             .pos_mm
     };
     let dist = (0..3)
-        .map(|k| ((at[k] as f64 / 1000.0) as f32 - feet[k]).powi(2))
-        .sum::<f32>()
+        .map(|k| (at[k] as f64 / 1000.0 - feet[k]).powi(2))
+        .sum::<f64>()
         .sqrt();
-    ensure!(dist <= block_reach() + REACH_SLACK, "out of reach");
+    ensure!(
+        dist <= f64::from(block_reach() + REACH_SLACK),
+        "out of reach"
+    );
     let receipt = CommandReceipt {
         chunk: crate::coords::chunk_of_mm(at),
         revision: 0,
@@ -80,7 +83,7 @@ fn apply(
             .snapshot_of::<TerrainSnapshot>(TERRAIN_ID)
             .map_or(0, |(_, t)| t.placements),
     };
-    let snap = st.players.snap(player, st.player_position(player));
+    let snap = st.players.snap(player, st.player_feet(player));
     let core = snap.core(player.0).context("player missing")?;
     let creative = core.mode == Mode::Creative;
     let count = |key: &str| {
@@ -91,7 +94,7 @@ fn apply(
     let (mut change, mut spawned) = (None, None);
     match op {
         INVITE => {
-            let spot = at.map(|v| (v as f64 / 1000.0) as f32);
+            let spot = at.map(|v| v as f64 / 1000.0);
             ensure!(
                 super::presence::clear(st, ticket, spot, spot),
                 "spot is occupied"
@@ -151,7 +154,7 @@ fn record(
     let player = who.0;
     let mut stage = PlayerStage::default();
     if let Some((give, key, count)) = change {
-        let snap = st.players.snap(player, st.player_position(player));
+        let snap = st.players.snap(player, st.player_feet(player));
         let key = ResKey::plain(key);
         let intent = Intent {
             player: player.0,

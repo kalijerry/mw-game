@@ -28,7 +28,7 @@ mod workshop;
 mod workshop_wires;
 /// 按工场装配顺序创建物品与配方表，供同一局的宿主和界面使用。
 pub use mw_content::default_items;
-pub use workshop::Workshop;
+pub use workshop::{HasteZone, Workshop};
 
 use mw_runtime::{BuildError, Builder, Module};
 use std::collections::BTreeMap;

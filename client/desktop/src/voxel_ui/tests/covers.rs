@@ -3,11 +3,12 @@
 use super::*;
 use mw_play::sorter_api::cover::CoverTarget;
 use mw_ui::{FormChoice, FormValue};
+use mw_world::Coord;
 
 /// 玩家旁边放一个方块。
 fn place(g: &mut VoxelGame, name: &str) -> BlockPos {
     let feet = g.player().body.pos;
-    let at = BlockPos::new(feet.x as i32 + 2, feet.y as i32, feet.z as i32);
+    let at = BlockPos::new(feet.x as Coord + 2, feet.y as Coord, feet.z as Coord);
     let id = g.registry().lookup(name).unwrap();
     g.set_block(at, id);
     g.frame(&FrameInput::default(), 0.016);
@@ -244,8 +245,8 @@ fn a_readout_cover_shows_the_count_where_the_player_looks() {
         .give(mw_play::ChestStack::new(coal, 40));
     let mut vui = VoxelUi::new(&g).unwrap();
     let hit = mw_player::Hit {
-        cell: glam::IVec3::new(at.x, at.y, at.z),
-        normal: glam::IVec3::Y,
+        cell: mw_player::CellVec::new(at.x, at.y, at.z),
+        normal: mw_player::CellVec::Y,
         distance: 1.0,
     };
     let shows = |g: &mut VoxelGame| {
