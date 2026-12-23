@@ -7,10 +7,7 @@ use mw_coord::{Coord, HORIZONTAL_LIMIT, WIDE};
 fn walk(at: Coord) -> Vec<[Coord; 3]> {
     let cells = move |[x, y, z]: [Coord; 3]| {
         let wall = x - at == 3 && (-2..=2).contains(&(z - at)) && y < 8;
-        Some(Cell {
-            solid: y < 5 || wall,
-            liquid: false,
-        })
+        Some(Cell::whole(y < 5 || wall, false))
     };
     let base = at * 1_000;
     let (mut feet, mut vy) = ([base + 500, 9_000, base + 500], 0);

@@ -13,10 +13,7 @@ impl Ground for Flat {
         if p[0].abs() > 200 || p[2].abs() > 200 {
             return None;
         }
-        Some(Cell {
-            solid: p[1] < 5,
-            liquid: false,
-        })
+        Some(Cell::whole(p[1] < 5, false))
     }
     fn light(&self, _: [Coord; 3]) -> u8 {
         self.light
@@ -268,10 +265,7 @@ struct Hill;
 
 impl Ground for Hill {
     fn cell(&self, p: [Coord; 3]) -> Option<Cell> {
-        Some(Cell {
-            solid: p[1] < 20 && !(8..=10).contains(&p[1]),
-            liquid: false,
-        })
+        Some(Cell::whole(p[1] < 20 && !(8..=10).contains(&p[1]), false))
     }
     fn light(&self, _: [Coord; 3]) -> u8 {
         0

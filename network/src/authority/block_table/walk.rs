@@ -126,12 +126,12 @@ impl WalkBoxes {
 }
 
 /// 按方块编号保存移动碰撞所需的最小定义，直接交给 `mw_world::walk::walk_boxes`。
-pub(super) struct WalkDefs {
+pub(in crate::authority) struct WalkDefs {
     defs: Vec<BlockDef>,
 }
 
 impl WalkDefs {
-    pub(super) fn with_capacity(cap: usize) -> Self {
+    pub(in crate::authority) fn with_capacity(cap: usize) -> Self {
         Self {
             defs: Vec::with_capacity(cap),
         }
@@ -158,6 +158,26 @@ impl WalkDefs {
             def.body.clone_from(&known.body);
             def.hull.clone_from(&known.hull);
         }
+    }
+
+    /// 只认整机外形的表，按存档方块编号排，给只看地形快照的一方用。
+    pub(in crate::authority) fn hulls(names: &[String]) -> anyhow::Result<Self> {
+        let reference = super::reference()?;
+        let mut table = Self::with_capacity(names.len());
+        for name in names {
+            table.push(name, true, &[Aabb::FULL]);
+            table.wear(reference.lookup(name).and_then(|id| reference.def(id)));
+        }
+        Ok(table)
+    }
+
+    /// `pos` 属于有外形的整机时，这一格从格底往上挡到多高，毫米；其他方块返回 `None`。
+    pub(in crate::authority) fn hull_top(
+        &self,
+        world: &dyn BlockAccess,
+        pos: BlockPos,
+    ) -> Option<i32> {
+        mw_world::hull_top_mm(world, self, pos)
     }
 
     pub(super) fn set_override(&mut self, id: BlockId, solid: bool, keep_shape: bool) {

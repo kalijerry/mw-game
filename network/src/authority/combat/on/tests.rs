@@ -44,10 +44,8 @@ struct Dark;
 
 impl Ground for Dark {
     fn cell(&self, p: [i32; 3]) -> Option<Cell> {
-        (p[0].abs() < 24 && p[2].abs() < 24 && (0..16).contains(&p[1])).then_some(Cell {
-            solid: p[1] == 0,
-            liquid: false,
-        })
+        (p[0].abs() < 24 && p[2].abs() < 24 && (0..16).contains(&p[1]))
+            .then_some(Cell::whole(p[1] == 0, false))
     }
     fn light(&self, _: [i32; 3]) -> u8 {
         0
@@ -69,6 +67,7 @@ fn server(seed: i64) -> (CombatServer, Wildlife) {
         last_ms: 0,
         hits: VecDeque::new(),
         flags: ground::flag_table(&names()).unwrap(),
+        hulls: crate::authority::block_table::WalkDefs::hulls(&names()).unwrap(),
         weather: WeatherRegistry::new(),
         passive: Default::default(),
         sites: super::sites::SiteScan::new(&names()),
@@ -125,6 +124,7 @@ fn reference(seed: u64, ticks: u64, step_ms: u64, me: [f32; 3]) -> (CombatHost, 
 #[test]
 fn flag_table_marks_solid_and_opaque_by_name() {
     let flags = flag_table(&names()).unwrap();
+    let hulls = crate::authority::block_table::WalkDefs::hulls(&names()).unwrap();
     // 在露天的地面上盖一层顶棚（y = 12），验证遮挡与光照读数。
     let mut snap = terrain();
     for cx in -1..=1 {
@@ -140,15 +140,10 @@ fn flag_table_marks_solid_and_opaque_by_name() {
     let g = ground::ServerGround {
         terrain: &snap,
         flags: &flags,
+        hulls: &hulls,
         penalty: 0,
     };
-    assert_eq!(
-        g.cell([0, 0, 0]),
-        Some(Cell {
-            solid: true,
-            liquid: false
-        })
-    );
+    assert_eq!(g.cell([0, 0, 0]), Some(Cell::whole(true, false)));
     assert_eq!(g.cell([0, 1, 0]).map(|c| c.solid), Some(false));
     assert_eq!(g.cell([100, 1, 0]), None);
     // 顶棚在头顶：没有天光；拆掉顶棚的这一列是露天，天光 15 扣天气。
@@ -161,6 +156,7 @@ fn flag_table_marks_solid_and_opaque_by_name() {
     let g = ground::ServerGround {
         terrain: &open,
         flags: &flags,
+        hulls: &hulls,
         penalty: 6,
     };
     assert_eq!(g.light([0, 1, 0]), 9);

@@ -116,7 +116,7 @@ pub use fluid_def::{FluidClass, FluidContact, FluidInfo, FluidKindDef, FluidSpec
 pub use fluid_sim::FluidSim;
 pub use gravity::{Fall, Gravity};
 pub use greedy::GreedyMesher;
-pub use hull::{Hull, HullCell};
+pub use hull::{hull_top_mm, Hull, HullCell};
 pub use light::{
     apply_region, compute_region, estimate_open, estimate_sky, FloodLight, LightEngine, PlainLight,
     RegionLight,
