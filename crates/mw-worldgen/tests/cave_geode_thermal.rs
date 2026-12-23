@@ -198,15 +198,24 @@ fn a9_thermal_has_hollow_vents_sinter_water_and_basalt_zone() {
     let p = gen.ctx().palette;
     assert!(tc.vents.len() >= 3);
     for v in &tc.vents {
-        let vx = cx + (v.pos.0 * tc.dir.0 + v.pos.1 * -tc.dir.1) / 1000;
-        let vz = cz + (v.pos.0 * tc.dir.1 + v.pos.1 * tc.dir.0) / 1000;
-        for dy in 1..v.height - 1 {
-            assert_eq!(
-                get_block(&map, (vx, fy + dy, vz)),
-                Some(p.air),
-                "vent bore blocked"
-            );
+        let mut bore_ok = false;
+        for z in lo.2..=hi.2 {
+            for x in lo.0..=hi.0 {
+                if tc.project(x, z) == v.pos {
+                    for dy in 1..v.height - 1 {
+                        assert_eq!(
+                            get_block(&map, (x, fy + dy, z)),
+                            Some(p.air),
+                            "vent bore blocked"
+                        );
+                    }
+                    let core = get_block(&map, (x, fy - 1, z));
+                    assert_eq!(core, Some(if v.core.1 { p.lava.source } else { p.air }));
+                    bore_ok = true;
+                }
+            }
         }
+        assert!(bore_ok, "vent center not projected");
     }
     let mut sinter_water = 0usize;
     let mut basalt_zone = 0usize;
@@ -217,6 +226,10 @@ fn a9_thermal_has_hollow_vents_sinter_water_and_basalt_zone() {
                 for y in oy..oy + SIZE {
                     let b = slab.get(x, y, z);
                     if b == Some(p.water) {
+                        assert_eq!(get_block(&map, (x, y - 1, z)), Some(p.decor.limestone));
+                        for (dx, dz) in [(1, 0), (-1, 0), (0, 1), (0, -1)] {
+                            assert_ne!(get_block(&map, (x + dx, y, z + dz)), Some(p.air));
+                        }
                         sinter_water += 1;
                     } else if b == Some(p.lava.basalt) {
                         basalt_zone += 1;

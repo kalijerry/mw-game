@@ -100,8 +100,8 @@ pub fn thermal_for_node(seed: i64, node: &CaveNode) -> Option<ThermalCorridor> {
     let len = 44 + below(hg.rotate_left(8), 37) as i64;
     let hw = (10 + below(hg.rotate_left(16), 9) as i64) / 2;
     let height = 12 + below(hg.rotate_left(24), 9) as i64;
-    let count = 3 + below(hp, 4) as usize;
-    let span = len - 12;
+    let span = len - 8;
+    let count = (3 + below(hp, 4) as usize).min((span / 17 + 1) as usize);
     let h_span = (14_i64.min(height - 2) - 5).max(1) as u64;
     let vents = (0..count)
         .map(|i| {
@@ -155,8 +155,8 @@ fn vent_cell(
         let f = if v.core.1 { CaveMask::FLAG_LAVA } else { 0 };
         return Some((b, CaveKind::A9Geothermal, f));
     }
-    let (r1, r3, r4) = (v.r_base + 1, v.r_base + 3, v.r_base + 4);
-    if d2 >= r1 * r1 && d2 <= r3 * r3 {
+    let (r, r2, r4) = (v.r_base, v.r_base + 2, v.r_base + 4);
+    if d2 > r * r && d2 <= r2 * r2 {
         if dy == 0 {
             return Some((p.water, CaveKind::A9Geothermal, CaveMask::FLAG_FLOODED));
         }
@@ -164,7 +164,7 @@ fn vent_cell(
             return Some((trav, CaveKind::Solid, CaveMask::FLAG_LINED));
         }
     }
-    ((0..v.rim_h).contains(&dy) && d2 >= r4 * r4 && d2 <= r4 * r4 + 3).then_some((
+    ((0..v.rim_h).contains(&dy) && d2 > r2 * r2 && d2 <= r4 * r4).then_some((
         trav,
         CaveKind::Solid,
         0,
@@ -195,7 +195,38 @@ fn apply_corridor(
                     continue;
                 }
                 let ly = (y - oy) as usize;
-                if !(s.abs() <= len / 2 && tc.in_arch(perp, y, 0)) {
+                let inside = s.abs() <= len / 2 && tc.in_arch(perp, y, 0);
+                let under =
+                    s.abs() <= len / 2 && tc.in_arch(perp, fy, 0) && (fy - 2..fy).contains(&y);
+                let locked = mask.flags(lx, ly, lz)
+                    & (CaveMask::FLAG_FLOODED | CaveMask::FLAG_LINED | CaveMask::FLAG_PROTECT)
+                    != 0;
+                if inside || under {
+                    let hit = tc
+                        .vents
+                        .iter()
+                        .find_map(|v| vent_cell(v, (s, perp, y - fy), (p, sinter, trav)));
+                    if let Some((b, k, f)) = hit {
+                        if locked {
+                            continue;
+                        }
+                        chunk.set(x, y, z, b);
+                        if k == CaveKind::Solid {
+                            mask.set_kind(lx, ly, lz, k);
+                        } else {
+                            mask.set_kind_if_higher(lx, ly, lz, k);
+                        }
+                        mask.add_flags(lx, ly, lz, f);
+                    } else if inside && !locked {
+                        mask.set_kind_if_higher(lx, ly, lz, CaveKind::A9Geothermal);
+                        let ok = chunk
+                            .get(x, y, z)
+                            .is_some_and(|b| b == p.air || p.is_rock(b));
+                        if mask.kind(lx, ly, lz) == CaveKind::A9Geothermal && ok {
+                            chunk.set(x, y, z, p.air);
+                        }
+                    }
+                } else {
                     let t2 = s.abs() <= len / 2 + 2 && tc.in_arch(perp, y, 2);
                     let t4 = s.abs() <= len / 2 + 4 && tc.in_arch(perp, y, 4);
                     if t4 && !t2 && chunk.get(x, y, z).is_some_and(|b| p.is_rock(b)) {
@@ -206,34 +237,6 @@ fn apply_corridor(
                             p.decor.deep_stone
                         };
                         chunk.set(x, y, z, rock);
-                    }
-                    continue;
-                }
-                let hit = tc
-                    .vents
-                    .iter()
-                    .find_map(|v| vent_cell(v, (s, perp, y - fy), (p, sinter, trav)));
-                let locked = mask.flags(lx, ly, lz)
-                    & (CaveMask::FLAG_FLOODED | CaveMask::FLAG_LINED | CaveMask::FLAG_PROTECT)
-                    != 0;
-                if let Some((b, k, f)) = hit {
-                    if locked {
-                        continue;
-                    }
-                    chunk.set(x, y, z, b);
-                    if k == CaveKind::Solid {
-                        mask.set_kind(lx, ly, lz, k);
-                    } else {
-                        mask.set_kind_if_higher(lx, ly, lz, k);
-                    }
-                    mask.add_flags(lx, ly, lz, f);
-                } else if !locked {
-                    mask.set_kind_if_higher(lx, ly, lz, CaveKind::A9Geothermal);
-                    let ok = chunk
-                        .get(x, y, z)
-                        .is_some_and(|b| b == p.air || p.is_rock(b));
-                    if mask.kind(lx, ly, lz) == CaveKind::A9Geothermal && ok {
-                        chunk.set(x, y, z, p.air);
                     }
                 }
             }
