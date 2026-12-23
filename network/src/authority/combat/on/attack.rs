@@ -153,8 +153,7 @@ pub(in crate::authority) fn run(
         &mob,
         held.as_deref(),
         attacker_pos_mm,
-        false,
-        bonus,
+        mw_mod_combat::host::Swing::new(false, bonus),
     );
     let kills = draft.view().kills;
     // 骨头放不下就丢，不让满包的玩家打不死怪。创造模式与单机一样照掉。

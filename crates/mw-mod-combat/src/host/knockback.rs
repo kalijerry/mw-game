@@ -29,6 +29,25 @@ pub(super) struct KnockbackState {
     pub player_attack_at: BTreeMap<u64, u64>,
 }
 
+/// 一次挥击的附带条件。
+#[derive(Clone, Copy, Debug, Default)]
+pub struct Swing {
+    /// 是否在疾跑（击退更远）。
+    pub sprinting: bool,
+    /// 伤害加成百分比（菜肴增益），向上取整。
+    pub bonus_percent: u32,
+}
+
+impl Swing {
+    /// 按疾跑状态和加成百分比组一次挥击。
+    pub fn new(sprinting: bool, bonus_percent: u32) -> Self {
+        Self {
+            sprinting,
+            bonus_percent,
+        }
+    }
+}
+
 impl KnockbackState {
     pub(super) fn prune_gone(&mut self, live: &BTreeSet<u64>) {
         self.invuln_until.retain(|id, _| live.contains(id));
@@ -86,7 +105,11 @@ impl CombatHost {
         attacker_pos_mm: [i32; 3],
         sprinting: bool,
     ) -> (Strike, Option<ActorPose>) {
-        self.melee_strike_boosted(now_ms, id, pose, held, attacker_pos_mm, sprinting, 0)
+        let swing = Swing {
+            sprinting,
+            bonus_percent: 0,
+        };
+        self.melee_strike_boosted(now_ms, id, pose, held, attacker_pos_mm, swing)
     }
 
     /// 返回 `(打击结果, 击退后位姿)`；无敌中返回 `(Strike::Immune, None)`，不扣血不击退。
@@ -97,13 +120,15 @@ impl CombatHost {
         pose: &ActorPose,
         held: Option<&str>,
         attacker_pos_mm: [i32; 3],
-        sprinting: bool,
-        bonus_percent: u32,
+        swing: Swing,
     ) -> (Strike, Option<ActorPose>) {
+        let Swing {
+            sprinting,
+            bonus_percent,
+        } = swing;
         if self.is_invulnerable(now_ms, id) {
             return (Strike::Immune, None);
         }
-        // 有加成时向上取整，拳头这种 1 点伤害也能看出差别。
         let damage = (weapon_damage(held) * (100 + bonus_percent)).div_ceil(100);
         let strike = self.hurt(now_ms, id, pose, damage);
         match strike {
