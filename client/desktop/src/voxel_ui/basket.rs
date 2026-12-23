@@ -165,8 +165,8 @@ impl VoxelUi {
             let _ = ui.take_slot_ops();
             return Some(full);
         }
-        commit_basket_or_rollback(ui, adapter, slot, basket_stack, pre);
-        if self.local.online && had_cursor && !ui.machine_open() {
+        let committed = commit_basket_or_rollback(ui, adapter, slot, basket_stack, pre);
+        if committed && self.local.online && had_cursor && !ui.machine_open() {
             // 联机按 Esc 关窗时界面本地已把光标物品放回背包，同步发 GridClear 让服务端也收回。
             self.local.refill.push(Action::Inv(InvOp {
                 kind: 7,

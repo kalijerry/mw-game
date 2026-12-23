@@ -138,12 +138,8 @@ fn basket_finish_error_rolls_back_player_inventory_without_losing_items() {
     });
     let pre = vui.ui.player().clone();
     // 模拟 ui.run_with 已把光标里的超大种子移出到 adapter。
-    let adapter = crate::voxel_ui::basket::test_adapter_with_slot(
-        vui.ui.items(),
-        basket_stack,
-        0,
-        huge_seed,
-    );
+    let adapter =
+        crate::voxel_ui::basket::test_adapter_with_slot(vui.ui.items(), basket_stack, 0, huge_seed);
     vui.ui.with_survival(|s| {
         s.inv.cursor.0 = None;
     });
