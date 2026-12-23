@@ -37,6 +37,7 @@ APPS = {
         "mw-command",
         "mw-console-gateway",
         "mw-crashdump",
+        "mw-stack",
         "mw-crew",
         "mw-graphics",
         "mw-horizon",
@@ -169,6 +170,7 @@ APPS = {
         "mw-worldgen",
     }),
     "mw-uipaint": ("client/uipaint", {"egui", "mw-items", "mw-keymap", "mw-ui", "png"}),
+    "mw-symbolize": ("apps/mw-symbolize", {"mw-symbols"}),
     "mw-wiki": ("apps/mw-wiki", {"mw-items", "mw-packs", "mw-runtime", "mw-sandbox", "serde_json"}),
 }
 PACKAGES = CRATES | WIRING | APPS
