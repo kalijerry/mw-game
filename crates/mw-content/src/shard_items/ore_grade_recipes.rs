@@ -1,17 +1,18 @@
-//! 核心多金属（铁/铜/锡/锌/铅/银/铝土/铬/铀）洗选、尾砂分离与分级 `ore_chunk_*` 衔接配方。
+//! 核心多金属（铁/铜/锡/锌/铅/银/铝土/铬/铀）洗选、尾砂分离、精粉熔炼与分级 `ore_chunk_*` 桥接配方。
 //!
 //! 遵循决策 0014 D3 与爆破不增产护栏：
 //! - 铁/铜既有洗选与熔炼基准保留在 [`super::ore_recipes`]，本模块不改动任何铁/铜既有配方数值；
-//! - 本模块补齐锡/锌/铅/银/铝土/铬/铀的洗选（3 → 2 精粉 + 1 尾砂）与铜及上述七金属的尾砂分离（4 → 1）；
-//! - 导出四级品位 `Q10` 倍率、330 微份基准与九种核心金属到 `mw-mod-plant` 终端的全链路映射表，
-//!   避免死端资源并保持质量守恒（不新增 `furnace_t2` 捷径绕过 T4 铝厂/化工流程）。
+//! - 本模块补齐 `ore_chunk_iron`/`ore_chunk_copper` 洗选衔接，以及锡/锌/铅/银/铬/铀的
+//!   洗选（3 → 2 精粉 + 1 尾砂）、尾砂分离（4 → 1，含铜）与精粉熔炼（3 → 2 锭 + 1 炉渣）；
+//! - 铝土矿（`ore_bauxite`）严格直供 T4 铝厂房 `alum_digester_t4`，不新增 `furnace_t2` 捷径或死端精粉；
+//! - 导出四级品位 `Q10` 倍率、330 微份基准与九种核心金属全链路映射表，保证配方图连通无死端。
 
 use serde_json::{json, Value};
 
 use super::balance::{energy_for, station_balance, PROVISIONAL_PREFIX};
 use super::ore_recipes::{
-    SEPARATOR_STATION, SEP_INPUT, SEP_MAIN, SEP_MS, WASHER_STATION, WASH_INPUT, WASH_MAIN, WASH_MS,
-    WASH_SIDE,
+    FURNACE_STATION, SEPARATOR_STATION, SEP_INPUT, SEP_MAIN, SEP_MS, SMELT_INPUT, SMELT_MAIN,
+    SMELT_MS, SMELT_SIDE, WASHER_STATION, WASH_INPUT, WASH_MAIN, WASH_MS, WASH_SIDE,
 };
 
 /// 单块常规矿石标准当量（微份）：与 `mw-worldgen::vein_grade` 及 `world-excavation-rig` 对齐。
@@ -27,7 +28,6 @@ pub const GRADE_MULTIPLIERS_Q10: [(&str, u32, u32); 4] = [
     ("rich", 1792, 578),
 ];
 
-/// 单条核心金属加工桥接配方描述。
 struct BridgeRecipe {
     tail: &'static str,
     station: &'static str,
@@ -44,10 +44,10 @@ pub struct CoreMetalPath {
     pub metal: &'static str,
     /// 采掘矿块/矿石块（原矿或 `rig_*` 输出）。
     pub mined_item: &'static str,
-    /// 洗选精粉产出键名。
-    pub powder_item: &'static str,
+    /// 洗选精粉产出键名（直入大型厂房的铝土矿为 `None`）。
+    pub powder_item: Option<&'static str>,
     /// 尾砂副产键名。
-    pub tailings_item: &'static str,
+    pub tailings_item: Option<&'static str>,
     /// 冶炼或下游工业终端键名。
     pub terminal: &'static str,
 }
@@ -57,64 +57,64 @@ pub const CORE_METAL_PATHS: &[CoreMetalPath] = &[
     CoreMetalPath {
         metal: "iron",
         mined_item: "ore_chunk_iron",
-        powder_item: "iron_dust",
-        tailings_item: "tailings",
+        powder_item: Some("iron_dust"),
+        tailings_item: Some("tailings"),
         terminal: "works_blast_furnace",
     },
     CoreMetalPath {
         metal: "copper",
         mined_item: "ore_chunk_copper",
-        powder_item: "copper_dust",
-        tailings_item: "tailings",
+        powder_item: Some("copper_dust"),
+        tailings_item: Some("tailings"),
         terminal: "copper_charge",
     },
     CoreMetalPath {
         metal: "tin",
         mined_item: "ore_chunk_tin",
-        powder_item: "powder_tin",
-        tailings_item: "tailings",
+        powder_item: Some("powder_tin"),
+        tailings_item: Some("tailings"),
         terminal: "ingot_tin",
     },
     CoreMetalPath {
         metal: "zinc",
         mined_item: "ore_chunk_zinc",
-        powder_item: "powder_zinc",
-        tailings_item: "tailings",
+        powder_item: Some("powder_zinc"),
+        tailings_item: Some("tailings"),
         terminal: "ingot_zinc",
     },
     CoreMetalPath {
         metal: "lead",
         mined_item: "ore_chunk_lead",
-        powder_item: "powder_lead",
-        tailings_item: "tailings",
+        powder_item: Some("powder_lead"),
+        tailings_item: Some("tailings"),
         terminal: "ingot_lead",
     },
     CoreMetalPath {
         metal: "silver",
         mined_item: "ore_chunk_silver",
-        powder_item: "powder_silver",
-        tailings_item: "tailings",
+        powder_item: Some("powder_silver"),
+        tailings_item: Some("tailings"),
         terminal: "ingot_silver",
     },
     CoreMetalPath {
         metal: "bauxite",
         mined_item: "ore_bauxite",
-        powder_item: "powder_aluminum",
-        tailings_item: "tailings",
+        powder_item: None,
+        tailings_item: None,
         terminal: "alum_digester_t4",
     },
     CoreMetalPath {
         metal: "chromium",
         mined_item: "ore_chromium",
-        powder_item: "powder_chromium",
-        tailings_item: "tailings",
+        powder_item: Some("powder_chromium"),
+        tailings_item: Some("tailings"),
         terminal: "ingot_chromium",
     },
     CoreMetalPath {
         metal: "uranium",
         mined_item: "ore_uranium",
-        powder_item: "powder_uranium",
-        tailings_item: "tailings",
+        powder_item: Some("powder_uranium"),
+        tailings_item: Some("tailings"),
         terminal: "ingot_uranium",
     },
 ];
@@ -141,30 +141,46 @@ const fn sep(tail: &'static str, main: &'static str) -> BridgeRecipe {
     }
 }
 
+const fn smelt_powder(tail: &'static str, input: &'static str, main: &'static str) -> BridgeRecipe {
+    BridgeRecipe {
+        tail,
+        station: FURNACE_STATION,
+        input: (input, SMELT_INPUT),
+        main: (main, SMELT_MAIN),
+        side: Some(("slag", SMELT_SIDE)),
+        time_ms: SMELT_MS,
+    }
+}
+
 const RECIPES: &[BridgeRecipe] = &[
-    // 铜尾砂补收（铜洗选已在 ore_recipes.rs）。
+    // 铁/铜 `rig_*` 矿石块洗选衔接（不改动 `ore_recipes.rs` 既有铁/铜基准）+ 铜尾砂补收。
+    wash("wash_chunk_iron", "ore_chunk_iron", "iron_dust"),
+    wash("wash_chunk_copper", "ore_chunk_copper", "copper_dust"),
     sep("sep_copper", "copper_dust"),
-    // 锡：矿石块洗选 + 尾砂分离。
+    // 锡：洗选 → 尾砂补收 → 精粉熔炼。
     wash("wash_tin", "ore_chunk_tin", "powder_tin"),
     sep("sep_tin", "powder_tin"),
-    // 锌：矿石块洗选 + 尾砂分离。
+    smelt_powder("smelt_powder_tin", "powder_tin", "ingot_tin"),
+    // 锌：洗选 → 尾砂补收 → 精粉熔炼。
     wash("wash_zinc", "ore_chunk_zinc", "powder_zinc"),
     sep("sep_zinc", "powder_zinc"),
-    // 铅：矿石块洗选 + 尾砂分离。
+    smelt_powder("smelt_powder_zinc", "powder_zinc", "ingot_zinc"),
+    // 铅：洗选 → 尾砂补收 → 精粉熔炼。
     wash("wash_lead", "ore_chunk_lead", "powder_lead"),
     sep("sep_lead", "powder_lead"),
-    // 银：矿石块洗选 + 尾砂分离。
+    smelt_powder("smelt_powder_lead", "powder_lead", "ingot_lead"),
+    // 银：洗选 → 尾砂补收 → 精粉熔炼。
     wash("wash_silver", "ore_chunk_silver", "powder_silver"),
     sep("sep_silver", "powder_silver"),
-    // 铝土矿：洗选 + 尾砂分离（主工业终端仍为 alum_digester_t4）。
-    wash("wash_bauxite", "ore_bauxite", "powder_aluminum"),
-    sep("sep_bauxite", "powder_aluminum"),
-    // 铬：原矿洗选 + 尾砂分离。
+    smelt_powder("smelt_powder_silver", "powder_silver", "ingot_silver"),
+    // 铬：洗选 → 尾砂补收 → 精粉熔炼。
     wash("wash_chromium", "ore_chromium", "powder_chromium"),
     sep("sep_chromium", "powder_chromium"),
-    // 铀：原矿洗选 + 尾砂分离。
+    smelt_powder("smelt_powder_chromium", "powder_chromium", "ingot_chromium"),
+    // 铀：洗选 → 尾砂补收 → 精粉熔炼。
     wash("wash_uranium", "ore_uranium", "powder_uranium"),
     sep("sep_uranium", "powder_uranium"),
+    smelt_powder("smelt_powder_uranium", "powder_uranium", "ingot_uranium"),
 ];
 
 fn recipe_id(r: &BridgeRecipe) -> String {
@@ -178,7 +194,7 @@ fn usable(r: &BridgeRecipe, exists: &impl Fn(&str) -> bool) -> bool {
         .all(exists)
 }
 
-/// 可接入的多金属洗选与尾砂分离桥接配方（单一主产出，质量守恒）。
+/// 可接入的多金属洗选、尾砂分离与精粉熔炼桥接配方（单一主产出，质量守恒）。
 pub fn ore_grade_recipes(exists: &impl Fn(&str) -> bool) -> Vec<Value> {
     RECIPES
         .iter()
@@ -197,7 +213,7 @@ pub fn ore_grade_recipes(exists: &impl Fn(&str) -> bool) -> Vec<Value> {
         .collect()
 }
 
-/// 多金属洗选配方的第二产出（尾砂）：`(配方编号, 物品键, 数量)`。
+/// 多金属洗选与精粉熔炼配方的第二产出（尾砂/炉渣）：`(配方编号, 物品键, 数量)`。
 pub fn ore_grade_byproducts() -> Vec<(String, String, u32)> {
     RECIPES
         .iter()
@@ -218,10 +234,10 @@ mod tests {
         assert_eq!(CORE_METAL_PATHS.len(), 9);
         for r in RECIPES {
             let out_sum = r.main.1 + r.side.map_or(0, |s| s.1);
-            if r.station == WASHER_STATION {
-                assert_eq!(r.input.1, out_sum, "洗选质量守恒 {}", r.tail);
-            } else {
+            if r.station == SEPARATOR_STATION {
                 assert!(out_sum <= r.input.1, "分离不凭空增产 {}", r.tail);
+            } else {
+                assert_eq!(r.input.1, out_sum, "洗选/熔炼质量守恒 {}", r.tail);
             }
         }
     }

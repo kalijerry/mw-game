@@ -32,27 +32,29 @@
 
 ## 四、九种核心金属洗选与工业终端映射
 
-`ore_recipes.rs` 保留铁、铜既有洗选与熔炼基准不变；`ore_grade_recipes.rs` 补齐其余七种金属洗选（3 进 → 2 精粉 + 1 尾砂，3000 ms）与铜及七金属尾砂分离（4 尾砂 → 1 精粉，5000 ms）：
+`ore_recipes.rs` 保留铁、铜既有洗选与熔炼基准不变；`ore_grade_recipes.rs` 补齐 `ore_chunk_iron`/`ore_chunk_copper` 洗选衔接，以及锡/锌/铅/银/铬/铀的洗选（3 进 → 2 精粉 + 1 尾砂，3000 ms）、尾砂分离（4 尾砂 → 1 精粉，5000 ms，含铜）与精粉熔炼（3 精粉 → 2 锭 + 1 炉渣，4000 ms，`furnace_t2`）。铝土矿严格直供 T4 铝厂房 `alum_digester_t4`，不设 `furnace_t2` 捷径或死端精粉：
 
-| 金属 | 采掘输入 | 洗选精粉 | 尾砂回收 | 下游熔炼 / 厂房终端 |
+| 金属 | 采掘输入 | 洗选精粉 | 尾砂回收 | 精粉熔炼 / 下游终端 |
 | --- | --- | --- | --- | --- |
-| 铁 | `iron_ore` / `ore_chunk_iron` | `iron_dust` | `tailings → iron_dust` | `works_skip_hoist` → `works_blast_furnace` |
-| 铜 | `copper_ore` / `ore_chunk_copper` | `copper_dust` | `tailings → copper_dust` | `copper_flash_shaft_t4` → `copper_charge` |
-| 锡 | `ore_chunk_tin` | `powder_tin` | `tailings → powder_tin` | `furnace` → `ingot_tin` |
-| 锌 | `ore_chunk_zinc` | `powder_zinc` | `tailings → powder_zinc` | `furnace` → `ingot_zinc` |
-| 铅 | `ore_chunk_lead` | `powder_lead` | `tailings → powder_lead` | `furnace_t2` / `separator_t3` → `ingot_lead` |
-| 银 | `ore_chunk_silver` | `powder_silver` | `tailings → powder_silver` | `separator_t3` → `ingot_silver` |
-| 铝土 | `ore_bauxite` | `powder_aluminum` | `tailings → powder_aluminum` | `alum_digester_t4`（铝厂房 T4） |
-| 铬 | `ore_chromium` | `powder_chromium` | `tailings → powder_chromium` | `separator_t3` → `ingot_chromium` |
-| 铀 | `ore_uranium` | `powder_uranium` | `tailings → powder_uranium` | `fuel_recipes` / 核燃料链 → `ingot_uranium` |
+| 铁 | `iron_ore` / `ore_chunk_iron` | `iron_dust` | `tailings → iron_dust` | `smelt_iron_dust` → `iron_ingot`；原矿直供 `works_skip_hoist` |
+| 铜 | `copper_ore` / `ore_chunk_copper` | `copper_dust` | `tailings → copper_dust` | `smelt_copper_dust` → `copper_ingot`；原矿直供 `copper_flash_shaft_t4` |
+| 锡 | `ore_chunk_tin` | `powder_tin` | `tailings → powder_tin` | `furnace_t2`（`3 → 2 + 1 slag`）→ `ingot_tin` |
+| 锌 | `ore_chunk_zinc` | `powder_zinc` | `tailings → powder_zinc` | `furnace_t2`（`3 → 2 + 1 slag`）→ `ingot_zinc` |
+| 铅 | `ore_chunk_lead` | `powder_lead` | `tailings → powder_lead` | `furnace_t2`（`3 → 2 + 1 slag`）→ `ingot_lead` |
+| 银 | `ore_chunk_silver` | `powder_silver` | `tailings → powder_silver` | `furnace_t2`（`3 → 2 + 1 slag`）→ `ingot_silver` |
+| 铝土 | `ore_bauxite` | （直供厂房） | （不经过洗选） | `alum_digester_t4`（铝厂房 T4，需 `lye` 与 `water`） |
+| 铬 | `ore_chromium` | `powder_chromium` | `tailings → powder_chromium` | `furnace_t2`（`3 → 2 + 1 slag`）→ `ingot_chromium` |
+| 铀 | `ore_uranium` | `powder_uranium` | `tailings → powder_uranium` | `furnace_t2`（`3 → 2 + 1 slag`）→ `ingot_uranium` |
 
 ## 五、`mw-mod-plant` 批量供料端口对照（单批）
 
 实际厂房工序定义以 `crates/mw-factory-host/src/plants/{steel,copper,alum,cement}.rs` 为准（数值均为暂定）：
 
-| 厂房 | 入口设备 / 端口 | 单批原料进料 | 单批耗时 | 产出 / 中间料 | 上游矿脉来源 |
+| 厂房 | 入口设备 / 工序 | 单批进料 | 单批耗时 | 产出 / 中间料 | 上游矿脉来源 |
 | --- | --- | --- | ---: | --- | --- |
-| 钢铁厂 | `works_skip_hoist` → `works_blast_furnace` | `iron_ore × 48` + `coke × 12`（焦炉 `coal × 16 → coke × 13`） | `12 s`（炉体） | `raw_iron 5,760`、`slag 14` | 钢铁河谷层状铁矿 + 煤层 |
+| 钢铁厂（上料） | `works_skip_hoist` | `iron_ore × 48` + `coke × 12`（焦炉 `coal × 16 → coke × 13`） | `12 s` | `furnace_burden × 12` | 钢铁河谷层状铁矿 + 煤层 |
+| 钢铁厂（高炉） | `works_blast_furnace` | `furnace_burden × 12` + `hot_blast 4,800` | `12 s` | `raw_iron 5,760` + `top_gas 1,300` | 接 `works_skip_hoist` |
+| 钢铁厂（出铁） | `works_casting_house` | `raw_iron 5,760` | `12 s` | `molten_iron 5,760` + `slag 14` | 接 `works_blast_furnace` |
 | 铜冶炼厂 | `copper_flash_shaft_t4` → `copper_charge` | `copper_ore × 8` + `sand × 2` + `oxygen 400` | `8 s` | `copper_charge × 8` → `copper_matte × 12` + `slag × 4` | 铜-硫-酸工业带斑岩铜矿 |
 | 铝厂 | `alum_digester_t4` | `ore_bauxite × 8` + `lye × 1` + `water 400` | `4 s` | `alum_liquor × 8`（下游 `alumina × 4`） | 层状/冲积铝土矿 + 灰岩（`lye`）+ 水 |
 | 水泥厂 | `cement_crusher_t3` → `cement_raw_mill_t3` | `limestone × 6` + `clay × 2`（回转窑另需 `coal × 2`） | `4 s` / `8 s` | `cement_feed × 8` → `raw_meal × 8` | 钢铁河谷灰岩盖层 + 黏土 + 煤层 |
