@@ -74,6 +74,8 @@ fn shears_harvest_whole_plants_and_support_removal_cannot_bypass_shears() {
         aim_block(b, [1, 0, 0]);
         b.dig([1, 0, 0]).unwrap();
         b.beats_until(key, 100, |b| total(b, key) >= 1).unwrap();
+        // 拾取时掉落消失和背包更新不在同一拍到，等进了包再数。
+        b.beats_until("进包", 100, |b| b.count(key) >= 1).unwrap();
         b.beats(20).unwrap();
         assert_eq!(total(b, key), 1, "{key}");
         assert_eq!(total(b, "fiber"), 0, "{key}");

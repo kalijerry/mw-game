@@ -31,4 +31,6 @@ pub(super) const INTERFACE: &[Cell] = &[
     MINI[4],
     MINI[5],
     MINI[6],
+    MINI[7],
+    MINI[8],
 ];

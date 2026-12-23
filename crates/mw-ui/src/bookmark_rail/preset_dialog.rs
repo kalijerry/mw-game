@@ -78,13 +78,6 @@ impl PresetDialog {
         std::mem::take(&mut self.sounds)
     }
 
-    pub fn exported_json(&self) -> Option<&str> {
-        match &self.mode {
-            DialogMode::Export { json, .. } => Some(json.as_str()),
-            DialogMode::Import { .. } => None,
-        }
-    }
-
     pub fn import_preview(&self) -> Option<&Result<PresetImportReport, PresetError>> {
         match &self.mode {
             DialogMode::Import { preview, .. } => preview.as_ref(),

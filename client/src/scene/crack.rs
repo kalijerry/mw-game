@@ -3,7 +3,7 @@
 //! deterministic per-`(cell, face)` UV orientation so cracks never flicker.
 
 use super::outline::{LocalBox, FULL};
-use glam::{Mat4, Quat};
+use glam::Mat4;
 use mw_player::crack_stage;
 use mw_world::Coord;
 
@@ -55,13 +55,6 @@ impl CrackOverlay {
                 .transform_point3(glam::DVec3::from_array(p))
                 .to_array()
         });
-    }
-
-    /// 用平移偏移和旋转四元数变换所有顶点位置（先旋转再平移）。
-    pub fn transform_rt(&mut self, rotation: Quat, offset: [f64; 3]) {
-        let rotation = rotation.as_dquat();
-        let shift = glam::DVec3::from_array(offset);
-        self.transform_with(|p| (rotation * glam::DVec3::from_array(p) + shift).to_array());
     }
 }
 

@@ -81,12 +81,6 @@ pub fn parse_log_filter(spec: Option<&str>) -> LogFilter {
         .unwrap_or_else(|| LogFilter::new(Level::Info))
 }
 
-/// 从指定环境变量读取并解析日志过滤表达式；未设置或非法时回退到 `info`。
-pub fn log_filter_from_env(var: &str) -> LogFilter {
-    let raw = std::env::var(var).ok();
-    parse_log_filter(raw.as_deref())
-}
-
 /// 崩溃时由宿主提供的内存转储回调：入参为与报告相同的时间戳，成功时返回转储文件路径。
 ///
 /// 回调自行决定是否开启、写到哪里；`mw-telemetry` 不依赖任何转储实现。
