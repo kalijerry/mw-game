@@ -5,6 +5,13 @@
 //! 命令在 `exec_fleet`。
 mod cargo;
 mod current;
+mod fall;
+#[cfg(test)]
+mod fall_freeze_tests;
+mod fall_handoff;
+mod fall_step;
+#[cfg(test)]
+mod fall_tests;
 mod forge;
 #[cfg(test)]
 mod forge_tests;
@@ -90,6 +97,8 @@ pub(super) struct Decks {
     blocks: Option<Arc<PhysicsBlocks>>,
     /// 本维度来自统一重力表的外层均匀重力；未显式设置时回退主世界默认重力。
     dim_gravity: Option<mw_physics::UniformGravity>,
+    /// 本维度全部附着空间的权威重力方块模拟状态。
+    pub(in crate::authority) fall: fall::DeckFall,
 }
 
 /// 某一刻的一个附着空间。
@@ -125,6 +134,7 @@ impl Decks {
         if let Some(yard) = self.yard.as_mut() {
             yard.fleet.set_gravity_field(field);
         }
+        self.fall.wake_all(&self.spaces);
     }
 
     /// 方块变化的修订。
