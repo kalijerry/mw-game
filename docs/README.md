@@ -38,7 +38,7 @@
 | [design/magic/](design/magic/) | 魔法 |
 | [design/endgame/](design/endgame/) | 终局 |
 | [design/tools/](design/tools/) | 工具、装备与建造 |
-| [design/art/](design/art/) | 美术与资源包 |
+| [design/art/](design/art/) | 美术、资源包与[「暮锻曜仪」界面设计系统](design/art/ui-design-system.md) |
 | [design/web/](design/web/) | 网页控制台与离线结算 |
 | [design/content/](design/content/) | 跨类别的内容框架 |
 | [design/principles.md](design/principles.md) | 设计原则 |
@@ -51,7 +51,7 @@
 - [十万格物品管网的空闲成本与内存](reports/pipe-nets-1462.md)
 - [十万台机器与一百个电源跨区块拆放电缆](reports/cable-blocks-1049.md)
 
-- 决策：[0001 模拟](decisions/0001-simulation.md) · [0002 运行时](decisions/0002-runtime.md) · [0003 原生客户端](decisions/0003-native-client.md) · [0004 成长](decisions/0004-progression.md) · [0005 底座试玩与操作](decisions/0005-sandbox.md) · [0006 运行内核](decisions/0006-foundation.md) · [0007 底座与工厂 DLC](decisions/0007-platform-and-dlc.md) · [0011 底座统一物理](decisions/0011-unified-physics.md)
+- 决策：[0001 模拟](decisions/0001-simulation.md) · [0002 运行时](decisions/0002-runtime.md) · [0003 原生客户端](decisions/0003-native-client.md) · [0004 成长](decisions/0004-progression.md) · [0005 底座试玩与操作](decisions/0005-sandbox.md) · [0006 运行内核](decisions/0006-foundation.md) · [0007 底座与工厂 DLC](decisions/0007-platform-and-dlc.md) · [0011 底座统一物理](decisions/0011-unified-physics.md) · [0015 界面设计系统](decisions/0015-ui-design-system.md)
 - 指南：[协作](guides/collaboration.md) · [开发者工具](guides/devtools.md) · [存档异常场景验收清单](guides/save-fault-acceptance.md) · [帧阶段基准](guides/frame-bench.md) · [装配与回放](guides/wiring.md) · [开局试玩脚本](guides/first-line.md) · [自动代玩](guides/autoplay.md) · [显卡耗时测试](guides/gpu-bench.md) · [光影验收景观](guides/lighting-vistas.md)
 - 记录：[存档异常场景验收](reports/save-recovery-acceptance.md) · [#792 验收](reports/acceptance-792.md) · [#792 性能](reports/bench-792.md) · [十万台共网连续布局与读取 #939](reports/dense-plant-939.md) · [共网原生快照与联合调度 #941](reports/native-snapshots-941.md) · [十万台共网全量读取优化 #943](reports/grid-read-943.md) · [#933 十万台共网基线](reports/production-networks-933.md)
 - 任务：[内容任务分组表](tasks/content-groups.md)

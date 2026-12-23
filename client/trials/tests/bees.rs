@@ -3,7 +3,7 @@
 use mw_play::{PackConfig, VoxelGame, WorldProfile};
 use mw_scene::voxel::models::Models;
 use mw_stream::StreamConfig;
-use mw_world::{BlockPos, BlockRegistry};
+use mw_world::{coord, BlockPos, BlockRegistry};
 
 #[test]
 fn the_bee_trial_has_five_nests_and_a_hive() {
@@ -25,12 +25,12 @@ fn the_bee_trial_has_five_nests_and_a_hive() {
     )
     .unwrap();
     mw_showcase::ctx::settle(&mut game, 30);
-    let feet = game.player().body.pos.floor().as_ivec3();
+    let feet = mw_player::cell_at(game.player().body.pos);
     let mut seen = std::collections::BTreeSet::new();
     for x in -6..=6 {
         for y in -2..=2 {
             for z in -6..=6 {
-                let at = BlockPos::new(feet.x + x, feet.y + y, feet.z + z);
+                let at = BlockPos::new(feet.x + coord(x), feet.y + coord(y), feet.z + coord(z));
                 let name = game
                     .block(at)
                     .and_then(|b| game.registry().def(b).map(|d| d.name.clone()));
