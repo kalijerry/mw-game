@@ -6,7 +6,7 @@ mod life_kit;
 use glam::Vec3;
 use life_kit::{bag, sandbox, settle, temp_dir};
 use mw_items::ItemStack;
-use mw_play::{DamageSource, Intensity, Mode, PlayerRecord, Survival, VoxelGame};
+use mw_play::{DamageSource, Mode, PlayerRecord, Survival, VoxelGame};
 use mw_player::{FrameInput, MoveInput};
 use mw_world::{BlockPos, BlockRegistry, AIR};
 

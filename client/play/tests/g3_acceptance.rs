@@ -3,8 +3,8 @@
 
 use mw_items::PlayerInv;
 use mw_play::{
-    DamageSource, FurnaceStack, Intensity, Mode, PackConfig, SharedFurnace, Survival, TimeOfDay,
-    VoxelGame, FURNACE_FUEL_SLOT,
+    DamageSource, FurnaceStack, Mode, PackConfig, SharedFurnace, Survival, TimeOfDay, VoxelGame,
+    FURNACE_FUEL_SLOT,
 };
 use mw_player::FrameInput;
 use mw_stream::StreamConfig;
