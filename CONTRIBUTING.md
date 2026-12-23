@@ -108,6 +108,7 @@ python3 -B -m unittest discover -s tools
 | `mw-lab-occlusion` | `mw-graphics`、`wgpu`、`bytemuck` |
 | `mw-horizon` | `mw-graphics`、`wgpu`、`bytemuck` |
 | `mw-radiance` | `mw-graphics`、`wgpu`、`bytemuck` |
+| `mw-blastfx` | `mw-graphics`、`wgpu`、`bytemuck`、`glam` |
 | `mw-lab-reconstruction` | 离屏工具，使用 `mw-graphics`、`mw-scene`、`mw-world`、`glam`、`half`、`serde_json`。桌面端仅在 `reconstruction` 下引用它 |
 | `mw-ui` | `mw-filter`、`mw-core`、`mw-items`、`mw-keymap`，仅测试可引用 `mw-sandbox` |
 | `mw-rites` | 无 |
@@ -253,7 +254,7 @@ cargo run --locked -p mw-simulator -- fixtures/orders/gear-v1.json
 
 实现方在原分支追加修复，评审方复核最新提交。维护者确认验收和阻塞项后决定是否合并，默认压缩为一次提交。未获明确授权时，自动化工具不合并、不清理远程分支。合入后核对关联 Issue，未完成的工作继续跟踪。
 
-合并前最后一步，在本机运行 `python3 -B tools/premerge.py PR号`。PR 的检查跑在当时的主干上，等它跑完，主干往往又进了别的提交。两个各自通过的 PR 先后合入，就可能让主干编译不过。这个脚本确认检查全绿，把 PR 合到此刻的主干上，再跑结构检查和受影响工作区的编译检查，不占 CI。首次要编译依赖，之后一般几十秒。主干没动过，或有一边没改代码，就不编译。两边都改了着色器时，还会校验合起来的内置着色器，编译检查看不出这类错。已获授权合并的，加 `--merge` 会在通过后立即合入，中间不留空档。
+合并前最后一步，在本机运行 `python3 -B tools/premerge.py PR号`。PR 的检查跑在当时的主干上，等它跑完，主干往往又进了别的提交。两个各自通过的 PR 先后合入，就可能让主干编译不过。这个脚本确认检查全绿，把 PR 合到此刻的主干上，再跑结构检查和受影响工作区的编译检查，不占 CI。首次要编译依赖，之后一般几十秒。基本检查已经全绿的 PR，只补编基本检查编不到的包（和主干新改动有交叉的、间接依赖本 PR 改动的），没有就不编。两边都改了着色器时，还会校验合起来的内置着色器，编译检查看不出这类错。已获授权合并的，加 `--merge` 会在通过后立即合入，中间不留空档。
 
 | 退出码 | 含义 | 怎么办 |
 | ---: | --- | --- |
