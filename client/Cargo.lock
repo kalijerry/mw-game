@@ -2092,6 +2092,7 @@ dependencies = [
  "mw-mod-power",
  "mw-mod-powerplant",
  "mw-mod-research",
+ "mw-mod-seaport",
  "mw-mod-storage",
  "mw-mod-structure",
  "mw-plant-hall",
@@ -2697,6 +2698,15 @@ dependencies = [
 ]
 
 [[package]]
+name = "mw-mod-seaport"
+version = "0.2.0"
+dependencies = [
+ "mw-runtime",
+ "mw-sea-lane",
+ "mw-world",
+]
+
+[[package]]
 name = "mw-mod-storage"
 version = "0.2.0"
 dependencies = [
@@ -2913,6 +2923,7 @@ dependencies = [
  "mw-mod-power",
  "mw-mod-powerplant",
  "mw-mod-research",
+ "mw-mod-seaport",
  "mw-mod-structure",
  "mw-mod-vault",
  "mw-mod-waypoints",
@@ -3205,6 +3216,10 @@ version = "0.2.0"
 dependencies = [
  "mw-world",
 ]
+
+[[package]]
+name = "mw-sea-lane"
+version = "0.2.0"
 
 [[package]]
 name = "mw-session"
