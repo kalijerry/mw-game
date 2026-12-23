@@ -208,8 +208,8 @@ impl Ui {
                     self.apply_rail_lookup(lk, data, &player.inv);
                 }
                 let mut actions = out.actions;
-                if let Some(gid) = out.chain_craft {
-                    actions.extend(self.chain_craft_group(&gid, data, player));
+                if let Some(trigger) = out.chain_craft {
+                    actions.extend(self.trigger_rail_chain(trigger, data, player));
                 }
                 if out.changed {
                     actions.push(UiAction::BookmarksChanged);

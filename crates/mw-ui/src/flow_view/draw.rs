@@ -183,6 +183,7 @@ impl FlowView {
         for (control, r) in buttons(self.size, !self.back.is_empty(), self.view_mode) {
             let label = match control {
                 Control::Back => tr("ui.flow.back"),
+                Control::ChainCraft => tr("ui.chain.btn"),
                 Control::ViewMode => tr(if self.view_mode == ViewMode::Tree {
                     "ui.flow.view_bom"
                 } else {

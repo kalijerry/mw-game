@@ -2,9 +2,10 @@
 
 use mw_items::{BookmarkEntry, BookmarkStore, GroupMode};
 
+use super::craft_btn::mode_from_mods;
 use super::layout::{self, RailHit, RailLayout};
 use super::reorder::entry_lookup;
-use super::{scale_count, BookmarkRail, DragState, RailOutcome};
+use super::{scale_count, BookmarkRail, DragState, RailChainTrigger, RailOutcome};
 use crate::input::{Button, Key, Modifiers, UiEvent};
 use crate::layout_3col::RailMode;
 use crate::ui_audio::UiSound;
@@ -19,6 +20,13 @@ fn entry_count_mut(entry: &mut BookmarkEntry) -> &mut u32 {
     }
 }
 
+fn consumed() -> RailOutcome {
+    RailOutcome {
+        consumed: true,
+        ..RailOutcome::default()
+    }
+}
+
 impl BookmarkRail {
     pub(crate) fn event(
         &mut self,
@@ -27,6 +35,17 @@ impl BookmarkRail {
         store: &mut BookmarkStore,
         touch: bool,
     ) -> RailOutcome {
+        match *ev {
+            UiEvent::Press { shift, .. } | UiEvent::DoubleClick { shift } => {
+                self.shift_held = shift;
+            }
+            UiEvent::PressMod { mods, .. }
+            | UiEvent::KeyMod { mods, .. }
+            | UiEvent::ScrollMod { mods, .. } => {
+                self.shift_held = mods.shift;
+            }
+            _ => {}
+        }
         if let UiEvent::Move { x, y } = *ev {
             self.pointer = (x, y);
             if let Some(drag) = &mut self.dragging {
@@ -48,8 +67,16 @@ impl BookmarkRail {
                 return self.finish_drag(mode, store, drag, touch);
             }
         }
-        if let Some((key @ (Key::Up | Key::Down), mods)) = ev.key_info() {
-            if mods.alt {
+        if let Some((key, mods)) = ev.key_info() {
+            if key == Key::ChainAutoCraft {
+                if let Some(t) = super::craft_btn::hotkey_target(self, mode, store, mods, touch) {
+                    return RailOutcome {
+                        consumed: true,
+                        chain_craft: Some(t),
+                        ..RailOutcome::default()
+                    };
+                }
+            } else if matches!(key, Key::Up | Key::Down) && mods.alt {
                 let delta = if key == Key::Up { -1 } else { 1 };
                 if let Some(out) = self.keyboard_reorder(mode, store, delta, touch) {
                     return out;
@@ -57,15 +84,12 @@ impl BookmarkRail {
             }
         }
         if let Some((button, mods)) = ev.press_info() {
-            if let Some(toggle) = mode.toggle_rect() {
-                if toggle.contains(self.pointer.0, self.pointer.1) && button == Button::Left {
-                    self.drawer_open = !self.drawer_open;
-                    self.push_sound(UiSound::Toggle(self.drawer_open));
-                    return RailOutcome {
-                        consumed: true,
-                        ..RailOutcome::default()
-                    };
-                }
+            if mode.toggle_rect().is_some_and(|t| {
+                t.contains(self.pointer.0, self.pointer.1) && button == Button::Left
+            }) {
+                self.drawer_open = !self.drawer_open;
+                self.push_sound(UiSound::Toggle(self.drawer_open));
+                return consumed();
             }
             if let Some(lay) = self.current_layout(mode, store, touch) {
                 if lay.body.contains(self.pointer.0, self.pointer.1) {
@@ -74,10 +98,7 @@ impl BookmarkRail {
                 if matches!(mode, RailMode::Drawer { .. }) {
                     self.drawer_open = false;
                     self.push_sound(UiSound::Back);
-                    return RailOutcome {
-                        consumed: true,
-                        ..RailOutcome::default()
-                    };
+                    return consumed();
                 }
             }
         }
@@ -99,10 +120,7 @@ impl BookmarkRail {
         store: &mut BookmarkStore,
         allow_drag: bool,
     ) -> RailOutcome {
-        let mut out = RailOutcome {
-            consumed: true,
-            ..RailOutcome::default()
-        };
+        let mut out = consumed();
         match hit {
             RailHit::NewGroup if button == Button::Left => {
                 let n = (store.groups.len() + 1).to_string();
@@ -117,7 +135,7 @@ impl BookmarkRail {
             }
             RailHit::ImportPreset if button == Button::Left => self.open_import(),
             RailHit::UndoDelete if button == Button::Left => out.changed = self.undo_delete(store),
-            RailHit::GroupToggle(gid) if button == Button::Left => {
+            RailHit::GroupToggle(gid) | RailHit::GroupStrip(gid) if button == Button::Left => {
                 if let Some(g) = store.group_mut(&gid) {
                     g.collapsed = !g.collapsed;
                     self.active_group = Some(gid);
@@ -127,31 +145,43 @@ impl BookmarkRail {
             }
             RailHit::GroupChainCraft(gid) if button == Button::Left => {
                 self.active_group = Some(gid.clone());
-                out.chain_craft = Some(gid);
+                out.chain_craft = Some(RailChainTrigger::Group {
+                    group_id: gid,
+                    mode: mode_from_mods(mods),
+                });
+            }
+            RailHit::EntryCraft(gid, idx) if button == Button::Left => {
+                self.active_group = Some(gid.clone());
+                self.selected = Some((gid.clone(), idx));
+                out.chain_craft = Some(RailChainTrigger::Entry {
+                    group_id: gid,
+                    entry_idx: idx,
+                    mode: mode_from_mods(mods),
+                });
             }
             RailHit::GroupPinHud(gid) if button == Button::Left => {
                 out.changed = self.toggle_pin_hud(store, &gid);
             }
             RailHit::GroupMode(gid) if button == Button::Left => {
-                out.changed = self.toggle_group_mode(store, &gid)
+                out.changed = self.toggle_group_mode(store, &gid);
             }
             RailHit::GroupExport(gid) if button == Button::Left => {
-                self.open_export(store, &gid);
+                let _ = self.open_export(store, &gid);
             }
             RailHit::GroupDec(gid) if button == Button::Left => {
-                out.changed = self.adjust_group(store, &gid, -1, mods)
+                out.changed = self.adjust_group(store, &gid, -1, mods);
             }
             RailHit::GroupInc(gid) if button == Button::Left => {
-                out.changed = self.adjust_group(store, &gid, 1, mods)
+                out.changed = self.adjust_group(store, &gid, 1, mods);
             }
             RailHit::GroupDelete(gid) if button == Button::Left => {
-                out.changed = self.delete_group(store, &gid)
+                out.changed = self.delete_group(store, &gid);
             }
             RailHit::EntryDec(gid, idx) if button == Button::Left => {
-                out.changed = self.adjust_entry(store, &gid, idx, -1, mods)
+                out.changed = self.adjust_entry(store, &gid, idx, -1, mods);
             }
             RailHit::EntryInc(gid, idx) if button == Button::Left => {
-                out.changed = self.adjust_entry(store, &gid, idx, 1, mods)
+                out.changed = self.adjust_entry(store, &gid, idx, 1, mods);
             }
             RailHit::EntryRow(gid, idx) | RailHit::EntryCount(gid, idx) => {
                 self.active_group = Some(gid.clone());
@@ -182,13 +212,10 @@ impl BookmarkRail {
         mods: Modifiers,
         store: &mut BookmarkStore,
     ) -> RailOutcome {
-        let Some(hit) = layout::hit_test(lay, self.pointer) else {
-            return RailOutcome {
-                consumed: true,
-                ..RailOutcome::default()
-            };
-        };
-        self.activate_hit(hit, button, mods, store, true)
+        match layout::hit_test(lay, self.pointer) {
+            Some(hit) => self.activate_hit(hit, button, mods, store, true),
+            None => consumed(),
+        }
     }
 
     fn on_scroll(
@@ -198,10 +225,7 @@ impl BookmarkRail {
         mods: Modifiers,
         store: &mut BookmarkStore,
     ) -> RailOutcome {
-        let mut out = RailOutcome {
-            consumed: true,
-            ..RailOutcome::default()
-        };
+        let mut out = consumed();
         let step = -delta.signum();
         match layout::hit_test(lay, self.pointer) {
             Some(

@@ -144,6 +144,8 @@ pub enum SessionCmd {
         mode: u8,
         containers: Vec<[Coord; 3]>,
     },
+    /// BOM 自底向上一键连锁合成。映射见 `cmd_craft`。
+    ChainCraft(crate::ChainCraftCmd),
     /// 关窗：合成格与光标上的物品退回背包。
     GridClear,
     /// 丢出手持格（`from` 0）或光标（`from` 1）上的 `count` 件。
@@ -286,6 +288,7 @@ impl SessionCmd {
             }
             craft @ (Self::Craft { .. }
             | Self::FillGrid { .. }
+            | Self::ChainCraft(_)
             | Self::GridClear
             | Self::Throw { .. }
             | Self::Palette { .. }
