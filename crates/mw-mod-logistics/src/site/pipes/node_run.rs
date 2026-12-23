@@ -74,7 +74,7 @@ impl NodeRun {
                 ..got
             };
             if send.count < got.count {
-                src.give(Stack {
+                src.put_back(Stack {
                     count: got.count - send.count,
                     ..got
                 });

@@ -150,9 +150,9 @@ impl Run<'_> {
         }
     }
 
-    /// 目标收不下的放回来源；来源也不收（机器出料面）就暂存。
+    /// 目标收不下的放回来源；来源也不收就暂存。
     fn put_back(&mut self, source: &Store, item: ItemId, count: u32) {
-        let rest = Self::give(std::slice::from_ref(source), item, count);
+        let rest = count - write(source).put_back(Stack { item, count }).min(count);
         if rest == 0 {
             return;
         }
