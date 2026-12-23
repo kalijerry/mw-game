@@ -20,6 +20,10 @@ hot_slab | plaque amber ~heat
 body_frame | plaque slate
 body_wet | plaque water
 body_painted | plaque amber
+hull_plate | plate steel
+hull_block | plaque steel
+hull_painted | plaque copper
+hull_joined | cart copper
 strain_template | card violet ~tag
 tool_probe_rod | spear ~steel
 capsule_homing | device teal
