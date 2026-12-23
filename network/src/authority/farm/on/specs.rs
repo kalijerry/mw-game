@@ -67,7 +67,13 @@ mod tests {
         mw_worldgen::Palette::register(&mut registry).unwrap();
         mw_mod_farm::host::register_blocks(&mut registry).unwrap();
         let names: Vec<String> = (0..registry.len())
-            .map(|i| registry.def(mw_world::BlockId(i as u32)).unwrap().name.clone())
+            .map(|i| {
+                registry
+                    .def(mw_world::BlockId(i as u32))
+                    .unwrap()
+                    .name
+                    .clone()
+            })
             .collect();
         let mut table = BlockTable::build(&names, &Default::default()).unwrap();
         apply_specs(&mut table);
