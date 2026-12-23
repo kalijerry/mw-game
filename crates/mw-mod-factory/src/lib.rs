@@ -31,6 +31,7 @@ pub use notice::{
     LIMIT_NOTICES, LIMIT_STEPS, PRIORITY_NOTICES, REMOTE_CANCELLED, REMOTE_FAILED, REMOTE_PAIRED,
     REMOTE_SELECTED, REMOTE_UNPAIRED, SWITCH_CLOSED, SWITCH_OPEN, USE_NOTICES,
 };
+pub use op::{bay_item, parse_bay, BAY_PREFIX};
 pub use op::{charge_item, parse_charge, CHARGE_PREFIX};
 pub use op::{
     faces_item, filter_item, lane_item, limit_item, list_item, machine_tier, node_item,

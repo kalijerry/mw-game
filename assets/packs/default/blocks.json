@@ -18462,6 +18462,17 @@
       },
       "model": "faces"
     },
+    "base:high_rack_t4": {
+      "emission": 0.35,
+      "faces": {
+        "down": "tech_hull_top_t4",
+        "front": "tech_hull_machine_grid_copper_t4",
+        "side": "tech_hull_machine_grid_copper_t4",
+        "up": "tech_hull_top_t4"
+      },
+      "model": "faces",
+      "rig": "high_rack"
+    },
     "base:home_anchor": {
       "emission": 0.35,
       "faces": {
@@ -44859,6 +44870,17 @@
       "model": "faces",
       "rig": "stack_bonder"
     },
+    "base:stacker_crane_t4": {
+      "emission": 0.35,
+      "faces": {
+        "down": "tech_hull_top_t4",
+        "front": "tech_hull_control_crane_amber_t4",
+        "side": "tech_hull_control_crane_amber_t4",
+        "up": "tech_hull_top_t4"
+      },
+      "model": "faces",
+      "rig": "stacker_crane"
+    },
     "base:stalactite": {
       "faces": {
         "all": "stone"
@@ -50769,6 +50791,17 @@
         },
         "template": "machine"
       }
+    },
+    "base:warehouse_desk_t4": {
+      "emission": 0.35,
+      "faces": {
+        "down": "tech_hull_top_t4",
+        "front": "tech_hull_control_chip_amber_t4",
+        "side": "tech_hull_control_chip_amber_t4",
+        "up": "tech_hull_top_t4"
+      },
+      "model": "faces",
+      "rig": "warehouse_desk"
     },
     "base:warning_sign": {
       "faces": {

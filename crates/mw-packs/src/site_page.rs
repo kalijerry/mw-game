@@ -7,6 +7,8 @@
 mod altar;
 #[cfg(feature = "husbandry")]
 mod apiary;
+#[cfg(feature = "plant")]
+mod bay;
 #[cfg(feature = "magic")]
 mod charger;
 #[cfg(feature = "plant")]
@@ -49,6 +51,8 @@ mod station;
 mod textile;
 mod wire;
 
+#[cfg(feature = "plant")]
+pub use bay::bay_page;
 #[cfg(feature = "plant")]
 pub use dock::dock_page;
 #[cfg(feature = "machine")]
@@ -161,7 +165,7 @@ pub fn has_site_page(block: &str) -> bool {
         #[cfg(feature = "machine")]
         b if endgame::is_block(b) => true,
         #[cfg(feature = "plant")]
-        b if plant::is_block(b) || dock::is_block(b) => true,
+        b if plant::is_block(b) || dock::is_block(b) || bay::is_block(b) => true,
         #[cfg(feature = "powerplant")]
         b if station::is_block(b) => true,
         #[cfg(feature = "powerplant")]
