@@ -127,6 +127,7 @@ mod factory_step;
 mod farm;
 mod fishing;
 mod forces;
+mod frontier_loot;
 mod gate;
 mod grants;
 mod grants_policy;
@@ -161,6 +162,7 @@ mod packs;
 mod players;
 mod players_io;
 mod sculpt;
+mod ship_codec;
 mod treasure;
 mod vault_query;
 mod vault_reach;
@@ -278,6 +280,7 @@ pub(crate) use recovery::{QUERY_REQUEST, SPAWN_REQUEST};
 pub(crate) use roster::ROSTER_REQUEST;
 pub use roster::{RosterSnapshot, MAX_ROSTER_PLAYERS};
 pub use service::{AuthorityConfig, AuthorityService};
+pub use ship_codec::{decode_ships, encode_ships, MAX_SHIPS};
 pub(crate) use srv_cmd::SERVER_CMD_REQUEST;
 pub use srv_cmd::{
     ServerCommand, ServerCommandOutcome, ServerCommandReceipt, ServerTimeOp, MAX_SERVER_CMD_LEN,
