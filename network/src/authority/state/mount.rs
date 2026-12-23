@@ -109,15 +109,7 @@ impl AuthorityState {
     }
 
     fn evict_candidate(&self, centers: &[ChunkPos], incoming: ChunkPos) -> Option<usize> {
-        if let Some(i) = self.resident.iter().position(|p| {
-            !self.dirty_chunks.contains(p)
-                && !self.grants.in_use(*p)
-                && !self.load_tickets.is_protected(*p)
-        }) {
-            return Some(i);
-        }
-        // 达到上限且所有常驻块都处于玩家窗口内时，兜底淘汰距全部活跃中心最远的干净非出生块，
-        // 避免多人分散或脏块偏多时永久陷入 Busy 死锁；未落盘编辑与出生块仍绝对保留。
+        use std::cmp::Reverse;
         let dist_sq = |a: ChunkPos, b: ChunkPos| -> i64 {
             let (dx, dy, dz) = (
                 i64::from(a.x) - i64::from(b.x),
@@ -126,28 +118,55 @@ impl AuthorityState {
             );
             dx * dx + dy * dy + dz * dz
         };
-        let mut best: Option<(i64, usize)> = None;
-        for (i, &p) in self.resident.iter().enumerate() {
-            if self.dirty_chunks.contains(&p)
-                || self.load_tickets.is_protected(p)
-                || self.grants.is_explicit_visible(p)
-            {
-                continue;
-            }
-            let d = if centers.is_empty() {
+        let nearest_dist_sq = |p: ChunkPos| -> i64 {
+            if centers.is_empty() {
                 dist_sq(p, incoming)
             } else {
                 centers.iter().map(|&c| dist_sq(p, c)).min().unwrap_or(0)
-            };
-            if best.is_none_or(|(best_d, _)| d > best_d) {
-                best = Some((d, i));
             }
-        }
-        best.map(|(_, i)| i)
+        };
+        // 常规淘汰按最久未在窗口内的游戏时间排序；平局依次按距最近活跃中心最远、区块坐标升序。
+        // 达到硬上限且全部可淘汰块仍在窗口内时，兜底淘汰距活跃中心最远的干净非受保护块。
+        // 未落盘脏块、精确授权/出生块与强制加载块在两条路径中均绝不淘汰。
+        let dim = &self.cur_dim;
+        let force_loaded = &self.force_loaded;
+        let load_tickets = &self.load_tickets;
+        let dims = &self.dims;
+        self.grants.with_active_windows(
+            |id| dims.current(id).dim == *dim,
+            |is_in_window| {
+                let mut lru = None;
+                let mut fallback = None;
+                for (i, &p) in self.resident.iter().enumerate() {
+                    if self.dirty_chunks.contains(&p)
+                        || self.grants.is_explicit_visible(p)
+                        || force_loaded.contains(&p)
+                        || load_tickets.is_protected(p)
+                    {
+                        continue;
+                    }
+                    let d = nearest_dist_sq(p);
+                    let coord = (p.x, p.y, p.z);
+                    if !is_in_window(p) {
+                        let last = self.last_in_window.get(&p).copied().unwrap_or(0);
+                        let key = (last, Reverse(d), coord);
+                        if lru.is_none_or(|(best, _)| key < best) {
+                            lru = Some((key, i));
+                        }
+                    } else {
+                        let key = (Reverse(d), coord);
+                        if fallback.is_none_or(|(best, _)| key < best) {
+                            fallback = Some((key, i));
+                        }
+                    }
+                }
+                lru.map(|(_, i)| i).or_else(|| fallback.map(|(_, i)| i))
+            },
+        )
     }
 
     fn install(&mut self, pos: ChunkPos, chunk: Chunk) -> Result<()> {
-        let centers = self.grants.active_centers();
+        let centers = self.active_centers();
         let limit = self.resident_limit(&centers);
         self.install_with_limit(pos, chunk, limit, &centers)
     }
@@ -160,6 +179,10 @@ impl AuthorityState {
         centers: &[ChunkPos],
     ) -> Result<()> {
         if self.publications.read().unwrap().contains_key(&pos) {
+            if self.is_chunk_active(pos) {
+                self.last_in_window.insert(pos, self.world.now_ms());
+                self.wildlife.load(pos);
+            }
             return Ok(());
         }
         if self.resident.len() >= limit {
@@ -169,10 +192,14 @@ impl AuthorityState {
             let old = self.resident[i];
             self.update_resident(old, None)?;
             self.resident.remove(i);
-            self.wildlife.unload(old);
+            // 常规 LRU 候选离开窗口时已完成停放；仅硬上限兜底淘汰仍在活跃的块时需补停放。
+            if self.wildlife.is_loaded(old) {
+                self.wildlife.unload(old);
+            }
             self.publications.write().unwrap().remove(&old);
             self.published_drops.remove(&old);
             self.publish_dirty.remove(&old);
+            self.last_in_window.remove(&old);
         }
         self.update_resident(pos, Some(chunk))?;
         self.resident.push_back(pos);
@@ -185,7 +212,10 @@ impl AuthorityState {
             self.publish_dirty.remove(&pos);
             return Err(e);
         }
-        self.wildlife.load(pos);
+        if self.is_chunk_active(pos) {
+            self.last_in_window.insert(pos, self.world.now_ms());
+            self.wildlife.load(pos);
+        }
         Ok(())
     }
     fn update_resident(&mut self, p: ChunkPos, chunk: Option<Chunk>) -> Result<()> {

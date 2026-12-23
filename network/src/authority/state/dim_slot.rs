@@ -20,6 +20,8 @@ pub(crate) type Pubs = Arc<RwLock<BTreeMap<ChunkPos, Arc<Publication>>>>;
 pub(in crate::authority) struct DimSlot {
     pub(super) world: World,
     pub(super) resident: VecDeque<ChunkPos>,
+    pub(super) last_in_window: BTreeMap<ChunkPos, u64>,
+    pub(super) force_loaded: BTreeSet<ChunkPos>,
     pub(super) dirty_chunks: BTreeSet<ChunkPos>,
     pub(super) load_tickets: crate::authority::load_tickets::TicketHost,
     pub(super) publish_dirty: BTreeSet<ChunkPos>,
@@ -68,6 +70,8 @@ impl DimSlot {
             last_drops_rev: world.revision(super::DROPS_ID).unwrap_or(0),
             world,
             resident: VecDeque::new(),
+            last_in_window: BTreeMap::new(),
+            force_loaded: BTreeSet::new(),
             dirty_chunks: BTreeSet::new(),
             load_tickets,
             publish_dirty: BTreeSet::new(),
@@ -92,6 +96,8 @@ impl AuthorityState {
         use std::mem::swap;
         swap(&mut self.world, &mut slot.world);
         swap(&mut self.resident, &mut slot.resident);
+        swap(&mut self.last_in_window, &mut slot.last_in_window);
+        swap(&mut self.force_loaded, &mut slot.force_loaded);
         swap(&mut self.dirty_chunks, &mut slot.dirty_chunks);
         swap(&mut self.load_tickets, &mut slot.load_tickets);
         swap(&mut self.publish_dirty, &mut slot.publish_dirty);

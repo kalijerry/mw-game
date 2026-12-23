@@ -217,6 +217,7 @@ pub(super) fn execute_forceload(
             }
         }
     };
+    st.reconcile_residency();
     Ok(ServerCommandReceipt {
         outcome: ServerCommandOutcome::Applied,
         revision: st.load_tickets.rev().max(1),

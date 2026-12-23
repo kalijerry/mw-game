@@ -223,10 +223,12 @@ impl TicketHost {
 }
 
 impl super::state::AuthorityState {
-    /// 每个模拟刻按世界整数游戏毫秒清理过期临时票据。
+    /// 每个模拟刻按世界整数游戏毫秒清理过期临时票据，并立即对账驻留/停放状态。
     pub(in crate::authority) fn tick_load_tickets(&mut self) {
         let now = self.world.now_ms();
-        let _ = self.load_tickets.expire(now);
+        if !self.load_tickets.expire(now).is_empty() {
+            self.reconcile_residency();
+        }
     }
 
     /// 区域模式重启时，按存档恢复的加载票把未驻留的强制区块重新挂载。
