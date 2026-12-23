@@ -32,25 +32,46 @@ pub(super) fn parse_pos(text: &str) -> Option<BlockPos> {
     Some(BlockPos::new(x, y, z))
 }
 
+fn create_generator(
+    version: u32,
+    seed: i64,
+    preset: &str,
+    palette: Palette,
+    overrides: Vec<Override>,
+) -> Result<WorldGen, String> {
+    match preset {
+        DEFAULT_PRESET if version == 2 => {
+            let mut gen = WorldGen::standard_v2(seed, palette);
+            gen.apply_guarantee(overrides);
+            Ok(gen)
+        }
+        DEFAULT_PRESET | mw_sites::FRONTIER_PRESET => Ok(restore_world(seed, palette, overrides)),
+        FLAT_PRESET => Ok(WorldGen::flat(seed, palette)),
+        mw_voyage::FAR_PRESET => mw_voyage::far_world(seed, palette),
+        PLOT_PRESET => crate::pocket::plot_world(seed, palette),
+        // 固定地图的方块在打开存档时由 `expedition::dress` 接上。
+        #[cfg(feature = "factory")]
+        crate::EXPEDITION_PRESET => Ok(WorldGen::flat(seed, palette)),
+        _ => Vista::from_preset(preset)
+            .map(|v| v.generator(seed, palette))
+            .ok_or_else(|| format!("不支持的世界生成器预设：{preset}")),
+    }
+}
+
 pub(super) fn generator_catalog(
     palette: Palette,
     overrides: Vec<Override>,
 ) -> GeneratorCatalog<WorldGen> {
     let mut catalog = GeneratorCatalog::new();
-    catalog
-        .register(1, move |seed, preset| match preset {
-            DEFAULT_PRESET => Ok(restore_world(seed, palette.clone(), overrides.clone())),
-            FLAT_PRESET => Ok(WorldGen::flat(seed, palette.clone())),
-            mw_voyage::FAR_PRESET => mw_voyage::far_world(seed, palette.clone()),
-            PLOT_PRESET => crate::pocket::plot_world(seed, palette.clone()),
-            // 固定地图的方块在打开存档时由 `expedition::dress` 接上。
-            #[cfg(feature = "factory")]
-            crate::EXPEDITION_PRESET => Ok(WorldGen::flat(seed, palette.clone())),
-            _ => Vista::from_preset(preset)
-                .map(|v| v.generator(seed, palette.clone()))
-                .ok_or_else(|| format!("不支持的世界生成器预设：{preset}")),
-        })
-        .expect("register v1 generator");
+    for version in [1_u32, 2_u32] {
+        let palette = palette.clone();
+        let overrides = overrides.clone();
+        catalog
+            .register(version, move |seed, preset| {
+                create_generator(version, seed, preset, palette.clone(), overrides.clone())
+            })
+            .expect("register built-in generator");
+    }
     catalog
 }
 
@@ -82,7 +103,11 @@ pub(super) fn validate_world_pin(
         }
         let known = matches!(
             dim.pin.preset.as_str(),
-            DEFAULT_PRESET | FLAT_PRESET | mw_voyage::FAR_PRESET | PLOT_PRESET
+            DEFAULT_PRESET
+                | mw_sites::FRONTIER_PRESET
+                | FLAT_PRESET
+                | mw_voyage::FAR_PRESET
+                | PLOT_PRESET
         ) || Vista::from_preset(&dim.pin.preset).is_some();
         #[cfg(feature = "factory")]
         let known = known || dim.pin.preset == crate::EXPEDITION_PRESET;
@@ -178,6 +203,12 @@ mod tests {
     fn extra_dimension_pins_are_validated() {
         let palette = Palette::register(&mut mw_world::Registry::new()).unwrap();
         let catalog = generator_catalog(palette, Vec::new());
+        assert!(catalog.supports(1));
+        assert!(catalog.supports(2));
+        assert!(!catalog.supports(9));
+        assert!(catalog
+            .create(&GeneratorPin::new(2, DEFAULT_PRESET).unwrap(), 42)
+            .is_ok());
         assert!(validate_world_pin(&meta(&[]), &catalog).is_ok());
         let bad = meta(&[
             ("dimensions", "pack:deep"),
@@ -185,5 +216,17 @@ mod tests {
             ("dim.pack-deep.generator.preset", "standard"),
         ]);
         assert!(validate_world_pin(&bad, &catalog).is_err());
+    }
+
+    #[test]
+    fn frontier_pin_is_accepted_and_builds_worldgen() {
+        let palette = Palette::register(&mut mw_world::Registry::new()).unwrap();
+        let catalog = generator_catalog(palette, Vec::new());
+        let frontier_meta = meta(&[("generator.preset", mw_sites::FRONTIER_PRESET)]);
+        assert!(validate_world_pin(&frontier_meta, &catalog).is_ok());
+        let pin = main_pin(&frontier_meta).unwrap();
+        assert_eq!(pin.preset, mw_sites::FRONTIER_PRESET);
+        let gen = catalog.create(&pin, 2026).unwrap();
+        assert!(!gen.stage_names().contains(&"sites"));
     }
 }

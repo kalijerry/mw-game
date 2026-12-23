@@ -8,6 +8,8 @@ use mw_worldgen::FLAT_SURFACE;
 
 /// 存盘后应当还在的标志方块：场景、相对地面的坐标、方块名。
 const LANDMARKS: &[(&str, [i32; 3], &str)] = &[
+    ("monitor", [8, 4, -7], "base:camera_probe:east"),
+    ("monitor", [-2, 1, -6], "base:monitor_screen:south"),
     ("vehicles", [-50, 0, -32], "base:water"),
     ("blast", [0, 1, -18], "base:tnt"),
     ("blast_1k", [0, 1, -55], "base:tnt"),
@@ -21,6 +23,7 @@ const LANDMARKS: &[(&str, [i32; 3], &str)] = &[
     ("alum", [882, 1, 101], "base:plant_terminal_alum"),
     ("refinery", [662, 1, 171], "base:plant_terminal_refinery"),
     ("car_campus", [151, 1, -93], "base:plant_terminal_car"),
+    ("ship_campus", [-37, 1, -13], "base:plant_terminal_ship"),
     ("forge", [0, 112, -50], "base:star_forge_core_controller"),
 ];
 

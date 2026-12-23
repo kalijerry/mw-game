@@ -17,6 +17,7 @@
 
 mod bodies;
 mod catalog;
+mod catch;
 mod deploy;
 mod edit;
 mod fleet;
@@ -25,6 +26,7 @@ mod ground;
 mod guess;
 mod heading;
 mod launch;
+mod loose;
 mod mirror;
 mod moving;
 mod note;
@@ -37,10 +39,12 @@ pub use bodies::orphans;
 pub use catalog::{
     Catalog, BURNER, CORE, ENGINE, ENVELOPE, FIN, GYRO, PROPELLER, ROTOR, WHEEL, WING,
 };
+pub use catch::catches;
 pub use deploy::Kit;
 pub use fleet::{Fleet, Lost};
 pub use gather::{Stop, MOST};
 pub use heading::Heading;
+pub use loose::LOOSE_MOST;
 pub use mirror::Playback;
 pub use moving::{Gear, Moving};
 pub use note::{decode_note, VehicleNote, NOTE_VERSION};
