@@ -148,3 +148,50 @@ fn online_drive_and_provider_windows_send_gear_commands() {
         ]
     );
 }
+
+#[test]
+fn online_terminal_takes_fluid_by_command_when_holding_empty_bucket() {
+    let mut g = game();
+    g.frame(&FrameInput::default(), 0.016);
+    let mut vui = VoxelUi::new(&g).unwrap();
+    vui.set_online(true);
+    let pos = BlockPos::new(1, 2, 3);
+    vui.open_requested_terminal(&mut g, Some(pos), &mut Vec::new());
+    let view = TerminalView {
+        lines: vec![RemoteLine {
+            key: "7:water".into(),
+            fluid: true,
+            count: 2_500,
+            craftable: false,
+        }],
+        ..TerminalView::default()
+    };
+    vui.adopt_remote_vault(&g, pos, Some(view), true);
+    let take = |amount| UiAction::VaultTake {
+        fluid: true,
+        key: 7,
+        amount,
+    };
+    vui.ui
+        .with_survival(|s| *s.inv = mw_items::PlayerInv::new());
+    assert!(vui.online_vault_action(&g, &take(1_000)));
+    assert!(vui.take_vault_ops().is_empty());
+    assert!(vui.take_vault_notice().is_some());
+    let bucket = g.items().id(mw_play::EMPTY_BUCKET).unwrap();
+    vui.ui.with_survival(|s| {
+        s.inv.selected = 0;
+        s.inv.inv.set(0, Some(mw_items::ItemStack::new(bucket, 2)));
+    });
+    assert!(vui.online_vault_action(&g, &take(2_500)));
+    assert_eq!(
+        vui.take_vault_ops(),
+        vec![(
+            [1, 2, 3],
+            VaultOp::TakeFluid {
+                slot: 0,
+                fluid: "water".into(),
+                buckets: 2,
+            }
+        )]
+    );
+}

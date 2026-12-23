@@ -185,6 +185,15 @@ fn shard_plan_matches_all_catalog_non_skip_owned_ids() {
                 "base:cookware_steamer",
                 "base:mob_sensor",
                 "base:indicator_lamp",
+                "base:rig_t2",
+                "base:rig_t4",
+                "base:rig_t6",
+                "base:rig_controller",
+                "base:extractor_controller",
+                "base:extractor_casing_t6",
+                "base:extractor_casing_t7",
+                "base:lift_core",
+                "base:lift_collector",
             ]
             .map(str::to_owned),
         )

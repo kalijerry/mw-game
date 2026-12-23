@@ -80,6 +80,7 @@ pub mod v2_dispatch;
 pub mod vein_capsule;
 pub mod vein_chimney;
 pub mod vein_clues;
+pub mod vein_colocation;
 pub mod vein_fault;
 pub mod vein_flora_clues;
 pub mod vein_grade;

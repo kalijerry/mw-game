@@ -97,6 +97,17 @@ impl LoadingScene {
     }
 
     pub(super) fn step_window_work(&mut self) -> Result<Option<LoadingOutcome>, String> {
+        // 这几步都在窗口线程上做，单独记下来，卡住时录制里看得出是哪一步。
+        let name = match self.coord.step {
+            LoadStep::PrepareAudio => "load.audio",
+            LoadStep::PrepareShaders => "load.shaders",
+            LoadStep::PrepareChunks => "load.chunks",
+            _ => return Ok(None),
+        };
+        crate::probe::timed(name, || self.window_step())
+    }
+
+    fn window_step(&mut self) -> Result<Option<LoadingOutcome>, String> {
         match self.coord.step {
             LoadStep::PrepareAudio => {
                 if let Some(p) = self.prepared.as_mut() {
@@ -222,7 +233,7 @@ impl App {
     ) {
         match outcome {
             LoadingOutcome::Ready => {
-                let play = loading.finish_ready();
+                let play = crate::probe::timed("load.enter", || loading.finish_ready());
                 self.scene = Some(Scene::Play(Box::new(play)));
             }
             LoadingOutcome::Failed(err) => {

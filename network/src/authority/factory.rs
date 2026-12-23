@@ -18,6 +18,7 @@ use std::collections::{BTreeMap, VecDeque};
 pub(super) struct FactoryHost {
     state: FactoryState,
     mirror: World,
+    terrain_cursor: Option<u64>,
     seen: BTreeMap<ChunkPos, u64>,
     containers: Containers,
     last_ms: u64,

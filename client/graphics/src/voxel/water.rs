@@ -215,6 +215,7 @@ impl VoxelRenderer {
             t.mark_pass(pass, "sky");
         }
         self.draw_crack(pass);
+        self.draw_breach(pass);
     }
 
     /// 水面和它前后的冰与玻璃、能量光束和雨。`color`、`depth` 是场景的颜色和深度。

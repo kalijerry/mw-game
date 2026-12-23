@@ -10,9 +10,9 @@ impl Wildlife {
         self.loaded.contains(&pos)
     }
 
-    /// 当前所有处于活跃装载集的区块坐标（升序快照）。
-    pub(in crate::authority) fn loaded_chunks(&self) -> Vec<ChunkPos> {
-        self.loaded.iter().copied().collect()
+    /// 当前所有处于活跃装载集的区块坐标（升序）。
+    pub(in crate::authority) fn loaded(&self) -> impl Iterator<Item = ChunkPos> + '_ {
+        self.loaded.iter().copied()
     }
 
     /// 将已停放区块重新唤醒：插入活跃集并触发 `ActorOp::Unpark`。
