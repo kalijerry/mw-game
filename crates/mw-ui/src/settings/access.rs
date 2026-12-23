@@ -34,6 +34,7 @@ impl Settings {
         let a = &mut self.accessibility;
         match f {
             Field::Comfort => Some(&mut a.comfort),
+            Field::ReducedMotion => Some(&mut a.reduced_motion),
             Field::SprintFov => Some(&mut a.sprint_fov),
             Field::VehicleTilt => Some(&mut a.vehicle_tilt),
             Field::BlastShake => Some(&mut a.blast_shake),
@@ -50,6 +51,7 @@ impl Settings {
         let a = &self.accessibility;
         match f {
             Field::Comfort => Some(a.comfort),
+            Field::ReducedMotion => Some(a.reduced_motion),
             Field::SprintFov => Some(a.sprint_fov),
             Field::VehicleTilt => Some(a.vehicle_tilt),
             Field::BlastShake => Some(a.blast_shake),

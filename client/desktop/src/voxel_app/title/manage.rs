@@ -22,14 +22,17 @@ impl TitleScene {
 
     pub(super) fn manage_world(&mut self, action: TitleAction) {
         if let TitleAction::OpenTrial { id } = action {
-            self.notice = Some(mw_ui::i18n::tr("desk.trial.building"));
+            self.push_toast(
+                mw_ui::i18n::tr("desk.trial.building"),
+                mw_ui::NoticeLevel::Info,
+            );
             self.trial = Some(id);
             return;
         }
         if action == TitleAction::OpenSaveFolder {
             if let Err(e) = storage::open_save_folder() {
                 self.title.set_status(None);
-                self.notice = Some(e);
+                self.push_toast(e, mw_ui::NoticeLevel::Error);
             }
             return;
         }
@@ -124,12 +127,12 @@ impl TitleScene {
                 if let Some(s) = select {
                     self.title.set_selected_world(&s);
                 }
-                self.title.set_status(Some(msg));
-                self.notice = None;
+                self.title.set_status(Some(msg.clone()));
+                self.push_toast(msg, mw_ui::NoticeLevel::Success);
             }
             Err(err) => {
                 self.title.set_status(Some(err.clone()));
-                self.notice = Some(err);
+                self.push_toast(err, mw_ui::NoticeLevel::Error);
             }
         }
     }

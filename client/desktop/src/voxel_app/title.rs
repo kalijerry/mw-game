@@ -1,7 +1,10 @@
-//! 标题主菜单的窗口部分：把 egui 输入喂给界面层的 `Title`，画出绘制命令，
-//! 并把“新建世界”“继续游戏”“打开世界”翻译成要开的世界。菜单本身在 `mw-ui`，不碰世界和存档。
+//! 标题主菜单的窗口部分：3D 实景巡航 / 静态氛围回退、语义 Toast 通知与界面事件分发。
+//!
+//! 菜单本身在 `mw-ui`，不碰世界和存档；彻底移除旧版裸 `egui::Area` 红字 `title-notice`。
 
+mod backdrop_static;
 mod create;
+mod cruise;
 mod join;
 mod manage;
 mod packs;
@@ -12,15 +15,12 @@ use super::{
     shell::{Launch, Shell},
 };
 use crate::storage;
-use glam::Vec3;
-use mw_scene::scene::Frame;
-use mw_ui::{DrawList, Title, TitleAction};
+use backdrop_static::StaticBackdrop;
+use cruise::{select_background_mode, CruiseScene, TitleBackgroundMode};
+use mw_ui::{DrawList, NoticeLevel, Title, TitleAction};
 use mw_uipaint::Translator;
 use std::time::Instant;
 use winit::{event::WindowEvent, event_loop::ActiveEventLoop};
-
-/// 标题背景天空一天的长度，秒。
-const DAY_SECONDS: f32 = 600.;
 
 pub struct TitleScene {
     shell: Shell,
@@ -32,7 +32,8 @@ pub struct TitleScene {
     pad: super::gamepad::GamepadInput,
     pad_last: Instant,
     sfx_last: Instant,
-    notice: Option<String>,
+    cruise: CruiseScene,
+    static_bg: StaticBackdrop,
     /// 选中的试玩场景；提示画出来一帧之后才开始搭。
     pub(super) trial: Option<&'static str>,
     input: super::binds::InputState,
@@ -61,15 +62,15 @@ impl TitleScene {
             .window
             .set_cursor_grab(winit::window::CursorGrabMode::None);
         shell.window.request_redraw();
-        let notice = extra
-            .into_iter()
-            .chain(problem)
-            .reduce(|a, b| format!("{a}\n{b}"));
         let mut title = Title::new((0., 0.), settings.clone(), !worlds.is_empty())
             .with_worlds(worlds)
             .with_available_packs(packs::AVAILABLE)
             .with_trials(super::trial::groups());
+        title.set_build_info(format!("{} · wgpu", crate::build_tag()));
         title.set_audio_devices(crate::sfx::Sfx::list_output_devices());
+        for msg in extra.into_iter().chain(problem) {
+            title.push_toast(msg, NoticeLevel::Error);
+        }
         shell.sfx.apply_settings(&settings);
         shell.sfx.set_focused(shell.window.has_focus());
         if let Some(msg) = shell.sfx.take_notice() {
@@ -95,13 +96,19 @@ impl TitleScene {
             pad: super::gamepad::GamepadInput::new(),
             pad_last: Instant::now(),
             sfx_last: Instant::now(),
-            notice,
+            cruise: CruiseScene::new(),
+            static_bg: StaticBackdrop::default(),
             trial: None,
             input: Default::default(),
             ime: false,
             launched: false,
             shell,
         })
+    }
+
+    /// 推入一条标题层语义 Toast 通知（替代旧版裸 `egui::Area` 红字）。
+    pub(super) fn push_toast(&mut self, msg: impl Into<String>, level: NoticeLevel) {
+        self.title.push_toast(msg, level);
     }
 
     pub(super) fn pacer(&mut self) -> (&mut Pacer, &winit::window::Window) {
@@ -150,12 +157,15 @@ impl TitleScene {
             return Ok(Some(Launch::Trial(id)));
         }
         self.tick_sfx();
+        let seconds = self.start.elapsed().as_secs_f32();
         let ctx = self.shell.gui.egui_ctx().clone();
         let raw = self.take_egui_input();
         let mut pad_events = self.poll_pad_events();
         let mut launch = None;
         let mut list = DrawList::default();
         let mut scale = self.scale;
+        let mut bg_mode = TitleBackgroundMode::StaticFallback;
+
         let full = ctx.run_ui(raw, |root| {
             let c = root.ctx();
             let rect = c.content_rect();
@@ -166,6 +176,7 @@ impl TitleScene {
                 self.translator.set_scale(scale);
                 self.title.set_size((points.0 / scale, points.1 / scale));
             }
+            let view = (points.0 / scale, points.1 / scale);
             let (input, time) = c.input(|i| (i.events.clone(), i.time));
             let typing = self.title.is_text_editing();
             for ev in self
@@ -196,9 +207,10 @@ impl TitleScene {
                             packs,
                         } => match create::launch(&seed_text, profile, flat, packs) {
                             Some(new) => launch = Some(new),
-                            None => {
-                                self.notice = Some(mw_ui::i18n::tr("desk.title.seed_out_of_range"))
-                            }
+                            None => self.push_toast(
+                                mw_ui::i18n::tr("desk.title.seed_out_of_range"),
+                                NoticeLevel::Error,
+                            ),
                         },
                         TitleAction::Continue => launch = Some(Launch::Continue),
                         TitleAction::OpenWorld { slug } => launch = self.open_world(&slug),
@@ -223,7 +235,7 @@ impl TitleScene {
                                 );
                                 crate::diag::log(mw_telemetry::Level::Warn, "title", &msg);
                                 eprintln!("{msg}");
-                                self.notice = Some(msg);
+                                self.push_toast(msg, NoticeLevel::Warning);
                             }
                         }
                         TitleAction::Exit => events.exit(),
@@ -231,11 +243,9 @@ impl TitleScene {
                     }
                 }
             }
-            let ui_sounds = self.title.take_sounds();
-            self.shell.sfx.play_ui_sounds(ui_sounds);
+            self.shell.sfx.play_ui_sounds(self.title.take_sounds());
             self.serve_keymap_request();
             let keyboard = self.title.wants_keyboard();
-            // 软键盘被收起后，再点一下输入框要能重新叫出来。
             let tapped = input.iter().any(|e| {
                 matches!(
                     e,
@@ -249,46 +259,27 @@ impl TitleScene {
                 self.ime = keyboard;
                 self.shell.window.set_ime_allowed(keyboard);
             }
+
+            let reduced = self.title.settings().accessibility.reduces_motion();
+            bg_mode = select_background_mode(
+                self.shell.backdrop,
+                self.title.settings(),
+                view,
+                cfg!(target_os = "android"),
+            );
+            if bg_mode == TitleBackgroundMode::StaticFallback {
+                self.static_bg.paint(c, seconds, reduced);
+            }
             self.title.draw(&mut list);
             self.paint_list(c, &list, scale);
-            if let Some(n) = &self.notice {
-                egui::Area::new("title-notice".into())
-                    .anchor(egui::Align2::CENTER_BOTTOM, egui::vec2(0., -16.))
-                    .interactable(false)
-                    .show(c, |ui| ui.colored_label(egui::Color32::LIGHT_RED, n));
-            }
         });
         if launch.is_some() {
             self.launched = true;
             self.shell.gpu.apply_egui_textures(full.textures_delta);
             return Ok(launch);
         }
-        let seconds = self.start.elapsed().as_secs_f32();
-        self.shell.gpu.time_of_day = 0.3 + seconds / DAY_SECONDS;
-        let (eye, forward) = match self.shell.backdrop {
-            Some(backdrop) => (backdrop.eye, backdrop.forward_at(seconds)),
-            None => {
-                let turn = seconds * super::backdrop::TURN_SPEED;
-                (
-                    super::backdrop::DEFAULT_EYE,
-                    Vec3::new(turn.sin(), super::backdrop::DEFAULT_PITCH, turn.cos()),
-                )
-            }
-        };
-        let frame = Frame {
-            eye: eye.into(),
-            forward,
-            up: Vec3::Y,
-            seconds,
-            landscape: &[],
-            structures: &[],
-            revision: 1,
-            moving: &[],
-            fov: 0.,
-            far: 0.,
-        };
-        self.draw_frame(&frame, &ctx, full)?;
-        // 标题界面前台照旧不限帧，只在失焦时降下来。
+
+        self.render_background_frame(bg_mode, seconds, &ctx, full)?;
         self.shell.pacer.wait(0);
         self.shell.window.request_redraw();
         Ok(None)

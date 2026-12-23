@@ -1,6 +1,8 @@
 //! 性能测试页单元测试。
 
 use super::*;
+use crate::draw::DrawList;
+use crate::settings::Settings;
 
 const SIZE: (f32, f32) = (960.0, 600.0);
 

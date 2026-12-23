@@ -52,7 +52,7 @@ impl Bot {
             return out;
         }
         self.game.take_action_results();
-        self.game.queue_action(action);
+        self.game.queue_action(action.clone());
         self.diary.all.clicks += 1;
         self.tick(FrameInput::default());
         let bad = self

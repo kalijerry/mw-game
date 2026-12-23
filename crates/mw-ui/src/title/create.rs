@@ -1,12 +1,13 @@
-//! 新建世界页：输入种子（数字或文字，留空随机）、世界类型、地形与可选玩法包，确认后交给调用方创建。
+//! 新建世界页：分段表单布局、预设分段器、地形 Toggle、玩法包卡片与裁切滚动。
 //!
 //! 只维护输入状态并产出 [`TitleAction::CreateWorld`]，种子文字怎么变成数字由调用方决定。
 
 use crate::draw::Rect;
 use crate::input::{Button, Key, UiEvent};
-use crate::theme::*;
+use crate::theme::PAD;
 use crate::title::{PackSelection, TitleAction, WorldProfileKind};
 use crate::ui_audio::UiSound;
+use crate::widgets::segment_rects;
 
 /// 种子输入框最多容纳的字符数。
 const MAX_SEED_CHARS: usize = 64;
@@ -30,6 +31,7 @@ pub(super) struct CreatePage {
     pub(super) size: (f32, f32),
     pub(super) pointer: (f32, f32),
     pub(super) focus: Option<usize>,
+    pub(super) scroll_px: f32,
     sounds: Vec<UiSound>,
 }
 
@@ -44,6 +46,7 @@ impl CreatePage {
             size,
             pointer: (0.0, 0.0),
             focus: None,
+            scroll_px: 0.0,
             sounds: Vec::new(),
         }
     }
@@ -54,6 +57,7 @@ impl CreatePage {
 
     pub(super) fn set_size(&mut self, size: (f32, f32)) {
         self.size = size;
+        self.scroll_px = self.scroll_px.clamp(0.0, self.max_scroll());
     }
 
     /// 打开页面时清空上次输入并重置为稳定世界与默认玩法包。
@@ -63,16 +67,17 @@ impl CreatePage {
         self.flat = false;
         self.packs = self.available;
         self.focus = None;
+        self.scroll_px = 0.0;
     }
 
     pub(super) fn panel_rect(&self) -> Rect {
         let max_w = self.size.0.max(120.0);
-        let w = (self.size.0 - 24.0).clamp(240.0, 540.0).min(max_w);
-        let h = match self.available.indices().count() {
-            0 => 256.0,
-            1..=3 => 298.0,
-            _ => 332.0,
-        };
+        let max_h = self.size.1.max(200.0);
+        let w = (self.size.0 - 24.0).clamp(240.0, 560.0).min(max_w);
+        let ideal_h = self.content_height() + 92.0;
+        let h = ideal_h
+            .clamp(240.0, (self.size.1 - 24.0).max(200.0))
+            .min(max_h);
         Rect::new(
             ((self.size.0 - w) / 2.0).floor().max(0.0),
             ((self.size.1 - h) / 2.0).floor().max(0.0),
@@ -81,20 +86,56 @@ impl CreatePage {
         )
     }
 
+    pub(super) fn body_rect(&self) -> Rect {
+        let p = self.panel_rect();
+        Rect::new(
+            p.x + PAD,
+            p.y + 38.0,
+            (p.w - 2.0 * PAD).max(120.0),
+            (p.h - 86.0).max(60.0),
+        )
+    }
+
+    pub(super) fn content_height(&self) -> f32 {
+        let pack_count = self.available.indices().count();
+        let pack_rows = if pack_count == 0 {
+            0.0
+        } else {
+            let cols = self.pack_cols();
+            pack_count.div_ceil(cols) as f32
+        };
+        if pack_count == 0 {
+            196.0
+        } else {
+            218.0 + pack_rows * 36.0
+        }
+    }
+
+    pub(super) fn max_scroll(&self) -> f32 {
+        (self.content_height() - self.body_rect().h).max(0.0)
+    }
+
+    pub(super) fn pack_cols(&self) -> usize {
+        if self.size.0 >= 480.0 {
+            3
+        } else {
+            2
+        }
+    }
+
     pub(super) fn field(&self) -> Rect {
-        let p = self.panel_rect();
-        Rect::new(p.x + PAD, p.y + 72.0, p.w - 2.0 * PAD, 28.0)
+        let b = self.body_rect();
+        Rect::new(b.x, b.y + 20.0 - self.scroll_px, b.w - 8.0, 28.0)
     }
 
-    pub(super) fn profile_button(&self) -> Rect {
-        let p = self.panel_rect();
-        Rect::new(p.x + PAD, p.y + 134.0, 200.0, 28.0)
+    pub(super) fn profile_segmented(&self) -> Rect {
+        let b = self.body_rect();
+        Rect::new(b.x, b.y + 74.0 - self.scroll_px, b.w - 8.0, 28.0)
     }
 
-    pub(super) fn terrain_button(&self) -> Rect {
-        let p = self.panel_rect();
-        let left = self.profile_button().right() + 8.0;
-        Rect::new(left, p.y + 134.0, p.right() - PAD - left, 28.0)
+    pub(super) fn terrain_row(&self) -> Rect {
+        let b = self.body_rect();
+        Rect::new(b.x, b.y + 114.0 - self.scroll_px, b.w - 8.0, 34.0)
     }
 
     /// 废城探险的地图是固定的，没有地形可选。
@@ -111,25 +152,26 @@ impl CreatePage {
         }
     }
 
-    pub(super) fn pack_button(&self, index: usize) -> Rect {
-        let p = self.panel_rect();
-        let col = (index % 3) as f32;
-        let row = (index / 3) as f32;
+    pub(super) fn pack_button(&self, slot: usize) -> Rect {
+        let b = self.body_rect();
+        let cols = self.pack_cols();
+        let col = (slot % cols) as f32;
+        let row = (slot / cols) as f32;
         let gap = 8.0;
-        let bw = ((p.w - 2.0 * PAD - 2.0 * gap) / 3.0).floor();
+        let bw = ((b.w - 8.0 - gap * (cols as f32 - 1.0)) / cols as f32).floor();
         Rect::new(
-            p.x + PAD + col * (bw + gap),
-            p.y + 216.0 + row * 34.0,
+            b.x + col * (bw + gap),
+            b.y + 204.0 + row * 36.0 - self.scroll_px,
             bw,
-            28.0,
+            30.0,
         )
     }
 
     pub(super) fn buttons(&self) -> (Rect, Rect) {
         let p = self.panel_rect();
-        let y = p.bottom() - PAD - 28.0;
-        let back = Rect::new(p.right() - PAD - 88.0, y, 88.0, 28.0);
-        let create = Rect::new(back.x - 112.0, y, 104.0, 28.0);
+        let y = p.bottom() - PAD - 30.0;
+        let back = Rect::new(p.right() - PAD - 92.0, y, 92.0, 30.0);
+        let create = Rect::new(back.x - 116.0, y, 108.0, 30.0);
         (create, back)
     }
 
@@ -142,25 +184,32 @@ impl CreatePage {
         }]
     }
 
-    pub(super) fn pack_label(&self, index: usize) -> String {
-        let name = crate::i18n::tr(PackSelection::label_key(index));
-        let mark = crate::i18n::tr(if self.packs.get(index) {
-            "ui.title.pack_on"
+    fn click_profile_index(&mut self, idx: usize) {
+        let all = [
+            WorldProfileKind::Stable,
+            WorldProfileKind::Test,
+            WorldProfileKind::Expedition,
+        ];
+        let picked = all[idx.min(all.len() - 1)];
+        self.profile = if picked == self.profile {
+            self.profile.next()
         } else {
-            "ui.title.pack_off"
-        });
-        format!("{name}: {mark}")
+            picked
+        };
+        self.sounds.push(UiSound::Tab);
     }
 
     /// 返回 `(动作, 是否退出本页)`。
     pub(super) fn event(&mut self, ev: &UiEvent) -> (Vec<TitleAction>, bool) {
-        // 焦点顺序为世界类型、地形、可见玩法包、创建、返回。
         let create_idx = 2 + self.available.indices().count();
         let count = create_idx + 2;
         match *ev {
             UiEvent::Move { x, y } => {
                 self.pointer = (x, y);
                 self.focus = None;
+            }
+            UiEvent::Scroll(d) => {
+                self.scroll_px = (self.scroll_px + d as f32 * 28.0).clamp(0.0, self.max_scroll());
             }
             UiEvent::Key(Key::Escape) => {
                 self.sounds.push(UiSound::Back);
@@ -175,7 +224,7 @@ impl CreatePage {
             UiEvent::Key(Key::Enter) => match self.focus {
                 Some(0) => {
                     self.profile = self.profile.next();
-                    self.sounds.push(UiSound::Click);
+                    self.sounds.push(UiSound::Tab);
                 }
                 Some(1) => self.toggle_terrain(),
                 Some(i) if i == create_idx + 1 => {
@@ -204,24 +253,7 @@ impl CreatePage {
                 ..
             } => {
                 let (create, back) = self.buttons();
-                let profile_btn = self.profile_button();
                 let (x, y) = self.pointer;
-                if profile_btn.contains(x, y) {
-                    self.profile = self.profile.next();
-                    self.sounds.push(UiSound::Click);
-                    return (vec![], false);
-                }
-                if self.terrain_button().contains(x, y) {
-                    self.toggle_terrain();
-                    return (vec![], false);
-                }
-                for (slot, index) in self.available.indices().enumerate() {
-                    if self.pack_button(slot).contains(x, y) {
-                        self.packs.toggle(index);
-                        self.sounds.push(UiSound::Toggle(self.packs.get(index)));
-                        return (vec![], false);
-                    }
-                }
                 if create.contains(x, y) {
                     self.sounds.push(UiSound::Click);
                     return (self.create(), false);
@@ -229,6 +261,29 @@ impl CreatePage {
                 if back.contains(x, y) {
                     self.sounds.push(UiSound::Back);
                     return (vec![], true);
+                }
+                if self.body_rect().contains(x, y) {
+                    let seg = self.profile_segmented();
+                    if seg.contains(x, y) {
+                        let rects = segment_rects(seg, 3);
+                        let idx = rects
+                            .iter()
+                            .position(|r| x >= r.x && x < r.right())
+                            .unwrap_or(0);
+                        self.click_profile_index(idx);
+                        return (vec![], false);
+                    }
+                    if self.terrain_row().contains(x, y) {
+                        self.toggle_terrain();
+                        return (vec![], false);
+                    }
+                    for (slot, index) in self.available.indices().enumerate() {
+                        if self.pack_button(slot).contains(x, y) {
+                            self.packs.toggle(index);
+                            self.sounds.push(UiSound::Toggle(self.packs.get(index)));
+                            return (vec![], false);
+                        }
+                    }
                 }
             }
             _ => {}

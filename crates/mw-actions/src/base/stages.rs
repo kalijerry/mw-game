@@ -34,6 +34,10 @@ pub struct BasePlans {
     pub terrain: Option<TerrainPlan>,
     /// 容器域计划。
     pub containers: Option<ContainersPlan>,
+    /// 同一操作涉及的多容器附加计划（如原子配方跨箱取料）。
+    pub(crate) extra_containers: Vec<ContainersPlan>,
+    /// 原子配方填料从容器侧调入玩家侧的物品清单，供玩家域对冲。
+    pub(crate) fill_incoming: Vec<(mw_runtime::action::ResKey, u32)>,
     /// 掉落域计划。
     pub drops: Option<DropsPlan>,
     /// 同一操作产生的其余掉落域计划（多项产物、额外掉落或超堆叠上限拆分）。

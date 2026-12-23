@@ -19,7 +19,7 @@ impl TitleScene {
         match super::super::remote::enter(&addr, &name, &password, &invite, register, mode) {
             Ok(cfg) => Some(Launch::Remote(cfg)),
             Err(err) => {
-                self.notice = Some(err);
+                self.push_toast(err, mw_ui::NoticeLevel::Error);
                 None
             }
         }

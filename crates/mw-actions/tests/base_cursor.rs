@@ -92,7 +92,7 @@ fn placing_a_share_from_the_cursor_checks_kind_and_room() {
     assert_eq!(w.cursor(ME), Some(("dirt".into(), 6)));
     let before = w.digest();
     for bad in [at(4, 3, 1), at(4, 3, 0), at(4, 3, 99)] {
-        let req = w.request(ME, bad);
+        let req = w.request(ME, bad.clone());
         assert!(w.exec(&req).is_err(), "{bad:?}");
     }
     assert_eq!(w.digest(), before);

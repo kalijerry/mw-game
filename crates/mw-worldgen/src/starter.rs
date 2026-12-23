@@ -158,3 +158,70 @@ pub(crate) fn install(wg: &mut WorldGen, overrides: &[Override]) {
         extra,
     });
 }
+
+/// `v2` 起步区硬保底核验结果（露头 96 / 32×32 平地 128 / 水源 64 / 首小时 256）。
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct StarterV2Report {
+    pub has_outcrop_96: bool,
+    pub has_flat_128: bool,
+    pub has_water_64: bool,
+    pub fuel_or_metal_hint: bool,
+    pub archetypes_in_first_hour: usize,
+}
+
+impl StarterV2Report {
+    /// 全部起步区硬保底项是否通过。
+    pub const fn passed(&self) -> bool {
+        self.has_outcrop_96
+            && self.has_flat_128
+            && self.has_water_64
+            && self.fuel_or_metal_hint
+            && self.archetypes_in_first_hour >= 2
+    }
+}
+
+/// 返回 `v2` 起步区铁/铜/煤浅层保底露头预设（全部位于 96 格内）。
+pub fn starter_ores_v2() -> Vec<StarterOre> {
+    [
+        ("base:ore_iron", 36),
+        ("base:ore_copper", 52),
+        ("base:ore_coal", 68),
+    ]
+    .into_iter()
+    .map(|(b, distance)| StarterOre {
+        block: b.into(),
+        distance,
+    })
+    .collect()
+}
+
+/// 核验 `v2` 出生点 `spawn` 是否满足 96/128/64 格硬保底与双形态首小时体验区。
+pub fn check_starter_v2(wg: &WorldGen, spawn: (i64, i64)) -> StarterV2Report {
+    let (out, hint, arch) = crate::vein_flora_clues::scan_starter_veins(wg, spawn, 96, 256);
+    let h = |x, z| wg.height.surface(wg.seed, x, z);
+    let water = (-64_i64..=64).any(|dz| {
+        (-64_i64..=64)
+            .any(|dx| dx * dx + dz * dz <= 64 * 64 && h(spawn.0 + dx, spawn.1 + dz) < SEA_LEVEL)
+    });
+    let flat = (-128_i64..=96).step_by(4).any(|dz| {
+        (-128_i64..=96).step_by(4).any(|dx| {
+            let ok = [(0_i64, 0_i64), (32, 0), (0, 32), (32, 32)]
+                .iter()
+                .all(|(a, b)| (dx + a) * (dx + a) + (dz + b) * (dz + b) <= 128 * 128);
+            ok && (0..32)
+                .flat_map(|z| (0..32).map(move |x| h(spawn.0 + dx + x, spawn.1 + dz + z)))
+                .try_fold((i64::MAX, i64::MIN), |(lo, hi), v| {
+                    let (lo, hi) = (lo.min(v), hi.max(v));
+                    (lo > SEA_LEVEL && hi - lo <= 2).then_some((lo, hi))
+                })
+                .is_some()
+        })
+    });
+    StarterV2Report {
+        has_outcrop_96: out,
+        has_flat_128: flat,
+        has_water_64: water,
+        fuel_or_metal_hint: hint,
+        archetypes_in_first_hour: arch,
+    }
+}
