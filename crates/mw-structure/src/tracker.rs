@@ -30,7 +30,7 @@ pub struct Structures {
     /// Overrides [`crate::incremental::LARGE`].
     pub(crate) large: Option<usize>,
     /// The first blueprint each controller block belongs to.
-    by_block: HashMap<BlockId, usize>,
+    pub(crate) by_block: HashMap<BlockId, usize>,
     pub(crate) tracked: BTreeMap<BlockPos, Tracked>,
     pub(crate) index: ReachIndex,
     /// Blocks of formed structures in chunks that are away.
@@ -46,17 +46,6 @@ impl Structures {
     pub fn add_blueprint(&mut self, bp: Blueprint) -> usize {
         let layout = Layout::of(&bp, self.large).map(Arc::new);
         self.add_parts(Arc::new(bp), layout)
-    }
-
-    pub(crate) fn add_parts(&mut self, bp: Arc<Blueprint>, layout: Option<Arc<Layout>>) -> usize {
-        let index = self.blueprints.len();
-        for &block in &bp.controllers {
-            self.by_block.entry(block).or_insert(index);
-        }
-        self.index.add_shape(&bp);
-        self.layouts.push(layout);
-        self.blueprints.push(bp);
-        index
     }
 
     pub fn blueprint(&self, index: usize) -> Option<&Blueprint> {

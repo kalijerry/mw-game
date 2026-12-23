@@ -79,4 +79,15 @@ impl Structures {
     pub fn add_shared(&mut self, shared: SharedBlueprint) -> usize {
         self.add_parts(shared.blueprint, shared.layout)
     }
+
+    pub(crate) fn add_parts(&mut self, bp: Arc<Blueprint>, layout: Option<Arc<Layout>>) -> usize {
+        let index = self.blueprints.len();
+        for &block in &bp.controllers {
+            self.by_block.entry(block).or_insert(index);
+        }
+        self.index.add_shape(&bp);
+        self.layouts.push(layout);
+        self.blueprints.push(bp);
+        index
+    }
 }
