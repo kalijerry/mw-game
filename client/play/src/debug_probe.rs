@@ -71,7 +71,11 @@ impl VoxelGame {
         }
         let climate = LatticeClimate::default();
         climate
-            .biome(self.seed(), i64::from(cell.x), i64::from(cell.z))
+            .biome(
+                self.remote_seed().unwrap_or_else(|| self.seed()),
+                i64::from(cell.x),
+                i64::from(cell.z),
+            )
             .name_zh()
     }
 

@@ -108,3 +108,19 @@ fn the_host_switches_mode_only_with_cheats() {
         assert_eq!(ok, allowed, "{said}");
     }
 }
+
+// 时间栏的“已停止”看的是这个标记（#3488）。
+#[test]
+fn stopping_the_daylight_shows_on_the_client() {
+    let tmp = tempfile::tempdir().unwrap();
+    let dir = tmp.path().join("world");
+    new_world(&dir);
+    let mut host = Host::open(&dir, true);
+    assert!(!host.game.time_frozen());
+    let (ok, said) = host.command("/time freeze on");
+    assert!(ok, "{said}");
+    host.until("时间停住", |h| h.game.time_frozen());
+    let (ok, said) = host.command("/time freeze off");
+    assert!(ok, "{said}");
+    host.until("时间继续", |h| !h.game.time_frozen());
+}
