@@ -140,6 +140,15 @@ pub enum UiAction {
         mode: mw_items::fill_plan::FillMode,
     },
     SaveGame,
+    /// 把单人世界开放给局域网。
+    LanOpen {
+        /// 房主的用户名。
+        name: String,
+        /// 为空表示不要密码。
+        password: String,
+    },
+    /// 关掉局域网开放。
+    LanClose,
     QuitToTitle,
     ExitGame,
 }

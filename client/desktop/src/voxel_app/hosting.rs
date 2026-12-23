@@ -4,6 +4,9 @@
 //! 开着时旧单机的世界打不开（文件原样留着，关掉开关还能进）；交给过本地宿主的世界不管开关如何都由它打开，
 //! 因为两边各存一份玩家数据，轮流打开会对不上。
 
+mod lan;
+pub(super) use lan::LanState;
+
 use super::Play;
 use mw_local_host::{Backup, HostConfig, LocalHost, Problem};
 use mw_net::{NetSession, RemoteChunkSource};
@@ -193,6 +196,7 @@ impl Play {
 
     /// 每帧：跟着暂停菜单停走，把自动存档和推进的问题告诉玩家。
     pub(super) fn tend_host(&mut self) {
+        self.tend_lan();
         let (Some(host), Some(session)) = (&self.host, &self.net) else {
             return;
         };

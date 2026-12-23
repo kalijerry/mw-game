@@ -35,6 +35,8 @@ impl Play {
                 mode,
             } => self.vui.queue_fill_recipe(&self.game, recipe_id, dim, mode),
             UiAction::SaveGame => self.save(),
+            UiAction::LanOpen { name, password } => self.open_lan(name, password),
+            UiAction::LanClose => self.close_lan(),
             UiAction::QuitToTitle => {
                 self.save_on_exit();
                 self.leave = true;

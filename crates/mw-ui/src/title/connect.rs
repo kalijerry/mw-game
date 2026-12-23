@@ -8,8 +8,8 @@ use crate::widgets::segment_rects;
 
 /// 各栏的字符上限：地址、账号、密码、邀请码。
 const LIMITS: [usize; 4] = [64, 16, 64, 32];
-const ADDR: usize = 0;
-const NAME: usize = 1;
+pub(super) const ADDR: usize = 0;
+pub(super) const NAME: usize = 1;
 pub(super) const PASSWORD: usize = 2;
 const INVITE: usize = 3;
 pub(super) const FOCUS_ADVANCED: usize = 4;
@@ -17,6 +17,8 @@ pub(super) const FOCUS_MODE: usize = 5;
 pub(super) const FOCUS_LOGIN: usize = 6;
 pub(super) const FOCUS_REGISTER: usize = 7;
 pub(super) const FOCUS_BACK: usize = 8;
+/// 局域网列表第一行；之后每行加一。
+pub(super) const FOCUS_LAN: usize = 9;
 
 pub(super) const LABELS: [&str; 4] = [
     "ui.title.connect_addr",
@@ -56,6 +58,8 @@ pub(super) struct ConnectPage {
     pub(super) error_key: Option<&'static str>,
     pub(super) size: (f32, f32),
     pub(super) pointer: (f32, f32),
+    /// 局域网里听到的世界。
+    pub(super) found: Vec<super::LanEntry>,
     sounds: Vec<UiSound>,
 }
 
@@ -71,6 +75,7 @@ impl ConnectPage {
             error_key: None,
             size,
             pointer: (0.0, 0.0),
+            found: Vec::new(),
             sounds: Vec::new(),
         }
     }
@@ -123,7 +128,9 @@ impl ConnectPage {
         if self.shows_mode() {
             order.push(FOCUS_MODE);
         }
-        order.extend([FOCUS_LOGIN, FOCUS_REGISTER, FOCUS_BACK]);
+        order.extend([FOCUS_LOGIN, FOCUS_REGISTER]);
+        order.extend((0..self.found.len()).map(|i| FOCUS_LAN + i));
+        order.push(FOCUS_BACK);
         order
     }
 
@@ -145,7 +152,7 @@ impl ConnectPage {
         }
     }
 
-    fn submit(&mut self, register: bool) -> Vec<TitleAction> {
+    pub(super) fn submit(&mut self, register: bool) -> Vec<TitleAction> {
         let addr = self.fields[ADDR].trim().to_owned();
         let name = self.fields[NAME].trim().to_owned();
         let password = self.fields[PASSWORD].clone();
@@ -153,7 +160,8 @@ impl ConnectPage {
             Some((ADDR, "ui.title.connect_err_addr"))
         } else if name.is_empty() {
             Some((NAME, "ui.title.connect_err_name"))
-        } else if password.is_empty() && (register || !self.is_remembered()) {
+        } else if password.is_empty() && register {
+            // 登录可以不填密码：局域网开放的世界默认没有密码。
             Some((PASSWORD, "ui.title.connect_err_password"))
         } else {
             None
@@ -222,6 +230,7 @@ impl ConnectPage {
                     self.sounds.push(UiSound::Back);
                     return (vec![], true);
                 }
+                i if i >= FOCUS_LAN => return (self.pick_lan(i - FOCUS_LAN), false),
                 _ => return (self.submit(false), false),
             },
             UiEvent::Key(Key::Backspace) if self.focus < self.fields.len() => {
@@ -236,6 +245,11 @@ impl ConnectPage {
                 let (x, y) = self.pointer;
                 let [login, register, back] = self.buttons();
                 let [toggle, mode] = self.advanced_buttons();
+                let row = (0..self.found.len()).find(|&i| self.lan_row(i).contains(x, y));
+                if let Some(i) = row {
+                    self.sounds.push(UiSound::Click);
+                    return (self.pick_lan(i), false);
+                }
                 if toggle.contains(x, y) {
                     self.advanced = !self.advanced;
                     self.sounds.push(UiSound::Toggle(self.advanced));

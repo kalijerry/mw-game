@@ -138,7 +138,7 @@ mod tests {
             password: "secret".into(),
             port: 0,
             identity_dir: "unused".into(),
-            world: "我的\t世界".into(),
+            world: "山\t谷".into(),
             build: String::new(),
             announce: true,
         };
@@ -148,7 +148,7 @@ mod tests {
         assert_eq!(found.addr, "192.168.1.5:28080".parse().unwrap());
         assert_eq!(
             (found.host.as_str(), found.world.as_str()),
-            ("林间", "我的世界")
+            ("林间", "山谷")
         );
         assert_eq!(decode(text.as_bytes(), "8.8.8.8:9".parse().unwrap()), None);
     }

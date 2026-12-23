@@ -6,7 +6,7 @@ use super::{discovery, LocalHost};
 use mw_accounts::Offline;
 use mw_network::authority::AuthorityService;
 use mw_network::{identity::Identity, Mode, Server, Shutdown};
-use std::net::{IpAddr, SocketAddr};
+use std::net::{IpAddr, Ipv4Addr, SocketAddr, UdpSocket};
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 use std::thread::JoinHandle;
@@ -54,6 +54,16 @@ pub fn is_lan(ip: IpAddr) -> bool {
             }
         },
     }
+}
+
+/// 本机在局域网里的地址。只让系统选出口网卡，不发任何数据；没联网时为 `None`。
+pub fn lan_address() -> Option<Ipv4Addr> {
+    let socket = UdpSocket::bind((Ipv4Addr::UNSPECIFIED, 0)).ok()?;
+    socket.connect((Ipv4Addr::new(192, 0, 2, 1), 9)).ok()?;
+    let IpAddr::V4(ip) = socket.local_addr().ok()?.ip() else {
+        return None;
+    };
+    (!ip.is_loopback() && !ip.is_unspecified()).then_some(ip)
 }
 
 /// 这个世界记过的局域网用户名。

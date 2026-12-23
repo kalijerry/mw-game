@@ -129,6 +129,8 @@ pub use scale::{content_min, effective_scale};
 pub use settings::Settings;
 pub use site_screen::SiteScreen;
 pub use tank_screen::{TankRow, TankScreen};
+pub use menu::LanStatus;
+pub use title::LanEntry;
 pub use title::{
     ConnectMode, CrashBanner, PackSelection, Title, TitleAction, TrialGroup, WorldEntry,
     WorldHealthBadge, WorldProfileKind,

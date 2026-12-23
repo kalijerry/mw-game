@@ -19,7 +19,7 @@ mod world;
 pub use cheats::{load_cheats, save_cheats};
 pub use create::create;
 pub use discovery::{discover, Discovery, Found};
-pub use lan::{is_lan, LanOptions, DEFAULT_PORT};
+pub use lan::{is_lan, lan_address, LanOptions, DEFAULT_PORT};
 /// 在空目录里建一个按种子生成的新世界，返回出生点。开发工具开临时世界用。
 pub use mw_network::authority::create_world;
 pub use mw_network::authority::NewWorldSpec;

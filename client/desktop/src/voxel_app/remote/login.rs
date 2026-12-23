@@ -80,7 +80,8 @@ fn client_build() -> &'static str {
     option_env!("MW_BUILD").unwrap_or_default()
 }
 
-/// 密码为空时用记住的凭证；否则登录或注册，并记住换到的凭证。
+/// 密码为空时先用记住的凭证，没有就直接登录（局域网开放的世界不要密码）；否则登录或注册。
+/// 换到的凭证会记住。
 pub(in crate::voxel_app) fn enter(
     addr: &str,
     name: &str,
@@ -98,45 +99,74 @@ pub(in crate::voxel_app) fn enter(
     let message = |error| message(error, choice, target.port());
     let entries = saved::load();
     // 指纹按地址记：同一服务器上的其他账号也沿用，第一次见到才现取。
-    let pin = match entries.iter().find(|e| e.addr == addr) {
-        Some(entry) => entry.pin.clone(),
-        None => server_fingerprint(target, mode).map_err(message)?,
+    let saved_pin = entries.iter().find(|e| e.addr == addr).map(|e| e.pin.clone());
+    let fetch = || server_fingerprint(target, mode).map_err(message);
+    let mut pin = match &saved_pin {
+        Some(pin) => pin.clone(),
+        None => fetch()?,
     };
-    check_build(target, mode, &pin, client_build()).map_err(message)?;
-    let token = if password.is_empty() && !register {
-        let token = entries
-            .iter()
-            .find(|e| e.addr == addr && e.name == name)
-            .and_then(|e| e.token)
-            .ok_or_else(|| tr("desk.net.expired"))?;
-        if let Err(error) = check_token(target, mode, &pin, token) {
-            if error == SignInError::Expired {
-                saved::remember(addr, name, &pin, None, choice);
-            }
-            return Err(message(error));
+    let mut remembered = entries
+        .iter()
+        .find(|e| e.addr == addr && e.name == name)
+        .and_then(|e| e.token);
+    match check_build(target, mode, &pin, client_build()) {
+        // 局域网里换一台机器开服，地址可能还是那个。没填密码时不带任何秘密过去，
+        // 重新认一次；记住的凭证是给原来那台的，不能交给它。
+        Err(SignInError::ServerChanged)
+            if password.is_empty() && mw_local_host::is_lan(target.ip()) =>
+        {
+            pin = fetch()?;
+            remembered = None;
+            check_build(target, mode, &pin, client_build()).map_err(message)?;
         }
-        token
+        other => other.map_err(message)?,
+    }
+    if let (Some(token), true) = (remembered, password.is_empty() && !register) {
+        match check_token(target, mode, &pin, token) {
+            Ok(()) => return Ok(entered(addr, name, target, pin, token, mode, choice)),
+            // 过期了：局域网开放的世界不要密码，往下当第一次进。
+            Err(SignInError::Expired) => saved::remember(addr, name, &pin, None, choice),
+            Err(error) => return Err(message(error)),
+        }
+    }
+    let kind = if register {
+        Kind::Register
     } else {
-        let kind = if register {
-            Kind::Register
-        } else {
-            Kind::Login
-        };
-        let request = Request {
-            kind,
-            name,
-            password,
-            invite,
-        };
-        sign_in(target, mode, &pin, &request).map_err(message)?
+        Kind::Login
     };
+    let request = Request {
+        kind,
+        name,
+        password,
+        invite,
+    };
+    let token = sign_in(target, mode, &pin, &request).map_err(|error| match error {
+        // 账号服务器：空密码只会是这个结果。
+        SignInError::Rejected(AuthError::Credentials) if password.is_empty() => {
+            tr("desk.net.need_password")
+        }
+        other => message(other),
+    })?;
+    Ok(entered(addr, name, target, pin, token, mode, choice))
+}
+
+/// 记住这次的登录，交出连接配置。
+fn entered(
+    addr: &str,
+    name: &str,
+    target: SocketAddr,
+    pin: String,
+    token: [u8; 32],
+    mode: Mode,
+    choice: ConnectMode,
+) -> RemoteConfig {
     saved::remember(addr, name, &pin, Some(token), choice);
-    Ok(RemoteConfig {
+    RemoteConfig {
         addr: target,
         trust: Trust::Pinned(pin),
         ticket: token,
         mode,
         expected_packs: PackRequirements::empty(ENGINE_VERSION),
         appearance_pack: None,
-    })
+    }
 }
