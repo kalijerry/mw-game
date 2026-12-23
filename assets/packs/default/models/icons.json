@@ -2183,6 +2183,10 @@
       "texture": "item/parcel"
     },
     {
+      "key": "base:crop_stick",
+      "texture": "item/crop_stick"
+    },
+    {
       "key": "base:crop_sunseed",
       "texture": "item/parcel"
     },
@@ -5625,6 +5629,34 @@
     {
       "key": "base:pattern_sword",
       "texture": "item/parcel"
+    },
+    {
+      "key": "base:pcb_chipped",
+      "texture": "item/plate"
+    },
+    {
+      "key": "base:pcb_drilled",
+      "texture": "item/plate"
+    },
+    {
+      "key": "base:pcb_etched",
+      "texture": "item/plate"
+    },
+    {
+      "key": "base:pcb_laminate",
+      "texture": "item/plate"
+    },
+    {
+      "key": "base:pcb_masked",
+      "texture": "item/plate"
+    },
+    {
+      "key": "base:pcb_mounted",
+      "texture": "item/plate"
+    },
+    {
+      "key": "base:pcb_soldered",
+      "texture": "item/plate"
     },
     {
       "key": "base:peat",
