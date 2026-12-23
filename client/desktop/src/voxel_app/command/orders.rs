@@ -30,6 +30,8 @@ impl Play {
                 self.push_notice(mw_ui::i18n::tr("desk.command.cancelled"));
             }
             Key::KeyX | Key::KeyF | Key::KeyG => self.send_crew(key),
+            // 开没开由服务端记着，结论用聊天栏告知。
+            Key::KeyK if self.net.is_some() => self.request_crew(Order::ToggleKeep),
             Key::KeyK => self.game.set_keeps_sites(!self.game.keeps_sites()),
             Key::BracketLeft | Key::BracketRight | Key::Backslash => self.move_cut(key),
             _ => {}

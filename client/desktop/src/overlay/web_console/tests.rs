@@ -3,8 +3,57 @@
 use super::*;
 use mw_player::FrameInput;
 use mw_stream::StreamConfig;
+use mw_world::{BlockRegistry, Chunk, ChunkPos, ChunkSource, LocalPos};
 use std::io::{Read, Write};
 use std::net::TcpStream;
+use std::sync::Arc;
+
+struct Pending;
+
+impl ChunkSource for Pending {
+    fn generate(&self, _: ChunkPos) -> Chunk {
+        unreachable!("区块由测试装入")
+    }
+    fn try_generate(&self, _: ChunkPos) -> Option<Chunk> {
+        None
+    }
+    fn deferred(&self) -> bool {
+        true
+    }
+}
+
+/// 联机客户端的网页控制台开在界面层里：开一个联机局，装进脚下一圈带地面的区块。
+fn remote_game(radius_h: i32) -> VoxelGame {
+    let cfg = StreamConfig {
+        radius_h,
+        radius_v: 1,
+        threads: 1,
+        ..StreamConfig::default()
+    };
+    let mut game = VoxelGame::open_remote(
+        &Default::default(),
+        Arc::new(Pending),
+        glam::Vec3::ZERO,
+        cfg,
+        Default::default(),
+    )
+    .unwrap();
+    let stone = game.registry().lookup("base:stone").unwrap();
+    game.apply_remote_spawn([8.5, 2.0, 8.5]);
+    for cx in -1..=1 {
+        for cz in -1..=1 {
+            let mut floor = Chunk::default();
+            for x in 0..16 {
+                for z in 0..16 {
+                    floor.set(LocalPos::new(x, 0, z), stone);
+                }
+            }
+            game.apply_remote_chunk(ChunkPos::new(cx, 0, cz), floor);
+        }
+    }
+    assert!(game.remote_ready());
+    game
+}
 
 fn http(addr: std::net::SocketAddr, head: &str, body: &str) -> (String, Vec<u8>) {
     let mut s = TcpStream::connect(addr).unwrap();
@@ -25,13 +74,7 @@ fn http(addr: std::net::SocketAddr, head: &str, body: &str) -> (String, Vec<u8>)
 
 #[test]
 fn real_world_columns_reach_the_browser_as_tiles() {
-    let cfg = StreamConfig {
-        radius_h: 3,
-        radius_v: 1,
-        threads: 2,
-        ..StreamConfig::default()
-    };
-    let mut game = VoxelGame::new(7, cfg).unwrap();
+    let mut game = remote_game(3);
     let mut web = WebConsole::start(0, None).unwrap();
     let t0 = Instant::now();
     while web.store.is_empty() && t0.elapsed() < Duration::from_secs(20) {
@@ -84,13 +127,7 @@ fn explored_ground_survives_leaving_and_reopening_the_world() {
     let dir = std::env::temp_dir().join(format!("mw-web-map-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&dir);
     std::fs::create_dir_all(&dir).unwrap();
-    let cfg = StreamConfig {
-        radius_h: 2,
-        radius_v: 1,
-        threads: 2,
-        ..StreamConfig::default()
-    };
-    let mut game = VoxelGame::new(7, cfg).unwrap();
+    let mut game = remote_game(2);
     let mut web = WebConsole::start(0, Some(dir.clone())).unwrap();
     let t0 = Instant::now();
     while web.store.is_empty() && t0.elapsed() < Duration::from_secs(20) {

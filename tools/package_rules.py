@@ -128,7 +128,7 @@ APPS = {
         "raw-window-handle",
         "raw-window-metal",
     }),
-    "mw-local-host": ("client/host", {"anyhow", "aws-lc-rs", "mw-migrate", "mw-net", "mw-network", "mw-runtime", "mw-save", "mw-world"}),
+    "mw-local-host": ("client/host", {"anyhow", "aws-lc-rs", "mw-accounts", "mw-migrate", "mw-net", "mw-network", "mw-runtime", "mw-save", "mw-world", "tokio"}),
     "mw-net": ("client/net", {"anyhow", "mw-network", "mw-session", "mw-world", "tokio"}),
     "mw-net-glue": ("client/glue", {
         "glam", "mw-items", "mw-net", "mw-network", "mw-play", "mw-player", "mw-save", "mw-scene",
