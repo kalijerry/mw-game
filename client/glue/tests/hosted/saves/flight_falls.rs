@@ -12,7 +12,7 @@ use mw_world::AIR;
 use std::time::Duration;
 
 /// 按真实时间走一帧。服务端按墙钟判移动速度，下落时不能快进。
-fn paced(b: &mut Stepper, input: FrameInput) {
+pub(super) fn paced(b: &mut Stepper, input: FrameInput) {
     b.frame(input);
     b.net.tick().unwrap();
     std::thread::sleep(Duration::from_millis(48));
@@ -25,7 +25,7 @@ fn point(b: &Stepper, rel: [f64; 3]) -> DVec3 {
 }
 
 /// 传送到相对出生点的一点，返回绝对高度。
-fn tp(b: &mut Stepper, rel: [f64; 3]) -> f64 {
+pub(super) fn tp(b: &mut Stepper, rel: [f64; 3]) -> f64 {
     let to = point(b, rel);
     b.command(format!("/tp {} {} {}", to.x, to.y, to.z), |b| {
         b.game.player().body.pos.distance(to) < 1.5
