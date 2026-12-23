@@ -221,7 +221,7 @@ impl ChunkMesher for GreedyMesher {
         if detail.bushy_leaves {
             mesh_bushy(&s, chunk, &mut out.opaque);
         }
-        mesh_cover(&s, chunk, detail.cover, &mut out.opaque);
+        mesh_cover(&s, chunk, detail, &mut out.opaque);
         out
     }
 }

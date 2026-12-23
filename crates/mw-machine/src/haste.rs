@@ -16,6 +16,9 @@ impl Machine {
 
     /// 按加速换算新批次的工时，向上取整。
     pub(crate) fn hastened(&self, mode: Mode) -> Mode {
+        if self.haste_pct == 0 {
+            return mode;
+        }
         let duration_ms =
             (u128::from(mode.duration_ms) * 100).div_ceil(100 + u128::from(self.haste_pct)) as u64;
         Mode {

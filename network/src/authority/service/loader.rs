@@ -8,8 +8,9 @@ use mw_worldgen::water_tone::chunk_water_tones;
 use mw_worldgen::{decode_overrides, restore_world, Palette, SerialDispatch, WorldGen};
 use std::collections::{BTreeMap, HashMap};
 use std::path::PathBuf;
-use std::sync::Mutex;
+use std::sync::{Arc, Mutex};
 
+mod names;
 mod rare;
 
 /// 仅在 `"frontier"` 预设下查询小屋宝箱的确定性战利品；默认预设返回空列表。
@@ -30,7 +31,7 @@ pub(in crate::authority) fn frontier_hut_loot(
 /// 一个维度的区块来源：先读该维度存档里的区块，没有就按钉选的生成器生成。
 pub(in crate::authority) struct Loader {
     dir: PathBuf,
-    registry: Registry,
+    registry: Arc<Registry>,
     /// 固定位置的宿主没有可用的生成器：存档里没有的区块就是空区块。
     generator: Option<WorldGen>,
     remap: Vec<BlockId>,
@@ -59,8 +60,7 @@ impl Loader {
     ) -> Result<Self> {
         let meta = mw_save::read_world_meta(&dir)?;
         crate::save_read::validate_save_metadata(&dir, &meta)?;
-        let registry =
-            crate::save_read::block_registry(meta.names.names().iter().map(String::as_str))?;
+        let registry = names::registry(meta.names.names())?;
         let seed = match def {
             Some(d) => mw_worldgen::dimension::derive_seed(meta.seed, &d.id),
             None => meta.seed,
@@ -205,7 +205,7 @@ impl Loader {
     /// 只读打开该维度的存档。要连续读很多区块时只开一次，再用 [`Self::load_in`]：
     /// 每次重新打开要重读区域文件，万台规模的区域一次就要两百多毫秒。
     pub(in crate::authority) fn open_store(&self) -> Result<DirStore> {
-        let store = DirStore::open_readonly(&self.dir, &self.registry)?;
+        let store = DirStore::open_readonly(&self.dir, self.registry.as_ref())?;
         ensure!(store.problems().is_empty(), "ambiguous save generation");
         Ok(store)
     }
@@ -293,8 +293,8 @@ mod tests {
         let probe = ChunkPos::new(-62, 4, 42);
         let d_std = digest(&std_loader.load(probe).unwrap());
         let d_fr = digest(&fr_loader.load(probe).unwrap());
-        assert_eq!(d_std, 0x8a80_a0a5_dbc4_ff2a);
-        assert_eq!(d_fr, 0xb6fc_d64c_2044_8552);
+        assert_eq!(d_std, 0xfca2_3257_5412_1f70);
+        assert_eq!(d_fr, 0x925e_255f_0268_7d21);
         assert_ne!(d_std, d_fr);
     }
 }

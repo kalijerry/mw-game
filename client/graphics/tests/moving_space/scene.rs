@@ -13,7 +13,13 @@ use mw_scene::voxel::{
 use std::path::PathBuf;
 
 pub const ID: SpaceId = SpaceId(7);
-pub const TIERS: [Tier; 4] = [Tier::Baseline, Tier::Low, Tier::High, Tier::Top];
+pub const TIERS: [Tier; 5] = [
+    Tier::Baseline,
+    Tier::Low,
+    Tier::Medium,
+    Tier::High,
+    Tier::Top,
+];
 const NORMALS: [[f32; 3]; 6] = [
     [1., 0., 0.],
     [-1., 0., 0.],

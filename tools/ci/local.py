@@ -1,9 +1,10 @@
 #!/usr/bin/env python3
-"""合并前本机只跑和改动有关的关键集成测试。
+"""推送前本机查格式和 64 位编译，再跑和改动有关的关键集成测试。
 
 用法：python3 -B tools/ci/local.py [--base 提交] [--list | --all]
 
-格式、clippy 和单元测试由 PR 的“基本检查”跑，这里不重复。挑法：
+clippy 和单元测试由 PR 的“基本检查”跑，这里不重复。格式（几秒）和 64 位坐标编译是 PR 上最常红又能提前查出的两项，
+范围和 PR 检查一样。测试的挑法：
 改到的测试文件；改到的包里和改动同名、或引用了改动名字的测试；改到游戏接线或服务端时的几项冒烟。
 每个包最多挑 LIMIT 个。全部集成测试由主干每天的完整测试覆盖，--all 只在排查它变红时用。
 """
@@ -123,6 +124,30 @@ def plan(files, names, known, root=ROOT, everything=False):
     return result
 
 
+def prechecks(files, known):
+    """推送前要过的 [(工作区, 命令)]：改到代码的工作区查格式，要查的包按 64 位坐标编一遍。"""
+    todo = []
+    for workspace in basic.FOLDERS:
+        names = basic.affected(files, known, workspace)
+        if not names:
+            continue
+        todo.append((workspace, ["cargo", "fmt", "--all", "--", "--check"]))
+        users = [n for n in basic.coord_users(known, workspace) if n in names]
+        if users:
+            todo.append((workspace, basic.wide_command(users, known)))
+    return todo
+
+
+def precheck(todo):
+    """逐条跑，返回没过的命令。"""
+    failed = []
+    for workspace, cmd in todo:
+        print(f"{workspace}：{' '.join(cmd[1:3])}{'（64 位）' if 'check' in cmd[:2] else ''}", flush=True)
+        if subprocess.run(cmd, cwd=ROOT / basic.FOLDERS[workspace]).returncode:
+            failed.append(f"{workspace} {cmd[1]}")
+    return failed
+
+
 def command(package, tests):
     """一次只给 cargo 一个包，免得不同包的同名测试互相带上。不带调试信息：链接快、占盘少。"""
     select = [arg for name in tests for arg in ("--test", name)]
@@ -138,11 +163,15 @@ def main(argv=None):
     mode.add_argument("--all", action="store_true", help="改到的包跑全部集成测试")
     args = parser.parse_args(argv)
     files, names = changes(args.base)
-    todo = plan(files, names, basic.packages(), everything=args.all)
+    known = basic.packages()
+    failed = [] if args.list else precheck(prechecks(files, known))
+    if failed:
+        print("没过（改好再跑测试）：" + "、".join(failed))
+        return 1
+    todo = plan(files, names, known, everything=args.all)
     if not todo:
         print("没有要在本机跑的测试，PR 的基本检查够了")
         return 0
-    failed = []
     for workspace, packages in todo.items():
         for package, tests in packages:
             print(f"{package}（{len(tests)} 个）：{' '.join(tests)}", flush=True)

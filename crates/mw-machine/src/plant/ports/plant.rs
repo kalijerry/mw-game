@@ -1,8 +1,8 @@
 //! Per-plant port registry and `Plant` integration helpers for non-exposing item ports.
 use super::super::{read_lock, write_lock, Notice, Plant};
+use super::deltas::DeltaBuf;
 use super::{PortHandle, Queue};
 use crate::machine::Machine;
-use crate::recipe::ItemId;
 use mw_logistics::Stack;
 use std::collections::BTreeSet;
 use std::sync::atomic::{AtomicBool, Ordering};
@@ -89,13 +89,9 @@ impl PortHandle {
     /// never left the machine.
     pub(crate) fn put_back(&self, stack: Stack, notice: &Notice) -> u32 {
         let mut s = write_lock(&self.0.state);
-        let Some(at) = s.taken.iter().position(|t| t.0 == stack.item) else {
+        let n = s.taken.undo(stack.item, stack.count);
+        if n == 0 {
             return 0;
-        };
-        let n = s.taken[at].1.min(stack.count);
-        s.taken[at].1 -= n;
-        if s.taken[at].1 == 0 {
-            s.taken.remove(at);
         }
         s.output.insert(stack.item, n);
         drop(s);
@@ -259,11 +255,11 @@ impl Plant {
     }
 }
 
-fn apply_deltas(machine: &mut Machine, given: Vec<(ItemId, u32)>, taken: Vec<(ItemId, u32)>) {
-    for (item, count) in given {
+fn apply_deltas(machine: &mut Machine, given: DeltaBuf, taken: DeltaBuf) {
+    given.for_each(|item, count| {
         machine.input.insert(item, count);
-    }
-    for (item, count) in taken {
+    });
+    taken.for_each(|item, count| {
         machine.output.extract(item, count);
-    }
+    });
 }

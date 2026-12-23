@@ -153,6 +153,54 @@ impl KnownTables {
     }
 }
 
+struct LocalEntry {
+    blocks_src: Weak<NameTable>,
+    items_src: Weak<NameTable>,
+    blocks: SessionTable,
+    items: ItemTable,
+}
+
+/// 进程内直传共用的名称表缓存，按服务端 `Arc<NameTable>` 指针复用，避免每块重分配表。
+#[derive(Default)]
+pub(crate) struct LocalTables {
+    list: Mutex<Vec<LocalEntry>>,
+}
+
+impl LocalTables {
+    pub(crate) fn get_or_build(
+        &self,
+        blocks: &Arc<NameTable>,
+        items: &Arc<NameTable>,
+    ) -> Result<(SessionTable, ItemTable)> {
+        let mut list = self.list.lock().unwrap_or_else(|e| e.into_inner());
+        list.retain(|e| e.blocks_src.strong_count() > 0 && e.items_src.strong_count() > 0);
+        if let Some(hit) = list.iter().find(|e| {
+            e.blocks_src.as_ptr() == Arc::as_ptr(blocks)
+                && e.items_src.as_ptr() == Arc::as_ptr(items)
+        }) {
+            return Ok((hit.blocks.clone(), hit.items.clone()));
+        }
+        let mut bt = SessionTable::new();
+        if !blocks.names().is_empty() {
+            wire(bt.apply(&mw_wire::TableUpdate {
+                base_len: 0,
+                names: blocks.names().to_vec(),
+            }))?;
+        }
+        let it = wire(ItemTable::from_names(items.names().to_vec()))?;
+        if list.len() == MAX_KNOWN {
+            list.remove(0);
+        }
+        list.push(LocalEntry {
+            blocks_src: Arc::downgrade(blocks),
+            items_src: Arc::downgrade(items),
+            blocks: bt.clone(),
+            items: it.clone(),
+        });
+        Ok((bt, it))
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

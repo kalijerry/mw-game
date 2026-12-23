@@ -168,6 +168,7 @@ fn predict_remote_place_skips_same_block() {
         Some(RemoteClick {
             pos: [4, 2, 3],
             face: 2,
+            hand: 0,
             look: 0xFF,
         })
     ));

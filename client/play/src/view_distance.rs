@@ -90,6 +90,11 @@ impl VoxelGame {
         self.dim.streamer.set_cover(rings);
     }
 
+    /// 草丛之间的空地是否也铺矮草。
+    pub fn set_ground_carpet(&mut self, carpet: bool) {
+        self.dim.streamer.set_carpet(carpet);
+    }
+
     /// 当前水平加载半径（区块）。
     pub fn view_distance(&self) -> i32 {
         self.dim.streamer.view_radius()

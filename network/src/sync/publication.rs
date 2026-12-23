@@ -57,19 +57,24 @@ pub(crate) struct Part {
 }
 
 /// 当前整帧和可选的上一版差量。跨线程传递时只克隆共享引用。
+/// 线格式正文与标签在首次发送或推进差量时才编码，纯本地直传不分配 wire 缓冲。
 #[derive(Clone)]
 pub struct Publication {
     current: Arc<Scene>,
     names: Arc<NameTable>,
     items: Arc<NameTable>,
-    tag: [u8; 32],
     head: Arc<TableHead>,
+    wire: Arc<OnceLock<Wire>>,
+    delta: Option<([u8; 32], Arc<[u8]>)>,
+}
+
+struct Wire {
     /// 不含名称表的整帧正文。
     body: Arc<[u8]>,
+    tag: [u8; 32],
     /// 连同名称表的整帧，单块请求第一次用到时才拼出来。
-    full: Arc<OnceLock<Arc<[u8]>>>,
-    unchanged: Arc<[u8]>,
-    delta: Option<([u8; 32], Arc<[u8]>)>,
+    full: OnceLock<Arc<[u8]>>,
+    unchanged: OnceLock<Arc<[u8]>>,
 }
 
 impl Publication {
@@ -86,19 +91,29 @@ impl Publication {
     ) -> Result<Self> {
         validate_scene(&current, &names, &items)?;
         let head = TableHead::shared(&names, &items)?;
-        let body = encode_full_scene(&current)?;
-        let tag = head.tag(&body);
         Ok(Self {
             current: Arc::new(current),
             names,
             items,
-            tag,
             head,
-            body: body.into(),
-            full: Arc::default(),
-            unchanged: envelope(vec![0; HEADER], tag),
+            wire: Arc::default(),
             delta: None,
         })
+    }
+
+    fn wire(&self) -> Result<&Wire> {
+        if let Some(w) = self.wire.get() {
+            return Ok(w);
+        }
+        let body = encode_full_scene(&self.current)?;
+        let tag = self.head.tag(&body);
+        let built = Wire {
+            body: body.into(),
+            tag,
+            full: OnceLock::new(),
+            unchanged: OnceLock::new(),
+        };
+        Ok(self.wire.get_or_init(|| built))
     }
 
     /// 发布下一版本（沿用当前方块与物品名称表）。只有对同一整帧的差量更小才保留它。
@@ -127,52 +142,79 @@ impl Publication {
             (&newer.names, &self.names),
             (&newer.items, &self.items),
         ) {
-            if diff.len() < newer.body.len() + HEADER {
-                newer.delta = Some((self.tag, envelope(diff, newer.tag)));
+            let new_wire = newer.wire()?;
+            if diff.len() < new_wire.body.len() + HEADER {
+                let old_tag = self.wire()?.tag;
+                newer.delta = Some((old_tag, envelope(diff, new_wire.tag)));
             }
         }
         *self = newer;
         Ok(())
     }
 
+    pub(crate) fn scene(&self) -> &Arc<Scene> {
+        &self.current
+    }
+
+    pub(crate) fn names(&self) -> &Arc<NameTable> {
+        &self.names
+    }
+
+    pub(crate) fn items(&self) -> &Arc<NameTable> {
+        &self.items
+    }
+
+    pub(crate) fn tag(&self) -> Result<[u8; 32]> {
+        Ok(self.wire()?.tag)
+    }
+
     pub(crate) fn tones(&self) -> Option<WaterTones> {
         self.current.tones
     }
 
-    pub(super) fn pos(&self) -> ChunkPos {
+    pub(crate) fn pos(&self) -> ChunkPos {
         self.current.pos
     }
 
-    pub(super) fn reply(&self, tag: [u8; 32]) -> Arc<[u8]> {
-        if tag == self.tag {
-            self.unchanged.clone()
+    pub(super) fn reply(&self, tag: [u8; 32]) -> Result<Arc<[u8]>> {
+        let w = self.wire()?;
+        if tag == w.tag {
+            Ok(w.unchanged
+                .get_or_init(|| envelope(vec![0; HEADER], w.tag))
+                .clone())
         } else if let Some((_, d)) = self.delta.as_ref().filter(|(base, _)| *base == tag) {
-            d.clone()
+            Ok(d.clone())
         } else {
             let whole = || {
                 let head: &[u8] = &self.head.frames;
-                envelope([&[0; HEADER], head, &self.body].concat(), self.tag)
+                envelope([&[0; HEADER], head, &w.body].concat(), w.tag)
             };
-            self.full.get_or_init(whole).clone()
+            Ok(w.full.get_or_init(whole).clone())
         }
     }
 
     /// 成批回复用的内容：名称表只给引用，由回复整体决定带不带。
-    pub(crate) fn part(&self, tag: [u8; 32]) -> Part {
-        let (head, bytes) = if tag == self.tag {
+    pub(crate) fn part(&self, tag: [u8; 32]) -> Result<Part> {
+        let w = self.wire()?;
+        let (head, bytes) = if tag == w.tag {
             (None, Arc::default())
         } else if let Some((_, d)) = self.delta.as_ref().filter(|(base, _)| *base == tag) {
             // 单块回复开头的四字节总长，成批回复自己记。
             (None, d[4..].into())
         } else {
-            (Some(self.head.clone()), self.body.clone())
+            (Some(self.head.clone()), w.body.clone())
         };
-        Part { head, bytes }
+        Ok(Part { head, bytes })
+    }
+
+    #[cfg(test)]
+    pub(crate) fn is_wire_encoded(&self) -> bool {
+        self.wire.get().is_some()
     }
 
     #[cfg(test)]
     pub(crate) fn reply_for_test(&self, tag: [u8; 32]) -> Vec<u8> {
-        self.reply(tag).to_vec()
+        self.reply(tag).unwrap().to_vec()
     }
 }
 

@@ -93,7 +93,9 @@ pub struct Pipes {
 impl Pipes {
     /// 把一个线集挂到工厂上，之后只在里面换线。`item_count` 是物品表的大小。
     pub fn new(factory: &mut Factory, item_count: usize) -> Self {
-        let links: Shared<LinkSet> = Arc::new(RwLock::new(LinkSet::default()));
+        let mut set = LinkSet::default();
+        set.set_managed(true);
+        let links: Shared<LinkSet> = Arc::new(RwLock::new(set));
         factory
             .plant
             .add_client(Box::new(SharedLinks(links.clone())));

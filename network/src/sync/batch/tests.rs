@@ -33,7 +33,7 @@ fn publications(reg: &Registry, count: i32) -> Vec<Publication> {
 }
 
 fn parts(pubs: &[Publication], tag: [u8; 32]) -> Vec<Item> {
-    pubs.iter().map(|p| Ok(p.part(tag))).collect()
+    pubs.iter().map(|p| Ok(p.part(tag).unwrap())).collect()
 }
 
 fn wanted(count: i32) -> Vec<(ChunkPos, Option<&'static View>)> {
@@ -102,7 +102,7 @@ fn unchanged_and_changed_chunks_follow_the_base_from_a_batch() {
     let items: Vec<Item> = pubs
         .iter()
         .zip(&views)
-        .map(|(p, v)| Ok(p.part(v.tag())))
+        .map(|(p, v)| Ok(p.part(v.tag()).unwrap()))
         .collect();
     let reply = Reply::open(&encode_reply(&items, &[], false), 2).unwrap();
     assert!(reply.heads.is_empty());

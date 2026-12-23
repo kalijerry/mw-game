@@ -19,7 +19,13 @@ fn check(pack: &ShaderPack) -> Result<(), String> {
 
 #[test]
 fn every_builtin_pack_is_valid() {
-    for tier in [Tier::Baseline, Tier::Low, Tier::High, Tier::Top] {
+    for tier in [
+        Tier::Baseline,
+        Tier::Low,
+        Tier::Medium,
+        Tier::High,
+        Tier::Top,
+    ] {
         let pack = ShaderPack::builtin_for(tier);
         if let Err(e) = check(&pack) {
             panic!("{} 不可用：\n{e}", pack.origin);

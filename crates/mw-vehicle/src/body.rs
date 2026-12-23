@@ -1,11 +1,34 @@
 //! 一个物理步里载具的运动状态，和攒起来的力。
 use rapier3d::prelude::{AngularInertia, RigidBody, Rotation, Vector};
 
-/// 水面高度的取样：一个步长内在载具范围里当作平面。
+/// 局地水面平面的取样：一个步长内在载具投影足迹上视为局部平面。
 #[derive(Clone, Copy, Debug)]
 pub(crate) struct Water {
-    pub level: f32,
+    /// 水面上的一点（世界坐标）。
+    pub plane_point: Vector,
+    /// 局地水面单位法向（指向水上，与当地重力相反）。
+    pub normal: Vector,
+    /// 是否接近水域（载具最低点可能触水或部分构件在水中）。
     pub near: bool,
+}
+
+impl Water {
+    /// 干燥无水状态。
+    pub const DRY: Self = Self {
+        plane_point: Vector::new(0.0, f32::MIN, 0.0),
+        normal: Vector::Y,
+        near: false,
+    };
+
+    /// 世界坐标点 `p` 在局地水面以下的有符号深度（正值为水下，负值为水上）。
+    #[inline]
+    pub fn depth(&self, p: Vector) -> f32 {
+        if self.near {
+            (self.plane_point - p).dot(self.normal)
+        } else {
+            f32::NEG_INFINITY
+        }
+    }
 }
 
 /// 载具此刻的状态。力都攒在这里，最后一次交给求解器。
@@ -41,6 +64,16 @@ impl Frame {
         }
     }
 
+    /// 载具在进水质量更新后同步更新质心与逆质量/逆惯量，保证本步浮力力矩使用最新质心。
+    pub fn sync_mass(&mut self, body: &RigidBody) {
+        self.center = body.center_of_mass();
+        self.lightness = 1.0 / body.mass().max(1e-6);
+        self.turning = body
+            .mass_properties()
+            .local_mprops
+            .world_inv_inertia(body.rotation());
+    }
+
     /// 格子里的点换到外面。
     pub fn out(&self, p: Vector) -> Vector {
         self.at + self.rotation * p
@@ -49,6 +82,11 @@ impl Frame {
     /// 格子里的方向换到外面。
     pub fn turn(&self, d: Vector) -> Vector {
         self.rotation * d
+    }
+
+    /// 外面方向换回载具局部坐标系。
+    pub fn un_turn(&self, d: Vector) -> Vector {
+        self.rotation.inverse() * d
     }
 
     /// 外面某点跟着载具走的速度。
@@ -75,14 +113,18 @@ impl Frame {
             .fold(0.0, f32::max)
     }
 
+    pub fn water(&self) -> Water {
+        self.water
+    }
+
     pub fn near_water(&self) -> bool {
         self.water.near
     }
 
-    /// 以这一点为中心的一格有多少没在水里，0 到 1。
+    /// 以这一点为中心的一格沿局地水面法向有多少没在水里，0 到 1。
     pub fn wet(&self, p: Vector) -> f32 {
         if self.water.near {
-            (self.water.level - p.y + 0.5).clamp(0.0, 1.0)
+            (self.water.depth(p) + 0.5).clamp(0.0, 1.0)
         } else {
             0.0
         }

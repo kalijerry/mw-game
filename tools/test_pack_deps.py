@@ -20,7 +20,7 @@ ALLOWED = {
     "pack_icons32_crystals": {"pack_icons32_kit"}, "pack_icons32_devices": {"pack_icons32_kit"},
     "pack_icons32_vault": {"pack_icons32_kit"},
     "pack_patterns": {"pack_fine_masonry", "pack_masonry", "pack_palette", "pack_terrain"},
-    "pack_fine_trees": {"pack_biomes", "pack_fine_terrain", "pack_palette", "pack_world"},
+    "pack_fine_trees": {"pack_biomes", "pack_fine_terrain", "pack_palette", "pack_small_models", "pack_world"},
     "pack_fine_terrain": {"pack_palette", "pack_terrain"},
     "pack_fine_props": {"pack_chests", "pack_fine_masonry", "pack_fine_terrain", "pack_fittings", "pack_groves", "pack_palette", "pack_props"},
     "pack_fine_plates": {"pack_palette"},

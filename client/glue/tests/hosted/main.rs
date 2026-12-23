@@ -3,6 +3,7 @@
 mod buckets;
 mod determinism;
 mod doors;
+mod offhand;
 mod survival;
 mod throws;
 mod torches;
