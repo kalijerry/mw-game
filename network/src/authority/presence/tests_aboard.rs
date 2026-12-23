@@ -243,6 +243,30 @@ fn a_tower_keeps_its_climber_aboard() -> Result<()> {
 }
 
 #[test]
+fn a_deck_that_breaks_away_lets_its_rider_go() -> Result<()> {
+    let tower: Vec<_> = (0..30).map(|y| [2, y, 0]).collect();
+    let mut rig = rig(&[], &tower)?;
+    assert!(rig.ride([0.0; 3])?);
+    for up in [5.0, 10.0, 15.0, 19.0] {
+        rig.wait(400);
+        assert!(rig.ride([1.0, up, 0.0])?, "{up}");
+    }
+    let space = rig.st.decks.space_for_test(rig.space);
+    let cells: Vec<_> = space.cells().into_iter().map(|(p, _)| p).collect();
+    for p in cells {
+        space.set(p, mw_world::AIR);
+    }
+    rig.st.step_fleet()?;
+    let here = rig.feet();
+    assert!(rig.st.presence.0[&ME].pose.aboard.is_none(), "脚下空了");
+    rig.wait(400);
+    assert_eq!(rig.feet(), here, "不再跟着环转");
+    let below = [here[0], here[1] - 1.0, here[2]];
+    assert!(rig.leave(below)?, "往下掉不会被拉回来");
+    Ok(())
+}
+
+#[test]
 fn a_teleport_takes_the_rider_off() -> Result<()> {
     let mut rig = rig(&[], &[])?;
     assert!(rig.ride([0.0; 3])?);
