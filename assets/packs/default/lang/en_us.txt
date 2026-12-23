@@ -1027,6 +1027,7 @@ desk.save.failed = Save failed: {error}
 desk.save.backup_failed = Auto-backup failed: {error}
 desk.host.copied = This world was copied and opened as "{name}". Your character starts over there. The original is unchanged.
 desk.host.copy_name = {name} (local host)
+desk.host.no_dir = No writable save folder, so a new world cannot be created.
 desk.host.stopped = The world stopped running: {error}
 desk.save.migrated = Save upgraded. Backup saved to {backup}.
 desk.save.migrated_no_backup = Save upgraded.

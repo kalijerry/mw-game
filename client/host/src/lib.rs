@@ -9,12 +9,15 @@
 #![warn(missing_docs)]
 
 mod cheats;
+mod create;
 mod ticker;
 mod world;
 
 pub use cheats::{load_cheats, save_cheats};
+pub use create::create;
 /// 在空目录里建一个按种子生成的新世界，返回出生点。开发工具开临时世界用。
 pub use mw_network::authority::create_world;
+pub use mw_network::authority::NewWorldSpec;
 pub use world::{adopt_copy, is_hosted, mark_hosted};
 
 use cheats::Switch;
