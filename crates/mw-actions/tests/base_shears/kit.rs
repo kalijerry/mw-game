@@ -9,6 +9,7 @@ use mw_mod_player::{Mode, PlayerCore, PlayersState, Pose};
 use mw_mod_terrain::{BreakSpec, TerrainRead, TerrainState, TerrainWrite};
 use mw_runtime::action::Reject;
 use mw_world::state::Aabb;
+use mw_world::Coord;
 use mw_world::{BlockId, Body, HarvestReq, ToolKind};
 use std::collections::BTreeMap;
 use std::sync::Arc;
@@ -35,21 +36,21 @@ pub fn reg(with_farm: bool) -> Arc<ItemRegistry> {
 
 #[derive(Default)]
 pub struct Flat {
-    pub blocks: BTreeMap<[i32; 3], BlockId>,
+    pub blocks: BTreeMap<[Coord; 3], BlockId>,
     pub state: TerrainState,
 }
 
 impl TerrainRead for Flat {
-    fn block(&self, pos: [i32; 3]) -> Option<BlockId> {
+    fn block(&self, pos: [Coord; 3]) -> Option<BlockId> {
         Some(self.blocks.get(&pos).copied().unwrap_or(mw_world::AIR))
     }
-    fn chunk_rev(&self, c: [i32; 3]) -> Option<u64> {
+    fn chunk_rev(&self, c: [Coord; 3]) -> Option<u64> {
         Some(self.state.rev(c))
     }
-    fn replaceable(&self, _: [i32; 3]) -> bool {
+    fn replaceable(&self, _: [Coord; 3]) -> bool {
         false
     }
-    fn liquid(&self, _: [i32; 3]) -> bool {
+    fn liquid(&self, _: [Coord; 3]) -> bool {
         false
     }
     fn break_spec(&self, b: BlockId) -> Option<BreakSpec> {
@@ -73,13 +74,13 @@ impl TerrainRead for Flat {
             container: None,
         })
     }
-    fn solid(&self, pos: [i32; 3]) -> bool {
+    fn solid(&self, pos: [Coord; 3]) -> bool {
         self.blocks.contains_key(&pos)
     }
-    fn holds(&self, pos: [i32; 3]) -> bool {
+    fn holds(&self, pos: [Coord; 3]) -> bool {
         self.blocks.contains_key(&pos)
     }
-    fn sight_boxes(&self, pos: [i32; 3]) -> Vec<Aabb> {
+    fn sight_boxes(&self, pos: [Coord; 3]) -> Vec<Aabb> {
         if self.solid(pos) {
             vec![Aabb::FULL]
         } else {
@@ -101,7 +102,7 @@ impl TerrainRead for Flat {
             _ => None,
         }
     }
-    fn stacked(&self, _: [i32; 3], _: u8, _: BlockId) -> Option<BlockId> {
+    fn stacked(&self, _: [Coord; 3], _: u8, _: BlockId) -> Option<BlockId> {
         None
     }
     fn placed_variant(&self, b: BlockId, _: u8, _: u8) -> Option<BlockId> {
@@ -110,7 +111,7 @@ impl TerrainRead for Flat {
 }
 
 impl TerrainWrite for Flat {
-    fn set(&mut self, pos: [i32; 3], block: BlockId) {
+    fn set(&mut self, pos: [Coord; 3], block: BlockId) {
         if block == mw_world::AIR {
             self.blocks.remove(&pos);
         } else {
@@ -128,7 +129,7 @@ pub struct Rig {
 }
 
 impl Rig {
-    pub fn new(with_farm: bool, pos: [i32; 3], block: BlockId) -> Self {
+    pub fn new(with_farm: bool, pos: [Coord; 3], block: BlockId) -> Self {
         let items = reg(with_farm);
         let players = PlayersState::new(items.clone());
         let mut flat = Flat::default();
@@ -146,7 +147,7 @@ impl Rig {
 
     pub fn join(
         &mut self,
-        pos: [i32; 3],
+        pos: [Coord; 3],
         main: Option<ItemStack>,
         off: Option<ItemStack>,
         creative: bool,
@@ -177,7 +178,7 @@ impl Rig {
 
     pub fn run_break(
         &mut self,
-        pos: [i32; 3],
+        pos: [Coord; 3],
         face: u8,
     ) -> Result<mw_actions::Outcome<BaseStages>, Reject> {
         let req = Request {

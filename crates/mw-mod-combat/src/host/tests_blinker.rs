@@ -110,10 +110,7 @@ struct Pillar;
 
 impl Ground for Pillar {
     fn cell(&self, p: [Coord; 3]) -> Option<Cell> {
-        Some(Cell {
-            solid: p[1] < 5 && p[0] == 0 && p[2] == 0,
-            liquid: false,
-        })
+        Some(Cell::whole(p[1] < 5 && p[0] == 0 && p[2] == 0, false))
     }
     fn light(&self, _: [Coord; 3]) -> u8 {
         0

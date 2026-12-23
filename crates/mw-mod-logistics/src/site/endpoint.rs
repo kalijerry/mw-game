@@ -26,6 +26,14 @@ impl ItemStore for Guarded {
             .give(stack)
     }
 
+    // 刚从这里取走的货退回来不算新放入，权限此刻关上也得收，否则货就没了。
+    fn put_back(&mut self, stack: Stack) -> u32 {
+        self.store
+            .write()
+            .unwrap_or_else(|e| e.into_inner())
+            .put_back(stack)
+    }
+
     fn take(&mut self, max: u32, filter: &dyn Fn(u32) -> bool) -> Option<Stack> {
         if !self.permit.allows() {
             return None;

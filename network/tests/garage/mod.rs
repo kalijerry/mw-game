@@ -25,7 +25,7 @@ use mw_save::{ChunkStore, DirStore};
 use mw_session::{OpId, PlayerId};
 use mw_world::{BlockRegistry, ChunkPos};
 use std::path::Path;
-use std::sync::atomic::{AtomicU64, Ordering};
+use std::sync::atomic::{AtomicI32, AtomicU64, Ordering};
 
 /// 报按键用的步号。
 static STEP: AtomicU64 = AtomicU64::new(1);
@@ -34,9 +34,12 @@ static STEP: AtomicU64 = AtomicU64::new(1);
 pub const FLOOR: i32 = 4;
 /// 核心放在哪。
 pub const CORE: [i32; 3] = [8, 7, 9];
+/// 整块场地往东挪多少个区块。测远处的测试在造存档之前设。
+pub static EAST: AtomicI32 = AtomicI32::new(0);
 
 pub fn chunks() -> Vec<ChunkPos> {
-    let row = |(y, z)| (-1..=1).map(move |x| ChunkPos::new(x, y, z));
+    let east = EAST.load(Ordering::Relaxed);
+    let row = |(y, z)| (-1..=1).map(move |x| ChunkPos::new(east + x, y, z));
     let low = (-4..=1).map(|z| (0, z));
     let high = (1..=2).flat_map(|y| (-1..=1).map(move |z| (y, z)));
     low.chain(high).flat_map(row).collect()

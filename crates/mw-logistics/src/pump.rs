@@ -111,12 +111,12 @@ impl Pump {
             .take(crate::belt::PACKET, &pass)
             .ok_or(Blocked::SourceEmpty)?;
         if self.drive == Drive::Motor && !power.draw(MOTOR_COST) {
-            let back = src.give(got);
+            let back = src.put_back(got);
             debug_assert_eq!(back, got.count, "source must take back what it gave");
             return Err(Blocked::NoPower);
         }
         if let Err(s) = line.try_insert(got) {
-            src.give(s);
+            src.put_back(s);
             return Err(Blocked::ReceiverFull);
         }
         if let Drive::Clockwork { turns } = &mut self.drive {

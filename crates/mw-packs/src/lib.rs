@@ -79,14 +79,17 @@ pub use mw_mod_farm::{
 };
 #[cfg(feature = "magic")]
 pub use mw_mod_magic::{
-    AltarView, BrewView, DistillView, FurnaceView, GeneratorView, TableView, ALTAR_ID, BREW_ID,
-    DISTILL_ID, FURNACE_ID, GENERATOR_ID, TABLE_ID,
+    AltarView, BeamView, BrewView, DistillView, FurnaceView, GeneratorView, TableView, ALTAR_ID,
+    BEAM_ID, BREW_ID, DISTILL_ID, FURNACE_ID, GENERATOR_ID, TABLE_ID,
 };
 /// 充谐台。
 #[cfg(feature = "magic")]
 pub use mw_mod_magic::{ChargerView, CHARGER_BLOCK, CHARGER_ID};
 #[cfg(feature = "magic")]
 pub use mw_mod_magic::{DyeView, EnrichView, SewingView, DYE_ID, ENRICH_ID, SEWING_ID};
+/// 元胞阵核。
+#[cfg(feature = "magic")]
+pub use mw_mod_magic::{LatticeView, LATTICE_ID};
 /// `pos` 处充谐台上的刚、流、炽、蚀；那里没有充谐台为 `None`。
 #[cfg(feature = "magic")]
 pub fn charger_stock(sim: &mw_runtime::World, [x, y, z]: [i32; 3]) -> Option<[u32; 4]> {
@@ -111,13 +114,14 @@ pub use registry::{
 };
 #[cfg(feature = "machine")]
 pub use site_page::endgame_page;
+#[cfg(feature = "plant")]
 pub use site_page::{
-    describe_site, has_site_page, parse_put, parse_take, site_action, SiteAction, SitePage,
-    SiteValue,
+    bay_page, dock_page, gap_cell, lone_page, piece_page, plant_page, SWITCH_OFF, SWITCH_ON,
 };
 #[cfg(feature = "plant")]
 pub use site_page::{
-    dock_page, gap_cell, lone_page, piece_page, plant_page, SWITCH_OFF, SWITCH_ON,
+    describe_site, has_site_page, parse_put, parse_take, site_action, SiteAction, SitePage,
+    SiteValue,
 };
 #[cfg(feature = "powerplant")]
 pub use site_page::{parse_station_valve, part_page, station_page, SCRAM_ALL};

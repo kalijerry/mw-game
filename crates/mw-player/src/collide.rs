@@ -50,20 +50,37 @@ fn cells(lo: DVec3, hi: DVec3, exact: Option<usize>, b: &Aabb) -> impl Iterator<
     })
 }
 
+/// 这一格挡人的盒子，从格子的西北下角量起。不挡人的格子是空的。
+pub fn cell_boxes<V: VoxelView + ?Sized>(v: &V, c: CellVec) -> Vec<Aabb> {
+    if v.medium(c) != Medium::Solid {
+        return Vec::new();
+    }
+    v.collision_boxes(c).unwrap_or_else(|| {
+        vec![Aabb {
+            min: DVec3::ZERO,
+            max: DVec3::new(1.0, f64::from(v.solid_height(c)), 1.0),
+        }]
+    })
+}
+
 /// 实心格实际挡人的盒子，世界坐标。
 fn solids<V: VoxelView + ?Sized>(v: &V, c: CellVec) -> impl Iterator<Item = Aabb> {
-    let boxes = (v.medium(c) == Medium::Solid).then(|| {
-        v.collision_boxes(c).unwrap_or_else(|| {
-            vec![Aabb {
-                min: DVec3::ZERO,
-                max: DVec3::new(1.0, f64::from(v.solid_height(c)), 1.0),
-            }]
-        })
-    });
-    boxes
-        .into_iter()
-        .flatten()
-        .map(move |b| b.translated(c.as_dvec3()))
+    let boxes = cell_boxes(v, c).into_iter();
+    boxes.map(move |b| b.translated(c.as_dvec3()))
+}
+
+/// `foot` 正下方能踩的面有多高，往下最多找 `depth` 格。脚陷在盒子里时返回那个盒子的顶。
+pub fn floor_below<V: VoxelView + ?Sized>(v: &V, foot: DVec3, depth: i32) -> Option<f64> {
+    let cell = cell_at(foot);
+    (0..=depth).find_map(|d| {
+        let c = cell - CellVec::Y * Coord::from(d);
+        solids(v, c)
+            .filter(|b| b.min.y <= foot.y)
+            .filter(|b| (b.min.x..=b.max.x).contains(&foot.x))
+            .filter(|b| (b.min.z..=b.max.z).contains(&foot.z))
+            .map(|b| b.max.y)
+            .max_by(f64::total_cmp)
+    })
 }
 
 /// 下方一格的高方块（栅栏）也会伸进盒子，查格子时多看一层。

@@ -7,6 +7,9 @@
 mod altar;
 #[cfg(feature = "husbandry")]
 mod apiary;
+#[cfg(feature = "plant")]
+mod bay;
+mod beam;
 #[cfg(feature = "magic")]
 mod charger;
 #[cfg(feature = "plant")]
@@ -27,6 +30,8 @@ mod industry_research;
 mod infusion;
 #[cfg(feature = "culture")]
 mod lab;
+#[cfg(feature = "magic")]
+mod lattice;
 #[cfg(feature = "magic")]
 mod life;
 #[cfg(feature = "magic")]
@@ -49,6 +54,8 @@ mod station;
 mod textile;
 mod wire;
 
+#[cfg(feature = "plant")]
+pub use bay::bay_page;
 #[cfg(feature = "plant")]
 pub use dock::dock_page;
 #[cfg(feature = "machine")]
@@ -157,11 +164,11 @@ pub fn has_site_page(block: &str) -> bool {
         #[cfg(feature = "magic")]
         mw_mod_magic::SEWING_BLOCK | mw_mod_magic::ENRICH_BLOCK | mw_mod_magic::DYE_BLOCK => true,
         #[cfg(feature = "magic")]
-        b if generator::is_block(b) => true,
+        b if generator::is_block(b) || beam::is_block(b) || lattice::is_block(b) => true,
         #[cfg(feature = "machine")]
         b if endgame::is_block(b) => true,
         #[cfg(feature = "plant")]
-        b if plant::is_block(b) || dock::is_block(b) => true,
+        b if plant::is_block(b) || dock::is_block(b) || bay::is_block(b) => true,
         #[cfg(feature = "powerplant")]
         b if station::is_block(b) => true,
         #[cfg(feature = "powerplant")]
@@ -205,6 +212,14 @@ pub fn describe_site(sim: &World, pos: [i32; 3]) -> Option<SitePage> {
     }
     #[cfg(feature = "magic")]
     if let Some(page) = generator::describe(sim, pos) {
+        return Some(page);
+    }
+    #[cfg(feature = "magic")]
+    if let Some(page) = lattice::describe(sim, pos) {
+        return Some(page);
+    }
+    #[cfg(feature = "magic")]
+    if let Some(page) = beam::describe(sim, pos) {
         return Some(page);
     }
     #[cfg(feature = "magic")]

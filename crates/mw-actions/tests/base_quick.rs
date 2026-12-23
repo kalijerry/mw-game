@@ -4,8 +4,9 @@ mod basekit;
 use basekit::terrain::CHEST;
 use basekit::*;
 use mw_actions::{spec, Action, ContainerOp, OpKind};
+use mw_world::Coord;
 
-const BOX: [i32; 3] = AHEAD;
+const BOX: [Coord; 3] = AHEAD;
 
 fn quick(slot: u16, count: u32) -> Action {
     Action::Container {

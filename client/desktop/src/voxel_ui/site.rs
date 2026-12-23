@@ -160,7 +160,7 @@ impl VoxelUi {
                 }
                 None => {
                     let own = site_station::label(&a.key)
-                        .or_else(|| site_rig::label(&a.key))
+                        .or_else(|| site_rig::label(&a.key, items))
                         .or_else(|| site_gaps::label(&a.key));
                     own.unwrap_or_else(|| site_research::button(&a.key))
                 }

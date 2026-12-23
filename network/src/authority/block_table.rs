@@ -22,8 +22,7 @@ pub(super) use packs::{packs, warm_packs};
 pub(super) use reference::{build_reference, reference};
 use shapes::partial_boxes;
 use sight::{is_selectable, unregistered_sight};
-pub(in crate::authority) use walk::WalkBoxes;
-use walk::WalkDefs;
+pub(in crate::authority) use walk::{WalkBoxes, WalkDefs};
 
 /// 染色的库网线缆不是单独的物品，掉落按没染色的名字查。
 fn undyed(name: &str) -> &str {
@@ -229,6 +228,15 @@ impl BlockTable {
             return WalkBoxes::Empty;
         }
         self.walk.boxes(world, pos, id)
+    }
+
+    /// `pos` 属于有外形的整机时，这一格从格底往上挡到多高，毫米；其他方块返回 `None`。
+    pub(in crate::authority) fn hull_top(
+        &self,
+        world: &dyn mw_world::BlockAccess,
+        pos: mw_world::BlockPos,
+    ) -> Option<i32> {
+        self.walk.hull_top(world, pos)
     }
 
     /// 挡视线的盒子。

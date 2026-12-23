@@ -15,6 +15,7 @@ use crate::terrain::HeightSource;
 
 mod cover;
 mod land;
+mod rain;
 mod tree;
 mod view;
 

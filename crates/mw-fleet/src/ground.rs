@@ -8,6 +8,14 @@ use mw_world::{coord, delta3, BlockAccess, BlockId, BlockPos, ChunkPos, Coord, C
 pub(crate) struct Land<'a, W: ?Sized> {
     pub world: &'a W,
     pub catalog: &'a Catalog,
+    /// 物理的原点在世界哪一格。
+    pub origin: [Coord; 3],
+}
+
+/// 离 `origin` 这么多格的是世界哪一格。超出世界时没有。
+pub(crate) fn out(origin: [Coord; 3], at: Cell3) -> Option<BlockPos> {
+    let [x, y, z] = [0, 1, 2].map(|i| origin[i].checked_add(coord(at[i])));
+    Some(BlockPos::new(x?, y?, z?))
 }
 
 pub(crate) fn pos([x, y, z]: Cell3) -> BlockPos {
@@ -20,7 +28,7 @@ pub(crate) fn cell(p: BlockPos) -> Cell3 {
 
 impl<W: BlockAccess + ?Sized> Land<'_, W> {
     fn block(&self, at: Cell3) -> Option<BlockId> {
-        self.world.block(pos(at))
+        self.world.block(out(self.origin, at)?)
     }
 
     fn liquid(&self, at: Cell3) -> bool {
@@ -54,7 +62,10 @@ impl<W: BlockAccess + ?Sized> Ground for Land<'_, W> {
 
     fn empty(&self, lo: Cell3, hi: Cell3) -> bool {
         // 物理按区块大小来问，两头落在同一个区块里。
-        let (a, b) = (pos(lo).chunk(), pos(hi).chunk());
+        let (Some(a), Some(b)) = (out(self.origin, lo), out(self.origin, hi)) else {
+            return false;
+        };
+        let (a, b) = (a.chunk(), b.chunk());
         a == b && self.world.chunk_ref(a).is_some() && self.world.is_uniform_air(a)
     }
 }

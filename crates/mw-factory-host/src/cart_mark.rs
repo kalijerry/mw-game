@@ -141,7 +141,8 @@ impl FactoryState {
                 color: known.then(|| item_color(&items.get(mw_items::ItemId(id)).key))?,
             })
         });
-        marks.filter(near).collect()
+        let cranes = self.crane_marks(center, radius);
+        marks.filter(near).chain(cranes).collect()
     }
 }
 

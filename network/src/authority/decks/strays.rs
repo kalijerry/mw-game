@@ -14,17 +14,17 @@ use mw_world::BlockPos;
 use std::collections::BTreeMap;
 
 /// 离碎掉的地方多近才算附近。
-const NEAR: f32 = 48.0;
+const NEAR: f64 = 48.0;
 
 /// 每一列最多放几堆没处放的货。那么高的地方不会有方块。
 const ROWS: i32 = 256;
 
 /// 口袋里没了主的东西，和它们碎在哪。只在内存里：重开以后不知道碎在哪，就还给任何在线的人。
 #[derive(Default)]
-pub(super) struct Strays(BTreeMap<[i32; 3], [f32; 3]>);
+pub(super) struct Strays(BTreeMap<[i32; 3], [f64; 3]>);
 
 impl Strays {
-    pub fn note(&mut self, pocket: [i32; 3], at: [f32; 3]) {
+    pub fn note(&mut self, pocket: [i32; 3], at: [f64; 3]) {
         self.0.insert(pocket, at);
     }
 }
@@ -66,7 +66,7 @@ impl AuthorityState {
             boxes.set_slots(at, slots.collect());
             self.chests.mark_external();
             if let Some(spot) = self.decks.pocket_point([from.x, from.y, from.z]) {
-                self.decks.strays.note(at, spot.map(|v| v as f32));
+                self.decks.strays.note(at, spot);
             }
         }
     }
@@ -89,10 +89,11 @@ impl AuthorityState {
     }
 
     /// 最近的活人。
-    fn heir(&self, spot: Option<[f32; 3]>) -> Option<PlayerId> {
+    fn heir(&self, spot: Option<[f64; 3]>) -> Option<PlayerId> {
         let far = |feet: [f32; 3]| {
+            let feet = feet.map(f64::from);
             let spot = spot.unwrap_or(feet);
-            (0..3).map(|i| (feet[i] - spot[i]).powi(2)).sum::<f32>()
+            (0..3).map(|i| (feet[i] - spot[i]).powi(2)).sum::<f64>()
         };
         let all = self.online_positions().into_iter();
         all.filter(|(p, _)| self.vitals.rec(p.0).is_none_or(|r| !r.is_dead()))

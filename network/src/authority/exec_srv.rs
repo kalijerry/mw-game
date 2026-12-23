@@ -218,11 +218,19 @@ fn run_setblock(
         message: message.clone(),
     };
     let part = st.world_part(TERRAIN_ID, (0, world_op), &payload);
+    // 指令放下的箱子和熔炉同样要有空容器，不然打不开。
+    let mut boxes = mw_mod_containers::ContainersStage::default();
+    if let Some(id) = st.block_table.id(&block) {
+        st.chests
+            .create_placed(&st.block_table, &[(pos, id)], &mut boxes)?;
+    }
+    let mut parts = vec![part];
+    parts.extend(st.chest_part(&boxes));
     let logged = st.log_parts(
         Ledger::Server,
         (who.0, who.1, st.world.now_ms(), who.3),
         mw_journal::Handoff::None,
-        vec![part],
+        parts,
         &planned.encode()?,
     )?;
     let world_receipt = st
@@ -248,6 +256,7 @@ fn run_setblock(
         i32::from_le_bytes(out[4..8].try_into()?),
         i32::from_le_bytes(out[8..12].try_into()?),
     );
+    st.chests.commit(boxes, st.world.now_ms());
     if world_receipt.revision > expected_revision {
         st.mark_chunk_dirty(chunk);
         st.track_vacuum_block(pos, block == mw_factory_host::VACUUM_BLOCK);

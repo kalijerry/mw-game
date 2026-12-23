@@ -33,7 +33,10 @@ pub(super) fn tone(value: &SiteValue) -> Tone {
         | "dock_route_taken"
         | "dock_no_crane"
         | "dock_no_water"
-        | "dock_yard_full" => Tone::Blocked,
+        | "dock_yard_full"
+        | "bay_no_crane"
+        | "bay_no_rack"
+        | "bay_full" => Tone::Blocked,
         "busy" | "running" | "placed_ok" | "research_ready" => Tone::Running,
         "zone_none" | "piece_waiting" | "piece_lone" | "piece_idle" | "plant_checking"
         | "plant_dirty" | "plant_input" | "dock_no_route" | "station_no_fuel"

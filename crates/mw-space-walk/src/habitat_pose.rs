@@ -5,11 +5,9 @@ use crate::habitat_constraint::{HabitatContact, SurfaceConstraint};
 use glam::DVec3;
 use mw_motion::{Pose, Quat};
 use mw_physics::{FrameSample, MaterialId, FIXED_DT};
-use mw_player::collide::supported;
-use mw_player::{cell_at, CellVec};
-use mw_player::{Medium, Player, VoxelView};
+use mw_player::collide::{floor_below, supported};
+use mw_player::{cell_at, Player, VoxelView};
 use mw_space::{Mover, Placed};
-use mw_world::coord;
 
 /// 在两个空间姿态之间按 `k ∈ [0, 1]` 做线性位置/速度与归一化四元数插值。
 pub(crate) fn lerp_placed(a: &Placed, b: &Placed, k: f64) -> Placed {
@@ -75,14 +73,6 @@ pub(crate) fn probe_contact(
 }
 
 pub(crate) fn floor_gap(view: &dyn VoxelView, feet: DVec3, max_probe: f64) -> f64 {
-    let cell = cell_at(feet);
-    let max_d = max_probe.ceil() as i32;
-    for d in 0..=max_d {
-        let c = cell - CellVec::Y * coord(d);
-        if view.medium(c) == Medium::Solid {
-            let top = c.y as f64 + f64::from(view.solid_height(c));
-            return (feet.y - top).max(0.0);
-        }
-    }
-    f64::INFINITY
+    floor_below(view, feet, max_probe.ceil() as i32)
+        .map_or(f64::INFINITY, |top| (feet.y - top).max(0.0))
 }

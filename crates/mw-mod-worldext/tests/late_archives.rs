@@ -2,7 +2,7 @@
 
 use mw_mod_worldext::{Generators, EXTENDED};
 use mw_ruins::{ruin_anchors_in, ruin_reach, RuinConfig};
-use mw_world::{BlockRegistry, ChunkPos, LocalPos};
+use mw_world::{BlockRegistry, ChunkPos, Coord, LocalPos};
 
 const SEED: i64 = 42;
 
@@ -25,7 +25,7 @@ fn every_queried_ruin_holds_the_three_archive_cabinets() {
     for a in found.iter().take(8) {
         let mut seen = [0; 3];
         let mut chests = 0;
-        let div = |v: i64| v.div_euclid(16) as i32;
+        let div = |v: i64| v.div_euclid(16) as Coord;
         for cy in div(a.surface - 24)..=div(a.surface + 3) {
             for cz in div(a.z - d)..=div(a.z + d) {
                 for cx in div(a.x - d)..=div(a.x + d) {

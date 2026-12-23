@@ -36,7 +36,7 @@ pub(super) fn act(
     };
     let took = dst.give(got);
     if took < got.count {
-        src.give(Stack {
+        src.put_back(Stack {
             item,
             count: got.count - took,
         });
@@ -45,7 +45,7 @@ pub(super) fn act(
     if let MeterMode::Exact(want) = mode {
         if took < want {
             if let Some(back) = dst.take(took, &only) {
-                src.give(back);
+                src.put_back(back);
             }
             return 0;
         }

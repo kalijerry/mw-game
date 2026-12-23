@@ -9,4 +9,5 @@ publish.workspace = true
 mw-net = { path = "../net" }
 mw-network = { path = "../../network", default-features = false }
 mw-play = { path = "../play", default-features = false }
+mw-ui = { path = "../../crates/mw-ui" }
 mw-world = { path = "../../crates/mw-world" }

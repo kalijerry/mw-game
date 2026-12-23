@@ -101,6 +101,7 @@ CRATES = {
     "mw-sandbox": ("crates/mw-sandbox", {"mw-gear", "mw-items", "mw-world"}),
     "mw-save": ("crates/mw-save", {"mw-coord", "mw-world"}),
     "mw-sea-lane": ("crates/mw-sea-lane", {"mw-coord"}),
+    "mw-high-bay": ("crates/mw-high-bay", set()),
     "mw-script": ("crates/mw-script", {"mlua", "mw-filter"}),
     "mw-sculpt": ("crates/mw-sculpt", {"mw-world"}),
     "mw-session": ("crates/mw-session", set()),

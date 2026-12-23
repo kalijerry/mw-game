@@ -1,6 +1,7 @@
 //! 请求、操作载荷与执行结果。
 
 use mw_runtime::action::{Ledger, Pin, Scope};
+use mw_world::Coord;
 
 /// 背包点选类操作，载荷对应命令表的 `Inv`。
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -32,14 +33,14 @@ pub enum Action {
     /// 挖掘方块。
     Break {
         /// 方块坐标。
-        pos: [i32; 3],
+        pos: [Coord; 3],
         /// 命中面（0 到 5）；`BREAK_NO_DROP` 只拆除不产出，`BREAK_TO_GROUND` 掉落落在地上。
         face: u8,
     },
     /// 使用手持物或方块：放置、开门、开箱。
     UseBlock {
         /// 被点击的方块坐标。
-        pos: [i32; 3],
+        pos: [Coord; 3],
         /// 命中面。
         face: u8,
         /// 使用的手。
@@ -57,7 +58,7 @@ pub enum Action {
     /// 箱包互转。
     Container {
         /// 容器方块坐标。
-        pos: [i32; 3],
+        pos: [Coord; 3],
         /// 转移细节。
         op: ContainerOp,
     },

@@ -2106,6 +2106,7 @@ dependencies = [
  "mw-mod-endgame-site",
  "mw-mod-factory",
  "mw-mod-fluidfield",
+ "mw-mod-highbay",
  "mw-mod-logistics",
  "mw-mod-machine",
  "mw-mod-plant",
@@ -2220,6 +2221,10 @@ dependencies = [
  "mw-world",
  "mw-worldgen",
 ]
+
+[[package]]
+name = "mw-high-bay"
+version = "0.2.0"
 
 [[package]]
 name = "mw-horizon"
@@ -2616,6 +2621,15 @@ dependencies = [
 ]
 
 [[package]]
+name = "mw-mod-highbay"
+version = "0.2.0"
+dependencies = [
+ "mw-high-bay",
+ "mw-runtime",
+ "mw-world",
+]
+
+[[package]]
 name = "mw-mod-husbandry"
 version = "0.2.0"
 dependencies = [
@@ -2663,14 +2677,6 @@ dependencies = [
  "mw-magic",
  "mw-rites",
  "mw-runtime",
-]
-
-[[package]]
-name = "mw-mod-physics"
-version = "0.2.0"
-dependencies = [
- "mw-runtime",
- "mw-world",
 ]
 
 [[package]]
@@ -2789,6 +2795,14 @@ dependencies = [
 ]
 
 [[package]]
+name = "mw-mod-voxel-sim"
+version = "0.2.0"
+dependencies = [
+ "mw-runtime",
+ "mw-world",
+]
+
+[[package]]
 name = "mw-mod-waypoints"
 version = "0.2.0"
 dependencies = [
@@ -2816,6 +2830,7 @@ dependencies = [
  "mw-scene",
  "mw-session",
  "mw-stream",
+ "mw-ui",
  "mw-world",
  "mw-worldgen",
  "tempfile",
@@ -2829,6 +2844,7 @@ dependencies = [
  "mw-net",
  "mw-network",
  "mw-play",
+ "mw-ui",
  "mw-world",
 ]
 
@@ -2875,10 +2891,10 @@ dependencies = [
  "mw-mod-farm",
  "mw-mod-husbandry",
  "mw-mod-logistics",
- "mw-mod-physics",
  "mw-mod-player",
  "mw-mod-terrain",
  "mw-mod-vitals",
+ "mw-mod-voxel-sim",
  "mw-mod-waypoints",
  "mw-motion",
  "mw-pack-host",
@@ -2959,6 +2975,7 @@ dependencies = [
  "mw-mod-farm",
  "mw-mod-fluidfield",
  "mw-mod-gear",
+ "mw-mod-highbay",
  "mw-mod-husbandry",
  "mw-mod-logistics",
  "mw-mod-machine",
@@ -3063,13 +3080,13 @@ dependencies = [
  "mw-mod-husbandry",
  "mw-mod-logistics",
  "mw-mod-machine",
- "mw-mod-physics",
  "mw-mod-player",
  "mw-mod-power",
  "mw-mod-structure",
  "mw-mod-terrain",
  "mw-mod-vault",
  "mw-mod-vitals",
+ "mw-mod-voxel-sim",
  "mw-motion",
  "mw-pack-host",
  "mw-packs",

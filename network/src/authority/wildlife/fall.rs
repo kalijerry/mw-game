@@ -4,6 +4,7 @@
 use super::Wildlife;
 use crate::authority::block_table::reference;
 use crate::authority::husbandry::{Round, FENCE, FODDER};
+use crate::authority::presence::TerrainView;
 use crate::authority::state::AuthorityState;
 use crate::authority::terrain::{TerrainSnapshot, TERRAIN_ID};
 use anyhow::{Context, Result};
@@ -27,16 +28,21 @@ impl AuthorityState {
             .context("terrain unavailable")?;
         let reference = reference()?;
         let names = &self.block_names;
+        let (table, view) = (&self.block_table, TerrainView(&terrain.chunks));
         let cells = |p: [i32; 3]| {
             let [x, y, z] = p.map(|v| v.div_euclid(CHUNK_SIZE));
             let chunk = terrain.chunks.get(&ChunkPos::new(x, y, z))?;
             let id = chunk.get(BlockPos::new(p[0], p[1], p[2]).local());
             let found = names.get(id.0 as usize).and_then(|n| reference.lookup(n));
             // 参考表里没有的名称按实心处理，与敌怪的地面读数一致。
-            Some(Cell {
-                solid: id != AIR && found.is_none_or(|b| reference.is_solid(b)),
-                liquid: found.is_some_and(|b| reference.is_liquid(b)),
-            })
+            let whole = || {
+                Cell::whole(
+                    id != AIR && found.is_none_or(|b| reference.is_solid(b)),
+                    found.is_some_and(|b| reference.is_liquid(b)),
+                )
+            };
+            let top = table.hull_top(&view, BlockPos::new(p[0], p[1], p[2]));
+            Some(top.map_or_else(whole, Cell::up_to))
         };
         // 脚下这格或上一格（下坡段车底低于轨面）有铁轨，矿车就还受轨道约束。
         let railed = |p: [i32; 3]| {
@@ -59,10 +65,7 @@ impl AuthorityState {
                 let chunk = terrain.chunks.get(&ChunkPos::new(x, y, z))?;
                 let id = chunk.get(BlockPos::new(p[0], p[1], p[2]).local());
                 if names.get(id.0 as usize).is_some_and(|n| n == FENCE) {
-                    return Some(Cell {
-                        solid: true,
-                        liquid: true,
-                    });
+                    return Some(Cell::whole(true, true));
                 }
                 cells(p)
             };
