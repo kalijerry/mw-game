@@ -8,6 +8,8 @@ mod draw;
 #[cfg(test)]
 mod tests;
 
+use std::collections::HashMap;
+
 use mw_items::{ItemId, ItemRegistry};
 
 use crate::action::UiAction;
@@ -44,6 +46,8 @@ pub struct ProviderScreen {
     groups: Vec<CardGroup>,
     /// 当前过滤命中的真实组下标。
     filtered: Vec<usize>,
+    /// 缓存已见产物物品编号到小写显示名的映射，确保 `set_groups` 刷新时不丢失按产物名过滤结果。
+    output_names: HashMap<u32, String>,
     search: String,
     search_focused: bool,
     first: usize,
@@ -67,6 +71,7 @@ impl ProviderScreen {
         Self {
             groups,
             filtered,
+            output_names: HashMap::new(),
             search: String::new(),
             search_focused: false,
             first: 0,
@@ -120,14 +125,38 @@ impl ProviderScreen {
         self.rebuild_filter(None);
     }
 
+    /// 替换分组并同步更新产物名称缓存（用于按产物名过滤后的刷新）。
+    pub fn set_groups_with_items(&mut self, groups: Vec<CardGroup>, items: &ItemRegistry) {
+        self.groups = groups;
+        self.cache_item_names(items);
+        self.rebuild_filter(Some(items));
+    }
+
     /// 按指定查询词过滤分组（匹配机器名与产物名）。
     pub fn set_filter(&mut self, query: &str, items: &ItemRegistry) {
         self.search = query.to_owned();
         self.first = 0;
+        self.cache_item_names(items);
         self.rebuild_filter(Some(items));
     }
 
+    fn cache_item_names(&mut self, items: &ItemRegistry) {
+        for g in &self.groups {
+            for card in g.slots.iter().flatten() {
+                for &(id, _) in &card.outputs {
+                    if (id as usize) < items.len() {
+                        let name = crate::i18n::item_def_name(items.get(ItemId(id))).to_lowercase();
+                        self.output_names.insert(id, name);
+                    }
+                }
+            }
+        }
+    }
+
     fn rebuild_filter(&mut self, items: Option<&ItemRegistry>) {
+        if let Some(reg) = items {
+            self.cache_item_names(reg);
+        }
         let q = self.search.trim().to_lowercase();
         if q.is_empty() {
             self.filtered = (0..self.groups.len()).collect();
@@ -140,15 +169,11 @@ impl ProviderScreen {
                     if g.name.to_lowercase().contains(&q) {
                         return true;
                     }
-                    let Some(reg) = items else {
-                        return false;
-                    };
                     g.slots.iter().flatten().any(|card| {
                         card.outputs.iter().any(|&(id, _)| {
-                            (id as usize) < reg.len()
-                                && crate::i18n::item_def_name(reg.get(ItemId(id)))
-                                    .to_lowercase()
-                                    .contains(&q)
+                            self.output_names
+                                .get(&id)
+                                .is_some_and(|name| name.contains(&q))
                         })
                     })
                 })
@@ -240,11 +265,13 @@ impl ProviderScreen {
                     }];
                 }
             }
-            UiEvent::Key(Key::Backspace) if self.search.pop().is_some() => {
+            UiEvent::Key(Key::Backspace) if self.search_focused && self.search.pop().is_some() => {
                 self.first = 0;
                 self.rebuild_filter(items);
             }
-            UiEvent::Char(c) if !c.is_control() && self.search.chars().count() < 24 => {
+            UiEvent::Char(c)
+                if self.search_focused && !c.is_control() && self.search.chars().count() < 24 =>
+            {
                 self.search.push(c);
                 self.first = 0;
                 self.rebuild_filter(items);

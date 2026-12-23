@@ -185,6 +185,7 @@ impl Ui {
         machine: Option<&mut dyn MachineModel>,
     ) -> Vec<UiAction> {
         let legacy = ev.legacy();
+        let reduced = self.settings.accessibility.reduced_motion;
         let actions = match &mut self.screen {
             Screen::Hud => return self.hud_event(ev, data, player),
             Screen::Inventory(s) => s.event(&legacy, data, player),
@@ -224,7 +225,14 @@ impl Ui {
             Screen::Cabinet(s) => s.event(&legacy),
             Screen::Pattern(s) => s.event(ev, data.items),
             Screen::Providers(s) => s.event_with_items(&legacy, data.items),
-            Screen::Order(s) => s.event(&legacy),
+            Screen::Order(s) => {
+                if let UiEvent::Tick { dt } = *ev {
+                    s.tick(dt, reduced);
+                    Vec::new()
+                } else {
+                    s.event(&legacy)
+                }
+            }
             Screen::Menu(s) => s.event(&legacy),
             Screen::Quick(s) => s.event(&legacy),
         };

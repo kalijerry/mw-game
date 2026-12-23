@@ -91,4 +91,71 @@ fn filter_matches_machine_or_output_and_keeps_original_group_index() {
         ),
         [UiAction::PatternTake { group: 1, slot: 0 }]
     );
+    // 刷新分组时应保留按产物名命中的结果（不丢失仅靠产物名匹配的组）。
+    s.set_groups(vec![
+        CardGroup {
+            name: "Assembler A".into(),
+            slots: vec![Some(CardRow {
+                inputs: vec![],
+                outputs: vec![(0, 1)],
+            })],
+        },
+        CardGroup {
+            name: "Press B".into(),
+            slots: vec![Some(CardRow {
+                inputs: vec![],
+                outputs: vec![(1, 4)],
+            })],
+        },
+    ]);
+    assert_eq!(s.visible_group_indices(), &[1]);
+}
+
+#[test]
+fn typing_and_backspace_require_search_focus() {
+    let items = ItemRegistry::from_json(r#"{"items":[]}"#).unwrap();
+    let mut s = ProviderScreen::new(
+        (800.0, 600.0),
+        vec![CardGroup {
+            name: "Alpha".into(),
+            slots: vec![None],
+        }],
+    );
+    assert!(!s.is_search_focused());
+    s.event_with_items(&UiEvent::Char('z'), &items);
+    assert_eq!(s.search(), "");
+    assert_eq!(s.visible_group_indices(), &[0]);
+
+    let sb = s.search_rect();
+    s.event_with_items(
+        &UiEvent::Move {
+            x: sb.x + 4.0,
+            y: sb.y + 4.0,
+        },
+        &items,
+    );
+    s.event_with_items(
+        &UiEvent::Press {
+            button: Button::Left,
+            shift: false,
+        },
+        &items,
+    );
+    assert!(s.is_search_focused());
+    s.event_with_items(&UiEvent::Char('x'), &items);
+    assert_eq!(s.search(), "x");
+    assert!(s.visible_group_indices().is_empty());
+
+    // 失焦后按退格不得修改过滤词。
+    s.event_with_items(&UiEvent::Move { x: 2.0, y: 2.0 }, &items);
+    s.event_with_items(
+        &UiEvent::Press {
+            button: Button::Left,
+            shift: false,
+        },
+        &items,
+    );
+    assert!(!s.is_search_focused());
+    s.event_with_items(&UiEvent::Key(Key::Backspace), &items);
+    assert_eq!(s.search(), "x");
 }

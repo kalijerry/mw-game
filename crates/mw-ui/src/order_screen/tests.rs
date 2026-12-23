@@ -146,3 +146,43 @@ fn plan_puts_missing_first_and_jobs_tween_honors_reduced_motion() {
     assert!(s.tick(0.016, true));
     assert_eq!(s.progress_frac(&line(10)), 1.0);
 }
+
+#[test]
+fn ui_tick_advances_order_progress_and_respects_reduced_motion() {
+    use crate::ui::{Data, Screen, Ui};
+    use mw_items::{ItemRegistry, PlayerInv, RecipeRegistry};
+    let items = ItemRegistry::default();
+    let recipes = RecipeRegistry::default();
+    let data = Data {
+        items: &items,
+        recipes: &recipes,
+    };
+    let mut player = PlayerInv::new();
+    let mut ui = Ui::new((800.0, 600.0), crate::settings::Settings::default());
+    ui.open_order(0);
+    let mk = |done| OrderLine {
+        id: 42,
+        item: 0,
+        qty: 10,
+        done,
+        total: 10,
+        status: String::new(),
+        stuck: false,
+        action: String::new(),
+    };
+    ui.order_screen().unwrap().show_jobs(vec![mk(0)]);
+    ui.order_screen().unwrap().show_jobs(vec![mk(10)]);
+    ui.event(&UiEvent::Tick { dt: 0.05 }, &data, &mut player, None);
+    let Screen::Order(order) = &ui.screen else {
+        panic!("expected Order screen");
+    };
+    let stepped = order.progress_frac(&mk(10));
+    assert!(stepped > 0.0 && stepped < 1.0, "ui tick must advance tween");
+
+    ui.settings.accessibility.reduced_motion = true;
+    ui.event(&UiEvent::Tick { dt: 0.016 }, &data, &mut player, None);
+    let Screen::Order(order) = &ui.screen else {
+        panic!("expected Order screen");
+    };
+    assert_eq!(order.progress_frac(&mk(10)), 1.0);
+}
