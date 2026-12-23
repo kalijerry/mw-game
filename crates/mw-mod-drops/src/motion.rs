@@ -134,10 +134,18 @@ impl DropsSystem {
         let chunk_active =
             |c: [Coord; 3]| active_chunks.as_ref().is_none_or(|set| set.contains(&c));
         let always_active = |_: [Coord; 3]| true;
+        let outer_dim = self
+            .outer_dim()
+            .unwrap_or_else(|| mw_drops::DEFAULT_DIM.to_owned());
+        let is_outer = |loc: &DropLocation| {
+            loc.space.is_none()
+                && loc.frame == mw_drops::DEFAULT_FRAME
+                && (loc.dim == outer_dim || loc.dim == mw_drops::DEFAULT_DIM)
+        };
         for step in 0..steps {
             let step_ms = ((f0 + step + 1) * 25).div_ceil(3) as u64;
             for loc in &locs {
-                if loc.is_overworld() {
+                if is_outer(loc) {
                     self.drops.tick_in_chunks(
                         loc,
                         dt,

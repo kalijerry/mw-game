@@ -71,6 +71,18 @@ impl DropsSystem {
         self.drops.iter().map(|d| u64::from(d.count)).sum()
     }
 
+    pub(crate) fn outer_dim(&self) -> Option<String> {
+        self.space_resolver
+            .as_ref()
+            .and_then(|r| r.world_dim())
+            .filter(|d| !d.is_empty() && d != mw_drops::DEFAULT_DIM)
+    }
+
+    pub(crate) fn outer_location(&self) -> Option<DropLocation> {
+        self.outer_dim()
+            .map(|d| DropLocation::with_frame(d, None, mw_drops::DEFAULT_FRAME))
+    }
+
     /// 将掉落物推进到当前游戏毫秒（可位于两个世界刻中间）。不推进其他系统。
     pub fn sample_now(world: &mut mw_runtime::World) -> Result<(), mw_runtime::CommandError> {
         let Some((_, snap)) = world.snapshot_of::<DropsSnapshot>(DROPS_ID) else {
@@ -222,6 +234,7 @@ impl System for DropsSystem {
             total_picked: self.total_picked,
             drops,
             locs,
+            default_dim: self.outer_dim(),
         }
     }
 

@@ -150,6 +150,7 @@ impl AuthorityState {
         );
         slot.wildlife.set_gravity(accel);
         slot.decks.set_dim_gravity(field);
+        slot.space_drops.set_dim(id.as_str());
         slot.space_drops.set_dim_gravity(accel);
         self.parked.insert(id, slot);
     }

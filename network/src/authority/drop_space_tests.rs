@@ -18,6 +18,8 @@ use mw_world::{BlockDef, BlockPos, BlockRegistry, Chunk, ChunkPos, NameTable, Re
 use std::collections::BTreeMap;
 use std::sync::Arc;
 
+mod extra_dim;
+
 fn make_blocks() -> (Registry, Arc<NameTable>, Arc<BlockTable>) {
     let mut reg = Registry::new();
     reg.register(BlockDef::solid("base:stone", 1)).unwrap();

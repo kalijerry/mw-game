@@ -253,6 +253,7 @@ fn build_slot(
     (slot.farm, slot.husbandry) = (farm, husbandry);
     slot.wildlife.set_gravity(accel);
     slot.decks.set_dim_gravity(field);
+    slot.space_drops.set_dim(def.id.as_str());
     slot.space_drops.set_dim_gravity(accel);
     slot.drop_sim_gate = drop_sim_gate;
     Ok(slot)
