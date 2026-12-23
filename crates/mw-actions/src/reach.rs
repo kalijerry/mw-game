@@ -23,14 +23,19 @@ pub enum Sight {
     Place,
 }
 
-fn center(pos: [i32; 3]) -> Vec3 {
-    IVec3::from_array(pos).as_vec3() + Vec3::splat(0.5)
-}
+/// 吸收射线表面命中与眼高加减往返之间的极小 `f32` 舍入误差。
+const REACH_EPS: f32 = 1e-3;
 
-/// 眼位到方块中心的距离不超过触达距离。
+/// 眼位到目标格立方体 `[pos, pos + 1]` 最近点的距离不超过触达距离（含极小浮点余量）。
 pub fn check_reach(eye: [f32; 3], target: [i32; 3], limit: f32) -> Result<(), Reject> {
-    let d = (center(target) - Vec3::from_array(eye)).length();
-    if d.is_finite() && d <= limit {
+    let eye = Vec3::from_array(eye);
+    if !eye.is_finite() || !limit.is_finite() || limit < 0.0 {
+        return Err(Reject::OutOfReach);
+    }
+    let lo = IVec3::from_array(target).as_vec3();
+    let nearest = eye.clamp(lo, lo + Vec3::ONE);
+    let d = (nearest - eye).length();
+    if d.is_finite() && d <= limit + REACH_EPS {
         Ok(())
     } else {
         Err(Reject::OutOfReach)
@@ -69,8 +74,8 @@ impl VoxelView for Shaped<'_, '_> {
         let local = |b: Aabb| {
             let (min, max) = b.to_f32();
             mw_player::Aabb {
-                min: Vec3::from(min),
-                max: Vec3::from(max),
+                min: Vec3::from(min).as_dvec3(),
+                max: Vec3::from(max).as_dvec3(),
             }
         };
         Some(boxes.into_iter().map(local).collect())
@@ -151,7 +156,7 @@ pub fn check_sight_shaped(
     };
     let seen = samples(target).any(|point| {
         let to = point - origin;
-        let hit = raycast(&Shaped(boxes), origin, to, to.length() + slack);
+        let hit = raycast(&Shaped(boxes), origin.as_dvec3(), to, to.length() + slack);
         hit.is_some_and(|h| match mode {
             Sight::Block => h.cell.to_array() == target,
             Sight::Place => h.cell.to_array() != target && h.adjacent().to_array() == target,

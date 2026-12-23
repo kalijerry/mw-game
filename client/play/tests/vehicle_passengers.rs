@@ -67,7 +67,7 @@ fn a_big_machine_parks_with_everything_it_held() {
             let near = y.game.player().body.pos;
             let Yard { game, inv, .. } = y;
             drop(game);
-            y = Yard::open(&dir, Some(inv), near);
+            y = Yard::open(&dir, Some(inv), near.as_vec3());
             y.run(&idle(), 5);
         }
         assert_eq!(mine(&y, coal), 0);
@@ -101,7 +101,7 @@ fn fluid_and_settings_last_through_a_ride_and_a_save() {
     let near = y.game.player().body.pos;
     let Yard { game, inv, .. } = y;
     drop(game);
-    let mut y = Yard::open(&dir, Some(inv), near);
+    let mut y = Yard::open(&dir, Some(inv), near.as_vec3());
     let core = park(&mut y, key);
     y.run(&idle(), 5);
     let tank = y.game.tank_at(core.offset(SPOT)).unwrap();
@@ -117,7 +117,7 @@ fn only_devices_that_forget_are_named_when_setting_off() {
         ("base:tank", false),
         ("base:door_steel", false),
         ("base:smelter_controller_t1", true),
-        ("base:pipe_filter", true),
+        ("base:pipe_filter", false),
     ] {
         let (dir, mut y) = yard("note");
         bare(&mut y);

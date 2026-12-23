@@ -9,8 +9,9 @@
 | id | 名称 | 档位 | 一句话作用 | 来源篇 |
 | --- | --- | --- | --- | --- |
 | base:plant_terminal_battery | 电池厂房终端 | — | 围合厂房的终端，洁净和排风达标就开工 | circuits |
-| base:battery_mixer_t5 | 搅拌机 | t5 | 厂房内设备，镍粉、锂盐和石墨粉搅成电极浆料 | circuits |
-| base:battery_coater_t5 | 涂布机 | t5 | 厂房内设备，浆料涂上铝箔铜箔烘干成极卷 | circuits |
+| base:battery_mixer_t5 | 搅拌釜 | t5 | 厂房内工位，镍粉、锂盐和石墨粉搅成电极浆料 | circuits |
+| base:battery_coater_t5 | 涂布头 | t5 | 厂房内工位，浆料涂上铝箔铜箔成湿极卷 | circuits |
+| base:battery_dryer_t5 | 烘干段 | t5 | 厂房内工位，把湿极卷烘干成极卷 | circuits |
 | base:battery_calender_t5 | 辊压机 | t5 | 厂房内设备，把极卷压实 | circuits |
 | base:battery_slitter_t5 | 分切机 | t5 | 厂房内设备，宽极卷切成窄极片 | circuits |
 | base:battery_winder_t5 | 卷绕机 | t5 | 厂房内设备，极片夹隔膜卷成卷芯 | circuits |
@@ -21,6 +22,7 @@
 | base:graphite_powder | 石墨粉 | — | 焦炭或煤粉做的负极料 | circuits |
 | base:separator_film | 隔膜 | — | 塑料板或布做的电芯隔层 | circuits |
 | base:electrode_slurry | 电极浆料 | — | 涂布用的浆料 | circuits |
+| base:wet_coil | 湿极卷 | — | 刚涂上浆料、还没烘干的宽极卷 | circuits |
 | base:electrode_coil | 涂布极卷 | — | 涂好烘干的宽极卷 | circuits |
 | base:pressed_coil | 辊压极卷 | — | 压实后的极卷 | circuits |
 | base:electrode_strip | 极片 | — | 分切好的窄极片 | circuits |
@@ -59,6 +61,9 @@
 | base:plant_control | 控制柜 | — | 设备的配套组件，挨着工位放，每台带四个工位 | circuits |
 | base:plant_power | 配电柜 | — | 设备的配套组件，挨着工位放，每台带四个工位 | circuits |
 | base:plant_loader | 上下料台 | — | 设备的配套组件，挨着工位放，每台带四个工位 | circuits |
+| base:plant_furnace | 加热炉 | — | 设备的配套组件，挨着工位放，每台带四个工位 | circuits |
+| base:plant_cooler | 冷凝器 | — | 设备的配套组件，挨着工位放，每台带四个工位 | circuits |
+| base:plant_pump | 泵组 | — | 设备的配套组件，挨着工位放，每台带四个工位 | circuits |
 
 ## 20 大型钢铁厂的中间料
 
@@ -111,3 +116,22 @@
 | base:glass_sheet | 玻璃原片 | — | 退火好的大片玻璃 | circuits |
 | base:glass_blank | 玻璃料片 | — | 裁好、还没钢化的玻璃 | circuits |
 | base:substrate_glass | 基板玻璃 | — | 磨得极平的薄玻璃 | circuits |
+
+## 24 造船厂
+
+电气时代的厂。钢板切割、分段焊接、涂装，再吊进船坞合拢成整条船体，最后在舾装码头装机下线。合拢和舾装的用料从 `mw-vehicle-plan` 的船图纸现算：结构方块每 8 格合一个涂装分段（零头进一），发动机、螺旋桨、舵和核心照图纸件数。发动机和核心由汽车厂供应，也可以用手工做的。
+
+| id | 名称 | 档位 | 一句话作用 | 来源篇 |
+| --- | --- | --- | --- | --- |
+| base:plant_terminal_ship | 造船厂终端 | — | 围合厂房的终端，排风达标就开工 | circuits |
+| base:ship_cutter_t4 | 钢板切割工位 | t4 | 切割线的一个工位，割炬把钢板切成船体板 | circuits |
+| base:ship_welder_t4 | 分段焊接工位 | t4 | 分段焊接线的一个工位，把船体板焊成船体分段 | circuits |
+| base:ship_sprayer_t4 | 分段涂装房 | t4 | 涂装线的一间，给船体分段喷漆并烘干 | circuits |
+| base:ship_screw_t4 | 螺旋桨加工工位 | t4 | 铜板铸成并磨好螺旋桨 | circuits |
+| base:ship_rudder_t4 | 舵叶工位 | t4 | 钢板焊成舵叶 | circuits |
+| base:ship_dock_t4 | 船坞合拢工位 | t4 | 干船坞的一段，龙门吊把分段吊到龙骨墩上合拢成船体 | circuits |
+| base:ship_outfit_t4 | 舾装工位 | t4 | 舾装码头的一段，装上发动机、螺旋桨、舵和核心，下线整船 | circuits |
+| base:hull_plate | 船体板 | — | 切好形状的厚钢板 | circuits |
+| base:hull_block | 船体分段 | — | 焊好、还没涂装的一段船体 | circuits |
+| base:hull_painted | 涂装分段 | — | 喷好漆、可以吊进船坞的一段船体 | circuits |
+| base:hull_joined | 合拢船体 | — | 坞内合拢好、等着舾装的整条船体 | circuits |

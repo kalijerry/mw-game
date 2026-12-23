@@ -10,7 +10,7 @@ use std::collections::BTreeSet;
 
 /// 载具部件和整车由玩法包声明，这里照同样的键补上。
 fn vehicle_items() -> String {
-    let parts = ["core", "engine", "wheel"].map(|p| format!("vehicle_{p}"));
+    let parts = ["core", "engine", "wheel", "propeller", "fin"].map(|p| format!("vehicle_{p}"));
     let kits = mw_vehicle_plan::PLANS.map(mw_vehicle_plan::item_of);
     let one = |k| format!(r#"{{"key": "{k}", "name": "{k}", "category": "device"}}"#);
     let items: Vec<_> = parts.into_iter().chain(kits).map(one).collect();
@@ -33,6 +33,7 @@ impl Hall {
         mw_content::logistics_blocks::register_logistics_blocks(&mut reg).unwrap();
         mw_content::steelworks_items::register_steelworks_blocks(&mut reg).unwrap();
         mw_content::press_line_items::register_press_line_blocks(&mut reg).unwrap();
+        mw_content::copperworks_items::register_copperworks_blocks(&mut reg).unwrap();
         for name in mw_mod_structure::KILN_BLOCKS {
             reg.register(mw_world::BlockDef::solid(name, 0)).unwrap();
         }
