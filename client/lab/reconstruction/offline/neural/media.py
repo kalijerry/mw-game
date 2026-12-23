@@ -1,7 +1,7 @@
 """同帧对比图和短片：参考、自研、通用、网络并排，取画面中一块原样放大。
 
 用法：python3 media.py 序列 输出目录 --model 名字=权重.pt [--crop x,y,宽,高] [--zoom 3]
-图里从左到右依次是参考、自研、通用、各网络；短片放慢到每秒 12 帧。需要 ffmpeg 和 Pillow。
+图里从左到右依次是参考、自研、通用、各网络和外部结果；短片放慢到每秒 12 帧。需要 ffmpeg 和 Pillow。
 """
 
 import argparse
@@ -46,6 +46,7 @@ def main():
     p.add_argument("clip")
     p.add_argument("out")
     p.add_argument("--model", action="append", default=[])
+    p.add_argument("--pred", action="append", default=[], help="名字=目录，格式同 score.py")
     p.add_argument("--crop", default="200,100,160,120")
     p.add_argument("--zoom", type=int, default=3)
     a = p.parse_args()
@@ -58,9 +59,12 @@ def main():
         state = torch.load(path, weights_only=True)
         net = restore(state)
         videos[name] = run(net, seq)
+    label = Path(a.clip).name.removesuffix(".npz")
+    for item in a.pred:
+        name, folder = item.split("=", 1)
+        videos[name] = np.load(Path(folder) / f"{label}.npy", allow_pickle=False).astype(np.float32)
     out = Path(a.out)
     out.mkdir(parents=True, exist_ok=True)
-    label = Path(a.clip).name.removesuffix(".npz")
     with tempfile.TemporaryDirectory() as tmp:
         for t in range(len(videos["reference"])):
             panel(

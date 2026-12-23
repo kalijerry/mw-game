@@ -30,7 +30,7 @@ python3 -B media.py /tmp/data/vista/lantern-pond-1-walk /tmp/media --model corre
 python3 -B export_weights.py /tmp/correct.pt /tmp/mw-correct-unet-v1.mwnn
 ```
 
-`--route scratch` 不读通用结果。中断后用 `--resume 检查点` 接着训。
+`--route scratch` 不读通用结果。`--width 8,16,24 --teacher 大网络.pt` 用蒸馏训缩小版（每输入像素 6244 次乘加）。中断后用 `--resume 检查点` 接着训。
 
 ## 首次结果（修正路线，2026-12-23）
 
@@ -41,5 +41,7 @@ python3 -B export_weights.py /tmp/correct.pt /tmp/mw-correct-unet-v1.mwnn
 | 修正网络 | 35.496 | 0.9333 | 0.00766 | 0.00941 |
 | 自研 | 35.112 | 0.9251 | 0.00789 | 0.01029 |
 | 通用 | 34.078 | 0.9058 | 0.00802 | 0.01116 |
+
+缩小版（6000 步）在更新后的主干上重导的八景里为 35.451 / 0.9343 / 0.00737，同批大网络 35.651 / 0.9376 / 0.00720，自研 35.222 / 0.9294 / 0.00743。
 
 限制：只在软件渲染、640×360、高档光影、2 倍超分上验证；目标显卡耗时与显存未测；通用算法目前只在 Vulkan 可用，修正路线因此也只能在 Vulkan 上跑。雾河静止仍落后自研约 0.4 dB。
