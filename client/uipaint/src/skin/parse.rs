@@ -4,6 +4,7 @@ use crate::json::{self, Json};
 use mw_ui::draw::Color;
 use mw_ui::skin::Look;
 use mw_ui::theme;
+use mw_ui::tokens::ThemeTokens;
 use std::collections::HashMap;
 use std::fs;
 use std::path::Path;
@@ -115,6 +116,7 @@ pub(super) fn load_manifest_file(dir: &Path) -> Option<GuiManifest> {
 }
 
 pub(super) fn default_token_color(key: &str) -> Option<Color> {
+    let dark = &ThemeTokens::DARK;
     Some(match key {
         "accent" => theme::ACCENT,
         "accent_dim" => theme::ACCENT_DIM,
@@ -129,6 +131,23 @@ pub(super) fn default_token_color(key: &str) -> Option<Color> {
         "text_dim" => theme::TEXT_DIM,
         "tip_bg" => theme::TIP_BG,
         "warn" => theme::WARN,
+        "surface.base" => dark.surface_base,
+        "surface.console" => dark.surface_console,
+        "surface.elevated" => dark.surface_elevated,
+        "surface.recessed" => dark.surface_recessed,
+        "border.subtle" => dark.border_subtle,
+        "border.default" => dark.border_default,
+        "border.focus" => dark.border_focus,
+        "text.primary" => dark.text_primary,
+        "text.secondary" => dark.text_secondary,
+        "accent.primary" => dark.accent_primary.fg,
+        "accent.dim" => dark.accent_dim,
+        "func.power" => dark.func_power.fg,
+        "func.logistics" => dark.func_logistics.fg,
+        "func.fluid" => dark.func_fluid.fg,
+        "func.process" => dark.func_process.fg,
+        "func.vault" => dark.func_vault.fg,
+        "func.danger" => dark.func_danger.fg,
         _ => return None,
     })
 }
@@ -136,7 +155,7 @@ pub(super) fn default_token_color(key: &str) -> Option<Color> {
 pub(super) fn token_for_color(look: Look, c: Color) -> Option<&'static str> {
     let rgb = |t: Color| (t.0, t.1, t.2) == (c.0, c.1, c.2);
     if let Some(p) = look.palette() {
-        return [
+        let hit = [
             (p.accent, "accent"),
             (p.accent_dim, "accent_dim"),
             (p.ink, "text"),
@@ -148,6 +167,19 @@ pub(super) fn token_for_color(look: Look, c: Color) -> Option<&'static str> {
             (p.good, "good"),
             (p.warn, "warn"),
             (p.energy_ink, "energy"),
+        ]
+        .into_iter()
+        .find_map(|(col, key)| rgb(col).then_some(key));
+        if hit.is_some() {
+            return hit;
+        }
+        let t = ThemeTokens::for_look(look);
+        return [
+            (t.surface_console, "panel"),
+            (t.border_subtle, "panel_light"),
+            (t.func_fluid.fg, "func.fluid"),
+            (t.func_process.fg, "func.process"),
+            (t.func_vault.fg, "func.vault"),
         ]
         .into_iter()
         .find_map(|(col, key)| rgb(col).then_some(key));
