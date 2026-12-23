@@ -136,7 +136,7 @@ fn upgrade(key: &str, pred: &str, exists: &impl Fn(&str) -> bool) -> Option<Valu
         "key": parts, "output": {"item": key, "count": 1}}))
 }
 
-/// 水车和风车在工作台上用木料做，不经装配机：第一台装配机要靠它们带动。
+/// 水车、风车、土窑和磨坊在工作台上用早期材料做，不经装配机。
 fn wheel(key: &str) -> Option<Value> {
     let (shape, parts) = match key {
         "waterwheel_t0" => (
@@ -152,6 +152,11 @@ fn wheel(key: &str) -> Option<Value> {
             json!({"P": "plank", "S": "stick", "G": "gear", "L": "linkage"}),
         ),
         "anvil" => (["III", " I ", "III"], json!({"I": "iron_ingot"})),
+        "earth_kiln" => (["CCC", "C C", "KKK"], json!({"C": "clay", "K": "cobble"})),
+        "grain_mill" => (
+            ["SSS", "CCC", "PLP"],
+            json!({"S": "stick", "C": "cobble", "P": "plank", "L": "log"}),
+        ),
         _ => return None,
     };
     Some(

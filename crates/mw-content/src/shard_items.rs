@@ -28,6 +28,7 @@ mod controller_recipes;
 mod convert;
 mod cooler;
 mod drawer_recipes;
+mod era_recipes;
 mod extra_items;
 mod farm_recipes;
 mod forging_recipes;
@@ -63,6 +64,9 @@ pub use component_recipes::{component_recipes, culture_supply_recipes, line_stat
 pub use cooler::{
     cooler_timing, hot_item_rows, CoolerTiming, HOT_INGOTS, LINERS, SMELT_BRICK, SMELT_ORES,
     SMELT_SLAG, SMELT_SOOT,
+};
+pub use era_recipes::{
+    clay_jar_recipe, era_byproducts, era_recipes, EARTH_KILN_STATION, GRAIN_MILL_STATION,
 };
 pub use farm_recipes::{farm_byproducts, farm_recipes, SAWMILL_PLANKS};
 pub use forging_recipes::{
@@ -245,6 +249,7 @@ pub fn append_shard_items(
     recipes.extend(station_recipes::station_recipes(&all_known));
     recipes.extend(car_recipes::car_recipes(&all_known));
     recipes.extend(alum_recipes::alum_recipes(&all_known));
+    recipes.extend(era_recipes::era_recipes(&all_known));
     recipes.extend(forging_recipes::forging_recipes(&all_known));
     recipes.extend(shell);
     report.shell_recipes = count;

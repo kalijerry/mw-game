@@ -154,6 +154,19 @@ pub const STATION_BALANCE: &[StationBalance] = &[
         power: 0,
         default_ms: 4_000,
     },
+    // 石器与青铜时代站点：手工或畜力/水力驱动，不耗电。
+    StationBalance {
+        station: "earth_kiln",
+        tier: 0,
+        power: 0,
+        default_ms: 4_000,
+    },
+    StationBalance {
+        station: "grain_mill",
+        tier: 0,
+        power: 0,
+        default_ms: 3_000,
+    },
     // 锻砧：铁器时代手工锻打工位，不耗电，耗时暂定（待平衡）。
     StationBalance {
         station: "anvil",
