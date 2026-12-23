@@ -499,8 +499,11 @@ link	base:cement_cooler_t3	3ff
 link	base:cement_crusher_t3	3ff
 link	base:cement_finish_mill_t3	3ff
 link	base:cement_kiln_t3	3ff
+link	base:cement_precalciner_t4	3ff
 link	base:cement_preheater_t3	3ff
 link	base:cement_raw_mill_t3	3ff
+link	base:cement_short_kiln_t4	3ff
+link	base:cement_slag_mill_t4	3ff
 link	base:centrifuge_t1	c00003ff
 link	base:centrifuge_t2	3ff
 link	base:centrifuge_t3	3ff
