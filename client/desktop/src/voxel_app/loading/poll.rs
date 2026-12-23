@@ -1,12 +1,12 @@
 //! 加载页后台消息消费、窗口线程分步准备与 `App` 侧场景切换。
 
 use super::state::{remove_incomplete_dir, LoadStep};
-use mw_graphics::voxel::pack::Tier;
 use super::worker::{PreparedWorld, WorkerJob, WorkerMsg};
 use super::{LoadingOutcome, LoadingRequest, LoadingScene};
 use crate::storage;
 use crate::voxel_app::shaders;
 use crate::voxel_app::shell::{App, Launch, Scene, Shell};
+use mw_graphics::voxel::pack::Tier;
 use mw_ui::loading_screen::LoadingPhase;
 use std::sync::mpsc::TryRecvError;
 use winit::event_loop::ActiveEventLoop;
