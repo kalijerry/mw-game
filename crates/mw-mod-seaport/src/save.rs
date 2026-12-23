@@ -30,7 +30,7 @@ impl SeaportSite {
     /// 从字节读回，替换现有状态；读不出时保持原样。
     pub fn load(&mut self, bytes: &[u8]) -> Result<(), String> {
         let mut next = Self {
-            desk_block: self.desk_block,
+            desk_blocks: self.desk_blocks.clone(),
             crane_blocks: self.crane_blocks.clone(),
             water: self.water,
             ..Self::default()

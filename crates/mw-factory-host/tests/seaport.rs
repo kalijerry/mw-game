@@ -29,11 +29,13 @@ impl Port {
 
     /// 一座码头：调度台、贴着它的线缆和电源，水边一台岸桥。
     fn dock(&mut self, desk: BlockPos) {
-        self.0.put(desk, "dock_office_t4");
+        // 对岸那座转半圈放：调度台朝哪边都要认得。
+        let facing = if desk == FAR { ":south" } else { "" };
+        self.0.put(desk, &format!("dock_office_t4{facing}"));
         self.0.put(desk.offset([1, 0, 0]), "cable_t4");
         self.0.put(desk.offset([2, 0, 0]), "creative_source");
         self.0.put(crane(desk), "quay_crane_t4");
-        self.0.put(crane(desk).offset([0, -2, 27]), "water");
+        self.0.put(crane(desk).offset([0, -2, 28]), "water");
     }
 
     fn both(route: u16) -> Self {

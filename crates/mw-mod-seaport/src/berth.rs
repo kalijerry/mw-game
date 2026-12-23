@@ -5,7 +5,7 @@ use mw_world::{body::turned, BlockPos};
 use crate::site::{key, SeaportSite};
 
 /// 船身中线离岸桥主格多少格；岸桥背对放它的人，朝水面伸出去。
-pub const BERTH_OUT: i32 = 27;
+pub const BERTH_OUT: i32 = 28;
 
 /// 一台岸桥：朝向，和大梁下面的水面高度。
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]

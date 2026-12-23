@@ -108,6 +108,15 @@ mod tests {
     }
 
     #[test]
+    fn the_default_pack_has_the_ship_and_every_box() {
+        let pack = include_str!("../../../../assets/packs/default/models/rigs/port.json");
+        let boxes = (0..BOX_TONES).map(|n| format!("{BOX}{n}"));
+        for name in boxes.chain([SHIP.to_owned()]) {
+            assert!(pack.contains(&format!("\"{name}\"")), "默认材质包缺 {name}");
+        }
+    }
+
+    #[test]
     fn a_full_hold_fits_between_the_bridge_and_the_bow() {
         let last = (0..64).map(slot).fold(Vec3::ZERO, Vec3::max);
         assert!(last.x + 6. < 53. && last.z + 3. < 13. && last.y < 13.);

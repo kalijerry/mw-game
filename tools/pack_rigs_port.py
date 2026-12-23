@@ -114,7 +114,7 @@ def cargo_ship():
     # Accommodation block, bridge wings, funnel and masts aft.
     out += [box(96, deck, mid - 86, 200, deck + 40, mid + 86, "white"), box(104, deck + 40, mid - 72, 196, deck + 150, mid + 72, "white"), box(112, deck + 150, mid - 108, 192, deck + 182, mid + 108, "white"), box(108, deck + 182, mid - 90, 196, deck + 188, mid + 90, "gray")]
     out += [box(192, deck + 158, mid - 104, 193, deck + 176, mid + 104, "screen", glow=True)]
-    out += [box(196, deck + 50 + 24 * n, mid - 62 + 26 * k, 197, deck + 62 + 24 * n, mid - 48 + 26 * k, "light", glow=True) for n in range(4) for k in range(5)]
+    out += [box(196, deck + 50 + 24 * n, mid - 62 + 26 * k, 197, deck + 62 + 24 * n, mid - 48 + 26 * k, "screen") for n in range(4) for k in range(5)]
     out += [box(40, deck, mid - 34, 92, deck + 130, mid + 34, "cyan"), box(38, deck + 96, mid - 36, 94, deck + 112, mid + 36, "white"), drum("y", (66, 0, mid), 14, (deck + 130, deck + 146), "graphite", "soot", sides=16)]
     out += [box(148, deck + 188, mid - 3, 154, deck + 236, mid + 3, "white"), box(150, deck + 214, mid - 34, 152, deck + 217, mid + 34, "white"), box(940, deck + 40, mid - 3, 946, deck + 110, mid + 3, "white"), box(938, deck + 104, mid - 5, 948, deck + 112, mid + 5, "light", glow=True)]
     out += [drum("z", (900, deck + 34, 0), 9, (mid + f * 24 - 8, mid + f * 24 + 8), "graphite", sides=14) for f in (-1, 1)]
@@ -143,5 +143,6 @@ MACHINES = {"quay_crane": quay_crane, "dock_office": dock_office}
 # The ship and its boxes are not blocks: the client stands them on the water by name.
 BOXES = ["red", "green", "cyan", "copper", "white", "violet"]
 RIGS = {**MACHINES, "cargo_ship": cargo_ship, **{f"freight_box_{n}": freight_box(tex) for n, tex in enumerate(BOXES)}}
+LOOSE = tuple(name for name in RIGS if name not in MACHINES)
 BLOCKS = {f"{k}_t4": k for k in MACHINES}
 CELLS = "shape"

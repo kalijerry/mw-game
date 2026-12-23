@@ -62,7 +62,7 @@ impl SeaportSite {
     }
 
     fn knows(&self, id: BlockId) -> bool {
-        self.desk_block == Some(id) || self.crane_blocks.contains_key(&id)
+        self.desk_blocks.contains(&id) || self.crane_blocks.contains_key(&id)
     }
 
     /// `pos` 现在是 `block`；和港口无关或没变时返回 `false`。
@@ -75,7 +75,7 @@ impl SeaportSite {
     ) -> bool {
         let p = key(pos);
         let mut changed = false;
-        if self.desk_block == Some(block) {
+        if self.desk_blocks.contains(&block) {
             if let Entry::Vacant(slot) = self.desks.entry(p) {
                 slot.insert(Desk::default());
                 self.lanes.set_port(p, 0);

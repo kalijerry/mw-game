@@ -1,6 +1,6 @@
 //! 码头调度台、岸桥和航线号。
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 
 use mw_sea_lane::{Lanes, Pos, Stock, Voyage};
 use mw_world::{BlockId, BlockPos, BlockRegistry};
@@ -36,7 +36,8 @@ pub trait DockIo {
 /// 一个世界里的全部港口。
 #[derive(Clone, Debug, Default)]
 pub struct SeaportSite {
-    pub(crate) desk_block: Option<BlockId>,
+    /// 调度台各朝向的方块。
+    pub(crate) desk_blocks: BTreeSet<BlockId>,
     /// 岸桥各朝向的方块，和朝向编号。
     pub(crate) crane_blocks: BTreeMap<BlockId, u8>,
     pub(crate) water: Option<BlockId>,
@@ -62,7 +63,11 @@ impl SeaportSite {
             (0..n).map(move |i| (BlockId(first.0 + u32::from(i)), i as u8 % 4))
         };
         Self {
-            desk_block: find(desk),
+            desk_blocks: find(desk)
+                .into_iter()
+                .flat_map(turns)
+                .map(|t| t.0)
+                .collect(),
             crane_blocks: find(crane).into_iter().flat_map(turns).collect(),
             water: find("water"),
             ..Self::default()
