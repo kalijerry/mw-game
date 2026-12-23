@@ -1,5 +1,6 @@
 //! 可远行区域只保存规则，不把边界展开为常驻区块或启动时读盘列表。
 use super::*;
+use mw_world::{coord, Coord};
 use std::sync::{Arc, RwLock};
 
 #[derive(Clone, Debug)]
@@ -201,8 +202,8 @@ impl AuthorityGrants {
     }
 
     /// 记住的位置按规则可达时，先把视距中心挪过去，落点核对才看得到那里。
-    pub(in crate::authority) fn approach(&self, player: PlayerId, feet: [f32; 3]) -> bool {
-        let chunk = feet.map(|f| (f.floor() as i32).div_euclid(mw_world::CHUNK_SIZE));
+    pub(in crate::authority) fn approach(&self, player: PlayerId, feet: [f64; 3]) -> bool {
+        let chunk = feet.map(|f| (f.floor() as Coord).div_euclid(coord(mw_world::CHUNK_SIZE)));
         let [x, y, z] = chunk;
         if self.rules_of(player).is_some() && self.ruled(player, ChunkPos::new(x, y, z), false) {
             self.track_position(player, feet);
@@ -212,14 +213,15 @@ impl AuthorityGrants {
     }
 
     /// 主机接受移动或出生后更新视距中心。客户端不能自行指定授权中心。
-    pub fn track_position(&self, player: PlayerId, feet: [f32; 3]) {
+    pub fn track_position<F: Into<f64>>(&self, player: PlayerId, feet: [F; 3]) {
+        let feet: [f64; 3] = feet.map(Into::into);
         if self.rules_of(player).is_none() {
             return;
         }
         if !feet.iter().all(|f| f.is_finite()) {
             return self.clear_position(player);
         }
-        let [x, y, z] = feet.map(|f| (f.floor() as i32).div_euclid(mw_world::CHUNK_SIZE));
+        let [x, y, z] = feet.map(|f| (f.floor() as Coord).div_euclid(coord(mw_world::CHUNK_SIZE)));
         if let Ok(mut map) = self.regions.centers.write() {
             map.entry(player)
                 .or_default()

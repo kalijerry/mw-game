@@ -18,8 +18,8 @@ pub(crate) struct Slip(Vec3);
 
 impl Slip {
     /// 身体从镜头所在的 `from` 挪到了 `to`。
-    fn moved(&mut self, from: Vec3, to: Vec3) {
-        let gap = self.0 + (from - to);
+    fn moved(&mut self, from: DVec3, to: DVec3) {
+        let gap = self.0 + (from - to).as_vec3();
         self.0 = if gap.length() <= SMOOTH {
             gap
         } else {
@@ -67,7 +67,7 @@ impl VoxelGame {
     /// 从服务端承认的 `feet` 起重走 `after` 里的每一步位移，速度保留。返回每一步实际到达的脚底位置。
     ///
     /// `after` 为空或人在载具、大环上时停在 `feet`，返回空。
-    pub fn replay_walk(&mut self, feet: [f32; 3], after: &[[f32; 3]]) -> Vec<[f32; 3]> {
+    pub fn replay_walk(&mut self, feet: [f64; 3], after: &[[f32; 3]]) -> Vec<[f64; 3]> {
         let from = self.player.body.pos;
         let mut reached = Vec::new();
         if after.is_empty() || self.deck_pose().is_some() || self.driving().is_some() {
@@ -77,7 +77,7 @@ impl VoxelGame {
             let tall = self.player.body.aabb(&self.player.cfg);
             let tall = (tall.max.y - tall.min.y) as f32;
             let crouch = self.player.body.crouching;
-            let mut pos = Vec3::from_array(feet).as_dvec3();
+            let mut pos = DVec3::from_array(feet);
             for &by in after {
                 pos = retry(
                     &view,
@@ -87,13 +87,13 @@ impl VoxelGame {
                     pos,
                     Vec3::from_array(by),
                 );
-                reached.push(pos.as_vec3().to_array());
+                reached.push(pos.to_array());
             }
             self.player.shift(pos);
         }
         let to = self.player.body.pos;
         if let Some(life) = &mut self.remote_life {
-            life.slip.moved(from.as_vec3(), to.as_vec3());
+            life.slip.moved(from, to);
         }
         reached
     }

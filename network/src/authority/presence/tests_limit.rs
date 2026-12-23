@@ -68,10 +68,10 @@ fn server_blocks_out_of_bounds_movement_teleport_and_waypoints() -> Result<()> {
 
     // 越界 / 非有限移动请求不能改变权威位姿，也不得 panic。
     for (seq, bad_x) in [
-        (1, 1e30_f32),
-        (2, f32::NAN),
-        (3, f32::INFINITY),
-        (4, i32::MAX as f32),
+        (1, 1e30_f64),
+        (2, f64::NAN),
+        (3, f64::INFINITY),
+        (4, i32::MAX as f64),
     ] {
         let reply = st.update_presence(
             &ticket,
@@ -98,20 +98,20 @@ fn server_blocks_out_of_bounds_movement_teleport_and_waypoints() -> Result<()> {
     assert!(st.waypoints.is_some());
     wp = st.waypoints.take().unwrap();
     for bad in [
-        [1e30_f32, 64.0, 0.0],
-        [f32::NAN, 64.0, 0.0],
-        [f32::INFINITY, 64.0, 0.0],
-        [i32::MAX as f32, 64.0, 0.0],
+        [1e30_f64, 64.0, 0.0],
+        [f64::NAN, 64.0, 0.0],
+        [f64::INFINITY, 64.0, 0.0],
+        [i32::MAX as f64, 64.0, 0.0],
     ] {
         // 通过公开的 waypoints::run 路径间接验证：直接把权威位姿设为越界会被拒绝。
         let before = wp.revision();
-        wp.record_death(1, "base:overworld", bad);
+        wp.record_death(1, "base:overworld", bad.map(|v| v as f32));
         assert_eq!(wp.revision(), before, "越界死亡点不应写入：{bad:?}");
     }
     st.waypoints = Some(wp);
     if let Some(entry) = st.presence.0.get_mut(&PlayerId(1)) {
         entry.published = true;
-        entry.pose.feet = [1e30_f32, 64.0, 0.0];
+        entry.pose.feet = [1e30_f64, 64.0, 0.0];
     }
     assert!(
         crate::authority::waypoints::run(&mut st, PlayerId(1), "add bad").is_err(),

@@ -6,7 +6,7 @@ use super::AuthorityState;
 use crate::authority::block_table::WalkBoxes;
 use crate::authority::decks::{Deck, DeckCell};
 use crate::authority::{TerrainSnapshot, TERRAIN_ID};
-use mw_world::{Aabb, BlockAccess, BlockId, BlockPos};
+use mw_world::{Aabb, BlockAccess, BlockId, BlockPos, Coord};
 
 /// 位置（主世界坐标）。
 pub(super) type Point = [f64; 3];
@@ -132,6 +132,6 @@ fn distance(a: Point, b: Point) -> f64 {
 }
 
 pub(super) fn cell(p: Point) -> BlockPos {
-    let [x, y, z] = p.map(|v| v.floor() as i32);
+    let [x, y, z] = p.map(|v| v.floor() as Coord);
     BlockPos::new(x, y, z)
 }

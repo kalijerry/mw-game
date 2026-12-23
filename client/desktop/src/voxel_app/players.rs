@@ -75,7 +75,7 @@ impl Peers {
         }
         let player = game.player();
         session.set_pose(Some(PlayerPose {
-            feet: player.body.pos.as_vec3().to_array(),
+            feet: player.body.pos.to_array(),
             yaw: player.look.yaw.rem_euclid(std::f32::consts::TAU),
             pitch: player.look.pitch,
             aboard: game.deck_pose().map(|d| Aboard {
@@ -201,8 +201,8 @@ impl Step {
     fn between(game: &VoxelGame, a: &PlayerPose, b: &PlayerPose) -> Self {
         let world = Self {
             deck: None,
-            from: a.feet.into(),
-            to: b.feet.into(),
+            from: a.feet.map(|v| v as f32).into(),
+            to: b.feet.map(|v| v as f32).into(),
             yaw: [a.yaw, b.yaw],
             pitch: [a.pitch, b.pitch],
         };

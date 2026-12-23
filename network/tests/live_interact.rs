@@ -129,7 +129,7 @@ async fn the_server_toggles_rotates_and_chisels_only_with_its_own_conditions() -
         }),
     };
     let (_, moved) = c.update_presence(Mode::Tcp, step).await?;
-    assert_eq!(moved.pose.feet, [0.5, 1.0, 1.4]);
+    assert_eq!(moved.pose.feet, mw_wire::wire_feet([0.5, 1.0, 1.4]));
     assert!(click(c, 4, UNDERFOOT).await.is_err());
     assert!(click(c, 5, CRACKED).await.is_err());
     // 导线转一次：导线与谜题灯两格一起改。

@@ -173,7 +173,7 @@ impl Rig {
         }
         let player = self.game.player();
         self.session.set_pose(Some(PlayerPose {
-            feet: player.body.pos.as_vec3().to_array(),
+            feet: player.body.pos.to_array(),
             yaw: player.look.yaw.rem_euclid(std::f32::consts::TAU),
             pitch: player.look.pitch,
             aboard: None,

@@ -37,7 +37,7 @@ fn weak_line() {
     let start = Instant::now();
 
     let mut shown = 0;
-    let mut feet: Option<[f32; 3]> = None;
+    let mut feet: Option<[f64; 3]> = None;
     let mut wanted: Vec<ChunkPos> = Vec::new();
     let mut loaded = BTreeSet::new();
     let (mut t_first, mut t_stand, mut t_near, mut t_full) = (None, None, None, None);
@@ -47,8 +47,8 @@ fn weak_line() {
     let mut pending = Vec::new();
     let (mut acks, mut failed) = (Vec::new(), 0);
     let mut targets: Vec<[i32; 3]> = Vec::new();
-    let mut other_x = 0.0f32;
-    let mut sent_step: Option<(Instant, f32)> = None;
+    let mut other_x = 0.0f64;
+    let mut sent_step: Option<(Instant, f64)> = None;
     let (mut seen_steps, mut gaps, mut last_presence) = (Vec::new(), Vec::new(), None);
 
     while start.elapsed() < Duration::from_secs(secs) {

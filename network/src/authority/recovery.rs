@@ -14,6 +14,7 @@ use crate::{
 };
 use anyhow::{ensure, Context, Result};
 use mw_session::{Digest, OpId};
+use mw_world::in_horizontal_bounds_f64;
 use tokio::{
     io::{AsyncRead, AsyncReadExt},
     sync::oneshot,
@@ -29,7 +30,7 @@ pub(super) const NOT_EXECUTED: &[u8] = b"refused-v1";
 #[derive(Debug, Clone, PartialEq)]
 pub struct Spawn {
     /// 权威脚底中心位置。
-    pub feet: [f32; 3],
+    pub feet: [f64; 3],
     /// 每次开服更换的实例标记。
     pub instance: [u8; 16],
     /// 已使用的最高写操作号。
@@ -120,7 +121,7 @@ impl Query {
                 }
             }
         } else {
-            let feet = if let Some(feet) = st.player_position(player) {
+            let feet: [f64; 3] = if let Some(feet) = st.player_feet(player) {
                 feet
             } else {
                 super::spawn::landing_feet(st, &self.ticket)?
@@ -206,7 +207,7 @@ impl LiveClient {
         timeout(
             REQUEST_DEADLINE,
             reply
-                .take(70 + MAX_SCOPE_BYTES as u64)
+                .take(82 + MAX_SCOPE_BYTES as u64)
                 .read_to_end(&mut buf),
         )
         .await
@@ -218,25 +219,26 @@ impl LiveClient {
     pub async fn fetch_spawn(&self, mode: Mode) -> Result<Spawn> {
         let req = [SPAWN_REQUEST.as_slice(), &self.ticket].concat();
         let data = self.read_authority(mode, &req).await?;
-        ensure!(data.len() > 54, "invalid spawn length");
-        let (land, rest) = FarLand::decode(&data[54..])?;
+        ensure!(data.len() > 66, "invalid spawn length");
+        let (land, rest) = FarLand::decode(&data[66..])?;
         let (scope, tail) = DimScope::decode_prefix(rest)?;
         ensure!(tail.len() <= 1, "trailing spawn bytes");
-        let view: [u8; 2] = data[52..54].try_into()?;
+        let view: [u8; 2] = data[64..66].try_into()?;
         let sim_distance = tail.first().copied().unwrap_or(view[0]).clamp(1, view[0]);
         let mut feet = [0.; 3];
-        for (v, raw) in feet.iter_mut().zip(data.chunks_exact(4)) {
-            *v = f32::from_le_bytes(raw.try_into()?);
-            ensure!(v.is_finite() && v.abs() < 8_000_000., "invalid spawn");
+        for (v, raw) in feet.iter_mut().zip(data.chunks_exact(8)) {
+            *v = f64::from_le_bytes(raw.try_into()?);
         }
+        let inside = feet[1].abs() < 8_000_000. && in_horizontal_bounds_f64(feet[0], feet[2]);
+        ensure!(inside, "invalid spawn");
         self.set_scope(scope.clone());
         Ok(Spawn {
             scope,
             feet,
-            commands: OpId(u64::from_le_bytes(data[12..20].try_into()?)),
-            server_commands: OpId(u64::from_le_bytes(data[20..28].try_into()?)),
-            scenes: OpId(u64::from_le_bytes(data[28..36].try_into()?)),
-            instance: data[36..52].try_into()?,
+            commands: OpId(u64::from_le_bytes(data[24..32].try_into()?)),
+            server_commands: OpId(u64::from_le_bytes(data[32..40].try_into()?)),
+            scenes: OpId(u64::from_le_bytes(data[40..48].try_into()?)),
+            instance: data[48..64].try_into()?,
             view,
             land,
             sim_distance,

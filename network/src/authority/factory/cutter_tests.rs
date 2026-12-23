@@ -82,7 +82,7 @@ fn carried(st: &AuthorityState) -> u32 {
 
 fn count(st: &AuthorityState, item: &str) -> u32 {
     let id = st.players.registry().id(item).unwrap();
-    let snap = st.players.snap(ME, None);
+    let snap = st.players.snap(ME, None::<[f64; 3]>);
     let core = mw_mod_player::PlayerRead::core(&snap, ME.0).unwrap();
     core.active().inv.count(id)
 }

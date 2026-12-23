@@ -193,7 +193,7 @@ pub fn grants() -> Result<AuthorityGrants> {
 }
 
 /// 取落点并入场，返回脚底位置。
-pub async fn join(c: &LiveClient) -> Result<[f32; 3]> {
+pub async fn join(c: &LiveClient) -> Result<[f64; 3]> {
     let feet = c.fetch_spawn(Mode::Tcp).await?.feet;
     let (_, joined) = c.update_presence(Mode::Tcp, PlayerMove::default()).await?;
     // 位姿发布出去之后服务端才认得玩家站在哪。

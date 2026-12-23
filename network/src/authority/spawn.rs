@@ -15,17 +15,17 @@ static GROUND: LazyLock<Result<Registry, String>> = LazyLock::new(|| {
 
 /// 玩家入场或换维后的落点：优先回到上次下线或离开该维度的位置，其次是该维度的出生点，
 /// 再次是授权块里的安全地面。与单机的落点规则一致。
-pub(super) fn landing_feet(st: &AuthorityState, ticket: &[u8; 32]) -> Result<[f32; 3]> {
+pub(super) fn landing_feet(st: &AuthorityState, ticket: &[u8; 32]) -> Result<[f64; 3]> {
     if let Some((player, _)) = st.grants.authorize_any(ticket) {
         let remembered = st.players.remembered(player, st.cur_dim.as_str());
-        if let Some(feet) = remembered.map(|p| p.map(|v| v as f32)) {
+        if let Some(feet) = remembered {
             if super::presence::clear(st, ticket, feet, feet) {
                 return Ok(feet);
             }
         }
     }
     let at = find_spawn(st, ticket)?;
-    Ok([at.x as f32 + 0.5, at.y as f32, at.z as f32 + 0.5])
+    Ok([at.x as f64 + 0.5, at.y as f64, at.z as f64 + 0.5])
 }
 
 /// 落点查找只看已驻留的区块：区域模式下先把记住的位置和出生点所在的块补载进来。
@@ -35,7 +35,7 @@ pub(super) fn prepare_landing(st: &mut AuthorityState, ticket: &[u8; 32]) {
     };
     let mut cells = Vec::new();
     if let Some(p) = st.players.remembered(player, st.cur_dim.as_str()) {
-        if st.grants.approach(player, p.map(|v| v as f32)) && !st.presence.has_lease(player) {
+        if st.grants.approach(player, p) && !st.presence.has_lease(player) {
             st.note_approach(player);
         }
         cells.push([
@@ -51,7 +51,7 @@ pub(super) fn prepare_landing(st: &mut AuthorityState, ticket: &[u8; 32]) {
         // 头一次进额外维度：落脚处可能离玩家原来的位置很远，兴趣范围先挪过去。
         let first = cells.is_empty() && !st.cur_dim.is_main();
         if first
-            && st.grants.approach(player, [x as f32, y as f32, z as f32])
+            && st.grants.approach(player, [x as f64, y as f64, z as f64])
             && !st.presence.has_lease(player)
         {
             st.note_approach(player);

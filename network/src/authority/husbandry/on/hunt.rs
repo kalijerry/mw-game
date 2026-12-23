@@ -48,7 +48,7 @@ fn hunt(
 ) -> Result<CommandReceipt> {
     let (player, _, now, _) = who;
     st.ensure_player(player, ticket, now)?;
-    let snap = st.players.snap(player, st.player_position(player));
+    let snap = st.players.snap(player, st.player_feet(player));
     let feet = mw_mod_player::PlayerRead::core(&snap, player.0)
         .context("player missing")?
         .pose

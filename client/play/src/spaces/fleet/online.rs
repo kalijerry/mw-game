@@ -232,7 +232,7 @@ impl VoxelGame {
     }
 
     /// 服务端没采纳本机报的位置，退回它认的地方。`deck` 是它认为玩家站着的载具或大环，和格子坐标。
-    pub fn correct_position(&mut self, feet: [f32; 3], deck: Option<(u32, [f32; 3])>) {
+    pub fn correct_position(&mut self, feet: [f64; 3], deck: Option<(u32, [f32; 3])>) {
         // 坐着的人跟着座位，不用退。
         if self.driving().is_some() {
             return;
@@ -261,7 +261,7 @@ impl VoxelGame {
         self.dim.spaces.rider = Rider::default();
         self.dim.spaces.stash = None;
         self.player
-            .teleport(shown.unwrap_or(Vec3::from_array(feet).as_dvec3()));
+            .teleport(shown.unwrap_or(DVec3::from_array(feet)));
     }
 }
 

@@ -148,7 +148,7 @@ fn run_inner(
                 "teleport coordinates out of range"
             );
             anyhow::ensure!(
-                st.teleport_player(player, ticket, pos.map(|v| v as f32)),
+                st.teleport_player(player, ticket, *pos),
                 "unsafe or unauthorized destination"
             );
             st.srv_world.teleport_revision = rev;

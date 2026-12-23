@@ -70,11 +70,9 @@ fn arrive(
     ticket: &[u8; 32],
     feet: [f32; 3],
 ) -> Result<()> {
-    let from = st
-        .player_position(player)
-        .context("player has not joined")?;
+    let from = st.player_feet(player).context("player has not joined")?;
     // 只有按区域授权时才有兴趣范围可挪；准不准去由下面的传送核对。
-    st.grants.approach(player, feet);
+    st.grants.approach(player, feet.map(f64::from));
     let [x, y, z] = feet.map(|v| v.floor() as i32);
     for dy in -1..=2 {
         let chunk = mw_world::BlockPos::new(x, y + dy, z).chunk();
