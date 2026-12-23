@@ -33,6 +33,12 @@ fn advance(stage: &mut Stage, s: &Screen, p: &Passes, source: &Source) {
     stage.advance(&s.device, &s.queue, source, recipe, false);
 }
 
+/// 和渲染器一样分两步换贴图，不等停手。
+fn fit(stage: &mut Stage, s: &Screen, size: [u32; 2]) -> bool {
+    stage.outgrown(&s.device, &s.queue, size, true);
+    stage.fit(&s.device, &s.queue, size)
+}
+
 /// 编译在后台进行：等待期间每帧都能用普通放大出画面，编好后自动换上。
 #[test]
 fn building_never_blocks_and_then_switches() {
@@ -47,7 +53,7 @@ fn building_never_blocks_and_then_switches() {
         return;
     }
     advance(&mut stage, &s, &p, &s.upscalers);
-    assert!(!stage.fit(&s.device, &s.queue, size), "还没编好");
+    assert!(!fit(&mut stage, &s, size), "还没编好");
     assert_eq!(stage.targets.render, [256, 256], "先用普通放大");
     let start = Instant::now();
     while !matches!(stage.temporal, Temporal::Ready(_)) {
@@ -56,11 +62,11 @@ fn building_never_blocks_and_then_switches() {
         std::thread::sleep(Duration::from_millis(5));
         advance(&mut stage, &s, &p, &s.upscalers);
     }
-    assert!(stage.fit(&s.device, &s.queue, size));
-    assert!(!stage.fit(&s.device, &s.queue, [64, 64]), "窗口太小时不用");
-    assert!(stage.fit(&s.device, &s.queue, size));
+    assert!(fit(&mut stage, &s, size));
+    assert!(!fit(&mut stage, &s, [64, 64]), "窗口太小时不用");
+    assert!(fit(&mut stage, &s, size));
     stage.set_quality(Quality::default());
-    assert!(!stage.fit(&s.device, &s.queue, size));
+    assert!(!fit(&mut stage, &s, size));
     assert!(stage.targets.scene.is_none(), "原生比例直接画到窗口");
 }
 
@@ -75,7 +81,7 @@ fn an_unsupported_backend_scales_plainly_and_says_why() {
     stage.set_quality(ON);
     advance(&mut stage, &s, &p, &Source::general(Backend::Gl));
     assert!(stage.problem().is_some());
-    assert!(!stage.fit(&s.device, &s.queue, size));
+    assert!(!fit(&mut stage, &s, size));
     assert_eq!(stage.targets.render, [256, 256]);
 }
 
@@ -96,7 +102,7 @@ fn own_upscaler_covers_other_backends_and_can_be_switched_to() {
         };
         stage.advance(&s.device, &s.queue, source, recipe, true);
         assert_eq!(stage.problem(), None);
-        assert!(stage.fit(&s.device, &s.queue, size));
+        assert!(fit(&mut stage, &s, size));
         stage.method()
     };
     let other = Source::general(Backend::Dx12);
@@ -132,12 +138,12 @@ fn ai_timeout_falls_back_and_does_not_stick_to_the_next_selection() {
         assert_eq!(stage.refused(), Some("实验超分准备超时"));
         assert_eq!(stage.method(), None);
         stage.advance(&s.device, &s.queue, &s.upscalers, recipe, true);
-        assert!(stage.fit(&s.device, &s.queue, size));
+        assert!(fit(&mut stage, &s, size));
         assert_eq!(stage.method(), Some(Method::Own));
         assert_eq!(stage.problem(), None);
         stage.fail("自研也不可用".into());
         assert_eq!(stage.problem(), Some("自研也不可用"));
-        assert!(!stage.fit(&s.device, &s.queue, size));
+        assert!(!fit(&mut stage, &s, size));
         stage.set_quality(Quality::default());
         assert_eq!(stage.refused(), None);
         assert_eq!(stage.problem(), None);

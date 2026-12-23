@@ -203,6 +203,17 @@ impl VoxelRenderer {
         self.shadow.as_ref().filter(|_| on)?.clouds.pace()
     }
 
+    /// 放掉按绘制尺寸建的云图。
+    pub(super) fn release_clouds(&mut self, device: &Device) {
+        let Some(shadow) = &mut self.shadow else {
+            return;
+        };
+        if shadow.clouds.sheet.take().is_some() {
+            shadow.clouds.pace = None;
+            self.layouts.bind_shadow(device, shadow);
+        }
+    }
+
     /// 备好这一帧的云图，在 `prepare` 之后、主通道之前调用。`size` 是绘制尺寸。
     pub(crate) fn fit_clouds(&mut self, device: &Device, size: [u32; 2]) {
         if !self.effects.has(Effects::CLOUDS) || self.pipelines.clouds.is_none() {

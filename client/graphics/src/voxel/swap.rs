@@ -27,6 +27,7 @@ impl VoxelRenderer {
         self.wide = None; // 时域超分那套还是旧包的，等重新编译。
         self.geometry = None;
         self.water.live = None;
+        self.water.drop_waves();
         self.water.failed = false;
         self.clear = None;
         self.clear_failed = false;
