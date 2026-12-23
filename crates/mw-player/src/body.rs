@@ -277,8 +277,10 @@ impl Body {
             self.vel.y = self.vel.y.max(f.exit_speed);
         }
 
-        self.on_ground = self.vel.y <= 0.0 && supported(v, &self.aabb(c), 0.003);
-        let held = self.on_ground || self.in_liquid || climb::on_ladder(v, &self.aabb(c));
+        let landed = rep.landed.is_some();
+        let can_probe = was_ground || self.in_liquid || ladder || self.vel.y == 0.0;
+        self.on_ground = self.vel.y <= 0.0 && can_probe && supported(v, &self.aabb(c), 0.003);
+        let held = self.on_ground || landed || self.in_liquid || climb::on_ladder(v, &self.aabb(c));
         self.apex_y = if held {
             self.pos.y
         } else {

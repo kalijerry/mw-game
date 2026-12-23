@@ -45,7 +45,9 @@ pub fn handle(session: &mut Session, req: &Value) -> Value {
     let reply = match cmd {
         "agent.state" => {
             let mut v = crate::query::state(session);
-            v["egocentric"] = crate::ego_state::to_json(session);
+            if v.get("egocentric").is_none() {
+                v["egocentric"] = crate::ego_state::to_json(session);
+            }
             v
         }
         "agent.inventory" => crate::query::inventory(session),
@@ -109,6 +111,9 @@ fn switch_world(session: &mut Session, req: &Value) -> Value {
         .get("creative")
         .and_then(Value::as_bool)
         .unwrap_or(false);
+    if session.profile() == mw_playtest::AgentProfile::Authentic && creative {
+        return err("authentic 模式下禁止切换到创造模式");
+    }
     let dir = match req.get("dir") {
         Some(v) => match v.as_str() {
             Some(s) => Some(PathBuf::from(s)),

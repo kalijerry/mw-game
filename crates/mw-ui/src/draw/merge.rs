@@ -31,6 +31,11 @@ impl DrawList {
             s.end += offset;
             s
         }));
+        if let Some(hints) = other.semantics {
+            if !hints.is_empty() {
+                self.semantics.get_or_insert_with(Vec::new).extend(hints);
+            }
+        }
     }
 
     /// 把 `other` 横移 `dx` 后接在后面，同时保留并偏移皮肤区间。铺满 `full_width` 的底色不移。
@@ -46,6 +51,18 @@ impl DrawList {
             }
             s
         }));
+        if let Some(hints) = other.semantics {
+            if !hints.is_empty() {
+                self.semantics
+                    .get_or_insert_with(Vec::new)
+                    .extend(hints.into_iter().map(|mut h| {
+                        if h.rect.w < full_width {
+                            h.rect.x += dx;
+                        }
+                        h
+                    }));
+            }
+        }
     }
 
     /// 遍历所有文本命令中的字符串内容。

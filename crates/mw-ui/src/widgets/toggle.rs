@@ -156,4 +156,12 @@ pub fn draw_toggle(out: &mut DrawList, rect: Rect, state: &ToggleState, reduced_
     if state.focused && state.enabled {
         draw_double_focus_ring(out, track, radius, tokens);
     }
+    crate::draw::hint_toggle(
+        out,
+        track,
+        state.on,
+        state.enabled,
+        state.hover,
+        state.focused,
+    );
 }

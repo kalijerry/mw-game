@@ -13,11 +13,20 @@ pub(super) const MAX_ARMOR_DELTAS: usize = super::wire::MAX_VEHICLES;
 /// 单条装甲增量或全量快照负载的最大字节数。
 pub(super) const MAX_ARMOR_DELTA_BYTES: usize = 128 * 1024;
 
-/// 编码本帧携带的装甲增量快照列表。
-pub(super) fn encode_armor_deltas(w: &mut Writer, deltas: &[ArmorDeltaView]) {
-    let list = &deltas[..deltas.len().min(MAX_ARMOR_DELTAS)];
-    w.u32(list.len() as u32);
-    for d in list {
+/// 编码本帧携带的装甲增量快照列表（按剩余帧字节预算保护上限，避免静默超出 `MAX_FRAME`）。
+pub(super) fn encode_armor_deltas(w: &mut Writer, deltas: &[ArmorDeltaView], budget_bytes: usize) {
+    let mut kept: Vec<&ArmorDeltaView> = Vec::with_capacity(deltas.len().min(MAX_ARMOR_DELTAS));
+    let mut used = 4usize;
+    for d in deltas.iter().take(MAX_ARMOR_DELTAS) {
+        let entry_len = 4 + 8 + 1 + 4 + d.payload.len();
+        if used.saturating_add(entry_len) > budget_bytes {
+            break;
+        }
+        used = used.saturating_add(entry_len);
+        kept.push(d);
+    }
+    w.u32(kept.len() as u32);
+    for d in kept {
         w.u32(d.key)
             .u64(d.rev)
             .u8(u8::from(d.is_full))

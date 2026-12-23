@@ -1,6 +1,6 @@
 //! “生物与爆炸”类的试玩场景。
 
-use crate::{archery, creatures, scenes, Scene, Trial};
+use crate::{archery, creatures, hosted::Hosted, simple, Scene, Trial};
 
 pub(super) const TRIALS: &[Trial] = &[
     Trial {
@@ -34,7 +34,7 @@ pub(super) const TRIALS: &[Trial] = &[
         top_tier: true,
         items: &[("torch", 8), ("tnt", 32)],
         look: (0., 0.),
-        scene: Scene::Flat(scenes::blast),
+        scene: Scene::Hosted(Hosted::standing(simple::blast, 0, 0)),
     },
     Trial {
         id: "blast_1k",
@@ -43,7 +43,7 @@ pub(super) const TRIALS: &[Trial] = &[
         top_tier: true,
         items: &[("torch", 1)],
         look: (0., -0.5),
-        scene: Scene::Flat(scenes::blast_1k),
+        scene: Scene::Hosted(Hosted::standing(simple::blast_1k, 0, 0)),
     },
     Trial {
         id: "blast_10k",
@@ -52,7 +52,7 @@ pub(super) const TRIALS: &[Trial] = &[
         top_tier: true,
         items: &[("torch", 1)],
         look: (0., -0.5),
-        scene: Scene::Flat(scenes::blast_10k),
+        scene: Scene::Hosted(Hosted::standing(simple::blast_10k, 0, 0)),
     },
     Trial {
         id: "blast_50k",
@@ -61,6 +61,6 @@ pub(super) const TRIALS: &[Trial] = &[
         top_tier: true,
         items: &[("torch", 1)],
         look: (0., -0.5),
-        scene: Scene::Flat(scenes::blast_50k),
+        scene: Scene::Hosted(Hosted::standing(simple::blast_50k, 0, 0)),
     },
 ];

@@ -36,12 +36,13 @@ impl ConnectPage {
     }
 
     pub(super) fn panel_rect(&self) -> Rect {
-        let w = (self.size.0 - 20.0)
+        let side = self.lan_width();
+        let w = (self.size.0 - 20.0 - side)
             .clamp(240.0, 560.0)
             .min(self.size.0.max(120.0));
         let h = 444.0f32.min(self.size.1.max(240.0));
         Rect::new(
-            ((self.size.0 - w) / 2.0).floor().max(0.0),
+            ((self.size.0 - w - side) / 2.0).floor().max(0.0),
             ((self.size.1 - h) / 2.0).floor().max(0.0),
             w,
             h,
@@ -130,6 +131,7 @@ impl ConnectPage {
             );
         }
 
+        self.draw_lan(out);
         let hover = |r: Rect| r.contains(self.pointer.0, self.pointer.1);
         for (i, value) in self.fields.iter().enumerate() {
             let r = self.field_rect(i);

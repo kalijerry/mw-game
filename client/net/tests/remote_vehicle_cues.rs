@@ -20,7 +20,7 @@ fn outside(s: &mut Stage, input: FrameInput) {
 fn assert_at(s: &Stage, cue: &SpaceBlockCue, cell: [f32; 3]) {
     let (at, turn) = s.all[1].car().unwrap();
     let want = at + turn * (Vec3::from(cell) + Vec3::splat(0.5));
-    let off = Vec3::from(cue.at).distance(want);
+    let off = Vec3::from(cue.at.map(|v| v as f32)).distance(want);
     assert!(off < 0.1, "音效坐标偏离过大：{cue:?}，应为 {want}");
 }
 

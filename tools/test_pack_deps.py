@@ -238,6 +238,8 @@ ALLOWED = {
     "pack_item_looks": {"pack_canvas", "pack_compose", "pack_food", "pack_glyphs", "pack_icon_kit", "pack_item_forms", "pack_item_forms_soft", "pack_item_rules", "pack_palette"},
     "pack_modern": {"pack_palette"}, "gen_modern_pack": {"pack_petals", "pack_surfaces", "pack_modern", "pack_foliage", "pack_palette", "pack_real"},
     "pack_real": {"pack_real_green", "pack_real_ground", "pack_real_variants", "pack_real_wood", "pack_palette"}, "pack_real_kit": set(),
+    "pack_hd": {"pack_hd_detail", "pack_hd_sward", "pack_real_kit"}, "pack_hd_detail": {"pack_real_kit"},
+    "pack_hd_sward": {"pack_real_kit"},
     "pack_real_cover": {"pack_real_green", "pack_real_kit"},
     "pack_real_land": {"pack_real_kit", "pack_real_ground"},
     "pack_real_variants": {"pack_real_cover", "pack_real_green", "pack_real_ground", "pack_real_land", "pack_real_wood", "pack_real_kit"},

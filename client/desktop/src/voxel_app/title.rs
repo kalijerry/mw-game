@@ -6,6 +6,7 @@ mod backdrop_static;
 mod create;
 mod cruise;
 mod join;
+mod lan;
 mod manage;
 mod packs;
 mod pad;
@@ -39,6 +40,8 @@ pub struct TitleScene {
     input: super::binds::InputState,
     /// 正在打字：手机上要叫出软键盘。
     ime: bool,
+    /// 联机页开着时在听的局域网广播。
+    lan: Option<mw_local_host::Discovery>,
     /// 已接收一次进入请求，防止同帧或快速连点重复启动。
     launched: bool,
 }
@@ -101,6 +104,7 @@ impl TitleScene {
             trial: None,
             input: Default::default(),
             ime: false,
+            lan: None,
             launched: false,
             shell,
         })
@@ -157,6 +161,7 @@ impl TitleScene {
             return Ok(Some(Launch::Trial(id)));
         }
         self.tick_sfx();
+        self.listen_lan();
         let seconds = self.start.elapsed().as_secs_f32();
         let ctx = self.shell.gui.egui_ctx().clone();
         let raw = self.take_egui_input();
@@ -271,6 +276,7 @@ impl TitleScene {
                 self.static_bg.paint(c, seconds, reduced);
             }
             self.title.draw(&mut list);
+            crate::agent::ui_tree::record_draw_list(&list, scale);
             self.paint_list(c, &list, scale);
         });
         if launch.is_some() {

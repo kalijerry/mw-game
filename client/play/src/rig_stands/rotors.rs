@@ -80,16 +80,18 @@ impl Rotors {
     }
 
     /// `radius` 格内最近的一台在转的：机身轴线上离 `at` 最近的一点，和它的转速。
-    pub fn near(&self, at: [f32; 3], radius: f32) -> Option<([f32; 3], f32)> {
-        let from = glam::Vec3::from(at);
+    pub fn near(&self, at: [f64; 3], radius: f32) -> Option<([f64; 3], f32)> {
+        let from = glam::DVec3::from(at);
         let spinning = self.0.iter().filter(|(_, r)| r.speed > 0.);
         let spots = spinning.map(|(home, r)| {
-            let start = glam::Vec3::new(home.x as f32, home.y as f32, home.z as f32) + 0.5;
-            let [x, y, z] = turned([0, 0, 1], r.turn).map(|v| v as f32);
-            let along = glam::Vec3::new(x, y, z);
-            let t = (from - start).dot(along).clamp(0., PLACE.high[2] as f32);
+            let start = glam::DVec3::new(home.x as f64, home.y as f64, home.z as f64) + 0.5;
+            let [x, y, z] = turned([0, 0, 1], r.turn).map(f64::from);
+            let along = glam::DVec3::new(x, y, z);
+            let t = (from - start)
+                .dot(along)
+                .clamp(0., f64::from(PLACE.high[2]));
             let spot = start + along * t;
-            (spot.distance(from), spot, r.speed)
+            (spot.distance(from) as f32, spot, r.speed)
         });
         let (_, spot, speed) = spots
             .filter(|(d, ..)| *d < radius)

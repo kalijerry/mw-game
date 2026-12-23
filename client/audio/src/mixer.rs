@@ -90,7 +90,7 @@ impl Mixer {
     }
 
     /// 设置听者世界坐标（`None` 表示不做距离衰减）。
-    pub fn set_listener(&mut self, pos: Option<[f32; 3]>) {
+    pub fn set_listener(&mut self, pos: Option<[f64; 3]>) {
         self.spatial.listener = pos;
     }
 
@@ -105,7 +105,7 @@ impl Mixer {
     }
 
     /// 读取当前听者世界坐标。
-    pub fn listener(&self) -> Option<[f32; 3]> {
+    pub fn listener(&self) -> Option<[f64; 3]> {
         self.spatial.listener
     }
 
@@ -173,7 +173,7 @@ impl Mixer {
         &mut self,
         id: &str,
         channel: Channel,
-        at: Option<[f32; 3]>,
+        at: Option<[f64; 3]>,
         volume: f32,
         pitch: f32,
     ) -> Option<Play> {
@@ -185,7 +185,7 @@ impl Mixer {
     pub fn submit_def(
         &mut self,
         id: &str,
-        at: Option<[f32; 3]>,
+        at: Option<[f64; 3]>,
         volume: f32,
         pitch: f32,
     ) -> Option<Play> {
@@ -200,7 +200,7 @@ impl Mixer {
         id: String,
         key: String,
         fallback_channel: Channel,
-        at: Option<[f32; 3]>,
+        at: Option<[f64; 3]>,
         cue_volume: f32,
         pitch: f32,
     ) -> Option<Play> {
@@ -278,7 +278,7 @@ impl Mixer {
         &mut self,
         id: &str,
         channel: Channel,
-        at: Option<[f32; 3]>,
+        at: Option<[f64; 3]>,
         volume: f32,
         pitch: f32,
         backend: &mut dyn Backend,

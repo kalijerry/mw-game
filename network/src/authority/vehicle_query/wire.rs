@@ -120,8 +120,13 @@ pub(super) fn encode_frame(f: &VehicleFrame) -> Vec<u8> {
         }
     }
     falls::encode_space_falls(&mut w, &f.space_falls);
-    encode_armor_deltas(&mut w, &f.armor_deltas);
-    w.finish()
+    let partial = w.finish();
+    let remaining = MAX_FRAME.saturating_sub(partial.len());
+    let mut w = Writer::new();
+    let mut out = partial;
+    encode_armor_deltas(&mut w, &f.armor_deltas, remaining);
+    out.extend_from_slice(&w.finish());
+    out
 }
 
 pub(crate) fn decode_frame(bytes: &[u8]) -> Result<VehicleFrame> {

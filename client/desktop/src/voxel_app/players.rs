@@ -268,31 +268,8 @@ impl VoxelView for Occlusion<'_> {
     }
 }
 
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn replacement_and_disconnect_remove_old_tracks() {
-        let cfg = mw_stream::StreamConfig::default();
-        let game = VoxelGame::open(None, 1, cfg).unwrap();
-        let mut peers = Peers::default();
-        let user = VisiblePlayer {
-            id: 5,
-            name: "林间".into(),
-            pose: PlayerPose::default(),
-        };
-        peers.replace(&game, vec![user.clone()], Instant::now());
-        peers.replace(&game, vec![user.clone()], Instant::now());
-        assert_eq!(peers.visible.len(), 1);
-        peers.replace(&game, Vec::new(), Instant::now());
-        assert!(peers.visible.is_empty());
-        peers.replace(&game, vec![user], Instant::now());
-        peers.connection(&SessionState::Connecting);
-        assert!(peers.visible.is_empty());
-    }
-}
-
 #[cfg(all(test, feature = "factory"))]
 mod deck_live;
 mod marks;
+#[cfg(test)]
+mod tests;

@@ -184,6 +184,8 @@ pub enum SessionCmd {
         /// 客户端所见的工厂域修订，0 表示不核对。
         expect_rev: u64,
     },
+    /// 铭刻附魔。见 [`AuthorityCommand::Enchant`]。
+    Enchant(mw_network::authority::EnchantCmd),
     /// 点击方块的一面放置手持方块，带放置环境编码；服务端据此选状态族变体。
     UseBlock {
         /// 被点击方块的世界坐标。
@@ -219,19 +221,6 @@ impl SessionCmd {
             Self::Pickup { drop_id } => AuthorityCommand::Pickup {
                 drop_id,
                 expect_drop_rev: 0,
-            },
-            Self::Container {
-                pos,
-                kind,
-                slot,
-                count,
-                expect_rev,
-            } => AuthorityCommand::Container {
-                pos,
-                kind,
-                slot,
-                count,
-                expect_rev,
             },
             Self::Attack { actor_id } => AuthorityCommand::Attack { actor_id },
             Self::Shoot { dir, held_ms } => AuthorityCommand::Shoot { dir, held_ms },
@@ -290,6 +279,8 @@ impl SessionCmd {
             | Self::FillGrid { .. }
             | Self::ChainCraft(_)
             | Self::GridClear
+            | Self::Container { .. }
+            | Self::Enchant(_)
             | Self::Throw { .. }
             | Self::Palette { .. }
             | Self::UseBlock { .. }) => craft.craft_authority(),

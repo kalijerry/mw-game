@@ -3,6 +3,7 @@
 //! 兼容旧版 `FORMAT = 1`（无时间戳、维度与操作杆，按缺省迁移），新写入使用 `FORMAT = 2`。
 //! 严禁把物理库内部句柄、渲染句柄或进程指针写入存档。
 mod hydro;
+mod state;
 use crate::catalog::Catalog;
 use crate::fleet::{Fleet, State, RATE};
 use crate::heading::Heading;
@@ -12,6 +13,7 @@ use mw_motion::{Pose, Quat};
 use mw_save::{Reader, Writer};
 use mw_space_store::{SpaceKey, Spaces};
 use mw_vehicle::{Controls, Memory, Wheel};
+use state::{read_finite_f32, read_flag};
 
 /// 附加数据开头的标记，用来认出哪些空间是载具。
 const MARK: &str = "vehicle";
@@ -75,6 +77,7 @@ impl Fleet {
                     hydro::embed_from_live(&mut existing_ext, &st, v);
                 }
             }
+            state::embed_state(&mut existing_ext, &memory);
             crate::armor_save::embed_from_fleet(self, *key, &mut existing_ext);
             if b.loose && !existing_ext.starts_with(LOOSE_TAG) {
                 existing_ext.splice(0..0, LOOSE_TAG.iter().copied());
@@ -231,6 +234,8 @@ pub fn decode_note(bytes: &[u8]) -> Result<Option<VehicleNote>, String> {
         controls,
         wheels: Vec::new(),
         flood: Vec::with_capacity(flood_len),
+        heat: 0.0,
+        breached: Vec::new(),
     };
     for _ in 0..flood_len {
         let f = f32::from_bits(r.u32()?);
@@ -262,6 +267,9 @@ pub fn decode_note(bytes: &[u8]) -> Result<Option<VehicleNote>, String> {
     } else {
         Vec::new()
     };
+    if let Some((heat, breached)) = state::extract_state(&extensions)? {
+        (memory.heat, memory.breached) = (heat, breached);
+    }
     if !r.is_empty() {
         return Err("载具存档末尾有多余字节".into());
     }
@@ -279,20 +287,4 @@ pub fn decode_note(bytes: &[u8]) -> Result<Option<VehicleNote>, String> {
         dim,
         extensions,
     }))
-}
-
-fn read_finite_f32(r: &mut Reader<'_>, label: &str) -> Result<f32, String> {
-    let v = f32::from_bits(r.u32()?);
-    if !v.is_finite() {
-        return Err(format!("载具{label}不是有限数"));
-    }
-    Ok(v)
-}
-
-fn read_flag(r: &mut Reader<'_>, label: &str) -> Result<bool, String> {
-    match r.u8()? {
-        0 => Ok(false),
-        1 => Ok(true),
-        _ => Err(format!("载具{label}标记非法")),
-    }
 }

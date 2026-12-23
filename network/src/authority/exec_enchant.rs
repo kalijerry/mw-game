@@ -3,7 +3,7 @@
 
 use super::act_terrain::LocalTerrain;
 use super::command::{AuthorityCommand, CommandReceipt};
-use super::command_enchant::EnchantCmd;
+use super::command_enchant::{offer_seed, EnchantCmd};
 use super::state::AuthorityState;
 use super::terrain::{TerrainSnapshot, TERRAIN_ID};
 use anyhow::{anyhow, bail, Result};
@@ -67,7 +67,7 @@ fn plan(
     let lo = [pos[0] - 4, pos[1] - 1, pos[2] - 4];
     let hi = [pos[0] + 4, pos[1] + 2, pos[2] + 4];
     let terrain = LocalTerrain::gather(snapshot, &st.block_table, &st.chunk_revs, lo, hi);
-    let op = cmd.into_op(st.world_seed);
+    let op = cmd.into_op(offer_seed(st.world_seed));
     let outcome = run_enchant(&st.players.state, player.0, &terrain, &op, None)
         .map_err(|r| anyhow!("rejected: {r:?}"))?;
     Ok(outcome.stage)

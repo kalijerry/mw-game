@@ -15,7 +15,7 @@ const DEFAULT_RADIUS: f32 = 32.0;
 pub fn actors(s: &Session, req: &Value) -> Value {
     let radius = parse_radius(req, DEFAULT_RADIUS, 128.0);
     let kind_filter = req.get("kind").and_then(Value::as_str);
-    let me = s.game.player().body.pos.as_vec3();
+    let me = s.game.player().body.pos;
     let mut alive = Vec::new();
     for a in s.game.actor_instances(1.0) {
         if let Some(k) = kind_filter {
@@ -23,7 +23,7 @@ pub fn actors(s: &Session, req: &Value) -> Value {
                 continue;
             }
         }
-        let d = (glam::Vec3::from(a.pos) - me).length();
+        let d = (glam::DVec3::from(a.pos) - me).length() as f32;
         if d > radius {
             continue;
         }
@@ -44,7 +44,7 @@ pub fn actors(s: &Session, req: &Value) -> Value {
                 continue;
             }
         }
-        let d = (glam::Vec3::from(a.pos) - me).length();
+        let d = (glam::DVec3::from(a.pos) - me).length() as f32;
         if d > radius {
             continue;
         }

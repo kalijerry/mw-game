@@ -36,7 +36,7 @@ pub(crate) fn run_hook(p: &mut PlayState, f: &mut Frame<'_>, t: Interval) -> boo
         return true;
     };
     let items = p.base.items.clone();
-    let Some(mut players) = open_players(s, &items, f.eye.into()) else {
+    let Some(mut players) = open_players(s, &items, f.eye) else {
         for req in queue {
             let res = finish(
                 &mut p.actions,

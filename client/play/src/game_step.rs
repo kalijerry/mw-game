@@ -54,6 +54,8 @@ impl VoxelGame {
         };
         #[cfg(feature = "factory")]
         let pouch = crate::frequency::use_pouch(&mut input, survival.as_deref());
+        #[cfg(feature = "farm")]
+        let basket = crate::basket::use_basket(&mut input, survival.as_deref());
         input.holds_block = held.is_some();
         input.block_passable = held.is_some_and(|b| !self.registry.is_solid(b));
         self.times.lap("input");
@@ -206,7 +208,7 @@ impl VoxelGame {
             events: &device_events,
             terrain_events: &events,
             dt,
-            eye: out.camera.eye.as_vec3(),
+            eye: out.camera.eye,
             sim_range: Some(&sim_range),
             decks,
             action: out.action,
@@ -270,6 +272,8 @@ impl VoxelGame {
             notices,
             chest: windows.chest,
             furnace: windows.furnace,
+            #[cfg(feature = "farm")]
+            basket,
             #[cfg(feature = "factory")]
             sorter: windows.sorter,
             #[cfg(feature = "factory")]

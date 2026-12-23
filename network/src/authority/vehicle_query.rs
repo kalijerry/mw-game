@@ -124,7 +124,9 @@ fn answer(st: &mut AuthorityState, ticket: &[u8; 32], ask: &VehicleAsk) -> Resul
         });
     }
     if let Some(yard) = st.decks.yard.as_mut() {
-        frame.armor_deltas = yard.fleet.collect_armor_deltas(&visible_keys, &newcomers);
+        frame.armor_deltas =
+            yard.fleet
+                .collect_armor_deltas_for_client(player.0, &visible_keys, &newcomers);
     }
     frame.space_falls = collect_space_falls(st, &visible_hosts);
     Ok(frame)

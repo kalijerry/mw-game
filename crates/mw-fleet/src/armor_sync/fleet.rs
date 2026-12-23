@@ -50,6 +50,7 @@ impl Fleet {
                 || live.severed_seams() != rec.state.severed_seams()
                 || live.patch_anchors() != rec.state.patch_anchors()
                 || live.rev() != rec.state.rev()
+                || !live.dirty_seams().is_empty()
             {
                 rec.state = live;
             }
@@ -72,11 +73,14 @@ impl Fleet {
         Some(pack_armor_delta(key, &snap))
     }
 
-    /// 为一批可见载具收集需要下发的权威装甲快照（新入镜发全量，已入镜发增量，完好不发）。
-    pub fn collect_armor_deltas(
+    /// 按客户端独立游标收集需要下发的权威装甲快照（多端互不吞包，完好不发）。
+    ///
+    /// `reset_keys` 中的载具（如客户端尚未持有方块修订）游标按 `0` 处理并发送全量快照。
+    pub fn collect_armor_deltas_for_client(
         &mut self,
+        client_id: u64,
         visible: &[SpaceKey],
-        newcomers: &BTreeSet<SpaceKey>,
+        reset_keys: &BTreeSet<SpaceKey>,
     ) -> Vec<ArmorDeltaView> {
         self.sync_live_armor();
         let mut out = Vec::new();
@@ -84,16 +88,27 @@ impl Fleet {
             let Some(rec) = self.armor.get_mut(&key) else {
                 continue;
             };
-            let delta = if newcomers.contains(&key) {
-                rec.tracker.full_snapshot(&rec.state)
+            rec.tracker.publish(&mut rec.state);
+            let cursor = if reset_keys.contains(&key) {
+                0
             } else {
-                rec.tracker.drain_delta(&mut rec.state)
+                rec.client_revs.get(&client_id).copied().unwrap_or(0)
             };
-            if let Some(d) = delta {
-                out.push(pack_armor_delta(key, &d));
+            if let Some(delta) = rec.tracker.delta_for_client(&rec.state, cursor) {
+                rec.client_revs.insert(client_id, delta.rev);
+                out.push(pack_armor_delta(key, &delta));
             }
         }
         out
+    }
+
+    /// 为一批可见载具收集需要下发的权威装甲快照（默认单游标封装）。
+    pub fn collect_armor_deltas(
+        &mut self,
+        visible: &[SpaceKey],
+        newcomers: &BTreeSet<SpaceKey>,
+    ) -> Vec<ArmorDeltaView> {
+        self.collect_armor_deltas_for_client(0, visible, newcomers)
     }
 
     /// 在客户端镜像上幂等应用一条 [`ArmorDeltaView`]。

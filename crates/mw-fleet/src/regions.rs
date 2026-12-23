@@ -1,10 +1,17 @@
 //! 一个维度里的全部区域：给每辆载具挑一片，再把每件事转给它所在的那片。
+mod env;
 mod moves;
+
+pub(crate) use env::RegionEnv;
+use env::SharedMedium;
 
 use crate::catalog::Catalog;
 use crate::region::{Region, REACH};
 use mw_motion::Pose;
-use mw_physics::{DimensionId, FrameSample, GravitySample, PhysicsError, UniformGravity};
+use mw_physics::{
+    DimensionId, FrameSample, GravitySample, MediumField, MediumSample, PhysicsError,
+    UniformGravity,
+};
 use mw_vehicle::{
     Cell, Cell3, Controls, CraftId, DeckContactReport, Event, Grid, Memory, OriginAndCenter,
     Refuse, RingDeck, Status, Tune, Wheel,
@@ -27,8 +34,7 @@ pub(crate) struct Regions {
     /// 物理参数，每步之前交给各区域。
     pub tune: Tune,
     dt: f32,
-    gravity: Option<UniformGravity>,
-    dimension: Option<DimensionId>,
+    env: RegionEnv,
     time_ms: u64,
     decks: Vec<RingDeck>,
     next: u32,
@@ -37,16 +43,22 @@ pub(crate) struct Regions {
 
 impl Regions {
     pub fn new(dt: f32, tune: Tune) -> Self {
+        let env = RegionEnv::default();
+        let mut home = Region::new(dt, tune);
+        env.apply(&mut home);
         Self {
             tune,
             dt,
-            gravity: None,
-            dimension: None,
+            env,
             time_ms: 0,
             decks: Vec::new(),
             next: 1,
-            all: BTreeMap::from([(0, Region::new(dt, tune))]),
+            all: BTreeMap::from([(0, home)]),
         }
+    }
+
+    pub fn env(&self) -> RegionEnv {
+        self.env.clone()
     }
 
     pub fn of(&self, b: Body) -> Option<&Region> {
@@ -59,12 +71,7 @@ impl Regions {
 
     fn open(&mut self, at: [f64; 3]) -> u32 {
         let mut region = Region::new(self.dt, self.tune).around(at);
-        if let Some(field) = self.gravity {
-            region.physics.set_gravity_field(field);
-        }
-        if let Some(dim) = &self.dimension {
-            region.physics.set_dimension(dim.clone());
-        }
+        self.env.apply(&mut region);
         region.physics.set_time_ms(self.time_ms);
         region.set_ring_decks(&self.decks);
         let id = self.next;
@@ -138,14 +145,36 @@ impl Regions {
     }
 
     pub fn set_gravity_field(&mut self, field: UniformGravity) {
-        self.gravity = Some(field);
+        self.env.gravity = Some(field);
         for r in self.all.values_mut() {
             r.physics.set_gravity_field(field);
         }
     }
 
+    pub fn set_medium_field<F>(&mut self, field: F)
+    where
+        F: MediumField + Send + Sync + 'static,
+    {
+        let shared = SharedMedium::new(field);
+        self.env.medium = Some(shared.clone());
+        for r in self.all.values_mut() {
+            r.physics.set_medium_field(shared.clone());
+        }
+    }
+
+    pub fn clear_medium_field(&mut self) {
+        self.env.medium = None;
+        for r in self.all.values_mut() {
+            r.physics.clear_medium_field();
+        }
+    }
+
+    pub fn medium_sample(&self, at: [f64; 3], time_ms: u64) -> MediumSample {
+        self.all[&0].physics.medium_sample(at, time_ms)
+    }
+
     pub fn set_dimension(&mut self, dim: DimensionId) {
-        self.dimension = Some(dim.clone());
+        self.env.dimension = Some(dim.clone());
         for r in self.all.values_mut() {
             r.physics.set_dimension(dim.clone());
         }

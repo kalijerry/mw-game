@@ -75,7 +75,7 @@ impl VoxelGame {
     pub fn pick_target(
         &mut self,
         hit: Option<Hit>,
-        eye: [f32; 3],
+        eye: [f64; 3],
         dir: [f32; 3],
     ) -> Option<ItemId> {
         let reach = hit.map_or(6.0, |h| h.distance);
@@ -84,10 +84,9 @@ impl VoxelGame {
         }
         // 视线先碰到流体（比目标方块近）：取对应的桶。有目标方块时与信息卡同一判断；
         // 够不着任何方块时，泡在流体里也取得到桶。
-        let at = eye.map(f64::from);
         let fluid = match hit {
-            Some(h) => self.fluid_in_sight(at, dir, h.distance),
-            None => crate::bucket_use::first_fluid(self, at, dir).map(|(pos, _)| pos),
+            Some(h) => self.fluid_in_sight(eye, dir, h.distance),
+            None => crate::bucket_use::first_fluid(self, eye, dir).map(|(pos, _)| pos),
         };
         if let Some(pos) = fluid {
             return crate::bucket_use::bucket_for(
@@ -108,7 +107,7 @@ impl VoxelGame {
         &mut self,
         s: &mut Survival,
         hit: Option<Hit>,
-        eye: [f32; 3],
+        eye: [f64; 3],
         dir: [f32; 3],
     ) -> Option<String> {
         let item = self.pick_target(hit, eye, dir)?;

@@ -3,7 +3,10 @@
 //! 服务端每秒约二十次给出姿态。画面落后一小段时间，在收到的两份之间过渡，
 //! 所以网络忽快忽慢时车也走得平稳。
 mod blocks;
+mod motion;
 mod telemetry;
+
+pub(crate) use motion::MirrorMotion;
 
 use crate::catalog::Catalog;
 use crate::fleet::{Fleet, State};
@@ -42,6 +45,8 @@ pub(crate) struct Spin {
     pub steer: f32,
     /// 服务端最近下发的权威遥测与五大物理中心快照。
     pub telemetry: Option<crate::telemetry::TelemetryView>,
+    /// 服务端权威物理步采样锚点与最新参考系样本（严禁从插值姿态求导）。
+    pub motion: Box<MirrorMotion>,
 }
 
 struct Track {
@@ -174,6 +179,7 @@ impl Playback {
                     };
                 }
             }
+            motion::apply_motion(fleet, key, frame.now_ms, v.pose);
             telemetry::apply_telemetry(fleet, key, v);
         }
         let armor_budget = mw_armor::ArmorBudgetConfig::default();
@@ -196,7 +202,8 @@ impl Playback {
         if let Some((key, _)) = seat {
             if self.lead.as_ref().is_none_or(|l| l.key != key) && self.tracks.contains_key(&key) {
                 let step = step_at(self.latest);
-                self.lead = Some(Lead::new(key, scene.fleet.physics.tune, step));
+                let env = scene.fleet.physics.env();
+                self.lead = Some(Lead::new(key, scene.fleet.physics.tune, step, env));
             }
         }
         self.lead.take_if(|l| seat.is_none() && l.over());

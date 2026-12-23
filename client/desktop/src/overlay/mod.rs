@@ -39,6 +39,7 @@ mod exec_ring;
 mod exec_vehicle;
 mod gen_test;
 mod goal;
+mod help;
 mod home;
 mod hud;
 mod hud_style;
