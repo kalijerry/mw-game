@@ -1,0 +1,11 @@
+{
+ "items": [
+  {"key": "cookware_steamer", "name": "蒸笼", "category": "material", "max_stack": 16, "color": 13148760},
+  {"key": "cookware_icebox", "name": "冰盒", "category": "material", "max_stack": 16, "color": 11063000}
+ ],
+ "recipes": [
+  {"id": "cookware_steamer", "station": "workbench", "shape": ["PPP", "S S", "PPP"], "key": {"P": "plank", "S": "stick"}, "output": {"item": "cookware_steamer", "count": 1}},
+  {"id": "cookware_icebox", "station": "workbench", "shape": ["III", "P P", "PPP"], "key": {"P": "plank", "I": "iron_ingot"}, "output": {"item": "cookware_icebox", "count": 1}}
+ ],
+ "sources": {}
+}

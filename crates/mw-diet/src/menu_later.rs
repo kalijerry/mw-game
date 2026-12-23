@@ -3,18 +3,18 @@
 //! 每道菜的饱足、类别与多样性键由规则库 `cook` 合成；这里只把配方转成扣料需求。
 //! 与前期菜单同键的条目保持原样，不被覆盖。
 use crate::menu::Menu;
-use mw_diet::Need;
+use crate::Need;
 
 /// 配方带水时每份菜的取水量（微单位），暂定，待厨房水量设计后统一调整。
 pub(crate) const PROVISIONAL_WATER_MICRO: u32 = 1000;
 
 macro_rules! add_group {
     ($menu:expr, $m:ident) => {
-        for r in mw_diet::$m::RECIPES {
+        for r in crate::$m::RECIPES {
             if $menu.contains_key(r.id) {
                 continue;
             }
-            let dish = mw_diet::$m::cook(r.id).expect("登记配方的食材齐全");
+            let dish = crate::$m::cook(r.id).expect("登记配方的食材齐全");
             let need = Need {
                 items: r
                     .parts
@@ -43,16 +43,16 @@ mod tests {
     /// 数量取自三个分片目录的菜肴条目数（30 + 30 + 25），不取自实现。
     #[test]
     fn later_dishes_all_in_menu() {
-        let sets: [(&[mw_diet::bio_cls_dish_later_1::Recipe], usize); 1] =
-            [(mw_diet::bio_cls_dish_later_1::RECIPES, 30)];
+        let sets: [(&[crate::bio_cls_dish_later_1::Recipe], usize); 1] =
+            [(crate::bio_cls_dish_later_1::RECIPES, 30)];
         assert_eq!(sets[0].0.len(), sets[0].1);
-        assert_eq!(mw_diet::bio_cls_dish_later_2::RECIPES.len(), 30);
-        assert_eq!(mw_diet::bio_cls_dish_later_3::RECIPES.len(), 25);
-        let ids = mw_diet::bio_cls_dish_later_1::RECIPES
+        assert_eq!(crate::bio_cls_dish_later_2::RECIPES.len(), 30);
+        assert_eq!(crate::bio_cls_dish_later_3::RECIPES.len(), 25);
+        let ids = crate::bio_cls_dish_later_1::RECIPES
             .iter()
             .map(|r| r.id)
-            .chain(mw_diet::bio_cls_dish_later_2::RECIPES.iter().map(|r| r.id))
-            .chain(mw_diet::bio_cls_dish_later_3::RECIPES.iter().map(|r| r.id));
+            .chain(crate::bio_cls_dish_later_2::RECIPES.iter().map(|r| r.id))
+            .chain(crate::bio_cls_dish_later_3::RECIPES.iter().map(|r| r.id));
         for id in ids {
             assert!(menu().contains_key(id), "{id} 不在菜单里");
         }

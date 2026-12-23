@@ -16,6 +16,8 @@ mod codec;
 mod dish;
 mod exhaust;
 mod kitchen;
+pub mod menu;
+mod menu_later;
 mod pacing;
 mod plan;
 mod save;

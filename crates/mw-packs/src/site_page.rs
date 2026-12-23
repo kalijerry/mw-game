@@ -28,6 +28,8 @@ mod greenhouse;
 mod industry_research;
 #[cfg(feature = "magic")]
 mod infusion;
+#[cfg(feature = "diet")]
+mod kitchen;
 #[cfg(feature = "culture")]
 mod lab;
 #[cfg(feature = "magic")]
@@ -177,6 +179,8 @@ pub fn has_site_page(block: &str) -> bool {
         name if magic_net::is_block(name) => true,
         #[cfg(feature = "husbandry")]
         mw_mod_husbandry::WOOD_BLOCK | mw_mod_husbandry::INDUSTRIAL_BLOCK => true,
+        #[cfg(feature = "diet")]
+        mw_mod_diet::STOVE_BLOCK => true,
         _ => {
             let _ = block;
             false
@@ -248,6 +252,10 @@ pub fn describe_site(sim: &World, pos: [Coord; 3]) -> Option<SitePage> {
     }
     #[cfg(feature = "research")]
     if let Some(page) = industry_research::describe(sim, pos) {
+        return Some(page);
+    }
+    #[cfg(feature = "diet")]
+    if let Some(page) = kitchen::describe(sim, pos) {
         return Some(page);
     }
     #[cfg(feature = "husbandry")]

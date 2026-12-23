@@ -1688,7 +1688,7 @@
     },
     {
       "key": "base:cookware_icebox",
-      "texture": "item/parcel"
+      "texture": "item/cookware_icebox"
     },
     {
       "key": "base:cookware_juicer",
@@ -1704,7 +1704,7 @@
     },
     {
       "key": "base:cookware_steamer",
-      "texture": "item/parcel"
+      "texture": "item/cookware_steamer"
     },
     {
       "key": "base:cooled_basalt",
