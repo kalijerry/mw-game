@@ -1,14 +1,14 @@
 //! 码头调度台、岸桥和航线号。
 
-use std::collections::{BTreeMap, BTreeSet};
+use std::collections::BTreeMap;
 
 use mw_sea_lane::{Lanes, Pos, Stock, Voyage};
 use mw_world::{BlockId, BlockPos, BlockRegistry};
 
+use crate::berth::Crane;
+
 /// 岸桥离调度台最远多少格（水平，暂定）。
 pub const REACH: i32 = 48;
-/// 岸桥往外多少格以内要有水（暂定）。
-pub const WATER_REACH: i32 = 12;
 /// 航线号的上限；0 表示不通航。
 pub const MAX_ROUTE: u16 = 999;
 /// 调度台自己每秒用多少电（暂定）。
@@ -37,11 +37,11 @@ pub trait DockIo {
 #[derive(Clone, Debug, Default)]
 pub struct SeaportSite {
     pub(crate) desk_block: Option<BlockId>,
-    pub(crate) crane_blocks: BTreeSet<BlockId>,
+    /// 岸桥各朝向的方块，和朝向编号。
+    pub(crate) crane_blocks: BTreeMap<BlockId, u8>,
     pub(crate) water: Option<BlockId>,
     pub(crate) desks: BTreeMap<Pos, Desk>,
-    /// 岸桥和它脚下有没有水。
-    pub(crate) cranes: BTreeMap<Pos, bool>,
+    pub(crate) cranes: BTreeMap<Pos, Crane>,
     pub(crate) lanes: Lanes,
 }
 
@@ -59,7 +59,7 @@ impl SeaportSite {
         let find = |name: &str| blocks.lookup(&format!("base:{name}"));
         let turns = |first: BlockId| {
             let n = blocks.state(first).map_or(1, |s| s.kind.variants());
-            (0..n).map(move |i| BlockId(first.0 + u32::from(i)))
+            (0..n).map(move |i| (BlockId(first.0 + u32::from(i)), i as u8 % 4))
         };
         Self {
             desk_block: find(desk),
@@ -147,7 +147,7 @@ impl SeaportSite {
 
     /// `crane` 处的岸桥此刻有没有在吊箱子；那里不是岸桥为 `None`。
     pub fn lifting(&self, crane: BlockPos) -> Option<bool> {
-        let wet = *self.cranes.get(&key(crane))?;
+        let wet = self.cranes.get(&key(crane))?.water.is_some();
         let desk = self.nearest(key(crane)).filter(|_| wet);
         Some(desk.is_some_and(|d| self.lanes.lifting(d)))
     }
@@ -155,7 +155,7 @@ impl SeaportSite {
     /// 每座调度台管几台能用的岸桥；离两座一样近时归坐标小的。
     pub(crate) fn assigned(&self) -> BTreeMap<Pos, u32> {
         let mut out = BTreeMap::new();
-        for (crane, _) in self.cranes.iter().filter(|(_, wet)| **wet) {
+        for (crane, _) in self.cranes.iter().filter(|(_, c)| c.water.is_some()) {
             if let Some(desk) = self.nearest(*crane) {
                 *out.entry(desk).or_default() += 1;
             }

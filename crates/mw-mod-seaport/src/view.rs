@@ -88,7 +88,7 @@ impl SeaportSite {
     }
 
     fn dry_crane_near(&self, desk: mw_sea_lane::Pos) -> bool {
-        let mut dry = self.cranes.iter().filter(|(_, wet)| !**wet);
+        let mut dry = self.cranes.iter().filter(|(_, c)| c.water.is_none());
         dry.any(|(c, _)| self.nearest(*c) == Some(desk))
     }
 }

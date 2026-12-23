@@ -2,7 +2,9 @@
 
 use std::collections::BTreeMap;
 
-use mw_mod_seaport::{DockIo, DockStall, SeaportSite, CRANE_POWER, DESK_POWER, MAX_ROUTE};
+use mw_mod_seaport::{
+    Berth, DockIo, DockStall, SeaportSite, BERTH_OUT, CRANE_POWER, DESK_POWER, MAX_ROUTE,
+};
 use mw_world::{
     BlockDef, BlockId, BlockPos, BlockRegistry, Chunk, ChunkPos, Registry, World, CHUNK_SIZE,
 };
@@ -58,7 +60,7 @@ impl Harbour {
         }
         let mut world = World::new();
         for x in -1..=(B.x + 16) / CHUNK_SIZE {
-            for z in -1..2 {
+            for z in -1..4 {
                 for y in -1..2 {
                     world.insert_chunk(ChunkPos { x, y, z }, Chunk::default());
                 }
@@ -99,7 +101,7 @@ impl Harbour {
         for desk in [A, B] {
             h.set(desk, "base:desk");
             h.set(desk.offset([6, 0, 0]), "base:crane");
-            h.set(desk.offset([6, -3, 10]), "base:water");
+            h.set(desk.offset([6, -3, BERTH_OUT]), "base:water");
         }
         h.sync();
         for desk in [A, B] {
@@ -150,7 +152,7 @@ fn each_missing_thing_is_named_in_order() {
     h.sync();
     assert_eq!(h.stall(A), Some(DockStall::NoWater));
     // 水后挖好的，重新放一次岸桥就认得。
-    h.set(crane.offset([0, -1, 5]), "base:water");
+    h.set(crane.offset([0, -1, BERTH_OUT + 2]), "base:water");
     h.set(crane, "base:stone");
     h.set(crane, "base:crane");
     h.sync();
@@ -217,4 +219,22 @@ fn saving_midway_changes_nothing_and_unloaded_ports_keep_sailing() {
     h.site = back;
     h.run(32_000);
     assert_eq!(h.docks.out[&B][&3], 100);
+}
+
+#[test]
+fn the_ship_berths_under_the_middle_of_the_cranes() {
+    let mut h = Harbour::pair();
+    let berth = |x| Berth {
+        at: [x, 5, A.z + BERTH_OUT],
+        turn: 0,
+    };
+    assert_eq!(h.site.berth(A), Some(berth(A.x + 6)));
+    // 再加一台相隔 14 格的，船就停在两台中间。
+    let second = A.offset([20, 0, 0]);
+    h.set(second, "base:crane");
+    h.set(second.offset([0, -3, BERTH_OUT]), "base:water");
+    h.sync();
+    assert_eq!(h.site.berth(A), Some(berth(A.x + 13)));
+    assert_eq!(h.site.berth(A).map(|b| b.seaward()), Some([0, 1]));
+    assert_eq!(h.site.berth(A.offset([0, 1, 0])), None);
 }

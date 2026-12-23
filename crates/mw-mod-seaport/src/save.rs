@@ -2,6 +2,7 @@
 
 use mw_sea_lane::{Lanes, Pos};
 
+use crate::berth::Crane;
 use crate::site::{Desk, SeaportSite, MAX_ROUTE};
 
 const VERSION: u8 = 1;
@@ -17,9 +18,10 @@ impl SeaportSite {
             out.push(u8::from(d.powered));
         }
         count(&mut out, self.cranes.len());
-        for (p, wet) in &self.cranes {
+        for (p, c) in &self.cranes {
             pos(&mut out, *p);
-            out.push(u8::from(*wet));
+            out.extend([c.turn, u8::from(c.water.is_some())]);
+            out.extend(c.water.unwrap_or(0).to_le_bytes());
         }
         out.extend(self.lanes.save());
         out
@@ -53,7 +55,13 @@ impl SeaportSite {
         }
         for _ in 0..r.count()? {
             let p = r.pos()?;
-            self.cranes.insert(p, r.flag()?);
+            let [turn] = r.take()?;
+            let wet = r.flag()?;
+            let water = Some(i32::from_le_bytes(r.take()?)).filter(|_| wet);
+            if turn > 3 {
+                return None;
+            }
+            self.cranes.insert(p, Crane { turn, water });
         }
         self.lanes = Lanes::load(r.0).ok()?;
         // 每座调度台都要有自己的堆场，反过来也一样，不然货没人认。

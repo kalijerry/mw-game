@@ -5,10 +5,13 @@ use std::collections::btree_map::Entry;
 use mw_sea_lane::Stock;
 use mw_world::{BlockAccess, BlockId, BlockPos, World, WorldEvent, CHUNK_SIZE};
 
-use crate::site::{at, key, Desk, SeaportSite, WATER_REACH};
+use crate::berth::{below, Crane};
+use crate::site::{at, key, Desk, SeaportSite};
 
 /// 从岸桥脚下往下找水找多深。
-const WATER_DEPTH: i32 = 8;
+const WATER_DEPTH: i32 = 12;
+/// 船位中心周围几格里有水就算。
+const NEAR: i32 = 3;
 
 impl SeaportSite {
     /// 喂世界变化，返回拆掉的调度台连同它名下的全部货。区块流出时沿用最后的样子。
@@ -59,7 +62,7 @@ impl SeaportSite {
     }
 
     fn knows(&self, id: BlockId) -> bool {
-        self.desk_block == Some(id) || self.crane_blocks.contains(&id)
+        self.desk_block == Some(id) || self.crane_blocks.contains_key(&id)
     }
 
     /// `pos` 现在是 `block`；和港口无关或没变时返回 `false`。
@@ -82,32 +85,35 @@ impl SeaportSite {
             dropped.push((pos, self.lanes.remove_port(p)));
             changed = true;
         }
-        if self.crane_blocks.contains(&block) {
-            // 旁边的区块还没载入时看不全，沿用上次的结论。
-            let before = self.cranes.get(&p).copied();
-            let wet = self.wet(world, pos).or(before).unwrap_or(false);
-            changed |= self.cranes.insert(p, wet) != Some(wet);
+        if let Some(&turn) = self.crane_blocks.get(&block) {
+            // 船位的区块还没载入时看不全，沿用上次的结论。
+            let before = self.cranes.get(&p).filter(|c| c.turn == turn).copied();
+            let water = match self.water_below(world, pos, turn) {
+                Some(found) => found,
+                None => before.and_then(|c| c.water),
+            };
+            let now = Crane { turn, water };
+            changed |= self.cranes.insert(p, now) != Some(now);
         } else {
             changed |= self.cranes.remove(&p).is_some();
         }
         changed
     }
 
-    /// 岸桥附近有没有水；没找到又有区块没载入时为 `None`。
-    fn wet(&self, world: &World, crane: BlockPos) -> Option<bool> {
+    /// 船位那里最高的一层水；没找到又有区块没载入时为 `None`。
+    fn water_below(&self, world: &World, crane: BlockPos, turn: u8) -> Option<Option<i32>> {
         let water = self.water?;
+        let mid = below(crane, turn);
         let mut whole = true;
         for y in (-WATER_DEPTH..=0).rev() {
-            for x in -WATER_REACH..=WATER_REACH {
-                for z in -WATER_REACH..=WATER_REACH {
-                    match world.block(crane.offset([x, y, z])) {
-                        Some(id) if id == water => return Some(true),
-                        Some(_) => {}
-                        None => whole = false,
-                    }
+            for (x, z) in (-NEAR..=NEAR).flat_map(|x| (-NEAR..=NEAR).map(move |z| (x, z))) {
+                match world.block(mid.offset([x, y, z])) {
+                    Some(id) if id == water => return Some(Some(mid.y + y)),
+                    Some(_) => {}
+                    None => whole = false,
                 }
             }
         }
-        whole.then_some(false)
+        whole.then_some(None)
     }
 }

@@ -4,7 +4,7 @@
 //! 航线推进时从进货格取货、往出货格放货。
 
 use mw_machine::{Dropped, Factory};
-use mw_mod_seaport::{DockIo, DockView, SeaportSite, Voyage};
+use mw_mod_seaport::{Berth, DockIo, DockView, SeaportSite, Voyage};
 use mw_world::{BlockPos, BlockRegistry, World, WorldEvent};
 
 use crate::camera_power::CameraLoads;
@@ -108,6 +108,11 @@ impl FactoryState {
     /// 设调度台的航线号，0 是不通航；不是调度台或号太大返回 `false`。
     pub fn set_dock_route(&mut self, pos: BlockPos, route: u16) -> bool {
         self.seaport.site.set_route(pos, route)
+    }
+
+    /// `desk` 这座码头的船位；没有能用的岸桥为 `None`。
+    pub fn dock_berth(&self, desk: BlockPos) -> Option<Berth> {
+        self.seaport.site.berth(desk)
     }
 
     /// 全部货船的位置，画面用。

@@ -63,6 +63,7 @@ pub use mw_filter::SCRIPT_PREFIX;
 pub use rules::select_rule;
 mod save;
 mod seaport;
+mod ship_mark;
 mod site_family;
 mod site_fluid;
 mod site_host;
@@ -121,11 +122,12 @@ pub use mw_mod_factory::{
     FILTER_PREFIX, LIST_PREFIX, RULE_PREFIX,
 };
 pub use mw_mod_plant::{HallView, PortKind as PlantPort};
-pub use mw_mod_seaport::{DockStall, DockView, Voyage, MAX_ROUTE};
+pub use mw_mod_seaport::{Berth, DockStall, DockView, Voyage, MAX_ROUTE};
 pub use mw_mod_storage::PumpedReadout;
 pub use pipe_window::PipeWindow;
 pub use plan_sheet::{CellState, PlanSheet, DIAGRAM_LIMIT};
 pub use plants::is_plant_piece;
+pub use ship_mark::{ShipMark, ShipPose};
 pub use site_host::{Dismantled, SiteBinding, SiteHost, DOMAIN_PREFIX};
 pub use site_press::{SiteCommand, SiteResolver, SITE_SPEC};
 pub use state::FactoryState;

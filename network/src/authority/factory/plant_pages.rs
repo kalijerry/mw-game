@@ -1,6 +1,7 @@
-//! 厂房终端、厂内设备和港口调度台的页面，服务端与单机用同一份描述。
+//! 厂房和港口给联机玩家看的：终端、设备和调度台的页面，搬运车和货船的位置。页面描述与单机同一份。
 
 use super::FactoryHost;
+use mw_factory_host::{CartMark, ShipMark};
 use mw_packs::SitePage;
 use mw_world::BlockPos;
 
@@ -17,5 +18,15 @@ impl FactoryHost {
         }
         let view = state.plant_piece(at)?;
         Some(mw_packs::piece_page(&view, |res| state.res_key(res)))
+    }
+
+    /// `center` 各轴 `radius` 格以内的搬运车。
+    pub(in crate::authority) fn cart_marks(&self, center: [i32; 3], radius: i32) -> Vec<CartMark> {
+        self.state.cart_marks(center, radius)
+    }
+
+    /// `center` 水平 `radius` 格以内的货船。
+    pub(in crate::authority) fn ship_marks(&self, center: [i32; 3], radius: i32) -> Vec<ShipMark> {
+        self.state.ship_marks(center, radius)
     }
 }

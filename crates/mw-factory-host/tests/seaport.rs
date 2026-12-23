@@ -19,7 +19,7 @@ impl Port {
     fn open(store: Option<&mut DirStore>) -> Self {
         let mut hall = Hall::open(store);
         for x in -3..=FAR.x / CHUNK_SIZE + 3 {
-            for (y, z) in (0..3).flat_map(|y| (-3..=3).map(move |z| (y, z))) {
+            for (y, z) in (0..3).flat_map(|y| (-3..=4).map(move |z| (y, z))) {
                 hall.world
                     .insert_chunk(ChunkPos::new(x, y, z), Chunk::filled(AIR));
             }
@@ -33,7 +33,7 @@ impl Port {
         self.0.put(desk.offset([1, 0, 0]), "cable_t4");
         self.0.put(desk.offset([2, 0, 0]), "creative_source");
         self.0.put(crane(desk), "quay_crane_t4");
-        self.0.put(crane(desk).offset([0, -2, -3]), "water");
+        self.0.put(crane(desk).offset([0, -2, 27]), "water");
     }
 
     fn both(route: u16) -> Self {
