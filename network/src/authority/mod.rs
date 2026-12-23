@@ -72,6 +72,9 @@ mod drop_replay;
 mod drop_space;
 #[cfg(test)]
 mod drop_space_accel_tests;
+mod drop_space_exit;
+#[cfg(test)]
+mod drop_space_exit_tests;
 #[cfg(test)]
 mod drop_space_tests;
 mod economy;

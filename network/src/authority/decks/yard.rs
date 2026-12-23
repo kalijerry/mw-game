@@ -171,6 +171,7 @@ impl AuthorityState {
             .world
             .snapshot_of::<TerrainSnapshot>(TERRAIN_ID)
             .context("missing terrain snapshot")?;
+        let pre_poses = self.space_drop_poses();
         let decks = &mut self.decks;
         let yard = decks.yard.as_mut().context("fleet missing")?;
         yard.observe(terrain);
@@ -180,7 +181,8 @@ impl AuthorityState {
             .step(&Land(terrain), &mut decks.spaces, &yard.catalog, now);
         yard.drivers.retain(|k, _| yard.fleet.core(*k).is_some());
         if !(out.lost.is_empty() && out.gone.is_empty() && out.split.is_empty()) {
-            self.settle(None, &ChunkEdits::new(), &out)?;
+            let drops = self.gone_space_drops_payload(&out.gone, &pre_poses);
+            self.settle_with_drops(None, &ChunkEdits::new(), &out, drops)?;
         }
         if now % CLEAR_EVERY_MS < u64::from(self.world.tick_ms()) {
             self.clear_wrecks()?;
@@ -232,6 +234,7 @@ impl AuthorityState {
         }
         let mut world = self.piece_of_world(&around)?;
         let blocks = self.deck_blocks()?;
+        let pre_poses = self.space_drop_poses();
         let decks = &mut self.decks;
         let yard = decks.yard.as_mut().context("fleet missing")?;
         let free = |b| mw_world::fluid::replaceable(&*blocks, b) || blocks.is_liquid(b);
@@ -240,10 +243,11 @@ impl AuthorityState {
             .fleet
             .clear_wrecks(&mut world, &mut decks.spaces, &yard.catalog, &free);
         out.lost = cleared.lost;
+        let mut drops = self.missing_space_drops_payload(&pre_poses);
         for parked in cleared.parked {
-            self.commit_landed(None, &world, &parked.moved, parked.turn)?;
+            self.commit_landed_with_drops(None, &world, &parked.moved, parked.turn, drops.take())?;
         }
-        self.settle(None, &ChunkEdits::new(), &out)
+        self.settle_with_drops(None, &ChunkEdits::new(), &out, drops)
     }
 
     /// 从快照里抄出几个区块，成批搬方块时当作整个世界。没抄进来的当没加载，也就碰不到。
