@@ -8,6 +8,8 @@ use mw_rites::magic_ritual_circles_1::{launch, CALM_MS, ECHO_COOLDOWN_MS, ECHO_P
 const GROWTH: &str = "base:ritual_growth";
 /// 安宁仪式的标识。
 const CALM: &str = "base:ritual_calm";
+/// 补谐仪式的标识。
+const REFILL: &str = "base:ritual_refill";
 /// 润泽仪式的标识。
 const IRRIGATE: &str = "base:ritual_irrigate";
 /// 谐场回涌的标识。
@@ -28,6 +30,12 @@ const IRRIGATE_OFFERING: u32 = 1;
 const WET_MS: u64 = 600_000;
 /// 润泽范围是法阵半径的几倍。
 const WET_REACH: u32 = 2;
+/// 补谐仪式耗的储量。
+const REFILL_COST: u32 = 1_500;
+/// 补谐仪式耗的药草束件数。
+const REFILL_OFFERING: u32 = 2;
+/// 补谐范围是法阵半径的几倍。
+const REFILL_REACH: u32 = 2;
 /// 谐场回涌耗的药草束件数。
 const ECHO_OFFERING: u32 = 2;
 /// 储量上限是评分的 100 倍、每秒回复评分点，所以回补上限的百分之几就是攒几秒。
@@ -61,6 +69,15 @@ impl RiteAltar {
         self.wet_left_ms = WET_MS;
         self.wet_radius = self.field.circle() * WET_REACH;
         self.record(IRRIGATE)
+    }
+
+    pub(crate) fn refill(&mut self) -> Result<Vec<u8>, String> {
+        if self.refill_radius > 0 {
+            return Err("补谐还没送到".into());
+        }
+        self.spend(REFILL, REFILL_COST, REFILL_OFFERING)?;
+        self.refill_radius = self.field.circle() * REFILL_REACH;
+        self.record(REFILL)
     }
 
     pub(crate) fn echo(&mut self) -> Result<Vec<u8>, String> {

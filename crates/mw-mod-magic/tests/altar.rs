@@ -1,6 +1,7 @@
 //! 仪式祭台站点的契约。期望值手算：植物评分 = Σ min(数量,6)×权重，储量上限 = 评分×100，每秒回复 = 评分。
 
 use mw_mod_magic::{AltarView, RiteAltar, MAX_OFFERING_KINDS};
+use mw_runtime::sites::supply_link::Pulses;
 use mw_runtime::sites::world_link::WorldRequest;
 use mw_runtime::sites::Site;
 
@@ -271,4 +272,24 @@ fn irrigation_keeps_twice_the_circle_wet_for_ten_minutes() {
     assert_eq!(RiteAltar::decode(&a.encode()).unwrap(), a);
     assert!(a.advance(100_000, 700_000, 0));
     assert_eq!(a.view().wet_left_ms, 0);
+}
+
+#[test]
+fn refill_needs_the_second_circle_and_is_sent_once() {
+    let mut a = charged();
+    a.advance(0, 100_000, 0);
+    a.edit("offer", &["base:herb_bundle", "2"]).unwrap();
+    answer(&mut a, |o| {
+        if on_ring(o, 5.0) {
+            "base:ritual_circle_mark"
+        } else {
+            "base:air"
+        }
+    });
+    a.edit("refill", &[]).unwrap();
+    let pulse = a.view().pulse().unwrap();
+    assert_eq!((pulse.op, pulse.args.as_str()), ("refill", "10"));
+    assert_eq!(RiteAltar::decode(&a.encode()).unwrap(), a);
+    a.edit("pulsed", &[]).unwrap();
+    assert_eq!(a.view().pulse(), None);
 }

@@ -12,6 +12,7 @@
 //! - `preview 仪式 成本 [物品 数量 …]`：只读检查，不扣；缺项写进错误；
 //! - `grow`：生长仪式，成本与供奉物固定，要半径 3 以上的法阵，催长法阵里的作物一阶；
 //! - `irrigate`：润泽仪式，10 分钟内法阵半径 2 倍以内的耕地保持湿润；
+//! - `refill`：补谐仪式（要半径 5 的法阵），法阵半径 2 倍以内装着谐质的罐补满；宿主送达后回 `pulsed`；
 //! - `calm`：安宁仪式，要半径 3 以上的法阵，10 分钟内祭台周围不刷敌怪，范围是法阵半径的 8 倍；
 //! - `echo`：谐场回涌，要半径 7 的法阵，只耗供奉物，储量立即回补上限的 25%，有冷却；
 //! - `store 物品 件数`：玩家把供奉物放上供奉台；
@@ -45,6 +46,7 @@ pub struct RiteAltar {
     pub(crate) calm_radius: u32,
     pub(crate) wet_left_ms: u64,
     pub(crate) wet_radius: u32,
+    pub(crate) refill_radius: u32,
     pub(crate) field: Field,
 }
 
@@ -97,6 +99,7 @@ impl Site for RiteAltar {
             calm_radius: 0,
             wet_left_ms: 0,
             wet_radius: 0,
+            refill_radius: 0,
             field: Field::default(),
         })
     }
@@ -147,6 +150,11 @@ impl Site for RiteAltar {
             ("grow", []) => self.grow(),
             ("calm", []) => self.calm(),
             ("irrigate", []) => self.irrigate(),
+            ("refill", []) => self.refill(),
+            ("pulsed", []) => {
+                self.refill_radius = 0;
+                Ok(Vec::new())
+            }
             ("echo", []) => self.echo(),
             ("world", words) => {
                 if let Some(plants) = self.field.on_read(words)? {
@@ -227,6 +235,7 @@ impl Site for RiteAltar {
             calm_radius: self.calm_radius,
             wet_left_ms: self.wet_left_ms,
             wet_radius: self.wet_radius,
+            refill_radius: self.refill_radius,
             requests: self.field.out.pending().to_vec(),
         }
     }

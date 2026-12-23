@@ -51,6 +51,7 @@ fn page(view: &AltarView) -> SitePage {
             act("rite_grow", ALTAR_ID, "grow"),
             act("rite_calm", ALTAR_ID, "calm"),
             act("rite_irrigate", ALTAR_ID, "irrigate"),
+            act("rite_refill", ALTAR_ID, "refill"),
             act("rite_echo", ALTAR_ID, "echo"),
         ],
     }

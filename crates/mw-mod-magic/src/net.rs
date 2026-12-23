@@ -13,7 +13,7 @@ use crate::net_tank::{Tank, TankKind};
 use crate::net_view::NetView;
 use crate::store::{EssenceStore, STORE_ID};
 use mw_runtime::sites::{parse, Site};
-use mw_runtime::{BlockPos, Context, System, Wake};
+use mw_runtime::{BlockPos, Context, Coord, System, Wake};
 use std::collections::BTreeMap;
 
 /// 谐质存储网络系统。
@@ -125,6 +125,14 @@ impl EssenceNet {
                 let bench = self.benches.get_mut(&pos).ok_or("此位置没有工作台")?;
                 bench.crafted(batch).map(|()| Vec::new())
             }
+            // 祭台的补谐仪式：坐标是祭台，范围内已装了谐质的罐补满。
+            "refill" => {
+                let [radius] = args else {
+                    return Err("补谐要带半径".into());
+                };
+                self.refill(pos, parse(radius)?);
+                Ok(Vec::new())
+            }
             "place" => self.place(pos, args).map(|()| Vec::new()),
             "dismantle" => self.dismantle(pos),
             "link" => self.link(pos, args).map(|()| Vec::new()),
@@ -158,6 +166,22 @@ impl EssenceNet {
                     *p = next;
                     Ok(out)
                 }
+            }
+        }
+    }
+
+    /// 半径内（按格取方形）已经装着一种谐质的罐补到满；空罐不知道该装什么，跳过。
+    fn refill(&mut self, at: BlockPos, radius: u32) {
+        let near =
+            |a: Coord, b: Coord| (i64::from(a) - i64::from(b)).unsigned_abs() <= u64::from(radius);
+        for (p, tank) in &mut self.tanks {
+            if !(near(p.x, at.x) && near(p.y, at.y) && near(p.z, at.z)) {
+                continue;
+            }
+            let cap = tank.kind.capacity();
+            if let Some(held) = tank.held.values_mut().next().filter(|n| **n > 0) {
+                *held = cap;
+                self.active = true;
             }
         }
     }

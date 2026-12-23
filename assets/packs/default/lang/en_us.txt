@@ -2290,6 +2290,7 @@ ui.site.row.altar_done = Rituals done: {v}
 ui.site.act.rite_grow = Growth ritual (1500 charge, 1 herb bundle)
 ui.site.act.rite_calm = Calm ritual (1000 charge, 1 herb bundle, no hostile spawns nearby for 10 minutes)
 ui.site.act.rite_irrigate = Irrigation ritual
+ui.site.act.rite_refill = Refill ritual
 ui.site.act.rite_echo = Field echo (radius 7 circle, 2 herb bundles, restores a quarter of the charge)
 ui.site.title.research = Team research
 ui.site.row.samples = Samples: {v}

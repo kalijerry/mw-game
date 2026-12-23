@@ -2290,6 +2290,7 @@ ui.site.row.altar_done = 已做仪式：{v}
 ui.site.act.rite_grow = 生长仪式（1500 储量、1 药草束）
 ui.site.act.rite_calm = 安宁仪式（1000 储量、1 药草束，周围 10 分钟不刷敌怪）
 ui.site.act.rite_irrigate = 润泽仪式
+ui.site.act.rite_refill = 补谐仪式
 ui.site.act.rite_echo = 谐场回涌（半径 7 的法阵、2 药草束，储量回补四分之一）
 ui.site.title.research = 团队研究
 ui.site.row.samples = 已登记样本：{v}

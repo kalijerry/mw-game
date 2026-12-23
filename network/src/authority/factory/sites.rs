@@ -66,6 +66,7 @@ pub(super) fn install(state: &mut FactoryState, registry: &Registry) {
         sites.watch_handled::<mw_packs::TableView>(mw_packs::TABLE_ID);
         sites.watch_needs::<mw_packs::ChargerView>(mw_packs::CHARGER_ID);
         sites.watch_stock::<mw_packs::ReactorView>(mw_packs::REACTOR_ID);
+        sites.watch_pulses::<mw_packs::AltarView>(mw_packs::ALTAR_ID);
         sites.watch_supplies::<mw_packs::ReactorView>(mw_packs::REACTOR_ID);
         sites.watch_stock::<mw_packs::CoreView>(mw_packs::CORE_ID);
         sites.watch_needs::<mw_packs::CoreView>(mw_packs::CORE_ID);
