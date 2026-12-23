@@ -1,5 +1,5 @@
 //! 区域封存盘：右键封存口把上方的方块收进盘里，换个时候原样放回。
-use super::{creative, right_click, world};
+use crate::{creative, right_click, world};
 use mw_net_glue::Stepper;
 use mw_world::AIR;
 
