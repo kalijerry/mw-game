@@ -40,6 +40,7 @@ pub(crate) fn ticket_of(request: &[u8]) -> Option<[u8; 32]> {
         || tag == crate::authority::HELM_REQUEST
         || tag == crate::authority::MOTION_REQUEST
         || tag == crate::authority::DEATH_REQUEST
+        || tag == crate::authority::news::NEWS_REQUEST
         || tag == crate::authority::REQUIREMENTS_REQUEST
         || tag == crate::authority::CHAT_SEND_REQUEST
         || tag == crate::authority::CHAT_POLL_REQUEST
@@ -47,6 +48,11 @@ pub(crate) fn ticket_of(request: &[u8]) -> Option<[u8; 32]> {
     carries
         .then(|| request.get(4..36)?.try_into().ok())
         .flatten()
+}
+
+/// 会被扣着等变化的请求。
+pub(crate) fn is_parked(request: &[u8]) -> bool {
+    request.starts_with(crate::authority::news::NEWS_REQUEST)
 }
 
 /// 不超过这么多字节的成批区块回复和其他小回复一起先发。
@@ -217,6 +223,7 @@ impl Handlers {
             a::HELM_REQUEST => live()?.respond_helm(reader).await?,
             a::MOTION_REQUEST => live()?.respond_motion(reader).await?,
             a::DEATH_REQUEST => live()?.respond_death(reader).await?,
+            a::news::NEWS_REQUEST => live()?.respond_news(reader).await?,
             a::REQUIREMENTS_REQUEST => live()?.respond_requirements(reader).await?,
             a::CHAT_SEND_REQUEST => live()?.respond_chat_send(reader).await?,
             a::CHAT_POLL_REQUEST => live()?.respond_chat_poll(reader).await?,

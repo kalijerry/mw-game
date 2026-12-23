@@ -161,6 +161,7 @@ mod mob_hits;
 mod mob_hits_tests;
 mod motion_query;
 mod new_world;
+pub(crate) mod news;
 mod pack_wire;
 mod packs;
 mod players;
@@ -224,12 +225,6 @@ mod writers;
 
 pub use accounts::BUILD;
 pub(crate) use accounts::{ACCOUNT_REQUEST, BUILD_REQUEST};
-/// 账号认证接口与文件实现，供开服程序与客户端组装。
-pub use mw_accounts::{self as accounts_api};
-pub use new_world::create_world;
-pub(crate) use wildlife::REQUEST as WILDLIFE_REQUEST;
-pub use wildlife::{WildActor, WildlifeClient, WildlifeLimits, WildlifeView};
-
 pub(crate) use cargo_query::CARGO_REQUEST;
 pub use cargo_query::{decode_marks, encode_marks, MAX_MARKS};
 pub use cart_codec::{decode_carts, encode_carts, MAX_CARTS};
@@ -264,9 +259,10 @@ pub(crate) use inv_query::INV_REQUEST;
 pub use land::FarLand;
 pub use motion_query::MAX_MOTIONS;
 pub(crate) use motion_query::MOTION_REQUEST;
+/// 账号认证接口与文件实现，供开服程序与客户端组装。
+pub use mw_accounts::{self as accounts_api};
 pub use mw_crew::Order as CrewOrder;
-pub use mw_factory_host::{CargoMark, CartMark, WorkshopMarks};
-pub use mw_factory_host::{FaceMark, Motion};
+pub use mw_factory_host::{CargoMark, CartMark, FaceMark, Motion, WorkshopMarks};
 pub use mw_fleet::{
     DeckEdit, HelmAsk, HelmTell, VehicleAsk, VehicleBlocks, VehicleFrame, VehicleView,
 };
@@ -279,6 +275,8 @@ pub use mw_vault_host::{
     RemoteDisk, RemoteLine, RemoteOrder, RemotePage, RemotePlan, RemoteProvider, TerminalView,
     VaultOp, MAX_MOVE_QTY, MAX_ORDER_QTY, VAULT_CURSOR,
 };
+pub use new_world::create_world;
+pub use news::{News, Seen};
 pub use pack_wire::physics_registry as pack_physics_registry;
 pub use policy::{validate_display_name, BlastAccess, MAX_DISPLAY_NAME_BYTES};
 pub use recovery::{CommandOutcome, Spawn};
@@ -298,3 +296,5 @@ pub use vault_query::VaultSnapshot;
 pub(crate) use vault_query::VAULT_REQUEST;
 pub use vehicle_query::VEHICLE_RANGE;
 pub(crate) use vehicle_query::{helm::HELM_REQUEST, VEHICLE_REQUEST};
+pub(crate) use wildlife::REQUEST as WILDLIFE_REQUEST;
+pub use wildlife::{WildActor, WildlifeClient, WildlifeLimits, WildlifeView};
