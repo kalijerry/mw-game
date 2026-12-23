@@ -15,6 +15,7 @@ use mw_scene::voxel::models::Models;
 use mw_stream::StreamConfig;
 use mw_world::Coord;
 use std::collections::BTreeMap;
+use std::path::Path;
 use std::sync::Arc;
 use std::time::{Duration, Instant};
 
@@ -40,6 +41,21 @@ impl ToolWorld {
     pub(crate) fn create(models: &Models, seed: i64, view: StreamConfig) -> Result<Self, String> {
         let dir = TempDir::new();
         mw_local_host::create_world(&dir.0, seed).map_err(|e| format!("{e:#}"))?;
+        Self::connect(models, dir, view)
+    }
+
+    /// 打开 `source` 这个存档的副本，原存档不动。
+    pub(crate) fn open_copy(
+        models: &Models,
+        source: &Path,
+        view: StreamConfig,
+    ) -> Result<Self, String> {
+        let dir = TempDir::new();
+        mw_play::bench::cache::copy_dir_recursive(source, &dir.0)?;
+        Self::connect(models, dir, view)
+    }
+
+    fn connect(models: &Models, dir: TempDir, view: StreamConfig) -> Result<Self, String> {
         let (net, game) = Headless::open_with(models, &dir.0, view, true)?;
         let items = game.shared_catalog().0;
         let mut inv = PlayerInv::new();
