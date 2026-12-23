@@ -56,7 +56,9 @@ pub struct ThermalCorridor {
     pub dir: (i64, i64),
     /// 廊道尺寸 `(len 44..=80, half_w 5..=9, height 12..=20)`。
     pub dims: (i64, i64, i64),
-    /// 簇立空心烟囱列表（`3..=6` 座）。
+    /// 外缘热过渡带厚度（`2..=4`）。
+    pub shell: i64,
+    /// 簇立空心烟囱列表（间距 ≥ 17 格不重叠，实际 `3..=5` 座）。
     pub vents: Vec<ThermalVent>,
 }
 
@@ -101,7 +103,9 @@ pub fn thermal_for_node(seed: i64, node: &CaveNode) -> Option<ThermalCorridor> {
     let hw = (10 + below(hg.rotate_left(16), 9) as i64) / 2;
     let height = 12 + below(hg.rotate_left(24), 9) as i64;
     let span = len - 8;
+    // 相邻烟囱含水环与围堰外半径 <= 8，需间距 >= 17 格，len <= 80 时最多 5 座。
     let count = (3 + below(hp, 4) as usize).min((span / 17 + 1) as usize);
+    let shell = 2 + below(hg.rotate_left(40), 3) as i64;
     let h_span = (14_i64.min(height - 2) - 5).max(1) as u64;
     let vents = (0..count)
         .map(|i| {
@@ -130,6 +134,7 @@ pub fn thermal_for_node(seed: i64, node: &CaveNode) -> Option<ThermalCorridor> {
         center: (node.x, node.y.clamp(6, 40), node.z),
         dir: DIRS16[below(hg, 16) as usize],
         dims: (len, hw, height),
+        shell,
         vents,
     })
 }
@@ -226,12 +231,11 @@ fn apply_corridor(
                             chunk.set(x, y, z, p.air);
                         }
                     }
-                } else {
-                    let t2 = s.abs() <= len / 2 + 2 && tc.in_arch(perp, y, 2);
-                    let t4 = s.abs() <= len / 2 + 4 && tc.in_arch(perp, y, 4);
-                    if t4 && !t2 && chunk.get(x, y, z).is_some_and(|b| p.is_rock(b)) {
-                        let t3 = s.abs() <= len / 2 + 3 && tc.in_arch(perp, y, 3);
-                        let rock = if t3 {
+                } else if chunk.get(x, y, z).is_some_and(|b| p.is_rock(b)) {
+                    let hit =
+                        (1..=tc.shell).find(|&k| s.abs() <= len / 2 + k && tc.in_arch(perp, y, k));
+                    if let Some(k) = hit {
+                        let rock = if k <= (tc.shell + 1) / 2 {
                             p.lava.basalt
                         } else {
                             p.decor.deep_stone

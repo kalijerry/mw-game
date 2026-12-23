@@ -196,8 +196,12 @@ fn apply_geode(
                         }
                     }
                 } else if is_door {
-                    mask.set_kind_if_higher(lx, ly, lz, CaveKind::A8Geode);
-                    chunk.set(x, y, z, p.air);
+                    let ok = !mask.is_protected(lx, ly, lz)
+                        && mask.kind(lx, ly, lz).priority() <= CaveKind::A8Geode.priority();
+                    if ok {
+                        mask.set_kind_if_higher(lx, ly, lz, CaveKind::A8Geode);
+                        chunk.set(x, y, z, p.air);
+                    }
                 } else {
                     chunk.set(x, y, z, rind);
                     mask.set_kind(lx, ly, lz, CaveKind::Solid);
@@ -237,13 +241,19 @@ fn apply_salt(
             for y in oy.max(2)..=(oy + SIZE - 1).min(surf - 4) {
                 let ly = (y - oy) as usize;
                 if y == fy - 1 && d2 <= pr2 {
-                    chunk.set(x, y, z, p.water);
-                    mask.set_kind_if_higher(lx, ly, lz, CaveKind::A8Halite);
-                    mask.add_flags(lx, ly, lz, CaveMask::FLAG_FLOODED);
+                    let ok = !mask.is_protected(lx, ly, lz)
+                        && mask.kind(lx, ly, lz).priority() <= CaveKind::A8Halite.priority();
+                    if ok {
+                        chunk.set(x, y, z, p.water);
+                        mask.set_kind_if_higher(lx, ly, lz, CaveKind::A8Halite);
+                        mask.add_flags(lx, ly, lz, CaveMask::FLAG_FLOODED);
+                    }
                 } else if (y == fy - 2 && d2 <= pr2) || (y == fy - 1 && d2 > pr2 && d2 <= pr1_2) {
-                    chunk.set(x, y, z, lime);
-                    mask.set_kind(lx, ly, lz, CaveKind::Solid);
-                    mask.add_flags(lx, ly, lz, CaveMask::FLAG_LINED);
+                    if !mask.is_protected(lx, ly, lz) {
+                        chunk.set(x, y, z, lime);
+                        mask.set_kind(lx, ly, lz, CaveKind::Solid);
+                        mask.add_flags(lx, ly, lz, CaveMask::FLAG_LINED);
+                    }
                 } else if y >= fy && can_carve_at(ctx, &NoPortals, x, y, z, surf) {
                     let qy = (y - fy) / 5 * 5;
                     let cur = chunk.get(x, y, z);

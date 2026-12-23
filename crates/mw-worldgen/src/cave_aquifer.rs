@@ -62,8 +62,10 @@ pub enum Fill {
     Water,
     /// 干顶气穴或绕掘裂隙空气。
     Air,
-    /// 气穴边缘鹅卵石滩。
+    /// 气穴边缘鹅卵石滩表层（`y == h_head + 1`）。
     Gravel,
+    /// 气穴外环水下封壳岩体（`y <= h_head`）。
+    Bank,
 }
 
 /// A7 完整施工实例（封装 [`SiphonLoop`] 及确定性截面参数）。
@@ -77,8 +79,8 @@ pub struct AquiferSpec {
     pub bell_r: [i64; 2],
     /// 开放暗河段中心线相对 `h_head` 的偏移（`0..=1`）。
     pub open_y_off: i64,
-    /// 节点局部索引（用于弯折与滩宽散列）。
-    pub local: i64,
+    /// 节点全局标识 `(rx, local, rz)`（用于弯折散列）。
+    pub id: (i64, i64, i64),
 }
 
 impl AquiferSpec {
@@ -106,7 +108,14 @@ impl AquiferSpec {
     /// 计算轴向位置 `s` 处的横向弯折偏移（每 16 格节点线性插值，幅度 `<= 4`）。
     pub fn wander(&self, seed: i64, s: i64) -> i64 {
         let (k, t) = (s.div_euclid(16), s.rem_euclid(16));
-        let v = |i| below(hash2_versioned(VER, seed, SALT_A7_WANDER, i, self.local), 9) as i64 - 4;
+        let base = hash3_versioned(VER, seed, SALT_A7_WANDER, self.id.0, self.id.1, self.id.2);
+        let v = |i| {
+            below(
+                hash2_versioned(VER, seed, SALT_A7_WANDER, i, base as i64),
+                9,
+            ) as i64
+                - 4
+        };
         let a = v(k);
         a + (v(k + 1) - a) * t / 16
     }
@@ -157,7 +166,7 @@ impl AquiferSpec {
             let n = below(hash3_versioned(VER, ctx.seed, SALT_A7_COBBLE, x, 0, z), 3) as i64;
             let inner = self.bell_r[i] - (2 + n).clamp(2, 4);
             if hd2 >= inner * inner {
-                return Some(Fill::Gravel);
+                return Some(if y <= h { Fill::Bank } else { Fill::Gravel });
             }
         }
         Some(if y <= h { Fill::Water } else { Fill::Air })
@@ -201,7 +210,7 @@ pub fn aquifer_for_node(seed: i64, node: &CaveNode) -> Option<AquiferSpec> {
         radius: 3 + below(hh.rotate_left(16), 3) as i64,
         bell_r: [b0, b1],
         open_y_off: below(hc.rotate_left(16), 2) as i64,
-        local: id.1,
+        id,
     })
 }
 
@@ -231,7 +240,8 @@ fn apply_spec(ctx: &GenCtx, sp: &AquiferSpec, mask: &mut CaveMask, chunk: &mut d
                         mask.set_kind_if_higher(lx, ly, lz, CaveKind::A7Aquifer);
                         if mask.kind(lx, ly, lz) == CaveKind::A7Aquifer && chunk.get(x, y, z).is_some_and(|b| b == p.air || p.is_rock(b)) { chunk.set(x, y, z, p.air); }
                     }
-                    Some(Fill::Gravel) => seal(chunk, mask, w, l, p.gravel),
+                    Some(Fill::Gravel) => { chunk.set(x, y, z, p.gravel); mask.set_kind(lx, ly, lz, CaveKind::Solid); }
+                    Some(Fill::Bank) => seal(chunk, mask, w, l, if y < deep_y { p.decor.deep_stone } else { p.stone }),
                     None if can_carve_at(ctx, &NoPortals, x, y, z, surf) && (w_adj(x, y, z) || sp.in_extended(ctx.seed, w)) => seal(chunk, mask, w, l, if y < deep_y { p.decor.deep_stone } else { p.stone }),
                     _ => {}
                 }
