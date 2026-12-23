@@ -1,11 +1,11 @@
 //! 站在大环上做事的场地：生存模式，低头看着脚下，起跳时把东西垫在脚下。
+use crate::kit::open_seeded as open;
 use mw_items::{ItemId, ItemRegistry, ItemStack, PlayerInv};
 use mw_play::{
     default_items, Action, ContainerOp, FrameOutput, Mode, RingPlan, Survival, VoxelGame,
 };
 use mw_player::{FrameInput, MoveInput};
 use mw_space_store::SpaceKey;
-use mw_stream::StreamConfig;
 use mw_world::{BlockPos, BlockRegistry, AIR};
 use std::path::Path;
 
@@ -14,16 +14,6 @@ pub struct Site {
     pub items: ItemRegistry,
     pub inv: PlayerInv,
     pub key: SpaceKey,
-}
-
-pub fn open(dir: &Path) -> VoxelGame {
-    let cfg = StreamConfig {
-        radius_h: 2,
-        radius_v: 1,
-        threads: 2,
-        ..StreamConfig::default()
-    };
-    VoxelGame::open(Some(dir.to_path_buf()), 2026, cfg).unwrap()
 }
 
 pub fn idle() -> FrameInput {

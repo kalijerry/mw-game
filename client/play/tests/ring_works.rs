@@ -1,6 +1,7 @@
 //! 大环上的机器和电网：站在环上放得下、发电机经电缆带得动粉碎机，存档重开接着转，
 //! 挖掉或拆环时内容不丢不多。
 #![cfg(feature = "factory")]
+mod kit;
 #[allow(dead_code)] // 场地工具只用到一部分。
 mod ring_site;
 
