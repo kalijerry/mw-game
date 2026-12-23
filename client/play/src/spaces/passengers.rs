@@ -19,8 +19,6 @@ use mw_transport::CART_KIND;
 use std::collections::BTreeMap;
 use std::f64::consts::{PI, TAU};
 
-const DOWN: [f64; 3] = [0.0, -mw_physics::DEFAULT_BASE_GRAVITY, 0.0];
-
 /// 一个空间：方块，大环或载具，以及物理步结束时的真实姿态。
 struct Hull<'a> {
     key: SpaceKey,
@@ -147,13 +145,14 @@ impl VoxelGame {
             .iter()
             .map(|h| deck_view(h.space, registry, h.grid(), &self.physics))
             .collect();
+        let down = host.dim_gravity_accel();
         let decks: Vec<Deck<'_>> = hulls
             .iter()
             .zip(&views)
             .map(|(h, view)| match h.bounds {
-                Some(bounds) => Deck::craft(h.key, view, h.pose, bounds, DOWN),
+                Some(bounds) => Deck::craft(h.key, view, h.pose, bounds, down),
                 None => {
-                    let g = host.ring_external_gravity(h.key, mw_physics::DEFAULT_BASE_GRAVITY);
+                    let g = host.ring_external_gravity(h.key);
                     Deck::ring(h.key, view, (ring_shape_of(h.space), h.pose), g)
                 }
             })
@@ -164,7 +163,7 @@ impl VoxelGame {
             decks: &decks,
             world: &world,
             materials: &self.physics,
-            gravity: DOWN,
+            gravity: down,
             now_ms: time.to,
             steps,
         };

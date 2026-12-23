@@ -105,6 +105,7 @@ mod game_edit_tests;
 mod game_interact;
 mod game_step;
 mod game_stream;
+mod gravity;
 #[cfg(feature = "factory")]
 mod hall_print;
 mod hamlets;

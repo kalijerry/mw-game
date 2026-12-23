@@ -57,11 +57,32 @@ struct CachedSpace {
     motion: CachedMotion,
 }
 
+struct SpaceDropsState {
+    spaces: BTreeMap<(String, u32), CachedSpace>,
+    dim_gravity: [f64; 3],
+}
+
 /// 按维度与空间编号解析舱内碰撞面与参考系加速度。
-#[derive(Clone, Default)]
-pub(in crate::authority) struct ServerSpaceDrops(Arc<RwLock<BTreeMap<(String, u32), CachedSpace>>>);
+#[derive(Clone)]
+pub(in crate::authority) struct ServerSpaceDrops(Arc<RwLock<SpaceDropsState>>);
+
+impl Default for ServerSpaceDrops {
+    fn default() -> Self {
+        Self(Arc::new(RwLock::new(SpaceDropsState {
+            spaces: BTreeMap::new(),
+            dim_gravity: [0.0, -DEFAULT_BASE_GRAVITY, 0.0],
+        })))
+    }
+}
 
 impl ServerSpaceDrops {
+    /// 同步本维度普通世界外层重力加速度（供 `mw-mod-drops` 统一采样）。
+    pub(in crate::authority) fn set_dim_gravity(&self, accel: [f64; 3]) {
+        if let Ok(mut state) = self.0.write() {
+            state.dim_gravity = accel;
+        }
+    }
+
     /// 同步本维度当前全部活跃附着空间（供舱内掉落物推进前读取）。
     pub(super) fn sync(
         &self,
@@ -79,9 +100,12 @@ impl ServerSpaceDrops {
                 }
             }
         }
-        let Ok(mut map) = self.0.write() else {
+        let Ok(mut state) = self.0.write() else {
             return;
         };
+        let g = decks.dim_gravity_accel();
+        state.dim_gravity = g;
+        let map = &mut state.spaces;
         map.retain(|(d, id), _| d != dim || wanted.contains_key(id));
         for id in wanted.into_keys() {
             let Some(deck) = decks.at(id, now_ms) else {
@@ -90,7 +114,6 @@ impl ServerSpaceDrops {
             };
             // 每一步都走到这里，大环有十几万格，不能逐格抄。
             let cells = deck.space.snapshot();
-            let g = [0.0, -DEFAULT_BASE_GRAVITY, 0.0];
             let (gravity_outer, motion) = if let Some((&ring, space)) = decks.ring(SpaceKey(id)) {
                 (g, CachedMotion::Ring(ring, ring_shape_of(space)))
             } else {
@@ -117,8 +140,8 @@ impl ServerSpaceDrops {
 impl SpaceResolver for ServerSpaceDrops {
     fn resolve(&self, loc: &DropLocation, now_ms: u64) -> Option<(Arc<dyn Field>, DropEnv)> {
         let space_id = loc.space?;
-        let map = self.0.read().ok()?;
-        let cached = map.get(&(loc.dim.clone(), space_id))?;
+        let state = self.0.read().ok()?;
+        let cached = state.spaces.get(&(loc.dim.clone(), space_id))?;
         let env = match cached.motion {
             CachedMotion::Ring(ring, shape) => {
                 let time = Time::from_ms(i64::try_from(now_ms).ok()?);
@@ -128,6 +151,10 @@ impl SpaceResolver for ServerSpaceDrops {
             CachedMotion::Craft(sample) => DropEnv::vacuum(sample),
         };
         Some((Arc::clone(&cached.field) as Arc<dyn Field>, env))
+    }
+
+    fn world_gravity(&self) -> Option<[f64; 3]> {
+        self.0.read().ok().map(|s| s.dim_gravity)
     }
 }
 
@@ -222,18 +249,16 @@ pub(super) fn plan_pickup(
     }
     let mut pile = stack_of(view, &st.items, st.players.registry())
         .ok_or_else(|| anyhow!("drop item unknown"))?;
-    let local_feet = match aboard {
-        Some(a) => a.feet,
-        None => st
-            .player_position(player)
-            .or_else(|| {
-                st.players
-                    .state
-                    .core(player.0)
-                    .map(|c| c.pose.pos.map(|v| v as f32))
-            })
-            .ok_or_else(|| anyhow!("player missing"))?,
-    };
+    let outer_feet = st
+        .player_position(player)
+        .or_else(|| {
+            st.players
+                .state
+                .core(player.0)
+                .map(|c| c.pose.pos.map(|v| v as f32))
+        })
+        .ok_or_else(|| anyhow!("player missing"))?;
+    let local_feet = aboard.map_or(outer_feet, |a| a.feet);
     let outer_mm = outer_pos_mm(&st.decks, dim, &loc, pile.pos, st.world.now_ms())
         .ok_or_else(|| anyhow!("drop space missing"))?;
     let auth_cell = outer_mm.map(|v| v.div_euclid(1000));
@@ -250,25 +275,9 @@ pub(super) fn plan_pickup(
             bail!("drop occluded");
         }
         // `mw_actions::base` 按局部位置核对距离：舱内掉落用舱内坐标对齐到玩家脚底坐标系。
-        let outer_feet = st
-            .player_position(player)
-            .or_else(|| {
-                st.players
-                    .state
-                    .core(player.0)
-                    .map(|c| c.pose.pos.map(|v| v as f32))
-            })
-            .ok_or_else(|| anyhow!("player missing"))?;
-        let offset = [
-            outer_feet[0] - local_feet[0],
-            outer_feet[1] - local_feet[1],
-            outer_feet[2] - local_feet[2],
-        ];
-        pile.pos = [
-            pile.pos[0] + offset[0],
-            pile.pos[1] + offset[1],
-            pile.pos[2] + offset[2],
-        ];
+        for i in 0..3 {
+            pile.pos[i] += outer_feet[i] - local_feet[i];
+        }
     }
     Ok((DropsSnap::new(Some(pile), rev), auth_cell, local_feet))
 }

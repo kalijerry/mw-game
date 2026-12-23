@@ -183,12 +183,16 @@ impl Loose {
         ground: Ground<'_>,
         dt: f32,
         eye: Vec3,
+        gravity: [f64; 3],
         sim: Option<&mw_world::sim_range::SimRange>,
         survival: Option<&mut Survival<'_>>,
     ) {
         let items = survival.as_deref().map(|s| s.items);
         let limit = |item: u32| items.map_or(64, |r| max_stack_or(r, item));
-        let env = DropEnv::base_overworld();
+        let env = DropEnv {
+            frame: mw_physics::FrameSample::stationary(0, gravity),
+            ..DropEnv::base_overworld()
+        };
         let overworld = DropLocation::overworld();
         if let Some(range) = sim {
             self.drops

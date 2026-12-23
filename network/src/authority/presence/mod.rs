@@ -21,6 +21,8 @@ use mw_wire::{MotionMode, MoveMeta};
 pub(in crate::authority) use persist::{
     load_all as load_saved, save_all as save_saved, SavedPresence,
 };
+#[cfg(test)]
+pub(in crate::authority) use physics::sample_frame;
 pub use stats::MoveRejectCounts;
 use std::sync::Arc;
 

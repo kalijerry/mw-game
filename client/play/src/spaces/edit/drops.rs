@@ -54,7 +54,7 @@ impl SpaceHost {
         let space = self.spaces.get(key)?;
         if let Some(ring) = self.rings.get(&key) {
             let now = Time::from_ms(i64::try_from(step_ms).unwrap_or(i64::MAX));
-            let ext_g = self.ring_external_gravity(key, mw_physics::DEFAULT_BASE_GRAVITY);
+            let ext_g = self.ring_external_gravity(key);
             let shape = ring_shape_of(space);
             let (placed, sample) = ring.frame_sample_for(shape, now, ext_g)?;
             return Some(DropEnv::vacuum(sample).with_grid(placed.grid));

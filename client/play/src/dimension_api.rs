@@ -44,7 +44,8 @@ impl VoxelGame {
             return Err(format!("维度已存在：{}", def.id.as_str()));
         }
         let maker = self.dims.maker().ok_or("这一局没有造维度的材料")?;
-        let inst = maker.build(&self.registry, self.saving.as_ref(), &def)?;
+        let mut inst = maker.build(&self.registry, self.saving.as_ref(), &def)?;
+        self.apply_gravity_to_instance(def.id.as_str(), &mut inst);
         if let Some(s) = self.saving.as_ref() {
             if !s.supports_dimensions() {
                 return Err("存档还是旧布局，不能容纳额外维度，请先升级存档".into());
@@ -79,8 +80,9 @@ impl VoxelGame {
     pub(crate) fn add_dimension(
         &mut self,
         id: DimensionId,
-        inst: DimensionInstance,
+        mut inst: DimensionInstance,
     ) -> Result<(), String> {
+        self.apply_gravity_to_instance(id.as_str(), &mut inst);
         self.dims.park(id, inst)
     }
 
@@ -102,6 +104,7 @@ impl VoxelGame {
         let leaves = self.dim.streamer.bushy_radius();
         let cover = self.dim.streamer.cover_rings();
         self.dims.switch_to(id, &mut self.dim)?;
+        self.sync_active_gravity();
         let now = self.dim.simulation.now_ms();
         self.sync_load_tickets(now);
         self.dim.streamer.set_bushy(leaves);
