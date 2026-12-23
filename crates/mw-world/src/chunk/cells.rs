@@ -198,6 +198,16 @@ impl Cells {
         }
     }
 
+    /// 写时复制取出可写形式；共享且已收拢时直接展开成新份，避免先克隆收拢数据再丢弃。
+    pub(super) fn writable_arc(slot: &mut std::sync::Arc<Self>) -> &mut Packed {
+        if std::sync::Arc::strong_count(slot) > 1 {
+            if let Cells::Condensed(c) = slot.as_ref() {
+                *slot = std::sync::Arc::new(Cells::Packed(c.expand()));
+            }
+        }
+        std::sync::Arc::make_mut(slot).writable()
+    }
+
     /// 构造收拢形式；已是收拢形式或省不下空间时返回 `None`。
     pub(super) fn condensed(&self) -> Option<Cells> {
         let Cells::Packed(p) = self else { return None };

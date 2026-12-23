@@ -89,7 +89,7 @@ impl Client {
         );
         let mut payload = op.0.to_le_bytes().to_vec();
         crate::coords::put_chunk(&mut payload, pos);
-        payload.extend(base.map_or([0; 32], |v| v.tag));
+        payload.extend(base.map_or([0; 32], View::tag));
         self.scope.encode_into(&mut payload);
         let req = wire(try_seal(WIRE_VERSION, Kind::Request, &payload))?;
         let mut query = REQUEST.to_vec();
