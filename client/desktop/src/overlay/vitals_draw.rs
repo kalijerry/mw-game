@@ -43,28 +43,27 @@ fn fill_of(have: u32, half: Fill) -> Fill {
     }
 }
 
-fn hearts(
-    p: &Painter,
-    from: Pos2,
-    art: f32,
-    v: &VitalsView,
-    pal: &HudPalette,
+/// 生存体征条单帧共享样式与动画上下文。
+struct VitalsStyle<'a> {
+    pal: &'a HudPalette,
     time: f64,
     reduced_motion: bool,
     hurt_flash: f32,
-) {
+}
+
+fn hearts(p: &Painter, from: Pos2, art: f32, v: &VitalsView, st: &VitalsStyle<'_>) {
     let tones = if v.burning {
         BURNING_TONES
     } else {
         HEART_TONES
     };
     let low_hp = v.max_health > 0 && v.health * 4 <= v.max_health;
-    let pulse = if low_hp && !reduced_motion {
-        ((time * 5.0).sin() * 0.5 + 0.5) as f32
+    let pulse = if low_hp && !st.reduced_motion {
+        ((st.time * 5.0).sin() * 0.5 + 0.5) as f32
     } else {
         0.0
     };
-    if hurt_flash > 0.05 && !reduced_motion {
+    if st.hurt_flash > 0.05 && !st.reduced_motion {
         let flash_r = Rect::from_min_size(
             from,
             egui::vec2(
@@ -73,10 +72,10 @@ fn hearts(
             ),
         )
         .expand(1.5);
-        let a = (hurt_flash.clamp(0.0, 1.0) * 140.0).round() as u8;
-        p.rect_filled(flash_r, pal.r1, Color32::from_white_alpha(a));
+        let a = (st.hurt_flash.clamp(0.0, 1.0) * 140.0).round() as u8;
+        p.rect_filled(flash_r, st.pal.r1, Color32::from_white_alpha(a));
     }
-    let dy = if low_hp && !reduced_motion && pulse > 0.72 {
+    let dy = if low_hp && !st.reduced_motion && pulse > 0.72 {
         -art * 0.5
     } else {
         0.0
@@ -85,7 +84,7 @@ fn hearts(
         let at = Pos2::new(from.x + i as f32 * PITCH * art, from.y + dy);
         let have = v.health.saturating_sub(i * PER_ICON).min(PER_ICON);
         let fill = fill_of(have, Fill::Left);
-        vitals_icons::draw(p, at, art, &HEART, fill, tones, pal.is_light);
+        vitals_icons::draw(p, at, art, &HEART, fill, tones, st.pal.is_light);
     }
 }
 
@@ -108,19 +107,10 @@ pub(super) fn shake_offset(time: f64, idx: u32, art: f32, bar: u8) -> f32 {
     }
 }
 
-fn drumsticks(
-    p: &Painter,
-    right: f32,
-    y: f32,
-    art: f32,
-    time: f64,
-    h: &HungerView,
-    light: bool,
-    reduced_motion: bool,
-) {
+fn drumsticks(p: &Painter, right: f32, y: f32, art: f32, h: &HungerView, st: &VitalsStyle<'_>) {
     for i in (0..u32::from(h.max).div_ceil(PER_ICON)).rev() {
-        let dy = if h.shaking && !reduced_motion {
-            shake_offset(time, i, art, h.bar)
+        let dy = if h.shaking && !st.reduced_motion {
+            shake_offset(st.time, i, art, h.bar)
         } else {
             0.0
         };
@@ -133,7 +123,7 @@ fn drumsticks(
             &DRUMSTICK,
             fill_of(have, Fill::Right),
             FOOD_TONES,
-            light,
+            st.pal.is_light,
         );
     }
 }
@@ -153,20 +143,11 @@ fn draw_eating_bar(p: &Painter, rect: Rect, fraction: f32, pal: &HudPalette) {
     );
 }
 
-fn bubbles(
-    p: &Painter,
-    right: f32,
-    y: f32,
-    art: f32,
-    v: &VitalsView,
-    light: bool,
-    time: f64,
-    reduced_motion: bool,
-) {
+fn bubbles(p: &Painter, right: f32, y: f32, art: f32, v: &VitalsView, st: &VitalsStyle<'_>) {
     let total = 10u32;
     let per = (v.max_air_ms / total).max(1);
     let low_air = v.max_air_ms > 0 && v.air_ms * 4 <= v.max_air_ms;
-    let dy = if low_air && !reduced_motion && (time * 6.0).sin() > 0.3 {
+    let dy = if low_air && !st.reduced_motion && (st.time * 6.0).sin() > 0.3 {
         -art * 0.5
     } else {
         0.0
@@ -176,7 +157,7 @@ fn bubbles(
             continue;
         }
         let at = Pos2::new(right - (i as f32 * PITCH + CELLS as f32) * art, y + dy);
-        vitals_icons::draw(p, at, art, &BUBBLE, Fill::Full, AIR_TONES, light);
+        vitals_icons::draw(p, at, art, &BUBBLE, Fill::Full, AIR_TONES, st.pal.is_light);
     }
 }
 
@@ -212,47 +193,25 @@ impl Overlay {
         reduced_motion: bool,
     ) {
         let art = art_size(mw_ui::hud::ART * scale, p.ctx().pixels_per_point());
-        let time = p.ctx().input(|i| i.time);
-        let r = vitals_rects_for(hotbar, scale, art, v, hunger, has_xp);
-        hearts(
-            p,
-            r.hearts.min,
-            art,
-            v,
+        let st = VitalsStyle {
             pal,
-            time,
+            time: p.ctx().input(|i| i.time),
             reduced_motion,
             hurt_flash,
-        );
+        };
+        let r = vitals_rects_for(hotbar, scale, art, v, hunger, has_xp);
+        hearts(p, r.hearts.min, art, v, &st);
         if let Some(rect) = r.armor {
             armor_bar(p, rect.min, art, v, pal.is_light);
         }
         if let (Some(h), Some(rect)) = (hunger.filter(|h| h.max > 0), r.hunger) {
-            drumsticks(
-                p,
-                rect.right(),
-                rect.top(),
-                art,
-                time,
-                h,
-                pal.is_light,
-                reduced_motion,
-            );
+            drumsticks(p, rect.right(), rect.top(), art, h, &st);
         }
         if let (Some(h), Some(rect)) = (hunger, r.eating) {
             draw_eating_bar(p, rect, h.eating, pal);
         }
         if let Some(rect) = r.air {
-            bubbles(
-                p,
-                rect.right(),
-                rect.top(),
-                art,
-                v,
-                pal.is_light,
-                time,
-                reduced_motion,
-            );
+            bubbles(p, rect.right(), rect.top(), art, v, &st);
         }
     }
 }

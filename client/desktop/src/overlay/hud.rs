@@ -154,7 +154,7 @@ impl Overlay {
                 y = self.draw_minimap(ctx, &p, &pal, info, &mut stage);
             }
             if !self.window_open {
-                self.draw_map_dash(&p, &mut stage, &pal, screen, y, info, show_mini);
+                self.draw_map_dash(&p, &mut stage, &pal, y, info, show_mini);
             }
             if !self.debug {
                 if let Some(text) = &info.fps_line {

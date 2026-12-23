@@ -16,11 +16,11 @@ impl Overlay {
         p: &Painter,
         stage: &mut Stage,
         pal: &HudPalette,
-        screen: Rect,
         y: f32,
         info: &HudInfo,
         include_coords: bool,
     ) -> f32 {
+        let screen = from_layout(stage.screen());
         let phase = if self.clock.is_day() {
             "desk.hud.day"
         } else {

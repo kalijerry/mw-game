@@ -140,9 +140,11 @@ impl Overlay {
                 Some(before) => {
                     let args = [("now", row.text.as_str()), ("before", before)];
                     let held = self.time_hold.held() && !before.is_empty();
-                    let text = held
-                        .then(|| tr_args("desk.pin.changed", &args))
-                        .unwrap_or_else(|| row.text.clone());
+                    let text = if held {
+                        tr_args("desk.pin.changed", &args)
+                    } else {
+                        row.text.clone()
+                    };
                     lines.push((text, true));
                 }
             }
