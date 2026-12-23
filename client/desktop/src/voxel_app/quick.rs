@@ -97,7 +97,10 @@ impl Play {
             Some(Action::Inventory) => self.ui_key(mw_ui::Key::Inventory),
             Some(Action::Recipes) => self.ui_key(mw_ui::Key::Recipes),
             Some(Action::SwapHands) => self.ui_key(mw_ui::Key::SwapHands),
-            Some(Action::Use) => self.use_pressed = true,
+            Some(Action::Use) => {
+                self.note_press(mw_ui::Action::Use);
+                self.use_pressed = true;
+            }
             Some(Action::PickBlock) => self.pick = true,
             Some(Action::Fullscreen) => self.toggle_fullscreen(),
             other => match other.and_then(super::binds::canonical) {

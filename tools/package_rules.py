@@ -129,7 +129,7 @@ APPS = {
         "raw-window-metal",
     }),
     "mw-local-host": ("client/host", {"anyhow", "aws-lc-rs", "mw-accounts", "mw-migrate", "mw-net", "mw-network", "mw-runtime", "mw-save", "mw-world", "tokio"}),
-    "mw-net": ("client/net", {"anyhow", "mw-network", "mw-session", "mw-world", "tokio"}),
+    "mw-net": ("client/net", {"anyhow", "mw-network", "mw-optrace", "mw-session", "mw-world", "tokio"}),
     "mw-net-glue": ("client/glue", {
         "glam", "mw-items", "mw-net", "mw-network", "mw-play", "mw-player", "mw-save", "mw-scene",
         "mw-stream", "mw-ui", "mw-world",
@@ -192,6 +192,7 @@ TEST_ONLY = {
     "mw-voyage": {"mw-world"},
     "mw-net": {"glam", "mw-items", "mw-mod-drops", "mw-net-glue", "mw-play", "mw-player", "mw-runtime", "mw-save", "mw-scene", "mw-stream", "mw-ui", "mw-worldgen", "tempfile"},
     "mw-net-glue": {
+        "mw-net",
         "mw-command", "mw-crew", "mw-factory-host", "mw-local-host", "mw-mod-containers",
         "mw-net-glue", "mw-play", "mw-player", "mw-ruins", "mw-ui", "mw-vehicle-plan",
         "mw-vitals", "mw-worldgen", "tempfile",

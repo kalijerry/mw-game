@@ -26,6 +26,7 @@ mod machines;
 #[cfg(test)]
 mod machines_tests;
 mod motions;
+mod msg;
 mod ops;
 mod polls;
 mod presence;
@@ -35,6 +36,7 @@ mod presence_push;
 #[cfg(test)]
 mod resync_tests;
 mod run;
+mod trace;
 mod vault;
 mod vehicles;
 mod wildlife;
@@ -155,6 +157,7 @@ struct Worker {
     rejected: Option<String>,
     /// 宿主暂停了：操作先留着不发，在场上报和区块同步照常。
     held: bool,
+    ops: Arc<mw_optrace::OpLog>,
 }
 
 impl Worker {
@@ -232,69 +235,12 @@ impl Worker {
             decks: Default::default(),
             rejected: None,
             held: false,
+            ops: Default::default(),
         }
     }
 
     fn emit(&self, ev: SessionEvent) {
+        self.trace_reply(&ev);
         let _ = self.event_tx.send(ev);
-    }
-
-    fn handle_msg(&mut self, msg: WorkerMsg) -> bool {
-        match msg {
-            WorkerMsg::Disconnect | WorkerMsg::Finish => {
-                self.actors = None;
-                self.connected = false;
-                self.outbox.pause();
-                self.srv_outbox.pause();
-                self.reset_scenes();
-                self.emit(SessionEvent::StateChanged(SessionState::Disconnected {
-                    reason: "disconnected".to_owned(),
-                }));
-                return false;
-            }
-            WorkerMsg::Reconnect => {
-                self.reset_scenes();
-                self.reset_actors();
-                self.connected = false;
-                self.outbox.pause();
-                self.srv_outbox.pause();
-                self.attempt = 0;
-                self.backoff_ms = INITIAL_BACKOFF_MS;
-                self.next_retry_at = Some(Instant::now());
-                self.cooldowns.clear();
-                self.emit(SessionEvent::StateChanged(SessionState::Connecting));
-            }
-            WorkerMsg::SetLoadedChunks { chunks, ack_seq } => {
-                self.apply_loaded_chunks(chunks, ack_seq);
-            }
-            WorkerMsg::RefreshChunks(chunks) => self.vehicles.refresh(chunks),
-            WorkerMsg::QueryChest(pos) => self.enqueue_chest_query(pos),
-            WorkerMsg::QueryMachine(pos) => self.enqueue_machine_query(pos),
-            WorkerMsg::QueryVault(pos, plan) => self.queued_vault = Some((pos, plan)),
-            WorkerMsg::EnableActors(max_chunks, local_kinds, chunks, feed) => {
-                self.actors = None;
-                self.actors = Some(actors::Actors::new(max_chunks, local_kinds, chunks, feed));
-            }
-            WorkerMsg::SetActorChunks(chunks) => {
-                if let Some(actors) = &mut self.actors {
-                    actors.set_chunks(chunks);
-                }
-            }
-            WorkerMsg::DisableActors => self.actors = None,
-            WorkerMsg::Hold(held) => self.held = held,
-            WorkerMsg::SendCmd(prediction, cmd) => self
-                .queued_cmds
-                .push_back((prediction, cmd.into_authority())),
-            WorkerMsg::SendChat { serial, .. } | WorkerMsg::SendServerCmd { serial, .. }
-                if serial < self.min_server_serial =>
-            {
-                self.emit(SessionEvent::ChatErr {
-                    error: "server restarted, request canceled".to_owned(),
-                });
-            }
-            WorkerMsg::SendChat { kind, text, .. } => self.enqueue_chat(kind, text),
-            WorkerMsg::SendServerCmd { line, .. } => self.queued_srv_cmds.push_back(line),
-        }
-        true
     }
 }
