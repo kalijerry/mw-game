@@ -73,3 +73,14 @@ pub(crate) fn copy_texture(
     blit.endEncoding();
     Ok(())
 }
+
+impl super::Backend {
+    pub(crate) fn set_armor_overlay(
+        &mut self,
+        list: Option<&mw_scene::scene::armor_overlay::ArmorOverlayList>,
+        origin_blocks: [i64; 2],
+    ) {
+        self.voxels
+            .set_armor_overlay(&self.device.raw, list, origin_blocks);
+    }
+}

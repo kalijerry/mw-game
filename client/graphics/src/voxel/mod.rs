@@ -1,6 +1,7 @@
 //! Chunk-mesh drawing: upload, culling, sky and fog. Only records draws; the caller owns the render pass.
 mod air;
 mod arena;
+pub mod armor_overlay;
 pub mod batch;
 #[cfg(test)]
 mod batch_tests;
@@ -186,6 +187,7 @@ pub struct VoxelRenderer {
     particles: particles::Particles,
     crack: crack::Crack,
     breach: breach::Breach,
+    armor_overlay: armor_overlay::ArmorOverlay,
     pub pack_origin: String,
     /// 渲染原点。区块表、水面这些按减过它的坐标记。
     origin: crate::origin::Origin,

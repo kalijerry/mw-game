@@ -1,40 +1,103 @@
-//! 背包界面的绘制。
+//! 背包界面的绘制：主窗、整合装备侧翼、动态人物框与饮食营养平衡面板。
 
 use super::figure;
 use super::*;
-use crate::draw::{Align, DrawList, Rect};
-use crate::inventory_layout::layout;
+use crate::diet_panel::{draw_diet_panel, DietView};
+use crate::draw::{Align, DrawList, FontStyle, Rect};
+use crate::skin::Look;
 use crate::slot_view::{draw_locks, draw_pointer, draw_slots};
 use crate::slots::{Region, Target};
 use crate::theme::*;
-use crate::widgets::panel;
+use crate::tokens::{Breakpoint, Elevation, Radius, FONT_MICRO};
+use crate::widgets::{draw_button, panel, ButtonOptions, ButtonState, ButtonVariant};
+
+fn draw_wing_surface(out: &mut DrawList, r: Rect, title: &str) {
+    let tokens = out.look.tokens();
+    let classic = out.look == Look::Classic;
+    if classic {
+        panel(out, r, title);
+        return;
+    }
+    let rad = Radius::R3.corners();
+    if let Some(sh) = Elevation::E2.shadow(rad) {
+        out.shadow(r, sh);
+    }
+    out.skin("panel", r, |out| {
+        out.fill_rounded(r, rad, tokens.surface_base);
+        out.highlight_edge(r, rad, tokens.border_highlight);
+        out.frame_rounded(r, rad, tokens.border_default, 1.0);
+    });
+    if !title.is_empty() {
+        out.styled_text(
+            r.x + PAD,
+            r.y + 6.0,
+            title,
+            TITLE_SIZE - 1.0,
+            FontStyle::Semibold,
+            Some((r.w - 2.0 * PAD).max(20.0)),
+            tokens.accent_primary.fg,
+            Align::Left,
+        );
+    }
+}
 
 impl InventoryScreen {
-    /// 绘制背包界面。
+    /// 绘制背包界面（零发声）。
     pub fn draw(&self, data: &Data, player: &PlayerInv, out: &mut DrawList) {
         let reg = data.items;
-        let l = layout(
-            self.size,
-            self.dim,
-            player.capacity(reg),
-            player.pack_slots(reg),
-        );
+        let l = self.current_layout(reg, player);
         self.rect.set(l.rect);
         let mut view = self.panel.clone();
         view.slots = l.slots.clone();
-        out.fill(Rect::new(0.0, 0.0, self.size.0, self.size.1), SCRIM);
+        let tokens = out.look.tokens();
+        out.fill(
+            Rect::new(0.0, 0.0, self.size.0, self.size.1),
+            tokens.bg_scrim,
+        );
         panel(out, l.window, &crate::i18n::tr(self.title));
         if let Some(r) = l.pack_box {
-            panel(out, r, &crate::i18n::tr("ui.inv.back"));
+            if !l.compact_diet {
+                draw_wing_surface(out, r, &crate::i18n::tr("ui.inv.back"));
+            }
         }
-        if let Some(r) = l.trinket_box {
-            panel(out, r, &crate::i18n::tr("ui.inv.trinkets"));
-        }
-        if let Some(r) = l.armor_box {
-            panel(out, r, &crate::i18n::tr("ui.inv.armor"));
+        if let Some(r) = l.equip_box {
+            if !l.compact_diet {
+                draw_wing_surface(out, r, &crate::i18n::tr("ui.inv.wing.equip"));
+                if let Some(sum) = l.equip_summary {
+                    let stats = player.armor_stats(reg);
+                    let kb_pct = stats.knockback_resistance_permille / 10;
+                    let text = if kb_pct > 0 {
+                        format!("D{} T{} K{kb_pct}%", stats.defense, stats.toughness)
+                    } else if stats.toughness > 0 {
+                        format!("D{} T{}", stats.defense, stats.toughness)
+                    } else {
+                        format!("DEF {}", stats.defense)
+                    };
+                    out.fill(sum, tokens.surface_recessed);
+                    out.styled_text(
+                        sum.x + sum.w * 0.5,
+                        sum.y + 2.5,
+                        text,
+                        FONT_MICRO,
+                        FontStyle::MonoNumeric,
+                        Some((sum.w - 4.0).max(20.0)),
+                        if stats.defense > 0 {
+                            tokens.accent_primary.fg
+                        } else {
+                            tokens.text_secondary
+                        },
+                        Align::Center,
+                    );
+                }
+                if let Some(dx) = l.equip_divider_x {
+                    let y0 = r.y + 48.0;
+                    let h = 4.0 * SLOT_SIZE;
+                    out.fill(Rect::new(dx, y0, 1.0, h), tokens.border_subtle);
+                }
+            }
         }
         if let Some(r) = l.figure {
-            figure::draw(out, r);
+            figure::draw(out, r, reg, player);
         }
         out.text(
             l.arrow.0,
@@ -75,6 +138,36 @@ impl InventoryScreen {
         figure::draw_marks(out, &view, &stack_at);
         if let Some((rect, _)) = self.focus.and_then(|i| view.slots.get(i)) {
             crate::widgets::draw_focus_ring(out, *rect);
+        }
+        if let Some(diet_r) = l.diet_box {
+            let snapshot = self.diet.unwrap_or(DietView {
+                enabled: true,
+                ..DietView::default()
+            });
+            draw_diet_panel(out, diet_r, &snapshot);
+        }
+        if let Some(btn) = l.diet_toggle {
+            let hover = btn.contains(self.panel.pointer.0, self.panel.pointer.1);
+            let label = crate::i18n::tr(if self.diet_open {
+                "ui.inv.wing.diet_close"
+            } else {
+                "ui.inv.wing.diet"
+            });
+            let opts = ButtonOptions {
+                variant: if self.diet_open {
+                    ButtonVariant::Primary
+                } else {
+                    ButtonVariant::Secondary
+                },
+                state: ButtonState {
+                    hover,
+                    active: self.diet_open,
+                    ..ButtonState::default()
+                },
+                breakpoint: Breakpoint::from_size(self.size.0, self.size.1),
+                ..ButtonOptions::default()
+            };
+            draw_button(out, btn, &label, &opts);
         }
         draw_pointer(out, reg, &view, player.cursor, &stack_at, self.size);
         if player.cursor.0.is_none() {

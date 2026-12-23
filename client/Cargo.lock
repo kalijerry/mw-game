@@ -1732,6 +1732,7 @@ dependencies = [
  "mw-net-glue",
  "mw-play",
  "mw-player",
+ "mw-playtest",
  "mw-scene",
  "mw-stream",
  "mw-telemetry",
@@ -2026,6 +2027,7 @@ dependencies = [
  "mw-network",
  "mw-play",
  "mw-player",
+ "mw-playtest",
  "mw-program",
  "mw-radiance",
  "mw-rehearsal",
@@ -3239,6 +3241,15 @@ dependencies = [
  "mw-items",
  "mw-save",
  "mw-session",
+]
+
+[[package]]
+name = "mw-playtest"
+version = "0.2.0"
+dependencies = [
+ "mw-coord",
+ "serde",
+ "serde_json",
 ]
 
 [[package]]

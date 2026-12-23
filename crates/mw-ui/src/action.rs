@@ -41,6 +41,8 @@ pub enum UiAction {
     },
     /// 砂床窗口里做了一件事，窗口保持打开。
     Casting(crate::casting_screen::CastingCmd),
+    /// 铭刻附魔三页签界面发出的交互或事务请求，窗口保持打开。
+    Enchant(crate::enchant_screen::EnchantCmd),
     /// 站点页按下了第几个按钮，页面保持打开。
     SitePress(usize),
     /// 机器窗口里点了“补盖厂房”按钮。
