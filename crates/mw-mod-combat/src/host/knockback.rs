@@ -94,8 +94,6 @@ impl CombatHost {
             .map_or(0, |e| self.sys.mob_table().knockback_resistance(&e.kind))
     }
 
-    /// 玩家近战攻击敌怪：校验受击无敌帧、扣血并写入击退速度与硬直。
-    ///
     /// 一次近战挥击，没有伤害加成。
     pub fn melee_strike(
         &mut self,
@@ -113,6 +111,7 @@ impl CombatHost {
         self.melee_strike_boosted(now_ms, id, pose, held, attacker_pos_mm, swing)
     }
 
+    /// 玩家近战攻击敌怪：校验受击无敌帧、扣血并写入击退。
     /// 返回 `(打击结果, 击退后位姿)`；无敌中返回 `(Strike::Immune, None)`，不扣血不击退。
     pub fn melee_strike_boosted(
         &mut self,
@@ -120,7 +119,7 @@ impl CombatHost {
         id: u64,
         pose: &ActorPose,
         held: Option<&str>,
-        attacker_pos_mm: [i32; 3],
+        attacker_pos_mm: [Coord; 3],
         swing: Swing,
     ) -> (Strike, Option<ActorPose>) {
         let Swing {
