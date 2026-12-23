@@ -78,9 +78,8 @@ pub(crate) struct Sleepers {
     ready: Vec<usize>,
     // 其余线各自在一个到期桶里，换线时整个索引失效。
     due: BTreeMap<u64, Vec<usize>>,
-    // 托管模式下确认空着且等待补货计数变化的线，按源地址索引。
-    resting_by_src: BTreeMap<usize, Vec<usize>>,
-    resting_count: usize,
+    // 托管模式下确认空着且等待补货计数变化的线。
+    resting: Vec<usize>,
     scratch: Vec<usize>,
     now: u64,
     // 与线一一对应。
@@ -98,8 +97,7 @@ impl Sleepers {
         self.ready.clear();
         self.ready.extend(0..count);
         self.due.clear();
-        self.resting_by_src.clear();
-        self.resting_count = 0;
+        self.resting.clear();
         self.now = 0;
         self.idle.clear();
         self.idle.resize_with(count, Idle::default);
@@ -153,7 +151,7 @@ impl Sleepers {
             idle.note(link, before);
             true
         };
-        if now == self.now && self.due.is_empty() && (!managed || self.resting_count == 0) {
+        if now == self.now && self.due.is_empty() && (!managed || self.resting.is_empty()) {
             for (link, idle) in lines.iter_mut().zip(&mut self.idle) {
                 visit(link, idle, &mut skip_count);
             }
