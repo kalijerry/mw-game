@@ -18,6 +18,7 @@ mod board;
 mod body;
 mod book;
 mod gait;
+mod rider;
 mod roll;
 mod stage;
 

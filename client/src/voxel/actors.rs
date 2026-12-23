@@ -214,17 +214,21 @@ mod tests {
         assert!((clamped_high.pos[0] - 2.0).abs() < 1e-5);
     }
 
-    #[test]
-    fn raycast_selects_closest_hit_and_respects_bounds() {
-        let near = ActorRenderInstance {
-            id: 1,
+    fn at_three(id: u64) -> ActorRenderInstance {
+        ActorRenderInstance {
+            id,
             kind_name: "base:wanderer".into(),
             pos: [3.0, 0.0, 0.0],
             yaw: 0.0,
             tilt: [0.0; 2],
             half_width: 0.5,
             height: 1.5,
-        };
+        }
+    }
+
+    #[test]
+    fn raycast_selects_closest_hit_and_respects_bounds() {
+        let near = at_three(1);
         let far = ActorRenderInstance {
             id: 2,
             pos: [6.0, 0.0, 0.0],
@@ -235,53 +239,11 @@ mod tests {
         assert!((hit.distance - 2.5).abs() < 1e-5);
         assert!((hit.point[0] - 2.5).abs() < 1e-5);
 
-        assert!(raycast_actors(
-            [0.0, 1.0, 0.0],
-            [1.0, 0.0, 0.0],
-            2.0,
-            &[ActorRenderInstance {
-                id: 3,
-                kind_name: "base:wanderer".into(),
-                pos: [3.0, 0.0, 0.0],
-                yaw: 0.0,
-                tilt: [0.0; 2],
-                half_width: 0.5,
-                height: 1.5,
-            }]
-        )
-        .is_none());
-        assert!(raycast_actors(
-            [0.0, 1.0, 0.0],
-            [-1.0, 0.0, 0.0],
-            10.0,
-            &[ActorRenderInstance {
-                id: 4,
-                kind_name: "base:wanderer".into(),
-                pos: [3.0, 0.0, 0.0],
-                yaw: 0.0,
-                tilt: [0.0; 2],
-                half_width: 0.5,
-                height: 1.5,
-            }]
-        )
-        .is_none());
+        assert!(raycast_actors([0.0, 1.0, 0.0], [1.0, 0.0, 0.0], 2.0, &[at_three(3)]).is_none());
+        assert!(raycast_actors([0.0, 1.0, 0.0], [-1.0, 0.0, 0.0], 10.0, &[at_three(4)]).is_none());
         assert!(raycast_actors([0.0, 1.0, 0.0], [0.0, 0.0, 0.0], 10.0, &[]).is_none());
         // Origin inside AABB returns distance 0.
-        let inside = raycast_actors(
-            [3.0, 0.5, 0.0],
-            [1.0, 0.0, 0.0],
-            5.0,
-            &[ActorRenderInstance {
-                id: 5,
-                kind_name: "base:wanderer".into(),
-                pos: [3.0, 0.0, 0.0],
-                yaw: 0.0,
-                tilt: [0.0; 2],
-                half_width: 0.5,
-                height: 1.5,
-            }],
-        )
-        .unwrap();
+        let inside = raycast_actors([3.0, 0.5, 0.0], [1.0, 0.0, 0.0], 5.0, &[at_three(5)]).unwrap();
         assert_eq!(inside.id, 5);
         assert!((inside.distance - 0.0).abs() < 1e-5);
     }
@@ -298,7 +260,8 @@ mod tests {
             half_width: 0.3,
             height: 1.8,
         };
-        let down = |z| raycast_actors([0.0, 9.0, z], [0.0, -1.0, 0.0], 9.0, &[lying.clone()]);
+        let lying = [lying];
+        let down = |z| raycast_actors([0.0, 9.0, z], [0.0, -1.0, 0.0], 9.0, &lying);
         assert!(down(1.5).is_some());
         assert!(down(-1.5).is_none());
     }

@@ -3015,7 +3015,6 @@ dependencies = [
  "mw-physics",
  "mw-player",
  "mw-ring",
- "mw-runtime",
  "mw-space",
  "mw-space-store",
  "mw-space-walk",

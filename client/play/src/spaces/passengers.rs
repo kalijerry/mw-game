@@ -8,9 +8,9 @@ use crate::vehicles::motion::cart_at;
 use glam::{DQuat, DVec3, EulerRot};
 use mw_fleet::RiderView;
 use mw_motion::{Pose, Time};
-use mw_passengers::{deck_view, steps_between, Deck, Stage, Walker, WorldView, REST_MS};
+use mw_passengers::{deck_view, steps_between, Deck, Place, Stage, Walker, WorldView, REST_MS};
 use mw_runtime::local::Interval;
-use mw_runtime::ActorRecord;
+use mw_runtime::{ActorPose, ActorRecord};
 use mw_scene::voxel::actors::ActorRenderInstance;
 use mw_space::{Grid, Placed};
 use mw_space_store::{Space, SpaceKey};
@@ -172,14 +172,22 @@ impl VoxelGame {
         let moved = crew.step(&stage, &walkers);
         let actors = &mut self.dim.actors;
         for m in &moved {
-            let mut pose = m.place.pose();
+            let (pos_mm, vel_mm_s) = m.place.mm();
+            let mut pose = ActorPose {
+                pos_mm,
+                vel_mm_s,
+                yaw_mdeg: m.place.yaw_mdeg,
+            };
             if m.released {
                 (pose.vel_mm_s[0], pose.vel_mm_s[2]) = (0, 0);
                 // 不会自己走的（载具、敌怪）下一步听谁的由各自的宿主定。
                 if walkers.iter().any(|w| w.id == m.id && w.speed_mm_s > 0) {
                     actors.set_actor_next_turn_ms(m.id, time.to + REST_MS);
                 }
-            } else if actors.record(m.id).is_some_and(|r| r.next_turn_ms != u64::MAX) {
+            } else if actors
+                .record(m.id)
+                .is_some_and(|r| r.next_turn_ms != u64::MAX)
+            {
                 actors.set_actor_next_turn_ms(m.id, u64::MAX);
             }
             actors.set_actor_pose(m.id, pose);
@@ -205,11 +213,12 @@ impl VoxelGame {
             let spec = actors.spec(r.kind)?;
             let kind = actors.kind_name(r.kind)?;
             let at = DVec3::from(r.pose.pos_mm.map(|v| f64::from(v) / 1_000.0));
-            if kind == CART_KIND && cart_at(self, at, 0.0).is_some()
-            {
+            if kind == CART_KIND && cart_at(self, at, 0.0).is_some() {
                 return None;
             }
-            Walker::of(r, kind, &spec)
+            let (p, size) = (&r.pose, [spec.half_width_mm, spec.height_mm]);
+            let place = Place::from_mm(p.pos_mm, p.vel_mm_s, p.yaw_mdeg);
+            Walker::of(r.id, kind, size, spec.speed_mm_s, place)
         })
         .collect()
     }
@@ -217,6 +226,16 @@ impl VoxelGame {
     /// 这只由会动的甲板带着走。
     pub(crate) fn on_deck(&self, id: u64) -> bool {
         self.dim.actors.crew.holds(id) || self.dim.spaces.riders.0.contains_key(&id)
+    }
+
+    /// 在会动的甲板上就不能骑，告诉玩家为什么。
+    pub(crate) fn refuse_on_deck(&mut self, id: u64) -> bool {
+        let held = self.on_deck(id);
+        if held {
+            let why = crate::i18n::tr("play.vehicle.on_deck");
+            self.life.pending_notices.push(why);
+        }
+        held
     }
 
     /// 甲板上的生物按画面里的车身重新摆，跟着一起歪。

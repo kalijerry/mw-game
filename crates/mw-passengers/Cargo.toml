@@ -13,7 +13,6 @@ mw-motion.workspace = true
 mw-physics.workspace = true
 mw-player.workspace = true
 mw-ring.workspace = true
-mw-runtime.workspace = true
 mw-space.workspace = true
 mw-space-store.workspace = true
 mw-space-walk.workspace = true

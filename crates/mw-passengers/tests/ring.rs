@@ -87,11 +87,11 @@ impl Station {
     }
 
     fn standing(&self, zone: Zone) -> Walker {
-        let m = self.placed().leave(Mover {
+        let spot = self.placed().leave(Mover {
             at: [10.5, 0.01, self.middle_of(zone)],
             velocity: [0.0; 3],
         });
-        scene::walker(1, m.at, m.velocity)
+        scene::walker(1, spot.at, spot.velocity)
     }
 
     fn step(&mut self, who: &mut Walker) {

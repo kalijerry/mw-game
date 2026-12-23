@@ -9,8 +9,9 @@ use crate::authority::terrain::{TerrainSnapshot, TERRAIN_ID};
 use anyhow::{Context, Result};
 use mw_fleet::RiderView;
 use mw_mod_actors::{ActorsRead, Op as ActorOp};
-use mw_passengers::{deck_view, steps_between, Deck, Stage, Walker, WorldView, REST_MS};
+use mw_passengers::{deck_view, steps_between, Deck, Place, Stage, Walker, WorldView, REST_MS};
 use mw_physics::DEFAULT_BASE_GRAVITY;
+use mw_runtime::ActorPose;
 use mw_space::Grid;
 use mw_space_store::SpaceKey;
 use mw_transport::CART_KIND;
@@ -113,7 +114,12 @@ impl Wildlife {
         });
         active
             .filter_map(|r| {
-                let who = Walker::of(r, names.name(r.kind)?, specs.get(&r.kind)?)?;
+                let who = {
+                    let (p, spec) = (&r.pose, specs.get(&r.kind)?);
+                    let place = Place::from_mm(p.pos_mm, p.vel_mm_s, p.yaw_mdeg);
+                    let size = [spec.half_width_mm, spec.height_mm];
+                    Walker::of(r.id, names.name(r.kind)?, size, spec.speed_mm_s, place)?
+                };
                 let near = || decks.iter().any(|d| d.covers(who.place.at));
                 let on_rails = || {
                     let [x, y, z] = r.pose.pos_mm.map(|v| v.div_euclid(1_000));
@@ -126,7 +132,12 @@ impl Wildlife {
 
     fn carry(&mut self, stage: &Stage<'_>, walkers: &[Walker]) {
         for m in self.passengers.step(stage, walkers) {
-            let (id, mut pose) = (m.id, m.place.pose());
+            let (id, (pos_mm, vel_mm_s)) = (m.id, m.place.mm());
+            let mut pose = ActorPose {
+                pos_mm,
+                vel_mm_s,
+                yaw_mdeg: m.place.yaw_mdeg,
+            };
             let turn = if m.released {
                 (pose.vel_mm_s[0], pose.vel_mm_s[2]) = (0, 0);
                 let own = walkers.iter().any(|w| w.id == id && w.speed_mm_s > 0);
