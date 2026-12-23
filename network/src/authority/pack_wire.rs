@@ -35,6 +35,12 @@ impl Tables {
         let (items, recipes) = catalog(plan, None, order)?;
         Ok(Self { items, recipes })
     }
+
+    /// 编号与 `given` 一致的完整一套：`given` 里的物品保留原编号，其余接在后面。
+    pub(super) fn matching(plan: &PackPlan, given: &ItemRegistry) -> Result<Self> {
+        let keys: Vec<String> = given.ids().map(|id| given.get(id).key.clone()).collect();
+        Self::build(plan, &keys)
+    }
 }
 
 fn fill(plan: &PackPlan, catalog: &mut Catalog) -> Result<()> {
@@ -212,4 +218,32 @@ pub(super) fn add_drops_with_field(
             .with_space_resolver(resolver)
             .with_sim_gate(sim_gate),
     );
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn tables_beside_a_given_list_keep_its_ids() {
+        let ordered = mw_packs::builtin().manifests().into_iter().collect();
+        let plan = PackPlan { ordered };
+        // 和装配计划自己的顺序不同、只有一部分物品的表。
+        let sandbox = |order: &[String]| {
+            let mut some = Catalog::default();
+            mw_sandbox::append_items(&mut some).unwrap();
+            some.build_ordered(order).unwrap().0
+        };
+        let items = sandbox(&[]);
+        let keys = items.ids().map(|id| items.get(id).key.clone());
+        let mut order: Vec<String> = keys.collect();
+        order.reverse();
+        let given = sandbox(&order);
+
+        let tables = Tables::matching(&plan, &given).unwrap();
+        for id in given.ids() {
+            assert_eq!(tables.items.get(id).key, given.get(id).key);
+        }
+        assert!(tables.items.ids().count() > given.ids().count());
+    }
 }

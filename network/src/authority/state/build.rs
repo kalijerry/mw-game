@@ -3,6 +3,7 @@
 use super::{build_post, dim_build, AuthorityState, Built};
 use crate::authority::{
     chat_hub::ChatHub,
+    pack_wire::Tables,
     packs::Resolved,
     pool::prepare_world,
     publish::{build_items_with_catalog, build_publications},
@@ -110,13 +111,13 @@ pub(in crate::authority) fn build_state(
     let order = order.map_err(|e| anyhow!("item order {e:?}"))?;
     let (item_reg, recipes) =
         crate::authority::pack_wire::catalog(&packs.plan, cfg.items.clone(), &order)?;
-    // 外面给了物品表时配方是空的，工厂仍要完整的一套。
+    // 外面给了物品表时配方是空的，工厂仍要完整的一套，编号跟着给的表。
     let tables = match &cfg.items {
-        None => crate::authority::pack_wire::Tables {
+        Some(given) if packs.plan.contains("machine") => Tables::matching(&packs.plan, given)?,
+        _ => Tables {
             items: Arc::clone(&item_reg),
             recipes: Arc::clone(&recipes),
         },
-        Some(_) => crate::authority::pack_wire::Tables::build(&packs.plan, &order)?,
     };
     // 容器域损坏则拒绝开服；旧存档没有该域则为空。
     let chests =
