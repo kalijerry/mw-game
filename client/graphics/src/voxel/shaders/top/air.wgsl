@@ -146,7 +146,7 @@ const NEAR_MIST = vec2(0.23, 14.);
 // 太阳低的阴天，雾另外亮这么多。
 const LOW_MIST = 0.4;
 // 云洞下的山谷里，雾比天边的乌云亮这么多。
-const VALLEY_MIST = 0.3;
+const VALLEY_MIST = 0.9;
 // 天边烧红时低空的霾另乘的颜色：日光斜穿厚厚的尘，只剩红光，也比上面的云暗。
 const RUDDY_HAZE = vec3(0.76, 0.44, 0.27);
 

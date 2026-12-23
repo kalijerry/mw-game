@@ -49,6 +49,8 @@ const REED_LOW = 2.2;
 const DAWN_TIPS = 0.5;
 // 晨霭里直射光另乘的金色。
 const DAWN_GOLD = vec3(1.55, 1.36, 0.98);
+// 金色的傍晚，直接晒着的墙是沉沉的橙红，不和天边抢亮。
+const DUSK_BEAM = vec3(0.30, 0.225, 0.20);
 // 云洞照亮草坡时，草地把这几成日光反到旁边竖着的面上，带着泥和草的暖色。
 const SLOPE_BOUNCE = vec3(0.105, 0.095, 0.060);
 // 看面前这么多格处晒不晒得到太阳，要躲开这个面自己的影子。
@@ -177,7 +179,7 @@ fn slope_bounce(p: vec3<f32>, face: vec3<f32>, sky: f32) -> vec3<f32> {
     // 天光传不到的地方太阳也照不到，阴影图之外靠它挡住漏光。
     let sun = day.main_light.rgb * smoothstep(0.35, 0.95, lit.x) * mix(1., ao, select(0.25, 0.5, lit.w > 0.)) * shape.a;
     if sun.r + sun.b > 1e-5 && (dot(face, g.sun.xyz) > 0. || lit.w > 0.) {
-        let beam = sun * sunlit(shadow_place(world, face), world) * beyond_shadows(to) * ground_shade(world) * sun_tint(world) * mix(vec3(1.), DAWN_GOLD, dawn);
+        let beam = sun * sunlit(shadow_place(world, face), world) * beyond_shadows(to) * ground_shade(world) * sun_tint(world) * mix(vec3(1.), DAWN_GOLD, dawn) * mix(vec3(1.), DUSK_BEAM, golden());
         // 湿的侧面从水里往上看，斜斜映着太阳，白成一条，把灯窗的颜色都盖住了；倒影里除了金属都只留散开的光。
         // 再粗就会带上布料那样的绒毛光。
         var plain = skin;
