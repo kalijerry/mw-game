@@ -3,9 +3,9 @@
 use super::*;
 use mw_world::AIR;
 
-const CORE: [Coord; 3] = [21, 1, 8];
-const LINE: [Coord; 3] = [21, 1, 9]; // 终端经这段线缆接控制核。
-const PANEL: [Coord; 3] = [21, 1, 10];
+const CORE: [i32; 3] = [21, 1, 8];
+const LINE: [i32; 3] = [21, 1, 9]; // 终端经这段线缆接控制核。
+const PANEL: [i32; 3] = [21, 1, 10];
 
 struct Room {
     host: FactoryHost,
