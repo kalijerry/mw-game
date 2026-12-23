@@ -139,6 +139,9 @@ fn stage_all(st: &mut AuthorityState, dir: &Path) -> Result<(Batch, Marks)> {
     if let Some(log) = &st.handoff {
         store.write_state(super::handoff::JOURNAL_DOMAIN, &log.state_bytes())?;
     }
+    if let Some(maker) = &st.maker {
+        maker.stage(&mut store)?;
+    }
     let dims = stage_extra_dims(st, &mut store, &reg)?;
     let srv = Some(&st.srv_sessions);
     let main = stage_world(&st.world, &st.sessions, srv, &st.dirty_chunks, &mut store)?;
