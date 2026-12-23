@@ -48,11 +48,11 @@ fn lit_at(uv: vec2<f32>) -> vec3<f32> {
     return c * (received(world, n, lit, shape.z) + shining(lit.z));
 }
 
-// 从 `from_here` 沿 `dir` 找画面里挡在路上的东西。a 是找到的把握，靠近画面边缘时变小。
+// 从 `from_here` 沿 `dir` 找画面里挡在路上的东西，最远找 `limit` 格：再过去已经被会动的模型挡住了。a 是找到的把握，靠近画面边缘时变小。
 // 远处一步跨好几格，会从树冠这类零碎的东西里漏过去，漏掉的像素映出亮天空，成了一片碎点。
 // 所以从背后不远处擦过时先记下它，后面没有更准的就用它。近处步子细，漏不过去，不放宽，
 // 不然栏杆、电线旁边会拖出一条假影子。
-fn seek(from_here: vec3<f32>, dir: vec3<f32>) -> vec4<f32> {
+fn seek(from_here: vec3<f32>, dir: vec3<f32>, limit: f32) -> vec4<f32> {
     var low = 0.;
     var high = 0.;
     var in_front = true; // 上一步还在东西前面
@@ -60,7 +60,7 @@ fn seek(from_here: vec3<f32>, dir: vec3<f32>) -> vec4<f32> {
     for (var k = 0; k < SEEK_STEPS; k++) {
         // 越远步子越大。
         let part = (f32(k) + 0.7) / f32(SEEK_STEPS);
-        high = 0.06 + SEEK_FAR * part * part;
+        high = min(0.06 + SEEK_FAR * part * part, limit);
         let s = on_screen(from_here + dir * high);
         if s.z < lens.planes.x || any(s.xy <= vec2(0.)) || any(s.xy >= vec2(1.)) { break; }
         let behind = s.z > depth_at(s.xy);
@@ -78,10 +78,17 @@ fn seek(from_here: vec3<f32>, dir: vec3<f32>) -> vec4<f32> {
             let thick = 0.12 + (far - near) * 2. + hit.z * 0.006;
             let edge = min(min(hit.x, 1. - hit.x), min(hit.y, 1. - hit.y));
             let sure = smoothstep(0., 0.08, edge) * (1. - smoothstep(0.7, 1., far / SEEK_FAR));
-            if past < thick { return vec4(lit_at(hit.xy), sure); }
             let close = sure * (1. - smoothstep(0., max(high - low - 0.6, 0.) * GRAZE + 1e-4, past - thick));
-            if close > grazed.z { grazed = vec3(hit.xy, close); }
+            if past < thick || close > grazed.z {
+                // 画面里会动的模型不算：该不该映出它、映哪一面，由 mover_ahead 说了算。
+                let shown = from_eye(hit.xy, textureLoad(depth_map, vec2<i32>(hit.xy * vec2<f32>(textureDimensions(depth_map))), 0));
+                if !any_movers() || !on_mover(shown) {
+                    if past < thick { return vec4(lit_at(hit.xy), sure); }
+                    grazed = vec3(hit.xy, close);
+                }
+            }
         }
+        if high >= limit { break; }
         in_front = !behind;
         low = high;
     }
@@ -115,7 +122,8 @@ fn trace_lobe(s: Skin, face: vec3<f32>, to: vec3<f32>, v: vec3<f32>, flat_side: 
         var ray = reflect(-v, scattered(s.n, alpha, pixel, k));
         let sunk = 0.03 - dot(ray, face);
         if sunk > 0. && flat_side { ray = normalize(ray + face * sunk); }
-        let one = trace_grid(start, ray, wide);
+        let seen = mover_ahead(start, ray, wide, tracing.reach);
+        let one = trace_grid(start, ray, wide, seen);
         sum.light += one.light / rays;
         sum.found += one.found / rays;
         sum.open += one.open / rays;
@@ -138,8 +146,16 @@ fn mirrored(s: Skin, face: vec3<f32>, to: vec3<f32>, v: vec3<f32>, lit: vec4<f32
     var seen = mix(around * 0.5, far, lit.x * lit.x * ao);
     let sure = 1. - smoothstep(SEEK_ROUGH * 0.6, SEEK_ROUGH, s.rough);
     var hit = vec4(0.);
-    if sure > 0. { hit = seek(to + s.n * (0.01 + length(to) * 0.003), r); }
-    // 画面里没有把握的部分在体素网格里找。画水中倒影时用的是另一台相机，省掉。
+    if sure > 0. {
+        let start = to + s.n * (0.01 + length(to) * 0.003);
+        var limit = SEEK_FAR * 2.;
+        if tracing.steps > 0. && lens.planes.z == 0. {
+            let body = mover_ahead(start, r, 0.002, SEEK_FAR).body;
+            if body.t >= 0. { limit = body.t; }
+        }
+        hit = seek(start, r, limit);
+    }
+    // 画面里没有把握的部分在体素网格和会动的模型里找。画水中倒影时用的是另一台相机，省掉。
     var trust = 1. - smoothstep(tracing.rough * 0.6, tracing.rough, s.rough);
     // 叶片反光极弱，找到了也多半看不出来，不找；湿了或斜着看时反光变强，照样找。砖墙这类实心的面
     // 不省：不找时只能按露天多少来估，暗屋里会偏亮。
