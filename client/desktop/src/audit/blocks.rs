@@ -17,6 +17,61 @@ impl Audit {
         )
     }
 
+    /// 放下 `id` 的格子。整台大机器会朝玩家这边铺开时往远处挪：真实放置不许压住玩家。
+    fn place_clear(&mut self, id: BlockId) -> Result<BlockPos, String> {
+        let at = self.front_cell();
+        crate::audit::put(&mut self.game, at, id)?;
+        let back = self.outline(at).0.x.min(0.).round() as Coord;
+        if back == 0 {
+            return Ok(at);
+        }
+        crate::audit::put(&mut self.game, at, AIR)?;
+        let far = BlockPos::new(at.x - back, at.y, at.z);
+        crate::audit::put(&mut self.game, far, id)?;
+        Ok(far)
+    }
+
+    /// 整台占的范围，相对 `at`：小件是线框的那几个盒子，大机器是整台的外框。
+    fn outline(&self, at: BlockPos) -> (Vec3, Vec3) {
+        let shape = self.game.outline_groups([at.x, at.y, at.z]);
+        shape
+            .iter()
+            .flatten()
+            .map(|&(lo, hi)| (Vec3::from(lo), Vec3::from(hi)))
+            .reduce(|a, b| (a.0.min(b.0), a.1.max(b.1)))
+            .unwrap_or((Vec3::ZERO, Vec3::ONE))
+    }
+
+    /// 该瞄哪一点：先瞄放下的那一格；整台大机器那一格可能是空的，就在朝玩家的一面上找打得中的点。
+    fn aim_point(&self, at: BlockPos) -> Vec3 {
+        let (min, max) = self.outline(at);
+        let corner = Vec3::new(at.x as f32, at.y as f32, at.z as f32);
+        let shape = self.game.outline_groups([at.x, at.y, at.z]);
+        let (lo, hi) = shape
+            .first()
+            .and_then(|g| g.first())
+            .map_or(([0.; 3], [1.; 3]), |&shape| shape);
+        // 瞄实际形状的中心：充电垫这类矮方块，瞄格子中心会从上面越过去。
+        let unit = |v: [f32; 3]| Vec3::from(v).clamp(Vec3::ZERO, Vec3::ONE);
+        let mid = (unit(lo) + unit(hi)) * 0.5;
+        if min.cmpge(Vec3::ZERO).all() && max.cmple(Vec3::ONE).all() {
+            return corner + mid;
+        }
+        let eye = self.game.player().body.pos.as_vec3() + Vec3::Y * 1.62;
+        let face = (0..8).flat_map(|y| (-6..=6).map(move |z| (y as f32 * 0.4, z as f32 * 0.3)));
+        std::iter::once(corner + mid)
+            .chain(face.map(|(y, z)| corner + Vec3::new(min.x + 0.5, y + 0.2, z + 0.5)))
+            .find(|&p| {
+                let hit = self.game.pick_far(eye, (p - eye).normalize_or_zero(), 5.);
+                hit.is_some_and(|h| {
+                    let cell = BlockPos::new(h[0], h[1], h[2]);
+                    // 地面以上、这个平地世界里挡着的实心格只会是这台机器的部件。
+                    cell == at || (h[1] >= at.y && self.game.block(cell) != Some(AIR))
+                })
+            })
+            .unwrap_or(corner + mid)
+    }
+
     fn window_open(&self) -> bool {
         !matches!(self.vui.ui.ui.screen, Screen::Hud)
     }
@@ -28,19 +83,9 @@ impl Audit {
 
     /// 放下 `id`，空手右键，返回窗口是否打开。
     pub fn right_click_block(&mut self, id: BlockId, name: &str) -> Result<bool, String> {
-        let at = self.front_cell();
-        crate::audit::put(&mut self.game, at, id)?;
+        let at = self.place_clear(id)?;
         self.idle(6);
-        // 瞄实际形状的中心：充电垫这类矮方块，瞄格子中心会从上面越过去。
-        // 占好几格的机器给的是整台的外框，只取放下的这一格，否则会瞄到够不着的地方。
-        let shape = self.game.outline_groups([at.x, at.y, at.z]);
-        let (min, max) = shape
-            .first()
-            .and_then(|g| g.first())
-            .map_or(([0.; 3], [1.; 3]), |&shape| shape);
-        let (min, max) = (Vec3::from(min), Vec3::from(max));
-        let mid = (min.clamp(Vec3::ZERO, Vec3::ONE) + max.clamp(Vec3::ZERO, Vec3::ONE)) * 0.5;
-        self.aim(Vec3::new(at.x as f32, at.y as f32, at.z as f32) + mid);
+        self.aim(self.aim_point(at));
         self.frame(&FrameInput::default());
         self.frame(&FrameInput {
             use_pressed: true,

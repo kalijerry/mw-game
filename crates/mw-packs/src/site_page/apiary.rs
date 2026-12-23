@@ -66,6 +66,13 @@ fn page(v: &HusbandrySnapshot) -> SitePage {
         ("hive_offspring".into(), text(offspring)),
         ("hive_free".into(), text(v.free)),
         ("hive_outputs".into(), list(outputs)),
+        // 突变条件看这三样，页面直接给读数。
+        (
+            "hive_climate".into(),
+            text(format!("{} / {}", v.climate.0, v.climate.1)),
+        ),
+        ("hive_near".into(), list(v.near.clone())),
+        ("hive_ethanol".into(), text(v.tank_ethanol_micro / 1000)),
     ];
     let mut actions = Vec::new();
     if v.industrial {

@@ -1,11 +1,13 @@
 import contextlib
 import io
 from pathlib import Path
+import subprocess
 import tempfile
 import unittest
 from unittest.mock import patch
 
 import check_names as names
+from project_files import changed
 
 
 class NamingTests(unittest.TestCase):
@@ -214,6 +216,25 @@ class AttributionTests(unittest.TestCase):
             (root / "README.md").write_text(f, encoding="utf-8")
             with patch.object(names, "ROOT", root), contextlib.redirect_stderr(io.StringIO()):
                 self.assertEqual(names.project(self.rules), 1)
+
+    def test_default_scope_is_only_changed_files(self):
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+
+            def git(*args):
+                subprocess.run(["git", "-c", "user.name=t", "-c", "user.email=t@localhost", *args],
+                               cwd=root, capture_output=True, check=True)
+
+            git("init", "-q")
+            (root / "old.md").write_text("一", encoding="utf-8")
+            (root / "gone.md").write_text("二", encoding="utf-8")
+            git("add", "-A")
+            git("commit", "-qm", "base")
+            (root / "gone.md").unlink()
+            (root / "new.md").write_text("三", encoding="utf-8")
+            self.assertEqual(changed(root, "HEAD"), [root / "new.md"])
+            self.assertIsNone(changed(root, "HEAD", ("new.md",)))
+            self.assertIsNone(changed(root, "missing"))
 
 
 if __name__ == "__main__":

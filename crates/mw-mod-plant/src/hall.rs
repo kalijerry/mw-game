@@ -4,7 +4,7 @@ use std::collections::{BTreeMap, BTreeSet};
 
 use mw_enclosure::{Formed, RoomId};
 use mw_plant_hall::{chips_per_batch, Air, Assessment, Capability};
-use mw_plant_line::{Conditions, Line, Port, Res, Stock, TICK_MS};
+use mw_plant_line::{inputs, Conditions, Line, Port, Res, Stock, TICK_MS};
 use mw_world::{BlockId, BlockPos, Coord};
 
 use crate::aisle::Aisles;
@@ -150,6 +150,10 @@ impl Hall {
 
     pub(crate) fn sync_devices(&mut self, catalog: &Catalog, devices: BTreeMap<BlockPos, usize>) {
         let key = |p: BlockPos| [p.x, p.y, p.z];
+        let idle = self.rigs.idle();
+        let idle = idle.iter().filter_map(|&i| catalog.devices.get(i));
+        self.line
+            .hold(idle.flat_map(|d| inputs(&d.recipe)).map(|i| i.0).collect());
         for (&pos, index) in &self.devices {
             if devices.get(&pos) != Some(index) {
                 self.line.remove_device(key(pos));

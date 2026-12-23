@@ -82,6 +82,7 @@ mod save;
 mod seaport;
 mod ship_mark;
 mod site_beam;
+mod site_climate;
 mod site_family;
 mod site_fluid;
 mod site_generation;

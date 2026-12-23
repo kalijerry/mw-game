@@ -3,11 +3,34 @@
 #![allow(dead_code)]
 
 use crate::hall_kit::Hall;
-use mw_factory_host::HALL_PRINTS;
+use mw_factory_host::{HallPrint, HALL_PRINTS};
 use mw_machine::Machine;
 use mw_world::{coord, BlockAccess, BlockPos, Chunk, ChunkPos, AIR};
 
-const TERMINAL: BlockPos = BlockPos::new(0, 80, 0);
+pub const TERMINAL: BlockPos = BlockPos::new(0, 80, 0);
+
+/// 图纸上名字以 `kind` 开头的格子在世界里的位置，按图纸顺序。
+pub fn cells(id: &str, kind: &str) -> Vec<BlockPos> {
+    let print = HALL_PRINTS.iter().find(|p| p.id == id).unwrap();
+    let layout = print.layout().into_iter();
+    let found = layout.filter(|(_, name)| name.starts_with(kind));
+    found.map(|(cell, _)| world_of(print, cell)).collect()
+}
+
+fn world_of(print: &HallPrint, cell: [i32; 3]) -> BlockPos {
+    TERMINAL.offset([0, 1, 2].map(|i| cell[i] - print.terminal[i]))
+}
+
+/// 外墙上的一格朝哪边是厂外。
+fn outward(print: &HallPrint, [x, _, z]: [i32; 3]) -> [i32; 3] {
+    // 脚本画的图纸四周多留一格，外墙从 1 起。
+    match (x, z) {
+        (0, _) => [-1, 0, 0],
+        (x, _) if x == print.last[0] => [1, 0, 0],
+        (_, 0 | 1) => [0, 0, -1],
+        _ => [0, 0, 1],
+    }
+}
 
 /// 照图纸搭好，每个能量口往墙外接一格线和一台电源；返回厂房和各进料口、出料口。
 pub fn raise(id: &str) -> (Hall, Vec<BlockPos>, Vec<BlockPos>) {
@@ -30,14 +53,15 @@ pub fn raise(id: &str) -> (Hall, Vec<BlockPos>, Vec<BlockPos>) {
     }
     let (mut ins, mut outs) = (Vec::new(), Vec::new());
     for (cell, name) in print.layout() {
-        let at = TERMINAL.offset([0, 1, 2].map(|i| cell[i] - print.terminal[i]));
+        let at = world_of(print, cell);
         match name {
             "port_item_in" => ins.push(at),
             "port_item_out" => outs.push(at),
-            "port_energy_t5" => {
-                let east = i32::from(cell[0] == print.last[0]);
-                hall.put(at.offset([east, 0, east - 1]), "cable_t5");
-                hall.put(at.offset([2 * east, 0, 2 * (east - 1)]), "creative_source");
+            _ if name.starts_with("port_energy_") => {
+                let out = outward(print, cell);
+                let cable = name.replace("port_energy", "cable");
+                hall.put(at.offset(out), &cable);
+                hall.put(at.offset(out.map(|v| 2 * v)), "creative_source");
             }
             _ => {}
         }
