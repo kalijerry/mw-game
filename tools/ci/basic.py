@@ -33,8 +33,9 @@ HOT = [arg for name in ("mw-world", "mw-worldgen")
 WIDE = {
     "root": ("mw-casting", "mw-claims", "mw-coord", "mw-enclosure", "mw-expedition", "mw-fluidfield", "mw-hamlet",
              "mw-logistics", "mw-machine", "mw-map", "mw-map-world", "mw-mod-actors", "mw-mod-automation",
-             "mw-mod-blast", "mw-mod-claims", "mw-mod-factory", "mw-mod-husbandry", "mw-mod-physics",
-             "mw-mod-terrain", "mw-oredist", "mw-pathfind", "mw-plant-parts",
+             "mw-mod-blast", "mw-mod-claims", "mw-mod-factory", "mw-mod-husbandry", "mw-mod-magic", "mw-mod-physics",
+             "mw-mod-player", "mw-mod-research", "mw-mod-terrain", "mw-mod-thermal", "mw-oredist", "mw-pathfind",
+             "mw-plant-parts",
              "mw-player", "mw-player-store", "mw-rack-site", "mw-ruins", "mw-runtime", "mw-sandbox", "mw-save",
              "mw-sculpt", "mw-sites", "mw-space-store", "mw-structure", "mw-survey", "mw-telemetry", "mw-transport",
              "mw-world", "mw-worldgen"),
