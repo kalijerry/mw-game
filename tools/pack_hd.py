@@ -12,9 +12,9 @@ SCALE = 8  # texels here for one pixel of the 32 px tile
 ALIKE = 26  # colors closer than this (sum over channels) count as one when corners are rounded
 # material: strength of the fine grain painted into the colors, which carry no light or shadow
 STYLE = {
-    "soil": 0.1, "stone": 0.08, "ore": 0.07, "brick": 0.06, "chiseled": 0.04, "wood": 0.08, "bark": 0.12,
-    "rings": 0.07, "grass": 0.14, "sward": 0.2, "leaf": 0.3, "glass": 0.02, "metal": 0.04, "cloth": 0.06,
-    "plain": 0.05,
+    "soil": 0.04, "stone": 0.03, "ore": 0.03, "brick": 0.03, "chiseled": 0.02, "wood": 0.04, "bark": 0.07,
+    "rings": 0.03, "grass": 0.08, "sward": 0.2, "leaf": 0.3, "glass": 0.02, "metal": 0.01, "cloth": 0.04,
+    "plain": 0.03,
 }
 
 
@@ -99,8 +99,12 @@ def grow(color, maps, material, seed=0):
     if cutout or material not in SHAPE:  # cards, leaves and glassy things keep the pixel tile's own relief with a little grain
         relief = np.clip(surface[..., 3] / 255 + (lift - lift.mean()) * 0.07, 0, 1)
     else:
-        relief = np.clip(height(base, material, SCALE, seed) + (lift - lift.mean()) * 0.05, 0, 1)
+        relief = np.clip(height(base, material, SCALE, seed) + (lift - lift.mean()) * 0.015, 0, 1)
+    if material == "metal":  # polished: it mirrors the sun and the sky
+        surface[..., 0] = np.maximum(surface[..., 0], 205)
     surface[..., 1:3] = np.repeat(np.repeat(maps[..., 1:3], SCALE, 0), SCALE, 1)  # metal and glow stay exact
+    if material == "metal":
+        surface[..., 1] = 0  # a full metal shows only what it mirrors, which turns the block dark
     surface[..., 3] = np.where(np.repeat(np.repeat(maps[..., 3], SCALE, 0), SCALE, 1) > 0, relief * 254 + 1, 0)
     return Image.fromarray(out, "RGBA"), Image.fromarray(surface.round().astype(np.uint8), "RGBA")
 
