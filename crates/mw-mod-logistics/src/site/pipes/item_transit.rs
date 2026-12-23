@@ -38,7 +38,7 @@ impl Pipes {
                 .set
                 .read()
                 .unwrap_or_else(|e| e.into_inner())
-                .items
+                .items()
                 .iter()
                 .map(|l| l.in_transit())
                 .sum::<u32>()

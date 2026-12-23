@@ -6,30 +6,30 @@ use mw_logistics::client::{ItemLink, Shared};
 use mw_logistics::links::LinkSet;
 use mw_logistics::pump::{Drive, Pump};
 use mw_logistics::store::{Chest, ItemStore};
-use mw_logistics::supply::SupplyWatch;
+use mw_logistics::supply::{Stock, SupplyWatch};
 use mw_logistics::{ItemId, Stack};
 use mw_power::PowerClient;
-use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::{Arc, RwLock};
 
 /// 只在有货放进来时报告补货的来源，并数它被取过几次。
 struct Source {
     chest: Chest,
-    supply: Arc<AtomicU64>,
+    supply: Stock,
     asked: u64,
 }
 
 impl ItemStore for Source {
     fn give(&mut self, stack: Stack) -> u32 {
-        self.supply.fetch_add(1, Ordering::AcqRel);
-        self.chest.give(stack)
+        let taken = self.chest.give(stack);
+        self.supply.note();
+        taken
     }
     fn take(&mut self, max: u32, filter: &dyn Fn(ItemId) -> bool) -> Option<Stack> {
         self.asked += 1;
         self.chest.take(max, filter)
     }
     fn supply_watch(&self) -> Option<SupplyWatch> {
-        Some(SupplyWatch::new(self.supply.clone()))
+        Some(self.supply.watch())
     }
 }
 
@@ -45,7 +45,7 @@ impl Side {
             .map(|_| {
                 Arc::new(RwLock::new(Source {
                     chest: Chest::new(2, 16),
-                    supply: Arc::default(),
+                    supply: Stock::default(),
                     asked: 0,
                 }))
             })

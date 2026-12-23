@@ -98,7 +98,7 @@ impl ItemStore for MachineFace {
     }
 
     fn supply_watch(&self) -> Option<SupplyWatch> {
-        Some(SupplyWatch::new(self.port.supply()))
+        Some(self.port.supply())
     }
 
     fn peek(&self, filter: &dyn Fn(ItemId) -> bool) -> Option<Stack> {

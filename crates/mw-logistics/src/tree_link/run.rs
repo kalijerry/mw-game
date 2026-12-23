@@ -12,6 +12,7 @@ impl TreeLink {
     fn step_to(&mut self, t: u64) {
         let mut before = self.in_transit();
         let mut held = self.held();
+        let stock = self.supply.count();
         for _ in 0..=self.segs.len() {
             // Downstream first: a line that has been idle must reach `t` before upstream cargo
             // arrives at `t`, or it would take that cargo as if it had been waiting since its old
@@ -19,6 +20,9 @@ impl TreeLink {
             for i in (0..self.segs.len()).rev() {
                 self.refresh_free();
                 self.step_line(i, t);
+            }
+            if self.settled(stock) {
+                break;
             }
             let (count, now_held) = (self.in_transit(), self.held());
             if count == before && now_held == held {
@@ -82,7 +86,9 @@ impl TreeLink {
             while let Some(t) = self.next_event().filter(|&t| t <= now) {
                 self.step_to(t);
             }
-            self.step_to(now.max(self.now_ms));
+            if !self.coast_to(now) {
+                self.step_to(now.max(self.now_ms));
+            }
         }
         self.still_until = self.still_point(before);
     }

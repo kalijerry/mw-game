@@ -25,10 +25,15 @@ impl Supply {
         self.watch.as_ref().map(SupplyWatch::count)
     }
 
-    /// Whether a run resting on an empty source has to look again. Forgets the watch
+    /// Whether a run resting on an empty source has to look again.
+    fn moved(&self) -> bool {
+        self.seen.is_some() && self.seen != self.count()
+    }
+
+    /// [`Self::moved`], ready for the next pull. Forgets the watch
     /// then: the source may have been replaced as a whole.
     pub(super) fn changed(&mut self) -> bool {
-        if self.seen.is_none() || self.seen == self.count() {
+        if !self.moved() {
             return false;
         }
         (self.watch, self.seen) = (None, None);
@@ -37,6 +42,24 @@ impl Supply {
 }
 
 impl TreeLink {
+    /// Whether another round at the same instant would find nothing to do: no packet
+    /// waits, and the root line is taken or its source, whose count was `stock` before
+    /// it was asked, got nothing new since.
+    pub(super) fn settled(&self, stock: Option<u64>) -> bool {
+        #[cfg(test)]
+        if self.in_full {
+            return false;
+        }
+        let Some(root) = self.segs.iter().position(|s| s.from == Start::Root) else {
+            return false;
+        };
+        let root = &self.lines[root];
+        let asked = root.limit.is_none() && stock.is_some() && stock == self.supply.count();
+        (self.pump.is_some() || !root.entry_free() || asked)
+            && self.lines.iter().all(|l| l.quiet_for(0))
+            && self.forks.iter().all(|f| lock(&f.1).held.is_none())
+    }
+
     /// Whether the root line, which just failed to pull, can wait for new stock.
     /// `before` is the count from before that pull.
     fn rests_on_source(&mut self, root: usize, before: Option<u64>) -> bool {
@@ -76,6 +99,25 @@ impl TreeLink {
         }
         let next = self.lines.iter().filter_map(Line::next_event_ms).min();
         next.unwrap_or(u64::MAX)
+    }
+
+    /// Until when a set may pass over this run, as long as [`Self::restocked`] says no.
+    /// Zero for one that must be visited every time; a pump counts as such.
+    pub(crate) fn rests_until(&self) -> u64 {
+        if self.pump.is_some() {
+            0
+        } else {
+            self.still_until
+        }
+    }
+
+    pub(crate) fn restocked(&self) -> bool {
+        self.supply.moved()
+    }
+
+    /// The clock of a still run that was passed over until `now`.
+    pub(crate) fn catch_up(&mut self, now: u64) {
+        self.now_ms = self.now_ms.max(now);
     }
 
     /// Ends stillness, bringing the lines up to the clock. Says whether the run was still.
