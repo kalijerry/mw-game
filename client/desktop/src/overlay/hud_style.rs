@@ -12,18 +12,18 @@ fn c32(c: Color) -> Color32 {
 }
 
 /// 等宽数字字体（用于 FPS、坐标、时钟、延迟、速度、帧耗时与血量/护盾比）。
-pub(super) fn mono_font(size: f32) -> FontId {
+pub(crate) fn mono_font(size: f32) -> FontId {
     FontId::monospace(size)
 }
 
 /// 半粗标题字体（未注册 `semibold` 族时自动安全回退 `Proportional`）。
-pub(super) fn semibold_font(ctx: &egui::Context, size: f32) -> FontId {
+pub(crate) fn semibold_font(ctx: &egui::Context, size: f32) -> FontId {
     mw_uipaint::font_id_for(ctx, FontStyle::Semibold, size)
 }
 
 /// 从 `ThemeTokens` 派生的局内 HUD 运行期语义色板。
 #[derive(Clone, Copy, Debug, PartialEq)]
-pub(super) struct HudPalette {
+pub(crate) struct HudPalette {
     pub look: Look,
     pub is_light: bool,
     pub bg_scrim: Color32,
@@ -54,7 +54,7 @@ pub(super) struct HudPalette {
 
 impl HudPalette {
     /// 依据当前 [`Look`] 生成完整 HUD 语义色板。
-    pub(super) fn for_look(look: Look) -> Self {
+    pub(crate) fn for_look(look: Look) -> Self {
         let t = ThemeTokens::for_look(look);
         let classic = look == Look::Classic;
         Self {

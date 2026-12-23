@@ -1,8 +1,8 @@
 //! 元胞阵：阵核上方摆几个图形，阵核贴着线缆给析谐炉供电。
 
-use crate::scenes::{at, id, stand};
-use mw_play::VoxelGame;
-use mw_showcase::ctx::{put, settle};
+use crate::hosted::{at, settle};
+use anyhow::Result;
+use mw_network::authority::Scene;
 
 /// 阵核所在的行。
 const Z: i32 = -9;
@@ -21,21 +21,14 @@ const PATTERN: [(i32, i32); 11] = [
     (4, -3),
 ];
 
-fn place(game: &mut VoxelGame, x: i32, y: i32, z: i32, name: &str) -> Result<(), String> {
-    let block = id(game, name)?;
-    put(game, at(x, y, z), block)
-}
-
-pub(crate) fn build(game: &mut VoxelGame) -> Result<(), String> {
-    stand(game, 0, 0)?;
-    place(game, 0, 1, Z, "lattice_core")?;
-    place(game, 1, 1, Z, "cable")?;
-    place(game, 2, 1, Z, "essence_furnace")?;
+pub(crate) fn build(scene: &mut Scene<'_>) -> Result<()> {
+    scene.put(at(0, 1, Z), "lattice_core")?;
+    scene.put(at(1, 1, Z), "cable")?;
+    scene.put(at(2, 1, Z), "essence_furnace")?;
     for (x, z) in PATTERN {
-        place(game, x, 2, Z + z, "lattice_cell")?;
+        scene.put(at(x, 2, Z + z), "lattice_cell")?;
     }
-    stand(game, 2, Z + 3)?;
-    crate::infusion::feed(game, at(2, 1, Z), "log", 32)?;
-    settle(game, 60);
-    stand(game, 0, 0)
+    scene.feed(at(2, 1, Z), "log", 32)?;
+    settle(scene, 60)?;
+    Ok(())
 }

@@ -67,6 +67,7 @@ pub(in crate::authority) fn plan_use(
             placements: t.placements,
         })));
     }
+    st.chat.tell(player, "已切开遗迹封门".into())?;
     let mut stages = BaseStages::default();
     stages.terrain.set(pos, AIR);
     Ok(Some(Used::Commit(Box::new(Planned {

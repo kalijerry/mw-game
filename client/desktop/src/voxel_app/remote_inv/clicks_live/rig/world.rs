@@ -64,10 +64,14 @@ impl Rig {
         self.press_slot(slot);
     }
 
+    /// 按数字键，直到手真的换过去（理由同 [`Rig::aim`]）。
     fn press_slot(&mut self, slot: usize) {
-        self.frame(FrameInput {
-            slot_key: Some(slot),
-            ..Default::default()
+        self.until("换手", |r| {
+            r.frame(FrameInput {
+                slot_key: Some(slot),
+                ..Default::default()
+            });
+            r.vui.ui.with_survival(|s| s.inv.selected) == slot
         });
         self.beats(2);
     }

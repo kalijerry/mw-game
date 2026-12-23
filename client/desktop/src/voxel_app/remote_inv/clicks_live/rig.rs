@@ -202,23 +202,29 @@ impl Rig {
         self.until(&what, done);
     }
 
-    /// 准星移到相对出生点的一点上。
+    /// 准星移到相对出生点的一点上，看到视角真的转过去才返回：客户端在等服务端回话
+    /// （进场、挪位置之后）时整帧不收输入，机器慢时只转几帧会落空。
     pub fn aim(&mut self, rel: [f32; 3]) {
         let [x, y, z] = self.origin;
         let point = Vec3::new(x as f32, y as f32, z as f32) + Vec3::from_array(rel);
-        for _ in 0..4 {
-            let player = self.game.player();
-            let to = point - self.eye;
+        self.until("视角转过去", |r| {
+            let player = r.game.player();
+            let to = point - r.eye;
             let yaw = to.x.atan2(-to.z);
             let pitch = to.y.atan2(to.x.hypot(to.z));
             let turn = std::f32::consts::TAU;
             let dyaw = (yaw - player.look.yaw + turn / 2.0).rem_euclid(turn) - turn / 2.0;
-            let delta = Vec2::new(dyaw, player.look.pitch - pitch) / player.cfg.sensitivity;
-            self.frame(FrameInput {
+            let dpitch = player.look.pitch - pitch;
+            if dyaw.abs() < 0.01 && dpitch.abs() < 0.01 {
+                return true;
+            }
+            let delta = Vec2::new(dyaw, dpitch) / player.cfg.sensitivity;
+            r.frame(FrameInput {
                 mouse_delta: delta,
                 ..Default::default()
             });
-        }
+            false
+        });
     }
 
     /// 在世界里按一下右键。

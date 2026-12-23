@@ -41,7 +41,7 @@ impl Play {
         }
     }
 
-    /// 播放本帧积累的界面音效并处理界面动作、死亡页按钮与大地图侧栏命令。
+    /// 播放本帧积累的界面音效并处理界面动作、死亡页按钮、大地图侧栏命令与联机提示按钮。
     pub(super) fn finish_ui_frame(&mut self, events: &winit::event_loop::ActiveEventLoop) {
         self.overlay.sfx.play_ui_sounds(self.vui.ui.take_sounds());
         for action in self.vui.take_actions() {
@@ -52,6 +52,9 @@ impl Play {
             self.handle_death_action(action);
         }
         self.overlay.apply_map_sidebar_cmd();
+        if let Some(action) = self.overlay.take_net_action() {
+            self.handle_net_action(action);
+        }
     }
 
     /// 执行死亡界面「立即重生」或「返回标题」。
