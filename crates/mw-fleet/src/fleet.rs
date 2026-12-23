@@ -1,9 +1,11 @@
 //! 车队本体：每辆载具的空间编号、朝向和姿态。
+mod between;
 use crate::heading::Heading;
 use crate::helm::{clean_controls, Helm};
 use crate::mirror::Spin;
 use crate::regions::{Body, Regions};
-use mw_motion::{Pose, Quat};
+pub(crate) use between::between;
+use mw_motion::Pose;
 use mw_physics::{
     frame_sample_from_pose, FrameSample, GravitySample, PhysicsError, UniformGravity,
 };
@@ -57,6 +59,8 @@ pub struct Fleet {
     pub(crate) berths: BTreeMap<SpaceKey, Berth>,
     /// 排好了、还没轮到的操作。
     pub(crate) helms: BTreeMap<SpaceKey, Helm>,
+    /// 稀疏装甲损伤持久化与增量同步侧车（完好载具不占条目）。
+    pub(crate) armor: BTreeMap<SpaceKey, crate::armor_sync::ArmorRecord>,
     /// 走到第几步。第一次推进时才知道。
     pub(crate) done: Option<u64>,
     /// 画面在上一步和这一步之间的什么位置，0 到 1。
@@ -71,6 +75,7 @@ impl Fleet {
             physics: Regions::new(1.0 / RATE as f32, tune),
             berths: BTreeMap::new(),
             helms: BTreeMap::new(),
+            armor: BTreeMap::new(),
             done: None,
             blend: 1.0,
         }
@@ -276,24 +281,5 @@ impl Fleet {
         if !self.berths.is_empty() {
             self.physics.ground_changed(at);
         }
-    }
-}
-
-/// 在两个姿态之间取一个，`k` 从 0 到 1。
-pub(crate) fn between(a: &Pose, b: &Pose, k: f64) -> Pose {
-    let dot: f64 = (0..4).map(|i| a.turn.0[i] * b.turn.0[i]).sum();
-    // 同一个朝向有正负两种写法，取近的那种。
-    let sign = if dot < 0.0 { -1.0 } else { 1.0 };
-    let mix = |a: f64, b: f64| a + (b - a) * k;
-    let turn: [f64; 4] = std::array::from_fn(|i| mix(a.turn.0[i] * sign, b.turn.0[i]));
-    let size = turn.iter().map(|v| v * v).sum::<f64>().sqrt();
-    Pose {
-        at: std::array::from_fn(|i| mix(a.at[i], b.at[i])),
-        turn: if size > 1e-9 {
-            Quat(turn.map(|v| v / size))
-        } else {
-            b.turn
-        },
-        ..*b
     }
 }

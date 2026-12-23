@@ -63,6 +63,7 @@ impl Fleet {
             for (region, events) in self.physics.step(world, catalog, ms) {
                 self.apply(spaces, catalog, (region, &events), &mut out);
             }
+            self.sync_live_armor();
         }
         out
     }
@@ -130,6 +131,7 @@ impl Fleet {
                 } => {
                     if let Some(&key) = keys.get(&body(craft)) {
                         let at = self.physics.outward(region, at);
+                        self.on_armor_cell_broken(key, cell);
                         self.lose(spaces, key, cell, at, out);
                         hit.push(key);
                     }
@@ -154,6 +156,7 @@ impl Fleet {
                     let still = keys.remove(&id).filter(|k| self.is(*k, id));
                     if let Some(key) = still {
                         self.berths.remove(&key);
+                        self.on_armor_gone(key);
                         spaces.remove(key);
                         out.gone.push(key);
                     }
@@ -200,13 +203,11 @@ impl Fleet {
     fn divide(&mut self, spaces: &mut Spaces, key: SpaceKey, into: Body) -> Option<SpaceKey> {
         let b = self.berths.get(&key)?;
         let (heading, core, loose) = (b.heading, b.core, b.loose);
-        let cells: Vec<BlockPos> = self
-            .physics
-            .grid(into)?
-            .iter()
-            .map(|(c, _)| pos(heading.back(c)))
-            .collect();
+        let grid_cells: std::collections::BTreeSet<Cell3> =
+            self.physics.grid(into)?.iter().map(|(c, _)| c).collect();
+        let cells: Vec<BlockPos> = grid_cells.iter().map(|&c| pos(heading.back(c))).collect();
         let (new, _) = spaces.split(key, &cells).ok()?;
+        self.on_armor_split(key, new, &grid_cells);
         let core = core.filter(|c| cells.contains(c));
         let before = heading.to_space(&self.physics.pose(into)?);
         let berth = Berth {
