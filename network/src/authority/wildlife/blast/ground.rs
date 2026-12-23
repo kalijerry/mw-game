@@ -7,7 +7,7 @@ use crate::authority::wildlife::physics_view::Cells;
 use crate::authority::AuthorityGrants;
 use anyhow::{anyhow, Result};
 use mw_mod_blast::{BlastRead, Cell, ChunkCells, Pos, Rules};
-use mw_mod_physics::PhysicsRead;
+use mw_mod_voxel_sim::PhysicsRead;
 use mw_runtime::action::ResKey;
 use mw_world::{BlockId, BlockRegistry, ChunkPos, Registry, CHUNK_SIZE};
 use std::cell::RefCell;

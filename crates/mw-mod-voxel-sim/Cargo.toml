@@ -1,5 +1,5 @@
 [package]
-name = "mw-mod-physics"
+name = "mw-mod-voxel-sim"
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
