@@ -49,7 +49,7 @@ class Plan(unittest.TestCase):
         self.assertEqual(picked["mw-play"], ["other_3", "uses_kit"])
 
     def test_docs_only_change_runs_nothing(self):
-        self.assertEqual(self.plan(["docs/a.md"]), {})
+        self.assertEqual(self.plan(["docs/a.png"]), {})
 
     def test_all_runs_every_test_of_changed_package(self):
         self.assertEqual(len(self.plan(["client/play/src/vacuum.rs"], everything=True)["mw-play"]), 17)
