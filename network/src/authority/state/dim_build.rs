@@ -161,6 +161,8 @@ fn build_slot(
         })?,
         None => None,
     };
+    let field = st.dimension_gravity(def.id.as_str());
+    let accel = mw_physics::GravityField::sample(&field, def.id.as_str(), [0.0; 3], 0).accel;
     let mut slot = DimSlot::new(
         world,
         Arc::new(RwLock::new(BTreeMap::new())),
@@ -170,6 +172,9 @@ fn build_slot(
         factory,
         (drop_field, space_drops),
     );
+    slot.wildlife.set_gravity(accel);
+    slot.decks.set_dim_gravity(field);
+    slot.space_drops.set_dim_gravity(accel);
     slot.drop_sim_gate = drop_sim_gate;
     Ok(slot)
 }

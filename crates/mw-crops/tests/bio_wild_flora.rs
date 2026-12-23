@@ -178,6 +178,8 @@ fn rope_and_glue_recipes_match_data_and_rules() {
     assert_eq!(braid_rope(7), (2, 1));
     assert_eq!(braid_rope(2), (0, 2));
     let g = &entry(&s, "base:glue")["fields"]["recipes"][0];
-    assert_eq!(g["machine"], "base:furnace");
+    // 胶和绳一样随身合成，不占工作站（#3132）。
+    assert_eq!(g["inputs"][0][0], "base:resin");
+    assert!(g["machine"].is_null());
     assert_eq!(boil_glue(4), 4);
 }

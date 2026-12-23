@@ -75,7 +75,7 @@
 - `mw-accounts` 是内部测试用的账号密码认证，账号只存在开服机器上。宿主只经 `Accounts` 接口使用它，换统一认证平台时另写实现，联机协议与权限不改。密码只存加盐慢哈希，客户端只保存登录凭证。
 - `mw-relay` 是联机中继的数据报格式和状态机：开服机器没有公网 IP 时主动连出到中继，玩家连中继的房间端口。中继原样转发，不解密。本包不开套接字、不开线程、不读时钟，只依赖 `aws-lc-rs`（随机数与 HMAC）。套接字和线程在 `apps/mw-relayd`。用法见 [mw-relay](crates/mw-relay/README.md)。
 - `mw-session` 用显式输入推进联机会话状态机。线格式由 `mw-wire` 处理，传输由 `network/` 负责，生产结算由 `mw-machine::orders` 负责，三者都不直接接入本包。
-- `mw-coord` 是世界格子坐标的统一类型：`Coord` 默认 32 位，打开特性 `wide` 后是 64 位，水平可到 1000 亿格；附平移、求差、散列和读写字节的小工具，以及水平边界 `HORIZONTAL_LIMIT`。零依赖。已换好的包列在 `tools/ci/basic.py` 的 `WIDE`，两种宽度都要能编译（PR 基本检查会查），其余包换完后再翻转默认值。写法约定见该包的模块文档。
+- `mw-coord` 是世界格子坐标的统一类型：`Coord` 默认 32 位，打开特性 `wide` 后是 64 位，水平可到 1000 亿格；附平移、求差、散列和读写字节的小工具，以及水平边界 `HORIZONTAL_LIMIT`。零依赖。用到它的包两种宽度都要能编译，PR 基本检查和合并预检都会查，写法见[世界坐标写法](docs/guides/world-coords.md)。
 - `mw-world` 保存体素世界：方块注册、区块存储、加载规划、变更事件、天光与方块光传播、流体模拟、方块状态与形状、逐面、合并面与远景粗网格（`LodMesher`，接缝用 `CoarseView`）的顶点数据、方块光色调（`TintField`）与多盒子模型方块（`Shape::Parts`，线缆、管道、机器）。只依赖 `mw-coord`，不依赖其他模块与图形库，供生成、客户端、服务端共用。区块数据按行去重常驻：光照一律存成 `LightRows`，方块在放入世界和取走改动时收拢（`Chunk::condense`），写入时自动展开，读法与逐格结果不变，也不影响存档格式；`World::memory` 给出字节读数。流式加载用 `World::settle_plain_light` 当场写好填满的和开阔天空的区块光照，其余才整区泛洪；`estimate_sky` 给还没算完的区块估直射天光，只供网格先上屏，不写回世界。
 - `mw-chronicle` 用整数坐标和方块编号记录基地变化，提供历史查询，不依赖世界实现。
 - `mw-wire` 编解码区块与实体增量，校验帧与标识映射。只引用世界数据，不负责会话控制或网络收发。
@@ -101,9 +101,9 @@
 - `mw-lab` 是实验功能的清单、开关状态和出错退回，不依赖任何项目模块；只有装配入口在 `lab` 编译开关下接入，见 `docs/design/foundation/tech-lab.md`。
 - `client/lab/occlusion`（`mw-lab-occlusion`）是遮挡剔除实验，只经 `mw_graphics::voxel::cull` 接入渲染器；桌面端在 `lab` 编译开关下装配。
 - `client/lab/neural`（`mw-lab-neural`）是实验版的超分修正网络：读 `.mwnn` 权重、用计算着色器推理，只经 `mw_graphics::Upscaler` 接入（`Renderer::set_upscaler`），引擎把通用超分交给它打底；用不了时退回内置算法。桌面端在 `lab` 编译开关下装配。
-- `client/horizon`（`mw-horizon`）是最高档的超远视距，经 `mw_graphics::effect` 在天空像素上追踪高度场；高度场由桌面端用 `mw_play::FarTerrain` 在后台算好喂入。
-- `client/radiance`（`mw-radiance`）是最高档的光追全局光照，经 `mw_graphics::effect` 接入、用 `mw_graphics::grid` 步进；体素网格由桌面端喂入。
-- `client/blastfx`（`mw-blastfx`）是最高档的爆炸烟火，经 `mw_graphics::effect` 接入，在显卡上推演一片格数固定的热气流；爆炸事件、引信和方块查询由桌面端的 `blast_view` 喂入，碎块和镜头震动也在那里。
+- `client/horizon`（`mw-horizon`）是高档和最高档的超远视距，经 `mw_graphics::effect` 在天空像素上追踪高度场；高度场由桌面端用 `mw_play::FarTerrain` 在后台算好喂入。
+- `client/radiance`（`mw-radiance`）是高档和最高档的光追全局光照，经 `mw_graphics::effect` 接入、用 `mw_graphics::grid` 步进；体素网格由桌面端喂入。
+- `client/blastfx`（`mw-blastfx`）是高档和最高档的爆炸烟火，经 `mw_graphics::effect` 接入，在显卡上推演一片格数固定的热气流；爆炸事件、引信和方块查询由桌面端的 `blast_view` 喂入，碎块和镜头震动也在那里。
 - `client/lab/reconstruction`（`mw-lab-reconstruction`）只做[离屏训练和画质评测](client/lab/reconstruction/README.md)。图形后端通过 `training-capture` 导出只读像素，桌面端可选 `reconstruction` 只用于复用验收景观，训练工具不进游戏和服务端。
 - `mw-gates` 处理区域通行资格、门网络与封闭领域规则，只返回通行结果和状态变化，世界转移由调用者完成。试验地块的分配记录也在此。
 - `mw-gear` 是组装工具的无图形核心：材料表、部件、耐久/效率/硬度公式、破坏时间、损坏修复与浇铸熔池记账，不依赖任何其他项目模块，规则见 `docs/design/tools/modular-tools.md`。
@@ -226,7 +226,7 @@
 
 - `mw-scene` 默认只提供场景数据结构与体素网格接口，不依赖 `mw-machine`。启用可选特性 `workshop` 后才装配旧固定工场方块、碰撞、线路、版本化存档和只读场景描述（经 `mw-machine::orders`）。场景实例使用世界坐标和颜色，不携带设备句柄。
 - `mw-scene::voxel` 定义区块网格格式（20 字节顶点：局部坐标、面、以方块为单位的贴图坐标 u 与 v（合并面按方块重复，采样器为重复寻址；水的顶面改放流向，即沿 x、z 每秒流几格，带符号，满值 1.6 格）、纹理层、方块光、天光、环境遮蔽、标志位，小端）、视锥剔除、昼夜与天空参数以及环境遮蔽和平滑光照函数，不含图形库类型。任何网格生成器只要产出 `ChunkMesh` 即可接入。`voxel::world_mesh` 把 `mw-world` 的区块网格逐字段转换为 `ChunkMesh`（面序、AO 方向和标志位数值一致），并从注册表列出可见方块的名称与六面纹理槽位，供材质包生成纹理数组。
-- `mw-graphics::voxel` 按修订号上传区块网格，按视锥剔除后先画不透明区块、再由远到近画半透明区块，并绘制天空与雾。着色器来自资源包目录：`voxel.wgsl` 为基础档（顶点光照、环境遮蔽、雾），`voxel_high.wgsl` 为高档入口，另需 `shadow_vs` 与第 3 组绑定。内置高档提供太阳阴影（单张 2048 贴图，随视点按纹素对齐，PCF 柔化）、沿视线步进的体积光束和水面菲涅尔天空反射。设置选择档位后，只有高档才创建阴影贴图并绘制阴影通道，基础档无额外开销。缺文件、缺入口函数或校验失败时回落到内置基础档。入口函数与绑定约定见内置 `voxel.wgsl` 开头。
+- `mw-graphics::voxel` 按修订号上传区块网格，按视锥剔除后先画不透明区块、再由远到近画半透明区块，并绘制天空与雾。着色器来自资源包目录：`voxel.wgsl` 为基础档（顶点光照、环境遮蔽、雾），`voxel_low.wgsl` 与 `voxel_high.wgsl` 另需 `shadow_vs` 与第 3 组绑定。内置的高档和最高档共用一套画法（`shaders/top/`）：先写几何贴图再统一打光，两档只差取样次数和贴图大小（`voxel/detail.rs`）。基础档不建阴影贴图，无额外开销。桌面版目前只用内置着色器，资源包自带的着色器只有渲染库的调用方能用。缺文件、缺入口函数或校验失败时回落到内置基础档。入口函数与绑定约定见内置 `voxel.wgsl` 开头。
 - 场景与界面分开定分辨率：`Renderer::set_quality` 接收 `Quality`（渲染比例、时域超分、锐化），场景画进 `targets` 的贴图再放大到窗口，界面最后按原生分辨率叠加。默认画质直接画到窗口，没有中间画面。`view` 提供抖动相机和上一帧的重投影，`motion` 写每像素运动信息（单位是整幅画面的宽高，指向上一帧，不含抖动），`upscale` 的 `Upscaler` 接口收这些输入产出窗口尺寸的画面，换别的超分实现只需实现它。时域超分的通用算法在 Vulkan 上用 `wgpu-ffx`，在 macOS 13 及以上用系统自带的 MetalFX 时域与空间超分（含同命令缓冲锐化与自动曝光，已在 Apple 芯片真机验证；macOS 26+ 另提供可选 `MTLFXFrameInterpolator` 插帧，设 `MW_METALFX_FRAMEGEN=1` 启用）。自研算法 `upscale/own` 只用普通绘制，DX12、Metal、Vulkan 都能跑：设置里可选，通用算法用不了时自动顶上。Windows 的 Vulkan 上还可选 XeSS-SR：库文件不随仓库和构建分发，由玩家放到程序旁边，`upscale/xess` 在运行时载入；它要的设备扩展只能在创建设备时打开，所以算法由 `Renderer::window` 的参数决定，改了要重启。库缺失、显卡不支持或中途失败时改用通用算法，原因由 `upscale_refused` 返回。管线在后台编译，编好前和启用失败时用普通放大，原因由 `render_size` 返回。通道顺序与后处理插入点见 `scene.rs` 开头。
 - 材质包运行时加载：`mw-scene::voxel::resource` 解析 `pack.json` 与 `blocks.json`，纯数据；`mw-graphics::voxel::pack_load` 读取一个或多个包目录（后面的包覆盖前面），按注册表的纹理槽位生成纹理数组，每个槽位一层。叠加层与染色在加载时合成，染色先取固定温湿度一点。缺失的贴图显示洋红黑格并记入日志。选用纹理数组而不是打包图集，层之间天然不会串色，也无需边距；`environment.json`、动画帧选择与热重载尚未接入。
 - `mw-desktop` 组合窗口、界面、存档文件与会话。初始地形和工场模型可并行生成或串行重建。运行中按修订号重建工场，动画只读生产快照。小场景尚未拆分为异步区块任务。

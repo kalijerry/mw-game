@@ -268,22 +268,7 @@ impl System for HusbandrySystem {
         Ok(out)
     }
     fn snapshot(&self) -> HusbandrySnapshot {
-        HusbandrySnapshot {
-            feed: self.trough.clone(),
-            adult: self.adult.map(|i| self.rules.animals[i].id.clone()),
-            medium: self.medium,
-            energy: self.energy,
-            progress: self.progress,
-            frames: self.frames.ids(self.now),
-            industrial: false, // 站点宿主按箱型改写
-            life: self.house.life_left(),
-            offspring: self.offspring.clone(),
-            outputs: self.outputs.clone(),
-            free: self.free,
-            pen_due: self.next_pen,
-            pod_stalled: self.pod_stalled,
-            apiary: self.apiary.readout(),
-        }
+        self.readout()
     }
     fn version(&self) -> u32 {
         7

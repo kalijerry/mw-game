@@ -33,6 +33,9 @@ pub(super) const MOUNT_SPEC: ActorSpec = ActorSpec {
 /// 骑手一次挪出这么远就是下鞍了，坐骑留在原地。
 const MOUNT_HOP: f32 = 1.0;
 
+/// 脱轨的矿车一次最多跟这么远：下车至少挪出 1.3 格。
+const CART_HOP: f32 = 0.9;
+
 /// 一次位姿上报里载具最多跟着走多远（格），超出视为被传送走了。
 const MAX_HOP: f32 = 4.0;
 
@@ -136,7 +139,7 @@ impl Wildlife {
         self.riders.contains_key(&player)
     }
 
-    /// 乘坐者的位姿通过校验后把载具挪过去，`footing` 说座位比车底高这么多时，车底那个位置能不能待。船上岸或上冰后能滑，但一步挪得太远算人下来了；矿车离了铁轨不动，这样下车瞬间的位姿不会把它拖走。
+    /// 乘坐者的位姿通过校验后把载具挪过去，`footing` 说座位比车底高这么多时，车底那个位置能不能待。船上岸或上冰后能滑，但一步挪得太远算人下来了；矿车离了铁轨只跟小步。
     pub(in crate::authority) fn follow_rider(
         &mut self,
         player: u64,
@@ -166,7 +169,11 @@ impl Wildlife {
         let hop = dx.hypot(dz);
         let spot = footing(seat);
         let (held, most) = match kind.as_str() {
-            CART_KIND => (spot.rail, MAX_HOP),
+            // 冲出轨道后也跟着飞，下车挪到旁边那一步不跟。
+            CART_KIND => (
+                spot.rail || (seated && spot.free && hop <= CART_HOP && dy <= OFF_UP),
+                MAX_HOP,
+            ),
             MOUNT_KIND => (seated || spot.free, MOUNT_HOP),
             // 四周没有岸时下船就站到船上方，那一步不算船被抬起来。
             _ => (

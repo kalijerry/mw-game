@@ -107,6 +107,18 @@ impl DimStage {
         self.regions.get(&key).map(|(_, b)| Arc::clone(b))
     }
 
+    pub(super) fn approx_bytes(&self) -> usize {
+        let regions = self
+            .regions
+            .values()
+            .fold(0usize, |acc, (_, b)| acc.saturating_add(b.len()));
+        let domains = self
+            .domains
+            .values()
+            .fold(0usize, |acc, (_, b)| acc.saturating_add(b.len()));
+        regions.saturating_add(domains)
+    }
+
     pub(super) fn build(&self) -> DimBatch {
         DimBatch {
             regions: self

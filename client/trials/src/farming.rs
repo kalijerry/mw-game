@@ -58,6 +58,8 @@ pub(crate) fn bees(game: &mut VoxelGame) -> Result<(), String> {
         let hive = &format!("wild_hive_{kind}");
         fill(game, x..=x, 1..=1, -3..=-3, hive)?;
     }
+    // 木蜂箱旁放一个堆肥箱：页面上能看到它被认作催变方块。
+    fill(game, 2..=2, 1..=1, 3..=3, "composter")?;
     crate::infusion::place(game, 0, 3, "apiary_wood")?;
     mw_showcase::ctx::settle(game, 10);
     stand(game, 0, 0)
