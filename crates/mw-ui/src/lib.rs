@@ -74,6 +74,7 @@ mod ui_audio;
 mod ui_dock;
 mod ui_draw;
 mod ui_flow;
+mod ui_hud;
 mod ui_keys;
 mod ui_lookup;
 mod ui_lookup_win;

@@ -237,6 +237,7 @@ impl Worker {
                 | AuthorityCommand::Boat { .. }
                 | AuthorityCommand::Deck(_)
                 | AuthorityCommand::Craft { .. }
+                | AuthorityCommand::FillGrid { .. }
                 | AuthorityCommand::GridClear
                 | AuthorityCommand::Throw { .. }
                 | AuthorityCommand::Palette { .. }

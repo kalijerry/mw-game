@@ -53,6 +53,7 @@ impl Play {
                     self.push_notice(msg);
                 }
                 SessionEvent::StateChanged(state) => self.apply_net_state(state),
+                SessionEvent::Waypoints(book) => self.overlay.adopt_points(&book),
                 SessionEvent::Held(list) => self.peers.hold(list),
                 SessionEvent::Roster { revision, players } => {
                     self.remote_inv.chest_dirty |= self

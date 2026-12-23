@@ -136,6 +136,8 @@ fn gamepad_three_col_nav_modifier_free_workflow_and_narrow_phone_drawers() {
         .iter()
         .any(|k| k == "gear"));
 
+    let mut saw_fill_max = false;
+    let mut saw_chain_fill = false;
     for target in [
         PadQuickAction::SaveChain,
         PadQuickAction::OpenBom,
@@ -190,7 +192,7 @@ fn gamepad_three_col_nav_modifier_free_workflow_and_narrow_phone_drawers() {
                 false,
             );
         }
-        pad_press(
+        let got = pad_press(
             &mut adapter,
             &mut stick,
             &mut ui,
@@ -199,16 +201,28 @@ fn gamepad_three_col_nav_modifier_free_workflow_and_narrow_phone_drawers() {
             PadButton::South,
             false,
         );
+        if target == PadQuickAction::FillMax {
+            saw_fill_max = got.iter().any(|a| {
+                matches!(
+                    a,
+                    UiAction::FillRecipe {
+                        mode: mw_items::fill_plan::FillMode::MaxBatch,
+                        ..
+                    }
+                )
+            });
+        }
+        if target == PadQuickAction::ChainCraft {
+            saw_chain_fill = got.iter().any(|a| matches!(a, UiAction::FillRecipe { .. }));
+        }
     }
     assert!(ui
         .bookmarks()
         .groups
         .iter()
         .any(|g| g.mode == GroupMode::ChainMode && g.pinned_hud));
-    assert!(
-        p.inv.count(w.items.id("gear").unwrap()) > 1,
-        "连锁合成应产出新齿轮"
-    );
+    assert!(saw_fill_max, "无修饰键菜单应能触发批量最大填料 FillRecipe");
+    assert!(saw_chain_fill, "无修饰键菜单应能触发工艺链拓扑填料动作");
 
     // 3. LT+X 查用途与纯鼠标单击（零 Shift/Ctrl/Alt）打开导出弹窗。
     goto(&mut ui, &d, &mut p, gear_slot);

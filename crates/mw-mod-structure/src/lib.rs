@@ -15,7 +15,10 @@ pub use mw_structure::gyro_forge_blueprint::{
 };
 /// 按朝向列出蓝图的每一格，照着搭用。
 pub use mw_structure::industry_structures_2::preview;
-pub use mw_structure::power_plants::hall_cells;
+pub use mw_structure::power_plants::{
+    aux_hall_bounds, aux_hall_cells, hall_cells, AUX_HALLS, COOLING_TOWER_HALL_ID,
+    PUMP_HOUSE_HALL_ID, SWITCHYARD_HALL_ID,
+};
 /// 巨构成形后会转的部分。
 pub use mw_structure::rotor::{Rotor, Turning, TURNINGS};
 pub use mw_structure::star_forge_blueprint::{

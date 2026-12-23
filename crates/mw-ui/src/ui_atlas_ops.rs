@@ -1,6 +1,7 @@
 //! 三栏图鉴动作执行、连锁合成、批量填料与 HUD 追踪宿主接口。
 
 use mw_items::bom::{solve_group, BomOptions, IngredientPool};
+use mw_items::fill_plan::FillMode;
 use mw_items::flow::{FlowBook, Res};
 use mw_items::lookup::how_to_make;
 use mw_items::{GroupMode, PlayerInv};
@@ -9,7 +10,6 @@ use crate::action::UiAction;
 use crate::draw::{DrawList, Rect};
 use crate::hud;
 use crate::hud_tracker::HudTrackerConfig;
-use crate::inventory_screen::fill::FillState;
 use crate::lookup_dock::DockMode;
 use crate::machine::MachineModel;
 use crate::pad_nav::{FocusColumn, PadActionMenu, PadQuickAction};
@@ -89,7 +89,7 @@ impl Ui {
         self.col_nav.action_menu.as_ref()
     }
 
-    /// 按 `BomSummary` 拓扑序在背包合成格中执行 `ChainMode` 配方组连锁合成（零修改服务端协议）。
+    /// 按 `BomSummary` 拓扑序为 `ChainMode` 配方组触发首个可填工步的原子填料动作。
     pub(crate) fn chain_craft_group(
         &mut self,
         group_id: &str,
@@ -100,13 +100,10 @@ impl Ui {
             self.push_sound(UiSound::Denied);
             return vec![];
         };
-        let mut actions = Vec::new();
-        let mut crafted = false;
         let Screen::Inventory(screen) = &mut self.screen else {
             self.push_sound(UiSound::Denied);
-            return actions;
+            return vec![];
         };
-        actions.extend(screen.clear_grid(data, player));
         let book = FlowBook::new(data.items, data.recipes, self.dock.book.fluids());
         let pool = IngredientPool::from_player(data.items, player);
         let bom = solve_group(
@@ -128,24 +125,25 @@ impl Ui {
             else {
                 continue;
             };
-            for _ in 0..node.runs.min(64) {
-                if screen.fill_state(player, recipe) != Some(FillState::Ready) {
-                    break;
-                }
-                actions.extend(screen.fill(data, player, recipe));
-                actions.extend(screen.craft_result(data, player, true));
-                crafted = true;
+            if !recipe.is_grid() {
+                continue;
+            }
+            let mode = if node.runs > 1 {
+                FillMode::MaxBatch
+            } else {
+                FillMode::Once
+            };
+            let out = screen.fill(data, player, recipe, mode);
+            if !out.is_empty() {
+                self.dock.window.close();
+                return out;
             }
         }
-        self.push_sound(if crafted {
-            UiSound::Click
-        } else {
-            UiSound::Denied
-        });
-        actions
+        self.push_sound(UiSound::Denied);
+        vec![]
     }
 
-    /// 将指定物品的首选或首条合成格配方填入当前背包合成格（`max` 为真时批量填满）。
+    /// 将指定物品的首选或首条合成格配方经原子填料填入当前背包合成格（`max` 为真时批量填满）。
     pub(crate) fn fill_item_recipe(
         &mut self,
         item: mw_items::ItemId,
@@ -169,17 +167,15 @@ impl Ui {
             self.push_sound(UiSound::Denied);
             return vec![];
         };
-        if screen.fill_state(player, recipe) != Some(FillState::Ready) {
-            self.push_sound(UiSound::Denied);
-            return vec![];
-        }
-        let out = if max {
-            screen.fill_max(data, player, recipe)
+        let mode = if max {
+            FillMode::MaxBatch
         } else {
-            screen.fill(data, player, recipe)
+            FillMode::Once
         };
-        self.dock.window.close();
-        self.push_sound(UiSound::Click);
+        let out = screen.fill(data, player, recipe, mode);
+        if !out.is_empty() || screen.ghost_recipe().is_some() {
+            self.dock.window.close();
+        }
         out
     }
 

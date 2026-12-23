@@ -13,7 +13,13 @@ impl CombatServer {
         match self.0 {}
     }
 
-    pub(in crate::authority) fn player_revived(&mut self, _: u64, _: mw_session::PlayerId) {
+    pub(in crate::authority) fn player_revived(
+        &mut self,
+        _: u64,
+        _: mw_session::PlayerId,
+        _: [f64; 3],
+        _: &mut crate::authority::wildlife::Wildlife,
+    ) {
         match self.0 {}
     }
 }

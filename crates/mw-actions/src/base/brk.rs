@@ -53,6 +53,11 @@ fn contents(views: &BaseViews<'_>, pos: [Coord; 3]) -> BTreeMap<ResKey, u32> {
     all
 }
 
+/// 抽屉柜一格远超堆叠上限，背包多半装不下：生存拆掉时里面的东西和方块一起掉在原地。
+fn spills(views: &BaseViews<'_>, player: u64, spec: &BreakSpec) -> bool {
+    !views.creative(player) && mw_mod_containers::drawer_spec(&spec.name).is_some()
+}
+
 /// 生存模式下挖掘 `pos` 处方块应产出的全部物品（单机、服务端与地面掉落模式共用）。
 ///
 /// 剪刀完整回收与普通清理（纤维、树苗、麦种）互斥，防止放回再剪循环增产。
@@ -126,8 +131,9 @@ pub(crate) fn check_player(
     {
         ops.push((Op::WearHeld { amount: 1 }, Book::Keep));
     }
-    if spec.container.is_some() || mw_mod_containers::lock_slots(&spec.name).is_some_and(|n| n > 0)
-    {
+    let holds = spec.container.is_some()
+        || mw_mod_containers::lock_slots(&spec.name).is_some_and(|n| n > 0);
+    if holds && !spills(views, player, &spec) {
         for (key, count) in contents(views, pos) {
             ops.push((Op::Give { key, count }, Book::Transfer));
         }
@@ -203,12 +209,18 @@ pub(crate) fn check_drops(
     let spec = spec_at(views, home_pos)?;
     // 与主手剪刀和普通清理互斥规则统一走 planned_drops；face 无法绕过门槛、创造或显式无掉落。
     let allowed = planned_drops(views, player, &spec, home_pos, face);
-    if allowed.is_empty() {
+    let stored = match spills(views, player, &spec) {
+        true => contents(views, home_pos),
+        false => BTreeMap::new(),
+    };
+    if allowed.is_empty() && stored.is_empty() {
         return Ok(none);
     }
     // 按堆叠上限拆成若干堆，避免单堆超限或遗漏。
     let mut chunks = Vec::new();
-    for (key, mut left) in allowed {
+    // 后一项：柜里搬出来的，账上由容器一侧对冲，不能记成凭空掉落。
+    let all = allowed.into_iter().map(|(k, n)| (k, n, false));
+    for (key, mut left, moved) in all.chain(stored.into_iter().map(|(k, n)| (k, n, true))) {
         let max = views
             .drops
             .max_stack(&key.item)
@@ -219,7 +231,7 @@ pub(crate) fn check_drops(
         while left > 0 {
             let n = left.min(max);
             left -= n;
-            chunks.push((key.clone(), n));
+            chunks.push((key.clone(), n, moved));
         }
     }
     let total = chunks.len();
@@ -228,7 +240,7 @@ pub(crate) fn check_drops(
     }
     let center = pos.map(|v| v as f64 + 0.5);
     let (mut reads, mut writes, mut ledger) = (Vec::new(), Vec::new(), Ledger::default());
-    for (idx, (key, count)) in chunks.into_iter().enumerate() {
+    for (idx, (key, count, moved)) in chunks.into_iter().enumerate() {
         let vel = if total == 1 {
             [0.0, 2.0, 0.0]
         } else {
@@ -254,6 +266,9 @@ pub(crate) fn check_drops(
         }
         // 方块里凭空来的东西记成方块掉落，而不是通用的生成。
         for (key, place, delta) in checked.ledger.0 {
+            if moved && place == Place::Mint(Reason::Spawn) {
+                continue;
+            }
             let place = if place == Place::Mint(Reason::Spawn) {
                 Place::Mint(Reason::BlockDrop)
             } else {

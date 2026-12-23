@@ -2,7 +2,7 @@
 use super::{decode::unknown_blocks, Publication, View};
 use anyhow::{bail, Result};
 use mw_wire::{ItemTable, SessionTable};
-use mw_world::{BlockId, BlockRegistry, NameTable};
+use mw_world::{BlockId, BlockRegistry, IdRemap, NameTable};
 use std::sync::{Arc, Weak};
 
 impl std::fmt::Debug for View {
@@ -37,8 +37,16 @@ impl PartialEq for View {
 
 impl Eq for View {}
 
+/// 服务端编号换成本机编号的对照，两边逐位一致时为 `None`。要走一遍整张名称表，一批只算一次。
+pub(crate) fn local_mapping(names: &NameTable, registry: &dyn BlockRegistry) -> Option<IdRemap> {
+    if is_identity_blocks(names, registry) {
+        return None;
+    }
+    Some(names.remap_to(registry)).filter(|m| !m.is_identity())
+}
+
 /// 检查服务端名称表与本机注册表是否逐位一致（零分配快路径；槽位 0 恒为空气）。
-pub(crate) fn is_identity_blocks(names: &NameTable, registry: &dyn BlockRegistry) -> bool {
+fn is_identity_blocks(names: &NameTable, registry: &dyn BlockRegistry) -> bool {
     let list = names.names();
     if list.len() != registry.len() {
         return false;
@@ -55,21 +63,18 @@ impl View {
     pub(crate) fn from_publication(
         pub_: &Arc<Publication>,
         (block_table, item_table): (SessionTable, ItemTable),
-        identity: bool,
-        registry: &dyn BlockRegistry,
+        mapping: Option<&IdRemap>,
     ) -> Result<Self> {
-        let scene = if identity {
-            Arc::clone(pub_.scene())
-        } else {
-            let mapping = pub_.names().remap_to(registry);
-            let mut scene = (**pub_.scene()).clone();
-            if scene.chunk.present().any(|b| !mapping.knows(b)) {
-                bail!(unknown_blocks(&mapping));
-            }
-            if !mapping.is_identity() {
+        let scene = match mapping {
+            None => Arc::clone(pub_.scene()),
+            Some(mapping) => {
+                let mut scene = (**pub_.scene()).clone();
+                if scene.chunk.present().any(|b| !mapping.knows(b)) {
+                    bail!(unknown_blocks(mapping));
+                }
                 scene.chunk.remap_blocks(|b| mapping.apply(b));
+                Arc::new(scene)
             }
-            Arc::new(scene)
         };
         Ok(Self {
             scene,

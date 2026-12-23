@@ -19,6 +19,7 @@ fn only_ticketed_requests_expose_a_ticket() {
         crate::authority::SPAWN_REQUEST,
         crate::authority::QUERY_REQUEST,
         crate::authority::PRESENCE_REQUEST,
+        crate::authority::PRESENCE_PUSH_REQUEST,
         crate::authority::WILDLIFE_REQUEST,
         crate::sync::PARTITION_REQUEST,
         crate::authority::CMD_REQUEST,

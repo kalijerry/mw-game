@@ -5,6 +5,7 @@ use mw_items::PlayerInv;
 use crate::action::UiAction;
 use crate::draw::{DrawList, Rect};
 use crate::input::{Key, UiEvent};
+use crate::inventory_screen::fill::fill_previews_for;
 use crate::lookup_dock::{placement_from, DockMode, DockView};
 use crate::machine::MachineModel;
 use crate::theme::SCRIM;
@@ -216,7 +217,7 @@ impl Ui {
                 .categories
                 .get(page.category)
                 .and_then(|s| self.dock.book.tier(s));
-            let fill = self.fill_states(&data, player, page);
+            let fill = fill_previews_for(&self.screen, &data, player, page);
             crate::recipe_window::draw(
                 out,
                 data.items,

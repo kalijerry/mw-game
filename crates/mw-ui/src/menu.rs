@@ -46,6 +46,8 @@ pub struct Menu {
     pad_binds: PadBindsPage,
     /// 实验项；为空时主菜单没有实验功能入口。
     pub lab: Vec<LabRow>,
+    /// 底部功能键提示的输入设备模式（键鼠 / 手柄）。
+    pub prompt_mode: crate::keybinds::pad_adapter::InputPromptMode,
     touch: bool,
     scale: f32,
     sounds: Vec<UiSound>,
@@ -71,6 +73,7 @@ impl Menu {
             },
             pad_binds: PadBindsPage::default(),
             lab: Vec::new(),
+            prompt_mode: crate::keybinds::pad_adapter::InputPromptMode::KeyboardMouse,
             touch: false,
             scale: 1.0,
             sounds: Vec::new(),

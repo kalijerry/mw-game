@@ -15,6 +15,8 @@ use mw_space_walk::Ring;
 use mw_world::{BlockId, BlockPos, Coord, NameTable};
 use std::sync::Arc;
 
+mod rest;
+
 struct DeckFloor;
 
 impl Field for DeckFloor {

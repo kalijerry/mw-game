@@ -3,6 +3,7 @@
 //! 本模块不依赖音频后端或具体玩法包：玩法包与资源包使用 `namespace:path`
 //! 字符串键登记音效元数据，设置层负责旧配置兼容、越界收敛与有效增益计算。
 
+pub use super::audio_spatial::SpatialAudioMode;
 use serde::{Deserialize, Serialize};
 use std::collections::{BTreeMap, BTreeSet};
 
@@ -87,6 +88,9 @@ pub struct AudioSettings {
     pub ui: f32,
     /// 窗口失去焦点时是否静音。
     pub mute_unfocused: bool,
+    /// 空间音频渲染模式。
+    #[serde(default)]
+    pub spatial_mode: SpatialAudioMode,
 }
 
 impl Default for AudioSettings {
@@ -99,6 +103,7 @@ impl Default for AudioSettings {
             creatures: 1.0,
             ui: 1.0,
             mute_unfocused: false,
+            spatial_mode: SpatialAudioMode::Auto,
         }
     }
 }
@@ -114,6 +119,7 @@ impl AudioSettings {
             creatures: clamp_unit(self.creatures),
             ui: clamp_unit(self.ui),
             mute_unfocused: self.mute_unfocused,
+            spatial_mode: self.spatial_mode,
         }
     }
 

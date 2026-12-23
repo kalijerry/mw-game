@@ -89,7 +89,7 @@ pub(crate) fn resolve(
         (Ask::Setup { .. } | Ask::Read { .. }, _) => {}
         (Ask::Arrow { spec, note }, _) => {
             cmds.push(QuickCmd::new(Kind::Configure, spec, 1));
-            notes.push(note);
+            notes.extend(Some(note).filter(|n| !n.is_empty()));
         }
         (Ask::Copy, None) => {
             if copied.take().is_some() {

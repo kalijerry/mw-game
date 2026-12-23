@@ -29,7 +29,7 @@ pub(super) enum XpBefore {
 
 /// 在动作提交前拍摄历练结算所需的最小只读状态。
 pub(super) fn capture_xp(
-    action: Action,
+    action: &Action,
     creative: bool,
     world: &World,
     reg: &Registry,
@@ -48,14 +48,14 @@ pub(super) fn capture_xp(
                 return XpBefore::None;
             };
             XpBefore::Break {
-                pos,
+                pos: *pos,
                 name: def.name.clone(),
                 hardness_ms: def.break_ms,
             }
         }
         Action::Container { pos, .. } => {
             let item = boxes
-                .get(pos)
+                .get(*pos)
                 .filter(|c| c.is_furnace())
                 .and_then(|c| c.slots().get(FURNACE_OUTPUT_SLOT).copied().flatten())
                 .map(|s| (players.registry().get(s.item).key.clone(), s.count));
@@ -76,7 +76,7 @@ pub(super) fn capture_xp(
 /// 动作提交成功后更新防刷追踪器并向玩家发放历练。
 pub(super) fn settle_xp(
     p: &mut PlayState,
-    action: Action,
+    action: &Action,
     before: XpBefore,
     changed: &[BlockPos],
     (reg, world): (&Registry, &World),
@@ -109,7 +109,7 @@ pub(super) fn settle_xp(
                 return;
             };
             let after = boxes
-                .get(pos)
+                .get(*pos)
                 .filter(|c| c.is_furnace())
                 .and_then(|c| c.slots().get(FURNACE_OUTPUT_SLOT).copied().flatten())
                 .map(|s| (players.registry().get(s.item).key.clone(), s.count));

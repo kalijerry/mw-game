@@ -20,7 +20,6 @@ pub struct Data<'a> {
     pub items: &'a ItemRegistry,
     pub recipes: &'a RecipeRegistry,
 }
-
 pub enum Screen {
     /// 只有快捷栏和准星，鼠标由游戏接管。
     Hud,
@@ -56,7 +55,7 @@ pub struct Ui {
     pub settings: Settings,
     pub(crate) size: (f32, f32),
     /// 创造模式：按 E 打开创造物品栏而不是普通背包。
-    creative: bool,
+    pub(crate) creative: bool,
     /// 准星信息卡；只在没有打开界面时画。
     pub(crate) look: Option<crate::look_card::LookCard>,
     pub(crate) audio_devices: Vec<String>,
@@ -75,7 +74,7 @@ pub struct Ui {
     /// 叠在当前界面上的生产流程图。
     pub(crate) flow: Option<Box<crate::flow_view::FlowView>>,
     /// 实验版给的实验项，暂停菜单据此显示实验页。
-    lab: Vec<crate::menu::LabRow>,
+    pub(crate) lab: Vec<crate::menu::LabRow>,
     pub(crate) touch: bool,
     pub(crate) scale: f32,
 }
@@ -121,8 +120,7 @@ impl Ui {
         }
     }
 
-    /// 窗口尺寸变化。尺寸为逻辑像素，即窗口像素除以界面缩放。暂停菜单就地重新布局，
-    /// 其他界面关闭，避免布局过期。
+    /// 窗口尺寸变化。尺寸为逻辑像素，即窗口像素除以界面缩放。暂停菜单就地重新布局，其他界面关闭，避免布局过期。
     pub fn resize(&mut self, size: (f32, f32)) {
         self.size = size;
         self.flow = None;
@@ -230,53 +228,17 @@ impl Ui {
         if let Screen::Menu(m) = &self.screen {
             self.settings = m.settings.clone();
         }
-        let leaving = |a: &UiAction| {
+        if actions.iter().any(|a| {
             matches!(
                 a,
                 UiAction::Closed | UiAction::QuitToTitle | UiAction::ExitGame
             )
-        };
-        if actions.iter().any(leaving) {
+        }) {
             let ops = self.screen_ops();
             self.left_ops.extend(ops);
             self.screen = Screen::Hud;
         }
         actions
-    }
-
-    fn hud_event(&mut self, ev: &UiEvent, data: &Data, player: &mut PlayerInv) -> Vec<UiAction> {
-        if let Some((d, _)) = ev.scroll_info() {
-            player.scroll(d);
-        } else if let Some((key, _)) = ev.key_info() {
-            match key {
-                Key::Number(n) if (1..=9).contains(&n) => player.select(n as usize - 1),
-                Key::Inventory if self.creative => self.open_creative(data.items),
-                Key::Inventory => self.open_inventory(false),
-                Key::Recipes if self.scope.recipe_panel => self.open_recipes(data),
-                Key::SwapHands => player.swap_hands(),
-                Key::Escape => {
-                    let mut menu = Menu::with_recipes(
-                        self.size,
-                        self.settings.clone(),
-                        self.scope.recipe_panel,
-                    );
-                    menu.set_audio_devices(self.audio_devices.clone());
-                    menu.set_audio_notice(self.audio_notice.clone());
-                    menu.set_touch(self.touch);
-                    menu.set_scale(self.scale);
-                    menu.lab = self.lab.clone();
-                    self.screen = Screen::Menu(Box::new(menu));
-                }
-                _ => return vec![],
-            }
-        } else {
-            return vec![];
-        }
-        let opened = self.wants_pointer().then_some(UiAction::Opened);
-        if opened.is_some() {
-            self.push_sound(crate::ui_audio::UiSound::Click);
-        }
-        opened.into_iter().collect()
     }
 
     /// 快捷栏、准星、备料追踪 HUD 和当前界面。

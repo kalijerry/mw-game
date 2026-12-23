@@ -220,3 +220,24 @@ fn a_killed_process_loses_at_most_one_autosave_interval() {
     again.see("base:stone");
     assert_eq!(again.close(), []);
 }
+
+#[test]
+fn a_pack_the_save_remembers_but_cannot_load_is_reported_as_dormant() {
+    use mw_save::ChunkStore;
+    let tmp = tempfile::tempdir().unwrap();
+    let dir = new_world(tmp.path(), "a", 5);
+    let key = mw_runtime::SAVED_PACKS_RECORD_KEY;
+    let mut store = mw_save::DirStore::open(&dir, &mw_world::Registry::new()).unwrap();
+    store
+        .update_meta(|m| {
+            let history = m.records.entry(key.into()).or_default();
+            let comma = if history.is_empty() { "" } else { "," };
+            history.push_str(&format!("{comma}other@0.1.0"));
+        })
+        .unwrap();
+    store.flush().unwrap();
+    drop(store);
+    let yard = Yard::open(HostConfig::new(&dir));
+    assert_eq!(yard.host.dormant_packs(), ["other"]);
+    assert_eq!(yard.close(), []);
+}

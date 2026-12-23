@@ -1,4 +1,4 @@
-//! 标题主菜单：新建世界、继续游戏、多人联机、世界管理、设置、退出。
+//! 标题主菜单：新建世界、继续游戏、多人联机、世界管理、设置、退出与语义 Toast。
 //!
 //! 与暂停菜单一样只产出动作，不碰世界和存档；世界列表与是否有存档由调用方告知。
 
@@ -15,15 +15,19 @@ mod create;
 mod create_draw;
 mod credits;
 mod draw;
+mod hero;
 mod manage;
 mod manage_draw;
+mod manage_focus;
 mod manage_layout;
+mod manage_modal;
 mod manage_types;
 mod nav;
 mod pad;
 #[cfg(test)]
 mod polish_tests;
 mod trials;
+mod trials_draw;
 
 pub use action::{ConnectMode, PackSelection, TitleAction, TrialGroup, WorldProfileKind};
 pub use crash_banner::CrashBanner;
@@ -33,6 +37,7 @@ use crate::input::{Button, Key, UiEvent};
 use crate::menu::{Menu, Page};
 use crate::settings::Settings;
 use crate::ui_audio::UiSound;
+use crate::widgets::ToastStack;
 use connect::ConnectPage;
 use crash_banner::CrashBannerView;
 use create::CreatePage;
@@ -52,9 +57,6 @@ const ITEMS: [&str; 6] = [
 const CREDITS: usize = ITEMS.len();
 /// 左下角的功能试玩按钮，宿主给了场景才有。
 const TRIALS: usize = CREDITS + 1;
-const WIDTH: f32 = 260.0;
-const ROW: f32 = 34.0;
-const GAP: f32 = 10.0;
 
 pub struct Title {
     menu: Menu,
@@ -64,6 +66,8 @@ pub struct Title {
     credits: CreditsPage,
     trials: TrialsPage,
     crash: CrashBannerView,
+    toasts: ToastStack,
+    build_info: String,
     in_create: bool,
     in_connect: bool,
     in_credits: bool,
@@ -89,6 +93,8 @@ impl Title {
             credits: CreditsPage::new(size),
             trials: TrialsPage::new(size),
             crash: CrashBannerView::new(size),
+            toasts: ToastStack::new(),
+            build_info: String::new(),
             in_create: false,
             in_connect: false,
             in_credits: false,
@@ -108,49 +114,16 @@ impl Title {
         std::mem::take(&mut self.sounds)
     }
 
-    /// 附带世界列表摘要构建标题菜单。
-    pub fn with_worlds(mut self, worlds: Vec<WorldEntry>) -> Self {
-        self.set_worlds(worlds);
-        self
+    pub(super) fn in_any_subpage(&self) -> bool {
+        self.in_create
+            || self.in_connect
+            || self.in_credits
+            || self.in_trials
+            || self.in_settings
+            || self.in_manage
     }
 
-    /// 更新世界管理列表并同步 `has_save`。
-    pub fn set_worlds(&mut self, worlds: Vec<WorldEntry>) {
-        self.has_save = !worlds.is_empty();
-        self.manage.set_worlds(worlds);
-    }
-
-    /// 设置世界管理页底部的状态或结果提示。
-    pub fn set_status(&mut self, status: Option<String>) {
-        self.manage.status = status;
-    }
-
-    /// 设置或清除标题页顶部的新崩溃报告提示横幅。
-    pub fn set_crash_banner(&mut self, banner: Option<CrashBanner>) {
-        self.crash.set_banner(banner);
-    }
-
-    /// 当前是否正在展示崩溃提示横幅。
-    pub fn has_crash_banner(&self) -> bool {
-        self.crash.banner().is_some()
-    }
-
-    /// 更新标题设置页声音分页列出的输出设备名称列表。
-    pub fn set_audio_devices(&mut self, devices: Vec<String>) {
-        self.menu.set_audio_devices(devices);
-    }
-
-    /// 设置标题设置页声音分页的设备切换或错误提示。
-    pub fn set_audio_notice(&mut self, notice: Option<String>) {
-        self.menu.set_audio_notice(notice);
-    }
-
-    /// 按世界标识选中世界管理列表中的条目。
-    pub fn set_selected_world(&mut self, slug: &str) {
-        self.manage.select_slug(slug);
-    }
-
-    /// 当前是否处于文本框编辑状态（新建种子、联机连接、重命名或删除确认输入）。
+    /// 当前是否处于文本框编辑状态（新建种子、联机连接、重命名或搜索输入）。
     pub fn is_text_editing(&self) -> bool {
         self.in_create
             || self.in_connect
@@ -174,6 +147,12 @@ impl Title {
     }
 
     pub fn event(&mut self, ev: &UiEvent) -> Vec<TitleAction> {
+        let reduced = self.settings().accessibility.reduces_motion();
+        if let UiEvent::Tick { dt } = *ev {
+            self.toasts.tick(dt, reduced);
+            self.manage.tick(dt, reduced);
+            return vec![];
+        }
         if self.in_settings {
             let mut out = Vec::new();
             let actions = self.menu.event(ev);
@@ -187,14 +166,14 @@ impl Title {
                 return vec![TitleAction::PerfTest];
             }
             self.sounds.extend(menu_sounds);
-            let changed =
-                (actions.iter()).any(|a| matches!(a, crate::UiAction::SettingsChanged(_)));
-            if changed {
+            if actions
+                .iter()
+                .any(|a| matches!(a, crate::UiAction::SettingsChanged(_)))
+            {
                 out.push(TitleAction::SettingsChanged(Box::new(
                     self.menu.settings.clone(),
                 )));
             }
-            // 设置页的“返回”和 Esc 会把页面切回暂停菜单主页：此时回到标题。
             if self.menu.page == Page::Main {
                 self.menu.page = Page::Settings;
                 self.in_settings = false;
@@ -232,7 +211,7 @@ impl Title {
             return actions;
         }
         if self.in_manage {
-            let (actions, close) = self.manage.event(ev);
+            let (actions, close) = self.manage.event(ev, reduced);
             self.sounds.extend(self.manage.take_sounds());
             if close {
                 self.in_manage = false;

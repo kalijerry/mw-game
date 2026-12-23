@@ -24,6 +24,11 @@ impl Play {
             UiAction::CopyClipboard(_) | UiAction::RequestPaste => {
                 super::clipboard::handle_clipboard_action(self.gui.egui_ctx(), &action);
             }
+            UiAction::FillRecipe {
+                recipe_id,
+                dim,
+                mode,
+            } => self.vui.queue_fill_recipe(&self.game, recipe_id, dim, mode),
             UiAction::SaveGame => self.save(),
             UiAction::QuitToTitle => {
                 self.save_on_exit();

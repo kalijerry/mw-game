@@ -10,10 +10,14 @@ use crate::saving::Saving;
 use crate::survival::{Mode, Survival};
 use mw_items::{ItemRegistry, ItemStack};
 use mw_player::FrameInput;
+use mw_runtime::local::Interval;
 use mw_runtime::{ActorPose, ActorSpec, Residency};
 use mw_save::StateStore;
+use mw_village::{
+    walk_villager, OfferBook, VillageState, Walker, DOMAIN, OFFERS_JSON, VILLAGER_HALF_WIDTH_MM,
+    VILLAGER_HEIGHT_MM, VILLAGER_SPEED_MM_S, VILLAGER_STEP_MS,
+};
 pub use mw_village::{Member, Profession, Side, TradeError};
-use mw_village::{OfferBook, VillageState, DOMAIN, OFFERS_JSON};
 use mw_world::environment::DEFAULT_DAY_MS;
 use mw_world::BlockPos;
 
@@ -21,13 +25,13 @@ pub use mw_village::{INVITE_ITEM, VILLAGER_KIND};
 /// 缺村民贴图时画的方块。
 pub(crate) const VILLAGER_TILE: &str = "base:planks";
 pub(crate) const VILLAGER_SPEC: ActorSpec = ActorSpec {
-    half_width_mm: 300,
-    height_mm: 1_700,
-    speed_mm_s: 700,
+    half_width_mm: VILLAGER_HALF_WIDTH_MM,
+    height_mm: VILLAGER_HEIGHT_MM,
+    speed_mm_s: VILLAGER_SPEED_MM_S as i32,
     residency: Residency::Persistent,
 };
-/// 离落脚点超过这么多格就往回走。
-const ROAM: f32 = 5.0;
+/// 一次推进最多补这么多步。
+const MAX_STEPS: u64 = 20;
 
 /// 交易窗口里的一行。
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -81,14 +85,13 @@ fn era(items: &ItemRegistry, s: &Survival<'_>) -> u8 {
     mw_village::era_of(|k| items.id(k).is_some_and(|id| s.inv.inv.count(id) > 0))
 }
 
-/// 每帧一次：拿着邀请函右键方块就请来一位村民，并让走远的村民往回走。
+/// 每帧一次：拿着邀请函右键方块就请来一位村民。
 pub(crate) fn village_use(
     game: &mut VoxelGame,
     input: &FrameInput,
     survival: &mut Survival<'_>,
     out: &mut FrameOutput,
 ) {
-    game.tend_villagers();
     game.found_hamlets();
     if !input.use_pressed {
         return;
@@ -112,6 +115,7 @@ impl VoxelGame {
     pub fn invite_villager(&mut self, at: BlockPos) -> Option<u64> {
         let mm = [at.x * 1000 + 500, at.y * 1000, at.z * 1000 + 500];
         let id = self.spawn_actor_kind(VILLAGER_KIND, mm, Some(Residency::Persistent))?;
+        self.dim.actors.set_actor_next_turn_ms(id, u64::MAX);
         self.dim.village.settle(id, [at.x, at.y, at.z]);
         Some(id)
     }
@@ -134,35 +138,58 @@ impl VoxelGame {
         false
     }
 
-    fn tend_villagers(&mut self) {
-        let now = self.actor_sim_ms();
-        let astray: Vec<(u64, ActorPose)> = self
-            .dim
-            .actors
-            .active_iter()
-            .filter(|r| self.dim.actors.kind_name(r.kind) == Some(VILLAGER_KIND))
-            .filter(|r| !self.dim.actors.crew.holds(r.id))
-            .filter_map(|r| {
-                let home = self.dim.village.member(r.id)?.home;
-                let d = [0, 2].map(|i| home[i] as f32 + 0.5 - r.pose.pos_mm[i] as f32 / 1000.0);
-                let far = d[0].hypot(d[1]);
-                let speed = VILLAGER_SPEC.speed_mm_s as f32;
-                let vy = r.pose.vel_mm_s[1];
-                let vel = [(d[0] / far * speed) as i32, vy, (d[1] / far * speed) as i32];
-                let yaw = d[0].atan2(d[1]).to_degrees().rem_euclid(360.0);
-                (far > ROAM && r.pose.vel_mm_s != vel).then_some((
-                    r.id,
-                    ActorPose {
-                        vel_mm_s: vel,
-                        yaw_mdeg: (yaw * 1000.0) as i32 % 360_000,
-                        ..r.pose
-                    },
-                ))
-            })
-            .collect();
-        for (id, pose) in astray {
-            self.dim.actors.set_actor_pose(id, pose);
-            self.dim.actors.set_actor_next_turn_ms(id, now + 2_000);
+    /// 按固定步长推进模拟范围内的村民：闲逛与回落脚点均复用 `mw_village::walk_villager`。
+    pub(crate) fn tend_villagers(&mut self, time: Interval) {
+        let first = time.from / VILLAGER_STEP_MS + 1;
+        let last = (time.to / VILLAGER_STEP_MS).min(first + MAX_STEPS - 1);
+        if first > last {
+            return;
+        }
+        let sim = self.sim_range();
+        let seed = self.seed() as u64;
+        for step in first..=last {
+            let now = step * VILLAGER_STEP_MS;
+            let (world, registry) = (self.dim.streamer.world(), &self.registry);
+            let cells =
+                |p: [mw_world::Coord; 3]| crate::actor_fall::creature_cell(world, registry, p);
+            let moves: Vec<(u64, u64, ActorPose, ActorPose)> = self
+                .dim
+                .actors
+                .active_iter()
+                .filter(|r| self.dim.actors.kind_name(r.kind) == Some(VILLAGER_KIND))
+                .filter(|r| !self.dim.actors.crew.holds(r.id))
+                .filter(|r| {
+                    let c = r.pose.chunk();
+                    sim.contains(mw_world::ChunkPos::new(c.x, c.y, c.z))
+                })
+                .filter_map(|r| {
+                    let home = self.dim.village.member(r.id)?.home;
+                    let who = Walker { seed, id: r.id };
+                    let (pos_mm, yaw_mdeg) = walk_villager(
+                        who,
+                        home,
+                        now,
+                        VILLAGER_STEP_MS,
+                        r.pose.pos_mm,
+                        r.pose.yaw_mdeg,
+                        &cells,
+                    );
+                    let next = ActorPose {
+                        pos_mm,
+                        vel_mm_s: [0, r.pose.vel_mm_s[1], 0],
+                        yaw_mdeg,
+                    };
+                    Some((r.id, r.next_turn_ms, r.pose, next))
+                })
+                .collect();
+            for (id, next_turn_ms, was, pose) in moves {
+                if next_turn_ms != u64::MAX {
+                    self.dim.actors.set_actor_next_turn_ms(id, u64::MAX);
+                }
+                if was != pose {
+                    self.dim.actors.glide_actor(id, pose);
+                }
+            }
         }
     }
 
@@ -254,3 +281,6 @@ impl VoxelGame {
         true
     }
 }
+
+#[cfg(test)]
+mod tests;
