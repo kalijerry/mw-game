@@ -26,6 +26,6 @@ pub use follow::FollowMap;
 pub use overlay::{MarkerKind, OverlayMarker};
 pub use palette::color_of;
 pub use region::{region_of, Region, RegionPos, REGION};
-pub use render::{render, Image};
+pub use render::{render, Image, Relief};
 pub use sweep::Sweep;
 pub use view::Viewport;
