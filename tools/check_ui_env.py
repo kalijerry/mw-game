@@ -1,13 +1,14 @@
 """Validates gui.json tokens/assets/icons/variants, vector fonts, and environment.json."""
 import json
 import re
+import struct
 from pathlib import Path
-
-from PIL import Image
 
 HEX6 = re.compile(r"^#[0-9a-fA-F]{6}$")
 HEX6_OR_8 = re.compile(r"^#[0-9a-fA-F]{6}([0-9a-fA-F]{2})?$")
 SFNT_MAGICS = (b"\x00\x01\x00\x00", b"OTTO", b"true", b"typ1", b"ttcf")
+PNG_SIG = b"\x89PNG\r\n\x1a\n"
+PNG_MODES = {0: "L", 2: "RGB", 3: "P", 4: "LA", 6: "RGBA"}
 GUI_VARIANTS = {"dark", "light", "classic"}
 
 
@@ -25,8 +26,17 @@ def _gui_tex_info(pack, name):
     path = Path(pack) / "textures" / "gui" / (name + ".png")
     if not path.is_file():
         return None
-    with Image.open(path) as im:
-        return im.size, im.mode
+    try:
+        with path.open("rb") as fh:
+            head = fh.read(29)
+    except OSError:
+        return None
+    if len(head) < 26 or head[:8] != PNG_SIG or head[12:16] != b"IHDR":
+        return None
+    width, height, _depth, color_type = struct.unpack(">IIBB", head[16:26])
+    if width <= 0 or height <= 0:
+        return None
+    return (width, height), PNG_MODES.get(color_type, f"type-{color_type}")
 
 
 def _check_slice(label, cut, size, errors):

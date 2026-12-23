@@ -1,21 +1,34 @@
 """Unit tests for gui.json (tokens, 9-slice, icons, variants), fonts, and environment.json."""
 import json
 import shutil
+import struct
 import sys
 import tempfile
 import unittest
+import zlib
 from pathlib import Path
-
-from PIL import Image
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import check_ui_env
 
 
+def _png_chunk(tag, payload):
+    crc = zlib.crc32(tag + payload) & 0xFFFFFFFF
+    return struct.pack(">I", len(payload)) + tag + payload + struct.pack(">I", crc)
+
+
 def _save_png(path, size=(16, 16), mode="RGBA"):
     path.parent.mkdir(parents=True, exist_ok=True)
-    color = (40, 80, 120, 255) if mode == "RGBA" else (40, 80, 120)
-    Image.new(mode, size, color).save(path)
+    w, h = size
+    color_type, bpp = {"RGBA": (6, 4), "RGB": (2, 3), "P": (3, 1)}[mode]
+    ihdr = struct.pack(">IIBBBBB", w, h, 8, color_type, 0, 0, 0)
+    raw = b"".join(b"\x00" + b"\x00" * (w * bpp) for _ in range(h))
+    chunks = [_png_chunk(b"IHDR", ihdr)]
+    if mode == "P":
+        chunks.append(_png_chunk(b"PLTE", b"\x28\x50\x78"))
+    chunks.append(_png_chunk(b"IDAT", zlib.compress(raw)))
+    chunks.append(_png_chunk(b"IEND", b""))
+    path.write_bytes(b"\x89PNG\r\n\x1a\n" + b"".join(chunks))
 
 
 class UiEnvPackCheckTests(unittest.TestCase):
