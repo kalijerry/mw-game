@@ -5,6 +5,7 @@
 use crate::draw::Color;
 use crate::pixel::{RAISED, SUNKEN};
 use crate::theme::*;
+use crate::tokens::ThemeTokens;
 
 /// 浅灰底上的正文与次要文字。
 pub const INK: Color = Color::rgb(0x2b2e35);
@@ -70,39 +71,39 @@ const CLASSIC: Palette = Palette {
     plate_ink: INK,
 };
 const LIGHT: Palette = Palette {
-    panel: Color::rgb(0xf2f1ed),
-    well: Color::rgb(0xdcdad3),
-    well_hover: Color::rgb(0xcbc8be),
-    button: Color::rgb(0xffffff),
-    band: Color::rgb(0xe3e0d8),
-    edge: Color::rgb(0x9b988f),
-    border: Color::rgb(0xb9b6ad),
-    ink: Color::rgb(0x1c1e22),
-    dim: Color::rgb(0x50545c),
-    accent: Color::rgb(0x1a62c6),
-    accent_dim: Color::rgb(0x5a8ad0),
-    good: Color::rgb(0x17642a),
-    warn: Color::rgb(0xa5201b),
-    energy_ink: Color::rgb(0x7a5200),
+    panel: ThemeTokens::LIGHT.surface_base,
+    well: ThemeTokens::LIGHT.surface_recessed,
+    well_hover: ThemeTokens::LIGHT.surface_elevated,
+    button: ThemeTokens::LIGHT.surface_elevated,
+    band: ThemeTokens::LIGHT.surface_console,
+    edge: ThemeTokens::LIGHT.border_default,
+    border: ThemeTokens::LIGHT.border_subtle,
+    ink: ThemeTokens::LIGHT.text_primary,
+    dim: ThemeTokens::LIGHT.text_secondary,
+    accent: ThemeTokens::LIGHT.accent_primary.fg,
+    accent_dim: ThemeTokens::LIGHT.accent_dim,
+    good: ThemeTokens::LIGHT.func_logistics.fg,
+    warn: ThemeTokens::LIGHT.func_danger.fg,
+    energy_ink: ThemeTokens::LIGHT.func_power.fg,
     plate: Color::rgb(0xe8deb8),
     plate_edge: Color::rgb(0xb8a870),
     plate_ink: Color::rgb(0x3f3314),
 };
 const DARK: Palette = Palette {
-    panel: Color::rgb(0x1b2128),
-    well: Color::rgb(0x10151a),
-    well_hover: Color::rgb(0x2a3540),
-    button: Color::rgb(0x2b343e),
-    band: Color::rgb(0x242c35),
-    edge: Color::rgb(0x0b0e11),
-    border: Color::rgb(0x3d4954),
-    ink: Color::rgb(0xeceae3),
-    dim: Color::rgb(0xa9b4bd),
-    accent: Color::rgb(0x4fd1c5),
-    accent_dim: Color::rgb(0x277d75),
-    good: Color::rgb(0x7fd68c),
-    warn: Color::rgb(0xff8a84),
-    energy_ink: Color::rgb(0xf0c04a),
+    panel: ThemeTokens::DARK.surface_base,
+    well: ThemeTokens::DARK.surface_recessed,
+    well_hover: ThemeTokens::DARK.surface_elevated,
+    button: ThemeTokens::DARK.surface_elevated,
+    band: ThemeTokens::DARK.surface_console,
+    edge: ThemeTokens::DARK.border_default,
+    border: ThemeTokens::DARK.border_subtle,
+    ink: ThemeTokens::DARK.text_primary,
+    dim: ThemeTokens::DARK.text_secondary,
+    accent: ThemeTokens::DARK.accent_primary.fg,
+    accent_dim: ThemeTokens::DARK.accent_dim,
+    good: ThemeTokens::DARK.func_logistics.fg,
+    warn: ThemeTokens::DARK.func_danger.fg,
+    energy_ink: ThemeTokens::DARK.func_power.fg,
     plate: Color::rgb(0x5c5132),
     plate_edge: Color::rgb(0x9c8b56),
     plate_ink: Color::rgb(0xf4ecd0),
@@ -117,6 +118,11 @@ impl Look {
             Look::Light => Some(LIGHT),
             Look::Dark => Some(DARK),
         }
+    }
+
+    /// 这套外观对应的结构化语义色板（见 [`crate::tokens::ThemeTokens`]）。
+    pub const fn tokens(self) -> &'static ThemeTokens {
+        ThemeTokens::for_look(self)
     }
 
     /// 扁平外观：单色细边，不画斜面。
