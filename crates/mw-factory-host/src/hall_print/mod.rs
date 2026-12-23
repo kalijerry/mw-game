@@ -4,6 +4,8 @@
 //! `ui.site.act.print_<id>`。图纸只管厂房本身，墙外的管线、货柜和电源由玩家自己接。
 //! `mw-showcase` 的样板厂房照同一份图纸搭，所以每张图纸都有一座真在运转的实物。
 
+mod alum_hall;
+mod alum_shop;
 mod battery;
 mod car_hall;
 mod car_shop;
@@ -29,7 +31,7 @@ pub type PrintCell = [i32; 3];
 const TURNS: [&str; 4] = ["", ":east", ":south", ":west"];
 
 /// 全部图纸。下标就是图纸编号，联机命令里传的是它。
-pub const HALL_PRINTS: [&HallPrint; 10] = [
+pub const HALL_PRINTS: [&HallPrint; 12] = [
     &chip::CHIP,
     &pack::PACK,
     &steel::STEEL,
@@ -40,6 +42,8 @@ pub const HALL_PRINTS: [&HallPrint; 10] = [
     &battery::BATTERY,
     &car_hall::CAR,
     &car_shop::CAR_SHOP,
+    &alum_shop::ALUM_SHOP,
+    &alum_hall::ALUM_HALL,
 ];
 
 /// 一张厂房图纸。方块名都不带 `base:`。

@@ -12,18 +12,11 @@ const IN: BlockPos = BlockPos::new(1, 2, 3);
 const WATER: BlockPos = BlockPos::new(1, 2, 5);
 const OUT: BlockPos = BlockPos::new(1, 2, 9);
 
-/// 工位挨个排开，电解槽一排四台。
-const DEVICES: [&str; 10] = [
-    "alum_digester_t4",
-    "alum_precipitator_t4",
-    "alum_calciner_t4",
-    "alum_cell_t4",
-    "alum_cell_t4",
-    "alum_cell_t4",
-    "alum_cell_t4",
-    "alum_caster_t4",
-    "alum_mill_t4",
-    "alum_press_t4",
+/// 三组挨着的工位：制氧化铝、一排四台电解槽、铸轧挤；每组各带自己的柜子。
+const DEVICES: [&str; 3] = [
+    "alum_digester_t4+alum_precipitator_t4+alum_calciner_t4+plant_loader+plant_control+plant_power",
+    "alum_cell_t4+alum_cell_t4+alum_cell_t4+alum_cell_t4+plant_control+plant_power",
+    "alum_caster_t4+alum_mill_t4+alum_press_t4+plant_loader+plant_control+plant_power",
 ];
 
 /// 排好设备，按占到的大小围厂房；返回屋顶高度与进深。
