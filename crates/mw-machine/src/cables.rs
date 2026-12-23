@@ -36,7 +36,7 @@ pub struct Network {
     pub driven: std::collections::BTreeSet<BlockPos>,
 }
 
-pub use bus::{BusBlock, MAX_SPAN, REMOTE_CAPACITY};
+pub use bus::{BusBlock, DOCK_CAPACITY, MAX_SPAN, REMOTE_CAPACITY};
 pub use bus_rules::REMOTE_UPKEEP;
 pub use health::GridHealth;
 
@@ -174,7 +174,16 @@ impl CableMap {
         self.transformers.note_body(base, block, cells);
     }
 
-    /// Whether the transformer at `pos` has a cable of each of its two tiers on it.
+    /// Hold the transformer at `pos` open, or let it work. Returns whether that changed.
+    pub(crate) fn hold_transformer(&mut self, pos: BlockPos, held: bool) -> bool {
+        let changed = self.transformers.hold(pos, held);
+        if changed {
+            self.layout = None;
+        }
+        changed
+    }
+
+    /// Whether the transformer at `pos` works and has a cable of each of its two tiers on it.
     pub fn is_joined(&self, pos: BlockPos) -> bool {
         self.transformers.is_joined(pos, &self.wires.at)
     }

@@ -43,7 +43,7 @@ pub(crate) struct PipelineSet {
     pub part_shadow: Option<RenderPipeline>,
     /// 同上，画远处那张，内置高档才有。
     pub far_shadow: Option<RenderPipeline>,
-    /// 往近处阴影图里补画草、花和叶簇，按贴图镂空，最高档才有。
+    /// 往近处阴影图里补画草、花和树叶，按贴图镂空，最高档才有。
     pub plant_shadow: Option<RenderPipeline>,
     /// 玻璃的边框当实心的画，目标与 `opaque` 相同。着色器包没有这个入口时不画。
     pub frames: Option<RenderPipeline>,

@@ -25,6 +25,8 @@ pub struct FactoryState {
     pub vacuum: crate::VacuumSite,
     /// 管线标签。
     pub conduits: Conduits,
+    /// 打标设置落下后等着沿管网铺开的。
+    pub(crate) pending_labels: Vec<(mw_world::BlockPos, u16, mw_logistics::tag_look::TagLook)>,
     /// 储罐。
     pub tanks: Tanks,
     /// 同频箱入口与各玩家的私人库存。
@@ -59,8 +61,6 @@ pub struct FactoryState {
     pub catalyst_forges: mw_mod_endgame_site::CatalystSite,
     /// 批量钻机。
     pub drills: DrillSite,
-    /// 并行熔炉：成形的控制器整批熔炼。
-    pub bulk_furnaces: mw_mod_endgame_site::BulkFurnaceSite,
     /// 压板线：排成线的压板机整批压。
     pub press_lines: mw_mod_machine::PressLineSite,
     /// 不进厂房、要挨着柜子才开工的大机器。
@@ -124,6 +124,7 @@ impl FactoryState {
         industry.register_priority_use(registry);
         industry.register_creative_use();
         industry.bind_blocks(registry);
+        crate::current::register_charge_ports(&mut industry.shop.factory, registry);
         let mut conduits = Conduits::new(registry);
         let mut tanks = Tanks::new(registry);
         let mut frequencies = crate::frequency::Frequencies::new(registry);
@@ -178,6 +179,7 @@ impl FactoryState {
                 industry,
                 vacuum: crate::VacuumSite::new(registry),
                 conduits,
+                pending_labels: Vec::new(),
                 tanks,
                 frequencies,
                 structures,
@@ -194,7 +196,6 @@ impl FactoryState {
                 resolvers,
                 catalyst_forges,
                 drills,
-                bulk_furnaces: mw_mod_endgame_site::BulkFurnaceSite::new(registry),
                 press_lines: mw_mod_machine::PressLineSite::new(registry),
                 rigs: crate::rigs::site(registry),
                 star_forges,

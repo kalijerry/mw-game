@@ -37,6 +37,7 @@ mod chests_stack;
 mod chip;
 mod chunk_cells;
 mod circuit;
+mod circuit_sense;
 mod combat_motion;
 #[cfg(feature = "factory")]
 mod conduits;
@@ -85,6 +86,7 @@ pub mod first_line;
 mod fluid_pipes;
 #[cfg(feature = "factory")]
 mod frequency;
+mod frontier_villages;
 #[cfg(feature = "factory")]
 mod furnace_device;
 mod furnaces;

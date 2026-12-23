@@ -34,14 +34,11 @@
 //!
 //! 批量钻机（[`DrillSite`]，域 `workshop_bulk_drill`）放在矿根正上方按成分整批出矿，规则在 `mw-oredist::bulk_drill`。
 //!
-//! 并行熔炉（[`BulkFurnaceSite`]，域 `workshop_bulk_furnace`）成形时让控制器机器整批熔炼。
-//!
 //! 只依赖底座与规则库：`mw-oredist`、`mw-machine`、`mw-power`、`mw-world`、`mw-structure`、`mw-endgame`、`mw-endgame-grid`，
 //! 不引用宿主与别的接线模块。恒星熔炉只接了熔炼舱，见 ARCHITECTURE.md。
 #![warn(missing_docs)]
 #![forbid(unsafe_code)]
 
-mod bulk_furnace;
 mod catalyst;
 mod catalyst_client;
 mod catalyst_row;
@@ -70,18 +67,21 @@ mod vault_parts;
 mod vault_save;
 mod view;
 
-pub use bulk_furnace::{BulkFurnaceSite, BULK_FURNACE_RUNS};
 pub use catalyst::{CatalystReading, CatalystSite};
 pub use catalyst_row::{CatalystIds, CatalystWait, CATALYST_POWER};
 pub use catalyst_smelts::{CatalystSmelt, CATALYST_SMELTS};
 pub use client::HOLD_MAX;
 pub use drill::{DrillSite, Vein, DRILL_BLOCKS, DRILL_POWER};
 pub use drill_unit::DRILL_HOLD_MAX;
+pub use mw_endgame::catalyst_milestones::{
+    Node, Nodes, BATCH_STEPS, FED_STEPS, FULL_STEPS, NODE_COST,
+};
 pub use mw_endgame::resolver::Blocked;
 pub use resolver::{ResolverReading, ResolverSite};
 pub use resolver_parts::{ResolverIds, MEDIUM_GAS, MEDIUM_HOT, SAMPLE_YIELDS};
 pub use site::{EndgameSite, COLLECTOR_BLOCK, UNIT_POWER};
 pub use star_forge::{StarForgeReading, StarForgeSite};
+pub use star_forge_ids::STAR_FORGE_SMELT;
 pub use star_forge_ids::{StarForgeIds, BATCH_MS};
 pub use vault::{TowerReading, TowerStatus, VaultSite};
 pub use vault_parts::VaultParts;
@@ -101,7 +101,6 @@ pub const MANIFEST: mw_runtime::PackManifest = mw_runtime::PackManifest {
         "workshop_resolver",
         "workshop_bulk_drill",
         "workshop_star_forge",
-        "workshop_bulk_furnace",
         "workshop_catalyst_forge",
     ],
 };

@@ -1817,6 +1817,9 @@ dependencies = [
 [[package]]
 name = "mw-cheats"
 version = "0.2.0"
+dependencies = [
+ "mw-vehicle-plan",
+]
 
 [[package]]
 name = "mw-circuit"
@@ -2136,6 +2139,7 @@ name = "mw-forge-ring"
 version = "0.2.0"
 dependencies = [
  "mw-motion",
+ "mw-physics",
  "mw-ring",
  "mw-space-store",
  "mw-space-walk",
@@ -3061,6 +3065,7 @@ name = "mw-player"
 version = "0.2.0"
 dependencies = [
  "glam 0.29.3",
+ "mw-coord",
  "mw-physics",
  "mw-world",
 ]
@@ -3168,6 +3173,7 @@ dependencies = [
 name = "mw-runtime"
 version = "0.2.0"
 dependencies = [
+ "mw-coord",
  "mw-migrate",
  "mw-save",
  "mw-telemetry",
@@ -3301,6 +3307,7 @@ dependencies = [
 name = "mw-stream"
 version = "0.2.0"
 dependencies = [
+ "mw-coord",
  "mw-scene",
  "mw-trace",
  "mw-world",
@@ -3320,6 +3327,7 @@ dependencies = [
 name = "mw-telemetry"
 version = "0.2.0"
 dependencies = [
+ "mw-coord",
  "mw-trace",
  "serde_json",
 ]

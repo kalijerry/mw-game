@@ -38,6 +38,8 @@ const DEW_ROLL = 0.2;
 const LAMP_IN_GLOOM = 6.;
 // 晨霭里背阴处的光乘上它：偏冷，雾气四面散来的光也让暗处更亮。
 const SHADE_BLUE = vec3(1.55, 1.72, 2.25);
+// 阴天逆光的草叶，直射光另乘它。
+const REED_RIM = vec3(0.19, 0.40, 0.42);
 // 晨霭里直射光另乘的金色。
 const DAWN_GOLD = vec3(1.55, 1.36, 0.98);
 // 云洞照亮草坡时，草地把这几成日光反到旁边竖着的面上，带着泥和草的暖色。
@@ -170,9 +172,13 @@ fn slope_bounce(p: vec3<f32>, face: vec3<f32>, sky: f32) -> vec3<f32> {
         // 镜面反光的峰值极高，漏一点也发白，盖住一半就全部压住。
         let clear = smoothstep(0., 0.5, standing.depth);
         direct = mix(direct, min(direct, beam * skin.albedo / 3.14159), clear);
-        c += direct;
+        // 隔着厚云的太阳是散的，照不出一根根亮黄的草尖，逆光的草只镶一道绿边。
+        // 红花、白花、紫花照旧透亮。
+        let grassy = smoothstep(0.85, 1., skin.albedo.g / max(max(skin.albedo.r, skin.albedo.b * 1.4), 1e-3));
+        let hazy = day.cloud.w * under_clouds() * grassy * smoothstep(0., 0.2, lit.w);
+        c += direct * mix(vec3(1.), REED_RIM, hazy);
         // 贴图上深一点的格子是叶子之间的缝，水少一点。
-        let tips = 0.75 + 0.25 * smoothstep(0.02, 0.16, bright_of(skin.albedo));
+        let tips = 0.25 + 0.95 * smoothstep(0.03, 0.13, bright_of(skin.albedo));
         // 水珠映的是云缝里那片天，比直射光白。
         let dew = sward * (1. - pool + standing.depth) * min(mat.w * 2., 1.) * max(face.y, 0.);
         if dew > 0. {
@@ -183,7 +189,8 @@ fn slope_bounce(p: vec3<f32>, face: vec3<f32>, sky: f32) -> vec3<f32> {
     let gloom = 1. + LAMP_IN_GLOOM * day.cloud.w * lit.x * day.sun_light.w;
     c += lamps.light * ao * gloom;
     c += skin.albedo * held_light(world, skin.n, lit.y) * ao;
-    c += lamps.rest * ao * skin_f0(skin) * mat.z * mat.z * LAMP_SHINE * gloom;
+    // 这一项不跟着提亮：灯自己的框架紧挨着光源，提亮了会和灯窗糊成一片。
+    c += lamps.rest * ao * skin_f0(skin) * mat.z * mat.z * LAMP_SHINE;
     c += skin.albedo * shining(lit.z) * sqrt(gloom);
     return vec4(into_sky(c, to / select(1., LOFTY_CLEAR, code == LOFTY)), 1. - mirror_wary);
 }

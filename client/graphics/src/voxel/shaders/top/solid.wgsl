@@ -276,10 +276,3 @@ fn soft_noise(p: Lattice) -> f32 {
     return mix(mix(cell_hash(k), cell_hash(k + vec2(1, 0)), s.x),
         mix(cell_hash(k + vec2(0, 1)), cell_hash(k + vec2(1, 1)), s.x), s.y);
 }
-
-// 玻璃边框投影时的顶点，见 glass_frame.wgsl。
-struct Plant {
-    @builtin(position) clip: vec4<f32>,
-    @location(0) uv: vec2<f32>,
-    @location(1) @interpolate(flat) tile: u32,
-}

@@ -1,6 +1,5 @@
 //! 实时权威服务端内核、幂等命令协议与无图形客户端连接库。
 #![deny(missing_docs)]
-
 pub(crate) const INTEREST_REQUEST: &[u8; 4] = b"MWI1";
 mod act_terrain;
 mod act_views;
@@ -60,6 +59,7 @@ mod command_target;
 mod command_tests;
 mod command_village;
 mod core_sample;
+mod cut_codec;
 mod death;
 mod death_armor;
 #[cfg(test)]
@@ -75,6 +75,7 @@ mod diet_io;
 mod dim_route;
 mod dim_switch;
 mod dispatch;
+mod dock_codec;
 mod docks;
 mod drawer;
 mod drop_field;
@@ -102,6 +103,7 @@ mod exec_craft_xp_tests;
 mod exec_crew;
 mod exec_deck;
 mod exec_deck_drops;
+mod exec_deck_ring;
 mod exec_deck_sight;
 mod exec_enchant;
 mod exec_factory;
@@ -130,6 +132,7 @@ mod farm;
 mod fishing;
 mod forces;
 mod frontier_loot;
+mod frontier_villages;
 mod gate;
 mod grants;
 mod grants_policy;
@@ -146,6 +149,7 @@ mod hopper;
 mod host_write;
 mod husbandry;
 mod inv_query;
+mod label_codec;
 mod land;
 mod life_env;
 mod life_plan;
