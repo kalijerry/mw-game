@@ -27,7 +27,7 @@ fn temp_dir(name: &str) -> PathBuf {
 }
 
 #[test]
-fn new_world_writes_v1_generator_pin_and_locks_directory() {
+fn new_world_writes_v2_generator_pin_and_locks_directory() {
     let d = temp_dir("pin-lock");
     let game = VoxelGame::open(Some(d.clone()), 2026, cfg()).unwrap();
     assert!(d.join(".mw-lock").exists());
@@ -35,7 +35,7 @@ fn new_world_writes_v1_generator_pin_and_locks_directory() {
     let text = mw_save::read_world_meta(&d).unwrap();
     assert_eq!(
         text.records.get("generator.version").map(String::as_str),
-        Some("1")
+        Some("2")
     );
     assert_eq!(
         text.records.get("generator.preset").map(String::as_str),

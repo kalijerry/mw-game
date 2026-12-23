@@ -5,7 +5,10 @@ use mw_save::DirStore;
 use mw_world::{BlockDef, BlockId, BlockRegistry, Chunk, ChunkPos, Registry, WaterTones};
 use mw_worldgen::versioning::{read_pin, GeneratorCatalog, DEFAULT_PRESET};
 use mw_worldgen::water_tone::chunk_water_tones;
-use mw_worldgen::{decode_overrides, restore_world, Palette, SerialDispatch, WorldGen};
+use mw_worldgen::{
+    decode_overrides, restore_world, restore_world_v2, Palette, SerialDispatch, WorldGen,
+    GENERATOR_VERSION, LEGACY_GENERATOR_VERSION,
+};
 use std::collections::{BTreeMap, HashMap};
 use std::path::PathBuf;
 use std::sync::Mutex;
@@ -99,17 +102,24 @@ impl Loader {
             None => read_pin(&meta.records).map_err(anyhow::Error::msg)?,
         };
         let mut catalog = GeneratorCatalog::new();
-        catalog
-            .register(1, move |seed, preset| {
-                match preset {
-                    DEFAULT_PRESET => Ok(mw_hamlet::dress(
-                        mw_ruins::dress_home(
-                            restore_world(seed, palette.clone(), overrides.clone()),
+        for version in [LEGACY_GENERATOR_VERSION, GENERATOR_VERSION] {
+            let palette = palette.clone();
+            let overrides = overrides.clone();
+            let hamlet_ids = hamlet_ids.clone();
+            catalog
+                .register(version, move |seed, preset| match preset {
+                    DEFAULT_PRESET => {
+                        let base = if version == GENERATOR_VERSION {
+                            restore_world_v2(seed, palette.clone(), overrides.clone())
+                        } else {
+                            restore_world(seed, palette.clone(), overrides.clone())
+                        };
+                        Ok(mw_hamlet::dress(
+                            mw_ruins::dress_home(base, preset),
                             preset,
-                        ),
-                        preset,
-                        |n| hamlet_ids.get(n).copied(),
-                    )),
+                            |n| hamlet_ids.get(n).copied(),
+                        ))
+                    }
                     // 功能试玩等单机存档钉选的超平坦预设，服务端同样能续生成。
                     mw_worldgen::FLAT_PRESET => {
                         Ok(mw_worldgen::WorldGen::flat(seed, palette.clone()))
@@ -118,9 +128,9 @@ impl Loader {
                     _ => mw_worldgen::Vista::from_preset(preset)
                         .map(|v| v.generator(seed, palette.clone()))
                         .ok_or_else(|| format!("unsupported preset {preset}")),
-                }
-            })
-            .map_err(anyhow::Error::msg)?;
+                })
+                .map_err(anyhow::Error::msg)?;
+        }
         let generator = catalog.create(&pin, seed).map_err(anyhow::Error::msg)?;
         Ok(Self {
             dir,

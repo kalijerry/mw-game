@@ -9,7 +9,7 @@ use mw_items::ItemRegistry;
 use mw_world::BlockRegistry;
 
 /// `(方块名, 物品名, 能否反向放置)`：名字不同或只掉落不放置的对应。
-pub const RENAMED: [(&str, &str, bool); 34] = [
+pub const RENAMED: [(&str, &str, bool); 46] = [
     ("base:lantern_hanging", "lantern", false),
     // 树苗只能经农耕包种在泥土或草地上，不能当普通方块放。
     ("base:sapling_oak", "sapling_oak", false),
@@ -49,6 +49,19 @@ pub const RENAMED: [(&str, &str, bool); 34] = [
     ("base:wooden_door_upper_open", "wooden_door", false),
     // 床头拆了掉整张床；放置只能放床尾。
     ("base:bed_head", "bed", false),
+    // 后期地形与溶洞基础方块（#2758）：先映射到已有基础材料，子单 6 评估独立物品。
+    ("base:hardpan", "dirt", false),
+    ("base:mud", "clay", false),
+    ("base:crag_rock", "cobble", false),
+    ("base:stone_banded", "cobble", false),
+    ("base:flora_cattail", "fiber", false),
+    ("base:flora_leaf_pile", "fiber", false),
+    ("base:flora_water_lily", "fiber", false),
+    ("base:stalagmite", "cobble", false),
+    ("base:stalactite", "cobble", false),
+    ("base:cave_moss", "fiber", false),
+    ("base:glow_mushroom", "fiber", false),
+    ("base:cave_crystal", "quartz", false),
 ];
 
 /// `(方块名, 掉落物品名)`：生存模式破坏时不掉自身对应物品的方块。
@@ -75,7 +88,7 @@ pub const DROP_OVERRIDES: [(&str, &str); 16] = [
 ];
 
 /// 生存模式破坏时不产出任何掉落的方块（优先于同名物品回退，保留物品查找与放置能力）。
-pub const NO_DROP_BLOCKS: [&str; 1] = [mw_world::SNOW_LAYER];
+pub const NO_DROP_BLOCKS: [&str; 2] = [mw_world::SNOW_LAYER, "base:cave_moss"];
 
 /// 方块破坏时的掉落来源分类。
 #[derive(Clone, Debug, PartialEq, Eq)]

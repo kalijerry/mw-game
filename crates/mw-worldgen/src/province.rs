@@ -81,8 +81,10 @@ impl LandformProvince {
 
 /// 出生平缓区退火权重：`0` 表示处于 `CALM_NEAR` 内圈，`1024` 表示到达 `CALM_FAR` 外圈完全放开。
 pub fn calm_open(x: i64, z: i64) -> i64 {
-    let d2 = i128::from(x) * i128::from(x) + i128::from(z) * i128::from(z);
-    let dist = d2.isqrt() as i64;
+    let ax = u128::from(x.unsigned_abs());
+    let az = u128::from(z.unsigned_abs());
+    let d2 = ax.saturating_mul(ax).saturating_add(az.saturating_mul(az));
+    let dist = d2.isqrt().min(i64::MAX as u128) as i64;
     ((dist - CALM_NEAR) * 1024 / (CALM_FAR - CALM_NEAR)).clamp(0, 1024)
 }
 

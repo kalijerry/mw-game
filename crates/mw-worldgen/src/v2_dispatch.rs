@@ -66,7 +66,7 @@ pub fn build_standard_v2(seed: i64, palette: Palette) -> WorldGen {
     gen
 }
 
-/// 若管线中尚不存在同名阶段，则在 `after` 之后插入并返回 `true`；否则跳过并返回 `false`。
+/// 若生成流程中尚不存在同名阶段，则在 `after` 之后插入并返回 `true`；否则跳过并返回 `false`。
 pub fn insert_stage_once(gen: &mut WorldGen, after: &str, stage: Box<dyn Stage>) -> bool {
     if gen.stages.iter().any(|s| s.name() == stage.name()) {
         return false;
