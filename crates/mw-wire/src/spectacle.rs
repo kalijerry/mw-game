@@ -14,6 +14,9 @@ const BRIDGE: u8 = ROTOR_LAST + 1;
 const BRIDGE_LAST: u8 = BRIDGE + 3;
 const MONITOR: u8 = BRIDGE_LAST + 1;
 const MONITOR_LAST: u8 = MONITOR + 3;
+/// 光束按六个朝向占六个种类编号。
+const BEAM: u8 = MONITOR_LAST + 1;
+const BEAM_LAST: u8 = BEAM + 5;
 
 /// 实体坐标和载荷。
 pub fn encode_spectacle(s: &Spectacle) -> ([i32; 3], Vec<u8>) {
@@ -24,6 +27,7 @@ pub fn encode_spectacle(s: &Spectacle) -> ([i32; 3], Vec<u8>) {
         SpectacleKind::Rotor { turn } => ROTOR + turn % 4,
         SpectacleKind::RefuelBridge { turn } => BRIDGE + turn % 4,
         SpectacleKind::Monitor { face, .. } => MONITOR + face % 4,
+        SpectacleKind::Beam { axis } => BEAM + axis % 6,
     };
     let [low, high] = s.permille.min(1000).to_le_bytes();
     let pos = [s.at.x, s.at.y, s.at.z].map(|n| n.saturating_mul(1000));
@@ -59,6 +63,7 @@ pub fn decode_spectacle(pos: [i32; 3], data: &[u8]) -> Option<Spectacle> {
             turn: kind - BRIDGE,
         },
         MONITOR..=MONITOR_LAST => monitor_kind(kind - MONITOR, rest)?,
+        BEAM..=BEAM_LAST => SpectacleKind::Beam { axis: kind - BEAM },
         _ => return None,
     };
     let permille = u16::from_le_bytes([low, high]);
@@ -127,7 +132,12 @@ mod tests {
         assert_eq!((sent[0], sent.len()), (14, 21));
         assert_eq!(decode_spectacle(at, &sent), Some(screen));
         assert!(decode_spectacle(at, &sent[..20]).is_none());
-        assert!(decode_spectacle(pos, &[15, 0, 0, 0]).is_none());
+        for axis in 0..6 {
+            let beam = Spectacle::beam(BlockPos::new(1, 2, -3), axis, 12, axis % 2 == 0);
+            let (at, sent) = encode_spectacle(&beam);
+            assert_eq!(decode_spectacle(at, &sent), Some(beam));
+        }
+        assert!(decode_spectacle(pos, &[21, 0, 0, 0]).is_none());
         assert!(decode_spectacle(pos, &[]).is_none());
         assert!(decode_spectacle(pos, &[2, 13, 0xFF, 0xFF]).is_none());
     }
