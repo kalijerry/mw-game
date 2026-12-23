@@ -4,11 +4,13 @@
 //! 被拒时与其他命令一致：把“未执行”封存在原操作号下，同号重放仍被拒，不会再次进食、开门或睡觉。
 //! 回执沿用 28 字节 [`CommandReceipt`]，在提交前就能确定，写进日志，重放后与崩溃前一致：
 //! 开门是地形修订加一与累计放置数（上下两格各算一次）；进食是饮食域的稳定修订加一；
-//! 睡觉是玩家域的稳定修订加一（重生点绑定总会生效，跳没跳夜由环境域另记，见下）。
+//! 睡觉是玩家域的稳定修订加一（重生点绑定总会生效，跳没跳夜由环境域另记，见下），放置数那一位
+//! 改记结果：0 只绑定、1 睡床到天亮、2 靠篝火到天亮。
 //! 环境域没有跨重启稳定的修订（每刻推进，管理命令改时间也不进日志），睡觉跳夜在日志里以“太阳偏移”
 //! 作修订：重放时当前偏移等于提交后值就算已含，其余一律重做（绝对写入）。崩溃会让模拟时钟回到
 //! 上次存档，所以重做后的相位只保证落在当时算出的日出偏移上，不保证与崩溃前同一毫秒。
 
+use super::act_terrain::LocalTerrain;
 use super::command::{chunk_of_block, AuthorityCommand, CommandReceipt};
 use super::handoff::Ledger;
 use super::handoff_hook::Part;
@@ -18,8 +20,10 @@ use super::terrain::{TerrainSnapshot, TERRAIN_ID};
 use anyhow::{anyhow, bail, Result};
 use mw_actions::base::BaseStages;
 use mw_actions::life::LifeStages;
+use mw_coord::Coord;
 use mw_journal::Handoff;
 use mw_mod_environment::EnvironmentStage;
+use mw_mod_terrain::TerrainRead;
 use mw_runtime::action::Stage;
 use mw_runtime::RawCmd;
 use mw_session::{Digest, OpId, PlayerId};
@@ -121,7 +125,15 @@ fn commit(
             st.world.revision(TERRAIN_ID).unwrap_or(0) + 1,
             placed + lines.len() as u64,
         ),
-        AuthorityCommand::Sleep { .. } => (st.players.stable_rev(player) + 1, placed),
+        // 睡觉不用放置数，这一位带给客户端睡觉的结果：见 `mw_play::sleep_notice_key`。
+        AuthorityCommand::Sleep { bed } => {
+            let code = match (Stage::is_empty(&env), is_bed_at(st, *bed)) {
+                (true, _) => 0,
+                (false, true) => 1,
+                (false, false) => 2,
+            };
+            (st.players.stable_rev(player) + 1, code)
+        }
         _ => (st.diets.stable_rev(player.0) + 1, placed),
     };
     let expected = CommandReceipt {
@@ -175,6 +187,18 @@ fn commit(
         st.diets.mark_ate(player.0, st.world.now_ms());
     }
     Ok(expected)
+}
+
+/// `at` 处是床，不是能靠着过夜的篝火。
+fn is_bed_at(st: &AuthorityState, at: [Coord; 3]) -> bool {
+    let name = |b: mw_world::BlockId| st.block_names.get(b.0 as usize);
+    let block = st.terrain_snapshot().ok().and_then(|snapshot| {
+        let terrain = LocalTerrain::gather(snapshot, &st.block_table, &st.chunk_revs, at, at);
+        terrain.block(at)
+    });
+    block
+        .and_then(name)
+        .is_some_and(|n| mw_sandbox::bed::is_bed(n))
 }
 
 /// 环境差量的日志部分：修订取太阳偏移（补码按 `u64` 存），提交前后相同则没有。

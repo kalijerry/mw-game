@@ -136,7 +136,7 @@ impl Wire<'_> {
                 }
             }
             Tell::VacuumCard => self.notices.push(tr("play.vacuum.toggled")),
-            Tell::Slept => self.notices.push(tr("desk.net.slept")),
+            Tell::Slept => self.notices.push(tr(mw_play::sleep_notice_key(placements))),
             Tell::Respawn => {
                 self.game.remote_respawned();
                 respawned = true;
