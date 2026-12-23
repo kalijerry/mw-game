@@ -6,6 +6,7 @@ use mw_logistics::client::{ItemLink, Shared};
 use mw_logistics::links::LinkSet;
 use mw_logistics::pump::{Drive, Pump};
 use mw_logistics::store::{Chest, ItemStore};
+use mw_logistics::supply::SupplyWatch;
 use mw_logistics::{ItemId, Stack};
 use mw_power::PowerClient;
 use std::sync::atomic::{AtomicU64, Ordering};
@@ -27,8 +28,8 @@ impl ItemStore for Source {
         self.asked += 1;
         self.chest.take(max, filter)
     }
-    fn supply_watch(&self) -> Option<Arc<AtomicU64>> {
-        Some(self.supply.clone())
+    fn supply_watch(&self) -> Option<SupplyWatch> {
+        Some(SupplyWatch::new(self.supply.clone()))
     }
 }
 

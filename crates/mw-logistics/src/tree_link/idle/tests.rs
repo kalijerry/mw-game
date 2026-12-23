@@ -135,3 +135,47 @@ fn a_tree_without_a_root_line_stays_still() {
         .unwrap()
         .deliver(5_000);
 }
+
+/// An empty run waits for its chest, and hears of every way the chest can get stock.
+#[test]
+fn an_empty_run_rests_until_its_chest_is_restocked() {
+    let whole = tree(&mut Dice(5));
+    let sizes = vec![2; whole.segments.len() - 1];
+    let stack = Stack { item: 1, count: 9 };
+    let refills: [fn(&mut Chest, Stack); 5] = [
+        |c, s| assert_eq!(c.give(s), 9),
+        |c, s| assert_eq!(c.set_slot(1, Some(s)), None),
+        |c, s| {
+            let mut other = Chest::new(2, 16);
+            other.give(s);
+            c.replace(other);
+        },
+        |c, s| {
+            let mut other = Chest::new(2, 16);
+            other.give(s);
+            *c = other;
+        },
+        |c, s| {
+            let pairs = std::collections::BTreeMap::from([(s.item, 2)]);
+            *c = Chest::new(1, 900).with_conversion(Some(Arc::new(pairs)));
+            c.give(s);
+        },
+    ];
+    for (i, refill) in refills.into_iter().enumerate() {
+        let mut s = side(&whole, &sizes, false);
+        for round in 0..3 {
+            for _ in 0..90 {
+                let now = s.link.now_ms + 60_000;
+                s.link.deliver(now);
+                for c in &s.chests[1..] {
+                    *c.write().unwrap() = Chest::new(2, 16);
+                }
+            }
+            assert_eq!(s.link.still_until, u64::MAX, "refill {i}, round {round}");
+            refill(&mut s.chests[0].write().unwrap(), stack);
+            let now = s.link.now_ms;
+            s.link.deliver(now);
+            assert!(s.link.in_transit() > 0, "refill {i}, round {round}");
+        }
+    }
+}

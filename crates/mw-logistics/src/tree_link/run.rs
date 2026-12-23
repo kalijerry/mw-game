@@ -65,11 +65,13 @@ impl TreeLink {
     }
 
     pub(super) fn advance_to(&mut self, now: u64) {
-        if now < self.still_until {
+        let restocked = self.supply.changed();
+        if now < self.still_until && !restocked {
             self.now_ms = self.now_ms.max(now);
             return;
         }
-        let was_still = self.rouse();
+        let was_still = self.rouse() && !restocked;
+        let before = self.supply.count();
         if !self.coast_to(now) {
             // Settle first: cargo that became available since the last call starts moving now,
             // which creates the events the loop below walks through. In a run that was still
@@ -82,7 +84,7 @@ impl TreeLink {
             }
             self.step_to(now.max(self.now_ms));
         }
-        self.still_until = self.still_point();
+        self.still_until = self.still_point(before);
     }
 
     pub(super) fn next_event(&self) -> Option<u64> {

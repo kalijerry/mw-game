@@ -8,12 +8,56 @@ use super::TreeLink;
 use crate::belt::Line;
 use crate::net_tree::{End, Start};
 use crate::store::Nothing;
+use crate::supply::SupplyWatch;
+
+/// The source as an empty root line sees it.
+#[derive(Default)]
+pub(super) struct Supply {
+    watch: Option<SupplyWatch>,
+    /// The source was asked for a watch and has none.
+    mute: bool,
+    /// Count from before the pull that came back empty, while the run rests on it.
+    seen: Option<u64>,
+}
+
+impl Supply {
+    pub(super) fn count(&self) -> Option<u64> {
+        self.watch.as_ref().map(SupplyWatch::count)
+    }
+
+    /// Whether a run resting on an empty source has to look again. Forgets the watch
+    /// then: the source may have been replaced as a whole.
+    pub(super) fn changed(&mut self) -> bool {
+        if self.seen.is_none() || self.seen == self.count() {
+            return false;
+        }
+        (self.watch, self.seen) = (None, None);
+        true
+    }
+}
 
 impl TreeLink {
+    /// Whether the root line, which just failed to pull, can wait for new stock.
+    /// `before` is the count from before that pull.
+    fn rests_on_source(&mut self, root: usize, before: Option<u64>) -> bool {
+        // A filter or a limiter can be loosened at any time.
+        if self.lines[root].limit.is_some() || !self.lines[root].whitelist.is_empty() {
+            return false;
+        }
+        if before.is_none() && !self.supply.mute {
+            // Too late for this pull; the next one knows what to compare with.
+            let source = self.source.read().unwrap_or_else(|e| e.into_inner());
+            self.supply.watch = source.supply_watch();
+            self.supply.mute = self.supply.watch.is_none();
+        }
+        self.supply.seen = before;
+        before.is_some()
+    }
+
     /// How long nothing can move and no store is asked for anything, whatever happens
-    /// outside: the root line does not pull, no fork holds a packet and no packet waits.
+    /// outside: the root line does not pull or waits for new stock, no fork holds a packet and no packet waits.
     /// Zero when something may move at the next call.
-    pub(super) fn still_point(&self) -> u64 {
+    pub(super) fn still_point(&mut self, before: Option<u64>) -> u64 {
         #[cfg(test)]
         if self.in_full {
             return 0;
@@ -22,10 +66,12 @@ impl TreeLink {
             return 0;
         };
         let quiet = |l: &Line| l.now_ms() == self.now_ms && l.quiet_for(0);
-        if (self.pump.is_none() && self.lines[root].entry_free())
-            || !self.lines.iter().all(quiet)
-            || self.forks.iter().any(|f| lock(&f.1).held.is_some())
-        {
+        self.supply.seen = None;
+        if !self.lines.iter().all(quiet) || self.forks.iter().any(|f| lock(&f.1).held.is_some()) {
+            return 0;
+        }
+        let pulls = self.pump.is_none() && self.lines[root].entry_free();
+        if pulls && !self.rests_on_source(root, before) {
             return 0;
         }
         let next = self.lines.iter().filter_map(Line::next_event_ms).min();

@@ -1,10 +1,10 @@
 //! Chests and tanks, with the receive/give traits used by machine faces.
 
 use crate::changes::Mark;
+use crate::supply::{Restock, SupplyWatch};
 pub use crate::tank::Tank;
 use crate::{ItemId, Stack};
 use std::collections::BTreeMap;
-use std::sync::atomic::AtomicU64;
 use std::sync::Arc;
 
 /// Something that can give and take items. `give` returns how many items
@@ -38,7 +38,7 @@ pub trait ItemStore: Send + Sync {
     /// A counter that has gone up whenever a `take` that came back empty might now bring
     /// something. While it stands still nobody needs to ask again. Stores that cannot
     /// promise this say `None` and are asked every time.
-    fn supply_watch(&self) -> Option<Arc<AtomicU64>> {
+    fn supply_watch(&self) -> Option<SupplyWatch> {
         None
     }
     /// Items held and the most the store can hold, for stock signals. Stores
@@ -64,6 +64,8 @@ pub struct Chest {
     pub(crate) conversion: Option<Arc<BTreeMap<ItemId, ItemId>>>,
     /// Reports changes of contents to a [`crate::changes::ChangeList`].
     pub(crate) mark: Mark,
+    /// Counts additions, for lines that rest while the chest is empty.
+    pub(crate) restock: Restock,
 }
 
 impl Chest {
@@ -74,6 +76,7 @@ impl Chest {
             unique: false,
             conversion: None,
             mark: Mark::default(),
+            restock: Restock::default(),
         }
     }
 
@@ -87,7 +90,13 @@ impl Chest {
     /// does not report the change: whoever replaces the contents knows about it.
     pub fn replace(&mut self, other: Chest) {
         let mark = std::mem::take(&mut self.mark);
-        *self = Chest { mark, ..other };
+        let restock = std::mem::take(&mut self.restock);
+        restock.note();
+        *self = Chest {
+            mark,
+            restock,
+            ..other
+        };
     }
 
     /// Whether one kind may occupy only one slot.
@@ -137,6 +146,7 @@ impl Chest {
             count: kept,
         });
         self.mark.touch();
+        self.restock.note();
         (s.count > kept).then_some(Stack {
             item: s.item,
             count: s.count - kept,
@@ -157,6 +167,10 @@ impl Chest {
 }
 
 impl ItemStore for Chest {
+    fn supply_watch(&self) -> Option<SupplyWatch> {
+        Some(self.restock.watch())
+    }
+
     fn fill_level(&self) -> Option<(u32, u32)> {
         let slots = u32::try_from(self.slots.len()).unwrap_or(u32::MAX);
         Some((self.total(), slots.saturating_mul(self.stack_limit)))
@@ -196,6 +210,7 @@ impl ItemStore for Chest {
         }
         if left < stack.count {
             self.mark.touch();
+            self.restock.note();
         }
         stack.count - left
     }
