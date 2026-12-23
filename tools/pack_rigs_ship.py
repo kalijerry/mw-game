@@ -158,7 +158,7 @@ def quay_length():
     solids = [box(0, 0, 0, w, 3, d, "gray"), box(0, 3, 4, w, 14, 132, "cyan"), box(0, 3, 0, w, 24, 4, "gray"), box(0, 3, 132, w, 26, d, "gray"), box(0, 26, 132, w, 26.4, 136, "hazard"),
               *[drum("y", (x, 0, 140), 3, (26, 34), "graphite", sides=12) for x in (16, 112)], *[drum("x", (0, 46, 131), 4, (x - 5, x + 5), "graphite", sides=12) for x in (24, 64, 104)]]
     hull = shell(0, w, y, z, 104, 56, "red", "white") + [box(0, y + 42, z - 46, 34, y + 45, z + 46, "steel_rivet"), box(94, y + 42, z - 46, w, y + 45, z + 46, "steel_rivet"), box(34, y + 20, z - 40, 94, y + 23, z + 40, "steel_rivet"),
-                                                          box(96, y + 45, z - 28, w - 4, y + 78, z + 28, "white"), box(95.4, y + 62, z - 24, 96, y + 73, z + 24, "graphite"), box(92, y + 78, z - 32, w, y + 81, z + 32, "copper"),
+                                                          *[box(32, y + 42, z + 42 * f - 2, 96, y + 52, z + 42 * f + 2, "copper") for f in (-1, 1)], *[box(x, y + 42, z - 44, x + 4, y + 52, z + 44, "copper") for x in (30, 94)],
                                                           *[box(x, y + 57, z + f * 50 - .6, x + 1.2, y + 68, z + f * 50 + .6, "bright") for x in range(4, 92, 16) for f in (-1, 1)], *[box(0, y + 67, z + f * 50 - .5, 94, y + 68.2, z + f * 50 + .5, "bright") for f in (-1, 1)]]
     cx, cz = 64, 164
     solids += [box(cx - 14, 26, cz - 14, cx + 14, 34, cz + 14, "graphite"), box(cx - 8, 34, cz - 8, cx + 8, h - 40, cz + 8, "lamp_amber"), box(cx - 12, h - 40, cz - 12, cx + 12, h - 24, cz + 12, "white"), box(cx - 12.6, h - 36, cz - 10, cx - 12, h - 27, cz + 10, "screen", glow=True),

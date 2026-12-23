@@ -20,6 +20,10 @@ hot_slab | plaque amber ~heat
 body_frame | plaque slate
 body_wet | plaque water
 body_painted | plaque amber
+lye | dust snow
+alum_liquor | dust bronze
+alum_hydroxide | dust pearl
+alumina | dust glass
 hull_plate | plate steel
 hull_block | plaque steel
 hull_painted | plaque copper
