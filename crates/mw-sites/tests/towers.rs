@@ -231,14 +231,7 @@ fn tower_order_independence_and_structural_supports() {
         let mut rev = fwd.clone();
         rev.reverse();
         let mut shuf = fwd.clone();
-        shuf.sort_by_key(|p| {
-            hash2(
-                2026,
-                0x5457,
-                i64::from(p.x) * 31 + i64::from(p.y),
-                i64::from(p.z),
-            )
-        });
+        shuf.sort_by_key(|p| hash2(2026, 0x5457, p.x * 31 + p.y, p.z));
         let run = |stage: &SiteStage, list: &[ChunkPos]| -> BTreeMap<(Coord, Coord, Coord), u64> {
             list.iter()
                 .map(|&p| {

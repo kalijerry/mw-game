@@ -4,12 +4,15 @@ use super::actions::{hit_card_actions, CardAction};
 use super::layout::{layout, Layout};
 use super::{Cell, Page, RecipeWindow, Target};
 use crate::draw::Rect;
+use crate::ui_audio::UiSound;
 
 /// 指针下的东西。
 pub(crate) enum Hit {
     Back,
+    Forward,
     Close,
     Tab(usize),
+    StationTitle,
     Category(i32),
     Page(i32),
     Cell(Cell),
@@ -33,6 +36,9 @@ pub(crate) fn hit(l: &Layout, page: &Page, at: (f32, f32)) -> Option<Hit> {
     if on(l.back) {
         return Some(Hit::Back);
     }
+    if on(l.forward) {
+        return Some(Hit::Forward);
+    }
     if on(l.close) {
         return Some(Hit::Close);
     }
@@ -48,6 +54,9 @@ pub(crate) fn hit(l: &Layout, page: &Page, at: (f32, f32)) -> Option<Hit> {
         if on(r) {
             return Some(hit);
         }
+    }
+    if on(l.title_strip) {
+        return Some(Hit::StationTitle);
     }
     for (i, card) in l.cards.iter().enumerate() {
         let has_recipe = page.cards.get(i).is_some_and(|c| c.recipe.is_some());
@@ -80,6 +89,12 @@ impl RecipeWindow {
             .position(|c| c.rect.contains(at.0, at.1))
     }
 
+    /// 返回当前窗口的工位标题矩形与后退/前进按钮矩形（用于测试与无障碍定位）。
+    pub fn header_rects(&self, area: Rect, page: &Page) -> (Rect, Rect, Rect) {
+        let l = layout(area, page);
+        (l.back, l.forward, l.title_strip)
+    }
+
     /// 查卡片里的一格：`uses` 为真看它能用来做什么。
     pub(crate) fn follow(&mut self, cell: &Cell, uses: bool) {
         match cell {
@@ -100,39 +115,67 @@ impl RecipeWindow {
         match hit {
             Hit::Back => {
                 self.go_back();
-                self.push_sound(crate::ui_audio::UiSound::Back);
+                self.push_sound(UiSound::Back);
+            }
+            Hit::Forward => {
+                let moved = self.go_forward();
+                self.push_sound(if moved {
+                    UiSound::Click
+                } else {
+                    UiSound::Denied
+                });
             }
             Hit::Close => {
                 self.close();
-                self.push_sound(crate::ui_audio::UiSound::Back);
+                self.push_sound(UiSound::Back);
             }
             Hit::Tab(i) => {
                 if *i != page.category {
                     self.set_category(*i);
-                    self.push_sound(crate::ui_audio::UiSound::Tab);
+                    self.push_sound(UiSound::Tab);
+                } else if let Some(station) = page.categories.get(*i) {
+                    let target = Target::Station {
+                        station: station.clone(),
+                    };
+                    if self.target() != Some(&target) {
+                        self.open(target);
+                        self.push_sound(UiSound::Click);
+                    }
+                }
+            }
+            Hit::StationTitle => {
+                let station = page.station();
+                if !station.is_empty() {
+                    let target = Target::Station {
+                        station: station.to_owned(),
+                    };
+                    if self.target() != Some(&target) {
+                        self.open(target);
+                        self.push_sound(UiSound::Click);
+                    }
                 }
             }
             Hit::Category(step) => {
                 self.step_category(*step, page.categories.len());
                 self.push_sound(if page.categories.len() > 1 {
-                    crate::ui_audio::UiSound::Tab
+                    UiSound::Tab
                 } else {
-                    crate::ui_audio::UiSound::Denied
+                    UiSound::Denied
                 });
             }
             Hit::Page(step) => {
                 self.step_page(*step, page.pages);
                 self.push_sound(if page.pages > 1 {
-                    crate::ui_audio::UiSound::Tab
+                    UiSound::Tab
                 } else {
-                    crate::ui_audio::UiSound::Denied
+                    UiSound::Denied
                 });
             }
             Hit::Cell(c) => {
                 self.follow(c, uses);
-                self.push_sound(crate::ui_audio::UiSound::Click);
+                self.push_sound(UiSound::Click);
             }
-            Hit::Flow => self.push_sound(crate::ui_audio::UiSound::Click),
+            Hit::Flow => self.push_sound(UiSound::Click),
             Hit::Plus(_) | Hit::SaveRecipe(_) | Hit::SaveChain(_) | Hit::Body => {}
         }
     }

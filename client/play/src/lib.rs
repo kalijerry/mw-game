@@ -26,6 +26,8 @@ mod bow;
 mod bucket_use;
 pub mod build_tool;
 mod camera_view;
+#[cfg(feature = "factory")]
+mod card_use;
 pub mod casting;
 #[cfg(feature = "factory")]
 mod charge_api;

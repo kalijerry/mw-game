@@ -4,7 +4,7 @@ mod moves;
 use crate::catalog::Catalog;
 use crate::region::{Region, REACH};
 use mw_motion::Pose;
-use mw_physics::{FrameSample, GravitySample, PhysicsError, UniformGravity};
+use mw_physics::{DimensionId, FrameSample, GravitySample, PhysicsError, UniformGravity};
 use mw_vehicle::{
     Cell, Cell3, Controls, CraftId, DeckContactReport, Event, Grid, Memory, OriginAndCenter,
     Refuse, RingDeck, Status, Tune, Wheel,
@@ -28,6 +28,7 @@ pub(crate) struct Regions {
     pub tune: Tune,
     dt: f32,
     gravity: Option<UniformGravity>,
+    dimension: Option<DimensionId>,
     time_ms: u64,
     decks: Vec<RingDeck>,
     next: u32,
@@ -40,6 +41,7 @@ impl Regions {
             tune,
             dt,
             gravity: None,
+            dimension: None,
             time_ms: 0,
             decks: Vec::new(),
             next: 1,
@@ -59,6 +61,9 @@ impl Regions {
         let mut region = Region::new(self.dt, self.tune).around(at);
         if let Some(field) = self.gravity {
             region.physics.set_gravity_field(field);
+        }
+        if let Some(dim) = &self.dimension {
+            region.physics.set_dimension(dim.clone());
         }
         region.physics.set_time_ms(self.time_ms);
         region.set_ring_decks(&self.decks);
@@ -137,6 +142,18 @@ impl Regions {
         for r in self.all.values_mut() {
             r.physics.set_gravity_field(field);
         }
+    }
+
+    pub fn set_dimension(&mut self, dim: DimensionId) {
+        self.dimension = Some(dim.clone());
+        for r in self.all.values_mut() {
+            r.physics.set_dimension(dim.clone());
+        }
+    }
+
+    pub fn hold_flood_volumes(&self, b: Body) -> Vec<f32> {
+        self.of(b)
+            .map_or_else(Vec::new, |r| r.physics.hold_flood_volumes(b.craft))
     }
 
     pub fn set_gravity_sample(&mut self, sample: GravitySample) -> Result<(), PhysicsError> {

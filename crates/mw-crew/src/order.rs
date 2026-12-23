@@ -91,7 +91,7 @@ fn mark(raw: &[u8]) -> Result<(Area, Job), String> {
         Coord::from_le_bytes(std::array::from_fn(|k| raw[at + k]))
     });
     if v.iter()
-        .any(|&v| i64::from(v).unsigned_abs() > HORIZONTAL_LIMIT.unsigned_abs())
+        .any(|&v| v.unsigned_abs() > HORIZONTAL_LIMIT.unsigned_abs())
     {
         return Err("工程命令的坐标越界".into());
     }

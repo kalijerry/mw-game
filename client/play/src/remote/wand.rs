@@ -1,4 +1,4 @@
-//! 联机拿谐导棒或棒头右键：点充谐台是充谐或装棒头，拿修补棒头的棒点别的方块是修补。交服务端结算。
+//! 联机拿谐导棒、棒头或预设卡右键：充谐、装棒头、修补、预设卡点机械臂。交服务端结算。
 
 use super::RemoteCmd;
 use crate::game::VoxelGame;
@@ -21,13 +21,22 @@ impl VoxelGame {
         let Some(held) = s.inv.held() else {
             return false;
         };
-        if !is_wand_item(&s.items.get(held.item).key) {
-            return false;
-        }
+        let key = &s.items.get(held.item).key;
         let pos = BlockPos::new(hit.cell.x, hit.cell.y, hit.cell.z);
         let Some(def) = self.block(pos).and_then(|id| self.registry.def(id)) else {
             return false;
         };
+        // 预设卡点机械臂交给服务端，不开页面。
+        #[cfg(feature = "factory")]
+        if mw_sandbox::layout_card::is_card(key) && mw_packs::is_arm_block(&def.name) {
+            self.push_remote_use(RemoteCmd::ToolUse {
+                pos: [pos.x, pos.y, pos.z],
+            });
+            return true;
+        }
+        if !is_wand_item(key) {
+            return false;
+        }
         let charger = def.name == "base:essence_charger";
         // 修补只在点普通方块时用，箱子、机器照常打开。
         let mends = wand(s.items, held).is_some_and(|(_, w)| w.focus == Some(Focus::Mend))

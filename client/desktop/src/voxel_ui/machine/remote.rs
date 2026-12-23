@@ -40,7 +40,7 @@ pub struct MachineCmd {
 
 /// 窗口开着的那台机器。
 pub(in crate::voxel_ui) struct RemoteMachine {
-    pos: BlockPos,
+    pub(super) pos: BlockPos,
     win: MachineWindow,
 }
 
@@ -158,7 +158,8 @@ impl VoxelUi {
             return None;
         }
         let pos = machine.pos;
-        let mut adapter = Adapter::new(self.ui.items(), &machine.win, &title(game, pos));
+        let mut adapter = Adapter::new(self.ui.items(), &machine.win, &title(game, pos))
+            .with_hall(game.has_hall(pos));
         let ui = &mut self.ui;
         let full = ctx.run_ui(raw.take().unwrap_or_default(), |root| {
             let c = root.ctx();

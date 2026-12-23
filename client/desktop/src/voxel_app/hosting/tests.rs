@@ -88,10 +88,10 @@ fn the_switch_is_for_new_worlds_and_old_ones_are_refused() {
 }
 
 #[test]
-fn a_world_made_by_the_usual_flow_opens_in_the_local_host_twice() {
+fn a_new_world_opens_in_the_local_host_twice() {
     let tmp = tempfile::tempdir().unwrap();
     let dir = tmp.path().join("w");
-    hand_over(classic(&dir), &dir).unwrap();
+    create(&dir, 5, mw_play::WorldProfile::stable(), None, None).unwrap();
     assert_eq!(route(Some(&dir), false), Route::Hosted(dir.clone()));
     for stamp in [1, 2] {
         let (Hosted { session, host }, _) = enter(&dir);
@@ -99,6 +99,50 @@ fn a_world_made_by_the_usual_flow_opens_in_the_local_host_twice() {
         assert_eq!(host.close(Some(session), backup), []);
         assert!(dir.join(format!("backups/b.{stamp}/world.txt")).exists());
     }
+}
+
+/// 新建页的玩法包选择写进存档的清单，和旧单机新建的一样。
+#[test]
+fn new_world_choices_match_the_old_flow() {
+    let tmp = tempfile::tempdir().unwrap();
+    let saved = |dir: &Path| {
+        let meta = mw_save::read_world_meta(dir).unwrap();
+        ["profile", "packs"].map(|k| meta.records.get(k).cloned())
+    };
+    let selections = [
+        None,
+        Some(mw_ui::PackSelection::default()),
+        Some(mw_ui::PackSelection::sandbox_only()),
+    ];
+    for (n, packs) in selections.into_iter().enumerate() {
+        let old = tmp.path().join(format!("old-{n}"));
+        let new = tmp.path().join(format!("new-{n}"));
+        let mut game = super::super::open::open_game_with_progress(
+            &Default::default(),
+            Some(old.clone()),
+            5,
+            small(),
+            mw_play::WorldProfile::test(),
+            packs,
+            budget(),
+            None,
+            &mut |_| {},
+        )
+        .unwrap();
+        game.save().unwrap();
+        drop(game);
+        create(&new, 5, mw_play::WorldProfile::test(), packs, None).unwrap();
+        assert_eq!(saved(&new), saved(&old), "{packs:?}");
+        assert_eq!(route(Some(&new), false), Route::Hosted(new.clone()));
+    }
+}
+
+/// 要用本地宿主新建却没有可写目录时明说，不悄悄退回旧单机。
+#[test]
+fn a_new_world_without_a_writable_folder_is_an_error() {
+    assert!(plan(None, true, true).is_err());
+    assert_eq!(plan(None, false, true), Ok(Route::Classic));
+    assert_eq!(plan(None, true, false), Ok(Route::Classic));
 }
 
 /// 进场指令在本地宿主上都得成功，不然试玩进去缺东西。

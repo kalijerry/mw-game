@@ -97,7 +97,12 @@ impl FactoryRead for FactoryView<'_> {
             let kind = self.state.powerplants.kind_at(at(pos));
             return matches!(
                 kind,
-                Some(PlantKind::Turbine | PlantKind::Pool | PlantKind::GrandTurbine)
+                Some(
+                    PlantKind::Turbine
+                        | PlantKind::Pool
+                        | PlantKind::GrandTurbine
+                        | PlantKind::Fission
+                )
             );
         }
         if mw_mod_factory::parse_charge(spec).is_some() {
@@ -218,7 +223,7 @@ impl FactoryState {
                 }
                 if let Some(ml_s) = parse_valve(&op.item) {
                     if !self.powerplants.set_valve(at(op.pos), ml_s) {
-                        return Err(format!("{:?} 处不是汽轮机或大堆芯", op.pos));
+                        return Err(format!("{:?} 处不是汽轮机或堆芯", op.pos));
                     }
                     done.push(1);
                     continue;

@@ -69,6 +69,7 @@ pub struct Ui {
     pub(crate) dock: crate::lookup_dock::LookupDock,
     pub(crate) rail: crate::bookmark_rail::BookmarkRail,
     pub(crate) bookmarks: mw_items::BookmarkStore,
+    pub(crate) overlay_hidden: bool,
     /// 叠在当前界面上的生产流程图。
     pub(crate) flow: Option<Box<crate::flow_view::FlowView>>,
     /// 实验版给的实验项，暂停菜单据此显示实验页。
@@ -105,6 +106,7 @@ impl Ui {
             dock: Default::default(),
             rail: Default::default(),
             bookmarks,
+            overlay_hidden: false,
             flow: None,
             lab: Vec::new(),
         }

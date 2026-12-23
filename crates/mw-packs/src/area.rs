@@ -160,7 +160,7 @@ impl AreaTool {
                 (op, block.ok_or(AreaError::BadBlock)?)
             }
         };
-        let volume: u64 = (0..3).map(|i| u64::from(a[i].abs_diff(b[i])) + 1).product();
+        let volume: u64 = (0..3).map(|i| a[i].abs_diff(b[i]) + 1).product();
         let mut fixed = 0;
         for x in a[0].min(b[0])..=a[0].max(b[0]) {
             for y in a[1].min(b[1])..=a[1].max(b[1]) {

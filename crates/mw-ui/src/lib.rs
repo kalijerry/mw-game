@@ -76,6 +76,7 @@ mod ui_keys;
 mod ui_lookup;
 mod ui_lookup_win;
 mod ui_open;
+mod ui_overlay;
 mod ui_quick;
 mod ui_scope;
 mod ui_sounds;

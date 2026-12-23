@@ -1,42 +1,19 @@
-//! 配方窗口打开时的输入分发、收藏卡片路由与合成格一键填充辅助。
+//! 配方窗口事件分发（含前后历史与收藏卡片按钮）及左收藏栏热键/查询路由。
 
-use mw_items::PlayerInv;
+use mw_items::{Inventory, PlayerInv};
 
 use crate::action::UiAction;
+use crate::bookmark_rail::RailLookup;
 use crate::draw::Rect;
 use crate::input::{Button, Key, UiEvent};
-use crate::inventory_screen::fill::FillState;
 use crate::layout_3col::Layout3Col;
-use crate::lookup_dock::Placement;
+use crate::lookup_dock::{DockMode, Placement};
+use crate::machine::MachineModel;
 use crate::recipe_window::{Cell, Hit, Page};
-use crate::ui::{Data, Screen, Ui};
+use crate::ui::{Data, Ui};
 use crate::ui_audio::UiSound;
 
 impl Ui {
-    /// 背包或编码终端界面里这页每张卡的“摆进合成格”状态。
-    pub(crate) fn fill_states(
-        &self,
-        data: &Data,
-        player: &PlayerInv,
-        page: &Page,
-    ) -> Vec<Option<FillState>> {
-        if matches!(self.screen, Screen::Pattern(_)) {
-            let ready = |c: &crate::recipe_window::Card| {
-                data.recipes
-                    .get(c.recipe.as_ref()?)
-                    .map(|_| FillState::Ready)
-            };
-            return page.cards.iter().map(ready).collect();
-        }
-        let Screen::Inventory(s) = &self.screen else {
-            return Vec::new();
-        };
-        page.cards
-            .iter()
-            .map(|c| s.fill_state(player, data.recipes.get(c.recipe.as_ref()?)?))
-            .collect()
-    }
-
     /// 配方窗口开着时的输入。返回 `None` 表示交由左收藏栏或右查询栏处理。
     pub(crate) fn window_event(
         &mut self,
@@ -50,6 +27,30 @@ impl Ui {
             return None;
         }
         let page = self.dock.window.page(data, &player.inv, &self.dock.book)?;
+        if !self.dock.focus {
+            if let Some((key, mods)) = ev.key_info() {
+                match key {
+                    Key::LookupForward => {
+                        let ok = self.dock.window.go_forward();
+                        self.dock
+                            .push_sound(if ok { UiSound::Click } else { UiSound::Denied });
+                        return Some(vec![]);
+                    }
+                    Key::Backspace if mods.shift => {
+                        let ok = self.dock.window.go_forward();
+                        self.dock
+                            .push_sound(if ok { UiSound::Click } else { UiSound::Denied });
+                        return Some(vec![]);
+                    }
+                    Key::Backspace | Key::LookupBack => {
+                        self.dock.window.go_back();
+                        self.dock.push_sound(UiSound::Back);
+                        return Some(vec![]);
+                    }
+                    _ => {}
+                }
+            }
+        }
         let legacy = ev.legacy();
         if legacy == UiEvent::Key(Key::Tab) && !self.dock.focus {
             self.dock.push_sound(UiSound::Click);
@@ -70,10 +71,6 @@ impl Ui {
         match legacy {
             UiEvent::Key(Key::Escape | Key::Inventory) if !self.dock.focus => {
                 self.dock.window.close();
-                self.dock.push_sound(UiSound::Back);
-            }
-            UiEvent::Key(Key::Backspace | Key::LookupBack) if !self.dock.focus => {
-                self.dock.window.go_back();
                 self.dock.push_sound(UiSound::Back);
             }
             UiEvent::Key(Key::PrevPage | Key::Left) => {
@@ -188,29 +185,88 @@ impl Ui {
         }
     }
 
-    fn fill_card(
+    /// 执行左栏点击条目产出的配方/用途查询请求。
+    pub(crate) fn apply_rail_lookup(&mut self, lookup: RailLookup, data: &Data, inv: &Inventory) {
+        match lookup {
+            RailLookup::Item { key, uses } => {
+                if let Some(id) = data.items.id(&key) {
+                    let mode = if uses {
+                        DockMode::UsedFor
+                    } else {
+                        DockMode::HowToMake
+                    };
+                    self.dock.show(id, mode);
+                }
+            }
+            RailLookup::SavedRecipe {
+                recipe_id,
+                output_key,
+            } => {
+                if let Some(id) = data.items.id(&output_key) {
+                    self.dock
+                        .window
+                        .open_recipe(id, &recipe_id, data, inv, &self.dock.book);
+                }
+            }
+        }
+    }
+
+    /// 处理悬停收藏快捷键：`A`、`Shift+A`、`Ctrl+Shift+A`。
+    pub(crate) fn handle_bookmark_key(
         &mut self,
-        page: &Page,
-        i: usize,
+        lay: Layout3Col,
+        ev: &UiEvent,
         data: &Data,
-        player: &mut PlayerInv,
-    ) -> Vec<UiAction> {
-        let recipe = page
-            .cards
-            .get(i)
-            .and_then(|c| c.recipe.as_ref())
-            .and_then(|id| data.recipes.get(id));
-        if let (Screen::Pattern(s), Some(recipe)) = (&mut self.screen, recipe) {
-            self.dock.window.close();
-            return s.fill_recipe(recipe);
+        player: &PlayerInv,
+        machine: Option<&dyn MachineModel>,
+    ) -> Option<Vec<UiAction>> {
+        if self.dock.focus {
+            return None;
         }
-        let (Screen::Inventory(s), Some(recipe)) = (&mut self.screen, recipe) else {
-            return vec![];
+        let (key, mods) = ev.key_info()?;
+        let action = match key {
+            Key::BookmarkSaveChain => 2,
+            Key::BookmarkSaveRecipe => 1,
+            Key::BookmarkToggle if mods.ctrl && mods.shift => 2,
+            Key::BookmarkToggle if mods.shift => 1,
+            Key::BookmarkToggle => 0,
+            _ => return None,
         };
-        if s.fill_state(player, recipe) != Some(FillState::Ready) {
-            return vec![];
+        if action == 0 {
+            if let Some((gid, idx)) = self.rail.hovered_entry(lay.rail, &self.bookmarks) {
+                if let Some(g) = self.bookmarks.group_mut(&gid) {
+                    if idx < g.entries.len() {
+                        g.entries.remove(idx);
+                        self.rail.push_sound(UiSound::Toggle(false));
+                        return Some(vec![UiAction::BookmarksChanged]);
+                    }
+                }
+            }
+            let item = self.hovered(data, player, machine)?;
+            let key = data.items.get(item).key.clone();
+            let gid = self
+                .rail
+                .active_group_id(&self.bookmarks)
+                .map(str::to_owned);
+            let added = self.bookmarks.toggle_item(gid.as_deref(), &key);
+            self.rail.push_sound(UiSound::Toggle(added));
+            return Some(vec![UiAction::BookmarksChanged]);
         }
-        self.dock.window.close();
-        s.fill(data, player, recipe)
+        if action == 1 {
+            if let Some(gid) = self.rail.hovered_group_header(lay.rail, &self.bookmarks) {
+                if self.rail.delete_group(&mut self.bookmarks, &gid) {
+                    return Some(vec![UiAction::BookmarksChanged]);
+                }
+            }
+        }
+        let item = self.hovered(data, player, machine)?;
+        let changed =
+            self.rail
+                .save_item_recipe(&mut self.bookmarks, item, action == 2, data, &player.inv);
+        Some(if changed {
+            vec![UiAction::BookmarksChanged]
+        } else {
+            vec![]
+        })
     }
 }

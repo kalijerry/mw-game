@@ -113,19 +113,11 @@ impl AuthorityState {
 
     fn evict_candidate(&self, centers: &[ChunkPos], incoming: ChunkPos) -> Option<usize> {
         use std::cmp::Reverse;
-        let dist_sq = |a: ChunkPos, b: ChunkPos| -> i64 {
-            let (dx, dy, dz) = (
-                i64::from(a.x) - i64::from(b.x),
-                i64::from(a.y) - i64::from(b.y),
-                i64::from(a.z) - i64::from(b.z),
-            );
-            dx * dx + dy * dy + dz * dz
-        };
         let nearest_dist_sq = |p: ChunkPos| -> i64 {
             if centers.is_empty() {
-                dist_sq(p, incoming)
+                p.dist_sq(incoming)
             } else {
-                centers.iter().map(|&c| dist_sq(p, c)).min().unwrap_or(0)
+                centers.iter().map(|&c| p.dist_sq(c)).min().unwrap_or(0)
             }
         };
         // 常规淘汰按最久未在窗口内的游戏时间排序；平局依次按距最近活跃中心最远、区块坐标升序。

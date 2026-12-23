@@ -110,7 +110,7 @@ impl ChunkAnchors {
         if owner == 0 {
             return Err(AnchorError::InvalidOwner);
         }
-        if !in_horizontal_bounds(i64::from(pos.x), i64::from(pos.z)) {
+        if !in_horizontal_bounds(pos.x, pos.z) {
             return Err(AnchorError::OutOfBounds(pos));
         }
         let key = AnchorKey::new(dimension.clone(), pos);

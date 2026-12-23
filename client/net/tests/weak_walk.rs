@@ -163,4 +163,22 @@ fn weak_walk() {
          拉回 {} 次，共 {total:.1} 格，最远 {worst:.2} 格",
         pulls.len()
     );
+    // 坐标换宽前后各跑一遍，比每类消息平均一次多少字节。
+    if let Some(traffic) = me.session.traffic() {
+        let all = traffic.take();
+        let sum = |f: fn(&mw_net::Tally) -> u64| all.values().map(f).sum::<u64>();
+        println!(
+            "流量：上行 {} 字节，下行 {} 字节",
+            sum(|t| t.sent),
+            sum(|t| t.received)
+        );
+        for (kind, t) in &all {
+            let n = t.requests.max(1) as f64;
+            let (up, down) = (t.sent as f64 / n, t.received as f64 / n);
+            println!(
+                "  {kind}：{} 次，每次上行 {up:.1}、下行 {down:.1}",
+                t.requests
+            );
+        }
+    }
 }

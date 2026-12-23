@@ -231,9 +231,9 @@ mod tests {
             assert!(!cells.is_empty(), "高塔剪影转换为 Cells 后不应为空");
             let [bmin, bmax] = t.bounds;
             for (p, id) in cells {
-                assert!(i64::from(p.x) >= bmin[0] && i64::from(p.x) <= bmax[0]);
-                assert!(i64::from(p.y) >= bmin[1] && i64::from(p.y) <= bmax[1]);
-                assert!(i64::from(p.z) >= bmin[2] && i64::from(p.z) <= bmax[2]);
+                assert!(p.x >= bmin[0] && p.x <= bmax[0]);
+                assert!(p.y >= bmin[1] && p.y <= bmax[1]);
+                assert!(p.z >= bmin[2] && p.z <= bmax[2]);
                 assert_ne!(id, mw_world::AIR);
             }
         }
@@ -268,9 +268,9 @@ mod tests {
             assert!(!cells.is_empty(), "奇观剪影转换为 Cells 后不应为空");
             let [bmin, bmax] = w.bounds;
             for (p, id) in cells {
-                assert!(i64::from(p.x) >= bmin[0] && i64::from(p.x) <= bmax[0]);
-                assert!(i64::from(p.y) >= bmin[1] && i64::from(p.y) <= bmax[1]);
-                assert!(i64::from(p.z) >= bmin[2] && i64::from(p.z) <= bmax[2]);
+                assert!(p.x >= bmin[0] && p.x <= bmax[0]);
+                assert!(p.y >= bmin[1] && p.y <= bmax[1]);
+                assert!(p.z >= bmin[2] && p.z <= bmax[2]);
                 assert_ne!(id, mw_world::AIR);
             }
         }

@@ -46,10 +46,7 @@ pub fn game_where(want: impl Fn(Option<&str>) -> bool) -> (VoxelGame, i64) {
         run(&mut g, 300);
         let p = pump_pos(&g);
         let map = LatticeFields::new(seed);
-        let id = |dx: i32| {
-            map.field_at(i64::from(p.x + coord(dx)), i64::from(p.z))
-                .map(|f| (f.id, f.fluid))
-        };
+        let id = |dx: i32| map.field_at(p.x + coord(dx), p.z).map(|f| (f.id, f.fluid));
         let here = id(0);
         if (-1..=1).all(|dx| id(dx).as_ref().map(|t| t.0) == here.as_ref().map(|t| t.0))
             && want(here.as_ref().map(|t| t.1.as_str()))

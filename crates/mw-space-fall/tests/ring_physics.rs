@@ -65,7 +65,7 @@ fn vacuum_rated_ring_inner_deck_falls_at_1g_with_coriolis_and_settles() {
         assert_eq!(landed.y, 0, "应落回内甲板表面 h=0");
         assert_eq!(space.get(landed), b.sand);
         assert_eq!(space.get(start), AIR);
-        (mid_u_shift, i64::from(landed.x) - 100)
+        (mid_u_shift, landed.x - 100)
     };
 
     let (fwd_shift, fwd_du) = run_spin(1.0);

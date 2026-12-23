@@ -147,6 +147,15 @@ impl MachineScreen {
                 let r = self.deposit_button(which);
                 button(out, r, &crate::i18n::tr(key), r.contains(px, py), true);
             }
+        } else if machine.can_cover_hall() {
+            let r = self.hall_button();
+            button(
+                out,
+                r,
+                &crate::i18n::tr("ui.machine.cover_hall"),
+                r.contains(px, py),
+                true,
+            );
         }
         if let Some(text) = machine.status() {
             let bar = Rect::new(

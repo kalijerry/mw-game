@@ -1,7 +1,7 @@
 //! 区域文件 v2 格式：带尾部索引目录与 64 位分块校验和，支持增量追加、自动压紧与尾部恢复。
 //!
 //! 布局：
-//! - 文件头（8 字节）：`MWRG` + 版本（坐标 32 位时为 `2u32`，64 位时为 `3u32`）小端；
+//! - 文件头（8 字节）：`MWRG` + 版本（`3u32`）小端；
 //! - 记录流（从偏移 8 起追加）：每条 `x y z len data`（坐标定长，见 [`mw_coord::put_fixed`]；后接区块载荷）；
 //! - 索引目录：`MRD2` + `kind(u8)` + `algo(u8)` + `reserved(u16)` + `entry_count(u32)`
 //!   + `live_bytes(u64)` + `append_count(u32)` + 升序条目表（每条定长：`x y z offset len sum`）；
@@ -15,7 +15,7 @@ use mw_world::ChunkPos;
 pub use crate::region_v2_io::{append_or_compact, decode_recover, decode_strict, get_chunk_bytes};
 
 /// 区域 v2 格式版本号。
-pub const REGION_V2_VERSION: u32 = if mw_coord::WIDE { 3 } else { 2 };
+pub const REGION_V2_VERSION: u32 = 3;
 /// 单个区域连续增量追加达到该次数后自动压紧。
 pub const COMPACT_APPENDS: u32 = 8;
 /// 死字节或增量字节触发自动压紧的最小字节阈值（16 KiB）。

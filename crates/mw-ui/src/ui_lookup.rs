@@ -5,7 +5,7 @@ use mw_items::PlayerInv;
 use crate::action::UiAction;
 use crate::draw::{DrawList, Rect};
 use crate::input::{Key, UiEvent};
-use crate::lookup_dock::{placement_from, DockMode};
+use crate::lookup_dock::{placement_from, DockMode, DockView};
 use crate::machine::MachineModel;
 use crate::theme::SCRIM;
 use crate::ui::{Data, Ui};
@@ -30,6 +30,10 @@ impl Ui {
                 self.flow = None;
             }
             return vec![];
+        }
+        if let Some(actions) = self.handle_overlay_toggle(ev) {
+            self.drain_dock_sounds(&actions);
+            return actions;
         }
         let Some(lay) = self.layout_3col() else {
             self.dock.focus = false;
@@ -73,7 +77,7 @@ impl Ui {
             ev.key_info()
         {
             if !self.dock.focus && !open {
-                if let Some(item) = self.hovered(data, player, machine.as_deref()) {
+                if let Some(item) = self.hovered(&scoped_data, player, machine.as_deref()) {
                     match key {
                         Key::LookupRecipes => self.dock.show(item, DockMode::HowToMake),
                         Key::LookupUses => self.dock.show(item, DockMode::UsedFor),
@@ -92,7 +96,15 @@ impl Ui {
         if let Some(place) = place {
             let marks = &mut self.settings.bookmarks;
             let before = marks.len();
-            if let Some(mut actions) = self.dock.event(place, &ev.legacy(), data.items, marks) {
+            let view = DockView {
+                items: scoped_data.items,
+                recipes: scoped_data.recipes,
+                inv: &player.inv,
+            };
+            if let Some(mut actions) =
+                self.dock
+                    .event(place, &ev.legacy(), view, marks, &mut self.bookmarks)
+            {
                 if self.settings.bookmarks.len() != before {
                     actions.push(UiAction::SettingsChanged(Box::new(self.settings.clone())));
                 }
@@ -129,12 +141,19 @@ impl Ui {
         }
         self.shifted_screen(data, player, machine, out);
         let Some(lay) = self.layout_3col() else {
+            self.draw_overlay_restore(out);
             return;
         };
         let scoped = self.scope.cached_recipes(data.recipes, &self.dock.cache);
         let data = Data {
             items: data.items,
             recipes: &scoped,
+        };
+        let marks = &self.settings.bookmarks;
+        let view = DockView {
+            items: data.items,
+            recipes: data.recipes,
+            inv: &player.inv,
         };
         out.set_look(self.settings.look());
         let page = self.dock.window.page(&data, &player.inv, &self.dock.book);
@@ -144,7 +163,7 @@ impl Ui {
         let place = lay.right_dock.map(|r| placement_from(r, lay.center_shift));
         if let Some(place) = place {
             self.dock
-                .draw(place, data.items, &self.settings.bookmarks, out);
+                .draw(place, view, marks, &self.bookmarks.search_history, out);
         }
         self.rail
             .draw(lay.rail, &self.bookmarks, &data, &player.inv, out);
@@ -162,6 +181,7 @@ impl Ui {
                 tier,
                 &fill,
                 &self.bookmarks,
+                self.dock.window.can_go_forward(),
                 self.dock.pointer,
             );
             self.dock.window.draw_tip(
@@ -183,8 +203,14 @@ impl Ui {
             out,
         );
         if let Some(place) = place {
-            self.dock
-                .draw_tip(place, data.items, &self.settings.bookmarks, self.size, out);
+            self.dock.draw_tip(
+                place,
+                view,
+                marks,
+                &self.bookmarks.search_history,
+                self.size,
+                out,
+            );
         }
     }
 }

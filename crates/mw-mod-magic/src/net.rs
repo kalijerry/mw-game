@@ -172,8 +172,7 @@ impl EssenceNet {
 
     /// 半径内（按格取方形）已经装着一种谐质的罐补到满；空罐不知道该装什么，跳过。
     fn refill(&mut self, at: BlockPos, radius: u32) {
-        let near =
-            |a: Coord, b: Coord| (i64::from(a) - i64::from(b)).unsigned_abs() <= u64::from(radius);
+        let near = |a: Coord, b: Coord| (a - b).unsigned_abs() <= u64::from(radius);
         for (p, tank) in &mut self.tanks {
             if !(near(p.x, at.x) && near(p.y, at.y) && near(p.z, at.z)) {
                 continue;

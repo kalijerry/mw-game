@@ -1,5 +1,5 @@
 //! 服务端的钓鱼：记着每个玩家抛出去的线，咬钩时私下提醒，提竿时发渔获。
-//! 时间规则在 `mw_sandbox::fishing`，与单机同一份。线不落盘，停服即作废。
+//! 时间规则在 `mw_sandbox::fishing`，与单机同一份。线随安全边界存档，重连与重启后恢复。
 
 use super::command::{AuthorityCommand, CommandReceipt};
 use super::exec_act::Planned;
@@ -17,9 +17,10 @@ use mw_world::{ChunkPos, CHUNK_SIZE};
 use mw_worldgen::dimension::{derive_seed, DimensionId};
 use std::collections::BTreeMap;
 
-struct Cast {
-    line: Line,
-    told: bool,
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(in crate::authority) struct Cast {
+    pub(in crate::authority) line: Line,
+    pub(in crate::authority) told: bool,
 }
 
 /// 抛出的线，外加世界种子（渔获时机和遗迹宝箱内容都从它推出）。
@@ -31,12 +32,26 @@ pub(super) struct Angling {
 }
 
 impl Angling {
+    #[cfg(test)]
     pub(super) fn new(seed: i64, ruins: bool) -> Self {
         Self {
             seed,
             ruins,
             casts: BTreeMap::new(),
         }
+    }
+
+    pub(super) fn open(
+        seed: i64,
+        ruins: bool,
+        store: &mut dyn mw_save::StateStore,
+    ) -> Result<Self> {
+        let casts = super::hand_use::fishing_save::load(store)?;
+        Ok(Self { seed, ruins, casts })
+    }
+
+    pub(super) fn save(&self, store: &mut dyn mw_save::StateStore) -> Result<()> {
+        super::hand_use::fishing_save::save(&self.casts, store)
     }
 
     /// 某个维度生成地形用的种子。
@@ -91,7 +106,13 @@ pub(super) fn hook(
     {
         return Ok(Some(Used::Commit(Box::new(p))));
     }
+    if let Some(used) = super::hand_use::ruin_door::plan_use(st, views, player, pos, expect_rev)? {
+        return Ok(Some(used));
+    }
     if let Some(used) = super::ruin_sense::plan_use(st, views, player, pos)? {
+        return Ok(Some(used));
+    }
+    if let Some(used) = super::factory::layout_card::plan_use(st, views, player, pos)? {
         return Ok(Some(used));
     }
     if let Some(used) = super::factory::wand::plan_use(st, views, player, pos)? {
@@ -192,7 +213,7 @@ fn plan_use(
 }
 
 impl AuthorityState {
-    /// 每个模拟刻：到点提醒咬钩，错过的换下一口，下线的收线。
+    /// 每个模拟刻：到点提醒在线玩家咬钩，错过的换下一口；离线的线保留待重连恢复。
     pub(super) fn tick_fishing(&mut self) {
         if self.angling.casts.is_empty() {
             return;
@@ -200,10 +221,12 @@ impl AuthorityState {
         let now = self.world.now_ms();
         let online = self.online_players();
         let angling = &mut self.angling;
-        angling.casts.retain(|p, _| online.contains(p));
         let mut biting = Vec::new();
         let mut missed = Vec::new();
         for (&p, cast) in &mut angling.casts {
+            if !online.contains(&p) {
+                continue;
+            }
             if cast.line.missed(now) {
                 missed.push(p);
             } else if cast.line.biting(now) && !cast.told {

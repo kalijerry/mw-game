@@ -1,16 +1,14 @@
-//! `Ui` 与左收藏栏、右查询栏的衔接：三栏布局、收藏接口、悬停定位与热键分发；事件主循环见 `ui_lookup.rs`。
+//! `Ui` 与左收藏栏、右查询栏的衔接：三栏布局、收藏接口与悬停定位；事件主循环见 `ui_lookup.rs`。
 
-use mw_items::{Inventory, ItemId, PlayerInv};
+use mw_items::{ItemId, PlayerInv};
 
 use crate::action::UiAction;
-use crate::bookmark_rail::RailLookup;
 use crate::draw::{DrawCmd, DrawList, Rect};
 use crate::input::{Key, UiEvent};
 use crate::layout_3col::{compute as compute_3col, Layout3Col};
-use crate::lookup_dock::{placement_from, DockMode, Placement};
+use crate::lookup_dock::{placement_from, DockView, Placement};
 use crate::machine::MachineModel;
 use crate::ui::{Data, Screen, Ui};
-use crate::ui_audio::UiSound;
 
 /// 转发给未改动的 `flow_view` 前，将新增窗口图鉴键与修饰键变体映射为旧版等价事件。
 pub(crate) fn flow_event(ev: &UiEvent) -> UiEvent {
@@ -22,8 +20,8 @@ pub(crate) fn flow_event(ev: &UiEvent) -> UiEvent {
 }
 
 impl Ui {
-    /// 三栏协同布局结果（左收藏栏 + 中主屏 + 右查询栏 + 配方弹窗区）。
-    pub fn layout_3col(&self) -> Option<Layout3Col> {
+    /// 忽略 `overlay_hidden` 时的原始三栏布局结果，供 `Ctrl+O` 显隐与边缘恢复按钮判断。
+    pub(crate) fn raw_layout_3col(&self) -> Option<Layout3Col> {
         let panel = match &self.screen {
             Screen::Inventory(s) => s.panel_rect(),
             Screen::Creative(s) => s.panel_rect(),
@@ -41,7 +39,14 @@ impl Ui {
             .flatten()
     }
 
-    /// 右侧查询栏此刻的位置；没启用、放不下或当前界面不适合时为 `None`。
+    /// 三栏协同布局结果（左收藏栏 + 中主屏 + 右查询栏 + 配方弹窗区）；隐藏态返回 `None`。
+    pub fn layout_3col(&self) -> Option<Layout3Col> {
+        (!self.overlay_hidden)
+            .then(|| self.raw_layout_3col())
+            .flatten()
+    }
+
+    /// 右侧查询栏此刻的位置；没启用、隐藏、放不下或当前界面不适合时为 `None`。
     pub fn dock_rect(&self) -> Option<Rect> {
         self.placement().map(|p| p.rect)
     }
@@ -149,98 +154,23 @@ impl Ui {
         let mut list = DrawList::default();
         self.shifted_screen(data, player, machine, &mut list);
         if let Some(p) = self.placement() {
-            self.dock
-                .draw(p, data.items, &self.settings.bookmarks, &mut list);
+            let view = DockView {
+                items: data.items,
+                recipes: data.recipes,
+                inv: &player.inv,
+            };
+            self.dock.draw(
+                p,
+                view,
+                &self.settings.bookmarks,
+                &self.bookmarks.search_history,
+                &mut list,
+            );
         }
         let (x, y) = self.dock.pointer;
         list.cmds.iter().find_map(|c| match c {
             DrawCmd::Item { rect, item, .. } if rect.contains(x, y) => Some(*item),
             _ => None,
-        })
-    }
-
-    /// 执行左栏点击条目产出的配方/用途查询请求。
-    pub(crate) fn apply_rail_lookup(&mut self, lookup: RailLookup, data: &Data, inv: &Inventory) {
-        match lookup {
-            RailLookup::Item { key, uses } => {
-                if let Some(id) = data.items.id(&key) {
-                    let mode = if uses {
-                        DockMode::UsedFor
-                    } else {
-                        DockMode::HowToMake
-                    };
-                    self.dock.show(id, mode);
-                }
-            }
-            RailLookup::SavedRecipe {
-                recipe_id,
-                output_key,
-            } => {
-                if let Some(id) = data.items.id(&output_key) {
-                    self.dock
-                        .window
-                        .open_recipe(id, &recipe_id, data, inv, &self.dock.book);
-                }
-            }
-        }
-    }
-
-    /// 处理悬停收藏快捷键：`A`、`Shift+A`、`Ctrl+Shift+A`。
-    pub(crate) fn handle_bookmark_key(
-        &mut self,
-        lay: Layout3Col,
-        ev: &UiEvent,
-        data: &Data,
-        player: &PlayerInv,
-        machine: Option<&dyn MachineModel>,
-    ) -> Option<Vec<UiAction>> {
-        if self.dock.focus {
-            return None;
-        }
-        let (key, mods) = ev.key_info()?;
-        let action = match key {
-            Key::BookmarkSaveChain => 2,
-            Key::BookmarkSaveRecipe => 1,
-            Key::BookmarkToggle if mods.ctrl && mods.shift => 2,
-            Key::BookmarkToggle if mods.shift => 1,
-            Key::BookmarkToggle => 0,
-            _ => return None,
-        };
-        if action == 0 {
-            if let Some((gid, idx)) = self.rail.hovered_entry(lay.rail, &self.bookmarks) {
-                if let Some(g) = self.bookmarks.group_mut(&gid) {
-                    if idx < g.entries.len() {
-                        g.entries.remove(idx);
-                        self.rail.push_sound(UiSound::Toggle(false));
-                        return Some(vec![UiAction::BookmarksChanged]);
-                    }
-                }
-            }
-            let item = self.hovered(data, player, machine)?;
-            let key = data.items.get(item).key.clone();
-            let gid = self
-                .rail
-                .active_group_id(&self.bookmarks)
-                .map(str::to_owned);
-            let added = self.bookmarks.toggle_item(gid.as_deref(), &key);
-            self.rail.push_sound(UiSound::Toggle(added));
-            return Some(vec![UiAction::BookmarksChanged]);
-        }
-        if action == 1 {
-            if let Some(gid) = self.rail.hovered_group_header(lay.rail, &self.bookmarks) {
-                if self.rail.delete_group(&mut self.bookmarks, &gid) {
-                    return Some(vec![UiAction::BookmarksChanged]);
-                }
-            }
-        }
-        let item = self.hovered(data, player, machine)?;
-        let changed =
-            self.rail
-                .save_item_recipe(&mut self.bookmarks, item, action == 2, data, &player.inv);
-        Some(if changed {
-            vec![UiAction::BookmarksChanged]
-        } else {
-            vec![]
         })
     }
 }
