@@ -3,7 +3,7 @@
 //! 操作台是一台没有配方的普通机器，所以管道、分拣和漏斗按机器的规则进出它的货格。
 
 use mw_machine::{Dropped, Factory};
-use mw_mod_factory::{parse_bay, parse_lane};
+use mw_mod_factory::{parse_bay, parse_lane, parse_launch};
 use mw_mod_highbay::{CraneView, DeskIo, HighBaySite, WarehouseView};
 use mw_world::{body::turned, delta3, BlockPos, BlockRegistry, Coord, World, WorldEvent};
 
@@ -109,19 +109,37 @@ impl FactoryState {
         parse_bay(spec).is_some() && self.apply_order(desk, spec) == Some(Ok(()))
     }
 
+    /// 航线号、发货单和发射令现在能不能用在 `pos` 上；不是这几种设置为 `None`。
+    pub(crate) fn order_fits(&self, pos: BlockPos, spec: &str) -> Option<bool> {
+        if let Some(route) = parse_lane(spec) {
+            return Some(route <= mw_mod_seaport::MAX_ROUTE && self.dock_view(pos).is_some());
+        }
+        if parse_launch(spec).is_some() {
+            return Some(self.launch_view(pos).is_some());
+        }
+        parse_bay(spec).map(|item| self.bay_accepts(pos, item))
+    }
+
     /// `desk` 能不能按这张发货单设：是操作台，货也认得。
-    pub(crate) fn bay_accepts(&self, desk: BlockPos, item: Option<&str>) -> bool {
+    fn bay_accepts(&self, desk: BlockPos, item: Option<&str>) -> bool {
         let known = item.is_none_or(|k| self.industry.items().id(k).is_some());
         known && self.bay_view(desk).is_some()
     }
 
-    /// 联机的航线号和发货单；不是这两种设置为 `None`。
+    /// 联机的航线号、发射令和发货单；不是这几种设置为 `None`。
     pub(crate) fn apply_order(&mut self, pos: BlockPos, spec: &str) -> Option<Result<(), String>> {
         if let Some(route) = parse_lane(spec) {
             let set = self.set_dock_route(pos, route);
             return Some(
                 set.then_some(())
                     .ok_or(format!("{pos:?} 处不是港口调度台，或航线号太大")),
+            );
+        }
+        if parse_launch(spec).is_some() {
+            let set = self.order_launch(pos, spec);
+            return Some(
+                set.then_some(())
+                    .ok_or(format!("{pos:?} 处不是发射场，或台上没有加满的火箭")),
             );
         }
         let item = parse_bay(spec)?;

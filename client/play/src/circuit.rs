@@ -12,7 +12,7 @@ use mw_circuit::{Cell, Output, Piece, Pieces, Senses, Site};
 use mw_mod_containers::hopper::HOPPER_PERIOD_MS;
 use mw_save::StateStore;
 use mw_stream::ChunkStreamer;
-use mw_world::{BlockAccess, BlockPos, BlockRegistry, Registry, WorldEvent, CHUNK_SIZE};
+use mw_world::{BlockAccess, BlockPos, BlockRegistry, Coord, Registry, WorldEvent, CHUNK_SIZE};
 use std::sync::Arc;
 
 /// 一个维度的信号电路，连同这一局的电路方块编号。
@@ -32,7 +32,7 @@ fn cell(p: BlockPos) -> Cell {
 }
 
 fn corner(c: mw_world::ChunkPos) -> Cell {
-    [c.x, c.y, c.z].map(|v| v * CHUNK_SIZE)
+    [c.x, c.y, c.z].map(|v| v * mw_world::coord(CHUNK_SIZE))
 }
 
 impl Circuits {
@@ -98,7 +98,7 @@ impl Circuits {
                         .into_iter()
                         .flatten()
                         .filter_map(|(p, id)| {
-                            let at = [p.x, p.y, p.z].map(i32::from);
+                            let at = [p.x, p.y, p.z].map(Coord::from);
                             let at = std::array::from_fn(|k| min[k] + at[k]);
                             Some((at, self.pieces.get(id)?))
                         })
@@ -284,7 +284,7 @@ impl VoxelGame {
 
     /// 每帧一次：报告这一帧的方块变化，再推进到 `now_ms`。
     pub(crate) fn step_circuit(&mut self, events: &[WorldEvent], now_ms: u64) {
-        let feet = self.player.body.pos.to_array().map(|v| v.floor() as i32);
+        let feet = self.player.body.pos.to_array().map(|v| v.floor() as Coord);
         let senses = self.circuit_senses();
         let dim = &mut self.dim;
         dim.circuit.site.sense(senses);

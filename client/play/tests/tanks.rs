@@ -3,7 +3,7 @@
 
 use mw_machine::register_machine_blocks;
 use mw_play::{Containers, COLUMN_MAX};
-use mw_world::{BlockPos, BlockRegistry, Chunk, ChunkPos, Registry, World, AIR};
+use mw_world::{coord, BlockPos, BlockRegistry, Chunk, ChunkPos, Registry, World, AIR};
 
 use mw_save::{SaveError, StateStore};
 use std::collections::HashMap;
@@ -25,7 +25,7 @@ const WATER: u32 = 1;
 const OIL: u32 = 2;
 
 fn at(y: i32) -> BlockPos {
-    BlockPos::new(1, y, 1)
+    BlockPos::new(1, coord(y), 1)
 }
 
 fn setup() -> (Registry, World, Containers) {

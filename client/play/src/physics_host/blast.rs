@@ -9,6 +9,7 @@
 //! - 伤害：推进之后按玩家和生物所在格子的波强度结算一次，墙后绕不到的地方不受伤。
 //! - 存档：状态域 [`BLAST_DOMAIN`] 每个维度各一份，炸到一半存档也接得上。停放的维度不推进。
 
+use mw_player::CellVec;
 mod settle;
 mod torch;
 
@@ -26,7 +27,8 @@ use mw_mod_terrain::TerrainState;
 use mw_runtime::local::Interval;
 use mw_runtime::StateStore;
 use mw_world::{
-    BlockAccess, BlockId, BlockPos, BlockRegistry, ChunkPos, LocalPos, Registry, World, AIR,
+    coord, BlockAccess, BlockId, BlockPos, BlockRegistry, ChunkPos, Coord, LocalPos, Registry,
+    World, AIR,
 };
 use std::collections::BTreeMap;
 
@@ -217,7 +219,7 @@ impl Frame<'_> {
                 reg: self.registry,
             };
             physics.notify_changed_many(&cells, &air);
-            physics.flood_after_blast(&cells, &air, mw_worldgen::terrain::SEA_LEVEL as i32);
+            physics.flood_after_blast(&cells, &air, coord(mw_worldgen::terrain::SEA_LEVEL as i32));
             if let Some(s) = survival.filter(|_| drops) {
                 let max = |item| crate::dropped::max_stack_or(s.items, item);
                 for (p, item, count) in spoils.piles(max) {
@@ -240,7 +242,7 @@ impl Frame<'_> {
 impl VoxelGame {
     /// 点燃这些位置上的炸药，`fuse_ms` 游戏毫秒后起爆，返回新点着的个数。
     /// 不是炸药或已经点着的位置忽略。信号电路与管理工具走这里，一次可以传上万个。
-    pub fn ignite_charges(&mut self, sites: &[[i32; 3]], fuse_ms: u64) -> usize {
+    pub fn ignite_charges(&mut self, sites: &[[Coord; 3]], fuse_ms: u64) -> usize {
         let world = self.dim.streamer.world();
         let blast = &mut self.dim.physics.blast;
         blast.ignite(world, &self.registry, sites, fuse_ms)
@@ -253,7 +255,7 @@ impl VoxelGame {
 
     /// 正在烧的引信里最先到头的 `most` 根：炸药的位置和还剩几游戏毫秒。
     /// 联机时服务端不发引信进度，总是空的。
-    pub fn fuses(&self, most: usize) -> Vec<(glam::IVec3, u64)> {
+    pub fn fuses(&self, most: usize) -> Vec<(CellVec, u64)> {
         let soonest = self.dim.physics.blast.state.soonest();
         soonest.take(most).map(|(p, t)| (p.into(), t)).collect()
     }

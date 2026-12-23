@@ -5,6 +5,7 @@ use crate::VoxelGame;
 use glam::Vec3;
 use mw_mod_actors::ActorsRead;
 use mw_mod_blast::Hit;
+use mw_player::cell_at;
 use mw_vitals::DamageSource;
 
 /// 被推开的速度，单位米每秒；总带一点向上，贴地也推得动。
@@ -22,7 +23,7 @@ impl VoxelGame {
         }
         let blast = &mut self.dim.physics.blast;
         let body = self.player.body.pos + glam::DVec3::Y * 0.9;
-        let cell = body.floor().as_ivec3().to_array();
+        let cell = cell_at(body).to_array();
         let hit = blast.state.expose(&mut blast.player, cell);
         blast.struck.clear();
         for rec in self.dim.actors.domain.book().active() {

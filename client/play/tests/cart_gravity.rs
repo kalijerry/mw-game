@@ -1,7 +1,7 @@
 //! 从游戏入口核对：铁轨还在时矿车停在轨上，轨道和垫脚都拆掉后按统一重力落到地面。
 
-use glam::IVec3;
 use mw_play::VoxelGame;
+use mw_player::CellVec;
 use mw_player::FrameInput;
 use mw_stream::StreamConfig;
 use mw_world::{BlockPos, BlockRegistry, AIR};
@@ -26,18 +26,18 @@ fn a_cart_without_its_rail_falls_to_the_ground() {
         std::thread::sleep(std::time::Duration::from_millis(2));
     }
     run(&mut game, 40);
-    let cell = game.player().body.pos.floor().as_ivec3() + IVec3::new(3, 8, 0);
-    let at = |c: IVec3| BlockPos::new(c.x, c.y, c.z);
+    let cell = mw_player::cell_at(game.player().body.pos) + CellVec::new(3, 8, 0);
+    let at = |c: CellVec| BlockPos::new(c.x, c.y, c.z);
     let id = |g: &VoxelGame, n: &str| g.registry().lookup(n).unwrap();
     let (stone, rail) = (id(&game, "base:stone"), id(&game, "base:rail"));
-    game.set_block(at(cell - IVec3::Y), stone);
+    game.set_block(at(cell - CellVec::Y), stone);
     game.set_block(at(cell), rail);
     let cart = game.spawn_cart(cell, 0.0).expect("轨上能放车");
     let height = |g: &VoxelGame| g.actor_record(cart).expect("还在").pose.pos_mm[1];
     run(&mut game, 20);
     assert_eq!(height(&game), cell.y * 1_000 + 125, "有轨时不掉");
     game.set_block(at(cell), AIR);
-    game.set_block(at(cell - IVec3::Y), AIR);
+    game.set_block(at(cell - CellVec::Y), AIR);
     run(&mut game, 10);
     let dropped = cell.y * 1_000 + 125 - height(&game);
     // 半秒自由落体约 2.5 格。

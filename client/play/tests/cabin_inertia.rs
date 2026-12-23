@@ -8,7 +8,7 @@ use mw_player::{FrameInput, MoveInput};
 use mw_space::{Grid, Placed};
 use mw_space_walk::leave_cabin_mover;
 use mw_stream::StreamConfig;
-use mw_world::{BlockPos, BlockRegistry};
+use mw_world::{coord, BlockPos, BlockRegistry};
 use std::path::Path;
 
 const DT: f32 = 1.0 / 60.0;
@@ -36,7 +36,7 @@ fn wait_loaded(game: &mut VoxelGame, s: &mut Survival) {
         let ready = [-20, 0, 20].into_iter().all(|x| {
             [-20, 0, 20]
                 .into_iter()
-                .all(|z| game.block(BlockPos::new(x, FLOOR, z)).is_some())
+                .all(|z| game.block(BlockPos::new(x, coord(FLOOR), z)).is_some())
         });
         if ready {
             return;
@@ -75,10 +75,10 @@ fn moving_vehicle_unseat_jump_and_reload_preserve_cabin_continuity() {
     let stone = game.registry().lookup("base:stone").unwrap();
     for x in -30..=30 {
         for z in -30..=30 {
-            game.set_block(BlockPos::new(x, FLOOR, z), stone);
+            game.set_block(BlockPos::new(x, coord(FLOOR), z), stone);
         }
     }
-    let core = BlockPos::new(0, FLOOR + 2, 10);
+    let core = BlockPos::new(0, coord(FLOOR + 2), 10);
     build_car(&mut game, core);
     game.player_mut().body.flying = false;
     game.player_mut().body.can_fly = false;

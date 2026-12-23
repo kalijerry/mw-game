@@ -2,7 +2,9 @@
 
 fn sunlit(s: vec3<f32>, world: vec3<f32>) -> f32 {
     if g.shadow.x < 0.5 { return 1.; }
-    return mix(textureSampleCompareLevel(shadow_map, shadow_cmp, s.xy, s.z), 1., shadow_edge(s));
+    let edge = shadow_edge(s);
+    if edge >= 1. { return 1.; }
+    return mix(textureSampleCompareLevel(shadow_map, shadow_cmp, s.xy, s.z), 1., edge);
 }
 
 fn cloud_layer(at: vec3<f32>, dir: vec3<f32>, back: vec3<f32>) -> vec3<f32> {

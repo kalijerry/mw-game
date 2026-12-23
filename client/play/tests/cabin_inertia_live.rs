@@ -5,7 +5,7 @@ use mw_items::PlayerInv;
 use mw_play::{default_items, Mode, Survival, VoxelGame};
 use mw_player::{FrameInput, MoveInput};
 use mw_stream::StreamConfig;
-use mw_world::{BlockPos, BlockRegistry};
+use mw_world::{coord, BlockPos, BlockRegistry};
 use std::path::Path;
 
 const DT: f32 = 1.0 / 60.0;
@@ -33,7 +33,7 @@ fn wait_loaded(game: &mut VoxelGame, s: &mut Survival) {
         let ready = [-20, 0, 20].into_iter().all(|x| {
             [-20, 0, 20]
                 .into_iter()
-                .all(|z| game.block(BlockPos::new(x, FLOOR, z)).is_some())
+                .all(|z| game.block(BlockPos::new(x, coord(FLOOR), z)).is_some())
         });
         if ready {
             return;
@@ -62,7 +62,7 @@ fn setup_flat_yard(dir: &Path) -> (VoxelGame, PlayerInv, mw_items::ItemRegistry)
     let stone = game.registry().lookup("base:stone").unwrap();
     for x in -30..=30 {
         for z in -30..=30 {
-            game.set_block(BlockPos::new(x, FLOOR, z), stone);
+            game.set_block(BlockPos::new(x, coord(FLOOR), z), stone);
         }
     }
     game.player_mut().body.flying = false;
@@ -90,7 +90,7 @@ fn standing_on_braking_ice_deck_slides_and_wall_blocks_clipping() {
     ]
     .map(id);
     let core_block = game.registry().variant(core_id, 2).unwrap();
-    let core = BlockPos::new(0, FLOOR + 2, 10);
+    let core = BlockPos::new(0, coord(FLOOR + 2), 10);
     // 发动机放在两侧外沿，保证核心旁的 (1, 0, 0) 为冰面且前方 (-Z) 为连续冰跑道直至前舱壁。
     for x in -2i32..=2 {
         for z in -7i32..=2 {
@@ -174,7 +174,7 @@ fn standing_on_falling_vehicle_deck_has_no_fake_ground() {
     ]
     .map(id);
     let core_block = game.registry().variant(core_id, 2).unwrap();
-    let core = BlockPos::new(0, FLOOR + 25, 10);
+    let core = BlockPos::new(0, coord(FLOOR + 25), 10);
     for x in -2i32..=2 {
         for z in -2i32..=2 {
             let block = match (x.abs(), z.abs()) {

@@ -5,7 +5,7 @@ use crate::furnaces::{Furnace, Furnaces};
 use mw_items::ItemStack;
 use mw_mod_containers::Containers;
 use mw_mod_drops::DropsSystem;
-use mw_world::BlockPos;
+use mw_world::{BlockPos, Coord};
 use std::sync::Arc;
 
 fn items() -> Arc<mw_items::ItemRegistry> {
@@ -29,7 +29,7 @@ fn chests_v3_bytes_are_read_and_rewritten_identically_by_the_domain() {
     {
         let mut chest = crate::chests::Chest::new(27, items.clone());
         assert_eq!(chest.give(stack), stack.count);
-        chests.restore(BlockPos::new(i as i32, 64, -3), chest);
+        chests.restore(BlockPos::new(i as Coord, 64, -3), chest);
     }
     let bytes = crate::chests_save::encode(&chests).unwrap();
     let domain = Containers::decode(&bytes, items.clone()).unwrap();

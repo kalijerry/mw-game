@@ -4,7 +4,7 @@ use mw_packs::PackPhysics;
 use mw_physics::{ForceRequest, MaterialDef, MaterialId, MaterialPairOverride, PhysicsError};
 use mw_play::{GameplayPack, PackConfig, VoxelGame, LOCAL_PLAYER};
 use mw_player::FrameInput;
-use mw_world::{BlockDef, BlockPos, BlockRegistry, Registry};
+use mw_world::{BlockDef, BlockPos, BlockRegistry, Coord, Registry};
 use std::collections::BTreeSet;
 
 struct SurfaceSlidePack {
@@ -73,9 +73,9 @@ fn measure_slide_with_pack(mu_k: f32) -> f32 {
     settle(&mut g);
     let floor = g.registry().lookup(block_name).unwrap();
     let base = g.player().body.pos;
-    let fy = base.y.floor() as i32 - 1;
-    let fx = base.x.floor() as i32;
-    let fz = base.z.floor() as i32;
+    let fy = base.y.floor() as Coord - 1;
+    let fx = base.x.floor() as Coord;
+    let fz = base.z.floor() as Coord;
     for dx in -2..=24 {
         for dz in -2..=2 {
             g.set_block(BlockPos::new(fx + dx, fy, fz + dz), floor)

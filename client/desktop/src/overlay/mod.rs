@@ -12,6 +12,7 @@ use std::cell::RefCell;
 use std::path::PathBuf;
 
 mod chat_draw;
+mod chat_layout;
 mod chat_usage;
 mod claims;
 mod clock;
@@ -250,6 +251,8 @@ impl Overlay {
     }
 }
 
+#[cfg(test)]
+mod chat_draw_tests;
 #[cfg(test)]
 mod tests;
 #[cfg(test)]

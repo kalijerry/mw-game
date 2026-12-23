@@ -3,6 +3,7 @@
 //! 只记录恢复所需的项目自有数据与版本号；不写入图形句柄、进程指针或物理库内部状态。
 //! 缺失 `player.motion` 的旧存档按 `records["player"]` 位置迁移，速度显式置零并标记未恢复字段。
 use glam::{DVec3, Vec3};
+use mw_player::cell_at;
 use mw_player::{Carried, Look};
 use std::collections::BTreeMap;
 
@@ -230,7 +231,7 @@ impl crate::VoxelGame {
             let mat = if sp.is_some() {
                 mat
             } else {
-                let under = (feet - glam::DVec3::Y * 0.05).floor().as_ivec3();
+                let under = cell_at(feet - glam::DVec3::Y * 0.05);
                 self.block(mw_world::BlockPos::new(under.x, under.y, under.z))
                     .and_then(|id| self.registry.def(id).map(|d| d.name.clone()))
             };

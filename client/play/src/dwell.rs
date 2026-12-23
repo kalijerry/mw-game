@@ -7,7 +7,7 @@ use crate::game::VoxelGame;
 use crate::saving::Saving;
 use mw_save::DirStore;
 use mw_world::dwell::{decode_threshold_ms, encode_threshold_ms, RECORD_KEY};
-use mw_world::{BlockPos, ChunkPos, DEFAULT_DWELL_MS};
+use mw_world::{BlockPos, ChunkPos, Coord, DEFAULT_DWELL_MS};
 
 /// 从存档元数据读取停留留存阈值（毫秒）；无存档或未设置时返回默认值 [`DEFAULT_DWELL_MS`]。
 pub(crate) fn read_threshold(saving: Option<&Saving>) -> u64 {
@@ -59,9 +59,9 @@ impl VoxelGame {
             return;
         }
         let center = BlockPos::new(
-            pos.x.floor() as i32,
-            pos.y.floor() as i32,
-            pos.z.floor() as i32,
+            pos.x.floor() as Coord,
+            pos.y.floor() as Coord,
+            pos.z.floor() as Coord,
         )
         .chunk();
         let dim = self.dims.active().as_str();

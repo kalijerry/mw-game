@@ -33,6 +33,10 @@ fn page(view: &AltarView) -> SitePage {
             SiteValue::Text(view.wet_left_ms.div_ceil(1000).to_string()),
         ),
         (
+            "altar_bounty".into(),
+            SiteValue::Text(view.bounty_left_ms.div_ceil(1000).to_string()),
+        ),
+        (
             "altar_done".into(),
             SiteValue::Text(view.launched.to_string()),
         ),
@@ -51,6 +55,8 @@ fn page(view: &AltarView) -> SitePage {
             act("rite_grow", ALTAR_ID, "grow"),
             act("rite_calm", ALTAR_ID, "calm"),
             act("rite_irrigate", ALTAR_ID, "irrigate"),
+            act("rite_refill", ALTAR_ID, "refill"),
+            act("rite_harvest", ALTAR_ID, "harvest"),
             act("rite_echo", ALTAR_ID, "echo"),
         ],
     }

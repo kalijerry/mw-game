@@ -5,6 +5,7 @@
 
 mod kit;
 use kit::cfg;
+use mw_world::Coord;
 mod arena_kit;
 
 use mw_play::{
@@ -30,7 +31,7 @@ impl GameplayPack for EliteEmitter {
         ctx.emit(PackEvent::EliteKilled {
             actor_id,
             affixes: 2,
-            pos: mw_world::BlockPos::new(x as i32, y as i32, z as i32),
+            pos: mw_world::BlockPos::new(x as Coord, y as Coord, z as Coord),
             dist: 0,
         });
         InteractionOutcome::Consumed
@@ -63,9 +64,9 @@ fn elite_kill_event_reaches_the_economy_ledger_and_the_save() {
     let feet = g.player().body.pos;
     let ahead = eye.as_vec3() + g.player().look.direction() * 3.0;
     let pos = [
-        (ahead.x * 1_000.0) as i32,
-        (feet.y * 1_000.0) as i32,
-        (ahead.z * 1_000.0) as i32,
+        (ahead.x * 1_000.0) as Coord,
+        (feet.y * 1_000.0) as Coord,
+        (ahead.z * 1_000.0) as Coord,
     ];
     let id = g
         .spawn_actor_kind(MOB_WANDERER_KIND, pos, Some(Residency::Ephemeral))

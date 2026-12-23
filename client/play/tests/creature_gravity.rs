@@ -6,6 +6,7 @@ use mw_play::{combat_pack, PackConfig, VoxelGame, MOB_WANDERER_KIND};
 use mw_player::FrameInput;
 use mw_runtime::Residency;
 use mw_stream::StreamConfig;
+use mw_world::Coord;
 use std::time::Duration;
 
 fn open() -> VoxelGame {
@@ -41,7 +42,7 @@ fn creatures_and_mobs_gain_speed_at_the_shared_gravity() {
     let feet = game.player().body.pos.as_vec3();
     for (i, kind) in ["base:wanderer", MOB_WANDERER_KIND].into_iter().enumerate() {
         let at = [feet.x + 3. + 2. * i as f32, feet.y + 20., feet.z];
-        let mm = at.map(|v| (v * 1_000.) as i32);
+        let mm = at.map(|v| (v * 1_000.) as Coord);
         let id = game
             .spawn_actor_kind(kind, mm, Some(Residency::Persistent))
             .expect("种类已登记");

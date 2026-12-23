@@ -34,11 +34,7 @@ impl SpaceHost {
             .into_iter()
             .find(|n| n.key == key)?
             .placed;
-        let local = [
-            f64::from(at.x) + 0.5,
-            f64::from(at.y) + 0.5,
-            f64::from(at.z) + 0.5,
-        ];
+        let local = [at.x as f64 + 0.5, at.y as f64 + 0.5, at.z as f64 + 0.5];
         Some(placed.point_out(local).map(|v| v as f32))
     }
 

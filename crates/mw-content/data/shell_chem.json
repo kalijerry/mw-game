@@ -289,6 +289,28 @@
    "tanks_out": []
   },
   {
+   "block": "base:launch_pad_t6",
+   "station": "plant_port",
+   "tier": 6,
+   "slots": 1,
+   "width": 1,
+   "input_cap": 256,
+   "output_cap": 256,
+   "tanks_in": [],
+   "tanks_out": []
+  },
+  {
+   "block": "base:crawler_dock_t6",
+   "station": "plant_port",
+   "tier": 6,
+   "slots": 1,
+   "width": 1,
+   "input_cap": 8,
+   "output_cap": 256,
+   "tanks_in": [],
+   "tanks_out": []
+  },
+  {
    "block": "base:turbine_controller_t3",
    "station": "plant_port",
    "tier": 3,

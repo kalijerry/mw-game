@@ -12,7 +12,7 @@ use mw_items::{ItemRegistry, ItemStack};
 use mw_sandbox::campfire::is_campfire;
 use mw_sandbox::casting_bed::CASTING_BED;
 use mw_save::StateStore;
-use mw_world::{BlockPos, BlockRegistry, Registry, WorldEvent};
+use mw_world::{BlockPos, BlockRegistry, Coord, Registry, WorldEvent};
 
 /// 玩家在砂床窗口里做的一件事。
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -38,7 +38,7 @@ pub enum CastingBlock {
     NoMetal,
 }
 
-fn key(p: BlockPos) -> [i32; 3] {
+fn key(p: BlockPos) -> [Coord; 3] {
     [p.x, p.y, p.z]
 }
 

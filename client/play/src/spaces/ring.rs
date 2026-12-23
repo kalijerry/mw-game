@@ -3,6 +3,7 @@ mod lab;
 
 pub(super) use lab::VACUUM_TAG;
 pub use lab::{RingReadout, RingSpinMode};
+use mw_world::{delta, BlockId, BlockPos};
 
 use super::look::ring_sight;
 use super::SpaceHost;
@@ -14,15 +15,14 @@ use mw_motion::{Act, Drive, Quat, Seat};
 use mw_ring::{PlaceCheck, RingShape};
 use mw_space_store::{Space, SpaceKey, Wrap};
 use mw_space_walk::{ring_shape_of, Ring};
-use mw_world::{BlockId, BlockPos};
 
 /// 校验能否在大环指定格放置新方块，超限时返回本环限高提示。
 pub(super) fn check_ring_place(space: &Space, at: BlockPos) -> Result<(), Option<String>> {
     let shape = ring_shape_of(space);
     match shape.check_place(mw_ring::Cell {
-        u: at.x,
-        h: at.y,
-        s: at.z,
+        u: delta(at.x, 0),
+        h: delta(at.y, 0),
+        s: delta(at.z, 0),
     }) {
         PlaceCheck::Allowed => Ok(()),
         PlaceCheck::NotBuildable => Err(None),

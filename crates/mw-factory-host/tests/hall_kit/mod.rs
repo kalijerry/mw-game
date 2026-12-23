@@ -136,6 +136,14 @@ impl Hall {
         }
     }
 
+    /// 拆了东西之后：余下的格子一起清掉，里面的货不要了。
+    pub fn sweep(&mut self) {
+        let mut events = self.world.drain_events();
+        mw_world::body::mend(&mut self.world, &self.reg, &events);
+        events.extend(self.world.drain_events());
+        self.state.on_events(&self.world, &events, &mut self.chests);
+    }
+
     pub fn flush(&mut self) {
         let mut events = self.world.drain_events();
         // 整机只放主格，其余格子照游戏里的规则补上。

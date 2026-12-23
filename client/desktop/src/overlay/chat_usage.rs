@@ -1,8 +1,5 @@
 //! 聊天框斜杠命令的参数用法高亮与说明条绘制。
 
-// 待 chat_draw.rs 接线调用 draw_usage（与 #3167 协作）；接线后可移除此允许项。
-#![cfg_attr(not(test), allow(dead_code))]
-
 use egui::text::{LayoutJob, TextFormat};
 use egui::{Color32, FontId, Painter, Rect, Stroke};
 use mw_chat::ArgHint;

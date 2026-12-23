@@ -1,10 +1,19 @@
 // 方块受光与空气：把顶点给出的天光、灯光和直射光合起来，再按距离融进天色。
+// 水面碎光和漫反射共用同一点的影子。背光的水面也可能映出太阳。
+fn sunlight_at(i: Out, reflects: bool) -> f32 {
+    if i.sun.r > 0. || (reflects && i.sky > 0.) { return sunlit(i.shadow, i.world); }
+    return 0.;
+}
+
 fn shade(i: Out, tex: vec4<f32>) -> vec3<f32> {
+    return lit_surface(i, tex, sunlight_at(i, false));
+}
+
+fn lit_surface(i: Out, tex: vec4<f32>, visibility: f32) -> vec3<f32> {
     var light = i.ambient;
     let held = held_level(i.world);
     if held > 0. { light += lamp_colour(held); }
-    // 背着太阳的面和夜里不用查阴影。
-    if i.sun.r > 0. { light += i.sun * sunlit(i.shadow, i.world); }
+    if i.sun.r > 0. { light += i.sun * visibility; }
     // 岩浆、灯这类自己发光的方块比周围亮一截。
     let glow = select(1., 1.6, (i.flags & EMISSIVE) != 0u && on(FX_LAMP));
     return to_linear(tex.rgb) * light * glow;

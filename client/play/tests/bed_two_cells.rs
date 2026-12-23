@@ -76,7 +76,7 @@ fn placing_takes_two_cells_and_breaking_the_head_returns_one_bed() {
         std::thread::sleep(std::time::Duration::from_millis(1));
         g.frame_with(&FrameInput::default(), 0.016, &mut s);
     }
-    let feet = g.player().body.pos.floor().as_ivec3();
+    let feet = mw_player::cell_at(g.player().body.pos);
     let floor = BlockPos::new(feet.x, feet.y - 1, feet.z);
     // 垫一块 5×5 的石台，站台比地面高，床放在前面两格。
     let stone = g.registry().lookup("base:stone").unwrap();

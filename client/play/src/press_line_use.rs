@@ -7,6 +7,7 @@ use crate::game_edit::face_of;
 use crate::remote::RemoteClick;
 use crate::survival::{Hand, Mode, Survival};
 use mw_machine::press_line::joint;
+use mw_player::CellVec;
 use mw_player::{Hit, UseAction};
 use mw_world::body::cells_of;
 use mw_world::{BlockAccess, BlockId, BlockPos, BlockRegistry, LOOK_NONE};
@@ -31,7 +32,7 @@ impl VoxelGame {
             let empty = world
                 .block(p)
                 .is_some_and(|b| !self.registry.is_solid(b) && !self.registry.is_liquid(b));
-            empty && !body.overlaps_cell(glam::IVec3::new(p.x, p.y, p.z))
+            empty && !body.overlaps_cell(CellVec::new(p.x, p.y, p.z))
         };
         std::iter::once(at)
             .chain(cells_of(&*self.registry, at, block))
