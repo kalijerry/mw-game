@@ -65,11 +65,14 @@ const FACET = 0.9;
 const FACET_SIZE = 0.24;
 const FACET_FILL = 6.2831853 * FACET_SIZE * FACET_SIZE;
 
-// 晨雾里朝着亮处的波面成片地亮，一道一道，跟着真的波走，不分格子。
-fn wave_dash(s: Slope, v: vec3<f32>) -> f32 {
+// 日出换主光时雾和云从不认月亮变成认太阳，会跳一下，所以多出来的效果等太阳升起来再慢慢加。
+fn risen() -> f32 { return smoothstep(0.02, 0.2, g.sun.y); }
+
+// 晨雾里朝着太阳那边，河面的波成片地亮，一道一道，跟着真的波走，不分格子。背着太阳看没有。
+fn wave_dash(s: Slope, v: vec3<f32>, l: vec3<f32>) -> f32 {
     let toward = normalize(v.xz + vec2(1e-5, 0.));
-    let lean = dot(s.at, toward);
-    return 0.4 * smoothstep(0.05, 0.18, lean) * pow(1. - clamp(v.y, 0., 1.), 3.);
+    let sunward = smoothstep(-0.2, 0.6, -dot(toward, normalize(l.xz + vec2(1e-5, 0.))));
+    return 0.4 * smoothstep(0.05, 0.18, dot(s.at, toward)) * pow(1. - clamp(v.y, 0., 1.), 3.) * sunward * risen();
 }
 
 // 边长为 `size` 的一格小波面，闪给眼睛的亮度。
@@ -91,11 +94,11 @@ fn facet(s: Slope, p: vec2<f32>, size: f32, v: vec3<f32>, l: vec3<f32>, spread: 
 }
 
 // 宽 `width` 的一块水面。取相邻两种大小的格子按远近过渡，走近时闪点不会突然换一批。
-fn glints(s: Slope, p: vec2<f32>, width: f32, v: vec3<f32>, l: vec3<f32>, spread: f32) -> f32 {
+fn glints(s: Slope, p: vec2<f32>, width: f32, v: vec3<f32>, l: vec3<f32>, spread: f32, sea: f32) -> f32 {
     // 日光被雾或云散开后哪个小波面都亮，没有单个的闪点，再一格格画就只剩格子的花纹，所以按平均算。
     let mist = max(smoothstep(0., 0.6, misty()), smoothstep(0., 0.5, veiled_sun()));
     var even = 0.;
-    if mist > 0. { even = glitter(s, v, l, spread) + misty() * wave_dash(s, v); }
+    if mist > 0. { even = glitter(s, v, l, spread) + misty() * (1. - sea) * wave_dash(s, v, l); }
     if mist >= 1. { return even; }
     let level = log2(max(width, 0.004) * 1.5);
     let size = exp2(floor(level));
