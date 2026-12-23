@@ -1,5 +1,7 @@
 //! #2487 普通世界与运动空间存档往返、旧档脱困与严格拒读验收。
+mod kit;
 use glam::Vec3;
+use kit::cfg;
 use mw_motion::{Quat, Seat};
 use mw_physics::{MaterialDef, MaterialId, PhysicsRegistryBuilder};
 use mw_play::{PackConfig, RingPlan, VoxelGame};
@@ -7,7 +9,6 @@ use mw_player::FrameInput;
 use mw_save::{ChunkStore, DirStore};
 use mw_space_store::{SpaceKey, Spaces};
 use mw_space_walk::{encode_ring_state, Ring, RingSaveState, SavedRingPlayer, RING_NOTE_VERSION};
-use mw_stream::StreamConfig;
 use mw_world::{BlockPos, BlockRegistry};
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicU64, Ordering};
@@ -20,15 +21,6 @@ fn temp_dir(label: &str) -> PathBuf {
     let d = std::env::temp_dir().join(format!("mw-2487-{label}-{}-{id}", std::process::id()));
     let _ = std::fs::remove_dir_all(&d);
     d
-}
-
-fn cfg() -> StreamConfig {
-    StreamConfig {
-        radius_h: 2,
-        radius_v: 1,
-        threads: 2,
-        ..StreamConfig::default()
-    }
 }
 
 fn open_empty(dir: &Path) -> VoxelGame {
@@ -200,7 +192,10 @@ fn ring_preserves_nonzero_velocity_extensions_and_recovers_legacy_outer_deck() {
             external_gravity: [0.0; 3],
             substep_accum: 0.003,
         }),
-        extensions: vec!["ext:custom_domain keep=42".into()],
+        extensions: vec![
+            "ext:custom_domain keep=42".into(),
+            "ring_gravity vacuum".into(),
+        ],
         migrated_from_legacy: false,
         unrecovered_fields: Vec::new(),
     });
@@ -213,6 +208,11 @@ fn ring_preserves_nonzero_velocity_extensions_and_recovers_legacy_outer_deck() {
     let (on_key, inner) = reopened.on_space_motion().unwrap();
     assert_eq!(on_key, key);
     assert_eq!(inner.vel, carried.vel);
+    assert!(
+        !reopened.is_ring_vacuum(key),
+        "熔星炉归属环读档必须忽略真空标记"
+    );
+    assert!(reopened.set_ring_vacuum(key, true).is_err());
     reopened.save().unwrap();
     drop(reopened);
 
