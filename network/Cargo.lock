@@ -898,6 +898,10 @@ name = "mw-camera"
 version = "0.2.0"
 
 [[package]]
+name = "mw-cheats"
+version = "0.2.0"
+
+[[package]]
 name = "mw-circuit"
 version = "0.2.0"
 dependencies = [
@@ -1635,6 +1639,7 @@ dependencies = [
  "mw-actions",
  "mw-behavior",
  "mw-camera",
+ "mw-cheats",
  "mw-circuit",
  "mw-command",
  "mw-console-gateway",

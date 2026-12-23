@@ -99,6 +99,33 @@ impl WaypointsServer {
         }
     }
 
+    pub(in crate::authority) fn set_home(
+        &mut self,
+        player: u64,
+        dim: &str,
+        [x, y, z]: [i32; 3],
+    ) -> Result<()> {
+        let line = format!("@{dim} home {x} {y} {z}");
+        self.state.apply(player, &line).map_err(|e| anyhow!(e))?;
+        self.rev += 1;
+        Ok(())
+    }
+
+    pub(in crate::authority) fn home(&self, player: u64, dim: &str) -> Option<[i32; 3]> {
+        self.state.home(player, dim).map(|p| [p.0, p.1, p.2])
+    }
+
+    /// 按名字找自己的路标。
+    pub(in crate::authority) fn named(
+        &self,
+        player: u64,
+        dim: &str,
+        name: &str,
+    ) -> Option<[i32; 3]> {
+        let p = self.state.find(player, dim, name)?.wp.pos;
+        Some([p.0, p.1, p.2])
+    }
+
     /// 执行一条 `/waypoint` 子命令，返回回执消息与是否改了状态。
     fn run(
         &mut self,

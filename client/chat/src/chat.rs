@@ -46,6 +46,8 @@ pub struct Chat {
     pub restrict_privileged: bool,
     /// 补全用的物品和方块名。
     pub names: Names,
+    /// 最近提交的那一行原文；联机时区域编辑指令原样发给服务端。
+    pub sent: String,
 }
 
 impl Chat {
@@ -146,6 +148,7 @@ impl Chat {
             self.close();
             return None;
         }
+        self.sent.clone_from(&text);
         if text.starts_with('/') {
             return Some(match parse(&text) {
                 Ok(c) => {

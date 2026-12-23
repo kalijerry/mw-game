@@ -213,6 +213,11 @@ pub(in crate::authority) fn build_state(
             area,
             sculpt: Default::default(),
             angling: crate::authority::fishing::Angling::new(save.meta.seed),
+            world_info: {
+                let pin = mw_worldgen::versioning::read_pin(&save.meta.records)
+                    .map_err(|e| anyhow!("generator pin: {e}"))?;
+                (save.meta.seed, pin.version, pin.preset)
+            },
             srv_world: ServerWorldState::default(),
             blocks,
             items,
