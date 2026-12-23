@@ -47,6 +47,11 @@ pub trait GameplayPack: Send + 'static {
         Vec::new()
     }
 
+    /// 可选：声明本包新增的物理材质、方块材质绑定与配对覆盖。
+    fn physics(&self) -> mw_packs::PackPhysics {
+        mw_packs::PackPhysics::default()
+    }
+
     /// 读档或时钟对齐时恢复本包自有域。
     fn load(&mut self, _now_ms: u64, _store: &mut dyn StateStore) -> Result<(), String> {
         Ok(())
@@ -122,6 +127,11 @@ pub trait GameplayPack: Send + 'static {
         Vec::new()
     }
 
+    /// 这只生物是不是倒下了，画面据此让它趴着。
+    fn actor_down(&self, _actor_id: u64, _now_ms: u64) -> bool {
+        false
+    }
+
     /// 准星看着生物时的只读附加信息行。
     fn look_actor(
         &self,
@@ -154,6 +164,9 @@ pub struct PackConfig {
     /// 是否在清单里带上路标包。路标没有单机玩法包实例（桌面叠加界面直接持有路标域），
     /// 这个开关只让包清单与服务端一致，联机握手要求清单逐项相同。
     pub enable_waypoints: bool,
+    /// 是否在清单里带上领地包。领地没有单机玩法包实例（桌面叠加界面直接持有领地域），
+    /// 这个开关只让包清单与服务端一致，联机握手要求清单逐项相同。
+    pub enable_claims: bool,
     /// 宿主额外挂载的玩法包。有清单的按依赖计划执行，无清单的随后按传入顺序执行。
     pub packs: Vec<Box<dyn GameplayPack>>,
 }
@@ -169,6 +182,7 @@ impl Default for PackConfig {
             enable_husbandry: cfg!(feature = "husbandry"),
             enable_combat: cfg!(feature = "combat"),
             enable_waypoints: true,
+            enable_claims: true,
             packs: Vec::new(),
         }
     }
@@ -208,6 +222,9 @@ impl PackConfig {
         if self.enable_waypoints {
             ids.push("waypoints");
         }
+        if self.enable_claims {
+            ids.push("claims");
+        }
         ids
     }
 
@@ -226,6 +243,7 @@ impl PackConfig {
             enable_husbandry,
             enable_combat,
             enable_waypoints: false,
+            enable_claims: false,
             packs: Vec::new(),
         }
     }
@@ -239,6 +257,7 @@ impl PackConfig {
             enable_husbandry: false,
             enable_combat: false,
             enable_waypoints: false,
+            enable_claims: false,
             packs: Vec::new(),
         }
     }
@@ -252,6 +271,7 @@ impl PackConfig {
             enable_husbandry: false,
             enable_combat: false,
             enable_waypoints: false,
+            enable_claims: false,
             packs,
         }
     }

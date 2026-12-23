@@ -7,6 +7,7 @@
 
 mod deck;
 mod orphans;
+mod owner;
 
 use mw_motion::{Drive, Quat, Seat};
 use mw_ring::RingShape;
@@ -17,6 +18,7 @@ pub use mw_structure::star_forge_blueprint::STAR_FORGE_ID;
 pub use mw_structure::Facing;
 use mw_world::{BlockId, BlockPos, BlockRegistry, Shape};
 pub use orphans::Orphans;
+pub use owner::{decode_owner, encode_owner, Owner, Upkeep};
 
 /// 转一圈多少秒。中线约每秒 2 格，从静止的登环桥上踏得上去。
 pub const LAP_SECONDS: f64 = 240.0;
@@ -45,18 +47,29 @@ impl Forge {
             drive: Drive::steady(0, 0.0, 1.0 / LAP_SECONDS),
         }
     }
+
+    /// 反过来由控制器和它的环认出整座炉子；不是熔星炉的环时没有。
+    #[must_use]
+    pub fn of_ring(controller: BlockPos, ring: &Ring) -> Option<Self> {
+        let near = |a: [f64; 3], b: [f64; 3]| (0..3).all(|i| (a[i] - b[i]).abs() < 1e-3);
+        let axis = ring.seat.turn.apply(Ring::AXIS);
+        let all = Facing::ALL.map(|facing| Self { controller, facing });
+        all.into_iter().find(|forge| {
+            let seat = forge.ring().seat;
+            near(seat.at, ring.seat.at) && near(seat.turn.apply(Ring::AXIS), axis)
+        })
+    }
 }
 
-/// 大环空间首尾相接的尺寸。
+/// 大环空间首尾相接的尺寸（熔星炉外环保持旧版 480×80 几何以对齐登环桥）。
 #[must_use]
 pub fn wrap() -> Option<Wrap> {
-    let shape = RingShape::standard();
+    let shape = RingShape::legacy();
     Wrap::new(shape.along(), shape.around())
 }
 
-/// 给空的大环铺上三层表皮，从最上面一层起。
-pub fn pave(space: &mut Space, skin: [BlockId; 3]) {
-    let shape = RingShape::standard();
+/// 按给定环形状铺上三层表皮，从最上面一层起。
+pub fn pave_shape(space: &mut Space, shape: RingShape, skin: [BlockId; 3]) {
     for (depth, block) in (1..).zip(skin) {
         for u in 0..shape.along() as i32 {
             for s in 0..shape.around() as i32 {
@@ -66,14 +79,20 @@ pub fn pave(space: &mut Space, skin: [BlockId; 3]) {
     }
 }
 
+/// 给熔星炉大环铺上三层表皮，从最上面一层起。
+pub fn pave(space: &mut Space, skin: [BlockId; 3]) {
+    pave_shape(space, RingShape::legacy(), skin);
+}
+
 /// 给空的大环铺上熔星炉的甲板、灯带、舱口和护栏。
 ///
 /// # Errors
 ///
 /// 内容里缺少表皮的方块时返回缺哪个，此时什么也没铺。
 pub fn furnish(space: &mut Space, registry: &dyn BlockRegistry) -> Result<(), String> {
-    pave(space, deck::skin(registry)?);
-    for (at, block) in deck::fittings(RingShape::standard(), registry) {
+    let shape = RingShape::legacy();
+    pave_shape(space, shape, deck::skin(registry)?);
+    for (at, block) in deck::fittings(shape, registry) {
         space.set(at, block);
     }
     Ok(())
@@ -93,22 +112,6 @@ pub fn takes(registry: &dyn BlockRegistry, block: BlockId) -> bool {
     })
 }
 
-/// 大环属于哪座熔星炉，附加在大环的数据后面。
-#[must_use]
-pub fn encode_owner(at: BlockPos) -> Vec<u8> {
-    format!("forge {} {} {}\n", at.x, at.y, at.z).into_bytes()
-}
-
-/// 解出大环属于哪座熔星炉；独立的大环没有。
-#[must_use]
-pub fn decode_owner(note: &[u8]) -> Option<BlockPos> {
-    let text = std::str::from_utf8(note).ok()?;
-    let line = text.lines().find_map(|l| l.strip_prefix("forge "))?;
-    let mut parts = line.split(' ').map(str::parse);
-    let mut next = || parts.next()?.ok();
-    Some(BlockPos::new(next()?, next()?, next()?))
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -125,13 +128,9 @@ mod tests {
             for i in 0..3 {
                 assert!((axis[i] - f64::from(want[i])).abs() < 1e-9, "{axis:?}");
             }
+            assert_eq!(Forge::of_ring(forge.controller, &forge.ring()), Some(forge));
+            let elsewhere = BlockPos::new(0, 0, 0);
+            assert_eq!(Forge::of_ring(elsewhere, &forge.ring()), None);
         }
-    }
-
-    #[test]
-    fn owners_round_trip() {
-        let at = BlockPos::new(-7, 80, 12);
-        assert_eq!(decode_owner(&encode_owner(at)), Some(at));
-        assert_eq!(decode_owner(b"seat 1 2 3\n"), None);
     }
 }

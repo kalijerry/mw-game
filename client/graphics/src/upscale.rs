@@ -9,8 +9,13 @@ mod bench;
 mod dilate;
 mod own;
 pub mod shared;
+
+#[cfg(test)]
+pub(crate) fn shader_sources() -> Vec<(String, String)> {
+    own::shader_sources()
+}
 #[cfg(target_os = "macos")]
-mod system;
+pub(crate) mod system;
 #[cfg(not(target_os = "macos"))]
 mod xess;
 
@@ -46,7 +51,7 @@ pub struct Inputs<'a> {
 #[derive(Clone, Copy)]
 pub struct Guides<'a> {
     /// `Rgba16Float`。xy 是按近处物体扩张后的运动：以整幅画面的宽高为单位、指向上一帧、不含抖动；
-    /// z 是上一帧同一处的可信度，1 为同一个表面，0 为刚露出来或在画面外；
+    /// z 的绝对值是上一帧同一处的可信度，1 为同一个表面，0 为刚露出来或在画面外，负号表示在深度轮廓上；
     /// w 是反应遮罩，越大越不能沿用旧画面（水面、玻璃、雨丝）。
     pub prepared: &'a TextureView,
     /// `R32Float`，上一帧沿视线方向的距离，单位格；天空是远裁剪面的两倍。
@@ -208,7 +213,13 @@ pub fn create(
     }
     #[cfg(target_os = "macos")]
     if source.backend == Backend::Metal {
-        return Ok((Box::new(system::System::new(device)?), Method::General));
+        return match system::System::new(device, linear) {
+            Ok(made) => Ok((Box::new(made), Method::General)),
+            Err(why) => {
+                eprintln!("改用自研超分：{why}");
+                Ok((Box::new(own::Own::new(device, queue, linear)?), Method::Own))
+            }
+        };
     }
     debug_assert_eq!(source.backend, Backend::Vulkan);
     let _queue = QUEUE.lock().unwrap_or_else(|e| e.into_inner());

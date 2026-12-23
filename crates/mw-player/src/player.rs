@@ -112,6 +112,14 @@ impl Player {
         self.body.drive = Drive::default();
     }
 
+    /// 把玩家挪到 `feet`，速度、下落起点和画面插值都跟着平移。用于纠正位置而不打断正在走的动作。
+    pub fn shift(&mut self, feet: Vec3) {
+        let by = feet - self.body.pos;
+        self.body.pos = feet;
+        self.body.apex_y += by.y;
+        self.prev_pos += by;
+    }
+
     /// 上一个物理步的脚底位置。画面在它和当前位置之间插值。
     pub fn previous(&self) -> Vec3 {
         self.prev_pos
@@ -135,6 +143,7 @@ impl Player {
             self.teleport(feet);
             let b = &mut self.body;
             (b.on_ground, b.in_liquid, b.head_in_liquid) = (true, false, false);
+            (b.in_lava, b.head_in_lava) = (false, false);
             (b.crouching, b.sprinting, b.flying, b.fov_boost) = (false, false, false, 0.0);
         }
     }
@@ -185,10 +194,14 @@ impl Player {
         for _ in 0..if self.seat.is_some() { 0 } else { steps } {
             self.prev_pos = self.body.pos;
             self.prev_eye = self.body.eye_height;
-            report.merge(
-                self.body
-                    .step(v, &self.cfg, self.look.yaw, &movement, self.clock.dt()),
-            );
+            report.merge(self.body.step_with_pitch(
+                v,
+                &self.cfg,
+                self.look.yaw,
+                self.look.pitch,
+                &movement,
+                self.clock.dt(),
+            ));
         }
 
         let camera = self.camera();
@@ -210,6 +223,7 @@ impl Player {
             self.cfg.place_repeat_delay,
             frame_dt,
         );
+        let body = (!input.block_passable).then(|| self.body.aabb(&self.cfg));
         let action = if !input.use_pressed && !input.use_held {
             self.use_latch = None;
             None
@@ -221,7 +235,7 @@ impl Player {
                     // 飞行时 Shift 是下降键，不算潜行：右键可交互方块总是先打开界面。
                     sneak,
                     input.holds_block,
-                    &self.body.aabb(&self.cfg),
+                    body.as_ref(),
                 )
             });
             self.use_latch = match candidate {
@@ -233,15 +247,7 @@ impl Player {
             candidate
         } else if fire && self.use_latch == Some(HoldMode::Place) {
             target
-                .and_then(|hit| {
-                    right_click(
-                        v,
-                        &hit,
-                        sneak,
-                        input.holds_block,
-                        &self.body.aabb(&self.cfg),
-                    )
-                })
+                .and_then(|hit| right_click(v, &hit, sneak, input.holds_block, body.as_ref()))
                 .filter(|a| matches!(a, UseAction::Place(_)))
         } else {
             None
@@ -287,6 +293,7 @@ impl Player {
             wish,
             look: self.look.direction(),
             base: base * self.cfg.speed_scale,
+            sprint: m.sprint && !m.sneak,
         };
         self.body.drive = self.cruise.plan(v, &self.cfg.cruise, shape, intent, dt);
     }

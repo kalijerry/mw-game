@@ -85,6 +85,8 @@ pub const MOB_AGGRO_RADIUS_MM: i64 = 12_000;
 pub const MOB_ATTACK_RADIUS_MM: i64 = 1_800;
 /// 敌怪两次近战之间的冷却（毫秒）。
 pub const MOB_ATTACK_COOLDOWN_MS: u64 = 1_000;
+/// 敌怪闲逛速度（毫米每秒，待平衡）。
+pub const MOB_WANDER_SPEED_MM_S: i64 = 900;
 /// 敌怪追击速度（毫米每秒）。
 pub const MOB_CHASE_SPEED_MM_S: i64 = 2_200;
 /// 远程敌怪射击的最远距离（毫米）。
@@ -108,6 +110,13 @@ pub const MOB_SPEC: ActorSpec = ActorSpec {
     height_mm: 1_800,
     speed_mm_s: 0,
     residency: Residency::Ephemeral,
+};
+
+/// 工作犬的规格：比敌怪矮，点选框贴着狗的身形。
+pub const HOUND_SPEC: ActorSpec = ActorSpec {
+    half_width_mm: 400,
+    height_mm: 1_100,
+    ..MOB_SPEC
 };
 
 /// 战斗包的物品声明。
@@ -145,5 +154,20 @@ pub fn weapon_damage(key: Option<&str>) -> u32 {
         Some(IRON_SWORD) => IRON_SWORD_DAMAGE,
         Some(WOODEN_SWORD) => WOODEN_SWORD_DAMAGE,
         _ => FIST_DAMAGE,
+    }
+}
+
+/// 铁剑击退参数：比木剑略强。
+pub const IRON_SWORD_KNOCKBACK: mw_combat::KnockbackProfile = mw_combat::KnockbackProfile {
+    horiz_mm_s: 6_800,
+    vert_mm_s: 3_800,
+    sprint_horiz_mm_s: 2_000,
+};
+
+/// 手持物品对应的基础击退参数（数据驱动，默认约水平 6 m/s、竖直 3.5 m/s）。
+pub fn weapon_knockback(key: Option<&str>) -> mw_combat::KnockbackProfile {
+    match key {
+        Some(IRON_SWORD) => IRON_SWORD_KNOCKBACK,
+        _ => mw_combat::DEFAULT_WEAPON_KNOCKBACK,
     }
 }

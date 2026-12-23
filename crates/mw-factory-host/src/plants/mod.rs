@@ -4,6 +4,8 @@
 //! 外壳、门、过滤单元和出入口是所有工厂共用的，在 `shared`。
 //! 方块表或物品表里没有的名字不会进对照表，所以可以先写工序、后补方块。
 
+mod battery;
+mod car;
 mod nuclear;
 mod pack;
 mod refinery;
@@ -12,21 +14,26 @@ mod silicon;
 mod steel;
 
 use mw_machine::{FluidIo, Mode, Recipe};
-use mw_mod_plant::{Catalog, DeviceSpec, Part};
+use mw_mod_plant::{Catalog, DeviceSpec, Module, Part, Span};
 use mw_plant_hall::{HallType, Need};
-use mw_world::{BlockId, BlockRegistry};
+use mw_world::body::cells_of;
+use mw_world::{BlockId, BlockPos, BlockRegistry};
 
 use crate::Industry;
+use std::collections::BTreeSet;
 
 pub(crate) use nuclear::REACTOR_HALL;
+pub(crate) use shared::is_plain_shell;
 
 /// 全部工厂。下标就是厂房类型编号。
-const PLANTS: [&Plant; 5] = [
+const PLANTS: [&Plant; 7] = [
     &silicon::PLANT,
     &steel::PLANT,
     &nuclear::PLANT,
     &pack::PLANT,
     &refinery::PLANT,
+    &battery::PLANT,
+    &car::PLANT,
 ];
 
 /// 一座工厂。
@@ -57,6 +64,8 @@ struct Step {
     tier: u8,
     /// 投料，按件。
     inputs: Goods,
+    /// 总装哪种载具：填图纸编号，投料另加图纸要的部件；空着就没有。
+    vehicle: &'static str,
     /// 投入的流体，按毫升。
     fluids_in: Goods,
     /// 产物，按件。
@@ -69,6 +78,8 @@ struct Step {
     power: u64,
     /// 首个产物的件数是否按洁净度定。
     graded: bool,
+    /// 要挨着哪些配套组件才开工；空着表示这种方块就是整台。
+    modules: &'static [Module],
 }
 
 /// 按名字查编号；有一个查不到就整行作废。
@@ -83,21 +94,27 @@ impl Step {
         recipe: 1,
         tier: 1,
         inputs: &[],
+        vehicle: "",
         fluids_in: &[],
         outputs: &[],
         fluids_out: &[],
         ms: 0,
         power: 0,
         graded: false,
+        modules: &[],
     };
 
     fn recipe(&self, industry: &Industry) -> Option<Recipe> {
         let item = |key: &str| industry.items().id(key).map(|i| i.0);
         let fluid = |key: &str| industry.shop.fluid_id(key);
+        let mut inputs = self.inputs.to_vec();
+        if !self.vehicle.is_empty() {
+            inputs.extend(car::goods_of(self.vehicle)?);
+        }
         Some(Recipe {
             id: self.recipe,
             min_tier: self.tier,
-            inputs: ids(self.inputs, item)?,
+            inputs: ids(&inputs, item)?,
             outputs: ids(self.outputs, item)?,
             fluids: FluidIo {
                 inputs: ids(self.fluids_in, fluid)?,
@@ -112,13 +129,55 @@ impl Step {
     }
 }
 
+/// 这种方块是不是厂房里的设备或配套组件，也就是右键有没有自己的页面。`block` 带 `base:`，朝向后缀可有可无。
+pub fn is_plant_piece(block: &str) -> bool {
+    let name = block.strip_prefix("base:").unwrap_or(block);
+    let name = name.split(':').next().unwrap_or(name);
+    let device = |p: &&Plant| p.steps.iter().any(|s| s.block == name);
+    PLANTS.iter().any(device) || shared::MODULES.iter().any(|(m, _)| *m == name)
+}
+
+/// 厂房类型编号对应的终端方块，不带 `base:`。
+pub(crate) fn terminal_block(hall: usize) -> Option<&'static str> {
+    PLANTS.get(hall).map(|p| p.terminal)
+}
+
+/// 方块表里能当厂房外壳的全部方块：墙、门、过滤单元和出入口。
+pub(crate) fn sealing_blocks(blocks: &dyn BlockRegistry) -> BTreeSet<BlockId> {
+    let mut out = BTreeSet::new();
+    shared::parts(|name, _| out.extend(blocks.lookup(&format!("base:{name}"))));
+    out
+}
+
+/// 占多格的方块占多大，相对主格；单格方块为 `None`。
+fn span(blocks: &dyn BlockRegistry, id: BlockId) -> Option<Span> {
+    let home = BlockPos::new(0, 0, 0);
+    let mut cells = cells_of(blocks, home, id).peekable();
+    cells.peek()?;
+    let grow = |s: Span, p: BlockPos| Span {
+        min: [s.min[0].min(p.x), s.min[1].min(p.y), s.min[2].min(p.z)],
+        max: [s.max[0].max(p.x), s.max[1].max(p.y), s.max[2].max(p.z)],
+    };
+    Some(cells.fold(Span::default(), grow))
+}
+
 /// 按方块名与当前物品表装配对照表。
 pub(crate) fn catalog(blocks: &dyn BlockRegistry, industry: &Industry) -> Catalog {
     let mut out = Catalog::default();
     let block = |name: &str| blocks.lookup(&format!("base:{name}"));
     shared::parts(|name, part| {
-        if let Some(id) = block(name) {
+        let Some(id) = block(name) else {
+            return;
+        };
+        // 占多格的组件四个朝向各有编号。
+        let turns = blocks.state(id).map_or(1, |s| s.kind.variants());
+        let many = matches!(part, Part::Module(_));
+        for id in (id.0..)
+            .take(if many { turns.into() } else { 1 })
+            .map(BlockId)
+        {
             out.parts.insert(id, part);
+            out.spans.extend(span(blocks, id).map(|s| (id, s)));
         }
     });
     for (hall, plant) in PLANTS.into_iter().enumerate() {
@@ -139,13 +198,16 @@ pub(crate) fn catalog(blocks: &dyn BlockRegistry, industry: &Industry) -> Catalo
             let turns = blocks.state(id).map_or(1, |s| s.kind.variants());
             for turn in 0..u32::from(turns) {
                 let part = Part::Device(out.devices.len());
-                out.parts.insert(BlockId(id.0 + turn), part);
+                let id = BlockId(id.0 + turn);
+                out.parts.insert(id, part);
+                out.spans.extend(span(blocks, id).map(|s| (id, s)));
             }
             out.devices.push(DeviceSpec {
                 hall,
                 model: step.block.into(),
                 recipe,
                 graded: step.graded,
+                modules: step.modules.to_vec(),
             });
         }
     }
@@ -187,7 +249,8 @@ mod tests {
         for name in mw_mod_structure::KILN_BLOCKS {
             reg.register(mw_world::BlockDef::solid(name, 0)).unwrap();
         }
-        let (items, recipes) = mw_content::default_items().unwrap();
+        let (items, recipes) =
+            mw_content::default_items_with(&super::car::tests::vehicle_items()).unwrap();
         let (state, _) = crate::FactoryState::open(&reg, items, &recipes, 1, None).unwrap();
         let ready = catalog(&reg, &state.industry).devices;
         let ready: BTreeSet<_> = ready.iter().map(|d| d.model.to_string()).collect();

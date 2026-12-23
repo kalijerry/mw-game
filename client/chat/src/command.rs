@@ -93,6 +93,8 @@ pub enum Command {
     Fly(Option<bool>),
     /// 移动速度倍率。
     Speed(f32),
+    /// 连锁爆炸每秒往外传多少格。
+    TntSpeed(u16),
     Pos,
     Seed,
     /// 开关作弊：打开后生存模式也能用 /give、/clear 和飞行。`None` 为切换。
@@ -119,6 +121,8 @@ pub enum Command {
     Ring(RingOp),
     /// 在北边搭一辆现成的载具；`None` 列出有哪几种。
     Vehicle(Option<String>),
+    /// 区域体素编辑命令（`//...` 或 `/edit ...`）。
+    Edit(crate::edit::EditCmd),
 }
 
 /// `/ring` 要做什么。
@@ -150,6 +154,7 @@ impl Command {
             Self::SetBlock { .. } => "setblock",
             Self::Fly(_) => "fly",
             Self::Speed(_) => "speed",
+            Self::TntSpeed(_) => "tntspeed",
             Self::Pos => "pos",
             Self::Seed => "seed",
             Self::Cheats(_) => "cheats",
@@ -165,6 +170,7 @@ impl Command {
             Self::Dim(_) => "dim",
             Self::Ring(_) => "ring",
             Self::Vehicle(_) => "vehicle",
+            Self::Edit(_) => "edit",
         }
     }
 

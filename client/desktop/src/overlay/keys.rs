@@ -38,6 +38,19 @@ impl Overlay {
         if self.chat.is_open() {
             return match chat_key(k) {
                 Some(ck) => {
+                    if ck == ChatKey::Enter && super::claims::is_claim_line(&self.chat.line.text())
+                    {
+                        let line = self.chat.line.take();
+                        let line = line.trim().to_owned();
+                        if self.net.is_none() {
+                            self.claims.try_queue(&line);
+                        } else {
+                            self.claims.queue_remote(line);
+                        }
+                        self.chat.close();
+                        self.swallow = true;
+                        return Press::Used(None);
+                    }
                     let was_open = self.chat.is_open();
                     let out = self.chat.key(ck);
                     self.swallow |= was_open && !self.chat.is_open();
@@ -72,9 +85,12 @@ impl Overlay {
                 Key::KeyG => self.show_chunks = !self.show_chunks,
                 Key::KeyB => self.show_hitbox = !self.show_hitbox,
                 Key::KeyP => self.gpu_export.request(),
+                Key::KeyJ => crate::global_light::flip(),
                 Key::KeyI => self.pin.toggle(),
                 Key::KeyV => self.peek.step(1),
                 Key::KeyC => self.peek.step(-1),
+                Key::KeyL => self.gen_test.next_lock(),
+                Key::KeyK => self.gen_test.flip(),
                 Key::KeyO => self.peek.overdraw(),
                 // 联机的时间由服务端走，停不住。
                 Key::KeyH if self.net.is_none() => self.time_hold.toggle(),

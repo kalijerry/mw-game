@@ -1,6 +1,9 @@
 //! 游戏局主体：装配底座、可选玩法包、地形流与玩家状态。
 
+mod loading;
 mod open;
+
+pub use loading::{LoadingReadiness, OpenRequest, OpenStage};
 
 use crate::admin::Admin;
 use crate::blocks::Hotbar;
@@ -51,12 +54,17 @@ pub struct VoxelGame {
     pub(crate) env: crate::environment::EnvState,
     pub(crate) times: crate::step_times::StepTimes,
     pub(crate) attack_cooldown_ms: u64,
+    /// 手里拿着的东西的键，画自己的身体时用。
+    pub(crate) in_hand: Option<String>,
     /// 镜头不随载具倾斜。
     pub(crate) level_view: bool,
     #[cfg(feature = "factory")]
     pub(crate) copied_recipe: Option<(Option<u32>, u16)>, // 扳手复制的配方（`None` 是自动）与各面进出
     pub(crate) swept: Option<mw_world::BlockPos>, // 按住右键时上一格做过的位置
     pub(crate) build: crate::build_tool::BuildTool,
+    pub(crate) sculpt: mw_sculpt::SculptSession,
+    pub(crate) sculpt_allowed: bool,
+    pub(crate) sculpt_attack_was_held: bool,
     pub(crate) chip_clip: crate::chip::ChipClip,
     /// 当前会话已解析的确定性玩法包装配计划。
     pub(crate) pack_plan: mw_runtime::PackPlan,
@@ -91,6 +99,35 @@ impl VoxelGame {
             self.drop_lock(p);
         }
         Some(old)
+    }
+
+    /// 查询地形域里指定区块的修订号；从未经过地形域提交的区块为 0。
+    pub fn terrain_chunk_rev(&self, chunk: [i32; 3]) -> u64 {
+        self.dim.simulation.state().actions.terrain.rev(chunk)
+    }
+
+    /// 经地形域提交一组格子写入，推进涉及区块修订并清理被覆盖格的容器归属。
+    /// 远程局或写入被拒绝（未加载、被宿主编辑检查拦截）时整批拒绝，返回空。
+    pub(crate) fn commit_terrain_blocks(&mut self, sets: &[(BlockPos, BlockId)]) -> Vec<[i32; 3]> {
+        let now_ms = self.dim.simulation.now_ms();
+        let (touched, changed) = {
+            let Some(state) = self.dim.simulation.edit(crate::actions::ACTIONS_ID) else {
+                return Vec::new();
+            };
+            let world = self.dim.streamer.world_mut();
+            let reg = &*self.registry;
+            crate::actions::commit_terrain_checked(
+                world,
+                reg,
+                &mut state.actions.terrain,
+                sets,
+                now_ms,
+            )
+        };
+        for pos in changed {
+            self.drop_lock(pos);
+        }
+        touched
     }
 
     /// 玩家动作经共享容器域清理。编辑工具和非玩家写入也不能遗留归属。

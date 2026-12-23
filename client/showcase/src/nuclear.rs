@@ -43,9 +43,9 @@ const STEAM_IN: [i32; 3] = [0, 0, -5];
 const STEAM_ML: u32 = 1_500;
 /// 开工后走多久再查：蒸汽要先走完最长的一条管。
 const WARM_MS: u64 = 15_000;
-/// 读档后大回路走多久再查。厂区不在加载范围里时蒸汽送不走，大堆芯会自动停堆：池水里最多攒下
-/// 满功率 110 秒的热（停堆线 60 秒，插棒途中又放 50 秒），要放到 15 秒才恢复，满流量下约 95 秒。
-const RESTART_MS: u64 = 130_000;
+/// 读档后查一座大堆芯之前，先在它那半边走这么久。厂区不在加载范围里时蒸汽送不走，大堆芯降到零待命，
+/// 池水里最多攒下满功率 53 秒的热，放到 12 秒以下才升功率，满流量下约 41 秒。
+const RESTART_MS: u64 = 60_000;
 /// 一个区块的边长：逐区块走过去再放，免得写进没载入的区块。
 const CHUNK: i32 = 16;
 
@@ -156,7 +156,7 @@ pub fn build(game: &mut VoxelGame) -> Result<ZoneReport, String> {
     let mut report = ZoneReport {
         id: "nuclear".into(),
         center: [CENTER.x, CENTER.y + 1, CENTER.z + 82],
-        title: format!("核电站样板厂区，{cells} 格，坐标在南大门外；两座发蓝光的大堆芯水池各推动一套五十四格长的汽轮机组，电存进旁边的储能阵列；两座大楼之间是燃料厂房，退下来的燃料棒经管道进乏燃料水池，凉透后再送到南门外的干式贮存场，余热还能发一点电；另有八座小堆芯和十二台小汽轮机"),
+        title: format!("核电站样板厂区，{cells} 格，坐标在南大门外；两座发蓝光的大堆芯水池各推动一套五十四格长的汽轮机组，电存进旁边的储能阵列；两座大楼之间是燃料厂房，退下来的燃料棒经管道进乏燃料水池，凉透后再送到南门外的干式贮存场，余热还能发一点电；右边机组的余热把冷水烧成温水，送进南墙外的四座温室；另有八座小堆芯和十二台小汽轮机"),
         lines: vec![
             count_line("数据里的堆芯", cores.len(), CORES),
             count_line("数据里的汽轮机", turbines.len(), TURBINES),
@@ -203,7 +203,7 @@ pub fn build(game: &mut VoxelGame) -> Result<ZoneReport, String> {
         count_line("在发电的汽轮机", live(steam), turbines.len()),
     ]);
     report.lines.push(lit(game, "亮起运转外观的堆芯", &cores)?);
-    report.lines.extend(grand.check(game, "")?);
+    report.lines.extend(grand.check(game, "", 0)?);
     Ok(report)
 }
 
@@ -229,10 +229,7 @@ pub fn verify(game: &mut VoxelGame) -> Result<Vec<String>, String> {
             lines.push(format!("FAIL 读档后{e}"));
         }
     }
-    for (stand, ms) in [
-        (nuclear_loop::SMALL, WARM_MS),
-        (nuclear_loop::BIG, RESTART_MS),
-    ] {
+    for (stand, ms) in [(nuclear_loop::SMALL, WARM_MS), (nuclear_loop::BIG, WARM_MS)] {
         nuclear_loop::run_both_halves(game, CENTER, stand, ms)?;
     }
     let after = readings(game, &cores, &turbines);
@@ -244,7 +241,7 @@ pub fn verify(game: &mut VoxelGame) -> Result<Vec<String>, String> {
         count_line("读档后继续发电的汽轮机", more.count(), turbines.len()),
     ]);
     lines.push(lit(game, "读档后亮起运转外观的堆芯", &cores)?);
-    lines.extend(grand.check(game, "读档后")?);
+    lines.extend(grand.check(game, "读档后", RESTART_MS)?);
     // 只在读档后、汽轮机读数之后查：查这一项要多走半分钟，放在存盘前会把小汽轮机的缓冲充满，
     // 读档后就看不出它们还在发电。
     lines.extend(grand.fuel(game, "读档后")?);

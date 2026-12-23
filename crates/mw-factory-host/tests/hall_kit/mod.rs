@@ -2,10 +2,19 @@
 #![allow(dead_code)]
 
 use mw_factory_host::FactoryState;
-use mw_machine::{machine_bodies::HULLS, Machine};
+use mw_machine::{machine_bodies::hulls, Machine};
 use mw_mod_logistics::site::Containers;
 use mw_save::DirStore;
 use mw_world::{BlockPos, BlockRegistry, Chunk, ChunkPos, Registry, World, AIR};
+
+/// 载具部件和整车由玩法包声明，这里照同样的键补上。
+fn vehicle_items() -> String {
+    let parts = ["core", "engine", "wheel"].map(|p| format!("vehicle_{p}"));
+    let kits = mw_vehicle_plan::PLANS.map(mw_vehicle_plan::item_of);
+    let one = |k| format!(r#"{{"key": "{k}", "name": "{k}", "category": "device"}}"#);
+    let items: Vec<_> = parts.into_iter().chain(kits).map(one).collect();
+    format!(r#"{{"items": [{}]}}"#, items.join(","))
+}
 
 pub struct Hall {
     pub reg: Registry,
@@ -22,10 +31,11 @@ impl Hall {
         mw_content::shard_blocks::register_shell_blocks(&mut reg).unwrap();
         mw_content::logistics_blocks::register_logistics_blocks(&mut reg).unwrap();
         mw_content::steelworks_items::register_steelworks_blocks(&mut reg).unwrap();
+        mw_content::press_line_items::register_press_line_blocks(&mut reg).unwrap();
         for name in mw_mod_structure::KILN_BLOCKS {
             reg.register(mw_world::BlockDef::solid(name, 0)).unwrap();
         }
-        let (items, recipes) = mw_content::default_items().unwrap();
+        let (items, recipes) = mw_content::default_items_with(&vehicle_items()).unwrap();
         let (state, now) = FactoryState::open(&reg, items, &recipes, 1, store).unwrap();
         let mut world = World::new();
         let columns = (0..4).flat_map(|x| (0..6).map(move |z| (x, z)));
@@ -51,18 +61,24 @@ impl Hall {
     }
 
     /// 从 (3,2,3) 起朝北排开这些设备，左右各空一格，排到 x=44 就另起一行；返回占到的最远一格。
+    /// 用 `+` 连着写的几块紧挨着放，拼成一台。
     pub fn line_up(&mut self, devices: &[&str]) -> BlockPos {
         let (mut x, mut z, mut deep) = (3, 3, 0);
         let mut far = BlockPos::new(0, 0, 0);
-        for &device in devices {
-            let hull = HULLS.iter().find(|h| h.block == device).unwrap();
-            let [w, h, d] = hull.size;
-            if x + w > 45 {
+        for row in devices {
+            let find = |b: &str| hulls().iter().find(|h| h.block == b).unwrap();
+            let pieces: Vec<_> = row.split('+').map(find).collect();
+            let wide: i32 = pieces.iter().map(|h| h.size[0]).sum();
+            if x + wide > 45 {
                 (x, z, deep) = (3, z + deep + 2, 0);
             }
-            self.put(BlockPos::new(x + hull.home()[0], 2, z), device);
-            far = BlockPos::new(far.x.max(x + w - 1), far.y.max(1 + h), far.z.max(z + d - 1));
-            (x, deep) = (x + w + 1, deep.max(d));
+            for hull in pieces {
+                let [w, h, d] = hull.size;
+                self.put(BlockPos::new(x + hull.home()[0], 2, z), hull.block);
+                far = BlockPos::new(far.x.max(x + w - 1), far.y.max(1 + h), far.z.max(z + d - 1));
+                (x, deep) = (x + w, deep.max(d));
+            }
+            x += 1;
         }
         far
     }

@@ -100,7 +100,8 @@ impl VoxelUi {
             // 搭建清单只在开窗时画一次，和单机一样不跟着刷新。
             let sheet = mw_play::PlanSheet::decode(data)?;
             if open {
-                self.show_plan(game, pos, &sheet, "desk.vui.structure.haul");
+                let drawing = crate::voxel_ui::structure::layers(&sheet.cells, pos);
+                self.show_plan(game, pos, &sheet, drawing, "desk.vui.structure.haul");
             }
             return Ok(());
         }
@@ -128,7 +129,7 @@ impl VoxelUi {
             return Ok(());
         }
         if mw_play::SitePage::matches(data) {
-            self.adopt_site(pos, &mw_play::SitePage::decode(data)?, open);
+            self.adopt_site(game, pos, &mw_play::SitePage::decode(data)?, open);
             return Ok(());
         }
         let win = MachineWindow::decode(data)?;

@@ -12,19 +12,27 @@ use std::cell::RefCell;
 use std::path::PathBuf;
 
 mod chat_draw;
+mod claims;
 mod clock;
+mod dash_draw;
 mod death;
+pub mod dial;
+mod dial_draw;
 mod dimension;
 mod exec;
 mod exec_diet;
 mod exec_dim;
+mod exec_edit;
 mod exec_env;
 mod exec_ring;
 mod exec_vehicle;
+mod gen_test;
 mod goal;
 mod home;
 mod hud;
+mod init;
 mod keys;
+mod map_aerial;
 mod map_docks;
 mod map_draw;
 mod map_full;
@@ -58,12 +66,15 @@ pub struct Overlay {
     /// 单机唯一玩家在当前维度的路标视图；状态在路标域，随存档写出。
     pub waypoints: PlayerView,
     waypoints_ready: bool,
+    claims: claims::ClaimsEntry,
     /// 本机网页控制台，设置了 `MW_WEB_CONSOLE_PORT` 才有。
     web: Option<web_console::WebConsole>,
     /// 开局目标进度。
     goal: mw_play::first_line::FirstLine,
     /// 正在试玩的场景标识，和进场时要一直挂着的说明。
     trial: Option<(&'static str, Option<String>)>,
+    /// 背包、机器或创造物品栏开着。
+    pub window_open: bool,
     /// F1 隐藏全部 HUD。
     pub shown: bool,
     /// F3 调试信息。
@@ -76,6 +87,8 @@ pub struct Overlay {
     pub pin: pin::Pin,
     /// F3+V、F3+C、F3+O 看中间画面。
     pub peek: peek::Peeker,
+    /// F3+L 锁真实帧、F3+K 开关插帧。
+    pub gen_test: gen_test::GenTest,
     /// F6 开发者探针面板。
     pub probe_panel: bool,
     /// 命令想放进系统剪贴板的文字，由窗口循环取走。
@@ -111,6 +124,8 @@ pub struct Overlay {
     pub death_cause: Option<String>,
     /// 按住 Tab 显示联机在线玩家列表。
     pub show_players: bool,
+    /// 按住调速键时飞行速度条的滑块位置。
+    pub speed_dial: Option<f32>,
     /// 远程联机模式下的连接状态与玩家列表；单人模式为 `None`。
     pub net: Option<NetHudState>,
     net_action: RefCell<Option<NetAction>>,
@@ -119,60 +134,16 @@ pub struct Overlay {
 }
 
 impl Overlay {
-    pub fn new(world: Option<PathBuf>) -> Self {
-        let main_slug = mw_play::main_dimension_slug();
-        let mut map_store = map_store::MapStore::new(world.clone());
-        let mut out = Self {
-            gpu_export: Default::default(),
-            time_hold: Default::default(),
-            pin: Default::default(),
-            peek: Default::default(),
-            chat: Chat::default(),
-            clock: DayClock::default(),
-            waypoints: PlayerView::new(points_io::SOLO, &main_slug, cfg!(feature = "claims")),
-            waypoints_ready: false,
-            web: web_console::WebConsole::from_env(world.clone()),
-            shown: true,
-            debug: false,
-            probe_panel: false,
-            clipboard: None,
-            view: mw_player::ViewMode::First,
-            show_chunks: false,
-            show_hitbox: false,
-            debug_brief: false,
-            f3_down: false,
-            f3_combo: false,
-            minimap: true,
-            cheats: persist::load_cheats(world.as_deref()),
-            goal: goal::load(world.as_deref()),
-            trial: None,
-            map: map_draw::MapState::default(),
-            docks: Vec::new(),
-            cache: map_store.load(&main_slug),
-            map_feed: Default::default(),
-            map_store,
-            gfx: RefCell::default(),
-            dim: main_slug,
-            world,
-            now: 0.,
-            swallow: false,
-            death_cause: None,
-            show_players: false,
-            net: None,
-            net_action: RefCell::new(None),
-            sfx: crate::sfx::Sfx::default(),
-        };
-        out.waypoints_ready = out.world.is_none();
-        out
-    }
-
     /// 复用当前游戏会话唯一持锁的存档存储加载路标域与个人家，避免并发另开 `DirStore`。
     pub fn load_home(&mut self, game: &mut mw_play::VoxelGame) {
         if self.world.is_none() {
             return;
         }
         match self.load_points(game) {
-            Ok(()) => self.waypoints_ready = true,
+            Ok(()) => {
+                self.waypoints_ready = true;
+                self.refresh_claims(game);
+            }
             Err(e) => self.say_fail(tr_args("desk.overlay.waypoints_failed", &[("err", &e)])),
         }
     }
@@ -238,11 +209,13 @@ impl Overlay {
     pub fn sync_permissions(&mut self, game: &mut mw_play::VoxelGame, creative: bool) {
         let ok = self.may_cheat(creative);
         game.allow_flight(ok);
+        game.set_sculpt_allowed(ok);
         self.chat.restrict_privileged = !ok;
     }
 
-    /// 每帧一次，需要可写的游戏：执行网页排进来的订单。
+    /// 每帧一次，需要可写的游戏：执行网页排进来的订单与单机领地命令。
     pub fn run_web_orders(&mut self, game: &mut mw_play::VoxelGame) {
+        self.run_pending_claims(game);
         if let Some(web) = &self.web {
             web.run_orders(game);
         }
@@ -272,6 +245,8 @@ mod tests_cmds;
 #[cfg(test)]
 mod tests_docks;
 #[cfg(test)]
+mod tests_edit;
+#[cfg(test)]
 mod tests_g3;
 #[cfg(test)]
 mod tests_life;
@@ -281,3 +256,5 @@ mod tests_minimap;
 mod tests_rect;
 #[cfg(test)]
 mod tests_view;
+#[cfg(test)]
+mod vitals_draw_tests;

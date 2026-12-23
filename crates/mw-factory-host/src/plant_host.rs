@@ -1,12 +1,12 @@
 //! 巨型工厂厂房在工厂运行态里的接线：事件、退货与只读查询。
 
 use mw_machine::Dropped;
-use mw_mod_plant::{HallView, Stall};
+use mw_mod_plant::{HallView, PieceView, Stall};
 use mw_plant_line::Res;
 use mw_world::{BlockPos, World, WorldEvent};
 
-use crate::plants::REACTOR_HALL;
-use crate::FactoryState;
+use crate::plants::{terminal_block, REACTOR_HALL};
+use crate::{FactoryState, HALL_PRINTS};
 
 impl FactoryState {
     /// 喂厂房事件（每刻都要调用，重检按游戏时间推进）。拆终端返回厂内实物。
@@ -41,6 +41,16 @@ impl FactoryState {
         self.plant.site.view(terminal)
     }
 
+    /// 某个厂房终端能用的图纸的稳定键。
+    pub fn plant_prints(&self, terminal: BlockPos) -> Vec<&'static str> {
+        let kind = self.plant.site.kind(terminal);
+        let block = kind.and_then(terminal_block);
+        let all = HALL_PRINTS.iter();
+        all.filter(|p| Some(p.terminal_block) == block)
+            .map(|p| p.id)
+            .collect()
+    }
+
     /// `pos` 所在的厂房终端；嵌套时取最里层，不在成形的厂房里为 `None`。
     /// 要求厂房条件的设备（发电、化工等）用它找到自己的厂房，再读 [`Self::plant_view`]。
     pub fn plant_at(&self, pos: BlockPos) -> Option<BlockPos> {
@@ -57,6 +67,16 @@ impl FactoryState {
         let (Stall::Input(res) | Stall::Output(res)) = view.stall? else {
             return None;
         };
+        self.res_key(res)
+    }
+
+    /// 厂房里 `pos` 这个组件（工位或配套）的状态；不是为 `None`。
+    pub fn plant_piece(&self, pos: BlockPos) -> Option<PieceView> {
+        self.plant.site.piece_view(pos)
+    }
+
+    /// 物料的稳定键与是否流体。
+    pub fn res_key(&self, res: Res) -> Option<(String, bool)> {
         match res {
             Res::Item(id) => {
                 let items = self.industry.items();

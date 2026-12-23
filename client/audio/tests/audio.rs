@@ -11,6 +11,23 @@ fn surfaces_follow_block_names() {
     assert_eq!(surface_of("base:planks"), Surface::Wood);
     assert_eq!(surface_of("base:water"), Surface::Water);
     assert_eq!(surface_of("base:???"), Surface::Stone);
+    // 生态地表、流体管道、砂岩、金属箱钟、冰与花草等易误判方块回归核对。
+    assert_eq!(surface_of("base:biome_surface_boreal"), Surface::Grass);
+    assert_eq!(surface_of("base:biome_surface_birch"), Surface::Grass);
+    assert_eq!(surface_of("base:biome_surface_riverbank"), Surface::Dirt);
+    assert_eq!(surface_of("base:biome_surface_gravel_flat"), Surface::Sand);
+    assert_eq!(surface_of("base:fluid_pipe_t1"), Surface::Metal);
+    assert_eq!(surface_of("base:boiler_water_tank_t2"), Surface::Metal);
+    assert_eq!(surface_of("base:chest_iron"), Surface::Metal);
+    assert_eq!(surface_of("base:bronze_bell"), Surface::Metal);
+    assert_eq!(surface_of("base:sandstone"), Surface::Stone);
+    assert_eq!(surface_of("base:moss_stone"), Surface::Stone);
+    assert_eq!(surface_of("base:ice"), Surface::Glass);
+    assert_eq!(surface_of("base:catwalk_glass"), Surface::Glass);
+    assert_eq!(surface_of("base:farmland"), Surface::Dirt);
+    assert_eq!(surface_of("base:ore_clay"), Surface::Dirt);
+    assert_eq!(surface_of("base:flora_water_lily"), Surface::Grass);
+    assert_eq!(surface_of("base:bloom_gold"), Surface::Grass);
 }
 
 #[test]
@@ -75,25 +92,35 @@ fn stepper_steps_by_distance_and_stays_quiet_in_the_air() {
 
 #[test]
 fn placeholder_sounds_are_deterministic_and_non_silent() {
-    for key in [
-        "step.stone",
-        "dig.wood",
-        "break.glass",
-        "hurt",
-        "death",
-        "eat",
-        "click",
-        "splash",
-        "land",
-    ] {
-        let a = synth::placeholder(key);
-        assert_eq!(a, synth::placeholder(key));
+    let mut keys: Vec<String> = [
+        "stone", "dirt", "grass", "sand", "wood", "metal", "glass", "water",
+    ]
+    .into_iter()
+    .flat_map(|s| ["step", "dig", "break", "place"].map(|a| format!("{a}.{s}")))
+    .collect();
+    keys.extend(
+        [
+            "hurt", "death", "eat", "click", "splash", "land", "rain", "thunder", "horn", "bell",
+        ]
+        .map(str::to_string),
+    );
+    for key in keys {
+        let a = synth::placeholder(&key);
+        assert_eq!(a, synth::placeholder(&key), "{key} 需确定性");
         assert!(a.samples.iter().any(|v| v.abs() > 0.01), "{key} 不应是静音");
-        assert!(a.samples.iter().all(|v| v.abs() <= 1.0));
+        assert!(a.samples.iter().all(|v| v.abs() <= 1.0), "{key} 不应削波");
     }
     assert_ne!(
         synth::placeholder("step.stone"),
         synth::placeholder("step.dirt")
+    );
+    assert_ne!(
+        synth::placeholder("dig.metal"),
+        synth::placeholder("dig.wood")
+    );
+    assert_ne!(
+        synth::placeholder_variant("step.grass", 0),
+        synth::placeholder_variant("step.grass", 1)
     );
     let a = synth::placeholder("hurt");
     assert!(synth::repitch(&a, 2.0).samples.len() < a.samples.len());
@@ -158,6 +185,8 @@ fn every_sound_has_recorded_files_in_the_default_pack() {
         Sound::Thunder,
         Sound::Horn,
         Sound::Bell,
+        Sound::Blast,
+        Sound::BlastFar,
     ]);
     for sound in sounds {
         let key = sound.key();
@@ -220,4 +249,29 @@ fn distance_side_and_surroundings_shape_a_sound() {
     m.tick(1_000);
     assert!(m.emit(at(1.0), &mut rec));
     assert!(rec.played[2].space.room);
+}
+
+#[test]
+fn turbine_clips_join_without_a_dip_or_a_bump() {
+    let clip = synth::placeholder("turbine");
+    let step = (synth::TURBINE_STEP_S * clip.rate as f32) as usize;
+    assert!(clip.samples.len() > step, "前后两段要叠上一截");
+    let mut joined = vec![0.0f32; step * 3 + clip.samples.len()];
+    for n in 0..4 {
+        for (i, v) in clip.samples.iter().enumerate() {
+            joined[n * step + i] += v;
+        }
+    }
+    // 每 0.1 秒一格的响度，掐掉头尾的淡入淡出。
+    let cell = clip.rate as usize / 10;
+    let loud = |c: &[f32]| (c.iter().map(|v| v * v).sum::<f32>() / c.len() as f32).sqrt();
+    let levels: Vec<f32> = joined[step / 2..step * 3]
+        .chunks_exact(cell)
+        .map(loud)
+        .collect();
+    let (low, high) = levels
+        .iter()
+        .fold((f32::MAX, 0.0f32), |(a, b), v| (a.min(*v), b.max(*v)));
+    assert!(low > 0.1 && high < low * 1.15, "响度 {low} 到 {high}");
+    assert!(joined.iter().all(|v| v.abs() < 0.9), "不能爆音");
 }

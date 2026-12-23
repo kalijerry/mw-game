@@ -7,7 +7,7 @@
 //! 目前的限制：半透明方块按格子整体从远到近画在静止世界的之后，水面后方的玻璃会叠错先后；
 //! 不参与两遍剔除。
 use super::batch::{self, BatchPlan};
-use super::chunk_table::ChunkTable;
+use super::chunk_table::{ChunkTable, Sheets};
 use super::gpu_buf::{self, GrowBuffer};
 use super::select::{Change, Selection};
 use super::shadow_layer::Casters;
@@ -27,12 +27,11 @@ pub use shadow::ShadowPace;
 /// 新格子的缓冲先按这么多个区块备，小载具不必占一大块。
 const FIRST_CHUNKS: u64 = 16;
 
+/// 外接球半径超过它的格子不当载具，格。
+const LARGEST_CABIN: f32 = 64.;
+
 /// 摆放在原点缓冲那一组里的绑定编号，着色器里写死同一个数。
 pub(super) const PLACE_BINDING: u32 = 7;
-
-/// 大环在多少倍远的地方才和地形一样融进天色。地形的雾用来遮住加载边缘，环是整座都在的，
-/// 站在一头要看得清另一头。
-const CLEAR: f32 = 4.;
 
 /// [`PLACE_BINDING`] 的内容，布局与 `surface.wgsl`、`motion.wgsl` 的 `Space` 一致。
 #[repr(C)]
@@ -40,7 +39,7 @@ const CLEAR: f32 = 4.;
 struct Place {
     now: [f32; 16],
     was: [f32; 16],
-    /// 大环的半径、甲板半宽、几倍远才融进天色（1 或 [`CLEAR`]），最后补零；不是环时全为零。
+    /// 大环的半径、甲板半宽、几倍远才融进天色（1 或 [`RingBend::CLEAR`]），最后补零；不是环时全为零。
     ring: [f32; 4],
 }
 
@@ -50,7 +49,12 @@ impl Place {
             now: now.matrix().to_cols_array(),
             was: was.matrix().to_cols_array(),
             ring: ring.map_or([0.; 4], |r| {
-                [r.radius, r.deck_half, if r.lofty { CLEAR } else { 1. }, 0.]
+                [
+                    r.radius,
+                    r.deck_half,
+                    if r.lofty { RingBend::CLEAR } else { 1. },
+                    0.,
+                ]
             }),
         }
     }
@@ -71,7 +75,7 @@ pub(super) fn place_buffer(device: &Device, queue: &Queue) -> Buffer {
 
 pub(super) struct Space {
     pub table: ChunkTable,
-    /// 还没摆放过的格子不画。
+    /// 还没摆放过、或藏起来的格子不画。
     pub place: Option<Placement>,
     /// 弯成大环的格子才有。
     ring: Option<RingBend>,
@@ -89,6 +93,8 @@ pub(super) struct Space {
     pub group: BindGroup,
     /// 画水和补画玻璃用的两组，见 `water.rs`；原点缓冲或场景贴图换新后重建。
     pub water: Option<[BindGroup; 2]>,
+    /// 画冰和玻璃用的两组，见 `clear.rs`，重建的时机同上。
+    pub clear: Option<[BindGroup; 2]>,
     /// 不透明、半透明的间接参数。
     indirect: Option<[GrowBuffer; 2]>,
 }
@@ -110,12 +116,21 @@ impl Space {
             casters: [(); 2].map(|()| Casters::new(mdi.then(|| args("space shadow indirect")))),
             group: gpu_buf::origin_bind_group(device, layout, origins.buffer(), &place_buffer),
             water: None,
+            clear: None,
             origins,
             place_buffer,
             written: None,
             indirect: mdi
                 .then(|| ["space opaque indirect", "space translucent indirect"].map(args)),
         }
+    }
+
+    /// 换渲染原点：摆放的位置跟着挪。
+    pub fn shift(&mut self, by: glam::DVec3) {
+        for place in [&mut self.place, &mut self.was].into_iter().flatten() {
+            place.at -= by;
+        }
+        self.written = None;
     }
 
     /// 有网格的范围，格子坐标。
@@ -158,6 +173,7 @@ impl Space {
             let origins = self.origins.buffer();
             self.group = gpu_buf::origin_bind_group(device, layout, origins, &self.place_buffer);
             self.water = None;
+            self.clear = None;
         }
         let local = view_proj * place.matrix();
         let change = self
@@ -227,16 +243,31 @@ impl Spaces {
         self.order.extend(order.into_iter().map(|(_, id)| id));
     }
 
+    /// 离镜头最近的载具占的范围，它里面没有云：世界到以范围正中为原点的格子坐标，和半边长。
+    /// 大环和整座会动的建筑太大，里面本来就该有云，不算。
+    pub fn cabin(&self) -> Option<(Mat4, Vec3)> {
+        let small = |s: &&Space| {
+            s.ring.is_none() && s.bounds().is_some_and(|b| b.radius() <= LARGEST_CABIN)
+        };
+        let spaces = self.order.iter().rev().filter_map(|id| self.all.get(id));
+        let space = spaces.filter(|s| s.place.is_some()).find(small)?;
+        let (place, bounds) = (space.place?, space.bounds()?);
+        let to_centre = Mat4::from_translation(-bounds.centre());
+        let half = (bounds.max - bounds.min) * 0.5;
+        Some((to_centre * place.matrix().inverse(), half))
+    }
+
     /// 看得见的格子，由远到近。
     fn visible(&self) -> impl DoubleEndedIterator<Item = &Space> {
         let spaces = self.order.iter().filter_map(|id| self.all.get(id));
         spaces.filter(|s| s.selection.len() > 0)
     }
 
-    /// 这一帧有没有半透明方块要画。
-    pub fn any_clear(&self) -> bool {
-        self.visible()
-            .any(|s| !s.selection.translucent.cmds.is_empty())
+    /// 看得见的格子里有哪些半透明方块。
+    pub fn sheets(&self) -> Sheets {
+        self.visible().fold(Sheets::default(), |seen, s| {
+            seen.or(s.selection.sheets(&s.table))
+        })
     }
 
     /// 看得见的区块数和绘制调用数。

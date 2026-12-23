@@ -55,7 +55,7 @@ fn catalog(names: &[String]) -> Result<Catalog> {
     let known = reference()?;
     let mut terrain = mw_world::Registry::new();
     Palette::register(&mut terrain).map_err(|e| anyhow!("terrain palette: {e}"))?;
-    // 地形和矿石都不会被带走，与单机同一条规矩。
+    // 地形和矿石连成大片时是地面，不会被带走，与单机同一条规矩。
     let natural = |id: BlockId| {
         known
             .def(id)
@@ -66,7 +66,7 @@ fn catalog(names: &[String]) -> Result<Catalog> {
 }
 
 impl Yard {
-    fn open(names: &[String]) -> Result<Self> {
+    pub(in crate::authority) fn open(names: &[String]) -> Result<Self> {
         Ok(Self {
             fleet: Fleet::new(Tune::default()),
             catalog: catalog(names)?,
@@ -235,7 +235,8 @@ impl AuthorityState {
             .fleet
             .clear_wrecks(&mut world, &mut decks.spaces, &yard.catalog, &free);
         out.lost = cleared.lost;
-        self.commit_landed(None, &world, &cleared.moved)?;
+        let moved: Vec<_> = cleared.parked.into_iter().flat_map(|p| p.moved).collect();
+        self.commit_landed(None, &world, &moved)?;
         self.settle(None, &ChunkEdits::new(), &out)
     }
 

@@ -35,6 +35,10 @@ pub struct VaultNet {
     pub(crate) keeps: crate::keep::Keeps,
     /// 导入口和导出口的设置与节拍。
     pub(crate) ports: crate::ports::Ports,
+    /// 库存信号口指定的物品与强度。
+    pub(crate) signals: crate::signal_port::Signals,
+    /// 随身终端的绑定与电量。
+    pub(crate) pockets: crate::pocket::Pockets,
     /// 成批机器搬运的节拍与两种接口的方块编号。
     pub(crate) machine_ports_ms: u64,
     pub(crate) port_blocks: [Option<mw_world::BlockId>; 2],
@@ -78,6 +82,8 @@ impl VaultNet {
             orders: Default::default(),
             keeps: Default::default(),
             ports: Default::default(),
+            signals: Default::default(),
+            pockets: Default::default(),
             machine_ports_ms: 0,
             port_blocks: Self::port_block_ids(blocks),
             compute: Compute::default(),
@@ -108,6 +114,7 @@ impl VaultNet {
         }
         self.suspects.note(self.network.racks(), all);
         self.ports.forget(all);
+        self.signals.forget(all);
     }
 
     /// 不触发重新标记地借出库网，只供对照测试。
@@ -158,6 +165,8 @@ impl VaultNet {
         if let Err(e) = store.write_state(PORTS_DOMAIN, &self.ports.save(items)) {
             failed.push(format!("{PORTS_DOMAIN}：{e}"));
         }
+        self.save_signals(store, items, &mut failed);
+        self.save_pockets(store, &mut failed);
         if let Err(e) = store.write_state(CUTS_DOMAIN, &self.network.save_cuts()) {
             failed.push(format!("{CUTS_DOMAIN}：{e}"));
         }
@@ -188,6 +197,8 @@ impl VaultNet {
         if let Err(e) = self.load_ports(store, items) {
             failed.push(format!("{PORTS_DOMAIN}：{e}"));
         }
+        self.load_signals(store, items, &mut failed);
+        self.load_pockets(store, &mut failed);
         self.suspects.mark_all();
         let cuts = store.read_state(CUTS_DOMAIN).map_err(|e| e.to_string());
         if let Err(e) = cuts.and_then(|b| b.map_or(Ok(()), |b| self.network.load_cuts(&b))) {

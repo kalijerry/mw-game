@@ -6,6 +6,7 @@ use mw_graphics::voxel::{
     textures::TileSet,
 };
 use mw_play::VoxelGame;
+use mw_world::{BlockId, BlockRegistry, Shape};
 
 /// 显卡一个纹理数组给满 [`PAGE`] 层时，几页一共能放的层数。
 const LAYER_LIMIT: usize = PAGE * PAGES;
@@ -79,7 +80,8 @@ fn see_through_blocks_have_fitted_pick_boxes() {
     };
     let mut oversized = Vec::new();
     for (name, entry) in root["blocks"].as_object().unwrap() {
-        if entry.get("parts").is_some() {
+        // 写了 inside 的是有厚度的实心整格（冰），贴图透明是看进里面，不是缺了一块。
+        if entry.get("parts").is_some() || entry.get("inside").is_some() {
             continue;
         }
         if entry["model"] == "cross" {
@@ -177,4 +179,53 @@ fn small_blocks_have_small_models_in_the_pack() {
             "{key} 没有小模型"
         );
     }
+}
+
+/// 两种方块共用一个贴图编号时，画面上只剩先登记那种的贴图（耕地和饲槽曾经显示成金属板）。
+#[test]
+fn blocks_that_look_different_do_not_share_a_texture_id() {
+    let (models, _) = super::models();
+    let game = VoxelGame::open_with(&models, None, 1, Default::default()).unwrap();
+    let blocks = std::fs::read_to_string(super::pack_dir().unwrap().join("blocks.json")).unwrap();
+    let table: serde_json::Value = serde_json::from_str(&blocks).unwrap();
+    let registry = game.registry();
+    let mut owners = std::collections::BTreeMap::new();
+    let mut clashes = Vec::new();
+    for def in (0..registry.len() as u32).filter_map(|i| registry.def(BlockId(i))) {
+        let faces = &table["blocks"][&def.name]["faces"];
+        // 有盒子模型的方块用模型自己的贴图编号。
+        if faces.is_null() || matches!(def.shape, Shape::Parts(_)) {
+            continue;
+        }
+        let (first, look) = owners
+            .entry(def.textures)
+            .or_insert_with(|| (def.name.clone(), faces));
+        if *look != faces {
+            clashes.push(format!("{first} / {}", def.name));
+        }
+    }
+    assert!(clashes.is_empty(), "共用贴图编号：{clashes:?}");
+}
+
+/// 新程序旁边的资源优先；当前目录或程序旁边留着没有造型的旧资源时，改用齐全的那份。
+#[test]
+fn a_stale_pack_does_not_win_over_the_matching_one() {
+    let root = std::env::temp_dir().join(format!("mw-pack-dirs-{}", std::process::id()));
+    let pack = |name: &str, rigs: bool| {
+        let dir = root.join(name).join("assets/packs/default");
+        std::fs::create_dir_all(dir.join(if rigs { "models/rigs" } else { "models" })).unwrap();
+        std::fs::write(dir.join("pack.json"), "{}").unwrap();
+        dir
+    };
+    let (new, other) = (pack("new", true), pack("other", true));
+    let old = pack("old", false);
+    let find = |program: &str, current: &str| {
+        super::find_default(Some(&root.join(program)), Some(&root.join(current)))
+    };
+    assert_eq!(find("new/mw-game", "other"), Some(new.clone()));
+    assert_eq!(find("new/mw-game", "old"), Some(new.clone()));
+    assert_eq!(find("old/mw-game", "new/deep/er"), Some(new));
+    assert_eq!(find("elsewhere/bin/mw-game", "other"), Some(other));
+    assert_eq!(find("old/mw-game", "elsewhere"), Some(old));
+    std::fs::remove_dir_all(&root).unwrap();
 }

@@ -6,7 +6,9 @@
 
 mod blocks;
 mod cameras;
+mod claims;
 mod commands;
+mod commands_map;
 mod fog;
 mod marks;
 mod provider;
@@ -15,6 +17,7 @@ mod shared;
 mod snapshot;
 
 pub(crate) use cameras::actor;
+pub use claims::{ClaimArea, ClaimStore, ClaimView};
 pub use commands::{Action, Job, WebOps};
 pub use fog::FogStore;
 pub use marks::{Mark, MarkStore};
@@ -39,6 +42,7 @@ const SEE_RADIUS: i32 = 4;
 /// 权威线程一侧：持有共享数据和发布进度。
 pub struct Feed {
     marks_rev: Option<u64>,
+    claims_rev: Option<u64>,
     shared: Arc<Shared>,
     registry: NamedRegistry,
     todo: Vec<(i32, i32, i32)>,
@@ -55,6 +59,7 @@ impl Feed {
     ) -> Self {
         Self {
             marks_rev: None,
+            claims_rev: None,
             shared,
             registry: NamedRegistry::new(names, reference),
             todo: Vec::new(),
@@ -75,6 +80,14 @@ impl Feed {
         if self.marks_rev != Some(rev) {
             self.marks_rev = Some(rev);
             self.shared.set_marks(read());
+        }
+    }
+
+    /// 领地版本 `rev` 变了才调 `read`，发布一份新的副本。
+    pub fn claims(&mut self, rev: u64, read: impl FnOnce() -> ClaimView) {
+        if self.claims_rev != Some(rev) {
+            self.claims_rev = Some(rev);
+            self.shared.set_claims(read());
         }
     }
 

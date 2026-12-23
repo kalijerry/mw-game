@@ -61,11 +61,12 @@ fn click(sneak: bool) -> FrameInput {
     }
 }
 
-/// 五乘五的木板车，四角有轮子，核心两边是发动机。
+/// 五乘五的木板车，四角有轮子，核心两边是发动机，副驾前方有挡块接住急刹滑行的站立乘员。
 fn build(game: &mut VoxelGame, core: BlockPos) -> usize {
     let id = |n: &str| game.registry().lookup(n).unwrap();
-    let [planks, wheel, engine, middle] = [
+    let [planks, stone, wheel, engine, middle] = [
         "base:planks",
+        "base:stone",
         "base:vehicle_wheel",
         "base:vehicle_engine",
         "base:vehicle_core",
@@ -89,7 +90,8 @@ fn build(game: &mut VoxelGame, core: BlockPos) -> usize {
             }
         }
     }
-    count
+    game.set_block(core.offset([1, 1, -2]), stone);
+    count + 1
 }
 
 fn count(game: &VoxelGame) -> usize {
@@ -171,11 +173,16 @@ fn launch_drive_walk_edit_save_and_park() {
         let all = (-3..=3).flat_map(|x| (-3..=3).map(move |z| BlockPos::new(x, 1, z)));
         all.filter(|p| block(g, *p) == planks).count()
     };
-    game.player_mut().look.yaw += std::f32::consts::FRAC_PI_4;
+    game.player_mut().look.yaw += std::f32::consts::PI - 0.35;
     game.player_mut().look.pitch = -0.75;
     run(&mut game, &mut s, &click(false), 1);
     assert_eq!(cells(&game), 1, "放在甲板上");
     run(&mut game, &mut s, &idle, 5);
+    // 站在甲板上对着车上的方块，信息卡照样有。
+    let card = game
+        .look_aimed(None, false, None)
+        .expect("甲板上的方块有信息");
+    assert_eq!(card.lines[0], "木板");
     let dig = FrameInput {
         attack_held: true,
         ..idle
@@ -187,6 +194,21 @@ fn launch_drive_walk_edit_save_and_park() {
         }
     }
     assert_eq!(cells(&game), 0);
+
+    // 下了车站在旁边的地上平视车身，也有信息卡。
+    let stood_on = game.player().body.pos;
+    let beside = at(&game);
+    game.player_mut()
+        .teleport(Vec3::new(5.0, beside[1] as f32 - 1.62, beside[2] as f32));
+    game.player_mut().look.yaw = -std::f32::consts::FRAC_PI_2;
+    game.player_mut().look.pitch = 0.0;
+    let out = game.frame_with(&idle, DT, &mut s);
+    let card = game
+        .look_aimed(out.target, false, None)
+        .expect("车外看车身");
+    assert!(card.lines[1].starts_with("base:"), "{:?}", card.lines);
+    game.player_mut().teleport(stood_on);
+    run(&mut game, &mut s, &idle, 30);
 
     // 存档再开，车还在原处，格子没少。
     run(&mut game, &mut s, &idle, 30);

@@ -3,13 +3,36 @@
 // 像素里看不清的细浪不抹成一片亮，而是分给一格格小波面：每格随机朝一个方向，朝向正好时才闪。
 // 朝向按细浪的方差抽取，平均亮度与抹匀时相同。格子钉在水面上，镜头移动时闪点不跟着跑。
 
+// 晨雾最浓时，雾把日光散开多少，折合成坡度方差。
+const VEILED = 0.12;
+// 雾里亮起来的不只是太阳那一点，水面多映出的亮光折成日光的几成。
+const SILVERY = 0.8;
+
+// 日光被晨雾散开几成。傍晚的尘霾和雨天的雾也记在 haze.x 里，但都没有晨雾浓（见 client/src/voxel/mist.rs），
+// 不能算：雨天的水面会多出一片刺眼的亮斑。月光路不受影响。
+fn misty() -> f32 {
+    return smoothstep(0.0026, 0.0038, day.haze.x) * (1. - smoothstep(0.1, 0.5, day.cloud.w)) * day.haze.w;
+}
+
+// 主光圆盘折合成的坡度方差：圆盘越大，碎光越散。
+fn light_spread() -> f32 {
+    let wide = select(day.moon.w, day.sun.w, day.haze.w > 0.5);
+    return wide * wide / 16. + VEILED * misty();
+}
+
+// 日月光路横着收窄多少，近处和天边。横向的偏差按这么多倍算；照实算太宽，往天边也收得不明显。
+const NARROW = vec2(1.35, 3.2);
+
 // 波面把主光反射进眼睛的亮度。`v` 指向眼睛，`l` 指向光源，都以水面朝外的方向为 y。
 fn glitter(s: Slope, v: vec3<f32>, l: vec3<f32>, spread: f32) -> f32 {
     let h = normalize(v + l);
     if h.y <= 0.01 || l.y <= 0. { return 0.; }
     // 太阳不是一个点，半径也算进方差里。
     let var_ = s.rest + spread;
-    let want = -h.xz / h.y - s.at;
+    let across = normalize(vec2(-l.z, l.x) + vec2(1e-5, 0.));
+    let tilt = -h.xz / h.y;
+    let far = 1. - smoothstep(0.02, 0.32, v.y);
+    let want = tilt + across * dot(tilt, across) * (mix(NARROW.x, NARROW.y, far) - 1.) * (1. - misty()) - s.at;
     let p = exp(-dot(want, want) / (2. * var_)) / (6.2831853 * var_);
     // 掠射时波峰挡住波谷，露出来的面积不会小到零。
     let c = max(v.y, 0.);
@@ -28,7 +51,8 @@ const FACET_FILL = 6.2831853 * FACET_SIZE * FACET_SIZE;
 fn facet(s: Slope, p: vec2<f32>, size: f32, v: vec3<f32>, l: vec3<f32>, spread: f32) -> f32 {
     let q = p / size;
     let cell = vec2<i32>(floor(q));
-    let id = cell * 4 + vec2(i32(round(log2(size))) * 7919, 0);
+    // 格子按世界位置编号，换渲染原点时闪点不变。
+    let id = (cell + g.origin.xz * i32(4096. / size)) * 4 + vec2(i32(round(log2(size))) * 7919, 0);
     let a = cell_hash(id);
     let b = cell_hash(id + vec2(1, 0));
     let mid = vec2(cell_hash(id + vec2(2, 0)), cell_hash(id + vec2(3, 0))) * 0.4 + 0.3;

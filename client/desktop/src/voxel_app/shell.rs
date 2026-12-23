@@ -1,7 +1,10 @@
 //! 窗口外壳：创建窗口和渲染器，在标题界面与游戏局之间切换。
 
 pub use super::seed::{fresh_seed, seed_from_input};
-use super::{pacer::Pacer, perf::PerfScene, title::TitleScene, Play};
+use super::{
+    backdrop::TitleBackdrop, loading::LoadingScene, pacer::Pacer, perf::PerfScene,
+    title::TitleScene, Play,
+};
 use mw_graphics::Renderer;
 use std::{path::PathBuf, sync::Arc};
 use winit::{
@@ -18,6 +21,8 @@ pub struct Shell {
     pub gui: egui_winit::State,
     pub gpu: Renderer,
     pub(super) pacer: Pacer,
+    /// 最近一次退出世界时计算的安全背景视角；首次启动前为 `None`（纯天空默认视角）。
+    pub(super) backdrop: Option<TitleBackdrop>,
 }
 
 impl Shell {
@@ -61,6 +66,7 @@ impl Shell {
             gui,
             gpu,
             pacer,
+            backdrop: None,
         })
     }
 }
@@ -73,13 +79,14 @@ pub enum Launch {
         profile: mw_play::WorldProfile,
         packs: Option<mw_ui::PackSelection>,
         is_new: bool,
-        /// 新建时选了废城探险固定地图。已有存档按存档里钉选的预设打开。
-        expedition: bool,
+        /// 新建时选的生成器预设（超平坦、废城探险固定地图），`None` 是普通地形。
+        /// 已有存档按存档里钉选的预设打开。
+        preset: Option<&'static str>,
     },
-    Continue {
-        candidates: Vec<PathBuf>,
-        skipped_notice: Option<String>,
+    OpenWorld {
+        slug: String,
     },
+    Continue,
     Remote(mw_net::RemoteConfig),
     /// 现搭一个功能试玩场景。
     Trial(&'static str),
@@ -89,6 +96,7 @@ pub enum Launch {
 
 pub(super) enum Scene {
     Title(Box<TitleScene>),
+    Loading(Box<LoadingScene>),
     Play(Box<Play>),
     Perf(Box<PerfScene>),
 }
@@ -100,6 +108,8 @@ pub(super) struct App {
     pub(super) tier: mw_graphics::voxel::pack::Tier,
     /// 系统收回了窗口（手机切到后台），见 `lifecycle.rs`。
     pub(super) asleep: bool,
+    /// 全局单调递增的加载任务编号，保证过期结果被丢弃。
+    pub(super) next_job_id: u64,
 }
 
 impl App {
@@ -117,7 +127,7 @@ impl App {
         }
     }
 
-    fn show_title(&mut self, events: &ActiveEventLoop, shell: Shell) {
+    pub(super) fn show_title(&mut self, events: &ActiveEventLoop, shell: Shell) {
         match TitleScene::new(shell) {
             Ok(t) => self.scene = Some(Scene::Title(Box::new(t))),
             Err(e) => self.fail(events, e),
@@ -129,28 +139,14 @@ impl App {
             Launch::Perf => {
                 self.scene = Some(Scene::Perf(Box::new(PerfScene::new(shell, self.compat))));
             }
-            Launch::Local {
-                dir,
-                seed,
-                profile,
-                packs,
-                is_new,
-                expedition,
-            } => match Play::open(
-                shell, dir, seed, profile, packs, self.tier, is_new, expedition,
-            ) {
-                Ok(play) => self.scene = Some(Scene::Play(Box::new(play))),
-                Err((shell, err)) => self.back_to_title(events, shell, err),
-            },
+            Launch::Local { .. } | Launch::OpenWorld { .. } | Launch::Continue => {
+                self.start_loading_launch(shell, launch);
+            }
             Launch::Trial(id) => self.start_trial(events, shell, id),
             Launch::Remote(cfg) => match Play::open_remote(shell, cfg, self.tier) {
                 Ok(play) => self.scene = Some(Scene::Play(Box::new(play))),
                 Err((shell, err)) => self.back_to_title(events, shell, err),
             },
-            Launch::Continue {
-                candidates,
-                skipped_notice,
-            } => self.start_latest(events, shell, candidates, skipped_notice),
         }
     }
 }
@@ -198,6 +194,14 @@ impl ApplicationHandler for App {
                 Ok(Some(launch)) => self.start(events, title.into_shell(), launch),
                 Ok(None) => self.scene = Some(Scene::Title(title)),
             },
+            Some(Scene::Loading(mut loading)) => match loading.event(events, event) {
+                Err(e) => {
+                    loading.cancel();
+                    self.back_to_title(events, loading.into_shell(), e);
+                }
+                Ok(Some(outcome)) => self.finish_loading(events, loading, outcome),
+                Ok(None) => self.scene = Some(Scene::Loading(loading)),
+            },
             Some(Scene::Perf(mut perf)) => match perf.event(events, event) {
                 Err(e) => self.fail(events, e),
                 Ok(true) => self.show_title(events, perf.into_shell()),
@@ -211,7 +215,7 @@ impl ApplicationHandler for App {
         if let (Some(Scene::Play(play)), DeviceEvent::MouseMotion { delta: (x, y) }) =
             (&mut self.scene, event)
         {
-            if play.locked {
+            if play.locked && !play.cursor_state.take_drop_first_motion() {
                 play.mouse += glam::Vec2::new(x as f32, y as f32);
             }
         }
@@ -229,6 +233,7 @@ pub fn run(
         compat,
         tier,
         asleep: false,
+        next_job_id: 1,
     };
     windows.run_app(&mut app).map_err(|e| e.to_string())?;
     if let Some(path) = crate::probe::finish() {

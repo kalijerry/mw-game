@@ -41,10 +41,12 @@ impl World {
     /// 推进一个固定步长，返回这一步发生的事。
     pub fn step(&mut self, ground: &dyn Ground) -> Vec<Event> {
         self.now += 1;
-        self.load(ground);
+        let fresh_terrain = self.load(ground);
+        // 刚装入的地形还没进粗筛，另建一份只含它们的给车轮用，不提前改动窄筛或休眠岛状态。
+        let temp_bp = fresh_terrain.then(|| self.query_broad());
         let ids: Vec<CraftId> = self.crafts.keys().copied().collect();
         for &id in &ids {
-            self.push(id, ground);
+            self.push(id, ground, temp_bp.as_ref());
         }
         for &id in &ids {
             self.press(id);
@@ -53,8 +55,9 @@ impl World {
             dt: self.dt,
             ..Default::default()
         };
+        let g = self.gravity_sample([0.0; 3], self.time_ms).accel;
         self.pipeline.step(
-            Vector::new(0.0, -self.tune.gravity, 0.0),
+            Vector::new(g[0] as f32, g[1] as f32, g[2] as f32),
             &set,
             &mut self.islands,
             &mut self.broad,
@@ -69,9 +72,10 @@ impl World {
             &(),
         );
         let mut events = self.crash(ground);
-        for id in ids {
+        for &id in &ids {
             self.limit(id, &mut events);
         }
+        self.record_step_motion(&ids);
         events
     }
 
@@ -94,10 +98,11 @@ impl World {
         }
     }
 
-    /// 装地形：脚下的马上装，半秒后才到的分几步装。
-    fn load(&mut self, ground: &dyn Ground) {
+    /// 装地形：脚下的马上装，半秒后才到的分几步装。返回本步是否新装或替换了地形碰撞体。
+    fn load(&mut self, ground: &dyn Ground) -> bool {
         let (now, dt) = (self.now, self.dt);
         let mut spare = AHEAD;
+        let mut changed = false;
         let mut crafts = std::mem::take(&mut self.crafts);
         for c in crafts.values_mut() {
             let b = &self.bodies[c.body];
@@ -122,18 +127,21 @@ impl World {
                 want.extend(&near);
                 terrain.hold(&mut c.chunks, want, now);
                 for &k in &near {
-                    terrain.fill(&mut parts, ground, k);
+                    changed |= terrain.fill(&mut parts, ground, k);
                 }
             }
             let (terrain, mut parts) = self.parts();
             while spare > 0 {
                 let Some(k) = c.todo.pop() else { break };
-                spare -= usize::from(terrain.fill(&mut parts, ground, k));
+                let filled = terrain.fill(&mut parts, ground, k);
+                changed |= filled;
+                spare -= usize::from(filled);
             }
         }
         self.crafts = crafts;
         let (terrain, mut parts) = self.parts();
         terrain.tidy(&mut parts, ground, now);
+        changed
     }
 
     /// 把车轮压在别的载具上的力交给那辆。
@@ -159,8 +167,12 @@ impl World {
         }
     }
 
-    fn push(&mut self, id: CraftId, ground: &dyn Ground) {
-        let (dt, tune) = (self.dt, self.tune);
+    fn push(&mut self, id: CraftId, ground: &dyn Ground, temp_bp: Option<&rp::DefaultBroadPhase>) {
+        let dt = self.dt;
+        let tune = self.crafts.get(&id).map_or(self.tune, |c| {
+            let com = self.bodies[c.body].center_of_mass();
+            self.effective_tune([f64::from(com.x), f64::from(com.y), f64::from(com.z)])
+        });
         let Some(c) = self.crafts.get_mut(&id) else {
             return;
         };
@@ -184,9 +196,10 @@ impl World {
         if !c.wheels.is_empty() {
             let filter = rp::QueryFilter::default().exclude_rigid_body(c.body);
             let dispatch = self.narrow.query_dispatcher();
-            let query =
-                self.broad
-                    .as_query_pipeline(dispatch, &self.bodies, &self.colliders, filter);
+            let query = |b: &'_ rp::DefaultBroadPhase, ray: &rp::Ray, far| {
+                b.as_query_pipeline(dispatch, &self.bodies, &self.colliders, filter)
+                    .cast_ray_and_get_normal(ray, far, true)
+            };
             let bodies = &self.bodies;
             let colliders = &self.colliders;
             let push = c.works.wheel_push(&tune);
@@ -197,7 +210,11 @@ impl World {
                 (c.mass, push, dt),
                 &tune,
                 |ray, far| {
-                    let (h, hit) = query.cast_ray_and_get_normal(&ray, far, true)?;
+                    let hits = [Some(&self.broad), temp_bp].map(|b| query(b?, &ray, far));
+                    let near = |a: &(_, rp::RayIntersection), b: &(_, rp::RayIntersection)| {
+                        a.1.time_of_impact.total_cmp(&b.1.time_of_impact)
+                    };
+                    let (h, hit) = hits.into_iter().flatten().min_by(near)?;
                     let at = ray.origin + ray.dir * hit.time_of_impact;
                     let under = colliders.get(h).and_then(|c| c.parent());
                     let body = under.and_then(|b| bodies.get(b));
@@ -219,13 +236,14 @@ impl World {
 
     /// 撞碎的格子拿掉。碎掉的部分吸收一部分冲击，剩下的还给双方，看起来是撞穿而不是弹开。
     fn crash(&mut self, ground: &dyn Ground) -> Vec<Event> {
+        let tune = self.effective_tune([0.0; 3]);
         let hit = damage::find(&damage::Scene {
             narrow: &self.narrow,
             colliders: &self.colliders,
             crafts: &self.crafts,
             owners: &self.owners,
             ground,
-            tune: &self.tune,
+            tune: &tune,
             dt: self.dt,
             strain: &self.strain,
         });

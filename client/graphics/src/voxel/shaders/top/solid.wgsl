@@ -80,11 +80,11 @@ const ROOT_SHADE = 0.55;
 const TUFT_DENSE = 0.2;
 
 @fragment fn solid_fs(i: Solid) -> Layers { return solid_layers(i); }
-
 // 平面倒影也用它，入口之间不能互相调用。
 fn solid_layers(i: Solid) -> Layers {
     let ux = dpdx(i.uv);
     let uy = dpdy(i.uv);
+    if is_flame(i.flags) { return flame_layers(i); }
     let f = frame_of(i.at, i.uv, i.normal);
     // 花草、叶簇和转过角度的模型，面不朝着 NORMALS 里的任何一个方向。
     let sways = (i.flags & SWAY) != 0u;
@@ -138,7 +138,7 @@ fn solid_layers(i: Solid) -> Layers {
     var rough = select(skin.r, LEAF_ROUGH, skin.a == 0. && sways);
     // 相机的整格和零头分开算，走到几十万格外水面也不碎。
     let eye = floor(g.eye_time.xz);
-    let spot = Spot(vec2<i32>(eye), i.at.xz + (g.eye_time.xz - eye));
+    let spot = Spot(vec2<i32>(eye) + g.origin.xz * 4096, i.at.xz + (g.eye_time.xz - eye));
     let wet = dampness(spot, i.light.x, f32(i.face == 2u && !slant && !sways), sunken(skin.a), soaks_up(fine.z));
     let pool = clamp(wet * 2. - 1., 0., 1.);
     if pool > 0. {

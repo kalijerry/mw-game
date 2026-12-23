@@ -1,5 +1,6 @@
 //! 实时权威服务：在独立模拟线程中托管 `World`，通过通道与异步网络线程交互。
 
+mod batch;
 mod config;
 pub(super) mod loader;
 mod requirements;
@@ -43,6 +44,7 @@ pub struct AuthorityService {
     pub(super) rate_limiter: Mutex<mw_session::PlayerRateLimiter>,
     pub(super) started: Instant,
     packs: PackInfo,
+    move_rejects: Arc<super::presence::stats::RejectCounters>,
     pub(super) web: Option<Arc<crate::web::Shared>>,
 }
 
@@ -62,6 +64,8 @@ impl AuthorityService {
         let web = cfg.web.as_ref().map(crate::web::Shared::open);
         let web = web.transpose().map_err(anyhow::Error::msg)?;
         let thread_web = web.clone();
+        let move_rejects = Arc::new(super::presence::stats::RejectCounters::default());
+        let thread_rejects = Arc::clone(&move_rejects);
         let positions = cfg.grants.positions();
         ensure!(!positions.is_empty(), "access list is empty");
         let grants = cfg.grants.clone();
@@ -89,6 +93,7 @@ impl AuthorityService {
                     Ok((mut st, budget, packs, handles)) => {
                         let _ = ready_tx.send(Ok((budget, packs, handles)));
                         super::web_step::attach(&mut st, thread_web);
+                        st.presence.2 = thread_rejects;
                         st
                     }
                     Err(err) => {
@@ -129,6 +134,7 @@ impl AuthorityService {
             rate_limiter: Mutex::new(mw_session::PlayerRateLimiter::new(rate_limits)),
             started: Instant::now(),
             packs,
+            move_rejects,
             web,
         }))
     }
@@ -208,6 +214,11 @@ impl AuthorityService {
         let (reply, rx) = mpsc::channel();
         self.control(SimRequest::Placements(reply))?;
         rx.recv().context("authority stopped")?
+    }
+
+    /// 读取累计的移动核对拒绝原因计数（限速 / 碰撞 / 其他）。
+    pub fn move_reject_counts(&self) -> super::presence::MoveRejectCounts {
+        self.move_rejects.snapshot()
     }
 
     /// 读取当前活跃玩家列表与最新已发布的场景修订号。

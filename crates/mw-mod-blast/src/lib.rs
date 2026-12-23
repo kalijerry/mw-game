@@ -11,9 +11,11 @@
 #![forbid(unsafe_code)]
 
 mod cell;
+mod chain;
 mod codec;
 mod crowd;
 mod entity;
+mod fresh;
 mod hold;
 mod page;
 mod rules;
@@ -25,6 +27,7 @@ mod wave;
 mod tests;
 
 pub use cell::{classify, is_plain_building, BlastRead, Cell, CellKind, ChunkCells};
+pub use chain::{DEFAULT_SPEED, MAX_SPEED};
 pub use codec::{decode_v1, encode_v1, STATE_VERSION};
 pub use entity::{Exposure, Hit};
 pub use rules::Rules;
@@ -37,9 +40,9 @@ pub type Pos = [i32; 3];
 /// 爆炸域的稳定标识。
 pub const BLAST_ID: &str = "base:blast";
 /// 炸药方块的名称。
-pub const CHARGE_BLOCK: &str = "base:charge";
+pub const CHARGE_BLOCK: &str = "base:tnt";
 /// 引信正在烧的炸药，点着的那一个换成它发光示警。
-pub const CHARGE_LIT_BLOCK: &str = "base:charge_lit";
+pub const CHARGE_LIT_BLOCK: &str = "base:tnt_lit";
 /// 步长，游戏毫秒。
 pub const STEP_MS: u64 = 50;
 /// 一次调度（含补算）至多推进的步数，余下的欠时留给下一次。
@@ -50,8 +53,8 @@ pub const CELLS_PER_STEP: usize = 8192;
 pub const CHARGES_PER_STEP: usize = 4096;
 /// 手动点燃的引信时长，留给玩家跑开。
 pub const HAND_FUSE_MS: u64 = 4000;
-/// 被冲击波点着的炸药隔多久起爆。
-pub const CHAIN_FUSE_MS: u64 = 100;
+/// 信号点燃的引信时长。
+pub const SIGNAL_FUSE_MS: u64 = 100;
 /// 引信至多这么长，更长的按它算。
 pub const MAX_FUSE_MS: u64 = 24 * 60 * 60 * 1000;
 /// 一片波至多铺开的区块数。铺满后不再向外，新到期的炸药等它传完再另起一片。

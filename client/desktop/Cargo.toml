@@ -18,6 +18,8 @@ name = "startup_scale"
 required-features = ["factory"]
 
 [features]
+# 只供固定景观离屏验收，不随游戏打包。
+reconstruction = ["dep:mw-lab-reconstruction"]
 default = ["factory", "vault", "farm", "husbandry", "combat", "claims", "gamepad", "trials"]
 # 时间线录制，随开发者探针开启。不带它时打点编译为空。正式版不带，滚动版由打包脚本打开。
 trace = ["mw-telemetry/trace", "mw-play/trace", "mw-graphics/trace"]
@@ -25,7 +27,7 @@ gamepad = ["dep:gilrs"]
 # 标题菜单的功能试玩场景。场景用到全部玩法包。
 trials = ["factory", "vault", "farm", "husbandry", "combat", "dep:mw-trials"]
 # 实验版：单独的存档根和实验开关。默认不编译。
-lab = ["dep:mw-lab", "dep:mw-lab-occlusion", "dep:mw-lab-radiance"]
+lab = ["dep:mw-lab", "dep:mw-lab-occlusion"]
 factory = ["mw-play/factory", "dep:mw-machine-ui", "dep:mw-program"]
 vault = ["mw-play/vault", "factory"]
 farm = ["mw-play/farm"]
@@ -34,6 +36,7 @@ combat = ["mw-play/combat"]
 claims = ["dep:mw-mod-claims", "dep:mw-runtime"]
 
 [dependencies]
+mw-lab-reconstruction = { path = "../lab/reconstruction", optional = true }
 mw-scene.workspace = true
 mw-play = { path = "../play", default-features = false }
 mw-command = { path = "../../crates/mw-command" }
@@ -52,11 +55,11 @@ mw-trials = { path = "../trials", optional = true }
 mw-world = { path = "../../crates/mw-world" }
 mw-graphics = { path = "../graphics" }
 mw-horizon = { path = "../horizon" }
+mw-radiance = { path = "../radiance" }
 mw-uipaint = { path = "../uipaint" }
 mw-keymap = { path = "../../crates/mw-keymap" }
 mw-lab = { path = "../../crates/mw-lab", optional = true }
 mw-lab-occlusion = { path = "../lab/occlusion", optional = true }
-mw-lab-radiance = { path = "../lab/radiance", optional = true }
 mw-ui = { path = "../../crates/mw-ui" }
 mw-telemetry = { path = "../../crates/mw-telemetry" }
 mw-crashdump = { path = "../../crates/mw-crashdump" }
@@ -73,6 +76,9 @@ mw-mod-waypoints = { path = "../../crates/mw-mod-waypoints" }
 mw-save = { path = "../../crates/mw-save" }
 gilrs = { version = "0.11", optional = true }
 mw-runtime = { path = "../../crates/mw-runtime", optional = true }
+
+[target.'cfg(target_os = "macos")'.dependencies]
+mw-metal = { path = "../metal" }
 
 [dev-dependencies]
 mw-network = { path = "../../network", default-features = false, features = ["farm"] }

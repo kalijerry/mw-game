@@ -59,6 +59,7 @@ impl VoxelRenderer {
                         shadow_matrix(e, s, radius, size)
                     });
         }
+        let cabin = self.spaces.cabin();
         let globals = Globals {
             view_proj: view.raster.to_cols_array(),
             inv_view_proj: view.raster.inverse().to_cols_array(),
@@ -82,12 +83,28 @@ impl VoxelRenderer {
             ],
             far_vp: light[1].to_cols_array(),
             far: [f32::from(far_on), 1. / far_size as f32, far_radius, sky.wet],
-            held: self.hand_lamp,
+            held: {
+                let [x, y, z, w] = self.hand_lamp;
+                let [x, y, z] = self.origin.local(Vec3::new(x, y, z)).to_array();
+                [x, y, z, w]
+            },
+            origin: {
+                let [x, z] = self.origin.units();
+                [x, 0, z, view.turn as i32]
+            },
             eye_proj: view.eye_proj.to_cols_array(),
             inv_eye_proj: view.eye_proj.inverse().to_cols_array(),
+            cabin: cabin.map_or(Mat4::IDENTITY, |c| c.0).to_cols_array(),
+            cabin_half: cabin.map_or([0.; 4], |c| c.1.extend(1.).to_array()),
         };
         self.globals_now = globals;
         queue.write_buffer(&self.globals, 0, bytemuck::bytes_of(&globals));
+        if let Some(shadow) = &self.shadow {
+            let local = f64::from(seconds);
+            let since = self.cloud_clock.start(local);
+            let units = self.origin.units();
+            shadow.clouds.drift(queue, units, since + local);
+        }
         queue.write_buffer(&self.lens, 0, bytemuck::bytes_of(&view.rays));
         let mut times = [Duration::ZERO; 4];
         let mut mark = Instant::now();
@@ -193,7 +210,7 @@ impl VoxelRenderer {
         batch::record_plan(pass, &self.arena, &self.selection.opaque, indirect);
     }
 
-    /// 会动的格子，掉落物、生物等动态模型，以及成批的机器部件。
+    /// 会动的格子，掉落物、生物等动态模型，成批的机器部件，以及玻璃的边框。
     pub(crate) fn draw_models(&self, pass: &mut RenderPass<'_>) {
         if !self.spaces.all.is_empty() {
             self.bind_solid(pass, &self.active().opaque);
@@ -205,6 +222,21 @@ impl VoxelRenderer {
             self.dynamic.draw(pass);
         }
         self.draw_parts(pass);
+        if let Some(frames) = self
+            .active()
+            .frames
+            .as_ref()
+            .filter(|_| self.sheets().clear)
+        {
+            self.bind_solid(pass, frames);
+            self.record_frames(pass, &self.selection.frames);
+        }
+    }
+
+    /// 半透明方块里实心的部分：玻璃的边框。管线和绑定组已经设好。
+    pub(super) fn record_frames(&self, pass: &mut RenderPass<'_>, plan: &batch::BatchPlan) {
+        batch::record_plan(pass, &self.translucent_arena, plan, None);
+        self.record_clear_spaces(pass, 2);
     }
 
     /// 不透明区块之后的部分：动态网格、`far` 画的远处景物、天空、半透明区块。
@@ -232,6 +264,7 @@ impl VoxelRenderer {
             t.mark_pass(pass, "sky");
             t.open(pass);
         }
+        self.draw_crack(pass);
         self.bind(pass, &self.active().translucent);
         batch::record_plan(
             pass,
@@ -240,6 +273,7 @@ impl VoxelRenderer {
             self.indirect.as_ref().map(|args| args.translucent.buffer()),
         );
         self.record_clear_spaces(pass, 2);
+        self.draw_plumes(pass);
         self.draw_energy(pass);
         self.draw_rain(pass);
         if let Some(t) = timer {

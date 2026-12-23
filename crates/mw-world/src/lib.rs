@@ -22,6 +22,7 @@ pub mod environment;
 pub mod face;
 mod face_buf;
 pub mod finish;
+mod flame_mesh;
 pub mod fluid;
 pub mod fluid_def;
 pub mod fluid_mesh;
@@ -34,7 +35,11 @@ mod light_rows;
 mod links;
 pub mod loader;
 pub mod lod;
+mod lod_lid;
 mod lod_light;
+mod lod_liquid;
+mod lod_surface;
+mod lod_thin;
 mod lod_trunk;
 pub mod lod_view;
 mod look;
@@ -55,7 +60,9 @@ mod rows;
 pub mod selection;
 mod shade;
 pub mod shape_mesh;
+mod snowfall;
 pub mod special;
+pub mod spectacle;
 mod stair_boxes;
 pub mod state;
 pub mod support;
@@ -73,10 +80,17 @@ pub use block::{BlockDef, BlockId, BlockRegistry, Registry, AIR, UNBREAKABLE, WH
 pub use body::Body;
 pub use chunk::Chunk;
 pub use chunk_map::PosMap;
-pub use coords::{BlockPos, ChunkPos, Face, LocalPos, CHUNK_SIZE, CHUNK_VOLUME};
+pub use coords::{
+    clamp_horizontal_f32, floor_to_coord, in_horizontal_bounds, in_horizontal_bounds_f64,
+    pos_in_horizontal_f32, BlockPos, ChunkPos, Face, LocalPos, CHUNK_SIZE, CHUNK_VOLUME,
+    HORIZONTAL_LIMIT, HORIZONTAL_LIMIT_F32, WORLD_LIMIT,
+};
 pub use finish::{BlockFinish, Cover, MeshDetail, Petals, Tall};
-pub use fluid::{flow_vector, fluid_at, level_height, submerged_in, surface_y, SOURCE_HEIGHT};
-pub use fluid_def::{FluidContact, FluidInfo, FluidKindDef, FluidSpec};
+pub use fluid::{
+    drift, flow_vector, fluid_at, level_height, submerged_in, surface_y, FASTEST_DRIFT,
+    SOURCE_HEIGHT,
+};
+pub use fluid_def::{FluidClass, FluidContact, FluidInfo, FluidKindDef, FluidSpec};
 pub use fluid_sim::FluidSim;
 pub use gravity::{Fall, Gravity};
 pub use greedy::GreedyMesher;
@@ -90,15 +104,16 @@ pub use lod::LodMesher;
 pub use lod_view::CoarseView;
 pub use memory::WorldMemory;
 pub use mesh::{
-    ChunkMesh, ChunkMesher, FaceCullMesher, MeshData, Vertex, FLAG_CARD, FLAG_EMISSIVE,
+    ChunkMesh, ChunkMesher, FaceCullMesher, MeshData, Vertex, FLAG_CARD, FLAG_EMISSIVE, FLAG_FLAME,
     FLAG_LIQUID_SURFACE, FLAG_WAVING, WATER_TONE_SHIFT,
 };
 pub use mount::support_face;
 pub use names::{IdRemap, NameTable};
 pub use parts::{connection_mask, parts_boxes, rotate_arm, Arms, PartBox, PartsShape};
 pub use placement_code::{placed_variant, LOOK_NONE};
-pub use precipitation::{Precipitation, SNOW_LINE_Y};
+pub use precipitation::{Precipitation, PrecipitationAt, SNOW_LINE_Y};
 pub use selection::{outline_groups, selection_boxes, sight_boxes};
+pub use snowfall::{snow_steps, snowfall, snowmelt, SNOW_LAYER, SNOW_STEP_MS};
 pub use state::{
     merge_slab, placement_index, stack_states, Aabb, Placement, Shape, StateInfo, StateKind, UNITS,
 };

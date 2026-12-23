@@ -79,6 +79,11 @@ impl Bodies {
         true
     }
 
+    /// 是不是占好几格的机器。
+    pub(crate) fn is_wide(&self, block: BlockId) -> bool {
+        self.kinds.get(&block).is_some_and(|c| !c.is_empty())
+    }
+
     /// 两种方块占的格子是否一样。
     pub(crate) fn same(&self, a: BlockId, b: BlockId) -> bool {
         self.kinds.get(&a) == self.kinds.get(&b)
@@ -109,9 +114,11 @@ impl Factory {
             let Some(Body::Home(cells)) = blocks.body(id) else {
                 continue;
             };
-            if let Some(first) = blocks.state(id).map(|s| s.first).filter(|f| *f != id) {
+            let first = blocks.state(id).map_or(id, |s| s.first);
+            if first != id {
                 self.alias_block(first, id);
             }
+            self.cables.note_body(first, id, cells);
             self.power.sky.note_body(id, cells);
             self.machines.bodies.kinds.insert(id, cells.clone());
         }

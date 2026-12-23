@@ -18,6 +18,7 @@ pub(crate) struct PlanarCamera {
     pub eye: Vec3,
     /// 水面高度：视点在它下面时只画高于它的部分，在它上面时只画低于它的部分。
     pub cut: f32,
+    pub size: [u32; 2],
 }
 
 /// 照着一个高度画的倒影。
@@ -129,6 +130,7 @@ impl Looking {
             eye_proj,
             eye: lens.eye,
             cut: edge,
+            size,
         };
         let area = kept(view_proj, lens.eye, height);
         let change = self.selection.update(&v.chunks, area, lens.eye, |_| {});
@@ -139,12 +141,12 @@ impl Looking {
         Seen::new(eye_proj, rays, lens.eye, height)
     }
 
-    /// `solid` 和 `parts` 写几何，`light` 打光，`cubes` 最后把不走几何贴图的物体画上去。
+    /// `solid`、`parts` 和 `frames`（玻璃边框）写几何，`light` 打光，`cubes` 最后把不走几何贴图的物体画上去。
     pub fn paint(
         &self,
         v: &VoxelRenderer,
         encoder: &mut CommandEncoder,
-        [solid, parts, light]: [&RenderPipeline; 3],
+        [solid, parts, frames, light]: [&RenderPipeline; 4],
         shadow: &Shadow,
         cubes: Option<&dyn Fn(&mut RenderPass<'_>)>,
     ) {
@@ -174,9 +176,18 @@ impl Looking {
             pass.set_bind_group(2, &v.dynamic_origin_group, &[]);
             v.dynamic.draw(&mut pass);
         }
+        if v.unseen.has_draw() {
+            pass.set_bind_group(2, &v.dynamic_origin_group, &[]);
+            v.unseen.draw(&mut pass);
+        }
         v.bind_solid(&mut pass, parts);
         pass.set_bind_group(0, &self.group, &[]);
         v.draw_posed(&mut pass);
+        if (self.selection.sheets(&v.chunks).or(v.spaces.sheets())).clear {
+            v.bind_solid(&mut pass, frames);
+            pass.set_bind_group(0, &self.group, &[]);
+            v.record_frames(&mut pass, &self.selection.frames);
+        }
         drop(pass);
         let mut pass = encoder.begin_render_pass(&RenderPassDescriptor {
             label: Some("planar light"),

@@ -1,6 +1,7 @@
 //! 标题主菜单的窗口部分：把 egui 输入喂给界面层的 `Title`，画出绘制命令，
 //! 并把“新建世界”“继续游戏”“打开世界”翻译成要开的世界。菜单本身在 `mw-ui`，不碰世界和存档。
 
+mod create;
 mod join;
 mod manage;
 mod packs;
@@ -8,7 +9,7 @@ mod pad;
 
 use super::{
     pacer::Pacer,
-    shell::{seed_from_input, Launch, Shell},
+    shell::{Launch, Shell},
 };
 use crate::storage;
 use glam::Vec3;
@@ -36,6 +37,8 @@ pub struct TitleScene {
     input: super::binds::InputState,
     /// 正在打字：手机上要叫出软键盘。
     ime: bool,
+    /// 已接收一次进入请求，防止同帧或快速连点重复启动。
+    launched: bool,
 }
 
 impl TitleScene {
@@ -43,7 +46,8 @@ impl TitleScene {
         Self::new_with_notice(shell, None)
     }
 
-    pub fn new_with_notice(shell: Shell, extra: Option<String>) -> Result<Self, String> {
+    pub fn new_with_notice(mut shell: Shell, extra: Option<String>) -> Result<Self, String> {
+        super::backdrop::clear_world_residuals(&mut shell.gpu);
         let (settings, problem) = storage::load_settings();
         storage::apply_locale(&settings.locale);
         if let Some(p) = &problem {
@@ -52,6 +56,9 @@ impl TitleScene {
         let scale = crate::gameui::start_scale(settings.gui_scale);
         let worlds = storage::world_entries();
         shell.window.set_cursor_visible(true);
+        let _ = shell
+            .window
+            .set_cursor_grab(winit::window::CursorGrabMode::None);
         shell.window.request_redraw();
         let notice = extra
             .into_iter()
@@ -62,7 +69,9 @@ impl TitleScene {
             .with_available_packs(packs::AVAILABLE)
             .with_trials(super::trial::ids());
         if let Some((addr, name)) = super::remote::last_login() {
-            title = title.with_login(&addr, &name);
+            title = title
+                .with_login(&addr, &name)
+                .with_server_modes(super::remote::server_modes());
         }
         if let Some(crash) = crate::diag::latest_new_crash() {
             title.set_crash_banner(Some(mw_ui::CrashBanner {
@@ -82,6 +91,7 @@ impl TitleScene {
             trial: None,
             input: Default::default(),
             ime: false,
+            launched: false,
             shell,
         })
     }
@@ -165,49 +175,22 @@ impl TitleScene {
                     self.save_title_settings();
                 }
                 for action in actions {
+                    if self.launched || launch.is_some() {
+                        break;
+                    }
                     match action {
                         TitleAction::CreateWorld {
                             seed_text,
                             profile,
+                            flat,
                             packs,
-                        } => match seed_from_input(&seed_text) {
-                            Some(seed) => {
-                                let expedition = profile == mw_ui::WorldProfileKind::Expedition;
-                                let profile = match profile {
-                                    mw_ui::WorldProfileKind::Stable => {
-                                        mw_play::WorldProfile::stable()
-                                    }
-                                    mw_ui::WorldProfileKind::Test => mw_play::WorldProfile::test(),
-                                    mw_ui::WorldProfileKind::Expedition => {
-                                        mw_play::WorldProfile::stable()
-                                    }
-                                };
-                                launch = Some(Launch::Local {
-                                    dir: storage::new_world_dir(),
-                                    seed,
-                                    profile,
-                                    packs: Some(packs),
-                                    is_new: true,
-                                    expedition,
-                                });
-                            }
+                        } => match create::launch(&seed_text, profile, flat, packs) {
+                            Some(new) => launch = Some(new),
                             None => {
                                 self.notice = Some(mw_ui::i18n::tr("desk.title.seed_out_of_range"))
                             }
                         },
-                        TitleAction::Continue => {
-                            let (candidates, skipped) = storage::continue_candidates();
-                            let skipped_notice = storage::format_skipped_notice(&skipped);
-                            if candidates.is_empty() {
-                                self.notice = skipped_notice
-                                    .or_else(|| Some(mw_ui::i18n::tr("desk.title.no_continue")));
-                            } else {
-                                launch = Some(Launch::Continue {
-                                    candidates,
-                                    skipped_notice,
-                                });
-                            }
-                        }
+                        TitleAction::Continue => launch = Some(Launch::Continue),
                         TitleAction::OpenWorld { slug } => launch = self.open_world(&slug),
                         join @ TitleAction::ConnectServer { .. } => launch = self.join(join),
                         TitleAction::PerfTest => {
@@ -269,15 +252,25 @@ impl TitleScene {
             }
         });
         if launch.is_some() {
+            self.launched = true;
             self.shell.gpu.apply_egui_textures(full.textures_delta);
             return Ok(launch);
         }
         let seconds = self.start.elapsed().as_secs_f32();
         self.shell.gpu.time_of_day = 0.3 + seconds / DAY_SECONDS;
-        let turn = seconds * 0.05;
+        let (eye, forward) = match self.shell.backdrop {
+            Some(backdrop) => (backdrop.eye, backdrop.forward_at(seconds)),
+            None => {
+                let turn = seconds * super::backdrop::TURN_SPEED;
+                (
+                    super::backdrop::DEFAULT_EYE,
+                    Vec3::new(turn.sin(), super::backdrop::DEFAULT_PITCH, turn.cos()),
+                )
+            }
+        };
         let frame = Frame {
-            eye: Vec3::new(0., 12., 0.),
-            forward: Vec3::new(turn.sin(), 0.08, turn.cos()),
+            eye,
+            forward,
             up: Vec3::Y,
             seconds,
             landscape: &[],

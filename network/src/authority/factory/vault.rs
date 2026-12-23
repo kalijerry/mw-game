@@ -19,6 +19,7 @@ use mw_world::{BlockPos, ChunkPos, Registry, WorldEvent};
 use std::collections::{BTreeMap, BTreeSet};
 
 mod blocks;
+mod web;
 
 pub(super) struct ServerVault {
     net: VaultNet,
@@ -42,13 +43,14 @@ impl FactoryHost {
         &mut self,
         plan: &PackPlan,
         registry: &Registry,
+        order: &[String],
         store: &mut DirStore,
     ) {
         if !plan.contains("vault") {
             return;
         }
         // 与工厂同一张装配表另建一份，编号一致。
-        let (items, recipes) = match crate::authority::pack_wire::build(plan) {
+        let (items, recipes) = match crate::authority::pack_wire::build_ordered(plan, order) {
             Ok(built) => built,
             Err(e) => {
                 eprintln!("mw-network: 库网未装配：{e}");
@@ -108,8 +110,7 @@ impl FactoryHost {
             let key = key.and_then(|k| self.state.industry.fluid_key(k));
             *fluid = key.unwrap_or_default().to_owned();
         }
-        if let Some(RemotePage::Drive(_) | RemotePage::Cabinet(_) | RemotePage::Port { .. }) = page
-        {
+        if page.as_ref().is_some_and(RemotePage::stands_alone) {
             return Some(TerminalView {
                 page,
                 ..TerminalView::default()
