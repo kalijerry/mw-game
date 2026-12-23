@@ -222,6 +222,11 @@ impl Decks {
         self.rings.get(&SpaceKey(key)).copied()
     }
 
+    /// 非环载具在局部格子坐标系里的包围盒（两端包含）。
+    pub(in crate::authority) fn craft_bounds(&self, key: u32) -> Option<([i32; 3], [i32; 3])> {
+        self.yard.as_ref()?.fleet.bounds(SpaceKey(key))
+    }
+
     /// 非环载具最近一次真实物理步的参考系样本（严禁使用插值姿态 `shown`）。
     pub(in crate::authority) fn craft_sample(&self, key: u32) -> Option<mw_physics::FrameSample> {
         self.yard.as_ref()?.fleet.frame_sample(SpaceKey(key))

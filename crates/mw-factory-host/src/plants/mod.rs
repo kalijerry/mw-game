@@ -19,6 +19,7 @@ mod nuclear;
 mod pack;
 mod pcb;
 mod refinery;
+mod robot;
 mod rocket;
 pub(crate) mod shared;
 mod ship;
@@ -60,6 +61,7 @@ const PLANTS: &[&Plant] = &[
     &cement::PLANT,
     &solar::PLANT,
     &display::PLANT,
+    &robot::PLANT,
     &rocket::PLANT,
     &air::PLANT,
     &datacenter::PLANT,

@@ -147,6 +147,10 @@ pub fn block_pack() -> mw_ui::settings::BlockPack {
     read_settings().0.block_pack
 }
 
+pub fn pack_size() -> u32 {
+    read_settings().0.pack_size()
+}
+
 /// 截图的新文件路径：存档目录下的 `screenshots/`。
 pub fn screenshot_path() -> Result<PathBuf, String> {
     screenshot_in(&directory()?, unix_now())

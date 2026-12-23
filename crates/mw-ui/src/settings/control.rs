@@ -3,8 +3,8 @@
 use super::audio::SoundChannel;
 use super::threads::{thread_fraction, threads_at};
 use super::{
-    sim_distance_bounds, BlockPack, Field, GroundCover, ParticleDensity, Settings, ShaderTier,
-    FPS_CAPS, MAX_THREADS, MAX_VIEW_CHUNKS,
+    sim_distance_bounds, Field, GroundCover, ParticleDensity, Settings, ShaderTier, FPS_CAPS,
+    MAX_THREADS, MAX_VIEW_CHUNKS,
 };
 use crate::keybinds::accessibility::HoldMode;
 
@@ -141,11 +141,11 @@ impl Settings {
         if let Some(ch) = audio_channel(f) {
             return self.audio.channel_volume(ch);
         }
-        if let Some(t) = self
-            .upscale
-            .fraction(f)
-            .or_else(|| self.appearance.fraction(f))
-        {
+        if let Some(t) = self.upscale.fraction(f).or_else(|| {
+            self.appearance
+                .fraction(f)
+                .or_else(|| self.pack_fraction(f))
+        }) {
             return t;
         }
         match f {
@@ -166,7 +166,6 @@ impl Settings {
             Field::Shaders => self.shaders.fraction(),
             Field::GroundCover => self.ground_cover.fraction(),
             Field::Particles => self.particles.fraction(),
-            Field::BlockPack => self.block_pack.fraction(),
             Field::FpsCap => {
                 let i = FPS_CAPS
                     .iter()
@@ -209,7 +208,9 @@ impl Settings {
             | Field::FrameGen
             | Field::Sharpness
             | Field::UiStyle
-            | Field::UiBrightness => unreachable!("handled above"),
+            | Field::UiBrightness
+            | Field::BlockPack
+            | Field::TextureSize => unreachable!("handled above"),
         }
     }
 
@@ -219,8 +220,7 @@ impl Settings {
         if let Some(ch) = audio_channel(f) {
             self.audio.set_channel_volume(ch, (t * 20.0).round() / 20.0);
             return;
-        }
-        if self.upscale.set_fraction(f, t) || self.appearance.set_fraction(f, t) {
+        } else if self.set_routed(f, t) {
             return;
         }
         match f {
@@ -235,8 +235,7 @@ impl Settings {
             }
             Field::Fov => self.fov = (50.0 + t * 60.0).round(),
             Field::Sensitivity => self.sensitivity = ((0.1 + t * 2.9) * 20.0).round() / 20.0,
-            // 四档：自动、1×、2×、3×。
-            Field::GuiScale => self.gui_scale = (t * 3.0).round(),
+            Field::GuiScale => self.gui_scale = (t * 3.0).round(), // 自动、1×、2×、3×
             Field::Volume => self.master_volume = (t * 20.0).round() / 20.0,
             Field::Shaders => {
                 self.shaders = ShaderTier::at(t);
@@ -244,7 +243,6 @@ impl Settings {
             }
             Field::GroundCover => self.ground_cover = GroundCover::at(t),
             Field::Particles => self.particles = ParticleDensity::at(t),
-            Field::BlockPack => self.block_pack = BlockPack::at(t),
             Field::FpsCap => {
                 let i = (t * (FPS_CAPS.len() - 1) as f32).round() as usize;
                 self.fps_cap = FPS_CAPS[i];
@@ -291,7 +289,9 @@ impl Settings {
             | Field::FrameGen
             | Field::Sharpness
             | Field::UiStyle
-            | Field::UiBrightness => unreachable!("handled above"),
+            | Field::UiBrightness
+            | Field::BlockPack
+            | Field::TextureSize => unreachable!("handled above"),
         }
     }
 }
