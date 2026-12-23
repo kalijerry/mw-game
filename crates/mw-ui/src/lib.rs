@@ -115,6 +115,7 @@ pub use label_screen::{TagChoice, TagPalette};
 pub use list_screen::{ListChoice, ListRow};
 pub use look_card::LookCard;
 pub use measure::{FallbackMeasure, TextMeasure};
+pub use menu::LanStatus;
 pub use notice::{NoticeLevel, NoticeQueue, DEFAULT_NOTICE_TTL};
 pub use order_screen::{OrderLine, OrderPage, OrderScreen, PlanLine, MAX_ORDER};
 pub use pack_ui::UiScope;
@@ -129,7 +130,6 @@ pub use scale::{content_min, effective_scale};
 pub use settings::Settings;
 pub use site_screen::SiteScreen;
 pub use tank_screen::{TankRow, TankScreen};
-pub use menu::LanStatus;
 pub use title::LanEntry;
 pub use title::{
     ConnectMode, CrashBanner, PackSelection, Title, TitleAction, TrialGroup, WorldEntry,

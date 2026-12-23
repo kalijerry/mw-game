@@ -23,7 +23,16 @@ impl Menu {
         });
         let line = |out: &mut DrawList, y: f32, text: String, size: f32, color| {
             let style = FontStyle::Regular;
-            out.styled_text(p.x + PAD, y, text, size, style, Some(inner), color, Align::Left);
+            out.styled_text(
+                p.x + PAD,
+                y,
+                text,
+                size,
+                style,
+                Some(inner),
+                color,
+                Align::Left,
+            );
         };
         let title = crate::i18n::tr("ui.menu.lan");
         line(out, p.y + 10.0, title, FONT_H2, tokens.text_primary);
@@ -32,7 +41,13 @@ impl Menu {
         if let Some(address) = &lan.status.address {
             let found = crate::i18n::tr("ui.lan.found");
             line(out, p.y + 44.0, found, FONT_CAPTION, tokens.text_secondary);
-            line(out, p.y + 62.0, address.clone(), FONT_H2, tokens.text_primary);
+            line(
+                out,
+                p.y + 62.0,
+                address.clone(),
+                FONT_H2,
+                tokens.text_primary,
+            );
             let players = if lan.status.players.is_empty() {
                 crate::i18n::tr("ui.lan.nobody")
             } else {
@@ -41,11 +56,21 @@ impl Menu {
             };
             line(out, p.y + 100.0, players, FONT_BODY, tokens.text_primary);
             let running = crate::i18n::tr("ui.lan.running");
-            line(out, p.y + 176.0, running, FONT_CAPTION, tokens.text_secondary);
+            line(
+                out,
+                p.y + 176.0,
+                running,
+                FONT_CAPTION,
+                tokens.text_secondary,
+            );
         } else {
             let fields = [
                 (NAME, "ui.lan.name", lan.name.clone()),
-                (PASSWORD, "ui.lan.password", "*".repeat(lan.password.chars().count())),
+                (
+                    PASSWORD,
+                    "ui.lan.password",
+                    "*".repeat(lan.password.chars().count()),
+                ),
             ];
             for (i, label, value) in fields {
                 let r = lan.item(self.size, i);

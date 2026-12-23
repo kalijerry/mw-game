@@ -99,7 +99,10 @@ pub(in crate::voxel_app) fn enter(
     let message = |error| message(error, choice, target.port());
     let entries = saved::load();
     // 指纹按地址记：同一服务器上的其他账号也沿用，第一次见到才现取。
-    let saved_pin = entries.iter().find(|e| e.addr == addr).map(|e| e.pin.clone());
+    let saved_pin = entries
+        .iter()
+        .find(|e| e.addr == addr)
+        .map(|e| e.pin.clone());
     let fetch = || server_fingerprint(target, mode).map_err(message);
     let mut pin = match &saved_pin {
         Some(pin) => pin.clone(),

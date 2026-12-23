@@ -94,10 +94,26 @@ impl ConnectPage {
         let text = |out: &mut DrawList, x, y, value: &str, size, color| {
             let style = FontStyle::Regular;
             let width = Some(SIDE - 32.0);
-            out.styled_text(x, y, value.to_owned(), size, style, width, color, Align::Left);
+            out.styled_text(
+                x,
+                y,
+                value.to_owned(),
+                size,
+                style,
+                width,
+                color,
+                Align::Left,
+            );
         };
         let title = crate::i18n::tr("ui.title.connect_lan");
-        text(out, side.x + PAD, p.y + 12.0, &title, FONT_BODY, tokens.text_primary);
+        text(
+            out,
+            side.x + PAD,
+            p.y + 12.0,
+            &title,
+            FONT_BODY,
+            tokens.text_primary,
+        );
         for (i, world) in self.found.iter().enumerate() {
             let r = self.lan_row(i);
             let hover = r.contains(self.pointer.0, self.pointer.1);
@@ -108,9 +124,23 @@ impl ConnectPage {
             };
             out.fill_rounded(r, radius, fill);
             out.frame_rounded(r, radius, tokens.border_subtle, 1.0);
-            text(out, r.x + 8.0, r.y + 6.0, &world.label, FONT_BODY, tokens.text_primary);
+            text(
+                out,
+                r.x + 8.0,
+                r.y + 6.0,
+                &world.label,
+                FONT_BODY,
+                tokens.text_primary,
+            );
             let addr_color = tokens.text_secondary;
-            text(out, r.x + 8.0, r.y + 23.0, &world.addr, FONT_CAPTION, addr_color);
+            text(
+                out,
+                r.x + 8.0,
+                r.y + 23.0,
+                &world.addr,
+                FONT_CAPTION,
+                addr_color,
+            );
             if self.focus == FOCUS_LAN + i {
                 draw_focus_ring(out, r);
             }
