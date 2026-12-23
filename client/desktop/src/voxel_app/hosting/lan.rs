@@ -44,7 +44,7 @@ impl Play {
         self.vui.ui.ui.set_lan(Some(status.clone()));
     }
 
-    pub(in crate::voxel_app) fn open_lan(&mut self, name: String, password: String) {
+    pub(in crate::voxel_app) fn open_lan(&mut self, name: String, password: String, cheats: bool) {
         let Some(host) = &mut self.host else {
             return;
         };
@@ -55,6 +55,7 @@ impl Play {
                 let options = LanOptions {
                     name: name.clone(),
                     password,
+                    cheats,
                     port: mw_local_host::DEFAULT_PORT,
                     identity_dir: dir.join("lan-identity"),
                     world: world.to_string_lossy().into_owned(),
@@ -77,6 +78,7 @@ impl Play {
                 }
                 let msg = tr_args("desk.lan.opened", &[("addr", &address)]);
                 status.address = Some(address);
+                status.cheats = cheats;
                 status.error = None;
                 self.lan.asked = None;
                 self.push_notice(msg);
@@ -95,6 +97,10 @@ impl Play {
         };
         host.close_lan();
         if let Some(status) = &mut self.lan.status {
+            // 放开的指令收回了；世界自己没开作弊的话，房主本地的飞行和速度也复原。
+            if std::mem::take(&mut status.cheats) && !mw_local_host::load_cheats(host.dir()) {
+                self.overlay.revoke_motion(&mut self.game);
+            }
             status.address = None;
             status.players.clear();
         }
