@@ -2,7 +2,7 @@
 
 use mw_console_gateway::{CameraBoard, CameraHub, CameraInfo, CameraSample};
 use mw_play::{camera_volume, CameraActor, CameraActorKind, VoxelGame};
-use mw_world::{BlockPos, BlockRegistry};
+use mw_world::{BlockPos, BlockRegistry, Coord};
 use std::sync::Arc;
 
 /// 游戏线程一侧的探头清单和帧流。单机只有一个账户，自己的探头都能看。
@@ -51,7 +51,7 @@ impl Cameras {
                 },
             })
             .collect();
-        let block = |[x, y, z]: [i32; 3]| {
+        let block = |[x, y, z]: [Coord; 3]| {
             game.block(BlockPos::new(x, y, z))
                 .and_then(|b| u16::try_from(b.0).ok())
                 .unwrap_or(0)
@@ -68,7 +68,7 @@ impl Cameras {
 /// 自己是匿名轮廓，生物按种类上色。
 fn actors(game: &VoxelGame) -> Vec<CameraActor> {
     let at = |feet: [f32; 3], kind| CameraActor {
-        pos: feet.map(|v| (v * 32.0).floor() as i32),
+        pos: feet.map(|v| (v * 32.0).floor() as Coord),
         kind,
     };
     let feet = game.player().body.pos;

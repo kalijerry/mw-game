@@ -3,8 +3,6 @@
 Rows reuse faces that other machines already have: every new face takes a layer of the texture array."""
 
 PLANT_RULES = """
-plant_exhaust | hull port wind steel
-plant_filter | hull port filter violet
 plant_control | hull control chip teal
 plant_power | hull machine chip amber
 plant_loader | hull control crane amber
@@ -52,7 +50,6 @@ pv_coater | hull control beam violet
 pv_printer | hull control press teal
 plant_terminal_data | hull machine chip violet
 plant_hvac | hull port wind steel
-plant_esd_floor | hull machine grid steel
 pv_laminator | hull control caster violet
 plant_terminal_display | hull machine screen glow
 dp_coater | hull control beam violet

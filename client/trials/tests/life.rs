@@ -3,7 +3,7 @@
 use mw_play::VoxelGame;
 use mw_scene::voxel::models::Models;
 use mw_stream::StreamConfig;
-use mw_world::BlockPos;
+use mw_world::{BlockPos, Coord};
 use mw_worldgen::FLAT_SURFACE;
 
 #[test]
@@ -17,7 +17,7 @@ fn the_core_infuses_a_blank_rune_from_the_reactor() {
         ..StreamConfig::default()
     };
     let mut game = VoxelGame::open_with(&Models::default(), Some(dir.clone()), 1, cfg).unwrap();
-    let core = BlockPos::new(0, FLAT_SURFACE as i32 + 1, -5);
+    let core = BlockPos::new(0, FLAT_SURFACE as Coord + 1, -5);
     mw_showcase::ctx::goto(&mut game, core).unwrap();
     let made = |game: &VoxelGame| {
         let page = game.site_page_at(core).expect("祭坛页");

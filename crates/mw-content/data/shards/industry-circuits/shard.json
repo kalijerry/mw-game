@@ -1085,6 +1085,15 @@
   {"id": "base:pcb_chipped", "kind": "item", "fields": {"role": "component"}},
   {"id": "base:warehouse_desk_t4", "kind": "block", "tier": 4, "fields": {"role": "console"}},
   {"id": "base:stacker_crane_t4", "kind": "block", "tier": 4, "fields": {"role": "stacker"}},
-  {"id": "base:high_rack_t4", "kind": "block", "tier": 4, "fields": {"role": "rack"}}
+  {"id": "base:high_rack_t4", "kind": "block", "tier": 4, "fields": {"role": "rack"}},
+  {"id": "base:cleanroom_wall", "kind": "block", "fields": {"role": "panel"}},
+  {"id": "base:cleanroom_ceiling", "kind": "block", "fields": {"role": "light"}},
+  {"id": "base:yellowroom_wall", "kind": "block", "fields": {"role": "panel"}},
+  {"id": "base:yellowroom_ceiling", "kind": "block", "fields": {"role": "light"}},
+  {"id": "base:yellowroom_floor", "kind": "block", "fields": {"role": "floor"}},
+  {"id": "base:yellowroom_window", "kind": "block", "fields": {"role": "window"}},
+  {"id": "base:plant_filter_yellow", "kind": "block", "fields": {"role": "filter"}},
+  {"id": "base:air_shower", "kind": "block", "fields": {"role": "door"}},
+  {"id": "base:plant_gauge", "kind": "block", "fields": {"role": "gauge"}}
  ]
 }

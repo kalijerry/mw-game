@@ -1,7 +1,7 @@
 //! 有立体造型的机器排成一排，四个朝向各摆一台，核对占格、朝向和线框。
 
 use mw_play::VoxelGame;
-use mw_world::{BlockPos, BlockRegistry, AIR};
+use mw_world::{coord, BlockPos, BlockRegistry, AIR};
 
 /// 机器和它在这一排里的横向位置，相对玩家，往南数。
 const ROW: &[(&str, i32)] = &[
@@ -125,7 +125,7 @@ fn feed(game: &mut VoxelGame, homes: &[(BlockPos, bool)]) {
 
 /// 玩家朝南看：前一排正面朝着玩家，后一排依次转向。
 pub(super) fn build(game: &mut VoxelGame) {
-    let at = game.player().body.pos.floor().as_ivec3();
+    let at = mw_player::cell_at(game.player().body.pos);
     let stone = game.registry().lookup("base:stone");
     for x in -14..=16 {
         for z in 0..=16 {
@@ -141,9 +141,9 @@ pub(super) fn build(game: &mut VoxelGame) {
             eprintln!("没有方块 {name}");
             continue;
         };
-        game.set_block(BlockPos::new(at.x + x, at.y, at.z + 7), id);
+        game.set_block(BlockPos::new(at.x + coord(*x), at.y, at.z + 7), id);
         let turned = game.registry().variant(id, (i % 3 + 1) as u8);
-        let pos = BlockPos::new(at.x + x, at.y, at.z + 13);
+        let pos = BlockPos::new(at.x + coord(*x), at.y, at.z + 13);
         game.set_block(pos, turned.unwrap_or(id));
     }
 }
@@ -178,14 +178,14 @@ const WORKS: [(&str, [i32; 2]); 14] = [
 
 /// 玩家脚下铺一片水泥地，把上面清空。范围是相对玩家的东西、上、南北格数。
 fn yard(game: &mut VoxelGame, xs: [i32; 2], high: i32, zs: [i32; 2]) -> BlockPos {
-    let at = game.player().body.pos.floor().as_ivec3();
+    let at = mw_player::cell_at(game.player().body.pos);
     let find = |name| game.registry().lookup(name);
     let floor = find("base:concrete").or_else(|| find("base:stone"));
     for x in xs[0]..=xs[1] {
         for z in zs[0]..=zs[1] {
             for y in -1..=high {
                 let block = if y < 0 { floor } else { None };
-                let pos = BlockPos::new(at.x + x, at.y + y, at.z + z);
+                let pos = BlockPos::new(at.x + coord(x), at.y + coord(y), at.z + coord(z));
                 game.set_block(pos, block.unwrap_or(AIR));
             }
         }

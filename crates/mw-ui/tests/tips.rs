@@ -1,12 +1,21 @@
 use mw_sandbox::builtin;
 use mw_ui::settings::{Field, Settings};
 use mw_ui::tips;
+use std::sync::{Mutex, MutexGuard, PoisonError};
+
+/// 高级提示是整个进程共用的开关：改它的用例要排队，并从关着开始。
+fn tips_switch() -> MutexGuard<'static, ()> {
+    static LOCK: Mutex<()> = Mutex::new(());
+    let guard = LOCK.lock().unwrap_or_else(PoisonError::into_inner);
+    tips::set_advanced(false);
+    guard
+}
 
 #[test]
 fn the_standard_name_always_shows_and_advanced_tips_add_the_rest() {
+    let _switch = tips_switch();
     let (items, _) = builtin().unwrap();
     let id = items.id("dirt").unwrap();
-    tips::set_advanced(false);
     assert_eq!(tips::item_lines(&items, id)[1..], ["base:dirt"]);
     tips::set_advanced(true);
     let lines = tips::item_lines(&items, id);
@@ -63,9 +72,9 @@ fn the_look_card_draws_icon_and_lines_only_while_no_screen_is_open() {
 
 #[test]
 fn food_items_show_satiety_saturation_and_nutrition_groups() {
+    let _switch = tips_switch();
     let (items, _) = builtin().unwrap();
     let berry = items.id("berry").expect("berry food item");
-    tips::set_advanced(false);
     let lines = tips::item_lines(&items, berry);
     assert!(
         lines

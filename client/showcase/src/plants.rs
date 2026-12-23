@@ -1,10 +1,10 @@
 //! 样板厂区搭建与核对的公用件：相对坐标、按名取方块、读写设备的发电缓冲。
 
 use mw_play::VoxelGame;
-use mw_world::{BlockPos, BlockRegistry};
+use mw_world::{coord, BlockPos, BlockRegistry};
 
 pub(crate) fn off(o: BlockPos, d: [i32; 3]) -> BlockPos {
-    BlockPos::new(o.x + d[0], o.y + d[1], o.z + d[2])
+    BlockPos::new(o.x + coord(d[0]), o.y + coord(d[1]), o.z + coord(d[2]))
 }
 
 pub(crate) fn block(game: &VoxelGame, name: &str) -> Result<mw_world::BlockId, String> {

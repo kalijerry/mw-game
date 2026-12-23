@@ -1,4 +1,3 @@
-import hashlib
 import json
 import shutil
 import sys
@@ -14,6 +13,7 @@ except ImportError:  # CI images may lack Pillow; the pack tools need it.
 import check_pack
 import gen_default_pack
 from check_templates import expand
+from pack_digest import pillow_hint, raw_tree_digest, tree_digest
 
 ROOT = Path(__file__).resolve().parent.parent
 COMMITTED = ROOT / "assets" / "packs" / "default"
@@ -25,9 +25,7 @@ NOT_GENERATED = ("sounds", "sounds.txt", "lang", "sizes")
 
 
 def digest(root):
-    return {str(p.relative_to(root)): hashlib.sha256(p.read_bytes()).hexdigest()
-            for p in sorted(root.rglob("*"))
-            if p.is_file() and p.relative_to(root).parts[0] not in NOT_GENERATED}
+    return tree_digest(root, NOT_GENERATED)
 
 
 class PackTests(unittest.TestCase):
@@ -38,8 +36,8 @@ class PackTests(unittest.TestCase):
     def test_generation_is_deterministic_and_matches_committed(self):
         gen_default_pack.generate(self.tmp / "a")
         gen_default_pack.generate(self.tmp / "b")
-        self.assertEqual(digest(self.tmp / "a"), digest(self.tmp / "b"))
-        self.assertEqual(digest(self.tmp / "a"), digest(COMMITTED))
+        self.assertEqual(raw_tree_digest(self.tmp / "a", NOT_GENERATED), raw_tree_digest(self.tmp / "b", NOT_GENERATED))
+        self.assertEqual(digest(self.tmp / "a"), digest(COMMITTED), pillow_hint() or None)
 
     def test_default_pack_is_valid(self):
         self.assertEqual(check_pack.check_pack(COMMITTED), [])

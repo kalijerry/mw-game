@@ -17,7 +17,7 @@ type Batch<'a> = (u32, &'a [(&'a str, u32)]);
 type Group = (&'static [&'static str], Batch<'static>);
 
 /// 成片铺的部件，都在装配机里做。
-const GROUPS: [Group; 5] = [
+const GROUPS: [Group; 8] = [
     // 墙、屋顶、柱、桁架、壁板：铁板加石头。
     (
         &[
@@ -35,9 +35,15 @@ const GROUPS: [Group; 5] = [
         &["plant_glass", "plant_window_band", "shell_window"],
         (16, &[("glass", 6), ("iron_plate", 2)]),
     ),
-    // 洁净壁板，跟着洁净室在信息时代用钛。
+    // 洁净室的墙板、地板和窗，跟着洁净室在信息时代用钛。
     (
-        &["cleanroom_panel"],
+        &[
+            "cleanroom_panel",
+            "cleanroom_wall",
+            "yellowroom_wall",
+            "yellowroom_floor",
+            "yellowroom_window",
+        ],
         (16, &[("plate_titanium", 2), ("glass", 4)]),
     ),
     // 电气时代厂房就要装的一档过滤单元。
@@ -46,8 +52,24 @@ const GROUPS: [Group; 5] = [
         (8, &[("plate_aluminum", 2), ("gear_aluminum", 1)]),
     ),
     (
-        &["plant_filter_t2", "plant_filter_t3"],
+        &["plant_filter_t2", "plant_filter_t3", "plant_filter_yellow"],
         (4, &[("plate_titanium", 2), ("gear_titanium", 1)]),
+    ),
+    // 嵌灯的顶板。
+    (
+        &["cleanroom_ceiling", "yellowroom_ceiling"],
+        (8, &[("plate_titanium", 1), ("glass", 4), ("circuit", 1)]),
+    ),
+    (
+        &["air_shower"],
+        (
+            2,
+            &[("plate_titanium", 4), ("gear_titanium", 2), ("glass", 2)],
+        ),
+    ),
+    (
+        &["plant_gauge"],
+        (4, &[("iron_plate", 2), ("glass", 1), ("circuit", 1)]),
     ),
 ];
 

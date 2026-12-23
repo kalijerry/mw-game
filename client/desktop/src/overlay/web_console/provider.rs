@@ -4,14 +4,15 @@ use super::DIM;
 use mw_console_gateway::MapProvider;
 use mw_map::Column;
 use mw_map_world::ColumnStore;
+use mw_world::Coord;
 use serde_json::{json, Value};
 use std::sync::{Arc, Mutex};
 
 /// 游戏线程写、网关线程读的路标与领地图层。
 #[derive(Default)]
 pub(super) struct Layers {
-    pub(super) waypoints: Vec<(String, i32, i32)>,
-    pub(super) claims: Vec<(i32, i32, i32, i32, String)>,
+    pub(super) waypoints: Vec<(String, Coord, Coord)>,
+    pub(super) claims: Vec<(Coord, Coord, i32, i32, String)>,
 }
 
 pub(super) struct Provider {
@@ -25,7 +26,7 @@ impl MapProvider for Provider {
     fn dimensions(&self) -> Vec<String> {
         vec![DIM.to_owned()]
     }
-    fn column(&self, _dim: &str, x: i32, z: i32) -> Option<Column> {
+    fn column(&self, _dim: &str, x: Coord, z: Coord) -> Option<Column> {
         self.store.column(x, z)
     }
     fn layer(&self, _account: u64, dim: &str, kind: &str) -> Option<Value> {

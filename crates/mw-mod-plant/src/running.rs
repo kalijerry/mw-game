@@ -23,6 +23,11 @@ impl PlantSite {
         Some(self.runs(hall, pos))
     }
 
+    /// `terminal` 那座厂房上一刻分到的电；没有这座厂房或还没推进过为 `None`。
+    pub fn hall_power(&self, terminal: BlockPos) -> Option<u64> {
+        self.halls.get(&terminal)?.power
+    }
+
     fn runs(&self, hall: &Hall, pos: BlockPos) -> bool {
         let Some(index) = hall.devices.get(&pos) else {
             return false;

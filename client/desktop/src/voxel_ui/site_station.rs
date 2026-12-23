@@ -6,7 +6,7 @@ use super::machine::KIND_CONFIGURE;
 use super::{MachineCmd, VoxelUi};
 use mw_play::{parse_station_valve, SiteAction, SiteValue, VoxelGame, SCRAM_ALL};
 use mw_ui::i18n::{tr, tr_args};
-use mw_world::BlockPos;
+use mw_world::{BlockPos, Coord};
 
 /// 按钮文字；不是停堆按钮为 `None`。
 pub(super) fn label(key: &str) -> Option<String> {
@@ -30,7 +30,7 @@ pub(super) fn row(key: &str, value: &SiteValue) -> Option<String> {
 }
 
 /// 按下 `key` 要改的堆芯与设定；不是停堆按钮为空。
-fn orders(key: &str, page: &[SiteAction]) -> Vec<([i32; 3], u64)> {
+fn orders(key: &str, page: &[SiteAction]) -> Vec<([Coord; 3], u64)> {
     let one = |k: &str| parse_station_valve(k).map(|(_, pos, want)| (pos, want));
     if key != SCRAM_ALL {
         return one(key).into_iter().collect();
