@@ -6,6 +6,14 @@ use mw_player::{FrameInput, MoveInput};
 use mw_stream::StreamConfig;
 use std::time::Duration;
 
+/// 整车落地要一大块地方，视距比别的用例大一圈。
+pub(super) fn view() -> StreamConfig {
+    StreamConfig {
+        radius_h: 4,
+        ..crate::view()
+    }
+}
+
 /// 一路平到底的世界。高 0 那一层是草皮，人站在高 1。
 pub(super) fn plain() -> crate::World {
     let tmp = tempfile::tempdir().unwrap();
@@ -15,12 +23,7 @@ pub(super) fn plain() -> crate::World {
         ..NewWorldSpec::new(2026)
     };
     create_world_with(&dir, &spec).unwrap();
-    // 整车落地要一大块地方，视距比别的用例大一圈。
-    let view = StreamConfig {
-        radius_h: 4,
-        ..crate::view()
-    };
-    let mut bench = Stepper::open(&dir, view).unwrap();
+    let mut bench = Stepper::open(&dir, view()).unwrap();
     bench.beats(20).unwrap();
     crate::World {
         bench,
@@ -54,6 +57,11 @@ pub(super) fn fill(b: &mut Stepper, from: [i32; 3], to: [i32; 3], block: &str) {
 pub(super) fn corner(b: &Stepper) -> Vec3 {
     let o = b.at(0, 0, 0);
     Vec3::new(o.x as f32, o.y as f32, o.z as f32)
+}
+
+/// 玩家脚底，相对出生点那一格的角。
+pub(super) fn stood(b: &Stepper) -> Vec3 {
+    b.game.player().body.pos.as_vec3() - corner(b)
 }
 
 pub(super) fn moving(forward: f32, sneak: bool) -> FrameInput {
