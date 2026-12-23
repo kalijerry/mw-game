@@ -1,11 +1,29 @@
-//! G3 验收：`/time set day` 不影响 305s 时的模拟时钟/熔炉/工场，
-//! `/gamemode creative` 与 `/gamemode survival` 背包隔离且创造模式无伤无饥饿。
+//! 旧单机在本机执行指令、推世界的测试，仍开旧单机。这些代码（`exec*.rs` 和本机模拟）随旧单机
+//! 删除（#3352），本文件整个一起删。帮手 [`rig`] 另给三处模块内测试用：地图生物、远处补图、暂停时钟。
 
-use super::tests::{rig, say};
-use crate::survival::Mode;
-use mw_play::{DamageSource, FurnaceStack, FURNACE_FUEL_SLOT};
+use super::tests::say;
+use super::Overlay;
+use crate::{gameui::GameUi, survival::Mode};
+use mw_chat::Submitted;
+use mw_play::{DamageSource, FurnaceStack, VoxelGame, FURNACE_FUEL_SLOT};
 use mw_player::FrameInput;
+use mw_stream::StreamConfig;
+use mw_ui::Settings;
 use mw_world::{BlockPos, BlockRegistry, Coord};
+
+mod edit;
+
+pub(super) fn rig() -> (Overlay, VoxelGame, GameUi) {
+    let cfg = StreamConfig {
+        radius_h: 2,
+        radius_v: 1,
+        threads: 2,
+        ..StreamConfig::default()
+    };
+    let game = VoxelGame::new(7, cfg).unwrap();
+    let ui = GameUi::new(Settings::default()).unwrap();
+    (Overlay::new(None), game, ui)
+}
 
 fn advance_to_ms(game: &mut mw_play::VoxelGame, target_ms: u64) {
     while game.base_snapshot().now_ms < target_ms {
@@ -19,6 +37,67 @@ fn advance_to_ms(game: &mut mw_play::VoxelGame, target_ms: u64) {
         };
         game.frame(&FrameInput::default(), dt);
     }
+}
+
+#[test]
+fn tp_home_waypoints_speed_time_and_info() {
+    let (mut o, mut g, mut u) = rig();
+    assert!(say(&mut o, &mut g, &mut u, "/home").contains("/sethome"));
+    say(&mut o, &mut g, &mut u, "/sethome");
+    assert!(o.waypoints.home.is_some());
+    for line in [
+        "/tp 10 70 20",
+        "/time set midnight",
+        "/speed 3",
+        "/weather rain",
+    ] {
+        assert!(
+            say(&mut o, &mut g, &mut u, line).contains("/cheats on"),
+            "{line}"
+        );
+    }
+    assert!(!g.teleporting() && g.speed_scale() == 1.0);
+    let help = say(&mut o, &mut g, &mut u, "/help");
+    assert!(help.contains("/pos") && !help.contains("/gamemode") && !help.contains("/tp"));
+    assert!(say(&mut o, &mut g, &mut u, "/help tp").contains("没有命令"));
+    o.chat.restrict_privileged = true;
+    o.chat.open("/ti");
+    assert!(o.chat.key(mw_chat::ChatKey::Tab).is_none());
+    assert_eq!(o.chat.line.text(), "/ti", "受限时补全不列出 /time");
+    o.chat.restrict_privileged = false;
+    say(&mut o, &mut g, &mut u, "/cheats on");
+    say(&mut o, &mut g, &mut u, "/tp 10 70 20");
+    assert!(g.teleporting());
+    say(&mut o, &mut g, &mut u, "/waypoint add Iron Cave");
+    assert!(o.waypoints.find("iron cave").is_some());
+    assert!(say(&mut o, &mut g, &mut u, "/wp list").contains("Iron Cave"));
+    assert!(say(&mut o, &mut g, &mut u, "/tp nowhere").contains("没有"));
+    say(&mut o, &mut g, &mut u, "/tp Iron Cave");
+    assert!(say(&mut o, &mut g, &mut u, "/waypoint remove iron cave").contains("已删除"));
+    say(&mut o, &mut g, &mut u, "/speed 3");
+    assert_eq!(g.speed_scale(), 3.0);
+    say(&mut o, &mut g, &mut u, "/time set midnight");
+    assert_eq!(o.clock.text(), "00:00");
+    assert!(say(&mut o, &mut g, &mut u, "/time query").contains("夜晚"));
+    assert!(say(&mut o, &mut g, &mut u, "/seed").contains('7'));
+    assert!(say(&mut o, &mut g, &mut u, "/pos").contains("位置"));
+    assert!(say(&mut o, &mut g, &mut u, "/spawn").contains("已传送"));
+    assert!(say(&mut o, &mut g, &mut u, "/bogus").contains("未知命令"));
+    assert!(say(&mut o, &mut g, &mut u, "/help tp").contains("/tp"));
+    o.submit(Submitted::Say("hi".into()), &mut g, &mut u);
+    assert!(o.chat.log.recent(1, 0)[0].text.contains("hi"));
+    say(&mut o, &mut g, &mut u, "/clearchat");
+    assert!(o.chat.log.is_empty());
+}
+
+#[test]
+fn seed_reports_version_and_copies_the_number() {
+    let (mut o, mut g, mut u) = rig();
+    let reply = say(&mut o, &mut g, &mut u, "/seed");
+    assert!(reply.contains('7'), "{reply}");
+    assert!(reply.contains(&format!("生成器版本 {}", g.generator().0)));
+    assert!(reply.contains("预设：standard"), "{reply}");
+    assert_eq!(o.clipboard.as_deref(), Some("7"));
 }
 
 #[test]

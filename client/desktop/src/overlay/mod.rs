@@ -253,10 +253,6 @@ mod tests_cmds;
 #[cfg(test)]
 mod tests_docks;
 #[cfg(test)]
-mod tests_edit;
-#[cfg(test)]
-mod tests_g3;
-#[cfg(test)]
 mod tests_hosted;
 #[cfg(test)]
 mod tests_life;
@@ -264,6 +260,8 @@ mod tests_life;
 mod tests_minimap;
 #[cfg(test)]
 mod tests_rect;
+#[cfg(test)]
+mod tests_singleplayer;
 #[cfg(test)]
 mod tests_stage;
 #[cfg(test)]

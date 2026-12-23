@@ -92,7 +92,7 @@ impl Dots {
 
 #[cfg(test)]
 mod tests {
-    use super::super::tests::rig;
+    use super::super::tests_singleplayer::rig;
     use super::*;
 
     #[test]
