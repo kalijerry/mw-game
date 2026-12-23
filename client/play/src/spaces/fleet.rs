@@ -11,6 +11,7 @@ mod debris;
 mod docks;
 mod drive;
 mod helm;
+mod hushed;
 mod kits;
 mod landing;
 mod lean;

@@ -8,7 +8,7 @@
 use crate::Headless;
 use glam::{Vec2, Vec3};
 use mw_items::{ItemRegistry, PlayerInv};
-use mw_play::{Mode, Survival, VoxelGame};
+use mw_play::{Mode, SpaceBlockCue, Survival, VoxelGame};
 use mw_player::{FrameInput, MoveInput};
 use mw_stream::StreamConfig;
 use mw_world::{BlockId, BlockPos, BlockRegistry, Coord};
@@ -39,6 +39,10 @@ pub struct Stepper {
     pub mode: Mode,
     /// 游戏在本机给出、要显示给玩家的提示，按先后。
     pub notices: Vec<String>,
+    /// 载具和大环上挖放方块的声音提示，按先后。
+    pub cues: Vec<SpaceBlockCue>,
+    /// 最近一次右键打开的箱子，载具上的是口袋坐标。
+    pub opened: Option<BlockPos>,
     /// 最近一帧的镜头位置。
     eye: Vec3,
     /// 出生点脚下地面上方的一格。
@@ -61,6 +65,8 @@ impl Stepper {
             net,
             mode: Mode::Survival,
             notices: Vec::new(),
+            cues: Vec::new(),
+            opened: None,
             eye: Vec3::ZERO,
             origin: floor.map(|v| v as Coord),
         };
@@ -90,6 +96,8 @@ impl Stepper {
         let out = self.game.frame_with(&input, DT, &mut survival);
         self.eye = out.camera.eye.as_vec3();
         self.notices.extend(out.notices);
+        self.cues.extend(out.space_mining);
+        self.opened = out.chest.or(self.opened);
         self.net.send(&mut self.game, DT);
         std::thread::sleep(Duration::from_millis(2));
     }
