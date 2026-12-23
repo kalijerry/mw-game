@@ -1,6 +1,6 @@
 //! 机器窗口顶部的工控状态条：语义色左指示条、图标徽章与截断悬停提示。
 
-use crate::draw::{Align, Color, DrawList, FontStyle, IconKind, Rect};
+use crate::draw::{Align, DrawList, FontStyle, IconKind, Rect};
 use crate::skin::Look;
 use crate::theme::*;
 use crate::tokens::{Radius, SemanticColor, FONT_CAPTION};
@@ -34,16 +34,6 @@ fn clipped(text: &str, width: f32) -> (String, bool) {
         }
     }
     (text.to_owned(), false)
-}
-
-/// 色块颜色；安静的状态不画色块（状态条上用次要文字色）。
-pub(crate) fn color(tone: Tone) -> Option<Color> {
-    match tone {
-        Tone::Running => Some(GOOD),
-        Tone::Waiting => Some(ENERGY),
-        Tone::Blocked => Some(WARN),
-        Tone::Quiet => None,
-    }
 }
 
 fn tone_style(out: &DrawList, tone: Tone) -> (SemanticColor, IconKind) {
