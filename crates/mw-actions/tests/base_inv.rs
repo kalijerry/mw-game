@@ -54,7 +54,7 @@ fn bad_inventory_operations_are_rejected() {
         inv(3, 20, 0, 0),
         inv(1, 3, 1, 0),
     ] {
-        let req = w.request(ME, action);
+        let req = w.request(ME, action.clone());
         assert!(
             matches!(w.exec(&req), Err(Reject::Invalid(_))),
             "{action:?}"
@@ -103,7 +103,7 @@ fn bad_transfers_are_rejected_without_change() {
         boxed(9, 0, 1),  // 未知方式
         boxed(0, 99, 1), // 槽位越界
     ] {
-        let req = w.request(ME, action);
+        let req = w.request(ME, action.clone());
         assert!(w.exec(&req).is_err(), "{action:?}");
     }
     let mut far = world_with_chest();

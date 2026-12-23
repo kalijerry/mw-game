@@ -149,6 +149,7 @@ mod loose_ground;
 pub mod megabuild;
 mod models;
 mod openable;
+mod ore_audio_cue;
 mod output;
 mod overlap;
 mod pack;

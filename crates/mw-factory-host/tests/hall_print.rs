@@ -41,9 +41,12 @@ fn raise(hall: &mut Hall, print: &HallPrint, turn: u8) {
 
 #[test]
 fn every_print_forms_whichever_way_it_faces() {
-    // 仓库的图纸不归厂房终端管，成不成由 `highbay.rs` 查。
+    // 仓库和核电站辅助模块的图纸不产出厂房工序，分别由 `highbay.rs` 和 `nuclear_aux_prints.rs` 查。
     let halls = HALL_PRINTS.iter();
-    for print in halls.filter(|p| p.terminal_block.starts_with("plant_terminal_")) {
+    for print in halls.filter(|p| {
+        p.terminal_block.starts_with("plant_terminal_")
+            && p.terminal_block != "plant_terminal_reactor"
+    }) {
         for turn in 0..4 {
             let mut hall = site(print);
             raise(&mut hall, print, turn);

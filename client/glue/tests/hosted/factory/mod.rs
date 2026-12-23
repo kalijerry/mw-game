@@ -1,4 +1,5 @@
 //! 工厂和电力。加用例只改这个目录。
+mod casting;
 mod circuit_play;
 mod fac_base;
 mod fac_burner;
@@ -7,7 +8,10 @@ mod fac_kit;
 mod flower_beams;
 mod flower_kit;
 mod flower_lattice;
+mod flower_planter;
 mod flower_signals;
+mod furnace_base;
+mod hopper_machine;
 mod lab_pages;
 mod lab_supplies;
 mod machine_hand;

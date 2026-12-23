@@ -30,6 +30,7 @@ mod ops;
 mod polls;
 mod presence;
 mod presence_meta;
+mod presence_push;
 #[cfg(test)]
 mod resync_tests;
 mod run;

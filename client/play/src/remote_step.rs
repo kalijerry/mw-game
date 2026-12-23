@@ -49,6 +49,7 @@ impl VoxelGame {
         #[cfg(feature = "combat")]
         if let Some(order) = shot {
             self.shoot_remote(&order);
+            self.warn_remote_wear(survival.as_deref(), &mut notes);
         }
         if survival
             .as_deref()
@@ -78,6 +79,7 @@ impl VoxelGame {
                 pre_break = None;
             } else {
                 self.fx.note_local_break([cell.x, cell.y, cell.z]);
+                self.warn_remote_wear(survival.as_deref(), &mut notes);
             }
         }
         // 移动由本机走、服务端核对位姿，升降台与弹跳垫在这里起作用。
@@ -121,7 +123,8 @@ impl VoxelGame {
         }
         let fire = self.pick_remote_fire(out.action, survival.as_deref())
             || self.pick_remote_wand(input.use_pressed, out.target, survival.as_deref());
-        let used = area || boat || villager || fire || self.pick_remote_use(out.action);
+        let hive = self.pick_remote_hive(&input, &mut out, survival.as_deref(), &mut notes);
+        let used = area || boat || villager || fire || hive || self.pick_remote_use(out.action);
         let used = used
             || matches!(out.action, Some(UseAction::Use(c))
                 if self.pick_remote_chip(BlockPos::new(c.x, c.y, c.z), &mut notes));
@@ -156,7 +159,11 @@ impl VoxelGame {
             );
         // 农活认手持物和方块，做了就不再放置或开窗；按住扫过的格和潜行的周围八格一并做。
         #[cfg(feature = "farm")]
-        let used = used || self.pick_remote_farm(&input, &mut out, survival.as_deref());
+        let used = used
+            || self.pick_remote_farm(&input, &mut out, survival.as_deref()) && {
+                self.warn_remote_wear(survival.as_deref(), &mut notes);
+                true
+            };
         // 手持面件右键宿主：开面件窗口，不开宿主自己的窗口。
         #[cfg(feature = "factory")]
         let cover = (!used)

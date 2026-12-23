@@ -32,6 +32,9 @@ pub type HallCell = ([i32; 3], Option<&'static str>);
 
 /// 这种设备外面的厂房，按位置排序、每格只出现一次；没有配套厂房的设备返回 `None`。
 pub fn hall_cells(blueprint: &str) -> Option<Vec<HallCell>> {
+    if let Some(aux) = super::nuclear_aux::aux_hall_cells(blueprint) {
+        return Some(aux);
+    }
     let mut sketch = Sketch::default();
     match blueprint {
         POOL_ID => reactor_building(&mut sketch),
@@ -43,14 +46,18 @@ pub fn hall_cells(blueprint: &str) -> Option<Vec<HallCell>> {
 
 /// 画到一半的厂房，后画的盖掉先画的。
 #[derive(Default)]
-struct Sketch(BTreeMap<[i32; 3], Option<&'static str>>);
+pub(super) struct Sketch(BTreeMap<[i32; 3], Option<&'static str>>);
 
 impl Sketch {
-    fn put(&mut self, at: [i32; 3], block: &'static str) {
+    pub(super) fn into_cells(self) -> Vec<HallCell> {
+        self.0.into_iter().collect()
+    }
+
+    pub(super) fn put(&mut self, at: [i32; 3], block: &'static str) {
         self.0.insert(at, Some(block));
     }
 
-    fn fill(&mut self, min: [i32; 3], max: [i32; 3], block: Option<&'static str>) {
+    pub(super) fn fill(&mut self, min: [i32; 3], max: [i32; 3], block: Option<&'static str>) {
         for x in min[0]..=max[0] {
             for y in min[1]..=max[1] {
                 for z in min[2]..=max[2] {
@@ -61,7 +68,7 @@ impl Sketch {
     }
 
     /// 四面墙，不含顶和底。
-    fn walls(&mut self, min: [i32; 3], max: [i32; 3], block: &'static str) {
+    pub(super) fn walls(&mut self, min: [i32; 3], max: [i32; 3], block: &'static str) {
         let ([x0, y0, z0], [x1, y1, z1]) = (min, max);
         for z in [z0, z1] {
             self.fill([x0, y0, z], [x1, y1, z], Some(block));
@@ -72,7 +79,7 @@ impl Sketch {
     }
 
     /// 墙上每隔 `pitch` 格一根立柱，四角必有。
-    fn pillars(&mut self, min: [i32; 3], max: [i32; 3], pitch: usize) {
+    pub(super) fn pillars(&mut self, min: [i32; 3], max: [i32; 3], pitch: usize) {
         let ([x0, y0, z0], [x1, y1, z1]) = (min, max);
         for x in (x0..=x1).step_by(pitch).chain([x1]) {
             for z in [z0, z1] {

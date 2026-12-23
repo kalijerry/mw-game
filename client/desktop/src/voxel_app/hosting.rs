@@ -153,7 +153,9 @@ pub(super) fn open(
     )?;
     let session =
         NetSession::connect_local(host.owner_config(), game.registry_arc(), source, wanted);
-    Ok((game, Hosted { session, host }, Vec::new()))
+    let dormant = |pack: &String| tr_args("desk.save.dormant_pack", &[("pack", pack)]);
+    let notes = host.dormant_packs().iter().map(dormant).collect();
+    Ok((game, Hosted { session, host }, notes))
 }
 
 impl Play {

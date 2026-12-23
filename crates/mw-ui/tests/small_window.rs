@@ -164,7 +164,7 @@ fn menus_settings_keys_and_inventory_stay_inside_every_window() {
             r.click_text("操作");
             r.click_text("手柄按键…");
             r.draw();
-            r.click_text("切换到：界面与功能");
+            r.click_text("界面与功能");
             r.draw();
             r.click_text("返回");
             r.click_text("按键设置…");

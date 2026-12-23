@@ -1,10 +1,68 @@
 //! 标题菜单的改键监听 forwarding 与手柄/键盘焦点步进逻辑。
 #![forbid(unsafe_code)]
 
-use super::{Title, TitleAction, TRIALS};
+use super::{CrashBanner, Title, TitleAction, WorldEntry, TRIALS};
 use crate::keybinds::gamepad::PadButton;
+use crate::notice::NoticeLevel;
 
 impl Title {
+    /// 推入一条标题层语义 Toast 通知（彻底取代裸 `egui::Area` 红字提示）。
+    pub fn push_toast(&mut self, text: impl Into<String>, level: NoticeLevel) {
+        self.toasts.push(text, level);
+    }
+
+    /// 设置右下角展示的精简版本与图形后端标识文本。
+    pub fn set_build_info(&mut self, info: impl Into<String>) {
+        self.build_info = info.into();
+    }
+
+    /// 返回最近游玩的世界摘要（世界列表首项），供主 CTA 副行展示。
+    pub fn recent_world(&self) -> Option<&WorldEntry> {
+        self.manage.worlds.first()
+    }
+
+    /// 附带世界列表摘要构建标题菜单。
+    pub fn with_worlds(mut self, worlds: Vec<WorldEntry>) -> Self {
+        self.set_worlds(worlds);
+        self
+    }
+
+    /// 更新世界管理列表并同步 `has_save`。
+    pub fn set_worlds(&mut self, worlds: Vec<WorldEntry>) {
+        self.has_save = !worlds.is_empty();
+        self.manage.set_worlds(worlds);
+    }
+
+    /// 设置世界管理页底部的状态或结果提示。
+    pub fn set_status(&mut self, status: Option<String>) {
+        self.manage.status = status;
+    }
+
+    /// 设置或清除标题页顶部的新崩溃报告提示横幅。
+    pub fn set_crash_banner(&mut self, banner: Option<CrashBanner>) {
+        self.crash.set_banner(banner);
+    }
+
+    /// 当前是否正在展示崩溃提示横幅。
+    pub fn has_crash_banner(&self) -> bool {
+        self.crash.banner().is_some()
+    }
+
+    /// 更新标题设置页声音分页列出的输出设备名称列表。
+    pub fn set_audio_devices(&mut self, devices: Vec<String>) {
+        self.menu.set_audio_devices(devices);
+    }
+
+    /// 设置标题设置页声音分页的设备切换或错误提示。
+    pub fn set_audio_notice(&mut self, notice: Option<String>) {
+        self.menu.set_audio_notice(notice);
+    }
+
+    /// 按世界标识选中世界管理列表中的条目。
+    pub fn set_selected_world(&mut self, slug: &str) {
+        self.manage.select_slug(slug);
+    }
+
     /// 标题设置里的键盘按键页是否正在等待新键。
     pub fn listening_key(&self) -> bool {
         self.in_settings && self.menu.listening()

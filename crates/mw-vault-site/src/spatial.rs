@@ -49,6 +49,72 @@ impl Capsule {
         self.cells.iter().filter(|&&c| c != 0).count()
     }
 
+    /// 算出封存 `origin` 起、边长为 `tier` 对应值的区域会得到什么，不改世界。
+    /// `name_at` 给出一格的方块名（空气为 `Some(None)`，未加载为 `None`），`sealable` 说哪些方块能封存。
+    /// 返回封存件和要清空的格子。
+    pub fn plan_seal(
+        origin: BlockPos,
+        tier: u8,
+        name_at: &dyn Fn(BlockPos) -> Option<Option<String>>,
+        sealable: &dyn Fn(&str) -> bool,
+    ) -> Result<(Capsule, Vec<BlockPos>), SpatialError> {
+        let edge = edge_of(tier).ok_or(SpatialError::NoSuchTier)?;
+        let mut names: Vec<String> = Vec::new();
+        let mut index: BTreeMap<String, u16> = BTreeMap::new();
+        let mut cells = vec![0u16; (edge * edge * edge) as usize];
+        let mut taken = Vec::new();
+        for x in 0..edge {
+            for y in 0..edge {
+                for z in 0..edge {
+                    let pos = origin.offset([x as i32, y as i32, z as i32]);
+                    let Some(name) = name_at(pos).ok_or(SpatialError::NotLoaded(pos))? else {
+                        continue;
+                    };
+                    if !sealable(&name) {
+                        return Err(SpatialError::Forbidden(pos));
+                    }
+                    let n = *index.entry(name).or_insert_with_key(|name| {
+                        names.push(name.clone());
+                        names.len() as u16
+                    });
+                    cells[at(edge, x, y, z)] = n;
+                    taken.push(pos);
+                }
+            }
+        }
+        if names.is_empty() {
+            return Err(SpatialError::Empty);
+        }
+        Ok((Capsule { edge, names, cells }, taken))
+    }
+
+    /// 算出在 `origin` 起的区域放回要写哪些格子，不改世界。目标格必须已加载、是空气。
+    pub fn plan_unseal(
+        &self,
+        origin: BlockPos,
+        name_at: &dyn Fn(BlockPos) -> Option<Option<String>>,
+    ) -> Result<Vec<(BlockPos, &str)>, SpatialError> {
+        let e = self.edge;
+        let mut out = Vec::new();
+        for x in 0..e {
+            for y in 0..e {
+                for z in 0..e {
+                    let c = self.cells[at(e, x, y, z)];
+                    if c == 0 {
+                        continue;
+                    }
+                    let p = origin.offset([x as i32, y as i32, z as i32]);
+                    match name_at(p) {
+                        None => return Err(SpatialError::NotLoaded(p)),
+                        Some(Some(_)) => return Err(SpatialError::Occupied(p)),
+                        Some(None) => out.push((p, self.names[usize::from(c) - 1].as_str())),
+                    }
+                }
+            }
+        }
+        Ok(out)
+    }
+
     /// 封存 `origin` 起、边长为 `tier` 对应值的区域，收走的方块从世界里清掉。
     /// `forbid` 说哪些方块不能封存。
     pub fn seal(
@@ -58,44 +124,16 @@ impl Capsule {
         tier: u8,
         forbid: &dyn Fn(BlockId) -> bool,
     ) -> Result<Capsule, SpatialError> {
-        let edge = edge_of(tier).ok_or(SpatialError::NoSuchTier)?;
-        let mut names: Vec<String> = Vec::new();
-        let mut index: BTreeMap<BlockId, u16> = BTreeMap::new();
-        let mut cells = vec![0u16; (edge * edge * edge) as usize];
-        for x in 0..edge {
-            for y in 0..edge {
-                for z in 0..edge {
-                    let pos = origin.offset([x as i32, y as i32, z as i32]);
-                    let id = world.block(pos).ok_or(SpatialError::NotLoaded(pos))?;
-                    if id == AIR {
-                        continue;
-                    }
-                    let def = reg.def(id).ok_or(SpatialError::Forbidden(pos))?;
-                    if def.liquid || reg.break_ms(id) == UNBREAKABLE || forbid(id) {
-                        return Err(SpatialError::Forbidden(pos));
-                    }
-                    let n = *index.entry(id).or_insert_with(|| {
-                        names.push(def.name.clone());
-                        names.len() as u16
-                    });
-                    cells[at(edge, x, y, z)] = n;
-                }
-            }
+        let (capsule, taken) = Self::plan_seal(origin, tier, &|p| named(world, reg, p), &|name| {
+            reg.lookup(name).is_some_and(|id| {
+                let liquid = reg.def(id).is_none_or(|d| d.liquid);
+                !liquid && reg.break_ms(id) != UNBREAKABLE && !forbid(id)
+            })
+        })?;
+        for pos in taken {
+            world.set_block(pos, AIR);
         }
-        if names.is_empty() {
-            return Err(SpatialError::Empty);
-        }
-        for x in 0..edge {
-            for y in 0..edge {
-                for z in 0..edge {
-                    if cells[at(edge, x, y, z)] != 0 {
-                        let pos = origin.offset([x as i32, y as i32, z as i32]);
-                        world.set_block(pos, AIR);
-                    }
-                }
-            }
-        }
-        Ok(Capsule { edge, names, cells })
+        Ok(capsule)
     }
 
     /// 在 `origin` 起的区域放回。目标格必须已加载、是空气；名称在方块表里查不到的方块跳过，
@@ -106,41 +144,22 @@ impl Capsule {
         reg: &dyn BlockRegistry,
         origin: BlockPos,
     ) -> Result<usize, SpatialError> {
-        let ids: Vec<Option<BlockId>> = self.names.iter().map(|n| reg.lookup(n)).collect();
-        let e = self.edge;
-        let pos_of = |x: u32, y: u32, z: u32| origin.offset([x as i32, y as i32, z as i32]);
-        for x in 0..e {
-            for y in 0..e {
-                for z in 0..e {
-                    let p = pos_of(x, y, z);
-                    if self.cells[at(e, x, y, z)] == 0 {
-                        continue;
-                    }
-                    match world.block(p) {
-                        None => return Err(SpatialError::NotLoaded(p)),
-                        Some(AIR) => {}
-                        Some(_) => return Err(SpatialError::Occupied(p)),
-                    }
-                }
-            }
-        }
+        let writes = self.plan_unseal(origin, &|p| named(world, reg, p))?;
         let mut skipped = 0;
-        for x in 0..e {
-            for y in 0..e {
-                for z in 0..e {
-                    let c = self.cells[at(e, x, y, z)];
-                    if c == 0 {
-                        continue;
-                    }
-                    match ids[usize::from(c) - 1] {
-                        Some(id) => {
-                            world.set_block(pos_of(x, y, z), id);
-                        }
-                        None => skipped += 1,
-                    }
+        for (pos, name) in writes {
+            match reg.lookup(name) {
+                Some(id) => {
+                    world.set_block(pos, id);
                 }
+                None => skipped += 1,
             }
         }
         Ok(skipped)
     }
+}
+
+/// 一格的方块名；查不到定义的方块给空名，任何判定都不会认它能封存。
+fn named(world: &World, reg: &dyn BlockRegistry, pos: BlockPos) -> Option<Option<String>> {
+    let id = world.block(pos)?;
+    Some((id != AIR).then(|| reg.def(id).map(|d| d.name.clone()).unwrap_or_default()))
 }

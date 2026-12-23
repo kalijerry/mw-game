@@ -19,6 +19,7 @@ pub mod data;
 pub mod enchant;
 pub mod enchant_stats;
 pub mod expand;
+pub mod fill_plan;
 pub mod flow;
 pub mod food;
 /// 合成格：随身 2×2 与工作台 3×3 的摆放与配方匹配。

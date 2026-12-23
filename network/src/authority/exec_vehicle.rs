@@ -11,11 +11,18 @@ use mw_journal::Handoff;
 use mw_mod_player::{Intent, Mode, Op, PlayerDomain, PlayerRead, PlayerStage};
 use mw_runtime::action::{Domain, ResKey};
 use mw_session::{Digest, OpId, PlayerId};
-use mw_transport::{item_of, BOAT_KIND, CART_KIND, MOUNT_HOST_KIND, MOUNT_KIND};
+use mw_transport::{flip_yaw, item_of, BOAT_KIND, CART_KIND, MOUNT_HOST_KIND, MOUNT_KIND};
 use mw_world::{BlockPos, Coord};
 
 /// 触达余量：玩家与载具的位姿各有一刻的滞后，载具本身也有宽度。
 const REACH_SLACK: f32 = 2.0;
+
+/// 玩家此刻面朝的方向（实体朝向，毫度）：新放下的船、车和上好鞍的坐骑按它摆。
+fn facing_mdeg(st: &AuthorityState, player: PlayerId) -> i32 {
+    st.player_pose(player).map_or(0, |p| {
+        (flip_yaw(p.yaw).to_degrees() * 1000.0).round() as i32 % 360_000
+    })
+}
 
 /// `at` 所在格往下 `down` 处的方块名。
 fn block_below(st: &AuthorityState, at: [f64; 3], down: f64) -> Option<&str> {
@@ -116,14 +123,16 @@ fn apply(
             };
             ensure!(fits, "cannot place here");
             change_item(st, who, item, false, &receipt)?;
+            let yaw = facing_mdeg(st, player);
             st.wildlife
-                .spawn_vehicle(&kind, at, 0)
+                .spawn_vehicle(&kind, at, yaw)
                 .context("spawn refused")?;
         }
         5 => {
             change_item(st, who, item, false, &receipt)?;
+            let yaw = facing_mdeg(st, player);
             st.wildlife
-                .spawn_vehicle(&kind, at, 0)
+                .spawn_vehicle(&kind, at, yaw)
                 .context("spawn refused")?;
             st.wildlife.despawn(id);
         }

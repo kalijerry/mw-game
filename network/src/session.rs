@@ -11,8 +11,11 @@ use std::{net::SocketAddr, sync::Arc, time::Instant};
 use tokio::{io::AsyncReadExt, time::timeout};
 
 mod local;
+mod probe;
+mod push;
 mod reply;
 mod wire;
+pub use push::PlayerPushStream;
 pub(crate) use reply::{Failure, Reply};
 
 /// 一个服务端的会话。由调用方显式持有，没有进程级全局表；丢弃即关闭连接。
@@ -103,5 +106,23 @@ impl Session {
         self.traffic
             .asked(crate::sync::batch::BATCH_REQUEST, since, done.is_ok());
         done.map(Some)
+    }
+
+    /// 订阅远端玩家位姿主动推送流。
+    pub(crate) async fn subscribe_players(
+        &self,
+        mode: Mode,
+        query: &[u8],
+    ) -> Result<PlayerPushStream> {
+        let since = Instant::now();
+        let done = match &self.peer {
+            Peer::Wire(wire) => {
+                wire.subscribe_players(mode, query, self.traffic.clone())
+                    .await
+            }
+            Peer::Local(local) => local.subscribe_players(query, self.traffic.clone()).await,
+        };
+        self.traffic.asked(query, since, done.is_ok());
+        done
     }
 }

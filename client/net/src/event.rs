@@ -87,6 +87,8 @@ pub enum SessionEvent {
     ActorDeaths(Vec<(u64, u64)>),
     /// 本人眼里的村庄（村民记录与工分）的编码，视野里有村民时随生物一起取。
     Village(Vec<u8>),
+    /// 本人的路标（`mw_mod_waypoints::WaypointsSnapshot` 的字节，记为 1 号玩家），变了才发。
+    Waypoints(Vec<u8>),
     /// 周围的载具，每秒约二十次。
     Vehicles(mw_network::authority::VehicleFrame),
     /// 自己开的载具走完哪一步时在哪，和按键送到得早不早。

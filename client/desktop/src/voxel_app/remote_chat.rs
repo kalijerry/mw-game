@@ -25,7 +25,8 @@ impl Play {
         for line in self.game.take_remote_lines() {
             session.send_server_command(line);
         }
-        for line in self.overlay.take_remote_claims() {
+        let points = self.overlay.waypoints.take_outbox();
+        for line in self.overlay.take_remote_claims().into_iter().chain(points) {
             session.send_server_command(line);
         }
     }

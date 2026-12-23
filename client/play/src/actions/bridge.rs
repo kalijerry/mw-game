@@ -172,6 +172,45 @@ pub(crate) fn open_boxes(
     (boxes, Some(Shared::Furnace(shared)))
 }
 
+/// 把多只候选普通箱子装进同一份域容器状态，供 `Action::FillGrid` 跨箱原子取料使用。
+pub(crate) fn open_fill_boxes(
+    chests: &mut Chests,
+    world: &World,
+    items: &Arc<ItemRegistry>,
+    coords: &[[Coord; 3]],
+) -> (Containers, Vec<(BlockPos, Shared)>) {
+    let mut boxes = Containers::new(items.clone());
+    boxes.set_pairs(chests.pairs.clone());
+    let mut opened = Vec::new();
+    for &key in coords {
+        let pos = BlockPos::new(key[0], key[1], key[2]);
+        let Some(shared) = chests
+            .entries()
+            .get(&pos)
+            .filter(|_| chests.is_chest(world, pos))
+            .cloned()
+        else {
+            continue;
+        };
+        chests.apply_cap(world, pos, &shared);
+        let (slots, word) = {
+            let c = shared.read().unwrap_or_else(|e| e.into_inner());
+            let flag = if c.converting() {
+                mw_mod_containers::CONVERT_FLAG
+            } else {
+                0
+            };
+            (c.slots().to_vec(), c.slot_cap().unwrap_or(0) | flag)
+        };
+        boxes.insert(
+            key,
+            DomainChest::from_slots(slots, items.clone()).with_cap_word(word),
+        );
+        opened.push((pos, Shared::Chest(shared)));
+    }
+    (boxes, opened)
+}
+
 /// 域容器提交后的内容写回单机容器；容器被移除则清空所有格。熔炉的燃烧状态不经域改动，不写回。
 pub(crate) fn sync_box(boxes: &Containers, shared: &Shared, pos: BlockPos) {
     let now = boxes.get([pos.x, pos.y, pos.z]);
