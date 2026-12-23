@@ -129,7 +129,9 @@ impl Ui {
                 let mode = crate::bookmark_rail::craft_btn::mode_from_mods(mods);
                 return self.trigger_recipe_chain(page, i, mode, data, player);
             }
-            Some(Hit::Plus(i)) if uses && matches!(self.screen, Screen::Inventory(_)) => {
+            Some(Hit::Plus(i))
+                if uses && matches!(self.screen, Screen::Inventory(_) | Screen::Vault(_)) =>
+            {
                 self.dock.window.plus_menu = Some((i, at));
             }
             Some(Hit::Plus(i)) => {
@@ -174,14 +176,17 @@ impl Ui {
         data: &Data,
         player: &PlayerInv,
     ) -> Vec<UiAction> {
-        use crate::bookmark_rail::craft_btn::{plan_for_entry, plan_for_group, screen_tier};
+        use crate::bookmark_rail::craft_btn::{
+            plan_for_entry_with, plan_for_group_with, screen_tier,
+        };
         let tier = screen_tier(&self.screen);
+        let extra = self.vault_container_snaps(data.items);
         let res = match trigger {
             crate::bookmark_rail::RailChainTrigger::Group { group_id, mode } => {
                 let Some(group) = self.bookmarks.group(&group_id) else {
                     return vec![];
                 };
-                plan_for_group(group, &self.bookmarks, data, player, tier, mode)
+                plan_for_group_with(group, &self.bookmarks, data, player, &extra, tier, mode)
             }
             crate::bookmark_rail::RailChainTrigger::Entry {
                 group_id,
@@ -195,7 +200,7 @@ impl Ui {
                 else {
                     return vec![];
                 };
-                plan_for_entry(g, e, &self.bookmarks, data, player, tier, mode)
+                plan_for_entry_with(g, e, &self.bookmarks, data, player, &extra, tier, mode)
             }
         };
         self.finish_chain_trigger(res)
@@ -218,11 +223,13 @@ impl Ui {
             return vec![];
         };
         let tier = crate::bookmark_rail::craft_btn::screen_tier(&self.screen);
-        let res = crate::bookmark_rail::craft_btn::plan_for_recipe(
+        let extra = self.vault_container_snaps(data.items);
+        let res = crate::bookmark_rail::craft_btn::plan_for_recipe_with(
             recipe,
             &self.bookmarks,
             data,
             player,
+            &extra,
             tier,
             mode,
         );
@@ -231,62 +238,5 @@ impl Ui {
             self.dock.window.close();
         }
         actions
-    }
-
-    pub(crate) fn trigger_flow_chain(
-        &mut self,
-        item_key: &str,
-        count: u64,
-        mode: mw_items::craft_plan::ChainModeKind,
-        reuse_held: bool,
-        data: &Data,
-        player: &PlayerInv,
-    ) -> Vec<UiAction> {
-        let book = mw_items::flow::FlowBook::new(data.items, data.recipes, &[]);
-        let snap = mw_items::fill_plan::FillSnapshot::from_player(player, &[]);
-        let tier = crate::bookmark_rail::craft_btn::screen_tier(&self.screen);
-        let targets = [mw_items::bom::BomTarget::new(item_key, count.max(1))];
-        let res = mw_items::craft_plan::plan_chain_targets(
-            &book,
-            data.items,
-            data.recipes,
-            &snap,
-            &targets,
-            &self.bookmarks.preferred,
-            tier,
-            mode,
-            reuse_held,
-            &mw_items::bom::BomRules::default(),
-        );
-        self.finish_chain_trigger(res)
-    }
-
-    fn finish_chain_trigger(
-        &mut self,
-        res: Result<mw_items::craft_plan::CraftPlan, mw_items::craft_plan::PreflightError>,
-    ) -> Vec<UiAction> {
-        match res {
-            Ok(plan) if !plan.steps.is_empty() => {
-                self.rail.push_sound(UiSound::Click);
-                vec![UiAction::ChainCraft(plan.to_spec(Vec::new()))]
-            }
-            Ok(plan) if !plan.blocked_machine_steps.is_empty() => {
-                self.rail.push_sound(UiSound::Denied);
-                self.rail
-                    .set_notice(crate::i18n::tr("ui.chain.err.station"));
-                vec![]
-            }
-            Ok(_) => {
-                self.rail.push_sound(UiSound::Denied);
-                self.rail.set_notice(crate::i18n::tr("ui.chain.err.empty"));
-                vec![]
-            }
-            Err(err) => {
-                self.rail.push_sound(UiSound::Denied);
-                let msg = crate::bookmark_rail::craft_btn::format_preflight_error(&err);
-                self.rail.set_notice(msg);
-                vec![]
-            }
-        }
     }
 }

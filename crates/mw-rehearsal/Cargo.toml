@@ -18,5 +18,4 @@ mw-save.workspace = true
 mw-world.workspace = true
 
 [dev-dependencies]
-mw-logistics.workspace = true
 mw-mod-structure.workspace = true

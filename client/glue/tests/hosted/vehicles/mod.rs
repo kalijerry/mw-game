@@ -5,3 +5,4 @@ mod dig_cue;
 mod kits;
 mod ride_cycle;
 mod rides;
+mod ring_works;

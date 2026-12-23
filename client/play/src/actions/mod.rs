@@ -118,6 +118,4 @@ mod enchant_stage3_tests;
 #[cfg(test)]
 mod enchant_tests;
 #[cfg(test)]
-mod enchant_wear_tests;
-#[cfg(test)]
 mod tests;

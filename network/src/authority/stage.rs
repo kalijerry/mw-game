@@ -4,6 +4,8 @@
 //! 联机玩家没有入口。落地走宿主成批写入、容器差量和逐拍推进这几条生产路径，
 //! 只跳过距离、权限和背包消耗。
 
+mod ring;
+
 use super::service::AuthorityService;
 use super::state::{refresh_publications, AuthorityState, SimRequest};
 use super::terrain::bulk::group;
@@ -11,6 +13,7 @@ use anyhow::{anyhow, ensure, Context, Result};
 use mw_coord::{coord, Coord};
 use mw_items::ItemStack;
 use mw_mod_containers::ContainersStage;
+use mw_world::spectacle::Spectacle;
 use mw_world::{BlockId, BlockPos, ChunkPos, CHUNK_SIZE};
 use std::collections::{BTreeMap, BTreeSet};
 use std::sync::mpsc;
@@ -28,13 +31,18 @@ pub struct Scene<'a> {
 impl Scene<'_> {
     /// 在 `pos` 摆方块。`name` 是存档里的方块名，可带朝向后缀，省略命名空间时按底座算。
     pub fn put(&mut self, pos: [Coord; 3], name: &str) -> Result<()> {
+        let id = self.named(name)?;
+        self.pending.insert(pos, id);
+        Ok(())
+    }
+
+    fn named(&self, name: &str) -> Result<BlockId> {
         let full = format!("base:{name}");
         let id = [name, full.as_str()]
             .into_iter()
             .find_map(|n| self.st.block_names.iter().position(|b| b == n))
             .with_context(|| format!("没有方块 {name}"))?;
-        self.pending.insert(pos, BlockId(id as u32));
-        Ok(())
+        Ok(BlockId(id as u32))
     }
 
     /// 把摆下的方块落进世界。
@@ -156,6 +164,13 @@ impl Scene<'_> {
             .as_mut()
             .ok_or_else(|| anyhow!("没开工厂包"))?;
         Ok(host.state_mut())
+    }
+
+    /// 要下发给客户端的景象（监控画面、光束等）。
+    pub fn spectacles(&mut self) -> Result<Vec<Spectacle>> {
+        self.factory()?;
+        let host = self.st.factory.as_ref().context("没开工厂包")?;
+        Ok(host.spectacles().into_iter().map(|(_, s)| s).collect())
     }
 
     /// 世界走 `n` 拍。

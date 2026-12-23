@@ -137,4 +137,35 @@ impl VoxelUi {
             self.ui.with_survival(|s| *s.inv = plan.next);
         }
     }
+
+    /// 联机终端规划整桶取液命令；条件不满足时记下本地提示并返回 `None`。
+    pub(super) fn plan_online_fluid_take(
+        &mut self,
+        fluid_key: Option<&str>,
+        amount_ml: u64,
+    ) -> Option<mw_net::VaultOp> {
+        let plan = self
+            .ui
+            .with_survival(|s| plan_fluid_take(s.inv, s.items, fluid_key, amount_ml));
+        match plan {
+            Ok(plan) => Some(mw_net::VaultOp::TakeFluid {
+                slot: plan.slot as u16,
+                fluid: plan.fluid,
+                buckets: plan.buckets,
+            }),
+            Err(notice_key) => {
+                self.online_terminal.set_notice(mw_ui::i18n::tr(notice_key));
+                None
+            }
+        }
+    }
+}
+
+/// 从联机终端视图查找指定流体编号对应的稳定流体标识。
+pub(super) fn remote_fluid_key(view: &mw_net::TerminalView, key: u32) -> Option<String> {
+    let prefix = format!("{key}:");
+    view.lines
+        .iter()
+        .find(|l| l.fluid && l.key.starts_with(&prefix))
+        .and_then(|l| l.key.split_once(':').map(|(_, name)| name.to_owned()))
 }
