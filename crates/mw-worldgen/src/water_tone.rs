@@ -47,10 +47,7 @@ pub fn chunk_water_tones(seed: i64, chunk: ChunkPos) -> Option<WaterTones> {
     let mut tones: WaterTones = [0; 128];
     for z in 0..CHUNK_SIZE {
         for x in 0..CHUNK_SIZE {
-            let (wx, wz) = (
-                i64::from(origin.x + coord(x)),
-                i64::from(origin.z + coord(z)),
-            );
+            let (wx, wz) = ((origin.x + coord(x)), (origin.z + coord(z)));
             let biome = climate.biome(seed, wx, wz);
             let (tone, kind) = (water_tone(biome), precipitation(biome));
             set_column_climate(&mut tones, x as usize, z as usize, tone, kind);

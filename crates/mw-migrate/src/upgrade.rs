@@ -71,6 +71,10 @@ fn check_generational(fs: &dyn SaveFs, targets: &Targets) -> Result<bool, Refusa
     let text = String::from_utf8(bytes)
         .map_err(|_| Refusal::MetaCorrupt("metadata is not utf-8".into()))?;
     WorldMeta::from_text(&text).map_err(|e| match e {
+        SaveError::Version(found) if found < targets.meta => Refusal::NoPath {
+            scope: Scope::Meta,
+            at: found,
+        },
         SaveError::Version(found) => Refusal::TooNew {
             name: meta_name,
             found,

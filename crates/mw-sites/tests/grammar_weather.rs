@@ -216,7 +216,7 @@ fn weathering_determinism_protection_and_late_terrain_overlay() {
     let mut rev = positions.clone();
     rev.reverse();
     let mut shuf = positions.clone();
-    shuf.sort_by_key(|p| hash2(-17, 0xABCD, i64::from(p.x), i64::from(p.z)));
+    shuf.sort_by_key(|p| hash2(-17, 0xABCD, p.x, p.z));
     let d_fwd = run(&positions);
     assert_eq!(d_fwd, run(&rev));
     assert_eq!(d_fwd, run(&shuf));

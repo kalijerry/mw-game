@@ -98,7 +98,7 @@ fn bridge(at: BlockPos, plant: &Plant) -> Spectacle {
 fn plume(mouth: &[BlockPos], rows: &BTreeMap<BlockPos, Plant>) -> Spectacle {
     let n = mouth.len().max(1) as i64;
     let mean = |axis: fn(&BlockPos) -> Coord| {
-        let sum: i64 = mouth.iter().map(|p| i64::from(axis(p))).sum();
+        let sum: i64 = mouth.iter().map(axis).sum();
         sum.div_euclid(n) as Coord
     };
     let at = BlockPos::new(mean(|p| p.x), mean(|p| p.y), mean(|p| p.z));

@@ -42,6 +42,7 @@ fn the_console_sums_up_the_station_and_offers_to_stop_the_reactor() {
         pos: POOL,
         setting: normal,
         normal,
+        small: false,
     };
     assert_eq!(v.reactors, [on]);
 
@@ -162,4 +163,49 @@ fn screens_go_dark_only_after_the_machines_have_been_gone_for_a_while() {
     assert_eq!(look(&mut s), "base:info_screen_ready");
     s.run(100, 100);
     assert_eq!(look(&mut s), "base:info_screen");
+}
+
+#[test]
+fn the_console_can_stop_and_restart_a_small_fission_core() {
+    use mw_mod_factory::{valve_item, FactoryRead};
+
+    let mut s = Site::open();
+    let core = BlockPos::new(-16, 20, 0);
+    s.build(
+        "base:fission_core",
+        "fission_core_controller_t3",
+        core,
+        mw_mod_structure::Facing::North,
+    );
+    s.put(core.offset([3, 0, 3]), "port_energy_t3");
+    s.put(core.offset([-3, 0, 3]), "port_energy_t3");
+    s.put(core.offset([0, 0, 3]), "fission_fuel_rod");
+    s.put(DESK, "control_console");
+    s.flush();
+    s.run(100, 1_000);
+
+    let v = view(&s, DESK).unwrap();
+    let on = StationReactor {
+        number: 1,
+        pos: core,
+        setting: 1,
+        normal: 1,
+        small: true,
+    };
+    assert_eq!(v.reactors, [on]);
+    let fv = mw_factory_host::FactoryView::new(&s.state, 0);
+    assert!(fv.configurable([core.x, core.y, core.z], &valve_item(0)));
+    assert_eq!(s.state.machine_window(core, 0).and_then(|w| w.valve), None);
+
+    assert!(s.state.powerplants.set_valve(core, 0));
+    s.run(100, 2_000);
+    let v = view(&s, DESK).unwrap();
+    assert_eq!(v.reactors, [StationReactor { setting: 0, ..on }]);
+    let row = v.kinds.iter().find(|k| k.kind == Kind::Fission).unwrap();
+    assert_eq!(row.idle, [(Some(Stall::TurnedOff), 1, core)]);
+
+    assert!(s.state.powerplants.set_valve(core, 1));
+    s.run(100, 1_000);
+    let v = view(&s, DESK).unwrap();
+    assert_eq!(v.reactors, [on]);
 }

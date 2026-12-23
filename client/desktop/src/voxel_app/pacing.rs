@@ -30,9 +30,9 @@ impl Play {
         let land = session.far_land();
         let far = land.map(|l| (l.seed, l.version, l.flat));
         self.game.set_remote_far(far);
-        let Some(open) = session.open_radius() else {
+        if session.open_radius().is_none() {
             return;
-        };
+        }
         let wanted = self.vui.ui.ui.settings.render_distance.max(2) as i32;
         let tier = self.active_tier();
         let (capped, detail) = effective_view(
@@ -40,13 +40,17 @@ impl Play {
             self.vui.ui.ui.settings.render_distance,
             self.vui.ui.ui.settings.detail_distance,
         );
+        self.sync_host_range(capped);
+        let Some(open) = self.net.as_ref().and_then(|n| n.open_radius()) else {
+            return;
+        };
         let now = capped.min(open);
         if self.game.view_distance() == now {
             return;
         }
         self.game.set_view_distance(now, detail.min(now));
         view::fit_fog(&mut self.gpu, now);
-        if wanted > open {
+        if wanted > open && self.host.is_none() {
             let n = open.to_string();
             self.push_notice(mw_ui::i18n::tr_args("desk.net.view_limited", &[("n", &n)]));
         }
@@ -63,6 +67,10 @@ impl Play {
         self.apply_shaders();
         self.apply_quality();
         let tier = self.active_tier();
+        let s = &self.vui.ui.ui.settings;
+        let (radius, _) = effective_view(tier, s.render_distance, s.detail_distance);
+        // 单机的本地宿主跟着设置走。
+        self.sync_host_range(radius);
         let s = &self.vui.ui.ui.settings;
         let vsync = s.vsync;
         let (radius, detail) = effective_view(tier, s.render_distance, s.detail_distance);

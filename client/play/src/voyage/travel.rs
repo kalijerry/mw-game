@@ -200,7 +200,7 @@ impl VoxelGame {
         let seed = mw_worldgen::dimension::derive_seed(self.seed(), id);
         let palette = mw_worldgen::Palette::register(&mut mw_world::Registry::new()).ok()?;
         let gen = mw_voyage::far_world(seed, palette).ok()?;
-        let (x, z) = (i64::from(from.x), i64::from(from.z));
+        let (x, z) = (from.x, from.z);
         let (ox, oz) = mw_voyage::nearest_tungsten(&gen, x, z, SEARCH)?;
         let (dx, dz) = ((ox - x) as f64, (oz - z) as f64);
         // 北是 -Z，东是 +X；八个方向各占 45 度。

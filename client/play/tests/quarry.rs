@@ -3,16 +3,17 @@
 
 mod power_support;
 
-use mw_play::{Conduits, Containers, Industry, VoxelGame};
+use mw_play::{Conduits, Containers, Industry};
+use mw_world::Registry;
 use mw_world::{BlockAccess, BlockPos, BlockRegistry, Chunk, ChunkPos, World, AIR};
-use power_support::{game, Mem};
+use power_support::{blocks, Mem};
 
 const AT: BlockPos = BlockPos::new(8, 20, 8);
 const CHEST: BlockPos = BlockPos::new(9, 20, 8);
 const WHEEL: BlockPos = BlockPos::new(8, 20, 9);
 
 struct Fx {
-    game: VoxelGame,
+    reg: Registry,
     world: World,
     ind: Industry,
     cond: Conduits,
@@ -21,16 +22,15 @@ struct Fx {
 
 impl Fx {
     fn new(wheel: bool) -> Self {
-        let game = game();
-        let reg = game.registry();
-        let ind = Industry::new(reg).unwrap();
-        let cond = Conduits::new(reg);
-        let cont = Containers::new(reg, 64);
+        let reg = blocks();
+        let ind = Industry::new(&reg).unwrap();
+        let cond = Conduits::new(&reg);
+        let cont = Containers::new(&reg, 64);
         let mut world = World::new();
         world.insert_chunk(ChunkPos::new(0, 1, 0), Chunk::filled(AIR));
         world.drain_events();
         let mut fx = Self {
-            game,
+            reg,
             world,
             ind,
             cond,
@@ -58,8 +58,7 @@ impl Fx {
 
     fn put(&mut self, pos: BlockPos, name: &str) {
         let id = self
-            .game
-            .registry()
+            .reg
             .lookup(name)
             .unwrap_or_else(|| panic!("缺少 {name}"));
         self.world.set_block(pos, id);
@@ -96,7 +95,7 @@ impl Fx {
     }
 
     fn is(&self, pos: BlockPos, name: &str) -> bool {
-        self.world.block(pos) == self.game.registry().lookup(name)
+        self.world.block(pos) == self.reg.lookup(name)
     }
 }
 
@@ -127,7 +126,7 @@ fn a_loaded_quarry_carries_on_where_it_stopped() {
     assert!(dug >= 2);
     let mut store = Mem::default();
     fx.ind.save_transit(&mut store).unwrap();
-    let mut again = Industry::new(fx.game.registry()).unwrap();
+    let mut again = Industry::new(&fx.reg).unwrap();
     again.load_transit(&mut store).unwrap();
     fx.ind = again;
     // 重新给水车和两头接线。

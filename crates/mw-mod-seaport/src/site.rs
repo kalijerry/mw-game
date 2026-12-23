@@ -170,7 +170,7 @@ impl SeaportSite {
 
     pub(crate) fn nearest(&self, crane: Pos) -> Option<Pos> {
         let far = |d: &Pos| {
-            let gap = |i: usize| i64::from(d[i]) - i64::from(crane[i]);
+            let gap = |i: usize| d[i] - crane[i];
             gap(0).pow(2) + gap(2).pow(2)
         };
         let near = self.desks.keys().map(|d| (far(d), *d)).min()?;

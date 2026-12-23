@@ -43,7 +43,7 @@ impl VacuumSite {
             for &(id, point) in &drops {
                 let near = (0..3).all(|a| {
                     point[a].is_finite()
-                        && (point[a].floor() as i64).abs_diff(b.chest[a] as i64) <= b.range as u64
+                        && (point[a].floor() as i64).abs_diff(b.chest[a]) <= b.range as u64
                 });
                 if near {
                     out.push(VacuumCandidate {

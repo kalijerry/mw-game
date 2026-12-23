@@ -110,7 +110,13 @@ fn overdraw_is_counted_exactly_and_turning_it_off_restores_the_picture() {
         layers: vec![vec![255; 64], vec![180; 64], vec![0; 64]],
         surfaces: vec![],
     };
-    for tier in [Tier::Baseline, Tier::Low, Tier::High, Tier::Top] {
+    for tier in [
+        Tier::Baseline,
+        Tier::Low,
+        Tier::Medium,
+        Tier::High,
+        Tier::Top,
+    ] {
         r.enable_voxels(&tiles, &ShaderPack::builtin_for(tier))
             .expect("着色器包");
         let (v, device) = r.voxels().expect("区块");

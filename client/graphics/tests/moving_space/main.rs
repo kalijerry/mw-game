@@ -70,8 +70,8 @@ fn a_placed_grid_looks_the_same_as_blocks_put_in_the_world() {
             assert!(seen > 3000, "参照画面里应当看得见这些方块：{seen}");
             let (n, most) = difference(&got, &want);
             // 四元数转出来的位置有末位舍入，面和阴影的边缘允许零星几个像素不同。
-            // 高档的影子取样少，虚边上会多几十个只差一级的像素。
-            let faint = tier == Tier::High && most <= 1 && n <= seen / 40;
+            // 标准和高档的影子取样少，虚边上会多几十个只差一级的像素。
+            let faint = matches!(tier, Tier::Medium | Tier::High) && most <= 1 && n <= seen / 40;
             assert!(
                 n <= seen / 200 || faint,
                 "{tier:?} 第 {i} 种摆放：{n} 个像素不同，最大 {most}"

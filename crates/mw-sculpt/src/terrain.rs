@@ -76,7 +76,7 @@ pub fn plan_smooth<W: SculptWorld + ?Sized>(
                                 1 => 2,
                                 _ => 1,
                             };
-                            sum += i64::from(h) * kw;
+                            sum += h * kw;
                             weight += kw;
                         }
                     }

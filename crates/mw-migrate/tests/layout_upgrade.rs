@@ -38,7 +38,7 @@ fn upgrade_backs_up_first_then_opens_in_the_new_layout() {
     assert!(dir.join("backups").join(&backup).join("world.txt").exists());
     // 备份里是旧布局，可以直接恢复。
     let old = std::fs::read_to_string(dir.join("backups").join(&backup).join("world.txt")).unwrap();
-    assert!(old.starts_with("mw-world-save 1"));
+    assert!(old.starts_with(&format!("mw-world-save {}\n", mw_save::FORMAT_VERSION)));
     assert!(!needs_layout_upgrade(&dir).unwrap());
     let mut s = DirStore::open(&dir, &registry()).unwrap();
     assert!(s.is_generational());

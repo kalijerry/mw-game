@@ -35,7 +35,7 @@ fn gap(a: Coord, b: Coord) -> u32 {
 
 fn inside(b: &Bounds, c: BlockPos, pos: BlockPos) -> bool {
     let on = |axis: usize, c: Coord, p: Coord| {
-        let d = i64::from(p) - i64::from(c);
+        let d = p - c;
         (i64::from(b.min[axis])..=i64::from(b.max[axis])).contains(&d)
     };
     on(0, c.x, pos.x) && on(1, c.y, pos.y) && on(2, c.z, pos.z)

@@ -93,7 +93,7 @@ async fn open(
 )> {
     let save = home.join("save");
     let [x, y, z] = create_world(&save, 7)?;
-    let floor = BlockPos::new(x.try_into()?, y.try_into()?, z.try_into()?);
+    let floor = BlockPos::new(x, y, z);
     // 出生点和它北边都开服就载入，/vehicle 要在北边搭东西。
     let spawn: BTreeSet<_> = [-16, 0, 16]
         .into_iter()
@@ -251,6 +251,22 @@ async fn summon_answers_with_a_number_and_refuses_unknown_kinds() -> Result<()> 
         .await;
     guest.denied("/summon base:wanderer 0 nan 0").await;
     guest.denied("/summon base:wanderer 0 80").await;
+    task.abort();
+    Ok(())
+}
+
+#[tokio::test]
+async fn only_the_host_can_hold_the_world() -> Result<()> {
+    let home = tempfile::tempdir()?;
+    let (host, guest, [owner, _], grants, task) = open(home.path(), false).await?;
+    grants.set_host(owner, false);
+    host.join().await?;
+    guest.join().await?;
+    guest.denied("/tick freeze on").await;
+    host.denied("/tick step").await;
+    assert_eq!(host.ok("/tick freeze on").await, "tick frozen");
+    assert_eq!(host.ok("/tick step").await, "tick step");
+    assert_eq!(host.ok("/tick freeze off").await, "tick resumed");
     task.abort();
     Ok(())
 }

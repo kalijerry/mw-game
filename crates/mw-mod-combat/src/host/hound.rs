@@ -123,9 +123,7 @@ impl CombatHost {
             let mut me = pose;
             for _ in 0..steps {
                 let from = cell_of(&me);
-                let near = (i64::from(owner[0]) - i64::from(from[0]))
-                    .abs()
-                    .max((i64::from(owner[2]) - i64::from(from[2])).abs())
+                let near = (owner[0] - from[0]).abs().max((owner[2] - from[2]).abs())
                     <= HOUND_FOLLOW_CELLS;
                 let [sx, _, sz] = hound_follow_step(&hound, from, owner, now_ms);
                 if near || (sx == 0 && sz == 0) {

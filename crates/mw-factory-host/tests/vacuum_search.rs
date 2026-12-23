@@ -12,7 +12,7 @@ fn scan(cells: &[[Coord; 3]], drops: &[Drop], now_ms: u64) -> Vec<VacuumCandidat
     for &(drop_id, pos) in drops {
         let at = pos.map(|f| f.floor() as i64);
         for &chest in cells {
-            if (0..3).all(|i| at[i].abs_diff(i64::from(chest[i])) <= RANGE as u64) {
+            if (0..3).all(|i| at[i].abs_diff(chest[i]) <= RANGE as u64) {
                 result.push(VacuumCandidate {
                     chest,
                     drop_id,

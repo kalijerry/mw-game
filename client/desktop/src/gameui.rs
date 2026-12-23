@@ -99,11 +99,10 @@ impl GameUi {
     /// 当前界面带搜索框或输入框：字母键作文字输入，窗口层要打开输入法。
     pub fn typing(&self) -> bool {
         match &self.ui.screen {
-            Screen::Recipes(_) | Screen::Label(_) | Screen::Vault(_) => true,
-            // 宿主画的窗口里是文本框。
-            Screen::External => true,
-            // 编码终端的搜索框和下单窗口的数量框。
-            Screen::Pattern(_) | Screen::Order(_) => true,
+            Screen::Recipes(_) | Screen::Label(_) | Screen::External => true,
+            Screen::Vault(v) => v.is_search_focused() || self.ui.dock_typing(),
+            Screen::Pattern(p) => p.is_search_focused() || self.ui.dock_typing(),
+            Screen::Order(o) => o.typing(),
             Screen::Creative(c) => c.typing() || self.ui.dock_typing(),
             Screen::Route(r) => r.typing(),
             Screen::Menu(_) => self.ui.keys_typing(),
@@ -207,18 +206,10 @@ impl GameUi {
         let (events, time) = ctx.input(|i| (i.events.clone(), i.time));
         self.ui.set_creative(self.host.mode() == Mode::Creative);
         let typing = self.typing();
-        let binds = &self.ui.settings.keys;
-        let recipe_key = if self.ui.recipes_enabled() {
-            binds.key(mw_ui::Action::Recipes)
-        } else {
-            ""
-        };
-        self.translator.keys = mw_uipaint::KeyMap::from_names(
-            binds.key(mw_ui::Action::Inventory),
-            recipe_key,
-            binds.key(mw_ui::Action::SwapHands),
-        );
+        self.translator.keys =
+            mw_uipaint::KeyMap::from_binds(&self.ui.settings.keys, self.ui.recipes_enabled());
         let hud_only = !self.ui.wants_pointer();
+        self.translator.window_open = !hud_only;
         let extra = std::mem::take(&mut self.extra_events);
         for ev in self
             .bridge
@@ -234,6 +225,11 @@ impl GameUi {
                     .event(&ev, &data, self.host.inv_mut(), Some(&mut **m)),
                 None => self.ui.event(&ev, &data, self.host.inv_mut(), None),
             };
+            if got.contains(&UiAction::BookmarksChanged) {
+                if let Err(e) = crate::storage::save_bookmarks(self.ui.bookmarks()) {
+                    eprintln!("{e}");
+                }
+            }
             self.actions.extend(got);
         }
         if self.icons.is_none() {
@@ -289,4 +285,6 @@ mod cmds;
 mod mode;
 #[cfg(test)]
 mod tests;
+#[cfg(test)]
+mod tests_window;
 mod tick;

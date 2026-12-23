@@ -42,13 +42,13 @@ struct Parts {
     mask: Option<RenderPipeline>,
 }
 
-/// 雨云从哪个高度到哪个高度，格，和各档云的着色器一致。标准档不画云层，没有云上云下。
+/// 雨云从哪个高度到哪个高度，格，和各档云的着色器一致。最低档不画云层，没有云上云下。
 fn rain_cloud(tier: Tier) -> Option<[f32; 2]> {
     match tier {
         Tier::Baseline => None,
         Tier::Low => Some([192., 197.]),
-        // 高档以上的云顶高低不平，铺满天的那层幕到这里为止。
-        Tier::High | Tier::Top => Some([250., 352.]),
+        // 标准档以上的云顶高低不平，铺满天的那层幕到这里为止。
+        Tier::Medium | Tier::High | Tier::Top => Some([250., 352.]),
     }
 }
 

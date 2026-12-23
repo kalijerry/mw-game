@@ -100,6 +100,7 @@ fn shot(r: &mut Renderer, effects: Effects, time: f32, forward: Vec3) -> Vec<u8>
 fn each_effect_can_be_switched_off_on_its_own() {
     for pack in [
         ShaderPack::builtin_low(),
+        ShaderPack::builtin_medium(),
         ShaderPack::builtin_high(),
         ShaderPack::builtin_top(),
     ] {
@@ -127,9 +128,7 @@ fn check_switches(r: &mut Renderer, tier: Tier) {
         let without = shot(r, Effects::ALL.without(effect), time, look);
         let changes = match effect {
             // 最高档的光柱连着雾一起算，见 `voxel/air.rs`。
-            Effects::SHAFTS | Effects::BLOOM | Effects::EXPOSURE => {
-                matches!(tier, Tier::High | Tier::Top)
-            }
+            Effects::SHAFTS | Effects::BLOOM | Effects::EXPOSURE => tier.layered(),
             _ => true,
         };
         assert_eq!(with != without, changes, "{tier:?} 关掉{name}");

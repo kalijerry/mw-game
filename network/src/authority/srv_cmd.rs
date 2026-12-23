@@ -15,6 +15,7 @@ use mw_coord::{coord, Coord};
 use mw_session::PlayerId;
 use mw_world::ChunkPos;
 
+pub(super) mod hold;
 pub(super) mod summon;
 
 pub(crate) const SERVER_CMD_REQUEST: &[u8; 4] = b"MWX1";
@@ -116,6 +117,8 @@ pub enum ServerCommand {
     Forceload(super::srv_cmd_forceload::ForceloadCmd),
     /// 生成一只生物。
     Summon(summon::SummonCmd),
+    /// 停住、继续或单步推进整个世界。
+    Tick(hold::TickOp),
 }
 
 impl ServerCommand {
@@ -166,6 +169,7 @@ impl ServerCommand {
                 args: parts[1..].iter().map(|s| (*s).to_owned()).collect(),
             }),
             "forceload" => super::srv_cmd_forceload::parse_forceload(&parts[1..]),
+            "tick" => hold::parse(&parts[1..]),
             "summon" => summon::parse(&parts[1..]),
             other => bail!("unknown server command: {other}"),
         }
@@ -178,7 +182,7 @@ impl ServerCommand {
             Self::Give { .. } | Self::Kill => CommandPerm::Give,
             Self::Tp { .. } | Self::TpWaypoint(_) => CommandPerm::Tp,
             Self::Cheat(c) if c.privileged() => CommandPerm::Creative,
-            Self::Cheat(_) => CommandPerm::Player,
+            Self::Cheat(_) | Self::Tick(_) => CommandPerm::Player,
             Self::Summon(_) => CommandPerm::Creative,
             Self::Waypoint(_) | Self::Dock(_) => CommandPerm::Waypoint,
             Self::Claim(_) => CommandPerm::Claim,

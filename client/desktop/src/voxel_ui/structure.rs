@@ -156,6 +156,9 @@ impl VoxelUi {
             (false, Some(depot)) => game.megabuild_haul(pos, depot),
             (false, None) => game.megabuild_start(pos),
         };
+        if hall && count == 0 {
+            return Some(tr("desk.vui.structure.hall_done"));
+        }
         let count = count.to_string();
         Some(tr_args("desk.vui.structure.building", &[("n", &count)]))
     }

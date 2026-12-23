@@ -11,11 +11,7 @@ pub const MAX_SET_BLOCKS: usize = 512;
 
 pub(super) fn as_cell(v: &Value) -> Option<[Coord; 3]> {
     let a = v.as_array().filter(|a| a.len() == 3)?;
-    Some([
-        a[0].as_i64()?.try_into().ok()?,
-        a[1].as_i64()?.try_into().ok()?,
-        a[2].as_i64()?.try_into().ok()?,
-    ])
+    Some([a[0].as_i64()?, a[1].as_i64()?, a[2].as_i64()?])
 }
 
 /// 组装 `agent.state` 中扩展的玩家状态与准星生物字段。

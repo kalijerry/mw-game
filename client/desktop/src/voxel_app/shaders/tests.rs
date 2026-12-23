@@ -18,10 +18,10 @@ fn the_layered_tiers_fall_back_to_low_without_room() {
 
 #[test]
 fn a_failed_tier_steps_down_one_at_a_time() {
-    use ShaderTier::{High, Low, Standard, Top};
-    assert_eq!(steps(Top), [Top, High, Low, Standard]);
-    assert_eq!(steps(High), [High, Low, Standard]);
-    assert_eq!(steps(Low), [Low, Standard]);
+    use ShaderTier::{Basic, High, Low, Medium, Top};
+    assert_eq!(steps(Top), [Top, High, Medium, Low, Basic]);
+    assert_eq!(steps(High), [High, Medium, Low, Basic]);
+    assert_eq!(steps(Low), [Low, Basic]);
 }
 
 #[test]
@@ -76,13 +76,13 @@ fn failed_startup_saved_tier_writes_back_fallback() {
 
 #[test]
 fn failed_cli_forced_tier_keeps_saved_setting_untouched() {
-    let mut shaders = state(ShaderTier::Standard, true, Some(ShaderTier::High));
+    let mut shaders = state(ShaderTier::Basic, true, Some(ShaderTier::High));
     let mut settings = Settings {
-        shaders: ShaderTier::Standard,
+        shaders: ShaderTier::Basic,
         ..Default::default()
     };
     let (fallback, persist) = shaders.sync_tier(&mut settings, |_| unreachable!());
     assert_eq!((fallback, persist), (Some(ShaderTier::High), false));
-    assert_eq!(settings.shaders, ShaderTier::Standard);
-    assert_eq!(shaders.setting, ShaderTier::Standard);
+    assert_eq!(settings.shaders, ShaderTier::Basic);
+    assert_eq!(shaders.setting, ShaderTier::Basic);
 }

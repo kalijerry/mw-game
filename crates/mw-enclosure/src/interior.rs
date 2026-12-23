@@ -19,7 +19,7 @@ pub struct Run {
 impl Run {
     /// 段内格数。
     pub fn len(&self) -> u64 {
-        u64::from(self.hi.abs_diff(self.lo)) + 1
+        self.hi.abs_diff(self.lo) + 1
     }
 
     /// 游程至少含一格，恒为 `false`。

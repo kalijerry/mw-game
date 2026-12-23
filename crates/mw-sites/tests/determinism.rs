@@ -76,14 +76,7 @@ fn chunk_order_and_multithread_digests_match_bit_for_bit() {
     let mut reverse = forward.clone();
     reverse.reverse();
     let mut shuffled = forward.clone();
-    shuffled.sort_by_key(|p| {
-        hash2(
-            seed,
-            0xCAFE,
-            i64::from(p.x) * 97 + i64::from(p.y),
-            i64::from(p.z),
-        )
-    });
+    shuffled.sort_by_key(|p| hash2(seed, 0xCAFE, p.x * 97 + p.y, p.z));
 
     let (g1, _) = make_gen(seed);
     let d_fwd = run_batch(&g1, &forward);

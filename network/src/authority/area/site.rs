@@ -28,9 +28,7 @@ pub(super) fn admit(
         far.sum::<f64>() <= REACH * REACH
     };
     ensure!(near(a) && near(b), "选区离得太远");
-    let volume = (0..3).fold(1u64, |v, i| {
-        v.saturating_mul(u64::from(a[i].abs_diff(b[i])) + 1)
-    });
+    let volume = (0..3).fold(1u64, |v, i| v.saturating_mul(a[i].abs_diff(b[i]) + 1));
     ensure!(volume <= MAX_VOLUME, "一次最多圈 {MAX_VOLUME} 格");
     let (AreaJob::Fill(item) | AreaJob::Replace(item)) = job else {
         return Ok(());
