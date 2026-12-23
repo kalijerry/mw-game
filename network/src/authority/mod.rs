@@ -64,7 +64,11 @@ mod diet_io;
 mod dim_route;
 mod dim_switch;
 mod dispatch;
+mod drop_field;
 mod drop_replay;
+mod drop_space;
+#[cfg(test)]
+mod drop_space_tests;
 mod economy;
 mod exec;
 mod exec_act;
@@ -139,14 +143,15 @@ mod accounts;
 mod area;
 mod backup;
 mod bell;
+mod claims;
 mod policy;
 mod policy_log;
 mod pool;
 mod presence;
 mod publish;
 pub use mw_wire::{
-    Aboard, FrameStamp, HeldList, LiftDir, MotionMode, MotionState, MoveMeta, PlayerMove,
-    PlayerPose, Presence, VisiblePlayer,
+    Aboard, FrameStamp, HeldList, LiftDir, MotionMode, MotionState, MoveMeta, PathStep, PlayerMove,
+    PlayerPath, PlayerPose, Presence, VisiblePlayer, MAX_PATH_STEPS, MAX_STEP_AGE_MS,
 };
 pub(crate) use presence::PRESENCE_REQUEST;
 mod queue;

@@ -905,6 +905,15 @@ dependencies = [
 ]
 
 [[package]]
+name = "mw-claims"
+version = "0.2.0"
+dependencies = [
+ "mw-world",
+ "serde",
+ "serde_json",
+]
+
+[[package]]
 name = "mw-combat"
 version = "0.2.0"
 dependencies = [
@@ -1101,6 +1110,7 @@ dependencies = [
  "mw-runtime",
  "mw-save",
  "mw-script",
+ "mw-vehicle-plan",
  "mw-world",
  "mw-worldgen",
 ]
@@ -1291,6 +1301,15 @@ name = "mw-mod-camera"
 version = "0.2.0"
 dependencies = [
  "mw-runtime",
+]
+
+[[package]]
+name = "mw-mod-claims"
+version = "0.2.0"
+dependencies = [
+ "mw-claims",
+ "mw-runtime",
+ "mw-world",
 ]
 
 [[package]]
@@ -1628,6 +1647,7 @@ dependencies = [
  "mw-mod-actors",
  "mw-mod-blast",
  "mw-mod-blocks",
+ "mw-mod-claims",
  "mw-mod-combat",
  "mw-mod-containers",
  "mw-mod-diet",
@@ -1712,6 +1732,7 @@ dependencies = [
  "mw-magic",
  "mw-mod-blocks",
  "mw-mod-camera",
+ "mw-mod-claims",
  "mw-mod-combat",
  "mw-mod-culture",
  "mw-mod-economy",

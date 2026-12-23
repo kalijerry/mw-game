@@ -11,10 +11,12 @@ use crate::effect::FarSea;
 use crate::gpu_timer::GpuTimer;
 use crate::view::View;
 use glam::Vec3;
+use groups::here;
 pub(super) use liquids::Liquids;
 use mw_scene::voxel::submerged::Submerged;
 use pipelines::WaterPipelines;
 use planar::Planar;
+use rest::Rest;
 use waves::Waves;
 use wgpu::*;
 
@@ -28,6 +30,7 @@ mod liquids;
 mod looking;
 pub(super) mod pipelines;
 mod planar;
+mod rest;
 mod seas;
 mod shift;
 mod starts;
@@ -79,7 +82,7 @@ impl Behind {
 /// 水面留在渲染器里的状态。
 #[derive(Default)]
 pub(super) struct Wet {
-    /// 画面里有半透明方块时才建，换着色器包时放掉。
+    /// 视野里有水时才建，换着色器包时放掉。
     pub live: Option<Water>,
     pub liquids: Liquids,
     cells: cells::Cells,
@@ -95,6 +98,7 @@ pub(super) struct Wet {
 /// 水面通道的长期资源。
 pub(super) struct Water {
     waves: Waves,
+    rest: Rest,
     behind: Behind,
     planar: Planar,
     /// 前几帧水面有没有露出来，一直没有就不画倒影。
@@ -105,11 +109,6 @@ pub(super) struct Water {
     cells: cells::Cells,
     /// 画水时、水下的全屏通道各用一组；画水时不能读正在写的深度。
     groups: [BindGroup; 2],
-}
-
-/// 静止世界的原点缓冲和摆放。
-fn here(v: &VoxelRenderer) -> [&Buffer; 2] {
-    [v.origins.buffer(), &v.spaces.rest]
 }
 
 impl VoxelRenderer {
@@ -123,7 +122,10 @@ impl VoxelRenderer {
         eye: Vec3,
     ) {
         self.find_surface(eye);
-        if !self.any_translucent() {
+        if !self.any_water() {
+            if let Some(water) = &mut self.water.live {
+                water.rest.leave();
+            }
             return;
         }
         let seconds = self.globals_now.eye_time[3];
@@ -145,6 +147,7 @@ impl VoxelRenderer {
                 self.spaces.all.values_mut().for_each(|s| s.water = None);
                 Water {
                     waves,
+                    rest: Rest::new(),
                     behind,
                     planar,
                     probe,
@@ -155,15 +158,17 @@ impl VoxelRenderer {
                 }
             }
         };
-        water.waves.update(
-            &self.queue,
-            encoder,
-            seconds,
-            self.origin,
-            self.water.liquids.0,
-        );
+        let covered = water.probe.begin_frame(device);
+        // 探针只看得到区块里的水面，远海和镜头在水里时照常更新。
+        let idle = covered && self.water.sunk.is_none() && self.water.far.is_none();
+        water
+            .waves
+            .aim(&self.queue, self.origin, self.water.liquids.0);
+        if water.rest.due(idle) {
+            water.waves.update(&self.queue, encoder, seconds);
+        }
         // 关掉水面效果时着色器不用倒影，也就不画。
-        let hidden = water.probe.begin_frame(device) || !self.effects.has(Effects::WATER);
+        let hidden = covered || !self.effects.has(Effects::WATER);
         let planar = &mut water.planar;
         if planar.prepare(self, device, color, (view, eye), hidden) {
             let maps = (&water.waves, &water.behind, &water.planar);
@@ -186,16 +191,14 @@ impl VoxelRenderer {
         self.record_wet_spaces(pass);
     }
 
-    fn any_translucent(&self) -> bool {
-        self.water.sunk.is_some()
-            || self.water.far.is_some()
-            || !self.selection.translucent.cmds.is_empty()
-            || self.spaces.any_clear()
+    /// 视野里有没有水，被挡住的也算。只有冰和玻璃时不必为水面做准备。
+    fn any_water(&self) -> bool {
+        self.water.sunk.is_some() || self.water.far.is_some() || self.sheets().wet
     }
 
-    /// 这一帧画水要的东西；没有半透明方块时为 `None`。
+    /// 这一帧画水要的东西；视野里没有水时为 `None`。
     fn wet(&self) -> Option<(&Water, &WaterPipelines)> {
-        let any = self.any_translucent();
+        let any = self.any_water();
         let ready = self.water.live.as_ref().zip(self.active().water.as_ref());
         ready.filter(|_| any)
     }

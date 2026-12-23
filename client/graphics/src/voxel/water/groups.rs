@@ -3,6 +3,11 @@ use super::{Behind, Planar, Water, Waves};
 use crate::voxel::VoxelRenderer;
 use wgpu::*;
 
+/// 静止世界的原点缓冲和摆放。
+pub(super) fn here(v: &VoxelRenderer) -> [&Buffer; 2] {
+    [v.origins.buffer(), &v.spaces.rest]
+}
+
 impl Water {
     /// 贴图大小合适，绑定组引用的缓冲和深度也都没换。
     pub(super) fn fits(&self, v: &VoxelRenderer, color: &Texture, depth: &Texture) -> bool {
