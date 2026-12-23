@@ -35,7 +35,7 @@ pub enum UiAction {
     ApplyRoute(RouteChoice),
     /// 同频窗口向宿主提交设置或存取，等待权威快照后刷新。
     Frequency {
-        pos: [i32; 3],
+        pos: [mw_coord::Coord; 3],
         spec: String,
     },
     /// 砂床窗口里做了一件事，窗口保持打开。

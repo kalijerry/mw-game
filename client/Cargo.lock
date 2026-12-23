@@ -1867,6 +1867,7 @@ dependencies = [
 name = "mw-console"
 version = "0.2.0"
 dependencies = [
+ "mw-coord",
  "serde",
  "serde_json",
 ]
@@ -1888,6 +1889,7 @@ dependencies = [
  "mw-camera",
  "mw-console",
  "mw-console-auth",
+ "mw-coord",
  "mw-map",
  "mw-maptile",
  "serde_json",
@@ -2034,6 +2036,7 @@ dependencies = [
 name = "mw-diet"
 version = "0.2.0"
 dependencies = [
+ "mw-coord",
  "serde",
  "serde_json",
 ]
@@ -2422,6 +2425,7 @@ dependencies = [
 name = "mw-maptile"
 version = "0.2.0"
 dependencies = [
+ "mw-coord",
  "mw-map",
 ]
 
@@ -3083,6 +3087,7 @@ dependencies = [
  "mw-mod-husbandry",
  "mw-mod-logistics",
  "mw-mod-machine",
+ "mw-mod-magic",
  "mw-mod-player",
  "mw-mod-power",
  "mw-mod-structure",
@@ -3450,6 +3455,7 @@ dependencies = [
 name = "mw-ui"
 version = "0.2.0"
 dependencies = [
+ "mw-coord",
  "mw-core",
  "mw-filter",
  "mw-items",

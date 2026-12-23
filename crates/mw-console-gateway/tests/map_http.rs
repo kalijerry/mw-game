@@ -1,6 +1,7 @@
 use mw_console_gateway::{
     serve_with, FileSource, Gateway, MapProvider, MapService, ServeConfig, Services,
 };
+use mw_coord::Coord;
 use mw_map::Column;
 use mw_maptile::{FogMap, Tile};
 use std::io::{Read, Write};
@@ -12,9 +13,9 @@ impl MapProvider for World {
     fn dimensions(&self) -> Vec<String> {
         vec!["overworld".into()]
     }
-    fn column(&self, _: &str, x: i32, z: i32) -> Option<Column> {
+    fn column(&self, _: &str, x: Coord, z: Coord) -> Option<Column> {
         (0..64).contains(&x).then_some(Column {
-            height: *self.0.lock().unwrap() + z / 8,
+            height: *self.0.lock().unwrap() + mw_coord::delta(z, 0) / 8,
             color: [96, 148, 64],
             water: 0,
         })

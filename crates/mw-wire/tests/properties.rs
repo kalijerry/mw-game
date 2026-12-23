@@ -1,7 +1,7 @@
 mod common;
 use common::*;
 use mw_wire::*;
-use mw_world::{BlockId, Chunk, ChunkPos, LocalPos, CHUNK_VOLUME};
+use mw_world::{BlockId, Chunk, ChunkPos, Coord, LocalPos, CHUNK_VOLUME};
 
 fn next(s: &mut u64) -> u32 {
     *s ^= *s << 13;
@@ -16,7 +16,7 @@ fn all_widths_and_random_edits() {
     let map = ids();
     for kinds in [1, 2, 3, 4, 5, 16, 17, 255, 256, 257, 300] {
         let mut c = Chunk::default();
-        let pos = ChunkPos::new(i32::MIN, -7, i32::MAX);
+        let pos = ChunkPos::new(Coord::MIN, -7, Coord::MAX);
         for i in 0..CHUNK_VOLUME {
             let b = if i < kinds as usize || kinds == 2 {
                 i as u32 % kinds

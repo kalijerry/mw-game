@@ -25,6 +25,7 @@ mod pcb_hall;
 mod pcb_shop;
 mod refinery;
 mod steel;
+mod warehouse;
 mod works;
 
 use crate::plants::sealing_blocks;
@@ -41,7 +42,7 @@ pub type PrintCell = [i32; 3];
 const TURNS: [&str; 4] = ["", ":east", ":south", ":west"];
 
 /// 全部图纸。下标就是图纸编号，联机命令里传的是它。
-pub const HALL_PRINTS: [&HallPrint; 32] = [
+pub const HALL_PRINTS: [&HallPrint; 33] = [
     &chip::CHIP,
     &pack::PACK,
     &steel::STEEL,
@@ -72,6 +73,7 @@ pub const HALL_PRINTS: [&HallPrint; 32] = [
     &cement_shop::CEMENT_SHOP,
     &drawing::SOLAR_SHOP,
     &drawing::SOLAR_HALL,
+    &warehouse::WAREHOUSE,
     &drawing::AIR_SHOP,
     &drawing::AIR_HALL,
 ];
@@ -139,7 +141,9 @@ impl HallPlan {
 /// 这种终端能用的图纸与编号。`block` 是带 `base:` 的方块名。
 pub fn hall_prints_of(block: &str) -> impl Iterator<Item = (u8, &'static HallPrint)> + '_ {
     let all = (0u8..).zip(HALL_PRINTS);
-    all.filter(move |(_, p)| block.strip_prefix("base:") == Some(p.terminal_block))
+    // 能转向的终端带朝向后缀。
+    let own = block.strip_prefix("base:").map(|n| n.split(':').next());
+    all.filter(move |(_, p)| own == Some(Some(p.terminal_block)))
 }
 
 /// 玩家朝 `yaw`（弧度，0 朝北，顺时针）看时图纸该转几个直角，让厂房铺在面前。

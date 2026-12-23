@@ -18,6 +18,9 @@ struct Caster {
     @location(3) own: vec3<f32>, // 结构自己的坐标，结构转动时漏光的图案跟着树叶走
 }
 
+// 草片下端两个顶点的遮蔽级别，见 mw-world 的 cover.rs。
+const GRASS_FOOT = 2u;
+
 fn caster(i: In, inst: u32, seen: bool) -> Caster {
     var o: Caster;
     o.flags = i.a.w >> 2u;
@@ -29,12 +32,24 @@ fn caster(i: In, inst: u32, seen: bool) -> Caster {
     return o;
 }
 
+// 查影子时让出的那段深度，会让草根背后的一条地面漏进阳光，草丛像悬在空中。
+// 草根往太阳那边补回来，多补一半抵掉画阴影图时的坡度偏移；草尖不动，叶片上半截就不会挡住自己。
+fn rooted(at: Caster, foot: bool) -> Caster {
+    var o = at;
+    if foot { o.clip.z -= 2. * g.shadow.z * g.shadow.y * SHADOW_SLACK * 1.5; }
+    return o;
+}
+
 @vertex fn block_shadow_vs(i: In, @builtin(instance_index) inst: u32) -> Caster {
     let flags = i.a.w >> 2u;
-    return caster(i, inst, (flags & CARD) != CARD && !is_flame(flags));
+    let o = caster(i, inst, (flags & CARD) != CARD && !is_flame(flags));
+    // 十字花草按 +Z 面记，纵向坐标往下长。同一面的树叶也会补，看不出来。
+    return rooted(o, (flags & SWAY) != 0u && i.a.x == 4u && o.uv.y >= 1.);
 }
 @vertex fn plant_shadow_vs(i: In, @builtin(instance_index) inst: u32) -> Caster {
-    return caster(i, inst, ((i.a.w >> 2u) & CARD) == CARD);
+    let o = caster(i, inst, ((i.a.w >> 2u) & CARD) == CARD);
+    // 横向坐标满 1 的是草片，见 below_tip；叶簇和花瓣不长在地上。
+    return rooted(o, o.uv.x >= 1. && (i.a.w & 3u) == GRASS_FOOT);
 }
 
 @fragment fn leafy_shadow_fs(i: Caster) {
