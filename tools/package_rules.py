@@ -9,14 +9,15 @@ from wiring_rules import WIRING
 # 应用与客户端：目录、运行时直接依赖。
 APPS = {
     "mw-agent": ("client/agent", {
-        "glam", "mw-chat", "mw-items", "mw-net-glue", "mw-play", "mw-player", "mw-playtest", "mw-scene", "mw-stream",
+        "glam", "mw-chat", "mw-items", "mw-local-host", "mw-net-glue", "mw-play", "mw-player", "mw-playtest",
+        "mw-scene", "mw-stream",
         "mw-telemetry", "mw-trials", "mw-world", "mw-worldgen", "serde_json",
     }),
     "mw-android": ("client/android", {"jni", "mw-desktop", "tar", "winit"}),
     "mw-audio": ("client/audio", set()),
     "mw-audio-out": ("client/audio-out", {"mw-audio", "rodio"}),
     "mw-autoplay": ("client/autoplay", {
-        "glam", "mw-items", "mw-net-glue", "mw-play", "mw-player", "mw-stream", "mw-world",
+        "glam", "mw-items", "mw-local-host", "mw-net-glue", "mw-play", "mw-player", "mw-stream", "mw-world",
     }),
     "mw-blastfx": ("client/blastfx", {"bytemuck", "glam", "mw-graphics", "wgpu"}),
     "mw-chat": ("client/chat", {"mw-cheats", "mw-core"}),

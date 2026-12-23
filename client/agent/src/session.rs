@@ -5,11 +5,11 @@ use crate::host::Host;
 use crate::profile::tool_policy;
 use crate::replay::ReplayRecorder;
 use crate::window::OpenWindow;
-use mw_items::{ItemRegistry, ItemStack, PlayerInv, RecipeRegistry};
-use mw_play::{FrameOutput, Mode, PackConfig, Survival, VoxelGame, WorldProfile};
+use mw_items::{ItemRegistry, PlayerInv, RecipeRegistry};
+use mw_local_host::NewWorldSpec;
+use mw_play::{FrameOutput, Mode, Survival, VoxelGame};
 use mw_player::FrameInput;
 use mw_playtest::{AgentProfile, ToolPolicy};
-use mw_scene::voxel::models::Models;
 use mw_stream::StreamConfig;
 use mw_world::{BlockPos, Coord};
 use std::path::PathBuf;
@@ -35,8 +35,6 @@ pub struct OpenOptions {
     pub dir: Option<PathBuf>,
     /// 新建普通世界时使用超平坦预设。
     pub flat: bool,
-    /// 直接跑旧单机，不经本地宿主。
-    pub classic: bool,
     /// 试玩运行模式；默认 [`AgentProfile::Dev`] 兼容既有入口，显式传 `Authentic` 时关作弊。
     pub profile: AgentProfile,
     /// 可选确定性 JSONL 回放输出路径。
@@ -55,7 +53,7 @@ impl Drop for TempDir {
 
 /// 一局无头代理测试会话。
 pub struct Session {
-    /// 底层单机游戏局。
+    /// 画面这边的游戏局。
     pub game: VoxelGame,
     /// 物品表（与游戏局共享）。
     pub items: Arc<ItemRegistry>,
@@ -75,13 +73,13 @@ pub struct Session {
     pub quit: bool,
     /// 当前存档目录。
     pub save_dir: PathBuf,
-    /// 接着的本地宿主；旧单机为空。
-    pub(crate) host: Option<Host>,
+    /// 接着的本地宿主。
+    pub(crate) host: Host,
     /// 当前运行模式对应的默认拒绝工具策略。
     pub(crate) policy: ToolPolicy,
     /// 可选确定性旁路回放录制器。
     pub(crate) replay: Option<ReplayRecorder>,
-    /// 置于 `game` 之后，确保 `VoxelGame::drop` 先完成存档再清理临时目录。
+    /// 置于 `game` 之后，确保游戏局和服务先放开存档再清理临时目录。
     _temp_dir: TempDir,
 }
 
@@ -106,30 +104,14 @@ impl Session {
             mw_trials::build(id, &save_dir)?;
             trial_meta = Some(t);
         }
-        let preset = if opts.flat && opts.trial.is_none() && !save_dir.join("world.txt").exists() {
-            mw_worldgen::FLAT_PRESET
-        } else {
-            mw_worldgen::versioning::DEFAULT_PRESET
-        };
-        let mut game = VoxelGame::open_with_preset(
-            &Models::default(),
-            Some(save_dir.clone()),
-            seed,
-            cfg.clone(),
-            WorldProfile::stable(),
-            PackConfig::default(),
-            preset,
-        )?;
-        let host = if opts.classic {
-            None
-        } else {
-            // 新世界和试玩场景都按旧单机的次序建好，再交给服务端开。
-            game.save()?;
-            drop(game);
-            let (host, remote) = Host::open(&save_dir, cfg, opts.profile)?;
-            game = remote;
-            Some(host)
-        };
+        if !save_dir.join("world.txt").exists() {
+            let mut spec = NewWorldSpec::new(seed);
+            if opts.flat {
+                spec.preset = mw_worldgen::FLAT_PRESET.to_owned();
+            }
+            mw_local_host::create(&save_dir, &spec)?;
+        }
+        let (host, game) = Host::open(&save_dir, cfg, opts.profile)?;
         let policy = tool_policy(opts.profile);
         let replay = ReplayRecorder::open_opt(opts.replay_out.as_deref())?;
         let (items, recipes) = game.shared_catalog();
@@ -140,13 +122,6 @@ impl Session {
         } else {
             Mode::Survival
         };
-        if let Some(t) = trial_meta.filter(|_| host.is_none()) {
-            for &(key, count) in t.items {
-                if let Some(id) = items.id(key) {
-                    inv.give(&items, ItemStack::new(id, count));
-                }
-            }
-        }
         let mut session = Self {
             game,
             items,
@@ -179,19 +154,17 @@ impl Session {
 
     /// 推进一帧，时间增量为 `dt`（传 `0.0` 时不推进游戏时间，仅处理区块流与待办动作）。
     pub fn raw_frame(&mut self, input: &FrameInput, dt: f32) -> FrameOutput {
-        if let Some(host) = &mut self.host {
-            host.net.receive(&mut self.game, &self.items, &mut self.inv);
-        }
+        self.host
+            .net
+            .receive(&mut self.game, &self.items, &mut self.inv);
         let mut s = Survival {
             inv: &mut self.inv,
             items: &self.items,
             mode: self.mode,
         };
         let out = self.game.frame_with(input, dt, &mut s);
-        if let Some(host) = &mut self.host {
-            if let Err(e) = host.after(&mut self.game, &out, dt) {
-                self.note(e);
-            }
+        if let Err(e) = self.host.after(&mut self.game, &out, dt) {
+            self.note(e);
         }
         out
     }
@@ -252,13 +225,13 @@ impl Session {
             let missing = (-1..=1).any(|x| {
                 (-1..=1).any(|z| self.game.block(c.offset([x * 16, 0, z * 16])).is_none())
             }) || self.game.block(c.offset([0, -1, 0])).is_none();
-            // 接着服务时还要等服务端放人进场。
-            if !missing && (self.host.is_none() || self.game.remote_ready()) {
+            // 还要等服务端放人进场。
+            if !missing && self.game.remote_ready() {
                 return;
             }
             let out = self.raw_frame(&FrameInput::default(), 0.0);
             self.last_out = Some(out);
-            if let Some(Err(e)) = self.host.as_ref().map(|h| h.net.tick()) {
+            if let Err(e) = self.host.net.tick() {
                 self.note(e);
             }
             std::thread::sleep(Duration::from_millis(2));
@@ -269,10 +242,7 @@ impl Session {
 
     /// 保存当前世界到存档目录。
     pub fn save(&mut self) -> Result<(), String> {
-        match &self.host {
-            Some(host) => host.net.save(&self.save_dir)?,
-            None => self.game.save()?,
-        }
+        self.host.net.save(&self.save_dir)?;
         let t_ms = self.clock_ms();
         self.events.push(t_ms, "save", "已存档");
         Ok(())

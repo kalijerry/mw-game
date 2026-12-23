@@ -17,7 +17,6 @@ fn open_profile(profile: AgentProfile, replay_out: Option<PathBuf>) -> Session {
         creative: false,
         dir: None,
         flat: true,
-        classic: false,
         profile,
         replay_out,
     })
@@ -28,11 +27,11 @@ fn open_profile(profile: AgentProfile, replay_out: Option<PathBuf>) -> Session {
 fn authentic_disables_host_cheats_and_dev_enables_them() {
     let auth = open_profile(AgentProfile::Authentic, None);
     assert_eq!(auth.profile(), AgentProfile::Authentic);
-    assert_eq!(auth.host_cheats(), Some(false));
+    assert!(!auth.host_cheats());
 
     let dev = open_profile(AgentProfile::Dev, None);
     assert_eq!(dev.profile(), AgentProfile::Dev);
-    assert_eq!(dev.host_cheats(), Some(true));
+    assert!(dev.host_cheats());
 
     assert_eq!(OpenOptions::default().profile, AgentProfile::Dev);
     let creative_err = Session::open(&OpenOptions {
