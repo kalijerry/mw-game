@@ -1,7 +1,7 @@
 //! 丢出：手持格或光标上的堆搬到地面，背包与地面合计不变。
-use super::{world, World};
-use mw_net_glue::{window_cmd, Stepper, Window};
-use mw_play::{Action, FROM_CURSOR};
+use super::{throw, world, World};
+use mw_net_glue::{Stepper, Window};
+use mw_play::FROM_CURSOR;
 use mw_ui::slot_ops::{SlotOp, KIND_CLICK};
 use mw_ui::slots::Region;
 
@@ -13,15 +13,6 @@ fn holding(count: u32) -> (World, u8) {
     w.bench.hold(DIRT, count).unwrap();
     let slot = w.bench.inv.selected as u8;
     (w, slot)
-}
-
-/// 发一次丢出，返回服务端认不认。
-fn throw(b: &mut Stepper, from: u8, count: u32) -> Result<(), String> {
-    let aim = b.game.throw_aim();
-    let cmd = window_cmd(Action::Throw { from, count, aim }, aim).unwrap();
-    let key = b.net.command(cmd).unwrap();
-    b.settle().unwrap();
-    b.net.outcomes.remove(&key).expect("有结论")
 }
 
 fn on_the_ground(b: &Stepper) -> u32 {

@@ -1,16 +1,47 @@
 //! 在进程内服务上跑的玩法测试，逐拍推进（#3351）。旧单机的测试按主题搬到这里，
 //! 一个主题一个模块。台架见 `mw_net_glue::Stepper`。
 mod buckets;
+mod build_area;
+mod build_flat;
+mod build_sculpt;
+mod build_village;
 mod determinism;
 mod doors;
+mod life_campfire;
+mod life_death;
+mod life_environment;
+mod life_farm;
+mod life_fluids;
+mod life_leaves;
+mod life_sleep;
+mod loose;
+mod mining_actions;
+mod mining_blocks;
+mod mining_ground;
+mod mining_items;
+mod mining_look;
+mod mining_pick;
+mod mining_pick_rules;
+mod mining_spawn;
+mod mining_utility;
+mod misc_blast;
+mod misc_blast_big;
+mod misc_blast_kit;
+mod misc_cutaway;
+mod misc_flat;
+mod misc_look;
+mod misc_models;
+mod misc_submerged;
+mod misc_vacuum;
+mod misc_window_kit;
 mod offhand;
 mod survival;
 mod throws;
 mod tools;
 mod torches;
 
-use mw_net_glue::Stepper;
-use mw_play::Mode;
+use mw_net_glue::{window_cmd, Stepper};
+use mw_play::{Action, Mode};
 use mw_player::FrameInput;
 use mw_stream::StreamConfig;
 use mw_world::{BlockPos, Coord};
@@ -59,6 +90,30 @@ fn right_click(b: &mut Stepper, near: BlockPos) {
     b.click().unwrap();
     b.beats(2).unwrap();
     b.sync(near).unwrap();
+}
+
+/// 发一次丢出，返回服务端认不认。
+fn throw(b: &mut Stepper, from: u8, count: u32) -> Result<(), String> {
+    let aim = b.game.throw_aim();
+    let cmd = window_cmd(Action::Throw { from, count, aim }, aim).unwrap();
+    let key = b.net.command(cmd).unwrap();
+    b.settle().unwrap();
+    b.net.outcomes.remove(&key).expect("有结论")
+}
+
+/// 在脚边放一格双份木半砖：先放单层，再往上合一块（`/setblock` 不认状态变体名）。
+fn double_slab(b: &mut Stepper, rel: [i32; 3]) {
+    b.set(rel, "base:plank_slab").unwrap();
+    b.hold("plank_slab", 1).unwrap();
+    let [x, y, z] = rel.map(|v| v as f32);
+    b.aim([x + 0.5, y + 0.5, z + 0.5]);
+    b.click().unwrap();
+    let at = b.at(rel[0], rel[1], rel[2]);
+    let full = b.block_id("base:plank_slab:double");
+    b.until("合成双份", |b| {
+        b.game.block(at) == Some(full) && b.count("plank_slab") == 0
+    })
+    .unwrap();
 }
 
 /// 低头看正脚下。
