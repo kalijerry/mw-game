@@ -1,48 +1,25 @@
-//! 全部玩法包方块的完整定义。
+//! 全部方块的完整定义，登记顺序和内容与客户端同一套。
 //!
-//! 存档只记名称，`reference` 只含底座方块，机器这类只有名称的方块在那里查不到。载具要知道它们多重、
-//! 能不能右键打开、朝哪边，在这里按名称查。
+//! 存档只记名称，实心、可点选、朝向族这些属性在这里按名称查。
 
 use anyhow::{anyhow, Result};
-use mw_packs::BlockStage;
-use mw_runtime::PackPlan;
 use mw_world::state::StateInfo;
 use mw_world::{BlockId, BlockRegistry, Registry};
 use std::sync::LazyLock;
 
-static PACKS: LazyLock<Result<Registry, String>> = LazyLock::new(|| {
-    let packs = mw_packs::builtin();
-    let ordered = packs.manifests();
-    let plan = PackPlan { ordered };
-    let mut out = Registry::new();
-    for stage in [
-        BlockStage::Foundation,
-        BlockStage::Structures,
-        BlockStage::Packs,
-        BlockStage::Tail,
-    ] {
-        packs.register_blocks_at(&plan, stage, &mut out)?;
-    }
-    Ok(out)
-});
+static PACKS: LazyLock<Result<Registry, String>> =
+    LazyLock::new(crate::authority::new_world::full_registry);
 
 /// 开服时在旁边先建好：现建要不少时间，等到有人第一次出发才建，会把整个服务器卡住一下。
 pub(in crate::authority) fn warm_packs() {
     std::thread::spawn(|| LazyLock::force(&PACKS).is_ok());
 }
 
-/// 名称到玩法包方块完整定义的登记表，第一次用到时建。编号与存档无关。
+/// 名称到方块完整定义的登记表，第一次用到时建。编号与存档无关。
 pub(in crate::authority) fn packs() -> Result<&'static Registry> {
     PACKS
         .as_ref()
         .map_err(|e| anyhow!("pack block registry: {e}"))
-}
-
-/// 放置 `name` 时认朝向用哪张表：参考表里没有的（传送带、机械臂等）看玩法包表。
-pub(super) fn facing_table(name: &str) -> Option<&'static Registry> {
-    let base = super::reference().ok()?;
-    base.lookup(name)
-        .map_or_else(|| packs().ok(), |_| Some(base))
 }
 
 /// 存档的方块表只记名字，朝向族按玩法包表补回来；否则工厂线认不出传送带、机械臂、
