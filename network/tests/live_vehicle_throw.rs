@@ -43,7 +43,33 @@ async fn trip(far: i64) -> Result<()> {
     let car = me.look(None).await?.vehicles[0].clone();
     me.drive(&car, 0.0, 2).await?;
 
-    // 低头往脚边丢三个。
+    toss(&mut me).await?;
+    assert_eq!(held(&me, "cobble").await?, 17);
+    me.drive(&car, 0.0, 30).await?;
+    let on = loose(&mut me, &blocks).await?;
+    let [pile] = &on[..] else {
+        anyhow::bail!("该有一堆：{on:?}");
+    };
+    assert_eq!(pile.space_id, Some(car.key), "{pile:?}");
+    assert_eq!(gather(&mut me, &blocks).await?, 1);
+    assert_eq!(held(&me, "cobble").await?, 20);
+
+    // 再丢一次就崩溃，重开后那堆还在车上。
+    toss(&mut me).await?;
+    me.up.auth.save_at_boundary(&dir)?;
+    crash(me.up).await;
+    let mut me = Me::join(&dir, &id, 100).await.context("重开")?;
+    me.ticks(2)?;
+    me.drive(&car, 0.0, 40).await?;
+    let on = loose(&mut me, &blocks).await?;
+    let spaces: Vec<_> = on.iter().map(|d| d.space_id).collect();
+    assert_eq!(spaces, [Some(car.key)], "{on:?}");
+    me.up.handle.abort();
+    Ok(())
+}
+
+/// 低头往脚边丢三个。
+async fn toss(me: &mut Me) -> Result<()> {
     me.op += 1;
     let throw = AuthorityCommand::Throw {
         from: 0,
@@ -52,21 +78,5 @@ async fn trip(far: i64) -> Result<()> {
     };
     let op = OpId(me.op);
     me.up.client.submit_command(Mode::Tcp, op, &throw).await?;
-    assert_eq!(held(&me, "cobble").await?, 17);
-    me.drive(&car, 0.0, 30).await?;
-    let on = loose(&mut me, &blocks).await?;
-    let [pile] = &on[..] else {
-        anyhow::bail!("该有一堆：{on:?}");
-    };
-    assert_eq!(pile.space_id, Some(car.key), "{pile:?}");
-
-    me.up.auth.save_at_boundary(&dir)?;
-    crash(me.up).await;
-    let mut me = Me::join(&dir, &id, 100).await.context("重开")?;
-    me.ticks(2)?;
-    me.drive(&car, 0.0, 40).await?;
-    assert_eq!(gather(&mut me, &blocks).await?, 1);
-    assert_eq!(held(&me, "cobble").await?, 20);
-    me.up.handle.abort();
     Ok(())
 }

@@ -101,7 +101,9 @@ fn plan(
     let mut feet = st.player_feet(player);
     if let Action::Throw { aim, .. } = &mut action {
         // 掉落堆落在玩家眼前，按外层位置核对区块写权限。
+        let saved = || st.players.core(player).map(|c| c.pose.pos);
         let [x, y, z] = feet
+            .or_else(saved)
             .ok_or_else(|| anyhow!("player missing"))?
             .map(|v| (v.floor() as Coord).div_euclid(coord(CHUNK_SIZE)));
         st.grants
