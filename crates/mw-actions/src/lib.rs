@@ -28,7 +28,7 @@ pub mod vacuum;
 
 pub use base::brk::{BREAK_NO_DROP, BREAK_TO_GROUND};
 pub use base::inv::{inv_kind, GRID_CLEAR_KIND, LAST_POCKET_MOVE};
-pub use base::throw::{encode_aim, FROM_CURSOR, FROM_HELD};
+pub use base::throw::{encode_aim, throw_direction, FROM_CURSOR, FROM_HELD};
 pub use base::use_block::face_neighbor;
 pub use merge::{merge, merge_allowed, Lookup, Merged, Part};
 pub use mw_world::LOOK_NONE;

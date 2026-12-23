@@ -4,6 +4,7 @@
 
 mod forms;
 pub(super) mod helm;
+mod telemetry;
 mod wire;
 
 use mw_coord::Coord;
@@ -112,6 +113,7 @@ fn answer(st: &mut AuthorityState, ticket: &[u8; 32], ask: &VehicleAsk) -> Resul
                 .map_or([0.0; 3], |c| [c.throttle, c.steer, c.lift]),
             pose,
             blocks,
+            telemetry: yard.fleet.telemetry_view(key),
         });
     }
     frame.space_falls = collect_space_falls(st, &visible_hosts);

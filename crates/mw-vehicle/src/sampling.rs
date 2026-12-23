@@ -5,8 +5,8 @@ use crate::craft::CraftId;
 use crate::world::World;
 use mw_motion::Pose;
 use mw_physics::{
-    frame_sample_from_pose, AtmosphereProfile, FrameSample, GravityField, GravitySample,
-    MediumField, MediumSample, PhysicsError, UniformGravity, UniformMedium,
+    frame_sample_from_pose, AtmosphereProfile, DimensionId, FrameSample, GravityField,
+    GravitySample, MediumField, MediumSample, PhysicsError, UniformGravity, UniformMedium,
     DEFAULT_SEA_AIR_DENSITY, DEFAULT_SEA_TEMP_K,
 };
 use std::sync::Arc;
@@ -86,11 +86,28 @@ impl World {
         self.medium_field = None;
     }
 
+    /// 设置当前物理世界所属维度标识，用于多维度 [`MediumField`] 与 [`GravityField`] 查表。
+    pub fn set_dimension(&mut self, dim: DimensionId) {
+        if self.dimension != dim {
+            self.dimension = dim;
+            for c in self.crafts.values() {
+                self.bodies[c.body].wake_up(true);
+            }
+        }
+    }
+
+    /// 获取当前物理世界所属维度标识。
+    #[must_use]
+    pub fn dimension(&self) -> &DimensionId {
+        &self.dimension
+    }
+
     /// 查询指定世界位置与时刻的统一介质样本。
     #[must_use]
     pub fn medium_sample(&self, at: [f64; 3], time_ms: u64) -> MediumSample {
+        let dim = self.dimension.as_str();
         match &self.medium_field {
-            Some(field) => field.sample("mw-vehicle", at, time_ms),
+            Some(field) => field.sample(dim, at, time_ms),
             None => {
                 let rho_air = f64::from(self.tune.air.max(0.0));
                 let rho_water = f64::from(self.tune.water.max(0.0));
@@ -105,7 +122,7 @@ impl World {
                     ambient_pressure,
                     temperature_k,
                 }
-                .sample("mw-vehicle", at, time_ms)
+                .sample(dim, at, time_ms)
             }
         }
     }
@@ -118,11 +135,12 @@ impl World {
     /// 查询指定世界位置与时刻的统一重力样本。
     #[must_use]
     pub fn gravity_sample(&self, at: [f64; 3], time_ms: u64) -> GravitySample {
+        let dim = self.dimension.as_str();
         match self.gravity_field {
-            Some(field) => field.sample("mw-vehicle", at, time_ms),
+            Some(field) => field.sample(dim, at, time_ms),
             None => UniformGravity::with_accel([0.0, -f64::from(self.tune.gravity.max(0.0)), 0.0])
                 .unwrap_or_else(|_| UniformGravity::zero())
-                .sample("mw-vehicle", at, time_ms),
+                .sample(dim, at, time_ms),
         }
     }
 
@@ -133,6 +151,19 @@ impl World {
             gravity: mag,
             ..self.tune
         }
+    }
+
+    /// 获取各舱室当前进水体积（格³，按舱室拓扑序），供 `mw:hydro\0` 扩展存档块持久化。
+    #[must_use]
+    pub fn hold_flood_volumes(&self, id: CraftId) -> Vec<f32> {
+        let Some(c) = self.crafts.get(&id) else {
+            return Vec::new();
+        };
+        c.holds
+            .iter()
+            .filter(|h| !h.gas)
+            .map(|h| h.flood * h.volume())
+            .collect()
     }
 
     /// 清除指定载具的上一物理步采样锚点（传送、读档、冻结/解冻后调用）。

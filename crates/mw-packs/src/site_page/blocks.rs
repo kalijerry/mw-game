@@ -1,0 +1,59 @@
+//! 有站点页的方块判定。联机客户端据此决定右键时向服务端查询。
+
+/// 有站点页的方块名。联机客户端据此决定右键时向服务端查询。
+pub fn has_site_page(block: &str) -> bool {
+    match block {
+        #[cfg(feature = "culture")]
+        crate::LAB_TERMINAL_BLOCK => true,
+        #[cfg(feature = "research")]
+        crate::RESEARCH_BOARD_BLOCK => true,
+        #[cfg(feature = "farm")]
+        b if super::farm::is_block(b) => true,
+        #[cfg(feature = "blocks")]
+        b if super::expedition::is_block(b) => true,
+        #[cfg(feature = "blocks")]
+        b if super::puzzle::is_block(b) => true,
+        #[cfg(feature = "magic")]
+        mw_mod_magic::RESEARCH_BLOCK => true,
+        #[cfg(feature = "magic")]
+        mw_mod_magic::BREW_BLOCK | mw_mod_magic::DISTILL_BLOCK | mw_mod_magic::FURNACE_BLOCK => {
+            true
+        }
+        #[cfg(feature = "magic")]
+        b if mw_mod_magic::TABLE_BLOCKS.contains(&b) => true,
+        #[cfg(feature = "magic")]
+        mw_mod_magic::ALTAR_BLOCK | mw_mod_magic::CHARGER_BLOCK => true,
+        #[cfg(feature = "magic")]
+        mw_mod_magic::SEWING_BLOCK | mw_mod_magic::ENRICH_BLOCK | mw_mod_magic::DYE_BLOCK => true,
+        #[cfg(feature = "magic")]
+        b if super::generator::is_block(b)
+            || super::beam::is_block(b)
+            || super::lattice::is_block(b)
+            || super::planter::is_block(b) =>
+        {
+            true
+        }
+        #[cfg(feature = "machine")]
+        b if super::endgame::is_block(b) => true,
+        #[cfg(feature = "plant")]
+        b if super::plant::is_block(b) || super::dock::is_block(b) || super::bay::is_block(b) => {
+            true
+        }
+        #[cfg(feature = "plant")]
+        b if super::launch::is_block(b) => true,
+        #[cfg(feature = "powerplant")]
+        b if super::station::is_block(b) => true,
+        #[cfg(feature = "powerplant")]
+        b if super::part::is_block(b) => true,
+        #[cfg(feature = "magic")]
+        name if super::magic_net::is_block(name) => true,
+        #[cfg(feature = "husbandry")]
+        mw_mod_husbandry::WOOD_BLOCK | mw_mod_husbandry::INDUSTRIAL_BLOCK => true,
+        #[cfg(feature = "diet")]
+        mw_mod_diet::STOVE_BLOCK => true,
+        _ => {
+            let _ = block;
+            false
+        }
+    }
+}

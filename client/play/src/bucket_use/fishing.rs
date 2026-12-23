@@ -1,16 +1,18 @@
 //! 钓鱼：手持鱼竿对水面右键抛竿，过一会儿鱼咬钩，在窗口内再右键就钓上一条生鱼。
 //!
-//! 只用游戏时间；咬钩要等多久由种子、水面坐标与抛竿时刻决定。抛出的状态不存档，
-//! 收起鱼竿、走远或水没了就作废。
+//! 只用游戏时间；咬钩要等多久由种子、水面坐标与抛竿时刻决定。抛出的状态随维度存档，
+//! 收起鱼竿、走远或水没了就作废；重开存档时水面区块尚未流进来先保留。
 
 use crate::bucket_use::first_fluid;
 use crate::game::VoxelGame;
 use crate::output::FrameOutput;
 use crate::remote::RemoteCmd;
+use crate::saving::Saving;
 use crate::survival::Survival;
 use mw_items::ItemStack;
 use mw_player::FrameInput;
-use mw_sandbox::fishing::{Line, CATCH_ITEM, ROD_ITEM};
+use mw_sandbox::fishing::{decode_cast, encode_cast, Line, CATCH_ITEM, ROD_ITEM, SAVE_DOMAIN};
+use mw_save::StateStore;
 use mw_world::{BlockPos, BlockRegistry};
 use mw_worldgen::hash::hash3;
 
@@ -34,6 +36,34 @@ impl Cast {
             told: false,
         }
     }
+}
+
+/// 读取本维度保存的抛竿状态；读不出时记一行日志并忽略。
+pub(crate) fn open(saving: Option<&Saving>) -> Option<Cast> {
+    let read = saving.map(|s| s.with_store(|st| st.read_state(SAVE_DOMAIN)));
+    match read {
+        Some(Ok(Some(bytes))) => match decode_cast(&bytes) {
+            Ok((water, line, told)) => Some(Cast { water, line, told }),
+            Err(e) => {
+                eprintln!("存档里的抛竿状态读不出：{e}，已丢弃");
+                None
+            }
+        },
+        Some(Err(e)) => {
+            eprintln!("存档里的抛竿状态读不出：{e}，已丢弃");
+            None
+        }
+        _ => None,
+    }
+}
+
+/// 保存本维度抛竿状态；未抛竿时删除该域，避免旧线复活。
+pub(crate) fn save(cast: Option<Cast>, store: &mut dyn StateStore) -> Result<(), String> {
+    match cast {
+        Some(c) => store.write_state(SAVE_DOMAIN, &encode_cast(c.water, c.line, c.told)),
+        None => store.remove_state(SAVE_DOMAIN),
+    }
+    .map_err(|e| e.to_string())
 }
 
 fn is_water(game: &VoxelGame, pos: BlockPos) -> bool {
@@ -71,10 +101,23 @@ pub(crate) fn fishing(
     }
     let now = game.dim.simulation.now_ms();
     let feet = game.player().body.pos;
-    let cast = game.utility.cast.take().filter(|c| {
+    let cast = game.dim.cast.take().and_then(|c| {
         let at = glam::Vec3::new(c.water.x as f32, c.water.y as f32, c.water.z as f32);
-        holding && is_water(game, c.water) && feet.distance(at.as_dvec3()) <= f64::from(LINE_REACH)
+        let close = feet.distance(at.as_dvec3()) <= f64::from(LINE_REACH);
+        if !holding || !close {
+            return None;
+        }
+        if game.block(c.water).is_none() {
+            // 重开存档时水面区块可能尚未流进：保留状态等区块到位再校验。
+            return Some((c, false));
+        }
+        is_water(game, c.water).then_some((c, true))
     });
+    if let Some((c, false)) = cast {
+        game.dim.cast = Some(c);
+        return;
+    }
+    let cast = cast.map(|(c, _)| c);
     let busy = out.opened.is_some()
         || out.chest.is_some()
         || out.opened_vault.is_some()
@@ -89,7 +132,7 @@ pub(crate) fn fishing(
         let dir = game.player().look.direction().to_array();
         if let Some((water, true)) = first_fluid(game, eye, dir) {
             if is_water(game, water) {
-                game.utility.cast = Some(Cast::new(game.seed(), water, now));
+                game.dim.cast = Some(Cast::new(game.seed(), water, now));
                 say(out, "play.fishing.cast");
             }
         }
@@ -109,7 +152,7 @@ pub(crate) fn fishing(
         cast.told = true;
         say(out, "play.fishing.bite");
     }
-    game.utility.cast = Some(cast);
+    game.dim.cast = Some(cast);
 }
 
 fn reel_in(game: &mut VoxelGame, survival: &mut Survival<'_>, out: &mut FrameOutput) {

@@ -6,6 +6,7 @@ use crate::authority::exec::execute_command;
 use crate::authority::terrain::{TerrainSnapshot, TERRAIN_ID};
 use crate::dimension::DimScope;
 use anyhow::Result;
+use mw_mod_player::Mode;
 use mw_session::OpId;
 use mw_world::{BlockId, BlockPos, Coord, AIR};
 
@@ -16,7 +17,7 @@ fn block(site: &Site, local: [i32; 3]) -> BlockId {
     snap.unwrap().1.chunks[&p.chunk()].get(p.local())
 }
 
-fn run(site: &mut Site, op: u64, cmd: &AuthorityCommand) -> bool {
+pub(super) fn run(site: &mut Site, op: u64, cmd: &AuthorityCommand) -> bool {
     let scope = DimScope::main();
     let raw = cmd.encode().unwrap();
     let target = cmd.chunk_pos();
@@ -24,20 +25,20 @@ fn run(site: &mut Site, op: u64, cmd: &AuthorityCommand) -> bool {
     execute_command(&mut site.st, &mine, OpId(op), &scope, &raw, cmd, target).is_ok()
 }
 
-fn creative(site: &mut Site) {
+pub(super) fn enlist(site: &mut Site, mode: Mode) {
     let mut core = mw_mod_player::PlayerCore::new(mw_mod_player::Pose {
         pos: site.world([1.5, 1.0, 1.5]),
         yaw: 0.,
         pitch: 0.,
     });
-    core.mode = mw_mod_player::Mode::Creative;
+    core.mode = mode;
     site.st.players.state.insert(ME.0, core, 0);
 }
 
 /// 放一格石头、放一格够不着的、在另一处再放一格。返回每条命令成没成和三格现在的方块。
 fn place(at: Coord) -> Result<(Vec<bool>, Vec<BlockId>)> {
     let mut site = site(at, &[])?;
-    creative(&mut site);
+    enlist(&mut site, Mode::Creative);
     site.join(ME)?;
     site.st.players.give(ME, "stone", 8, 0)?;
     let cells = [[3, 1, 1], [9, 1, 1], [1, 1, 4]];
@@ -68,7 +69,7 @@ fn placing_blocks_matches_the_origin() -> Result<()> {
 /// 挖脚边的一格地面和一格够不着的。
 fn dig(at: Coord) -> Result<(Vec<bool>, Vec<BlockId>)> {
     let mut site = site(at, &[])?;
-    creative(&mut site);
+    enlist(&mut site, Mode::Creative);
     site.join(ME)?;
     let cells = [[3, 0, 1], [10, 0, 1]];
     let done = cells

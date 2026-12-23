@@ -15,7 +15,33 @@ type Row = (
 /// 手持工具配方。`exists` 判断物品键是否已登记，缺料的跳过。
 pub fn tool_recipes(exists: &impl Fn(&str) -> bool) -> Vec<Value> {
     // (产物, 三行摆法, 各字母对应的原料)
-    let rows: [Row; 5] = [
+    let rows: [Row; 8] = [
+        // 一级切割工具：铁刃、铜芯、木柄。铁器时代在工作台就能做。
+        (
+            "cut_tool_t1",
+            [" II", " CI", "S  "],
+            &[("I", "iron_ingot"), ("C", "copper_ingot"), ("S", "stick")],
+        ),
+        // 二级切割工具：在一级工具上换用钢板与铜材加强。
+        (
+            "cut_tool_t2",
+            [" P ", "PCP", " T "],
+            &[
+                ("P", "plate_steel"),
+                ("C", "copper_ingot"),
+                ("T", "cut_tool_t1"),
+            ],
+        ),
+        // 三级切割工具：在二级工具上加装铝板与电路板。
+        (
+            "cut_tool_t3",
+            ["PRP", " T ", "P P"],
+            &[
+                ("P", "plate_aluminum"),
+                ("R", "circuit"),
+                ("T", "cut_tool_t2"),
+            ],
+        ),
         // 线缆钳：两片铁钳口、一根铁轴、两根木柄。
         (
             "cable_cutter",
