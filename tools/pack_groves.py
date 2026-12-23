@@ -3,8 +3,9 @@
 Trees reuse the bark, sawn end and leaf patterns of `pack_terrain` with their own
 colors. Fruit trees carry their fruit in the foliage. Tiles are 16-native."""
 import pack_masonry as m
-from pack_palette import RAMPS, TILE, h, pick, ramp
-from pack_terrain import bark, cut_end, leaf_tile, stone
+from pack_fine_terrain import set_nuggets
+from pack_palette import RAMPS, TILE, h, mixed, pick, ramp
+from pack_patterns import pattern_kit
 
 # name: (leaf ramp, fruit colors, bark ramp)
 TREES = {
@@ -46,18 +47,33 @@ def shades(color):
     return [m.mix(base, m.DARK, 0.5), m.mix(base, m.DARK, 0.25), base + (255,), m.mix(base, m.LIGHT, 0.22), m.mix(base, m.LIGHT, 0.45)]
 
 
-def _fruited(leaves, colors, seed):
+def _berry(img, x, y, dark, light, k):
+    """A round fruit with a glint, two design pixels wide."""
+    for b in range(2 * k):
+        for a in range(2 * k):
+            dx, dy = (a + 0.5) / k - 1, (b + 0.5) / k - 1
+            if dx * dx + dy * dy < 1.05:
+                img.putpixel((x * k + a, y * k + b), light if dx + dy < -0.4 else mixed(dark, light, 0.35) if dx + dy < 0.4 else dark)
+
+
+def _fruited(leaves, colors, seed, k=1):
     if colors:
         dark, light = ramp(*colors)
         for i in range(5):
             x, y = int(h(i, 0, seed) * 14), int(h(i, 1, seed) * 14)
+            if k > 1:
+                _berry(leaves, x, y, dark, light, k)
+                continue
             for dx, dy, c in ((0, 0, light), (1, 0, dark), (0, 1, dark), (1, 1, dark)):
                 leaves.putpixel((x + dx, y + dy), c)
     return leaves
 
 
-def nuggets(base, colors, seed, count=6):
-    """Clusters of three to four pixels set into `base`, lit from the top left."""
+def nuggets(base, colors, seed, count=6, k=1):
+    """Clusters of three to four pixels set into `base`, lit from the top left; `k` pixels per design pixel."""
+    if k > 1:
+        spots = [(int((i % 3 + h(i, 0, seed) * 0.7) * 5.3) + 1.2, int((i // 3 + h(i, 1, seed) * 0.7) * 8) + 1.2, h(i, 2, seed)) for i in range(count)]
+        return set_nuggets(base, colors, spots)
     img = base.copy()
     for i in range(count):
         x, y = int((i % 3 + h(i, 0, seed) * 0.7) * 5.3), int((i // 3 + h(i, 1, seed) * 0.7) * 8)
@@ -89,17 +105,18 @@ def _stripes():
                                      x, y, 0, 0, 16, 16))
 
 
-def grove_tiles():
-    t = {}
+def grove_tiles(size=TILE):
+    """Above 16 px only the tiles that `kit` draws finer; the soils, hay and stripes are 16-native."""
+    t, kit, k = {}, pattern_kit(size), size // TILE
     for i, (name, (leaf, fruit, rind)) in enumerate(TREES.items()):
-        t["leaves_" + name] = _fruited(leaf_tile(leaf, 701 + i * 11), fruit, 705 + i * 11)
-        t[f"log_{name}_side"] = bark(rind, 801 + i * 11)
-        t[f"log_{name}_top"] = cut_end(rind, RAMPS["wood"], 805 + i * 11)
+        t["leaves_" + name] = _fruited(kit.leaf_tile(leaf, 701 + i * 11), fruit, 705 + i * 11, k)
+        t[f"log_{name}_side"] = kit.bark(rind, 801 + i * 11)
+        t[f"log_{name}_top"] = kit.cut_end(rind, RAMPS["wood"], 805 + i * 11)
     for i, (name, color) in enumerate(DYES.items()):
         t["dye_" + name] = _wool(shades(color), 901 + i * 3)
     for prefix, table in (("ore_", ORES), ("outcrop_", OUTCROPS)):
         for name, (colors, seed) in table.items():
-            t[prefix + name] = nuggets(stone(), colors, seed, 6 if prefix == "ore_" else 9)
+            t[prefix + name] = nuggets(kit.stone(), colors, seed, 6 if prefix == "ore_" else 9, k)
     t["soil_bog"] = m.tile(lambda x, y: pick(PEAT, m.grain(x, y, 751, 0.45, 0.6, 0.3)))
     t["soil_humus"] = m.tile(lambda x, y: pick(HUMUS, m.grain(x, y, 753, 0.5, 0.6, 0.35)))
     t["farmland_top"], t["farmland_rich_top"] = _farmland(RAMPS["soil"], 755), _farmland(HUMUS, 757)

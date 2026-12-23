@@ -7,13 +7,14 @@ case "${1:?workspace}" in
         # 桌面打包才需要额外的跨平台目标。显式指定版本避免目录覆盖再次安装。
         version=$(python3 -c 'import tomllib; print(tomllib.load(open("client/rust-toolchain.toml", "rb"))["toolchain"]["channel"])')
         ;;
+    # 与根目录 rust-toolchain.toml 一致。
     root|network) version=1.92.0 ;;
     *) echo "未知工作区 $1" >&2; exit 2 ;;
 esac
 shift
 args=()
 for component in "$@"; do args+=(--component "$component"); done
-rustup toolchain install "$version" --profile minimal --no-self-update "${args[@]}" >&2
+rustup toolchain install "$version" --profile minimal --no-self-update ${args[@]+"${args[@]}"} >&2
 echo "RUSTUP_TOOLCHAIN=$version"
 
 # 仅对快检使用工具链内的快速链接器，客户端、服务端和根工作区遵循同一规则。

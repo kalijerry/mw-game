@@ -1,9 +1,10 @@
 //! 体素局的画面：材质包到纹理数组、准星目标的线框和裂纹、屏幕上的提示。
 
 mod crack;
+mod fit;
 pub use crack::{clear_crack, set_crack};
 
-use glam::{DVec3, Vec3};
+use glam::DVec3;
 use mw_graphics::voxel::pack::{ShaderPack, Tier};
 use mw_graphics::Renderer;
 use mw_play::FrameOutput;
@@ -11,7 +12,7 @@ use mw_scene::scene::outline::{self, LocalBox};
 use mw_scene::scene::Cube;
 use mw_scene::voxel::rain::RainCover;
 use mw_scene::voxel::sky::{SkyState, Weather};
-use mw_world::Precipitation;
+use mw_world::{Coord, Precipitation};
 
 /// 每帧重算几行能不能淋到雨；一圈 32 行，八帧轮完。
 const RAIN_ROWS: i32 = 4;
@@ -23,7 +24,8 @@ pub fn enable(
     named: &[(u16, String)],
     tier: Tier,
 ) -> Result<Vec<String>, String> {
-    let (set, mut log) = crate::voxel_pack::tiles(blocks, named);
+    let (set, mut log) = fit::fitting_tiles(gpu, blocks, named);
+    crate::block_colors::publish(crate::block_colors::BlockColors::from_tiles(blocks, &set));
     let pack = ShaderPack::load(None, tier);
     log.push(format!("着色器：{}", gpu.enable_voxels(&set, &pack)?));
     if let Some((voxels, _)) = gpu.voxels() {
@@ -116,7 +118,7 @@ pub fn marks(out: &FrameOutput, game: &mw_play::VoxelGame) -> Vec<Cube> {
 }
 
 /// 画一格的线框。
-fn trace(cell: [i32; 3], groups: &[Vec<LocalBox>], cubes: &mut Vec<Cube>) {
+fn trace(cell: [Coord; 3], groups: &[Vec<LocalBox>], cubes: &mut Vec<Cube>) {
     for boxes in groups {
         outline::outline(cell, boxes, cubes);
     }
@@ -172,9 +174,9 @@ pub fn face_cubes(marks: &[mw_play::FaceMark]) -> Vec<Cube> {
 }
 
 /// 沿方框的十二条棱摆小点，标出框选和蓝图的范围。
-pub fn outline_cubes(min: [i32; 3], max: [i32; 3]) -> Vec<Cube> {
-    let lo = min.map(|v| v as f32);
-    let hi = max.map(|v| v as f32 + 1.);
+pub fn outline_cubes(min: [Coord; 3], max: [Coord; 3]) -> Vec<Cube> {
+    let lo = min.map(|v| v as f64);
+    let hi = max.map(|v| v as f64 + 1.);
     let mut out = Vec::new();
     for axis in 0..3 {
         let (u, v) = ((axis + 1) % 3, (axis + 2) % 3);
@@ -187,10 +189,10 @@ pub fn outline_cubes(min: [i32; 3], max: [i32; 3]) -> Vec<Cube> {
         ] {
             for i in 0..=steps {
                 let mut center = [0.; 3];
-                center[axis] = lo[axis] + i as f32 * 0.5;
+                center[axis] = lo[axis] + i as f64 * 0.5;
                 (center[u], center[v]) = (corner[0], corner[1]);
                 out.push(Cube {
-                    center: center.map(f64::from),
+                    center,
                     size: [0.07; 3],
                     color: 0x7fe0ff,
                     glow: 1.,
@@ -226,7 +228,7 @@ pub struct WeatherView {
 
 impl WeatherView {
     /// 每帧调用。第一帧直接用当前天气，之后按 `dt` 秒过渡。
-    pub fn update(&mut self, gpu: &mut Renderer, game: &mw_play::VoxelGame, eye: Vec3, dt: f32) {
+    pub fn update(&mut self, gpu: &mut Renderer, game: &mw_play::VoxelGame, eye: DVec3, dt: f32) {
         let env = game.environment_view();
         let mut goal = Weather::of(&env);
         // 镜头所在处下雪或什么都不下时，地面不打湿。
@@ -238,10 +240,10 @@ impl WeatherView {
         self.now = Some(now);
         if now.rain > 0. {
             // 天光照得进水里，雨落不进去。
-            let open = |cell: [i32; 3]| {
+            let open = |cell: [Coord; 3]| {
                 Some(game.light_at(cell.into())?.sky == 15 && game.liquid_top(cell).is_none())
             };
-            let sink = |[x, y, z]: [i32; 3]| {
+            let sink = |[x, y, z]: [Coord; 3]| {
                 let top = game.liquid_top([x, y - 1, z]);
                 top.map_or(0., |top| y as f32 - top + LIQUID_DROP)
             };
@@ -255,14 +257,14 @@ impl WeatherView {
             voxels.sky_override = Some(SkyState::with_weather(&env, now));
             voxels.set_cloud_clock(env.sim_ms as f64 / 1000., fresh);
             let rain = if self.dry { 0. } else { now.rain };
-            voxels.set_rain(rain, &self.cover, eye.y);
+            voxels.set_rain(rain, &self.cover, eye.y as f32);
         }
     }
 }
 
 /// 镜头所在处下什么。
-pub fn precipitation_near(game: &mw_play::VoxelGame, eye: Vec3) -> Precipitation {
-    let cell = eye.floor().as_ivec3();
+pub fn precipitation_near(game: &mw_play::VoxelGame, eye: DVec3) -> Precipitation {
+    let cell = mw_player::cell_at(eye);
     game.precipitation_at(cell.x, cell.z).at_height(cell.y)
 }
 

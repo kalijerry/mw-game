@@ -180,7 +180,7 @@ fn shade(i: Out, tex: vec4<f32>) -> vec3<f32> {
 }
 
 @fragment fn opaque(i: Out) -> @location(0) vec4<f32> {
-    let tex = tile_color(i.uv, i.tile);
+    let tex = tile_smooth(i.uv, i.tile);
     if is_flame(i.flags) {
         let f = flame_color(i.uv, i.tile, i.world);
         if f.a <= 0. { discard; }

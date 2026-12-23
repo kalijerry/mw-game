@@ -3,7 +3,7 @@
 use super::*;
 use mw_player::FrameInput;
 use mw_stream::StreamConfig;
-use mw_world::BlockRegistry;
+use mw_world::{BlockRegistry, Coord};
 
 #[test]
 fn a_snapshot_of_the_running_game_loads_into_a_rehearsal() {
@@ -20,9 +20,9 @@ fn a_snapshot_of_the_running_game_loads_into_a_rehearsal() {
     }
     let p = game.player().body.pos;
     let at = mw_world::BlockPos::new(
-        p.x.floor() as i32 + 2,
-        p.y.floor() as i32,
-        p.z.floor() as i32,
+        p.x.floor() as Coord + 2,
+        p.y.floor() as Coord,
+        p.z.floor() as Coord,
     );
     let former = game.registry().lookup("base:former_t1").unwrap();
     super::tests_orders::place(&mut game, at, former);

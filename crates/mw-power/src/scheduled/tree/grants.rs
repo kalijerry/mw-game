@@ -3,8 +3,10 @@
 //! 一组申请能不能同时供上，与先后无关，只看每片子树最多能往外送多少：自己的电源加上
 //! 各子树送来的，减去本地已批准的申请，再受上游电缆限制。需要送进来的量超过电缆就供不上。
 //! 新批准一份申请只需沿父链减去它，遇到本来就送不完的电缆即可停下，不必搜索电源。
+//! 主干很长的树改用 [`Headroom`]，不逐格走；两者答案相同。
 //! 大多数申请每次都能供上，可以先整批记下，从叶到根只汇总一遍。
 
+use super::chains::Headroom;
 use super::compact::{Branch, MAX_TOTAL};
 use super::{Terminal, Tree, NONE};
 use crate::solve::Ports;
@@ -48,9 +50,6 @@ impl Surplus<'_> {
 
     /// 汇总之后再批一份。
     fn grant(&mut self, node: usize, demand: Power) -> bool {
-        if demand > MAX_TOTAL {
-            return false;
-        }
         self.trail.clear();
         let (mut at, mut less) = (node, demand as i64);
         loop {
@@ -110,9 +109,14 @@ impl Tree {
             served: vec![0; branches.len()],
         };
         let mut held: Power = 0;
+        let mut headroom = None;
         for (i, load) in loads.iter().enumerate() {
-            if i == sure && !surplus.gather() {
-                return None;
+            if i == sure {
+                if !surplus.gather() {
+                    return None;
+                }
+                headroom = (self.chains.as_ref())
+                    .map(|chains| Headroom::new(chains, branches, &surplus.spare));
             }
             let status = topo.load_status(load);
             let wait = if status != TermStatus::Ok {
@@ -124,7 +128,13 @@ impl Tree {
                     Wait::PortLimit
                 } else if load.demand == 0 {
                     Wait::None
-                } else if i >= sure && !surplus.grant(node, load.demand) {
+                } else if i >= sure
+                    && !match &mut headroom {
+                        _ if load.demand > MAX_TOTAL => false,
+                        Some(headroom) => headroom.grant(node, load.demand as i64),
+                        None => surplus.grant(node, load.demand),
+                    }
+                {
                     out.short.push(i);
                     Wait::SourceShort
                 } else {

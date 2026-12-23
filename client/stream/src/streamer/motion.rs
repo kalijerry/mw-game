@@ -4,17 +4,47 @@
 
 use super::ChunkStreamer;
 use mw_world::{ChunkPos, CHUNK_SIZE};
+use std::time::Instant;
 
 /// 低于这个速度（方块每秒）照旧从脚下向外加载。
 const MIN_SPEED: f32 = 30.0;
 /// 往前看多少秒。
 const LOOK_AHEAD: f32 = 0.75;
+/// 一帧里水平挪动超过这么多区块算传送：走路和飞行远到不了。
+const JUMP: i32 = 4;
+/// 传送后把加载优先点往视线方向挪几个区块，看得见的那一侧先出来。
+const GAZE: f32 = 2.0;
 
 impl ChunkStreamer {
     /// 玩家当前速度，方块每秒。每帧在 [`Self::update`] 前设。
     pub fn set_motion(&mut self, velocity: [f32; 3]) {
         let limit = [self.cfg.radius_h / 2, self.cfg.radius_v / 2];
         self.lead = lead_chunks(velocity, limit[0], limit[1]);
+        if self.lead == [0; 3] && self.depth.rushing() {
+            let [x, z] = self.facing.map(|v| (v * GAZE).round() as i32);
+            self.lead = [x, 0, z];
+        }
+    }
+
+    /// 玩家一下子到了远处（传送、复活、回城）：主线程进入赶工；该载的都交出去了就收工。
+    pub(super) fn pace_jump(&mut self, from: ChunkPos, now: Instant) {
+        self.settle_rush();
+        let moved = |a: mw_coord::Coord, b: mw_coord::Coord| (a - b).abs() > mw_coord::coord(JUMP);
+        let jumped = moved(from.x, self.center.x) || moved(from.z, self.center.z);
+        if jumped && self.world.loaded().next().is_some() {
+            self.depth.rush(now);
+        }
+    }
+
+    fn settle_rush(&mut self) {
+        if self.depth.rushing()
+            && self.load_cursor >= self.load_offsets.len()
+            && self.generating.is_empty()
+            && self.arrived.is_empty()
+            && self.wanting_mesh.is_empty()
+        {
+            self.depth.calm();
+        }
     }
 
     /// 排队时当作中心的区块。

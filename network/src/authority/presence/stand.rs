@@ -4,10 +4,14 @@ use super::*;
 
 impl AuthorityState {
     /// 不经租约往返，直接让持 `[编号; 32]` 票据的玩家在线并站到 `feet`。
-    pub(in crate::authority) fn stand_for_test(&mut self, id: PlayerId, feet: [f32; 3]) {
+    pub(in crate::authority) fn stand_for_test<F: Into<f64>>(
+        &mut self,
+        id: PlayerId,
+        feet: [F; 3],
+    ) {
         let ms = self.started.elapsed().as_millis() as u64;
         let pose = PlayerPose {
-            feet,
+            feet: feet.map(Into::into),
             ..Default::default()
         };
         let entry = Entry {
@@ -27,5 +31,16 @@ impl AuthorityState {
             mode: mw_wire::MotionMode::Passive,
         };
         self.presence.0.insert(id, entry);
+    }
+
+    /// 测试用：把已在线玩家设为站在指定附着空间上。
+    pub(in crate::authority) fn board_for_test(
+        &mut self,
+        id: PlayerId,
+        aboard: crate::authority::Aboard,
+    ) {
+        if let Some(entry) = self.presence.0.get_mut(&id) {
+            entry.pose.aboard = Some(aboard);
+        }
     }
 }

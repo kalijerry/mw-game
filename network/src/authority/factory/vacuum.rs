@@ -44,6 +44,8 @@ impl AuthorityState {
 
     /// 推进掉落碰撞场与附着空间解析器，确保与权威地形和舱体姿态同拍。
     pub(in crate::authority) fn sync_drop_fields(&self) {
+        self.space_drops
+            .set_dim_gravity(self.cur_dim_gravity_accel());
         if let Some((rev, terrain)) = self.world.snapshot_of::<TerrainSnapshot>(TERRAIN_ID) {
             self.drop_field.sync(rev, terrain);
         }
@@ -100,7 +102,7 @@ impl AuthorityState {
         };
         let now = host.state.industry.now_ms();
         let site = &mut host.state.vacuum;
-        if site.next_due_ms().is_none_or(|ms| ms > now) {
+        if !site.has_burst() && site.next_due_ms().is_none_or(|ms| ms > now) {
             return Ok(());
         }
         let Some((_, snap)) = self.world.snapshot_of::<DropsSnapshot>(DROPS_ID) else {
@@ -108,18 +110,20 @@ impl AuthorityState {
             return Ok(());
         };
         let dim = self.cur_dim.as_str();
+        let outer = || {
+            let in_reach = snap.drops.iter().filter(|d| {
+                let loc = snap.location_of(d.id);
+                loc.space.is_none() && loc.dim == dim
+            });
+            in_reach.map(|d| (d.id, d.pos))
+        };
+        // 一次性吸取和吸物箱分开成批，各自提交。
+        let bursts = site.take_bursts(now, outer());
         // 普通世界吸物箱只候选本维度外层空间掉落，严禁跨维度或跨空间吸入物品。
-        let requests = site.candidates(
-            now,
-            snap.drops
-                .iter()
-                .filter(|d| {
-                    let loc = snap.location_of(d.id);
-                    loc.space.is_none() && loc.dim == dim
-                })
-                .map(|d| (d.id, d.pos)),
-        );
-        for group in requests.chunk_by(|a, b| a.chest == b.chest && a.now_ms == b.now_ms) {
+        let requests = site.candidates(now, outer());
+        let same =
+            |a: &VacuumCandidate, b: &VacuumCandidate| a.chest == b.chest && a.now_ms == b.now_ms;
+        for group in bursts.chunk_by(same).chain(requests.chunk_by(same)) {
             let stages = self.plan_vacuum(group)?;
             if !stages.drops.is_empty() {
                 self.commit_vacuum(stages)?;
@@ -138,10 +142,11 @@ impl AuthorityState {
             .snapshot_of::<TerrainSnapshot>(TERRAIN_ID)
             .context("terrain")?;
         let p = BlockPos::new(pos[0], pos[1], pos[2]);
+        let wrong_block = |id| !group[0].any_chest && self.block_table.id(VACUUM_BLOCK) != Some(id);
         if terrain
             .chunks
             .get(&p.chunk())
-            .is_none_or(|c| self.block_table.id(VACUUM_BLOCK) != Some(c.get(p.local())))
+            .is_none_or(|c| wrong_block(c.get(p.local())))
         {
             return Ok(accepted);
         }
@@ -153,7 +158,7 @@ impl AuthorityState {
         if existing.is_some_and(|c| c.is_furnace() || full(c)) {
             return Ok(accepted);
         }
-        let player = self.players.snap(PlayerId(WRITER), None);
+        let player = self.players.snap(PlayerId(WRITER), None::<[f64; 3]>);
         let terrain = LocalTerrain::gather(
             terrain,
             &self.block_table,

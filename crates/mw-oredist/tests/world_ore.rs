@@ -136,7 +136,27 @@ fn outcrops_cover_the_eleven_main_ores() {
         assert_eq!(e["tier"], 0);
         assert_eq!(e["fields"]["main_ore"], format!("base:ore_{o}"));
     }
-    assert_eq!(outcrop_id("ore_uranium"), None);
+    for o in [
+        "bauxite",
+        "chromium",
+        "uranium",
+        "titanium",
+        "tungsten",
+        "iridium",
+        "reef_crystal",
+        "reef_slag",
+    ] {
+        let id = format!("base:outcrop_{o}");
+        assert_eq!(
+            outcrop_id(&format!("ore_{o}")).as_deref(),
+            Some(id.as_str())
+        );
+        assert_eq!(
+            outcrop_id(&format!("base:ore_{o}")).as_deref(),
+            Some(id.as_str())
+        );
+    }
+    assert_eq!(outcrop_id("ore_no_such_ore"), None);
 }
 
 #[test]

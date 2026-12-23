@@ -3,7 +3,7 @@
 use mw_play::VoxelGame;
 use mw_scene::voxel::models::Models;
 use mw_stream::StreamConfig;
-use mw_world::BlockPos;
+use mw_world::{BlockPos, Coord};
 use mw_worldgen::FLAT_SURFACE;
 
 #[test]
@@ -17,7 +17,7 @@ fn the_altar_sees_its_circle_and_charges() {
         ..StreamConfig::default()
     };
     let mut game = VoxelGame::open_with(&Models::default(), Some(dir.clone()), 1, cfg).unwrap();
-    let altar = BlockPos::new(0, FLAT_SURFACE as i32 + 1, -10);
+    let altar = BlockPos::new(0, FLAT_SURFACE as Coord + 1, -10);
     mw_showcase::ctx::goto(&mut game, altar).unwrap();
     mw_showcase::ctx::settle(&mut game, 200);
     let page = game.site_page_at(altar).expect("祭台页");

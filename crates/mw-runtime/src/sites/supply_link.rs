@@ -57,3 +57,20 @@ pub trait Pulses {
     /// 现在要发的动作；没有为 `None`。
     fn pulse(&self) -> Option<Pulse>;
 }
+
+/// 一块生效中的加速区域。
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct Haste {
+    /// 半径（格，按立方体量），中心是发出方的位置。
+    pub radius: u32,
+    /// 加速百分比。
+    pub pct: u32,
+    /// 还剩多少游戏毫秒。
+    pub left_ms: u64,
+}
+
+/// 会让周围加工设备加速的站点视图。宿主在每步开头读，并在区域结束处切开这一步。
+pub trait Hastes {
+    /// 生效中的区域；没有为 `None`。
+    fn haste(&self) -> Option<Haste>;
+}

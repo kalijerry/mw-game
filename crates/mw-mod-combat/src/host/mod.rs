@@ -2,6 +2,7 @@
 //! 单机（`mw-play`）与实时服务端（`mw-network`）都只经 [`CombatHost`] 驱动 [`crate::CombatSystem`]，
 //! 两边只负责把结果写回各自的世界：生物位姿、掉落与玩家伤害。刷怪判定、骰序、追击与伤害公式只有这一份。
 
+mod afloat;
 mod ai;
 mod arrows;
 mod blinker;
@@ -57,7 +58,9 @@ pub use ground::{
 };
 pub use hound::{Feed, HoundBark, HoundOutput};
 pub use knockback::Swing;
-pub use mw_combat::projectile::{ArrowTier, Launcher, ShotEnd, ShotTarget, CROSSBOW_LOAD_MS};
+pub use mw_combat::projectile::{
+    ArrowTier, Launcher, ShotEnd, ShotTarget, BOW_DRAW_MS, CROSSBOW_LOAD_MS,
+};
 pub use mw_combat::tools_hostile_fauna_later::{Bark, Compass, HOUND_MIN_STAGE};
 pub use mw_combat::{
     blast_impulse, melee_impulse, KnockbackProfile, DEFAULT_WEAPON_KNOCKBACK, KNOCKBACK_STEP_MS,
@@ -67,3 +70,5 @@ pub use save::{is_current_layout, validate, version_of};
 pub use sites::{site_of, Settled, SiteKind, MAX_CATCH_UP_STEPS};
 pub use spawn::{roll_elite, Calm, SpawnPlan};
 pub use steps::mob_steps;
+#[cfg(test)]
+mod tests_water;

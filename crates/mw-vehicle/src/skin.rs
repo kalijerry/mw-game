@@ -1,10 +1,12 @@
-//! 外表面受的阻力和舱室提供的浮力。
+//! 外表面受的水阻力与舱室提供的浮力（空气寄生阻力见 `aero_drag.rs`，气囊浮力耦合见 `propulsion.rs`）。
 use crate::body::Frame;
 use crate::cell::{Cell3, Part, DIRS};
 use crate::dense::Dense;
 use crate::grid::{mid, step, Grid};
+use crate::propulsion::gas_lift_per_cell;
 use crate::seal::Room;
 use crate::tune::Tune;
+use mw_physics::MediumSample;
 use rapier3d::prelude::Vector;
 
 /// 露在外面的一个面。
@@ -12,8 +14,12 @@ use rapier3d::prelude::Vector;
 pub(crate) struct Face {
     pub at: Vector,
     pub dir: u8,
-    /// 受力的有效面积，0 到 1。
+    /// 水阻有效面积，0 到 1。
     pub area: f32,
+    /// 寄生空气阻力有效面积（翼面正面为 0，由 `aero.rs` 结算）。
+    pub aero_area: f32,
+    /// 该面所属方块的外形阻力系数 `C_D`。
+    pub drag_coeff: f32,
 }
 
 /// 一个会进水的舱室，或密闭室。
@@ -51,14 +57,19 @@ pub(crate) fn faces(grid: &Grid, dense: &Dense, rooms: &[Room]) -> Vec<Face> {
                 continue;
             }
             let dir = Vector::new(d[0] as f32, d[1] as f32, d[2] as f32);
+            let is_thin = thin(cell.part, i);
+            let is_broad_foil = matches!((cell.part, i / 2), (Part::Wing, 1) | (Part::Fin, 0));
+            let shaded = if is_thin {
+                0.08
+            } else {
+                shade(dense, step(c, *d), *d)
+            };
             out.push(Face {
                 at: center(c) + dir * 0.5,
                 dir: i as u8,
-                area: if thin(cell.part, i) {
-                    0.08
-                } else {
-                    shade(dense, step(c, *d), *d)
-                },
+                area: shaded,
+                aero_area: if is_broad_foil { 0.0 } else { shaded },
+                drag_coeff: cell.drag_coeff,
             });
         }
     }
@@ -105,8 +116,11 @@ pub(crate) fn holds(rooms: &[Room]) -> Vec<Hold> {
         .collect()
 }
 
-/// 空气和水的阻力。面迎着来流才受力，所以船身会自己摆正，机身转动也会被阻住。
+/// 水表面阻力（仅作用于水下部分；空气寄生阻力见 [`crate::aero_drag`]）。
 pub(crate) fn drag(f: &mut Frame, faces: &[Face], tune: &Tune) {
+    if !f.near_water() {
+        return;
+    }
     let normals: [Vector; 6] =
         DIRS.map(|d| f.turn(Vector::new(d[0] as f32, d[1] as f32, d[2] as f32)));
     let slow = f.velocity.length() < 0.02 && f.spin.length() < 0.02;
@@ -121,20 +135,23 @@ pub(crate) fn drag(f: &mut Frame, faces: &[Face], tune: &Tune) {
             continue;
         }
         let wet = f.wet(p);
-        let rho = tune.air + (tune.water - tune.air) * wet;
+        if wet <= 0.0 {
+            continue;
+        }
         // 水里另加一点与速度成正比的阻力，低速时也停得下来。
-        let push = 0.5 * rho * into * into + tune.water_damp * wet * into;
+        let push = 0.5 * (tune.water * wet) * into * into + tune.water_damp * wet * into;
         f.push_at(n * (-push * face.area), p);
     }
 }
 
-/// 水的浮力和气室的升力。`dt` 用来让舱室逐渐进水。
+/// 水的浮力和气室的热力/轻气浮力（耦合当地介质空气密度与 `gas_buoyancy_delta`）。`dt` 用来让舱室逐渐进水。
 pub(crate) fn lift(
     f: &mut Frame,
     solids: &[Vector],
     holds: &mut [Hold],
     heat: f32,
     dt: f32,
+    med: &MediumSample,
     tune: &Tune,
 ) {
     let up = Vector::new(0.0, tune.gravity * tune.water, 0.0);
@@ -147,13 +164,11 @@ pub(crate) fn lift(
             }
         }
     }
+    let gas_cell = gas_lift_per_cell(med, tune.gravity, heat);
     for h in holds {
-        if h.gas {
+        if h.gas && gas_cell > 0.0 {
             let p = f.out(h.center);
-            f.push_at(
-                Vector::new(0.0, tune.gas_lift * heat * h.cells.len() as f32, 0.0),
-                p,
-            );
+            f.push_at(Vector::new(0.0, gas_cell * h.cells.len() as f32, 0.0), p);
         }
         if !f.near_water() {
             // 离开水面后慢慢流干。

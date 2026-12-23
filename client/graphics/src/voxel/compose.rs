@@ -33,10 +33,54 @@ impl Image {
 
     /// Nearest-neighbour resample to a square of `size`, which keeps pixels crisp.
     pub fn resized(&self, size: u32) -> Image {
+        if size < self.width && self.width.is_multiple_of(size) && self.height == self.width {
+            return self.shrunk(self.width / size);
+        }
         let mut px = Vec::with_capacity((size * size * 4) as usize);
         for y in 0..size {
             for x in 0..size {
                 px.extend(self.at(x * self.width / size, y * self.height / size));
+            }
+        }
+        Image {
+            width: size,
+            height: size,
+            px,
+        }
+    }
+
+    /// Averages `by`×`by` texels. Clear texels give no color, and a cut-out stays one:
+    /// its texels come out either solid or clear.
+    fn shrunk(&self, by: u32) -> Image {
+        let cutout = self.px.chunks(4).all(|p| p[3] == 0 || p[3] == 255);
+        let size = self.width / by;
+        let mut px = Vec::with_capacity((size * size * 4) as usize);
+        for y in 0..size {
+            for x in 0..size {
+                let (mut sum, mut plain, mut alpha) = ([0u32; 3], [0u32; 3], 0u32);
+                for dy in 0..by {
+                    for dx in 0..by {
+                        let p = self.at(x * by + dx, y * by + dy);
+                        for c in 0..3 {
+                            sum[c] += u32::from(p[c]) * u32::from(p[3]);
+                            plain[c] += u32::from(p[c]);
+                        }
+                        alpha += u32::from(p[3]);
+                    }
+                }
+                let count = by * by;
+                for c in 0..3 {
+                    let value = match alpha {
+                        0 => plain[c] / count,
+                        _ => (sum[c] + alpha / 2) / alpha,
+                    };
+                    px.push(value as u8);
+                }
+                let mean = (alpha / count) as u8;
+                px.push(match cutout {
+                    true => u8::from(mean >= 115) * 255,
+                    false => mean,
+                });
             }
         }
         Image {

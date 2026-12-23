@@ -63,7 +63,9 @@ impl Side {
         let aim = self.game.throw_aim();
         for action in translate(ops, window).expect("这批操作两边都有对应动作") {
             match &mut self.net {
-                Some(net) => net.window(window_cmd(action, aim).expect("窗口动作")),
+                Some(net) => {
+                    net.command(window_cmd(action, aim).expect("窗口动作"));
+                }
                 None => self.game.queue_action(action),
             }
             self.settle();

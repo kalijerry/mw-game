@@ -4,7 +4,7 @@ use mw_items::{ItemStack, PlayerInv};
 use mw_play::{Mode, Survival, VoxelGame};
 use mw_scene::voxel::models::Models;
 use mw_stream::StreamConfig;
-use mw_world::BlockPos;
+use mw_world::{BlockPos, Coord};
 use mw_worldgen::FLAT_SURFACE;
 
 #[test]
@@ -19,7 +19,7 @@ fn cloth_becomes_a_jacket_and_ore_becomes_a_cluster() {
     };
     let mut game = VoxelGame::open_with(&Models::default(), Some(dir.clone()), 1, cfg).unwrap();
     let (items, _) = mw_play::default_items().unwrap();
-    let sewing = BlockPos::new(3, FLAT_SURFACE as i32 + 1, -4);
+    let sewing = BlockPos::new(3, FLAT_SURFACE as Coord + 1, -4);
     let enrich = BlockPos::new(0, sewing.y, sewing.z);
     mw_showcase::ctx::goto(&mut game, sewing).unwrap();
     let mut inv = PlayerInv::new();

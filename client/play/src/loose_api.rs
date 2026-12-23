@@ -157,18 +157,29 @@ impl VoxelGame {
         let Some(state) = self.dim.simulation.edit(mw_mod_drops::DROPS_ID) else {
             return Vec::new();
         };
-        let mut accept = |item: u32, count: u32| {
-            let stack = ItemStack::new(mw_items::ItemId(item), count);
-            s.give_all(Some(stack))
-                .into_iter()
-                .map(|rem| rem.count)
-                .sum()
+        let drop_items = state.base.loose.all().items().cloned();
+        let got = {
+            let mut accept = |item: u32, count: u32| {
+                let stack = ItemStack::new(mw_items::ItemId(item), count);
+                s.give_all(Some(stack))
+                    .into_iter()
+                    .map(|rem| rem.count)
+                    .sum()
+            };
+            state
+                .base
+                .loose
+                .drops_mut()
+                .pickup_in(&loc, local_body, &mut accept)
         };
         state
             .base
             .loose
             .drops_mut()
-            .collect_in(&loc, local_body, dt, &mut accept)
+            .attract_in(&loc, local_body, dt, &|it, d, n| {
+                crate::loose::can_accept_drop(s, drop_items.as_deref(), it, d, n)
+            });
+        got
     }
 
     /// 查询掉落物所属的维度、附着空间与参考系标识。

@@ -88,6 +88,8 @@ pub(super) struct Decks {
     pending: Vec<Delta>,
     /// 载具上用的方块定义，见 `AuthorityState::deck_blocks`。
     blocks: Option<Arc<PhysicsBlocks>>,
+    /// 本维度来自统一重力表的外层均匀重力；未显式设置时回退主世界默认重力。
+    dim_gravity: Option<mw_physics::UniformGravity>,
 }
 
 /// 某一刻的一个附着空间。
@@ -106,6 +108,25 @@ pub(super) enum DeckCell {
 }
 
 impl Decks {
+    /// 本维度的外层均匀重力配置。
+    pub(in crate::authority) fn dim_gravity(&self) -> mw_physics::UniformGravity {
+        self.dim_gravity
+            .unwrap_or_else(mw_physics::UniformGravity::overworld)
+    }
+
+    /// 本维度的外层重力加速度向量（格/秒²）。
+    pub(in crate::authority) fn dim_gravity_accel(&self) -> [f64; 3] {
+        mw_physics::GravityField::sample(&self.dim_gravity(), "", [0.0; 3], 0).accel
+    }
+
+    /// 同步本维度的统一重力到附着空间与车队求解器。
+    pub(in crate::authority) fn set_dim_gravity(&mut self, field: mw_physics::UniformGravity) {
+        self.dim_gravity = Some(field);
+        if let Some(yard) = self.yard.as_mut() {
+            yard.fleet.set_gravity_field(field);
+        }
+    }
+
     /// 方块变化的修订。
     pub(super) fn revision(&self) -> u64 {
         self.rev
@@ -220,6 +241,16 @@ impl Decks {
     /// 大环的摆放与解析驱动定义（供测试核验与附着空间判断）。
     pub(in crate::authority) fn ring_def(&self, key: u32) -> Option<Ring> {
         self.rings.get(&SpaceKey(key)).copied()
+    }
+
+    /// 该大环是否归属于熔星炉（有 owner）。
+    pub(in crate::authority) fn ring_owned(&self, key: SpaceKey) -> bool {
+        self.owners.contains_key(&key)
+    }
+
+    /// 非环载具在局部格子坐标系里的包围盒（两端包含）。
+    pub(in crate::authority) fn craft_bounds(&self, key: u32) -> Option<([i32; 3], [i32; 3])> {
+        self.yard.as_ref()?.fleet.bounds(SpaceKey(key))
     }
 
     /// 非环载具最近一次真实物理步的参考系样本（严禁使用插值姿态 `shown`）。

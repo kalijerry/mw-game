@@ -2,7 +2,7 @@
 
 use glam::Vec3;
 use mw_play::VoxelGame;
-use mw_world::{BlockId, BlockPos, BlockRegistry};
+use mw_world::{coord, BlockId, BlockPos, BlockRegistry};
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(super) enum Build {
@@ -20,13 +20,13 @@ const FIELD: i32 = 40;
 
 /// 以站立的格子为中心搭好。重复调用结果相同：离开后区块可能被卸载，每次到位都要重搭。
 pub(super) fn build(game: &mut VoxelGame, feet: Vec3, what: Build) -> Result<(), String> {
-    let at = feet.floor().as_ivec3();
+    let at = mw_player::cell_at(feet.as_dvec3());
     let id = |game: &VoxelGame, name: &str| {
         let found = game.registry().lookup(name);
         found.ok_or(format!("没有方块 {name}"))
     };
     let put = |game: &mut VoxelGame, x: i32, y: i32, z: i32, id: BlockId| {
-        let p = BlockPos::new(at.x + x, at.y + y, at.z + z);
+        let p = BlockPos::new(at.x + coord(x), at.y + coord(y), at.z + coord(z));
         if game.block(p) != Some(id) {
             game.set_block(p, id);
         }

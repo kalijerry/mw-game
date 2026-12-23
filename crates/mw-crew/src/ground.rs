@@ -82,14 +82,14 @@ fn settle(site: &dyn Site, x: Coord, y: Coord, z: Coord) -> Option<Cell> {
 
 impl Truck {
     /// 在工程仓周围找个地方停下。
-    pub(crate) fn park(&mut self, site: &dyn Site, home: Cell, taken: Option<Cell>) {
+    pub(crate) fn park(&mut self, site: &dyn Site, home: Cell, taken: &[Cell]) {
         if self.cell.is_some() {
             return;
         }
         let ring = (1..=3).flat_map(|r| [(r, 0), (-r, 0), (0, r), (0, -r), (r, r), (-r, -r)]);
         self.cell = ring
             .filter_map(|(dx, dz)| settle(site, home[0] + dx, home[1], home[2] + dz))
-            .find(|&c| Some(c) != taken);
+            .find(|c| !taken.contains(c));
         if let Some(c) = self.cell {
             self.home = home;
             self.pos = centre(self.home, c);

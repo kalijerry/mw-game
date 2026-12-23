@@ -1,5 +1,6 @@
 //! 实时服的底座生物与天气。仅模拟线程推进和存档，网络线程只递交授权请求。
 mod admin;
+mod adrift;
 mod blast;
 mod client;
 mod crew;
@@ -90,6 +91,7 @@ pub(super) struct Wildlife {
     pub(super) village: village::Village,
     /// 踏上会动的空间的那些；不进存档，重开后按位置重新认。
     passengers: mw_passengers::Passengers,
+    adrift: adrift::Adrift,
 }
 
 impl Wildlife {
@@ -177,6 +179,7 @@ impl Wildlife {
             deaths: Default::default(),
             village: village::Village::open(store)?,
             passengers: mw_passengers::Passengers::new(seed as u64),
+            adrift: adrift::Adrift::default(),
         };
         for &pos in positions {
             host.load(pos);

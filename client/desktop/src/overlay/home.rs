@@ -2,14 +2,15 @@
 //! - 启用 `claims` 特性时，主维度的个人家唯一由 `mw-mod-claims` 领地域维护，且绝不改动 `WorldMeta::spawn`；
 //!   其余维度的家在路标域。
 //! - 关闭 `claims` 特性时，各维度的家都在路标域（`mw-mod-waypoints` 的 `home`）。
-#[cfg(feature = "claims")]
 use mw_ui::i18n::tr_args;
+#[cfg(feature = "claims")]
+use mw_world::Coord;
 
 #[cfg(feature = "claims")]
 pub(super) fn update_with_store(
     store: &mut mw_save::DirStore,
     requested: Option<mw_world::BlockPos>,
-) -> Result<Option<[i32; 3]>, String> {
+) -> Result<Option<[Coord; 3]>, String> {
     use mw_mod_claims::{sync_local_home, ClaimsModule, CLAIMS_ID};
     use mw_runtime::{ModuleSet, WorldConfig};
     let mut claims = ModuleSet::new()
@@ -41,7 +42,7 @@ pub(super) fn update_with_store(
 
 /// 领地域里主维度的个人家；没有世界存档时为空。
 #[cfg(feature = "claims")]
-pub(super) fn claims_home(game: &mut mw_play::VoxelGame) -> Result<Option<[i32; 3]>, String> {
+pub(super) fn claims_home(game: &mut mw_play::VoxelGame) -> Result<Option<[Coord; 3]>, String> {
     game.with_save_store(|store| update_with_store(store, None))
         .unwrap_or(Ok(None))
 }
@@ -50,7 +51,7 @@ pub(super) fn claims_home(game: &mut mw_play::VoxelGame) -> Result<Option<[i32; 
 #[cfg(feature = "claims")]
 pub(super) fn set_claims_home(
     game: &mut mw_play::VoxelGame,
-    [x, y, z]: [i32; 3],
+    [x, y, z]: [Coord; 3],
 ) -> Result<(), String> {
     let at = mw_world::BlockPos::new(x, y, z);
     if let Some(res) = game.with_save_store(|store| update_with_store(store, Some(at))) {
@@ -64,7 +65,7 @@ impl super::Overlay {
     pub(super) fn set_home(
         &mut self,
         game: &mut mw_play::VoxelGame,
-        at: [i32; 3],
+        at: [Coord; 3],
     ) -> Result<(), String> {
         #[cfg(feature = "claims")]
         if super::persist::is_main(&self.dim) {

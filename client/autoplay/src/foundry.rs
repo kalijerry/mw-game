@@ -108,7 +108,7 @@ impl Bot {
         let was = std::mem::replace(&mut self.diary.doing, Doing::Wait);
         let made = self.await_batch(caster, w, lots, depth);
         self.diary.doing = was;
-        let why = self.game.machine_status(at, &self.items);
+        let why = self.why(at);
         self.collect(caster)?;
         self.unload(caster)?;
         self.unload(at)?;
@@ -116,17 +116,12 @@ impl Bot {
             // 罐里剩着别的料会一直堵着，拆下来，下次重摆。
             self.uproot(caster, to)?;
         }
-        let left = self.game.industry().and_then(|i| {
-            i.read_machine(at, |unit| {
-                let tank = unit.tanks_out.first()?.read().ok()?.contents();
-                tank.map(|(_, ml)| ml)
-            })
+        let left = self.window(at).and_then(|w| {
+            let tank = w.tanks.into_iter().find(|t| t.output)?;
+            Some(tank.amount)
         });
-        let left = left.flatten().unwrap_or(0);
-        made.map_err(|e| {
-            let why = why.unwrap_or_default();
-            format!("{e}；化料那台：{why}，罐里还剩 {left} 毫升")
-        })
+        let left = left.unwrap_or(0);
+        made.map_err(|e| format!("{e}；化料那台：{why}，罐里还剩 {left} 毫升"))
     }
 
     /// 一条搭好、有燃料的熔铸线，返回化料机的位置。

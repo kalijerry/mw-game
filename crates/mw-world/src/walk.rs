@@ -26,7 +26,7 @@ pub fn raise_barrier(b: Aabb) -> Aabb {
 }
 
 /// 关着按薄板挡人、开着完全让开的开合件。开着时门板贴边或收起，一律不挡。
-const THIN_DOORS: [&str; 8] = [
+const THIN_DOORS: [&str; 9] = [
     "base:door_wood",
     "base:door_steel",
     "base:hatch_steel",
@@ -34,6 +34,7 @@ const THIN_DOORS: [&str; 8] = [
     "base:door_sliding",
     "base:door_shutter",
     "base:cleanroom_door",
+    "base:air_shower",
     "base:fence_gate_steel",
 ];
 
