@@ -11,7 +11,7 @@ const TERMINAL: (i32, i32) = (-11, -22);
 const STOCK: [(&str, u32); 3] = [("control_board_t5", 32), ("ic_g3", 64), ("plate_steel", 64)];
 
 pub(crate) fn datacenter(game: &mut VoxelGame) -> Result<(), String> {
-    let print = HALL_PRINTS.into_iter().find(|p| p.id == "data_shop");
+    let print = HALL_PRINTS.iter().find(|p| p.id == "data_shop");
     let print = print.ok_or("缺数据机房图纸")?;
     let terminal = at(TERMINAL.0, 1, TERMINAL.1);
     // 图纸上的格子换到世界里。
