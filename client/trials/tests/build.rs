@@ -3,7 +3,7 @@
 use mw_play::VoxelGame;
 use mw_scene::voxel::models::Models;
 use mw_stream::StreamConfig;
-use mw_world::{BlockPos, BlockRegistry};
+use mw_world::{coord, BlockPos, BlockRegistry};
 use mw_worldgen::FLAT_SURFACE;
 
 /// 存盘后应当还在的标志方块：场景、相对地面的坐标、方块名。
@@ -59,7 +59,7 @@ fn every_trial_builds_and_reopens() {
         };
         let mut game = VoxelGame::open_with(&Models::default(), Some(dir), 1, cfg).unwrap();
         for (_, [x, y, z], name) in LANDMARKS.iter().filter(|l| l.0 == trial.id) {
-            let at = BlockPos::new(*x, FLAT_SURFACE as i32 + y, *z);
+            let at = BlockPos::new(coord(*x), coord(FLAT_SURFACE as i32 + y), coord(*z));
             mw_showcase::ctx::goto(&mut game, at).unwrap();
             let block = game.block(at).and_then(|b| game.registry().def(b));
             let found = block.map(|d| d.name.clone());

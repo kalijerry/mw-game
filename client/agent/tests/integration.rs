@@ -1,6 +1,7 @@
 //! 无头代理宿主集成测试：覆盖状态字段、移动、挖掘拾取、放置与结构化动作、确定性以及中文报错。
 
 use mw_agent::{handle, OpenOptions, Session};
+use mw_world::Coord;
 use serde_json::{json, Value};
 
 fn open_flat() -> Session {
@@ -235,9 +236,9 @@ fn extended_state_inventory_scene_tools_and_commands() {
 
     let p = st["player"]["pos"].as_array().unwrap();
     let (bx, by, bz) = (
-        p[0].as_f64().unwrap().floor() as i32,
-        p[1].as_f64().unwrap().floor() as i32,
-        p[2].as_f64().unwrap().floor() as i32 - 3,
+        p[0].as_f64().unwrap().floor() as Coord,
+        p[1].as_f64().unwrap().floor() as Coord,
+        p[2].as_f64().unwrap().floor() as Coord - 3,
     );
     let set = ok(
         &mut s,

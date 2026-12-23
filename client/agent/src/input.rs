@@ -1,6 +1,6 @@
 //! 视角、移动输入与方块交互命令：`agent.look`、`agent.act`、`agent.wait`、`agent.interact`。
 
-use crate::query::{err, parse_i32_3, state_json};
+use crate::query::{err, parse_cell, state_json};
 use crate::session::{Session, DT};
 use crate::window::OpenWindow;
 use glam::Vec3;
@@ -175,7 +175,7 @@ pub fn wait(s: &mut Session, req: &Value) -> Value {
 
 /// 处理 `agent.interact`：瞄准方块中心并右键（零时长刷新，不推进游戏时间）。
 pub fn interact(s: &mut Session, req: &Value) -> Value {
-    let Some(pos) = req.get("pos").and_then(parse_i32_3) else {
+    let Some(pos) = req.get("pos").and_then(parse_cell) else {
         return err("需要提供 pos:[x,y,z]");
     };
     let center = Vec3::new(

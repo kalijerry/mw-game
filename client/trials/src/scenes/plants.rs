@@ -4,7 +4,6 @@ use super::{at, GROUND};
 use glam::Vec3;
 use mw_play::VoxelGame;
 use mw_showcase::ctx::{goto, settle};
-use mw_world::BlockPos;
 
 /// 展示世界的炼化厂房，备好料正在出塑料。进场飞在两排设备之间的走道上。
 pub(crate) fn refinery(game: &mut VoxelGame) -> Result<(), String> {
@@ -99,7 +98,7 @@ pub(crate) fn running_hall(game: &mut VoxelGame, id: &str, spot: [i32; 3]) -> Re
         return Err(report.lines.join("\n"));
     }
     let o = hall.origin;
-    let stand_at = BlockPos::new(o.x + spot[0], o.y + spot[1], o.z + spot[2]);
+    let stand_at = o.offset(spot);
     mw_showcase::ctx::revive(game);
     goto(game, stand_at)?;
     game.teleport(Vec3::new(

@@ -3,12 +3,13 @@
 use crate::agent;
 use crate::gameui::GameUi;
 use mw_play::{FxEvent, VoxelGame};
+use mw_world::{delta, Coord};
 use serde_json::{json, Value};
 
 /// `agent.set_blocks` 单次允许写入的最大方块数。
 pub const MAX_SET_BLOCKS: usize = 512;
 
-pub(super) fn as_i32_3(v: &Value) -> Option<[i32; 3]> {
+pub(super) fn as_cell(v: &Value) -> Option<[Coord; 3]> {
     let a = v.as_array().filter(|a| a.len() == 3)?;
     Some([
         a[0].as_i64()?.try_into().ok()?,
@@ -112,7 +113,7 @@ pub fn record_fx_events(t_ms: u64, events: &[FxEvent]) {
     }
 }
 
-pub(crate) fn parse_block_entries(req: &Value) -> Result<Vec<([i32; 3], String)>, String> {
+pub(crate) fn parse_block_entries(req: &Value) -> Result<Vec<([Coord; 3], String)>, String> {
     if let Some(arr) = req.get("blocks").and_then(Value::as_array) {
         if arr.len() > MAX_SET_BLOCKS {
             return Err(format!(
@@ -126,7 +127,7 @@ pub(crate) fn parse_block_entries(req: &Value) -> Result<Vec<([i32; 3], String)>
             .map(|(i, item)| {
                 let pos = item
                     .get("pos")
-                    .and_then(as_i32_3)
+                    .and_then(as_cell)
                     .ok_or_else(|| format!("blocks[{i}].pos 必须是 3 个整数"))?;
                 let block = item
                     .get("block")
@@ -139,11 +140,11 @@ pub(crate) fn parse_block_entries(req: &Value) -> Result<Vec<([i32; 3], String)>
     }
     let min = req
         .get("min")
-        .and_then(as_i32_3)
+        .and_then(as_cell)
         .ok_or("需要提供 blocks 列表或 min/max/block")?;
     let max = req
         .get("max")
-        .and_then(as_i32_3)
+        .and_then(as_cell)
         .ok_or("需要提供 blocks 列表或 min/max/block")?;
     let block = req
         .get("block")
@@ -153,9 +154,8 @@ pub(crate) fn parse_block_entries(req: &Value) -> Result<Vec<([i32; 3], String)>
     if min[0] > max[0] || min[1] > max[1] || min[2] > max[2] {
         return Err("min 不能大于 max".into());
     }
-    let vol = (i64::from(max[0] - min[0]) + 1)
-        * (i64::from(max[1] - min[1]) + 1)
-        * (i64::from(max[2] - min[2]) + 1);
+    let side = |i: usize| i64::from(delta(max[i], min[i])) + 1;
+    let vol = side(0).saturating_mul(side(1)).saturating_mul(side(2));
     if vol > MAX_SET_BLOCKS as i64 {
         return Err(format!("填充体积 {vol} 超过上限 {MAX_SET_BLOCKS}"));
     }

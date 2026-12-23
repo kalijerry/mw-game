@@ -3,7 +3,7 @@ use mw_items::{ItemId, Kind};
 use mw_player::FrameInput;
 use mw_stream::StreamConfig;
 use mw_ui::Screen;
-use mw_world::BlockRegistry;
+use mw_world::{BlockRegistry, Coord};
 
 fn game() -> VoxelGame {
     let cfg = StreamConfig {
@@ -28,7 +28,7 @@ fn id(g: &VoxelGame, key: &str) -> u32 {
 fn a_card_written_at_the_encoder_is_filed_under_the_assembler() {
     let mut g = game();
     let f = g.player().body.pos;
-    let base = BlockPos::new(f.x as i32 + 3, f.y as i32 + 6, f.z as i32);
+    let base = BlockPos::new(f.x as Coord + 3, f.y as Coord + 6, f.z as Coord);
     let row = [
         "base:vault_term_card",
         "base:vault_line_light",

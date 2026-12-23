@@ -157,7 +157,7 @@ impl Play {
         self.gpu.time_of_day = self.overlay.clock.fraction();
         self.hold_weather();
         self.weather
-            .update(&mut self.gpu, &self.game, out.camera.eye.as_vec3(), dt);
+            .update(&mut self.gpu, &self.game, out.camera.eye, dt);
         let stats = self.game.stats();
         self.sync_overlay();
         self.update_goal();

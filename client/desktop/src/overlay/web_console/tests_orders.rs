@@ -3,7 +3,7 @@
 use super::*;
 use mw_player::FrameInput;
 use mw_stream::StreamConfig;
-use mw_world::BlockRegistry;
+use mw_world::{coord, BlockRegistry, Coord};
 use std::io::{Read, Write};
 use std::net::TcpStream;
 
@@ -27,7 +27,7 @@ fn post(
     (head.lines().next().unwrap().to_owned(), body.to_owned())
 }
 
-fn order(op: u64, desk: [i32; 3], item: &str) -> String {
+fn order(op: u64, desk: [Coord; 3], item: &str) -> String {
     format!(
         r#"{{"account":1,"device":1,"op":{op},"scope":{{"team":1,"base":1}},"expect":null,"cmd":{{"type":"PlaceOrder","recipe":"{item}","qty":4,"deadline_ms":null,"desk":[{},{},{}]}}}}"#,
         desk[0], desk[1], desk[2]
@@ -65,7 +65,7 @@ fn a_web_order_reaches_the_request_desk_and_other_cells_are_refused() {
         p.y.floor() as i32,
         p.z.floor() as i32,
     );
-    let at = mw_world::BlockPos::new(x, y, z);
+    let at = mw_world::BlockPos::new(coord(x), coord(y), coord(z));
     let desk = game.registry().lookup("base:route_desk_block").unwrap();
     place(&mut game, at, desk);
     for _ in 0..10 {
@@ -84,19 +84,19 @@ fn a_web_order_reaches_the_request_desk_and_other_cells_are_refused() {
             addr,
             "/api/command",
             Some(&token),
-            &order(1, [x, y, z], "copper_dust"),
+            &order(1, [coord(x), coord(y), coord(z)], "copper_dust"),
         );
         let bad = post(
             addr,
             "/api/command",
             Some(&token),
-            &order(2, [x + 5, y, z], "copper_dust"),
+            &order(2, [coord(x + 5), coord(y), coord(z)], "copper_dust"),
         );
         let junk = post(
             addr,
             "/api/command",
             Some(&token),
-            &order(3, [x, y, z], "a:b"),
+            &order(3, [coord(x), coord(y), coord(z)], "a:b"),
         );
         (ok, bad, junk)
     });
@@ -135,7 +135,7 @@ fn a_web_recipe_choice_locks_a_machine_and_auto_releases_it() {
         p.y.floor() as i32,
         p.z.floor() as i32,
     );
-    let at = mw_world::BlockPos::new(x, y, z);
+    let at = mw_world::BlockPos::new(coord(x), coord(y), coord(z));
     let former = game.registry().lookup("base:former_t1").unwrap();
     place(&mut game, at, former);
     for _ in 0..10 {
@@ -203,7 +203,7 @@ fn a_web_target_needs_confirming_then_replaces_the_nodes_old_target() {
         p.y.floor() as i32,
         p.z.floor() as i32,
     );
-    let at = mw_world::BlockPos::new(x, y, z);
+    let at = mw_world::BlockPos::new(coord(x), coord(y), coord(z));
     let node = game.registry().lookup("base:route_node").unwrap();
     place(&mut game, at, node);
     for _ in 0..10 {
@@ -220,7 +220,7 @@ fn a_web_target_needs_confirming_then_replaces_the_nodes_old_target() {
         .as_str()
         .unwrap()
         .to_owned();
-    let target = move |op: u64, keep: u32, at: [i32; 3]| {
+    let target = move |op: u64, keep: u32, at: [Coord; 3]| {
         format!(
             r#"{{"account":1,"device":1,"op":{op},"scope":{{"team":1,"base":1}},"expect":null,"cmd":{{"type":"SetTarget","item":"copper_dust","keep_at_least":{keep},"keep_at_most":null,"node":[{},{},{}]}}}}"#,
             at[0], at[1], at[2]
@@ -238,7 +238,7 @@ fn a_web_target_needs_confirming_then_replaces_the_nodes_old_target() {
         (out, game.pipe_config(at))
     };
     // 第一次只发票据，节点上什么都没有。
-    let ((head, body), lines) = call("/api/command", target(1, 5, [x, y, z]));
+    let ((head, body), lines) = call("/api/command", target(1, 5, [coord(x), coord(y), coord(z)]));
     assert!(head.contains("202"), "{head} {body}");
     assert!(!lines.iter().any(|l| l.contains("maintain")), "{lines:?}");
     let ticket = serde_json::from_str::<Value>(&body).unwrap()["ticket"]
@@ -247,7 +247,7 @@ fn a_web_target_needs_confirming_then_replaces_the_nodes_old_target() {
     let confirm = |op, keep| {
         format!(
             r#"{{"ticket":{ticket},"envelope":{}}}"#,
-            target(op, keep, [x, y, z])
+            target(op, keep, [coord(x), coord(y), coord(z)])
         )
     };
     let ((head, body), lines) = call("/api/command/confirm", confirm(1, 5));
@@ -257,26 +257,29 @@ fn a_web_target_needs_confirming_then_replaces_the_nodes_old_target() {
         "{lines:?}"
     );
     // 改目标：先拿新票据，确认后旧的维持模块被换掉，不会越攒越多。
-    let ((_, body), _) = call("/api/command", target(2, 9, [x, y, z]));
+    let ((_, body), _) = call("/api/command", target(2, 9, [coord(x), coord(y), coord(z)]));
     let ticket2 = serde_json::from_str::<Value>(&body).unwrap()["ticket"]
         .as_u64()
         .unwrap();
     let again = format!(
         r#"{{"ticket":{ticket2},"envelope":{}}}"#,
-        target(2, 9, [x, y, z])
+        target(2, 9, [coord(x), coord(y), coord(z)])
     );
     let ((head, body), lines) = call("/api/command/confirm", again);
     assert!(head.contains("200"), "{head} {body}");
     let maintains: Vec<_> = lines.iter().filter(|l| l.contains("maintain")).collect();
     assert_eq!(maintains, ["route:add:maintain:copper_dust:9"], "{lines:?}");
     // 不是调度节点的格子被拒。
-    let ((_, body), _) = call("/api/command", target(3, 5, [x + 6, y, z]));
+    let ((_, body), _) = call(
+        "/api/command",
+        target(3, 5, [coord(x + 6), coord(y), coord(z)]),
+    );
     let t3 = serde_json::from_str::<Value>(&body).unwrap()["ticket"]
         .as_u64()
         .unwrap();
     let bad = format!(
         r#"{{"ticket":{t3},"envelope":{}}}"#,
-        target(3, 5, [x + 6, y, z])
+        target(3, 5, [coord(x + 6), coord(y), coord(z)])
     );
     let ((_, body), _) = call("/api/command/confirm", bad);
     assert!(body.contains("not_a_route_node"), "{body}");

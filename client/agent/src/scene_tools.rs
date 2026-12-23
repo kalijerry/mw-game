@@ -1,9 +1,9 @@
 //! 场景实体与批量搭建工具：`agent.actors`、`agent.drops`、`agent.spawn_actor`、`agent.set_blocks`、`agent.trials`。
 
-use crate::query::{err, parse_i32_3};
+use crate::query::{err, parse_cell};
 use crate::session::Session;
 use mw_play::{FxEvent, Residency};
-use mw_world::{BlockPos, BlockRegistry};
+use mw_world::{delta, BlockPos, BlockRegistry, Coord};
 use serde_json::{json, Value};
 
 /// `agent.set_blocks` 单次允许写入的最大方块数。
@@ -114,7 +114,7 @@ pub fn spawn_actor(s: &mut Session, req: &Value) -> Value {
         None => None,
         Some(other) => return err(&format!("不支持的 residency：{other}")),
     };
-    let mm = pos.map(|v| (v * 1_000.0).round() as i32);
+    let mm = pos.map(|v| (v * 1_000.0).round() as Coord);
     match s.game.spawn_actor_kind(kind, mm, res) {
         Some(id) => json!({"ok": true, "id": id, "kind": kind, "pos": pos}),
         None => err(&format!("未知生物种类或无法生成：{kind}")),
@@ -203,7 +203,7 @@ fn parse_radius(req: &Value, default: f32, max: f32) -> f32 {
         .unwrap_or(default)
 }
 
-fn parse_block_entries(req: &Value) -> Result<Vec<([i32; 3], String)>, String> {
+fn parse_block_entries(req: &Value) -> Result<Vec<([Coord; 3], String)>, String> {
     if let Some(arr) = req.get("blocks").and_then(Value::as_array) {
         if arr.len() > MAX_SET_BLOCKS {
             return Err(format!(
@@ -215,7 +215,7 @@ fn parse_block_entries(req: &Value) -> Result<Vec<([i32; 3], String)>, String> {
         for (i, item) in arr.iter().enumerate() {
             let pos = item
                 .get("pos")
-                .and_then(parse_i32_3)
+                .and_then(parse_cell)
                 .ok_or_else(|| format!("blocks[{i}].pos 必须是 3 个整数"))?;
             let block = item
                 .get("block")
@@ -228,11 +228,11 @@ fn parse_block_entries(req: &Value) -> Result<Vec<([i32; 3], String)>, String> {
     }
     let min = req
         .get("min")
-        .and_then(parse_i32_3)
+        .and_then(parse_cell)
         .ok_or("需要提供 blocks 列表或 min/max/block")?;
     let max = req
         .get("max")
-        .and_then(parse_i32_3)
+        .and_then(parse_cell)
         .ok_or("需要提供 blocks 列表或 min/max/block")?;
     let block = req
         .get("block")
@@ -242,9 +242,8 @@ fn parse_block_entries(req: &Value) -> Result<Vec<([i32; 3], String)>, String> {
     if min[0] > max[0] || min[1] > max[1] || min[2] > max[2] {
         return Err("min 不能大于 max".into());
     }
-    let vol = (i64::from(max[0] - min[0]) + 1)
-        * (i64::from(max[1] - min[1]) + 1)
-        * (i64::from(max[2] - min[2]) + 1);
+    let side = |i: usize| i64::from(delta(max[i], min[i])) + 1;
+    let vol = side(0).saturating_mul(side(1)).saturating_mul(side(2));
     if vol > MAX_SET_BLOCKS as i64 {
         return Err(format!("填充体积 {vol} 超过上限 {MAX_SET_BLOCKS}"));
     }
