@@ -6,8 +6,10 @@
 
 use super::map_view::MapView;
 use egui::{Color32, Painter, Stroke};
+use mw_map::MapCache;
 use mw_play::VoxelGame;
 use mw_ui::settings::{MapMark, MapMarks};
+use mw_world::Coord;
 
 /// 和玩家高度差在这以内才画，格。
 const BAND: f64 = 24.;
@@ -25,6 +27,12 @@ fn kind_of(name: &str) -> Option<MapMark> {
     } else {
         Some(MapMark::Animal)
     }
+}
+
+/// 这个位置在地图上是否已经画出来。
+fn explored(map: &MapCache, pos: [f64; 3]) -> bool {
+    let cell = |v: f64| v.floor() as Coord;
+    map.get(cell(pos[0]), cell(pos[2])).is_some()
 }
 
 fn color_of(mark: MapMark) -> Color32 {
@@ -56,14 +64,14 @@ pub(crate) struct Dots {
 }
 
 impl Dots {
-    /// 重新收一遍玩家附近高度的生物。
-    pub fn collect(&mut self, game: &VoxelGame) {
+    /// 重新收一遍玩家附近高度的生物。地图还没读到的地方是黑的，那里的不收。
+    pub fn collect(&mut self, game: &VoxelGame, map: &MapCache) {
         let y = game.player().body.pos.y;
         self.creatures.clear();
         self.creatures.extend(
             game.actor_instances(1.0)
                 .iter()
-                .filter(|a| (a.pos[1] - y).abs() <= BAND)
+                .filter(|a| (a.pos[1] - y).abs() <= BAND && explored(map, a.pos))
                 .filter_map(|a| Some(([a.pos[0], a.pos[2]], kind_of(&a.kind_name)?))),
         );
     }
@@ -111,17 +119,28 @@ mod tests {
     }
 
     #[test]
-    fn only_creatures_near_the_players_height_are_collected() {
-        let (_, mut game, _) = rig();
+    fn only_explored_creatures_near_the_players_height_are_collected() {
+        let (mut overlay, mut game, _) = rig();
         let at = game.player().body.pos;
-        let mm = |dy: f64| [at.x, at.y + dy, at.z].map(|v| (v * 1000.) as mw_world::Coord);
-        let mut dots = Dots::default();
-        dots.collect(&game);
-        let before = dots.creatures.len();
-        for dy in [0., -60.] {
-            game.spawn_passive_actor(mm(dy), mw_runtime::Residency::Persistent);
+        let mm = |dx: f64, dy: f64| [at.x + dx, at.y + dy, at.z].map(|v| (v * 1000.) as Coord);
+        // 地图只读到玩家周围 80 格。
+        // 等周围区块载入、地图读到脚下。
+        let under = |o: &crate::overlay::Overlay| explored(&o.cache, [at.x, at.y, at.z]);
+        for _ in 0..2000 {
+            game.frame(&Default::default(), 1. / 60.);
+            overlay.update(&game, 0.05, 0., false);
+            if under(&overlay) {
+                break;
+            }
+            std::thread::sleep(std::time::Duration::from_millis(2));
         }
-        dots.collect(&game);
-        assert_eq!(dots.creatures.len(), before + 1);
+        assert!(under(&overlay));
+        overlay.dots.collect(&game, &overlay.cache);
+        let before = overlay.dots.creatures.len();
+        for (dx, dy) in [(0., 0.), (0., -60.), (500., 0.)] {
+            game.spawn_passive_actor(mm(dx, dy), mw_runtime::Residency::Persistent);
+        }
+        overlay.dots.collect(&game, &overlay.cache);
+        assert_eq!(overlay.dots.creatures.len(), before + 1);
     }
 }
