@@ -1,6 +1,6 @@
 //! 恒星熔炉的存档编码：版本号，再按控制器位置记每台的字节。
 
-use mw_world::BlockPos;
+use mw_world::{from_i64, BlockPos, Coord};
 use std::collections::BTreeMap;
 
 const VERSION: u8 = 2;
@@ -53,9 +53,9 @@ pub(crate) fn decode(bytes: &[u8]) -> Result<BTreeMap<BlockPos, Vec<u8>>, String
     }
     let mut out = BTreeMap::new();
     for _ in 0..r.u64()? {
-        let mut v = [0i32; 3];
+        let mut v: [Coord; 3] = [0; 3];
         for c in &mut v {
-            *c = r.u64()? as i64 as i32;
+            *c = from_i64(r.u64()? as i64).ok_or("恒星熔炉存档里位置越界")?;
         }
         let len = r.u64()? as usize;
         let row = r.take(len)?.to_vec();
