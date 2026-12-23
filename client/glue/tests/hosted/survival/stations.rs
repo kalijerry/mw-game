@@ -1,5 +1,5 @@
 //! 右键开站点窗口：工作台请求三乘三合成窗口。
-use super::{feet, look_down, world};
+use crate::{feet, look_down, world};
 use mw_play::Survival;
 use mw_player::FrameInput;
 

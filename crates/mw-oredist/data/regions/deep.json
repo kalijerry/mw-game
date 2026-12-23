@@ -94,5 +94,26 @@
       ]
     ],
     "empty": 3
+  },
+  "vein_table": {
+    "archetypes": [
+      "magmatic_pipe",
+      "specialty_pocket",
+      "thermal_chimney",
+      "fault_lode"
+    ],
+    "hosts": [
+      "deep_stone",
+      "basalt",
+      "cooled_basalt",
+      "slag_rock"
+    ],
+    "grade_profile": {
+      "alteration_pct": 16,
+      "low_pct": 30,
+      "standard_pct": 36,
+      "rich_pct": 18
+    },
+    "companion_bonus_w": 2
   }
 }

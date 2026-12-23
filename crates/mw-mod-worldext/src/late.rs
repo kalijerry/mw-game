@@ -102,3 +102,21 @@ pub(crate) fn register_devices(blocks: &mut Registry, structures: &[&str]) -> Re
     }
     Ok(())
 }
+
+/// 按区域表为显式 `v2` 矿脉耦合路径构建 [`mw_worldgen::WorldGen`]。
+pub(crate) fn build_region_v2_veins(
+    seed: i64,
+    name: &str,
+    palette: mw_worldgen::Palette,
+    blocks: &Registry,
+) -> Option<mw_worldgen::WorldGen> {
+    let tables = mw_oredist::builtin_tables().ok()?;
+    let table = tables.into_iter().find(|t| t.region == name)?;
+    if table.kinds.is_empty() {
+        return None;
+    }
+    let lookup = |key: &str| blocks.lookup(&format!("base:{key}"));
+    let mut g = mw_worldgen::WorldGen::standard_v2_veins(seed, palette);
+    g.deposits = Box::new(mw_oredist::RegionDeposits::standard(&table, &lookup).ok()?);
+    Some(g)
+}

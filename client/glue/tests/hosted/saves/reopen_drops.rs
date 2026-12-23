@@ -1,5 +1,5 @@
 //! 地上还有掉落物时存档重开，之后照样挖得动。
-use super::{view, world, World};
+use crate::{view, world, World};
 use mw_net_glue::Stepper;
 use mw_world::AIR;
 

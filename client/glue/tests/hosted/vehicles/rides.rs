@@ -1,5 +1,5 @@
 //! 船和矿车按放的人面朝的方向摆。
-use super::{world, World};
+use crate::{world, World};
 use mw_net_glue::Stepper;
 use mw_play::vehicles::{BOAT_KIND, CART_KIND};
 

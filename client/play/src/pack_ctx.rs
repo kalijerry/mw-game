@@ -79,6 +79,26 @@ impl InteractionOutcome {
     }
 }
 
+/// 来自玩法包的待结算玩家伤害（含可选击退冲量与攻击来源位置）。
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct PendingDamage {
+    /// 伤害来源。
+    pub source: DamageSource,
+    /// 伤害点数（护甲减伤前）。
+    pub amount: u32,
+    /// 护甲击退抗性减免前的速度冲量（毫米/秒）。
+    pub knockback_mm_s: [i32; 3],
+    /// 攻击来源世界坐标（米），用于定向受击反馈。
+    pub attacker_pos: Option<[f32; 3]>,
+}
+
+impl PendingDamage {
+    /// 将击退冲量从毫米/秒换算为米/秒。
+    pub fn knockback_m_s(self) -> [f32; 3] {
+        self.knockback_mm_s.map(|v| v as f32 / 1_000.0)
+    }
+}
+
 /// 玩法包在帧推进或交互回调中借用的宿主上下文。
 pub struct PackContext<'a> {
     pub world: &'a mut World,
@@ -90,7 +110,7 @@ pub struct PackContext<'a> {
     pub actors: ActorHost<'a>,
     pub drops: &'a mut Vec<Dropped>,
     pub notices: &'a mut Vec<String>,
-    pub pending_damage: &'a mut Vec<(DamageSource, u32)>,
+    pub pending_damage: &'a mut Vec<PendingDamage>,
     pub env: &'a EnvironmentView,
     /// 与当前环境共用的天气表，供长区间追赶时查询自然天气。
     pub weather: &'a WeatherRegistry,
@@ -177,10 +197,26 @@ impl PackContext<'_> {
         true
     }
 
-    /// 向玩家排入一条来自玩法包的伤害结算。
+    /// 向玩家排入一条来自玩法包的伤害结算（无击退、无方向来源）。
     pub fn damage_player(&mut self, source: DamageSource, amount: u32) {
+        self.damage_player_hit(source, amount, [0; 3], None);
+    }
+
+    /// 向玩家排入一条带可选击退冲量与来源坐标的伤害结算。
+    pub fn damage_player_hit(
+        &mut self,
+        source: DamageSource,
+        amount: u32,
+        knockback_mm_s: [i32; 3],
+        attacker_pos: Option<[f32; 3]>,
+    ) {
         if amount > 0 {
-            self.pending_damage.push((source, amount));
+            self.pending_damage.push(PendingDamage {
+                source,
+                amount,
+                knockback_mm_s,
+                attacker_pos,
+            });
         }
     }
 

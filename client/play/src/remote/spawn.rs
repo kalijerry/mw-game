@@ -25,6 +25,7 @@ impl VoxelGame {
 
     /// 连接中断后冻结，旧场景不能证明下次入场的碰撞就绪。
     pub fn suspend_remote(&mut self) {
+        self.fx.reset_remote_hurt();
         if let Some(edits) = &mut self.remote_edits {
             edits.collision = None;
         }
@@ -36,6 +37,7 @@ impl VoxelGame {
             return;
         }
         self.reset_remote_life();
+        self.fx.reset_remote_hurt();
         for pos in self.loaded_chunks() {
             self.dim.streamer.revoke(pos);
         }

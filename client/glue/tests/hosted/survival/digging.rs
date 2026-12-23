@@ -1,5 +1,5 @@
 //! 生存与创造下的挖和放：进背包、扣不扣数、副手、哪些手持物不让副手放置。
-use super::{creative, look_down, right_click, world, World};
+use crate::{creative, look_down, right_click, world, World};
 use mw_items::{ItemStack, PlayerInv};
 use mw_net_glue::Stepper;
 use mw_play::{Hand, Mode, Survival};

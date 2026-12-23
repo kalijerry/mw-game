@@ -187,6 +187,13 @@ impl VoxelGame {
         let _ = self.env.run(Op::FreezeDaylight(frozen));
     }
 
+    /// 联机时照服务端的昼夜停走标记。
+    pub fn set_remote_time_frozen(&mut self, frozen: bool) {
+        if self.remote_life.is_some() && self.env.frozen() != frozen {
+            let _ = self.env.run(Op::FreezeDaylight(frozen));
+        }
+    }
+
     /// 当前视觉昼夜是否已冻结。
     pub fn time_frozen(&self) -> bool {
         self.env.frozen()

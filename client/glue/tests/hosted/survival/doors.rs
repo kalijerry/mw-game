@@ -1,5 +1,5 @@
 //! 两格高木门：放置要净空、两半一起开关、挖掉只掉一扇、存档后仍开着、撤掉支撑一起清掉。
-use super::{view, world, World};
+use crate::{view, world, World};
 use mw_net_glue::Stepper;
 use mw_play::DoorIds;
 use mw_player::FrameInput;

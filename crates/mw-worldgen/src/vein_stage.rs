@@ -4,13 +4,16 @@
 //! 仅置换宿主岩（`Palette::is_ore_host`），绝不覆盖空气、水、熔岩与基岩（`y <= 0`）。
 
 use crate::access::{ChunkAccess, SIZE};
+use crate::cave_mask::CaveMask;
 use crate::climate::ClimateSource;
 use crate::generator::{GenCtx, Stage};
 use crate::palette::Palette;
 use crate::province::{LayeredProvinces, ProvinceSource};
 use crate::terrain::HeightSource;
 use crate::vein_capsule::{capsule_ratio_q10, eval_capsule, inclusion_noise_q10};
+use crate::vein_grade::grade_at;
 use crate::vein_layout::veins_intersecting;
+use crate::vein_paragenesis::{pick_vein_block, template_for_block};
 use crate::vein_types::{Vec3i, VeinAabb, VeinArchetype, VeinCellQuery, VeinDescriptor, VeinHit};
 
 /// 在给定体素坐标求值单条矿脉；未命中或超出 AABB 返回 `None`。
@@ -131,20 +134,26 @@ impl VeinStageV2 {
     pub fn new() -> Self {
         Self::default()
     }
-}
 
-impl Stage for VeinStageV2 {
-    fn name(&self) -> &'static str {
-        "veins-v2"
+    /// 在可选 [`CaveMask`] 约束下执行矿脉骨架及断层/矿囊/热液烟囱耦合。
+    pub fn apply_with_mask(
+        &self,
+        ctx: &GenCtx,
+        mask: Option<&CaveMask>,
+        chunk: &mut dyn ChunkAccess,
+    ) {
+        self.apply_skeleton(ctx, mask, chunk);
+        crate::vein_fault::apply_fault_veins(ctx, mask, chunk);
+        crate::vein_pocket::apply_pocket_coupling(ctx, mask, chunk);
+        crate::vein_chimney::apply_chimney_coupling(ctx, mask, chunk);
     }
 
-    fn apply(&self, ctx: &GenCtx, chunk: &mut dyn ChunkAccess) {
+    fn apply_skeleton(&self, ctx: &GenCtx, mask: Option<&CaveMask>, chunk: &mut dyn ChunkAccess) {
         let (ox, oy, oz) = chunk.origin();
         let query = query_chunk_veins_with(ctx, &self.provinces, ox, oy, oz);
         if query.veins.is_empty() {
             return;
         }
-        // 重叠矿脉按 `(gz, gx)` 单元升序确定性覆盖（与加载顺序无关；若需距轴最近语义可调用 `eval_best`）。
         for v in &query.veins {
             let x0 = v.aabb.min.x.max(ox);
             let x1 = v.aabb.max.x.min(ox + SIZE - 1);
@@ -158,6 +167,11 @@ impl Stage for VeinStageV2 {
             for z in z0..=z1 {
                 for y in y0..=y1 {
                     for x in x0..=x1 {
+                        let (lx, ly, lz) =
+                            ((x - ox) as usize, (y - oy) as usize, (z - oz) as usize);
+                        if mask.is_some_and(|m| m.is_protected(lx, ly, lz)) {
+                            continue;
+                        }
                         let Some(cur) = chunk.get(x, y, z) else {
                             continue;
                         };
@@ -171,12 +185,28 @@ impl Stage for VeinStageV2 {
                                 continue;
                             }
                         }
-                        if eval_vein(ctx.seed, v, p).is_some() {
-                            chunk.set(x, y, z, v.main_ore);
+                        if let Some(hit) = eval_vein(ctx.seed, v, p) {
+                            let tier = grade_at(ctx.seed, p, hit.ratio_q10, hit.is_stringer);
+                            let tmpl = template_for_block(ctx.palette, v.main_ore);
+                            if let Some(block) =
+                                pick_vein_block(ctx.seed, p, tier, tmpl, ctx.palette, v.main_ore)
+                            {
+                                chunk.set(x, y, z, block);
+                            }
                         }
                     }
                 }
             }
         }
+    }
+}
+
+impl Stage for VeinStageV2 {
+    fn name(&self) -> &'static str {
+        "veins-v2"
+    }
+
+    fn apply(&self, ctx: &GenCtx, chunk: &mut dyn ChunkAccess) {
+        self.apply_with_mask(ctx, None, chunk);
     }
 }
