@@ -3079,6 +3079,14 @@
       "texture": "item/parcel"
     },
     {
+      "key": "base:display_panel",
+      "texture": "item/parcel"
+    },
+    {
+      "key": "base:display_panel_fine",
+      "texture": "item/parcel"
+    },
+    {
       "key": "base:drawer_convert",
       "texture": "item/parcel"
     },
@@ -5500,6 +5508,34 @@
     },
     {
       "key": "base:paint_yellow",
+      "texture": "item/parcel"
+    },
+    {
+      "key": "base:panel_array",
+      "texture": "item/parcel"
+    },
+    {
+      "key": "base:panel_cell",
+      "texture": "item/parcel"
+    },
+    {
+      "key": "base:panel_exposed",
+      "texture": "item/parcel"
+    },
+    {
+      "key": "base:panel_filmed",
+      "texture": "item/plate"
+    },
+    {
+      "key": "base:panel_lit",
+      "texture": "item/plate"
+    },
+    {
+      "key": "base:panel_module",
+      "texture": "item/parcel"
+    },
+    {
+      "key": "base:panel_thin",
       "texture": "item/parcel"
     },
     {

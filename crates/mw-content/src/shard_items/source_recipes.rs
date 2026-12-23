@@ -3,6 +3,7 @@
 //! - 锡、锌、镍矿石直接出锭；
 //! - 世界里没有铅矿和金矿方块，铅取自炉渣、金取自尾砂（伴生与痕量，损耗大）；
 //! - 铬、银、铂也没有矿方块：铬取自炉渣、银取自铅锭（脱银）、铂取自镍锭（阳极泥），都走离心分离；
+//! - 金、铅、银的矿石块（富集台的进料）从尾砂、炉渣和铅锭里分出来；
 //! - 煤、硫、石英、树脂藤经压碎机出粉；石英另可熔成晶锭，树脂粉可压成管料和板料。
 //!
 //! 编号带 `shardm_source_` 前缀。赤晶由开采赤晶簇直接掉落（见 `mw_sandbox::mapping`）。
@@ -40,6 +41,10 @@ const RECIPES: &[(&str, &str, u32, &str, u64)] = &[
     ("furnace", "clay", 1, "brick", 4000),
     ("furnace", "glass", 1, "boule_glass", 4000),
     ("crusher", "specialty_red_crystal", 1, "red_crystal", 2000),
+    // 富集台收的金、铅、银矿石块：比直接出锭多费一倍料，经富集台能碎出三份粉。
+    ("centrifuge_t2", "tailings", 8, "ore_chunk_gold", 6000),
+    ("centrifuge_t2", "slag", 2, "ore_chunk_lead", 4000),
+    ("separator_t3", "ingot_lead", 8, "ore_chunk_silver", 6000),
 ];
 
 /// 可接入的原料来源配方。`exists` 判断物品键是否已登记，缺料或缺工位的配方跳过。

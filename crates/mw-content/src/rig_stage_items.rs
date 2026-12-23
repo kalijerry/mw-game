@@ -38,4 +38,5 @@ const STAGES: [Entry; 28] = [
 pub(crate) const TOPIC: Topic = Topic {
     machines: &STAGES,
     goods: &[],
+    uses: &[],
 };

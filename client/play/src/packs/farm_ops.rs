@@ -94,6 +94,7 @@ pub(crate) fn step_frame(
         registry: ctx.registry,
     };
     let sim = ctx.sim_range;
+    host.set_wet_zones(ctx.wet.to_vec());
     let stepped = host.step_in(&grid, env_of(ctx), events, time, &|c| {
         sim.is_none_or(|range| range.contains(c))
     });

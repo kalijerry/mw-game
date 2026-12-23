@@ -70,7 +70,7 @@ fn item(game: &VoxelGame, key: &str) -> Result<mw_items::ItemId, String> {
 impl Sample {
     /// 照着搭的图纸。
     pub fn print(&self) -> &'static HallPrint {
-        let print = HALL_PRINTS.into_iter().find(|p| p.id == self.print);
+        let print = HALL_PRINTS.iter().find(|p| p.id == self.print);
         print.expect("样板写了没有的图纸")
     }
 

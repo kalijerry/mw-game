@@ -2,7 +2,7 @@
 //!
 //! 每台设备是一个工位，挨着各厂共用的柜子和上下料台才开工；要多出水泥就多摆几台。
 
-use crate::whole_machines::{parts, Entry, Good, Topic};
+use crate::whole_machines::{parts, Entry, Good, Topic, Use};
 
 /// 编号、名字和配料。
 const MACHINES: [Entry; 11] = [
@@ -30,8 +30,17 @@ const GOODS: [Good; 7] = [
     ("cement", "水泥", 0x9a_9c_98),
 ];
 
+/// 水泥的手工用处（暂定）：拿一份水泥配沙和碎石出混凝土，比不用水泥省一半多沙石。
+/// 只建了小车间、没摆预制件成型台时，水泥在这里用掉。
+const USES: [Use; 1] = [(
+    "cement_concrete",
+    ("concrete", 8),
+    &[("cement", 1), ("sand", 1), ("cobble", 1)],
+)];
+
 /// 登记用的一份，列在 [`crate::whole_machines`] 的总表里。
 pub(crate) const TOPIC: Topic = Topic {
     machines: &MACHINES,
     goods: &GOODS,
+    uses: &USES,
 };
