@@ -5,6 +5,7 @@ import numpy as np
 from PIL import Image
 
 from pack_hd_detail import VARIANTS, detail
+from pack_hd_sward import blades
 from pack_real_kit import noise
 
 SCALE = 8  # texels here for one pixel of the 32 px tile
@@ -72,15 +73,6 @@ def _spread(v, k=SCALE):
     return v
 
 
-def _blades(shape, seed):
-    """Splits the pixel shapes of a cut-out plant into thin upright blades that sway a little."""
-    h, w = shape
-    y, x = np.mgrid[0:h, 0:w]
-    side = max(h, w)
-    sway = (noise(24, 6, seed + 31, side)[:h, :w] - 0.5) * 14
-    return (x + np.rint(sway).astype(int)) % 7 < 5
-
-
 def _matched(rgb, weight, base, seen):
     """Moves colors until every patch that is seen averages the pixel it came from."""
     for round_ in range(14):
@@ -110,6 +102,10 @@ def grow(color, maps, material, seed=0):
     soften = SOFT.get(material, 0.0)
     if soften:  # loose ground has no real outlines: shade from pixel to pixel instead
         rgb = rgb * (1 - soften) + _moved(_spread(base[..., :3]), ragged * 2, seed + 23) * soften
+    leaves = 1.0
+    if material == "sward":  # cards are drawn blade by blade instead
+        rgb, alpha, leaves = blades(base, SCALE, seed)
+        cut = alpha == 0
     lum = rgb @ np.array([0.3, 0.59, 0.11])
     # relief from the drawing itself: light parts stand out, and their upper left edges catch light
     level = _soft(lum, 3)
@@ -117,11 +113,9 @@ def grow(color, maps, material, seed=0):
     height = np.clip((level - level.mean()) / spread + 0.5, 0, 1)
     slope = np.clip((height - np.roll(height, (3, 3), (0, 1))) * 1.6, -1, 1)
     shade, lift = [np.tile(v, (h // 256, w // 256)) for v in detail(material, seed % VARIANTS)]
-    tone = 1 + strength * shade + bevel * slope * 0.22
+    tone = (1 + strength * shade + bevel * slope * 0.22) * leaves
     rgb = np.clip(_soft(rgb, 1) * tone[..., None], 0, 255)
     rgb = np.clip(rgb + (rgb - _soft(rgb, 2)) * 0.6, 0, 255)  # crisp up what the rounding blurred
-    if material == "sward":
-        alpha = np.where(_blades(cut.shape, seed), alpha, 0.0)
     weight = (alpha > 7).astype(float)
     seen = base[..., 3] > 7
     rgb = _matched(rgb, weight, base[..., :3], seen & (_patches(weight) > 0))

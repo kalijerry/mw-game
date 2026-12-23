@@ -24,3 +24,23 @@ class GrownTiles(unittest.TestCase):
                 off, cover = mismatch(tile, base)
                 self.assertLess(off.max(), 2.0)
                 self.assertLess(cover, 0.05)
+
+    def test_no_piece_of_a_grass_card_floats(self):
+        base = Image.open(BASE / "meadow_sward.png")
+        tile, _ = grow(base, Image.open(BASE / "meadow_sward_m.png"), "sward", 7)
+        for side in (512, 256, 128):
+            with self.subTest(side):
+                small = tile.resize((side, side), Image.BOX).getchannel("A")
+                solid = {(x, y) for y in range(side) for x in range(side) if small.getpixel((x, y)) >= 128}
+                # flood up from the ground of both rows of clumps
+                stack = [p for p in solid if p[1] in (side // 2 - 1, side - 1)]
+                reached = set(stack)
+                while stack:
+                    x, y = stack.pop()
+                    for dx in (-1, 0, 1):
+                        for dy in (-1, 0, 1):
+                            near = ((x + dx) % side, y + dy)
+                            if near in solid and near not in reached:
+                                reached.add(near)
+                                stack.append(near)
+                self.assertEqual(len(solid - reached), 0)
