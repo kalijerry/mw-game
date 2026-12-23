@@ -3,6 +3,7 @@
 const CLOUD_STEPS = 20;
 const CLOUD_SUN_STEPS = 4;
 const CLOUD_SUN_GROW = 2.73;
+const CLOUD_DRIFTS = false;
 const AIR_STEPS = 8;
 const SUN_SEARCH = 4;
 const SUN_TAPS = 4;

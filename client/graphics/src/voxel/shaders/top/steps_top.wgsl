@@ -2,6 +2,7 @@
 const CLOUD_STEPS = 56;      // 云图里一条视线走几步
 const CLOUD_SUN_STEPS = 5;   // 云里每个亮处朝太阳走几步
 const CLOUD_SUN_GROW = 2.;   // 每一步是前一步的几倍
+const CLOUD_DRIFTS = true;   // 每帧把起点再错开一点。步数少时一错就是一大截，云会逐帧跳，低一级的档不错
 const AIR_STEPS = 24;        // 雾和光束
 const SUN_SEARCH = 12;       // 太阳影子：估计离遮挡物多远
 const SUN_TAPS = 16;         // 太阳影子：柔化边缘
