@@ -40,6 +40,7 @@ WIDE = {
     # 根工作区的名单一行一个包、按名排序；几条线同时加包时各改各的行。
     "root": tuple((Path(__file__).parent / "wide_root.txt").read_text(encoding="utf-8").split()),
     "client": ("mw-stream",),
+    "network": ("mw-network",),
 }
 
 

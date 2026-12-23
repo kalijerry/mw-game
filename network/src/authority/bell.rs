@@ -2,6 +2,7 @@
 
 use super::state::AuthorityState;
 use anyhow::Result;
+use mw_coord::Coord;
 use mw_session::PlayerId;
 use std::collections::BTreeMap;
 
@@ -29,7 +30,7 @@ impl Bells {
 }
 
 /// `players` 里除按铃人外离 `bell` 那一格中心不超过听距的人。
-fn hearers(bell: [i32; 3], ringer: PlayerId, players: &[(PlayerId, [f32; 3])]) -> Vec<PlayerId> {
+fn hearers(bell: [Coord; 3], ringer: PlayerId, players: &[(PlayerId, [f32; 3])]) -> Vec<PlayerId> {
     let center = bell.map(|v| v as f32 + 0.5);
     players
         .iter()
@@ -42,7 +43,7 @@ fn hearers(bell: [i32; 3], ringer: PlayerId, players: &[(PlayerId, [f32; 3])]) -
 }
 
 /// `ringer` 按响了 `pos` 处的门铃。
-pub(super) fn ring(st: &mut AuthorityState, ringer: PlayerId, pos: [i32; 3]) -> Result<()> {
+pub(super) fn ring(st: &mut AuthorityState, ringer: PlayerId, pos: [Coord; 3]) -> Result<()> {
     let now = st.world.now_ms();
     if !st.bells.strike(ringer, now) {
         return Ok(());

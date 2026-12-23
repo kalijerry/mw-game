@@ -21,6 +21,7 @@ pub use claims::{ClaimArea, ClaimStore, ClaimView};
 pub use commands::{Action, Job, WebOps};
 pub use fog::FogStore;
 pub use marks::{Mark, MarkStore};
+use mw_coord::{coord, delta, Coord};
 pub use receipt::WebReceipt;
 pub use shared::{Shared, WebSetup};
 pub use snapshot::{SnapshotJob, Snapshots};
@@ -45,7 +46,7 @@ pub struct Feed {
     claims_rev: Option<u64>,
     shared: Arc<Shared>,
     registry: NamedRegistry,
-    todo: Vec<(i32, i32, i32)>,
+    todo: Vec<(Coord, Coord, i32)>,
     last_tick: Instant,
     last_scan: Option<Instant>,
 }
@@ -100,10 +101,10 @@ impl Feed {
         self.explore(players);
         if self.last_scan.is_none_or(|t| t.elapsed() >= RESCAN_EVERY) && self.todo.is_empty() {
             self.last_scan = Some(Instant::now());
-            let mut top: BTreeMap<(i32, i32), i32> = BTreeMap::new();
+            let mut top: BTreeMap<(Coord, Coord), i32> = BTreeMap::new();
             for p in chunks.keys() {
-                let y = top.entry((p.x, p.z)).or_insert(p.y);
-                *y = (*y).max(p.y);
+                let y = top.entry((p.x, p.z)).or_insert(i32::MIN);
+                *y = (*y).max(delta(p.y, 0));
             }
             self.todo = top
                 .into_iter()
@@ -125,10 +126,13 @@ impl Feed {
 
     fn explore(&self, players: &[(PlayerId, [f32; 3])]) {
         for (id, feet) in players {
-            let (px, pz) = ((feet[0].floor() as i32) >> 4, (feet[2].floor() as i32) >> 4);
+            let (px, pz) = (
+                (feet[0].floor() as Coord) >> 4,
+                (feet[2].floor() as Coord) >> 4,
+            );
             for dz in -SEE_RADIUS..=SEE_RADIUS {
                 for dx in -SEE_RADIUS..=SEE_RADIUS {
-                    self.shared.explore(id.0, px + dx, pz + dz);
+                    self.shared.explore(id.0, px + coord(dx), pz + coord(dz));
                 }
             }
         }

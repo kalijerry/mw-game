@@ -4,6 +4,7 @@
 //! 规定的工厂推进方式（工厂仍独立于可见性推进）。
 
 use anyhow::{anyhow, Result};
+use mw_coord::{coord, Coord};
 use mw_save::StateStore;
 use mw_world::{
     ChunkPos, LoadTicket, LoadTickets, TicketBudget, TicketSource, DEFAULT_SPAWN_LOAD_RADIUS,
@@ -51,9 +52,9 @@ impl TicketHost {
             let _ = tickets.remove_matching(|t| t.source == TicketSource::Spawn);
         } else if let Some([x, y, z]) = spawn {
             let center = ChunkPos::new(
-                (x as i32).div_euclid(mw_world::CHUNK_SIZE),
-                (y as i32).div_euclid(mw_world::CHUNK_SIZE),
-                (z as i32).div_euclid(mw_world::CHUNK_SIZE),
+                (x as Coord).div_euclid(coord(mw_world::CHUNK_SIZE)),
+                (y as Coord).div_euclid(coord(mw_world::CHUNK_SIZE)),
+                (z as Coord).div_euclid(coord(mw_world::CHUNK_SIZE)),
             );
             tickets
                 .set_spawn(center, spawn_radius, DEFAULT_TICKET_VERTICAL_RADIUS)
@@ -103,7 +104,7 @@ impl TicketHost {
             )?);
         }
         let center = spawn.map_or(ChunkPos::new(0, 0, 0), |[x, y, z]| {
-            mw_world::BlockPos::new(x as i32, y as i32, z as i32).chunk()
+            mw_world::BlockPos::new(x as Coord, y as Coord, z as Coord).chunk()
         });
         Ok(self
             .tickets

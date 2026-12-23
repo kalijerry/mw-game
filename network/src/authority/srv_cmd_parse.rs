@@ -2,6 +2,7 @@
 
 use super::srv_cmd::{ServerCommand, ServerTimeOp};
 use anyhow::{bail, ensure, Result};
+use mw_coord::Coord;
 
 /// 单次 `/give` 允许的最大数量。
 const MAX_GIVE_COUNT: u32 = 4096;
@@ -25,7 +26,7 @@ pub(super) fn parse_setblock(args: &[&str]) -> Result<ServerCommand> {
     let &[xs, ys, zs, block] = args else {
         bail!("usage: /setblock <x> <y> <z> <block>");
     };
-    let pos: [i32; 3] = [xs.parse()?, ys.parse()?, zs.parse()?];
+    let pos: [Coord; 3] = [xs.parse()?, ys.parse()?, zs.parse()?];
     ensure!(
         mw_world::in_horizontal_bounds(i64::from(pos[0]), i64::from(pos[2])),
         "setblock coordinates out of range (max ±{})",

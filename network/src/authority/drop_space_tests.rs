@@ -9,6 +9,7 @@ use super::{
     state::AuthorityState,
     terrain::{TerrainModule, TERRAIN_ID},
 };
+use mw_coord::coord;
 use mw_mod_drops::{DropLocation, DropsSnapshot, DROPS_ID};
 use mw_runtime::{ModuleSet, PackPlan, RawCmd, WorldConfig};
 use mw_session::PlayerId;
@@ -35,7 +36,7 @@ fn build_platform_world(plan: PackPlan, platform_y: i32) -> (AuthorityState, Ser
     for x in 0..8 {
         for z in 0..8 {
             chunk.set(
-                BlockPos::new(x, platform_y, z).local(),
+                BlockPos::new(x, coord(platform_y), z).local(),
                 reg.lookup("base:stone").unwrap(),
             );
         }

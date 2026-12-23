@@ -6,6 +6,7 @@
 //! 补语言包。
 
 mod archery;
+mod beam_signals;
 mod beams;
 mod burners;
 mod creatures;

@@ -1,11 +1,13 @@
 //! 服务端体素雕刻子命令枚举定义。
 
+use mw_coord::Coord;
+
 /// 服务端已解析的雕刻子命令。
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub(super) enum SculptOp {
     Help,
-    Pos1(Option<[i32; 3]>),
-    Pos2(Option<[i32; 3]>),
+    Pos1(Option<[Coord; 3]>),
+    Pos2(Option<[Coord; 3]>),
     Sel,
     Size,
     Distr,
@@ -97,7 +99,7 @@ pub(super) enum SculptOp {
     },
     /// 客户端笔刷点中 `center` 时发来的一下。
     BrushAt {
-        center: [i32; 3],
+        center: [Coord; 3],
         brush: Brush,
     },
     Undo {

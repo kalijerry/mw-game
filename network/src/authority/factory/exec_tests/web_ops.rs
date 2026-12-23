@@ -12,7 +12,7 @@ use std::sync::mpsc::channel;
 
 const NODE: BlockPos = POS;
 const PLAYER: PlayerId = PlayerId(9);
-const NODE_POS: [i32; 3] = [POS.x, POS.y, POS.z];
+const NODE_POS: [Coord; 3] = [POS.x, POS.y, POS.z];
 
 fn state() -> AuthorityState {
     let (items, recipes) = pack_wire::build(&plan()).unwrap();

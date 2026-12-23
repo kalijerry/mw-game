@@ -9,6 +9,7 @@ use super::receipt::WebReceipt;
 use mw_console_gateway::{
     fingerprint, CommandSink, ConsoleCommand, Envelope, Refusal, RiskCtx, Role, Scope,
 };
+use mw_coord::Coord;
 use mw_mod_factory::FactoryOp;
 use mw_vault_host::VaultOp;
 use serde_json::Value;
@@ -30,7 +31,7 @@ pub enum Action {
     /// 把调度节点上某物品的维持目标换成 `keep`。
     Target {
         /// 调度节点坐标。
-        node: [i32; 3],
+        node: [Coord; 3],
         /// 物品键。
         item: String,
         /// 目标件数。
@@ -39,7 +40,7 @@ pub enum Action {
     /// 库网终端上的下单、撤单或保持库存。
     Vault {
         /// 终端坐标。
-        pos: [i32; 3],
+        pos: [Coord; 3],
         /// 与游戏内终端同一种操作。
         op: VaultOp,
     },

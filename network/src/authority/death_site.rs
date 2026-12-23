@@ -10,6 +10,7 @@
 
 use super::act_terrain::LocalTerrain;
 use super::state::AuthorityState;
+use mw_coord::{coord, Coord};
 use mw_mod_terrain::{BlockPos, BreakSpec, TerrainRead};
 use mw_session::PlayerId;
 use mw_world::{BlockId, AIR};
@@ -18,7 +19,7 @@ use mw_world::{BlockId, AIR};
 pub(super) const MAX_RING: i32 = 4;
 
 /// 脚下格的 3×3×3 邻域，顺序与 `mw-actions` 的遗物规划一致，不含玩家自己占的两格。
-pub(super) fn near(home: [i32; 3]) -> Vec<[i32; 3]> {
+pub(super) fn near(home: [Coord; 3]) -> Vec<[Coord; 3]> {
     (0..27)
         .map(|i| [i % 3 - 1, i / 9, (i / 3) % 3 - 1])
         .filter(|d| !(d[0] == 0 && d[2] == 0 && d[1] < 2))
@@ -26,16 +27,16 @@ pub(super) fn near(home: [i32; 3]) -> Vec<[i32; 3]> {
         .collect()
 }
 
-fn offset(home: [i32; 3], d: [i32; 3]) -> Option<[i32; 3]> {
+fn offset(home: [Coord; 3], d: [i32; 3]) -> Option<[Coord; 3]> {
     let mut p = home;
     for k in 0..3 {
-        p[k] = p[k].checked_add(d[k])?;
+        p[k] = p[k].checked_add(coord(d[k]))?;
     }
     Some(p)
 }
 
 /// 候选顺序：先邻域，再各外层（同层按距离平方、再按 y、z、x 升序）。
-pub(super) fn order(home: [i32; 3]) -> Vec<[i32; 3]> {
+pub(super) fn order(home: [Coord; 3]) -> Vec<[Coord; 3]> {
     let mut out = near(home);
     for ring in 2..=MAX_RING {
         let mut shell = Vec::new();
@@ -66,9 +67,9 @@ pub(super) fn order(home: [i32; 3]) -> Vec<[i32; 3]> {
 pub(super) fn find(
     st: &AuthorityState,
     player: PlayerId,
-    home: [i32; 3],
+    home: [Coord; 3],
     terrain: &LocalTerrain,
-) -> Option<[i32; 3]> {
+) -> Option<[Coord; 3]> {
     order(home).into_iter().find(|&p| {
         terrain.block(p) == Some(AIR)
             && !terrain.solid(p)
@@ -80,7 +81,11 @@ pub(super) fn find(
 }
 
 /// 给规划看的“脚下格”：落点在邻域内就用真实的；否则取一个能让落点落进邻域、且已加载的位置。
-pub(super) fn frame(home: [i32; 3], site: [i32; 3], terrain: &LocalTerrain) -> Option<[i32; 3]> {
+pub(super) fn frame(
+    home: [Coord; 3],
+    site: [Coord; 3],
+    terrain: &LocalTerrain,
+) -> Option<[Coord; 3]> {
     if near(home).contains(&site) {
         return Some(home);
     }
@@ -93,12 +98,12 @@ pub(super) fn frame(home: [i32; 3], site: [i32; 3], terrain: &LocalTerrain) -> O
 /// 只留落点的地形视图：邻域里除落点外的格子读作未加载，规划便只会选这一格。
 pub(super) struct OnlyCell {
     inner: LocalTerrain,
-    hidden: Vec<[i32; 3]>,
+    hidden: Vec<[Coord; 3]>,
 }
 
 impl OnlyCell {
     /// `home` 是给规划看的脚下格，`site` 为 `None` 时邻域里的格子全部藏起来。
-    pub(super) fn new(inner: LocalTerrain, home: [i32; 3], site: Option<[i32; 3]>) -> Self {
+    pub(super) fn new(inner: LocalTerrain, home: [Coord; 3], site: Option<[Coord; 3]>) -> Self {
         let hidden = near(home)
             .into_iter()
             .filter(|p| Some(*p) != site)
@@ -115,7 +120,7 @@ impl TerrainRead for OnlyCell {
         self.inner.block(pos)
     }
 
-    fn chunk_rev(&self, chunk: [i32; 3]) -> Option<u64> {
+    fn chunk_rev(&self, chunk: [Coord; 3]) -> Option<u64> {
         self.inner.chunk_rev(chunk)
     }
 
@@ -157,7 +162,7 @@ mod tests {
         assert!(n.contains(&[10, 22, 30]), "头顶上方一格仍是候选");
         let all = order(home);
         assert_eq!(&all[..25], &n[..]);
-        let dist = |p: &[i32; 3]| {
+        let dist = |p: &[Coord; 3]| {
             (p[0] - 10)
                 .abs()
                 .max((p[1] - 21).abs())

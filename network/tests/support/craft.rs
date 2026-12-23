@@ -1,5 +1,6 @@
 //! 合成与背包类命令测试共用：带火把变体的小世界，和直接写进存档的玩家分片（含合成格）。
 use anyhow::{anyhow, Result};
+use mw_coord::Coord;
 use mw_items::{ItemRegistry, ItemStack, PlayerInv};
 use mw_player_store::{Mode, PlayerState};
 use mw_runtime::{ModuleSet, WorldConfig};
@@ -11,7 +12,7 @@ use std::path::Path;
 pub const P: u64 = 7;
 
 /// 石柱的位置，在石板地上。
-pub const PILLAR: [i32; 3] = [4, 1, 3];
+pub const PILLAR: [Coord; 3] = [4, 1, 3];
 
 /// 玩家 7 站的位置，在石板地（y=0）上。
 pub const SPOT: [f64; 3] = [2.5, 1.0, 2.5];

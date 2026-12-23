@@ -229,11 +229,10 @@ impl AuthorityService {
         let mut ticket = [0; 32];
         reader.read_exact(&mut ticket).await?;
         let scope = crate::dimension::DimScope::read(reader).await?;
-        let p = ChunkPos::new(
-            reader.read_i32_le().await?,
-            reader.read_i32_le().await?,
-            reader.read_i32_le().await?,
-        );
+        let mut raw = [0; crate::cells::BYTES];
+        reader.read_exact(&mut raw).await?;
+        let [x, y, z] = crate::cells::only(&raw)?;
+        let p = ChunkPos::new(x, y, z);
         ensure!(reader.read(&mut [0]).await? == 0, "trailing request data");
         let (player, _) = self
             .grants

@@ -5,7 +5,9 @@
 
 use super::service::AuthorityService;
 use super::state::{AuthorityState, SimRequest};
+use crate::cells;
 use anyhow::{ensure, Context, Result};
+use mw_coord::Coord;
 use mw_factory_host::Motion;
 use mw_world::BlockPos;
 use tokio::io::{AsyncRead, AsyncReadExt};
@@ -15,12 +17,12 @@ pub(crate) const MOTION_REQUEST: &[u8; 4] = b"MWM1";
 /// 一次最多问多少台。连同票据仍在单个请求的长度上限之内。
 pub const MAX_MOTIONS: usize = 512;
 /// 一个坐标的字节数。
-const CELL: usize = 12;
+const CELL: usize = cells::BYTES;
 
 /// 排进模拟线程的一次查询。
 pub(super) struct Query {
     ticket: [u8; 32],
-    cells: Vec<[i32; 3]>,
+    cells: Vec<[Coord; 3]>,
     reply: oneshot::Sender<Result<Vec<u8>>>,
 }
 
@@ -38,12 +40,12 @@ impl Query {
 pub(super) fn answer(
     st: &AuthorityState,
     ticket: &[u8; 32],
-    cells: &[[i32; 3]],
+    cells: &[[Coord; 3]],
 ) -> Result<Vec<u8>> {
     st.grants
         .authorize_any(ticket)
         .context("machine access denied")?;
-    let look = |pos: &[i32; 3]| {
+    let look = |pos: &[Coord; 3]| {
         let host = st.factory.as_ref()?;
         let chunk = super::command::chunk_of_block(pos);
         st.grants.authorize(ticket, chunk)?;
@@ -56,26 +58,22 @@ pub(super) fn answer(
 }
 
 /// 请求全文。超出 [`MAX_MOTIONS`] 的不发。
-pub(crate) fn request_bytes(ticket: &[u8; 32], cells: &[[i32; 3]]) -> Vec<u8> {
+pub(crate) fn request_bytes(ticket: &[u8; 32], asked: &[[Coord; 3]]) -> Vec<u8> {
     let mut req = MOTION_REQUEST.to_vec();
     req.extend_from_slice(ticket);
-    for v in cells.iter().take(MAX_MOTIONS).flatten() {
-        req.extend(v.to_le_bytes());
+    for &cell in asked.iter().take(MAX_MOTIONS) {
+        cells::put(&mut req, cell);
     }
     req
 }
 
 /// 请求体里的坐标，拒绝超长和半截的坐标。
-fn decode_cells(raw: &[u8]) -> Result<Vec<[i32; 3]>> {
+fn decode_cells(raw: &[u8]) -> Result<Vec<[Coord; 3]>> {
     ensure!(
         raw.len() <= MAX_MOTIONS * CELL && raw.len().is_multiple_of(CELL),
         "bad motion request"
     );
-    let int = |b: &[u8]| i32::from_le_bytes([b[0], b[1], b[2], b[3]]);
-    Ok(raw
-        .chunks_exact(CELL)
-        .map(|c| [int(&c[..4]), int(&c[4..8]), int(&c[8..])])
-        .collect())
+    raw.chunks_exact(CELL).map(cells::only).collect()
 }
 
 /// 读回复，台数必须和问的一样。
@@ -115,7 +113,7 @@ mod tests {
 
     #[test]
     fn cells_survive_the_wire_and_odd_lengths_are_refused() {
-        let cells = vec![[1, -2, 3], [i32::MIN, 0, i32::MAX]];
+        let cells = vec![[1, -2, 3], [Coord::MIN, 0, Coord::MAX]];
         let req = request_bytes(&[7; 32], &cells);
         assert_eq!(decode_cells(&req[36..]).unwrap(), cells);
         assert!(decode_cells(&req[36..req.len() - 1]).is_err());

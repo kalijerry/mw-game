@@ -3,10 +3,12 @@
 //! 请求版式与容器查询相同；回复也沿用它（修订暂记 0，库网的写命令接入后启用）。
 //! 内容是 `mw_vault_host::TerminalView` 的编码；那里不是在线终端或够不着时为无内容。
 
-use super::chest_query::{encode_pos, ChestSnapshot};
+use super::chest_query::ChestSnapshot;
 use super::service::AuthorityService;
 use super::state::{AuthorityState, SimRequest};
+use crate::cells;
 use anyhow::{Context, Result};
+use mw_coord::Coord;
 use mw_vault_host::{PlanAsk, TerminalView};
 use tokio::io::{AsyncRead, AsyncReadExt};
 use tokio::sync::oneshot;
@@ -42,7 +44,7 @@ impl VaultSnapshot {
 /// 排给模拟线程的一次查询。
 pub(super) struct Query {
     ticket: [u8; 32],
-    pos: [i32; 3],
+    pos: [Coord; 3],
     plan: Option<PlanAsk>,
     reply: oneshot::Sender<Result<VaultSnapshot>>,
 }
@@ -62,7 +64,7 @@ impl Query {
 fn answer(
     st: &mut AuthorityState,
     ticket: &[u8; 32],
-    pos: [i32; 3],
+    pos: [Coord; 3],
     plan: Option<PlanAsk>,
 ) -> Result<VaultSnapshot> {
     let (player, _) = st
@@ -92,7 +94,7 @@ impl AuthorityService {
     ) -> Result<Vec<u8>> {
         let mut ticket = [0u8; 32];
         reader.read_exact(&mut ticket).await?;
-        let mut raw = [0u8; 12];
+        let mut raw = [0u8; cells::BYTES];
         reader.read_exact(&mut raw).await?;
         let len = reader.read_u32_le().await? as usize;
         anyhow::ensure!(len <= PlanAsk::MAX_BYTES, "计划请求过长");
@@ -102,9 +104,7 @@ impl AuthorityService {
             .then(|| PlanAsk::decode(&ask).map_err(anyhow::Error::msg))
             .transpose()?;
         self.check_player_access(&ticket)?;
-        let pos = std::array::from_fn(|i| {
-            i32::from_le_bytes(raw[i * 4..i * 4 + 4].try_into().unwrap_or([0; 4]))
-        });
+        let pos = cells::only(&raw)?;
         let (reply, rx) = oneshot::channel();
         let query = Query {
             ticket,
@@ -118,11 +118,11 @@ impl AuthorityService {
 }
 
 /// 请求体：标记、票据、坐标，以及可选的计划请求（长度为零表示不要）。
-pub(crate) fn request_bytes(ticket: &[u8; 32], pos: [i32; 3], plan: Option<&PlanAsk>) -> Vec<u8> {
-    let mut req = Vec::with_capacity(VAULT_REQUEST.len() + 44);
+pub(crate) fn request_bytes(ticket: &[u8; 32], pos: [Coord; 3], plan: Option<&PlanAsk>) -> Vec<u8> {
+    let mut req = Vec::with_capacity(VAULT_REQUEST.len() + 32 + cells::BYTES);
     req.extend_from_slice(VAULT_REQUEST);
     req.extend_from_slice(ticket);
-    req.extend_from_slice(&encode_pos(pos));
+    req.extend_from_slice(&cells::bytes(pos));
     let ask = plan.map(PlanAsk::encode).unwrap_or_default();
     req.extend_from_slice(&(ask.len() as u32).to_le_bytes());
     req.extend_from_slice(&ask);

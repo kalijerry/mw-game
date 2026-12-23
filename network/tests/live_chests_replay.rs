@@ -1,6 +1,7 @@
 //! 容器的存档与交接日志：保存后重开仍在、日志已写而世界未存档时重放一致、损坏的容器域拒绝开服。
 
 use anyhow::Result;
+use mw_coord::Coord;
 use mw_network::{
     authority::{
         hash_ticket, AuthorityCommand, AuthorityConfig, AuthorityGrants, AuthorityService,
@@ -59,7 +60,7 @@ async fn crash(up: Up) {
     tokio::time::sleep(std::time::Duration::from_millis(300)).await;
 }
 
-fn container(pos: [i32; 3], kind: u8, slot: u16, count: u32) -> AuthorityCommand {
+fn container(pos: [Coord; 3], kind: u8, slot: u16, count: u32) -> AuthorityCommand {
     AuthorityCommand::Container {
         pos,
         kind,

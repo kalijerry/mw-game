@@ -1,4 +1,5 @@
 use super::*;
+use mw_coord::coord;
 
 #[test]
 fn seen_and_news_round_trip_and_reject_bad_bytes() {
@@ -35,7 +36,11 @@ fn old_chunk_changes_are_dropped_from_the_front() {
     let mut host = NewsHost::default();
     let dim = DimensionId::main();
     assert_eq!(host.cursor(), 1);
-    host.note(&dim, 3, (0..LOG as i32 + 5).map(|x| ChunkPos::new(x, 0, 0)));
+    host.note(
+        &dim,
+        3,
+        (0..LOG as i32 + 5).map(|x| ChunkPos::new(coord(x), 0, 0)),
+    );
     assert_eq!(host.log.len(), LOG);
     assert_eq!(host.log[0].1.pos, ChunkPos::new(5, 0, 0));
     assert_eq!(host.cursor(), LOG as u64 + 6);

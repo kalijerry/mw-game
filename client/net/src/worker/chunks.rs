@@ -4,7 +4,7 @@ use super::{Worker, CHUNK_COOLDOWN};
 use crate::SessionEvent;
 use mw_network::sync::View;
 use mw_network::RequestError;
-use mw_world::ChunkPos;
+use mw_world::{ChunkPos, Coord};
 use std::collections::BTreeSet;
 use std::time::{Duration, Instant};
 
@@ -18,7 +18,8 @@ pub(super) enum CooldownKind {
 }
 
 pub(super) fn feet_chunk(feet: [f32; 3]) -> ChunkPos {
-    let [x, y, z] = feet.map(|f| (f.floor() as i32).div_euclid(mw_world::CHUNK_SIZE));
+    let [x, y, z] =
+        feet.map(|f| (f.floor() as Coord).div_euclid(mw_world::coord(mw_world::CHUNK_SIZE)));
     ChunkPos::new(x, y, z)
 }
 

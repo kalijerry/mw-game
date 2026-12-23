@@ -4,7 +4,8 @@ impl TerrainSystem {
     pub(super) fn mount(&mut self, bytes: &[u8]) -> Result<Vec<u8>, String> {
         let (&action, rest) = bytes.split_first().ok_or("缺少地形操作")?;
         let mut r = Reader::new(rest);
-        let p = ChunkPos::new(r.u32()? as i32, r.u32()? as i32, r.u32()? as i32);
+        let [x, y, z] = r.coords()?;
+        let p = ChunkPos::new(x, y, z);
         match action {
             0 if r.is_empty() => {
                 self.chunks.remove(&p);

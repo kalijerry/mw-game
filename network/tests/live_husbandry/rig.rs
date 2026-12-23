@@ -2,6 +2,7 @@
 
 use crate::refs::active_count;
 use anyhow::Result;
+use mw_coord::Coord;
 use mw_mod_husbandry::host::{
     PenPos, FLEECE_ITEM, FLEECE_ITEM_JSON, HUSBANDRY_DOMAIN, ITEMS_JSON, RECIPES_JSON,
 };
@@ -22,8 +23,8 @@ pub const POS: ChunkPos = ChunkPos::new(0, 0, 0);
 pub const DIRT: BlockId = BlockId(1);
 pub const TICK_MS: u32 = 1000;
 /// 地面泥土在 (2,0,0)，饲槽放在它上方。
-pub const GROUND: [i32; 3] = [2, 0, 0];
-pub const TROUGH_AT: [i32; 3] = [2, 1, 0];
+pub const GROUND: [Coord; 3] = [2, 0, 0];
+pub const TROUGH_AT: [Coord; 3] = [2, 1, 0];
 pub const SEED: i64 = 13;
 pub fn registry() -> Registry {
     let mut blocks = Registry::new();
@@ -160,7 +161,7 @@ impl Rig {
         .await
     }
 
-    pub async fn use_block(&self, pos: [i32; 3]) -> Result<()> {
+    pub async fn use_block(&self, pos: [Coord; 3]) -> Result<()> {
         self.cmd(AuthorityCommand::Use {
             pos,
             face: 2,
@@ -171,7 +172,7 @@ impl Rig {
         .await
     }
 
-    pub async fn break_block(&self, pos: [i32; 3]) -> Result<()> {
+    pub async fn break_block(&self, pos: [Coord; 3]) -> Result<()> {
         self.cmd(AuthorityCommand::Break {
             pos,
             face: 2,

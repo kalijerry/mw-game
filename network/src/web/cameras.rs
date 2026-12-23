@@ -8,6 +8,7 @@ use super::blocks::Loaded;
 use super::Feed;
 use mw_camera::{Actor, ActorKind};
 use mw_console_gateway::{CameraInfo, CameraSample};
+use mw_coord::Coord;
 use mw_factory_host::{camera_volume, FactoryState};
 use mw_map_world::BlockSource;
 use mw_world::{BlockPos, Chunk, ChunkPos};
@@ -40,7 +41,7 @@ impl Feed {
             chunks,
             registry: &self.registry,
         };
-        let block = |[x, y, z]: [i32; 3]| {
+        let block = |[x, y, z]: [Coord; 3]| {
             terrain
                 .block(BlockPos::new(x, y, z))
                 .and_then(|b| u16::try_from(b.0).ok())
@@ -63,7 +64,7 @@ impl Feed {
 /// 画面里的一个实体，`feet` 是脚下的世界坐标（米）。
 pub(crate) fn actor(feet: [f32; 3], kind: ActorKind) -> Actor {
     Actor {
-        pos: feet.map(|v| (v * 32.0).floor() as i32),
+        pos: feet.map(|v| (v * 32.0).floor() as Coord),
         kind,
     }
 }

@@ -10,12 +10,13 @@ use crate::{
     trust::Trust,
     Mode, Server, Shutdown,
 };
+use mw_coord::Coord;
 use std::{net::SocketAddr, sync::Arc, time::Duration};
 use tokio::{io::AsyncReadExt, time::Instant};
 
-pub(super) const FAST: [i32; 3] = [1, 1, 1];
-pub(super) const SLOW: [i32; 3] = [9, 9, 9];
-pub(super) const BIG: [i32; 3] = [7, 7, 7];
+pub(super) const FAST: [Coord; 3] = [1, 1, 1];
+pub(super) const SLOW: [Coord; 3] = [9, 9, 9];
+pub(super) const BIG: [Coord; 3] = [7, 7, 7];
 
 pub(super) struct Fixture {
     pub(super) addr: SocketAddr,
@@ -26,13 +27,13 @@ pub(super) struct Fixture {
     _home: tempfile::TempDir,
 }
 
-pub(super) fn publication(key: [i32; 3], size: usize) -> Publication {
+pub(super) fn publication(key: [Coord; 3], size: usize) -> Publication {
     Publication::new(Snapshot::new(key, 1, vec![key[0] as u8; size]).unwrap())
 }
 
 pub(super) fn source(
     slow: Duration,
-) -> impl Fn([i32; 3]) -> Option<Publication> + Send + Sync + 'static {
+) -> impl Fn([Coord; 3]) -> Option<Publication> + Send + Sync + 'static {
     move |key| {
         if key == SLOW {
             // 让出工作线程的调度权，免得阻塞住计时器，影响客户端的超时。

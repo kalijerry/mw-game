@@ -11,6 +11,7 @@ use super::srv_cmd::{ServerCommandOutcome, ServerCommandReceipt};
 use super::state::AuthorityState;
 use crate::web::Mark;
 use anyhow::{anyhow, Context, Result};
+use mw_coord::Coord;
 use mw_mod_waypoints::{WaypointsSnapshot, DEFAULT_DIM, STATE_DOMAIN};
 use mw_runtime::{PackPlan, StateStore};
 use mw_session::PlayerId;
@@ -103,7 +104,7 @@ impl WaypointsServer {
         &mut self,
         player: u64,
         dim: &str,
-        [x, y, z]: [i32; 3],
+        [x, y, z]: [Coord; 3],
     ) -> Result<()> {
         let line = format!("@{dim} home {x} {y} {z}");
         self.state.apply(player, &line).map_err(|e| anyhow!(e))?;
@@ -111,7 +112,7 @@ impl WaypointsServer {
         Ok(())
     }
 
-    pub(in crate::authority) fn home(&self, player: u64, dim: &str) -> Option<[i32; 3]> {
+    pub(in crate::authority) fn home(&self, player: u64, dim: &str) -> Option<[Coord; 3]> {
         self.state.home(player, dim).map(|p| [p.0, p.1, p.2])
     }
 
@@ -121,7 +122,7 @@ impl WaypointsServer {
         player: u64,
         dim: &str,
         name: &str,
-    ) -> Option<[i32; 3]> {
+    ) -> Option<[Coord; 3]> {
         let p = self.state.find(player, dim, name)?.wp.pos;
         Some([p.0, p.1, p.2])
     }
@@ -193,7 +194,7 @@ impl WaypointsServer {
     }
 }
 
-fn floor_pos(at: [f32; 3]) -> Option<[i32; 3]> {
+fn floor_pos(at: [f32; 3]) -> Option<[Coord; 3]> {
     let x = mw_world::floor_to_coord(f64::from(at[0]))?;
     let y = mw_world::floor_to_coord(f64::from(at[1]))?;
     let z = mw_world::floor_to_coord(f64::from(at[2]))?;

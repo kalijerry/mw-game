@@ -47,8 +47,8 @@ impl Open {
         let [x, y, z] = mw_save::read_world_meta(world)?
             .spawn
             .context("this world has no spawn point")?;
-        let narrow = |v: i64| i32::try_from(v).context("spawn out of range");
-        let floor = BlockPos::new(narrow(x)?, narrow(y)?, narrow(z)?);
+        let fit = |v: i64| mw_world::from_i64(v).context("spawn out of range");
+        let floor = BlockPos::new(fit(x)?, fit(y)?, fit(z)?);
         // 出生区按统一加载票规则展开（默认水平半径 1、垂直半径 1，设 0 时关闭）。
         let center = floor.chunk();
         let spawn: BTreeSet<ChunkPos> = mw_world::LoadTicket {

@@ -1,12 +1,13 @@
 //! 网页下单页要读的库网内容。
 
 use super::super::FactoryHost;
+use mw_coord::Coord;
 use mw_world::BlockPos;
 use std::collections::BTreeMap;
 
 impl FactoryHost {
     /// 在线终端的坐标。
-    pub(in crate::authority) fn vault_terminals(&self) -> Vec<[i32; 3]> {
+    pub(in crate::authority) fn vault_terminals(&self) -> Vec<[Coord; 3]> {
         let found = self.vault.as_ref().map(|v| v.net.online_terminals());
         found
             .unwrap_or_default()

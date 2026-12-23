@@ -13,6 +13,7 @@ use mw_ui::slot_ops::{
     KIND_PLACE, KIND_QUICK, KIND_SORT, KIND_THROW,
 };
 use mw_ui::slots::Region;
+use mw_world::Coord;
 
 /// 记录来自哪种窗口。
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -20,12 +21,12 @@ pub enum Window {
     /// 背包窗口。
     Inventory,
     /// 箱子或熔炉窗口，参数是容器方块坐标。
-    Container([i32; 3]),
+    Container([Coord; 3]),
     /// 联机机器窗口：机器一侧的变化由窗口自己翻成工厂命令，背包一侧照常；
     /// 整格移进机器也由那边按差额处理，所以这里不翻。
     Machine,
     /// 熔炉窗口：整格移进去时由动作按各格的角色挑格。
-    Furnace([i32; 3]),
+    Furnace([Coord; 3]),
 }
 
 /// `Inv` 操作种类：点选、拖放、快速移动。

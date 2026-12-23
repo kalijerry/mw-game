@@ -1,6 +1,7 @@
 //! 生命类命令编码：定长小端、往返、拒绝尾随与截断，以及目标区块与授权。
 
 use super::command::AuthorityCommand;
+use crate::cells::BYTES;
 use mw_world::ChunkPos;
 
 fn samples() -> [AuthorityCommand; 3] {
@@ -24,10 +25,11 @@ fn life_commands_round_trip_with_fixed_little_endian_layout() {
     }
     let [eat, door, sleep] = samples().map(|c| c.encode().unwrap());
     assert_eq!(eat, [10, 0x02, 0x01]);
-    assert_eq!(door.len(), 21);
-    assert_eq!(&door[..6], &[11, 0xff, 0xff, 0xff, 0xff, 70]);
-    assert_eq!(u64::from_le_bytes(door[13..21].try_into().unwrap()), 9);
-    assert_eq!(sleep.len(), 13);
+    assert_eq!(door.len(), 9 + BYTES);
+    assert_eq!(&door[..6], &[11, 0xff, 0xff, 0xff, 0xff, door[5]]);
+    assert_eq!(door[1 + mw_coord::LEN], 70);
+    assert_eq!(u64::from_le_bytes(door[1 + BYTES..].try_into().unwrap()), 9);
+    assert_eq!(sleep.len(), 1 + BYTES);
     assert_eq!(sleep[0], 12);
     assert_eq!(&sleep[1..5], &16i32.to_le_bytes());
 }

@@ -1,6 +1,7 @@
 //! 权威容器：箱包互转守恒、抢拿只一人入账、拆带内容的箱子、越权与过期修订被拒且状态不变。
 
 use anyhow::Result;
+use mw_coord::Coord;
 use mw_mod_containers::Containers;
 use mw_network::{
     authority::{
@@ -74,7 +75,7 @@ impl Rig {
     }
 }
 
-fn container(pos: [i32; 3], kind: u8, slot: u16, count: u32, rev: u64) -> AuthorityCommand {
+fn container(pos: [Coord; 3], kind: u8, slot: u16, count: u32, rev: u64) -> AuthorityCommand {
     AuthorityCommand::Container {
         pos,
         kind,

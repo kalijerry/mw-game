@@ -4,6 +4,7 @@ use super::op::{Brush, SculptOp};
 use super::world::{ServerBlockReg, ServerSculptWorld};
 use crate::authority::state::AuthorityState;
 use anyhow::{anyhow, Context, Result};
+use mw_coord::Coord;
 use mw_sculpt::{
     resolve_block, BrushKind, Direction, EditSummary, Mask, Pattern, SculptSession,
     MAX_SMOOTH_ITERATIONS,
@@ -37,9 +38,9 @@ pub(super) fn dispatch(
             .player_position(player)
             .context("player position not available")?;
         Ok(BlockPos::new(
-            p[0].floor() as i32,
-            p[1].floor() as i32,
-            p[2].floor() as i32,
+            p[0].floor() as Coord,
+            p[1].floor() as Coord,
+            p[2].floor() as Coord,
         ))
     };
     let fmt_sum = |s: EditSummary| {

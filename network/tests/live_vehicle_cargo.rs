@@ -1,6 +1,7 @@
 //! 联机时载具带着箱子走：车上放箱子、存取、停回地上、再出发、撞崩重开和挖掉，东西不多也不少。
 
 use anyhow::{anyhow, Context, Result};
+use mw_coord::{coord, Coord};
 use mw_fleet::{pocket, SpaceKey};
 use mw_mod_containers::Containers;
 use mw_network::{identity::Identity, Mode};
@@ -13,7 +14,7 @@ use garage::{blocks, gather, held, make_save, make_save_with, Me, CORE, FLOOR};
 use support::death::crash;
 
 /// 箱子里共有几件东西；没有箱子时是 `None`。
-async fn inside(me: &Me, at: [i32; 3]) -> Result<Option<u32>> {
+async fn inside(me: &Me, at: [Coord; 3]) -> Result<Option<u32>> {
     let (_, snap) = me.up.client.fetch_container(Mode::Tcp, at).await?;
     let Some(bytes) = snap.data else {
         return Ok(None);
@@ -24,13 +25,13 @@ async fn inside(me: &Me, at: [i32; 3]) -> Result<Option<u32>> {
 }
 
 /// 载具里一格的箱子记在哪。
-fn pouch(key: u32, c: [i32; 3]) -> [i32; 3] {
+fn pouch(key: u32, c: [Coord; 3]) -> [Coord; 3] {
     let p = pocket(SpaceKey(key), BlockPos::new(c[0], c[1], c[2]));
     [p.x, p.y, p.z]
 }
 
 /// 放回地上时会对齐到格子，翻倒的残骸还会转个方向，所以在估计位置周围找。
-async fn nearby(me: &Me, at: [i32; 3]) -> Result<Option<[i32; 3]>> {
+async fn nearby(me: &Me, at: [Coord; 3]) -> Result<Option<[Coord; 3]>> {
     for n in 0..7 * 7 * 5 {
         let spot = [at[0] + n % 7 - 3, at[1] + n / 49 - 2, at[2] + n / 7 % 7 - 3];
         let (_, snap) = me.up.client.fetch_container(Mode::Tcp, spot).await?;
@@ -52,7 +53,7 @@ async fn a_chest_rides_along_and_loses_nothing() -> Result<()> {
     me.send(0, 0, CORE).await?;
     let car = me.look(None).await?.vehicles[0].clone();
     let core = car.core.context("core")?;
-    let beside = |d: [i32; 3]| [0, 1, 2].map(|i| core[i] + d[i]);
+    let beside = |d: [Coord; 3]| [0, 1, 2].map(|i| core[i] + d[i]);
     // 坐在车上放一个箱子，把手里的圆石放进去。
     let here = beside([1, 0, 0]);
     let bag = pouch(car.key, here);
@@ -82,8 +83,8 @@ async fn a_chest_rides_along_and_loses_nothing() -> Result<()> {
 
     // 停回地上：东西跟着箱子到了地上，口袋空了。
     let pose = me.look(None).await?.vehicles[0].pose;
-    let guess = pose.point_out(here.map(|v| f64::from(v) + 0.5));
-    let guess = guess.map(|v| v.floor() as i32);
+    let guess = pose.point_out(here.map(|v| v as f64 + 0.5));
+    let guess = guess.map(|v| v.floor() as Coord);
     me.send(3, car.key, [0; 3]).await?;
     assert!(me.look(None).await?.vehicles.is_empty());
     let spot = nearby(&me, guess).await?.context("箱子没落地")?;
@@ -113,7 +114,7 @@ async fn a_chest_rides_along_and_loses_nothing() -> Result<()> {
 }
 
 /// 熔炉四格各是什么。
-async fn furnace(me: &Me, at: [i32; 3]) -> Result<Vec<Option<(String, u32)>>> {
+async fn furnace(me: &Me, at: [Coord; 3]) -> Result<Vec<Option<(String, u32)>>> {
     let (_, snap) = me.up.client.fetch_container(Mode::Tcp, at).await?;
     let mut all = Containers::new(support::chests::items());
     all.decode_furnaces(&snap.data.context("furnace")?)
@@ -134,7 +135,7 @@ async fn a_furnace_burns_on_the_road_and_goes_with_the_piece_that_breaks_off() -
     me.send(0, 0, CORE).await?;
     let car = me.look(None).await?.vehicles[0].clone();
     let core = car.core.context("core")?;
-    let beside = |d: [i32; 3]| [0, 1, 2].map(|i| core[i] + d[i]);
+    let beside = |d: [Coord; 3]| [0, 1, 2].map(|i| core[i] + d[i]);
     me.drive(&car, 0.0, 2).await?;
 
     // 熔炉放在右后轮的支架上，点着火上路。
@@ -172,8 +173,8 @@ async fn a_furnace_burns_on_the_road_and_goes_with_the_piece_that_breaks_off() -
     assert_eq!(frame.vehicles.len(), 1, "残骸还没放回地上");
     let spot = piece
         .pose
-        .point_out(beside([2, 0, 1]).map(|v| f64::from(v) + 0.5));
-    let spot = nearby(&me, spot.map(|v| v.floor() as i32)).await?;
+        .point_out(beside([2, 0, 1]).map(|v| v as f64 + 0.5));
+    let spot = nearby(&me, spot.map(|v| v.floor() as Coord)).await?;
     let later = furnace(&me, spot.context("熔炉没落地")?).await?;
     let left = later[0].as_ref().map_or(0, |s| s.1);
     assert!(left < ore, "断下来以后不烧了：{later:?}");
@@ -207,7 +208,7 @@ async fn a_smashed_chest_spills_and_a_worn_tool_comes_back_once() -> Result<()> 
     let top = BlockPos::new(10, 28, 9);
     let chest = [top.x, top.y - 1, top.z];
     let mut extra: Vec<_> = (FLOOR..27)
-        .map(|y| (BlockPos::new(12, y, 9), "base:stone"))
+        .map(|y| (BlockPos::new(12, coord(y), 9), "base:stone"))
         .collect();
     extra.push((top, "base:vehicle_core"));
     extra.push((top.offset([0, -1, 0]), "base:chest"));

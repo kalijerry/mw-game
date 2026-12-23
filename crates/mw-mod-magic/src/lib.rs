@@ -13,6 +13,7 @@ mod altar_view;
 mod arm;
 mod base_spectra;
 mod beam;
+mod beam_view;
 mod brew;
 mod charger;
 mod charm;
@@ -68,7 +69,8 @@ mod tuning;
 
 pub use altar_view::AltarView;
 pub use arm::{ArmView, InfusionArm, ARM_ID};
-pub use beam::{BeamRelay, BeamView, BEAM_ID};
+pub use beam::{BeamRelay, BEAM_ID};
+pub use beam_view::{BeamKind, BeamView};
 pub use brew::{BrewCauldron, BrewView, BREW_ID};
 pub use charger::{ChargerView, CHARGER_ID};
 pub use charm::{NourishCharm, ShieldCharm};

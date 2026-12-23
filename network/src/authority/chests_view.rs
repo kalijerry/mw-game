@@ -2,6 +2,7 @@
 //!
 //! `BaseViews` 要求视图是 `'static`，不能借用宿主状态，所以这里是只含本次所需数据的小副本。
 
+use mw_coord::Coord;
 use mw_items::ItemRegistry;
 use mw_mod_containers::{Chest, Containers, ContainersRead};
 use std::collections::BTreeMap;
@@ -12,19 +13,19 @@ pub(super) struct ChestSnap {
     disposals: mw_mod_containers::disposal::Disposals,
     items: Arc<ItemRegistry>,
     pairs: mw_mod_containers::Pairs,
-    chests: BTreeMap<[i32; 3], Chest>,
-    access: BTreeMap<[i32; 3], Arc<mw_mod_containers::Access>>,
-    revs: BTreeMap<[i32; 3], u64>,
+    chests: BTreeMap<[Coord; 3], Chest>,
+    access: BTreeMap<[Coord; 3], Arc<mw_mod_containers::Access>>,
+    revs: BTreeMap<[Coord; 3], u64>,
 }
 
 impl ChestSnap {
-    pub(super) fn copy(src: &Containers, cells: &[[i32; 3]]) -> Self {
+    pub(super) fn copy(src: &Containers, cells: &[[Coord; 3]]) -> Self {
         let same: Vec<_> = cells.iter().map(|&p| (p, p)).collect();
         Self::copy_as(src, &same)
     }
 
     /// 同 [`Self::copy`]，每条是“真正的坐标，副本里当成哪个坐标”。
-    pub(super) fn copy_as(src: &Containers, cells: &[([i32; 3], [i32; 3])]) -> Self {
+    pub(super) fn copy_as(src: &Containers, cells: &[([Coord; 3], [Coord; 3])]) -> Self {
         let mut out = Self {
             disposals: Default::default(),
             items: src.items().clone(),
@@ -51,7 +52,7 @@ impl ChestSnap {
     /// 副本里 `pos` 处的熔炉推进 `dt_ms` 毫秒；不是熔炉则什么也不做。
     pub(super) fn advance(
         &mut self,
-        pos: [i32; 3],
+        pos: [Coord; 3],
         recipes: &mw_items::RecipeRegistry,
         dt_ms: u64,
     ) {
@@ -62,21 +63,21 @@ impl ChestSnap {
 }
 
 impl ContainersRead for ChestSnap {
-    fn disposal(&self, pos: [i32; 3]) -> Option<&mw_mod_containers::disposal::Disposal> {
+    fn disposal(&self, pos: [Coord; 3]) -> Option<&mw_mod_containers::disposal::Disposal> {
         self.disposals.get(pos)
     }
 
-    fn access(&self, pos: [i32; 3]) -> Option<&mw_mod_containers::Access> {
+    fn access(&self, pos: [Coord; 3]) -> Option<&mw_mod_containers::Access> {
         self.access.get(&pos).map(AsRef::as_ref)
     }
     fn pairs(&self) -> Option<&mw_mod_containers::Pairs> {
         Some(&self.pairs)
     }
-    fn chest(&self, pos: [i32; 3]) -> Option<&Chest> {
+    fn chest(&self, pos: [Coord; 3]) -> Option<&Chest> {
         self.chests.get(&pos)
     }
 
-    fn rev(&self, pos: [i32; 3]) -> u64 {
+    fn rev(&self, pos: [Coord; 3]) -> u64 {
         self.revs.get(&pos).copied().unwrap_or(0)
     }
 

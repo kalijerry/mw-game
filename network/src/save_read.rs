@@ -8,6 +8,7 @@ mod meta;
 pub(crate) use drops::is_drops_disabled;
 pub(crate) use meta::block_names;
 pub use meta::{block_registry, validate_save_metadata};
+use mw_coord::coord;
 
 use anyhow::{anyhow, ensure, Result};
 use aws_lc_rs::digest::{Context as Sha256, SHA256};
@@ -72,9 +73,9 @@ fn region_files(positions: &BTreeSet<ChunkPos>) -> BTreeSet<String> {
         .map(|p| {
             format!(
                 "r.{}.{}.{}.mwr",
-                p.x.div_euclid(REGION_SIZE),
-                p.y.div_euclid(REGION_SIZE),
-                p.z.div_euclid(REGION_SIZE)
+                p.x.div_euclid(coord(REGION_SIZE)),
+                p.y.div_euclid(coord(REGION_SIZE)),
+                p.z.div_euclid(coord(REGION_SIZE))
             )
         })
         .collect()
