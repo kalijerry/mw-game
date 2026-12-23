@@ -77,13 +77,54 @@ fn buttons_and_slots_win_over_looking() {
 
 #[test]
 fn buttons_do_not_overlap_on_a_small_phone() {
-    let size = Vec2::new(640., 340.);
-    for (i, a) in BUTTONS.iter().enumerate() {
-        for b in &BUTTONS[i + 1..] {
+    const {
+        assert!(
+            RADIUS * 2.0 >= mw_ui::tokens::TOUCH_TARGET_MIN,
+            "触屏按钮直径必须达到最小触控尺寸"
+        );
+    }
+    let sizes = [
+        Vec2::new(568., 320.),
+        Vec2::new(640., 340.),
+        Vec2::new(800., 360.),
+        Vec2::new(844., 390.),
+        Vec2::new(854., 480.),
+        Vec2::new(915., 412.),
+    ];
+    for size in sizes {
+        let side = crate::overlay::mini_side(size.y);
+        let map_left = size.x - side - 12. - 3.;
+        let map_bottom = 12. + side + 3.;
+        let k = mw_ui::effective_scale(0., (size.x, size.y));
+        let hotbar = mw_ui::hud::hotbar_rects((size.x / k, size.y / k));
+        let hotbar_top = hotbar[0].y * k;
+        for (i, a) in BUTTONS.iter().enumerate() {
+            let ca = a.at(size);
             assert!(
-                a.at(size).distance(b.at(size)) >= RADIUS * 2.,
-                "{a:?} {b:?}"
+                ca.x - HIT_RADIUS >= 0.
+                    && ca.y - HIT_RADIUS >= 0.
+                    && ca.x + HIT_RADIUS <= size.x
+                    && ca.y + HIT_RADIUS <= size.y,
+                "{size:?} {a:?} 越界: {ca:?}"
             );
+            if matches!(a, Button::Pause | Button::Bag) {
+                assert!(
+                    ca.x + HIT_RADIUS <= map_left || ca.y - HIT_RADIUS >= map_bottom,
+                    "{size:?} {a:?} 与小地图重叠: {ca:?} map_left={map_left}"
+                );
+            }
+            if matches!(a, Button::Jump | Button::Sneak) {
+                assert!(
+                    ca.y + HIT_RADIUS <= hotbar_top,
+                    "{size:?} {a:?} 与快捷栏重叠: {ca:?} hotbar_top={hotbar_top}"
+                );
+            }
+            for b in &BUTTONS[i + 1..] {
+                assert!(
+                    ca.distance(b.at(size)) >= HIT_RADIUS * 2.,
+                    "{size:?} {a:?} 与 {b:?} 重叠"
+                );
+            }
         }
     }
 }

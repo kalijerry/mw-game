@@ -168,6 +168,10 @@ impl Play {
             let eye = player.body.eye_height;
             marks.extend(dm::hitbox(feet.as_vec3(), cfg.radius, cfg.height, eye));
         }
+        if self.overlay.show_centers {
+            let vehicles = self.game.vehicle_center_marks(48.0);
+            marks.extend(dm::vehicle_centers(&vehicles));
+        }
         marks
     }
 

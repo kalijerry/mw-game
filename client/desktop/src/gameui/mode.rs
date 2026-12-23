@@ -92,6 +92,11 @@ impl GameUi {
         self.host.set_other(kit);
     }
 
+    /// 切换触屏模式，让暂停菜单隐藏纯键盘提示并放大按钮。
+    pub fn set_touch(&mut self, touch: bool) {
+        self.ui.set_touch(touch);
+    }
+
     /// 补一条要交给游戏处理的动作，例如代码直接打开了某个界面。
     pub fn notify(&mut self, action: mw_ui::UiAction) {
         self.actions.push(action);

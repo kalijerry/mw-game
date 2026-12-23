@@ -115,8 +115,8 @@ impl Tree {
                 if !surplus.gather() {
                     return None;
                 }
-                headroom = (self.chains.as_ref())
-                    .map(|chains| Headroom::new(chains, branches, &surplus.spare));
+                headroom =
+                    (self.deep).then(|| Headroom::new(self.chains(), branches, &surplus.spare));
             }
             let status = topo.load_status(load);
             let wait = if status != TermStatus::Ok {

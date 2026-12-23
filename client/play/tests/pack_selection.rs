@@ -5,7 +5,7 @@ use mw_play::{
     default_items, read_saved_pack_config, resolve_pack_plan, PackConfig, SaveNotice, VoxelGame,
     WorldProfile, SAVED_PACKS_RECORD_KEY,
 };
-use mw_save::{read_world_meta, ChunkStore, DirStore};
+use mw_save::{read_world_meta, ChunkStore, DirStore, WorldMeta};
 use mw_scene::voxel::models::Models;
 use mw_stream::StreamConfig;
 use std::path::{Path, PathBuf};
@@ -56,6 +56,7 @@ fn change_records(path: &Path, active: Option<&str>, history: Option<&str>) {
     store.flush().unwrap();
 }
 
+/// 休眠包的提示只有旧单机会给，这一条先留着。
 #[test]
 fn automatic_reopen_preserves_empty_selection_and_dormant_versions() {
     let path = dir("empty");
@@ -86,35 +87,34 @@ fn automatic_reopen_preserves_empty_selection_and_dormant_versions() {
 }
 
 #[test]
-fn missing_or_broken_active_selection_fails_without_changing_metadata() {
-    let path = dir("required");
+fn saved_selection_preview_honors_explicit_empty() {
+    let path = dir("preview");
+    let mut meta = WorldMeta::default();
+    meta.records.insert(ACTIVE_KEY.into(), String::new());
+    meta.records.insert(
+        SAVED_PACKS_RECORD_KEY.into(),
+        "farm@9.0.0,other@0.1.0".into(),
+    );
+    DirStore::create(path.clone(), &mw_world::Registry::new(), meta).unwrap();
+    assert!(resolve_pack_plan(&read_saved_pack_config(&path))
+        .unwrap()
+        .is_empty());
+    std::fs::remove_dir_all(path).unwrap();
+}
+
+/// 服务端同样拒开，但报错不含这句中文，所以这一条留在这里。
+#[cfg(feature = "farm")]
+#[test]
+fn reopening_an_older_pack_reports_the_downgrade() {
+    let path = dir("downgrade");
     drop(sandbox(&path));
-    for (active, history, cause) in [
-        (Some("other@0.1.0"), Some(""), "other"),
-        (None, Some("other@0.1.0"), "other"),
-        (Some("broken"), Some(""), ACTIVE_KEY),
-        (Some(""), Some("broken"), SAVED_PACKS_RECORD_KEY),
-        #[cfg(feature = "factory")]
-        (Some("machine@0.2.0"), Some(""), "不完整"),
-        #[cfg(feature = "farm")]
-        (Some("farm@0.2.0"), Some("farm@9.0.0"), "降级"),
-    ] {
-        change_records(&path, active, history);
-        let before = read_world_meta(&path).unwrap();
-        let err = VoxelGame::open(Some(path.clone()), 0, cfg())
-            .err()
-            .expect("应拒绝开档");
-        assert!(err.contains(cause), "{err}");
-        assert_eq!(read_world_meta(&path).unwrap(), before);
-    }
-    // 显式改选允许把缺失包转为休眠，保留两份记录中较新的版本。
-    change_records(&path, Some("other@0.3.0"), Some("other@0.1.0"));
-    let mut game = sandbox(&path);
-    game.save().unwrap();
-    drop(game);
-    let meta = read_world_meta(&path).unwrap();
-    assert_eq!(meta.records[ACTIVE_KEY], "");
-    assert_eq!(meta.records[SAVED_PACKS_RECORD_KEY], "other@0.3.0");
+    change_records(&path, Some("farm@0.2.0"), Some("farm@9.0.0"));
+    let before = read_world_meta(&path).unwrap();
+    let err = VoxelGame::open(Some(path.clone()), 0, cfg())
+        .err()
+        .expect("应拒绝开档");
+    assert!(err.contains("降级"), "{err}");
+    assert_eq!(read_world_meta(&path).unwrap(), before);
     std::fs::remove_dir_all(path).unwrap();
 }
 

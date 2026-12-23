@@ -6,7 +6,6 @@ use crate::action::UiAction;
 use crate::draw::{DrawList, Rect};
 use crate::input::{Button, Key, UiEvent};
 use crate::inventory_screen::fill::FillState;
-use crate::lookup_dock::Placement;
 use crate::pixel::arrow;
 use crate::recipe_window::Page;
 use crate::theme::TEXT;
@@ -16,11 +15,6 @@ use crate::widgets::{button_state, tooltip_lines, ButtonState};
 
 const TOGGLE_SIZE: f32 = 22.0;
 const EDGE: f32 = 4.0;
-
-/// 配方窗口能用的空当：查询栏左边。
-pub(crate) fn window_area(place: Placement, size: (f32, f32)) -> Rect {
-    Rect::new(0.0, 0.0, place.rect.x - 4.0, size.1)
-}
 
 impl Ui {
     /// 左右配方图鉴侧栏当前是否处于隐藏态。
@@ -47,7 +41,7 @@ impl Ui {
 
     /// 图鉴侧栏被隐藏时，在屏幕右上边缘提供一键恢复按钮的点击区域。
     pub fn overlay_toggle_rect(&self) -> Option<Rect> {
-        if !self.overlay_hidden || self.raw_placement().is_none() {
+        if !self.overlay_hidden || self.raw_layout_3col().is_none() {
             return None;
         }
         Some(Rect::new(
@@ -60,7 +54,7 @@ impl Ui {
 
     /// 处理 `Ctrl+O` 热键与隐藏态边缘恢复按钮点击；未命中返回 `None`。
     pub(crate) fn handle_overlay_toggle(&mut self, ev: &UiEvent) -> Option<Vec<UiAction>> {
-        self.raw_placement()?;
+        self.raw_layout_3col()?;
         if let UiEvent::Move { x, y } = *ev {
             self.dock.pointer = (x, y);
             return None;
