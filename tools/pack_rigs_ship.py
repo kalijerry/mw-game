@@ -30,16 +30,17 @@ def shell(x0, x1, y, z, wide, tall, low, high, ribs=True):
 def cutter():
     """A torch gantry walks along a slatted table and cuts hull plates out of a steel sheet. 8 x 5 x 7."""
     t, y, z = 10.0, 16, 58
-    solids = [box(0, 0, 0, 128, 3, 112, "graphite"), *[box(0, 3, s, 128, y - 3, s + 4, "gray") for s in (18, 94)], *[box(x, 3, 22, x + 2, y, 94, "steel") for x in range(3, 126, 9)],
-              *[box(0, y + 1, s, 128, y + 4, s + 3, "bright") for s in (11, 102)], *[box(0, 3, s, 128, y + 1, s + 5, "gray") for s in (10, 101)], box(0, 3, 2, 128, 3.3, 5, "hazard")]
+    solids = [box(0, 0, 0, 128, 3, 112, "graphite"), *[box(0, 3, s, 128, y - 3, s + 4, "gray") for s in (18, 92)], *[box(x, 3, 22, x + 2, y, 94, "steel") for x in range(3, 126, 9)],
+              *[box(0, y + 1, s, 128, y + 4, s + 3, "bright") for s in (11, 98)], *[box(0, 3, s, 128, y + 1, s + 5, "gray") for s in (10, 97)], box(0, 3, 2, 128, 3.3, 5, "hazard"),
+              *[box(x, 3, 104, x + 8, 66, 112, "white") for x in (0, 120)], box(0, 66, 102, 128, 76, 112, "white"), drum("x", (0, 63, 108), 1.6, (8, 120), "copper", sides=8)]
     sheet = [box(1, y, 24, 127, y + 1.6, 92, "steel")]
     marks = [box(a, y + 1.6, s, b, y + 1.9, s + .8, "graphite") for s in (40, 58, 76) for a, b in ((6, 122),)] + [box(x, y + 1.6, 28, x + .8, y + 1.9, 88, "graphite") for x in (36, 66, 96)]
     walk = slide((1, 0, 0), curve(t, [(0, 0), (.8, 0), (7.4, 88), (8.2, 88), (t, 0)], ease=True))
-    bridge = [box(12, y + 4, 9, 26, 40, 16, "lamp_amber"), box(12, y + 4, 100, 26, 40, 107, "lamp_amber"), box(12, 40, 9, 26, 48, 107, "lamp_amber"), box(11.4, 42, 10, 12, 46, 106, "graphite"), box(14, 48, 40, 24, 54, 60, "gray")]
+    bridge = [box(12, y + 4, 9, 26, 40, 16, "lamp_amber"), box(12, y + 4, 95, 26, 40, 101.6, "lamp_amber"), box(12, 40, 9, 26, 48, 101.6, "lamp_amber"), box(11.4, 42, 10, 12, 46, 101, "graphite"), box(14, 48, 40, 24, 54, 60, "gray")]
     head = [s for c in (40, 58, 76) for s in (box(15, 28, c - 4, 23, 44, c + 4, "white"), drum("y", (19, 0, c), 1.6, (y + 4, 28), "copper", sides=10))]
     torch = [group([box(18.4, y + 1.4, c - .6, 19.6, y + 4, c + .6, "hot", glow=True)], shown((19, y + 2, c), t, .8, 7.4), walk, when=RUN) for c in (40, 58, 76)]
     glint = [dict(g, ops=[*g["ops"], walk]) for c in (40, 58, 76) for g in sparks((19, y + 2.4, c), 1.0, .1, 9, count=5, life=.6, up=4)]
-    return rig((8, 5, 7), group(solids + sheet + marks), group(bridge + head, walk), torch, glint, lamp(4, 25, 104))
+    return rig((8, 5, 7), group(solids + sheet + marks), group(bridge + head, walk), torch, glint, lamp(4, 76, 107))
 
 
 def block_welder():
@@ -93,12 +94,13 @@ def screw_mill():
     """A cast propeller turns on a spindle while a polishing head sweeps its blades. 5 x 6 x 5."""
     t, x, y, z, r = 6.0, 40, 48, 34, 30
     solids = [box(0, 0, 0, 80, 3, 80, "graphite"), box(24, 3, 44, 56, 40, 76, "green_rivet"), box(20, 34, 46, 60, 62, 76, "green"), drum("z", (x, y, 0), 7, (40, 46), "bright", sides=16), box(0, 3, 14, 80, 6, 26, "gray"),
-              box(0, 6, 18, 80, 8, 22, "bright"), box(64, 3, 62, 78, 34, 76, "gray"), box(66, 20, 61.4, 76, 30, 62, "screen", glow=True), *blades(12, 20, 70, 15, "copper"), box(2, 3, 62, 22, 6, 78, "lamp_amber")]
+              box(0, 6, 18, 80, 8, 22, "bright"), box(64, 3, 62, 78, 34, 76, "gray"), box(66, 20, 61.4, 76, 30, 62, "screen", glow=True), *blades(12, 20, 70, 15, "copper"), box(2, 3, 62, 22, 6, 78, "lamp_amber"),
+              *[box(x, 3, 70, x + 8, 82, 78, "white") for x in (0, 72)], box(0, 82, 66, 80, 92, 78, "white"), box(33, 66, 60, 47, 82, 74, "gray"), box(26, 78, 40, 54, 82, 66, "light", glow=True)]
     sweep = slide((1, 0, 0), curve(t, [(0, 0), (t / 2, 36), (t, 0)], ease=True))
     head = [box(16, 8, 12, 28, 40, 24, "lamp_amber"), box(18, 40, 14, 26, 58, 22, "gray"), drum("z", (22, 52, 0), 4, (22, 28), "graphite", sides=14)]
     turning = group(blades(x, y, z, r, "copper"), spin("z", (x, y, z), 6))
     glint = [dict(g, ops=[*g["ops"], sweep]) for g in sparks((22, 52, 29), .7, .1, 8, count=6, life=.4, up=3)]
-    return rig((5, 6, 5), group(solids), turning, group(head, sweep), glint, lamp(40, 62, 70))
+    return rig((5, 6, 5), group(solids), turning, group(head, sweep), glint, lamp(40, 92, 72))
 
 
 def rudder_bench():
@@ -162,7 +164,7 @@ def quay_length():
                                                           *[box(x, y + 57, z + f * 50 - .6, x + 1.2, y + 68, z + f * 50 + .6, "bright") for x in range(4, 92, 16) for f in (-1, 1)], *[box(0, y + 67, z + f * 50 - .5, 94, y + 68.2, z + f * 50 + .5, "bright") for f in (-1, 1)]]
     cx, cz = 64, 164
     solids += [box(cx - 14, 26, cz - 14, cx + 14, 34, cz + 14, "graphite"), box(cx - 8, 34, cz - 8, cx + 8, h - 40, cz + 8, "lamp_amber"), box(cx - 12, h - 40, cz - 12, cx + 12, h - 24, cz + 12, "white"), box(cx - 12.6, h - 36, cz - 10, cx - 12, h - 27, cz + 10, "screen", glow=True),
-               box(cx - 5, h - 24, z - 14, cx + 5, h - 16, cz + 24, "lamp_amber"), box(cx - 9, h - 26, cz + 12, cx + 9, h - 12, cz + 27, "graphite"), box(cx - 2, h - 16, cz - 2, cx + 2, h - 2, cz + 2, "lamp_amber"),
+               box(cx - 5, h - 24, z - 14, cx + 5, h - 16, cz + 24, "lamp_amber"), box(cx - 9, h - 26, cz + 12, cx + 9, h - 12, cz + 27, "graphite"), box(cx - 8, h - 16, cz - 4, cx + 8, h - 2, cz + 8, "lamp_amber"),
                box(4, 26, 160, 34, 58, 184, "gray"), box(8, 38, 159.4, 24, 52, 160, "vent"), *[s for x in (96, 114) for s in (drum("x", (0, 40, 172), 13, (x - 6, x - 4), "lamp_amber", sides=16), drum("x", (0, 40, 172), 13, (x + 4, x + 6), "lamp_amber", sides=16), drum("x", (0, 40, 172), 9, (x - 4, x + 4), "graphite", sides=16))]]
     hang = slide((0, 1, 0), curve(t, [(0, 84), (1.5, 84), (7, 0), (t, 0)], ease=True))
     hook = slide((0, 1, 0), curve(t, [(0, 84), (1.5, 84), (7, 0), (9, 0), (13.5, 84), (t, 84)], ease=True))
