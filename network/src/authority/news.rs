@@ -176,7 +176,7 @@ fn changed_chunks(
         return (Vec::new(), end);
     };
     let center = super::presence::chunk_of(feet);
-    let [h, v] = st.grants.view_radius().map(|r| i64::from(r) + 1);
+    let [h, v] = st.grants.view_of(player).map(|r| i64::from(r) + 1);
     let near = |a: Coord, b: Coord, r| (a - b).abs() <= r;
     let first = st.news.log.partition_point(|(seq, _)| *seq < from);
     let mut found = BTreeMap::new();

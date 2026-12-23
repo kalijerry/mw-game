@@ -249,7 +249,7 @@ pub use factory_query::MachineSnapshot;
 pub(crate) use factory_query::FACTORY_REQUEST;
 pub use grants::{
     hash_ticket, AuthorityGrants, CommandPerm, TicketDigest, DEFAULT_SIM_DISTANCE, DEFAULT_VIEW,
-    MAX_VIEW, OWNER,
+    MAX_OWNER_VIEW, MAX_VIEW, OWNER,
 };
 pub use handshake::HandshakeReply;
 pub(crate) use handshake::REQUIREMENTS_REQUEST;

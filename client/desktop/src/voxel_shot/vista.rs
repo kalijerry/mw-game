@@ -178,11 +178,11 @@ pub fn shoot(
     }
     problems.iter().for_each(|p| eprintln!("{p}"));
     // 要世界自己往下走的拍法（录像、等火箭和搬运车、导出序列）还开旧单机。
-    // 视距超过服务端上限的景观（远景村落、雨谷）也先走旧单机，否则远处缺区块。
+    // 视距超过本机上限的景观也先走旧单机，否则远处缺区块。
     let live = ["MW_FILM", "MW_CARTS", "MW_LIFTOFF"]
         .iter()
         .any(|k| std::env::var_os(k).is_some())
-        || at.chunks.0 > i32::from(mw_net_glue::MAX_VIEW[0]);
+        || at.chunks.0 > i32::from(mw_net_glue::MAX_OWNER_VIEW[0]);
     #[cfg(feature = "reconstruction")]
     let live = live || export.is_some();
     let mut stage = match world {

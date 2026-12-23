@@ -1,6 +1,7 @@
 //! 只有模拟线程能安装地形。未落盘的编辑及出生区块不能被淘汰。
 use super::*;
 use crate::authority::service::terrain::Work;
+use crate::authority::OWNER;
 use crate::RequestError;
 use mw_world::Chunk;
 
@@ -100,15 +101,17 @@ impl AuthorityState {
     fn resident_limit(&self, centers: &[ChunkPos]) -> usize {
         let active = centers.len().max(self.presence.len());
         // 每人一整个开放范围：少于这个数时范围内的块全在用，走满后远处只会回“忙”。
-        let [h, v] = self.grants.view_radius().map(|r| 2 * usize::from(r) + 1);
+        let window = |view: [u8; 2]| {
+            let [h, v] = view.map(|r| 2 * usize::from(r) + 1);
+            h * h * v
+        };
+        let held = self.load_tickets.world_chunk_count() + self.crew_held_count();
+        // 本机房主可以看得比别人远，硬上限至少装得下他一个人的范围。
+        let owner = window(self.grants.view_of(OWNER));
+        let others = window(self.grants.view_radius()).saturating_mul(active.saturating_sub(1));
         BASE_RESIDENT
-            .max(
-                active
-                    .saturating_mul(h * h * v)
-                    .saturating_add(self.load_tickets.world_chunk_count())
-                    .saturating_add(self.crew_held_count()),
-            )
-            .min(MAX_RESIDENT_HARD)
+            .max(owner.saturating_add(others).saturating_add(held))
+            .min(MAX_RESIDENT_HARD.max(owner + held))
     }
 
     fn install(&mut self, pos: ChunkPos, chunk: Chunk) -> Result<()> {
