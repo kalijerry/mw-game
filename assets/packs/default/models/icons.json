@@ -9327,6 +9327,10 @@
       "texture": "item/water_pump_t1"
     },
     {
+      "key": "base:wet_coil",
+      "texture": "item/wire"
+    },
+    {
       "key": "base:wire",
       "texture": "item/wire"
     },

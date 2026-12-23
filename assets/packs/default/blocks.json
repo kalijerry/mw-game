@@ -1004,6 +1004,17 @@
       "model": "faces",
       "rig": "battery_coater"
     },
+    "base:battery_dryer_t5": {
+      "emission": 0.35,
+      "faces": {
+        "down": "tech_hull_top_t5",
+        "front": "tech_hull_control_heat_amber_t5",
+        "side": "tech_hull_control_heat_amber_t5",
+        "up": "tech_hull_top_t5"
+      },
+      "model": "faces",
+      "rig": "battery_dryer"
+    },
     "base:battery_filler_t5": {
       "emission": 0.35,
       "faces": {
@@ -22298,6 +22309,17 @@
       "model": "faces",
       "rig": "plant_control"
     },
+    "base:plant_cooler": {
+      "emission": 0.35,
+      "faces": {
+        "down": "tech_hull_top",
+        "front": "tech_hull_port_wind_steel",
+        "side": "tech_hull_port_wind_steel",
+        "up": "tech_hull_top"
+      },
+      "model": "faces",
+      "rig": "plant_cooler"
+    },
     "base:plant_exhaust": {
       "emission": 0.35,
       "faces": {
@@ -22338,6 +22360,17 @@
       },
       "model": "faces"
     },
+    "base:plant_furnace": {
+      "emission": 0.35,
+      "faces": {
+        "down": "tech_hull_top",
+        "front": "tech_hull_machine_heat_copper",
+        "side": "tech_hull_machine_heat_copper",
+        "up": "tech_hull_top"
+      },
+      "model": "faces",
+      "rig": "plant_furnace"
+    },
     "base:plant_glass": {
       "faces": {
         "all": "factory_plant_glass"
@@ -22375,6 +22408,17 @@
       },
       "model": "faces",
       "rig": "plant_power"
+    },
+    "base:plant_pump": {
+      "emission": 0.35,
+      "faces": {
+        "down": "tech_hull_top",
+        "front": "tech_hull_port_drop_teal",
+        "side": "tech_hull_port_drop_teal",
+        "up": "tech_hull_top"
+      },
+      "model": "faces",
+      "rig": "plant_pump"
     },
     "base:plant_roof": {
       "faces": {
