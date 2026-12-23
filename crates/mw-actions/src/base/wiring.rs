@@ -4,20 +4,29 @@ use crate::base::{
     apply, brk, chain_craft, fill_grid, inv, locks, output, pickup, throw, use_block,
 };
 use crate::base::{BasePlans, BaseStages, BaseViews};
+use crate::enchant::DigTuning;
 use crate::reach::{check_aim_within, terrain_sight, Sight};
 use crate::table::{CONTAINERS, DROPS, PLAYER, TERRAIN};
 use crate::{run, Action, HandoffKind, Outcome, Part, Request, Wiring};
 use mw_runtime::action::Reject;
 use mw_world::state::Aabb;
-use std::marker::PhantomData;
 
-/// 四个基础域的接线。无状态，只携带视图的生命周期。
+/// 四个基础域的接线。除了可选的挖掘铭刻改动外无状态。
 #[derive(Clone, Copy, Debug, Default)]
-pub struct BaseWiring<'a>(PhantomData<&'a ()>);
+pub struct BaseWiring<'a>(Option<&'a DigTuning>);
 
 /// 用基础接线执行一次请求，等价于 `run(&BaseWiring::default(), views, req)`。
 pub fn run_base(views: &BaseViews<'_>, req: &Request) -> Result<Outcome<BaseStages>, Reject> {
     run(&BaseWiring::default(), views, req)
+}
+
+/// 同 [`run_base`]，挖掘时套用工具铭刻的掉落与磨损。
+pub fn run_base_dig(
+    views: &BaseViews<'_>,
+    req: &Request,
+    dig: Option<&DigTuning>,
+) -> Result<Outcome<BaseStages>, Reject> {
+    run(&BaseWiring(dig), views, req)
 }
 
 impl<'a> Wiring for BaseWiring<'a> {
@@ -93,11 +102,15 @@ impl<'a> Wiring for BaseWiring<'a> {
             }
         }
         match (domain, &req.action) {
-            (PLAYER, Action::Break { pos, face }) => brk::check_player(v, who, *pos, *face, plans),
+            (PLAYER, Action::Break { pos, face }) => {
+                brk::check_player(v, who, *pos, *face, self.0, plans)
+            }
             (TERRAIN, Action::Break { pos, face }) => {
                 brk::check_terrain(v, who, *pos, *face, plans)
             }
-            (DROPS, Action::Break { pos, face }) => brk::check_drops(v, who, *pos, *face, plans),
+            (DROPS, Action::Break { pos, face }) => {
+                brk::check_drops(v, who, *pos, *face, self.0, plans)
+            }
             (CONTAINERS, Action::Break { pos, .. }) => locks::remove(v, *pos, plans),
             (CONTAINERS, Action::UseBlock { .. }) => locks::place(v, who, plans),
             (PLAYER, Action::UseBlock { hand, .. }) => {
