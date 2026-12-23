@@ -106,6 +106,7 @@ impl AuthorityCommand {
                 Ok(out)
             }
             Self::Deck(edit) => Ok(super::command_deck::encode(edit)),
+            Self::Shoot { dir, held_ms } => Ok(super::command_shoot::encode(dir, *held_ms)),
             Self::Enchant(cmd) => super::command_enchant_codec::encode(cmd),
             Self::FeedHound { actor_id } => actor_cmd(9, *actor_id),
             Self::TendAnimal { actor_id } => actor_cmd(28, *actor_id),
@@ -273,6 +274,7 @@ impl AuthorityCommand {
                 })
             }
             super::command_deck::TAG => super::command_deck::decode(input),
+            super::command_shoot::TAG => super::command_shoot::decode(input),
             super::command_enchant::TAG => {
                 super::command_enchant_codec::decode(input).map(Self::Enchant)
             }

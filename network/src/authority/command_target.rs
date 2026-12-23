@@ -27,6 +27,7 @@ impl AuthorityCommand {
             | Self::Pickup { .. }
             | Self::Eat { .. }
             | Self::Attack { .. }
+            | Self::Shoot { .. }
             | Self::Boat { .. }
             | Self::Village { .. }
             | Self::Vehicle { .. }
@@ -63,6 +64,7 @@ impl AuthorityCommand {
             self,
             Self::Pickup { .. }
                 | Self::Attack { .. }
+                | Self::Shoot { .. }
                 | Self::TendAnimal { .. }
                 | Self::Boat { .. }
                 | Self::Vehicle { .. }
@@ -89,6 +91,7 @@ impl AuthorityCommand {
             | Self::Pickup { .. }
             | Self::Eat { .. }
             | Self::Attack { .. }
+            | Self::Shoot { .. }
             | Self::Boat { .. }
             | Self::Village { .. }
             | Self::Vehicle { .. }

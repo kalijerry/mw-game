@@ -5,6 +5,10 @@ edition.workspace = true
 rust-version.workspace = true
 publish.workspace = true
 
+[features]
+# 游戏层带工厂时，机器动静和管线货物也要装。
+factory = ["mw-play/factory"]
+
 [dependencies]
 mw-net = { path = "../net" }
 mw-network = { path = "../../network", default-features = false }

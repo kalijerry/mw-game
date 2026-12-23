@@ -4,7 +4,7 @@ use glam::Vec3;
 use mw_items::{ItemRegistry, PlayerInv};
 use mw_net::{CommandFailure, SessionEvent};
 use mw_net::{LocalConfig, NetSession, PlayerPose, PredictionId, RemoteChunkSource};
-use mw_net_glue::{edit_cmd, remote_actor, scene_drop, session_cmd};
+use mw_net_glue::{apply_world, edit_cmd, session_cmd, Applied};
 use mw_network::authority::{
     AuthorityConfig, AuthorityGrants, AuthorityService, LiveClient, OWNER,
 };
@@ -104,29 +104,16 @@ impl Hosted {
 
     pub fn receive(&mut self, game: &mut VoxelGame, items: &ItemRegistry, inv: &mut PlayerInv) {
         for event in self.session.poll_events() {
+            // 只改世界的事件走桌面端同一份处理。
+            let event = match apply_world(game, &self.session, event, None) {
+                Applied::Left(event) => event,
+                _ => continue,
+            };
             match event {
-                SessionEvent::Spawn { feet } => game.apply_remote_spawn(feet),
-                SessionEvent::ChunkUpdated {
-                    pos,
-                    revision,
-                    chunk,
-                    drops,
-                    ..
-                } => {
-                    game.apply_remote_scene(pos, revision, chunk, drops.into_iter().map(scene_drop))
-                }
-                SessionEvent::Wildlife(view) => game.apply_remote_wildlife(
-                    view.serial,
-                    view.revision,
-                    view.env,
-                    view.actors.into_iter().map(remote_actor),
-                ),
                 SessionEvent::ChestContents { pos, data, .. } => {
                     self.chest = data.map(|data| (pos, data));
                 }
                 SessionEvent::MachineContents { data, .. } => self.machine = Some(data),
-                SessionEvent::Vitals { text } => game.apply_remote_status(&text),
-                SessionEvent::ChunkRevoked { pos } => game.revoke_remote_scene(pos),
                 SessionEvent::Inventory { data, .. } => {
                     *inv = mw_play::decode_server_inventory(items, &data).unwrap();
                     game.adopt_server_selection(inv.selected);

@@ -23,6 +23,10 @@ fn samples() -> Vec<AuthorityCommand> {
             expect_drop_rev: 3,
         },
         AuthorityCommand::Attack { actor_id: 77 },
+        AuthorityCommand::Shoot {
+            dir: [1_000, -5, 0],
+            held_ms: 900,
+        },
         AuthorityCommand::Chip {
             pos: [-1, 2, 70_000],
             from: mw_circuit::ChipSource::Area([3, -4, 5], [6, 7, -8]),

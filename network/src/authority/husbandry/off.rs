@@ -117,3 +117,10 @@ pub(in crate::authority) mod tend {
         bail!("husbandry unavailable")
     }
 }
+
+impl crate::authority::state::AuthorityState {
+    #[allow(dead_code)]
+    pub(in crate::authority) fn arrow_hunt(&mut self, _: u64, _: [i32; 3]) -> anyhow::Result<()> {
+        Ok(())
+    }
+}

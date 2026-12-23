@@ -87,8 +87,7 @@
         "base:rope",
         1
        ]
-      ],
-      "machine": "base:workbench"
+      ]
      }
     ]
    }
@@ -129,8 +128,7 @@
         "base:glue",
         1
        ]
-      ],
-      "machine": "base:furnace"
+      ]
      }
     ]
    }
@@ -143,6 +141,12 @@
    "fields": {
     "class": "tool",
     "role": "tool",
+    "recipes": [
+     {
+      "inputs": [["base:iron_ingot", 2], ["base:stick", 1]],
+      "outputs": [["base:tool_scraper", 1]]
+     }
+    ],
     "target": [
      "base:specialty_resin_vine",
      "base:log_resin"
@@ -157,6 +161,12 @@
    "fields": {
     "class": "tool",
     "role": "tool",
+    "recipes": [
+     {
+      "inputs": [["base:iron_ingot", 1], ["base:stick", 2]],
+      "outputs": [["base:tool_transplant_spade", 1]]
+     }
+    ],
     "target": [
      "base:wild_berry_bush",
      "base:wild_fiber_grass"

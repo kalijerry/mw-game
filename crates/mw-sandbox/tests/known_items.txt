@@ -119,6 +119,11 @@ hopper
 crafter
 boat
 fishing_rod
+bow
+crossbow
+arrow_flint
+arrow_bronze
+arrow_steel
 raw_fish
 cooked_fish
 signal_wire

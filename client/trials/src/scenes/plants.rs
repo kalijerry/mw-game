@@ -62,6 +62,11 @@ pub(crate) fn solar(game: &mut VoxelGame) -> Result<(), String> {
     campus(game, "solar", [26, 1])
 }
 
+/// 面板厂区：站在厂前路上，前面是面板厂房的玻璃墙和横幅大屏，身后是弧形巨幕。
+pub(crate) fn display(game: &mut VoxelGame) -> Result<(), String> {
+    campus(game, "display", [26, 1])
+}
+
 /// 飞机厂区：站在滑行道上，西北是停机坪和两栋拱顶机库，身后几步就是停在跑道南头的飞机。
 pub(crate) fn air_campus(game: &mut VoxelGame) -> Result<(), String> {
     campus(game, "air", [88, 22])

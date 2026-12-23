@@ -19,6 +19,8 @@ impl PackContent for Combat {
                 kind,
                 spec: if kind == mw_mod_combat::later::HOUND_KIND {
                     host::HOUND_SPEC
+                } else if kind == host::ARROW_KIND {
+                    host::ARROW_SPEC
                 } else {
                     host::MOB_SPEC
                 },

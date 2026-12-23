@@ -1,9 +1,11 @@
 //! 战斗玩法包：低光照刷怪、精英词缀、追击 AI、近战击杀掉落与状态存档。
 //! 规则在 `mw_mod_combat::host`（与服务端共用），本包只把结果落到单机的世界、生物台账与掉落。
 
+use crate::bow::ShotRequest;
 use crate::look_extra::LookLine;
 use crate::pack::{ActorTypeReg, GameplayPack};
 use crate::pack_ctx::{InteractionOutcome, PackContext, PackEvent};
+use crate::packs::combat_arrows;
 use crate::packs::combat_data::{
     actor_regs, COMBAT_PACK_ID, COMBAT_STATE_DOMAIN, HOUND_KIND, HOUND_TAME_ITEM, MOB_KINDS,
 };
@@ -77,13 +79,6 @@ impl CombatPack {
     }
 }
 
-impl CombatPack {
-    /// 获取宿主可变引用并确保已装入存档。
-    fn core_mut(&mut self, ctx: &mut PackContext<'_>) -> &mut CombatHost {
-        self.core(ctx)
-    }
-}
-
 impl GameplayPack for CombatPack {
     fn id(&self) -> &'static str {
         COMBAT_PACK_ID
@@ -132,7 +127,10 @@ impl GameplayPack for CombatPack {
         events: &[WorldEvent],
         time: Interval,
     ) -> bool {
-        let host = self.core(ctx);
+        let _ = self.core(ctx);
+        let Some(host) = self.host.as_mut() else {
+            return false;
+        };
         combat_sites::sync_sites(host, ctx, events);
         let now = ctx.now_ms;
         // 每一步都当成正好在那一刻发生，画面快慢不影响敌怪走多远、何时出手。
@@ -143,8 +141,16 @@ impl GameplayPack for CombatPack {
             combat_sites::settle_sites(host, ctx);
         }
         ctx.now_ms = now;
+        combat_arrows::step(host, time, &mut self.pending_drops, ctx);
         flush_due_drops(&mut self.pending_drops, ctx);
         time.to > time.from
+    }
+
+    fn on_shoot(&mut self, shot: &ShotRequest, ctx: &mut PackContext<'_>) -> InteractionOutcome {
+        match combat_arrows::shoot(self.core(ctx), shot, ctx) {
+            true => InteractionOutcome::Consumed,
+            false => InteractionOutcome::Ignored,
+        }
     }
 
     fn on_use_actor(&mut self, actor_id: u64, ctx: &mut PackContext<'_>) -> InteractionOutcome {
@@ -254,29 +260,18 @@ impl GameplayPack for CombatPack {
                 let now = ctx.now_ms;
                 return self.core(ctx).player_revived(now, 0, REVIVE_SHELTER_MS);
             }
-            PackEvent::EliteKilled { .. } => return,
+            PackEvent::EliteKilled { .. } | PackEvent::Shot { .. } => return,
             PackEvent::SirenSignal { pos, on } => {
                 let now = ctx.now_ms;
                 return self.core(ctx).siren_power(now, [pos.x, pos.y, pos.z], on);
             }
         };
-        let mut host = std::mem::take(&mut self.host);
-        if host.is_none() {
-            let _ = self.core_mut(ctx);
-            host = self.host.take();
-        }
-        if let Some(ref mut h) = host {
-            handle_blasted(
-                h,
-                actor_id,
-                damage,
-                push,
-                force,
-                &mut self.pending_drops,
-                ctx,
-            );
-        }
-        self.host = host;
+        let _ = self.core(ctx);
+        let Some(host) = self.host.as_mut() else {
+            return;
+        };
+        let pending = &mut self.pending_drops;
+        handle_blasted(host, actor_id, damage, push, force, pending, ctx);
     }
 
     fn actor_down(&self, actor_id: u64, now_ms: u64) -> bool {
