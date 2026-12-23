@@ -278,17 +278,13 @@ pub fn pack_sites() -> PackSites {
         ));
     }
     #[cfg(feature = "magic")]
-    {
-        modules.add(mw_mod_magic::ChargerModule);
-        sites.push(PackSite {
-            block: mw_mod_magic::CHARGER_BLOCK,
-            target: mw_mod_magic::CHARGER_ID,
-            place_args: "",
-        });
-    }
+    magic_craft::register(&mut modules, &mut sites);
     PackSites {
         modules,
         sites,
         world_sites,
     }
 }
+
+#[cfg(feature = "magic")]
+mod magic_craft;
