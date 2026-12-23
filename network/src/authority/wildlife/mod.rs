@@ -27,8 +27,6 @@ mod tests_crew;
 mod tests_domain;
 #[cfg(test)]
 mod tests_physics;
-#[cfg(test)]
-mod tests_physics_leaves;
 mod vehicles;
 pub(super) mod village;
 mod wire;

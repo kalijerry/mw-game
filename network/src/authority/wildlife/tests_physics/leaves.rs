@@ -1,6 +1,6 @@
 //! 服务端树叶原木支撑、分批枯萎、存档往返与经 `writers::LEAVES` 掉落树苗测试。
 
-use super::physics::PHYSICS_DOMAIN;
+use super::super::physics::PHYSICS_DOMAIN;
 use crate::authority::state::AuthorityState;
 use crate::authority::terrain::{TerrainModule, TerrainSnapshot, TERRAIN_ID};
 use mw_runtime::{MemoryStore, ModuleSet, StateStore, WorldConfig};
