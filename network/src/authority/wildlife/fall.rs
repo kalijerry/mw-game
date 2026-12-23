@@ -14,7 +14,7 @@ use mw_mod_actors::{ActorsRead, Op as ActorOp};
 use mw_runtime::ActorPose;
 use mw_sandbox::rail::{BOOSTER_BLOCK, RAIL_BLOCK};
 use mw_transport::CART_KIND;
-use mw_world::{BlockPos, BlockRegistry, ChunkPos, AIR, CHUNK_SIZE};
+use mw_world::{coord, BlockPos, BlockRegistry, ChunkPos, Coord, AIR, CHUNK_SIZE};
 
 impl AuthorityState {
     /// 每个固定步长让牲畜走一步，再让悬空的生物下落一段。
@@ -29,8 +29,8 @@ impl AuthorityState {
         let reference = reference()?;
         let names = &self.block_names;
         let (table, view) = (&self.block_table, TerrainView(&terrain.chunks));
-        let cells = |p: [i32; 3]| {
-            let [x, y, z] = p.map(|v| v.div_euclid(CHUNK_SIZE));
+        let cells = |p: [Coord; 3]| {
+            let [x, y, z] = p.map(|v| v.div_euclid(coord(CHUNK_SIZE)));
             let chunk = terrain.chunks.get(&ChunkPos::new(x, y, z))?;
             let id = chunk.get(BlockPos::new(p[0], p[1], p[2]).local());
             let found = names.get(id.0 as usize).and_then(|n| reference.lookup(n));
@@ -45,10 +45,10 @@ impl AuthorityState {
             Some(top.map_or_else(whole, Cell::up_to))
         };
         // 脚下这格或上一格（下坡段车底低于轨面）有铁轨，矿车就还受轨道约束。
-        let railed = |p: [i32; 3]| {
+        let railed = |p: [Coord; 3]| {
             let [x, y, z] = p.map(|v| v.div_euclid(1_000));
             [y, y + 1].into_iter().any(|y| {
-                let [cx, cy, cz] = [x, y, z].map(|v| v.div_euclid(CHUNK_SIZE));
+                let [cx, cy, cz] = [x, y, z].map(|v| v.div_euclid(coord(CHUNK_SIZE)));
                 let chunk = terrain.chunks.get(&ChunkPos::new(cx, cy, cz));
                 // 区块没载入时当作还在轨上，原地不动。
                 chunk.is_none_or(|c| {
@@ -60,8 +60,8 @@ impl AuthorityState {
             })
         };
         if let Some(husbandry) = self.husbandry.as_mut() {
-            let fenced = |p: [i32; 3]| {
-                let [x, y, z] = p.map(|v| v.div_euclid(CHUNK_SIZE));
+            let fenced = |p: [Coord; 3]| {
+                let [x, y, z] = p.map(|v| v.div_euclid(coord(CHUNK_SIZE)));
                 let chunk = terrain.chunks.get(&ChunkPos::new(x, y, z))?;
                 let id = chunk.get(BlockPos::new(p[0], p[1], p[2]).local());
                 if names.get(id.0 as usize).is_some_and(|n| n == FENCE) {
@@ -83,7 +83,7 @@ impl AuthorityState {
     }
 
     /// 手里拿着饲料的在线玩家脚位，毫米。牲畜只在主维度认饲料。
-    fn fodder_holders(&self) -> Vec<[i32; 3]> {
+    fn fodder_holders(&self) -> Vec<[Coord; 3]> {
         if !self.cur_dim.is_main() {
             return Vec::new();
         }
@@ -95,7 +95,7 @@ impl AuthorityState {
                 let held = self.players.core(*id).and_then(|c| c.active().held());
                 held.is_some_and(|s| items.get(s.item).key == FODDER)
             })
-            .map(|(_, feet)| feet.map(|v| (v * 1_000.0) as i32))
+            .map(|(_, feet)| feet.map(|v| (f64::from(v) * 1_000.0) as Coord))
             .collect()
     }
 }
@@ -103,8 +103,8 @@ impl AuthorityState {
 impl Wildlife {
     fn fall(
         &mut self,
-        cells: &dyn Fn([i32; 3]) -> Option<Cell>,
-        railed: &dyn Fn([i32; 3]) -> bool,
+        cells: &dyn Fn([Coord; 3]) -> Option<Cell>,
+        railed: &dyn Fn([Coord; 3]) -> bool,
         dt_ms: u64,
         sim: Option<&mw_world::sim_range::SimRange>,
     ) {

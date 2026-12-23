@@ -88,9 +88,7 @@ impl Client {
             "cached item registry mismatch"
         );
         let mut payload = op.0.to_le_bytes().to_vec();
-        for n in [pos.x, pos.y, pos.z] {
-            payload.extend(n.to_le_bytes());
-        }
+        crate::coords::put_chunk(&mut payload, pos);
         payload.extend(base.map_or([0; 32], |v| v.tag));
         self.scope.encode_into(&mut payload);
         let req = wire(try_seal(WIRE_VERSION, Kind::Request, &payload))?;

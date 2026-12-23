@@ -12,19 +12,19 @@ use mw_runtime::{ModuleSet, RawCmd, WorldConfig};
 use mw_space::Grid;
 use mw_space_store::Wrap;
 use mw_space_walk::Ring;
-use mw_world::{BlockId, BlockPos, NameTable};
+use mw_world::{BlockId, BlockPos, Coord, NameTable};
 use std::sync::Arc;
 
 struct DeckFloor;
 
 impl Field for DeckFloor {
-    fn solid(&self, cell: [i32; 3]) -> bool {
+    fn solid(&self, cell: [Coord; 3]) -> bool {
         cell[1] <= -1
     }
-    fn wet(&self, _cell: [i32; 3]) -> bool {
+    fn wet(&self, _cell: [Coord; 3]) -> bool {
         false
     }
-    fn flow(&self, _cell: [i32; 3]) -> [f32; 2] {
+    fn flow(&self, _cell: [Coord; 3]) -> [f32; 2] {
         [0.0; 2]
     }
 }
@@ -53,7 +53,7 @@ fn simulate_drop(
     shape: RingShape,
     grid: Option<Grid>,
     phase_ms: i64,
-    pos_mm: [i32; 3],
+    pos_mm: [Coord; 3],
     ticks_50ms: usize,
 ) -> ([f32; 3], [f32; 3]) {
     let mut modules = ModuleSet::new();

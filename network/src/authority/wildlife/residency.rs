@@ -36,7 +36,7 @@ impl Wildlife {
 
 #[cfg(test)]
 /// 生物台账快照行：`(id, kind_index, pos_mm, vel_mm_s, yaw_mdeg)`。
-pub(in crate::authority) type ActorLedgerRow = (u64, u32, [i32; 3], [i32; 3], i32);
+pub(in crate::authority) type ActorLedgerRow = (u64, u32, [mw_world::Coord; 3], [i32; 3], i32);
 
 #[cfg(test)]
 impl Wildlife {
@@ -44,7 +44,7 @@ impl Wildlife {
     pub(in crate::authority) fn spawn_actor_for_test(
         &mut self,
         kind: &str,
-        pos_mm: [i32; 3],
+        pos_mm: [mw_world::Coord; 3],
     ) -> u64 {
         use mw_mod_actors::ActorsRead;
         let before: std::collections::BTreeSet<_> =
