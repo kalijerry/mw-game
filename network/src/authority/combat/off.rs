@@ -78,7 +78,7 @@ impl AuthorityState {
 
     pub(in crate::authority) fn blast_mobs(
         &mut self,
-        _: &[(u64, u32, [i32; 3], u16)],
+        _: &[(u64, u32, [Coord; 3], u16)],
     ) -> Result<()> {
         Ok(())
     }

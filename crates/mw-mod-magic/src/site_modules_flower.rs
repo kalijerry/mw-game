@@ -2,10 +2,12 @@
 
 use mw_runtime::{BuildError, Builder, Module};
 
-/// 光束中继与分流镜方块及放置参数。
-pub const BEAM_BLOCKS: [(&str, &str); 2] = [
+/// 光束中继各种类的方块及放置参数。
+pub const BEAM_BLOCKS: [(&str, &str); 4] = [
     ("base:beam_relay", "relay"),
     ("base:beam_splitter", "splitter"),
+    ("base:beam_detector", "detector"),
+    ("base:beam_turntable", "turntable"),
 ];
 
 /// 光束中继站点模块，供站点宿主装入。

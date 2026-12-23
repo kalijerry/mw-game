@@ -1,6 +1,7 @@
 //! 联机区域建造器：填充、扣料与换电池由服务端裁决，撤销记录经交接日志在崩溃后仍在。期望值手算。
 
 use anyhow::{anyhow, Result};
+use mw_coord::Coord;
 use mw_network::{
     authority::{AuthorityCommand, CommandPerm, LiveClient, PlayerMove},
     identity::Identity,
@@ -17,9 +18,9 @@ use support::death::{crash, Up};
 use support::life::{block_on_disk, grants, start_with};
 
 /// 脚下一层泥土上方的 2×1×2 空地。
-const BOX: [[i32; 3]; 2] = [[3, 1, 3], [4, 1, 4]];
-const NEXT: [[i32; 3]; 2] = [[6, 1, 3], [6, 1, 3]];
-const CELLS: [[i32; 3]; 4] = [[3, 1, 3], [3, 1, 4], [4, 1, 3], [4, 1, 4]];
+const BOX: [[Coord; 3]; 2] = [[3, 1, 3], [4, 1, 4]];
+const NEXT: [[Coord; 3]; 2] = [[6, 1, 3], [6, 1, 3]];
+const CELLS: [[Coord; 3]; 4] = [[3, 1, 3], [3, 1, 4], [4, 1, 3], [4, 1, 4]];
 
 fn make_save(dir: &Path) -> Result<Registry> {
     let mut blocks = Registry::new();
@@ -92,7 +93,7 @@ async fn give(u: &Up, op: u64, line: &str) -> Result<()> {
     Ok(())
 }
 
-fn area(corners: [[i32; 3]; 2], sneak: bool) -> AuthorityCommand {
+fn area(corners: [[Coord; 3]; 2], sneak: bool) -> AuthorityCommand {
     AuthorityCommand::Area {
         corners: Some(corners),
         sneak,

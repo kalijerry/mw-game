@@ -17,6 +17,11 @@ pub enum PackEvent {
         /// 生物编号。
         actor_id: u64,
     },
+    /// 宿主发出：一支箭射进了方块。靶块靠它发信号，由派发方交给电路。
+    ArrowInBlock {
+        /// 被射中的方块。
+        pos: BlockPos,
+    },
     /// 精英敌怪被玩家击倒。`pos` 为倒下位置的方块坐标，`dist` 为离基地的水平距离（格）。
     EliteKilled {
         /// 生物编号。

@@ -11,6 +11,7 @@ use super::chests_migrate;
 use super::chests_view::ChestSnap;
 use super::handoff_hook::Part;
 use anyhow::{anyhow, bail, Result};
+use mw_coord::Coord;
 use mw_items::ItemRegistry;
 use mw_mod_containers::{
     commit, Containers, ContainersDomain, ContainersRead, ContainersStage, Intent, Kind,
@@ -129,20 +130,20 @@ impl ChestHost {
     }
 
     /// 某坐标的修订，从未写过为 0；回执用它。
-    pub(super) fn pos_rev(&self, pos: [i32; 3]) -> u64 {
+    pub(super) fn pos_rev(&self, pos: [Coord; 3]) -> u64 {
         self.containers.revision(pos)
     }
 
     /// 某坐标的容器与物品表，只读查询用。
     pub(super) fn lookup(
         &self,
-        pos: [i32; 3],
+        pos: [Coord; 3],
     ) -> (Option<&mw_mod_containers::Chest>, &Arc<ItemRegistry>) {
         (self.containers.get(pos), self.containers.items())
     }
 
     /// 只含 `cells` 处容器的只读副本，成本与世界大小无关。
-    pub(super) fn snap(&self, cells: &[[i32; 3]]) -> ChestSnap {
+    pub(super) fn snap(&self, cells: &[[Coord; 3]]) -> ChestSnap {
         ChestSnap::copy(&self.containers, cells)
     }
 
@@ -153,7 +154,7 @@ impl ChestHost {
     pub(super) fn create_placed(
         &self,
         table: &BlockTable,
-        placed: &[([i32; 3], BlockId)],
+        placed: &[([Coord; 3], BlockId)],
         stage: &mut ContainersStage,
     ) -> Result<()> {
         for &(pos, block) in placed {

@@ -10,6 +10,7 @@ use anyhow::{anyhow, Context, Result};
 use mw_actions::base::{BaseStages, BaseViews};
 use mw_actions::reach::{check_aim, Sight};
 use mw_actions::Outcome;
+use mw_coord::{coord, Coord};
 use mw_items::Inventory;
 use mw_mod_player::{Intent, Mode, Op, PlayerDomain, PlayerStage};
 use mw_runtime::action::{Domain, Ledger, ResKey};
@@ -81,7 +82,7 @@ pub(in crate::authority) fn plan_use(
     st: &mut AuthorityState,
     views: &BaseViews<'_>,
     player: PlayerId,
-    pos: [i32; 3],
+    pos: [Coord; 3],
 ) -> Result<Option<Used>> {
     let core = views.player.core(player.0).context("player missing")?;
     let active = core.active();
@@ -121,7 +122,7 @@ pub(in crate::authority) fn plan_use(
         p == pos || views.terrain.solid(p)
     })
     .map_err(|r| anyhow!("rejected: {r:?}"))?;
-    let chunk = pos.map(|v| v.div_euclid(CHUNK_SIZE));
+    let chunk = pos.map(|v| v.div_euclid(coord(CHUNK_SIZE)));
     let chunk = ChunkPos::new(chunk[0], chunk[1], chunk[2]);
     if edits.is_empty() {
         st.chat
@@ -170,14 +171,14 @@ pub(in crate::authority) fn plan_use(
 
 impl FactoryHost {
     /// `pos` 处充谐台上的四种基谐；那里不是充谐台为 `None`。
-    pub(in crate::authority) fn charger_stock(&self, pos: [i32; 3]) -> Option<[u32; 4]> {
+    pub(in crate::authority) fn charger_stock(&self, pos: [Coord; 3]) -> Option<[u32; 4]> {
         mw_packs::charger_stock(self.state.sites.as_ref()?.sim(), pos)
     }
 
     /// 从 `pos` 处的充谐台上取走这些量。
     pub(in crate::authority) fn take_charge(
         &mut self,
-        pos: [i32; 3],
+        pos: [Coord; 3],
         taken: [u32; 4],
     ) -> Result<(), String> {
         let sites = self.state.sites.as_mut().ok_or("站点宿主未装配")?;

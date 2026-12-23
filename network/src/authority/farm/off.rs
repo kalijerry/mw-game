@@ -46,7 +46,7 @@ pub(in crate::authority) mod plan {
         _: &mut AuthorityState,
         _: &BaseViews<'_>,
         _: PlayerId,
-        _: [i32; 3],
+        _: [Coord; 3],
         _: u64,
         _: u64,
     ) -> Result<Option<Planned>> {

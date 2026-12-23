@@ -1,7 +1,9 @@
 use super::*;
-use mw_mod_structure::star_forge_blueprint;
+use crate::game::VoxelGame;
+use mw_mod_structure::{gyro_forge_blueprint, star_forge_blueprint};
 use mw_player::Player;
 use mw_space_walk::Rider;
+use mw_world::spectacle::{Spectacle, SpectacleKind};
 use std::collections::HashSet;
 use std::sync::OnceLock;
 use std::time::{Duration, Instant};
@@ -22,38 +24,105 @@ fn registry() -> Arc<Registry> {
     SHARED.get_or_init(open).clone()
 }
 
-/// 用游戏里实际的姿态转，四个朝向都不能碰到熔炉静止的方块。
+/// 用游戏里实际的姿态转，四个朝向都不能碰到静止的方块。
 #[test]
-fn turning_rings_never_touch_the_standing_forge() {
+fn turning_parts_never_touch_the_standing_ones() {
     let registry = registry();
     let forge = star_forge_blueprint(&*registry).unwrap();
-    let rings: Vec<_> = STAR_FORGE_ROTORS
-        .iter()
-        .map(|r| (r, r.cells(&*registry).unwrap()))
-        .collect();
-    for facing in Facing::ALL {
-        let still: HashSet<[i32; 3]> = forge
-            .cells
-            .iter()
-            .map(|c| FORGE.offset(facing.rotate(c.at)))
-            .map(|p| [p.x, p.y, p.z])
-            .collect();
-        for (rotor, cells) in &rings {
-            assert!(cells.len() > 1000);
+    let gyro = gyro_forge_blueprint(&*registry).unwrap();
+    for (turning, blueprint) in TURNINGS.iter().zip([forge, gyro]) {
+        assert_eq!(turning.blueprint, blueprint.id);
+        let cells = turning.rotors.iter().map(|r| turning.cells(r, &*registry));
+        let parts: Vec<_> = cells.collect::<Option<_>>().unwrap();
+        let longest = turning.rotors.iter().map(|r| r.lap_seconds.abs());
+        let longest = longest.fold(0.0, f64::max) * 1000.0;
+        for facing in Facing::ALL {
+            let still: HashSet<[i32; 3]> = blueprint
+                .cells
+                .iter()
+                .map(|c| FORGE.offset(facing.rotate(c.at)))
+                .map(|p| [p.x, p.y, p.z])
+                .collect();
             for step in 0..12 {
-                let now = (rotor.lap_seconds.abs() * 1000.0) as u64 * step / 12 + 137 * step;
-                let pose = pose(rotor, FORGE, facing, now).unwrap();
-                for (cell, _) in cells {
-                    for k in 0..8 {
-                        let corner = [k & 1, k >> 1 & 1, k >> 2];
-                        let inner = [0, 1, 2]
-                            .map(|i| f64::from(cell[i]) + 0.01 + 0.98 * f64::from(corner[i]));
-                        let at = pose.point_out(inner).map(|v| v.floor() as i32);
-                        assert!(!still.contains(&at), "{} {facing:?} {at:?}", rotor.id);
+                let now = longest as u64 * step / 12 + 137 * step;
+                let poses = poses(turning, FORGE, facing, now);
+                assert_eq!(poses.len(), parts.len());
+                for (pose, cells) in poses.iter().zip(&parts) {
+                    assert!(cells.len() > 1000);
+                    for (cell, _) in cells {
+                        for k in 0..8 {
+                            let corner = [k & 1, k >> 1 & 1, k >> 2];
+                            let inner = [0, 1, 2]
+                                .map(|i| f64::from(cell[i]) + 0.01 + 0.98 * f64::from(corner[i]));
+                            let at = pose.point_out(inner).map(|v| v.floor() as i32);
+                            assert!(!still.contains(&at), "{} {at:?}", turning.blueprint);
+                        }
                     }
                 }
             }
         }
+    }
+}
+
+/// 里面的环挂在外面的环上：外环带着中环的轴走，中环的轴带着内环的轴走。
+#[test]
+fn inner_rings_ride_on_the_outer_ones() {
+    let turning = TURNINGS[GYRO_FORGE];
+    for now in [0, 7_300, 41_000] {
+        let p = poses(turning, FORGE, Facing::East, now);
+        for (child, rotor) in turning.rotors.iter().enumerate().skip(1) {
+            let parent = rotor.parent.unwrap();
+            let (own, carried) = (p[child].way_out(rotor.axis), p[parent].way_out(rotor.axis));
+            assert!((0..3).all(|i| (own[i] - carried[i]).abs() < 1e-9));
+        }
+    }
+}
+
+/// 联机时天仪的环和炉心都照服务端发来的景象画：停着只转，开着才亮，撤了就没有。
+#[test]
+fn a_remote_gyro_turns_and_glows_as_the_server_says() {
+    let small = mw_stream::StreamConfig {
+        radius_h: 1,
+        radius_v: 1,
+        threads: 1,
+        ..Default::default()
+    };
+    let mut game = VoxelGame::open(None, 1, small).unwrap();
+    game.remote_life = Some(Default::default());
+    let turning = |game: &mut VoxelGame| {
+        game.turn_rotors(5_000);
+        let seen = game.dim.spaces.rotors.giants.values();
+        seen.map(|(g, turners)| (*g, turners.len()))
+            .collect::<Vec<_>>()
+    };
+    let seen = |permille| Spectacle {
+        at: FORGE,
+        permille,
+        radius: 0,
+        kind: SpectacleKind::Gyro { turn: 1 },
+    };
+    let giant = Giant {
+        kind: GYRO_FORGE,
+        at: FORGE,
+        facing: Facing::ALL[1],
+    };
+    game.set_remote_spectacles(FORGE.chunk(), vec![seen(0)]);
+    assert_eq!(turning(&mut game), [(giant, 3)]);
+    assert!(game.spectacles().0.is_empty());
+
+    game.set_remote_spectacles(FORGE.chunk(), vec![seen(1000)]);
+    assert_eq!(turning(&mut game), [(giant, 3)]);
+    assert!(!game.spectacles().0.is_empty());
+
+    game.set_remote_spectacles(FORGE.chunk(), Vec::new());
+    assert_eq!(turning(&mut game), []);
+}
+
+fn forge(at: BlockPos, facing: Facing) -> Giant {
+    Giant {
+        kind: STAR_FORGE,
+        at,
+        facing,
     }
 }
 
@@ -70,10 +139,10 @@ fn a_person_in_the_way_is_pushed_out_and_never_carried() {
     let registry = registry();
     let mut rotors = Rotors::default();
     let mut rider = Rider::default();
-    let formed = [(FORGE, Facing::North)];
+    let formed = [forge(FORGE, Facing::North)];
     rotors.follow(&formed, 0, &registry, None);
     let near: Vec<_> = rotors.nearby().collect();
-    assert_eq!(near.len(), STAR_FORGE_ROTORS.len());
+    assert_eq!(near.len(), TURNINGS[STAR_FORGE].rotors.len());
     let (cell, _) = near[0].space.cells()[0];
     let inner = [cell.x, cell.y, cell.z].map(|v| f64::from(v) + 0.5);
     let at = near[0].placed.pose.point_out(inner);
@@ -103,12 +172,12 @@ fn rings_show_when_the_forge_forms_and_go_when_it_breaks() {
         out
     };
     rotors.follow(&[], 0, &registry, Some(&slots));
-    assert!(rotors.is_empty() && rotors.parts.is_empty());
+    assert!(rotors.is_empty() && rotors.parts.iter().all(Vec::is_empty));
 
     // 两座熔炉共用网格，各自都要收到一份。
     let formed = [
-        (FORGE, Facing::East),
-        (FORGE.offset([400, 0, 0]), Facing::North),
+        forge(FORGE, Facing::East),
+        forge(FORGE.offset([400, 0, 0]), Facing::North),
     ];
     let mut got = BTreeMap::new();
     let start = Instant::now();

@@ -1,5 +1,6 @@
 //! 按队伍记录到过的区块：每队一张 [`FogMap`]，存成独立的 `fog.bin`。
 
+use mw_coord::Coord;
 use mw_maptile::FogMap;
 use std::collections::BTreeMap;
 use std::sync::Mutex;
@@ -21,7 +22,7 @@ impl FogStore {
     }
 
     /// 标记队伍到过区块列 `(cx, cz)`，返回是否新到过。
-    pub fn explore(&self, team: u64, cx: i32, cz: i32) -> bool {
+    pub fn explore(&self, team: u64, cx: Coord, cz: Coord) -> bool {
         let Ok(mut teams) = self.teams.lock() else {
             return false;
         };

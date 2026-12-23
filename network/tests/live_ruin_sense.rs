@@ -1,6 +1,7 @@
 //! 联机的遗迹指南针：种子只在服务端，方位由它用聊天栏告诉本人。
 
 use anyhow::Result;
+use mw_coord::{coord, Coord};
 use mw_network::authority::{
     create_world, hash_ticket, AuthorityCommand, AuthorityConfig, AuthorityGrants,
     AuthorityService, CommandPerm, LiveClient, LOOK_NONE,
@@ -16,8 +17,8 @@ const TICKET: [u8; 32] = [53; 32];
 async fn a_held_ruin_compass_answers_in_chat() -> Result<()> {
     let home = tempfile::tempdir()?;
     let dir = home.path().join("save");
-    let spawn = create_world(&dir, 11)?.map(|v| v as i32);
-    let [x, y, z] = spawn.map(|v| v.div_euclid(CHUNK_SIZE));
+    let spawn = create_world(&dir, 11)?.map(|v| v as Coord);
+    let [x, y, z] = spawn.map(|v| v.div_euclid(coord(CHUNK_SIZE)));
     // 授权的区块要已经在存档里。
     let mut store = DirStore::open(&dir, &Registry::new())?;
     store.put(ChunkPos::new(x, y, z), &Chunk::default());

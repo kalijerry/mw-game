@@ -5,6 +5,7 @@ use super::*;
 use crate::authority::boundary::save_boundary_with;
 use crate::authority::publish::build_publications;
 use crate::authority::terrain::TerrainModule;
+use mw_coord::{coord, Coord};
 use mw_mod_drops::{DropsModule, DROPS_ID};
 use mw_runtime::{ModuleSet, RawCmd, WorldConfig};
 use mw_save::{ChunkStore, SaveError, StateStore};
@@ -78,11 +79,17 @@ fn random_command_sequence_matches_full_rebuild_byte_for_byte() {
             let lx = (next_u64() % 16) as i32;
             let ly = (next_u64() % 16) as i32;
             let lz = (next_u64() % 16) as i32;
-            expected_dirty.insert(place(&mut st, cx * 16 + lx, ly, lz, op));
+            expected_dirty.insert(place(
+                &mut st,
+                coord(cx * 16 + lx),
+                coord(ly),
+                coord(lz),
+                op,
+            ));
             op += 1;
         } else if pick == 1 {
             let cx = (next_u64() % 6) as i32;
-            expected_dirty.insert(ChunkPos::new(cx, 0, 0));
+            expected_dirty.insert(ChunkPos::new(coord(cx), 0, 0));
             shared.lock().unwrap().drops.push(make_drop(
                 next_id,
                 [(cx * 16 + 2) as f32, 1.0, 2.0],
@@ -95,12 +102,12 @@ fn random_command_sequence_matches_full_rebuild_byte_for_byte() {
             let mut g = shared.lock().unwrap();
             if !g.drops.is_empty() {
                 let idx = (next_u64() as usize) % g.drops.len();
-                let old_cx = (g.drops[idx].pos[0] / 16.0).floor() as i32;
+                let old_cx = (g.drops[idx].pos[0] / 16.0).floor() as Coord;
                 expected_dirty.insert(ChunkPos::new(old_cx, 0, 0));
                 if next_u64() % 2 == 0 {
                     let cx = (next_u64() % 6) as i32;
                     g.drops[idx].pos[0] = (cx * 16 + 3) as f32;
-                    expected_dirty.insert(ChunkPos::new(cx, 0, 0));
+                    expected_dirty.insert(ChunkPos::new(coord(cx), 0, 0));
                 } else {
                     g.drops.swap_remove(idx);
                 }

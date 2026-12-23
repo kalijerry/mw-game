@@ -1,6 +1,7 @@
 //! 联机的库网手持工具：染色器改线缆颜色，探针在聊天栏回答，扳手拆下或开关断面。
 
 use anyhow::{Context, Result};
+use mw_coord::{coord, Coord};
 use mw_network::authority::{
     create_world, hash_ticket, AuthorityCommand, AuthorityConfig, AuthorityGrants,
     AuthorityService, CommandPerm, LiveClient, VaultOp, LOOK_NONE,
@@ -15,7 +16,7 @@ const TICKET: [u8; 32] = [54; 32];
 /// 出生点脚下有一条轻型线缆、手上拿着指定工具的玩家。
 struct Holding {
     client: LiveClient,
-    at: [i32; 3],
+    at: [Coord; 3],
     /// 放线缆那次的地形修订。
     placed: u64,
     _home: tempfile::TempDir,
@@ -24,8 +25,8 @@ struct Holding {
 async fn holding(tool: &str) -> Result<Holding> {
     let home = tempfile::tempdir()?;
     let dir = home.path().join("save");
-    let spawn = create_world(&dir, 11)?.map(|v| v as i32);
-    let [x, y, z] = spawn.map(|v| v.div_euclid(CHUNK_SIZE));
+    let spawn = create_world(&dir, 11)?.map(|v| v as Coord);
+    let [x, y, z] = spawn.map(|v| v.div_euclid(coord(CHUNK_SIZE)));
     // 授权的区块要已经在存档里。
     let mut store = DirStore::open(&dir, &Registry::new())?;
     store.put(ChunkPos::new(x, y, z), &Chunk::default());

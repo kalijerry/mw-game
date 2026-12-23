@@ -3,6 +3,7 @@ use super::forge_tests::NAMES;
 use super::journal::{decode_deltas, encode_deltas, Delta};
 use super::*;
 use crate::save_read::block_registry;
+use mw_coord::coord;
 use mw_forge_ring::{Facing, Forge};
 use mw_world::BlockRegistry;
 use mw_world::AIR;
@@ -102,9 +103,9 @@ fn a_rebuilt_forge_does_not_get_its_old_ring_back() {
 fn the_rim_and_the_frame_stay_as_they_are() {
     let shape = mw_ring::RingShape::standard();
     for s in (0..80).filter(|&s| shape.zone(f64::from(s) + 0.5) == mw_ring::Zone::Rim) {
-        assert!(!editable(BlockPos::new(0, -1, s)), "{s}");
+        assert!(!editable(BlockPos::new(0, -1, coord(s))), "{s}");
     }
-    assert!((0..80).any(|s| !editable(BlockPos::new(0, -1, s))));
+    assert!((0..80).any(|s| !editable(BlockPos::new(0, -1, coord(s)))));
     assert!(editable(HOLE) && editable(BlockPos::new(3, -3, 5)));
     assert!(!editable(BlockPos::new(3, -4, 5)), "骨架");
 }
@@ -140,17 +141,17 @@ fn height_limit_enforced_across_seam_and_legacy_over_height_stays_removable() {
     ] {
         for s in [0, 10, 20] {
             assert_eq!(
-                check_place(space, BlockPos::new(u, h_max - 1, s)),
+                check_place(space, BlockPos::new(coord(u), coord(h_max - 1), s)),
                 mw_ring::PlaceCheck::Allowed
             );
             assert_eq!(
-                check_place(space, BlockPos::new(u, h_max, s)),
+                check_place(space, BlockPos::new(coord(u), coord(h_max), s)),
                 mw_ring::PlaceCheck::OverHeight { max_height: h_max }
             );
         }
     }
     assert_eq!(
-        check_place(space, BlockPos::new(10, h_max + 5, 50)),
+        check_place(space, BlockPos::new(10, coord(h_max + 5), 50)),
         mw_ring::PlaceCheck::Allowed,
         "外甲板不受内甲板限高限制"
     );
@@ -158,7 +159,7 @@ fn height_limit_enforced_across_seam_and_legacy_over_height_stays_removable() {
     let legacy = decks.raise(FORGE, &blocks).unwrap();
     let legacy_shape = mw_ring::RingShape::legacy();
     let legacy_max = legacy_shape.inner_build_height_limit();
-    let high = BlockPos::new(5, legacy_max + 4, 10);
+    let high = BlockPos::new(5, coord(legacy_max + 4), 10);
     decks
         .set_on_ring(legacy, high, BlockId(1), &blocks)
         .unwrap();

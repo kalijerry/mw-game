@@ -9,7 +9,7 @@ use mw_play::{PackConfig, VoxelGame};
 use mw_runtime::ThreadMode;
 use mw_scene::voxel::models::Models;
 use mw_stream::StreamConfig;
-use mw_world::BlockPos;
+use mw_world::{BlockPos, Coord};
 use std::{
     collections::BTreeMap,
     path::Path,
@@ -164,7 +164,7 @@ impl Host {
 
     pub fn dig(&mut self, game: &VoxelGame, nth: i32) {
         let p = game.player().body.pos;
-        let [x, y, z] = [p.x, p.y - 0.5, p.z].map(|v| v.floor() as i32);
+        let [x, y, z] = [p.x, p.y - 0.5, p.z].map(|v| v.floor() as Coord);
         let pos = [x + nth % 3 - 1, y, z + nth / 3 % 3 - 1];
         if let Some(id) = self.session.send(SessionCmd::BreakBlock { pos }) {
             self.sent.insert(id.0.get(), Instant::now());

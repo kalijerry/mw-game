@@ -2,7 +2,7 @@
 
 use anyhow::{ensure, Context, Result};
 use mw_save::DirStore;
-use mw_world::{BlockDef, BlockId, BlockRegistry, Chunk, ChunkPos, Registry, WaterTones};
+use mw_world::{BlockDef, BlockId, BlockRegistry, Chunk, ChunkPos, Coord, Registry, WaterTones};
 use mw_worldgen::versioning::{read_pin, GeneratorCatalog, DEFAULT_PRESET};
 use mw_worldgen::water_tone::chunk_water_tones;
 use mw_worldgen::{decode_overrides, restore_world, Palette, SerialDispatch, WorldGen};
@@ -39,7 +39,7 @@ pub(in crate::authority) struct Loader {
 }
 
 /// 每列区块（按横向坐标）的气候标记。与高度无关，上下叠着的区块共用一份。
-type ToneColumns = HashMap<(i32, i32), Option<WaterTones>>;
+type ToneColumns = HashMap<(Coord, Coord), Option<WaterTones>>;
 /// 记满这么多列就清空重来，每列一百多字节。
 const MAX_TONE_COLUMNS: usize = 4096;
 

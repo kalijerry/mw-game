@@ -13,6 +13,7 @@ use super::terrain::{TerrainSnapshot, TERRAIN_ID};
 use anyhow::{anyhow, bail, Result};
 use mw_actions::base::{run_base, BaseStages, BaseViews};
 use mw_actions::{Action, ContainerOp, Outcome, Request};
+use mw_coord::{coord, Coord};
 use mw_mod_containers::CONTAINERS_ID;
 use mw_mod_drops::DROPS_ID;
 use mw_mod_player::PlayerRead;
@@ -73,8 +74,8 @@ pub(super) fn run_act(
     }
 }
 
-fn chunk_of_cell(pos: [i32; 3]) -> ChunkPos {
-    let [x, y, z] = pos.map(|v| v.div_euclid(CHUNK_SIZE));
+fn chunk_of_cell(pos: [Coord; 3]) -> ChunkPos {
+    let [x, y, z] = pos.map(|v| v.div_euclid(coord(CHUNK_SIZE)));
     ChunkPos::new(x, y, z)
 }
 
@@ -184,7 +185,7 @@ fn check_and_commit(
             if !super::act_window::within_coarse_reach(feet, &cells, bonus) {
                 bail!("out of reach");
             }
-            let feet = feet.map(|v| v.floor() as i32);
+            let feet = feet.map(|v| v.floor() as Coord);
             let held = core
                 .and_then(|p| p.active().held())
                 .map(|h| snap.registry().get(h.item).key.as_str());
@@ -275,12 +276,12 @@ fn check_and_commit(
     super::exec_act_commit::commit(st, who, cmd, Planned { outcome, chunk })
 }
 
-fn pin_chunk(expect: &mut Vec<Pin>, pos: [i32; 3], rev: u64) {
+fn pin_chunk(expect: &mut Vec<Pin>, pos: [Coord; 3], rev: u64) {
     if rev != 0 {
         expect.push(Pin {
             scope: Scope {
                 domain: TERRAIN_ID,
-                key: ScopeKey::Chunk(pos.map(|v| v.div_euclid(CHUNK_SIZE))),
+                key: ScopeKey::Chunk(pos.map(|v| v.div_euclid(coord(CHUNK_SIZE)))),
             },
             rev,
         });

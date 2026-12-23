@@ -1,15 +1,15 @@
 //! 服务端的导入导出口：按游戏时间搬物品和液体，联机右键指定。
 use super::*;
 
-const IN: [i32; 3] = [2, 2, 1];
-const OUT: [i32; 3] = [3, 2, 1];
-const SOURCE: [i32; 3] = [2, 3, 1];
-const TARGET: [i32; 3] = [3, 3, 1];
+const IN: [Coord; 3] = [2, 2, 1];
+const OUT: [Coord; 3] = [3, 2, 1];
+const SOURCE: [Coord; 3] = [2, 3, 1];
+const TARGET: [Coord; 3] = [3, 3, 1];
 /// 两个口背后的箱子。
-const FROM: [i32; 3] = [2, 2, 2];
-const INTO: [i32; 3] = [3, 2, 2];
+const FROM: [Coord; 3] = [2, 2, 2];
+const INTO: [Coord; 3] = [3, 2, 2];
 /// 口要挨着线缆才接得上网。
-const TERMINAL: [i32; 3] = [4, 1, 1];
+const TERMINAL: [Coord; 3] = [4, 1, 1];
 
 #[test]
 fn server_ports_move_cargo_and_take_commands() {
@@ -27,7 +27,7 @@ fn server_ports_move_cargo_and_take_commands() {
     let dir = tempfile::tempdir().unwrap();
     let mut store = DirStore::create(dir.path(), &reg, Default::default()).unwrap();
 
-    let at = |p: [i32; 3]| BlockPos::new(p[0], p[1], p[2]);
+    let at = |p: [Coord; 3]| BlockPos::new(p[0], p[1], p[2]);
     let rack = [1, 1, 1];
     let blocks = [
         (rack, "base:vault_rack"),

@@ -6,6 +6,7 @@ use super::Decks;
 use crate::authority::state::AuthorityState;
 use crate::authority::terrain::bulk::group;
 use anyhow::{anyhow, ensure, Context, Result};
+use mw_coord::{coord, Coord};
 use mw_forge_ring::{decorate, pave_shape, GardenRing};
 use mw_motion::{Drive, Quat, Seat};
 use mw_ring::RingShape;
@@ -81,7 +82,7 @@ impl AuthorityState {
         &mut self,
         cause: Cause<'_>,
         kind: &str,
-        feet: [i32; 3],
+        feet: [Coord; 3],
     ) -> Result<()> {
         let player: PlayerId = cause.0 .0;
         let plan = mw_vehicle_plan::plan(kind).context("unknown vehicle")?;
@@ -97,8 +98,8 @@ impl AuthorityState {
             .collect::<Result<_>>()?;
         let free = |b| mw_world::fluid::replaceable(&blocks, b) || blocks.is_liquid(b);
         for up in 0..=LIFT {
-            let at = BlockPos::new(feet[0], feet[1] + up, feet[2] - AHEAD);
-            let sets: Vec<([i32; 3], BlockId)> = parts
+            let at = BlockPos::new(feet[0], feet[1] + coord(up), feet[2] - coord(AHEAD));
+            let sets: Vec<([Coord; 3], BlockId)> = parts
                 .iter()
                 .map(|&(cell, id)| {
                     let p = at.offset(cell);

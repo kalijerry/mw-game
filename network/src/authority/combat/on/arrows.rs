@@ -16,7 +16,7 @@ use mw_mod_player::{Intent, Mode, Op, PlayerDomain, PlayerRead, PlayerStage};
 use mw_runtime::action::{Domain, ResKey, Stage};
 use mw_runtime::{ActorSpec, Residency};
 use mw_session::{Digest, OpId, PlayerId};
-use mw_world::ChunkPos;
+use mw_world::{ChunkPos, Coord};
 
 /// 站立眼高，与单机一致。
 const EYE_HEIGHT: f64 = 1.62;
@@ -72,7 +72,7 @@ pub(in crate::authority) fn shoot(
         None => bail!("no arrows"),
     };
     let world_now = st.world.now_ms();
-    let eye = [feet[0], feet[1] + EYE_HEIGHT, feet[2]].map(|v| (v * 1_000.0).round() as i32);
+    let eye = [feet[0], feet[1] + EYE_HEIGHT, feet[2]].map(|v| (v * 1_000.0).round() as Coord);
     let mut draft = st.combat.as_ref().context("combat")?.host.fork();
     let (arrow, pose) = draft
         .loose(
@@ -150,7 +150,7 @@ impl AuthorityState {
             penalty: 0,
         };
         // 没载入的地方当作挡住。
-        let solid = |c: [i32; 3]| ground.cell(c).is_none_or(|cell| cell.solid);
+        let solid = |c: [Coord; 3]| ground.cell(c).is_none_or(|cell| cell.solid);
         let flights = combat.host.fly_arrows(dt_ms, &solid, &targets);
         for flight in flights {
             match flight.end {
@@ -187,7 +187,12 @@ impl AuthorityState {
     fn land_arrow(&mut self, flight: &Flight, end: ShotEnd) -> Result<()> {
         let id = match end {
             ShotEnd::Target { id, .. } => id,
-            ShotEnd::Block { at_mm, .. } => {
+            ShotEnd::Block { cell, at_mm } => {
+                // 射中靶块：接通信号，把累计次数告诉射手。
+                if let Some(hits) = self.circuit.site_mut().strike(cell) {
+                    let text = format!("靶块中箭，累计 {hits} 次");
+                    self.chat.tell(PlayerId(flight.arrow.owner), text)?;
+                }
                 let item = arrow_item(flight.arrow.tier).to_owned();
                 if let Some(item) = table_index(self, &ResKey::plain(item)) {
                     self.land_spoil(at_mm.map(|v| v.div_euclid(1_000)), item, 1)?;

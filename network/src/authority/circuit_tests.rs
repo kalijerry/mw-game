@@ -5,6 +5,7 @@ use super::circuit::CircuitHost;
 use super::state::AuthorityState;
 use super::terrain::{TerrainModule, TerrainSnapshot, TERRAIN_ID};
 use mw_circuit::{Cell, Gate, Look, Piece, Pieces, Site, Switch};
+use mw_coord::Coord;
 use mw_runtime::{MemoryStore, ModuleSet, WorldConfig};
 use mw_world::{BlockId, BlockPos, Chunk, ChunkPos, NameTable};
 use std::collections::BTreeMap;
@@ -54,7 +55,7 @@ fn chunk(st: &AuthorityState) -> Chunk {
 
 fn blocks(st: &AuthorityState) -> BTreeMap<Cell, Piece> {
     let table = Pieces::new(names().names().iter().map(String::as_str));
-    let cell = |p: mw_world::LocalPos| [p.x, p.y, p.z].map(i32::from);
+    let cell = |p: mw_world::LocalPos| [p.x, p.y, p.z].map(Coord::from);
     chunk(st)
         .iter()
         .filter_map(|(p, id)| Some((cell(p), table.get(id)?)))
@@ -75,7 +76,7 @@ fn scene() -> Vec<(Cell, Option<Piece>)> {
     let lamp = Piece::Lamp(Look::Off);
     let mut out = Vec::new();
     for (i, delay) in [1, 4, 8].into_iter().enumerate() {
-        let z = i as i32 * 4;
+        let z = i as Coord * 4;
         out.push(([1, 0, z], gate(Gate::Inverter)));
         out.push(([2, 0, z], gate(Gate::Delay(delay))));
         for (x, dz) in [(3, 0), (3, 1), (2, 1), (1, 1), (0, 1), (0, 0)] {

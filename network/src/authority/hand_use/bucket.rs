@@ -9,6 +9,7 @@ use anyhow::{anyhow, bail, Context, Result};
 use mw_actions::base::{BaseStages, BaseViews};
 use mw_actions::reach::{check_aim, Sight};
 use mw_actions::Outcome;
+use mw_coord::{coord, Coord};
 use mw_mod_drops::{DropsDomain, Intent as DropIntent};
 use mw_mod_player::{Intent, Op, PlayerDomain, PlayerStage};
 use mw_runtime::action::{Domain, Ledger, Reject, ResKey};
@@ -21,7 +22,7 @@ pub(in crate::authority) fn plan_use(
     st: &AuthorityState,
     views: &BaseViews<'_>,
     player: PlayerId,
-    (pos, face): ([i32; 3], u8),
+    (pos, face): ([Coord; 3], u8),
     expect_rev: u64,
 ) -> Result<Option<Planned>> {
     let core = views.player.core(player.0).context("player missing")?;
@@ -64,7 +65,7 @@ pub(in crate::authority) fn plan_use(
         p == pos || views.terrain.solid(p)
     })
     .map_err(|r| anyhow!("rejected: {r:?}"))?;
-    let [x, y, z] = pos.map(|v| v.div_euclid(CHUNK_SIZE));
+    let [x, y, z] = pos.map(|v| v.div_euclid(coord(CHUNK_SIZE)));
     if expect_rev != 0 && views.terrain.chunk_rev([x, y, z]) != Some(expect_rev) {
         bail!("stale chunk revision");
     }
@@ -75,7 +76,7 @@ pub(in crate::authority) fn plan_use(
         let slot = u16::try_from(active.selected).context("slot")?;
         swap(st, views, player, (slot, &key, swapped), &mut stages)?;
     }
-    let [x, y, z] = cell.map(|v| v.div_euclid(CHUNK_SIZE));
+    let [x, y, z] = cell.map(|v| v.div_euclid(coord(CHUNK_SIZE)));
     Ok(Some(Planned {
         outcome: Outcome {
             stages,

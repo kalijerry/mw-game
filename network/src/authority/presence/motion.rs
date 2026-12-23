@@ -2,6 +2,7 @@
 use super::AuthorityState;
 use crate::authority::block_table::WalkBoxes;
 use crate::authority::{TerrainSnapshot, TERRAIN_ID};
+use mw_coord::Coord;
 use mw_world::{Aabb, BlockAccess, BlockId, BlockPos, Chunk, ChunkPos};
 use std::collections::BTreeMap;
 
@@ -115,7 +116,7 @@ impl Budget {
 }
 
 pub(in crate::authority) fn chunk(feet: [f32; 3]) -> ChunkPos {
-    let [x, y, z] = feet.map(|x| x.floor() as i32);
+    let [x, y, z] = feet.map(|x| x.floor() as Coord);
     BlockPos::new(x, y, z).chunk()
 }
 
@@ -236,7 +237,8 @@ fn straight(blocks: &mut Blocks<'_>, from: [f32; 3], to: [f32; 3], height: f32) 
     let lo = [-0.2999, 0.0001, -0.2999];
     let hi = [0.2999, height, 0.2999];
     let span = |i: usize| {
-        (from[i].min(to[i]) + lo[i]).floor() as i32..=(from[i].max(to[i]) + hi[i]).floor() as i32
+        (from[i].min(to[i]) + lo[i]).floor() as Coord
+            ..=(from[i].max(to[i]) + hi[i]).floor() as Coord
     };
     for x in span(0) {
         for y in span(1) {
@@ -266,7 +268,7 @@ fn straight(blocks: &mut Blocks<'_>, from: [f32; 3], to: [f32; 3], height: f32) 
 fn sweeps(
     from: [f32; 3],
     to: [f32; 3],
-    cell: [i32; 3],
+    cell: [Coord; 3],
     b: Aabb,
     lo: [f32; 3],
     hi: [f32; 3],
