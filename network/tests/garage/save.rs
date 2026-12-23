@@ -41,6 +41,7 @@ fn add_plain(blocks: &mut Registry) -> Result<()> {
         "glass",
         "chest",
         "furnace",
+        "hopper",
     ];
     for name in plain.map(|n| format!("base:{n}")) {
         if blocks.lookup(&name).is_some() {
@@ -136,7 +137,7 @@ pub fn write_save(
         spawn: Some(spawn),
         records: [(
             "items.names".into(),
-            "base:planks,base:cobble,base:copper_ore".into(),
+            "base:planks,base:cobble,base:copper_ore,base:pipe".into(),
         )]
         .into(),
         ..WorldMeta::default()

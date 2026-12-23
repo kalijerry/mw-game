@@ -32,3 +32,14 @@ pub async fn held(me: &Me, item: &str) -> Result<u32> {
     let mine = inv.inv.slots().iter().flatten().filter(|s| s.item == id);
     Ok(mine.map(|s| s.count).sum())
 }
+
+/// 这种东西在背包的第几格。
+pub async fn slot_of(me: &Me, item: &str) -> Result<u8> {
+    let (_, snap) = me.up.client.fetch_inventory(Mode::Tcp).await?;
+    let items = items()?;
+    let id = items.id(item).ok_or_else(|| anyhow!("item {item}"))?;
+    let inv = mw_player_store::decode_inv(&items, &snap.data)?;
+    let mut all = inv.inv.slots().iter();
+    let at = all.position(|s| s.is_some_and(|s| s.item == id));
+    Ok(at.ok_or_else(|| anyhow!("no {item}"))? as u8)
+}
