@@ -9,6 +9,7 @@ use crate::dimension::DimScope;
 use mw_actions::BREAK_NO_DROP;
 use mw_coord::{coord, Coord};
 use mw_fleet::DeckEdit;
+use mw_mod_drops::{DropLocation, DropsSnapshot, DROPS_ID};
 use mw_session::OpId;
 use mw_space_store::SpaceKey;
 use mw_world::{BlockDef, BlockId, BlockPos, ChunkPos, Registry, AIR};
@@ -180,5 +181,96 @@ fn a_chest_on_the_ring_opens_only_for_those_beside_it() -> Result<()> {
     walk(&mut site, -6.0);
     assert_eq!(site.send(&shift(0, 0)), Ok(()));
     assert_eq!((held(&site), bag(&site)), (Some(0), 5));
+    Ok(())
+}
+
+#[test]
+fn what_is_dug_off_the_ring_drops_inside_its_space() -> Result<()> {
+    let mut site = Site::new(&[[2, 0, 0]])?;
+    assert!(site.rig.ride([0.0; 3])?);
+    site.rig.st.players.give(ME, "chest", 1, 0)?;
+    assert_eq!(site.edit([2, 0, 0], 0, true), Ok(()));
+    let pos = site.at([2, 1, 0]);
+    let harvest = AuthorityCommand::Deck(DeckEdit {
+        space: site.rig.space,
+        pos,
+        face: TOP,
+        put: None,
+    });
+    assert_eq!(site.send(&harvest), Ok(()));
+    assert_eq!(site.block([2, 1, 0]), AIR);
+    let st = &site.rig.st;
+    let snap = st.world.snapshot_of::<DropsSnapshot>(DROPS_ID).unwrap().1;
+    assert_eq!(snap.drops.len(), 1);
+    let here = DropLocation::in_space(st.cur_dim.as_str(), site.rig.space);
+    assert_eq!(snap.location_of(snap.drops[0].id), here, "不得漏到主世界");
+    let mid = pos.map(|v| v as f64 + 0.5);
+    let off = |i: usize| (snap.drops[0].pos[i] - mid[i]).abs();
+    assert!(off(0) < 1e-3 && off(2) < 1e-3 && off(1) <= 0.5, "{snap:?}");
+    Ok(())
+}
+
+#[test]
+fn a_full_bag_leaves_the_drop_aboard_until_there_is_room() -> Result<()> {
+    let mut site = Site::new(&[])?;
+    assert!(site.rig.ride([0.0; 3])?);
+    // 零重力、零初速、零冷却的一件，停在身边。
+    let [x, y, z] = site.rig.start.map(|v| (f64::from(v) * 1000.0) as i64);
+    let (dim, space) = (site.rig.st.cur_dim.clone(), site.rig.space);
+    let (x, y) = (x + 1000, y + 500);
+    let line = format!(
+        "spawn_in {x} {y} {z} 0 0 0 2 1 0 {} 1 {space} space:{space}",
+        dim.as_str()
+    );
+    site.rig
+        .st
+        .world
+        .submit(mw_runtime::RawCmd {
+            target: DROPS_ID.into(),
+            player: 77,
+            op: 1,
+            expected_revision: 0,
+            payload: line.into_bytes(),
+        })
+        .unwrap();
+    site.rig.wait(100);
+    while site.rig.st.players.give(ME, "iron_pick", 1, 0).is_ok() {}
+    assert!(site.rig.ride([0.0; 3])?);
+
+    let pile = |site: &Site| {
+        let world = &site.rig.st.world;
+        let snap = world.snapshot_of::<DropsSnapshot>(DROPS_ID).unwrap().1;
+        let seen: Vec<_> = snap
+            .drops
+            .iter()
+            .map(|d| (d.id, d.count, d.pos, snap.location_of(d.id)))
+            .collect();
+        seen
+    };
+    let chests = |site: &Site| {
+        let players = &site.rig.st.players;
+        let id = players.registry().id("chest").unwrap();
+        players.core(ME).unwrap().survival.inv.count(id)
+    };
+    let before = pile(&site);
+    assert_eq!(before.len(), 1);
+    assert_eq!(before[0].3, DropLocation::in_space(dim.as_str(), space));
+    let take = AuthorityCommand::Pickup {
+        drop_id: before[0].0,
+        expect_drop_rev: 0,
+    };
+    assert!(site.send(&take).is_err(), "背包满了");
+    assert_eq!(pile(&site), before, "装不下的留在舱里原处");
+    assert_eq!(chests(&site), 0);
+
+    let plan = site
+        .rig
+        .st
+        .players
+        .plan(ME, mw_mod_player::Op::Clear, None)?;
+    site.rig.st.players.commit_player(ME, plan, 0);
+    assert_eq!(site.send(&take), Ok(()));
+    assert!(pile(&site).is_empty());
+    assert_eq!(chests(&site), 1);
     Ok(())
 }

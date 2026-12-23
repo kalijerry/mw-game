@@ -54,7 +54,7 @@ pub(super) fn rig(extra: &[[u8; 3]]) -> Result<Rig> {
 }
 
 impl Rig {
-    fn wait(&mut self, ms: u64) {
+    pub(super) fn wait(&mut self, ms: u64) {
         let end = self.st.world.now_ms() + ms;
         while self.st.world.now_ms() < end {
             self.st.step_world().unwrap();
@@ -62,7 +62,7 @@ impl Rig {
     }
 
     /// 每步隔 20 毫秒，最后一步刚走到。
-    fn steps(&mut self, feet: &[[f64; 3]]) -> Vec<PathStep> {
+    pub(super) fn steps(&mut self, feet: &[[f64; 3]]) -> Vec<PathStep> {
         let left = feet.len() as u32;
         let steps = feet.iter().zip(1..).map(|(&feet, i)| PathStep {
             sequence: self.sequence + u64::from(i),
@@ -77,7 +77,7 @@ impl Rig {
         steps
     }
 
-    fn send(&mut self, steps: Vec<PathStep>, unsettled: bool) -> Presence {
+    pub(super) fn send(&mut self, steps: Vec<PathStep>, unsettled: bool) -> Presence {
         let path = PlayerPath {
             lease: self.lease,
             turn: self.turn,
