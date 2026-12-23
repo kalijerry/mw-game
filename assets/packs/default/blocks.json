@@ -15451,6 +15451,28 @@
       "model": "faces",
       "render": "cutout"
     },
+    "base:extractor_casing_t6": {
+      "faces": {
+        "all": "tech_hull_shell_glow_t6"
+      },
+      "model": "faces"
+    },
+    "base:extractor_casing_t7": {
+      "faces": {
+        "all": "tech_hull_shell_glow_t7"
+      },
+      "model": "faces"
+    },
+    "base:extractor_controller": {
+      "emission": 0.35,
+      "faces": {
+        "down": "tech_hull_top_t6",
+        "front": "tech_hull_control_beam_crystal_t6",
+        "side": "tech_hull_control_beam_crystal_t6",
+        "up": "tech_hull_top_t6"
+      },
+      "model": "faces"
+    },
     "base:farm_frame": {
       "emission": 0.35,
       "faces": {
@@ -21957,6 +21979,26 @@
       },
       "model": "faces"
     },
+    "base:lift_collector": {
+      "emission": 0.35,
+      "faces": {
+        "down": "tech_hull_top_t7",
+        "front": "tech_hull_control_crane_glow_t7",
+        "side": "tech_hull_control_crane_glow_t7",
+        "up": "tech_hull_top_t7"
+      },
+      "model": "faces"
+    },
+    "base:lift_core": {
+      "emission": 0.35,
+      "faces": {
+        "down": "tech_hull_top_t7",
+        "front": "tech_hull_control_orbit_glow_t7",
+        "side": "tech_hull_control_orbit_glow_t7",
+        "up": "tech_hull_top_t7"
+      },
+      "model": "faces"
+    },
     "base:lift_pad": {
       "emission": 0.35,
       "faces": {
@@ -27871,6 +27913,46 @@
         "front": "tech_hull_machine_screen_glow",
         "side": "tech_hull_machine_screen_glow",
         "up": "tech_hull_top"
+      },
+      "model": "faces"
+    },
+    "base:rig_controller": {
+      "emission": 0.35,
+      "faces": {
+        "down": "tech_hull_top_t2",
+        "front": "tech_hull_control_lines_glow_t2",
+        "side": "tech_hull_control_lines_glow_t2",
+        "up": "tech_hull_top_t2"
+      },
+      "model": "faces"
+    },
+    "base:rig_t2": {
+      "emission": 0.35,
+      "faces": {
+        "down": "tech_hull_top_t2",
+        "front": "tech_hull_control_ore_amber_t2",
+        "side": "tech_hull_control_ore_amber_t2",
+        "up": "tech_hull_top_t2"
+      },
+      "model": "faces"
+    },
+    "base:rig_t4": {
+      "emission": 0.35,
+      "faces": {
+        "down": "tech_hull_top_t4",
+        "front": "tech_hull_control_ore_copper_t4",
+        "side": "tech_hull_control_ore_copper_t4",
+        "up": "tech_hull_top_t4"
+      },
+      "model": "faces"
+    },
+    "base:rig_t6": {
+      "emission": 0.35,
+      "faces": {
+        "down": "tech_hull_top_t6",
+        "front": "tech_hull_control_ore_copper_t6",
+        "side": "tech_hull_control_ore_copper_t6",
+        "up": "tech_hull_top_t6"
       },
       "model": "faces"
     },

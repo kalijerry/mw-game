@@ -23,9 +23,12 @@ fn smelting_line_machines_share_one_recipe_list_per_station() {
     let c = Content::load_shell(&items, &recipes, &full).unwrap();
     let id = |n: &str| full.lookup(&format!("base:{n}")).unwrap();
     let key = |item: u32| items.get(mw_items::ItemId(item)).key.clone();
-    // 每个工位的配方条数由 ore_recipes 的表独立数出：洗选 2、分离 1、熔炼 2；二、三档熔炉另有炉渣出铅锭、钨矿出钨锭各 1 条；分离另有炉渣提铬、铅锭脱银、铅锭分银矿石块各 1 条。
+    // 每个工位的配方条数由 ore_recipes 与 ore_grade_recipes 独立数出：
+    // 洗选 = 铁/铜 2 + 锡/锌/铅/银/铝土/铬/铀 7 = 9；
+    // 分离 = 铁尾砂/铬/银/银矿块 4 + 铜/锡/锌/铅/银/铝土/铬/铀尾砂 8 = 12；
+    // 熔炼 = 铁/铜 2 + 铅/钨 2 = 4。
     for (blocks, want) in [
-        (vec!["washer_t1", "washer_t2", "washer_t3", "washer_t4"], 2),
+        (vec!["washer_t1", "washer_t2", "washer_t3", "washer_t4"], 9),
         (
             vec![
                 "separator_t3",
@@ -33,7 +36,7 @@ fn smelting_line_machines_share_one_recipe_list_per_station() {
                 "separator_t5",
                 "separator_t6",
             ],
-            4,
+            12,
         ),
         (vec!["furnace_t2", "furnace_t3"], 4),
     ] {
@@ -78,6 +81,19 @@ fn smelting_line_machines_share_one_recipe_list_per_station() {
         ("tailings".to_owned(), 4, 1)
     );
     assert_eq!(sep.modes[0].power, 200 * 1000 / 5000);
+    // 九种核心金属全链路（矿块/原矿、精粉、尾砂、下游终端）无死端。
+    // 厂房设备/中间料（works_blast_furnace、alum_digester_t4、copper_charge）由整厂包登记。
+    for p in mw_content::shard_items::CORE_METAL_PATHS {
+        assert!(items.id(p.mined_item).is_some(), "{} mined", p.metal);
+        assert!(items.id(p.powder_item).is_some(), "{} powder", p.metal);
+        assert!(items.id(p.tailings_item).is_some(), "{} tailings", p.metal);
+        let in_default = items.id(p.terminal).is_some();
+        let plant_terminal = matches!(
+            p.terminal,
+            "works_blast_furnace" | "alum_digester_t4" | "copper_charge"
+        );
+        assert!(in_default || plant_terminal, "{} terminal", p.metal);
+    }
 }
 
 #[test]
