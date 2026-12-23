@@ -123,6 +123,10 @@
       "texture": "item/parcel"
     },
     {
+      "key": "base:archive_shelf",
+      "texture": "item/archive_shelf"
+    },
+    {
       "key": "base:area_link",
       "texture": "item/parcel"
     },
@@ -705,6 +709,10 @@
     {
       "key": "base:blade_wood",
       "texture": "item/parcel"
+    },
+    {
+      "key": "base:blank_scroll",
+      "texture": "item/blank_scroll"
     },
     {
       "key": "base:blister_copper",
@@ -1369,6 +1377,10 @@
     {
       "key": "base:cleansing_cloth",
       "texture": "item/parcel"
+    },
+    {
+      "key": "base:clock_block",
+      "texture": "item/clock_block"
     },
     {
       "key": "base:cloth",
@@ -2219,6 +2231,10 @@
       "texture": "item/circuit"
     },
     {
+      "key": "base:daylight_sensor",
+      "texture": "item/daylight_sensor"
+    },
+    {
       "key": "base:death_compass",
       "texture": "item/parcel"
     },
@@ -2385,6 +2401,10 @@
     {
       "key": "base:discrete_part",
       "texture": "item/circuit"
+    },
+    {
+      "key": "base:disenchant_basin",
+      "texture": "item/disenchant_basin"
     },
     {
       "key": "base:dish_bake_maize",
@@ -3643,6 +3663,10 @@
       "texture": "item/iron_dust"
     },
     {
+      "key": "base:fusion_forge",
+      "texture": "item/fusion_forge"
+    },
+    {
       "key": "base:gas_canister",
       "texture": "item/parcel"
     },
@@ -4403,6 +4427,14 @@
       "texture": "item/copper_ingot"
     },
     {
+      "key": "base:inscribed_scroll",
+      "texture": "item/inscribed_scroll"
+    },
+    {
+      "key": "base:inscription_table",
+      "texture": "item/inscription_table"
+    },
+    {
       "key": "base:insulation_layer",
       "texture": "item/parcel"
     },
@@ -4931,6 +4963,10 @@
       "texture": "item/mob_cap_top"
     },
     {
+      "key": "base:mob_sensor",
+      "texture": "item/mob_sensor"
+    },
+    {
       "key": "base:mob_villager_arm",
       "texture": "item/mob_villager_arm"
     },
@@ -5133,6 +5169,10 @@
     {
       "key": "base:mold_sword",
       "texture": "item/parcel"
+    },
+    {
+      "key": "base:moon_sensor",
+      "texture": "item/moon_sensor"
     },
     {
       "key": "base:mortar_pestle",
@@ -5893,6 +5933,10 @@
     {
       "key": "base:player_ranger_sleeve",
       "texture": "item/player_ranger_sleeve"
+    },
+    {
+      "key": "base:player_sensor",
+      "texture": "item/player_sensor"
     },
     {
       "key": "base:player_smith_accent",

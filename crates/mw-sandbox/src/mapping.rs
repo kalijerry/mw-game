@@ -166,7 +166,13 @@ pub fn item_for_block(items: &ItemRegistry, block: &str) -> Option<String> {
 }
 
 /// 信号元件换了设置也还是同一种物品。
-const SIGNAL_MODES: [(&str, &str); 5] = [
+const SIGNAL_MODES: [(&str, &str); 11] = [
+    ("daylight_sensor_inverted", "daylight_sensor"),
+    ("clock_block_2", "clock_block"),
+    ("clock_block_5", "clock_block"),
+    ("clock_block_10", "clock_block"),
+    ("clock_block_30", "clock_block"),
+    ("clock_block_60", "clock_block"),
     ("signal_delay_2", "signal_delay"),
     ("signal_delay_4", "signal_delay"),
     ("signal_delay_8", "signal_delay"),

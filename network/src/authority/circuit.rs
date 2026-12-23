@@ -157,7 +157,9 @@ impl AuthorityState {
         // 先看过地形再登记端口：那一格可能刚从电路方块换成机器。
         self.hear_factory()?;
         self.hear_vault(now);
+        let senses = self.circuit_senses(&feet);
         let host = &mut self.circuit;
+        host.site.sense(senses);
         let out = host.site.advance(now, &feet);
         self.tell_factory(&out.ports)?;
         // 炸药从没信号变成有信号的那一刻点着。
