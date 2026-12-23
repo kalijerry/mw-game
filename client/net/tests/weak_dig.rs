@@ -76,7 +76,7 @@ fn weak_dig() {
             feet: at,
             ..Default::default()
         }));
-        let [fx, fy, fz] = at.map(|v: f32| v.floor() as Coord);
+        let [fx, fy, fz] = at.map(|v: f64| v.floor() as Coord);
         let center = BlockPos::new(fx, fy, fz).chunk();
         if asked.elapsed() >= Duration::from_millis(100) {
             asked = Instant::now();

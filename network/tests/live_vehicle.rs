@@ -52,7 +52,7 @@ async fn a_car_is_driven_parked_and_survives_a_crash() -> Result<()> {
     let gone = me.look(None).await?.vehicles[0].pose.at;
     assert!(gone[2] < car.pose.at[2] - 6.0, "没开起来：{gone:?}");
     assert_eq!(at.aboard.map(|a| a.space), Some(car.key));
-    assert!(f64::from(at.feet[2]) < car.pose.at[2] - 5.0, "人没跟上");
+    assert!(at.feet[2] < car.pose.at[2] - 5.0, "人没跟上");
 
     // 没存过档就崩溃：方块都在车上，地上没有第二份。
     crash(me.up).await;
@@ -146,7 +146,7 @@ async fn blocks_are_dug_and_placed_aboard_and_survive_a_crash() -> Result<()> {
     assert_eq!(held(&me, "plank").await?, 0, "先掉在地上");
     // 站在车外拆的掉在车外的地上，走近一步就捡得到。
     me.ticks(12)?;
-    let feet = [11.5, FLOOR as f32 + 1.0, 9.0];
+    let feet = [11.5, FLOOR as f64 + 1.0, 9.0];
     let near = PlayerPose {
         feet,
         ..PlayerPose::default()
