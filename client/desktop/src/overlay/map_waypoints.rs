@@ -1,6 +1,7 @@
-//! 全屏地图上的路标与家：画标记、挤在一起的名字只留放得下的、认出鼠标指着哪几个。
+//! 大小地图上的路标与家：画标记；大地图上挤在一起的名字只留放得下的，并认出鼠标指着哪几个。
 
 use super::map_draw::{marker, pos, PIXEL};
+use super::map_view::MapView;
 use super::theme_bridge::HudPalette;
 use super::Overlay;
 use egui::{Color32, FontId, Painter, Pos2, Rect};
@@ -39,7 +40,8 @@ fn center(at: [mw_world::Coord; 3], view: &Viewport, rect: Rect) -> Pos2 {
 impl Overlay {
     /// 按图例开关，这个路标现在画不画在地图上。
     fn on_map(&self, m: &Mark) -> bool {
-        m.enabled
+        !self.limits.no_waypoints
+            && m.enabled
             && if m.death {
                 self.map.show_deaths
             } else {
@@ -109,6 +111,29 @@ impl Overlay {
                 back.gamma_multiply(0.6),
             );
             p.galley(spot.min, galley, Color32::WHITE);
+        }
+    }
+
+    /// 小地图那一层：只画标记。
+    pub(super) fn draw_waypoint_marks(&self, p: &Painter, view: &MapView, pal: &HudPalette) {
+        if self.limits.no_waypoints {
+            return;
+        }
+        let points = self.waypoints.marks();
+        let marks = points.iter().filter(|w| w.enabled).map(|w| {
+            // 没换过色的照旧画红。
+            let color = match w.color {
+                7 => pal.danger,
+                c => mark_color(c, w.death, pal),
+            };
+            (w.pos, color)
+        });
+        let home = self.waypoints.home.map(|h| (h, pal.fluid));
+        for (at, color) in marks.chain(home) {
+            let c = view.place(at[0] as f64 + 0.5, at[2] as f64 + 0.5);
+            if view.visible(c, 0.) {
+                marker(p, c, color);
+            }
         }
     }
 }

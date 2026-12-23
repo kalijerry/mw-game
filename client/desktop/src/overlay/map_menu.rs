@@ -66,9 +66,8 @@ pub(super) struct Menu {
 pub struct MenuState {
     pub(super) open: RefCell<Option<Menu>>,
     pub(super) acts: RefCell<Vec<Act>>,
-    /// 上一帧菜单与右侧工具条占的地方，点在里面不算点地图。
+    /// 上一帧菜单占的地方，点在里面不算点地图。
     pub(super) rect: Cell<Option<Rect>>,
-    pub(super) side: Cell<Option<Rect>>,
     /// 现在能不能传送（服务端照样核对）。
     pub may_teleport: bool,
 }
@@ -88,12 +87,17 @@ pub(super) fn feet(at: [Coord; 3]) -> [f64; 3] {
 }
 
 impl Overlay {
-    /// 屏幕点 `at` 是否落在菜单或右侧工具条上。
+    /// 屏幕点 `at` 是否落在大地图的菜单、工具条或领地抽屉上。
+    pub fn map_ui_at(&self, at: (f32, f32), size: (u32, u32), scale: f64) -> bool {
+        let k = scale as f32;
+        let screen = (size.0 as f32 / k, size.1 as f32 / k);
+        self.map_covered(at) || self.point_in_map_ui(at, screen)
+    }
+
+    /// 屏幕点 `at` 是否落在菜单上。
     pub fn map_covered(&self, at: (f32, f32)) -> bool {
         let p = Pos2::new(at.0, at.1);
-        [self.map_menu.rect.get(), self.map_menu.side.get()]
-            .iter()
-            .any(|r| r.is_some_and(|r| r.contains(p)))
+        self.map_menu.rect.get().is_some_and(|r| r.contains(p))
     }
 
     /// 菜单开着就关掉，返回是否关了。
@@ -204,7 +208,6 @@ impl Overlay {
         let mut out = MenuOutcome::default();
         if !self.map.open {
             self.close_map_menu();
-            self.map_menu.side.set(None);
             return out;
         }
         let acts = std::mem::take(self.map_menu.acts.get_mut());
@@ -254,7 +257,6 @@ impl Overlay {
         if out.teleport.is_some() {
             self.map.open = false;
             self.close_map_menu();
-            self.map_menu.side.set(None);
         }
         out
     }

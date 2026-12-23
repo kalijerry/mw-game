@@ -166,6 +166,8 @@ pub(super) fn hud_for(
         toasts: Vec::new(),
         toast_queued: 0,
         frozen_badge: None,
+        space_hud: None,
+        phase_sec: 0.0,
     }
 }
 

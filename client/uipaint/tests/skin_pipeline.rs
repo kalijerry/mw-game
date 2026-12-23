@@ -75,7 +75,7 @@ fn textured_mesh_ids(prims: &[egui::ClippedPrimitive]) -> Vec<TextureId> {
 }
 
 #[test]
-fn default_pack_renders_textured_mesh_in_dark_and_falls_back_in_light() {
+fn default_pack_renders_dark_and_light_variants_and_falls_back_in_classic() {
     let ctx = Context::default();
     let default = PathBuf::from(concat!(
         env!("CARGO_MANIFEST_DIR"),
@@ -92,9 +92,10 @@ fn default_pack_renders_textured_mesh_in_dark_and_falls_back_in_light() {
     let (dark_prims, _) = run_frame(&ctx, 2.0, |p| {
         paint_with_skin(p, &dark_list, 1.5, egui::Vec2::ZERO, &icons, Some(&skin));
     });
+    let dark_ids = textured_mesh_ids(&dark_prims);
     assert!(
-        !textured_mesh_ids(&dark_prims).is_empty(),
-        "暗色外观下 panel_console 应回退至默认包 panel.png 并产出带纹理的 Mesh"
+        !dark_ids.is_empty(),
+        "暗色外观下 panel_console 应激活默认包 panel_console.png 并产出带纹理的 Mesh"
     );
 
     let mut light_list = DrawList::default();
@@ -105,9 +106,23 @@ fn default_pack_renders_textured_mesh_in_dark_and_falls_back_in_light() {
     let (light_prims, _) = run_frame(&ctx, 2.0, |p| {
         paint_with_skin(p, &light_list, 1.5, egui::Vec2::ZERO, &icons, Some(&skin));
     });
+    let light_ids = textured_mesh_ids(&light_prims);
     assert!(
-        textured_mesh_ids(&light_prims).is_empty(),
-        "默认包尚无 light 变体时应安全回退纯几何 Mesh 避免对比度反转"
+        !light_ids.is_empty() && light_ids != dark_ids,
+        "浅色外观下 panel_console 应切换到专属 porcelain light 变体纹理"
+    );
+
+    let mut classic_list = DrawList::default();
+    classic_list.set_look(Look::Classic);
+    classic_list.skin("panel_console", Rect::new(10.0, 10.0, 120.0, 64.0), |out| {
+        out.fill(Rect::new(10.0, 10.0, 120.0, 64.0), Color::rgb(0xC6C6C6));
+    });
+    let (classic_prims, _) = run_frame(&ctx, 2.0, |p| {
+        paint_with_skin(p, &classic_list, 1.5, egui::Vec2::ZERO, &icons, Some(&skin));
+    });
+    assert!(
+        textured_mesh_ids(&classic_prims).is_empty(),
+        "默认包无 classic 变体时应安全回退纯几何 Mesh"
     );
 }
 

@@ -1,6 +1,6 @@
 //! 玩家传送落地核验：只改变请求者本人的已验证位姿，未挂载或越界的落点一律拒绝。
 
-use super::{clear, motion, AuthorityState};
+use super::{motion, AuthorityState};
 use crate::authority::life_env::VOID_Y;
 use mw_session::PlayerId;
 use mw_wire::MotionMode;
@@ -11,25 +11,20 @@ impl AuthorityState {
     pub(in crate::authority) fn teleport_player<F: Into<f64>>(
         &mut self,
         id: PlayerId,
-        ticket: &[u8; 32],
+        _ticket: &[u8; 32],
         feet: [F; 3],
     ) -> bool {
-        self.player_feet(id).is_some() && self.land_player(id, ticket, feet)
+        self.player_feet(id).is_some() && self.land_player(id, feet)
     }
 
     /// 传送只改变请求者本人的位姿，越界或站不下的落点一律拒绝。调用方要先确认玩家在场：
     /// [`super::arrive`] 已把视距挪到目的地，这时旧位置看不见了，再按它判会把人拒掉。
-    pub(super) fn land_player<F: Into<f64>>(
-        &mut self,
-        id: PlayerId,
-        ticket: &[u8; 32],
-        feet: [F; 3],
-    ) -> bool {
+    pub(super) fn land_player<F: Into<f64>>(&mut self, id: PlayerId, feet: [F; 3]) -> bool {
         // 和客户端收到的一致，之后逐位比较才对得上。
         let feet = mw_wire::wire_feet(feet.map(Into::into));
         // 虚空线以下没有可站的地方，照样过去（和单机一样，到了就掉血）。
         let void = feet[1] < f64::from(VOID_Y);
-        if !motion::in_world(feet) || !(void || clear(self, ticket, feet, feet)) {
+        if !motion::in_world(feet) || !(void || motion::clear_for(self, id, feet)) {
             return false;
         }
         self.place_player(id, feet)

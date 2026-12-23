@@ -12,6 +12,8 @@ const MAX_TP_Y: f64 = 100_000.0;
 #[derive(Default)]
 pub(super) struct ServerWorldState {
     pub(super) teleport_revision: u64,
+    /// 正在替别的玩家执行指令：日志记在对方名下，不带发令人的回执。
+    pub(super) on_behalf: bool,
     /// 踢出、封禁和白名单命令回执的修订号。
     pub(super) admin_revision: u64,
     /// 网页控制台的权威线程一侧；没开网页控制台时为空。

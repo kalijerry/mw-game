@@ -45,6 +45,7 @@ use crate::pack::PackConfig;
 use crate::survival::Bindings;
 pub(crate) use edits::Edits;
 pub use edits::RemoteClick;
+pub(crate) use enchant::remote_gear;
 pub use enchant::RemoteEnchant;
 use glam::Vec3;
 pub use inv::{decode_server_inventory, RemoteCmd};

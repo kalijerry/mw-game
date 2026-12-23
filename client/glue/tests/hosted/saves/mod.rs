@@ -14,6 +14,7 @@ mod hopper_placed;
 mod hunger;
 mod kits;
 mod loose_sand;
+mod motion;
 mod new_world_dir;
 mod reopen;
 mod reopen_drops;

@@ -38,10 +38,10 @@ fn parses_default_gui_manifest() {
     let m = parse_manifest(&text).unwrap();
     assert_eq!(m.scale, 2.0);
     assert_eq!(m.colors.get("accent"), Some(&theme::ACCENT));
-    assert_eq!(m.elements.get("panel").unwrap().slice, Some([4, 4, 4, 4]));
+    assert_eq!(m.elements.get("panel").unwrap().slice, Some([6, 6, 6, 6]));
     assert_eq!(m.elements.get("crosshair").unwrap().slice, None);
-    assert!(m.icons.is_empty());
-    assert!(m.variants.is_empty());
+    assert_eq!(m.icons.len(), 24);
+    assert!(m.variants.contains_key("light"));
 }
 
 #[test]
@@ -64,12 +64,16 @@ fn default_pack_activates_pixel_skin_with_zero_color_overrides() {
     assert!(skin.has_element_for_look("bar_fluid_frame", Look::Dark));
     assert!(skin.has_element_for_look("bar_fluid_fill", Look::Dark));
     assert!(skin.has_element_for_look("hotbar_selected", Look::Dark));
-    assert!(!skin.has_element_for_look("title_emblem", Look::Dark));
-    assert!(!skin.has_element_for_look("toggle_on", Look::Dark));
-    assert!(!skin.has_element_for_look("scroll_thumb", Look::Dark));
-    assert!(!skin.has_element_for_look("vital_heart_full", Look::Dark));
-    // 默认包尚未提供 light/classic 贴图时，浅色/经典外观安全回退几何绘制防止对比度反转。
-    assert!(!skin.has_element_for_look("panel", Look::Light));
+    assert!(skin.has_element_for_look("title_emblem", Look::Dark));
+    assert!(skin.has_element_for_look("toggle_on", Look::Dark));
+    assert!(skin.has_element_for_look("scroll_thumb", Look::Dark));
+    assert!(skin.has_element_for_look("vital_heart_full", Look::Dark));
+    assert!(skin.has_icon_for_look(IconKind::Gear, Look::Dark));
+    assert!(skin.has_icon_for_look(IconKind::Power, Look::Light));
+    assert!(!skin.has_element_for_look("corner_ornament", Look::Dark));
+    // 默认包已提供瓷昼浅色变体贴图，Light 下激活专属浅色贴图；Classic 无专属变体时安全回退几何绘制。
+    assert!(skin.has_element_for_look("panel", Look::Light));
+    assert!(skin.has_element_for_look("panel_console", Look::Light));
     assert!(!skin.has_element_for_look("panel", Look::Classic));
     assert_eq!(skin.remap_color(Look::Raw, theme::ACCENT), theme::ACCENT);
 }

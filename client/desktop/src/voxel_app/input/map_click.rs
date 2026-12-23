@@ -33,6 +33,9 @@ impl Play {
         let size = self.window.inner_size();
         let k = self.window.scale_factor() as f32;
         let screen = (size.width as f32 / k, size.height as f32 / k);
+        if self.overlay.point_in_map_ui(self.cursor, screen) {
+            return;
+        }
         let info = status::hud_info(&self.game, &self.vui.ui, None, ("", 0., None));
         // 菜单和工具条上的点击归它们自己。
         if self.overlay.map_covered(self.cursor) {
@@ -44,6 +47,13 @@ impl Play {
                 // 点菜单外面只是关菜单。
                 if self.overlay.close_map_menu() {
                     self.left_down = false;
+                    return;
+                }
+                if self.overlay.map.claim_edit {
+                    if let Some(note) = self.overlay.toggle_claim_at_hover(screen, &info) {
+                        self.forward_remote_claims();
+                        self.push_notice(note);
+                    }
                     return;
                 }
                 let Some(dock) = self.overlay.dock_at_hover(screen, info.pos) else {
@@ -68,6 +78,21 @@ impl Play {
             }
             MouseButton::Right => self.overlay.open_map_menu(screen, &info),
             _ => {}
+        }
+    }
+
+    /// 地图开着时记下指针；按着左键拖动平移，菜单和工具条上拖不动。
+    pub(in crate::voxel_app) fn map_pointer(&mut self, now: (f32, f32), dx: f32, dy: f32) {
+        if !self.overlay.map.open {
+            return;
+        }
+        self.overlay.map.hover = Some(now);
+        let size = self.window.inner_size().into();
+        let covered = self
+            .overlay
+            .map_ui_at(now, size, self.window.scale_factor());
+        if self.left_down && !covered {
+            self.overlay.map.drag(dx, dy);
         }
     }
 
@@ -100,7 +125,11 @@ impl Play {
     }
 
     /// 地图开着时取一遍停靠点。每帧调用。
+
+    /// 地图开着时取一遍停靠点，并同步触屏载具驾驶模式。每帧调用。
     pub(in crate::voxel_app) fn refresh_docks(&mut self) {
+        self.touch
+            .set_vehicle(self.game.vehicle_dash().map(|d| d.craft));
         self.overlay.docks = if self.overlay.map.open {
             self.game.docks()
         } else {

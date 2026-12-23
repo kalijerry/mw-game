@@ -68,6 +68,7 @@ pub fn session_cmd(cmd: RemoteCmd) -> SessionCmd {
             reuse_held: spec.reuse_held,
         }),
         RemoteCmd::Throw { from, count, aim } => SessionCmd::Throw { from, count, aim },
+        RemoteCmd::PasteBlocks(cells) => SessionCmd::PasteBlocks(cells),
         RemoteCmd::Palette { item, button } => SessionCmd::Palette { item, button },
         RemoteCmd::Container {
             pos,

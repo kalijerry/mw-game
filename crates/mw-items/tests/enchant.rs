@@ -115,3 +115,35 @@ fn player_json_backward_compat_and_progress_round_trip() {
     );
     assert!(player_file_from_json(&r, &encoded).is_ok());
 }
+
+/// 易散铭印：耐久低于两成停用护甲词条，回到五成才恢复。
+#[test]
+fn unstable_armor_suspends_below_200_and_resumes_at_500_permille() {
+    let r = reg();
+    let entry = |id: &str| EnchantEntry::new(id, 1);
+    let mut data = EnchantData {
+        version: 1,
+        imprints_used: 0,
+        entries: vec![entry("gale_step"), entry("curse_unstable")],
+        trailing: Vec::new(),
+    };
+    data.sort_entries();
+    let boots = ItemStack::new(r.id("iron_boots").unwrap(), 1);
+    let boots = r.with_enchant(boots, Some(&data)).unwrap();
+    // 磨掉 `wear` 点（满耐久 200）后，在原先 `was` 停用状态下是否生效。
+    let works = |wear: u32, was: bool| {
+        let mut inv = PlayerInv::new();
+        let worn = r.with_entry(
+            boots,
+            mw_items::ARMOR_WEAR_KEY,
+            Some(wear.to_le_bytes().to_vec()),
+        );
+        inv.armor.set(3, Some(worn));
+        let sum = inv.armor_enchant_summary(&r, [false, false, false, was]);
+        sum.move_speed_permille > 0
+    };
+    assert!(works(0, false));
+    assert!(!works(180, false), "剩一成应停用");
+    assert!(!works(120, true), "剩四成仍停用");
+    assert!(works(100, true), "回到五成恢复");
+}

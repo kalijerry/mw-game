@@ -38,6 +38,7 @@ fn run(dir: &Path, beats: usize) -> (u32, u32) {
                 scene.put(at(x), name)?;
             }
             scene.put([2, y, -10], "wind_hub")?;
+            assert_eq!(scene.block(at(1))?.as_deref(), Some("base:conveyor:west"));
             scene.fill(at(-1), 0, "cobble", 64)?;
             scene.beats(beats)?;
             Ok((

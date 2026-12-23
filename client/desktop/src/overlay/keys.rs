@@ -139,6 +139,9 @@ impl Overlay {
             Key::KeyT | Key::Enter | Key::NumpadEnter => self.chat.open(""),
             Key::Slash | Key::NumpadDivide => self.chat.open("/"),
             Key::KeyM => self.map.open_at_player(),
+            Key::KeyZ => self.mini.enlarged = true,
+            Key::KeyI => self.mini.zoom(-1),
+            Key::KeyO => self.mini.zoom(1),
             Key::F1 => self.shown = !self.shown,
             Key::F3 => {
                 self.f3_down = true;
@@ -153,8 +156,11 @@ impl Overlay {
         Press::Used(None)
     }
 
-    /// 松开一个键。F3 单独按一下在松开时开关调试面板，按着 F3 用过组合键则不开关；Tab 松开收起玩家列表。
+    /// 松开一个键。F3 单独按一下在松开时开关调试面板，按着 F3 用过组合键则不开关；Tab 松开收起玩家列表，放大键松开缩回小地图。
     pub fn key_up(&mut self, k: Key) {
+        if k == Key::KeyZ {
+            self.mini.enlarged = false;
+        }
         if k == Key::Tab {
             self.show_players = false;
         }

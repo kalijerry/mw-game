@@ -15,6 +15,11 @@ pub enum AuthorityCommand {
         /// 稳定方块名称（例如 `"base:stone"`）。
         block: String,
     },
+    /// 创造模式成批放方块（蓝图粘贴），放不了的格子跳过。
+    PasteBlocks {
+        /// 每格的位置和稳定方块名。
+        cells: Vec<([Coord; 3], String)>,
+    },
     /// 背包槽位操作，只作用于发令玩家自己的服务端背包。
     ///
     /// `kind`：0 点选、1 拖放、2 快速移动、3 选中快捷栏；4 起与 `mw_actions` 的背包操作同号：

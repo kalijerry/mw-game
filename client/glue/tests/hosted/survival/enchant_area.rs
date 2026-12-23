@@ -1,7 +1,7 @@
 //! 范围和连锁挖掘：额外的格子逐格过服务端的权限与触达核对（#3715）。
 use crate::world;
 use mw_net_glue::Stepper;
-use mw_player::FrameInput;
+use mw_player::{FrameInput, MoveInput};
 use mw_world::AIR;
 
 /// 拿上带 `ench` 的铁镐。
@@ -100,4 +100,38 @@ fn area_work_takes_the_three_by_three_around_the_hit_cell() {
         })
         .collect();
     assert!(rest.is_empty(), "三乘三应当全挖掉，剩下 {rest:?}");
+}
+
+#[test]
+fn sneaking_narrows_area_work_to_one_cell() {
+    let mut w = world(2026);
+    let b = &mut w.bench;
+    pick(b, "area_work:2");
+    for z in -1..=1 {
+        b.set([1, -1, z], "base:stone").unwrap();
+    }
+    for _ in 0..10 {
+        b.frame(FrameInput::default());
+    }
+    b.aim([1.5, -0.02, 0.5]);
+    let at = b.at(1, -1, 0);
+    let mut frames = 0;
+    while b.game.block(at) != Some(AIR) {
+        assert!(frames < 2000, "挖不开");
+        b.frame(FrameInput {
+            attack_held: true,
+            movement: MoveInput {
+                sneak: true,
+                ..Default::default()
+            },
+            ..Default::default()
+        });
+        frames += 1;
+    }
+    b.settle().unwrap();
+    b.beats(20).unwrap();
+    for z in [-1, 1] {
+        let side = b.at(1, -1, z);
+        assert_ne!(b.game.block(side), Some(AIR), "潜行时旁边的格不该挖掉");
+    }
 }

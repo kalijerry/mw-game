@@ -267,5 +267,7 @@ pub fn verify_all(game: &mut VoxelGame, reports: &mut [ZoneReport]) -> Result<()
     Ok(())
 }
 
+mod served;
+
 #[cfg(test)]
 mod tests;

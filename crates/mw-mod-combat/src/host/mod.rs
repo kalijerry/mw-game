@@ -7,6 +7,7 @@ mod ai;
 mod arrows;
 mod blinker;
 mod burst;
+mod cadence;
 mod chase;
 mod data;
 mod despawn;
@@ -51,6 +52,7 @@ pub use arrows::{
     ARROW_SPEC, BOW_ITEM, CROSSBOW_ITEM,
 };
 pub use burst::Burst;
+pub use cadence::ATTACK_JITTER_MS;
 pub use data::*;
 pub use despawn::{
     count_mobs_within_cap, dist_sq_mm, nearest_player_dist_sq, should_despawn_roll, MobCandidate,

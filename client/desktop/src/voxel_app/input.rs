@@ -235,12 +235,7 @@ impl Play {
         let now = (pos.x as f32 / k, pos.y as f32 / k);
         let (dx, dy) = (now.0 - self.cursor.0, now.1 - self.cursor.1);
         self.cursor = now;
-        if self.overlay.map.open {
-            self.overlay.map.hover = Some(now);
-            if self.left_down && !self.overlay.map_covered(now) {
-                self.overlay.map.drag(dx, dy);
-            }
-        }
+        self.map_pointer(now, dx, dy);
     }
 
     /// 聊天或地图开着就释放鼠标；聊天开着才启用输入法。每帧调用。
