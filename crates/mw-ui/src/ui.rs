@@ -62,6 +62,7 @@ pub struct Ui {
     pub(crate) look: Option<crate::look_card::LookCard>,
     pub(crate) audio_devices: Vec<String>,
     pub(crate) audio_notice: Option<String>,
+    pub(crate) sounds: Vec<crate::ui_audio::UiSound>,
     pub(crate) scope: UiScope,
     /// 刚离开的界面还没被取走的格子操作（关窗时的退回记录）。
     pub(crate) left_ops: Vec<crate::slot_ops::SlotOp>,
@@ -95,6 +96,7 @@ impl Ui {
             look: None,
             audio_devices: Vec::new(),
             audio_notice: None,
+            sounds: Vec::new(),
             scope: UiScope::default(),
             left_ops: Vec::new(),
             dock: Default::default(),
@@ -176,6 +178,7 @@ impl Ui {
         player: &mut PlayerInv,
         machine: Option<&mut dyn MachineModel>,
     ) -> Vec<UiAction> {
+        let mut menu_sounds = Vec::new();
         let actions = match &mut self.screen {
             Screen::Hud => return self.hud_event(ev, data, player),
             Screen::Inventory(s) => s.event(ev, data, player),
@@ -215,10 +218,19 @@ impl Ui {
             Screen::Pattern(s) => s.event(ev, data.items),
             Screen::Providers(s) => s.event(ev),
             Screen::Order(s) => s.event(ev),
-            Screen::Menu(s) => s.event(ev),
+            Screen::Menu(s) => {
+                let actions = s.event(ev);
+                menu_sounds = s.take_sounds();
+                actions
+            }
             Screen::Quick(s) => s.event(ev),
         };
         self.keep_wheel(&actions);
+        if menu_sounds.is_empty() {
+            self.record_action_sounds(&actions);
+        } else {
+            self.sounds.extend(menu_sounds);
+        }
         if let Screen::Menu(m) = &self.screen {
             self.settings = m.settings.clone();
         }
@@ -255,6 +267,9 @@ impl Ui {
             _ => return vec![],
         }
         let opened = self.wants_pointer().then_some(UiAction::Opened);
+        if opened.is_some() {
+            self.push_sound(crate::ui_audio::UiSound::Click);
+        }
         opened.into_iter().collect()
     }
 

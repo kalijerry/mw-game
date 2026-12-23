@@ -36,6 +36,8 @@ impl AuthorityState {
                 mw_mod_diet::Intensity::Relaxed,
                 Default::default(),
             ),
+            world_seed: 0,
+            xp: Default::default(),
             chests: super::super::chests::ChestHost::new(Arc::new(
                 mw_sandbox::builtin().unwrap().0,
             )),
@@ -62,6 +64,8 @@ impl AuthorityState {
             decks: Default::default(),
             drop_field: Default::default(),
             space_drops: Default::default(),
+            drop_sim_gate: Default::default(),
+            forced_sim_chunks: BTreeSet::new(),
             farm: None,
             husbandry: None,
             combat: None,
