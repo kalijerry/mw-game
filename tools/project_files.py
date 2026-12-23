@@ -2,6 +2,7 @@
 
 import os
 from pathlib import Path
+import subprocess
 
 ROOT = Path(__file__).resolve().parents[1]
 WORKSPACES = (Path("."), Path("network"), Path("client"))
@@ -22,3 +23,23 @@ def entries(root):
             path = base / name
             if path.is_symlink() or path.is_file():
                 yield path
+
+
+def changed(root, base, full_if=()):
+    """相对 base 分叉点改过和新增的文件（含未提交、未跟踪的，不含删除的和链接）。
+
+    full_if 里的文件改了，或算不出改动（没有那个提交、不是仓库）时返回 None，由调用方查全部。
+    """
+    def git(*args):
+        return subprocess.run(["git", *args], cwd=root, capture_output=True, text=True, check=True).stdout
+
+    try:
+        fork = git("merge-base", base, "HEAD").strip()
+        names = set(git("diff", "--name-only", "-z", "--no-renames", fork).split("\0"))
+        names |= set(git("ls-files", "-z", "--others", "--exclude-standard").split("\0"))
+    except (OSError, subprocess.CalledProcessError):
+        return None
+    if names & set(full_if):
+        return None
+    paths = (root / name for name in sorted(names) if name)
+    return [path for path in paths if path.is_file() and not path.is_symlink()]

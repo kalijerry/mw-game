@@ -1,6 +1,7 @@
 //! 游戏层（`mw-play`）和会话层（`mw-net`）之间的换算。桌面端与对照测试共用同一份，
 //! 两个库本身互不依赖。
-//! `headless` 特性另带一个不开窗口接进程内服务的会话（[`Headless`]）。
+//! `headless` 特性另带一个不开窗口接进程内服务的会话（[`Headless`]）和逐拍推进的
+//! 测试台架（[`Stepper`]）。
 #![deny(missing_docs)]
 
 mod command;
@@ -8,6 +9,8 @@ mod edit;
 #[cfg(feature = "headless")]
 mod headless;
 mod scene;
+#[cfg(feature = "headless")]
+mod stepper;
 mod window;
 mod world;
 
@@ -16,5 +19,7 @@ pub use edit::edit_cmd;
 #[cfg(feature = "headless")]
 pub use headless::{Died, Headless, Outcome};
 pub use scene::{remote_actor, scene_drop};
+#[cfg(feature = "headless")]
+pub use stepper::Stepper;
 pub use window::{translate, translate_each, window_cmd, Window};
 pub use world::{apply_world, correct, Applied};

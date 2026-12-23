@@ -14,6 +14,7 @@ mod manifest_check;
 mod manifest_parse;
 mod names;
 mod patrol;
+mod pins;
 mod region_ops;
 mod store;
 
@@ -22,7 +23,9 @@ pub use fault::{FaultIo, Tear};
 pub use io::{DirIo, SaveIo};
 pub use legacy::{import_legacy, import_legacy_io, LegacyImport};
 pub use manifest::{FileRef, Manifest, MAX_VERSION as MAX_MANIFEST_VERSION};
+pub(crate) use names::valid_domain;
 pub use names::{is_managed, valid_slug, Pos3, MAIN_DIM};
 pub use patrol::{PatrolHandle, PatrolState};
+pub use pins::{PinHandle, PinTable};
 pub use region_ops::RegionDeltaInfo;
 pub use store::GenStore;

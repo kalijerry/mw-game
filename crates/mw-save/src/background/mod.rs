@@ -13,15 +13,21 @@
 mod batch;
 mod dims;
 mod limits;
+mod pages;
+mod pages_apply;
 mod pending;
+mod pinned;
 mod reader;
 mod saver;
+mod saver_pages;
 mod writer;
 
 pub use batch::{Committed, Receipt, SaveBatch};
 pub use dims::{DimAck, DimBatch};
-pub use limits::SaveLimits;
+pub use limits::{BudgetBreakdown, SaveLimits};
+pub use pages::{DirtyPageItem, PageAck, PageRootItem, PageSnapshot, PagedBatch, RemovedPageItem};
 pub use pending::Pending;
+pub use pinned::PinnedReader;
 pub use reader::{BackgroundSource, RegionReader};
 pub use saver::{Kick, Saver};
 pub use writer::SaveWriter;

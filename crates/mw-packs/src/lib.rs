@@ -33,7 +33,9 @@ mod husbandry;
 #[cfg(feature = "diet")]
 pub use mw_mod_diet::{KitchenView, KITCHEN_SITES_ID};
 #[cfg(feature = "husbandry")]
-pub use mw_mod_husbandry::{HusbandrySnapshot as ApiaryView, APIARY_SITES_ID};
+pub use mw_mod_husbandry::{
+    HusbandrySnapshot as ApiaryView, APIARY_SITES_ID, NEAR_BLOCKS as APIARY_PROBES,
+};
 mod intent;
 #[cfg(feature = "logistics")]
 mod logistics;

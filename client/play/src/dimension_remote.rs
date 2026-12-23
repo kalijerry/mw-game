@@ -44,6 +44,7 @@ impl DimensionInstance {
             cut: Default::default(),
             streamer,
             precipitation,
+            bands: Arc::new(|_, _| (2, 1)),
             physics: Physics::fresh(simulation.now_ms()),
             simulation,
             actors,
