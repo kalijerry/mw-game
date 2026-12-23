@@ -253,7 +253,7 @@ impl Play {
         let traced = self.vui.ui.ui.settings.global_light;
         crate::global_light::set(traced.then(Default::default));
         self.gpu
-            .set_depth_blur(match self.vui.ui.ui.settings.depth_blur {
+            .set_depth_blur(match self.vui.ui.ui.settings.shows_depth_blur() {
                 true => mw_graphics::DepthBlur::Background,
                 false => mw_graphics::DepthBlur::Off,
             });

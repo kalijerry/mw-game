@@ -225,7 +225,7 @@ impl AuthorityState {
         (ms, creative): (u64, bool),
         claimed: Option<&MotionState>,
     ) -> std::result::Result<Accepted, RejectReason> {
-        if !mw_world::pos_in_horizontal_f32(proposed.feet) {
+        if !super::motion::in_world(proposed.feet) {
             return Err(RejectReason::Other);
         }
         if p.pose.aboard.is_some() || proposed.aboard.is_some() {
@@ -247,9 +247,9 @@ impl AuthorityState {
             STAND_HEIGHT
         };
         let dt = ms.saturating_sub(p.last_time_ms) as f32 * 0.001;
-        let way = std::array::from_fn(|i| to[i] - from[i]);
+        let way = std::array::from_fn(|i| (to[i] - from[i]) as f32);
         let sample = physics::sample_frame(self, None, ms);
-        let passive = physics::passive_drift(&sample, from, p.rel_vel, mode, dt);
+        let passive = physics::passive_drift(&sample, from.map(|v| v as f32), p.rel_vel, mode, dt);
         let allowance = self.allowance(id);
         let horiz_cap = if !creative && self.diets.sprint_blocked(id.0) {
             5.8

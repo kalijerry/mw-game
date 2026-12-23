@@ -17,6 +17,8 @@ const MIRROR_FRESH = 0.54;
 var<private> mirror_wary: f32;
 // 这个像素是朝上的湿地面到几成，草坪不算。由 light.wgsl 先填好。
 var<private> soaked_ground: f32;
+const MATTE = 0.35;       // 磨砂金属在画面里找的把握低于它就不找
+const TILT = 0.2;         // 金属倒影里，贴图上的凹凸留下几成
 const FAINT = 0.002;      // 叶片的倒影占到几成亮度才值得在网格里找，两倍以上才算足
 const EARTH = vec3(0.13, 0.12, 0.085); // 没画出来的地面，按草地和泥土的平均颜色算
 
@@ -146,9 +148,9 @@ fn trace_lobe(s: Skin, face: vec3<f32>, to: vec3<f32>, v: vec3<f32>, flat_side: 
     let most = mix(64., 0.04 + 1.5 * room, smoothstep(0.003, 0.012, alpha));
     var sum = Traced(vec3(0.), 0., 0.);
     for (var k = 0.; k < rays; k += 1.) {
-        var ray = above(reflect(-v, scattered(s.n, alpha * MOVER_SPREAD, pixel, k)), face, flat_side);
+        var ray = above(reflect(-v, scattered(s.n, alpha * MOVER_SPREAD, pixel, k, rays)), face, flat_side);
         let seen = mover_ahead(start, ray, wide, tracing.reach);
-        if seen.body.t < 0. { ray = above(reflect(-v, scattered(s.n, alpha, pixel, k)), face, flat_side); }
+        if seen.body.t < 0. { ray = above(reflect(-v, scattered(s.n, alpha, pixel, k, rays)), face, flat_side); }
         let one = trace_grid(start, ray, wide, seen);
         sum.light += one.light * min(1., most / max(bright_of(one.light), 1e-4)) / rays;
         sum.found += one.found / rays;
@@ -158,7 +160,10 @@ fn trace_lobe(s: Skin, face: vec3<f32>, to: vec3<f32>, v: vec3<f32>, flat_side: 
 }
 
 // `around` 是照到面上的天光与灯光；看不到天的地方，倒影就按它的亮度算。
-fn mirrored(s: Skin, face: vec3<f32>, to: vec3<f32>, v: vec3<f32>, lit: vec4<f32>, ao: f32, around: vec3<f32>) -> vec3<f32> {
+fn mirrored(skin: Skin, face: vec3<f32>, to: vec3<f32>, v: vec3<f32>, lit: vec4<f32>, ao: f32, around: vec3<f32>) -> vec3<f32> {
+    // 方块边上的浅槽只斜几度，映出来却差好几格：成片的金属在每条接缝处多映一份、断开一截。
+    var s = skin;
+    if lit.w == 0. { s.n = normalize(mix(s.n, face, s.metal * (1. - TILT))); }
     var r = reflect(-v, s.n);
     // 凹凸的法线会让反射方向钻进方块里，那里什么也看不见，压回到表面以上。
     let under = 0.03 - dot(r, face);
@@ -171,7 +176,9 @@ fn mirrored(s: Skin, face: vec3<f32>, to: vec3<f32>, v: vec3<f32>, lit: vec4<f32
     // 屋里四周不是白墙，映出来比照在面上的光暗。
     var seen = mix(around * 0.5, far, lit.x * lit.x * ao);
     let rough_cap = SEEK_ROUGH + SOAKED_SEEK * soaked_ground;
-    let sure = 1. - smoothstep(rough_cap * 0.6, rough_cap, s.rough);
+    var sure = 1. - smoothstep(rough_cap * 0.6, rough_cap, s.rough);
+    // 磨砂金属的倒影由网格里散开的射线给出。画面里那份清清楚楚的只剩两三成，叠上去是一层重影，还要白找几十步。
+    if tracing.steps > 0. { sure = mix(sure, smoothstep(MATTE, 1., sure), s.metal); }
     var hit = vec4(0.);
     if sure > 0. {
         let start = to + s.n * (0.01 + length(to) * 0.003);
@@ -184,7 +191,7 @@ fn mirrored(s: Skin, face: vec3<f32>, to: vec3<f32>, v: vec3<f32>, lit: vec4<f32
             // 水膜填平了细小的坑洼，照原样的法线、只找一条，倒影会碎成一粒粒黑白点。
             let film = normalize(mix(s.n, face, 0.75));
             for (var k = 0.; k < SOAKED_RAYS; k += 1.) {
-                let bent = scattered(film, s.rough * s.rough * BRUSHED, pixel_of(to), k);
+                let bent = scattered(film, s.rough * s.rough * BRUSHED, pixel_of(to), k, SOAKED_RAYS);
                 let one = seek(start, above(reflect(-v, bent), face, true), limit);
                 hit += vec4(one.rgb * one.a, one.a) / SOAKED_RAYS;
             }

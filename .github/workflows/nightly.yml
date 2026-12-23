@@ -15,8 +15,8 @@ on:
         description: 强制构建
         type: boolean
         default: false
-      windows_native:
-        description: Windows 版改回在 Windows 上编
+      windows_cross:
+        description: Windows 版改在 Linux 上交叉编译（更快，帧数未经真机证明）
         type: boolean
         default: false
 permissions:
@@ -111,9 +111,9 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { id: windows-x64-client, os: "${{ inputs.windows_native && 'windows-2025' || 'ubuntu-24.04' }}", parts: client, cross: "${{ !inputs.windows_native && 'yes' || 'no' }}" }
-          - { id: windows-x64-server, os: "${{ inputs.windows_native && 'windows-2025' || 'ubuntu-24.04' }}", parts: server mcp, cross: "${{ !inputs.windows_native && 'yes' || 'no' }}" }
-          - { id: windows-x64-inspector, os: "${{ inputs.windows_native && 'windows-2025' || 'ubuntu-24.04' }}", parts: inspector, cross: "${{ !inputs.windows_native && 'yes' || 'no' }}" }
+          - { id: windows-x64-client, os: "${{ inputs.windows_cross && 'ubuntu-24.04' || 'windows-2025' }}", parts: client, cross: "${{ inputs.windows_cross && 'yes' || 'no' }}" }
+          - { id: windows-x64-server, os: "${{ inputs.windows_cross && 'ubuntu-24.04' || 'windows-2025' }}", parts: server mcp, cross: "${{ inputs.windows_cross && 'yes' || 'no' }}" }
+          - { id: windows-x64-inspector, os: "${{ inputs.windows_cross && 'ubuntu-24.04' || 'windows-2025' }}", parts: inspector, cross: "${{ inputs.windows_cross && 'yes' || 'no' }}" }
           - { id: linux-x64-client, os: ubuntu-24.04, parts: client }
           - { id: linux-x64-server, os: ubuntu-24.04, parts: server mcp }
           - { id: linux-x64-inspector, os: ubuntu-24.04, parts: inspector }
@@ -141,7 +141,7 @@ jobs:
         run: |
           rustup toolchain install 1.92.0 --profile minimal
           rustup default 1.92.0
-      - name: 准备交叉编译（Windows 版默认在 Linux 上编）
+      - name: 准备交叉编译（仅手动勾选时）
         if: matrix.cross == 'yes'
         run: bash tools/release/win_cross.sh "$GITHUB_ENV"
       - uses: actions/cache@1bd1e32a3bdc45362d1e726936510720a7c30a57
@@ -221,7 +221,7 @@ jobs:
           gh run download "${{ github.run_id }}" --pattern "$BINS" --dir "$RUNNER_TEMP/parts"
           MW_OUTPUT="$RUNNER_TEMP/env" bash tools/release/assemble.sh "$RUNNER_TEMP/parts"
           while IFS='=' read -r key value; do export "$key=$value"; done < "$RUNNER_TEMP/env"
-          if [ "$RUNNER_OS" = Windows ] && [ "${{ inputs.windows_native }}" != true ]; then
+          if [ "$RUNNER_OS" = Windows ] && [ "${{ inputs.windows_cross }}" = true ]; then
             # 交叉编译的程序第一次在这里运行：自检、离屏画一帧、服务端收发，全过才打包。
             bash tools/release/smoke.sh "$EXE"
             "$EXE" --snapshot "$RUNNER_TEMP/snapshot.png"

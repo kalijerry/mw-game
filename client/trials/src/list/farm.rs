@@ -91,4 +91,13 @@ pub(super) const TRIALS: &[Trial] = &[
         look: (0., -0.6),
         scene: Scene::Flat(farming::kitchen),
     },
+    Trial {
+        id: "bees",
+        creative: false,
+        flying: false,
+        top_tier: false,
+        items: &[("hive_frame_yield", 1), ("hive_frame_life", 1)],
+        look: (0., -0.4),
+        scene: Scene::Flat(farming::bees),
+    },
 ];

@@ -64,9 +64,10 @@ fn bench_reads() {
     let chunks: Vec<Chunk> = list.iter().map(|&p| chunk(p)).collect();
     let insert = median(|| {
         let mut w = World::new();
-        let copies = chunks.clone();
+        // 每轮独立构造独占区块，避免共享引用把旧缓冲的释放移出计时区间。
+        let fresh: Vec<Chunk> = list.iter().map(|&p| chunk(p)).collect();
         let t = Instant::now();
-        for (&p, c) in list.iter().zip(copies) {
+        for (&p, c) in list.iter().zip(fresh) {
             w.insert_chunk(p, c);
         }
         t.elapsed().as_nanos() / list.len() as u128

@@ -1,11 +1,14 @@
 //! 移动提议与可见玩家全量帧。身份仅由服务端从票据解析，移动帧不携带姓名或玩家号。
 mod motion;
+mod place;
 mod snapshot;
 
 pub use motion::{
     valid_dim_id, FrameStamp, MotionMode, MotionState, MoveMeta, MAX_DIM_LEN, MAX_REL_SPEED,
     MOTION_EXT_TAG, MOTION_META_FORMAT,
 };
+pub use place::wire_feet;
+pub(crate) use place::Place;
 
 use crate::{
     codec::{bytes, put, Input},
@@ -35,8 +38,8 @@ pub struct Aboard {
 /// 与相机使用相同轴向和弧度的位姿。偏航零朝 -Z，右转及仰头为正。
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
 pub struct PlayerPose {
-    /// 脚底中心，单位为格。
-    pub feet: [f32; 3],
+    /// 脚底中心，单位为格。写进帧时按 [`wire_feet`] 取整。
+    pub feet: [f64; 3],
     /// 身体朝向与视线的水平分量。
     pub yaw: f32,
     /// 视线俯仰。
@@ -108,16 +111,12 @@ pub fn valid_player_name(name: &str) -> bool {
             .all(|c| c.is_alphanumeric() || matches!(c, '-' | '_' | ' ' | '·'))
 }
 
-/// 一组脚底位置与朝向，世界坐标和格子坐标用同一套界限和编码。
-struct Stance([f32; 3], f32, f32);
+/// 朝向：偏航与俯仰。
+struct Look(f32, f32);
 
-impl Stance {
+impl Look {
     fn check(self) -> Result<Self, WireError> {
-        let Self(feet, yaw, pitch) = &self;
-        if feet.iter().all(|x| x.abs() <= 16_777_216.)
-            && (0.0..=TAU).contains(yaw)
-            && pitch.abs() <= FRAC_PI_2
-        {
+        if (0.0..=TAU).contains(&self.0) && self.1.abs() <= FRAC_PI_2 {
             Ok(self)
         } else {
             Err(BadRun)
@@ -125,24 +124,33 @@ impl Stance {
     }
 
     fn write(self, out: &mut Vec<u8>) -> Result<(), WireError> {
-        let Self(feet, yaw, pitch) = self.check()?;
-        for n in feet.into_iter().chain([yaw, pitch]) {
-            out.extend(n.to_le_bytes());
-        }
+        let Self(yaw, pitch) = self.check()?;
+        out.extend(yaw.to_le_bytes());
+        out.extend(pitch.to_le_bytes());
         Ok(())
     }
 
-    pub(super) fn read(input: &mut Input<'_>) -> Result<Self, WireError> {
-        let mut f = || -> Result<f32, WireError> {
-            Ok(f32::from_le_bytes(input.take(4)?.try_into().unwrap()))
-        };
-        Self([f()?, f()?, f()?], f()?, f()?).check()
+    fn read(input: &mut Input<'_>) -> Result<Self, WireError> {
+        Self(float(input)?, float(input)?).check()
     }
 }
 
+/// 结构自己的格子坐标不会很大，照单精度写。
+fn local(feet: [f32; 3]) -> Result<[f32; 3], WireError> {
+    let fits = feet.iter().all(|x| x.abs() <= 16_777_216.);
+    fits.then_some(feet).ok_or(BadRun)
+}
+
+fn float(input: &mut Input<'_>) -> Result<f32, WireError> {
+    Ok(f32::from_le_bytes(input.take(4)?.try_into().unwrap()))
+}
+
 impl PlayerPose {
-    pub(crate) fn write(self, out: &mut Vec<u8>) -> Result<(), WireError> {
-        Stance(self.feet, self.yaw, self.pitch).write(out)?;
+    /// 位置写成和 `base` 的差，返回自己的位置，给下一个当基准。
+    pub(crate) fn write(self, base: Place, out: &mut Vec<u8>) -> Result<Place, WireError> {
+        let place = Place::of(self.feet)?;
+        place.write(base, out);
+        Look(self.yaw, self.pitch).write(out)?;
         // 位 0 是“在结构上”，位 1..=2 是升降台方向，位 3 是潜行状态；其余高位必须为零。
         let lift = match self.lift {
             None => 0,
@@ -153,13 +161,17 @@ impl PlayerPose {
         out.push(tag);
         if let Some(a) = self.aboard {
             put(out, u64::from(a.space));
-            Stance(a.feet, a.yaw, a.pitch).write(out)?;
+            for v in local(a.feet)? {
+                out.extend(v.to_le_bytes());
+            }
+            Look(a.yaw, a.pitch).write(out)?;
         }
-        Ok(())
+        Ok(place)
     }
 
-    pub(crate) fn read(input: &mut Input<'_>) -> Result<Self, WireError> {
-        let Stance(feet, yaw, pitch) = Stance::read(input)?;
+    pub(crate) fn read(base: Place, input: &mut Input<'_>) -> Result<(Self, Place), WireError> {
+        let place = Place::read(base, input)?;
+        let Look(yaw, pitch) = Look::read(input)?;
         let tag = input.byte()?;
         if (tag >> 4) != 0 {
             return Err(BadRun);
@@ -175,7 +187,8 @@ impl PlayerPose {
             0 => None,
             1 => {
                 let space = u32::try_from(input.num()?).map_err(|_| BadRun)?;
-                let Stance(feet, yaw, pitch) = Stance::read(input)?;
+                let feet = local([float(input)?, float(input)?, float(input)?])?;
+                let Look(yaw, pitch) = Look::read(input)?;
                 Some(Aboard {
                     space,
                     feet,
@@ -185,14 +198,15 @@ impl PlayerPose {
             }
             _ => return Err(BadRun),
         };
-        Ok(Self {
-            feet,
+        let pose = Self {
+            feet: place.feet(),
             yaw,
             pitch,
             aboard,
             lift,
             crouching,
-        })
+        };
+        Ok((pose, place))
     }
 }
 
@@ -220,7 +234,7 @@ impl PlayerMove {
         put(&mut out, self.sequence);
         out.push(u8::from(self.pose.is_some()));
         if let Some(pose) = self.pose {
-            pose.write(&mut out)?;
+            pose.write(Place::default(), &mut out)?;
         }
         Ok(out)
     }

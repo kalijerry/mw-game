@@ -90,14 +90,14 @@ impl AuthorityState {
             return Vec::new();
         }
         let items = self.players.registry();
-        self.online_positions()
+        self.online_feet()
             .into_iter()
             .filter(|(id, _)| self.dims.current(*id).dim.is_main())
             .filter(|(id, _)| {
                 let held = self.players.core(*id).and_then(|c| c.active().held());
                 held.is_some_and(|s| items.get(s.item).key == FODDER)
             })
-            .map(|(_, feet)| feet.map(|v| (f64::from(v) * 1_000.0) as Coord))
+            .map(|(_, feet)| feet.map(|v| (v * 1_000.0) as Coord))
             .collect()
     }
 }

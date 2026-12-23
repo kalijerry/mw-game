@@ -5,19 +5,19 @@ use super::motion::clear_with_height;
 use super::AuthorityState;
 
 /// 水平方向最多挪这么多。
-const ASIDE: f32 = 0.5;
+const ASIDE: f64 = 0.5;
 /// 往上最多这么多，也就是一格。
-const UP: f32 = 1.0;
+const UP: f64 = 1.0;
 /// 出来以后允许带着的起跳余量。
-const SLACK: f32 = 0.5;
+const SLACK: f64 = 0.5;
 
 /// `from` 站不下，这一步只往上走，且再高一格就站得下。一次上报未必能走出整格，中途仍埋着也放行。
 pub(super) fn climbs_out(
     st: &AuthorityState,
     ticket: &[u8; 32],
-    from: [f32; 3],
-    to: [f32; 3],
-    height: f32,
+    from: [f64; 3],
+    to: [f64; 3],
+    height: f64,
 ) -> bool {
     let up = to[1] - from[1];
     up > 0.0
@@ -29,6 +29,6 @@ pub(super) fn climbs_out(
         && stands(st, ticket, [to[0], from[1].floor() + UP, to[2]], height)
 }
 
-fn stands(st: &AuthorityState, ticket: &[u8; 32], at: [f32; 3], height: f32) -> bool {
+fn stands(st: &AuthorityState, ticket: &[u8; 32], at: [f64; 3], height: f64) -> bool {
     clear_with_height(st, ticket, at, at, height)
 }
