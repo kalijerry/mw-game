@@ -276,7 +276,6 @@ impl VoxelGame {
     pub fn remote_pickups(&mut self, dt_ms: u32) -> Vec<RemoteCmd> {
         let center = self.player.body.pos + glam::DVec3::new(0., 0.9, 0.);
         // 手持或穿戴的磁引铭刻把拾取半径放大。
-        let near = NEAR_M.max(self.dim.simulation.state().base.loose.magnet_radius);
         let (Some(life), Some(edits)) = (&self.remote_life, &mut self.remote_edits) else {
             return Vec::new();
         };
