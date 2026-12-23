@@ -1266,7 +1266,6 @@ desk.net.chat_line = <Player #{id}> {text}
 desk.net.chat_action = * Player #{id} {text}
 desk.net.chat_err = Chat failed: {error}
 desk.net.teleported = Teleported
-desk.net.dim_usage = Online, name the dimension: /dim <id>.
 desk.net.cmd_help = Online commands start with a slash, same as offline; type / and press Tab. The server decides what you may use.
 desk.net.view_limited = The server only opens {n} chunks; view distance follows it
 desk.net.cmd_unsupported = /{cmd} cannot run locally in multiplayer

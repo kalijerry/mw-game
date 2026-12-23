@@ -87,7 +87,8 @@ pub(super) fn prepare_blocks(plan: &PackPlan, blocks: &mut Registry) -> Result<(
     if plan.contains("machine") && blocks.lookup(mw_voyage::capsule::CONSOLE).is_none() {
         mw_voyage::blocks::register_blocks(blocks).map_err(|e| anyhow::anyhow!("{e}"))?;
     }
-    super::block_table::learn_bodies(blocks)
+    super::block_table::learn_bodies(blocks)?;
+    super::block_table::learn_facings(blocks)
 }
 
 /// 选装玩法包需要在生物域登记的种类。

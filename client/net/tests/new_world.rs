@@ -1,56 +1,108 @@
-//! 服务端建出的新世界和旧单机建出的逐项比对（#3349）。
+//! 服务端建出的新世界按固定清单核对（#3349）。清单抄自删改前旧单机建同样世界的结果。
 
 use mw_network::authority::{
     create_world_with, AuthorityConfig, AuthorityGrants, AuthorityService, NewWorldSpec,
 };
 use mw_play::{PackConfig, VoxelGame, WorldProfile};
-use mw_save::WorldMeta;
-use mw_world::{BlockId, BlockPos, BlockRegistry};
-use std::collections::{BTreeMap, BTreeSet};
+use mw_world::{BlockId, BlockPos, BlockRegistry, Chunk, ChunkPos, ChunkSource};
+use std::collections::BTreeSet;
 use std::path::Path;
+use std::sync::Arc;
 
-/// 旧单机存盘时顺带写的玩家状态；服务端另有玩家表，不比。
-const PLAYER_ONLY: [&str; 3] = ["player", "player.motion", "respawn"];
-
-fn records(meta: &WorldMeta) -> BTreeMap<String, String> {
-    let mut all: BTreeMap<String, String> = meta
-        .records
-        .iter()
-        .map(|(k, v)| (k.clone(), v.clone()))
-        .collect();
-    all.retain(|k, _| !PLAYER_ONLY.contains(&k.as_str()));
-    all
+struct Pending;
+impl ChunkSource for Pending {
+    fn generate(&self, _: ChunkPos) -> Chunk {
+        unreachable!("这个测试用不到区块")
+    }
+    fn try_generate(&self, _: ChunkPos) -> Option<Chunk> {
+        None
+    }
+    fn deferred(&self) -> bool {
+        true
+    }
 }
 
-fn block_names(dir: &Path) -> BTreeSet<String> {
-    let game = VoxelGame::open(Some(dir.to_path_buf()), 0, cfg()).unwrap();
+/// 联机客户端按这组玩法包认得的方块名。
+fn client_blocks(packs: PackConfig) -> BTreeSet<String> {
+    let game = VoxelGame::open_remote(
+        &Default::default(),
+        Arc::new(Pending),
+        glam::Vec3::ZERO,
+        Default::default(),
+        packs,
+    )
+    .unwrap();
     let registry = game.registry_arc();
     (0..registry.len() as u32)
         .filter_map(|i| registry.def(BlockId(i)).map(|d| d.name.clone()))
         .collect()
 }
 
-fn cfg() -> mw_stream::StreamConfig {
-    mw_stream::StreamConfig {
-        radius_h: 1,
-        radius_v: 1,
-        threads: 1,
-        ..Default::default()
-    }
+/// 一组玩法开关和它应当记进存档的内容。
+struct Choice {
+    flags: [bool; 5],
+    /// 存档记下的启用包。
+    packs: &'static str,
+    /// 世界类型记录里的包。
+    profile_packs: &'static str,
+    /// 这组开关下要建的地图：预设、出生点、地形覆盖。
+    maps: &'static [(&'static str, [i64; 3], &'static str)],
 }
 
-fn old_world(dir: &Path, seed: i64, profile: WorldProfile, packs: PackConfig, preset: &str) {
-    let mut game = VoxelGame::open_with_preset(
-        &Default::default(),
-        Some(dir.to_path_buf()),
-        seed,
-        cfg(),
-        profile,
-        packs,
-        preset,
-    )
-    .unwrap();
-    game.save().unwrap();
+const STANDARD: &str = mw_worldgen::versioning::DEFAULT_PRESET;
+const FLAT: &str = mw_worldgen::FLAT_PRESET;
+const EXPEDITION: &str = mw_play::EXPEDITION_PRESET;
+const ORIGIN: [i64; 3] = [0, 64, 0];
+
+const CHOICES: [Choice; 4] = [
+    Choice {
+        flags: [true, true, true, true, true],
+        packs: "blocks,combat,economy,endgame,farm,fluidfield,husbandry,logistics,machine,magic,power,structure,vault",
+        profile_packs: "combat,economy,factory,farm,husbandry,vault",
+        maps: &[
+            (STANDARD, [148, 65, -93], "1001 176 -65\n1000 148 -153\n2000 160 -81\n2001 148 -115\n2002 178 -93\n"),
+            (FLAT, ORIGIN, ""),
+            (EXPEDITION, ORIGIN, ""),
+        ],
+    },
+    Choice {
+        flags: [false, false, false, false, false],
+        packs: "",
+        profile_packs: "",
+        // 固定地图的方块随工厂内容走，关掉工厂就不建。
+        maps: &[
+            (STANDARD, [-124, 66, 0], "0 384 0\n1001 -164 0\n1000 -124 60\n2000 -142 0\n2001 -109 -15\n2002 -124 30\n"),
+            (FLAT, ORIGIN, ""),
+        ],
+    },
+    Choice {
+        flags: [true, false, true, false, false],
+        packs: "blocks,endgame,farm,fluidfield,logistics,machine,magic,power,structure",
+        profile_packs: "factory,farm",
+        maps: &[
+            (STANDARD, [160, 72, 215], "1001 188 187\n1000 202 257\n2000 160 197\n2001 175 230\n2002 139 194\n"),
+            (FLAT, ORIGIN, ""),
+            (EXPEDITION, ORIGIN, ""),
+        ],
+    },
+    Choice {
+        flags: [false, false, true, true, true],
+        packs: "combat,economy,farm,husbandry",
+        profile_packs: "combat,economy,farm,husbandry",
+        maps: &[
+            (STANDARD, [-63, 71, 151], "1001 -91 179\n1000 -105 109\n2000 -51 163\n2001 -78 136\n2002 -42 130\n"),
+            (FLAT, ORIGIN, ""),
+        ],
+    },
+];
+
+/// 启用清单只比包名，版本号另有包清单的测试管。
+fn pack_ids(record: &str) -> String {
+    let ids: Vec<_> = record
+        .split(',')
+        .filter_map(|p| p.split('@').next())
+        .collect();
+    ids.join(",")
 }
 
 /// 建出来的世界服务端能按存档里的启用清单开起来。
@@ -88,56 +140,55 @@ fn unknown_choices_are_refused() {
 }
 
 #[test]
-fn every_choice_matches_the_old_new_world_flow() {
-    let flags = [
-        (true, true, true, true, true),
-        (false, false, false, false, false),
-        (true, false, true, false, false),
-        (false, false, true, true, true),
-    ];
-    let presets = [
-        mw_worldgen::versioning::DEFAULT_PRESET,
-        mw_worldgen::FLAT_PRESET,
-        mw_play::EXPEDITION_PRESET,
-    ];
+fn every_choice_writes_the_expected_world() {
     let tmp = tempfile::tempdir().unwrap();
     let mut n = 0;
-    for (factory, vault, farm, husbandry, combat) in flags {
-        for preset in presets {
-            // 固定地图的方块随工厂内容走。
-            if preset == mw_play::EXPEDITION_PRESET && !factory {
-                continue;
-            }
-            {
-                n += 1;
-                // 两种世界类型轮着来。
-                let profile = if n % 2 == 0 {
-                    WorldProfile::test()
-                } else {
-                    WorldProfile::stable()
-                };
-                let config = || PackConfig::from_flags(factory, vault, farm, husbandry, combat);
-                let old = tmp.path().join(format!("old-{n}"));
-                let new = tmp.path().join(format!("new-{n}"));
-                let seed = 1000 + n;
-                old_world(&old, seed, profile.clone(), config(), preset);
-                let spec = NewWorldSpec {
-                    preset: preset.into(),
-                    profile,
-                    packs: Some(config().enabled_ids().into_iter().map(Into::into).collect()),
-                    ..NewWorldSpec::new(seed)
-                };
-                create_world_with(&new, &spec).unwrap();
-                let a = mw_save::read_world_meta(&old).unwrap();
-                let b = mw_save::read_world_meta(&new).unwrap();
-                let case = format!("{preset} {config:?}", config = config().enabled_ids());
-                assert_eq!((b.seed, b.spawn), (a.seed, a.spawn), "{case}");
-                assert_eq!(records(&b), records(&a), "{case}");
-                let (old_names, new_names) = (block_names(&old), block_names(&new));
-                let lost: Vec<_> = old_names.difference(&new_names).collect();
-                assert!(lost.is_empty(), "{case} missing {lost:?}");
-                serve(&new, b.spawn.unwrap());
-            }
+    for choice in &CHOICES {
+        let [factory, vault, farm, husbandry, combat] = choice.flags;
+        let config = || PackConfig::from_flags(factory, vault, farm, husbandry, combat);
+        let known = client_blocks(config());
+        for &(preset, spawn, overrides) in choice.maps {
+            n += 1;
+            // 两种世界类型轮着来。
+            let (profile, kind, sim) = if n % 2 == 0 {
+                (WorldProfile::test(), "base:test", "test")
+            } else {
+                (WorldProfile::stable(), "base:stable", "stable")
+            };
+            let dir = tmp.path().join(format!("world-{n}"));
+            let seed = 1000 + n;
+            let spec = NewWorldSpec {
+                preset: preset.into(),
+                profile,
+                packs: Some(config().enabled_ids().into_iter().map(Into::into).collect()),
+                ..NewWorldSpec::new(seed)
+            };
+            create_world_with(&dir, &spec).unwrap();
+            let meta = mw_save::read_world_meta(&dir).unwrap();
+            let case = format!("{preset} {}", choice.packs);
+            assert_eq!((meta.seed, meta.spawn), (seed, Some(spawn)), "{case}");
+            let keys: Vec<_> = meta.records.keys().map(String::as_str).collect();
+            let expected = [
+                "generator.preset",
+                "generator.version",
+                "overrides",
+                "packs",
+                "packs.active",
+                "profile",
+            ];
+            assert_eq!(keys, expected, "{case}");
+            let record = |key: &str| meta.records[key].as_str();
+            assert_eq!(record("generator.preset"), preset, "{case}");
+            assert_eq!(record("generator.version"), "1", "{case}");
+            assert_eq!(record("overrides"), overrides, "{case}");
+            assert_eq!(pack_ids(record("packs")), choice.packs, "{case}");
+            assert_eq!(pack_ids(record("packs.active")), choice.packs, "{case}");
+            let world_kind = format!("{kind} sim={sim} packs={}", choice.profile_packs);
+            assert_eq!(record("profile"), world_kind, "{case}");
+            let saved: BTreeSet<String> = meta.names.names().iter().cloned().collect();
+            let lost: Vec<_> = known.difference(&saved).collect();
+            assert!(lost.is_empty(), "{case} missing {lost:?}");
+            serve(&dir, spawn);
         }
     }
 }
