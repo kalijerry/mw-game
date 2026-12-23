@@ -137,7 +137,7 @@ pub use quick::QuickEntry;
 pub use route_screen::RouteChoice;
 pub use scale::{content_min, effective_scale};
 pub use settings::Settings;
-pub use site_screen::SiteScreen;
+pub use site_screen::{SiteLayout, SiteScreen, SiteView};
 pub use tank_screen::{TankRow, TankScreen};
 pub use title::{
     ConnectMode, CrashBanner, PackSelection, Title, TitleAction, TrialGroup, WorldEntry,
