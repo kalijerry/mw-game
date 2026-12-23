@@ -14,6 +14,7 @@ use std::path::PathBuf;
 mod chat_draw;
 mod claims;
 mod clock;
+mod dash_draw;
 mod death;
 pub mod dial;
 mod dial_draw;
@@ -253,3 +254,5 @@ mod tests_minimap;
 mod tests_rect;
 #[cfg(test)]
 mod tests_view;
+#[cfg(test)]
+mod vitals_draw_tests;

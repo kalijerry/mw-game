@@ -9,7 +9,7 @@ use mw_mod_plant::{Module, PieceView, Res};
 /// 组件页面。`name` 把物料换成稳定键与是否流体，查不到的不列。
 pub fn piece_page(view: &PieceView, name: impl Fn(Res) -> Option<(String, bool)>) -> SitePage {
     let key = |k: &'static str| SiteValue::Key(k.into());
-    let text = |v: String| SiteValue::Text(v.into());
+    let text = |v: String| SiteValue::Text(v);
     let state = match (view.running, view.lacking.is_empty()) {
         (true, _) => "running",
         (false, true) => "piece_waiting",
