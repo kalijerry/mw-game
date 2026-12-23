@@ -1,6 +1,6 @@
 //! 用本地宿主开单人世界：本进程里开一个权威服务，画面这边和联机走同一条路。
 //!
-//! 设置里的开关（或环境变量 `MW_LOCAL_HOST=1`）决定单机世界用不用它，默认不用。两种单机的存档不通用：
+//! 设置里的开关（或环境变量 `MW_LOCAL_HOST`）决定单机世界用不用它，默认用。两种单机的存档不通用：
 //! 开着时旧单机的世界打不开（文件原样留着，关掉开关还能进）；交给过本地宿主的世界不管开关如何都由它打开，
 //! 因为两边各存一份玩家数据，轮流打开会对不上。
 
@@ -35,9 +35,13 @@ pub(super) enum Route {
     Old,
 }
 
-/// 要不要用本地宿主：设置里开了，或带着开发用的环境变量。
+/// 要不要用本地宿主：看设置，开发用的环境变量 `MW_LOCAL_HOST` 写 1 或 0 时以它为准。
 pub(super) fn wanted(setting: bool) -> bool {
-    setting || std::env::var("MW_LOCAL_HOST").is_ok_and(|v| v == "1")
+    match std::env::var("MW_LOCAL_HOST").as_deref() {
+        Ok("1") => true,
+        Ok("0") => false,
+        _ => setting,
+    }
 }
 
 pub(super) fn route(world: Option<&Path>, wanted: bool) -> Route {
