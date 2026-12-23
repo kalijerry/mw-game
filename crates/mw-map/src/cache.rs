@@ -15,6 +15,7 @@ pub struct MapCache {
     /// 写盘线程与缓存共享同一份区域，改动时才复制。
     regions: HashMap<RegionPos, Arc<Region>>,
     changed: BTreeSet<RegionPos>,
+    water: Option<[u8; 3]>,
 }
 
 /// 连着读相邻的列：记住上一次所在的区域，换区域时才查表。
@@ -47,6 +48,16 @@ impl MapCache {
 
     fn region(&self, at: RegionPos) -> Option<&Region> {
         self.regions.get(&at).map(|r| &**r)
+    }
+
+    /// 画水时用的水色。不设时用默认的深蓝。已经画好的图像要调用方整张重画。
+    pub fn set_water_color(&mut self, color: [u8; 3]) {
+        self.water = Some(color);
+    }
+
+    /// 设过的水色。
+    pub fn water_color(&self) -> Option<[u8; 3]> {
+        self.water
     }
 
     /// 读取 (x, z) 处已缓存的列。
