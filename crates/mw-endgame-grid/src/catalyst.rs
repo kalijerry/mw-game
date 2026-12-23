@@ -46,6 +46,14 @@ impl CatalystUnit {
         self.settle();
     }
 
+    /// 炉体能同时做几批、每批多少功率；残液槽按同样倍数放大。已经在制的批数不受影响。
+    pub fn set_scale(&mut self, batches: u32, recipe_power: Power) {
+        self.recipe_power = recipe_power;
+        let each = self.forge.residue_cap_ml / u64::from(self.forge.parallel.max(1));
+        self.forge.parallel = batches.max(1);
+        self.forge.residue_cap_ml = each * u64::from(self.forge.parallel);
+    }
+
     pub fn nodes(&self) -> Nodes {
         self.nodes
     }
@@ -114,11 +122,25 @@ impl CatalystUnit {
         self.spent_milli
     }
 
+    /// 按 `mode` 开的一批要多少功率，每秒。
+    fn batch_power(&self, mode: Mode) -> Power {
+        let factor = 1_000 + mode.permille();
+        let tenths = if self.nodes.has(Node::Power) { 9 } else { 10 };
+        self.recipe_power * factor / 1_000 * tenths / 10
+    }
+
     /// 在制批数乘以功率的当前需求，每秒。
     pub fn demand(&self) -> Power {
-        let factor = 1_000 + self.forge.mode.permille();
-        let tenths = if self.nodes.has(Node::Power) { 9 } else { 10 };
-        self.recipe_power * factor / 1_000 * tenths / 10 * self.forge.in_flight() as u64
+        self.batch_power(self.forge.mode) * self.forge.in_flight() as u64
+    }
+
+    /// 下一批开工后最多能同时做几批：炉体的并行，和能量口载得动的功率，取小的。
+    /// 要拿满功率才推进，开多了会一直停着，所以不超过口的上限。
+    pub fn slots(&self, port_capacity: Power) -> usize {
+        let mode = self.next_mode();
+        let body = u64::from(self.forge.parallel) * (1_000 + mode.permille()) / 1_000;
+        let carried = port_capacity / self.batch_power(mode).max(1);
+        body.min(carried.max(1)) as usize
     }
 
     fn settle(&mut self) {

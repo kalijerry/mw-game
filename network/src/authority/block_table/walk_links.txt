@@ -1013,6 +1013,7 @@ link	base:growth_vat_t5	c00003ff
 link	base:guard_turret_t1	c00003ff
 link	base:guard_turret_t2	c00003ff
 link	base:guard_turret_t3	c00003ff
+link	base:gyro_forge_controller	c00003ff
 link	base:hand_crank	c00003ff
 link	base:hand_crank_t0	3ff
 link	base:harmony_alloy_block	c00003ff
@@ -1128,7 +1129,7 @@ link	base:log_nut	c00003ff
 link	base:log_palm	c00003ff
 link	base:log_pine	c0000000
 link	base:log_redwood	c0000000
-link	base:log_resin	c00003ff
+link	base:log_resin	c0000000
 link	base:log_steam	c0000000
 link	base:longhaul_pipe_fluid	c00003ff
 link	base:longhaul_pipe_item	c00003ff
@@ -1923,7 +1924,6 @@ link	base:wild_bamboo_grove	3ff
 link	base:wild_cactus	3ff
 link	base:wild_cane_patch	3ff
 link	base:wild_citrus_tree	3ff
-link	base:wild_fiber_grass	3ff
 link	base:wild_fruit	3ff
 link	base:wild_fruit_tree	3ff
 link	base:wild_garden	3ff

@@ -65,6 +65,7 @@ impl AuthorityState {
             .snapshot_of::<TerrainSnapshot>(TERRAIN_ID)
             .context("terrain unavailable")?;
         let view = self.wildlife.environment().view(&combat.weather);
+        let dt = now.saturating_sub(combat.last_ms);
         advance_in(
             combat,
             &mut self.wildlife,
@@ -80,6 +81,7 @@ impl AuthorityState {
             self.wildlife.despawn(id);
         }
         self.land_block_edits(edits);
+        self.step_arrows(dt)?;
         let told = self.combat.as_mut().map(|c| std::mem::take(&mut c.told));
         for (player, text) in told.unwrap_or_default() {
             let _ = self.chat.tell(player, text);

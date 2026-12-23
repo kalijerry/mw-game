@@ -39,7 +39,7 @@ impl VoxelGame {
             let list = mw_factory_host::structure_blueprints(registry);
             let list: Vec<&str> = list.iter().map(String::as_str).collect();
             let mut site = StructureSite::new(registry, &list).ok()?;
-            site.add_star_forge(registry);
+            site.add_giants(registry);
             Some(site)
         });
         site.as_ref().is_some_and(|s| s.is_controller(id))
