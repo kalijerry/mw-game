@@ -1,0 +1,28 @@
+{
+  "id": "factory_power_logistics",
+  "title": "工厂建造与供电物流",
+  "goal": "规划并搭建小型产线：布置电源与导线连接加工设备，铺设物流输送组件完成原料输入与成品输出，验证断电停机与复电恢复。",
+  "profile": "authentic",
+  "clock_mode": "think_pause",
+  "multiplayer": false,
+  "perf_sensitive": false,
+  "seed": 3072,
+  "budget": {
+    "max_input_tokens": 260000,
+    "max_output_tokens": 40000,
+    "max_steps": 260,
+    "max_elapsed_secs": 900
+  },
+  "checkpoints": [
+    "site_cleared_and_powered",
+    "machines_placed_and_wired",
+    "logistics_belt_connected",
+    "input_fed_and_output_received",
+    "power_cut_and_restored"
+  ],
+  "success_criteria": [
+    "供电网络连通状态在界面中清晰可见",
+    "物料在输送与加工过程中无重复计数或凭空丢失",
+    "断电后产线停止推进，复电后无需重摆即可继续运转"
+  ]
+}

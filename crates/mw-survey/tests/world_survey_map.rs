@@ -69,12 +69,14 @@ fn read(remaining: u32, secs: u64) -> Entry {
             remaining,
             at_ms: secs * 1000,
         }),
+        vein_meta: None,
     }
 }
 fn lvl(level: u8) -> Entry {
     Entry {
         level,
         reading: None,
+        vein_meta: None,
     }
 }
 

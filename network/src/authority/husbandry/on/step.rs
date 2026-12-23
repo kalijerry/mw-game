@@ -22,15 +22,15 @@ impl AuthorityState {
             .world
             .snapshot_of::<TerrainSnapshot>(TERRAIN_ID)
             .context("terrain unavailable")?;
-        let events: Vec<WorldEvent> = snap
-            .chunks
-            .keys()
-            .filter(|c| !pens.seen.contains(c))
-            .map(|&c| WorldEvent::ChunkLoaded(c))
-            .collect();
-        if !events.is_empty() || snap.chunks.len() != pens.seen.len() {
-            pens.seen = snap.chunks.keys().copied().collect();
+        let (gone, fresh) =
+            snap.residency_changes(&mut pens.terrain_cursor, pens.seen.iter().copied(), |c| {
+                pens.seen.contains(&c)
+            });
+        for c in gone {
+            pens.seen.remove(&c);
         }
+        pens.seen.extend(fresh.iter().copied());
+        let events: Vec<_> = fresh.into_iter().map(WorldEvent::ChunkLoaded).collect();
         let time = Interval {
             from: pens.last_ms,
             to: now.max(pens.last_ms),

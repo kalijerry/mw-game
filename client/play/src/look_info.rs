@@ -49,6 +49,8 @@ impl VoxelGame {
         #[cfg(feature = "factory")]
         rows.extend(self.factory_readout_line(pos));
         rows.extend(self.look_pack_block(pos, &id));
+        #[cfg(all(feature = "factory", feature = "farm"))]
+        rows.extend(self.remote_farm_lines(pos, &id));
         rows.extend(self.look.lines(&LookTarget { pos, id: &id }));
         Some(compose(title, item, &id, rows, expand))
     }

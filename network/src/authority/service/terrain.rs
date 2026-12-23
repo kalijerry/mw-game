@@ -7,7 +7,6 @@ use crate::RequestError;
 use anyhow::anyhow;
 use mw_session::PlayerId;
 use std::collections::VecDeque;
-use std::path::PathBuf;
 use std::sync::Mutex;
 use tokio::io::{AsyncRead, AsyncReadExt};
 use tokio::sync::Semaphore;
@@ -129,21 +128,24 @@ impl Work {
 pub(super) struct Loads {
     pending: Arc<Mutex<Pending>>,
     permits: Arc<Semaphore>,
+    run: usize,
     loader: Arc<Loader>,
     /// 等空闲工作线程来领的区块，先到先载。
     waiting: Arc<Mutex<VecDeque<Work>>>,
 }
 
 impl Loads {
-    pub(super) fn new(dir: PathBuf, budget: ThreadBudget) -> Result<Self> {
-        Ok(Self::with_loader(Arc::new(Loader::open(dir)?), budget))
-    }
-
-    /// 额外维度共用模拟线程已建好的区块来源。
+    /// 各维度共用模拟线程已建好的区块来源。
     pub(super) fn with_loader(loader: Arc<Loader>, budget: ThreadBudget) -> Self {
         Self {
             pending: Arc::default(),
             permits: Arc::new(Semaphore::new(budget.chunks.clamp(1, 64))),
+            // 单工作线程可整批共用一次读档。多线程拆成小批，避免独占整批。
+            run: if budget.chunks <= 1 {
+                crate::sync::MAX_BATCH
+            } else {
+                32
+            },
             loader,
             waiting: Arc::default(),
         }
@@ -168,11 +170,13 @@ impl AuthorityService {
             .grants
             .authorize(&ticket, p)
             .ok_or(RequestError::Rejected)?;
-        let (pubs, loads) = if dim.is_main() {
-            (&self.publications, self.loads.as_ref())
-        } else {
-            let extra = self.extra.get(&dim).ok_or(RequestError::Rejected)?;
-            (&extra.0, extra.1.as_ref())
+        let extra = match dim.is_main() {
+            true => None,
+            false => Some(self.extra.get(&dim).ok_or(RequestError::Rejected)?),
+        };
+        let (pubs, loads) = match &extra {
+            None => (&self.publications, self.loads.as_ref()),
+            Some(extra) => (&extra.0, extra.1.as_ref()),
         };
         let loads = match loads {
             Some(v) => v,

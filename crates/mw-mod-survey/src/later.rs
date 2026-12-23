@@ -2,7 +2,6 @@
 //! 规则取自 `mw_survey::world_survey_map_later`，本文件只保存状态并解析命令。
 use super::*;
 use mw_survey::world_survey_map_later::{probe_rod, reset_layer, DrillRun, Probe, ResetOutcome};
-use mw_survey::Layer;
 
 /// 首台矿根钻机连续运转满规定时长，奖杯只授予一次。
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -29,6 +28,64 @@ fn probe_code(p: Probe) -> u8 {
         Probe::Void => 2,
         Probe::Ore => 3,
     }
+}
+
+pub use mw_survey::{
+    merge_entry, merge_vein_meta, Entry, Layer, Reading, SiteKey, SiteKind, VeinMeta,
+};
+
+/// 导出勘测图层增量卷（`to_scroll`），保留矿脉元数据与原始读数时间戳。
+pub fn export_layer_delta(layer: &Layer, now_ms: u64) -> Vec<u8> {
+    layer.to_scroll(now_ms)
+}
+
+/// 以 CRDT 语义幂等合并勘测增量卷，返回合并后的确定性图层哈希。
+pub fn apply_layer_delta(layer: &mut Layer, bytes: &[u8]) -> Result<u64, &'static str> {
+    layer.read_scroll(bytes)?;
+    Ok(layer.layer_hash())
+}
+
+/// 返回勘测图层的规范化 64 位哈希（单机与服务端同源校验）。
+pub fn layer_hash(layer: &Layer) -> u64 {
+    layer.layer_hash()
+}
+
+/// 严格校验后将可选矿脉元数据写入勘测图层（供 `mw-packs` 转发至客户端与服务端）。
+pub fn record_survey_meta(
+    layer: &mut Layer,
+    key: SiteKey,
+    level: u8,
+    meta: Option<VeinMeta>,
+    reading: Option<Reading>,
+) -> Result<(), &'static str> {
+    if !(1..=3).contains(&level) {
+        return Err("勘测等级须在 1..=3 之间");
+    }
+    if reading.is_some() && level != 3 {
+        return Err("仅 3 级详勘可携带读数");
+    }
+    if key.kind == SiteKind::FluidField && reading.is_some_and(|r| r.remaining > 1000) {
+        return Err("流体田储量比例超出千分比上限");
+    }
+    let clean_meta = match meta {
+        None => None,
+        Some(m) => {
+            if m.is_empty() {
+                None
+            } else {
+                Some(m.normalized().ok_or("矿脉元数据字段超出合法范围")?)
+            }
+        }
+    };
+    layer.record(
+        key,
+        Entry {
+            level,
+            reading,
+            vein_meta: clean_meta,
+        },
+    );
+    Ok(())
 }
 
 impl SurveySystem {
@@ -78,6 +135,7 @@ impl SurveySystem {
             Entry {
                 level,
                 reading: None,
+                vein_meta: None,
             },
         );
         self.changed.insert(player);

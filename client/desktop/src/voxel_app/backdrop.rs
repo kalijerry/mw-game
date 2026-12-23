@@ -207,6 +207,7 @@ pub(super) fn clear_world_residuals(gpu: &mut Renderer) {
         voxels.set_dynamic(device, &[]);
         voxels.set_unseen(device, &[]);
         voxels.set_crack(None);
+        voxels.set_breach(&[]);
         voxels.set_submerged(None);
         voxels.hand_lamp = [0.; 4];
         voxels.set_rain(0., &RainCover::default(), 0.);

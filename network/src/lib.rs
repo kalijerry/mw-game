@@ -21,6 +21,7 @@ mod server;
 mod session;
 mod session_tcp;
 pub mod snapshot;
+pub mod survey_sync;
 pub mod sync;
 #[cfg(test)]
 mod tcp_regress;

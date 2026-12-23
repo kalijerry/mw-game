@@ -148,8 +148,8 @@ impl Menu {
         } else if self.page == Page::Lab {
             return self.lab_event(ev);
         }
-        match (*ev, self.page) {
-            (UiEvent::Move { x, y }, _) => {
+        match (ev, self.page) {
+            (&UiEvent::Move { x, y }, _) => {
                 self.pointer = (x, y);
                 self.main_focus = None;
                 if self.page == Page::Settings {
@@ -173,7 +173,7 @@ impl Menu {
                 }
                 vec![]
             }
-            (ev, Page::PadBinds) if is_left_press(&ev) => {
+            (ev, Page::PadBinds) if is_left_press(ev) => {
                 match self
                     .pad_binds
                     .click(self.size, self.pointer, &mut self.settings)
@@ -203,7 +203,7 @@ impl Menu {
             (UiEvent::Press { .. }, Page::Settings) => self.settings_event(ev),
             (UiEvent::Key(Key::Up | Key::Down), Page::Main) => {
                 let len = self.main_items().len();
-                let next = match (self.main_focus, *ev) {
+                let next = match (self.main_focus, ev) {
                     (None, _) => 0,
                     (Some(i), UiEvent::Key(Key::Up)) => (i + len - 1) % len,
                     (Some(i), _) => (i + 1) % len,

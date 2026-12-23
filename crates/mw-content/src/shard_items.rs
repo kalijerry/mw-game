@@ -28,13 +28,16 @@ mod controller_recipes;
 mod convert;
 mod cooler;
 mod drawer_recipes;
+mod era_recipes;
 mod extra_items;
 mod farm_recipes;
+mod forging_recipes;
 mod fuel_recipes;
 mod groups;
 mod hand_recipes;
 mod lab_recipes;
 mod mix_recipes;
+mod ore_grade_recipes;
 mod ore_recipes;
 mod pack_owned;
 mod recycle_recipes;
@@ -62,10 +65,21 @@ pub use cooler::{
     cooler_timing, hot_item_rows, CoolerTiming, HOT_INGOTS, LINERS, SMELT_BRICK, SMELT_ORES,
     SMELT_SLAG, SMELT_SOOT,
 };
+pub use era_recipes::{
+    clay_jar_recipe, era_byproducts, era_recipes, EARTH_KILN_STATION, GRAIN_MILL_STATION,
+};
 pub use farm_recipes::{farm_byproducts, farm_recipes, SAWMILL_PLANKS};
+pub use forging_recipes::{
+    forging_recipes, ANVIL_STATION, FORGE_PLATE_INGOTS, FORGE_PLATE_MS, FORGE_PLATE_OUTPUT,
+    FORGE_ROD_INGOTS, FORGE_ROD_MS, FORGE_ROD_OUTPUT,
+};
 pub use fuel_recipes::fuel_recipes;
 pub use groups::{ShardGroup, ENDGAME_GROUPS, INDUSTRY_GROUPS, MAGIC_GROUPS, WORLDEXT_GROUPS};
 pub use mix_recipes::{mix_byproducts, mix_recipes, CENTRIFUGE_STATION, MIXER_STATION};
+pub use ore_grade_recipes::{
+    ore_grade_byproducts, ore_grade_recipes, CoreMetalPath, CORE_METAL_PATHS,
+    GRADE_MULTIPLIERS_Q10, ORE_BASE_MICRO, ORE_BLAST_CAP_MICRO,
+};
 pub use ore_recipes::{ore_byproducts, ore_recipes};
 pub use pack_owned::{is_pack_owned, PACK_OWNED}; // 玩法包已有同名物品（含战斗包的骨头）时分片不再追加
 pub use recycle_recipes::{recycle_byproducts, recycle_recipes, RECYCLER_STATION};
@@ -213,6 +227,7 @@ pub fn append_shard_items(
     let (shell, count) = shell_recipes(&new_shells, &all_known);
     report.recipes_added = recipes.len();
     report.ore_recipes = append(&mut recipes, ore_recipes(&all_known));
+    recipes.extend(ore_grade_recipes(&all_known));
     recipes.extend([source_recipes(&all_known), fuel_recipes(&all_known)].concat());
     recipes.extend([solar_recipes(&all_known), battery_recipes(&all_known)].concat());
     report.alloy_recipes = append(&mut recipes, alloy_recipes(&all_known));
@@ -234,6 +249,8 @@ pub fn append_shard_items(
     recipes.extend(station_recipes::station_recipes(&all_known));
     recipes.extend(car_recipes::car_recipes(&all_known));
     recipes.extend(alum_recipes::alum_recipes(&all_known));
+    recipes.extend(era_recipes::era_recipes(&all_known));
+    recipes.extend(forging_recipes::forging_recipes(&all_known));
     recipes.extend(shell);
     report.shell_recipes = count;
     catalog.append(

@@ -713,6 +713,13 @@ dependencies = [
 ]
 
 [[package]]
+name = "mw-armor"
+version = "0.2.0"
+dependencies = [
+ "mw-physics",
+]
+
+[[package]]
 name = "mw-behavior"
 version = "0.2.0"
 dependencies = [
@@ -1323,6 +1330,7 @@ dependencies = [
 name = "mw-mcp"
 version = "0.2.0"
 dependencies = [
+ "mw-playtest",
  "mw-telemetry",
  "serde_json",
 ]
@@ -1967,6 +1975,15 @@ dependencies = [
  "mw-save",
  "mw-session",
  "mw-world",
+]
+
+[[package]]
+name = "mw-playtest"
+version = "0.2.0"
+dependencies = [
+ "mw-coord",
+ "serde",
+ "serde_json",
 ]
 
 [[package]]

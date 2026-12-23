@@ -9,6 +9,7 @@
 //!
 //! 标签 3（使用方块）另有一个可选的末尾字节“放置环境”，见 `command_codec`。
 
+pub(super) mod chain;
 pub(super) mod fill;
 
 use super::command::AuthorityCommand;

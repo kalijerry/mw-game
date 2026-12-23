@@ -71,6 +71,15 @@ pub enum VaultOp {
         /// 面的序号，即 `mw_world::Face::ALL` 的下标。
         face: u8,
     },
+    /// 用背包第 `slot` 格里的空桶从网络取出 `buckets` 桶液体。
+    TakeFluid {
+        /// 空桶所在的背包格序号。
+        slot: u16,
+        /// 液体登记键。
+        fluid: String,
+        /// 桶数，1 到 [`MAX_MOVE_QTY`]。
+        buckets: u32,
+    },
 }
 
 fn read_name(r: &mut Reader<'_>) -> Result<String, String> {
@@ -124,6 +133,16 @@ impl VaultOp {
             Self::CutFace { face } => {
                 w.u32(7).u32(u32::from(*face));
             }
+            Self::TakeFluid {
+                slot,
+                fluid,
+                buckets,
+            } => {
+                w.u32(8)
+                    .u32(u32::from(*slot))
+                    .bytes(fluid.as_bytes())
+                    .u32(*buckets);
+            }
         }
         w.finish()
     }
@@ -171,6 +190,11 @@ impl VaultOp {
             7 => match u8::try_from(r.u32()?) {
                 Ok(face) if usize::from(face) < Face::ALL.len() => Self::CutFace { face },
                 _ => return Err("断面的面序号超限".into()),
+            },
+            8 => Self::TakeFluid {
+                slot: u16::try_from(r.u32()?).map_err(|_| "背包格序号超限")?,
+                fluid: read_name(&mut r)?,
+                buckets: read_qty(&mut r)?,
             },
             _ => return Err("未知库网操作".into()),
         };
@@ -228,6 +252,9 @@ impl VaultNet {
                 found
             }
             VaultOp::Take { item, qty } => self.take_exact(term, item, *qty, items),
+            VaultOp::TakeFluid { fluid, buckets, .. } => {
+                self.take_fluid_exact(term, fluid, *buckets, factory)
+            }
             VaultOp::Draw { items: rows } => {
                 for (i, (item, qty)) in rows.iter().enumerate() {
                     if self.take_exact(term, item, *qty, items) {
@@ -257,22 +284,6 @@ impl VaultNet {
                     _ => false,
                 }
             }
-        }
-    }
-
-    /// 正好取出 `qty` 件；取不够就放回，返回 `false`。
-    fn take_exact(&mut self, term: BlockPos, item: &str, qty: u32, items: &ItemRegistry) -> bool {
-        let Some(key) = items.id(item).map(|i| i.0) else {
-            return false;
-        };
-        let n = u64::from(qty);
-        match self.take(term, Medium::Item, key, n, n) {
-            Some(Ok(got)) if got == n => true,
-            Some(Ok(got)) => {
-                self.put(term, Medium::Item, key, got);
-                false
-            }
-            _ => false,
         }
     }
 }

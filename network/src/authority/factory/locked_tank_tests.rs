@@ -108,7 +108,7 @@ fn locked_fluid_line_uses_the_window_tanks_and_resumes_from_the_same_stock() {
     };
 
     let mut store = DirStore::open(dir.path(), &reg).unwrap();
-    let mut chests = ChestHost::load(&mut store, items, &Default::default()).unwrap();
+    let mut chests = ChestHost::load(&mut store, items).unwrap();
     let mut host = FactoryHost::for_plan(&plan(), &reg, (1, 0), &mut store)
         .unwrap()
         .unwrap();

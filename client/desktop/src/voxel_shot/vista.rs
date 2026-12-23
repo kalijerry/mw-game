@@ -16,7 +16,7 @@
 //! `MW_FRAMEGEN=1` 走动时同时插帧：`路径-3-made.png` 是推算的画面，`路径-3-true.png` 是那一刻真正画出来的。
 //! 启用 `reconstruction` 后，`MW_VISTA_PAIRS=目录` 改为导出验收序列，要求高档、光晕和至少两帧。
 
-use super::view;
+use super::{stage::Stage, view};
 use glam::Vec3;
 use mw_graphics::grid::Tracing;
 use mw_graphics::voxel::pack::Tier;
@@ -90,17 +90,21 @@ fn tracing() -> Option<Tracing> {
 }
 
 /// 定住玩家和时刻，直到视距内的区块都画得出来。
-fn load(game: &mut VoxelGame, gpu: &mut Renderer, at: &VistaView) -> Result<(), String> {
+fn load(stage: &mut Stage, gpu: &mut Renderer, at: &VistaView) -> Result<(), String> {
     let deadline = Instant::now() + LOAD_LIMIT;
-    let mut calm = 0;
+    let (mut calm, mut arrived) = (0, 0);
     while calm < CALM {
         if Instant::now() > deadline {
             return Err("景观迟迟没有加载完".into());
         }
-        let mut out = game.frame(&FrameInput::default(), 1. / 60.);
+        let mut out = stage.frame(1. / 60.);
+        let now = stage.arrived();
+        let arriving = std::mem::replace(&mut arrived, now) != now;
+        let game = stage.game();
         view::upload(gpu, game, &mut out);
         let s = game.stats();
-        let busy = s.generating + s.meshing + s.lighting > 0
+        let busy = arriving
+            || s.generating + s.meshing + s.lighting > 0
             || !out.meshes.is_empty()
             || crate::voxel_grid::busy();
         calm = if busy { 0 } else { calm + 1 };
@@ -108,8 +112,7 @@ fn load(game: &mut VoxelGame, gpu: &mut Renderer, at: &VistaView) -> Result<(), 
     }
     // 挑光照时临时换个时刻看，不改机位。
     let hours = std::env::var("MW_HOURS").ok().and_then(|v| v.parse().ok());
-    game.set_time_hours(hours.unwrap_or(at.hours));
-    game.set_weather(at.weather).map(drop)
+    stage.sky(hours.unwrap_or(at.hours), at.weather)
 }
 
 pub fn run(path: &Path, world: &Path, compat: bool, tier: Tier) -> Result<(), String> {
@@ -174,21 +177,30 @@ pub fn shoot(
         return Err(problems.join("\n"));
     }
     problems.iter().for_each(|p| eprintln!("{p}"));
-    let (dir, seed) = match world {
-        World::Saved(dir) => (Some(dir.to_path_buf()), 1),
-        World::New(seed) => (None, seed),
+    // 要世界自己往下走的拍法（录像、等火箭和搬运车、导出序列）还开旧单机。
+    // 视距超过服务端上限的景观（远景村落、雨谷）也先走旧单机，否则远处缺区块。
+    let live = ["MW_FILM", "MW_CARTS", "MW_LIFTOFF"]
+        .iter()
+        .any(|k| std::env::var_os(k).is_some())
+        || at.chunks.0 > i32::from(mw_net_glue::MAX_VIEW[0]);
+    #[cfg(feature = "reconstruction")]
+    let live = live || export.is_some();
+    let mut stage = match world {
+        World::Saved(dir) => Stage::open_saved(&models, dir, cfg, live)?,
+        World::New(seed) => Stage::open(&models, seed, cfg, live)?,
     };
-    let mut game = VoxelGame::open_with(&models, dir, seed, cfg)?;
+    let game = stage.game();
     game.set_bushy_leaves(crate::voxel_app::BUSHY_CHUNKS);
     game.set_ground_cover(crate::voxel_app::cover_from_env());
-    // 只读：不让截图把推进过的时刻写回存档。
-    game.set_manual_autosave(true);
-    game.set_time_frozen(true);
-    if fly {
-        game.allow_flight(true);
-        game.set_flying(true);
-        game.teleport(Vec3::from(at.eye));
+    if live {
+        // 只读：不让截图把推进过的时刻写回存档。
+        game.set_manual_autosave(true);
+        game.set_time_frozen(true);
     }
+    if fly || !live {
+        stage.hover(Vec3::from(at.eye))?;
+    }
+    let game = stage.game();
     let enable = view::enable;
     #[cfg(feature = "reconstruction")]
     let enable = if export.is_some() {
@@ -200,17 +212,18 @@ pub fn shoot(
         eprintln!("{line}");
     }
     view::fit_fog(&mut gpu, at.chunks.0);
-    load(&mut game, &mut gpu, at)?;
-    if super::mirror::build(&mut game, at)? {
-        load(&mut game, &mut gpu, at)?;
+    load(&mut stage, &mut gpu, at)?;
+    if super::mirror::build(stage.game(), at)? {
+        load(&mut stage, &mut gpu, at)?;
     }
+    let game = stage.game();
     // 最高档的远景在后台线程算，等它到了再拍。它按线程记着，连拍几处时先丢掉上一处的。
     crate::top_effects::reset(&mut gpu);
-    crate::top_effects::ready(&mut gpu, &game);
+    crate::top_effects::ready(&mut gpu, game);
     let eye = Vec3::from(at.eye);
     let mut weather = view::WeatherView::default();
     for _ in 0..RAIN_WARM {
-        weather.update(&mut gpu, &game, eye.as_dvec3(), 0.);
+        weather.update(&mut gpu, game, eye.as_dvec3(), 0.);
     }
     if let Some((voxels, _)) = gpu.voxels() {
         // 哪一片云在头顶是机位的一部分，不随存档走过的时间变。
@@ -226,8 +239,8 @@ pub fn shoot(
             };
         }
     }
-    view::set_submerged(&mut gpu, &game, eye.as_dvec3());
-    view::set_spectacles(&mut gpu, &game, 0.);
+    view::set_submerged(&mut gpu, game, eye.as_dvec3());
+    view::set_spectacles(&mut gpu, game, 0.);
     if at.dry {
         if let Some((voxels, _)) = gpu.voxels() {
             voxels.set_rain(0., &RainCover::default(), 0.);
@@ -236,27 +249,27 @@ pub fn shoot(
     let wanted = std::env::var("MW_CARTS").ok();
     let wanted = wanted.and_then(|v| v.parse().ok()).unwrap_or(0);
     for _ in 0..3_600 {
-        if carts(&game).len() >= wanted * PER_CART {
+        if carts(game).len() >= wanted * PER_CART {
             break;
         }
         let mut out = game.frame(&FrameInput::default(), 1. / 60.);
-        view::upload(&mut gpu, &mut game, &mut out);
+        view::upload(&mut gpu, game, &mut out);
     }
     #[cfg(feature = "factory")]
-    liftoff::wait(&mut game, &mut gpu);
-    if let Some(film) = film::Film::from_env(&game)? {
+    liftoff::wait(game, &mut gpu);
+    if let Some(film) = film::Film::from_env(game)? {
         let quality = match std::env::var("MW_UPSCALE") {
             Ok(text) => quality(&text)?,
             Err(_) => Quality::default(),
         };
         let shot = Shot::new(&mut gpu, size, quality);
-        let parts = (&mut gpu, &mut game, &mut weather);
+        let parts = (&mut gpu, game, &mut weather);
         return film.shoot(parts, at, shot, path);
     }
-    let cubes = carts(&game);
+    let cubes = carts(game);
     // 机器造型、掉落物和生物也定格在这一刻。
     let last = camera(at, &cubes, (0., 0.));
-    crate::moving::Moving::default().draw(&mut gpu, &mut game, &[], &last);
+    crate::moving::Moving::default().draw(&mut gpu, game, &[], &last);
     #[cfg(feature = "reconstruction")]
     if let Some(export) = export {
         return export.run(&mut gpu, &cubes, size);

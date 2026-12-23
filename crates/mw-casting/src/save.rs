@@ -34,6 +34,11 @@ impl Beds {
         }
     }
 
+    /// 动过的砂床在哪些位置。
+    pub fn positions(&self) -> impl Iterator<Item = [Coord; 3]> + '_ {
+        self.beds.keys().copied()
+    }
+
     /// 砂床被拆掉，挖的槽跟着没了；手艺簿不受影响。
     pub fn remove(&mut self, at: [Coord; 3]) {
         self.beds.remove(&at);

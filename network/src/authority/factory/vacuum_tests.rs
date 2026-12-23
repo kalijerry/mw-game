@@ -254,8 +254,7 @@ fn save_and_reopen_keeps_deadline_filter_and_contents() {
     st.world.advance(700).unwrap();
     let mut store = DirStore::open(dir.path(), &reg).unwrap();
     st.factory = FactoryHost::for_plan(&plan(), &reg, (1, 700), &mut store).unwrap();
-    st.chests =
-        ChestHost::load(&mut store, st.chests.items().clone(), &Default::default()).unwrap();
+    st.chests = ChestHost::load(&mut store, st.chests.items().clone()).unwrap();
     st.sync_factory().unwrap();
     assert_eq!(
         st.factory.as_ref().unwrap().state.vacuum.next_due_ms(),

@@ -5,6 +5,23 @@ use mw_net::{GearOp, RemoteDisk, RemoteLine, RemotePage, RemotePlan, RemoteProvi
 use mw_player::FrameInput;
 use mw_stream::StreamConfig;
 use mw_ui::Screen;
+use mw_world::{Chunk, ChunkPos, ChunkSource};
+use std::sync::Arc;
+
+/// 联机页面测试不需要世界：开一个不装任何区块的联机局，只用物品表和方块表。
+struct NoChunks;
+
+impl ChunkSource for NoChunks {
+    fn generate(&self, _: ChunkPos) -> Chunk {
+        unreachable!("不装区块")
+    }
+    fn try_generate(&self, _: ChunkPos) -> Option<Chunk> {
+        None
+    }
+    fn deferred(&self) -> bool {
+        true
+    }
+}
 
 fn game() -> VoxelGame {
     let cfg = StreamConfig {
@@ -13,7 +30,14 @@ fn game() -> VoxelGame {
         threads: 2,
         ..StreamConfig::default()
     };
-    VoxelGame::open(None, 2026, cfg).unwrap()
+    VoxelGame::open_remote(
+        &Default::default(),
+        Arc::new(NoChunks),
+        glam::Vec3::ZERO,
+        cfg,
+        Default::default(),
+    )
+    .unwrap()
 }
 
 #[test]
@@ -146,5 +170,52 @@ fn online_drive_and_provider_windows_send_gear_commands() {
                 card: 1
             }),
         ]
+    );
+}
+
+#[test]
+fn online_terminal_takes_fluid_by_command_when_holding_empty_bucket() {
+    let mut g = game();
+    g.frame(&FrameInput::default(), 0.016);
+    let mut vui = VoxelUi::new(&g).unwrap();
+    vui.set_online(true);
+    let pos = BlockPos::new(1, 2, 3);
+    vui.open_requested_terminal(&mut g, Some(pos), &mut Vec::new());
+    let view = TerminalView {
+        lines: vec![RemoteLine {
+            key: "7:water".into(),
+            fluid: true,
+            count: 2_500,
+            craftable: false,
+        }],
+        ..TerminalView::default()
+    };
+    vui.adopt_remote_vault(&g, pos, Some(view), true);
+    let take = |amount| UiAction::VaultTake {
+        fluid: true,
+        key: 7,
+        amount,
+    };
+    vui.ui
+        .with_survival(|s| *s.inv = mw_items::PlayerInv::new());
+    assert!(vui.online_vault_action(&g, &take(1_000)));
+    assert!(vui.take_vault_ops().is_empty());
+    assert!(vui.take_vault_notice().is_some());
+    let bucket = g.items().id(mw_play::EMPTY_BUCKET).unwrap();
+    vui.ui.with_survival(|s| {
+        s.inv.selected = 0;
+        s.inv.inv.set(0, Some(mw_items::ItemStack::new(bucket, 2)));
+    });
+    assert!(vui.online_vault_action(&g, &take(2_500)));
+    assert_eq!(
+        vui.take_vault_ops(),
+        vec![(
+            [1, 2, 3],
+            VaultOp::TakeFluid {
+                slot: 0,
+                fluid: "water".into(),
+                buckets: 2,
+            }
+        )]
     );
 }

@@ -124,7 +124,12 @@
       "tier": "2–6",
       "role": "覆盖半径 4、8、16，每块 1、0.5、0.25 秒，逐层向下，只采矿体。",
       "origin": "excavation-rig",
-      "phase": "first"
+      "phase": "first",
+      "existing": [
+        "base:rig_t2",
+        "base:rig_t4",
+        "base:rig_t6"
+      ]
     },
     {
       "file": "content",
@@ -199,7 +204,10 @@
       "tier": "2",
       "role": "记录当前层、阶段与每层原始矿体位置，提示“矿体已清空”。",
       "origin": "excavation-rig",
-      "phase": "first"
+      "phase": "first",
+      "existing": [
+        "base:rig_controller"
+      ]
     },
     {
       "file": "content",
@@ -214,7 +222,10 @@
       "tier": "6",
       "role": "只计入勘测到完整成分的矿床类型，能级 6 每 2 秒 1 块、能级 7 每 1 秒 1 块。",
       "origin": "remote-extractor",
-      "phase": "first"
+      "phase": "first",
+      "existing": [
+        "base:extractor_controller"
+      ]
     },
     {
       "file": "content",
@@ -230,7 +241,11 @@
       "tier": "6–7",
       "role": "结构外壳，两档。",
       "origin": "remote-extractor",
-      "phase": "first"
+      "phase": "first",
+      "existing": [
+        "base:extractor_casing_t6",
+        "base:extractor_casing_t7"
+      ]
     },
     {
       "file": "content",
@@ -290,7 +305,10 @@
       "tier": "7",
       "role": "连接地面与轨道的巨型结构控制核心。",
       "origin": "orbital-mining",
-      "phase": "first"
+      "phase": "first",
+      "existing": [
+        "base:lift_core"
+      ]
     },
     {
       "file": "content",
@@ -335,7 +353,10 @@
       "tier": "7",
       "role": "每个提供 1 个工位，设定作业距离 1 至 100，每趟往返 2d + 20 秒，带回 64 块。",
       "origin": "orbital-mining",
-      "phase": "first"
+      "phase": "first",
+      "existing": [
+        "base:lift_collector"
+      ]
     },
     {
       "file": "content",

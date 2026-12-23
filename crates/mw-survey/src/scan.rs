@@ -51,6 +51,7 @@ pub fn scan(w: &dyn SurveyWorld, tier: u8, at: [i64; 3], now_ms: u64) -> Vec<(Si
             remaining,
             at_ms: now_ms,
         }),
+        vein_meta: None,
     };
     for d in w.deposits_in(x0, z0, x1, z1) {
         if d.key.kind == SiteKind::Deposit && inside(at, d.key.pos, radius) {

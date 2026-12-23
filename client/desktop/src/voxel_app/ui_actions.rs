@@ -8,7 +8,12 @@ impl Play {
     /// 界面打开时释放鼠标，关闭后重新捕获；设置落盘；退出前存档。
     pub(super) fn ui_action(&mut self, events: &ActiveEventLoop, action: UiAction) {
         #[cfg(feature = "vault")]
-        self.vui.vault_action(&mut self.game, &action);
+        {
+            self.vui.vault_action(&mut self.game, &action);
+            if let Some(notice) = self.vui.take_vault_notice() {
+                self.push_notice(notice);
+            }
+        }
         match action {
             UiAction::Opened => self.sync_cursor(),
             UiAction::Closed => {
@@ -18,14 +23,19 @@ impl Play {
             }
             UiAction::Dispose { recover } => self.vui.apply_disposal(&mut self.game, recover),
             UiAction::Casting(cmd) => self.vui.apply_casting(&mut self.game, cmd),
+            UiAction::Enchant(cmd) => self.vui.apply_enchant(&mut self.game, cmd),
             UiAction::RunAction(id) => self.run_action(&id),
             UiAction::WheelChanged(_) => self.save_settings_now(),
             UiAction::BookmarksChanged => {}
+            UiAction::CopyClipboard(_) | UiAction::RequestPaste => {
+                super::clipboard::handle_clipboard_action(self.gui.egui_ctx(), &action);
+            }
             UiAction::FillRecipe {
                 recipe_id,
                 dim,
                 mode,
             } => self.vui.queue_fill_recipe(&self.game, recipe_id, dim, mode),
+            UiAction::ChainCraft(spec) => self.vui.queue_chain_craft(&self.game, spec),
             UiAction::SaveGame => self.save(),
             UiAction::QuitToTitle => {
                 self.save_on_exit();

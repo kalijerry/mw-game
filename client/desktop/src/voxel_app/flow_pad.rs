@@ -15,7 +15,8 @@ impl Play {
         let access = self.vui.ui.ui.settings.accessibility.clone();
         let pad = self.pad.poll(&access, dt);
         let listening_pad = self.vui.ui.ui.listening_pad();
-        let ui_open = self.vui.ui.open();
+        let flow_or_modal = self.vui.ui.ui.flow_open() || self.vui.ui.ui.preset_dialog_open();
+        let ui_open = self.vui.ui.open() || flow_or_modal;
         let overlay_busy = self.overlay.captures();
         let route = self
             .pad
@@ -27,9 +28,12 @@ impl Play {
                 self.apply_settings();
                 self.save_settings_now();
             }
-            PadRoute::Ui(events) => {
+            PadRoute::Ui(mut events) => {
                 // 聊天/全屏地图占用时不要把手柄按键送入底层物品界面。
                 if ui_open {
+                    if self.vui.ui.ui.flow_open() {
+                        events.extend(flow_stick_scroll(&pad));
+                    }
                     self.pad_ui.extend(events);
                 }
             }
@@ -162,5 +166,29 @@ impl Play {
             block_passable: false,
             held_tool: None,
         }
+    }
+}
+
+/// 工艺树/BOM 浮层打开时，将右摇杆纵向推拉映射为缩放/滚动事件。
+fn flow_stick_scroll(pad: &PadFrame) -> Option<UiEvent> {
+    if pad.look_delta.1.abs() < 0.45 {
+        return None;
+    }
+    Some(UiEvent::Scroll(if pad.look_delta.1 > 0.0 { 1 } else { -1 }))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::flow_stick_scroll;
+    use mw_ui::{PadFrame, UiEvent};
+
+    #[test]
+    fn flow_stick_scroll_maps_vertical_look_and_ignores_deadzone() {
+        let mut frame = PadFrame::default();
+        assert_eq!(flow_stick_scroll(&frame), None);
+        frame.look_delta = (0.0, -0.8);
+        assert_eq!(flow_stick_scroll(&frame), Some(UiEvent::Scroll(-1)));
+        frame.look_delta = (0.0, 0.8);
+        assert_eq!(flow_stick_scroll(&frame), Some(UiEvent::Scroll(1)));
     }
 }

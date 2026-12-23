@@ -1732,6 +1732,7 @@ dependencies = [
  "mw-net-glue",
  "mw-play",
  "mw-player",
+ "mw-playtest",
  "mw-scene",
  "mw-stream",
  "mw-telemetry",
@@ -2026,6 +2027,7 @@ dependencies = [
  "mw-network",
  "mw-play",
  "mw-player",
+ "mw-playtest",
  "mw-program",
  "mw-radiance",
  "mw-rehearsal",
@@ -2816,6 +2818,14 @@ dependencies = [
 ]
 
 [[package]]
+name = "mw-mod-survey"
+version = "0.2.0"
+dependencies = [
+ "mw-runtime",
+ "mw-survey",
+]
+
+[[package]]
 name = "mw-mod-terrain"
 version = "0.2.0"
 dependencies = [
@@ -2870,6 +2880,7 @@ dependencies = [
  "anyhow",
  "glam 0.29.3",
  "mw-items",
+ "mw-mod-drops",
  "mw-net-glue",
  "mw-network",
  "mw-play",
@@ -2891,6 +2902,8 @@ name = "mw-net-glue"
 version = "0.2.0"
 dependencies = [
  "glam 0.29.3",
+ "mw-command",
+ "mw-crew",
  "mw-factory-host",
  "mw-items",
  "mw-local-host",
@@ -2905,6 +2918,7 @@ dependencies = [
  "mw-stream",
  "mw-ui",
  "mw-vehicle-plan",
+ "mw-vitals",
  "mw-world",
  "tempfile",
 ]
@@ -3053,6 +3067,7 @@ dependencies = [
  "mw-mod-research",
  "mw-mod-seaport",
  "mw-mod-structure",
+ "mw-mod-survey",
  "mw-mod-vault",
  "mw-mod-waypoints",
  "mw-physics",
@@ -3228,6 +3243,15 @@ dependencies = [
  "mw-items",
  "mw-save",
  "mw-session",
+]
+
+[[package]]
+name = "mw-playtest"
+version = "0.2.0"
+dependencies = [
+ "mw-coord",
+ "serde",
+ "serde_json",
 ]
 
 [[package]]
@@ -3492,6 +3516,14 @@ dependencies = [
  "mw-world",
  "serde",
  "serde_json",
+]
+
+[[package]]
+name = "mw-survey"
+version = "0.2.0"
+dependencies = [
+ "mw-coord",
+ "mw-save",
 ]
 
 [[package]]

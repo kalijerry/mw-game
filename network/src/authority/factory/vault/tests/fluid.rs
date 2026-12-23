@@ -139,3 +139,115 @@ fn server_ports_move_cargo_and_take_commands() {
     step(&mut host, &mut chests, 4);
     assert_eq!(count(&chests, INTO), 8);
 }
+
+#[test]
+fn taking_fluid_into_empty_buckets_over_the_wire_conserves_quantities() {
+    let (_dir, mut st) = server();
+    let items = st.players.registry().fresh();
+    let mut fluid_disk = mw_vault_host::disk_for("vault_disk_fluid_1").unwrap();
+    let water = st
+        .factory
+        .as_ref()
+        .unwrap()
+        .state
+        .industry
+        .shop
+        .fluid_id("water")
+        .expect("water fluid id");
+    fluid_disk.insert(water, 2_500);
+    let carried = Carried::of(&items, disk_stack(&items, &fluid_disk).unwrap());
+    let insert = VaultOp::Gear(GearOp::RackInsert {
+        slot: 0,
+        bay: 1,
+        disk: carried,
+    });
+    let stage = st.players.plan_give(ME, "bucket", 3).unwrap();
+    st.players.commit_stage(stage, 0);
+    let host = st.factory.as_mut().unwrap();
+    assert!(host.vault_apply([1, 1, 1], &insert));
+    let water_ml = |st: &mut AuthorityState| {
+        let view = st.factory.as_mut().unwrap().vault_view(TERM, None).unwrap();
+        let prefix = format!("{water}:");
+        view.lines
+            .iter()
+            .find(|l| l.fluid && l.key.starts_with(&prefix))
+            .map_or(0, |l| l.count)
+    };
+    let take_fluid = |fluid: &str, buckets| VaultOp::TakeFluid {
+        slot: 0,
+        fluid: fluid.into(),
+        buckets,
+    };
+    let op = take_fluid("water", 2);
+    assert_eq!(VaultOp::decode(&op.encode()).unwrap(), op);
+    assert!(
+        send(&mut st, 1, take_fluid("steam", 1)).is_err(),
+        "无对应桶"
+    );
+    assert!(
+        send(&mut st, 2, take_fluid("water", 3)).is_err(),
+        "液体不够"
+    );
+    assert_eq!((water_ml(&mut st), bag(&st, "bucket")), (2_500, 3));
+    send(&mut st, 3, op).unwrap();
+    assert_eq!(
+        (
+            water_ml(&mut st),
+            bag(&st, "bucket"),
+            bag(&st, "bucket_water")
+        ),
+        (500, 1, 2),
+        "单笔取液数量守恒"
+    );
+    // 重放：日志里的同一笔 TakeFluid 在恢复时只扣一次，不足一桶时跳过。
+    let replay_op = take_fluid("water", 1);
+    let part = st.vault_part(TERM, &replay_op).unwrap();
+    let before_rev = current_rev(&mut st, &part.name).unwrap();
+    redo(&mut st, &part.name, &part.stage, part.post).unwrap();
+    assert_eq!(water_ml(&mut st), 500);
+    assert_eq!(current_rev(&mut st, &part.name).unwrap(), before_rev + 1);
+    // 再补充 1000 mL 后重放一次：恰好扣 1000 mL。
+    let host = st.factory.as_mut().unwrap();
+    let mut extra = mw_vault_host::disk_for("vault_disk_fluid_1").unwrap();
+    extra.insert(water, 1_000);
+    host.vault
+        .as_mut()
+        .unwrap()
+        .net
+        .racks()
+        .insert(BlockPos::new(1, 1, 1), 2, extra)
+        .unwrap();
+    let part2 = st.vault_part(TERM, &replay_op).unwrap();
+    redo(&mut st, &part2.name, &part2.stage, part2.post).unwrap();
+    assert_eq!(water_ml(&mut st), 500);
+}
+
+#[test]
+fn a_full_bag_with_one_empty_bucket_swaps_it_in_place() {
+    let (_dir, mut st) = server();
+    let items = st.players.registry().fresh();
+    let water = &st.factory.as_ref().unwrap().state.industry.shop;
+    let water = water.fluid_id("water").expect("water fluid id");
+    let mut disk = mw_vault_host::disk_for("vault_disk_fluid_1").unwrap();
+    disk.insert(water, 1_000);
+    let insert = VaultOp::Gear(GearOp::RackInsert {
+        slot: 0,
+        bay: 1,
+        disk: Carried::of(&items, disk_stack(&items, &disk).unwrap()),
+    });
+    let host = st.factory.as_mut().unwrap();
+    assert!(host.vault_apply([1, 1, 1], &insert));
+    let slots = st.players.core(ME).unwrap().survival.inv.len();
+    for (item, count) in [("bucket", 1), ("plank", 64 * (slots as u32 - 1))] {
+        let stage = st.players.plan_give(ME, item, count).unwrap();
+        st.players.commit_stage(stage, 0);
+    }
+    assert!(st.players.plan_give(ME, "dirt", 1).is_err(), "背包已满");
+    let take = VaultOp::TakeFluid {
+        slot: 0,
+        fluid: "water".into(),
+        buckets: 1,
+    };
+    send(&mut st, 1, take).unwrap();
+    assert_eq!((bag(&st, "bucket"), bag(&st, "bucket_water")), (0, 1));
+}

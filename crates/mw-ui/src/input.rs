@@ -74,10 +74,12 @@ pub enum Key {
     ToggleRecipeOverlay,
     LookupBack,
     LookupForward,
+    /// 无修饰键上下文动作菜单（手柄 Select / 触控辅助）。
+    ContextMenu,
 }
 
 /// 界面事件流。
-#[derive(Clone, Copy, Debug, PartialEq)]
+#[derive(Clone, Debug, PartialEq)]
 pub enum UiEvent {
     Move {
         x: f32,
@@ -108,6 +110,8 @@ pub enum UiEvent {
         mods: Modifiers,
     },
     Char(char),
+    /// 宿主剪贴板粘贴文本（由 `egui::Event::Paste` 翻译而来）。
+    Paste(String),
     /// 客户端纯视觉帧时间步进（单位秒，内部夹紧至 `0.0..=0.1`），严禁写入模拟状态。
     Tick {
         dt: f32,
@@ -143,11 +147,13 @@ impl UiEvent {
     }
 
     pub const fn modifiers(&self) -> Modifiers {
-        match *self {
-            Self::Press { shift, .. } | Self::DoubleClick { shift } => Modifiers::shift_only(shift),
+        match self {
+            Self::Press { shift, .. } | Self::DoubleClick { shift } => {
+                Modifiers::shift_only(*shift)
+            }
             Self::PressMod { mods, .. }
             | Self::ScrollMod { mods, .. }
-            | Self::KeyMod { mods, .. } => mods,
+            | Self::KeyMod { mods, .. } => *mods,
             _ => Modifiers::NONE,
         }
     }
@@ -157,39 +163,39 @@ impl UiEvent {
     }
 
     pub const fn press_info(&self) -> Option<(Button, Modifiers)> {
-        match *self {
-            Self::Press { button, shift } => Some((button, Modifiers::shift_only(shift))),
-            Self::PressMod { button, mods } => Some((button, mods)),
+        match self {
+            Self::Press { button, shift } => Some((*button, Modifiers::shift_only(*shift))),
+            Self::PressMod { button, mods } => Some((*button, *mods)),
             _ => None,
         }
     }
 
     pub const fn scroll_info(&self) -> Option<(i32, Modifiers)> {
-        match *self {
-            Self::Scroll(delta) => Some((delta, Modifiers::NONE)),
-            Self::ScrollMod { delta, mods } => Some((delta, mods)),
+        match self {
+            Self::Scroll(delta) => Some((*delta, Modifiers::NONE)),
+            Self::ScrollMod { delta, mods } => Some((*delta, *mods)),
             _ => None,
         }
     }
 
     pub const fn key_info(&self) -> Option<(Key, Modifiers)> {
-        match *self {
-            Self::Key(key) => Some((key, Modifiers::NONE)),
-            Self::KeyMod { key, mods } => Some((key, mods)),
+        match self {
+            Self::Key(key) => Some((*key, Modifiers::NONE)),
+            Self::KeyMod { key, mods } => Some((*key, *mods)),
             _ => None,
         }
     }
 
     /// 降级为不带额外 `Ctrl`/`Alt` 修饰键变体的兼容事件，供既有屏幕复用。
-    pub const fn legacy(self) -> Self {
+    pub fn legacy(&self) -> Self {
         match self {
-            Self::KeyMod { key, .. } => Self::Key(key),
+            Self::KeyMod { key, .. } => Self::Key(*key),
             Self::PressMod { button, mods } => Self::Press {
-                button,
+                button: *button,
                 shift: mods.shift,
             },
-            Self::ScrollMod { delta, .. } => Self::Scroll(delta),
-            other => other,
+            Self::ScrollMod { delta, .. } => Self::Scroll(*delta),
+            other => other.clone(),
         }
     }
 }

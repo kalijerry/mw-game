@@ -100,6 +100,9 @@ impl GameUi {
     /// 界面缩放（窗口太矮时会比设置里的小）。
     /// 当前界面带搜索框或输入框：字母键作文字输入，窗口层要打开输入法。
     pub fn typing(&self) -> bool {
+        if self.ui.preset_dialog_open() {
+            return true;
+        }
         match &self.ui.screen {
             Screen::Recipes(_) | Screen::Label(_) | Screen::External => true,
             Screen::Vault(v) => v.is_search_focused() || self.ui.dock_typing(),
@@ -269,7 +272,8 @@ impl GameUi {
         if self.hud && matches!(self.ui.screen, Screen::Hud) {
             let size = (points.0 / scale, points.1 / scale);
             let survival = self.host.mode() != Mode::Creative;
-            mw_ui::hud::draw(&data, self.host.inv(), size, survival, &mut self.list);
+            self.ui
+                .draw_hud(&data, self.host.inv(), size, survival, &mut self.list);
         }
         crate::agent::set_ui_snapshot(&self.list, scale);
         let layer = egui::LayerId::new(egui::Order::Foreground, egui::Id::new("mw-ui"));

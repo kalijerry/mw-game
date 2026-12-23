@@ -4,9 +4,10 @@
 //! 边框和刻度都落在整像素上。生命、饱腹和氧气图标由宿主画在经验槽上方。
 
 use mw_items::player::HOTBAR;
-use mw_items::{ItemRegistry, ItemStack, PlayerInv};
+use mw_items::{BookmarkStore, ItemRegistry, ItemStack, PlayerInv};
 
 use crate::draw::{Align, Color, DrawList, Rect};
+use crate::hud_tracker::HudTrackerConfig;
 use crate::pixel::bevel;
 use crate::theme::*;
 use crate::widgets::durability_bar;
@@ -36,6 +37,35 @@ pub fn hotbar_rects(size: (f32, f32)) -> Vec<Rect> {
     (0..HOTBAR)
         .map(|i| Rect::new(x + i as f32 * HOTBAR_SLOT, y, HOTBAR_SLOT, HOTBAR_SLOT))
         .collect()
+}
+
+/// 快捷栏连同外框与生存状态槽的避让边界，供 HUD 追踪清单与浮层避开。
+pub fn hotbar_bounds_rect(size: (f32, f32), survival: bool) -> Rect {
+    let rects = hotbar_rects(size);
+    let (first, last) = (rects[0], rects[rects.len() - 1]);
+    let extra_top = if survival { 44.0 * ART } else { 16.0 * ART };
+    Rect::new(
+        first.x - 4.0 * ART,
+        first.y - extra_top,
+        last.right() - first.x + 8.0 * ART,
+        first.h + extra_top + 4.0 * ART,
+    )
+}
+
+/// 画常驻 HUD 并叠加已钉选的屏角备料追踪清单，返回追踪清单外框。
+#[allow(clippy::too_many_arguments)]
+pub fn draw_with_tracker(
+    data: &Data,
+    player: &PlayerInv,
+    bookmarks: &BookmarkStore,
+    tracker: &HudTrackerConfig,
+    size: (f32, f32),
+    survival: bool,
+    avoid: &[Rect],
+    out: &mut DrawList,
+) -> Option<Rect> {
+    draw(data, player, size, survival, out);
+    crate::hud_tracker::draw(data, player, bookmarks, tracker, size, survival, avoid, out)
 }
 
 /// `survival` 为真时在快捷栏上方画经验槽。经验系统还没有，槽是空的，不带数字。

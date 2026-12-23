@@ -211,8 +211,8 @@ fn launch(
     Ok(target)
 }
 
-/// 在当前换进的外域里找一处地面放信标，并把它记作该维度的出生点。
-fn place_beacon(st: &mut AuthorityState, who: (PlayerId, OpId, u64, Digest)) -> Result<()> {
+/// 载入当前维度里主世界出生点那一列（连右边两格），返回它的水平坐标。
+fn load_column(st: &mut AuthorityState) -> Result<[Coord; 2]> {
     let spawn = st.spawn.unwrap_or_default().map(|v| v as Coord);
     let (x, z) = (spawn[0], spawn[2]);
     for y in (0..SKY).step_by(mw_world::CHUNK_SIZE as usize) {
@@ -220,14 +220,36 @@ fn place_beacon(st: &mut AuthorityState, who: (PlayerId, OpId, u64, Digest)) -> 
             st.ensure_resident(BlockPos::new(x + dx, coord(y), z).chunk())?;
         }
     }
+    Ok([x, z])
+}
+
+/// 已载入的一列里最高的、头顶是空气的方块高度。
+fn floor(st: &AuthorityState, x: Coord, z: Coord) -> Option<i32> {
+    (1..SKY - 2).rev().find(|&y| {
+        name_at(st, [x, coord(y), z]).is_some_and(|n| n != "base:air")
+            && name_at(st, [x, coord(y + 1), z]).as_deref() == Some("base:air")
+    })
+}
+
+/// 从没去过、也没有出生点的额外维度（例如没坐远行舱就 `/dim` 过去）：先定一个出生点，
+/// 不然没有任何区块可站，客户端永远进不去。
+pub(super) fn seed_spawn(st: &mut AuthorityState) -> Result<()> {
+    if st.cur_dim.is_main() || st.spawn_point().is_some() {
+        return Ok(());
+    }
+    let [x, z] = load_column(st)?;
+    if let Some(stand) = floor(st, x, z) {
+        st.dim_spawns
+            .insert(st.cur_dim.clone(), [x, i64::from(stand), z]);
+    }
+    Ok(())
+}
+
+/// 在当前换进的外域里找一处地面放信标，并把它记作该维度的出生点。
+fn place_beacon(st: &mut AuthorityState, who: (PlayerId, OpId, u64, Digest)) -> Result<()> {
+    let [x, z] = load_column(st)?;
     // 落脚处和右边两格的信标都要站在实地上、头顶留空。
-    let floor = |st: &AuthorityState, x: Coord| {
-        (1..SKY - 2).rev().find(|&y| {
-            name_at(st, [x, coord(y), z]).is_some_and(|n| n != "base:air")
-                && name_at(st, [x, coord(y + 1), z]).as_deref() == Some("base:air")
-        })
-    };
-    let (Some(stand), Some(ground)) = (floor(st, x), floor(st, x + 2)) else {
+    let (Some(stand), Some(ground)) = (floor(st, x, z), floor(st, x + 2, z)) else {
         bail!("外域出生处找不到地面");
     };
     let cell = [x + 2, coord(ground + 1), z];

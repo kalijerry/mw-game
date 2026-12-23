@@ -65,3 +65,74 @@ fn only_a_plain_door_left_open_lets_dust_in() {
     assert_eq!(settle("air_shower_open"), shut);
     assert!(settle("cleanroom_door_open") < shut);
 }
+
+#[test]
+fn filters_light_when_powered_and_stop_on_outage() {
+    let (mut hall, _, _) = print_hall::raise("chip_shop");
+    let t3 = print_hall::cells("chip_shop", "plant_filter_t3");
+    let yellow = print_hall::cells("chip_shop", "plant_filter_yellow");
+    let sources = print_hall::cells("chip_shop", "port_energy_");
+    assert!(!t3.is_empty() && !yellow.is_empty());
+    run(&mut hall, 100);
+    let is_block = |hall: &Hall, at: BlockPos, name: &str| {
+        hall.world.block(at) == hall.reg.lookup(&format!("base:{name}"))
+    };
+    assert!(t3
+        .iter()
+        .all(|&p| is_block(&hall, p, "plant_filter_t3_lit")));
+    assert!(yellow
+        .iter()
+        .all(|&p| is_block(&hall, p, "plant_filter_yellow_lit")));
+    // 蓝图核对时，运转态的过滤单元仍视为已就位。
+    let print = mw_factory_host::HALL_PRINTS
+        .iter()
+        .find(|p| p.id == "chip_shop")
+        .unwrap();
+    let look = |p| hall.world.block(p);
+    assert_eq!(
+        print
+            .plan(&hall.reg, TERMINAL, 0, look)
+            .unwrap()
+            .gaps()
+            .count(),
+        0
+    );
+    // 断开所有电源，过滤单元切回停机外观。
+    for p in &sources {
+        hall.world
+            .set_block_with(p.offset([2, 0, 0]), AIR, &hall.reg);
+    }
+    run(&mut hall, 1_000);
+    run(&mut hall, 100);
+    assert!(t3.iter().all(|&p| is_block(&hall, p, "plant_filter_t3")));
+    assert!(yellow
+        .iter()
+        .all(|&p| is_block(&hall, p, "plant_filter_yellow")));
+    // 恢复电源后重新点亮。
+    for p in &sources {
+        hall.put(p.offset([2, 0, 0]), "creative_source");
+    }
+    run(&mut hall, 1_000);
+    run(&mut hall, 100);
+    assert!(t3
+        .iter()
+        .all(|&p| is_block(&hall, p, "plant_filter_t3_lit")));
+    assert!(yellow
+        .iter()
+        .all(|&p| is_block(&hall, p, "plant_filter_yellow_lit")));
+}
+
+#[test]
+fn chip_fab_print_forms_cleans_and_lights_filters() {
+    let (mut hall, _, _) = print_hall::raise("chip_fab");
+    let filters = print_hall::cells("chip_fab", "plant_filter_t3");
+    assert!(!filters.is_empty());
+    run(&mut hall, SETTLE_MS);
+    run(&mut hall, 100);
+    let view = hall.state.plant_view(TERMINAL).unwrap();
+    assert!(view.formed, "{view:?}");
+    assert!(view.missing.is_empty(), "{view:?}");
+    assert!(view.cleanliness >= 90, "{view:?}");
+    let lit = hall.reg.lookup("base:plant_filter_t3_lit").unwrap();
+    assert!(filters.iter().all(|&p| hall.world.block(p) == Some(lit)));
+}

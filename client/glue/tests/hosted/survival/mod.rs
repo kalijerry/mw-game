@@ -1,4 +1,5 @@
 //! 生存方块和物品。加用例只改这个目录。
+mod admin;
 mod buckets;
 mod build_area;
 mod build_flat;
@@ -8,6 +9,7 @@ mod crafter;
 mod determinism;
 mod digging;
 mod doors;
+mod fishing;
 mod furnaces;
 mod hoppers;
 mod life_campfire;
@@ -38,9 +40,14 @@ mod misc_submerged;
 mod misc_vacuum;
 mod misc_window_kit;
 mod offhand;
+mod relic_data;
+mod seed_terrain;
 mod slabs;
+mod sleep_notice;
 mod stations;
 mod support;
+mod teleport;
 mod throws;
+mod time_freeze;
 mod tools;
 mod torches;

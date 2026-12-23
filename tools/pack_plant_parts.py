@@ -30,7 +30,8 @@ GLOW_PARTS = ("incinerator_large_controller_t3", "turbine_controller_t3", "enric
               "fusion_ring_segment_t6", "fusion_ring_segment_t7", "pool_core_controller_t6", "pool_core_grid_t6",
               "grand_turbine_controller_t6", "fuel_basin_controller_t6", "dry_store_controller_t6", "kiln_ctrl", "smelter_chamber",
               *(f"smelter_controller_t{t}" for t in range(1, 8)),
-              "alarm_lamp", "alarm_horn", "info_screen", "plant_gauge")
+              "alarm_lamp", "alarm_horn", "info_screen", "plant_gauge",
+              "plant_filter_t1", "plant_filter_t2", "plant_filter_t3", "plant_filter_yellow")
 
 
 def _plate(size, trim=None):
@@ -273,7 +274,7 @@ def plant_twins():
     its furnace look (its twins are patched in `blocks.json` with the same faces and a dimmer or brighter light), the gauge is in `pack_cleanroom`."""
     out = {}
     for key in GLOW_PARTS:
-        if key in ("kiln_ctrl", "plant_gauge"):
+        if key in ("kiln_ctrl", "plant_gauge", "plant_filter_t1", "plant_filter_t2", "plant_filter_t3", "plant_filter_yellow"):
             continue
         if key in ALARM_LIGHTS:
             out[f"{key}_ready"] = alarm_entry(key, "ready")

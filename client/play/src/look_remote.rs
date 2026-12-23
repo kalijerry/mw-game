@@ -25,6 +25,8 @@ pub(crate) enum Content {
     Machine(Box<mw_factory_host::MachineWindow>),
     Tank(mw_factory_host::TankWindow),
     Storage(mw_factory_host::StorageCard),
+    #[cfg(feature = "farm")]
+    Farm(mw_mod_farm::host::FarmCard),
 }
 
 impl VoxelGame {
@@ -39,7 +41,10 @@ impl VoxelGame {
             || furnaces.is_furnace(self.dim.streamer.world(), pos);
         #[cfg(feature = "factory")]
         let machine = !boxed
-            && (self.registry.is_usable(block) || self.site_here(block) || self.tank_here(pos));
+            && (self.registry.is_usable(block)
+                || self.site_here(block)
+                || self.tank_here(pos)
+                || self.farm_here(block));
         if let Some(life) = self.remote_life.as_mut() {
             life.looked.chest = boxed.then_some(pos);
             #[cfg(feature = "factory")]
@@ -80,6 +85,10 @@ impl VoxelGame {
             if TankWindow::is_tank(d) {
                 return TankWindow::decode(d).ok().map(Content::Tank);
             }
+            #[cfg(feature = "farm")]
+            if mw_mod_farm::host::FarmCard::is_farm_card(d) {
+                return mw_mod_farm::host::FarmCard::decode(d).map(Content::Farm);
+            }
             if StorageCard::is_storage(d) {
                 return StorageCard::decode(d).ok().map(Content::Storage);
             }
@@ -95,6 +104,37 @@ impl VoxelGame {
     pub(crate) fn looked_content(&self, pos: BlockPos) -> Option<&Content> {
         let (at, content) = self.remote_life.as_ref()?.looked.content.as_ref()?;
         (*at == pos).then_some(content)
+    }
+}
+
+#[cfg(feature = "factory")]
+impl VoxelGame {
+    /// 这种方块是不是要向服务端问农田读数的耕地或作物。
+    fn farm_here(&self, block: BlockId) -> bool {
+        #[cfg(feature = "farm")]
+        {
+            use mw_mod_farm::host::{crop_stage_of, FARMLAND_BLOCK};
+            let def = self.registry.def(block);
+            def.is_some_and(|d| d.name == FARMLAND_BLOCK || crop_stage_of(&d.name).is_some())
+        }
+        #[cfg(not(feature = "farm"))]
+        {
+            let _ = block;
+            false
+        }
+    }
+
+    /// 联机时服务端回的农田读数行；单机由农耕玩法包自己给。
+    #[cfg(feature = "farm")]
+    pub(crate) fn remote_farm_lines(
+        &self,
+        pos: BlockPos,
+        id: &str,
+    ) -> Vec<crate::look_extra::LookLine> {
+        let Some(Content::Farm(c)) = self.looked_content(pos) else {
+            return Vec::new();
+        };
+        crate::packs::farm_ops::format_look(&c.cell, c.crop, id, c.traits)
     }
 }
 

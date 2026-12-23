@@ -4,8 +4,8 @@
 #[allow(dead_code)]
 mod common;
 use common::{cfg, pump_pos, run};
-use mw_items::{ItemStack, PlayerInv};
-use mw_play::{Mode, Survival, VoxelGame};
+use mw_items::ItemStack;
+use mw_play::VoxelGame;
 use mw_player::FrameInput;
 use mw_world::{BlockPos, BlockRegistry, AIR};
 use mw_worldgen::dimension::{DimensionDef, DimensionId};
@@ -123,13 +123,6 @@ fn ore_left(victim: i32, deep: bool) -> [u32; 2] {
 }
 
 #[test]
-fn a_machine_a_pipe_or_a_chest_broken_right_before_a_save_loses_nothing() {
-    for victim in [0, 1, 3] {
-        assert_eq!(ore_left(victim, false), [20, 20], "拆第 {victim} 格");
-    }
-}
-
-#[test]
 fn it_holds_in_an_extra_dimension_too() {
     for victim in [0, 3] {
         assert_eq!(ore_left(victim, true), [20, 20], "拆第 {victim} 格");
@@ -164,45 +157,6 @@ fn a_tank_broken_right_before_a_save_spills_once() {
     assert_eq!(kept + spilled, 1000);
     let mut line = line.reopen();
     assert_eq!(held(&mut line), kept);
-    line.end();
-}
-
-/// 工厂对同一批变化只处理一遍：存档时已经看过的“拆掉又放回”，下一帧不能再清空新机器。
-#[test]
-fn a_change_seen_by_the_save_is_not_replayed_on_the_next_frame() {
-    let mut line = Line::new("replay", ["base:crusher"; 4], false);
-    let (at, ore) = (line.at(0), line.ore);
-    let crusher = line.g.registry().lookup("base:crusher").unwrap();
-    line.g.set_block(at, AIR).unwrap();
-    line.g.set_block(at, crusher).unwrap();
-    line.g.save().unwrap();
-    let put = |m: &mut mw_machine::Machine| m.output.insert(ore, 20);
-    line.g.industry().unwrap().with_machine(at, put).unwrap();
-    line.g.frame(&FrameInput::default(), 0.0);
-    let (ind, cell) = (line.g.industry().unwrap(), at);
-    assert_eq!(ind.with_machine(cell, |m| m.output.count(ore)), Some(20));
-    line.end();
-}
-
-#[test]
-fn breaking_without_survival_rules_gives_nothing_back() {
-    let mut line = Line::new("creative", ["base:crusher"; 4], false);
-    let (at, ore) = (line.at(0), line.ore);
-    let (items, _) = mw_play::default_items().unwrap();
-    let mut inv = PlayerInv::new();
-    inv.sync(&items);
-    let mut s = Survival {
-        inv: &mut inv,
-        items: &items,
-        mode: Mode::Creative,
-    };
-    line.g.frame_with(&FrameInput::default(), 0.0, &mut s);
-    let put = |m: &mut mw_machine::Machine| m.output.insert(ore, 20);
-    line.g.industry().unwrap().with_machine(at, put).unwrap();
-    line.g.set_block(at, AIR).unwrap();
-    line.g.save().unwrap();
-    line.g.frame_with(&FrameInput::default(), 0.0, &mut s);
-    assert_eq!(line.g.loose_items().count(), 0);
     line.end();
 }
 

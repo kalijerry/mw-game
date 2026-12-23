@@ -99,3 +99,19 @@ fn eating_slows_movement_and_restores_when_released() {
     assert_eq!(b.game.hunger_view().eating, 0.0);
     assert!((b.game.player().cfg.gear_scale - 1.0).abs() < 1e-4);
 }
+
+#[test]
+fn switching_to_creative_fills_the_hunger_bar() {
+    let mut w = world(2026);
+    let b = &mut w.bench;
+    make_hungry(b);
+    assert!(b.game.hunger_view().bar < b.game.hunger_view().max);
+    crate::creative(b);
+    catch_up(b);
+    // 切回生存再看：服务端记着的也是满的。
+    b.command("/gamemode survival".into(), |_| true).unwrap();
+    b.mode = mw_play::Mode::Survival;
+    b.beats(5).unwrap();
+    catch_up(b);
+    assert_eq!(b.game.hunger_view().bar, b.game.hunger_view().max);
+}

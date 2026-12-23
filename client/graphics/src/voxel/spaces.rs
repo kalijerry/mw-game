@@ -1,26 +1,31 @@
 //! 会动的方块格子：每个格子有自己的区块表和一份摆放，方块不动，只换摆放。
 //!
 //! 选区块时把相机和太阳换到格子坐标里，剔除、远近排序、按朝向取舍都和静止世界用同一套代码；
-//! 着色器再按第 2 组的摆放把顶点和法线换回世界。所以转动时不重建、不重传任何网格，
-//! 没有会动的格子时静止世界的步骤一步不多。
+//! 着色器再按第 2 组的摆放把顶点和法线换回世界。远处且区块多的空间改为按空间合批绘制，
+//! 近处保持逐区块路径不变。
 //!
 //! 目前的限制：半透明方块按格子整体从远到近画在静止世界的之后，水面后方的玻璃会叠错先后；
 //! 不参与两遍剔除。
-use super::batch::{self, BatchPlan};
 use super::chunk_table::{ChunkTable, Sheets};
 use super::gpu_buf::{self, GrowBuffer};
-use super::select::{Change, Selection};
+use super::select::Selection;
 use super::shadow_layer::Casters;
 use super::{indirect_buffer, ORIGIN_BYTES};
 use bytemuck::{Pod, Zeroable};
 use glam::{Mat4, Vec3};
 use mw_scene::voxel::{Bounds, Placement, RingBend, SpaceId};
 use std::collections::BTreeMap;
+use wgpu::util::{BufferInitDescriptor, DeviceExt};
 use wgpu::*;
 
 mod api;
+mod batch;
+mod batch_plan;
+#[cfg(test)]
+mod batch_tests;
 mod shadow;
 
+use batch::SpaceBatch;
 use shadow::MovingShadows;
 pub use shadow::ShadowPace;
 
@@ -99,15 +104,26 @@ pub(super) struct Space {
     pub clear: Option<[BindGroup; 2]>,
     /// 不透明、半透明的间接参数。
     indirect: Option<[GrowBuffer; 2]>,
+    /// 含半透明网格的区块数；为 0 且合批启用时跳过逐区块 `Selection`。
+    translucent_chunks: usize,
+    /// 远处或多区块空间的不透明合批状态。
+    batch: SpaceBatch,
 }
 
 impl Space {
-    fn new(device: &Device, queue: &Queue, layout: &BindGroupLayout, mdi: bool) -> Self {
+    fn new(
+        device: &Device,
+        queue: &Queue,
+        layout: &BindGroupLayout,
+        zero_origins: &Buffer,
+        mdi: bool,
+    ) -> Self {
         let usage = BufferUsages::STORAGE | BufferUsages::COPY_DST;
         let bytes = ORIGIN_BYTES * FIRST_CHUNKS;
         let origins = GrowBuffer::new(device, "space origins", bytes, usage);
         let place_buffer = place_buffer(device, queue);
         let args = |label| indirect_buffer(device, label, FIRST_CHUNKS);
+        let batch = SpaceBatch::new(device, layout, zero_origins, &place_buffer, mdi);
         Self {
             table: ChunkTable::default(),
             faces: Default::default(),
@@ -125,6 +141,8 @@ impl Space {
             written: None,
             indirect: mdi
                 .then(|| ["space opaque indirect", "space translucent indirect"].map(args)),
+            translucent_chunks: 0,
+            batch,
         }
     }
 
@@ -146,61 +164,9 @@ impl Space {
         Some(self.bounds()?.distance(self.place?.point_in(p)))
     }
 
-    /// 写好这一帧的摆放，选出看得见的区块。
-    fn prepare(
-        &mut self,
-        device: &Device,
-        queue: &Queue,
-        layout: &BindGroupLayout,
-        view_proj: Mat4,
-        eye: Vec3,
-    ) {
-        let Some(place) = self.place else { return };
-        let was = self.was.unwrap_or(place);
-        if self.written != Some([place, was]) {
-            let bytes = Place::new(&place, &was, self.ring);
-            queue.write_buffer(&self.place_buffer, 0, bytemuck::bytes_of(&bytes));
-            self.written = Some([place, was]);
-        }
-        if self.bounds.0 != self.table.layout() {
-            self.bounds = (self.table.layout(), Bounds::of_chunks(self.table.keys()));
-        }
-        let mut grown = false;
-        for slots in self.table.take_dirty() {
-            let all = bytemuck::cast_slice(self.table.origins());
-            let bytes = ORIGIN_BYTES as usize;
-            let range = slots.start * bytes..slots.end * bytes;
-            grown |= self.origins.write_range(device, queue, all, range);
-        }
-        if grown {
-            let origins = self.origins.buffer();
-            self.group = gpu_buf::origin_bind_group(device, layout, origins, &self.place_buffer);
-            self.water = None;
-            self.clear = None;
-        }
-        let local = view_proj * place.matrix();
-        let change = self
-            .selection
-            .update(&self.table, local, place.point_in(eye), |_| {});
-        if let Some(args) = self.indirect.as_mut().filter(|_| change == Change::Rebuilt) {
-            for (args, plan) in args
-                .iter_mut()
-                .zip([&self.selection.opaque, &self.selection.translucent])
-            {
-                args.write_bytes(device, queue, bytemuck::cast_slice(&plan.cmds));
-            }
-        }
-    }
-
     /// 着色器取顶点要的两份缓冲：区块原点和摆放。
     pub fn buffers(&self) -> [&Buffer; 2] {
         [self.origins.buffer(), &self.place_buffer]
-    }
-
-    fn record(&self, pass: &mut RenderPass<'_>, arena: &super::Arena, which: usize) {
-        let plan: &BatchPlan = [&self.selection.opaque, &self.selection.translucent][which];
-        let args = self.indirect.as_ref().map(|a| a[which].buffer());
-        batch::record_plan(pass, arena, plan, args);
     }
 }
 
@@ -209,41 +175,27 @@ pub(super) struct Spaces {
     pub all: BTreeMap<SpaceId, Space>,
     /// 静止世界用的摆放，恒为不动。
     pub rest: Buffer,
+    /// 合批网格共用的全零原点缓冲（16 字节）。
+    pub zero_origins: Buffer,
     /// 由远到近，半透明按这个顺序画。
     order: Vec<SpaceId>,
     pub shadows: MovingShadows,
 }
 
 impl Spaces {
-    pub fn new(rest: Buffer) -> Self {
+    pub fn new(device: &Device, rest: Buffer) -> Self {
+        let zero_origins = device.create_buffer_init(&BufferInitDescriptor {
+            label: Some("space zero origins"),
+            contents: bytemuck::bytes_of(&[0.0f32; 4]),
+            usage: BufferUsages::STORAGE,
+        });
         Self {
             all: BTreeMap::new(),
             rest,
+            zero_origins,
             order: Vec::new(),
             shadows: MovingShadows::default(),
         }
-    }
-
-    pub fn prepare(
-        &mut self,
-        device: &Device,
-        queue: &Queue,
-        layout: &BindGroupLayout,
-        view_proj: Mat4,
-        eye: Vec3,
-    ) {
-        if self.all.is_empty() {
-            self.order.clear();
-            return;
-        }
-        let mut order = Vec::with_capacity(self.all.len());
-        for (id, space) in &mut self.all {
-            space.prepare(device, queue, layout, view_proj, eye);
-            order.extend(space.distance(eye).map(|d| (d, *id)));
-        }
-        order.sort_by(|a, b| b.0.total_cmp(&a.0).then(a.1.cmp(&b.1)));
-        self.order.clear();
-        self.order.extend(order.into_iter().map(|(_, id)| id));
     }
 
     /// 离镜头最近的载具占的范围，它里面没有云：世界到以范围正中为原点的格子坐标，和半边长。
@@ -263,22 +215,38 @@ impl Spaces {
     /// 看得见的格子，由远到近。
     fn visible(&self) -> impl DoubleEndedIterator<Item = &Space> {
         let spaces = self.order.iter().filter_map(|id| self.all.get(id));
-        spaces.filter(|s| s.selection.len() > 0)
+        spaces.filter(|s| s.is_visible())
     }
 
     /// 看得见的格子里有哪些半透明方块。
     pub fn sheets(&self) -> Sheets {
-        self.visible().fold(Sheets::default(), |seen, s| {
-            seen.or(s.selection.sheets(&s.table))
-        })
+        self.visible()
+            .filter(|s| s.translucent_chunks > 0)
+            .fold(Sheets::default(), |seen, s| {
+                seen.or(s.selection.sheets(&s.table))
+            })
     }
 
     /// 看得见的区块数和绘制调用数。
     pub fn counts(&self) -> [usize; 2] {
         self.visible().fold([0; 2], |[chunks, calls], s| {
             let mdi = s.indirect.is_some();
-            let more = s.selection.opaque.draw_calls(mdi) + s.selection.translucent.draw_calls(mdi);
-            [chunks + s.selection.len(), calls + more]
+            let (drawn, opaque_calls) = if s.batch.is_active() {
+                let d = if s.batch.is_visible() {
+                    s.table.len()
+                } else {
+                    0
+                };
+                (d, s.batch.draw_calls(mdi))
+            } else {
+                (s.selection.len(), s.selection.opaque.draw_calls(mdi))
+            };
+            let clear_calls = if s.translucent_chunks > 0 {
+                s.selection.translucent.draw_calls(mdi)
+            } else {
+                0
+            };
+            [chunks + drawn, calls + opaque_calls + clear_calls]
         })
     }
 

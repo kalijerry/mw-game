@@ -154,7 +154,9 @@ impl Play {
         #[cfg(feature = "factory")]
         marks.extend(super::view::stall_cubes(&self.game.stall_marks()));
         #[cfg(feature = "factory")]
-        marks.extend(super::view::gap_cubes(self.vui.site_gaps()));
+        if !self.gpu.has_breach_texture() {
+            marks.extend(super::view::gap_cubes(self.vui.site_gaps()));
+        }
         if let Some((min, max)) = self.game.build_outline() {
             marks.extend(super::view::outline_cubes(min, max));
         }
@@ -208,11 +210,8 @@ impl Play {
         let has = |key: &str| items.id(key).is_some_and(|id| inv.count(id) > 0);
         #[cfg(feature = "factory")]
         let game = &mut self.game;
-        // 联机时本机没有机器状态，漏斗接走的成品到手才看得见。
         #[cfg(feature = "factory")]
-        let online = self.net.is_some();
-        #[cfg(feature = "factory")]
-        let running = || game.line_running() || (online && has("iron_dust"));
+        let running = || game.line_running();
         #[cfg(not(feature = "factory"))]
         let running = || false;
         self.overlay.update_goal(has, running);

@@ -23,7 +23,7 @@ fn created(host: &ChestHost) -> ContainersStage {
 #[test]
 fn a_missing_domain_is_empty_and_a_clean_host_writes_nothing() {
     let mut store = MemoryStore::default();
-    let mut host = ChestHost::load(&mut store, items(), &WorldMeta::default()).unwrap();
+    let mut host = ChestHost::load(&mut store, items()).unwrap();
     assert_eq!(host.rev(), 0);
     assert!(host.stage_save(&mut store).unwrap().is_none());
     assert!(store.read_state(CHESTS_STATE).unwrap().is_none());
@@ -33,7 +33,7 @@ fn a_missing_domain_is_empty_and_a_clean_host_writes_nothing() {
 fn commits_bump_the_revision_and_save_only_when_dirty_then_round_trip() {
     let reg = items();
     let mut store = MemoryStore::default();
-    let mut host = ChestHost::load(&mut store, reg.clone(), &WorldMeta::default()).unwrap();
+    let mut host = ChestHost::load(&mut store, reg.clone()).unwrap();
     let stage = created(&host);
     let part = host.part(&stage).unwrap();
     assert_eq!((part.pre, part.post), (0, 1));
@@ -49,7 +49,7 @@ fn commits_bump_the_revision_and_save_only_when_dirty_then_round_trip() {
         host.stage_save(&mut store).unwrap().is_none(),
         "清脏后不再写"
     );
-    let back = ChestHost::load(&mut store, reg, &WorldMeta::default()).unwrap();
+    let back = ChestHost::load(&mut store, reg).unwrap();
     assert_eq!(back.rev(), 1);
     assert_eq!(
         back.snap(&[[1, 2, 3]])
@@ -65,21 +65,19 @@ fn commits_bump_the_revision_and_save_only_when_dirty_then_round_trip() {
 fn corrupt_or_malformed_domains_are_refused_not_treated_as_empty() {
     let mut store = MemoryStore::default();
     store.write_state(CHESTS_STATE, b"\x03junk").unwrap();
-    let err = ChestHost::load(&mut store, items(), &WorldMeta::default())
-        .err()
-        .unwrap();
+    let err = ChestHost::load(&mut store, items()).err().unwrap();
     assert!(err.to_string().contains("chests"), "{err}");
     let mut store = MemoryStore::default();
     store.write_state(CHESTS_REV_STATE, &[1, 2, 3]).unwrap();
-    assert!(ChestHost::load(&mut store, items(), &WorldMeta::default()).is_err());
+    assert!(ChestHost::load(&mut store, items()).is_err());
 }
 #[test]
 fn disposal_journal_replays_and_save_restores_only_a_small_window_summary() {
     use mw_mod_containers::disposal::{Disposal, DisposalSummary};
     use mw_runtime::action::ResKey;
     let mut store = MemoryStore::default();
-    let mut a = ChestHost::load(&mut store, items(), &WorldMeta::default()).unwrap();
-    let mut b = ChestHost::load(&mut store, items(), &WorldMeta::default()).unwrap();
+    let mut a = ChestHost::load(&mut store, items()).unwrap();
+    let mut b = ChestHost::load(&mut store, items()).unwrap();
     let mut d = Disposal::default();
     let pos = [1, 2, 3];
     for at in [100, 200] {
@@ -99,7 +97,7 @@ fn disposal_journal_replays_and_save_restores_only_a_small_window_summary() {
         assert_eq!(a.containers.disposals, b.containers.disposals);
     }
     b.stage_save(&mut store).unwrap();
-    let restored = ChestHost::load(&mut store, items(), &WorldMeta::default()).unwrap();
+    let restored = ChestHost::load(&mut store, items()).unwrap();
     assert_eq!(restored.containers.disposals, a.containers.disposals);
     for (t, n) in [(60_099, 2), (60_100, 1), (60_200, 0)] {
         let data = restored.query(pos, t).unwrap().data.unwrap();
@@ -113,7 +111,7 @@ fn sink_journal_keeps_the_net_loss_after_expiry_and_refill() {
     use mw_mod_containers::disposal::{Disposal, DisposalSummary};
     use mw_runtime::action::ResKey;
     let mut store = MemoryStore::default();
-    let mut host = ChestHost::load(&mut store, items(), &WorldMeta::default()).unwrap();
+    let mut host = ChestHost::load(&mut store, items()).unwrap();
     let pos = [7, 65, 0];
     let mut d = Disposal::default();
     d.pour(0, ResKey::plain("bucket_water")).unwrap();
@@ -128,7 +126,7 @@ fn sink_journal_keeps_the_net_loss_after_expiry_and_refill() {
         host.commit(ContainersStage::decode(&part.stage).unwrap(), at);
     }
     host.stage_save(&mut store).unwrap();
-    let back = ChestHost::load(&mut store, items(), &WorldMeta::default()).unwrap();
+    let back = ChestHost::load(&mut store, items()).unwrap();
     let bytes = back.query(pos, 65_000).unwrap().data.unwrap();
     let summary = DisposalSummary::decode(&bytes).unwrap();
     assert_eq!(summary.lost, [1000, 0]);

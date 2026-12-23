@@ -46,6 +46,7 @@ pub fn key_short_label(key: Key) -> &'static str {
         Key::ToggleRecipeOverlay => "Ctrl+O",
         Key::LookupBack => "Bksp",
         Key::LookupForward => "Shift+Bksp",
+        Key::ContextMenu => "Menu",
     }
 }
 

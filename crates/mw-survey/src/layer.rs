@@ -1,3 +1,4 @@
+use crate::vein_meta::{merge_vein_meta, VeinMeta};
 use std::collections::BTreeMap;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
@@ -21,6 +22,8 @@ pub struct Reading {
 pub struct Entry {
     pub level: u8,
     pub reading: Option<Reading>,
+    /// 可选矿脉形态与深度切片摘要（`level >= 1` 时保留，兼容旧存档）。
+    pub vein_meta: Option<VeinMeta>,
 }
 
 impl Entry {
@@ -31,12 +34,17 @@ impl Entry {
         Self {
             level: self.level,
             reading: if self.level == 3 { self.reading } else { None },
+            vein_meta: if self.level >= 1 {
+                self.vein_meta.and_then(VeinMeta::normalized)
+            } else {
+                None
+            },
         }
     }
 }
 
-/// 先丢弃低等级项携带的读数，再独立取等级与读数的最大值。
-/// 读数先比较时刻，时刻相同取剩余较少者。
+/// 先丢弃低等级项携带的读数与非法元数据，再独立取等级、读数与矿脉元数据合并值。
+/// 读数先比较时刻，时刻相同取剩余较少者；矿脉元数据满足交换律、结合律与幂等性。
 pub fn merge_entry(a: &Entry, b: &Entry) -> Entry {
     let (a, b) = (a.normalized(), b.normalized());
     let reading = a
@@ -44,9 +52,13 @@ pub fn merge_entry(a: &Entry, b: &Entry) -> Entry {
         .into_iter()
         .chain(b.reading)
         .max_by_key(|r| (r.at_ms, std::cmp::Reverse(r.remaining)));
+    let level = a.level.max(b.level);
     Entry {
-        level: a.level.max(b.level),
+        level,
         reading,
+        vein_meta: (level >= 1)
+            .then(|| merge_vein_meta(a.vein_meta, b.vein_meta))
+            .flatten(),
     }
 }
 
@@ -83,8 +95,36 @@ impl Layer {
             Entry {
                 level: 1,
                 reading: None,
+                vein_meta: None,
             },
         );
+    }
+    /// 写入带可选矿脉元数据与读数的勘测条目（自动规范化与 CRDT 合并）。
+    pub fn record_meta(
+        &mut self,
+        k: SiteKey,
+        level: u8,
+        vein_meta: VeinMeta,
+        reading: Option<Reading>,
+    ) {
+        self.record(
+            k,
+            Entry {
+                level,
+                reading,
+                vein_meta: Some(vein_meta),
+            },
+        );
+    }
+    /// 返回规范化编码后的确定性 FNV-1a 64 位哈希（供单机与服务端同源校验）。
+    pub fn layer_hash(&self) -> u64 {
+        let bytes = self.to_scroll(0);
+        let mut h: u64 = 0xcbf2_9ce4_8422_2325;
+        for b in bytes {
+            h ^= u64::from(b);
+            h = h.wrapping_mul(0x0100_0000_01b3);
+        }
+        h
     }
     pub fn on_mined(&mut self, k: SiteKey, at_ms: u64) {
         if k.kind != SiteKind::Deposit {

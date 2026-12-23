@@ -7,7 +7,7 @@ use crate::authority::service::loader::Loader;
 use crate::authority::wildlife::Wildlife;
 use anyhow::{anyhow, Context, Result};
 use mw_runtime::{ModuleSet, WorldConfig};
-use mw_save::{DirStore, StateStore, WorldMeta};
+use mw_save::{DirStore, StateStore};
 use mw_world::ChunkPos;
 use mw_worldgen::dimension::{DimensionDef, DimensionId};
 use std::collections::{BTreeMap, BTreeSet};
@@ -76,32 +76,14 @@ pub(super) fn attach(
     dir: &Path,
     host: Host<'_>,
 ) -> Result<BTreeMap<DimensionId, DimHandle>> {
-    let Host {
-        positions,
-        regional,
-        ..
-    } = host;
+    let regional = host.regional;
     let mut handles = BTreeMap::new();
     if regional {
         let main = Loader::open(dir.to_path_buf())?;
         st.loaders.insert(DimensionId::main(), Arc::new(main));
     }
     for def in defs.iter().filter(|d| !d.id.is_main()) {
-        let slot = build_slot(st, def, dir, &host)?;
-        let pubs = Arc::clone(&slot.publications);
-        let loader = Arc::new(Loader::open_dim(dir.to_path_buf(), Some(def), regional)?);
-        if let Some(spawn) = def.spawn {
-            st.dim_spawns.insert(def.id.clone(), spawn);
-        }
-        st.parked.insert(def.id.clone(), slot);
-        st.loaders.insert(def.id.clone(), Arc::clone(&loader));
-        if !regional {
-            for &pos in positions {
-                st.in_dim(&def.id, |st| st.ensure_resident(pos))??;
-            }
-        }
-        st.dims.mount(def.id.clone());
-        handles.insert(def.id.clone(), DimHandle { pubs, loader });
+        handles.insert(def.id.clone(), mount(st, def, dir, &host)?);
     }
     if regional {
         // 区域模式的区块按需载入，崩溃或重启后要先把有工厂的区块登记回来。
@@ -116,6 +98,34 @@ pub(super) fn attach(
         st.in_dim(&dim, AuthorityState::resume_ticket_chunks)??;
     }
     Ok(handles)
+}
+
+/// 建好一个维度的实例并挂载，返回服务层要的发布缓存与区块来源。
+pub(super) fn mount(
+    st: &mut AuthorityState,
+    def: &DimensionDef,
+    dir: &Path,
+    host: &Host<'_>,
+) -> Result<DimHandle> {
+    let slot = build_slot(st, def, dir, host)?;
+    let pubs = Arc::clone(&slot.publications);
+    let loader = Arc::new(Loader::open_dim(
+        dir.to_path_buf(),
+        Some(def),
+        host.regional,
+    )?);
+    if let Some(spawn) = def.spawn {
+        st.dim_spawns.insert(def.id.clone(), spawn);
+    }
+    st.parked.insert(def.id.clone(), slot);
+    st.loaders.insert(def.id.clone(), Arc::clone(&loader));
+    if !host.regional {
+        for &pos in host.positions {
+            st.in_dim(&def.id, |st| st.ensure_resident(pos))??;
+        }
+    }
+    st.dims.mount(def.id.clone());
+    Ok(DimHandle { pubs, loader })
 }
 
 fn build_slot(
@@ -177,15 +187,15 @@ fn build_slot(
     let circuit = store.in_dimension(&slug, |s| {
         crate::authority::circuit::CircuitHost::open(s, &st.block_names)
     })?;
-    let decks = store.in_dimension(&slug, |s| crate::authority::decks::Decks::open(s, &reg))?;
+    let decks = store.in_dimension(&slug, |s| {
+        crate::authority::decks::Decks::open_in(s, &reg, def.id.as_str())
+    })?;
     let load_tickets = store.in_dimension(&slug, |s| {
         crate::authority::load_tickets::TicketHost::open(s, def.spawn, host.spawn_load_radius, [])
     })?;
-    // 容器在该维度的命名空间里读写；新维度没有旧版记录，不需要迁移元数据。
+    // 容器在该维度的命名空间里读写。
     let chests = store
-        .in_dimension(&slug, |s| {
-            ChestHost::load(s, Arc::clone(st.chests.items()), &WorldMeta::default())
-        })?
+        .in_dimension(&slug, |s| ChestHost::load(s, Arc::clone(st.chests.items())))?
         .with_sim(st.players.recipes.clone(), world.now_ms());
     // 工厂线在该维度的命名空间里读写，种子与生物同一派生；计划里没有机器包则没有。
     // 没有工厂存档记录且无旧区域文件的空维度延迟开厂，避免空占数十 MiB。
@@ -217,6 +227,17 @@ fn build_slot(
         }
         _ => None,
     };
+    let (mut farm, mut husbandry) = (None, None);
+    if let Some(plan) = &plan {
+        let seed = mw_worldgen::dimension::derive_seed(host.seed, &def.id);
+        let (items, names, now) = (st.chests.items(), &st.block_names, world.now_ms());
+        farm = store.in_dimension(&slug, |s| {
+            crate::authority::farm::FarmServer::open(plan, s, items, names, seed, now)
+        })?;
+        husbandry = store.in_dimension(&slug, |s| {
+            crate::authority::husbandry::HusbandryServer::open(plan, s, items, names, seed, now)
+        })?;
+    }
     let field = st.dimension_gravity(def.id.as_str());
     let accel = mw_physics::GravityField::sample(&field, def.id.as_str(), [0.0; 3], 0).accel;
     let mut slot = DimSlot::new(
@@ -229,6 +250,7 @@ fn build_slot(
         (drop_field, space_drops),
     );
     slot.factory_lazy = factory_lazy;
+    (slot.farm, slot.husbandry) = (farm, husbandry);
     slot.wildlife.set_gravity(accel);
     slot.decks.set_dim_gravity(field);
     slot.space_drops.set_dim_gravity(accel);

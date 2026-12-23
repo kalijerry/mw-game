@@ -15,6 +15,7 @@ use crate::ui_audio::UiSound;
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(super) enum Control {
     Back,
+    ChainCraft,
     ViewMode,
     ReuseHeld,
     Fewer,
@@ -37,6 +38,7 @@ pub(super) fn buttons(size: (f32, f32), back: bool, mode: ViewMode) -> Vec<(Cont
         (Control::Fewer, 24.0, true),
         (Control::ReuseHeld, 108.0, true),
         (Control::ViewMode, 78.0, true),
+        (Control::ChainCraft, 74.0, true),
         (Control::Back, 48.0, back),
     ];
     for (c, w, show) in spec {
@@ -95,9 +97,7 @@ impl FlowView {
             }
             UiEvent::PressMod { mods, .. }
             | UiEvent::KeyMod { mods, .. }
-            | UiEvent::ScrollMod { mods, .. } => {
-                self.shift_held = mods.shift;
-            }
+            | UiEvent::ScrollMod { mods, .. } => self.shift_held = mods.shift,
             _ => {}
         }
         match ev.legacy() {
@@ -109,7 +109,11 @@ impl FlowView {
                 self.sounds.push(UiSound::Back);
                 return true;
             }
+            UiEvent::Key(Key::ChainAutoCraft) => {
+                self.pending_chain = Some(mw_items::craft_plan::ChainModeKind::Once);
+            }
             UiEvent::Key(Key::Backspace) => self.go_back(),
+            UiEvent::Key(k) if self.pad_key(k, inv) => {}
             UiEvent::Move { x, y } => {
                 if let (Some(from), Some(c)) = (self.drag, self.camera.as_mut()) {
                     (c.x, c.y, self.drag) = (c.x + x - from.0, c.y + y - from.1, Some((x, y)));
@@ -247,11 +251,14 @@ impl FlowView {
                 return true;
             }
             Control::Back => self.go_back(),
+            Control::ChainCraft => {
+                use mw_items::craft_plan::ChainModeKind::{MaxExecutable, Once};
+                self.pending_chain = Some(if self.shift_held { MaxExecutable } else { Once });
+            }
             Control::ViewMode => {
-                self.view_mode = if self.view_mode == ViewMode::Tree {
-                    ViewMode::FlatBom
-                } else {
-                    ViewMode::Tree
+                self.view_mode = match self.view_mode {
+                    ViewMode::Tree => ViewMode::FlatBom,
+                    ViewMode::FlatBom => ViewMode::Tree,
                 };
                 self.picker = None;
                 self.sounds.push(UiSound::Tab);

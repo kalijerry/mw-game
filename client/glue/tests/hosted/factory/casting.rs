@@ -146,3 +146,28 @@ fn the_ingot_mold_casts_eight_bronze_ingots() {
     assert!(pour(b, at).unwrap().done());
     until_count(b, "ingot_bronze", 8);
 }
+
+#[test]
+fn a_bed_that_is_broken_and_placed_again_is_flat() {
+    let World {
+        bench: mut b,
+        dir,
+        _tmp,
+    } = world(2026);
+    let at = set_up(&mut b);
+    carve(&mut b, at);
+    b.game.close_casting(at);
+    b.frame(FrameInput::default());
+    b.sync(at).unwrap();
+    b.set(BED, "base:air").unwrap();
+    b.set(BED, "base:casting_bed").unwrap();
+    b.sync(at).unwrap();
+    b.close(&dir).unwrap();
+
+    // 重开后本机什么都不记得，看到的就是服务端那张。
+    let mut b = Stepper::open(&dir, view()).unwrap();
+    let seen = b.net.beds;
+    b.net.query_machine([at.x, at.y, at.z]);
+    b.until("砂床窗口", |b| b.net.beds > seen).unwrap();
+    assert_eq!(b.game.casting_bed(at).cut().count(), 0);
+}

@@ -69,6 +69,7 @@ async fn local_fetch_chunks_shares_scene_without_wire_encoding() {
     let home = tempfile::tempdir().unwrap();
     let dir = home.path().join("save");
     let origin = ChunkPos::new(0, 0, 0);
+    let neighbor = ChunkPos::new(1, 0, 0);
     let mut blocks = Registry::new();
     let stone = blocks.register(BlockDef::solid("base:stone", 1)).unwrap();
     let dirt = blocks.register(BlockDef::solid("base:dirt", 1)).unwrap();
@@ -79,6 +80,7 @@ async fn local_fetch_chunks_shares_scene_without_wire_encoding() {
             floor.set(LocalPos::new(x, 0, z), stone);
         }
     }
+    store.put(neighbor, &floor);
     floor.set(LocalPos::new(2, 1, 2), dirt);
     store.put(origin, &floor);
     store.flush().unwrap();
@@ -86,9 +88,11 @@ async fn local_fetch_chunks_shares_scene_without_wire_encoding() {
 
     let ticket = [41; 32];
     let mut grants = AuthorityGrants::new();
-    grants
-        .grant(hash_ticket(&ticket), PlayerId(1), 1, origin)
-        .unwrap();
+    for pos in [origin, neighbor] {
+        grants
+            .grant(hash_ticket(&ticket), PlayerId(1), 1, pos)
+            .unwrap();
+    }
     let auth = AuthorityService::open(AuthorityConfig::new(dir, grants)).unwrap();
     let pub_ = auth.publication(&ticket, origin).unwrap();
     assert!(
@@ -170,19 +174,37 @@ async fn local_fetch_chunks_shares_scene_without_wire_encoding() {
     }
     assert!(lookups[0] > 0 && lookups[0] == lookups[1], "{lookups:?}");
 
-    // 缺失本机方块时拒绝安装，且报错语义与线格式解码一致。
+    // 本机没有泥土。只取不含泥土的邻块时不必按名称建表。
     let mut missing = Registry::new();
     missing.register(BlockDef::solid("base:stone", 1)).unwrap();
-    let err = client
-        .fetch_chunks(Mode::Auto, &[(origin, None)], &missing)
+    let missing = Counted(missing, Default::default());
+    let neighbor_pub = auth.publication(&ticket, neighbor).unwrap();
+    let shared = client
+        .fetch_chunks(Mode::Auto, &[(neighbor, None)], &missing)
         .await
         .unwrap()
         .pop()
         .unwrap()
-        .unwrap_err();
+        .unwrap();
+    assert_eq!(missing.1.load(Ordering::Relaxed), 0);
+    assert!(std::ptr::eq(
+        shared.1.scene(),
+        Arc::as_ptr(neighbor_pub.scene())
+    ));
+
+    // 同批第一块缺泥土仍按原语义报错，建好对照表后第二块仍能共享。
+    let mut mixed = client
+        .fetch_chunks(Mode::Auto, &[(origin, None), (neighbor, None)], &missing)
+        .await
+        .unwrap()
+        .into_iter();
+    let err = mixed.next().unwrap().unwrap_err();
     assert!(
         err.to_string().contains("base:dirt"),
         "unexpected err: {err}"
     );
+    let (_, next) = mixed.next().unwrap().unwrap();
+    assert!(std::ptr::eq(next.scene(), shared.1.scene()));
+    assert!(!neighbor_pub.is_wire_encoded());
     assert_eq!(BlockId(dirt.0), dirt);
 }

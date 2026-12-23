@@ -59,6 +59,7 @@ pub struct FlowView {
     camera: Option<Camera>,
     pointer: (f32, f32),
     drag: Option<(f32, f32)>,
+    pending_chain: Option<mw_items::craft_plan::ChainModeKind>,
     sounds: Vec<UiSound>,
 }
 
@@ -100,6 +101,7 @@ impl FlowView {
             camera: None,
             pointer: (-1.0, -1.0),
             drag: None,
+            pending_chain: None,
             sounds: Vec::new(),
         })
     }
@@ -138,6 +140,57 @@ impl FlowView {
     /// 取出并清空流程图产生的界面音效事件。
     pub fn take_sounds(&mut self) -> Vec<UiSound> {
         std::mem::take(&mut self.sounds)
+    }
+
+    /// 手柄/键盘无修饰键导航：切换树状/BOM 视图、调整数量、滚动与缩放。
+    pub(super) fn pad_key(&mut self, key: crate::input::Key, inv: &Inventory) -> bool {
+        use crate::input::Key;
+        match key {
+            Key::Tab => {
+                self.view_mode = match self.view_mode {
+                    ViewMode::Tree => ViewMode::FlatBom,
+                    ViewMode::FlatBom => ViewMode::Tree,
+                };
+                self.sounds.push(UiSound::Tab);
+            }
+            Key::BookmarkToggle => {
+                self.reuse_held = !self.reuse_held;
+                self.sounds.push(UiSound::Toggle(self.reuse_held));
+            }
+            Key::PrevPage => {
+                let i = COUNTS.iter().position(|&n| n == self.count).unwrap_or(0);
+                self.count = COUNTS[i.saturating_sub(1)];
+                self.sounds.push(UiSound::Tick);
+            }
+            Key::NextPage => {
+                let i = COUNTS.iter().position(|&n| n == self.count).unwrap_or(0);
+                self.count = COUNTS[(i + 1).min(COUNTS.len() - 1)];
+                self.sounds.push(UiSound::Tick);
+            }
+            Key::Enter if self.view_mode == ViewMode::FlatBom => {
+                let on = self.bom_list.toggle_filter();
+                self.sounds.push(UiSound::Toggle(on));
+            }
+            Key::Up | Key::Down if self.view_mode == ViewMode::FlatBom => {
+                let vp = bom_list::list_viewport(self.size);
+                self.bom_list
+                    .scroll_by(if key == Key::Up { -2 } else { 2 }, vp.h * 4.0, vp.h);
+            }
+            Key::Left | Key::Right | Key::Up | Key::Down => {
+                let mut c = self.scene(inv).camera;
+                let step = 48.0;
+                match key {
+                    Key::Left => c.x += step,
+                    Key::Right => c.x -= step,
+                    Key::Up => c.y += step,
+                    Key::Down => c.y -= step,
+                    _ => {}
+                }
+                self.camera = Some(c);
+            }
+            _ => return false,
+        }
+        true
     }
 
     fn effective_choices(&self) -> HashMap<usize, Option<usize>> {

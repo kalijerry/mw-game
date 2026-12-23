@@ -53,6 +53,7 @@ mw-console-gateway = { path = "../../crates/mw-console-gateway" }
 mw-net = { path = "../net" }
 mw-net-glue = { path = "../glue" }
 mw-player = { path = "../../crates/mw-player" }
+mw-playtest = { path = "../../crates/mw-playtest" }
 mw-stream = { path = "../stream" }
 mw-trials = { path = "../trials", optional = true }
 mw-world = { path = "../../crates/mw-world" }

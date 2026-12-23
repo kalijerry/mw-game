@@ -11,6 +11,7 @@ mod cabinets;
 mod cards;
 mod disks;
 mod external;
+mod fluid_bucket;
 mod fluid_ports;
 mod gear;
 mod keep;
@@ -41,6 +42,7 @@ pub use cards::{
 };
 pub use disks::{disk_stack, stack_disk, RackUse, DISK_ENTRY};
 pub use external::{box_put, box_stock, box_take};
+pub use fluid_bucket::{fluid_bucket_item, EMPTY_BUCKET, FLUID_BUCKETS, FLUID_BUCKET_ML};
 pub use fluid_ports::{Tanked, PORT_FLUID_ML};
 pub use gear::{BagMove, Carried, DraftNames, GearEnv, GearOp};
 pub use keep::MAX_KEEPS;

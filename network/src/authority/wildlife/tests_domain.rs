@@ -202,3 +202,14 @@ fn actors_leaving_loaded_chunks_are_parked_and_woken_again() {
     assert_eq!(host.actors.clock_ms(), before + 50);
     assert!(run_actors(&mut host.actors, ActorOp::Despawn { id: 77 }).is_err());
 }
+
+#[test]
+fn actor_events_are_not_retained_on_the_server() {
+    let mut host = open(&mut MemoryStore::default());
+    spawn(&mut host, 1);
+    for _ in 0..400 {
+        host.tick(50).unwrap();
+    }
+    // 增量只经返回值交给发布流，域里不攒着等人来取。
+    assert_eq!(host.actors.pending_events(), 0);
+}

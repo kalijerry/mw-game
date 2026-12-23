@@ -1,8 +1,8 @@
 //! 光照泛洪的边界取光与队列传播。
 
 use super::{idx, spread, N};
-use crate::coords::{BlockPos, Face, CHUNK_SIZE};
-use crate::world::{BlockAccess, World};
+use crate::coords::{BlockPos, Face, LocalPos, CHUNK_SIZE};
+use crate::world::World;
 use std::collections::VecDeque;
 
 /// 六个方向：(坐标轴, 正向)。轴 1 是竖直，负向是向下。
@@ -63,6 +63,18 @@ pub(super) fn seed_face(
     f: Face,
     queue: &mut VecDeque<usize>,
 ) {
+    // 整个面只读同一邻块。已加载但尚无光照记录时全黑，只有缺失的上邻块给满天光。
+    let neighbor = base.chunk().offset(chunk).neighbor(f);
+    let light = if world.is_loaded(neighbor) {
+        let Some(rows) = world.light_chunk(neighbor) else {
+            return;
+        };
+        Some(rows)
+    } else if sky && f == Face::PosY {
+        None
+    } else {
+        return;
+    };
     let d = f.normal();
     let axis = (0..3).find(|&a| d[a] != 0).expect("面有一个法线轴");
     let layer = if d[axis] > 0 { CHUNK_SIZE - 1 } else { 0 };
@@ -76,18 +88,17 @@ pub(super) fn seed_face(
             if opaque[i] {
                 continue;
             }
-            let p = base.offset([g[0] + d[0], g[1] + d[1], g[2] + d[2]]);
-            let out = if world.is_loaded(p.chunk()) {
-                let l = world.light(p);
+            let out = if let Some(rows) = light {
+                local[axis] = CHUNK_SIZE - 1 - layer;
+                let [x, y, z] = local.map(|v| v as u8);
+                let value = rows[LocalPos::new(x, y, z).index()];
                 if sky {
-                    l.sky
+                    value >> 4
                 } else {
-                    l.block
+                    value & 15
                 }
-            } else if sky && f == Face::PosY {
-                15
             } else {
-                0
+                15
             };
             let level = spread(out, sky, f == Face::PosY, filter[i]);
             if level > lv[i] {
@@ -121,6 +132,9 @@ pub(super) fn flood<const LAZY: bool>(
                 return Some(n);
             }
         }
+        // 过滤只会减光。先看邻格是否已经达到无过滤时的上限。
+        let normal = level - 1;
+        let down = if sky && level == 15 { 15 } else { normal };
         for (axis, positive) in DIRS {
             if (positive && c[axis] == N - 1) || (!positive && c[axis] == 0) {
                 continue;
@@ -130,7 +144,11 @@ pub(super) fn flood<const LAZY: bool>(
             } else {
                 i - STRIDE[axis]
             };
-            let v = spread(level, sky, axis == 1 && !positive, filter[j]);
+            let cap = if axis == 1 && !positive { down } else { normal };
+            if lv[j] >= cap {
+                continue;
+            }
+            let v = cap.saturating_sub(filter[j]);
             if v > lv[j] && !opaque[j] {
                 lv[j] = v;
                 queue.push_back(j);
@@ -158,4 +176,81 @@ pub(super) fn missing_neighbor(c: [usize; 3], ready: &[bool; 27]) -> Option<usiz
         let n = chunk_of(next);
         (!ready[n]).then_some(n)
     })
+}
+
+#[test]
+fn face_seeds_match_individual_world_queries() {
+    use super::N3;
+    use crate::{BlockAccess, Chunk, ChunkPos, CHUNK_VOLUME};
+
+    let base = ChunkPos::new(-5, -2, 3);
+    let chunk = [2, 0, 1];
+    let cp = base.offset(chunk);
+    let [ox, oy, oz] = chunk.map(|c| (c * CHUNK_SIZE) as usize);
+    let opaque: Vec<_> = (0..N3).map(|i| i % 7 == 0).collect();
+    let filter: Vec<_> = (0..N3).map(|i| (i % 5) as u8).collect();
+    for f in Face::ALL {
+        let neighbor = cp.neighbor(f);
+        let check = |world: &World| {
+            for sky in [true, false] {
+                let mut got = vec![0; N3];
+                let mut queue = VecDeque::new();
+                seed_face(
+                    world,
+                    &opaque,
+                    &filter,
+                    &mut got,
+                    sky,
+                    base.origin(),
+                    chunk,
+                    f,
+                    &mut queue,
+                );
+                // 逐格跨面查世界，独立核对相邻面坐标、通道和缺块规则。
+                let mut expected = vec![0; N3];
+                for cell in 0..CHUNK_VOLUME {
+                    let LocalPos { x, y, z } = LocalPos::from_index(cell);
+                    let p = cp
+                        .origin()
+                        .offset([x.into(), y.into(), z.into()])
+                        .neighbor(f);
+                    if p.chunk() != neighbor {
+                        continue;
+                    }
+                    let i = idx(ox + x as usize, oy + y as usize, oz + z as usize);
+                    if opaque[i] {
+                        continue;
+                    }
+                    let out = if world.is_loaded(p.chunk()) {
+                        let l = world.light(p);
+                        if sky {
+                            l.sky
+                        } else {
+                            l.block
+                        }
+                    } else if sky && f == Face::PosY {
+                        15
+                    } else {
+                        0
+                    };
+                    expected[i] = spread(out, sky, f == Face::PosY, filter[i]);
+                }
+                assert!(got == expected, "面 {f:?} 天光 {sky}");
+                assert_eq!(queue.len(), expected.iter().filter(|&&v| v > 0).count());
+            }
+        };
+        let mut world = World::new();
+        world.insert_chunk(cp, Chunk::default());
+        check(&world);
+        world.insert_chunk(neighbor, Chunk::default());
+        check(&world);
+        let cells = std::array::from_fn(|i| {
+            let LocalPos { x, y, z } = LocalPos::from_index(i);
+            let sky = (x + 2 * y + 3 * z) & 15;
+            let block = (5 * x + 3 * y + z) & 15;
+            (sky << 4) | block
+        });
+        world.set_light_chunk(neighbor, Box::new(cells));
+        check(&world);
+    }
 }

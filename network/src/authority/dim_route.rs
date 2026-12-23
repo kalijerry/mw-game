@@ -31,6 +31,8 @@ pub(super) fn tick_extra(st: &mut AuthorityState) -> Result<()> {
                 .and_then(|_| st.step_passengers())
                 .and_then(|_| st.step_circuit())
                 .and_then(|_| st.step_factory())
+                .and_then(|_| st.step_farm())
+                .and_then(|_| st.step_husbandry())
                 .and_then(|_| st.step_hoppers())
                 .and_then(|_| refresh_publications(st).map(|_| ()))
         })??;

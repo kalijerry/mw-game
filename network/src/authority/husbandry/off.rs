@@ -12,6 +12,17 @@ use mw_session::PlayerId;
 pub(in crate::authority) struct HusbandryServer(std::convert::Infallible);
 
 impl HusbandryServer {
+    pub(in crate::authority) fn open(
+        _: &PackPlan,
+        _: &mut dyn StateStore,
+        _: &mw_items::ItemRegistry,
+        _: &[String],
+        _: i64,
+        _: u64,
+    ) -> Result<Option<Self>> {
+        Ok(None)
+    }
+
     pub(in crate::authority) fn save(&self, _: &mut dyn StateStore) -> Result<()> {
         match self.0 {}
     }

@@ -64,6 +64,21 @@ impl Ui {
             place.is_some_and(|p| p.rect.contains(at.0, at.1) || p.mark.contains(at.0, at.1));
         let in_rail = lay.rail.contains(at.0, at.1) || self.rail.is_dragging();
         if !self.dock.focus && !in_rail && !in_dock {
+            if let Some((Key::ChainAutoCraft, mods)) = ev.key_info() {
+                if let Some(idx) = self
+                    .dock
+                    .window
+                    .hovered_card(area, &page, at)
+                    .or_else(|| (page.cards.len() == 1).then_some(0))
+                {
+                    let mode = if mods.ctrl {
+                        mw_items::craft_plan::ChainModeKind::CraftMissing
+                    } else {
+                        mw_items::craft_plan::ChainModeKind::Once
+                    };
+                    return Some(self.trigger_recipe_chain(&page, idx, mode, data, player));
+                }
+            }
             if let Some(actions) = self.window_bookmark_key(area, &page, &hit, ev, data) {
                 return Some(actions);
             }
@@ -220,7 +235,10 @@ impl Ui {
             _ => return None,
         };
         if action == 0 {
-            if let Some((gid, idx)) = self.rail.hovered_entry(lay.rail, &self.bookmarks) {
+            if let Some((gid, idx)) = self
+                .rail
+                .hovered_entry(lay.rail, &self.bookmarks, self.touch)
+            {
                 if let Some(g) = self.bookmarks.group_mut(&gid) {
                     if idx < g.entries.len() {
                         g.entries.remove(idx);
@@ -240,7 +258,10 @@ impl Ui {
             return Some(vec![UiAction::BookmarksChanged]);
         }
         if action == 1 {
-            if let Some(gid) = self.rail.hovered_group_header(lay.rail, &self.bookmarks) {
+            if let Some(gid) = self
+                .rail
+                .hovered_group_header(lay.rail, &self.bookmarks, self.touch)
+            {
                 if self.rail.delete_group(&mut self.bookmarks, &gid) {
                     return Some(vec![UiAction::BookmarksChanged]);
                 }

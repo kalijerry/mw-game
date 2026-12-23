@@ -1,13 +1,11 @@
 //! 宿主持有的容器状态：箱子与遗物箱由服务端独占，写入只经 `run_base` 的暂存差量与提交。
 //!
-//! 存档沿用 `chests` v3 编码（`Containers::encode` / `decode`）；读到 v1、v2 时先迁成 v3
-//! （见 `chests_migrate`），并随下次存档写回，迁移失败同样拒绝开服。域修订另存一个八字节的
+//! 存档沿用 `Containers::encode` / `decode` 的编码，旧版编码不升级，直接拒绝开服。域修订另存一个八字节的
 //! `authority-chests-rev`：它是整个容器域的计数，每次有写入的操作加一，交接日志按它判断
 //! “已含 / 未含”。两个域和玩家分片、世界批次同批提交，所以日志里 `applied_upto` 之后的
 //! 记录一定不在已存的容器里。损坏的域拒绝开服，不当作空处理。
 
 use super::block_table::BlockTable;
-use super::chests_migrate;
 use super::chests_view::ChestSnap;
 use super::handoff_hook::Part;
 use anyhow::{anyhow, bail, Result};
@@ -20,7 +18,7 @@ use mw_mod_containers::{
 use mw_runtime::action::{Domain, Stage};
 use mw_save::paged::PageLedger;
 use mw_save::paged_entries::{read_records, write_records};
-use mw_save::{StateStore, WorldMeta};
+use mw_save::StateStore;
 use mw_world::BlockId;
 use std::sync::Arc;
 
@@ -36,8 +34,6 @@ pub(super) struct ChestHost {
     rev: u64,
     /// 已落盘的修订，与当前不同即为脏。
     saved: u64,
-    /// 域是从旧版编码迁来的：内容未变也要在下次存档写成 v3。
-    migrated: bool,
     /// 熔炉的补算状态：配方、各炉已算到的游戏时间、是否有未落盘的补算结果。
     pub(super) sim: super::chests_furnace::FurnaceSim,
     /// 箱子域的页账本。
@@ -52,31 +48,17 @@ impl ChestHost {
             containers: Containers::new(items),
             rev: 0,
             saved: 0,
-            migrated: false,
             sim: Default::default(),
             pages: Default::default(),
         }
     }
 
-    /// 读存档域。没有该域则为空；v1、v2 先迁成 v3，随下次存档写回；
-    /// 域存在但无法迁移或解码一律报错，拒绝开服。`meta` 是存盘原样的世界元数据。
-    pub(super) fn load(
-        store: &mut dyn StateStore,
-        items: Arc<ItemRegistry>,
-        meta: &WorldMeta,
-    ) -> Result<Self> {
-        let mut migrated = false;
+    /// 读存档域。没有该域则为空；域存在但无法解码一律报错，拒绝开服。
+    pub(super) fn load(store: &mut dyn StateStore, items: Arc<ItemRegistry>) -> Result<Self> {
         let mut pages = PageLedger::default();
         let containers = match read_records(store, CHESTS_STATE, &mut pages)? {
-            Some(mut bytes) => {
-                if chests_migrate::is_legacy(&bytes) {
-                    bytes = chests_migrate::to_v3(&bytes, meta, &items)
-                        .map_err(|e| anyhow!("{CHESTS_STATE} 旧版存档无法迁移：{e}"))?;
-                    migrated = true;
-                }
-                Containers::decode(&bytes, items)
-                    .map_err(|e| anyhow!("{CHESTS_STATE} 存档域损坏：{e}"))?
-            }
+            Some(bytes) => Containers::decode(&bytes, items)
+                .map_err(|e| anyhow!("{CHESTS_STATE} 存档域损坏：{e}"))?,
             None => Containers::new(items),
         };
         let mut containers = containers;
@@ -107,7 +89,6 @@ impl ChestHost {
             containers,
             rev,
             saved: rev,
-            migrated,
             sim: Default::default(),
             pages,
         })
@@ -116,7 +97,7 @@ impl ChestHost {
     /// 没有待写回的内容（测试用）。
     #[cfg(test)]
     pub(super) fn clone_clean(&self) -> bool {
-        self.rev == self.saved && !self.migrated && !self.sim.dirty
+        self.rev == self.saved && !self.sim.dirty
     }
 
     /// 本宿主的物品表。
@@ -230,7 +211,7 @@ impl ChestHost {
 
     /// 在世界批次内预写。没有改动不写；返回要在批次成功后登记的修订。
     pub(super) fn stage_save(&mut self, store: &mut dyn StateStore) -> Result<Option<u64>> {
-        if self.rev == self.saved && !self.migrated && !self.sim.dirty {
+        if self.rev == self.saved && !self.sim.dirty {
             return Ok(None);
         }
         let Ok(chests) = self.containers.encode_records() else {
@@ -269,7 +250,6 @@ impl ChestHost {
     /// 批次成功后登记已存修订。
     pub(super) fn mark_saved(&mut self, rev: u64) {
         self.saved = rev;
-        self.migrated = false;
     }
 
     /// 那一批没能提交：下次要写出。

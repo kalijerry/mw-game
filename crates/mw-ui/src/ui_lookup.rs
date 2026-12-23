@@ -26,11 +26,35 @@ impl Ui {
         }
         if let Some(flow) = self.flow.as_mut() {
             let close = flow.event(&crate::ui_dock::flow_event(ev), &player.inv);
+            let chain_req = flow.take_chain_request();
             self.sounds.extend(flow.take_sounds());
             if close {
                 self.flow = None;
             }
+            if let Some((key, count, mode, reuse_held)) = chain_req {
+                return self.trigger_flow_chain(&key, count, mode, reuse_held, data, player);
+            }
             return vec![];
+        }
+        if let Some(mut dlg) = self.rail.preset.take() {
+            let scoped = self.scope.cached_recipes(data.recipes, &self.dock.cache);
+            let sd = Data {
+                items: data.items,
+                recipes: &scoped,
+            };
+            let out = dlg.event(self.size, self.touch, ev, &sd, &mut self.bookmarks);
+            self.sounds.extend(dlg.take_sounds());
+            if let Some(gid) = out.imported_group_id {
+                self.rail.active_group = Some(gid);
+            }
+            if !out.close {
+                self.rail.preset = Some(dlg);
+            }
+            let mut actions = out.actions;
+            if out.changed {
+                actions.push(UiAction::BookmarksChanged);
+            }
+            return actions;
         }
         if let Some(actions) = self.handle_overlay_toggle(ev) {
             self.drain_dock_sounds(&actions);
@@ -54,16 +78,34 @@ impl Ui {
             self.drain_dock_sounds(&actions);
             return actions;
         }
-        let rail_out = self.rail.event(lay.rail, ev, &mut self.bookmarks);
+        if let Some(actions) = self.handle_dock_drawer_toggle(lay, ev) {
+            self.drain_dock_sounds(&actions);
+            return actions;
+        }
+        if let Some(actions) =
+            self.handle_three_col_pad(lay, place, ev, &scoped_data, player, machine.as_deref())
+        {
+            self.drain_dock_sounds(&actions);
+            return actions;
+        }
+        let was_rail_drawer = self.rail.drawer_open();
+        let rail_out = self
+            .rail
+            .event(lay.rail, ev, &mut self.bookmarks, self.touch);
+        if !was_rail_drawer && self.rail.drawer_open() {
+            self.dock.set_drawer_open(false);
+        }
         if rail_out.consumed {
             if let Some(lookup) = rail_out.lookup {
                 self.apply_rail_lookup(lookup, &scoped_data, &player.inv);
             }
-            let actions = if rail_out.changed {
-                vec![UiAction::BookmarksChanged]
-            } else {
-                vec![]
-            };
+            let mut actions = rail_out.actions;
+            if let Some(trigger) = rail_out.chain_craft {
+                actions.extend(self.trigger_rail_chain(trigger, &scoped_data, player));
+            }
+            if rail_out.changed {
+                actions.push(UiAction::BookmarksChanged);
+            }
             self.drain_dock_sounds(&actions);
             return actions;
         }
@@ -113,16 +155,16 @@ impl Ui {
                 return actions;
             }
         }
-        let ev = match *ev {
+        let ev = match ev {
             UiEvent::Move { .. } if open => UiEvent::Move {
                 x: -1000.0,
                 y: -1000.0,
             },
             UiEvent::Move { x, y } => UiEvent::Move {
                 x: x - lay.center_shift,
-                y,
+                y: *y,
             },
-            other => other,
+            other => other.clone(),
         };
         self.screen_event(&ev, data, player, machine)
     }
@@ -166,8 +208,15 @@ impl Ui {
             self.dock
                 .draw(place, view, marks, &self.bookmarks.search_history, out);
         }
-        self.rail
-            .draw(lay.rail, &self.bookmarks, &data, &player.inv, out);
+        self.rail.draw(
+            lay.rail,
+            &self.bookmarks,
+            &data,
+            &player.inv,
+            self.touch,
+            out,
+        );
+        let tier_now = crate::bookmark_rail::craft_btn::screen_tier(&self.screen);
         if let Some(page) = &page {
             let tier = page
                 .categories
@@ -185,11 +234,15 @@ impl Ui {
                 self.dock.window.can_go_forward(),
                 self.dock.pointer,
             );
-            self.dock.window.draw_tip(
-                data.items,
+            crate::bookmark_rail::craft_tip::draw_recipe_window_tip(
+                &self.dock.window,
                 lay.recipe_area,
                 page,
                 &fill,
+                &self.bookmarks,
+                &data,
+                player,
+                tier_now,
                 self.dock.pointer,
                 self.size,
                 out,
@@ -199,8 +252,10 @@ impl Ui {
             lay.rail,
             &self.bookmarks,
             &data,
-            &player.inv,
+            player,
+            tier_now,
             self.size,
+            self.touch,
             out,
         );
         if let Some(place) = place {
@@ -213,5 +268,6 @@ impl Ui {
                 out,
             );
         }
+        self.draw_pad_atlas_overlay(lay, place, &data, player, out);
     }
 }

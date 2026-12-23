@@ -212,7 +212,9 @@ impl ApplicationHandler for App {
                     if play.perf {
                         self.start(events, play.into_shell(), Launch::Perf);
                     } else {
-                        self.show_title(events, play.into_shell());
+                        // 整个旧世界在这里释放。
+                        let shell = crate::probe::timed("leave.drop", || play.into_shell());
+                        self.show_title(events, shell);
                     }
                 }
                 Ok(()) => self.scene = Some(Scene::Play(play)),

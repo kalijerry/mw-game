@@ -15,6 +15,7 @@ use std::sync::{Arc, RwLock};
 /// 普通世界真实地形与流体碰撞场快照（由模拟线程在地形变动时同步）。
 struct GridState {
     rev: u64,
+    terrain_cursor: Option<u64>,
     chunks: BTreeMap<ChunkPos, Chunk>,
     table: Option<Arc<BlockTable>>,
     solid_names: Vec<String>,
@@ -29,6 +30,7 @@ impl Default for ServerDropField {
     fn default() -> Self {
         Self(Arc::new(RwLock::new(GridState {
             rev: u64::MAX,
+            terrain_cursor: None,
             chunks: BTreeMap::new(),
             table: None,
             solid_names: Vec::new(),
@@ -42,6 +44,7 @@ impl ServerDropField {
     pub(super) fn with_table(table: Arc<BlockTable>) -> Self {
         Self(Arc::new(RwLock::new(GridState {
             rev: u64::MAX,
+            terrain_cursor: None,
             chunks: BTreeMap::new(),
             table: Some(table),
             solid_names: Vec::new(),
@@ -78,7 +81,8 @@ impl ServerDropField {
             if g.rev == rev && g.chunks.len() == snap.chunks.len() {
                 return;
             }
-            g.chunks.clone_from(&snap.chunks);
+            let g = &mut *g;
+            snap.sync_chunks(&mut g.terrain_cursor, &mut g.chunks);
             g.rev = rev;
         }
     }

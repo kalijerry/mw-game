@@ -8,9 +8,11 @@ use std::collections::{BTreeMap, BTreeSet};
 
 pub const DOMAIN: &str = "survey";
 const VERSION: u8 = 1;
+const SCROLL_VERSION_META: u8 = 2;
 const FLAG_LAYER: u8 = 1;
 const FLAG_LEGACY_BOOK: u8 = 2;
 const FLAG_SEEN: u8 = 4;
+const FLAG_VEIN_META: u8 = 8;
 
 fn write_pos(w: &mut Writer, pos: [i64; 3]) {
     for v in pos {
@@ -44,11 +46,16 @@ impl Persist for SurveySave {
         w.u8(VERSION).u32(players.len() as u32);
         for &id in players {
             let (layer, seen) = (self.layers.get(&id), self.seen.get(&id));
+            let has_meta = layer.is_some_and(Layer::has_vein_meta);
             let flags = (if layer.is_some() { FLAG_LAYER } else { 0 })
-                | (if seen.is_some() { FLAG_SEEN } else { 0 });
+                | (if seen.is_some() { FLAG_SEEN } else { 0 })
+                | (if has_meta { FLAG_VEIN_META } else { 0 });
             w.u64(id).u8(flags);
             if let Some(layer) = layer {
                 layer.write_to(&mut w);
+                if has_meta {
+                    layer.write_meta_to(&mut w);
+                }
             }
             if let Some(seen) = seen {
                 w.u32(seen.len() as u32);
@@ -74,11 +81,18 @@ impl Persist for SurveySave {
             if flags & FLAG_LEGACY_BOOK != 0 {
                 return Err("勘探域不包含个人路标，请由地图维护".into());
             }
-            if flags == 0 || (flags & !(FLAG_LAYER | FLAG_SEEN)) != 0 {
+            if flags == 0 || (flags & !(FLAG_LAYER | FLAG_SEEN | FLAG_VEIN_META)) != 0 {
                 return Err("玩家勘测数据标志无效".into());
             }
+            if flags & FLAG_VEIN_META != 0 && flags & FLAG_LAYER == 0 {
+                return Err("矿脉元数据缺少勘测层".into());
+            }
             if flags & FLAG_LAYER != 0 {
-                loaded.layers.insert(id, Layer::read_from(&mut r)?);
+                let mut layer = Layer::read_from(&mut r)?;
+                if flags & FLAG_VEIN_META != 0 {
+                    layer.read_meta_from(&mut r)?;
+                }
+                loaded.layers.insert(id, layer);
             }
             if flags & FLAG_SEEN != 0 {
                 let mut seen = Seen::default();

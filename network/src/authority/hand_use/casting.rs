@@ -18,6 +18,7 @@ use mw_sandbox::campfire::is_campfire;
 use mw_sandbox::casting_bed::CASTING_BED;
 use mw_save::StateStore;
 use mw_session::{Digest, OpId, PlayerId};
+use mw_world::{BlockPos, ChunkPos};
 use std::collections::BTreeMap;
 
 /// 意图的目标系统名。
@@ -115,6 +116,22 @@ pub(in crate::authority) fn redo(
 fn name_at(st: &AuthorityState, at: [Coord; 3]) -> Option<&str> {
     let id = block_at(terrain(st).ok()?, at)?;
     st.block_names.get(id.0 as usize).map(String::as_str)
+}
+
+/// `chunk` 里的地形改过了：那里已经不是砂床的位置，挖的槽跟着没了。
+/// 日志重做走同一条地形写入路径，所以这一步不单独记日志。
+pub(in crate::authority) fn forget_broken(st: &mut AuthorityState, chunk: ChunkPos) {
+    let Some(beds) = st.casting.dims.get(st.cur_dim.as_str()) else {
+        return;
+    };
+    let gone: Vec<_> = beds
+        .positions()
+        .filter(|&[x, y, z]| BlockPos::new(x, y, z).chunk() == chunk)
+        .filter(|&at| name_at(st, at).is_some_and(|name| name != CASTING_BED))
+        .collect();
+    if let Some(beds) = st.casting.dims.get_mut(st.cur_dim.as_str()) {
+        gone.into_iter().for_each(|at| beds.remove(at));
+    }
 }
 
 /// 当前维度 `pos` 处砂床的窗口字节；那里不是砂床返回 `None`。

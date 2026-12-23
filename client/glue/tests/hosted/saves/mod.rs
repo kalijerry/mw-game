@@ -1,9 +1,14 @@
 //! 存档和背包。加用例只改这个目录。
 mod autosave_failure;
 mod beds;
+mod break_before_save;
 mod broken_saves;
 mod chest_sync;
 mod chests;
+mod dim_unvisited;
+mod expedition;
+mod farm_sweeping;
+mod flight_falls;
 mod forceload;
 mod hopper_placed;
 mod hunger;
@@ -12,6 +17,7 @@ mod loose_sand;
 mod new_world_dir;
 mod reopen;
 mod reopen_drops;
+mod saved_drops;
 mod swapped_containers;
 mod vitals;
 mod world_edge;

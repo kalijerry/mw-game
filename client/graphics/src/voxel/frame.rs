@@ -139,24 +139,23 @@ impl VoxelRenderer {
         let change = self
             .selection
             .update(&self.chunks, view.steady, eye, &mut lap);
-        let (opaque, translucent) = (&self.selection.opaque, &self.selection.translucent);
         if let Some(args) = self.indirect.as_mut().filter(|_| change == Change::Rebuilt) {
+            let s = &self.selection;
             args.opaque
-                .write_bytes(device, queue, bytemuck::cast_slice(&opaque.cmds));
+                .write_bytes(device, queue, bytemuck::cast_slice(&s.opaque.cmds));
             args.translucent
-                .write_bytes(device, queue, bytemuck::cast_slice(&translucent.cmds));
+                .write_bytes(device, queue, bytemuck::cast_slice(&s.translucent.cmds));
         }
-        self.spaces
-            .prepare(device, queue, &self.origin_layout, view.steady, eye);
+        self.prepare_spaces(device, queue, view.steady, eye);
         lap(3);
         self.prepare_times = times;
         let [moving, moving_calls] = self.spaces.counts();
         let seen = self.selection.len() + moving;
         let mdi = self.indirect.is_some();
-        let draw_calls = opaque.draw_calls(mdi)
+        let draw_calls = self.selection.opaque.draw_calls(mdi)
             + usize::from(self.dynamic.has_draw())
             + self.parts.draws()
-            + translucent.draw_calls(mdi)
+            + self.selection.translucent.draw_calls(mdi)
             + moving_calls;
         let (pages, vertices) = self.arena_stats();
         self.last_stats = VoxelStats::from_counts(seen, seen, draw_calls, pages, vertices)
@@ -267,7 +266,7 @@ impl VoxelRenderer {
             t.mark_pass(pass, "sky");
             t.open(pass);
         }
-        self.draw_crack(pass);
+        self.draw_surface_overlays(pass);
         self.bind(pass, &self.active().translucent);
         batch::record_plan(
             pass,

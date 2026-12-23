@@ -126,6 +126,52 @@ impl Stage {
         })
     }
 
+    /// 打开 `dir` 里的存档。停住的服务端开的是副本，原存档不动。
+    pub(super) fn open_saved(
+        models: &Models,
+        dir: &Path,
+        view: StreamConfig,
+        live: bool,
+    ) -> Result<Self, String> {
+        Ok(if live {
+            Self::Local(Box::new(VoxelGame::open_with(
+                models,
+                Some(dir.to_path_buf()),
+                1,
+                view,
+            )?))
+        } else {
+            Self::Hosted(Box::new(ToolWorld::open_copy(models, dir, view)?))
+        })
+    }
+
+    /// 飞到镜头眼睛在 `eye` 的地方，区块以那里为中心收。
+    pub(super) fn hover(&mut self, eye: Vec3) -> Result<(), String> {
+        if let Self::Hosted(w) = self {
+            // 和旧单机一样，脚放在机位点上；镜头另按机位算。
+            w.command("/gamemode creative")?;
+            w.travel(eye)?;
+            let player = w.game.player_mut();
+            player.body.can_fly = true;
+            player.body.flying = true;
+            player.teleport(eye);
+            return Ok(());
+        }
+        let game = self.game();
+        game.allow_flight(true);
+        game.set_flying(true);
+        game.teleport(eye);
+        Ok(())
+    }
+
+    /// 已经到手的区块个数；旧单机不靠网络，总是 0。
+    pub(super) fn arrived(&mut self) -> usize {
+        match self {
+            Self::Hosted(w) => w.game.loaded_chunks().len(),
+            Self::Local(_) => 0,
+        }
+    }
+
     pub(super) fn game(&mut self) -> &mut VoxelGame {
         match self {
             Self::Hosted(w) => &mut w.game,
@@ -133,7 +179,7 @@ impl Stage {
         }
     }
 
-    fn frame(&mut self, dt: f32) -> FrameOutput {
+    pub(super) fn frame(&mut self, dt: f32) -> FrameOutput {
         let input = FrameInput::default();
         match self {
             Self::Hosted(w) => w.frame(&input, dt),
@@ -156,14 +202,21 @@ impl Stage {
     }
 
     /// 拨时刻和天气。远端画面不能自己改，要服务端下发。
-    fn sky(&mut self, hours: f32, weather: &str) -> Result<(), String> {
+    pub(super) fn sky(&mut self, hours: f32, weather: &str) -> Result<(), String> {
         match self {
             Self::Local(g) => {
                 g.set_time_hours(hours);
                 g.set_weather(weather).map(drop)
             }
             Self::Hosted(w) => {
-                w.command(&format!("/time set {}", hours.rem_euclid(24.)))?;
+                let hours = hours.rem_euclid(24.);
+                w.command(&format!("/time set {hours}"))?;
+                // 和天气一样，时刻随通知到画面这边。
+                w.wait("time", |w| {
+                    let view = w.game.environment_view();
+                    let now = view.phase_ms as f64 / view.day_length_ms as f64 * 24.;
+                    (now - f64::from(hours)).abs() < 0.05
+                })?;
                 w.command(&format!("/weather {weather}"))?;
                 // 天气随服务端的通知到画面这边，回执不代表已经到了。
                 let id = format!("base:{weather}");

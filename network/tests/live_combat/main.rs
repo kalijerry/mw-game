@@ -3,6 +3,7 @@
 #![cfg(feature = "combat")]
 
 mod death;
+mod elite;
 mod hound;
 mod hurt;
 mod items;

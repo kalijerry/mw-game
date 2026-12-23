@@ -23,9 +23,12 @@ fn smelting_line_machines_share_one_recipe_list_per_station() {
     let c = Content::load_shell(&items, &recipes, &full).unwrap();
     let id = |n: &str| full.lookup(&format!("base:{n}")).unwrap();
     let key = |item: u32| items.get(mw_items::ItemId(item)).key.clone();
-    // 每个工位的配方条数由 ore_recipes 的表独立数出：洗选 2、分离 1、熔炼 2；二、三档熔炉另有炉渣出铅锭、钨矿出钨锭各 1 条；分离另有炉渣提铬、铅锭脱银、铅锭分银矿石块各 1 条。
+    // 每个工位的配方条数由 ore_recipes 与 ore_grade_recipes 独立数出：
+    // 洗选 = 铁/铜粉 2 + 铁/铜矿块 2 + 锡/锌/铅/银/铬/铀 6 = 10；
+    // 分离 = 铁尾砂/铬/银/银矿块 4 + 铜/锡/锌/铅/银/铬/铀尾砂 7 = 11；
+    // 熔炼 = 铁/铜/铅/钨 4 + 锡/锌/铅/银/铬/铀精粉 6 = 10。
     for (blocks, want) in [
-        (vec!["washer_t1", "washer_t2", "washer_t3", "washer_t4"], 2),
+        (vec!["washer_t1", "washer_t2", "washer_t3", "washer_t4"], 10),
         (
             vec![
                 "separator_t3",
@@ -33,9 +36,9 @@ fn smelting_line_machines_share_one_recipe_list_per_station() {
                 "separator_t5",
                 "separator_t6",
             ],
-            4,
+            11,
         ),
-        (vec!["furnace_t2", "furnace_t3"], 4),
+        (vec!["furnace_t2", "furnace_t3"], 10),
     ] {
         for b in blocks {
             assert_eq!(c.recipes_for(id(b)).len(), want, "{b}");
@@ -78,6 +81,52 @@ fn smelting_line_machines_share_one_recipe_list_per_station() {
         ("tailings".to_owned(), 4, 1)
     );
     assert_eq!(sep.modes[0].power, 200 * 1000 / 5000);
+    // 九种核心金属配方图真实连通、非自环、无死端：
+    // 铁/铜/锡/锌/铅/银/铬/铀均须满足 mined -> powder 且 powder -> 下游锭；
+    // 铝土矿严格直供 T4 铝厂房 alum_digester_t4（不经 furnace_t2 捷径）。
+    for p in mw_content::shard_items::CORE_METAL_PATHS {
+        let mined_id = items.id(p.mined_item).unwrap();
+        if let Some(powder) = p.powder_item {
+            let powder_id = items.id(powder).unwrap();
+            let wash_ok = recipes
+                .uses(mined_id)
+                .iter()
+                .any(|r| r.output.item == powder_id && r.output.item != mined_id);
+            assert!(
+                wash_ok,
+                "{} 缺少 {} -> {powder} 洗选衔接",
+                p.metal, p.mined_item
+            );
+            let target_ingot = match p.metal {
+                "iron" => "iron_ingot",
+                "copper" => "copper_ingot",
+                _ => p.terminal,
+            };
+            let target_id = items.id(target_ingot).unwrap();
+            let smelt_ok = recipes
+                .uses(powder_id)
+                .iter()
+                .any(|r| r.output.item == target_id && r.output.item != powder_id);
+            assert!(
+                smelt_ok,
+                "{} 精粉 {powder} 缺少至 {target_ingot} 的消费配方",
+                p.metal
+            );
+            if let Some(tail) = p.tailings_item {
+                let tail_id = items.id(tail).unwrap();
+                let sep_ok = recipes
+                    .uses(tail_id)
+                    .iter()
+                    .any(|r| r.output.item == powder_id && r.output.item != tail_id);
+                assert!(sep_ok, "{} 尾砂 {tail} 缺少至 {powder} 的分离配方", p.metal);
+            }
+        } else {
+            assert_eq!(
+                (p.metal, p.mined_item, p.terminal),
+                ("bauxite", "ore_bauxite", "alum_digester_t4")
+            );
+        }
+    }
 }
 
 #[test]

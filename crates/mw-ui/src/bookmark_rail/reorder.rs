@@ -35,6 +35,7 @@ impl BookmarkRail {
         &self,
         mode: RailMode,
         store: &BookmarkStore,
+        touch: bool,
     ) -> Option<RailLayout> {
         let body = mode.panel_rect()?;
         let is_drawer = matches!(mode, RailMode::Drawer { .. });
@@ -44,6 +45,7 @@ impl BookmarkRail {
             self.scroll,
             self.undo.is_some(),
             is_drawer,
+            touch,
         ))
     }
 
@@ -51,8 +53,9 @@ impl BookmarkRail {
         &self,
         mode: RailMode,
         store: &BookmarkStore,
+        touch: bool,
     ) -> Option<(String, usize)> {
-        let lay = self.current_layout(mode, store)?;
+        let lay = self.current_layout(mode, store, touch)?;
         match layout::hit_test(&lay, self.pointer) {
             Some(
                 RailHit::EntryRow(g, i)
@@ -68,12 +71,17 @@ impl BookmarkRail {
         &self,
         mode: RailMode,
         store: &BookmarkStore,
+        touch: bool,
     ) -> Option<String> {
-        let lay = self.current_layout(mode, store)?;
+        let lay = self.current_layout(mode, store, touch)?;
         match layout::hit_test(&lay, self.pointer) {
             Some(
                 RailHit::GroupToggle(g)
+                | RailHit::GroupStrip(g)
+                | RailHit::GroupChainCraft(g)
+                | RailHit::GroupPinHud(g)
                 | RailHit::GroupMode(g)
+                | RailHit::GroupExport(g)
                 | RailHit::GroupDec(g)
                 | RailHit::GroupCount(g)
                 | RailHit::GroupInc(g)
@@ -88,6 +96,7 @@ impl BookmarkRail {
         mode: RailMode,
         store: &mut BookmarkStore,
         drag: DragState,
+        touch: bool,
     ) -> RailOutcome {
         let mut out = RailOutcome {
             consumed: true,
@@ -103,7 +112,7 @@ impl BookmarkRail {
             }
             return out;
         }
-        let Some(lay) = self.current_layout(mode, store) else {
+        let Some(lay) = self.current_layout(mode, store, touch) else {
             return out;
         };
         let target = match layout::hit_test(&lay, self.pointer) {
@@ -115,7 +124,11 @@ impl BookmarkRail {
             ) => Some((g, i)),
             Some(
                 RailHit::GroupToggle(g)
+                | RailHit::GroupStrip(g)
+                | RailHit::GroupChainCraft(g)
+                | RailHit::GroupPinHud(g)
                 | RailHit::GroupMode(g)
+                | RailHit::GroupExport(g)
                 | RailHit::GroupDec(g)
                 | RailHit::GroupCount(g)
                 | RailHit::GroupInc(g)
@@ -147,9 +160,10 @@ impl BookmarkRail {
         mode: RailMode,
         store: &mut BookmarkStore,
         delta: i32,
+        touch: bool,
     ) -> Option<RailOutcome> {
         let (gid, idx) = self
-            .hovered_entry(mode, store)
+            .hovered_entry(mode, store, touch)
             .or_else(|| self.selected.clone())?;
         let gi = store.groups.iter().position(|g| g.id == gid)?;
         let len = store.groups[gi].entries.len();

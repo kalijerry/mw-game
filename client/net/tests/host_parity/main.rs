@@ -5,6 +5,8 @@
 mod factory_scripts;
 mod far;
 mod faraway;
+mod life_scripts;
+mod life_side;
 mod observe;
 mod scripts;
 mod side;
@@ -105,3 +107,18 @@ world_parity!(
 fn a_hand_cranked_pipe_line_moves_items() {
     same(factory_scripts::a_hand_cranked_pipe_line_moves_items);
 }
+
+macro_rules! life_parity {
+    ($($name:ident),* $(,)?) => {$(
+        #[test]
+        fn $name() {
+            same(life_scripts::$name);
+        }
+    )*};
+}
+
+life_parity!(
+    dying_drops_the_bag_and_respawns_at_spawn,
+    a_bed_binds_the_respawn_point,
+    going_to_the_far_field_and_back,
+);

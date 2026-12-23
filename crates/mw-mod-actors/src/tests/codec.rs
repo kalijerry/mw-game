@@ -131,3 +131,28 @@ fn stage_codec_roundtrip_and_rejects_garbage() {
 fn manifest_is_consistent() {
     assert_eq!(MANIFEST.domains, &[ACTORS_ID]);
 }
+
+#[test]
+fn a_saved_name_table_in_another_order_keeps_kinds_and_specs() {
+    // 存档的名称表前面多一项：记录里的槽位 1 指的是 base:cow，而本次登记里它排第 0。
+    let mut names = 1u32.to_le_bytes().to_vec();
+    names.extend_from_slice(&2u32.to_le_bytes());
+    for n in ["base:aardvark", "base:cow"] {
+        names.extend_from_slice(&(n.len() as u32).to_le_bytes());
+        names.extend_from_slice(n.as_bytes());
+    }
+    let mut s = decode_group(&state(), |d| match d {
+        ACTORS_DOMAIN => Some(expected_actors()),
+        ACTOR_NAMES_DOMAIN => Some(names.clone()),
+        _ => None,
+    })
+    .unwrap();
+    let old = *s.book.get(0).unwrap();
+    assert_eq!(s.names.name(old.kind), Some("base:cow"));
+    assert_eq!(old.pose.pos_mm, [1000, 2000, 3000]);
+    // 之后新生成的个体按名称取规格。
+    spawn(&mut s, "base:moth", [0; 3]);
+    let moth = *s.book.get(1).unwrap();
+    assert_eq!(s.names.name(moth.kind), Some("base:moth"));
+    assert_eq!(moth.residency, Residency::Ephemeral);
+}

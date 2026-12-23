@@ -145,3 +145,21 @@ def shell_blocks():
     out.update(expedition_blocks())  # consoles, street lamps and the sluice of the fixed expedition map
     out.update(rack_blocks())
     return out
+
+
+def mining_device_blocks():
+    """S08 mining rig, remote extractor and orbital lift block looks (reusing tech_hull_* tiles)."""
+    def unit(top, face):
+        return {"model": "faces", "faces": {"down": top, "front": face, "side": face, "up": top}}
+
+    return {
+        "extractor_casing_t6": {"model": "faces", "faces": {"all": "tech_hull_shell_glow_t6"}},
+        "extractor_casing_t7": {"model": "faces", "faces": {"all": "tech_hull_shell_glow_t7"}},
+        "extractor_controller": unit("tech_hull_top_t6", "tech_hull_control_beam_crystal_t6"),
+        "lift_collector": unit("tech_hull_top_t7", "tech_hull_control_crane_glow_t7"),
+        "lift_core": unit("tech_hull_top_t7", "tech_hull_control_orbit_glow_t7"),
+        "rig_controller": unit("tech_hull_top_t2", "tech_hull_control_lines_glow_t2"),
+        "rig_t2": unit("tech_hull_top_t2", "tech_hull_control_ore_amber_t2"),
+        "rig_t4": unit("tech_hull_top_t4", "tech_hull_control_ore_copper_t4"),
+        "rig_t6": unit("tech_hull_top_t6", "tech_hull_control_ore_copper_t6"),
+    }

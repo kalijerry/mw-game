@@ -33,7 +33,7 @@ pub(super) fn forward(session: &NetSession, vui: &mut VoxelUi, inv: &mut RemoteI
     // 直接存光标上那堆的命令除外。
     if ops.iter().any(|(_, op)| match op {
         VaultOp::Put { slot, .. } => *slot != VAULT_CURSOR,
-        VaultOp::Gear(_) => true,
+        VaultOp::TakeFluid { .. } | VaultOp::Gear(_) => true,
         _ => false,
     }) {
         if let Some(key) = session.send(SessionCmd::GridClear) {
@@ -111,6 +111,16 @@ impl Wire<'_> {
             let notice = self.game.signal_port_notice(item, *target, *level);
             self.notices.push(notice);
             return;
+        }
+        if let Some(RemotePage::Drive(bays)) = view.as_ref().and_then(|v| v.page.as_ref()) {
+            if let Some(slot) = self.vui.take_disk_insert(pos) {
+                let (bay, notice) = self.game.online_disk_bay(bays);
+                if let Some(bay) = bay {
+                    self.vui.push_disk_insert(pos, slot, bay);
+                }
+                self.notices.push(notice);
+                return;
+            }
         }
         let open = self.inv.vault.awaiting == Some(pos);
         if open {

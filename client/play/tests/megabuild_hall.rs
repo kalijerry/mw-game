@@ -1,76 +1,92 @@
 //! 连厂房一起搭：在天然地面上搭汽机厂房，地下室挖出来，设备成形，已有的东西不动。
+//! 不开世界：用服务端派工时的同一份结构查询与搭建清单。
 
 #![cfg(feature = "factory")]
 
-use mw_play::{default_items, megabuild::MegaNotice, VoxelGame};
-use mw_player::FrameInput;
-use mw_stream::StreamConfig;
-use mw_world::{BlockPos, BlockRegistry, Coord, AIR};
+mod factory_bare;
 
-fn settle(g: &mut VoxelGame, frames: u32) {
-    for _ in 0..frames {
-        g.frame(&FrameInput::default(), 0.016);
-        std::thread::sleep(std::time::Duration::from_millis(2));
+use factory_bare::Site;
+use mw_construct::BuildPlan;
+use mw_play::default_items;
+use mw_world::{BlockAccess, BlockPos, BlockRegistry, Chunk, ChunkPos, Registry, AIR};
+
+/// 平地：第 0 层以下是石头，以上是空气，四周大到装得下整座厂房。
+fn ground() -> Site {
+    let mut s = Site::open(101);
+    let stone = s.reg.lookup("base:stone").unwrap();
+    for cx in -6..=6 {
+        for cz in -6..=6 {
+            for cy in -2..=2 {
+                let fill = if cy < 0 { stone } else { AIR };
+                let pos = ChunkPos::new(cx, cy, cz);
+                s.world.insert_chunk(pos, Chunk::filled(fill));
+            }
+        }
     }
+    s.world.drain_events();
+    s
+}
+
+/// `at` 处连厂房一起搭还差的清单：设备缺的格子，外加只占空地和天然地面的厂房。
+fn plan(s: &Site, at: BlockPos) -> BuildPlan {
+    let cells = s.state.structures.plan(at);
+    let gaps = cells.iter().flatten().filter(|c| !c.ok);
+    let device = BuildPlan::new(gaps.filter_map(|c| Some((c.pos, *c.expected.first()?))));
+    let around = s.state.structures.hall_cells(at, &s.reg);
+    let mut natural = Registry::new();
+    mw_worldgen::Palette::register(&mut natural).unwrap();
+    device.with_hall(
+        around.unwrap_or_default(),
+        |p| s.world.block(p),
+        &s.reg,
+        |name| natural.lookup(name).is_some(),
+    )
+}
+
+fn has_hall(s: &Site, pos: BlockPos) -> bool {
+    s.state.structures.has_hall(s.world.block(pos).unwrap())
 }
 
 #[test]
 fn the_turbine_hall_goes_up_around_the_set_on_natural_ground() {
-    let cfg = StreamConfig {
-        radius_h: 6,
-        radius_v: 3,
-        threads: 4,
-        ..StreamConfig::default()
-    };
-    let mut g = VoxelGame::open(None, 101, cfg).unwrap();
-    settle(&mut g, 600);
-    let feet = g.player().body.pos;
-    let [x, y, z] = [feet.x, feet.y, feet.z].map(|v| v.floor() as Coord);
-    let at = BlockPos::new(x + 14, y, z);
-    let id = |g: &VoxelGame, name: &str| g.registry().lookup(name).unwrap();
-    let controller = id(&g, "base:grand_turbine_controller_t6");
-    g.set_block(at, controller).unwrap();
-    settle(&mut g, 30);
-    assert!(g.has_hall(at) && !g.has_hall(BlockPos::new(x, y, z)));
+    let mut s = ground();
+    let at = BlockPos::new(0, 0, 0);
+    s.set(at, "base:grand_turbine_controller_t6");
+    s.flush();
+    assert!(has_hall(&s, at) && !has_hall(&s, BlockPos::new(-14, 0, 0)));
 
     // 前墙上先放一格玩家自己的方块，厂房要绕开它。
-    let mine = BlockPos::new(at.x + 6, at.y + 3, at.z - 6);
-    let block = id(&g, "base:glass");
-    g.set_block(mine, block).unwrap();
+    let mine = at.offset([6, 3, -6]);
+    s.set(mine, "base:glass");
     // 要立机座的一格里有水，直接填掉。
-    let wet = BlockPos::new(at.x + 2, at.y - 6, at.z + 10);
-    let water = id(&g, "base:water");
-    g.set_block(wet, water).unwrap();
+    let wet = at.offset([2, -6, 10]);
+    s.set(wet, "base:water");
+    s.flush();
     // 地下室中间一格，开工前是地面。
-    let cellar = BlockPos::new(at.x + 7, at.y - 5, at.z + 10);
-    assert_ne!(g.block(cellar), Some(AIR));
+    let cellar = at.offset([7, -5, 10]);
+    assert_ne!(s.world.block(cellar), Some(AIR));
 
-    let device = g
-        .structure_plan(at)
-        .unwrap()
-        .iter()
-        .filter(|c| !c.ok)
-        .count();
-    let all = g.megabuild_hall(at, None);
-    assert!(all > device + 5_000, "{all} / {device}");
-    let done = (0..400).any(|_| {
-        settle(&mut g, 1);
-        g.megabuild_tick() == Some(MegaNotice::Finished)
-    });
-    assert!(done, "剩 {} 格", g.megabuild_remaining());
-    settle(&mut g, 60);
-    assert_eq!(g.structure_plan(at), None, "机组应已成形");
-    assert_eq!(g.block(cellar), Some(AIR), "地下室挖空了");
-    assert_eq!(g.block(mine), Some(block));
-    assert_eq!(g.block(wet), Some(id(&g, "base:concrete")));
+    let cells = s.state.structures.plan(at).unwrap();
+    let device = cells.iter().filter(|c| !c.ok).count();
+    let all = plan(&s, at);
+    let count = all.cells().len();
+    assert!(count > device + 5_000, "{count} / {device}");
+    for &(pos, block) in all.cells() {
+        let placed = s.world.set_block(pos, block);
+        assert!(placed.is_some(), "清单里的格子超出测试场地：{pos:?}");
+    }
+    s.flush();
+    assert_eq!(s.state.structures.plan(at), None, "机组应已成形");
+    assert_eq!(s.world.block(cellar), Some(AIR), "地下室挖空了");
+    assert_eq!(s.world.block(mine), s.reg.lookup("base:glass"));
+    assert_eq!(s.world.block(wet), s.reg.lookup("base:concrete"));
 
-    // 设备已经成形时再按一次：没有缺的就什么也不排。
-    assert_eq!(g.megabuild_hall(at, None), 0);
-    // 拆掉一格屋顶再按，只补那一格。
-    g.set_block(BlockPos::new(at.x + 8, at.y + 12, at.z + 20), AIR)
-        .unwrap();
-    settle(&mut g, 5);
-    assert_eq!(g.megabuild_hall(at, None), 1);
+    // 设备已经成形时再要一份清单：没有缺的就什么也不排。
+    assert_eq!(plan(&s, at).cells().len(), 0);
+    // 拆掉一格屋顶再要，只补那一格。
+    s.clear(at.offset([8, 12, 20]));
+    s.flush();
+    assert_eq!(plan(&s, at).cells().len(), 1);
 }
 
 /// 生存模式要从箱子里扣料，所以厂房用到的方块都得有对应物品。

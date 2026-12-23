@@ -27,7 +27,7 @@ pub use crate::doors::{
     break_door_partner, cleanup_orphaned_doors, place_door, toggle_door, DoorIds,
 };
 pub use crate::dropped::Dropped;
-pub use crate::far_terrain::FarTerrain;
+pub use crate::far_terrain::{FarTerrain, HamletClearings};
 pub use crate::furnaces::{
     fuel_burn_ms, Furnace, FurnaceCell, FurnaceStack, FurnaceWrite, Furnaces, SharedFurnace,
     FURNACE_BLOCK, FURNACE_FUEL_SLOT, FURNACE_INPUTS, FURNACE_OUTPUT_SLOT, FURNACE_SLOTS,
@@ -60,10 +60,15 @@ pub use crate::spaces::{
     RingPlan, RingReadout, RingSpinMode, SpaceBlockAction, SpaceBlockCue, Stance,
     VehicleCenterMarks,
 };
+pub use crate::survey_client::SurveyClientState;
 pub use crate::survival::{Bindings, Hand, Mode, Survival};
 #[cfg(feature = "factory")]
 pub use crate::tag_plates::TagPlate;
 pub use mw_actions::base::locks as lock_ops;
+pub use mw_actions::enchant::{
+    catalyst_item, station_block, EnchantOp, EnchantOutcome, EnchantStation, ResonanceSummary,
+    RouteOffer,
+};
 pub use mw_diet::Intensity;
 #[cfg(feature = "factory")]
 pub use mw_factory_host::{select_rule, SCRIPT_PREFIX};
@@ -130,5 +135,7 @@ pub use {
     crate::vault_disks::{disk_stack, stack_disk, PortUse, RackUse, DISK_ENTRY},
     crate::vault_drive::DriveSlot,
     crate::vault_region::REGION_ENTRY,
-    mw_vault_host::DiskUse as VaultDiskUse,
+    mw_vault_host::{
+        fluid_bucket_item, DiskUse as VaultDiskUse, EMPTY_BUCKET, FLUID_BUCKET_ML, MAX_MOVE_QTY,
+    },
 };

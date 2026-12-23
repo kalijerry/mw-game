@@ -130,6 +130,26 @@ fn survival_wears_the_tool_keeps_the_wear_across_reopen_and_wears_it_out() {
         mine(&mut b, NO_DROP);
     }
     b.until("只剩一点", |b| wear(b) == Some((1, max))).unwrap();
+    let name = b.items.get(pick).name.clone();
+    let broken = format!("{name} 已损坏");
+    assert!(!b.notices.contains(&broken), "还没坏就提示了");
     mine(&mut b, NO_DROP);
     b.until("工具没了", |b| b.inv.held().is_none()).unwrap();
+    assert!(b.notices.contains(&broken), "{:?}", b.notices);
+}
+
+#[test]
+fn creative_mining_does_not_wear_the_tool() {
+    let mut w = world(2026);
+    let b = &mut w.bench;
+    creative(b);
+    b.hold("wooden_pick", 1).unwrap();
+    let pick = b.items.id("wooden_pick").unwrap();
+    let max = b.items.get(pick).tool.unwrap().max_durability;
+    mine(b, "base:stone");
+    b.beats(20).unwrap();
+    let held = b.inv.held().unwrap();
+    assert_eq!(b.items.tool_durability(held), Some((max, max)));
+    assert_eq!(held.data, None);
+    assert!(b.notices.is_empty(), "{:?}", b.notices);
 }

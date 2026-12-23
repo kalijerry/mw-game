@@ -1,8 +1,9 @@
 //! 实时权威服务端使用的地形系统：以稳定方块名受理放置命令并输出只读快照。
 
 pub(super) mod bulk;
+mod changes;
 mod log;
-mod mount;
+pub(super) mod mount;
 mod place_line;
 pub use log::{TerrainEvent, TerrainLog};
 use mw_coord::{coord, Coord};
@@ -183,7 +184,7 @@ impl System for TerrainSystem {
     }
 
     fn command_as(&mut self, player: u64, now: u64, payload: &[u8]) -> Result<Vec<u8>, String> {
-        if player == 0 && matches!(payload.first(), Some(0 | 1)) {
+        if mount::is_command(player, payload) {
             self.mount(payload)
         } else if player == bulk::HOST_WRITER && payload.first() == Some(&bulk::TAG) {
             self.bulk(&payload[1..])
@@ -193,7 +194,7 @@ impl System for TerrainSystem {
     }
 
     fn preflight_command(&self, player: u64, _now: u64, payload: &[u8]) -> Result<(), String> {
-        if (player == 0 && matches!(payload.first(), Some(0 | 1)))
+        if mount::is_command(player, payload)
             || (player == bulk::HOST_WRITER && payload.first() == Some(&bulk::TAG))
         {
             return Ok(());

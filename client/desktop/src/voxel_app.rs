@@ -13,6 +13,7 @@ mod auto_scale;
 mod backdrop;
 mod background;
 pub(crate) mod binds;
+mod clipboard;
 mod command;
 mod cursor;
 mod dash;
@@ -151,15 +152,19 @@ impl Play {
         self.tick_crew(dt);
         crate::top_effects::sync(&mut self.gpu, &self.game);
         self.tell_light_flip();
-        view::upload(&mut self.gpu, &mut self.game, &mut out);
+        timed("upload", || {
+            view::upload(&mut self.gpu, &mut self.game, &mut out)
+        });
         self.on_life(&out, dt);
         self.show_fx(&out, dt);
         self.holding = out.holding.clone();
         self.notices.extend(out.notices.drain(..), now);
         self.show_save_notices(std::mem::take(&mut out.save_notices));
         let seconds = (now - self.start).as_secs_f32();
-        self.overlay
-            .update(&self.game, dt, seconds as f64, self.vui.ui.paused());
+        let paused = self.vui.ui.paused();
+        timed("overlay", || {
+            self.overlay.update(&self.game, dt, seconds as f64, paused)
+        });
         self.gpu.time_of_day = self.overlay.clock.fraction();
         self.hold_weather();
         self.weather
@@ -217,12 +222,13 @@ impl Play {
         } else {
             view::clear_crack(&mut self.gpu);
         }
+        #[cfg(feature = "factory")]
+        view::set_breach(&mut self.gpu, self.vui.site_gaps());
         self.overlay.peek.apply(&mut self.gpu);
         let (overlay, command) = (&self.overlay, &self.command);
         let touch = (!self.vui.ui.open() && !overlay.captures()).then_some(&self.touch);
         self.vui.ui.set_touch(self.touch.seen());
-        let cut = self.game.cutaway();
-        let keeps = self.game.keeps_sites();
+        let (cut, keeps) = (self.game.cutaway(), self.game.keeps_sites());
         let full = timed("ui", || {
             self.vui.run(&mut self.game, &ctx, raw, &|c| {
                 mw_graphics::players::draw_names(c, &frame, &avatars);
@@ -250,10 +256,8 @@ impl Play {
             let draw_res = timed("render", || {
                 self.gpu.draw(&frame, &ctx, full, shot.as_deref())
             });
-            if let Err(ref e) = draw_res {
-                if let (Some(path), Some(pre)) = (shot.as_deref(), pre.as_ref()) {
-                    crate::agent::after_shot_draw(path, pre, &Err(e.clone()));
-                }
+            if let (Err(e), Some(path), Some(pre)) = (&draw_res, shot.as_deref(), pre.as_ref()) {
+                crate::agent::after_shot_draw(path, pre, &Err(e.clone()));
             }
             draw_res?;
             agent_shot = shot.zip(pre);

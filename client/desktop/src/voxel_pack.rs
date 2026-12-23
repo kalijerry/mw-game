@@ -278,5 +278,21 @@ pub fn crack_textures() -> Option<(u32, Vec<Vec<u8>>)> {
     Some((size, layers))
 }
 
+/// 读取洁净室漏风处高亮贴图（`cleanroom_breach_highlight`）。缺失或材质包不可用时返回 `None`。
+pub fn breach_texture() -> Option<(u32, Vec<u8>)> {
+    let stack = load_stack().ok()?;
+    let img = stack.texture("cleanroom_breach_highlight")?.first_frame();
+    let size = img.width.max(img.height);
+    if size == 0 {
+        return None;
+    }
+    let px = if img.width == size && img.height == size {
+        img.px
+    } else {
+        img.resized(size).px
+    };
+    Some((size, px))
+}
+
 #[cfg(test)]
 mod tests;

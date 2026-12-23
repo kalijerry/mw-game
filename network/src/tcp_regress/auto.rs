@@ -287,9 +287,11 @@ async fn high_loss_without_outage_stays_on_quic() {
     // 建连后切到单向 25% 丢包（往返约 44% 丢包），持续超过判死时长也不得误切 TCP。
     fault.loss_pct.store(25, Ordering::Relaxed);
     let begin = Instant::now();
-    for i in 0..20 {
+    // 机器快或丢得少时 20 次用不了多久，所以接着探到丢包阶段确实超过判死时长为止。
+    let mut i = 0;
+    while i < 20 || begin.elapsed() < Duration::from_secs(4) {
         let how = session.probe(Mode::Auto).await.unwrap();
         assert_eq!(how, Transport::Quic, "false failover on probe {i}");
+        i += 1;
     }
-    assert!(begin.elapsed() >= Duration::from_secs(4));
 }

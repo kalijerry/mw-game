@@ -7,6 +7,7 @@ mod persist;
 mod query;
 mod scan;
 mod seen;
+mod vein_meta;
 pub mod world_survey_map;
 pub mod world_survey_map_later;
 
@@ -15,3 +16,4 @@ pub use persist::{SurveySave, DOMAIN};
 pub use query::*;
 pub use scan::*;
 pub use seen::*;
+pub use vein_meta::*;

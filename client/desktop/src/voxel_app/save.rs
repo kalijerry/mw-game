@@ -1,6 +1,7 @@
 //! 桌面端世界、背包、叠加层与设置的落盘入口，所有失败同时写入诊断日志与 HUD 通知队列。
 
 use super::Play;
+use crate::probe::timed;
 use mw_play::SaveNotice;
 use mw_telemetry::Level;
 use mw_ui::i18n::{tr, tr_args};
@@ -64,6 +65,10 @@ impl Play {
     }
 
     fn save_snapshot(&mut self, durable: bool) -> bool {
+        timed("save", || self.write_snapshot(durable))
+    }
+
+    fn write_snapshot(&mut self, durable: bool) -> bool {
         if self.save_host() || self.net.is_some() {
             return true;
         }
@@ -94,7 +99,7 @@ impl Play {
 
     /// 正常退出世界时存档并尽力创建一次滚动备份，失败写入日志与 HUD 队列，不阻塞退出。
     pub(crate) fn save_on_exit(&mut self) {
-        if self.close_host() {
+        if timed("save.close", || self.close_host()) {
             return;
         }
         if let Some(session) = &self.net {
@@ -108,7 +113,9 @@ impl Play {
             return;
         };
         let stamp = crate::storage::unique_backup_stamp(dir, "b");
-        if let Err(e) = mw_save::backup::create_backup(dir, stamp, 5) {
+        if let Err(e) = timed("save.backup", || {
+            mw_save::backup::create_backup(dir, stamp, 5)
+        }) {
             let msg = tr_args("desk.save.backup_failed", &[("error", &e.to_string())]);
             crate::diag::log(Level::Warn, "voxel_app", &msg);
             eprintln!("{msg}");

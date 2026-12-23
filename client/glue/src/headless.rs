@@ -8,14 +8,16 @@ use mw_net::{
     CommandFailure, LocalConfig, NetSession, PlayerPose, PredictionId, RemoteChunkSource,
     SessionEvent, SessionState,
 };
-use mw_network::authority::{AuthorityConfig, AuthorityGrants, AuthorityService, OWNER};
+use mw_network::authority::{AuthorityConfig, AuthorityGrants, AuthorityService};
 use mw_play::{DamageSource, RemoteCmd, Tell, VoxelGame};
 use mw_scene::voxel::models::Models;
 use mw_stream::StreamConfig;
 use mw_world::{BlockPos, Coord};
 use std::{collections::BTreeMap, path::Path, sync::Arc};
 
+mod query;
 mod vault;
+mod view;
 pub use vault::VaultReply;
 
 /// 本机玩家的票据。服务只在进程内，不对外。
@@ -37,6 +39,8 @@ pub struct Headless {
     pub chest: Option<([Coord; 3], Vec<u8>)>,
     /// 最近一次机器查询的回话；里层 `None` 表示那里不是机器。
     pub machine: Option<([Coord; 3], Option<Vec<u8>>)>,
+    /// 同一次收取里被后一份顶掉的机器内容。
+    pub replaced: Vec<([Coord; 3], Option<Vec<u8>>)>,
     /// 有结论的命令，取走为止。
     pub outcomes: BTreeMap<PredictionId, Outcome>,
     /// 还没处理的死亡。
@@ -81,7 +85,7 @@ impl Headless {
         let near = [-1, 0, 2].map(|dy| BlockPos::new(x, y + dy, z).chunk());
         let grants =
             AuthorityGrants::for_owner(&TICKET, "me", near.into()).map_err(|e| format!("{e:#}"))?;
-        grants.set_host(OWNER, cheats);
+        view::set_host(&grants, cheats, &view);
         let auth = AuthorityService::open(AuthorityConfig::from_saved(dir, grants))
             .map_err(|e| format!("{e:#}"))?;
         let packs = auth.requirements().clone();
@@ -105,6 +109,7 @@ impl Headless {
             pending: BTreeMap::new(),
             chest: None,
             machine: None,
+            replaced: Vec::new(),
             outcomes: BTreeMap::new(),
             died: None,
             lost: None,
@@ -152,19 +157,6 @@ impl Headless {
         self.session.send_server_command(line);
     }
 
-    /// 向服务端要一次机器内容。
-    pub fn query_machine(&mut self, pos: [Coord; 3]) {
-        self.machine = None;
-        self.session.query_machine(pos);
-    }
-
-    /// 向服务端要一次容器内容。
-    pub fn query_chest(&mut self, pos: [Coord; 3]) {
-        self.chest = None;
-        self.chest_wait += 1;
-        self.session.query_chest(pos);
-    }
-
     /// 收下服务端发来的东西，装进游戏和背包。一帧之前调用。
     pub fn receive(&mut self, game: &mut VoxelGame, items: &ItemRegistry, inv: &mut PlayerInv) {
         for event in self.session.poll_events() {
@@ -185,7 +177,7 @@ impl Headless {
                     if game.apply_remote_casting(pos, bytes) {
                         self.beds += 1;
                     } else {
-                        self.machine = Some((pos, data));
+                        self.replaced.extend(self.machine.replace((pos, data)));
                     }
                 }
                 SessionEvent::VaultContents { view, .. } => self.vault = Some(Ok(view)),

@@ -1,6 +1,7 @@
 //! 玩家传送落地核验：只改变请求者本人的已验证位姿，未挂载或越界的落点一律拒绝。
 
 use super::{clear, motion, AuthorityState};
+use crate::authority::life_env::VOID_Y;
 use mw_session::PlayerId;
 use mw_wire::MotionMode;
 
@@ -14,9 +15,11 @@ impl AuthorityState {
     ) -> bool {
         // 和客户端收到的一致，之后逐位比较才对得上。
         let feet = mw_wire::wire_feet(feet.map(Into::into));
+        // 虚空线以下没有可站的地方，照样过去（和单机一样，到了就掉血）。
+        let void = feet[1] < f64::from(VOID_Y);
         if self.player_feet(id).is_none()
             || !motion::in_world(feet)
-            || !clear(self, ticket, feet, feet)
+            || !(void || clear(self, ticket, feet, feet))
         {
             return false;
         }

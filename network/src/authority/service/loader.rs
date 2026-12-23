@@ -5,7 +5,7 @@ use mw_save::DirStore;
 use mw_world::{BlockDef, BlockId, BlockRegistry, Chunk, ChunkPos, Coord, Registry, WaterTones};
 use mw_worldgen::versioning::{read_pin, GeneratorCatalog, DEFAULT_PRESET};
 use mw_worldgen::water_tone::chunk_water_tones;
-use mw_worldgen::{decode_overrides, restore_world, Palette, SerialDispatch, WorldGen};
+use mw_worldgen::{decode_overrides, restore_world, Palette, WorldGen};
 use std::collections::{BTreeMap, HashMap};
 use std::path::PathBuf;
 use std::sync::{Arc, Mutex};
@@ -222,10 +222,7 @@ impl Loader {
         let Some(generator) = &self.generator else {
             return Ok(Chunk::default());
         };
-        let mut generated = generator
-            .chunks_with(&[p], &SerialDispatch)
-            .pop()
-            .context("no terrain result")?;
+        let mut generated = generator.chunk(p);
         ensure!(
             generated
                 .palette()

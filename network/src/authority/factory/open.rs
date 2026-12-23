@@ -107,6 +107,7 @@ impl FactoryHost {
         let mut host = Self {
             state,
             mirror: World::new(),
+            terrain_cursor: None,
             seen: BTreeMap::new(),
             containers: Containers::new(registry, 64),
             last_ms: now_ms,

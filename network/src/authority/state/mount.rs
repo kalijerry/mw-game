@@ -231,13 +231,7 @@ impl AuthorityState {
         Ok(())
     }
     fn update_resident(&mut self, p: ChunkPos, chunk: Option<Chunk>) -> Result<()> {
-        let mut payload = vec![u8::from(chunk.is_some())];
-        mw_coord::put3(&mut payload, [p.x, p.y, p.z]);
-        if let Some(c) = chunk {
-            for (_, id) in c.iter() {
-                payload.extend(id.0.to_le_bytes());
-            }
-        }
+        let payload = crate::authority::terrain::mount::encode(p, chunk.as_ref());
         self.world
             .install_host_result(TERRAIN_ID, payload)
             .map_err(|e| anyhow!("terrain mount: {e:?}"))?;

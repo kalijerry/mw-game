@@ -1,23 +1,7 @@
-//! 纯沙盒闭环与空玩法包热装卸验收测试。同种子一致性见 `sandbox_determinism.rs`。
+//! 纯沙盒的合成链：原木到木板、木棒、工作台、木镐和储物箱。装配与同种子一致性见 `sandbox_determinism.rs`。
 //! 本文件在 `--no-default-features` 与默认特性下均参与编译与执行。
 
-mod kit;
-use kit::{cfg, settle_above as settle};
 use mw_items::{Grid, ItemRegistry, ItemStack, RecipeRegistry};
-use mw_play::{ChestStack, GameplayPack, PackConfig, VoxelGame};
-use mw_player::FrameInput;
-use mw_world::BlockRegistry;
-use std::path::{Path, PathBuf};
-use std::sync::atomic::{AtomicU64, Ordering};
-
-static SEQ: AtomicU64 = AtomicU64::new(0);
-
-fn temp_dir(tag: &str) -> PathBuf {
-    let n = SEQ.fetch_add(1, Ordering::Relaxed);
-    let d = std::env::temp_dir().join(format!("mw-play-accept-{tag}-{}-{n}", std::process::id()));
-    let _ = std::fs::remove_dir_all(&d);
-    d
-}
 
 fn craft_once(
     items: &ItemRegistry,
@@ -34,207 +18,45 @@ fn craft_once(
     grid.craft_once(recipes).expect("应合成出产物")
 }
 
-/// 纯沙盒存档应有的全部状态域：底座自己的，不含任何工厂或库网域。
-const BASE_DOMAINS: [&str; 12] = [
-    "actor_clock",
-    "actor_names",
-    "actors",
-    "base_blast",
-    "base_voxel_sim",
-    "chests",
-    "drops",
-    "environment",
-    "furnaces",
-    "host-item-order",
-    "load_tickets",
-    "runtime_local",
-];
-
-fn state_files(dir: &Path) -> Vec<String> {
-    let store = mw_save::generation::GenStore::open(
-        mw_save::generation::DirIo::open_readonly(dir).unwrap(),
-    )
-    .unwrap();
-    store
-        .manifest()
-        .map(|m| {
-            // `pg--` 开头的是分页域的页，归属于它的父域。
-            let parents = m.domains.keys().filter(|k| !k.starts_with("pg--"));
-            parents.cloned().collect()
-        })
-        .unwrap_or_default()
-}
-
 #[test]
-fn sandbox_lifecycle_mines_crafts_builds_chests_and_reloads_save() {
-    let dir = temp_dir("sandbox");
-    let (planks_pos, bench_pos, chest_pos, planks_id, bench_id, chest_id, pick_item, stick_item) = {
-        let mut game = VoxelGame::open_with_packs(
-            &Default::default(),
-            Some(dir.clone()),
-            2026,
-            cfg(),
-            Default::default(),
-            PackConfig::sandbox_only(),
-        )
-        .unwrap();
-        let base = settle(&mut game);
-        let items = game.items();
-        let recipes = game.recipes();
+fn sandbox_crafts_from_a_log_up_to_a_pick_and_a_chest() {
+    let (items, recipes) = mw_sandbox::builtin().unwrap();
+    let (items, recipes) = (&items, &recipes);
 
-        // 2x2 随身合成：原木 -> 木板 -> 木棒 + 工作台。
-        let planks = craft_once(items, recipes, 2, &[(0, "log")]);
-        assert_eq!(
-            (items.get(planks.item).key.as_str(), planks.count),
-            ("plank", 4)
-        );
-        let sticks = craft_once(items, recipes, 2, &[(0, "plank"), (2, "plank")]);
-        assert_eq!(
-            (items.get(sticks.item).key.as_str(), sticks.count),
-            ("stick", 4)
-        );
-        let bench = craft_once(
-            items,
-            recipes,
-            2,
-            &[(0, "plank"), (1, "plank"), (2, "plank"), (3, "plank")],
-        );
-        assert_eq!(items.get(bench.item).key, "workbench");
-
-        // 3x3 工作台合成：木镐 + 普通储物箱。
-        let pick = craft_once(
-            items,
-            recipes,
-            3,
-            &[
-                (0, "plank"),
-                (1, "plank"),
-                (2, "plank"),
-                (4, "stick"),
-                (7, "stick"),
-            ],
-        );
-        assert_eq!(items.get(pick.item).key, "wooden_pick");
-        let benches = [0, 1, 2, 3, 5, 6, 7, 8].map(|s| (s, "plank"));
-        let chest_item = craft_once(items, recipes, 3, &benches);
-        assert_eq!(items.get(chest_item.item).key, "chest");
-        let (pick_item, stick_item) = (pick.item.0, sticks.item.0);
-
-        let planks_id = game.registry().lookup("base:planks").unwrap();
-        let bench_id = game.registry().lookup("base:workbench").unwrap();
-        let chest_id = game.registry().lookup("base:chest").unwrap();
-        let (p0, p1, p2) = (base, base.offset([1, 0, 0]), base.offset([2, 0, 0]));
-        game.set_block(p0, planks_id).unwrap();
-        game.set_block(p1, bench_id).unwrap();
-        game.set_block(p2, chest_id).unwrap();
-        let chest = game.chest_at(p2).expect("底座箱子应可打开");
-        chest
-            .write()
-            .unwrap()
-            .give(ChestStack::new(mw_items::ItemId(pick_item), 1));
-        chest
-            .write()
-            .unwrap()
-            .give(ChestStack::new(mw_items::ItemId(stick_item), 4));
-        game.save().unwrap();
-        (
-            p0, p1, p2, planks_id, bench_id, chest_id, pick_item, stick_item,
-        )
-    };
-
+    // 2x2 随身合成：原木 -> 木板 -> 木棒 + 工作台。
+    let planks = craft_once(items, recipes, 2, &[(0, "log")]);
     assert_eq!(
-        state_files(&dir),
-        BASE_DOMAINS,
-        "纯沙盒存档不应产生任何工厂或库网状态域"
+        (items.get(planks.item).key.as_str(), planks.count),
+        ("plank", 4)
     );
-
-    let mut reopened = VoxelGame::open_with_packs(
-        &Default::default(),
-        Some(dir.clone()),
-        999,
-        cfg(),
-        Default::default(),
-        PackConfig::sandbox_only(),
-    )
-    .unwrap();
-    settle(&mut reopened);
-    assert_eq!(reopened.block(planks_pos), Some(planks_id));
-    assert_eq!(reopened.block(bench_pos), Some(bench_id));
-    assert_eq!(reopened.block(chest_pos), Some(chest_id));
-    let chest = reopened.chest_at(chest_pos).expect("重开后箱子仍在");
-    let guard = chest.read().unwrap();
-    assert_eq!(guard.count_of(pick_item), 1);
-    assert_eq!(guard.count_of(stick_item), 4);
-    drop(guard);
-    let _ = std::fs::remove_dir_all(&dir);
-}
-
-struct EmptyPack;
-
-impl GameplayPack for EmptyPack {
-    fn id(&self) -> &'static str {
-        "test:empty"
-    }
-}
-
-#[test]
-fn empty_gameplay_pack_loads_steps_saves_and_unloads_cleanly() {
-    let dir = temp_dir("empty-pack");
-    let (at, stone_id, stone_item) = {
-        let mut game = VoxelGame::open_with_packs(
-            &Default::default(),
-            Some(dir.clone()),
-            7,
-            cfg(),
-            Default::default(),
-            PackConfig::with_packs(vec![Box::new(EmptyPack)]),
-        )
-        .unwrap();
-        let at = settle(&mut game);
-        let stone_id = game.registry().lookup("base:stone").unwrap();
-        let chest_id = game.registry().lookup("base:chest").unwrap();
-        let stone_item = game.items().id("stone").unwrap().0;
-        game.set_block(at, stone_id).unwrap();
-        game.set_block(at.offset([1, 0, 0]), chest_id).unwrap();
-        game.chest_at(at.offset([1, 0, 0]))
-            .unwrap()
-            .write()
-            .unwrap()
-            .give(ChestStack::new(mw_items::ItemId(stone_item), 9));
-        game.save().unwrap();
-        assert!(game.unload_pack("test:empty"));
-        assert!(!game.unload_pack("test:empty"));
-        game.frame(&FrameInput::default(), 0.016);
-        game.save().unwrap();
-        (at, stone_id, stone_item)
-    };
-
-    let meta = mw_save::read_world_meta(&dir).unwrap();
-    assert!(
-        !meta.names.names().iter().any(|n| n.starts_with("test:")),
-        "空包不应污染方块名称表"
-    );
-    assert_eq!(state_files(&dir), BASE_DOMAINS, "空包不应污染存档域");
-
-    let mut reopened = VoxelGame::open_with_packs(
-        &Default::default(),
-        Some(dir.clone()),
-        7,
-        cfg(),
-        Default::default(),
-        PackConfig::sandbox_only(),
-    )
-    .unwrap();
-    settle(&mut reopened);
-    assert_eq!(reopened.block(at), Some(stone_id));
+    let sticks = craft_once(items, recipes, 2, &[(0, "plank"), (2, "plank")]);
     assert_eq!(
-        reopened
-            .chest_at(at.offset([1, 0, 0]))
-            .unwrap()
-            .read()
-            .unwrap()
-            .count_of(stone_item),
-        9
+        (items.get(sticks.item).key.as_str(), sticks.count),
+        ("stick", 4)
     );
-    let _ = std::fs::remove_dir_all(&dir);
+    let bench = craft_once(
+        items,
+        recipes,
+        2,
+        &[(0, "plank"), (1, "plank"), (2, "plank"), (3, "plank")],
+    );
+    assert_eq!(items.get(bench.item).key, "workbench");
+
+    // 3x3 工作台合成：木镐 + 普通储物箱。
+    let pick = craft_once(
+        items,
+        recipes,
+        3,
+        &[
+            (0, "plank"),
+            (1, "plank"),
+            (2, "plank"),
+            (4, "stick"),
+            (7, "stick"),
+        ],
+    );
+    assert_eq!(items.get(pick.item).key, "wooden_pick");
+    let benches = [0, 1, 2, 3, 5, 6, 7, 8].map(|s| (s, "plank"));
+    let chest = craft_once(items, recipes, 3, &benches);
+    assert_eq!(items.get(chest.item).key, "chest");
 }

@@ -72,7 +72,7 @@ fn every_compiled_selection_matches_the_standalone_catalog() {
     feature = "husbandry",
     feature = "combat"
 ))]
-const ALL: [&str; 18] = [
+const ALL: [&str; 19] = [
     "blocks",
     "claims",
     "combat",
@@ -89,6 +89,7 @@ const ALL: [&str; 18] = [
     "power",
     "research",
     "structure",
+    "survey",
     "vault",
     "waypoints",
 ];
@@ -170,6 +171,7 @@ fn profile_groups_factory_but_requirements_keep_all_manifests() {
             "farm",
             "husbandry",
             "research",
+            "survey",
             "vault",
             "waypoints"
         ]
@@ -247,16 +249,22 @@ fn a_required_diet_pack_is_accepted_and_resolves_to_the_same_plan() {
     );
     assert_eq!(resolve_pack_plan(&cfg).unwrap(), plan);
 
-    let all_plan = resolve_packs(ENGINE_VERSION, &[diet, claims, waypoints]).unwrap();
+    let survey = builtin().get("survey").unwrap().manifest;
+    let all_plan = resolve_packs(ENGINE_VERSION, &[diet, claims, waypoints, survey]).unwrap();
     let all_req = PackRequirements::from_plan(ENGINE_VERSION, &all_plan);
     let all_cfg = pack_config_from_requirements(&all_req).unwrap();
-    assert!(all_cfg.enable_diet && all_cfg.enable_claims && all_cfg.enable_waypoints);
+    assert!(
+        all_cfg.enable_diet
+            && all_cfg.enable_claims
+            && all_cfg.enable_waypoints
+            && all_cfg.enable_survey
+    );
     assert_eq!(resolve_pack_plan(&all_cfg).unwrap(), all_plan);
 
-    let saved = mw_runtime::SavedPacks::from_plan(&plan);
+    let saved = mw_runtime::SavedPacks::from_plan(&all_plan);
     let from_saved = mw_play::pack_config_from_saved(&saved);
-    assert!(from_saved.enable_diet);
-    assert_eq!(resolve_pack_plan(&from_saved).unwrap(), plan);
+    assert!(from_saved.enable_diet && from_saved.enable_survey);
+    assert_eq!(resolve_pack_plan(&from_saved).unwrap(), all_plan);
 
     let bad_req = PackRequirements::from_entries(
         ENGINE_VERSION,

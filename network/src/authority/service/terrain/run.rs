@@ -12,14 +12,19 @@ use mw_world::{Chunk, ChunkPos};
 use std::panic::{catch_unwind, AssertUnwindSafe};
 use std::sync::Arc;
 
-/// 一批最多领几块。先领走再开存档：领走的区块都还没驻留，没人能改它们，
-/// 所以这一批读到的就是最新存下的样子。一批只占住工作线程几毫秒，轮得到别人。
-const RUN: usize = 32;
-
 impl Loads {
-    /// 排进待载队列，并叫一个工作线程来领。
+    /// 队列里每满一批才需要再叫一个工作线程。入队和领走都在同一把锁内，
+    /// 领走时要么取满一批、要么清空，未领任务数始终等于剩余块数除以批长向上取整。
     pub(super) fn enqueue(&self, work: Work, queue: Arc<Queue>, grants: AuthorityGrants) {
-        self.waiting.lock().unwrap().push_back(work);
+        let limit = self.run;
+        {
+            let mut waiting = self.waiting.lock().unwrap();
+            let start = waiting.len().is_multiple_of(limit);
+            waiting.push_back(work);
+            if !start {
+                return;
+            }
+        }
         let (permits, waiting) = (self.permits.clone(), self.waiting.clone());
         let loader = self.loader.clone();
         tokio::spawn(async move {
@@ -28,13 +33,11 @@ impl Loads {
             };
             let run: Vec<Work> = {
                 let mut waiting = waiting.lock().unwrap();
-                let n = waiting.len().min(RUN);
+                let n = waiting.len().min(limit);
                 waiting.drain(..n).collect()
             };
-            // 前一个工作线程可能已把这块一起领走。
-            if run.is_empty() {
-                return;
-            }
+            // 先领走再开存档，不能把旧一批的存档沿用到后来入队的区块。
+            debug_assert!(!run.is_empty());
             let _ = tokio::task::spawn_blocking(move || {
                 let mut source = Source::new(&loader);
                 for work in run {

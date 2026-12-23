@@ -170,6 +170,9 @@ impl HallPrint {
             let ok = now.is_some_and(|b| {
                 b == kind.want
                     || kind.plain && sealing.contains(&b)
+                    || kind
+                        .glow
+                        .is_some_and(|g| b == g.base || b == g.ready || b == g.lit)
                     || (kind.first.0..kind.first.0 + kind.variants).contains(&b.0)
             });
             // 泥土、旧墙这些直接盖掉，不算放错；要玩家自己挪走的才报。
@@ -203,6 +206,8 @@ struct Kind {
     variants: u32,
     /// 普通墙或门，别的密封方块可以顶替。
     plain: bool,
+    /// 有发光变体时，本名与 `_ready`、`_lit` 都算同一件。
+    glow: Option<mw_world::glow::Glow>,
 }
 
 impl Kind {
@@ -226,6 +231,7 @@ impl Kind {
             first,
             variants: if turns { 4 } else { 1 },
             plain: crate::plants::is_plain_shell(base),
+            glow: mw_world::glow::glow_of(reg, &full),
         })
     }
 }

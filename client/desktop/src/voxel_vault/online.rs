@@ -1,5 +1,6 @@
 //! 联机终端页：内容来自服务端，取出和存入只发命令，背包以服务端回来的为准。
 
+mod disk;
 mod order;
 mod pages;
 
@@ -20,6 +21,8 @@ pub(crate) struct OnlineTerminal {
     port: Option<BlockPos>,
     /// 刚才点导出口时手上拿着东西。
     asked: bool,
+    /// 手持盘右键了盘架，等盘架内容到了再插：盘架位置和背包格。
+    disk: Option<(BlockPos, u16)>,
     /// 正开着的终端：位置、查询条件、最近一次内容。
     open: Option<(BlockPos, VaultFilter, TerminalView)>,
     /// 等着发给服务端的操作。
@@ -28,6 +31,8 @@ pub(crate) struct OnlineTerminal {
     plan: Option<PlanAsk>,
     /// 要尽快再问一次。
     refresh: bool,
+    /// 终端动作产生的本地提示（例如缺少空桶、液体不支持装桶）。
+    notice: Option<String>,
     /// 编码终端上最近一次的状态。
     pattern: mw_ui::PatternStatus,
 }
@@ -61,6 +66,11 @@ impl OnlineTerminal {
     pub(super) fn bulk_lock(&mut self, pos: BlockPos, item: Option<String>) {
         let op = VaultOp::Gear(mw_net::GearOp::BulkLock { item });
         self.ops.push(([pos.x, pos.y, pos.z], op));
+        self.port = Some(pos);
+    }
+
+    pub(super) fn set_notice(&mut self, msg: String) {
+        self.notice = Some(msg);
     }
 }
 
@@ -130,6 +140,11 @@ impl VoxelUi {
     /// 本帧是否要立刻再问一次。
     pub(crate) fn take_vault_refresh(&mut self) -> bool {
         std::mem::take(&mut self.online_terminal.refresh)
+    }
+
+    /// 取走终端动作产生的提示。
+    pub(crate) fn take_vault_notice(&mut self) -> Option<String> {
+        self.online_terminal.notice.take()
     }
 
     /// 正开着的联机终端（含它的下单窗口）；页面已经关掉就清掉状态。
@@ -218,6 +233,33 @@ impl VoxelUi {
                     self.online_terminal
                         .ops
                         .push((at, VaultOp::Take { item, qty }));
+                }
+            }
+            UiAction::VaultTake {
+                fluid: true,
+                key,
+                amount,
+            } => {
+                let prefix = format!("{key}:");
+                let fluid_key = self.online_terminal.open.as_ref().and_then(|(_, _, view)| {
+                    view.lines
+                        .iter()
+                        .find(|l| l.fluid && l.key.starts_with(&prefix))
+                        .and_then(|l| l.key.split_once(':').map(|(_, name)| name.to_owned()))
+                });
+                let plan = self.ui.with_survival(|s| {
+                    super::fluid::plan_fluid_take(s.inv, s.items, fluid_key.as_deref(), *amount)
+                });
+                match plan {
+                    Ok(plan) => self.online_terminal.ops.push((
+                        at,
+                        VaultOp::TakeFluid {
+                            slot: plan.slot as u16,
+                            fluid: plan.fluid,
+                            buckets: plan.buckets,
+                        },
+                    )),
+                    Err(notice_key) => self.online_terminal.set_notice(mw_ui::i18n::tr(notice_key)),
                 }
             }
             UiAction::VaultPut { slot } => {

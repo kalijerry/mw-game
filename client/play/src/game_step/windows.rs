@@ -35,6 +35,7 @@ pub(super) struct Windows {
     #[cfg(feature = "factory")]
     pub cover: Option<crate::sorter_api::cover::CoverTarget>,
     pub bench: bool,
+    pub enchant: Option<(BlockPos, mw_actions::enchant::EnchantStation)>,
     pub notes: Vec<String>,
 }
 
@@ -46,6 +47,7 @@ impl Windows {
             || self.sorter.is_some()
             || self.tank.is_some()
             || self.bench
+            || self.enchant.is_some()
     }
 }
 
@@ -122,6 +124,18 @@ impl VoxelGame {
                     }
                     w.bench = self.dim.streamer.world().block(p)
                         == self.registry().lookup("base:workbench");
+                    w.enchant = self.dim.streamer.world().block(p).and_then(|b| {
+                        use mw_actions::enchant::{station_block, EnchantStation};
+                        let name = self.registry().def(b)?.name.as_str();
+                        [
+                            EnchantStation::InscriptionTable,
+                            EnchantStation::FusionForge,
+                            EnchantStation::DisenchantBasin,
+                        ]
+                        .into_iter()
+                        .find(|&kind| name == station_block(kind))
+                        .map(|kind| (p, kind))
+                    });
                     // 通用“使用方块”：工业线登记的右键交互（转动之类），不开窗口。
                     #[cfg(feature = "factory")]
                     if w.opened.is_none() {
@@ -138,6 +152,7 @@ impl VoxelGame {
                         && w.tank.is_none()
                         && w.opened_vault.is_none()
                         && !w.bench
+                        && w.enchant.is_none()
                     {
                         let normal = out.target.map_or(CellVec::Y, |h| h.normal);
                         let mut io = fx.io(survival.as_deref_mut());

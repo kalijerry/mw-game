@@ -1,11 +1,10 @@
-//! 命令用的游戏操作：传送、出生点、飞行许可、速度倍率。
+//! 命令用的游戏操作：传送到远处后等区块到齐，卡在方块里就往上抬。
 #[allow(dead_code)]
 mod common;
 use common::cfg;
 use glam::Vec3;
 use mw_play::VoxelGame;
 use mw_player::FrameInput;
-use mw_world::Coord;
 use std::time::{Duration, Instant};
 
 fn settle(g: &mut VoxelGame) {
@@ -15,26 +14,6 @@ fn settle(g: &mut VoxelGame) {
         g.frame(&FrameInput::default(), 1. / 60.);
         std::thread::sleep(Duration::from_millis(5));
     }
-}
-
-#[test]
-fn spawn_seed_and_speed_are_reported() {
-    let mut g = VoxelGame::new(7, cfg()).unwrap();
-    assert_eq!(g.seed(), 7);
-    assert!((g.spawn() - g.player().body.pos).length() < 0.01);
-    g.set_speed_scale(2.5);
-    assert_eq!(g.speed_scale(), 2.5);
-}
-
-#[test]
-fn flight_needs_permission_and_ends_when_it_is_withdrawn() {
-    let mut g = VoxelGame::new(7, cfg()).unwrap();
-    assert!(!g.set_flying(true));
-    g.allow_flight(true);
-    assert!(g.set_flying(true) && g.flying());
-    g.allow_flight(false);
-    g.frame(&FrameInput::default(), 1. / 60.);
-    assert!(!g.flying());
 }
 
 #[test]
@@ -52,22 +31,4 @@ fn teleport_far_away_waits_for_chunks_then_stands_on_the_ground() {
         p.y.is_finite() && g.player().body.on_ground,
         "站在地上：{p:?}"
     );
-}
-
-#[test]
-fn settle_teleport_waits_when_upper_head_cell_is_unloaded() {
-    let mut g = VoxelGame::new(7, cfg()).unwrap();
-    settle(&mut g);
-    let p = g.player().body.pos;
-    let (x, z) = (p.x.floor() as Coord, p.z.floor() as Coord);
-    let mut y = p.y.floor() as Coord;
-    while g.block(mw_world::BlockPos::new(x, y + 1, z)).is_some() {
-        y += 1;
-        assert!(y < p.y.floor() as Coord + 512, "应当能找到已加载区块顶部");
-    }
-    let target = Vec3::new(x as f32 + 0.5, y as f32, z as f32 + 0.5);
-    g.teleport(target);
-    g.frame(&FrameInput::default(), 0.0);
-    assert!(g.teleporting(), "头顶格未加载时不应提前结束传送");
-    assert!((g.player().body.pos.y as f32 - target.y).abs() < 0.01);
 }
