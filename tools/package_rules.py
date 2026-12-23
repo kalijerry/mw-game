@@ -5,7 +5,6 @@
 
 from crate_rules import CRATES
 from wiring_rules import WIRING
-
 # 应用与客户端：目录、运行时直接依赖。
 APPS = {
     "mw-agent": ("client/agent", {
