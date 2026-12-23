@@ -1,6 +1,6 @@
 //! 站点页的事件处理：键盘焦点、滚轮翻页、滚动条拖拽、蓝图控件与按钮命中。
 
-use super::{blueprint, general, SiteLayout, SiteScreen, SiteView};
+use super::{blueprint, general, power_layout, trade, SiteLayout, SiteScreen, SiteView};
 use crate::action::UiAction;
 use crate::input::{Button, Key, UiEvent};
 use crate::ui_audio::UiSound;
@@ -23,9 +23,21 @@ impl SiteScreen {
                 let max = self.rows.len().saturating_sub(self.shown) as i64;
                 self.first = (self.first as i64 + by).clamp(0, max) as usize;
             }
-            _ => {
-                let next = (self.sub_scroll as i64 + by).max(0) as usize;
-                self.sub_scroll = next;
+            SiteView::Power(v) => {
+                let max = power_layout::max_scroll(self, v) as i64;
+                self.sub_scroll = (self.sub_scroll as i64 + by).clamp(0, max) as usize;
+            }
+            SiteView::Trade(v) => {
+                let max = trade::max_scroll(self, v) as i64;
+                self.sub_scroll = (self.sub_scroll as i64 + by).clamp(0, max) as usize;
+            }
+            SiteView::Bio(v) => {
+                let max = v.cards.len() as i64;
+                self.sub_scroll = (self.sub_scroll as i64 + by).clamp(0, max) as usize;
+            }
+            SiteView::Essence(v) => {
+                let max = v.nodes.len() as i64;
+                self.sub_scroll = (self.sub_scroll as i64 + by).clamp(0, max) as usize;
             }
         }
     }
@@ -84,7 +96,15 @@ impl SiteScreen {
                     general::jump_scroll(self, y);
                     return vec![];
                 }
-                let hit = (0..=self.buttons.len()).find(|&i| self.button_rect(i).contains(x, y));
+                let close_idx = self.buttons.len();
+                let hit = if self.button_rect(close_idx).contains(x, y) {
+                    Some(close_idx)
+                } else {
+                    (0..close_idx).find(|&i| {
+                        let r = self.button_rect(i);
+                        r.w > 0.0 && r.h > 0.0 && r.contains(x, y)
+                    })
+                };
                 match hit {
                     Some(i) if i == self.buttons.len() => {
                         self.sounds.push(UiSound::Back);

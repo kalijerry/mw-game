@@ -5,14 +5,15 @@ use super::chrome::{
 };
 use super::model::{tr_key, PowerView};
 use super::power_layout::{
-    button_rect, danger_indices, danger_rect, has_danger_zone, other_indices, unit_card_rect,
+    button_rect, cards_bounds, danger_indices, danger_rect, has_danger_zone, max_scroll,
+    other_indices, unit_card_rect, visible_unit_range,
 };
-use super::{SiteScreen, BTN_H, GAP};
+use super::{SiteScreen, GAP};
 use crate::draw::{Align, DrawList, FontStyle, Rect};
 use crate::machine::Tone;
 use crate::theme::PAD;
 use crate::tokens::{Breakpoint, Radius, FONT_CAPTION, FONT_MICRO, FONT_TITLE};
-use crate::widgets::{draw_arc_gauge, ArcGaugeSpec, ArcThreshold, ButtonVariant};
+use crate::widgets::{draw_arc_gauge, scrollbar, ArcGaugeSpec, ArcThreshold, ButtonVariant};
 
 pub(super) fn draw(s: &SiteScreen, v: &PowerView, out: &mut DrawList) {
     let t = out.look.tokens();
@@ -97,88 +98,103 @@ pub(super) fn draw(s: &SiteScreen, v: &PowerView, out: &mut DrawList) {
         },
     );
 
-    let mut bottom_y = sum_r.bottom() + GAP;
-    for (ui, unit) in v.units.iter().enumerate() {
-        let cr = unit_card_rect(s, v, ui);
-        if cr.bottom() > s.rect.bottom() - BTN_H - PAD - 12.0 {
-            break;
-        }
-        bottom_y = bottom_y.max(cr.bottom() + GAP);
-        let (fg, bg, border) = tone_colors(out, unit.tone);
-        let card_bg = if unit.tone == Tone::Quiet {
-            t.surface_elevated
-        } else {
-            bg
-        };
-        out.fill_rounded(cr, rad, card_bg);
-        out.frame_rounded(cr, rad, border, 1.0);
-        out.fill_rounded(
-            Rect::new(cr.x + 8.0, cr.y + 9.0, 7.0, 7.0),
-            Radius::R4.corners(),
-            fg,
-        );
-        out.styled_text(
-            cr.x + 20.0,
-            cr.y + 5.0,
-            &unit.label,
-            FONT_TITLE.min(12.5),
-            FontStyle::Semibold,
-            Some((cr.w - 92.0).max(40.0)),
-            t.text_primary,
-            Align::Left,
-        );
-        out.styled_text(
-            cr.right() - 8.0,
-            cr.y + 6.0,
-            &unit.status,
-            FONT_CAPTION,
-            FontStyle::MonoNumeric,
-            Some(66.0),
-            fg,
-            Align::Right,
-        );
-        if let Some(detail) = &unit.detail {
-            let max_dw = if unit.action_idx.is_some() {
-                (cr.w - 104.0).max(40.0)
-            } else {
-                (cr.w - 16.0).max(40.0)
+    let (cards_top, cards_bottom, cols, vis_rows, _) = cards_bounds(s, v);
+    let (start, end) = visible_unit_range(s, v);
+    let mut bottom_y = cards_top;
+    let clip_r = Rect::new(x0, cards_top, inner_w, (cards_bottom - cards_top).max(0.0));
+    out.with_clip(clip_r, |out| {
+        for (ui, unit) in v.units.iter().enumerate().take(end).skip(start) {
+            let Some(cr) = unit_card_rect(s, v, ui) else {
+                continue;
             };
+            bottom_y = bottom_y.max(cr.bottom() + GAP);
+            let (fg, bg, border) = tone_colors(out, unit.tone);
+            let card_bg = if unit.tone == Tone::Quiet {
+                t.surface_elevated
+            } else {
+                bg
+            };
+            out.fill_rounded(cr, rad, card_bg);
+            out.frame_rounded(cr, rad, border, 1.0);
+            out.fill_rounded(
+                Rect::new(cr.x + 8.0, cr.y + 9.0, 7.0, 7.0),
+                Radius::R4.corners(),
+                fg,
+            );
             out.styled_text(
-                cr.x + 8.0,
-                cr.bottom() - 18.0,
-                detail,
-                FONT_MICRO,
-                FontStyle::Regular,
-                Some(max_dw),
-                t.text_secondary,
+                cr.x + 20.0,
+                cr.y + 5.0,
+                &unit.label,
+                FONT_TITLE.min(12.5),
+                FontStyle::Semibold,
+                Some((cr.w - 92.0).max(40.0)),
+                t.text_primary,
                 Align::Left,
             );
-        }
-        if let Some(idx) = unit.action_idx {
-            if let Some(lbl) = s.buttons.get(idx) {
-                let br = button_rect(s, v, idx);
-                let var = if unit.danger_action {
-                    ButtonVariant::Danger
+            out.styled_text(
+                cr.right() - 8.0,
+                cr.y + 6.0,
+                &unit.status,
+                FONT_CAPTION,
+                FontStyle::MonoNumeric,
+                Some(66.0),
+                fg,
+                Align::Right,
+            );
+            if let Some(detail) = &unit.detail {
+                let max_dw = if unit.action_idx.is_some() {
+                    (cr.w - 104.0).max(40.0)
                 } else {
-                    ButtonVariant::Secondary
+                    (cr.w - 16.0).max(40.0)
                 };
-                draw_action_button(
-                    out,
-                    br,
-                    lbl,
-                    var,
-                    br.contains(s.pointer.0, s.pointer.1),
-                    true,
-                    s.focus == Some(idx),
-                    bp,
+                out.styled_text(
+                    cr.x + 8.0,
+                    cr.bottom() - 18.0,
+                    detail,
+                    FONT_MICRO,
+                    FontStyle::Regular,
+                    Some(max_dw),
+                    t.text_secondary,
+                    Align::Left,
                 );
             }
+            if let Some(idx) = unit.action_idx {
+                if let Some(lbl) = s.buttons.get(idx) {
+                    let br = button_rect(s, v, idx);
+                    let var = if unit.danger_action {
+                        ButtonVariant::Danger
+                    } else {
+                        ButtonVariant::Secondary
+                    };
+                    draw_action_button(
+                        out,
+                        br,
+                        lbl,
+                        var,
+                        br.contains(s.pointer.0, s.pointer.1),
+                        true,
+                        s.focus == Some(idx),
+                        bp,
+                    );
+                }
+            }
         }
+    });
+    if max_scroll(s, v) > 0 && vis_rows > 0 {
+        let total_rows = v.units.len().div_ceil(cols.max(1));
+        let first_row = s.sub_scroll.min(max_scroll(s, v));
+        let track = Rect::new(
+            s.rect.right() - PAD - 7.0,
+            cards_top,
+            7.0,
+            (cards_bottom - cards_top).max(16.0),
+        );
+        scrollbar(out, track, first_row, total_rows, vis_rows, false);
     }
 
     for (i, (note, tone)) in v.notes.iter().take(3).enumerate() {
         let ny = bottom_y + i as f32 * 17.0;
-        if ny + 16.0 > s.rect.bottom() - BTN_H - PAD - 24.0 {
+        if ny + 16.0 > cards_bottom {
             break;
         }
         let (fg, _, _) = tone_colors(out, *tone);

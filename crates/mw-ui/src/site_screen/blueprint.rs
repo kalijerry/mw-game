@@ -52,12 +52,20 @@ pub(super) fn handle_controls(
     }
     if s.bp_single && v.layers.len() > 1 {
         if l.prev_layer.contains(x, y) {
-            s.bp_layer = s.bp_layer.saturating_sub(1);
-            return Some(UiSound::Click);
+            let next = s.bp_layer.saturating_sub(1);
+            if next != s.bp_layer {
+                s.bp_layer = next;
+                return Some(UiSound::Click);
+            }
+            return None;
         }
         if l.next_layer.contains(x, y) {
-            s.bp_layer = (s.bp_layer + 1).min(v.layers.len() - 1);
-            return Some(UiSound::Click);
+            let next = (s.bp_layer + 1).min(v.layers.len() - 1);
+            if next != s.bp_layer {
+                s.bp_layer = next;
+                return Some(UiSound::Click);
+            }
+            return None;
         }
     }
     None

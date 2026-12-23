@@ -65,22 +65,6 @@ pub(super) fn panel_rect(size: (f32, f32), v: &PowerView, buttons: usize) -> Rec
     )
 }
 
-pub(super) fn unit_card_rect(s: &SiteScreen, v: &PowerView, idx: usize) -> Rect {
-    let compact = s.breakpoint() == Breakpoint::Compact;
-    let cols = if compact || v.units.len() <= 1 { 1 } else { 2 };
-    let inner_w = s.rect.w - 2.0 * PAD;
-    let card_w = (inner_w - GAP * (cols - 1) as f32) / cols as f32;
-    let card_h = if compact { 44.0 } else { 52.0 };
-    let summary_h = if compact { 66.0 } else { 78.0 };
-    let top = s.rect.y + 34.0 + summary_h + GAP;
-    Rect::new(
-        s.rect.x + PAD + (idx % cols) as f32 * (card_w + GAP),
-        top + (idx / cols) as f32 * (card_h + GAP),
-        card_w,
-        card_h,
-    )
-}
-
 pub(super) fn danger_rect(s: &SiteScreen, v: &PowerView) -> Rect {
     let danger = danger_indices(v);
     let inner_w = s.rect.w - 2.0 * PAD;
@@ -88,6 +72,66 @@ pub(super) fn danger_rect(s: &SiteScreen, v: &PowerView) -> Rect {
     let h = 22.0 + rows as f32 * (BTN_H + GAP) + 2.0;
     let y = s.rect.bottom() - PAD - BTN_H - GAP - h;
     Rect::new(s.rect.x + PAD, y, inner_w, h)
+}
+
+fn others_top(s: &SiteScreen, v: &PowerView) -> f32 {
+    let others = other_indices(s.buttons.len(), v);
+    let cols = if others.len() > 1 { 2 } else { 1 };
+    let rows = others.len().div_ceil(cols);
+    let dh = if has_danger_zone(v) {
+        danger_rect(s, v).h + GAP
+    } else {
+        0.0
+    };
+    s.rect.bottom() - PAD - BTN_H - GAP - dh - rows as f32 * (BTN_H + GAP)
+}
+
+/// 机组卡片可视区：`(top, bottom, cols, visible_rows, card_h)`。
+/// `bottom` 严格留在普通按钮区、停堆防护区与关闭按钮之上。
+pub(super) fn cards_bounds(s: &SiteScreen, v: &PowerView) -> (f32, f32, usize, usize, f32) {
+    let compact = s.breakpoint() == Breakpoint::Compact;
+    let cols = if compact || v.units.len() <= 1 { 1 } else { 2 };
+    let card_h = if compact { 44.0 } else { 52.0 };
+    let summary_h = if compact { 66.0 } else { 78.0 };
+    let top = s.rect.y + 34.0 + summary_h + GAP;
+    let bottom = (others_top(s, v) - GAP).max(top);
+    let visible_rows = ((bottom - top) / (card_h + GAP)).floor().max(0.0) as usize;
+    (top, bottom, cols, visible_rows, card_h)
+}
+
+pub(super) fn max_scroll(s: &SiteScreen, v: &PowerView) -> usize {
+    let (_, _, cols, vis_rows, _) = cards_bounds(s, v);
+    let total_rows = v.units.len().div_ceil(cols.max(1));
+    total_rows.saturating_sub(vis_rows)
+}
+
+pub(super) fn visible_unit_range(s: &SiteScreen, v: &PowerView) -> (usize, usize) {
+    let (_, _, cols, vis_rows, _) = cards_bounds(s, v);
+    if vis_rows == 0 || v.units.is_empty() {
+        return (0, 0);
+    }
+    let first_row = s.sub_scroll.min(max_scroll(s, v));
+    let start = (first_row * cols).min(v.units.len());
+    let end = (start + vis_rows * cols).min(v.units.len());
+    (start, end)
+}
+
+pub(super) fn unit_card_rect(s: &SiteScreen, v: &PowerView, idx: usize) -> Option<Rect> {
+    let (start, end) = visible_unit_range(s, v);
+    if idx < start || idx >= end {
+        return None;
+    }
+    let (top, _, cols, _, card_h) = cards_bounds(s, v);
+    let has_scroll = max_scroll(s, v) > 0;
+    let inner_w = s.rect.w - 2.0 * PAD - if has_scroll { 11.0 } else { 0.0 };
+    let card_w = (inner_w - GAP * (cols - 1) as f32) / cols as f32;
+    let vis = idx - start;
+    Some(Rect::new(
+        s.rect.x + PAD + (vis % cols) as f32 * (card_w + GAP),
+        top + (vis / cols) as f32 * (card_h + GAP),
+        card_w,
+        card_h,
+    ))
 }
 
 pub(super) fn button_rect(s: &SiteScreen, v: &PowerView, i: usize) -> Rect {
@@ -102,7 +146,9 @@ pub(super) fn button_rect(s: &SiteScreen, v: &PowerView, i: usize) -> Rect {
         .enumerate()
         .find(|(_, u)| u.action_idx == Some(i))
     {
-        let card = unit_card_rect(s, v, ui);
+        let Some(card) = unit_card_rect(s, v, ui) else {
+            return Rect::new(0.0, 0.0, 0.0, 0.0);
+        };
         let bw = 88.0_f32.min((card.w * 0.44).max(52.0));
         return Rect::new(card.right() - bw - 6.0, card.bottom() - 24.0, bw, 20.0);
     }
@@ -122,13 +168,7 @@ pub(super) fn button_rect(s: &SiteScreen, v: &PowerView, i: usize) -> Rect {
     let pos = others.iter().position(|&idx| idx == i).unwrap_or(0);
     let cols = if others.len() > 1 { 2 } else { 1 };
     let w = (inner_w - GAP * (cols - 1) as f32) / cols as f32;
-    let rows = others.len().div_ceil(cols);
-    let dh = if has_danger_zone(v) {
-        danger_rect(s, v).h + GAP
-    } else {
-        0.0
-    };
-    let top = s.rect.bottom() - PAD - BTN_H - GAP - dh - rows as f32 * (BTN_H + GAP);
+    let top = others_top(s, v);
     Rect::new(
         x0 + (pos % cols) as f32 * (w + GAP),
         top + (pos / cols) as f32 * (BTN_H + GAP),

@@ -21,7 +21,8 @@ pub(super) fn build(
             head
         }
     };
-    let mut output_value = "0".to_owned();
+    let mut output_value = "0 W".to_owned();
+    let mut has_output = false;
     let mut running = 0usize;
     let mut total = 0usize;
     let mut faults = 0usize;
@@ -33,6 +34,7 @@ pub(super) fn build(
         if key == "station_power" {
             if let SiteValue::Text(t) = val {
                 output_value = format!("{t} W");
+                has_output = t.trim().parse::<f64>().is_ok_and(|n| n > 0.0);
             }
             continue;
         }
@@ -123,7 +125,7 @@ pub(super) fn build(
 
     let load_ratio = if total > 0 {
         running as f32 / total as f32
-    } else if output_value != "0" {
+    } else if has_output {
         1.0
     } else {
         0.0

@@ -146,4 +146,21 @@ fn station_and_research_pages_translate_to_rich_views() {
     assert_eq!(ev.chips.len(), 2);
     assert_eq!(ev.nodes.len(), 3);
     assert_eq!(ev.nodes[0].action_idx, Some(1));
+
+    let idle = SitePage {
+        kind: "station".into(),
+        rows: vec![("station_power".into(), SiteValue::Text("0".into()))],
+        actions: Vec::new(),
+    };
+    let iv = build_view(
+        &idle,
+        &["0 W".into()],
+        &[Tone::Quiet],
+        &idle.actions,
+        &items,
+    );
+    let SiteView::Power(ipv) = iv else {
+        panic!("expected power view")
+    };
+    assert_eq!(ipv.load_ratio, 0.0);
 }
