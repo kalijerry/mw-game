@@ -864,6 +864,8 @@ desk.death.relic = {cause}; your items were left in a relic chest
 desk.death.msg = You {cause} ({x} {y} {z})
 # --- chat_draw.rs ---
 desk.chat.tab_hint = Tab completion: {list}
+desk.chat.placeholder = Enter to send · Tab to complete · ↑↓ history
+desk.chat.tab_label = Tab:
 # --- map_draw.rs / map_full.rs ---
 desk.map.north = N
 desk.map.home = Home
@@ -2357,6 +2359,7 @@ ui.site.row.altar_circle = Circle radius: {v} (lay a full ring of circle marks, 
 ui.site.row.altar_calm = Calm remaining: {v} s
 ui.site.row.altar_wet = Irrigation left (s): {v}
 ui.site.row.altar_bounty = Bounty left (s): {v}
+ui.site.row.altar_tempo = Tempo left (s): {v}
 ui.site.row.altar_regen = Per second: {v} (from nearby plants)
 ui.site.row.altar_herbs = Offered herb bundles: {v}
 ui.site.row.altar_done = Rituals done: {v}
@@ -2365,6 +2368,7 @@ ui.site.act.rite_calm = Calm ritual (1000 charge, 1 herb bundle, no hostile spaw
 ui.site.act.rite_irrigate = Irrigation ritual
 ui.site.act.rite_refill = Refill ritual
 ui.site.act.rite_harvest = Harvest ritual
+ui.site.act.rite_tempo = Tempo ritual
 ui.site.act.rite_echo = Field echo (radius 7 circle, 2 herb bundles, restores a quarter of the charge)
 ui.site.title.research = Team research
 ui.site.row.samples = Samples: {v}

@@ -864,6 +864,8 @@ desk.death.relic = {cause}，物品留在了遗物箱里
 desk.death.msg = 你{cause}（{x} {y} {z}）
 # --- chat_draw.rs ---
 desk.chat.tab_hint = Tab 补全：{list}
+desk.chat.placeholder = Enter 发送 · Tab 补全 · ↑↓ 历史
+desk.chat.tab_label = Tab 补全：
 # --- map_draw.rs / map_full.rs ---
 desk.map.north = 北
 desk.map.home = 家
@@ -2357,6 +2359,7 @@ ui.site.row.altar_circle = 法阵半径：{v}（在地上摆满一圈法阵刻�
 ui.site.row.altar_calm = 安宁还剩：{v} 秒
 ui.site.row.altar_wet = 润泽剩余（秒）：{v}
 ui.site.row.altar_bounty = 丰收剩余（秒）：{v}
+ui.site.row.altar_tempo = 催工剩余（秒）：{v}
 ui.site.row.altar_regen = 每秒回复：{v}（靠周围植物）
 ui.site.row.altar_herbs = 供奉药草束：{v}
 ui.site.row.altar_done = 已做仪式：{v}
@@ -2365,6 +2368,7 @@ ui.site.act.rite_calm = 安宁仪式（1000 储量、1 药草束，周围 10 分
 ui.site.act.rite_irrigate = 润泽仪式
 ui.site.act.rite_refill = 补谐仪式
 ui.site.act.rite_harvest = 丰收仪式
+ui.site.act.rite_tempo = 催工仪式
 ui.site.act.rite_echo = 谐场回涌（半径 7 的法阵、2 药草束，储量回补四分之一）
 ui.site.title.research = 团队研究
 ui.site.row.samples = 已登记样本：{v}

@@ -44,7 +44,9 @@ impl Halls for FactoryState {
     }
 
     fn running(&self, rack: BlockPos) -> bool {
-        self.plant_device_running(rack) == Some(true)
+        // 整间断电时在制批次还挂着，不能算在跑。
+        let powered = |at| self.plant.site.hall_power(at).is_some_and(|p| p > 0);
+        self.hall_of(rack).is_some_and(powered) && self.plant_device_running(rack) == Some(true)
     }
 
     fn starved(&self, terminal: BlockPos) -> bool {
