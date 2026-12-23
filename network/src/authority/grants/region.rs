@@ -5,7 +5,7 @@ use std::sync::{Arc, RwLock};
 
 mod reach;
 use reach::Reach;
-pub use reach::{DEFAULT_SIM_DISTANCE, DEFAULT_VIEW, MAX_VIEW};
+pub use reach::{DEFAULT_SIM_DISTANCE, DEFAULT_VIEW, MAX_OWNER_VIEW, MAX_VIEW};
 
 #[derive(Clone, Debug)]
 pub(super) struct Rule {
@@ -184,7 +184,7 @@ impl AuthorityGrants {
             return self.clear_position(player);
         }
         let [x, y, z] = feet.map(|f| (f.floor() as Coord).div_euclid(coord(mw_world::CHUNK_SIZE)));
-        let view = self.view_radius();
+        let view = self.view_of(player);
         if let Ok(mut map) = self.regions.centers.write() {
             map.entry(player)
                 .or_default()
@@ -193,7 +193,7 @@ impl AuthorityGrants {
     }
     /// 离场或租约失效后移除区域视距。
     pub fn clear_position(&self, player: PlayerId) {
-        let view = self.view_radius();
+        let view = self.view_of(player);
         if let Ok(mut map) = self.regions.centers.write() {
             if let Some(w) = map.get_mut(&player) {
                 w.update(None, view);

@@ -29,8 +29,9 @@ fn point_down(g: &mut VoxelGame, vui: &mut VoxelUi) -> BlockPos {
 
 #[test]
 fn right_clicking_a_press_opens_its_window_in_creative_and_it_stays_open() {
-    let mut g = game();
+    let mut g = crate::test_world::standing();
     let mut vui = VoxelUi::new(&g).unwrap();
+    vui.local.online = true;
     let ctx = egui::Context::default();
     vui.run(&mut g, &ctx, sized(escape_free()), &|_| {});
     let (items, _) = default_items().unwrap();
@@ -52,6 +53,15 @@ fn right_clicking_a_press_opens_its_window_in_creative_and_it_stays_open() {
         ..FrameInput::default()
     };
     vui.frame(&mut g, &click, 0.016);
+    // 右键只登记请求，服务端内容到了才开窗。
+    assert_eq!(
+        vui.take_machine_request(),
+        Some(at),
+        "右键冲压机应向服务端要窗口"
+    );
+    let win = remote::window(&[], &[]);
+    vui.adopt_remote_machine(&g, at, &win.encode(), true)
+        .unwrap();
     assert!(vui.ui.machine_open(), "右键冲压机应打开机器窗口");
     for _ in 0..3 {
         vui.run(&mut g, &ctx, sized(escape_free()), &|_| {});

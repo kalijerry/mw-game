@@ -34,16 +34,6 @@ fn setblock_needs_cheats_then_places_relative_to_the_player() {
 }
 
 #[test]
-fn seed_reports_version_and_copies_the_number() {
-    let (mut o, mut g, mut u) = rig();
-    let reply = say(&mut o, &mut g, &mut u, "/seed");
-    assert!(reply.contains('7'), "{reply}");
-    assert!(reply.contains(&format!("生成器版本 {}", g.generator().0)));
-    assert!(reply.contains("预设：standard"), "{reply}");
-    assert_eq!(o.clipboard.as_deref(), Some("7"));
-}
-
-#[test]
 fn remote_input_uses_the_chat_parser_without_local_echo_or_side_effects() {
     use super::{NetHudState, Press};
     use mw_chat::{Command, Submitted};
@@ -172,4 +162,14 @@ fn tp_and_waypoints_reject_out_of_bounds_nan_inf_and_overflow() {
     let ok_far = say(&mut o, &mut g, &mut u, "/tp 40000000 64 0");
     assert!(ok_far.contains("已传送"), "{ok_far}");
     assert!(g.teleporting());
+}
+
+#[test]
+fn the_server_seed_reply_is_shown_and_copied() {
+    let (mut o, mut g, _) = rig();
+    assert!(o.apply_done("/seed 7 5 standard", &mut g));
+    let shown = &o.chat.log.recent(1, 0)[0].text;
+    assert!(shown.contains("生成器版本 5"), "{shown}");
+    assert!(shown.contains("预设：standard"), "{shown}");
+    assert_eq!(o.clipboard.as_deref(), Some("7"));
 }

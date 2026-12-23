@@ -36,6 +36,7 @@ pub(super) struct Online {
     /// 桨转动用的本机时钟，毫秒。
     clock_ms: f64,
     pub(super) landing: super::landing::Landing,
+    pub(super) hushed: Vec<super::hushed::Hushed>,
 }
 
 /// 脚下是载具或大环时的位置。

@@ -3,7 +3,7 @@
 use crate::agent::{
     self,
     actuate::{self, ActiveActuate, ActuateRunner, ActuateStep},
-    ego_state, parse, parse_input, profile,
+    command_wait, ego_state, parse, parse_input, profile,
     queue::{ActiveTask, TaskRunner},
     world,
 };
@@ -206,6 +206,7 @@ impl Play {
                 }
                 Err(e) => item.send(agent::err_json(e)),
             },
+            "agent.command" => self.start_agent_command(item, runner, now),
             "agent.action" => match world::parse_action(&item.req) {
                 Ok(action) => {
                     let _ = agent::take_action_results();
@@ -251,5 +252,43 @@ impl Play {
             }
             _ => item.send(agent::err_json(format!("未知延迟命令：{cmd}"))),
         }
+    }
+
+    fn start_agent_command(
+        &mut self,
+        item: agent::DeferredReq,
+        runner: &mut TaskRunner,
+        now: Instant,
+    ) {
+        let submitted = match command_wait::parse_submitted_command(&item.req) {
+            Ok(s) => s,
+            Err(e) => return item.send(agent::err_json(e)),
+        };
+        let recent_before = self.overlay.chat.log.recent(self.overlay.chat.log.len(), 0);
+        let before = command_wait::ChatMark::capture(&recent_before);
+        let remote = self.net.is_some();
+        let silent_local = remote && command_wait::is_silent_local_remote_cmd(&submitted);
+        if remote {
+            self.submit_remote(submitted);
+        } else {
+            self.overlay
+                .submit(submitted, &mut self.game, &mut self.vui.ui);
+        }
+        let recent = self.overlay.chat.log.recent(self.overlay.chat.log.len(), 0);
+        let lines = before.collect_since(&recent);
+        agent::sync_chat(self.game.global_time_ms(), &recent);
+        if !remote || !lines.is_empty() || silent_local {
+            return item.send(command_wait::command_reply_json(lines, remote));
+        }
+        self.immediate = true;
+        runner.start(
+            ActiveTask::CommandWait {
+                before,
+                elapsed: Duration::ZERO,
+                target: command_wait::parse_command_timeout(&item.req),
+                reply: item.reply,
+            },
+            now,
+        );
     }
 }

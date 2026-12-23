@@ -1,6 +1,7 @@
-//! `//` 与 `/edit` 体素雕刻命令的叠加界面集成测试。
+//! 旧单机本机执行的 `//` 与 `/edit` 雕刻指令测试，随 `tests_singleplayer.rs` 一起删（#3352）。
 
-use super::tests::{rig, say};
+use super::super::tests::say;
+use super::rig;
 use mw_play::VoxelGame;
 use mw_player::FrameInput;
 use mw_world::{BlockPos, BlockRegistry, Coord, AIR};

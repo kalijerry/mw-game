@@ -147,19 +147,16 @@ pub(crate) fn place(game: &mut VoxelGame, plan: &Plan<'_>) -> Result<usize, Stri
 /// 摆一台机器或一辆整车，返回放下的方块数。
 fn stand(game: &mut VoxelGame, at: BlockPos, what: &str) -> Result<usize, String> {
     ctx::goto(game, at)?;
-    let cells = match mw_vehicle_plan::plan(what) {
-        Some(car) => car.cells().collect(),
-        None => vec![([0; 3], what)],
+    let count = match mw_vehicle_plan::plan(what) {
+        Some(plan) => ctx::park(game, at, &plan)?,
+        None => {
+            let id = crate::plants::block(game, what.trim_start_matches("base:"))?;
+            ctx::put(game, at, id)?;
+            1
+        }
     };
-    for &(cell, name) in &cells {
-        let id = game
-            .registry()
-            .lookup(&format!("base:{}", name.trim_start_matches("base:")));
-        let id = id.ok_or_else(|| format!("没有方块 {name}"))?;
-        ctx::put(game, at.offset(cell), id)?;
-    }
     ctx::settle(game, 2);
-    Ok(cells.len())
+    Ok(count)
 }
 
 /// 在 `dir` 开一局超平坦的新世界，玩家悬空。
