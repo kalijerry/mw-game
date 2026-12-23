@@ -76,9 +76,12 @@ class RigTest(unittest.TestCase):
                 self.assertTrue(all(b[k] < b[k + 3] for k in range(3)), f"{name}: {b}")
 
     def test_still_bodies_keep_to_their_footprint(self):
-        """Trim may stand out by a finger's width; chimneys may rise above the top cell."""
+        """Trim may stand out by a finger's width; chimneys may rise above the top cell.
+        An arm that is out only in one state may reach over a neighbour if it is trim, so nobody bumps into it."""
         for name, rig, group, solid in self.solids():
             if group.get("ops") or "box" not in solid or "turn" in solid:
+                continue
+            if group.get("when") and solid.get("use") == "trim":
                 continue
             b, (w, _, d) = solid["box"], rig["size"]
             for lo, hi, cells in ((b[0], b[3], w), (b[2], b[5], d)):

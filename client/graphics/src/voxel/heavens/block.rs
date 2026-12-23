@@ -2,6 +2,7 @@
 use bytemuck::{Pod, Zeroable};
 use glam::Vec3;
 use mw_scene::voxel::daylight::Daylight;
+use mw_scene::voxel::environment::EnvironmentPack;
 use mw_scene::voxel::mist::Mist;
 use mw_scene::voxel::sky::SkyState;
 
@@ -27,8 +28,20 @@ pub(super) struct Block {
     sky: [[f32; 4]; 9],
 }
 
+fn tint_linear(base: Vec3, display_rgb: Option<[f32; 3]>) -> Vec3 {
+    let Some(c) = display_rgb else { return base };
+    let target = Vec3::new(c[0] * c[0], c[1] * c[1], c[2] * c[2]);
+    let scale = base.length().max(0.05);
+    let dir = target.normalize_or_zero();
+    if dir.length_squared() > 0.0 {
+        dir * scale
+    } else {
+        base
+    }
+}
+
 impl Block {
-    pub fn new(day: &Daylight, sky: &SkyState) -> Self {
+    pub fn new(day: &Daylight, sky: &SkyState, env: &EnvironmentPack) -> Self {
         let mist = Mist::of(sky);
         let with = |v: Vec3, w: f32| v.extend(w).to_array();
         let height = day.sun.body.dir.y;
@@ -36,14 +49,31 @@ impl Block {
         let t = ((0.02 - height) / 0.2).clamp(0., 1.);
         let dark = t * t * (3. - 2. * t);
         let led_by_sun = f32::from(day.sun.body.dir.y >= day.moon.body.dir.y);
+        let sun_light = tint_linear(day.sun.body.light, env.sun_color);
+        let moon_light = tint_linear(day.moon.body.light, env.moon_color);
+        let main_base = tint_linear(
+            day.main.light,
+            if day.by_sun {
+                env.sun_color
+            } else {
+                env.moon_color
+            },
+        );
+        let night = env
+            .ambient
+            .night
+            .or(env.shadow_tint)
+            .map_or(Daylight::night(), |c| {
+                Vec3::new(c[0] * c[0], c[1] * c[1], c[2] * c[2])
+            });
         Self {
             sun: with(day.sun.body.dir, SUN_RADIUS),
-            sun_light: with(day.sun.body.light, led_by_sun),
+            sun_light: with(sun_light, led_by_sun),
             moon: with(day.moon.body.dir, MOON_RADIUS),
-            moon_light: with(day.moon.body.light, dark),
-            main_light: with(mist.gilded(day.main.light), day.strength()),
+            moon_light: with(moon_light, dark),
+            main_light: with(mist.gilded(main_base), day.strength()),
             cloud: with(day.cloud, day.overcast),
-            night: with(Daylight::night(), 0.),
+            night: with(night, 0.),
             mist: [mist.even, mist.low, mist.floor, mist.depth],
             weather: [sky.storm, sky.mood.heaps, sky.mood.veils, day.rich],
             haze: [

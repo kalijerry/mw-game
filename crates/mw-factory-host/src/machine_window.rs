@@ -152,7 +152,8 @@ impl FactoryState {
     /// 某位置机器（或发电机）的窗口内容；那里什么都没有为 `None`。`rev` 由宿主传入。
     pub fn machine_window(&self, pos: BlockPos, rev: u64) -> Option<MachineWindow> {
         // 调度台和配套组件有自己的页面，不当普通机器开窗。
-        if self.dock_view(pos).is_some() || self.is_rig_module(pos) {
+        let own = self.dock_view(pos).is_some() || self.is_launch_part(pos);
+        if own || self.is_rig_module(pos) {
             return None;
         }
         let ind = &self.industry;
@@ -178,7 +179,9 @@ impl FactoryState {
         let diagnosis = ind.shop.diagnose(pos);
         let fluid = |id: u32| ind.fluid_key(id).unwrap_or_default().to_owned();
         let (state, reason, reason_item, missing) = match diagnosis {
-            None | Some(Diagnosis::NoRecipe) => (WindowState::Idle, 1, None, vec![]),
+            None | Some(Diagnosis::NoRecipe) => {
+                (WindowState::Idle, self.bare_reason(pos), None, vec![])
+            }
             Some(Diagnosis::Running) => (WindowState::Running, 0, None, vec![]),
             Some(Diagnosis::NoPower(w)) => {
                 let mut code = wait_code(w, |i| ind.link_kind(i));

@@ -194,7 +194,9 @@ impl Play {
         }
         let in_play = self.locked && !self.vui.ui.open();
         let chat_was_open = self.overlay.chat.is_open();
-        let press = self.overlay.key(k, text, repeat, in_play);
+        let press = self
+            .overlay
+            .key_with_shift(k, text, repeat, in_play, self.input.shift());
         if !chat_was_open && self.overlay.chat.is_open() {
             self.load_chat_names();
         }

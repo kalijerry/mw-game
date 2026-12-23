@@ -139,3 +139,60 @@ fn speed_command_scales_both_identities_limits() {
         .consume_capped(100, [0.; 3], fly, true, 88.)
         .is_some());
 }
+
+#[test]
+fn renew_lease_keeps_active_player_after_long_stall_and_duplicate_join_rejects() -> Result<()> {
+    let ticket = [31; 32];
+    let origin = ChunkPos::new(0, 0, 0);
+    let mut ground = Chunk::default();
+    ground.set(LocalPos::new(0, 0, 0), BlockId(1));
+    let names = Arc::new(NameTable::from_names(vec![
+        "base:air".into(),
+        "base:stone".into(),
+    ]));
+    let mut modules = ModuleSet::new();
+    modules.add(TerrainModule::new(
+        (*names).clone(),
+        [(origin, ground)].into(),
+    ));
+    let world = modules.build(WorldConfig::default()).unwrap();
+    let mut st = AuthorityState::for_test(
+        world,
+        names.clone(),
+        names,
+        Default::default(),
+        Default::default(),
+    );
+    st.grants
+        .grant(hash_ticket(&ticket), PlayerId(1), 1, origin)?;
+    let join = st.update_presence(&ticket, &DimScope::main(), PlayerMove::default())?;
+    st.update_presence(
+        &ticket,
+        &DimScope::main(),
+        PlayerMove {
+            lease: join.lease,
+            sequence: 1,
+            pose: Some(join.pose),
+        },
+    )?;
+
+    // 租约仍有效时再次以 lease == 0 报到会被拒绝（正是 live_cheats 偶发 request rejected 的原因）。
+    let dup = st
+        .update_presence(&ticket, &DimScope::main(), PlayerMove::default())
+        .unwrap_err();
+    assert!(dup.to_string().contains("player already joined"), "{dup:#}");
+
+    // 模拟耗时指令（如 /ring）阻塞超过 LEASE_MS：刷新租约后玩家不会被误淘汰。
+    st.started -= std::time::Duration::from_millis(LEASE_MS + 100);
+    st.renew_lease(PlayerId(1));
+    st.renew_lease(PlayerId(99));
+    st.expire_players();
+    assert!(st.player_position(PlayerId(1)).is_some());
+    assert!(!st.presence.has_lease(PlayerId(99)));
+
+    // 不刷新租约时超过 LEASE_MS 仍会被正常淘汰。
+    st.started -= std::time::Duration::from_millis(LEASE_MS + 100);
+    st.expire_players();
+    assert!(st.player_position(PlayerId(1)).is_none());
+    Ok(())
+}
