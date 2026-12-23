@@ -35,8 +35,10 @@ const DEW_SHINE = 2.2;
 const DEW_GLEAM = 1.5;
 // 阴沉沉的白天，露天处的灯显得亮出这么多倍：眼睛适应了四周的暗，按真实比例画灯像没点着。
 const LAMP_IN_GLOOM = 3.;
-// 晨霭里背阴处的光乘上它，亮度不变。
-const SHADE_BLUE = vec3(0.80, 1.01, 1.50);
+// 晨霭里背阴处的光乘上它：偏冷，雾气四面散来的光也让暗处更亮。
+const SHADE_BLUE = vec3(1.25, 1.42, 1.95);
+// 晨霭里直射光另乘的金色。
+const DAWN_GOLD = vec3(1.55, 1.36, 0.98);
 // 太阳低又全阴时，草坪的底色乘上它。
 const LAWN_LIFT = vec3(0.9, 1.5, 1.3);
 
@@ -109,7 +111,7 @@ fn gleaming(v: vec3<f32>) -> f32 {
     // 天光传不到的地方太阳也照不到，阴影图之外靠它挡住漏光。
     let sun = day.main_light.rgb * smoothstep(0.35, 0.95, lit.x) * mix(1., ao, select(0.25, 0.5, lit.w > 0.)) * shape.a;
     if sun.r + sun.b > 1e-5 && (dot(face, g.sun.xyz) > 0. || lit.w > 0.) {
-        let beam = sun * sunlit(shadow_place(world, face), world) * ground_shade(world);
+        let beam = sun * sunlit(shadow_place(world, face), world) * ground_shade(world) * mix(vec3(1.), DAWN_GOLD, dawn);
         c += material_direct(skin, v, g.sun.xyz, beam);
         // 贴图上深一点的格子是叶子之间的缝，水珠少。
         let tips = 0.35 + 0.65 * smoothstep(0.02, 0.16, bright_of(skin.albedo));
