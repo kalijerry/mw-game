@@ -27,15 +27,15 @@ def cradle(x, z, r, top, wide=8):
 def tank_welder():
     """A tank turns on rollers under a welding head that crawls along the seam. 11 x 6 x 6."""
     w, z, y, r = 176, 54, 40, CARRIER
-    solids = [*base(w, 96), *cradle(34, z, r, y), *cradle(118, z, r, y), box(8, 3, z - 14, 20, 66, z + 14, "white"), box(156, 3, z - 14, 168, 66, z + 14, "white"), box(6, 64, z - 16, 170, 74, z + 16, "white"), box(5, 70, z - 17, 171, 71.6, z + 17, "lamp_amber"),
-              box(24, 3, 80, 152, 40, 95, "white"), *[box(30 + 30 * k, 8, 94.6, 54 + 30 * k, 34, 95.6, "vent_white") for k in range(4)], *[drum("y", (34 + 14 * k, 0, 87), 5, (40, 62), "cyan" if k % 2 else "gray", "steel", sides=12) for k in range(4)], *console(82, 18, 14), box(84, 3, 14, 92, 26, 18, "white"), box(20, 78, z - 2, 156, 82, z + 2, "graphite"), *[box(x, 74, z - 3, x + 4, 96, z + 3, "steel") for x in (20, 88, 152)]]
+    solids = [*base(w, 96), *cradle(34, z, r, y), *cradle(118, z, r, y), box(8, 3, z - 14, 20, 82, z + 14, "white"), box(156, 3, z - 14, 168, 82, z + 14, "white"), box(6, 80, z - 16, 170, 88, z + 16, "white"), box(5, 84, z - 17, 171, 85.6, z + 17, "lamp_amber"),
+              box(24, 3, 80, 152, 40, 95, "white"), *[box(30 + 30 * k, 8, 94.6, 54 + 30 * k, 34, 95.6, "vent_white") for k in range(4)], *[drum("y", (34 + 14 * k, 0, 87), 5, (40, 62), "cyan" if k % 2 else "gray", "steel", sides=12) for k in range(4)], *console(82, 18, 14), box(84, 3, 14, 92, 26, 18, "white"), box(20, 90, z - 2, 156, 94, z + 2, "graphite"), *[box(x, 88, z - 3, x + 4, 96, z + 3, "steel") for x in (20, 88, 152)]]
     turning = group([*stack(tank(r, 112), "x", 32, (0, y, z)), *[box(40 + 24 * k, y + r - .4, z - 1.4, 58 + 24 * k, y + r + .8, z + 1.4, "copper") for k in range(4)]], spin("x", (0, y, z), 12), when=RUN)
     still = group(stack(tank(r, 112), "x", 32, (0, y, z)), when=STILL)
     chuck = [group([drum("x", (0, y, z), 12, (20, 30), "steel", "graphite", sides=6), drum("x", (0, y, z), 9, (146, 156), "steel", "graphite", sides=6)], spin("x", (0, y, z), 12), when=RUN)]
     crawl = slide((1, 0, 0), curve(16, [(0, -42), (13, 42), (15, 42), (16, -42)], ease=True))
-    head = [box(80, 58, z - 8, 96, 66, z + 8, "graphite"), box(85, 52, z - 3, 91, 58, z + 3, "steel")]
-    arc = group([box(87, y + r, z - 1, 89, 53, z + 1, "light", glow=True)], swell((88, y + r + 1, z), curve(.3, [(0, 1), (.15, .4), (.3, 1)])), crawl, when=RUN)
-    return rig((11, 6, 6), group(solids), turning, still, *chuck, group(head, crawl), arc, sparks((88, y + r + 1, z), .8, .1, 14, up=6), lamp(160, 74, z))
+    head = [box(80, y + r + 7, z - 8, 96, 80, z + 8, "graphite"), box(85, y + r + 3, z - 3, 91, y + r + 7, z + 3, "steel")]
+    arc = group([box(87, y + r, z - 1, 89, y + r + 3, z + 1, "light", glow=True)], swell((88, y + r + 1, z), curve(.3, [(0, 1), (.15, .4), (.3, 1)])), crawl, when=RUN)
+    return rig((11, 6, 6), group(solids), turning, still, *chuck, group(head, crawl), arc, sparks((88, y + r + 1, z), .8, .1, 14, up=6), lamp(160, 88, z))
 
 
 def engine_bench():

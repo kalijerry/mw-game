@@ -3,7 +3,7 @@ One block is a metre. The tower goes behind the pad (to its south), so its arms 
 The rockets, the crawler and the fire are not blocks: the client stands them by name."""
 import math
 
-from pack_rig_kit import box, curve, drum, group, ladder, lamp, puffs, rig, slide, spin, swell
+from pack_rig_kit import box, curve, drum, group, ladder, lamp, puffs, rig, slide, spin, swell, trim
 from pack_rigs_chip import RUN
 from pack_rocket_parts import booster, carrier, reusable, sounding
 
@@ -63,7 +63,7 @@ def tower():
                 drum("z", (30, y - 3, 0), 2.4, (-90, 14), "cyan", sides=8), *[box(24, y + 3, z, 36, y + tall, z + 1.4, tex) for z in range(-80, 10, 18)]]
         aside += [box(-88, y, 14, 14, y + 3, 26, "graphite"), box(-88, y + tall, 14, 14, y + tall + 2, 16, tex), box(-88, y + tall, 24, 14, y + tall + 2, 26, tex), box(-96, y - 4, 10, -82, y + tall + 4, 30, tex), drum("x", (0, y - 3, 20), 2.4, (-90, 14), "cyan", sides=8)]
     beacon = group([box(60, 504, 60, 68, 508, 68, "lamp_red", glow=True)], swell((64, 506, 64), curve(2, [(0, 1), (.9, 1), (1, .1), (1.9, .1), (2, 1)])), always=True)
-    return rig((8, 32, 8), group(solids), group(out, when=RUN), group(aside, when=STILL), beacon)
+    return rig((8, 32, 8), group(solids), group(trim(out), when=RUN), group(trim(aside), when=STILL), beacon)
 
 
 def dock():
