@@ -34,6 +34,7 @@ impl Play {
                             .map(u32::from),
                     );
                     self.game.apply_remote_spawn(feet);
+                    self.limit_view();
                 }
                 SessionEvent::ChunkUpdated {
                     pos,
