@@ -89,8 +89,7 @@ impl Wildlife {
             .filter(|r| {
                 let name = self.actors.names().name(r.kind);
                 // 敌怪的下落与击退在战斗宿主里一起结算。
-                let other =
-                    name.is_some_and(|n| still.contains(&n) || n.starts_with("base:mob_"));
+                let other = name.is_some_and(|n| still.contains(&n) || n.starts_with("base:mob_"));
                 !other && !self.riders.values().any(|&id| id == r.id)
             })
             .filter_map(|r| {
