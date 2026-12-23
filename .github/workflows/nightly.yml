@@ -1,126 +1,24 @@
 name: 滚动测试版
-# 每天一次（UTC 02:00），检查运行内容、依赖和随包文件是否变化。
-# 各平台的客户端、服务端、调试器分开同时编译（macOS 只出 Apple 芯片版），外部依赖的编译结果跨运行缓存，再按平台打包。
-# 产物先传草稿，三平台包和百科都成功才替换公开的 nightly，否则保留上一版。
-# 两轮可以同时跑：只有发布一步排队，旧提交不会盖掉新提交。
-# 在主干以外的分支手动运行只编译打包，产物挂在运行页面，不动任何发布。
-# 试玩自查未通过只报红，不拦发版。
-# 也可在 Actions 页面手动运行，勾选“强制”则无视是否有新提交。
+# 临时实验，不合入主干：量自家代码编译缓存和在 Linux 上编 Windows 版。
 on:
-  schedule:
-    - cron: '0 2 * * *'
   workflow_dispatch:
-    inputs:
-      force:
-        description: 强制构建
-        type: boolean
-        default: false
 permissions:
   contents: read
 env:
-  STAGING_TAG: nightly-staging-${{ github.run_id }}
-
+  SCCACHE_VERSION: '0.10.0'
 jobs:
-  prepare:
-    runs-on: ubuntu-24.04
-    timeout-minutes: 10
-    outputs:
-      build: ${{ steps.check.outputs.build }}
-      publish: ${{ steps.check.outputs.publish }}
-      stamp: ${{ steps.check.outputs.stamp }}
-    permissions:
-      contents: write
-      actions: read
-    env:
-      GH_TOKEN: ${{ github.token }}
-    steps:
-      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
-        with:
-          fetch-depth: 0
-          persist-credentials: false
-      - name: 判断是否需要构建
-        id: check
-        run: |
-          publish=false
-          if [ "$GITHUB_REF" = refs/heads/main ]; then publish=true; fi
-          last=$(gh release view nightly --json targetCommitish --jq .targetCommitish 2>/dev/null || true)
-          build=true
-          if [ "$publish" = true ] && [ "${{ inputs.force }}" != "true" ] && [ -n "$last" ] && git cat-file -e "$last^{commit}" 2>/dev/null; then
-            if git diff --quiet "$last" HEAD -- client crates apps assets network web Cargo.toml Cargo.lock \
-              .cargo 'rust-toolchain*' tools/nightly tools/release/native.sh tools/release/package.sh tools/release/server_package.sh tools/release/开服说明.txt \
-              tools/release/assemble.sh tools/release/prune_deps.sh \
-              tools/verify_server.sh docs/guides/devtools.md THIRD_PARTY_LICENSES.txt '**/workflows/nightly.yml'; then
-              build=false
-            fi
-          fi
-          echo "build=$build" >> "$GITHUB_OUTPUT"
-          echo "publish=$publish" >> "$GITHUB_OUTPUT"
-          echo "stamp=$(date -u +%Y%m%d)-${GITHUB_SHA::8}" >> "$GITHUB_OUTPUT"
-      - name: 新建草稿（旧版保持可下载）
-        if: steps.check.outputs.build == 'true' && steps.check.outputs.publish == 'true'
-        run: |
-          {
-            printf '滚动测试版，每日自动更新，**不稳定**。\n\n'
-            echo "- 提交：${{ github.sha }}"
-            echo "- 构建时间：$(date -u '+%Y-%m-%d %H:%M') UTC"
-            echo
-            echo "请整包解压到新的空文件夹，不要只换 exe：新程序配旧的 assets 文件夹会缺画面。"
-            echo "玩游戏下载 mw-nightly 包运行 mw-game；只开服下载 mw-server 包，说明在包里。开服机和客户端请用同一版一起更新，新旧版本不能混着联机。"
-            echo
-            echo "最近提交："
-            git log -n 15 --pretty='- %h %s' -- client crates apps assets network
-          } > notes.md
-          bash tools/nightly/release.sh stage "$STAGING_TAG" "$GITHUB_SHA"
-  wiki:
-    needs: prepare
-    if: needs.prepare.outputs.build == 'true'
-    name: 物品与配方百科
-    runs-on: ubuntu-24.04
-    timeout-minutes: 30
-    permissions:
-      contents: write
-    env:
-      GH_TOKEN: ${{ github.token }}
-    steps:
-      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
-        with:
-          persist-credentials: false
-      - name: 准备工具链
-        run: |
-          rustup toolchain install 1.92.0 --profile minimal
-          rustup default 1.92.0
-      - name: 生成静态百科（纯静态，浏览器直接打开 index.html）
-        run: |
-          d=mw-wiki
-          cargo run --release --locked -p mw-wiki -- "$d"
-          zip -qr "$d.zip" "$d"
-          echo "asset=$d.zip" >> "$GITHUB_ENV"
-      - name: 上传到本次草稿（独立文件）
-        if: needs.prepare.outputs.publish == 'true'
-        run: gh release upload "$STAGING_TAG" "$asset" --clobber
-
-  build:
-    needs: prepare
-    if: needs.prepare.outputs.build == 'true'
-    name: 编译 ${{ matrix.id }}
+  cache:
+    name: 缓存 ${{ matrix.step }}
+    runs-on: windows-2025
+    timeout-minutes: 60
     strategy:
-      fail-fast: false
+      max-parallel: 1
+      fail-fast: true
       matrix:
         include:
-          - { id: windows-x64-client, os: windows-2025, parts: client }
-          - { id: windows-x64-server, os: windows-2025, parts: server mcp }
-          - { id: windows-x64-inspector, os: windows-2025, parts: inspector }
-          - { id: linux-x64-client, os: ubuntu-24.04, parts: client }
-          - { id: linux-x64-server, os: ubuntu-24.04, parts: server mcp }
-          - { id: linux-x64-inspector, os: ubuntu-24.04, parts: inspector }
-          - { id: macos-arm64-client, os: macos-15, parts: client }
-          - { id: macos-arm64-server, os: macos-15, parts: server mcp }
-          - { id: macos-arm64-inspector, os: macos-15, parts: inspector }
-    runs-on: ${{ matrix.os }}
-    timeout-minutes: 60
-    env:
-      MW_BUILD: ${{ needs.prepare.outputs.stamp }}
-      PARTS: ${{ matrix.parts }}
+          - { step: seed, ref: f633ab819 }
+          - { step: next, ref: 855bdccf }
+          - { step: same, ref: 855bdccf }
     defaults:
       run:
         shell: bash
@@ -128,13 +26,10 @@ jobs:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
         with:
           persist-credentials: false
-      - name: 安装声卡开发包（仅 Linux）
-        if: runner.os == 'Linux'
-        run: |
-          sudo apt-get update
-          sudo apt-get install -y --no-install-recommends libasound2-dev libudev-dev pkg-config
-      - name: 准备工具链
-        run: |
+          fetch-depth: 0
+      - name: 切到被量的提交
+        run: git checkout -q ${{ matrix.ref }}
+      - run: |
           rustup toolchain install 1.92.0 --profile minimal
           rustup default 1.92.0
       - uses: actions/cache@1bd1e32a3bdc45362d1e726936510720a7c30a57
@@ -142,151 +37,115 @@ jobs:
           path: |
             ~/.cargo/registry/index
             ~/.cargo/registry/cache
-          key: publish-src-v1-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('Cargo.lock', 'client/Cargo.lock', 'network/Cargo.lock') }}
-          restore-keys: publish-src-v1-${{ runner.os }}-${{ runner.arch }}-
-      # 只缓存外部依赖的编译结果（见 prune_deps.sh），自家代码每次重新编译。
-      - name: 取回外部依赖的编译结果
-        id: deps
-        uses: actions/cache/restore@1bd1e32a3bdc45362d1e726936510720a7c30a57
+          key: publish-src-v1-Windows-X64-exp
+          restore-keys: publish-src-v1-Windows-X64-
+      - uses: actions/cache/restore@1bd1e32a3bdc45362d1e726936510720a7c30a57
         with:
           path: |
             client/target
             network/target
-          key: publish-deps-v1-${{ matrix.id }}-${{ hashFiles('**/Cargo.lock', '**/rust-toolchain.toml', '**/Cargo.toml') }}
-          restore-keys: publish-deps-v1-${{ matrix.id }}-
+          key: publish-deps-v1-windows-x64-client-exp
+          restore-keys: publish-deps-v1-windows-x64-client-
+      - id: tool
+        uses: actions/cache@1bd1e32a3bdc45362d1e726936510720a7c30a57
+        with:
+          path: ~/sccache-bin
+          key: exp-sccache-bin-0.10.0
+      - name: 安装 sccache
+        if: steps.tool.outputs.cache-hit != 'true'
+        run: cargo install sccache --version "$SCCACHE_VERSION" --locked --root ~/sccache-bin
+      - uses: actions/cache/restore@1bd1e32a3bdc45362d1e726936510720a7c30a57
+        if: matrix.step != 'seed'
+        with:
+          path: ~/sccache-dir
+          key: exp-sccache-f633-${{ github.run_id }}
       - name: 编译
         run: |
+          export RUSTC_WRAPPER="$HOME/sccache-bin/bin/sccache.exe" SCCACHE_DIR="$(cygpath -w "$HOME/sccache-dir")" SCCACHE_CACHE_SIZE=2G
+          export MW_BUILD="exp-${{ matrix.step }}-${{ github.run_id }}"
+          cd client
+          start=$(date +%s)
+          cargo build --release --locked --timings -p mw-desktop --features trace
+          echo "BUILD_SECONDS=$(($(date +%s) - start))"
+          "$RUSTC_WRAPPER" --show-stats
+          "$RUSTC_WRAPPER" --stop-server || true
+          du -sh "$HOME/sccache-dir"
+      - uses: actions/cache/save@1bd1e32a3bdc45362d1e726936510720a7c30a57
+        if: matrix.step == 'seed'
+        with:
+          path: ~/sccache-dir
+          key: exp-sccache-f633-${{ github.run_id }}
+
+  cross:
+    name: Linux 上编 Windows 版
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    env:
+      CARGO_TARGET_X86_64_PC_WINDOWS_GNU_LINKER: x86_64-w64-mingw32-gcc-posix
+      CC_x86_64_pc_windows_gnu: x86_64-w64-mingw32-gcc-posix
+      CXX_x86_64_pc_windows_gnu: x86_64-w64-mingw32-g++-posix
+      AR_x86_64_pc_windows_gnu: x86_64-w64-mingw32-ar
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends gcc-mingw-w64-x86-64-posix g++-mingw-w64-x86-64-posix nasm
+          rustup toolchain install 1.92.0 --profile minimal
+          rustup default 1.92.0
+          (cd client && rustup target add x86_64-pc-windows-gnu)
+          (cd network && rustup target add x86_64-pc-windows-gnu)
+          rustup target add x86_64-pc-windows-gnu
+      - name: 编译
+        run: |
+          export MW_BUILD="exp-cross"
+          t=x86_64-pc-windows-gnu
+          start=$(date +%s)
+          (cd client && cargo build --release --locked --target $t --timings -p mw-desktop --features trace)
+          echo "CLIENT_SECONDS=$(($(date +%s) - start))"
+          (cd client && cargo build --release --locked --target $t -p mw-inspector)
+          (cd network && cargo build --release --locked --target $t)
+          cargo build --release --locked --target $t -p mw-mcp --target-dir network/target
+          echo "ALL_SECONDS=$(($(date +%s) - start))"
           mkdir -p bin
-          for part in $PARTS; do
-            MW_TRACE=1 MW_OUTPUT="$RUNNER_TEMP/built" bash tools/release/native.sh "$part"
-          done
-          while IFS='=' read -r _ file; do
-            cp "$file" bin/
-          done < "$RUNNER_TEMP/built"
+          cp client/target/$t/release/{mw-game,mw-inspector}.exe network/target/$t/release/{mw-network,mw-mcp}.exe bin/
+          ls -l bin
+          for f in bin/*.exe; do echo "== $f"; x86_64-w64-mingw32-objdump -p "$f" | grep "DLL Name"; done
+      - name: 各包用时
+        run: |
+          python3 - <<'PY'
+          import glob, json, re
+          s = open(sorted(glob.glob("client/target/cargo-timings/cargo-timing-*.html"))[-1]).read()
+          u = json.loads(re.search(r"const UNIT_DATA = (\[.*?\n\]);", s, re.S).group(1))
+          for x in sorted(u, key=lambda x: -x["duration"])[:45]:
+              print("UNIT", x["name"], x.get("target", "").strip(), round(x["start"]), round(x["duration"]))
+          PY
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:
-          name: bin-${{ matrix.id }}
+          name: cross-bin
           path: bin
-          retention-days: 1
-          if-no-files-found: error
-      - name: 去掉自家代码的编译结果
-        if: steps.deps.outputs.cache-hit != 'true'
-        run: bash tools/release/prune_deps.sh client/target network/target
-      - name: 存下外部依赖的编译结果
-        if: steps.deps.outputs.cache-hit != 'true'
-        uses: actions/cache/save@1bd1e32a3bdc45362d1e726936510720a7c30a57
-        with:
-          path: |
-            client/target
-            network/target
-          key: ${{ steps.deps.outputs.cache-primary-key }}
+          retention-days: 3
 
-  package:
-    needs: [prepare, build]
-    name: ${{ matrix.name }}
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          - { os: windows-2025, name: mw-nightly-windows-x64, bins: windows-x64 }
-          - { os: ubuntu-24.04, name: mw-nightly-linux-x64, bins: linux-x64 }
-          - { os: macos-15, name: mw-nightly-macos-arm64, bins: macos-arm64 }
-    runs-on: ${{ matrix.os }}
+  crosscheck:
+    name: 在 Windows 上启动交叉编译的包
+    needs: cross
+    runs-on: windows-2025
     timeout-minutes: 15
-    permissions:
-      contents: write
-      actions: read
-    env:
-      GH_TOKEN: ${{ github.token }}
-      MW_BUILD: ${{ needs.prepare.outputs.stamp }}
-      BINS: bin-${{ matrix.bins }}-*
     defaults:
       run:
         shell: bash
-    steps:
-      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
-        with:
-          persist-credentials: false
-      - name: 取回可执行文件并打包
-        run: |
-          gh run download "${{ github.run_id }}" --pattern "$BINS" --dir "$RUNNER_TEMP/parts"
-          MW_OUTPUT="$RUNNER_TEMP/env" bash tools/release/assemble.sh "$RUNNER_TEMP/parts"
-          while IFS='=' read -r key value; do export "$key=$value"; done < "$RUNNER_TEMP/env"
-          MW_OUTPUT="$GITHUB_ENV" bash tools/release/package.sh "${{ matrix.name }}" tools/nightly/README-测试版.txt \
-            "build $MW_BUILD commit $GITHUB_SHA"
-      - name: 上传到本次草稿
-        if: needs.prepare.outputs.publish == 'true'
-        run: gh release upload "$STAGING_TAG" "$asset" "$server_asset" --clobber
-      - name: 试编的包挂在运行页面
-        if: needs.prepare.outputs.publish != 'true'
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
-        with:
-          name: ${{ matrix.name }}
-          path: |
-            ${{ env.asset }}
-            ${{ env.server_asset }}
-          retention-days: 3
-
-  publish:
-    needs: [prepare, wiki, package]
-    # 自查只报红，不拦发版；编译、打包、上传有一项失败就不替换旧版。
-    if: ${{ !cancelled() && needs.prepare.outputs.publish == 'true' && needs.wiki.result == 'success' && needs.package.result == 'success' }}
-    name: 替换公开测试版
-    runs-on: ubuntu-24.04
-    timeout-minutes: 10
-    concurrency:
-      group: nightly-publish
-      cancel-in-progress: false
-    permissions:
-      contents: write
-      actions: read
     env:
       GH_TOKEN: ${{ github.token }}
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
         with:
           persist-credentials: false
-      - name: 草稿转为 nightly
-        run: bash tools/nightly/release.sh publish "$STAGING_TAG" "$GITHUB_SHA"
-
-  audit:
-    # 发布之后再跑，不占发版时间；失败时报红并把结果补进发布说明。
-    needs: [build, publish]
-    if: ${{ !cancelled() && needs.publish.result == 'success' }}
-    name: 试玩自查
-    runs-on: ubuntu-24.04
-    timeout-minutes: 45
-    permissions:
-      contents: write
-      actions: read
-    env:
-      GH_TOKEN: ${{ github.token }}
-      VK_ICD_FILENAMES: /usr/share/vulkan/icd.d/lvp_icd.json
-    steps:
-      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
-        with:
-          persist-credentials: false
-      - name: 试玩自查并上传报告
+      - name: 冒烟和服务端验收
         run: |
-          sudo apt-get update
-          sudo apt-get install -y --no-install-recommends libasound2-dev libudev-dev libvulkan1 mesa-vulkan-drivers fonts-wqy-zenhei
-          gh run download "${{ github.run_id }}" --name bin-linux-x64-client --dir client/target/release
-          chmod +x client/target/release/mw-game
-          out="$RUNNER_TEMP/audit"
-          status=0
-          client/target/release/mw-game --audit "$out" || status=$?
-          cat "$out/REPORT.md"
-          d=mw-audit-report; mkdir -p "$d"
-          cp -r "$out"/. "$d/"
-          echo "commit $GITHUB_SHA" > "$d/BUILD.txt"
-          zip -qr "$d.zip" "$d"
-          # 期间公开版可能已换成更新的一轮，那就不往上写。
-          if [ "$(gh release view nightly --json targetCommitish --jq .targetCommitish)" = "$GITHUB_SHA" ]; then
-            gh release upload nightly "$d.zip" --clobber
-            if [ "$status" != 0 ]; then
-              gh release view nightly --json body --jq .body > notes.md
-              printf '\n试玩自查有失败项，详见附件 mw-audit-report.zip。\n' >> notes.md
-              gh release edit nightly --notes-file notes.md
-            fi
-          fi
-          exit "$status"
+          gh run download "${{ github.run_id }}" -R "$GITHUB_REPOSITORY" --name cross-bin --dir bin
+          mkdir -p smoke
+          MW_SAVE_DIR="$PWD/smoke" ./bin/mw-game.exe --smoke && echo SMOKE_OK || echo "SMOKE_FAILED $?"
+          cat smoke/logs/game.log | tail -40
+          ls smoke/crashes 2>/dev/null || true
+          bash tools/verify_server.sh "$PWD/bin/mw-network.exe" && echo SERVER_OK || echo "SERVER_FAILED $?"
