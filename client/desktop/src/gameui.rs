@@ -107,6 +107,9 @@ impl GameUi {
         }
         match &self.ui.screen {
             Screen::Recipes(_) | Screen::Label(_) | Screen::External => true,
+            Screen::Machine(m) => m.picker_typing() || self.ui.dock_typing(),
+            Screen::List(l) => l.typing(),
+            Screen::Form(f) => f.typing(),
             Screen::Vault(v) => v.is_search_focused() || self.ui.dock_typing(),
             Screen::Pattern(p) => p.is_search_focused() || self.ui.dock_typing(),
             Screen::Order(o) => o.typing(),

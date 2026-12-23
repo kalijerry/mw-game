@@ -1,11 +1,11 @@
-//! 工厂控制器的程序窗口：给连上的方块起名，用句式或 Luau 写程序。
+//! 工厂控制器的程序窗口逻辑：给连上的方块起名，用句式或 Luau 写程序。
 //!
-//! 多行编辑要光标、选区和输入法，所以这一页直接用 egui 画；界面库只占一个
-//! [`mw_ui::Screen::External`] 接管输入。保存时统一转成固定写法的 Luau 交给工厂，
-//! 单机直接设置，联机发设置命令。
+//! 视图层见 `controller/view.rs`（使用「暮锻曜仪」工控模态外框，彻底移除裸 `egui::Window`，
+//! 同时保留 `Screen::External` 多行编辑原生光标、选区、剪贴板与系统输入法体验）。
+
+mod view;
 
 use super::VoxelUi;
-use crate::gameui::GameUi;
 use mw_items::ItemRegistry;
 use mw_play::VoxelGame;
 use mw_program::{from_luau, parse_sentence, print_sentence, to_luau, Names, Program};
@@ -19,13 +19,13 @@ const NAME: &str = "ctl:name:";
 const AT: &str = "ctl:at:";
 
 /// 物品名字与键的对照：名字要能唯一指回一个物品才用名字。
-struct ItemNames<'a> {
+pub(super) struct ItemNames<'a> {
     items: &'a ItemRegistry,
     by_name: BTreeMap<&'a str, Option<&'a str>>,
 }
 
 impl<'a> ItemNames<'a> {
-    fn new(items: &'a ItemRegistry) -> Self {
+    pub(super) fn new(items: &'a ItemRegistry) -> Self {
         let mut by_name = BTreeMap::new();
         for id in items.ids() {
             let item = items.get(id);
@@ -53,23 +53,23 @@ impl Names for ItemNames<'_> {
 }
 
 /// 一个连上的方块：位置、方块名、现用名字和正在编辑的名字。
-struct Device {
-    at: BlockPos,
-    block: String,
-    saved: String,
-    label: String,
+pub(super) struct Device {
+    pub(super) at: BlockPos,
+    pub(super) block: String,
+    pub(super) saved: String,
+    pub(super) label: String,
 }
 
 #[derive(Default)]
 pub(super) struct Panel {
-    pos: Option<BlockPos>,
+    pub(super) pos: Option<BlockPos>,
     /// 正在用 Luau 编辑；否则是句式。
-    luau: bool,
-    text: String,
-    devices: Vec<Device>,
-    message: Option<String>,
+    pub(super) luau: bool,
+    pub(super) text: String,
+    pub(super) devices: Vec<Device>,
+    pub(super) message: Option<String>,
     /// 这一帧要发出的设置文本。
-    out: Vec<String>,
+    pub(super) out: Vec<String>,
 }
 
 impl Panel {
@@ -108,7 +108,7 @@ impl Panel {
         }
     }
 
-    fn parse(&self, names: &dyn Names) -> Result<Program, mw_program::Error> {
+    pub(super) fn parse(&self, names: &dyn Names) -> Result<Program, mw_program::Error> {
         let parsed = if self.luau {
             from_luau(&self.text)
         } else {
@@ -118,7 +118,7 @@ impl Panel {
     }
 
     /// 换一种写法；现有文本读不懂时留在原处并说明原因。
-    fn switch(&mut self, luau: bool, names: &dyn Names) {
+    pub(super) fn switch(&mut self, luau: bool, names: &dyn Names) {
         if luau == self.luau {
             return;
         }
@@ -132,8 +132,18 @@ impl Panel {
         }
     }
 
+    /// 找出程序引用但连线设备列表里尚未命名的设备标签（实时高亮提醒用）。
+    pub(super) fn unmatched_labels(&self, program: &Program) -> Vec<String> {
+        program
+            .labels()
+            .into_iter()
+            .filter(|l| !self.devices.iter().any(|d| d.label.trim() == *l))
+            .map(str::to_owned)
+            .collect()
+    }
+
     /// 改过的名字和整份程序排进发送队列。
-    fn save(&mut self, names: &dyn Names) {
+    pub(super) fn save(&mut self, names: &dyn Names) {
         for d in &mut self.devices {
             let label = d.label.trim().to_owned();
             if label != d.saved {
@@ -145,7 +155,6 @@ impl Panel {
         match self.parse(names) {
             Ok(program) => {
                 self.out.push(format!("{PROGRAM}{}", to_luau(&program)));
-                // 名字对不上时程序什么都不做，保存时就说出来。
                 let missing: Vec<_> = program
                     .labels()
                     .into_iter()
@@ -158,90 +167,6 @@ impl Panel {
                 });
             }
             Err(e) => self.message = Some(e.to_string()),
-        }
-    }
-
-    pub(super) fn draw(&mut self, ctx: &egui::Context, ui: &mut GameUi) {
-        if self.pos.is_none() || !matches!(ui.ui.screen, mw_ui::Screen::External) {
-            return;
-        }
-        let mut open = true;
-        let mut sounds = Vec::new();
-        egui::Window::new(tr("ui.controller.title"))
-            .anchor(egui::Align2::CENTER_CENTER, [0.0, 0.0])
-            .collapsible(false)
-            .resizable(false)
-            .open(&mut open)
-            .show(ctx, |win| {
-                self.body(win, &ItemNames::new(ui.items()), &mut sounds);
-            });
-        if !open {
-            sounds.push(mw_ui::UiSound::Back);
-            ui.ui.close();
-            ui.notify(UiAction::Closed);
-        }
-        ui.push_sounds(sounds);
-    }
-
-    fn body(&mut self, ui: &mut egui::Ui, names: &dyn Names, sounds: &mut Vec<mw_ui::UiSound>) {
-        ui.set_width(520.0);
-        ui.label(tr("ui.controller.devices"));
-        if self.devices.is_empty() {
-            ui.weak(tr("ui.controller.none"));
-        }
-        egui::ScrollArea::vertical()
-            .id_salt("controller_devices")
-            .max_height(110.0)
-            .show(ui, |ui| {
-                for d in &mut self.devices {
-                    ui.horizontal(|ui| {
-                        ui.add(
-                            egui::TextEdit::singleline(&mut d.label)
-                                .char_limit(mw_program::MAX_LABEL)
-                                .hint_text(tr("ui.controller.name_hint"))
-                                .desired_width(160.0),
-                        );
-                        let at = format!("{}, {}, {}", d.at.x, d.at.y, d.at.z);
-                        ui.label(tr_args(
-                            "ui.controller.device",
-                            &[("block", &d.block), ("at", &at)],
-                        ));
-                    });
-                }
-            });
-        ui.separator();
-        let mut luau = self.luau;
-        ui.horizontal(|ui| {
-            let a = ui.selectable_value(&mut luau, false, tr("ui.controller.sentence"));
-            let b = ui.selectable_value(&mut luau, true, "Luau");
-            crate::sfx::push_egui_sound(sounds, &a, mw_ui::UiSound::Tab);
-            crate::sfx::push_egui_sound(sounds, &b, mw_ui::UiSound::Tab);
-        });
-        self.switch(luau, names);
-        egui::ScrollArea::vertical()
-            .id_salt("controller_program")
-            .max_height(220.0)
-            .show(ui, |ui| {
-                ui.add(
-                    egui::TextEdit::multiline(&mut self.text)
-                        .code_editor()
-                        .char_limit(mw_program::MAX_TEXT)
-                        .desired_rows(12)
-                        .desired_width(f32::INFINITY),
-                );
-            });
-        ui.weak(tr(if self.luau {
-            "ui.controller.help_luau"
-        } else {
-            "ui.controller.help_sentence"
-        }));
-        if let Some(message) = &self.message {
-            ui.label(message);
-        }
-        let save_resp = ui.button(tr("ui.controller.save"));
-        crate::sfx::push_egui_sound(sounds, &save_resp, mw_ui::UiSound::Click);
-        if save_resp.clicked() {
-            self.save(names);
         }
     }
 }
