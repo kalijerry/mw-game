@@ -174,7 +174,7 @@ class PackageTests(unittest.TestCase):
         self.assertTrue(list(checks.package_errors(package, self.root, self.root)))
 
     def test_migrate_dependencies(self):
-        self.assertEqual(checks.PACKAGES["mw-migrate"][1], {"mw-save"})
+        self.assertEqual(checks.PACKAGES["mw-migrate"][1], {"mw-coord", "mw-save"})
         self.assertEqual(checks.TEST_ONLY.get("mw-migrate", set()), {"mw-world"})
 
     def test_unknown_misplaced_and_cross_workspace_members(self):
