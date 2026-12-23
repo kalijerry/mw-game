@@ -17,6 +17,7 @@ mod aboard;
 mod bridge;
 pub(crate) mod enchant;
 pub(crate) mod enchant_break;
+pub(crate) mod enchant_break_plan;
 pub(crate) mod enchant_runtime;
 pub(crate) mod enchant_xp;
 #[cfg(feature = "factory")]
@@ -111,8 +112,12 @@ pub(crate) struct ActionHost {
 }
 
 #[cfg(test)]
+mod enchant_rework_tests;
+#[cfg(test)]
 mod enchant_stage3_tests;
 #[cfg(test)]
 mod enchant_tests;
+#[cfg(test)]
+mod enchant_wear_tests;
 #[cfg(test)]
 mod tests;

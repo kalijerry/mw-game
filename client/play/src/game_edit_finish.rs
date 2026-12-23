@@ -90,18 +90,37 @@ impl VoxelGame {
                     let surv = survival
                         .as_deref()
                         .is_some_and(|s| s.mode == Mode::Survival);
+                    let mut handled_broken = false;
                     if surv {
                         self.life.pending_activity.blocks_broken =
                             self.life.pending_activity.blocks_broken.saturating_add(1);
-                        if face != BREAK_NO_DROP {
-                            self.settle_enchant_break(at, block, tool, survival.as_deref_mut());
+                        let is_replace = self
+                            .dim
+                            .simulation
+                            .state()
+                            .actions
+                            .ench
+                            .replace_drops
+                            .contains(&at);
+                        if face != BREAK_NO_DROP || is_replace {
+                            handled_broken = self.settle_enchant_break(
+                                at,
+                                block,
+                                tool,
+                                survival.as_deref_mut(),
+                                notices,
+                            );
                         }
                     }
-                    if let (Some(t), Some(s), None) = (tool, survival.as_deref(), held_now) {
-                        if s.items.get(t.item).tool.is_some() {
-                            let name = crate::i18n::item_def_name(s.items.get(t.item));
-                            notices
-                                .push(crate::i18n::tr_args("play.tool.broken", &[("name", &name)]));
+                    if !handled_broken {
+                        if let (Some(t), Some(s), None) = (tool, survival.as_deref(), held_now) {
+                            if s.items.get(t.item).tool.is_some() {
+                                let name = crate::i18n::item_def_name(s.items.get(t.item));
+                                notices.push(crate::i18n::tr_args(
+                                    "play.tool.broken",
+                                    &[("name", &name)],
+                                ));
+                            }
                         }
                     }
                 }
@@ -149,6 +168,9 @@ impl VoxelGame {
                     state.actions.results.push(res);
                 }
             }
+        }
+        if let Some(state) = self.dim.simulation.edit(ACTIONS_ID) {
+            state.actions.ench.clear_pending_break();
         }
         placed
     }

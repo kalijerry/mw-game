@@ -24,25 +24,36 @@ pub(crate) struct EnchantRuntime {
     /// 当前帧由 `area_work`/`vein_chain` 追加的额外破坏格（主格按本轮总数计一次磨损/过热）。
     pub extra_targets: std::collections::BTreeSet<BlockPos>,
     pub last_extra_count: usize,
+    /// 当前批次由 `silk_shape`/`auto_smelt` 替代基础掉落的坐标集合。
+    pub replace_drops: std::collections::BTreeSet<BlockPos>,
+    /// 本批次 `settle_xp` 实际发放的天然方块基础历练（防刷，防止 `curse_greed` 绕过）。
+    pub last_natural_xp: std::collections::BTreeMap<BlockPos, u64>,
+}
+
+impl EnchantRuntime {
+    /// 清理本批次未消费的临时挖掘状态，避免主格被拒后串扰下一次挖掘。
+    pub fn clear_pending_break(&mut self) {
+        self.extra_targets.clear();
+        self.last_extra_count = 0;
+        self.replace_drops.clear();
+        self.last_natural_xp.clear();
+    }
 }
 
 impl VoxelGame {
-    /// 读取本机玩家当前运行期的 `EnchantRuntime` 快照。
     pub(crate) fn enchant_runtime(&self) -> EnchantRuntime {
         self.dim.simulation.state().actions.ench.clone()
     }
-
-    /// 通知临时方块追踪器某批坐标已发生方块变更，防止覆写玩家放置物。
     pub(crate) fn on_enchant_blocks_changed(&mut self, changed: &[BlockPos]) {
         let world = self.dim.streamer.world();
         let pairs: Vec<_> = changed
             .iter()
             .filter_map(|&p| world.block(p).map(|id| ([p.x, p.y, p.z], id.0)))
             .collect();
-        if pairs.is_empty() {
-            return;
-        }
-        if let Some(state) = self.dim.simulation.edit(ACTIONS_ID) {
+        if let Some(state) = (!pairs.is_empty())
+            .then(|| self.dim.simulation.edit(ACTIONS_ID))
+            .flatten()
+        {
             for (pos, id) in pairs {
                 state.actions.ench.temp_blocks.on_block_changed(pos, id);
             }

@@ -5,7 +5,6 @@ use crate::actions::{Action, ActionResult, Req, Tag, ACTIONS_ID};
 use crate::game::VoxelGame;
 use crate::game_interact::StepFrameEnv;
 use crate::survival::{Hand, Survival};
-use mw_actions::BREAK_NO_DROP;
 use mw_player::CellVec;
 use mw_player::{Camera, FrameInput, Hit, MiningEvent, UseAction};
 use mw_world::{delta3, BlockAccess, BlockId, BlockPos, BlockRegistry};
@@ -28,6 +27,19 @@ pub(crate) fn face_of(n: CellVec) -> Option<u8> {
 }
 
 impl VoxelGame {
+    pub(crate) fn note_mining_target(
+        &mut self,
+        mining: MiningEvent,
+        target: Option<Hit>,
+    ) -> Option<(BlockPos, BlockId)> {
+        let MiningEvent::Break(cell) = mining else {
+            return None;
+        };
+        self.life.last_hit_face = target.and_then(|h| face_of(h.normal)).unwrap_or(0);
+        let p = pos(cell);
+        self.block(p).map(|b| (p, b))
+    }
+
     /// 把一条请求放进队列，下一步由 `base:actions` 钩子按到达序执行。结果见 [`Self::take_action_results`]。
     pub fn queue_action(&mut self, action: Action) {
         if let Some(state) = self.dim.simulation.edit(ACTIONS_ID) {
@@ -73,46 +85,19 @@ impl VoxelGame {
         if let (Some(s), Some(b)) = (survival.as_deref_mut(), block) {
             let mut io = fx.io(Some(s));
             let claimed = self.dispatch_break_block(at, b, &mut io);
-            let face = if claimed { BREAK_NO_DROP } else { 0 };
-            requests.push(Req {
-                action: Action::Break {
-                    pos: [at.x, at.y, at.z],
-                    face,
-                },
-                tag: Tag::Break {
-                    at,
-                    block: b,
-                    tool,
-                    face,
-                },
-            });
-            if !claimed && !input.creative_break {
-                let extra = if let Some(sv) = io.survival.as_deref() {
-                    self.enchant_extra_targets(at, b, face, input.movement.sneak, tool, sv.items)
-                } else {
-                    Vec::new()
-                };
-                if let Some(st) = self.dim.simulation.edit(ACTIONS_ID) {
-                    st.actions.ench.last_extra_count = extra.len();
-                    st.actions.ench.extra_targets.extend(extra.iter().copied());
-                }
-                for ep in extra {
-                    if let Some(eb) = self.dim.streamer.world().block(ep) {
-                        requests.push(Req {
-                            action: Action::Break {
-                                pos: [ep.x, ep.y, ep.z],
-                                face: 0,
-                            },
-                            tag: Tag::Break {
-                                at: ep,
-                                block: eb,
-                                tool,
-                                face: 0,
-                            },
-                        });
-                    }
-                }
-            }
+            let items = io.survival.as_deref().map(|sv| sv.items);
+            self.push_enchant_break_requests(
+                at,
+                b,
+                tool,
+                claimed,
+                input.creative_break,
+                input.movement.sneak,
+                input.held_tool,
+                items,
+                harvest,
+                requests,
+            );
             return;
         }
         // 没有玩家时（无头宿主）才直接写；有玩家而目标格没有方块，没有可拆的东西。

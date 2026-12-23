@@ -107,6 +107,10 @@ pub(super) fn settle_xp(
             hardness_ms,
         } => {
             let xp = p.actions.xp.settle_break(pos, hardness_ms, &name);
+            p.actions
+                .ench
+                .last_natural_xp
+                .insert(BlockPos::new(pos[0], pos[1], pos[2]), xp);
             p.actions.progress.award_xp(xp);
         }
         XpBefore::FurnaceOut {

@@ -73,6 +73,8 @@ pub(crate) struct Life {
     pub(crate) base_motion: Option<(bool, f32, f32)>,
     /// 本帧落地时的整数坠落高度（格），供 `WindGlide` 共鸣判定安全阈值。
     pub(crate) last_fall_blocks: u32,
+    /// 本帧挖掘射线命中的面编号（0..=5），供 `area_work` 沿击中面扩展。
+    pub(crate) last_hit_face: u8,
     /// 待结算的护甲耐久损耗（原始命中伤害点数）。
     pub(crate) pending_armor_wear: Vec<u32>,
     /// 戴着谐盾护符时的护盾。
@@ -103,6 +105,7 @@ impl Life {
             armor_ench: mw_items::enchant_stats::CombinedArmorEnchant::default(),
             base_motion: None,
             last_fall_blocks: 0,
+            last_hit_face: 0,
             pending_armor_wear: Vec::new(),
             #[cfg(feature = "factory")]
             shield: None,

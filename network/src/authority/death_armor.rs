@@ -24,27 +24,21 @@ pub(super) fn mitigate_damage(
     let Some(core) = state.players.state.core(player.0) else {
         return (amount, None);
     };
-    let armor_ench = core
-        .active()
-        .armor_enchant_summary(state.players.registry(), [false; 4]);
+    if core.mode != Mode::Survival || cause.bypasses_armor() {
+        return (amount, None);
+    }
+    let reg = state.players.registry();
+    let armor_ench = core.active().armor_enchant_summary(reg, [false; 4]);
+    // 坠落减伤（`feather_drop` 与 `WindGlide`）仅在 `presence::fall::note_fall` 结算一次，避免双重减免。
     let amount = if cause == DamageSource::Lava {
         mw_items::enchant::apply_magma_damage(amount, armor_ench.magma_reduction_permille)
-    } else if cause == DamageSource::Fall {
-        mw_items::enchant::apply_feather_drop_damage(
-            amount,
-            armor_ench.fall_reduction_permille,
-            armor_ench.wind_glide,
-            u32::MAX,
-        )
     } else {
         amount
     };
-    if amount == 0 || core.mode != Mode::Survival || cause.bypasses_armor() {
-        return (amount, None);
+    if amount == 0 {
+        return (0, None);
     }
-    let armor = core
-        .active()
-        .armor_stats_enchanted(state.players.registry(), [false; 4]);
+    let armor = core.active().armor_stats_enchanted(reg, [false; 4]);
     let reduced = armor.reduce_damage(amount);
     (reduced, (armor.defense > 0).then_some(amount))
 }

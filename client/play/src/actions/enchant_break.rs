@@ -6,7 +6,7 @@ use super::ACTIONS_ID;
 use crate::game::VoxelGame;
 use crate::survival::{Mode, Survival};
 use mw_actions::enchant::{
-    greed_xp_bonus, is_silk_target, is_vein_target, mining_xp, ore_fortune_bonus, smelt_output,
+    greed_xp_bonus, is_silk_target, is_vein_target, ore_fortune_bonus, smelt_output,
     tool_wear_for_break,
 };
 use mw_items::enchant::{
@@ -18,6 +18,48 @@ use mw_vitals::DamageSource;
 use mw_world::{BlockAccess, BlockId, BlockPos, BlockRegistry};
 
 impl VoxelGame {
+    /// 判定本次挖掘是否由 `silk_shape` 或 `auto_smelt` 接管替代基础掉落。
+    ///
+    /// 命中时调用方需向 `Action::Break` 传 `BREAK_NO_DROP`，避免与基础掉落重复产出。
+    pub(crate) fn enchant_replaces_drop(
+        &self,
+        block: BlockId,
+        held: Option<ItemStack>,
+        items: &ItemRegistry,
+        harvest_ok: bool,
+    ) -> bool {
+        if !harvest_ok {
+            return false;
+        }
+        let Some(stack) = held else {
+            return false;
+        };
+        let rt = self.enchant_runtime();
+        let (tool_mod, _, active, _) = tool_enchant_state(items, stack, rt.tool.unstable_suspended);
+        if !active {
+            return false;
+        }
+        let block_name = self
+            .registry
+            .def(block)
+            .map(|d| d.name.as_str())
+            .unwrap_or("");
+        if tool_mod.silk_shape && is_silk_target(block_name) {
+            return self.bindings.item_of(block).is_some();
+        }
+        if tool_mod.auto_smelt {
+            let recipes = self.dim.simulation.state().base.recipes.clone();
+            let drop_id = self.bindings.drop_of(block);
+            let key = drop_id
+                .map(|id| items.get(id).key.as_str())
+                .unwrap_or(block_name);
+            return smelt_output(&recipes, items, key)
+                .and_then(|k| items.id(&k))
+                .is_some();
+        }
+        false
+    }
+
     /// 计算 `area_work`（潜行降级 1×1）与 `vein_chain`（六邻域 BFS）额外目标格。
     pub(crate) fn enchant_extra_targets(
         &self,
@@ -32,7 +74,10 @@ impl VoxelGame {
             return Vec::new();
         };
         let rt = self.enchant_runtime();
-        let (tool_mod, _, _, _) = tool_enchant_state(items, stack, rt.tool.unstable_suspended);
+        let (tool_mod, _, active, _) = tool_enchant_state(items, stack, rt.tool.unstable_suspended);
+        if !active {
+            return Vec::new();
+        }
         if tool_mod.area_work_level > 0 {
             return area_work_offsets(tool_mod.area_work_level, face, sneaking)
                 .into_iter()
@@ -63,16 +108,19 @@ impl VoxelGame {
         Vec::new()
     }
 
-    /// 挖掘成功后结算工具铭刻：过热/散热、贪婪饱食与历练、修补、免耗/范围磨损、
-    /// 自动熔炼（含 `MoltenMagnet` 直收与掉落回退）、精准塑形与矿脉析出额外产出。
+    /// 挖掘成功后结算工具铭刻：过热/散热、贪婪饱食与防刷历练、修补、免耗/范围磨损与损坏、
+    /// 自动熔炼（含 `MoltenMagnet` 直收与掉落回退）、精准塑形与矿脉析出。
+    ///
+    /// 返回 `true` 表示工具损坏提示已由本函数处理（或工具被免耗/修补保住），调用方无需重复提示。
     pub(crate) fn settle_enchant_break(
         &mut self,
         origin: BlockPos,
         block: BlockId,
         tool_before: Option<ItemStack>,
         survival: Option<&mut Survival<'_>>,
-    ) {
-        let (is_extra, extra_count) = self
+        notices: &mut Vec<String>,
+    ) -> bool {
+        let (is_extra, extra_count, is_replace, base_xp) = self
             .dim
             .simulation
             .edit(ACTIONS_ID)
@@ -83,19 +131,21 @@ impl VoxelGame {
                 } else {
                     std::mem::take(&mut st.actions.ench.last_extra_count)
                 };
-                (extra, cnt)
+                let replace = st.actions.ench.replace_drops.remove(&origin);
+                let xp = st.actions.ench.last_natural_xp.remove(&origin).unwrap_or(0);
+                (extra, cnt, replace, xp)
             })
-            .unwrap_or((false, 0));
+            .unwrap_or((false, 0, false, 0));
         let Some(s) = survival.filter(|s| s.mode == Mode::Survival) else {
-            return;
+            return false;
         };
         let Some(stack) = tool_before else {
-            return;
+            return false;
         };
-        let (block_name, hardness_ms) = self
+        let block_name = self
             .registry
             .def(block)
-            .map_or_else(|| (String::new(), 0), |d| (d.name.clone(), d.break_ms));
+            .map_or_else(String::new, |d| d.name.clone());
         let now_ms = self.dim.simulation.now_ms();
         let in_water = self.player.body.in_liquid;
         let world_seed = self.seed() as u64;
@@ -105,13 +155,14 @@ impl VoxelGame {
             self.enchant_runtime().tool.unstable_suspended,
         );
         if !active {
-            return;
+            return false;
         }
+        let mut handled_broken_notice = false;
         if !is_extra {
             let mut burn_hit = false;
             let mut mend = false;
             let mut molten_free = false;
-            let base_xp = mining_xp(hardness_ms, &block_name, false);
+            // 仅对 `settle_xp` 判定为天然方块且产生了基础历练的挖掘发放 `curse_greed` 加成，防原地放挖刷点。
             let greed_bonus = greed_xp_bonus(base_xp, &tool_mod).saturating_sub(base_xp);
             if let Some(state) = self.dim.simulation.edit(ACTIONS_ID) {
                 let rt = &mut state.actions.ench.tool;
@@ -143,20 +194,45 @@ impl VoxelGame {
                 cur_wear,
                 molten_free,
             );
-            if let Some(held) = s.inv.held() {
-                if held.item == stack.item {
-                    let mut adjusted = if want_wear < 1 {
-                        s.items.repair_tool(held, 1 - want_wear)
-                    } else if want_wear > 1 {
-                        s.items.damage_tool(held, want_wear - 1).unwrap_or(held)
+            let target_wear = cur_wear.saturating_add(want_wear);
+            let saved_wear = if mend {
+                target_wear.saturating_sub(1)
+            } else {
+                target_wear
+            };
+            let max_dur = s
+                .items
+                .get(stack.item)
+                .tool
+                .map(|t| t.max_durability)
+                .unwrap_or(u32::MAX);
+            match s.inv.held() {
+                Some(held) if held.item == stack.item => {
+                    if saved_wear >= max_dur {
+                        s.inv.inv.set(s.inv.selected, None);
+                        let name = crate::i18n::item_def_name(s.items.get(held.item));
+                        notices.push(crate::i18n::tr_args("play.tool.broken", &[("name", &name)]));
+                        handled_broken_notice = true;
                     } else {
-                        held
-                    };
-                    if mend {
-                        adjusted = s.items.repair_tool(adjusted, 1);
+                        let adjusted = s.items.with_entry(
+                            held,
+                            mw_items::TOOL_WEAR_KEY,
+                            (saved_wear > 0).then(|| saved_wear.to_le_bytes().to_vec()),
+                        );
+                        s.inv.inv.set(s.inv.selected, Some(adjusted));
                     }
-                    s.inv.inv.set(s.inv.selected, Some(adjusted));
                 }
+                None if s.items.get(stack.item).tool.is_some() && saved_wear < max_dur => {
+                    // `mw-actions` 已扣到最后一点损毁，但免耗/修补保住了本次耐久：恢复工具并抑制损坏提示。
+                    let restored = s.items.with_entry(
+                        stack,
+                        mw_items::TOOL_WEAR_KEY,
+                        (saved_wear > 0).then(|| saved_wear.to_le_bytes().to_vec()),
+                    );
+                    s.inv.inv.set(s.inv.selected, Some(restored));
+                    handled_broken_notice = true;
+                }
+                _ => {}
             }
             if burn_hit {
                 let _ = self.apply_damage(DamageSource::Fire, 1);
@@ -164,7 +240,7 @@ impl VoxelGame {
         }
         let pos_arr = [origin.x, origin.y, origin.z];
         let drop_id = self.bindings.drop_of(block);
-        if tool_mod.silk_shape && is_silk_target(&block_name) {
+        if is_replace && tool_mod.silk_shape && is_silk_target(&block_name) {
             if let Some(id) = self.bindings.item_of(block) {
                 if let Some(st) = self.dim.simulation.edit(mw_mod_drops::DROPS_ID) {
                     st.base
@@ -173,7 +249,7 @@ impl VoxelGame {
                         .broken(pos_arr, id.0, 1, s.items.max_stack(id));
                 }
             }
-        } else if tool_mod.auto_smelt {
+        } else if is_replace && tool_mod.auto_smelt {
             let recipes = self.dim.simulation.state().base.recipes.clone();
             let key = drop_id
                 .map(|id| s.items.get(id).key.as_str())
@@ -198,7 +274,7 @@ impl VoxelGame {
                     }
                 }
             }
-        } else {
+        } else if !is_replace {
             let bonus = ore_fortune_bonus(world_seed, pos_arr, &block_name, raw_data.as_ref());
             if bonus > 0 {
                 if let Some(id) = drop_id {
@@ -213,5 +289,6 @@ impl VoxelGame {
                 }
             }
         }
+        handled_broken_notice
     }
 }
