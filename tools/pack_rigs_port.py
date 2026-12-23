@@ -134,7 +134,7 @@ def dock_office():
     """The control desk of a berth: a plotting table with the sea lane on it, under a mast with a radar bar. 1 x 2 x 1 block."""
     t = 4.0
     solids = [box(0, 0, 0, 16, 2, 16, "graphite"), box(1, 2, 2, 15, 11, 15, "white"), box(1, 11, 1, 15, 12.5, 15, "gray"), box(2, 12.5, 2, 14, 12.8, 9, "screen", glow=True), box(3, 4, 1.4, 13, 9, 2, "vent_white"),
-              box(2, 12.5, 11, 14, 22, 14, "white"), box(3, 14, 10.6, 13, 20, 11, "screen", glow=True), box(7, 22, 11.6, 9, 29, 13.4, "steel"), box(0, 2, 0, 16, 2.6, 1, "hazard")]
+              box(2, 12.5, 10, 14, 28, 15, "white"), box(3, 15, 9.6, 13, 26, 10, "screen", glow=True), box(7, 28, 11.6, 9, 29, 13.4, "steel"), box(0, 2, 0, 16, 2.6, 1, "hazard")]
     bar = [box(2, 29, 11.5, 14, 31, 13.5, TONE)]
     return rig((1, 2, 1), group(solids), group(bar, spin("y", (8, 30, 12.5), t)))
 
