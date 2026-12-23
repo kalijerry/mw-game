@@ -1,17 +1,17 @@
-//! 设置表单页：面件与直插方块用。若干行“下拉、数值、名单”字段，底下应用、取下、取消。
+//! 设置表单页：面件与直插方块用。支持朝向徽标、分段开关、数值步进与模糊搜索物品选择器。
 //!
 //! 界面不认识物流包：外壳摆好字段，玩家点“应用”时收回各字段的值自己翻译。
-//! 下拉点一下换下一项；数值用四个按钮加减；名单点候选加进、点名单里的取消。
-
-use crate::action::UiAction;
-use crate::draw::Rect;
-use crate::input::{Button, Key, UiEvent};
-use crate::theme::*;
-use crate::ui_audio::UiSound;
-use crate::widgets::{grid_rects, grid_width};
-use mw_items::ItemId;
 
 mod draw;
+mod layout;
+
+use crate::action::UiAction;
+use crate::console_picker::PickerFilter;
+use crate::draw::Rect;
+use crate::input::{Button, Key, UiEvent};
+use crate::theme::{SLOT_GAP, SLOT_SIZE};
+use crate::ui_audio::UiSound;
+use mw_items::{ItemId, ItemRegistry};
 
 /// 一个字段。
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -54,24 +54,24 @@ pub struct FormChoice {
     pub values: Vec<FormValue>,
 }
 
-/// 名单一行最多放这么多项。
-const COLS: usize = 9;
-const LABEL_W: f32 = 88.0;
-const ROW_H: f32 = SLOT_SIZE + SLOT_GAP + 4.0;
-const STEPS: [(i64, &str); 4] = [(-10, "-10"), (-1, "-1"), (1, "+1"), (10, "+10")];
-const STEP_W: f32 = 34.0;
-const VALUE_W: f32 = 48.0;
+pub(super) const COLS: usize = 9;
+pub(super) const LABEL_W: f32 = 88.0;
+pub(super) const ROW_H: f32 = SLOT_SIZE + SLOT_GAP + 4.0;
+pub(super) const STEPS: [(i64, &str); 4] = [(-10, "-10"), (-1, "-1"), (1, "+1"), (10, "+10")];
+pub(super) const STEP_W: f32 = 34.0;
+pub(super) const VALUE_W: f32 = 48.0;
 
 pub struct FormScreen {
-    title: String,
-    fields: Vec<FormField>,
-    candidates: Vec<ItemId>,
+    pub(super) title: String,
+    pub(super) fields: Vec<FormField>,
+    pub(super) candidates: Vec<ItemId>,
     /// 点候选时加进哪个名单字段。
-    selected: usize,
-    removable: bool,
-    rect: Rect,
-    size: (f32, f32),
-    pointer: (f32, f32),
+    pub(super) selected: usize,
+    pub(super) removable: bool,
+    pub(super) rect: Rect,
+    pub(super) size: (f32, f32),
+    pub(super) pointer: (f32, f32),
+    pub(super) picker: PickerFilter,
     sounds: Vec<UiSound>,
 }
 
@@ -97,20 +97,10 @@ impl FormScreen {
             rect: Rect::new(0.0, 0.0, 0.0, 0.0),
             size,
             pointer: (0.0, 0.0),
+            picker: PickerFilter::default(),
             sounds: Vec::new(),
         };
-        let w = grid_width(COLS) + LABEL_W + 2.0 * PAD;
-        let mut h = 28.0 + screen.fields.len() as f32 * ROW_H + 8.0 + 30.0 + PAD;
-        if screen.has_items() {
-            let rows = screen.candidates.len().div_ceil(COLS).clamp(1, 4);
-            h += 22.0 + rows as f32 * (SLOT_SIZE + SLOT_GAP);
-        }
-        screen.rect = Rect::new(
-            ((size.0 - w) / 2.0).floor().max(0.0),
-            ((size.1 - h) / 2.0).floor().max(0.0),
-            w,
-            h,
-        );
+        screen.compute_rect();
         screen
     }
 
@@ -119,73 +109,14 @@ impl FormScreen {
         std::mem::take(&mut self.sounds)
     }
 
-    fn has_items(&self) -> bool {
-        self.fields
-            .iter()
-            .any(|f| matches!(f, FormField::Items { .. }))
+    /// 是否正处于搜索框输入态（供桌面层开启 IME）。
+    pub fn typing(&self) -> bool {
+        self.has_items() && self.picker.focused
     }
 
-    fn row_y(&self, row: usize) -> f32 {
-        self.rect.y + 28.0 + row as f32 * ROW_H
-    }
-
-    fn label_rect(&self, row: usize) -> Rect {
-        Rect::new(self.rect.x + PAD, self.row_y(row), LABEL_W - 4.0, SLOT_SIZE)
-    }
-
-    fn value_x(&self) -> f32 {
-        self.rect.x + PAD + LABEL_W
-    }
-
-    fn choice_rect(&self, row: usize) -> Rect {
-        Rect::new(self.value_x(), self.row_y(row), 160.0, SLOT_SIZE)
-    }
-
-    /// 数值行的四个按钮，中间两个按钮之间留给数字。
-    fn step_rects(&self, row: usize) -> [Rect; 4] {
-        std::array::from_fn(|i| {
-            let gap = if i >= 2 { VALUE_W } else { 0.0 };
-            let x = self.value_x() + i as f32 * (STEP_W + 2.0) + gap;
-            Rect::new(x, self.row_y(row), STEP_W, SLOT_SIZE)
-        })
-    }
-
-    fn chips(&self, row: usize, n: usize) -> Vec<Rect> {
-        let step = SLOT_SIZE + SLOT_GAP;
-        (0..n)
-            .map(|i| {
-                Rect::new(
-                    self.value_x() + i as f32 * step,
-                    self.row_y(row),
-                    SLOT_SIZE,
-                    SLOT_SIZE,
-                )
-            })
-            .collect()
-    }
-
-    fn candidate_cells(&self) -> Vec<Rect> {
-        if !self.has_items() {
-            return Vec::new();
-        }
-        let y = self.row_y(self.fields.len()) + 22.0;
-        let mut cells = grid_rects(
-            self.rect.x + PAD,
-            y,
-            COLS,
-            self.candidates.len().div_ceil(COLS).min(4),
-        );
-        cells.truncate(self.candidates.len());
-        cells
-    }
-
-    /// 应用、取下（可选）、取消。
-    fn buttons(&self) -> (Rect, Option<Rect>, Rect) {
-        let y = self.rect.bottom() - PAD - 26.0;
-        let n = if self.removable { 3.0 } else { 2.0 };
-        let w = (self.rect.w - (n + 1.0) * PAD) / n;
-        let at = |i: f32| Rect::new(self.rect.x + PAD + i * (w + PAD), y, w, 26.0);
-        (at(0.0), self.removable.then(|| at(1.0)), at(n - 1.0))
+    /// 表单当前的各字段。
+    pub fn fields(&self) -> &[FormField] {
+        &self.fields
     }
 
     fn submit(&mut self, remove: bool) -> Vec<UiAction> {
@@ -203,33 +134,80 @@ impl FormScreen {
         vec![UiAction::ApplyForm(choice), UiAction::Closed]
     }
 
-    /// 表单当前的各字段。
-    pub fn fields(&self) -> &[FormField] {
-        &self.fields
+    pub fn event(&mut self, ev: &UiEvent) -> Vec<UiAction> {
+        self.event_inner(ev, None)
     }
 
-    pub fn event(&mut self, ev: &UiEvent) -> Vec<UiAction> {
+    /// 带物品注册表的事件处理（支持模糊搜索候选物品）。
+    pub fn event_with(&mut self, ev: &UiEvent, reg: &ItemRegistry) -> Vec<UiAction> {
+        self.event_inner(ev, Some(reg))
+    }
+
+    fn event_inner(&mut self, ev: &UiEvent, reg: Option<&ItemRegistry>) -> Vec<UiAction> {
         match *ev {
             UiEvent::Key(Key::Escape) => {
+                if self.picker.focused && !self.picker.query.is_empty() {
+                    self.picker.query.clear();
+                    self.picker.reset_scroll();
+                    self.sounds.push(UiSound::Click);
+                    return vec![];
+                }
                 self.sounds.push(UiSound::Back);
                 return vec![UiAction::Closed];
             }
             UiEvent::Key(Key::Enter) => return self.submit(false),
+            UiEvent::Char(c) if self.typing() && !c.is_control() => {
+                self.picker.query.push(c);
+                self.picker.reset_scroll();
+            }
+            UiEvent::Key(Key::Backspace) if self.typing() => {
+                if self.picker.query.pop().is_some() {
+                    self.picker.reset_scroll();
+                }
+            }
+            UiEvent::Scroll(d) if self.has_items() => {
+                let total = self.picker.match_items(&self.candidates, None, reg).len();
+                self.picker.scroll(d, total, COLS, self.vis_cand_rows());
+            }
             UiEvent::Move { x, y } => self.pointer = (x, y),
             UiEvent::Press {
                 button: Button::Left,
                 ..
-            } => return self.click(),
+            } => return self.click(reg),
             _ => {}
         }
         vec![]
     }
 
-    fn click(&mut self) -> Vec<UiAction> {
+    fn click(&mut self, reg: Option<&ItemRegistry>) -> Vec<UiAction> {
         let (x, y) = self.pointer;
+        if self.has_items() {
+            let bar = self.search_bar();
+            if self.picker.all_rect(bar).contains(x, y) {
+                self.picker.show_all = !self.picker.show_all;
+                self.picker.reset_scroll();
+                self.sounds.push(UiSound::Toggle(self.picker.show_all));
+                return vec![];
+            }
+            if let Some(clear) = self.picker.clear_rect(bar) {
+                if clear.contains(x, y) {
+                    self.picker.query.clear();
+                    self.picker.reset_scroll();
+                    self.picker.focused = true;
+                    self.sounds.push(UiSound::Click);
+                    return vec![];
+                }
+            }
+            if self.picker.field_rect(bar).contains(x, y) {
+                self.picker.focused = true;
+                return vec![];
+            }
+        }
+        self.picker.focused = false;
         for row in 0..self.fields.len() {
             let on_label = self.label_rect(row).contains(x, y);
-            let choice = self.choice_rect(row).contains(x, y);
+            let choice_r = self.choice_rect(row);
+            let choice = choice_r.contains(x, y);
             let steps = self.step_rects(row);
             let chips = match &self.fields[row] {
                 FormField::Items { items, .. } => self.chips(row, items.len()),
@@ -237,7 +215,18 @@ impl FormScreen {
             };
             match &mut self.fields[row] {
                 FormField::Choice { options, at, .. } if choice && !options.is_empty() => {
-                    *at = (*at + 1) % options.len();
+                    if (2..=3).contains(&options.len()) {
+                        let seg_w = choice_r.w / options.len() as f32;
+                        let hit =
+                            (((x - choice_r.x) / seg_w).floor() as usize).min(options.len() - 1);
+                        *at = if hit == *at {
+                            (*at + 1) % options.len()
+                        } else {
+                            hit
+                        };
+                    } else {
+                        *at = (*at + 1) % options.len();
+                    }
                     self.sounds.push(UiSound::Click);
                 }
                 FormField::Number {
@@ -268,14 +257,24 @@ impl FormScreen {
                 FormField::Choice { .. } => {}
             }
         }
-        if let Some(i) = self.candidate_cells().iter().position(|r| r.contains(x, y)) {
-            let item = self.candidates[i];
-            if let Some(FormField::Items { items, cap, .. }) = self.fields.get_mut(self.selected) {
-                if !items.contains(&item) && items.len() < *cap {
-                    items.push(item);
-                    self.sounds.push(UiSound::Click);
-                } else {
-                    self.sounds.push(UiSound::Denied);
+        if self.has_items() {
+            let matched = self.picker.match_items(&self.candidates, None, reg);
+            let vis = self.picker.visible(&matched, COLS, self.vis_cand_rows());
+            if let Some(pos) = self
+                .candidate_cells(vis.len())
+                .iter()
+                .position(|r| r.contains(x, y))
+            {
+                let item = vis[pos].0;
+                if let Some(FormField::Items { items, cap, .. }) =
+                    self.fields.get_mut(self.selected)
+                {
+                    if !items.contains(&item) && items.len() < *cap {
+                        items.push(item);
+                        self.sounds.push(UiSound::Click);
+                    } else {
+                        self.sounds.push(UiSound::Denied);
+                    }
                 }
             }
         }

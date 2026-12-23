@@ -1,46 +1,65 @@
-//! 筛选代码窗口：给管线入口或分拣管的一个出口写 `accept(item)`。
+//! 筛选代码窗口逻辑：给管线入口或分拣管的一个出口写 `accept(item)`。
 //!
-//! 和控制器窗口一样用 egui 画。放行种数与错误来自 [`mw_play::select_rule`]，
-//! 和设置时的判定是同一份；保存发一条 `rule:…:lua:…` 设置，单机直接设，联机发命令。
+//! 视图层见 `script/view.rs`（采用「暮锻曜仪」工控模态外框与首批匹配物品预览行，
+//! 彻底移除裸 `egui::Window`）。
+
+mod view;
 
 use super::machine::{MachineCmd, KIND_CONFIGURE};
 use super::VoxelUi;
-use crate::gameui::GameUi;
-use mw_items::ItemRegistry;
+use mw_items::{ItemId, ItemRegistry};
 use mw_play::{filter_item, list_item, rule_item, select_rule, VoxelGame, SCRIPT_PREFIX};
-use mw_ui::i18n::{tr, tr_args};
+use mw_ui::i18n::tr_args;
 use mw_ui::UiAction;
 use mw_world::BlockPos;
 
 /// 新脚本的起始内容。
 const TEMPLATE: &str = "function accept(item)\n    return item.name:find(\"锭\") ~= nil\nend\n";
 /// 脚本字节上限，与沙盒一致。
-const MAX_SOURCE: usize = 4096;
+pub(super) const MAX_SOURCE: usize = 4096;
+const PREVIEW_LIMIT: usize = 12;
 
 #[derive(Default)]
 pub(super) struct Panel {
     /// 正在编辑的格子和出口（`None` 是入口）。
-    target: Option<(BlockPos, Option<u8>)>,
-    text: String,
+    pub(super) target: Option<(BlockPos, Option<u8>)>,
+    pub(super) text: String,
     /// 上次检查过的文本和结果，没改动就不重跑。
     checked: Option<(String, Result<usize, String>)>,
-    message: Option<String>,
+    /// 与 `checked` 同步缓存的首批匹配物品（供预览行渲染）。
+    preview: Vec<ItemId>,
+    pub(super) message: Option<String>,
     /// 这一帧要发出的设置文本。
-    out: Option<String>,
+    pub(super) out: Option<String>,
 }
 
 impl Panel {
-    fn check(&mut self, items: &ItemRegistry) -> &Result<usize, String> {
+    pub(super) fn check(&mut self, items: &ItemRegistry) -> &Result<usize, String> {
         if self.checked.as_ref().is_none_or(|c| c.0 != self.text) {
             let rule = format!("{SCRIPT_PREFIX}{}", self.text);
-            let result = select_rule(items, &rule).map(|ids| ids.len());
+            let result = match select_rule(items, &rule) {
+                Ok(ids) => {
+                    let count = ids.len();
+                    self.preview = ids.into_iter().take(PREVIEW_LIMIT).map(ItemId).collect();
+                    Ok(count)
+                }
+                Err(e) => {
+                    self.preview.clear();
+                    Err(e)
+                }
+            };
             self.checked = Some((self.text.clone(), result));
         }
         &self.checked.as_ref().expect("刚写入").1
     }
 
+    /// 返回当前脚本首批匹配的物品列表（需在 `check` 后调用）。
+    pub(super) fn preview_items(&self) -> &[ItemId] {
+        &self.preview
+    }
+
     /// 能通过检查才保存，免得写进一条用不了的规则。
-    fn save(&mut self, items: &ItemRegistry) -> bool {
+    pub(super) fn save(&mut self, items: &ItemRegistry) -> bool {
         let Some((_, exit)) = self.target else {
             return false;
         };
@@ -52,83 +71,13 @@ impl Panel {
     }
 
     /// 清掉这个位置的规则。
-    fn remove(&mut self) {
+    pub(super) fn remove(&mut self) {
         if let Some((_, exit)) = self.target {
             self.out = Some(match exit {
                 None => filter_item(&[]),
                 Some(n) => list_item(n, &[]),
             });
         }
-    }
-
-    pub(super) fn draw(&mut self, ctx: &egui::Context, ui: &mut GameUi) {
-        if self.target.is_none() || !matches!(ui.ui.screen, mw_ui::Screen::External) {
-            return;
-        }
-        let mut open = true;
-        let mut done = false;
-        let mut sounds = Vec::new();
-        egui::Window::new(tr("ui.script.title"))
-            .anchor(egui::Align2::CENTER_CENTER, [0.0, 0.0])
-            .collapsible(false)
-            .resizable(false)
-            .open(&mut open)
-            .show(ctx, |win| {
-                done = self.body(win, ui.items(), &mut sounds);
-            });
-        if !open {
-            sounds.push(mw_ui::UiSound::Back);
-        }
-        if !open || done {
-            ui.ui.close();
-            ui.notify(UiAction::Closed);
-        }
-        ui.push_sounds(sounds);
-    }
-
-    /// 返回是否该关窗。
-    fn body(
-        &mut self,
-        ui: &mut egui::Ui,
-        items: &ItemRegistry,
-        sounds: &mut Vec<mw_ui::UiSound>,
-    ) -> bool {
-        ui.set_width(520.0);
-        egui::ScrollArea::vertical()
-            .id_salt("filter_script")
-            .max_height(260.0)
-            .show(ui, |ui| {
-                ui.add(
-                    egui::TextEdit::multiline(&mut self.text)
-                        .code_editor()
-                        .char_limit(MAX_SOURCE)
-                        .desired_rows(14)
-                        .desired_width(f32::INFINITY),
-                );
-            });
-        ui.weak(tr("ui.script.help"));
-        match self.check(items) {
-            Ok(n) => ui.label(tr_args("ui.script.passes", &[("n", &n.to_string())])),
-            Err(e) => ui.label(e.as_str()),
-        };
-        if let Some(message) = &self.message {
-            ui.label(message);
-        }
-        let mut done = false;
-        ui.horizontal(|ui| {
-            let save = ui.button(tr("ui.script.save"));
-            crate::sfx::push_egui_sound(sounds, &save, mw_ui::UiSound::Click);
-            if save.clicked() {
-                done = self.save(items);
-            }
-            let remove = ui.button(tr("ui.script.remove"));
-            crate::sfx::push_egui_sound(sounds, &remove, mw_ui::UiSound::Click);
-            if remove.clicked() {
-                self.remove();
-                done = true;
-            }
-        });
-        done
     }
 }
 
