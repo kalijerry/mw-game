@@ -14,6 +14,7 @@
 //! - [`ChunkMesher`]：把区块变成纯顶点数据（渲染器消费它）。
 #![warn(missing_docs)]
 
+mod annex;
 pub mod block;
 pub mod body;
 pub mod boxlist;
@@ -97,7 +98,7 @@ pub use coords::{
     HORIZONTAL_LIMIT, HORIZONTAL_LIMIT_F32, WORLD_LIMIT,
 };
 pub use dwell::{DwellTracker, DEFAULT_DWELL_MS, DWELL_MAX_ENTRIES, DWELL_RADIUS};
-pub use finish::{BlockFinish, Cover, MeshDetail, Petals, Tall};
+pub use finish::{BlockFinish, Cover, Joins, MeshDetail, Petals, Tall};
 pub use fluid::{
     drift, flow_vector, fluid_at, level_height, submerged_in, surface_y, FASTEST_DRIFT,
     SOURCE_HEIGHT,
