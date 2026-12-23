@@ -142,7 +142,7 @@ impl Pipes {
         let mut set = shared.write().unwrap_or_else(|e| e.into_inner());
         // 每次重建都记下全部树的泵：剪掉支路后直链先建，用的是上次记下的状态。
         self.drive_state.extend(
-            (self.trees.runs.iter().zip(&set.items))
+            (self.trees.runs.iter().zip(set.items()))
                 .filter_map(|(run, link)| super::tree_settings::drive_row(run, link)),
         );
         let now = factory.plant.now_ms();
@@ -253,7 +253,7 @@ impl Pipes {
             ..
         } = self;
         let mut set = trees.set.write().unwrap_or_else(|e| e.into_inner());
-        let lines = trees.runs.iter().zip(set.items.iter_mut());
+        let lines = trees.runs.iter().zip(set.items_mut());
         for (run, link) in lines.filter(|(r, _)| r.fresh) {
             for &(fork, _, _) in &run.tree.forks {
                 let exits = run

@@ -29,7 +29,7 @@ impl Epoch {
     // 只在位图真的变了时计数，服务端每次推进前的原样刷新不惊动任何管线。
     fn set(&self, mask: &AtomicU8, value: u8) {
         if mask.swap(value, Ordering::AcqRel) != value {
-            self.0.fetch_add(1, Ordering::AcqRel);
+            crate::supply::bump(&self.0);
         }
     }
 }

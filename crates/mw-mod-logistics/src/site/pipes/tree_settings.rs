@@ -70,7 +70,7 @@ impl Pipes {
         let motors = !self.motors.want.is_empty();
         let mut slots = Vec::new();
         let mut set = self.trees.set.write().unwrap_or_else(|e| e.into_inner());
-        for (run, link) in self.trees.runs.iter().zip(set.items.iter_mut()) {
+        for (run, link) in self.trees.runs.iter().zip(set.items_mut()) {
             // 动力机口的序号会随别的口增减而变，有动力机时每次都全部重查。
             if !run.fresh && !motors {
                 slots.push(None);
@@ -117,7 +117,7 @@ impl Pipes {
     pub(super) fn actuate_trees(&mut self, part: BlockPos, kind: Part, now_ms: u64) -> bool {
         let mut set = self.trees.set.write().unwrap_or_else(|e| e.into_inner());
         let mut done = false;
-        for (run, link) in self.trees.runs.iter().zip(set.items.iter_mut()) {
+        for (run, link) in self.trees.runs.iter().zip(set.items_mut()) {
             let Some(head) = head_of(run) else { continue };
             if !drive::neighbours(head).contains(&part) {
                 continue;
@@ -137,7 +137,7 @@ impl Pipes {
         self.trees
             .runs
             .iter()
-            .zip(set.items.iter())
+            .zip(set.items())
             .filter_map(|(run, link)| drive_row(run, link))
             .collect()
     }
@@ -145,7 +145,7 @@ impl Pipes {
     /// 读档后把驱动表里的发条状态落到已在跑的树上。
     pub(super) fn load_tree_drives(&mut self) {
         let mut set = self.trees.set.write().unwrap_or_else(|e| e.into_inner());
-        for (run, link) in self.trees.runs.iter().zip(set.items.iter_mut()) {
+        for (run, link) in self.trees.runs.iter().zip(set.items_mut()) {
             let saved = head_of(run).and_then(|h| self.drive_state.get(&h));
             if let (Some(s), Some(pump)) = (saved, link.pump_mut()) {
                 if let (CLOCKWORK, Drive::Clockwork { .. }) = (s.kind, pump.drive) {

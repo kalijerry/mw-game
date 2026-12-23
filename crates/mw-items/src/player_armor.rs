@@ -32,6 +32,9 @@ impl PlayerInv {
         if slot >= ARMOR_SLOTS {
             return;
         }
+        if self.install_work_module(reg, slot) {
+            return;
+        }
         let worn = self.armor.get(slot);
         match self.cursor.0 {
             None => {

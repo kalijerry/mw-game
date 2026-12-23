@@ -8,9 +8,13 @@ use mw_items::Catalog;
 use serde_json::{json, Value};
 
 /// 能穿的工装：物品键、部位、护甲值、耐久。
-const WORN: [(&str, &str, u32, u32); 2] = [
+const WORN: [(&str, &str, u32, u32); 6] = [
     ("work_jacket_t1", "chest", 2, 80),
     ("work_hood_t1", "head", 1, 55),
+    ("work_jacket_t2", "chest", 3, 160),
+    ("work_hood_t2", "head", 2, 110),
+    ("work_jacket_t3", "chest", 4, 240),
+    ("work_hood_t3", "head", 3, 165),
 ];
 
 /// 矿晶与它碎出的粉。
