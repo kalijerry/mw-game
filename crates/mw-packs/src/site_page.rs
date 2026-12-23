@@ -13,6 +13,7 @@ mod bay;
 mod beam;
 #[cfg(feature = "magic")]
 mod charger;
+#[cfg(feature = "plant")]
 mod compute;
 #[cfg(feature = "plant")]
 mod dock;
@@ -64,6 +65,7 @@ mod wire;
 
 #[cfg(feature = "plant")]
 pub use bay::bay_page;
+#[cfg(feature = "plant")]
 pub use compute::compute_page;
 #[cfg(feature = "plant")]
 pub use dock::dock_page;

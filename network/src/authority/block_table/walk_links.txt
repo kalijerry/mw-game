@@ -1681,7 +1681,7 @@ link	base:tank_cell_t3	c00003ff
 link	base:tank_cell_t4	c00003ff
 link	base:tank_t1	c00003ff
 link	base:tank_t2	c00003ff
-link	base:target_block	3ff
+link	base:target_block	f000000
 link	base:template_writer_t4	c00003ff
 link	base:tender_t1	c00003ff
 link	base:thermal_pile	c00003ff
