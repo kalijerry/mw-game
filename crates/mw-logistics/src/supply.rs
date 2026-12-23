@@ -61,6 +61,10 @@ impl SupplyWatch {
         let gate = self.gate.as_ref().map_or(0, Epoch::now);
         self.stock.load(Ordering::Acquire).wrapping_add(gate)
     }
+
+    pub(crate) fn is_gated(&self) -> bool {
+        self.gate.is_some()
+    }
 }
 
 /// 箱子自带的补货计数。有人看才分配，副本不带，箱子被丢弃或整只覆盖时也算一次。
