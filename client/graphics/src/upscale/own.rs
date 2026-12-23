@@ -164,6 +164,10 @@ impl Own {
 }
 
 impl Upscaler for Own {
+    fn release(&mut self, queue: &Queue) {
+        self.resize(queue, [1; 2], [1; 2]);
+    }
+
     fn resize(&mut self, _: &Queue, render: [u32; 2], display: [u32; 2]) {
         self.sizes = [render, display];
         self.images = Images::new(&self.device, self.sizes);

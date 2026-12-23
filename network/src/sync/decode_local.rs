@@ -1,8 +1,8 @@
-//! 进程内直传视图的构造与比较：注册表一致时直接共享服务端 `Arc<Scene>`，跳过编解码。
+//! 进程内直传视图的构造与比较。区块调色板编号一致时直接共享服务端 `Arc<Scene>`。
 use super::{decode::unknown_blocks, Publication, View};
 use anyhow::{bail, Result};
 use mw_wire::{ItemTable, SessionTable};
-use mw_world::{BlockId, BlockRegistry, IdRemap, NameTable};
+use mw_world::{BlockRegistry, IdRemap, NameTable, AIR};
 use std::sync::{Arc, Weak};
 
 impl std::fmt::Debug for View {
@@ -37,29 +37,35 @@ impl PartialEq for View {
 
 impl Eq for View {}
 
-/// 服务端编号换成本机编号的对照，两边逐位一致时为 `None`。要走一遍整张名称表，一批只算一次。
-pub(crate) fn local_mapping(names: &NameTable, registry: &dyn BlockRegistry) -> Option<IdRemap> {
-    if is_identity_blocks(names, registry) {
-        return None;
+/// 仅当这块的调色板需要换号时才返回对照表。同一批首次遇到异号才按名称建表。
+pub(crate) fn local_mapping<'a>(
+    pub_: &Publication,
+    registry: &dyn BlockRegistry,
+    cache: &'a mut Option<(Arc<NameTable>, IdRemap)>,
+) -> Option<&'a IdRemap> {
+    let names = pub_.names();
+    let palette = pub_.scene().chunk.palette();
+    if !matches!(cache, Some((known, _)) if Arc::ptr_eq(known, names)) {
+        // 两边可能只在工业方块等处异号。共享时连已空的调色板项也要保持原样。
+        if palette.iter().all(|&id| {
+            id == AIR
+                || registry
+                    .def(id)
+                    .is_some_and(|d| names.names().get(id.0 as usize) == Some(&d.name))
+        }) {
+            return None;
+        }
+        *cache = Some((Arc::clone(names), names.remap_to(registry)));
     }
-    Some(names.remap_to(registry)).filter(|m| !m.is_identity())
-}
-
-/// 检查服务端名称表与本机注册表是否逐位一致（零分配快路径；槽位 0 恒为空气）。
-fn is_identity_blocks(names: &NameTable, registry: &dyn BlockRegistry) -> bool {
-    let list = names.names();
-    if list.len() != registry.len() {
-        return false;
-    }
-    list.iter().enumerate().skip(1).all(|(i, name)| {
-        registry
-            .def(BlockId(i as u32))
-            .is_some_and(|d| d.name == *name)
-    })
+    let (_, mapping) = cache.as_ref()?;
+    palette
+        .iter()
+        .any(|&b| mapping.apply(b) != b)
+        .then_some(mapping)
 }
 
 impl View {
-    /// 进程内直传视图：注册表一致时直接共享服务端 `Arc<Scene>`，跳过编解码和逐格复制。
+    /// 进程内直传视图。无需换号时直接共享服务端 `Arc<Scene>`。
     pub(crate) fn from_publication(
         pub_: &Arc<Publication>,
         (block_table, item_table): (SessionTable, ItemTable),

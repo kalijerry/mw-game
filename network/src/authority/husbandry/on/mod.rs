@@ -43,6 +43,7 @@ pub(in crate::authority) struct HusbandryServer {
     /// 饲槽在存档方块表里的编号。
     trough: u32,
     last_ms: u64,
+    terrain_cursor: Option<u64>,
     seen: BTreeSet<ChunkPos>,
     land: world::Land,
     /// 最近的惊吓，只在内存里。
@@ -94,6 +95,7 @@ pub(in crate::authority) fn open(
         pending: None,
         trough,
         last_ms: now,
+        terrain_cursor: None,
         seen: BTreeSet::new(),
         scares: Vec::new(),
         land: world::Land {
