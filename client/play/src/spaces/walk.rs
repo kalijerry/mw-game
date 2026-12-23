@@ -119,6 +119,7 @@ impl VoxelGame {
     ) -> FrameOutput {
         self.dim.spaces.now_ms = now_ms;
         self.dim.spaces.target = None;
+        self.dim.spaces.block_cue = None;
         self.dim.spaces.flying = self.player.body.flying;
         #[cfg(feature = "factory")]
         self.turn_rotors(now_ms);
@@ -126,7 +127,11 @@ impl VoxelGame {
             self.dim.spaces.view = None;
             self.forget_stance();
             let world = WorldView::new(self.dim.streamer.world(), &*self.registry);
-            return self.player.update(&world, input, dt);
+            let mut out = self.player.update(&world, input, dt);
+            if self.clamp_player_horizontal(now_ms, notices) {
+                out.camera = self.player.camera();
+            }
+            return out;
         }
         self.lean_view(dt);
         let free_to_walk =
@@ -238,9 +243,10 @@ impl VoxelGame {
         }
         if self.dim.spaces.rider.current().is_some() {
             self.dim.spaces.stow(&mut self.player);
+            out.camera = self.player.camera();
             out.camera.eye = Vec3::from(eye.map(|v| v as f32));
             (out.camera.yaw, out.camera.pitch) = (self.player.look.yaw, self.player.look.pitch);
-        } else if current.is_some() {
+        } else if self.clamp_player_horizontal(now_ms, notices) || current.is_some() {
             out.camera = self.player.camera();
         }
         out
