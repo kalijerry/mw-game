@@ -15,10 +15,9 @@ use crate::v2_dispatch::CaveBlocksV2;
 const VER: u32 = 2;
 #[rustfmt::skip]
 const DIRS26: [[i64; 3]; 26] = [
-    [-577,-577,-577],[0,-707,-707],[577,-577,-577],[-707,-707,0],[0,-1000,0],[707,-707,0],
-    [-577,-577,577],[0,-707,707],[577,-577,577],[-707,0,-707],[0,0,-1000],[707,0,-707],
-    [-1000,0,0],[1000,0,0],[-707,0,707],[0,0,1000],[707,0,707],[-577,577,-577],[0,707,-707],
-    [577,577,-577],[-707,707,0],[0,1000,0],[707,707,0],[-577,577,577],[0,707,707],[577,577,577],
+    [-577,-577,-577],[0,-707,-707],[577,-577,-577],[-707,-707,0],[0,-1000,0],[707,-707,0],[-577,-577,577],[0,-707,707],[577,-577,577],
+    [-707,0,-707],[0,0,-1000],[707,0,-707],[-1000,0,0],[1000,0,0],[-707,0,707],[0,0,1000],[707,0,707],
+    [-577,577,-577],[0,707,-707],[577,577,-577],[-707,707,0],[0,1000,0],[707,707,0],[-577,577,577],[0,707,707],[577,577,577],
 ];
 
 /// A8 晶洞与盐丘变体选择盐值。
@@ -153,6 +152,12 @@ fn crystal_pts(
     out
 }
 
+fn can_write(mask: &CaveMask, (lx, ly, lz): (usize, usize, usize), k: CaveKind) -> bool {
+    !mask.is_protected(lx, ly, lz)
+        && mask.flags(lx, ly, lz) & CaveMask::FLAG_FLOODED == 0
+        && mask.kind(lx, ly, lz).priority() <= k.priority()
+}
+
 fn apply_geode(
     ctx: &GenCtx,
     g: &GeodeChamber,
@@ -196,9 +201,7 @@ fn apply_geode(
                         }
                     }
                 } else if is_door {
-                    let ok = !mask.is_protected(lx, ly, lz)
-                        && mask.kind(lx, ly, lz).priority() <= CaveKind::A8Geode.priority();
-                    if ok {
+                    if can_write(mask, (lx, ly, lz), CaveKind::A8Geode) {
                         mask.set_kind_if_higher(lx, ly, lz, CaveKind::A8Geode);
                         chunk.set(x, y, z, p.air);
                     }
@@ -241,15 +244,13 @@ fn apply_salt(
             for y in oy.max(2)..=(oy + SIZE - 1).min(surf - 4) {
                 let ly = (y - oy) as usize;
                 if y == fy - 1 && d2 <= pr2 {
-                    let ok = !mask.is_protected(lx, ly, lz)
-                        && mask.kind(lx, ly, lz).priority() <= CaveKind::A8Halite.priority();
-                    if ok {
+                    if can_write(mask, (lx, ly, lz), CaveKind::A8Halite) {
                         chunk.set(x, y, z, p.water);
                         mask.set_kind_if_higher(lx, ly, lz, CaveKind::A8Halite);
                         mask.add_flags(lx, ly, lz, CaveMask::FLAG_FLOODED);
                     }
                 } else if (y == fy - 2 && d2 <= pr2) || (y == fy - 1 && d2 > pr2 && d2 <= pr1_2) {
-                    if !mask.is_protected(lx, ly, lz) {
+                    if can_write(mask, (lx, ly, lz), CaveKind::A8Halite) {
                         chunk.set(x, y, z, lime);
                         mask.set_kind(lx, ly, lz, CaveKind::Solid);
                         mask.add_flags(lx, ly, lz, CaveMask::FLAG_LINED);

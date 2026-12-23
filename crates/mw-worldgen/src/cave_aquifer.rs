@@ -166,7 +166,13 @@ impl AquiferSpec {
             let n = below(hash3_versioned(VER, ctx.seed, SALT_A7_COBBLE, x, 0, z), 3) as i64;
             let inner = self.bell_r[i] - (2 + n).clamp(2, 4);
             if hd2 >= inner * inner {
-                return Some(if y <= h { Fill::Bank } else { Fill::Gravel });
+                return Some(if y <= h {
+                    Fill::Bank
+                } else if self.in_tube(s, dp, h, 0) {
+                    Fill::Air
+                } else {
+                    Fill::Gravel
+                });
             }
         }
         Some(if y <= h { Fill::Water } else { Fill::Air })

@@ -23,7 +23,7 @@ const DIRS16: [(i64, i64); 16] = [
 
 /// A9 热过渡带门控盐值（`heat ∈ [40, 85]`）。
 pub const SALT_A9_GATE: u32 = 0xED0;
-/// A9 烟囱坐标盐值（`3..=6` 座）。
+/// A9 烟囱坐标盐值（`3..=5` 座）。
 pub const SALT_A9_VENT_POS: u32 = 0xED1;
 /// A9 烟囱高度与底半径盐值。
 pub const SALT_A9_VENT_HEIGHT: u32 = 0xED2;

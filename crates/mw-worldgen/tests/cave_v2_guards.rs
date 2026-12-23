@@ -2,12 +2,13 @@
 
 use mw_world::{ChunkPos, Registry};
 use mw_worldgen::access::{ChunkAccess, Slab, SIZE};
-use mw_worldgen::cave_basalt::{tube_for_node, BasaltLavaPass, BasaltTube};
+use mw_worldgen::cave_basalt::{tube_for_node, BasaltLavaPass, BasaltTube, SALT_A6_LEDGE};
 use mw_worldgen::cave_geode::{apply_a8, geode_for_node, GeodeKind};
 use mw_worldgen::cave_graph::{region_nodes, CaveNode};
 use mw_worldgen::cave_mask::{CaveKind, CaveMask};
 use mw_worldgen::cave_thermal::{apply_a9, thermal_for_node};
 use mw_worldgen::cave_zones::ZoneParams;
+use mw_worldgen::hash::{below, hash3_versioned};
 use mw_worldgen::lava_v2::{column_eligible, fill_local_lava, LavaV2Config};
 use mw_worldgen::terrain::HeightSource;
 use mw_worldgen::v2_dispatch::{CaveBlocksV2, CavePass};
@@ -126,10 +127,9 @@ fn basalt_put_respects_protected_flags_and_unsigned_higher_priority() {
     });
     let gen = make_gen(seed);
     let (ctx, p) = (gen.ctx(), gen.ctx().palette);
-    let ((cx0, fy, cz0), (len, hw, h, rec)) = (t.center, t.dims);
+    let ((cx0, fy, cz0), (len, hw, _, rec)) = (t.center, t.dims);
     let (tbot, pass, bl) = (fy - rec - 2, BasaltLavaPass::new(), CaveBlocksV2::default());
     let zone = ZoneParams::sample(seed, cx0, cz0);
-
     let mut slab = Slab::new(cpos(cx0, tbot - 1, cz0), p.stone);
     let mut mask = CaveMask::empty();
     set_flag(
@@ -154,6 +154,7 @@ fn basalt_put_respects_protected_flags_and_unsigned_higher_priority() {
             if ledge_pt.is_none()
                 && t.in_arch(perp, fy + 3)
                 && !t.in_arch(perp + perp.signum(), fy + 3)
+                && below(hash3_versioned(2, seed, SALT_A6_LEDGE, x, fy + 3, z), 100) < 80
             {
                 ledge_pt = Some((x, fy + 3, z));
             }
@@ -192,7 +193,6 @@ fn basalt_put_respects_protected_flags_and_unsigned_higher_priority() {
     );
     pass.apply_pass(&ctx, zone, &bl, &mut pmask, &mut pslab);
     assert_eq!(pslab.get(px, py, pz), Some(p.air));
-    assert_ne!(py, fy + h + 10);
 }
 
 #[test]
@@ -250,6 +250,21 @@ fn geode_door_and_salt_pool_respect_protection_and_thermal_shell() {
     );
     apply_a8(&sgen.ctx(), &bl, &mut smask, &mut sslab);
     assert_eq!(sslab.get(spt.0, spt.1, spt.2), Some(p.decor.sandstone));
+    let fpt = (sch.center.0, sch.center.1 - 2, sch.center.2);
+    let (mut fslab, mut fmask) = (
+        Slab::new(cpos(fpt.0, fpt.1, fpt.2), p.stone),
+        CaveMask::empty(),
+    );
+    let (fox, foy, foz) = fslab.origin();
+    set_flag(&mut fslab, &mut fmask, fpt, p.water, CaveMask::FLAG_FLOODED);
+    fmask.set_kind(
+        (fpt.0 - fox) as usize,
+        (fpt.1 - foy) as usize,
+        (fpt.2 - foz) as usize,
+        CaveKind::A7Aquifer,
+    );
+    apply_a8(&sgen.ctx(), &bl, &mut fmask, &mut fslab);
+    assert_eq!(fslab.get(fpt.0, fpt.1, fpt.2), Some(p.water));
 
     let (tseed, tc) = find_inst(|s, g, n| {
         let tc = thermal_for_node(s, n)?;
