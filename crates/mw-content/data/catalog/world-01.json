@@ -1409,7 +1409,10 @@
       "tier": "2",
       "role": "补：材料表已有银，需要对应矿源。",
       "origin": "region-ore-tables",
-      "phase": "first"
+      "phase": "first",
+      "existing": [
+        "base:ore_silver"
+      ]
     },
     {
       "file": "content",
@@ -1459,7 +1462,8 @@
       "phase": "first",
       "existing": [
         "base:ore_root_7",
-        "base:ore_root_8"
+        "base:ore_root_8",
+        "base:ore_root_11"
       ]
     },
     {
@@ -1475,7 +1479,10 @@
       "tier": "1",
       "role": "近外域特产金属矿，二级远行舱的组件原料。",
       "origin": "region-access",
-      "phase": "first"
+      "phase": "first",
+      "existing": [
+        "base:ore_titanium"
+      ]
     },
     {
       "file": "content",
@@ -1508,7 +1515,10 @@
       "tier": "3",
       "role": "深外域特产金属矿，能级 6、7 设备的原料。",
       "origin": "region-ore-tables",
-      "phase": "first"
+      "phase": "first",
+      "existing": [
+        "base:ore_iridium"
+      ]
     },
     {
       "file": "content",

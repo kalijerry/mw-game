@@ -59,7 +59,7 @@ jobs:
             target/release
             network/target/release
             client/target/release
-          key: deps-v4-${{ runner.os }}-${{ runner.arch }}-bench-${{ hashFiles('Cargo.lock', 'tools/ci/*.sh', 'network/Cargo.lock', 'client/Cargo.lock', 'client/rust-toolchain.toml') }}
+          key: deps-v4-${{ runner.os }}-${{ runner.arch }}-bench-${{ hashFiles('Cargo.lock', 'tools/ci/*.sh', 'network/Cargo.lock', 'client/Cargo.lock', '**/rust-toolchain.toml') }}
           restore-keys: deps-v4-${{ runner.os }}-${{ runner.arch }}-bench-
       - name: 判定器自检（注入已知退化）
         run: python3 -B tools/compare_bench.py --self-check
