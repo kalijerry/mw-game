@@ -7,6 +7,7 @@ mod chest_sync;
 mod chests;
 mod expedition;
 mod farm_sweeping;
+mod flight_falls;
 mod forceload;
 mod hopper_placed;
 mod hunger;

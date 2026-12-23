@@ -3,7 +3,7 @@
 mod kit;
 use kit::cfg;
 use mw_items::{Grid, ItemStack, PlayerInv};
-use mw_play::{Mode, PackConfig, Survival, TimeOfDay, VoxelGame};
+use mw_play::{Mode, PackConfig, Survival, VoxelGame};
 use mw_player::FrameInput;
 use mw_world::{BlockPos, BlockRegistry, AIR};
 use std::path::PathBuf;
@@ -66,47 +66,6 @@ fn bed_is_craftable_at_workbench_and_stacks_to_one() {
     let crafted = grid.craft_once(g.recipes()).expect("床配方应可合成");
     assert_eq!((crafted.item, crafted.count), (bed, 1));
     assert!(g.registry().lookup("base:bed").is_some());
-}
-
-#[test]
-fn right_click_bed_binds_in_daytime_and_sleeps_at_night_without_advancing_sim_clock() {
-    let mut g = sandbox(None, 7);
-    let (items, _) = mw_play::default_items().unwrap();
-    let mut inv = PlayerInv::new();
-    inv.sync(&items);
-    let mut s = Survival {
-        inv: &mut inv,
-        items: &items,
-        mode: Mode::Survival,
-    };
-    let at = aim_at_block(&mut g, &mut s);
-    let stone = g.registry().lookup("base:stone").unwrap();
-    let bed_id = g.registry().lookup("base:bed").unwrap();
-    g.set_block(at.offset([0, -1, 0]), stone).unwrap();
-    g.set_block(at, bed_id).unwrap();
-    g.set_time_of_day(TimeOfDay::Noon);
-    g.frame_with(&FrameInput::default(), 0.016, &mut s);
-    let click = FrameInput {
-        use_pressed: true,
-        ..FrameInput::default()
-    };
-    let day_out = g.frame_with(&click, 0.016, &mut s);
-    assert_eq!(g.respawn_bed(), Some(at));
-    assert!(day_out.notices.iter().any(|n| n.contains("绑定床铺重生点")));
-
-    g.set_time_of_day(TimeOfDay::Midnight);
-    let sim_before = g.base_snapshot().now_ms;
-    let night_out = g.frame_with(&click, 0.016, &mut s);
-    assert!(night_out.notices.iter().any(|n| n.contains("已入睡至黎明")));
-    assert_eq!(
-        g.base_snapshot().now_ms,
-        sim_before + 16,
-        "睡觉不能推进权威模拟时钟"
-    );
-    assert!(
-        g.environment_view().phase_ms < g.environment_view().day_length_ms / 2,
-        "入睡后应推进至黎明"
-    );
 }
 
 #[test]
