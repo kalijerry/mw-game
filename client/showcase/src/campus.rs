@@ -129,6 +129,8 @@ pub(crate) fn place(game: &mut VoxelGame, plan: &Plan<'_>) -> Result<usize, Stri
             ctx::put(game, *at, ids[name])?;
             count += 1;
         }
+        // 水面铺在草地上时，先前放在这里的牲畜群要清掉。
+        game.clear_animals_over_water();
     }
     for &(at, what) in &plan.late {
         count += stand(game, at, what)?;
