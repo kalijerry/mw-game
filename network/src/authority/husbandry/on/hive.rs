@@ -54,8 +54,10 @@ pub(super) fn plan_hive(
             }
         })
         .collect();
-    let mut stages = BaseStages::default();
-    stages.player = super::plan::player_stage(views, player, ops)?;
+    let mut stages = BaseStages {
+        player: super::plan::player_stage(views, player, ops)?,
+        ..Default::default()
+    };
     stages.terrain.set(pos, mw_world::AIR);
     Ok(Planned {
         outcome: Outcome {
