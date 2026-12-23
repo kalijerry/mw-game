@@ -5,8 +5,10 @@
 pub mod alluvial;
 pub mod bridge3d;
 pub mod karst;
+pub mod mesa_slot;
 pub mod shelter;
 pub mod volcano_coast;
+pub mod yardang;
 
 use crate::access::SIZE;
 use crate::palette::{BlockId, Palette};
