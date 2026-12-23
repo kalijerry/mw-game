@@ -1,5 +1,5 @@
 //! Q 丢一件、Ctrl+Q 丢整组：照桌面端联机（含本地服务）时的调用，丢完服务端背包和地上要一致。
-use crate::world;
+use crate::{view, world, World};
 use mw_net_glue::Stepper;
 use mw_play::Survival;
 
@@ -37,4 +37,19 @@ fn q_throws_one_and_ctrl_q_throws_the_whole_stack() {
     b.beats(5).unwrap();
     assert_eq!((b.count("dirt"), ground(b)), (0, 5));
     assert!(!throw(b, false), "手里没东西什么也不丢");
+}
+
+#[test]
+fn drops_on_the_ground_survive_a_reopen() {
+    let World {
+        bench: mut b,
+        dir,
+        _tmp,
+    } = world(2026);
+    b.hold("dirt", 7).unwrap();
+    assert!(throw(&mut b, true));
+    b.until("丢在地上", |b| ground(b) == 7).unwrap();
+    b.close(&dir).unwrap();
+    let mut b = Stepper::open(&dir, view()).unwrap();
+    b.until("重开后还在地上", |b| ground(b) == 7).unwrap();
 }
