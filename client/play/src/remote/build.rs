@@ -7,7 +7,8 @@ use crate::survival::{Mode, Survival};
 use crate::VoxelGame;
 use mw_gear::tools_blueprint_later::{Blueprint, Selection};
 use mw_player::CellVec;
-use mw_world::{BlockAccess, BlockPos, BlockRegistry, AIR};
+use mw_world::body::cells_of;
+use mw_world::{BlockAccess, BlockId, BlockPos, BlockRegistry, AIR};
 use std::collections::BTreeMap;
 
 /// 一帧最多放几格。
@@ -136,13 +137,14 @@ impl VoxelGame {
                     };
                     let pos = origin.offset([x as i32, y as i32, z as i32]);
                     let id = self.registry.lookup(name);
-                    let taken = self
-                        .dim
-                        .streamer
-                        .world()
-                        .block(pos)
-                        .is_some_and(|b| b != AIR);
-                    let Some(id) = id.filter(|_| !taken) else {
+                    // 整机只记主格，放下时它占的各格都要空着。
+                    let free = |at: BlockPos| {
+                        let block = self.dim.streamer.world().block(at);
+                        block.is_none_or(|b| b == AIR)
+                    };
+                    let fits =
+                        |&id: &BlockId| free(pos) && cells_of(&*self.registry, pos, id).all(free);
+                    let Some(id) = id.filter(fits) else {
                         skipped += 1;
                         continue;
                     };
