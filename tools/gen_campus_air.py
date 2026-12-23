@@ -24,7 +24,8 @@ def main():
     halls = [build(s) for build in HALLS]
     for part in (hangars, tower, fuel, office):
         part(s)
-    for x in range(-160, 28, 22):
+    # 两座小机库门前不立灯，飞机要出来。
+    for x in (*range(-160, -62, 22), 6, 24):
         s.lamp(x, 6, 9)
     for hall in halls:
         hall.check()

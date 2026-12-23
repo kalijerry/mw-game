@@ -1,8 +1,8 @@
 """飞机厂区的两栋拱顶机库：铆接和复合材料两条路都有的飞机厂房，和起步用的飞机车间。两栋都能开工，也各导出一张一键图纸。"""
 import math
 
-from campus_car_halls import lights, show_windows
-from campus_car_yard import BLUE
+from campus_car_halls import show_windows
+from campus_car_yard import BLUE, LAMP
 from campus_hall import Hall, stations
 
 # 大工位的造型写在另一个主题里。
@@ -61,6 +61,16 @@ def _gable(s, x, y, z, xs, spring, bay):
                 s.box(x, (1, spring), out, COLUMN)
 
 
+def hang(s, xs, z, y):
+    """一条通长灯带，吊杆一直接到拱顶。"""
+    for x in range(xs[0] + 5, xs[1] - 6, 9):
+        s.box((x, x + 5), y, z, LAMP)
+        up = y + 1
+        while s.cells[(x, up, z)] == "air":
+            s.put(x, up, z, "fence_steel")
+            up += 1
+
+
 def supplies(hall, side, first, goods, step=4):
     """一面墙上一排进料口，从 `first` 往南每隔 `step` 格一个。"""
     for i, (item, count) in enumerate(goods):
@@ -74,7 +84,7 @@ def air_hall(s):
     hall = Hall(s, "air_hall", xs, zs, top + 1, TERMINAL)
     show_windows(s, xs, zs[1], (2, 12))
     for z in (-53, -39, -28, -14):
-        lights(s, xs, z, 13)
+        hang(s, xs, z, 13)
     east = hall.row([STRETCH, RIVET, LOAD], -63, -58, KIND)
     east = hall.row([WING, WING], east + 3, -58, KIND)
     east = hall.row([TAIL, PROP, GYRO], east + 3, -58, KIND, (0, 2))
@@ -96,7 +106,7 @@ def air_shop(s):
     hall = Hall(s, "air_shop", xs, zs, top + 1, TERMINAL)
     show_windows(s, xs, zs[1], (2, 10))
     for z in (-44, -32, -14):
-        lights(s, xs, z, 11)
+        hang(s, xs, z, 11)
     east = hall.row([STRETCH, RIVET, LOAD, WING], -153, -48, KIND)
     hall.row([PAINT], east + 4, -48, KIND)
     east = hall.row([JOIN, LOAD, FINAL], -153, -20, KIND)
