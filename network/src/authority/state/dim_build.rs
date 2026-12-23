@@ -175,3 +175,32 @@ fn build_slot(
     slot.drop_sim_gate = drop_sim_gate;
     Ok(slot)
 }
+
+/// 按需打开区块生成加载器；自 `build.rs` 拆出以控制单文件规模。
+pub(super) fn loader<'a>(
+    slot: &'a mut Option<Loader>,
+    dir: &std::path::Path,
+) -> Result<&'a Loader> {
+    if slot.is_none() {
+        *slot = Some(Loader::open(dir.to_path_buf())?);
+    }
+    slot.as_ref().context("missing chunk loader")
+}
+
+/// 重放交接日志、刷新发布缓存并启用重力方块刚体移交；自 `build.rs` 拆出以控制单文件规模。
+pub(super) fn finish(state: &mut AuthorityState, applied_upto: u64) -> Result<()> {
+    let replayed = crate::authority::handoff_replay::recover(state, applied_upto)?;
+    if replayed != Default::default() {
+        // 重放改了世界与掉落，已构建的发布缓存要跟上，才不会向客户端提供崩溃前的场景。
+        super::refresh_publications(state)?;
+        for dim in state.extra_dims() {
+            state.in_dim(&dim, super::refresh_publications)??;
+        }
+        eprintln!("mw-network: journal replay {replayed:?}");
+    }
+    state.enable_loose_bodies()?;
+    for dim in state.extra_dims() {
+        state.in_dim(&dim, AuthorityState::enable_loose_bodies)??;
+    }
+    Ok(())
+}

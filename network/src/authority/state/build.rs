@@ -1,11 +1,11 @@
 //! 开服装配：读一致的存档，恢复各玩法宿主，重放交接日志，再开放入场。
 
-use super::{dim_build, refresh_publications, AuthorityState, Built};
+use super::{dim_build, AuthorityState, Built};
 use crate::authority::chat_hub::ChatHub;
 use crate::authority::packs::Resolved;
 use crate::authority::pool::prepare_world;
 use crate::authority::publish::{build_items_with_catalog, build_publications};
-use crate::authority::service::{loader::Loader, AuthorityConfig};
+use crate::authority::service::AuthorityConfig;
 use crate::authority::srv_cmd_parse::ServerWorldState;
 use crate::authority::terrain::{TerrainModule, TerrainSnapshot, TERRAIN_ID};
 use crate::authority::wildlife::Wildlife;
@@ -51,9 +51,11 @@ pub(in crate::authority) fn build_state(
         let chunk = match save.chunks.remove(pos) {
             Some(chunk) => chunk,
             // 单机存档只写改过的区块，账号开服时出生点周围多半要现生成。
-            None if cfg.grants.directory().is_some() => loader(&mut generator, &cfg.save_dir)?
-                .load(*pos)
-                .with_context(|| format!("generate spawn chunk {pos:?}"))?,
+            None if cfg.grants.directory().is_some() => {
+                dim_build::loader(&mut generator, &cfg.save_dir)?
+                    .load(*pos)
+                    .with_context(|| format!("generate spawn chunk {pos:?}"))?
+            }
             None => bail!("chunk {pos:?} is not saved"),
         };
         initial_chunks.insert(*pos, chunk);
@@ -279,26 +281,6 @@ pub(in crate::authority) fn build_state(
             spawn_load_radius: cfg.spawn_load_radius,
         },
     )?;
-    // 先重放交接日志，再开放入场。
-    let replayed = crate::authority::handoff_replay::recover(&mut state, applied_upto)?;
-    if replayed != Default::default() {
-        // 重放改了世界与掉落，已构建的发布缓存要跟上，才不会向客户端提供崩溃前的场景。
-        refresh_publications(&mut state)?;
-        for dim in state.extra_dims() {
-            state.in_dim(&dim, refresh_publications)??;
-        }
-        eprintln!("mw-network: journal replay {replayed:?}");
-    }
-    state.enable_loose_bodies()?;
-    for dim in state.extra_dims() {
-        state.in_dim(&dim, AuthorityState::enable_loose_bodies)??;
-    }
+    dim_build::finish(&mut state, applied_upto)?;
     Ok((state, budget, packs.info, handles))
-}
-
-fn loader<'a>(slot: &'a mut Option<Loader>, dir: &std::path::Path) -> Result<&'a Loader> {
-    if slot.is_none() {
-        *slot = Some(Loader::open(dir.to_path_buf())?);
-    }
-    slot.as_ref().context("missing chunk loader")
 }
