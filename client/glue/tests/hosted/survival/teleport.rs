@@ -55,8 +55,11 @@ fn a_slow_arrival_does_not_drop_the_player_from_the_session() {
     let mut w = world(2026);
     let b = &mut w.bench;
     b.net.server_command("/tp 300.5 120 300.5".into());
-    // 这几秒客户端一帧也不走：和画面卡住、区块迟迟不到是一回事。比在场租约长。
-    std::thread::sleep(std::time::Duration::from_secs(5));
+    // 这几秒客户端一帧也不走，服务端照常推进：和画面卡住、区块迟迟不到是一回事。比在场租约长。
+    for _ in 0..100 {
+        std::thread::sleep(std::time::Duration::from_millis(50));
+        b.net.tick().unwrap();
+    }
     b.until("到远处落脚", |b| {
         b.game.player().body.pos.x > 200.0 && b.game.remote_ready() && b.game.landed()
     })
