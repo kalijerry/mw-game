@@ -15486,6 +15486,7 @@
       "model": "faces"
     },
     "base:extractor_controller": {
+      "emission": 0.35,
       "faces": {
         "down": "tech_hull_top_t5",
         "front": "tech_hull_machine_eye_gold",
@@ -22001,6 +22002,7 @@
       "model": "faces"
     },
     "base:lift_collector": {
+      "emission": 0.35,
       "faces": {
         "down": "tech_hull_top_t5",
         "front": "tech_hull_port_drop_teal_t4",
@@ -22010,6 +22012,7 @@
       "model": "faces"
     },
     "base:lift_core": {
+      "emission": 0.35,
       "faces": {
         "down": "tech_hull_top_t5",
         "front": "tech_hull_machine_eye_gold",
@@ -27936,6 +27939,7 @@
       "model": "faces"
     },
     "base:rig_controller": {
+      "emission": 0.35,
       "faces": {
         "down": "tech_hull_top_t4",
         "front": "tech_hull_machine_eye_gold",
@@ -27945,6 +27949,7 @@
       "model": "faces"
     },
     "base:rig_t2": {
+      "emission": 0.35,
       "faces": {
         "down": "tech_hull_top_t4",
         "front": "tech_hull_port_drop_teal_t4",
@@ -27954,6 +27959,7 @@
       "model": "faces"
     },
     "base:rig_t4": {
+      "emission": 0.35,
       "faces": {
         "down": "tech_hull_top_t4",
         "front": "tech_hull_port_drop_teal_t4",
@@ -27963,6 +27969,7 @@
       "model": "faces"
     },
     "base:rig_t6": {
+      "emission": 0.35,
       "faces": {
         "down": "tech_hull_top_t5",
         "front": "tech_hull_port_drop_teal_t4",

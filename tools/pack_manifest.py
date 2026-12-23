@@ -21,6 +21,7 @@ from pack_frontier import frontier_blocks
 from pack_campfire import campfire_blocks
 from pack_casting import casting_blocks
 from pack_props import prop_blocks
+from pack_mining_blocks import mining_blocks
 from pack_ruins import ruin_blocks
 from pack_shell_blocks import shell_blocks
 from pack_signal_blocks import signal_blocks
@@ -208,6 +209,7 @@ def blocks():
     b.update(farm_models())
     b.update(conveyor_models())
     b.update(signal_blocks())
+    b.update(mining_blocks())
     return {"base:" + k: v for k, v in sorted(b.items())}
 
 
