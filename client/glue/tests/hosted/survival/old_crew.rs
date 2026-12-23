@@ -33,7 +33,7 @@ fn a_ground_truck_drives_over_and_digs() {
     let line = format!("/tp {} {} {}", stand[0], stand[1], stand[2]);
     b.command(line, |b| {
         let at = b.game.player().body.pos.to_array();
-        (0..3).all(|k| (f64::from(at[k]) - stand[k]).abs() < 0.6)
+        (0..3).all(|k| (at[k] - stand[k]).abs() < 0.6)
     })
     .unwrap();
     b.beats(10).unwrap();
