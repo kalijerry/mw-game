@@ -59,7 +59,7 @@ impl Live {
     }
 }
 
-enum Chan {
+pub(super) enum Chan {
     Quic(quinn::Connection),
     /// `fresh` 是刚建好、还没放进通道的连接。
     Tcp(usize, Option<TcpChannel>),
@@ -209,7 +209,7 @@ impl Wire {
     }
 
     /// 已经连着、可以直接用的 QUIC 连接。有别的请求正在建连时不等它。
-    fn ready_quic(&self) -> Option<quinn::Connection> {
+    pub(super) fn ready_quic(&self) -> Option<quinn::Connection> {
         let mut live = self.live.try_lock().ok()?;
         let l = live.as_mut()?;
         l.usable(Mode::Auto).then(|| {
@@ -250,14 +250,22 @@ impl Wire {
         });
     }
 
-    async fn dial_tcp(&self) -> Result<TcpChannel> {
+    pub(super) fn has_warm_tcp(&self) -> bool {
+        self.lanes.has_conn(0)
+    }
+
+    pub(super) fn prefer_tcp(&self) -> bool {
+        self.chooser.prefer_tcp(Instant::now())
+    }
+
+    pub(super) async fn dial_tcp(&self) -> Result<TcpChannel> {
         match connect(self.addr, Mode::Tcp, self.trust.clone()).await? {
             Channel::Tcp(stream) => Ok(stream),
             Channel::Quic(_) => anyhow::bail!("unexpected QUIC channel"),
         }
     }
 
-    async fn channel(&self, mode: Mode, lane: usize) -> Result<Chan> {
+    pub(super) async fn channel(&self, mode: Mode, lane: usize) -> Result<Chan> {
         let reusable = !matches!(self.trust, Trust::Inspect);
         let mut live = self.live.lock().await;
         if let Some(l) = live.as_mut() {

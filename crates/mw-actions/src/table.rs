@@ -63,6 +63,13 @@ static CRAFT: OpSpec = OpSpec {
     // 合成消耗原料、凭空产出成品。
     allowed: &[Reason::Spawn, Reason::Consume],
 };
+static FILL_GRID: OpSpec = OpSpec {
+    kind: OpKind::FillGrid,
+    check: &[CONTAINERS, PLAYER],
+    apply: &[CONTAINERS, PLAYER],
+    // 原子配方填料为纯搬运，严禁增发或销毁任何物品。
+    allowed: &[],
+};
 static CONTAINER: OpSpec = OpSpec {
     kind: OpKind::Container,
     check: &[CONTAINERS, PLAYER],
@@ -98,5 +105,6 @@ pub fn spec(kind: OpKind) -> &'static OpSpec {
         OpKind::Throw => &THROW,
         OpKind::Palette => &PALETTE,
         OpKind::Craft => &CRAFT,
+        OpKind::FillGrid => &FILL_GRID,
     }
 }

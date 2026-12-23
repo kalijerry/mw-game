@@ -33,6 +33,7 @@ impl AuthorityState {
         player.walk.turn_away();
         self.grants.track_position(id, feet);
         self.reconcile_residency();
+        self.notify_players_changed();
         true
     }
 }

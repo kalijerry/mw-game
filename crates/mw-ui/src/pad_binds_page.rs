@@ -1,20 +1,17 @@
-//! 设置里的“手柄按键”页：点一行后按下手柄按键，Esc 取消；冲突按键自动互换。
+//! 设置里的“手柄按键”页：分组动作列表 + 右侧标准化矢量手柄示意图 + 完整焦点闭环。
 #![forbid(unsafe_code)]
 
+mod diagram;
+mod draw;
+mod layout;
+
 use crate::action::UiAction;
-use crate::draw::{Align, DrawList, Rect};
 use crate::keybinds::gamepad::{NavDir, PadButton};
 use crate::keybinds::{Action, ACTIONS};
 use crate::settings::Settings;
-use crate::theme::*;
 use crate::ui_audio::UiSound;
-use crate::widgets::{button, draw_focus_ring, panel};
-
-const WIDTH: f32 = 340.0;
-const ROW: f32 = 20.0;
-const GAP: f32 = 2.0;
-/// 面板高度按最长一组算：最多 9 个动作加“分组”“恢复默认”“返回”。
-const ROWS: usize = 12;
+use crate::widgets::segment_rects;
+use layout::{PadGeo, ROW_GAP, ROW_H};
 
 /// 手柄改键页分组名称。
 pub const PAD_GROUPS: [&str; 2] = ["ui.pad.group.common", "ui.pad.group.ui"];
@@ -40,7 +37,7 @@ pub const PAD_ACTIONS: [(Action, usize); 17] = [
     (Action::Screenshot, 1),
 ];
 
-fn action_name(action: Action) -> String {
+pub(super) fn action_name(action: Action) -> String {
     ACTIONS
         .iter()
         .find(|entry| entry.0 == action)
@@ -56,8 +53,10 @@ pub struct PadBindsPage {
     pub listening: Option<usize>,
     /// 最近一次改键结果的中文提示。
     pub note: String,
-    /// 当前焦点行下标（`0..members.len() + 3`）。
+    /// 当前焦点行下标（`0..members.len()` 为动作，`n` 为分组切换，`n+1` 为恢复默认，`n+2` 为返回）。
     pub focus: Option<usize>,
+    /// 动作列表垂直滚动像素偏移。
+    pub(super) scroll_px: f32,
     sounds: Vec<UiSound>,
 }
 
@@ -67,28 +66,7 @@ impl PadBindsPage {
         std::mem::take(&mut self.sounds)
     }
 
-    fn column(size: (f32, f32)) -> Rect {
-        let w = WIDTH.min((size.0 - 16.0).max(200.0));
-        let h = (ROWS as f32 * (ROW + GAP) + 72.0).min(size.1.max(160.0));
-        Rect::new(
-            ((size.0 - w) / 2.0).floor().max(0.0),
-            ((size.1 - h) / 2.0).floor().max(0.0),
-            w,
-            h,
-        )
-    }
-
-    fn row(size: (f32, f32), i: usize) -> Rect {
-        let c = Self::column(size);
-        Rect::new(
-            c.x + PAD,
-            c.y + 34.0 + i as f32 * (ROW + GAP),
-            c.w - 2.0 * PAD,
-            ROW,
-        )
-    }
-
-    fn members(&self) -> Vec<usize> {
+    pub(super) fn members(&self) -> Vec<usize> {
         (0..PAD_ACTIONS.len())
             .filter(|&i| PAD_ACTIONS[i].1 == self.group)
             .collect()
@@ -99,11 +77,58 @@ impl PadBindsPage {
         self.listening = None;
     }
 
-    /// 处理一次左键点击；返回 `Some(true)` 表示点了“返回”，点在行外返回 `None`。
+    /// 滚动动作列表。
+    pub fn scroll_by(&mut self, size: (f32, f32), delta: i32) {
+        let g = PadGeo::compute(size);
+        let content_h = self.members().len() as f32 * (ROW_H + ROW_GAP);
+        let max_scroll = (content_h - g.list.h).max(0.0);
+        self.scroll_px = (self.scroll_px + delta as f32 * (ROW_H + ROW_GAP)).clamp(0.0, max_scroll);
+    }
+
+    /// 处理一次左键点击；返回 `Some(true)` 表示点了“返回”，点在交互区外返回 `None`。
     pub fn click(&mut self, size: (f32, f32), at: (f32, f32), s: &mut Settings) -> Option<bool> {
-        let hit = (0..ROWS).find(|&i| Self::row(size, i).contains(at.0, at.1))?;
+        let g = PadGeo::compute(size);
         self.focus = None;
-        self.activate(hit, s)
+        if g.back_btn.contains(at.0, at.1) {
+            self.listening = None;
+            self.sounds.push(UiSound::Back);
+            return Some(true);
+        }
+        if g.reset_btn.contains(at.0, at.1) {
+            s.pad_binds.reset();
+            self.listening = None;
+            self.note = crate::i18n::tr("ui.pad.reset_done");
+            self.sounds.push(UiSound::Click);
+            return Some(false);
+        }
+        if g.segmented.contains(at.0, at.1) {
+            let rects = segment_rects(g.segmented, PAD_GROUPS.len());
+            let idx = rects
+                .iter()
+                .position(|r| at.0 >= r.x && at.0 < r.right())
+                .unwrap_or((self.group + 1) % PAD_GROUPS.len());
+            if idx != self.group {
+                self.group = idx;
+                self.scroll_px = 0.0;
+                self.listening = None;
+                self.sounds.push(UiSound::Tab);
+            }
+            return Some(false);
+        }
+        if g.list.contains(at.0, at.1) {
+            let members = self.members();
+            let content_h = members.len() as f32 * (ROW_H + ROW_GAP);
+            let scroll = self.scroll_px.clamp(0.0, (content_h - g.list.h).max(0.0));
+            if let Some(row) =
+                (0..members.len()).find(|&r| g.row_rect(r, scroll).contains(at.0, at.1))
+            {
+                self.note.clear();
+                self.listening = Some(members[row]);
+                self.sounds.push(UiSound::Click);
+                return Some(false);
+            }
+        }
+        None
     }
 
     fn activate(&mut self, hit: usize, s: &mut Settings) -> Option<bool> {
@@ -136,6 +161,7 @@ impl PadBindsPage {
     pub fn prev_group(&mut self) {
         self.group = (self.group + PAD_GROUPS.len() - 1) % PAD_GROUPS.len();
         self.listening = None;
+        self.scroll_px = 0.0;
         self.focus = Some(0);
         self.sounds.push(UiSound::Tab);
     }
@@ -144,6 +170,7 @@ impl PadBindsPage {
     pub fn next_group(&mut self) {
         self.group = (self.group + 1) % PAD_GROUPS.len();
         self.listening = None;
+        self.scroll_px = 0.0;
         self.focus = Some(0);
         self.sounds.push(UiSound::Tab);
     }
@@ -157,8 +184,8 @@ impl PadBindsPage {
         }
         let cur = self.focus.map_or(0, |i| i.min(total - 1));
         self.focus = Some(match dir {
-            NavDir::Up if self.focus.is_some() => (cur + total - 1) % total,
-            NavDir::Down if self.focus.is_some() => (cur + 1) % total,
+            NavDir::Up | NavDir::Left if self.focus.is_some() => (cur + total - 1) % total,
+            NavDir::Down | NavDir::Right if self.focus.is_some() => (cur + 1) % total,
             _ => cur,
         });
     }
@@ -197,89 +224,32 @@ impl PadBindsPage {
         };
         vec![UiAction::SettingsChanged(Box::new(s.clone()))]
     }
+}
 
-    /// 绘制手柄按键设置页。
-    pub fn draw(&self, size: (f32, f32), pointer: (f32, f32), s: &Settings, out: &mut DrawList) {
-        panel(
-            out,
-            Self::column(size),
-            &crate::i18n::tr_args(
-                "ui.pad.title",
-                &[("group", &crate::i18n::tr(PAD_GROUPS[self.group]))],
-            ),
-        );
-        let members = self.members();
-        for (row, &i) in members.iter().enumerate() {
-            let action = PAD_ACTIONS[i].0;
-            let r = Self::row(size, row);
-            let active = self.listening == Some(i);
-            if active || r.contains(pointer.0, pointer.1) {
-                out.fill(r, if active { PANEL_LIGHT } else { SLOT_HOVER });
-                if active {
-                    out.frame(r, ACCENT, 1.0);
-                }
-            }
-            out.text(
-                r.x + 6.0,
-                r.y + 4.0,
-                action_name(action),
-                TEXT_SIZE,
-                TEXT,
-                Align::Left,
-            );
-            let shown = if self.listening == Some(i) {
-                crate::i18n::tr("ui.pad.press")
-            } else {
-                s.pad_binds
-                    .button_of(action)
-                    .map_or_else(|| crate::i18n::tr("ui.pad.unbound"), PadButton::label)
-            };
-            out.text(
-                r.right() - 6.0,
-                r.y + 4.0,
-                shown,
-                TEXT_SIZE,
-                ACCENT,
-                Align::Right,
-            );
-        }
-        let n = members.len();
-        let next = crate::i18n::tr(PAD_GROUPS[(self.group + 1) % PAD_GROUPS.len()]);
-        let hover = |i| Self::row(size, i).contains(pointer.0, pointer.1);
-        button(
-            out,
-            Self::row(size, n),
-            &crate::i18n::tr_args("ui.pad.switch_to", &[("group", &next)]),
-            hover(n),
-            true,
-        );
-        button(
-            out,
-            Self::row(size, n + 1),
-            &crate::i18n::tr("ui.pad.reset"),
-            hover(n + 1),
-            true,
-        );
-        button(
-            out,
-            Self::row(size, n + 2),
-            &crate::i18n::tr("ui.manage.back"),
-            hover(n + 2),
-            true,
-        );
-        if let Some(i) = self.focus.filter(|&i| i < n + 3) {
-            draw_focus_ring(out, Self::row(size, i));
-        }
-        if !self.note.is_empty() {
-            let c = Self::column(size);
-            out.text(
-                c.x + c.w / 2.0,
-                c.bottom() - 18.0,
-                &self.note,
-                TEXT_SIZE,
-                TEXT_DIM,
-                Align::Center,
-            );
-        }
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::draw::{DrawCmd, DrawList};
+
+    #[test]
+    fn wide_viewport_draws_gamepad_diagram_and_compact_collapses_it() {
+        let page = PadBindsPage {
+            focus: Some(0),
+            ..Default::default()
+        };
+        let s = Settings::default();
+        let mut wide = DrawList::default();
+        page.draw((1280.0, 800.0), (0.0, 0.0), &s, &mut wide);
+        assert!(wide.cmds.iter().any(|c| matches!(
+            c,
+            DrawCmd::Text { text, .. } if text == &crate::i18n::tr("ui.pad.diagram_title")
+        )));
+
+        let mut narrow = DrawList::default();
+        page.draw((640.0, 360.0), (0.0, 0.0), &s, &mut narrow);
+        assert!(!narrow.cmds.iter().any(|c| matches!(
+            c,
+            DrawCmd::Text { text, .. } if text == &crate::i18n::tr("ui.pad.diagram_title")
+        )));
     }
 }

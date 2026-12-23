@@ -71,6 +71,12 @@ fn settings_page_accessibility_controls_toggle_slide_and_focus_ring() {
 
     let mut list = DrawList::default();
     ui.draw(&d, &p, None, &mut list);
+    if find_text(&list, "摇杆死区").is_none() {
+        // 640×360 窄高视口含分区标题与说明栏，向下滚动展示底部手柄调校区。
+        ui.event(&UiEvent::Scroll(8), &d, &mut p, None);
+        list = DrawList::default();
+        ui.draw(&d, &p, None, &mut list);
+    }
     let dz_pos = find_text(&list, "摇杆死区").unwrap();
     // 拖到滑块右端应收敛到最大死区 0.5。
     ui.event(

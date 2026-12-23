@@ -1,9 +1,12 @@
-//! 标题主菜单的按钮位置、命中和点选结果。
+//! 标题主菜单的响应式按钮布局、命中检测、胶囊角落入口和点选结果。
 #![forbid(unsafe_code)]
 
-use super::{Title, TitleAction, CREDITS, GAP, ITEMS, ROW, TRIALS, WIDTH};
-use crate::draw::{DrawList, Rect};
-use crate::widgets::{button, draw_focus_ring};
+use super::hero::rail_rect;
+use super::{Title, TitleAction, CREDITS, ITEMS, TRIALS};
+use crate::draw::{Align, DrawList, FontStyle, IconKind, Rect};
+use crate::skin::Look;
+use crate::tokens::{Breakpoint, Radius, FONT_CAPTION};
+use crate::widgets::draw_focus_ring;
 
 impl Title {
     /// 手机上该不该叫出软键盘。新建页随时收字，但多数人不填种子，点了输入框才叫。
@@ -17,25 +20,68 @@ impl Title {
     }
 
     pub(super) fn row(&self, i: usize) -> Rect {
-        let top = (self.size.1 * 0.32).floor();
-        Rect::new(
-            ((self.size.0 - WIDTH) / 2.0).floor(),
-            top + i as f32 * (ROW + GAP),
-            WIDTH,
-            ROW,
-        )
+        let bp = Breakpoint::from_size(self.size.0, self.size.1);
+        let compact = bp == Breakpoint::Compact;
+        let rail = rail_rect(self.size);
+        let pad_x = if compact { 16.0 } else { 28.0 };
+        let w = (rail.w - 2.0 * pad_x).max(140.0);
+        let header_bottom = if compact {
+            rail.y + 68.0
+        } else {
+            (rail.h * 0.11).clamp(32.0, 96.0) + 84.0
+        };
+        let footer_reserve = if compact { 44.0 } else { 64.0 };
+        let avail_h = (rail.bottom() - footer_reserve - header_bottom).max(160.0);
+        let gap = if compact { 5.0 } else { 9.0 };
+        let base_row = ((avail_h - gap * (ITEMS.len() as f32 - 1.0)) / ITEMS.len() as f32)
+            .clamp(24.0, if compact { 32.0 } else { 38.0 });
+        let primary_extra = if self.has_save && !compact { 8.0 } else { 0.0 };
+
+        let mut y = header_bottom;
+        for idx in 0..i {
+            let h = if idx == 1 && self.has_save {
+                base_row + primary_extra
+            } else {
+                base_row
+            };
+            y += h + gap;
+        }
+        let h = if i == 1 && self.has_save {
+            base_row + primary_extra
+        } else {
+            base_row
+        };
+        Rect::new((rail.x + pad_x).floor(), y.floor(), w.floor(), h.floor())
     }
 
     pub(super) fn enabled(&self, i: usize) -> bool {
         (i != 1 || self.has_save) && (i != TRIALS || !self.trials.is_empty())
     }
 
-    fn credits_rect(&self) -> Rect {
-        Rect::new(self.size.0 - 98.0, self.size.1 - 38.0, 88.0, 28.0)
+    pub(super) fn credits_rect(&self) -> Rect {
+        let bp = Breakpoint::from_size(self.size.0, self.size.1);
+        let rail = rail_rect(self.size);
+        let pad_x = if bp == Breakpoint::Compact {
+            16.0
+        } else {
+            28.0
+        };
+        let w = 96.0f32.min((rail.w - 2.0 * pad_x) * 0.46);
+        let h = 28.0;
+        Rect::new(rail.right() - pad_x - w, rail.bottom() - h - 12.0, w, h)
     }
 
-    fn trials_rect(&self) -> Rect {
-        Rect::new(10.0, self.size.1 - 38.0, 120.0, 28.0)
+    pub(super) fn trials_rect(&self) -> Rect {
+        let bp = Breakpoint::from_size(self.size.0, self.size.1);
+        let rail = rail_rect(self.size);
+        let pad_x = if bp == Breakpoint::Compact {
+            16.0
+        } else {
+            28.0
+        };
+        let w = 116.0f32.min((rail.w - 2.0 * pad_x) * 0.5);
+        let h = 28.0;
+        Rect::new(rail.x + pad_x, rail.bottom() - h - 12.0, w, h)
     }
 
     pub(super) fn hit(&self) -> Option<usize> {
@@ -49,17 +95,76 @@ impl Title {
         (0..ITEMS.len()).find(|&i| self.row(i).contains(self.pointer.0, self.pointer.1))
     }
 
-    pub(super) fn draw_corner_buttons(&self, out: &mut DrawList) {
-        self.corner(out, CREDITS, self.credits_rect(), "ui.title.credits");
+    pub(super) fn draw_corner_buttons(&self, out: &mut DrawList, _bp: Breakpoint, _reduced: bool) {
+        self.draw_pill(
+            out,
+            CREDITS,
+            self.credits_rect(),
+            IconKind::Star,
+            "ui.title.credits",
+        );
         if self.enabled(TRIALS) {
-            self.corner(out, TRIALS, self.trials_rect(), "ui.title.trials");
+            self.draw_pill(
+                out,
+                TRIALS,
+                self.trials_rect(),
+                IconKind::Process,
+                "ui.title.trials",
+            );
         }
     }
 
-    fn corner(&self, out: &mut DrawList, item: usize, r: Rect, key: &str) {
+    fn draw_pill(&self, out: &mut DrawList, item: usize, r: Rect, icon: IconKind, key: &str) {
+        let tokens = out.look.tokens();
         let focused = self.focus == Some(item);
-        let active = focused || r.contains(self.pointer.0, self.pointer.1);
-        button(out, r, &crate::i18n::tr(key), active, true);
+        let hover = focused || r.contains(self.pointer.0, self.pointer.1);
+        let rad = if out.look == Look::Classic {
+            Radius::R0.corners()
+        } else {
+            Radius::R4.corners()
+        };
+        out.fill_rounded(
+            r,
+            rad,
+            if hover {
+                tokens.surface_elevated
+            } else {
+                tokens.surface_recessed.with_alpha(185)
+            },
+        );
+        out.frame_rounded(
+            r,
+            rad,
+            if hover {
+                tokens.accent_primary.border
+            } else {
+                tokens.border_subtle
+            },
+            1.0,
+        );
+        out.icon(
+            Rect::new(r.x + 8.0, r.y + (r.h - 12.0) * 0.5, 12.0, 12.0),
+            icon,
+            if hover {
+                tokens.accent_primary.fg
+            } else {
+                tokens.text_secondary
+            },
+        );
+        out.styled_text(
+            r.x + 24.0,
+            r.y + (r.h - FONT_CAPTION) * 0.5,
+            crate::i18n::tr(key),
+            FONT_CAPTION,
+            FontStyle::Semibold,
+            Some((r.w - 30.0).max(20.0)),
+            if hover {
+                tokens.text_primary
+            } else {
+                tokens.text_secondary
+            },
+            Align::Left,
+        );
         if focused {
             draw_focus_ring(out, r);
         }

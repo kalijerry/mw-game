@@ -1,92 +1,135 @@
-//! 标题主菜单及其子页面的绘制入口。
+//! 标题主菜单及其子页面的绘制入口（左侧半透明磨砂导览栏 + 定制徽标 + CTA 分层 + 语义 Toast）。
 
+use super::hero::{draw_build_badge, draw_frosted_rail, draw_hero_emblem, rail_rect};
 use super::{Title, ITEMS};
-use crate::draw::{Align, Color, DrawList, Rect};
-use crate::theme::*;
-use crate::widgets::{button, draw_focus_ring};
-
-/// 标题文字背后的半透明衬底与投影色，确保正午亮天空下依然清晰锐利。
-const TITLE_BACKING: Color = Color(10, 14, 18, 128);
-const TITLE_SHADOW: Color = Color(0, 0, 0, 185);
+use crate::draw::{Align, DrawList, FontStyle, Rect};
+use crate::tokens::{Breakpoint, Radius, FONT_CAPTION, FONT_MICRO};
+use crate::widgets::{draw_button, draw_toasts, ButtonOptions, ButtonState, ButtonVariant};
 
 impl Title {
-    /// 绘制当前激活的标题页面或主菜单。
+    /// 绘制当前激活的标题页面或主菜单（零发声）。
     pub fn draw(&self, out: &mut DrawList) {
         out.look = self.settings().look();
+        let reduced = self.settings().accessibility.reduces_motion();
+        let bp = Breakpoint::from_size(self.size.0, self.size.1);
+
         if self.in_create {
-            self.create.draw(out);
-            return;
-        }
-        if self.in_connect {
-            self.connect.draw(out);
-            return;
-        }
-        if self.in_settings {
+            self.create.draw(out, reduced);
+        } else if self.in_connect {
+            self.connect.draw_with_motion(out, reduced);
+        } else if self.in_settings {
             self.menu.draw(out);
-            return;
-        }
-        if self.in_credits {
-            self.credits.draw(out);
-            return;
-        }
-        if self.in_trials {
-            self.trials.draw(out);
-            return;
-        }
-        if self.in_manage {
-            self.manage.draw(out);
-            return;
-        }
-        if self.crash.is_open() {
+        } else if self.in_credits {
+            self.credits.draw(out, reduced);
+        } else if self.in_trials {
+            self.trials.draw(out, reduced);
+        } else if self.in_manage {
+            self.manage.draw(out, reduced);
+        } else if self.crash.is_open() {
             self.crash.draw_modal(out);
-            return;
+        } else {
+            self.draw_main(out, bp, reduced);
         }
-        out.fill(Rect::new(0.0, 0.0, self.size.0, self.size.1), SCRIM);
+
+        // E4 语义 Toast 始终置顶（彻底取代旧版裸 `egui::Area` 红字）。
+        let toast_anchor = Rect::new(
+            (self.size.0 - 320.0).max(12.0),
+            if self.has_crash_banner() && !self.in_any_subpage() {
+                60.0
+            } else {
+                14.0
+            },
+            (self.size.0 - 24.0).clamp(120.0, 308.0),
+            (self.size.1 - 28.0).max(40.0),
+        );
+        draw_toasts(out, toast_anchor, &self.toasts, reduced, bp);
+    }
+
+    fn draw_main(&self, out: &mut DrawList, bp: Breakpoint, reduced: bool) {
+        let compact = bp == Breakpoint::Compact;
+        let rail = rail_rect(self.size);
+        draw_frosted_rail(out, self.size, rail);
+        let _ = draw_hero_emblem(out, rail, compact);
         self.crash.draw_banner(out);
-        let mid = self.size.0 / 2.0;
-        let top = (self.size.1 * 0.32).floor();
-        draw_hero_title(out, mid, top);
+
+        let primary_idx = if self.has_save { 1 } else { 0 };
+        let tokens = out.look.tokens();
         for (i, key) in ITEMS.iter().enumerate() {
             let r = self.row(i);
-            let active = r.contains(self.pointer.0, self.pointer.1) || self.focus == Some(i);
-            button(out, r, &crate::i18n::tr(key), active, self.enabled(i));
-            if self.focus == Some(i) {
-                draw_focus_ring(out, r);
+            let enabled = self.enabled(i);
+            let hover = r.contains(self.pointer.0, self.pointer.1);
+            let focused = self.focus == Some(i);
+            let variant = if i == primary_idx && enabled {
+                ButtonVariant::Primary
+            } else if i == 5 {
+                ButtonVariant::Ghost
+            } else {
+                ButtonVariant::Secondary
+            };
+            let opts = ButtonOptions {
+                variant,
+                state: ButtonState {
+                    hover,
+                    focused,
+                    enabled,
+                    ..ButtonState::default()
+                },
+                reduced_motion: reduced,
+                breakpoint: bp,
+                ..ButtonOptions::default()
+            };
+            if i == 1 && self.has_save {
+                // 主行动「继续游戏」按钮附带最近游玩世界摘要与健康状态点。
+                draw_button(out, r, "", &opts);
+                let title_y = r.y + if compact { 4.0 } else { 6.0 };
+                out.styled_text(
+                    r.x + 14.0,
+                    title_y,
+                    crate::i18n::tr(key),
+                    crate::tokens::FONT_TITLE,
+                    FontStyle::Semibold,
+                    Some((r.w - 28.0).max(40.0)),
+                    tokens.text_on_accent,
+                    Align::Left,
+                );
+                if let Some(recent) = self.recent_world() {
+                    let sub = crate::i18n::tr_args(
+                        "ui.title.recent_world",
+                        &[("name", &recent.display_name)],
+                    );
+                    let dot = Rect::new(r.x + 14.0, r.bottom() - 13.0, 6.0, 6.0);
+                    out.fill_rounded(dot, Radius::R4.corners(), recent.health.color());
+                    out.styled_text(
+                        r.x + 24.0,
+                        r.bottom() - 16.0,
+                        sub,
+                        FONT_MICRO,
+                        FontStyle::Regular,
+                        Some((r.w - 36.0).max(40.0)),
+                        tokens.text_on_accent.with_alpha(220),
+                        Align::Left,
+                    );
+                }
+            } else {
+                draw_button(out, r, &crate::i18n::tr(key), &opts);
             }
         }
-        self.draw_corner_buttons(out);
+        if !self.has_save && !compact {
+            let hint_y = self.row(ITEMS.len() - 1).bottom() + 10.0;
+            if hint_y + FONT_CAPTION < self.credits_rect().y - 6.0 {
+                out.styled_text(
+                    rail.x + 28.0,
+                    hint_y,
+                    crate::i18n::tr("ui.title.no_world_hint"),
+                    FONT_CAPTION,
+                    FontStyle::Regular,
+                    Some((rail.w - 56.0).max(60.0)),
+                    tokens.text_secondary,
+                    Align::Left,
+                );
+            }
+        }
+        self.draw_corner_buttons(out, bp, reduced);
+        draw_build_badge(out, self.size, &self.build_info);
     }
-}
-
-/// 绘制带柔和衬底与清晰投影的主标题与副标题，避免亮天空背景发飘。
-fn draw_hero_title(out: &mut DrawList, mid: f32, top: f32) {
-    let title_y = top - 92.0;
-    let sub_y = top - 34.0;
-    let sub = crate::i18n::tr("ui.title.subtitle");
-    let plate_w = (crate::widgets::text_width(&sub) + 48.0).clamp(240.0, 420.0);
-    let plate = Rect::new(mid - plate_w / 2.0, title_y - 10.0, plate_w, 86.0);
-    out.fill(plate, TITLE_BACKING);
-    out.fill(
-        Rect::new(plate.x + 12.0, plate.bottom() - 2.0, plate.w - 24.0, 2.0),
-        ACCENT_DIM,
-    );
-    // 标题压在深色遮罩与衬底上，不随外观换色。
-    out.plain_text(
-        mid + 2.0,
-        title_y + 2.0,
-        "mw-game",
-        44.0,
-        TITLE_SHADOW,
-        Align::Center,
-    );
-    out.plain_text(mid, title_y, "mw-game", 44.0, ACCENT, Align::Center);
-    out.plain_text(
-        mid + 1.0,
-        sub_y + 1.0,
-        &sub,
-        TITLE_SIZE,
-        TITLE_SHADOW,
-        Align::Center,
-    );
-    out.plain_text(mid, sub_y, &sub, TITLE_SIZE, TEXT_DIM, Align::Center);
 }
