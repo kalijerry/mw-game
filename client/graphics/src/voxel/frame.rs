@@ -267,8 +267,7 @@ impl VoxelRenderer {
             t.mark_pass(pass, "sky");
             t.open(pass);
         }
-        self.draw_crack(pass);
-        self.draw_armor_overlay(pass);
+        self.draw_surface_overlays(pass);
         self.bind(pass, &self.active().translucent);
         batch::record_plan(
             pass,

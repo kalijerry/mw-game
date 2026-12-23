@@ -5,7 +5,10 @@ The tiles are originals (`pack_handdrawn.NEW`); this module only says which face
 """
 
 LIGHT = {"cleanroom_ceiling": {"level": 14, "color": "#e0f4ff"}, "yellowroom_ceiling": {"level": 14, "color": "#ffc454"},
-         "plant_filter_yellow": {"level": 7, "color": "#ffc454"},
+         "plant_filter_yellow_lit": {"level": 7, "color": "#ffc454"},
+         "plant_filter_t1_lit": {"level": 3, "color": "#7fe8ff"},
+         "plant_filter_t2_lit": {"level": 3, "color": "#7fe8ff"},
+         "plant_filter_t3_lit": {"level": 3, "color": "#7fe8ff"},
          "plant_gauge_ready": {"level": 4, "color": "#ff564a"}, "plant_gauge_lit": {"level": 4, "color": "#60ff96"}}
 
 
@@ -36,10 +39,12 @@ def cleanroom_blocks():
            "plant_esd_floor": _cube("cleanroom_esd_floor"), "yellowroom_floor": _cube("yellowroom_esd_floor"),
            "yellowroom_window": {**_cube("yellowroom_uv_window"), "render": "translucent"},
            "plant_exhaust": _cube("exhaust_vent"),
-           "plant_filter_yellow": _cube("yellowroom_wall", down="yellowroom_filter_active"),
            "air_shower": _shower(False), "air_shower_open": _shower(True)}
+    for state, down in (("", "filter_t1"), ("_ready", "filter_t1"), ("_lit", "yellowroom_filter_active")):
+        out["plant_filter_yellow" + state] = _cube("yellowroom_wall", down=down)
     for grade in (1, 2, 3):
-        out[f"plant_filter_t{grade}"] = _cube(f"filter_t{grade}", down=f"filter_t{grade}_active", up="cleanroom_wall")
+        for state, down in (("", f"filter_t{grade}"), ("_ready", f"filter_t{grade}"), ("_lit", f"filter_t{grade}_active")):
+            out[f"plant_filter_t{grade}{state}"] = _cube(f"filter_t{grade}", down=down, up="cleanroom_wall")
     # Off (no hall here) and alarm share a tile; only the alarm twin gives light.
     for state, tile in (("", "pressure_ind_warn"), ("_ready", "pressure_ind_warn"), ("_lit", "pressure_ind_ok")):
         out["plant_gauge" + state] = _cube(tile, down="cleanroom_wall", up="cleanroom_wall")

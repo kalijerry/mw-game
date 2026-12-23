@@ -81,6 +81,13 @@ impl VoxelRenderer {
         }
     }
 
+    /// 绘制方块破坏裂纹、破口与载具装甲受损叠加层（空列表各自早退）。
+    pub(super) fn draw_surface_overlays(&self, pass: &mut RenderPass<'_>) {
+        self.draw_crack(pass);
+        self.draw_breach(pass);
+        self.draw_armor_overlay(pass);
+    }
+
     /// 绘制装甲叠加层；空列表时立即早退，不产生任何管线绑定或绘制调用。
     pub(super) fn draw_armor_overlay(&self, pass: &mut RenderPass<'_>) {
         let count = self.armor_overlay.indices.len() as u32;
