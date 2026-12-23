@@ -60,11 +60,7 @@ impl VoxelRenderer {
                     });
         }
         let cabin = self.spaces.cabin();
-        let (fog_rgb, fog_range) = if self.water.in_lava {
-            ([0.72, 0.16, 0.02], [0.25, 2.5])
-        } else {
-            (sky.fog, self.fog)
-        };
+        let (fog_rgb, fog_range) = self.fog(sky.fog, self.fog);
         let globals = Globals {
             view_proj: view.raster.to_cols_array(),
             inv_view_proj: view.raster.inverse().to_cols_array(),
@@ -280,6 +276,7 @@ impl VoxelRenderer {
         self.record_clear_spaces(pass, 2);
         self.draw_plumes(pass);
         self.draw_energy(pass);
+        self.draw_particles(pass);
         self.draw_rain(pass);
         if let Some(t) = timer {
             t.mark_pass(pass, "translucent");

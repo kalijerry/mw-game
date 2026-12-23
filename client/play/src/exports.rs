@@ -29,6 +29,7 @@ pub use crate::furnaces::{
     fuel_burn_ms, Furnace, FurnaceCell, FurnaceStack, FurnaceWrite, Furnaces, SharedFurnace,
     FURNACE_BLOCK, FURNACE_FUEL_SLOT, FURNACE_INPUTS, FURNACE_OUTPUT_SLOT, FURNACE_SLOTS,
 };
+pub use crate::fx_events::FxEvent;
 pub use crate::game::{FrameOutput, LoadingReadiness, OpenRequest, OpenStage, VoxelGame};
 pub use crate::hunger::{level_key, level_of, HungerView, EAT_MS};
 pub use crate::life::{Death, VitalsView};
@@ -89,16 +90,17 @@ pub use {
     crate::structure_view::{CellState, PlanCell, PlanSheet},
     mw_actions::factory::{decode_bind, BIND_KEY, PROGRAM_KEY},
     mw_factory_host::{
-        camera_volume, filter_item, list_item, parse_rule, recipe_item, rule_item, use_notice_key,
-        valve_item, CameraActor, CameraActorKind, CameraScene, CameraView, CameraVolume,
-        GeneratorFuel, GeneratorWindow, HallPrint, Industry, MachineWindow, MissingRow, PipeWindow,
-        RecipeRow, TankCell, TankWindow, WindowState, FILTER_PREFIX, HALL_PRINTS, LIST_PREFIX,
+        camera_volume, filter_item, list_item, parse_rule, recipe_item, rule_item, switch_item,
+        use_notice_key, valve_item, CameraActor, CameraActorKind, CameraScene, CameraView,
+        CameraVolume, GeneratorFuel, GeneratorWindow, HallPrint, Industry, MachineWindow,
+        MissingRow, PipeWindow, RecipeRow, TankCell, TankWindow, WindowState, FILTER_PREFIX,
+        HALL_PRINTS, LIST_PREFIX,
     },
     mw_logistics::tag_look::{TagLook, NAME_MAX},
     mw_mod_structure::kiln_bricks,
     mw_packs::{
         gap_cell, parse_put, parse_station_valve, parse_take, SiteAction, SitePage, SiteValue,
-        LAB_TERMINAL_BLOCK, SCRAM_ALL,
+        LAB_TERMINAL_BLOCK, SCRAM_ALL, SWITCH_OFF, SWITCH_ON,
     },
 };
 #[cfg(feature = "vault")]

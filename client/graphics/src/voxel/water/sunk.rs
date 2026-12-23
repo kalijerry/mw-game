@@ -54,6 +54,14 @@ impl VoxelRenderer {
         self.water.in_lava
     }
 
+    pub(in crate::voxel) fn fog(&self, sky_fog: [f32; 3], range: [f32; 2]) -> ([f32; 3], [f32; 2]) {
+        if self.water.in_lava {
+            ([0.72, 0.16, 0.02], [0.25, 2.5])
+        } else {
+            (sky_fog, range)
+        }
+    }
+
     pub(in crate::voxel) fn is_sunk(&self) -> bool {
         self.water.sunk.is_some()
     }

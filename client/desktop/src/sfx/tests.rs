@@ -255,24 +255,33 @@ fn swimming_plays_splash_swim_exit_and_drown_cues() {
     g.player_mut().body.in_liquid = true;
     g.player_mut().body.head_in_liquid = true;
     g.player_mut().body.head_in_lava = false;
-    sfx.update(&g, &out, 1. / 60.);
+    let mut enter_out = out;
+    enter_out.fx_events.push(mw_play::FxEvent::WaterEnter {
+        at: at.to_array(),
+        speed: 1.0,
+    });
+    sfx.update(&g, &enter_out, 1. / 60.);
     assert!(has(&log, |s| s == Sound::Splash));
 
     at.z -= 2.5;
     g.player_mut().body.pos = at;
-    sfx.update(&g, &out, 1. / 60.);
+    enter_out.fx_events.clear();
+    sfx.update(&g, &enter_out, 1. / 60.);
     assert!(has(&log, |s| s == Sound::Swim));
 
     // 水下缺氧受伤 -> 呛水音效。
-    let mut drown_out = out;
+    let mut drown_out = enter_out;
     drown_out.vitals.air_ms = 0;
-    drown_out.vitals.health = drown_out.vitals.health.saturating_sub(2);
+    drown_out
+        .fx_events
+        .push(mw_play::FxEvent::Hurt { at: at.to_array() });
     sfx.update(&g, &drown_out, 1. / 60.);
     assert!(has(&log, |s| s == Sound::Drown));
 
     // 出水 -> 出水水花声。
     g.player_mut().body.in_liquid = false;
     g.player_mut().body.head_in_liquid = false;
+    drown_out.fx_events.clear();
     sfx.update(&g, &drown_out, 1. / 60.);
     assert!(has(&log, |s| s == Sound::SplashOut));
 }
