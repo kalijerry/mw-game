@@ -6,7 +6,7 @@ use mw_items::{ItemStack, PlayerInv};
 use mw_play::{default_items, Mode, Survival, VoxelGame};
 use mw_player::FrameInput;
 use mw_stream::StreamConfig;
-use mw_world::{BlockPos, BlockRegistry, AIR};
+use mw_world::{BlockPos, BlockRegistry, Coord, AIR};
 
 #[test]
 fn robots_in_the_depot_join_the_crew() {
@@ -22,7 +22,7 @@ fn robots_in_the_depot_join_the_crew() {
         std::thread::sleep(std::time::Duration::from_millis(2));
     }
     let feet = g.player().body.pos;
-    let [x, y, z] = [feet.x, feet.y + 6.0, feet.z].map(|v| v.floor() as i32);
+    let [x, y, z] = [feet.x, feet.y + 6.0, feet.z].map(|v| v.floor() as Coord);
     let block = |name: &str| g.registry().lookup(name).unwrap();
     let (depot, dirt) = (block(DEPOT_BLOCK), block("base:dirt"));
     // 一块实土平台，上面清空，再堆三层要挖的土。
