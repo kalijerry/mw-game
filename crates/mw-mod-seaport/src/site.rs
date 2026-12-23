@@ -60,7 +60,7 @@ impl SeaportSite {
         let find = |name: &str| blocks.lookup(&format!("base:{name}"));
         let turns = |first: BlockId| {
             let n = blocks.state(first).map_or(1, |s| s.kind.variants());
-            (0..n).map(move |i| (BlockId(first.0 + u32::from(i)), i as u8 % 4))
+            (0..n).map(move |i| (BlockId(first.0 + u32::from(i)), i % 4))
         };
         Self {
             desk_blocks: find(desk)
