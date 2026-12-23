@@ -81,8 +81,11 @@ impl Menu {
                     draw_focus_ring(out, r);
                 }
             }
-            let note = crate::i18n::tr("ui.lan.note");
-            line(out, p.y + 148.0, note, FONT_CAPTION, tokens.text_secondary);
+            for (i, key) in ["ui.lan.note", "ui.lan.note_trust"].into_iter().enumerate() {
+                let y = p.y + 146.0 + i as f32 * 17.0;
+                let note = crate::i18n::tr(key);
+                line(out, y, note, FONT_CAPTION, tokens.text_secondary);
+            }
             let problem = lan.problem.map(crate::i18n::tr);
             if let Some(text) = problem.or_else(|| lan.status.error.clone()) {
                 line(out, p.y + 190.0, text, FONT_CAPTION, tokens.func_danger.fg);
