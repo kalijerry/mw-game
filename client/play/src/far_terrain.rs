@@ -74,6 +74,40 @@ impl FarTerrain {
         ctx.height.surface(ctx.seed, x, z)
     }
 
+    /// 预计算 `[min, max]` 范围内的自然小村整平地块索引，供远景采样 O(1) 查询。
+    /// 超平坦世界返回空索引。
+    pub fn hamlet_clearings(&self, min: [i64; 2], max: [i64; 2]) -> HamletClearings {
+        if self.flat {
+            return HamletClearings::empty();
+        }
+        let ctx = self.gen.ctx();
+        let cmin = [
+            (min[0] - mw_hamlet::RADIUS).div_euclid(mw_hamlet::CELL),
+            (min[1] - mw_hamlet::RADIUS).div_euclid(mw_hamlet::CELL),
+        ];
+        let cmax = [
+            (max[0] + mw_hamlet::RADIUS).div_euclid(mw_hamlet::CELL),
+            (max[1] + mw_hamlet::RADIUS).div_euclid(mw_hamlet::CELL),
+        ];
+        let cols = (cmax[0] - cmin[0] + 1).max(0) as usize;
+        let rows = (cmax[1] - cmin[1] + 1).max(0) as usize;
+        let mut cells = vec![None; cols * rows];
+        for cz in cmin[1]..=cmax[1] {
+            for cx in cmin[0]..=cmax[0] {
+                if let Some(site) = mw_hamlet::site_in_cell(ctx.seed, ctx.height, cx, cz) {
+                    let idx = (cz - cmin[1]) as usize * cols + (cx - cmin[0]) as usize;
+                    cells[idx] = Some(site);
+                }
+            }
+        }
+        HamletClearings {
+            origin_cell: cmin,
+            cols,
+            rows,
+            cells,
+        }
+    }
+
     /// 以 `(x, z)` 为西北角、边长 `size` 的一小块上的树冠：`(顶面 y, 树叶名)`。
     /// 是按掷点估的，用来画远处树林的廓形，不保证和走近后逐棵一致。
     pub fn canopy(&self, x: i64, z: i64, size: i64) -> Option<(i64, &str)> {
@@ -100,6 +134,68 @@ impl FarTerrain {
 
     fn name(&self, id: BlockId) -> &str {
         self.names.def(id).map_or("base:stone", |d| d.name.as_str())
+    }
+}
+
+/// 一片范围内自然小村整平地块的 O(1) 单元索引。
+pub struct HamletClearings {
+    origin_cell: [i64; 2],
+    cols: usize,
+    rows: usize,
+    cells: Vec<Option<mw_hamlet::Site>>,
+}
+
+impl HamletClearings {
+    /// 空索引，所有查询均不命中。
+    pub fn empty() -> Self {
+        Self {
+            origin_cell: [0, 0],
+            cols: 0,
+            rows: 0,
+            cells: Vec::new(),
+        }
+    }
+
+    fn site_in(&self, cx: i64, cz: i64) -> Option<&mw_hamlet::Site> {
+        let ix = cx.checked_sub(self.origin_cell[0])?;
+        let iz = cz.checked_sub(self.origin_cell[1])?;
+        if ix < 0 || iz < 0 || ix as usize >= self.cols || iz as usize >= self.rows {
+            return None;
+        }
+        self.cells[iz as usize * self.cols + ix as usize].as_ref()
+    }
+
+    /// 坐标 `(x, z)` 落在小村整平地块内时返回地面高度。
+    pub fn ground_at(&self, x: i64, z: i64) -> Option<i64> {
+        let cx = x.div_euclid(mw_hamlet::CELL);
+        let cz = z.div_euclid(mw_hamlet::CELL);
+        let site = self.site_in(cx, cz)?;
+        mw_hamlet::in_clearing(site, x, z).then_some(site.y)
+    }
+
+    /// 以 `(x0, z0)` 为西北角、边长 `size` 的方格是否与任意小村整平地块相交。
+    pub fn touches(&self, x0: i64, z0: i64, size: i64) -> bool {
+        if self.cells.is_empty() || size <= 0 {
+            return false;
+        }
+        let x1 = x0 + size - 1;
+        let z1 = z0 + size - 1;
+        let cx0 = x0.div_euclid(mw_hamlet::CELL);
+        let cx1 = x1.div_euclid(mw_hamlet::CELL);
+        let cz0 = z0.div_euclid(mw_hamlet::CELL);
+        let cz1 = z1.div_euclid(mw_hamlet::CELL);
+        for cz in cz0..=cz1 {
+            for cx in cx0..=cx1 {
+                if let Some(site) = self.site_in(cx, cz) {
+                    let r = mw_hamlet::RADIUS;
+                    if site.x + r >= x0 && site.x - r <= x1 && site.z + r >= z0 && site.z - r <= z1
+                    {
+                        return true;
+                    }
+                }
+            }
+        }
+        false
     }
 }
 
@@ -161,5 +257,24 @@ mod tests {
             }
         }
         assert!(found > 0);
+    }
+
+    #[test]
+    fn hamlet_clearings_match_sites_and_suppress_overlap() {
+        let far = FarTerrain::new(2026, false, 1).unwrap();
+        let r = 3 * mw_hamlet::CELL;
+        let sites = mw_hamlet::sites_in(2026, &LayeredTerrain::default(), [-r, -r], [r, r]);
+        assert!(!sites.is_empty());
+        let clearings = far.hamlet_clearings([-r, -r], [r, r]);
+        let s = sites[0];
+        assert_eq!(clearings.ground_at(s.x, s.z), Some(s.y));
+        assert_eq!(clearings.ground_at(s.x + mw_hamlet::RADIUS + 1, s.z), None);
+        assert!(clearings.touches(s.x + mw_hamlet::RADIUS - 1, s.z, 4));
+        assert!(!clearings.touches(s.x + mw_hamlet::RADIUS + 2, s.z, 4));
+        let flat = FarTerrain::new(2026, true, 1).unwrap();
+        assert_eq!(
+            flat.hamlet_clearings([-r, -r], [r, r]).ground_at(s.x, s.z),
+            None
+        );
     }
 }

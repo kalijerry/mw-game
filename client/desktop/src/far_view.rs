@@ -48,14 +48,28 @@ fn worker(
                 while let Ok(newer) = asked.try_recv() {
                     center = newer;
                 }
-                let field = Field::build(Field::origin_around(center.map(i64::from)), |x, z| {
+                let origin = Field::origin_around(center.map(i64::from));
+                let span = (REACH * 2.) as i64;
+                let hamlets =
+                    terrain.hamlet_clearings(origin, [origin[0] + span, origin[1] + span]);
+                let field = Field::build(origin, |x, z| {
                     let paint = |name: &str, shade: u16| {
                         let color = colors.get(name).unwrap_or([128; 3]);
                         color.map(|v| (u16::from(v) * shade / 100) as u8)
                     };
+                    if let Some(y) = hamlets.ground_at(x, z) {
+                        return Spot {
+                            top: (y + 1) as f32,
+                            color: paint("base:grass", 100),
+                            water: None,
+                        };
+                    }
                     let half = i64::from(CELL) / 2;
                     let corner = (x - half, z - half);
-                    match terrain.canopy(corner.0, corner.1, CELL.into()) {
+                    let canopy = (!hamlets.touches(corner.0, corner.1, CELL.into()))
+                        .then(|| terrain.canopy(corner.0, corner.1, CELL.into()))
+                        .flatten();
+                    match canopy {
                         // 树叶贴图镂空，远看比平均色暗一些。
                         Some((y, name)) => Spot {
                             top: (y + 1) as f32,
