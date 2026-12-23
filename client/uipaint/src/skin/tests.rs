@@ -20,8 +20,7 @@ fn write_png(path: &Path, w: u32, h: u32, rgba: [u8; 4]) {
     encoder.set_color(png::ColorType::Rgba);
     encoder.set_depth(png::BitDepth::Eight);
     let mut writer = encoder.write_header().unwrap();
-    let data: Vec<u8> = std::iter::repeat(rgba)
-        .take((w * h) as usize)
+    let data: Vec<u8> = std::iter::repeat_n(rgba, (w * h) as usize)
         .flatten()
         .collect();
     writer.write_image_data(&data).unwrap();
@@ -48,7 +47,7 @@ fn unmodified_default_pack_has_zero_overrides() {
         env!("CARGO_MANIFEST_DIR"),
         "/../../assets/packs/default"
     ));
-    let skin = GuiSkin::load(&ctx, &[default.clone()], Some(&default));
+    let skin = GuiSkin::load(&ctx, std::slice::from_ref(&default), Some(&default));
     assert_eq!(skin.color_override_count(), 0);
     assert!(!skin.has_element_override("panel"));
     assert_eq!(skin.remap_color(Look::Raw, theme::ACCENT), theme::ACCENT);
