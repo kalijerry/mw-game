@@ -93,6 +93,7 @@
 - `mw-keymap` 登记可绑键的动作（id、场景、建议键）并判定冲突；扩展只登记动作，物理键由玩家决定。界面与存盘由 `mw-ui` 和客户端完成。
 - `mw-lab` 是实验功能的清单、开关状态和出错退回，不依赖任何项目模块；只有装配入口在 `lab` 编译开关下接入，见 `docs/design/foundation/tech-lab.md`。
 - `client/lab/occlusion`（`mw-lab-occlusion`）是遮挡剔除实验，只经 `mw_graphics::voxel::cull` 接入渲染器；桌面端在 `lab` 编译开关下装配。
+- `client/lab/neural`（`mw-lab-neural`）是实验版的“A模型”超分：权重格式与显卡推理，只经 `mw_graphics::Upscaler` 接入（`Renderer::set_upscaler`），用不了时引擎退回原超分；桌面端在 `lab` 编译开关下装配。
 - `client/horizon`（`mw-horizon`）是最高档的超远视距，经 `mw_graphics::effect` 在天空像素上追踪高度场；高度场由桌面端用 `mw_play::FarTerrain` 在后台算好喂入。
 - `client/radiance`（`mw-radiance`）是最高档的光追全局光照，经 `mw_graphics::effect` 接入、用 `mw_graphics::grid` 步进；体素网格由桌面端喂入。
 - `client/lab/reconstruction`（`mw-lab-reconstruction`）只做[离屏训练和画质评测](client/lab/reconstruction/README.md)。图形后端通过 `training-capture` 导出只读像素，桌面端可选 `reconstruction` 只用于复用验收景观，训练工具不进游戏和服务端。

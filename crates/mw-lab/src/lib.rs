@@ -20,4 +20,19 @@ pub const EXPERIMENTS: &[Experiment] = &[
         title: "超远视距",
         summary: "能看到两公里外的地形轮廓。远处的树是估出来的轮廓，不显示建筑。",
     },
+    Experiment {
+        id: "upscale-ai",
+        title: "超分：A模型",
+        summary: "自己训练的小网络，50% 渲染再放大。需要高档以上光影；用不了会自动退回。",
+    },
+    Experiment {
+        id: "upscale-general",
+        title: "超分对比：通用",
+        summary: "同样 50% 渲染，用通用超分。和上面一项单选，游戏里按 F3+Y 切换。",
+    },
+    Experiment {
+        id: "upscale-own",
+        title: "超分对比：自研",
+        summary: "同样 50% 渲染，用自研超分。和上面两项单选，游戏里按 F3+Y 切换。",
+    },
 ];
