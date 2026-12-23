@@ -231,6 +231,8 @@ impl VoxelGame {
 
 /// 一组区域：中心格与半径。
 type RiteZones = Vec<([i32; 3], u32)>;
+/// 保湿区域按世界格坐标。
+type WetZones = Vec<([mw_world::Coord; 3], u32)>;
 
 impl VoxelGame {
     /// 种植装置种下的作物格。
@@ -245,7 +247,7 @@ impl VoxelGame {
     }
 
     /// 仪式等划出的区域：（不刷敌怪，耕地保湿）。
-    fn rite_zones(&self) -> (RiteZones, RiteZones) {
+    fn rite_zones(&self) -> (RiteZones, WetZones) {
         #[cfg(feature = "factory")]
         if let Some(factory) = self.dim.simulation.state().factory.as_ref() {
             if let Some(sites) = factory.sites.as_ref() {

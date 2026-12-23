@@ -17,7 +17,7 @@ pub fn quiet_zones(sim: &World) -> Vec<([Coord; 3], u32)> {
 }
 
 /// 润泽仪式正在保湿的区域：（中心，半径）。农田宿主每步取一次。
-pub fn wet_zones(sim: &World) -> Vec<([i32; 3], u32)> {
+pub fn wet_zones(sim: &World) -> Vec<([Coord; 3], u32)> {
     let Some((_, views)) = sim.snapshot::<SiteViews<AltarView>>() else {
         return Vec::new();
     };

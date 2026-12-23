@@ -6,8 +6,8 @@ use crate::{FarmSite, Pos};
 use mw_crops::plant::{jitter_percent, pos_subject, PURPOSE_CROP_PACING};
 use mw_genome::Climate;
 use mw_world::environment::{natural_span, EnvironmentView, WeatherRegistry};
-use mw_world::BlockPos;
 use mw_world::Precipitation;
+use mw_world::{BlockPos, Coord};
 use mw_worldgen::water_tone::precipitation_at;
 use std::collections::BTreeMap;
 use std::sync::{Arc, Mutex};
@@ -29,7 +29,7 @@ pub struct Readings {
     lit: BTreeMap<Pos, bool>,
     fixed_climate: Option<Climate>,
     /// 宿主划定的保湿区域：（中心，水平半径）。
-    wet: Vec<([i32; 3], u32)>,
+    wet: Vec<([Coord; 3], u32)>,
 }
 
 /// 与模块共享的读数。模块只读，宿主在每步开头更新。
@@ -37,10 +37,12 @@ pub struct Readings {
 pub struct SharedSite(Arc<Mutex<Readings>>);
 
 /// 保湿区域是否盖住这块地：水平距离和高差都不超过半径（按格取方形）。
-fn wet_covers(zones: &[([i32; 3], u32)], at: [i32; 3]) -> bool {
+fn wet_covers(zones: &[([Coord; 3], u32)], at: [Coord; 3]) -> bool {
+    let near =
+        |a: Coord, b: Coord, r: u32| (i64::from(a) - i64::from(b)).unsigned_abs() <= u64::from(r);
     zones
         .iter()
-        .any(|(c, r)| (0..3).all(|i| c[i].abs_diff(at[i]) <= *r))
+        .any(|&(c, r)| (0..3).all(|i| near(c[i], at[i], r)))
 }
 
 /// 方块坐标换成模块坐标。
@@ -83,7 +85,7 @@ impl SharedSite {
         r.view = Some(view.clone());
     }
     /// 换掉保湿区域。区域里的耕地不靠水源也算灌溉到。
-    pub fn set_wet_zones(&self, zones: Vec<([i32; 3], u32)>) {
+    pub fn set_wet_zones(&self, zones: Vec<([Coord; 3], u32)>) {
         self.lock().wet = zones;
     }
     /// 记录一块地本步的灌溉读数，从 `from` 起换用 `cur`。

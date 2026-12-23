@@ -96,7 +96,7 @@ pub struct PackContext<'a> {
     /// 种植装置种下、还在地里的作物格与种子名。
     pub planted: &'a [([i32; 3], &'static str)],
     /// 仪式划出的保湿区域：中心格与半径。
-    pub wet: &'a [([i32; 3], u32)],
+    pub wet: &'a [([mw_world::Coord; 3], u32)],
     /// 本次派发结束后广播给全部玩法包的事件。
     pub events: &'a mut Vec<PackEvent>,
     /// 地形域修订与待发记录；玩法包通过 [`Self::commit_block`] 等入口写格子。
