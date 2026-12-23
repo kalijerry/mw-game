@@ -2,21 +2,21 @@
 
 use super::RemoteClick;
 use crate::game_edit::face_of;
-use crate::VoxelGame;
+use crate::{Hand, VoxelGame};
 use mw_player::{Camera, Hit};
 use mw_world::{delta3, BlockId, BlockPos, BlockRegistry};
 
 impl VoxelGame {
     /// 放在 `at` 的 `block` 对应的点击信息。
     ///
-    /// 只有主手放手持方块、且本机按放置环境选出的变体正是 `block` 时才给：服务端从手持方块和
+    /// 只有本机按放置环境选出的变体正是 `block` 时才给：服务端从那只手里的方块和
     /// 环境编码推出变体，两边必须得到同一个方块，否则退回按名字放置。
     pub(crate) fn remote_click(
         &self,
         at: BlockPos,
         hit: Hit,
         cam: &Camera,
-        held: Option<BlockId>,
+        (held, hand): (Option<BlockId>, Hand),
         block: BlockId,
     ) -> Option<RemoteClick> {
         let ctx = self.placement_ctx(hit, cam);
@@ -37,6 +37,7 @@ impl VoxelGame {
         Some(RemoteClick {
             pos: [click.x, click.y, click.z],
             face,
+            hand: u8::from(hand == Hand::Off),
             look: ctx.to_code(),
         })
     }

@@ -47,12 +47,14 @@ impl Plan {
         };
         let matrix = has("--matrix");
         let quick = matrix && has("--quick");
-        let tier = match (has("--top"), has("--high"), has("--low")) {
-            (true, _, _) => Some(Tier::Top),
-            (_, true, _) => Some(Tier::High),
-            (_, _, true) => Some(Tier::Low),
-            _ => None,
-        };
+        let tier = [
+            ("--top", Tier::Top),
+            ("--high", Tier::High),
+            ("--medium", Tier::Medium),
+            ("--low", Tier::Low),
+        ]
+        .into_iter()
+        .find_map(|(key, tier)| has(key).then_some(tier));
         let size = value("--size")
             .map(|v| {
                 v.as_deref()
@@ -103,15 +105,21 @@ fn toggled(base: &Case) -> impl Iterator<Item = Case> + '_ {
         .map(|t| base.with(t))
 }
 
-/// 各尺寸、各档位、各渲染比例；高档和最高档缩小渲染时两种超分都测，再加单项开关。
-/// `quick` 只留日常会用的组合：低和标准原生，高档和最高档原生与 67%。
+/// 各尺寸、各档位、各渲染比例；标准档以上缩小渲染时两种超分都测，再加单项开关。
+/// `quick` 只留日常会用的组合：最低和低原生，标准档以上原生与 67%。
 fn matrix_cases(quick: bool, sizes: &[[u32; 2]], only: Option<Tier>) -> Vec<Case> {
     let mut cases = Vec::new();
-    for tier in [Tier::Low, Tier::Baseline, Tier::High, Tier::Top] {
+    for tier in [
+        Tier::Baseline,
+        Tier::Low,
+        Tier::Medium,
+        Tier::High,
+        Tier::Top,
+    ] {
         if only.is_some_and(|wanted| tier != wanted) {
             continue;
         }
-        let fancy = matches!(tier, Tier::High | Tier::Top);
+        let fancy = tier.layered();
         let scales: &[f32] = match (quick, fancy) {
             (false, _) => &MATRIX_SCALES,
             (true, true) => &MATRIX_SCALES[..2],
@@ -120,7 +128,7 @@ fn matrix_cases(quick: bool, sizes: &[[u32; 2]], only: Option<Tier>) -> Vec<Case
         for &size in sizes {
             for &scale in scales {
                 let case = Case::new(size, tier, scale, fancy);
-                // 单独测高档或最高档时也量玩家默认的原生时域抗锯齿，保留不抗锯齿的对照。
+                // 单独测标准档以上的某一档时也量玩家默认的原生时域抗锯齿，保留不抗锯齿的对照。
                 if fancy && (scale < 1. || only.is_some()) {
                     cases.push(case.clone());
                     cases.push(case.own_upscale());
@@ -168,7 +176,7 @@ mod tests {
         assert_eq!(full.cases.len() * 2, plan("--matrix").unwrap().cases.len());
         let quick = plan("--matrix --quick --size 1920x1080").unwrap();
         let keys: Vec<_> = quick.cases.iter().map(Case::key).collect();
-        assert_eq!(keys.len(), 8);
+        assert_eq!(keys.len(), 11);
         for key in ["1920x1080/high+glow", "1920x1080/high+glow/67%/own"] {
             assert!(keys.iter().any(|k| k == key));
         }
@@ -215,12 +223,12 @@ mod tests {
     fn matrix_covers_sizes_tiers_and_scales_without_repeats() {
         let p = plan("--matrix").unwrap();
         let mut keys: Vec<_> = p.cases.iter().map(Case::key).collect();
-        assert_eq!(keys.iter().filter(|k| !k.contains("no_")).count(), 32);
+        assert_eq!(keys.iter().filter(|k| !k.contains("no_")).count(), 42);
         assert!(keys.contains(&"3840x2160/top+glow/67%/own".to_owned()));
         assert!(keys.contains(&"3840x2160/high+glow/no_shadow".to_owned()));
         assert!(
             !keys.iter().any(|k| k.contains("no_msaa")),
-            "高档和最高档固定单采样"
+            "标准档以上固定单采样"
         );
         keys.sort();
         keys.dedup();
@@ -230,7 +238,7 @@ mod tests {
     #[test]
     fn quick_matrix_skips_toggles_and_runs_fewer_rounds() {
         let p = plan("--matrix --quick").unwrap();
-        assert_eq!((p.cases.len(), p.rounds), (16, 2));
+        assert_eq!((p.cases.len(), p.rounds), (22, 2));
         assert!(p.cases.iter().all(|c| c.off.is_none()));
     }
 

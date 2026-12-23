@@ -5,9 +5,14 @@ the block tiles that are 16-native, and icons and skins get finer pixels from
 `pack_fine_detail`; the font is enlarged by an integer factor. Output is deterministic.
 
 Usage: python3 -B tools/gen_default_pack.py [DIR] [--size 16|32|64]
+Without `--size` the pack is written at 16 px, together with the block and item textures of
+the finer sizes the player can choose, in `sizes/32` and `sizes/64`. With it, one whole pack of that size.
 """
 import json
+import shutil
 import sys
+import tempfile
+from concurrent.futures import ProcessPoolExecutor
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
@@ -43,6 +48,7 @@ from pack_groves import grove_tiles
 from pack_gui import gui_tiles
 from pack_handdrawn import NAMES as HAND, NEW as HAND_ONLY, icons as hand_icons, item_originals, load as load_hand
 from pack_icon_kit import kit_icons
+from pack_icons32 import drawn32
 from pack_item_looks import drop_icon, table_icons
 from pack_fluid_fields import FLUID_COLORS
 from pack_icons_native import conduit_icons, native_icons
@@ -154,21 +160,27 @@ def block_groups(size):
     return legacy, machines, tube_tiles(size)
 
 
+FINER = (32, 64)  # sizes besides 16 that ship with the pack
+
+
 def generate(out, size=16, repaint=None):
     """`repaint(name, tile)` may replace every still block tile; icons of blocks then show the new tile."""
     if size % TILE:
         raise ValueError("size must be a multiple of 16")
     out, k = Path(out), size // TILE
     originals = {} if repaint else item_originals()  # 写任何文件之前读，否则会读到刚盖上的脚本图标
-    legacy, machines, tubes = block_groups(size)
+    own_art = set()
+    if repaint or size == TILE:
+        legacy, machines, tubes = block_groups(size)
+    else:
+        (legacy, machines, tubes), own_art = finer(block_groups, size)
     foliage = {**foliage_tiles(size), **petal_tiles(size), **grass_card_tiles(size)}
     # 手绘原稿只有 16 像素，盖在同名的脚本贴图上；更大的尺寸照原稿加细，改画的材质包仍用脚本画。
-    hand, own_art = {} if repaint else {n: load_hand(n) for n in HAND}, set()
+    hand = {} if repaint else {n: load_hand(n) for n in HAND}
     if repaint:
         machines.update({n: upscale(load_hand(n), k) for n in HAND_ONLY})
     elif size > TILE:
         hand = {n: refine(img, size, "casing", rounded=hand_rounded(n)) for n, img in hand.items()}
-        (legacy, machines, tubes), own_art = finer(block_groups, size)
     machines.update(hand)
     tubes.update({n: hand[n] for n in hand if n in tubes})
     if repaint:
@@ -233,7 +245,8 @@ def generate(out, size=16, repaint=None):
     for name, img in table.items():
         save(img, out / "textures" / "item" / (name + ".png"))
     if size > TILE:
-        originals = refine_all(originals, [originals], size, icon_material, lambda name: True)
+        redrawn = {n: upscale(i, size // i.width) for n, i in drawn32(originals).items()}  # 手工重画过的不走脚本加细
+        originals = {**refine_all(originals, [originals], size, icon_material, lambda name: True), **redrawn}
     for name, img in originals.items():  # 物品原稿盖过上面任何脚本图标
         save(upscale(img, size // img.width), out / "textures" / "item" / (name + ".png"))
     for name, source in ICON_SOURCES.items():  # 放在原稿之后：抄的是最终的图
@@ -242,8 +255,22 @@ def generate(out, size=16, repaint=None):
     write_icons(out, size, {name: drop_icon(name) for name in table if name != "parcel"})
 
 
+def generate_finer(out, size):
+    """Only the textures of one finer size: block table, models, font and interface art stay those of the pack."""
+    dest = Path(out) / "sizes" / str(size)
+    with tempfile.TemporaryDirectory() as tmp:
+        generate(tmp, size)
+        shutil.rmtree(dest, ignore_errors=True)
+        for kind in ("block", "item"):
+            shutil.copytree(Path(tmp) / "textures" / kind, dest / "textures" / kind)
+
+
 if __name__ == "__main__":
     args = sys.argv[1:]
-    size = int(args[args.index("--size") + 1]) if "--size" in args else 16
+    size = int(args[args.index("--size") + 1]) if "--size" in args else None
     paths = [a for i, a in enumerate(args) if not a.startswith("--") and (i == 0 or args[i - 1] != "--size")]
-    generate(paths[0] if paths else "assets/packs/default", size)
+    out = paths[0] if paths else "assets/packs/default"
+    generate(out, size or TILE)
+    if size is None:  # after the small tiles: the finer surfaces are judged on those
+        with ProcessPoolExecutor(len(FINER)) as pool:
+            list(pool.map(generate_finer, [out] * len(FINER), FINER))

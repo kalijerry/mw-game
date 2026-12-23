@@ -42,8 +42,8 @@ impl Toggle {
         match self {
             // 其余各档固定单采样。
             Self::Msaa => tier == Tier::Baseline,
-            Self::Glow => matches!(tier, Tier::High | Tier::Top) && glow,
-            Self::Shafts => matches!(tier, Tier::High | Tier::Top),
+            Self::Glow => tier.layered() && glow,
+            Self::Shafts => tier.layered(),
             Self::Shadow | Self::Clouds | Self::Leaves => tier != Tier::Baseline,
         }
     }
@@ -76,7 +76,7 @@ pub(super) struct Case {
 impl Case {
     /// 带全局光照和远景的两档。
     pub fn layered(&self) -> bool {
-        matches!(self.tier, Tier::High | Tier::Top)
+        self.tier.layered()
     }
 
     pub fn new(size: [u32; 2], tier: Tier, scale: f32, glow: bool) -> Self {
@@ -116,7 +116,8 @@ impl Case {
     pub fn key(&self) -> String {
         let tier = match self.tier {
             Tier::Low => "low",
-            Tier::Baseline => "standard",
+            Tier::Baseline => "basic",
+            Tier::Medium => "medium",
             Tier::High => "high",
             Tier::Top => "top",
         };
@@ -179,7 +180,8 @@ impl Case {
         if !self.layered() || passes.is_empty() {
             return None;
         }
-        if !passes.iter().any(|p| p.name == mw_radiance::ID) {
+        // 标准档不算全局光照。
+        if self.tier != Tier::Medium && !passes.iter().any(|p| p.name == mw_radiance::ID) {
             return Some("没有全局光照通道");
         }
         if !passes.iter().any(|p| p.name == mw_horizon::ID) {

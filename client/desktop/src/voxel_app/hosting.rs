@@ -90,6 +90,11 @@ pub(super) fn open_existing(
     }
 }
 
+/// 以区块计的半径，超过服务端上限的由服务端收。
+fn chunks(radius: i32) -> u8 {
+    u8::try_from(radius.max(1)).unwrap_or(u8::MAX)
+}
+
 /// 开服并让本机玩家连上，返回画面这边的世界。
 pub(super) fn open(
     dir: PathBuf,
@@ -97,7 +102,9 @@ pub(super) fn open(
     view: mw_stream::StreamConfig,
     budget: mw_play::ThreadBudget,
 ) -> Result<Opened, String> {
-    let host = LocalHost::open(HostConfig::new(dir))?;
+    let mut config = HostConfig::new(dir);
+    config.range.view = [view.radius_h, view.radius_v].map(chunks);
+    let host = LocalHost::open(config)?;
     let packs = mw_play::pack_config_from_requirements(host.requirements())?;
     let (source, wanted) = RemoteChunkSource::pair();
     let game = VoxelGame::open_remote_with_budget(
@@ -120,6 +127,26 @@ impl Play {
         self.host = Some(hosted.host);
         self.vui.set_hosted(true);
         self.last_loaded_sync = Instant::now() - super::remote::LOADED_SYNC_INTERVAL;
+        self.apply_settings();
+    }
+
+    /// 把想要的视距和设置里的模拟距离告诉本地宿主，视距超过它的上限时提醒一次。不是本地宿主的世界什么也不做。
+    pub(super) fn sync_host_range(&mut self, radius: i32) {
+        let (Some(host), Some(session)) = (&mut self.host, &self.net) else {
+            return;
+        };
+        let sim = self.vui.ui.ui.settings.simulation_distance;
+        let range = mw_local_host::Range {
+            view: [radius, self.game.vertical_view()].map(chunks),
+            sim: chunks(sim as i32),
+        };
+        let Some([open, _]) = host.set_range(session, range) else {
+            return;
+        };
+        if radius > i32::from(open) {
+            let msg = tr_args("desk.host.view_limited", &[("n", &open.to_string())]);
+            self.push_notice(msg);
+        }
     }
 
     /// 每帧：跟着暂停菜单停走，把自动存档和推进的问题告诉玩家。

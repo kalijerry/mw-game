@@ -21,6 +21,7 @@ use cheats::Switch;
 use mw_migrate::SaveLock;
 use mw_net::{LocalConfig, NetSession, PackRequirements};
 use mw_network::authority::{AuthorityConfig, AuthorityGrants, AuthorityService, OWNER};
+use mw_network::authority::{DEFAULT_SIM_DISTANCE, DEFAULT_VIEW};
 use mw_world::BlockPos;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
@@ -36,15 +37,43 @@ pub struct HostConfig {
     pub name: String,
     /// 自动存档间隔，只算没暂停的时间。
     pub autosave: Duration,
+    /// 开放范围与模拟距离，玩到一半用 [`LocalHost::set_range`] 改。
+    pub range: Range,
+}
+
+/// 服务端给本机玩家开放多大范围，单位区块。超出服务端上限的按上限算。
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct Range {
+    /// 水平与上下半径。
+    pub view: [u8; 2],
+    /// 模拟距离（水平半径），不超过水平半径。
+    pub sim: u8,
+}
+
+impl Default for Range {
+    fn default() -> Self {
+        Self {
+            view: DEFAULT_VIEW,
+            sim: DEFAULT_SIM_DISTANCE,
+        }
+    }
+}
+
+impl Range {
+    fn apply(self, grants: &AuthorityGrants) {
+        grants.set_view_radius(self.view);
+        grants.set_sim_distance(self.sim);
+    }
 }
 
 impl HostConfig {
-    /// 默认设置：名字 `player`，30 秒存一次。
+    /// 默认设置：名字 `player`，30 秒存一次，范围和独立服务端的默认一样。
     pub fn new(dir: impl Into<PathBuf>) -> Self {
         Self {
             dir: dir.into(),
             name: "player".into(),
             autosave: Duration::from_secs(30),
+            range: Range::default(),
         }
     }
 }
@@ -73,6 +102,10 @@ pub struct Backup {
 pub struct LocalHost {
     dir: PathBuf,
     service: Arc<AuthorityService>,
+    /// 和服务端共用的授权表。
+    grants: AuthorityGrants,
+    /// 玩到一半最近一次要的范围。
+    asked: Option<Range>,
     ticket: [u8; 32],
     ticker: Option<Ticker>,
     /// 最后才放开。
@@ -97,10 +130,11 @@ impl LocalHost {
         aws_lc_rs::rand::fill(&mut ticket).map_err(|_| "no random source".to_owned())?;
         let grants = AuthorityGrants::for_owner(&ticket, &cfg.name, near.into())
             .map_err(|e| format!("{e:#}"))?;
+        cfg.range.apply(&grants);
         let cheats = load_cheats(&cfg.dir);
         grants.set_host(OWNER, cheats);
         let switch = Switch::new(grants.clone(), cfg.dir.clone(), cheats);
-        let mut config = AuthorityConfig::from_saved(&cfg.dir, grants);
+        let mut config = AuthorityConfig::from_saved(&cfg.dir, grants.clone());
         config.thread_mode = Some(mw_runtime::ThreadMode::Auto);
         let service = AuthorityService::open(config).map_err(|e| format!("{e:#}"))?;
         let ticker = Ticker::start(Arc::clone(&service), cfg.dir.clone(), cfg.autosave, switch)
@@ -108,6 +142,8 @@ impl LocalHost {
         Ok(Self {
             dir: cfg.dir,
             service,
+            grants,
+            asked: None,
             ticket,
             ticker: Some(ticker),
             _lock: lock,
@@ -131,6 +167,18 @@ impl LocalHost {
             ticket: self.ticket,
             expected_packs: self.requirements().clone(),
         }
+    }
+
+    /// 改开放范围和模拟距离，立刻生效。会话之后按新范围要区块；调小后多出来的区块
+    /// 在后面收新区块时逐步放掉。第一次交来或视距变了时返回实际开放的水平、上下半径。
+    pub fn set_range(&mut self, session: &NetSession, range: Range) -> Option<[u8; 2]> {
+        let before = self.asked.replace(range);
+        if before != Some(range) {
+            range.apply(&self.grants);
+        }
+        let open = self.grants.view_radius();
+        session.set_open_range(open, self.grants.sim_distance());
+        before.is_none_or(|b| b.view != range.view).then_some(open)
     }
 
     /// 停住或继续。停住时世界不推进、操作不发、在场租约不走；正在做的那一拍会做完。
