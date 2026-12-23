@@ -1,6 +1,5 @@
 //! 实时权威服务端内核、幂等命令协议与无图形客户端连接库。
 #![deny(missing_docs)]
-
 pub(crate) const INTEREST_REQUEST: &[u8; 4] = b"MWI1";
 mod act_terrain;
 mod act_views;
