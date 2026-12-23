@@ -82,6 +82,8 @@ fn probe_panel_draws_hint_without_probe() {
     let _ = ctx.run_ui(Default::default(), |root| {
         let ctx = root.ctx();
         let p = ctx.layer_painter(egui::LayerId::new(egui::Order::Foreground, "t".into()));
-        o.draw_probe(&p, ctx.content_rect());
+        let mut stage = mw_hudlayout::Stage::new(super::stage::to_layout(ctx.content_rect()), 4.0);
+        let pal = super::theme_bridge::HudPalette::for_look(mw_ui::skin::Look::Dark);
+        o.draw_probe(&p, &mut stage, &pal);
     });
 }

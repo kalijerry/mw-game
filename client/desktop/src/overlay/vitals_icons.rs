@@ -81,8 +81,10 @@ impl Fill {
 /// 一个图标的三种色：主色、高光、暗面。
 pub(super) type Tones = [Color32; 3];
 
-const OUTLINE: Color32 = Color32::from_rgb(14, 12, 16);
-const EMPTY: Color32 = Color32::from_rgb(52, 46, 54);
+const OUTLINE_DARK: Color32 = Color32::from_rgb(14, 12, 16);
+const OUTLINE_LIGHT: Color32 = Color32::from_rgb(44, 48, 56);
+const EMPTY_DARK: Color32 = Color32::from_rgb(52, 46, 54);
+const EMPTY_LIGHT: Color32 = Color32::from_rgb(196, 192, 184);
 const BONE: Color32 = Color32::from_rgb(232, 224, 204);
 
 /// 美术像素的边长（点）：取不超过 `units` 的整数个物理像素，至少一个。
@@ -91,7 +93,17 @@ pub(super) fn art_size(units: f32, pixels_per_point: f32) -> f32 {
 }
 
 /// 把图标左上角对到整物理像素上画出来。同一行里同色的连续格子合成一个矩形，避免接缝。
-pub(super) fn draw(p: &Painter, at: Pos2, art: f32, sprite: &Sprite, fill: Fill, tones: Tones) {
+pub(super) fn draw(
+    p: &Painter,
+    at: Pos2,
+    art: f32,
+    sprite: &Sprite,
+    fill: Fill,
+    tones: Tones,
+    light: bool,
+) {
+    let outline = if light { OUTLINE_LIGHT } else { OUTLINE_DARK };
+    let empty = if light { EMPTY_LIGHT } else { EMPTY_DARK };
     let ppp = p.ctx().pixels_per_point();
     let snap = |v: f32| (v * ppp).round() / ppp;
     let at = Pos2::new(snap(at.x), snap(at.y));
@@ -99,15 +111,15 @@ pub(super) fn draw(p: &Painter, at: Pos2, art: f32, sprite: &Sprite, fill: Fill,
         let color = |x: usize| {
             let c = row.as_bytes()[x];
             let tone = match c {
-                b'k' => return Some(OUTLINE),
+                b'k' => return Some(outline),
                 b'b' if fill != Fill::Empty => return Some(BONE),
                 b'f' => tones[0],
                 b'h' => tones[1],
                 b'd' => tones[2],
-                b'b' => EMPTY,
+                b'b' => empty,
                 _ => return None,
             };
-            Some(if fill.covers(x) { tone } else { EMPTY })
+            Some(if fill.covers(x) { tone } else { empty })
         };
         let mut x = 0;
         while x < CELLS {

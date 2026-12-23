@@ -118,6 +118,23 @@ impl Touch {
         self.seen
     }
 
+    /// 当前可见的 4 个触屏按钮外包矩形（用于登记进 `Stage` 防撞）。
+    pub(super) fn button_rects(&self, size: Vec2) -> Vec<egui::Rect> {
+        if !self.seen {
+            return Vec::new();
+        }
+        BUTTONS
+            .iter()
+            .map(|b| {
+                let c = b.at(size);
+                egui::Rect::from_center_size(
+                    egui::pos2(c.x, c.y),
+                    egui::vec2(RADIUS * 2.0, RADIUS * 2.0),
+                )
+            })
+            .collect()
+    }
+
     /// 界面打开或切到后台：忘掉全部手指，不再走也不再挖。
     pub(super) fn clear(&mut self) {
         self.fingers.clear();

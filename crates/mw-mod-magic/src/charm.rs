@@ -19,6 +19,13 @@ impl ShieldCharm {
         self.at = now;
         self.shield.hit(damage)
     }
+
+    /// 只读查询 `now` 时刻的 `(剩余护盾, 护盾上限)`。
+    pub fn status(&self, now: u64) -> (u32, u32) {
+        let mut preview = self.shield.clone();
+        preview.step(now.saturating_sub(self.at), false);
+        (preview.left(), mw_magic::magic_misc_later::SHIELD_HP)
+    }
 }
 
 /// 一名玩家身上的滋养护符：饱腹低于一半且冷却完毕时让宿主替他吃一口。冷却不存档。

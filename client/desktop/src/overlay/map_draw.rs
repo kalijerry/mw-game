@@ -1,8 +1,9 @@
 //! 地图的画法：右上角的小地图，和按 M 打开的全屏地图（拖动平移、滚轮缩放、右键加路标）。
 
 use super::hud::HudInfo;
+use super::theme_bridge::{paint_hud_panel, semibold_font, HudPalette};
 use super::{Overlay, MINI_PX};
-use egui::{epaint::PathShape, Align2, Color32, FontId, Painter, Pos2, Rect, Stroke, StrokeKind};
+use egui::{epaint::PathShape, Align2, Color32, Painter, Pos2, Rect, Stroke};
 use mw_map::{FollowMap, Image, MapCache, Viewport};
 use mw_ui::i18n::tr;
 use mw_world::Coord;
@@ -17,6 +18,8 @@ pub(crate) fn mini_side(screen_height: f32) -> f32 {
     (MINI_PX as f32 * PIXEL).min(screen_height * 0.3)
 }
 
+/// 大地图右侧可折叠图例与路标管理状态。
+#[derive(Clone, Debug)]
 pub struct MapState {
     pub open: bool,
     /// 全屏地图每像素多少方块。
@@ -25,6 +28,12 @@ pub struct MapState {
     pub(super) pan: (f32, f32),
     /// 鼠标在屏幕上的位置，点。
     pub hover: Option<(f32, f32)>,
+    /// 右侧工具栏是否展开。
+    pub sidebar_open: bool,
+    pub show_grid: bool,
+    pub show_docks: bool,
+    pub show_deaths: bool,
+    pub show_waypoints: bool,
 }
 
 impl Default for MapState {
@@ -34,6 +43,11 @@ impl Default for MapState {
             scale: 1.,
             pan: (0., 0.),
             hover: None,
+            sidebar_open: true,
+            show_grid: true,
+            show_docks: true,
+            show_deaths: true,
+            show_waypoints: true,
         }
     }
 }
@@ -56,6 +70,11 @@ impl MapState {
     pub fn drag(&mut self, dx: f32, dy: f32) {
         self.pan.0 -= dx * self.scale / PIXEL;
         self.pan.1 -= dy * self.scale / PIXEL;
+    }
+
+    /// 把地图中心对齐到给定世界坐标与当前玩家位置偏移。
+    pub fn focus_world(&mut self, player: (f32, f32), target: (f32, f32)) {
+        self.pan = (target.0 - player.0, target.1 - player.1);
     }
 }
 
@@ -161,11 +180,12 @@ pub(super) fn marker(p: &Painter, c: Pos2, color: Color32) {
 }
 
 impl Overlay {
-    /// 小地图：右上角，北在上，玩家在中间。返回它下方的 y，后面的信息接着往下排。
+    /// 小地图：右上角，北在上，玩家在中间。统一 E1 微圆角框与四方位刻度。
     pub(super) fn draw_minimap(
         &self,
         ctx: &egui::Context,
         p: &Painter,
+        pal: &HudPalette,
         info: &HudInfo,
         stage: &mut mw_hudlayout::Stage,
     ) -> f32 {
@@ -175,11 +195,13 @@ impl Overlay {
             Pos2::new(screen.right() - side - 12., 12.),
             egui::vec2(side, side),
         );
+        let frame = rect.expand(3.);
         stage.reserve(
             "minimap",
             mw_hudlayout::Layer::Hud,
-            super::stage::to_layout(rect.expand(3.)),
+            super::stage::to_layout(frame),
         );
+        paint_hud_panel(p, frame, pal, pal.r1, None);
         {
             let g = &mut *self.gfx.borrow_mut();
             let center = (info.pos.x as f32, info.pos.z as f32);
@@ -187,7 +209,6 @@ impl Overlay {
                 upload(ctx, &mut g.mini, "mw-minimap", img);
             }
             if let Some(t) = &g.mini {
-                p.rect_filled(rect.expand(3.), 4., Color32::from_black_alpha(190));
                 p.image(
                     t.id(),
                     rect,
@@ -196,12 +217,6 @@ impl Overlay {
                 );
             }
         }
-        p.rect_stroke(
-            rect.expand(3.),
-            4.,
-            Stroke::new(2_f32, Color32::from_gray(210)),
-            StrokeKind::Outside,
-        );
         let view = Viewport::new(
             (info.pos.x as f32, info.pos.z as f32),
             1.,
@@ -211,13 +226,8 @@ impl Overlay {
             pos(x, z, &view, rect.min, side / MINI_PX as f32)
         });
         let points = self.waypoints.list();
-        let marks = points
-            .iter()
-            .map(|w| (w.pos, Color32::from_rgb(255, 120, 90)));
-        let home = self
-            .waypoints
-            .home
-            .map(|h| (h, Color32::from_rgb(110, 200, 255)));
+        let marks = points.iter().map(|w| (w.pos, pal.danger));
+        let home = self.waypoints.home.map(|h| (h, pal.fluid));
         for (at, color) in marks.chain(home) {
             let c = pos(
                 at[0] as f32 + 0.5,
@@ -231,13 +241,36 @@ impl Overlay {
             }
         }
         arrow(p, rect.center(), info.yaw, 7.);
+        // 四方位刻度：正北暖铜强调。
+        let card = semibold_font(p.ctx(), 10.5);
         p.text(
-            Pos2::new(rect.center().x, rect.top() + 3.),
+            Pos2::new(rect.center().x, rect.top() + 2.0),
             Align2::CENTER_TOP,
             tr("desk.map.north"),
-            FontId::proportional(13.),
-            Color32::from_rgb(255, 200, 120),
+            card.clone(),
+            pal.accent,
         );
-        rect.bottom() + 8.
+        p.text(
+            Pos2::new(rect.center().x, rect.bottom() - 2.0),
+            Align2::CENTER_BOTTOM,
+            tr("desk.map.south"),
+            card.clone(),
+            pal.text_secondary,
+        );
+        p.text(
+            Pos2::new(rect.left() + 3.0, rect.center().y),
+            Align2::LEFT_CENTER,
+            tr("desk.map.west"),
+            card.clone(),
+            pal.text_secondary,
+        );
+        p.text(
+            Pos2::new(rect.right() - 3.0, rect.center().y),
+            Align2::RIGHT_CENTER,
+            tr("desk.map.east"),
+            card,
+            pal.text_secondary,
+        );
+        frame.bottom() + 6.
     }
 }

@@ -1,9 +1,13 @@
-//! 联机叠加界面：右上角状态徽标、`Tab` 居中玩家列表、断线/重连弹窗。
+//! 联机叠加界面：右上角状态徽标、`Tab` 统一表格玩家列表、E4 断线/重连模态卡片（零裸 `egui::Window`）。
 
-use super::hud::label;
+use super::stage::to_layout;
+use super::theme_bridge::{
+    modal_button, mono_font, paint_hud_panel, paint_modal_card, semibold_font, HudPalette,
+};
 use super::Overlay;
-use egui::{Align2, Color32, FontId, Painter, Pos2, Rect, Stroke, Window};
-use mw_ui::i18n::{tr, tr_args};
+use egui::{Align2, Area, Color32, Id, Order, Painter, Pos2, Rect};
+use mw_hudlayout::{Layer, Stage};
+use mw_ui::i18n::tr;
 
 /// 联机弹窗按钮产生的动作，由窗口循环每帧取走处理。
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -46,12 +50,12 @@ impl NetHudState {
         }
     }
 
-    fn color(&self) -> Color32 {
+    pub(super) fn color(&self, pal: &HudPalette) -> Color32 {
         match self.kind {
-            NetBadgeKind::Connecting => Color32::from_rgb(245, 215, 130),
-            NetBadgeKind::Connected => Color32::from_rgb(130, 220, 145),
-            NetBadgeKind::Reconnecting => Color32::from_rgb(255, 175, 100),
-            NetBadgeKind::Disconnected => Color32::from_rgb(255, 130, 120),
+            NetBadgeKind::Connecting => pal.power,
+            NetBadgeKind::Connected => pal.logistics,
+            NetBadgeKind::Reconnecting => pal.accent,
+            NetBadgeKind::Disconnected => pal.danger,
         }
     }
 }
@@ -81,106 +85,159 @@ impl Overlay {
         self.net_action.borrow_mut().take()
     }
 
-    pub(super) fn draw_net_badge(&self, p: &Painter, screen: Rect, y: f32) {
-        let Some(net) = &self.net else {
-            return;
-        };
-        label(
-            p,
-            Pos2::new(screen.right() - 12., y),
-            Align2::RIGHT_TOP,
-            &net.label,
-            13.,
-            net.color(),
-        );
+    /// 切换联机弹窗按钮焦点。
+    pub fn toggle_net_focus(&self) {
+        self.net_focus.set(!self.net_focus.get());
     }
 
-    pub(super) fn draw_net_overlays(&self, ctx: &egui::Context, p: &Painter, screen: Rect) {
+    /// 触发当前聚焦的联机弹窗按钮（默认「立即重连」）。
+    pub fn confirm_net_focus(&self) -> NetAction {
+        if self.net_focus.get() {
+            NetAction::ReturnToTitle
+        } else {
+            NetAction::Reconnect
+        }
+    }
+
+    /// 右上角联机状态徽标（语义圆点 + 等宽文字，登记至 `Stage`）。
+    pub(super) fn draw_net_badge(
+        &self,
+        p: &Painter,
+        stage: &mut Stage,
+        pal: &HudPalette,
+        screen: Rect,
+        y: f32,
+    ) -> f32 {
+        let Some(net) = &self.net else {
+            return y;
+        };
+        let color = net.color(pal);
+        let galley = p.layout_no_wrap(net.label.clone(), mono_font(11.5), pal.text_primary);
+        let pad_x = 8.0;
+        let pad_y = 3.0;
+        let dot_w = 10.0;
+        let w = galley.size().x + dot_w + pad_x * 2.0;
+        let h = galley.size().y + pad_y * 2.0;
+        let outer = Rect::from_min_size(Pos2::new(screen.right() - 12.0 - w, y), egui::vec2(w, h));
+        paint_hud_panel(p, outer, pal, pal.r1, None);
+        p.circle_filled(
+            Pos2::new(outer.left() + pad_x + 2.5, outer.center().y),
+            3.0,
+            color,
+        );
+        p.galley(
+            Pos2::new(outer.left() + pad_x + dot_w, outer.top() + pad_y),
+            galley,
+            pal.text_primary,
+        );
+        stage.reserve("net_badge", Layer::Hud, to_layout(outer));
+        outer.bottom() + 5.0
+    }
+
+    pub(super) fn draw_net_overlays(
+        &self,
+        ctx: &egui::Context,
+        p: &Painter,
+        pal: &HudPalette,
+        screen: Rect,
+    ) {
         let Some(net) = &self.net else {
             return;
         };
         if self.show_players && !net.show_modal {
-            self.draw_players(p, screen, net);
+            self.draw_players(p, pal, screen, net);
         }
         if net.show_modal {
-            self.draw_net_modal(ctx, net);
+            self.draw_net_modal(ctx, pal, screen, net);
         }
     }
 
-    fn draw_players(&self, p: &Painter, screen: Rect, net: &NetHudState) {
-        let rows = net.players.len().max(1) as f32;
-        let width = 260.;
-        let height = 42. + rows * 22.;
-        let rect = Rect::from_center_size(screen.center(), egui::vec2(width, height));
-        p.rect_filled(rect, 6., Color32::from_black_alpha(195));
-        p.rect_stroke(
-            rect,
-            6.,
-            Stroke::new(1_f32, Color32::from_gray(140)),
-            egui::StrokeKind::Inside,
-        );
-        let title = tr_args(
-            "desk.net.players_title",
-            &[
-                ("count", &net.players.len().to_string()),
-                ("rev", &net.revision.to_string()),
-            ],
-        );
-        p.text(
-            Pos2::new(rect.center().x, rect.top() + 18.),
-            Align2::CENTER_CENTER,
-            title,
-            FontId::proportional(14.),
-            Color32::from_rgb(245, 225, 175),
-        );
-        let mut y = rect.top() + 38.;
-        if net.players.is_empty() {
-            p.text(
-                Pos2::new(rect.center().x, y + 6.),
-                Align2::CENTER_CENTER,
-                tr("desk.net.players_empty"),
-                FontId::proportional(13.),
-                Color32::from_gray(190),
-            );
-            return;
-        }
-        for id in &net.players {
-            let line = tr_args("desk.net.player_row", &[("id", &id.to_string())]);
-            p.text(
-                Pos2::new(rect.left() + 16., y + 6.),
-                Align2::LEFT_CENTER,
-                line,
-                FontId::proportional(13.),
-                Color32::WHITE,
-            );
-            y += 22.;
-        }
-    }
+    fn draw_net_modal(
+        &self,
+        ctx: &egui::Context,
+        pal: &HudPalette,
+        screen: Rect,
+        net: &NetHudState,
+    ) {
+        let scrim = ctx.layer_painter(egui::LayerId::new(
+            Order::Foreground,
+            Id::new("mw-net-scrim"),
+        ));
+        scrim.rect_filled(screen, 0.0, pal.bg_scrim);
 
-    fn draw_net_modal(&self, ctx: &egui::Context, net: &NetHudState) {
         let title = if net.kind == NetBadgeKind::Disconnected {
             tr("desk.net.modal_disconnected")
         } else {
             tr("desk.net.modal_reconnecting")
         };
-        Window::new(title)
-            .collapsible(false)
-            .resizable(false)
-            .anchor(Align2::CENTER_CENTER, egui::Vec2::ZERO)
+        let top_bar = if net.kind == NetBadgeKind::Disconnected {
+            pal.danger
+        } else {
+            pal.accent
+        };
+        let card_w = (screen.width() - 32.0).clamp(250.0, 390.0);
+        let card_h = if net.detail.is_some() { 168.0 } else { 136.0 };
+        let card = Rect::from_center_size(screen.center(), egui::vec2(card_w, card_h));
+        let focus_title = self.net_focus.get();
+
+        Area::new(Id::new("mw-net-modal"))
+            .order(Order::Foreground)
+            .fixed_pos(card.min)
             .show(ctx, |ui| {
+                ui.set_min_size(card.size());
+                let p = ui.painter();
+                paint_modal_card(p, card, pal, top_bar);
+                p.text(
+                    Pos2::new(card.center().x, card.top() + 30.0),
+                    Align2::CENTER_CENTER,
+                    title,
+                    semibold_font(p.ctx(), 16.0),
+                    pal.text_primary,
+                );
                 if let Some(detail) = &net.detail {
-                    ui.label(detail);
-                    ui.add_space(6.);
+                    let g = p.layout(
+                        detail.clone(),
+                        mono_font(12.0),
+                        pal.text_secondary,
+                        card_w - 40.0,
+                    );
+                    let pos = Pos2::new(card.center().x - g.size().x * 0.5, card.top() + 56.0);
+                    p.galley(pos, g, pal.text_secondary);
                 }
-                ui.horizontal(|ui| {
-                    // 联机弹窗按钮音效在 `Play::handle_net_action` 中发射，避免改动 `overlay/mod.rs`。
-                    if ui.button(tr("desk.net.btn_reconnect")).clicked() {
-                        *self.net_action.borrow_mut() = Some(NetAction::Reconnect);
-                    }
-                    if ui.button(tr("desk.net.btn_title")).clicked() {
-                        *self.net_action.borrow_mut() = Some(NetAction::ReturnToTitle);
-                    }
-                });
+                let gap = 12.0;
+                let bw = (card_w - 48.0 - gap) * 0.5;
+                let bh = 34.0;
+                let by = card.bottom() - bh - 18.0;
+                let btn_reconnect =
+                    Rect::from_min_size(Pos2::new(card.left() + 24.0, by), egui::vec2(bw, bh));
+                let btn_title = Rect::from_min_size(
+                    Pos2::new(btn_reconnect.right() + gap, by),
+                    egui::vec2(bw, bh),
+                );
+                if modal_button(
+                    ui,
+                    btn_reconnect,
+                    &tr("desk.net.btn_reconnect"),
+                    pal,
+                    true,
+                    !focus_title,
+                )
+                .clicked()
+                {
+                    *self.net_action.borrow_mut() = Some(NetAction::Reconnect);
+                }
+                if modal_button(
+                    ui,
+                    btn_title,
+                    &tr("desk.net.btn_title"),
+                    pal,
+                    false,
+                    focus_title,
+                )
+                .clicked()
+                {
+                    *self.net_action.borrow_mut() = Some(NetAction::ReturnToTitle);
+                }
             });
     }
 }

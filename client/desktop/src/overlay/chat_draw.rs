@@ -169,7 +169,8 @@ impl Overlay {
                 Pos2::new(x + width, placed.bottom().max(top_limit)),
             );
             let cp = p.with_clip_rect(clip);
-            super::goal::paint_chip(&cp, placed, false);
+            let pal = super::theme_bridge::HudPalette::for_look(mw_ui::skin::Look::Dark);
+            super::goal::paint_chip(&cp, placed, &pal, false);
             cp.galley(placed.min + pad, galley, c);
         }
     }

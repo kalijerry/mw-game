@@ -47,6 +47,23 @@ pub(super) fn hud_stage(screen: Rect, hotbar: Rect, info: &HudInfo) -> Stage {
     stage
 }
 
+/// 若当前存在准星信息卡，将其逻辑矩形登记进 `Stage`（顶部居中通道）。
+pub(super) fn reserve_look_card(stage: &mut Stage, rect: Option<Rect>) {
+    if let Some(r) = rect.filter(|r| r.width() > 0.0 && r.height() > 0.0) {
+        stage.reserve("look_card", Layer::Hud, to_layout(r));
+    }
+}
+
+/// 若当前可见触屏按钮，将其外包边界矩形逐一登记进 `Stage`（防止 HUD 文字压住触屏热区）。
+pub(super) fn reserve_touch(stage: &mut Stage, rects: &[Rect]) {
+    const NAMES: [&str; 4] = ["touch_0", "touch_1", "touch_2", "touch_3"];
+    for (r, id) in rects.iter().zip(NAMES) {
+        if r.width() > 0.0 && r.height() > 0.0 {
+            stage.reserve(id, Layer::Hud, to_layout(*r));
+        }
+    }
+}
+
 /// 给一块文字找不被快捷栏和各条盖住的位置，往上挪。
 pub(super) fn place_up(stage: &mut Stage, id: &'static str, layer: Layer, want: Rect) -> Rect {
     from_layout(stage.place(id, layer, to_layout(want), Shift::Up))
@@ -152,6 +169,15 @@ mod tests {
             in_lava: false,
             hurt_flash: 0.,
             extra: Vec::new(),
+            look: mw_ui::skin::Look::Dark,
+            reduced_motion: false,
+            has_xp: false,
+            look_rect: None,
+            touch_rects: Vec::new(),
+            combat: None,
+            toasts: Vec::new(),
+            toast_queued: 0,
+            frozen_badge: None,
         }
     }
 
@@ -219,8 +245,9 @@ mod tests {
                     let fps = Rect::from_min_size(Pos2::new(12., 12.), egui::vec2(60., 18.))
                         .expand2(LABEL_PAD);
                     stage.reserve("fps", Layer::Hud, to_layout(fps));
+                    let pal = super::super::theme_bridge::HudPalette::for_look(info.look);
                     let (title_r, body_r) =
-                        draw_goal_card(&p, &mut stage, ids, title, body, max_w).unwrap();
+                        draw_goal_card(&p, &mut stage, &pal, ids, title, body, max_w).unwrap();
                     let hint = info.prompt_hint.as_deref().unwrap();
                     let _ = placed(
                         &p,

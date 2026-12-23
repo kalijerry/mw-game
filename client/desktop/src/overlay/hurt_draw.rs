@@ -71,6 +71,69 @@ impl Overlay {
         let layer = LayerId::new(Order::Background, Id::new("mw-hurt-veil"));
         ctx.layer_painter(layer).add(Shape::mesh(mesh));
     }
+
+    /// 镜头浸在熔岩里时的多层径向热浪暗角（纯 `egui::Mesh`，零着色器）。
+    pub(super) fn draw_lava_veil(&self, p: &egui::Painter, screen: Rect) {
+        if screen.width() <= 0.0 || screen.height() <= 0.0 {
+            return;
+        }
+        let outer = Color32::from_rgba_unmultiplied(120, 18, 4, 224);
+        let mid = Color32::from_rgba_unmultiplied(212, 62, 14, 176);
+        let center = Color32::from_rgba_unmultiplied(238, 108, 22, 118);
+        let (l, r, t, b) = (screen.left(), screen.right(), screen.top(), screen.bottom());
+        let (dx1, dy1) = (screen.width() * 0.14, screen.height() * 0.14);
+        let (dx2, dy2) = (screen.width() * 0.30, screen.height() * 0.30);
+        let v = |x: f32, y: f32, color: Color32| Vertex {
+            pos: Pos2::new(x, y),
+            uv: WHITE_UV,
+            color,
+        };
+        let mut mesh = Mesh::with_texture(TextureId::default());
+        mesh.vertices.extend_from_slice(&[
+            v(l, t, outer),
+            v(r, t, outer),
+            v(r, b, outer),
+            v(l, b, outer),
+            v(l + dx1, t + dy1, mid),
+            v(r - dx1, t + dy1, mid),
+            v(r - dx1, b - dy1, mid),
+            v(l + dx1, b - dy1, mid),
+            v(l + dx2, t + dy2, center),
+            v(r - dx2, t + dy2, center),
+            v(r - dx2, b - dy2, center),
+            v(l + dx2, b - dy2, center),
+        ]);
+        for ring in [0u32, 4u32] {
+            mesh.indices.extend_from_slice(&[
+                ring,
+                ring + 1,
+                ring + 5,
+                ring,
+                ring + 5,
+                ring + 4,
+                ring + 1,
+                ring + 2,
+                ring + 6,
+                ring + 1,
+                ring + 6,
+                ring + 5,
+                ring + 2,
+                ring + 3,
+                ring + 7,
+                ring + 2,
+                ring + 7,
+                ring + 6,
+                ring + 3,
+                ring,
+                ring + 4,
+                ring + 3,
+                ring + 4,
+                ring + 7,
+            ]);
+        }
+        mesh.indices.extend_from_slice(&[8, 9, 10, 8, 10, 11]);
+        p.add(Shape::mesh(mesh));
+    }
 }
 
 #[cfg(test)]

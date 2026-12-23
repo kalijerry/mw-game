@@ -54,3 +54,28 @@ pub(crate) fn look_lines(
         None => vec![LookLine::brief(crate::i18n::tr("play.combat.wanderer"))],
     }
 }
+
+/// 若目标为存活精英敌怪，导出战斗 HUD 所需的只读精英血条数据。
+pub(crate) fn elite_target(
+    host: Option<&CombatHost>,
+    actor_id: u64,
+    kind_name: &str,
+) -> Option<crate::combat_hud::EliteTargetView> {
+    if !MOB_KINDS.contains(&kind_name) {
+        return None;
+    }
+    let mob = host?.view().enemies.get(&actor_id)?;
+    let elite = mob.elite.as_ref()?;
+    let name = crate::i18n::tr(match kind_name {
+        MOB_BLINKER_KIND => "play.combat.elite_blinker",
+        MOB_SHOCKER_KIND => "play.combat.elite_shocker",
+        MOB_ARCHER_KIND => "play.combat.elite_archer",
+        _ => "play.combat.elite_wanderer",
+    });
+    Some(crate::combat_hud::EliteTargetView {
+        name,
+        affixes: elite.affixes.iter().map(|a| a.id().to_owned()).collect(),
+        hp: mob.fighter.hp,
+        max_hp: mob.fighter.max_hp,
+    })
+}

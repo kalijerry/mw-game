@@ -30,6 +30,8 @@ pub(crate) struct HurtView {
     roll_sign: f32,
     /// 无明确侧向来源时交替使用的方向符号，避免连续受击朝同一侧生硬抖动。
     alt_sign: f32,
+    /// 最近一次受击方向相对视角正前方的水平方位角（弧度，`0` 正前，正值向右）。
+    hit_bearing: Option<f32>,
 }
 
 impl Default for HurtView {
@@ -40,6 +42,7 @@ impl Default for HurtView {
             intensity: 0.0,
             roll_sign: 1.0,
             alt_sign: 1.0,
+            hit_bearing: None,
         }
     }
 }
@@ -65,6 +68,15 @@ impl HurtView {
         self.duration = HURT_DURATION;
         self.timer = HURT_DURATION;
         let right = forward.cross(up).normalize_or_zero();
+        let fwd_h = Vec3::new(forward.x, 0.0, forward.z).normalize_or_zero();
+        let right_h = Vec3::new(right.x, 0.0, right.z).normalize_or_zero();
+        self.hit_bearing = from.and_then(|src| {
+            let horiz = Vec3::new(src[0] - at[0], 0.0, src[2] - at[2]).normalize_or_zero();
+            if horiz.length_squared() < 1e-6 || fwd_h.length_squared() < 1e-6 {
+                return None;
+            }
+            Some(horiz.dot(right_h).atan2(horiz.dot(fwd_h)))
+        });
         let dir_sign = from.and_then(|src| {
             let horiz = Vec3::new(src[0] - at[0], 0.0, src[2] - at[2]).normalize_or_zero();
             if horiz.length_squared() < 1e-6 || right.length_squared() < 1e-6 {
@@ -91,6 +103,7 @@ impl HurtView {
         self.timer = (self.timer - dt).max(0.0);
         if self.timer == 0.0 {
             self.intensity = 0.0;
+            self.hit_bearing = None;
         }
     }
 
@@ -98,6 +111,13 @@ impl HurtView {
     pub(crate) fn reset(&mut self) {
         self.timer = 0.0;
         self.intensity = 0.0;
+        self.hit_bearing = None;
+    }
+
+    /// 当前受击方向弧 `(方位角弧度, 强度)`，未激活或无来源方向时返回 `None`。
+    pub(crate) fn hit_arc(&self) -> Option<(f32, f32)> {
+        let strength = self.flash();
+        (strength > 0.01).then_some((self.hit_bearing?, strength))
     }
 
     /// 当前是否仍在受击反馈动画内。

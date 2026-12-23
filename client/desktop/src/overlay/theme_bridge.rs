@@ -3,6 +3,9 @@
 //! 在 `storage::fonts(&ctx)`（含 `metal_backend/preview.rs`）、`storage::init_gui(&ctx)` 与
 //! 外观设置切换时无条件执行，消除残留宿主浮层与开发预览窗的默认灰黑裸态。
 
+pub(super) use super::hud_style::{
+    modal_button, mono_font, paint_hud_panel, paint_modal_card, semibold_font, HudPalette,
+};
 use egui::{Color32, CornerRadius, Stroke, Visuals};
 use mw_ui::draw::Color;
 use mw_ui::skin::Look;
