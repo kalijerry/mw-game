@@ -128,6 +128,7 @@ link	base:alum_precipitator_t4	3ff
 link	base:alum_press_t4	3ff
 link	base:apiary_industrial_t3	c00003ff
 link	base:apiary_wood	c00003ff
+link	base:archive_shelf	c0000000
 link	base:area_builder_l1	c00003ff
 link	base:area_builder_l2	c00003ff
 link	base:area_builder_l3	c00003ff
@@ -681,6 +682,7 @@ link	base:die_bonder_t5	3ff
 link	base:digger_final_t4	3ff
 link	base:dining_table	3ff
 link	base:dirt	c0000000
+link	base:disenchant_basin	c0000000
 link	base:dispatch_cluster	c00003ff
 link	base:dispatch_relay	c00003ff
 link	base:dispatch_signal_in	c00003ff
@@ -879,6 +881,7 @@ link	base:fuel_salt_processor_t4	c00003ff
 link	base:furnace	3ff
 link	base:furnace_t2	3ff
 link	base:furnace_t3	3ff
+link	base:fusion_forge	c0000000
 link	base:fusion_fuel_port_t5	c00003ff
 link	base:fusion_magnet_t5	c00003ff
 link	base:fusion_magnet_t6	c00003ff
@@ -1005,6 +1008,7 @@ link	base:inline_filter	c00003ff
 link	base:inline_recipe_filter	c00003ff
 link	base:inline_regulator	c00003ff
 link	base:inline_splitter	c00003ff
+link	base:inscription_table	c0000000
 link	base:instability_indicator	c00003ff
 link	base:insulator	c00003ff
 link	base:iron_block	c00003ff
