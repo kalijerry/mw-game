@@ -173,6 +173,29 @@ class UiEnvPackCheckTests(unittest.TestCase):
         check_ui_env.check_environment(self.tmp, bad)
         self.assertEqual(len(bad), 4, bad)
 
+    def test_pack_gui_deterministic_across_sizes_and_valid(self):
+        try:
+            import pack_gui
+            from pack_palette import save
+        except ImportError:
+            self.skipTest("Pillow is not installed")
+        for size in (16, 32, 64):
+            k = size // 16
+            first, second = pack_gui.gui_tiles(size), pack_gui.gui_tiles(size)
+            self.assertEqual(set(first), set(second))
+            for name in first:
+                self.assertEqual(first[name].tobytes(), second[name].tobytes(), f"{name}@{size}")
+            root = self.tmp / f"s{size}"
+            for name, img in first.items():
+                save(img, root / "textures" / "gui" / f"{name}.png")
+            manifest = pack_gui.gui_manifest(k)
+            errors = []
+            check_ui_env.check_gui_tokens(manifest, errors)
+            check_ui_env.check_gui_assets(root, manifest, errors)
+            self.assertEqual(errors, [], f"size={size}: {errors}")
+            self.assertEqual(len(manifest["icons"]), 24)
+            self.assertIn("light", manifest["variants"])
+
 
 if __name__ == "__main__":
     unittest.main()

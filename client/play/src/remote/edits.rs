@@ -40,8 +40,17 @@ pub(crate) struct Edits {
     pub(super) sync: super::inv::Sync,
     /// 要原样发给服务端的命令行。
     lines: Vec<String>,
+    /// 有了结局的预测（操作追踪用）：`true` 是撤销，`false` 是权威画面装上了。
+    ended: Vec<(NonZeroU64, bool)>,
     /// 服务端给的远景取样参数：种子、生成器版本、是否超平坦。
     pub(crate) far: Option<(i64, u32, bool)>,
+}
+
+/// 没人取走时不让它一直长。
+fn note(ended: &mut Vec<(NonZeroU64, bool)>, key: NonZeroU64, rolled_back: bool) {
+    if ended.len() < 256 {
+        ended.push((key, rolled_back));
+    }
 }
 
 impl Edits {
@@ -49,8 +58,14 @@ impl Edits {
         if let Some(waiting) = &mut self.collision {
             waiting.remove(&pos);
         }
-        self.pending
-            .retain(|p| p.pos.chunk() != pos || !p.awaiting_snapshot);
+        let ended = &mut self.ended;
+        self.pending.retain(|p| {
+            let done = p.pos.chunk() == pos && p.awaiting_snapshot;
+            if let Some(key) = p.key.filter(|_| done) {
+                note(ended, key, false);
+            }
+            !done
+        });
         self.baseline.retain(|p, _| p.chunk() != pos);
         for e in self.pending.iter().filter(|p| p.pos.chunk() == pos) {
             self.baseline
@@ -197,10 +212,17 @@ impl VoxelGame {
             return;
         };
         let pos = edits.pending.remove(index).pos;
+        note(&mut edits.ended, key, true);
         if let Some(block) = edits.replay(pos) {
             self.set_block(pos, block);
             self.dim.streamer.mark_interactive(pos);
         }
+    }
+
+    /// 取走上次以来有了结局的改块预测，见 `Edits::ended`。
+    pub fn take_edit_ends(&mut self) -> Vec<(NonZeroU64, bool)> {
+        let edits = self.remote_edits.as_mut();
+        edits.map_or_else(Vec::new, |e| std::mem::take(&mut e.ended))
     }
 
     /// 撤权后立即撤销相应碰撞和预测显示。迟到回执不能复活旧格。

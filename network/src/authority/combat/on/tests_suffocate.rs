@@ -59,6 +59,7 @@ fn make_suffocate_authority(head_block: BlockId) -> (crate::authority::state::Au
     )
     .unwrap();
     st.combat = Some(CombatServer {
+        trail: Default::default(),
         host: CombatHost::new(11),
         last_ms: 0,
         hits: VecDeque::new(),

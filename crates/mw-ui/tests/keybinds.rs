@@ -264,10 +264,13 @@ fn defaults_fit_the_scene_rules() {
     assert_eq!(k.key(Action::Recipes), "KeyK");
     assert_eq!(k.key(Action::Dash), "AltLeft");
     assert_eq!(k.action_in("AltLeft", false), Some(Action::Dash));
-    // 小地图要用的键空着。
-    for free in ["KeyB", "KeyU", "KeyZ", "KeyI", "KeyO", "KeyY"] {
+    // 让出来的键空着，小地图拿到自己的三个键。
+    for free in ["KeyB", "KeyU", "KeyY"] {
         assert_eq!(k.action_in(free, false), None, "{free}");
     }
+    assert_eq!(k.action_in("KeyZ", false), Some(Action::MapEnlarge));
+    assert_eq!(k.action_in("KeyI", false), Some(Action::MapZoomIn));
+    assert_eq!(k.action_in("KeyO", false), Some(Action::MapZoomOut));
     for def in k.keymap().actions() {
         assert!(k.keymap().conflicts(&def.id).is_empty(), "{}", def.id);
     }

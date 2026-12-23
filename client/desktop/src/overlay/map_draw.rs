@@ -28,9 +28,14 @@ pub struct MapState {
     /// 右侧工具栏是否展开。
     pub sidebar_open: bool,
     pub show_grid: bool,
+    pub show_claims: bool,
     pub show_docks: bool,
     pub show_deaths: bool,
     pub show_waypoints: bool,
+    /// 左侧「领地与队伍」抽屉是否展开。
+    pub claims_drawer_open: bool,
+    /// 是否处于点击大地图区块直接圈地/取消圈地模式。
+    pub claim_edit: bool,
 }
 
 impl Default for MapState {
@@ -42,9 +47,12 @@ impl Default for MapState {
             hover: None,
             sidebar_open: true,
             show_grid: true,
+            show_claims: true,
             show_docks: true,
             show_deaths: true,
             show_waypoints: true,
+            claims_drawer_open: false,
+            claim_edit: false,
         }
     }
 }
@@ -78,6 +86,8 @@ impl MapState {
 pub struct Gfx {
     pub(super) mini: Option<egui::TextureHandle>,
     pub(super) mini_map: FollowMap,
+    /// `mini_map` 的边长，列。
+    pub(super) mini_px: u32,
     pub(super) full: Option<egui::TextureHandle>,
     pub(super) full_key: (Coord, Coord, i32, u32, u32),
     pub(super) full_dirty: bool,
@@ -88,6 +98,7 @@ impl Default for Gfx {
         Self {
             mini: None,
             mini_map: FollowMap::new((MINI_PX, MINI_PX)),
+            mini_px: MINI_PX,
             full: None,
             full_key: Default::default(),
             full_dirty: false,

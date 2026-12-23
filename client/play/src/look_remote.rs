@@ -17,6 +17,29 @@ pub(crate) struct Looked {
     /// 最近一次问回来的机器或储罐内容。
     #[cfg(feature = "factory")]
     pub(crate) content: Option<(BlockPos, Content)>,
+    /// 最近一次问回来、贴着读数件的格子；机器另带存量。
+    #[cfg(feature = "factory")]
+    pub(crate) readout: Option<Readout>,
+}
+
+/// 贴着读数件的格子和服务端给的机器存量（现量、容量）。
+#[cfg(feature = "factory")]
+pub(crate) type Readout = (BlockPos, Option<(u32, u32)>);
+
+/// 从面件设置行里认出读数件。
+#[cfg(feature = "factory")]
+fn readout_of(pos: BlockPos, lines: &[String]) -> Option<Readout> {
+    use mw_factory_host::{parse_cover, CoverWant, COVER_STOCK};
+    let on =
+        |l: &String| parse_cover(l).is_some_and(|c| matches!(c.want, Some(CoverWant::Readout)));
+    lines.iter().any(on).then(|| {
+        let stock = lines.iter().find_map(|l| l.strip_prefix(COVER_STOCK));
+        let pair = stock.and_then(|s| s.split_once(' '));
+        (
+            pos,
+            pair.and_then(|(v, c)| Some((v.parse().ok()?, c.parse().ok()?))),
+        )
+    })
 }
 
 /// 问回来的窗口内容。
@@ -40,11 +63,12 @@ impl VoxelGame {
         let boxed = self.chests().size_of(kind).is_some()
             || furnaces.is_furnace(self.dim.streamer.world(), pos);
         #[cfg(feature = "factory")]
-        let machine = !boxed
-            && (self.registry.is_usable(block)
-                || self.site_here(block)
-                || self.tank_here(pos)
-                || self.farm_here(block));
+        // 箱子也问：面件装没装读数件只有这条查询带得回来。
+        let machine = boxed
+            || self.registry.is_usable(block)
+            || self.site_here(block)
+            || self.tank_here(pos)
+            || self.farm_here(block);
         if let Some(life) = self.remote_life.as_mut() {
             life.looked.chest = boxed.then_some(pos);
             #[cfg(feature = "factory")]
@@ -80,7 +104,9 @@ impl VoxelGame {
     /// 装下服务端回的 `pos` 处窗口内容；不是机器也不是储罐就清掉。
     pub fn install_looked_machine(&mut self, pos: BlockPos, data: Option<&[u8]>) {
         use mw_factory_host::{MachineWindow, PipeWindow, StorageCard, TankWindow};
-        let inner = data.map(|d| PipeWindow::split_covers(d).map_or(d, |(_, inner)| inner));
+        let split = data.and_then(|d| PipeWindow::split_covers(d).ok());
+        let readout = split.as_ref().and_then(|(lines, _)| readout_of(pos, lines));
+        let inner = data.map(|d| split.map_or(d, |(_, inner)| inner));
         let content = inner.and_then(|d| {
             if TankWindow::is_tank(d) {
                 return TankWindow::decode(d).ok().map(Content::Tank);
@@ -97,6 +123,7 @@ impl VoxelGame {
         });
         if let Some(life) = self.remote_life.as_mut() {
             life.looked.content = content.map(|c| (pos, c));
+            life.looked.readout = readout;
         }
     }
 

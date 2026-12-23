@@ -2,6 +2,7 @@
 
 use crate::command::*;
 use crate::spec::{find, Spec};
+use crate::targets::{self, heal};
 
 fn usage(spec: &Spec) -> String {
     let u = spec.usage_text();
@@ -109,14 +110,6 @@ fn weather(word: &str) -> Option<String> {
     }
 }
 
-fn strip_self_selector<'a>(args: &'a [&'a str]) -> Result<&'a [&'a str], String> {
-    match args.first().copied() {
-        Some("@s") => Ok(&args[1..]),
-        Some(first) if first.starts_with('@') => Err(crate::i18n::tr("chat.err.only_self")),
-        _ => Ok(args),
-    }
-}
-
 fn tp(args: &[&str]) -> Option<TpTarget> {
     match args {
         ["spawn"] => Some(TpTarget::Spawn),
@@ -164,11 +157,20 @@ pub fn parse(line: &str) -> Result<Command, String> {
         },
         "gamemode" => match args.as_slice() {
             [m] => mode(m).map(Command::Gamemode).ok_or_else(bad),
+            [m, who] => {
+                let cmd = mode(m).map(Command::Gamemode).ok_or_else(bad)?;
+                Ok(targets::wrap(who, cmd))
+            }
             _ => Err(bad()),
         },
         "tp" => {
-            let args = strip_self_selector(&args)?;
-            tp(args).map(Command::Tp).ok_or_else(bad)
+            let rest = targets::without_self(&args);
+            // 写了 `@s` 就是传自己，后面的多个词是一个路标名。
+            let other = (rest.len() == args.len()).then(|| targets::tp(rest));
+            other
+                .flatten()
+                .or_else(|| tp(rest).map(Command::Tp))
+                .ok_or_else(bad)
         }
         "spawn" => no_args(Command::Tp(TpTarget::Spawn)),
         "home" => no_args(Command::Tp(TpTarget::Home)),
@@ -178,21 +180,12 @@ pub fn parse(line: &str) -> Result<Command, String> {
             [w] => weather(w).map(Command::Weather).ok_or_else(bad),
             _ => Err(bad()),
         },
-        "give" => match strip_self_selector(&args)? {
-            [item] => Ok(Command::Give {
-                item: (*item).into(),
-                count: 1,
-            }),
-            [item, n] => match n.parse::<u32>() {
-                Ok(count) if (1..=9999).contains(&count) => Ok(Command::Give {
-                    item: (*item).into(),
-                    count,
-                }),
-                _ => Err(crate::i18n::tr("chat.err.count_range")),
-            },
+        "give" => targets::give(&args, bad),
+        "clear" => match args.as_slice() {
+            [] => Ok(Command::Clear),
+            [who] => Ok(targets::wrap(who, Command::Clear)),
             _ => Err(bad()),
         },
-        "clear" => no_args(Command::Clear),
         "setblock" => match args.as_slice() {
             [x, y, z, block] => match (coord(x), coord(y), coord(z)) {
                 (Some(x), Some(y), Some(z)) => Ok(Command::SetBlock {
@@ -241,7 +234,11 @@ pub fn parse(line: &str) -> Result<Command, String> {
         "me" if !args.is_empty() => Ok(Command::Me(args.join(" "))),
         "me" => Err(bad()),
         "clearchat" => no_args(Command::ClearChat),
-        "kill" => no_args(Command::Kill),
+        "kill" => match args.as_slice() {
+            [] => Ok(Command::Kill),
+            [who] => Ok(targets::wrap(who, Command::Kill)),
+            _ => Err(bad()),
+        },
         "diet" => no_args(Command::Diet),
         "ring" => match args.as_slice() {
             [] => Ok(Command::Ring(RingOp::Build)),
@@ -259,15 +256,18 @@ pub fn parse(line: &str) -> Result<Command, String> {
             [id] => Ok(Command::Dim(Some(id.to_lowercase()))),
             _ => Err(bad()),
         },
-        "spawnpoint" => no_args(Command::Spawnpoint),
+        "spawnpoint" => match args.as_slice() {
+            [] => Ok(Command::Spawnpoint),
+            [who] => Ok(targets::wrap(who, Command::Spawnpoint)),
+            _ => Err(bad()),
+        },
         "edit" => crate::edit::parse_edit_args(&args),
         "forceload" => crate::forceload::parse_forceload(&args).ok_or_else(bad),
         "heal" => match args.as_slice() {
             [] => Ok(Command::Heal(None)),
-            [n] => match n.parse::<u32>() {
-                Ok(n) if (1..=1000).contains(&n) => Ok(Command::Heal(Some(n))),
-                _ => Err(crate::i18n::tr("chat.err.heal_range")),
-            },
+            [n] if n.parse::<u32>().is_ok() => heal(n),
+            [who] => Ok(targets::wrap(who, Command::Heal(None))),
+            [who, n] => Ok(targets::wrap(who, heal(n)?)),
             _ => Err(bad()),
         },
         _ => Err(bad()),

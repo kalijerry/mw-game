@@ -10,6 +10,7 @@ mod cover;
 mod fields;
 mod live;
 mod map_marks;
+mod minimap;
 mod particles;
 mod shaders;
 #[cfg(test)]
@@ -24,6 +25,7 @@ pub use cover::GroundCover;
 pub use fields::{Field, FIELDS, FPS_CAPS};
 pub use live::FrameGenLive;
 pub use map_marks::{MapMark, MapMarks};
+pub use minimap::{MiniField, Minimap, MINIMAP_SPANS};
 pub use particles::ParticleDensity;
 pub use shaders::ShaderTier;
 pub use upscale::{UpscaleMethod, UpscaleSettings};
@@ -133,6 +135,9 @@ pub struct Settings {
     pub look_panel: bool,
     /// 地图上画哪几类生物和玩家。
     pub map_marks: MapMarks,
+    /// 小地图的外观与位置。
+    #[serde(default)]
+    pub minimap: Minimap,
     /// 物品悬停提示里加“高级信息”：id、类别、堆叠上限。
     pub advanced_tips: bool,
     /// 开发者探针：开放本机只读诊断接口，下次启动生效。
@@ -199,6 +204,7 @@ impl Default for Settings {
             show_fps: false,
             look_panel: true,
             map_marks: MapMarks::default(),
+            minimap: Minimap::default(),
             advanced_tips: false,
             dev_probe: false,
             solo_server: true,

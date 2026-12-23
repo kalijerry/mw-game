@@ -2,6 +2,7 @@ name: 滚动测试版
 # 每天一次（UTC 02:00），检查运行内容、依赖和随包文件是否变化。
 # 各平台的客户端、服务端、调试器分开同时编译（macOS 只出 Apple 芯片版），外部依赖的编译结果跨运行缓存，再按平台打包。
 # 产物先传草稿，三平台包和百科都成功才替换公开的 nightly，否则保留上一版。
+# 行号符号另存到 symbols 发布页（玩家的包不变大）。
 # 两轮可以同时跑：只有发布一步排队，旧提交不会盖掉新提交。
 # 在主干以外的分支手动运行只编译打包，产物挂在运行页面，不动任何发布。
 # 试玩自查未通过只报红，不拦发版。
@@ -51,7 +52,7 @@ jobs:
           build=true
           if [ "$publish" = true ] && [ "${{ inputs.force }}" != "true" ] && [ -n "$last" ] && git cat-file -e "$last^{commit}" 2>/dev/null; then
             if git diff --quiet "$last" HEAD -- client crates apps assets network web Cargo.toml Cargo.lock \
-              .cargo 'rust-toolchain*' tools/nightly tools/release/native.sh tools/release/package.sh tools/release/server_package.sh tools/release/开服说明.txt \
+              .cargo 'rust-toolchain*' tools/nightly tools/release/native.sh tools/release/symbols.sh tools/nightly/symbols.sh tools/release/package.sh tools/release/server_package.sh tools/release/开服说明.txt \
               tools/release/assemble.sh tools/release/prune_deps.sh tools/release/win_cross.sh tools/release/smoke.sh \
               tools/verify_server.sh docs/guides/devtools.md THIRD_PARTY_LICENSES.txt '**/workflows/nightly.yml'; then
               build=false
@@ -160,13 +161,13 @@ jobs:
           path: |
             client/target
             network/target
-          key: publish-deps-v1-${{ matrix.cross == 'yes' && 'cross-' || '' }}${{ matrix.id }}-${{ hashFiles('**/Cargo.lock', '**/rust-toolchain.toml', '**/Cargo.toml') }}
-          restore-keys: publish-deps-v1-${{ matrix.cross == 'yes' && 'cross-' || '' }}${{ matrix.id }}-
+          key: publish-deps-v2-${{ matrix.cross == 'yes' && 'cross-' || '' }}${{ matrix.id }}-${{ hashFiles('**/Cargo.lock', '**/rust-toolchain.toml', '**/Cargo.toml') }}
+          restore-keys: publish-deps-v2-${{ matrix.cross == 'yes' && 'cross-' || '' }}${{ matrix.id }}-
       - name: 编译
         run: |
           mkdir -p bin
           for part in $PARTS; do
-            MW_TRACE=1 MW_OUTPUT="$RUNNER_TEMP/built" bash tools/release/native.sh "$part"
+            MW_TRACE=1 MW_SYMBOLS="$PWD/symbols" MW_OUTPUT="$RUNNER_TEMP/built" bash tools/release/native.sh "$part"
           done
           while IFS='=' read -r _ file; do
             cp "$file" bin/
@@ -179,6 +180,17 @@ jobs:
           path: bin
           retention-days: 1
           if-no-files-found: error
+      # 故意崩溃一次，确认归档的符号能把报告还原到源码行。失败只报红，不拦发版。
+      - name: 核对崩溃报告能还原
+        if: matrix.parts == 'client' && matrix.cross != 'yes'
+        continue-on-error: true
+        run: MW_SYMBOLS="$PWD/symbols" bash tools/release/symbols.sh verify "$RUNNER_TEMP/built"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: sym-${{ matrix.id }}
+          path: symbols
+          retention-days: 7
+          if-no-files-found: ignore
       - name: 去掉自家代码的编译结果
         if: steps.deps.outputs.cache-hit != 'true'
         run: bash tools/release/prune_deps.sh client/target network/target
@@ -264,6 +276,8 @@ jobs:
           persist-credentials: false
       - name: 草稿转为 nightly
         run: bash tools/nightly/release.sh publish "$STAGING_TAG" "$GITHUB_SHA"
+      - name: 归档符号和还原工具
+        run: bash tools/nightly/symbols.sh "${{ needs.prepare.outputs.stamp }}" "${{ github.run_id }}" "$GITHUB_SHA"
 
   audit:
     # 发布之后再跑，不占发版时间；失败时报红并把结果补进发布说明。

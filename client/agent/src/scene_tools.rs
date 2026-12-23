@@ -3,7 +3,7 @@
 use crate::query::{err, parse_cell};
 use crate::session::Session;
 use mw_play::{FxEvent, Residency};
-use mw_world::{delta, BlockPos, BlockRegistry, Coord};
+use mw_world::{delta, BlockPos, Coord};
 use serde_json::{json, Value};
 
 /// `agent.set_blocks` 单次允许写入的最大方块数。
@@ -114,14 +114,7 @@ pub fn spawn_actor(s: &mut Session, req: &Value) -> Value {
         None => None,
         Some(other) => return err(&format!("不支持的 residency：{other}")),
     };
-    if s.host.is_some() {
-        return summon(s, kind, pos, res);
-    }
-    let mm = pos.map(|v| (v * 1_000.0).round() as Coord);
-    match s.game.spawn_actor_kind(kind, mm, res) {
-        Some(id) => json!({"ok": true, "id": id, "kind": kind, "pos": pos}),
-        None => err(&format!("未知生物种类或无法生成：{kind}")),
-    }
+    summon(s, kind, pos, res)
 }
 
 /// 经服务端生成，等画面这边也看到它。
@@ -157,29 +150,10 @@ pub fn set_blocks(s: &mut Session, req: &Value) -> Value {
     let mut placed = 0usize;
     let mut skipped = 0usize;
     for (pos, name) in entries {
-        if s.host.is_some() {
-            let at = BlockPos::new(pos[0], pos[1], pos[2]);
-            match crate::host_command::set_block(s, at, &name) {
-                Ok(_) => placed += 1,
-                Err(_) => skipped += 1,
-            }
-            continue;
-        }
-        let full = if name.contains(':') {
-            name
-        } else {
-            format!("base:{name}")
-        };
-        let Some(id) = s.game.registry().lookup(&full) else {
-            return err(&format!("未知方块：{full}"));
-        };
-        if s.game
-            .set_block(BlockPos::new(pos[0], pos[1], pos[2]), id)
-            .is_some()
-        {
-            placed += 1;
-        } else {
-            skipped += 1;
+        let at = BlockPos::new(pos[0], pos[1], pos[2]);
+        match crate::host_command::set_block(s, at, &name) {
+            Ok(_) => placed += 1,
+            Err(_) => skipped += 1,
         }
     }
     json!({"ok": true, "placed": placed, "skipped": skipped})
