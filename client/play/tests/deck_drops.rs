@@ -1,12 +1,11 @@
 //! 客户端掉落物集成测试：满背包舱内挖掘留舱、空间隔离与合并、空包普通世界平台落地。
 
-use glam::Vec3;
 use mw_items::{ItemStack, PlayerInv};
 use mw_mod_drops::{DropEnv, DropLocation, FrameSample, DEFAULT_DIM};
 use mw_play::{default_items, Mode, RingPlan, Survival, VoxelGame};
 use mw_player::FrameInput;
 use mw_stream::StreamConfig;
-use mw_world::BlockRegistry;
+use mw_world::{BlockPos, BlockRegistry, AIR};
 
 fn cfg() -> StreamConfig {
     StreamConfig {
@@ -114,7 +113,6 @@ fn full_inventory_dig_on_ring_keeps_drop_in_cabin_until_space_freed() {
         })
         .unwrap();
 
-    game.teleport(Vec3::new(0.5, 464.0, 0.5));
     let mut inv = PlayerInv::new();
     inv.sync(&items);
     let pick = items.id("iron_pick").unwrap();
@@ -127,17 +125,23 @@ fn full_inventory_dig_on_ring_keeps_drop_in_cabin_until_space_freed() {
         items: &items,
         mode: Mode::Survival,
     };
-    for _ in 0..1500 {
-        game.frame_with(&FrameInput::default(), 1.0 / 60.0, &mut s);
-        if !game.teleporting() {
-            break;
-        }
-        std::thread::sleep(std::time::Duration::from_millis(2));
-    }
-    game.frame_with(&FrameInput::default(), 1.0 / 60.0, &mut s);
+    // #2535 起进入环面体积不再自动吸附到甲板或授予站立，须共转放到内甲板入口。
+    game.return_to_ring_entrance(key).unwrap();
     for _ in 0..120 {
         game.frame_with(&FrameInput::default(), 1.0 / 60.0, &mut s);
     }
+    let (on, feet) = game.on_space().expect("应位于大环内甲板");
+    assert_eq!(on, key);
+    assert!(
+        feet.y.abs() < 0.01 && game.player().body.on_ground,
+        "挖掘前必须稳站在内甲板上: feet={feet}"
+    );
+    let below = BlockPos::new(feet.x.floor() as i32, -1, feet.z.floor() as i32);
+    assert_eq!(
+        game.space_block(key, below),
+        Some(stone),
+        "脚下方块应为待挖掘的石头"
+    );
     let look_down = FrameInput {
         mouse_delta: glam::Vec2::new(0.0, 1e5),
         ..FrameInput::default()
@@ -153,6 +157,11 @@ fn full_inventory_dig_on_ring_keeps_drop_in_cabin_until_space_freed() {
             break;
         }
     }
+    assert_eq!(
+        game.space_block(key, below),
+        Some(AIR),
+        "脚下方块必须被挖掉"
+    );
 
     let loc = DropLocation::in_space(DEFAULT_DIM, key.0);
     assert_eq!(total(s.inv), full_before, "满背包挖掘不塞入背包");
