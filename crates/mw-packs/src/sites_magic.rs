@@ -119,4 +119,10 @@ pub(crate) fn bind(
         mw_mod_magic::CORE_ID,
         mw_runtime::sites::world_link::collect::<mw_mod_magic::CoreView>,
     ));
+    modules.add(mw_mod_magic::ChargerModule);
+    sites.push(PackSite {
+        block: mw_mod_magic::CHARGER_BLOCK,
+        target: mw_mod_magic::CHARGER_ID,
+        place_args: "",
+    });
 }
