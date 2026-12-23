@@ -65,8 +65,8 @@ impl CombatHost {
                     .is_some_and(|m| m.kind == MOB_SHOCKER_KIND)
             })
             .map(|&(o, p)| {
-                let dx = i64::from(p.pos_mm[0]) - i64::from(me.pos_mm[0]);
-                let dz = i64::from(p.pos_mm[2]) - i64::from(me.pos_mm[2]);
+                let dx = p.pos_mm[0] - me.pos_mm[0];
+                let dz = p.pos_mm[2] - me.pos_mm[2];
                 (
                     dx.saturating_mul(dx).saturating_add(dz.saturating_mul(dz)),
                     o,

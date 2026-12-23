@@ -52,10 +52,10 @@ fn sim_distance_cap_clamps_to_view_radius() {
 }
 
 #[test]
-fn horizontal_limit_follows_coordinate_width_and_vertical_does_not() {
-    // 32 位：i32 毫米的 134_217 个区块扣掉 2。64 位水平方向：一千亿格的 62.5 亿区块扣掉 2。
+fn horizontal_limit_is_the_world_edge_and_vertical_is_not() {
+    // 垂直方向：i32 毫米的 134_217 个区块扣掉 2。水平方向：一千亿格的 62.5 亿区块扣掉 2。
     let tall: i64 = 134_215;
-    let wide: i64 = if mw_world::WIDE { 6_249_999_998 } else { tall };
+    let wide: i64 = 6_249_999_998;
     let add = |x: i64, y: i64, z: i64| {
         let mut g = AuthorityGrants::new();
         let [a, b, c] = [x, y, z].map(|v| v.to_string());

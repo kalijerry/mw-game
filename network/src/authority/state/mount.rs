@@ -114,11 +114,7 @@ impl AuthorityState {
     fn evict_candidate(&self, centers: &[ChunkPos], incoming: ChunkPos) -> Option<usize> {
         use std::cmp::Reverse;
         let dist_sq = |a: ChunkPos, b: ChunkPos| -> i64 {
-            let (dx, dy, dz) = (
-                i64::from(a.x) - i64::from(b.x),
-                i64::from(a.y) - i64::from(b.y),
-                i64::from(a.z) - i64::from(b.z),
-            );
+            let (dx, dy, dz) = (a.x - b.x, a.y - b.y, a.z - b.z);
             dx * dx + dy * dy + dz * dz
         };
         let nearest_dist_sq = |p: ChunkPos| -> i64 {

@@ -187,18 +187,19 @@ mod tests {
         let mut registry = builtin();
         registry
             .add(Box::new(crate::RenameBlocks {
-                from: 1,
+                from: mw_save::FORMAT_VERSION,
                 renames: vec![("base:stone".into(), "base:rock".into())],
             }))
             .unwrap();
         let mut targets = current_targets();
-        targets.meta = 2;
+        targets.meta = mw_save::FORMAT_VERSION + 1;
         let r = migrate(&mut dir, &registry, &targets, &Options::default());
         assert_eq!(r.outcome, Outcome::Migrated);
         assert!(String::from_utf8(dir.read("world.txt").unwrap())
             .unwrap()
             .contains("base:rock"));
-        assert!(dir.read("backup.v1.0000/world.txt").is_ok());
+        let backup = format!("backup.v{}.0000/world.txt", mw_save::FORMAT_VERSION);
+        assert!(dir.read(&backup).is_ok());
         fs::remove_dir_all(root).unwrap();
     }
 }

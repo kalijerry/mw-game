@@ -143,7 +143,7 @@ impl Chips {
             let near = c.at - (CellVec::from(key) * size - self.base).as_vec3();
             let light = game.light_at(block).map_or((0, 15), |l| (l.block, l.sky));
             let mesh = all.entry(key).or_insert_with(|| ChunkMesh {
-                key: key.map(|v| v as i64),
+                key: key.map(|v| v),
                 revision: self.revision,
                 ..ChunkMesh::default()
             });

@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
-"""推送前本机查格式和 64 位编译，再跑和改动有关的关键集成测试。
+"""推送前本机查格式，再跑和改动有关的关键集成测试。
 
 用法：python3 -B tools/ci/local.py [--base 提交] [--list | --all]
 
-clippy 和单元测试由 PR 的“基本检查”跑，这里不重复。格式（几秒）和 64 位坐标编译是 PR 上最常红又能提前查出的两项，
+clippy 和单元测试由 PR 的“基本检查”跑，这里不重复。格式只要几秒，先查，
 范围和 PR 检查一样。测试的挑法：
 改到的测试文件；改到的包里和改动同名、或引用了改动名字的测试；改到游戏接线或服务端时的几项冒烟。
 每个包最多挑 LIMIT 个。全部集成测试由主干每天的完整测试覆盖，--all 只在排查它变红时用。
@@ -125,16 +125,13 @@ def plan(files, names, known, root=ROOT, everything=False):
 
 
 def prechecks(files, known):
-    """推送前要过的 [(工作区, 命令)]：改到代码的工作区查格式，要查的包按 64 位坐标编一遍。"""
+    """推送前要过的 [(工作区, 命令)]：改到代码的工作区查格式。"""
     todo = []
     for workspace in basic.FOLDERS:
         names = basic.affected(files, known, workspace)
         if not names:
             continue
         todo.append((workspace, ["cargo", "fmt", "--all", "--", "--check"]))
-        users = [n for n in basic.coord_users(known, workspace) if n in names]
-        if users:
-            todo.append((workspace, basic.wide_command(users, known)))
     return todo
 
 
@@ -142,7 +139,7 @@ def precheck(todo):
     """逐条跑，返回没过的命令。"""
     failed = []
     for workspace, cmd in todo:
-        print(f"{workspace}：{' '.join(cmd[1:3])}{'（64 位）' if 'check' in cmd[:2] else ''}", flush=True)
+        print(f"{workspace}：{' '.join(cmd[1:3])}", flush=True)
         if subprocess.run(cmd, cwd=ROOT / basic.FOLDERS[workspace]).returncode:
             failed.append(f"{workspace} {cmd[1]}")
     return failed

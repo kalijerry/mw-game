@@ -254,10 +254,8 @@ fn place_beacon(st: &mut AuthorityState, who: (PlayerId, OpId, u64, Digest)) -> 
         bail!("beacon submit failed: {e:?}");
     }
     st.mark_chunk_dirty(chunk);
-    st.dim_spawns.insert(
-        st.cur_dim.clone(),
-        [i64::from(x), i64::from(stand), i64::from(z)],
-    );
+    st.dim_spawns
+        .insert(st.cur_dim.clone(), [x, i64::from(stand), z]);
     Ok(())
 }
 

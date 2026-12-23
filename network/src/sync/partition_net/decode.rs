@@ -37,7 +37,7 @@ impl Reader<'_> {
         let mut pos_mm = [0; 3];
         for (to, c) in pos_mm.iter_mut().zip([chunk.x, chunk.y, chunk.z]) {
             let off = i64::from(self.i32()?);
-            *to = i64::from(c)
+            *to = c
                 .checked_mul(CHUNK_MM)
                 .and_then(|origin| from_i64(origin.checked_add(off)?))
                 .context("actor position out of range")?;

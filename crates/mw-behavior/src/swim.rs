@@ -84,15 +84,15 @@ pub(crate) fn swim(
     let Some([sx, sz]) = shore(cells, x, z, top) else {
         return still;
     };
-    let toward = |cell: Coord, at: Coord| i64::from(cell) * 1_000 + 500 - i64::from(at);
+    let toward = |cell: Coord, at: Coord| cell * 1_000 + 500 - at;
     let Some(want) = heading_of(toward(sx, feet_mm[0]), toward(sz, feet_mm[2])) else {
         return still;
     };
     let length = speed_mm_s.min(SWIM_MM_S) * dt_ms as i64 / 1_000;
     let step = |h: Heading| {
         let [dx, dz] = h.dir();
-        let nx = (i64::from(feet_mm[0]) + dx * length / 1_000) as Coord;
-        let nz = (i64::from(feet_mm[2]) + dz * length / 1_000) as Coord;
+        let nx = (feet_mm[0] + dx * length / 1_000) as Coord;
+        let nz = (feet_mm[2] + dz * length / 1_000) as Coord;
         let (cx, cz) = (nx.div_euclid(1_000), nz.div_euclid(1_000));
         let y = if liquid(cells, [cx, top, cz]) {
             feet_mm[1]

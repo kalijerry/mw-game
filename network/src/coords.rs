@@ -1,12 +1,12 @@
-//! 区块坐标的线上读写和毫米坐标的换算。线上格式同 `mw_world` 的 `put_coord`：32 位时定长，64 位时变长。
+//! 区块坐标的线上读写和毫米坐标的换算。线上格式同 `mw_world` 的 `put_coord`，变长。
 use anyhow::{Context, Result};
-use mw_world::{coord, floor_to_coord, take_coord, ChunkPos, Coord, CHUNK_SIZE, WIDE};
+use mw_world::{coord, floor_to_coord, take_coord, ChunkPos, Coord, CHUNK_SIZE};
 use tokio::io::{AsyncRead, AsyncReadExt};
 
 /// 变长坐标最多占的字节数。
 const LONGEST: usize = 10;
 /// 世界边界以内的区块坐标最多占的字节数，用来估请求长度的上限：1000 亿格以内一根轴不过五字节。
-pub(crate) const CHUNK_MAX: usize = if WIDE { 15 } else { 12 };
+pub(crate) const CHUNK_MAX: usize = 15;
 
 /// 以格为单位的位置换成毫米，向下取整；不是数或坐标类型装不下时为空。
 pub(crate) fn to_mm(at: [f64; 3]) -> Option<[Coord; 3]> {
@@ -38,12 +38,6 @@ pub(crate) async fn copy_chunk(
     reader: &mut (impl AsyncRead + Unpin),
     out: &mut Vec<u8>,
 ) -> Result<()> {
-    if !WIDE {
-        let mut raw = [0; 12];
-        reader.read_exact(&mut raw).await?;
-        out.extend(raw);
-        return Ok(());
-    }
     for _ in 0..3 {
         for _ in 0..LONGEST {
             let b = reader.read_u8().await?;

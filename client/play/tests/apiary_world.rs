@@ -32,6 +32,6 @@ fn a_placed_apiary_reads_its_surroundings() {
     frames(&mut game, 100);
     let view = game.apiary_view(p).expect("应有蜂箱");
     assert_eq!(view.near, ["base:composter".to_owned()]);
-    let (temp, humid) = mw_worldgen::water_tone::climate_band_at(943, p.x.into(), p.z.into());
+    let (temp, humid) = mw_worldgen::water_tone::climate_band_at(943, p.x, p.z);
     assert_eq!(view.climate, (temp, humid));
 }

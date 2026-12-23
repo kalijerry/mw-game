@@ -30,7 +30,7 @@ pub(super) fn parse_setblock(args: &[&str]) -> Result<ServerCommand> {
     };
     let pos: [Coord; 3] = [xs.parse()?, ys.parse()?, zs.parse()?];
     ensure!(
-        mw_world::in_horizontal_bounds(i64::from(pos[0]), i64::from(pos[2])),
+        mw_world::in_horizontal_bounds(pos[0], pos[2]),
         "setblock coordinates out of range (max ±{})",
         mw_world::HORIZONTAL_LIMIT
     );

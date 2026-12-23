@@ -261,7 +261,7 @@ impl ChunkStreamer {
                         continue;
                     }
                     self.metrics.on_meshed(pos);
-                    let key = [i64::from(pos.x), i64::from(pos.y), i64::from(pos.z)];
+                    let key = [pos.x, pos.y, pos.z];
                     let mesh =
                         (!opaque.is_empty() || !translucent.is_empty()).then_some(ChunkMesh {
                             key,

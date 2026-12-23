@@ -8,10 +8,7 @@ use mw_runtime::sites::parse;
 use mw_runtime::BlockPos;
 
 fn adjacent(a: BlockPos, b: BlockPos) -> bool {
-    i64::from(a.x).abs_diff(b.x.into())
-        + i64::from(a.y).abs_diff(b.y.into())
-        + i64::from(a.z).abs_diff(b.z.into())
-        == 1
+    a.x.abs_diff(b.x) + a.y.abs_diff(b.y) + a.z.abs_diff(b.z) == 1
 }
 
 impl EssenceNet {

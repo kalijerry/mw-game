@@ -203,7 +203,7 @@ fn floor_pos(at: [f64; 3]) -> Option<[Coord; 3]> {
     let x = mw_world::floor_to_coord(at[0])?;
     let y = mw_world::floor_to_coord(at[1])?;
     let z = mw_world::floor_to_coord(at[2])?;
-    mw_world::in_horizontal_bounds(i64::from(x), i64::from(z)).then_some([x, y, z])
+    mw_world::in_horizontal_bounds(x, z).then_some([x, y, z])
 }
 
 fn row(id: u32, wp: &mw_items::tools_map_waypoints::Waypoint, enabled: bool) -> String {

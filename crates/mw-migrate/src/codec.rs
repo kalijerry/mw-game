@@ -58,10 +58,8 @@ fn parse_region(mut b: &[u8]) -> Result<Vec<RegionEntry>, MigrateError> {
     let mut entries = Vec::new();
     let mut positions = BTreeSet::new();
     for _ in 0..count {
-        let mut pos = [0; 3];
-        for v in &mut pos {
-            *v = i32::from_le_bytes(word(&mut b)?)
-        }
+        let pos = mw_coord::fixed_at(b, 0).ok_or(BadOutput)?;
+        b = &b[3 * mw_coord::LEN..];
         if !positions.insert(pos) {
             return Err(BadOutput);
         }
@@ -160,9 +158,7 @@ pub fn encode(scope: &Scope, v: u32, payload: Payload) -> Result<Vec<u8>, Migrat
             out.extend(v.to_le_bytes());
             out.extend(size(entries.len())?);
             for entry in entries {
-                for x in entry.pos {
-                    out.extend(x.to_le_bytes())
-                }
+                mw_coord::put_fixed(&mut out, entry.pos);
                 out.extend(size(entry.data.len())?);
                 out.extend(entry.data)
             }
