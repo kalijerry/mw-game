@@ -59,3 +59,36 @@ fn an_arrow_reaches_a_mob_and_leaves_the_host() {
     assert!(matches!(strike, Strike::Killed { .. }));
     assert_eq!(pushed, None);
 }
+
+#[test]
+fn a_stuck_arrow_stays_until_someone_walks_up_or_the_block_goes() {
+    let wall = |c: [Coord; 3]| c[0] >= 3;
+    let far = [[0, 0, 0]];
+    let mut host = CombatHost::new(1);
+    for id in [1, 2, 3] {
+        let (arrow, _) = loose(&mut host, id * 1_000, Launcher::Bow).unwrap();
+        host.track_arrow(id, arrow);
+    }
+    let flights = host.fly_arrows(500, &wall, &[]);
+    assert!(matches!(flights[0].end, Some(ShotEnd::Block { .. })));
+    assert!(!host.arrows_in_flight());
+    assert!(host.arrows_stuck() && host.tracks_arrow(1));
+
+    assert!(host.release_stuck(2_000, &wall, &far).is_empty());
+    let at = flights[0].arrow.shot.pos_mm;
+    let tip = flights[0].pose.pos_mm;
+    assert!(tip[0] < 3_000, "箭头停在方块外 {at:?}");
+    let near = host.release_stuck(10, &wall, &[tip]);
+    assert_eq!(near.len(), 3, "走到跟前就都拔下来");
+    assert!(!host.tracks_arrow(1));
+
+    let (arrow, _) = loose(&mut host, 10_000, Launcher::Bow).unwrap();
+    host.track_arrow(4, arrow);
+    host.fly_arrows(500, &wall, &[]);
+    assert_eq!(host.release_stuck(10, &|_| false, &far).len(), 1, "墙拆了");
+    let (arrow, _) = loose(&mut host, 20_000, Launcher::Bow).unwrap();
+    host.track_arrow(5, arrow);
+    host.fly_arrows(500, &wall, &[]);
+    assert!(host.release_stuck(59_000, &wall, &far).is_empty());
+    assert_eq!(host.release_stuck(2_000, &wall, &far).len(), 1, "放久了");
+}

@@ -1271,6 +1271,7 @@ link	base:plant_terminal_pack	c00003ff
 link	base:plant_terminal_pcb	c00003ff
 link	base:plant_terminal_reactor	c00003ff
 link	base:plant_terminal_refinery	c00003ff
+link	base:plant_terminal_robot	c00003ff
 link	base:plant_terminal_rocket	c00003ff
 link	base:plant_terminal_ship	c00003ff
 link	base:plant_terminal_solar	c00003ff
@@ -1360,6 +1361,17 @@ link	base:quest_observe_station	c00003ff
 link	base:quest_submit_station	c00003ff
 link	base:rack_cabinet	c00003ff
 link	base:rain_catcher	c00003ff
+link	base:rb_builder_course_t6	3ff
+link	base:rb_builder_line_t6	3ff
+link	base:rb_carrier_cage_t6	3ff
+link	base:rb_carrier_line_t6	3ff
+link	base:rb_coil_printer_t7	3ff
+link	base:rb_direct_joint_t7	3ff
+link	base:rb_head_bench_t6	3ff
+link	base:rb_head_hand_t6	3ff
+link	base:rb_joint_line_t6	3ff
+link	base:rb_reducer_bench_t6	3ff
+link	base:rb_winder_t6	3ff
 link	base:reactor_booster_port_t4	c00003ff
 link	base:reactor_coolant_port_t4	c00003ff
 link	base:reactor_waste_port_t4	c00003ff

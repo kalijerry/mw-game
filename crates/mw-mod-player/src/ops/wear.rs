@@ -15,7 +15,7 @@ pub(super) fn wear(
 ) -> Result<Ledger, Reject> {
     let p = core.active_mut();
     let held = p.held().ok_or(Reject::Missing)?;
-    if reg.get(held.item).tool.is_none() || amount == 0 {
+    if reg.tool_durability(held).is_none() || amount == 0 {
         return Err(Reject::Invalid("手持物不是工具或磨损为零"));
     }
     let n = i64::from(held.count);

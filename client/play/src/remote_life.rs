@@ -177,6 +177,7 @@ impl VoxelGame {
                 curr_pos_mm: a.pos_mm.map(i64::from),
                 prev_yaw_mdeg,
                 curr_yaw_mdeg: a.yaw_mdeg,
+                vel_mm_s: a.vel_mm_s,
                 half_width_mm: spec.half_width_mm,
                 height_mm: spec.height_mm,
             });

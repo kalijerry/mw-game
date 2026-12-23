@@ -73,7 +73,7 @@ impl VoxelGame {
         let marks = match (&self.remote_life, factory) {
             (Some(life), _) => life.marks.rockets.clone(),
             (None, Some(factory)) => {
-                let at = self.player().body.pos.floor().as_ivec3();
+                let at = cell_at(self.player().body.pos);
                 factory.rocket_marks(at.to_array(), SHIP_RADIUS)
             }
             (None, None) => Vec::new(),

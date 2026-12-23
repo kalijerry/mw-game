@@ -2186,6 +2186,19 @@ dependencies = [
 ]
 
 [[package]]
+name = "mw-space-fall"
+version = "0.2.0"
+dependencies = [
+ "mw-coord",
+ "mw-motion",
+ "mw-physics",
+ "mw-ring",
+ "mw-space",
+ "mw-space-store",
+ "mw-world",
+]
+
+[[package]]
 name = "mw-space-store"
 version = "0.2.0"
 dependencies = [
