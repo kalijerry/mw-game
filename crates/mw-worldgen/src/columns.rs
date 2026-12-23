@@ -3,6 +3,7 @@
 
 use crate::access::SIZE;
 use crate::climate::{Biome, ClimateSource};
+use crate::province::{LandformProvince, ProvinceSource};
 use crate::terrain::HeightSource;
 use mw_world::ChunkPos;
 use std::collections::HashMap;
@@ -18,6 +19,7 @@ const PER_GENERATION: usize = 4096;
 struct Tile {
     heights: OnceLock<Box<[i32; AREA]>>,
     biomes: OnceLock<Box<[Biome; AREA]>>,
+    provinces: OnceLock<Box<[LandformProvince; AREA]>>,
 }
 
 type Tiles = HashMap<(i64, i64), Arc<Tile>>;
@@ -90,6 +92,22 @@ impl<'a> Columns<'a> {
             .get_or_init(|| self.cache.tile((self.corner.0 + dx, self.corner.1 + dz)));
         let at = z.rem_euclid(SIZE) * SIZE + x.rem_euclid(SIZE);
         Some((tile, at as usize))
+    }
+
+    /// 缓存并读取某列的地貌省（1 字节/格，满载 2 代 × 4096 瓦片增量 ≤ 2 MiB）。
+    #[allow(dead_code)]
+    pub(crate) fn province(
+        &self,
+        source: &dyn ProvinceSource,
+        seed: i64,
+        x: i64,
+        z: i64,
+    ) -> LandformProvince {
+        let direct = |x, z| source.sample(seed, x, z).province;
+        match self.find(seed, x, z) {
+            Some((tile, at)) => tile.provinces.get_or_init(|| fill(x, z, direct))[at],
+            None => direct(x, z),
+        }
     }
 }
 
@@ -170,5 +188,29 @@ mod tests {
         }
         let held = cache.0.lock().unwrap();
         assert!(held.now.len() + held.old.len() <= 2 * PER_GENERATION);
+    }
+
+    #[test]
+    fn province_cache_budget_and_consistency() {
+        use crate::province::DefaultProvinces;
+        assert_eq!(std::mem::size_of::<LandformProvince>(), 1);
+        assert_eq!(std::mem::size_of::<[LandformProvince; AREA]>(), 256);
+        assert!(
+            2 * PER_GENERATION * std::mem::size_of::<[LandformProvince; AREA]>() <= 2 * 1024 * 1024
+        );
+
+        let (height, climate) = (LayeredTerrain::default(), LatticeClimate::default());
+        let cache = ColumnCache::default();
+        let src = DefaultProvinces;
+        let c = Columns::new(11, &height, &climate, &cache, ChunkPos::new(128, 0, -96));
+        for z in -1536..-1520 {
+            for x in 2048..2064 {
+                assert_eq!(c.province(&src, 11, x, z), src.sample(11, x, z).province);
+            }
+        }
+        assert_eq!(
+            c.province(&src, 99, 2048, -1536),
+            src.sample(99, 2048, -1536).province
+        );
     }
 }

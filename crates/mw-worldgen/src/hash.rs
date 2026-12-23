@@ -1,6 +1,11 @@
 //! 稳定的整数散列与种子转换。结果只取决于输入，与平台、线程、调用顺序无关。
 
 /// 生成器版本。算法或参数的任何不兼容改动都要递增。
+///
+/// v2 盐值段预留（全部显式传入 `version = 2` 调用版本化散列）：
+/// - `0xD00..=0xDFF`：地貌省与区域扭曲场（见 `province`）
+/// - `0xE00..=0xEFF`：v2 地表与起伏场
+/// - `0xF00..=0xF3F`：地表入口与解封查询（见 `portals`）
 pub const GENERATOR_VERSION: u32 = 1;
 
 fn mix64(mut z: u64) -> u64 {
@@ -29,8 +34,14 @@ pub fn hash2_versioned(version: u32, seed: i64, purpose: u32, x: i64, z: i64) ->
 pub(crate) struct Partial(u64);
 
 impl Partial {
+    #[cfg(test)]
     pub fn new(seed: i64, purpose: u32) -> Self {
-        let tag = (u64::from(purpose) << 32) | u64::from(GENERATOR_VERSION);
+        Self::new_versioned(GENERATOR_VERSION, seed, purpose)
+    }
+
+    /// 按显式指定的生成器版本构造散列中间状态。
+    pub fn new_versioned(version: u32, seed: i64, purpose: u32) -> Self {
+        let tag = (u64::from(purpose) << 32) | u64::from(version);
         Partial(mix64(seed as u64 ^ tag))
     }
 
@@ -122,5 +133,21 @@ mod tests {
             hash2_versioned(1, 42, 7, -3, 9),
             hash2_versioned(2, 42, 7, -3, 9)
         );
+    }
+
+    #[test]
+    fn partial_versioned_matches_hash3_and_separates_versions() {
+        let v1 = Partial::new_versioned(GENERATOR_VERSION, -9, 5)
+            .with(-3)
+            .with(12)
+            .with(7);
+        let v2 = Partial::new_versioned(2, -9, 5).with(-3).with(12).with(7);
+        assert_eq!(
+            v1.value(),
+            Partial::new(-9, 5).with(-3).with(12).with(7).value()
+        );
+        assert_eq!(v1.value(), hash3_versioned(1, -9, 5, -3, 12, 7));
+        assert_eq!(v2.value(), hash3_versioned(2, -9, 5, -3, 12, 7));
+        assert_ne!(v1.value(), v2.value());
     }
 }

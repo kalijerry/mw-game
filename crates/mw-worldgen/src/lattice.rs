@@ -1,7 +1,7 @@
 //! 整数格点插值（terrain-generation.md 第 1 节）。全程整数，向下取整，负坐标一致。
 
 use crate::access::SIZE;
-use crate::hash::{below, Partial};
+use crate::hash::{below, Partial, GENERATOR_VERSION};
 
 /// 格点之间沿 x、z 做整数线性插值：a + ⌊(b − a) × 偏移 ÷ 间距⌋。
 pub fn lerp_floor(a: i64, b: i64, offset: i64, spacing: i64) -> i64 {
@@ -13,9 +13,10 @@ pub fn cell(coord: i64, spacing: i64) -> (i64, i64) {
     (coord.div_euclid(spacing), coord.rem_euclid(spacing))
 }
 
-/// 一层噪声：格点值在 [−amp, amp]，由种子、用途标识和全局格点坐标决定。
+/// 一层噪声：格点值在 [−amp, amp]，由版本、种子、用途标识和全局格点坐标决定。
 #[derive(Clone, Copy, Debug)]
 pub struct Layer {
+    pub version: u32,
     pub purpose: u32,
     pub spacing: i64,
     pub amp: i64,
@@ -23,7 +24,13 @@ pub struct Layer {
 
 impl Layer {
     pub const fn new(purpose: u32, spacing: i64, amp: i64) -> Self {
+        Self::new_versioned(GENERATOR_VERSION, purpose, spacing, amp)
+    }
+
+    /// 构造显式绑定生成器版本的噪声层，不影响 `v1` 散列域。
+    pub const fn new_versioned(version: u32, purpose: u32, spacing: i64, amp: i64) -> Self {
         Layer {
+            version,
             purpose,
             spacing,
             amp,
@@ -38,7 +45,7 @@ impl Layer {
     pub fn sample(&self, seed: i64, x: i64, z: i64) -> i64 {
         let s = self.spacing;
         let ((gx, ox), (gz, oz)) = (cell(x, s), cell(z, s));
-        let start = Partial::new(seed, self.purpose);
+        let start = Partial::new_versioned(self.version, seed, self.purpose);
         let (west, east) = (start.with(gx).with(0), start.with(gx + 1).with(0));
         let row = |gz: i64| lerp_floor(self.level(west.with(gz)), self.level(east.with(gz)), ox, s);
         lerp_floor(row(gz), row(gz + 1), oz, s)
@@ -48,7 +55,7 @@ impl Layer {
     pub fn sample3(&self, seed: i64, x: i64, y: i64, z: i64) -> i64 {
         let s = self.spacing;
         let ((gx, ox), (gy, oy), (gz, oz)) = (cell(x, s), cell(y, s), cell(z, s));
-        let start = Partial::new(seed, self.purpose);
+        let start = Partial::new_versioned(self.version, seed, self.purpose);
         let (west, east) = (start.with(gx), start.with(gx + 1));
         let plane = |gy: i64| {
             let (west, east) = (west.with(gy), east.with(gy));
@@ -64,7 +71,7 @@ impl Layer {
         let first = origin.map(|v| v.div_euclid(self.spacing));
         let last = origin.map(|v| (v + SIZE - 1).div_euclid(self.spacing) + 1);
         let count: [usize; 3] = std::array::from_fn(|i| (last[i] - first[i] + 1) as usize);
-        let start = Partial::new(seed, self.purpose);
+        let start = Partial::new_versioned(self.version, seed, self.purpose);
         let mut nodes = Vec::with_capacity(count.iter().product());
         for gx in first[0]..=last[0] {
             for gy in first[1]..=last[1] {
@@ -212,5 +219,23 @@ mod tests {
         for x in -100..100 {
             assert!((l.sample(1, x, 7) - l.sample(1, x + 1, 7)).abs() <= 3);
         }
+    }
+
+    #[test]
+    fn versioned_layer_matches_v1_and_separates_v2() {
+        let l_default = Layer::new(0xD00, 32, 1000);
+        let l_v1 = Layer::new_versioned(1, 0xD00, 32, 1000);
+        let l_v2 = Layer::new_versioned(2, 0xD00, 32, 1000);
+        assert_eq!(l_default.sample(7, 15, -23), l_v1.sample(7, 15, -23));
+        assert_eq!(
+            l_default.sample3(7, 15, 11, -23),
+            l_v1.sample3(7, 15, 11, -23)
+        );
+        let b1 = l_v1.block3(7, [0, 0, -32]);
+        let b2 = l_v2.block3(7, [0, 0, -32]);
+        assert_eq!(b1.column(5, -20).at(7), l_v1.sample3(7, 5, 7, -20));
+        assert_eq!(b2.column(5, -20).at(7), l_v2.sample3(7, 5, 7, -20));
+        let differs = (-4..4).any(|gx| l_v1.sample(7, gx * 32, 0) != l_v2.sample(7, gx * 32, 0));
+        assert!(differs);
     }
 }
