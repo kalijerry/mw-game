@@ -41,7 +41,7 @@ from pack_extra import extra_tiles, tube_tiles
 from pack_font import build as build_font
 from pack_groves import grove_tiles
 from pack_gui import gui_tiles
-from pack_handdrawn import NAMES as HAND, NEW as HAND_ONLY, icons as hand_icons, load as load_hand
+from pack_handdrawn import NAMES as HAND, NEW as HAND_ONLY, icons as hand_icons, item_originals, load as load_hand
 from pack_icon_kit import kit_icons
 from pack_item_looks import drop_icon, table_icons
 from pack_fluid_fields import FLUID_COLORS
@@ -156,6 +156,7 @@ def generate(out, size=16, repaint=None):
     if size % TILE:
         raise ValueError("size must be a multiple of 16")
     out, k = Path(out), size // TILE
+    originals = {} if repaint else item_originals()  # 写任何文件之前读，否则会读到刚盖上的脚本图标
     legacy, machines, tubes = block_groups(size)
     foliage = {**foliage_tiles(size), **petal_tiles(size), **grass_card_tiles(size)}
     # 手绘原稿只有 16 像素，盖在同名的脚本贴图上；更大的尺寸照原稿加细，改画的材质包仍用脚本画。
@@ -229,6 +230,10 @@ def generate(out, size=16, repaint=None):
     table = table_icons([k for k in dict.fromkeys([*shard_item_keys(), *MORE_ITEMS]) if k not in done], size)
     for name, img in table.items():
         save(img, out / "textures" / "item" / (name + ".png"))
+    if size > TILE:
+        originals = refine_all(originals, [originals], size, icon_material, lambda name: True)
+    for name, img in originals.items():  # 物品原稿盖过上面任何脚本图标
+        save(upscale(img, size // img.width), out / "textures" / "item" / (name + ".png"))
     write_icons(out, size, {name: drop_icon(name) for name in table if name != "parcel"})
 
 
