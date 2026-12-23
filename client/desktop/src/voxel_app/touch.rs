@@ -21,6 +21,8 @@ const HOLD: Duration = Duration::from_millis(280);
 const LOOK: f32 = 1.6;
 /// 按钮的半径。
 const RADIUS: f32 = 28.;
+/// 按钮命中半径，略大于视觉半径便于手指点准。
+const HIT_RADIUS: f32 = RADIUS * 1.2;
 
 /// 屏幕上的按钮。
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -136,7 +138,7 @@ impl Touch {
         self.fingers.retain(|f| f.id != id);
         let button = BUTTONS
             .into_iter()
-            .find(|b| b.at(size).distance(at) <= RADIUS * 1.2);
+            .find(|b| b.at(size).distance(at) <= HIT_RADIUS);
         let slot = slots
             .iter()
             .position(|(p, s)| (at - *p).min_element() >= 0. && (at - *p).max_element() < *s);

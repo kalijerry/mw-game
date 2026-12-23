@@ -72,6 +72,8 @@ pub struct Ui {
     pub(crate) flow: Option<Box<crate::flow_view::FlowView>>,
     /// 实验版给的实验项，暂停菜单据此显示实验页。
     lab: Vec<crate::menu::LabRow>,
+    pub(crate) touch: bool,
+    pub(crate) scale: f32,
 }
 
 impl Ui {
@@ -105,6 +107,8 @@ impl Ui {
             bookmarks,
             flow: None,
             lab: Vec::new(),
+            touch: false,
+            scale: 1.0,
         }
     }
 
@@ -262,6 +266,8 @@ impl Ui {
                     );
                     menu.set_audio_devices(self.audio_devices.clone());
                     menu.set_audio_notice(self.audio_notice.clone());
+                    menu.set_touch(self.touch);
+                    menu.set_scale(self.scale);
                     menu.lab = self.lab.clone();
                     self.screen = Screen::Menu(Box::new(menu));
                 }
