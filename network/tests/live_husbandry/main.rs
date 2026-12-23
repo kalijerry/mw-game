@@ -134,7 +134,8 @@ async fn breaking_the_trough_drops_it_and_removes_the_pen() -> Result<()> {
     r.break_block(TROUGH_AT).await?;
     assert_eq!(r.block((2, 1, 0)).await?, mw_world::BlockId(0));
     let (bytes, _, count) = r.saved()?;
-    assert_eq!(count("trough"), 1);
+    assert_eq!(count("trough"), 0);
+    assert_eq!(r.drop_sum("trough").await?, 1);
     let mut host = HusbandryHost::new();
     host.load(Some(&bytes), None).map_err(anyhow::Error::msg)?;
     assert!(host.is_empty());
