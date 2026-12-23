@@ -166,3 +166,15 @@ fn soaking_ground_records_its_kind_where_metal_would_be() {
         assert_eq!(kind(map, Soaks::Turf), 255);
     }
 }
+
+#[test]
+fn continuous_art_is_marked_only_where_one_texel_is_one_pixel() {
+    let mark = |texel_size: u32, fine: bool| {
+        let map = [0, 0, 0, 255].repeat(16);
+        let mut s = Surface::new(Some(map), texel_size, 1, OPAQUE);
+        s.fine = fine;
+        texel(&mips(&s, &[255; 16], 4).detail[0], 0)[2] & 7
+    };
+    assert_eq!((mark(1, false), mark(1, true)), (0, 6));
+    assert_eq!((mark(2, false), mark(2, true)), (1, 1));
+}

@@ -32,6 +32,7 @@ const RELIEF_NEAR = 14.;      // 从这么远开始变浅
 const RELIEF_FAR = 24.;      // 到这里完全变平
 const RELIEF_STEPS = 48;     // 绝大多数视线几步就停，只有贴着面看才走这么远
 const RELIEF_SUN_STEPS = 24;
+const FINE_LEVEL = 6u;       // 连续的起伏，同 voxel/surface.rs
 
 // 贴图坐标在世界里的样子：u、v 每走一格时世界位置怎么动，以及朝外的方向。
 struct Frame { u: vec3<f32>, v: vec3<f32>, n: vec3<f32> }
@@ -58,9 +59,12 @@ fn thinness(packed: f32) -> f32 { return f32(u32(packed * 255. + 0.5) >> 4u) / 1
 // 草皮和布这样的面，水会渗下去或挂在细丝上，只变湿，不积成一片水。
 fn soaks_up(packed: f32) -> bool { return (u32(packed * 255. + 0.5) & 8u) != 0u; }
 
+fn level_mark(tile: u32) -> u32 { return u32(detail_load(vec2(0), tile, 0).z * 255. + 0.5) & 7u; }
+
 // 小贴图放大后，画上去的一个像素是一块相同的像素。在缩小后的那一级走，一步正好一块。
 fn drawn_level(tile: u32) -> i32 {
-    return i32(u32(detail_load(vec2(0), tile, 0).z * 255. + 0.5) & 7u);
+    let level = level_mark(tile);
+    return select(i32(level), 0, level == FINE_LEVEL);
 }
 
 fn hollow(cell: vec2<i32>, tile: u32, side: i32, level: i32) -> f32 {
