@@ -1,5 +1,6 @@
 #![cfg(feature = "factory")]
-//! 铁器时代的单点自动：箱子、漏斗、粉碎机、漏斗、箱子竖着叠，旁边一座风机直接带动，不用管道和电缆。
+//! 漏斗供料的产线要算“动起来了”。出料与缺动力的用例在
+//! `client/glue/tests/hosted/factory/hopper_machine.rs`；这一项本地服务还做不到，先留在旧单机。
 
 use mw_items::ItemStack;
 use mw_play::VoxelGame;
@@ -30,14 +31,7 @@ fn step_ms(g: &mut VoxelGame, mut left: u64, frame: u64) {
     }
 }
 
-struct Tower {
-    input: BlockPos,
-    feed: BlockPos,
-    drain: BlockPos,
-    output: BlockPos,
-}
-
-fn build(g: &mut VoxelGame, power: bool) -> Tower {
+fn build(g: &mut VoxelGame) {
     let p = mw_player::cell_at(g.player().body.pos);
     let at = |dy: i32| BlockPos::new(p.x + 2, p.y + coord(dy), p.z);
     let parts = [
@@ -48,10 +42,7 @@ fn build(g: &mut VoxelGame, power: bool) -> Tower {
         (at(7), "base:chest"),
     ];
     let hub = BlockPos::new(p.x + 3, p.y + 5, p.z);
-    for (pos, name) in parts
-        .into_iter()
-        .chain(power.then_some((hub, "base:wind_hub")))
-    {
+    for (pos, name) in parts.into_iter().chain([(hub, "base:wind_hub")]) {
         let id = g.registry().lookup(name).unwrap();
         g.set_block(pos, id).unwrap();
     }
@@ -60,45 +51,17 @@ fn build(g: &mut VoxelGame, power: bool) -> Tower {
     let chest = g.chest_at(at(7)).unwrap();
     let mut chest = chest.write().unwrap();
     chest.set_slot(0, Some(ItemStack::new(ore, 8)));
-    Tower {
-        input: at(7),
-        feed: at(6),
-        drain: at(4),
-        output: at(3),
-    }
-}
-
-fn held(g: &mut VoxelGame, at: BlockPos, item: &str) -> u32 {
-    let id = g.items().id(item).unwrap().0;
-    let chest = g.chest_at(at).unwrap();
-    let n = chest.read().unwrap().count_of(id);
-    n
 }
 
 #[test]
-fn hoppers_feed_and_empty_a_driven_crusher() {
+fn a_hopper_fed_line_counts_as_running_until_the_ore_is_used_up() {
     for frame in [16, 100] {
         let mut g = game();
-        let t = build(&mut g, true);
+        build(&mut g);
         assert!(!g.line_running(), "还没出货");
         step_ms(&mut g, 20_000, frame);
         assert!(g.line_running(), "漏斗在接成品，算产线动起来了");
-        step_ms(&mut g, 100_000, frame);
-        assert_eq!(held(&mut g, t.input, "iron_ore"), 0);
-        assert_eq!(held(&mut g, t.feed, "iron_ore"), 0);
-        assert_eq!(held(&mut g, t.drain, "iron_dust"), 0);
-        assert_eq!(held(&mut g, t.output, "iron_dust"), 12, "8 矿出 12 粉");
-        step_ms(&mut g, 12_000, frame);
+        step_ms(&mut g, 112_000, frame);
         assert!(!g.line_running(), "料用完就停了");
     }
-}
-
-#[test]
-fn an_undriven_crusher_takes_ore_but_makes_nothing() {
-    let mut g = game();
-    let t = build(&mut g, false);
-    step_ms(&mut g, 20_000, 100);
-    assert_eq!(held(&mut g, t.input, "iron_ore"), 0, "矿进了机器");
-    assert_eq!(held(&mut g, t.output, "iron_dust"), 0);
-    assert!(!g.line_running());
 }

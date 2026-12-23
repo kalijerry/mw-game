@@ -72,6 +72,7 @@ impl Settings {
                 | Field::LocalHost
                 | Field::ThreadAuto
                 | Field::MuteUnfocused
+                | Field::SpatialAudio
                 | Field::Language
                 | Field::SneakMode
                 | Field::SprintMode
@@ -105,6 +106,7 @@ impl Settings {
             Field::LocalHost => self.local_host = !self.local_host,
             Field::ThreadAuto => self.thread_auto = !self.thread_auto,
             Field::MuteUnfocused => self.audio.mute_unfocused = !self.audio.mute_unfocused,
+            Field::SpatialAudio => self.audio.spatial_mode = self.audio.spatial_mode.next(),
             Field::Language => {
                 self.locale = if self.locale == crate::i18n::DEFAULT_LOCALE {
                     "en_us".to_owned()
@@ -150,6 +152,7 @@ impl Settings {
             Field::GuiScale => self.gui_scale.round().clamp(0.0, 3.0) / 3.0,
             Field::Volume => self.master_volume,
             Field::MuteUnfocused => self.audio.mute_unfocused as u8 as f32,
+            Field::SpatialAudio => self.audio.spatial_mode.fraction(),
             Field::Vsync => self.vsync as u8 as f32,
             Field::Glow => self.glow as u8 as f32,
             Field::GlobalLight => self.global_light as u8 as f32,
@@ -260,6 +263,7 @@ impl Settings {
             | Field::LocalHost
             | Field::ThreadAuto
             | Field::MuteUnfocused
+            | Field::SpatialAudio
             | Field::Language
             | Field::SneakMode
             | Field::SprintMode

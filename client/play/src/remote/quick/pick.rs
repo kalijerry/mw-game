@@ -19,6 +19,8 @@ impl VoxelGame {
         };
         let note = String::new();
         edits.sync.quick.insert(pos, Ask::Arrow { spec, note });
+        // 命令要等内容到了才发，这里没有开窗，得自己把查询发出去。
+        edits.sync.queries.push([pos.x, pos.y, pos.z]);
         true
     }
 
