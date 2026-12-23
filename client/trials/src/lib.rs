@@ -13,6 +13,7 @@ mod farming;
 mod glass;
 mod ice;
 mod infusion;
+mod lattice;
 mod life;
 mod list;
 mod monitor;

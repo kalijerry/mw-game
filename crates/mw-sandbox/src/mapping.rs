@@ -73,7 +73,8 @@ pub const DROP_OVERRIDES: [(&str, &str); 16] = [
 ];
 
 /// 生存模式破坏时不产出任何掉落的方块（优先于同名物品回退，保留物品查找与放置能力）。
-pub const NO_DROP_BLOCKS: [&str; 1] = [mw_world::SNOW_LAYER];
+// 活格会自己生出新格，挖了掉物品就是凭空造料。
+pub const NO_DROP_BLOCKS: [&str; 2] = [mw_world::SNOW_LAYER, "base:lattice_cell"];
 
 /// 方块破坏时的掉落来源分类。
 #[derive(Clone, Debug, PartialEq, Eq)]

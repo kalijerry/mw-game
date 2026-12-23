@@ -278,23 +278,3 @@ impl Module for EnrichModule {
         b.system(mw_runtime::sites::Sites::<crate::EnrichView>::new(b.seed()))
     }
 }
-
-/// 光束中继与分流镜方块及放置参数。
-pub const BEAM_BLOCKS: [(&str, &str); 2] = [
-    ("base:beam_relay", "relay"),
-    ("base:beam_splitter", "splitter"),
-];
-
-/// 光束中继站点模块，供站点宿主装入。
-pub struct BeamModule;
-impl Module for BeamModule {
-    fn id(&self) -> &'static str {
-        crate::BEAM_ID
-    }
-    fn build(&self, b: &mut Builder) -> Result<(), BuildError> {
-        let reg = b.registry();
-        reg.kind("block");
-        reg.ids("block", BEAM_BLOCKS.map(|(b, _)| b.to_owned()))?;
-        b.system(mw_runtime::sites::Sites::<crate::BeamRelay>::new(b.seed()))
-    }
-}

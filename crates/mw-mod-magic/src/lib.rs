@@ -29,6 +29,7 @@ mod generator;
 mod generator_kind;
 mod generator_view;
 mod intent;
+mod lattice;
 mod life_codec;
 mod life_core;
 mod life_modules;
@@ -53,6 +54,7 @@ mod rite_altar;
 mod rite_codec;
 mod sewing;
 mod site_modules;
+mod site_modules_flower;
 mod store;
 mod store_codec;
 mod table;
@@ -77,6 +79,7 @@ pub use generator::{FlowerGenerator, GENERATOR_ID};
 pub use generator_kind::{GeneratorKind, ASH_ENERGY, DECAY_CAP, GENERATOR_FUEL_CAP};
 pub use generator_view::GeneratorView;
 pub use intent::{base_material_items, translate_intent};
+pub use lattice::{LatticeCore, LatticeView, CELL_BLOCK, GEN_MS, LATTICE_ID};
 pub use life_core::{LifeCore, CORE_ID, LIFE_RECIPES};
 pub use life_modules::{LifeCoreModule, LifeReactorModule, CORE_BLOCKS, REACTOR_BLOCK};
 pub use life_reactor::{LifeReactor, ReactorView, REACTOR_ID};
@@ -94,14 +97,15 @@ pub use research::{research_need, TeamResearch, RESEARCH_ID};
 pub use rite_altar::{RiteAltar, ALTAR_ID};
 pub use sewing::{SewingView, SEWING_ID};
 pub use site_modules::{
-    BeamModule, BrewCauldronModule, DistillModule, EssenceStoreModule, FlowerGeneratorModule,
-    FurnaceModule, InfusionArmModule, InfusionTableModule, ResearchDeskModule, ResearchSiteModule,
-    RiteAltarModule, SlowTransmuterModule, ALTAR_BLOCK, ARM_BLOCK, BEAM_BLOCKS, BENCH_BLOCK,
-    BREW_BLOCK, DISTILL_BLOCK, FURNACE_BLOCK, GENERATOR_BLOCKS, PIPE_BLOCKS, PORT_BLOCKS,
-    RESEARCH_BLOCK, STORE_BLOCK, TABLE_BLOCKS, TANK_BLOCKS, TRANSMUTER_BLOCK,
+    BrewCauldronModule, DistillModule, EssenceStoreModule, FlowerGeneratorModule, FurnaceModule,
+    InfusionArmModule, InfusionTableModule, ResearchDeskModule, ResearchSiteModule,
+    RiteAltarModule, SlowTransmuterModule, ALTAR_BLOCK, ARM_BLOCK, BENCH_BLOCK, BREW_BLOCK,
+    DISTILL_BLOCK, FURNACE_BLOCK, GENERATOR_BLOCKS, PIPE_BLOCKS, PORT_BLOCKS, RESEARCH_BLOCK,
+    STORE_BLOCK, TABLE_BLOCKS, TANK_BLOCKS, TRANSMUTER_BLOCK,
 };
 pub use site_modules::{ChargerModule, CHARGER_BLOCK};
 pub use site_modules::{EnrichModule, SewingModule, ENRICH_BLOCK, SEWING_BLOCK};
+pub use site_modules_flower::{BeamModule, LatticeModule, BEAM_BLOCKS, LATTICE_BLOCK};
 pub use store::{EssenceStore, StoreView, STORE_ID};
 pub use store_codec::kind_key;
 pub use table::{InfusionTable, TableView, TABLE_ID};

@@ -29,6 +29,8 @@ mod infusion;
 #[cfg(feature = "culture")]
 mod lab;
 #[cfg(feature = "magic")]
+mod lattice;
+#[cfg(feature = "magic")]
 mod life;
 #[cfg(feature = "magic")]
 mod magic;
@@ -158,7 +160,7 @@ pub fn has_site_page(block: &str) -> bool {
         #[cfg(feature = "magic")]
         mw_mod_magic::SEWING_BLOCK | mw_mod_magic::ENRICH_BLOCK => true,
         #[cfg(feature = "magic")]
-        b if generator::is_block(b) || beam::is_block(b) => true,
+        b if generator::is_block(b) || beam::is_block(b) || lattice::is_block(b) => true,
         #[cfg(feature = "machine")]
         b if endgame::is_block(b) => true,
         #[cfg(feature = "plant")]
@@ -206,6 +208,10 @@ pub fn describe_site(sim: &World, pos: [i32; 3]) -> Option<SitePage> {
     }
     #[cfg(feature = "magic")]
     if let Some(page) = generator::describe(sim, pos) {
+        return Some(page);
+    }
+    #[cfg(feature = "magic")]
+    if let Some(page) = lattice::describe(sim, pos) {
         return Some(page);
     }
     #[cfg(feature = "magic")]

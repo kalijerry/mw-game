@@ -150,4 +150,14 @@ pub(crate) fn bind(
         mw_mod_magic::BEAM_ID,
         mw_runtime::sites::world_link::collect::<mw_mod_magic::BeamView>,
     ));
+    modules.add(mw_mod_magic::LatticeModule);
+    sites.push(PackSite {
+        block: mw_mod_magic::LATTICE_BLOCK,
+        target: mw_mod_magic::LATTICE_ID,
+        place_args: "",
+    });
+    world_sites.push((
+        mw_mod_magic::LATTICE_ID,
+        mw_runtime::sites::world_link::collect::<mw_mod_magic::LatticeView>,
+    ));
 }
