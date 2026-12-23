@@ -10,6 +10,7 @@ pub(super) const CAR_SHOP: HallPrint = HallPrint {
     terminal: [2, 1, 1],
     last: [37, 12, 34],
     shell,
+    rooms: None,
     fixtures: &[
         ([4, 1, 9], "plant_loader:south"),
         ([9, 1, 9], "car_welder_t4:south"),

@@ -39,11 +39,14 @@ pub(crate) fn accel_in(env: &DropEnv, pos: [f64; 3], vel: [f64; 3], dt: f64) -> 
         phys.pos_local[2] + v1[2] * dt,
     ];
     let next = project_to_grid(&grid, p1, v1);
-    let out = [
+    let mut out = [
         (next.velocity[0] - vel[0]) / dt,
         (next.velocity[1] - vel[1]) / dt,
         (next.velocity[2] - vel[2]) / dt,
     ];
+    if env.deck_pull.is_finite() && env.deck_pull > 0.0 {
+        out[1] -= env.deck_pull;
+    }
     if out.iter().all(|v| v.is_finite()) {
         out
     } else {

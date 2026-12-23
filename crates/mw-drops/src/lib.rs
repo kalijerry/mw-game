@@ -7,6 +7,7 @@
 //! 位置单位是格，一格一米。
 
 mod bytes;
+mod collect;
 mod drops;
 mod env;
 mod keyed;

@@ -82,7 +82,7 @@ impl NetSession {
     }
 
     /// 照 [`crate::Correction::after`] 重走之后，交回每一步实际到达的脚底位置。
-    pub fn retrace(&self, feet: &[[f32; 3]]) {
+    pub fn retrace(&self, feet: &[[f64; 3]]) {
         if let Ok(mut state) = self.walk.state.lock() {
             state.trail.retrace(feet);
             self.walk

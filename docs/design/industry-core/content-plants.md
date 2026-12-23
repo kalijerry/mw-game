@@ -330,3 +330,21 @@
 - 线圈印刷机（`rb_coil_printer_t7`）、直驱关节台（`rb_direct_joint_t7`）：七档的两道工序。
 - 伺服电机（`servo_motor`）、关节减速器（`joint_reducer`）、印刷线圈（`flat_coil`）、关节模组（`joint_module`）、感知头（`sensor_head`）、待调试搬运机（`carrier_untested`）、待调试施工机（`builder_untested`）：厂内流转的料。
 - 搬运机器人（`robot_carrier`）、施工机器人（`robot_builder`）：成品。
+
+## 35 洁净室部件
+
+半导体厂和面板厂的洁净室用的墙、顶、地板和门，别的厂房也能用。墙板和灯板只是外壳；地板算防静电条件；黄光区一套给光刻间用，琥珀色的灯和窗只影响观感。风淋门按门算外壳，开着也不掉洁净度，普通洁净门开着会掉。压差指示灯每刻看所在厂房：洁净度到了开工要求亮绿灯，不够或漏气亮红灯，不挨着成形厂房时不亮。配方按批做，数值都是暂定。
+
+芯片厂房、芯片车间、面板厂房和面板车间的一键图纸都带一块黄光区，封装的两张只换白墙、灯板和地板。半导体厂区样板在 `tools/gen_campus_silicon.py`：大晶圆厂房和封装厂房都能开工，沙从西边进，裸片经一根管送去封装，成品芯片从东边出；厂区脚本里的隔间和灯带写在 `tools/campus_clean.py`。
+
+| id | 名称 | 档位 | 一句话作用 | 来源篇 |
+| --- | --- | --- | --- | --- |
+| base:cleanroom_wall | 洁净墙板 | — | 洁净室的白色墙板 | circuits |
+| base:cleanroom_ceiling | 洁净灯板 | — | 嵌在洁净室顶上的灯，也是外壳 | circuits |
+| base:yellowroom_wall | 黄光区墙板 | — | 光刻间的米黄墙板 | circuits |
+| base:yellowroom_ceiling | 黄光灯板 | — | 光刻间的黄色灯，也是外壳 | circuits |
+| base:yellowroom_floor | 黄光区防静电地板 | — | 光刻间的防静电地板 | circuits |
+| base:yellowroom_window | 防紫外观察窗 | — | 琥珀色的窗，看得见光刻间里面 | circuits |
+| base:plant_filter_yellow | 黄光区过滤单元 | — | 和二级厂房过滤单元一样，灯光换成黄色 | circuits |
+| base:air_shower | 风淋门 | — | 洁净室的入口，开着也不掉洁净度 | circuits |
+| base:plant_gauge | 压差指示灯 | — | 嵌在厂房墙上，洁净度达标亮绿灯，不达标或漏气亮红灯 | circuits |

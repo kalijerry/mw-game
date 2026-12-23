@@ -3,7 +3,7 @@
 use crate::sight::{center, note, open_side, sight};
 use glam::Vec3;
 use mw_play::VoxelGame;
-use mw_world::{BlockId, BlockPos, BlockRegistry, CHUNK_SIZE};
+use mw_world::{coord, BlockId, BlockPos, BlockRegistry, Coord, CHUNK_SIZE};
 use std::collections::{BTreeMap, BTreeSet, HashMap};
 
 /// 六个邻格。
@@ -21,25 +21,25 @@ pub struct Sense {
     /// 要留意的方块。
     wanted: BTreeSet<BlockId>,
     /// 露在外面、还没确认看见的，按区块存。
-    hidden: HashMap<[i32; 3], Vec<BlockPos>>,
+    hidden: HashMap<[Coord; 3], Vec<BlockPos>>,
     /// 同上，只存矿：矿少而要紧，单独核对，免得被满地的草石挤掉。
-    veins: HashMap<[i32; 3], Vec<BlockPos>>,
+    veins: HashMap<[Coord; 3], Vec<BlockPos>>,
     ores: BTreeSet<BlockId>,
     /// 看见过的，按方块分。
-    seen: BTreeMap<BlockId, BTreeSet<[i32; 3]>>,
+    seen: BTreeMap<BlockId, BTreeSet<[Coord; 3]>>,
     /// 去过却够不着的，不再去。
-    pub barred: BTreeSet<[i32; 3]>,
+    pub barred: BTreeSet<[Coord; 3]>,
     /// 为每种方块出去找过几趟。
     pub trips: BTreeMap<BlockId, u32>,
     /// 挖到过这种方块的水平位置。
-    pub clues: BTreeMap<BlockId, Vec<[i32; 2]>>,
+    pub clues: BTreeMap<BlockId, Vec<[Coord; 2]>>,
     /// 走过的地方：32 格见方一块，地面记作第 9 层，地下按 16 格一层。
-    pub been: BTreeSet<[i32; 3]>,
+    pub been: BTreeSet<[Coord; 3]>,
     frame: u32,
 }
 
-fn chunk_of(p: BlockPos) -> [i32; 3] {
-    [p.x, p.y, p.z].map(|v| v.div_euclid(CHUNK_SIZE))
+fn chunk_of(p: BlockPos) -> [Coord; 3] {
+    [p.x, p.y, p.z].map(|v| v.div_euclid(coord(CHUNK_SIZE)))
 }
 
 impl Sense {
@@ -104,14 +104,18 @@ impl Sense {
         }
         let p = game.player();
         let eye = p.body.pos.as_vec3() + Vec3::Y * p.cfg.eye_height;
-        let home = chunk_of(BlockPos::new(eye.x as i32, eye.y as i32, eye.z as i32));
+        let home = chunk_of(BlockPos::new(
+            eye.x as Coord,
+            eye.y as Coord,
+            eye.z as Coord,
+        ));
         self.been.insert(patch(p.body.pos.as_vec3()));
         let mut left = 6;
         'scan: for r in 0i32..=4 {
             for x in -r..=r {
                 for y in -r.min(2)..=r.min(2) {
                     for z in -r..=r {
-                        let c = [home[0] + x, home[1] + y, home[2] + z];
+                        let c = [home[0] + coord(x), home[1] + coord(y), home[2] + coord(z)];
                         if x.abs().max(z.abs()).max(y.abs()) != r || self.hidden.contains_key(&c) {
                             continue;
                         }
@@ -130,8 +134,12 @@ impl Sense {
         sight(&mut self.hidden, &mut self.seen, game, eye, home, turn);
     }
 
-    fn scan(&mut self, game: &VoxelGame, c: [i32; 3]) -> bool {
-        let at = BlockPos::new(c[0] * CHUNK_SIZE, c[1] * CHUNK_SIZE, c[2] * CHUNK_SIZE);
+    fn scan(&mut self, game: &VoxelGame, c: [Coord; 3]) -> bool {
+        let at = BlockPos::new(
+            c[0] * coord(CHUNK_SIZE),
+            c[1] * coord(CHUNK_SIZE),
+            c[2] * coord(CHUNK_SIZE),
+        );
         let corners = [
             [-1, 0, 0],
             [16, 0, 0],
@@ -213,7 +221,11 @@ impl Sense {
 }
 
 /// 这个位置算在哪一块。
-pub fn patch(p: Vec3) -> [i32; 3] {
-    let y = if p.y >= 60.0 { 9 } else { p.y as i32 / 16 };
-    [(p.x / 32.0).floor() as i32, y, (p.z / 32.0).floor() as i32]
+pub fn patch(p: Vec3) -> [Coord; 3] {
+    let y = if p.y >= 60.0 { 9 } else { p.y as Coord / 16 };
+    [
+        (p.x / 32.0).floor() as Coord,
+        y,
+        (p.z / 32.0).floor() as Coord,
+    ]
 }

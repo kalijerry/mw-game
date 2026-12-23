@@ -68,7 +68,7 @@ impl Stage {
         view::fit_fog(&mut gpu, 18);
         settle(&mut game, &mut gpu);
 
-        let feet = game.player().body.pos.floor().as_ivec3();
+        let feet = mw_player::cell_at(game.player().body.pos);
         let at = BlockPos::new(feet.x, feet.y + 1, feet.z - 8);
         let id = game.registry().lookup(site.controller);
         game.set_block(at, id.ok_or("没有这种控制器")?);
@@ -141,7 +141,7 @@ impl Stage {
     }
 
     pub fn light(&mut self) {
-        let core = self.core.floor().as_ivec3().to_array();
+        let core = mw_player::cell_at(self.core.as_dvec3()).to_array();
         if let Some((voxels, _)) = self.gpu.voxels() {
             voxels.set_energy(&(self.site.energy)(core.map(i64::from)));
         }

@@ -1,6 +1,6 @@
 //! 底座默认物理材质参数与标准方块绑定，保证空装配计划普通世界开局可用。
 use crate::registry::PhysicsRegistryBuilder;
-use crate::{MaterialDef, MaterialId, MaterialPairOverride};
+use crate::{BlockPhysicsDef, MaterialDef, MaterialFamily, MaterialId, MaterialPairOverride};
 
 /// 普通默认地面与玩家鞋底的基础材质参数（对齐 `mw-player` 既有默认值）。
 pub(crate) const PLAIN_MATERIAL: MaterialDef = MaterialDef {
@@ -58,13 +58,64 @@ const DEFAULT_BLOCK_BINDINGS: &[(&str, &str)] = &[
     ("base:snow", "base:snow"),
 ];
 
-/// 向装配器写入底座默认材质、方块绑定和标准地面配对覆盖。
+const DEFAULT_BLOCK_PHYSICS: &[(&str, BlockPhysicsDef)] = &[
+    ("base:air", BlockPhysicsDef::for_family(MaterialFamily::Air)),
+    (
+        "base:water",
+        BlockPhysicsDef::for_family(MaterialFamily::Fluid),
+    ),
+    (
+        "base:vehicle_envelope",
+        BlockPhysicsDef::for_family(MaterialFamily::Cloth),
+    ),
+    (
+        "base:wool",
+        BlockPhysicsDef::for_family(MaterialFamily::Cloth),
+    ),
+    (
+        "base:planks",
+        BlockPhysicsDef::for_family(MaterialFamily::Wood),
+    ),
+    (
+        "base:log",
+        BlockPhysicsDef::for_family(MaterialFamily::Wood),
+    ),
+    (
+        "base:glass",
+        BlockPhysicsDef::for_family(MaterialFamily::Glass),
+    ),
+    (
+        "base:stone",
+        BlockPhysicsDef::for_family(MaterialFamily::Stone),
+    ),
+    (
+        "base:cobblestone",
+        BlockPhysicsDef::for_family(MaterialFamily::Stone),
+    ),
+    (
+        "base:iron_block",
+        BlockPhysicsDef::for_family(MaterialFamily::Metal),
+    ),
+    (
+        "base:copper_block",
+        BlockPhysicsDef::for_family(MaterialFamily::HeavyMetal),
+    ),
+    (
+        "base:lead_block",
+        BlockPhysicsDef::for_family(MaterialFamily::Ballast),
+    ),
+];
+
+/// 向装配器写入底座默认材质、方块绑定、方块物理属性和标准地面配对覆盖。
 pub(crate) fn register_defaults(builder: &mut PhysicsRegistryBuilder) {
     for &(id, def) in DEFAULT_MATERIALS {
         let _ = builder.register_material(MaterialId(id.to_owned()), def, "base");
     }
     for &(block, mat) in DEFAULT_BLOCK_BINDINGS {
         let _ = builder.register_block_material(block, MaterialId(mat.to_owned()), "base");
+    }
+    for &(block, def) in DEFAULT_BLOCK_PHYSICS {
+        let _ = builder.register_block_physics(block, def, "base");
     }
     let player = MaterialId("base:player".to_owned());
     for &(id, def) in &DEFAULT_MATERIALS[1..5] {

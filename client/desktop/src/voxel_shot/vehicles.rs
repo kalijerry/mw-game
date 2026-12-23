@@ -6,18 +6,19 @@
 //! `MW_ABOARD=高度,时刻`：只给飞艇用，搭在这个高度，镜头站在舱里往前看，用来看云和舱内的关系。
 
 use super::{view, SIZE};
-use glam::{IVec3, Vec3};
+use glam::Vec3;
 use mw_graphics::voxel::pack::Tier;
 use mw_graphics::Renderer;
 use mw_play::VoxelGame;
+use mw_player::CellVec;
 use mw_player::{FrameInput, MoveInput};
 use mw_scene::scene::Frame;
 use mw_stream::{LodRing, StreamConfig};
-use mw_world::{BlockId, BlockPos, BlockRegistry, AIR};
+use mw_world::{coord, BlockId, BlockPos, BlockRegistry, AIR};
 use std::path::Path;
 
 /// 场地正中，和 `rigs` 错开。
-const BASE: IVec3 = IVec3::new(304, 0, 304);
+const BASE: CellVec = CellVec::new(304, 0, 304);
 const FPS: u32 = 60;
 
 pub fn run(path: &Path, scene: &str, compat: bool, tier: Tier) -> Result<(), String> {
@@ -42,7 +43,7 @@ pub fn run(path: &Path, scene: &str, compat: bool, tier: Tier) -> Result<(), Str
     view::fit_fog(&mut gpu, 8);
     let aboard = aboard()?;
     let hours = aboard.map_or(10., |(_, hours)| hours);
-    game.player_mut().body.pos = glam::DVec3::new(f64::from(BASE.x), 200., f64::from(BASE.z));
+    game.player_mut().body.pos = glam::DVec3::new(BASE.x as f64, 200., BASE.z as f64);
     super::settle(&mut game, &mut gpu);
     let boat = kind == "boat";
     let ground = match aboard {
@@ -58,7 +59,7 @@ pub fn run(path: &Path, scene: &str, compat: bool, tier: Tier) -> Result<(), Str
             }
             let stone = game.registry().lookup("base:stone").unwrap_or(AIR);
             for (x, z) in (-1..=1).flat_map(|x| (23..=25).map(move |z| (x, z))) {
-                game.set_block(BlockPos::new(BASE.x + x, height, BASE.z + z), stone);
+                game.set_block(BlockPos::new(BASE.x + x, coord(height), BASE.z + z), stone);
             }
             game.set_flying(false);
             super::settle(&mut game, &mut gpu);
@@ -66,14 +67,14 @@ pub fn run(path: &Path, scene: &str, compat: bool, tier: Tier) -> Result<(), Str
         }
         None => {
             let ground = game.player().body.pos.y.floor() as i32 + 2;
-            field(&mut game, BASE.with_y(ground), boat);
+            field(&mut game, BASE.with_y(coord(ground)), boat);
             ground
         }
     };
     game.player_mut().body.pos.y = f64::from(ground) + 1.;
     super::settle(&mut game, &mut gpu);
     game.set_time_hours(hours);
-    let at = BlockPos::new(BASE.x, ground - i32::from(boat), BASE.z);
+    let at = BlockPos::new(BASE.x, coord(ground - i32::from(boat)), BASE.z);
     let core = game.build_vehicle(kind, at)?;
     if let Some(name) = cargo {
         let load = game.registry().lookup(name);
@@ -191,11 +192,14 @@ impl Lens {
 }
 
 /// 铺一片草地；开船时换成三格深的水。
-fn field(game: &mut VoxelGame, base: IVec3, water: bool) {
+fn field(game: &mut VoxelGame, base: CellVec, water: bool) {
     let id = |n: &str| game.registry().lookup(n).unwrap_or(AIR);
     let (grass, stone, wet) = (id("base:grass"), id("base:stone"), id("base:water"));
     let mut put = |x: i32, y: i32, z: i32, b: BlockId| {
-        game.set_block(BlockPos::new(base.x + x, base.y + y, base.z + z), b);
+        game.set_block(
+            BlockPos::new(base.x + coord(x), base.y + coord(y), base.z + coord(z)),
+            b,
+        );
     };
     for x in -40i32..=40 {
         for z in -60..=30 {

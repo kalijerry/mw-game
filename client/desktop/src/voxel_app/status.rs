@@ -14,7 +14,7 @@ pub fn hud_info<'a>(
     let stats = game.stats();
     HudInfo {
         pos: body.pos,
-        biome: game.biome_label_at(body.pos.floor().as_ivec3()),
+        biome: game.biome_label_at(mw_player::cell_at(body.pos)),
         yaw: player.look.yaw,
         pitch: player.look.pitch,
         creative: ui.mode() == Mode::Creative,

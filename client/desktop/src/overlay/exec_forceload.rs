@@ -4,13 +4,13 @@ use super::Overlay;
 use glam::DVec3;
 use mw_chat::{ForceloadOp, ForceloadRemove};
 use mw_play::{TicketSource, VoxelGame, LOCAL_TICKET_OWNER};
-use mw_world::{BlockPos, ChunkPos};
+use mw_world::{coord, BlockPos, ChunkPos, Coord};
 
 fn current_chunk(here: DVec3) -> ChunkPos {
     BlockPos::new(
-        here.x.floor() as i32,
-        here.y.floor() as i32,
-        here.z.floor() as i32,
+        here.x.floor() as Coord,
+        here.y.floor() as Coord,
+        here.z.floor() as Coord,
     )
     .chunk()
 }
@@ -23,8 +23,10 @@ impl Overlay {
                 radius_h,
                 radius_v,
             } => {
-                let c =
-                    center.map_or_else(|| current_chunk(here), |[x, y, z]| ChunkPos::new(x, y, z));
+                let c = center.map_or_else(
+                    || current_chunk(here),
+                    |[x, y, z]| ChunkPos::new(coord(x), coord(y), coord(z)),
+                );
                 match game.add_load_ticket(
                     TicketSource::Command,
                     LOCAL_TICKET_OWNER,
@@ -53,7 +55,8 @@ impl Overlay {
                     Err(e) => self.fail(e),
                 },
                 ForceloadRemove::At([x, y, z]) => {
-                    let removed = game.remove_load_tickets_at(ChunkPos::new(x, y, z));
+                    let removed =
+                        game.remove_load_tickets_at(ChunkPos::new(coord(x), coord(y), coord(z)));
                     self.ok(format!(
                         "已移除 {} 张位于 ({x}, {y}, {z}) 的指令加载票",
                         removed.len()
@@ -103,8 +106,10 @@ impl Overlay {
                 ));
             }
             ForceloadOp::Query { center } => {
-                let c =
-                    center.map_or_else(|| current_chunk(here), |[x, y, z]| ChunkPos::new(x, y, z));
+                let c = center.map_or_else(
+                    || current_chunk(here),
+                    |[x, y, z]| ChunkPos::new(coord(x), coord(y), coord(z)),
+                );
                 let hits = game.query_load_tickets(c);
                 if hits.is_empty() {
                     self.ok(format!("区块 ({}, {}, {}) 未被强制加载", c.x, c.y, c.z));
