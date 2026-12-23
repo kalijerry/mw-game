@@ -9,6 +9,7 @@ mod hoppers;
 mod kit;
 mod offhand;
 mod reopen_drops;
+mod rides;
 mod stations;
 mod support;
 mod survival;
