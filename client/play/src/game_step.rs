@@ -170,6 +170,7 @@ impl VoxelGame {
             },
         );
         self.times.lap("edit");
+        self.sync_load_tickets(time.to);
         let update = self.stream_around(&out.camera);
         self.times.lap("streamer");
         let events = self.dim.streamer.world_mut().drain_events();

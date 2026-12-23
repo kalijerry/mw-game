@@ -196,7 +196,7 @@ impl VoxelGame {
         life.dom.register_foods(&dim.simulation.state().base.items);
         life.respawn = opened.respawn;
         life.respawn_bed = opened.respawn_bed;
-        Self {
+        let mut game = Self {
             remote_edits: None,
             vehicles: Default::default(),
             utility: Default::default(),
@@ -244,6 +244,8 @@ impl VoxelGame {
             in_hand: None,
         }
         .with_container_guards()
-        .with_dimensions()
+        .with_dimensions()?;
+        game.apply_default_spawn_ticket();
+        Ok(game)
     }
 }

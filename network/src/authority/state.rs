@@ -70,6 +70,7 @@ pub(super) struct AuthorityState {
     pub(super) dim_spawns: BTreeMap<mw_worldgen::dimension::DimensionId, [i64; 3]>,
     loaders: BTreeMap<mw_worldgen::dimension::DimensionId, Arc<super::service::loader::Loader>>,
     pub(super) dirty_chunks: BTreeSet<ChunkPos>,
+    pub(super) load_tickets: super::load_tickets::TicketHost,
     pub(super) circuit: super::circuit::CircuitHost,
     pub(super) decks: super::decks::Decks,
     pub(super) drop_field: super::drop_field::ServerDropField,

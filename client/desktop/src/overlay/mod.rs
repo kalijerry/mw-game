@@ -24,6 +24,7 @@ mod exec_diet;
 mod exec_dim;
 mod exec_edit;
 mod exec_env;
+mod exec_forceload;
 mod exec_ring;
 mod exec_vehicle;
 mod gen_test;

@@ -52,6 +52,7 @@ pub struct DimensionInstance {
     pub(crate) rigs: crate::rig_stands::RigStands,
     /// 载具和大环上的，位置记成口袋坐标。
     pub(crate) deck_rigs: crate::rig_stands::RigStands,
+    pub(crate) tickets: mw_world::LoadTickets,
     /// 指挥视角的切面。
     pub(crate) cut: crate::cutaway::Cut,
 }
@@ -79,6 +80,7 @@ impl DimensionInstance {
             simulation.now_ms(),
         )?;
         let physics = Physics::open(saving.as_deref(), simulation.now_ms());
+        let tickets = crate::load_tickets::open(saving.as_deref())?;
         #[cfg(feature = "factory")]
         let mesher = crate::plates::mesher(simulation.state().models.as_ref());
         #[cfg(not(feature = "factory"))]
@@ -107,6 +109,7 @@ impl DimensionInstance {
                 simulation.now_ms(),
             )?,
             works: crate::works::Works::open(registry, saving.as_deref()),
+            tickets,
             rigs: Default::default(),
             deck_rigs: Default::default(),
             streamer,
@@ -146,6 +149,7 @@ impl DimensionInstance {
             circuit: Default::default(),
             spaces,
             works: Default::default(),
+            tickets: Default::default(),
             rigs: Default::default(),
             deck_rigs: Default::default(),
             cut: Default::default(),

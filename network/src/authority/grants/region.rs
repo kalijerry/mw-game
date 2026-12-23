@@ -227,11 +227,6 @@ impl AuthorityGrants {
             .unwrap_or_default()
     }
 
-    /// 是否属于精确授权块（含出生区块），常驻淘汰兜底路径不得移除此类区块。
-    pub(in crate::authority) fn is_exact_grant(&self, pos: ChunkPos) -> bool {
-        self.visible.iter().any(|&(_, p)| p == pos)
-            || self.open.as_ref().is_some_and(|o| o.spawn.contains(&pos))
-    }
     pub(in crate::authority) fn can_edit(
         &self,
         ticket: &TicketDigest,
