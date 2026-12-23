@@ -15,6 +15,7 @@ mod limits;
 pub use limits::WildlifeLimits;
 mod pasture;
 mod physics;
+mod physics_drops;
 mod physics_view;
 pub(super) use physics_view::PhysicsBlocks;
 mod residency;
