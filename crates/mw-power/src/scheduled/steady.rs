@@ -33,6 +33,15 @@ pub struct SteadyFlow {
     /// 上次没分到电的节点。只用来猜从哪一项起要逐项判定，猜错只会慢，不会错。
     lost: Vec<bool>,
     last: Option<Last>,
+    whole: Option<Whole>,
+}
+
+/// 判不了名单的电网（电缆成环、单向阀等）整张求解的上一次结果。
+struct Whole {
+    layout: Weak<()>,
+    supply: Vec<(Power, Power)>,
+    loads: Vec<LoadReq>,
+    flows: Allocation,
 }
 
 struct Last {
@@ -58,8 +67,36 @@ impl SteadyFlow {
             if let Some(out) = self.settle(grid, loads) {
                 return out;
             }
+            if grid.spec().sources.len() >= MIN_SOURCES && self.plan.tree(grid).is_none() {
+                return self.whole(grid, allocator, loads, pool);
+            }
         }
         self.plan.allocate(grid, allocator, loads, pool)
+    }
+
+    /// 求解只看截断后的供给，所以电池存量一直在变、但都还够满功率时，答案逐项不变。
+    /// 整片铺开的电缆算一次很贵，这时直接沿用。
+    fn whole(
+        &mut self,
+        grid: &Grid,
+        allocator: &dyn Allocator,
+        loads: &[LoadReq],
+        pool: &impl PageExecutor,
+    ) -> Allocation {
+        let (layout, supply) = (grid.layout_token(), supply(grid));
+        if let Some(last) = &self.whole {
+            if last.layout.ptr_eq(&layout) && last.supply == supply && last.loads == loads {
+                return last.flows.clone();
+            }
+        }
+        let flows = self.plan.allocate(grid, allocator, loads, pool);
+        self.whole = Some(Whole {
+            layout,
+            supply,
+            loads: loads.to_vec(),
+            flows: flows.clone(),
+        });
+        flows
     }
 
     fn settle(&mut self, grid: &Grid, loads: &[LoadReq]) -> Option<Allocation> {
