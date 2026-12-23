@@ -223,7 +223,7 @@ fn a_killed_process_loses_at_most_one_autosave_interval() {
 
 #[test]
 fn a_pack_the_save_remembers_but_cannot_load_is_reported_as_dormant() {
-    use mw_save::{ChunkStore, StateStore};
+    use mw_save::ChunkStore;
     let tmp = tempfile::tempdir().unwrap();
     let dir = new_world(tmp.path(), "a", 5);
     let key = mw_runtime::SAVED_PACKS_RECORD_KEY;
