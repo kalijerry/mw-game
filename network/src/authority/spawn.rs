@@ -3,6 +3,7 @@
 use super::{state::AuthorityState, TerrainSnapshot, TERRAIN_ID};
 use anyhow::{Context, Result};
 use mw_coord::Coord;
+use mw_session::PlayerId;
 use mw_world::{
     in_horizontal_bounds, in_horizontal_bounds_f64, Aabb, BlockPos, BlockRegistry, ChunkPos,
     Registry, AIR,
@@ -78,6 +79,27 @@ pub(super) fn prepare_landing(st: &mut AuthorityState, ticket: &[u8; 32]) {
             let _ = st.ensure_resident(chunk);
         }
     }
+}
+
+/// 脚下方块正上方的格子中心。
+pub(super) fn standing(at: BlockPos) -> [f64; 3] {
+    [at.x as f64 + 0.5, at.y as f64, at.z as f64 + 0.5]
+}
+
+/// 主维度的世界出生点，在主维度里调用。人还在别处，先把兴趣范围挪过去、载入那几块才查得出来。
+pub(super) fn main_spawn(
+    st: &mut AuthorityState,
+    ticket: &[u8; 32],
+    player: PlayerId,
+) -> Result<[f64; 3]> {
+    if let Some([x, y, z]) = st.spawn_point().filter(|p| usable(*p)) {
+        st.grants.approach(player, [x as f64, y as f64, z as f64]);
+        for dy in [-1, 0, 2] {
+            let cell = BlockPos::new(x as Coord, y as Coord + dy, z as Coord);
+            let _ = st.ensure_resident(cell.chunk());
+        }
+    }
+    Ok(standing(find_spawn(st, ticket)?))
 }
 
 pub(super) fn find_spawn(st: &AuthorityState, ticket: &[u8; 32]) -> Result<BlockPos> {
