@@ -12,14 +12,44 @@
     "bar_bg": {
       "slice": [
         2,
+        3,
         2,
-        2,
-        2
+        3
       ],
       "texture": "bar_bg"
     },
+    "bar_elite_frame": {
+      "slice": [
+        3,
+        4,
+        3,
+        4
+      ],
+      "texture": "bar_elite_frame"
+    },
     "bar_energy": {
       "texture": "bar_energy"
+    },
+    "bar_energy_frame": {
+      "slice": [
+        2,
+        3,
+        2,
+        3
+      ],
+      "texture": "bar_energy_frame"
+    },
+    "bar_fluid_fill": {
+      "texture": "bar_fluid_fill"
+    },
+    "bar_fluid_frame": {
+      "slice": [
+        3,
+        3,
+        3,
+        3
+      ],
+      "texture": "bar_fluid_frame"
     },
     "bar_good": {
       "texture": "bar_good"
@@ -27,102 +57,869 @@
     "bar_progress": {
       "texture": "bar_progress"
     },
+    "bar_shield_frame": {
+      "slice": [
+        2,
+        3,
+        2,
+        3
+      ],
+      "texture": "bar_shield_frame"
+    },
     "bar_warn": {
       "texture": "bar_warn"
     },
+    "bar_xp_bg": {
+      "slice": [
+        2,
+        3,
+        2,
+        3
+      ],
+      "texture": "bar_xp_bg"
+    },
+    "bar_xp_fill": {
+      "texture": "bar_xp_fill"
+    },
     "button": {
       "slice": [
-        4,
-        4,
-        4,
-        4
+        5,
+        5,
+        5,
+        5
       ],
       "texture": "button"
     },
+    "button_danger": {
+      "slice": [
+        5,
+        5,
+        5,
+        5
+      ],
+      "texture": "button_danger"
+    },
+    "button_danger_hover": {
+      "slice": [
+        5,
+        5,
+        5,
+        5
+      ],
+      "texture": "button_danger_hover"
+    },
+    "button_danger_pressed": {
+      "slice": [
+        5,
+        5,
+        5,
+        5
+      ],
+      "texture": "button_danger_pressed"
+    },
     "button_disabled": {
       "slice": [
-        4,
-        4,
-        4,
-        4
+        5,
+        5,
+        5,
+        5
       ],
       "texture": "button_disabled"
     },
     "button_hover": {
       "slice": [
-        4,
-        4,
-        4,
-        4
+        5,
+        5,
+        5,
+        5
       ],
       "texture": "button_hover"
     },
     "button_pressed": {
       "slice": [
-        4,
-        4,
-        4,
-        4
+        5,
+        5,
+        5,
+        5
       ],
       "texture": "button_pressed"
+    },
+    "button_primary": {
+      "slice": [
+        5,
+        5,
+        5,
+        5
+      ],
+      "texture": "button_primary"
+    },
+    "button_primary_hover": {
+      "slice": [
+        5,
+        5,
+        5,
+        5
+      ],
+      "texture": "button_primary_hover"
+    },
+    "button_primary_pressed": {
+      "slice": [
+        5,
+        5,
+        5,
+        5
+      ],
+      "texture": "button_primary_pressed"
     },
     "crosshair": {
       "texture": "crosshair"
     },
+    "hotbar_selected": {
+      "slice": [
+        5,
+        5,
+        5,
+        5
+      ],
+      "texture": "hotbar_selected"
+    },
+    "hotbar_tray": {
+      "slice": [
+        5,
+        8,
+        5,
+        8
+      ],
+      "texture": "hotbar_tray"
+    },
+    "look_card": {
+      "slice": [
+        5,
+        5,
+        5,
+        5
+      ],
+      "texture": "look_card"
+    },
+    "minimap_frame": {
+      "slice": [
+        6,
+        6,
+        6,
+        6
+      ],
+      "texture": "minimap_frame"
+    },
     "panel": {
+      "slice": [
+        6,
+        6,
+        6,
+        6
+      ],
+      "texture": "panel"
+    },
+    "panel_cockpit": {
+      "slice": [
+        6,
+        6,
+        6,
+        6
+      ],
+      "texture": "panel_cockpit"
+    },
+    "panel_console": {
+      "slice": [
+        6,
+        6,
+        6,
+        6
+      ],
+      "texture": "panel_console"
+    },
+    "panel_enchant": {
+      "slice": [
+        6,
+        6,
+        6,
+        6
+      ],
+      "texture": "panel_enchant"
+    },
+    "panel_forge": {
+      "slice": [
+        6,
+        6,
+        6,
+        6
+      ],
+      "texture": "panel_forge"
+    },
+    "panel_hud": {
+      "slice": [
+        5,
+        5,
+        5,
+        5
+      ],
+      "texture": "panel_hud"
+    },
+    "panel_inset": {
       "slice": [
         4,
         4,
         4,
         4
       ],
-      "texture": "panel"
+      "texture": "panel_inset"
     },
-    "panel_inset": {
+    "panel_menu": {
+      "slice": [
+        6,
+        6,
+        6,
+        6
+      ],
+      "texture": "panel_menu"
+    },
+    "panel_modal": {
+      "slice": [
+        6,
+        6,
+        6,
+        6
+      ],
+      "texture": "panel_modal"
+    },
+    "panel_workbench": {
+      "slice": [
+        6,
+        6,
+        6,
+        6
+      ],
+      "texture": "panel_workbench"
+    },
+    "scroll_thumb": {
+      "slice": [
+        3,
+        2,
+        3,
+        2
+      ],
+      "texture": "scroll_thumb"
+    },
+    "scroll_track": {
+      "slice": [
+        3,
+        2,
+        3,
+        2
+      ],
+      "texture": "scroll_track"
+    },
+    "slot": {
       "slice": [
         3,
         3,
         3,
         3
       ],
-      "texture": "panel_inset"
-    },
-    "slot": {
       "texture": "slot"
     },
     "slot_hover": {
+      "slice": [
+        3,
+        3,
+        3,
+        3
+      ],
       "texture": "slot_hover"
     },
     "slot_selected": {
-      "texture": "slot_selected"
-    },
-    "tab": {
       "slice": [
         4,
         4,
         4,
         4
+      ],
+      "texture": "slot_selected"
+    },
+    "tab": {
+      "slice": [
+        5,
+        5,
+        4,
+        5
       ],
       "texture": "tab"
     },
     "tab_active": {
       "slice": [
+        5,
+        5,
         4,
-        4,
-        4,
-        4
+        5
       ],
       "texture": "tab_active"
     },
-    "tooltip": {
+    "title_emblem": {
+      "texture": "title_emblem"
+    },
+    "toast_frame": {
+      "slice": [
+        5,
+        5,
+        5,
+        5
+      ],
+      "texture": "toast_frame"
+    },
+    "toggle_knob": {
+      "texture": "toggle_knob"
+    },
+    "toggle_off": {
       "slice": [
         4,
+        5,
         4,
+        5
+      ],
+      "texture": "toggle_off"
+    },
+    "toggle_on": {
+      "slice": [
         4,
-        4
+        5,
+        4,
+        5
+      ],
+      "texture": "toggle_on"
+    },
+    "tooltip": {
+      "slice": [
+        5,
+        5,
+        5,
+        5
       ],
       "texture": "tooltip"
+    },
+    "vital_air_full": {
+      "texture": "vital_air_full"
+    },
+    "vital_air_pop": {
+      "texture": "vital_air_pop"
+    },
+    "vital_armor_empty": {
+      "texture": "vital_armor_empty"
+    },
+    "vital_armor_full": {
+      "texture": "vital_armor_full"
+    },
+    "vital_armor_half": {
+      "texture": "vital_armor_half"
+    },
+    "vital_food_empty": {
+      "texture": "vital_food_empty"
+    },
+    "vital_food_full": {
+      "texture": "vital_food_full"
+    },
+    "vital_food_half": {
+      "texture": "vital_food_half"
+    },
+    "vital_heart_burn_full": {
+      "texture": "vital_heart_burn_full"
+    },
+    "vital_heart_burn_half": {
+      "texture": "vital_heart_burn_half"
+    },
+    "vital_heart_empty": {
+      "texture": "vital_heart_empty"
+    },
+    "vital_heart_full": {
+      "texture": "vital_heart_full"
+    },
+    "vital_heart_half": {
+      "texture": "vital_heart_half"
     }
   },
-  "scale": 2
+  "icons": {
+    "arrow_down": {
+      "texture": "icon_arrow_down",
+      "tint": false
+    },
+    "arrow_left": {
+      "texture": "icon_arrow_left",
+      "tint": false
+    },
+    "arrow_right": {
+      "texture": "icon_arrow_right",
+      "tint": false
+    },
+    "arrow_up": {
+      "texture": "icon_arrow_up",
+      "tint": false
+    },
+    "check": {
+      "texture": "icon_check",
+      "tint": false
+    },
+    "close": {
+      "texture": "icon_close",
+      "tint": false
+    },
+    "copy": {
+      "texture": "icon_copy",
+      "tint": false
+    },
+    "fluid": {
+      "texture": "icon_fluid",
+      "tint": false
+    },
+    "gear": {
+      "texture": "icon_gear",
+      "tint": false
+    },
+    "info": {
+      "texture": "icon_info",
+      "tint": false
+    },
+    "lock": {
+      "texture": "icon_lock",
+      "tint": false
+    },
+    "logistics": {
+      "texture": "icon_logistics",
+      "tint": false
+    },
+    "menu": {
+      "texture": "icon_menu",
+      "tint": false
+    },
+    "minus": {
+      "texture": "icon_minus",
+      "tint": false
+    },
+    "plus": {
+      "texture": "icon_plus",
+      "tint": false
+    },
+    "power": {
+      "texture": "icon_power",
+      "tint": false
+    },
+    "process": {
+      "texture": "icon_process",
+      "tint": false
+    },
+    "refresh": {
+      "texture": "icon_refresh",
+      "tint": false
+    },
+    "search": {
+      "texture": "icon_search",
+      "tint": false
+    },
+    "star": {
+      "texture": "icon_star",
+      "tint": false
+    },
+    "success": {
+      "texture": "icon_success",
+      "tint": false
+    },
+    "unlock": {
+      "texture": "icon_unlock",
+      "tint": false
+    },
+    "vault": {
+      "texture": "icon_vault",
+      "tint": false
+    },
+    "warn": {
+      "texture": "icon_warn",
+      "tint": false
+    }
+  },
+  "scale": 2,
+  "variants": {
+    "light": {
+      "elements": {
+        "bar_bg": {
+          "slice": [
+            2,
+            3,
+            2,
+            3
+          ],
+          "texture": "bar_bg_light"
+        },
+        "bar_elite_frame": {
+          "slice": [
+            3,
+            4,
+            3,
+            4
+          ],
+          "texture": "bar_elite_frame_light"
+        },
+        "bar_energy_frame": {
+          "slice": [
+            2,
+            3,
+            2,
+            3
+          ],
+          "texture": "bar_energy_frame_light"
+        },
+        "bar_fluid_frame": {
+          "slice": [
+            3,
+            3,
+            3,
+            3
+          ],
+          "texture": "bar_fluid_frame_light"
+        },
+        "bar_shield_frame": {
+          "slice": [
+            2,
+            3,
+            2,
+            3
+          ],
+          "texture": "bar_shield_frame_light"
+        },
+        "bar_xp_bg": {
+          "slice": [
+            2,
+            3,
+            2,
+            3
+          ],
+          "texture": "bar_xp_bg_light"
+        },
+        "button": {
+          "slice": [
+            5,
+            5,
+            5,
+            5
+          ],
+          "texture": "button_light"
+        },
+        "button_danger": {
+          "slice": [
+            5,
+            5,
+            5,
+            5
+          ],
+          "texture": "button_danger_light"
+        },
+        "button_danger_hover": {
+          "slice": [
+            5,
+            5,
+            5,
+            5
+          ],
+          "texture": "button_danger_hover_light"
+        },
+        "button_danger_pressed": {
+          "slice": [
+            5,
+            5,
+            5,
+            5
+          ],
+          "texture": "button_danger_pressed_light"
+        },
+        "button_disabled": {
+          "slice": [
+            5,
+            5,
+            5,
+            5
+          ],
+          "texture": "button_disabled_light"
+        },
+        "button_hover": {
+          "slice": [
+            5,
+            5,
+            5,
+            5
+          ],
+          "texture": "button_hover_light"
+        },
+        "button_pressed": {
+          "slice": [
+            5,
+            5,
+            5,
+            5
+          ],
+          "texture": "button_pressed_light"
+        },
+        "button_primary": {
+          "slice": [
+            5,
+            5,
+            5,
+            5
+          ],
+          "texture": "button_primary_light"
+        },
+        "button_primary_hover": {
+          "slice": [
+            5,
+            5,
+            5,
+            5
+          ],
+          "texture": "button_primary_hover_light"
+        },
+        "button_primary_pressed": {
+          "slice": [
+            5,
+            5,
+            5,
+            5
+          ],
+          "texture": "button_primary_pressed_light"
+        },
+        "hotbar_selected": {
+          "slice": [
+            5,
+            5,
+            5,
+            5
+          ],
+          "texture": "hotbar_selected_light"
+        },
+        "hotbar_tray": {
+          "slice": [
+            5,
+            8,
+            5,
+            8
+          ],
+          "texture": "hotbar_tray_light"
+        },
+        "look_card": {
+          "slice": [
+            5,
+            5,
+            5,
+            5
+          ],
+          "texture": "look_card_light"
+        },
+        "minimap_frame": {
+          "slice": [
+            6,
+            6,
+            6,
+            6
+          ],
+          "texture": "minimap_frame_light"
+        },
+        "panel": {
+          "slice": [
+            6,
+            6,
+            6,
+            6
+          ],
+          "texture": "panel_light"
+        },
+        "panel_cockpit": {
+          "slice": [
+            6,
+            6,
+            6,
+            6
+          ],
+          "texture": "panel_cockpit_light"
+        },
+        "panel_console": {
+          "slice": [
+            6,
+            6,
+            6,
+            6
+          ],
+          "texture": "panel_console_light"
+        },
+        "panel_enchant": {
+          "slice": [
+            6,
+            6,
+            6,
+            6
+          ],
+          "texture": "panel_enchant_light"
+        },
+        "panel_forge": {
+          "slice": [
+            6,
+            6,
+            6,
+            6
+          ],
+          "texture": "panel_forge_light"
+        },
+        "panel_hud": {
+          "slice": [
+            5,
+            5,
+            5,
+            5
+          ],
+          "texture": "panel_hud_light"
+        },
+        "panel_inset": {
+          "slice": [
+            4,
+            4,
+            4,
+            4
+          ],
+          "texture": "panel_inset_light"
+        },
+        "panel_menu": {
+          "slice": [
+            6,
+            6,
+            6,
+            6
+          ],
+          "texture": "panel_menu_light"
+        },
+        "panel_modal": {
+          "slice": [
+            6,
+            6,
+            6,
+            6
+          ],
+          "texture": "panel_modal_light"
+        },
+        "panel_workbench": {
+          "slice": [
+            6,
+            6,
+            6,
+            6
+          ],
+          "texture": "panel_workbench_light"
+        },
+        "scroll_thumb": {
+          "slice": [
+            3,
+            2,
+            3,
+            2
+          ],
+          "texture": "scroll_thumb_light"
+        },
+        "scroll_track": {
+          "slice": [
+            3,
+            2,
+            3,
+            2
+          ],
+          "texture": "scroll_track_light"
+        },
+        "slot": {
+          "slice": [
+            3,
+            3,
+            3,
+            3
+          ],
+          "texture": "slot_light"
+        },
+        "slot_hover": {
+          "slice": [
+            3,
+            3,
+            3,
+            3
+          ],
+          "texture": "slot_hover_light"
+        },
+        "slot_selected": {
+          "slice": [
+            4,
+            4,
+            4,
+            4
+          ],
+          "texture": "slot_selected_light"
+        },
+        "tab": {
+          "slice": [
+            5,
+            5,
+            4,
+            5
+          ],
+          "texture": "tab_light"
+        },
+        "tab_active": {
+          "slice": [
+            5,
+            5,
+            4,
+            5
+          ],
+          "texture": "tab_active_light"
+        },
+        "toast_frame": {
+          "slice": [
+            5,
+            5,
+            5,
+            5
+          ],
+          "texture": "toast_frame_light"
+        },
+        "toggle_knob": {
+          "texture": "toggle_knob_light"
+        },
+        "toggle_off": {
+          "slice": [
+            4,
+            5,
+            4,
+            5
+          ],
+          "texture": "toggle_off_light"
+        },
+        "toggle_on": {
+          "slice": [
+            4,
+            5,
+            4,
+            5
+          ],
+          "texture": "toggle_on_light"
+        },
+        "tooltip": {
+          "slice": [
+            5,
+            5,
+            5,
+            5
+          ],
+          "texture": "tooltip_light"
+        }
+      }
+    }
+  }
 }
