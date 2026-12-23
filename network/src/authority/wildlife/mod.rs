@@ -168,6 +168,7 @@ impl Wildlife {
             sync: EnvironmentSync {
                 revision: env.rev() + 1,
                 env: env.env().clone(),
+                frozen: false,
             },
             env,
             streams,
@@ -222,6 +223,7 @@ impl Wildlife {
         self.sync = EnvironmentSync {
             revision: self.env.rev() + 1,
             env: self.env.env().clone(),
+            frozen: self.env.frozen(),
         };
     }
 
