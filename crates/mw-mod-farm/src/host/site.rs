@@ -28,11 +28,20 @@ pub struct Readings {
     beds: BTreeMap<Pos, Reading>,
     lit: BTreeMap<Pos, bool>,
     fixed_climate: Option<Climate>,
+    /// 宿主划定的保湿区域：（中心，水平半径）。
+    wet: Vec<([i32; 3], u32)>,
 }
 
 /// 与模块共享的读数。模块只读，宿主在每步开头更新。
 #[derive(Clone)]
 pub struct SharedSite(Arc<Mutex<Readings>>);
+
+/// 保湿区域是否盖住这块地：水平距离和高差都不超过半径（按格取方形）。
+fn wet_covers(zones: &[([i32; 3], u32)], at: [i32; 3]) -> bool {
+    zones
+        .iter()
+        .any(|(c, r)| (0..3).all(|i| c[i].abs_diff(at[i]) <= *r))
+}
 
 /// 方块坐标换成模块坐标。
 pub fn pos_of(pos: BlockPos) -> Pos {
@@ -60,6 +69,7 @@ impl SharedSite {
             beds: BTreeMap::new(),
             lit: BTreeMap::new(),
             fixed_climate: None,
+            wet: Vec::new(),
         })))
     }
     fn lock(&self) -> std::sync::MutexGuard<'_, Readings> {
@@ -71,6 +81,10 @@ impl SharedSite {
         r.seed = seed;
         r.weather = weather.clone();
         r.view = Some(view.clone());
+    }
+    /// 换掉保湿区域。区域里的耕地不靠水源也算灌溉到。
+    pub fn set_wet_zones(&self, zones: Vec<([i32; 3], u32)>) {
+        self.lock().wet = zones;
     }
     /// 记录一块地本步的灌溉读数，从 `from` 起换用 `cur`。
     pub fn set(&self, pos: BlockPos, old: bool, cur: bool, from: u64) {
@@ -118,6 +132,10 @@ impl FarmSite for SharedSite {
         climate_at(self.lock().seed, block_of(pos))
     }
     fn irrigated(&self, pos: Pos, at: u64) -> (bool, u64) {
+        let block = block_of(pos);
+        if wet_covers(&self.lock().wet, [block.x, block.y, block.z]) {
+            return (true, u64::MAX);
+        }
         let Some(r) = self.lock().beds.get(&pos).copied() else {
             return (false, u64::MAX);
         };

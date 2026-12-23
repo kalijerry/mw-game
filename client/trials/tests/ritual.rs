@@ -39,5 +39,9 @@ fn the_altar_sees_its_circle_and_charges() {
         "{}",
         row("altar_charge")
     );
+    assert!(
+        page.actions.iter().any(|a| a.key == "rite_irrigate"),
+        "润泽仪式按钮"
+    );
     std::fs::remove_dir_all(&dir).unwrap();
 }

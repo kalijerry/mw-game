@@ -134,6 +134,11 @@ impl FarmHost {
         self.farm.cells().is_empty() && self.saplings.0.is_empty() && self.wild_plants.0.is_empty()
     }
 
+    /// 换掉仪式等划出的保湿区域，下一步推进生效。
+    pub fn set_wet_zones(&mut self, zones: Vec<([i32; 3], u32)>) {
+        self.site.set_wet_zones(zones);
+    }
+
     /// 标记区块的灌溉范围可能变了（区块载入、水的增减）。
     pub fn mark_dirty(&mut self, chunk: ChunkPos) {
         self.book.dirty.insert(chunk);
