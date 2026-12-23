@@ -58,6 +58,7 @@ pub fn slider(out: &mut DrawList, track: Rect, fraction: f32, hover: bool, enabl
         out.fill(thumb, if enabled { TEXT } else { TEXT_DIM });
         out.frame(thumb, edge, 1.0);
     }
+    crate::draw::hint_slider(out, track, f, "", enabled, hover, false);
 }
 
 /// 标准带刻度滑块：刻度刻痕、悬停放大把手、右侧等宽数字读数与焦点环（零发声）。
@@ -188,4 +189,5 @@ pub fn slider_with_ticks(
     if focused && enabled {
         draw_double_focus_ring(out, rect, Radius::R2.corners(), tokens);
     }
+    crate::draw::hint_slider(out, rect, f, value_text, enabled, hover, focused);
 }

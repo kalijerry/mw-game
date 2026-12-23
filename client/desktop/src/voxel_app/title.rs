@@ -271,6 +271,7 @@ impl TitleScene {
                 self.static_bg.paint(c, seconds, reduced);
             }
             self.title.draw(&mut list);
+            crate::agent::ui_tree::record_draw_list(&list, scale);
             self.paint_list(c, &list, scale);
         });
         if launch.is_some() {
