@@ -99,11 +99,10 @@ fn region_files(dir: &std::path::Path) -> Vec<[Coord; 3]> {
 impl FactoryHost {
     /// 把快照里的新区块与已变区块同步进镜像，再处理产生的方块事件。
     pub(super) fn sync(&mut self, snap: &TerrainSnapshot, revs: &BTreeMap<[Coord; 3], u64>) {
-        for (&pos, chunk) in &snap.chunks {
-            let rev = revs.get(&[pos.x, pos.y, pos.z]).copied().unwrap_or(0);
+        for (pos, chunk, rev) in snap.stale_chunks(&mut self.terrain_cursor, &self.seen, revs) {
             if self.mirror.chunk(pos).is_none() {
                 self.mirror.insert_chunk(pos, chunk.clone());
-            } else if self.seen.get(&pos) != Some(&rev) {
+            } else {
                 self.adopt_edits(pos, chunk);
             }
             self.seen.insert(pos, rev);

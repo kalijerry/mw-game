@@ -85,6 +85,8 @@ pub(super) struct Wet {
     /// 视野里有水时才建，换着色器包时放掉。
     pub live: Option<Water>,
     pub failed: bool,
+    /// 贴图换尺寸时留下的波形，和尺寸无关，重建水面时接着用。
+    waves: Option<Waves>,
     pub liquids: Liquids,
     cells: cells::Cells,
     pub levels: levels::Levels,
@@ -96,6 +98,12 @@ pub(super) struct Wet {
     pub sunk: Option<[f32; 4]>,
     /// 镜头浸在熔岩里，触发橙红短距雾。
     pub in_lava: bool,
+}
+
+impl Wet {
+    pub fn drop_waves(&mut self) {
+        self.waves = None;
+    }
 }
 
 /// 水面通道的长期资源。
@@ -115,6 +123,14 @@ pub(super) struct Water {
 }
 
 impl VoxelRenderer {
+    /// 放掉水面按绘制尺寸建的贴图，波形留着。
+    pub(super) fn release_water(&mut self) {
+        if let Some(water) = self.water.live.take() {
+            self.water.waves = Some(water.waves);
+        }
+        self.spaces.all.values_mut().for_each(|s| s.water = None);
+    }
+
     /// 备好贴图并合成这一帧的波形。`color`、`depth` 是场景的颜色和深度。
     pub(crate) fn prepare_water(
         &mut self,
@@ -199,6 +215,7 @@ impl VoxelRenderer {
             t.mark_pass(pass, "sky");
         }
         self.draw_crack(pass);
+        self.draw_breach(pass);
     }
 
     /// 水面和它前后的冰与玻璃、能量光束和雨。`color`、`depth` 是场景的颜色和深度。

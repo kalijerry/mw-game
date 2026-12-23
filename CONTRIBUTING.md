@@ -82,6 +82,7 @@ python3 -B -m unittest discover -s tools
 | `mw-ring` | 无 |
 | `mw-motion` | 无 |
 | `mw-physics` | `mw-motion`、`mw-ring`、`mw-space` |
+| `mw-armor` | `mw-physics` |
 | `mw-space` | `mw-motion`、`mw-ring` |
 | `mw-space-fall` | `mw-coord`、`mw-motion`、`mw-physics`、`mw-ring`、`mw-space`、`mw-space-store`、`mw-world` |
 | `mw-space-store` | `mw-save`、`mw-world` |
@@ -280,7 +281,7 @@ python3 -B tools/ci/local.py          # 加 --list 只看会跑哪些
 
 实现方在原分支追加修复，评审方复核最新提交。维护者确认验收和阻塞项后决定是否合并，默认压缩为一次提交。未获明确授权时，自动化工具不合并、不清理远程分支。合入后核对关联 Issue，未完成的工作继续跟踪。
 
-暂时（单机联机统一 #2823 做完前）：检查全绿、PR 页面没有冲突的直接合，不在本机预检；做完后把 `tools/premerge.py` 的 `FULL_BY_DEFAULT` 改回 `True` 恢复默认预检。已获授权合并的运行 `python3 -B tools/premerge.py PR号 --merge`：它只核对检查结果和冲突状态，几秒完成，合的就是查过的那个提交。落后主干不用同步，有冲突才同步。两个各自通过的 PR 合起来编不过的情况，由定时的“主干编译”发现（每十分钟把主干最新提交整体编一遍，含 64 位）：它指出从哪个提交起不过，在那个 PR 上留言并开 Issue，发现后马上修或回退。
+暂时（单机联机统一 #2823 做完前）：检查全绿、PR 页面没有冲突的直接合，不在本机预检；做完后把 `tools/premerge.py` 的 `FULL_BY_DEFAULT` 改回 `True` 恢复默认预检。已获授权合并的运行 `python3 -B tools/premerge.py PR号 --merge`：它只核对检查结果和冲突状态，几秒完成，合的就是查过的那个提交。落后主干不用同步，有冲突才同步。两个各自通过的 PR 合起来编不过的情况，由合入后的“主干编译”发现（每次合入把主干整体编一遍，含 64 位）：它指出从哪个提交起不过，在那个 PR 上留言并开 Issue，发现后马上修或回退。
 
 想在合之前确认合起来能编过（例如改了被很多包用到的公开接口），加 `--full`：它把 PR 合到此刻的主干上，跑结构检查和受影响工作区的编译检查，不占 CI。首次要编译依赖。报 ``expected `i64`, found `i32` `` 的，照[世界坐标写法](docs/guides/world-coords.md)改。
 

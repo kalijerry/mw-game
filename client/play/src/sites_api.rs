@@ -1,6 +1,4 @@
 //! 站点宿主的客户端入口：按位置给站点发命令、读视图。窗口与样板场景都经这里，不直接碰工厂状态。
-#[cfg(feature = "husbandry")]
-mod bees;
 use crate::game::VoxelGame;
 use mw_world::BlockPos;
 

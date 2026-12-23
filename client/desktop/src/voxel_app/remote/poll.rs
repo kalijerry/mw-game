@@ -1,14 +1,18 @@
 //! 逐帧收取联机事件，分派给场景、背包、窗口和提示。
 
 use super::{Play, LOADED_SYNC_INTERVAL};
-use mw_net::{CommandFailure, SessionEvent, SessionState};
+use crate::voxel_app::wire::Handled;
+use mw_net::{SessionEvent, SessionState};
 use mw_net_glue::{apply_world, Applied};
-use mw_play::Tell;
-use mw_ui::i18n::{tr, tr_args};
+use mw_ui::i18n::tr_args;
 use std::time::Instant;
 
 impl Play {
     pub(in crate::voxel_app) fn poll_remote(&mut self) {
+        crate::probe::timed("net.events", || self.drain_remote());
+    }
+
+    fn drain_remote(&mut self) {
         self.tend_host();
         let Some(session) = self.net.as_ref() else {
             return;
@@ -40,6 +44,16 @@ impl Play {
                 }
                 Applied::Left(ev) => ev,
             };
+            let ev = match self.wire(|w| w.handle(ev)) {
+                Some(Handled::Left(ev)) => ev,
+                // 服务端已让玩家复活：收起死亡画面，随后的入场事件带来落点。
+                Some(Handled::Respawned) => {
+                    self.overlay.on_respawn();
+                    self.sync_cursor();
+                    continue;
+                }
+                _ => continue,
+            };
             match ev {
                 SessionEvent::HandshakeAccepted { .. } => {}
                 SessionEvent::HandshakeRejected { mismatch, .. } => {
@@ -61,94 +75,6 @@ impl Play {
                         .remote_vacuum_publication(revision, self.vui.open_box_pos());
                     let ids = players.into_iter().map(|p| p.id.0).collect();
                     self.overlay.set_net_roster(revision, ids);
-                }
-                SessionEvent::Inventory { creative, data, .. } => {
-                    self.remote_inv.offer(creative, data)
-                }
-                SessionEvent::ChestContents { pos, data, .. } => {
-                    let pos = mw_world::BlockPos::new(pos[0], pos[1], pos[2]);
-                    let shown = self.vui.open_box_pos();
-                    let inv = &mut self.remote_inv;
-                    if inv.looked_arrived(&mut self.game, pos, shown, data.as_deref()) {
-                        continue;
-                    }
-                    let Some(open) = self.remote_inv.chest_arrived(pos, self.vui.open_box_pos())
-                    else {
-                        continue;
-                    };
-                    let Some(data) = data.or_else(|| self.game.is_disposal(pos).then(Vec::new))
-                    else {
-                        self.vui.close_lock_target([pos.x, pos.y, pos.z]);
-                        self.push_notice(tr("desk.net.chest_gone"));
-                        continue;
-                    };
-                    if let Err(e) = self
-                        .vui
-                        .adopt_remote_chest(&mut self.game, pos, &data, open)
-                    {
-                        self.push_notice(tr_args("desk.net.chest_failed", &[("error", &e)]));
-                    }
-                }
-                #[cfg(feature = "factory")]
-                SessionEvent::MachineContents { pos, data, .. } => {
-                    let inv = &self.remote_inv;
-                    inv.note_looked_machine(&mut self.game, pos, data.as_deref());
-                    let bytes = data.as_deref().unwrap_or_default();
-                    if !self.game.apply_remote_casting(pos, bytes) {
-                        self.on_machine_contents(pos, data)
-                    }
-                }
-                #[cfg(feature = "factory")]
-                SessionEvent::MachineQueryFailed { pos, error } => {
-                    let open = self.vui.open_machine_pos();
-                    if !self.remote_inv.only_looked(pos, open) {
-                        self.on_machine_failed(pos, &error)
-                    }
-                }
-                #[cfg(feature = "vault")]
-                ev @ (SessionEvent::VaultContents { .. }
-                | SessionEvent::VaultQueryFailed { .. }) => self.on_vault_event(ev),
-                SessionEvent::ChestQueryFailed { pos, error } => {
-                    let at = mw_world::BlockPos::new(pos[0], pos[1], pos[2]);
-                    let shown = self.vui.open_box_pos();
-                    let inv = &mut self.remote_inv;
-                    if inv.looked_arrived(&mut self.game, at, shown, None) {
-                        continue;
-                    }
-                    self.vui.close_lock_target(pos);
-                    self.remote_inv
-                        .chest_failed(mw_world::BlockPos::new(pos[0], pos[1], pos[2]));
-                    self.push_notice(tr_args("desk.net.chest_failed", &[("error", &error)]));
-                }
-                SessionEvent::CommandAck {
-                    prediction,
-                    receipt,
-                    ..
-                } => self.on_command_ack(prediction, receipt.placements),
-                SessionEvent::CommandErr {
-                    prediction,
-                    failure,
-                    error,
-                    ..
-                } => {
-                    // 背包与拾取没有画面预测；抢拾失败很常见，不打扰玩家。
-                    // 进食、开门、睡觉被拒时说明原因。
-                    let tell = self.remote_inv.take_tell(prediction);
-                    self.game.remote_refused(tell);
-                    if self.remote_inv.settle(prediction) {
-                        // 右键没有处理者的方块也会发使用命令，被拒是常事，不提示。
-                        if !matches!(tell, Tell::Quiet | Tell::Use) {
-                            self.push_notice(tr_args("desk.net.cmd_err", &[("error", &error)]));
-                        }
-                        continue;
-                    }
-                    match failure {
-                        CommandFailure::NotSent | CommandFailure::NotExecuted => {
-                            self.game.reject_remote_edit(prediction.0)
-                        }
-                        CommandFailure::Unknown => self.game.await_remote_snapshot(prediction.0),
-                    }
-                    self.push_notice(tr_args("desk.net.cmd_err", &[("error", &error)]));
                 }
                 SessionEvent::Died { relic, cause, .. } => self.on_remote_death(relic, cause),
                 other => self.handle_remote_chat_event(other),

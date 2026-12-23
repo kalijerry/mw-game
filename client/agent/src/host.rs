@@ -196,7 +196,7 @@ impl Session {
 
     /// 窗口动作：发命令、等回执和新背包。
     pub(crate) fn server_action(&mut self, action: Action) -> Result<(), String> {
-        let cmd = window_cmd(action, self.game.throw_aim())
+        let cmd = window_cmd(action.clone(), self.game.throw_aim())
             .ok_or_else(|| format!("本地宿主里发不出这个操作：{action:?}"))?;
         self.sync();
         let host = self.host.as_mut().ok_or("没有接着服务")?;

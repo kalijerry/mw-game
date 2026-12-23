@@ -59,6 +59,7 @@ static DRAWINGS: &[&Drawing] = &[
     drawing!("pack_bond_hall"),
     drawing!("pack_mold_hall"),
     drawing!("pack_stack_hall"),
+    drawing!("chip_fab"),
 ];
 
 /// 数据文件画的一张图纸。
@@ -153,6 +154,14 @@ pub(super) const PACK_BOND: HallPrint = drawn("pack_bond_hall", PACKAGE, [26, 1,
 pub(super) const PACK_MOLD: HallPrint = drawn("pack_mold_hall", PACKAGE, [18, 1, 64], [66, 15, 66]);
 pub(super) const PACK_STACK: HallPrint =
     drawn("pack_stack_hall", PACKAGE, [48, 1, 42], [70, 13, 44]);
+
+/// 大晶圆厂房：拉晶、切片、清洗、注入、镀膜、刻蚀，正中是黄光光刻间，三代光刻机都有。
+pub(super) const CHIP_FAB: HallPrint = drawn(
+    "chip_fab",
+    "plant_terminal_wafer",
+    [23, 1, 47],
+    [122, 13, 49],
+);
 
 /// 某张图纸的数据；不是画出来的返回 `None`。
 pub(super) fn layout_of(id: &str) -> Option<&'static Layout> {

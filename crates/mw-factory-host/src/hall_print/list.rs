@@ -52,4 +52,5 @@ pub const HALL_PRINTS: &[&HallPrint] = &[
     &drawing::PACK_BOND,
     &drawing::PACK_MOLD,
     &drawing::PACK_STACK,
+    &drawing::CHIP_FAB,
 ];

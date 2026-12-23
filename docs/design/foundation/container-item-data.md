@@ -50,7 +50,7 @@
 
 [保存](../../../client/play/src/session_save.rs)先编码两个域，失败会阻止单独刷出驱逐区块，等下一次完整快照。桌面收到世界提交错误时跳过背包写入和退出备份。玩家文件与世界断电同时提交仍由 #1075 跟进。
 
-独立服务端读 `chests` 时同样先迁移：v1、v2 按第 2、3 节转成 v3 并在内存中使用，内容不变也随下次存档写回；无法还原或解码一律拒绝开服，不当作空域。迁移规则见 [`network/src/authority/chests_migrate.rs`](../../../network/src/authority/chests_migrate.rs)，冻结表是单机侧同名表的副本。服务端物品表缺少原组合的物品（如只有底座却记录了工厂包）时按“当前表缺项”拒开，不降级成别的物品。
+服务端只读当前版本的 `chests`。旧版编码不升级，无法解码一律拒绝开服，不当作空域。
 
 | 回归用例 | 独立判据 |
 | --- | --- |
@@ -64,7 +64,7 @@
 
 | 单机 | 独立服务端 + 真实客户端 | 纯底座构建（`--no-default-features`） |
 | --- | --- | --- |
-| [箱、炉和遗物取回](../../../client/play/tests/container_data.rs)、[多箱](../../../client/play/tests/life.rs)、[两种布局升级](../../../client/play/tests/container_upgrade.rs)及[拆除保护](../../../client/play/src/container_edits.rs)通过本地自动化。未做图形窗口人工操作。 | 未验收。需要 #1143、#1140 接线后验证两端争抢、重连重发和服务端重启。 | 无默认特性复跑箱、炉、遗物和旧档用例。[故障注入](../../../client/container-migration/src/migration/recovery.rs)在旧布局每次写入和代文件每个提交操作中断，重开核对两个域同时为旧版或新版。该构建不安装管网。 |
+| [箱、炉和遗物取回](../../../client/play/tests/container_data.rs)、[多箱](../../../client/play/tests/life.rs)及[拆除保护](../../../client/play/src/container_edits.rs)通过本地自动化。未做图形窗口人工操作。 | 未验收。需要 #1143、#1140 接线后验证两端争抢、重连重发和服务端重启。 | 无默认特性复跑箱、炉、遗物和旧档用例。[故障注入](../../../client/container-migration/src/migration/recovery.rs)在旧布局每次写入和代文件每个提交操作中断，重开核对两个域同时为旧版或新版。该构建不安装管网。 |
 
 ## 修订记录
 

@@ -7,7 +7,7 @@ use mw_items::{BookmarkEntry, BookmarkStore, GroupMode};
 use crate::draw::{Align, DrawList, IconKind, Rect};
 use crate::inventory_screen::fill::FillState;
 use crate::pixel::ART;
-use crate::theme::{ACCENT, CYAN, GOOD, TEXT, TEXT_DIM, TEXT_SIZE};
+use crate::theme::{ACCENT, CYAN, GOOD, TEXT, TEXT_DIM, TEXT_SIZE, WARN};
 use crate::widgets::{button_state, ButtonState};
 
 const BTN: f32 = 18.0;
@@ -108,14 +108,20 @@ pub(crate) fn tip_text(action: CardAction) -> String {
 
 /// 绘制卡片右下角的“摆进合成格”加号按钮。
 pub(crate) fn draw_plus(out: &mut DrawList, r: Rect, state: FillState, pointer: (f32, f32)) {
-    let ready = state == FillState::Ready;
+    let clickable = !matches!(state, FillState::NeedsBench | FillState::InventoryFull);
     let st = ButtonState {
         hover: r.contains(pointer.0, pointer.1),
-        enabled: ready,
+        enabled: clickable,
         ..ButtonState::default()
     };
     button_state(out, r, "", st);
-    let color = out.look.text(if ready { GOOD } else { TEXT_DIM });
+    let tint = match state {
+        FillState::Ready => GOOD,
+        FillState::Partial => ACCENT,
+        FillState::Blocked => WARN,
+        _ => TEXT_DIM,
+    };
+    let color = out.look.text(tint);
     let c = r.inset(2.0 * ART + 1.0);
     out.fill(Rect::new(c.x, c.y + c.h / 2.0 - ART / 2.0, c.w, ART), color);
     out.fill(Rect::new(c.x + c.w / 2.0 - ART / 2.0, c.y, ART, c.h), color);

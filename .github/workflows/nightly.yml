@@ -64,6 +64,7 @@ jobs:
         if: steps.check.outputs.build == 'true' && steps.check.outputs.publish == 'true'
         run: |
           {
+            printf '**3afa7138 及更早版本建的世界在这一版打不开**（存档文件不会改动，要玩旧世界请保留旧版）。开服机和客户端要一起换。\n\n'
             printf '滚动测试版，每日自动更新，**不稳定**。\n\n'
             echo "- 提交：${{ github.sha }}"
             echo "- 构建时间：$(date -u '+%Y-%m-%d %H:%M') UTC"

@@ -292,9 +292,8 @@ pub(crate) fn run_op(
                 return Err(Reject::Invalid("历练点数不足"));
             }
         }
-        Op::BumpEnchNonce => {
-            core.progress.bump_ench_nonce();
-        }
+        Op::BumpEnchNonce => core.progress.bump_ench_nonce(),
+        Op::FillGrid { .. } => unreachable!("routed in domain"),
     }
     Ok(l)
 }

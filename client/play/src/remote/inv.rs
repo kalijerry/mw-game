@@ -45,11 +45,13 @@ pub enum RemoteCmd {
         button: u8,
     },
     /// 取合成格成品。
-    Craft {
-        /// 合成格边长，2 或 3。
+    Craft { dim: u8, mode: u8 },
+    /// 原子配方填料：服务端按权威库存与可达容器重算并原子提交。
+    FillGrid {
+        recipe_id: String,
         dim: u8,
-        /// 0 做一份放到光标，1 反复做直到背包放不下。
         mode: u8,
+        containers: Vec<[Coord; 3]>,
     },
     /// 丢出手持格（0）或光标（1）上的若干件。
     Throw {

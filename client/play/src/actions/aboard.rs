@@ -19,13 +19,13 @@ pub(super) fn exec(
     f: &mut Frame<'_>,
     players: &mut PlayersState,
     specs: &Arc<SpecTable>,
-    action: Action,
+    action: &Action,
     (seq, now_ms): (u64, u64),
 ) -> Option<Result<Done, Reject>> {
-    if let Action::Pickup { drop_id } = action {
+    if let Action::Pickup { drop_id } = *action {
         return pickup(p, f, players, specs, drop_id, (seq, now_ms));
     }
-    let Action::Container { pos, op } = action else {
+    let Action::Container { pos, op } = *action else {
         return None;
     };
     let at = BlockPos::new(pos[0], pos[1], pos[2]);
@@ -98,7 +98,7 @@ fn pickup(
             containers: &mut boxes,
             drops: p.base.loose.drops_mut(),
         };
-        commit(done.stages, action.kind(), &mut hosts, now_ms);
+        commit(done.stages, request.action.kind(), &mut hosts, now_ms);
         (done.output, done.handoff)
     });
     if let Some(real) = real {

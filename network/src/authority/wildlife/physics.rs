@@ -31,6 +31,7 @@ pub(super) struct PhysicsHost {
     /// 没有物理存档：新装载的区块按坐标并入全部待查项。
     legacy: bool,
     blocks: Option<Arc<PhysicsBlocks>>,
+    terrain_cursor: Option<u64>,
     /// 上次见到的区块内容。
     seen: BTreeMap<ChunkPos, Chunk>,
     revs: BTreeMap<[Coord; 3], u64>,
@@ -46,6 +47,7 @@ impl PhysicsHost {
             state: PhysicsState::at(now_ms),
             legacy: true,
             blocks: None,
+            terrain_cursor: None,
             seen: BTreeMap::new(),
             revs: BTreeMap::new(),
         };
@@ -70,9 +72,7 @@ impl PhysicsHost {
     /// 吸收自上次以来的区块装卸与外部改动。
     fn observe(&mut self, view: &Cells, revs: &BTreeMap<[Coord; 3], u64>) {
         let now = &view.terrain.chunks;
-        if !self.seen.keys().eq(now.keys()) {
-            self.observe_residency(view, revs);
-        }
+        self.observe_residency(view, revs);
         let mut changed = Vec::new();
         for (&key, &rev) in revs {
             if self.revs.get(&key) == Some(&rev) {
@@ -101,27 +101,27 @@ impl PhysicsHost {
 
     /// 区块装卸：卸载的丢弃待查项，新装载的按单机规则排队。
     fn observe_residency(&mut self, view: &Cells, revs: &BTreeMap<[Coord; 3], u64>) {
-        let now = &view.terrain.chunks;
-        let gone: Vec<ChunkPos> = self
-            .seen
-            .keys()
-            .filter(|c| !now.contains_key(c))
-            .copied()
-            .collect();
-        let chunks: Vec<Pos> = gone.iter().map(|&c| at(c)).collect();
-        self.state.forget_chunks(&chunks);
-        for c in gone {
-            self.seen.remove(&c);
-        }
-        for (&c, chunk) in now {
-            if self.seen.contains_key(&c) {
-                continue;
+        let (gone, fresh) = view.terrain.residency_changes(
+            &mut self.terrain_cursor,
+            self.seen.keys().copied(),
+            |c| self.seen.contains_key(&c),
+        );
+        if !gone.is_empty() {
+            let chunks: Vec<Pos> = gone.iter().copied().map(at).collect();
+            self.state.forget_chunks(&chunks);
+            for c in gone {
+                self.seen.remove(&c);
             }
-            if self.legacy {
-                self.state.adopt_chunks(view, &[at(c)]);
-            } else {
+        }
+        if self.legacy && !fresh.is_empty() {
+            let chunks: Vec<Pos> = fresh.iter().copied().map(at).collect();
+            self.state.adopt_chunks(view, &chunks);
+        }
+        for c in fresh {
+            if !self.legacy {
                 self.state.notify_chunk(view, at(c));
             }
+            let chunk = &view.terrain.chunks[&c];
             // 刚装载的内容就是比对的起点；多数区块不会再改，收拢着放。
             let mut chunk = chunk.clone();
             chunk.condense();
