@@ -170,6 +170,18 @@ impl DropsSystem {
     ) {
         self.drops.attract_in(loc, body, dt, can_accept);
     }
+    /// 同 [`Self::attract_in`]，允许按 `magnet_pull` 等效果传入更大的吸附半径。
+    pub fn attract_in_radius(
+        &mut self,
+        loc: &DropLocation,
+        body: [f32; 3],
+        dt: f32,
+        radius: f32,
+        can_accept: &dyn Fn(u32, u32, u32) -> bool,
+    ) {
+        self.drops
+            .attract_in_radius(loc, body, dt, radius, can_accept);
+    }
     /// 原有单机存档的物品表顺序由宿主固定。旧档另由宿主提供同一编号映射。
     pub fn legacy_bytes(&self) -> Vec<u8> {
         self.drops.to_bytes()

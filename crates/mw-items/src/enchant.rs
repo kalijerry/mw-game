@@ -5,8 +5,15 @@ use crate::item::{ItemId, ItemRegistry, ItemStack};
 use serde::{Deserialize, Serialize};
 
 pub use mw_enchant::{
-    decode_ench, encode_ench, EnchantData, EnchantEntry, EnchantError, TargetKind, ENCH_DATA_KEY,
-    ENCH_VERSION,
+    apply_feather_drop_damage, apply_magma_damage, area_work_offsets, decode_ench,
+    effective_mine_speed_permille, encode_ench, fortune_bonus_count, has_synergy,
+    is_enchant_active, stride_offsets, summarize_armor, summarize_tool, thorn_shock_pulse_damage,
+    unbreaking_skips_wear, vein_chain_bfs, ArmorEnchantMod, ArmorRuntimeState, EnchantData,
+    EnchantEntry, EnchantError, SynergyId, TargetKind, TempBlockEntry, TempBlockTracker,
+    ToolEnchantMod, ToolRuntimeState, ENCH_DATA_KEY, ENCH_VERSION, GREED_EXHAUST_COST,
+    MOLTEN_FREE_WEAR_INTERVAL, OVERHEAT_DURATION_MS, OVERHEAT_GAP_MS, OVERHEAT_SPEED_PERMILLE,
+    OVERHEAT_STREAK_LIMIT, TEMP_BLOCK_TTL_MS, THORN_COOLDOWN_MS, THORN_SHOCK_DAMAGE_PERMILLE,
+    THORN_SHOCK_RADIUS, WIND_GLIDE_FALL_CAP_MM_S, WIND_GLIDE_SAFE_FALL_BONUS,
 };
 
 /// 玩家历练与铭刻种子状态（单机与服务端共用，纯整数）。

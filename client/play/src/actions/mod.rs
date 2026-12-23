@@ -16,6 +16,8 @@
 mod aboard;
 mod bridge;
 pub(crate) mod enchant;
+pub(crate) mod enchant_break;
+pub(crate) mod enchant_runtime;
 pub(crate) mod enchant_xp;
 #[cfg(feature = "factory")]
 mod held;
@@ -105,8 +107,11 @@ pub(crate) struct ActionHost {
     pub specs: Option<Arc<SpecTable>>,
     pub progress: mw_items::PlayerProgress,
     pub xp: mw_actions::enchant::XpTracker,
+    pub ench: enchant_runtime::EnchantRuntime,
 }
 
+#[cfg(test)]
+mod enchant_stage3_tests;
 #[cfg(test)]
 mod enchant_tests;
 #[cfg(test)]

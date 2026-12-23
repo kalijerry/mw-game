@@ -70,8 +70,8 @@ impl VoxelGame {
             block.is_some_and(|b| mw_world::can_harvest(self.registry.harvest(b), input.held_tool));
         // 有玩家与方块：玩法包先认领自己的方块（作物、食槽），认领了就只拆除不产出；
         // 未认领的统一按正常挖掘请求交由 `mw-actions` 按真实主手判定完整采集或普通清理掉落。
-        if let (Some(_), Some(b)) = (survival.as_deref(), block) {
-            let mut io = fx.io(survival.as_deref_mut());
+        if let (Some(s), Some(b)) = (survival.as_deref_mut(), block) {
+            let mut io = fx.io(Some(s));
             let claimed = self.dispatch_break_block(at, b, &mut io);
             let face = if claimed { BREAK_NO_DROP } else { 0 };
             requests.push(Req {
@@ -86,6 +86,33 @@ impl VoxelGame {
                     face,
                 },
             });
+            if !claimed && !input.creative_break {
+                let extra = if let Some(sv) = io.survival.as_deref() {
+                    self.enchant_extra_targets(at, b, face, input.movement.sneak, tool, sv.items)
+                } else {
+                    Vec::new()
+                };
+                if let Some(st) = self.dim.simulation.edit(ACTIONS_ID) {
+                    st.actions.ench.last_extra_count = extra.len();
+                    st.actions.ench.extra_targets.extend(extra.iter().copied());
+                }
+                for ep in extra {
+                    if let Some(eb) = self.dim.streamer.world().block(ep) {
+                        requests.push(Req {
+                            action: Action::Break {
+                                pos: [ep.x, ep.y, ep.z],
+                                face: 0,
+                            },
+                            tag: Tag::Break {
+                                at: ep,
+                                block: eb,
+                                tool,
+                                face: 0,
+                            },
+                        });
+                    }
+                }
+            }
             return;
         }
         // 没有玩家时（无头宿主）才直接写；有玩家而目标格没有方块，没有可拆的东西。

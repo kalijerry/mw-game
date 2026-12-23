@@ -13,6 +13,18 @@ impl DropsSystem {
     pub fn broken(&mut self, at: [Coord; 3], item: u32, count: u32, max: u32) {
         self.scatter(at.map(|x| x as f32 + 0.5), item, count, max, FRESH_DELAY);
     }
+    /// 同 [`Self::broken`]，保留附加数据号（`0` 为无数据，`DataId(n)` 对应 `n + 1`）。
+    pub fn broken_with(&mut self, at: [Coord; 3], item: u32, data: u32, count: u32, max: u32) {
+        self.total_spawned = self.total_spawned.saturating_add(u64::from(count));
+        self.drops.scatter_with(
+            at.map(|x| x as f32 + 0.5),
+            item,
+            data,
+            count,
+            max,
+            FRESH_DELAY,
+        );
+    }
     /// 在指定附着空间内拆除方块后，物品留在原空间局部方块中心，不退回主世界。
     pub fn broken_in(
         &mut self,

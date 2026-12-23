@@ -24,10 +24,27 @@ pub(super) fn mitigate_damage(
     let Some(core) = state.players.state.core(player.0) else {
         return (amount, None);
     };
-    if core.mode != Mode::Survival || cause.bypasses_armor() {
+    let armor_ench = core
+        .active()
+        .armor_enchant_summary(state.players.registry(), [false; 4]);
+    let amount = if cause == DamageSource::Lava {
+        mw_items::enchant::apply_magma_damage(amount, armor_ench.magma_reduction_permille)
+    } else if cause == DamageSource::Fall {
+        mw_items::enchant::apply_feather_drop_damage(
+            amount,
+            armor_ench.fall_reduction_permille,
+            armor_ench.wind_glide,
+            u32::MAX,
+        )
+    } else {
+        amount
+    };
+    if amount == 0 || core.mode != Mode::Survival || cause.bypasses_armor() {
         return (amount, None);
     }
-    let armor = core.active().armor_stats(state.players.registry());
+    let armor = core
+        .active()
+        .armor_stats_enchanted(state.players.registry(), [false; 4]);
     let reduced = armor.reduce_damage(amount);
     (reduced, (armor.defense > 0).then_some(amount))
 }

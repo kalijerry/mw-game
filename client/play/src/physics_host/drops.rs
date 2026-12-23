@@ -41,6 +41,7 @@ impl Frame<'_> {
                         drops.push(Dropped {
                             pos: at,
                             items: out,
+                            data_items: Vec::new(),
                             fluids: Vec::new(),
                         });
                     }
@@ -51,6 +52,7 @@ impl Frame<'_> {
                 drops.push(Dropped {
                     pos: at,
                     items: vec![(item.0, 1)],
+                    data_items: Vec::new(),
                     fluids: Vec::new(),
                 });
             }
@@ -75,6 +77,7 @@ impl Frame<'_> {
                 drops.push(Dropped {
                     pos: at,
                     items: vec![(id.0, 1)],
+                    data_items: Vec::new(),
                     fluids: Vec::new(),
                 });
             }
