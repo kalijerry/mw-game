@@ -938,6 +938,28 @@
       },
       "model": "faces"
     },
+    "base:basin_cooling_pump_t6": {
+      "emission": 0.35,
+      "faces": {
+        "down": "plant_unit_basin_cooling_pump_top",
+        "front": "plant_unit_basin_cooling_pump_front",
+        "side": "plant_unit_basin_cooling_pump_side",
+        "up": "plant_unit_basin_cooling_pump_top"
+      },
+      "model": "faces",
+      "rig": "unit_cooling_pump"
+    },
+    "base:basin_hoist_t6": {
+      "emission": 0.35,
+      "faces": {
+        "down": "plant_unit_basin_hoist_top",
+        "front": "plant_unit_basin_hoist_front",
+        "side": "plant_unit_basin_hoist_side",
+        "up": "plant_unit_basin_hoist_top"
+      },
+      "model": "faces",
+      "rig": "unit_hoist"
+    },
     "base:battery": {
       "faces": {
         "down": "battery_top",
@@ -6020,6 +6042,17 @@
       },
       "render": "cutout",
       "soaks": true
+    },
+    "base:cask_crane_t6": {
+      "emission": 0.35,
+      "faces": {
+        "down": "plant_unit_cask_crane_top",
+        "front": "plant_unit_cask_crane_front",
+        "side": "plant_unit_cask_crane_side",
+        "up": "plant_unit_cask_crane_top"
+      },
+      "model": "faces",
+      "rig": "unit_crane"
     },
     "base:cast_cooler": {
       "emission": 0.35,
@@ -15902,6 +15935,17 @@
       "model": "faces",
       "render": "translucent"
     },
+    "base:glass_batcher_t4": {
+      "emission": 0.35,
+      "faces": {
+        "down": "tech_hull_top_t4",
+        "front": "tech_hull_port_drop_teal_t4",
+        "side": "tech_hull_port_drop_teal_t4",
+        "up": "tech_hull_top_t4"
+      },
+      "model": "faces",
+      "rig": "glass_batcher"
+    },
     "base:glass_black": {
       "faces": {
         "all": "glass_black"
@@ -15924,6 +15968,28 @@
       "model": "faces",
       "render": "translucent"
     },
+    "base:glass_cutter_t4": {
+      "emission": 0.35,
+      "faces": {
+        "down": "tech_hull_top_t4",
+        "front": "tech_hull_machine_saw_amber_t4",
+        "side": "tech_hull_machine_saw_amber_t4",
+        "up": "tech_hull_top_t4"
+      },
+      "model": "faces",
+      "rig": "glass_cutter"
+    },
+    "base:glass_float_bath_t4": {
+      "emission": 0.35,
+      "faces": {
+        "down": "tech_hull_top_t4",
+        "front": "tech_hull_control_caster_steel_t4",
+        "side": "tech_hull_control_caster_steel_t4",
+        "up": "tech_hull_top_t4"
+      },
+      "model": "faces",
+      "rig": "glass_float_bath"
+    },
     "base:glass_green": {
       "faces": {
         "all": "glass_green"
@@ -15934,6 +16000,28 @@
       "joins": "line",
       "model": "faces",
       "render": "translucent"
+    },
+    "base:glass_lehr_t4": {
+      "emission": 0.35,
+      "faces": {
+        "down": "tech_hull_top_t4",
+        "front": "tech_hull_control_orbit_amber_t4",
+        "side": "tech_hull_control_orbit_amber_t4",
+        "up": "tech_hull_top_t4"
+      },
+      "model": "faces",
+      "rig": "glass_lehr"
+    },
+    "base:glass_melter_t4": {
+      "emission": 0.35,
+      "faces": {
+        "down": "tech_hull_top_t4",
+        "front": "tech_hull_control_flame_copper_t4",
+        "side": "tech_hull_control_flame_copper_t4",
+        "up": "tech_hull_top_t4"
+      },
+      "model": "faces",
+      "rig": "glass_melter"
     },
     "base:glass_orange": {
       "faces": {
@@ -16479,6 +16567,28 @@
       "model": "faces",
       "render": "translucent"
     },
+    "base:glass_polisher_t4": {
+      "emission": 0.35,
+      "faces": {
+        "down": "tech_hull_top_t4",
+        "front": "tech_hull_control_press_teal_t4",
+        "side": "tech_hull_control_press_teal_t4",
+        "up": "tech_hull_top_t4"
+      },
+      "model": "faces",
+      "rig": "glass_polisher"
+    },
+    "base:glass_pot_kiln_t3": {
+      "emission": 0.35,
+      "faces": {
+        "down": "tech_hull_top_t3",
+        "front": "tech_hull_control_flame_amber_t3",
+        "side": "tech_hull_control_flame_amber_t3",
+        "up": "tech_hull_top_t3"
+      },
+      "model": "faces",
+      "rig": "glass_pot_kiln"
+    },
     "base:glass_purple": {
       "faces": {
         "all": "glass_purple"
@@ -16500,6 +16610,28 @@
       "joins": "line",
       "model": "faces",
       "render": "translucent"
+    },
+    "base:glass_soda_kiln_t3": {
+      "emission": 0.35,
+      "faces": {
+        "down": "tech_hull_top_t3",
+        "front": "tech_hull_control_ore_copper_t3",
+        "side": "tech_hull_control_ore_copper_t3",
+        "up": "tech_hull_top_t3"
+      },
+      "model": "faces",
+      "rig": "glass_soda_kiln"
+    },
+    "base:glass_temperer_t4": {
+      "emission": 0.35,
+      "faces": {
+        "down": "tech_hull_top_t4",
+        "front": "tech_hull_control_flame_glow_t4",
+        "side": "tech_hull_control_flame_glow_t4",
+        "up": "tech_hull_top_t4"
+      },
+      "model": "faces",
+      "rig": "glass_temperer"
     },
     "base:glass_white": {
       "faces": {
@@ -20292,6 +20424,16 @@
       "model": "faces",
       "rig": "mold_press"
     },
+    "base:monitor_screen": {
+      "faces": {
+        "down": "camera_side",
+        "front": "monitor_front",
+        "side": "camera_side",
+        "up": "camera_side"
+      },
+      "feature": "factory",
+      "model": "faces"
+    },
     "base:moon_sensor": {
       "emission": 0.35,
       "faces": {
@@ -22271,6 +22413,16 @@
       },
       "model": "faces"
     },
+    "base:plant_terminal_glass": {
+      "emission": 0.35,
+      "faces": {
+        "down": "tech_hull_top",
+        "front": "tech_hull_machine_chip_teal",
+        "side": "tech_hull_machine_chip_teal",
+        "up": "tech_hull_top"
+      },
+      "model": "faces"
+    },
     "base:plant_terminal_pack": {
       "emission": 0.35,
       "faces": {
@@ -22614,6 +22766,28 @@
         "level": 2
       },
       "model": "faces"
+    },
+    "base:pool_refueler_t6": {
+      "emission": 0.35,
+      "faces": {
+        "down": "plant_unit_pool_refueler_top",
+        "front": "plant_unit_pool_refueler_front",
+        "side": "plant_unit_pool_refueler_side",
+        "up": "plant_unit_pool_refueler_top"
+      },
+      "model": "faces",
+      "rig": "unit_refueler"
+    },
+    "base:pool_rod_drive_t6": {
+      "emission": 0.35,
+      "faces": {
+        "down": "plant_unit_pool_rod_drive_top",
+        "front": "plant_unit_pool_rod_drive_front",
+        "side": "plant_unit_pool_rod_drive_side",
+        "up": "plant_unit_pool_rod_drive_top"
+      },
+      "model": "faces",
+      "rig": "unit_rod_drive"
     },
     "base:port_energy_t1": {
       "emission": 0.35,
@@ -45639,6 +45813,50 @@
       },
       "model": "faces"
     },
+    "base:turbine_exciter_t6": {
+      "emission": 0.35,
+      "faces": {
+        "down": "plant_unit_turbine_exciter_top",
+        "front": "plant_unit_turbine_exciter_front",
+        "side": "plant_unit_turbine_exciter_side",
+        "up": "plant_unit_turbine_exciter_top"
+      },
+      "model": "faces",
+      "rig": "unit_exciter"
+    },
+    "base:turbine_generator_t6": {
+      "emission": 0.35,
+      "faces": {
+        "down": "plant_unit_turbine_generator_top",
+        "front": "plant_unit_turbine_generator_front",
+        "side": "plant_unit_turbine_generator_side",
+        "up": "plant_unit_turbine_generator_top"
+      },
+      "model": "faces",
+      "rig": "unit_generator"
+    },
+    "base:turbine_hp_casing_t6": {
+      "emission": 0.35,
+      "faces": {
+        "down": "plant_unit_turbine_hp_casing_top",
+        "front": "plant_unit_turbine_hp_casing_front",
+        "side": "plant_unit_turbine_hp_casing_side",
+        "up": "plant_unit_turbine_hp_casing_top"
+      },
+      "model": "faces",
+      "rig": "unit_hp_casing"
+    },
+    "base:turbine_lp_casing_t6": {
+      "emission": 0.35,
+      "faces": {
+        "down": "plant_unit_turbine_lp_casing_top",
+        "front": "plant_unit_turbine_lp_casing_front",
+        "side": "plant_unit_turbine_lp_casing_side",
+        "up": "plant_unit_turbine_lp_casing_top"
+      },
+      "model": "faces",
+      "rig": "unit_lp_casing"
+    },
     "base:turbine_rotor_mount_t3": {
       "emission": 0.35,
       "faces": {
@@ -50023,125 +50241,6 @@
       },
       "model": "faces",
       "rig": "works_slab_cutter"
-    },
-    "base:glass_batcher_t4": {
-      "emission": 0.35,
-      "faces": {
-        "down": "tech_hull_top_t4",
-        "front": "tech_hull_port_drop_teal_t4",
-        "side": "tech_hull_port_drop_teal_t4",
-        "up": "tech_hull_top_t4"
-      },
-      "model": "faces",
-      "rig": "glass_batcher"
-    },
-    "base:glass_cutter_t4": {
-      "emission": 0.35,
-      "faces": {
-        "down": "tech_hull_top_t4",
-        "front": "tech_hull_machine_saw_amber_t4",
-        "side": "tech_hull_machine_saw_amber_t4",
-        "up": "tech_hull_top_t4"
-      },
-      "model": "faces",
-      "rig": "glass_cutter"
-    },
-    "base:glass_float_bath_t4": {
-      "emission": 0.35,
-      "faces": {
-        "down": "tech_hull_top_t4",
-        "front": "tech_hull_control_caster_steel_t4",
-        "side": "tech_hull_control_caster_steel_t4",
-        "up": "tech_hull_top_t4"
-      },
-      "model": "faces",
-      "rig": "glass_float_bath"
-    },
-    "base:glass_lehr_t4": {
-      "emission": 0.35,
-      "faces": {
-        "down": "tech_hull_top_t4",
-        "front": "tech_hull_control_orbit_amber_t4",
-        "side": "tech_hull_control_orbit_amber_t4",
-        "up": "tech_hull_top_t4"
-      },
-      "model": "faces",
-      "rig": "glass_lehr"
-    },
-    "base:glass_melter_t4": {
-      "emission": 0.35,
-      "faces": {
-        "down": "tech_hull_top_t4",
-        "front": "tech_hull_control_flame_copper_t4",
-        "side": "tech_hull_control_flame_copper_t4",
-        "up": "tech_hull_top_t4"
-      },
-      "model": "faces",
-      "rig": "glass_melter"
-    },
-    "base:glass_polisher_t4": {
-      "emission": 0.35,
-      "faces": {
-        "down": "tech_hull_top_t4",
-        "front": "tech_hull_control_press_teal_t4",
-        "side": "tech_hull_control_press_teal_t4",
-        "up": "tech_hull_top_t4"
-      },
-      "model": "faces",
-      "rig": "glass_polisher"
-    },
-    "base:glass_pot_kiln_t3": {
-      "emission": 0.35,
-      "faces": {
-        "down": "tech_hull_top_t3",
-        "front": "tech_hull_control_flame_amber_t3",
-        "side": "tech_hull_control_flame_amber_t3",
-        "up": "tech_hull_top_t3"
-      },
-      "model": "faces",
-      "rig": "glass_pot_kiln"
-    },
-    "base:glass_soda_kiln_t3": {
-      "emission": 0.35,
-      "faces": {
-        "down": "tech_hull_top_t3",
-        "front": "tech_hull_control_ore_copper_t3",
-        "side": "tech_hull_control_ore_copper_t3",
-        "up": "tech_hull_top_t3"
-      },
-      "model": "faces",
-      "rig": "glass_soda_kiln"
-    },
-    "base:glass_temperer_t4": {
-      "emission": 0.35,
-      "faces": {
-        "down": "tech_hull_top_t4",
-        "front": "tech_hull_control_flame_glow_t4",
-        "side": "tech_hull_control_flame_glow_t4",
-        "up": "tech_hull_top_t4"
-      },
-      "model": "faces",
-      "rig": "glass_temperer"
-    },
-    "base:monitor_screen": {
-      "faces": {
-        "down": "camera_side",
-        "front": "monitor_front",
-        "side": "camera_side",
-        "up": "camera_side"
-      },
-      "feature": "factory",
-      "model": "faces"
-    },
-    "base:plant_terminal_glass": {
-      "emission": 0.35,
-      "faces": {
-        "down": "tech_hull_top",
-        "front": "tech_hull_machine_chip_teal",
-        "side": "tech_hull_machine_chip_teal",
-        "up": "tech_hull_top"
-      },
-      "model": "faces"
     }
   }
 }
