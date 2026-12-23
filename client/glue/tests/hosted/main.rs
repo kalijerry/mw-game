@@ -2,6 +2,7 @@
 //! 一个主题一个模块。台架见 `mw_net_glue::Stepper`。
 mod buckets;
 mod determinism;
+mod reopen_drops;
 mod doors;
 mod offhand;
 mod survival;
