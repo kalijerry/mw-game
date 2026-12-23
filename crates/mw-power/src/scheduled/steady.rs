@@ -59,10 +59,8 @@ impl SteadyFlow {
         loads: &[LoadReq],
         pool: &impl PageExecutor,
     ) -> Allocation {
-        if !loads.is_empty()
-            && allocator.supports_scheduled_flow()
-            && allocator.supports_ranked_trees()
-        {
+        // 没有申请也要算：光伏给电池充电时，每台电池都可能要问遍全部电源。
+        if allocator.supports_scheduled_flow() && allocator.supports_ranked_trees() {
             if let Some(out) = self.settle(grid, loads) {
                 return out;
             }

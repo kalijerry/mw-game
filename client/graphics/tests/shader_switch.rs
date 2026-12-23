@@ -103,7 +103,7 @@ fn a_broken_pack_leaves_the_current_one_running() {
     assert!(shot(&mut r) == want);
 }
 
-/// 高档和最高档只差细致程度，标准档的采样数、亮度写法和通道都不同，来回换要互不影响；光晕开关照常起作用。
+/// 高档和最高档只差细致程度，最低档的采样数、亮度写法和通道都不同，来回换要互不影响；光晕开关照常起作用。
 #[test]
 fn the_top_tier_switches_in_and_out() {
     let (high, top) = (ShaderPack::builtin_high(), ShaderPack::builtin_top());
@@ -125,7 +125,7 @@ fn the_top_tier_switches_in_and_out() {
     assert!(shot(&mut r) == want_top, "重开光晕");
 }
 
-/// 高档写线性亮度，标准档不会；开局就退回标准档时，输出格式也要跟着退。
+/// 高档写线性亮度，最低档不会；开局就退回最低档时，输出格式也要跟着退。
 #[test]
 fn starting_with_a_broken_high_pack_looks_like_the_baseline() {
     let Some(mut fresh) = open(&ShaderPack::builtin()) else {
@@ -133,12 +133,12 @@ fn starting_with_a_broken_high_pack_looks_like_the_baseline() {
     };
     let mut broken = ShaderPack::builtin_high();
     broken.source = "这不是着色器".into();
-    let mut r = open(&broken).expect("退回标准档");
+    let mut r = open(&broken).expect("退回最低档");
     assert_eq!(r.voxels().map(|(v, _)| v.tier()), Some(Tier::Baseline));
     assert!(shot(&mut r) == shot(&mut fresh));
 }
 
-/// 来回开关光晕，画面分别与一开始就那样设置时相同；标准档下开关没有影响。
+/// 来回开关光晕，画面分别与一开始就那样设置时相同；最低档下开关没有影响。
 #[test]
 fn glow_switches_in_place() {
     let Some(mut r) = open(&ShaderPack::builtin_high()) else {
@@ -150,7 +150,7 @@ fn glow_switches_in_place() {
     assert!(on != off);
     r.set_glow(true).expect("开");
     assert!(shot(&mut r) == on);
-    r.set_shader_pack(&ShaderPack::builtin()).expect("标准档");
+    r.set_shader_pack(&ShaderPack::builtin()).expect("最低档");
     let base = shot(&mut r);
     r.set_glow(false).expect("关");
     assert!(shot(&mut r) == base);

@@ -7,7 +7,7 @@
 //! 5. 铺到窗口。高档和最高档的场景是线性亮度，由 [`crate::post`] 做泛光、曝光和色调映射再写；
 //!    其余档位直接铺。界面由调用方随后叠加，始终是原生分辨率。
 //!
-//! 标准档和低档在没有缩放和超分时直接画到窗口，没有中间画面。
+//! 最低档和低档在没有缩放和超分时直接画到窗口，没有中间画面。
 use crate::geometry::Camera;
 use crate::pipeline::depth_attachment;
 use crate::stage::Recipe;

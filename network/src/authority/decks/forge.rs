@@ -55,7 +55,14 @@ impl AuthorityState {
         let ridden = |key: SpaceKey| !self.riders(key.0).is_empty();
         let due = orphans.take_due(&self.decks.spaces, &*blocks, ridden);
         self.decks.orphans = orphans;
-        due.into_iter().for_each(|key| self.decks.forget_ring(key));
+        let now_ms = self.world.now_ms();
+        for key in due {
+            let placed = self.decks.real_placed(key, now_ms);
+            if let Err(e) = self.evacuate_space_fall(key, placed) {
+                eprintln!("mw-network: 拆环撤出下落方块失败：{e:#}");
+            }
+            self.decks.forget_ring(key);
+        }
     }
 }
 

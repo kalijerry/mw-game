@@ -106,8 +106,13 @@ impl Decks {
         self.orphans.touched(key);
         let above = at.offset([0, 1, 0]);
         let top = space.get(above);
-        if top != AIR && !can_stand(&*space, blocks, above, top) {
+        let cleared_above = top != AIR && !can_stand(&*space, blocks, above, top);
+        if cleared_above {
             space.set(above, AIR);
+        }
+        self.notify_fall_cell(key, at);
+        if cleared_above {
+            self.notify_fall_cell(key, above);
         }
         Ok(())
     }
@@ -149,6 +154,7 @@ impl Decks {
         self.packed.remove(&key);
         self.ring_logs.remove(&key);
         self.logged.remove(&key);
+        let _ = self.fall.remove_space(key, None);
     }
 
     /// 重放一座环的出现。存档里已经有它时保留存下的方块。
