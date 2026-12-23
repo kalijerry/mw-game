@@ -2,6 +2,7 @@
 from pack_icons32_crystals import orb
 from pack_icons32_devices import device
 from pack_icons32_matter import chunk, cluster, dish, gem, ring
+from pack_icons32_raw import boat, circuit, linkage, lump, ore, pellets, shears, stick
 from pack_icons32_stock import fines, gear, ingot, plate, powder, rod, tube
 
 _METAL = ("catalyst_alloy", "primal_alloy", "stellar_alloy")
@@ -29,6 +30,16 @@ _BY_FORM = {
     orb: ["decay_pellet", "decay_pellet_spent", "stellar_particle",
           *(f"catalyst_precursor_t{i}" for i in range(4, 8))],
 }
+
+_BY_FORM[powder] += [f"powder_{n}" for n in ("clay", "coal", "stone", "sulfur")]
+_BY_FORM[cluster] += ["quartz"]
+_BY_FORM[chunk] += ["sulfur"]
+_BY_FORM[lump] = ["coal", "charcoal"]
+_BY_FORM[ore] = [*(f"{n}_ore" for n in ("copper", "iron", "nickel", "tin", "zinc")), "ore_sulfur", "ore_tungsten"]
+_BY_FORM[pellets] = [f"powder_{n}" for n in ("carbon", "glass", "plastic", "resin", "rubber", "silicon")] + [
+    f"fines_{n}" for n in ("plastic", "resin", "rubber")]
+for _form, _name in ((circuit, "circuit"), (boat, "boat"), (shears, "shears"), (stick, "stick"), (linkage, "linkage")):
+    _BY_FORM[_form] = [_name]
 
 NAMED = {name: form for form, names in _BY_FORM.items() for name in names}
 
