@@ -2,7 +2,7 @@ use super::*;
 use mw_graphics::voxel::{pack::ShaderPack, textures::TileSet};
 
 #[test]
-fn the_layered_tiers_fall_back_to_low_without_room() {
+fn the_layered_tiers_fall_back_to_the_lowest_without_room() {
     let Ok(mut gpu) = Renderer::offscreen([64, 64], false) else {
         return;
     };
@@ -10,8 +10,8 @@ fn the_layered_tiers_fall_back_to_low_without_room() {
         .expect("着色器包");
     let on = |gpu: &mut Renderer| gpu.voxels().map(|(v, _)| v.tier());
     let full = |_: &Renderer| Err("装不下".to_owned());
-    assert_eq!(settle(&mut gpu, ShaderTier::Top, full), ShaderTier::Low);
-    assert_eq!(on(&mut gpu), Some(Tier::Low));
+    assert_eq!(settle(&mut gpu, ShaderTier::Top, full), ShaderTier::Basic);
+    assert_eq!(on(&mut gpu), Some(Tier::Baseline));
     let got = settle(&mut gpu, ShaderTier::Top, Renderer::room_for_layered);
     assert_eq!((got, on(&mut gpu)), (ShaderTier::Top, Some(Tier::Top)));
 }

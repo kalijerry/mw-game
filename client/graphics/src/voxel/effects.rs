@@ -18,11 +18,11 @@ impl Effects {
     pub const WATER: Self = Self(16);
     /// 树叶和草透光。
     pub const LEAVES: Self = Self(32);
-    /// 空气里的光柱，标准档以上才有。
+    /// 空气里的光柱，低档以上才有。
     pub const SHAFTS: Self = Self(64);
-    /// 亮处向外的光晕，标准档以上才有。
+    /// 亮处向外的光晕，低档以上才有。
     pub const BLOOM: Self = Self(128);
-    /// 按画面亮度慢慢调整的曝光，标准档以上才有。
+    /// 按画面亮度慢慢调整的曝光，低档以上才有。
     pub const EXPOSURE: Self = Self(256);
     /// 下雨时的雨丝和水花，各档都有。
     pub const RAIN: Self = Self(512);

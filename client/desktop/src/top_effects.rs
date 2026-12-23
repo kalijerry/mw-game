@@ -1,4 +1,4 @@
-//! 标准档以上才有的附加通道一起装卸：远景、全局光照和爆炸。
+//! 内置分层画法的附加通道一起装卸：远景（低档以上）、爆炸（标准档以上）和全局光照（高档以上）。
 
 use crate::{blast_view, far_view, global_light};
 use mw_graphics::Renderer;

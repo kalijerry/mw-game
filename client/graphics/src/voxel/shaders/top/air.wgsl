@@ -35,8 +35,9 @@ fn air_unshaded(p: vec3<f32>) -> f32 {
     return mix(near, far, edge);
 }
 
-// 4×4 格里每格的起点都不同，放大时取满 4×4 格，条纹正好互相抵消。
+// 4×4 格里每格的起点都不同，放大时取满 4×4 格，条纹正好互相抵消。低档是 2×2 格。
 fn air_jitter(c: vec2<i32>) -> f32 {
+    if AIR_CELLS == 2 { return (f32(((c.x ^ c.y) & 1) * 2 + (c.y & 1)) + 0.5) / 4.; }
     let x = vec2<u32>(c) & vec2(3u);
     let a = x.x ^ x.y;
     let k = ((a & 1u) << 3u) | ((x.y & 1u) << 2u) | (a & 2u) | ((x.y & 2u) >> 1u);
@@ -255,17 +256,17 @@ fn rain_shafts(ray: Ray, lit: f32) -> f32 {
     let last = vec2<i32>(textureDimensions(depth_map)) - 1;
     let depth = textureLoad(depth_map, p, 0);
     let here = ahead_of(depth);
-    // 正好盖住 4×4 格的方窗，位置随像素连续移动：边上两排按盖住的部分算，块与块之间没有台阶。
-    let place = at.xy * 0.5 - 2.;
+    // 正好盖住 4×4 格（低档 2×2）的方窗，位置随像素连续移动：边上两排按盖住的部分算，块与块之间没有台阶。
+    let place = at.xy * 0.5 - f32(AIR_CELLS / 2);
     let first = vec2<i32>(floor(place));
-    let part = place - floor(place);
+    let part = fract(place);
     let edge = vec2<i32>(textureDimensions(air_half)) - 1;
     var sum = vec4(0.);
     var weight = 0.;
-    for (var k = 0; k < 25; k++) {
-        let cell = vec2(k % 5, k / 5);
+    for (var k = 0; k < (AIR_CELLS + 1) * (AIR_CELLS + 1); k++) {
+        let cell = vec2(k % (AIR_CELLS + 1), k / (AIR_CELLS + 1));
         let q = clamp(first + cell, vec2(0), edge);
-        let covered = select(select(vec2(1.), part, cell == vec2(4)), 1. - part, cell == vec2(0));
+        let covered = select(select(vec2(1.), part, cell == vec2(AIR_CELLS)), 1. - part, cell == vec2(0));
         let there = ahead_of(textureLoad(depth_map, min(q * 2, last), 0));
         // 深度差得远的格子属于别的东西，少取。
         let w = covered.x * covered.y * (exp(-abs(there - here) / (0.05 * here + 0.3)) + 1e-5);
@@ -281,8 +282,7 @@ fn rain_shafts(ray: Ray, lit: f32) -> f32 {
     // 云洞漏下的光柱落在山谷前面时发白，比背后的天暖；衬着云时仍是云的颜色。
     let shaft = through_grey(day.main_light.rgb) * mix(VALLEY_SHAFT, vec3(1.), ray.open);
     let mist = air.rgb * (1. - clear) + shaft * rain_shafts(ray, air.a);
-    // 天空像素上的云已经画好了。
-    if depth >= 1. { return vec4(mist, clear); }
+    if depth >= 1. { return vec4(mist, clear); } // 天空像素上的云已经画好了。
     // 加载范围之外的远景不经过打光通道，没有融进过天空，升高后在这里补上；几何贴图在那里是空的。
     var gone = 0.;
     if all(textureLoad(albedo_map, p, 0) == vec4(0.)) {

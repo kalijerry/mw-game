@@ -103,7 +103,7 @@ fn a_broken_pack_leaves_the_current_one_running() {
     assert!(shot(&mut r) == want);
 }
 
-/// 高档和最高档只差细致程度，最低档的采样数、亮度写法和通道都不同，来回换要互不影响；光晕开关照常起作用。
+/// 低档以上只差细致程度，最低档的采样数、亮度写法和通道都不同，来回换要互不影响；光晕开关照常起作用。
 #[test]
 fn the_top_tier_switches_in_and_out() {
     let (high, top) = (ShaderPack::builtin_high(), ShaderPack::builtin_top());

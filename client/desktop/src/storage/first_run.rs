@@ -10,7 +10,7 @@ pub(super) fn settings(phone: bool) -> Settings {
         s.render_distance = 6;
         s.detail_distance = 5;
         s.simulation_distance = 4;
-        s.shaders = ShaderTier::Low;
+        s.shaders = ShaderTier::Basic;
         s.ground_cover = GroundCover::Off;
         s.bushy_leaves = false;
         s.upscale.scale = Some(67);
@@ -27,7 +27,7 @@ mod tests {
     fn only_phones_start_low() {
         assert_eq!(settings(false), Settings::default());
         let phone = settings(true);
-        assert_eq!(phone.shaders, ShaderTier::Low);
+        assert_eq!(phone.shaders, ShaderTier::Basic);
         assert!(phone.render_distance < Settings::default().render_distance);
         assert_eq!(phone.simulation_distance, 4);
         let again = Settings::from_json(&serde_json::to_string(&phone).unwrap()).unwrap();

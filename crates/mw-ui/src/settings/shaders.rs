@@ -9,7 +9,7 @@ pub enum ShaderTier {
     /// 最低：顶点光照、环境遮蔽和雾。别的档启用不了时用它兜底。
     #[default]
     Basic,
-    /// 晚霞、方块云、近处阴影和水面反天空，给入门显卡和核显。
+    /// 天空、雾色和材质同最高档，取样最少，水面只映天空，给入门显卡和核显。
     Low,
     /// 标准：天空、雾和材质同最高档，不追踪光线，倒影只有天空和水边的景物。
     Medium,
@@ -36,7 +36,7 @@ impl ShaderTier {
 
     /// 没有多重采样，锯齿要靠时域抗锯齿。
     pub fn needs_smoothing(self) -> bool {
-        matches!(self, Self::Medium | Self::High | Self::Top)
+        self != Self::Basic
     }
 
     /// 在 [`Self::ALL`] 里的位置，换算成 0 到 1。
@@ -78,7 +78,7 @@ mod tests {
             let t = s.fraction(Field::Shaders);
             let saved = Settings::from_json(&s.to_json()).unwrap();
             assert_eq!(saved.shaders, tier);
-            let smooth = !matches!(tier, ShaderTier::Basic | ShaderTier::Low);
+            let smooth = tier != ShaderTier::Basic;
             assert_eq!(saved.upscale.temporal(), smooth, "读档后就要对");
             s.shaders = ShaderTier::default();
             s.set_fraction(Field::Shaders, t);

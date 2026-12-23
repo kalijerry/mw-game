@@ -46,8 +46,8 @@ fn lamp_seen(k: i32, v: vec3<f32>) -> f32 {
     let ahead = max(a.x, max(a.y, a.z));
     var blocked = 0.;
     var blockers = 0.;
-    for (var j = 0; j < 8; j++) {
-        let r = sqrt((f32(j) + 0.5) / 8.) * LAMP_SIZE;
+    for (var j = 0; j < LAMP_SEARCH; j++) {
+        let r = sqrt((f32(j) + 0.5) / f32(LAMP_SEARCH)) * LAMP_SIZE;
         let t = f32(j) * 2.399963;
         let q = v + (side * cos(t) + over * sin(t)) * r;
         let face = lamp_face(q);
@@ -56,19 +56,19 @@ fn lamp_seen(k: i32, v: vec3<f32>) -> f32 {
         let d = LAMP_NEAR * LAMP_FAR / (LAMP_FAR - z * (LAMP_FAR - LAMP_NEAR));
         if d < ahead - 0.06 { blocked += d; blockers += 1.; }
     }
-    if blockers == 0. { return 1.; }
-    let d = blocked / blockers;
+    if LAMP_SEARCH > 0 && blockers == 0. { return 1.; }
+    let d = select(ahead, blocked / max(blockers, 1.), blockers > 0.);
     let spread = clamp(LAMP_SIZE * (ahead - d) / max(d, 0.2), 1.2 * ahead / LAMP_EDGE, 0.7);
     var open = 0.;
-    for (var j = 0; j < 16; j++) {
-        let r = sqrt((f32(j) + 0.5) / 16.) * spread;
+    for (var j = 0; j < LAMP_TAPS; j++) {
+        let r = sqrt((f32(j) + 0.5) / f32(LAMP_TAPS)) * spread;
         let t = f32(j) * 2.399963;
         let q = (v + (side * cos(t) + over * sin(t)) * r) * (1. - 0.03 / ahead);
         let face = lamp_face(q);
         let s = lamp_place(q, face);
         open += textureSampleCompareLevel(lamp_maps, shadow_cmp, s.xy, k * 6 + i32(face), s.z);
     }
-    return open / 16.;
+    return open / f32(LAMP_TAPS);
 }
 
 // 灯光在屋里弹来弹去，照到背着灯的墙上的那部分。

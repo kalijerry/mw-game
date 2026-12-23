@@ -132,7 +132,7 @@ impl Targets {
                 texture(device, "scene samples", render, output, color_extra)
                     .create_view(&Default::default())
             }),
-            // 超分的运动通道、标准档以上的雾都要读深度；读不读由通道的 StoreOp 决定。
+            // 超分的运动通道、低档以上的雾都要读深度；读不读由通道的 StoreOp 决定。
             depth: Image::with(device, "scene depth", render, depth, read),
             scene: (temporal || linear || render != display)
                 .then(|| Image::with(device, "scene", render, single(output.format), read)),

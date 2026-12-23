@@ -155,7 +155,7 @@ fn the_ground_below_is_the_ground_below() {
         v.effects = [Effects::EXPOSURE, Effects::BLOOM, Effects::SHAFTS]
             .into_iter()
             .fold(Effects::ALL, Effects::without);
-        // 没有真方块时高档和最高档不走自己的画法。
+        // 没有真方块时不走分层画法。
         v.upload(device, &[patch()]);
         let bare = middle(&mut r, GROUND + 20., PATCH);
         let feed = Feed::default();
@@ -167,21 +167,17 @@ fn the_ground_below_is_the_ground_below() {
         feed.borrow_mut().near = 176.;
         for height in [150., 300., 600.] {
             // 加载范围往下六个区块，留一个区块重叠。
-            for floor in [None, Some(height - 80.)] {
-                // 高档和最高档和真方块比深度，不补没载入的近处。
-                if tier != Tier::Low && floor.is_none() {
-                    continue;
-                }
-                feed.borrow_mut().floor = floor;
-                let mut look = |x: f32, y: f32| hue(center(&mut r, height, Vec3::new(x, y, 1.)));
-                let case = format!("{tier:?}，高 {height}，{floor:?}");
-                assert_eq!(look(0.5, GROUND), 0, "正下方：{case}");
-                assert_eq!(look(-90., GROUND), 0, "圈内：{case}");
-                assert_eq!(look(-130., GROUND), 1, "圈外：{case}");
-                // 比加载范围高的山头归真方块画，这里没有真方块，不查。
-                if floor.is_none_or(|f| f > HILL.1) {
-                    assert_eq!(look(HILL.0, HILL.1), 2, "小山：{case}");
-                }
+            // 和真方块比深度，不补没载入的近处。
+            let floor = Some(height - 80.);
+            feed.borrow_mut().floor = floor;
+            let mut look = |x: f32, y: f32| hue(center(&mut r, height, Vec3::new(x, y, 1.)));
+            let case = format!("{tier:?}，高 {height}，{floor:?}");
+            assert_eq!(look(0.5, GROUND), 0, "正下方：{case}");
+            assert_eq!(look(-90., GROUND), 0, "圈内：{case}");
+            assert_eq!(look(-130., GROUND), 1, "圈外：{case}");
+            // 比加载范围高的山头归真方块画，这里没有真方块，不查。
+            if height - 80. > HILL.1 {
+                assert_eq!(look(HILL.0, HILL.1), 2, "小山：{case}");
             }
         }
         // 站在地面上，脚下有真方块，远景不能盖在上面。
