@@ -129,7 +129,9 @@ impl Wire {
         let chan = match ready {
             _ if mode == Mode::Tcp => Chan::Tcp(0, None),
             Some(conn) => Chan::Quic(conn),
-            None if mode == Mode::Auto && self.has_warm_tcp() => Chan::Tcp(0, None),
+            None if mode == Mode::Auto && (self.has_warm_tcp() || self.prefer_tcp()) => {
+                Chan::Tcp(0, None)
+            }
             None => self.channel(mode, 0).await?,
         };
         match chan {

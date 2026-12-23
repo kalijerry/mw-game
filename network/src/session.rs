@@ -11,6 +11,7 @@ use std::{net::SocketAddr, sync::Arc, time::Instant};
 use tokio::{io::AsyncReadExt, time::timeout};
 
 mod local;
+mod probe;
 mod push;
 mod reply;
 mod wire;
