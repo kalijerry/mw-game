@@ -78,6 +78,13 @@ impl Renderer {
         if let (Some(set), Some(v)) = (ready, &mut self.voxel) {
             v.set_wide_pipelines(set);
         }
+        if self.stage.outgrown(&s.device, &s.queue, s.size, offscreen) {
+            if let Some(v) = &mut self.voxel {
+                v.release_sized(&s.device);
+            }
+            // 等在画的几帧用完旧贴图，显存才真的空出来。设备丢失时后面自会报错。
+            let _ = s.device.poll(PollType::wait_indefinitely());
+        }
         if !self.stage.fit(&s.device, &s.queue, s.size) {
             return None;
         }
