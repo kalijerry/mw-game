@@ -192,12 +192,13 @@ def ice_bloom(size, ice):
 
 
 def reed(size):
+    """A loose clump of stalks: uneven heights, leaning apart, long leaves bending off."""
     c = Cutout(size)
-    for x, top, lean in ((3, 2, 0.8), (6.5, 0, -0.6), (9.5, 3, 0.7), (12.5, 1, -0.8)):
-        blade(c, x, top, LEAF, lean, 1.3)
-        for ny in (6, 10, 13):
-            c.rect(x - 0.5, ny, x + 0.8, ny + 0.4, LEAF[1])
-        blade(c, x, top + 5, LEAF, 3.0 if x < 8 else -3.0, 1.0, 11)
+    dull = [LEAF[0], *LEAF[:4]]
+    for i, (x, top, lean) in enumerate(((5, 7, -2.6), (11, 8.5, 3), (9.5, 3, 1.6), (6.8, 1, -1.2), (8.2, 5.5, 0.4))):
+        blade(c, x, top, dull, lean, 1.2 + 0.3 * (i % 2))
+    for x, top, lean, width in ((4, 11, -3, 1.5), (12, 11.5, 3, 1.3), (7, 9, -4, 1.7), (9, 9.5, 4.2, 1.5)):
+        blade(c, x, top, dull, lean, width)
     return c.image()
 
 

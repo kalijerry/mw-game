@@ -122,7 +122,7 @@ fn a_tall_plant_stands_two_blocks_high_only_with_air_above() {
         let of = m.vertices.iter().filter(|v| v.texture == t);
         of.map(|v| v.pos[1]).fold(0., f32::max)
     };
-    assert_eq!(cards(&m, HIGH).len(), 2);
+    assert_eq!(cards(&m, HIGH).len(), 5, "丛心两片，外圈三片");
     let high = m.vertices.iter().filter(|v| v.texture == HIGH);
     assert!(
         high.map(|v| v.uv[0].floor()).all(|rank| rank == 4.),
@@ -141,5 +141,5 @@ fn tall_grass_takes_the_sheet_of_its_ground() {
     let (r, mut w) = setup();
     w.set_block(BlockPos::new(8, 4, 8), r.lookup("base:reed").unwrap());
     let m = mesh(&r, &w, 0);
-    assert_eq!((cards(&m, SUITED).len(), cards(&m, HIGH).len()), (2, 0));
+    assert_eq!((cards(&m, SUITED).len(), cards(&m, HIGH).len()), (5, 0));
 }
