@@ -13,10 +13,13 @@ use mw_ring::RingShape;
 use mw_runtime::action::{Pin, Scope};
 use mw_session::PlayerId;
 use mw_space_store::{Snapshot, SpaceKey};
-use mw_space_walk::{ring_shape_of, Ring};
+use mw_space_walk::{decode_ring_state, ring_drop_gravity, ring_shape_of, Ring, RING_VACUUM_TAG};
 use mw_world::{BlockId, BlockPos, Coord};
 use std::collections::BTreeMap;
 use std::sync::{Arc, RwLock};
+
+#[cfg(test)]
+mod forge_tests;
 
 /// 单个附着空间的只读体素快照。
 struct SpaceCellField {
@@ -47,7 +50,7 @@ impl Field for SpaceCellField {
 }
 
 enum CachedMotion {
-    Ring(Ring, RingShape),
+    Ring(Ring, RingShape, f64),
     Craft(FrameSample),
 }
 
@@ -90,10 +93,15 @@ impl ServerSpaceDrops {
             };
             // 每一步都走到这里，大环有十几万格，不能逐格抄。
             let cells = deck.space.snapshot();
-            let g = [0.0, -DEFAULT_BASE_GRAVITY, 0.0];
+            let base_g = DEFAULT_BASE_GRAVITY;
             let (gravity_outer, motion) = if let Some((&ring, space)) = decks.ring(SpaceKey(id)) {
-                (g, CachedMotion::Ring(ring, ring_shape_of(space)))
+                let vac = decode_ring_state(space.note())
+                    .is_ok_and(|s| s.extensions.iter().any(|l| l == RING_VACUUM_TAG));
+                let r = ring_drop_gravity(decks.ring_owned(SpaceKey(id)), vac, base_g);
+                let shape = ring_shape_of(space);
+                (r.outer, CachedMotion::Ring(ring, shape, r.deck_pull))
             } else {
+                let g = [0.0, -base_g, 0.0];
                 let sample = decks.craft_sample(id).unwrap_or_else(|| {
                     frame_sample_for_placed(now_ms, &deck.placed, g, [0.0; 3], [0.0; 3])
                 });
@@ -120,10 +128,12 @@ impl SpaceResolver for ServerSpaceDrops {
         let map = self.0.read().ok()?;
         let cached = map.get(&(loc.dim.clone(), space_id))?;
         let env = match cached.motion {
-            CachedMotion::Ring(ring, shape) => {
+            CachedMotion::Ring(ring, shape, pull) => {
                 let time = Time::from_ms(i64::try_from(now_ms).ok()?);
                 let (placed, sample) = ring.frame_sample_for(shape, time, cached.gravity_outer)?;
-                DropEnv::vacuum(sample).with_grid(placed.grid)
+                DropEnv::vacuum(sample)
+                    .with_grid(placed.grid)
+                    .with_deck_pull(pull)
             }
             CachedMotion::Craft(sample) => DropEnv::vacuum(sample),
         };

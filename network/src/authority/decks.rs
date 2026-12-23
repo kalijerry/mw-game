@@ -222,6 +222,11 @@ impl Decks {
         self.rings.get(&SpaceKey(key)).copied()
     }
 
+    /// 该大环是否归属于熔星炉（有 owner）。
+    pub(in crate::authority) fn ring_owned(&self, key: SpaceKey) -> bool {
+        self.owners.contains_key(&key)
+    }
+
     /// 非环载具最近一次真实物理步的参考系样本（严禁使用插值姿态 `shown`）。
     pub(in crate::authority) fn craft_sample(&self, key: u32) -> Option<mw_physics::FrameSample> {
         self.yard.as_ref()?.fleet.frame_sample(SpaceKey(key))
