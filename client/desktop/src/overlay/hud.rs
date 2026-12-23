@@ -91,9 +91,20 @@ impl Overlay {
         let hotbar = info.hotbar.unwrap_or_else(|| default_hotbar(screen));
         let mut stage = super::stage::hud_stage(screen, hotbar, info);
         if self.shown {
-            if !self.covered {
-                self.draw_corner(ctx, &p, info, &mut stage);
+            let mut y = 12.;
+            if self.minimap && !self.window_open {
+                y = self.draw_minimap(ctx, &p, info, &mut stage);
+                let right = Pos2::new(screen.right() - 12., y);
+                let (v, name) = (info.pos, info.biome);
+                let at = format!("{:.0}  {:.0}  {:.0}\n{name}", v.x, v.y, v.z);
+                let r = label(&p, right, Align2::RIGHT_TOP, &at, 15., Color32::WHITE);
+                stage.reserve("coords", Layer::Hud, super::stage::to_layout(r));
+                y = r.bottom() + 6.;
             }
+            if !self.window_open {
+                self.draw_clock(&p, screen, y, &mut stage);
+            }
+            self.draw_goal(&p, info);
             self.draw_status(&p, &mut stage, info);
             self.draw_speed_dial(&p);
             if let Some(hint) = info.prompt_hint.as_deref() {

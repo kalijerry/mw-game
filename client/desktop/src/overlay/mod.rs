@@ -30,7 +30,6 @@ mod gen_test;
 mod goal;
 mod home;
 mod hud;
-mod hud_corner;
 mod init;
 mod keys;
 mod map_aerial;
@@ -74,12 +73,12 @@ pub struct Overlay {
     goal: mw_play::first_line::FirstLine,
     /// 正在试玩的场景标识，和进场时要一直挂着的说明。
     trial: Option<(&'static str, Option<String>)>,
+    /// 背包、机器或创造物品栏开着。
+    pub window_open: bool,
     /// F1 隐藏全部 HUD。
     pub shown: bool,
     /// F3 调试信息。
     pub debug: bool,
-    /// 开着窗口：右上角的小地图和它下面的文字让开，免得盖住右侧物品列表。
-    pub covered: bool,
     /// F3+P 导出当前位置的显卡报告。
     pub gpu_export: crate::gpu_bench::live::Export,
     /// F3+H 停住时间、F3+N 走一步。
