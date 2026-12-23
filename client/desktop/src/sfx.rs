@@ -29,6 +29,7 @@ pub struct Sfx {
     last_pos: Option<Vec3>,
     was_ground: bool,
     was_liquid: bool,
+    swim_dist: f32,
     fall_speed: f32,
     /// 上一帧的生命值；第一帧之前为空，免得一开局就当成受伤。
     health: Option<u32>,
@@ -148,6 +149,7 @@ impl Sfx {
             last_pos: None,
             was_ground: true,
             was_liquid: false,
+            swim_dist: 0.0,
             fall_speed: 0.0,
             health: None,
             eating: 0.0,
@@ -206,6 +208,7 @@ impl Sfx {
                 self.emit(Cue::new(Sound::Bell).at(bell));
             }
         }
+        let moved_3d = self.last_pos.map_or(0.0, |p| (at - p).length());
         let moved = self
             .last_pos
             .map_or(0.0, |p| (at.x - p.x).hypot(at.z - p.z));
@@ -242,6 +245,19 @@ impl Sfx {
         self.was_ground = body.on_ground;
         if body.in_liquid && !self.was_liquid {
             self.emit(Cue::new(Sound::Splash).at(eye));
+            self.swim_dist = 0.0;
+        } else if !body.in_liquid && self.was_liquid {
+            self.emit(Cue::new(Sound::SplashOut).at(eye));
+            self.swim_dist = 0.0;
+        }
+        if body.in_liquid && !body.flying {
+            self.swim_dist += moved_3d;
+            let stride = if body.sprinting { 1.4 } else { 2.0 };
+            if self.swim_dist >= stride {
+                self.swim_dist -= stride;
+                let vol = if body.sprinting { 0.85 } else { 0.65 };
+                self.emit(Cue::new(Sound::Swim).volume(vol).at(eye));
+            }
         }
         self.was_liquid = body.in_liquid;
 
@@ -253,7 +269,12 @@ impl Sfx {
         if out.died.is_some() {
             self.emit(Cue::new(Sound::Death));
         } else if self.health.is_some_and(|h| v.health < h) && !v.dead {
-            self.emit(Cue::new(Sound::Hurt));
+            let sound = if v.air_ms == 0 && body.head_in_liquid && !body.head_in_lava {
+                Sound::Drown
+            } else {
+                Sound::Hurt
+            };
+            self.emit(Cue::new(sound));
         }
         self.health = Some(v.health);
         let eating = game.hunger_view().eating;

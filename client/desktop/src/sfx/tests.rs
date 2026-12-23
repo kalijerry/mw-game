@@ -241,3 +241,38 @@ fn breaking_vehicle_block_plays_wood_dig_and_break_at_world_pos() {
     drop(g);
     let _ = std::fs::remove_dir_all(&dir);
 }
+
+#[test]
+fn swimming_plays_splash_swim_exit_and_drown_cues() {
+    let (mut g, mut sfx, log) = rig();
+    settle(&mut g);
+    let out = g.frame(&FrameInput::default(), 1. / 60.);
+    sfx.update(&g, &out, 1. / 60.);
+    log.borrow_mut().clear();
+
+    // 入水 + 划水。
+    let mut at = g.player().body.pos;
+    g.player_mut().body.in_liquid = true;
+    g.player_mut().body.head_in_liquid = true;
+    g.player_mut().body.head_in_lava = false;
+    sfx.update(&g, &out, 1. / 60.);
+    assert!(has(&log, |s| s == Sound::Splash));
+
+    at.z -= 2.5;
+    g.player_mut().body.pos = at;
+    sfx.update(&g, &out, 1. / 60.);
+    assert!(has(&log, |s| s == Sound::Swim));
+
+    // 水下缺氧受伤 -> 呛水音效。
+    let mut drown_out = out;
+    drown_out.vitals.air_ms = 0;
+    drown_out.vitals.health = drown_out.vitals.health.saturating_sub(2);
+    sfx.update(&g, &drown_out, 1. / 60.);
+    assert!(has(&log, |s| s == Sound::Drown));
+
+    // 出水 -> 出水水花声。
+    g.player_mut().body.in_liquid = false;
+    g.player_mut().body.head_in_liquid = false;
+    sfx.update(&g, &drown_out, 1. / 60.);
+    assert!(has(&log, |s| s == Sound::SplashOut));
+}
