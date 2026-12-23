@@ -10,9 +10,13 @@ use crate::tune::Tune;
 use crate::wheel::{self, Press, Wheel};
 use rapier3d::math::Matrix;
 use rapier3d::prelude::{
-    Collider, ColliderBuilder, IVector, MassProperties, RigidBodyHandle, Vector,
+    Collider, ColliderBuilder, IVector, MassProperties, Pose as RpPose, RigidBodyHandle,
+    SharedShape, Vector,
 };
 use std::collections::{BTreeMap, BTreeSet};
+
+/// 无核心下落体每个外露面内缩的余量（格）。避免与恰好 1 格宽的体素缝隙共面卡住。
+const LOOSE_INSET: f32 = 0.01;
 
 /// 载具编号。
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
@@ -190,19 +194,32 @@ impl Craft {
     }
 
     /// 碰撞外形。质量由刚体单独给，外形自己不带重量。
+    ///
+    /// 无核心下落体锁住转动、按轴对齐下落，外露面略微内缩 [`LOOSE_INSET`]，
+    /// 防止在恰好 1 格宽的体素缝隙里被 45° 棱边接触托住或卡死。
     pub fn collider(&self) -> Option<Collider> {
-        let cells: Vec<IVector> = self
+        let cells: Vec<Cell3> = self
             .grid
             .iter()
             .filter(|(_, c)| c.solid)
-            .map(|(c, _)| IVector::new(c[0], c[1], c[2]))
+            .map(|(c, _)| c)
             .collect();
-        (!cells.is_empty()).then(|| {
-            ColliderBuilder::voxels(Vector::splat(1.0), &cells)
+        if cells.is_empty() {
+            return None;
+        }
+        if self.loose {
+            return Some(loose_collider(&cells));
+        }
+        let voxels: Vec<IVector> = cells
+            .into_iter()
+            .map(|c| IVector::new(c[0], c[1], c[2]))
+            .collect();
+        Some(
+            ColliderBuilder::voxels(Vector::splat(1.0), &voxels)
                 .friction(0.5)
                 .density(0.0)
-                .build()
-        })
+                .build(),
+        )
     }
 
     pub fn full_lift(&self, tune: &Tune) -> f32 {
@@ -231,4 +248,37 @@ impl Craft {
             asleep,
         }
     }
+}
+
+/// 按 `(y, z, x)` 合并 X 方向连续格并各轴内缩 [`LOOSE_INSET`]，减少形状数且无内部接缝。
+fn loose_collider(cells: &[Cell3]) -> Collider {
+    let mut sorted = cells.to_vec();
+    sorted.sort_unstable_by_key(|&[x, y, z]| (y, z, x));
+    let mut parts = Vec::new();
+    let half_yz = 0.5 - LOOSE_INSET;
+    let mut i = 0;
+    while i < sorted.len() {
+        let [x0, y, z] = sorted[i];
+        let mut x1 = x0;
+        while i + 1 < sorted.len() {
+            let [nx, ny, nz] = sorted[i + 1];
+            if ny == y && nz == z && nx == x1 + 1 {
+                x1 = nx;
+                i += 1;
+            } else {
+                break;
+            }
+        }
+        let hx = (x1 - x0 + 1) as f32 * 0.5 - LOOSE_INSET;
+        let center = Vector::new((x0 + x1 + 1) as f32 * 0.5, y as f32 + 0.5, z as f32 + 0.5);
+        parts.push((
+            RpPose::from_translation(center),
+            SharedShape::cuboid(hx, half_yz, half_yz),
+        ));
+        i += 1;
+    }
+    ColliderBuilder::compound(parts)
+        .friction(0.5)
+        .density(0.0)
+        .build()
 }

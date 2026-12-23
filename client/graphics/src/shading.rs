@@ -4,11 +4,11 @@ use crate::voxel::pack::{Caps, ShaderPack};
 use crate::voxel::{textures::TileSet, VoxelRenderer};
 use crate::Renderer;
 
-/// 这个包在当前设置下怎么写场景。最高档固定用线性亮度和单采样。
+/// 这个包在当前设置下怎么写场景。低档和最高档固定单采样；最高档固定写线性亮度。
 fn mode(caps: Caps, glow: bool) -> Mode {
     Mode {
         linear: caps.deferred || glow && caps.linear,
-        single: caps.deferred,
+        single: caps.deferred || caps.single,
     }
 }
 

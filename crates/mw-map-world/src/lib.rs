@@ -23,6 +23,10 @@ pub trait BlockSource {
     fn block(&self, pos: BlockPos) -> Option<BlockId>;
     /// Block definitions, for solidity, liquids and names.
     fn registry(&self) -> &dyn BlockRegistry;
+    /// Map color of the block named `name`. A host with textures overrides it.
+    fn color(&self, name: &str) -> [u8; 3] {
+        color_of(name)
+    }
     /// Whether the chunk is loaded and holds nothing but air. Lets a column search
     /// step over the whole chunk; the default never claims that.
     fn is_air(&self, _chunk: ChunkPos) -> bool {
@@ -68,11 +72,11 @@ impl<B: BlockSource + ?Sized> MapSource for WorldColumns<'_, B> {
             if !def.liquid {
                 return Some(Column {
                     height: y,
-                    color: color_of(&def.name),
+                    color: src.color(&def.name),
                     water: 0,
                 });
             }
-            let (mut depth, mut bed, mut yy) = (0u8, (y, color_of(&def.name)), y);
+            let (mut depth, mut bed, mut yy) = (0u8, (y, src.color(&def.name)), y);
             while depth < MAX_DEPTH {
                 yy -= 1;
                 match src
@@ -81,7 +85,7 @@ impl<B: BlockSource + ?Sized> MapSource for WorldColumns<'_, B> {
                 {
                     Some(d) if d.liquid => depth += 1,
                     Some(d) => {
-                        bed = (yy, color_of(&d.name));
+                        bed = (yy, src.color(&d.name));
                         break;
                     }
                     None => break,

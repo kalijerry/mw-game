@@ -9,9 +9,13 @@ mod input;
 mod json;
 mod pack_icons;
 mod paint;
+mod skin;
 
 pub use cache::PaintCache;
 pub use icons::{FlatIcons, IconSource};
 pub use input::{KeyMap, Translator};
 pub use pack_icons::{IconOrigin, IconPixels, PackIcons};
-pub use paint::paint;
+pub use paint::{paint, paint_with_skin};
+pub use skin::{
+    nine_slice_quads, parse_hex_color, parse_manifest, GuiElement, GuiManifest, GuiSkin,
+};

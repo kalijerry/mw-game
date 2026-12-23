@@ -12,7 +12,7 @@ pub enum Press {
     Used(Option<Submitted>),
 }
 
-fn chat_key(k: Key) -> Option<ChatKey> {
+fn chat_key(k: Key, shift: bool) -> Option<ChatKey> {
     Some(match k {
         Key::Enter | Key::NumpadEnter => ChatKey::Enter,
         Key::Escape => ChatKey::Escape,
@@ -24,6 +24,7 @@ fn chat_key(k: Key) -> Option<ChatKey> {
         Key::ArrowDown => ChatKey::Down,
         Key::Home => ChatKey::Home,
         Key::End => ChatKey::End,
+        Key::Tab if shift => ChatKey::BackTab,
         Key::Tab => ChatKey::Tab,
         Key::PageUp => ChatKey::PageUp,
         Key::PageDown => ChatKey::PageDown,
@@ -32,11 +33,24 @@ fn chat_key(k: Key) -> Option<ChatKey> {
 }
 
 impl Overlay {
-    /// 处理一次按下（含按住重复）。`text` 是这次按键产生的文字，`in_play` 表示当前在游玩
-    /// （鼠标已捕获、没有物品界面）。
+    /// 处理一次按下（含按住重复），不带 Shift 修饰键。
+    #[cfg(test)]
     pub fn key(&mut self, k: Key, text: Option<&str>, repeat: bool, in_play: bool) -> Press {
+        self.key_with_shift(k, text, repeat, in_play, false)
+    }
+
+    /// 处理一次按下（含按住重复）。`text` 是这次按键产生的文字，`in_play` 表示当前在游玩
+    /// （鼠标已捕获、没有物品界面），`shift` 表示当前按着 Shift。
+    pub fn key_with_shift(
+        &mut self,
+        k: Key,
+        text: Option<&str>,
+        repeat: bool,
+        in_play: bool,
+        shift: bool,
+    ) -> Press {
         if self.chat.is_open() {
-            return match chat_key(k) {
+            return match chat_key(k, shift) {
                 Some(ck) => {
                     if ck == ChatKey::Enter && super::claims::is_claim_line(&self.chat.line.text())
                     {
@@ -133,5 +147,32 @@ impl Overlay {
     /// 输入法提交的文字。
     pub fn commit(&mut self, text: &str) {
         self.chat.text(text);
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn shift_tab_maps_to_back_tab() {
+        assert_eq!(chat_key(Key::Tab, false), Some(ChatKey::Tab));
+        assert_eq!(chat_key(Key::Tab, true), Some(ChatKey::BackTab));
+    }
+
+    #[test]
+    fn overlay_key_with_shift_cycles_chat_backwards() {
+        let mut o = Overlay::new(None);
+        o.chat.open("/t");
+        assert!(matches!(
+            o.key(Key::Tab, None, false, true),
+            Press::Used(None)
+        ));
+        assert_eq!(o.chat.line.text(), "/time");
+        assert!(matches!(
+            o.key_with_shift(Key::Tab, None, false, true, true),
+            Press::Used(None)
+        ));
+        assert_eq!(o.chat.line.text(), "/tp");
     }
 }

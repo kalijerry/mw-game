@@ -94,8 +94,19 @@ pub struct Targets {
     pub temporal: Option<TemporalImages>,
 }
 
+/// 决定多重采样颜色附件的附加用途：仅在设备报告临时附件可省内存且未开两遍剔除时标为 `TRANSIENT`。
+/// 两遍剔除的第一遍必须保存颜色供第二遍读取，与 `TRANSIENT` 要求的 `StoreOp::Discard` 冲突。
+pub(crate) fn msaa_color_usage(transient_saves_memory: bool, two_pass_cull: bool) -> TextureUsages {
+    if transient_saves_memory && !two_pass_cull {
+        TextureUsages::TRANSIENT
+    } else {
+        TextureUsages::empty()
+    }
+}
+
 impl Targets {
     /// `linear` 表示场景写线性亮度，要先进中间画面再做后处理。
+    /// `transient_color` 为真时将多重采样颜色附件标为 `TRANSIENT`；深度附件会被光柱与超分读取，绝不标为临时。
     pub fn new(
         device: &Device,
         display: [u32; 2],
@@ -103,6 +114,7 @@ impl Targets {
         output: Output,
         temporal: bool,
         linear: bool,
+        transient_color: bool,
     ) -> Self {
         let render = scaled(display, scale);
         let single = |format| Output { format, samples: 1 };
@@ -112,18 +124,13 @@ impl Targets {
         };
         // 最高档的水面要复制一份画水之前的颜色和深度。
         let read = TextureUsages::TEXTURE_BINDING | TextureUsages::COPY_SRC;
+        let color_extra = msaa_color_usage(transient_color, false);
         Self {
             display,
             render,
             color: (output.samples > 1).then(|| {
-                texture(
-                    device,
-                    "scene samples",
-                    render,
-                    output,
-                    TextureUsages::empty(),
-                )
-                .create_view(&Default::default())
+                texture(device, "scene samples", render, output, color_extra)
+                    .create_view(&Default::default())
             }),
             // 超分的运动通道和高档光柱都要读深度；读不读由通道的 StoreOp 决定。
             depth: Image::with(device, "scene depth", render, depth, read),
@@ -158,5 +165,34 @@ mod tests {
         assert_eq!(scaled([1921, 1081], 1.), [1921, 1081]);
         assert_eq!(scaled([1920, 1080], 0.5), [960, 540]);
         assert_eq!(scaled([3, 1], 0.33), [2, 1]);
+    }
+
+    #[test]
+    fn msaa_color_is_transient_only_when_helpful_and_single_pass() {
+        assert_eq!(msaa_color_usage(true, false), TextureUsages::TRANSIENT);
+        assert_eq!(msaa_color_usage(true, true), TextureUsages::empty());
+        assert_eq!(msaa_color_usage(false, false), TextureUsages::empty());
+        assert_eq!(msaa_color_usage(false, true), TextureUsages::empty());
+    }
+
+    #[test]
+    fn depth_is_never_transient_while_color_follows_flag() {
+        let Ok(s) =
+            crate::device::Screen::open(None, [64, 64], false, crate::UpscaleMethod::General)
+        else {
+            return;
+        };
+        if s.samples <= 1 {
+            return;
+        }
+        let out = s.output();
+        for transient in [false, true] {
+            let t = Targets::new(&s.device, [64, 64], 1., out, false, false, transient);
+            let color = t.color.as_ref().expect("MSAA color").texture().usage();
+            let depth = t.depth.texture.usage();
+            assert_eq!(color.contains(TextureUsages::TRANSIENT), transient);
+            assert!(color.contains(TextureUsages::RENDER_ATTACHMENT));
+            assert!(!depth.contains(TextureUsages::TRANSIENT));
+        }
     }
 }

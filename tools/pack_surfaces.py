@@ -26,9 +26,9 @@ def _painted_if_dark(found, art):
     return found
 
 
-def maps(tiles, blocks, classic_dir=None, painted=lambda name: True):
+def maps(tiles, blocks, classic_dir=None, painted=lambda name: True, hand_art=False):
     """Name -> surface map of every color tile in the directory `tiles`. A pack with its own art passes the 16 px
-    tiles as `classic_dir` and says with `painted` which tiles it painted itself."""
+    tiles as `classic_dir` and says with `painted` which tiles it painted itself; `hand_art` says that it shows the hand-drawn machines."""
     looks, source = surface_looks(blocks), Path(classic_dir or tiles)
 
     @lru_cache(None)
@@ -43,8 +43,8 @@ def maps(tiles, blocks, classic_dir=None, painted=lambda name: True):
     for path in sorted(Path(tiles).glob("*.png")):
         if not path.stem.endswith("_m"):
             hand = path.stem in pack_handdrawn.NAMES
-            new = path.stem in pack_handdrawn.NEW  # 没有脚本版可照着定材质，各尺寸都放大原稿的材质图。
-            if hand and (new or not classic_dir and own(path.stem).size == (16, 16)):
+            new = path.stem in pack_handdrawn.NEW  # 没有脚本版可照着定材质，各尺寸都放大原稿的材质图；`hand_art` 的包画的就是原稿。
+            if hand and (new or hand_art or not classic_dir and own(path.stem).size == (16, 16)):
                 drawn_map = pack_handdrawn.surface(path.stem).resize(own(path.stem).size, Image.NEAREST)
                 out[path.stem] = raised(_painted_if_dark(drawn_map, own(path.stem)))
                 continue

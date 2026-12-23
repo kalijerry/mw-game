@@ -43,22 +43,25 @@ impl ItemRegistry {
             .unwrap_or(0)
     }
 
-    /// 返回工具的 `(剩余耐久, 最大耐久)`；非工具返回 `None`。
+    /// 这件物品能用多少次：挖掘工具看 `tool`，弓弩看 `durability`。
+    fn max_durability(&self, stack: ItemStack) -> Option<u32> {
+        let def = self.get(stack.item);
+        def.tool.map(|t| t.max_durability).or(def.durability)
+    }
+
+    /// 返回工具的 `(剩余耐久, 最大耐久)`；用不坏的返回 `None`。
     pub fn tool_durability(&self, stack: ItemStack) -> Option<(u32, u32)> {
-        let spec = self.get(stack.item).tool?;
-        Some((
-            spec.max_durability.saturating_sub(self.tool_wear(stack)),
-            spec.max_durability,
-        ))
+        let max = self.max_durability(stack)?;
+        Some((max.saturating_sub(self.tool_wear(stack)), max))
     }
 
     /// 对工具扣除 `amount` 点耐久：非工具原样返回，耗尽时返回 `None`。
     pub fn damage_tool(&self, stack: ItemStack, amount: u32) -> Option<ItemStack> {
-        let Some(spec) = self.get(stack.item).tool else {
+        let Some(max) = self.max_durability(stack) else {
             return Some(stack);
         };
         let new_wear = self.tool_wear(stack).saturating_add(amount);
-        if new_wear >= spec.max_durability {
+        if new_wear >= max {
             return None;
         }
         Some(self.with_entry(

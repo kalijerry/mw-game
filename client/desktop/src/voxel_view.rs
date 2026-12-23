@@ -24,8 +24,12 @@ pub fn enable(
     tier: Tier,
 ) -> Result<Vec<String>, String> {
     let (set, mut log) = crate::voxel_pack::tiles(blocks, named);
+    crate::block_colors::publish(crate::block_colors::BlockColors::from_tiles(blocks, &set));
     let pack = ShaderPack::load(None, tier);
     log.push(format!("着色器：{}", gpu.enable_voxels(&set, &pack)?));
+    if let Some((voxels, _)) = gpu.voxels() {
+        voxels.environment = crate::voxel_pack::environment();
+    }
     if let Some((size, layers)) = crate::voxel_pack::crack_textures() {
         if let Err(e) = gpu.set_crack_textures(size, &layers) {
             log.push(format!("裂纹贴图改用内置退路：{e}"));
