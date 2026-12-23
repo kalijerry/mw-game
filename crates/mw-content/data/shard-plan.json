@@ -1095,14 +1095,10 @@
 "base:alum_caster_t4",
 "base:alum_mill_t4",
 "base:alum_press_t4",
-"base:alum_foil_mill_t4",
-"base:alum_profile_press_t4",
 "base:lye",
 "base:alum_liquor",
 "base:alum_hydroxide",
 "base:alumina",
-"base:foil_aluminum",
-"base:profile_aluminum",
 "base:plant_terminal_glass",
 "base:glass_soda_kiln_t3",
 "base:glass_pot_kiln_t3",
@@ -1189,7 +1185,11 @@
 "base:yellowroom_window",
 "base:plant_filter_yellow",
 "base:air_shower",
-"base:plant_gauge"
+"base:plant_gauge",
+"base:alum_foil_mill_t4",
+"base:alum_profile_press_t4",
+"base:foil_aluminum",
+"base:profile_aluminum"
 ],
 "industry-cls-machine-later": [
 "base:alloyer_t1",
