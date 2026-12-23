@@ -54,4 +54,28 @@ impl VoxelGame {
         self.chests()
             .install_depth_kit(self.dim.streamer.world(), pos, &shared)
     }
+
+    /// 收集当前打开及触达范围内未上锁的候选箱子坐标，按距离升序 + 坐标字典序排列，上限 8 个。
+    pub fn nearby_fill_containers(&self, open: Option<BlockPos>) -> Vec<[mw_world::Coord; 3]> {
+        let eye = [
+            self.player.body.pos.x,
+            self.player.body.pos.y + f64::from(mw_player::PlayerConfig::default().eye_height),
+            self.player.body.pos.z,
+        ];
+        let origin = eye.map(|v| v.floor() as mw_world::Coord);
+        let reach = mw_actions::reach::block_reach();
+        let mut coords: Vec<[mw_world::Coord; 3]> = Vec::new();
+        for pos in open
+            .into_iter()
+            .chain(self.chests().entries().keys().copied())
+        {
+            let arr = [pos.x, pos.y, pos.z];
+            if self.allowed(pos) && mw_actions::reach::check_reach(eye, arr, reach).is_ok() {
+                coords.push(arr);
+            }
+        }
+        mw_items::fill_plan::sort_container_coords(origin, &mut coords);
+        coords.truncate(mw_mod_containers::fill_pull::MAX_FILL_CONTAINERS);
+        coords
+    }
 }

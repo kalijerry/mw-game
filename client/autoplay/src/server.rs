@@ -75,13 +75,14 @@ impl Bot {
     /// 接着服务时的窗口动作：发命令、等回执和新背包，开着的容器重新取一次。
     pub(crate) fn click_server(&mut self, action: Action) -> Result<(), Stuck> {
         let aim = self.game.throw_aim();
-        let cmd = window_cmd(action, aim).ok_or_else(|| format!("发不出的操作 {action:?}"))?;
+        let cmd =
+            window_cmd(action.clone(), aim).ok_or_else(|| format!("发不出的操作 {action:?}"))?;
         self.await_server();
         let Some(link) = self.link.as_mut() else {
             return Err("没有接着服务".into());
         };
         // 动哪只容器就看哪只：中途可能去开过别的箱子。
-        if let Action::Container { pos, .. } = action {
+        if let Action::Container { pos, .. } = &action {
             link.boxed = Some(BlockPos::new(pos[0], pos[1], pos[2]));
         }
         let seen = link.net.inventories;

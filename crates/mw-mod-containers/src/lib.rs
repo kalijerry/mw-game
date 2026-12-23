@@ -24,6 +24,7 @@ pub mod crafter;
 pub mod disposal;
 pub mod dock;
 mod domain;
+pub mod fill_pull;
 mod furnace;
 mod furnace_port;
 mod furnace_save;

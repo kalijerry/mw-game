@@ -5,7 +5,7 @@ use mw_items::{Inventory, PlayerInv};
 use crate::action::UiAction;
 use crate::bookmark_rail::RailLookup;
 use crate::draw::Rect;
-use crate::input::{Button, Key, UiEvent};
+use crate::input::{Key, UiEvent};
 use crate::layout_3col::Layout3Col;
 use crate::lookup_dock::{DockMode, Placement};
 use crate::machine::MachineModel;
@@ -103,27 +103,8 @@ impl Ui {
             UiEvent::Scroll(d) if hit.is_some() => {
                 self.dock.window.act(&Hit::Page(d.signum()), false, &page);
             }
-            UiEvent::Press { button, .. } => {
-                self.dock.focus = false;
-                let uses = button == Button::Right;
-                match hit {
-                    Some(Hit::Plus(i)) => return Some(self.fill_card(&page, i, data, player)),
-                    Some(Hit::SaveRecipe(i)) => {
-                        return Some(self.bookmark_card(&page, i, false, data));
-                    }
-                    Some(Hit::SaveChain(i)) => {
-                        return Some(self.bookmark_card(&page, i, true, data));
-                    }
-                    Some(Hit::Flow) => {
-                        self.dock.push_sound(UiSound::Click);
-                        self.open_flow_from_window(data);
-                    }
-                    Some(hit) => self.dock.window.act(&hit, uses, &page),
-                    None => {
-                        self.dock.window.close();
-                        self.dock.push_sound(UiSound::Back);
-                    }
-                }
+            UiEvent::Press { .. } => {
+                return Some(self.handle_window_press(&page, hit, ev, at, data, player));
             }
             UiEvent::Move { .. } | UiEvent::Char(_) => return None,
             _ => {}
@@ -169,7 +150,13 @@ impl Ui {
         Some(self.bookmark_card(page, idx, kind == 2, data))
     }
 
-    fn bookmark_card(&mut self, page: &Page, i: usize, chain: bool, data: &Data) -> Vec<UiAction> {
+    pub(crate) fn bookmark_card(
+        &mut self,
+        page: &Page,
+        i: usize,
+        chain: bool,
+        data: &Data,
+    ) -> Vec<UiAction> {
         let Some(card) = page.cards.get(i) else {
             return vec![];
         };

@@ -136,11 +136,13 @@ pub enum SessionCmd {
     /// 死后重生：服务端复原体征并把玩家放回床边或出生点，确认后客户端按新位置重新入场。映射见 `cmd_life`。
     Respawn,
     /// 取合成格成品。映射见 `cmd_craft`。
-    Craft {
-        /// 合成格边长，2（随身）或 3（工作台）。
+    Craft { dim: u8, mode: u8 },
+    /// 原子配方填料。映射见 `cmd_craft`。
+    FillGrid {
+        recipe_id: String,
         dim: u8,
-        /// 0 做一份放到光标，1 反复做直到背包放不下。
         mode: u8,
+        containers: Vec<[Coord; 3]>,
     },
     /// 关窗：合成格与光标上的物品退回背包。
     GridClear,
@@ -283,6 +285,7 @@ impl SessionCmd {
                 life.life_authority()
             }
             craft @ (Self::Craft { .. }
+            | Self::FillGrid { .. }
             | Self::GridClear
             | Self::Throw { .. }
             | Self::Palette { .. }

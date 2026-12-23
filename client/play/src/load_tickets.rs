@@ -136,31 +136,6 @@ impl VoxelGame {
         Ok(ticket)
     }
 
-    /// 按票据编号续期（`None` 转为永久票）。
-    pub fn renew_load_ticket(
-        &mut self,
-        id: u64,
-        expires_at_ms: Option<u64>,
-    ) -> Result<LoadTicket, String> {
-        let out = self
-            .dim
-            .tickets
-            .inner
-            .renew(id, expires_at_ms)
-            .map_err(|e| e.to_string())?;
-        let now = self.dim.simulation.now_ms();
-        self.sync_load_tickets(now);
-        Ok(out)
-    }
-
-    /// 内部接口：按编号撤销任意来源的加载票。
-    pub fn remove_load_ticket(&mut self, id: u64) -> Option<LoadTicket> {
-        let out = self.dim.tickets.inner.remove(id)?;
-        let now = self.dim.simulation.now_ms();
-        self.sync_load_tickets(now);
-        Some(out)
-    }
-
     /// 指令接口：仅允许撤销 `TicketSource::Command` 票，拒绝删除出生区或内部票。
     pub fn remove_command_ticket(&mut self, id: u64) -> Result<LoadTicket, String> {
         let Some(t) = self.dim.tickets.inner.get(id) else {

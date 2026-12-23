@@ -12,10 +12,10 @@ use winit::{
 };
 
 impl TitleScene {
-    /// 立刻把标题菜单中的设置写入磁盘，失败时更新底部提示。
+    /// 立刻把标题菜单中的设置写入磁盘，失败时推送语义 Toast 通知。
     pub(super) fn save_title_settings(&mut self) {
         if let Some(note) = storage::save_settings(self.title.settings()).unwrap_or_else(Some) {
-            self.notice = Some(note);
+            self.push_toast(note, mw_ui::NoticeLevel::Warning);
         }
         self.refresh_worlds();
     }

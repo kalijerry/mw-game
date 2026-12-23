@@ -7,6 +7,17 @@ impl SessionCmd {
     pub(crate) fn craft_authority(self) -> AuthorityCommand {
         match self {
             Self::Craft { dim, mode } => AuthorityCommand::Craft { dim, mode },
+            Self::FillGrid {
+                recipe_id,
+                dim,
+                mode,
+                containers,
+            } => AuthorityCommand::FillGrid {
+                recipe_id,
+                dim,
+                mode,
+                containers,
+            },
             Self::GridClear => AuthorityCommand::GridClear,
             Self::Throw { from, count, aim } => AuthorityCommand::Throw { from, count, aim },
             Self::Palette { item, button } => AuthorityCommand::Palette { item, button },
