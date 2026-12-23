@@ -56,6 +56,16 @@ impl Headless {
     /// 用进程内服务打开 `dir` 里已经建好的世界，返回画面这边的游戏。
     /// `cheats` 决定能不能用作弊指令。
     pub fn open(dir: &Path, view: StreamConfig, cheats: bool) -> Result<(Self, VoxelGame), String> {
+        Self::open_with(&Models::default(), dir, view, cheats)
+    }
+
+    /// 同 [`Self::open`]，画面按 `models` 装配；要出图的调用方用。
+    pub fn open_with(
+        models: &Models,
+        dir: &Path,
+        view: StreamConfig,
+        cheats: bool,
+    ) -> Result<(Self, VoxelGame), String> {
         let meta = mw_save::read_world_meta(dir).map_err(|e| e.to_string())?;
         let floor = meta.spawn.ok_or("world has no spawn point")?;
         let [x, y, z] = floor.map(|v| v as Coord);
@@ -68,7 +78,7 @@ impl Headless {
         let packs = auth.requirements().clone();
         let (source, wanted) = RemoteChunkSource::pair();
         let game = VoxelGame::open_remote(
-            &Models::default(),
+            models,
             source.clone(),
             Vec3::ZERO,
             view,

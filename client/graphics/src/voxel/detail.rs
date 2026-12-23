@@ -24,6 +24,11 @@ impl Tier {
         };
         match self {
             Self::Top => top,
+            Self::Medium => Detail {
+                cloud_shrink: 4,
+                planar: 0.3,
+                tracing: Tracing::OFF,
+            },
             _ => Detail {
                 cloud_shrink: 3,
                 planar: 0.4,

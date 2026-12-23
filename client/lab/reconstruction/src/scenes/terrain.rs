@@ -144,6 +144,7 @@ impl Sequence {
         let detail = MeshDetail {
             bushy_leaves: true,
             cover: 2,
+            carpet: false,
         };
         let meshes = positions
             .map(|at| {

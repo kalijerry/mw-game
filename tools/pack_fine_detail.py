@@ -5,6 +5,7 @@ larger one: the tile's own neighbouring tones are spread along the grain of the 
 lit upper edge and a dark lower one, and each material adds its texture (fibres, brushed strokes, chips,
 weave). A color only ever moves within its own shape, so outlines, signs and screens stay readable."""
 import math
+from functools import lru_cache
 
 from pack_fine_terrain import chip, fibres, lit, noise
 from pack_palette import TILE, h, upscale
@@ -28,19 +29,23 @@ MATERIALS = {
 SAME, EDGE = 60, 130  # bright colors closer than this belong to one surface; an edge needs a step this high
 
 
+@lru_cache(1 << 16)
 def _apart(a, b):
     return abs(a[0] - b[0]) + abs(a[1] - b[1]) + abs(a[2] - b[2]) + abs(a[3] - b[3])
 
 
+@lru_cache(1 << 16)
 def _same(a, b):
     """Whether two colors belong to one surface. Dark tones lie close together, so they get a tighter limit."""
     return _apart(a, b) < max(9, min(SAME, 0.16 * sum(b[:3])))
 
 
+@lru_cache(1 << 14)
 def _brightness(c):
     return c[0] * 0.3 + c[1] * 0.59 + c[2] * 0.11
 
 
+@lru_cache(1 << 16)
 def _shade(c, amount):
     """Toward warm white for a positive amount and toward cool black for a negative one."""
     goal = (255, 246, 226) if amount > 0 else (20, 16, 34)

@@ -45,6 +45,8 @@ fn high_tier_is_used_only_when_requested_and_present() {
     assert_eq!(hi.caps(), Caps::default(), "自带的高档着色器不走内置通道");
     assert_eq!(ShaderPack::builtin_high().caps(), Caps::LAYERED);
     assert!(ShaderPack::builtin_high().caps().single);
+    let medium = ShaderPack::load(Some(&dir), Tier::Medium);
+    assert!(medium.is_builtin() && medium.caps() == Caps::LAYERED);
     assert_eq!(ShaderPack::builtin_low().caps(), Caps::LOW);
     assert!(ShaderPack::builtin_low().caps().single);
     std::fs::write(dir.join("voxel_low.wgsl"), BUILTIN_LOW).unwrap();
@@ -52,9 +54,9 @@ fn high_tier_is_used_only_when_requested_and_present() {
     assert_eq!(custom_low.caps(), Caps::default());
 }
 
-/// 取样次数表改名、漏项时着色器编译不过；这里防的是高档某一项反而比最高档多。
+/// 取样次数表改名、漏项时着色器编译不过；这里防的是低一档的某一项反而比上一档多。
 #[test]
-fn the_high_tier_never_samples_more_than_the_top_tier() {
+fn a_lower_tier_never_samples_more_than_the_next() {
     let table = |text: &'static str| -> Vec<(&str, f32)> {
         let rows = text.lines().filter_map(|l| l.strip_prefix("const "));
         rows.map(|row| {
@@ -66,12 +68,19 @@ fn the_high_tier_never_samples_more_than_the_top_tier() {
     };
     let top = table(include_str!("shaders/top/steps_top.wgsl"));
     let high = table(include_str!("shaders/top/steps_high.wgsl"));
-    assert_eq!(top.len(), high.len());
-    for ((name, most), (same, count)) in top.into_iter().zip(high) {
-        assert_eq!(name, same, "两张表顺序一致，便于对照");
-        // 它是步子的倍数，步数少的档位要更大才看得一样远。
-        if name != "CLOUD_SUN_GROW" {
-            assert!(count <= most, "{name}");
+    let medium = table(include_str!("shaders/top/steps_medium.wgsl"));
+    for (above, below) in [(&top, &high), (&high, &medium)] {
+        assert_eq!(above.len(), below.len());
+        for ((name, most), (same, count)) in above.iter().zip(below) {
+            assert_eq!(name, same, "两张表顺序一致，便于对照");
+            // 前者是步子的倍数，步数少的档位要更大才看得一样远；后者补的是没有光追时缺的光。
+            if !["CLOUD_SUN_GROW", "GROUND_GLOW"].contains(name) {
+                assert!(count <= most, "{name}");
+            }
         }
+    }
+    // 有光追的两档关掉全局光照后画面不能变。
+    for tier in [&top, &high] {
+        assert!(tier.contains(&("GROUND_GLOW", 0.)));
     }
 }

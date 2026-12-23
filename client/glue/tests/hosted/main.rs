@@ -5,9 +5,11 @@ mod chests;
 mod determinism;
 mod doors;
 mod kits;
+mod offhand;
 mod reopen;
 mod survival;
 mod throws;
+mod tools;
 mod torches;
 
 use mw_net_glue::Stepper;

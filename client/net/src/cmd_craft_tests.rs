@@ -36,6 +36,7 @@ fn use_block_maps_to_a_main_hand_use_and_keeps_the_old_bytes_without_a_look() {
     let plain = SessionCmd::UseBlock {
         pos: [1, 2, 3],
         face: 2,
+        hand: 0,
         look: LOOK_NONE,
     }
     .into_authority();
@@ -55,6 +56,7 @@ fn use_block_maps_to_a_main_hand_use_and_keeps_the_old_bytes_without_a_look() {
     let looked = SessionCmd::UseBlock {
         pos: [1, 2, 3],
         face: 2,
+        hand: 1,
         look: 0x21,
     }
     .into_authority();

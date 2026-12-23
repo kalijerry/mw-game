@@ -12,14 +12,12 @@ struct Rig {
 }
 
 fn rig() -> Rig {
-    let registry = mw_play::VoxelGame::new(7, Default::default())
-        .unwrap()
-        .registry_arc();
+    let registry = mw_play::default_blocks().unwrap();
     let mut world = World::new();
     world.insert_chunk(ChunkPos::new(0, 0, 0), Chunk::filled(AIR));
     Rig {
         block: registry.lookup("base:furnace").unwrap(),
-        furnaces: Furnaces::new(&*registry),
+        furnaces: Furnaces::new(&registry),
         world,
     }
 }

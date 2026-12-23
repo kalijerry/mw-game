@@ -80,6 +80,14 @@ fn fill_base(
     Ok(())
 }
 
+/// 默认玩法包组合装配出的完整方块表，不开世界。只要方块表的测试与工具用这个。
+pub fn default_blocks() -> Result<Registry, String> {
+    let (cfg, _, _) = crate::pack_manifest::prepare_pack_config(Default::default())?;
+    let models = Models::default();
+    let built = build_with(&models, cfg.enable_factory, cfg.enable_vault, &cfg.packs)?;
+    Ok(built.0)
+}
+
 /// 返回方块表、按需带稀有矿的调色板，以及地形方块的结束编号。
 pub(crate) fn build_with(
     models: &Models,

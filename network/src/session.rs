@@ -83,4 +83,25 @@ impl Session {
         self.traffic.asked(query, since, done.is_ok());
         done.map(|(t, reply)| (t, Counted::new(reply, query, self.traffic.clone())))
     }
+
+    /// 进程内会话直接取区块视图，跳过编解码和压缩；远端会话返回 `Ok(None)`。
+    pub(crate) async fn fetch_chunks_local(
+        &self,
+        ticket: [u8; 32],
+        scope: &crate::dimension::DimScope,
+        wanted: &[(mw_world::ChunkPos, Option<&crate::sync::View>)],
+        blocks: &dyn mw_world::BlockRegistry,
+        local_tables: &crate::sync::LocalTables,
+    ) -> Result<Option<Vec<Result<(crate::snapshot::Transfer, crate::sync::View)>>>> {
+        let Peer::Local(local) = &self.peer else {
+            return Ok(None);
+        };
+        let since = Instant::now();
+        let done = local
+            .fetch_chunks(ticket, scope, wanted, blocks, local_tables)
+            .await;
+        self.traffic
+            .asked(crate::sync::batch::BATCH_REQUEST, since, done.is_ok());
+        done.map(Some)
+    }
 }

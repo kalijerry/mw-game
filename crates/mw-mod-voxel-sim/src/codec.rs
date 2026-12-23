@@ -11,10 +11,9 @@ use crate::cells::Pos;
 use crate::fall::{key_of, pos_of};
 use crate::flood::Flood;
 use crate::leaves_codec::{LEAVES_TAG, PLACED_TAG};
+use crate::waiting::Waiting;
 use crate::{PhysicsState, FALL_STEP_MS, FLUID_STEP_MS};
 use mw_runtime::{Reader, Writer};
-use mw_world::Coord;
-use std::collections::BTreeSet;
 
 /// 状态域版本号。
 pub const STATE_VERSION: u32 = 1;
@@ -37,9 +36,10 @@ pub fn encode_v1(s: &PhysicsState) -> Vec<u8> {
         put(&mut w, *p);
     }
     for set in [&s.fall.gravity, &s.fall.support] {
-        w.u32(set.len() as u32);
-        for k in set {
-            put(&mut w, pos_of(*k));
+        let keys = set.sorted();
+        w.u32(keys.len() as u32);
+        for k in keys {
+            put(&mut w, pos_of(k));
         }
     }
     s.flood.encode(&mut w);
@@ -47,9 +47,9 @@ pub fn encode_v1(s: &PhysicsState) -> Vec<u8> {
     w.finish()
 }
 
-fn read_keys(r: &mut Reader) -> Result<BTreeSet<(Coord, Coord, Coord)>, String> {
+fn read_keys(r: &mut Reader) -> Result<Waiting, String> {
     let n = r.u32()?;
-    let mut out = BTreeSet::new();
+    let mut out = Waiting::default();
     let mut prev = None;
     for _ in 0..n {
         let k = key_of(get(r)?);

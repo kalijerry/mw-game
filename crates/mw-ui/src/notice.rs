@@ -6,14 +6,29 @@ use std::time::{Duration, Instant};
 /// 默认单条通知展示时长。
 pub const DEFAULT_NOTICE_TTL: Duration = Duration::from_secs(3);
 
+/// 通知语义级别（用于多条堆叠语义 Toast 的色阶与图标映射）。
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]
+pub enum NoticeLevel {
+    /// 常规信息。
+    #[default]
+    Info,
+    /// 操作成功或目标达成。
+    Success,
+    /// 警示或需要注意的状态。
+    Warning,
+    /// 错误或高危告警。
+    Error,
+}
+
 /// 通知 FIFO 队列。
 ///
 /// 同帧入队的多条通知按先入先出顺序展示；上一条过期或主动清除后，
 /// 下一条才开始计时展示，避免同帧批量错误只剩最后一条。
+/// 同时支持 4 级语义 [`NoticeLevel`] 扩展接口，既有方法完全向后兼容。
 #[derive(Debug, Clone, Default)]
 pub struct NoticeQueue {
-    current: Option<(String, Instant)>,
-    pending: VecDeque<(String, Duration)>,
+    current: Option<(String, Instant, NoticeLevel)>,
+    pending: VecDeque<(String, Duration, NoticeLevel)>,
 }
 
 impl NoticeQueue {
@@ -22,37 +37,70 @@ impl NoticeQueue {
         Self::default()
     }
 
-    /// 以默认展示时长将一条通知加入队尾；空字符串会被忽略。
+    /// 以默认展示时长与 [`NoticeLevel::Info`] 将一条通知加入队尾；空字符串会被忽略。
     pub fn push(&mut self, text: impl Into<String>, now: Instant) {
         self.push_for(text, DEFAULT_NOTICE_TTL, now);
     }
 
+    /// 以指定语义级别和默认展示时长将一条通知加入队尾；空字符串会被忽略。
+    pub fn push_level(&mut self, text: impl Into<String>, level: NoticeLevel, now: Instant) {
+        self.push_level_for(text, level, DEFAULT_NOTICE_TTL, now);
+    }
+
     /// 以指定展示时长将一条通知加入队尾；空字符串会被忽略。
     pub fn push_for(&mut self, text: impl Into<String>, ttl: Duration, now: Instant) {
+        self.push_level_for(text, NoticeLevel::Info, ttl, now);
+    }
+
+    /// 以指定语义级别与展示时长将一条通知加入队尾；空字符串会被忽略。
+    pub fn push_level_for(
+        &mut self,
+        text: impl Into<String>,
+        level: NoticeLevel,
+        ttl: Duration,
+        now: Instant,
+    ) {
         let text = text.into();
         if text.is_empty() {
             return;
         }
         if self.current.is_none() {
-            self.current = Some((text, now + ttl));
+            self.current = Some((text, now + ttl, level));
         } else {
-            self.pending.push_back((text, ttl));
+            self.pending.push_back((text, ttl, level));
         }
     }
 
     /// 若与当前展示项或队尾待展示项完全相同则跳过，避免重复告警刷屏。
     pub fn push_dedup(&mut self, text: impl Into<String>, ttl: Duration, now: Instant) {
+        self.push_level_dedup(text, NoticeLevel::Info, ttl, now);
+    }
+
+    /// 带语义级别的去重入队。
+    pub fn push_level_dedup(
+        &mut self,
+        text: impl Into<String>,
+        level: NoticeLevel,
+        ttl: Duration,
+        now: Instant,
+    ) {
         let text = text.into();
         if text.is_empty() {
             return;
         }
         self.advance(now);
-        let dup_current = self.current.as_ref().is_some_and(|(cur, _)| cur == &text);
-        let dup_last = self.pending.back().is_some_and(|(last, _)| last == &text);
+        let dup_current = self
+            .current
+            .as_ref()
+            .is_some_and(|(cur, _, cur_lvl)| cur == &text && *cur_lvl == level);
+        let dup_last = self
+            .pending
+            .back()
+            .is_some_and(|(last, _, last_lvl)| last == &text && *last_lvl == level);
         if dup_current || dup_last {
             return;
         }
-        self.push_for(text, ttl, now);
+        self.push_level_for(text, level, ttl, now);
     }
 
     /// 按顺序将多条通知以默认展示时长入队。
@@ -69,7 +117,15 @@ impl NoticeQueue {
     /// 清理已过期的队首通知，返回当前应展示的文本。
     pub fn current(&mut self, now: Instant) -> Option<&str> {
         self.advance(now);
-        self.current.as_ref().map(|(text, _)| text.as_str())
+        self.current.as_ref().map(|(text, _, _)| text.as_str())
+    }
+
+    /// 清理已过期的队首通知，返回当前应展示的文本与语义级别。
+    pub fn current_with_level(&mut self, now: Instant) -> Option<(&str, NoticeLevel)> {
+        self.advance(now);
+        self.current
+            .as_ref()
+            .map(|(text, _, level)| (text.as_str(), *level))
     }
 
     /// 主动关闭当前通知，若队列中还有下一条则立即切换并重新计时。
@@ -77,7 +133,7 @@ impl NoticeQueue {
         self.current = self
             .pending
             .pop_front()
-            .map(|(text, ttl)| (text, now + ttl));
+            .map(|(text, ttl, level)| (text, now + ttl, level));
     }
 
     /// 当前队列中剩余通知总数（含正在展示的一条）。
@@ -96,14 +152,14 @@ impl NoticeQueue {
     }
 
     fn advance(&mut self, now: Instant) {
-        while let Some((_, expires_at)) = &self.current {
+        while let Some((_, expires_at, _)) = &self.current {
             if now < *expires_at {
                 break;
             }
             self.current = self
                 .pending
                 .pop_front()
-                .map(|(text, ttl)| (text, now + ttl));
+                .map(|(text, ttl, level)| (text, now + ttl, level));
         }
     }
 }

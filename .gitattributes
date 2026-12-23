@@ -1,1 +1,6 @@
 *.sh text eol=lf
+# 只往里加行的登记表和说明：两边都加时两边都留下，不报冲突。删改同一行会两份都留，靠编译和检查发现。
+assets/packs/default/lang/*.txt merge=union
+docs/design/industry-core/content-plants.md merge=union
+crates/mw-factory-host/src/plants/list.rs merge=union
+crates/mw-factory-host/src/hall_print/list.rs merge=union

@@ -28,22 +28,22 @@ pub fn car() -> Plan {
 /// 前面驾驶室，后面带围板的货斗，三对轮子。
 pub fn truck() -> Plan {
     let mut p = Plan::default();
-    p.fill([-2, 1, -7], [2, 1, 7], IRON);
-    p.fill([-1, 1, -2], [1, 1, 6], PLANK);
+    // 实心铁/铜方块在材质密度表下过重，车架和驾驶室改用木板，仅轮轴保留铁块。
+    p.fill([-2, 1, -7], [2, 1, 7], PLANK);
     for z in [-5, 3, 6] {
         p.both([3, 1, z], [3, 1, z], IRON);
         p.both([3, 0, z], [3, 0, z], WHEEL);
     }
     // 车头和发动机。
-    p.fill([-2, 2, -7], [2, 2, -6], TRIM);
+    p.fill([-2, 2, -7], [2, 2, -6], PLANK);
     p.fill([-1, 2, -6], [1, 2, -6], ENGINE);
     // 驾驶室。
-    p.fill([-2, 2, -5], [2, 2, -5], TRIM);
+    p.fill([-2, 2, -5], [2, 2, -5], PLANK);
     p.fill([-1, 3, -5], [1, 4, -5], GLASS);
-    p.both([2, 3, -5], [2, 4, -5], TRIM);
-    p.fill([-2, 2, -2], [2, 4, -2], TRIM);
+    p.both([2, 3, -5], [2, 4, -5], PLANK);
+    p.fill([-2, 2, -2], [2, 4, -2], PLANK);
     p.fill([-1, 4, -2], [1, 4, -2], GLASS);
-    p.fill([-2, 5, -5], [2, 5, -2], TRIM);
+    p.fill([-2, 5, -5], [2, 5, -2], PLANK);
     p.put([0, 2, -3], CORE);
     // 货斗。
     p.both([2, 2, -1], [2, 3, 7], PLANK);

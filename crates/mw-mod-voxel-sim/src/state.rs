@@ -226,12 +226,8 @@ impl PhysicsState {
         let inside = |p: Pos| chunks.contains(&p.map(|c| c.div_euclid(coord(CHUNK_SIZE))));
         self.fluid.due.retain(|(_, p)| !inside(*p));
         self.flood.retain(|p| !inside(p));
-        self.fall
-            .gravity
-            .retain(|k| !inside(crate::fall::pos_of(*k)));
-        self.fall
-            .support
-            .retain(|k| !inside(crate::fall::pos_of(*k)));
+        self.fall.gravity.forget(chunks);
+        self.fall.support.forget(chunks);
         self.fall
             .handed
             .retain(|k| !inside(crate::fall::pos_of(*k)));

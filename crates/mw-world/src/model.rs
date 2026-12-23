@@ -37,7 +37,7 @@ pub enum Fit {
 #[derive(Default)]
 pub(crate) struct ModelSet {
     pub(crate) by_chunk: BTreeMap<ChunkPos, BTreeSet<BlockPos>>,
-    pub(crate) owners: BTreeMap<u64, Vec<BlockPos>>,
+    pub(crate) owners: BTreeMap<BlockPos, Vec<BlockPos>>,
 }
 
 impl ModelSet {
@@ -56,7 +56,7 @@ impl ModelSet {
         self.touches(chunk) || chunk.neighbors26().iter().any(|&c| self.touches(c))
     }
 
-    pub(crate) fn drop_owner(&mut self, owner: u64) -> BTreeSet<ChunkPos> {
+    pub(crate) fn drop_owner(&mut self, owner: BlockPos) -> BTreeSet<ChunkPos> {
         let mut touched = BTreeSet::new();
         for pos in self.owners.remove(&owner).unwrap_or_default() {
             let c = pos.chunk();
@@ -103,7 +103,7 @@ impl ModelLayer {
 
     /// 登记（或替换）`owner` 的整体：`cells` 里的不透明整格方块改按整板画。
     /// 返回画法变了、需要重建网格的区块：新旧格所在区块及其相邻区块。
-    pub fn set(&self, owner: u64, cells: &[BlockPos]) -> Vec<ChunkPos> {
+    pub fn set(&self, owner: BlockPos, cells: &[BlockPos]) -> Vec<ChunkPos> {
         let mut g = self.set.write().unwrap_or_else(|e| e.into_inner());
         let mut touched = g.drop_owner(owner);
         for &pos in cells {
@@ -115,7 +115,7 @@ impl ModelLayer {
     }
 
     /// 撤销 `owner` 的整体，返回要重建网格的区块。
-    pub fn remove(&self, owner: u64) -> Vec<ChunkPos> {
+    pub fn remove(&self, owner: BlockPos) -> Vec<ChunkPos> {
         let mut g = self.set.write().unwrap_or_else(|e| e.into_inner());
         spread(g.drop_owner(owner))
     }

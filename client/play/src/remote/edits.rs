@@ -18,6 +18,8 @@ pub struct RemoteClick {
     pub pos: [Coord; 3],
     /// 命中面，0 为 +x、1 为 -x、2 为 +y、3 为 -y、4 为 +z、5 为 -z。
     pub face: u8,
+    /// 用哪只手放：0 主手、1 副手。
+    pub hand: u8,
     /// 放置环境编码，`Placement::to_code`。
     pub look: u8,
 }

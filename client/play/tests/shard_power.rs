@@ -5,7 +5,7 @@ mod power_support;
 
 use mw_play::Industry;
 use mw_world::AIR;
-use power_support::{at, game, row, Mem};
+use power_support::{at, blocks, row, Mem};
 
 fn crushed(ind: &mut Industry, fuel_block: i32, fuel: &str) -> u32 {
     let ore = ind.items().id("copper_ore").unwrap().0;
@@ -23,10 +23,10 @@ fn crushed(ind: &mut Industry, fuel_block: i32, fuel: &str) -> u32 {
 
 #[test]
 fn shard_incinerator_burns_waste_and_powers_a_machine() {
-    let g = game();
-    let mut ind = Industry::new(g.registry()).unwrap();
+    let reg = blocks();
+    let mut ind = Industry::new(&reg).unwrap();
     let (world, events) = row(
-        &g,
+        &reg,
         &[
             (0, "base:incinerator_t1"),
             (1, "base:cable_t1"),
@@ -43,9 +43,9 @@ fn shard_incinerator_burns_waste_and_powers_a_machine() {
 
 #[test]
 fn shard_generator_t2_registers_with_its_output_and_takes_fuel() {
-    let g = game();
-    let mut ind = Industry::new(g.registry()).unwrap();
-    let (world, events) = row(&g, &[(0, "base:generator_t2")]);
+    let reg = blocks();
+    let mut ind = Industry::new(&reg).unwrap();
+    let (world, events) = row(&reg, &[(0, "base:generator_t2")]);
     ind.apply(&world, &events);
     assert_eq!(ind.generator_status(at(0)).map(|v| v.max_output), Some(90));
     assert!(ind.add_fuel(at(0), "coal", 1) > 0);
@@ -53,9 +53,9 @@ fn shard_generator_t2_registers_with_its_output_and_takes_fuel() {
 
 #[test]
 fn combustion_chamber_t3_is_a_tier3_source_that_takes_coal() {
-    let g = game();
-    let mut ind = Industry::new(g.registry()).unwrap();
-    let (world, events) = row(&g, &[(0, "base:combustion_chamber_controller_t3")]);
+    let reg = blocks();
+    let mut ind = Industry::new(&reg).unwrap();
+    let (world, events) = row(&reg, &[(0, "base:combustion_chamber_controller_t3")]);
     ind.apply(&world, &events);
     assert_eq!(ind.generator_status(at(0)).map(|v| v.max_output), Some(270));
     assert!(ind.add_fuel(at(0), "coal", 1) > 0);
@@ -63,10 +63,10 @@ fn combustion_chamber_t3_is_a_tier3_source_that_takes_coal() {
 
 #[test]
 fn transformer_lets_a_tier2_generator_feed_a_tier1_machine() {
-    let g = game();
-    let mut ind = Industry::new(g.registry()).unwrap();
+    let reg = blocks();
+    let mut ind = Industry::new(&reg).unwrap();
     let (world, events) = row(
-        &g,
+        &reg,
         &[
             (0, "base:generator_t2"),
             (1, "base:cable_t2"),
@@ -102,10 +102,10 @@ fn transformer_lets_a_tier2_generator_feed_a_tier1_machine() {
 
 #[test]
 fn without_the_transformer_the_tier1_machine_gets_nothing() {
-    let g = game();
-    let mut ind = Industry::new(g.registry()).unwrap();
+    let reg = blocks();
+    let mut ind = Industry::new(&reg).unwrap();
     let (world, events) = row(
-        &g,
+        &reg,
         &[
             (0, "base:generator_t2"),
             (1, "base:cable_t2"),
@@ -126,21 +126,21 @@ fn without_the_transformer_the_tier1_machine_gets_nothing() {
 
 #[test]
 fn shard_generator_fuel_survives_a_save_round_trip() {
-    let g = game();
+    let reg = blocks();
     let put = [
         (0, "base:generator_t2"),
         (1, "base:cable_t2"),
         (2, "base:crusher"),
     ];
-    let mut ind = Industry::new(g.registry()).unwrap();
-    let (world, events) = row(&g, &put);
+    let mut ind = Industry::new(&reg).unwrap();
+    let (world, events) = row(&reg, &put);
     ind.apply(&world, &events);
     assert!(ind.add_fuel(at(0), "coal", 4) > 0);
     let before = ind.generator_status(at(0)).unwrap().fuel;
     assert!(before > 0);
     let mut store = Mem::default();
     assert!(ind.save_state(&mut store).is_empty());
-    let mut back = Industry::new(g.registry()).unwrap();
+    let mut back = Industry::new(&reg).unwrap();
     // 存档先读，等方块到位后才认领。
     assert!(back.load_state(&mut store).is_empty());
     back.apply(&world, &events);
@@ -149,11 +149,11 @@ fn shard_generator_fuel_survives_a_save_round_trip() {
 
 #[test]
 fn energy_ports_carry_power_like_a_wide_cable() {
-    let g = game();
-    let mut ind = Industry::new(g.registry()).unwrap();
+    let reg = blocks();
+    let mut ind = Industry::new(&reg).unwrap();
     // 一级宽 1 能量口上限 30，一级宽 4 为 120，都是一级线路。
     let (world, events) = row(
-        &g,
+        &reg,
         &[
             (0, "base:incinerator_t1"),
             (1, "base:energy_port_t1_w1"),
