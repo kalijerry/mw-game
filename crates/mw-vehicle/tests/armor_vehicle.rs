@@ -232,8 +232,8 @@ fn transverse_bulkhead_breach_causes_larger_gm_drop_and_heel() {
     run(&mut w, &land, 120);
     let heel = |id: CraftId| w.pose(id).unwrap().way_out([1.0, 0.0, 0.0])[1].abs();
     assert!(
-        heel(bridged) > heel(intact) || gm_wide < gm_narrow - 1.0,
-        "宽舱稳性显著劣化: heel_wide={}, heel_narrow={}, gm_wide={gm_wide}, gm_narrow={gm_narrow}",
+        heel(bridged) > heel(intact),
+        "宽舱横倾角应大于双狭长舱: heel_wide={}, heel_narrow={}, gm_wide={gm_wide}, gm_narrow={gm_narrow}",
         heel(bridged),
         heel(intact)
     );
