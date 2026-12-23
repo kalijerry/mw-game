@@ -115,10 +115,9 @@ pub fn call_host_tool(
     Ok(reply)
 }
 
-/// 在未命中缓存时，把 `mw_agent_*` 名称兜底还原成 `agent.*`。
+/// 在未命中缓存时，把 `mw_agent_*`、`mw_audio_*` 或 `mw_oracle_*` 兜底还原为宿主命令名。
+///
+/// 仅作名称映射，调用方仍必须通过角色白名单核验。
 pub fn fallback_host_name(mcp_name: &str) -> Option<String> {
-    mcp_name
-        .strip_prefix("mw_agent_")
-        .filter(|rest| !rest.is_empty())
-        .map(|rest| format!("agent.{rest}"))
+    crate::policy::resolve_fallback_host_cmd(mcp_name)
 }
