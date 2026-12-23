@@ -1,0 +1,82 @@
+// 渗水的地面淋雨以后：草皮低处的积水，湿布上的水膜。在打光那步算，才能查四周的方块。
+// 种类记在几何贴图的面编号里：SOAKED 加上种类，都是朝上的平面。
+const SOAKED = 249u;
+const CLOTH = 1u;
+const TURF = 2u;
+const TURF_POOL = 0.85;  // 草皮上的水最多盖住几成，剩下的是露出水面的草
+const FILM_SHINE = 0.5;  // 湿布贴着表面、正对太阳看时映出几成
+
+// 渗水面的种类借金属那一格存，见 surface.rs。
+fn soaked_kind(metal: f32, packed: f32) -> u32 { return select(0u, u32(metal * 2. + 0.5), soaks_up(packed)); }
+
+// depth 是积水盖住几成，n 是水面的法线，reeds 是四周的草有多密。
+struct Standing { depth: f32, n: vec3<f32>, reeds: f32 }
+
+fn turf_pool(kind: u32, to: vec3<f32>, sky: f32) -> Standing {
+    var o = Standing(0., vec3(0., 1., 0.), 0.);
+    let wet = g.far.w * smoothstep(0.93, 0.99, sky);
+    if kind != TURF || wet <= 0. { return o; }
+    let eye = floor(g.eye_time.xz);
+    let spot = Spot(vec2<i32>(eye) + g.origin.xz * 4096, to.xz + (g.eye_time.xz - eye));
+    // 和泥地用同一片起伏，水才连得过去，见 dampness。
+    let low = soft_noise(lattice(spot, 1, 5, vec2(0.))) * 0.7 + soft_noise(lattice(spot, 5, 8, vec2(17.))) * 0.3;
+    let edge = 1. - wet * 0.62;
+    let pool = wet * smoothstep(edge, edge + 0.2, low + 0.1) * TURF_POOL;
+    if pool <= 0. { return o; }
+    let lie = lie_of(to);
+    o.depth = pool * lie.x;
+    o.reeds = lie.y;
+    o.n = normalize(o.n + drops(spot, length(to)));
+    return o;
+}
+
+// 地势：x 是这里留得住几成水，y 是四周的草有多密。水从坡边流走，丛生的草根旁边也留不住。
+fn lie_of(to: vec3<f32>) -> vec2<f32> {
+    let base = vec3<i32>(floor(g.eye_time.xyz));
+    let at = to + fract(g.eye_time.xyz) - vec3(0., 0.5, 0.);
+    let own = vec3<i32>(floor(at));
+    let within = at.xz - floor(at.xz);
+    // 网格还没读到，不知道地势，当作留不住。
+    if !holds(base + own) { return vec2(0.); }
+    for (var up = 1; up <= 2; up++) {
+        if (grid_cell(base + own + vec3(0, up, 0)) & GRID_SHAPED) == GRID_SHAPED { return vec2(0.); }
+    }
+    var drop = 9.;
+    var stems = 0.;
+    var reeds = 0.;
+    for (var z = -2; z <= 2; z++) {
+        for (var x = -2; x <= 2; x++) {
+            let cell = own + vec3(x, 0, z);
+            let gap = max(max(vec2<f32>(vec2(x, z)) - within, within - vec2<f32>(vec2(x, z)) - 1.), vec2(0.));
+            let away = length(gap);
+            if !holds(base + cell) { drop = min(drop, away); }
+            let above = grid_cell(base + cell + vec3(0, 1, 0));
+            if (above & 0xffffu) == 0u && (above & (1u << 27u)) != 0u {
+                stems = max(stems, 1. - away);
+                reeds += 1. / 25.;
+            }
+        }
+    }
+    return vec2(smoothstep(0.4, 2.2, drop) * (1. - 0.75 * smoothstep(0., 1., stems)), reeds);
+}
+
+// 这一格站得住水：实心的，或者本来就是水。
+fn holds(v: vec3<i32>) -> bool {
+    let cell = grid_cell(v);
+    return (cell & 0xffffu) != 0u || (cell & (1u << 26u)) != 0u;
+}
+
+// 贴着水面看，四周的草挡在天边前面，水里映出的是草，不是一片灰天。
+fn among_reeds(seen: vec3<f32>, s: Skin, to: vec3<f32>, v: vec3<f32>, reeds: f32, room: vec3<f32>) -> vec3<f32> {
+    let hidden = (1. - smoothstep(0.1, 0.6, v.y)) * min(reeds * 1.6, 0.8);
+    return mix(seen, room * s.albedo * 1.5, hidden);
+}
+
+// 湿布的细丝挂着断断续续的水膜，迎着低太阳那一侧映出天边的亮光，越斜越亮。
+fn cloth_film(kind: u32, s: Skin, v: vec3<f32>, wet: f32) -> vec3<f32> {
+    if kind != CLOTH || wet <= 0. { return vec3(0.); }
+    let e = 1. - facing_eye(s, v);
+    let flat = max(length(v.xz) * length(g.sun.xz), 1e-4);
+    let sunward = 0.25 + 0.75 * smoothstep(-0.2, 1., -dot(v.xz, g.sun.xz) / flat);
+    return outside(reflect(-v, s.n), 0.4) * (FILM_SHINE * e * e * sunward * min(wet / 0.3, 1.));
+}
