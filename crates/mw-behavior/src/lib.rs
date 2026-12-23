@@ -1,4 +1,4 @@
-//! 生物自己会做的事：闲逛、停下张望、绕开墙和悬崖走、受惊逃跑、跟着饲料走、脚下空了往下掉。只算决定，不碰世界、存档和图形。
+//! 生物自己会做的事：闲逛、停下张望、绕开墙和悬崖走、受惊逃跑、跟着饲料走、脚下空了往下掉、掉进水里浮着游回岸。只算决定，不碰世界、存档和图形。
 //!
 //! # 约定
 //!
@@ -14,10 +14,12 @@ mod animal;
 mod fall;
 mod heading;
 mod steer;
+mod swim;
 mod wander;
 
 pub use animal::{graze, sense, Scare, Senses};
 pub use fall::{fall, GRAVITY_MM_S2, TERMINAL_FALL_MM_S};
 pub use heading::{heading_of, Heading};
 pub use steer::{standable_feet, standable_mm, steer, Cell, Cells, Stride};
+pub use swim::float;
 pub use wander::{wander, Wanderer, PACE_MM_S2};
