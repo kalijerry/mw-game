@@ -223,7 +223,7 @@ impl Ui {
             Screen::Drive(s) => s.event(&legacy),
             Screen::Cabinet(s) => s.event(&legacy),
             Screen::Pattern(s) => s.event(ev, data.items),
-            Screen::Providers(s) => s.event(&legacy),
+            Screen::Providers(s) => s.event_with_items(&legacy, data.items),
             Screen::Order(s) => s.event(&legacy),
             Screen::Menu(s) => s.event(&legacy),
             Screen::Quick(s) => s.event(&legacy),

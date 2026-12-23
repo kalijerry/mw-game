@@ -188,12 +188,20 @@ impl VoxelUi {
         } else if open {
             let f = all();
             let capacity = self.ui.player().inv.len();
+            let fkeys = super::fluid::remote_fluid_keys(&view);
             self.ui.ui.open_vault(shown(game, &view, &f), capacity);
+            if let Screen::Vault(s) = &mut self.ui.ui.screen {
+                s.set_fluid_keys(fkeys);
+            }
             self.ui.ui.set_vault_disks(super::disk_bar(view.disks));
             self.online_terminal.open = Some((pos, f, view));
             self.ui.notify(UiAction::Opened);
         } else if let Some((_, f, old)) = self.online_terminal.open.as_mut() {
+            let fkeys = super::fluid::remote_fluid_keys(&view);
             self.ui.ui.set_vault_rows(shown(game, &view, f));
+            if let Screen::Vault(s) = &mut self.ui.ui.screen {
+                s.set_fluid_keys(fkeys);
+            }
             self.ui.ui.set_vault_disks(super::disk_bar(view.disks));
             *old = view;
             self.update_remote_page(game);

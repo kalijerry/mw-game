@@ -98,6 +98,20 @@ pub(super) fn plan_fluid_take(
     })
 }
 
+/// 从联机终端视图的流体行（`<id>:<fluid_key>`）提取流体着色映射。
+pub(super) fn remote_fluid_keys(
+    view: &mw_net::TerminalView,
+) -> std::collections::HashMap<u32, String> {
+    view.lines
+        .iter()
+        .filter(|l| l.fluid)
+        .filter_map(|l| {
+            let (id, key) = l.key.split_once(':')?;
+            Some((id.parse::<u32>().ok()?, key.to_owned()))
+        })
+        .collect()
+}
+
 impl VoxelUi {
     /// 单机终端取出液体到手里的空桶，整批原子交换以保证数量守恒。
     pub(super) fn take_fluid_local(

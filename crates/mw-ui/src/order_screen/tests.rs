@@ -83,3 +83,66 @@ fn order_sounds_and_light_metal_controls_are_consistent() {
     press(&mut s, back);
     assert_eq!(s.take_sounds(), vec![UiSound::Back]);
 }
+
+#[test]
+fn plan_puts_missing_first_and_jobs_tween_honors_reduced_motion() {
+    use crate::draw::{DrawCmd, DrawList};
+    use crate::skin::Look;
+    use mw_items::ItemRegistry;
+    let items = ItemRegistry::from_json(
+        r#"{"items":[
+            {"key":"a","name":"OkItem","category":"material"},
+            {"key":"b","name":"ShortItem","category":"material"}
+        ]}"#,
+    )
+    .unwrap();
+    let mut s = OrderScreen::new((800.0, 600.0), 0);
+    s.set_stock(Some(12));
+    s.show_plan(
+        vec![
+            PlanLine {
+                item: 0,
+                used: 10,
+                missing: 0,
+                made: 0,
+            },
+            PlanLine {
+                item: 1,
+                used: 2,
+                missing: 8,
+                made: 0,
+            },
+        ],
+        false,
+    );
+    let mut out = DrawList {
+        look: Look::Dark,
+        ..Default::default()
+    };
+    s.draw(&items, &mut out);
+    assert!(
+        out.cmds.iter().any(|c| matches!(
+            c,
+            DrawCmd::FillRounded { color, .. } if *color == Look::Dark.tokens().func_danger.bg
+        )),
+        "missing row should be highlighted with danger tint"
+    );
+
+    let line = |done| OrderLine {
+        id: 1,
+        item: 0,
+        qty: 10,
+        done,
+        total: 10,
+        status: crate::i18n::tr("ui.order.state.no_power"),
+        stuck: true,
+        action: "撤单".into(),
+    };
+    s.show_jobs(vec![line(0)]);
+    s.show_jobs(vec![line(10)]);
+    assert!(s.tick(0.016, false));
+    let mid = s.progress_frac(&line(10));
+    assert!(mid > 0.0 && mid < 1.0);
+    assert!(s.tick(0.016, true));
+    assert_eq!(s.progress_frac(&line(10)), 1.0);
+}
