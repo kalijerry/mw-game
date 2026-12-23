@@ -10,8 +10,8 @@ use mw_vault::channels::{Layout, NetUsage, Verdict};
 use mw_vault::compute::Supply;
 use mw_vault::DeviceId;
 use mw_world::{
-    chunk_may_have, chunk_slab, BlockAccess, BlockId, BlockPos, BlockRegistry, ChunkPos, World,
-    WorldEvent, CHUNK_SIZE,
+    chunk_may_have, chunk_slab, BlockAccess, BlockId, BlockPos, BlockRegistry, ChunkPos, Coord,
+    World, WorldEvent, CHUNK_SIZE,
 };
 
 use crate::role::{classify, Role};
@@ -33,7 +33,7 @@ pub struct Site {
     topology: OnceLock<Topology>,
 }
 
-fn cell(p: BlockPos) -> [i32; 3] {
+fn cell(p: BlockPos) -> [Coord; 3] {
     [p.x, p.y, p.z]
 }
 

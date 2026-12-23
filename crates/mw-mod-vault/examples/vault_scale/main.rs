@@ -5,6 +5,7 @@
 
 mod crafting;
 
+use mw_world::{coord, BlockPos, BlockRegistry, Registry, World, WorldEvent, AIR};
 use std::hint::black_box;
 use std::time::{Duration, Instant};
 
@@ -12,7 +13,6 @@ use mw_mod_vault::{disk_for, Network};
 use mw_vault::media::{Limits, Medium, Store};
 use mw_vault::terminal::Terminal;
 use mw_vault::vault::Vault;
-use mw_world::{BlockPos, BlockRegistry, Registry, World, WorldEvent, AIR};
 
 const ITEM: Medium = Medium::Item;
 /// 每个分支 4 块控制核、128 条通道，留 1 条给终端。
@@ -113,7 +113,7 @@ impl Nets {
 /// 把各分支用一根总线接成一张网，总线上下挂外部接口，让设备数到几千。
 fn join(s: &mut Nets, branches: usize) {
     for z in 0..=(branches as i32 - 1) * 64 {
-        let c = BlockPos::new(-1, 0, z);
+        let c = BlockPos::new(-1, 0, coord(z));
         s.put(c, "base:vault_line_light");
         for dy in [-1, 1] {
             s.put(c.offset([0, dy, 0]), "base:vault_port_ext");
@@ -121,7 +121,7 @@ fn join(s: &mut Nets, branches: usize) {
         // 每 4 格一块控制核，容量管够这些接口。
         if z % 4 == 0 {
             for x in [-2, -3, -4, -5] {
-                s.put(BlockPos::new(x, 0, z), "base:vault_hub_core");
+                s.put(BlockPos::new(x, 0, coord(z)), "base:vault_hub_core");
             }
         }
     }

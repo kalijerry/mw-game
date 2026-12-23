@@ -2,6 +2,7 @@ mw-behavior
 mw-camera
 mw-casting
 mw-chronicle
+mw-circuit
 mw-claims
 mw-combat
 mw-command
@@ -46,6 +47,7 @@ mw-mod-research
 mw-mod-structure
 mw-mod-terrain
 mw-mod-thermal
+mw-mod-vault
 mw-mod-waypoints
 mw-oredist
 mw-pathfind
@@ -70,6 +72,8 @@ mw-survey
 mw-telemetry
 mw-transport
 mw-vault
+mw-vault-site
+mw-vehicle-plan
 mw-village
 mw-voyage
 mw-world

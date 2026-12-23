@@ -3,7 +3,7 @@
 use mw_vault::bulk::{self, LAYER_CELLS, MAX_LAYERS, RADIUS};
 use mw_vault::channels::DeviceKind;
 use mw_vault::media::Medium;
-use mw_world::BlockPos;
+use mw_world::{coord, BlockPos};
 
 use crate::racks::Racks;
 use crate::role::Role;
@@ -46,9 +46,9 @@ impl Site {
             .take_while(|&(p, _)| p < core)
             .any(|(p, role)| {
                 medium_of(role).is_some()
-                    && (p.x - core.x).abs() <= reach
-                    && (p.z - core.z).abs() <= reach
-                    && (p.y - core.y).abs() < height
+                    && (p.x - core.x).abs() <= coord(reach)
+                    && (p.z - core.z).abs() <= coord(reach)
+                    && (p.y - core.y).abs() < coord(height)
             })
     }
 
