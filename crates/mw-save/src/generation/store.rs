@@ -3,7 +3,7 @@
 use super::io::SaveIo;
 use super::manifest::{FileRef, Manifest};
 use super::names::{self, is_main, Pos3, MAIN_DIM};
-use super::pins::{PinHandle, PinTable};
+use super::pins::PinTable;
 use crate::error::SaveError;
 use std::collections::BTreeSet;
 
@@ -212,11 +212,6 @@ impl<Io: SaveIo> GenStore<Io> {
             .map(|m| m.gen)
             .chain(self.reader_pins.oldest_gen())
             .min()
-    }
-
-    /// 供读者固定当前代，返回引用计数守卫；空存储返回 `None`。
-    pub fn pin_reader(&self) -> Option<PinHandle> {
-        self.cur.clone().map(|m| self.reader_pins.pin(m))
     }
 
     /// 共享给后台协调者与读者的固定代表句柄。

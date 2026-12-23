@@ -167,7 +167,10 @@ impl Overlay {
         {
             let g = &mut *self.gfx.borrow_mut();
             g.size_mini(pixels);
-            if let Some(img) = g.mini_map.follow(&self.cache, center) {
+            if let Some(img) = g
+                .mini_map
+                .follow(self.cave.shown().unwrap_or(&self.cache), center)
+            {
                 upload(ctx, &mut g.mini, "mw-minimap", img);
             }
             if let Some(t) = &g.mini {

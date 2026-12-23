@@ -153,11 +153,6 @@ impl ShardedThermalSystem {
         Self(ThermalSystem::empty())
     }
 
-    /// 包装既有串行热能系统以启用分片并行推进。
-    pub fn from_system(inner: ThermalSystem) -> Self {
-        Self(inner)
-    }
-
     /// 只读访问内部热能系统。
     pub fn inner(&self) -> &ThermalSystem {
         &self.0

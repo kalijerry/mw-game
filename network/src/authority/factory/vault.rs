@@ -5,6 +5,7 @@
 mod external;
 mod ports;
 mod probe;
+mod stage;
 use super::FactoryHost;
 use crate::authority::handoff_hook::Part;
 use crate::authority::pack_wire::Tables;

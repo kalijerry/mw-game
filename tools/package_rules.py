@@ -5,18 +5,18 @@
 
 from crate_rules import CRATES
 from wiring_rules import WIRING
-
 # 应用与客户端：目录、运行时直接依赖。
 APPS = {
     "mw-agent": ("client/agent", {
-        "glam", "mw-chat", "mw-items", "mw-net-glue", "mw-play", "mw-player", "mw-playtest", "mw-scene", "mw-stream",
+        "glam", "mw-chat", "mw-items", "mw-local-host", "mw-net-glue", "mw-play", "mw-player", "mw-playtest",
+        "mw-scene", "mw-stream",
         "mw-telemetry", "mw-trials", "mw-world", "mw-worldgen", "serde_json",
     }),
     "mw-android": ("client/android", {"jni", "mw-desktop", "tar", "winit"}),
     "mw-audio": ("client/audio", set()),
     "mw-audio-out": ("client/audio-out", {"mw-audio", "rodio"}),
     "mw-autoplay": ("client/autoplay", {
-        "glam", "mw-items", "mw-net-glue", "mw-play", "mw-player", "mw-stream", "mw-world",
+        "glam", "mw-items", "mw-local-host", "mw-net-glue", "mw-play", "mw-player", "mw-stream", "mw-world",
     }),
     "mw-blastfx": ("client/blastfx", {"bytemuck", "glam", "mw-graphics", "wgpu"}),
     "mw-chat": ("client/chat", {"mw-cheats", "mw-core"}),
@@ -24,7 +24,6 @@ APPS = {
         "mw-items", "mw-migrate", "mw-runtime", "mw-sandbox", "mw-save", "mw-world",
     }),
     "mw-console-server": ("apps/mw-console-server", {"mw-console-gateway"}),
-    "mw-demo": ("apps/mw-demo", {"mw-machine", "serde", "serde_json"}),
     "mw-desktop": ("client/desktop", {
         "egui",
         "egui-winit",
@@ -130,7 +129,7 @@ APPS = {
         "raw-window-metal",
     }),
     "mw-local-host": ("client/host", {"anyhow", "aws-lc-rs", "mw-accounts", "mw-migrate", "mw-net", "mw-network", "mw-runtime", "mw-save", "mw-world", "tokio"}),
-    "mw-net": ("client/net", {"anyhow", "mw-network", "mw-session", "mw-world", "tokio"}),
+    "mw-net": ("client/net", {"anyhow", "mw-network", "mw-optrace", "mw-session", "mw-world", "tokio"}),
     "mw-net-glue": ("client/glue", {
         "glam", "mw-items", "mw-net", "mw-network", "mw-play", "mw-player", "mw-save", "mw-scene",
         "mw-stream", "mw-ui", "mw-world",
@@ -175,7 +174,6 @@ APPS = {
     "mw-wiki": ("apps/mw-wiki", {"mw-items", "mw-packs", "mw-runtime", "mw-sandbox", "serde_json"}),
 }
 PACKAGES = CRATES | WIRING | APPS
-
 # 只允许出现在开发依赖里的边。
 TEST_ONLY = {
     "mw-android": {"tempfile"},
@@ -194,6 +192,7 @@ TEST_ONLY = {
     "mw-voyage": {"mw-world"},
     "mw-net": {"glam", "mw-items", "mw-mod-drops", "mw-net-glue", "mw-play", "mw-player", "mw-runtime", "mw-save", "mw-scene", "mw-stream", "mw-ui", "mw-worldgen", "tempfile"},
     "mw-net-glue": {
+        "mw-net",
         "mw-command", "mw-crew", "mw-factory-host", "mw-local-host", "mw-mod-containers",
         "mw-net-glue", "mw-play", "mw-player", "mw-ruins", "mw-ui", "mw-vehicle-plan",
         "mw-vitals", "mw-worldgen", "tempfile",
@@ -224,76 +223,20 @@ TEST_ONLY = {
 }
 
 CLIENT_RUNTIME = {
-    "mw-agent",
-    "mw-android",
-    "mw-autoplay",
-    "mw-blastfx",
-    "mw-container-migration",
-    "mw-desktop",
-    "mw-graphics",
-    "mw-horizon",
-    "mw-inspector",
-    "mw-lab-neural",
-    "mw-lab-occlusion",
-    "mw-metal",
-    "mw-lab-reconstruction",
-    "mw-local-host",
-    "mw-net",
-    "mw-net-glue",
-    "mw-play",
-    "mw-radiance",
-    "mw-showcase",
-    "mw-landmark",
-    "mw-space-mesh",
-    "mw-stream",
-    "mw-trials",
-    "mw-uipaint",
+    "mw-agent", "mw-android", "mw-autoplay", "mw-blastfx", "mw-container-migration", "mw-desktop",
+    "mw-graphics", "mw-horizon", "mw-inspector", "mw-lab-neural", "mw-lab-occlusion", "mw-metal",
+    "mw-lab-reconstruction", "mw-local-host", "mw-net", "mw-net-glue", "mw-play", "mw-radiance",
+    "mw-showcase", "mw-landmark", "mw-space-mesh", "mw-stream", "mw-trials", "mw-uipaint",
 }
 CLIENT_ONLY = CLIENT_RUNTIME | {"mw-scene"}
 
 # 文档欠账清单。名单内的包暂时允许 #![allow(missing_docs)]，补完改为 warn 并删除。名单外不得绕过检查。见 Issue 556。
 DOC_DEBT = {
-    "mw-bench",
-    "mw-chronicle",
-    "mw-claims",
-    "mw-combat",
-    "mw-content",
-    "mw-crops",
-    "mw-culture",
-    "mw-diet",
-    "mw-economy",
-    "mw-endgame",
-    "mw-endgame-grid",
-    "mw-expedition",
-    "mw-fluidfield",
-    "mw-gates",
-    "mw-gear",
-    "mw-genome",
-    "mw-gridstore",
-    "mw-husbandry",
-    "mw-industry",
-    "mw-logistics",
-    "mw-machine",
-    "mw-machine-ui",
-    "mw-magic",
-    "mw-migrate",
-    "mw-oredist",
-    "mw-pathfind",
-    "mw-power",
-    "mw-power-opt",
-    "mw-reactor",
-    "mw-rites",
-    "mw-ruins",
-    "mw-session",
-    "mw-steward",
-    "mw-structure",
-    "mw-survey",
-    "mw-telemetry",
-    "mw-thermal",
-    "mw-ui",
-    "mw-vault",
-    "mw-vault-site",
-    "mw-wear",
-    "mw-wire",
-    "mw-worldgen",
+    "mw-bench", "mw-chronicle", "mw-claims", "mw-combat", "mw-content", "mw-crops", "mw-culture",
+    "mw-diet", "mw-economy", "mw-endgame", "mw-endgame-grid", "mw-expedition", "mw-fluidfield",
+    "mw-gates", "mw-gear", "mw-genome", "mw-gridstore", "mw-husbandry", "mw-industry",
+    "mw-logistics", "mw-machine", "mw-machine-ui", "mw-magic", "mw-migrate", "mw-oredist",
+    "mw-pathfind", "mw-power", "mw-power-opt", "mw-reactor", "mw-rites", "mw-ruins", "mw-session",
+    "mw-steward", "mw-structure", "mw-survey", "mw-telemetry", "mw-thermal", "mw-ui", "mw-vault",
+    "mw-vault-site", "mw-wear", "mw-wire", "mw-worldgen",
 }

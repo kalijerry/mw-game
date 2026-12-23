@@ -134,11 +134,6 @@ pub fn capsule_aabb_scaled(seg: &VeinCapsule, scale_q10: [i64; 3], pad: i64) -> 
     )
 }
 
-/// 等比缩放（`[Q10; 3]`）下单段胶囊外扩 `pad` 格后的闭区间包围盒。
-pub fn capsule_aabb(seg: &VeinCapsule, pad: i64) -> VeinAabb {
-    capsule_aabb_scaled(seg, [Q10; 3], pad)
-}
-
 /// 按各向异性缩放 `scale_q10` 归并多段胶囊的整体包围盒；空切片返回原点单格盒。
 pub fn union_aabb_scaled(capsules: &[VeinCapsule], scale_q10: [i64; 3], pad: i64) -> VeinAabb {
     let Some(first) = capsules.first() else {
@@ -161,11 +156,6 @@ pub fn union_aabb_scaled(capsules: &[VeinCapsule], scale_q10: [i64; 3], pad: i64
         );
     }
     acc
-}
-
-/// 等比缩放（`[Q10; 3]`）下归并多段胶囊的整体包围盒。
-pub fn union_aabb(capsules: &[VeinCapsule], pad: i64) -> VeinAabb {
-    union_aabb_scaled(capsules, [Q10; 3], pad)
 }
 
 /// 3D 整数格点夹石噪声，返回 `[0, 1024)`（绑定 `version = 2` 与 `SALT_VEIN_INCLUSION`）。

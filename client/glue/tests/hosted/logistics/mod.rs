@@ -8,6 +8,7 @@ mod charm;
 mod chat_cmds;
 mod empty_packs;
 mod far_blueprint;
+mod hall_print;
 mod labeler;
 mod pocket;
 mod region_disk;

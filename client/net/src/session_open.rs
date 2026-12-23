@@ -48,6 +48,8 @@ impl NetSession {
         let worker_sim_cap = Arc::clone(&sim_cap);
         let spawn_vel = Arc::new([const { std::sync::atomic::AtomicU32::new(0) }; 3]);
         let worker_spawn_vel = Arc::clone(&spawn_vel);
+        let ops = Arc::<mw_optrace::OpLog>::default();
+        let worker_ops = Arc::clone(&ops);
         let worker = std::thread::Builder::new()
             .name("mw-net".into())
             .spawn(move || {
@@ -67,6 +69,7 @@ impl NetSession {
                         traffic: shared,
                         sim_cap: worker_sim_cap,
                         spawn_vel: worker_spawn_vel,
+                        ops: worker_ops,
                     },
                 )
             })
@@ -85,6 +88,7 @@ impl NetSession {
             actors: actors::ActorFeed::default(),
             worker,
             prediction: AtomicU64::new(0),
+            ops,
             traffic,
             sim_cap,
             spawn_vel,

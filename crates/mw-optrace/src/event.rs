@@ -55,6 +55,8 @@ pub enum Outcome {
     NotSent = 3,
     /// 不知道执行没有。
     Unknown = 4,
+    /// 还没发出就被更新的同类操作顶掉，不算失败。
+    Superseded = 5,
 }
 
 /// 服务端拒绝的原因：哪条规则、实际值、上限。
@@ -145,7 +147,7 @@ impl Action {
 impl Outcome {
     pub(crate) fn from_code(code: u8) -> Self {
         use Outcome::*;
-        [Applied, NotExecuted, NotSent, Unknown]
+        [Applied, NotExecuted, NotSent, Unknown, Superseded]
             .into_iter()
             .find(|o| *o as u8 == code)
             .unwrap_or(None)

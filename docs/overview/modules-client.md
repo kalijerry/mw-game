@@ -1,6 +1,6 @@
 # 客户端、联机与开发工具
 
-本篇收录：`client/` 下的 `mw-scene`、`mw-graphics`、`mw-stream`、`mw-play`、`mw-uipaint`、`mw-hudlayout`、`mw-audio`、`mw-audio-out`、`mw-chat`、`mw-map`、`mw-net`、`mw-desktop`；共享玩法包 `mw-player`、`mw-vitals`（位于 `crates/`，客户端与无窗口宿主共用）；联机相关的 `mw-wire`、`mw-session`、`mw-network`（`network/`）；无窗口宿主与验证工具 `mw-headless`、`mw-bench`、`mw-simulator`、`mw-demo`、`mw-telemetry`、`mw-mcp`；以及网页控制台前端 `web/`。写法同 [modules-world.md](modules-world.md)。
+本篇收录：`client/` 下的 `mw-scene`、`mw-graphics`、`mw-stream`、`mw-play`、`mw-uipaint`、`mw-hudlayout`、`mw-audio`、`mw-audio-out`、`mw-chat`、`mw-map`、`mw-net`、`mw-desktop`；共享玩法包 `mw-player`、`mw-vitals`（位于 `crates/`，客户端与无窗口宿主共用）；联机相关的 `mw-wire`、`mw-session`、`mw-network`（`network/`）；无窗口宿主与验证工具 `mw-headless`、`mw-bench`、`mw-simulator`、`mw-telemetry`、`mw-mcp`；以及网页控制台前端 `web/`。写法同 [modules-world.md](modules-world.md)。
 
 **工作区说明**　`client/` 是**独立的 Cargo 工作区**（共 14 个包），用相对路径引用 `crates/` 与 `network/` 下的包；`network/` 也是独立工作区，有自己的依赖锁。根工作区（`crates/*`、`apps/*`）不引入图形、声卡和网络传输依赖，所以 `mw-headless` 和 `mw-simulator` 无需下载这些库。
 
@@ -115,7 +115,6 @@ flowchart TB
 - **mw-headless**（`apps/mw-headless`）：无图形、无窗口的完整运行时宿主。按 `--modules`（默认固定负载电网，`line` 产线追帧，`all` 装配全部玩法）与 `--shards` 载入 27 个 `mw-mod-*` 与内容分片；支持日志回放（`--log`）、离线结算（`--offline-to` / `--offline-budget`）、世界管理子命令（#999）、本机只读年表控制台（`--console`）与目录投递（`--bridge-dir`），以及多档性能基准（`--bench module/`、`--bench industry`、`--bench scale`、`--example shared_grid`）。
 - **mw-bench**（`crates/mw-bench`）：确定性回放、状态对照与性能统计框架。只依赖 `mw-core`，被 `mw-headless` 使用。
 - **mw-simulator**（`apps/`）：M0 命令行回放器。`cargo run --locked -p mw-simulator -- fixtures/orders/gear-v1.json` 末行应为 `PASS 9 cases, 57 checkpoints, 3 schedules`；另有 `--at` 查询与 `--bench`。
-- **mw-demo**（`apps/` 与 `demo/`）：浏览器原型。同一个 `mw-machine::orders` 编成 WebAssembly，由 `demo/*.js` 渲染；`python3 -B demo/build.py` 构建。
 - **mw-telemetry**（`crates/mw-telemetry`）：运行时遥测（帧时间环、分段耗时、计数器、日志环、系统与显卡参数、卡顿检测、只读探针），并新增滚动日志文件、分级过滤与脱敏崩溃报告原语（#978 / #986 / #998）；被 `mw-runtime`、`mw-desktop`、`mw-headless`、`mw-mcp` 使用。**mw-mcp**（`apps/`）把探针转成 MCP 工具，见 `docs/guides/devtools.md`。
-- **mw-agent**（`client/agent`）：无窗口代理宿主，不开窗口与图形设备，复用 `mw-play`、`mw-trials`、`mw-chat` 与 `mw-telemetry` 控制扩展按固定 0.05 秒步长驱动整局游戏。世界默认经 `mw-net-glue` 交给进程内服务开，`--classic` 直接跑旧单机。支持探针常驻模式和 `--script FILE.jsonl` 回放模式；`agent.act`、`agent.wait` 与 `agent.goto` 推进游戏时间。两种跑法的差异见 `docs/guides/devtools.md`。
+- **mw-agent**（`client/agent`）：无窗口代理宿主，不开窗口与图形设备，复用 `mw-play`、`mw-trials`、`mw-chat` 与 `mw-telemetry` 控制扩展按固定 0.05 秒步长驱动整局游戏。世界由 `mw-local-host` 新建，经 `mw-net-glue` 交给进程内服务开。支持探针常驻模式和 `--script FILE.jsonl` 回放模式；`agent.act`、`agent.wait` 与 `agent.goto` 推进游戏时间。限制见 `docs/guides/devtools.md`。
 - **web/**：网页控制台前端，静态页面，无构建步骤；已接通 `mw-headless --console` 本机只读年表与库存查询接口（`GET /api/chronicle`、`POST /api/query`）及 `--bridge-dir` 目录投递；早期 `mock/views.json` 仍用于 `?preview=1` 静态预览。`mw-console`、`mw-console-alerts`、`mw-console-auth`、`mw-console-series`、`mw-board` 这 5 个规则包目前仍无宿主依赖。

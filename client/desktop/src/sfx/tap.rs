@@ -213,14 +213,6 @@ impl<B> TapBackend<B> {
             tap: Some(tap),
         }
     }
-
-    /// 按当前代理状态决定是否挂载进程级旁路采集句柄。
-    pub fn from_agent(inner: B) -> Self {
-        Self {
-            inner,
-            tap: global_if_active(),
-        }
-    }
 }
 
 impl<B: Backend> Backend for TapBackend<B> {

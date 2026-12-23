@@ -97,6 +97,8 @@ pub const TABS: [(&str, &[Cell]); 6] = [
             MINI[4],
             MINI[5],
             MINI[6],
+            MINI[7],
+            MINI[8],
         ],
     ),
     (

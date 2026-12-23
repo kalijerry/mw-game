@@ -1,7 +1,7 @@
 //! 不开窗口接进程内服务：按桌面端的收发方式接会话，世界由调用方一拍一拍地推进。
 //! 对照测试和自动代玩共用。窗口、背包界面和提示归调用方。
 
-use crate::{apply_world, edit_cmd, session_cmd, Applied};
+use crate::{apply_world, edit_cmd, Applied};
 use glam::Vec3;
 use mw_items::{ItemRegistry, PlayerInv};
 use mw_net::{
@@ -16,6 +16,7 @@ use mw_world::{BlockPos, Coord};
 use std::{collections::BTreeMap, path::Path, sync::Arc};
 
 mod query;
+mod send;
 mod vault;
 mod view;
 pub use vault::VaultReply;
@@ -123,38 +124,6 @@ impl Headless {
             chest_wait: 0,
         };
         Ok((headless, game))
-    }
-
-    /// 发一条游戏层的命令。
-    pub fn command(&mut self, cmd: RemoteCmd) -> Option<PredictionId> {
-        let tell = cmd.tell();
-        let key = self.session.send(session_cmd(cmd))?;
-        self.pending.insert(key, tell);
-        Some(key)
-    }
-
-    /// 发一条机器命令（放入、取走、选配方、使用等）。
-    pub fn factory(
-        &mut self,
-        pos: [Coord; 3],
-        kind: u8,
-        item: &str,
-        count: u32,
-    ) -> Option<PredictionId> {
-        let key = self.session.send(mw_net::SessionCmd::Factory {
-            pos,
-            kind,
-            item: item.to_owned(),
-            count,
-            expect_rev: 0,
-        })?;
-        self.pending.insert(key, Tell::Use);
-        Some(key)
-    }
-
-    /// 发一行斜杠指令。
-    pub fn server_command(&self, line: String) {
-        self.session.send_server_command(line);
     }
 
     /// 收下服务端发来的东西，装进游戏和背包。一帧之前调用。
@@ -273,8 +242,10 @@ impl Headless {
         cmds.extend(game.remote_attack_cmd());
         cmds.extend(game.remote_pickups((dt * 1000.) as u32));
         for cmd in cmds {
-            self.command(cmd);
+            let target = game.seen_target(&cmd);
+            self.command_seen(cmd, target);
         }
+        crate::note_edits(game, &self.session);
     }
 
     /// 服务端世界走一拍。

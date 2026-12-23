@@ -1,5 +1,4 @@
 //! 会话接本地宿主：每帧前后与进程内服务收发，动作、指令和窗口内容都经服务端。
-//! 直接跑旧单机（`classic`）时这里什么都不做。
 
 use crate::session::{OpenOptions, Session};
 use mw_net_glue::{window_cmd, Headless};
@@ -143,11 +142,9 @@ impl Host {
 }
 
 impl Session {
-    /// 游戏时间，毫秒。接着服务时画面这边没有时钟，按走过的帧算。
+    /// 游戏时间，毫秒。画面这边没有时钟，按走过的帧算。
     pub fn clock_ms(&self) -> u64 {
-        self.host
-            .as_ref()
-            .map_or_else(|| self.game.clock_ms(), |h| h.played_ms)
+        self.host.played_ms
     }
 
     /// 切换世界（关闭旧局、存档后打开新局，并保留当前回放录制器）。
@@ -162,15 +159,12 @@ impl Session {
         Ok(())
     }
 
-    /// 进场后让服务端把模式、物品和场景布置好；旧单机在开局时已经装过。
+    /// 进场后让服务端把模式、物品和场景布置好。
     pub(crate) fn enter_host(
         &mut self,
         opts: &OpenOptions,
         trial: Option<&mw_trials::Trial>,
     ) -> Result<(), String> {
-        if self.host.is_none() {
-            return Ok(());
-        }
         self.await_ground();
         let lines = match trial {
             Some(t) => t.commands(),
@@ -189,13 +183,13 @@ impl Session {
     /// 不动地收发、服务端照常走拍，直到 `done`。等太久返回 `false`。
     pub(crate) fn await_host(&mut self, mut done: impl FnMut(&Session) -> bool) -> bool {
         for _ in 0..PATIENCE {
-            if self.host.is_none() || done(self) {
+            if done(self) {
                 return true;
             }
             let out = self.raw_frame(&FrameInput::default(), 0.0);
             self.record_output(&out);
             self.last_out = Some(out);
-            if let Some(Err(e)) = self.host.as_ref().map(|h| h.net.tick()) {
+            if let Err(e) = self.host.net.tick() {
                 self.note(e);
                 return false;
             }
@@ -209,7 +203,7 @@ impl Session {
         // 背包在回执之后单独下发：结清后再走几帧。
         let mut extra = 0;
         if !self.await_host(|s| {
-            extra += u32::from(s.host.as_ref().is_none_or(Host::settled));
+            extra += u32::from(s.host.settled());
             extra > TRAILING
         }) {
             self.note("服务端的回话一直没到".to_owned());
@@ -223,11 +217,10 @@ impl Session {
 
     /// 发一行指令并等回执：成败和服务端原话。
     pub(crate) fn server_line(&mut self, line: &str) -> Result<String, String> {
-        let host = self.host.as_mut().ok_or("没有接着服务")?;
-        host.net.replies.clear();
-        host.net.server_command(line.to_owned());
-        self.await_host(|s| s.host.as_ref().is_none_or(|h| !h.net.replies.is_empty()));
-        let reply = self.host.as_mut().and_then(|h| h.net.replies.pop());
+        self.host.net.replies.clear();
+        self.host.net.server_command(line.to_owned());
+        self.await_host(|s| !s.host.net.replies.is_empty());
+        let reply = self.host.net.replies.pop();
         match reply {
             Some((true, said)) => Ok(said),
             Some((false, said)) => Err(said),
@@ -240,43 +233,32 @@ impl Session {
         let cmd = window_cmd(action.clone(), self.game.throw_aim())
             .ok_or_else(|| format!("本地宿主里发不出这个操作：{action:?}"))?;
         self.sync();
-        let host = self.host.as_mut().ok_or("没有接着服务")?;
-        let seen = host.net.inventories;
-        let key = host.net.command(cmd).ok_or("会话已经断开")?;
-        self.await_host(|s| {
-            s.host
-                .as_ref()
-                .is_none_or(|h| h.net.outcomes.contains_key(&key))
-        });
-        let outcome = self.host.as_mut().and_then(|h| h.net.outcomes.remove(&key));
+        let seen = self.host.net.inventories;
+        let key = self.host.net.command(cmd).ok_or("会话已经断开")?;
+        self.await_host(|s| s.host.net.outcomes.contains_key(&key));
+        let outcome = self.host.net.outcomes.remove(&key);
         // 背包随后单独下发；什么都没变的操作不会发，等几帧就算了。
         let mut frames = 0;
         self.await_host(|s| {
             frames += 1;
-            frames > 12 || s.host.as_ref().is_none_or(|h| h.net.inventories != seen)
+            frames > 12 || s.host.net.inventories != seen
         });
         outcome.unwrap_or_else(|| Err("操作没有回执".into()))
     }
 
     /// 打开着的箱子或熔炉重新向服务端要一次内容。
     pub(crate) fn refresh_box(&mut self, at: BlockPos) {
-        if let Some(host) = &mut self.host {
-            host.net.query_chest([at.x, at.y, at.z]);
-            self.sync();
-        }
+        self.host.net.query_chest([at.x, at.y, at.z]);
+        self.sync();
     }
 
     /// 向服务端要一台机器的窗口内容。
     pub(crate) fn server_machine(&mut self, at: BlockPos) -> Option<MachineWindow> {
         self.sync();
         let pos = [at.x, at.y, at.z];
-        self.host.as_mut()?.net.query_machine(pos);
-        self.await_host(|s| {
-            s.host
-                .as_ref()
-                .is_none_or(|h| h.net.machine.as_ref().is_some_and(|(p, _)| *p == pos))
-        });
-        let (_, data) = self.host.as_mut()?.net.machine.take()?;
+        self.host.net.query_machine(pos);
+        self.await_host(|s| s.host.net.machine.as_ref().is_some_and(|(p, _)| *p == pos));
+        let (_, data) = self.host.net.machine.take()?;
         let data = data?;
         let (_, data) = LockWindow::window(&data).ok()?;
         let inner = PipeWindow::split_covers(data).map_or(data, |(_, d)| d);

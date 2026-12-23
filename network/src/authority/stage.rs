@@ -20,6 +20,7 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::sync::mpsc;
 
 mod plumbing;
+mod vault;
 
 pub use mw_factory_host::FactoryState;
 

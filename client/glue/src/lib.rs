@@ -30,4 +30,4 @@ pub use window::chain::{
 };
 pub use window::fill::{fill_action, fill_authority_cmd, fill_from_ui_action, fill_remote_cmd};
 pub use window::{translate, translate_each, window_cmd, Window};
-pub use world::{apply_world, correct, Applied};
+pub use world::{apply_world, correct, note_edits, Applied};
