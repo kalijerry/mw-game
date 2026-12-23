@@ -160,6 +160,7 @@ pub fn slot(
         durability_bar(out, reg, rect, s);
         count_label(out, rect, s.count);
     }
+    crate::draw::hint_slot(out, rect, stack.map(|s| (s.item.0, s.count)), hover, mark);
 }
 
 /// 横向量表：0 至 1 的填充比例，颜色由调用方给出。
@@ -235,6 +236,7 @@ pub fn tooltip_lines(out: &mut DrawList, lines: &[&str], x: f32, y: f32, screen:
         );
     }
     out.look = look;
+    crate::draw::hint_tooltip(out, r, lines);
 }
 
 /// 把 `cols × rows` 个格子排成网格，返回行优先的格子矩形。

@@ -14,6 +14,8 @@ mod disposal;
 mod enchant;
 mod enchant_preview;
 mod enchant_view;
+#[cfg(feature = "factory")]
+mod external_chrome;
 mod frame;
 #[cfg(feature = "factory")]
 mod frequency;

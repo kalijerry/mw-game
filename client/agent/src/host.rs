@@ -55,6 +55,26 @@ impl Host {
         Ok((host, game))
     }
 
+    /// 打开或创建存档目录；未指定时在系统临时目录分配并在退出时清理。
+    pub(crate) fn prepare_save_dir(
+        dir: Option<&Path>,
+        seq: u64,
+    ) -> Result<(std::path::PathBuf, Option<std::path::PathBuf>), String> {
+        match dir {
+            Some(d) => {
+                std::fs::create_dir_all(d).map_err(|e| format!("无法创建存档目录：{e}"))?;
+                Ok((d.to_path_buf(), None))
+            }
+            None => {
+                let tmp = std::env::temp_dir()
+                    .join(format!("mw-agent-world-{}-{seq}", std::process::id()));
+                let _ = std::fs::remove_dir_all(&tmp);
+                std::fs::create_dir_all(&tmp).map_err(|e| format!("无法创建临时目录：{e}"))?;
+                Ok((tmp.clone(), Some(tmp)))
+            }
+        }
+    }
+
     pub(crate) const fn cheats(&self) -> bool {
         self.cheats
     }

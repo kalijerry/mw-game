@@ -40,6 +40,7 @@ mod grid;
 mod hydro;
 mod hydro_geom;
 mod mass_cache;
+mod memory;
 mod propulsion;
 mod roster;
 mod sampling;
@@ -61,12 +62,13 @@ pub use centers::{
     sum_forces_and_torques, torque_about, ForceCenter, ForceSample, PhysicalCenters,
     VehicleTelemetry,
 };
-pub use craft::{CraftId, Memory, Status};
+pub use craft::{CraftId, Status};
 pub use deck::{DeckContactReport, RingDeck};
 pub use drive::Controls;
 pub use grid::{Grid, Mass};
 pub use hydro::HydroStatus;
 pub use mass_cache::{self_inertia_factor, CargoMassDelta, MassCache, RECOMPUTE_AFTER_EDITS};
+pub use memory::{BreachedHold, Memory};
 pub use propulsion::{
     air_thrust_factor, gas_lift_per_cell, BURNER_HEAT_RATE, BURNER_MAX_DELTA_K, GAS_BUOYANCY_GAIN,
     GAS_COOLING_RATE,

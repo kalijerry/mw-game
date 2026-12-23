@@ -1,7 +1,11 @@
 //! 调度节点的手持物品按钮。程序字节不经过窗口。
 
-use super::{button, DrawList, Rect, RouteChoice, RouteScreen, UiAction, UiSound, PAD};
+use super::{RouteChoice, RouteScreen, UiAction, UiSound};
+use crate::console_frame::draw_console_button;
+use crate::draw::{DrawList, Rect};
 use crate::i18n::{tr, tr_args};
+use crate::theme::PAD;
+use crate::widgets::ButtonVariant;
 
 pub(super) enum Hand {
     Disk { loaded: bool, blank: Option<usize> },
@@ -72,7 +76,15 @@ impl RouteScreen {
         for (i, label) in labels.iter().enumerate() {
             let r = self.hand_button(i);
             let hover = r.contains(self.pointer.0, self.pointer.1);
-            button(out, r, label, hover, self.hand_command(i).is_some());
+            draw_console_button(
+                out,
+                r,
+                label,
+                ButtonVariant::Secondary,
+                None,
+                hover,
+                self.hand_command(i).is_some(),
+            );
         }
     }
 }

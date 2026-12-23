@@ -1,9 +1,25 @@
 //! 无头代理运行模式与默认拒绝工具策略，复用 `mw-playtest` 契约。
 
 use crate::host::Host;
-use crate::session::Session;
+use crate::session::{OpenOptions, Session};
 pub use mw_playtest::{AgentProfile, McpRole, ToolPolicy};
 use serde_json::Value;
+
+impl Default for OpenOptions {
+    fn default() -> Self {
+        Self {
+            seed: None,
+            trial: None,
+            creative: false,
+            dir: None,
+            flat: false,
+            classic: false,
+            // 默认保持 dev 以兼容既有 #2454 MCP 与脚本入口；仅显式 authentic 时收紧门禁。
+            profile: AgentProfile::Dev,
+            replay_out: None,
+        }
+    }
+}
 
 impl Session {
     /// 当前会话的试玩运行模式。

@@ -47,7 +47,7 @@ fn main() -> ExitCode {
         Ok(a) => a,
         Err(e) => {
             eprintln!("参数错误：{e}");
-            eprintln!("用法：mw-agent [--seed N] [--trial ID] [--creative] [--flat] [--classic] [--world DIR] [--port P] [--script FILE.jsonl] [--playtest-profile authentic|dev] [--replay-out FILE.jsonl]");
+            eprintln!("用法：mw-agent [--seed N] [--trial ID] [--creative] [--flat] [--classic] [--world DIR] [--port P] [--script FILE.jsonl] [--playtest-profile dev|authentic] [--replay-out FILE.jsonl]");
             return ExitCode::FAILURE;
         }
     };

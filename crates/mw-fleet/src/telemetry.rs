@@ -166,6 +166,30 @@ impl Fleet {
         self.physics.set_dimension(dim);
     }
 
+    /// 注入统一介质场并透传给所有现有及后续新增的物理区域。
+    pub fn set_medium_field<F>(&mut self, field: F)
+    where
+        F: mw_physics::MediumField + Send + Sync + 'static,
+    {
+        self.physics.set_medium_field(field);
+    }
+
+    /// 注入分层大气廓线并透传给所有现有及后续新增的物理区域。
+    pub fn set_atmosphere(&mut self, profile: mw_physics::AtmosphereProfile) {
+        self.physics.set_medium_field(profile);
+    }
+
+    /// 清除显式介质场，回退到均匀常量 `tune.air` 与 `tune.water`。
+    pub fn clear_medium_field(&mut self) {
+        self.physics.clear_medium_field();
+    }
+
+    /// 查询指定世界位置与时刻的统一介质样本。
+    #[must_use]
+    pub fn medium_sample(&self, at: [f64; 3], time_ms: u64) -> mw_physics::MediumSample {
+        self.physics.medium_sample(at, time_ms)
+    }
+
     /// 读取指定载具的五大物理中心（单机取实时物理，联机取服务端遥测）。
     #[must_use]
     pub fn centers(&self, key: SpaceKey) -> Option<PhysicalCenters> {

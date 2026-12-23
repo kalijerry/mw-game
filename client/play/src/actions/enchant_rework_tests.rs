@@ -184,8 +184,7 @@ fn silk_shape_and_auto_smelt_replace_base_drop_without_duplication() {
 
 #[test]
 fn furnace_drop_data_items_and_creative_discard_clear_data_items() {
-    let game = VoxelGame::new(31, Default::default()).unwrap();
-    let (items, _) = game.shared_catalog();
+    let items = crate::default_items().unwrap().0;
     let pick_id = items.id("iron_pick").unwrap();
     let expected = ench(&[("quick_hand", 3)]);
     let enchanted = items

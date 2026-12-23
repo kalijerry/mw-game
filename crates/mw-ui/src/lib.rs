@@ -7,6 +7,8 @@ pub mod anim;
 pub mod bookmark_rail;
 pub mod cabinet_screen;
 mod casting_screen;
+pub(crate) mod console_frame;
+pub(crate) mod console_picker;
 pub mod creative_screen;
 pub mod diet_panel;
 mod disposal_screen;
