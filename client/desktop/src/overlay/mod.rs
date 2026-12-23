@@ -232,14 +232,11 @@ impl Overlay {
         if let Some(web) = &mut self.web {
             web.tick(game, &self.waypoints);
         }
-        if self.minimap {
-            self.dots.collect(game);
-        }
         let visible = self.minimap || self.map.open;
         if visible {
-            self.dots.collect(game);
             let changed = self.map_feed.step(game, &mut self.cache);
             self.gfx.borrow_mut().columns_changed(&self.cache, &changed);
+            self.dots.collect(game, &self.cache);
         }
     }
 }
