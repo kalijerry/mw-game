@@ -1,8 +1,8 @@
 //! 大型设备景象的实体载荷：种类、半径、强弱共 4 字节，位置放在实体坐标里。
-//! 监控屏在后面多带 17 字节：画面里的格子、探头朝向和位置。
+//! 监控屏在后面多带画面里的格子、探头朝向和位置，位置的字节数随坐标宽度变。
 
 use mw_world::spectacle::{Spectacle, SpectacleKind};
-use mw_world::BlockPos;
+use mw_world::{put_pos, take_pos, BlockPos, Coord};
 
 /// 公开场景中代表大型设备景象的实体类型编号：位置是那一格的毫米坐标。
 pub const SPECTACLE_ENTITY_KIND: u16 = 2;
@@ -19,7 +19,7 @@ const BEAM: u8 = MONITOR_LAST + 1;
 const BEAM_LAST: u8 = BEAM + 5;
 
 /// 实体坐标和载荷。
-pub fn encode_spectacle(s: &Spectacle) -> ([i32; 3], Vec<u8>) {
+pub fn encode_spectacle(s: &Spectacle) -> ([Coord; 3], Vec<u8>) {
     let kind = match s.kind {
         SpectacleKind::StarForge => 0,
         SpectacleKind::PoolGlow => 1,
@@ -38,20 +38,18 @@ pub fn encode_spectacle(s: &Spectacle) -> ([i32; 3], Vec<u8>) {
     {
         data.extend(cell);
         data.push(look);
-        for v in [camera.x, camera.y, camera.z] {
-            data.extend(v.to_le_bytes());
-        }
+        put_pos(&mut data, camera);
     }
     (pos, data)
 }
 
 /// 读回 [`encode_spectacle`] 的结果；不认得的种类和超范围的强弱都算坏数据，返回 `None`。
-pub fn decode_spectacle(pos: [i32; 3], data: &[u8]) -> Option<Spectacle> {
+pub fn decode_spectacle(pos: [Coord; 3], data: &[u8]) -> Option<Spectacle> {
     let &[kind, radius, low, high, ref rest @ ..] = data else {
         return None;
     };
     let monitor = (MONITOR..=MONITOR_LAST).contains(&kind);
-    if rest.len() != if monitor { 17 } else { 0 } {
+    if !monitor && !rest.is_empty() {
         return None;
     }
     let kind = match kind {
@@ -80,13 +78,13 @@ pub fn decode_spectacle(pos: [i32; 3], data: &[u8]) -> Option<Spectacle> {
 }
 
 fn monitor_kind(face: u8, rest: &[u8]) -> Option<SpectacleKind> {
-    let (&[col, row, cols, rows, look], at) = rest.split_first_chunk::<5>()?;
-    let axis = |i: usize| Some(i32::from_le_bytes(at.get(i..i + 4)?.try_into().ok()?));
-    (col < cols && row < rows && look < 6).then_some(())?;
+    let (&[col, row, cols, rows, look], mut at) = rest.split_first_chunk::<5>()?;
+    let camera = take_pos(&mut at).ok()?;
+    (col < cols && row < rows && look < 6 && at.is_empty()).then_some(())?;
     Some(SpectacleKind::Monitor {
         face,
         cell: [col, row, cols, rows],
-        camera: BlockPos::new(axis(0)?, axis(4)?, axis(8)?),
+        camera,
         look,
     })
 }
@@ -129,9 +127,11 @@ mod tests {
             ..plume
         };
         let (at, sent) = encode_spectacle(&screen);
-        assert_eq!((sent[0], sent.len()), (14, 21));
+        // 九字节之后是探头位置：32 位定长，64 位变长。
+        let camera = if mw_world::WIDE { 1 + 2 + 2 } else { 12 };
+        assert_eq!((sent[0], sent.len()), (14, 9 + camera));
         assert_eq!(decode_spectacle(at, &sent), Some(screen));
-        assert!(decode_spectacle(at, &sent[..20]).is_none());
+        assert!(decode_spectacle(at, &sent[..sent.len() - 1]).is_none());
         for axis in 0..6 {
             let beam = Spectacle::beam(BlockPos::new(1, 2, -3), axis, 12, axis % 2 == 0);
             let (at, sent) = encode_spectacle(&beam);

@@ -108,5 +108,6 @@ mw-vault-site
 mw-vehicle-plan
 mw-village
 mw-voyage
+mw-wire
 mw-world
 mw-worldgen
