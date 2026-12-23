@@ -81,6 +81,8 @@ macro_rules! world_parity {
 
 world_parity!(
     poured_water_spreads,
+    falling_into_a_pit_hurts,
+    water_catches_a_fall,
     a_wrench_turns_stairs,
     a_boat_is_put_on_water_and_taken_back,
 );

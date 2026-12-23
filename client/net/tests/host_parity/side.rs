@@ -39,6 +39,8 @@ pub struct Side {
     /// 出生点脚下那块地面上方的一格，场地按它定位。
     origin: [i32; 3],
     pub seen: Seen,
+    /// 见过的最低生命：回血快慢跟游戏时间走，两边不一样。
+    pub(crate) lowest: u32,
 }
 
 impl Side {
@@ -70,6 +72,7 @@ impl Side {
             opened: None,
             origin,
             seen: Vec::new(),
+            lowest: u32::MAX,
         };
         side.until("区块到齐", |s| {
             (-2..=2).all(|dx| {
@@ -112,6 +115,7 @@ impl Side {
         };
         let out = self.game.frame_with(&input, DT, &mut survival);
         self.eye = out.camera.eye.as_vec3();
+        self.lowest = self.lowest.min(self.game.vitals_view().health);
         self.asked = out.chest.or(out.furnace).or(self.asked);
         self.opened = out.opened.or(self.opened);
         if let Some(net) = &mut self.net {

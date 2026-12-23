@@ -52,3 +52,33 @@ pub fn a_boat_is_put_on_water_and_taken_back(side: &mut Side) -> Seen {
     side.see_count("boat");
     done(side)
 }
+
+pub fn falling_into_a_pit_hurts(side: &mut Side) -> Seen {
+    // 身前挖一口六格深的井，走进去。
+    for dy in -7..=-1 {
+        side.set([0, dy, -1], "base:air");
+    }
+    side.set([0, -8, -1], "base:stone");
+    side.aim([0.5, 1.6, -6.0]);
+    side.walk(12);
+    // 血量经通知通道下发，再等一会儿。
+    side.settle();
+    side.settle();
+    side.see_health();
+    done(side)
+}
+
+pub fn water_catches_a_fall(side: &mut Side) -> Seen {
+    for dy in -7..=-1 {
+        side.set([0, dy, -1], "base:air");
+    }
+    side.set([0, -9, -1], "base:stone");
+    side.set([0, -8, -1], "base:water");
+    side.aim([0.5, 1.6, -6.0]);
+    side.walk(12);
+    // 血量经通知通道下发，再等一会儿。
+    side.settle();
+    side.settle();
+    side.see_health();
+    done(side)
+}
