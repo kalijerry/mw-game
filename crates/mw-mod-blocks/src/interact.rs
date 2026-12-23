@@ -64,6 +64,19 @@ pub fn passable(name: &str) -> bool {
     thin.contains(&key) || (key == CROSS || WIRES.iter().any(|w| key.starts_with(w)))
 }
 
+/// 这一下做成后要告诉本人的话：凿开了裂纹表面，或谜题灯全亮。做之前问。
+pub fn notice(
+    name_at: &dyn Fn(BlockPos) -> Option<String>,
+    at: BlockPos,
+    has_pickaxe: bool,
+) -> Option<&'static str> {
+    if plan_chisel(&name_at(at)?, has_pickaxe) {
+        return Some("裂纹表面被凿开了");
+    }
+    let (_, turned) = plan_rotate(name_at, at)?;
+    turned.solved.then_some("全部灯都亮了，电路接通")
+}
+
 /// 右键 `at`：给出要改的格子；缺钥匙、受阻、缺镐或不是可交互方块时返回 `None`。
 pub fn interact(
     name_at: &dyn Fn(BlockPos) -> Option<String>,
