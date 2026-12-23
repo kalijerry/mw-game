@@ -13,6 +13,7 @@ pub(super) const TRIALS: &[Trial] = &[
             ("compost", 32),
             ("crop_stick", 16),
             ("tool_watering_can", 1),
+            ("tool_soil_probe", 1),
             ("sapling_resin", 4),
             ("seed_wheat", 16),
             ("seed_rye", 16),

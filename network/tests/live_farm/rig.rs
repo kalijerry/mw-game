@@ -103,6 +103,20 @@ pub async fn rig(farm_blocks: bool, plots: Option<Vec<u8>>) -> Result<Rig> {
 }
 
 pub async fn rig_with(farm_blocks: bool, plots: Option<Vec<u8>>, packs: bool) -> Result<Rig> {
+    let packs = if packs {
+        vec![mw_mod_farm::MANIFEST]
+    } else {
+        Vec::new()
+    };
+    rig_packs(farm_blocks, plots, packs).await
+}
+
+/// 指定开哪些玩法包。内容分片里的手持工具随机器包走。
+pub async fn rig_packs(
+    farm_blocks: bool,
+    plots: Option<Vec<u8>>,
+    packs: Vec<mw_runtime::PackManifest>,
+) -> Result<Rig> {
     let home = tempfile::tempdir()?;
     let dir = home.path().join("save");
     let mut blocks = make_save(&dir, farm_blocks, plots)?;
@@ -116,9 +130,7 @@ pub async fn rig_with(farm_blocks: bool, plots: Option<Vec<u8>>, packs: bool) ->
     grants.grant_commands(PlayerId(7), [CommandPerm::Give]);
     let mut cfg = AuthorityConfig::new(&dir, grants);
     cfg.tick_ms = TICK_MS;
-    if packs {
-        cfg.packs = vec![mw_mod_farm::MANIFEST];
-    }
+    cfg.packs = packs;
     let auth = AuthorityService::open(cfg)?;
     let server = Server::bind("127.0.0.1:0".parse()?, Mode::Auto, &id)
         .await?
