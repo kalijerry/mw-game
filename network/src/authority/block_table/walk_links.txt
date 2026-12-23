@@ -1007,6 +1007,9 @@ link	base:incinerator_large_controller_t3_ready	c00003ff
 link	base:incinerator_large_liner_t3	c00003ff
 link	base:incinerator_t1	3ff
 link	base:incubator_t2	c00003ff
+link	base:indicator_lamp	cf000000
+link	base:indicator_lamp_red	cf000000
+link	base:indicator_lamp_yellow	cf000000
 link	base:industrial_lamp	c00003ff
 link	base:info_screen	c00003ff
 link	base:info_screen_lit	c00003ff
