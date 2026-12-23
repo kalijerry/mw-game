@@ -69,7 +69,7 @@ fn cavern_citadel_chunk_order_independence_and_perf_budget() {
     }
     assert!(coords.len() >= 12, "巨型石城应跨越多个 16×16 区块");
 
-    let run_order = |order: &[ChunkPos]| -> BTreeMap<[i32; 3], u64> {
+    let run_order = |order: &[ChunkPos]| -> BTreeMap<[Coord; 3], u64> {
         stage.clear_cache();
         let mut out = BTreeMap::new();
         for &pos in order {
