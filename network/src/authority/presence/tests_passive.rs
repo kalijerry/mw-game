@@ -154,14 +154,37 @@ fn check_ramp_capped(on_ring: bool, dt_ms: u64, dir: [f32; 2], step_inc: f32) ->
     let mut rig = wide_rig(on_ring)?;
     if on_ring {
         let (ok, kept) = rig.step_to([1.0, 0.0], 0.0, true)?;
-        assert!(
-            ok,
-            "board failed dt={dt_ms}ms dir={dir:?} rej={:?} kept={kept:?} join={:?} start={:?} ms={}",
-            rig.st.presence.reject_counts(),
-            rig.join_feet,
-            rig.start,
-            rig.st.world.now_ms(),
-        );
+        if !ok {
+            let dk = rig.st.decks.at(rig.space, 0).unwrap();
+            let (s, jf) = (rig.start.map(f64::from), rig.join_feet.map(f64::from));
+            let ft = dk.placed.point_out(s).map(|v| v as f32);
+            let a = Aboard {
+                space: rig.space,
+                feet: rig.start,
+                ..Default::default()
+            };
+            let hl = super::aboard::held_check(&rig.st, &dk, &a);
+            let au = rig
+                .st
+                .grants
+                .authorize(&TICKET, super::motion::chunk(ft))
+                .is_some();
+            let ar = super::way::Around::new(&rig.st, &TICKET, 0);
+            let (e, ne, nw) = (
+                [jf[0], jf[1] + 1.62, jf[2]],
+                dk.placed.point_out([s[0], s[1] + 1.62, s[2]]),
+                dk.placed.point_out([s[0], s[1] + 0.9, s[2]]),
+            );
+            let mut bx = |p| Some(super::way::boxes(&rig.st, &dk, p));
+            let ftc = super::motion::path_clear_with_height(
+                &mut bx,
+                rig.start,
+                rig.start,
+                super::motion::STAND_HEIGHT,
+            );
+            let rej = rig.st.presence.reject_counts();
+            panic!("board failed dt={dt_ms} dir={dir:?} rej={rej:?} hl={hl} au={au} ftc={ftc} ar1={} ar2={} ft={ft:?} ne={ne:?} nw={nw:?} kept={kept:?}", ar.arrives(e, ne), ar.arrives(ne, nw));
+        }
     }
     let t0 = rig.st.world.now_ms();
     let (mut pos, mut step, mut rejected) = (0.0_f32, 0.0_f32, false);
@@ -171,21 +194,20 @@ fn check_ramp_capped(on_ring: bool, dt_ms: u64, dir: [f32; 2], step_inc: f32) ->
         let next = pos + step;
         let (accepted, _) = rig.step_to(dir, next, on_ring)?;
         let elapsed_s = (rig.st.world.now_ms() - t0) as f32 * 0.001;
-        let budget_max = HORIZ_CAP * (elapsed_s + MAX_CREDIT_S);
-        if accepted {
-            pos = next;
-            assert!(
-                pos <= budget_max + 0.05,
-                "{label} dt={dt_ms}ms dir={dir:?} inc={step_inc}: dist={pos:.3} > {budget_max:.3} at t={elapsed_s:.2}s"
-            );
-        } else {
+        let max_d = HORIZ_CAP * (elapsed_s + MAX_CREDIT_S);
+        if !accepted {
             rejected = true;
             break;
         }
+        pos = next;
+        assert!(
+            pos <= max_d + 0.05,
+            "{label} dt={dt_ms} dir={dir:?}: {pos:.3}>{max_d:.3}"
+        );
     }
     assert!(
         rejected,
-        "{label} dt={dt_ms}ms dir={dir:?} inc={step_inc} should be rejected (dist={pos:.3})"
+        "{label} dt={dt_ms} dir={dir:?} not rejected (pos={pos:.3})"
     );
     Ok(())
 }
@@ -217,44 +239,32 @@ fn infer_motion_uses_velocity_units_consistently() {
         assert_eq!(f([0.01, 0.0, 0.0]), (MotionMode::Active, [0.0; 3]));
         assert_eq!(f([0.0, 0.01, 0.0]), (MotionMode::Active, [0.0; 3]));
     }
-    assert_eq!(
-        infer_motion(false, false, [f32::NAN, 0.0, 0.0], [0.0; 3], 0.05).0,
-        MotionMode::Active
-    );
-    assert_eq!(
-        infer_motion(true, false, [1.0, 0.0, 0.0], [0.0; 3], 0.05),
-        (MotionMode::Seated, [0.0; 3])
-    );
-    assert_eq!(
-        infer_motion(false, true, [0.5, 0.0, 0.0], [0.0; 3], 0.05).0,
-        MotionMode::FreeFloat
-    );
+    let g = |w, m| infer_motion(m == 1, m == 2, w, [0.0; 3], 0.05);
+    assert_eq!(g([f32::NAN, 0.0, 0.0], 0).0, MotionMode::Active);
+    assert_eq!(g([1.0, 0.0, 0.0], 1), (MotionMode::Seated, [0.0; 3]));
+    assert_eq!(g([0.5, 0.0, 0.0], 2).0, MotionMode::FreeFloat);
+}
+
+fn check_mode(on_ring: bool) -> Result<()> {
+    for dt_ms in [50_u64, 100, 200] {
+        let scaled = 0.049_f32.max(0.98 * (dt_ms as f32 * 0.001));
+        for dir in DIRS {
+            check_ramp_capped(on_ring, dt_ms, dir, scaled)?;
+        }
+    }
+    Ok(())
 }
 
 #[test]
 fn attached_ring_sustained_movement_never_exceeds_speed_budget() -> Result<()> {
-    for dt_ms in [50_u64, 100, 200] {
-        let dt = dt_ms as f32 * 0.001;
-        let scaled = 0.049_f32.max(0.98 * dt);
-        for dir in DIRS {
-            check_ramp_capped(true, dt_ms, dir, scaled)?;
-        }
-    }
+    check_mode(true)?;
     // 复现 #2642 固定 0.049 格/步在 100ms 间隔下的长程加速。
-    check_ramp_capped(true, 100, [1.0, 0.0], 0.049)?;
-    Ok(())
+    check_ramp_capped(true, 100, [1.0, 0.0], 0.049)
 }
 
 #[test]
 fn overworld_point_report_never_exceeds_speed_budget() -> Result<()> {
-    for dt_ms in [50_u64, 100, 200] {
-        let dt = dt_ms as f32 * 0.001;
-        let scaled = 0.049_f32.max(0.98 * dt);
-        for dir in DIRS {
-            check_ramp_capped(false, dt_ms, dir, scaled)?;
-        }
-    }
-    Ok(())
+    check_mode(false)
 }
 
 #[test]
