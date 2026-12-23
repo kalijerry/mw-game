@@ -167,6 +167,13 @@ pub const STATION_BALANCE: &[StationBalance] = &[
         power: 0,
         default_ms: 3_000,
     },
+    // 锻砧：铁器时代手工锻打工位，不耗电，耗时暂定（待平衡）。
+    StationBalance {
+        station: "anvil",
+        tier: 0,
+        power: 0,
+        default_ms: 3_000,
+    },
     // 终局机器（分片只给批量与工时，功率全部暂定）：致密压缩机五档、星核燃料合成器六档。
     StationBalance {
         station: "dense_compressor",

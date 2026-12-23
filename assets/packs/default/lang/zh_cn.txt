@@ -3519,3 +3519,4 @@ ui.pad.atlas.chain_craft = 连锁合成工艺链
 ui.pad.atlas.pin_hud = 钉选 / 取消 HUD 追踪
 ui.pad.atlas.export_preset = 导出配方组方案
 ui.pad.atlas.import_preset = 导入配方组方案
+item.anvil = 锻砧

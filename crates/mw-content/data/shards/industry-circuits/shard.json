@@ -1100,6 +1100,7 @@
   {"id": "base:foil_aluminum", "kind": "item", "fields": {"role": "component"}},
   {"id": "base:profile_aluminum", "kind": "item", "fields": {"role": "component"}},
   {"id": "base:earth_kiln", "kind": "block", "tier": 0, "fields": {"class": "machine", "station": "earth_kiln", "role": "station"}},
-  {"id": "base:grain_mill", "kind": "block", "tier": 0, "fields": {"class": "machine", "station": "grain_mill", "role": "station"}}
+  {"id": "base:grain_mill", "kind": "block", "tier": 0, "fields": {"class": "machine", "station": "grain_mill", "role": "station"}},
+  {"id": "base:anvil", "kind": "block", "tier": 0, "fields": {"role": "station", "station": "anvil"}}
  ]
 }

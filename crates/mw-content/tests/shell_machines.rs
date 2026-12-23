@@ -122,9 +122,10 @@ fn recipe_split_follows_machine_families() {
         "waterwheel_t0",
         "waterwheel_t1",
         "wind_hub",
-        // 石器与青铜时代的土窑和磨坊同样在工作台上做。
+        // 石器、青铜与铁器时代的土窑、磨坊和锻砧同样在工作台上做。
         "earth_kiln",
         "grain_mill",
+        "anvil",
     ] {
         want.insert(k.to_string());
     }
@@ -217,11 +218,12 @@ fn upgrade_recipes_match_their_own_layout_and_cost_rows() {
             Some(r.id.as_str())
         );
         let key = r.id.trim_start_matches("shardm_shell_");
-        // 水车、风车、土窑和磨坊不是升级配方，不带电缆。
+        // 水车、风车、土窑、磨坊和锻砧不是升级配方，不带电缆。
         if key.starts_with("waterwheel")
             || key == "wind_hub"
             || key == "earth_kiln"
             || key == "grain_mill"
+            || key == "anvil"
         {
             continue;
         }
