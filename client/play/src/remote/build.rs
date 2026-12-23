@@ -227,8 +227,7 @@ impl VoxelGame {
             match &mut job {
                 Job::Place { block, .. } => {
                     let reach = mw_actions::reach::block_reach();
-                    let near =
-                        mw_actions::reach::check_reach(eye.map(|v| v as f32), at, reach).is_ok();
+                    let near = mw_actions::reach::check_reach(eye, at, reach).is_ok();
                     let world = self.dim.streamer.world().block(pos);
                     if world.is_some_and(|b| b != AIR) {
                         continue;
@@ -253,7 +252,7 @@ impl VoxelGame {
                         lines: lines.clone(),
                         tries: *tries,
                     };
-                    if self.in_sight(feet.map(|v| v as f32), at) && self.ask_machine(pos, ask) {
+                    if self.in_sight(feet, at) && self.ask_machine(pos, ask) {
                         continue;
                     }
                 }

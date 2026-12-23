@@ -1,17 +1,17 @@
 //! 区块流与贴图槽位的只读查询，供界面、诊断和测试使用。
 
 use crate::game::VoxelGame;
-use glam::Vec3;
+use glam::{DVec3, Vec3};
 use mw_player::cell_at;
 use mw_player::{Camera, Look};
 use mw_scene::voxel::world_mesh::block_slots;
 use mw_stream::StreamUpdate;
-use mw_world::{coord, BlockPos, BlockRegistry, Coord, CHUNK_SIZE};
+use mw_world::{BlockPos, BlockRegistry, Coord, CHUNK_SIZE};
 
 impl VoxelGame {
     /// 玩家原地不动、镜头看向别处时（指挥视角），让 `at` 附近也加载出来；`None` 撤销。
-    pub fn watch_at(&mut self, at: Option<Vec3>) {
-        let block = |p: Vec3| {
+    pub fn watch_at(&mut self, at: Option<DVec3>) {
+        let block = |p: DVec3| {
             BlockPos::new(
                 p.x.floor() as Coord,
                 p.y.floor() as Coord,
@@ -67,8 +67,8 @@ impl VoxelGame {
         let at = self.player.body.pos;
         let mut seen = 0.0;
         while seen < far {
-            let p = (at + (dir * (seen + STEP)).as_dvec3()).floor().as_ivec3();
-            let chunk = BlockPos::new(coord(p.x), coord(p.y), coord(p.z)).chunk();
+            let p = (at + (dir * (seen + STEP)).as_dvec3()).floor().as_i64vec3();
+            let chunk = BlockPos::new(p.x, p.y, p.z).chunk();
             if !self.dim.streamer.is_chunk_meshed(chunk) {
                 return Some(seen);
             }

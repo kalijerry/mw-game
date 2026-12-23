@@ -9,7 +9,7 @@ use mw_play::VoxelGame;
 use mw_ui::settings::{MapMark, MapMarks};
 
 /// 和玩家高度差在这以内才画，格。
-const BAND: f32 = 24.;
+const BAND: f64 = 24.;
 const DOT: f32 = 3.5;
 
 /// 按种类名归类；船、矿车、飞行中的箭和工程单位不是生物，不上图。
@@ -39,7 +39,7 @@ fn color_of(mark: MapMark) -> Color32 {
 #[derive(Clone, Copy, Debug)]
 pub(crate) struct PlayerDot {
     /// 脚底位置。
-    pub feet: [f32; 3],
+    pub feet: [f64; 3],
     /// 朝向，弧度，和本机玩家的 `yaw` 同一套。
     pub yaw: f32,
 }
@@ -47,7 +47,7 @@ pub(crate) struct PlayerDot {
 /// 这一帧要画的点。
 #[derive(Default)]
 pub(crate) struct Dots {
-    creatures: Vec<([f32; 2], MapMark)>,
+    creatures: Vec<([f64; 2], MapMark)>,
     /// 联机时的其他玩家，窗口循环每帧整份换掉。
     pub players: Vec<PlayerDot>,
     /// 设置里开着哪几类。
@@ -57,18 +57,18 @@ pub(crate) struct Dots {
 impl Dots {
     /// 重新收一遍玩家附近高度的生物。
     pub fn collect(&mut self, game: &VoxelGame) {
-        let y = game.player().body.pos.y as f32;
+        let y = game.player().body.pos.y;
         self.creatures.clear();
         self.creatures.extend(
             game.actor_instances(1.0)
                 .iter()
-                .filter(|a| (a.pos[1] as f32 - y).abs() <= BAND)
-                .filter_map(|a| Some(([a.pos[0] as f32, a.pos[2] as f32], kind_of(&a.kind_name)?))),
+                .filter(|a| (a.pos[1] - y).abs() <= BAND)
+                .filter_map(|a| Some(([a.pos[0], a.pos[2]], kind_of(&a.kind_name)?))),
         );
     }
 
     /// 画进 `rect`。`place` 把世界的 `(x, z)` 换成屏幕点。
-    pub fn draw(&self, p: &Painter, rect: Rect, y: f32, place: impl Fn(f32, f32) -> Pos2) {
+    pub fn draw(&self, p: &Painter, rect: Rect, y: f64, place: impl Fn(f64, f64) -> Pos2) {
         let inside = rect.shrink(DOT);
         let shown = self.creatures.iter().filter(|c| self.show.shows(c.1));
         for &([x, z], kind) in shown {

@@ -43,8 +43,8 @@ impl VoxelGame {
         let hit = raycast(&world, eye, way, self.player.cfg.reach);
         let water = crate::bucket_use::first_fluid(self, eye.to_array(), way.to_array());
         let near = |p: &BlockPos| {
-            let mid = glam::Vec3::new(p.x as f32, p.y as f32, p.z as f32) + 0.5;
-            hit.is_none_or(|h| mid.as_dvec3().distance(eye) < f64::from(h.distance + 1.0))
+            let mid = glam::DVec3::new(p.x as f64, p.y as f64, p.z as f64) + 0.5;
+            hit.is_none_or(|h| mid.distance(eye) < f64::from(h.distance + 1.0))
         };
         water.map(|(p, _)| p).filter(near).or_else(|| {
             let c = hit?.adjacent();

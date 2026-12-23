@@ -3,7 +3,7 @@ use super::*;
 fn walk(walkers: &mut Walkers, speed: f32, mut p: Person) -> Pose {
     let mut pose = Pose::default();
     for _ in 0..90 {
-        p.feet.x += speed / 60.;
+        p.feet.x += f64::from(speed / 60.);
         pose = walkers.update(1. / 60., &[p])[0];
     }
     pose
@@ -15,7 +15,7 @@ fn legs_swing_while_walking_and_close_when_standing() {
     let mut p = Person::standing(1, Vec3::ZERO, 0.);
     let mut widest = 0.0_f32;
     for _ in 0..120 {
-        p.feet.x += WALK / 60.;
+        p.feet.x += f64::from(WALK / 60.);
         let pose = walkers.update(1. / 60., &[p])[0];
         assert!(pose.hip[0] * pose.hip[1] <= 1e-6, "两腿一前一后");
         widest = widest.max(pose.hip[0].abs());

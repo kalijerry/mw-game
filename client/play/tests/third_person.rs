@@ -95,7 +95,7 @@ fn lamps_on_the_ring_light_whoever_stands_there() {
     on_line.enter();
     let lit = |g: &VoxelGame| {
         let me = g.figure_draw(g.own_person(false), Pose::default(), Style::Smith);
-        let head = me.person.feet + me.person.turn * Vec3::Y * 1.6;
+        let head = me.person.feet + (me.person.turn * Vec3::Y * 1.6).as_dvec3();
         (me.block_light, g.hand_light_at(head)[1])
     };
     // 环的光照在后台算，等它好。
@@ -186,7 +186,7 @@ fn a_far_ring_reaches_past_the_terrain_until_it_is_no_longer_listed() {
     on_line.game.space_draws(landing, 173.0);
     assert!(on_line.game.giant_reach(landing) > 150.0);
     // 独立的环融得比地形晚。
-    assert!(on_line.game.giant_reach(landing + Vec3::X * 400.0) > 400.0);
+    assert!(on_line.game.giant_reach(landing + glam::DVec3::X * 400.0) > 400.0);
 
     on_line.listed = false;
     on_line.run(1);

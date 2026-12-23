@@ -19,7 +19,7 @@ pub use style::{Bone, BoneSpec, Style, TILE_NAMES};
 mod pack_tests;
 
 use crate::voxel::drops::DropShape;
-use glam::{Quat, Vec3};
+use glam::{DVec3, Quat};
 
 /// 一个人这一帧的状态。
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -27,7 +27,7 @@ pub struct Person {
     /// 动作状态按它记，世界内稳定。
     pub id: u64,
     /// 脚底中心，世界坐标。
-    pub feet: Vec3,
+    pub feet: DVec3,
     /// 在脚下地面上走多快，格每秒；`None` 时按脚挪了多远算。环和车带着人走时不能按挪动算。
     pub pace: Option<f32>,
     /// 脚下的地面怎么歪：站在会转的结构上时头朝哪，平地是不转。
@@ -51,10 +51,10 @@ pub struct Person {
 
 impl Person {
     /// 站在平地上什么都没做的人。
-    pub fn standing(id: u64, feet: Vec3, yaw: f32) -> Self {
+    pub fn standing(id: u64, feet: impl Into<DVec3>, yaw: f32) -> Self {
         Self {
             id,
-            feet,
+            feet: feet.into(),
             turn: Quat::IDENTITY,
             yaw,
             pitch: 0.,

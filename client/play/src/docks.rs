@@ -3,7 +3,7 @@
 //! 换算规则在 `mw-factory-host`。联机局的传送由服务端做：客户端发 `/dock 序号`。
 
 use crate::VoxelGame;
-use glam::Vec3;
+use glam::{DVec3, Vec3};
 
 #[cfg(feature = "factory")]
 fn points(spots: &[mw_factory_host::DockSpot]) -> Vec<DockPoint> {
@@ -15,7 +15,7 @@ fn points(spots: &[mw_factory_host::DockSpot]) -> Vec<DockPoint> {
             Some(DockPoint {
                 number,
                 name_key: d.name_key()?,
-                feet: Vec3::new(x as f32 + 0.5, y as f32, z as f32 + 0.5),
+                feet: DVec3::new(x as f64 + 0.5, y as f64, z as f64 + 0.5),
                 up: Vec3::from_array(d.up.map(|v| v as f32)),
                 powered: d.powered,
             })
@@ -31,7 +31,7 @@ pub struct DockPoint {
     /// 显示名的语言键。
     pub name_key: &'static str,
     /// 脚底中心。
-    pub feet: Vec3,
+    pub feet: DVec3,
     /// 落地时哪边朝上。
     pub up: Vec3,
     /// 所在巨构是否通电。

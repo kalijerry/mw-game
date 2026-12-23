@@ -44,18 +44,20 @@ pub(crate) fn groups(
 impl VoxelGame {
     /// 从 `origin` 沿 `dir` 看到的第一个可点方块，最远 `reach` 格。只给指挥视角这类只读用途；
     /// 挖掘和放置仍走玩家自己的准星。
-    pub fn pick_far(&self, origin: Vec3, dir: Vec3, reach: f32) -> Option<[Coord; 3]> {
+    pub fn pick_far(&self, origin: impl Into<DVec3>, dir: Vec3, reach: f32) -> Option<[Coord; 3]> {
+        let origin = origin.into();
         // 切开时切面以上看不见，射线从切面起算。
         let skip = self.cutaway().map_or(0., |top| {
-            let above = origin.y - (top + 1) as f32;
+            let above = origin.y - (top + 1) as f64;
             if above > 0. && dir.y < 0. {
-                above / -dir.y
+                above / -f64::from(dir.y)
             } else {
                 0.
             }
         });
         let view = WorldView::new(self.dim.streamer.world(), &*self.registry);
-        mw_player::raycast(&view, origin + dir * skip, dir, reach).map(|h| h.cell.to_array())
+        mw_player::raycast(&view, origin + dir.as_dvec3() * skip, dir, reach)
+            .map(|h| h.cell.to_array())
     }
 
     /// `(x, z)` 这一列从 `from` 往下 `depth` 格内最高的实心方块高度；没有或还没载入为 `None`。

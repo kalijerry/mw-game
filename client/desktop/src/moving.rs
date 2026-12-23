@@ -144,7 +144,7 @@ impl Moving {
             return;
         };
         let view = Viewpoint {
-            eye: frame.eye.as_vec3(),
+            eye: frame.eye,
             frustum: gpu.frustum(frame),
         };
         crowd.pose(&game.rig_stands_seen(&view), &view, &mut self.parts);

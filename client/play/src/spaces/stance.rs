@@ -95,17 +95,17 @@ impl VoxelGame {
     }
 
     /// 世界坐标 `world` 周围 3×3×3 局部格内是否落在任何附着空间（大环/载具/转子）的阻挡方块里。
-    pub fn space_blocks_near(&self, world: Vec3) -> bool {
+    pub fn space_blocks_near(&self, world: DVec3) -> bool {
         self.dim.spaces.blocks_near(&self.registry, world)
     }
 }
 
 impl SpaceHost {
-    fn blocks_near(&self, registry: &mw_world::Registry, p: Vec3) -> bool {
+    fn blocks_near(&self, registry: &mw_world::Registry, p: DVec3) -> bool {
         if self.quiet() {
             return false;
         }
-        let at = p.as_dvec3().to_array();
+        let at = p.to_array();
         for near in self.nearby(self.now_ms) {
             let local = Vec3::from(near.placed.point_in(at).map(|v| v as f32));
             if !local.is_finite() {
