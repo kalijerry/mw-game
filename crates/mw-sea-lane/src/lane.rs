@@ -61,12 +61,12 @@ impl Lanes {
 
     /// 拆掉一座码头，返回堆场里的货；它所在的航线散掉，船上的货也一并退回。
     pub fn remove_port(&mut self, at: Pos) -> Stock {
+        self.unlink(at);
         let Some(port) = self.ports.remove(&at) else {
             return Stock::new();
         };
         let mut back = port.outbound;
-        let hold = self.unlink(at);
-        for (item, n) in port.inbound.into_iter().chain(hold) {
+        for (item, n) in port.inbound {
             put(&mut back, item, n);
         }
         back
@@ -91,10 +91,34 @@ impl Lanes {
         Ok(())
     }
 
-    /// 散掉 `at` 所在的航线，返回船上的货，由调用方安置。
-    pub fn unlink(&mut self, at: Pos) -> Stock {
-        let found = self.lanes.iter().position(|l| l.ends.contains(&at));
-        found.map_or_else(Stock::new, |i| self.lanes.remove(i).ship.hold)
+    /// 散掉 `at` 所在的航线；船上的货卸进 `at` 的到货堆场，堆满了也收下，不丢货。
+    pub fn unlink(&mut self, at: Pos) {
+        let Some(i) = self.lanes.iter().position(|l| l.ends.contains(&at)) else {
+            return;
+        };
+        let hold = self.lanes.remove(i).ship.hold;
+        let port = self.ports.entry(at).or_default();
+        for (item, n) in hold {
+            put(&mut port.inbound, item, n);
+        }
+    }
+
+    /// 全部码头，按坐标排序。
+    pub fn ports(&self) -> impl Iterator<Item = Pos> + '_ {
+        self.ports.keys().copied()
+    }
+
+    /// 发货堆场还能放多少件；不是码头为 0。
+    pub fn room(&self, at: Pos) -> u64 {
+        let port = self.ports.get(&at);
+        port.map_or(0, |p| YARD - total(&p.outbound).min(YARD))
+    }
+
+    /// 到货堆场是不是满了。
+    pub fn yard_full(&self, at: Pos) -> bool {
+        self.ports
+            .get(&at)
+            .is_some_and(|p| total(&p.inbound) >= YARD)
     }
 
     /// `at` 对岸的码头。

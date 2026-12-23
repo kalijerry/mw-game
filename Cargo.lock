@@ -1599,6 +1599,14 @@ dependencies = [
 ]
 
 [[package]]
+name = "mw-mod-seaport"
+version = "0.2.0"
+dependencies = [
+ "mw-sea-lane",
+ "mw-world",
+]
+
+[[package]]
 name = "mw-mod-settle"
 version = "0.2.0"
 dependencies = [

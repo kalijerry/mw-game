@@ -109,6 +109,7 @@ WIRING = {
         "mw-content", "mw-items", "mw-machine", "mw-power",
         "mw-power-opt", "mw-runtime", "mw-world",
     }),
+    "mw-mod-seaport": ("crates/mw-mod-seaport", {"mw-sea-lane", "mw-world"}),
     "mw-mod-storage": ("crates/mw-mod-storage", {
         "mw-gridstore", "mw-machine", "mw-power", "mw-runtime", "mw-structure", "mw-world",
     }),
