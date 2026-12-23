@@ -1,40 +1,31 @@
 //! 粗格顶面用哪种方块的贴图。粗格按整格多数取代表方块，草地下面几层泥土多过表面一层草，
 //! 顶面照代表方块画就成了一块块褐色。从上面看到的是每一列最高的那个方块，顶面按它们画。
-use crate::block::{BlockId, BlockRegistry};
+use crate::block::BlockId;
 use crate::coords::{BlockPos, Face};
-use crate::lod_trunk::seen_at;
-use crate::world::BlockAccess;
+use crate::lod_near::{trait_bit as bit, Near};
 use mw_coord::{coord, Coord};
 
 /// 代表方块为 `id` 的粗格在 `face` 这一面该按哪种方块取贴图。只改实心地面的顶面：
 /// 水面、树冠和其他面照旧；格里一半以上的列没有实心顶时（树干、细柱）也照旧。
-pub(crate) fn shown(
-    step: i32,
-    world: &dyn BlockAccess,
-    registry: &dyn BlockRegistry,
-    cell: [Coord; 3],
-    face: Face,
-    id: BlockId,
-) -> BlockId {
-    let ground = |id| registry.is_opaque(id) && !registry.def(id).is_some_and(|d| d.waving);
+pub(crate) fn shown(step: i32, near: &Near, cell: [Coord; 3], face: Face, id: BlockId) -> BlockId {
+    let registry = near.registry;
+    let ground = |id| registry.is_opaque(id) && !registry.is_waving(id);
     if face != Face::PosY || !ground(id) {
         return id;
     }
+    let [x, y, z] = cell.map(|c| c * coord(step));
+    let low = BlockPos::new(x, y, z);
     // 各列最高的可见方块，连同它所在的层。
     let tops: Vec<(BlockId, i32)> = (0..step * step)
         .filter_map(|column| {
             let (dx, dz) = (column % step, column / step);
             (0..step).rev().find_map(|dy| {
-                let p = BlockPos::new(
-                    cell[0] * coord(step) + coord(dx),
-                    cell[1] * coord(step) + coord(dy),
-                    cell[2] * coord(step) + coord(dz),
-                );
-                let top = seen_at(world, registry, p);
-                crate::cross_mesh::seen_far(registry, top).then_some((top, dy))
+                let top = near.at(low.offset([dx, dy, dz]));
+                top.is(bit::FAR).then_some((top, dy))
             })
         })
-        .filter(|&(top, _)| ground(top))
+        .filter(|(top, _)| top.is(bit::FAR_OPAQUE) && !top.is(bit::FAR_WAVING))
+        .map(|(top, dy)| (top.seen, dy))
         .collect();
     if tops.len() * 2 < (step * step) as usize {
         return id;
