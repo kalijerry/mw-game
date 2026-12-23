@@ -41,7 +41,6 @@ fn surface_of(i: In, world: vec3<f32>, normal: vec3<f32>) -> Solid {
     o.flags = flags;
     return o;
 }
-
 @vertex fn solid_vs(i: In, @builtin(instance_index) inst: u32) -> Solid {
     return surface_of(i, placed(i, inst), face_normal(i, inst));
 }
