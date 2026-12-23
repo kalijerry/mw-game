@@ -145,6 +145,8 @@ pub struct Dash {
     pub gauge: Gauge,
     /// 权威物理遥测快照（单机来自本地物理，联机来自服务端下发帧）。
     pub telemetry: Option<DashTelemetry>,
+    /// 载具欧拉姿态角与升降速率（用于人工地平线、航向弧与爬升率箭头）。
+    pub attitude: Option<super::catalog_view::DashAttitude>,
 }
 
 /// 对接和用电的读数。
@@ -244,6 +246,7 @@ impl VoxelGame {
             false => DashHint::Faster(need),
         });
         let telemetry = status.as_ref().map(DashTelemetry::from_status);
+        let attitude = Some(super::catalog_view::attitude_from_pose(&pose));
         Some(Dash {
             craft,
             speed,
@@ -251,6 +254,7 @@ impl VoxelGame {
             hint,
             gauge,
             telemetry,
+            attitude,
         })
     }
 

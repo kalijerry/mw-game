@@ -37,6 +37,7 @@ fn empty_info(look: Look) -> HudInfo<'static> {
         fps: 60.0,
         prompt_hint: Some("E 背包 · Esc 菜单".into()),
         dash: Vec::new(),
+        vehicle_hud: None,
         in_lava: false,
         hurt_flash: 0.0,
         extra: Vec::new(),

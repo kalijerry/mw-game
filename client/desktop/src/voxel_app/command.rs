@@ -6,8 +6,10 @@
 use super::Play;
 use mw_world::{coord, Coord};
 
+mod dock;
 mod orders;
-mod panel;
+pub(in crate::voxel_app) mod panel;
+mod panel_widgets;
 use glam::{Vec2, Vec3};
 use mw_command::{Area, Marks, Rig};
 use mw_play::{FrameOutput, VoxelGame};
