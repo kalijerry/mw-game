@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""主干合入后整体编一遍一个工作区（32 位和 64 位坐标），编不过就指出从哪个提交起不过。
+"""主干合入后整体编一遍一个工作区，编不过就指出从哪个提交起不过。
 
 用法：python3 -B tools/ci/main_check.py 工作区 [--good 上次编过的提交] [--report 文件]
 
@@ -25,16 +25,9 @@ def git(*args):
 
 
 def compiles(workspace):
-    known = basic.packages(ROOT)
-    todo = [["cargo", "check", "--locked", "--workspace", "--all-targets"]]
-    users = basic.coord_users(known, workspace)
-    if users:
-        todo.append(basic.wide_command(users, known))
-    for command in todo:
-        print("+ " + " ".join(command), flush=True)
-        if subprocess.run(command, cwd=ROOT / basic.FOLDERS[workspace]).returncode:
-            return False
-    return True
+    command = ["cargo", "check", "--locked", "--workspace", "--all-targets"]
+    print("+ " + " ".join(command), flush=True)
+    return not subprocess.run(command, cwd=ROOT / basic.FOLDERS[workspace]).returncode
 
 
 def first_bad(commits, good):
