@@ -68,7 +68,10 @@ pub(super) fn commit(
         world_writes.push((TERRAIN_ID, lines.join("\n").into_bytes()));
     }
     if !Stage::is_empty(&drops) {
-        world_writes.push((DROPS_ID, super::exec_throw::payload(st, player, &drops)?));
+        world_writes.push((
+            DROPS_ID,
+            super::exec_throw::payload(st, player, cmd, &drops)?,
+        ));
     }
     if world_writes.is_empty() && Stage::is_empty(&containers) && Stage::is_empty(&player_stage) {
         bail!("empty outcome");
