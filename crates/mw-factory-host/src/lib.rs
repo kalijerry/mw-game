@@ -65,6 +65,7 @@ mod rules;
 pub use docks::DockSpot;
 pub use mw_filter::SCRIPT_PREFIX;
 pub use rules::select_rule;
+mod highbay;
 mod save;
 mod seaport;
 mod ship_mark;
@@ -121,13 +122,14 @@ pub use mw_camera::{
 pub use mw_machine::{press_line, Dropped, GridHealth, Haul, PowerClass};
 pub use mw_mod_camera::CameraView;
 pub use mw_mod_factory::{
-    cover_item, inline_item, parse_cover, parse_inline, CoverWant, InlineWant, COVER_PREFIX,
-};
-pub use mw_mod_factory::{
-    faces_item, filter_item, lane_item, list_item, parse_lane, parse_recipe, parse_rule,
-    recipe_item, rule_item, switch_item, use_notice_code, use_notice_key, valve_item,
+    bay_item, faces_item, filter_item, lane_item, list_item, parse_bay, parse_lane, parse_recipe,
+    parse_rule, recipe_item, rule_item, switch_item, use_notice_code, use_notice_key, valve_item,
     FILTER_PREFIX, LIST_PREFIX, RULE_PREFIX,
 };
+pub use mw_mod_factory::{
+    cover_item, inline_item, parse_cover, parse_inline, CoverWant, InlineWant, COVER_PREFIX,
+};
+pub use mw_mod_highbay::{Stall as BayStall, WarehouseView};
 pub use mw_mod_plant::{HallView, PortKind as PlantPort};
 pub use mw_mod_seaport::{Berth, DockStall, DockView, Voyage, MAX_ROUTE};
 pub use mw_mod_storage::PumpedReadout;

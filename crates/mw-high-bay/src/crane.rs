@@ -52,8 +52,8 @@ pub struct CraneAt {
     pub left_ms: u64,
     /// 正在走（有电、有活）。
     pub moving: bool,
-    /// 叉上有没有货。
-    pub loaded: bool,
+    /// 叉上的货。
+    pub load: Option<(u32, u64)>,
 }
 
 impl Bay {
@@ -97,7 +97,12 @@ impl Bay {
     fn start_store(&mut self) {
         let item = match self.crane.load {
             Some((item, _)) => item,
-            None => match self.inbound.keys().copied().find(|&i| self.slot_for(i).is_some()) {
+            None => match self
+                .inbound
+                .keys()
+                .copied()
+                .find(|&i| self.slot_for(i).is_some())
+            {
                 Some(item) => item,
                 None => return,
             },
@@ -230,7 +235,7 @@ impl Bays {
             total_ms: if idle { 0 } else { c.total },
             left_ms: if idle { 0 } else { c.left },
             moving: !idle && bay.powered,
-            loaded: c.load.is_some(),
+            load: c.load,
         })
     }
 }

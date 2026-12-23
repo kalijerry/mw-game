@@ -1,0 +1,16 @@
+high_rack_t4 1 1 1
+#
+
+stacker_crane_t4 1 4 1
+#
+
+.
+
+.
+
+#
+
+warehouse_desk_t4 1 2 1
+#
+
+#

@@ -1012,6 +1012,7 @@ dependencies = [
  "mw-mod-endgame-site",
  "mw-mod-factory",
  "mw-mod-fluidfield",
+ "mw-mod-highbay",
  "mw-mod-logistics",
  "mw-mod-machine",
  "mw-mod-plant",
@@ -1497,6 +1498,15 @@ dependencies = [
 ]
 
 [[package]]
+name = "mw-mod-highbay"
+version = "0.2.0"
+dependencies = [
+ "mw-high-bay",
+ "mw-runtime",
+ "mw-world",
+]
+
+[[package]]
 name = "mw-mod-husbandry"
 version = "0.2.0"
 dependencies = [
@@ -1772,6 +1782,7 @@ dependencies = [
  "mw-mod-gates",
  "mw-mod-gear",
  "mw-mod-gridstore",
+ "mw-mod-highbay",
  "mw-mod-husbandry",
  "mw-mod-logistics",
  "mw-mod-machine",

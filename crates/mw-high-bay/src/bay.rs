@@ -168,7 +168,11 @@ impl Bays {
     /// 货架格里的货，各种合计。
     pub fn stored(&self, desk: Pos) -> Stock {
         let mut out = Stock::new();
-        let cells = self.bays.get(&desk).into_iter().flat_map(|b| b.cells.values());
+        let cells = self
+            .bays
+            .get(&desk)
+            .into_iter()
+            .flat_map(|b| b.cells.values());
         for (item, n) in cells.filter_map(|c| c.goods) {
             add(&mut out, item, n);
         }

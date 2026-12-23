@@ -328,6 +328,60 @@
    "existing": [
     "base:pcb_chipped"
    ]
+  },
+  {
+   "file": "content-plants",
+   "section": "27",
+   "listed_as": "base:warehouse_desk_t4",
+   "ids": [
+    "base:warehouse_desk_t4"
+   ],
+   "name": "立体仓库操作台",
+   "kind": "block",
+   "class": "structure",
+   "tier": "t4",
+   "role": "货从这里进出仓库，也在这里下发货单",
+   "origin": "circuits",
+   "phase": "first",
+   "existing": [
+    "base:warehouse_desk_t4"
+   ]
+  },
+  {
+   "file": "content-plants",
+   "section": "27",
+   "listed_as": "base:stacker_crane_t4",
+   "ids": [
+    "base:stacker_crane_t4"
+   ],
+   "name": "堆垛机",
+   "kind": "block",
+   "class": "structure",
+   "tier": "t4",
+   "role": "沿背后的巷道一趟一趟存取货架",
+   "origin": "circuits",
+   "phase": "first",
+   "existing": [
+    "base:stacker_crane_t4"
+   ]
+  },
+  {
+   "file": "content-plants",
+   "section": "27",
+   "listed_as": "base:high_rack_t4",
+   "ids": [
+    "base:high_rack_t4"
+   ],
+   "name": "高位货架",
+   "kind": "block",
+   "class": "structure",
+   "tier": "t4",
+   "role": "巷道两侧的一格货位",
+   "origin": "circuits",
+   "phase": "first",
+   "existing": [
+    "base:high_rack_t4"
+   ]
   }
  ]
 }

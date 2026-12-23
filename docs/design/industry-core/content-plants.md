@@ -169,3 +169,13 @@
 | base:pcb_mounted | 贴片线路板 | — | 元件贴好、等着过炉 | circuits |
 | base:pcb_soldered | 焊接线路板 | — | 过完炉的单面板 | circuits |
 | base:pcb_chipped | 芯片主板半成品 | — | 背面贴好芯片、等着测试 | circuits |
+
+## 27 立体仓库
+
+操作台、堆垛机和高位货架拼成的仓库。堆垛机背后是一条最长 48 格的巷道，两侧紧挨着、最高 12 层的货架归它，容量按货架数算（每格 256 件，暂定）。
+
+| id | 名称 | 档位 | 一句话作用 | 来源篇 |
+| --- | --- | --- | --- | --- |
+| base:warehouse_desk_t4 | 立体仓库操作台 | t4 | 货从这里进出仓库，也在这里下发货单 | circuits |
+| base:stacker_crane_t4 | 堆垛机 | t4 | 沿背后的巷道一趟一趟存取货架 | circuits |
+| base:high_rack_t4 | 高位货架 | t4 | 巷道两侧的一格货位 | circuits |

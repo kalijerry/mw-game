@@ -1,0 +1,144 @@
+//! 立体仓库在工厂运行态里的接线：事件、用电、操作台的进出货格、存档、查询和堆垛机画面。
+//!
+//! 操作台是一台没有配方的普通机器，所以管道、分拣和漏斗按机器的规则进出它的货格。
+
+use mw_machine::{Dropped, Factory};
+use mw_mod_highbay::{CraneView, DeskIo, HighBaySite, WarehouseView};
+use mw_world::{body::turned, BlockPos, BlockRegistry, World, WorldEvent};
+
+use crate::camera_power::CameraLoads;
+use crate::{item_color, CartMark, FactoryState, Industry};
+
+/// 操作台、堆垛机和货架方块，不带 `base:`。
+const DESK: &str = "warehouse_desk_t4";
+const CRANE: &str = "stacker_crane_t4";
+const RACK: &str = "high_rack_t4";
+/// 用电登记的序号从这里起，与探头、站点、港口错开。
+const SEQ_BASE: u32 = 1 << 22;
+
+/// 一个世界里的立体仓库连同它们的用电登记。
+pub(crate) struct HighBay {
+    site: HighBaySite,
+    loads: CameraLoads,
+}
+
+struct DeskSlots<'a>(&'a mut Industry);
+
+impl DeskIo for DeskSlots<'_> {
+    fn pull(&mut self, desk: BlockPos, room: u64) -> Vec<(u32, u64)> {
+        let mut left = u32::try_from(room).unwrap_or(u32::MAX);
+        let taken = self.0.with_machine(desk, |m| {
+            let mut out = Vec::new();
+            for (item, have) in m.input.items() {
+                let n = m.input.extract(item, have.min(left));
+                left -= n;
+                if n > 0 {
+                    out.push((item, u64::from(n)));
+                }
+            }
+            out
+        });
+        taken.unwrap_or_default()
+    }
+
+    fn push(&mut self, desk: BlockPos, item: u32, n: u64) -> u64 {
+        let n = u32::try_from(n).unwrap_or(u32::MAX);
+        let put = self.0.with_machine(desk, |m| m.output.insert(item, n));
+        u64::from(put.unwrap_or(0))
+    }
+}
+
+impl HighBay {
+    pub(crate) fn new(blocks: &dyn BlockRegistry) -> Self {
+        Self {
+            site: HighBaySite::new(blocks, DESK, CRANE, RACK),
+            loads: CameraLoads::skipping(SEQ_BASE),
+        }
+    }
+
+    /// 喂世界事件，返回拆掉的操作台和货架里的货。
+    pub(crate) fn apply(&mut self, world: &World, events: &[WorldEvent]) -> Vec<Dropped> {
+        let gone = self.site.apply(world, events).into_iter();
+        gone.map(|(pos, stock)| Dropped {
+            pos,
+            items: stock
+                .into_iter()
+                .map(|(item, n)| (item, u32::try_from(n).unwrap_or(u32::MAX)))
+                .collect(),
+            fluids: Vec::new(),
+        })
+        .collect()
+    }
+
+    /// 推进前把用电申请对齐。
+    pub(crate) fn sync_loads(&mut self, factory: &mut Factory) {
+        self.loads.sync(factory, self.site.demands());
+    }
+
+    /// 电网结算之后调用：先收下供电结果，再推进存取。
+    pub(crate) fn advance(&mut self, industry: &mut Industry, ms: u64) {
+        for (desk, on) in self.loads.results() {
+            self.site.set_power(desk, on);
+        }
+        self.site.advance(ms, &mut DeskSlots(industry));
+    }
+
+    pub(crate) fn save(&self) -> Vec<u8> {
+        self.site.save()
+    }
+
+    pub(crate) fn load(&mut self, bytes: &[u8]) -> Result<(), String> {
+        self.site.load(bytes)
+    }
+}
+
+impl FactoryState {
+    /// `pos` 处仓库操作台的状态；不是操作台为 `None`。
+    pub fn bay_view(&self, pos: BlockPos) -> Option<WarehouseView> {
+        self.highbay.site.view(pos)
+    }
+
+    /// 设 `desk` 这座仓库发哪种货，`None` 是停发；不是操作台返回 `false`。
+    pub fn set_bay_order(&mut self, desk: BlockPos, item: Option<u32>) -> bool {
+        self.highbay.site.set_order(desk, item)
+    }
+
+    /// `center` 各轴 `radius` 格以内的堆垛机载货台，当搬运车画。
+    pub(crate) fn crane_marks(&self, center: [i32; 3], radius: i32) -> Vec<CartMark> {
+        let near = |p: [i32; 3]| (0..3).all(|i| p[i].abs_diff(center[i]) <= radius.unsigned_abs());
+        let cranes = self.highbay.site.cranes();
+        cranes
+            .map(|c| self.carriage(c))
+            .filter(|m| near(m.position().map(|v| v.floor() as i32)))
+            .collect()
+    }
+
+    /// 去程从堆垛机走到货位，回程反过来；两头都在巷道里，先升降后行走。
+    fn carriage(&self, crane: CraneView) -> CartMark {
+        let home = [crane.home.x, crane.home.y, crane.home.z];
+        let spot = crane.at.spot;
+        let [x, _, z] = turned([0, 0, spot.along as i32], crane.turn);
+        let there = [home[0] + x, home[1] + spot.up as i32, home[2] + z];
+        let (from, to) = if crane.at.back {
+            (there, home)
+        } else {
+            (home, there)
+        };
+        let total = crane.at.total_ms;
+        let gone = total.saturating_sub(crane.at.left_ms);
+        let permille = (gone * 1000).checked_div(total).unwrap_or(0);
+        let rate = 1_000_000_u64.checked_div(total).filter(|_| crane.at.moving);
+        let load = crane.at.load;
+        let key = load.and_then(|(item, _)| self.item_key(item));
+        CartMark {
+            from,
+            to,
+            cruise: there[1],
+            permille: permille as u32,
+            rate: rate.unwrap_or(0) as u32,
+            count: load.map_or(0, |(_, n)| n as u32),
+            color: key.map_or(0x009a_a4ac, |k| item_color(&k)),
+            route: Vec::new(),
+        }
+    }
+}

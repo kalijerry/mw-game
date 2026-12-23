@@ -39,6 +39,7 @@ pub struct FactoryState {
     pub(crate) plant: PlantFactory,
     /// 港口与航线。
     pub(crate) seaport: crate::seaport::Seaport,
+    pub(crate) highbay: crate::highbay::HighBay,
     /// 报警灯与蜂鸣器。
     pub alarms: crate::alarms::Alarms,
     /// 储能阵列。
@@ -186,6 +187,7 @@ impl FactoryState {
                 powerplants,
                 plant,
                 seaport: crate::seaport::Seaport::new(registry),
+                highbay: crate::highbay::HighBay::new(registry),
                 alarms: crate::alarms::Alarms::new(registry),
                 storage: StorageSite::new(registry),
                 pumped,

@@ -7,7 +7,10 @@ const IRON: u32 = 7;
 const COAL: u32 = 9;
 
 fn rack(n: u32) -> BTreeMap<[i32; 3], Spot> {
-    let spot = |i| Spot { along: i + 1, up: 0 };
+    let spot = |i| Spot {
+        along: i + 1,
+        up: 0,
+    };
     (0..n).map(|i| ([1, 0, i as i32], spot(i))).collect()
 }
 
@@ -75,7 +78,7 @@ fn removing_a_rack_hands_its_goods_back_and_a_trip_to_it_returns_the_load() {
     let mut bays = warehouse(1);
     bays.deliver(DESK, IRON, PALLET);
     bays.advance(50);
-    assert!(bays.crane(DESK).unwrap().loaded);
+    assert_eq!(bays.crane(DESK).unwrap().load, Some((IRON, PALLET)));
     assert!(bays.set_racks(DESK, &BTreeMap::new()).is_empty());
     bays.advance(10_000);
     assert_eq!(bays.docks(DESK).unwrap().0[&IRON], PALLET);
@@ -94,7 +97,10 @@ fn no_power_stops_the_crane_and_a_save_round_trips_mid_trip() {
     let held = bays.clone();
     bays.advance(10_000);
     assert!(!bays.crane(DESK).unwrap().moving);
-    assert_eq!(bays.crane(DESK).unwrap().left_ms, held.crane(DESK).unwrap().left_ms);
+    assert_eq!(
+        bays.crane(DESK).unwrap().left_ms,
+        held.crane(DESK).unwrap().left_ms
+    );
     bays.set_power(DESK, true);
     bays.advance(100);
     let mut read = Bays::load(&bays.save()).unwrap();

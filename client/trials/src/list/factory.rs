@@ -111,6 +111,15 @@ pub(super) const TRIALS: &[Trial] = &[
         look: (0., -0.1),
         scene: Scene::Flat(pcb),
     },
+    Trial {
+        id: "highbay",
+        creative: true,
+        flying: false,
+        top_tier: false,
+        items: &[],
+        look: (std::f32::consts::PI, 0.),
+        scene: Scene::Flat(scenes::highbay),
+    },
 ];
 
 /// 玻璃厂房样板，备好料正在出玻璃。进场站在过道西头朝东看。

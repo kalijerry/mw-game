@@ -97,12 +97,12 @@ pub use registry::{
 };
 #[cfg(feature = "machine")]
 pub use site_page::endgame_page;
+#[cfg(feature = "plant")]
+pub use site_page::{bay_page, dock_page, gap_cell, piece_page, plant_page, SWITCH_OFF, SWITCH_ON};
 pub use site_page::{
     describe_site, has_site_page, parse_put, parse_take, site_action, SiteAction, SitePage,
     SiteValue,
 };
-#[cfg(feature = "plant")]
-pub use site_page::{dock_page, gap_cell, piece_page, plant_page, SWITCH_OFF, SWITCH_ON};
 #[cfg(feature = "powerplant")]
 pub use site_page::{parse_station_valve, part_page, station_page, SCRAM_ALL};
 #[cfg(feature = "culture")]
