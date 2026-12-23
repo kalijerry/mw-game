@@ -8,6 +8,7 @@ mod act_window;
 mod block_table;
 mod boundary;
 mod boundary_dims;
+mod bucket;
 mod cargo_query;
 mod cart_codec;
 mod chat;
@@ -76,6 +77,11 @@ mod drop_replay;
 mod drop_space;
 #[cfg(test)]
 mod drop_space_accel_tests;
+mod drop_space_exit;
+#[cfg(test)]
+mod drop_space_exit_tests;
+#[cfg(test)]
+mod drop_space_ring_tests;
 #[cfg(test)]
 mod drop_space_tests;
 mod economy;
@@ -191,6 +197,7 @@ mod srv_cmd_parse;
 mod state;
 mod terrain;
 mod tool_use;
+mod vault_tools;
 mod vitals;
 mod vitals_io;
 mod voyage;
@@ -235,7 +242,10 @@ pub use decks_query::{DeckChange, DeckList, DeckPatch, DeckRing, MAX_DECK_BYTES}
 pub use face_codec::{decode_faces, encode_faces, MAX_FACES};
 pub use factory_query::MachineSnapshot;
 pub(crate) use factory_query::FACTORY_REQUEST;
-pub use grants::{hash_ticket, AuthorityGrants, CommandPerm, TicketDigest, DEFAULT_VIEW, MAX_VIEW};
+pub use grants::{
+    hash_ticket, AuthorityGrants, CommandPerm, TicketDigest, DEFAULT_SIM_DISTANCE, DEFAULT_VIEW,
+    MAX_VIEW,
+};
 pub use handshake::HandshakeReply;
 pub(crate) use handshake::REQUIREMENTS_REQUEST;
 pub use inv_query::InvSnapshot;

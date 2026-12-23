@@ -220,8 +220,9 @@ impl Ui {
             Screen::Menu(s) => s.event(ev),
             Screen::Quick(s) => s.event(ev),
         };
+        let child_sounds = self.take_screen_sounds();
         self.keep_wheel(&actions);
-        self.record_action_sounds(&actions);
+        self.record_event_sounds(child_sounds, &actions);
         if let Screen::Menu(m) = &self.screen {
             self.settings = m.settings.clone();
         }

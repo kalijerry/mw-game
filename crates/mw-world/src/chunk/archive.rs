@@ -201,7 +201,7 @@ pub fn decode(bytes: &[u8], registry: &dyn BlockRegistry) -> io::Result<Loaded> 
     Ok(Loaded {
         pos,
         chunk: Chunk {
-            data,
+            data: data.map(std::sync::Arc::new),
             palette,
             counts,
             revision,
