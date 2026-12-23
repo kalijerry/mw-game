@@ -63,7 +63,7 @@ fn next_num<T: FromStr>(
 }
 
 pub(crate) fn check_pos(pos: BlockPos) -> Result<BlockPos, String> {
-    if !mw_world::in_horizontal_bounds(i64::from(pos.x), i64::from(pos.z)) {
+    if !mw_world::in_horizontal_bounds(pos.x, pos.z) {
         return Err("设备坐标越界".into());
     }
     Ok(pos)

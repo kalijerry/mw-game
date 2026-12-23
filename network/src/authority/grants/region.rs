@@ -91,14 +91,10 @@ impl Rule {
 }
 
 /// 区域坐标三根轴各自的绝对值上限（区块），都留出生成器采样邻域及完整区块的余量。
-/// 垂直方向按 32 位毫米坐标算；64 位坐标时水平方向放到世界边界。
+/// 垂直方向按 32 位毫米坐标算；水平方向放到世界边界。
 fn bound() -> [Coord; 3] {
     let tall = coord(i32::MAX / (1000 * mw_world::CHUNK_SIZE) - 2);
-    let wide = if mw_world::WIDE {
-        (mw_world::HORIZONTAL_LIMIT / i64::from(mw_world::CHUNK_SIZE) - 2) as Coord
-    } else {
-        tall
-    };
+    let wide = mw_world::HORIZONTAL_LIMIT / i64::from(mw_world::CHUNK_SIZE) - 2;
     [wide, tall, wide]
 }
 

@@ -192,7 +192,7 @@ fn roads_multi_chunk_digest_is_order_independent() {
     let fwd = render(&chunks);
     chunks.reverse();
     let rev = render(&chunks);
-    chunks.sort_by_key(|p| hash2(seed, 0x99, i64::from(p.x), i64::from(p.z)));
+    chunks.sort_by_key(|p| hash2(seed, 0x99, p.x, p.z));
     let shuf = render(&chunks);
     assert_eq!(fwd, rev);
     assert_eq!(fwd, shuf);

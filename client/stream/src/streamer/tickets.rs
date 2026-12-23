@@ -145,10 +145,7 @@ mod tests {
         let mut ever_meshed_far = false;
         while std::time::Instant::now() < deadline {
             let u = s.update(home);
-            if u.meshes
-                .iter()
-                .any(|m| m.key == [i64::from(far_chunk.x), 0, 0])
-            {
+            if u.meshes.iter().any(|m| m.key == [far_chunk.x, 0, 0]) {
                 ever_meshed_far = true;
             }
             if s.world().is_loaded(far_chunk) && s.is_idle() {
@@ -170,11 +167,7 @@ mod tests {
         let mut meshed = false;
         while std::time::Instant::now() < deadline {
             let u = s.update(far_eye);
-            if let Some(m) = u
-                .meshes
-                .iter()
-                .find(|m| m.key == [i64::from(far_chunk.x), 0, 0])
-            {
+            if let Some(m) = u.meshes.iter().find(|m| m.key == [far_chunk.x, 0, 0]) {
                 first_rev = Some(m.revision);
             }
             if s.is_chunk_meshed(far_chunk) && first_rev.is_some() {
@@ -194,10 +187,7 @@ mod tests {
         let mut meshed_while_away = false;
         for _ in 0..20 {
             let u = s.update(home);
-            if u.meshes
-                .iter()
-                .any(|m| m.key == [i64::from(far_chunk.x), 0, 0])
-            {
+            if u.meshes.iter().any(|m| m.key == [far_chunk.x, 0, 0]) {
                 meshed_while_away = true;
             }
         }
@@ -206,10 +196,7 @@ mod tests {
         for _ in 0..20 {
             std::thread::sleep(std::time::Duration::from_millis(1));
             let u = s.update(home);
-            if u.meshes
-                .iter()
-                .any(|m| m.key == [i64::from(far_chunk.x), 0, 0])
-            {
+            if u.meshes.iter().any(|m| m.key == [far_chunk.x, 0, 0]) {
                 meshed_while_away = true;
             }
         }
@@ -219,11 +206,7 @@ mod tests {
         let mut rebuilt = false;
         while std::time::Instant::now() < deadline {
             let u = s.update(far_eye);
-            if let Some(m) = u
-                .meshes
-                .iter()
-                .find(|m| m.key == [i64::from(far_chunk.x), 0, 0])
-            {
+            if let Some(m) = u.meshes.iter().find(|m| m.key == [far_chunk.x, 0, 0]) {
                 rebuilt_rev = Some(m.revision);
             }
             if rebuilt_rev.is_some_and(|r| r > first_rev.unwrap()) {

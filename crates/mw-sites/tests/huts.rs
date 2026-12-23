@@ -271,7 +271,7 @@ fn waymarkers_allowed_in_spawn_ring_and_chunk_order_is_invariant() {
     let mut rev = coords.clone();
     rev.reverse();
     let mut shuf = coords.clone();
-    shuf.sort_by_key(|p| hash2(2026, 0xBEEF, i64::from(p.x), i64::from(p.z)));
+    shuf.sort_by_key(|p| hash2(2026, 0xBEEF, p.x, p.z));
     let run = |g: &WorldGen, list: &[ChunkPos]| -> BTreeMap<(Coord, Coord, Coord), u64> {
         list.iter()
             .map(|&p| ((p.x, p.y, p.z), digest(&g.chunk(p))))

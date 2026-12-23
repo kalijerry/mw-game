@@ -92,7 +92,7 @@ async fn open(
 )> {
     let save = home.join("save");
     let [x, y, z] = create_world(&save, 7)?;
-    let floor = BlockPos::new(x.try_into()?, y.try_into()?, z.try_into()?);
+    let floor = BlockPos::new(x, y, z);
     // 出生点和它北边都开服就载入，/vehicle 要在北边搭东西。
     let spawn: BTreeSet<_> = [-16, 0, 16]
         .into_iter()

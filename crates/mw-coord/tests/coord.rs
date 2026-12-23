@@ -1,8 +1,8 @@
-//! 坐标换算与字节格式：两种宽度下都要成立。
+//! 坐标换算与字节格式。
 
 use mw_coord::{
     coord, delta, dist_sq, fixed_at, floor, from_i64, put, put3, put_fixed, shift, take, take3,
-    Coord, HORIZONTAL_LIMIT, LEN, WIDE,
+    Coord, HORIZONTAL_LIMIT, LEN,
 };
 
 fn samples() -> Vec<Coord> {
@@ -24,7 +24,7 @@ fn bytes_round_trip_and_near_coords_stay_small() {
     }
     let mut near = Vec::new();
     put3(&mut near, [1000, 64, -1000]);
-    assert_eq!(near.len(), if WIDE { 6 } else { 12 });
+    assert_eq!(near.len(), 6);
 }
 
 #[test]
@@ -40,10 +40,7 @@ fn fixed_places_can_be_read_by_index() {
 
 #[test]
 fn broken_bytes_are_refused_without_moving() {
-    let mut wrong: Vec<&[u8]> = vec![&[], &[0x80]];
-    if WIDE {
-        wrong.extend([&[0x80, 0][..], &[0xff; 11]]);
-    }
+    let wrong: [&[u8]; 4] = [&[], &[0x80], &[0x80, 0], &[0xff; 11]];
     for bytes in wrong {
         let mut rest = bytes;
         assert!(take(&mut rest).is_err());

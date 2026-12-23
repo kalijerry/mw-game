@@ -58,8 +58,8 @@ impl SeaportSite {
         let same = cranes.filter(|(t, _)| *t == turn).map(|(_, at)| at);
         let (mut sum, mut n) = (first.map(i64::from), 1);
         for at in same {
-            sum[0] += i64::from(at[0]);
-            sum[2] += i64::from(at[2]);
+            sum[0] += at[0];
+            sum[2] += at[2];
             n += 1;
         }
         let mid = |i: usize| (sum[i].div_euclid(n)) as Coord;

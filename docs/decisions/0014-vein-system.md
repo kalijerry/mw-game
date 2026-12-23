@@ -134,7 +134,7 @@
 
 ### 7.3 双端同源与工程约束
 - 单人进程内本地模拟与独立服务端共用 `mw-worldgen`、`mw-oredist`、`mw-survey` 纯规则；规则包严禁依赖客户端、图形设备、墙钟（`Instant::now` / `SystemTime::now`）或自建线程（`std::thread::spawn`）。
-- 全流程纯整数运算，适配 `mw-coord` `wide` 64 位坐标模式（中距与叉积防溢出使用 `i128`）。
+- 全流程纯整数运算，适配 `mw-coord` 的 64 位坐标（中距与叉积防溢出使用 `i128`）。
 - 遵循单手写源文件 `≤ 300` 行、`≤ 24 KiB`（LF）。因 `cave_basalt.rs`（299 行）、`cave_pipeline.rs`（297 行）、`cave_thermal.rs`（290 行）、`cave_geode.rs`（289 行）、`fault_ore_hook.rs`（286 行）已逼近上限，后续矿脉耦合与新原型一律拆至独立新文件。
 - 勘测接线经 `mw-packs` → `mw-mod-survey`；`mw-play` / `mw-network` 不直连 `mw-survey`，`mw-bench` 不依赖 `mw-worldgen`。
 

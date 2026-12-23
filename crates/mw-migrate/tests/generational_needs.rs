@@ -3,6 +3,7 @@
 use mw_migrate::{
     current_targets, needs_upgrade, open_or_upgrade, DirFs, Options, Refusal, Registry,
 };
+use mw_save::generation::{DirIo, GenStore};
 use mw_save::{DirStore, StateStore, WorldMeta};
 use mw_world::Registry as BlockRegistry;
 use std::fs;
@@ -74,5 +75,20 @@ fn needs_upgrade_rejects_future_manifest_version_and_detects_journal() {
     fs::remove_file(d.join("save.2.manifest")).unwrap();
     fs::write(d.join("migrate.journal"), "pending").unwrap();
     assert_eq!(needs_upgrade(&DirFs::new(&d), &current_targets()), Ok(true));
+    let _ = fs::remove_dir_all(&d);
+}
+
+#[test]
+fn a_save_older_than_this_program_is_called_old_and_not_too_new() {
+    let d = dir("old");
+    let mut store = GenStore::open(DirIo::new(&d).unwrap()).unwrap();
+    let mut tx = store.begin_commit();
+    tx.set_meta(b"mw-world-save 1\nseed 3\n".to_vec());
+    tx.commit(1).unwrap();
+    drop(store);
+
+    let err = needs_upgrade(&DirFs::new(&d), &current_targets()).unwrap_err();
+    assert!(matches!(err, Refusal::NoPath { at: 1, .. }), "{err:?}");
+    assert!(err.to_string().contains("旧版本"), "{err}");
     let _ = fs::remove_dir_all(&d);
 }
