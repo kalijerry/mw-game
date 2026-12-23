@@ -4,8 +4,24 @@
 use super::{Action, Req, Tag, ACTIONS_ID};
 use crate::game::VoxelGame;
 use mw_actions::BREAK_NO_DROP;
-use mw_items::{ItemRegistry, ItemStack};
-use mw_world::{BlockAccess, BlockId, BlockPos, BlockRegistry, MiningTool};
+use mw_items::{ItemRegistry, ItemStack, ToolKind as ItemTool};
+use mw_world::{BlockAccess, BlockId, BlockPos, BlockRegistry, MiningTool, ToolKind as WorldTool};
+
+/// 从物品堆读取对应的世界挖掘工具参数，非工具返回 `None`。
+pub(crate) fn mining_tool_of(items: &ItemRegistry, stack: ItemStack) -> Option<MiningTool> {
+    let spec = items.get(stack.item).tool?;
+    let kind = match spec.kind {
+        ItemTool::Pickaxe => WorldTool::Pickaxe,
+        ItemTool::Axe => WorldTool::Axe,
+        ItemTool::Shovel => WorldTool::Shovel,
+        ItemTool::Shears => WorldTool::Shears,
+    };
+    Some(MiningTool {
+        kind,
+        tier: spec.tier,
+        speed_pct: spec.speed_pct,
+    })
+}
 
 impl VoxelGame {
     /// 拼装单机主格与附加范围/连锁挖掘请求，命中 `silk_shape`/`auto_smelt` 时改传 `BREAK_NO_DROP`。

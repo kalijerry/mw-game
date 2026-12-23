@@ -26,8 +26,8 @@ fn curse_greed_anti_farm_and_wear_break_save_and_reject_cleanup() {
     let mut game = VoxelGame::new(29, Default::default()).unwrap();
     let (items, _) = game.shared_catalog();
     let stone = game.registry().lookup("base:stone").unwrap();
-    let iron_ore = game.registry().lookup("base:ore_iron").unwrap();
     let pos = BlockPos::new(1, 65, 1);
+    let iron_ore = game.registry().lookup("base:ore_iron").unwrap();
     let pick_id = items.id("iron_pick").unwrap();
     let max_dur = items.get(pick_id).tool.unwrap().max_durability;
 
@@ -145,4 +145,113 @@ fn curse_greed_anti_farm_and_wear_break_save_and_reject_cleanup() {
     assert_eq!(rt.last_extra_count, 0);
     assert!(rt.extra_targets.is_empty());
     assert!(rt.replace_drops.is_empty());
+}
+
+#[test]
+fn multi_block_break_notices_and_fortune_harvest_gate() {
+    let mut game = VoxelGame::new(37, Default::default()).unwrap();
+    let (items, _) = game.shared_catalog();
+    let stone = game.registry().lookup("base:stone").unwrap();
+    let (p0, p1, p2) = (
+        BlockPos::new(1, 65, 1),
+        BlockPos::new(2, 65, 1),
+        BlockPos::new(3, 65, 1),
+    );
+    let pick_id = items.id("iron_pick").unwrap();
+    let max_dur = items.get(pick_id).tool.unwrap().max_durability;
+    let molten = items
+        .with_enchant(
+            ItemStack::new(pick_id, 1),
+            Some(&ench(&[
+                ("auto_smelt", 1),
+                ("magnet_pull", 1),
+                ("dig_mend", 1),
+            ])),
+        )
+        .unwrap();
+    let last_pt = items.with_entry(
+        molten,
+        mw_items::TOOL_WEAR_KEY,
+        Some((max_dur - 1).to_le_bytes().to_vec()),
+    );
+    let mk = |p: BlockPos, b, t| ActionResult {
+        op: 1,
+        action: Action::Break {
+            pos: [p.x, p.y, p.z],
+            face: 0,
+        },
+        outcome: Ok(vec![]),
+        handoff: None,
+        tag: Tag::Break {
+            at: p,
+            block: b,
+            tool: Some(t),
+            face: 0,
+        },
+        changed: Vec::new(),
+    };
+
+    // (a) 多格批次（1+1=2 格）：MoltenMagnet 免耗(-1) + dig_mend 修补(-1) = 净损 0，
+    // 主格恢复被 mw-actions 扣到 None 的最后 1 点耐久后，后续 extra 格不得误发 play.tool.broken。
+    let mut inv = PlayerInv::new();
+    inv.selected = 0;
+    let mut s = Survival {
+        inv: &mut inv,
+        items: &items,
+        mode: Mode::Survival,
+    };
+    {
+        let st = game.dim.simulation.edit(ACTIONS_ID).unwrap();
+        st.actions.ench.tool.molten_wear_count = 5;
+        st.actions.ench.tool.dig_mend_count = 7;
+        st.actions.ench.last_extra_count = 1;
+        st.actions.ench.extra_targets.insert(p1);
+    }
+    let mut notices = Vec::new();
+    let saved_batch = vec![mk(p0, stone, last_pt), mk(p1, stone, last_pt)];
+    game.finish_actions(saved_batch, Some(&mut s), &mut notices);
+    assert!(s.inv.held().is_some(), "主格免耗+修补应保住工具");
+    assert!(notices.is_empty(), "保活时后续 extra 格不得误报损坏");
+
+    // (b) 多格批次：工具真实耗尽时，主格+extra 格合计仅推送 1 条 play.tool.broken。
+    s.inv.inv.set(0, None);
+    {
+        let st = game.dim.simulation.edit(ACTIONS_ID).unwrap();
+        st.actions.ench.tool.molten_wear_count = 0;
+        st.actions.ench.last_extra_count = 2;
+        st.actions.ench.extra_targets.extend([p1, p2]);
+    }
+    let broken_batch = vec![
+        mk(p0, stone, last_pt),
+        mk(p1, stone, last_pt),
+        mk(p2, stone, last_pt),
+    ];
+    game.finish_actions(broken_batch, Some(&mut s), &mut notices);
+    assert!(s.inv.held().is_none());
+    assert_eq!(notices.len(), 1, "多格损坏最多只应提示 1 次");
+
+    // (c) 低阶木镐携带 fortune_ore/curse_greed 挖高阶矿石（can_harvest == false）：不得刷额外矿石。
+    let wood_id = items.id("wooden_pick").unwrap();
+    let wood_fortune = items
+        .with_enchant(
+            ItemStack::new(wood_id, 1),
+            Some(&ench(&[("fortune_ore", 3), ("curse_greed", 1)])),
+        )
+        .unwrap();
+    let tool = super::enchant_break_plan::mining_tool_of(&items, wood_fortune);
+    let gated_ore = ["base:ore_tungsten", "base:ore_gold", "base:ore_iron"]
+        .into_iter()
+        .filter_map(|name| game.registry().lookup(name))
+        .find(|&id| !mw_world::can_harvest(game.registry().harvest(id), tool))
+        .expect("应存在木镐无采集资格的矿石");
+    s.inv.inv.set(0, Some(wood_fortune));
+    for x in 0..20 {
+        let p = BlockPos::new(x, 65, 9);
+        game.settle_enchant_break(p, gated_ore, Some(wood_fortune), Some(&mut s), &mut notices);
+    }
+    assert_eq!(
+        game.dim.simulation.state().base.loose.all().iter().count(),
+        0,
+        "未达采集资格时 fortune_ore 不得产出额外掉落"
+    );
 }

@@ -274,7 +274,12 @@ impl VoxelGame {
                     }
                 }
             }
-        } else if !is_replace {
+        } else if !is_replace
+            && mw_world::can_harvest(
+                self.registry.harvest(block),
+                super::enchant_break_plan::mining_tool_of(s.items, stack),
+            )
+        {
             let bonus = ore_fortune_bonus(world_seed, pos_arr, &block_name, raw_data.as_ref());
             if bonus > 0 {
                 if let Some(id) = drop_id {

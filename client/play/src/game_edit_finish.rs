@@ -59,7 +59,7 @@ impl VoxelGame {
         notices: &mut Vec<String>,
     ) -> Option<BlockPos> {
         let mut placed = None;
-        let held_now = survival.as_deref().and_then(|s| s.inv.held());
+        let mut broken_notified = false;
         for res in results {
             for &p in &res.changed {
                 self.dim.streamer.mark_interactive(p);
@@ -112,14 +112,20 @@ impl VoxelGame {
                             );
                         }
                     }
-                    if !handled_broken {
-                        if let (Some(t), Some(s), None) = (tool, survival.as_deref(), held_now) {
+                    let held_now = survival.as_deref().and_then(|s| s.inv.held());
+                    if handled_broken {
+                        if held_now.is_none() {
+                            broken_notified = true;
+                        }
+                    } else if !broken_notified && held_now.is_none() {
+                        if let (Some(t), Some(s)) = (tool, survival.as_deref()) {
                             if s.items.get(t.item).tool.is_some() {
                                 let name = crate::i18n::item_def_name(s.items.get(t.item));
                                 notices.push(crate::i18n::tr_args(
                                     "play.tool.broken",
                                     &[("name", &name)],
                                 ));
+                                broken_notified = true;
                             }
                         }
                     }
