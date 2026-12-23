@@ -1,10 +1,9 @@
 //! 光伏厂端到端：沙和焦炭进厂，光伏板出厂，中间的硅锭、硅片和电池片都留在厂里。
 
-#[path = "hall_kit/clean.rs"]
-mod clean;
+mod clean_hall;
 mod hall_kit;
 
-use clean::{build, load, out, TERMINAL};
+use clean_hall::{build, load, out, TERMINAL};
 use hall_kit::Hall;
 
 /// 留在厂里、不该从出料口出来的料。

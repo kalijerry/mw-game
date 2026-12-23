@@ -44058,7 +44058,7 @@
         "down": "tech_hull_top_t2",
         "front": "tech_hull_pad_grid_water_t2",
         "side": "tech_hull_pad_grid_water_t2",
-        "up": "tech_hull_top_t2"
+        "up": "solar_panel_t2_top"
       },
       "feature": "factory",
       "model": "faces",
@@ -44068,7 +44068,7 @@
             "faces": {
               "all": "tech_hull_side_t2",
               "down": "tech_hull_top_t2",
-              "up": "tech_hull_pad_grid_water_t2"
+              "up": "solar_panel_t2_top"
             },
             "from": [
               0,
@@ -44090,7 +44090,7 @@
         "down": "tech_hull_top_t3",
         "front": "tech_hull_pad_grid_water_t3",
         "side": "tech_hull_pad_grid_water_t3",
-        "up": "tech_hull_top_t3"
+        "up": "solar_panel_t3_top"
       },
       "feature": "factory",
       "model": "faces",
@@ -44100,7 +44100,7 @@
             "faces": {
               "all": "tech_hull_side_t3",
               "down": "tech_hull_top_t3",
-              "up": "tech_hull_pad_grid_water_t3"
+              "up": "solar_panel_t3_top"
             },
             "from": [
               0,
@@ -44122,7 +44122,7 @@
         "down": "tech_hull_top_t4",
         "front": "tech_hull_pad_grid_water_t4",
         "side": "tech_hull_pad_grid_water_t4",
-        "up": "tech_hull_top_t4"
+        "up": "solar_panel_t4_top"
       },
       "feature": "factory",
       "model": "faces",
@@ -44132,7 +44132,7 @@
             "faces": {
               "all": "tech_hull_side_t4",
               "down": "tech_hull_top_t4",
-              "up": "tech_hull_pad_grid_water_t4"
+              "up": "solar_panel_t4_top"
             },
             "from": [
               0,
@@ -44154,7 +44154,7 @@
         "down": "tech_hull_top_t5",
         "front": "tech_hull_pad_grid_water_t5",
         "side": "tech_hull_pad_grid_water_t5",
-        "up": "tech_hull_top_t5"
+        "up": "solar_panel_t5_top"
       },
       "feature": "factory",
       "model": "faces",
@@ -44164,7 +44164,7 @@
             "faces": {
               "all": "tech_hull_side_t5",
               "down": "tech_hull_top_t5",
-              "up": "tech_hull_pad_grid_water_t5"
+              "up": "solar_panel_t5_top"
             },
             "from": [
               0,

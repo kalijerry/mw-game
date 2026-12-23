@@ -1,10 +1,9 @@
 //! 半导体厂和封装厂端到端：沙进厂出裸片，裸片和铜板进厂出成品芯片，中间的每一样都留在厂里。
 
-#[path = "hall_kit/clean.rs"]
-mod clean;
+mod clean_hall;
 mod hall_kit;
 
-use clean::{build, load, out, TERMINAL};
+use clean_hall::{build, load, out, TERMINAL};
 use hall_kit::Hall;
 use mw_machine::Machine;
 use mw_world::BlockPos;
