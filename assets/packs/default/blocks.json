@@ -938,6 +938,28 @@
       },
       "model": "faces"
     },
+    "base:basin_cooling_pump_t6": {
+      "emission": 0.35,
+      "faces": {
+        "down": "plant_unit_basin_cooling_pump_top",
+        "front": "plant_unit_basin_cooling_pump_front",
+        "side": "plant_unit_basin_cooling_pump_side",
+        "up": "plant_unit_basin_cooling_pump_top"
+      },
+      "model": "faces",
+      "rig": "unit_cooling_pump"
+    },
+    "base:basin_hoist_t6": {
+      "emission": 0.35,
+      "faces": {
+        "down": "plant_unit_basin_hoist_top",
+        "front": "plant_unit_basin_hoist_front",
+        "side": "plant_unit_basin_hoist_side",
+        "up": "plant_unit_basin_hoist_top"
+      },
+      "model": "faces",
+      "rig": "unit_hoist"
+    },
     "base:battery": {
       "faces": {
         "down": "battery_top",
@@ -6021,6 +6043,17 @@
       "render": "cutout",
       "soaks": true
     },
+    "base:cask_crane_t6": {
+      "emission": 0.35,
+      "faces": {
+        "down": "plant_unit_cask_crane_top",
+        "front": "plant_unit_cask_crane_front",
+        "side": "plant_unit_cask_crane_side",
+        "up": "plant_unit_cask_crane_top"
+      },
+      "model": "faces",
+      "rig": "unit_crane"
+    },
     "base:caster_t2": {
       "emission": 0.35,
       "faces": {
@@ -10391,6 +10424,7 @@
       "inside": {
         "tint": "#c9b2f2"
       },
+      "joins": "line",
       "model": "faces",
       "render": "translucent"
     },
@@ -11080,6 +11114,7 @@
       "inside": {
         "tint": "#7a62c8"
       },
+      "joins": "line",
       "model": "faces",
       "render": "translucent"
     },
@@ -15984,6 +16019,7 @@
       "inside": {
         "tint": "#eaf6f2"
       },
+      "joins": "line",
       "model": "faces",
       "render": "translucent"
     },
@@ -15997,6 +16033,28 @@
       },
       "model": "faces",
       "rig": "glass_batcher"
+    },
+    "base:glass_black": {
+      "faces": {
+        "all": "glass_black"
+      },
+      "inside": {
+        "tint": "#4a4c58"
+      },
+      "joins": "line",
+      "model": "faces",
+      "render": "translucent"
+    },
+    "base:glass_blue": {
+      "faces": {
+        "all": "glass_blue"
+      },
+      "inside": {
+        "tint": "#7088e0"
+      },
+      "joins": "line",
+      "model": "faces",
+      "render": "translucent"
     },
     "base:glass_cutter_t4": {
       "emission": 0.35,
@@ -16020,6 +16078,17 @@
       "model": "faces",
       "rig": "glass_float_bath"
     },
+    "base:glass_green": {
+      "faces": {
+        "all": "glass_green"
+      },
+      "inside": {
+        "tint": "#78c078"
+      },
+      "joins": "line",
+      "model": "faces",
+      "render": "translucent"
+    },
     "base:glass_lehr_t4": {
       "emission": 0.35,
       "faces": {
@@ -16042,6 +16111,539 @@
       "model": "faces",
       "rig": "glass_melter"
     },
+    "base:glass_orange": {
+      "faces": {
+        "all": "glass_orange"
+      },
+      "inside": {
+        "tint": "#f0a058"
+      },
+      "joins": "line",
+      "model": "faces",
+      "render": "translucent"
+    },
+    "base:glass_pane": {
+      "faces": {
+        "all": "glass"
+      },
+      "inside": {
+        "tint": "#eaf6f2"
+      },
+      "joins": "line",
+      "model": "faces",
+      "parts": {
+        "arm": [
+          {
+            "faces": {
+              "down": "glass_edge",
+              "east": "glass",
+              "north": "glass",
+              "south": "glass",
+              "up": "glass_edge",
+              "west": "glass"
+            },
+            "from": [
+              9,
+              0,
+              7
+            ],
+            "to": [
+              16,
+              16,
+              9
+            ]
+          }
+        ],
+        "core": [
+          {
+            "faces": {
+              "down": "glass_edge",
+              "east": "glass",
+              "north": "glass",
+              "south": "glass",
+              "up": "glass_edge",
+              "west": "glass"
+            },
+            "from": [
+              7,
+              0,
+              7
+            ],
+            "to": [
+              9,
+              16,
+              9
+            ]
+          }
+        ],
+        "fence": true
+      },
+      "render": "translucent"
+    },
+    "base:glass_pane_black": {
+      "faces": {
+        "all": "glass_black"
+      },
+      "inside": {
+        "tint": "#4a4c58"
+      },
+      "joins": "line",
+      "model": "faces",
+      "parts": {
+        "arm": [
+          {
+            "faces": {
+              "down": "glass_edge_black",
+              "east": "glass_black",
+              "north": "glass_black",
+              "south": "glass_black",
+              "up": "glass_edge_black",
+              "west": "glass_black"
+            },
+            "from": [
+              9,
+              0,
+              7
+            ],
+            "to": [
+              16,
+              16,
+              9
+            ]
+          }
+        ],
+        "core": [
+          {
+            "faces": {
+              "down": "glass_edge_black",
+              "east": "glass_black",
+              "north": "glass_black",
+              "south": "glass_black",
+              "up": "glass_edge_black",
+              "west": "glass_black"
+            },
+            "from": [
+              7,
+              0,
+              7
+            ],
+            "to": [
+              9,
+              16,
+              9
+            ]
+          }
+        ],
+        "fence": true
+      },
+      "render": "translucent"
+    },
+    "base:glass_pane_blue": {
+      "faces": {
+        "all": "glass_blue"
+      },
+      "inside": {
+        "tint": "#7088e0"
+      },
+      "joins": "line",
+      "model": "faces",
+      "parts": {
+        "arm": [
+          {
+            "faces": {
+              "down": "glass_edge_blue",
+              "east": "glass_blue",
+              "north": "glass_blue",
+              "south": "glass_blue",
+              "up": "glass_edge_blue",
+              "west": "glass_blue"
+            },
+            "from": [
+              9,
+              0,
+              7
+            ],
+            "to": [
+              16,
+              16,
+              9
+            ]
+          }
+        ],
+        "core": [
+          {
+            "faces": {
+              "down": "glass_edge_blue",
+              "east": "glass_blue",
+              "north": "glass_blue",
+              "south": "glass_blue",
+              "up": "glass_edge_blue",
+              "west": "glass_blue"
+            },
+            "from": [
+              7,
+              0,
+              7
+            ],
+            "to": [
+              9,
+              16,
+              9
+            ]
+          }
+        ],
+        "fence": true
+      },
+      "render": "translucent"
+    },
+    "base:glass_pane_green": {
+      "faces": {
+        "all": "glass_green"
+      },
+      "inside": {
+        "tint": "#78c078"
+      },
+      "joins": "line",
+      "model": "faces",
+      "parts": {
+        "arm": [
+          {
+            "faces": {
+              "down": "glass_edge_green",
+              "east": "glass_green",
+              "north": "glass_green",
+              "south": "glass_green",
+              "up": "glass_edge_green",
+              "west": "glass_green"
+            },
+            "from": [
+              9,
+              0,
+              7
+            ],
+            "to": [
+              16,
+              16,
+              9
+            ]
+          }
+        ],
+        "core": [
+          {
+            "faces": {
+              "down": "glass_edge_green",
+              "east": "glass_green",
+              "north": "glass_green",
+              "south": "glass_green",
+              "up": "glass_edge_green",
+              "west": "glass_green"
+            },
+            "from": [
+              7,
+              0,
+              7
+            ],
+            "to": [
+              9,
+              16,
+              9
+            ]
+          }
+        ],
+        "fence": true
+      },
+      "render": "translucent"
+    },
+    "base:glass_pane_orange": {
+      "faces": {
+        "all": "glass_orange"
+      },
+      "inside": {
+        "tint": "#f0a058"
+      },
+      "joins": "line",
+      "model": "faces",
+      "parts": {
+        "arm": [
+          {
+            "faces": {
+              "down": "glass_edge_orange",
+              "east": "glass_orange",
+              "north": "glass_orange",
+              "south": "glass_orange",
+              "up": "glass_edge_orange",
+              "west": "glass_orange"
+            },
+            "from": [
+              9,
+              0,
+              7
+            ],
+            "to": [
+              16,
+              16,
+              9
+            ]
+          }
+        ],
+        "core": [
+          {
+            "faces": {
+              "down": "glass_edge_orange",
+              "east": "glass_orange",
+              "north": "glass_orange",
+              "south": "glass_orange",
+              "up": "glass_edge_orange",
+              "west": "glass_orange"
+            },
+            "from": [
+              7,
+              0,
+              7
+            ],
+            "to": [
+              9,
+              16,
+              9
+            ]
+          }
+        ],
+        "fence": true
+      },
+      "render": "translucent"
+    },
+    "base:glass_pane_purple": {
+      "faces": {
+        "all": "glass_purple"
+      },
+      "inside": {
+        "tint": "#a880e0"
+      },
+      "joins": "line",
+      "model": "faces",
+      "parts": {
+        "arm": [
+          {
+            "faces": {
+              "down": "glass_edge_purple",
+              "east": "glass_purple",
+              "north": "glass_purple",
+              "south": "glass_purple",
+              "up": "glass_edge_purple",
+              "west": "glass_purple"
+            },
+            "from": [
+              9,
+              0,
+              7
+            ],
+            "to": [
+              16,
+              16,
+              9
+            ]
+          }
+        ],
+        "core": [
+          {
+            "faces": {
+              "down": "glass_edge_purple",
+              "east": "glass_purple",
+              "north": "glass_purple",
+              "south": "glass_purple",
+              "up": "glass_edge_purple",
+              "west": "glass_purple"
+            },
+            "from": [
+              7,
+              0,
+              7
+            ],
+            "to": [
+              9,
+              16,
+              9
+            ]
+          }
+        ],
+        "fence": true
+      },
+      "render": "translucent"
+    },
+    "base:glass_pane_red": {
+      "faces": {
+        "all": "glass_red"
+      },
+      "inside": {
+        "tint": "#e0605c"
+      },
+      "joins": "line",
+      "model": "faces",
+      "parts": {
+        "arm": [
+          {
+            "faces": {
+              "down": "glass_edge_red",
+              "east": "glass_red",
+              "north": "glass_red",
+              "south": "glass_red",
+              "up": "glass_edge_red",
+              "west": "glass_red"
+            },
+            "from": [
+              9,
+              0,
+              7
+            ],
+            "to": [
+              16,
+              16,
+              9
+            ]
+          }
+        ],
+        "core": [
+          {
+            "faces": {
+              "down": "glass_edge_red",
+              "east": "glass_red",
+              "north": "glass_red",
+              "south": "glass_red",
+              "up": "glass_edge_red",
+              "west": "glass_red"
+            },
+            "from": [
+              7,
+              0,
+              7
+            ],
+            "to": [
+              9,
+              16,
+              9
+            ]
+          }
+        ],
+        "fence": true
+      },
+      "render": "translucent"
+    },
+    "base:glass_pane_white": {
+      "faces": {
+        "all": "glass_white"
+      },
+      "inside": {
+        "tint": "#dcdce0"
+      },
+      "joins": "line",
+      "model": "faces",
+      "parts": {
+        "arm": [
+          {
+            "faces": {
+              "down": "glass_edge_white",
+              "east": "glass_white",
+              "north": "glass_white",
+              "south": "glass_white",
+              "up": "glass_edge_white",
+              "west": "glass_white"
+            },
+            "from": [
+              9,
+              0,
+              7
+            ],
+            "to": [
+              16,
+              16,
+              9
+            ]
+          }
+        ],
+        "core": [
+          {
+            "faces": {
+              "down": "glass_edge_white",
+              "east": "glass_white",
+              "north": "glass_white",
+              "south": "glass_white",
+              "up": "glass_edge_white",
+              "west": "glass_white"
+            },
+            "from": [
+              7,
+              0,
+              7
+            ],
+            "to": [
+              9,
+              16,
+              9
+            ]
+          }
+        ],
+        "fence": true
+      },
+      "render": "translucent"
+    },
+    "base:glass_pane_yellow": {
+      "faces": {
+        "all": "glass_yellow"
+      },
+      "inside": {
+        "tint": "#f2dc70"
+      },
+      "joins": "line",
+      "model": "faces",
+      "parts": {
+        "arm": [
+          {
+            "faces": {
+              "down": "glass_edge_yellow",
+              "east": "glass_yellow",
+              "north": "glass_yellow",
+              "south": "glass_yellow",
+              "up": "glass_edge_yellow",
+              "west": "glass_yellow"
+            },
+            "from": [
+              9,
+              0,
+              7
+            ],
+            "to": [
+              16,
+              16,
+              9
+            ]
+          }
+        ],
+        "core": [
+          {
+            "faces": {
+              "down": "glass_edge_yellow",
+              "east": "glass_yellow",
+              "north": "glass_yellow",
+              "south": "glass_yellow",
+              "up": "glass_edge_yellow",
+              "west": "glass_yellow"
+            },
+            "from": [
+              7,
+              0,
+              7
+            ],
+            "to": [
+              9,
+              16,
+              9
+            ]
+          }
+        ],
+        "fence": true
+      },
+      "render": "translucent"
+    },
     "base:glass_pigmented": {
       "faces": {
         "all": "glass_pigmented"
@@ -16049,6 +16651,7 @@
       "inside": {
         "tint": "#ef8496"
       },
+      "joins": "line",
       "model": "faces",
       "render": "translucent"
     },
@@ -16074,6 +16677,28 @@
       "model": "faces",
       "rig": "glass_pot_kiln"
     },
+    "base:glass_purple": {
+      "faces": {
+        "all": "glass_purple"
+      },
+      "inside": {
+        "tint": "#a880e0"
+      },
+      "joins": "line",
+      "model": "faces",
+      "render": "translucent"
+    },
+    "base:glass_red": {
+      "faces": {
+        "all": "glass_red"
+      },
+      "inside": {
+        "tint": "#e0605c"
+      },
+      "joins": "line",
+      "model": "faces",
+      "render": "translucent"
+    },
     "base:glass_soda_kiln_t3": {
       "emission": 0.35,
       "faces": {
@@ -16095,6 +16720,28 @@
       },
       "model": "faces",
       "rig": "glass_temperer"
+    },
+    "base:glass_white": {
+      "faces": {
+        "all": "glass_white"
+      },
+      "inside": {
+        "tint": "#dcdce0"
+      },
+      "joins": "line",
+      "model": "faces",
+      "render": "translucent"
+    },
+    "base:glass_yellow": {
+      "faces": {
+        "all": "glass_yellow"
+      },
+      "inside": {
+        "tint": "#f2dc70"
+      },
+      "joins": "line",
+      "model": "faces",
+      "render": "translucent"
     },
     "base:glassy_rock": {
       "faces": {
@@ -21871,6 +22518,16 @@
       },
       "model": "faces"
     },
+    "base:plant_terminal_ship": {
+      "emission": 0.35,
+      "faces": {
+        "down": "tech_hull_top",
+        "front": "tech_hull_machine_drop_amber",
+        "side": "tech_hull_machine_drop_amber",
+        "up": "tech_hull_top"
+      },
+      "model": "faces"
+    },
     "base:plant_terminal_steel": {
       "emission": 0.35,
       "faces": {
@@ -22174,6 +22831,28 @@
         "level": 2
       },
       "model": "faces"
+    },
+    "base:pool_refueler_t6": {
+      "emission": 0.35,
+      "faces": {
+        "down": "plant_unit_pool_refueler_top",
+        "front": "plant_unit_pool_refueler_front",
+        "side": "plant_unit_pool_refueler_side",
+        "up": "plant_unit_pool_refueler_top"
+      },
+      "model": "faces",
+      "rig": "unit_refueler"
+    },
+    "base:pool_rod_drive_t6": {
+      "emission": 0.35,
+      "faces": {
+        "down": "plant_unit_pool_rod_drive_top",
+        "front": "plant_unit_pool_rod_drive_front",
+        "side": "plant_unit_pool_rod_drive_side",
+        "up": "plant_unit_pool_rod_drive_top"
+      },
+      "model": "faces",
+      "rig": "unit_rod_drive"
     },
     "base:port_energy_t1": {
       "emission": 0.35,
@@ -26091,6 +26770,627 @@
       },
       "model": "faces"
     },
+    "base:sheet_glass": {
+      "faces": {
+        "all": "glass"
+      },
+      "inside": {
+        "tint": "#eaf6f2"
+      },
+      "joins": "sheet",
+      "model": "faces",
+      "render": "translucent"
+    },
+    "base:sheet_glass_black": {
+      "faces": {
+        "all": "glass_black"
+      },
+      "inside": {
+        "tint": "#4a4c58"
+      },
+      "joins": "sheet",
+      "model": "faces",
+      "render": "translucent"
+    },
+    "base:sheet_glass_blue": {
+      "faces": {
+        "all": "glass_blue"
+      },
+      "inside": {
+        "tint": "#7088e0"
+      },
+      "joins": "sheet",
+      "model": "faces",
+      "render": "translucent"
+    },
+    "base:sheet_glass_green": {
+      "faces": {
+        "all": "glass_green"
+      },
+      "inside": {
+        "tint": "#78c078"
+      },
+      "joins": "sheet",
+      "model": "faces",
+      "render": "translucent"
+    },
+    "base:sheet_glass_orange": {
+      "faces": {
+        "all": "glass_orange"
+      },
+      "inside": {
+        "tint": "#f0a058"
+      },
+      "joins": "sheet",
+      "model": "faces",
+      "render": "translucent"
+    },
+    "base:sheet_glass_pane": {
+      "faces": {
+        "all": "glass"
+      },
+      "inside": {
+        "tint": "#eaf6f2"
+      },
+      "joins": "sheet",
+      "model": "faces",
+      "parts": {
+        "arm": [
+          {
+            "faces": {
+              "down": "glass_edge",
+              "east": "glass",
+              "north": "glass",
+              "south": "glass",
+              "up": "glass_edge",
+              "west": "glass"
+            },
+            "from": [
+              9,
+              0,
+              7
+            ],
+            "to": [
+              16,
+              16,
+              9
+            ]
+          }
+        ],
+        "core": [
+          {
+            "faces": {
+              "down": "glass_edge",
+              "east": "glass",
+              "north": "glass",
+              "south": "glass",
+              "up": "glass_edge",
+              "west": "glass"
+            },
+            "from": [
+              7,
+              0,
+              7
+            ],
+            "to": [
+              9,
+              16,
+              9
+            ]
+          }
+        ],
+        "fence": true
+      },
+      "render": "translucent"
+    },
+    "base:sheet_glass_pane_black": {
+      "faces": {
+        "all": "glass_black"
+      },
+      "inside": {
+        "tint": "#4a4c58"
+      },
+      "joins": "sheet",
+      "model": "faces",
+      "parts": {
+        "arm": [
+          {
+            "faces": {
+              "down": "glass_edge_black",
+              "east": "glass_black",
+              "north": "glass_black",
+              "south": "glass_black",
+              "up": "glass_edge_black",
+              "west": "glass_black"
+            },
+            "from": [
+              9,
+              0,
+              7
+            ],
+            "to": [
+              16,
+              16,
+              9
+            ]
+          }
+        ],
+        "core": [
+          {
+            "faces": {
+              "down": "glass_edge_black",
+              "east": "glass_black",
+              "north": "glass_black",
+              "south": "glass_black",
+              "up": "glass_edge_black",
+              "west": "glass_black"
+            },
+            "from": [
+              7,
+              0,
+              7
+            ],
+            "to": [
+              9,
+              16,
+              9
+            ]
+          }
+        ],
+        "fence": true
+      },
+      "render": "translucent"
+    },
+    "base:sheet_glass_pane_blue": {
+      "faces": {
+        "all": "glass_blue"
+      },
+      "inside": {
+        "tint": "#7088e0"
+      },
+      "joins": "sheet",
+      "model": "faces",
+      "parts": {
+        "arm": [
+          {
+            "faces": {
+              "down": "glass_edge_blue",
+              "east": "glass_blue",
+              "north": "glass_blue",
+              "south": "glass_blue",
+              "up": "glass_edge_blue",
+              "west": "glass_blue"
+            },
+            "from": [
+              9,
+              0,
+              7
+            ],
+            "to": [
+              16,
+              16,
+              9
+            ]
+          }
+        ],
+        "core": [
+          {
+            "faces": {
+              "down": "glass_edge_blue",
+              "east": "glass_blue",
+              "north": "glass_blue",
+              "south": "glass_blue",
+              "up": "glass_edge_blue",
+              "west": "glass_blue"
+            },
+            "from": [
+              7,
+              0,
+              7
+            ],
+            "to": [
+              9,
+              16,
+              9
+            ]
+          }
+        ],
+        "fence": true
+      },
+      "render": "translucent"
+    },
+    "base:sheet_glass_pane_green": {
+      "faces": {
+        "all": "glass_green"
+      },
+      "inside": {
+        "tint": "#78c078"
+      },
+      "joins": "sheet",
+      "model": "faces",
+      "parts": {
+        "arm": [
+          {
+            "faces": {
+              "down": "glass_edge_green",
+              "east": "glass_green",
+              "north": "glass_green",
+              "south": "glass_green",
+              "up": "glass_edge_green",
+              "west": "glass_green"
+            },
+            "from": [
+              9,
+              0,
+              7
+            ],
+            "to": [
+              16,
+              16,
+              9
+            ]
+          }
+        ],
+        "core": [
+          {
+            "faces": {
+              "down": "glass_edge_green",
+              "east": "glass_green",
+              "north": "glass_green",
+              "south": "glass_green",
+              "up": "glass_edge_green",
+              "west": "glass_green"
+            },
+            "from": [
+              7,
+              0,
+              7
+            ],
+            "to": [
+              9,
+              16,
+              9
+            ]
+          }
+        ],
+        "fence": true
+      },
+      "render": "translucent"
+    },
+    "base:sheet_glass_pane_orange": {
+      "faces": {
+        "all": "glass_orange"
+      },
+      "inside": {
+        "tint": "#f0a058"
+      },
+      "joins": "sheet",
+      "model": "faces",
+      "parts": {
+        "arm": [
+          {
+            "faces": {
+              "down": "glass_edge_orange",
+              "east": "glass_orange",
+              "north": "glass_orange",
+              "south": "glass_orange",
+              "up": "glass_edge_orange",
+              "west": "glass_orange"
+            },
+            "from": [
+              9,
+              0,
+              7
+            ],
+            "to": [
+              16,
+              16,
+              9
+            ]
+          }
+        ],
+        "core": [
+          {
+            "faces": {
+              "down": "glass_edge_orange",
+              "east": "glass_orange",
+              "north": "glass_orange",
+              "south": "glass_orange",
+              "up": "glass_edge_orange",
+              "west": "glass_orange"
+            },
+            "from": [
+              7,
+              0,
+              7
+            ],
+            "to": [
+              9,
+              16,
+              9
+            ]
+          }
+        ],
+        "fence": true
+      },
+      "render": "translucent"
+    },
+    "base:sheet_glass_pane_purple": {
+      "faces": {
+        "all": "glass_purple"
+      },
+      "inside": {
+        "tint": "#a880e0"
+      },
+      "joins": "sheet",
+      "model": "faces",
+      "parts": {
+        "arm": [
+          {
+            "faces": {
+              "down": "glass_edge_purple",
+              "east": "glass_purple",
+              "north": "glass_purple",
+              "south": "glass_purple",
+              "up": "glass_edge_purple",
+              "west": "glass_purple"
+            },
+            "from": [
+              9,
+              0,
+              7
+            ],
+            "to": [
+              16,
+              16,
+              9
+            ]
+          }
+        ],
+        "core": [
+          {
+            "faces": {
+              "down": "glass_edge_purple",
+              "east": "glass_purple",
+              "north": "glass_purple",
+              "south": "glass_purple",
+              "up": "glass_edge_purple",
+              "west": "glass_purple"
+            },
+            "from": [
+              7,
+              0,
+              7
+            ],
+            "to": [
+              9,
+              16,
+              9
+            ]
+          }
+        ],
+        "fence": true
+      },
+      "render": "translucent"
+    },
+    "base:sheet_glass_pane_red": {
+      "faces": {
+        "all": "glass_red"
+      },
+      "inside": {
+        "tint": "#e0605c"
+      },
+      "joins": "sheet",
+      "model": "faces",
+      "parts": {
+        "arm": [
+          {
+            "faces": {
+              "down": "glass_edge_red",
+              "east": "glass_red",
+              "north": "glass_red",
+              "south": "glass_red",
+              "up": "glass_edge_red",
+              "west": "glass_red"
+            },
+            "from": [
+              9,
+              0,
+              7
+            ],
+            "to": [
+              16,
+              16,
+              9
+            ]
+          }
+        ],
+        "core": [
+          {
+            "faces": {
+              "down": "glass_edge_red",
+              "east": "glass_red",
+              "north": "glass_red",
+              "south": "glass_red",
+              "up": "glass_edge_red",
+              "west": "glass_red"
+            },
+            "from": [
+              7,
+              0,
+              7
+            ],
+            "to": [
+              9,
+              16,
+              9
+            ]
+          }
+        ],
+        "fence": true
+      },
+      "render": "translucent"
+    },
+    "base:sheet_glass_pane_white": {
+      "faces": {
+        "all": "glass_white"
+      },
+      "inside": {
+        "tint": "#dcdce0"
+      },
+      "joins": "sheet",
+      "model": "faces",
+      "parts": {
+        "arm": [
+          {
+            "faces": {
+              "down": "glass_edge_white",
+              "east": "glass_white",
+              "north": "glass_white",
+              "south": "glass_white",
+              "up": "glass_edge_white",
+              "west": "glass_white"
+            },
+            "from": [
+              9,
+              0,
+              7
+            ],
+            "to": [
+              16,
+              16,
+              9
+            ]
+          }
+        ],
+        "core": [
+          {
+            "faces": {
+              "down": "glass_edge_white",
+              "east": "glass_white",
+              "north": "glass_white",
+              "south": "glass_white",
+              "up": "glass_edge_white",
+              "west": "glass_white"
+            },
+            "from": [
+              7,
+              0,
+              7
+            ],
+            "to": [
+              9,
+              16,
+              9
+            ]
+          }
+        ],
+        "fence": true
+      },
+      "render": "translucent"
+    },
+    "base:sheet_glass_pane_yellow": {
+      "faces": {
+        "all": "glass_yellow"
+      },
+      "inside": {
+        "tint": "#f2dc70"
+      },
+      "joins": "sheet",
+      "model": "faces",
+      "parts": {
+        "arm": [
+          {
+            "faces": {
+              "down": "glass_edge_yellow",
+              "east": "glass_yellow",
+              "north": "glass_yellow",
+              "south": "glass_yellow",
+              "up": "glass_edge_yellow",
+              "west": "glass_yellow"
+            },
+            "from": [
+              9,
+              0,
+              7
+            ],
+            "to": [
+              16,
+              16,
+              9
+            ]
+          }
+        ],
+        "core": [
+          {
+            "faces": {
+              "down": "glass_edge_yellow",
+              "east": "glass_yellow",
+              "north": "glass_yellow",
+              "south": "glass_yellow",
+              "up": "glass_edge_yellow",
+              "west": "glass_yellow"
+            },
+            "from": [
+              7,
+              0,
+              7
+            ],
+            "to": [
+              9,
+              16,
+              9
+            ]
+          }
+        ],
+        "fence": true
+      },
+      "render": "translucent"
+    },
+    "base:sheet_glass_purple": {
+      "faces": {
+        "all": "glass_purple"
+      },
+      "inside": {
+        "tint": "#a880e0"
+      },
+      "joins": "sheet",
+      "model": "faces",
+      "render": "translucent"
+    },
+    "base:sheet_glass_red": {
+      "faces": {
+        "all": "glass_red"
+      },
+      "inside": {
+        "tint": "#e0605c"
+      },
+      "joins": "sheet",
+      "model": "faces",
+      "render": "translucent"
+    },
+    "base:sheet_glass_white": {
+      "faces": {
+        "all": "glass_white"
+      },
+      "inside": {
+        "tint": "#dcdce0"
+      },
+      "joins": "sheet",
+      "model": "faces",
+      "render": "translucent"
+    },
+    "base:sheet_glass_yellow": {
+      "faces": {
+        "all": "glass_yellow"
+      },
+      "inside": {
+        "tint": "#f2dc70"
+      },
+      "joins": "sheet",
+      "model": "faces",
+      "render": "translucent"
+    },
     "base:shell_t1": {
       "faces": {
         "down": "plant_casing_top",
@@ -26160,6 +27460,83 @@
       },
       "model": "faces",
       "render": "cutout"
+    },
+    "base:ship_cutter_t4": {
+      "emission": 0.35,
+      "faces": {
+        "down": "tech_hull_top_t4",
+        "front": "tech_hull_control_saw_amber_t4",
+        "side": "tech_hull_control_saw_amber_t4",
+        "up": "tech_hull_top_t4"
+      },
+      "model": "faces",
+      "rig": "ship_cutter"
+    },
+    "base:ship_dock_t4": {
+      "emission": 0.35,
+      "faces": {
+        "down": "tech_hull_top_t4",
+        "front": "tech_hull_machine_crane_amber_t4",
+        "side": "tech_hull_machine_crane_amber_t4",
+        "up": "tech_hull_top_t4"
+      },
+      "model": "faces",
+      "rig": "ship_dock"
+    },
+    "base:ship_outfit_t4": {
+      "emission": 0.35,
+      "faces": {
+        "down": "tech_hull_top_t4",
+        "front": "tech_hull_machine_crane_teal_t4",
+        "side": "tech_hull_machine_crane_teal_t4",
+        "up": "tech_hull_top_t4"
+      },
+      "model": "faces",
+      "rig": "ship_outfit"
+    },
+    "base:ship_rudder_t4": {
+      "emission": 0.35,
+      "faces": {
+        "down": "tech_hull_top_t4",
+        "front": "tech_hull_control_press_slate_t4",
+        "side": "tech_hull_control_press_slate_t4",
+        "up": "tech_hull_top_t4"
+      },
+      "model": "faces",
+      "rig": "ship_rudder"
+    },
+    "base:ship_screw_t4": {
+      "emission": 0.35,
+      "faces": {
+        "down": "tech_hull_top_t4",
+        "front": "tech_hull_machine_orbit_copper_t4",
+        "side": "tech_hull_machine_orbit_copper_t4",
+        "up": "tech_hull_top_t4"
+      },
+      "model": "faces",
+      "rig": "ship_screw"
+    },
+    "base:ship_sprayer_t4": {
+      "emission": 0.35,
+      "faces": {
+        "down": "tech_hull_top_t4",
+        "front": "tech_hull_port_drop_teal_t4",
+        "side": "tech_hull_port_drop_teal_t4",
+        "up": "tech_hull_top_t4"
+      },
+      "model": "faces",
+      "rig": "ship_sprayer"
+    },
+    "base:ship_welder_t4": {
+      "emission": 0.35,
+      "faces": {
+        "down": "tech_hull_top_t4",
+        "front": "tech_hull_control_crane_violet_t4",
+        "side": "tech_hull_control_crane_violet_t4",
+        "up": "tech_hull_top_t4"
+      },
+      "model": "faces",
+      "rig": "ship_welder"
     },
     "base:shroom_brown": {
       "model": "cross",
@@ -44423,6 +45800,50 @@
         "level": 2
       },
       "model": "faces"
+    },
+    "base:turbine_exciter_t6": {
+      "emission": 0.35,
+      "faces": {
+        "down": "plant_unit_turbine_exciter_top",
+        "front": "plant_unit_turbine_exciter_front",
+        "side": "plant_unit_turbine_exciter_side",
+        "up": "plant_unit_turbine_exciter_top"
+      },
+      "model": "faces",
+      "rig": "unit_exciter"
+    },
+    "base:turbine_generator_t6": {
+      "emission": 0.35,
+      "faces": {
+        "down": "plant_unit_turbine_generator_top",
+        "front": "plant_unit_turbine_generator_front",
+        "side": "plant_unit_turbine_generator_side",
+        "up": "plant_unit_turbine_generator_top"
+      },
+      "model": "faces",
+      "rig": "unit_generator"
+    },
+    "base:turbine_hp_casing_t6": {
+      "emission": 0.35,
+      "faces": {
+        "down": "plant_unit_turbine_hp_casing_top",
+        "front": "plant_unit_turbine_hp_casing_front",
+        "side": "plant_unit_turbine_hp_casing_side",
+        "up": "plant_unit_turbine_hp_casing_top"
+      },
+      "model": "faces",
+      "rig": "unit_hp_casing"
+    },
+    "base:turbine_lp_casing_t6": {
+      "emission": 0.35,
+      "faces": {
+        "down": "plant_unit_turbine_lp_casing_top",
+        "front": "plant_unit_turbine_lp_casing_front",
+        "side": "plant_unit_turbine_lp_casing_side",
+        "up": "plant_unit_turbine_lp_casing_top"
+      },
+      "model": "faces",
+      "rig": "unit_lp_casing"
     },
     "base:turbine_rotor_mount_t3": {
       "emission": 0.35,
