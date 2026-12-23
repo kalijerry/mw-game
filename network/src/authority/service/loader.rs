@@ -10,6 +10,21 @@ use std::collections::{BTreeMap, HashMap};
 use std::path::PathBuf;
 use std::sync::Mutex;
 
+/// 仅在 `"frontier"` 预设下查询小屋宝箱的确定性战利品；默认预设返回空列表。
+#[allow(dead_code)]
+pub(in crate::authority) fn frontier_hut_loot(
+    preset: &str,
+    seed: i64,
+    site_id: u64,
+    chest_tag: u16,
+) -> Vec<mw_sites::LootEntry> {
+    if preset == mw_sites::FRONTIER_PRESET {
+        mw_sites::hut_chest_loot(seed, mw_sites::SITE_VERSION, site_id, chest_tag)
+    } else {
+        Vec::new()
+    }
+}
+
 /// 一个维度的区块来源：先读该维度存档里的区块，没有就按钉选的生成器生成。
 pub(in crate::authority) struct Loader {
     dir: PathBuf,
@@ -141,6 +156,7 @@ impl Loader {
                         Ok(mw_worldgen::WorldGen::flat(seed, palette.clone()))
                     }
                     mw_voyage::FAR_PRESET => mw_voyage::far_world(seed, palette.clone()),
+                    mw_ruins::PLOT_PRESET => mw_ruins::plot_dim_world(seed, palette.clone()),
                     _ => mw_worldgen::Vista::from_preset(preset)
                         .map(|v| v.generator(seed, palette.clone()))
                         .ok_or_else(|| format!("unsupported preset {preset}")),

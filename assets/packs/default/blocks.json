@@ -6080,6 +6080,39 @@
       "model": "faces",
       "rig": "unit_crane"
     },
+    "base:cast_cooler": {
+      "emission": 0.35,
+      "faces": {
+        "down": "tech_hull_top",
+        "front": "tech_hull_machine_lines_crystal",
+        "side": "tech_hull_machine_lines_crystal",
+        "up": "tech_hull_top"
+      },
+      "model": "faces",
+      "rig": "cast_cooler"
+    },
+    "base:cast_moulder": {
+      "emission": 0.35,
+      "faces": {
+        "down": "tech_hull_top",
+        "front": "tech_hull_machine_lines_crystal",
+        "side": "tech_hull_machine_lines_crystal",
+        "up": "tech_hull_top"
+      },
+      "model": "faces",
+      "rig": "cast_moulder"
+    },
+    "base:cast_shaker": {
+      "emission": 0.35,
+      "faces": {
+        "down": "tech_hull_top",
+        "front": "tech_hull_machine_lines_crystal",
+        "side": "tech_hull_machine_lines_crystal",
+        "up": "tech_hull_top"
+      },
+      "model": "faces",
+      "rig": "cast_shaker"
+    },
     "base:caster_t2": {
       "emission": 0.35,
       "faces": {
@@ -6122,7 +6155,7 @@
         "up": "tech_pearl_top_t5"
       },
       "model": "faces",
-      "rig": "moulding_line"
+      "rig": "cast_pour"
     },
     "base:casting_bed": {
       "faces": {
@@ -9771,7 +9804,7 @@
         "up": "crusher_top"
       },
       "model": "faces",
-      "rig": "grinding_mill"
+      "rig": "drum_mill"
     },
     "base:crystal_puller_t5": {
       "emission": 0.35,
@@ -11571,6 +11604,186 @@
         "up": "tech_pearl_top"
       },
       "model": "faces"
+    },
+    "base:dock_in": {
+      "faces": {
+        "down": "dock_in_side",
+        "front": "dock_in_front",
+        "side": "dock_in_side",
+        "up": "dock_in_side"
+      },
+      "feature": "factory",
+      "model": "faces",
+      "parts": {
+        "boxes": [
+          {
+            "faces": {
+              "all": "dock_in_side",
+              "north": "dock_in_front"
+            },
+            "from": [
+              0,
+              0,
+              3
+            ],
+            "to": [
+              16,
+              16,
+              16
+            ]
+          },
+          {
+            "faces": {
+              "all": "vehicle_tyre"
+            },
+            "from": [
+              0,
+              0,
+              0
+            ],
+            "to": [
+              16,
+              3,
+              3
+            ]
+          },
+          {
+            "faces": {
+              "all": "vehicle_tyre"
+            },
+            "from": [
+              0,
+              13,
+              0
+            ],
+            "to": [
+              16,
+              16,
+              3
+            ]
+          },
+          {
+            "faces": {
+              "all": "vehicle_tyre"
+            },
+            "from": [
+              0,
+              3,
+              0
+            ],
+            "to": [
+              3,
+              13,
+              3
+            ]
+          },
+          {
+            "faces": {
+              "all": "vehicle_tyre"
+            },
+            "from": [
+              13,
+              3,
+              0
+            ],
+            "to": [
+              16,
+              13,
+              3
+            ]
+          }
+        ]
+      }
+    },
+    "base:dock_out": {
+      "faces": {
+        "down": "dock_out_side",
+        "front": "dock_out_front",
+        "side": "dock_out_side",
+        "up": "dock_out_side"
+      },
+      "feature": "factory",
+      "model": "faces",
+      "parts": {
+        "boxes": [
+          {
+            "faces": {
+              "all": "dock_out_side",
+              "north": "dock_out_front"
+            },
+            "from": [
+              0,
+              0,
+              3
+            ],
+            "to": [
+              16,
+              16,
+              16
+            ]
+          },
+          {
+            "faces": {
+              "all": "vehicle_tyre"
+            },
+            "from": [
+              0,
+              0,
+              0
+            ],
+            "to": [
+              16,
+              3,
+              3
+            ]
+          },
+          {
+            "faces": {
+              "all": "vehicle_tyre"
+            },
+            "from": [
+              0,
+              13,
+              0
+            ],
+            "to": [
+              16,
+              16,
+              3
+            ]
+          },
+          {
+            "faces": {
+              "all": "vehicle_tyre"
+            },
+            "from": [
+              0,
+              3,
+              0
+            ],
+            "to": [
+              3,
+              13,
+              3
+            ]
+          },
+          {
+            "faces": {
+              "all": "vehicle_tyre"
+            },
+            "from": [
+              13,
+              3,
+              0
+            ],
+            "to": [
+              16,
+              13,
+              3
+            ]
+          }
+        ]
+      }
     },
     "base:door_airlock": {
       "faces": {
@@ -14999,7 +15212,7 @@
         "up": "former_t1_top"
       },
       "model": "faces",
-      "rig": "tube_mill"
+      "rig": "roll_welder"
     },
     "base:forming_controller_t2": {
       "emission": 0.35,
@@ -16992,6 +17205,28 @@
         "up": "tech_hull_top"
       },
       "model": "faces"
+    },
+    "base:grind_cyclone": {
+      "emission": 0.35,
+      "faces": {
+        "down": "tech_hull_top",
+        "front": "tech_hull_machine_lines_crystal",
+        "side": "tech_hull_machine_lines_crystal",
+        "up": "tech_hull_top"
+      },
+      "model": "faces",
+      "rig": "grind_cyclone"
+    },
+    "base:grind_feeder": {
+      "emission": 0.35,
+      "faces": {
+        "down": "tech_hull_top",
+        "front": "tech_hull_machine_lines_crystal",
+        "side": "tech_hull_machine_lines_crystal",
+        "up": "tech_hull_top"
+      },
+      "model": "faces",
+      "rig": "grind_feeder"
     },
     "base:grindstone": {
       "emission": 0.35,
@@ -20289,6 +20524,17 @@
       },
       "model": "faces"
     },
+    "base:melt_teemer": {
+      "emission": 0.35,
+      "faces": {
+        "down": "tech_hull_top",
+        "front": "tech_hull_machine_lines_crystal",
+        "side": "tech_hull_machine_lines_crystal",
+        "up": "tech_hull_top"
+      },
+      "model": "faces",
+      "rig": "melt_teemer"
+    },
     "base:melter_t2": {
       "emission": 0.35,
       "faces": {
@@ -20331,7 +20577,7 @@
         "up": "tech_pearl_top_t5"
       },
       "model": "faces",
-      "rig": "melt_shop"
+      "rig": "tilting_furnace"
     },
     "base:merge_table": {
       "emission": 0.35,
@@ -24418,7 +24664,7 @@
         "up": "tech_pearl_top_t5"
       },
       "model": "faces",
-      "rig": "recycling_line"
+      "rig": "scrap_shredder"
     },
     "base:red_sand": {
       "faces": {
@@ -25877,6 +26123,28 @@
       },
       "model": "faces"
     },
+    "base:rod_payoff": {
+      "emission": 0.35,
+      "faces": {
+        "down": "tech_hull_top",
+        "front": "tech_hull_machine_lines_crystal",
+        "side": "tech_hull_machine_lines_crystal",
+        "up": "tech_hull_top"
+      },
+      "model": "faces",
+      "rig": "rod_payoff"
+    },
+    "base:rod_spooler": {
+      "emission": 0.35,
+      "faces": {
+        "down": "tech_hull_top",
+        "front": "tech_hull_machine_lines_crystal",
+        "side": "tech_hull_machine_lines_crystal",
+        "up": "tech_hull_top"
+      },
+      "model": "faces",
+      "rig": "rod_spooler"
+    },
     "base:rope_bridge": {
       "faces": {
         "all": "planks"
@@ -26678,6 +26946,28 @@
         ]
       },
       "render": "cutout"
+    },
+    "base:scrap_conveyor": {
+      "emission": 0.35,
+      "faces": {
+        "down": "tech_hull_top",
+        "front": "tech_hull_machine_lines_crystal",
+        "side": "tech_hull_machine_lines_crystal",
+        "up": "tech_hull_top"
+      },
+      "model": "faces",
+      "rig": "scrap_conveyor"
+    },
+    "base:scrap_sorter": {
+      "emission": 0.35,
+      "faces": {
+        "down": "tech_hull_top",
+        "front": "tech_hull_machine_lines_crystal",
+        "side": "tech_hull_machine_lines_crystal",
+        "up": "tech_hull_top"
+      },
+      "model": "faces",
+      "rig": "scrap_sorter"
     },
     "base:sea_grass": {
       "model": "cross",
@@ -42486,6 +42776,17 @@
       },
       "model": "faces"
     },
+    "base:slurry_tank": {
+      "emission": 0.35,
+      "faces": {
+        "down": "tech_hull_top",
+        "front": "tech_hull_machine_lines_crystal",
+        "side": "tech_hull_machine_lines_crystal",
+        "up": "tech_hull_top"
+      },
+      "model": "faces",
+      "rig": "slurry_tank"
+    },
     "base:small_driver": {
       "emission": 0.35,
       "faces": {
@@ -44146,6 +44447,17 @@
       },
       "render": "cutout"
     },
+    "base:strip_uncoiler": {
+      "emission": 0.35,
+      "faces": {
+        "down": "tech_hull_top",
+        "front": "tech_hull_machine_lines_crystal",
+        "side": "tech_hull_machine_lines_crystal",
+        "up": "tech_hull_top"
+      },
+      "model": "faces",
+      "rig": "strip_uncoiler"
+    },
     "base:stripe_floor": {
       "faces": {
         "all": "stripe_floor"
@@ -44510,6 +44822,17 @@
         "level": 11
       },
       "model": "faces"
+    },
+    "base:tool_magazine": {
+      "emission": 0.35,
+      "faces": {
+        "down": "tech_hull_top",
+        "front": "tech_hull_machine_lines_crystal",
+        "side": "tech_hull_machine_lines_crystal",
+        "up": "tech_hull_top"
+      },
+      "model": "faces",
+      "rig": "tool_magazine"
     },
     "base:tool_rack": {
       "faces": {
@@ -46039,6 +46362,17 @@
         "all": "vacuum_dust"
       },
       "model": "faces"
+    },
+    "base:vacuum_pumps": {
+      "emission": 0.35,
+      "faces": {
+        "down": "tech_hull_top",
+        "front": "tech_hull_machine_lines_crystal",
+        "side": "tech_hull_machine_lines_crystal",
+        "up": "tech_hull_top"
+      },
+      "model": "faces",
+      "rig": "vacuum_pumps"
     },
     "base:vault_assembler": {
       "emission": 0.35,
@@ -49486,6 +49820,28 @@
       },
       "model": "faces"
     },
+    "base:weld_cooler": {
+      "emission": 0.35,
+      "faces": {
+        "down": "tech_hull_top",
+        "front": "tech_hull_machine_lines_crystal",
+        "side": "tech_hull_machine_lines_crystal",
+        "up": "tech_hull_top"
+      },
+      "model": "faces",
+      "rig": "weld_cooler"
+    },
+    "base:weld_saw": {
+      "emission": 0.35,
+      "faces": {
+        "down": "tech_hull_top",
+        "front": "tech_hull_machine_lines_crystal",
+        "side": "tech_hull_machine_lines_crystal",
+        "up": "tech_hull_top"
+      },
+      "model": "faces",
+      "rig": "weld_saw"
+    },
     "base:wet_sponge": {
       "faces": {
         "all": "wet_sponge"
@@ -49872,7 +50228,7 @@
         "up": "wire_drawer_t1_top"
       },
       "model": "faces",
-      "rig": "wire_line"
+      "rig": "rod_blocks"
     },
     "base:wireless_lever": {
       "faces": {

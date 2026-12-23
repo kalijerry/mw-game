@@ -130,6 +130,14 @@ impl VoxelGame {
             used || self.pick_remote_tool(input.use_pressed, out.target, survival.as_deref());
         let used =
             used || self.pick_remote_compass(input.use_pressed, out.action, survival.as_deref());
+        #[cfg(feature = "vault")]
+        let used = used
+            || self.pick_remote_ore_compass(
+                input.use_pressed,
+                out.action,
+                survival.as_deref(),
+                &mut notes,
+            );
         // 农活认手持物和方块，做了就不再放置或开窗；按住扫过的格和潜行的周围八格一并做。
         #[cfg(feature = "farm")]
         let used = used || self.pick_remote_farm(&input, &mut out, survival.as_deref());
@@ -142,6 +150,10 @@ impl VoxelGame {
         let used = used || cover.is_some();
         if !used {
             ask = self.pick_remote_window(out.action);
+            // 点着箱子、工作台这类开窗方块时开窗优先，与单机一致。
+            if ask.is_empty() {
+                self.pick_remote_bucket(&input, &out, survival.as_deref());
+            }
             #[cfg(feature = "vault")]
             if input.use_pressed && crate::vault_pocket::holds_pocket(survival.as_deref()) {
                 self.ask_pocket(&mut ask);

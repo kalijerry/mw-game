@@ -1,7 +1,9 @@
 //! 超平坦地面上的场景。坐标以出生点为原点，`-z` 是北，也就是进场时面朝的方向。
 
+mod catalyst;
 mod plants;
 mod voyage;
+pub(crate) use catalyst::catalyst;
 pub(crate) use plants::*;
 pub(crate) use voyage::voyage;
 
@@ -66,8 +68,7 @@ pub(crate) fn stand(game: &mut VoxelGame, x: i32, z: i32) -> Result<(), String> 
 }
 
 /// 载具连同抬高余量占到的范围都载入才搭得下来。区块是后台陆续到的，逐块等。
-/// 水平和竖直都按区块边长取点，最长的飞艇前后各伸出十几格、高近二十格；
-/// 再往上超出竖直视距的区块永远不会到。
+/// 按区块边长取点（最长的飞艇前后各伸出十几格、高近二十格）；超出竖直视距的区块永远不会到。
 fn wait_around(game: &mut VoxelGame, x: i32, z: i32) -> Result<(), String> {
     for dx in (-16..=16).step_by(8) {
         for dz in (-16..=16).step_by(8) {
@@ -98,7 +99,7 @@ pub(crate) fn global_light(game: &mut VoxelGame) -> Result<(), String> {
     stand(game, 0, -1)
 }
 
-/// 车、飞艇、飞机停在地上，船停在水池里。
+/// 车、飞艇、飞机停在地上，船停在水池里；卡车前方有一座装卸货的站台。
 pub(crate) fn vehicles(game: &mut VoxelGame) -> Result<(), String> {
     stand(game, 0, 0)?;
     // 各停各的，前面都空着。跑道用天然石头铺，和地面一样不会被当成载具的一部分。
@@ -109,6 +110,7 @@ pub(crate) fn vehicles(game: &mut VoxelGame) -> Result<(), String> {
         ("boat", -43, -19),
         ("airship", 6, -44),
         ("plane", 40, -14),
+        ("truck", crate::dock::TRUCK[0], crate::dock::TRUCK[1]),
     ];
     for (kind, x, z) in parked {
         goto(game, at(x, 4, z))?;
@@ -123,6 +125,7 @@ pub(crate) fn vehicles(game: &mut VoxelGame) -> Result<(), String> {
         built.map_err(|e| format!("{kind}：{e}"))?;
         settle(game, 5);
     }
+    crate::dock::station(game)?;
     stand(game, -2, 0)
 }
 
