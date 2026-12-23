@@ -2,12 +2,13 @@
 //!
 //! 请求为标记、32 字节票据与三个小端 `i32` 的中心方块坐标。服务端只回中心附近 [`RADIUS`] 格内、
 //! 且区块在该玩家授权范围内的货，最多 [`MAX_MARKS`] 包，离中心近的优先。没有工厂线时回空表。
-//! 回复先是机器进出面段（见 `face_codec`）和搬运车段（见 `cart_codec`），后面是货：
+//! 回复先是停靠点段（见 `dock_codec`）、机器进出面段（见 `face_codec`）和搬运车段（见 `cart_codec`），后面是货：
 //! `数量 u32 · 每包 [格 3×i32 · 标志 u8（1 有来向，2 有去向）· 来向 3×i32? · 去向 3×i32? ·
 //! 千分进度 u16 · 每秒千分 u16 · 件数 u16 · 颜色 u32]`，全部小端。
 
 use super::cart_codec::{decode_carts, encode_carts, MAX_CARTS, MAX_CART_BYTES};
 use super::chest_query::encode_pos;
+use super::dock_codec::{decode_docks, encode_docks, MAX_DOCK_BYTES};
 use super::face_codec::{decode_faces, encode_faces, MAX_FACE_BYTES};
 use super::service::AuthorityService;
 use super::state::{AuthorityState, SimRequest};
@@ -95,15 +96,20 @@ pub fn decode_marks(bytes: &[u8]) -> Result<Vec<CargoMark>> {
 pub(crate) async fn read_marks(reader: &mut (impl AsyncRead + Unpin)) -> Result<WorkshopMarks> {
     let mut bytes = Vec::new();
     reader
-        .take((MAX_FACE_BYTES + MAX_CART_BYTES + 4 + MAX_MARKS * MAX_ENTRY + 1) as u64)
+        .take(
+            (MAX_DOCK_BYTES + MAX_FACE_BYTES + MAX_CART_BYTES + 4 + MAX_MARKS * MAX_ENTRY + 1)
+                as u64,
+        )
         .read_to_end(&mut bytes)
         .await?;
-    let (faces, rest) = decode_faces(&bytes)?;
+    let (docks, rest) = decode_docks(&bytes)?;
+    let (faces, rest) = decode_faces(rest)?;
     let (carts, cargo) = decode_carts(rest)?;
     Ok(WorkshopMarks {
         cargo: decode_marks(cargo)?,
         faces,
         carts,
+        docks,
     })
 }
 
@@ -158,6 +164,7 @@ pub(super) fn answer(
         cargo: marks,
         faces,
         carts,
+        docks: host.dock_spots(),
     })
 }
 
@@ -199,7 +206,8 @@ impl AuthorityService {
             reply,
         }))?;
         let marks = rx.await.context("authority stopped")??;
-        let mut out = encode_faces(&marks.faces);
+        let mut out = encode_docks(&marks.docks);
+        out.extend(encode_faces(&marks.faces));
         out.extend(encode_carts(&marks.carts));
         out.extend(encode_marks(&marks.cargo)?);
         Ok(out)
