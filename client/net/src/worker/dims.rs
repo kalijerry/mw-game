@@ -32,6 +32,8 @@ impl Worker {
     pub(super) fn dimension_changed(&mut self, scope: DimScope, feet: [f64; 3]) {
         self.reset_actors();
         self.emit(SessionEvent::DimensionChanged { scope });
+        // 服务端换维时已经清掉在场，旧租约作废：就绪后立刻重新入场，不等某个请求被拒。
+        self.presence.lease = 0;
         self.install_spawn(feet);
     }
 }
