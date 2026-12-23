@@ -68,6 +68,14 @@ const GIVEN: &[(&str, &str)] = &[
     ("fission_rod_cooled", "冷却池"),
     ("stellar_particle", "微粒收集器"),
     ("catalyst_alloy_ingot", "催化熔炉"),
+    ("ore_cluster_iron", "谐质富集台"),
+    ("ore_cluster_copper", "谐质富集台"),
+    ("ore_cluster_tin", "谐质富集台"),
+    ("ore_cluster_zinc", "谐质富集台"),
+    ("ore_cluster_nickel", "谐质富集台"),
+    ("ore_cluster_gold", "谐质富集台"),
+    ("ore_cluster_lead", "谐质富集台"),
+    ("ore_cluster_silver", "谐质富集台"),
 ];
 
 /// 还没有来源的料：`(物品, 归谁补)`。
