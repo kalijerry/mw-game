@@ -101,8 +101,9 @@ fn solid_layers(i: Solid) -> Layers {
     var steep = 0.;
     // 一个像素盖住不止一个画上去的像素时也变平，不然缝会断成一截截虚线。
     let drawn = f32(textureDimensions(surfaces, drawn_level(i.tile)).x) * max(length(ux), length(uy));
-    // 斜着看的面只在一个方向上变密，取疏的那个方向，就只随距离变。
-    let facing = f32(textureDimensions(surfaces, drawn_level(i.tile)).x) * min(length(ux), length(uy));
+    // 树叶的孔按一格方块分成 16 份来算，不跟着贴图大小变：贴图画得越细，同样的距离一个像素盖住的越多，
+    // 不然近处的树叶就会按远景挖孔。斜着看的面只在一个方向上变密，取疏的那个方向，就只随距离变。
+    let coarse = 16. * min(length(ux), length(uy));
     let shrink = (1. - smoothstep(RELIEF_NEAR, RELIEF_FAR, away)) * (1. - smoothstep(0.7, 1.7, drawn));
     // 缩小的掉落物和模型只用法线：凹凸的深浅按整格大小的贴图算。
     let whole = abs(dot(f.u, f.u) - 1.) < 0.1 && abs(dot(f.v, f.v) - 1.) < 0.1;
@@ -124,10 +125,10 @@ fn solid_layers(i: Solid) -> Layers {
     let sunk = below_tip(i.flags, i.uv);
     let canopy = thinness(fine.z) > 0. && in_canopy(i, slant, sunk);
     if tex.a < 0.5 {
-        if !canopy || slant || !plugged(facing) { discard; }
+        if !canopy || slant || !plugged(coarse) { discard; }
         tex = tile_grad(uv, i.tile, vec2(1., 0.), vec2(0., 1.)) * 0.6;
     }
-    if canopy && !slant && far_gap(i.at, i.normal, facing, max(length(ux), length(uy))) { discard; }
+    if canopy && !slant && far_gap(i.at, i.normal, coarse, max(length(ux), length(uy))) { discard; }
     if slant {
         var out = normalize(flat_out);
         if dot(out, to) > 0. { out = -out; }
