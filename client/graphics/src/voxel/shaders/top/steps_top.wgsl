@@ -14,3 +14,4 @@ const TAPS_WAVE = 8;         // 水面的波纹
 const PLANAR_STEPS = 8.;     // 在倒影画面里对准波面
 const GLASS_STEPS = 48;      // 在画面里找玻璃的倒影
 const ICE_STEPS = 96;        // 在画面里找冰的倒影
+const GROUND_GLOW = 0.;    // 没有光追时补多少地面反上来的光，0 不补

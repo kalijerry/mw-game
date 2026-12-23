@@ -47,8 +47,8 @@ fn rain_cloud(tier: Tier) -> Option<[f32; 2]> {
     match tier {
         Tier::Baseline => None,
         Tier::Low => Some([192., 197.]),
-        // 高档以上的云顶高低不平，铺满天的那层幕到这里为止。
-        Tier::High | Tier::Top => Some([250., 352.]),
+        // 标准档以上的云顶高低不平，铺满天的那层幕到这里为止。
+        Tier::Medium | Tier::High | Tier::Top => Some([250., 352.]),
     }
 }
 

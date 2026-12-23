@@ -1,7 +1,7 @@
 //! 光影档位、渲染比例与超分。
 //!
 //! 光影档位：开局按设置或启动参数选，游戏里改设置当场换。启用不了时退回低一档
-//! （最高、高、低、标准）并提示；若非启动参数临时指定，则同步写回设置以免下次启动重复失败。
+//! （最高、高、标准、低、最低）并提示；若非启动参数临时指定，则同步写回设置以免下次启动重复失败。
 
 mod status;
 
@@ -34,8 +34,9 @@ pub(super) struct Shaders {
 /// 设置里的档位对应哪一档着色器。
 fn tier(setting: ShaderTier) -> Tier {
     match setting {
-        ShaderTier::Standard => Tier::Baseline,
+        ShaderTier::Basic => Tier::Baseline,
         ShaderTier::Low => Tier::Low,
+        ShaderTier::Medium => Tier::Medium,
         ShaderTier::High => Tier::High,
         ShaderTier::Top => Tier::Top,
     }
@@ -46,14 +47,15 @@ pub(super) fn report(e: &str) {
     eprintln!("{e}");
 }
 
-/// `want` 启用不了时依次退到哪几档；标准档兜底。
+/// `want` 启用不了时依次退到哪几档；最低档兜底。
 fn steps(want: ShaderTier) -> &'static [ShaderTier] {
-    use ShaderTier::{High, Low, Standard, Top};
+    use ShaderTier::{Basic, High, Low, Medium, Top};
     match want {
-        Top => &[Top, High, Low, Standard],
-        High => &[High, Low, Standard],
-        Low => &[Low, Standard],
-        Standard => &[Standard],
+        Top => &[Top, High, Medium, Low, Basic],
+        High => &[High, Medium, Low, Basic],
+        Medium => &[Medium, Low, Basic],
+        Low => &[Low, Basic],
+        Basic => &[Basic],
     }
 }
 
@@ -73,7 +75,7 @@ fn settle(
 ) -> ShaderTier {
     for &step in steps(want) {
         let fits = match step {
-            ShaderTier::High | ShaderTier::Top => room(gpu),
+            step if step.needs_smoothing() => room(gpu),
             _ => Ok(()),
         };
         match fits.and_then(|()| view::set_shaders(gpu, tier(step))) {
@@ -81,14 +83,15 @@ fn settle(
             Err(e) => report(&e),
         }
     }
-    ShaderTier::Standard
+    ShaderTier::Basic
 }
 
 /// 渲染器的着色器档位在设置里叫什么。
 fn named(tier: Tier) -> ShaderTier {
     match tier {
-        Tier::Baseline => ShaderTier::Standard,
+        Tier::Baseline => ShaderTier::Basic,
         Tier::Low => ShaderTier::Low,
+        Tier::Medium => ShaderTier::Medium,
         Tier::High => ShaderTier::High,
         Tier::Top => ShaderTier::Top,
     }
@@ -105,7 +108,7 @@ pub(super) fn method(settings: &Settings) -> UpscaleMethod {
 }
 
 impl Shaders {
-    /// 打开体素渲染器。想用的档位不可用时渲染器自己会用标准档。
+    /// 打开体素渲染器。想用的档位不可用时渲染器自己会用最低档。
     pub(super) fn start(
         gpu: &mut Renderer,
         game: &VoxelGame,
@@ -120,7 +123,7 @@ impl Shaders {
         let asked = want;
         // 先看显存再建，建到一半才发现不够就来不及退了。
         let room = match want {
-            Tier::High | Tier::Top => gpu.room_for_layered(),
+            tier if tier.layered() => gpu.room_for_layered(),
             _ => Ok(()),
         };
         if let Err(e) = room {
@@ -137,7 +140,7 @@ impl Shaders {
         #[cfg(feature = "lab")]
         crate::lab::apply(gpu, game);
         let mut got = gpu.voxels().map_or(Tier::Baseline, |(v, _)| v.tier());
-        // 渲染器自己只会退到标准档，这里从想用的下一档开始再试。
+        // 渲染器自己只会退到最低档，这里从想用的下一档开始再试。
         if got != want {
             let next = steps(named(want)).get(1).copied();
             if let Some(next) = next {
@@ -216,6 +219,7 @@ impl Play {
     fn tell_fallback(&mut self, got: ShaderTier) {
         self.set_notice(mw_ui::i18n::tr(match got {
             ShaderTier::High => "desk.shaders.top_failed",
+            ShaderTier::Medium => "desk.shaders.failed_medium",
             ShaderTier::Low => "desk.shaders.failed_low",
             _ => "desk.shaders.failed",
         }));

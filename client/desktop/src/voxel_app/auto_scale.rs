@@ -1,11 +1,11 @@
 //! “自动”渲染比例：显卡吃力时按每边三分之二绘制，靠超分补回细节。
 //!
-//! 超分自己也要时间，画得本来就快时降比例反而更慢，所以高档和最高档看实测的显卡耗时再决定；
+//! 超分自己也要时间，画得本来就快时降比例反而更慢，所以标准档以上看实测的显卡耗时再决定；
 //! 4K 上像素多，直接降（最高档在测试机上量过划算，高档还没量）。
 
 use mw_graphics::voxel::pack::Tier;
 
-/// 窗口像素多过它（介于 2K 和 4K 之间），高档和最高档一开始就降。
+/// 窗口像素多过它（介于 2K 和 4K 之间），标准档以上一开始就降。
 const MANY_PIXELS: u64 = 6_000_000;
 /// 一帧的显卡耗时超过这么多毫秒算吃力，大约是跑不到 80 帧。
 const SLOW_MS: f32 = 12.;
@@ -29,7 +29,7 @@ impl AutoScale {
             *self = Self {
                 shown: Some((size, tier)),
                 slow: 0,
-                lowered: many && matches!(tier, Tier::High | Tier::Top),
+                lowered: many && tier.layered(),
             };
         }
         if self.lowered && upscaling {
@@ -42,7 +42,7 @@ impl AutoScale {
     /// 记一帧的显卡耗时。返回真表示刚决定要降。降了就不再升回去，
     /// 免得降完变快、升回又变慢，来回跳；换窗口尺寸或档位时重新判断。
     pub fn observe(&mut self, gpu_ms: f32) -> bool {
-        let heavy = matches!(self.shown, Some((_, Tier::High | Tier::Top)));
+        let heavy = matches!(self.shown, Some((_, tier)) if tier.layered());
         if self.lowered || !heavy {
             return false;
         }
