@@ -189,7 +189,7 @@ TEST_ONLY = {
     "mw-net": {"glam", "mw-items", "mw-net-glue", "mw-play", "mw-player", "mw-runtime", "mw-save", "mw-scene", "mw-stream", "mw-ui", "mw-worldgen", "tempfile"},
     "mw-net-glue": {
         "mw-command", "mw-crew", "mw-factory-host", "mw-local-host", "mw-mod-containers", "mw-net-glue", "mw-play",
-        "mw-player", "mw-ui", "mw-vehicle-plan", "tempfile",
+        "mw-player", "mw-ui", "mw-vehicle-plan", "mw-vitals", "tempfile",
     },
     "mw-network": {"glam", "mw-player"},
     "mw-packs": {"mw-vehicle-plan"},

@@ -2917,6 +2917,7 @@ dependencies = [
  "mw-stream",
  "mw-ui",
  "mw-vehicle-plan",
+ "mw-vitals",
  "mw-world",
  "tempfile",
 ]
