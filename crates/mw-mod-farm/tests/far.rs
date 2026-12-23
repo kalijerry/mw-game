@@ -2,7 +2,7 @@
 
 use mw_mod_farm::host::{FarmHost, WildPlantKind};
 use mw_mod_farm::{FarmModule, FarmSnapshot, Pos, FARM_ID};
-use mw_runtime::{Coord, MemoryStore, ModuleSet, RawCmd, System, World, WorldConfig};
+use mw_runtime::{Coord, MemoryStore, ModuleSet, RawCmd, World, WorldConfig};
 use mw_world::BlockPos;
 
 /// 水平偏移；64 位下再加测超出 32 位的位置。
