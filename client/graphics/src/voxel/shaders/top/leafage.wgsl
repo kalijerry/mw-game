@@ -8,7 +8,7 @@ const CANOPY_DEEP = vec3(3.6, 3.1, 1.4);
 // 团块最暗处还剩几成光。
 const CLUMP_DARK = 0.3;
 // 远处的树冠挖掉几成。
-const FAR_GAPS = 0.16;
+const FAR_GAPS = 0.36;
 // 枝叶挡着枝叶，光还能从缝里绕进来，遮蔽最多压到几成。
 const CANOPY_LEAST = 0.55;
 
@@ -66,4 +66,15 @@ fn far_gap(at: vec3<f32>, n: vec3<f32>, drawn: f32, texels: f32) -> bool {
     let base = vec3<i32>(eye) + vec3(g.origin.x, 0, g.origin.z) * 4096;
     let c = base * 4 + vec3<i32>(floor((at + (g.eye_time.xyz - eye) - n * 0.02) * 4.));
     return cell_hash(c.xz + c.y * vec2(37, 101)) < FAR_GAPS * part;
+}
+
+// 整格方块的影子也按贴图镂空：阳光从树叶的孔里漏下来，树荫里才有光斑。叶簇和花草见 plant_shadow_vs。
+@vertex fn block_shadow_vs(i: In, @builtin(instance_index) inst: u32) -> Plant {
+    let flags = i.a.w >> 2u;
+    var o: Plant;
+    o.clip = seen_by_sun(i, inst, g.light_vp);
+    o.uv = vec2(f32(i.a.y), f32(i.a.z));
+    if (flags & FINE_UV) != 0u { o.uv /= 32.; }
+    o.tile = i.l.x | (i.l.y << 8u);
+    return o;
 }

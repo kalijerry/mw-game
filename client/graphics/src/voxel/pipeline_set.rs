@@ -252,7 +252,10 @@ impl Layouts {
                 air: caps
                     .deferred
                     .then(|| self.air.pipelines(device, &module, &self.lighting, output)),
-                shadow: shadowed.then(|| depth_only("shadow_vs", None, mesh)),
+                shadow: shadowed.then(|| match caps.deferred {
+                    true => depth_only("block_shadow_vs", Some("plant_shadow_fs"), mesh),
+                    false => depth_only("shadow_vs", None, mesh),
+                }),
                 part_shadow: (shadowed && has("part_shadow_vs"))
                     .then(|| depth_only("part_shadow_vs", None, posed)),
                 far_shadow: caps

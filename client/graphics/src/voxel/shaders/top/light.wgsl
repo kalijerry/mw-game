@@ -166,8 +166,9 @@ fn slope_bounce(p: vec3<f32>, face: vec3<f32>, sky: f32) -> vec3<f32> {
         let dull = (1. - day.haze.w) * (1. - pool) * (1. - skin.metal);
         direct = mix(direct, min(direct, beam * (skin.albedo + MOON_GLOSS)), dull);
         // 浅水往下看不晃眼，看得见水底的草；迎着太阳的那片亮光由下面和湿草一起算，水洼才不会单独亮成一块黄斑。
-        let clear = standing.depth * (1. - skimmed(v));
-        direct = mix(direct, min(direct, beam * skin.albedo), clear);
+        // 镜面反光的峰值极高，漏一点也发白，所以水洼里全部压住，不按盖住几成算。
+        let clear = smoothstep(0., 0.5, standing.depth) * (1. - skimmed(v));
+        direct = mix(direct, min(direct, beam * skin.albedo / 3.14159), clear);
         c += direct;
         // 贴图上深一点的格子是叶子之间的缝，水少一点。
         let tips = 0.75 + 0.25 * smoothstep(0.02, 0.16, bright_of(skin.albedo));
