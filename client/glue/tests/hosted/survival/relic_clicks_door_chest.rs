@@ -33,4 +33,8 @@ fn a_ruin_door_opens_only_for_a_high_enough_cutting_tool() {
     aim_block(b, DOOR);
     right_click(b, at);
     assert_eq!(b.game.block(at), Some(AIR));
+    b.until("切开提示", |b| {
+        b.net.told.iter().any(|t| t == "已切开遗迹封门")
+    })
+    .unwrap();
 }

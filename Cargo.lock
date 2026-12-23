@@ -1030,6 +1030,7 @@ dependencies = [
  "mw-content",
  "mw-controller",
  "mw-filter",
+ "mw-fluidfield",
  "mw-gridstore",
  "mw-items",
  "mw-logistics",
@@ -1070,6 +1071,7 @@ version = "0.2.0"
 name = "mw-fleet"
 version = "0.2.0"
 dependencies = [
+ "mw-armor",
  "mw-motion",
  "mw-physics",
  "mw-save",

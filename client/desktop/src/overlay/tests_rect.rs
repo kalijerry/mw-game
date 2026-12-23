@@ -30,6 +30,7 @@ fn draw_at(o: &Overlay, size: (f32, f32)) {
         fps: 60.,
         prompt_hint: None,
         dash: Vec::new(),
+        vehicle_hud: None,
         in_lava: false,
         hurt_flash: 0.,
         extra: Vec::new(),

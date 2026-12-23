@@ -98,7 +98,7 @@ impl FrontierLandmarks {
             .map_or_else(Vec::new, Landmarks::withdraw)
     }
 
-    pub(crate) fn reach(&self, eye: glam::Vec3, sight: f32) -> f32 {
+    pub(crate) fn reach(&self, eye: glam::DVec3, sight: f32) -> f32 {
         self.landmarks.as_ref().map_or(0.0, |l| l.reach(eye, sight))
     }
 
@@ -139,7 +139,7 @@ impl FrontierLandmarks {
 }
 
 impl SpaceHost {
-    pub(crate) fn frontier_reach(&self, eye: glam::Vec3) -> f32 {
+    pub(crate) fn frontier_reach(&self, eye: glam::DVec3) -> f32 {
         self.frontier.reach(eye, self.outlook.sight)
     }
 
@@ -244,7 +244,7 @@ mod tests {
         let mut fl = FrontierLandmarks::default();
         fl.refresh(2026, [0, 0], 256);
         assert!(fl.landmarks.is_none());
-        assert_eq!(fl.reach(glam::Vec3::ZERO, 512.0), 0.0);
+        assert_eq!(fl.reach(glam::DVec3::ZERO, 512.0), 0.0);
         assert_eq!(site_label(2, 0), "frontier_tower_cantilever_beacon");
         assert_eq!(site_label(2, 4), "frontier_tower_chain_skywatch");
         assert_eq!(site_label(0, 0), "frontier_wonder_cavern_citadel");

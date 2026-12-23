@@ -30,11 +30,10 @@ pub struct Lens {
 }
 
 impl crate::Renderer {
-    /// 画 `frame` 时看得见的范围，宿主用来提前剔除。
+    /// 画 `frame` 时看得见的范围，以 `frame.eye` 为原点，宿主用来提前剔除。
     pub fn frustum(&self, frame: &Frame<'_>) -> Frustum {
-        // 宿主拿它裁世界坐标里的东西，所以不减渲染原点。
         let lens = Lens::new(frame, self.stage.targets.render);
-        Frustum::from_view_proj(lens.view_proj())
+        Frustum::from_view_proj(lens.eye_proj())
     }
 }
 

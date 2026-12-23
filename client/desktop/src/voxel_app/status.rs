@@ -38,6 +38,7 @@ pub fn hud_info<'a>(
         fps: 0.,
         prompt_hint: None,
         dash: Vec::new(),
+        vehicle_hud: None,
         in_lava: game.head_in_lava(player.camera().eye),
         hurt_flash: 0.,
         extra: Vec::new(),

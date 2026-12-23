@@ -132,10 +132,7 @@ pub(in crate::authority) fn run(
     let AuthorityCommand::TendAnimal { actor_id } = *cmd else {
         bail!("not a tend command");
     };
-    ensure!(
-        st.husbandry.is_some() && st.cur_dim.is_main(),
-        "husbandry unavailable"
-    );
+    ensure!(st.husbandry.is_some(), "husbandry unavailable");
     st.ensure_player(player, ticket, now)?;
     let actors = st.wildlife.active_actors();
     let (_, species, pos_mm) = actors

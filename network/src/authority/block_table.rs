@@ -12,14 +12,15 @@ use std::collections::BTreeMap;
 
 mod bodies;
 mod packs;
+mod physical;
 mod reference;
 mod ring;
 mod shapes;
 mod sight;
 mod walk;
 pub(super) use bodies::learn_bodies;
-use packs::facing_table;
 pub(super) use packs::{learn_facings, packs, warm_packs};
+use physical::physical;
 pub(super) use reference::{build_reference, reference};
 use shapes::partial_boxes;
 use sight::{is_selectable, unregistered_sight};
@@ -95,23 +96,19 @@ impl BlockTable {
                 Some(id) => mw_world::sight_boxes(reference, id),
                 None => vec![unregistered_sight(name)],
             });
-            let is_solid =
-                i != AIR.0 as usize && !small && known.is_none_or(|id| reference.is_solid(id));
+            let found = physical(i, name)?;
+            let is_solid = found.solid;
             table.solid.push(is_solid);
-            table.selectable.push(is_selectable(reference, i, known));
-            let (replaceable, liquid) = match known.and_then(|id| reference.def(id)) {
-                Some(d) => (
-                    i != AIR.0 as usize && !d.solid && !d.liquid && d.break_ms == 0,
-                    d.liquid,
-                ),
-                None => (false, false),
-            };
-            table.replaceable.push(replaceable);
-            table.liquid.push(liquid);
+            table.selectable.push(found.selectable);
+            table.replaceable.push(found.replaceable);
+            table.liquid.push(found.liquid);
+            if !is_solid && door.is_none() {
+                table.sight[i] = Vec::new();
+            }
             let boxes = match known {
                 _ if door.is_some() => door.unwrap_or_default(),
                 _ if i == AIR.0 as usize => Vec::new(),
-                Some(id) if !reference.is_solid(id) => Vec::new(),
+                _ if !is_solid => Vec::new(),
                 // 不满一格的按清单（和单机看到的外形一致），其余按登记或整格。
                 _ if partial_boxes(name).is_some() => {
                     partial_boxes(name).unwrap_or_default().to_vec()
@@ -189,7 +186,7 @@ impl BlockTable {
             return Some(block);
         }
         let name = self.names.get(block.0 as usize)?;
-        let reference = facing_table(name)?;
+        let reference = packs().ok()?;
         let known = reference.lookup(name);
         let state = known.and_then(|id| reference.state(id));
         let picked = mw_world::placed_variant(state, known.unwrap_or(block), face, look)?;

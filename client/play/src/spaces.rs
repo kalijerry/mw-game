@@ -34,8 +34,9 @@ pub use aim::SpaceAim;
 pub use draw::{SpaceDraws, SpaceFrame};
 pub(crate) use fleet::DeckFeet;
 pub use fleet::{
-    preset::PRESETS, CenterKind, CenterPoint, Craft, Dash, DashHint, DashTelemetry, DeckPose,
-    Gauge, VehicleCenterMarks,
+    preset::PRESETS, vehicle_blueprints, BlueprintKind, BlueprintPartView, BlueprintView,
+    CenterKind, CenterPoint, Craft, Dash, DashAttitude, DashHint, DashTelemetry, DeckPose,
+    FleetEntryView, Gauge, VehicleCenterMarks,
 };
 pub use remote::RemoteDecks;
 pub use ring::{RingPlan, RingReadout, RingSpinMode};
@@ -72,7 +73,7 @@ struct Stash {
 /// 画面从哪里看、看得到多远，每帧由渲染那一侧给出。
 #[derive(Clone, Copy, Debug, Default)]
 struct Outlook {
-    eye: glam::Vec3,
+    eye: glam::DVec3,
     /// 雾在这么远处满，格。
     sight: f32,
 }

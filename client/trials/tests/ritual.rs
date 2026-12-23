@@ -1,26 +1,15 @@
 //! 仪式祭台场景进场后：认得出摆好的法阵，储量在涨。
 
-use mw_play::VoxelGame;
-use mw_scene::voxel::models::Models;
-use mw_stream::StreamConfig;
-use mw_world::{BlockPos, Coord};
-use mw_worldgen::FLAT_SURFACE;
+mod served;
+
+use served::{at, Served};
 
 #[test]
 fn the_altar_sees_its_circle_and_charges() {
-    let dir = std::env::temp_dir().join(format!("mw-trial-ritual-{}", std::process::id()));
-    mw_trials::build("ritual", &dir).unwrap();
-    let cfg = StreamConfig {
-        radius_h: 1,
-        radius_v: 1,
-        threads: 2,
-        ..StreamConfig::default()
-    };
-    let mut game = VoxelGame::open_with(&Models::default(), Some(dir.clone()), 1, cfg).unwrap();
-    let altar = BlockPos::new(0, FLAT_SURFACE as Coord + 1, -10);
-    mw_showcase::ctx::goto(&mut game, altar).unwrap();
-    mw_showcase::ctx::settle(&mut game, 200);
-    let page = game.site_page_at(altar).expect("祭台页");
+    let trial = Served::trial("ritual");
+    let altar = at(0, 1, -10);
+    trial.frames(200);
+    let page = trial.page(altar);
     let row = |key: &str| {
         let value = page
             .rows
@@ -43,5 +32,4 @@ fn the_altar_sees_its_circle_and_charges() {
         page.actions.iter().any(|a| a.key == "rite_irrigate"),
         "润泽仪式按钮"
     );
-    std::fs::remove_dir_all(&dir).unwrap();
 }

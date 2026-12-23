@@ -165,11 +165,12 @@ impl Industry {
             return;
         }
         self.carry = next_carry - whole;
-        if let Some(w) = &self.wells {
-            w.settle_to(self.now_ms().saturating_add(ms));
-        }
+        let target = self.now_ms().saturating_add(ms);
         if let Err(err) = self.advance_shop(ms) {
             eprintln!("工业时钟推进失败：{err}");
+        }
+        if let Some(w) = &self.wells {
+            w.settle_to(target);
         }
     }
 

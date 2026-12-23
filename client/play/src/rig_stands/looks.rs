@@ -25,9 +25,10 @@ impl VoxelGame {
     pub fn rig_stands_seen(&mut self, view: &Viewpoint) -> Vec<Stand> {
         self.stands_where(|chunk| {
             let o = chunk.origin();
-            let low = glam::Vec3::new(o.x as f32, o.y as f32, o.z as f32);
+            let low = glam::DVec3::new(o.x as f64, o.y as f64, o.z as f64) - view.eye;
+            let low = low.as_vec3();
             let (low, high) = (low - REACH, low + CHUNK_SIZE as f32 + REACH);
-            let away = view.eye.clamp(low, high).distance(view.eye);
+            let away = glam::Vec3::ZERO.clamp(low, high).length();
             let seen = view.frustum.intersects_aabb(low.into(), high.into());
             (seen || away < FAR).then_some(LOOK_MS[usize::from(away > FAR)])
         })
@@ -49,7 +50,7 @@ impl VoxelGame {
         };
         let seat = |pos: BlockPos, kind: &super::Kind| {
             let corner = pos.offset(kind.corner);
-            let at = [corner.x, corner.y, corner.z].map(|v| v as f32);
+            let at = [corner.x, corner.y, corner.z].map(|v| v as f64);
             Some((at, glam::Quat::IDENTITY))
         };
         let mut out = rigs.stands(now_ms, every, seat, |pos, lit_from| {
@@ -74,7 +75,7 @@ impl VoxelGame {
         out.extend(self.rocket_stands(now_ms));
         // 指挥视角切开时，立在切面以上的整台不画。
         if let Some(top) = self.cutaway() {
-            out.retain(|s| s.placed.at[1] <= top as f32);
+            out.retain(|s| s.placed.at[1] <= top as f64);
         }
         out
     }

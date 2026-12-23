@@ -31,6 +31,21 @@ pub struct VehicleFrame {
     pub riders: Vec<RiderView>,
     /// 附着空间（大环/载具）内正在按真实物理下落的重力方块快照。
     pub space_falls: Vec<SpaceFallView>,
+    /// 本帧携载的权威装甲量化增量或全量快照（完好载具不产生条目）。
+    pub armor_deltas: Vec<ArmorDeltaView>,
+}
+
+/// 单辆载具的权威量化装甲增量或全量快照（紧凑字节流来自 `mw-armor::codec`）。
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct ArmorDeltaView {
+    /// 载具空间编号。
+    pub key: u32,
+    /// 权威同步修订号（与 `payload` 内 `ArmorDelta::rev` 一致）。
+    pub rev: u64,
+    /// 是否为全量替换快照（新加入客户端衔接增量流或拆分重建时为 `true`）。
+    pub is_full: bool,
+    /// `mw_armor::codec::encode_delta` 编码的紧凑小端字节流。
+    pub payload: Vec<u8>,
 }
 
 /// 附着空间内一个正在下落的重力方块体（宿主空间局部坐标，供客户端插值绘制）。

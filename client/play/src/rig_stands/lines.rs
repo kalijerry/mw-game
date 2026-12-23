@@ -112,13 +112,13 @@ impl Lines {
             let [west, ..] = line.corner();
             let a = turned([west, 0, 0], line.turn);
             let b = turned([west + long - 1, 0, deep - 1], line.turn);
-            let low = |i: usize| a[i].min(b[i]) as f32;
+            let low = |i: usize| f64::from(a[i].min(b[i]));
             let at = line.start;
             Some(Stand {
                 id: key(*press) ^ 1,
                 rig,
                 placed: Placed {
-                    at: [at.x as f32 + low(0), at.y as f32, at.z as f32 + low(2)],
+                    at: [at.x as f64 + low(0), at.y as f64, at.z as f64 + low(2)],
                     turns: (4 - line.turn % 4) % 4,
                     tilt: glam::Quat::IDENTITY,
                     look: Look::Run,

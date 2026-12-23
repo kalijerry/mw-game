@@ -1,7 +1,7 @@
 //! 会转的部件怎么画：车轮跟着物理走，桨按出力转。
 use super::Yard;
 use crate::game::VoxelGame;
-use glam::{DQuat, DVec3, Mat4, Quat};
+use glam::{DQuat, DVec3, Quat};
 use mw_fleet::{Gear, PROPELLER, WHEEL};
 use mw_scene::voxel::rig::craft::{Kind, Piece, Pieces, Tiles};
 use mw_scene::voxel::ChunkMesh;
@@ -77,10 +77,10 @@ impl VoxelGame {
                     Gear::Propeller => (Kind::Propeller, Quat::from_rotation_z(ahead)),
                     Gear::Rotor => (Kind::Rotor, Quat::from_rotation_y(up)),
                 };
-                let at = DVec3::from(p.at).as_vec3();
                 pieces.push(Piece {
                     kind,
-                    world: Mat4::from_rotation_translation(turn * spin, at),
+                    at: DVec3::from(p.at),
+                    turn: turn * spin,
                     light,
                 });
             }

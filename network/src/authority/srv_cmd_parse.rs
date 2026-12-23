@@ -1,7 +1,7 @@
 //! 服务端斜杠命令的参数解析与轻量权威世界状态。
 
 use super::srv_cmd::{ServerCommand, ServerTimeOp};
-use anyhow::{bail, ensure, Result};
+use anyhow::{bail, ensure, Context, Result};
 use mw_coord::Coord;
 
 /// 单次 `/give` 允许的最大数量。
@@ -42,10 +42,11 @@ pub(super) fn parse_setblock(args: &[&str]) -> Result<ServerCommand> {
 }
 
 pub(super) fn parse_give(args: &[&str]) -> Result<ServerCommand> {
-    let (item, count) = match *args {
-        [item] => (item, 1u32),
-        [item, n] => (item, n.parse()?),
-        _ => bail!("usage: /give <item> [count]"),
+    let (item, count, ench) = match *args {
+        [item] => (item, 1u32, None),
+        [item, n] => (item, n.parse()?, None),
+        [item, n, ref ench @ ..] => (item, n.parse()?, Some(parse_ench(ench)?)),
+        _ => bail!("usage: /give <item> [count] [enchant:level ...]"),
     };
     ensure!(is_valid_id(item), "invalid item id");
     ensure!(
@@ -55,7 +56,20 @@ pub(super) fn parse_give(args: &[&str]) -> Result<ServerCommand> {
     Ok(ServerCommand::Give {
         item: item.to_owned(),
         count,
+        ench,
     })
+}
+
+/// 把 `词条:级` 列表编成物品上的铭刻数据。能不能用在这件物品上在发放时核对。
+fn parse_ench(args: &[&str]) -> Result<Vec<u8>> {
+    let mut data = mw_items::enchant::EnchantData::default();
+    for arg in args {
+        let (id, level) = arg.split_once(':').context("expected enchant:level")?;
+        data.entries
+            .push(mw_items::enchant::EnchantEntry::new(id, level.parse()?));
+    }
+    data.sort_entries();
+    Ok(mw_items::enchant::encode_ench(&data)?)
 }
 
 fn parse_finite_f64(raw: &str) -> Result<f64> {

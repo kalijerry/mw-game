@@ -26,7 +26,12 @@ impl Play {
     ) {
         use mw_ui::i18n::{tr, tr_args};
         self.show_fps(hud);
-        hud.dash = self.dash_lines();
+        hud.vehicle_hud = self.vehicle_hud_model();
+        hud.dash = if hud.vehicle_hud.is_some() {
+            Vec::new()
+        } else {
+            self.dash_lines()
+        };
         hud.combat = self.game.combat_hud_view(out.target, self.hurt.hit_arc());
         if self.touch.seen() {
             let sz = self.gui.egui_ctx().content_rect().size();

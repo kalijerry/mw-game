@@ -34,7 +34,7 @@ pub(in crate::authority) fn run(
         .into_iter()
         .find(|(id, _, _)| *id == actor_id)?;
     let meat = hunt_yield(&species)?;
-    if husbandry.host.penned(actor_id) || !st.cur_dim.is_main() {
+    if husbandry.host.penned(actor_id) {
         return Some(Err(anyhow!("animal cannot be hunted")));
     }
     Some(hunt(st, ticket, who, (actor_id, pos_mm, meat)))

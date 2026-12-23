@@ -71,6 +71,29 @@ impl DropsSystem {
         self.drops.iter().map(|d| u64::from(d.count)).sum()
     }
 
+    pub(crate) fn outer_dim(&self) -> Option<String> {
+        self.space_resolver
+            .as_ref()
+            .and_then(|r| r.world_dim())
+            .filter(|d| !d.is_empty() && d != mw_drops::DEFAULT_DIM)
+    }
+
+    pub(crate) fn outer_location(&self) -> Option<DropLocation> {
+        self.outer_dim()
+            .map(|d| DropLocation::with_frame(d, None, mw_drops::DEFAULT_FRAME))
+    }
+
+    /// 读取无 `locs` 表的旧存档（v1/v4）时，将额外维度内的缺省堆规范化到本维度外层空间。
+    pub(crate) fn normalize_legacy_locs(&mut self) {
+        let Some(loc) = self.outer_location() else {
+            return;
+        };
+        let ids: Vec<u64> = self.drops.iter().map(|d| d.id).collect();
+        for id in ids {
+            self.drops.set_location(id, loc.clone());
+        }
+    }
+
     /// 将掉落物推进到当前游戏毫秒（可位于两个世界刻中间）。不推进其他系统。
     pub fn sample_now(world: &mut mw_runtime::World) -> Result<(), mw_runtime::CommandError> {
         let Some((_, snap)) = world.snapshot_of::<DropsSnapshot>(DROPS_ID) else {

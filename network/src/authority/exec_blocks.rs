@@ -12,7 +12,7 @@ use mw_coord::Coord;
 use mw_items::ToolKind;
 use mw_journal::Handoff;
 use mw_mod_blast::{CHARGE_LIT_BLOCK, HAND_FUSE_MS};
-use mw_mod_blocks::{interact, refusal, utility::DESK_BELL, InteractCtx, UseCtx};
+use mw_mod_blocks::{interact, notice, refusal, utility::DESK_BELL, InteractCtx, UseCtx};
 use mw_mod_player::{Mode, PlayerRead};
 use mw_runtime::RawCmd;
 use mw_session::{Digest, OpId, PlayerId};
@@ -130,6 +130,7 @@ fn commit(
         super::bell::ring(st, player, pos)?;
         return Ok(receipt);
     }
+    let said = notice(&name_at, at, has_pickaxe);
     let circuit = name_at(at)
         .and_then(|n| mw_circuit::Piece::parse(&n))
         .and_then(mw_circuit::activate);
@@ -199,6 +200,9 @@ fn commit(
     }
     for chunk in touched {
         st.mark_chunk_dirty(chunk);
+    }
+    if let Some(said) = said {
+        st.chat.tell(player, said.into())?;
     }
     if charge {
         st.ignite_charges(player, &[pos], HAND_FUSE_MS)?;

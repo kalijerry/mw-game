@@ -171,25 +171,33 @@ impl Players {
         self.state.rev(id) + self.carry.get(&id).map_or(0, |c| c.extra_rev)
     }
 
-    /// 发放物品的差量，物品名接受省略 `base:` 的写法。不改状态。
+    /// 发放物品的差量，不改状态。
+    #[cfg(test)]
     pub(super) fn plan_give(
         &self,
         player: PlayerId,
         item: &str,
         count: u32,
     ) -> Result<PlayerStage> {
+        self.plan_give_with(player, item, count, None)
+    }
+    /// 可带编好的铭刻数据。
+    pub(super) fn plan_give_with(
+        &self,
+        player: PlayerId,
+        item: &str,
+        count: u32,
+        ench: Option<&[u8]>,
+    ) -> Result<PlayerStage> {
         let key = super::cmd_names::item_key(self.state.registry(), item)?;
+        let data = super::command_enchant::given(self.state.registry(), &key, ench)?;
         let op = Op::Give {
-            key: ResKey {
-                item: key,
-                data: Vec::new(),
-            },
+            key: ResKey { item: key, data },
             count,
         };
         self.plan(player, op, None)
     }
 
-    /// 发放物品的便捷入口，物品名接受省略 `base:` 的写法。
     #[cfg(test)]
     pub(super) fn give(
         &mut self,

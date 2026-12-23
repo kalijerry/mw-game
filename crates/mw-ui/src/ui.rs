@@ -1,6 +1,5 @@
 //! 界面总入口：决定当前显示哪一屏，并把事件分发下去。
 use crate::action::UiAction;
-use crate::creative_screen::CreativeScreen;
 use crate::input::{Key, UiEvent};
 use crate::inventory_screen::InventoryScreen;
 use crate::label_screen::LabelScreen;
@@ -25,7 +24,7 @@ pub enum Screen {
     Hud,
     Inventory(Box<InventoryScreen>),
     /// 创造模式的物品栏：分类标签页，“背包”标签里是普通背包。
-    Creative(Box<CreativeScreen>),
+    Creative(Box<crate::creative_screen::CreativeScreen>),
     Machine(Box<MachineScreen>),
     Recipes(Box<RecipeScreen>),
     Label(Box<LabelScreen>),
@@ -41,6 +40,8 @@ pub enum Screen {
     Casting(Box<crate::casting_screen::CastingScreen>),
     /// 铭刻附魔三页签界面（铭刻 / 重铸融合 / 祛魔解刻）。
     Enchant(Box<crate::enchant_screen::EnchantScreen>),
+    /// 载具蓝图工坊与车队/停靠管理面板。
+    Fleet(Box<crate::fleet_screen::FleetScreen>),
     Vault(Box<VaultScreen>),
     Drive(Box<DriveScreen>),
     Cabinet(Box<CabinetScreen>),
@@ -185,15 +186,6 @@ impl Ui {
         self.creative = on;
     }
 
-    pub fn open_creative(&mut self, reg: &ItemRegistry) {
-        self.dock.window.close();
-        self.screen = Screen::Creative(Box::new(CreativeScreen::with_tabs(
-            self.size,
-            reg,
-            &self.scope.creative_tabs,
-        )));
-    }
-
     /// `capacity` 是玩家背包的格数，机器窗口按它排主背包的行数。
     pub fn open_machine(&mut self, machine: &dyn MachineModel, capacity: usize) {
         self.dock.window.close();
@@ -249,6 +241,7 @@ impl Ui {
             Screen::Disposal(s) => s.event(&legacy),
             Screen::Casting(s) => s.event(&legacy),
             Screen::Enchant(s) => s.event(&legacy),
+            Screen::Fleet(s) => s.event(&legacy),
             Screen::Vault(s) => s.event(ev, data.items, player),
             Screen::Drive(s) => s.event(&legacy),
             Screen::Cabinet(s) => s.event(&legacy),

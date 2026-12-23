@@ -1,7 +1,7 @@
 //! 传送与路标命令。
 
 use super::super::Overlay;
-use glam::{DVec3, Vec3};
+use glam::DVec3;
 use mw_chat::{TpTarget, WaypointOp};
 use mw_play::VoxelGame;
 use mw_ui::i18n::{tr, tr_args};
@@ -10,22 +10,17 @@ use mw_world::Coord;
 /// 传送允许的垂直绝对坐标上限（单位：格）。
 const MAX_TP_Y: f64 = 1e5;
 
-fn validate_tp_dest(d: [f64; 3]) -> Result<Vec3, String> {
+fn validate_tp_dest(d: [f64; 3]) -> Result<DVec3, String> {
     if !d.iter().all(|v| v.is_finite()) {
         return Err(tr("desk.exec.tp_invalid"));
     }
-    let limit = mw_world::HORIZONTAL_LIMIT_F32 as f64;
-    if !mw_world::in_horizontal_bounds_f64(d[0], d[2])
-        || d[0].abs() > limit
-        || d[2].abs() > limit
-        || d[1].abs() >= MAX_TP_Y
-    {
+    if !mw_world::in_horizontal_bounds_f64(d[0], d[2]) || d[1].abs() >= MAX_TP_Y {
         return Err(tr_args(
             "desk.exec.tp_far",
             &[("limit", &mw_world::HORIZONTAL_LIMIT.to_string())],
         ));
     }
-    Ok(Vec3::new(d[0] as f32, d[1] as f32, d[2] as f32))
+    Ok(DVec3::from(d))
 }
 
 impl Overlay {

@@ -45,9 +45,25 @@ fn face_follows_the_look_and_hangs_down_on_the_far_side_of_a_ring() {
     let front = mesh.opaque.vertices.iter().find(|v| v.tile == face);
     assert!(front.unwrap().pos[0] > 4., "朝东时脸在东边");
     p.turn = Quat::from_rotation_z(std::f32::consts::PI);
-    p.feet = Vec3::new(4., 12., 4.);
+    p.feet = DVec3::new(4., 12., 4.);
     let [_, hi] = span(&draw(Style::Smith, p, pose));
     assert!(hi.y <= 12.01);
+}
+
+#[test]
+fn a_person_far_away_has_the_same_shape() {
+    let at = |far: f64| {
+        let feet = DVec3::new(far + 3.25, 70.5, 6.75 - far);
+        let person = Person::standing(1, feet, 0.4);
+        let d = draw(Style::Smith, person, Pose::default());
+        figure_meshes(&[d], 1).pop().unwrap()
+    };
+    // 区块边长的整数倍，格内位置不变。
+    let far = 99_999_999_984.;
+    let (near, away) = (at(0.), at(far));
+    assert_eq!(away.key[0] - near.key[0], far as i64 / i64::from(CHUNK));
+    let points = |m: &ChunkMesh| m.opaque.vertices.iter().map(|v| v.pos).collect::<Vec<_>>();
+    assert_eq!(points(&near), points(&away));
 }
 
 use std::f32::consts::FRAC_PI_2;
