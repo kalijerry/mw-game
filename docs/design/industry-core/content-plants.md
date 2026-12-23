@@ -158,7 +158,7 @@
 | base:water_press_t4 | 污泥压滤机 | t4 | 把污泥压干成泥饼 | circuits |
 | base:water_evaporator_t4 | 废液蒸发塔 | t4 | 把惰性废液蒸干，收回蒸馏水，剩下污泥 | circuits |
 | base:waste_water | 废水 | — | 清洗台用过的脏水 | circuits |
-| base:settled_water | 澄清水 | — | 沉淀过、还要曝气的水 | circuits |
+| base:settled_water | 上清水 | — | 沉淀过、还要曝气的水 | circuits |
 | base:treated_water | 处理水 | — | 曝气过、还要过滤的水 | circuits |
 | base:water_sludge | 污泥 | — | 沉淀和曝气留下的湿泥 | circuits |
 | base:sludge_cake | 泥饼 | — | 压干的污泥，焚烧炉的燃料 | circuits |
