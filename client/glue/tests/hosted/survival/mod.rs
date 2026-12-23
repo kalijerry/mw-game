@@ -44,6 +44,7 @@ mod seed_terrain;
 mod slabs;
 mod stations;
 mod support;
+mod teleport;
 mod throws;
 mod time_freeze;
 mod tools;
