@@ -47,6 +47,7 @@ pub(crate) fn discard_items(drops: Vec<Dropped>) -> Vec<Dropped> {
         .into_iter()
         .filter_map(|mut d| {
             d.items.clear();
+            d.data_items.clear();
             (!d.fluids.is_empty()).then_some(d)
         })
         .collect()

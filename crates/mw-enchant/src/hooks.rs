@@ -84,15 +84,15 @@ pub fn unbreaking_skips_wear(world_seed: u64, wear: u32, level: u8) -> bool {
 }
 
 /// 基于 `(world_seed, block_pos)` 的确定性矿脉析出额外产出判定（不写入 `ItemData`）。
-pub fn fortune_bonus_count(world_seed: u64, pos: [i32; 3], level: u8, has_greed: bool) -> u32 {
+pub fn fortune_bonus_count(world_seed: u64, pos: [i64; 3], level: u8, has_greed: bool) -> u32 {
     let permille = u64::from(level) * 250 + if has_greed { 300 } else { 0 };
     if permille == 0 {
         return 0;
     }
     let mixed = world_seed
-        ^ (u64::from(pos[0] as u32) << 32)
-        ^ (u64::from(pos[1] as u32) << 16)
-        ^ u64::from(pos[2] as u32);
+        ^ (pos[0] as u64).wrapping_mul(0x9e37_79b9_7f4a_7c15)
+        ^ (pos[1] as u64).wrapping_mul(0xbf58_476d_1ce4_e5b9)
+        ^ (pos[2] as u64).wrapping_mul(0x94d0_49bb_1331_11eb);
     let mut rng = SplitMix64::new(mixed);
     let guaranteed = (permille / 1000) as u32;
     let rem = permille % 1000;

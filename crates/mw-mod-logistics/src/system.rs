@@ -32,6 +32,10 @@ pub(crate) struct ItemLinkEntry {
     pub(crate) link: ItemLink,
 }
 
+/// 物品管线表。装箱存放：拆一条线时后面的全部前移，只搬指针，不搬整条记录。
+#[allow(clippy::vec_box)]
+pub(crate) type ItemLinks = Vec<Box<ItemLinkEntry>>;
+
 pub(crate) struct FluidLinkEntry {
     pub(crate) src_pos: BlockPos,
     pub(crate) dst_pos: BlockPos,
@@ -46,7 +50,7 @@ pub struct LogisticsSystem {
     pub(crate) now_ms: u64,
     pub(crate) chests: BTreeMap<BlockPos, ChestEntry>,
     pub(crate) tanks: BTreeMap<BlockPos, TankEntry>,
-    pub(crate) item_links: Vec<ItemLinkEntry>,
+    pub(crate) item_links: ItemLinks,
     pub(crate) fluid_links: Vec<FluidLinkEntry>,
     pub(crate) tags: TagMap,
     pub(crate) looks: TagLooks,
