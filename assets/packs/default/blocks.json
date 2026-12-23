@@ -7433,6 +7433,17 @@
       "model": "faces",
       "rig": "cement_kiln"
     },
+    "base:cement_precalciner_t4": {
+      "emission": 0.35,
+      "faces": {
+        "down": "tech_hull_top",
+        "front": "tech_hull_machine_lines_crystal",
+        "side": "tech_hull_machine_lines_crystal",
+        "up": "tech_hull_top"
+      },
+      "model": "faces",
+      "rig": "cement_precalciner"
+    },
     "base:cement_preheater_t3": {
       "emission": 0.35,
       "faces": {
@@ -7454,6 +7465,28 @@
       },
       "model": "faces",
       "rig": "cement_raw_mill"
+    },
+    "base:cement_short_kiln_t4": {
+      "emission": 0.35,
+      "faces": {
+        "down": "tech_hull_top",
+        "front": "tech_hull_machine_lines_crystal",
+        "side": "tech_hull_machine_lines_crystal",
+        "up": "tech_hull_top"
+      },
+      "model": "faces",
+      "rig": "cement_short_kiln"
+    },
+    "base:cement_slag_mill_t4": {
+      "emission": 0.35,
+      "faces": {
+        "down": "tech_hull_top",
+        "front": "tech_hull_machine_lines_crystal",
+        "side": "tech_hull_machine_lines_crystal",
+        "up": "tech_hull_top"
+      },
+      "model": "faces",
+      "rig": "cement_slag_mill"
     },
     "base:centrifuge_t1": {
       "emission": 0.35,

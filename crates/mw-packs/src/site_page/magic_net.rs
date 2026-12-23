@@ -5,7 +5,7 @@ use mw_mod_magic::{
     kind_key, BenchStage, BenchView, NetView, PortView, StoreView, TankView, BENCH_BLOCK,
     PORT_BLOCKS, STORE_BLOCK, TANK_BLOCKS,
 };
-use mw_runtime::{BlockPos, World};
+use mw_runtime::{BlockPos, Coord, World};
 use std::borrow::Cow;
 
 type Rows = Vec<(Cow<'static, str>, SiteValue)>;
@@ -16,7 +16,7 @@ pub(super) fn is_block(name: &str) -> bool {
         || PORT_BLOCKS.iter().chain(&TANK_BLOCKS).any(|b| b.0 == name)
 }
 
-pub(super) fn describe(sim: &World, [x, y, z]: [i32; 3]) -> Option<SitePage> {
+pub(super) fn describe(sim: &World, [x, y, z]: [Coord; 3]) -> Option<SitePage> {
     let pos = BlockPos::new(x, y, z);
     let (_, net) = sim.snapshot::<NetView>()?;
     let (kind, rows) = if let Some(t) = net.terminals.get(&pos) {

@@ -4,11 +4,11 @@ use crate::site_beam::{self, Hops};
 use crate::site_generation::{Draw, Open, Plan, Row};
 use mw_runtime::sites::power_link::{BEAM_AXES, CROWD_RADIUS};
 use mw_world::spectacle::Spectacle;
-use mw_world::BlockPos;
+use mw_world::{delta, BlockPos, Coord};
 use std::collections::{BTreeMap, BTreeSet};
 
 fn near(a: BlockPos, b: BlockPos) -> bool {
-    let d = |a: i32, b: i32| a.abs_diff(b) <= CROWD_RADIUS as u32;
+    let d = |a: Coord, b: Coord| delta(a, b).unsigned_abs() <= CROWD_RADIUS as u32;
     d(a.x, b.x) && d(a.y, b.y) && d(a.z, b.z)
 }
 

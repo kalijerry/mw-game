@@ -7,7 +7,7 @@
 use mw_factory_host::FactoryState;
 use mw_mod_logistics::site::Containers;
 use mw_save::{DirStore, StateStore};
-use mw_world::{BlockPos, BlockRegistry, Chunk, ChunkPos, Registry, World, AIR};
+use mw_world::{BlockPos, BlockRegistry, Chunk, ChunkPos, Coord, Registry, World, AIR};
 
 const O: BlockPos = BlockPos::new(2, 4, 8);
 
@@ -185,11 +185,9 @@ fn a_full_turbine_survives_save_and_reload() {
 }
 
 /// 一条设备记录：位置、种类标签、推进时刻 0、没有缓冲、状态字节。
-fn record(x: i32, tag: u8, state: &[u8]) -> Vec<u8> {
+fn record(x: Coord, tag: u8, state: &[u8]) -> Vec<u8> {
     let mut v = Vec::new();
-    for c in [x, 0, 0] {
-        v.extend(c.to_le_bytes());
-    }
+    mw_world::put_pos(&mut v, BlockPos::new(x, 0, 0));
     v.push(tag);
     v.extend(0u64.to_le_bytes());
     v.push(0);

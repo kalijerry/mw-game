@@ -8,9 +8,9 @@ use mw_mod_factory::{
     parse_bay, parse_lane, parse_switch, parse_valve, FactoryRead, FactoryStage, Kind,
 };
 use mw_mod_powerplant::Kind as PlantKind;
-use mw_world::BlockPos;
+use mw_world::{BlockPos, Coord};
 
-fn at(pos: [i32; 3]) -> BlockPos {
+fn at(pos: [Coord; 3]) -> BlockPos {
     BlockPos::new(pos[0], pos[1], pos[2])
 }
 
@@ -46,27 +46,27 @@ impl FactoryRead for FactoryView<'_> {
         self.rev
     }
 
-    fn offers(&self, pos: [i32; 3], recipe: Option<u32>) -> bool {
+    fn offers(&self, pos: [Coord; 3], recipe: Option<u32>) -> bool {
         let shop = &self.state.industry.shop;
         let pos = at(pos);
         shop.is_machine(pos)
             && recipe.is_none_or(|id| shop.recipes_at(pos).iter().any(|r| r.id == id))
     }
 
-    fn usable(&self, pos: [i32; 3]) -> bool {
+    fn usable(&self, pos: [Coord; 3]) -> bool {
         let s = &self.state;
         s.camera_at(at(pos)).is_some() || s.monitor_at(at(pos)) || s.industry.usable(at(pos))
     }
 
-    fn route_desk(&self, pos: [i32; 3]) -> bool {
+    fn route_desk(&self, pos: [Coord; 3]) -> bool {
         self.state.industry.pipes().accepts_orders(at(pos))
     }
 
-    fn disk_program(&self, pos: [i32; 3], source: Option<&[u8]>) -> Option<Vec<u8>> {
+    fn disk_program(&self, pos: [Coord; 3], source: Option<&[u8]>) -> Option<Vec<u8>> {
         self.state.industry.disk_program(at(pos), source)
     }
 
-    fn machine_block(&self, pos: [i32; 3]) -> Option<u32> {
+    fn machine_block(&self, pos: [Coord; 3]) -> Option<u32> {
         let block = self
             .state
             .industry
@@ -74,11 +74,11 @@ impl FactoryRead for FactoryView<'_> {
         Some(block.flatten()?.0)
     }
 
-    fn specimen(&self, pos: [i32; 3], female: Option<bool>) -> Option<(String, Vec<u8>)> {
+    fn specimen(&self, pos: [Coord; 3], female: Option<bool>) -> Option<(String, Vec<u8>)> {
         self.state.sites.as_ref()?.specimen(at(pos), female)
     }
 
-    fn configurable(&self, pos: [i32; 3], spec: &str) -> bool {
+    fn configurable(&self, pos: [Coord; 3], spec: &str) -> bool {
         if let Some(op) = spec.strip_prefix(mw_mod_factory::SPECIMEN_LOG) {
             let sites = self.state.sites.as_ref();
             return sites.is_some_and(|s| s.specimen_ready(at(pos), op));
@@ -114,11 +114,11 @@ impl FactoryRead for FactoryView<'_> {
         self.state.industry.configurable(at(pos), spec)
     }
 
-    fn cover_at(&self, pos: [i32; 3], face: u8) -> Option<String> {
+    fn cover_at(&self, pos: [Coord; 3], face: u8) -> Option<String> {
         self.state.industry.cover_item_at(at(pos), face)
     }
 
-    fn room(&self, kind: Kind, pos: [i32; 3], item: &str) -> Option<u32> {
+    fn room(&self, kind: Kind, pos: [Coord; 3], item: &str) -> Option<u32> {
         if matches!(
             kind,
             Kind::Choose | Kind::Use | Kind::Configure | Kind::Upgrade

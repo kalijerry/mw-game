@@ -5,6 +5,7 @@
 
 use super::AreaTool;
 use mw_mod_gear::host::Cell;
+use mw_runtime::{put3, take3};
 
 const RAN: u8 = 1;
 const UNDID: u8 = 2;
@@ -34,9 +35,7 @@ impl AreaTool {
         let record = self.gear.area_last_record();
         out.extend((record.len() as u32).to_le_bytes());
         for (cell, before, after) in record {
-            for v in cell {
-                out.extend(v.to_le_bytes());
-            }
+            put3(&mut out, cell);
             out.extend(before.to_le_bytes());
             out.extend(after.to_le_bytes());
         }
@@ -50,19 +49,19 @@ impl AreaTool {
         match rest {
             [UNDID] => self.gear.area_pop_record(),
             [RAN, tier, body @ ..] => {
-                let (count, cells) = body.split_first_chunk::<4>().ok_or(BAD)?;
-                if cells.len() != u32::from_le_bytes(*count) as usize * 20 {
+                let (count, mut cells) = body.split_first_chunk::<4>().ok_or(BAD)?;
+                let mut record = Vec::new();
+                for _ in 0..u32::from_le_bytes(*count) {
+                    let cell = take3(&mut cells).map_err(|_| BAD)?;
+                    let (before, rest) = cells.split_first_chunk::<4>().ok_or(BAD)?;
+                    let (after, rest) = rest.split_first_chunk::<4>().ok_or(BAD)?;
+                    cells = rest;
+                    let [before, after] = [before, after].map(|v| u32::from_le_bytes(*v));
+                    record.push((cell, before, after));
+                }
+                if !cells.is_empty() {
                     return Err(BAD.into());
                 }
-                let record: Vec<_> = cells
-                    .chunks_exact(20)
-                    .map(|c| {
-                        let word = |i: usize| [c[i], c[i + 1], c[i + 2], c[i + 3]];
-                        let cell = [0, 4, 8].map(|i| i32::from_le_bytes(word(i)));
-                        let [before, after] = [12, 16].map(|i| u32::from_le_bytes(word(i)));
-                        (cell, before, after)
-                    })
-                    .collect();
                 self.ensure(*tier, now_ms)?;
                 self.gear.area_push_record(&record);
             }

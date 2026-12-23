@@ -3,16 +3,17 @@
 //! 单机直接读本机工厂线，联机由服务端算好经 `MWG1` 查询回给客户端，两边同一个结构。
 
 use crate::industry::Industry;
+use mw_world::Coord;
 
 /// 一包在途货在某格管里的位置。
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct CargoMark {
     /// 货所在的管格。
-    pub cell: [i32; 3],
+    pub cell: [Coord; 3],
     /// 来的一侧相邻格；`None` 表示入口。
-    pub from: Option<[i32; 3]>,
+    pub from: Option<[Coord; 3]>,
     /// 去的一侧相邻格；`None` 表示出口。
-    pub to: Option<[i32; 3]>,
+    pub to: Option<[Coord; 3]>,
     /// 在这一格里走了千分之几。
     pub permille: u32,
     /// 每秒往前走多少千分，联机客户端据此在两次回复之间插值。

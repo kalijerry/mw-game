@@ -1,9 +1,9 @@
 //! 区块流入只查带吸物箱的调色板。卸载保留名单，原位拆换重新计时。
 
 use super::{block, VacuumSite};
-use mw_world::{BlockPos, World, WorldEvent};
+use mw_world::{BlockPos, Coord, World, WorldEvent};
 
-fn cell(p: BlockPos) -> [i32; 3] {
+fn cell(p: BlockPos) -> [Coord; 3] {
     [p.x, p.y, p.z]
 }
 

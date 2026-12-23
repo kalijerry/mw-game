@@ -2,11 +2,12 @@
 //! cargo test --release --locked -p mw-factory-host --test vacuum_search -- --ignored --nocapture
 use mw_factory_host::{VacuumCandidate, VacuumSite};
 use mw_logistics::logistics_misc_later::{VACUUM_INTERVAL_MS as PERIOD, VACUUM_RANGE as RANGE};
+use mw_world::Coord;
 use std::time::Instant;
 
 type Drop = (u64, [f32; 3]);
 
-fn scan(cells: &[[i32; 3]], drops: &[Drop], now_ms: u64) -> Vec<VacuumCandidate> {
+fn scan(cells: &[[Coord; 3]], drops: &[Drop], now_ms: u64) -> Vec<VacuumCandidate> {
     let mut result = Vec::new();
     for &(drop_id, pos) in drops {
         let at = pos.map(|f| f.floor() as i64);
@@ -27,9 +28,9 @@ fn scan(cells: &[[i32; 3]], drops: &[Drop], now_ms: u64) -> Vec<VacuumCandidate>
     result
 }
 
-fn bench(count: usize, stacks: usize, spacing: i32) {
+fn bench(count: usize, stacks: usize, spacing: Coord) {
     let mut site = VacuumSite::default();
-    let cells: Vec<_> = (0..count as i32)
+    let cells: Vec<_> = (0..count as Coord)
         .map(|i| [i % 64 * spacing - 500, 64, i / 64 * spacing - 500])
         .collect();
     for &p in &cells {

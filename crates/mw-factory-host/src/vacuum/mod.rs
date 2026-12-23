@@ -5,7 +5,7 @@ mod events;
 mod search;
 
 use mw_logistics::logistics_misc_later::{VACUUM_INTERVAL_MS as PERIOD, WIDE_CARD_MAX};
-use mw_world::{BlockId, BlockPos, BlockRegistry, ChunkPos};
+use mw_world::{BlockId, BlockPos, BlockRegistry, ChunkPos, Coord};
 use std::collections::{BTreeMap, HashMap};
 use std::sync::Arc;
 
@@ -46,7 +46,7 @@ pub fn vacuum_samples(card: &str, names: impl IntoIterator<Item = String>) -> Ve
     samples
 }
 
-type Cell = [i32; 3];
+type Cell = [Coord; 3];
 
 fn block([x, y, z]: Cell) -> BlockPos {
     BlockPos::new(x, y, z)

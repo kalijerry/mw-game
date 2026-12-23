@@ -8,12 +8,12 @@ use mw_factory_host::{ChestSource, ChestSync, FactoryState, SiteBinding, SourceS
 use mw_items::{Catalog, ItemRegistry, RecipeRegistry};
 use mw_mod_logistics::site::Containers;
 use mw_runtime::PackPlan;
-use mw_world::{BlockDef, BlockId, BlockRegistry, Chunk, Registry, World, AIR, CHUNK_SIZE};
+use mw_world::{BlockDef, BlockId, BlockRegistry, Chunk, Coord, Registry, World, AIR};
 use std::collections::BTreeMap;
 
 /// 预演端的箱子内容。
 #[derive(Default)]
-pub(crate) struct Chests(pub(crate) BTreeMap<[i32; 3], Chest>);
+pub(crate) struct Chests(pub(crate) BTreeMap<[Coord; 3], Chest>);
 
 /// 一个箱子：容量覆盖值与各格。
 pub(crate) struct Chest {
@@ -22,15 +22,15 @@ pub(crate) struct Chest {
 }
 
 impl ChestSource for Chests {
-    fn slots(&self, pos: [i32; 3]) -> Option<Vec<Option<SourceSlot>>> {
+    fn slots(&self, pos: [Coord; 3]) -> Option<Vec<Option<SourceSlot>>> {
         self.0.get(&pos).map(|c| c.slots.clone())
     }
-    fn slot_cap(&self, pos: [i32; 3]) -> Option<u32> {
+    fn slot_cap(&self, pos: [Coord; 3]) -> Option<u32> {
         self.0.get(&pos).and_then(|c| c.cap)
     }
     fn write(
         &mut self,
-        pos: [i32; 3],
+        pos: [Coord; 3],
         len: usize,
         changes: &[(usize, Option<(u32, u32)>)],
     ) -> Vec<(u32, u32)> {
@@ -165,11 +165,10 @@ impl Rehearsal {
                 let Some(id) = ids.next().filter(|&id| id != AIR) else {
                     continue;
                 };
-                let at = mw_world::BlockPos::new(
-                    c.pos.x * CHUNK_SIZE + i32::from(local.x),
-                    c.pos.y * CHUNK_SIZE + i32::from(local.y),
-                    c.pos.z * CHUNK_SIZE + i32::from(local.z),
-                );
+                let at = c
+                    .pos
+                    .origin()
+                    .offset([local.x, local.y, local.z].map(i32::from));
                 world.set_block(at, id);
             }
         }

@@ -3,9 +3,9 @@
 use super::{SitePage, SiteValue};
 use mw_mod_magic::{ChargerView, CHARGER_CAP};
 use mw_runtime::sites::SiteViews;
-use mw_runtime::{BlockPos, World};
+use mw_runtime::{BlockPos, Coord, World};
 
-pub(super) fn describe(sim: &World, [x, y, z]: [i32; 3]) -> Option<SitePage> {
+pub(super) fn describe(sim: &World, [x, y, z]: [Coord; 3]) -> Option<SitePage> {
     let (_, views) = sim.snapshot::<SiteViews<ChargerView>>()?;
     let view = views.get(&BlockPos::new(x, y, z))?;
     let rows = ["charge_rigid", "charge_flow", "charge_heat", "charge_decay"]

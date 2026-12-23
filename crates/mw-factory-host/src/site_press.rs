@@ -3,7 +3,7 @@
 //! 走 `Configure` 命令，设置文本是 [`SITE_SPEC`] 加按钮键，和其他机器设置一样记日志、可重放。
 
 use crate::SiteHost;
-use mw_world::BlockPos;
+use mw_world::{BlockPos, Coord};
 
 /// 站点按钮设置文本的前缀。
 pub const SITE_SPEC: &str = "site:";
@@ -19,7 +19,7 @@ pub struct SiteCommand {
 }
 
 /// 查找 `pos` 处站点当前页面上键为 `key` 的按钮。
-pub type SiteResolver = fn(&mw_runtime::World, [i32; 3], &str) -> Option<SiteCommand>;
+pub type SiteResolver = fn(&mw_runtime::World, [Coord; 3], &str) -> Option<SiteCommand>;
 
 impl SiteHost {
     /// 装上按钮查找函数；不装时任何站点按钮都按不了。

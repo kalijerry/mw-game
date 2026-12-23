@@ -5,7 +5,7 @@ use mw_logistics::client::Shared;
 use mw_logistics::store::{Chest, ItemStore};
 use mw_logistics::Stack;
 use mw_mod_logistics::site::{ChestAccess, Containers};
-use mw_world::{BlockPos, BlockRegistry, Chunk, ChunkPos, Registry, World, AIR};
+use mw_world::{BlockPos, BlockRegistry, Chunk, ChunkPos, Coord, Registry, World, AIR};
 use std::collections::{BTreeMap, BTreeSet};
 
 const FOREIGN: u32 = u32::MAX;
@@ -16,21 +16,21 @@ type Slots = Vec<Option<SourceSlot>>;
 /// 记着变过坐标的服务端。物品 9 每格最多 16 件，偶数坐标是每格 200 件的抽屉柜。
 #[derive(Default, Clone, PartialEq, Debug)]
 struct Server {
-    chests: BTreeMap<[i32; 3], Slots>,
-    changed: BTreeSet<[i32; 3]>,
-    writes: Vec<[i32; 3]>,
+    chests: BTreeMap<[Coord; 3], Slots>,
+    changed: BTreeSet<[Coord; 3]>,
+    writes: Vec<[Coord; 3]>,
 }
 
 impl ChestSource for Server {
-    fn slots(&self, pos: [i32; 3]) -> Option<Slots> {
+    fn slots(&self, pos: [Coord; 3]) -> Option<Slots> {
         self.chests.get(&pos).cloned()
     }
-    fn slot_cap(&self, pos: [i32; 3]) -> Option<u32> {
+    fn slot_cap(&self, pos: [Coord; 3]) -> Option<u32> {
         (self.chests.contains_key(&pos) && pos[0] % 2 == 0).then_some(200)
     }
     fn write(
         &mut self,
-        pos: [i32; 3],
+        pos: [Coord; 3],
         len: usize,
         changes: &[(usize, Option<(u32, u32)>)],
     ) -> Vec<(u32, u32)> {
@@ -55,7 +55,7 @@ impl ChestSource for Server {
 #[derive(Default)]
 struct Full(BTreeMap<BlockPos, Vec<Option<Stack>>>);
 
-fn arr(p: BlockPos) -> [i32; 3] {
+fn arr(p: BlockPos) -> [Coord; 3] {
     [p.x, p.y, p.z]
 }
 
@@ -218,7 +218,7 @@ fn looking_only_at_changed_chests_matches_looking_at_all_of_them() {
             let mut ops = |kinds: u64, most: u64| -> Vec<Op> {
                 (0..roll(most))
                     .map(|_| {
-                        let pos = BlockPos::new(roll(PLACES as u64) as i32, 1, 1);
+                        let pos = BlockPos::new(roll(PLACES as u64) as Coord, 1, 1);
                         (roll(kinds), pos, roll(1 << 20), roll(1 << 20))
                     })
                     .collect()

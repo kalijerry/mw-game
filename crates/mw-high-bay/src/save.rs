@@ -72,7 +72,7 @@ fn word(out: &mut Vec<u8>, n: u64) {
 }
 
 fn pos(out: &mut Vec<u8>, at: Pos) {
-    out.extend(at.iter().flat_map(|c| c.to_le_bytes()));
+    mw_coord::put3(out, at);
 }
 
 fn spot(out: &mut Vec<u8>, s: Spot) {
@@ -116,11 +116,7 @@ impl Reader<'_> {
     }
 
     fn pos(&mut self) -> Option<Pos> {
-        let mut out = [0; 3];
-        for c in &mut out {
-            *c = i32::from_le_bytes(self.take()?);
-        }
-        Some(out)
+        mw_coord::take3(&mut self.0).ok()
     }
 
     fn spot(&mut self) -> Option<Spot> {
