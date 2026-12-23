@@ -6,7 +6,8 @@ use mw_session::PlayerId;
 use mw_wire::MotionMode;
 
 impl AuthorityState {
-    /// 传送只改变请求者本人的已验证位姿，未挂载或越界的落点一律拒绝。
+    /// 测试用：在场的玩家直接传过去。产品代码走 [`super::arrive`]。
+    #[cfg(test)]
     pub(in crate::authority) fn teleport_player<F: Into<f64>>(
         &mut self,
         id: PlayerId,
@@ -16,8 +17,8 @@ impl AuthorityState {
         self.player_feet(id).is_some() && self.land_player(id, ticket, feet)
     }
 
-    /// 同 [`Self::teleport_player`]，但调用方已经确认过玩家在场。[`super::arrive`] 把视距挪到了
-    /// 目的地，这时旧位置看不见了，再按它判在不在场会把人拒掉。
+    /// 传送只改变请求者本人的位姿，越界或站不下的落点一律拒绝。调用方要先确认玩家在场：
+    /// [`super::arrive`] 已把视距挪到目的地，这时旧位置看不见了，再按它判会把人拒掉。
     pub(super) fn land_player<F: Into<f64>>(
         &mut self,
         id: PlayerId,
