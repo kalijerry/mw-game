@@ -71,14 +71,17 @@ impl Used {
     }
 }
 
-/// 封存宝箱、取芯和钓鱼三种右键；其余返回 `None`。
+/// 舀水倒水、封存宝箱、取芯和钓鱼几种右键；其余返回 `None`。
 pub(super) fn hook(
     st: &mut AuthorityState,
     views: &BaseViews<'_>,
     player: PlayerId,
-    pos: [i32; 3],
+    (pos, face): ([i32; 3], u8),
     expect_rev: u64,
 ) -> Result<Option<Used>> {
+    if let Some(p) = super::bucket::plan_use(st, views, player, (pos, face), expect_rev)? {
+        return Ok(Some(Used::Commit(Box::new(p))));
+    }
     if let Some(p) = super::treasure::plan_use(st, views, player, pos, expect_rev)? {
         return Ok(Some(Used::Commit(Box::new(p))));
     }

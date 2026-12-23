@@ -6,6 +6,7 @@
 
 use super::act_terrain::LocalTerrain;
 use super::act_views::DropsSnap;
+use super::bucket::neighbor;
 use super::command::{AuthorityCommand, CommandReceipt};
 use super::state::AuthorityState;
 use super::terrain::{TerrainSnapshot, TERRAIN_ID};
@@ -73,22 +74,6 @@ pub(super) fn run_act(
 fn chunk_of_cell(pos: [i32; 3]) -> ChunkPos {
     let [x, y, z] = pos.map(|v| v.div_euclid(CHUNK_SIZE));
     ChunkPos::new(x, y, z)
-}
-
-/// 面编号对应的相邻格，编号约定见 `mw_actions::base`。
-fn neighbor(pos: [i32; 3], face: u8) -> Option<[i32; 3]> {
-    let (axis, step) = match face {
-        0 => (0, 1),
-        1 => (0, -1),
-        2 => (1, 1),
-        3 => (1, -1),
-        4 => (2, 1),
-        5 => (2, -1),
-        _ => return None,
-    };
-    let mut out = pos;
-    out[axis] = out[axis].checked_add(step)?;
-    Some(out)
 }
 
 fn check_and_commit(
@@ -233,7 +218,10 @@ fn check_and_commit(
         gate: &rules.as_ref(),
     };
     // 农耕钩子：开垦、种植与收获不是基础规则认识的放置，核对通过就直接给出计划。
-    if let Action::UseBlock { pos, hand: 0, .. } = action {
+    if let Action::UseBlock {
+        pos, face, hand: 0, ..
+    } = action
+    {
         let expect_rev = match *cmd {
             AuthorityCommand::Use {
                 expect_chunk_rev, ..
@@ -243,7 +231,7 @@ fn check_and_commit(
         if let Some(key) = super::factory::card::check(&views, player, pos, expect_rev)? {
             return st.apply_card(who, pos, key);
         }
-        if let Some(done) = super::fishing::hook(st, &views, player, pos, expect_rev)? {
+        if let Some(done) = super::fishing::hook(st, &views, player, (pos, face), expect_rev)? {
             return done.finish(st, who, cmd);
         }
         let now_ms = st.world.now_ms();
