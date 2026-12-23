@@ -145,6 +145,9 @@ pub(super) fn execute_command(
         AuthorityCommand::Area { .. } => {
             super::area::run_area(st, ticket, (player, op, digest), cmd, now)
         }
+        AuthorityCommand::PasteBlocks { .. } => {
+            super::area::paste::run(st, ticket, (player, op, digest), cmd, now)
+        }
         AuthorityCommand::Chip { .. } => {
             super::circuit_chip::run_chip(st, ticket, (player, op, digest), cmd, now)
         }

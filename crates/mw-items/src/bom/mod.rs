@@ -3,6 +3,10 @@
 //! 本模块为 100% 确定性纯规则，全部集合使用 `BTreeMap`/`BTreeSet`，
 //! 不读取墙钟、不启动线程、不修改背包或容器状态。
 
+pub mod dispatch;
+#[cfg(test)]
+mod dispatch_tests;
+mod dispatch_types;
 pub mod pool;
 mod rollup;
 mod rules;
@@ -12,6 +16,11 @@ mod tests;
 
 use serde::{Deserialize, Serialize};
 use std::collections::BTreeSet;
+
+pub use dispatch::{
+    deduct_live_stock, partition_bom, BomDispatchPlan, DispatchBadge, LocalTableStep,
+    ManualOrMissing, ManualReason, OrderDispatchTarget,
+};
 
 pub use pool::{IngredientPool, StockSource};
 pub use rollup::CycleGuard;

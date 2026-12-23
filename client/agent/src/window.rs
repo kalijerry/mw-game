@@ -49,7 +49,7 @@ pub fn query(s: &mut Session) -> Value {
         s.refresh_box(pos);
     }
     match win {
-        OpenWindow::Machine(pos) if s.host.is_some() => hosted_machine(s, pos),
+        OpenWindow::Machine(pos) => hosted_machine(s, pos),
         OpenWindow::Chest(pos) => {
             let slots = s
                 .game
@@ -112,35 +112,6 @@ pub fn query(s: &mut Session) -> Value {
         }
         OpenWindow::Bench => {
             json!({"ok": true, "open": true, "window": "workbench", "slots": [], "buttons": ["craft"]})
-        }
-        OpenWindow::Machine(pos) => {
-            let status = s.game.machine_status(pos, &s.items).unwrap_or_default();
-            let slots = s
-                .game
-                .industry()
-                .and_then(|ind| {
-                    ind.read_machine(pos, |u| {
-                        let mut out = Vec::new();
-                        for (id, n) in u.input.items() {
-                            if n > 0 {
-                                let key = s.items.get(mw_items::ItemId(id)).key.clone();
-                                out.push(json!({"side": "input", "item": key, "count": n}));
-                            }
-                        }
-                        for (id, n) in u.output.items() {
-                            if n > 0 {
-                                let key = s.items.get(mw_items::ItemId(id)).key.clone();
-                                out.push(json!({"side": "output", "item": key, "count": n}));
-                            }
-                        }
-                        out
-                    })
-                })
-                .unwrap_or_default();
-            json!({
-                "ok": true, "open": true, "window": "machine",
-                "pos": [pos.x, pos.y, pos.z], "status": status, "slots": slots, "buttons": []
-            })
         }
         other => {
             json!({"ok": true, "open": true, "window": other.screen_name(), "slots": [], "buttons": []})

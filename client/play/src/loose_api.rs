@@ -5,7 +5,6 @@ use crate::survival::Survival;
 use glam::{DVec3, Vec3};
 use mw_items::ItemStack;
 use mw_mod_drops::{DropLocation, ItemDrop, DEFAULT_DIM};
-use mw_space_store::SpaceKey;
 
 impl VoxelGame {
     fn throw_origin(&self) -> (DVec3, Vec3) {
@@ -117,19 +116,6 @@ impl VoxelGame {
         }
     }
 
-    /// 在指定附着空间/参考系内抛出一堆物品。
-    pub fn throw_stack_in(
-        &mut self,
-        loc: DropLocation,
-        eye: DVec3,
-        forward: Vec3,
-        stack: ItemStack,
-    ) {
-        if let Some(state) = self.dim.simulation.edit(mw_mod_drops::DROPS_ID) {
-            state.base.loose.throw_in(loc, eye, forward, stack);
-        }
-    }
-
     /// 在世界里 `pos` 处落下一堆物品。地形线程（重力方块碎裂）和生命线程（死亡掉落）调用。
     /// 一堆装不下时按 `max_stack` 拆开，`delay` 秒内不能被捡起。
     /// 掉落物模块停用时为空操作。
@@ -170,44 +156,6 @@ impl VoxelGame {
                 delay,
             );
         }
-    }
-
-    /// 从指定附着空间内拾取玩家附近的掉落物（严格不跨空间拾取）。
-    pub fn collect_in_space<P: Into<f64>>(
-        &mut self,
-        key: SpaceKey,
-        local_body: [P; 3],
-        dt: f32,
-        s: &mut Survival<'_>,
-    ) -> Vec<(u32, u32)> {
-        let loc = DropLocation::in_space(DEFAULT_DIM, key.0);
-        let Some(state) = self.dim.simulation.edit(mw_mod_drops::DROPS_ID) else {
-            return Vec::new();
-        };
-        let body = local_body.map(Into::into);
-        let drop_items = state.base.loose.all().items().cloned();
-        let got = {
-            let mut accept = |item: u32, count: u32| {
-                let stack = ItemStack::new(mw_items::ItemId(item), count);
-                s.give_all(Some(stack))
-                    .into_iter()
-                    .map(|rem| rem.count)
-                    .sum()
-            };
-            state
-                .base
-                .loose
-                .drops_mut()
-                .pickup_in(&loc, body, &mut accept)
-        };
-        state
-            .base
-            .loose
-            .drops_mut()
-            .attract_in(&loc, body, dt, &|it, d, n| {
-                crate::loose::can_accept_drop(s, drop_items.as_deref(), it, d, n)
-            });
-        got
     }
 
     /// 查询掉落物所属的维度、附着空间与参考系标识。

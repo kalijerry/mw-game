@@ -4,7 +4,7 @@ use crate::voxel::pack::{Caps, ShaderPack};
 use crate::voxel::{textures::TileSet, VoxelRenderer};
 use crate::Renderer;
 
-/// 这个包在当前设置下怎么写场景。低档和最高档固定单采样；最高档固定写线性亮度。
+/// 这个包在当前设置下怎么写场景。分层画法固定单采样、写线性亮度。
 fn mode(caps: Caps, glow: bool) -> Mode {
     Mode {
         linear: caps.deferred || glow && caps.linear,

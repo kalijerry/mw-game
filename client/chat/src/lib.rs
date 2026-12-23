@@ -19,12 +19,14 @@ pub mod log;
 pub mod parse;
 pub mod spec;
 mod suggest;
+mod targets;
 pub mod usage;
 mod usage_meta;
 
 pub use chat::{Chat, ChatKey, Submitted};
 pub use command::{
-    Cheat, Command, Coord, GameMode, RingCmd, RingOp, TimeOp, TimeValue, TpTarget, WaypointOp,
+    Cheat, Command, Coord, GameMode, RingCmd, RingOp, TimeOp, TimeValue, TpOther, TpTarget,
+    WaypointOp,
 };
 pub use complete::{Hint, Names};
 pub use edit::{EditBrushCmd, EditCmd};

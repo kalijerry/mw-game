@@ -2,6 +2,7 @@
 
 use super::hud::HudInfo;
 use super::map_draw::{arrow, full_rect, marker, pos, upload, PIXEL};
+use super::map_view::MapView;
 use super::theme_bridge::{mono_font, paint_hud_panel, HudPalette};
 use super::Overlay;
 use egui::{Align2, Color32, FontId, Painter, Pos2, Rect, Stroke, StrokeKind};
@@ -78,6 +79,9 @@ impl Overlay {
                 );
             }
         }
+        if self.map.show_claims {
+            self.draw_claims_layer(&clip, &view, rect, pal);
+        }
         let font = FontId::proportional(13.5);
         for wp in self.waypoints.list() {
             let is_death =
@@ -121,9 +125,9 @@ impl Overlay {
         if self.map.show_docks {
             self.draw_docks(&clip, &view, rect, info, pal);
         }
-        self.dots.draw(&clip, rect, info.pos.y, |mx, mz| {
-            pos(mx, mz, &view, rect.min, PIXEL)
-        });
+        let origin = rect.min + egui::vec2(size.0 as f32, size.1 as f32) * PIXEL / 2.;
+        let shown = MapView::new(center, info.pos.y, rect, origin, PIXEL / self.map.scale);
+        self.dots.draw(&clip, &shown);
         let me = pos(info.pos.x, info.pos.z, &view, rect.min, PIXEL);
         if rect.contains(me) {
             arrow(&clip, me, info.yaw, 9.);
@@ -178,6 +182,7 @@ impl Overlay {
             pal.text_secondary,
         );
         self.draw_map_sidebar(ctx, rect, pal, info);
+        self.draw_claims_drawer(ctx, rect, pal);
     }
 
     /// 鼠标指着的世界坐标（x, z），不在地图上时为 `None`。

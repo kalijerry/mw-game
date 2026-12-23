@@ -228,6 +228,7 @@ pub(in crate::authority) fn build_state(
         chat: ChatHub::default(),
         bells: Default::default(),
         campfires: Default::default(),
+        armor_ench: Default::default(),
         casting: crate::authority::hand_use::casting::CastingHost::open(&mut store)?,
         area: crate::authority::area::AreaLog::open(&mut store)?,
         sculpt: Default::default(),
@@ -277,6 +278,7 @@ pub(in crate::authority) fn build_state(
         explicit_items,
         started: clock,
         saving: Default::default(),
+        unreadable: Default::default(),
         publications,
     };
     let handles = build_post::attach_and_recover(

@@ -53,11 +53,6 @@ impl Pipes {
         Ok(())
     }
 
-    /// 一个出口上设的名单，没设返回空。
-    pub fn list_at(&self, cell: BlockPos, exit: u8) -> &[u32] {
-        self.lists.get(&(cell, exit)).map_or(&[], Vec::as_slice)
-    }
-
     /// 全部名单：岔口格、出口序号、物品编号，按格和序号排序。
     pub fn lists(&self) -> impl Iterator<Item = (BlockPos, u8, &[u32])> {
         self.lists.iter().map(|(&(c, e), l)| (c, e, l.as_slice()))

@@ -4,6 +4,7 @@
 //! 存取的一条日志含玩家域与库网两部分。回执的修订是提交后的库网修订。
 
 mod bag;
+mod chain_craft;
 mod craft;
 
 use super::command::{AuthorityCommand, CommandReceipt};
@@ -63,13 +64,15 @@ fn run(
     if !super::vault_reach::reaches(st, player, *pos) {
         bail!("终端够不着");
     }
-    // 经随身终端动货要有电，做成了才扣。
+    // 经随身终端动货或合成要有电，做成了才扣。
     let remote = matches!(
         action,
         VaultOp::Take { .. }
             | VaultOp::Put { .. }
             | VaultOp::TakeFluid { .. }
             | VaultOp::Craft { .. }
+            | VaultOp::CraftRecipe { .. }
+            | VaultOp::ChainCraft { .. }
     ) && super::vault_reach::only_by_pocket(st, player, *pos);
     if remote
         && !st
@@ -78,6 +81,12 @@ fn run(
             .is_some_and(|f| f.vault_charged(player.0))
     {
         bail!("随身终端没电了，到终端跟前右键一次充满");
+    }
+    if matches!(
+        action,
+        VaultOp::CraftRecipe { .. } | VaultOp::ChainCraft { .. }
+    ) {
+        return chain_craft::run_craft(st, (player, op, digest), cmd, remote, now);
     }
     let action = &bag::fill_carried(st, player, action)?;
     let host = st
@@ -134,12 +143,15 @@ fn run(
     }
     if let VaultOp::CutFace { .. } = action {
         let cut = st.factory.as_ref().is_some_and(|f| f.vault_cut(*pos) != 0);
-        let line = if cut {
-            "已断开这一面"
-        } else {
-            "已接回这一面"
-        };
-        st.chat.tell(player, line.into())?;
+        st.chat.tell(
+            player,
+            if cut {
+                "已断开这一面"
+            } else {
+                "已接回这一面"
+            }
+            .into(),
+        )?;
     }
     if let VaultOp::Gear(GearOp::BulkLock { item }) = action {
         let line = match item.as_deref() {

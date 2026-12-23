@@ -12,6 +12,7 @@ use crate::widgets::{TOGGLE_HEIGHT, TOGGLE_WIDTH};
 mod draw;
 mod entry_draw;
 mod layout;
+mod minimap_rows;
 mod nav;
 mod sections;
 mod segmented;

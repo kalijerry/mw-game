@@ -97,6 +97,8 @@ impl Play {
     }
 }
 
+#[cfg(all(test, feature = "factory"))]
+mod clicks_factory;
 #[cfg(all(test, feature = "vault"))]
 mod clicks_live;
 #[cfg(all(test, feature = "farm"))]

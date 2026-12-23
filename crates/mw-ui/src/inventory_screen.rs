@@ -79,11 +79,6 @@ impl InventoryScreen {
         }
     }
 
-    /// 展开或收起饮食营养平衡面板。
-    pub fn set_diet_open(&mut self, open: bool) {
-        self.diet_open = open && self.show_diet;
-    }
-
     /// 饮食营养平衡面板当前是否处于展开状态。
     pub fn diet_open(&self) -> bool {
         self.diet_open && self.show_diet

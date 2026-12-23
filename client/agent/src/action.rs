@@ -1,9 +1,8 @@
-//! 结构化动作命令：`agent.action`，经 `VoxelGame::queue_action` 执行并返回结果。
+//! 结构化动作命令：`agent.action`，经服务端执行并返回结果。
 
 use crate::query::{err, parse_cell};
 use crate::session::Session;
 use mw_play::{Action, ContainerOp, InvOp};
-use mw_player::FrameInput;
 use serde_json::{json, Value};
 
 /// 解析并执行 `agent.action` 请求。
@@ -15,45 +14,8 @@ pub fn handle(s: &mut Session, req: &Value) -> Value {
     run_action(s, action)
 }
 
-/// 将 `Action` 入队、零时长刷新执行并返回 JSON 应答。
+/// 经服务端执行动作。只有窗口动作能直接发；挖、放和使用走按键，和玩家一样。
 pub fn run_action(s: &mut Session, action: Action) -> Value {
-    if s.host.is_some() {
-        return run_hosted(s, action);
-    }
-    s.game.take_action_results();
-    s.game.queue_action(action.clone());
-    s.flush(&FrameInput::default());
-    let results = s.game.take_action_results();
-    let Some(res) = results.into_iter().find(|r| r.action == action) else {
-        return err("动作未返回结果");
-    };
-    let t_ms = s.clock_ms();
-    match res.outcome {
-        Ok(bytes) => {
-            s.events
-                .push(t_ms, "action", format!("op={} 成功：{action:?}", res.op));
-            json!({
-                "ok": true,
-                "op": res.op,
-                "output_len": bytes.len(),
-                "handoff": res.handoff.map(|h| format!("{h:?}")),
-            })
-        }
-        Err(reject) => {
-            let reason = format!("{reject:?}");
-            s.events
-                .push(t_ms, "action", format!("op={} 被拒：{reason}", res.op));
-            json!({
-                "ok": false,
-                "op": res.op,
-                "error": format!("操作被拒绝：{reason}"),
-            })
-        }
-    }
-}
-
-/// 接着服务时只有窗口动作能直接发；挖、放和使用走按键，和玩家一样。
-fn run_hosted(s: &mut Session, action: Action) -> Value {
     match s.server_action(action.clone()) {
         Ok(()) => {
             let t_ms = s.clock_ms();

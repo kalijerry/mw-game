@@ -97,7 +97,7 @@ impl VoxelGame {
         self.life.pending_notices.push(note);
     }
 
-    fn holds(&self, block: BlockId) -> bool {
+    pub(super) fn holds(&self, block: BlockId) -> bool {
         let yard = self.dim.spaces.yard.as_ref();
         yard.is_some_and(|y| y.cargo.holds(block))
     }

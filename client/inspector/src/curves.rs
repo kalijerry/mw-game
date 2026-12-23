@@ -1,13 +1,12 @@
 //! “数值”表：每个数值一行，画出整段曲线，写明涨了多少、哪一次涨得最多。
 
 use crate::state::State;
+use crate::theme;
 use crate::view::{amount, change, duration};
-use egui::{pos2, vec2, Color32, Grid, Pos2, Rect, RichText, Sense, Shape, Stroke, Ui};
+use egui::{pos2, vec2, Grid, Pos2, Rect, RichText, Sense, Shape, Stroke, Ui};
 use mw_trace_model::Series;
 
 const SIZE: egui::Vec2 = vec2(420., 22.);
-const LINE: Color32 = Color32::from_rgb(120, 180, 230);
-const RISE: Color32 = Color32::from_rgb(230, 150, 90);
 
 /// 横轴，各行共用，才能上下对着看。
 #[derive(Clone, Copy)]
@@ -42,7 +41,13 @@ impl Axis {
 fn curve(ui: &mut Ui, s: &Series, axis: Axis, mark: Option<u64>) -> Option<u64> {
     let (rect, response) = ui.allocate_exact_size(SIZE, Sense::hover());
     let p = ui.painter_at(rect);
-    p.rect_filled(rect, 0., Color32::from_gray(18));
+    p.rect_filled(rect, 2., theme::SURFACE_RECESSED);
+    p.rect_stroke(
+        rect,
+        2.,
+        Stroke::new(1., theme::BORDER_SUBTLE),
+        egui::StrokeKind::Inside,
+    );
     let (low, high) = s.ends();
     let y = |v: f64| {
         // 一直不变的画在正中。
@@ -61,13 +66,13 @@ fn curve(ui: &mut Ui, s: &Series, axis: Axis, mark: Option<u64>) -> Option<u64> 
         }
         line.push(pos2(axis.x(at, rect), y(v)));
     }
-    p.add(Shape::line(line, Stroke::new(1.3, LINE)));
+    p.add(Shape::line(line, Stroke::new(1.3, theme::FLUID)));
     if let Some(step) = s.biggest_rise() {
         let dot = pos2(axis.x(step.at, rect), y(s.value_at(step.at)));
-        p.circle_filled(dot, 2.5, RISE);
+        p.circle_filled(dot, 2.5, theme::ACCENT);
     }
     if let Some(at) = mark {
-        let faint = Stroke::new(1., Color32::from_white_alpha(70));
+        let faint = Stroke::new(1., theme::GUIDE_LINE);
         p.vline(axis.x(at, rect), rect.y_range(), faint);
     }
     response.hover_pos().map(|h| axis.at(h.x, rect))
@@ -104,7 +109,7 @@ pub fn show(ui: &mut Ui, state: &mut State) {
     let mut pointed = None;
     Grid::new("curves").striped(true).show(ui, |ui| {
         for n in ["名字", "曲线", "最后", "从头到尾", "一次涨得最多", "当时"] {
-            ui.label(RichText::new(n).color(Color32::GRAY));
+            ui.label(RichText::new(n).color(theme::TEXT_SECONDARY));
         }
         ui.end_row();
         for s in rows {

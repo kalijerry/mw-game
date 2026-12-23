@@ -22,7 +22,7 @@ required-features = ["factory"]
 reconstruction = ["dep:mw-lab-reconstruction"]
 default = ["factory", "vault", "farm", "husbandry", "combat", "claims", "gamepad", "trials"]
 # 时间线录制，随开发者探针开启。不带它时打点编译为空。正式版不带，滚动版由打包脚本打开。
-trace = ["mw-telemetry/trace", "mw-play/trace", "mw-graphics/trace"]
+trace = ["mw-net/trace", "mw-telemetry/trace", "mw-play/trace", "mw-graphics/trace"]
 gamepad = ["dep:gilrs"]
 # 标题菜单的功能试玩场景。场景用到全部玩法包。
 trials = ["factory", "vault", "farm", "husbandry", "combat", "dep:mw-trials"]
@@ -69,6 +69,7 @@ mw-lab-occlusion = { path = "../lab/occlusion", optional = true }
 mw-ui = { path = "../../crates/mw-ui" }
 mw-telemetry = { path = "../../crates/mw-telemetry" }
 mw-crashdump = { path = "../../crates/mw-crashdump" }
+mw-stack = { path = "../../crates/mw-stack" }
 mw-items = { path = "../../crates/mw-items" }
 mw-machine-ui = { path = "../../crates/mw-machine-ui", optional = true }
 mw-program = { path = "../../crates/mw-program", optional = true }
@@ -90,7 +91,6 @@ mw-metal = { path = "../metal" }
 mw-network = { path = "../../network", default-features = false, features = ["farm"] }
 tempfile = "3"
 tokio = { version = "1", features = ["rt-multi-thread"] }
-mw-rehearsal = { path = "../../crates/mw-rehearsal" }
 mw-space-store = { path = "../../crates/mw-space-store" }
 # 启动规模压测示例（examples/startup_scale）用。
 wgpu = "29.0.4"

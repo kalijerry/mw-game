@@ -22,6 +22,7 @@ impl Overlay {
         }
         self.cache = self.map_store.load(&slug);
         self.map_feed = Default::default();
+        self.cave = Default::default();
         self.gfx.borrow_mut().mark_dirty();
         self.waypoints.enter(&slug);
         self.dim = slug;

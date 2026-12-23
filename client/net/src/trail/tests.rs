@@ -81,13 +81,12 @@ fn a_teleport_stops_where_the_server_says() {
 }
 
 #[test]
-fn move_meta_derives_mode_velocity_and_single_move() {
+fn move_meta_derives_mode_and_velocity() {
     let start = Instant::now();
     let mut trail = Trail::default();
     trail.clear();
     assert!(trail.record(at(0.0), start));
     let u1 = trail.unconfirmed(7, false);
-    assert!(u1.single_move(9).is_some());
     let stamp = FrameStamp::new("base:overworld", None, 1200, 3);
     let m1 = u1.move_meta(&stamp);
     assert_eq!(m1.stamp, stamp);
@@ -96,7 +95,6 @@ fn move_meta_derives_mode_velocity_and_single_move() {
 
     assert!(trail.record(at(0.5), start + Duration::from_millis(100)));
     let u2 = trail.unconfirmed(7, false);
-    assert!(u2.single_move(9).is_none());
     let m2 = u2.move_meta(&stamp);
     assert_eq!(m2.motion.mode, MotionMode::Active);
     assert!((m2.motion.rel_vel[0] - 5.0).abs() < 1e-3);

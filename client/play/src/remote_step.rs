@@ -238,6 +238,7 @@ impl VoxelGame {
             Some(life) => life.slip.follow(out.camera, dt),
             None => out.camera,
         };
+        self.sound_settled();
         let space_mining = self.dim.spaces.take_block_cue();
         let fx_events = self.collect_fx_events(crate::fx_events::FxInputs {
             mining: out.mining,

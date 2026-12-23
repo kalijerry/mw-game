@@ -2,7 +2,7 @@
 //!
 //! 只填从没画过的列；走近后读到真实方块，补画的会被盖掉。没有玩家建的东西。
 
-use crate::block_colors::{self, BlockColors};
+use crate::block_colors::BlockColors;
 use mw_map::{Column, MapCache};
 use mw_play::{FarTerrain, VoxelGame};
 use mw_world::Coord;
@@ -36,13 +36,14 @@ impl Aerial {
         game: &VoxelGame,
         cache: &mut MapCache,
         mut gaps: Vec<Place>,
+        colors: &Arc<BlockColors>,
     ) -> Vec<Place> {
         gaps.retain(|&(x, z)| cache.get(x, z).is_none());
         if !gaps.is_empty() && !self.tried {
             // 联机时种子随进服回复才到，给不出就下次再问。
             if let Some(terrain) = game.far_terrain() {
                 self.tried = true;
-                self.link = start(terrain, block_colors::current());
+                self.link = start(terrain, colors.clone());
             }
         }
         let Some(link) = &self.link else {
@@ -112,7 +113,7 @@ fn guess(terrain: &FarTerrain, colors: &BlockColors, (x, z): Place) -> Column {
 
 #[cfg(test)]
 mod tests {
-    use super::super::tests::rig;
+    use super::super::tests_singleplayer::rig;
     use super::*;
     use std::time::Duration;
 
@@ -127,13 +128,13 @@ mod tests {
         };
         cache.insert(0, 0, known);
         let gaps: Vec<_> = (0..40).map(|x| (x * 50, 0)).collect();
-        let mut filled = aerial.fill(&game, &mut cache, gaps);
+        let mut filled = aerial.fill(&game, &mut cache, gaps, &Arc::default());
         for _ in 0..2000 {
             if filled.len() == 39 {
                 break;
             }
             std::thread::sleep(Duration::from_millis(5));
-            filled.extend(aerial.fill(&game, &mut cache, Vec::new()));
+            filled.extend(aerial.fill(&game, &mut cache, Vec::new(), &Arc::default()));
         }
         assert_eq!(filled.len(), 39);
         assert_eq!(cache.get(0, 0), Some(known));

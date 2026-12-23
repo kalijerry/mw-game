@@ -1,0 +1,12 @@
+[package]
+name = "mw-optrace"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+
+[features]
+# 不打开时记录器是空壳，什么也不记。
+record = []
+
+[dependencies]

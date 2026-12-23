@@ -15,6 +15,8 @@ use crate::ui_audio::UiSound;
 pub struct LanStatus {
     /// 开着时别人要填的地址；`None` 表示没开。
     pub address: Option<String>,
+    /// 这次开放有没有允许作弊。
+    pub cheats: bool,
     /// 现在在游戏里的局域网玩家。
     pub players: Vec<String>,
     /// 记住的房主用户名。
@@ -36,6 +38,8 @@ pub(super) struct LanPage {
     pub(super) status: LanStatus,
     pub(super) name: String,
     pub(super) password: String,
+    /// “允许作弊”开关，默认关。
+    pub(super) cheats: bool,
     pub(super) focus: usize,
     /// 本地查出的输入问题。
     pub(super) problem: Option<&'static str>,
@@ -43,8 +47,9 @@ pub(super) struct LanPage {
 
 pub(super) const NAME: usize = 0;
 pub(super) const PASSWORD: usize = 1;
+pub(super) const CHEATS: usize = 2;
 const WIDTH: f32 = 360.0;
-const HEIGHT: f32 = 270.0;
+const HEIGHT: f32 = 306.0;
 
 fn valid_name(name: &str) -> bool {
     (2..=16).contains(&name.chars().count())
@@ -64,12 +69,12 @@ impl LanPage {
         self.status = status;
     }
 
-    /// 可点可聚焦的几项：开着时是关闭和返回，没开时还有两个输入框。
+    /// 可点可聚焦的几项：开着时是关闭和返回，没开时还有两个输入框和作弊开关。
     pub(super) fn count(&self) -> usize {
         if self.status.is_open() {
             2
         } else {
-            4
+            5
         }
     }
 
@@ -96,6 +101,7 @@ impl LanPage {
         match self.count() - i {
             2 => Rect::new(p.x + PAD, y, half, 30.0),
             1 => Rect::new(p.x + PAD + half + 8.0, y, half, 30.0),
+            _ if i == CHEATS => Rect::new(p.x + PAD, p.y + 144.0, w, 26.0),
             _ => Rect::new(p.x + PAD, p.y + 58.0 + i as f32 * 52.0, w, 26.0),
         }
     }
@@ -111,6 +117,7 @@ impl LanPage {
         vec![UiAction::LanOpen {
             name,
             password: self.password.clone(),
+            cheats: self.cheats,
         }]
     }
 
@@ -151,6 +158,10 @@ impl Menu {
             return vec![UiAction::LanClose];
         }
         self.sounds.push(UiSound::Click);
+        if focus == CHEATS {
+            lan.cheats = !lan.cheats;
+            return vec![];
+        }
         // 在输入框里按回车等于开放；点到输入框只是选中它。
         if focus == last - 1 {
             lan.submit()
@@ -233,6 +244,26 @@ mod tests {
         let open = UiAction::LanOpen {
             name: "林间".into(),
             password: String::new(),
+            cheats: false,
+        };
+        assert_eq!(m.event(&UiEvent::Key(Key::Enter)), [open]);
+    }
+
+    #[test]
+    fn cheats_are_off_until_ticked() {
+        let mut m = menu(None);
+        for c in "林间".chars() {
+            m.event(&UiEvent::Char(c));
+        }
+        m.event(&UiEvent::Key(Key::Down));
+        m.event(&UiEvent::Key(Key::Down));
+        assert!(!m.typing());
+        assert!(m.event(&UiEvent::Key(Key::Enter)).is_empty());
+        m.event(&UiEvent::Key(Key::Down));
+        let open = UiAction::LanOpen {
+            name: "林间".into(),
+            password: String::new(),
+            cheats: true,
         };
         assert_eq!(m.event(&UiEvent::Key(Key::Enter)), [open]);
     }

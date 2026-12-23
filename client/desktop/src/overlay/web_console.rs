@@ -9,17 +9,15 @@ mod cameras;
 mod orders;
 mod provider;
 
-use provider::{Layers, Provider};
+use provider::{load_store, EmptyOverview, Layers, Provider};
 
 use super::map_source::Blocks;
-use mw_console_gateway::{
-    serve_until, Gateway, MapService, OrderBoard, ServeConfig, Services, ViewSource,
-};
+use super::web_pairing::WebConsoleStatus;
+use mw_console_gateway::{serve_until, Gateway, MapService, OrderBoard, ServeConfig, Services};
 use mw_map_world::ColumnStore;
 use mw_mod_waypoints::PlayerView;
 use mw_play::VoxelGame;
 use mw_world::{ChunkPos, Coord};
-use serde_json::{json, Value};
 use std::collections::BTreeSet;
 use std::net::{Ipv4Addr, TcpListener};
 use std::path::PathBuf;
@@ -29,29 +27,13 @@ use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 
 const DIM: &str = "overworld";
 /// 单机玩家在网关里的账户编号。
-const ACCOUNT: u64 = 1;
+pub(super) const ACCOUNT: u64 = 1;
 /// 每次最多发布的区块列数，避免一帧里读太多方块。
 const PER_TICK: usize = 6;
 const TICK_EVERY: Duration = Duration::from_millis(100);
 const SAVE_EVERY: Duration = Duration::from_secs(30);
 const RESCAN_EVERY: Duration = Duration::from_secs(2);
-
-/// 单机还没有基地总览数据，先给一份空视图，网页的地图页可用。
-struct EmptyOverview(Arc<orders::Orders>);
-impl ViewSource for EmptyOverview {
-    fn snapshot(&self, account: u64) -> Result<Vec<u8>, String> {
-        if account != ACCOUNT {
-            return Err("no_access".to_owned());
-        }
-        self.0.snapshot()
-    }
-    fn version(&self) -> u64 {
-        1
-    }
-    fn overview(&self, _account: u64) -> Option<Value> {
-        Some(json!({"version": 1, "now_ms": 0, "territories": []}))
-    }
-}
+const CODE_TTL_SECS: u64 = 300;
 
 /// 本机网关的游戏线程一侧。
 pub struct WebConsole {
@@ -73,11 +55,11 @@ pub struct WebConsole {
     file: Option<PathBuf>,
     dirty: bool,
     last_save: Instant,
-    /// 目前只有测试读：之后游戏内“重发配对码”命令要用。
-    #[cfg_attr(not(test), allow(dead_code))]
+    /// 网关实例（供游戏内“重新签发配对码”复用）。
     gateway: Arc<Gateway>,
-    #[cfg_attr(not(test), allow(dead_code))]
     addr: std::net::SocketAddr,
+    /// 最近签发的 8 位配对码及其签发时刻。
+    issued: Option<(String, Instant)>,
 }
 
 impl Drop for WebConsole {
@@ -105,7 +87,7 @@ impl WebConsole {
         let listener = TcpListener::bind((Ipv4Addr::LOCALHOST, port)).map_err(|e| e.to_string())?;
         let addr = listener.local_addr().map_err(|e| e.to_string())?;
         let file = world.map(|w| w.join("web_map.bin"));
-        let store = Arc::new(load(file.as_deref()));
+        let store = Arc::new(load_store(file.as_deref()));
         let layers = Arc::new(Mutex::new(Layers::default()));
         #[cfg(feature = "factory")]
         let cameras = cameras::Cameras::new(ACCOUNT);
@@ -125,23 +107,29 @@ impl WebConsole {
             .map_err(|e| format!("{e:?}"))?;
         eprintln!("网页控制台 http://{addr}/  配对码 {code}（5 分钟内有效，只能用一次）");
         let gw = gateway.clone();
-        let orders = Arc::new(orders::Orders::default());
-        let board = Arc::new(OrderBoard::default());
+        let (orders, board) = (
+            Arc::new(orders::Orders::default()),
+            Arc::new(OrderBoard::default()),
+        );
+        #[cfg(feature = "factory")]
+        let cam_hub = Some(cameras.hub.clone());
+        #[cfg(not(feature = "factory"))]
+        let cam_hub = None;
+        let sink = Arc::new(orders::OrderSink {
+            orders: orders.clone(),
+            account: ACCOUNT,
+        });
         let services = Arc::new(Services {
             orders: Some(board.clone()),
             view: Arc::new(EmptyOverview(orders.clone())),
             map: Some(map.clone()),
-            commands: Some(Arc::new(orders::OrderSink {
-                orders: orders.clone(),
-                account: ACCOUNT,
-            })),
-            #[cfg(feature = "factory")]
-            cameras: Some(cameras.hub.clone()),
-            #[cfg(not(feature = "factory"))]
-            cameras: None,
+            commands: Some(sink),
+            cameras: cam_hub,
         });
-        let stop = Arc::new(AtomicBool::new(false));
-        let flag = stop.clone();
+        let (stop, flag) = {
+            let s = Arc::new(AtomicBool::new(false));
+            (s.clone(), s)
+        };
         std::thread::Builder::new()
             .name("web-console".into())
             .spawn(move || {
@@ -167,16 +155,48 @@ impl WebConsole {
             last_save: Instant::now(),
             gateway,
             addr,
+            issued: Some((code, Instant::now())),
         })
     }
 
+    /// 读取当前本机网页控制台运行态、监听端口、8 位配对码与过期倒计时。
+    pub fn status(&self) -> WebConsoleStatus {
+        let running = !self.stop.load(Ordering::Relaxed);
+        let (pair_code, expires_in_secs) = self
+            .issued
+            .as_ref()
+            .and_then(|(c, at)| {
+                let left = CODE_TTL_SECS.saturating_sub(at.elapsed().as_secs());
+                (left > 0).then(|| (Some(c.clone()), left))
+            })
+            .unwrap_or((None, 0));
+        WebConsoleStatus {
+            url: format!("http://{}/", self.addr),
+            port: self.addr.port(),
+            running,
+            pair_code,
+            expires_in_secs,
+        }
+    }
+
+    /// 重新签发一枚 8 位一次性配对码（5 分钟有效）并返回刷新后的状态快照。
+    pub fn reissue_pair_code(&mut self) -> Option<WebConsoleStatus> {
+        let code = self.pair_code()?;
+        self.issued = Some((code, Instant::now()));
+        Some(self.status())
+    }
+
     /// 再发一个配对码，5 分钟内有效。
-    #[cfg(test)]
     fn pair_code(&self) -> Option<String> {
         let now = SystemTime::now()
             .duration_since(UNIX_EPOCH)
             .map_or(0, |d| d.as_millis() as u64);
         self.gateway.issue_code(ACCOUNT, now).ok()
+    }
+
+    #[cfg(test)]
+    pub(super) fn start_for_test() -> Self {
+        Self::start(0, None).expect("start test web console")
     }
 
     /// 游戏线程每帧调用：执行网页排进来的请求桌订单。
@@ -246,7 +266,6 @@ impl WebConsole {
 }
 
 impl WebConsole {
-    /// 已探索地表写进存档目录的 `web_map.bin`：先写临时文件再换名。写失败只打日志，不影响游戏。
     fn save(&mut self) {
         self.last_save = Instant::now();
         let Some(file) = &self.file else { return };
@@ -254,22 +273,14 @@ impl WebConsole {
             return;
         }
         let tmp = file.with_extension("bin.tmp");
-        match std::fs::write(&tmp, self.store.encode()).and_then(|_| std::fs::rename(&tmp, file)) {
-            Ok(()) => self.dirty = false,
-            Err(e) => eprintln!("网页地图存档失败：{e}"),
+        if let Err(e) =
+            std::fs::write(&tmp, self.store.encode()).and_then(|_| std::fs::rename(&tmp, file))
+        {
+            eprintln!("网页地图存档失败：{e}");
+        } else {
+            self.dirty = false;
         }
     }
-}
-
-/// 读已探索地表。没有文件是正常的；文件损坏时从空白开始，旧文件在下次存档时被换掉。
-fn load(file: Option<&std::path::Path>) -> ColumnStore {
-    let Some(bytes) = file.and_then(|f| std::fs::read(f).ok()) else {
-        return ColumnStore::new();
-    };
-    ColumnStore::decode(&bytes).unwrap_or_else(|_| {
-        eprintln!("网页地图存档无法读取，从空白开始");
-        ColumnStore::new()
-    })
 }
 
 #[cfg(test)]

@@ -3,7 +3,7 @@
 use crate::agent::{
     self,
     actuate::ActuateRunner,
-    ego_state,
+    command_wait, ego_state,
     parse::{self, LookReq},
     parse_input, profile,
     queue::{TaskRunner, TickStep},
@@ -27,6 +27,7 @@ impl Play {
         if !agent::active() {
             return;
         }
+        agent::sync_play_clock(self.net.is_some());
         let size = self.window.inner_size();
         agent::set_window_size(size.width, size.height);
         agent::poll_shot_timeout();
@@ -113,6 +114,27 @@ impl Play {
                     let _ = reply.send(agent::err_json("等待 ActionResult 超时"));
                 }
             }
+            TickStep::PollCommand {
+                timed_out,
+                before,
+                reply,
+            } => {
+                let mark = before.as_ref().or_else(|| runner.current_command_mark());
+                let recent = self.overlay.chat.log.recent(self.overlay.chat.log.len(), 0);
+                let lines = mark.map(|m| m.collect_since(&recent)).unwrap_or_default();
+                match command_wait::resolve_command_poll(lines, timed_out) {
+                    command_wait::PollOutcome::Pending => {}
+                    command_wait::PollOutcome::Reply(resp) => {
+                        agent::sync_chat(self.game.global_time_ms(), &recent);
+                        runner.finish_command_wait();
+                        let _ = reply.send(resp);
+                    }
+                    command_wait::PollOutcome::Timeout(resp) => {
+                        agent::sync_chat(self.game.global_time_ms(), &recent);
+                        let _ = reply.send(resp);
+                    }
+                }
+            }
         }
 
         if !runner.busy() && !actuate.busy() {
@@ -177,7 +199,6 @@ impl Play {
                 Ok(r) => world::find_json(&self.game, &r),
                 Err(e) => agent::err_json(e),
             },
-            "agent.command" => self.agent_command(req),
             "agent.window" => world::window_json(&self.vui.ui, &self.overlay),
             "agent.window_click" => self.agent_window_click(req),
             "agent.events" => {
@@ -219,36 +240,6 @@ impl Play {
             other => agent::err_json(format!("未知代理命令：{other}")),
         };
         (resp, false)
-    }
-
-    fn agent_command(&mut self, req: &Value) -> Value {
-        let text = match parse::parse_command(req) {
-            Ok(t) => t,
-            Err(e) => return agent::err_json(e),
-        };
-        let before = self.overlay.chat.log.len();
-        let line = if text.starts_with('/') {
-            text
-        } else {
-            format!("/{text}")
-        };
-        let submitted = match mw_chat::parse(&line) {
-            Ok(cmd) => mw_chat::Submitted::Command(cmd),
-            Err(e) => mw_chat::Submitted::Invalid(e),
-        };
-        if self.net.is_some() {
-            self.submit_remote(submitted);
-            let recent = self.overlay.chat.log.recent(self.overlay.chat.log.len(), 0);
-            let lines: Vec<String> = recent.iter().skip(before).map(|l| l.text.clone()).collect();
-            agent::sync_chat(self.game.global_time_ms(), &recent);
-            return json!({"ok": true, "remote": true, "lines": lines});
-        }
-        self.overlay
-            .submit(submitted, &mut self.game, &mut self.vui.ui);
-        let recent = self.overlay.chat.log.recent(self.overlay.chat.log.len(), 0);
-        let lines: Vec<String> = recent.iter().skip(before).map(|l| l.text.clone()).collect();
-        agent::sync_chat(self.game.global_time_ms(), &recent);
-        json!({"ok": true, "lines": lines})
     }
 
     fn agent_window_click(&mut self, req: &Value) -> Value {

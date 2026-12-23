@@ -8,7 +8,7 @@ use mw_mod_drops::{DropsDomain, Intent as DropsIntent};
 use mw_mod_player::Op;
 use mw_runtime::action::{Domain, Reject, ResKey};
 
-fn room_for(views: &BaseViews<'_>, player: u64, key: &ResKey) -> u32 {
+pub(crate) fn room_for(views: &BaseViews<'_>, player: u64, key: &ResKey) -> u32 {
     let Some(core) = views.player.core(player) else {
         return 0;
     };

@@ -162,14 +162,6 @@ impl RegionReader {
         region::decode_chain(Some(&base_bytes), &refs).map(Some)
     }
 
-    /// 最新已提交一代里某非主维度区域基础文件的字节（已校验）。
-    pub fn dim_region_bytes(&self, dim: &str, r: [Coord; 3]) -> Result<Option<Vec<u8>>, SaveError> {
-        let f = self
-            .manifest()
-            .and_then(|m| m.dim_regions.get(&(dim.to_string(), r)).cloned());
-        f.map(|f| self.read_ref(&f)).transpose()
-    }
-
     /// 最新已提交一代里某非主维度状态域的字节（已校验）。
     pub fn dim_domain_bytes(&self, dim: &str, name: &str) -> Result<Option<Vec<u8>>, SaveError> {
         let key = (dim.to_string(), name.to_string());

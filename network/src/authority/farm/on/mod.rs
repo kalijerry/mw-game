@@ -47,6 +47,7 @@ pub(in crate::authority) struct FarmServer {
     /// 耕地的存档方块编号。
     farmland: u32,
     last_ms: u64,
+    terrain_cursor: Option<u64>,
     seen: BTreeSet<ChunkPos>,
     revs: BTreeMap<[Coord; 3], u64>,
     last_op: u64,
@@ -120,6 +121,7 @@ impl FarmServer {
             emission: grid::emission_table(block_names)?,
             farmland,
             last_ms: now,
+            terrain_cursor: None,
             seen: BTreeSet::new(),
             revs: BTreeMap::new(),
             last_op: 0,

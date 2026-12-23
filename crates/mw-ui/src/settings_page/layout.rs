@@ -1,5 +1,6 @@
 //! 设置页响应式布局几何与分组表定义（桌面左侧导航栏 / Compact 顶部页签 + 分区行模型）。
 
+use super::minimap_rows::MINI;
 use super::sections::section_header_before;
 use super::Entry;
 use crate::draw::Rect;
@@ -89,6 +90,15 @@ pub const TABS: [(&str, &[Cell]); 6] = [
             Cell::Field(Field::MapMark(MapMark::Animal)),
             Cell::Field(Field::MapMark(MapMark::Villager)),
             Cell::Field(Field::MapMark(MapMark::Player)),
+            MINI[0],
+            MINI[1],
+            MINI[2],
+            MINI[3],
+            MINI[4],
+            MINI[5],
+            MINI[6],
+            MINI[7],
+            MINI[8],
         ],
     ),
     (

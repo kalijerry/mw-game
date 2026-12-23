@@ -2,6 +2,7 @@
 mod belt_line;
 mod casting;
 mod circuit_play;
+mod clicks_tools;
 mod crop_card;
 mod fac_base;
 mod fac_burner;
@@ -29,4 +30,7 @@ mod moving_kit;
 mod moving_pipes;
 mod moving_pumps;
 mod moving_sorter;
+mod plate_join;
 mod raise_kit;
+mod readout;
+mod tank_spill;

@@ -1,4 +1,4 @@
-//! `gui.json` 解析与配色键映射工具。
+//! `gui.json` 解析、语义图标键名映射与配色键映射工具。
 
 use crate::json::{self, Json};
 use mw_ui::draw::Color;
@@ -18,7 +18,25 @@ pub struct GuiElement {
     pub slice: Option<[u16; 4]>,
 }
 
-/// 解析自 `gui.json` 的元数据。
+/// `gui.json` 中单个语义图标的贴图映射与着色策略。
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct GuiIcon {
+    /// `textures/gui/` 下不含 `.png` 的文件名。
+    pub texture: String,
+    /// 是否按命令颜色着色；`false` 保留原像素多色（仅继承透明度）。
+    pub tint: bool,
+}
+
+/// `gui.json` 中按外观（`dark` / `light` / `classic`）覆盖的皮肤槽位与图标表。
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct GuiVariant {
+    /// 该外观下的元素纹理与九宫格切边覆盖。
+    pub elements: HashMap<String, GuiElement>,
+    /// 该外观下的语义图标贴图覆盖。
+    pub icons: HashMap<String, GuiIcon>,
+}
+
+/// 解析自 `gui.json` 的元数据（向后兼容 v1 仅含 `colors` 与 18 基础 `elements` 的格式）。
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct GuiManifest {
     /// 最近邻放大倍数（默认 `2.0`，高清包可小于 `1.0`）。
@@ -31,6 +49,10 @@ pub struct GuiManifest {
     pub colors: HashMap<String, Color>,
     /// 元素名到纹理/切边定义。
     pub elements: HashMap<String, GuiElement>,
+    /// 语义图标名（对应 [`IconKind`]）到像素贴图定义。
+    pub icons: HashMap<String, GuiIcon>,
+    /// 按外观名（`"dark"` / `"light"` / `"classic"`）分发的变体覆盖表。
+    pub variants: HashMap<String, GuiVariant>,
 }
 
 /// 解析 `#rrggbb` 或 `#rrggbbaa` 颜色字面量。
@@ -53,7 +75,63 @@ fn as_f32(v: &Json) -> Option<f32> {
     }
 }
 
-/// 解析一份 `gui.json` 文本。缺省字段保留默认值。
+fn parse_elements_map(obj: &HashMap<String, Json>) -> HashMap<String, GuiElement> {
+    let mut out = HashMap::new();
+    for (name, v) in obj {
+        let Some(tex) = v.get("texture").and_then(Json::as_str) else {
+            continue;
+        };
+        let slice = v.get("slice").and_then(Json::as_array).and_then(|arr| {
+            if arr.len() != 4 {
+                return None;
+            }
+            let mut s = [0u16; 4];
+            for (dst, src) in s.iter_mut().zip(arr) {
+                let n = as_f32(src)?;
+                if n < 0.0 || n > f32::from(u16::MAX) {
+                    return None;
+                }
+                *dst = n.round() as u16;
+            }
+            Some(s)
+        });
+        out.insert(
+            name.clone(),
+            GuiElement {
+                texture: tex.to_owned(),
+                slice,
+            },
+        );
+    }
+    out
+}
+
+fn parse_icons_map(obj: &HashMap<String, Json>) -> HashMap<String, GuiIcon> {
+    let mut out = HashMap::new();
+    for (name, v) in obj {
+        if let Some(tex) = v.as_str() {
+            out.insert(
+                name.clone(),
+                GuiIcon {
+                    texture: tex.to_owned(),
+                    tint: false,
+                },
+            );
+        } else if let Some(tex) = v.get("texture").and_then(Json::as_str) {
+            let tint = v.get("tint").and_then(Json::as_bool).unwrap_or(false);
+            out.insert(
+                name.clone(),
+                GuiIcon {
+                    texture: tex.to_owned(),
+                    tint,
+                },
+            );
+        }
+    }
+    out
+}
+
+/// 解析一份 `gui.json` 文本。缺省字段保留默认值，完全兼容 v1 格式。
 pub fn parse_manifest(text: &str) -> Result<GuiManifest, String> {
     let root = json::parse(text)?;
     let mut out = GuiManifest {
@@ -74,31 +152,21 @@ pub fn parse_manifest(text: &str) -> Result<GuiManifest, String> {
         }
     }
     if let Some(elements) = root.get("elements").and_then(Json::as_object) {
-        for (name, v) in elements {
-            let Some(tex) = v.get("texture").and_then(Json::as_str) else {
-                continue;
-            };
-            let slice = v.get("slice").and_then(Json::as_array).and_then(|arr| {
-                if arr.len() != 4 {
-                    return None;
-                }
-                let mut s = [0u16; 4];
-                for (dst, src) in s.iter_mut().zip(arr) {
-                    let n = as_f32(src)?;
-                    if n < 0.0 || n > f32::from(u16::MAX) {
-                        return None;
-                    }
-                    *dst = n.round() as u16;
-                }
-                Some(s)
-            });
-            out.elements.insert(
-                name.clone(),
-                GuiElement {
-                    texture: tex.to_owned(),
-                    slice,
-                },
-            );
+        out.elements = parse_elements_map(elements);
+    }
+    if let Some(icons) = root.get("icons").and_then(Json::as_object) {
+        out.icons = parse_icons_map(icons);
+    }
+    if let Some(variants) = root.get("variants").and_then(Json::as_object) {
+        for (vname, vobj) in variants {
+            let mut variant = GuiVariant::default();
+            if let Some(elems) = vobj.get("elements").and_then(Json::as_object) {
+                variant.elements = parse_elements_map(elems);
+            }
+            if let Some(icons) = vobj.get("icons").and_then(Json::as_object) {
+                variant.icons = parse_icons_map(icons);
+            }
+            out.variants.insert(vname.clone(), variant);
         }
     }
     Ok(out)

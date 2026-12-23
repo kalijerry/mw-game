@@ -2,6 +2,8 @@
 //! 账本规则与单机同一份（`mw_packs::area`）。地形、背包和撤销记录写在同一条交接日志里；
 //! 成不成都发一条只有本人看得到的话，被拒的命令封存为未执行。
 
+pub(super) mod paste;
+
 use super::command::{chunk_of_block, AuthorityCommand, CommandReceipt};
 use super::handoff::Ledger;
 use super::handoff_hook::Part;

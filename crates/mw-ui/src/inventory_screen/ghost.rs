@@ -95,11 +95,6 @@ impl InventoryScreen {
         self.ghost.as_ref()
     }
 
-    /// 手动清除合成格虚影。
-    pub fn clear_ghost(&mut self) {
-        self.ghost = None;
-    }
-
     /// 同步虚影与当前合成格状态，全部放入真物品后自动消退。
     pub(crate) fn sync_ghost(&mut self, player: &PlayerInv) {
         if let Some(g) = self.ghost.as_mut() {

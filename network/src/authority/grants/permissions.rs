@@ -101,6 +101,19 @@ impl AuthorityGrants {
         self.host().is_some_and(|(p, _)| p == player)
     }
 
+    /// 这次开放期间要不要让所有成员用玩法指令。和世界存的作弊开关分开，不写盘；
+    /// 只能由开服的一方在进程内调用。
+    pub fn set_session_cheats(&self, on: bool) {
+        self.policy.set_session_cheats(on);
+    }
+
+    /// 本次放开时给不给：房主拿房主能拿的全部，别人另外不给强制加载。
+    fn session_granted(&self, player: PlayerId, perm: CommandPerm) -> bool {
+        self.policy.session_cheats()
+            && perm.host_grantable()
+            && (self.is_host(player) || (perm != CommandPerm::Forceload && self.member(player)))
+    }
+
     /// 授予指定玩家某项服务端命令权限。
     pub fn grant_command(&mut self, player: PlayerId, perm: CommandPerm) {
         self.command_perms.entry(player).or_default().insert(perm);
@@ -134,6 +147,7 @@ impl AuthorityGrants {
             CommandPerm::Waypoint | CommandPerm::Claim | CommandPerm::Player
         ) || (perm.host_grantable() && self.host() == Some((player, true)))
             || (self.member(player) && self.policy.is_admin(player))
+            || self.session_granted(player, perm)
         {
             return true;
         }
