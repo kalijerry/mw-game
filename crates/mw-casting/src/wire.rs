@@ -88,8 +88,10 @@ mod tests {
 
     #[test]
     fn a_dug_bed_survives_the_round_trip_and_fits_one_field() {
-        let mut bed = Bed::default();
-        bed.tin = 3;
+        let mut bed = Bed {
+            tin: 3,
+            ..Bed::default()
+        };
         for x in 1..20 {
             bed.dig((x, 8), true);
         }
