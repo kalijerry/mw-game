@@ -228,6 +228,7 @@ pub(in crate::authority) fn build_state(
         chat: ChatHub::default(),
         bells: Default::default(),
         campfires: Default::default(),
+        armor_ench: Default::default(),
         casting: crate::authority::hand_use::casting::CastingHost::open(&mut store)?,
         area: crate::authority::area::AreaLog::open(&mut store)?,
         sculpt: Default::default(),

@@ -3,6 +3,8 @@
 use super::inv::RemoteCmd;
 use crate::game::VoxelGame;
 use crate::survival::Survival;
+use mw_items::enchant::ToolEnchantMod;
+use mw_items::enchant_stats::{durability_permille, tool_enchant_state, CombinedArmorEnchant};
 
 /// 服务端发来的历练与铭刻候选数值。
 #[derive(Clone, Copy, Debug, Default)]
@@ -13,6 +15,28 @@ pub struct RemoteEnchant {
     pub player: u64,
     /// 候选池种子。
     pub seed: u64,
+}
+
+/// 联机时手持工具与护甲的铭刻效果；过热和耐久由服务端结算。
+pub(crate) fn remote_gear(
+    s: &Survival<'_>,
+    suspended: &mut [bool; 4],
+) -> (ToolEnchantMod, CombinedArmorEnchant, bool, [bool; 4]) {
+    let held = s.inv.held();
+    let tool = held.map_or_else(ToolEnchantMod::default, |h| {
+        let (tool, unstable, ..) = tool_enchant_state(s.items, h, false);
+        let spent = unstable && durability_permille(s.items, h) < 200;
+        if spent {
+            ToolEnchantMod::default()
+        } else {
+            tool
+        }
+    });
+    let armor = s.inv.armor_enchant_summary(s.items, *suspended);
+    for (slot, held) in suspended.iter_mut().enumerate() {
+        *held = armor.has_unstable[slot] && !armor.active[slot];
+    }
+    (tool, armor, false, *suspended)
 }
 
 impl VoxelGame {

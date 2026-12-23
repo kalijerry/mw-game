@@ -31,7 +31,9 @@ impl AuthorityState {
         let max_air_ms = self.players.state.core(player.0).map_or(base_air, |c| {
             let reg = self.players.registry();
             let air = c.active().loadout(reg).breath_ms(base_air);
-            let ench = c.active().armor_enchant_summary(reg, [false; 4]);
+            let ench = c
+                .active()
+                .armor_enchant_summary(reg, self.suspended_armor(player));
             let bonus = (u64::from(air) * u64::from(ench.breath_bonus_permille)) / 1_000;
             air.saturating_add(bonus as u32)
         });

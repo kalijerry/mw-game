@@ -16,6 +16,7 @@ mod digging;
 mod doors;
 mod enchant;
 mod enchant_area;
+mod enchant_armor;
 mod enchant_curses;
 mod enchant_tools;
 mod fishing;

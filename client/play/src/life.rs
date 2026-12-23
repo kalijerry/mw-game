@@ -71,6 +71,8 @@ pub(crate) struct Life {
     pub(crate) armor: mw_items::ArmorStats,
     /// 当前穿戴护甲附魔效果汇总（含跨部位共鸣）。
     pub(crate) armor_ench: mw_items::enchant_stats::CombinedArmorEnchant,
+    /// 联机时被不稳定诅咒停用的护甲槽。
+    pub(crate) armor_suspended: [bool; 4],
     /// 当前重力档位的基础 `(old_gravity, jump_speed, sink_speed)`。
     pub(crate) base_motion: Option<(bool, f32, f32)>,
     /// 本帧落地时的整数坠落高度（格），供 `WindGlide` 共鸣判定安全阈值。
@@ -106,6 +108,7 @@ impl Life {
             fire_resist: 0,
             armor: mw_items::ArmorStats::default(),
             armor_ench: mw_items::enchant_stats::CombinedArmorEnchant::default(),
+            armor_suspended: [false; 4],
             base_motion: None,
             last_fall_blocks: 0,
             last_hit_face: 0,

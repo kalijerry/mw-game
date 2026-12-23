@@ -71,3 +71,33 @@ fn overheat_curse_burns_after_eight_quick_blocks() {
     b.beats_until("烫伤", 40, |b| b.game.vitals_view().health == full - 1)
         .unwrap();
 }
+
+#[test]
+fn fortune_and_greed_give_nothing_from_ore_the_pick_cannot_harvest() {
+    let mut w = world(2026);
+    let b = &mut w.bench;
+    b.command(
+        "/give wooden_pick 1 fortune_ore:3 curse_greed:1".into(),
+        |b| b.count("wooden_pick") >= 1,
+    )
+    .unwrap();
+    let item = b.items.id("wooden_pick").unwrap();
+    let slot = (0..9)
+        .find(|&i| b.inv.inv.get(i).is_some_and(|s| s.item == item))
+        .unwrap();
+    b.frame(FrameInput {
+        slot_key: Some(slot),
+        ..Default::default()
+    });
+    b.settle().unwrap();
+    for _ in 0..3 {
+        mine(b, "base:ore_iron", 20);
+    }
+    let loose: u32 = b.game.loose_items().map(|d| d.count).sum();
+    let carried: u32 = (0..36)
+        .filter_map(|i| b.inv.inv.get(i))
+        .map(|s| s.count)
+        .sum();
+    // 身上只剩那把镐。
+    assert_eq!((carried, loose), (1, 0), "木镐挖铁矿不该出东西");
+}
