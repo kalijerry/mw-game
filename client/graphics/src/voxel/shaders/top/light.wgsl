@@ -45,6 +45,7 @@ const SLOPE_BOUNCE = vec3(0.105, 0.095, 0.060);
 const SLOPE_AHEAD = 1.5;
 // 天边烧红时四面都是红霞，背阴处的光乘上它。
 const RUDDY_SHADE = vec3(2.0, 1.7, 1.5);
+const MOON_GLOSS = 0.12; // 月光在干石头上的反光最多加这么亮
 // 太阳低又全阴时，草坪的底色乘上它。
 const LAWN_LIFT = vec3(0.9, 1.5, 1.3);
 
@@ -134,7 +135,11 @@ fn slope_bounce(p: vec3<f32>, face: vec3<f32>, sky: f32) -> vec3<f32> {
     let sun = day.main_light.rgb * smoothstep(0.35, 0.95, lit.x) * mix(1., ao, select(0.25, 0.5, lit.w > 0.)) * shape.a;
     if sun.r + sun.b > 1e-5 && (dot(face, g.sun.xyz) > 0. || lit.w > 0.) {
         let beam = sun * sunlit(shadow_place(world, face), world) * ground_shade(world) * sun_tint(world) * mix(vec3(1.), DAWN_GOLD, dawn);
-        c += material_direct(skin, v, g.sun.xyz, beam);
+        var direct = material_direct(skin, v, g.sun.xyz, beam);
+        // 夜里曝光拉得高，石头上一个光滑的格子映着月亮会比月亮还亮；只有积水和金属才那样闪。
+        let dull = (1. - day.haze.w) * (1. - pool) * (1. - skin.metal);
+        direct = mix(direct, min(direct, beam * (skin.albedo + MOON_GLOSS)), dull);
+        c += direct;
         // 贴图上深一点的格子是叶子之间的缝，水珠少。
         let tips = 0.35 + 0.65 * smoothstep(0.02, 0.16, bright_of(skin.albedo));
         // 水珠映的是云缝里那片天，比直射光白。
