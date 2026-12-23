@@ -35,7 +35,7 @@ pub(super) use cargo::carries;
 pub(super) use journal::{current_rev, redo, DECKS_DOMAIN};
 #[cfg(test)]
 pub(super) use ring_edit::{check_place, editable};
-pub(super) use ring_edit::{editable_in, ensure_placeable, near, near_in, Patch};
+pub(super) use ring_edit::{editable_in, ensure_placeable, near_in, Patch};
 pub(super) use yard::Land;
 
 /// 跳离载具甲板这么高以内还算在车上，与客户端一致。

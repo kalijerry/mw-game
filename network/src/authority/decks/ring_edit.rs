@@ -227,11 +227,3 @@ pub(in crate::authority) fn near_in(space: &Space, pos: [i32; 3], feet: [f32; 3]
     grid.near(mid, feet.map(f64::from))
         .map(|v| v.floor() as i32)
 }
-
-/// 绕圈的格子有许多种写法，换成离 `feet` 最近的那种。
-pub(in crate::authority) fn near(pos: [i32; 3], feet: [f32; 3]) -> [i32; 3] {
-    let mid = pos.map(|v| f64::from(v) + 0.5);
-    let grid = Grid::Ring(RingShape::standard());
-    grid.near(mid, feet.map(f64::from))
-        .map(|v| v.floor() as i32)
-}
