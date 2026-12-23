@@ -1,14 +1,9 @@
-//! 弹出页的布局与绘制。
+//! 弹出页 8 扇区径向轮盘绘制（列表/搜索模式见 `draw_list`）。
 
-use super::{Mode, QuickScreen, LIST_ROWS, WHEEL_PAGES, WHEEL_SLOTS};
-use crate::draw::{Align, DrawList, Rect};
-use crate::theme::*;
-use crate::widgets::{draw_focus_ring, panel};
+use super::{Mode, QuickScreen, WHEEL_PAGES, WHEEL_SLOTS};
+use crate::draw::{Align, DrawList, FontStyle, Rect};
+use crate::tokens::{FONT_CAPTION, FONT_MICRO};
 
-const CELL_W: f32 = 96.0;
-const CELL_H: f32 = 30.0;
-const LIST_W: f32 = 320.0;
-const ROW: f32 = 22.0;
 /// 指针离中心不到这个距离时不选任何格。
 const DEADZONE: f32 = 26.0;
 
@@ -17,20 +12,14 @@ impl QuickScreen {
         ((self.size.0 / 2.0).floor(), (self.size.1 / 2.0).floor())
     }
 
-    /// 轮盘第 `i` 格：从正上方起顺时针。
-    pub(super) fn wheel_cell(&self, i: usize) -> Rect {
-        let (cx, cy) = self.center();
-        let angle = i as f32 / WHEEL_SLOTS as f32 * std::f32::consts::TAU;
-        let (rx, ry) = (CELL_W * 1.45, CELL_H * 3.0);
-        Rect::new(
-            (cx + angle.sin() * rx - CELL_W / 2.0).floor(),
-            (cy - angle.cos() * ry - CELL_H / 2.0).floor(),
-            CELL_W,
-            CELL_H,
-        )
+    fn wheel_radii(&self) -> (f32, f32) {
+        let min_side = self.size.0.min(self.size.1);
+        let outer = (min_side * 0.36).clamp(92.0, 146.0);
+        let inner = (outer * 0.38).clamp(38.0, 56.0);
+        (inner, outer)
     }
 
-    /// 指针方向上的格子；按方向算，不必停在格子里。
+    /// 指针方向上的扇区编号（0 为正上方，顺时针 0..8）；落入中心死区返回 `None`。
     pub(super) fn wheel_at(&self) -> Option<usize> {
         let (x, y) = self.pointer?;
         let (cx, cy) = self.center();
@@ -43,43 +32,7 @@ impl QuickScreen {
         Some(i.rem_euclid(WHEEL_SLOTS as i32) as usize)
     }
 
-    fn list_panel(&self) -> Rect {
-        let rows = if self.mode == Mode::Menu {
-            self.entries.len().clamp(1, LIST_ROWS)
-        } else {
-            LIST_ROWS
-        };
-        let top = if self.typing() { 52.0 } else { 26.0 };
-        let h = top + rows as f32 * ROW + 8.0;
-        let w = LIST_W.min(self.size.0 - 8.0);
-        Rect::new(
-            ((self.size.0 - w) / 2.0).floor(),
-            ((self.size.1 - h) / 2.0).floor().max(0.0),
-            w,
-            h,
-        )
-    }
-
-    /// 列表可见的第一项序号与各可见行的矩形。
-    pub(super) fn list_rows(&self) -> (usize, Vec<Rect>) {
-        let p = self.list_panel();
-        let total = self.matches().len();
-        let start = self.cursor.saturating_sub(LIST_ROWS - 1);
-        let top = if self.typing() { 52.0 } else { 26.0 };
-        let rects = (0..total.saturating_sub(start).min(LIST_ROWS))
-            .map(|i| {
-                Rect::new(
-                    p.x + PAD,
-                    p.y + top + i as f32 * ROW,
-                    p.w - 2.0 * PAD,
-                    ROW - 2.0,
-                )
-            })
-            .collect();
-        (start, rects)
-    }
-
-    /// 画整页。
+    /// 画整页（零发声）。
     pub fn draw(&self, out: &mut DrawList) {
         if self.mode == Mode::Wheel {
             self.draw_wheel(out);
@@ -89,81 +42,151 @@ impl QuickScreen {
     }
 
     fn draw_wheel(&self, out: &mut DrawList) {
-        let hover = self.wheel_at();
-        for i in 0..WHEEL_SLOTS {
-            let r = self.wheel_cell(i);
-            let slot = self.page * WHEEL_SLOTS + i;
-            out.fill(r, if hover == Some(i) { SLOT_HOVER } else { PANEL });
-            out.frame(r, PANEL_EDGE, 2.0);
-            let (label, color) = match self.slot_entry(slot) {
-                Some(e) => (e.label.clone(), TEXT),
-                None => (crate::i18n::tr("key.wheel.empty"), TEXT_DIM),
-            };
-            let y = r.y + (r.h - TEXT_SIZE) / 2.0;
-            out.text(r.x + r.w / 2.0, y, label, TEXT_SIZE, color, Align::Center);
-            if hover == Some(i) {
-                draw_focus_ring(out, r);
-            }
-        }
+        let tokens = out.look.tokens();
         let (cx, cy) = self.center();
-        let page = format!("{} / {}", self.page + 1, WHEEL_PAGES);
-        out.text(cx, cy - 28.0, page, TITLE_SIZE, ACCENT, Align::Center);
-        let help = crate::i18n::tr("key.wheel.help");
-        out.text(cx, cy + 14.0, help, TEXT_SIZE, TEXT_DIM, Align::Center);
-    }
+        let (inner_r, outer_r) = self.wheel_radii();
+        let hover = self.wheel_at();
+        let step = std::f32::consts::TAU / WHEEL_SLOTS as f32;
+        let gap = 0.035_f32;
 
-    fn draw_list(&self, out: &mut DrawList) {
-        let p = self.list_panel();
-        panel(out, p, &self.title);
-        if self.typing() {
-            let field = Rect::new(p.x + PAD, p.y + 26.0, p.w - 2.0 * PAD, 20.0);
-            out.fill(field, SLOT);
-            out.frame(field, ACCENT, 1.0);
-            let text = format!("{}_", self.query);
-            out.text(
-                field.x + 6.0,
-                field.y + 4.0,
-                text,
-                TEXT_SIZE,
-                TEXT,
-                Align::Left,
+        out.fill(
+            Rect::new(0.0, 0.0, self.size.0, self.size.1),
+            tokens.bg_scrim.with_alpha(150),
+        );
+
+        for i in 0..WHEEL_SLOTS {
+            let mid = -std::f32::consts::FRAC_PI_2 + i as f32 * step;
+            let a0 = mid - step * 0.5 + gap;
+            let a1 = mid + step * 0.5 - gap;
+            let active = hover == Some(i);
+            let r_out = if active { outer_r + 6.0 } else { outer_r };
+            let slot_idx = self.page * WHEEL_SLOTS + i;
+            let entry = self.slot_entry(slot_idx);
+            let fill = if active {
+                tokens.accent_primary.bg.with_alpha(232)
+            } else if entry.is_some() {
+                tokens.surface_base.with_alpha(228)
+            } else {
+                tokens.surface_recessed.with_alpha(190)
+            };
+            out.sector([cx, cy], inner_r + 2.0, r_out, a0, a1, fill);
+            out.arc(
+                [cx, cy],
+                r_out,
+                a0,
+                a1,
+                if active {
+                    tokens.accent_primary.fg
+                } else {
+                    tokens.border_default
+                },
+                if active { 2.0 } else { 1.0 },
             );
-        }
-        let found = self.matches();
-        if found.is_empty() {
-            let msg = crate::i18n::tr("key.page.empty");
-            out.text(
-                p.x + p.w / 2.0,
-                p.y + 60.0,
-                msg,
-                TEXT_SIZE,
-                TEXT_DIM,
+
+            let label_r = (inner_r + r_out) * 0.53;
+            let lx = cx + mid.cos() * label_r;
+            let ly = cy + mid.sin() * label_r - FONT_CAPTION * 0.55;
+            let (label, fg) = match entry {
+                Some(e) => (
+                    e.label.clone(),
+                    if active {
+                        tokens.text_primary
+                    } else {
+                        tokens.text_primary.with_alpha(230)
+                    },
+                ),
+                None => (crate::i18n::tr("key.wheel.empty"), tokens.text_disabled),
+            };
+            out.styled_text(
+                lx,
+                ly,
+                label,
+                FONT_CAPTION,
+                if active {
+                    FontStyle::Semibold
+                } else {
+                    FontStyle::Regular
+                },
+                Some((outer_r * 0.62).max(52.0)),
+                fg,
                 Align::Center,
             );
         }
-        let (start, rects) = self.list_rows();
-        for (line, r) in rects.into_iter().enumerate() {
-            let e = found[start + line];
-            if start + line == self.cursor {
-                out.fill(r, SLOT_HOVER);
-                out.frame(r, ACCENT, 1.0);
-            }
-            // 交互菜单可以按数字键直接选。
-            let label = if self.mode == Mode::Menu {
-                format!("{}  {}", start + line + 1, e.label)
+
+        out.sector(
+            [cx, cy],
+            0.0,
+            inner_r,
+            0.0,
+            std::f32::consts::TAU,
+            tokens.surface_elevated.with_alpha(238),
+        );
+        out.arc(
+            [cx, cy],
+            inner_r,
+            0.0,
+            std::f32::consts::TAU,
+            if hover.is_some() {
+                tokens.accent_primary.fg
             } else {
-                e.label.clone()
-            };
-            out.text(r.x + 6.0, r.y + 4.0, label, TEXT_SIZE, TEXT, Align::Left);
-            let hint = e.hint.clone();
-            out.text(
-                r.right() - 6.0,
-                r.y + 4.0,
-                hint,
-                TEXT_SIZE,
-                TEXT_DIM,
-                Align::Right,
-            );
+                tokens.border_default
+            },
+            1.5,
+        );
+
+        if let Some((px, py)) = self.pointer {
+            let (dx, dy) = (px - cx, py - cy);
+            let dist = dx.hypot(dy);
+            if dist >= DEADZONE {
+                let ux = dx / dist;
+                let uy = dy / dist;
+                let tip = dist.min(inner_r + 14.0);
+                out.polyline(
+                    vec![
+                        [cx + ux * (inner_r * 0.55), cy + uy * (inner_r * 0.55)],
+                        [cx + ux * tip, cy + uy * tip],
+                    ],
+                    tokens.accent_primary.fg,
+                    2.0,
+                    false,
+                );
+            }
         }
+
+        let active_name = hover
+            .and_then(|i| self.slot_entry(self.page * WHEEL_SLOTS + i))
+            .map(|e| e.label.clone())
+            .unwrap_or_else(|| self.title.clone());
+        out.styled_text(
+            cx,
+            cy - 18.0,
+            active_name,
+            FONT_CAPTION,
+            FontStyle::Semibold,
+            Some(inner_r * 1.8),
+            tokens.text_primary,
+            Align::Center,
+        );
+        let page = format!("{} / {}", self.page + 1, WHEEL_PAGES);
+        out.styled_text(
+            cx,
+            cy - 2.0,
+            page,
+            FONT_MICRO,
+            FontStyle::MonoNumeric,
+            Some(inner_r * 1.6),
+            tokens.accent_primary.fg,
+            Align::Center,
+        );
+        out.styled_text(
+            cx,
+            cy + outer_r + 12.0,
+            crate::i18n::tr("key.wheel.help"),
+            FONT_MICRO,
+            FontStyle::Regular,
+            Some((self.size.0 - 24.0).max(120.0)),
+            tokens.text_secondary,
+            Align::Center,
+        );
     }
 }
