@@ -2,13 +2,13 @@
 use mw_machine::register_machine_blocks;
 use mw_mod_machine::Workshop;
 use mw_mod_power::site;
-use mw_world::{BlockId, BlockPos, BlockRegistry, Chunk, Registry, World, WorldEvent, AIR};
+use mw_world::{BlockId, BlockPos, BlockRegistry, Chunk, Coord, Registry, World, WorldEvent, AIR};
 use std::collections::BTreeSet;
 
 /// 每排电缆格数。
 pub(crate) const ROW: usize = 200;
 const ROWS_PER_ISLAND: usize = 8;
-const Y: i32 = 8;
+const Y: Coord = 8;
 
 /// 场景用到的方块编号。
 #[derive(Clone, Copy)]
@@ -29,7 +29,7 @@ pub(crate) struct Site {
 
 /// 第 `row` 排第 `x` 格电缆。
 pub(crate) fn cable(row: usize, x: usize) -> BlockPos {
-    BlockPos::new(x as i32, Y, row as i32 * 3)
+    BlockPos::new(x as Coord, Y, row as Coord * 3)
 }
 
 impl Site {

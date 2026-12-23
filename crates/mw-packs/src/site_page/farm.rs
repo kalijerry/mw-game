@@ -8,7 +8,7 @@ use mw_mod_farm::{
     GreenhouseSnapshot, DEVICE_BLOCKS, FARM_DEVICES_ID, FARM_MANAGER_ID, GREENHOUSE_BLOCKS,
     MANAGER_BLOCK,
 };
-use mw_runtime::{BlockPos, World};
+use mw_runtime::{BlockPos, Coord, World};
 use std::borrow::Cow;
 
 type Rows = Vec<(Cow<'static, str>, SiteValue)>;
@@ -21,7 +21,7 @@ pub(super) fn is_block(name: &str) -> bool {
             .any(|d| d.0 == name)
 }
 
-pub(super) fn describe(sim: &World, [x, y, z]: [i32; 3]) -> Option<SitePage> {
+pub(super) fn describe(sim: &World, [x, y, z]: [Coord; 3]) -> Option<SitePage> {
     let pos = BlockPos::new(x, y, z);
     if let Some((_, views)) = sim.snapshot::<FarmDeviceSnapshot>() {
         if let Some(view) = views.get(&pos) {

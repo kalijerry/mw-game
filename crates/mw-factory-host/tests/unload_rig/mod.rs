@@ -3,14 +3,14 @@
 
 use mw_factory_host::Industry;
 use mw_mod_logistics::site::{Conduits, Containers};
-use mw_world::{BlockPos, BlockRegistry, Chunk, ChunkPos, Registry, World, WorldEvent, AIR};
+use mw_world::{BlockPos, BlockRegistry, Chunk, ChunkPos, Coord, Registry, World, WorldEvent, AIR};
 
 pub const C0: ChunkPos = ChunkPos::new(0, 0, 0);
 pub const C1: ChunkPos = ChunkPos::new(1, 0, 0);
 pub const C2: ChunkPos = ChunkPos::new(2, 0, 0);
 pub const STEAM: u32 = 16;
 
-pub fn at(x: i32, z: i32) -> BlockPos {
+pub fn at(x: Coord, z: Coord) -> BlockPos {
     BlockPos::new(x, 1, z)
 }
 

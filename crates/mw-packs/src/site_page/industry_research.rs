@@ -2,9 +2,9 @@
 
 use super::{SitePage, SiteValue};
 use mw_mod_research::ResearchSnapshot;
-use mw_runtime::World;
+use mw_runtime::{Coord, World};
 
-pub(super) fn describe(sim: &World, pos: [i32; 3]) -> Option<SitePage> {
+pub(super) fn describe(sim: &World, pos: [Coord; 3]) -> Option<SitePage> {
     let (_, view) = sim.snapshot::<ResearchSnapshot>()?;
     view.terminals.binary_search(&pos).ok()?;
     let list = |parts: Vec<String>| {

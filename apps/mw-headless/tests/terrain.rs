@@ -4,7 +4,7 @@ use mw_mod_worldext::{Generators, EXTENDED, LEGACY};
 use mw_runtime::{ModuleSet, WorldConfig};
 use mw_save::{ChunkStore, DirStore, WorldMeta};
 use mw_survey::{SiteKey, SiteKind};
-use mw_world::{BlockId, BlockRegistry, Chunk, ChunkPos, Registry, AIR};
+use mw_world::{BlockId, BlockRegistry, Chunk, ChunkPos, Coord, Registry, AIR};
 use mw_worldgen::digest;
 use std::fs;
 use std::path::{Path, PathBuf};
@@ -223,7 +223,7 @@ fn survey_reads_seeded_deposits_real_draws_and_player_edits() {
     let deposit = projection.extractors(1)[0];
     let entry = projection.project(1, deposit).unwrap();
     assert!(entry.reading.unwrap().remaining > 0);
-    let [x, y, z] = deposit.pos.map(|c| (c as i32).div_euclid(16));
+    let [x, y, z] = deposit.pos.map(|c| (c as Coord).div_euclid(16));
     let gen = Generators::new(17).unwrap();
     let mut store = DirStore::open(&path, gen.blocks()).unwrap();
     for cx in x - 1..=x + 1 {

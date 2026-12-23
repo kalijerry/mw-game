@@ -1,11 +1,11 @@
 //! 场景用的方块表，以及从配方表取出的机器种类。不写死设备名，新机器进表就自动进场景。
 use mw_factory_host::FactoryState;
 use mw_mod_logistics::site::Containers;
-use mw_world::{BlockPos, BlockRegistry, Chunk, ChunkPos, Registry, World, AIR};
+use mw_world::{BlockPos, BlockRegistry, Chunk, ChunkPos, Coord, Registry, World, AIR};
 use std::collections::BTreeMap;
 
 /// 场景所在高度。
-pub const Y: i32 = 1;
+pub const Y: Coord = 1;
 
 /// 一种机器和它的配方（每条配方的原料键与数量）。
 pub struct Kind {
@@ -57,7 +57,7 @@ fn usable(reg: &Registry, kinds: Vec<Kind>) -> Result<Vec<Kind>, String> {
     let (items, book) = mw_content::default_items().map_err(|e| format!("{e:?}"))?;
     let (mut state, _) = FactoryState::open(reg, items, &book, 1, None)?;
     let mut world = World::new();
-    for cx in 0..=(kinds.len() as i32 * 2 / 16) {
+    for cx in 0..=(kinds.len() as Coord * 2 / 16) {
         world.insert_chunk(ChunkPos::new(cx, 0, 0), Chunk::filled(AIR));
     }
     world.drain_events();
@@ -65,7 +65,7 @@ fn usable(reg: &Registry, kinds: Vec<Kind>) -> Result<Vec<Kind>, String> {
         let id = reg
             .lookup(&format!("base:{}", k.station))
             .ok_or("缺少方块")?;
-        world.set_block(BlockPos::new(i as i32 * 2, Y, 1), id);
+        world.set_block(BlockPos::new(i as Coord * 2, Y, 1), id);
     }
     let events = world.drain_events();
     state.on_events(&world, &events, &mut Containers::new(reg, 64));
@@ -75,7 +75,7 @@ fn usable(reg: &Registry, kinds: Vec<Kind>) -> Result<Vec<Kind>, String> {
         .filter(|(i, _)| {
             state
                 .industry
-                .is_machine(BlockPos::new(*i as i32 * 2, Y, 1))
+                .is_machine(BlockPos::new(*i as Coord * 2, Y, 1))
         })
         .map(|(_, k)| k)
         .collect())

@@ -68,9 +68,8 @@ fn configure_stage(spec: &str) -> FactoryStage {
         n: 1,
     };
     let mut bytes = vec![1u8, 1, 0, 0, 0, op.kind.code()];
-    for v in op.pos {
-        bytes.extend(v.to_le_bytes());
-    }
+    let [x, y, z] = op.pos;
+    mw_world::put_pos(&mut bytes, BlockPos::new(x, y, z));
     bytes.extend((op.item.len() as u16).to_le_bytes());
     bytes.extend(op.item.as_bytes());
     bytes.extend(1u32.to_le_bytes());

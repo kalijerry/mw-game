@@ -4,7 +4,7 @@ use crate::snapshot::{BlockInfo, ChestSnap, ChunkRuns, Slot, Snapshot};
 use mw_factory_host::{ChestSource, FactoryState, SourceSlot};
 use mw_items::ItemId;
 use mw_runtime::{PackPlan, StateStore, StoreError};
-use mw_world::{BlockId, BlockPos, BlockRegistry, ChunkPos, LocalPos, World, CHUNK_SIZE};
+use mw_world::{BlockId, BlockRegistry, ChunkPos, Coord, LocalPos, World, CHUNK_SIZE};
 use std::collections::{BTreeMap, BTreeSet};
 
 /// 拍快照需要宿主提供的东西。
@@ -95,11 +95,9 @@ pub fn capture(c: Capture<'_>) -> Result<Snapshot, String> {
                 _ => runs.push((id.0, 1)),
             }
             if (c.is_container)(id) {
-                let at = BlockPos::new(
-                    pos.x * CHUNK_SIZE + i32::from(local.x),
-                    pos.y * CHUNK_SIZE + i32::from(local.y),
-                    pos.z * CHUNK_SIZE + i32::from(local.z),
-                );
+                let at = pos
+                    .origin()
+                    .offset([local.x, local.y, local.z].map(i32::from));
                 chests.extend(chest(c.state, c.chests, [at.x, at.y, at.z]));
             }
         }
@@ -116,7 +114,7 @@ pub fn capture(c: Capture<'_>) -> Result<Snapshot, String> {
     })
 }
 
-fn chest(state: &FactoryState, source: &dyn ChestSource, pos: [i32; 3]) -> Option<ChestSnap> {
+fn chest(state: &FactoryState, source: &dyn ChestSource, pos: [Coord; 3]) -> Option<ChestSnap> {
     let items = state.industry.items();
     let slots = source
         .slots(pos)?

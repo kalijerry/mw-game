@@ -2225,6 +2225,9 @@ dependencies = [
 [[package]]
 name = "mw-high-bay"
 version = "0.2.0"
+dependencies = [
+ "mw-coord",
+]
 
 [[package]]
 name = "mw-horizon"
@@ -3080,6 +3083,7 @@ dependencies = [
  "mw-mod-husbandry",
  "mw-mod-logistics",
  "mw-mod-machine",
+ "mw-mod-magic",
  "mw-mod-player",
  "mw-mod-power",
  "mw-mod-structure",

@@ -112,7 +112,7 @@ mod tests {
         }
     }
 
-    fn at(x: i32) -> BlockPos {
+    fn at(x: mw_world::Coord) -> BlockPos {
         BlockPos::new(x, 0, 0)
     }
 

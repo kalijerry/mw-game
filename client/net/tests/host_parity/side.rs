@@ -34,6 +34,8 @@ pub struct Side {
     pub(crate) boxed: Option<BlockPos>,
     /// 这次右键要开的箱子或熔炉。
     pub(crate) asked: Option<BlockPos>,
+    /// 这次右键要开的机器，或只是可使用的方块。
+    opened: Option<BlockPos>,
     /// 出生点脚下那块地面上方的一格，场地按它定位。
     origin: [i32; 3],
     pub seen: Seen,
@@ -65,6 +67,7 @@ impl Side {
             eye: Vec3::ZERO,
             boxed: None,
             asked: None,
+            opened: None,
             origin,
             seen: Vec::new(),
         };
@@ -110,6 +113,7 @@ impl Side {
         let out = self.game.frame_with(&input, DT, &mut survival);
         self.eye = out.camera.eye.as_vec3();
         self.asked = out.chest.or(out.furnace).or(self.asked);
+        self.opened = out.opened.or(self.opened);
         if let Some(net) = &mut self.net {
             net.send(&mut self.game, DT);
         }
@@ -210,11 +214,51 @@ impl Side {
 
     /// 右键点一下。
     pub fn click(&mut self) {
+        self.opened = None;
         self.frame(FrameInput {
             use_pressed: true,
             use_held: true,
             ..Default::default()
         });
+        self.use_opened();
+        self.settle();
+    }
+
+    /// 右键后只等到那一格变了就停：变化有时限的玩法（篝火变色）等久了会变回去。
+    pub fn click_until_changed(&mut self, rel: [i32; 3]) {
+        let pos = self.at(rel[0], rel[1], rel[2]);
+        let was = self.game.block(pos);
+        self.frame(FrameInput {
+            use_pressed: true,
+            use_held: true,
+            ..Default::default()
+        });
+        self.until("方块变化", |s| s.game.block(pos) != was);
+    }
+
+    /// 联机时可使用的方块先问是不是机器，不是才发“使用”。
+    fn use_opened(&mut self) {
+        let Some(at) = self.opened.filter(|_| self.net.is_some()) else {
+            return;
+        };
+        let pos = [at.x, at.y, at.z];
+        self.net.as_mut().unwrap().query_machine(pos);
+        self.until("机器内容", |s| {
+            s.net.as_ref().is_some_and(|n| n.machine.is_some())
+        });
+        let net = self.net.as_mut().unwrap();
+        if net.machine.take() == Some(None) {
+            net.use_block(pos);
+        }
+    }
+
+    /// 左键点一下。
+    pub fn attack(&mut self) {
+        self.frame(FrameInput {
+            attack_held: true,
+            ..Default::default()
+        });
+        self.frames(1);
         self.settle();
     }
 
@@ -237,36 +281,6 @@ impl Side {
         let slots = self.inv.inv.slots().iter().chain(self.inv.pack.slots());
         let held = slots.flatten().filter(|s| s.item == item);
         held.map(|s| s.count).sum()
-    }
-
-    /// 记一格的方块名。
-    pub fn see_block(&mut self, label: &str, rel: [i32; 3]) {
-        let pos = self.at(rel[0], rel[1], rel[2]);
-        let name = self
-            .game
-            .block(pos)
-            .and_then(|id| self.game.registry().def(id))
-            .map_or_else(String::new, |def| def.name.to_string());
-        self.seen.push((label.into(), name));
-    }
-
-    /// 记整个背包里有什么，连光标上的。
-    pub fn see_bag(&mut self) {
-        let slots = self.inv.inv.slots().iter().chain(self.inv.pack.slots());
-        let mut bag = std::collections::BTreeMap::new();
-        for stack in slots.flatten() {
-            *bag.entry(self.items.get(stack.item).key.clone())
-                .or_insert(0) += stack.count;
-        }
-        self.seen.push(("整个背包".into(), format!("{bag:?}")));
-        let cursor = self.describe(self.inv.cursor.0);
-        self.seen.push(("光标".into(), cursor));
-    }
-
-    /// 记背包里某样东西的件数。
-    pub fn see_count(&mut self, key: &str) {
-        let n = self.count(key).to_string();
-        self.seen.push((format!("背包 {key}"), n));
     }
 }
 

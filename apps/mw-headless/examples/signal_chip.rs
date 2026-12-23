@@ -3,6 +3,7 @@
 
 use mw_circuit::{ChipSource, Gate, Look, Piece, Site, STEP_MS};
 use mw_signal::{Chip, Design, Dir, Op, Part};
+use mw_world::Coord;
 use std::sync::Arc;
 use std::time::Instant;
 
@@ -11,7 +12,7 @@ fn main() {
     let mut parts = Vec::new();
     for row in 0..16 {
         for col in 0..16 {
-            let at = |x: i32, z: i32| [col * 5 + x, 0, row * 4 + z];
+            let at = |x: Coord, z: Coord| [col * 5 + x, 0, row * 4 + z];
             let gate = |op, dir| Part::Gate { op, dir, delay: 1 };
             parts.push((at(1, 0), gate(Op::Not, Dir::East)));
             parts.push((at(1, 2), gate(Op::Pass, Dir::South)));
@@ -40,13 +41,13 @@ fn main() {
 }
 
 /// 整个站点：芯片排成行，每片的输出隔着两格线接下一片的输入，边上各挂一盏灯。
-fn site(copies: i32) {
+fn site(copies: Coord) {
     let gate = |g, front| Piece::Gate(g, Look::Off, front);
     let wire = Piece::Wire(0);
     let mut site = Site::new();
     // 正面朝西，信号向东。60 格宽、16 排自振电路，每排 12 组；第一组接两只引脚。
     for i in 0..12 * 16 {
-        let at = |x: i32, z: i32| [i % 12 * 5 + 1 + x, 0, i / 12 * 4 + z];
+        let at = |x: Coord, z: Coord| [i % 12 * 5 + 1 + x, 0, i / 12 * 4 + z];
         for (x, z, p) in [
             (1, 0, gate(Gate::Inverter, 3)),
             (1, 2, gate(Gate::Delay(1), 0)),
@@ -61,7 +62,7 @@ fn site(copies: i32) {
     }
     site.edit([0, 0, 1], Some(gate(Gate::Pin, 3)));
     site.edit([4, 0, 0], Some(gate(Gate::Pin, 3)));
-    let chip = |i: i32| [i % 32 * 3, 10, i / 32 * 2];
+    let chip = |i: Coord| [i % 32 * 3, 10, i / 32 * 2];
     let blank = Piece::Chip {
         set: false,
         front: 0,
