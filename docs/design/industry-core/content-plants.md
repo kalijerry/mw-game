@@ -59,3 +59,6 @@
 | base:plant_control | 控制柜 | — | 设备的配套组件，挨着工位放，每台带四个工位 | circuits |
 | base:plant_power | 配电柜 | — | 设备的配套组件，挨着工位放，每台带四个工位 | circuits |
 | base:plant_loader | 上下料台 | — | 设备的配套组件，挨着工位放，每台带四个工位 | circuits |
+| base:plant_furnace | 加热炉 | — | 设备的配套组件，挨着工位放，每台带四个工位 | circuits |
+| base:plant_cooler | 冷凝器 | — | 设备的配套组件，挨着工位放，每台带四个工位 | circuits |
+| base:plant_pump | 泵组 | — | 设备的配套组件，挨着工位放，每台带四个工位 | circuits |
