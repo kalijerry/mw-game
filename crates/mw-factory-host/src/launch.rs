@@ -159,6 +159,47 @@ impl FactoryState {
         self.launch.site.view(pos)
     }
 
+    /// 查找距离 `me` 在 `max_dist` 格内最近的活跃发射场摘要：`(阶段键, 剩余秒, 燃料比, 是否待放行)`。
+    pub fn nearest_launch_hud(
+        &self,
+        me: [f64; 3],
+        max_dist: f64,
+    ) -> Option<(&'static str, Option<f32>, f32, bool)> {
+        use mw_mod_launch::TICK_MS;
+        let sec = |ticks: u64| Some((ticks * TICK_MS) as f32 / 1000.0);
+        let mut best: Option<(f64, (&'static str, Option<f32>, f32, bool))> = None;
+        for view in self.launch.views() {
+            let p = view.pad;
+            let dist = ((p.x as f64 - me[0]).powi(2) + (p.z as f64 - me[2]).powi(2)).sqrt();
+            if dist > max_dist {
+                continue;
+            }
+            let st = &view.state;
+            let held = st.hold && !st.go;
+            let entry = match st.phase {
+                Phase::Empty => {
+                    let f = st.flights.iter().min_by_key(|f| f.left)?;
+                    ("desk.space.launch_return", sec(f.left), 1.0, false)
+                }
+                Phase::Roll { left, .. } => ("desk.space.launch_roll", sec(left), 0.0, held),
+                Phase::Fuel { cans, .. } => {
+                    let ratio = if st.need > 0 {
+                        (cans as f32 / st.need as f32).clamp(0.0, 1.0)
+                    } else {
+                        1.0
+                    };
+                    ("desk.space.launch_fuel", None, ratio, held)
+                }
+                Phase::Count { left, .. } => ("desk.space.launch_count", sec(left), 1.0, held),
+                Phase::Climb { left, .. } => ("desk.space.launch_climb", sec(left), 1.0, false),
+            };
+            if best.as_ref().is_none_or(|(d, _)| dist < *d) {
+                best = Some((dist, entry));
+            }
+        }
+        best.map(|(_, e)| e)
+    }
+
     /// `pos` 处是不是发射场的方块，没配上发射台的也算。
     pub fn is_launch_part(&self, pos: BlockPos) -> bool {
         self.launch.site.is_part(pos)

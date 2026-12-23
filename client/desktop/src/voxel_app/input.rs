@@ -237,7 +237,9 @@ impl Play {
         self.cursor = now;
         if self.overlay.map.open {
             self.overlay.map.hover = Some(now);
-            if self.left_down {
+            let sz = self.window.inner_size();
+            let screen = (sz.width as f32 / k, sz.height as f32 / k);
+            if self.left_down && !self.overlay.point_in_map_ui(now, screen) {
                 self.overlay.map.drag(dx, dy);
             }
         }

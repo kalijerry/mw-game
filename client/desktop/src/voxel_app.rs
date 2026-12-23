@@ -229,14 +229,16 @@ impl Play {
         view::set_breach(&mut self.gpu, self.vui.site_gaps());
         self.overlay.peek.apply(&mut self.gpu);
         let touch = (!self.vui.ui.open() && !self.overlay.captures()).then_some(&self.touch);
+        let (paused_card, overlay, look) = (self.vui.ui.paused(), &self.overlay, hud.look);
         self.vui.ui.set_touch(self.touch.seen());
-        let (overlay, look, dock_act) = (&self.overlay, hud.look, std::cell::Cell::new(None));
+        let dock_act = std::cell::Cell::new(None);
         let full = timed("ui", || {
             self.vui.run(&mut self.game, &ctx, raw, &|c| {
                 mw_graphics::players::draw_names(c, &frame, &avatars);
                 overlay.draw(c, &hud);
+                paused_card.then(|| overlay.draw_web_pairing_card(c, look));
                 dock_act.set(command::panel::draw_opt(c, look, dock.as_ref()));
-                touch.inspect(|t| t.draw(c));
+                touch.inspect(|t| t.draw(c, look));
             })
         });
         self.finish_dock(dock_act.get());

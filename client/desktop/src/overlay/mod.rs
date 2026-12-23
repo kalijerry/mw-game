@@ -47,6 +47,8 @@ mod hurt_draw;
 mod init;
 mod keys;
 mod map_aerial;
+mod map_claims;
+mod map_claims_drawer;
 mod map_docks;
 mod map_draw;
 mod map_full;
@@ -64,6 +66,8 @@ mod remote_done;
 pub(crate) use hud::facing;
 mod probe_panel;
 mod say;
+mod space_hud;
+mod space_hud_env;
 mod stage;
 mod status_draw;
 pub(crate) mod theme_bridge;
@@ -73,6 +77,7 @@ mod vitals_draw;
 mod vitals_icons;
 mod vitals_layout;
 mod web_console;
+mod web_pairing;
 
 pub use clock::DayClock;
 pub use dash_draw::{DashLine, DashTone};
@@ -170,6 +175,8 @@ pub struct Overlay {
     net_action: RefCell<Option<NetAction>>,
     net_focus: std::cell::Cell<bool>,
     map_sidebar_cmd: RefCell<Option<map_sidebar::MapCmd>>,
+    claim_team_draft: RefCell<String>,
+    web_pairing_cmd: RefCell<Option<web_pairing::WebPairingCmd>>,
     /// 音效：每帧由窗口循环喂游戏状态。
     pub sfx: crate::sfx::Sfx,
 }
@@ -264,6 +271,8 @@ mod tests_life;
 mod tests_minimap;
 #[cfg(test)]
 mod tests_rect;
+#[cfg(test)]
+mod tests_s11;
 #[cfg(test)]
 mod tests_stage;
 #[cfg(test)]

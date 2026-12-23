@@ -13,14 +13,36 @@ const SIDEBAR_W: f32 = 196.0;
 pub(super) enum MapCmd {
     ToggleSidebar,
     ToggleGrid,
+    ToggleClaims,
     ToggleDocks,
     ToggleDeaths,
     ToggleWaypoints,
+    ToggleClaimsDrawer,
+    ToggleClaimEdit,
+    ClaimCmd(String),
     Focus((f32, f32), (f32, f32)),
     Delete(String),
 }
 
 impl Overlay {
+    /// 右侧图层/路标工具条的屏幕矩形（供点击防穿透判定）。
+    pub(super) fn sidebar_rect(&self, rect: Rect) -> Option<Rect> {
+        if rect.width() < 360.0 || rect.height() < 160.0 {
+            return None;
+        }
+        let open = self.map.sidebar_open;
+        let w = if open { SIDEBAR_W } else { 32.0 };
+        let h = if open {
+            (rect.height() - 16.0).min(324.0)
+        } else {
+            28.0
+        };
+        Some(Rect::from_min_size(
+            Pos2::new(rect.right() - w - 8.0, rect.top() + 8.0),
+            egui::vec2(w, h),
+        ))
+    }
+
     /// 绘制可折叠右侧图例开关与路标管理轻工具条。
     pub(super) fn draw_map_sidebar(
         &self,
@@ -29,20 +51,11 @@ impl Overlay {
         pal: &HudPalette,
         info: &HudInfo,
     ) {
-        if rect.width() < 360.0 || rect.height() < 160.0 {
+        let Some(panel) = self.sidebar_rect(rect) else {
             return;
-        }
-        let open = self.map.sidebar_open;
-        let w = if open { SIDEBAR_W } else { 32.0 };
-        let h = if open {
-            (rect.height() - 16.0).min(300.0)
-        } else {
-            28.0
         };
-        let panel = Rect::from_min_size(
-            Pos2::new(rect.right() - w - 8.0, rect.top() + 8.0),
-            egui::vec2(w, h),
-        );
+        let open = self.map.sidebar_open;
+        let w = panel.width();
         Area::new(Id::new("mw-map-sidebar"))
             .order(Order::Foreground)
             .fixed_pos(panel.min)
@@ -81,6 +94,12 @@ impl Overlay {
                         self.map.show_grid,
                         "desk.map.legend_grid",
                         pal.text_secondary,
+                    ),
+                    (
+                        MapCmd::ToggleClaims,
+                        self.map.show_claims,
+                        "desk.map.legend_claims",
+                        pal.vault,
                     ),
                     (
                         MapCmd::ToggleDocks,
@@ -210,9 +229,21 @@ impl Overlay {
         match cmd {
             MapCmd::ToggleSidebar => self.map.sidebar_open = !self.map.sidebar_open,
             MapCmd::ToggleGrid => self.map.show_grid = !self.map.show_grid,
+            MapCmd::ToggleClaims => self.map.show_claims = !self.map.show_claims,
             MapCmd::ToggleDocks => self.map.show_docks = !self.map.show_docks,
             MapCmd::ToggleDeaths => self.map.show_deaths = !self.map.show_deaths,
             MapCmd::ToggleWaypoints => self.map.show_waypoints = !self.map.show_waypoints,
+            MapCmd::ToggleClaimsDrawer => {
+                self.map.claims_drawer_open = !self.map.claims_drawer_open;
+            }
+            MapCmd::ToggleClaimEdit => self.map.claim_edit = !self.map.claim_edit,
+            MapCmd::ClaimCmd(line) => {
+                if self.net.is_some() {
+                    self.claims.queue_remote(line);
+                } else {
+                    self.claims.try_queue(&line);
+                }
+            }
             MapCmd::Focus(player, target) => self.map.focus_world(player, target),
             MapCmd::Delete(name) => {
                 let _ = self.waypoints.remove(&name);

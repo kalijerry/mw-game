@@ -68,6 +68,10 @@ pub struct HudInfo<'a> {
     pub toast_queued: usize,
     /// 独立的时间暂停常驻状态徽章（不占用普通 Toast 位）。
     pub frozen_badge: Option<&'a str>,
+    /// 轨道大环/太空漫步/发射场只读星航 HUD 快照（普通地表为 `None`，严格零绘制）。
+    pub space_hud: Option<mw_play::SpaceHudView>,
+    /// 当前会话流逝秒数（用于低氧等呼吸预警相位）。
+    pub phase_sec: f32,
 }
 
 /// 八方位名称。
@@ -157,6 +161,15 @@ impl Overlay {
             }
             if !self.window_open {
                 self.draw_map_dash(&p, &mut stage, &pal, y, info, show_mini);
+                super::space_hud::draw_space_hud(
+                    &p,
+                    &mut stage,
+                    &pal,
+                    screen,
+                    info.space_hud.as_ref(),
+                    info.phase_sec,
+                    info.reduced_motion,
+                );
             }
             if !self.debug {
                 if let Some(text) = &info.fps_line {

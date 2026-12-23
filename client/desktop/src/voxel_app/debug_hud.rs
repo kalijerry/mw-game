@@ -33,6 +33,7 @@ impl Play {
             self.dash_lines()
         };
         hud.combat = self.game.combat_hud_view(out.target, self.hurt.hit_arc());
+        hud.phase_sec = self.start.elapsed().as_secs_f32();
         if self.touch.seen() {
             let sz = self.gui.egui_ctx().content_rect().size();
             hud.touch_rects = self.touch.button_rects(glam::Vec2::new(sz.x, sz.y));
