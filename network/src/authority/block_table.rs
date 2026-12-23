@@ -3,60 +3,23 @@
 //! 完整注册表由地形调色板与基础方块、木门、床登记而成，只作名称到定义的查表来源；
 //! 存档方块表里没有对应定义的名称（例如其他玩法包的方块）不可破坏，按实心处理。
 
-use anyhow::{anyhow, Result};
+use anyhow::Result;
 use mw_items::ItemRegistry;
 use mw_mod_terrain::{break_spec_from, BreakSpec};
 use mw_world::state::Aabb;
-use mw_world::{BlockId, BlockRegistry, Body, Registry, AIR};
+use mw_world::{BlockId, BlockRegistry, Body, AIR};
 use std::collections::BTreeMap;
-use std::sync::LazyLock;
 
+mod reference;
 mod ring;
 mod shapes;
 mod sight;
 mod walk;
+pub(super) use reference::{build_reference, reference};
 use shapes::partial_boxes;
-use sight::unregistered_sight;
+use sight::{is_selectable, unregistered_sight};
 pub(in crate::authority) use walk::WalkBoxes;
 use walk::WalkDefs;
-
-static REFERENCE: LazyLock<Result<Registry, String>> = LazyLock::new(build_reference);
-
-/// 参考注册表的一份可改副本：新建世界时在它上面补齐各玩法包的方块。
-pub(super) fn build_reference() -> Result<Registry, String> {
-    let mut reg = Registry::new();
-    mw_worldgen::Palette::register(&mut reg)?;
-    mw_sandbox::blocks::register_basic_blocks(&mut reg)?;
-    mw_sandbox::doors::register_door_blocks(&mut reg)?;
-    mw_sandbox::bed::register_bed_block(&mut reg)?;
-    mw_sandbox::charge::register_charge_blocks(&mut reg)?;
-    mw_sandbox::hopper::register_hopper_blocks(&mut reg)?;
-    mw_sandbox::crafter::register_crafter_block(&mut reg)?;
-    mw_sandbox::construction::register_construction_blocks(&mut reg)?;
-    mw_sandbox::rail::register_rail_blocks(&mut reg)?;
-    mw_circuit::register_blocks(&mut reg)?;
-    mw_sandbox::campfire::register_campfire_blocks(&mut reg)?;
-    mw_sandbox::casting_bed::register_casting_blocks(&mut reg)?;
-    // 手动弃置点有独立伴随域，方块本身按普通实心方块挖掘并掉落。
-    use mw_mod_containers::disposal::{BIN_BLOCK, SINK_BLOCK};
-    for name in [BIN_BLOCK, SINK_BLOCK] {
-        reg.register(mw_world::BlockDef::solid(name, 1))?;
-    }
-    mw_packs::vehicle::register_blocks(&mut reg)?;
-    mw_packs::register_frequency_chest(&mut reg)?;
-    mw_packs::register_drawer_blocks(&mut reg)?;
-    mw_packs::register_machine_bodies(&mut reg)?;
-    mw_packs::command_post::register_block(&mut reg)?;
-    mw_voyage::blocks::register_blocks(&mut reg)?;
-    Ok(reg)
-}
-
-/// 名称到完整定义的参考注册表，物理按它给出下落、流体与需支撑属性。
-pub(super) fn reference() -> Result<&'static Registry> {
-    REFERENCE
-        .as_ref()
-        .map_err(|e| anyhow!("block reference registry: {e}"))
-}
 
 /// 染色的库网线缆不是单独的物品，掉落按没染色的名字查。
 fn undyed(name: &str) -> &str {
@@ -75,6 +38,7 @@ pub(super) struct BlockTable {
     names: Vec<String>,
     specs: Vec<Option<BreakSpec>>,
     solid: Vec<bool>,
+    selectable: Vec<bool>,
     replaceable: Vec<bool>,
     liquid: Vec<bool>,
     boxes: Vec<Vec<Aabb>>,
@@ -88,14 +52,13 @@ pub(super) struct BlockTable {
 impl BlockTable {
     /// `names` 是存档方块表（下标即编号，0 为空气），`items` 决定破坏掉落的物品名。
     pub(super) fn build(names: &[String], items: &ItemRegistry) -> Result<Self> {
-        let reference = REFERENCE
-            .as_ref()
-            .map_err(|e| anyhow!("block reference registry: {e}"))?;
+        let reference = reference()?;
         let mut table = Self {
             ids: BTreeMap::new(),
             names: names.to_vec(),
             specs: Vec::with_capacity(names.len()),
             solid: Vec::with_capacity(names.len()),
+            selectable: Vec::with_capacity(names.len()),
             replaceable: Vec::with_capacity(names.len()),
             liquid: Vec::with_capacity(names.len()),
             boxes: Vec::with_capacity(names.len()),
@@ -131,6 +94,7 @@ impl BlockTable {
             let is_solid =
                 i != AIR.0 as usize && !small && known.is_none_or(|id| reference.is_solid(id));
             table.solid.push(is_solid);
+            table.selectable.push(is_selectable(reference, i, known));
             let (replaceable, liquid) = match known.and_then(|id| reference.def(id)) {
                 Some(d) => (
                     i != AIR.0 as usize && !d.solid && !d.liquid && d.break_ms == 0,
@@ -187,6 +151,9 @@ impl BlockTable {
         if let Some(id) = self.ids.get(name).copied() {
             self.specs[id.0 as usize] = Some(spec);
             self.solid[id.0 as usize] = solid;
+            if id != AIR {
+                self.selectable[id.0 as usize] = true;
+            }
             if solid {
                 self.replaceable[id.0 as usize] = false;
             }
@@ -275,6 +242,13 @@ impl BlockTable {
 
     pub(super) fn is_solid(&self, block: BlockId) -> bool {
         self.solid.get(block.0 as usize).copied().unwrap_or(false)
+    }
+
+    pub(super) fn is_selectable(&self, block: BlockId) -> bool {
+        self.selectable
+            .get(block.0 as usize)
+            .copied()
+            .unwrap_or(false)
     }
 
     pub(super) fn is_replaceable(&self, block: BlockId) -> bool {
