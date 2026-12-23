@@ -124,8 +124,6 @@ impl Play {
         self.forward_remote_claims();
     }
 
-    /// 地图开着时取一遍停靠点。每帧调用。
-
     /// 地图开着时取一遍停靠点，并同步触屏载具驾驶模式。每帧调用。
     pub(in crate::voxel_app) fn refresh_docks(&mut self) {
         self.touch
