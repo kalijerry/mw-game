@@ -88,7 +88,7 @@ python3 -B -m unittest discover -s tools
 | `mw-space-store` | `mw-save`、`mw-world` |
 | `mw-vehicle` | `mw-armor`、`mw-motion`、`mw-physics`、第三方 `rapier3d` |
 | `mw-vehicle-plan` | 无 |
-| `mw-fleet` | `mw-motion`、`mw-physics`、`mw-save`、`mw-space-store`、`mw-vehicle`、`mw-vehicle-plan`、`mw-world` |
+| `mw-fleet` | `mw-armor`、`mw-motion`、`mw-physics`、`mw-save`、`mw-space-store`、`mw-vehicle`、`mw-vehicle-plan`、`mw-world` |
 | `mw-forge-ring` | `mw-motion`、`mw-ring`、`mw-space-store`、`mw-space-walk`、`mw-structure`、`mw-world` |
 | `mw-space-walk` | `glam`、`mw-motion`、`mw-physics`、`mw-player`、`mw-ring`、`mw-space`、`mw-space-store`、`mw-world` |
 | `mw-rack` | 无 |

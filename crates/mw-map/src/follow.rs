@@ -9,8 +9,7 @@ use std::ops::Range;
 /// 边走边更新的地图图像，内容等于在同一位置用 [`crate::render()`] 整张重画。
 ///
 /// 只有左上角的列由中心坐标取整得到，其余像素从它起逐列递增。`render` 则逐像素取整，
-/// 所以 `f32` 精度不够时（坐标约 838 万以外，或小数部分离半格只差一个最小刻度）它可能
-/// 重复或跳过一列，两者会有差别。
+/// 中心的小数部分离半格只差一个最小刻度时，两者可能差一列。
 ///
 /// 它不监视缓存：[`MapCache::refresh`] 报出的列要交给 [`Self::patch`]，换了一份缓存要调
 /// [`Self::invalidate`]。
@@ -78,7 +77,7 @@ impl FollowMap {
     }
 
     /// 把地图中心移到世界坐标 `center`。图像与上次交出的不同时返回它，相同则返回 `None`。
-    pub fn follow(&mut self, cache: &MapCache, center: (f32, f32)) -> Option<&Image> {
+    pub fn follow(&mut self, cache: &MapCache, center: (f64, f64)) -> Option<&Image> {
         let size = (self.image.width, self.image.height);
         let corner = Viewport::new(center, 1.0, size).to_world(0.5, 0.5);
         let new = (corner.0.floor() as Coord, corner.1.floor() as Coord);

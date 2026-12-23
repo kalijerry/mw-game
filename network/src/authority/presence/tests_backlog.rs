@@ -1,4 +1,4 @@
-//! 服务端忙不过来时，上报还排着队的玩家不算掉线。
+//! 服务端忙不过来时不把排队的玩家算掉线；刚进世界就被挪走时，旧位置的路作废。
 use super::tests_path::{rig, Rig, ME};
 use super::*;
 use std::time::Duration;
@@ -26,5 +26,17 @@ fn a_server_that_never_catches_up_still_drops_players() -> Result<()> {
     rig.st.started -= Duration::from_millis(BACKLOG_MS + LEASE_MS + 1_000);
     rig.st.expire_players();
     assert!(!rig.st.presence.has_lease(ME));
+    Ok(())
+}
+
+/// 一段路都没收到就被挪走（刚进世界就重生或传送）：从旧位置走起的那段同样作废。
+#[test]
+fn a_move_before_the_first_path_discards_it_too() -> Result<()> {
+    let mut rig = rig(&[])?;
+    rig.wait(1000);
+    assert!(rig.st.place_player(ME, [5.5, 1., 1.5]));
+    let stale = rig.steps(&[[1.5, 1., 1.5], [1.7, 1., 1.5]]);
+    let seen = rig.send(stale, false);
+    assert_eq!((seen.turn, seen.pose.feet), (1, [5.5, 1., 1.5]));
     Ok(())
 }

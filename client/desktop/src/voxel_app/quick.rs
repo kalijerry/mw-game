@@ -85,6 +85,10 @@ impl Play {
                 return;
             }
         }
+        if id == mw_ui::quick::FLEET_ACTION_ID {
+            self.open_fleet_panel();
+            return;
+        }
         let Some(action) = Action::from_id(id) else {
             self.fire_extension(id);
             return;

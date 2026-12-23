@@ -1,5 +1,5 @@
 //! 玩家快照整批替换，短距离按稳定编号插值，撤销或断开当帧消失。
-use glam::{Quat, Vec3};
+use glam::{DVec3, Quat, Vec3};
 use mw_graphics::players::Avatar;
 use mw_net::{Aboard, LiftDir, NetSession, PlayerPose, SessionState, VisiblePlayer};
 use mw_play::{Footing, VoxelGame};
@@ -119,7 +119,7 @@ impl Peers {
             if let Some(prev) = old.get(&p.id) {
                 (t.footing, t.drawn) = (prev.footing, prev.drawn);
                 let step = Step::between(game, &prev.current, &p.pose);
-                let delta = step.to - step.from;
+                let delta = (step.to - step.from).as_vec3();
                 let apart = received.saturating_duration_since(prev.received);
                 if delta.length() < 3. && apart < Duration::from_millis(400) {
                     t.previous = prev.current;
@@ -135,7 +135,7 @@ impl Peers {
     pub(super) fn visible(
         &mut self,
         game: &VoxelGame,
-        eye: Vec3,
+        eye: DVec3,
     ) -> (Vec<Person>, Vec<Avatar<'_>>) {
         self.visible
             .iter_mut()
@@ -151,10 +151,10 @@ impl Peers {
                 let now = Instant::now();
                 let dt = now.duration_since(std::mem::replace(&mut t.drawn, now));
                 let (turn, yaw) = t.footing.follow(ground, yaw, dt.as_secs_f32());
-                let head = feet + turn * Vec3::Y * 1.6;
-                let delta = head - eye;
+                let head = feet + (turn * Vec3::Y * 1.6).as_dvec3();
+                let delta = (head - eye).as_vec3();
                 let distance = delta.length();
-                let cell = mw_player::cell_at(feet.as_dvec3());
+                let cell = mw_player::cell_at(feet);
                 if distance < 0.5
                     || distance > game.view_distance() as f32 * 16.
                     || (step.deck.is_none()
@@ -165,7 +165,7 @@ impl Peers {
                 let show = distance <= 40.
                     && mw_player::raycast(&Occlusion(game), eye, delta, distance).is_none();
                 // 协议只带位置和朝向：游泳按身处的方块推断，跳和落由竖直移动推断。
-                let wet = step.deck.is_none() && in_water(game, feet + Vec3::Y * 0.6);
+                let wet = step.deck.is_none() && in_water(game, feet + DVec3::Y * 0.6);
                 let person = Person {
                     turn,
                     pace: Some(t.pace),
@@ -175,14 +175,7 @@ impl Peers {
                     ..Person::standing(id, feet, yaw)
                 };
                 let label = show.then_some(t.name.as_str());
-                Some((
-                    person,
-                    Avatar {
-                        feet: feet.into(),
-                        turn,
-                        label,
-                    },
-                ))
+                Some((person, Avatar { feet, turn, label }))
             })
             .unzip()
     }
@@ -192,8 +185,8 @@ impl Peers {
 /// 不然结构一快人就滑到外面。
 struct Step {
     deck: Option<u32>,
-    from: Vec3,
-    to: Vec3,
+    from: DVec3,
+    to: DVec3,
     yaw: [f32; 2],
     pitch: [f32; 2],
 }
@@ -202,8 +195,8 @@ impl Step {
     fn between(game: &VoxelGame, a: &PlayerPose, b: &PlayerPose) -> Self {
         let world = Self {
             deck: None,
-            from: a.feet.map(|v| v as f32).into(),
-            to: b.feet.map(|v| v as f32).into(),
+            from: a.feet.into(),
+            to: b.feet.into(),
             yaw: [a.yaw, b.yaw],
             pitch: [a.pitch, b.pitch],
         };
@@ -215,14 +208,14 @@ impl Step {
         let (from, to) = (Vec3::from(was.feet), Vec3::from(on.feet));
         let step = Self {
             deck: Some(on.space),
-            from,
-            to,
+            from: from.into(),
+            to: to.into(),
             ..world
         };
         // 环上和车上的人都随脚下的地面歪，朝向用格子里的。
         match game.deck_tilt(on.space, on.feet) {
             Some(_) => Self {
-                to: game.deck_near(on.space, from, to),
+                to: game.deck_near(on.space, from, to).into(),
                 yaw: [was.yaw, on.yaw],
                 pitch: [was.pitch, on.pitch],
                 ..step
@@ -232,21 +225,20 @@ impl Step {
     }
 
     /// 走到 `alpha` 时在主世界的位置，以及脚下的歪斜。
-    fn at(&self, game: &VoxelGame, alpha: f32) -> (Vec3, Quat) {
-        let at = self.from.lerp(self.to, alpha);
+    fn at(&self, game: &VoxelGame, alpha: f32) -> (DVec3, Quat) {
+        let at = self.from.lerp(self.to, f64::from(alpha));
         let on = |key| {
-            Some((
-                game.deck_point(key, at.into())?.as_vec3(),
-                game.deck_tilt(key, at.into()),
-            ))
+            // 结构里的格子坐标不大，单精度够用。
+            let cell = at.as_vec3().to_array();
+            Some((game.deck_point(key, cell)?, game.deck_tilt(key, cell)))
         };
         let (feet, turn) = self.deck.and_then(on).unwrap_or((at, None));
         (feet, turn.unwrap_or(Quat::IDENTITY))
     }
 }
 
-fn in_water(game: &VoxelGame, at: Vec3) -> bool {
-    let c = mw_player::cell_at(at.as_dvec3());
+fn in_water(game: &VoxelGame, at: DVec3) -> bool {
+    let c = mw_player::cell_at(at);
     let block = game.block(BlockPos::new(c.x, c.y, c.z));
     block
         .and_then(|id| game.registry().def(id))

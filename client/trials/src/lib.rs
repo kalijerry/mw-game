@@ -14,6 +14,7 @@ mod creatures;
 mod dock;
 mod entry;
 mod farming;
+mod farming_plots;
 mod glass;
 mod hosted;
 mod ice;

@@ -5,7 +5,7 @@
 use super::motion::Axis;
 use super::{solid, Drum, Form, Slots, Solid, UNITS};
 use crate::voxel::{ChunkMesh, MeshPart, CHUNK};
-use glam::{Mat4, Vec3};
+use glam::{DVec3, Mat4, Quat, Vec3};
 use std::collections::BTreeMap;
 
 /// 画哪一种。
@@ -16,11 +16,14 @@ pub enum Kind {
     Rotor,
 }
 
-/// 一个部件：部件坐标（格）到世界的变换，含自转。
+/// 一个部件摆在世界哪里、怎么转。
 #[derive(Clone, Copy, Debug)]
 pub struct Piece {
     pub kind: Kind,
-    pub world: Mat4,
+    /// 部件正中，世界坐标。
+    pub at: DVec3,
+    /// 部件坐标到世界的转向，含自转。
+    pub turn: Quat,
     /// 方块光与天光，0..=255。
     pub light: [u8; 2],
 }
@@ -96,13 +99,11 @@ impl Pieces {
 
     /// 按所在区块分好的网格。
     pub fn meshes(&self, pieces: &[Piece], revision: u64) -> Vec<ChunkMesh> {
-        let mut out: BTreeMap<[i32; 3], MeshPart> = BTreeMap::new();
+        let mut out: BTreeMap<[i64; 3], MeshPart> = BTreeMap::new();
         for p in pieces {
-            let at = p.world.w_axis.truncate();
-            let key = (at / CHUNK as f32).floor().as_ivec3();
-            let origin = (key * CHUNK).as_vec3();
-            let world = Mat4::from_translation(-origin)
-                * p.world
+            let key = (p.at / f64::from(CHUNK)).floor();
+            let inside = (p.at - key * f64::from(CHUNK)).as_vec3();
+            let world = Mat4::from_rotation_translation(p.turn, inside)
                 * Mat4::from_scale(Vec3::splat(1. / UNITS));
             let solids = match p.kind {
                 Kind::Wheel => &self.wheel,
@@ -115,14 +116,14 @@ impl Pieces {
                 near: None,
                 coarse: false,
             };
-            let part = out.entry(key.to_array()).or_default();
+            let part = out.entry(key.as_i64vec3().to_array()).or_default();
             for s in solids {
                 solid::push(s, world, &style, part);
             }
         }
         out.into_iter()
             .map(|(key, opaque)| ChunkMesh {
-                key: key.map(i64::from),
+                key,
                 revision,
                 opaque,
                 ..Default::default()
@@ -144,22 +145,29 @@ mod tests {
             brass: 4,
         };
         let pieces = Pieces::new(tiles, 1.);
-        let at = Vec3::new(20., 65., -3.);
-        let piece = Piece {
+        let at = DVec3::new(20., 65., -3.);
+        let wheel = |at| Piece {
             kind: Kind::Wheel,
-            world: Mat4::from_translation(at) * Mat4::from_rotation_x(0.7),
+            at,
+            turn: Quat::from_rotation_x(0.7),
             light: [0, 255],
         };
-        let meshes = pieces.meshes(&[piece], 1);
+        let meshes = pieces.meshes(&[wheel(at)], 1);
         assert_eq!(meshes.len(), 1);
         assert_eq!(meshes[0].key, [1, 4, -1]);
         assert!(meshes[0].opaque.is_valid());
-        let origin = Vec3::from(meshes[0].origin().map(|v| v as f32));
+        let origin = DVec3::from(meshes[0].origin());
         let far = |v: &crate::voxel::ChunkVertex| {
-            let d = Vec3::from(v.pos) + origin - at;
+            let d = Vec3::from(v.pos) + (origin - at).as_vec3();
             d.y.hypot(d.z)
         };
         let most = meshes[0].opaque.vertices.iter().map(far).fold(0., f32::max);
         assert!((most - 1.).abs() < 0.02, "{most}");
+
+        // 区块边长的整数倍以外，形状一模一样。
+        let far = 6_243_750_000 * i64::from(CHUNK);
+        let away = pieces.meshes(&[wheel(at + DVec3::X * far as f64)], 1);
+        assert_eq!(away[0].key, [6_243_750_001, 4, -1]);
+        assert_eq!(away[0].opaque.vertices, meshes[0].opaque.vertices);
     }
 }

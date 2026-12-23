@@ -170,3 +170,44 @@ fn space_falls_survive_round_trip_and_reject_non_finite() {
     bad.space_falls[0].pos[1] = f64::NAN;
     assert!(decode_frame(&encode_frame(&bad)).is_err());
 }
+
+#[test]
+fn armor_deltas_survive_round_trip_and_reject_tampered_meta() {
+    use mw_fleet::{
+        pack_armor_delta, ArmorDeltaView, ArmorState, ArmorSyncTracker, CellDamage, SeamId,
+        SpaceKey,
+    };
+
+    let mut tracker = ArmorSyncTracker::new();
+    let mut state = ArmorState::new();
+    state.set_cell_damage(
+        [1, 0, 2],
+        CellDamage {
+            dent_q: -240,
+            strain_q: 90,
+            normal_offset: [0.0, 0.98, 0.2],
+        },
+    );
+    state.mark_seam_severed(SeamId(3));
+    let delta = tracker.drain_delta(&mut state).expect("non-empty delta");
+    let view: ArmorDeltaView = pack_armor_delta(SpaceKey(11), &delta);
+    let frame = VehicleFrame {
+        now_ms: 2048,
+        dim: "base:overworld".into(),
+        armor_deltas: vec![view],
+        ..VehicleFrame::default()
+    };
+    assert_eq!(decode_frame(&encode_frame(&frame)).unwrap(), frame);
+
+    // 篡改元数据修订号必须被拒绝。
+    let mut bad_rev = frame.clone();
+    bad_rev.armor_deltas[0].rev += 1;
+    assert!(decode_frame(&encode_frame(&bad_rev)).is_err());
+
+    // 完好空帧不携带任何装甲增量条目。
+    let empty = VehicleFrame::default();
+    assert!(decode_frame(&encode_frame(&empty))
+        .unwrap()
+        .armor_deltas
+        .is_empty());
+}

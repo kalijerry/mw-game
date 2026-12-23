@@ -3,7 +3,7 @@
 use super::{occlude, solid, Group, Placed, Rig, Slots, UNITS};
 use crate::voxel::parts::{PartFrame, PartInstance, PartRun};
 use crate::voxel::{Frustum, MeshPart};
-use glam::{Mat3, Mat4, Quat, Vec3};
+use glam::{DVec3, Mat3, Mat4, Quat, Vec3};
 use std::collections::BTreeMap;
 
 /// 部件半径与距离之比大于它时用细形状，并且投影子。一格大的部件约 20 格内。
@@ -29,7 +29,8 @@ pub struct Stand {
 /// 从哪里看。
 #[derive(Clone, Copy, Debug)]
 pub struct Viewpoint {
-    pub eye: Vec3,
+    pub eye: DVec3,
+    /// 以 `eye` 为原点的视锥。
     pub frustum: Frustum,
 }
 
@@ -199,19 +200,20 @@ impl Share {
             let Some(kind) = kinds.get(s.rig as usize) else {
                 continue;
             };
-            let at = Vec3::from(s.placed.at);
+            let at = (DVec3::from(s.placed.at) - view.eye).as_vec3();
             let size = Vec3::from(kind.rig.size.map(|n| n as f32));
             let wide = Vec3::new(size.x.max(size.z), size.y, size.x.max(size.z));
             // 部件会伸出机身，烟会往上飘。
             let (lo, hi) = (-Vec3::splat(1.), wide + Vec3::new(1., 3., 1.));
             let (lo, hi) = turned_box(s.placed.tilt, lo, hi);
+            // 相对眼睛的外框。
             let (lo, hi) = (at + lo, at + hi);
             let seen = view.frustum.intersects_aabb(lo.into(), hi.into());
-            let away = view.eye.clamp(lo, hi).distance(view.eye).max(1.);
+            let away = Vec3::ZERO.clamp(lo, hi).length().max(1.);
             if !seen && away > 48. {
                 continue;
             }
-            let world = kind.rig.stand(&s.placed, [0.; 3]);
+            let world = kind.rig.stand(&s.placed, s.placed.at);
             for (i, part) in kind.parts.iter().enumerate() {
                 let ratio = part.radius / UNITS / away;
                 let fine = ratio > FINE;
@@ -232,8 +234,13 @@ impl Share {
                     (true, true) => 1,
                     (true, false) => 2,
                 };
+                // 转动按单精度算，最后才加上世界位置。
+                let mut rows = [m.row(0), m.row(1), m.row(2)].map(|r| r.to_array().map(f64::from));
+                for (row, at) in rows.iter_mut().zip(s.placed.at) {
+                    row[3] += at;
+                }
                 self.bins[shape as usize][bin].push(PartInstance {
-                    rows: [m.row(0), m.row(1), m.row(2)].map(|r| r.to_array().map(f64::from)),
+                    rows,
                     light: s.placed.light,
                 });
                 self.order.add(s.id);

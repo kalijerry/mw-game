@@ -7,7 +7,7 @@ use mw_world::{BlockPos, BlockRegistry, Coord};
 
 impl VoxelGame {
     /// 服务端要求看得见才能改设置，先在本机按同一规则看一眼。
-    pub(super) fn in_sight(&self, feet: [f32; 3], at: [Coord; 3]) -> bool {
+    pub(super) fn in_sight(&self, feet: [f64; 3], at: [Coord; 3]) -> bool {
         mw_actions::factory::check_frequency_chest(feet, at, &|[x, y, z]| {
             let block = self.block(BlockPos::new(x, y, z));
             match block.is_some_and(|b| self.registry.is_solid(b)) {

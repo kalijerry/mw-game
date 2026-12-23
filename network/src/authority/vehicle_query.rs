@@ -2,6 +2,7 @@
 //!
 //! 方块只在客户端手里的那份过时时才带上，平时一辆不到一百字节。编解码在 [`wire`]。
 
+mod armor;
 mod forms;
 pub(super) mod helm;
 mod telemetry;
@@ -87,12 +88,18 @@ fn answer(st: &mut AuthorityState, ticket: &[u8; 32], ask: &VehicleAsk) -> Resul
     near.sort_by(|a, b| a.0.total_cmp(&b.0));
     near.truncate(wire::MAX_VEHICLES);
     let mut room = wire::MAX_CELLS;
+    let mut visible_keys = Vec::with_capacity(near.len());
+    let mut newcomers = BTreeSet::new();
     for (_, key, pose) in near {
         visible_hosts.insert(key.0);
         let Some((revision, space)) = st.decks.craft(key) else {
             continue;
         };
         let stale = known.get(&key.0) != Some(&revision);
+        if !known.contains_key(&key.0) {
+            newcomers.insert(key);
+        }
+        visible_keys.push(key);
         let blocks = stale
             .then(|| wire::blocks_of(space, &st.block_names))
             // 近的先发，装不下的留到下一次。
@@ -115,6 +122,11 @@ fn answer(st: &mut AuthorityState, ticket: &[u8; 32], ask: &VehicleAsk) -> Resul
             blocks,
             telemetry: yard.fleet.telemetry_view(key),
         });
+    }
+    if let Some(yard) = st.decks.yard.as_mut() {
+        frame.armor_deltas =
+            yard.fleet
+                .collect_armor_deltas_for_client(player.0, &visible_keys, &newcomers);
     }
     frame.space_falls = collect_space_falls(st, &visible_hosts);
     Ok(frame)

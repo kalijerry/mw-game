@@ -2,6 +2,7 @@
 
 use super::*;
 use crate::voxel::mesh::MeshPart;
+use glam::Vec3;
 use std::sync::Arc;
 
 const DEFAULT_JSON: &str = include_str!(concat!(

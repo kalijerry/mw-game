@@ -9,37 +9,34 @@ use serde_json::{json, Value};
 /// 将当前 `mw_ui::Screen` 映射为稳定的窗口标识。
 pub fn screen_name(ui: &GameUi, overlay: &Overlay) -> &'static str {
     use mw_ui::Screen;
-    if overlay.chat.is_open() {
-        return "chat";
-    }
-    if overlay.map.open {
-        return "map";
-    }
-    match &ui.ui.screen {
-        Screen::Hud => "playing",
-        Screen::Menu(_) => "paused",
-        Screen::Inventory(_) => "inventory",
-        Screen::Creative(_) => "creative",
-        Screen::Machine(_) => "machine",
-        Screen::Recipes(_) => "recipes",
-        Screen::Label(_) => "label",
-        Screen::External => "external",
-        Screen::List(_) => "list",
-        Screen::Form(_) => "form",
-        Screen::Route(_) => "route",
-        Screen::Frequency(_) => "frequency",
-        Screen::Tank(_) => "tank",
-        Screen::Site(_) => "site",
-        Screen::Disposal(_) => "disposal",
-        Screen::Casting(_) => "casting",
-        Screen::Vault(_) => "vault",
-        Screen::Drive(_) => "drive",
-        Screen::Cabinet(_) => "cabinet",
-        Screen::Pattern(_) => "pattern",
-        Screen::Providers(_) => "providers",
-        Screen::Order(_) => "order",
-        Screen::Quick(_) => "quick",
-        Screen::Enchant(_) => "enchant",
+    match (overlay.chat.is_open(), overlay.map.open, &ui.ui.screen) {
+        (true, _, _) => "chat",
+        (_, true, _) => "map",
+        (_, _, Screen::Hud) => "playing",
+        (_, _, Screen::Menu(_)) => "paused",
+        (_, _, Screen::Inventory(_)) => "inventory",
+        (_, _, Screen::Creative(_)) => "creative",
+        (_, _, Screen::Machine(_)) => "machine",
+        (_, _, Screen::Recipes(_)) => "recipes",
+        (_, _, Screen::Label(_)) => "label",
+        (_, _, Screen::External) => "external",
+        (_, _, Screen::List(_)) => "list",
+        (_, _, Screen::Form(_)) => "form",
+        (_, _, Screen::Route(_)) => "route",
+        (_, _, Screen::Frequency(_)) => "frequency",
+        (_, _, Screen::Tank(_)) => "tank",
+        (_, _, Screen::Site(_)) => "site",
+        (_, _, Screen::Disposal(_)) => "disposal",
+        (_, _, Screen::Casting(_)) => "casting",
+        (_, _, Screen::Vault(_)) => "vault",
+        (_, _, Screen::Drive(_)) => "drive",
+        (_, _, Screen::Cabinet(_)) => "cabinet",
+        (_, _, Screen::Pattern(_)) => "pattern",
+        (_, _, Screen::Providers(_)) => "providers",
+        (_, _, Screen::Order(_)) => "order",
+        (_, _, Screen::Quick(_)) => "quick",
+        (_, _, Screen::Enchant(_)) => "enchant",
+        (_, _, Screen::Fleet(_)) => "fleet",
     }
 }
 

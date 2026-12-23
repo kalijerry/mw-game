@@ -45,9 +45,9 @@ fn crowd() -> Crowd {
 /// 从 `eye` 朝 `to` 看。
 fn from(eye: Vec3, to: Vec3) -> Viewpoint {
     let lens = Mat4::perspective_rh(1.2, 1.6, 0.05, 2000.);
-    let look = Mat4::look_at_rh(eye, to, Vec3::Y);
+    let look = Mat4::look_at_rh(Vec3::ZERO, to - eye, Vec3::Y);
     Viewpoint {
-        eye,
+        eye: eye.as_dvec3(),
         frustum: Frustum::from_view_proj(lens * look),
     }
 }

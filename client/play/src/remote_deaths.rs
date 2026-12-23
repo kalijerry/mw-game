@@ -22,6 +22,8 @@ pub struct RemoteActor {
     pub yaw_mdeg: i32,
     /// 服务端维护的受伤序号，任何来源的伤害都会让它递增。
     pub hurt_seq: u16,
+    /// 当前是否处于倒地姿态（例如被打倒下的工作犬）。
+    pub down: bool,
 }
 
 /// 等待晚一轮的死亡通知的短暂缓存时长。
@@ -71,6 +73,7 @@ impl RemoteDeaths {
         records: &mut BTreeMap<u64, mw_runtime::ActorRecord>,
         motions: &mut Vec<mw_scene::voxel::actors::ActorMotion>,
         hurt_seqs: &mut BTreeMap<u64, u16>,
+        down_actors: &mut std::collections::BTreeSet<u64>,
     ) -> Vec<u64> {
         let mut revoked: Vec<u64> = records
             .iter()
@@ -80,6 +83,7 @@ impl RemoteDeaths {
         records.retain(|_, rec| crate::remote_life::chunk(rec.pose.pos_mm) != pos);
         motions.retain(|a| crate::remote_life::chunk(a.curr_pos_mm) != pos);
         hurt_seqs.retain(|id, _| records.contains_key(id));
+        down_actors.retain(|id| records.contains_key(id));
         revoked.extend(self.forget_chunk(pos));
         for m in motions {
             if crate::remote_life::chunk(m.prev_pos_mm) == pos {
@@ -127,6 +131,13 @@ impl RemoteDeaths {
 }
 
 impl crate::VoxelGame {
+    /// 远端同步的生物当前是否处于倒地姿态。
+    pub(crate) fn remote_down(&self, actor_id: u64) -> bool {
+        self.remote_life
+            .as_ref()
+            .is_some_and(|s| s.down_actors.contains(&actor_id))
+    }
+
     /// 处理服务端下发的近期击杀 `(seq, actor_id)`，仅对新确认击杀启动 1.0 s 死亡动画。
     pub fn note_remote_deaths(&mut self, deaths: &[(u64, u64)]) {
         let now = Instant::now();

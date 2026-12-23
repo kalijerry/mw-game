@@ -2,10 +2,13 @@
 mod admin;
 mod adrift;
 mod blast;
+#[cfg(test)]
+pub(in crate::authority) use blast::fuses::pick_fuses;
 mod client;
 mod crew;
 mod deaths;
 mod domain;
+mod down;
 mod fall;
 mod feet;
 mod fetch;
@@ -87,6 +90,8 @@ pub(super) struct Wildlife {
     riders: std::collections::BTreeMap<u64, vehicles::Ride>,
     /// 各活跃生物的受伤序号，任何伤害源均递增，销毁时清理。
     hurt_seqs: std::collections::BTreeMap<u64, u16>,
+    /// 当前处于倒地状态的生物编号（例如被打倒下的工作犬），销毁时清理。
+    down_actors: BTreeSet<u64>,
     /// 近期击杀记录，经 `MWE1/D` 区分死亡与卸载。
     deaths: deaths::RecentDeaths,
     pub(super) village: village::Village,
@@ -178,6 +183,7 @@ impl Wildlife {
             crews: crew::CrewHost::open(store)?,
             riders: Default::default(),
             hurt_seqs: Default::default(),
+            down_actors: BTreeSet::new(),
             deaths: Default::default(),
             village: village::Village::open(store)?,
             passengers: mw_passengers::Passengers::new(seed as u64),

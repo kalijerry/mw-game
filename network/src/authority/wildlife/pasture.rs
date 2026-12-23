@@ -60,6 +60,7 @@ impl Wildlife {
     #[cfg_attr(not(any(feature = "combat", feature = "husbandry")), allow(dead_code))]
     pub(in crate::authority) fn despawn(&mut self, id: u64) {
         self.hurt_seqs.remove(&id);
+        self.down_actors.remove(&id);
         self.run_actor_op(ActorOp::Despawn { id });
     }
 

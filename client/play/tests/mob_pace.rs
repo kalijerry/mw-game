@@ -48,6 +48,7 @@ fn mobs_glide_evenly_at_any_frame_rate() {
                     vel_mm_s: [2_200, 0, 0],
                     yaw_mdeg: 0,
                     hurt_seq: 0,
+                    down: false,
                 };
                 reports += 1;
                 let env = Environment::new(24_000).unwrap();

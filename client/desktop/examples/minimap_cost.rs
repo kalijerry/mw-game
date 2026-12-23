@@ -65,7 +65,7 @@ fn main() {
             }
         }
         let mut map = FollowMap::new(SIZE);
-        let mut at = (0.0f32, 0.0f32);
+        let mut at = (0.0f64, 0.0f64);
         map.follow(&cache, at);
         let mut times = [vec![], vec![], vec![]];
         for round in 1..=1000 {

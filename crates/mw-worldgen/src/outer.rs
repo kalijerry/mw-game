@@ -102,7 +102,8 @@ impl Outer {
                 ..solid(0)
             };
             let id = adder.add(reg, name, kind)?;
-            if name.starts_with("ruin_door") {
+            // 封门和封存宝箱要能右键点到。
+            if name.starts_with("ruin_door") || name == "ruin_sealed_chest" {
                 let full = format!("base:{name}");
                 reg.mark_usable(|n| n == full);
             }
@@ -132,6 +133,9 @@ impl Outer {
                 ..solid(0)
             };
             self.by_name.insert(name, adder.add(reg, name, kind)?);
+            if name == "ruin_sealed_archive" {
+                reg.mark_usable(|n| n == "base:ruin_sealed_archive");
+            }
         }
         Ok(())
     }

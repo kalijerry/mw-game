@@ -37,6 +37,7 @@ fn a_cleared_mob_topples_before_it_is_gone() {
         vel_mm_s: [0; 3],
         yaw_mdeg: 0,
         hurt_seq: 0,
+        down: false,
     };
     game.apply_remote_wildlife(1, 1, env(), [mob]);
     game.frame(&FrameInput::default(), 0.01);

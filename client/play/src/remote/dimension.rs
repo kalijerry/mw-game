@@ -21,6 +21,7 @@ impl VoxelGame {
             self.dim.streamer.revoke(pos);
         }
         self.forget_remote_decks();
+        self.clear_remote_fuses();
         self.dims.relabel_active(dim.clone());
     }
 }

@@ -10,13 +10,14 @@ use super::command::{AuthorityCommand, CommandReceipt};
 use super::state::AuthorityState;
 use super::terrain::{TerrainSnapshot, TERRAIN_ID};
 use anyhow::{anyhow, bail, Result};
-use mw_actions::base::{run_base, BaseStages, BaseViews};
+use mw_actions::base::{run_base_dig, BaseStages, BaseViews};
 use mw_actions::{face_neighbor, Action, ContainerOp, Outcome, Request};
 use mw_coord::{coord, Coord};
 use mw_mod_containers::CONTAINERS_ID;
 use mw_mod_drops::DROPS_ID;
 use mw_mod_player::PlayerRead;
-use mw_runtime::action::{Pin, Scope, ScopeKey};
+use mw_runtime::action::ScopeKey;
+use mw_runtime::action::{Pin, Scope};
 use mw_session::{Digest, OpId, PlayerId};
 use mw_world::{ChunkPos, CHUNK_SIZE};
 
@@ -105,7 +106,7 @@ fn check_and_commit(
             face,
             expect_chunk_rev,
         } => {
-            pin_chunk(&mut expect, pos, expect_chunk_rev);
+            super::exec_act_commit::pin_chunk(&mut expect, pos, expect_chunk_rev);
             (Action::Break { pos, face }, chunk_of_cell(pos), vec![pos])
         }
         AuthorityCommand::Use {
@@ -115,7 +116,7 @@ fn check_and_commit(
             look,
             expect_chunk_rev,
         } => {
-            pin_chunk(&mut expect, pos, expect_chunk_rev);
+            super::exec_act_commit::pin_chunk(&mut expect, pos, expect_chunk_rev);
             let target = face_neighbor(pos, face).ok_or_else(|| anyhow!("bad face"))?;
             (
                 Action::UseBlock {
@@ -256,7 +257,14 @@ fn check_and_commit(
         action,
         expect,
     };
-    let mut outcome = match run_base(&views, &req) {
+    let mut dig = st.dig.get(&player.0).copied().unwrap_or_default();
+    let world = mw_actions::enchant::DigWorld {
+        seed: st.world_seed,
+        now_ms: req.now_ms,
+        recipes: st.players.recipes.clone(),
+    };
+    let tuning = super::exec_act_commit::tune(&views, player.0, &req.action, world, &mut dig);
+    let mut outcome = match run_base_dig(&views, &req, tuning.as_ref()) {
         Ok(outcome) => outcome,
         Err(r) => {
             if let (Action::UseBlock { .. }, mw_runtime::action::Reject::Invalid(why)) =
@@ -276,17 +284,9 @@ fn check_and_commit(
         st.chests
             .create_placed(&st.block_table, &placed, &mut outcome.stages.containers)?;
     }
-    super::exec_act_commit::commit(st, who, cmd, Planned { outcome, chunk })
-}
-
-fn pin_chunk(expect: &mut Vec<Pin>, pos: [Coord; 3], rev: u64) {
-    if rev != 0 {
-        expect.push(Pin {
-            scope: Scope {
-                domain: TERRAIN_ID,
-                key: ScopeKey::Chunk(pos.map(|v| v.div_euclid(coord(CHUNK_SIZE)))),
-            },
-            rev,
-        });
+    let receipt = super::exec_act_commit::commit(st, who, cmd, Planned { outcome, chunk })?;
+    if tuning.is_some() {
+        st.dig.insert(player.0, dig);
     }
+    Ok(receipt)
 }

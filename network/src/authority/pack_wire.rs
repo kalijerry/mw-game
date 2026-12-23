@@ -107,6 +107,11 @@ pub fn physics_registry(plan: &PackPlan) -> Result<mw_physics::PhysicsRegistry> 
         .map_err(|e| anyhow::anyhow!("pack physics: {e}"))
 }
 
+/// 服务端认方块属性用的完整登记表，供和客户端登记对比。
+pub fn block_definitions() -> Result<&'static Registry> {
+    super::block_table::packs()
+}
+
 /// 各包的服务端宿主。
 pub(super) struct Hosts {
     pub farm: Option<farm::FarmServer>,

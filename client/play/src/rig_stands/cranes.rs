@@ -110,7 +110,7 @@ mod tests {
             let mut c = Cranes::default();
             c.set(&seen(turn, 0), |_, _, _| [0; 2]);
             let stand = c.stands(7).next().unwrap();
-            assert_eq!(stand.placed.at, corner.map(|v| v as f32), "朝向 {turn}");
+            assert_eq!(stand.placed.at, corner.map(|v| v as f64), "朝向 {turn}");
         }
     }
 }

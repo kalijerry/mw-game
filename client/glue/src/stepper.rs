@@ -6,10 +6,10 @@
 //! 断言前用 [`Stepper::until`]、[`Stepper::settle`] 或查询等到它。
 
 use crate::Headless;
-use glam::{Vec2, Vec3};
+use glam::{DVec3, Vec2, Vec3};
 use mw_items::{ItemRegistry, PlayerInv};
 use mw_play::{Mode, Survival, VoxelGame};
-use mw_player::{FrameInput, MoveInput};
+use mw_player::{FrameInput, Hit};
 use mw_stream::StreamConfig;
 use mw_world::{BlockId, BlockPos, BlockRegistry, Coord};
 use std::{
@@ -39,8 +39,10 @@ pub struct Stepper {
     pub mode: Mode,
     /// 游戏在本机给出、要显示给玩家的提示，按先后。
     pub notices: Vec<String>,
+    /// 最近一帧准星指着的方块。
+    pub target: Option<Hit>,
     /// 最近一帧的镜头位置。
-    eye: Vec3,
+    eye: DVec3,
     /// 出生点脚下地面上方的一格。
     origin: [Coord; 3],
 }
@@ -61,7 +63,8 @@ impl Stepper {
             net,
             mode: Mode::Survival,
             notices: Vec::new(),
-            eye: Vec3::ZERO,
+            target: None,
+            eye: DVec3::ZERO,
             origin: floor.map(|v| v as Coord),
         };
         bench.until("区块到齐", |b| {
@@ -88,7 +91,8 @@ impl Stepper {
             mode: self.mode,
         };
         let out = self.game.frame_with(&input, DT, &mut survival);
-        self.eye = out.camera.eye.as_vec3();
+        self.eye = out.camera.eye;
+        self.target = out.target;
         self.notices.extend(out.notices);
         self.net.send(&mut self.game, DT);
         std::thread::sleep(Duration::from_millis(2));
@@ -176,8 +180,10 @@ impl Stepper {
         if self.game.block(pos) == Some(id) {
             return Ok(());
         }
-        let line = format!("/setblock {} {} {} {block}", pos.x, pos.y, pos.z);
-        self.command(line, |b| b.game.block(pos) == Some(id))
+        let [x, y, z] = [pos.x, pos.y, pos.z];
+        self.command(format!("/setblock {x} {y} {z} {block}"), |b| {
+            b.game.block(pos) == Some(id)
+        })
     }
 
     /// 脚边铺 5×5 的石头台面，上面三层清空。
@@ -191,6 +197,20 @@ impl Stepper {
             }
         }
         Ok(())
+    }
+
+    /// 换个地方玩：把人送到 `at` 并铺好台面，此后的相对坐标都从那里量起。要先切到创造模式。
+    pub fn go(&mut self, at: [Coord; 3]) -> Result<(), String> {
+        let [x, y, z] = at;
+        self.origin = at;
+        let (go, below) = (format!("/tp {x} {y} {z}"), self.at(0, -1, 0));
+        // 第一次边掉边等落脚处载入，铺好再送一次。区块要服务端走着才载入。
+        self.net.server_command(go.clone());
+        self.beats_until("落脚处载入", 2_000, |b| b.game.block(below).is_some())?;
+        self.set([0, -1, 0], "base:stone")?;
+        self.command(go, |b| (b.game.player().body.pos.y - y as f64).abs() < 0.5)?;
+        self.level()?;
+        self.beats(20)
     }
 
     /// 背包（含副包）里某种物品的总数。
@@ -219,10 +239,11 @@ impl Stepper {
     /// 准星移到相对出生点的一点上。
     pub fn aim(&mut self, rel: [f32; 3]) {
         let [x, y, z] = self.origin;
-        let point = Vec3::new(x as f32, y as f32, z as f32) + Vec3::from_array(rel);
+        let corner = DVec3::new(x as f64, y as f64, z as f64);
+        let point = corner + Vec3::from_array(rel).as_dvec3();
         for _ in 0..4 {
             let player = self.game.player();
-            let to = point - self.eye;
+            let to = (point - self.eye).as_vec3();
             let yaw = to.x.atan2(-to.z);
             let pitch = to.y.atan2(to.x.hypot(to.z));
             let turn = std::f32::consts::TAU;
@@ -237,15 +258,10 @@ impl Stepper {
 
     /// 朝视线方向走 `n` 帧。
     pub fn walk(&mut self, n: usize) {
+        let mut ahead = FrameInput::default();
+        ahead.movement.forward = 1.;
         for _ in 0..n {
-            let movement = MoveInput {
-                forward: 1.,
-                ..Default::default()
-            };
-            self.frame(FrameInput {
-                movement,
-                ..Default::default()
-            });
+            self.frame(ahead);
         }
     }
 
