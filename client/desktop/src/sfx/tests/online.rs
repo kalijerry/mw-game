@@ -83,7 +83,7 @@ fn swimming_plays_splash_swim_exit_and_drown_cues() {
     g.player_mut().body.head_in_lava = false;
     let mut enter_out = out;
     enter_out.fx_events.push(mw_play::FxEvent::WaterEnter {
-        at: at.as_vec3().to_array(),
+        at: at.to_array(),
         speed: 1.0,
     });
     sfx.update(&g, &enter_out, 1. / 60.);
@@ -99,7 +99,7 @@ fn swimming_plays_splash_swim_exit_and_drown_cues() {
     let mut drown_out = enter_out;
     drown_out.vitals.air_ms = 0;
     drown_out.fx_events.push(mw_play::FxEvent::Hurt {
-        at: at.as_vec3().to_array(),
+        at: at.to_array(),
         amount: 2,
         from: None,
     });

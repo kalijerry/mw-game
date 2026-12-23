@@ -37,7 +37,7 @@ fn mobs_glide_evenly_at_any_frame_rate() {
     for fps in [20, 60, 144] {
         let mut game = ready();
         let every = fps * REPORT_MS / 1_000;
-        let (mut begin, mut before, mut widest) = (None, None::<glam::Vec3>, 0f32);
+        let (mut begin, mut before, mut widest) = (None, None::<glam::DVec3>, 0f64);
         let mut reports = 0;
         for n in 0..SPAN_MS * fps / 1_000 {
             if n % every == 0 {
@@ -55,7 +55,7 @@ fn mobs_glide_evenly_at_any_frame_rate() {
             }
             let out = game.frame(&FrameInput::default(), 1. / fps as f32);
             let me = out.actors.iter().find(|a| a.id == 7).expect("敌怪还在");
-            let now = glam::Vec3::from(me.pos);
+            let now = glam::DVec3::from(me.pos);
             begin.get_or_insert(now);
             widest = widest.max((now - before.unwrap_or(now)).with_y(0.).length());
             before = Some(now);
@@ -63,7 +63,7 @@ fn mobs_glide_evenly_at_any_frame_rate() {
         let walked = (before.unwrap() - begin.unwrap()).with_y(0.).length();
         assert!(walked > 4., "敌怪没有走过来：{walked} 米");
         // 位置每次跳 55 厘米，画面不能跟着跳。
-        let even = 2.2 / fps as f32;
+        let even = 2.2 / fps as f64;
         assert!(
             widest < even * 1.6,
             "{fps} 帧时画面一帧挪了 {widest} 米，匀速只该 {even} 米"

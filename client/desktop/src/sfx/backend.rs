@@ -282,11 +282,11 @@ pub fn distance_band_from_space(s: &Space) -> AudioDistanceBand {
     band_of_distance(if s.positioned { s.distance } else { 0.0 })
 }
 
-pub(super) fn distance_band_between(a: Option<[f32; 3]>, l: Option<[f32; 3]>) -> AudioDistanceBand {
+pub(super) fn distance_band_between(a: Option<[f64; 3]>, l: Option<[f64; 3]>) -> AudioDistanceBand {
     let d = a.zip(l).map_or(0.0, |(a, l)| {
         (a[0] - l[0]).hypot(a[2] - l[2]).hypot(a[1] - l[1])
     });
-    band_of_distance(d)
+    band_of_distance(d as f32)
 }
 
 fn band_of_distance(d: f32) -> AudioDistanceBand {

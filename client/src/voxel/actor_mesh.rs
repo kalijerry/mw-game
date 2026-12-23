@@ -52,21 +52,16 @@ pub struct ActorDraw {
 /// body box, a smaller head box in front and two eyes, or a humanoid skin.
 /// Give each call a larger `revision` than the last so the backend replaces them.
 pub fn actor_meshes(actors: &[ActorDraw], revision: u64) -> Vec<ChunkMesh> {
-    let mut by_chunk: BTreeMap<[i32; 3], ChunkMesh> = BTreeMap::new();
+    let mut by_chunk: BTreeMap<[i64; 3], ChunkMesh> = BTreeMap::new();
     for d in actors {
         let a = &d.actor;
-        let key = a.pos.map(|v| (v / CHUNK as f32).floor() as i32);
-        let origin = key.map(|k| (k * CHUNK) as f32);
+        let key = a.pos.map(|v| (v / f64::from(CHUNK)).floor() as i64);
+        let feet = std::array::from_fn(|i| (a.pos[i] - (key[i] * i64::from(CHUNK)) as f64) as f32);
         let mesh = by_chunk.entry(key).or_insert_with(|| ChunkMesh {
-            key: key.map(i64::from),
+            key,
             revision,
             ..ChunkMesh::default()
         });
-        let feet = [
-            a.pos[0] - origin[0],
-            a.pos[1] - origin[1],
-            a.pos[2] - origin[2],
-        ];
         let first = mesh.opaque.vertices.len();
         push_actor(&mut mesh.opaque, feet, d);
         let yaw = d.anim.yaw.unwrap_or(a.yaw);
@@ -187,7 +182,7 @@ pub fn merge_dynamic(mut a: Vec<ChunkMesh>, b: Vec<ChunkMesh>) -> Vec<ChunkMesh>
 mod tests {
     use super::*;
 
-    fn draw(pos: [f32; 3]) -> ActorDraw {
+    fn draw(pos: [f64; 3]) -> ActorDraw {
         ActorDraw {
             actor: ActorRenderInstance {
                 id: 1,
@@ -213,7 +208,7 @@ mod tests {
 
     #[test]
     fn body_head_and_two_eyes_per_actor_grouped_by_chunk() {
-        let far = (CHUNK * 2) as f32 + 1.0;
+        let far = f64::from(CHUNK * 2) + 1.0;
         let meshes = actor_meshes(&[draw([1.0, 1.0, 1.0]), draw([far, 1.0, 1.0])], 7);
         assert_eq!(meshes.len(), 2);
         for m in &meshes {
@@ -261,5 +256,16 @@ mod tests {
             .vertices
             .iter()
             .all(|v| crate::voxel::vertex::flags::is_hurt(v.flags) && v.ao == 3));
+    }
+
+    /// 世界尽头的生物画在自己的区块里，形状和原点处一样。
+    #[test]
+    fn an_actor_far_away_has_the_same_shape() {
+        const FAR: f64 = 99_999_989_760.0;
+        let near = &actor_meshes(&[draw([3.25, 64.5, 7.75])], 1)[0];
+        let far = &actor_meshes(&[draw([FAR + 3.25, 64.5, 7.75 - FAR])], 1)[0];
+        let k = FAR as i64 / i64::from(CHUNK);
+        assert_eq!(far.key, [near.key[0] + k, near.key[1], near.key[2] - k]);
+        assert_eq!(far.opaque.vertices, near.opaque.vertices);
     }
 }

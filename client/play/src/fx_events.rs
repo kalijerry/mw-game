@@ -22,7 +22,7 @@ pub enum FxEvent {
     /// 挖掘进行中。
     DigProgress {
         /// 世界坐标（格中心）。
-        at: [f32; 3],
+        at: [f64; 3],
         /// 方块标识（若仍在世界内）。
         block: Option<BlockId>,
         /// 方块贴图槽位（用于碎屑）。
@@ -35,7 +35,7 @@ pub enum FxEvent {
     /// 方块被破坏（本地、载具/大环空间或远端其他玩家）。
     BlockBreak {
         /// 世界坐标（格中心）。
-        at: [f32; 3],
+        at: [f64; 3],
         /// 方块标识。
         block: Option<BlockId>,
         /// 方块贴图槽位（用于碎屑）。
@@ -46,7 +46,7 @@ pub enum FxEvent {
     /// 方块被放置。
     BlockPlace {
         /// 世界坐标（格中心）。
-        at: [f32; 3],
+        at: [f64; 3],
         /// 方块标识。
         block: Option<BlockId>,
         /// 方块贴图槽位（用于微尘）。
@@ -62,24 +62,24 @@ pub enum FxEvent {
     /// 玩家进入液体。
     WaterEnter {
         /// 世界坐标（玩家胸口/眼部附近）。
-        at: [f32; 3],
+        at: [f64; 3],
         /// 入水速度绝对值。
         speed: f32,
     },
     /// 玩家离开液体。
     WaterExit {
         /// 世界坐标。
-        at: [f32; 3],
+        at: [f64; 3],
     },
     /// 头部在水下，口鼻处冒气泡。
     UnderwaterBubble {
         /// 口鼻世界坐标。
-        at: [f32; 3],
+        at: [f64; 3],
     },
     /// 进食过程中掉落食物碎屑。
     EatingCrumb {
         /// 嘴前世界坐标。
-        at: [f32; 3],
+        at: [f64; 3],
         /// 食物物品键（如 `base:bread`）。
         item_key: String,
         /// 可选的贴图槽位（方块或图标）。
@@ -88,7 +88,7 @@ pub enum FxEvent {
     /// 进食完成。
     EatFinish {
         /// 嘴前世界坐标。
-        at: [f32; 3],
+        at: [f64; 3],
         /// 食物物品键。
         item_key: String,
         /// 可选的贴图槽位。
@@ -97,26 +97,26 @@ pub enum FxEvent {
     /// 玩家受伤。
     Hurt {
         /// 玩家位置。
-        at: [f32; 3],
+        at: [f64; 3],
         /// 本次扣除的生命点数。
         amount: u32,
         /// 可选的伤害来源世界坐标（米），用于定向受击反馈。
-        from: Option<[f32; 3]>,
+        from: Option<[f64; 3]>,
     },
     /// 玩家死亡。
     Death {
         /// 玩家位置。
-        at: [f32; 3],
+        at: [f64; 3],
     },
     /// 生物受击（预留给受击同步接入）。
     ActorHit {
         /// 受击世界坐标。
-        at: [f32; 3],
+        at: [f64; 3],
     },
     /// 生物死亡（预留给死亡同步接入）。
     ActorDeath {
         /// 死亡世界坐标。
-        at: [f32; 3],
+        at: [f64; 3],
     },
 }
 
@@ -125,13 +125,13 @@ pub enum FxEvent {
 pub(crate) struct FxState {
     boom_seen: u64,
     pub(crate) last_health: Option<u32>,
-    pub(crate) last_hurt_from: Option<[f32; 3]>,
+    pub(crate) last_hurt_from: Option<[f64; 3]>,
     /// 联机首份体征快照是否已同步；未同步前抑制初始低血量误报。
     pub(crate) vitals_synced: bool,
     /// 联机已消费的最新服务端受击序号。
     pub(crate) remote_hurt_seq: u64,
     /// 联机新收到的待发射受击表现 `(扣血量, 可选来源坐标)`。
-    pub(crate) remote_hurts: Vec<(u32, Option<[f32; 3]>)>,
+    pub(crate) remote_hurts: Vec<(u32, Option<[f64; 3]>)>,
     last_eating: f32,
     last_eating_key: Option<String>,
     last_mining: Option<(BlockPos, BlockId)>,

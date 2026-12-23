@@ -43,7 +43,7 @@ impl Place {
     pub fn fit(now: Option<Self>, at: Vec3, pile: Pile) -> Moved {
         let want = cell_for(pile.charges);
         let fresh = |cell: f32| {
-            let whole = Self::new(pile.middle.with_y(at.y), BELOW * cell, cell);
+            let whole = Self::new(pile.middle.as_vec3().with_y(at.y), BELOW * cell, cell);
             let place = if whole.holds(at) {
                 whole
             } else {

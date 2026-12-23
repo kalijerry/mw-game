@@ -147,9 +147,9 @@ impl VoxelGame {
     }
 
     /// 准星指着的生物信息；射线 `eye` + `dir` 在 `reach` 格内命中生物时返回。
-    pub fn look_actor(
+    pub fn look_actor<P: Into<f64>>(
         &self,
-        eye: [f32; 3],
+        eye: [P; 3],
         dir: [f32; 3],
         reach: f32,
         expand: bool,
