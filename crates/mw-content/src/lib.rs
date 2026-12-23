@@ -73,7 +73,7 @@ pub fn default_items_with(extra: &str) -> Result<(ItemRegistry, RecipeRegistry),
     catalog.build()
 }
 
-/// [`default_items_with`] 再加整台放下的厂房大型设备（压板线、钢铁厂），核对厂房图纸用。
+/// [`default_items_with`] 再加整台放下的厂房大型设备（压板线、钢铁厂、铜厂），核对厂房图纸用。
 pub fn plant_items_with(extra: &str) -> Result<(ItemRegistry, RecipeRegistry), DataError> {
     let known = catalog_base()?.build()?.0;
     let mut catalog = catalog_base()?;
@@ -81,6 +81,7 @@ pub fn plant_items_with(extra: &str) -> Result<(ItemRegistry, RecipeRegistry), D
     shard_extra::append_extra_items(&mut catalog, &known, shard_items::ENDGAME_GROUPS)?;
     press_line_items::append_press_line(&mut catalog)?;
     steelworks_items::append_steelworks(&mut catalog)?;
+    copperworks_items::append_copperworks(&mut catalog)?;
     endgame_recipes::append_endgame_recipes(&mut catalog)?;
     catalog.append(extra, r#"{"recipes": []}"#)?;
     catalog.build()

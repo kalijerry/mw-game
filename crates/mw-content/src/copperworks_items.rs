@@ -2,19 +2,10 @@
 //!
 //! 每台设备是产线上的一个工位，自己放、自己拆；电解按槽计，摆几个槽就有几个槽的产量。
 
-use crate::whole_machine_items::{append, register, Entry};
+use crate::whole_machine_items::{append, parts, register, Entry};
 use mw_items::{Catalog, DataError};
 use mw_world::{BlockId, Registry};
 use serde_json::json;
-
-/// 铜厂设备的通用配料：钢板、钢齿轮、四档控制板。
-const fn parts(plates: u32, gears: u32, boards: u32) -> [(&'static str, u32); 3] {
-    [
-        ("plate_steel", plates),
-        ("gear_steel", gears),
-        ("control_board_t4", boards),
-    ]
-}
 
 /// 编号、名字和配料。
 const MACHINES: [Entry; 12] = [
