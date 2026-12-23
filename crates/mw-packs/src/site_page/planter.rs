@@ -4,13 +4,13 @@ use super::{SiteAction, SitePage, SiteValue};
 use mw_mod_magic::{PlanterView, PLANTER_BLOCK};
 use mw_runtime::sites::power_link::Powered;
 use mw_runtime::sites::SiteViews;
-use mw_runtime::{BlockPos, World};
+use mw_runtime::{BlockPos, Coord, World};
 
 pub(super) fn is_block(block: &str) -> bool {
     block == PLANTER_BLOCK
 }
 
-pub(super) fn describe(sim: &World, [x, y, z]: [i32; 3]) -> Option<SitePage> {
+pub(super) fn describe(sim: &World, [x, y, z]: [Coord; 3]) -> Option<SitePage> {
     let (_, views) = sim.snapshot::<SiteViews<PlanterView>>()?;
     views.get(&BlockPos::new(x, y, z)).map(|v| page(v))
 }

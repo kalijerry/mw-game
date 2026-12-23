@@ -9,6 +9,7 @@ mod altar;
 mod apiary;
 #[cfg(feature = "plant")]
 mod bay;
+#[cfg(feature = "magic")]
 mod beam;
 #[cfg(feature = "magic")]
 mod charger;

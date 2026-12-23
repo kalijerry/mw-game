@@ -95,16 +95,17 @@ pub use mw_mod_magic::{LatticeView, LATTICE_ID};
 pub use mw_mod_magic::{PlanterView, PLANTER_ID, PLANTER_SEEDS};
 /// 区域种植装置种下、还在地里的作物格与种子名；农田宿主按它建地块。
 #[cfg(feature = "magic")]
-pub fn planted(sim: &mw_runtime::World) -> Vec<([i32; 3], &'static str)> {
+pub fn planted(sim: &mw_runtime::World) -> Vec<([mw_runtime::Coord; 3], &'static str)> {
     let Some((_, views)) = sim.snapshot::<mw_runtime::sites::SiteViews<PlanterView>>() else {
         return Vec::new();
     };
     views
         .iter()
         .flat_map(|(p, v)| {
-            v.sown
-                .iter()
-                .map(|&([x, y, z], seed)| ([p.x + x, p.y + y, p.z + z], seed))
+            v.sown.iter().map(move |&(offset, seed)| {
+                let [x, y, z] = offset.map(mw_runtime::Coord::from);
+                ([p.x + x, p.y + y, p.z + z], seed)
+            })
         })
         .collect()
 }
