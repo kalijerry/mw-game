@@ -18,7 +18,7 @@ impl AuthorityState {
         let feet: Vec<[_; 3]> = self
             .online_feet()
             .into_iter()
-            .filter(|(id, _)| self.dims.current(*id).dim.is_main())
+            .filter(|(id, _)| self.dims.current(*id).dim == self.cur_dim)
             .map(|(_, p)| p.map(|v| (v * 1_000.0) as _))
             .collect();
         let Some(combat) = self.combat.as_mut() else {

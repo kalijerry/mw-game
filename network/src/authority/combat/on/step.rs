@@ -43,11 +43,11 @@ impl AuthorityState {
         }
         let now = self.world.now_ms();
         let sim = self.sim_range();
-        // 敌怪只在主维度；别的维度的玩家不是目标。
+        // 每个维度各推各的：别的维度的玩家不是这里的目标。
         let players: Vec<_> = self
             .online_feet()
             .into_iter()
-            .filter(|(id, _)| self.dims.current(*id).dim.is_main())
+            .filter(|(id, _)| self.dims.current(*id).dim == self.cur_dim)
             .collect();
         let passive: BTreeSet<PlayerId> = players
             .iter()
@@ -104,9 +104,9 @@ impl AuthorityState {
     /// 调用它，对每条命中按 `player` 与 `damage` 走自己的受伤流程（伤害来源取 `mob`）。
     /// 没有人消费时队列最多保留 256 条，超出丢最旧的。
     pub(in crate::authority) fn take_mob_hits(&mut self) -> Vec<MobHit> {
-        self.combat
-            .as_mut()
-            .map_or_else(Vec::new, CombatServer::take_hits)
+        self.combats_mut()
+            .flat_map(CombatServer::take_hits)
+            .collect()
     }
 }
 

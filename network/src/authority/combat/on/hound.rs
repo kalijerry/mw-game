@@ -125,7 +125,7 @@ pub(in crate::authority) fn feed(
     let AuthorityCommand::FeedHound { actor_id } = *cmd else {
         bail!("not a feed command");
     };
-    if st.combat.is_none() || !st.cur_dim.is_main() {
+    if st.combat.is_none() {
         bail!("combat unavailable");
     }
     st.ensure_player(player, ticket, now)?;

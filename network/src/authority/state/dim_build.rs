@@ -176,12 +176,14 @@ fn build_slot(
     }
     // 生物、环境与物理也各维度一份：种子由世界种子与维度标识派生，区块随装入逐个登记。
     let wildlife = store.in_dimension(&slug, |s| {
-        Wildlife::open(
+        let kinds = plan.as_ref().map(crate::authority::pack_wire::actor_kinds);
+        Wildlife::open_with(
             s,
             mw_worldgen::dimension::derive_seed(host.seed, &def.id),
             world.now_ms(),
             &BTreeSet::new(),
             host.wildlife,
+            &kinds.unwrap_or_default(),
         )
     })?;
     let circuit = store.in_dimension(&slug, |s| {
@@ -227,7 +229,7 @@ fn build_slot(
         }
         _ => None,
     };
-    let (mut farm, mut husbandry) = (None, None);
+    let (mut farm, mut husbandry, mut combat) = (None, None, None);
     if let Some(plan) = &plan {
         let seed = mw_worldgen::dimension::derive_seed(host.seed, &def.id);
         let (items, names, now) = (st.chests.items(), &st.block_names, world.now_ms());
@@ -236,6 +238,9 @@ fn build_slot(
         })?;
         husbandry = store.in_dimension(&slug, |s| {
             crate::authority::husbandry::HusbandryServer::open(plan, s, items, names, seed, now)
+        })?;
+        combat = store.in_dimension(&slug, |s| {
+            crate::authority::combat::open(plan, s, (seed, now), &wildlife, (items, names))
         })?;
     }
     let field = st.dimension_gravity(def.id.as_str());
@@ -250,7 +255,7 @@ fn build_slot(
         (drop_field, space_drops),
     );
     slot.factory_lazy = factory_lazy;
-    (slot.farm, slot.husbandry) = (farm, husbandry);
+    (slot.farm, slot.husbandry, slot.combat) = (farm, husbandry, combat);
     slot.wildlife.set_gravity(accel);
     slot.decks.set_dim_gravity(field);
     slot.space_drops.set_dim_gravity(accel);
