@@ -145,7 +145,7 @@ pub(super) const TRIALS: &[Trial] = &[
         top_tier: false,
         items: &[],
         look: (0.0, 0.0),
-        scene: Scene::Flat(scenes::datacenter),
+        scene: Scene::Hosted(Hosted::standing(scenes::datacenter, 0, 0)),
     },
     Trial {
         id: "alum_campus",

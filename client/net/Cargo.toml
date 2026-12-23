@@ -5,8 +5,13 @@ edition.workspace = true
 rust-version.workspace = true
 publish.workspace = true
 
+[features]
+# 记下每个联机操作各步的时刻（mw-optrace）。
+trace = ["mw-optrace/record"]
+
 [dependencies]
 anyhow = "1"
+mw-optrace = { path = "../../crates/mw-optrace" }
 mw-network = { path = "../../network", default-features = false, features = ["farm", "husbandry", "combat"] }
 mw-session = { path = "../../crates/mw-session" }
 mw-world = { path = "../../crates/mw-world" }
