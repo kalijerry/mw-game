@@ -75,6 +75,7 @@ pub struct VoxelGame {
     /// Tile slots by block name, built the first time a drop is drawn.
     pub(crate) feed: crate::world_feed::WorldFeed,
     pub(crate) block_tiles: std::sync::OnceLock<std::collections::HashMap<String, [u16; 6]>>,
+    pub(crate) fx: crate::fx_events::FxState,
 }
 
 impl VoxelGame {
@@ -147,6 +148,7 @@ impl VoxelGame {
 
     /// 推进一帧，不带背包：快捷栏是固定的方块表，放置不消耗，拆除没有掉落。
     pub fn frame(&mut self, input: &FrameInput, dt: f32) -> FrameOutput {
+        self.prune_motions();
         self.step(input, dt, None).0
     }
 
@@ -157,6 +159,7 @@ impl VoxelGame {
         dt: f32,
         survival: &mut Survival<'_>,
     ) -> FrameOutput {
+        self.prune_motions();
         let (mut out, used_door) = self.step(input, dt, Some(&mut *survival));
         if self.remote_edits.is_some() {
             return out;
