@@ -92,6 +92,5 @@ let (items, recipes) = catalog.build()?;
 ## 回归依据
 
 - [旧物品与配方](../../crates/mw-content/tests/legacy_catalog.rs)按提交 `3653bfa` 的四张表直接拼接，逐项核对编号、字段、材料反查与存档重读。
-- [方块表](../../crates/mw-mod-worldext/tests/legacy_blocks.rs)逐行核对同一提交中的 142 个非地形方块，包括六面纹理、碰撞、遮挡、支撑、交互、发光与破坏时间。
-- [跨区块矿团](../../crates/mw-mod-worldext/tests/legacy_ores.rs)以种子 `-173` 逐格核对四个完整区块，包含负坐标、普通和充能两种矿团。
+- [谐振矿](../../crates/mw-mod-worldext/tests/vault_ores.rs)核对两种矿的生成参数和跨区块矿团，方块编号按名字查。正式版前不保旧存档，测试里不写死编号。
 - 这些基线用于核对变更前的表序。修改内容时应单独说明兼容策略与新预期，避免以当前实现覆盖旧基线。
