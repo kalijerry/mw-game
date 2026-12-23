@@ -30,8 +30,14 @@ mw-world = { path = "../../crates/mw-world" }
 
 [dev-dependencies]
 # 台架测试要带全部玩法包装配。
+mw-factory-host = { path = "../../crates/mw-factory-host" }
+mw-local-host = { path = "../host" }
+mw-mod-containers = { path = "../../crates/mw-mod-containers" }
 mw-net-glue = { path = ".", features = ["headless"] }
+mw-command = { path = "../../crates/mw-command" }
+mw-crew = { path = "../../crates/mw-crew" }
 mw-play = { path = "../play" }
 mw-player = { path = "../../crates/mw-player" }
 mw-ui = { path = "../../crates/mw-ui" }
+mw-vehicle-plan = { path = "../../crates/mw-vehicle-plan" }
 tempfile = "3"

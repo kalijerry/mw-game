@@ -24,6 +24,8 @@ impl DimensionInstance {
         let mesher = crate::plates::mesher(simulation.state().models.as_ref());
         #[cfg(not(feature = "factory"))]
         let mesher: Arc<dyn mw_world::ChunkMesher + Send + Sync> = Arc::new(mw_world::GreedyMesher);
+        // 水色用服务端随区块发来的表。
+        let mesher = crate::water_tone::wrap_remote(mesher, registry.as_ref(), source.clone());
         let spaces = crate::spaces::SpaceHost::remote(registry, slot_of.clone())?;
         let precipitation = crate::precipitation::remote(source.clone());
         let streamer =

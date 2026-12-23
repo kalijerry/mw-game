@@ -8,6 +8,8 @@ pub(crate) const HEADER_H: f32 = 26.0;
 pub(crate) const GROUP_H: f32 = 26.0;
 pub(crate) const ENTRY_H: f32 = 30.0;
 pub(crate) const UNDO_H: f32 = 30.0;
+pub(crate) const IMPORT_H: f32 = 36.0;
+pub(crate) const TOUCH_IMPORT_H: f32 = 44.0;
 pub(crate) const STRIP_W: f32 = 4.0;
 pub(crate) const BTN: f32 = 18.0;
 pub(crate) const GAP: f32 = 4.0;
@@ -18,8 +20,10 @@ pub(crate) struct GroupLayout {
     pub group_id: String,
     pub strip: Rect,
     pub header: Rect,
-    pub craft_btn: Option<Rect>,
+    pub chain_btn: Option<Rect>,
+    pub pin_btn: Option<Rect>,
     pub mode_btn: Rect,
+    pub export_btn: Rect,
     pub dec_btn: Option<Rect>,
     pub count_rect: Option<Rect>,
     pub inc_btn: Option<Rect>,
@@ -45,6 +49,7 @@ pub(crate) struct RailLayout {
     pub viewport: Rect,
     pub max_scroll: f32,
     pub groups: Vec<GroupLayout>,
+    pub import_btn: Rect,
     pub undo_bar: Option<(Rect, Rect)>,
 }
 
@@ -52,11 +57,14 @@ pub(crate) struct RailLayout {
 pub(crate) enum RailHit {
     NewGroup,
     CloseDrawer,
+    ImportPreset,
     UndoDelete,
     GroupStrip(String),
     GroupToggle(String),
-    GroupCraft(String),
+    GroupChainCraft(String),
+    GroupPinHud(String),
     GroupMode(String),
+    GroupExport(String),
     GroupDec(String),
     GroupCount(String),
     GroupInc(String),
@@ -74,6 +82,7 @@ pub(crate) fn build(
     scroll: f32,
     has_undo: bool,
     is_drawer: bool,
+    touch: bool,
 ) -> RailLayout {
     let header = Rect::new(
         body.x + 4.0,
@@ -84,13 +93,21 @@ pub(crate) fn build(
     let close_btn = is_drawer.then(|| Rect::new(header.right() - BTN, header.y + 4.0, BTN, BTN));
     let new_x = close_btn.map_or(header.right() - BTN, |c| c.x - BTN - 2.0);
     let new_group_btn = Rect::new(new_x, header.y + 4.0, BTN, BTN);
+    let import_h = if touch { TOUCH_IMPORT_H } else { IMPORT_H };
     let undo_space = if has_undo { UNDO_H + GAP } else { 0.0 };
+    let import_y = body.bottom() - GAP - undo_space - import_h;
     let vp_y = header.bottom() + GAP;
     let viewport = Rect::new(
         body.x + 4.0,
         vp_y,
         (body.w - 8.0).max(0.0),
-        (body.bottom() - GAP - undo_space - vp_y).max(24.0),
+        (import_y - GAP - vp_y).max(24.0),
+    );
+    let import_btn = Rect::new(
+        body.x + 4.0,
+        import_y.max(vp_y + 24.0),
+        viewport.w,
+        import_h,
     );
     let undo_bar = has_undo.then(|| {
         let bar = Rect::new(
@@ -129,19 +146,24 @@ pub(crate) fn build(
         let row_w = (viewport.w - STRIP_W - 2.0).max(0.0);
         let g_header = Rect::new(row_x, y, row_w, GROUP_H);
         let del_btn = Rect::new(g_header.right() - BTN - 2.0, g_header.y + 4.0, BTN, BTN);
-        let mode_btn = Rect::new(del_btn.x - BTN - 2.0, g_header.y + 4.0, BTN, BTN);
-        let craft_btn = (g.mode == GroupMode::ChainMode && !g.entries.is_empty())
-            .then(|| Rect::new(mode_btn.x - BTN - 2.0, g_header.y + 4.0, BTN, BTN));
-        let right_anchor = craft_btn.map_or(mode_btn.x, |r| r.x);
-        let (dec_btn, count_rect, inc_btn) = if wide {
-            let inc = Rect::new(right_anchor - 18.0, g_header.y + 5.0, 16.0, 16.0);
-            let cnt = Rect::new(inc.x - 28.0, g_header.y + 5.0, 28.0, 16.0);
-            let dec = Rect::new(cnt.x - 16.0, g_header.y + 5.0, 16.0, 16.0);
+        let export_btn = Rect::new(del_btn.x - BTN - 2.0, g_header.y + 4.0, BTN, BTN);
+        let mode_btn = Rect::new(export_btn.x - BTN - 2.0, g_header.y + 4.0, BTN, BTN);
+        let (pin_btn, chain_btn, left_anchor) = if g.mode == GroupMode::ChainMode {
+            let pin = Rect::new(mode_btn.x - BTN - 2.0, g_header.y + 4.0, BTN, BTN);
+            let chain = Rect::new(pin.x - BTN - 2.0, g_header.y + 4.0, BTN, BTN);
+            (Some(pin), Some(chain), chain.x)
+        } else {
+            (None, None, mode_btn.x)
+        };
+        let (dec_btn, count_rect, inc_btn) = if wide && left_anchor - g_header.x >= 96.0 {
+            let inc = Rect::new(left_anchor - 16.0, g_header.y + 5.0, 14.0, 16.0);
+            let cnt = Rect::new(inc.x - 24.0, g_header.y + 5.0, 24.0, 16.0);
+            let dec = Rect::new(cnt.x - 14.0, g_header.y + 5.0, 14.0, 16.0);
             (Some(dec), Some(cnt), Some(inc))
         } else {
             (
                 None,
-                Some(Rect::new(right_anchor - 26.0, g_header.y + 5.0, 24.0, 16.0)),
+                Some(Rect::new(left_anchor - 24.0, g_header.y + 5.0, 22.0, 16.0)),
                 None,
             )
         };
@@ -183,8 +205,10 @@ pub(crate) fn build(
             group_id: g.id.clone(),
             strip,
             header: g_header,
-            craft_btn,
+            chain_btn,
+            pin_btn,
             mode_btn,
+            export_btn,
             dec_btn,
             count_rect,
             inc_btn,
@@ -200,6 +224,7 @@ pub(crate) fn build(
         viewport,
         max_scroll,
         groups,
+        import_btn,
         undo_bar,
     }
 }
@@ -208,6 +233,9 @@ pub(crate) fn hit_test(lay: &RailLayout, at: (f32, f32)) -> Option<RailHit> {
     let on = |r: Rect| r.contains(at.0, at.1);
     if lay.undo_bar.is_some_and(|(_, btn)| on(btn)) {
         return Some(RailHit::UndoDelete);
+    }
+    if on(lay.import_btn) {
+        return Some(RailHit::ImportPreset);
     }
     if lay.close_btn.is_some_and(on) {
         return Some(RailHit::CloseDrawer);
@@ -219,45 +247,52 @@ pub(crate) fn hit_test(lay: &RailLayout, at: (f32, f32)) -> Option<RailHit> {
         return None;
     }
     for g in &lay.groups {
+        let id = || g.group_id.clone();
         if on(g.del_btn) {
-            return Some(RailHit::GroupDelete(g.group_id.clone()));
+            return Some(RailHit::GroupDelete(id()));
+        }
+        if on(g.export_btn) {
+            return Some(RailHit::GroupExport(id()));
         }
         if on(g.mode_btn) {
-            return Some(RailHit::GroupMode(g.group_id.clone()));
+            return Some(RailHit::GroupMode(id()));
         }
-        if g.craft_btn.is_some_and(on) {
-            return Some(RailHit::GroupCraft(g.group_id.clone()));
+        if g.pin_btn.is_some_and(on) {
+            return Some(RailHit::GroupPinHud(id()));
+        }
+        if g.chain_btn.is_some_and(on) {
+            return Some(RailHit::GroupChainCraft(id()));
         }
         if g.dec_btn.is_some_and(on) {
-            return Some(RailHit::GroupDec(g.group_id.clone()));
+            return Some(RailHit::GroupDec(id()));
         }
         if g.inc_btn.is_some_and(on) {
-            return Some(RailHit::GroupInc(g.group_id.clone()));
+            return Some(RailHit::GroupInc(id()));
         }
         if g.count_rect.is_some_and(on) {
-            return Some(RailHit::GroupCount(g.group_id.clone()));
+            return Some(RailHit::GroupCount(id()));
         }
         if on(g.strip) {
-            return Some(RailHit::GroupStrip(g.group_id.clone()));
+            return Some(RailHit::GroupStrip(id()));
         }
         if on(g.header) {
-            return Some(RailHit::GroupToggle(g.group_id.clone()));
+            return Some(RailHit::GroupToggle(id()));
         }
         for e in &g.entries {
             if e.craft_btn.is_some_and(on) {
-                return Some(RailHit::EntryCraft(g.group_id.clone(), e.entry_idx));
+                return Some(RailHit::EntryCraft(id(), e.entry_idx));
             }
             if on(e.dec_btn) {
-                return Some(RailHit::EntryDec(g.group_id.clone(), e.entry_idx));
+                return Some(RailHit::EntryDec(id(), e.entry_idx));
             }
             if on(e.inc_btn) {
-                return Some(RailHit::EntryInc(g.group_id.clone(), e.entry_idx));
+                return Some(RailHit::EntryInc(id(), e.entry_idx));
             }
             if on(e.count_rect) {
-                return Some(RailHit::EntryCount(g.group_id.clone(), e.entry_idx));
+                return Some(RailHit::EntryCount(id(), e.entry_idx));
             }
             if on(e.row) {
-                return Some(RailHit::EntryRow(g.group_id.clone(), e.entry_idx));
+                return Some(RailHit::EntryRow(id(), e.entry_idx));
             }
         }
     }

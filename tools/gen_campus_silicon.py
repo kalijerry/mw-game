@@ -89,6 +89,7 @@ def main():
     halls = [build(s) for build in HALLS]
     for hall in halls:
         hall.check()
+    halls[0].export("gen_campus_silicon.py")
     s.view("overview", (-112, 50, 84), (24, 0, -26), 15.8)
     s.view("court", (34, 5, 29), (-20, 13, -16), 17.2)
     s.view("gallery", (-52, 4, -18), (20, 5, -27), 11.0)

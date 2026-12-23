@@ -45,13 +45,14 @@ pub(crate) fn hotkey_target(
     mode: RailMode,
     store: &BookmarkStore,
     mods: Modifiers,
+    touch: bool,
 ) -> Option<RailChainTrigger> {
     let cmode = if mods.ctrl {
         ChainModeKind::CraftMissing
     } else {
         ChainModeKind::Once
     };
-    if let Some(lay) = rail.current_layout(mode, store) {
+    if let Some(lay) = rail.current_layout(mode, store, touch) {
         match layout::hit_test(&lay, rail.pointer) {
             Some(
                 RailHit::EntryRow(gid, idx)
@@ -67,7 +68,7 @@ pub(crate) fn hotkey_target(
             Some(
                 RailHit::GroupToggle(gid)
                 | RailHit::GroupStrip(gid)
-                | RailHit::GroupCraft(gid)
+                | RailHit::GroupChainCraft(gid)
                 | RailHit::GroupCount(gid),
             ) => {
                 return Some(RailChainTrigger::Group {

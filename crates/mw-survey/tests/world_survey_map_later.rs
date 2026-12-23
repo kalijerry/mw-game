@@ -92,6 +92,7 @@ fn depleted_mark_is_automatic_and_cancellable() {
                 remaining: 1,
                 at_ms: 10,
             }),
+            vein_meta: None,
         },
     );
     let mut m = DepletedMarks::default();
@@ -109,6 +110,7 @@ fn depleted_mark_is_automatic_and_cancellable() {
                 remaining: 4,
                 at_ms: 30,
             }),
+            vein_meta: None,
         },
     );
     m.refresh(&layer);

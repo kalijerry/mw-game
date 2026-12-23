@@ -73,6 +73,8 @@ pub(super) fn execute_command(
             let saved = st.seal_not_executed(player, op, digest, now);
             st.sessions.disconnected(player, now);
             saved?;
+            st.chat
+                .tell(player, "里面还有盘、卡或部件，先取出来再拆。".into())?;
             return Err(crate::RequestError::Rejected.into());
         }
     }

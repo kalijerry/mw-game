@@ -51,7 +51,8 @@ impl AuthorityState {
             .read()
             .map(|map| map.keys().copied().collect())
             .unwrap_or_default();
-        let loaded = self.wildlife.loaded_chunks();
+        let mut loaded = self.wildlife.loaded().peekable();
+        let last_in_window = &mut self.last_in_window;
         let force_loaded = &self.force_loaded;
         let load_tickets = &self.load_tickets;
         let dims = &self.dims;
@@ -64,20 +65,35 @@ impl AuthorityState {
                         || is_in_window(pos)
                 };
                 let mut to_park = Vec::new();
-                for pos in loaded {
-                    if !active(pos) {
-                        to_park.push(pos);
-                    }
-                }
                 let mut to_wake = Vec::new();
+                let mut unseen = Vec::new();
+                let mut stamps = last_in_window.iter_mut().peekable();
+                // 驻留、活跃和时间戳都按坐标升序。每个坐标只查一次窗口，停放与唤醒仍分两批执行。
                 for pos in resident {
-                    if active(pos) {
-                        self.last_in_window.insert(pos, now_ms);
-                        if !self.wildlife.is_loaded(pos) {
-                            to_wake.push(pos);
+                    while let Some(other) = loaded.next_if(|&c| c < pos) {
+                        if !active(other) {
+                            to_park.push(other);
                         }
                     }
+                    let awake = loaded.next_if_eq(&pos).is_some();
+                    if !active(pos) {
+                        if awake {
+                            to_park.push(pos);
+                        }
+                        continue;
+                    }
+                    if !awake {
+                        to_wake.push(pos);
+                    }
+                    while stamps.next_if(|(p, _)| **p < pos).is_some() {}
+                    if let Some((_, stamp)) = stamps.next_if(|(p, _)| **p == pos) {
+                        *stamp = now_ms;
+                    } else {
+                        unseen.push((pos, now_ms));
+                    }
                 }
+                to_park.extend(loaded.filter(|&c| !active(c)));
+                last_in_window.extend(unseen);
                 (to_park, to_wake)
             },
         );

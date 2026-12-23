@@ -1,58 +1,47 @@
-//! 被打死的生物先倒下再消失。
-
+//! 被打死的生物先倒下再消失。只查画面数据，用一个联机端照服务端的说法摆生物，不开服务。
 #![cfg(feature = "combat")]
 
-use mw_play::{combat_pack, Mode, PackConfig, Survival, VoxelGame, MOB_WANDERER_KIND};
+mod kit;
+
+use kit::blank_remote;
+use mw_play::{FxEvent, RemoteActor, VoxelGame, MOB_WANDERER_KIND};
 use mw_player::FrameInput;
-use mw_runtime::Residency;
-use mw_stream::StreamConfig;
-use mw_world::Coord;
+use mw_world::{environment::Environment, BlockRegistry, Chunk, ChunkPos, LocalPos};
 use std::time::Duration;
+
+/// 装好脚下的石面，远端帧才会推进。
+fn ready() -> VoxelGame {
+    let mut game = blank_remote(&Default::default());
+    game.apply_remote_spawn([2.5, 16., 3.5]);
+    let stone = game.registry().lookup("base:stone").unwrap();
+    let mut floor = Chunk::default();
+    for x in 0..16 {
+        for z in 0..16 {
+            floor.set(LocalPos::new(x, 15, z), stone);
+        }
+    }
+    game.apply_remote_chunk(ChunkPos::new(0, 1, 0), Chunk::default());
+    game.apply_remote_chunk(ChunkPos::new(0, 0, 0), floor);
+    game
+}
 
 #[test]
 fn a_cleared_mob_topples_before_it_is_gone() {
-    let stream = StreamConfig {
-        radius_h: 2,
-        radius_v: 1,
-        threads: 2,
-        ..StreamConfig::default()
+    let mut game = ready();
+    let env = || Environment::new(24_000).unwrap();
+    let id = 7;
+    let mob = RemoteActor {
+        id,
+        kind: MOB_WANDERER_KIND.to_owned(),
+        pos_mm: [2_500, 16_000, 1_500],
+        vel_mm_s: [0; 3],
+        yaw_mdeg: 0,
+        hurt_seq: 0,
     };
-    let packs = PackConfig::with_packs(vec![combat_pack()]);
-    let mut game = VoxelGame::open_with_packs(
-        &Default::default(),
-        None,
-        303,
-        stream,
-        Default::default(),
-        packs,
-    )
-    .unwrap();
-    for _ in 0..180 {
-        game.frame(&FrameInput::default(), 0.);
-        std::thread::sleep(Duration::from_millis(2));
-    }
-    for _ in 0..40 {
-        game.frame(&FrameInput::default(), 0.05);
-    }
-    let items = game.shared_catalog().0;
-    let mut inv = mw_items::PlayerInv::default();
-    let eye = game.player().camera().eye.as_vec3();
-    let p = eye + game.player().look.direction() * 2.0;
-    let mm = [p.x, eye.y.floor() - 1.0, p.z].map(|v| (v * 1_000.) as Coord);
-    let id = game
-        .spawn_actor_kind(MOB_WANDERER_KIND, mm, Some(Residency::Persistent))
-        .expect("种类已登记");
-    game.player_mut().look.pitch = -0.4;
-    let mut survival = Survival {
-        inv: &mut inv,
-        items: &items,
-        mode: Mode::Creative,
-    };
-    let attack = FrameInput {
-        attack_held: true,
-        ..FrameInput::default()
-    };
-    game.frame_with(&attack, 0.01, &mut survival);
+    game.apply_remote_wildlife(1, 1, env(), [mob]);
+    game.frame(&FrameInput::default(), 0.01);
+    game.note_remote_deaths(&[(1, id)]);
+    game.apply_remote_wildlife(2, 2, env(), []);
     assert!(game.actor_record(id).is_none());
     std::thread::sleep(Duration::from_millis(250));
     let draws = game.actor_draws(&game.actor_instances(1.0));
@@ -82,7 +71,7 @@ fn a_cleared_mob_topples_before_it_is_gone() {
     assert!(
         out.fx_events
             .iter()
-            .any(|e| matches!(e, mw_play::FxEvent::ActorDeath { .. })),
+            .any(|e| matches!(e, FxEvent::ActorDeath { .. })),
         "结束时应发射死亡烟团事件"
     );
 }

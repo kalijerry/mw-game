@@ -13,6 +13,7 @@ pub mod orbital;
 mod query;
 pub mod rig;
 mod scatter;
+pub mod survey_bridge;
 mod table;
 mod validation;
 pub mod vein_table;

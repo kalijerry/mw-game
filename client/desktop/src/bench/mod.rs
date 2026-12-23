@@ -31,7 +31,7 @@ pub fn run(
     let args: Vec<String> = raw_args
         .iter()
         .map(|s| s.to_string_lossy().into_owned())
-        .filter(|s| s != "--compat" && s != "--high" && s != "--low")
+        .filter(|s| !["--compat", "--low", "--medium", "--high", "--top"].contains(&s.as_str()))
         .collect();
     let cfg = parse_args(&args)?;
     #[cfg(feature = "factory")]

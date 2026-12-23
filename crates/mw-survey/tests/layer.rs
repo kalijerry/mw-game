@@ -5,12 +5,14 @@ fn entry(level: u8) -> Entry {
     Entry {
         level,
         reading: None,
+        vein_meta: None,
     }
 }
 fn read(remaining: u32, at_ms: u64) -> Entry {
     Entry {
         level: 3,
         reading: Some(Reading { remaining, at_ms }),
+        vein_meta: None,
     }
 }
 fn key(pos: [i64; 3]) -> SiteKey {
@@ -57,7 +59,11 @@ fn exhaustive_merge_laws() {
             read(500, 2000).reading,
             read(520, 2000).reading,
         ] {
-            cases.push(Entry { level, reading });
+            cases.push(Entry {
+                level,
+                reading,
+                vein_meta: None,
+            });
         }
     }
     for a in &cases {
