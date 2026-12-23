@@ -30,9 +30,11 @@ mw-mod-actors
 mw-mod-automation
 mw-mod-blast
 mw-mod-blocks
+mw-mod-camera
 mw-mod-chronicle
 mw-mod-claims
 mw-mod-containers
+mw-mod-endgame
 mw-mod-factory
 mw-mod-gear
 mw-mod-husbandry
@@ -44,6 +46,7 @@ mw-mod-plant
 mw-mod-player
 mw-mod-power
 mw-mod-research
+mw-mod-seaport
 mw-mod-structure
 mw-mod-terrain
 mw-mod-thermal
