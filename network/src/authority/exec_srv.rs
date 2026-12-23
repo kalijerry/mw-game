@@ -121,7 +121,11 @@ fn run_inner(
         ServerCommand::Dim { dim } => run_dim(st, player, ticket, who, dim),
         ServerCommand::Kill => super::exec_kill::run_kill(st, player, ticket, who),
         ServerCommand::Waypoint(line) => super::waypoints::run(st, player, line),
+        ServerCommand::Claim(line) => super::claims::run(st, player, line),
         ServerCommand::WebPair => super::web_step::run_webpair(st, player),
+        ServerCommand::Sculpt { args } => {
+            super::sculpt::execute_sculpt(st, player, ticket, who, args)
+        }
         ServerCommand::Tp { pos } => {
             let rev = st
                 .srv_world
@@ -168,6 +172,9 @@ fn run_setblock(
     pos: [i32; 3],
     block: &str,
 ) -> Result<ServerCommandReceipt> {
+    if !st.claims_allow_edit(who.0, pos) {
+        bail!("claim permission denied");
+    }
     if st.chests.containers.disposals.get(pos).is_some() {
         bail!("先拆除原弃置点");
     }

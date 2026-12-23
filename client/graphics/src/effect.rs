@@ -9,6 +9,18 @@ use mw_scene::voxel::daylight::Daylight;
 use std::ops::Deref;
 use wgpu::{CommandEncoder, Device, ErrorFilter, Queue, RenderPass, TextureFormat, TextureView};
 
+/// 水体吸收和散射的着色器函数（`shaders/top/water_body.wgsl`），远景通道拼进自己的源码，水色才和近处一致。
+pub const WATER_BODY: &str = include_str!("voxel/shaders/top/water_body.wgsl");
+
+/// 附加通道画的海面。
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct FarSea {
+    /// 海面画在多高。
+    pub height: f32,
+    /// 一共有多大（平方格），浪的大小按它算。
+    pub area: f32,
+}
+
 /// 一帧里不变的相机、光照和输出格式。
 #[derive(Clone, Copy, Debug)]
 pub struct FrameInputs {
@@ -22,6 +34,8 @@ pub struct FrameInputs {
     /// 离世界原点很远时深度才对得上。
     pub eye_proj: Mat4,
     pub eye: Vec3,
+    /// 渲染原点（x、z，格）：`eye` 和场景里的位置都减过它。自己持有世界坐标数据的通道要照样减。
+    pub origin: [i32; 2],
     /// 指向太阳的单位向量。
     pub sun: Vec3,
     /// 白天亮度，0 到 1。
@@ -94,9 +108,15 @@ pub trait SceneEffect {
     ) {
     }
 
-    /// 本帧 [`Self::light`] 备好的间接受光贴图：半分辨率、`Rgba16Float`，rgb 是线性的间接受光
+    /// 本帧 [`Self::light`] 备好的间接受光贴图：绘制尺寸缩小整数倍（除完进上去）、`Rgba16Float`，rgb 是线性的间接受光
     /// （不含本表面颜色），a 是那个点沿视线方向的格数，0 表示没有。打光着色器按深度放大它。
     fn indirect(&self) -> Option<&TextureView> {
+        None
+    }
+
+    /// [`Self::draw`] 画的海面有多高；没画海就是 `None`。这些像素给透过水面看见的颜色，
+    /// a 写成 `-1 - 有几成像海`，波纹和倒影由最高档的水面通道补上。
+    fn far_sea(&self) -> Option<FarSea> {
         None
     }
 

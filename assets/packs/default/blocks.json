@@ -18,7 +18,8 @@
         "side": "tech_pearl_machine_wind_frost_t2",
         "up": "tech_pearl_top_t2"
       },
-      "model": "faces"
+      "model": "faces",
+      "rig": "coil_still"
     },
     "base:air_separator_t3": {
       "emission": 0.35,
@@ -28,7 +29,8 @@
         "side": "tech_pearl_machine_wind_frost_t3",
         "up": "tech_pearl_top_t3"
       },
-      "model": "faces"
+      "model": "faces",
+      "rig": "cold_column"
     },
     "base:air_separator_t4": {
       "emission": 0.35,
@@ -38,7 +40,8 @@
         "side": "tech_pearl_machine_wind_frost_t4",
         "up": "tech_pearl_top_t4"
       },
-      "model": "faces"
+      "model": "faces",
+      "rig": "cold_box"
     },
     "base:alarm_horn": {
       "emission": 0.35,
@@ -965,7 +968,8 @@
         "side": "tech_pearl_machine_battery_amber_t2",
         "up": "tech_pearl_top_t2"
       },
-      "model": "faces"
+      "model": "faces",
+      "rig": "jar_bank"
     },
     "base:battery_t3": {
       "emission": 0.35,
@@ -975,7 +979,8 @@
         "side": "tech_pearl_machine_battery_amber_t3",
         "up": "tech_pearl_top_t3"
       },
-      "model": "faces"
+      "model": "faces",
+      "rig": "accumulator_rack"
     },
     "base:battery_winder_t5": {
       "emission": 0.35,
@@ -1095,24 +1100,24 @@
               0
             ],
             "to": [
-              3,
-              3,
-              3
+              2.5,
+              8,
+              2.5
             ]
           },
           {
             "faces": {
-              "all": "workbench_leg"
+              "all": "planks"
             },
             "from": [
-              0,
-              0,
-              13
+              0.5,
+              8,
+              0.5
             ],
             "to": [
-              3,
-              3,
-              16
+              2,
+              9,
+              2.0
             ]
           },
           {
@@ -1120,28 +1125,58 @@
               "all": "workbench_leg"
             },
             "from": [
-              13,
+              13.5,
               0,
               0
             ],
             "to": [
-              16,
-              3,
-              3
+              16.0,
+              8,
+              2.5
             ]
           },
           {
             "faces": {
-              "all": "workbench_leg"
+              "all": "planks"
             },
             "from": [
-              13,
-              0,
-              13
+              14.0,
+              8,
+              0.5
             ],
             "to": [
-              16,
+              15.5,
+              9,
+              2.0
+            ]
+          },
+          {
+            "faces": {
+              "all": "planks"
+            },
+            "from": [
+              2.5,
               3,
+              0.5
+            ],
+            "to": [
+              13.5,
+              8,
+              2
+            ]
+          },
+          {
+            "faces": {
+              "all": "planks"
+            },
+            "from": [
+              0.5,
+              3,
+              2.5
+            ],
+            "to": [
+              2.0,
+              6,
               16
             ]
           },
@@ -1150,30 +1185,14 @@
               "all": "planks"
             },
             "from": [
-              0,
+              14,
               3,
-              0
-            ],
-            "to": [
-              16,
-              5,
-              16
-            ]
-          },
-          {
-            "faces": {
-              "all": "blanket",
-              "up": "blanket"
-            },
-            "from": [
-              0.5,
-              5,
-              0.5
+              2.5
             ],
             "to": [
               15.5,
-              8.5,
-              15.5
+              6,
+              16
             ]
           },
           {
@@ -1182,16 +1201,1186 @@
             },
             "from": [
               2,
+              4,
+              2
+            ],
+            "to": [
+              14,
+              7,
+              16
+            ]
+          },
+          {
+            "faces": {
+              "all": "blanket"
+            },
+            "from": [
+              1.5,
+              6,
+              2
+            ],
+            "to": [
+              14.5,
+              9,
+              16
+            ]
+          }
+        ]
+      },
+      "render": "cutout",
+      "soaks": true
+    },
+    "base:bed:east": {
+      "faces": {
+        "all": "blanket"
+      },
+      "model": "faces",
+      "parts": {
+        "boxes": [
+          {
+            "faces": {
+              "all": "workbench_leg"
+            },
+            "from": [
+              0,
+              0,
+              0
+            ],
+            "to": [
+              2.5,
               8,
-              11
+              2.5
+            ]
+          },
+          {
+            "faces": {
+              "all": "planks"
+            },
+            "from": [
+              0.5,
+              8,
+              0.5
+            ],
+            "to": [
+              2,
+              9,
+              2.0
+            ]
+          },
+          {
+            "faces": {
+              "all": "workbench_leg"
+            },
+            "from": [
+              13.5,
+              0,
+              0
+            ],
+            "to": [
+              16.0,
+              8,
+              2.5
+            ]
+          },
+          {
+            "faces": {
+              "all": "planks"
+            },
+            "from": [
+              14.0,
+              8,
+              0.5
+            ],
+            "to": [
+              15.5,
+              9,
+              2.0
+            ]
+          },
+          {
+            "faces": {
+              "all": "planks"
+            },
+            "from": [
+              2.5,
+              3,
+              0.5
+            ],
+            "to": [
+              13.5,
+              8,
+              2
+            ]
+          },
+          {
+            "faces": {
+              "all": "planks"
+            },
+            "from": [
+              0.5,
+              3,
+              2.5
+            ],
+            "to": [
+              2.0,
+              6,
+              16
+            ]
+          },
+          {
+            "faces": {
+              "all": "planks"
+            },
+            "from": [
+              14,
+              3,
+              2.5
+            ],
+            "to": [
+              15.5,
+              6,
+              16
+            ]
+          },
+          {
+            "faces": {
+              "all": "linen"
+            },
+            "from": [
+              2,
+              4,
+              2
+            ],
+            "to": [
+              14,
+              7,
+              16
+            ]
+          },
+          {
+            "faces": {
+              "all": "blanket"
+            },
+            "from": [
+              1.5,
+              6,
+              2
+            ],
+            "to": [
+              14.5,
+              9,
+              16
+            ]
+          }
+        ],
+        "rotate_y": 1
+      },
+      "render": "cutout",
+      "soaks": true
+    },
+    "base:bed:south": {
+      "faces": {
+        "all": "blanket"
+      },
+      "model": "faces",
+      "parts": {
+        "boxes": [
+          {
+            "faces": {
+              "all": "workbench_leg"
+            },
+            "from": [
+              0,
+              0,
+              0
+            ],
+            "to": [
+              2.5,
+              8,
+              2.5
+            ]
+          },
+          {
+            "faces": {
+              "all": "planks"
+            },
+            "from": [
+              0.5,
+              8,
+              0.5
+            ],
+            "to": [
+              2,
+              9,
+              2.0
+            ]
+          },
+          {
+            "faces": {
+              "all": "workbench_leg"
+            },
+            "from": [
+              13.5,
+              0,
+              0
+            ],
+            "to": [
+              16.0,
+              8,
+              2.5
+            ]
+          },
+          {
+            "faces": {
+              "all": "planks"
+            },
+            "from": [
+              14.0,
+              8,
+              0.5
+            ],
+            "to": [
+              15.5,
+              9,
+              2.0
+            ]
+          },
+          {
+            "faces": {
+              "all": "planks"
+            },
+            "from": [
+              2.5,
+              3,
+              0.5
+            ],
+            "to": [
+              13.5,
+              8,
+              2
+            ]
+          },
+          {
+            "faces": {
+              "all": "planks"
+            },
+            "from": [
+              0.5,
+              3,
+              2.5
+            ],
+            "to": [
+              2.0,
+              6,
+              16
+            ]
+          },
+          {
+            "faces": {
+              "all": "planks"
+            },
+            "from": [
+              14,
+              3,
+              2.5
+            ],
+            "to": [
+              15.5,
+              6,
+              16
+            ]
+          },
+          {
+            "faces": {
+              "all": "linen"
+            },
+            "from": [
+              2,
+              4,
+              2
+            ],
+            "to": [
+              14,
+              7,
+              16
+            ]
+          },
+          {
+            "faces": {
+              "all": "blanket"
+            },
+            "from": [
+              1.5,
+              6,
+              2
+            ],
+            "to": [
+              14.5,
+              9,
+              16
+            ]
+          }
+        ],
+        "rotate_y": 2
+      },
+      "render": "cutout",
+      "soaks": true
+    },
+    "base:bed:west": {
+      "faces": {
+        "all": "blanket"
+      },
+      "model": "faces",
+      "parts": {
+        "boxes": [
+          {
+            "faces": {
+              "all": "workbench_leg"
+            },
+            "from": [
+              0,
+              0,
+              0
+            ],
+            "to": [
+              2.5,
+              8,
+              2.5
+            ]
+          },
+          {
+            "faces": {
+              "all": "planks"
+            },
+            "from": [
+              0.5,
+              8,
+              0.5
+            ],
+            "to": [
+              2,
+              9,
+              2.0
+            ]
+          },
+          {
+            "faces": {
+              "all": "workbench_leg"
+            },
+            "from": [
+              13.5,
+              0,
+              0
+            ],
+            "to": [
+              16.0,
+              8,
+              2.5
+            ]
+          },
+          {
+            "faces": {
+              "all": "planks"
+            },
+            "from": [
+              14.0,
+              8,
+              0.5
+            ],
+            "to": [
+              15.5,
+              9,
+              2.0
+            ]
+          },
+          {
+            "faces": {
+              "all": "planks"
+            },
+            "from": [
+              2.5,
+              3,
+              0.5
+            ],
+            "to": [
+              13.5,
+              8,
+              2
+            ]
+          },
+          {
+            "faces": {
+              "all": "planks"
+            },
+            "from": [
+              0.5,
+              3,
+              2.5
+            ],
+            "to": [
+              2.0,
+              6,
+              16
+            ]
+          },
+          {
+            "faces": {
+              "all": "planks"
+            },
+            "from": [
+              14,
+              3,
+              2.5
+            ],
+            "to": [
+              15.5,
+              6,
+              16
+            ]
+          },
+          {
+            "faces": {
+              "all": "linen"
+            },
+            "from": [
+              2,
+              4,
+              2
+            ],
+            "to": [
+              14,
+              7,
+              16
+            ]
+          },
+          {
+            "faces": {
+              "all": "blanket"
+            },
+            "from": [
+              1.5,
+              6,
+              2
+            ],
+            "to": [
+              14.5,
+              9,
+              16
+            ]
+          }
+        ],
+        "rotate_y": 3
+      },
+      "render": "cutout",
+      "soaks": true
+    },
+    "base:bed_head": {
+      "faces": {
+        "all": "blanket"
+      },
+      "model": "faces",
+      "parts": {
+        "boxes": [
+          {
+            "faces": {
+              "all": "workbench_leg"
+            },
+            "from": [
+              0,
+              0,
+              13.5
+            ],
+            "to": [
+              2.5,
+              14,
+              16
+            ]
+          },
+          {
+            "faces": {
+              "all": "planks"
+            },
+            "from": [
+              0.5,
+              14,
+              14.0
+            ],
+            "to": [
+              2,
+              15,
+              15.5
+            ]
+          },
+          {
+            "faces": {
+              "all": "workbench_leg"
+            },
+            "from": [
+              13.5,
+              0,
+              13.5
+            ],
+            "to": [
+              16.0,
+              14,
+              16
+            ]
+          },
+          {
+            "faces": {
+              "all": "planks"
+            },
+            "from": [
+              14.0,
+              14,
+              14.0
+            ],
+            "to": [
+              15.5,
+              15,
+              15.5
+            ]
+          },
+          {
+            "faces": {
+              "all": "planks"
+            },
+            "from": [
+              2.5,
+              4,
+              14
+            ],
+            "to": [
+              13.5,
+              12,
+              15.5
+            ]
+          },
+          {
+            "faces": {
+              "all": "planks"
+            },
+            "from": [
+              5,
+              12,
+              14
+            ],
+            "to": [
+              11,
+              13.5,
+              15.5
+            ]
+          },
+          {
+            "faces": {
+              "all": "planks"
+            },
+            "from": [
+              0.5,
+              3,
+              0
+            ],
+            "to": [
+              2.0,
+              6,
+              13.5
+            ]
+          },
+          {
+            "faces": {
+              "all": "planks"
+            },
+            "from": [
+              14,
+              3,
+              0
+            ],
+            "to": [
+              15.5,
+              6,
+              13.5
+            ]
+          },
+          {
+            "faces": {
+              "all": "linen"
+            },
+            "from": [
+              2,
+              4,
+              0
             ],
             "to": [
               14,
               9,
-              15
+              14
+            ]
+          },
+          {
+            "faces": {
+              "all": "blanket"
+            },
+            "from": [
+              1.5,
+              6,
+              0
+            ],
+            "to": [
+              14.5,
+              9,
+              5
+            ]
+          },
+          {
+            "faces": {
+              "all": "linen"
+            },
+            "from": [
+              3,
+              9,
+              9
+            ],
+            "to": [
+              13,
+              11,
+              13
             ]
           }
         ]
+      },
+      "render": "cutout",
+      "soaks": true
+    },
+    "base:bed_head:east": {
+      "faces": {
+        "all": "blanket"
+      },
+      "model": "faces",
+      "parts": {
+        "boxes": [
+          {
+            "faces": {
+              "all": "workbench_leg"
+            },
+            "from": [
+              0,
+              0,
+              13.5
+            ],
+            "to": [
+              2.5,
+              14,
+              16
+            ]
+          },
+          {
+            "faces": {
+              "all": "planks"
+            },
+            "from": [
+              0.5,
+              14,
+              14.0
+            ],
+            "to": [
+              2,
+              15,
+              15.5
+            ]
+          },
+          {
+            "faces": {
+              "all": "workbench_leg"
+            },
+            "from": [
+              13.5,
+              0,
+              13.5
+            ],
+            "to": [
+              16.0,
+              14,
+              16
+            ]
+          },
+          {
+            "faces": {
+              "all": "planks"
+            },
+            "from": [
+              14.0,
+              14,
+              14.0
+            ],
+            "to": [
+              15.5,
+              15,
+              15.5
+            ]
+          },
+          {
+            "faces": {
+              "all": "planks"
+            },
+            "from": [
+              2.5,
+              4,
+              14
+            ],
+            "to": [
+              13.5,
+              12,
+              15.5
+            ]
+          },
+          {
+            "faces": {
+              "all": "planks"
+            },
+            "from": [
+              5,
+              12,
+              14
+            ],
+            "to": [
+              11,
+              13.5,
+              15.5
+            ]
+          },
+          {
+            "faces": {
+              "all": "planks"
+            },
+            "from": [
+              0.5,
+              3,
+              0
+            ],
+            "to": [
+              2.0,
+              6,
+              13.5
+            ]
+          },
+          {
+            "faces": {
+              "all": "planks"
+            },
+            "from": [
+              14,
+              3,
+              0
+            ],
+            "to": [
+              15.5,
+              6,
+              13.5
+            ]
+          },
+          {
+            "faces": {
+              "all": "linen"
+            },
+            "from": [
+              2,
+              4,
+              0
+            ],
+            "to": [
+              14,
+              9,
+              14
+            ]
+          },
+          {
+            "faces": {
+              "all": "blanket"
+            },
+            "from": [
+              1.5,
+              6,
+              0
+            ],
+            "to": [
+              14.5,
+              9,
+              5
+            ]
+          },
+          {
+            "faces": {
+              "all": "linen"
+            },
+            "from": [
+              3,
+              9,
+              9
+            ],
+            "to": [
+              13,
+              11,
+              13
+            ]
+          }
+        ],
+        "rotate_y": 1
+      },
+      "render": "cutout",
+      "soaks": true
+    },
+    "base:bed_head:south": {
+      "faces": {
+        "all": "blanket"
+      },
+      "model": "faces",
+      "parts": {
+        "boxes": [
+          {
+            "faces": {
+              "all": "workbench_leg"
+            },
+            "from": [
+              0,
+              0,
+              13.5
+            ],
+            "to": [
+              2.5,
+              14,
+              16
+            ]
+          },
+          {
+            "faces": {
+              "all": "planks"
+            },
+            "from": [
+              0.5,
+              14,
+              14.0
+            ],
+            "to": [
+              2,
+              15,
+              15.5
+            ]
+          },
+          {
+            "faces": {
+              "all": "workbench_leg"
+            },
+            "from": [
+              13.5,
+              0,
+              13.5
+            ],
+            "to": [
+              16.0,
+              14,
+              16
+            ]
+          },
+          {
+            "faces": {
+              "all": "planks"
+            },
+            "from": [
+              14.0,
+              14,
+              14.0
+            ],
+            "to": [
+              15.5,
+              15,
+              15.5
+            ]
+          },
+          {
+            "faces": {
+              "all": "planks"
+            },
+            "from": [
+              2.5,
+              4,
+              14
+            ],
+            "to": [
+              13.5,
+              12,
+              15.5
+            ]
+          },
+          {
+            "faces": {
+              "all": "planks"
+            },
+            "from": [
+              5,
+              12,
+              14
+            ],
+            "to": [
+              11,
+              13.5,
+              15.5
+            ]
+          },
+          {
+            "faces": {
+              "all": "planks"
+            },
+            "from": [
+              0.5,
+              3,
+              0
+            ],
+            "to": [
+              2.0,
+              6,
+              13.5
+            ]
+          },
+          {
+            "faces": {
+              "all": "planks"
+            },
+            "from": [
+              14,
+              3,
+              0
+            ],
+            "to": [
+              15.5,
+              6,
+              13.5
+            ]
+          },
+          {
+            "faces": {
+              "all": "linen"
+            },
+            "from": [
+              2,
+              4,
+              0
+            ],
+            "to": [
+              14,
+              9,
+              14
+            ]
+          },
+          {
+            "faces": {
+              "all": "blanket"
+            },
+            "from": [
+              1.5,
+              6,
+              0
+            ],
+            "to": [
+              14.5,
+              9,
+              5
+            ]
+          },
+          {
+            "faces": {
+              "all": "linen"
+            },
+            "from": [
+              3,
+              9,
+              9
+            ],
+            "to": [
+              13,
+              11,
+              13
+            ]
+          }
+        ],
+        "rotate_y": 2
+      },
+      "render": "cutout",
+      "soaks": true
+    },
+    "base:bed_head:west": {
+      "faces": {
+        "all": "blanket"
+      },
+      "model": "faces",
+      "parts": {
+        "boxes": [
+          {
+            "faces": {
+              "all": "workbench_leg"
+            },
+            "from": [
+              0,
+              0,
+              13.5
+            ],
+            "to": [
+              2.5,
+              14,
+              16
+            ]
+          },
+          {
+            "faces": {
+              "all": "planks"
+            },
+            "from": [
+              0.5,
+              14,
+              14.0
+            ],
+            "to": [
+              2,
+              15,
+              15.5
+            ]
+          },
+          {
+            "faces": {
+              "all": "workbench_leg"
+            },
+            "from": [
+              13.5,
+              0,
+              13.5
+            ],
+            "to": [
+              16.0,
+              14,
+              16
+            ]
+          },
+          {
+            "faces": {
+              "all": "planks"
+            },
+            "from": [
+              14.0,
+              14,
+              14.0
+            ],
+            "to": [
+              15.5,
+              15,
+              15.5
+            ]
+          },
+          {
+            "faces": {
+              "all": "planks"
+            },
+            "from": [
+              2.5,
+              4,
+              14
+            ],
+            "to": [
+              13.5,
+              12,
+              15.5
+            ]
+          },
+          {
+            "faces": {
+              "all": "planks"
+            },
+            "from": [
+              5,
+              12,
+              14
+            ],
+            "to": [
+              11,
+              13.5,
+              15.5
+            ]
+          },
+          {
+            "faces": {
+              "all": "planks"
+            },
+            "from": [
+              0.5,
+              3,
+              0
+            ],
+            "to": [
+              2.0,
+              6,
+              13.5
+            ]
+          },
+          {
+            "faces": {
+              "all": "planks"
+            },
+            "from": [
+              14,
+              3,
+              0
+            ],
+            "to": [
+              15.5,
+              6,
+              13.5
+            ]
+          },
+          {
+            "faces": {
+              "all": "linen"
+            },
+            "from": [
+              2,
+              4,
+              0
+            ],
+            "to": [
+              14,
+              9,
+              14
+            ]
+          },
+          {
+            "faces": {
+              "all": "blanket"
+            },
+            "from": [
+              1.5,
+              6,
+              0
+            ],
+            "to": [
+              14.5,
+              9,
+              5
+            ]
+          },
+          {
+            "faces": {
+              "all": "linen"
+            },
+            "from": [
+              3,
+              9,
+              9
+            ],
+            "to": [
+              13,
+              11,
+              13
+            ]
+          }
+        ],
+        "rotate_y": 3
       },
       "render": "cutout",
       "soaks": true
@@ -1453,16 +2642,6 @@
       "joins_slope": true,
       "model": "faces"
     },
-    "base:bloom_blue": {
-      "model": "cross",
-      "petals": {
-        "cell": 1,
-        "height": 9,
-        "texture": "petals_clump"
-      },
-      "render": "cutout",
-      "texture": "bloom_blue"
-    },
     "base:bloom_gold": {
       "model": "cross",
       "petals": {
@@ -1482,26 +2661,6 @@
         "texture": "coral_sward"
       },
       "texture": "bloom_pink"
-    },
-    "base:bloom_red": {
-      "model": "cross",
-      "petals": {
-        "cell": 5,
-        "height": 11,
-        "texture": "petals_clump"
-      },
-      "render": "cutout",
-      "texture": "bloom_red"
-    },
-    "base:bloom_violet": {
-      "model": "cross",
-      "petals": {
-        "cell": 3,
-        "height": 10,
-        "texture": "petals_clump"
-      },
-      "render": "cutout",
-      "texture": "bloom_violet"
     },
     "base:bloom_white": {
       "model": "cross",
@@ -1627,7 +2786,8 @@
           "top": "steam_boiler_top"
         },
         "template": "steam_boiler"
-      }
+      },
+      "rig": "small_boiler"
     },
     "base:boiler_water_tank_t2": {
       "emission": 0.35,
@@ -1896,7 +3056,8 @@
         "side": "tech_hull_control_ore_amber_t1",
         "up": "tech_hull_top_t1"
       },
-      "model": "faces"
+      "model": "faces",
+      "rig": "root_drill"
     },
     "base:bulk_drill_t2": {
       "emission": 0.35,
@@ -1906,7 +3067,8 @@
         "side": "tech_hull_control_ore_amber_t2",
         "up": "tech_hull_top_t2"
       },
-      "model": "faces"
+      "model": "faces",
+      "rig": "deep_drill"
     },
     "base:bulk_drill_t3": {
       "emission": 0.35,
@@ -1916,7 +3078,8 @@
         "side": "tech_hull_control_ore_amber_t3",
         "up": "tech_hull_top_t3"
       },
-      "model": "faces"
+      "model": "faces",
+      "rig": "titan_drill"
     },
     "base:bulk_furnace_casing": {
       "faces": {
@@ -4477,6 +5640,94 @@
       },
       "render": "cutout"
     },
+    "base:car_dash_line_t4": {
+      "emission": 0.35,
+      "faces": {
+        "down": "tech_hull_top_t4",
+        "front": "tech_hull_control_chip_teal_t4",
+        "side": "tech_hull_control_chip_teal_t4",
+        "up": "tech_hull_top_t4"
+      },
+      "model": "faces",
+      "rig": "car_dash_line"
+    },
+    "base:car_engine_line_t4": {
+      "emission": 0.35,
+      "faces": {
+        "down": "tech_hull_top_t4",
+        "front": "tech_hull_machine_saw_amber_t4",
+        "side": "tech_hull_machine_saw_amber_t4",
+        "up": "tech_hull_top_t4"
+      },
+      "model": "faces",
+      "rig": "car_engine_line"
+    },
+    "base:car_final_t4": {
+      "emission": 0.35,
+      "faces": {
+        "down": "tech_hull_top_t4",
+        "front": "tech_hull_machine_crane_teal_t4",
+        "side": "tech_hull_machine_crane_teal_t4",
+        "up": "tech_hull_top_t4"
+      },
+      "model": "faces",
+      "rig": "car_final"
+    },
+    "base:car_oven_t4": {
+      "emission": 0.35,
+      "faces": {
+        "down": "tech_hull_top_t4",
+        "front": "tech_hull_control_orbit_amber_t4",
+        "side": "tech_hull_control_orbit_amber_t4",
+        "up": "tech_hull_top_t4"
+      },
+      "model": "faces",
+      "rig": "car_oven"
+    },
+    "base:car_press_t4": {
+      "emission": 0.35,
+      "faces": {
+        "down": "tech_hull_top_t4",
+        "front": "tech_hull_control_press_teal_t4",
+        "side": "tech_hull_control_press_teal_t4",
+        "up": "tech_hull_top_t4"
+      },
+      "model": "faces",
+      "rig": "car_press"
+    },
+    "base:car_sprayer_t4": {
+      "emission": 0.35,
+      "faces": {
+        "down": "tech_hull_top_t4",
+        "front": "tech_hull_port_drop_teal_t4",
+        "side": "tech_hull_port_drop_teal_t4",
+        "up": "tech_hull_top_t4"
+      },
+      "model": "faces",
+      "rig": "car_sprayer"
+    },
+    "base:car_tyre_press_t4": {
+      "emission": 0.35,
+      "faces": {
+        "down": "tech_hull_top_t4",
+        "front": "tech_hull_control_press_copper_t4",
+        "side": "tech_hull_control_press_copper_t4",
+        "up": "tech_hull_top_t4"
+      },
+      "model": "faces",
+      "rig": "car_tyre_press"
+    },
+    "base:car_welder_t4": {
+      "emission": 0.35,
+      "faces": {
+        "down": "tech_hull_top_t4",
+        "front": "tech_hull_control_crane_violet_t4",
+        "side": "tech_hull_control_crane_violet_t4",
+        "up": "tech_hull_top_t4"
+      },
+      "model": "faces",
+      "rig": "car_welder"
+    },
     "base:carpet_black": {
       "faces": {
         "all": "carpet_black"
@@ -4701,7 +5952,8 @@
         "side": "tech_pearl_machine_caster_amber_t2",
         "up": "tech_pearl_top_t2"
       },
-      "model": "faces"
+      "model": "faces",
+      "rig": "mould_box"
     },
     "base:caster_t3": {
       "emission": 0.35,
@@ -4711,7 +5963,8 @@
         "side": "tech_pearl_machine_caster_amber_t3",
         "up": "tech_pearl_top_t3"
       },
-      "model": "faces"
+      "model": "faces",
+      "rig": "casting_wheel"
     },
     "base:caster_t4": {
       "emission": 0.35,
@@ -4721,7 +5974,8 @@
         "side": "tech_pearl_machine_caster_amber_t4",
         "up": "tech_pearl_top_t4"
       },
-      "model": "faces"
+      "model": "faces",
+      "rig": "die_caster"
     },
     "base:caster_t5": {
       "emission": 0.35,
@@ -4731,7 +5985,8 @@
         "side": "tech_pearl_machine_caster_amber_t5",
         "up": "tech_pearl_top_t5"
       },
-      "model": "faces"
+      "model": "faces",
+      "rig": "moulding_line"
     },
     "base:casting_bed": {
       "faces": {
@@ -5921,7 +7176,8 @@
         "side": "tech_pearl_machine_fan_teal_t1",
         "up": "tech_pearl_top_t1"
       },
-      "model": "faces"
+      "model": "faces",
+      "rig": "sling_spinner"
     },
     "base:centrifuge_t2": {
       "emission": 0.35,
@@ -5931,7 +7187,8 @@
         "side": "tech_pearl_machine_fan_teal_t2",
         "up": "tech_pearl_top_t2"
       },
-      "model": "faces"
+      "model": "faces",
+      "rig": "basket_spinner"
     },
     "base:centrifuge_t3": {
       "emission": 0.35,
@@ -5941,7 +7198,8 @@
         "side": "tech_pearl_machine_fan_teal_t3",
         "up": "tech_pearl_top_t3"
       },
-      "model": "faces"
+      "model": "faces",
+      "rig": "hung_centrifuge"
     },
     "base:centrifuge_t4": {
       "emission": 0.35,
@@ -5951,7 +7209,8 @@
         "side": "tech_pearl_machine_fan_teal_t4",
         "up": "tech_pearl_top_t4"
       },
-      "model": "faces"
+      "model": "faces",
+      "rig": "decanter"
     },
     "base:ceramic_tile": {
       "faces": {
@@ -7966,7 +9225,8 @@
           "top": "cooler_t2_top"
         },
         "template": "machine"
-      }
+      },
+      "rig": "fan_cooler"
     },
     "base:cooler_t3": {
       "emission": 0.35,
@@ -7976,7 +9236,8 @@
         "side": "cooler_t2_side",
         "up": "cooler_t2_top"
       },
-      "model": "faces"
+      "model": "faces",
+      "rig": "blower"
     },
     "base:cooler_t4": {
       "emission": 0.35,
@@ -7986,7 +9247,8 @@
         "side": "cooler_t2_side",
         "up": "cooler_t2_top"
       },
-      "model": "faces"
+      "model": "faces",
+      "rig": "frost_tunnel"
     },
     "base:cooling_rack": {
       "faces": {
@@ -8163,6 +9425,30 @@
       },
       "model": "faces"
     },
+    "base:crop_wheat_s1": {
+      "model": "cross",
+      "render": "cutout",
+      "sway": true,
+      "texture": "crop_wheat_s1"
+    },
+    "base:crop_wheat_s2": {
+      "model": "cross",
+      "render": "cutout",
+      "sway": true,
+      "texture": "crop_wheat_s2"
+    },
+    "base:crop_wheat_s3": {
+      "model": "cross",
+      "render": "cutout",
+      "sway": true,
+      "texture": "crop_wheat_s3"
+    },
+    "base:crop_wheat_s4": {
+      "model": "cross",
+      "render": "cutout",
+      "sway": true,
+      "texture": "crop_wheat_s4"
+    },
     "base:crusher": {
       "faces": {
         "down": "crusher_top",
@@ -8194,7 +9480,8 @@
         "side": "crusher_side",
         "up": "crusher_top"
       },
-      "model": "faces"
+      "model": "faces",
+      "rig": "stamp_mill"
     },
     "base:crusher_t3": {
       "emission": 0.35,
@@ -8204,7 +9491,8 @@
         "side": "crusher_side",
         "up": "crusher_top"
       },
-      "model": "faces"
+      "model": "faces",
+      "rig": "jaw_crusher"
     },
     "base:crusher_t4": {
       "emission": 0.35,
@@ -8214,7 +9502,8 @@
         "side": "crusher_side",
         "up": "crusher_top"
       },
-      "model": "faces"
+      "model": "faces",
+      "rig": "ball_mill"
     },
     "base:crusher_t5": {
       "emission": 0.35,
@@ -8224,7 +9513,8 @@
         "side": "crusher_side",
         "up": "crusher_top"
       },
-      "model": "faces"
+      "model": "faces",
+      "rig": "grinding_mill"
     },
     "base:crystal_puller_t5": {
       "emission": 0.35,
@@ -8899,6 +10189,9 @@
     "base:deco_glass": {
       "faces": {
         "all": "deco_glass"
+      },
+      "inside": {
+        "tint": "#c9b2f2"
       },
       "model": "faces",
       "render": "translucent"
@@ -9586,6 +10879,9 @@
       "faces": {
         "all": "deco_void_glass_block"
       },
+      "inside": {
+        "tint": "#7a62c8"
+      },
       "model": "faces",
       "render": "translucent"
     },
@@ -9619,7 +10915,8 @@
         "side": "tech_hull_machine_press_violet",
         "up": "tech_hull_top"
       },
-      "model": "faces"
+      "model": "faces",
+      "rig": "dense_press"
     },
     "base:dense_core_shelf": {
       "emission": 0.35,
@@ -9713,6 +11010,17 @@
       },
       "model": "faces",
       "rig": "die_bonder"
+    },
+    "base:digger_final_t4": {
+      "emission": 0.35,
+      "faces": {
+        "down": "tech_hull_top_t4",
+        "front": "tech_hull_machine_crane_copper_t4",
+        "side": "tech_hull_machine_crane_copper_t4",
+        "up": "tech_hull_top_t4"
+      },
+      "model": "faces",
+      "rig": "digger_final"
     },
     "base:dining_table": {
       "faces": {
@@ -9846,6 +11154,33 @@
         "up": "tech_hull_top"
       },
       "model": "faces"
+    },
+    "base:display_frame": {
+      "faces": {
+        "all": "empty_frame"
+      },
+      "feature": "factory",
+      "model": "faces",
+      "parts": {
+        "boxes": [
+          {
+            "faces": {
+              "all": "empty_frame"
+            },
+            "from": [
+              2,
+              3,
+              15
+            ],
+            "to": [
+              14,
+              13,
+              16
+            ]
+          }
+        ]
+      },
+      "render": "cutout"
     },
     "base:display_rack": {
       "faces": {
@@ -11005,7 +12340,8 @@
           }
         ]
       },
-      "render": "cutout"
+      "render": "cutout",
+      "rig": "drying_frame"
     },
     "base:dye_azure": {
       "faces": {
@@ -11109,7 +12445,8 @@
           "top": "electrolyzer_t1_top"
         },
         "template": "machine"
-      }
+      },
+      "rig": "jar_cell"
     },
     "base:electrolyzer_t2": {
       "emission": 0.35,
@@ -11119,7 +12456,8 @@
         "side": "electrolyzer_t1_side",
         "up": "electrolyzer_t1_top"
       },
-      "model": "faces"
+      "model": "faces",
+      "rig": "plate_cell"
     },
     "base:electrolyzer_t3": {
       "emission": 0.35,
@@ -11129,7 +12467,8 @@
         "side": "electrolyzer_t1_side",
         "up": "electrolyzer_t1_top"
       },
-      "model": "faces"
+      "model": "faces",
+      "rig": "cell_row"
     },
     "base:electrolyzer_t4": {
       "emission": 0.35,
@@ -11139,7 +12478,8 @@
         "side": "electrolyzer_t1_side",
         "up": "electrolyzer_t1_top"
       },
-      "model": "faces"
+      "model": "faces",
+      "rig": "cell_stack"
     },
     "base:endgame_overview_screen": {
       "emission": 0.35,
@@ -12761,7 +14101,7 @@
     "base:flower_azure": {
       "model": "cross",
       "petals": {
-        "cell": 13,
+        "cell": 12,
         "height": 10,
         "texture": "petals_clump"
       },
@@ -12771,7 +14111,7 @@
     "base:flower_blue": {
       "model": "cross",
       "petals": {
-        "cell": 14,
+        "cell": 1,
         "height": 9,
         "texture": "petals_clump"
       },
@@ -12781,7 +14121,7 @@
     "base:flower_cyan": {
       "model": "cross",
       "petals": {
-        "cell": 12,
+        "cell": 11,
         "height": 11,
         "texture": "petals_clump"
       },
@@ -12791,7 +14131,7 @@
     "base:flower_green": {
       "model": "cross",
       "petals": {
-        "cell": 10,
+        "cell": 9,
         "height": 10,
         "texture": "petals_clump"
       },
@@ -12801,7 +14141,7 @@
     "base:flower_lime": {
       "model": "cross",
       "petals": {
-        "cell": 9,
+        "cell": 8,
         "height": 11,
         "texture": "petals_clump"
       },
@@ -12811,9 +14151,9 @@
     "base:flower_magenta": {
       "model": "cross",
       "petals": {
-        "cell": 0,
+        "cell": 13,
         "height": 10,
-        "texture": "petals_more_clump"
+        "texture": "petals_clump"
       },
       "render": "cutout",
       "texture": "flower_magenta"
@@ -12821,7 +14161,7 @@
     "base:flower_orange": {
       "model": "cross",
       "petals": {
-        "cell": 7,
+        "cell": 6,
         "height": 10,
         "texture": "petals_clump"
       },
@@ -12874,7 +14214,7 @@
     "base:flower_red": {
       "model": "cross",
       "petals": {
-        "cell": 6,
+        "cell": 5,
         "height": 11,
         "texture": "petals_clump"
       },
@@ -12884,9 +14224,9 @@
     "base:flower_rose": {
       "model": "cross",
       "petals": {
-        "cell": 1,
+        "cell": 14,
         "height": 9,
-        "texture": "petals_more_clump"
+        "texture": "petals_clump"
       },
       "render": "cutout",
       "texture": "flower_rose"
@@ -12894,7 +14234,7 @@
     "base:flower_teal": {
       "model": "cross",
       "petals": {
-        "cell": 11,
+        "cell": 10,
         "height": 9,
         "texture": "petals_clump"
       },
@@ -12904,8 +14244,8 @@
     "base:flower_violet": {
       "model": "cross",
       "petals": {
-        "cell": 15,
-        "height": 11,
+        "cell": 3,
+        "height": 10,
         "texture": "petals_clump"
       },
       "render": "cutout",
@@ -12914,12 +14254,22 @@
     "base:flower_yellow": {
       "model": "cross",
       "petals": {
-        "cell": 8,
+        "cell": 7,
         "height": 9,
         "texture": "petals_clump"
       },
       "render": "cutout",
       "texture": "flower_yellow"
+    },
+    "base:fluid_gauge": {
+      "emission": 0.35,
+      "faces": {
+        "down": "tech_hull_top",
+        "front": "tech_hull_machine_gauge_amber",
+        "side": "tech_hull_machine_gauge_amber",
+        "up": "tech_hull_top"
+      },
+      "model": "faces"
     },
     "base:fluid_pipe": {
       "arm": "fluid_pipe_t0_arm",
@@ -13336,7 +14686,8 @@
           "top": "former_t1_top"
         },
         "template": "machine"
-      }
+      },
+      "rig": "screw_press_bronze"
     },
     "base:former_t2": {
       "emission": 0.35,
@@ -13346,7 +14697,8 @@
         "side": "former_t1_side",
         "up": "former_t1_top"
       },
-      "model": "faces"
+      "model": "faces",
+      "rig": "screw_press_iron"
     },
     "base:former_t3": {
       "emission": 0.35,
@@ -13356,7 +14708,8 @@
         "side": "former_t1_side",
         "up": "former_t1_top"
       },
-      "model": "faces"
+      "model": "faces",
+      "rig": "cam_press"
     },
     "base:former_t4": {
       "emission": 0.35,
@@ -13366,7 +14719,8 @@
         "side": "former_t1_side",
         "up": "former_t1_top"
       },
-      "model": "faces"
+      "model": "faces",
+      "rig": "roll_former"
     },
     "base:former_t5": {
       "emission": 0.35,
@@ -13376,7 +14730,8 @@
         "side": "former_t1_side",
         "up": "former_t1_top"
       },
-      "model": "faces"
+      "model": "faces",
+      "rig": "tube_mill"
     },
     "base:forming_controller_t2": {
       "emission": 0.35,
@@ -13982,7 +15337,8 @@
         "side": "tech_pearl_machine_flame_amber_t2",
         "up": "tech_pearl_top_t2"
       },
-      "model": "faces"
+      "model": "faces",
+      "rig": "box_furnace"
     },
     "base:furnace_t3": {
       "emission": 0.35,
@@ -13992,7 +15348,8 @@
         "side": "tech_pearl_machine_flame_amber_t3",
         "up": "tech_pearl_top_t3"
       },
-      "model": "faces"
+      "model": "faces",
+      "rig": "walking_furnace"
     },
     "base:fusion_fuel_port_t5": {
       "emission": 0.35,
@@ -14262,7 +15619,8 @@
         "side": "tech_pearl_machine_bolt_amber_t1",
         "up": "tech_pearl_top_t1"
       },
-      "model": "faces"
+      "model": "faces",
+      "rig": "gas_twin"
     },
     "base:gas_generator_t2": {
       "emission": 0.35,
@@ -14272,7 +15630,8 @@
         "side": "tech_pearl_machine_bolt_amber_t2",
         "up": "tech_pearl_top_t2"
       },
-      "model": "faces"
+      "model": "faces",
+      "rig": "gas_triple"
     },
     "base:gas_vent": {
       "model": "cross",
@@ -14397,7 +15756,8 @@
         "side": "tech_pearl_machine_bolt_amber_t2",
         "up": "tech_pearl_top_t2"
       },
-      "model": "faces"
+      "model": "faces",
+      "rig": "fuel_generator"
     },
     "base:geothermal_vent": {
       "emission": 0.35,
@@ -14423,12 +15783,18 @@
       "faces": {
         "all": "glass"
       },
+      "inside": {
+        "tint": "#eaf6f2"
+      },
       "model": "faces",
-      "render": "cutout"
+      "render": "translucent"
     },
     "base:glass_pigmented": {
       "faces": {
         "all": "glass_pigmented"
+      },
+      "inside": {
+        "tint": "#ef8496"
       },
       "model": "faces",
       "render": "translucent"
@@ -14768,7 +16134,8 @@
           "top": "steam_engine_top"
         },
         "template": "steam_engine"
-      }
+      },
+      "rig": "hand_dynamo"
     },
     "base:hardpan": {
       "faces": {
@@ -15342,7 +16709,8 @@
         "side": "tech_pearl_machine_snow_frost",
         "up": "tech_pearl_top"
       },
-      "model": "faces"
+      "model": "faces",
+      "rig": "cooling_hall"
     },
     "base:hot_medium_generator": {
       "emission": 0.35,
@@ -15367,6 +16735,10 @@
     "base:ice": {
       "faces": {
         "all": "ice"
+      },
+      "inside": {
+        "cloudy": 0.2,
+        "tint": "#b6dff5"
       },
       "model": "faces",
       "render": "translucent"
@@ -15485,7 +16857,8 @@
         "side": "tech_pearl_machine_flame_crystal_t1",
         "up": "tech_pearl_top_t1"
       },
-      "model": "faces"
+      "model": "faces",
+      "rig": "rubbish_burner"
     },
     "base:incubator_t2": {
       "emission": 0.35,
@@ -15821,33 +17194,6 @@
         "all": "iron_block"
       },
       "model": "faces"
-    },
-    "base:item_frame": {
-      "faces": {
-        "all": "empty_frame"
-      },
-      "feature": "factory",
-      "model": "faces",
-      "parts": {
-        "boxes": [
-          {
-            "faces": {
-              "all": "empty_frame"
-            },
-            "from": [
-              2,
-              3,
-              15
-            ],
-            "to": [
-              14,
-              13,
-              16
-            ]
-          }
-        ]
-      },
-      "render": "cutout"
     },
     "base:kiln_brick": {
       "faces": {
@@ -16596,7 +17942,8 @@
           "top": "lathe_t1_top"
         },
         "template": "machine"
-      }
+      },
+      "rig": "small_lathe_bronze"
     },
     "base:lathe_t2": {
       "emission": 0.35,
@@ -16606,7 +17953,8 @@
         "side": "lathe_t1_side",
         "up": "lathe_t1_top"
       },
-      "model": "faces"
+      "model": "faces",
+      "rig": "small_lathe_iron"
     },
     "base:lathe_t3": {
       "emission": 0.35,
@@ -16627,7 +17975,8 @@
         "side": "lathe_t1_side",
         "up": "lathe_t1_top"
       },
-      "model": "faces"
+      "model": "faces",
+      "rig": "turning_centre"
     },
     "base:lathe_t5": {
       "emission": 0.35,
@@ -16637,7 +17986,8 @@
         "side": "lathe_t1_side",
         "up": "lathe_t1_top"
       },
-      "model": "faces"
+      "model": "faces",
+      "rig": "vertical_lathe"
     },
     "base:lathe_wand": {
       "emission": 0.35,
@@ -17755,7 +19105,8 @@
             ]
           }
         ]
-      }
+      },
+      "rig": "frame_loom"
     },
     "base:mailbox": {
       "faces": {
@@ -17949,7 +19300,8 @@
         "side": "tech_pearl_machine_pot_amber_t2",
         "up": "tech_pearl_top_t2"
       },
-      "model": "faces"
+      "model": "faces",
+      "rig": "tilt_pot"
     },
     "base:melter_t3": {
       "emission": 0.35,
@@ -17959,7 +19311,8 @@
         "side": "tech_pearl_machine_pot_amber_t3",
         "up": "tech_pearl_top_t3"
       },
-      "model": "faces"
+      "model": "faces",
+      "rig": "cupola"
     },
     "base:melter_t4": {
       "emission": 0.35,
@@ -17969,7 +19322,8 @@
         "side": "tech_pearl_machine_pot_amber_t4",
         "up": "tech_pearl_top_t4"
       },
-      "model": "faces"
+      "model": "faces",
+      "rig": "induction_melter"
     },
     "base:melter_t5": {
       "emission": 0.35,
@@ -17979,7 +19333,8 @@
         "side": "tech_pearl_machine_pot_amber_t5",
         "up": "tech_pearl_top_t5"
       },
-      "model": "faces"
+      "model": "faces",
+      "rig": "melt_shop"
     },
     "base:merge_table": {
       "emission": 0.35,
@@ -18086,7 +19441,8 @@
         "side": "tech_pearl_machine_mix_teal_t1",
         "up": "tech_pearl_top_t1"
       },
-      "model": "faces"
+      "model": "faces",
+      "rig": "mixing_tub"
     },
     "base:mixer_t2": {
       "emission": 0.35,
@@ -18096,7 +19452,8 @@
         "side": "tech_pearl_machine_mix_teal_t2",
         "up": "tech_pearl_top_t2"
       },
-      "model": "faces"
+      "model": "faces",
+      "rig": "tumbler"
     },
     "base:mixer_t3": {
       "emission": 0.35,
@@ -18106,7 +19463,8 @@
         "side": "tech_pearl_machine_mix_teal_t3",
         "up": "tech_pearl_top_t3"
       },
-      "model": "faces"
+      "model": "faces",
+      "rig": "edge_runner"
     },
     "base:mixer_t4": {
       "emission": 0.35,
@@ -18116,7 +19474,8 @@
         "side": "tech_pearl_machine_mix_teal_t4",
         "up": "tech_pearl_top_t4"
       },
-      "model": "faces"
+      "model": "faces",
+      "rig": "v_blender"
     },
     "base:mod_bench": {
       "emission": 0.35,
@@ -18675,6 +20034,81 @@
         "up": "tech_hull_top"
       },
       "model": "faces"
+    },
+    "base:pen_fence": {
+      "faces": {
+        "all": "planks"
+      },
+      "feature": "husbandry",
+      "model": "faces",
+      "parts": {
+        "arm": [
+          {
+            "faces": {
+              "all": "planks"
+            },
+            "from": [
+              10,
+              5,
+              7
+            ],
+            "to": [
+              16,
+              8,
+              9
+            ]
+          },
+          {
+            "faces": {
+              "all": "planks"
+            },
+            "from": [
+              10,
+              11,
+              7
+            ],
+            "to": [
+              16,
+              14,
+              9
+            ]
+          }
+        ],
+        "core": [
+          {
+            "faces": {
+              "all": "planks"
+            },
+            "from": [
+              6,
+              0,
+              6
+            ],
+            "to": [
+              10,
+              15,
+              10
+            ]
+          },
+          {
+            "faces": {
+              "all": "dark_wood"
+            },
+            "from": [
+              5.5,
+              15,
+              5.5
+            ],
+            "to": [
+              10.5,
+              16,
+              10.5
+            ]
+          }
+        ],
+        "fence": true
+      },
+      "render": "cutout"
     },
     "base:permafrost": {
       "faces": {
@@ -19993,8 +21427,11 @@
       "faces": {
         "all": "factory_plant_glass"
       },
+      "inside": {
+        "tint": "#eaf6f2"
+      },
       "model": "faces",
-      "render": "cutout"
+      "render": "translucent"
     },
     "base:plant_housing": {
       "faces": {
@@ -20020,6 +21457,16 @@
         "down": "tech_hull_top",
         "front": "tech_hull_machine_chip_teal",
         "side": "tech_hull_machine_chip_teal",
+        "up": "tech_hull_top"
+      },
+      "model": "faces"
+    },
+    "base:plant_terminal_car": {
+      "emission": 0.35,
+      "faces": {
+        "down": "tech_hull_top",
+        "front": "tech_hull_machine_chip_amber",
+        "side": "tech_hull_machine_chip_amber",
         "up": "tech_hull_top"
       },
       "model": "faces"
@@ -20832,7 +22279,8 @@
         "side": "tech_pearl_machine_pump_water_t1",
         "up": "tech_pearl_top_t1"
       },
-      "model": "faces"
+      "model": "faces",
+      "rig": "pump_rig_1"
     },
     "base:pump_rig_t2": {
       "emission": 0.35,
@@ -20842,7 +22290,8 @@
         "side": "tech_pearl_machine_pump_water_t2",
         "up": "tech_pearl_top_t2"
       },
-      "model": "faces"
+      "model": "faces",
+      "rig": "pump_rig_2"
     },
     "base:pump_rig_t3": {
       "emission": 0.35,
@@ -20852,7 +22301,8 @@
         "side": "tech_pearl_machine_pump_water_t3",
         "up": "tech_pearl_top_t3"
       },
-      "model": "faces"
+      "model": "faces",
+      "rig": "pump_rig_3"
     },
     "base:pump_unit_large_t4": {
       "emission": 0.35,
@@ -21809,7 +23259,8 @@
         "side": "tech_pearl_machine_trash_steel_t2",
         "up": "tech_pearl_top_t2"
       },
-      "model": "faces"
+      "model": "faces",
+      "rig": "scrap_baler"
     },
     "base:recycler_t3": {
       "emission": 0.35,
@@ -21819,7 +23270,8 @@
         "side": "tech_pearl_machine_trash_steel_t3",
         "up": "tech_pearl_top_t3"
       },
-      "model": "faces"
+      "model": "faces",
+      "rig": "scrap_shear"
     },
     "base:recycler_t4": {
       "emission": 0.35,
@@ -21829,7 +23281,8 @@
         "side": "tech_pearl_machine_trash_steel_t4",
         "up": "tech_pearl_top_t4"
       },
-      "model": "faces"
+      "model": "faces",
+      "rig": "shredder"
     },
     "base:recycler_t5": {
       "emission": 0.35,
@@ -21839,7 +23292,8 @@
         "side": "tech_pearl_machine_trash_steel_t5",
         "up": "tech_pearl_top_t5"
       },
-      "model": "faces"
+      "model": "faces",
+      "rig": "recycling_line"
     },
     "base:red_sand": {
       "faces": {
@@ -21886,7 +23340,8 @@
         "side": "tech_hull_control_flame_amber_t4",
         "up": "tech_hull_top_t4"
       },
-      "model": "faces"
+      "model": "faces",
+      "rig": "refinery_atmos"
     },
     "base:refinery_cracker_t4": {
       "emission": 0.35,
@@ -21896,7 +23351,19 @@
         "side": "tech_hull_control_flame_copper_t4",
         "up": "tech_hull_top_t4"
       },
-      "model": "faces"
+      "model": "faces",
+      "rig": "refinery_cracker"
+    },
+    "base:refinery_extractor_t4": {
+      "emission": 0.35,
+      "faces": {
+        "down": "tech_hull_top_t4",
+        "front": "tech_hull_control_ore_violet_t4",
+        "side": "tech_hull_control_ore_violet_t4",
+        "up": "tech_hull_top_t4"
+      },
+      "model": "faces",
+      "rig": "refinery_extractor"
     },
     "base:refinery_flare_t4": {
       "emission": 0.35,
@@ -21906,7 +23373,19 @@
         "side": "tech_hull_control_flame_glow_t4",
         "up": "tech_hull_top_t4"
       },
-      "model": "faces"
+      "model": "faces",
+      "rig": "refinery_flare"
+    },
+    "base:refinery_paint_mixer_t4": {
+      "emission": 0.35,
+      "faces": {
+        "down": "tech_hull_top_t4",
+        "front": "tech_hull_control_flame_amber_t4",
+        "side": "tech_hull_control_flame_amber_t4",
+        "up": "tech_hull_top_t4"
+      },
+      "model": "faces",
+      "rig": "refinery_paint"
     },
     "base:refinery_polymerizer_t4": {
       "emission": 0.35,
@@ -21916,7 +23395,8 @@
         "side": "tech_hull_control_caster_steel_t4",
         "up": "tech_hull_top_t4"
       },
-      "model": "faces"
+      "model": "faces",
+      "rig": "refinery_polymerizer"
     },
     "base:refinery_reformer_t4": {
       "emission": 0.35,
@@ -21926,7 +23406,19 @@
         "side": "tech_hull_control_press_violet_t4",
         "up": "tech_hull_top_t4"
       },
-      "model": "faces"
+      "model": "faces",
+      "rig": "refinery_reformer"
+    },
+    "base:refinery_rubber_reactor_t4": {
+      "emission": 0.35,
+      "faces": {
+        "down": "tech_hull_top_t4",
+        "front": "tech_hull_control_press_copper_t4",
+        "side": "tech_hull_control_press_copper_t4",
+        "up": "tech_hull_top_t4"
+      },
+      "model": "faces",
+      "rig": "refinery_rubber"
     },
     "base:refinery_vacuum_tower_t4": {
       "emission": 0.35,
@@ -21936,7 +23428,8 @@
         "side": "tech_hull_control_ore_violet_t4",
         "up": "tech_hull_top_t4"
       },
-      "model": "faces"
+      "model": "faces",
+      "rig": "refinery_vacuum"
     },
     "base:regolith_t1": {
       "faces": {
@@ -21960,12 +23453,18 @@
       "faces": {
         "all": "reinforced_glass_t1"
       },
+      "inside": {
+        "tint": "#eaf6f2"
+      },
       "model": "faces",
       "render": "translucent"
     },
     "base:reinforced_glass_t2": {
       "faces": {
         "all": "reinforced_glass_t2"
+      },
+      "inside": {
+        "tint": "#eaf6f2"
       },
       "model": "faces",
       "render": "translucent"
@@ -21974,12 +23473,18 @@
       "faces": {
         "all": "reinforced_glass_t3"
       },
+      "inside": {
+        "tint": "#eaf6f2"
+      },
       "model": "faces",
       "render": "translucent"
     },
     "base:reinforced_glass_t4": {
       "faces": {
         "all": "reinforced_glass_t4"
+      },
+      "inside": {
+        "tint": "#eaf6f2"
       },
       "model": "faces",
       "render": "translucent"
@@ -23812,7 +25317,8 @@
         "side": "tech_pearl_machine_saw_steel_t1",
         "up": "tech_pearl_top_t1"
       },
-      "model": "faces"
+      "model": "faces",
+      "rig": "saw_table"
     },
     "base:scaffold": {
       "faces": {
@@ -24092,7 +25598,8 @@
         "side": "tech_pearl_machine_split_copper_t3",
         "up": "tech_pearl_top_t3"
       },
-      "model": "faces"
+      "model": "faces",
+      "rig": "magnet_drum"
     },
     "base:separator_t4": {
       "emission": 0.35,
@@ -24102,7 +25609,8 @@
         "side": "tech_pearl_machine_split_copper_t4",
         "up": "tech_pearl_top_t4"
       },
-      "model": "faces"
+      "model": "faces",
+      "rig": "belt_separator"
     },
     "base:separator_t5": {
       "emission": 0.35,
@@ -24112,7 +25620,8 @@
         "side": "tech_pearl_machine_split_copper_t5",
         "up": "tech_pearl_top_t5"
       },
-      "model": "faces"
+      "model": "faces",
+      "rig": "ring_magnet"
     },
     "base:separator_t6": {
       "emission": 0.35,
@@ -24122,7 +25631,8 @@
         "side": "tech_pearl_machine_split_copper_t6",
         "up": "tech_pearl_top_t6"
       },
-      "model": "faces"
+      "model": "faces",
+      "rig": "ring_magnet"
     },
     "base:server_room_controller_t2": {
       "emission": 0.35,
@@ -39459,6 +40969,12 @@
       },
       "model": "faces"
     },
+    "base:snow_layer": {
+      "faces": {
+        "all": "snow"
+      },
+      "model": "faces"
+    },
     "base:snow_tuft": {
       "model": "cross",
       "render": "cutout",
@@ -39662,7 +41178,8 @@
           "top": "steam_tank_top"
         },
         "template": "steam_tank"
-      }
+      },
+      "rig": "sun_still"
     },
     "base:source_chamber": {
       "emission": 0.35,
@@ -40013,7 +41530,8 @@
             ]
           }
         ]
-      }
+      },
+      "rig": "spinning_wheel"
     },
     "base:sponge": {
       "faces": {
@@ -40322,7 +41840,8 @@
         "side": "tech_hull_machine_star_amber",
         "up": "tech_hull_top"
       },
-      "model": "faces"
+      "model": "faces",
+      "rig": "fuel_ring"
     },
     "base:stasis_crate": {
       "emission": 0.35,
@@ -40393,7 +41912,8 @@
           "top": "steam_engine_top"
         },
         "template": "steam_engine"
-      }
+      },
+      "rig": "beam_engine"
     },
     "base:steam_engine_t1": {
       "faces": {
@@ -40411,7 +41931,8 @@
           "top": "steam_engine_top"
         },
         "template": "steam_engine"
-      }
+      },
+      "rig": "mill_engine"
     },
     "base:steam_engine_t2": {
       "emission": 0.35,
@@ -40468,7 +41989,8 @@
           "top": "steam_tank_top"
         },
         "template": "steam_tank"
-      }
+      },
+      "rig": "steam_drum"
     },
     "base:steam_valve_t3": {
       "emission": 0.35,
@@ -42056,7 +43578,8 @@
         "side": "tech_hull_machine_transformer_amber_t1",
         "up": "tech_hull_top_t1"
       },
-      "model": "faces"
+      "model": "faces",
+      "rig": "coil_transformer"
     },
     "base:transformer_t2": {
       "emission": 0.35,
@@ -42066,7 +43589,8 @@
         "side": "tech_hull_machine_transformer_amber_t2",
         "up": "tech_hull_top_t2"
       },
-      "model": "faces"
+      "model": "faces",
+      "rig": "tank_transformer"
     },
     "base:transformer_t3": {
       "emission": 0.35,
@@ -42076,7 +43600,8 @@
         "side": "tech_hull_machine_transformer_amber_t3",
         "up": "tech_hull_top_t3"
       },
-      "model": "faces"
+      "model": "faces",
+      "rig": "riveted_transformer"
     },
     "base:transformer_t4": {
       "emission": 0.35,
@@ -42086,7 +43611,8 @@
         "side": "tech_hull_machine_transformer_amber_t4",
         "up": "tech_hull_top_t4"
       },
-      "model": "faces"
+      "model": "faces",
+      "rig": "oil_transformer"
     },
     "base:transformer_t5": {
       "emission": 0.35,
@@ -42096,7 +43622,8 @@
         "side": "tech_hull_machine_transformer_amber_t5",
         "up": "tech_hull_top_t5"
       },
-      "model": "faces"
+      "model": "faces",
+      "rig": "switchyard_bay"
     },
     "base:transformer_t6": {
       "emission": 0.35,
@@ -42106,7 +43633,8 @@
         "side": "tech_hull_machine_transformer_amber_t6",
         "up": "tech_hull_top_t6"
       },
-      "model": "faces"
+      "model": "faces",
+      "rig": "gas_station"
     },
     "base:transformer_t7": {
       "emission": 0.35,
@@ -42116,7 +43644,8 @@
         "side": "tech_hull_machine_transformer_amber_t7",
         "up": "tech_hull_top_t7"
       },
-      "model": "faces"
+      "model": "faces",
+      "rig": "ring_transformer"
     },
     "base:trellis": {
       "faces": {
@@ -42330,6 +43859,165 @@
       },
       "render": "cutout"
     },
+    "base:trough": {
+      "faces": {
+        "all": "planks"
+      },
+      "feature": "husbandry",
+      "model": "faces",
+      "parts": {
+        "boxes": [
+          {
+            "faces": {
+              "all": "dark_wood"
+            },
+            "from": [
+              1,
+              0,
+              3
+            ],
+            "to": [
+              3,
+              4,
+              5
+            ]
+          },
+          {
+            "faces": {
+              "all": "dark_wood"
+            },
+            "from": [
+              1,
+              0,
+              11
+            ],
+            "to": [
+              3,
+              4,
+              13
+            ]
+          },
+          {
+            "faces": {
+              "all": "dark_wood"
+            },
+            "from": [
+              13,
+              0,
+              3
+            ],
+            "to": [
+              15,
+              4,
+              5
+            ]
+          },
+          {
+            "faces": {
+              "all": "dark_wood"
+            },
+            "from": [
+              13,
+              0,
+              11
+            ],
+            "to": [
+              15,
+              4,
+              13
+            ]
+          },
+          {
+            "faces": {
+              "all": "planks"
+            },
+            "from": [
+              0,
+              4,
+              2
+            ],
+            "to": [
+              16,
+              11,
+              4
+            ]
+          },
+          {
+            "faces": {
+              "all": "planks"
+            },
+            "from": [
+              0,
+              4,
+              12
+            ],
+            "to": [
+              16,
+              11,
+              14
+            ]
+          },
+          {
+            "faces": {
+              "all": "planks"
+            },
+            "from": [
+              0,
+              4,
+              4
+            ],
+            "to": [
+              2,
+              11,
+              12
+            ]
+          },
+          {
+            "faces": {
+              "all": "planks"
+            },
+            "from": [
+              14,
+              4,
+              4
+            ],
+            "to": [
+              16,
+              11,
+              12
+            ]
+          },
+          {
+            "faces": {
+              "all": "planks",
+              "up": "hay_bale_top"
+            },
+            "from": [
+              2,
+              4,
+              4
+            ],
+            "to": [
+              14,
+              9,
+              12
+            ]
+          }
+        ]
+      },
+      "render": "cutout"
+    },
+    "base:truck_final_t4": {
+      "emission": 0.35,
+      "faces": {
+        "down": "tech_hull_top_t4",
+        "front": "tech_hull_machine_crane_amber_t4",
+        "side": "tech_hull_machine_crane_amber_t4",
+        "up": "tech_hull_top_t4"
+      },
+      "model": "faces",
+      "rig": "truck_final"
+    },
     "base:turbine_condensate_outlet_t3": {
       "emission": 0.35,
       "faces": {
@@ -42516,6 +44204,16 @@
         "down": "tech_hull_top",
         "front": "tech_hull_machine_lines_violet",
         "side": "tech_hull_machine_lines_violet",
+        "up": "tech_hull_top"
+      },
+      "model": "faces"
+    },
+    "base:vault_board_sudoku": {
+      "emission": 0.35,
+      "faces": {
+        "down": "tech_hull_top",
+        "front": "tech_hull_machine_grid_violet",
+        "side": "tech_hull_machine_grid_violet",
         "up": "tech_hull_top"
       },
       "model": "faces"
@@ -42726,8 +44424,11 @@
       "faces": {
         "all": "vault_glass"
       },
+      "inside": {
+        "tint": "#dceff6"
+      },
       "model": "faces",
-      "render": "cutout"
+      "render": "translucent"
     },
     "base:vault_glass_lit": {
       "faces": {
@@ -45698,7 +47399,8 @@
         "side": "tech_pearl_machine_wash_water_t1",
         "up": "tech_pearl_top_t1"
       },
-      "model": "faces"
+      "model": "faces",
+      "rig": "wash_cradle"
     },
     "base:washer_t2": {
       "emission": 0.35,
@@ -45708,7 +47410,8 @@
         "side": "tech_pearl_machine_wash_water_t2",
         "up": "tech_pearl_top_t2"
       },
-      "model": "faces"
+      "model": "faces",
+      "rig": "log_washer"
     },
     "base:washer_t3": {
       "emission": 0.35,
@@ -45718,7 +47421,8 @@
         "side": "tech_pearl_machine_wash_water_t3",
         "up": "tech_pearl_top_t3"
       },
-      "model": "faces"
+      "model": "faces",
+      "rig": "trommel"
     },
     "base:washer_t4": {
       "emission": 0.35,
@@ -45728,7 +47432,8 @@
         "side": "tech_pearl_machine_wash_water_t4",
         "up": "tech_pearl_top_t4"
       },
-      "model": "faces"
+      "model": "faces",
+      "rig": "flotation_bank"
     },
     "base:water": {
       "animation": "water",
@@ -45810,7 +47515,8 @@
           "top": "steam_tank_top"
         },
         "template": "steam_tank"
-      }
+      },
+      "rig": "beam_pump"
     },
     "base:water_pump_t1": {
       "faces": {
@@ -45880,7 +47586,8 @@
           "top": "steam_engine_top"
         },
         "template": "steam_engine"
-      }
+      },
+      "rig": "wooden_wheel"
     },
     "base:waterwheel_t1": {
       "faces": {
@@ -45898,7 +47605,8 @@
           "top": "steam_engine_top"
         },
         "template": "steam_engine"
-      }
+      },
+      "rig": "iron_wheel"
     },
     "base:weather_sensor": {
       "emission": 0.35,
@@ -45907,6 +47615,12 @@
         "front": "tech_pearl_machine_rain_frost",
         "side": "tech_pearl_machine_rain_frost",
         "up": "tech_pearl_top"
+      },
+      "model": "faces"
+    },
+    "base:wet_sponge": {
+      "faces": {
+        "all": "wet_sponge"
       },
       "model": "faces"
     },
@@ -46245,7 +47959,8 @@
           "top": "wire_drawer_t1_top"
         },
         "template": "machine"
-      }
+      },
+      "rig": "wire_bench_bronze"
     },
     "base:wire_drawer_t2": {
       "emission": 0.35,
@@ -46255,7 +47970,8 @@
         "side": "wire_drawer_t1_side",
         "up": "wire_drawer_t1_top"
       },
-      "model": "faces"
+      "model": "faces",
+      "rig": "wire_bench_iron"
     },
     "base:wire_drawer_t3": {
       "emission": 0.35,
@@ -46265,7 +47981,8 @@
         "side": "wire_drawer_t1_side",
         "up": "wire_drawer_t1_top"
       },
-      "model": "faces"
+      "model": "faces",
+      "rig": "bull_block"
     },
     "base:wire_drawer_t4": {
       "emission": 0.35,
@@ -46275,7 +47992,8 @@
         "side": "wire_drawer_t1_side",
         "up": "wire_drawer_t1_top"
       },
-      "model": "faces"
+      "model": "faces",
+      "rig": "multi_block"
     },
     "base:wire_drawer_t5": {
       "emission": 0.35,
@@ -46285,7 +48003,8 @@
         "side": "wire_drawer_t1_side",
         "up": "wire_drawer_t1_top"
       },
-      "model": "faces"
+      "model": "faces",
+      "rig": "wire_line"
     },
     "base:wireless_lever": {
       "faces": {

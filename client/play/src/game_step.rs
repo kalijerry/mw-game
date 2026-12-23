@@ -89,6 +89,7 @@ impl VoxelGame {
         let (actor_attacked, used_actor) =
             self.route_actor_interactions(&input, &out, survival.as_deref_mut(), &mut fx);
         let mut requests = Vec::new();
+        let used_actor = used_actor || self.step_sculpt_tool(&input, &mut out, fx.notices);
         let used = (input.use_pressed, used_actor);
         self.handle_mining_event(
             self.tool_mining(out.mining, used, out.target, survival.as_deref()),
@@ -137,6 +138,7 @@ impl VoxelGame {
         self.dim.actors.on_world_events(&events);
         self.dim.spaces.on_world_events(&events);
         self.dim.actors.step_frame(time);
+        self.drop_actors(time);
         self.step_circuit(&events, time.to);
         crate::casting::on_events(&mut self.dim.casting, &self.registry, &events);
         self.note_rigs(&events);
@@ -194,6 +196,7 @@ impl VoxelGame {
         self.times.lap("save");
         notices.extend(windows.notes);
         let name = self.holding_name(survival.as_deref(), held);
+        self.in_hand = self.holding_key(survival.as_deref(), held);
         let mut frame = FrameOutput {
             camera: out.camera,
             meshes: update.meshes,
@@ -220,6 +223,7 @@ impl VoxelGame {
             autosave_due,
             save_notices,
             placed,
+            space_mining: self.dim.spaces.take_block_cue(),
             bench: windows.bench,
             environment: self.environment_view(),
             actors: self.dim.actors.instances(1.0),

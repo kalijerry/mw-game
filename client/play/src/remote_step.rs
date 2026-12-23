@@ -165,12 +165,17 @@ impl VoxelGame {
         self.note_rigs(&events);
         self.feed.publish(events);
         let name = self.holding_name(survival.as_deref(), held);
+        self.in_hand = self.holding_key(survival.as_deref(), held);
         let alpha = self
             .remote_life
             .as_mut()
             .map_or(1.0, |state| state.interpolate(dt));
+        let camera = match &mut self.remote_life {
+            Some(life) => life.slip.follow(out.camera, dt),
+            None => out.camera,
+        };
         let mut shown = FrameOutput {
-            camera: out.camera,
+            camera,
             meshes: update.meshes,
             removed: update.removed,
             target: out.target,
@@ -195,6 +200,7 @@ impl VoxelGame {
             autosave_due: false,
             save_notices: vec![],
             placed,
+            space_mining: self.dim.spaces.take_block_cue(),
             bench: ask.bench,
             environment: self.environment_view(),
             actors: self.actor_instances(alpha),

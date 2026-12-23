@@ -5,7 +5,7 @@ use mw_scene::voxel::{cross::cross_bounds, models::Models, parts_spec::Templates
 use std::{env, fs, path::PathBuf};
 
 /// 从当前目录和程序所在目录向上找 `assets/packs/default`。
-fn default_dir() -> Option<PathBuf> {
+pub fn default_dir() -> Option<PathBuf> {
     [env::current_dir().ok(), env::current_exe().ok()]
         .into_iter()
         .flatten()
@@ -50,9 +50,18 @@ pub fn modern_ui() -> bool {
         .is_some_and(|text| declares_modern(&text))
 }
 
-/// 读取全部叠起来的包。
+/// 读取全部叠起来的包；独立玩家包缺少 `item/` 图标时回退到内置默认包。
 pub fn load_stack() -> Result<pack_load::PackStack, String> {
-    load_layers(&stack_dirs())
+    let dirs = stack_dirs();
+    let stack = load_layers(&dirs)?;
+    if let Some(default) = default_dir() {
+        if !dirs.iter().any(|d| d == &default) {
+            if let Ok(base) = pack_load::load_dir(&default) {
+                return Ok(stack.with_default_pack(base));
+            }
+        }
+    }
+    Ok(stack)
 }
 
 /// 最下面的包必须读得出来；上面的包坏了就跳过，画面退回下层的贴图。
@@ -88,7 +97,8 @@ pub fn models() -> (Models, Vec<String>) {
                 models.add_icons(&icons)?;
             }
             // 没有造型文件的包照旧画成方块。
-            if let Ok(rigs) = read("models/rigs.json") {
+            let rigs = mw_scene::voxel::rig::book::topics(&dir)?;
+            if !rigs.is_empty() {
                 models.add_rigs(&blocks, &rigs)?;
             }
             Ok(models)
@@ -138,6 +148,35 @@ pub fn tiles(blocks: &[(String, [u16; 6])], named: &[(u16, String)]) -> (TileSet
             )
         }
     }
+}
+
+/// 读取 10 阶段方块破坏裂纹贴图（`break_stage_0`..`break_stage_9`），统一为相同正方形尺寸。
+/// 缺失任意阶段或材质包不可用时返回 `None`，由渲染器改用内置退路。
+pub fn crack_textures() -> Option<(u32, Vec<Vec<u8>>)> {
+    let stack = load_stack().ok()?;
+    let mut images = Vec::with_capacity(mw_scene::scene::crack::CRACK_STAGES);
+    for stage in 0..mw_scene::scene::crack::CRACK_STAGES {
+        let img = stack
+            .texture(&format!("break_stage_{stage}"))?
+            .first_frame();
+        images.push(img);
+    }
+    let size = images
+        .iter()
+        .map(|i| i.width.max(i.height))
+        .max()
+        .unwrap_or(16);
+    let layers = images
+        .into_iter()
+        .map(|i| {
+            if i.width == size && i.height == size {
+                i.px
+            } else {
+                i.resized(size).px
+            }
+        })
+        .collect();
+    Some((size, layers))
 }
 
 #[cfg(test)]

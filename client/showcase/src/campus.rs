@@ -19,10 +19,11 @@ const SIZE: i32 = 16;
 /// 存档里放机位的文件名。
 pub const VIEWS_FILE: &str = "campus-views.txt";
 /// 全部样板厂区：标识与造型数据。
-const ALL: [(&str, &str); 3] = [
+const ALL: [(&str, &str); 4] = [
     ("silicon", include_str!("../data/campus/silicon.txt")),
     ("steel", include_str!("../data/campus/steel.txt")),
     ("refinery", include_str!("../data/campus/refinery.txt")),
+    ("battery", include_str!("../data/campus/battery.txt")),
 ];
 
 /// 一座厂区的造型：按区块归好的方块，和机位原文。
@@ -145,10 +146,23 @@ fn build_running(sample: &running_hall::Sample, dir: &Path) -> Result<(), String
     std::fs::write(dir.join(VIEWS_FILE), sample.views).map_err(|e| e.to_string())
 }
 
+/// 正在运转的核电站厂区。占地大、生成慢，不含在 `all` 里。
+fn build_nuclear(dir: &Path) -> Result<(), String> {
+    let mut game = open(dir)?;
+    let report = crate::nuclear::build(&mut game)?;
+    if report.failed() {
+        return Err(report.lines.join("；"));
+    }
+    game.save()
+}
+
 /// 在 `out` 下为每座选中的厂区各建一个存档目录；`which` 是标识或 `all`。
 pub fn build_named(which: &str, out: &Path) -> Result<(), String> {
     if let Some(sample) = running_hall::ALL.iter().find(|s| s.id == which) {
         return build_running(sample, &out.join(which));
+    }
+    if which == "nuclear" {
+        return build_nuclear(&out.join(which));
     }
     let picked = ALL.iter().filter(|c| which == "all" || c.0 == which);
     let mut any = false;
@@ -165,7 +179,9 @@ pub fn build_named(which: &str, out: &Path) -> Result<(), String> {
         return Ok(());
     }
     let running = running_hall::ALL.map(|s| s.id);
-    let names = [&ALL.map(|c| c.0)[..], &running].concat().join("、");
+    let names = [&ALL.map(|c| c.0)[..], &running, &["nuclear"]]
+        .concat()
+        .join("、");
     Err(format!("没有厂区 {which}，可选：all、{names}"))
 }
 

@@ -4,16 +4,17 @@ use glam::Vec2;
 use mw_graphics::Renderer;
 use mw_play::VoxelGame;
 use mw_scene::scene::Frame;
-pub(crate) use own::OwnBody;
 pub(crate) use pacing::{cover_from_env, BUSHY_CHUNKS};
 use shell::Shell;
 use std::{collections::HashSet, path::PathBuf, sync::Arc, time::Instant};
 use winit::{event_loop::ActiveEventLoop, keyboard::KeyCode as Key, window::Window};
 
 mod auto_scale;
+mod backdrop;
 mod background;
 mod binds;
 mod command;
+mod cursor;
 mod debug_hud;
 mod events;
 mod flow;
@@ -25,9 +26,9 @@ mod input;
 mod keymap_file;
 mod life;
 mod lifecycle;
+mod loading;
 mod lookat;
 mod open;
-mod own;
 mod pacer;
 mod pacing;
 mod perf;
@@ -38,13 +39,13 @@ mod remote;
 mod remote_chat;
 mod remote_inv;
 mod remote_life;
-mod resume;
 mod save;
 mod seed;
 mod shaders;
 pub(crate) mod shell;
 mod shot;
 mod snapshot;
+mod speed_dial;
 mod status;
 mod title;
 mod touch;
@@ -65,6 +66,7 @@ struct Play {
     display: snapshot::Display,
     present: String,
     shaders: shaders::Shaders,
+    generation: framegen::Control,
     weather: view::WeatherView,
     moving: crate::moving::Moving,
     hand: crate::hand::Hand,
@@ -81,7 +83,7 @@ struct Play {
     use_pressed: bool,
     holding: String,
     overlay: Overlay,
-    free: bool, // 叠加界面（聊天、地图）正占着鼠标
+    cursor_state: cursor::CursorState,
     ime: bool,
     sprint_tap: bool,
     /// 准星指着的东西，交互菜单用。
@@ -104,7 +106,6 @@ struct Play {
     touch: touch::Touch,
     pad_ui: Vec<mw_ui::UiEvent>,
     peers: players::Peers,
-    own: own::OwnBody,
     net: Option<mw_net::NetSession>,
     remote_inv: remote_inv::RemoteInv,
     last_loaded_sync: Instant,
@@ -117,13 +118,20 @@ struct Play {
 
 impl Play {
     fn into_shell(mut self) -> Shell {
-        self.gpu.set_peek(None);
+        let backdrop =
+            backdrop::backdrop_for_game(&self.game, self.overlay.view, self.command.camera());
+        backdrop::clear_world_residuals(&mut self.gpu);
+        // 插帧测试不带出这个世界。
+        self.overlay.gen_test.stop();
+        self.apply_quality();
+        crate::global_light::forget_flip();
         self.invalidate_snapshot();
         Shell {
             window: self.window,
             gui: self.gui,
             gpu: self.gpu,
             pacer: self.pacer,
+            backdrop: Some(backdrop),
         }
     }
 
@@ -134,9 +142,11 @@ impl Play {
             return Ok(());
         }
         let now = Instant::now();
+        crate::trace::begin(now, self.pacer.background());
         let dt = self.catch_up(now, self.pacer.background())?;
         self.poll_remote();
         let input = self.sample(dt);
+        self.sweep(&input, dt);
         let creative = self.vui.ui.mode() == crate::survival::Mode::Creative;
         self.overlay.sync_permissions(&mut self.game, creative);
         self.overlay.run_web_orders(&mut self.game);
@@ -146,7 +156,8 @@ impl Play {
         self.try_open_command(input.use_pressed && !input.movement.sneak, &out);
         self.tick_command(dt, &out);
         self.tick_crew(dt);
-        crate::far_view::sync(&mut self.gpu, &self.game);
+        crate::top_effects::sync(&mut self.gpu, &self.game);
+        self.tell_light_flip();
         view::upload(&mut self.gpu, &mut self.game, &mut out);
         self.on_life(&out, dt);
         self.holding = out.holding.clone();
@@ -194,15 +205,17 @@ impl Play {
             fov: self.fov(out.camera.fov_scale),
             far: self.far(),
         };
+        let mut people = self.people(&out, input.use_pressed);
+        let (others, avatars) = self.peers.visible(&self.game, eye);
+        people.seen.extend(others);
+        self.moving.people = people;
         self.moving
             .draw(&mut self.gpu, &mut self.game, &out.actors, &frame);
-        let me = self.own.avatar(&self.game, dt);
-        let me = self.shows_self().then_some(me);
-        let mut avatars = self.peers.avatars(&self.game, eye);
-        avatars.extend(me);
-        self.gpu.set_players(&avatars);
         if !self.command.active() {
             self.gpu.add_turned(&view::space_marks(&self.game));
+            view::set_crack(&mut self.gpu, &out, &self.game);
+        } else {
+            view::clear_crack(&mut self.gpu);
         }
         self.overlay.peek.apply(&mut self.gpu);
         let (overlay, command) = (&self.overlay, &self.command);

@@ -121,6 +121,8 @@ pub enum Command {
     Ring(RingOp),
     /// 在北边搭一辆现成的载具；`None` 列出有哪几种。
     Vehicle(Option<String>),
+    /// 区域体素编辑命令（`//...` 或 `/edit ...`）。
+    Edit(crate::edit::EditCmd),
 }
 
 /// `/ring` 要做什么。
@@ -168,6 +170,7 @@ impl Command {
             Self::Dim(_) => "dim",
             Self::Ring(_) => "ring",
             Self::Vehicle(_) => "vehicle",
+            Self::Edit(_) => "edit",
         }
     }
 

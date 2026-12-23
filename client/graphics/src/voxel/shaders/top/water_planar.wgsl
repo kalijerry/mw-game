@@ -4,16 +4,16 @@ struct PlanarView {
     rays: Lens,
     eye: vec4<f32>, // 倒过来的视点；w 是水面高度，没有这张时非常低
 }
-// 各处的水有几成像海，算法见 voxel/water/seas.rs。每格一个区块列，四格挤在一个数里。
+// 各处的水有几成像海、是什么水色，算法见 voxel/water/seas.rs。每格一个区块列，四个数挤在一起。
 const SEA_MAP = 64;
 struct Seas {
-    corner: vec4<f32>, // 左上角是哪一列
-    cells: array<vec4<u32>, SEA_MAP * SEA_MAP / 16>,
+    corner: vec4<f32>, // 左上角是哪一列；z 是远海的水面高度，没有时非常高
+    cells: array<vec4<u32>, SEA_MAP * SEA_MAP / 4>,
 }
 struct Planar {
     views: array<PlanarView, 2>,
     lively: array<vec4<f32>, 4>, // 几个高度的水面：x 高度，y 波纹是大海的几分之几
-    sunk: vec4<f32>, // 镜头头顶的水：高度（不在水里时非常低）、天光、方块光、水色编号
+    sunk: vec4<f32>, // 镜头头顶的水：高度（不在水里时非常低）、天光、方块光，w 空着
     seas: Seas,
 }
 @group(2) @binding(8) var<uniform> planar: Planar;
@@ -23,9 +23,19 @@ struct Planar {
 // 没有东西挡着的反射光线当作在这么远处碰上。
 const OPEN_SKY = 2000.;
 
+// 灯在水里的倒影按多亮的灯算（开方后的倍数）。画面上的灯为了看清花纹压得不刺眼，
+// 照这个亮度倒映、再被波纹打散，就淹没在天光里了。
+const LAMP_LIFT = 1.7;
+
 // 画倒影用的几何：和 solid_fs 一样，只是去掉水面这一边的部分。
 @fragment fn planar_fs(i: Solid) -> Layers {
-    let seen = solid_layers(i);
+    var seen = solid_layers(i);
+    seen.light.z = min(seen.light.z * LAMP_LIFT, 1.);
+    return above_water(i, seen);
+}
+@fragment fn planar_frame_fs(i: Solid) -> Layers { return above_water(i, frame_layers(i)); }
+
+fn above_water(i: Solid, seen: Layers) -> Layers {
     let to = from_eye(i.clip.xy * vec2(lens.right.w, lens.down.w), i.clip.z);
     // 往水面那一侧多留一个半像素，远处的水边才不会漏出一线天；远处的深度也分不清这么小的高低。
     let lap = 1.5 * length(lens.down.xyz) * lens.down.w * ahead_of(i.clip.z);
@@ -50,26 +60,29 @@ fn liveliness(height: f32) -> f32 {
     }
     return size;
 }
-fn sea_cell(c: vec2<i32>) -> f32 {
+fn water_cell(c: vec2<i32>) -> vec4<f32> {
     let q = clamp(c, vec2(0), vec2(SEA_MAP - 1));
     let k = q.y * SEA_MAP + q.x;
-    let word = planar.seas.cells[k / 16][k / 4 % 4];
-    return f32((word >> u32(k % 4 * 8)) & 255u) / 255.;
+    return unpack4x8unorm(planar.seas.cells[k / 4][k % 4]);
 }
-// 这个地方的水有几成像海，河湖是 0。
-fn sea_at(place: vec3<f32>) -> f32 {
+// 这个地方的水：x 有几成像海，yzw 是第 1 到 3 种水色各占几成。
+fn water_at(place: vec3<f32>) -> vec4<f32> {
     let p = place.xz / 16. - 0.5 - planar.seas.corner.xy;
     let c = vec2<i32>(floor(p));
     let f = fract(p);
-    return mix(mix(sea_cell(c), sea_cell(c + vec2(1, 0)), f.x),
-        mix(sea_cell(c + vec2(0, 1)), sea_cell(c + vec2(1, 1)), f.x), f.y);
+    return mix(mix(water_cell(c), water_cell(c + vec2(1, 0)), f.x),
+        mix(water_cell(c + vec2(0, 1)), water_cell(c + vec2(1, 1)), f.x), f.y);
 }
+// 河湖是 0，大海是 1。
+fn sea_at(place: vec3<f32>) -> f32 { return water_at(place).x; }
 // 四张波形图各剩几成。大浪要很长的风程，细波很快就长足；
 // 比水塘大又不是海的多是河，水流搅得比同样风吹的海面还碎。
+// 大海另加的起伏：长浪高，细波照旧，斜阳下才看得出一道道波纹。
+const SWELL = vec4(0.45, 0.4, 0.15, 0.);
 fn chop(size: f32, sea: f32) -> vec4<f32> {
     let t = clamp((size - STILL) / (1. - STILL), 0., 1.);
     let stirred = vec4(0.3, 0.9, 1.4, 1.4) * smoothstep(0., 0.35, t) * (1. - sea);
-    return (STILL + (1. - STILL) * pow(vec4(t), vec4(1.2, 0.8, 0.35, 0.3))) * (0.85 + stirred);
+    return (STILL + (1. - STILL) * pow(vec4(t), vec4(1.2, 0.8, 0.35, 0.3))) * (0.85 + stirred + SWELL * sea);
 }
 
 // 这处水面该看哪一张倒影，都不合适时为 -1。

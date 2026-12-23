@@ -4,6 +4,7 @@
 //! 远外域矿床 4 种登记在地形段末尾，其后编号与纹理槽再顺移 4。
 //! 遗迹档案柜接在地形段末尾，其后编号与纹理槽再顺移 1。
 //! 流体管后插传动轴与齿轮箱两行，其后编号与纹理槽各顺移 2。
+//! 积雪薄层登记在地形段末尾，其后编号与纹理槽再顺移 1。
 //! 电池后插传送带、机械臂与采石机各四个朝向，其后编号顺移 12、纹理槽顺移 3。
 //! 最后 12 行是后来追加在库网表尾的染色线缆；它们前面 3 行是单品、单液巨库控制器（可交互）和储量块，
 //! 接在库网表尾，染色线缆因此编号顺移 3、纹理槽顺移 7（两个带朝向方块各 3 张，储量块 1 张）。
@@ -11,7 +12,7 @@
 //! 这些机器不挡邻面，遮挡一列单独核对。清单文件本身不改，顺移量在测试里算。
 //! 各列为原始编号、名称、六面纹理、碰撞/遮挡/交互/支撑、破坏用时、发光等级与颜色。
 
-use mw_machine::machine_bodies::HULLS;
+use mw_machine::machine_bodies::hulls;
 use mw_world::{BlockId, BlockRegistry, Registry};
 use mw_worldgen::Palette;
 
@@ -29,7 +30,7 @@ fn every_non_terrain_definition_keeps_its_slot_and_properties() {
     assert_eq!(ids.len(), expected.lines().count());
     let rigged = |name: &str| {
         let key = name.trim_start_matches("base:");
-        HULLS.iter().any(|h| h.block == key)
+        hulls().iter().any(|h| h.block == key)
     };
     let mut shift = 0;
     for (index, (id, row)) in ids.into_iter().zip(expected.lines()).enumerate() {

@@ -1,5 +1,7 @@
-//! 随着色器包、颜色格式和采样数变化的一组管线。整组新建、整组替换，不碰区块网格和贴图，所以换着色器包或画面设置都不必重传世界。[`Layouts`] 可以复制到工作线程，在后台编译。
-use super::clouds::{Clouds, PACE, SHADE, SHEET};
+//! 随着色器包、颜色格式和采样数变化的一组管线。整组新建、整组替换，不碰区块网格和贴图，
+//! 所以换着色器包或画面设置都不必重传世界。[`Layouts`] 可以复制到工作线程，在后台编译。
+use super::clear::pipelines::{self as clear_pipelines, ClearPipelines};
+use super::clouds::{cloud_pipeline, Clouds, PACE, SHADE, SHEET};
 use super::deferred;
 use super::mirror::FORMAT as MIRROR;
 use super::pack::ShaderPack;
@@ -31,8 +33,10 @@ pub(crate) struct PipelineSet {
     /// 会动的部件，目标与 `opaque` 相同。着色器包没有这个入口时不画。
     pub parts: Option<RenderPipeline>,
     pub translucent: RenderPipeline,
-    /// 水面和它前后的玻璃，最高档才有，代替 `translucent`。
+    /// 水面，最高档才有。它和 `clear` 一起代替 `translucent`。
     pub water: Option<WaterPipelines>,
+    /// 冰和玻璃，最高档才有。
+    pub clear: Option<ClearPipelines>,
     pub sky: RenderPipeline,
     /// 只写深度的阴影管线，低档和高档才有。
     pub shadow: Option<RenderPipeline>,
@@ -42,6 +46,10 @@ pub(crate) struct PipelineSet {
     pub far_shadow: Option<RenderPipeline>,
     /// 往近处阴影图里补画草、花和叶簇，按贴图镂空，最高档才有。
     pub plant_shadow: Option<RenderPipeline>,
+    /// 玻璃的边框当实心的画，目标与 `opaque` 相同。着色器包没有这个入口时不画。
+    pub frames: Option<RenderPipeline>,
+    /// 边框在近处阴影图里的影子，最高档才有。
+    pub frame_shadow: Option<RenderPipeline>,
     /// 画灯影，最高档才有。
     pub lamp_shadow: Option<RenderPipeline>,
     /// 画云图，内置高档才有。
@@ -73,6 +81,8 @@ pub(crate) struct Layouts {
     pub(super) surfaced: BindGroupLayout,
     wet: PipelineLayout,
     pub(super) water: BindGroupLayout,
+    thick: PipelineLayout,
+    pub(super) clear: BindGroupLayout,
     pub(super) air: super::air::Layout,
 }
 
@@ -95,6 +105,7 @@ impl Layouts {
         let geometry = super::geometry_group::layout(device);
         let surfaced = surface_array::layout(device);
         let water = water_pipelines::layout(device);
+        let clear = clear_pipelines::layout(device);
         let lamps = super::lamp_maps::Layout::new(device, globals, tiles, origins);
         Self {
             lit: layout(&[
@@ -105,13 +116,15 @@ impl Layouts {
             ]),
             lamps,
             lighting: layout(&[Some(globals), Some(&geometry), None, Some(&shadow)]),
-            air: super::air::Layout::new(device, globals, &geometry),
+            air: super::air::Layout::new(device, globals, &geometry, &shadow),
             globals: globals.clone(),
             geometry,
             solid: layout(&[Some(globals), Some(&surfaced), Some(origins), Some(&shadow)]),
-            surfaced,
             wet: layout(&[Some(globals), Some(tiles), Some(&water), Some(&shadow)]),
             water,
+            thick: layout(&[Some(globals), Some(&surfaced), Some(&clear), Some(&shadow)]),
+            surfaced,
+            clear,
             sky: layout(&all[..1]),
             base: layout(&all[..3]),
             shadowed: layout(&all),
@@ -143,14 +156,19 @@ impl Layouts {
         output: Output,
     ) -> Result<PipelineSet, String> {
         let validation = device.push_error_scope(ErrorFilter::Validation);
+        let caps = pack.caps();
+        let source = if caps.deferred {
+            clear_pipelines::source(device, &pack.source).into()
+        } else {
+            pack.source.as_str().into()
+        };
         let module = device.create_shader_module(ShaderModuleDescriptor {
             label: Some("voxel"),
-            source: ShaderSource::Wgsl(pack.source.as_str().into()),
+            source: ShaderSource::Wgsl(source),
         });
         let shadowed = pack.tier.shadow_map().is_some();
         let world = if shadowed { &self.shadowed } else { &self.base };
         // 立体云的天空要读云图，它在第 3 组。
-        let caps = pack.caps();
         let sky = if caps.cloud_sheet { world } else { &self.sky };
         // 最高档的天空、云和半透明方块有自己的入口，都写线性亮度。
         let (clear, heavens, clouds) = if caps.deferred {
@@ -208,9 +226,9 @@ impl Layouts {
                 multiview_mask: None,
             })
         };
-        let solid = |vs, buffers| {
-            deferred::solid_pipeline(device, &module, &self.solid, (vs, "solid_fs"), buffers)
-        };
+        let layers =
+            |entry, buffers| deferred::solid_pipeline(device, &module, &self.solid, entry, buffers);
+        let solid = |vs, buffers| layers((vs, "solid_fs"), buffers);
         let set = PipelineSet {
             opaque: if caps.deferred {
                 solid("solid_vs", mesh)
@@ -230,6 +248,9 @@ impl Layouts {
             water: caps.deferred.then(|| {
                 water_pipelines::pipelines(device, &module, [&self.solid, &self.wet], output)
             }),
+            clear: caps
+                .deferred
+                .then(|| clear_pipelines::pipelines(device, &module, &self.thick, output)),
             sky: make("voxel sky", sky, ("sky_vs", heavens), &[], false),
             clouds: caps
                 .cloud_sheet
@@ -249,6 +270,14 @@ impl Layouts {
             far_shadow: caps
                 .far_shadow
                 .then(|| depth_only("far_shadow_vs", None, mesh)),
+            frames: if caps.deferred {
+                Some(layers(("solid_vs", "frame_fs"), mesh))
+            } else {
+                has("rims").then(|| make("voxel rims", world, ("vs", "rims"), mesh, false))
+            },
+            frame_shadow: caps
+                .deferred
+                .then(|| depth_only("frame_shadow_vs", Some("frame_shadow_fs"), mesh)),
             lamp_shadow: caps.deferred.then(|| {
                 let layout = &self.lamps.cast;
                 let entry = ("lamp_shadow_vs", Some("lamp_shadow_fs"));
@@ -263,35 +292,4 @@ impl Layouts {
             None => Ok(set),
         }
     }
-}
-
-fn cloud_pipeline(
-    device: &Device,
-    module: &ShaderModule,
-    layout: &PipelineLayout,
-    entry: &str,
-    formats: &[TextureFormat],
-) -> RenderPipeline {
-    let targets: Vec<_> = formats.iter().map(|f| Some((*f).into())).collect();
-    device.create_render_pipeline(&RenderPipelineDescriptor {
-        label: Some("clouds"),
-        layout: Some(layout),
-        vertex: VertexState {
-            module,
-            entry_point: Some("sky_vs"),
-            buffers: &[],
-            compilation_options: Default::default(),
-        },
-        primitive: Default::default(),
-        depth_stencil: None,
-        multisample: Default::default(),
-        fragment: Some(FragmentState {
-            module,
-            entry_point: Some(entry),
-            targets: &targets,
-            compilation_options: Default::default(),
-        }),
-        cache: None,
-        multiview_mask: None,
-    })
 }

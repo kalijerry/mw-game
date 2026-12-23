@@ -158,7 +158,8 @@ class Surfaces(unittest.TestCase):
         cloth = {k for k in BLOCKS if k.startswith(("base:carpet_", "base:cloth_"))}
         self.assertEqual(len(cloth), 16)
         soaked = {k for k, b in BLOCKS.items() if b.get("soaks")}
-        self.assertEqual(soaked, cloth | {"base:bed", "base:curtain", "base:curtain_open", "base:sand", "base:red_sand"})
+        beds = {f"base:{half}{facing}" for half in ("bed", "bed_head") for facing in ("", ":east", ":south", ":west")}
+        self.assertEqual(soaked, cloth | beds | {"base:curtain", "base:curtain_open", "base:sand", "base:red_sand"})
 
     def test_the_checker_rejects_bad_maps(self):
         with tempfile.TemporaryDirectory() as tmp:
@@ -172,6 +173,15 @@ class Surfaces(unittest.TestCase):
             check_surface_fields("x", {"translucency": 2, "emission": True}, errors)
         self.assertEqual(len(errors), 5, errors)
         self.assertEqual(check_pack(PACKS / "default"), [])
+
+    def test_far_grass_stays_light_at_the_tips(self):
+        """Averaged down like a mip level, a sheet is still lighter near the tips than at the root."""
+        for pack, tiles in TILES.items():
+            for name in ("tall_sward", "tall_fresh_sward", "tall_deep_sward", "tall_straw_sward"):
+                img = Image.open(tiles / f"{name}.png").convert("RGBA")
+                rows = [[sum(img.getpixel((x, y))[:3]) for x in range(img.width)] for y in (img.height // 4, img.height - 1)]
+                tips, root = (sum(row) / len(row) for row in rows)
+                self.assertGreater(tips, root * 1.5, (pack, name))
 
 
 if __name__ == "__main__":

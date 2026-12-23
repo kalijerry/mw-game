@@ -5,7 +5,7 @@ use crate::pipeline::{Output, DEPTH};
 use mw_scene::voxel::plume::{Plume, PlumeFade};
 use wgpu::*;
 
-const SOURCE: &str = concat!(
+pub(super) const SOURCE: &str = concat!(
     include_str!("shaders/frame.wgsl"),
     include_str!("shaders/plume.wgsl")
 );
@@ -131,11 +131,20 @@ impl VoxelRenderer {
     /// 这一帧冒汽的地方；停着的也给，浓淡为 0，好让它慢慢散。`dt` 是离上一帧的秒数。
     pub fn set_plumes(&mut self, plumes: &[Plume], dt: f32) {
         self.plumes.fade.step(plumes, dt);
-        let shown = self.plumes.fade.shown().take(MAX).map(|p| Mouth {
-            at: [p.mouth[0], p.mouth[1], p.mouth[2], p.radius],
-            info: [p.strength, 0., 0., 0.],
+        let shown = self.plumes.fade.shown().take(MAX).map(|p| {
+            let at = self.origin.local(p.mouth.into());
+            Mouth {
+                at: at.extend(p.radius).to_array(),
+                info: [p.strength, 0., 0., 0.],
+            }
         });
         self.plumes.mouths = shown.collect();
+    }
+
+    /// 立即清空所有白汽及其淡出状态（退出世界返回标题或性能页时用）。
+    pub fn clear_plumes(&mut self) {
+        self.plumes.fade = Default::default();
+        self.plumes.mouths.clear();
     }
 
     /// 备好这一帧的管线和数据，格式变了才重建。
@@ -167,5 +176,35 @@ impl VoxelRenderer {
             pass.set_bind_group(0, &parts.group, &[]);
             pass.draw(0..4, 0..count);
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::voxel::{pack::ShaderPack, textures::TileSet};
+    use crate::Renderer;
+
+    #[test]
+    fn clear_plumes_drops_fade_and_mouths_immediately() {
+        let Ok(mut gpu) = Renderer::offscreen([64, 64], false) else {
+            return;
+        };
+        gpu.enable_voxels(&TileSet::placeholder(4), &ShaderPack::builtin())
+            .expect("着色器包");
+        let (voxels, _) = gpu.voxels().expect("voxel renderer");
+        voxels.set_plumes(
+            &[Plume {
+                mouth: [0.0, 80.0, 0.0],
+                radius: 4.0,
+                strength: 1.0,
+            }],
+            1.0,
+        );
+        assert!(!voxels.plumes.mouths.is_empty());
+
+        voxels.clear_plumes();
+        assert!(voxels.plumes.mouths.is_empty());
+        assert_eq!(voxels.plumes.fade.shown().count(), 0);
     }
 }

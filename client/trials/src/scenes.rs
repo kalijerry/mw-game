@@ -27,7 +27,7 @@ pub(crate) fn id(game: &VoxelGame, name: &str) -> Result<BlockId, String> {
     found.ok_or_else(|| format!("没有方块 {full}"))
 }
 
-fn fill(
+pub(crate) fn fill(
     game: &mut VoxelGame,
     xs: RangeInclusive<i32>,
     ys: RangeInclusive<i32>,
@@ -75,6 +75,25 @@ fn wait_around(game: &mut VoxelGame, x: i32, z: i32) -> Result<(), String> {
         }
     }
     Ok(())
+}
+
+/// 看全局光照：白房间左红墙右绿墙，屋顶开一条天窗，后墙的门通进拐弯的石洞。
+pub(crate) fn global_light(game: &mut VoxelGame) -> Result<(), String> {
+    // 房间里面宽 11、深 13、高 5，朝南留门。
+    fill(game, -6..=6, 0..=0, -13..=1, "cloth_white")?;
+    fill(game, -6..=6, 6..=6, -13..=1, "cloth_white")?;
+    fill(game, -6..=6, 1..=5, -13..=-13, "cloth_white")?;
+    fill(game, -6..=6, 1..=5, 1..=1, "cloth_white")?;
+    fill(game, -6..=-6, 1..=5, -12..=0, "cloth_red")?;
+    fill(game, 6..=6, 1..=5, -12..=0, "cloth_green")?;
+    fill(game, 0..=0, 1..=3, -9..=-9, "cloth_white")?;
+    fill(game, -4..=4, 6..=6, -7..=-5, "air")?;
+    fill(game, -1..=1, 1..=3, 1..=1, "air")?;
+    // 石洞：从后墙往北，再向东拐，深处没有灯。
+    fill(game, -6..=10, 1..=5, -30..=-14, "stone")?;
+    fill(game, -4..=-2, 1..=3, -26..=-13, "air")?;
+    fill(game, -1..=7, 1..=3, -26..=-24, "air")?;
+    stand(game, 0, -1)
 }
 
 /// 车、飞艇、飞机停在地上，船停在水池里。
@@ -153,7 +172,7 @@ pub(crate) fn sky_towers(game: &mut VoxelGame) -> Result<(), String> {
     stand(game, -52, 120)
 }
 
-/// 展示世界的核电站样板厂区，灌好料正在发电。
+/// 核电站样板厂区，灌好料正在发电。
 pub(crate) fn nuclear(game: &mut VoxelGame) -> Result<(), String> {
     let report = mw_showcase::nuclear::build(game)?;
     if report.failed() {
@@ -163,6 +182,55 @@ pub(crate) fn nuclear(game: &mut VoxelGame) -> Result<(), String> {
     let gate = BlockPos::new(x, y + 6, z);
     mw_showcase::ctx::revive(game);
     goto(game, gate)?;
+    settle(game, 5);
+    Ok(())
+}
+
+/// 展示世界的炼化厂房，备好料正在出塑料。进场飞在两排设备之间的走道上。
+pub(crate) fn refinery(game: &mut VoxelGame) -> Result<(), String> {
+    let mut halls = mw_showcase::running_hall::ALL.iter();
+    let sample = halls.find(|s| s.id == "refinery-hall");
+    let sample = sample.ok_or("没有炼化厂房样板")?;
+    let report = sample.build(game)?;
+    if report.failed() {
+        return Err(report.lines.join("\n"));
+    }
+    let aisle = sample.origin.offset([3, 6, 11]);
+    mw_showcase::ctx::revive(game);
+    goto(game, aisle)?;
+    settle(game, 5);
+    Ok(())
+}
+
+/// 电池厂房样板，备好料正在出电池包。进场站在过道西头朝东看。
+pub(crate) fn battery(game: &mut VoxelGame) -> Result<(), String> {
+    running_hall(game, "battery-hall", [4, 1, 12])
+}
+
+/// 展示世界的汽车厂，备好料正在出整车。进场站在停车场东边的出车道上，朝西北看得到厂房和卷帘门。
+pub(crate) fn car(game: &mut VoxelGame) -> Result<(), String> {
+    running_hall(game, "car-hall", [86, 1, 60])
+}
+
+/// 搭好一座会运转的样板厂房，让玩家站到 `spot`（相对厂房西北下角）。
+fn running_hall(game: &mut VoxelGame, id: &str, spot: [i32; 3]) -> Result<(), String> {
+    let hall = mw_showcase::running_hall::ALL
+        .into_iter()
+        .find(|s| s.id == id)
+        .ok_or(format!("缺少样板厂房 {id}"))?;
+    let report = hall.build(game)?;
+    if report.failed() {
+        return Err(report.lines.join("\n"));
+    }
+    let o = hall.origin;
+    let stand_at = BlockPos::new(o.x + spot[0], o.y + spot[1], o.z + spot[2]);
+    mw_showcase::ctx::revive(game);
+    goto(game, stand_at)?;
+    game.teleport(Vec3::new(
+        stand_at.x as f32 + 0.5,
+        stand_at.y as f32 + 0.05,
+        stand_at.z as f32 + 0.5,
+    ));
     settle(game, 5);
     Ok(())
 }
@@ -194,4 +262,21 @@ pub(crate) fn blast_10k(game: &mut VoxelGame) -> Result<(), String> {
 /// 正好五万个炸药。
 pub(crate) fn blast_50k(game: &mut VoxelGame) -> Result<(), String> {
     pile(game, [50, 20, 50], 70)
+}
+
+/// 看插帧的陈列：由近到远几排东西，平移时近的移得快、远的移得慢，细栏杆最容易看出错。
+pub(crate) fn framegen(game: &mut VoxelGame) -> Result<(), String> {
+    const COLORS: [&str; 4] = ["brick", "planks", "stone", "glass"];
+    for (i, x) in (-32..=32).step_by(4).enumerate() {
+        let name = COLORS[i % COLORS.len()];
+        fill(game, x..=x, 1..=3 + (i as i32 % 3), -8..=-8, name)?;
+        fill(game, x + 1..=x + 2, 1..=8 + (i as i32 % 4), -20..=-19, name)?;
+    }
+    fill(game, -32..=32, 1..=1, -4..=-4, "fence_wood")?;
+    fill(game, -32..=32, 1..=12, -32..=-32, "stone")?;
+    stand(game, 0, 2)?;
+    let feet = Vec3::new(0.5, GROUND as f32 + 3., 2.5);
+    game.teleport(feet);
+    settle(game, 10);
+    Ok(())
 }

@@ -60,6 +60,9 @@ pub(in crate::authority) fn build_state(
     let mut store = DirStore::open_readonly(&cfg.save_dir, &save.blocks)?;
     let has_runtime = store.read_state("runtime-meta")?.is_some();
     let drops_enabled = !crate::save_read::is_drops_disabled(&save.meta, &cfg.publish);
+    let drop_field = crate::authority::drop_field::ServerDropField::default();
+    drop_field.set_names(block_names.clone());
+    let space_drops = crate::authority::drop_space::ServerSpaceDrops::default();
     let mut set = ModuleSet::new();
     set.add(TerrainModule::new((*blocks).clone(), initial_chunks));
     if drops_enabled {
@@ -67,7 +70,14 @@ pub(in crate::authority) fn build_state(
             .then(|| store.read_state("drops"))
             .transpose()?
             .flatten();
-        crate::authority::pack_wire::add_drops(&mut set, Some(&packs.plan), &blocks, legacy);
+        crate::authority::pack_wire::add_drops_with_field(
+            &mut set,
+            Some(&packs.plan),
+            &blocks,
+            legacy,
+            Arc::new(drop_field.clone()),
+            Arc::new(space_drops.clone()),
+        );
     }
     set.with_pack_plan(packs.plan.clone());
     let (budget, world_threads) = prepare_world(&mut set, &save.meta, cfg.thread_mode)?;
@@ -92,7 +102,11 @@ pub(in crate::authority) fn build_state(
                 .map_err(|e| anyhow!("authority server command restore {e:?}"))?;
         }
     }
-    let (item_reg, recipes) = crate::authority::pack_wire::catalog(&packs.plan, cfg.items.clone())?;
+    let order = store.read_state(mw_items::ORDER_DOMAIN)?;
+    let order = order.map_or(Ok(Vec::new()), |b| mw_items::decode_order(&b));
+    let order = order.map_err(|e| anyhow!("item order {e:?}"))?;
+    let (item_reg, recipes) =
+        crate::authority::pack_wire::catalog(&packs.plan, cfg.items.clone(), &order)?;
     // 容器域损坏则拒绝开服；旧存档没有该域则为空。
     let chests =
         crate::authority::chests::ChestHost::load(&mut store, item_reg.clone(), &save.meta)?
@@ -118,6 +132,7 @@ pub(in crate::authority) fn build_state(
     )?;
     let circuit = crate::authority::circuit::CircuitHost::open(&mut store, &block_names)?;
     let decks = crate::authority::decks::Decks::open(&mut store, &save.blocks)?;
+    let voyage = crate::authority::voyage_ledger::VoyageHost::open(&mut store)?;
     let area = crate::authority::area::AreaLog::open(&mut store)?;
     let combat = crate::authority::combat::open(
         &packs.plan,
@@ -126,10 +141,11 @@ pub(in crate::authority) fn build_state(
         &wildlife,
         (&item_reg, &block_names),
     )?;
-    let factory = crate::authority::factory::FactoryHost::for_plan(
+    let factory = crate::authority::factory::FactoryHost::for_plan_ordered(
         &packs.plan,
         &save.blocks,
         (save.meta.seed, world.now_ms()),
+        &order,
         &mut store,
     )?;
     let explicit_items = !save.item_names.is_empty();
@@ -138,6 +154,8 @@ pub(in crate::authority) fn build_state(
         .snapshot_of::<TerrainSnapshot>(TERRAIN_ID)
         .context("missing terrain snapshot")?
         .1;
+    drop_field.set_table(Arc::clone(&block_table));
+    drop_field.sync(world.revision(TERRAIN_ID).unwrap_or(0), terrain_snap);
     let drops_snap = if drops_enabled {
         world.snapshot_of::<DropsSnapshot>(DROPS_ID).map(|(_, s)| s)
     } else {
@@ -172,6 +190,7 @@ pub(in crate::authority) fn build_state(
             combat,
             economy: hosts.economy,
             waypoints: hosts.waypoints,
+            claims: hosts.claims,
             factory,
             spawn: save.meta.spawn,
             resident: Default::default(),
@@ -188,6 +207,7 @@ pub(in crate::authority) fn build_state(
             chat: ChatHub::default(),
             bells: Default::default(),
             area,
+            sculpt: Default::default(),
             angling: crate::authority::fishing::Angling::new(save.meta.seed),
             srv_world: ServerWorldState::default(),
             blocks,
@@ -200,10 +220,13 @@ pub(in crate::authority) fn build_state(
             cur_dim: mw_worldgen::dimension::DimensionId::main(),
             parked: BTreeMap::new(),
             dim_spawns: BTreeMap::new(),
+            voyage,
             loaders: BTreeMap::new(),
             dirty_chunks: BTreeSet::new(),
             circuit,
             decks,
+            drop_field,
+            space_drops,
             publish_dirty: BTreeSet::new(),
             published_drops,
             published_beams: Default::default(),

@@ -86,13 +86,41 @@ impl VoxelGame {
         models: &Models,
         save_dir: Option<PathBuf>,
         seed: i64,
-        mut cfg: StreamConfig,
+        cfg: StreamConfig,
         profile: mw_runtime::profile::WorldProfile,
         selection: Option<(PackConfig, mw_runtime::MissingPackPolicy)>,
         budget: mw_runtime::ThreadBudget,
         preset: &str,
     ) -> Result<Self, String> {
+        let mut ignore = |_| {};
+        Self::open_configured_with_progress(
+            models,
+            save_dir,
+            seed,
+            cfg,
+            profile,
+            selection,
+            budget,
+            preset,
+            &mut ignore,
+        )
+    }
+
+    #[allow(clippy::too_many_arguments)]
+    pub(crate) fn open_configured_with_progress(
+        models: &Models,
+        save_dir: Option<PathBuf>,
+        seed: i64,
+        mut cfg: StreamConfig,
+        profile: mw_runtime::profile::WorldProfile,
+        selection: Option<(PackConfig, mw_runtime::MissingPackPolicy)>,
+        budget: mw_runtime::ThreadBudget,
+        preset: &str,
+        on_stage: &mut dyn FnMut(super::OpenStage),
+    ) -> Result<Self, String> {
+        on_stage(super::OpenStage::SavePrepare);
         let (path, packs) = crate::saving_packs::SavePath::prepare(save_dir, selection)?;
+        on_stage(super::OpenStage::PackRegistry);
         let (effective, pack_plan, pack_requirements) =
             crate::pack_manifest::prepare_pack_config(packs)?;
         let (registry, palette, terrain_end) = crate::registry_setup::build_with(
@@ -102,6 +130,7 @@ impl VoxelGame {
             &effective.packs,
         )?;
         let palette_copy = palette.clone();
+        on_stage(super::OpenStage::WorldLoad);
         let mut opened = saving::open(
             path, seed, &registry, palette, profile, budget, &pack_plan, preset,
         )?;
@@ -124,9 +153,11 @@ impl VoxelGame {
             None
         };
         let dims = DimensionTable::for_game(palette_copy, &effective, opened.seed, &cfg, &slots);
-        let dim = DimensionInstance::open(
+        let main_dim_id = mw_worldgen::dimension::DimensionId::main();
+        let mut dim = DimensionInstance::open(
             &registry,
             opened.seed,
+            main_dim_id.as_str(),
             opened.saving.as_mut(),
             effective,
             opened.source,
@@ -134,7 +165,25 @@ impl VoxelGame {
             Arc::new(move |id| mapper.slot(id)),
         )?;
         let bindings = Bindings::new(&*registry, &dim.simulation.state().base.items);
-        let player = Player::new(opened.feet, PlayerConfig::default());
+        let mut player = Player::new(opened.feet, PlayerConfig::default());
+        if let Some(m) = opened.player_motion {
+            if !m.migrated_from_legacy && m.dim == main_dim_id.as_str() {
+                match m.space {
+                    None => {
+                        player.carry(m.carried);
+                        player.body.on_ground = m.on_ground;
+                        player.body.crouching = m.crouching;
+                    }
+                    Some(sp) => {
+                        let key = mw_space_store::SpaceKey(sp);
+                        if dim.spaces.note_missing_space(key) {
+                            player.carry(m.carried);
+                            player.body.vel = glam::Vec3::ZERO;
+                        }
+                    }
+                }
+            }
+        }
         let mut life = Life::new();
         life.dom.register_foods(&dim.simulation.state().base.items);
         life.respawn = opened.respawn;
@@ -172,12 +221,16 @@ impl VoxelGame {
             copied_recipe: None,
             swept: None,
             build: Default::default(),
+            sculpt: Default::default(),
+            sculpt_allowed: false,
+            sculpt_attack_was_held: false,
             chip_clip: Default::default(),
             pack_plan,
             saved_packs,
             pack_requirements,
             feed: Default::default(),
             block_tiles: Default::default(),
+            in_hand: None,
         }
         .with_container_guards()
         .with_dimensions()

@@ -1,17 +1,21 @@
 //! 后台联机工作线程的异步操作实现：探测、重连回放、幂等命令提交、区块拉取与玩家列表轮询。
 
-use super::{Worker, CHUNK_COOLDOWN, INITIAL_BACKOFF_MS, MAX_BACKOFF_MS, SYNC_INTERVAL};
+use super::chunks::feet_chunk;
+use super::{Worker, INITIAL_BACKOFF_MS, MAX_BACKOFF_MS, SYNC_INTERVAL};
 use crate::SessionEvent;
 use crate::SessionState;
+use anyhow::Context;
 use mw_network::snapshot::Transfer;
 use mw_network::RequestError;
 use mw_world::{BlockPos, ChunkPos};
+use std::sync::atomic::Ordering;
 use std::time::{Duration, Instant};
 
 impl Worker {
     pub(super) fn enter_reconnect(&mut self, err: String) {
         self.reset_actors();
         self.connected = false;
+        self.presence.tell_mover(false);
         self.reset_scenes();
         self.outbox.pause();
         self.srv_outbox.pause();
@@ -38,8 +42,9 @@ impl Worker {
     pub(super) fn install_spawn(&mut self, feet: [f32; 3]) {
         self.cooldowns.clear();
         self.reset_scenes();
-        self.pending_chunks.clear();
         self.collision.clear();
+        let center = feet.iter().all(|f| f.is_finite()).then(|| feet_chunk(feet));
+        self.server_chunk_center = center;
         let [x, y, z] = feet;
         for xx in [x - 0.3, x + 0.3] {
             for yy in [y - 1., y + 1.8] {
@@ -50,6 +55,15 @@ impl Worker {
             }
         }
         self.presence.spawn_serial = self.presence.spawn_serial.wrapping_add(1);
+        self.presence.tell_mover(self.connected);
+        if let Some(fetcher) = &self.fetcher {
+            let [x, y, z] = feet.map(|v| v.floor() as i32);
+            let _ = fetcher.ask.send(super::fetcher::Ask::Spawn {
+                at: BlockPos::new(x, y, z).chunk(),
+                view: self.view,
+                serial: self.presence.spawn_serial,
+            });
+        }
         self.emit(SessionEvent::Spawn { feet });
     }
 
@@ -122,7 +136,8 @@ impl Worker {
                 self.leave_presence().await;
                 self.outbox.advance_past(spawn.commands);
                 self.srv_outbox.advance_past(spawn.server_commands);
-                self.scene_op = self.scene_op.max(spawn.scenes.0);
+                self.scene_op.fetch_max(spawn.scenes.0, Ordering::Relaxed);
+                self.view = spawn.view;
                 self.install_spawn(spawn.feet);
                 self.connected = true;
                 self.attempt = 0;
@@ -155,28 +170,13 @@ impl Worker {
         }
     }
 
-    pub(super) async fn fetch_chunk(&mut self, pos: ChunkPos) {
-        if let Some(&until) = self.cooldowns.get(&pos) {
-            if Instant::now() < until {
-                return;
-            }
-            self.cooldowns.remove(&pos);
+    pub(super) async fn fetch_chunk(&mut self, pos: ChunkPos, force_emit: bool) {
+        let now = Instant::now();
+        if self.is_cooled_down(pos, now) {
+            return;
         }
-        if !self.views.contains_key(&pos) {
-            if let Err(e) = self.client.prepare_chunk(self.cfg.mode, pos).await {
-                if self.recover_dimension(RequestError::of(&e)).await {
-                    return;
-                }
-                let delay = match RequestError::of(&e) {
-                    Some(RequestError::Busy | RequestError::Timeout) => Duration::from_millis(250),
-                    Some(RequestError::TerrainUnreadable) => Duration::from_secs(30),
-                    _ => CHUNK_COOLDOWN,
-                };
-                self.cooldowns.insert(pos, Instant::now() + delay);
-                return;
-            }
-        }
-        if self.scene_op == u64::MAX {
+        self.cooldowns.remove(&pos);
+        if self.scene_op.load(Ordering::Relaxed) == u64::MAX {
             self.connected = false;
             self.next_retry_at = None;
             self.emit(SessionEvent::StateChanged(SessionState::Disconnected {
@@ -184,54 +184,32 @@ impl Worker {
             }));
             return;
         }
-        let op = self.next_scene_op();
-        let base = self.views.get(&pos);
-        let mut result = self
+        self.next_scene_op();
+        // 和后台下载用同一种请求：一个来回，名称表会话里已有就不再传。
+        let asked = [(pos, self.views.get(&pos))];
+        let result = self
             .client
-            .fetch_scene(self.cfg.mode, op, pos, base, self.blocks.as_ref(), None)
-            .await;
-        if result
-            .as_ref()
-            .is_err_and(|err| RequestError::of(err) == Some(RequestError::ResyncRequired))
-        {
-            // 只读请求允许换号取全量。最多立即重试一次，避免连续过期时阻塞命令。
-            self.views.remove(&pos);
-            if op.0 != u64::MAX {
-                let fresh = self.next_scene_op();
-                result = self
-                    .client
-                    .fetch_scene(self.cfg.mode, fresh, pos, None, self.blocks.as_ref(), None)
-                    .await;
+            .fetch_chunks(self.cfg.mode, &asked, self.blocks.as_ref())
+            .await
+            .and_then(|mut got| got.pop().context("empty chunk reply")?);
+        let code = result.as_ref().err().and_then(RequestError::of);
+        if code.is_some() && !self.views.contains_key(&pos) {
+            // 新区块暂时不给：只记冷却，不撤销主线程的画面。
+            if !self.recover_dimension(code).await && !self.stop_on_protocol_error(code) {
+                self.record_chunk_cooldown(pos, code);
             }
+            return;
         }
-        match result {
-            Ok((_transport, how, view)) => {
-                if how != Transfer::Unchanged {
-                    let scene = view.scene();
-                    self.source.set_water_tones(pos, scene.tones);
-                    self.source.insert_cached(pos, &scene.chunk);
-                    self.emit(SessionEvent::ChunkUpdated {
-                        pos,
-                        revision: scene.revision,
-                        chunk: scene.chunk.clone(),
-                        drops: view.drops().collect(),
-                        spectacles: view.spectacles().collect(),
-                    });
-                }
-                self.views.insert(pos, view);
-            }
-            Err(err) => {
-                if self.recover_dimension(RequestError::of(&err)).await
-                    || self.stop_on_protocol_error(RequestError::of(&err))
-                {
-                    return;
-                }
-                if RequestError::of(&err).is_none() {
-                    self.reject_chunk(pos, &err);
-                }
-                self.invalidate_scene(pos);
-                self.cooldowns.insert(pos, Instant::now() + CHUNK_COOLDOWN);
-            }
+        // 同一区块后台那份更早发出的回复不能盖掉这一份。
+        self.stop_fetching(pos);
+        let again = result
+            .as_ref()
+            .ok()
+            .filter(|(how, _)| force_emit && *how == Transfer::Unchanged)
+            .map(|(_, view)| view.clone());
+        self.install(pos, result).await;
+        if let Some(view) = again {
+            self.emit_chunk_updated(pos, &view);
         }
     }
 
@@ -244,48 +222,21 @@ impl Worker {
         }
         for pos in std::mem::take(&mut self.collision) {
             if !self.views.contains_key(&pos) && self.connected {
-                self.fetch_chunk(pos).await;
+                self.fetch_chunk(pos, true).await;
             }
             if !self.views.contains_key(&pos) {
                 self.collision.insert(pos);
             }
         }
-        self.cooldowns.retain(|_, until| *until > Instant::now());
-        for _ in 0..8 {
-            let Some(pos) = self.pending_chunks.pop_front() else {
-                break;
-            };
-            self.poll_presence().await;
-            if !self.connected {
-                break;
-            }
-            // 流式加载再次索取时主线程已卸载该块，必须给它一份可安装的快照。
-            self.views.remove(&pos);
-            self.fetch_chunk(pos).await;
-        }
+        self.cooldowns
+            .retain(|_, (until, _)| *until > Instant::now());
+        self.install_fetched().await;
         if self.connected && self.last_sync_at.elapsed() >= SYNC_INTERVAL {
             self.last_sync_at = Instant::now();
-            self.sync_wildlife().await;
-            self.sync_pipe_cargo().await;
-            self.sync_decks().await;
-            // 限制单次串行请求数，轮转游标使远处区块也能得到刷新。
-            let count = self.loaded.len().min(16);
-            let list: Vec<_> = self
-                .loaded
-                .iter()
-                .cycle()
-                .skip(self.refresh_start)
-                .take(count)
-                .copied()
-                .collect();
-            self.refresh_start = (self.refresh_start + count) % self.loaded.len().max(1);
-            for pos in list {
-                self.poll_presence().await;
-                if !self.connected {
-                    break;
-                }
-                self.fetch_chunk(pos).await;
-            }
+            self.refresh_loaded();
+            self.start_polls(true);
+        } else if self.connected {
+            self.start_polls(false);
         }
     }
 }

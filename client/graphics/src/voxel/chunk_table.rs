@@ -19,8 +19,28 @@ pub(super) struct GpuChunk {
     /// `opaque` 按面朝向的分组。
     pub faces: FaceGroups,
     pub translucent: Option<Slice>,
+    /// `translucent` 里都有些什么。
+    pub sheets: Sheets,
     /// 区块里的灯，见 `lamp_maps`。
     pub lamps: Vec<Lamp>,
+}
+
+/// 半透明的面分两种，各有自己的通道，没有的那种整步跳过。
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub(super) struct Sheets {
+    /// 冰和玻璃。
+    pub clear: bool,
+    /// 水。发光的液体算在上一种里。
+    pub wet: bool,
+}
+
+impl Sheets {
+    pub fn or(self, other: Self) -> Self {
+        Self {
+            clear: self.clear || other.clear,
+            wet: self.wet || other.wet,
+        }
+    }
 }
 
 #[derive(Default)]
@@ -102,6 +122,24 @@ impl ChunkTable {
             self.dirty.push(slot as u32);
         }
         Some(chunk)
+    }
+
+    /// 换渲染原点：区块坐标减去 `chunks`（x、z），灯的位置减去 `blocks`。
+    pub fn shift(&mut self, [x, z]: [i32; 2], blocks: [f32; 3]) {
+        self.version += 1;
+        self.layout += 1;
+        self.index.clear();
+        for (slot, key) in self.keys.iter_mut().enumerate() {
+            key[0] -= x;
+            key[2] -= z;
+            let o = key.map(|v| (v * 16) as f32);
+            self.origins[slot] = [o[0], o[1], o[2], 0.];
+            self.index.insert(*key, slot as u32);
+            for lamp in &mut self.chunks[slot].lamps {
+                lamp.at = std::array::from_fn(|i| lamp.at[i] - blocks[i]);
+            }
+        }
+        self.dirty.extend(0..self.keys.len() as u32);
     }
 
     /// 取走自上次以来原点变过的槽位，合成从小到大、互不相接的几段。

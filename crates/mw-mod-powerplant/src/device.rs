@@ -31,6 +31,7 @@ pub const FLUID_KEYS: &[&str] = &[
     "waste_solvent",
     "steam",
     "water",
+    "warm_water",
     "enriched_fuel_t1",
     "enriched_fuel_t2",
     "enriched_fuel_t3",
@@ -176,6 +177,11 @@ pub trait Device: Send + Sync {
     /// 堆芯现在每秒放出的热能烧出多少蒸汽（毫升）；不是池式大堆芯的为 0。画面读。
     fn steam_ml_s(&self) -> u64 {
         0
+    }
+
+    /// 刚刚有没有燃料棒进出；只有池式大堆芯有。画面读。
+    fn refuelling(&self) -> bool {
+        false
     }
 
     /// 进汽阀现在的有效值、默认值与上限（毫升/秒）；没装叶轮的汽轮机与别的设备为 `None`。窗口读。

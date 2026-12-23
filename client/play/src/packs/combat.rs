@@ -235,6 +235,10 @@ impl GameplayPack for CombatPack {
                 return self.core(ctx).player_revived(now, 0, REVIVE_SHELTER_MS);
             }
             PackEvent::EliteKilled { .. } => return,
+            PackEvent::SirenSignal { pos, on } => {
+                let now = ctx.now_ms;
+                return self.core(ctx).siren_power(now, [pos.x, pos.y, pos.z], on);
+            }
         };
         let Some(rec) = ctx.actors.record(actor_id) else {
             return;
@@ -243,6 +247,13 @@ impl GameplayPack for CombatPack {
         if kind.is_some_and(|k| MOB_KINDS.contains(&k)) {
             self.hurt(actor_id, &rec.pose, damage, ctx);
         }
+    }
+
+    fn actor_down(&self, actor_id: u64, now_ms: u64) -> bool {
+        self.host
+            .as_ref()
+            .and_then(|h| h.view().later.hounds.get(&actor_id))
+            .is_some_and(|hound| hound.is_down(now_ms))
     }
 
     fn look_actor(

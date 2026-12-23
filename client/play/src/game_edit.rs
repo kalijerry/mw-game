@@ -132,50 +132,11 @@ impl VoxelGame {
         self.dim.streamer.mark_interactive(at);
         if let Some(b) = block {
             crate::doors::break_door_partner(self.dim.streamer.world_mut(), &*self.registry, at, b);
+            crate::beds::break_partner(self.dim.streamer.world_mut(), &*self.registry, at, b);
             self.dim.streamer.mark_interactive(at.offset([0, 1, 0]));
             self.dim.streamer.mark_interactive(at.offset([0, -1, 0]));
         }
         true
-    }
-
-    /// 直接写路径的收尾：生存里按采集门槛落一份掉落到地上，工具磨损一点。
-    pub(crate) fn direct_finish(
-        &mut self,
-        at: BlockPos,
-        block: Option<BlockId>,
-        tool: Option<mw_items::ItemStack>,
-        survival: Option<&mut Survival<'_>>,
-        notices: &mut Vec<String>,
-        drops: bool,
-    ) {
-        let (Some(s), Some(b)) = (survival, block) else {
-            return;
-        };
-        if drops {
-            if let Some(state) = self.dim.simulation.edit(mw_mod_drops::DROPS_ID) {
-                state
-                    .base
-                    .loose
-                    .drop_broken(s.items, s.mode, &self.bindings, b, at);
-            }
-        }
-        if s.mode != Mode::Survival {
-            return;
-        }
-        let Some(held_stack) = tool.filter(|t| Some(*t) == s.inv.held()) else {
-            return;
-        };
-        if s.items.get(held_stack.item).tool.is_none() {
-            return;
-        }
-        match s.items.damage_tool(held_stack, 1) {
-            Some(updated) => s.inv.inv.set(s.inv.selected, Some(updated)),
-            None => {
-                s.inv.inv.set(s.inv.selected, None);
-                let name = crate::i18n::item_def_name(s.items.get(held_stack.item));
-                notices.push(crate::i18n::tr_args("play.tool.broken", &[("name", &name)]));
-            }
-        }
     }
 
     /// 右键放置。不改变状态族变体的放置（主手或副手，生存或创造）变成 `UseBlock` 请求，返回 `None`；
@@ -239,6 +200,9 @@ impl VoxelGame {
                 if door && !crate::doors::can_place_door(world, &*self.registry, at, overlap) {
                     return None;
                 }
+                if self.bed_blocked(cell, block, overlap) {
+                    return None;
+                }
                 requests.push(Req {
                     action: Action::UseBlock {
                         pos: [click.x, click.y, click.z],
@@ -256,6 +220,9 @@ impl VoxelGame {
             }
         }
         // 上面没走动作的直接写路径，同样要过放置前置条件。
+        // 豁免说明（#1398）：此路径仅服务无玩家宿主或缺少命中面的放置，有意保留在地形域
+        // 意图迁移范围之外；有玩家且带命中面的放置已在上方转为 `UseBlock` 请求经 `mw-actions`
+        // 与地形域提交。
         #[cfg(feature = "factory")]
         if survival
             .as_deref()
@@ -266,8 +233,13 @@ impl VoxelGame {
                 return None;
             }
         }
+        if self.bed_blocked(at, block, overlap) {
+            return None;
+        }
         let ok = if door {
             crate::doors::place_door(self.dim.streamer.world_mut(), &*self.registry, at, overlap)
+        } else if self.block(at) == Some(block) {
+            false
         } else {
             self.set_block(at, block).is_some()
         };
@@ -275,6 +247,7 @@ impl VoxelGame {
             return None;
         }
         self.dim.streamer.mark_interactive(at);
+        self.place_bed_head(at, block);
         if door {
             self.dim.streamer.mark_interactive(at.offset([0, 1, 0]));
         }

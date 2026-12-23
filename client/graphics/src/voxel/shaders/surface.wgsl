@@ -4,6 +4,8 @@
 //   cloud_layer(at, dir, back)     沿视线叠上云
 //   mirrored_clouds(at, dir, back) 水面里看到的云，可以更省
 // 空气里的光柱不在这里算，见 ../../shafts.wgsl。
+// 草叶和液面摆动的空间频率：约 0.9、0.8、0.7、0.5，取成每 4096 格整数个周期，换渲染原点时不跳。
+const WAVES = vec4(587., 521., 456., 326.) * (6.28318530718 / 4096.);
 @group(1) @binding(0) var tiles: texture_2d_array<f32>;
 @group(1) @binding(1) var tile_sampler: sampler;
 @group(1) @binding(4) var tiles_more: texture_2d_array<f32>;
@@ -119,11 +121,11 @@ fn placed(i: In, inst: u32) -> vec3<f32> {
     var p = i.pos + origins[inst].xyz;
     let t = g.eye_time.w;
     if (flags & SWAY) != 0u {
-        p.x += sin(t * 1.7 + p.z * 0.9 + p.y) * 0.04;
-        p.z += cos(t * 1.3 + p.x * 0.8) * 0.04;
+        p.x += sin(t * 1.7 + p.z * WAVES.x + p.y) * 0.04;
+        p.z += cos(t * 1.3 + p.x * WAVES.y) * 0.04;
     }
     if (flags & LIQUID) != 0u {
-        p.y += sin(t * 1.1 + p.x * 0.7 + p.z * 0.5) * 0.03 - 0.1;
+        p.y += sin(t * 1.1 + p.x * WAVES.z + p.z * WAVES.w) * 0.03 - 0.1;
     }
     return settled(p);
 }
@@ -207,6 +209,8 @@ fn outward(i: In, p: vec3<f32>, n: vec3<f32>) -> Out {
     o.clip = on_film(p);
     o.uv = vec2(f32(i.a.y), f32(i.a.z));
     if (flags & FINE_UV) != 0u { o.uv /= 32.; }
+    // 水面的这两项是流向，贴图按位置铺。
+    if (flags & (LIQUID | EMISSIVE)) == LIQUID { o.uv = i.pos.xz; }
     o.tile = i.l.x | (i.l.y << 8u);
     o.world = p;
     o.flags = flags;
@@ -229,7 +233,7 @@ fn outward(i: In, p: vec3<f32>, n: vec3<f32>) -> Out {
     return o;
 }
 
-// 算雾用的距离。大环比地形融得晚，见 spaces.rs 的 CLEAR。
+// 算雾用的距离。大环比地形融得晚，见 `RingBend::CLEAR`。
 fn hazy(to: vec3<f32>) -> vec3<f32> {
     return to / max(space.ring.z, 1.);
 }
@@ -252,7 +256,17 @@ fn hazy(to: vec3<f32>) -> vec3<f32> {
     return vec4(shown.rgb * select(1., 2.5, glows), 1.);
 }
 
-@fragment fn translucent(i: Out) -> @location(0) vec4<f32> {
+// 半透明方块里完全不透明的像素（玻璃的边框）先当实心的画，写了深度，前后次序才对。
+@fragment fn rims(i: Out) -> @location(0) vec4<f32> {
+    let tex = tile_color(i.uv, i.tile);
+    if tex.a < 0.9 || (i.flags & LIQUID) != 0u { discard; }
+    return vec4(encode(haze(tone(shade(i, tex)), hazy(i.world - g.eye_time.xyz))).rgb, 1.);
+}
+
+@fragment fn translucent(i: Out, @builtin(front_facing) front: bool) -> @location(0) vec4<f32> {
+    // 冰和玻璃的背面不画：同一个区块里底面叠在顶面之上，隔着区块边界却是顶面叠在底面之上，
+    // 交界处就多一条浅带。水面从水下也要看得见。
+    if !front && (i.flags & LIQUID) == 0u { discard; }
     let tex = tile_color(i.uv, i.tile);
     let to = i.world - g.eye_time.xyz;
     var c = tone(shade(i, vec4(tex.rgb * i.water, tex.a)));

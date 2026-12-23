@@ -5,13 +5,14 @@
 
 use crate::game::VoxelGame;
 use crate::host::Host;
+use crate::pack_ctx::PackEvent;
 use crate::saving::Saving;
 use crate::survival::Survival;
 use mw_circuit::{Cell, Output, Piece, Pieces, Site};
 use mw_mod_containers::hopper::HOPPER_PERIOD_MS;
 use mw_save::StateStore;
 use mw_stream::ChunkStreamer;
-use mw_world::{BlockAccess, BlockPos, Registry, WorldEvent, CHUNK_SIZE};
+use mw_world::{BlockAccess, BlockPos, BlockRegistry, Registry, WorldEvent, CHUNK_SIZE};
 use std::sync::Arc;
 
 /// 一个维度的信号电路，连同这一局的电路方块编号。
@@ -19,6 +20,8 @@ use std::sync::Arc;
 pub(crate) struct Circuits {
     site: Site,
     pieces: Arc<Pieces>,
+    /// 警报器的信号变化，随下一次玩法包派发广播。
+    pub(crate) heard: Vec<PackEvent>,
     /// 已经和工厂线对上现状。
     #[cfg(feature = "factory")]
     joined: bool,
@@ -56,6 +59,7 @@ impl Circuits {
                 Site::new()
             }),
             pieces: Arc::new(Pieces::of_registry(registry)),
+            heard: Vec::new(),
             #[cfg(feature = "factory")]
             joined: false,
         }
@@ -109,6 +113,7 @@ impl Circuits {
     /// 停放的维度：只运算，外观等玩家回来再换，免得攒下没人处理的世界事件。
     pub(crate) fn advance_parked(&mut self, simulation: &mut Host, now_ms: u64) {
         self.hear_factory(simulation);
+        self.hear_vault(simulation, now_ms);
         let out = self.site.advance_unseen(now_ms);
         self.tell_factory(simulation, &out);
         self.tell_hoppers(simulation);
@@ -161,6 +166,19 @@ impl Circuits {
         }
     }
 
+    /// 库存信号口往外送的强度。要在工厂对接之后：对接会撤掉不认识的端口。
+    #[cfg(feature = "vault")]
+    fn hear_vault(&mut self, simulation: &Host, now_ms: u64) {
+        if let Some(vault) = simulation.state().vault.as_ref() {
+            for (p, level) in vault.signal_outputs() {
+                self.site.emit(cell(p), level, now_ms);
+            }
+        }
+    }
+
+    #[cfg(not(feature = "vault"))]
+    fn hear_vault(&mut self, _: &Host, _: u64) {}
+
     /// 把电路在开关件那几面的读数交给工厂。
     #[cfg(feature = "factory")]
     fn tell_factory(&self, simulation: &mut Host, out: &Output) {
@@ -209,11 +227,21 @@ impl Circuits {
         now_ms: u64,
     ) -> Vec<Cell> {
         self.hear_factory(simulation);
+        self.hear_vault(simulation, now_ms);
         let out = self.site.advance(now_ms, feet);
         self.tell_factory(simulation, &out);
         self.tell_hoppers(simulation);
         for (at, piece) in out.writes {
             self.show(streamer, registry, at, piece);
+        }
+        for c in &out.signals {
+            let pos = BlockPos::new(c.cell[0], c.cell[1], c.cell[2]);
+            let id = streamer.world().block(pos);
+            let siren = id.and_then(|id| registry.def(id));
+            if siren.is_some_and(|d| d.name == "base:alarm_siren") && (c.old > 0) != (c.new > 0) {
+                let on = c.new > 0;
+                self.heard.push(PackEvent::SirenSignal { pos, on });
+            }
         }
         let lit = out.signals.iter().filter(|c| c.old == 0 && c.new > 0);
         lit.map(|c| c.cell).collect()
