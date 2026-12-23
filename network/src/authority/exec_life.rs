@@ -169,7 +169,16 @@ fn commit(
         st.mark_chunk_dirty(chunk_of_block(&p));
     }
     if let AuthorityCommand::Sleep { bed } = *cmd {
-        st.note_sleep(player, bed, !Stage::is_empty(&env));
+        let skipped = !Stage::is_empty(&env);
+        st.note_sleep(player, bed, skipped);
+        if skipped {
+            if let Err(e) = st
+                .chat
+                .tell(player, "已入睡至黎明，并绑定床铺重生点".into())
+            {
+                eprintln!("mw-network: sleep notice skipped: {e:#}");
+            }
+        }
     }
     if matches!(cmd, AuthorityCommand::Eat { .. }) {
         st.diets.mark_ate(player.0, st.world.now_ms());

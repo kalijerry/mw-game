@@ -9,6 +9,7 @@ use super::state::AuthorityState;
 use anyhow::{anyhow, ensure, Context, Result};
 use mw_cheats::{Cheat, Done, GameMode, Motion, RingCmd};
 use mw_coord::Coord;
+use mw_mod_diet::{DietDomain, DietStage, Intent as DietIntent, Op as DietOp};
 use mw_mod_player::{Mode, Op};
 use mw_mod_vitals::Intent as VitalsIntent;
 use mw_runtime::action::{Domain, Stage};
@@ -34,12 +35,18 @@ pub(super) fn run(
             if m == GameMode::Survival {
                 st.presence.3.entry(player).or_default().fly = false;
             }
-            player_op(st, who, Op::SwitchMode(mode), &done)
+            // 切到创造时饱食补满，和单机一样。
+            let diet = match m {
+                GameMode::Creative => refill(st, player)?,
+                GameMode::Survival => DietStage::default(),
+            };
+            player_op(st, who, Op::SwitchMode(mode), &done, diet)
         }
-        Cheat::Clear => player_op(st, who, Op::Clear, &done),
+        Cheat::Clear => player_op(st, who, Op::Clear, &done, DietStage::default()),
         Cheat::Spawnpoint => {
             let pos = feet(st, player)?;
-            player_op(st, who, Op::BindRespawn { pos, bed: None }, &done)
+            let op = Op::BindRespawn { pos, bed: None };
+            player_op(st, who, op, &done, DietStage::default())
         }
         Cheat::Heal(n) => heal(st, who, n),
         Cheat::Fly(on) => {
@@ -163,22 +170,39 @@ fn teleport(
     Ok(reply(done))
 }
 
-/// 一步背包域操作：先落日志再提交。
+/// 把饱食补满要记的差量。
+fn refill(st: &AuthorityState, player: PlayerId) -> Result<DietStage> {
+    let intent = DietIntent {
+        player: player.0,
+        expect_rev: None,
+        op: DietOp::Refill,
+    };
+    let view = st.diets.view(player.0, true);
+    let checked = DietDomain::check(&view, &intent).map_err(|r| anyhow!("refill: {r:?}"))?;
+    let mut diet = DietStage::default();
+    DietDomain::apply(&view, &mut diet, &checked.plan).map_err(|r| anyhow!("refill: {r:?}"))?;
+    Ok(diet)
+}
+
+/// 一步背包域操作：先落日志再提交。`diet` 是同一步里一起改的饮食差量。
 fn player_op(
     st: &mut AuthorityState,
     who: Who,
     op: Op,
     done: &Done,
+    diet: DietStage,
 ) -> Result<ServerCommandReceipt> {
     let player = who.0;
     let stage = st.players.plan(player, op, None)?;
     let receipt = reply(done);
-    let parts: Vec<_> = st.player_part(player, &stage).into_iter().collect();
+    let mut parts: Vec<_> = st.player_part(player, &stage).into_iter().collect();
+    parts.extend(st.diets.part(player.0, &diet));
     if !parts.is_empty() {
         let none = mw_journal::Handoff::None;
         st.log_parts(Ledger::Server, who, none, parts, &receipt.encode()?)?;
         let now = st.world.now_ms();
         st.players.commit_player(player, stage, now);
+        st.diets.commit(diet, now);
     }
     Ok(receipt)
 }
