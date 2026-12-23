@@ -21,8 +21,7 @@ fn wall(key: [i32; 3], away: f32) -> ChunkMesh {
     let z = 8. - away;
     let vertex = |[x, y]: [f32; 2]| ChunkVertex {
         pos: [x, y, z],
-        // 法线朝下，太阳照不到，飘过的云影不会让墙忽明忽暗。
-        normal: 3,
+        normal: 4,
         u: 0,
         v: 0,
         tile: 1,
