@@ -1,4 +1,4 @@
-//! 服务端：订阅表、分区历史、快照暂存和当前实体表，按 `MWA2` 请求回复。
+//! 服务端：订阅表、分区历史、快照暂存和当前实体表，按 `MWA3` 请求回复。
 
 use super::codec::{encode_chunk, encode_head, table_bytes};
 use super::decode::decode_request;

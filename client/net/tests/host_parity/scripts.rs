@@ -167,7 +167,7 @@ pub fn a_campfire_takes_ore(side: &mut Side) -> Seen {
     side.set(ABOVE, "base:campfire");
     side.hold("iron_ore", 2);
     side.aim([0.5, 0.25, -1.5]);
-    side.click();
+    side.click_until_changed(ABOVE);
     side.see_block("撒进去后", ABOVE);
     side.see_count("iron_ore");
     done(side)

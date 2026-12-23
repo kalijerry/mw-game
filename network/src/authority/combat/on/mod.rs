@@ -25,6 +25,7 @@ mod tests_despawn;
 #[cfg(test)]
 mod tests_knockback;
 
+use crate::authority::block_table::WalkDefs;
 use crate::authority::wildlife::Wildlife;
 use anyhow::{anyhow, Result};
 use mw_items::ItemRegistry;
@@ -52,6 +53,7 @@ pub(in crate::authority) struct CombatServer {
     last_ms: u64,
     hits: VecDeque<MobHit>,
     flags: Vec<ground::Flags>,
+    hulls: WalkDefs,
     weather: WeatherRegistry,
     /// 创造模式玩家：敌怪不索敌、不追击，但仍可在其附近刷怪。
     passive: BTreeSet<PlayerId>,
@@ -115,6 +117,7 @@ pub(in crate::authority) fn open(
         last_ms: now,
         hits: VecDeque::new(),
         flags: ground::flag_table(block_names)?,
+        hulls: WalkDefs::hulls(block_names)?,
         weather: WeatherRegistry::new(),
         passive: BTreeSet::new(),
         sites: sites::SiteScan::new(block_names),
@@ -130,6 +133,7 @@ impl CombatServer {
             last_ms: 0,
             hits: VecDeque::new(),
             flags: Vec::new(),
+            hulls: WalkDefs::with_capacity(0),
             weather: WeatherRegistry::new(),
             passive: BTreeSet::new(),
             sites: sites::SiteScan::new(&[]),

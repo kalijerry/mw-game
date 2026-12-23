@@ -35,6 +35,7 @@ alumina | dust glass
 cement_feed | dust bronze
 raw_meal | dust pearl
 hot_meal | dust bronze
+calcined_meal | dust bronze
 clinker_hot | dust bronze
 clinker | dust glass
 cement | dust pearl
@@ -47,6 +48,13 @@ copper_foil | plaque copper
 water_sludge | dust bronze
 sludge_cake | plaque bronze
 silicon_brick | ingot slate
+aero_skin | plaque steel
+fuselage_section | plaque steel grid
+fuselage_painted | plaque slate grid
+airframe_joined | plaque slate
+plane_untested | plaque bronze grid
+carbon_tow | plaque violet
+composite_green | plaque teal
 pv_junction | plaque slate
 pv_cell | plaque violet grid
 pv_junction_coated | plaque violet

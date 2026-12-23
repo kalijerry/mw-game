@@ -33,7 +33,7 @@ macro_rules! drawing {
     };
 }
 
-static DRAWINGS: [Drawing; 11] = [
+static DRAWINGS: [Drawing; 14] = [
     drawing!("car_press_hall"),
     drawing!("car_body_hall"),
     drawing!("car_paint_hall"),
@@ -45,6 +45,9 @@ static DRAWINGS: [Drawing; 11] = [
     drawing!("water_hall"),
     drawing!("solar_shop"),
     drawing!("solar_hall"),
+    drawing!("cement_hall"),
+    drawing!("air_shop"),
+    drawing!("air_hall"),
 ];
 
 /// 数据文件画的一张图纸。
@@ -91,6 +94,21 @@ const SOLAR: &str = "plant_terminal_solar";
 pub(super) const SOLAR_SHOP: HallPrint = drawn("solar_shop", SOLAR, [12, 1, 34], [30, 14, 36]);
 /// 光伏厂房：常规片和高效片两条线，共用铸锭、切片和扩散。
 pub(super) const SOLAR_HALL: HallPrint = drawn("solar_hall", SOLAR, [28, 1, 60], [68, 17, 62]);
+
+/// 水泥厂房：三档整条线，加电气时代的预分解炉、短窑和立磨。
+pub(super) const CEMENT_HALL: HallPrint = drawn(
+    "cement_hall",
+    "plant_terminal_cement",
+    [34, 1, 56],
+    [66, 20, 58],
+);
+
+const AIR: &str = "plant_terminal_air";
+
+/// 飞机车间：每种大工位一个，尾舵、螺旋桨和陀螺仪用现成的。
+pub(super) const AIR_SHOP: HallPrint = drawn("air_shop", AIR, [60, 1, 46], [74, 22, 48]);
+/// 飞机厂房：小件也自己做，铆接和碳纤维两条路都有。
+pub(super) const AIR_HALL: HallPrint = drawn("air_hall", AIR, [78, 1, 56], [90, 27, 58]);
 
 /// 某张图纸的数据；不是画出来的返回 `None`。
 pub(super) fn layout_of(id: &str) -> Option<&'static Layout> {

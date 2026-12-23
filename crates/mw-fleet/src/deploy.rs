@@ -137,7 +137,7 @@ impl Fleet {
         let heading = Heading::North;
         let grid = grid_of(space, catalog, heading);
         let bounds = bounds(space);
-        let added = self.physics.add(grid, &heading.to_grid(&pose));
+        let added = self.physics.add(grid, &heading.to_grid(&pose), false);
         let Some(id) = added.ok().filter(|_| whole) else {
             spaces.remove(key);
             return Err(Stop::OutOfRange);

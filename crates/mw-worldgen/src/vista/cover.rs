@@ -1,7 +1,7 @@
 //! 八处景观的草地上各长什么、长多密。
 
-use super::land::{bumps, glade, rain_slope};
-use super::Vista;
+use super::land::{bumps, glade};
+use super::{rain, Vista};
 use crate::decor::Flora;
 
 /// 要露出远景的景观，镜头前这么多格不长高草。
@@ -23,7 +23,7 @@ pub(super) fn cover(vista: Vista, u: i64, v: i64) -> &'static [(Flora, i64)] {
         Vista::RedHeadland if u < -12 => &[(GrassTuft, 90)],
         Vista::RedHeadland => &[(BloomPink, 640), (BloomRed, 30), (TallGrass, 200)],
         // 坎下长满矮草，遮住背光的立面，远看是一整片坡。
-        Vista::RainValley if v < 90 && rain_slope(u, v + 1) > rain_slope(u, v) => {
+        Vista::RainValley if v < 90 && rain::slope(u, v + 1) > rain::slope(u, v) => {
             &[(GrassTuft, 760), (BloomViolet, 14)]
         }
         // 镜头前只留矮草和花，看得到远处的林子和水面。

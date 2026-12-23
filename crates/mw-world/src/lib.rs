@@ -103,8 +103,8 @@ pub use chunk_map::PosMap;
 pub use coords::{
     clamp_horizontal_f32, coord, coord3, delta, delta3, floor_to_coord, from_i64, hash_bits,
     in_horizontal_bounds, in_horizontal_bounds_f64, pos_in_horizontal_f32, put_coord, put_pos,
-    take_coord, take_pos, BlockPos, ChunkPos, Coord, Face, LocalPos, CHUNK_SIZE, CHUNK_VOLUME,
-    HORIZONTAL_LIMIT, HORIZONTAL_LIMIT_F32, WIDE, WORLD_LIMIT,
+    shift, take_coord, take_pos, BlockPos, ChunkPos, Coord, Face, LocalPos, CHUNK_SIZE,
+    CHUNK_VOLUME, HORIZONTAL_LIMIT, HORIZONTAL_LIMIT_F32, WIDE, WORLD_LIMIT,
 };
 pub use dwell::{DwellTracker, DEFAULT_DWELL_MS, DWELL_MAX_ENTRIES, DWELL_RADIUS};
 pub use finish::{BlockFinish, Cover, Joins, MeshDetail, Petals, Tall};
@@ -116,7 +116,7 @@ pub use fluid_def::{FluidClass, FluidContact, FluidInfo, FluidKindDef, FluidSpec
 pub use fluid_sim::FluidSim;
 pub use gravity::{Fall, Gravity};
 pub use greedy::GreedyMesher;
-pub use hull::{Hull, HullCell};
+pub use hull::{hull_top_mm, Hull, HullCell};
 pub use light::{
     apply_region, compute_region, estimate_open, estimate_sky, FloodLight, LightEngine, PlainLight,
     RegionLight,

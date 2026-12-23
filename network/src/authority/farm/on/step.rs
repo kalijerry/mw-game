@@ -32,9 +32,17 @@ impl AuthorityState {
     pub(in crate::authority) fn step_farm(&mut self) -> Result<()> {
         let now = self.world.now_ms();
         let sim = self.sim_range();
+        let sites = self.factory.as_ref().and_then(|f| f.state().sites.as_ref());
+        let wet = sites
+            .map(|s| mw_packs::wet_zones(s.sim()))
+            .unwrap_or_default();
+        let planted = sites.map(|s| mw_packs::planted(s.sim()));
         let Some(farm) = self.farm.as_mut() else {
             return Ok(());
         };
+        for ([x, y, z], seed) in planted.unwrap_or_default() {
+            farm.host.adopt(BlockPos::new(x, y, z), seed, now);
+        }
         if farm.host.is_empty() {
             farm.last_ms = now;
             return Ok(());
@@ -77,6 +85,7 @@ impl AuthorityState {
             to: now.max(farm.last_ms),
         };
         let env_seed = farm.seed;
+        host.set_wet_zones(wet);
         let stepped = host.step_in(&grid, env, &events, time, &|c| {
             sim.as_ref().is_none_or(|range| range.contains(c))
         });

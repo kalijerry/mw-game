@@ -231,12 +231,12 @@ impl CombatHost {
         pose: ActorPose,
         g: &dyn Ground,
     ) -> Option<(ActorPose, bool)> {
-        let solid = |c: [Coord; 3]| g.cell(c).map(|cell| cell.solid || cell.liquid);
+        let tops = |c: [Coord; 3]| g.cell(c).map(|cell| cell.blocks_mm());
         let mut track = match self.kb.knocked.get(&id) {
             Some(t) => *t,
             // 脚下空了（挖掉了地面、走下台阶、读档时正在半空）就接手，本步起下落。
             None if pose.vel_mm_s != [0; 3]
-                || !on_ground(pose.pos_mm, MOB_SPEC.half_width_mm, &solid) =>
+                || !on_ground(pose.pos_mm, MOB_SPEC.half_width_mm, &tops) =>
             {
                 KnockbackTrack {
                     at_ms: now_ms.saturating_sub(KNOCKBACK_STEP_MS),
@@ -255,7 +255,7 @@ impl CombatHost {
                 MOB_SPEC.half_width_mm,
                 MOB_SPEC.height_mm,
                 KNOCKBACK_STEP_MS,
-                solid,
+                tops,
             );
             cur = ActorPose {
                 pos_mm,

@@ -27,6 +27,10 @@ pub struct AltarView {
     pub calm_left_ms: u64,
     /// 安宁生效时不刷敌怪的半径（格）。
     pub calm_radius: u32,
+    /// 润泽还剩多久（游戏毫秒），0 表示没有生效。
+    pub wet_left_ms: u64,
+    /// 润泽生效时保湿的半径（格）。
+    pub wet_radius: u32,
     /// 挂着的世界请求。
     pub requests: Vec<WorldRequest>,
 }

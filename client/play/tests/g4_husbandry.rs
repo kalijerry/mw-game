@@ -77,6 +77,8 @@ fn husbandry_feed_unload_restore_produce_breed_and_save() {
         )
         .unwrap();
         settle(&mut g);
+        // 撤掉出生区加载票，走远后这一带才会卸载。
+        g.set_spawn_load_radius(0).unwrap();
 
         let feet = g.player().body.pos;
         let trough_pos = BlockPos::new(

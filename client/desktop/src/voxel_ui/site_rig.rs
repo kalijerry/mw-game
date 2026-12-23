@@ -2,17 +2,80 @@
 
 use super::machine::KIND_CONFIGURE;
 use super::{MachineCmd, VoxelUi};
+use mw_items::ItemRegistry;
+use mw_play::{SiteAction, SiteValue};
 use mw_play::{VoxelGame, SWITCH_OFF, SWITCH_ON};
-use mw_ui::i18n::{tr, tr_args};
+use mw_ui::i18n::{item_def_name, tr, tr_args};
 use mw_world::BlockPos;
 
 /// 按钮要做的事。
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(Clone, Debug, PartialEq, Eq)]
 enum Order {
     /// 控制柜开还是关。
     Switch(bool),
     /// 调度台换成几号航线，0 是停航。
     Lane(u16),
+    /// 仓库换发货单，值是整条设置文本。
+    Ship(String),
+}
+
+/// 仓库发货按钮的键前缀，与工厂设置命令相同。
+const SHIP: &str = "bay:";
+
+/// 仓库发货按钮的文字，带上玩家看的物品名。
+fn ship_label(key: &str, items: &ItemRegistry) -> Option<String> {
+    let item = key.strip_prefix(SHIP)?;
+    Some(match item {
+        "" => tr("ui.site.act.ship_off"),
+        item => {
+            let found = items.id(item).map(|i| item_def_name(items.get(i)));
+            let name = found.unwrap_or_else(|| item.to_owned());
+            tr_args("ui.site.act.ship", &[("item", &name)])
+        }
+    })
+}
+
+/// 灶台按钮与料仓行的前缀，对应的文案键。
+const KITCHEN: [(&str, &str); 4] = [
+    ("cook:", "ui.site.act.cook"),
+    ("prep:", "ui.site.act.prep"),
+    ("pantry:", "ui.site.row.pantry"),
+    ("recipe:", "ui.site.row.recipe"),
+];
+
+/// 灶台上带物品名的按钮和行；`n` 只有料仓行用得到。
+fn kitchen(key: &str, n: &str, items: &ItemRegistry) -> Option<String> {
+    let (item, text) = KITCHEN
+        .iter()
+        .find_map(|(prefix, text)| Some((key.strip_prefix(prefix)?, *text)))?;
+    let named = |id: &str| {
+        let found = items.id(id).map(|i| item_def_name(items.get(i)));
+        found.unwrap_or_else(|| id.to_owned())
+    };
+    // 菜谱行的值是“料:件数,料:件数”。
+    let list: Vec<String> = n
+        .split(',')
+        .map(|part| match part.split_once(':') {
+            Some((id, count)) => format!("{} ×{count}", named(id)),
+            None => part.to_owned(),
+        })
+        .collect();
+    let n = list.join("，");
+    Some(tr_args(text, &[("item", &named(item)), ("n", &n)]))
+}
+
+/// 盘面格子按钮的字样；不是格子按钮返回 `None`。
+pub(super) fn cell_face(key: &str) -> Option<String> {
+    let (_, face) = key.strip_prefix("cell:")?.split_once(':')?;
+    Some(face.to_owned())
+}
+
+/// 料仓与菜谱行的文字；不是灶台的行为 `None`。
+pub(super) fn kitchen_row(key: &str, value: &SiteValue, items: &ItemRegistry) -> Option<String> {
+    match value {
+        SiteValue::Text(n) => kitchen(key, n, items),
+        _ => None,
+    }
 }
 
 /// 按钮对应的事；不是这里管的按钮为 `None`。
@@ -20,12 +83,16 @@ fn wanted(key: &str) -> Option<Order> {
     match key {
         SWITCH_ON => Some(Order::Switch(true)),
         SWITCH_OFF => Some(Order::Switch(false)),
+        ship if ship.starts_with(SHIP) => Some(Order::Ship(ship.to_owned())),
         lane => mw_play::parse_lane(lane).map(Order::Lane),
     }
 }
 
-/// 换航线按钮的文字；不是这种按钮为 `None`。
-pub(super) fn label(key: &str) -> Option<String> {
+/// 换航线和仓库发货按钮的文字；不是这种按钮为 `None`。
+pub(super) fn label(key: &str, items: &ItemRegistry) -> Option<String> {
+    if let Some(text) = ship_label(key, items).or_else(|| kitchen(key, "", items)) {
+        return Some(text);
+    }
     match mw_play::parse_lane(key)? {
         0 => Some(tr("ui.site.act.lane_off")),
         n => Some(tr_args("ui.site.act.lane", &[("n", &n.to_string())])),
@@ -33,6 +100,19 @@ pub(super) fn label(key: &str) -> Option<String> {
 }
 
 impl VoxelUi {
+    /// 灶台页列了所有用得上的料，放入按钮只留背包里有的，免得一屏放不下。
+    pub(super) fn held_puts(&mut self, kind: &str, actions: &mut Vec<SiteAction>) {
+        if kind != "kitchen" {
+            return;
+        }
+        self.ui.with_survival(|s| {
+            actions.retain(|a| match mw_play::parse_put(&a.key) {
+                Some((item, _)) => s.items.id(item).is_some_and(|id| s.inv.inv.count(id) > 0),
+                None => true,
+            });
+        });
+    }
+
     /// 启动、停机或换航线。不是这类按钮返回 `None`，交给别的处理；否则返回失败提示（没有失败为空）。
     pub(super) fn press_rig(
         &mut self,
@@ -43,12 +123,14 @@ impl VoxelUi {
     ) -> Option<Option<String>> {
         let order = wanted(key)?;
         if remote {
+            let order = order.clone();
             self.local.machine_cmds.push(MachineCmd {
                 pos: [pos.x, pos.y, pos.z],
                 kind: KIND_CONFIGURE,
                 item: match order {
                     Order::Switch(on) => mw_play::switch_item(on),
                     Order::Lane(n) => mw_play::lane_item(n),
+                    Order::Ship(spec) => spec,
                 },
                 count: 1,
             });
@@ -57,6 +139,7 @@ impl VoxelUi {
         let done = match order {
             Order::Switch(on) => game.set_plant_switch(pos, on),
             Order::Lane(n) => game.set_dock_route(pos, n),
+            Order::Ship(spec) => game.set_bay_order(pos, &spec),
         };
         Some((!done).then(|| tr("desk.vui.station_gone")))
     }

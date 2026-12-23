@@ -10,7 +10,7 @@ use mw_items::{ItemId, ItemRegistry, PlayerInv};
 use mw_mod_gear::host::{AreaHost, AreaOp, AreaRun, Cell};
 use mw_mod_gear::GearSystem;
 use mw_runtime::System;
-use mw_world::{BlockId, AIR};
+use mw_world::{delta, BlockId, AIR};
 use pack::Host;
 
 pub use mw_mod_gear::host::{AreaReport, AreaStop};
@@ -144,7 +144,7 @@ impl AreaTool {
         }
         let (id, edge) = self.ensure(tier, now_ms).map_err(AreaError::Rule)?;
         let [a, b] = corners;
-        if (0..3).any(|i| a[i].abs_diff(b[i]) >= edge) {
+        if (0..3).any(|i| delta(a[i], b[i]).unsigned_abs() >= edge) {
             return Err(AreaError::TooBig(edge));
         }
         let (op, block) = match job {

@@ -11,6 +11,7 @@
 //!      u16 实体数，每个 i32×3 位置(1/32 格)、u8 是否玩家、u16 生物种类
 //! ```
 //!
+//! 坐标换成 64 位时头是 `"MWC2"`，起点和实体位置的每个分量占 8 字节，其余相同。
 //! 差量只能接在修订号小 1 的画面后面；接不上就要重新订阅取首帧。
 //! 标记清单每帧都是完整的。
 
@@ -21,7 +22,7 @@ use mw_coord::Coord;
 pub const MAX_FRAME_BYTES: usize = 64 * 1024;
 /// 每类标记的条数上限，超出的丢掉远处的。
 pub(crate) const MAX_MARKS: usize = 1024;
-const MAGIC: &[u8; 4] = b"MWC1";
+const MAGIC: &[u8; 4] = if mw_coord::WIDE { b"MWC2" } else { b"MWC1" };
 
 /// 方块部分。
 #[derive(Clone, Debug, PartialEq, Eq)]

@@ -958,6 +958,7 @@ dependencies = [
 name = "mw-console"
 version = "0.2.0"
 dependencies = [
+ "mw-coord",
  "serde",
  "serde_json",
 ]
@@ -979,6 +980,7 @@ dependencies = [
  "mw-camera",
  "mw-console",
  "mw-console-auth",
+ "mw-coord",
  "mw-map",
  "mw-maptile",
  "serde_json",
@@ -997,6 +999,7 @@ dependencies = [
 name = "mw-content"
 version = "0.2.0"
 dependencies = [
+ "mw-diet",
  "mw-items",
  "mw-machine",
  "mw-power",
@@ -1067,6 +1070,7 @@ dependencies = [
 name = "mw-diet"
 version = "0.2.0"
 dependencies = [
+ "mw-coord",
  "serde",
  "serde_json",
 ]
@@ -1139,6 +1143,7 @@ dependencies = [
  "mw-mod-endgame-site",
  "mw-mod-factory",
  "mw-mod-fluidfield",
+ "mw-mod-highbay",
  "mw-mod-logistics",
  "mw-mod-machine",
  "mw-mod-plant",
@@ -1234,6 +1239,13 @@ dependencies = [
 ]
 
 [[package]]
+name = "mw-high-bay"
+version = "0.2.0"
+dependencies = [
+ "mw-coord",
+]
+
+[[package]]
 name = "mw-husbandry"
 version = "0.2.0"
 dependencies = [
@@ -1319,6 +1331,7 @@ dependencies = [
 name = "mw-maptile"
 version = "0.2.0"
 dependencies = [
+ "mw-coord",
  "mw-map",
 ]
 
@@ -1502,6 +1515,15 @@ dependencies = [
 ]
 
 [[package]]
+name = "mw-mod-highbay"
+version = "0.2.0"
+dependencies = [
+ "mw-high-bay",
+ "mw-runtime",
+ "mw-world",
+]
+
+[[package]]
 name = "mw-mod-husbandry"
 version = "0.2.0"
 dependencies = [
@@ -1549,14 +1571,6 @@ dependencies = [
  "mw-magic",
  "mw-rites",
  "mw-runtime",
-]
-
-[[package]]
-name = "mw-mod-physics"
-version = "0.2.0"
-dependencies = [
- "mw-runtime",
- "mw-world",
 ]
 
 [[package]]
@@ -1675,6 +1689,14 @@ dependencies = [
 ]
 
 [[package]]
+name = "mw-mod-voxel-sim"
+version = "0.2.0"
+dependencies = [
+ "mw-runtime",
+ "mw-world",
+]
+
+[[package]]
 name = "mw-mod-waypoints"
 version = "0.2.0"
 dependencies = [
@@ -1730,10 +1752,10 @@ dependencies = [
  "mw-mod-farm",
  "mw-mod-husbandry",
  "mw-mod-logistics",
- "mw-mod-physics",
  "mw-mod-player",
  "mw-mod-terrain",
  "mw-mod-vitals",
+ "mw-mod-voxel-sim",
  "mw-mod-waypoints",
  "mw-motion",
  "mw-pack-host",
@@ -1809,6 +1831,7 @@ dependencies = [
  "mw-mod-claims",
  "mw-mod-combat",
  "mw-mod-culture",
+ "mw-mod-diet",
  "mw-mod-economy",
  "mw-mod-endgame",
  "mw-mod-endgame-site",
@@ -1816,6 +1839,7 @@ dependencies = [
  "mw-mod-farm",
  "mw-mod-fluidfield",
  "mw-mod-gear",
+ "mw-mod-highbay",
  "mw-mod-husbandry",
  "mw-mod-logistics",
  "mw-mod-machine",

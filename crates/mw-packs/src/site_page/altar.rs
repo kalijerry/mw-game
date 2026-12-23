@@ -3,9 +3,9 @@
 use super::{SiteAction, SitePage, SiteValue};
 use mw_mod_magic::{AltarView, ALTAR_ID};
 use mw_runtime::sites::SiteViews;
-use mw_runtime::{BlockPos, World};
+use mw_runtime::{BlockPos, Coord, World};
 
-pub(super) fn describe(sim: &World, [x, y, z]: [i32; 3]) -> Option<SitePage> {
+pub(super) fn describe(sim: &World, [x, y, z]: [Coord; 3]) -> Option<SitePage> {
     let (_, views) = sim.snapshot::<SiteViews<AltarView>>()?;
     views.get(&BlockPos::new(x, y, z)).map(|v| page(v))
 }
@@ -29,6 +29,10 @@ fn page(view: &AltarView) -> SitePage {
             SiteValue::Text(view.calm_left_ms.div_ceil(1000).to_string()),
         ),
         (
+            "altar_wet".into(),
+            SiteValue::Text(view.wet_left_ms.div_ceil(1000).to_string()),
+        ),
+        (
             "altar_done".into(),
             SiteValue::Text(view.launched.to_string()),
         ),
@@ -46,6 +50,7 @@ fn page(view: &AltarView) -> SitePage {
             act("put:herb_bundle:1", "", ""),
             act("rite_grow", ALTAR_ID, "grow"),
             act("rite_calm", ALTAR_ID, "calm"),
+            act("rite_irrigate", ALTAR_ID, "irrigate"),
             act("rite_echo", ALTAR_ID, "echo"),
         ],
     }

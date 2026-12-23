@@ -32,7 +32,7 @@ use mw_runtime::{BuildError, Builder, Module};
 pub use domain::{scope, VitalsDomain};
 pub use intent::{Death, Intent, Op, Outcome, Plan};
 pub use legacy::{parse_legacy, Legacy};
-pub use mw_vitals::{DamageSource, Hit, Surroundings, VitalsConfig};
+pub use mw_vitals::{fall_damage, DamageSource, Hit, Surroundings, VitalsConfig};
 pub use rec::VitalsRec;
 pub use run::{MAX_TICK_MS, STEP_MS};
 pub use stage::VitalsStage;

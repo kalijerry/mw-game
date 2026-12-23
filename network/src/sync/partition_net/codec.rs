@@ -1,9 +1,13 @@
-//! `MWA2` 编码。小端。服务端按区块增量写入并用这里的精确大小控制预算。
+//! `MWA3` 编码。小端。服务端按区块增量写入并用这里的精确大小控制预算。
 
 use super::msg::*;
+use crate::coords::put_chunk;
 use crate::sync::{PartEvent, PartPose, PartTracked};
 use mw_wire::WireActorDelta as D;
-use mw_world::ChunkPos;
+use mw_world::{hash_bits, ChunkPos, CHUNK_SIZE};
+
+/// 一个区块的边长，毫米。
+pub(super) const CHUNK_MM: i64 = CHUNK_SIZE as i64 * 1000;
 
 pub(super) const TAG_SPAWN: u8 = 0;
 pub(super) const TAG_MOVE: u8 = 1;
@@ -30,7 +34,7 @@ pub fn encode_request(ticket: &[u8; 32], have_table: u32, items: &[Item]) -> Vec
     out.extend(have_table.to_le_bytes());
     out.extend((items.len() as u16).to_le_bytes());
     for i in items {
-        chunk(&mut out, i.chunk);
+        put_chunk(&mut out, i.chunk);
         out.extend(i.sub_epoch.to_le_bytes());
         out.extend(i.stream_epoch.to_le_bytes());
         out.extend(i.rev.to_le_bytes());
@@ -55,14 +59,24 @@ pub fn encode_scoped_request(
     out
 }
 
-fn chunk(out: &mut Vec<u8>, c: ChunkPos) {
-    for v in [c.x, c.y, c.z] {
-        out.extend(v.to_le_bytes());
+/// 回复按请求的顺序给出，坐标客户端已知道，只带三个定长核对码。
+pub(super) fn echo(c: ChunkPos) -> [u8; 12] {
+    let mut out = [0; 12];
+    for (to, v) in out.chunks_exact_mut(4).zip([c.x, c.y, c.z]) {
+        to.copy_from_slice(&hash_bits(v).to_le_bytes());
     }
+    out
 }
 
-fn pose(out: &mut Vec<u8>, p: &PartPose) {
-    for v in p.pos_mm.iter().chain(&p.vel_mm_s) {
+/// 位置写成离区块原点的毫米数，世界多远都是 32 位。实体总在所属区块里或紧挨着它。
+fn pose(out: &mut Vec<u8>, chunk: ChunkPos, p: &PartPose) {
+    let origin = [chunk.x, chunk.y, chunk.z].map(|v| i64::from(v) * CHUNK_MM);
+    for (pos, origin) in p.pos_mm.into_iter().zip(origin) {
+        let off = i64::from(pos) - origin;
+        debug_assert_eq!(off, i64::from(off as i32), "actor far from its chunk");
+        out.extend((off as i32).to_le_bytes());
+    }
+    for v in &p.vel_mm_s {
         out.extend(v.to_le_bytes());
     }
     out.extend(p.yaw_mdeg.to_le_bytes());
@@ -101,6 +115,7 @@ fn event(out: &mut Vec<u8>, e: &PartEvent) {
             out.extend(kind_slot.to_le_bytes());
             pose(
                 out,
+                e.chunk,
                 &PartPose {
                     pos_mm,
                     vel_mm_s,
@@ -118,6 +133,7 @@ fn event(out: &mut Vec<u8>, e: &PartEvent) {
             out.extend(id.to_le_bytes());
             pose(
                 out,
+                e.chunk,
                 &PartPose {
                     pos_mm,
                     vel_mm_s,
@@ -137,7 +153,7 @@ fn entity(out: &mut Vec<u8>, id: u64, t: &PartTracked) {
     out.extend(t.res.to_le_bytes());
     out.extend(t.seq.to_le_bytes());
     out.extend(t.kind_slot.to_le_bytes());
-    pose(out, &t.pose);
+    pose(out, t.chunk, &t.pose);
 }
 
 /// 一个区块回复的精确编码字节数。
@@ -159,7 +175,7 @@ pub fn chunk_bytes(r: &ChunkReply) -> usize {
 
 /// 编码一个区块回复。
 pub fn encode_chunk(out: &mut Vec<u8>, r: &ChunkReply) {
-    chunk(out, r.chunk);
+    out.extend(echo(r.chunk));
     out.push(match r.status {
         Status::Complete => 0,
         Status::Partial => 1,

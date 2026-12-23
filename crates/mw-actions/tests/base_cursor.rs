@@ -6,8 +6,9 @@ use basekit::*;
 use mw_actions::{spec, Action, ContainerOp, OpKind};
 use mw_items::transfer::{click_left, click_right};
 use mw_items::Cursor;
+use mw_world::Coord;
 
-const BOX: [i32; 3] = AHEAD;
+const BOX: [Coord; 3] = AHEAD;
 
 fn at(kind: u8, slot: u16, count: u32) -> Action {
     Action::Container {

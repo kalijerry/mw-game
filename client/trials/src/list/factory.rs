@@ -85,6 +85,15 @@ pub(super) const TRIALS: &[Trial] = &[
         scene: Scene::Flat(scenes::solar),
     },
     Trial {
+        id: "air_campus",
+        creative: true,
+        flying: false,
+        top_tier: false,
+        items: &[("vehicle_kit_plane", 2)],
+        look: (-0.7, 0.05),
+        scene: Scene::Flat(scenes::air_campus),
+    },
+    Trial {
         id: "alum",
         creative: true,
         flying: false,
@@ -146,6 +155,15 @@ pub(super) const TRIALS: &[Trial] = &[
         items: &[],
         look: (0., -0.1),
         scene: Scene::Flat(pcb),
+    },
+    Trial {
+        id: "highbay",
+        creative: true,
+        flying: false,
+        top_tier: false,
+        items: &[],
+        look: (std::f32::consts::PI, 0.),
+        scene: Scene::Flat(scenes::highbay),
     },
 ];
 

@@ -1,6 +1,7 @@
 //! Building tiles from columns and from child tiles.
 use crate::palette::{quantize, UNKNOWN};
 use crate::tile::{Tile, MAX_LEVEL, TILE};
+use mw_coord::{coord, Coord};
 use mw_map::MapSource;
 
 const WATER: [u8; 3] = [48, 92, 168];
@@ -37,7 +38,10 @@ pub fn build_level0(src: &dyn MapSource, tx: i32, tz: i32, near_y: i32) -> Tile 
     let mut heights = vec![None; TILE * TILE];
     for cz in 0..TILE {
         for cx in 0..TILE {
-            let (x, z) = (tx * TILE as i32 + cx as i32, tz * TILE as i32 + cz as i32);
+            let (x, z) = (
+                coord(tx) * TILE as Coord + cx as Coord,
+                coord(tz) * TILE as Coord + cz as Coord,
+            );
             if let Some(c) = src.column(x, z, near_y) {
                 let i = cz * TILE + cx;
                 t.color[i] = quantize(shade(c));

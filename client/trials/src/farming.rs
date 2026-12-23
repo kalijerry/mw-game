@@ -17,3 +17,16 @@ pub(crate) fn build(game: &mut VoxelGame) -> Result<(), String> {
     game.work_up_hunger();
     stand(game, 0, 0)
 }
+
+/// 厨房：面前一座装好了四样炊具的灶台。
+pub(crate) fn kitchen(game: &mut VoxelGame) -> Result<(), String> {
+    stand(game, 0, 0)?;
+    crate::infusion::place(game, 0, -2, "stove_hub")?;
+    mw_showcase::ctx::settle(game, 10);
+    for ware in ["board", "clay_pot", "pan", "earth_oven"] {
+        let stove = crate::scenes::at(0, 1, -2);
+        crate::infusion::feed(game, stove, &format!("cookware_{ware}"), 1)?;
+    }
+    game.work_up_hunger();
+    stand(game, 0, 0)
+}

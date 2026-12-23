@@ -4,7 +4,7 @@ use mw_combat::step_knockback_body;
 use mw_coord::{Coord, HORIZONTAL_LIMIT, WIDE};
 
 fn thrown(at: Coord) -> Vec<([Coord; 3], [i32; 3], bool)> {
-    let solid = move |[x, y, _]: [Coord; 3]| Some(y < 5 || x - at == 4);
+    let solid = move |[x, y, _]: [Coord; 3]| Some(if y < 5 || x - at == 4 { 1_000 } else { 0 });
     let base = at * 1_000;
     let (mut pos, mut vel) = ([base + 500, 5_000, base - 700], [9_000, 5_000, -2_000]);
     let mut path = Vec::new();

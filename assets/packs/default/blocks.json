@@ -10,6 +10,94 @@
       },
       "model": "faces"
     },
+    "base:air_autoclave_t5": {
+      "emission": 0.35,
+      "faces": {
+        "down": "tech_hull_top_t5",
+        "front": "tech_hull_control_press_violet_t5",
+        "side": "tech_hull_control_press_violet_t5",
+        "up": "tech_hull_top_t5"
+      },
+      "model": "faces",
+      "rig": "air_autoclave"
+    },
+    "base:air_carbonizer_t5": {
+      "emission": 0.35,
+      "faces": {
+        "down": "tech_hull_top_t5",
+        "front": "tech_hull_control_flame_violet_t5",
+        "side": "tech_hull_control_flame_violet_t5",
+        "up": "tech_hull_top_t5"
+      },
+      "model": "faces",
+      "rig": "air_carbonizer"
+    },
+    "base:air_final_t4": {
+      "emission": 0.35,
+      "faces": {
+        "down": "tech_hull_top_t4",
+        "front": "tech_hull_control_crane_teal_t4",
+        "side": "tech_hull_control_crane_teal_t4",
+        "up": "tech_hull_top_t4"
+      },
+      "model": "faces",
+      "rig": "air_final"
+    },
+    "base:air_gyro_bench_t4": {
+      "emission": 0.35,
+      "faces": {
+        "down": "tech_hull_top_t4",
+        "front": "tech_hull_control_chip_violet_t4",
+        "side": "tech_hull_control_chip_violet_t4",
+        "up": "tech_hull_top_t4"
+      },
+      "model": "faces",
+      "rig": "air_gyro_bench"
+    },
+    "base:air_joiner_t4": {
+      "emission": 0.35,
+      "faces": {
+        "down": "tech_hull_top_t4",
+        "front": "tech_hull_machine_crane_steel_t4",
+        "side": "tech_hull_machine_crane_steel_t4",
+        "up": "tech_hull_top_t4"
+      },
+      "model": "faces",
+      "rig": "air_joiner"
+    },
+    "base:air_layup_t5": {
+      "emission": 0.35,
+      "faces": {
+        "down": "tech_hull_top_t5",
+        "front": "tech_hull_machine_saw_violet_t5",
+        "side": "tech_hull_machine_saw_violet_t5",
+        "up": "tech_hull_top_t5"
+      },
+      "model": "faces",
+      "rig": "air_layup"
+    },
+    "base:air_prop_mill_t4": {
+      "emission": 0.35,
+      "faces": {
+        "down": "tech_hull_top_t4",
+        "front": "tech_hull_machine_saw_steel_t4",
+        "side": "tech_hull_machine_saw_steel_t4",
+        "up": "tech_hull_top_t4"
+      },
+      "model": "faces",
+      "rig": "air_prop_mill"
+    },
+    "base:air_riveter_t4": {
+      "emission": 0.35,
+      "faces": {
+        "down": "tech_hull_top_t4",
+        "front": "tech_hull_control_press_amber_t4",
+        "side": "tech_hull_control_press_amber_t4",
+        "up": "tech_hull_top_t4"
+      },
+      "model": "faces",
+      "rig": "air_riveter"
+    },
     "base:air_separator_t2": {
       "emission": 0.35,
       "faces": {
@@ -42,6 +130,61 @@
       },
       "model": "faces",
       "rig": "cold_box"
+    },
+    "base:air_sprayer_t4": {
+      "emission": 0.35,
+      "faces": {
+        "down": "tech_hull_top_t4",
+        "front": "tech_hull_machine_drop_steel_t4",
+        "side": "tech_hull_machine_drop_steel_t4",
+        "up": "tech_hull_top_t4"
+      },
+      "model": "faces",
+      "rig": "air_sprayer"
+    },
+    "base:air_stretcher_t4": {
+      "emission": 0.35,
+      "faces": {
+        "down": "tech_hull_top_t4",
+        "front": "tech_hull_control_press_steel_t4",
+        "side": "tech_hull_control_press_steel_t4",
+        "up": "tech_hull_top_t4"
+      },
+      "model": "faces",
+      "rig": "air_stretcher"
+    },
+    "base:air_tail_jig_t4": {
+      "emission": 0.35,
+      "faces": {
+        "down": "tech_hull_top_t4",
+        "front": "tech_hull_machine_gear_amber_t4",
+        "side": "tech_hull_machine_gear_amber_t4",
+        "up": "tech_hull_top_t4"
+      },
+      "model": "faces",
+      "rig": "air_tail_jig"
+    },
+    "base:air_test_stand_t4": {
+      "emission": 0.35,
+      "faces": {
+        "down": "tech_hull_top_t4",
+        "front": "tech_hull_control_flame_amber_t4",
+        "side": "tech_hull_control_flame_amber_t4",
+        "up": "tech_hull_top_t4"
+      },
+      "model": "faces",
+      "rig": "air_test_stand"
+    },
+    "base:air_wing_jig_t4": {
+      "emission": 0.35,
+      "faces": {
+        "down": "tech_hull_top_t4",
+        "front": "tech_hull_machine_gear_steel_t4",
+        "side": "tech_hull_machine_gear_steel_t4",
+        "up": "tech_hull_top_t4"
+      },
+      "model": "faces",
+      "rig": "air_wing_jig"
     },
     "base:alarm_horn": {
       "emission": 0.35,
@@ -7433,6 +7576,17 @@
       "model": "faces",
       "rig": "cement_kiln"
     },
+    "base:cement_precalciner_t4": {
+      "emission": 0.35,
+      "faces": {
+        "down": "tech_hull_top",
+        "front": "tech_hull_machine_lines_crystal",
+        "side": "tech_hull_machine_lines_crystal",
+        "up": "tech_hull_top"
+      },
+      "model": "faces",
+      "rig": "cement_precalciner"
+    },
     "base:cement_preheater_t3": {
       "emission": 0.35,
       "faces": {
@@ -7454,6 +7608,28 @@
       },
       "model": "faces",
       "rig": "cement_raw_mill"
+    },
+    "base:cement_short_kiln_t4": {
+      "emission": 0.35,
+      "faces": {
+        "down": "tech_hull_top",
+        "front": "tech_hull_machine_lines_crystal",
+        "side": "tech_hull_machine_lines_crystal",
+        "up": "tech_hull_top"
+      },
+      "model": "faces",
+      "rig": "cement_short_kiln"
+    },
+    "base:cement_slag_mill_t4": {
+      "emission": 0.35,
+      "faces": {
+        "down": "tech_hull_top",
+        "front": "tech_hull_machine_lines_crystal",
+        "side": "tech_hull_machine_lines_crystal",
+        "up": "tech_hull_top"
+      },
+      "model": "faces",
+      "rig": "cement_slag_mill"
     },
     "base:centrifuge_t1": {
       "emission": 0.35,
@@ -18462,6 +18638,17 @@
       },
       "model": "faces"
     },
+    "base:high_rack_t4": {
+      "emission": 0.35,
+      "faces": {
+        "down": "tech_hull_top_t4",
+        "front": "tech_hull_machine_grid_copper_t4",
+        "side": "tech_hull_machine_grid_copper_t4",
+        "up": "tech_hull_top_t4"
+      },
+      "model": "faces",
+      "rig": "high_rack"
+    },
     "base:home_anchor": {
       "emission": 0.35,
       "faces": {
@@ -23755,6 +23942,16 @@
     "base:plant_siding": {
       "faces": {
         "all": "factory_plant_siding"
+      },
+      "model": "faces"
+    },
+    "base:plant_terminal_air": {
+      "emission": 0.35,
+      "faces": {
+        "down": "tech_hull_top",
+        "front": "tech_hull_machine_wind_glow",
+        "side": "tech_hull_machine_wind_glow",
+        "up": "tech_hull_top"
       },
       "model": "faces"
     },
@@ -44859,6 +45056,17 @@
       "model": "faces",
       "rig": "stack_bonder"
     },
+    "base:stacker_crane_t4": {
+      "emission": 0.35,
+      "faces": {
+        "down": "tech_hull_top_t4",
+        "front": "tech_hull_control_crane_amber_t4",
+        "side": "tech_hull_control_crane_amber_t4",
+        "up": "tech_hull_top_t4"
+      },
+      "model": "faces",
+      "rig": "stacker_crane"
+    },
     "base:stalactite": {
       "faces": {
         "all": "stone"
@@ -50769,6 +50977,17 @@
         },
         "template": "machine"
       }
+    },
+    "base:warehouse_desk_t4": {
+      "emission": 0.35,
+      "faces": {
+        "down": "tech_hull_top_t4",
+        "front": "tech_hull_control_chip_amber_t4",
+        "side": "tech_hull_control_chip_amber_t4",
+        "up": "tech_hull_top_t4"
+      },
+      "model": "faces",
+      "rig": "warehouse_desk"
     },
     "base:warning_sign": {
       "faces": {

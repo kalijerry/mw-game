@@ -204,6 +204,13 @@ fn substep(
         next_vel.y = cfg.jump_speed;
     }
 
+    let ladder = player.body.on_ladder(view, cfg, input, touching);
+    if ladder {
+        let pulled = a_frame[1] < 0.0;
+        let wish = wish_dir * max_speed;
+        next_vel = player.body.ladder_velocity(cfg, input, wish, pulled, dt);
+    }
+
     let dy = next_vel.y * dt;
     let ay = sweep(view, &player.body.aabb(cfg), 1, f64::from(dy));
     player.body.pos.y += ay;
@@ -235,6 +242,9 @@ fn substep(
         next_vel.z = 0.0;
     }
     player.body.vel = next_vel;
+    player
+        .body
+        .note_pushing(moving && (slide.blocked[0] || slide.blocked[1]));
 
     let now_touching = supported(view, &player.body.aabb(cfg), 0.005);
     let now_load = load_from_accel(frame_accel(

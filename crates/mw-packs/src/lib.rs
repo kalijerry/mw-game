@@ -30,6 +30,8 @@ mod farm;
 mod gate;
 #[cfg(feature = "husbandry")]
 mod husbandry;
+#[cfg(feature = "diet")]
+pub use mw_mod_diet::{KitchenView, KITCHEN_SITES_ID};
 #[cfg(feature = "husbandry")]
 pub use mw_mod_husbandry::{HusbandrySnapshot as ApiaryView, APIARY_SITES_ID};
 mod intent;
@@ -79,17 +81,42 @@ pub use mw_mod_farm::{
 };
 #[cfg(feature = "magic")]
 pub use mw_mod_magic::{
-    AltarView, BrewView, DistillView, FurnaceView, GeneratorView, TableView, ALTAR_ID, BREW_ID,
-    DISTILL_ID, FURNACE_ID, GENERATOR_ID, TABLE_ID,
+    AltarView, BeamView, BrewView, DistillView, FurnaceView, GeneratorView, TableView, ALTAR_ID,
+    BEAM_ID, BREW_ID, DISTILL_ID, FURNACE_ID, GENERATOR_ID, TABLE_ID,
 };
 /// 充谐台。
 #[cfg(feature = "magic")]
 pub use mw_mod_magic::{ChargerView, CHARGER_BLOCK, CHARGER_ID};
 #[cfg(feature = "magic")]
 pub use mw_mod_magic::{DyeView, EnrichView, SewingView, DYE_ID, ENRICH_ID, SEWING_ID};
+/// 元胞阵核。
+#[cfg(feature = "magic")]
+pub use mw_mod_magic::{LatticeView, LATTICE_ID};
+/// 区域种植装置。
+#[cfg(feature = "magic")]
+pub use mw_mod_magic::{PlanterView, PLANTER_ID, PLANTER_SEEDS};
+/// 区域种植装置种下、还在地里的作物格与种子名；农田宿主按它建地块。
+#[cfg(feature = "magic")]
+pub fn planted(sim: &mw_runtime::World) -> Vec<([mw_runtime::Coord; 3], &'static str)> {
+    let Some((_, views)) = sim.snapshot::<mw_runtime::sites::SiteViews<PlanterView>>() else {
+        return Vec::new();
+    };
+    views
+        .iter()
+        .flat_map(|(p, v)| {
+            v.sown.iter().map(move |&(offset, seed)| {
+                let [x, y, z] = offset.map(mw_runtime::Coord::from);
+                ([p.x + x, p.y + y, p.z + z], seed)
+            })
+        })
+        .collect()
+}
 /// `pos` 处充谐台上的刚、流、炽、蚀；那里没有充谐台为 `None`。
 #[cfg(feature = "magic")]
-pub fn charger_stock(sim: &mw_runtime::World, [x, y, z]: [i32; 3]) -> Option<[u32; 4]> {
+pub fn charger_stock(
+    sim: &mw_runtime::World,
+    [x, y, z]: [mw_runtime::Coord; 3],
+) -> Option<[u32; 4]> {
     let (_, views) = sim.snapshot::<mw_runtime::sites::SiteViews<ChargerView>>()?;
     let at = mw_runtime::BlockPos::new(x, y, z);
     views.get(&at).map(|v| v.stock)
@@ -105,19 +132,20 @@ pub use mw_mod_magic::{NetView as EssenceNetView, STORE_ID as ESSENCE_NET_ID};
 pub use mw_mod_magic::{NourishCharm, ShieldCharm};
 /// 仪式等划出的不刷敌怪区域。
 #[cfg(feature = "magic")]
-pub use quiet::quiet_zones;
+pub use quiet::{quiet_zones, wet_zones};
 pub use registry::{
     apply_pack_physics, ActorKind, BlockStage, PackContent, PackEntry, PackPhysics, PackRegistry,
 };
 #[cfg(feature = "machine")]
 pub use site_page::endgame_page;
+#[cfg(feature = "plant")]
 pub use site_page::{
-    describe_site, has_site_page, parse_put, parse_take, site_action, SiteAction, SitePage,
-    SiteValue,
+    bay_page, dock_page, gap_cell, lone_page, piece_page, plant_page, SWITCH_OFF, SWITCH_ON,
 };
 #[cfg(feature = "plant")]
 pub use site_page::{
-    dock_page, gap_cell, lone_page, piece_page, plant_page, SWITCH_OFF, SWITCH_ON,
+    describe_site, has_site_page, parse_put, parse_take, site_action, SiteAction, SitePage,
+    SiteValue,
 };
 #[cfg(feature = "powerplant")]
 pub use site_page::{parse_station_valve, part_page, station_page, SCRAM_ALL};

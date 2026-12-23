@@ -6,6 +6,7 @@ use mw_wire::{
     decode_drop_any, remap_drop_payload, DecodedDrop, ItemRemap, ItemTable, DROP_DEFAULT_DIM,
     DROP_DEFAULT_FRAME, DROP_ENTITY_KIND,
 };
+use mw_world::Coord;
 
 /// 已校验的地面物品。物品以稳定键传给应用层，并保留所属空间、参考系、局部坐标与采样时刻。
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -13,9 +14,9 @@ pub struct SceneDrop {
     /// 掉落物编号。
     pub id: u64,
     /// 外层世界毫米坐标（用于兴趣区块与可见性）。
-    pub pos_mm: [i32; 3],
+    pub pos_mm: [Coord; 3],
     /// 所属参考系内的局部毫米坐标（普通世界等于 `pos_mm`）。
-    pub local_pos_mm: [i32; 3],
+    pub local_pos_mm: [Coord; 3],
     /// 所属维度标识（例如 `"base:overworld"`）。
     pub dim: String,
     /// 所属附着空间编号（`None` 为普通世界）。

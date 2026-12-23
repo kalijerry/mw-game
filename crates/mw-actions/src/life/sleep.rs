@@ -16,8 +16,9 @@ use mw_runtime::action::{Domain, Ledger, Pin, Reject, Scope, ScopeKey};
 use mw_sandbox::bed::names as bed_names;
 use mw_sandbox::opening::rest_spots;
 use mw_world::state::Aabb;
+use mw_world::Coord;
 
-pub(crate) fn guard(v: &LifeViews<'_>, player: u64, bed: [i32; 3]) -> Result<(), Reject> {
+pub(crate) fn guard(v: &LifeViews<'_>, player: u64, bed: [Coord; 3]) -> Result<(), Reject> {
     v.alive(player)?;
     let eye = v.base.eye(player).ok_or(Reject::Missing)?;
     // 床按整格瞄准；篝火不挡路，没有遮挡盒，也按整格算。是不是能睡的方块留给地形那一步核对。
@@ -29,7 +30,7 @@ pub(crate) fn guard(v: &LifeViews<'_>, player: u64, bed: [i32; 3]) -> Result<(),
 }
 
 /// 目标是能过夜但不绑定重生点的方块。
-fn is_rest_spot(v: &LifeViews<'_>, at: [i32; 3]) -> bool {
+fn is_rest_spot(v: &LifeViews<'_>, at: [Coord; 3]) -> bool {
     let block = v.base.terrain.block(at);
     block.is_some() && rest_spots().any(|name| v.base.terrain.block_id(name) == block)
 }
@@ -47,7 +48,7 @@ fn idle(domain: &'static str) -> Part {
 pub(crate) fn check_player(
     v: &LifeViews<'_>,
     player: u64,
-    bed: [i32; 3],
+    bed: [Coord; 3],
     plans: &mut LifePlans,
 ) -> Result<Part, Reject> {
     if is_rest_spot(v, bed) {
@@ -55,9 +56,9 @@ pub(crate) fn check_player(
     }
     // 重生在床顶中心。
     let pos = [
-        f64::from(bed[0]) + 0.5,
-        f64::from(bed[1]) + 1.0,
-        f64::from(bed[2]) + 0.5,
+        bed[0] as f64 + 0.5,
+        bed[1] as f64 + 1.0,
+        bed[2] as f64 + 0.5,
     ];
     let bind = Op::BindRespawn {
         pos,
@@ -66,7 +67,7 @@ pub(crate) fn check_player(
     player_part(&v.base, player, vec![(bind, Book::Keep)], &mut plans.base)
 }
 
-pub(crate) fn check_terrain(v: &LifeViews<'_>, bed: [i32; 3]) -> Result<Part, Reject> {
+pub(crate) fn check_terrain(v: &LifeViews<'_>, bed: [Coord; 3]) -> Result<Part, Reject> {
     let block = v.base.terrain.block(bed).ok_or(Reject::Missing)?;
     // 床头床尾点哪一半都能睡。
     let is_bed = bed_names().any(|n| v.base.terrain.block_id(&n) == Some(block));

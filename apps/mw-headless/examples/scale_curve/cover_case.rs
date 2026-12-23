@@ -5,7 +5,9 @@ use mw_factory_host::FactoryState;
 use mw_logistics::store::ItemStore;
 use mw_logistics::Stack;
 use mw_mod_logistics::site::Containers;
-use mw_world::{BlockAccess, BlockPos, BlockRegistry, Chunk, ChunkPos, Registry, World, AIR};
+use mw_world::{
+    BlockAccess, BlockPos, BlockRegistry, Chunk, ChunkPos, Coord, Registry, World, AIR,
+};
 use std::hash::{DefaultHasher, Hash, Hasher};
 
 /// 每几刻翻转一次箱子里的存量。
@@ -36,14 +38,14 @@ impl Alarmed {
         let (items, recipes) = mw_content::default_items().unwrap();
         let ore = items.id("copper_ore").unwrap().0;
         let (mut state, _) = FactoryState::open(&reg, items, &recipes, 1, None).unwrap();
-        let side = (n as f64).sqrt().ceil() as i32;
+        let side = (n as f64).sqrt().ceil() as Coord;
         let mut world = World::new();
         for x in 0..=side * 3 / 16 {
             for z in 0..=side * 3 / 16 {
                 world.insert_chunk(ChunkPos::new(x, 0, z), Chunk::filled(AIR));
             }
         }
-        let at: Vec<BlockPos> = (0..n as i32)
+        let at: Vec<BlockPos> = (0..n as Coord)
             .map(|i| BlockPos::new(i % side * 3, 4, i / side * 3))
             .collect();
         let chest = reg.lookup("base:chest").unwrap();

@@ -6,7 +6,7 @@ mod hall_kit;
 use hall_kit::Hall;
 use mw_machine::Machine;
 use mw_mod_plant::Stall;
-use mw_world::BlockPos;
+use mw_world::{BlockPos, Coord};
 
 const TERMINAL: BlockPos = BlockPos::new(2, 2, 2);
 const IN: BlockPos = BlockPos::new(1, 2, 3);
@@ -25,7 +25,7 @@ const DEVICES: [&str; 7] = [
 ];
 
 /// 四面和头顶各留一格；返回东墙。每 4000 格一台排风扇，电分六路进。
-fn build(hall: &mut Hall) -> i32 {
+fn build(hall: &mut Hall) -> Coord {
     let far = hall.line_up(&DEVICES).offset([2, 1, 2]);
     hall.shell(far, &["plant_siding", "plant_truss"]);
     let inside = (far.x - 2) * (far.y - 2) * (far.z - 2);

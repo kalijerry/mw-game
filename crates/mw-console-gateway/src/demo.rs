@@ -1,5 +1,6 @@
 //! A synthetic world for trying the map page without a game running.
 use crate::map::MapProvider;
+use mw_coord::{hash_bits, Coord};
 use mw_map::Column;
 use mw_maptile::FogMap;
 use serde_json::{json, Value};
@@ -7,14 +8,14 @@ use serde_json::{json, Value};
 /// Rolling hills with a lake, 2048 blocks wide, in one dimension.
 pub struct DemoMap;
 
-fn hash(x: i32, z: i32) -> u32 {
-    let mut h = (x as u32).wrapping_mul(0x9E3779B1) ^ (z as u32).wrapping_mul(0x85EBCA6B);
+fn hash(x: Coord, z: Coord) -> u32 {
+    let mut h = hash_bits(x).wrapping_mul(0x9E3779B1) ^ hash_bits(z).wrapping_mul(0x85EBCA6B);
     h ^= h >> 15;
     h = h.wrapping_mul(0x2C1B3C6D);
     h ^ (h >> 12)
 }
 
-fn noise(x: i32, z: i32, cell: i32) -> f32 {
+fn noise(x: Coord, z: Coord, cell: Coord) -> f32 {
     let (gx, gz) = (x.div_euclid(cell), z.div_euclid(cell));
     let (fx, fz) = (
         (x.rem_euclid(cell)) as f32 / cell as f32,
@@ -31,7 +32,7 @@ impl MapProvider for DemoMap {
     fn dimensions(&self) -> Vec<String> {
         vec!["overworld".into()]
     }
-    fn column(&self, _dim: &str, x: i32, z: i32) -> Option<Column> {
+    fn column(&self, _dim: &str, x: Coord, z: Coord) -> Option<Column> {
         if x.abs() > 1024 || z.abs() > 1024 {
             return None;
         }

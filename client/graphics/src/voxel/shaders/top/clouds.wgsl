@@ -21,7 +21,7 @@ fn cloud_glow(depth: f32, c: f32) -> f32 {
     var sharp = 1.;
     // 太阳低时光从侧面进来，要横穿整团云，散射几次也钻不透，背光那半边沉下去，云才有厚度。
     let side = (1. - smoothstep(0.10, 0.45, g.sun.y)) * (1. - day.cloud.w);
-    let low = mix(0.33, 0.44, side);
+    let low = mix(0.33, 0.56, side);
     // 月光弱，眼睛分不出云里的深浅；照太阳的算法，云心会比夜空还黑，像贴上去的剪影。
     // 只散射一次的光只在薄薄的边上，加亮它就是给云描金边，云腹不变。
     var strength = 1. + 0.8 * side * day.sun_light.w;
@@ -83,16 +83,17 @@ fn heap(p: vec3<f32>, cover: f32, stride: f32) -> f32 {
     if solid <= 0. { return 0.; }
     // 小团只会往里啃。啃得最狠也还是实心，或者先啃的一层已经啃光，剩下的就不用取。
     let hunger = mix(0.55, 1., clamp(h * 2., 0., 1.));
-    let small = mix(0.26, 0.16, day.cloud.w) * hunger;
+    let small = mix(0.38, 0.16, day.cloud.w) * hunger;
+    let bite = mix(0.46, 0.34, day.cloud.w) * hunger;
     let firm = 1. / mix(11., 6., day.cloud.w);
-    if solid - 0.34 * hunger - small >= firm { return 1.; }
-    let left = solid - (1. - deep_grain(GRAIN_PUFF, p, mix(118., 60., slab)).g) * 0.34 * hunger;
+    if solid - bite - small >= firm { return 1.; }
+    let left = solid - (1. - deep_grain(GRAIN_PUFF, p, mix(88., 60., slab)).g) * bite;
     if left <= 0. { return 0.; }
     let blur = smoothstep(12., 30., stride);
     var curl = 0.5;
     if blur < 1. { curl = mix(deep_grain(GRAIN_CURL, p, 43.).g, 0.5, blur); }
     // 晴天离大团远的零星碎片只剩几格噪声，看得出方块和横纹，让它淡成一缕。
-    let shred = mix(smoothstep(0.30, 0.80, cover), 1., day.cloud.w);
+    let shred = mix(smoothstep(0.42, 0.85, cover), 1., day.cloud.w);
     return clamp((left - (1. - curl) * small) / firm, 0., 1.) * shred;
 }
 
@@ -180,9 +181,13 @@ fn lit_clouds(at: vec3<f32>, dir: vec3<f32>, steps: i32, sun_steps: i32, jitter:
     if far <= near || near > 16000. { return high; }
     // 阴天的云底晒不到天光，偏暗偏蓝。
     let below = (sky_on(vec3(0., -1., 0.)) * 0.7 + above * 0.3) * mix(vec3(1.), 0.66 * mix(overcast_tint(), overcast_tint() * overcast_tint(), 0.8), day.cloud.w);
-    // 阴天只有太阳附近的云透亮，离得远的沉下去。太阳低时光从侧面钻进云底，亮的一片更宽。
+    // 阴天只有太阳附近的云透亮，离得远的沉下去。太阳低时光从侧面钻进云底，亮的一片更宽，
+    // 贴近地平线时整片天都透亮。
     let wide = under_clouds();
-    let sun = cloud_sun() * mix(1., 0.22 + 0.15 * wide + mix(3.6, 5.2, wide) * pow(smoothstep(0.4 - 0.4 * wide, 1., c), 2.6), day.cloud.w);
+    // 傍晚前的阴天明暗差得最多：天光弱下去，日光还没低到能从云底下照遍整片天。
+    let eve = 4. * wide * (1. - wide);
+    let sun = cloud_sun() * mix(1., 0.20 * (1. - wide) * (1. - wide) + 0.82 * wide * wide * wide + (mix(3.6, 5.2, wide) + 1.5 * eve) * pow(smoothstep(0.4 - 0.4 * wide + 0.3 * eve, 1., c), 2.6), day.cloud.w);
+    let dusky = 1. - 0.6 * eve * day.cloud.w * (1. - smoothstep(0.5, 1., c));
     // 从云里往外看时，近处走得密、远处走得疏。
     let bend = over * exp(-near / 400.);
     let reach = cloud_reach(at.y);
@@ -211,7 +216,7 @@ fn lit_clouds(at: vec3<f32>, dir: vec3<f32>, steps: i32, sun_steps: i32, jitter:
         if d <= 0. { due = 1.; continue; }
         let h = clamp((p.y - CLOUD_LOW) / (CLOUD_HIGH - CLOUD_LOW), 0., 1.);
         // 阴天厚的地方透不下多少日光，云腹沉成蓝灰，只有薄处亮。
-        let lit = sun * mix(1., 1. - 0.75 * smoothstep(0.15, 0.75, amount), day.cloud.w);
+        let lit = sun * mix(1., 1. - (0.75 - 0.35 * wide * wide) * smoothstep(0.15, 0.75, amount), day.cloud.w);
         let through = exp(-d * stride * CLOUD_THICK);
         // 云里和云上看过去，远的那些也要各自融进霭里。
         let haze = mix(1., exp(-along / 7000.), over);
@@ -225,7 +230,7 @@ fn lit_clouds(at: vec3<f32>, dir: vec3<f32>, steps: i32, sun_steps: i32, jitter:
             due = 0.;
             counted = along;
         } else { owed += weight * lit; }
-        light += weight * mix(below, above, h) * mix(0.85, 0.45, d * (1. - h));
+        light += weight * mix(below, above, h) * mix(0.85, 0.45, d * (1. - h)) * dusky;
         kept += weight;
         nearness += clear * (1. - through) / max(away, 1.);
         clear *= through;

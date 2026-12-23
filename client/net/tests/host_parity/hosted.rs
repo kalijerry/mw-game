@@ -21,6 +21,8 @@ pub struct Hosted {
     pub pending: BTreeSet<PredictionId>,
     /// 最近一次容器查询的回话，装进本机后取走。
     pub chest: Option<([i32; 3], Vec<u8>)>,
+    /// 最近一次机器查询的回话；里层 `None` 表示那里不是机器。
+    pub machine: Option<Option<Vec<u8>>>,
 }
 
 impl Hosted {
@@ -60,8 +62,28 @@ impl Hosted {
             session,
             pending: BTreeSet::new(),
             chest: None,
+            machine: None,
         };
         (hosted, game)
+    }
+
+    pub fn query_machine(&mut self, pos: [i32; 3]) {
+        self.machine = None;
+        self.session.query_machine(pos);
+    }
+
+    /// 那里不是机器时改发一次“使用方块”，和桌面端一样。
+    pub fn use_block(&mut self, pos: [i32; 3]) {
+        let cmd = mw_net::SessionCmd::Factory {
+            pos,
+            kind: 5,
+            item: "use".into(),
+            count: 1,
+            expect_rev: 0,
+        };
+        if let Some(key) = self.session.send(cmd) {
+            self.pending.insert(key);
+        }
     }
 
     pub fn query_chest(&mut self, pos: [i32; 3]) {
@@ -102,6 +124,8 @@ impl Hosted {
                 SessionEvent::ChestContents { pos, data, .. } => {
                     self.chest = data.map(|data| (pos, data));
                 }
+                SessionEvent::MachineContents { data, .. } => self.machine = Some(data),
+                SessionEvent::Vitals { text } => game.apply_remote_status(&text),
                 SessionEvent::ChunkRevoked { pos } => game.revoke_remote_scene(pos),
                 SessionEvent::Inventory { data, .. } => {
                     *inv = mw_play::decode_server_inventory(items, &data).unwrap();

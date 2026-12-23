@@ -93,7 +93,7 @@ impl DimensionInstance {
         streamer.set_clean_cache_dim(dim_id, seed);
         let spaces = crate::spaces::SpaceHost::open(registry, saved, slot_of, dim_id, now)?;
         if spaces.has_fleet() {
-            physics.set_fall_mode(mw_mod_physics::FallMode::Bodies);
+            physics.set_fall_mode(mw_mod_voxel_sim::FallMode::Bodies);
         }
         Ok(Self {
             dim_id: dim_id.to_owned(),

@@ -6,7 +6,7 @@ use mw_items::{ItemId, ItemRegistry};
 use mw_save::{Reader, Writer};
 use mw_vault::media::Medium;
 use mw_vault_site::SLOTS;
-use mw_world::{BlockAccess, BlockPos, BlockRegistry};
+use mw_world::{BlockAccess, BlockPos, BlockRegistry, Coord};
 
 mod cabinet;
 mod wire;
@@ -47,7 +47,7 @@ pub struct RemoteCard {
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct RemoteProvider {
     /// 装配台或供料口的位置。
-    pub pos: [i32; 3],
+    pub pos: [Coord; 3],
     /// 组名用的方块名，由客户端换成显示名。
     pub block: String,
     /// 固定数量的卡位。

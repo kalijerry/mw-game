@@ -3,10 +3,10 @@
 use super::{SiteAction, SitePage, SiteValue};
 use mw_mod_magic::{recipe_ingredients, stability_of, TableView, INFUSION_RECIPES, TABLE_ID};
 use mw_runtime::sites::SiteViews;
-use mw_runtime::{BlockPos, World};
+use mw_runtime::{BlockPos, Coord, World};
 use std::borrow::Cow;
 
-pub(super) fn describe(sim: &World, [x, y, z]: [i32; 3]) -> Option<SitePage> {
+pub(super) fn describe(sim: &World, [x, y, z]: [Coord; 3]) -> Option<SitePage> {
     let (_, views) = sim.snapshot::<SiteViews<TableView>>()?;
     views.get(&BlockPos::new(x, y, z)).map(|v| page(v))
 }

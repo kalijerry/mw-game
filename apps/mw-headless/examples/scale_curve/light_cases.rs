@@ -1,5 +1,6 @@
 //! 体素光照场景：已算好光照的世界里每刻改一格并更新光照，或每刻换入一块新区块。
 
+use mw_world::Coord;
 use mw_world::*;
 
 const STONE: BlockId = BlockId(1);
@@ -10,11 +11,11 @@ pub struct Lit {
     world: World,
     registry: Registry,
     /// 水平边长（区块）。
-    side: i32,
-    tick: i32,
+    side: Coord,
+    tick: Coord,
 }
 
-fn ground(x: i32, z: i32) -> Chunk {
+fn ground(x: Coord, z: Coord) -> Chunk {
     let mut c = Chunk::default();
     for i in 0..256 {
         let (lx, lz) = (i % 16, i / 16);
@@ -37,7 +38,7 @@ impl Lit {
             ..BlockDef::solid("base:lamp", 2)
         };
         registry.register(lamp).unwrap();
-        let side = ((n / 3) as f64).sqrt() as i32;
+        let side = ((n / 3) as f64).sqrt() as Coord;
         let mut world = World::new();
         for x in 0..side {
             for z in 0..side {

@@ -5,7 +5,7 @@ mod hall_kit;
 use hall_kit::Hall;
 use mw_factory_host::{hall_prints_of, CellState, HallPlan, HallPrint, HALL_PRINTS};
 use mw_mod_plant::Stall;
-use mw_world::{BlockAccess, BlockPos, BlockRegistry, Chunk, ChunkPos, AIR};
+use mw_world::{coord, BlockAccess, BlockPos, BlockRegistry, Chunk, ChunkPos, Coord, AIR};
 
 const TERMINAL: BlockPos = BlockPos::new(0, 80, 0);
 
@@ -16,7 +16,7 @@ fn site(print: &HallPrint) -> Hall {
         for z in -far..=far {
             for y in 4..9 {
                 hall.world
-                    .insert_chunk(ChunkPos::new(x, y, z), Chunk::filled(AIR));
+                    .insert_chunk(ChunkPos::new(coord(x), y, coord(z)), Chunk::filled(AIR));
             }
         }
     }
@@ -41,7 +41,9 @@ fn raise(hall: &mut Hall, print: &HallPrint, turn: u8) {
 
 #[test]
 fn every_print_forms_whichever_way_it_faces() {
-    for print in HALL_PRINTS {
+    // 仓库的图纸不归厂房终端管，成不成由 `highbay.rs` 查。
+    let halls = HALL_PRINTS.iter();
+    for print in halls.filter(|p| p.terminal_block.starts_with("plant_terminal_")) {
         for turn in 0..4 {
             let mut hall = site(print);
             raise(&mut hall, print, turn);
@@ -66,11 +68,16 @@ fn the_floor_plan_shows_walls_and_whole_machines() {
     let mut hall = site(print);
     let floor = plan(&hall, print, 0).floor(&hall.reg);
     let [w, _, d] = print.last;
-    let local = |p: &BlockPos| (p.x + print.terminal[0], p.z + print.terminal[2]);
+    let local = |p: &BlockPos| {
+        (
+            p.x + coord(print.terminal[0]),
+            p.z + coord(print.terminal[2]),
+        )
+    };
     let cells: Vec<_> = floor.iter().map(|(p, _)| local(p)).collect();
     let (walls, inside): (Vec<_>, Vec<_>) = cells
         .into_iter()
-        .partition(|&(x, z)| x == 0 || z == 0 || x == w || z == d);
+        .partition(|&(x, z)| x == 0 || z == 0 || x == coord(w) || z == coord(d));
     // 35×10 的外墙一圈。
     assert_eq!(walls.len(), 86);
     // 冲框机 5×4、贴片机和键合机各 3×3、塑封机和测试机各 4×4，中间夹着两台控制柜 2×1 和两台配电柜 3×1，
@@ -87,12 +94,12 @@ fn the_floor_plan_shows_walls_and_whole_machines() {
         (29, 31, 4),
     ];
     for (x0, x1, z0) in rects {
-        let near = |&&(x, z): &&(i32, i32)| (x0..=x1).contains(&x) && (z0..=4).contains(&z);
+        let near = |&&(x, z): &&(Coord, Coord)| (x0..=x1).contains(&x) && (z0..=4).contains(&z);
         let area = ((x1 - x0 + 1) * (5 - z0)) as usize;
         let n = inside.iter().filter(near).count();
         assert!(n <= area && n * 10 > area * 8, "x={x0} 占了 {n} 格");
     }
-    let owned = |&(x, z): &(i32, i32)| {
+    let owned = |&(x, z): &(Coord, Coord)| {
         let mut all = rects.iter();
         all.any(|&(x0, x1, z0)| (x0..=x1).contains(&x) && (z0..=4).contains(&z))
     };

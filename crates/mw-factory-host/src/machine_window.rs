@@ -10,7 +10,7 @@ use mw_gridstore::power_monitoring_later::OutageReason;
 use mw_machine::{Diagnosis, GeneratorView, MachineView, Resource, SourceStall};
 use mw_mod_storage::PumpedReadout;
 use mw_power::{LinkKind, TermStatus, Wait};
-use mw_world::BlockPos;
+use mw_world::{BlockPos, Coord};
 
 /// 状态大类：运转、停摆（电网没给够）、闲置（没活干）。
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -76,7 +76,7 @@ pub struct OutageRow {
     /// 距现在的游戏毫秒。
     pub age_ms: u64,
     /// 停摆机器的位置。
-    pub pos: [i32; 3],
+    pub pos: [Coord; 3],
     /// 是断电（无供电、无路径）；否则是其他原因的暂停。
     pub blackout: bool,
 }

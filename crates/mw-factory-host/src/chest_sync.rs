@@ -16,7 +16,7 @@ use mw_logistics::client::Shared;
 use mw_logistics::store::Chest;
 use mw_logistics::Stack;
 use mw_mod_logistics::site::Containers;
-use mw_world::BlockPos;
+use mw_world::{BlockPos, Coord};
 use std::collections::BTreeMap;
 use std::sync::Arc;
 use std::sync::RwLockReadGuard;
@@ -36,16 +36,16 @@ pub enum SourceSlot {
 /// 服务端箱子的存取接口，由宿主（服务端）实现。
 pub trait ChestSource {
     /// 该坐标箱子的全部格子；没有这个箱子为 `None`。
-    fn slots(&self, pos: [i32; 3]) -> Option<Vec<Option<SourceSlot>>>;
+    fn slots(&self, pos: [Coord; 3]) -> Option<Vec<Option<SourceSlot>>>;
 
     /// 该坐标容器的每格容量覆盖值（抽屉柜）；普通箱子为 `None`，按物品堆叠上限。
     /// 宿主在 [`ChestSource::write`] 里也应按它判断放不下的部分。
-    fn slot_cap(&self, _pos: [i32; 3]) -> Option<u32> {
+    fn slot_cap(&self, _pos: [Coord; 3]) -> Option<u32> {
         None
     }
 
     /// 换算抽屉的大件到小件对照；其他容器为 `None`。
-    fn conversion(&self, _pos: [i32; 3]) -> Option<Arc<BTreeMap<u32, u32>>> {
+    fn conversion(&self, _pos: [Coord; 3]) -> Option<Arc<BTreeMap<u32, u32>>> {
         None
     }
 
@@ -53,7 +53,7 @@ pub trait ChestSource {
     /// 放不下的部分（超过物品单格上限或越界）作为 `(物品编号, 件数)` 返回。
     fn write(
         &mut self,
-        pos: [i32; 3],
+        pos: [Coord; 3],
         len: usize,
         changes: &[(usize, Option<(u32, u32)>)],
     ) -> Vec<(u32, u32)>;
@@ -86,7 +86,7 @@ pub struct ChestSync {
     pending: Vec<BlockPos>,
 }
 
-fn arr(pos: BlockPos) -> [i32; 3] {
+fn arr(pos: BlockPos) -> [Coord; 3] {
     [pos.x, pos.y, pos.z]
 }
 
@@ -105,7 +105,7 @@ fn replace(handle: &Shared<Chest>, chest: Chest) {
 
 impl ChestSync {
     /// 每轮最先调用，刷新之前可以多次：服务端自上次调用以来变过的箱子。`None` 表示不知道，本轮逐个核对。
-    pub fn note_source(&mut self, changed: Option<Vec<[i32; 3]>>) {
+    pub fn note_source(&mut self, changed: Option<Vec<[Coord; 3]>>) {
         self.unsure |= changed.is_none();
         self.narrow = self.started && !self.unsure;
         let changed = changed.unwrap_or_default().into_iter();

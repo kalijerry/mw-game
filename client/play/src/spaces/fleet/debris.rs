@@ -72,7 +72,7 @@ impl VoxelGame {
             self.drop_lost(block, at, survival);
         }
         for lost in &out.lost {
-            self.drop_lost(lost.block, lost.at, survival);
+            self.drop_lost(lost.block, lost.at.map(|v| v as f32), survival);
         }
         self.tidy_bodies(&out.lost, &out.split);
     }

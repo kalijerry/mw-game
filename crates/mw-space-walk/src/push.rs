@@ -1,8 +1,11 @@
 //! 别的空间的方块扫过来时，把人推开。
 use crate::convert::{d3, f3, p3};
 use glam::{DVec3, Vec3};
-use mw_player::{cell_at, CellVec};
-use mw_player::{collide::sweep, Medium, Player, VoxelView};
+use mw_player::{
+    cell_at,
+    collide::{cell_boxes, sweep},
+    CellVec, Player, VoxelView,
+};
 use mw_space::Placed;
 
 /// 身体上取三个球，离脚底的高度占身高的比例（下球高出半径在 45° 斜面上的投影，避免先擦脚面阻断落地）。
@@ -56,7 +59,7 @@ fn deepest(player: &Player, home: &Home<'_>, other: &Home<'_>) -> Option<(Vec3, 
         .max_by(|a, b| a.0.length_squared().total_cmp(&b.0.length_squared()))
 }
 
-/// 球与实心格的重叠，返回把球推出最深那一格的位移。
+/// 球与挡人的盒子重叠时，返回把球推出最深那个盒子的位移。
 fn overlap(v: &dyn VoxelView, ball: DVec3, radius: f32) -> Option<Vec3> {
     let lo = cell_at(ball - f64::from(radius));
     let hi = cell_at(ball + f64::from(radius));
@@ -65,15 +68,13 @@ fn overlap(v: &dyn VoxelView, ball: DVec3, radius: f32) -> Option<Vec3> {
         for y in lo.y..=hi.y {
             for z in lo.z..=hi.z {
                 let c = CellVec::new(x, y, z);
-                if v.medium(c) != Medium::Solid {
-                    continue;
-                }
                 // 以这一格为原点算，远处也不丢精度。
                 let rel = (ball - c.as_dvec3()).as_vec3();
-                let max = Vec3::new(1.0, v.solid_height(c), 1.0);
-                let out = eject(rel, radius, Vec3::ZERO, max);
-                if out.length_squared() > best.map_or(1e-10, |b| b.length_squared()) {
-                    best = Some(out);
+                for b in cell_boxes(v, c) {
+                    let out = eject(rel, radius, b.min.as_vec3(), b.max.as_vec3());
+                    if out.length_squared() > best.map_or(1e-10, |b| b.length_squared()) {
+                        best = Some(out);
+                    }
                 }
             }
         }

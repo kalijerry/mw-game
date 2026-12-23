@@ -89,7 +89,7 @@ pub enum AuthorityCommand {
         /// 村民的生物编号，请来时为 0。
         id: u64,
         /// 落脚点（毫米），其余操作为零。
-        pos_mm: [i32; 3],
+        pos_mm: [mw_world::Coord; 3],
         /// 货单条目名，其余操作为空。
         offer: String,
     },
@@ -100,7 +100,7 @@ pub enum AuthorityCommand {
         /// 船的实体编号，放置时为 0。
         id: u64,
         /// 放置点（毫米），其余操作为零。
-        pos_mm: [i32; 3],
+        pos_mm: [mw_world::Coord; 3],
     },
     /// 方块载具：`op` 0 从 `pos` 的核心出发，1 坐上 `id`，2 离开，3 把 `id` 停回地上，4 在 `pos` 放下手持的整车。
     Vehicle {

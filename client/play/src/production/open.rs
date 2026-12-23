@@ -147,6 +147,12 @@ fn install_pack_sites(
         sites.watch_generation::<mw_packs::GeneratorView>(mw_packs::GENERATOR_ID);
         sites.watch_needs::<mw_packs::GeneratorView>(mw_packs::GENERATOR_ID);
         sites.watch_fed_by_chest::<mw_packs::GeneratorView>(mw_packs::GENERATOR_ID);
+        sites.watch_beams::<mw_packs::BeamView>(mw_packs::BEAM_ID);
+        sites.watch_stock::<mw_packs::BeamView>(mw_packs::BEAM_ID);
+        sites.watch_generation::<mw_packs::LatticeView>(mw_packs::LATTICE_ID);
+        sites.watch_power::<mw_packs::PlanterView>(mw_packs::PLANTER_ID);
+        sites.watch_stock::<mw_packs::PlanterView>(mw_packs::PLANTER_ID);
+        sites.watch_fed_by_chest::<mw_packs::PlanterView>(mw_packs::PLANTER_ID);
         sites.watch_stock::<mw_packs::BrewView>(mw_packs::BREW_ID);
         sites.watch_stock::<mw_packs::DistillView>(mw_packs::DISTILL_ID);
         sites.watch_stock::<mw_packs::FurnaceView>(mw_packs::FURNACE_ID);
@@ -182,6 +188,7 @@ fn install_pack_sites(
         }
         crate::expedition::watch(sites);
         sites.watch_stock::<mw_packs::PuzzleView>(mw_packs::PUZZLE_ID);
+        sites.watch_stock::<mw_packs::KitchenView>(mw_packs::KITCHEN_SITES_ID);
         #[cfg(feature = "farm")]
         crate::farm_watch::watch(sites, registry);
     }

@@ -19,7 +19,7 @@ use mw_world::{BlockPos, World, AIR};
 
 /// 撞碎的箱子里掉出来的一种东西。
 pub(in crate::authority) struct Spilt {
-    pub(super) at: [f32; 3],
+    pub(super) at: [f64; 3],
     pub(super) key: ResKey,
     pub(super) count: u32,
 }

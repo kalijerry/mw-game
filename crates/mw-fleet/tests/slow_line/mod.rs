@@ -1,5 +1,5 @@
 //! 服务端的车和客户端手里的车，中间隔一条慢线路。
-use crate::common::{Yard, CAR};
+use crate::common::Yard;
 use mw_fleet::{
     Controls, Fleet, Heading, HelmAsk, HelmTell, Playback, Scene, SpaceKey, Spaces, Tune,
     VehicleBlocks, VehicleFrame, VehicleView,
@@ -57,12 +57,8 @@ pub fn apart(a: [f64; 3], b: [f64; 3]) -> f64 {
 }
 
 impl Line {
-    pub fn new(delay: u64, jitter: u64) -> Self {
-        Self::with(Yard::new(), delay, jitter)
-    }
-
     pub fn with(mut y: Yard, delay: u64, jitter: u64) -> Self {
-        let core = y.car(CAR);
+        let core = y.car(y.home);
         let key = y.launch(core, Heading::East).unwrap();
         y.run(2.0);
         let start = y.ms;

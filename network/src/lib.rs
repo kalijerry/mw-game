@@ -4,6 +4,7 @@ pub mod authority;
 mod chooser;
 mod client;
 mod congestion;
+mod coords;
 pub mod dimension;
 mod error;
 mod frame;

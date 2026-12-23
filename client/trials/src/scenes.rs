@@ -1,9 +1,11 @@
 //! 超平坦地面上的场景。坐标以出生点为原点，`-z` 是北，也就是进场时面朝的方向。
 
 mod catalyst;
+mod highbay;
 mod plants;
 mod voyage;
 pub(crate) use catalyst::catalyst;
+pub(crate) use highbay::highbay;
 pub(crate) use plants::*;
 pub(crate) use voyage::voyage;
 

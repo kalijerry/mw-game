@@ -10,6 +10,7 @@ use super::state::AuthorityState;
 use anyhow::{anyhow, bail, Result};
 use mw_items::ItemRegistry;
 use mw_mod_drops::{DropStack, DropsRead, DropsSnapshot, DropsStage, DROPS_ID};
+use mw_world::Coord;
 use std::sync::Arc;
 
 /// 生成核对用的掉落域视图：只回答域修订、剩余容量和堆叠上限。
@@ -83,7 +84,7 @@ pub(super) fn payload_in(
     if stage.remaining().next().is_some() {
         bail!("unsupported drops stage");
     }
-    let mm = |v: [f32; 3]| v.map(|c| (c * 1000.0).round() as i32);
+    let mm = |v: [f32; 3]| v.map(|c| (f64::from(c) * 1000.0).round() as Coord);
     let mut lines = Vec::with_capacity(spawns.len());
     for spawn in spawns {
         if spawn.scatter {

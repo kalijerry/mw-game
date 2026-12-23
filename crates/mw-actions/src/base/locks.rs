@@ -6,6 +6,7 @@ use crate::{ContainerOp, Part};
 use mw_mod_containers::{lock_slots, Access, CONTAINERS_ID};
 use mw_mod_player::Op;
 use mw_runtime::action::{Ledger, Pin, Place, Reject, ResKey, Scope, ScopeKey};
+use mw_world::Coord;
 
 /// 锁操作的线上编码。slot 必须为 0，count 为目标编号，安装和取下时为 1。
 pub const INSTALL: u8 = 30;
@@ -22,7 +23,7 @@ pub const UNINSTALL: u8 = 35;
 
 const KEY: &str = "container_lock";
 
-fn part(v: &BaseViews<'_>, pos: [i32; 3]) -> Part {
+fn part(v: &BaseViews<'_>, pos: [Coord; 3]) -> Part {
     let pin = Pin {
         scope: Scope {
             domain: CONTAINERS_ID,
@@ -64,7 +65,7 @@ pub(super) fn place(v: &BaseViews<'_>, who: u64, plans: &mut BasePlans) -> Resul
 
 pub(super) fn remove(
     v: &BaseViews<'_>,
-    pos: [i32; 3],
+    pos: [Coord; 3],
     plans: &mut BasePlans,
 ) -> Result<Part, Reject> {
     let pos = mw_mod_terrain::home(v.terrain, pos);
@@ -81,7 +82,7 @@ pub(super) fn remove(
 pub(super) fn change(
     v: &BaseViews<'_>,
     who: u64,
-    pos: [i32; 3],
+    pos: [Coord; 3],
     op: &ContainerOp,
     plans: &mut BasePlans,
 ) -> Result<Part, Reject> {

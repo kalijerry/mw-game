@@ -7,6 +7,7 @@
 //! however many browsers watch; cameras nobody watches cost nothing.
 
 use mw_camera::{Blocks, Publisher, Scene, Volume};
+use mw_coord::Coord;
 use serde_json::{json, Value};
 use std::collections::BTreeMap;
 use std::sync::atomic::{AtomicU64, Ordering};
@@ -20,7 +21,7 @@ pub struct CameraInfo {
     /// Player-given name, possibly empty.
     pub name: String,
     /// Block position.
-    pub pos: [i32; 3],
+    pub pos: [Coord; 3],
     /// Whether it currently has power.
     pub powered: bool,
 }
@@ -33,7 +34,7 @@ pub struct LostCamera {
     /// Its name.
     pub name: String,
     /// Where it stood.
-    pub pos: [i32; 3],
+    pub pos: [Coord; 3],
     /// Game time it was noticed missing.
     pub game_ms: u64,
 }
@@ -59,7 +60,7 @@ pub struct CameraAlert {
     /// Its name.
     pub name: String,
     /// Where it stands or stood.
-    pub pos: [i32; 3],
+    pub pos: [Coord; 3],
     /// Game time it was noticed.
     pub game_ms: u64,
     /// An encoded `mw-camera` key frame of what it looked at.
@@ -136,8 +137,8 @@ impl CameraHub {
         id: &str,
         game_ms: u64,
         volume: Volume,
-        block: impl Fn([i32; 3]) -> u16,
-        visible: impl Fn([i32; 3]) -> bool,
+        block: impl Fn([Coord; 3]) -> u16,
+        visible: impl Fn([Coord; 3]) -> bool,
         scene: Scene,
     ) {
         let mut channels = self.channels();

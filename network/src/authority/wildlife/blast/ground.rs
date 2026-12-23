@@ -7,9 +7,9 @@ use crate::authority::wildlife::physics_view::Cells;
 use crate::authority::AuthorityGrants;
 use anyhow::{anyhow, Result};
 use mw_mod_blast::{BlastRead, Cell, ChunkCells, Pos, Rules};
-use mw_mod_physics::PhysicsRead;
+use mw_mod_voxel_sim::PhysicsRead;
 use mw_runtime::action::ResKey;
-use mw_world::{BlockId, BlockRegistry, ChunkPos, Registry, CHUNK_SIZE};
+use mw_world::{BlockId, BlockPos, BlockRegistry, ChunkPos, Registry};
 use std::cell::RefCell;
 use std::collections::BTreeMap;
 
@@ -41,8 +41,7 @@ impl Ground<'_> {
     }
 
     fn may_edit(&self, p: Pos) -> bool {
-        let [x, y, z] = p.map(|v| v.div_euclid(CHUNK_SIZE));
-        self.permitted(ChunkPos::new(x, y, z))
+        self.permitted(BlockPos::new(p[0], p[1], p[2]).chunk())
     }
 
     /// 此刻可以改动的方块；没有编辑权的区块当作读不到。

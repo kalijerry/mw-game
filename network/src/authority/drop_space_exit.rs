@@ -11,6 +11,7 @@ use mw_mod_drops::{
 use mw_motion::Pose;
 use mw_runtime::RawCmd;
 use mw_space_store::SpaceKey;
+use mw_world::{from_i64, Coord};
 use std::collections::BTreeSet;
 
 /// 将附着空间局部位置与速度连续换算到外层世界（经 `release_to_outer_vel` 只叠加一次表面速度）。
@@ -26,21 +27,14 @@ pub(in crate::authority) fn release_drop_to_outer(
     (outer_pos.map(|v| v as f32), outer_vel.map(|v| v as f32))
 }
 
-fn to_mm_i32(v: [f32; 3]) -> Option<[i32; 3]> {
-    let mut out = [0i32; 3];
-    for (slot, &c) in out.iter_mut().zip(&v) {
-        let mm = (f64::from(c) * 1000.0).round();
-        if !mm.is_finite() || mm < f64::from(i32::MIN) || mm > f64::from(i32::MAX) {
-            return None;
-        }
-        *slot = mm as i32;
-    }
-    Some(out)
+fn round_mm(v: [f32; 3]) -> Option<[Coord; 3]> {
+    let [x, y, z] = v.map(|c| from_i64((f64::from(c) * 1000.0).round() as i64));
+    v.iter().all(|c| c.is_finite()).then_some([x?, y?, z?])
 }
 
 fn encode_move_loc(id: u64, pos: [f32; 3], vel: [f32; 3], dim: &str) -> Option<String> {
-    let p = to_mm_i32(pos)?;
-    let v = to_mm_i32(vel)?;
+    let p = round_mm(pos)?;
+    let v = round_mm(vel)?;
     Some(format!(
         "move_loc {id} {} {} {} {} {} {} {dim} 0 {DEFAULT_FRAME}",
         p[0], p[1], p[2], v[0], v[1], v[2]

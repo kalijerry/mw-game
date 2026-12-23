@@ -137,6 +137,8 @@ const CLOUD_LEAK = 0.28;
 const VALLEY_SHAFT = vec3(1.5, 1.15, 0.9);
 // 晨霾比照着它的日光暗这么多，树影和远坡才分得出层次。
 const MORNING_DIM = 0.42;
+// 清晨的霭是灰白的，黄的只有直射光：把日光染出来的暖色拉回来。
+const MORNING_PALE = vec3(0.90, 1.09, 1.30);
 // 金色的傍晚，山前面的雾比天边暗这么多，远山一层层是暗金的剪影，不是一片亮黄。
 const DUSK_VEIL = 0.28;
 // 晨雾里近处也隔着薄薄一层：最多盖住几成，走出多少格就盖足。
@@ -144,7 +146,7 @@ const NEAR_MIST = vec2(0.23, 14.);
 // 太阳低的阴天，雾另外亮这么多。
 const LOW_MIST = 0.4;
 // 云洞下的山谷里，雾比天边的乌云亮这么多。
-const VALLEY_MIST = 0.3;
+const VALLEY_MIST = 0.9;
 // 天边烧红时低空的霾另乘的颜色：日光斜穿厚厚的尘，只剩红光，也比上面的云暗。
 const RUDDY_HAZE = vec3(0.76, 0.44, 0.27);
 
@@ -172,12 +174,13 @@ fn air_glow(dir: vec3<f32>, sky: f32, open: f32) -> AirGlow {
     let calm = mix(1., MORNING_DIM, warm) * mix(1., DUSK_VEIL, golden() * (1. - open));
     let ruddy = mix(vec3(1.), RUDDY_HAZE, burning());
     let tone = sky * calm * mix(vec3(1.), lit * veil, day.cloud.w) * ruddy;
+    let cool = mix(vec3(1.), MORNING_PALE, warm * (1. - max(burning(), golden())));
     // 山影里只剩那一侧天空的平均亮度，太阳周围最亮的那一块不算。
     let side = min(sky_on(normalize(vec3(dir.x, max(dir.y, 0.3), dir.z))), ahead);
     // 对着光看雾最亮。
     let phase = 0.25 * mix(lobe(c, -0.1), min(lobe(c, 0.76), mix(mix(3.5, 2., day.haze.z), 14., day.cloud.w)), 0.55);
-    return AirGlow(milk(mix(level, ahead, 0.6) * tone, milky), milk(mix(level, side, 0.6) * tone, milky),
-        through_grey(day.main_light.rgb) * ruddy * phase * calm * mix(0.4, 1., day.haze.w));
+    return AirGlow(milk(mix(level, ahead, 0.6) * tone, milky) * cool, milk(mix(level, side, 0.6) * tone, milky) * cool,
+        through_grey(day.main_light.rgb) * mix(vec3(1.), cool, 0.6) * ruddy * phase * calm * mix(0.4, 1., day.haze.w));
 }
 
 // 这条视线上的雾平均有多亮；阴天另把光柱照到这一段的几成放在 a 里，成像留到放大之后再算：
@@ -237,8 +240,8 @@ fn rain_shafts(ray: Ray, lit: f32) -> f32 {
     let fall = min(ray.reach, max(CLOUD_LOW - g.eye_time.y, 1.) / max(dir.y, 0.02));
     // 再按这一段占整条光柱多少打折：山谷前面有光柱，近处的东西挡在光柱中间时，也不会比它背后的雾还亮。
     let spanned = AIR_SHAFT_FADE * (exp(-AIR_SHAFT_NEAR / AIR_SHAFT_FADE) - exp(-max(ray.reach, AIR_SHAFT_NEAR) / AIR_SHAFT_FADE));
-    // 整片都照到的地方收住，不亮成一堵白墙。
-    let lean = max(lit - 0.12, 0.);
+    // 整片都照到的地方收住，不亮成一堵白墙；近处山谷前面的光柱之间也飘着雨雾，不会黑成一道竖条。
+    let lean = max(mix(lit, max(lit, 0.3), 1. - smoothstep(140., 300., ray.reach)) - 0.12, 0.);
     let rain = day.cloud.w * (1. - exp(-0.0016 * fall)) * (1. - exp(-SHAFT_GAIN * lean)) * sqrt(min(spanned / AIR_SHAFT_SPAN, 1.));
     // 雨滴比雾更散，侧着看也亮。往高处渐隐，不把云冲白。
     let wet_phase = 0.30 * mix(1.2, min(lobe(dot(dir, g.sun.xyz), 0.65), 8.), 0.6);

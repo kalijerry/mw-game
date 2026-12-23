@@ -222,22 +222,27 @@ fn walk_from_the_platform_onto_the_ring_and_all_the_way_round() {
 
     // #2672：验证环顶外侧受主世界重力作用（起跳立即按重力减速并落回，不飘出 16 格）。
     // 先沿横路翻到外侧甲板（z = 50），走到环顶（u = 240）后按一次跳。
-    let walk_to_local = |game: &mut VoxelGame, target: Vec2, max_frames: u32| {
-        for _ in 0..max_frames {
+    // 掉头快慢看环转到哪，每次不同，所以不限总帧数：三秒没有更靠近才算卡住。
+    let walk_to_local = |game: &mut VoxelGame, target: Vec2| {
+        let (mut nearest, mut stuck) = (f32::INFINITY, 0);
+        while stuck < 180 {
             let p = on(game).expect("前往环顶途中不应脱离");
             let diff = target - Vec2::new(p.x, p.z);
             let wrap_dx = (diff.x + 240.0).rem_euclid(480.0) - 240.0;
-            if wrap_dx.hypot(diff.y) < 0.4 {
+            let far = wrap_dx.hypot(diff.y);
+            if far < 0.4 {
                 return;
             }
+            stuck = if far < nearest - 0.01 { 0 } else { stuck + 1 };
+            nearest = nearest.min(far);
             steer(game, Vec2::new(wrap_dx, diff.y));
         }
         panic!("没走到目标局部坐标 {target:?}，当前 {:?}", on(game));
     };
     let cur = on(&game).unwrap();
     let cross_u = ((cur.x - 24.0) / 32.0).round() * 32.0 + 24.0;
-    walk_to_local(&mut game, Vec2::new(cross_u, 10.5), 600);
-    walk_to_local(&mut game, Vec2::new(cross_u, 50.5), 600);
+    walk_to_local(&mut game, Vec2::new(cross_u, 10.5));
+    walk_to_local(&mut game, Vec2::new(cross_u, 50.5));
     for _ in 0..8000 {
         let p = on(&game).expect("沿外侧前往环顶途中不应脱离");
         if game.space_view().is_some_and(|(_, up)| up.y > 0.95) {

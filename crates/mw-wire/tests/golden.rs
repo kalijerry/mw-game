@@ -1,7 +1,7 @@
 mod common;
 use common::*;
 use mw_wire::*;
-use mw_world::{BlockId, Chunk, LocalPos, Registry, AIR};
+use mw_world::{BlockId, Chunk, Coord, LocalPos, Registry, AIR};
 fn packet(chunk: &Chunk) -> Vec<u8> {
     seal(1, Kind::ChunkFull, &encode_full(P, 0, chunk, &wire))
 }
@@ -177,7 +177,7 @@ fn entity_ops_and_invalid_revisions() {
             },
             Move {
                 id: u64::MAX,
-                pos: [i32::MIN, 0, i32::MAX],
+                pos: [Coord::MIN, 0, Coord::MAX],
             },
             Despawn { id: 7 },
         ],

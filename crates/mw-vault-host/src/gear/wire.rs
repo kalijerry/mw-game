@@ -75,16 +75,6 @@ fn get_cells<const N: usize>(r: &mut Reader<'_>) -> Result<[Option<(String, u32)
     Ok(out)
 }
 
-fn put_pos(w: &mut Writer, p: &[i32; 3]) {
-    for c in p {
-        w.u32(*c as u32);
-    }
-}
-
-fn get_pos(r: &mut Reader<'_>) -> Result<[i32; 3], String> {
-    Ok([r.u32()? as i32, r.u32()? as i32, r.u32()? as i32])
-}
-
 fn get_slot(r: &mut Reader<'_>) -> Result<u16, String> {
     u16::try_from(r.u32()?).map_err(|_| "背包格序号超限".into())
 }
@@ -116,13 +106,13 @@ impl GearOp {
                 stack,
             } => {
                 w.u32(3);
-                put_pos(w, provider);
+                w.coords(*provider);
                 w.u32(u32::from(*card)).u32(u32::from(*slot));
                 put_carried(w, stack);
             }
             Self::CardEject { provider, card } => {
                 w.u32(4);
-                put_pos(w, provider);
+                w.coords(*provider);
                 w.u32(u32::from(*card));
             }
             Self::CabinetClick { socket, slot, part } => {
@@ -177,13 +167,13 @@ impl GearOp {
                 }
             }
             3 => Self::CardInsert {
-                provider: get_pos(r)?,
+                provider: r.coords()?,
                 card: get_card(r)?,
                 slot: get_slot(r)?,
                 stack: get_carried(r)?,
             },
             4 => Self::CardEject {
-                provider: get_pos(r)?,
+                provider: r.coords()?,
                 card: get_card(r)?,
             },
             5 => {

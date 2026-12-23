@@ -6,7 +6,7 @@ use mw_network::save_read::{block_registry, load_consistent_save, PublishOptions
 use mw_network::sync::{Entity, Publication, Scene, SyncService};
 use mw_session::PlayerId;
 use mw_wire::{encode_drop_payload, DropPayload, DROP_ENTITY_KIND};
-use mw_world::{ChunkPos, NameTable, Registry, CHUNK_SIZE};
+use mw_world::{coord, floor_to_coord, ChunkPos, NameTable, Registry, CHUNK_SIZE};
 use std::collections::{BTreeMap, BTreeSet};
 use std::{fs, path::Path, sync::Arc};
 
@@ -101,14 +101,10 @@ fn entities(
 ) -> Result<BTreeMap<ChunkPos, BTreeMap<u64, Entity>>> {
     let mut entities = BTreeMap::<_, BTreeMap<_, _>>::new();
     for d in snapshot.drops {
-        let mm = d.pos.map(|p| (f64::from(p) * 1000.).floor());
-        ensure!(
-            mm.iter()
-                .all(|&n| n >= f64::from(i32::MIN) && n <= f64::from(i32::MAX)),
-            "drop outside scene range"
-        );
-        let pos = mm.map(|n| n as i32);
-        let [x, y, z] = pos.map(|n| n.div_euclid(CHUNK_SIZE * 1000));
+        let [x, y, z] = d.pos.map(|p| floor_to_coord(f64::from(p) * 1000.0));
+        let pos = x.zip(y).zip(z).map(|((x, y), z)| [x, y, z]);
+        let pos = pos.context("drop outside scene range")?;
+        let [x, y, z] = pos.map(|n| n.div_euclid(coord(CHUNK_SIZE * 1000)));
         let item_slot = if has_explicit_table {
             ensure!(
                 (d.item as usize) < items.names().len(),

@@ -3,18 +3,19 @@ use crate::{
     WireError,
     WireError::*,
 };
+use mw_world::Coord;
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum EntityOp {
     Spawn {
         id: u64,
         kind: u16,
-        pos: [i32; 3],
+        pos: [Coord; 3],
         data: Vec<u8>,
     },
     Move {
         id: u64,
-        pos: [i32; 3],
+        pos: [Coord; 3],
     },
     Data {
         id: u64,
