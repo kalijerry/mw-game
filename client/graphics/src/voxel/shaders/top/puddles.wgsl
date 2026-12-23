@@ -4,7 +4,7 @@ const SOAKED = 249u;
 const CLOTH = 1u;
 const TURF = 2u;
 const TURF_POOL = 0.95;  // 草皮上的水最多盖住几成，剩下的是露出水面的草
-const FILM_SHINE = 0.5;  // 湿布贴着表面、正对太阳看时映出几成
+const FILM_SHINE = 0.35;  // 湿布贴着表面、正对太阳看时映出几成
 
 // 渗水面的种类借金属那一格存，见 surface.rs。
 fn soaked_kind(metal: f32, packed: f32) -> u32 { return select(0u, u32(metal * 2. + 0.5), soaks_up(packed)); }
