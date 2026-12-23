@@ -12,8 +12,8 @@ use crate::authority::state::AuthorityState;
 use mw_mod_blocks::utility::BOUNCE_PAD;
 use mw_mod_terrain::TerrainRead;
 use mw_mod_vitals::{fall_damage, DamageSource};
-use mw_world::BlockId;
 use mw_session::PlayerId;
+use mw_world::BlockId;
 use mw_world::{walk::is_climbable, Aabb, BlockAccess, BlockPos, BlockRegistry, UNITS};
 
 /// 脚下探这么深没有挡身体的东西就算离地，米。
@@ -104,7 +104,10 @@ impl AuthorityState {
     fn soft_at(&self, id: PlayerId, pose: &PlayerPose) -> bool {
         let feet = pose.feet;
         let gliding = self.players.state.core(id.0).is_some_and(|c| {
-            let held = c.active().held().map(|s| self.players.registry().get(s.item));
+            let held = c
+                .active()
+                .held()
+                .map(|s| self.players.registry().get(s.item));
             held.is_some_and(|d| d.key == "glider")
         });
         if gliding && !pose.crouching {
@@ -121,9 +124,8 @@ impl AuthorityState {
             names: &self.block_names,
             reg,
         };
-        let cell = |x: f32, y: f32, z: f32| {
-            BlockPos::new(x.floor() as _, y.floor() as _, z.floor() as _)
-        };
+        let cell =
+            |x: f32, y: f32, z: f32| BlockPos::new(x.floor() as _, y.floor() as _, z.floor() as _);
         let [x, y, z] = feet;
         let cells = [cell(x, y + 0.1, z), cell(x, y + 1.0, z)];
         let liquid = cells
@@ -152,7 +154,9 @@ struct Named<'a> {
 
 impl BlockAccess for Named<'_> {
     fn block(&self, pos: BlockPos) -> Option<BlockId> {
-        let id = self.terrain.block([pos.x as i32, pos.y as i32, pos.z as i32])?;
+        let id = self
+            .terrain
+            .block([pos.x as i32, pos.y as i32, pos.z as i32])?;
         self.reg.lookup(self.names.get(id.0 as usize)?)
     }
 }
@@ -167,7 +171,8 @@ fn ladder_near(world: &dyn BlockAccess, reg: &dyn BlockRegistry, feet: [f32; 3])
         axis(1).any(|y| {
             axis(2).any(|z| {
                 let at = [x, y, z];
-                let boxes = mw_world::hull::climb_boxes(world, reg, BlockPos::new(x as _, y as _, z as _));
+                let boxes =
+                    mw_world::hull::climb_boxes(world, reg, BlockPos::new(x as _, y as _, z as _));
                 boxes.iter().any(|b: &Aabb| {
                     (0..3).all(|i| {
                         let base = at[i] as f32;
