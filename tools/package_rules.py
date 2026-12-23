@@ -9,7 +9,7 @@ from wiring_rules import WIRING
 # 应用与客户端：目录、运行时直接依赖。
 APPS = {
     "mw-agent": ("client/agent", {
-        "glam", "mw-chat", "mw-items", "mw-net-glue", "mw-play", "mw-player", "mw-scene", "mw-stream",
+        "glam", "mw-chat", "mw-items", "mw-net-glue", "mw-play", "mw-player", "mw-playtest", "mw-scene", "mw-stream",
         "mw-telemetry", "mw-trials", "mw-world", "mw-worldgen", "serde_json",
     }),
     "mw-android": ("client/android", {"jni", "mw-desktop", "tar", "winit"}),
@@ -58,6 +58,7 @@ APPS = {
         "mw-net-glue",
         "mw-play",
         "mw-player",
+        "mw-playtest",
         "mw-program",
         "mw-radiance",
         "mw-runtime",
@@ -110,7 +111,7 @@ APPS = {
     "mw-lab-reconstruction": ("client/lab/reconstruction", {
         "glam", "half", "mw-graphics", "mw-scene", "mw-world", "serde_json",
     }),
-    "mw-mcp": ("apps/mw-mcp", {"mw-telemetry", "serde_json"}),
+    "mw-mcp": ("apps/mw-mcp", {"mw-playtest", "mw-telemetry", "serde_json"}),
     "mw-metal": ("client/metal", {
         "bytemuck",
         "egui",

@@ -16,6 +16,8 @@ pub(crate) struct CardPlace {
     pub rect: Rect,
     pub cells: Vec<(Rect, Cell)>,
     pub arrow: Rect,
+    /// “连锁合成”按钮位置，紧贴加号左侧。
+    pub chain: Rect,
     /// “摆进合成格”的位置，在卡片右下角。
     pub plus: Rect,
 }
@@ -148,10 +150,12 @@ fn place_card(rect: Rect, c: &Card) -> CardPlace {
         };
         cells.push((slot, cell.clone()));
     }
+    let plus = Rect::new(rect.right() - 24.0, rect.bottom() - 24.0, 18.0, 18.0);
     CardPlace {
         rect,
         cells,
         arrow,
-        plus: Rect::new(rect.right() - 24.0, rect.bottom() - 24.0, 18.0, 18.0),
+        chain: Rect::new(plus.x - 21.0, plus.y, 18.0, 18.0),
+        plus,
     }
 }

@@ -9,7 +9,7 @@ use mw_motion::Time;
 use mw_player::{Carried, Look};
 use mw_space::Placed;
 use mw_space_store::{Space, SpaceKey};
-use mw_space_walk::{decode_ring, ring_shape_of};
+use mw_space_walk::{decode_ring_state, ring_shape_of, RING_VACUUM_TAG};
 use mw_stream::SlotMap;
 use mw_world::{BlockPos, BlockRegistry, Coord, Registry, AIR};
 use std::collections::BTreeSet;
@@ -140,14 +140,21 @@ impl SpaceHost {
             if self.spaces.get(key).is_none() {
                 continue;
             }
-            let (ring, _) = decode_ring(note).ok_or("服务端发来的环读不出")?;
-            if self.rings.get(&key) != Some(&ring) {
-                self.attach(key, ring)?;
+            let state = decode_ring_state(note).map_err(|_| "服务端发来的环读不出")?;
+            if self.rings.get(&key) != Some(&state.ring) {
+                self.attach(key, state.ring)?;
             }
-            match decode_owner(note) {
+            let owner = decode_owner(note);
+            match owner {
                 Some(owner) => self.owners.insert(key, owner),
                 None => self.owners.remove(&key),
             };
+            let vac = owner.is_none() && state.extensions.iter().any(|l| l == RING_VACUUM_TAG);
+            if vac {
+                self.vacuum.insert(key);
+            } else {
+                self.vacuum.remove(&key);
+            }
         }
         Ok(())
     }

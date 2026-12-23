@@ -4,7 +4,6 @@ mod armor_view;
 mod creative_clear;
 mod daylight;
 mod dimensions;
-mod docks;
 mod farm;
 mod hive;
 mod motion;

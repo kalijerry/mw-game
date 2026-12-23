@@ -5,6 +5,7 @@ use mw_play::build_tool::BuildCommand;
 use mw_play::i18n::tr_args;
 use mw_play::{recipe_item, LockWindow, MachineWindow, QuickReply};
 use mw_player::FrameInput;
+use mw_world::body::cells_of;
 use mw_world::{BlockPos, BlockRegistry, AIR};
 
 /// 工厂命令的线上编码：选配方、设置管件。
@@ -110,6 +111,30 @@ fn a_machine_and_its_recipe_are_pasted_elsewhere() {
     assert!(b.notices.contains(&queued(1, 1)), "{:?}", b.notices);
     b.settle().unwrap();
     confirmed(b, to, "base:crusher");
+}
+
+#[test]
+fn a_whole_machine_with_a_blocked_footprint_is_reported_as_skipped() {
+    let mut w = world(101);
+    let b = &mut w.bench;
+    creative(b);
+    let settler = b.block_id("base:water_settler_t4");
+    let from = b.at(-3, 4, 4);
+    b.game.select_area(from, from);
+    b.set([-3, 4, 4], "base:water_settler_t4").unwrap();
+    build(b, BuildCommand::Copy);
+    b.until("读到设置", pump).unwrap();
+    // 主格空着，只挡住整机占的另一格。
+    let to = b.at(3, 0, 3);
+    let other = cells_of(b.game.registry(), to, settler).next();
+    let other = other.expect("这台占不止一格");
+    let line = format!("/setblock {} {} {} base:stone", other.x, other.y, other.z);
+    let stone = b.block_id("base:stone");
+    b.command(line, |b| b.game.block(other) == Some(stone))
+        .unwrap();
+    b.aim([3.5, -0.02, 3.5]);
+    build(b, BuildCommand::Paste);
+    assert!(b.notices.contains(&queued(0, 1)), "{:?}", b.notices);
 }
 
 #[test]
