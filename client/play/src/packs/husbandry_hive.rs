@@ -5,6 +5,10 @@ use mw_world::{BlockAccess, BlockPos, BlockRegistry, AIR};
 
 /// `pos` 不是野生蜂巢时返回 `Ignored`。背包腾不出两格就提示，不动蜂巢。
 pub(super) fn take_hive(pos: BlockPos, ctx: &mut PackContext<'_>) -> InteractionOutcome {
+    // 取巢勺由农耕那边处理，不能把巢收走。
+    if ctx.held_key() == Some("tool_hive_scoop") {
+        return InteractionOutcome::Ignored;
+    }
     let Some(species) = ctx
         .world
         .block(pos)

@@ -1,6 +1,7 @@
 //! 农耕玩法包的单机适配器：耕地开垦、种植、收割与存档。
 //! 成长、土壤和存档规则全部在 `mw-mod-farm`；这里只持有世界侧的读数与方块同步。
 
+use super::farm_hive::scoop;
 use crate::look_extra::LookLine;
 use crate::pack::GameplayPack;
 use crate::pack_ctx::{InteractionOutcome, PackContext};
@@ -199,6 +200,7 @@ impl GameplayPack for FarmPack {
                 refresh_cell(&mut self.host, ctx, farm_pos);
                 InteractionOutcome::Consumed
             }
+            Some(UseKind::Scoop) => scoop(&mut self.host, pos, ctx),
             Some(UseKind::FeedSapling) => handle_feed_sapling(&mut self.host, pos, ctx),
             Some(UseKind::FeedWild) => handle_feed_wild(&mut self.host, pos, ctx),
             None => grow_with_wand(&mut self.host, pos, &name, ctx),
