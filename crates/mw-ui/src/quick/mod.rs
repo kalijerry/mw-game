@@ -4,6 +4,7 @@
 //! 自己不知道动作做什么。扩展登记的动作与自带动作走同一条路。
 
 mod draw;
+mod draw_list;
 mod events;
 
 use crate::keybinds::{key_label, Action};

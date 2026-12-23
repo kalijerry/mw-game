@@ -101,6 +101,7 @@ impl VoxelGame {
             placed: None,
             space_mining: None,
             bench: false,
+            enchant: None,
             environment: self.environment_view(),
             actors: Vec::new(),
             fx_events: Vec::new(),
