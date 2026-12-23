@@ -44,6 +44,11 @@ fn put(b: &mut Stepper, p: BlockPos, name: &str) {
     b.command(line, |b| b.game.block(p) == Some(id)).unwrap();
 }
 
+/// 等到服务端的提示送到。
+fn hear(b: &mut Stepper) {
+    b.until("火焰的提示", |b| !b.net.told.is_empty()).unwrap();
+}
+
 /// 清掉篝火附近天然的矿，让结果只由测试摆的矿决定。
 fn clear_ores(b: &mut Stepper, at: BlockPos) {
     let ores: Vec<_> = ["copper", "tin", "zinc", "iron", "nickel"]
@@ -75,24 +80,34 @@ fn ore_and_soil_colour_the_fire_and_it_fades_back() {
 
     b.hold("copper_ore", 2).unwrap();
     aim_block(b, FIRE);
+    b.net.told.clear();
     right_click(b, at);
     burns(b, 0, "base:campfire_copper");
+    hear(b);
+    assert_eq!(b.net.told.len(), 1, "{:?}", b.net.told);
     assert_eq!(b.count("copper_ore"), 2, "矿石不消耗");
     burns(b, 120, "base:campfire");
 
     clear_ores(b, at);
     b.hold("dirt", 3).unwrap();
     aim_block(b, FIRE);
+    b.net.told.clear();
     right_click(b, at);
     burns(b, 0, "base:campfire");
+    // 先收下“没有变色”，免得它算进下一次撒土的提示里。
+    hear(b);
     assert_eq!(b.count("dirt"), 2, "撒掉一块泥土");
 
     put(b, at.offset([3, -4, 0]), "base:ore_tin");
     put(b, at.offset([4, -4, 0]), "base:ore_tin");
     put(b, at.offset([0, -5, 3]), "base:ore_copper");
+    b.net.told.clear();
     right_click(b, at);
     burns(b, 0, "base:campfire_tin");
+    hear(b);
+    b.net.told.clear();
     burns(b, 110, "base:campfire_copper");
+    assert_eq!(b.net.told.len(), 1, "{:?}", b.net.told);
     burns(b, 110, "base:campfire");
 }
 
