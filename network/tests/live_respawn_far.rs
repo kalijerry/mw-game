@@ -89,7 +89,7 @@ async fn up(dir: &Path, id: &Identity) -> Result<Up> {
     writeln!(access, " 7 1 0 0 0")?;
     let file = dir.with_extension("access");
     std::fs::write(&file, access)?;
-    let mut grants = AuthorityGrants::from_access_file(&file)?.1;
+    let grants = AuthorityGrants::from_access_file(&file)?.1;
     grants.set_view_radius([1, 1]);
     grants.track_position(PlayerId(7), [0.5, 1.0, 0.5]);
     let auth = AuthorityService::open(AuthorityConfig::new(dir, grants))?;

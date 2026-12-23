@@ -45,8 +45,7 @@ pub(super) fn run_respawn(
     now: u64,
 ) -> Result<CommandReceipt> {
     let (player, op, digest) = who;
-    let done = plan(st, ticket, player, now)
-        .and_then(|p| commit(st, ticket, (player, op, now, digest), p));
+    let done = plan(st, ticket, player, now).and_then(|p| commit(st, (player, op, now, digest), p));
     settle(st, who, now, done)
 }
 
@@ -82,12 +81,12 @@ fn plan(st: &mut AuthorityState, ticket: &[u8; 32], player: PlayerId, now: u64) 
     let mut diet = DietStage::default();
     DietDomain::apply(&view, &mut diet, &refill.plan)
         .map_err(|r| anyhow!("refill rejected: {r:?}"))?;
-    let feet = respawn_feet(st, ticket, player)?;
     // 落点必须能写进在线位姿：没有有效位姿的玩家无法告诉别人和自己新位置。
     ensure!(
-        st.player_feet(player).is_some() && clear(st, ticket, feet, feet),
+        st.player_feet(player).is_some(),
         "respawn point unavailable"
     );
+    let feet = respawn_feet(st, ticket, player)?;
     let core = st
         .players
         .state
@@ -109,19 +108,22 @@ fn plan(st: &mut AuthorityState, ticket: &[u8; 32], player: PlayerId, now: u64) 
 /// 落点脚底位置：绑定的床还在就是床顶，否则出生点。
 fn respawn_feet(st: &mut AuthorityState, ticket: &[u8; 32], player: PlayerId) -> Result<[f64; 3]> {
     if let Some((bed, feet)) = bound_bed(st, player) {
-        // 床可能远在视距外：先载入，把视距中心挪过去再核对；不行就挪回来。
+        // 床可能远在视距外：先载入，把视距中心挪过去核对，再挪回来，提交时才真正过去。
         let before = st.player_feet(player);
         load(st, bed);
         st.grants.approach(player, feet);
-        if bed_stands(st, bed) && clear(st, ticket, feet, feet) {
-            return Ok(feet);
-        }
+        let ok = bed_stands(st, bed) && clear(st, ticket, feet, feet);
         if let Some(back) = before {
             st.grants.approach(player, back);
         }
+        if ok {
+            return Ok(feet);
+        }
     }
     let at = find_spawn(st, ticket)?;
-    Ok([at.x as f64 + 0.5, at.y as f64, at.z as f64 + 0.5])
+    let feet = [at.x as f64 + 0.5, at.y as f64, at.z as f64 + 0.5];
+    ensure!(clear(st, ticket, feet, feet), "respawn point unavailable");
+    Ok(feet)
 }
 
 /// 绑定的床位和床顶落点。
@@ -227,7 +229,6 @@ pub(super) fn bed_stands(st: &AuthorityState, bed: [Coord; 3]) -> bool {
 
 fn commit(
     st: &mut AuthorityState,
-    ticket: &[u8; 32],
     who: (PlayerId, OpId, u64, Digest),
     planned: Planned,
 ) -> Result<CommandReceipt> {
@@ -262,8 +263,7 @@ fn commit(
     st.vitals.clear_hurts(player.0);
     st.diets.commit(diet, at);
     // 计划阶段已核对在线位姿与落点，同一线程上不会失败。
-    let moved = st.teleport_player(player, ticket, feet);
-    debug_assert!(moved, "presence moved during respawn");
+    st.place_player(player, feet);
     if let Some(combat) = st.combat.as_mut() {
         combat.player_revived(at, player);
     }

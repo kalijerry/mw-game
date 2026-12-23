@@ -20,6 +20,16 @@ impl AuthorityState {
         {
             return false;
         }
+        self.place_player(id, feet)
+    }
+
+    /// 落点已由调用方核对过时直接改位姿；没有在线位姿返回 `false`。
+    pub(in crate::authority) fn place_player<F: Into<f64>>(
+        &mut self,
+        id: PlayerId,
+        feet: [F; 3],
+    ) -> bool {
+        let feet = mw_wire::wire_feet(feet.map(Into::into));
         let Some(player) = self.presence.0.get_mut(&id) else {
             return false;
         };
