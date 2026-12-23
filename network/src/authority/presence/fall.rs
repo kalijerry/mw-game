@@ -154,9 +154,7 @@ struct Named<'a> {
 
 impl BlockAccess for Named<'_> {
     fn block(&self, pos: BlockPos) -> Option<BlockId> {
-        let id = self
-            .terrain
-            .block([pos.x as i32, pos.y as i32, pos.z as i32])?;
+        let id = self.terrain.block([pos.x, pos.y, pos.z].map(|v| v as _))?;
         self.reg.lookup(self.names.get(id.0 as usize)?)
     }
 }
