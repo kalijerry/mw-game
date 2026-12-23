@@ -2,6 +2,7 @@
 //!
 //! 加一项玩法就在 `scripts.rs` 里加一段脚本和一个同名测试。脚本只能用 [`Side`] 的公开动作，
 //! 这样两边收到的输入一样。两种宿主本来就故意不同的地方，写在脚本旁边。
+mod factory_scripts;
 mod hosted;
 mod scripts;
 mod side;
@@ -66,3 +67,8 @@ window_parity!(
     shift_clicking_into_a_furnace,
     a_chest_set_by_command_opens,
 );
+
+#[test]
+fn a_hand_cranked_pipe_line_moves_items() {
+    same(factory_scripts::a_hand_cranked_pipe_line_moves_items);
+}
