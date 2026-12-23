@@ -1,9 +1,11 @@
 //! 写盘线程：独占代文件存储，收批次、编码区块、合并区域、提交一代。
 
 use super::batch::{Committed, Receipt, SaveBatch};
+use super::limits::TempBudget;
+use super::pages_apply::prepare_paged_batch;
 use crate::codec::encode_chunk;
 use crate::error::SaveError;
-use crate::generation::{GenStore, Manifest, SaveIo};
+use crate::generation::{GenStore, Manifest, PinTable, SaveIo};
 use crate::region::{self, Entries, RegionPos};
 use mw_world::BlockId;
 use std::collections::BTreeMap;
@@ -21,6 +23,8 @@ pub struct SaveWriter<Io: SaveIo + Send + 'static> {
     rx: Mutex<Receiver<Receipt>>,
     thread: Option<JoinHandle<GenStore<Io>>>,
     snapshot: Snapshot,
+    pins: PinTable,
+    temp_budget: TempBudget,
 }
 
 impl<Io: SaveIo + Send + 'static> SaveWriter<Io> {
@@ -32,9 +36,12 @@ impl<Io: SaveIo + Send + 'static> SaveWriter<Io> {
     /// 同 [`SaveWriter::spawn`]。`unpin` 被置位后，写盘线程在下一次提交前解除钉住并回收旧文件。
     pub fn spawn_with_unpin(store: GenStore<Io>, unpin: Arc<AtomicBool>) -> Self {
         let snapshot: Snapshot = Arc::new(RwLock::new(store.manifest().cloned().map(Arc::new)));
+        let pins = store.pin_table();
+        let temp_budget = TempBudget::default();
         let (tx, brx) = mpsc::sync_channel::<SaveBatch>(1);
         let (rtx, rx) = mpsc::channel();
         let snap = Arc::clone(&snapshot);
+        let temp_bg = temp_budget.clone();
         let thread = thread::Builder::new()
             .name("mw-save-writer".into())
             .spawn(move || {
@@ -45,7 +52,7 @@ impl<Io: SaveIo + Send + 'static> SaveWriter<Io> {
                         let _ = store.cleanup_orphans();
                     }
                     let id = batch.id;
-                    let result = commit(&mut store, &batch).map_err(|e| e.to_string());
+                    let result = commit(&mut store, &batch, &temp_bg).map_err(|e| e.to_string());
                     if result.is_ok() {
                         let m = store.manifest().cloned().map(Arc::new);
                         *snap.write().unwrap_or_else(|e| e.into_inner()) = m;
@@ -62,11 +69,21 @@ impl<Io: SaveIo + Send + 'static> SaveWriter<Io> {
             rx: Mutex::new(rx),
             thread: Some(thread),
             snapshot,
+            pins,
+            temp_budget,
         }
     }
 
     pub(super) fn snapshot(&self) -> Snapshot {
         Arc::clone(&self.snapshot)
+    }
+
+    pub(super) fn pin_table(&self) -> &PinTable {
+        &self.pins
+    }
+
+    pub(super) fn temp_budget(&self) -> &TempBudget {
+        &self.temp_budget
     }
 
     /// 非阻塞交接。通道满（或线程已退出）时把批次还给调用方。
@@ -125,7 +142,11 @@ impl<Io: SaveIo + Send + 'static> Drop for SaveWriter<Io> {
     }
 }
 
-fn commit<Io: SaveIo>(store: &mut GenStore<Io>, b: &SaveBatch) -> Result<Committed, SaveError> {
+fn commit<Io: SaveIo>(
+    store: &mut GenStore<Io>,
+    b: &SaveBatch,
+    temp: &TempBudget,
+) -> Result<Committed, SaveError> {
     let table = &b.to_saved;
     let to_saved = |id: BlockId| table.get(id.0 as usize).copied().unwrap_or(id);
     let mut by_region: BTreeMap<RegionPos, Vec<usize>> = BTreeMap::new();
@@ -159,6 +180,7 @@ fn commit<Io: SaveIo>(store: &mut GenStore<Io>, b: &SaveBatch) -> Result<Committ
         entries.extend(patch);
         bases.push((r, region::encode_v2(&entries)));
     }
+    let prepared_pages = prepare_paged_batch(store, &b.pages, temp)?;
     let mut tx = store.begin_commit();
     if let Some((_, m)) = &b.meta {
         tx.set_meta(m.to_vec());
@@ -187,6 +209,7 @@ fn commit<Io: SaveIo>(store: &mut GenStore<Io>, b: &SaveBatch) -> Result<Committ
     for (d, n, _, bytes) in &b.dims.domains {
         tx.put_domain_in(d, n, bytes.to_vec());
     }
+    prepared_pages.apply(&mut tx);
     let generation = tx.commit(b.time_ms)?;
     Ok(Committed {
         batch: b.id,
@@ -196,5 +219,6 @@ fn commit<Io: SaveIo>(store: &mut GenStore<Io>, b: &SaveBatch) -> Result<Committ
         domains: b.domains.iter().map(|d| (d.0.clone(), d.1)).collect(),
         removed: b.removed.clone(),
         dims: b.dims.ack(),
+        pages: b.pages.ack(),
     })
 }

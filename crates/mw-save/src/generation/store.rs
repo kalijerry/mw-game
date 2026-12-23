@@ -3,6 +3,7 @@
 use super::io::SaveIo;
 use super::manifest::{FileRef, Manifest};
 use super::names::{self, is_main, Pos3, MAIN_DIM};
+use super::pins::{PinHandle, PinTable};
 use crate::error::SaveError;
 use std::collections::BTreeSet;
 
@@ -12,6 +13,7 @@ pub struct GenStore<Io: SaveIo> {
     pub(super) cur: Option<Manifest>,
     pub(super) prev: Option<Manifest>,
     pub(super) pinned: Vec<Manifest>,
+    pub(super) reader_pins: PinTable,
     pub(super) next_gen: u64,
     pub(super) problems: Vec<String>,
 }
@@ -100,19 +102,21 @@ impl<Io: SaveIo> GenStore<Io> {
             cur: it.next(),
             prev: it.next(),
             pinned: Vec::new(),
+            reader_pins: PinTable::new(),
             next_gen,
             problems,
         })
     }
 
     /// 以同一份已校验的当前代视图，在另一个 I/O 上开一个存储（后台写盘线程用，不重新校验）。
-    /// 钉住状态不继承；新存储从同一个下一代号继续。
+    /// 巡检钉住状态不继承；读者固定代表与本存储共享；新存储从同一个下一代号继续。
     pub fn view_clone<Io2: SaveIo>(&self, io: Io2) -> GenStore<Io2> {
         GenStore {
             io,
             cur: self.cur.clone(),
             prev: self.prev.clone(),
             pinned: Vec::new(),
+            reader_pins: self.reader_pins.clone(),
             next_gen: self.next_gen,
             problems: Vec::new(),
         }
@@ -203,7 +207,21 @@ impl<Io: SaveIo> GenStore<Io> {
 
     /// 当前被钉住的最旧一代代号；未钉住返回 `None`。
     pub fn pinned_generation(&self) -> Option<u64> {
-        self.pinned.iter().map(|m| m.gen).min()
+        self.pinned
+            .iter()
+            .map(|m| m.gen)
+            .chain(self.reader_pins.oldest_gen())
+            .min()
+    }
+
+    /// 供读者固定当前代，返回引用计数守卫；空存储返回 `None`。
+    pub fn pin_reader(&self) -> Option<PinHandle> {
+        self.cur.clone().map(|m| self.reader_pins.pin(m))
+    }
+
+    /// 共享给后台协调者与读者的固定代表句柄。
+    pub fn pin_table(&self) -> PinTable {
+        self.reader_pins.clone()
     }
 
     /// 返回当前代全部区域文件引用（含主维度、额外维度与全部增量补丁）。
@@ -238,11 +256,13 @@ impl<Io: SaveIo> GenStore<Io> {
 
     pub(super) fn kept_names(&self) -> BTreeSet<String> {
         let mut keep = BTreeSet::new();
+        let reader_manifests = self.reader_pins.manifests();
         for m in self
             .cur
             .iter()
             .chain(self.prev.iter())
             .chain(self.pinned.iter())
+            .chain(reader_manifests.iter())
         {
             keep.insert(names::manifest_name(m.gen));
             keep.extend(m.files().map(String::from));
