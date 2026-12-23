@@ -104,6 +104,10 @@ impl Play {
                     };
                     session.send_server_command(line);
                 }
+                Command::Dock(n) => {
+                    let pick = n.map_or_else(String::new, |n| format!(" {n}"));
+                    session.send_server_command(format!("/dock{pick}"));
+                }
                 Command::Edit(edit) => self.submit_remote_edit(edit),
                 Command::Boxlist { import, name } => {
                     self.overlay.boxlist_command(import, &name, &mut self.game);
