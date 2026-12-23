@@ -81,6 +81,7 @@ mod exec_craft;
 mod exec_crew;
 mod exec_deck;
 mod exec_deck_drops;
+mod exec_deck_sight;
 mod exec_factory;
 mod exec_fleet;
 mod exec_intent;

@@ -1,23 +1,17 @@
 //! 载具与大环挖掘掉落的载荷构造、原子日志提交与失败回滚。
 
-use super::act_terrain::LocalTerrain;
 use super::handoff_hook::Part;
 use super::state::AuthorityState;
 use super::terrain::bulk::ChunkEdits;
-use anyhow::{bail, Context, Result};
-use mw_actions::reach::{check_sight_shaped, Sight};
+use anyhow::{bail, Result};
 use mw_mod_drops::{DropLocation, DropsStage, DROPS_ID};
-use mw_mod_terrain::TerrainRead;
 use mw_runtime::action::Stage;
 use mw_runtime::RawCmd;
 use mw_session::{Digest, OpId, PlayerId};
 use mw_space_store::SpaceKey;
-use mw_world::state::Aabb;
 use mw_world::{BlockId, BlockPos};
 
 type Cause<'a> = ((PlayerId, OpId, Digest), &'a [u8]);
-
-const EYE: f32 = 1.62;
 
 /// 为目标空间构造挖掘掉落载荷；空差量返回 `None`。
 pub(super) fn build_payload(
@@ -80,7 +74,7 @@ fn revert_cell(
     ring: bool,
     prev_rev: u64,
 ) {
-    if let Ok(blocks) = st.physics_blocks() {
+    if let Ok(blocks) = st.deck_blocks() {
         if ring {
             let _ = st.decks.set_on_ring(key, at, old, &*blocks);
         } else if let Some((yard, spaces)) = st.decks.parts() {
@@ -106,42 +100,4 @@ pub(super) fn read_old_block(
         st.decks.craft(key)?.1
     };
     Some(space.get(at))
-}
-
-/// 站在主世界 `world` 的人在载具坐标里的脚底。眼睛的位置要对，所以先换眼睛再减去眼高。
-pub(super) fn beside(st: &AuthorityState, key: SpaceKey, world: [f32; 3]) -> Result<[f32; 3]> {
-    let eye = [world[0], world[1] + EYE, world[2]].map(f64::from);
-    let inner = st.decks.point_in(key, eye).context("没有这辆载具")?;
-    let inner = inner.map(|v| v as f32);
-    Ok([inner[0], inner[1] - EYE, inner[2]])
-}
-
-/// 主世界 `a` 到 `b` 之间的方块。
-pub(super) fn ground(st: &AuthorityState, a: [i32; 3], b: [i32; 3]) -> Result<LocalTerrain> {
-    let lo = std::array::from_fn(|i| a[i].min(b[i]));
-    let hi = std::array::from_fn(|i| a[i].max(b[i]));
-    let snapshot = st.terrain_snapshot()?;
-    let table = &st.block_table;
-    Ok(LocalTerrain::gather(
-        snapshot,
-        table,
-        &st.chunk_revs,
-        lo,
-        hi,
-    ))
-}
-
-/// 人和载具上被点的那一格（此刻在主世界的 `spot`）之间没有隔着地形。
-pub(super) fn in_sight(st: &AuthorityState, feet: [f32; 3], spot: [i32; 3]) -> Result<()> {
-    let eye = [feet[0], feet[1] + EYE, feet[2]];
-    let terrain = ground(st, eye.map(|v| v.floor() as i32), spot)?;
-    let boxes = |p: [i32; 3]| match p == spot {
-        true => vec![Aabb::FULL],
-        false => terrain.sight_boxes(p),
-    };
-    check_sight_shaped(eye, spot, Sight::Block, &boxes).map_err(|e| match e {
-        mw_runtime::action::Reject::NoLineOfSight => anyhow::anyhow!("被挡住了"),
-        mw_runtime::action::Reject::OutOfReach => anyhow::anyhow!("太远了"),
-        other => anyhow::anyhow!("{other}"),
-    })
 }
