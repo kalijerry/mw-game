@@ -10,14 +10,11 @@ use anyhow::{Context, Result};
 use mw_fleet::RiderView;
 use mw_mod_actors::{ActorsRead, Op as ActorOp};
 use mw_passengers::{deck_view, steps_between, Deck, Place, Stage, Walker, WorldView, REST_MS};
-use mw_physics::DEFAULT_BASE_GRAVITY;
 use mw_runtime::ActorPose;
 use mw_space::Grid;
 use mw_space_store::SpaceKey;
 use mw_transport::CART_KIND;
 use mw_world::{BlockPos, ChunkPos};
-
-const DOWN: [f64; 3] = [0.0, -DEFAULT_BASE_GRAVITY, 0.0];
 
 /// 一次最多告诉客户端多少只。
 const MOST: usize = 256;
@@ -42,6 +39,7 @@ impl AuthorityState {
             .iter()
             .map(|(_, d)| deck_view(d.space, &*blocks, d.placed.grid, &self.physics))
             .collect();
+        let down = self.cur_dim_gravity_accel();
         let fleet = self.decks.yard.as_ref().map(|y| &y.fleet);
         let decks: Vec<Deck<'_>> = hulls
             .iter()
@@ -49,8 +47,8 @@ impl AuthorityState {
             .filter_map(|((key, d), view)| {
                 let (key, pose) = (SpaceKey(*key), d.placed.pose);
                 Some(match d.placed.grid {
-                    Grid::Ring(shape) => Deck::ring(key, view, (shape, pose), DOWN),
-                    Grid::Straight => Deck::craft(key, view, pose, fleet?.bounds(key)?, DOWN),
+                    Grid::Ring(shape) => Deck::ring(key, view, (shape, pose), down),
+                    Grid::Straight => Deck::craft(key, view, pose, fleet?.bounds(key)?, down),
                 })
             })
             .collect();
@@ -59,7 +57,7 @@ impl AuthorityState {
             decks: &decks,
             world: &world,
             materials: &self.physics,
-            gravity: DOWN,
+            gravity: down,
             now_ms,
             steps,
         };

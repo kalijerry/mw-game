@@ -122,7 +122,7 @@ impl Decks {
         Ok(key)
     }
 
-    /// 大环在 `now_ms` 时刻的姿态与主世界解析参考系样本（供物理核验复用）。
+    /// 大环在 `now_ms` 时刻的姿态与外层解析参考系样本（供物理核验复用）。
     pub(in crate::authority) fn ring_sample(
         &self,
         key: u32,
@@ -130,9 +130,40 @@ impl Decks {
     ) -> Option<(mw_space::Placed, mw_physics::FrameSample)> {
         let now = mw_motion::Time::from_ms(i64::try_from(ms).ok()?);
         let k = SpaceKey(key);
-        let g = [0.0, -mw_physics::DEFAULT_BASE_GRAVITY, 0.0];
+        let g = self.dim_gravity_accel();
         let shape = mw_space_walk::ring_shape_of(self.spaces.get(k)?);
         self.rings.get(&k)?.frame_sample_for(shape, now, g)
+    }
+
+    /// 将当前维度全部大环构造为载具求解器使用的内甲板描述（无远程引力，仅内壁接触带有效）。
+    pub(super) fn ring_decks(
+        &self,
+        now_ms: u64,
+        physics: &mw_physics::PhysicsRegistry,
+    ) -> Vec<mw_fleet::RingDeck> {
+        let Ok(ms) = i64::try_from(now_ms) else {
+            return Vec::new();
+        };
+        let now = mw_motion::Time::from_ms(ms);
+        let stone = mw_physics::MaterialId("base:stone".to_owned());
+        let mat = physics.material_or_default(&stone);
+        self.rings
+            .iter()
+            .filter_map(|(&key, ring)| {
+                let space = self.spaces.get(key)?;
+                let shape = mw_space_walk::ring_shape_of(space);
+                let placed = ring.placed_for(shape, now)?;
+                Some(mw_fleet::RingDeck {
+                    pose: placed.pose,
+                    inner_radius: shape.inner_deck_radius(),
+                    half_width: shape.deck_width() * 0.5,
+                    shell_thickness: shape.rim() * 2.0,
+                    material_id: stone.clone(),
+                    material: mat,
+                    overrides: Vec::new(),
+                })
+            })
+            .collect()
     }
 
     /// 成形的熔星炉。

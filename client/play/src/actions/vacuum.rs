@@ -58,6 +58,7 @@ pub(crate) fn advance(p: &mut PlayState, f: &mut Frame<'_>, time: Interval) -> b
                 },
                 1. / 64.,
                 f.eye,
+                f.physics.gravity(),
                 f.sim_range,
                 f.survival.as_mut(),
             );
