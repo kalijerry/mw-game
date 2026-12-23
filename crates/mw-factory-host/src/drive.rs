@@ -38,6 +38,7 @@ impl FactoryState {
             .apply(&mut self.industry.shop.factory, world, events);
         self.drills
             .apply(&mut self.industry.shop.factory, world, events);
+        self.hold_drills();
         self.compute.apply(world, events);
         self.drain_compute();
         self.drain_endgame();
@@ -148,11 +149,13 @@ impl FactoryState {
         }
         self.sync_camera_loads();
         self.sync_site_loads();
+        self.sync_site_generation();
         self.industry.shop.factory.link_motors();
         self.seaport.sync_loads(&mut self.industry.shop.factory);
         self.highbay.sync_loads(&mut self.industry.shop.factory);
         let before = self.industry.now_ms();
         self.industry.advance_shop_scheduled(dt_ms, pool, phase)?;
+        self.apply_site_generation()?;
         self.plant.advance(dt_ms);
         self.seaport.advance(&mut self.industry, dt_ms);
         self.highbay.advance(&mut self.industry, dt_ms);

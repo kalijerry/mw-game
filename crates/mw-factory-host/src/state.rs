@@ -75,6 +75,7 @@ pub struct FactoryState {
     /// 监控探头接在电网上的用电口，放下第一个探头时才挂上。
     pub(crate) camera_loads: crate::camera_power::CameraLoads,
     pub(crate) site_loads: crate::camera_power::CameraLoads,
+    pub(crate) generation: crate::site_generation::Generation,
     /// 工厂钟比世界钟多出的毫秒数，见 `circuit_link`。
     pub(crate) circuit_ahead: i64,
     pub(crate) pending: Option<residency::Pending>,
@@ -206,6 +207,7 @@ impl FactoryState {
                 sites: None,
                 camera_loads: Default::default(),
                 site_loads: crate::camera_power::CameraLoads::skipping(crate::site_power::SEQ_BASE),
+                generation: Default::default(),
                 circuit_ahead: 0,
                 pending,
                 site_pages,
