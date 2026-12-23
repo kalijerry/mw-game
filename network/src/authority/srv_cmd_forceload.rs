@@ -104,7 +104,7 @@ pub(super) fn parse_forceload(args: &[&str]) -> Result<ServerCommand> {
 
 fn player_chunk(st: &AuthorityState, player: PlayerId) -> Result<ChunkPos> {
     let feet = st
-        .player_position(player)
+        .player_feet(player)
         .ok_or_else(|| anyhow::anyhow!("player position unavailable; pass chunk coordinates"))?;
     Ok(ChunkPos::new(
         (feet[0].floor() as Coord).div_euclid(coord(mw_world::CHUNK_SIZE)),

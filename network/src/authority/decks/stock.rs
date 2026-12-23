@@ -40,12 +40,12 @@ impl Decks {
     }
 
     /// 环的中线上离 `from` 最近的一点。大环的环心离甲板很远，下发范围按它算。
-    pub(in crate::authority) fn near_rim(&self, key: u32, from: [f32; 3]) -> Option<[f64; 3]> {
+    pub(in crate::authority) fn near_rim(&self, key: u32, from: [f64; 3]) -> Option<[f64; 3]> {
         let key = SpaceKey(key);
         let ring = self.rings.get(&key)?;
         let radius = ring_shape_of(self.spaces.get(key)?).radius();
         let axis = ring.seat.turn.apply(Ring::AXIS);
-        let rel: [f64; 3] = std::array::from_fn(|i| f64::from(from[i]) - ring.seat.at[i]);
+        let rel: [f64; 3] = std::array::from_fn(|i| from[i] - ring.seat.at[i]);
         let along: f64 = (0..3).map(|i| rel[i] * axis[i]).sum();
         let flat: [f64; 3] = std::array::from_fn(|i| rel[i] - axis[i] * along);
         let far = flat.iter().map(|v| v * v).sum::<f64>().sqrt();

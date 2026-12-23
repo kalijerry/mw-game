@@ -5,10 +5,10 @@ use mw_mod_actors::ActorsRead;
 
 impl Wildlife {
     /// 活跃生物脚下的世界坐标（米）。
-    pub(in crate::authority) fn active_feet(&self) -> impl Iterator<Item = [f32; 3]> + '_ {
+    pub(in crate::authority) fn active_feet(&self) -> impl Iterator<Item = [f64; 3]> + '_ {
         self.actors
             .book()
             .active()
-            .map(|a| a.pose.pos_mm.map(|v| v as f32 / 1000.0))
+            .map(|a| a.pose.pos_mm.map(|v| v as f64 / 1000.0))
     }
 }

@@ -189,7 +189,7 @@ impl AuthorityState {
         &mut self,
         key: SpaceKey,
         cells: impl Iterator<Item = BlockPos>,
-        feet: [f32; 3],
+        feet: [f64; 3],
     ) -> Result<Vec<Spilt>> {
         let Some(factory) = self.factory.as_ref() else {
             return Ok(Vec::new());
@@ -201,7 +201,7 @@ impl AuthorityState {
         let out = self.carry_works(works)?.into_iter();
         Ok(out
             .map(|(_, key, count)| Spilt {
-                at: feet.map(f64::from),
+                at: feet,
                 key,
                 count,
             })

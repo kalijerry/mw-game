@@ -150,8 +150,8 @@ impl Drop for Rig {
     }
 }
 
-fn assert_on_ground(y: f32) {
-    let want = FLOOR as f32 + 1.125;
+fn assert_on_ground(y: f64) {
+    let want = FLOOR as f64 + 1.125;
     assert!((y - want).abs() < 0.25, "应落在真实地面 {want}，实际 y={y}");
 }
 
@@ -203,7 +203,7 @@ fn parking_vehicle_evacuates_all_drops_to_overworld_without_loss() {
     assert_eq!(out.len(), 2);
     assert_eq!(out.iter().map(|d| d.count).sum::<u32>(), 11);
     for d in &out {
-        assert!((d.pos[1] - (pose.at[1] as f32 + 1.5)).abs() < 0.2);
+        assert!((d.pos[1] - (pose.at[1] + 1.5)).abs() < 0.2);
     }
 
     rig.step(&FrameInput::default(), 30);
@@ -211,7 +211,7 @@ fn parking_vehicle_evacuates_all_drops_to_overworld_without_loss() {
     if let Some(p) = first {
         rig.game
             .player_mut()
-            .teleport(Vec3::new(p[0], FLOOR as f32 + 1.0, p[2]));
+            .teleport(Vec3::new(p[0] as f32, FLOOR as f32 + 1.0, p[2] as f32));
     }
     for _ in 0..30 {
         rig.step(&FrameInput::default(), 1);

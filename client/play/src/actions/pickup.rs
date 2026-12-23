@@ -25,7 +25,7 @@ pub(crate) fn scan_in(drops: &DropsSystem, loc: &DropLocation, eye: Vec3) -> Vec
         return Vec::new();
     }
     drops
-        .near_in(loc, body(eye).to_array(), PICKUP_RADIUS)
+        .near_in(loc, body(eye).as_dvec3().to_array(), PICKUP_RADIUS)
         .into_iter()
         .filter(|pile| pile.delay_ms == 0)
         .map(|pile| Req {

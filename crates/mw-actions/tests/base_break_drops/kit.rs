@@ -146,7 +146,7 @@ impl Rig {
         Ok(out)
     }
 
-    pub fn piles(&self) -> Vec<(String, u32, [f32; 3], u32)> {
+    pub fn piles(&self) -> Vec<(String, u32, [f64; 3], u32)> {
         let mut out: Vec<_> = self
             .drops
             .near([0.0; 3], 1.0e6)

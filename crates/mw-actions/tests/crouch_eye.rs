@@ -72,7 +72,7 @@ impl DropsRead for EmptyDrops {
         None
     }
 
-    fn near(&self, _: [f32; 3], _: f32) -> Vec<DropStack> {
+    fn near(&self, _: [f64; 3], _: f32) -> Vec<DropStack> {
         Vec::new()
     }
 
@@ -123,7 +123,7 @@ fn base_views_eye_tracks_crouch_state_and_downward_reach() {
         gate: &gate,
     };
     let stand_eye = standing.eye(PLAYER).unwrap();
-    assert!((stand_eye[1] - (5.6_f32 + 1.62)).abs() < 1e-5);
+    assert!((stand_eye[1] - (5.6_f64 + 1.62)).abs() < 1e-5);
     // 站立眼高 7.22 到 [0, 1, 0] 顶面 y=2.0 为 5.22 > 5.0。
     assert_eq!(
         check_reach(stand_eye, target, reach),
@@ -142,7 +142,7 @@ fn base_views_eye_tracks_crouch_state_and_downward_reach() {
         gate: &gate,
     };
     let crouch_eye = crouched.eye(PLAYER).unwrap();
-    assert!((crouch_eye[1] - (5.6_f32 + 1.27)).abs() < 1e-5);
+    assert!((crouch_eye[1] - (5.6_f64 + 1.27)).abs() < 1e-5);
     // 下蹲眼高 6.87 到 [0, 1, 0] 顶面 y=2.0 为 4.87 <= 5.0。
     assert_eq!(check_reach(crouch_eye, target, reach), Ok(()));
     // 缺席玩家仍返回 None。

@@ -66,6 +66,8 @@ pub(crate) struct Vehicles {
     motions: BTreeMap<u64, Motion>,
     /// 联机时刚下来的那辆停在哪，服务端的消息跟上之前照这个摆。
     pub(crate) parked: Option<crate::remote::parked::Parked>,
+    /// 联机时自己坐的那辆从服务端的名单里不见了多久，秒。
+    pub(crate) unseen: Option<f32>,
     /// 自己坐的载具这一帧的水平速度，下车时带着走。
     carried: Vec3,
 }
@@ -202,6 +204,7 @@ impl VoxelGame {
                 self.player.set_seat(None);
             }
         }
+        self.vehicles.unseen = self.vehicles.unseen.map(|t| t + dt);
         let sneak = input.movement.sneak;
         if self.vehicles.riding.is_some() && sneak && !self.vehicles.sneak_down {
             self.dismount();

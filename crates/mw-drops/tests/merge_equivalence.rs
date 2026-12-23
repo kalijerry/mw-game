@@ -28,7 +28,7 @@ fn exhaustive(mut rows: Vec<Pile>, radius: f32) -> Vec<Pile> {
         let mut j = i + 1;
         while j < rows.len() {
             let ((a, x), (b, y)) = (rows[i], rows[j]);
-            let distance: f32 = (0..3).map(|k| (a.pos[k] - b.pos[k]).powi(2)).sum();
+            let distance: f32 = (0..3).map(|k| ((a.pos[k] - b.pos[k]) as f32).powi(2)).sum();
             let n = limit(a.item).saturating_sub(a.count).min(b.count);
             if a.item == b.item && x == y && distance <= radius * radius && n > 0 {
                 rows[i].0.count += n;
@@ -59,7 +59,7 @@ fn check(rows: Vec<Pile>, radius: f32) {
     assert_eq!(actual.to_bytes(), expected.to_bytes());
 }
 
-fn pile(i: usize, x: f32, item: u32) -> ItemDrop {
+fn pile(i: usize, x: f64, item: u32) -> ItemDrop {
     ItemDrop {
         id: i as u64 + 1,
         pos: [x, 1., 0.],
@@ -73,7 +73,7 @@ fn pile(i: usize, x: f32, item: u32) -> ItemDrop {
 
 #[test]
 fn repeated_tail_moves_change_both_item_and_location_in_one_word() {
-    let mut rows: Vec<_> = (0..260).map(|i| (pile(i, i as f32 * 8., 2), 0)).collect();
+    let mut rows: Vec<_> = (0..260).map(|i| (pile(i, i as f64 * 8., 2), 0)).collect();
     rows[0] = (pile(0, -0.5, 3), 1);
     rows[63] = (pile(63, 0.25, 3), 1);
     rows[259] = (pile(259, -1.25, 3), 1);
@@ -95,9 +95,9 @@ fn different_counts_keys_and_distances_keep_identical_save_bytes() {
         for radius in [0., 0.5, 0.75, 0.99999, 1., 2.5] {
             let rows = (0..n)
                 .map(|i| {
-                    let mut d = pile(i, (draw() % 91) as f32 / 8. - 6., draw() % 6);
-                    d.pos[1] = (draw() % 9) as f32 * 0.25;
-                    d.pos[2] = (draw() % 5) as f32 * 0.125;
+                    let mut d = pile(i, f64::from(draw() % 91) / 8. - 6., draw() % 6);
+                    d.pos[1] = f64::from(draw() % 9) * 0.25;
+                    d.pos[2] = f64::from(draw() % 5) * 0.125;
                     d.count = 1 + draw() % 9;
                     (d, draw() % 3)
                 })

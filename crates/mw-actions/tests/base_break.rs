@@ -45,7 +45,7 @@ fn drop_is_minted_once_as_block_drop_and_conserves() {
     assert_eq!(piles.len(), 1);
     assert_eq!(piles[0].key.item, "dirt");
     assert_eq!(piles[0].count, 1);
-    assert_eq!(piles[0].pos, AHEAD.map(|v| v as f32 + 0.5));
+    assert_eq!(piles[0].pos, AHEAD.map(|v| v as f64 + 0.5));
     assert_eq!(piles[0].delay_ms, 400);
     assert!(!w.terrain.blocks.contains_key(&AHEAD));
     assert_eq!(out.handoff, None);

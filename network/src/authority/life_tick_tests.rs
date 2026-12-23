@@ -247,3 +247,32 @@ fn server_breath_gear_extends_max_air_to_45_seconds() {
     let env = st.surroundings(P);
     assert_eq!(env.max_air_ms, 45_000);
 }
+
+#[test]
+fn a_hungry_wearer_of_the_nourish_charm_is_fed_by_the_server() {
+    use mw_items::{ItemRegistry, ItemStack, RecipeRegistry};
+    let json = r#"{"items":[{"key":"charm_nourish","name":"滋养护符","category":"other"},
+        {"key":"bread","name":"面包","category":"other","food":{"satiety":6}}]}"#;
+    let reg = ItemRegistry::from_json(json).unwrap();
+    let (charm, bread) = (reg.id("charm_nourish").unwrap(), reg.id("bread").unwrap());
+    let recipes = RecipeRegistry::from_json(&reg, r#"{"recipes":[]}"#).unwrap();
+    let mut st = host(Intensity::Standard, 20);
+    st.diets = super::diet::DietHost::new(&reg, Intensity::Standard, Default::default());
+    st.diets.admit(P.0);
+    let mut core = st.players.state.core(P.0).unwrap().clone();
+    st.players = super::players::Players::new(Arc::new(reg), Arc::new(recipes));
+    core.active_mut()
+        .trinkets
+        .set(5, Some(ItemStack::new(charm, 1)));
+    core.active_mut().inv.set(0, Some(ItemStack::new(bread, 4)));
+    st.players.state.insert(P.0, core, 0);
+    let mut hungry = PlayerDiet::new(Intensity::Standard);
+    hungry.exert_micro(400_000_000);
+    let before = hungry.bar();
+    assert!(before < 10, "{before}");
+    st.diets.state.insert(P.0, hungry);
+    run(&mut st, 1000, 3000);
+    let left = st.players.state.core(P.0).unwrap().active().inv.get(0);
+    assert_eq!(left.map(|s| s.count), Some(3));
+    assert!(st.diets.get(P.0).unwrap().bar() > before);
+}

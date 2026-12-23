@@ -2,6 +2,7 @@
 //! 成长、土壤和存档规则全部在 `mw-mod-farm`；这里只持有世界侧的读数与方块同步。
 
 use super::farm_hive::scoop;
+use super::farm_probe::probe;
 use crate::look_extra::LookLine;
 use crate::pack::GameplayPack;
 use crate::pack_ctx::{InteractionOutcome, PackContext};
@@ -199,6 +200,10 @@ impl GameplayPack for FarmPack {
                 }
                 refresh_cell(&mut self.host, ctx, farm_pos);
                 InteractionOutcome::Consumed
+            }
+            Some(UseKind::Probe) => {
+                let down = i32::from(crop_stage_of(&name).is_some());
+                probe(&mut self.host, pos.offset([0, -down, 0]), ctx)
             }
             Some(UseKind::Scoop) => scoop(&mut self.host, pos, ctx),
             Some(UseKind::FeedSapling) => handle_feed_sapling(&mut self.host, pos, ctx),

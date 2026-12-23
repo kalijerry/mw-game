@@ -13,9 +13,6 @@ use mw_runtime::action::Reject;
 use mw_world::BlockPos;
 use std::sync::Arc;
 
-/// 物品搬运的操作编号到这里为止；再往后是锁和弃置，载具上没有。
-const LAST_MOVE: u8 = 5;
-
 /// 口袋坐标上的容器操作；普通坐标返回 `None`，由调用方按地上的办法做。
 pub(super) fn exec(
     p: &mut PlayState,
@@ -35,7 +32,7 @@ pub(super) fn exec(
     let (key, cell) = pocketed(at)?;
     let eye = f.decks.iter().find(|d| d.key == key).map(|d| d.near(cell));
     Some(match eye {
-        Some(eye) if op.kind <= LAST_MOVE => {
+        Some(eye) if op.kind <= mw_actions::LAST_POCKET_MOVE => {
             let real = stand(players, eye, now_ms);
             let done = exchange(p, f, players, specs, (at, cell, op), (seq, now_ms));
             if let Some(real) = real {

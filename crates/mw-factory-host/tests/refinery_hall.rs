@@ -231,3 +231,65 @@ fn pump_rig_draws_crude_on_an_oil_field() {
         "{held:?}"
     );
 }
+
+/// 八座常压塔，残油没人用也没人抽走，别的馏分有人一直抽。残油存满以后八座塔一起停，页面报的是残油。
+/// 把残油抽走，剩下的原油接着炼完，四样馏分的总数和投的原油对得上。
+#[test]
+fn one_full_cut_stops_every_tower_and_loses_nothing() {
+    const TOWER: &str = heated!("refinery_atmos_tower_t4");
+    // 残油厂里最多攒 409600 毫升，一批出 350，满了是 1171 批；出液口里还能存一些，多备些原油。
+    const BATCHES: u32 = 1_500;
+    let mut hall = Hall::open(None);
+    let roof = build(&mut hall, &[TOWER; 8]);
+    for z in [5, 8, 11, 14] {
+        for x in (4..44).step_by(4) {
+            hall.put(BlockPos::new(x, roof, z), "plant_exhaust");
+        }
+    }
+    hall.put(BlockPos::new(45, 2, 11), "port_fluid_out_t2");
+    hall.run(2_000);
+    let id = |hall: &Hall, key| hall.state.industry.shop.fluid_id(key).unwrap();
+    let (crude, residue) = (id(&hall, "crude_oil"), id(&hall, "residue_k3"));
+    let ports = [&TANKS[..], &[BlockPos::new(45, 2, 11)]].concat();
+    let mut left = BATCHES * 1_000;
+    let mut taken = std::collections::BTreeMap::<u32, u32>::new();
+    let mut second = |hall: &mut Hall, open: bool| {
+        while left > 0 {
+            let fill =
+                |m: &mut Machine| m.tanks_in[0].write().unwrap().fill(crude, left.min(1_000));
+            let Some(Ok(taken @ 1..)) = hall.state.industry.with_machine(CRUDE, fill) else {
+                break;
+            };
+            left -= taken;
+        }
+        hall.run(1_000);
+        for &at in &ports {
+            let empty = |m: &mut Machine| {
+                let mut tank = m.tanks_out[0].write().unwrap();
+                let held = tank.contents().filter(|c| open || c.0 != residue);
+                held.map(|(fluid, ml)| (fluid, tank.drain(ml).map_or(0, |d| d.1)))
+            };
+            if let Some((fluid, ml)) = hall.state.industry.with_machine(at, empty).unwrap() {
+                *taken.entry(fluid).or_default() += ml;
+            }
+        }
+        (left, taken.clone())
+    };
+    for _ in 0..1_500 {
+        second(&mut hall, false);
+    }
+    let view = hall.state.plant_view(TERMINAL).unwrap();
+    assert_eq!((view.devices, view.busy), (8, 0), "{view:?}");
+    let told = hall.state.plant_short(&view);
+    assert!(matches!(view.stall, Some(Stall::Output(_))), "{view:?}");
+    assert_eq!(told, [("residue_k3".to_owned(), true)]);
+
+    let mut end = (0, Default::default());
+    for _ in 0..600 {
+        end = second(&mut hall, true);
+    }
+    let made = |key| end.1[&id(&hall, key)];
+    assert_eq!(end.0, 0);
+    let cuts = ["light_gas", "naphtha", "light_oil", "residue_k3"].map(made);
+    assert_eq!(cuts, [100, 300, 250, 350].map(|ml| ml * BATCHES));
+}

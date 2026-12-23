@@ -141,7 +141,7 @@ impl Loose {
     /// 玩家从眼睛位置朝视线方向丢出一堆物品（普通世界）。
     pub(crate) fn throw(&mut self, eye: Vec3, forward: Vec3, stack: ItemStack) {
         self.drops.throw(
-            eye.to_array(),
+            eye.as_dvec3().to_array(),
             forward.to_array(),
             stack.item.0,
             stack.count,
@@ -152,7 +152,7 @@ impl Loose {
     pub(crate) fn throw_in_with_vel(
         &mut self,
         loc: DropLocation,
-        start: [f32; 3],
+        start: [f64; 3],
         vel: [f32; 3],
         stack: ItemStack,
     ) {
@@ -168,7 +168,7 @@ impl Loose {
         forward: Vec3,
         stack: ItemStack,
     ) {
-        let mut start = (eye + forward * 0.4).to_array();
+        let mut start = (eye + forward * 0.4).as_dvec3().to_array();
         start[1] -= 0.2;
         let mut vel = (forward * 5.0).to_array();
         vel[1] += 1.5;
@@ -204,7 +204,7 @@ impl Loose {
             self.drops.step_in(&overworld, dt, &env, &ground, &limit);
         }
         if let Some(s) = survival {
-            let body = crate::actions::body(eye).to_array();
+            let body = crate::actions::body(eye).as_dvec3().to_array();
             let drop_items = self.drops.items().cloned();
             self.drops.attract_in(&overworld, body, dt, &|it, d, n| {
                 can_accept_drop(s, drop_items.as_deref(), it, d, n)

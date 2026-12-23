@@ -10,7 +10,7 @@ impl Drops {
     /// [`Drops::pickup_in`] 配合带容量检查的 [`Drops::attract_in`]。
     pub fn collect(
         &mut self,
-        player: [f32; 3],
+        player: [f64; 3],
         dt: f32,
         accept: &mut dyn FnMut(u32, u32) -> u32,
     ) -> Vec<(u32, u32)> {
@@ -23,7 +23,7 @@ impl Drops {
     pub fn collect_in(
         &mut self,
         loc: &DropLocation,
-        player: [f32; 3],
+        player: [f64; 3],
         dt: f32,
         accept: &mut dyn FnMut(u32, u32) -> u32,
     ) -> Vec<(u32, u32)> {
@@ -36,7 +36,7 @@ impl Drops {
     pub fn pickup_in(
         &mut self,
         loc: &DropLocation,
-        player: [f32; 3],
+        player: [f64; 3],
         accept: &mut dyn FnMut(u32, u32) -> u32,
     ) -> Vec<(u32, u32)> {
         let p = self.params;
@@ -51,7 +51,7 @@ impl Drops {
                 return true;
             }
             let dist = distance(player, d.pos);
-            if dist > p.pickup_radius {
+            if dist > f64::from(p.pickup_radius) {
                 return true;
             }
             let left = accept(d.item, d.count);
@@ -72,7 +72,7 @@ impl Drops {
     pub fn attract_in(
         &mut self,
         loc: &DropLocation,
-        player: [f32; 3],
+        player: [f64; 3],
         dt: f32,
         can_accept: &dyn Fn(u32, u32, u32) -> bool,
     ) {
@@ -93,14 +93,14 @@ impl Drops {
                 player[2] - d.pos[2],
             ];
             let dist = (to[0] * to[0] + to[1] * to[1] + to[2] * to[2]).sqrt();
-            if dist <= p.pickup_radius || dist > p.attract_radius {
+            if dist <= f64::from(p.pickup_radius) || dist > f64::from(p.attract_radius) {
                 continue;
             }
             let drop_data = data.get(&d.id).copied().unwrap_or(0);
             if !can_accept(d.item, drop_data, d.count) {
                 continue;
             }
-            let pull = (p.attract_speed * dt / dist).min(1.0);
+            let pull = (f64::from(p.attract_speed * dt) / dist).min(1.0);
             for (k, t) in to.iter().enumerate() {
                 d.pos[k] += t * pull;
                 d.vel[k] = 0.0;
@@ -109,7 +109,7 @@ impl Drops {
     }
 }
 
-fn distance(a: [f32; 3], b: [f32; 3]) -> f32 {
+fn distance(a: [f64; 3], b: [f64; 3]) -> f64 {
     let dx = a[0] - b[0];
     let dy = a[1] - b[1];
     let dz = a[2] - b[2];

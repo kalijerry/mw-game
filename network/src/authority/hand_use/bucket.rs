@@ -3,10 +3,10 @@
 use crate::authority::block_table::reference;
 use crate::authority::exec_act::Planned;
 use crate::authority::exec_throw::SpawnView;
-use crate::authority::exec_xp::neighbor;
 use crate::authority::state::AuthorityState;
 use anyhow::{anyhow, bail, Context, Result};
 use mw_actions::base::{BaseStages, BaseViews};
+use mw_actions::face_neighbor as neighbor;
 use mw_actions::reach::{check_aim, Sight};
 use mw_actions::Outcome;
 use mw_coord::{coord, Coord};
@@ -132,7 +132,7 @@ fn swap(
             .context("player missing")?
             .pose
             .pos;
-        let at = [feet[0], feet[1] + 0.5, feet[2]].map(|v| v as f32);
+        let at = [feet[0], feet[1] + 0.5, feet[2]];
         let view = SpawnView::new(st);
         let drop = DropIntent::Spawn {
             pos: at,

@@ -1,7 +1,7 @@
 //! `base:actions` 钩子：逐条取请求，核对、提交，把结果交回帧。
 
 use super::bridge::{close_players, open_boxes, open_players, sync_box};
-use super::snapshot::{face_offset, Aim, TerrainSnap};
+use super::snapshot::{Aim, TerrainSnap};
 use super::writer::WorldWriter;
 use super::{pickup, Action, ActionHost, ActionResult, Req, SpecTable, Tag, LOCAL_PLAYER};
 use crate::production::{Frame, PlayState};
@@ -126,7 +126,7 @@ fn exec(
     let aim = match action {
         Action::Break { pos, .. } | Action::Container { pos, .. } => Some(Aim::Block(pos)),
         Action::UseBlock { pos, face, .. } => {
-            let at = face_offset(pos, face).ok_or(Reject::Invalid("面编号无效"))?;
+            let at = mw_actions::face_neighbor(pos, face).ok_or(Reject::Invalid("面编号无效"))?;
             Some(Aim::place(eye.to_array(), at))
         }
         _ => None,
