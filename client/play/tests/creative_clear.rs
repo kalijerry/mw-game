@@ -6,6 +6,7 @@ use mw_play::{combat_pack, Mode, PackConfig, Survival, VoxelGame, MOB_WANDERER_K
 use mw_player::FrameInput;
 use mw_runtime::Residency;
 use mw_stream::StreamConfig;
+use mw_world::Coord;
 use std::time::Duration;
 
 #[test]
@@ -39,7 +40,7 @@ fn creative_attack_removes_a_work_hound() {
     let ahead = game.player().look.direction();
     for kind in ["base:fauna_work_hound", MOB_WANDERER_KIND] {
         let p = eye + ahead * 2.0;
-        let mm = [p.x, eye.y.floor() - 1.0, p.z].map(|v| (v * 1_000.) as i32);
+        let mm = [p.x, eye.y.floor() - 1.0, p.z].map(|v| (v * 1_000.) as Coord);
         let id = game
             .spawn_actor_kind(kind, mm, Some(Residency::Persistent))
             .expect("种类已登记");

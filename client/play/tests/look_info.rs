@@ -1,9 +1,9 @@
 mod kit;
-use glam::IVec3;
 use kit::cfg;
 use mw_play::VoxelGame;
+use mw_player::CellVec;
 use mw_player::{FrameInput, Hit};
-use mw_world::{BlockPos, BlockRegistry};
+use mw_world::{BlockPos, BlockRegistry, Coord};
 
 fn run(g: &mut VoxelGame, frames: usize) {
     for _ in 0..frames {
@@ -14,8 +14,8 @@ fn run(g: &mut VoxelGame, frames: usize) {
 
 fn hit_at(p: BlockPos) -> Option<Hit> {
     Some(Hit {
-        cell: IVec3::new(p.x, p.y, p.z),
-        normal: IVec3::Y,
+        cell: CellVec::new(p.x, p.y, p.z),
+        normal: CellVec::Y,
         distance: 2.0,
     })
 }
@@ -24,9 +24,9 @@ fn spot(g: &mut VoxelGame) -> BlockPos {
     run(g, 300);
     let f = g.player().body.pos;
     BlockPos::new(
-        f.x.floor() as i32 + 2,
-        f.y.floor() as i32 + 3,
-        f.z.floor() as i32,
+        f.x.floor() as Coord + 2,
+        f.y.floor() as Coord + 3,
+        f.z.floor() as Coord,
     )
 }
 

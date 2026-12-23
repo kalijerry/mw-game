@@ -255,6 +255,11 @@ impl Piece {
         })
     }
 
+    /// 接通后到时自己断开的件。
+    pub(crate) fn timed(self) -> bool {
+        matches!(self, Self::Switch(..) | Self::Sensor(Sensor::Target))
+    }
+
     /// 手动信号源该送出的强度。
     pub(crate) fn source_level(self) -> Option<u8> {
         match self {

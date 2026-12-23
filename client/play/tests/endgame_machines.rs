@@ -12,7 +12,7 @@ mod kit;
 use kit::new_game as game;
 use mw_items::Kind;
 use mw_play::VoxelGame;
-use mw_world::{BlockPos, BlockRegistry};
+use mw_world::{coord, BlockPos, BlockRegistry, Coord};
 
 /// (输入物品键与数量, 工时, 能耗, 产物键与数量)
 type Row = (Vec<(String, u32)>, u32, u32, (String, u32));
@@ -98,20 +98,23 @@ fn placed_endgame_machines_register_with_the_industry() {
     }
     let f = g.player().body.pos;
     let base = BlockPos::new(
-        f.x.floor() as i32 + 2,
-        f.y.floor() as i32 + 3,
-        f.z.floor() as i32,
+        f.x.floor() as Coord + 2,
+        f.y.floor() as Coord + 3,
+        f.z.floor() as Coord,
     );
     let names = ["dense_compressor", "star_fuel_synthesizer"];
     for (i, n) in names.iter().enumerate() {
         let id = g.registry().lookup(&format!("base:{n}")).unwrap();
-        g.set_block(BlockPos::new(base.x, base.y, base.z + 2 * i as i32), id);
+        g.set_block(
+            BlockPos::new(base.x, base.y, base.z + coord(2 * i as i32)),
+            id,
+        );
     }
     for _ in 0..5 {
         g.frame(&mw_player::FrameInput::default(), 0.016);
     }
     for (i, n) in names.iter().enumerate() {
-        let at = BlockPos::new(base.x, base.y, base.z + 2 * i as i32);
+        let at = BlockPos::new(base.x, base.y, base.z + coord(2 * i as i32));
         assert!(g.industry().unwrap().is_machine(at), "{n} 没有登记到工业侧");
     }
 }

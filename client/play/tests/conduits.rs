@@ -4,7 +4,7 @@ use mw_logistics::tag_look::{LookError, TagLook};
 use mw_play::{LabelerAction, VoxelGame};
 use mw_player::FrameInput;
 use mw_stream::StreamConfig;
-use mw_world::{BlockPos, BlockRegistry};
+use mw_world::{BlockPos, BlockRegistry, Coord};
 use std::time::{Duration, Instant};
 
 /// 把区块流进来，返回玩家头顶上方的一个空格。
@@ -14,9 +14,9 @@ fn settle(g: &mut VoxelGame) -> BlockPos {
         g.frame(&FrameInput::default(), 1. / 60.);
         let f = g.player().body.pos;
         let p = BlockPos::new(
-            f.x.floor() as i32,
-            f.y.floor() as i32 + 3,
-            f.z.floor() as i32,
+            f.x.floor() as Coord,
+            f.y.floor() as Coord + 3,
+            f.z.floor() as Coord,
         );
         if g.block(p).is_some() || Instant::now() > deadline {
             return p;

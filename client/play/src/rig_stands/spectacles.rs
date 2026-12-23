@@ -4,6 +4,7 @@
 
 use super::{cranes, key, rotors};
 use crate::game::VoxelGame;
+use mw_player::CellVec;
 use mw_scene::voxel::rig::{crowd::Stand, Look, Placed};
 use mw_world::body::turned;
 use mw_world::BlockPos;
@@ -68,7 +69,7 @@ impl VoxelGame {
             let light = |at: BlockPos, turn, place: &Placement| {
                 let lit = place.lit_from.map(|d| {
                     let p = at.offset(turned(d, turn));
-                    self.light_at(glam::IVec3::new(p.x, p.y, p.z))
+                    self.light_at(CellVec::new(p.x, p.y, p.z))
                 });
                 lit.into_iter()
                     .flatten()

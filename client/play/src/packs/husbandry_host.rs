@@ -8,7 +8,7 @@ use crate::PackContext;
 use mw_mod_husbandry::host::{Cell, HusbandryHost};
 use mw_mod_husbandry::{Pasture, PastureHost, PenPos, Stray};
 use mw_runtime::Residency;
-use mw_world::{BlockAccess, BlockPos, BlockRegistry};
+use mw_world::{BlockAccess, BlockPos, BlockRegistry, Coord};
 
 /// 借用一次包上下文，实现模块要求的宿主接口。
 pub(crate) struct CtxHost<'a, 'b>(pub &'a mut PackContext<'b>);
@@ -44,7 +44,7 @@ impl PastureHost for CtxHost<'_, '_> {
             })
             .collect()
     }
-    fn spawn(&mut self, species: &str, pos_mm: [i32; 3]) -> Option<u64> {
+    fn spawn(&mut self, species: &str, pos_mm: [Coord; 3]) -> Option<u64> {
         self.0
             .actors
             .spawn_kind(species, pos_mm, Some(Residency::Persistent))

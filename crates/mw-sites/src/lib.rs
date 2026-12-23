@@ -11,13 +11,17 @@ pub mod compile;
 pub mod foundation;
 pub mod grammar;
 pub mod grammar_ops;
+pub mod graph;
+pub mod graph_expand;
 pub mod hut_mats;
 pub mod huts;
 pub mod ir;
+pub mod ir_tags;
 pub mod loot_huts;
 pub mod loot_towers;
 pub mod metrics;
 pub mod palette;
+pub mod palette_ext;
 pub mod plan;
 pub mod roads;
 pub mod roads_path;
@@ -27,8 +31,14 @@ pub mod settlement_ops;
 pub mod settlement_types;
 pub mod sieve;
 pub mod smoke;
+pub mod socket;
+pub mod socket_solve;
 pub mod stage;
 pub mod stage_dispatch;
+pub mod stitch;
+pub mod stitch_emit;
+pub mod stitch_path;
+pub mod templates;
 pub mod themes;
 pub mod tower_mats;
 pub mod towers;
@@ -49,6 +59,10 @@ pub use grammar::{
     arch_curve_y, arch_height, compile_all_pieces, isqrt_i64, rasterize_piece, ring_points,
     spiral_stair_steps, Rect2, RoofStyle, ShapeGrammar,
 };
+pub use graph::{
+    expand_grammar, simplified_fallback, AbstractGraph, DungeonSize, EdgeKind, GraphEdge,
+    GraphNode, NodeKind, GRAPH_MAX_NODES,
+};
 pub use hut_mats::HutMats;
 pub use huts::{
     build_hut_ops, hut_age_profile, p_eff_permille, select_hut_archetype, waymarker_in_cell,
@@ -56,7 +70,8 @@ pub use huts::{
 };
 pub use ir::{
     compile_site_pieces, smoke_pieces, Axis2, ChunkOp, CompiledSite, FixtureKind, MarkerKind, Pass,
-    Piece, PlotMeta, PlotZone, Rot4, Tag, VillageBlueprintMeta,
+    Piece, PlotMeta, PlotZone, Rot4, SignalRole, SlotFallback, Tag, VillageBlueprintMeta,
+    FLAG_CARVE_OPENING,
 };
 pub use loot_huts::{
     hut_chest_loot, LootEntry, CHEST_CANOPY_SUPPLY, CHEST_FISHERY_MAIN, CHEST_FISHERY_SUNKEN,
@@ -86,7 +101,13 @@ pub use settlement::{
     SettlementRoadKind, SettlementRoadTile, SETTLEMENT_MAX_RADIUS,
 };
 pub use sieve::{dist_sq_i128, site_in_cell, sites_in_padded_rect, PlanCtx, PlannedSite, Rank};
+pub use socket::{
+    aabb_intersects_padded, embed_dungeon, manhattan3, rotate_xz, rotated_bounds, Dir6, DockedLink,
+    Embedding, PlacedModule, Port, SocketClass, ALL_ROT4, LEVEL_HEIGHT, MAX_BACKTRACKS, MAX_NODES,
+};
 pub use stage::SiteStage;
+pub use stitch::{assemble_dungeon, layout_pieces, DungeonLayout, RoomVariant, TunnelSegment};
+pub use templates::{template_for, ModuleTemplate, MODULE_TEMPLATES};
 pub use tower_mats::{TowerMats, TOWER_EXTRA_BLOCKS};
 pub use towers::{
     build_tower_ops, select_tower_archetype, tower_age_profile, tower_bounds, tower_p_eff_permille,

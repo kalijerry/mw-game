@@ -77,7 +77,9 @@ impl Queue {
     fn in_reach_of(&self, origin: Option<ChunkPos>, p: ChunkPos) -> bool {
         origin.is_none_or(|c| {
             let [h, v] = self.view.map(u32::from);
-            p.x.abs_diff(c.x) <= h && p.z.abs_diff(c.z) <= h && p.y.abs_diff(c.y) <= v
+            p.x.abs_diff(c.x) <= h as _
+                && p.z.abs_diff(c.z) <= h as _
+                && p.y.abs_diff(c.y) <= v as _
         })
     }
 

@@ -203,7 +203,7 @@ impl VoxelGame {
         let riding = self.riding();
         let near = |r: &&ActorRecord| {
             let c = r.pose.chunk();
-            let at = r.pose.pos_mm.map(|v| f64::from(v) / 1_000.0);
+            let at = r.pose.pos_mm.map(|v| (v as f64) / 1_000.0);
             Some(r.id) != riding
                 && sim.contains(mw_world::ChunkPos::new(c.x, c.y, c.z))
                 && (actors.crew.holds(r.id) || decks.iter().any(|d| d.covers(at)))
@@ -212,7 +212,7 @@ impl VoxelGame {
         all.filter_map(|r| {
             let spec = actors.spec(r.kind)?;
             let kind = actors.kind_name(r.kind)?;
-            let at = DVec3::from(r.pose.pos_mm.map(|v| f64::from(v) / 1_000.0));
+            let at = DVec3::from(r.pose.pos_mm.map(|v| (v as f64) / 1_000.0));
             if kind == CART_KIND && cart_at(self, at, 0.0).is_some() {
                 return None;
             }

@@ -18,8 +18,8 @@ fn tools_catalog_is_complete() {
         Counts {
             rows: 431,
             first: 76,
-            later: 346,
-            skip: 8,
+            later: 348,
+            skip: 6,
             refs: 1,
             entries: 431,
         },
@@ -91,14 +91,16 @@ fn sample_3_deferred_extensions() {
         "base:micro_chisel",
         "base:micro_tile",
         "base:banner_{color8}",
-        "base:bow",
-        "base:arrow_{flint,bronze,steel}",
         "base:team_banner",
     ] {
         let e = find(&f, key);
         assert_eq!(e.phase, Phase::Skip);
         assert_eq!(e.skip_reason.as_deref(), Some("cd5"));
         assert!(e.name.contains("扩展") || e.name.contains("首版不做"));
+    }
+    // 弓和箭后来改为现在做。
+    for key in ["base:bow", "base:arrow_{flint,bronze,steel}"] {
+        assert_eq!(find(&f, key).phase, Phase::Later);
     }
     assert_eq!(find(&f, "base:banner_{color8}").ids.len(), 8);
     assert_eq!(find(&f, "base:arrow_{flint,bronze,steel}").ids.len(), 3);

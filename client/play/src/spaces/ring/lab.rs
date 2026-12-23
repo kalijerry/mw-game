@@ -6,6 +6,7 @@ use crate::game::VoxelGame;
 use glam::Vec3;
 use mw_forge_ring::GardenRing;
 use mw_motion::Time;
+use mw_player::cell_at;
 use mw_player::Carried;
 use mw_ring::RingShape;
 use mw_space_store::SpaceKey;
@@ -244,7 +245,7 @@ impl VoxelGame {
                 .spaces
                 .stash
                 .map_or(self.player.body.pos, |s| s.inner.pos);
-            let under = (feet - glam::DVec3::Y * 0.05).floor().as_ivec3();
+            let under = cell_at(feet - glam::DVec3::Y * 0.05);
             let space = self.dim.spaces.spaces.get(key)?;
             let id = space.get(BlockPos::new(under.x, under.y, under.z));
             self.registry

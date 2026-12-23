@@ -9,7 +9,7 @@ use mw_play::{
 };
 use mw_player::{FrameInput, Hit};
 use mw_stream::StreamConfig;
-use mw_world::{BlockPos, BlockRegistry, AIR};
+use mw_world::{BlockPos, BlockRegistry, Coord, AIR};
 
 fn cfg() -> StreamConfig {
     StreamConfig {
@@ -61,9 +61,9 @@ fn open_game(seed: i64) -> (VoxelGame, mw_items::ItemRegistry, BlockPos) {
     settle(&mut g);
     let feet = g.player().body.pos;
     let base = BlockPos::new(
-        feet.x.floor() as i32 + 2,
-        feet.y.floor() as i32,
-        feet.z.floor() as i32,
+        feet.x.floor() as Coord + 2,
+        feet.y.floor() as Coord,
+        feet.z.floor() as Coord,
     );
     for dx in -1..=3 {
         for dz in -2..=2 {
@@ -101,8 +101,8 @@ fn use_slot(
 
 fn hit_at(pos: BlockPos) -> Hit {
     Hit {
-        cell: glam::IVec3::new(pos.x, pos.y, pos.z),
-        normal: glam::IVec3::Y,
+        cell: mw_player::CellVec::new(pos.x, pos.y, pos.z),
+        normal: mw_player::CellVec::Y,
         distance: 2.0,
     }
 }

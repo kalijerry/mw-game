@@ -4,7 +4,7 @@ use crate::VoxelGame;
 use glam::Vec3;
 use mw_player::Player;
 use mw_player::{Camera, Hit, UseAction};
-use mw_world::{can_stand, BlockAccess, BlockId, BlockPos, BlockRegistry, Face, Placement};
+use mw_world::{can_stand, coord, BlockAccess, BlockId, BlockPos, BlockRegistry, Face, Placement};
 
 impl VoxelGame {
     /// 玩家的可变引用，用来改位置和视角。
@@ -42,7 +42,7 @@ impl VoxelGame {
         let n = hit.normal;
         let face = Face::ALL
             .into_iter()
-            .find(|f| f.axes().0 == [n.x, n.y, n.z])?;
+            .find(|f| f.axes().0.map(coord) == [n.x, n.y, n.z])?;
         let under = self.dim.streamer.world().block(at)?;
         mw_world::merge_slab(&*self.registry, under, face, block).map(|full| (at, full))
     }
@@ -75,7 +75,7 @@ impl VoxelGame {
         let n = hit.normal;
         let hit_face = Face::ALL
             .into_iter()
-            .find(|f| f.axes().0 == [n.x, n.y, n.z])
+            .find(|f| f.axes().0.map(coord) == [n.x, n.y, n.z])
             .unwrap_or(horizontal.opposite());
         let steep = cam.pitch.abs() > 1.05;
         let eye_y = cam.eye.y + f64::from(cam.pitch.sin() * hit.distance);
@@ -87,7 +87,7 @@ impl VoxelGame {
                 Face::NegY
             }),
             hit_face,
-            hit_y: (eye_y - f64::from(hit.cell.y)).clamp(0.0, 1.0) as f32,
+            hit_y: (eye_y - hit.cell.y as f64).clamp(0.0, 1.0) as f32,
         };
         ctx.quantized()
     }

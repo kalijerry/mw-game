@@ -10,23 +10,19 @@
 //! `done`（刚才那个动作做成了）。拆除回执 `items:物品,…` 是手里还没放下的料。
 
 use crate::table_craft::{InfusionRecipe, INFUSION_RECIPES};
-use mw_magic::magic_automation_arms::{ARM_PLACE_MS, ARM_POWER_PER_S};
 use mw_runtime::sites::craft_link::BesideChest;
 use mw_runtime::sites::power_link::Powered;
 use mw_runtime::sites::supply_link::{Hand, Hands};
 use mw_runtime::sites::{parse, Site};
 use std::num::NonZeroU64;
 
+use crate::tuning::ARM_TIERS;
+
 /// 站点系统与存档域标识。
 pub const ARM_ID: &str = "base:infusion_arm";
 
-const PLACE_MS: u64 = ARM_PLACE_MS as u64;
-const VERSION: u8 = 1;
-/// 存档里表示“没有”的配方序号。
-const NONE: u8 = u8::MAX;
-
 /// 一份配方按摆放顺序的材料：主材在前，副材按种类连着放，好成对。
-fn materials(r: &InfusionRecipe) -> Vec<&'static str> {
+pub(crate) fn materials(r: &InfusionRecipe) -> Vec<&'static str> {
     let sides = r
         .sides
         .iter()
@@ -36,19 +32,20 @@ fn materials(r: &InfusionRecipe) -> Vec<&'static str> {
 
 /// 手上这一份：哪个配方、做到第几步、这一步攒了多久。
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-struct Job {
-    recipe: usize,
-    step: usize,
-    waited_ms: u64,
+pub(crate) struct Job {
+    pub(crate) recipe: usize,
+    pub(crate) step: usize,
+    pub(crate) waited_ms: u64,
 }
 
 /// 一台注谐机械臂。
-#[derive(Clone, Debug, Default, PartialEq, Eq)]
+#[derive(Clone, Debug, PartialEq, Eq)]
 pub struct InfusionArm {
-    recipe: Option<usize>,
-    job: Option<Job>,
-    batch: u32,
-    powered: bool,
+    pub(crate) tier: u8,
+    pub(crate) recipe: Option<usize>,
+    pub(crate) job: Option<Job>,
+    pub(crate) batch: u32,
+    pub(crate) powered: bool,
 }
 
 /// 机械臂的只读视图。
@@ -60,6 +57,7 @@ pub struct ArmView {
     pub held: usize,
     /// 是否通电。
     pub powered: bool,
+    tier: u8,
     job: Option<Job>,
     batch: u32,
 }
@@ -67,7 +65,7 @@ pub struct ArmView {
 impl Powered for ArmView {
     fn demand_per_s(&self) -> u64 {
         if self.recipe.is_some() || self.job.is_some() {
-            u64::from(ARM_POWER_PER_S)
+            ARM_TIERS[usize::from(self.tier)].1
         } else {
             0
         }
@@ -81,7 +79,7 @@ impl Hands for ArmView {
     fn hand(&self) -> Option<Hand> {
         let job = self
             .job
-            .filter(|j| self.powered && j.waited_ms >= PLACE_MS)?;
+            .filter(|j| self.powered && j.waited_ms >= ARM_TIERS[usize::from(self.tier)].0)?;
         let r = &INFUSION_RECIPES[job.recipe];
         Some(match materials(r).get(job.step) {
             Some(item) => Hand::Put((*item).to_owned()),
@@ -102,6 +100,10 @@ impl BesideChest for ArmView {
 }
 
 impl InfusionArm {
+    pub(crate) fn place_ms(&self) -> u64 {
+        ARM_TIERS[usize::from(self.tier)].0
+    }
+
     fn held(&self) -> Vec<&'static str> {
         self.job.map_or_else(Vec::new, |j| {
             materials(&INFUSION_RECIPES[j.recipe])
@@ -117,10 +119,19 @@ impl Site for InfusionArm {
     type View = ArmView;
 
     fn place(args: &[&str]) -> Result<Self, String> {
-        if !args.is_empty() {
-            return Err("放置不带参数".into());
-        }
-        Ok(Self::default())
+        let tier = match args {
+            [] | ["1"] => 0,
+            ["2"] => 1,
+            ["3"] => 2,
+            _ => return Err("放置参数应为 [档位 1 至 3]".into()),
+        };
+        Ok(Self {
+            tier,
+            recipe: None,
+            job: None,
+            batch: 0,
+            powered: false,
+        })
     }
 
     fn edit(&mut self, op: &str, args: &[&str]) -> Result<Vec<u8>, String> {
@@ -162,20 +173,20 @@ impl Site for InfusionArm {
 
     fn delay_ms(&self, _: u64) -> Option<NonZeroU64> {
         let job = self.job.filter(|_| self.powered)?;
-        NonZeroU64::new(PLACE_MS.saturating_sub(job.waited_ms))
+        NonZeroU64::new(self.place_ms().saturating_sub(job.waited_ms))
     }
 
     fn advance(&mut self, from: u64, to: u64, _: u64) -> bool {
-        let powered = self.powered;
+        let (powered, place_ms) = (self.powered, self.place_ms());
         let Some(job) = self
             .job
             .as_mut()
-            .filter(|j| powered && j.waited_ms < PLACE_MS)
+            .filter(|j| powered && j.waited_ms < place_ms)
         else {
             return false;
         };
-        job.waited_ms = (job.waited_ms + (to - from)).min(PLACE_MS);
-        job.waited_ms == PLACE_MS
+        job.waited_ms = (job.waited_ms + (to - from)).min(place_ms);
+        job.waited_ms == place_ms
     }
 
     fn view(&self) -> ArmView {
@@ -183,58 +194,17 @@ impl Site for InfusionArm {
             recipe: self.recipe.map(|i| INFUSION_RECIPES[i].id),
             held: self.held().len(),
             powered: self.powered,
+            tier: self.tier,
             job: self.job,
             batch: self.batch,
         }
     }
 
     fn encode(&self) -> Vec<u8> {
-        let mut out = vec![VERSION, u8::from(self.powered)];
-        out.push(self.recipe.map_or(NONE, |i| i as u8));
-        out.extend(self.batch.to_le_bytes());
-        match self.job {
-            Some(j) => {
-                out.extend([j.recipe as u8, j.step as u8]);
-                out.extend(j.waited_ms.to_le_bytes());
-            }
-            None => out.push(NONE),
-        }
-        out
+        crate::arm_codec::encode(self)
     }
 
     fn decode(bytes: &[u8]) -> Result<Self, String> {
-        const BAD: &str = "机械臂存档无效";
-        let [VERSION, powered, recipe, rest @ ..] = bytes else {
-            return Err(BAD.into());
-        };
-        let known = |i: u8| (usize::from(i) < INFUSION_RECIPES.len()).then(|| usize::from(i));
-        let recipe = match *recipe {
-            NONE => None,
-            i => Some(known(i).ok_or(BAD)?),
-        };
-        let (batch, rest) = rest.split_first_chunk::<4>().ok_or(BAD)?;
-        let job = match rest {
-            [NONE] => None,
-            [r, step, waited @ ..] => {
-                let recipe = known(*r).ok_or(BAD)?;
-                let step = usize::from(*step);
-                let waited_ms = u64::from_le_bytes(waited.try_into().map_err(|_| BAD)?);
-                if step > materials(&INFUSION_RECIPES[recipe]).len() || waited_ms > PLACE_MS {
-                    return Err(BAD.into());
-                }
-                Some(Job {
-                    recipe,
-                    step,
-                    waited_ms,
-                })
-            }
-            _ => return Err(BAD.into()),
-        };
-        Ok(Self {
-            recipe,
-            job,
-            batch: u32::from_le_bytes(*batch),
-            powered: *powered != 0,
-        })
+        crate::arm_codec::decode(bytes)
     }
 }

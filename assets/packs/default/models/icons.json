@@ -1515,6 +1515,10 @@
       "texture": "item/iron_ore"
     },
     {
+      "key": "base:collector_satellite",
+      "texture": "item/parcel"
+    },
+    {
       "key": "base:comb_amber",
       "texture": "item/parcel"
     },
@@ -6583,6 +6587,10 @@
       "texture": "item/produce_wheat"
     },
     {
+      "key": "base:propellant_can",
+      "texture": "item/parcel"
+    },
+    {
       "key": "base:propolis",
       "texture": "item/parcel"
     },
@@ -6969,6 +6977,46 @@
     {
       "key": "base:robot_arm",
       "texture": "item/robot_arm"
+    },
+    {
+      "key": "base:rocket_booster",
+      "texture": "item/copper_ingot"
+    },
+    {
+      "key": "base:rocket_booster_used",
+      "texture": "item/copper_ingot"
+    },
+    {
+      "key": "base:rocket_carrier",
+      "texture": "item/parcel"
+    },
+    {
+      "key": "base:rocket_engine",
+      "texture": "item/iron_ore"
+    },
+    {
+      "key": "base:rocket_engine_raw",
+      "texture": "item/iron_ore"
+    },
+    {
+      "key": "base:rocket_reusable",
+      "texture": "item/parcel"
+    },
+    {
+      "key": "base:rocket_sounding",
+      "texture": "item/parcel"
+    },
+    {
+      "key": "base:rocket_stage",
+      "texture": "item/copper_ingot"
+    },
+    {
+      "key": "base:rocket_tank",
+      "texture": "item/copper_ingot"
+    },
+    {
+      "key": "base:rocket_tank_printed",
+      "texture": "item/copper_ingot"
     },
     {
       "key": "base:rod_aluminum",
@@ -7480,6 +7528,10 @@
     },
     {
       "key": "base:separator_film",
+      "texture": "item/parcel"
+    },
+    {
+      "key": "base:server_node",
       "texture": "item/parcel"
     },
     {
@@ -8133,6 +8185,10 @@
     {
       "key": "base:tar_residue",
       "texture": "item/parcel"
+    },
+    {
+      "key": "base:target_block",
+      "texture": "item/target_block"
     },
     {
       "key": "base:tea_dried",

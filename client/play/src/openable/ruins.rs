@@ -42,6 +42,7 @@ mod tests {
     use mw_player::FrameInput;
     use mw_ruins::{ruin_anchors_in, RuinConfig};
     use mw_stream::StreamConfig;
+    use mw_world::Coord;
 
     #[test]
     fn a_new_world_generates_ruins_and_their_chests_open_with_loot_once() {
@@ -60,7 +61,7 @@ mod tests {
             a.z as f32 + 0.5,
         ));
         let sealed = g.registry.lookup(CHEST_BLOCK).unwrap();
-        let cell = |x: i64, y: i64, z: i64| BlockPos::new(x as i32, y as i32, z as i32);
+        let cell = |x: i64, y: i64, z: i64| BlockPos::new(x as Coord, y as Coord, z as Coord);
         for _ in 0..600 {
             g.frame(&FrameInput::default(), 0.016);
             std::thread::sleep(std::time::Duration::from_millis(2));

@@ -8,7 +8,7 @@ use mw_items::{ItemStack, PlayerInv};
 use mw_mod_farm::host::{crop_of_seed, FIELD_CROPS};
 use mw_play::{Mode, PackConfig, Survival, VoxelGame, WOODEN_HOE};
 use mw_player::FrameInput;
-use mw_world::{BlockPos, BlockRegistry, AIR};
+use mw_world::{BlockPos, BlockRegistry, Coord, AIR};
 
 fn aim_at(game: &mut VoxelGame, target: BlockPos) {
     let eye = game.player().body.pos.as_vec3() + glam::Vec3::Y * game.player().cfg.eye_height;
@@ -49,9 +49,9 @@ fn every_field_crop_can_be_planted_and_broken() {
 
     let feet = g.player().body.pos;
     let farm_pos = BlockPos::new(
-        feet.x.floor() as i32 + 2,
-        feet.y.floor() as i32,
-        feet.z.floor() as i32,
+        feet.x.floor() as Coord + 2,
+        feet.y.floor() as Coord,
+        feet.z.floor() as Coord,
     );
     let dirt = g.registry().lookup("base:dirt").unwrap();
     g.set_block(farm_pos, dirt).unwrap();
@@ -97,9 +97,9 @@ fn a_crop_stick_goes_up_on_farmland_and_comes_back_when_broken() {
     let items = g.chests().items().clone();
     let feet = g.player().body.pos;
     let farm_pos = BlockPos::new(
-        feet.x.floor() as i32 + 2,
-        feet.y.floor() as i32,
-        feet.z.floor() as i32,
+        feet.x.floor() as Coord + 2,
+        feet.y.floor() as Coord,
+        feet.z.floor() as Coord,
     );
     let farmland = g.registry().lookup("base:farmland").unwrap();
     let above = farm_pos.offset([0, 1, 0]);
@@ -142,9 +142,9 @@ fn a_wild_berry_bush_is_picked_with_the_use_key() {
     let items = g.chests().items().clone();
     let feet = g.player().body.pos;
     let at = BlockPos::new(
-        feet.x.floor() as i32 + 2,
-        feet.y.floor() as i32,
-        feet.z.floor() as i32,
+        feet.x.floor() as Coord + 2,
+        feet.y.floor() as Coord,
+        feet.z.floor() as Coord,
     );
     let ripe = g.registry().lookup("base:wild_berry_bush").unwrap();
     g.set_block(at, ripe).unwrap();
@@ -180,9 +180,9 @@ fn fiber_grass_is_cut_dug_up_and_a_resin_log_scraped() {
     let items = g.chests().items().clone();
     let feet = g.player().body.pos;
     let at = BlockPos::new(
-        feet.x.floor() as i32 + 2,
-        feet.y.floor() as i32,
-        feet.z.floor() as i32,
+        feet.x.floor() as Coord + 2,
+        feet.y.floor() as Coord,
+        feet.z.floor() as Coord,
     );
     let block = |g: &VoxelGame, name: &str| g.registry().lookup(name).unwrap();
     let mut inv = PlayerInv::new();

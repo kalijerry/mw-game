@@ -6,7 +6,7 @@ use mw_physics::{MaterialDef, MaterialId, MaterialPairOverride, FIXED_DT};
 use mw_play::{build_physics_with, physics_registry, GameplayPack, PackConfig, VoxelGame};
 use mw_player::FrameInput;
 use mw_runtime::{resolve_packs, ENGINE_VERSION};
-use mw_world::{BlockPos, BlockRegistry};
+use mw_world::{BlockPos, BlockRegistry, Coord};
 
 struct TwoTilePack {
     mu_a: f32,
@@ -126,9 +126,9 @@ fn empty_pack_plan_overworld_jumps_lands_and_slides_on_ice() {
     let stone = g.registry().lookup("base:stone").unwrap();
     let ice = g.registry().lookup("base:ice").unwrap();
     let base = g.player().body.pos;
-    let fy = base.y.floor() as i32 - 1;
-    let fx = base.x.floor() as i32;
-    let fz = base.z.floor() as i32;
+    let fy = base.y.floor() as Coord - 1;
+    let fx = base.x.floor() as Coord;
+    let fz = base.z.floor() as Coord;
     for dx in -2..=12 {
         for dz in -2..=2 {
             g.set_block(BlockPos::new(fx + dx, fy, fz + dz), stone)

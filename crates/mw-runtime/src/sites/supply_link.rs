@@ -40,3 +40,20 @@ pub trait Hands {
     /// 现在要做的动作；没有或还没到时候为 `None`。
     fn hand(&self) -> Option<Hand>;
 }
+
+/// 一次性发给另一个站点系统的命令：`<操作> x y z <参数>`，坐标是发出方的位置。
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Pulse {
+    /// 受动站点系统的目标名。
+    pub target: &'static str,
+    /// 操作名。
+    pub op: &'static str,
+    /// 坐标之后的参数。
+    pub args: String,
+}
+
+/// 有一次性范围动作要发的站点视图。宿主发完后向它发 `pulsed`。
+pub trait Pulses {
+    /// 现在要发的动作；没有为 `None`。
+    fn pulse(&self) -> Option<Pulse>;
+}

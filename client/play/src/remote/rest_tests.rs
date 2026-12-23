@@ -3,13 +3,13 @@
 use super::tests::remote;
 use super::RemoteCmd;
 use crate::VoxelGame;
-use glam::IVec3;
+use mw_player::CellVec;
 use mw_player::UseAction;
 use mw_world::environment::TimeOfDay;
 use mw_world::{BlockPos, BlockRegistry, Chunk, ChunkPos};
 
 fn press(p: BlockPos) -> Option<UseAction> {
-    Some(UseAction::Use(IVec3::new(p.x, p.y, p.z)))
+    Some(UseAction::Use(CellVec::new(p.x, p.y, p.z)))
 }
 
 /// 联机时本机不能改时刻：先当作单机把钟拨好，再换回联机状态。

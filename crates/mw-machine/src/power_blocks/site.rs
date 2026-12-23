@@ -37,6 +37,11 @@ impl PowerBlocks {
         world: &dyn BlockAccess,
         events: &[WorldEvent],
     ) {
+        // Called every tick, mostly with nothing to look at. Do not walk every generator then.
+        let matters = |e: &WorldEvent| !matches!(e, WorldEvent::ChunkUnloaded(_));
+        if !events.iter().any(matters) || !self.has_site_sources() {
+            return;
+        }
         let mut changes = Vec::new();
         for (&pos, terminal) in &self.at {
             let Terminal::Source(i, block) = *terminal else {

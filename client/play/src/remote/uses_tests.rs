@@ -5,13 +5,13 @@ use super::RemoteCmd;
 use crate::doors::DoorIds;
 use crate::survival::{Mode, Survival};
 use crate::EAT_MS;
-use glam::IVec3;
 use mw_items::{ItemRegistry, ItemStack, PlayerInv};
+use mw_player::CellVec;
 use mw_player::{FrameInput, UseAction};
-use mw_world::{BlockPos, BlockRegistry, Chunk, ChunkPos};
+use mw_world::{coord, BlockPos, BlockRegistry, Chunk, ChunkPos, Coord};
 
 fn use_at(p: BlockPos) -> Option<UseAction> {
-    Some(UseAction::Use(IVec3::new(p.x, p.y, p.z)))
+    Some(UseAction::Use(CellVec::new(p.x, p.y, p.z)))
 }
 
 fn catalog() -> ItemRegistry {
@@ -128,10 +128,10 @@ fn death_record_carries_position_and_relic() {
     );
 }
 
-fn hit(cell: [i32; 3], normal: [i32; 3]) -> mw_player::Hit {
+fn hit(cell: [Coord; 3], normal: [Coord; 3]) -> mw_player::Hit {
     mw_player::Hit {
-        cell: IVec3::from_array(cell),
-        normal: IVec3::from_array(normal),
+        cell: CellVec::from_array(cell),
+        normal: CellVec::from_array(normal),
         distance: 2.0,
     }
 }
@@ -230,8 +230,8 @@ fn using_a_cutter_on_a_cable_only_asks_the_server() {
         mode: Mode::Survival,
     };
     let hit = Some(mw_player::Hit {
-        cell: IVec3::new(2, 3, 3),
-        normal: IVec3::Y,
+        cell: CellVec::new(2, 3, 3),
+        normal: CellVec::Y,
         distance: 1.0,
     });
     assert!(!game.pick_remote_tool(false, hit, Some(&s)));
@@ -265,7 +265,7 @@ fn a_chip_asks_the_server_only_for_what_would_work() {
     use mw_circuit::ChipSource;
     let mut game = remote();
     let mut chunk = Chunk::default();
-    let at = |x: i32| BlockPos::new(x, 3, 3);
+    let at = |x: i32| BlockPos::new(coord(x), 3, 3);
     for (x, name) in [
         (1, "signal_pin:west"),
         (2, "signal_inverter:west"),

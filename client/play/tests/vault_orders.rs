@@ -6,7 +6,7 @@ use kit::cfg;
 use mw_items::Kind;
 use mw_play::{disk_for, OrderState, PatternDraft, VoxelGame};
 use mw_player::FrameInput;
-use mw_world::{BlockPos, BlockRegistry};
+use mw_world::{BlockPos, BlockRegistry, Coord};
 
 fn run(game: &mut VoxelGame, frames: usize, dt: f32) {
     for _ in 0..frames {
@@ -30,9 +30,9 @@ struct Rig {
 fn build(g: &mut VoxelGame) -> Rig {
     let f = g.player().body.pos;
     let base = BlockPos::new(
-        f.x.floor() as i32 + 3,
-        f.y.floor() as i32 + 6,
-        f.z.floor() as i32,
+        f.x.floor() as Coord + 3,
+        f.y.floor() as Coord + 6,
+        f.z.floor() as Coord,
     );
     let at = |dx: i32, dz: i32| base.offset([dx, 0, dz]);
     let rig = Rig {
