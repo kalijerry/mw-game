@@ -219,6 +219,7 @@ impl Play {
         self.overlay.peek.apply(&mut self.gpu);
         let (overlay, command) = (&self.overlay, &self.command);
         let touch = (!self.vui.ui.open() && !overlay.captures()).then_some(&self.touch);
+        self.vui.ui.set_touch(self.touch.seen());
         let cut = self.game.cutaway();
         let keeps = self.game.keeps_sites();
         let full = timed("ui", || {
