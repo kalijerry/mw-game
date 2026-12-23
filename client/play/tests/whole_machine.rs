@@ -12,6 +12,19 @@ use mw_world::{BlockPos, BlockRegistry, AIR};
 use std::collections::BTreeMap;
 use std::time::Duration;
 
+/// 大型发电设备的部件：只占自己那一格，画得高是为了在厂房里认得出来。
+const DRAWN_TALL: [&str; 9] = [
+    "base:turbine_hp_casing_t6",
+    "base:turbine_lp_casing_t6",
+    "base:turbine_generator_t6",
+    "base:turbine_exciter_t6",
+    "base:pool_rod_drive_t6",
+    "base:pool_refueler_t6",
+    "base:basin_cooling_pump_t6",
+    "base:basin_hoist_t6",
+    "base:cask_crane_t6",
+];
+
 fn models() -> Models {
     let dir = concat!(env!("CARGO_MANIFEST_DIR"), "/../../assets/packs/default/");
     let read = |f: &str| std::fs::read_to_string(format!("{dir}{f}")).unwrap();
@@ -68,6 +81,10 @@ fn every_rig_of_the_default_pack_fills_exactly_the_cells_its_machine_takes() {
         .into_iter()
         .partition(|(block, _)| block.starts_with("base:voyage_"));
     assert!(parts.values().all(|size| *size == [1, 1, 1]), "{parts:?}");
+    let machines: BTreeMap<_, _> = machines
+        .into_iter()
+        .filter(|(block, _)| !DRAWN_TALL.contains(block))
+        .collect();
     assert_eq!(machines, hulls);
 }
 
@@ -262,7 +279,7 @@ fn a_machine_on_a_vehicle_is_drawn_where_the_vehicle_is() {
     let mut leaned: f32 = 0.;
     for _ in 0..60 {
         run(&mut g, 2);
-        let eye = g.player().body.pos;
+        let eye = g.player().body.pos.as_vec3();
         g.space_draws(eye, 1000.);
         let stands = g.rig_stands();
         let [stand] = stands[..] else {

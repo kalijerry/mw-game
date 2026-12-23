@@ -53,9 +53,9 @@ impl Play {
                 }
                 Command::SetBlock { at, block } => {
                     let here = self.game.player().body.pos;
-                    let x = at[0].resolve(here.x.floor() as f64).floor() as i32;
-                    let y = at[1].resolve(here.y.floor() as f64).floor() as i32;
-                    let z = at[2].resolve(here.z.floor() as f64).floor() as i32;
+                    let x = at[0].resolve(here.x.floor()).floor() as i32;
+                    let y = at[1].resolve(here.y.floor()).floor() as i32;
+                    let z = at[2].resolve(here.z.floor()).floor() as i32;
                     match self.game.find_block(&block) {
                         Ok(id) => {
                             let def = self.game.registry().def(id);
@@ -105,6 +105,9 @@ impl Play {
                     session.send_server_command(line);
                 }
                 Command::Edit(edit) => self.submit_remote_edit(edit),
+                Command::Boxlist { import, name } => {
+                    self.overlay.boxlist_command(import, &name, &mut self.game);
+                }
                 Command::Help(_) => {
                     self.overlay.say(Kind::System, tr("desk.net.cmd_help"));
                 }

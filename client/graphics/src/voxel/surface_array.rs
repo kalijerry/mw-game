@@ -42,6 +42,7 @@ impl Surfaces {
         device: &Device,
         queue: &Queue,
         layout: &BindGroupLayout,
+        movers: &Buffer,
     ) -> Result<(), String> {
         if self.group.is_some() {
             return Ok(());
@@ -50,15 +51,15 @@ impl Surfaces {
         let textures = guarded(device, || [(); 2].map(|()| self.store.textures(device)))?;
         let store = &self.store;
         let made = guarded(device, || {
-            store.bind(device, queue, layout, &self.tiles, textures)
+            store.bind(device, queue, layout, (&self.tiles, movers), textures)
         })?;
         self.group = Some(made);
         Ok(())
     }
 
     /// 倒影步进要绑的网格缓冲和颜色数组。
-    pub fn traced(&self, grid: &VoxelGrid) -> Traced {
-        Traced::new(grid, &self.tiles)
+    pub fn traced(&self, grid: &VoxelGrid, movers: &Buffer) -> Traced {
+        Traced::new(grid, &self.tiles, movers)
     }
 
     /// 各种介质的系数，按编号排。
@@ -76,19 +77,8 @@ impl Surfaces {
     }
 }
 
-/// 建显存资源，显存不够时返回原因。建失败的资源接着用会再报一次用法错误，也在这里接住，
-/// 否则程序会直接退出。
-pub(crate) fn guarded<T>(device: &Device, make: impl FnOnce() -> T) -> Result<T, String> {
-    let misuse = device.push_error_scope(ErrorFilter::Validation);
-    let memory = device.push_error_scope(ErrorFilter::OutOfMemory);
-    let made = make();
-    let memory = pollster::block_on(memory.pop());
-    let misuse = pollster::block_on(misuse.pop());
-    match memory.or(misuse) {
-        Some(e) => Err(e.to_string()),
-        None => Ok(made),
-    }
-}
+/// 复用根模块的统一错误捕获作用域，覆盖校验、后端内部编译与显存不足。
+pub(crate) use crate::guarded;
 
 impl super::VoxelRenderer {
     /// `pack` 要读材质图时，确保已经上传。
@@ -101,7 +91,8 @@ impl super::VoxelRenderer {
             return Ok(());
         }
         let layout = &self.layouts.surfaced;
-        self.surfaces.load(device, &self.queue, layout)
+        let movers = self.movers.buffer();
+        self.surfaces.load(device, &self.queue, layout, movers)
     }
 }
 
@@ -135,10 +126,11 @@ pub(super) fn tile_entries() -> Vec<BindGroupLayoutEntry> {
     entries
 }
 
-/// 最高档的绑定布局：再加两页材质和两页细节。
+/// 最高档的绑定布局：再加两页材质、两页细节和倒影里会动的模型。
 pub(super) fn layout(device: &Device) -> BindGroupLayout {
     let mut entries = tile_entries();
     entries.extend(MATERIAL.into_iter().chain(DETAIL).map(array_entry));
+    entries.push(super::movers::entry());
     device.create_bind_group_layout(&BindGroupLayoutDescriptor {
         label: Some("tiles with surfaces"),
         entries: &entries,
@@ -195,7 +187,7 @@ impl SurfaceStore {
         device: &Device,
         queue: &Queue,
         layout: &BindGroupLayout,
-        tiles: &TileArray,
+        (tiles, movers): (&TileArray, &Buffer),
         [material, detail]: [[Texture; PAGES]; 2],
     ) -> BindGroup {
         for (n, layers) in pages(&self.layers, self.per_page).into_iter().enumerate() {
@@ -213,6 +205,10 @@ impl SurfaceStore {
         let mut entries = tiles.entries();
         entries.extend(bound(MATERIAL, &material));
         entries.extend(bound(DETAIL, &detail));
+        entries.push(BindGroupEntry {
+            binding: super::movers::BINDING,
+            resource: movers.as_entire_binding(),
+        });
         device.create_bind_group(&BindGroupDescriptor {
             label: Some("tiles with surfaces"),
             layout,

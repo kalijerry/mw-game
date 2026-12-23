@@ -8,6 +8,7 @@ use super::act_terrain::LocalTerrain;
 use super::act_views::DropsSnap;
 use super::bucket::neighbor;
 use super::command::{AuthorityCommand, CommandReceipt};
+use super::exec_xp::neighbor;
 use super::state::AuthorityState;
 use super::terrain::{TerrainSnapshot, TERRAIN_ID};
 use anyhow::{anyhow, bail, Result};
@@ -40,6 +41,7 @@ pub(super) fn run_act(
     super::husbandry::plan::begin(st);
     let broken = super::farm::plan::peek_break(st, cmd);
     let pen_broken = super::husbandry::plan::peek_break(st, cmd);
+    let xp_before = super::exec_xp::capture(st, player, cmd);
     let done = check_and_commit(st, ticket, (player, op, now, digest), cmd);
     match done {
         Ok(receipt) => {
@@ -48,10 +50,11 @@ pub(super) fn run_act(
                     player.0,
                     mw_mod_diet::Activity {
                         blocks_broken: 1,
-                        ..mw_mod_diet::Activity::default()
+                        ..Default::default()
                     },
                 );
             }
+            super::exec_xp::settle(st, player, xp_before);
             super::farm::plan::settle(st, broken, st.world.now_ms());
             super::husbandry::plan::settle(st, pen_broken);
             let saved = st
@@ -90,7 +93,7 @@ fn check_and_commit(
     }
     let (player, op, now, _) = who;
     st.ensure_player(player, ticket, now)?;
-    let snap = st.players.snap(player, st.player_position(player));
+    let snap = st.players.snap_pose(player, st.player_pose(player));
     let feet = mw_mod_player::PlayerRead::core(&snap, player.0)
         .map(|c| c.pose.pos)
         .ok_or_else(|| anyhow!("player missing"))?;

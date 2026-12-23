@@ -8,6 +8,9 @@ mod forge;
 #[cfg(test)]
 mod forge_tests;
 mod journal;
+mod loose;
+#[cfg(test)]
+mod loose_tests;
 mod ring_edit;
 #[cfg(test)]
 mod ring_edit_tests;
@@ -171,6 +174,11 @@ impl Decks {
             self.stamp += 1;
         }
         out
+    }
+
+    /// 编号对应的空间是否仍存在（不含是否已冻结或已加载）。
+    pub(in crate::authority) fn has_space(&self, key: SpaceKey) -> bool {
+        self.spaces.get(key).is_some()
     }
 
     /// 编号对应的空间在 `now_ms` 时的样子。
