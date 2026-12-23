@@ -1,6 +1,8 @@
 //! 旁路预言机单元测试：覆盖软锁、视觉异常、性能/日志/崩溃脱敏、证据包与扩展前缀隔离。
 
-use super::bundle::{redact_text, write_bundle, BundleInput, BundleLimits, REDACTED_TOKEN};
+use super::bundle::{
+    is_sensitive_key, redact_text, write_bundle, BundleInput, BundleLimits, REDACTED_TOKEN,
+};
 use super::softlock::{SoftlockConfig, SoftlockDetector, SoftlockSample};
 use super::visual::{PixelFrame, VisualConfig, VisualDetector};
 use super::*;
@@ -244,4 +246,34 @@ fn bundle_redacts_home_and_tokens_and_enforces_limits() {
         format!("k={REDACTED_TOKEN} <HOME>/a")
     );
     let _ = fs::remove_dir_all(&dir);
+}
+
+#[test]
+fn redacts_leftmost_quoted_spaced_escaped_keys_and_auth_headers() {
+    assert!(is_sensitive_key("authorization") && is_sensitive_key("Authorization"));
+    let mixed = r#"token=AAA "token" : "BBB ccc" probe_token='d e f' auth_token="g\"h" api_key=JJJ password="p w" secret='s t'"#;
+    let out = redact_text(mixed, &[]);
+    for leak in ["AAA", "BBB", "ccc", "d e f", "g\\\"h", "JJJ", "p w", "s t"] {
+        assert!(!out.contains(leak), "leaked {leak} in {out}");
+    }
+    assert_eq!(redact_text(&out, &[]), out);
+    let escaped = r#"{\"token\":\"esc secret\",\"password\":\"pw2\"}"#;
+    let esc_out = redact_text(escaped, &[]);
+    assert!(!esc_out.contains("esc secret") && !esc_out.contains("pw2"));
+    assert_eq!(
+        esc_out,
+        format!(r#"{{\"token\":\"{REDACTED_TOKEN}\",\"password\":\"{REDACTED_TOKEN}\"}}"#)
+    );
+    let auth = "Authorization: Basic dXNlcjpwYXNz; Bearer tok_xyz";
+    let auth_out = redact_text(auth, &[]);
+    assert_eq!(
+        auth_out,
+        format!("Authorization: Basic {REDACTED_TOKEN}; Bearer {REDACTED_TOKEN}")
+    );
+    assert_eq!(redact_text(&auth_out, &[]), auth_out);
+    let json_auth = redact_json(&json!({"authorization": "Bearer abc123", "ok": true}), &[]);
+    assert_eq!(
+        json_auth,
+        json!({"authorization": REDACTED_TOKEN, "ok": true})
+    );
 }

@@ -7,6 +7,7 @@
 pub mod bundle;
 mod ext;
 pub mod perf;
+mod redact;
 pub mod softlock;
 pub mod visual;
 

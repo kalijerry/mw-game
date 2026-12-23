@@ -3,13 +3,12 @@
 use crate::agent::replay::ReplayRecorder;
 use crate::agent::shot_ring::ShotRing;
 use mw_playtest::{AgentProfile, ClockMode, EvidenceManifest, OracleEvent};
-use mw_telemetry::crash::redact_user_paths;
-use serde_json::Value;
 use std::fs;
 use std::path::Path;
 
-/// 脱敏后的令牌占位符。
-pub const REDACTED_TOKEN: &str = "<REDACTED_TOKEN>";
+#[cfg(test)]
+pub(crate) use super::redact::is_sensitive_key;
+pub use super::redact::{redact_json, redact_text, REDACTED_TOKEN};
 
 /// 证据目录容量与文件数上限。
 #[derive(Clone, Copy, Debug)]
@@ -54,85 +53,6 @@ pub struct BundleInput<'a> {
     pub extra_tokens: &'a [&'a str],
     /// 容量与文件数限制。
     pub limits: BundleLimits,
-}
-
-fn is_sensitive_key(key: &str) -> bool {
-    matches!(
-        key.to_ascii_lowercase().as_str(),
-        "token" | "probe_token" | "auth_token" | "api_key" | "secret" | "password"
-    )
-}
-
-/// 对纯文本执行用户主目录脱敏与探针令牌剔除。
-pub fn redact_text(input: &str, tokens: &[&str]) -> String {
-    let mut out = redact_user_paths(input);
-    for tok in tokens.iter().filter(|t| !t.is_empty()) {
-        out = out.replace(tok, REDACTED_TOKEN);
-    }
-    let mut cleaned = String::with_capacity(out.len());
-    let mut rest = out.as_str();
-    while let Some((vs, ve)) = find_token_kv(rest) {
-        cleaned.push_str(&rest[..vs]);
-        cleaned.push_str(REDACTED_TOKEN);
-        rest = &rest[ve..];
-    }
-    cleaned.push_str(rest);
-    cleaned
-}
-
-fn find_token_kv(s: &str) -> Option<(usize, usize)> {
-    let (lower, bytes) = (s.to_ascii_lowercase(), s.as_bytes());
-    for needle in ["\"token\":", "\"probe_token\":", "token="] {
-        let mut from = 0;
-        while let Some(rel) = lower[from..].find(needle) {
-            let mut vs = from + rel + needle.len();
-            if needle.ends_with(':') {
-                while vs < bytes.len() && bytes[vs].is_ascii_whitespace() {
-                    vs += 1;
-                }
-                if bytes.get(vs) != Some(&b'"') {
-                    from = vs.max(from + rel + 1);
-                    continue;
-                }
-                vs += 1;
-            }
-            let mut ve = vs;
-            while ve < bytes.len()
-                && !matches!(
-                    bytes[ve],
-                    b'"' | b'\'' | b' ' | b'\t' | b'\r' | b'\n' | b',' | b';' | b'&' | b'}' | b')'
-                )
-            {
-                ve += 1;
-            }
-            if ve > vs && &s[vs..ve] != REDACTED_TOKEN {
-                return Some((vs, ve));
-            }
-            from = ve.max(from + rel + 1);
-        }
-    }
-    None
-}
-
-/// 递归脱敏 JSON 值中的敏感字段、用户主目录路径与探针令牌。
-pub fn redact_json(value: &Value, tokens: &[&str]) -> Value {
-    match value {
-        Value::String(s) => Value::String(redact_text(s, tokens)),
-        Value::Array(items) => Value::Array(items.iter().map(|v| redact_json(v, tokens)).collect()),
-        Value::Object(map) => Value::Object(
-            map.iter()
-                .map(|(k, v)| {
-                    let cv = if is_sensitive_key(k) {
-                        Value::String(REDACTED_TOKEN.into())
-                    } else {
-                        redact_json(v, tokens)
-                    };
-                    (redact_text(k, tokens), cv)
-                })
-                .collect(),
-        ),
-        other => other.clone(),
-    }
 }
 
 /// 清理会话或目录名，防止路径穿越。
