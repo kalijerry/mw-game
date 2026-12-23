@@ -51,6 +51,8 @@ pub struct PlayerDiet {
     pub(super) hunger: Hunger,
     pub(super) nutrients: Nutrients,
     pub(super) variety: Variety,
+    /// 生效中的药剂：（[`mw_diet::POTIONS`] 序号，剩余毫秒）。
+    pub(super) potions: Vec<(u8, u32)>,
 }
 impl PlayerDiet {
     /// 新建统一的满饱食状态（含初始饱和度 5.0 点）。
@@ -65,6 +67,7 @@ impl PlayerDiet {
             hunger: Hunger::full(),
             nutrients: Nutrients::new(),
             variety: Variety::default(),
+            potions: Vec::new(),
         }
     }
     /// 当前归一化强度（统一为 `Standard`）。
@@ -106,6 +109,7 @@ impl PlayerDiet {
     /// 推进游戏毫秒：营养按游戏时间衰减，饱食不再被动按时间衰减。
     pub fn advance(&mut self, ms: u64) {
         self.nutrients.tick(ms);
+        self.tick_potions(ms);
     }
     /// 结算一段玩家活动量（优先扣饱和度，再扣饱食度）。
     pub fn exert(&mut self, act: &Activity) {
@@ -126,6 +130,9 @@ impl PlayerDiet {
     ) -> bool {
         if !always_edible && self.bar() >= MAX_FOOD {
             return false;
+        }
+        if self.drink(key) {
+            return true;
         }
         let p = self.level.preset();
         let value = effective_satiety(satiety, &p);
@@ -154,7 +161,7 @@ impl PlayerDiet {
             bar: self.bar(),
             nutrients: self.nutrients.vals,
             variety: self.variety.distinct(),
-            buffs: combine(rules, &self.nutrients, &self.variety),
+            buffs: self.with_potions(combine(rules, &self.nutrients, &self.variety)),
         }
     }
     // 营养记录的最后四字节是衰减余量；饱食已不再按时间衰减。
@@ -163,15 +170,20 @@ impl PlayerDiet {
             let ms = u32::from_le_bytes(bytes[bytes.len() - 4..].try_into().unwrap());
             u64::from(period - ms % period)
         };
-        (self.nutrients.vals != [0; 4]).then(|| remain(self.nutrients.encode(), 120_000))
+        let decay =
+            (self.nutrients.vals != [0; 4]).then(|| remain(self.nutrients.encode(), 120_000));
+        decay.into_iter().chain(self.next_potion()).min()
     }
     pub(super) fn save(&self) -> Vec<u8> {
-        Writer::new()
-            .bytes(&self.level.encode())
+        let mut w = Writer::new();
+        w.bytes(&self.level.encode())
             .bytes(&self.hunger.encode())
             .bytes(&self.nutrients.encode())
-            .bytes(&self.variety.encode())
-            .finish()
+            .bytes(&self.variety.encode());
+        if !self.potions.is_empty() {
+            w.bytes(&self.potion_bytes());
+        }
+        w.finish()
     }
     pub(super) fn load(bytes: &[u8]) -> Result<Self, String> {
         let mut r = Reader::new(bytes);
@@ -179,6 +191,11 @@ impl PlayerDiet {
         let mut hunger = Hunger::decode(r.bytes()?)?;
         let nutrients = Nutrients::decode(r.bytes()?)?;
         let variety = Variety::decode(r.bytes()?)?;
+        let potions = if r.is_empty() {
+            Vec::new()
+        } else {
+            Self::read_potions(r.bytes()?)?
+        };
         if !r.is_empty() || hunger.bar > MAX_FOOD {
             return Err("玩家饮食状态非法".into());
         }
@@ -195,6 +212,7 @@ impl PlayerDiet {
             hunger,
             nutrients,
             variety,
+            potions,
         })
     }
     /// 以“standard 饱腹值”开头。出现非默认饱和度、消耗余量或用餐历史时追加带版本的数据。

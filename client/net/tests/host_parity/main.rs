@@ -3,7 +3,6 @@
 //! 加一项玩法就在 `scripts.rs` 里加一段脚本和一个同名测试。脚本只能用 [`Side`] 的公开动作，
 //! 这样两边收到的输入一样。两种宿主本来就故意不同的地方，写在脚本旁边。
 mod factory_scripts;
-mod hosted;
 mod observe;
 mod scripts;
 mod side;

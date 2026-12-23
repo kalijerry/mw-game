@@ -118,6 +118,7 @@ impl VoxelGame {
         if !self.is_casting_bed(at) {
             return false;
         }
+        self.utility.casting_touched = Some(key(at));
         let mut bed = self.casting_bed(at);
         let old = bed.clone();
         match edit {

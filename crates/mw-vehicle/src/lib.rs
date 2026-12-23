@@ -17,6 +17,8 @@
 #![forbid(unsafe_code)]
 
 mod advance;
+mod aero;
+mod aero_drag;
 mod body;
 mod cell;
 mod craft;
@@ -29,6 +31,7 @@ mod grazing;
 mod grazing_sat;
 mod grid;
 mod mass_cache;
+mod propulsion;
 mod roster;
 mod sampling;
 mod seal;
@@ -38,12 +41,20 @@ mod tune;
 mod wheel;
 mod world;
 
+pub use aero::{
+    finite_wing_slope, foil_coeffs, stall_speed, takeoff_speed, FoilCoeffs, DEFAULT_CL_MAX,
+    DEFAULT_OSWALD_E, FLAT_PLATE_CD, FLAT_PLATE_CL, FOIL_CD0,
+};
 pub use cell::{Cell, Cell3, Part, DIRS};
 pub use craft::{CraftId, Memory, Status};
 pub use deck::{DeckContactReport, RingDeck};
 pub use drive::Controls;
 pub use grid::{Grid, Mass};
 pub use mass_cache::{self_inertia_factor, CargoMassDelta, MassCache, RECOMPUTE_AFTER_EDITS};
+pub use propulsion::{
+    air_thrust_factor, gas_lift_per_cell, BURNER_HEAT_RATE, BURNER_MAX_DELTA_K, GAS_BUOYANCY_GAIN,
+    GAS_COOLING_RATE,
+};
 pub use roster::{Refuse, FARTHEST, LONGEST, ROOMIEST};
 pub use sampling::OriginAndCenter;
 pub use seal::{rooms, Room};

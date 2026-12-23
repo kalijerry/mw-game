@@ -197,6 +197,7 @@ impl Play {
         };
         let mut people = self.people(&out, input.use_pressed);
         self.overlay.dots.players = self.peers.dots();
+        self.overlay.dots.show = self.vui.ui.ui.settings.map_marks;
         let (others, avatars) = self.peers.visible(&self.game, eye);
         people.seen.extend(others);
         self.moving.people = people;

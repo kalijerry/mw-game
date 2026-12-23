@@ -91,6 +91,7 @@ impl Settings {
             | Field::InvertPadY
             | Field::ToggleAttack
             | Field::ToggleUse => on_off(self.access_value(f) == Some(true)),
+            Field::MapMark(m) => on_off(self.map_marks.shows(m)),
             Field::StickDeadzone => format!("{:.2}", self.accessibility.stick_deadzone),
             Field::TriggerThreshold => format!("{:.2}", self.accessibility.trigger_threshold),
             Field::AudioMusic

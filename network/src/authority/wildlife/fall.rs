@@ -8,9 +8,10 @@ use crate::authority::presence::TerrainView;
 use crate::authority::state::AuthorityState;
 use crate::authority::terrain::{TerrainSnapshot, TERRAIN_ID};
 use anyhow::{Context, Result};
-use mw_behavior::{fall, Cell};
+use mw_behavior::{fall, float, Cell};
 use mw_crew::{DRONE_KIND, TRUCK_KIND};
 use mw_mod_actors::{ActorsRead, Op as ActorOp};
+use mw_mod_husbandry::host::float_draft_mm;
 use mw_runtime::ActorPose;
 use mw_sandbox::rail::{BOOSTER_BLOCK, RAIL_BLOCK};
 use mw_transport::{BOAT_KIND, CART_KIND};
@@ -120,7 +121,11 @@ impl Wildlife {
             })
             .filter_map(|r| {
                 let mut next = r.pose;
-                let (pos_mm, vy) = fall(cells, next.pos_mm, next.vel_mm_s[1], dt_ms);
+                let draft = self.actors.names().name(r.kind).and_then(float_draft_mm);
+                let (pos_mm, vy) = match draft {
+                    Some(d) => float(cells, next.pos_mm, next.vel_mm_s[1], dt_ms, d),
+                    None => fall(cells, next.pos_mm, next.vel_mm_s[1], dt_ms),
+                };
                 next.pos_mm = pos_mm;
                 next.vel_mm_s[1] = vy;
                 (next != r.pose).then_some((r.id, next))
