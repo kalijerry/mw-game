@@ -1,19 +1,19 @@
-//! 工程命令：在指挥台前圈地下令或撤销，在多方块控制器前派人按图搭建。核对人在台前、仓归他用、料能拿来填，再把任务交给工程队。
+//! 工程命令：在指挥台前圈地下令或撤销，在多方块控制器前派人按图搭建（创造模式整座直接放）。
+//! 核对人在台前、仓归他用、料能拿来填，再把任务交给工程队。
 //!
 //! 这里不改地形也不扣料，只排任务，所以没有交接日志。每一格动手时还会再核对一次权限。
 //! 下令成不成都用只有本人看得到的公告说明，被拒的命令照常封存为未执行。
+
+mod gate;
 
 use super::command::{chunk_of_block, AuthorityCommand, CommandReceipt};
 use super::state::AuthorityState;
 use super::terrain::{TerrainSnapshot, TERRAIN_ID};
 use anyhow::{anyhow, bail, Result};
-use mw_actions::reach::block_reach;
-use mw_command::{Area, POST_BLOCK};
+use mw_command::Area;
 use mw_construct::BuildPlan;
 use mw_coord::{coord, Coord};
-use mw_crew::{
-    nearest_depot, plan, survey_top, Job, Order, Task, DEPOT_BLOCK, MAX_TASKS, SURVEY_DEPTH,
-};
+use mw_crew::{plan, survey_top, Job, Order, Task, MAX_TASKS, SURVEY_DEPTH};
 use mw_factory_host::hall_prints_of;
 use mw_mod_player::Mode;
 use mw_runtime::action::PlaceGate;
@@ -22,8 +22,8 @@ use mw_session::{Digest, OpId, PlayerId};
 use mw_world::{BlockId, BlockPos, BlockRegistry, Chunk, ChunkPos, Registry, AIR};
 use std::collections::BTreeSet;
 
-/// 触达余量：位姿有一刻的滞后，指挥台按格子中心量。
-const REACH_SLACK: f32 = 2.0;
+use gate::{at_post, creative, near, own_depot};
+
 /// 一条命令最多圈多少列，免得一次找地面拖慢整个服务器。
 const MAX_COLUMNS: i32 = 16_384;
 
@@ -88,33 +88,30 @@ fn apply(
         Order::Work(marks) => marks.as_slice(),
         Order::Build | Order::BuildHall | Order::Raise { .. } => &[],
     };
-    let depot_block = st.block_table.id(DEPOT_BLOCK);
-    let depot = nearest_depot(*post, |p| {
-        depot_block.is_some() && st.block_at(p) == depot_block
-    })
-    .ok_or_else(|| {
-        anyhow!(
-            "{} 8 格内没有工程仓",
-            match order {
-                Order::Raise { .. } => "终端",
-                Order::Build => "控制器",
-                _ => "指挥台",
-            }
-        )
-    })?;
-    if !st.may_use_depot(player, depot) {
-        bail!("你不能使用这个工程仓");
-    }
     if build {
+        // 创造模式不要工程仓和飞行机，整座直接放下；生存照旧先找仓。
+        let depot = if creative(st, player) {
+            None
+        } else {
+            let raise = matches!(order, Order::Raise { .. });
+            let from = if raise { "终端" } else { "控制器" };
+            Some(own_depot(st, player, *post, from)?)
+        };
         let plan = match *order {
             Order::Raise { print, turn } => hall(st, *post, print, turn)?,
             _ => structure(st, *post, *order == Order::BuildHall)?,
         };
         may_build(st, player, &plan)?;
+        let Some(depot) = depot else {
+            let text = format!("创造模式直接搭建，共 {} 格", plan.cells().len());
+            st.crew_instant(player, *post, plan)?;
+            return Ok((receipt, text));
+        };
         let text = format!("已派飞行机搭建，共 {} 格", plan.cells().len());
         st.crew_build(player, depot, plan)?;
         return Ok((receipt, text));
     }
+    let depot = own_depot(st, player, *post, "指挥台")?;
     let tasks = survey(st, player, depot, marks)?;
     if tasks.is_empty() {
         bail!("圈出的地方没有可做的，或者不归你编辑");
@@ -130,30 +127,6 @@ fn apply(
     let text = format!("已派出工程单位，共 {} 格", tasks.len());
     st.crew_dispatch(player, depot, tasks, material);
     Ok((receipt, text))
-}
-
-/// 人要站在指挥台前，台子也确实在那里。
-fn at_post(st: &AuthorityState, player: PlayerId, post: [Coord; 3]) -> Result<()> {
-    near(st, player, post)?;
-    let block = st.block_table.id(POST_BLOCK);
-    if block.is_none() || st.block_at(post) != block {
-        bail!("这里没有指挥台");
-    }
-    Ok(())
-}
-
-/// 人够得着这一格。
-fn near(st: &AuthorityState, player: PlayerId, post: [Coord; 3]) -> Result<()> {
-    let feet = st
-        .player_feet(player)
-        .ok_or_else(|| anyhow!("还没进入世界"))?;
-    let gap: f64 = (0..3)
-        .map(|k| (post[k] as f64 + 0.5 - feet[k]).powi(2))
-        .sum();
-    if gap.sqrt() > f64::from(block_reach() + REACH_SLACK) {
-        bail!("离得太远");
-    }
-    Ok(())
 }
 
 /// 控制器处缺的格子。`with_hall` 为真时连外面的配套厂房一起，设备已经搭好也行。
@@ -209,8 +182,7 @@ fn may_build(st: &mut AuthorityState, player: PlayerId, plan: &BuildPlan) -> Res
     if !plan.cells().iter().all(|(p, _)| own(p)) {
         bail!("有一部分不归你编辑");
     }
-    let core = st.players.core(player);
-    if core.is_some_and(|c| c.mode == Mode::Creative) {
+    if creative(st, player) {
         return Ok(());
     }
     let kinds: BTreeSet<BlockId> = plan.cells().iter().map(|c| c.1).collect();
