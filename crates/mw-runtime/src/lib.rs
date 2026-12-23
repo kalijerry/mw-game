@@ -30,7 +30,9 @@ pub use module::{
     PackManifest, PackPlan, PackRequirements, RequiredPack, RequirementMismatch, SavedPacks,
     SemVer, WorldConfig, ENGINE_VERSION, PACK_REQUIREMENTS_VERSION, SAVED_PACKS_RECORD_KEY,
 };
-pub use mw_coord::{coord, coord3, delta, delta3, hash_bits, put, put3, shift, take, take3, Coord};
+pub use mw_coord::{
+    coord, coord3, delta, delta3, from_i64, hash_bits, put, put3, shift, take, take3, Coord,
+};
 pub use mw_save::{
     load_all, save_all, Persist, Reader, SaveError as StoreError, StateStore, Writer,
 };
