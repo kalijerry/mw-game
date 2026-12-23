@@ -15,7 +15,7 @@ use mw_items::enchant::{
 use mw_items::enchant_stats::tool_enchant_state;
 use mw_items::{ItemRegistry, ItemStack};
 use mw_vitals::DamageSource;
-use mw_world::{BlockAccess, BlockId, BlockPos, BlockRegistry};
+use mw_world::{BlockAccess, BlockId, BlockPos, BlockRegistry, Coord};
 
 impl VoxelGame {
     /// 判定本次挖掘是否由 `silk_shape` 或 `auto_smelt` 接管替代基础掉落。
@@ -95,14 +95,14 @@ impl VoxelGame {
                 return Vec::new();
             }
             let world = self.dim.streamer.world();
-            return vein_chain_bfs(
-                [origin.x, origin.y, origin.z],
-                tool_mod.vein_chain_limit,
-                |p| world.block(BlockPos::new(p[0], p[1], p[2])) == Some(origin_block),
-            )
+            let to_bp = |p: [i64; 3]| BlockPos::new(p[0] as Coord, p[1] as Coord, p[2] as Coord);
+            let start = [origin.x, origin.y, origin.z].map(i64::from);
+            return vein_chain_bfs(start, tool_mod.vein_chain_limit, |p| {
+                world.block(to_bp(p)) == Some(origin_block)
+            })
             .into_iter()
             .skip(1)
-            .map(|p| BlockPos::new(p[0], p[1], p[2]))
+            .map(to_bp)
             .collect();
         }
         Vec::new()

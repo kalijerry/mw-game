@@ -48,7 +48,11 @@ impl VoxelGame {
         let world = self.dim.streamer.world();
         let pairs: Vec<_> = changed
             .iter()
-            .filter_map(|&p| world.block(p).map(|id| ([p.x, p.y, p.z], id.0)))
+            .filter_map(|&p| {
+                world
+                    .block(p)
+                    .map(|id| ([p.x, p.y, p.z].map(i64::from), id.0))
+            })
             .collect();
         if let Some(state) = (!pairs.is_empty())
             .then(|| self.dim.simulation.edit(ACTIONS_ID))
@@ -123,12 +127,7 @@ impl VoxelGame {
                 rt.armor.unstable_suspended,
             )
         } else {
-            (
-                ToolEnchantMod::default(),
-                CombinedArmorEnchant::default(),
-                false,
-                [false; 4],
-            )
+            Default::default()
         };
         let mine_mult = effective_mine_speed_permille(
             tool_mod.speed_bonus_permille,
@@ -180,7 +179,7 @@ impl VoxelGame {
         let restore_sets: Vec<_> = expired
             .into_iter()
             .filter_map(|e| {
-                let pos = BlockPos::new(e.pos[0], e.pos[1], e.pos[2]);
+                let pos = BlockPos::new(e.pos[0] as Coord, e.pos[1] as Coord, e.pos[2] as Coord);
                 (self.dim.streamer.world().block(pos) == Some(BlockId(e.placed)))
                     .then_some((pos, BlockId(e.original)))
             })
@@ -214,11 +213,11 @@ impl VoxelGame {
             .registry
             .lookup("base:basalt")
             .or_else(|| self.registry.lookup("base:stone"));
-        let feet = [
+        let feet = BlockPos::new(
             self.player.body.pos.x.floor() as Coord,
             self.player.body.pos.y.floor() as Coord,
             self.player.body.pos.z.floor() as Coord,
-        ];
+        );
         let mut to_place = Vec::new();
         for (r, target_class, replace) in [
             (frost_r, FluidClass::Water, ice),
@@ -226,8 +225,7 @@ impl VoxelGame {
         ] {
             let Some(new_id) = replace else { continue };
             for d in stride_offsets(r) {
-                let p = [feet[0] + d[0], feet[1] + d[1], feet[2] + d[2]];
-                let bp = BlockPos::new(p[0], p[1], p[2]);
+                let bp = feet.offset(d);
                 let Some(orig) = self.dim.streamer.world().block(bp) else {
                     continue;
                 };
@@ -253,7 +251,7 @@ impl VoxelGame {
                 for (bp, new_id, orig) in to_place {
                     if changed.contains(&bp) {
                         state.actions.ench.temp_blocks.place(
-                            [bp.x, bp.y, bp.z],
+                            [bp.x, bp.y, bp.z].map(i64::from),
                             orig.0,
                             new_id.0,
                             now_ms,

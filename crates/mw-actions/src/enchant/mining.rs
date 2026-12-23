@@ -8,6 +8,7 @@ use mw_enchant::{
     fortune_bonus_count, has_synergy, unbreaking_skips_wear, EnchantData, SynergyId, ToolEnchantMod,
 };
 use mw_items::{ItemRegistry, Kind, RecipeRegistry};
+use mw_world::Coord;
 
 /// 判定方块名是否为 `vein_chain` 连锁采掘目标（矿石或原木）。
 pub fn is_vein_target(raw_block_name: &str) -> bool {
@@ -88,7 +89,7 @@ pub fn tool_wear_for_break(
 /// 计算天然矿石在 `fortune_ore` 与 `curse_greed` 加成下的额外产出件数。
 pub fn ore_fortune_bonus(
     world_seed: u64,
-    pos: [i32; 3],
+    pos: [Coord; 3],
     raw_block_name: &str,
     raw_data: Option<&EnchantData>,
 ) -> u32 {
@@ -100,7 +101,7 @@ pub fn ore_fortune_bonus(
     };
     let fortune_lv = data.level_of("fortune_ore").unwrap_or(0);
     let has_greed = data.contains("curse_greed");
-    fortune_bonus_count(world_seed, pos, fortune_lv, has_greed)
+    fortune_bonus_count(world_seed, pos.map(i64::from), fortune_lv, has_greed)
 }
 
 /// 对采掘历练应用 `curse_greed` 的 `+250‰` 额外加成。

@@ -96,15 +96,15 @@ pub fn area_work_offsets(level: u8, face: u8, sneaking: bool) -> Vec<[i32; 3]> {
 /// 固定六邻域顺序（`+x, -x, +y, -y, +z, -z`）的确定性 `vein_chain` 广度优先遍历。
 ///
 /// 返回包含 `origin` 在内的至多 `limit.min(MAX_VEIN_CHAIN)` 个匹配坐标。
-pub fn vein_chain_bfs<F>(origin: [i32; 3], limit: u16, mut matches: F) -> Vec<[i32; 3]>
+pub fn vein_chain_bfs<F>(origin: [i64; 3], limit: u16, mut matches: F) -> Vec<[i64; 3]>
 where
-    F: FnMut([i32; 3]) -> bool,
+    F: FnMut([i64; 3]) -> bool,
 {
     let cap = usize::from(limit.min(MAX_VEIN_CHAIN));
     if cap == 0 || !matches(origin) {
         return Vec::new();
     }
-    const DIRS: [[i32; 3]; 6] = [
+    const DIRS: [[i64; 3]; 6] = [
         [1, 0, 0],
         [-1, 0, 0],
         [0, 1, 0],
@@ -123,7 +123,14 @@ where
             break;
         }
         for d in DIRS {
-            let next = [cur[0] + d[0], cur[1] + d[1], cur[2] + d[2]];
+            let (Some(nx), Some(ny), Some(nz)) = (
+                cur[0].checked_add(d[0]),
+                cur[1].checked_add(d[1]),
+                cur[2].checked_add(d[2]),
+            ) else {
+                continue;
+            };
+            let next = [nx, ny, nz];
             if visited.insert(next) && matches(next) {
                 queue.push_back(next);
             }

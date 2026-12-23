@@ -175,7 +175,7 @@ impl ArmorRuntimeState {
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct TempBlockEntry {
     /// 世界方块坐标。
-    pub pos: [i32; 3],
+    pub pos: [i64; 3],
     /// 生成前原本的流体方块编号。
     pub original: u32,
     /// 当前临时凝结的方块编号。
@@ -192,7 +192,7 @@ pub struct TempBlockTracker {
 
 impl TempBlockTracker {
     /// 记录或续期一格临时方块；若该格已登记，保留最初的 `original` 而非临时块本身。
-    pub fn place(&mut self, pos: [i32; 3], original: u32, placed: u32, now_ms: u64, ttl_ms: u64) {
+    pub fn place(&mut self, pos: [i64; 3], original: u32, placed: u32, now_ms: u64, ttl_ms: u64) {
         let expires_ms = now_ms.saturating_add(ttl_ms);
         if let Some(e) = self.entries.iter_mut().find(|e| e.pos == pos) {
             if e.placed == placed {
@@ -227,7 +227,7 @@ impl TempBlockTracker {
     }
 
     /// 当某格被玩家或外界改写且不再等于临时方块时，立即移除追踪以免后续误还原。
-    pub fn on_block_changed(&mut self, pos: [i32; 3], new_block: u32) {
+    pub fn on_block_changed(&mut self, pos: [i64; 3], new_block: u32) {
         self.entries
             .retain(|e| e.pos != pos || e.placed == new_block);
     }
