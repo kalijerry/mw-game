@@ -7,9 +7,9 @@ use super::*;
 use crate::survival::Mode;
 use crate::survival::Survival;
 use crate::VoxelGame;
-use glam::IVec3;
 use mw_factory_host::WindowState;
 use mw_items::{ItemRegistry, ItemStack, PlayerInv};
+use mw_player::CellVec;
 use mw_player::{FrameInput, FrameOutput, Hit, UseAction, WorldView};
 use mw_world::{BlockPos, BlockRegistry, Chunk, ChunkPos};
 
@@ -68,10 +68,10 @@ fn window() -> Vec<u8> {
 fn aim(game: &mut VoxelGame, input: &FrameInput, at: BlockPos, used: bool) -> FrameOutput {
     let view = WorldView::new(game.dim.streamer.world(), &*game.registry);
     let mut out = game.player.update(&view, input, 0.0);
-    let cell = IVec3::new(at.x, at.y, at.z);
+    let cell = CellVec::new(at.x, at.y, at.z);
     out.target = Some(Hit {
         cell,
-        normal: IVec3::Y,
+        normal: CellVec::Y,
         distance: 1.0,
     });
     out.action = used.then_some(UseAction::Use(cell));

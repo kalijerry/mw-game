@@ -2,6 +2,7 @@ use egui::{pos2, vec2, Align2, Color32, CornerRadius, FontId, Painter, Rect, Str
 use mw_ui::draw::{Align, Color, DrawCmd, DrawList, Rect as UiRect};
 
 use crate::icons::IconSource;
+use crate::skin::GuiSkin;
 
 fn color(c: Color) -> Color32 {
     Color32::from_rgba_unmultiplied(c.0, c.1, c.2, c.3)
@@ -27,18 +28,60 @@ pub fn paint(
     origin: egui::Vec2,
     icons: &dyn IconSource,
 ) {
+    paint_with_skin(painter, list, scale, origin, icons, None);
+}
+
+/// 按可选的材质包界面皮肤绘制 `list`；未覆盖的元素和颜色仍走默认命令。
+pub fn paint_with_skin(
+    painter: &Painter,
+    list: &DrawList,
+    scale: f32,
+    origin: egui::Vec2,
+    icons: &dyn IconSource,
+    skin: Option<&GuiSkin>,
+) {
     let map = Map { scale, origin };
-    for cmd in &list.cmds {
+    let look = list.look();
+    let tint = |c: Color| color(skin.map_or(c, |s| s.remap_color(look, c)));
+    let spans = if skin.is_some_and(|s| s.revision() > 0) && !list.skins.is_empty() {
+        let mut s = list.skins.clone();
+        s.sort_by_key(|span| (span.start, std::cmp::Reverse(span.end)));
+        s
+    } else {
+        Vec::new()
+    };
+    let mut skip_end = 0usize;
+    let mut span_idx = 0usize;
+    for (idx, cmd) in list.cmds.iter().enumerate() {
+        while let Some(span) = spans.get(span_idx) {
+            if span.end <= idx {
+                span_idx += 1;
+                continue;
+            }
+            if span.start == idx {
+                if let Some(s) = skin.filter(|s| s.has_element_override(span.element)) {
+                    if s.paint_element(painter, map.rect(&span.rect), span.element, scale) {
+                        skip_end = skip_end.max(span.end);
+                    }
+                }
+                span_idx += 1;
+                continue;
+            }
+            break;
+        }
+        if idx < skip_end {
+            continue;
+        }
         match cmd {
             DrawCmd::Fill { rect, color: c } => {
-                painter.rect_filled(map.rect(rect), CornerRadius::ZERO, color(*c));
+                painter.rect_filled(map.rect(rect), CornerRadius::ZERO, tint(*c));
             }
             DrawCmd::Frame {
                 rect,
                 color: c,
                 width,
             } => {
-                let stroke = Stroke::new(width * scale, color(*c));
+                let stroke = Stroke::new(width * scale, tint(*c));
                 painter.rect_stroke(
                     map.rect(rect),
                     CornerRadius::ZERO,
@@ -64,7 +107,7 @@ pub fn paint(
                 let font = FontId::proportional(size * scale);
                 let row = painter.fonts_mut(|f| f.row_height(&font));
                 let at = at - vec2(0.0, (row - size * scale) / 2.0);
-                painter.text(at, anchor, text, font, color(*c));
+                painter.text(at, anchor, text, font, tint(*c));
             }
             DrawCmd::Item {
                 rect,

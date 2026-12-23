@@ -8,7 +8,7 @@ use mw_play::{PackConfig, VoxelGame, WorldProfile};
 use mw_player::FrameInput;
 use mw_scene::voxel::models::Models;
 use mw_stream::StreamConfig;
-use mw_world::{BlockPos, BlockRegistry};
+use mw_world::{coord, BlockPos, BlockRegistry, Coord};
 use mw_worldgen::{FLAT_PRESET, FLAT_SURFACE};
 use std::collections::BTreeMap;
 use std::time::{Duration, Instant};
@@ -92,11 +92,19 @@ fn main() {
         (count as f64).cbrt().ceil() as i32
     };
     let gap = if field { 2 } else { 1 };
-    let sites: Vec<[i32; 3]> = (0..count as i32)
+    let sites: Vec<[Coord; 3]> = (0..count as Coord)
         .map(|i| {
-            let (x, z, y) = (i % side, i / side % side, i / (side * side));
+            let (x, z, y) = (
+                i % coord(side),
+                i / coord(side) % coord(side),
+                i / coord(side * side),
+            );
             let half = side * gap / 2;
-            [x * gap - half, FLAT_SURFACE as i32 - 2 - y, z * gap - half]
+            [
+                x * coord(gap) - coord(half),
+                FLAT_SURFACE as Coord - 2 - y,
+                z * coord(gap) - coord(half),
+            ]
         })
         .collect();
     for s in &sites {

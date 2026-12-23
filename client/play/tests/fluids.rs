@@ -1,13 +1,13 @@
 mod kit;
 use kit::{cfg, run};
 use mw_play::VoxelGame;
-use mw_world::{BlockPos, BlockRegistry, AIR};
+use mw_world::{BlockPos, BlockRegistry, Coord, AIR};
 
 /// 脚边一处空地：返回（放水源的位置，它正下方的地面格）。
 fn spot(g: &VoxelGame) -> (BlockPos, BlockPos) {
     let f = g.player().body.pos;
-    let (x, z) = (f.x.floor() as i32 + 2, f.z.floor() as i32);
-    let top = f.y.floor() as i32 + 5;
+    let (x, z) = (f.x.floor() as Coord + 2, f.z.floor() as Coord);
+    let top = f.y.floor() as Coord + 5;
     let ground = (0..top)
         .rev()
         .map(|y| BlockPos::new(x, y, z))

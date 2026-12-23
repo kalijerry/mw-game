@@ -6,7 +6,7 @@ use mw_items::PlayerInv;
 use mw_play::{crew_api::CrewNotice, default_items, Mode, Survival, VoxelGame};
 use mw_player::FrameInput;
 use mw_stream::StreamConfig;
-use mw_world::{BlockPos, BlockRegistry, AIR};
+use mw_world::{coord, BlockPos, BlockRegistry, Coord, AIR};
 
 fn world() -> VoxelGame {
     let cfg = StreamConfig {
@@ -32,12 +32,12 @@ fn drones_dig_into_the_depot_and_fill_from_it() {
     let mut g = world();
     let feet = g.player().body.pos;
     let post = [
-        feet.x.floor() as i32 + 3,
-        feet.y.floor() as i32 + 4,
-        feet.z.floor() as i32,
+        feet.x.floor() as Coord + 3,
+        feet.y.floor() as Coord + 4,
+        feet.z.floor() as Coord,
     ];
     let [x, y, z] = post;
-    let at = |dx: i32, dy: i32| BlockPos::new(x + dx, y + dy, z);
+    let at = |dx: i32, dy: i32| BlockPos::new(x + coord(dx), y + coord(dy), z);
     let registry = |g: &VoxelGame, name: &str| g.registry().lookup(name).unwrap();
     let (depot, stone, chest) = (
         registry(&g, DEPOT_BLOCK),
@@ -110,7 +110,7 @@ fn unfinished_orders_survive_a_reload() {
         std::thread::sleep(std::time::Duration::from_millis(2));
     }
     let feet = g.player().body.pos;
-    let [x, y, z] = [feet.x, feet.y, feet.z].map(|v| v.floor() as i32);
+    let [x, y, z] = [feet.x, feet.y, feet.z].map(|v| v.floor() as Coord);
     let area = Area::drag([x + 2, z], [x + 4, z + 2]);
     let count = g.crew_order([x, y, z], &[(area, Job::Dig(2))], None);
     assert!(count > 0);
@@ -126,7 +126,7 @@ fn unfinished_orders_survive_a_reload() {
 fn a_ground_truck_drives_over_and_digs() {
     let mut g = world();
     let feet = g.player().body.pos;
-    let [x, y, z] = [feet.x, feet.y + 6.0, feet.z].map(|v| v.floor() as i32);
+    let [x, y, z] = [feet.x, feet.y + 6.0, feet.z].map(|v| v.floor() as Coord);
     let registry = |g: &VoxelGame, name: &str| g.registry().lookup(name).unwrap();
     let (depot, dirt) = (registry(&g, DEPOT_BLOCK), registry(&g, "base:dirt"));
     // 搭一块平台：下面一层实土，上面清空。
@@ -134,7 +134,7 @@ fn a_ground_truck_drives_over_and_digs() {
         for dz in -4..5 {
             for dy in 0..48 {
                 let id = if dy == 0 { dirt } else { AIR };
-                g.set_block(BlockPos::new(x + dx, y - 1 + dy, z + dz), id);
+                g.set_block(BlockPos::new(x + coord(dx), y - 1 + dy, z + coord(dz)), id);
             }
         }
     }
@@ -142,7 +142,7 @@ fn a_ground_truck_drives_over_and_digs() {
     let area = Area::drag([x + 9, z - 1], [x + 11, z + 1]);
     for cx in 9..12 {
         for cz in -1..2 {
-            g.set_block(BlockPos::new(x + cx, y, z + cz), dirt);
+            g.set_block(BlockPos::new(x + coord(cx), y, z + coord(cz)), dirt);
         }
     }
     let (items, _) = default_items().unwrap();
@@ -167,7 +167,7 @@ fn a_ground_truck_drives_over_and_digs() {
     assert!(moved, "工程车开过去干活");
     assert_eq!(g.crew_remaining(), 0);
     for cx in 9..12 {
-        assert_eq!(g.block(BlockPos::new(x + cx, y, z)), Some(AIR));
+        assert_eq!(g.block(BlockPos::new(x + coord(cx), y, z)), Some(AIR));
     }
 }
 
@@ -175,7 +175,7 @@ fn a_ground_truck_drives_over_and_digs() {
 fn a_far_site_stays_loaded_until_it_is_finished() {
     let mut g = world();
     let feet = g.player().body.pos;
-    let [x, y, z] = [feet.x + 240., feet.y + 6.0, feet.z].map(|v| v.floor() as i32);
+    let [x, y, z] = [feet.x + 240., feet.y + 6.0, feet.z].map(|v| v.floor() as Coord);
     let registry = |g: &VoxelGame, name: &str| g.registry().lookup(name).unwrap();
     let (depot, dirt) = (registry(&g, DEPOT_BLOCK), registry(&g, "base:dirt"));
     let target = BlockPos::new(x + 5, y, z);

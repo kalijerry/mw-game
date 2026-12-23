@@ -70,6 +70,7 @@ pub struct Site {
     /// 传感器看到的现状与各个时钟的位置。
     pub(crate) senses: Senses,
     pub(crate) clocks: BTreeSet<Cell>,
+    pub(crate) hits: BTreeMap<Cell, u32>,
 }
 
 pub(crate) fn lower_half(cell: Cell, upper: bool) -> Cell {
@@ -181,9 +182,10 @@ impl Site {
         } else {
             self.receivers.remove(&cell);
         }
-        if matches!(old, Some(Piece::Switch(..))) && !matches!(piece, Some(Piece::Switch(..))) {
+        if old.is_some_and(Piece::timed) && !piece.is_some_and(Piece::timed) {
             self.buttons.remove(&cell);
             self.stood.remove(&cell);
+            self.hits.remove(&cell);
         }
         if let (Some(Piece::Door { upper, .. }), None) = (old, kept) {
             self.doors.remove(&lower_half(cell, upper));

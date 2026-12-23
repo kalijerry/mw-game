@@ -41,7 +41,7 @@ fn building_never_blocks_and_then_switches() {
         return;
     };
     let p = Passes::new(&s.device);
-    let mut stage = Stage::new(&s.device, size, s.output(), &p.layouts);
+    let mut stage = Stage::new(&s.device, size, s.output(), &p.layouts, false);
     stage.set_quality(ON);
     if upscale::missing(&s.device, &s.upscalers, Method::General).is_some() {
         return;
@@ -71,7 +71,7 @@ fn an_unsupported_backend_scales_plainly_and_says_why() {
         return;
     };
     let p = Passes::new(&s.device);
-    let mut stage = Stage::new(&s.device, size, s.output(), &p.layouts);
+    let mut stage = Stage::new(&s.device, size, s.output(), &p.layouts, false);
     stage.set_quality(ON);
     advance(&mut stage, &s, &p, &Source::general(Backend::Gl));
     assert!(stage.problem().is_some());
@@ -87,7 +87,7 @@ fn own_upscaler_covers_other_backends_and_can_be_switched_to() {
         return;
     };
     let p = Passes::new(&s.device);
-    let mut stage = Stage::new(&s.device, size, s.output(), &p.layouts);
+    let mut stage = Stage::new(&s.device, size, s.output(), &p.layouts, false);
     let mut run = |method, source: &Source| {
         stage.set_quality(Quality { method, ..ON });
         let recipe = || Recipe {
@@ -116,7 +116,7 @@ fn ai_timeout_falls_back_and_does_not_stick_to_the_next_selection() {
         return;
     };
     let p = Passes::new(&s.device);
-    let mut stage = Stage::new(&s.device, size, s.output(), &p.layouts);
+    let mut stage = Stage::new(&s.device, size, s.output(), &p.layouts, false);
     let recipe = || Recipe {
         passes: p.layouts.clone(),
         voxels: None,

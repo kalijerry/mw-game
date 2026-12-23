@@ -50,6 +50,8 @@ pub struct VaultNet {
     pages: PageLedger,
     /// 通用机柜。
     pub(crate) racked: crate::cabinets::Racked,
+    /// 厂房给的算力，与机柜一起交给网络归区。
+    pub(crate) halls: std::collections::BTreeMap<BlockPos, (BlockPos, mw_vault::compute::Supply)>,
 }
 
 fn name_of(items: &ItemRegistry) -> impl Fn(Key) -> Option<String> + '_ {
@@ -90,6 +92,7 @@ impl VaultNet {
             suspects: Default::default(),
             pages: PageLedger::default(),
             racked: crate::cabinets::Racked::new(blocks),
+            halls: Default::default(),
         }
     }
 

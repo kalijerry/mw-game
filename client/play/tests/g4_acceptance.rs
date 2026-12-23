@@ -11,7 +11,7 @@ use mw_play::{
 use mw_player::FrameInput;
 use mw_runtime::Residency;
 use mw_stream::StreamConfig;
-use mw_world::{BlockPos, BlockRegistry, AIR};
+use mw_world::{BlockPos, BlockRegistry, Coord, AIR};
 use std::path::PathBuf;
 use std::sync::atomic::{AtomicU64, Ordering};
 
@@ -66,9 +66,9 @@ fn g4_farm_husbandry_combat_end_to_end() {
 
         let feet = g.player().body.pos;
         let farm_pos = BlockPos::new(
-            feet.x.floor() as i32 + 2,
-            feet.y.floor() as i32,
-            feet.z.floor() as i32,
+            feet.x.floor() as Coord + 2,
+            feet.y.floor() as Coord,
+            feet.z.floor() as Coord,
         );
         let trough_pos = farm_pos.offset([0, 0, 2]);
         let dirt = g.registry().lookup("base:dirt").unwrap();
@@ -182,9 +182,9 @@ fn g4_farm_husbandry_combat_end_to_end() {
 
         // 3. 击杀一只近距离敌怪并掉落骨头。
         let mob_pos = [
-            (feet.x * 1_000.0) as i32 - 2_000,
-            feet.y.floor() as i32 * 1_000,
-            (feet.z * 1_000.0) as i32,
+            (feet.x * 1_000.0) as Coord - 2_000,
+            feet.y.floor() as Coord * 1_000,
+            (feet.z * 1_000.0) as Coord,
         ];
         let mob_id = g
             .spawn_actor_kind(MOB_WANDERER_KIND, mob_pos, Some(Residency::Ephemeral))

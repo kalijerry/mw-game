@@ -212,6 +212,10 @@ impl Window {
                         shared.note(0, at.elapsed());
                         shared.generated.fetch_add(1, Ordering::Relaxed);
                     }
+                    if pair.extra.is_none() {
+                        // 中间空了几帧，不算进两种间隔。
+                        last = None;
+                    }
                     let _ = done.send(pair.slot);
                 }
             }

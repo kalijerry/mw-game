@@ -6,7 +6,7 @@ use mw_play::village::{Side, VILLAGER_KIND};
 use mw_play::{default_items, Mode, Survival, VoxelGame};
 use mw_player::FrameInput;
 use mw_stream::StreamConfig;
-use mw_world::BlockPos;
+use mw_world::{BlockPos, Coord};
 
 #[test]
 fn invite_trade_and_reload() {
@@ -25,7 +25,11 @@ fn invite_trade_and_reload() {
     let wheat = items.id("produce_wheat");
     let mut game = VoxelGame::open(Some(dir.clone()), 2026, cfg.clone()).unwrap();
     let feet = game.player().body.pos;
-    let at = BlockPos::new(feet.x as i32 + 2, feet.y.floor() as i32, feet.z as i32);
+    let at = BlockPos::new(
+        feet.x as Coord + 2,
+        feet.y.floor() as Coord,
+        feet.z as Coord,
+    );
     let first = game.invite_villager(at).expect("单机能请来村民");
     let mason = game.invite_villager(at).unwrap();
     assert!(game

@@ -33,7 +33,8 @@ impl Industry {
     pub fn machine_stock(&self, pos: BlockPos) -> Option<(u32, u32)> {
         let factory = &self.shop.factory;
         let id = factory.machines.machine_at(pos)?;
-        Some(factory.machine_probe(id)?.stock())
+        // 准星每帧都会问，不留探头：有探头的机器会让整页逐拍记进度。
+        Some(factory.plant.machine(id).stock_level())
     }
 
     pub(crate) fn cover_cfg(&self, want: CoverWant<'_>) -> Result<CoverCfg, String> {

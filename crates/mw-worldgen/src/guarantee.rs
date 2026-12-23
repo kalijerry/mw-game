@@ -20,6 +20,8 @@ pub struct GuaranteePreset {
     pub near_ores: Vec<NearOre>,
     /// 出生点旁边另补的浅矿，数量够做出第一条产线。默认不补。
     pub starter_ores: Vec<StarterOre>,
+    /// 出生点旁保证有浆果、纤维草和树脂树。默认不补。
+    pub starter_flora: bool,
 }
 
 /// 一种矿的主矿床须在出生点 `radius` 格内至少有一处露头。
@@ -59,6 +61,7 @@ impl Default for GuaranteePreset {
             keep_clear: 136,
             near_ores: Vec::new(),
             starter_ores: Vec::new(),
+            starter_flora: false,
         }
     }
 }
@@ -210,6 +213,9 @@ pub fn find_spawn_guaranteed_with(
         plan(wg, (s.x, s.z), g)
             .map(|mut p| {
                 p.extend(crate::starter::plan(wg, (s.x, s.z), &g.starter_ores));
+                if g.starter_flora {
+                    p.extend(crate::starter_flora::plan(wg, (s.x, s.z)));
+                }
                 (s, p)
             })
             .map_err(|_| Reject::NoSpecialty)
@@ -220,6 +226,7 @@ impl WorldGen {
     /// 应用保存下来的保底记录。重载时直接复用，不重新规划。
     pub fn apply_guarantee(&mut self, overrides: Vec<Override>) {
         crate::starter::install(self, &overrides);
+        crate::starter_flora::install(self, &overrides);
         let overrides = overrides
             .into_iter()
             .filter(|o| o.specialty < crate::starter::STARTER_BASE)

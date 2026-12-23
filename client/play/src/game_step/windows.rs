@@ -3,11 +3,11 @@
 use crate::game::VoxelGame;
 use crate::game_interact::StepFrameEnv;
 use crate::survival::Survival;
-use glam::IVec3;
+use mw_player::CellVec;
 use mw_player::{FrameInput, FrameOutput, UseAction};
 use mw_world::{BlockAccess, BlockPos, BlockRegistry};
 
-pub(super) fn pos(c: IVec3) -> BlockPos {
+pub(super) fn pos(c: CellVec) -> BlockPos {
     BlockPos::new(c.x, c.y, c.z)
 }
 
@@ -88,7 +88,7 @@ impl VoxelGame {
                 #[cfg(feature = "factory")]
                 if !w.used {
                     // 手持面件右键宿主：开面件窗口，不开宿主自己的窗口。
-                    let normal = out.target.map_or(IVec3::Y, |h| h.normal);
+                    let normal = out.target.map_or(CellVec::Y, |h| h.normal);
                     w.cover = self.cover_target(p, normal, survival.as_deref());
                     w.used = w.cover.is_some();
                 }
@@ -139,7 +139,7 @@ impl VoxelGame {
                         && w.opened_vault.is_none()
                         && !w.bench
                     {
-                        let normal = out.target.map_or(IVec3::Y, |h| h.normal);
+                        let normal = out.target.map_or(CellVec::Y, |h| h.normal);
                         let mut io = fx.io(survival.as_deref_mut());
                         w.used = self.use_ruin_compass(io.survival.as_deref(), &mut w.notes)
                             || self.dispatch_use_block(p, normal, &mut io);

@@ -171,7 +171,7 @@
     },
     {
       "file": "content-equipment",
-      "section": "首版不做（4 条）",
+      "section": "远程武器（4 条）",
       "listed_as": "base:bow",
       "ids": [
         "base:bow"
@@ -179,18 +179,17 @@
       "existing": [
         "base:bow"
       ],
-      "name": "弓（首版不做）",
+      "name": "弓",
       "kind": "item",
       "class": "combat",
       "tier": "t1",
       "role": "远程武器，耐久与握柄相同规则",
       "origin": "dual-wield-combat",
-      "phase": "skip",
-      "skip_reason": "cd5"
+      "phase": "later"
     },
     {
       "file": "content-equipment",
-      "section": "首版不做（4 条）",
+      "section": "远程武器（4 条）",
       "listed_as": "base:arrow_{flint,bronze,steel}",
       "ids": [
         "base:arrow_flint",
@@ -202,14 +201,13 @@
         "base:arrow_bronze",
         "base:arrow_steel"
       ],
-      "name": "{材料}箭（首版不做）",
+      "name": "{材料}箭",
       "kind": "item",
       "class": "combat",
       "tier": "t1–t3",
-      "role": "弓的弹药，随材料提高伤害",
+      "role": "弓和弩的弹药，随材料提高伤害",
       "origin": "dual-wield-combat",
-      "phase": "skip",
-      "skip_reason": "cd5"
+      "phase": "later"
     },
     {
       "file": "content-equipment",

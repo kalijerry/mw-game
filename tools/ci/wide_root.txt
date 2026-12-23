@@ -55,6 +55,7 @@ mw-items
 mw-journal
 mw-keymap
 mw-lab
+mw-launch
 mw-logistics
 mw-machine
 mw-machine-ui
@@ -88,6 +89,7 @@ mw-mod-gear
 mw-mod-gridstore
 mw-mod-highbay
 mw-mod-husbandry
+mw-mod-launch
 mw-mod-logistics
 mw-mod-machine
 mw-mod-magic

@@ -8,6 +8,7 @@ use mw_play::{encode_actor_names, VoxelGame, ACTORS_DOMAIN, ACTOR_NAMES_DOMAIN, 
 use mw_player::FrameInput;
 use mw_runtime::{ActorBook, NameTable, Reader, Residency, StateStore};
 use mw_save::{ChunkStore, DirStore};
+use mw_world::Coord;
 use std::path::PathBuf;
 
 fn dir(name: &str) -> PathBuf {
@@ -34,9 +35,9 @@ fn passive_actor_g4_lifecycle_and_name_remap_persistence() {
         g.set_spawn_load_radius(0).unwrap();
         let feet = g.player().body.pos;
         let base_mm = [
-            (feet.x * 1_000.0) as i32,
-            (feet.y * 1_000.0) as i32,
-            (feet.z * 1_000.0) as i32,
+            (feet.x * 1_000.0) as Coord,
+            (feet.y * 1_000.0) as Coord,
+            (feet.z * 1_000.0) as Coord,
         ];
         let pid = g.spawn_passive_actor(base_mm, Residency::Persistent);
         let eid = g.spawn_passive_actor(
@@ -160,9 +161,9 @@ fn actor_deltas_are_not_retained_unless_capture_is_enabled() {
     run(&mut g, 60);
     let feet = g.player().body.pos;
     let mm = [
-        (feet.x * 1_000.0) as i32,
-        (feet.y * 1_000.0) as i32,
-        (feet.z * 1_000.0) as i32,
+        (feet.x * 1_000.0) as Coord,
+        (feet.y * 1_000.0) as Coord,
+        (feet.z * 1_000.0) as Coord,
     ];
     g.spawn_passive_actor(mm, Residency::Persistent);
     // 默认不累积：无人 drain 跑很多帧也不留增量。

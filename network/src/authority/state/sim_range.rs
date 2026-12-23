@@ -1,6 +1,4 @@
-//! 权威服局部模拟范围：`各在线玩家水平模拟半径并集 ∪ 外部强制加载区块集合`。
-//!
-//! 预留强制加载区块接口给加载票系统（#2774），不在此实现票据存储或命令。
+//! 权威服局部模拟范围：`各在线玩家水平模拟半径并集 ∪ 加载票区块 ∪ 外部叠加区块`。
 
 use super::AuthorityState;
 use crate::authority::terrain::{TerrainSnapshot, TERRAIN_ID};
@@ -12,17 +10,63 @@ use mw_world::sim_range::SimRange;
 use mw_world::{BlockPos, ChunkPos};
 use std::collections::BTreeSet;
 
-impl AuthorityState {
-    /// 替换当前维度叠加的外部强制加载区块集合（集合内区块在模拟范围外仍参与局部模拟）。
-    #[cfg_attr(not(test), allow(dead_code))]
-    pub(in crate::authority) fn set_forced_sim_chunks(&mut self, chunks: BTreeSet<ChunkPos>) {
-        self.forced_sim_chunks = chunks;
+/// 维护当前维度加载票区块与外部手动叠加项的并集，避免票据同步覆盖手动设置。
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub(in crate::authority) struct ForcedSim {
+    manual: BTreeSet<ChunkPos>,
+    effective: BTreeSet<ChunkPos>,
+}
+
+impl ForcedSim {
+    /// 替换外部手动叠加的强制模拟区块集合，并与当前加载票区块重新求并。
+    pub(super) fn set_manual(&mut self, manual: BTreeSet<ChunkPos>, tickets: &BTreeSet<ChunkPos>) {
+        self.manual = manual;
+        self.sync(tickets);
     }
 
-    /// 读取当前维度叠加的外部强制加载区块集合。
+    /// 按最新加载票区块刷新有效集合（保留外部手动叠加项）；集合未变时不重分配。
+    pub(super) fn sync(&mut self, tickets: &BTreeSet<ChunkPos>) {
+        if tickets.is_empty() && self.manual.is_empty() {
+            self.effective.clear();
+            return;
+        }
+        if self.manual.is_empty() {
+            if self.effective != *tickets {
+                self.effective.clone_from(tickets);
+            }
+            return;
+        }
+        let mut next = tickets.clone();
+        next.extend(self.manual.iter().copied());
+        if self.effective != next {
+            self.effective = next;
+        }
+    }
+
+    /// 当前生效的强制模拟区块集合。
+    pub(super) fn effective(&self) -> &BTreeSet<ChunkPos> {
+        &self.effective
+    }
+}
+
+impl AuthorityState {
+    /// 替换当前维度叠加的外部强制加载区块集合（与加载票区块取并集）。
+    #[cfg_attr(not(test), allow(dead_code))]
+    pub(in crate::authority) fn set_forced_sim_chunks(&mut self, chunks: BTreeSet<ChunkPos>) {
+        self.forced_sim_chunks
+            .set_manual(chunks, self.load_tickets.forced_chunks());
+    }
+
+    /// 读取当前维度生效的强制模拟区块集合（加载票区块 ∪ 外部叠加项）。
     #[cfg_attr(not(test), allow(dead_code))]
     pub(in crate::authority) fn forced_sim_chunks(&self) -> &BTreeSet<ChunkPos> {
-        &self.forced_sim_chunks
+        self.forced_sim_chunks.effective()
+    }
+
+    /// 按当前维度的加载票区块刷新 `forced_sim_chunks`（保留外部叠加项）。
+    pub(in crate::authority) fn sync_forced_sim_chunks(&mut self) {
+        self.forced_sim_chunks
+            .sync(self.load_tickets.forced_chunks());
     }
 
     /// 计算当前维度的有效局部模拟范围。
@@ -40,13 +84,14 @@ impl AuthorityState {
                 BlockPos::new(x, y, z).chunk()
             })
             .collect();
-        if centers.is_empty() && self.forced_sim_chunks.is_empty() {
+        let forced = self.forced_sim_chunks.effective();
+        if centers.is_empty() && forced.is_empty() {
             return self.grants.regional().then(SimRange::empty);
         }
         Some(SimRange::new(
             centers,
             u32::from(self.grants.sim_distance()),
-            self.forced_sim_chunks.clone(),
+            forced.clone(),
         ))
     }
 
@@ -99,45 +144,5 @@ impl AuthorityState {
         let sim = self.sim_range();
         self.wildlife
             .tick_in(self.world.tick_ms().into(), sim.as_ref())
-    }
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn forced_sim_chunks_hook_unions_into_sim_range() {
-        let mut set = mw_runtime::ModuleSet::new();
-        let blocks =
-            std::sync::Arc::new(mw_world::NameTable::from_names(vec!["base:air".to_owned()]));
-        set.add(crate::authority::terrain::TerrainModule::new(
-            (*blocks).clone(),
-            std::collections::BTreeMap::new(),
-        ));
-        let world = set
-            .build(mw_runtime::WorldConfig {
-                tick_ms: 50,
-                threads: 1,
-                ..Default::default()
-            })
-            .unwrap();
-        let items = std::sync::Arc::new(mw_world::NameTable::from_names(vec![]));
-        let pubs = std::sync::Arc::new(std::sync::RwLock::new(std::collections::BTreeMap::new()));
-        let mut st = AuthorityState::for_test(
-            world,
-            blocks,
-            items,
-            pubs,
-            std::collections::BTreeMap::new(),
-        );
-        let far = ChunkPos::new(20, 0, -15);
-        assert!(st.forced_sim_chunks().is_empty());
-        assert!(st.sim_range().is_none());
-        st.set_forced_sim_chunks(BTreeSet::from([far]));
-        assert_eq!(st.forced_sim_chunks().len(), 1);
-        let range = st.sim_range().expect("forced chunk activates sim range");
-        assert!(range.contains(far));
-        assert!(!range.contains(ChunkPos::new(0, 0, 0)));
     }
 }

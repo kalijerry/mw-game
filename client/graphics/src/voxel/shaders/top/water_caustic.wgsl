@@ -9,6 +9,8 @@ const NET_WIDE = vec2(5.3, 7.9);
 const CAUSTIC_GAIN = 0.8;
 // 往下每格反差减掉多少：水越深，光越散。
 const CAUSTIC_FADE = 0.10;
+// 离水面这么近时光还没聚起来，亮度不变。
+const CAUSTIC_START = 0.05;
 
 // `start` 是渲染原点落在这张网的哪里，接上它，换原点时网不跳。
 fn net_at(p: vec2<f32>, start: vec2<f32>, wide: f32, width: f32) -> f32 {
@@ -31,7 +33,7 @@ fn caustic(p: vec2<f32>, deep: f32, width: f32) -> f32 {
     let a = net_at(p + push * 0.55 + vec2(0.16, 0.10) * t, straight, NET_WIDE.x, blur);
     let b = net_at(turned - push.yx * 0.5 - vec2(0.12, 0.19) * t, across, NET_WIDE.y, blur * 1.3);
     // 贴着水面时光还没聚起来；阴天的光从四面来，聚不成线。
-    let focus = smoothstep(0.05, 1.1, deep) * exp(-CAUSTIC_FADE * deep) * (1. - 0.8 * day.cloud.w);
+    let focus = smoothstep(CAUSTIC_START, 1.1, deep) * exp(-CAUSTIC_FADE * deep) * (1. - 0.8 * day.cloud.w);
     // 水面有的地方静有的地方皱，亮线一片明显一片淡，不铺满。
     let patchy = smoothstep(-0.35, 0.35, push.x + push.y);
     return 1. + (0.6 * a + 0.4 * b - 1.) * CAUSTIC_GAIN * focus * mix(0.35, 1.3, patchy);
@@ -48,8 +50,9 @@ fn sun_in_water() -> vec3<f32> {
 fn caustic_on(at: vec3<f32>, deep: f32, light: vec2<f32>, width: f32) -> f32 {
     let up = vec3(0., 1., 0.);
     let sun = day.main_light.rgb * max(g.sun.y, 0.) * smoothstep(0.35, 0.95, light.x);
-    if deep <= 0. || sun.g <= 1e-5 { return 1.; }
+    if deep <= CAUSTIC_START || sun.g <= 1e-5 { return 1.; }
     let lit = sun.g * sunlit(shadow_place(at, up), at) * cloud_shade(at);
+    if lit == 0. { return 1.; }
     let share = lit / (lit + surrounding(up, vec4(light, 0., 0.), 1.).g + 1e-5);
     let way = sun_in_water();
     return 1. + share * (caustic(at.xz + way.xz / way.y * deep, deep, width) - 1.);

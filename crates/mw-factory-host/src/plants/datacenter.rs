@@ -1,0 +1,69 @@
+//! 数据中心：贴片厂的主板、封装厂的芯片和钢板装成服务器，上架通电、液冷，热水进冷却塔凉下来再用。
+//! 正在跑的机柜经汇聚交换机柜给库网供算力（见 `mw-mod-datacenter`）。数值都是暂定。
+//!
+//! 一台服务器在架上服役一段时间就报废，所以装配线要一直供着。
+
+use mw_mod_plant::Module;
+use mw_plant_hall::{Capability, Need, Per};
+
+use super::{Plant, Step};
+
+/// 每台精密空调管这么多格内部空间。
+const CELLS_PER_HVAC: u64 = 2000;
+/// 每块防静电地板管这么多格内部空间。
+const CELLS_PER_TILE: u64 = 200;
+
+/// 各行共有的部分：六档设备，一种方块一种配方，都要控制柜和配电柜。
+const STEP: Step = Step {
+    tier: 6,
+    modules: &[Module::Control, Module::Power],
+    ..Step::EMPTY
+};
+
+pub(super) const PLANT: Plant = Plant {
+    name: "data",
+    terminal: "plant_terminal_data",
+    clean: 0,
+    needs: &[
+        Need {
+            capability: Capability::Climate,
+            amount: 1,
+            per: Per::Cells(CELLS_PER_HVAC),
+        },
+        Need {
+            capability: Capability::Antistatic,
+            amount: 1,
+            per: Per::Cells(CELLS_PER_TILE),
+        },
+    ],
+    steps: &[
+        Step {
+            block: "dc_bench_t6",
+            inputs: &[("control_board_t5", 1), ("ic_g3", 2), ("plate_steel", 2)],
+            outputs: &[("server_node", 1)],
+            ms: 10_000,
+            power: 60,
+            ..STEP
+        },
+        // 液冷泵用现成的泵组。
+        Step {
+            block: "dc_rack_t6",
+            inputs: &[("server_node", 1)],
+            fluids_in: &[("distilled_water", 4_000)],
+            fluids_out: &[("warm_water", 4_000)],
+            ms: 240_000,
+            power: 200,
+            modules: &[Module::Control, Module::Power, Module::Pump],
+            ..STEP
+        },
+        // 蒸发掉的一成要从外面补。
+        Step {
+            block: "dc_tower_t6",
+            fluids_in: &[("warm_water", 1_000)],
+            fluids_out: &[("distilled_water", 900)],
+            ms: 4_000,
+            power: 40,
+            ..STEP
+        },
+    ],
+};

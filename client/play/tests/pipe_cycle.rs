@@ -4,7 +4,7 @@
 use mw_content::logistics_blocks::register_logistics_blocks;
 use mw_machine::register_machine_blocks;
 use mw_play::{Conduits, Containers, Industry};
-use mw_world::{BlockPos, BlockRegistry, Chunk, ChunkPos, Registry, World, AIR};
+use mw_world::{coord, BlockPos, BlockRegistry, Chunk, ChunkPos, Registry, World, AIR};
 
 struct Fx {
     reg: Registry,
@@ -15,7 +15,7 @@ struct Fx {
 }
 
 fn z(x: i32, z: i32) -> BlockPos {
-    BlockPos::new(x, 1, z)
+    BlockPos::new(coord(x), 1, coord(z))
 }
 
 /// 源箱 (0,1,1)、节点 (1,1,1)、管 (2,1,1)，目的地箱 (5,1,1)。

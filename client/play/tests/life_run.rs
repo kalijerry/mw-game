@@ -7,7 +7,7 @@ use life_kit::{aim_at, bag, click, sandbox, settle};
 use mw_items::{ItemStack, PlayerInv};
 use mw_play::{DamageSource, DoorIds, Mode, Survival, TimeOfDay};
 use mw_player::FrameInput;
-use mw_world::{BlockPos, BlockRegistry};
+use mw_world::{BlockPos, BlockRegistry, Coord};
 
 #[test]
 fn one_click_toggles_both_door_halves_exactly_once() {
@@ -23,9 +23,9 @@ fn one_click_toggles_both_door_halves_exactly_once() {
     let feet = g.player().body.pos;
     // 门立在玩家前方一格，下半格站在已加载的地面上。
     let lower = BlockPos::new(
-        feet.x.floor() as i32 + 2,
-        feet.y.floor() as i32,
-        feet.z.floor() as i32,
+        feet.x.floor() as Coord + 2,
+        feet.y.floor() as Coord,
+        feet.z.floor() as Coord,
     );
     let upper = lower.offset([0, 1, 0]);
     let stone = g.registry().lookup("base:stone").unwrap();
@@ -58,9 +58,9 @@ fn sleeping_binds_the_bed_and_skips_the_night_only_when_it_is_night() {
     };
     let feet = g.player().body.pos;
     let bed = BlockPos::new(
-        feet.x.floor() as i32 + 2,
-        feet.y.floor() as i32,
-        feet.z.floor() as i32,
+        feet.x.floor() as Coord + 2,
+        feet.y.floor() as Coord,
+        feet.z.floor() as Coord,
     );
     let stone = g.registry().lookup("base:stone").unwrap();
     let bed_id = g.registry().lookup("base:bed").unwrap();

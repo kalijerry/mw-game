@@ -8,6 +8,7 @@ use mw_mod_combat::host::{
     arrow_of, launcher_of, ArrowTier, Launcher, ARROW_ITEMS, CROSSBOW_LOAD_MS,
 };
 use mw_player::FrameInput;
+use mw_world::Coord;
 
 /// 眼高（格），与服务端一致。
 const EYE_HEIGHT: f64 = 1.62;
@@ -22,7 +23,7 @@ pub struct ShotRequest {
     /// 弓拉了多久或弩上了多久弦（毫秒）。
     pub held_ms: u64,
     /// 出手点（毫米）。
-    pub eye_mm: [i32; 3],
+    pub eye_mm: [Coord; 3],
     /// 方向，任意长度。
     pub dir: [i64; 3],
 }
@@ -192,7 +193,7 @@ impl VoxelGame {
             launcher: order.launcher,
             tier: order.tier,
             held_ms: order.held_ms,
-            eye_mm: eye.to_array().map(|v| (v * 1_000.0).round() as i32),
+            eye_mm: eye.to_array().map(|v| (v * 1_000.0).round() as Coord),
             dir: dir
                 .to_array()
                 .map(|v| (f64::from(v) * 1_000.0).round() as i64),
