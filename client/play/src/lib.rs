@@ -61,6 +61,7 @@ mod dimension_clock;
 mod dimension_landing;
 mod dimension_make;
 mod dimension_records;
+mod dimension_remote;
 mod dimension_save;
 mod dimension_travel;
 pub mod disposal;
