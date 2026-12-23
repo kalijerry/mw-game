@@ -4,7 +4,7 @@
 
 use super::SpaceHost;
 use crate::game::VoxelGame;
-use crate::vehicles::motion::cart_at;
+use crate::vehicles::motion::Rails;
 use glam::{DQuat, DVec3, EulerRot};
 use mw_fleet::RiderView;
 use mw_motion::{Pose, Time};
@@ -213,7 +213,7 @@ impl VoxelGame {
             let spec = actors.spec(r.kind)?;
             let kind = actors.kind_name(r.kind)?;
             let at = DVec3::from(r.pose.pos_mm.map(|v| (v as f64) / 1_000.0));
-            if kind == CART_KIND && cart_at(self, at, 0.0).is_some() {
+            if kind == CART_KIND && mw_transport::Cart::at(&Rails(self), at, 0.0).is_some() {
                 return None;
             }
             let (p, size) = (&r.pose, [spec.half_width_mm, spec.height_mm]);

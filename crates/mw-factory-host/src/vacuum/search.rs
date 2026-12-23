@@ -19,6 +19,8 @@ pub struct VacuumCandidate {
     pub range: i32,
     /// 未插卡时为 None。
     pub allow: Option<std::sync::Arc<[String]>>,
+    /// 目标可以是任何普通箱子，而不只是吸物箱（一次性吸取）。
+    pub any_chest: bool,
 }
 
 impl VacuumSite {
@@ -66,6 +68,7 @@ impl VacuumSite {
                         now_ms: t,
                         range: RANGE,
                         allow: c.allow.clone(),
+                        any_chest: false,
                     });
                     due = t.checked_add(PERIOD);
                 }
