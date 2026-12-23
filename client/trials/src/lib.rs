@@ -80,14 +80,6 @@ impl Trial {
         }
     }
 
-    /// 进场时脚的位置；不指定的场景沿用存档里的位置。
-    pub fn feet(&self) -> Option<[f32; 3]> {
-        match self.scene {
-            Scene::Hosted(hosted) => Some(hosted.feet),
-            Scene::Flat(_) | Scene::Vista(_) => None,
-        }
-    }
-
     /// 进场后要不要让玩家匀速平移，并开着插帧。
     pub fn sweeps(&self) -> bool {
         matches!(self.scene, Scene::Hosted(h) if h.sweep)

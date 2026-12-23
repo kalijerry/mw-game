@@ -26,16 +26,13 @@ pub(super) fn groups() -> Vec<mw_ui::TrialGroup> {
 impl App {
     #[cfg(feature = "trials")]
     pub(super) fn start_trial(&mut self, events: &ActiveEventLoop, shell: Shell, id: &str) {
-        let setting = crate::storage::load_settings().0.solo_server;
-        let hosted = super::hosting::wanted(setting);
         let built = mw_trials::find(id)
             .ok_or_else(|| id.to_owned())
             .and_then(|trial| {
                 let dir = crate::storage::trial_dir(trial.id)?;
                 mw_trials::build(trial.id, &dir)?;
-                if hosted {
-                    super::hosting::hand_over_trial(&dir)?;
-                }
+                // 场景由服务端布景，机器状态只有服务端认得全，所以不看单机开关。
+                super::hosting::hand_over_trial(&dir)?;
                 Ok((trial, dir))
             });
         let (trial, dir) = match built {
@@ -45,30 +42,19 @@ impl App {
         let profile = mw_play::WorldProfile::stable();
         let seed = fresh_seed();
         // 本地服务器要开服、连接、等出生，和打开存档走同一个加载页。
-        if hosted {
-            self.start_loading_launch(
-                shell,
-                Launch::Local {
-                    dir: Some(dir),
-                    seed,
-                    profile,
-                    packs: None,
-                    is_new: false,
-                    preset: None,
-                },
-            );
-            if let Some(Scene::Loading(loading)) = &mut self.scene {
-                loading.for_trial(trial);
-            }
-            return;
-        }
-        let tier = if trial.top_tier { Tier::Top } else { self.tier };
-        match Play::open(shell, Some(dir), seed, profile, None, tier, false, None) {
-            Ok(mut play) => {
-                play.enter_trial(trial);
-                self.scene = Some(Scene::Play(Box::new(play)));
-            }
-            Err((shell, e)) => self.back_to_title(events, shell, failed(&e)),
+        self.start_loading_launch(
+            shell,
+            Launch::Local {
+                dir: Some(dir),
+                seed,
+                profile,
+                packs: None,
+                is_new: false,
+                preset: None,
+            },
+        );
+        if let Some(Scene::Loading(loading)) = &mut self.scene {
+            loading.for_trial(trial);
         }
     }
 
@@ -112,11 +98,6 @@ impl Play {
         if self.host.is_some() {
             self.entry_commands = trial.commands();
         } else {
-            // 服务端布景的存档不带玩家位置和时刻。
-            if let Some(feet) = trial.feet() {
-                self.game.teleport(glam::Vec3::from(feet));
-                self.game.set_time_hours(10.);
-            }
             for &(item, count) in trial.items {
                 if let Err(e) = self.vui.ui.give(item, count) {
                     self.set_notice(e);
