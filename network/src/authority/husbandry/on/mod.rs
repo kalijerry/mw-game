@@ -10,6 +10,7 @@
 //!   宿主状态只在安全边界落盘，崩溃后按日志重放的只有方块与背包。
 
 mod graze;
+mod hive;
 pub(in crate::authority) mod hunt;
 pub(in crate::authority) mod plan;
 mod specs;

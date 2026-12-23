@@ -9575,6 +9575,26 @@
       "texture": "item/wild_berry_bush"
     },
     {
+      "key": "base:wild_hive_deep",
+      "texture": "item/wild_hive_deep"
+    },
+    {
+      "key": "base:wild_hive_field",
+      "texture": "item/wild_hive_field"
+    },
+    {
+      "key": "base:wild_hive_frost",
+      "texture": "item/wild_hive_frost"
+    },
+    {
+      "key": "base:wild_hive_marsh",
+      "texture": "item/wild_hive_marsh"
+    },
+    {
+      "key": "base:wild_hive_shade",
+      "texture": "item/wild_hive_shade"
+    },
+    {
       "key": "base:wire",
       "texture": "item/wire"
     },

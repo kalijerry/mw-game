@@ -51739,139 +51739,29 @@
       }
     },
     "base:wild_hive_deep": {
-      "faces": {
-        "down": "wild_hive_deep_side",
-        "front": "wild_hive_deep_front",
-        "side": "wild_hive_deep_side",
-        "up": "wild_hive_deep_side"
-      },
-      "feature": "factory",
-      "model": "faces",
-      "parts": {
-        "boxes": [
-          {
-            "faces": {
-              "all": "wild_hive_deep_side",
-              "front": "wild_hive_deep_front"
-            },
-            "from": [
-              1,
-              0,
-              1
-            ],
-            "to": [
-              15,
-              13,
-              15
-            ]
-          },
-          {
-            "faces": {
-              "all": "wild_hive_deep_side"
-            },
-            "from": [
-              3,
-              13,
-              3
-            ],
-            "to": [
-              13,
-              16,
-              13
-            ]
-          }
-        ]
-      }
+      "model": "cross",
+      "render": "cutout",
+      "texture": "wild_hive_deep"
+    },
+    "base:wild_hive_field": {
+      "model": "cross",
+      "render": "cutout",
+      "texture": "wild_hive_field"
     },
     "base:wild_hive_frost": {
-      "faces": {
-        "down": "wild_hive_frost_side",
-        "front": "wild_hive_frost_front",
-        "side": "wild_hive_frost_side",
-        "up": "wild_hive_frost_side"
-      },
-      "feature": "factory",
-      "model": "faces",
-      "parts": {
-        "boxes": [
-          {
-            "faces": {
-              "all": "wild_hive_frost_side",
-              "front": "wild_hive_frost_front"
-            },
-            "from": [
-              1,
-              0,
-              1
-            ],
-            "to": [
-              15,
-              13,
-              15
-            ]
-          },
-          {
-            "faces": {
-              "all": "wild_hive_frost_side"
-            },
-            "from": [
-              3,
-              13,
-              3
-            ],
-            "to": [
-              13,
-              16,
-              13
-            ]
-          }
-        ]
-      }
+      "model": "cross",
+      "render": "cutout",
+      "texture": "wild_hive_frost"
     },
     "base:wild_hive_marsh": {
-      "faces": {
-        "down": "wild_hive_marsh_side",
-        "front": "wild_hive_marsh_front",
-        "side": "wild_hive_marsh_side",
-        "up": "wild_hive_marsh_side"
-      },
-      "feature": "factory",
-      "model": "faces",
-      "parts": {
-        "boxes": [
-          {
-            "faces": {
-              "all": "wild_hive_marsh_side",
-              "front": "wild_hive_marsh_front"
-            },
-            "from": [
-              1,
-              0,
-              1
-            ],
-            "to": [
-              15,
-              13,
-              15
-            ]
-          },
-          {
-            "faces": {
-              "all": "wild_hive_marsh_side"
-            },
-            "from": [
-              3,
-              13,
-              3
-            ],
-            "to": [
-              13,
-              16,
-              13
-            ]
-          }
-        ]
-      }
+      "model": "cross",
+      "render": "cutout",
+      "texture": "wild_hive_marsh"
+    },
+    "base:wild_hive_shade": {
+      "model": "cross",
+      "render": "cutout",
+      "texture": "wild_hive_shade"
     },
     "base:wild_maple": {
       "model": "cross",

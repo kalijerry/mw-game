@@ -124,7 +124,7 @@ impl GameplayPack for HusbandryPack {
             return InteractionOutcome::Ignored;
         };
         if name != TROUGH_BLOCK {
-            return InteractionOutcome::Ignored;
+            return super::husbandry_hive::take_hive(pos, ctx);
         }
         let key = [pos.x, pos.y, pos.z];
         let now = ctx.now_ms;
