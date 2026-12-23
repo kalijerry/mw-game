@@ -181,12 +181,13 @@ impl Ui {
         player: &mut PlayerInv,
         machine: Option<&mut dyn MachineModel>,
     ) -> Vec<UiAction> {
+        let legacy = ev.legacy();
         let actions = match &mut self.screen {
             Screen::Hud => return self.hud_event(ev, data, player),
-            Screen::Inventory(s) => s.event(ev, data, player),
-            Screen::Creative(s) => s.event(ev, data, player),
+            Screen::Inventory(s) => s.event(&legacy, data, player),
+            Screen::Creative(s) => s.event(&legacy, data, player),
             Screen::Machine(s) => match machine {
-                Some(m) => s.event(ev, data, player, m),
+                Some(m) => s.event(&legacy, data, player, m),
                 None => vec![UiAction::Closed],
             },
             Screen::Recipes(s) => {
@@ -195,33 +196,33 @@ impl Ui {
                     items: data.items,
                     recipes: &scoped,
                 };
-                let actions = s.event(ev, &scoped_data);
+                let actions = s.event(&legacy, &scoped_data);
                 if let Some(item) = s.take_flow() {
                     self.open_flow(&scoped_data, &mw_items::flow::Res::Item(item));
                 }
                 actions
             }
-            Screen::Label(s) => s.event(ev),
-            Screen::External => match ev {
-                UiEvent::Key(Key::Escape) => vec![UiAction::Closed],
+            Screen::Label(s) => s.event(&legacy),
+            Screen::External => match ev.key_info() {
+                Some((Key::Escape, _)) => vec![UiAction::Closed],
                 _ => Vec::new(),
             },
-            Screen::List(s) => s.event(ev),
-            Screen::Form(s) => s.event(ev),
-            Screen::Route(s) => s.event(ev),
-            Screen::Frequency(s) => s.event(ev, data.items, player),
-            Screen::Tank(s) => s.event(ev),
-            Screen::Site(s) => s.event(ev),
-            Screen::Disposal(s) => s.event(ev),
-            Screen::Casting(s) => s.event(ev),
+            Screen::List(s) => s.event(&legacy),
+            Screen::Form(s) => s.event(&legacy),
+            Screen::Route(s) => s.event(&legacy),
+            Screen::Frequency(s) => s.event(&legacy, data.items, player),
+            Screen::Tank(s) => s.event(&legacy),
+            Screen::Site(s) => s.event(&legacy),
+            Screen::Disposal(s) => s.event(&legacy),
+            Screen::Casting(s) => s.event(&legacy),
             Screen::Vault(s) => s.event(ev, data.items, player),
-            Screen::Drive(s) => s.event(ev),
-            Screen::Cabinet(s) => s.event(ev),
+            Screen::Drive(s) => s.event(&legacy),
+            Screen::Cabinet(s) => s.event(&legacy),
             Screen::Pattern(s) => s.event(ev, data.items),
-            Screen::Providers(s) => s.event(ev),
-            Screen::Order(s) => s.event(ev),
-            Screen::Menu(s) => s.event(ev),
-            Screen::Quick(s) => s.event(ev),
+            Screen::Providers(s) => s.event(&legacy),
+            Screen::Order(s) => s.event(&legacy),
+            Screen::Menu(s) => s.event(&legacy),
+            Screen::Quick(s) => s.event(&legacy),
         };
         let child_sounds = self.take_screen_sounds();
         self.keep_wheel(&actions);

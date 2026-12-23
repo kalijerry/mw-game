@@ -177,22 +177,31 @@ fn a_mouse_button_can_be_bound_and_a_taken_one_is_reported() {
 fn window_lookup_hotkeys_have_zero_conflict_with_play_keys() {
     use mw_ui::LookupAction;
     let mut k = KeyBinds::default();
-    let play_keys = [
+    let window_keys = [
         (LookupAction::BookmarkToggle, "KeyA"),
         (LookupAction::BookmarkSaveRecipe, "Shift+KeyA"),
         (LookupAction::BookmarkSaveChain, "Ctrl+Shift+KeyA"),
         (LookupAction::LookupRecipes, "KeyR"),
+        (LookupAction::LookupUses, "KeyU"),
         (LookupAction::ChainAutoCraft, "Shift+KeyC"),
         (LookupAction::ToggleRecipeOverlay, "Ctrl+KeyO"),
         (LookupAction::LookupBack, "Backspace"),
         (LookupAction::LookupForward, "Shift+Backspace"),
     ];
-    for (action, chord) in play_keys {
+    for (action, chord) in window_keys {
         assert_eq!(k.lookup_key(action), chord);
         assert_eq!(k.lookup_action_in(chord), Some(action));
         assert!(
             k.keymap().conflicts(&action.id()).is_empty(),
             "{action:?} ({chord}) should not conflict with Play bindings"
+        );
+    }
+    for def in k.keymap().actions() {
+        assert!(
+            k.keymap().conflicts(&def.id).is_empty(),
+            "default binding {} ({}) has unexpected conflicts",
+            def.id,
+            k.keymap().binding(&def.id)
         );
     }
     // Play 场景仍映射移动与交互，不受 Window 层影响。
@@ -207,4 +216,42 @@ fn window_lookup_hotkeys_have_zero_conflict_with_play_keys() {
     let json = serde_json::to_value(&k).unwrap();
     let back: KeyBinds = serde_json::from_value(json).unwrap();
     assert_eq!(back.lookup_key(LookupAction::LookupRecipes), "KeyA");
+}
+
+#[test]
+fn shifted_escape_and_inventory_keys_still_close_existing_screens() {
+    let w = world();
+    let d = Data {
+        items: &w.items,
+        recipes: &w.recipes,
+    };
+    let (mut ui, mut p) = (Ui::new(SIZE, Settings::default()), PlayerInv::new());
+    let shift = mw_ui::Modifiers::shift_only(true);
+
+    ui.open_inventory(false);
+    assert!(ui.wants_pointer());
+    let actions = ui.event(
+        &UiEvent::KeyMod {
+            key: Key::Escape,
+            mods: shift,
+        },
+        &d,
+        &mut p,
+        None,
+    );
+    assert_eq!(actions, vec![mw_ui::UiAction::Closed]);
+    assert!(!ui.wants_pointer());
+
+    ui.open_inventory(false);
+    let actions = ui.event(
+        &UiEvent::KeyMod {
+            key: Key::Inventory,
+            mods: shift,
+        },
+        &d,
+        &mut p,
+        None,
+    );
+    assert_eq!(actions, vec![mw_ui::UiAction::Closed]);
+    assert!(!ui.wants_pointer());
 }

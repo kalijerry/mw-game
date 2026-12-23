@@ -3,9 +3,19 @@
 use mw_items::{ItemId, PlayerInv};
 
 use crate::draw::{DrawCmd, DrawList, Rect};
+use crate::input::{Key, UiEvent};
 use crate::lookup_dock::{place, Placement};
 use crate::machine::MachineModel;
 use crate::ui::{Data, Screen, Ui};
+
+/// 转发给未改动的 `flow_view` 前，将新增窗口图鉴键与修饰键变体映射为旧版等价事件。
+pub(crate) fn flow_event(ev: &UiEvent) -> UiEvent {
+    match ev.legacy() {
+        UiEvent::Key(Key::LookupBack) => UiEvent::Key(Key::Backspace),
+        UiEvent::Key(Key::LookupUses | Key::LookupRecipes) => UiEvent::Key(Key::Recipes),
+        other => other,
+    }
+}
 
 impl Ui {
     /// 查询栏此刻的位置；没启用、放不下或当前界面不适合时为 `None`。

@@ -288,3 +288,5 @@ mod cmds;
 mod mode;
 #[cfg(test)]
 mod tests;
+#[cfg(test)]
+mod tests_window;

@@ -65,16 +65,21 @@ impl BookmarkStore {
             if let Some(idx) = self.groups.iter().position(|g| g.id == id) {
                 return idx;
             }
+            self.groups
+                .push(RecipeGroup::new(id, id, GroupMode::ListMode));
+            return self.groups.len() - 1;
         }
         if let Some(idx) = self.groups.iter().position(|g| g.id == DEFAULT_GROUP_ID) {
             return idx;
         }
-        if !self.groups.is_empty() && group_id.is_none() {
+        if !self.groups.is_empty() {
             return 0;
         }
-        let id = group_id.unwrap_or(DEFAULT_GROUP_ID);
-        self.groups
-            .push(RecipeGroup::new(id, id, GroupMode::ListMode));
+        self.groups.push(RecipeGroup::new(
+            DEFAULT_GROUP_ID,
+            DEFAULT_GROUP_ID,
+            GroupMode::ListMode,
+        ));
         self.groups.len() - 1
     }
 

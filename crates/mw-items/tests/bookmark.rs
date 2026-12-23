@@ -114,6 +114,11 @@ fn crud_move_entry_and_bounded_search_history_work() {
     assert!(!store.toggle_item(None, "iron_ingot"));
     assert_eq!(store.legacy_item_keys(), vec!["gear".to_string()]);
 
+    // 即使已有 default 组，显式传入不存在的 custom_id 也应创建对应分组。
+    assert!(store.toggle_item(Some("custom"), "copper_ingot"));
+    assert!(store.group("custom").is_some());
+    assert!(store.remove_group("custom"));
+
     let chain_id = store.create_group("chain", GroupMode::ChainMode);
     let default_id = store.groups[0].id.clone();
     assert!(store.move_entry(&default_id, 0, &chain_id, 10));

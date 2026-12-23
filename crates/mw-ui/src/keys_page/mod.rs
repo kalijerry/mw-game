@@ -102,11 +102,13 @@ impl KeysPage {
 
     /// 本局可见的全部动作。
     pub(crate) fn shown<'a>(&self, s: &'a Settings) -> impl Iterator<Item = &'a ActionDef> {
-        let hide = (!self.show_recipes).then(|| crate::keybinds::Action::Recipes.id());
-        s.keys
-            .keymap()
-            .actions()
-            .filter(move |a| Some(&a.id) != hide.as_ref())
+        let hide_recipes = !self.show_recipes;
+        let recipes_id = hide_recipes.then(|| crate::keybinds::Action::Recipes.id());
+        s.keys.keymap().actions().filter(move |a| {
+            !hide_recipes
+                || (Some(&a.id) != recipes_id.as_ref()
+                    && crate::keybinds::LookupAction::from_id(&a.id).is_none())
+        })
     }
 
     /// 有动作的页签。

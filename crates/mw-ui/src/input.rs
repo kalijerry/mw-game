@@ -141,6 +141,19 @@ impl UiEvent {
             _ => None,
         }
     }
+
+    /// 降级为不带额外 `Ctrl`/`Alt` 修饰键变体的兼容事件，供既有屏幕复用。
+    pub const fn legacy(self) -> Self {
+        match self {
+            Self::KeyMod { key, .. } => Self::Key(key),
+            Self::PressMod { button, mods } => Self::Press {
+                button,
+                shift: mods.shift,
+            },
+            Self::ScrollMod { delta, .. } => Self::Scroll(delta),
+            other => other,
+        }
+    }
 }
 
 pub(crate) fn is_left_press(ev: &UiEvent) -> bool {

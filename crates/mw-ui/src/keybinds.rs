@@ -262,11 +262,9 @@ impl Action {
     /// 动作在哪个场景生效。
     pub fn scene(self) -> Scene {
         match self {
-            Action::Inventory
-            | Action::Recipes
-            | Action::SwapHands
-            | Action::Slot(_)
-            | Action::Fullscreen => Scene::Global,
+            Action::Inventory | Action::SwapHands | Action::Slot(_) | Action::Fullscreen => {
+                Scene::Global
+            }
             _ => Scene::Play,
         }
     }
