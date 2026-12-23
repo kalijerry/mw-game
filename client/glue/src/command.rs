@@ -54,6 +54,16 @@ pub fn session_cmd(cmd: RemoteCmd) -> SessionCmd {
             mode,
             containers,
         },
+        RemoteCmd::ChainCraft(spec) => SessionCmd::ChainCraft(mw_net::ChainCraftCmd {
+            dim: spec.dim,
+            steps: spec
+                .steps
+                .into_iter()
+                .map(|s| (s.recipe_id, s.runs))
+                .collect(),
+            containers: spec.containers,
+            reuse_held: spec.reuse_held,
+        }),
         RemoteCmd::Throw { from, count, aim } => SessionCmd::Throw { from, count, aim },
         RemoteCmd::Palette { item, button } => SessionCmd::Palette { item, button },
         RemoteCmd::Container {

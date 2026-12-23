@@ -7,6 +7,7 @@
 //! 显式给定物品表而没有配方时一律拒绝。
 //! 被拒时与其他命令一致：把“未执行”封存在原操作号下，同号重放仍被拒，不会再次合成或丢出。
 
+mod chain;
 mod fill;
 
 use super::act_terrain::LocalTerrain;
@@ -31,6 +32,9 @@ pub(super) fn run_craft_cmd(
 ) -> Result<CommandReceipt> {
     if matches!(cmd, AuthorityCommand::FillGrid { .. }) {
         return fill::run_fill_grid(st, ticket, who, cmd, now);
+    }
+    if matches!(cmd, AuthorityCommand::ChainCraft { .. }) {
+        return chain::run_chain_craft(st, ticket, who, cmd, now);
     }
     let (player, op, digest) = who;
     let craft_before = matches!(cmd, AuthorityCommand::Craft { .. })
