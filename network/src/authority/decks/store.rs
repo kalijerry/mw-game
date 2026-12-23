@@ -5,16 +5,27 @@ use mw_forge_ring::decode_owner;
 use mw_save::StateStore;
 use mw_space_store::{SaveLedger, SpaceKey, Spaces};
 use mw_space_walk::{
-    decode_ring_state, legacy_ring_recovery_for, ring_shape_of, LegacyRecovery, SavedRingPlayer,
-    RING_VACUUM_TAG,
+    decode_ring_state, legacy_ring_recovery_for, ring_shape_of, LegacyRecoveryReason,
+    SavedRingPlayer, RING_VACUUM_TAG,
 };
 use mw_world::BlockRegistry;
 use std::collections::{BTreeMap, BTreeSet};
 
-/// 从旧单机环记录迁移的玩家运动状态与脱困保护。
+/// 从旧单机环记录迁移的玩家运动状态与脱困提示。
 pub(in crate::authority) struct LegacyPlayer {
     pub(in crate::authority) player: SavedRingPlayer,
-    pub(in crate::authority) recovery: Option<LegacyRecovery>,
+    pub(in crate::authority) notice: Option<String>,
+}
+
+fn legacy_notice(reason: LegacyRecoveryReason) -> String {
+    match reason {
+        LegacyRecoveryReason::OuterDeck => {
+            "检测到旧存档位于外甲板，服务端暂未启用安全绳约束，请返回内甲板".into()
+        }
+        LegacyRecoveryReason::LowSpin => {
+            "检测到旧存档大环转速过低（接近失重），服务端暂未启用安全绳约束".into()
+        }
+    }
 }
 
 /// 开服读档时从大环记录提取的旧玩家与提示。
@@ -22,6 +33,21 @@ pub(in crate::authority) struct LegacyPlayer {
 pub(in crate::authority) struct Legacy {
     pub(in crate::authority) players: BTreeMap<SpaceKey, LegacyPlayer>,
     pub(in crate::authority) notices: Vec<String>,
+}
+
+#[cfg(test)]
+impl Legacy {
+    pub(in crate::authority) fn insert_for_test(
+        &mut self,
+        key: SpaceKey,
+        player: SavedRingPlayer,
+        notice: Option<String>,
+    ) {
+        if let Some(msg) = &notice {
+            self.notices.push(msg.clone());
+        }
+        self.players.insert(key, LegacyPlayer { player, notice });
+    }
 }
 
 impl Decks {
@@ -65,21 +91,22 @@ impl Decks {
             }
             if let Some(player) = state.player {
                 let align_ms = state.time_ms.unwrap_or(0);
-                let recovery = state.migrated_from_legacy.then(|| {
-                    legacy_ring_recovery_for(
-                        ring_shape_of(space),
-                        &state.ring,
-                        &player.carried,
-                        align_ms,
-                    )
-                });
-                let recovery = recovery.flatten();
-                if let Some(rec) = &recovery {
-                    legacy.notices.push(rec.warning.clone());
+                let notice = state
+                    .migrated_from_legacy
+                    .then(|| {
+                        legacy_ring_recovery_for(
+                            ring_shape_of(space),
+                            &state.ring,
+                            &player.carried,
+                            align_ms,
+                        )
+                    })
+                    .flatten()
+                    .map(|rec| legacy_notice(rec.reason));
+                if let Some(msg) = &notice {
+                    legacy.notices.push(msg.clone());
                 }
-                legacy
-                    .players
-                    .insert(key, LegacyPlayer { player, recovery });
+                legacy.players.insert(key, LegacyPlayer { player, notice });
             }
             rings.insert(key, state.ring);
             owners.extend(owner.map(|o| (key, o)));

@@ -7,6 +7,9 @@ use mw_player::MiningEvent;
 use mw_world::{BlockPos, ChunkPos};
 use std::collections::BTreeSet;
 
+/// 与 `mw_wire::MAX_REL_SPEED` 对齐的入场相对速度上限（格/秒）。
+const MAX_SPAWN_SPEED: f32 = 512.0;
+
 impl VoxelGame {
     pub(super) fn remote_collision(&self) -> BTreeSet<ChunkPos> {
         let body = self.player.body.aabb(&self.player.cfg);
@@ -49,7 +52,10 @@ impl VoxelGame {
         let feet = DVec3::from_array(feet);
         self.admin.spawn = feet;
         self.player.teleport(feet);
-        if vel.iter().all(|v| v.is_finite()) {
+        if vel
+            .iter()
+            .all(|v| v.is_finite() && v.abs() <= MAX_SPAWN_SPEED)
+        {
             self.player.body.vel = glam::Vec3::from_array(vel);
         }
         let collision = self.remote_collision();

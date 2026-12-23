@@ -138,10 +138,6 @@ impl AuthorityState {
                 }
             },
         };
-        if !self.decks.legacy.notices.is_empty() {
-            let notice = std::mem::take(&mut self.decks.legacy.notices).join("；");
-            self.decks.tell(id, notice);
-        }
         let mut bytes = [0; 8];
         aws_lc_rs::rand::fill(&mut bytes).map_err(|_| anyhow!("lease unavailable"))?;
         let lease = u64::from_le_bytes(bytes).max(1);
@@ -229,32 +225,43 @@ impl AuthorityState {
         id: mw_session::PlayerId,
         ms: u64,
     ) -> Option<(PlayerPose, [f32; 3], MotionMode, u64)> {
-        let (key, legacy) = self.decks.legacy.players.pop_first()?;
-        let deck = self.decks.at(key.0, ms)?;
-        let local = deck
-            .placed
-            .grid
-            .unwind(legacy.player.carried.pos.to_array());
-        let aboard = crate::authority::Aboard {
-            space: key.0,
-            feet: local.map(|v| v as f32),
-            yaw: legacy.player.carried.look.yaw,
-            pitch: legacy.player.carried.look.pitch,
-        };
-        if !super::aboard::held_check(self, &deck, &aboard) {
+        if !self.decks.saved_players.is_empty() {
             return None;
         }
+        let chosen = self
+            .decks
+            .legacy
+            .players
+            .iter()
+            .find_map(|(&key, legacy)| {
+                let deck = self.decks.at(key.0, ms)?;
+                let local = deck
+                    .placed
+                    .grid
+                    .unwind(legacy.player.carried.pos.to_array());
+                let aboard = crate::authority::Aboard {
+                    space: key.0,
+                    feet: local.map(|v| v as f32),
+                    yaw: legacy.player.carried.look.yaw,
+                    pitch: legacy.player.carried.look.pitch,
+                };
+                super::aboard::held_check(self, &deck, &aboard)
+                    .then(|| (key, deck.placed.point_out(local), aboard))
+            })?;
+        let (key, feet, aboard) = chosen;
+        let legacy = self.decks.legacy.players.remove(&key)?;
+        if let Some(notice) = legacy.notice {
+            self.decks.legacy.notices.retain(|n| n != &notice);
+            self.decks.tell(id, notice);
+        }
         let pose = PlayerPose {
-            feet: deck.placed.point_out(local),
+            feet,
             yaw: legacy.player.carried.look.yaw,
             pitch: legacy.player.carried.look.pitch,
             aboard: Some(aboard),
             lift: None,
             crouching: legacy.player.crouching,
         };
-        if let Some(rec) = legacy.recovery {
-            self.decks.tell(id, rec.warning);
-        }
         Some((
             pose,
             legacy.player.carried.vel.to_array(),
@@ -263,3 +270,6 @@ impl AuthorityState {
         ))
     }
 }
+
+#[cfg(test)]
+mod tests;

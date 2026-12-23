@@ -133,7 +133,11 @@ fn open_in_checks_dim_version_vacuum_and_legacy_outer_deck() {
     );
     let read = Decks::open_in(&mut store, &blocks, "base:overworld").unwrap();
     assert!(read.legacy.players.contains_key(&SpaceKey(key)));
-    assert!(!read.legacy.notices.is_empty());
+    assert!(read
+        .legacy
+        .notices
+        .iter()
+        .any(|n| n.contains("暂未启用安全绳约束")));
     std::fs::remove_dir_all(&dir).unwrap();
 }
 
