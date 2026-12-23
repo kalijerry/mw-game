@@ -26,7 +26,7 @@ use anyhow::{anyhow, bail, ensure, Context, Result};
 pub use batch::MAX_BATCH;
 pub use contention::SceneLocks;
 pub use decode_drops::SceneDrop;
-pub(crate) use decode_local::is_identity_blocks;
+pub(crate) use decode_local::local_mapping;
 pub use mw_runtime::NameTable as ActorNameTable;
 use mw_session::{Admit, Config, LedgerConfig, OpId, Phase, PlayerId, ReceiptLedger, Server};
 pub use mw_wire::WireActorDelta;

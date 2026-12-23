@@ -2,6 +2,7 @@
 
 use super::Stepper;
 use crate::{translate, window_cmd, Window};
+use mw_net::{PlanAsk, TerminalView, VaultOp};
 use mw_ui::slot_ops::SlotOp;
 use mw_world::{BlockPos, AIR};
 
@@ -29,6 +30,27 @@ impl Stepper {
         self.net.query_chest(at);
         self.settle()?;
         Ok(self.net.chest.take().map(|(_, data)| data))
+    }
+
+    /// 向服务端要一次库网终端的内容；那里不是能用的终端时为 `None`。
+    /// `plan` 顺带问做指定数量要什么料。
+    pub fn vault(
+        &mut self,
+        pos: BlockPos,
+        plan: Option<PlanAsk>,
+    ) -> Result<Option<TerminalView>, String> {
+        self.settle()?;
+        self.net.query_vault([pos.x, pos.y, pos.z], plan);
+        self.until("vault reply", |b| b.net.vault.is_some())?;
+        self.net.vault.take().expect("刚等到")
+    }
+
+    /// 对库网终端做一个操作。服务端拒绝时返回原因。
+    pub fn vault_op(&mut self, pos: BlockPos, op: VaultOp) -> Result<(), String> {
+        let key = self.net.vault_op([pos.x, pos.y, pos.z], op);
+        let key = key.ok_or("command was not sent")?;
+        self.settle()?;
+        self.net.outcomes.remove(&key).ok_or("no reply")?
     }
 
     /// 向服务端要一次机器内容；那里不是机器时为 `None`。

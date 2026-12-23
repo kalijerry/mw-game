@@ -11,6 +11,7 @@ use std::{net::SocketAddr, sync::Arc, time::Instant};
 use tokio::{io::AsyncReadExt, time::timeout};
 
 mod local;
+mod probe;
 mod reply;
 mod wire;
 pub(crate) use reply::{Failure, Reply};
