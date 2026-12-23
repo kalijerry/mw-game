@@ -33,6 +33,6 @@ pub struct BasePlans {
     pub terrain: Option<TerrainPlan>,
     /// 容器域计划。
     pub containers: Option<ContainersPlan>,
-    /// 掉落域计划。
-    pub drops: Option<DropsPlan>,
+    /// 掉落域计划，按应用顺序。
+    pub drops: Option<Vec<DropsPlan>>,
 }

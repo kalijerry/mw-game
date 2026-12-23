@@ -79,6 +79,6 @@ pub(crate) fn check_drops(
         expect: None,
     };
     let checked = DropsDomain::check(views.drops, &intent)?;
-    plans.drops = Some(checked.plan.clone());
+    plans.drops = Some(vec![checked.plan.clone()]);
     Ok(Part::of::<DropsDomain>(&checked))
 }

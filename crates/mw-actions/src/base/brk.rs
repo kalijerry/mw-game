@@ -1,7 +1,7 @@
 //! 挖掘（占好几格的整机不论挖哪一格，都按主格算）：玩家（磨损、掉落与箱内物入包；创造模式不磨损不掉落）→ 地形（可破坏、工具）→ 容器（清空）。
 
 use crate::base::player_ops::{player_part, Book};
-use crate::base::tools::{harvest_outcome, HarvestOutcome};
+use crate::base::tools::{harvest_outcome, held_mining_tool, HarvestOutcome};
 use crate::base::{BasePlans, BaseViews};
 use crate::table::{CONTAINERS, DROPS};
 use crate::Part;
@@ -52,6 +52,57 @@ fn contents(views: &BaseViews<'_>, pos: [i32; 3]) -> BTreeMap<ResKey, u32> {
     all
 }
 
+/// 生存模式下挖掘 `pos` 处方块应产出的全部物品（单机、服务端与地面掉落模式共用）。
+///
+/// 剪刀完整回收与普通清理（纤维、树苗、麦种）互斥，防止放回再剪循环增产。
+/// 副手剪刀不参与 `held_mining_tool`；创造模式、`BREAK_NO_DROP` 和显式无掉落均为空。
+fn planned_drops(
+    views: &BaseViews<'_>,
+    player: u64,
+    spec: &BreakSpec,
+    pos: [i32; 3],
+    face: u8,
+) -> Vec<(ResKey, u32)> {
+    if views.creative(player)
+        || face == BREAK_NO_DROP
+        || mw_sandbox::mapping::is_no_drop(&spec.name)
+    {
+        return Vec::new();
+    }
+    let reg = views.player.registry();
+    let mut out = Vec::new();
+    match mw_sandbox::mapping::drop_rule_for_block(reg, &spec.name) {
+        mw_sandbox::mapping::DropRule::SpecialTool { tool, item } => {
+            let qualified =
+                held_mining_tool(views, player).is_some_and(|t| t.kind == tool && t.tier >= 1);
+            if qualified {
+                out.push((ResKey::plain(item), 1));
+            } else {
+                if let Some(base) = mw_sandbox::mapping::clear_drop(reg, &spec.name) {
+                    out.push((ResKey::plain(base), 1));
+                }
+                if let Some(bonus) = mw_sandbox::mapping::bonus_drop(reg, &spec.name, pos) {
+                    out.push((ResKey::plain(bonus), 1));
+                }
+            }
+        }
+        mw_sandbox::mapping::DropRule::Default(_)
+        | mw_sandbox::mapping::DropRule::Override(_)
+        | mw_sandbox::mapping::DropRule::None => {
+            if harvest_outcome(views, player, spec, face) != HarvestOutcome::Harvest {
+                return Vec::new();
+            }
+            for (item, count) in spec.drops.iter().filter(|(_, n)| *n > 0) {
+                out.push((ResKey::plain(item.clone()), *count));
+            }
+            if let Some(bonus) = mw_sandbox::mapping::bonus_drop(reg, &spec.name, pos) {
+                out.push((ResKey::plain(bonus), 1));
+            }
+        }
+    }
+    out
+}
+
 pub(crate) fn check_player(
     views: &BaseViews<'_>,
     player: u64,
@@ -73,15 +124,10 @@ pub(crate) fn check_player(
     {
         ops.push((Op::WearHeld { amount: 1 }, Book::Keep));
     }
-    let into_bag = face < BREAK_NO_DROP
-        && harvest_outcome(views, player, &spec, face) == HarvestOutcome::Harvest;
-    for (item, count) in spec.drops.iter().filter(|(_, n)| *n > 0 && into_bag) {
-        let key = ResKey::plain(item.clone());
-        ops.push((Op::Give { key, count: *count }, Book::BlockDrop));
-    }
-    if let Some(item) = mw_sandbox::mapping::bonus_drop(reg, &spec.name, pos).filter(|_| into_bag) {
-        let key = ResKey::plain(item);
-        ops.push((Op::Give { key, count: 1 }, Book::BlockDrop));
+    if face < BREAK_NO_DROP {
+        for (key, count) in planned_drops(views, player, &spec, pos, face) {
+            ops.push((Op::Give { key, count }, Book::BlockDrop));
+        }
     }
     if spec.container.is_some() || mw_mod_containers::lock_slots(&spec.name).is_some_and(|n| n > 0)
     {
@@ -140,6 +186,7 @@ pub(crate) fn check_containers(
 }
 
 /// 掉落落地：只在 `BREAK_TO_GROUND` 时在方块中心生成，账记 `BlockDrop`；创造模式没有掉落。
+/// 与 [`check_player`] 共用 [`planned_drops`]，草丛同时命中纤维和麦种时两者都会落地。
 pub(crate) fn check_drops(
     views: &BaseViews<'_>,
     player: u64,
@@ -147,39 +194,45 @@ pub(crate) fn check_drops(
     face: u8,
     plans: &mut BasePlans,
 ) -> Result<Part, Reject> {
-    let none = Part {
+    let mut out = Part {
         domain: DROPS,
         reads: Vec::new(),
         writes: Vec::new(),
         ledger: Ledger::default(),
     };
     if face != BREAK_TO_GROUND {
-        return Ok(none);
+        return Ok(out);
     }
-    let spec = spec_at(views, home(views.terrain, pos))?;
-    // 防止客户端通过 BREAK_TO_GROUND 绕过采集门槛或显式无掉落配置。
-    if harvest_outcome(views, player, &spec, face) != HarvestOutcome::Harvest {
-        return Ok(none);
+    let pos = home(views.terrain, pos);
+    let spec = spec_at(views, pos)?;
+    let drops = planned_drops(views, player, &spec, pos, face);
+    if drops.is_empty() {
+        return Ok(out);
     }
-    let mut drops = spec.drops.iter().filter(|(_, n)| *n > 0);
-    let (Some((item, count)), None) = (drops.next(), drops.next()) else {
-        return Ok(none);
-    };
-    let intent = DropsIntent::Spawn {
-        pos: pos.map(|v| v as f32 + 0.5),
-        vel: [0.0, 2.0, 0.0],
-        key: ResKey::plain(item.clone()),
-        count: *count,
-        delay_ms: 400,
-    };
-    let checked = DropsDomain::check(views.drops, &intent)?;
-    plans.drops = Some(checked.plan.clone());
-    let mut part = Part::of::<DropsDomain>(&checked);
-    // 方块里凭空来的东西记成方块掉落，而不是通用的生成。
-    for (_, place, _) in &mut part.ledger.0 {
-        if *place == Place::Mint(Reason::Spawn) {
-            *place = Place::Mint(Reason::BlockDrop);
+    let mut drop_plans = Vec::with_capacity(drops.len());
+    for (key, count) in drops {
+        let intent = DropsIntent::Spawn {
+            pos: pos.map(|v| v as f32 + 0.5),
+            vel: [0.0, 2.0, 0.0],
+            key,
+            count,
+            delay_ms: 400,
+        };
+        let checked = DropsDomain::check(views.drops, &intent)?;
+        drop_plans.push(checked.plan.clone());
+        let part = Part::of::<DropsDomain>(&checked);
+        out.reads.extend(part.reads);
+        out.writes.extend(part.writes);
+        // 方块里凭空来的东西记成方块掉落，而不是通用的生成。
+        for (k, place, n) in part.ledger.0 {
+            let place = if place == Place::Mint(Reason::Spawn) {
+                Place::Mint(Reason::BlockDrop)
+            } else {
+                place
+            };
+            out.ledger.push(k, place, n);
         }
     }
-    Ok(part)
+    plans.drops = Some(drop_plans);
+    Ok(out)
 }
