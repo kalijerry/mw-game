@@ -254,11 +254,7 @@ pub fn parse_cell(v: &Value) -> Option<[Coord; 3]> {
     if a.len() != 3 {
         return None;
     }
-    Some([
-        a[0].as_i64()?.try_into().ok()?,
-        a[1].as_i64()?.try_into().ok()?,
-        a[2].as_i64()?.try_into().ok()?,
-    ])
+    Some([a[0].as_i64()?, a[1].as_i64()?, a[2].as_i64()?])
 }
 
 /// 构造统一错误应答。

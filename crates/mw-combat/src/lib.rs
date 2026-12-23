@@ -46,7 +46,7 @@ pub fn judge(seed: u64, keys: &[u64]) -> u32 {
 fn within(a: [Coord; 3], b: [Coord; 3], radius: u32) -> Option<u64> {
     let mut square = 0;
     for (x, y) in a.into_iter().zip(b) {
-        let d = u64::from(x.abs_diff(y));
+        let d = x.abs_diff(y);
         if d > u64::from(radius) {
             return None;
         }

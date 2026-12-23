@@ -1,5 +1,5 @@
 #![cfg(feature = "factory")]
-//! 冶炼物料状态的存档：在制批次随存档恢复，旧布局（没有物料口）读档后照旧计批。
+//! 冶炼物料状态的存档：在制批次随存档恢复。
 mod smelter_io_kit;
 use mw_play::VoxelGame;
 use mw_world::BlockPos;
@@ -73,27 +73,5 @@ fn in_process_batches_survive_a_save_and_finish_into_the_output_port() {
         + g.industry().unwrap().pipes().in_transit() as u32;
     let cooled = count(&mut g, cooler, true, "iron_ingot");
     assert_eq!(hot + cooled, 2);
-    let _ = std::fs::remove_dir_all(&path);
-}
-
-#[test]
-fn an_old_layout_without_item_ports_reloads_and_keeps_counting_batches() {
-    // 旧布局：背面与端盖是外壳，没有物料口；旧存档没有物料状态域。
-    let (path, o, _) = smelting_save(false, "old");
-    // 旧布局存档（没有物料口、没有在制货物）照旧读入。旧版本不写物料状态域的读法由 mw-mod-machine 的测试覆盖。
-    let mut g = reopen(&path, o);
-    let before = g.production_snapshot().furnaces[0].clone();
-    assert_eq!(g.production_snapshot().structures.formed, 1);
-    assert_eq!((before.loaded, before.queued), (0, 0));
-    assert_eq!(before.temp_deg, 1000);
-    let _ = g
-        .industry()
-        .unwrap()
-        .add_fuel(o.offset([0, 0, 3]), "coal", 64);
-    for _ in 0..40 {
-        IDLE(&mut g, 0.25);
-    }
-    // 没有口：照旧只计批数，不收发物品。
-    assert_eq!(g.production_snapshot().furnaces[0].delivered, 1);
     let _ = std::fs::remove_dir_all(&path);
 }

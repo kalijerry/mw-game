@@ -122,7 +122,9 @@ impl VoxelUi {
     /// 读设置和该世界上次的玩家物品；创造背包按体素世界的方块表生成。
     pub fn in_world(game: &VoxelGame) -> Result<Self, String> {
         let (settings, _) = storage::load_settings();
+        let (bookmarks, bookmark_notice) = storage::load_bookmarks(&settings.bookmarks);
         let mut ui = GameUi::with_catalog(settings, game.shared_catalog());
+        ui.ui.set_bookmarks(bookmarks);
         let kit = game.bindings().creative_kit(ui.items(), game.registry());
         ui.set_other_inventory(kit);
         let msg = restore::restore_player(&mut ui, game)?;
@@ -130,7 +132,11 @@ impl VoxelUi {
             crate::diag::log(mw_telemetry::Level::Error, "voxel_ui", m);
             eprintln!("{m}");
         }
-        let startup_notices = msg.into_iter().collect();
+        let mut startup_notices: Vec<String> = msg.into_iter().collect();
+        if let Some(note) = bookmark_notice {
+            crate::diag::log(mw_telemetry::Level::Warn, "voxel_ui", &note);
+            startup_notices.push(note);
+        }
         Ok(Self {
             ui,
             #[cfg(feature = "factory")]

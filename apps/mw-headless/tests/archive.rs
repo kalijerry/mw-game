@@ -22,9 +22,9 @@ fn first_cabinet(gen: &Generators) -> [i64; 3] {
                         for k in 0..16u8 {
                             if c.get(LocalPos::new(i, j, k)) == cabinet {
                                 return [
-                                    i64::from(cx) * 16 + i64::from(i),
-                                    i64::from(cy) * 16 + i64::from(j),
-                                    i64::from(cz) * 16 + i64::from(k),
+                                    cx * 16 + i64::from(i),
+                                    cy * 16 + i64::from(j),
+                                    cz * 16 + i64::from(k),
                                 ];
                             }
                         }

@@ -20,6 +20,8 @@ pub(super) struct ServerWorldState {
     pub(super) web_ops: u64,
     /// 重放日志收集到的网页回执，接上网关时交还。
     pub(super) web_done: Vec<(u64, crate::web::WebReceipt)>,
+    /// `/tick` 停住世界的状态。
+    pub(super) hold: super::srv_cmd::hold::Hold,
 }
 
 pub(super) fn parse_setblock(args: &[&str]) -> Result<ServerCommand> {
@@ -28,7 +30,7 @@ pub(super) fn parse_setblock(args: &[&str]) -> Result<ServerCommand> {
     };
     let pos: [Coord; 3] = [xs.parse()?, ys.parse()?, zs.parse()?];
     ensure!(
-        mw_world::in_horizontal_bounds(i64::from(pos[0]), i64::from(pos[2])),
+        mw_world::in_horizontal_bounds(pos[0], pos[2]),
         "setblock coordinates out of range (max ±{})",
         mw_world::HORIZONTAL_LIMIT
     );

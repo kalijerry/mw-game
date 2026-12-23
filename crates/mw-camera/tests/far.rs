@@ -2,16 +2,11 @@
 
 use mw_camera::frame::View;
 use mw_camera::{Actor, ActorKind, Blocks, Facing, Frame, Volume};
-use mw_coord::{coord, Coord, HORIZONTAL_LIMIT, WIDE};
+use mw_coord::{coord, Coord, HORIZONTAL_LIMIT};
 
 #[test]
 fn volumes_and_frames_keep_far_positions() {
-    // 实体位置以 1/32 格计，32 位下只到约六千七百万格。
-    let edge = if WIDE {
-        HORIZONTAL_LIMIT - 64
-    } else {
-        67_000_000
-    };
+    let edge = HORIZONTAL_LIMIT - 64;
     let edge = Coord::try_from(edge).unwrap();
     for at in [edge, -edge] {
         for facing in (0..6).filter_map(Facing::from_code) {

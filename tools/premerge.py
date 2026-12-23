@@ -4,7 +4,7 @@
 用法：python3 -B tools/premerge.py PR号 [--merge] [--full]
 
 默认只看 PR 页面上的检查结果和冲突状态，几秒完成（tools/ci/quick_merge.py）。这是暂时的，开关见 FULL_BY_DEFAULT。
---full 是完整预检，拿不准时用：把 PR 合到此刻主干，在本机跑结构检查、废弃旧名检查、受影响工作区编译（含 64 位坐标）和
+--full 是完整预检，拿不准时用：把 PR 合到此刻主干，在本机跑结构检查、废弃旧名检查、受影响工作区编译和
 着色器校验；跨 worktree 排队并复用主仓缓存，只补编交叉或间接依赖的包（tools/ci/crossing.py）。
 退出码：0 可以合；1 合起来有问题；2 现在不能合（冲突、检查没过、PR 已关、主干持续前进）；3 主干自己不过。
 """
@@ -120,24 +120,10 @@ def narrow_base(repo, head, main_sha, fork):
 
 def compile_check(name, packages=None):
     """编译错误和编译警告都算不过：CI 的静态分析把警告当错误。"""
-    select = [a for p in packages for a in ("-p", p)] if packages else ["--workspace"]
-    known = basic.packages(TREE)
-    users = basic.coord_users(known, name)
-    wide = [p for p in users if not packages or p in packages]
-    if not cargo_check(name, ["cargo", "check", *select, "--all-targets", "--locked"]):
-        return False
-    if not wide:
-        return True
-    print(f"按 64 位格子坐标再编一遍 {name} 工作区", flush=True)
-    if cargo_check(name, basic.wide_command(wide, known)):
-        return True
-    print("只在 64 位坐标下编不过：世界坐标写成了 i32，改法见 docs/guides/world-coords.md")
-    return False
-
-
-def cargo_check(name, command):
     folder = WORKSPACES[name]
+    select = [a for p in packages for a in ("-p", p)] if packages else ["--workspace"]
     env = premerge_lock.cargo_env(SHARED_ROOT, folder)
+    command = ["cargo", "check", *select, "--all-targets", "--locked"]
     done = subprocess.run(command, cwd=TREE / folder, env=env, capture_output=True, text=True)
     bad = done.returncode or re.search(r"^warning: (?!.*generated \d+ warning)", done.stderr, re.M)
     if bad:

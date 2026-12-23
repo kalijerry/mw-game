@@ -51,7 +51,7 @@
 - `mw-motion` 是会动的空间的姿态：给定游戏时间，直接算出一套方块格子的位置、朝向、线速度和角速度，支持平滑变速、停到整数分度、一个空间挂在另一个空间上。姿态不逐帧累加，存档和联机只需几个数。无任何依赖，不认识方块、玩家、存档和图形。尚未接入游戏。
 - `mw-physics` 是底座统一物理规则库（见[决策 0011](docs/decisions/0011-unified-physics.md)）：定义材质、参考系样本、受力请求、接触结果与错误类型，提供多星球重力场、有理 `120 Hz` 固定步时钟、随体参考系惯性项与静止快路径、`Drive`/`Pose` 及弯曲环面物理半径/基底适配器，并预留 `contact` 模块供接触与摩擦求解器接入。只依赖 `mw-motion`、`mw-ring` 与 `mw-space`，不依赖 `mw-runtime`、`mw-world`、玩法包、网络或图形库。
 - `mw-space` 是附着空间的规则：主世界之外自带静止格子的空间（大环、载具），格子可直可弯。给出格子、空间内、外层三层坐标互换，上下空间时位置、速度和视角的换算，以及此刻该跟着哪个空间。只收一个姿态，不问来源；依赖 `mw-motion` 与 `mw-ring`，不认识方块、玩家输入、存档和图形。尚未接入游戏。
-- `mw-space-fall` 是附着空间重力方块真实物理下落规则库（见[决策 0011](docs/decisions/0011-unified-physics.md)）：由 `mw-physics::FrameSample` 驱动 120 Hz 固定步局部参考系动力学（含外层重力、平动、离心、科里奥利与欧拉项；环面经 `restore_ring_state`/`project_to_grid` 还原真实半径），按有效加速度方向判定悬空与失重唤醒，对宿主 `Space` 真实体素与环骨架做连续轴向扫掠碰撞和库仑摩擦，停稳后原子写回空间、遇非整格障碍输出碎裂事件、越出边界经 `leave_frame` 输出外层位姿与切向速度，并提供 v1 确定性存档编解码。只依赖纯规则库 `mw-coord`、`mw-motion`、`mw-physics`、`mw-ring`、`mw-space`、`mw-space-store` 与 `mw-world`，无图形与运行时依赖。单机由 `mw-play::spaces::fall` 接入，覆盖轨道大环、旋转居住舱、熔星炉环与方块载具的 120 Hz 步进、外层 `Fleet::spawn_loose` 交接、`SpaceDraws` 渲染及 `space_fall` 状态域持久化。
+- `mw-space-fall` 是附着空间重力方块真实物理下落规则库（见[决策 0011](docs/decisions/0011-unified-physics.md)）：由 `mw-physics::FrameSample` 驱动 120 Hz 固定步局部参考系动力学（含外层重力、平动、离心、科里奥利与欧拉项；环面经 `restore_ring_state`/`project_to_grid` 还原真实半径），按有效加速度方向判定悬空与失重唤醒，对宿主 `Space` 真实体素与环骨架做连续轴向扫掠碰撞和库仑摩擦，停稳后原子写回空间、遇非整格障碍输出碎裂事件、越出边界经 `leave_frame` 输出外层位姿与切向速度，并提供 v1 确定性存档编解码。只依赖纯规则库 `mw-coord`、`mw-motion`、`mw-physics`、`mw-ring`、`mw-space`、`mw-space-store` 与 `mw-world`，无图形与运行时依赖。单机由 `mw-play::spaces::fall` 接入，联机由 `mw-network::authority::decks::fall` 权威推进并按模拟范围门控冻结、经 `MWU1` 下发位姿快照由客户端平滑插值送入 `SpaceDraws` 绘制，两端共用 `space_fall` 状态域持久化与外层 `Fleet::spawn_loose` 交接。
 - `mw-space-store` 保管附着空间里的方块：按格读写并给出变化清单、首尾相接的格子、与世界成批互搬、一个空间拆成两个，按 64 格分页存档，每个空间带一段附加数据。搬运全有或全无，箱子和机器内容由持有者照搬运清单改位置。只依赖 `mw-world` 与 `mw-save`，不认识姿态、玩家和图形。尚未接入游戏。
 - `mw-vehicle` 是方块拼成的载具的物理（见 `docs/design/world/vehicles.md`）：一堆方块当成一个有重量、重心、浮力和升力的整体来推进，会撞碎、断开和进水，位置写成 `mw-motion` 的姿态。地形由调用方只读提供，不认识方块表、玩家、存档和图形。求解器用第三方 `rapier3d`，不出现在公开接口里。经 `mw-fleet` 接入单机。
 - `mw-vehicle-plan` 是现成载具的图纸：每种车由哪些方块拼成、要多少部件、对应哪件“整车”物品，只有数据，不依赖别的包。
@@ -75,7 +75,7 @@
 - `mw-accounts` 是内部测试用的账号密码认证，账号只存在开服机器上。宿主只经 `Accounts` 接口使用它，换统一认证平台时另写实现，联机协议与权限不改。密码只存加盐慢哈希，客户端只保存登录凭证。
 - `mw-relay` 是联机中继的数据报格式和状态机：开服机器没有公网 IP 时主动连出到中继，玩家连中继的房间端口。中继原样转发，不解密。本包不开套接字、不开线程、不读时钟，只依赖 `aws-lc-rs`（随机数与 HMAC）。套接字和线程在 `apps/mw-relayd`。用法见 [mw-relay](crates/mw-relay/README.md)。
 - `mw-session` 用显式输入推进联机会话状态机。线格式由 `mw-wire` 处理，传输由 `network/` 负责，生产结算由 `mw-machine::orders` 负责，三者都不直接接入本包。
-- `mw-coord` 是世界格子坐标的统一类型：`Coord` 默认 32 位，打开特性 `wide` 后是 64 位，水平可到 1000 亿格；附平移、求差、散列和读写字节的小工具，以及水平边界 `HORIZONTAL_LIMIT`。零依赖。用到它的包两种宽度都要能编译，PR 基本检查和合并预检都会查，写法见[世界坐标写法](docs/guides/world-coords.md)。
+- `mw-coord` 是世界格子坐标的统一类型：`Coord` 是 64 位，水平可到 1000 亿格；附平移、求差、散列和读写字节的小工具，以及水平边界 `HORIZONTAL_LIMIT`。零依赖。写法见[世界坐标写法](docs/guides/world-coords.md)。
 - `mw-world` 保存体素世界：方块注册、区块存储、加载规划、变更事件、天光与方块光传播、流体模拟、方块状态与形状、逐面、合并面与远景粗网格（`LodMesher`，接缝用 `CoarseView`）的顶点数据、方块光色调（`TintField`）与多盒子模型方块（`Shape::Parts`，线缆、管道、机器）。只依赖 `mw-coord`，不依赖其他模块与图形库，供生成、客户端、服务端共用。区块数据按行去重常驻：光照一律存成 `LightRows`，方块在放入世界和取走改动时收拢（`Chunk::condense`），写入时自动展开，读法与逐格结果不变，也不影响存档格式；`World::memory` 给出字节读数。流式加载用 `World::settle_plain_light` 当场写好填满的和开阔天空的区块光照，其余才整区泛洪；`estimate_sky` 给还没算完的区块估直射天光，只供网格先上屏，不写回世界。
 - `mw-chronicle` 用整数坐标和方块编号记录基地变化，提供历史查询，不依赖世界实现。
 - `mw-wire` 编解码区块与实体增量，校验帧与标识映射。只引用世界数据，不负责会话控制或网络收发。

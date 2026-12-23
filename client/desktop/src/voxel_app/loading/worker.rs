@@ -246,7 +246,12 @@ pub(super) fn prepare_one(
     if is_cancelled(cancel) {
         return Ok(None);
     }
-    let route = hosting::route(world.as_deref(), hosting::wanted(settings.local_host));
+    let wanted = hosting::wanted(settings.local_host);
+    let route = hosting::plan(world.as_deref(), wanted, is_create)?;
+    if let Route::Create(dir) = &route {
+        on_phase(LoadingPhase::LoadWorld);
+        hosting::create(dir, seed, profile.clone(), packs, preset)?;
+    }
     let ready = |(game, hosted, notes)| PreparedWorld {
         world: None,
         settings: settings.clone(),
@@ -279,11 +284,6 @@ pub(super) fn prepare_one(
     )?;
     if is_cancelled(cancel) {
         return Ok(None);
-    }
-    if let Route::Create(dir) = route {
-        hosting::hand_over(game, &dir)?;
-        let opened = hosting::open(dir, &models, view_cfg, budget)?;
-        return Ok(Some(ready(opened)));
     }
     game.set_manual_autosave(true);
     game.set_background_save()?;

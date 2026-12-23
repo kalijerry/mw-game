@@ -72,12 +72,13 @@ pub(super) fn shell_era(key: &str) -> u8 {
     shell_tier(key).max(floor.map_or(0, |f| f.1))
 }
 
-/// 各时代的板和齿轮：蒸汽时代及以前用铁，电气时代用铝，信息时代起用钛。
-/// 钨和铂在生存里还没有来源，更高的时代先也用钛。
+/// 各时代的板和齿轮：蒸汽时代及以前用铁，电气时代用铝，信息时代用钛，六档用钨，七档用铂。
 pub(super) fn era_metal(era: u8) -> (&'static str, &'static str) {
     match era {
         0..=3 => ("iron_plate", "gear"),
         4 => ("plate_aluminum", "gear_aluminum"),
-        _ => ("plate_titanium", "gear_titanium"),
+        5 => ("plate_titanium", "gear_titanium"),
+        6 => ("plate_tungsten", "gear_tungsten"),
+        _ => ("plate_platinum", "gear_platinum"),
     }
 }

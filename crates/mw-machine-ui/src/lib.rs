@@ -58,24 +58,6 @@ pub fn layout(title: &str) -> MachineSpec {
     }
 }
 
-/// 窗口标题栏的状态文字：运转、等电或停摆的原因。
-fn status_text(status: Status) -> String {
-    use mw_machine::Block;
-    match status {
-        Status::Running => "运转中".into(),
-        Status::Paused(_) => "等电：电网供不上".into(),
-        Status::Idle(Block::NoOrder) => "待机：没有可做的配方".into(),
-        Status::Idle(Block::TierTooLow) => "停摆：机器档位不够".into(),
-        Status::Idle(Block::MissingInput(_)) => "待机：缺料".into(),
-        Status::Idle(Block::OutputFull(_)) => "停摆：输出格已满，请取走产物".into(),
-        Status::Idle(Block::SlotsBusy) => "忙碌：工位已占满".into(),
-        Status::Idle(Block::MissingFluid(_)) => "待机：缺流体".into(),
-        Status::Idle(Block::FluidFull(_)) => "停摆：流体槽已满".into(),
-        Status::Idle(Block::Unserved) => "停机：旁边缺配套的柜子".into(),
-        Status::Idle(Block::Switched) => "停机：开关件信号不够".into(),
-    }
-}
-
 /// 一次界面会话内借用机器。`finish` 之前不要推进机器。
 pub struct MachineAdapter<'a> {
     machine: &'a mut Machine,
@@ -92,6 +74,8 @@ pub struct MachineAdapter<'a> {
     valve_set: Option<u64>,
     /// 宿主给出的状态行。
     note: Option<String>,
+    /// 是否有配套厂房可补盖。
+    hall: bool,
 }
 
 /// 把物品摆进 `range` 内的格子，每格不超过堆叠上限；返回实际摆入的数量。放不下的部分丢弃。
@@ -149,6 +133,7 @@ impl<'a> MachineAdapter<'a> {
             valve: None,
             valve_set: None,
             note: None,
+            hall: false,
         }
     }
 
@@ -167,6 +152,12 @@ impl<'a> MachineAdapter<'a> {
     /// 给窗口加上进汽阀按钮（大型汽轮机的控制器）。
     pub fn with_valve(mut self, valve: Option<ValveSetting>) -> Self {
         self.valve = valve;
+        self
+    }
+
+    /// 标题栏右侧是否显示“补盖厂房”按钮。
+    pub fn with_hall(mut self, hall: bool) -> Self {
+        self.hall = hall;
         self
     }
 
@@ -253,7 +244,7 @@ impl MachineModel for MachineAdapter<'_> {
     fn status(&self) -> Option<String> {
         self.note
             .clone()
-            .or_else(|| Some(status_text(self.machine.status())))
+            .or_else(|| Some(readout::status_text(self.machine.status())))
     }
 
     fn tone(&self) -> Tone {
@@ -291,5 +282,9 @@ impl MachineModel for MachineAdapter<'_> {
 
     fn set_valve(&mut self, ml_s: u64) {
         self.valve_set = Some(ml_s);
+    }
+
+    fn can_cover_hall(&self) -> bool {
+        self.hall
     }
 }

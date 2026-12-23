@@ -80,6 +80,12 @@ fn shells_are_built_from_the_metal_of_their_era() {
         ("culture_controller_t2", "plate_titanium"),
         ("chem_controller_t5", "plate_titanium"),
         ("wafer_stepper_t5", "plate_titanium"),
+        ("chem_controller_t6", "plate_tungsten"),
+        ("wafer_stepper_t6", "plate_tungsten"),
+        ("foundry_controller_t6", "plate_tungsten"),
+        ("assembly_line_controller_t7", "plate_platinum"),
+        ("wafer_stepper_t7", "plate_platinum"),
+        ("stack_bonder_t7", "plate_platinum"),
     ] {
         assert_eq!(plate(k), want, "{k}");
     }

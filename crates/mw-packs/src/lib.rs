@@ -152,7 +152,7 @@ pub use site_page::{
     SiteValue,
 };
 #[cfg(feature = "powerplant")]
-pub use site_page::{parse_station_valve, part_page, station_page, SCRAM_ALL};
+pub use site_page::{parse_station_core, parse_station_valve, part_page, station_page, SCRAM_ALL};
 #[cfg(feature = "culture")]
 pub use sites::LAB_TERMINAL_BLOCK;
 #[cfg(feature = "research")]

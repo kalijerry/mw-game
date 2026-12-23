@@ -34,7 +34,7 @@ pub enum Bearing {
 /// 从 `from` 看向 `to` 的八向方位，只看水平面；两点重合时为 `None`。
 /// 按 5/12 近似 tan 22.5° 划分扇区，纯整数。
 pub fn bearing(from: Pos, to: Pos) -> Option<Bearing> {
-    let (dx, dz) = (i64::from(to.0 - from.0), i64::from(to.2 - from.2));
+    let (dx, dz) = ((to.0 - from.0), (to.2 - from.2));
     if dx == 0 && dz == 0 {
         return None;
     }
