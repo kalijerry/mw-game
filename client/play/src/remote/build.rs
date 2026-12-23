@@ -11,6 +11,9 @@ use mw_world::body::cells_of;
 use mw_world::{BlockAccess, BlockId, BlockPos, BlockRegistry, AIR};
 use std::collections::BTreeMap;
 
+use job::setup;
+pub(crate) use job::Job;
+
 /// 一帧最多放几格。
 const PLACES_PER_FRAME: usize = 4;
 /// 同时在查的机器数。
@@ -19,39 +22,6 @@ const QUERIES_IN_FLIGHT: usize = 8;
 const SETTLE_MS: u32 = 600;
 /// 一台机器问几次还认不出就放弃。
 const MAX_TRIES: u8 = 8;
-
-/// 一格上还没做完的活儿。
-#[derive(Clone, Debug)]
-pub(crate) enum Job {
-    /// 放下这种方块。
-    Place { pos: BlockPos, block: String },
-    /// 套上设置文字。`wait_ms` 倒数完才问。
-    Setup {
-        pos: BlockPos,
-        lines: Vec<String>,
-        wait_ms: u32,
-        tries: u8,
-    },
-    /// 读设置记进蓝图第 `index` 格。
-    Read { pos: BlockPos, index: u32 },
-}
-
-impl Job {
-    fn pos(&self) -> BlockPos {
-        match self {
-            Self::Place { pos, .. } | Self::Setup { pos, .. } | Self::Read { pos, .. } => *pos,
-        }
-    }
-}
-
-fn setup(pos: BlockPos, lines: Vec<String>) -> Job {
-    Job::Setup {
-        pos,
-        lines,
-        wait_ms: SETTLE_MS,
-        tries: 0,
-    }
-}
 
 impl super::Edits {
     /// 有读设置的查询还在途中。
@@ -161,9 +131,15 @@ impl VoxelGame {
                         *have -= 1;
                     }
                     queued += 1;
-                    jobs.push(Job::Place {
-                        pos,
-                        block: name.to_owned(),
+                    let block = name.to_owned();
+                    jobs.push(if paid.is_some() {
+                        Job::Place { pos, block }
+                    } else {
+                        Job::Paste {
+                            pos,
+                            block,
+                            wait_ms: 0,
+                        }
                     });
                     let config = bp.index([x, y, z]).map(|i| i as u32);
                     if let Some(text) = config.and_then(|i| bp.configs.get(&i)) {
@@ -216,6 +192,7 @@ impl VoxelGame {
         let mut keep = Vec::new();
         let mut blocked = std::collections::HashSet::new();
         let mut places = 0;
+        let mut paste = paste::Batch::new(&jobs);
         for mut job in jobs {
             let pos = job.pos();
             // 同一格前面的活儿没做完，后面的等着。
@@ -244,6 +221,19 @@ impl VoxelGame {
                         continue;
                     }
                 }
+                Job::Paste { block, wait_ms, .. } => {
+                    *wait_ms = wait_ms.saturating_sub(ms);
+                    let world = self.dim.streamer.world().block(pos);
+                    if world.is_some_and(|b| b != AIR) {
+                        continue;
+                    }
+                    let solid = self.registry.lookup(block);
+                    let inside = solid.is_some_and(|id| self.registry.is_solid(id))
+                        && body.overlaps_cell(CellVec::from_array(at));
+                    if world.is_some() && !inside {
+                        paste.offer(at, block, wait_ms);
+                    }
+                }
                 Job::Setup { wait_ms, .. } if *wait_ms > 0 => {
                     *wait_ms = wait_ms.saturating_sub(ms);
                 }
@@ -266,6 +256,9 @@ impl VoxelGame {
             blocked.insert(pos);
             keep.push(job);
         }
+        if let Some(edits) = self.remote_edits.as_mut() {
+            paste.send(&mut edits.sync.uses);
+        }
         if let Some(all) = self.jobs() {
             keep.append(all);
             *all = keep;
@@ -274,6 +267,8 @@ impl VoxelGame {
 }
 
 mod ask;
+mod job;
+mod paste;
 
 #[cfg(test)]
 mod tests;
