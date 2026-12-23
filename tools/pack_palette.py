@@ -126,6 +126,11 @@ def blend(colors, v):
     return tuple(round(a + (b - a) * (at - i)) for a, b in zip(colors[i], colors[i + 1]))
 
 
+def mixed(a, b, t):
+    """The color `t` of the way from `a` to `b`."""
+    return tuple(round(p + (q - p) * t) for p, q in zip(a, b))
+
+
 def even_wood(colors):
     """Wood with its darks pulled toward the middle tone. Lighting already darkens grooves and seams;
     painting them in the darkest tone as well turned them black indoors."""

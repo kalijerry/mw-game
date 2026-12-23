@@ -229,7 +229,7 @@ impl WebConsole {
             }
         }
         let near_y = game.player().body.pos.y.floor() as i32;
-        let blocks = Blocks(game);
+        let blocks = Blocks::new(game);
         for _ in 0..PER_TICK {
             let Some((cx, cz)) = self.todo.pop() else {
                 break;

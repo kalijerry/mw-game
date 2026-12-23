@@ -165,7 +165,10 @@ impl PhysicsState {
             if marks.as_mut().is_some_and(|(_, m, _)| !m.near(cells, p, 1)) {
                 continue;
             }
-            let around = Face::ALL.iter().map(|&f| (p.neighbor(f), f == Face::PosY));
+            let up = self.fall.up_face();
+            let around = Face::ALL
+                .iter()
+                .map(|&f| (p.neighbor(f), up.is_none_or(|u| f == u)));
             for (q, may_fall) in around.chain([(p, true)]) {
                 let Some(def) = cells.block(q).and_then(|b| reg.def(b)) else {
                     continue;
