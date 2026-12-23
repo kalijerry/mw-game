@@ -9,6 +9,7 @@
 use mw_factory_host::FactoryState;
 use mw_machine::{SiteKind, SiteSpec};
 use mw_mod_logistics::site::Containers;
+use mw_mod_structure::bulk_furnace_casings;
 use mw_mod_vault::disk_for;
 use mw_power::SourceKind;
 use mw_vault::media::Medium;
@@ -38,7 +39,9 @@ const TERM: BlockPos = at(4, 4, 3);
 const RACK: BlockPos = at(1, 5, 2);
 const ASSEMBLER: BlockPos = at(40, 4, 4);
 /// 压缩机主格的横坐标。
-const PRESS_X: i32 = 17;
+const PRESS_X: i32 = 23;
+/// 并行熔炉控制器的横坐标。
+const OVEN_X: i32 = 13;
 
 /// 每种金属一排熔炉和压缩机的起始纵坐标。
 fn lane(i: usize) -> i32 {
@@ -78,16 +81,15 @@ fn layout() -> (BTreeMap<BlockPos, &'static str>, Vec<BlockPos>) {
     }
     for i in 0..METALS.len() {
         let z = lane(i);
-        // 熔炉控制器在机壳方体的角上：正面导出、左侧导入、底下电缆。
-        for (x, y, dz) in (0..27).map(|n| (n / 9, n / 3 % 3, n % 3)) {
-            out.insert(at(8 + x, 4 + y, z + dz), "bulk_furnace_casing");
+        // 熔炉外壳占 7×6×9，控制器在正面底下正中。导入口和电缆都贴在旁边的机壳上，不挨着控制器。
+        for [x, y, dz] in bulk_furnace_casings() {
+            out.insert(at(OVEN_X + x, 4 + y, z + dz), "bulk_furnace_casing");
         }
-        out.insert(at(8, 4, z), "bulk_furnace_t1");
-        out.insert(at(8, 4, z - 1), "vault_port_out");
-        out.insert(at(7, 4, z), "vault_port_in");
-        out.insert(at(8, 3, z), "cable_t5");
-        out.insert(at(7, 4, z - 1), "vault_line_trunk");
-        sources.push(at(8, 2, z));
+        out.insert(at(OVEN_X, 4, z), "bulk_furnace_t1");
+        out.insert(at(OVEN_X, 4, z - 1), "vault_port_out");
+        out.insert(at(OVEN_X - 2, 4, z - 1), "vault_port_in");
+        out.insert(at(OVEN_X + 2, 4, z - 1), "cable_t5");
+        sources.push(at(OVEN_X + 2, 3, z - 1));
         // 压缩机：正面导出和电缆，背面导入。
         out.insert(at(PRESS_X, 4, z), "dense_compressor");
         out.insert(at(PRESS_X, 4, z - 1), "vault_port_out");
@@ -161,8 +163,8 @@ fn the_first_tier_core_is_built_from_three_drills() {
     let id = |key: &str| catalog.id(key).unwrap_or_else(|| panic!("没有物品 {key}"));
     for (i, &(_, ore, ingot, _)) in METALS.iter().enumerate() {
         let z = lane(i) - 1;
-        assert_eq!(state.bulk_furnaces.runs(at(8, 4, z + 1)), Some(4096));
-        net.use_port(at(8, 4, z), "base:vault_port_out", Some(id(ore)));
+        assert_eq!(state.bulk_furnaces.runs(at(OVEN_X, 4, z + 1)), Some(4096));
+        net.use_port(at(OVEN_X, 4, z), "base:vault_port_out", Some(id(ore)));
         net.use_port(at(PRESS_X, 4, z), "base:vault_port_out", Some(id(ingot)));
     }
 

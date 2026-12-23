@@ -6,6 +6,7 @@ use mw_machine::Factory;
 use mw_structure::bulk_furnace_blueprint::{
     bulk_furnace_blueprint_json, BULK_FURNACES, BULK_FURNACE_CASING,
 };
+use mw_world::glow::whole_of;
 use mw_world::{BlockAccess, BlockId, BlockPos, BlockRegistry, WorldEvent};
 use std::collections::BTreeMap;
 
@@ -16,7 +17,8 @@ const VERSION: u8 = 1;
 /// 全部并行熔炉。
 #[derive(Debug, Default)]
 pub struct BulkFurnaceSite {
-    controllers: [Option<BlockId>; 3],
+    /// 三档控制器和它们成形后的变体，值是档位下标。
+    controllers: BTreeMap<BlockId, u8>,
     /// 成形的控制器位置与档位下标。
     formed: BTreeMap<BlockPos, u8>,
 }
@@ -24,8 +26,13 @@ pub struct BulkFurnaceSite {
 impl BulkFurnaceSite {
     /// 按方块表解析控制器编号。
     pub fn new(blocks: &dyn BlockRegistry) -> Self {
+        let mut controllers = BTreeMap::new();
+        for (tier, name) in (0..).zip(BULK_FURNACES) {
+            let looks = whole_of(blocks, name).into_iter();
+            controllers.extend(looks.chain(blocks.lookup(name)).map(|id| (id, tier)));
+        }
         Self {
-            controllers: BULK_FURNACES.map(|k| blocks.lookup(k)),
+            controllers,
             formed: BTreeMap::new(),
         }
     }
@@ -55,7 +62,7 @@ impl BulkFurnaceSite {
         controllers: impl Iterator<Item = BlockPos>,
         formed: impl Fn(BlockPos) -> bool,
     ) {
-        if events.is_empty() || self.controllers.iter().all(Option::is_none) {
+        if events.is_empty() || self.controllers.is_empty() {
             return;
         }
         for event in events {
@@ -86,8 +93,7 @@ impl BulkFurnaceSite {
     }
 
     fn tier_of(&self, block: BlockId) -> Option<u8> {
-        let at = self.controllers.iter().position(|&c| c == Some(block))?;
-        u8::try_from(at).ok()
+        self.controllers.get(&block).copied()
     }
 
     /// 存档字节：版本、个数、每个控制器的坐标与档位。

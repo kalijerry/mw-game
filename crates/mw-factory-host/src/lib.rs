@@ -81,6 +81,7 @@ mod tank_window;
 mod tool_use;
 mod use_block;
 mod vacuum;
+mod wholes;
 mod window;
 mod window_codec;
 mod world_pump;

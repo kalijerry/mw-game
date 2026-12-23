@@ -113,6 +113,9 @@ pub fn bulk_drill_item_rows() -> Vec<Value> {
         .collect()
 }
 
+/// 一份料出几块并行熔炉机壳（暂定）：外壳要 237 块，八块一份时整台用料和原来 26 块的小外壳相当。
+const CASINGS_PER_CRAFT: u64 = 8;
+
 /// 终局机器配方，输入物品须已登记（调用方保证终局物品已追加）。
 pub fn endgame_recipes() -> Result<Vec<Value>, DataError> {
     let mut out = Vec::new();
@@ -179,10 +182,14 @@ pub fn endgame_recipes() -> Result<Vec<Value>, DataError> {
     let machines = DRILL_RECIPES.iter().chain(&BULK_FURNACE_RECIPES);
     let machines = machines.map(|(made, inputs)| (*made, inputs.to_vec()));
     for (made, inputs) in machines.chain(crate::endgame_scale::recipes()) {
+        let count = match made {
+            "bulk_furnace_casing" => CASINGS_PER_CRAFT,
+            _ => 1,
+        };
         out.push(json!({
             "id": format!("{PROVISIONAL_PREFIX}endgame_{made}"),
             "station": DRILL_STATION,
-            "output": stack(made, 1),
+            "output": stack(made, count),
             "inputs": inputs.iter().map(|(k, n)| stack(k, *n)).collect::<Vec<_>>(),
             "time_ms": ASSEMBLE_MS,
             "energy": ASSEMBLE_MS / crate::shard_items::STEP_MS,

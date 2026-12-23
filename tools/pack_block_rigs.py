@@ -37,7 +37,13 @@ def rig_block_tiles():
 
 
 def with_rigs(table):
-    """The block table with the rig of each machine that has one."""
+    """The block table with the rig of each machine that has one.
+
+    The look a structure takes once it is built up (`_whole`) falls back to the block it stands for."""
+    table = dict(table)
+    for key in BLOCK_RIGS:
+        if key.endswith("_whole") and f"base:{key}" not in table:
+            table[f"base:{key}"] = table[f"base:{key.removesuffix('_whole')}"]
     return {name: {**entry, "rig": BLOCK_RIGS[name.removeprefix("base:")]} if name.removeprefix("base:") in BLOCK_RIGS else entry
             for name, entry in table.items()}
 

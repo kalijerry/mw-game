@@ -26,6 +26,21 @@ impl VoxelGame {
         home_of(self.dim.streamer.world(), &*self.registry, at).map_or(at, |(home, _)| home)
     }
 
+    /// `at` 是成形结构的机壳时答它的控制器，别的原样返回。只有整台画的结构才算。
+    #[cfg(feature = "factory")]
+    pub(crate) fn whole_home(&self, at: BlockPos) -> BlockPos {
+        let block = self.block(at).and_then(|id| self.registry.def(id));
+        if !block.is_some_and(|d| d.name.contains(mw_world::glow::WHOLE_SUFFIX)) {
+            return at;
+        }
+        let state = self.dim.simulation.state();
+        match (&state.factory, &state.models) {
+            (Some(factory), _) => factory.whole_home(at),
+            (None, Some(models)) => models.whole_home(at).unwrap_or(at),
+            (None, None) => at,
+        }
+    }
+
     /// 是不是整机的占位格。
     pub(crate) fn is_fill(&self, block: BlockId) -> bool {
         matches!(self.registry.body(block), Some(Body::Fill(_)))

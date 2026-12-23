@@ -68,6 +68,17 @@ fn every_rig_of_the_default_pack_fills_exactly_the_cells_its_machine_takes() {
         .into_iter()
         .partition(|(block, _)| block.starts_with("base:voyage_"));
     assert!(parts.values().all(|size| *size == [1, 1, 1]), "{parts:?}");
+    // 拼好后整台换造型的，格数照拼装图。
+    let (built, machines): (BTreeMap<&str, [i32; 3]>, BTreeMap<_, _>) = machines
+        .into_iter()
+        .partition(|(block, _)| block.ends_with(mw_world::glow::WHOLE_SUFFIX));
+    let shell = mw_mod_structure::bulk_furnace_casings();
+    let span = [0, 1, 2].map(|i| {
+        let along = || shell.iter().map(|cell| cell[i]);
+        along().max().unwrap() - along().min().unwrap() + 1
+    });
+    assert_eq!(built.len(), 3);
+    assert!(built.values().all(|size| *size == span), "{built:?}");
     assert_eq!(machines, hulls);
 }
 

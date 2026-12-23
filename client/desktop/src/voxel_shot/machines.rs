@@ -51,7 +51,7 @@ pub(super) fn assembly(game: &mut VoxelGame) {
         let home = at.offset([x, 0, 6]);
         put(game, name, home);
         // 创造电源默认四档，五档机器再点一下升上去；更低档的接上就会烧，只看造型。
-        let top = name.ends_with("_t5");
+        let top = name.ends_with("_t5") || name.starts_with("bulk_furnace");
         put(game, "cable_t5", home.offset([0, 0, -1]));
         put(game, "creative_source", home.offset([1, 0, -1]));
         homes.push((home, top));
@@ -64,6 +64,16 @@ pub(super) fn assembly(game: &mut VoxelGame) {
 #[cfg(feature = "factory")]
 fn feed(game: &mut VoxelGame, homes: &[(BlockPos, bool)]) {
     game.frame(&Default::default(), 0.05);
+    // 多方块的控制器：把还差的方块补齐，再走几帧让它成形、换上整台的样子。
+    for &(home, _) in homes {
+        let plan = game.structure_plan(home).unwrap_or_default();
+        for cell in plan.into_iter().filter(|c| !c.ok) {
+            if let Some(&block) = cell.expected.first() {
+                game.set_block(cell.pos, block);
+            }
+        }
+    }
+    (0..4).for_each(|_| drop(game.frame(&Default::default(), 0.05)));
     let Some(ind) = game.industry() else {
         return;
     };

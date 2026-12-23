@@ -1,6 +1,6 @@
 use super::*;
 use mw_scene::voxel::models::Models;
-use mw_world::{BlockDef, Chunk, Registry, AIR};
+use mw_world::{BlockDef, BlockRegistry, Chunk, Registry, AIR};
 
 const RIGS: &str = r#"{"mill":{"size":[3,2,2],"groups":[]}}"#;
 const BLOCKS: &str = r#"{"blocks":{"base:mill":{"rig":"mill"}}}"#;
@@ -97,4 +97,27 @@ fn loading_and_unloading_a_chunk_brings_its_machines_and_takes_them_away() {
     assert!(rigs
         .stands(2, |_| Some(200), corner, |_, _| (Look::Idle, [0; 2]))
         .is_empty());
+}
+
+#[test]
+fn a_formed_structure_is_drawn_over_its_own_cells_whichever_way_it_faces() {
+    let mut registry = Registry::new();
+    let whole = BlockDef::solid("base:oven_whole", 1);
+    let home = registry
+        .register_stateful(whole, mw_world::StateKind::Facing4)
+        .unwrap();
+    let casing = registry
+        .register(BlockDef::solid("base:casing_whole", 1))
+        .unwrap();
+    let mut models = Models::default();
+    let rigs = r#"{"oven":{"size":[7,6,9],"groups":[]}}"#;
+    let blocks = r#"{"blocks":{"base:oven_whole":{"rig":"oven"}}}"#;
+    models.add_rigs(blocks, &[rigs]).unwrap();
+    hide_blocks(&mut registry, &models).unwrap();
+    assert!(!registry.is_visible(casing), "机壳不再逐格画");
+    let kinds = kinds_of(&registry, &models);
+    // 朝北时占东西 -3..=3、南北 0..=8；转过去以后的西北角手算。
+    for (turn, corner) in (0..).zip([[-3, 0, 0], [-8, 0, -3], [-3, 0, -8], [0, 0, -3]]) {
+        assert_eq!(kinds[&BlockId(home.0 + turn)].corner, corner, "朝向 {turn}");
+    }
 }

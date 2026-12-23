@@ -132,8 +132,9 @@ impl Lines {
 }
 
 impl VoxelGame {
-    /// 点在 `home` 这台上时该开谁的窗口：线上的部件都归主机架。
+    /// 点在 `home` 这台上时该开谁的窗口：线上的部件都归主机架，成形结构的机壳归控制器。
     pub(crate) fn window_home(&self, home: BlockPos) -> BlockPos {
+        let home = self.whole_home(home);
         let lines = self.dim.rigs.lines.as_ref();
         lines.and_then(|l| l.press_of(home)).unwrap_or(home)
     }

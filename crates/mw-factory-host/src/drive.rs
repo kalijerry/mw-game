@@ -79,6 +79,7 @@ impl FactoryState {
             });
         self.star_forges.relink(factory);
         self.press_lines.apply(factory, world, events);
+        self.wholes.apply(factory, seen, structures);
         self.bulk_furnaces
             .apply(factory, seen, events, structures.controllers(), |pos| {
                 structures.formed(pos)
@@ -103,6 +104,7 @@ impl FactoryState {
             self.thermal
                 .take_appearance_edits(world, now, |pos| structures.formed_info(pos)),
         );
+        edits.extend(self.wholes.edits(world));
         edits.extend(self.camera_block_edits(world));
         edits.extend(self.industry.dig_quarries(world));
         let changed = self.industry.covers.take_signal_changes();

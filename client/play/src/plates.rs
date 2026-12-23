@@ -75,6 +75,13 @@ impl Models {
         self.sync(changes, || formed)
     }
 
+    /// 联机：`at` 属于哪台整台成形的结构，答它的控制器。
+    pub fn whole_home(&self, at: BlockPos) -> Option<BlockPos> {
+        let formed = self.site.as_ref()?.formed_cells();
+        let own = formed.into_iter().find(|(_, cells)| cells.contains(&at))?;
+        Some(own.0)
+    }
+
     /// 成形情况变了才同步，返回要重建网格的区块。`changes` 是成形情况累计变化次数。
     pub fn sync(
         &mut self,
@@ -168,6 +175,30 @@ mod tests {
         // 第一次同步登记为空：没有整体要撤，也没有要重建的区块。
         assert!(m.on_remote_events(&w, &events).is_empty());
         assert!(m.on_remote_events(&w, &[]).is_empty());
+    }
+
+    #[cfg(feature = "factory")]
+    #[test]
+    fn a_remote_casing_leads_to_its_controller() {
+        let (reg, _, _) =
+            crate::registry_setup::build_with(&Default::default(), true, false, &[]).unwrap();
+        let mut m = Models::open_remote(&reg).unwrap();
+        let mut w = mw_world::World::new();
+        w.insert_chunk(
+            ChunkPos::new(0, 0, 0),
+            mw_world::Chunk::filled(mw_world::AIR),
+        );
+        let controller = BlockPos::new(8, 4, 4);
+        let mut put = |at, name: &str| w.set_block(at, reg.lookup(name).unwrap());
+        put(controller, "base:bulk_furnace_t2_whole");
+        for at in mw_mod_structure::bulk_furnace_casings() {
+            put(controller.offset(at), "base:bulk_furnace_casing_whole");
+        }
+        let events = w.drain_events();
+        m.on_remote_events(&w, &events);
+        let far = controller.offset([3, 5, 8]);
+        assert_eq!(m.whole_home(far), Some(controller));
+        assert_eq!(m.whole_home(far.offset([1, 0, 0])), None);
     }
 
     #[test]

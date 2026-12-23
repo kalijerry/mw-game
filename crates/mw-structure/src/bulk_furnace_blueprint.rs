@@ -1,6 +1,6 @@
-//! 并行熔炉蓝图（暂定的普通版外形，巨构版另做）：3×3×3 的机壳方体，控制器在底层的一个角上。
+//! 并行熔炉蓝图（尺寸暂定）：宽 7、高 6、深 9 的空心机壳，里面空着，控制器在正面底下正中。
 //!
-//! 三档控制器共用同一外形，档位只决定一批能吞多少。控制器露在外面三个面（两个侧面和底面），正好接电缆、进料口和出料口。
+//! 三档控制器共用同一外形，档位只决定一批能吞多少。成形后整个外壳算一台，电缆和进出料口接哪一格都行。
 
 /// 三档控制器方块名。
 pub const BULK_FURNACES: [&str; 3] = [
@@ -11,13 +11,19 @@ pub const BULK_FURNACES: [&str; 3] = [
 /// 机壳方块名。
 pub const BULK_FURNACE_CASING: &str = "base:bulk_furnace_casing";
 
-/// 机壳相对控制器的位置（朝北基准），共 26 格。
+/// 外壳宽、高、深各几格。控制器在正面底下正中。
+pub const BULK_FURNACE_SIZE: [i32; 3] = [7, 6, 9];
+
+/// 机壳相对控制器的位置（朝北基准），共 237 格。
 pub fn bulk_furnace_casings() -> Vec<[i32; 3]> {
-    let mut out = Vec::with_capacity(26);
-    for x in 0..=2 {
-        for y in 0..=2 {
-            for z in 0..=2 {
-                if [x, y, z] != [0, 0, 0] {
+    let [w, h, d] = BULK_FURNACE_SIZE;
+    let side = w / 2;
+    let mut out = Vec::new();
+    for x in -side..=side {
+        for y in 0..h {
+            for z in 0..d {
+                let skin = x.abs() == side || y == 0 || y == h - 1 || z == 0 || z == d - 1;
+                if skin && [x, y, z] != [0, 0, 0] {
                     out.push([x, y, z]);
                 }
             }
