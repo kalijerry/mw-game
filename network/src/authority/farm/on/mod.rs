@@ -9,6 +9,7 @@
 //!   宿主状态只在安全边界落盘，崩溃后日志重放的方块写入不含农田状态，
 //!   下次种植或开垦时会补回缺失的耕地，作物方块则按普通方块处理。
 
+pub(in crate::authority) mod basket;
 mod grid;
 pub(in crate::authority) mod plan;
 mod plant_plan;

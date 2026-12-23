@@ -17,12 +17,42 @@ impl Wire<'_> {
         // 丢出的方向取发出这一刻的视线。
         let aim = self.game.throw_aim();
         let ops = self.vui.ui.take_slot_ops();
+        #[cfg(feature = "farm")]
+        let (basket_slot, actions) = match self.vui.open_basket_slot() {
+            Some(slot) => (Some(slot), Vec::new()),
+            None => (None, crate::voxel_ui::translate_each(&ops, window)),
+        };
+        #[cfg(not(feature = "farm"))]
         let actions = crate::voxel_ui::translate_each(&ops, window);
         // 箱子或熔炉窗口里有翻不成命令的操作（如整格快速移入熔炉）：本机的预测服务端不认，落定后重取内容覆盖。
         let boxed = self.vui.open_box_pos().is_some();
-        if boxed && actions.len() < ops.len() {
+        #[cfg(feature = "farm")]
+        let boxed_miss = basket_slot.is_none() && boxed && actions.len() < ops.len();
+        #[cfg(not(feature = "farm"))]
+        let boxed_miss = boxed && actions.len() < ops.len();
+        if boxed_miss {
             self.inv.chest_dirty = true;
         }
+        #[cfg(feature = "farm")]
+        let mut cmds: Vec<RemoteCmd> = match basket_slot {
+            Some(slot) => self.vui.translate_basket_ops(slot, &ops, aim),
+            None => actions
+                .into_iter()
+                .chain(self.vui.take_disposal())
+                .chain(self.vui.take_refill())
+                .filter_map(|action| window_cmd(action, aim))
+                .collect(),
+        };
+        #[cfg(feature = "farm")]
+        if basket_slot.is_some() {
+            cmds.extend(
+                self.vui
+                    .take_refill()
+                    .into_iter()
+                    .filter_map(|action| window_cmd(action, aim)),
+            );
+        }
+        #[cfg(not(feature = "farm"))]
         let mut cmds: Vec<RemoteCmd> = actions
             .into_iter()
             .chain(self.vui.take_disposal())

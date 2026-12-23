@@ -67,6 +67,10 @@ impl VoxelUi {
         #[cfg(feature = "vault")]
         self.open_requested_terminal(game, out.opened_vault.take(), &mut out.notices);
         self.open_chest_or_bench(game, &mut out);
+        #[cfg(feature = "farm")]
+        if let Some(slot) = out.basket.take() {
+            self.open_basket(slot);
+        }
         if let Some(pos) = out.furnace.take() {
             if self.local.online {
                 // 联机熔炉与箱子同一条路：登记请求，宿主查询服务端内容，到了再开窗。
