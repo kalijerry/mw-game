@@ -1891,6 +1891,7 @@ dependencies = [
 name = "mw-construct"
 version = "0.2.0"
 dependencies = [
+ "mw-coord",
  "mw-structure",
  "mw-world",
 ]
@@ -1913,6 +1914,7 @@ dependencies = [
 name = "mw-controller"
 version = "0.2.0"
 dependencies = [
+ "mw-coord",
  "mw-filter",
  "mw-logistics",
  "mw-program",
@@ -3478,6 +3480,7 @@ version = "0.2.0"
 name = "mw-voyage"
 version = "0.2.0"
 dependencies = [
+ "mw-coord",
  "mw-gates",
  "mw-items",
  "mw-oredist",
