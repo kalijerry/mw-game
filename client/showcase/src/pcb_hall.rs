@@ -99,5 +99,5 @@ pub const SAMPLE: Sample = Sample {
     fluids: &[(ACID, "sulfur_solution", 40_000), (TIN, "molten_tin", 40_000)],
     product: (BOARDS, "control_board_t3"),
     warm_ms: 180_000,
-    views: "inside 902 3 222 90 -4 11\nlines 932 7 223 60 -18 11\noutside 940 14 248 -45 -16 15.5\n",
+    views: "inside 902 3 222 90 -4 11\nlines 903 6 221 65 -20 11\noutside 940 14 248 -45 -16 15.5\n",
 };

@@ -121,7 +121,8 @@ def tester():
 def flying_probe():
     """Two needles hop from pad to pad over the finished main board. 4 x 3 x 3."""
     solids = [*bed(64), *[box(x, 14, z, x + 4, 40, z + 4, "white") for x in (4, 56) for z in (4, 40)], box(4, 38, 4, 60, 44, 8, "white"), box(4, 38, 40, 60, 44, 44, "white"),
-              box(16, 39, 3.6, 48, 43, 4, "screen", glow=True)]
+              box(16, 39, 3.6, 48, 43, 4, "screen", glow=True),
+              box(4, 14, 36, 60, 44, 46, "white"), box(8, 22, 35.4, 56, 36, 36, "screen", glow=True)]
     probes = []
     for k, x in enumerate((24, 40)):
         jump = slide((0, 1, 0), curve(.8, [(0, 0), (.3, -8), (.45, -8), (.8, 0)], phase=.4 * k))

@@ -12,24 +12,19 @@ const OUT: BlockPos = BlockPos::new(1, 2, 9);
 const ACID: BlockPos = BlockPos::new(1, 2, 5);
 const TIN: BlockPos = BlockPos::new(1, 2, 7);
 
-/// 出单面控制板的一条线，压箔机在内。
-const LINE: [&str; 10] = [
-    "pcb_foil_mill_t4",
-    "pcb_press_t4",
-    "pcb_drill_t4",
-    "pcb_etcher_t4",
-    "pcb_etcher_t4",
-    "pcb_printer_t4",
-    "pcb_mounter_t4",
-    "pcb_reflow_t4",
-    "pcb_reflow_t4",
-    "pcb_tester_t4",
-];
+/// 北段四道工序，工位挨着排，配一套上下料台、控制柜和配电柜。
+const BOARDS: &str = "pcb_foil_mill_t4+pcb_press_t4+pcb_drill_t4+pcb_etcher_t4+pcb_etcher_t4\
+    +plant_loader+plant_control+plant_power";
+/// 南段：阻焊到检测。五个工位要两台控制柜。
+const FINISH: &str = "pcb_printer_t4+pcb_mounter_t4+pcb_reflow_t4+pcb_reflow_t4+pcb_tester_t4\
+    +plant_loader+plant_control+plant_control+plant_power";
+/// 贴芯片和测主板的两台，合用一台控制柜。
+const SECOND: &str = "pcb_mounter_t5+pcb_tester_t5+plant_control";
 
 /// 排好设备，按占到的大小围一座洁净、排风都达标的厂房，并灌好硫液和锡。
 fn open(extra: &[&str]) -> Hall {
     let mut hall = Hall::open(None);
-    let far = hall.line_up(&[&LINE[..], extra].concat());
+    let far = hall.line_up(&[&[BOARDS, FINISH][..], extra].concat());
     let far = BlockPos::new(48, far.y + 2, far.z + 2);
     hall.shell(far, &["plant_wall", "plant_column"]);
     hall.put(IN, "port_item_in");
@@ -96,7 +91,7 @@ fn copper_plate_is_enough_without_a_copper_plant() {
 /// 加上贴芯片和测主板两台，焊好的板分给两条路，芯片用完正好出 16 块主板。
 #[test]
 fn the_second_pass_makes_main_boards_from_chips() {
-    let mut hall = open(&["pcb_mounter_t5", "pcb_tester_t5"]);
+    let mut hall = open(&[SECOND]);
     stock(
         &mut hall,
         &[

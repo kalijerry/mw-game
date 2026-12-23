@@ -390,11 +390,11 @@
    "ids": [
     "base:car_welder_t4"
    ],
-   "name": "焊装线",
+   "name": "焊装工位",
    "kind": "block",
    "class": "structure",
    "tier": "t4",
-   "role": "厂房内设备，机器人把冲压件焊成白车身段",
+   "role": "焊装线的一个工位，机器人把冲压件焊成白车身段",
    "origin": "circuits",
    "phase": "first",
    "existing": [
@@ -620,6 +620,60 @@
   {
    "file": "content-plants",
    "section": "19",
+   "listed_as": "base:plant_control",
+   "ids": [
+    "base:plant_control"
+   ],
+   "name": "控制柜",
+   "kind": "block",
+   "class": "structure",
+   "tier": "—",
+   "role": "设备的配套组件，挨着工位放，每台带四个工位",
+   "origin": "circuits",
+   "phase": "first",
+   "existing": [
+    "base:plant_control"
+   ]
+  },
+  {
+   "file": "content-plants",
+   "section": "19",
+   "listed_as": "base:plant_power",
+   "ids": [
+    "base:plant_power"
+   ],
+   "name": "配电柜",
+   "kind": "block",
+   "class": "structure",
+   "tier": "—",
+   "role": "设备的配套组件，挨着工位放，每台带四个工位",
+   "origin": "circuits",
+   "phase": "first",
+   "existing": [
+    "base:plant_power"
+   ]
+  },
+  {
+   "file": "content-plants",
+   "section": "19",
+   "listed_as": "base:plant_loader",
+   "ids": [
+    "base:plant_loader"
+   ],
+   "name": "上下料台",
+   "kind": "block",
+   "class": "structure",
+   "tier": "—",
+   "role": "设备的配套组件，挨着工位放，每台带四个工位",
+   "origin": "circuits",
+   "phase": "first",
+   "existing": [
+    "base:plant_loader"
+   ]
+  },
+  {
+   "file": "content-plants",
+   "section": "20",
    "listed_as": "base:plant_terminal_pcb",
    "ids": [
     "base:plant_terminal_pcb"
@@ -637,7 +691,7 @@
   },
   {
    "file": "content-plants",
-   "section": "19",
+   "section": "20",
    "listed_as": "base:pcb_foil_mill_t4",
    "ids": [
     "base:pcb_foil_mill_t4"
@@ -655,7 +709,7 @@
   },
   {
    "file": "content-plants",
-   "section": "19",
+   "section": "20",
    "listed_as": "base:pcb_press_t4",
    "ids": [
     "base:pcb_press_t4"
@@ -673,7 +727,7 @@
   },
   {
    "file": "content-plants",
-   "section": "19",
+   "section": "20",
    "listed_as": "base:pcb_drill_t4",
    "ids": [
     "base:pcb_drill_t4"
@@ -691,7 +745,7 @@
   },
   {
    "file": "content-plants",
-   "section": "19",
+   "section": "20",
    "listed_as": "base:pcb_etcher_t4",
    "ids": [
     "base:pcb_etcher_t4"
@@ -709,7 +763,7 @@
   },
   {
    "file": "content-plants",
-   "section": "19",
+   "section": "20",
    "listed_as": "base:pcb_printer_t4",
    "ids": [
     "base:pcb_printer_t4"
@@ -727,7 +781,7 @@
   },
   {
    "file": "content-plants",
-   "section": "19",
+   "section": "20",
    "listed_as": "base:pcb_mounter_t4",
    "ids": [
     "base:pcb_mounter_t4"
@@ -745,7 +799,7 @@
   },
   {
    "file": "content-plants",
-   "section": "19",
+   "section": "20",
    "listed_as": "base:pcb_reflow_t4",
    "ids": [
     "base:pcb_reflow_t4"
@@ -763,7 +817,7 @@
   },
   {
    "file": "content-plants",
-   "section": "19",
+   "section": "20",
    "listed_as": "base:pcb_tester_t4",
    "ids": [
     "base:pcb_tester_t4"
@@ -781,7 +835,7 @@
   },
   {
    "file": "content-plants",
-   "section": "19",
+   "section": "20",
    "listed_as": "base:pcb_mounter_t5",
    "ids": [
     "base:pcb_mounter_t5"
@@ -799,7 +853,7 @@
   },
   {
    "file": "content-plants",
-   "section": "19",
+   "section": "20",
    "listed_as": "base:pcb_tester_t5",
    "ids": [
     "base:pcb_tester_t5"
@@ -817,7 +871,7 @@
   },
   {
    "file": "content-plants",
-   "section": "19",
+   "section": "20",
    "listed_as": "base:pcb_laminate",
    "ids": [
     "base:pcb_laminate"
@@ -835,7 +889,7 @@
   },
   {
    "file": "content-plants",
-   "section": "19",
+   "section": "20",
    "listed_as": "base:pcb_drilled",
    "ids": [
     "base:pcb_drilled"
@@ -853,7 +907,7 @@
   },
   {
    "file": "content-plants",
-   "section": "19",
+   "section": "20",
    "listed_as": "base:pcb_etched",
    "ids": [
     "base:pcb_etched"
@@ -871,7 +925,7 @@
   },
   {
    "file": "content-plants",
-   "section": "19",
+   "section": "20",
    "listed_as": "base:pcb_masked",
    "ids": [
     "base:pcb_masked"
@@ -889,7 +943,7 @@
   },
   {
    "file": "content-plants",
-   "section": "19",
+   "section": "20",
    "listed_as": "base:pcb_mounted",
    "ids": [
     "base:pcb_mounted"
@@ -907,7 +961,7 @@
   },
   {
    "file": "content-plants",
-   "section": "19",
+   "section": "20",
    "listed_as": "base:pcb_soldered",
    "ids": [
     "base:pcb_soldered"
@@ -925,7 +979,7 @@
   },
   {
    "file": "content-plants",
-   "section": "19",
+   "section": "20",
    "listed_as": "base:pcb_chipped",
    "ids": [
     "base:pcb_chipped"

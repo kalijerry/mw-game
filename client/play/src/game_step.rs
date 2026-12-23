@@ -63,7 +63,7 @@ impl VoxelGame {
         input.holds_block = held.is_some();
         input.block_passable = held.is_some_and(|b| !self.registry.is_solid(b));
         self.times.lap("input");
-        self.tick_hunger(&mut input, survival.as_deref_mut(), player_ms);
+        self.tick_hunger(&mut input, survival.as_deref_mut(), player_ms, &mut notices);
         crate::creative::prepare(&mut input, survival.as_deref());
         self.times.lap("hunger");
         self.wear_effects(survival.as_deref());
@@ -210,6 +210,7 @@ impl VoxelGame {
         };
         self.dim.simulation.advance(elapsed, &mut scene);
         let (drops, results) = (scene.drops, scene.results);
+        self.step_active_space_drops(time.from, time.to);
         #[cfg(feature = "factory")]
         self.pump_site_writes();
         #[cfg(feature = "factory")]
