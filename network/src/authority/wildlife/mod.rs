@@ -8,6 +8,7 @@ mod deaths;
 mod domain;
 mod fall;
 mod feet;
+mod fetch;
 #[cfg(feature = "combat")]
 mod hostile;
 mod hurt;

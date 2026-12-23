@@ -1,5 +1,6 @@
 //! Private storage for one certified solid batch. Its recipe is fixed even
 //! when the player changes orders. Save records still use the general Batch.
+mod solid;
 use crate::machine::{Batch, Order};
 use crate::{FluidId, ItemId, Mode};
 
@@ -8,10 +9,12 @@ pub(crate) struct Single {
     seq: u64,
     recipe_id: u32,
     min_tier: u8,
+    in_len: u8,
+    out_len: u8,
     mode: Mode,
     progress_ms: u64,
-    input: (ItemId, u32),
-    output: (ItemId, u32),
+    inputs: [(ItemId, u32); 2],
+    outputs: [(ItemId, u32); 2],
 }
 
 #[derive(Clone, Debug)]
@@ -43,11 +46,19 @@ impl Single {
             min_tier: self.min_tier,
             mode: self.mode,
             progress_ms: self.progress_ms,
-            inputs: vec![self.input],
-            outputs: vec![self.output],
+            inputs: self.inputs[..usize::from(self.in_len)].to_vec(),
+            outputs: self.outputs[..usize::from(self.out_len)].to_vec(),
             fluid_in: vec![],
             fluid_out: vec![],
         }
+    }
+
+    pub(crate) fn is_done(&self) -> bool {
+        self.progress_ms >= self.mode.duration_ms
+    }
+
+    pub(crate) fn outputs_copy(&self) -> ([(ItemId, u32); 2], usize) {
+        (self.outputs, usize::from(self.out_len))
     }
 }
 
@@ -78,14 +89,34 @@ impl Batches {
         debug_assert_eq!(r.outputs, [output]);
         debug_assert_eq!(mode, r.modes[order.mode]);
         debug_assert_eq!(r.fluids, Default::default());
+        Self::solid(order, seq, progress_ms, mode, &[input], &[output])
+    }
+
+    /// 无流体且输入、输出各不超过两项的单槽批次，免堆分配。
+    #[inline]
+    pub(crate) fn solid(
+        order: &Order,
+        seq: u64,
+        progress_ms: u64,
+        mode: Mode,
+        raw_in: &[(ItemId, u32)],
+        raw_out: &[(ItemId, u32)],
+    ) -> Self {
+        debug_assert!(raw_in.len() <= 2 && raw_out.len() <= 2);
+        let mut inputs = [(0, 0); 2];
+        inputs[..raw_in.len()].copy_from_slice(raw_in);
+        let mut outputs = [(0, 0); 2];
+        outputs[..raw_out.len()].copy_from_slice(raw_out);
         Self::Simple(Single {
             seq,
-            recipe_id: r.id,
-            min_tier: r.min_tier,
+            recipe_id: order.recipe.id,
+            min_tier: order.recipe.min_tier,
+            in_len: raw_in.len() as u8,
+            out_len: raw_out.len() as u8,
             mode,
             progress_ms,
-            input,
-            output,
+            inputs,
+            outputs,
         })
     }
 
@@ -109,8 +140,8 @@ impl Batches {
                     min_tier: b.min_tier,
                     mode: b.mode,
                     progress_ms: b.progress_ms,
-                    inputs: std::slice::from_ref(&b.input),
-                    outputs: std::slice::from_ref(&b.output),
+                    inputs: &b.inputs[..usize::from(b.in_len)],
+                    outputs: &b.outputs[..usize::from(b.out_len)],
                     fluid_in: &[],
                     fluid_out: &[],
                 }),
@@ -129,6 +160,23 @@ impl Batches {
             fluid_in: &b.fluid_in,
             fluid_out: &b.fluid_out,
         }))
+    }
+
+    pub(crate) fn progress_mut(&mut self, powered: &[bool], mut f: impl FnMut(&mut u64, Mode)) {
+        match self {
+            Self::Simple(b) => {
+                if powered.first().copied().unwrap_or(false) {
+                    f(&mut b.progress_ms, b.mode);
+                }
+            }
+            Self::General(v) => {
+                for (batch, &on) in v.iter_mut().zip(powered) {
+                    if on {
+                        f(&mut batch.progress_ms, batch.mode);
+                    }
+                }
+            }
+        }
     }
 
     pub(crate) fn clock(&mut self) -> (&mut u64, &mut u64) {

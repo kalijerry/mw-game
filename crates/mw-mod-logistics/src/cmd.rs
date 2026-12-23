@@ -169,7 +169,7 @@ impl LogisticsSystem {
             line.restore(state)?;
         }
         self.changes.lines.insert(self.item_links.len());
-        self.item_links.push(ItemLinkEntry {
+        self.item_links.push(Box::new(ItemLinkEntry {
             src_pos,
             dst_pos,
             fast,
@@ -181,7 +181,7 @@ impl LogisticsSystem {
                 src,
                 dst,
             },
-        });
+        }));
         Ok((self.item_links.len() as u32).to_le_bytes().to_vec())
     }
 

@@ -192,23 +192,7 @@ impl Machine {
         if free == 0 {
             return Err(Block::SlotsBusy);
         }
-        let mut n = free.min(order.remaining);
-        for &(item, k) in &order.recipe.inputs {
-            let fit = u64::from(self.input.count(item) / k.max(1));
-            if fit == 0 {
-                return Err(Block::MissingInput(item));
-            }
-            n = n.min(fit);
-        }
-        for &(item, k) in &order.recipe.outputs {
-            let fit = u64::from(self.output.space(item) / k.max(1));
-            if fit == 0 {
-                return Err(Block::OutputFull(item));
-            }
-            n = n.min(fit);
-        }
-        n = n.min(self.fluid_limit(&order.recipe)?);
-        Ok(n)
+        self.startable_recipe(&order.recipe, free.min(order.remaining))
     }
 
     /// The mode a new batch would use, with the recipe's tier floor.
@@ -224,6 +208,10 @@ impl Machine {
         let Some(mut order) = self.order.take() else {
             return;
         };
+        if n == 1 && self.try_start_solid(&mut order) {
+            self.order = Some(order);
+            return;
+        }
         if self.slots == 1 && n == 1 {
             self.batches.general().reserve_exact(1);
         }
@@ -274,6 +262,9 @@ impl Machine {
 
     pub(crate) fn advance(&mut self, dt_ms: u64, powered: &[bool]) {
         self.progress(dt_ms, powered);
+        if self.try_finish_solid() {
+            return;
+        }
         self.batches.general().retain(|batch| {
             if batch.progress_ms < batch.mode.duration_ms {
                 return true;
