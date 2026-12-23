@@ -3,8 +3,8 @@
 use anyhow::Result;
 use mw_mod_combat::host::{CombatHost, COMBAT_STATE_DOMAIN};
 use mw_network::authority::{
-    hash_ticket, AuthorityCommand, AuthorityConfig, AuthorityGrants, AuthorityService, CommandPerm,
-    LiveClient, PlayerMove, WildActor, WildlifeClient,
+    hash_ticket, AuthorityCommand, AuthorityConfig, AuthorityGrants, AuthorityService,
+    CommandOutcome, CommandPerm, LiveClient, PlayerMove, Refusal, WildActor, WildlifeClient,
 };
 use mw_network::{identity::Identity, trust::Trust, Mode, Server};
 use mw_runtime::{ModuleSet, StateStore, WorldConfig};
@@ -181,6 +181,22 @@ impl Rig {
 
     pub async fn attack(&self, actor_id: u64) -> Result<()> {
         self.cmd(AuthorityCommand::Attack { actor_id }).await
+    }
+
+    /// 打一下并要求被拒，取回服务端给的原因。
+    pub async fn refused_attack(&self, actor_id: u64) -> Result<Refusal> {
+        let (op, cmd) = (self.next(), AuthorityCommand::Attack { actor_id });
+        anyhow::ensure!(
+            self.client
+                .submit_command(Mode::Tcp, op, &cmd)
+                .await
+                .is_err(),
+            "这一下应当被拒"
+        );
+        match self.client.query_command(Mode::Tcp, op, &cmd).await? {
+            CommandOutcome::NotExecuted(why) => Ok(why),
+            other => anyhow::bail!("结论应当是未执行：{other:?}"),
+        }
     }
 
     pub async fn give(&self, item: &str, count: u32) -> Result<()> {

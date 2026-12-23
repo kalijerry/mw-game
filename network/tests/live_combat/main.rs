@@ -12,6 +12,7 @@ mod rig;
 use anyhow::Result;
 use mw_coord::Coord;
 use mw_mod_combat::host::{ActorInfo, ActorLookup, CombatHost, Strike, FIST_DAMAGE};
+use mw_network::authority::RefuseRule;
 use mw_runtime::ActorPose;
 use rig::*;
 
@@ -88,6 +89,29 @@ async fn attack_command_reduces_health_exactly_like_the_shared_host() -> Result<
     let f = &mob.fighter;
     let hand = (f.hp - FIST_DAMAGE + f.regen_per_s).min(f.max_hp);
     assert_eq!(after.view().enemies[&id].fighter.hp, hand);
+    Ok(())
+}
+
+#[tokio::test]
+async fn refused_swings_say_which_rule_and_by_how_much() -> Result<()> {
+    let r = rig(Some(struck_state()), true).await?;
+    r.join().await?;
+    r.tick(5)?;
+    let id = r.mobs().await?[0].id;
+    let far = r.refused_attack(id).await?;
+    assert_eq!(far.rule, RefuseRule::OutOfReach);
+    assert!(
+        far.actual > far.limit && far.limit == 6_000,
+        "{}",
+        far.fields()
+    );
+    r.tick(5)?;
+    r.attack(id).await?;
+    // 世界时间没走就再打：还在冷却。
+    let early = r.refused_attack(id).await?;
+    assert_eq!(early.fields(), "rule=cooldown actual=0ms limit=250ms");
+    let gone = r.refused_attack(id + 999).await?;
+    assert_eq!((gone.rule, gone.object), (RefuseRule::TargetGone, id + 999));
     Ok(())
 }
 
