@@ -83,7 +83,7 @@ async fn world_without_farm_blocks_gets_them_appended_and_break_follows_single_p
     r.select(0).await?;
     r.use_block(FIELD).await?;
     assert_eq!(r.block((2, 0, 0)).await?, BlockId(3));
-    // 拆耕地：掉一块泥土，耕地记录撤销。
+    // 拆耕地：掉一块泥土（落在方块位置待拾取），耕地记录撤销。
     r.cmd(AuthorityCommand::Break {
         pos: FIELD,
         face: 2,
@@ -92,7 +92,8 @@ async fn world_without_farm_blocks_gets_them_appended_and_break_follows_single_p
     .await?;
     assert_eq!(r.block((2, 0, 0)).await?, BlockId(0));
     let (bytes, count) = r.saved()?;
-    assert_eq!(count("dirt"), 1);
+    assert_eq!(count("dirt"), 0);
+    assert_eq!(r.drop_sum("dirt").await?, 1);
     let mut host = FarmHost::new();
     host.load(Some(&bytes)).map_err(anyhow::Error::msg)?;
     assert!(host.cell(bp()).is_none());
@@ -115,7 +116,14 @@ async fn breaking_a_ripe_crop_drops_like_single_player_and_clears_the_plot() -> 
     .await?;
     assert_eq!(r.block((2, 1, 0)).await?, BlockId(0));
     let (bytes, count) = r.saved()?;
-    assert_eq!((count("produce_wheat"), count("seed_wheat")), (2, 2));
+    assert_eq!((count("produce_wheat"), count("seed_wheat")), (0, 0));
+    assert_eq!(
+        (
+            r.drop_sum("produce_wheat").await?,
+            r.drop_sum("seed_wheat").await?
+        ),
+        (2, 2)
+    );
     let mut host = FarmHost::new();
     host.load(Some(&bytes)).map_err(anyhow::Error::msg)?;
     assert!(
