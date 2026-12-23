@@ -262,19 +262,8 @@ impl FactoryState {
                     continue;
                 }
             }
-            if op.kind == Kind::Insert {
-                let key = op.item.strip_prefix("base:").unwrap_or(&op.item);
-                if let Some(sites) = &mut self.sites {
-                    if sites.store(at(op.pos), key, op.n)? {
-                        done.push(op.n);
-                        continue;
-                    }
-                }
-            }
             let n = match op.kind {
-                Kind::Insert => self
-                    .industry
-                    .with_machine(at(op.pos), |m| m.input.insert(id, op.n)),
+                Kind::Insert => Some(self.hand_in(at(op.pos), &op.item, op.n)?),
                 Kind::Take => self
                     .industry
                     .with_machine(at(op.pos), |m| m.output.extract(id, op.n)),
