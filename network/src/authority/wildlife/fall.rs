@@ -16,6 +16,10 @@ use mw_sandbox::rail::{BOOSTER_BLOCK, RAIL_BLOCK};
 use mw_transport::CART_KIND;
 use mw_world::{coord, BlockPos, BlockRegistry, ChunkPos, Coord, AIR, CHUNK_SIZE};
 
+pub(super) fn is_rail(name: &str) -> bool {
+    name == RAIL_BLOCK || name == BOOSTER_BLOCK
+}
+
 impl AuthorityState {
     /// 每个固定步长让牲畜走一步，再让悬空的生物下落一段。
     pub(in crate::authority) fn step_falls(&mut self) -> Result<()> {
@@ -53,9 +57,7 @@ impl AuthorityState {
                 // 区块没载入时当作还在轨上，原地不动。
                 chunk.is_none_or(|c| {
                     let id = c.get(BlockPos::new(x, y, z).local());
-                    names
-                        .get(id.0 as usize)
-                        .is_some_and(|n| n == RAIL_BLOCK || n == BOOSTER_BLOCK)
+                    names.get(id.0 as usize).is_some_and(|n| is_rail(n))
                 })
             })
         };
@@ -108,7 +110,8 @@ impl Wildlife {
         dt_ms: u64,
         sim: Option<&mw_world::sim_range::SimRange>,
     ) {
-        let still = [DRONE_KIND, TRUCK_KIND];
+        // 箭的位置由战斗宿主写，插住了不能掉下来。
+        let still = [DRONE_KIND, TRUCK_KIND, "base:shot_arrow"];
         let fallen: Vec<(u64, ActorPose)> = self
             .actors
             .book()
@@ -125,7 +128,7 @@ impl Wildlife {
                         || n.starts_with("base:mob_")
                         || (n == CART_KIND && railed(r.pose.pos_mm))
                 });
-                !other && !self.ridden(r.id)
+                !other && !self.ridden(r.id) && !self.carried(r.id)
             })
             .filter_map(|r| {
                 let mut next = r.pose;

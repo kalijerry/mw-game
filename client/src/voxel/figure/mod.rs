@@ -6,12 +6,17 @@
 
 mod gait;
 mod mesh;
+pub mod pack;
 mod style;
 
 pub use gait::{Pose, Walkers};
 pub use mesh::{figure_meshes, FigureDraw};
 pub(in crate::voxel) use mesh::{push_box, Skin};
-pub use style::{Style, TILE_NAMES};
+pub use pack::{FigureBook, FigureModel, FigurePart};
+pub use style::{Bone, BoneSpec, Style, TILE_NAMES};
+
+#[cfg(test)]
+mod pack_tests;
 
 use crate::voxel::drops::DropShape;
 use glam::{Quat, Vec3};

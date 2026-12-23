@@ -5,7 +5,7 @@ fn sky_glow(dir: vec3<f32>) -> vec3<f32> {
     let up = clamp(dir.y, 0., 1.);
     var c = mix(g.horizon.rgb, g.zenith.rgb, sqrt(up));
     let toward = dot(dir, g.sun.xyz);
-    if on(FX_SKY) {
+    if on(FX_SKY) && g.zenith.w > 0. {
         // 只看水平方向上离太阳多近，决定地平线偏金还是偏粉。
         let side = dot(normalize(dir.xz + vec2(1e-4, 0.)), normalize(g.sun.xz + vec2(1e-4, 0.)));
         let turn = side * 0.5 + 0.5;

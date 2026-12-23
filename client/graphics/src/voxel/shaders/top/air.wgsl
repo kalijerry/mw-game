@@ -167,7 +167,7 @@ fn air_glow(dir: vec3<f32>, sky: f32, open: f32) -> AirGlow {
     // 厚云底下的雾不会比云亮。太阳低时日光从云底下斜穿过来，朝太阳那边的雾亮成一片。
     // 清早和傍晚的阴天，天边一圈雾比头顶的云亮。
     let low = 1. - smoothstep(0.36, 0.58, g.sun.y);
-    let lit = mix(1.15 + LOW_MIST * low + VALLEY_MIST * (1. - under_clouds()) * (1. - open), 1.9 + LOW_MIST * low, under_clouds() * smoothstep(0.3, 1., c));
+    let lit = mix(1.15 + LOW_MIST * low + VALLEY_MIST * (1. - under_clouds()) * (1. - smoothstep(0., 0.35, open)), 1.9 + LOW_MIST * low, under_clouds() * smoothstep(0.3, 1., c));
     // 雨雾里的光弹了许多次，比云的青灰更中性；天空那边仍是云的颜色。
     let veil = overcast_tint();
     let milky = max(mix(0.75, 0.5, under_clouds()) * day.cloud.w * (1. - open * mix(smoothstep(0.05, 0.25, dir.y), smoothstep(-0.02, 0.14, dir.y), under_clouds())), 0.75 * warm);
@@ -190,8 +190,7 @@ fn air_glow(dir: vec3<f32>, sky: f32, open: f32) -> AirGlow {
     let size = vec2<i32>(textureDimensions(depth_map));
     let p = min(cell * 2, size - 1);
     let depth = textureLoad(depth_map, p, 0);
-    let to = from_eye((vec2<f32>(p) + 0.5) / vec2<f32>(size), depth);
-    let ray = air_ray(to, p);
+    let ray = air_ray(from_eye((vec2<f32>(p) + 0.5) / vec2<f32>(size), depth), p);
     let dir = ray.dir;
     let there = max(textureLoad(light_map, p, 0).x, ray.open);
     let glow = air_glow(dir, 1., ray.open);
@@ -210,7 +209,8 @@ fn air_glow(dir: vec3<f32>, sky: f32, open: f32) -> AirGlow {
     for (var k = 0; k < AIR_STEPS; k++) {
         // 近处密、远处疏。
         let a = (f32(k) + jitter) / f32(AIR_STEPS);
-        let q = g.eye_time.xyz + dir * (ray.reach * a * a);
+        let away = ray.reach * a * a;
+        let q = g.eye_time.xyz + dir * away;
         let stride = ray.reach * 2. * a / f32(AIR_STEPS);
         let thick = ray.even + layers_at(q.y) * ray.thin;
         let through = exp(-thick * stride);
@@ -222,10 +222,11 @@ fn air_glow(dir: vec3<f32>, sky: f32, open: f32) -> AirGlow {
         light += share * seen;
         around += share * skylit * bare;
         shaded += share * skylit * (1. - bare);
-        let away = ray.reach * a * a;
-        let far = stride * smoothstep(30., 120., away) * exp(-away / AIR_SHAFT_FADE);
-        spanned += far;
-        if grey > 0. { shafts += far * max(smoothstep(0.05, 0.9, seen), leak * bare) * slit(q); }
+        if grey > 0. && away > 30. {
+            let far = stride * smoothstep(30., 120., away) * exp(-away / AIR_SHAFT_FADE);
+            spanned += far;
+            shafts += far * max(smoothstep(0.05, 0.9, seen), leak * bare) * slit(q);
+        }
         total += share;
         clear *= through;
     }
@@ -290,9 +291,10 @@ fn rain_shafts(ray: Ray, lit: f32) -> f32 {
         gone = max(smoothstep(mix(g.range.x, g.range.y, 0.4), g.range.y, d) * aloft(g.eye_time.y), smoothstep(0.85, 1., d / g.range.y));
     }
     let cloud = cloud_between(to, gone, air_jitter(p));
-    let behind = mist + sky_behind(normalize(to)) * (clear * gone);
+    if gone == 0. { return vec4(mist * (1. - cloud.a) + cloud.rgb, clear * (1. - cloud.a)); }
+    let sky = sky_behind(normalize(to));
     // 近处的云挡在贴地的雾前面；融进天空的远景要和旁边的天空一样，是雾挡在云前面。
-    let front = behind * (1. - cloud.a) + cloud.rgb;
-    let back = mist + (sky_behind(normalize(to)) * gone * (1. - cloud.a) + cloud.rgb) * clear;
+    let front = (mist + sky * (clear * gone)) * (1. - cloud.a) + cloud.rgb;
+    let back = mist + (sky * gone * (1. - cloud.a) + cloud.rgb) * clear;
     return vec4(mix(front, back, gone), clear * (1. - gone) * (1. - cloud.a));
 }

@@ -1,7 +1,7 @@
 //! 相邻站点的动作：每次推进后，动手的站点对贴着它的受动站点做一下。接口见 `mw_runtime::sites::supply_link`。
 
 use crate::SiteHost;
-use mw_runtime::sites::supply_link::{Hand, Hands};
+use mw_runtime::sites::supply_link::{Hand, Hands, Pulse, Pulses};
 use mw_runtime::sites::SiteViews;
 use mw_world::BlockPos;
 
@@ -10,6 +10,7 @@ use mw_world::BlockPos;
 pub(crate) enum HandWatch {
     Hands(&'static str, fn(&SiteHost) -> Vec<(BlockPos, Hand)>),
     Handled(&'static str, fn(&SiteHost, BlockPos) -> bool),
+    Pulses(&'static str, fn(&SiteHost) -> Vec<(BlockPos, Pulse)>),
 }
 
 fn hands<V: Hands + Send + Sync + 'static>(host: &SiteHost) -> Vec<(BlockPos, Hand)> {
@@ -19,6 +20,16 @@ fn hands<V: Hands + Send + Sync + 'static>(host: &SiteHost) -> Vec<(BlockPos, Ha
     views
         .iter()
         .filter_map(|(p, v)| Some((BlockPos::new(p.x, p.y, p.z), v.hand()?)))
+        .collect()
+}
+
+fn pulses<V: Pulses + Send + Sync + 'static>(host: &SiteHost) -> Vec<(BlockPos, Pulse)> {
+    let Some(views) = host.snapshot::<SiteViews<V>>() else {
+        return Vec::new();
+    };
+    views
+        .iter()
+        .filter_map(|(p, v)| Some((BlockPos::new(p.x, p.y, p.z), v.pulse()?)))
         .collect()
 }
 
@@ -39,6 +50,11 @@ impl SiteHost {
         self.hands.push(HandWatch::Handled(target, present::<V>));
     }
 
+    /// 登记 `target` 站点（视图类型 `V`）会发一次性范围动作。
+    pub fn watch_pulses<V: Pulses + Send + Sync + 'static>(&mut self, target: &'static str) {
+        self.hands.push(HandWatch::Pulses(target, pulses::<V>));
+    }
+
     /// 按动手站点位置升序、邻格固定顺序各做一下。
     pub(crate) fn pump_hands(&mut self) -> Result<(), String> {
         const AROUND: [[i32; 3]; 6] = [
@@ -50,6 +66,16 @@ impl SiteHost {
             [0, 0, -1],
         ];
         let watches = self.hands.clone();
+        for w in &watches {
+            let HandWatch::Pulses(source, list) = *w else {
+                continue;
+            };
+            for (pos, pulse) in list(self) {
+                // 受动系统没装或拒绝时这一次作废，不反复重发。
+                let _ = self.command(pulse.target, pulse.op, pos, &pulse.args);
+                self.command(source, "pulsed", pos, "")?;
+            }
+        }
         for w in &watches {
             let HandWatch::Hands(source, list) = *w else {
                 continue;

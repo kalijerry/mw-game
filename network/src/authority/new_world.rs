@@ -84,6 +84,7 @@ pub fn create_world(dir: &Path, seed: i64) -> Result<[i64; 3]> {
                         distance,
                     })
                     .to_vec(),
+                starter_flora: true,
                 ..GuaranteePreset::default()
             },
             1,

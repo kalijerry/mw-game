@@ -179,7 +179,7 @@ impl Play {
         let marks = self.frame_marks(&out, cargo);
         let (at, forward, up) = self.shaken_view(&out);
         let eye = at.as_vec3();
-        view::set_submerged(&mut self.gpu, &self.game, eye);
+        view::set_submerged(&mut self.gpu, &self.game, at);
         view::set_spectacles(&mut self.gpu, &self.game, dt);
         let ctx = self.gui.egui_ctx().clone();
         if !self.pad_ui.is_empty() {
@@ -198,6 +198,7 @@ impl Play {
             far: self.far(),
         };
         let mut people = self.people(&out, input.use_pressed);
+        self.overlay.dots.players = self.peers.dots();
         let (others, avatars) = self.peers.visible(&self.game, eye);
         people.seen.extend(others);
         self.moving.people = people;

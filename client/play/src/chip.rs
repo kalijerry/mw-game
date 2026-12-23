@@ -98,7 +98,7 @@ impl VoxelGame {
             }
         };
         let span = |k: usize| a[k].min(b[k])..=a[k].max(b[k]);
-        if (0..3).any(|k| a[k].abs_diff(b[k]) >= SHEET_SIDE as u32) {
+        if (0..3).any(|k| a[k].abs_diff(b[k]) >= SHEET_SIDE as _) {
             return Err(SheetError::TooBig);
         }
         let mut site = Site::new();

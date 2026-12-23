@@ -8,7 +8,7 @@ use mw_motion::Pose;
 use mw_scene::voxel::{ChunkMesh, Placement, RingBend, SpaceId};
 use mw_space_store::SpaceKey;
 use mw_stream::{mesh_part, SlotMap};
-use mw_world::{ChunkMesher, ChunkPos, GreedyMesher, Light, LodMesher, World};
+use mw_world::{coord, delta3, ChunkMesher, ChunkPos, GreedyMesher, Light, LodMesher, World};
 use std::collections::{BTreeMap, BTreeSet};
 
 /// 放回世界以后再画几帧，等世界那边的网格建好，免得闪一下。
@@ -193,7 +193,7 @@ impl SpaceHost {
                 };
                 let part = |m| mesh_part(m, &**slots, None);
                 let (opaque, translucent) = (part(&mesh.opaque), part(&mesh.translucent));
-                let at = [c.x, c.y, c.z];
+                let at = delta3([c.x, c.y, c.z], [0; 3]);
                 if opaque.is_empty() && translucent.is_empty() {
                     if drawn.chunks.remove(&c) {
                         frame.removed.push(at);
@@ -246,8 +246,10 @@ fn chunks((lo, hi): ([i32; 3], [i32; 3])) -> impl Iterator<Item = ChunkPos> {
     let (y, z) = (span(1), span(2));
     span(0).flat_map(move |x| {
         let z = z.clone();
-        y.clone()
-            .flat_map(move |y| z.clone().map(move |z| ChunkPos::new(x, y, z)))
+        y.clone().flat_map(move |y| {
+            z.clone()
+                .map(move |z| ChunkPos::new(coord(x), coord(y), coord(z)))
+        })
     })
 }
 

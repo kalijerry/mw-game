@@ -2,6 +2,7 @@
 
 use crate::cells::{bp, Cells, PhysicsRead, Pos};
 use crate::fall::{key_of, FallMode, FallQueue};
+use crate::fall_cluster::GravityVec;
 use crate::flood::Flood;
 use crate::fluid::FluidQueue;
 use crate::leaves::LeafQueue;
@@ -117,6 +118,30 @@ impl PhysicsState {
     /// 当前重力方块下落模式（默认 [`FallMode::Grid`]）。
     pub fn fall_mode(&self) -> FallMode {
         self.fall.mode
+    }
+
+    /// 设置运行期环境重力向量（格/秒²，默认 [`crate::DEFAULT_GRAVITY`]，不写入存档）。
+    ///
+    /// 模长低于 [`crate::MIN_GRAVITY`] 或含非有限值时视作零重力，不触发下落且保留待查队列；
+    /// 重力主导轴方向切换时会把未离场的已移交格与逐格兜底格重新排回待查队列按新方向复查。
+    pub fn set_gravity(&mut self, gravity: [f64; 3]) {
+        let old_dir = self.fall.fall_dir();
+        let next = GravityVec::from_vec(gravity);
+        let new_dir = next.fall_dir();
+        self.fall.gravity_vec = next;
+        if old_dir != new_dir {
+            self.fall
+                .gravity
+                .extend(std::mem::take(&mut self.fall.handed));
+            self.fall
+                .gravity
+                .extend(std::mem::take(&mut self.fall.grid_only));
+        }
+    }
+
+    /// 当前运行期环境重力向量（格/秒²，默认 [`crate::DEFAULT_GRAVITY`]）。
+    pub fn gravity(&self) -> [f64; 3] {
+        self.fall.gravity_vec.as_vec()
     }
 
     /// 将这些位置的重力方块改为逐格下落兜底（宿主刚体交接失败时调用）。

@@ -253,7 +253,7 @@ mod tests {
             .simulation
             .disable(mw_mod_machine::MACHINE_ID)
             .unwrap();
-        let f = g.player().body.pos.floor().as_ivec3();
+        let f = mw_player::cell_at(g.player().body.pos);
         let (at, mut n) = (BlockPos::new(f.x, f.y, f.z), 0);
         while g.block(at).is_none() && n < 300 {
             n += 1;
@@ -263,7 +263,7 @@ mod tests {
         g.set_block(at, g.registry().lookup("base:stone").unwrap());
         let hit = Hit {
             cell: f,
-            normal: glam::IVec3::Y,
+            normal: mw_player::CellVec::Y,
             distance: 1.0,
         };
         let info = g.look_info(Some(hit), true).unwrap();

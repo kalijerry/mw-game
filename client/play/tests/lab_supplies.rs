@@ -29,7 +29,7 @@ fn lab_takes_supplies_from_the_bag_and_the_vat_runs() {
     use mw_items::{ItemStack, PlayerInv};
     use mw_play::{Mode, Survival};
     let mut game = VoxelGame::open(None, 941, cfg()).unwrap();
-    let f = game.player().body.pos.floor().as_ivec3();
+    let f = mw_player::cell_at(game.player().body.pos);
     let p = BlockPos::new(f.x + 2, f.y, f.z);
     run(&mut game, p);
     let block = game.registry().lookup("base:gene_bank_t2").unwrap();
@@ -75,7 +75,7 @@ fn lab_samples_a_queen_from_the_bag_and_returns_her() {
     use mw_items::{ItemStack, PlayerInv};
     use mw_play::{Mode, Survival};
     let mut game = VoxelGame::open(None, 942, cfg()).unwrap();
-    let f = game.player().body.pos.floor().as_ivec3();
+    let f = mw_player::cell_at(game.player().body.pos);
     let p = BlockPos::new(f.x + 2, f.y, f.z);
     run(&mut game, p);
     let block = game.registry().lookup("base:gene_bank_t2").unwrap();

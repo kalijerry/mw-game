@@ -6,7 +6,7 @@ use mw_items::{ItemStack, PlayerInv};
 use mw_play::{default_items, megabuild::MegaNotice, Mode, Survival, VoxelGame};
 use mw_player::FrameInput;
 use mw_stream::StreamConfig;
-use mw_world::{BlockPos, BlockRegistry};
+use mw_world::{BlockPos, BlockRegistry, Coord};
 
 fn settle(g: &mut VoxelGame, frames: u32) {
     for _ in 0..frames {
@@ -27,9 +27,9 @@ fn a_multiblock_is_filled_in_over_several_frames() {
     settle(&mut g, 200);
     let feet = g.player().body.pos;
     let at = BlockPos::new(
-        feet.x.floor() as i32 + 8,
-        feet.y.floor() as i32 + 6,
-        feet.z.floor() as i32,
+        feet.x.floor() as Coord + 8,
+        feet.y.floor() as Coord + 6,
+        feet.z.floor() as Coord,
     );
     let controller = g
         .registry()
@@ -57,7 +57,7 @@ fn drones_haul_materials_from_the_depot_in_batches() {
     let mut g = VoxelGame::open(None, 101, cfg).unwrap();
     settle(&mut g, 200);
     let feet = g.player().body.pos;
-    let [x, y, z] = [feet.x, feet.y, feet.z].map(|v| v.floor() as i32);
+    let [x, y, z] = [feet.x, feet.y, feet.z].map(|v| v.floor() as Coord);
     let at = BlockPos::new(x + 8, y + 6, z);
     let id = |g: &VoxelGame, name: &str| g.registry().lookup(name).unwrap();
     let controller = id(&g, "base:incinerator_large_controller_t3");
@@ -120,7 +120,7 @@ fn drones_take_from_the_vault_and_report_what_is_missing() {
     let mut g = VoxelGame::open(None, 101, cfg).unwrap();
     settle(&mut g, 200);
     let feet = g.player().body.pos;
-    let [x, y, z] = [feet.x, feet.y, feet.z].map(|v| v.floor() as i32);
+    let [x, y, z] = [feet.x, feet.y, feet.z].map(|v| v.floor() as Coord);
     let at = BlockPos::new(x + 8, y + 6, z);
     let id = |g: &VoxelGame, name: &str| g.registry().lookup(name).unwrap();
     let controller = id(&g, "base:incinerator_large_controller_t3");

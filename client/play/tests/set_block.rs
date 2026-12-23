@@ -2,10 +2,10 @@
 #[allow(dead_code)]
 mod common;
 use common::cfg;
-use glam::IVec3;
 use mw_play::VoxelGame;
+use mw_player::CellVec;
 use mw_player::FrameInput;
-use mw_world::{BlockPos, BlockRegistry};
+use mw_world::{BlockPos, BlockRegistry, Coord};
 use std::time::{Duration, Instant};
 
 fn settled_game() -> VoxelGame {
@@ -28,12 +28,12 @@ fn probe(g: &VoxelGame) -> BlockPos {
     BlockPos::new(a.x, a.y, a.z)
 }
 
-fn above_player(g: &VoxelGame) -> IVec3 {
+fn above_player(g: &VoxelGame) -> CellVec {
     let p = g.player().body.pos;
-    IVec3::new(
-        p.x.floor() as i32,
-        p.y.floor() as i32 + 6,
-        p.z.floor() as i32,
+    CellVec::new(
+        p.x.floor() as Coord,
+        p.y.floor() as Coord + 6,
+        p.z.floor() as Coord,
     )
 }
 
@@ -66,10 +66,10 @@ fn rejects_bad_targets_with_a_reason() {
         .unwrap_err()
         .contains("没有叫"));
     assert!(g
-        .set_block_checked(IVec3::new(0, 100_000, 0), "stone")
+        .set_block_checked(CellVec::new(0, 100_000, 0), "stone")
         .unwrap_err()
         .contains("超出"));
-    let far = IVec3::new(at.x + 10_000, at.y, at.z);
+    let far = CellVec::new(at.x + 10_000, at.y, at.z);
     assert!(g
         .set_block_checked(far, "stone")
         .unwrap_err()

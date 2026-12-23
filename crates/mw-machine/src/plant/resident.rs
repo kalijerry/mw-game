@@ -53,6 +53,7 @@ impl Resident {
             return None;
         }
         let dispatch = Dispatch::build(p)?;
+        p.settle_rows();
         let pages: Vec<_> = pool
             .generate(cells.len().div_ceil(WIDTH), 1, |i| {
                 Page::collect(
@@ -216,7 +217,14 @@ impl Plant {
         }
     }
 
+    /// 机器表或推进方式要变：在制进度全部记到机器上。
     pub(super) fn close_resident(&mut self) {
+        self.leave_resident();
+        self.settle_rows();
+    }
+
+    /// 只退出连续窗口。搬运原料和成品不看进度，在线排产攒着的时间可以留着。
+    pub(super) fn leave_resident(&mut self) {
         if let Some(r) = self.resident.take() {
             for i in (0..self.parallel.cells.len()).step_by(BLOCK) {
                 r.publish(i, &self.parallel.cells);

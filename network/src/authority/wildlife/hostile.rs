@@ -85,6 +85,13 @@ impl Wildlife {
     }
 
     /// 直接设定活跃个体的位姿。
+    pub(in crate::authority) fn stride(&mut self, id: u64, pose: ActorPose) {
+        if !self.carried(id) {
+            self.set_pose(id, pose);
+        }
+    }
+
+    /// 直接改位姿，击退和爆炸的冲量也走这里。
     pub(in crate::authority) fn set_pose(&mut self, id: u64, pose: ActorPose) {
         self.run_actor_op(ActorOp::SetPose { id, pose });
     }

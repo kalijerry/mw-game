@@ -45,6 +45,8 @@ impl FactoryState {
         out.extend(self.plant_events(world, events));
         out.extend(self.seaport.apply(world, events));
         out.extend(self.highbay.apply(world, events));
+        out.extend(self.launch.apply(world, events));
+        self.datacenters.apply(events);
         out.extend(
             self.industry
                 .run_pipes(world, &mut self.conduits, containers, events),
@@ -131,14 +133,21 @@ impl FactoryState {
         pool: Option<&SimPool>,
         mut phase: impl FnMut(&'static str) + Send,
     ) -> Result<(), String> {
-        self.sliced(dt_ms, |state, ms| state.step(ms, pool, &mut phase))
+        self.sliced(dt_ms, |state, mut ms| loop {
+            let part = ms.min(state.apply_haste());
+            state.step(part, pool, &mut phase)?;
+            ms -= part;
+            if ms == 0 {
+                return Ok(());
+            }
+        })
     }
 
     fn step(
         &mut self,
         dt_ms: u64,
         pool: Option<&SimPool>,
-        phase: impl FnMut(&'static str) + Send,
+        phase: &mut (dyn FnMut(&'static str) + Send),
     ) -> Result<(), String> {
         self.thermal.relink(&self.industry.shop.factory);
         self.powerplants.relink(&self.industry.shop.factory);
@@ -154,12 +163,14 @@ impl FactoryState {
         self.industry.shop.factory.link_motors();
         self.seaport.sync_loads(&mut self.industry.shop.factory);
         self.highbay.sync_loads(&mut self.industry.shop.factory);
+        self.launch.sync_loads(&mut self.industry.shop.factory);
         let before = self.industry.now_ms();
         self.industry.advance_shop_scheduled(dt_ms, pool, phase)?;
         self.apply_site_generation(self.industry.now_ms() - before)?;
         self.plant.advance(dt_ms);
         self.seaport.advance(&mut self.industry, dt_ms);
         self.highbay.advance(&mut self.industry, dt_ms);
+        self.launch.advance(&mut self.industry, dt_ms);
         self.drain_compute();
         self.drain_endgame();
         if let Some(sites) = &mut self.sites {

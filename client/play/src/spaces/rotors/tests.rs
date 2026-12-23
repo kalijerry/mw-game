@@ -4,6 +4,7 @@ use mw_mod_structure::{gyro_forge_blueprint, star_forge_blueprint};
 use mw_player::Player;
 use mw_space_walk::Rider;
 use mw_world::spectacle::{Spectacle, SpectacleKind};
+use mw_world::Coord;
 use std::collections::HashSet;
 use std::sync::OnceLock;
 use std::time::{Duration, Instant};
@@ -37,7 +38,7 @@ fn turning_parts_never_touch_the_standing_ones() {
         let longest = turning.rotors.iter().map(|r| r.lap_seconds.abs());
         let longest = longest.fold(0.0, f64::max) * 1000.0;
         for facing in Facing::ALL {
-            let still: HashSet<[i32; 3]> = blueprint
+            let still: HashSet<[Coord; 3]> = blueprint
                 .cells
                 .iter()
                 .map(|c| FORGE.offset(facing.rotate(c.at)))
@@ -54,7 +55,7 @@ fn turning_parts_never_touch_the_standing_ones() {
                             let corner = [k & 1, k >> 1 & 1, k >> 2];
                             let inner = [0, 1, 2]
                                 .map(|i| f64::from(cell[i]) + 0.01 + 0.98 * f64::from(corner[i]));
-                            let at = pose.point_out(inner).map(|v| v.floor() as i32);
+                            let at = pose.point_out(inner).map(|v| v.floor() as Coord);
                             assert!(!still.contains(&at), "{} {at:?}", turning.blueprint);
                         }
                     }
@@ -129,7 +130,7 @@ fn forge(at: BlockPos, facing: Facing) -> Giant {
 struct Nothing;
 
 impl mw_player::VoxelView for Nothing {
-    fn medium(&self, _: glam::IVec3) -> mw_player::Medium {
+    fn medium(&self, _: mw_player::CellVec) -> mw_player::Medium {
         mw_player::Medium::Air
     }
 }
@@ -144,7 +145,7 @@ fn a_person_in_the_way_is_pushed_out_and_never_carried() {
     let near: Vec<_> = rotors.nearby().collect();
     assert_eq!(near.len(), TURNINGS[STAR_FORGE].rotors.len());
     let (cell, _) = near[0].space.cells()[0];
-    let inner = [cell.x, cell.y, cell.z].map(|v| f64::from(v) + 0.5);
+    let inner = [cell.x, cell.y, cell.z].map(|v| v as f64 + 0.5);
     let at = near[0].placed.pose.point_out(inner);
     let mut player = Player::new(glam::Vec3::from(at.map(|v| v as f32)), Default::default());
     let start = player.body.pos;

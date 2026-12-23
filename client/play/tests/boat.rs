@@ -4,7 +4,7 @@ use kit::cfg;
 use mw_items::{ItemStack, PlayerInv};
 use mw_play::{default_items, vehicles::BOAT_KIND, Mode, Survival, VoxelGame};
 use mw_player::{FrameInput, MoveInput};
-use mw_world::{BlockPos, BlockRegistry};
+use mw_world::{coord, BlockPos, BlockRegistry, Coord};
 
 fn frames(game: &mut VoxelGame, s: &mut Survival, input: FrameInput, n: u32) {
     for _ in 0..n {
@@ -42,20 +42,23 @@ fn place_board_row_leave_and_take_back() {
     }
     // 在出生点上空挖一片开阔的水面，玩家站在上面的石台上。
     let feet = game.player().body.pos;
-    let (cx, cy, cz) = (feet.x as i32, feet.y.floor() as i32, feet.z as i32);
+    let (cx, cy, cz) = (feet.x as i32, feet.y.floor() as Coord, feet.z as i32);
     let water = game.registry().lookup("base:water").unwrap();
     let stone = game.registry().lookup("base:stone").unwrap();
     for x in -14..=14 {
         for z in -14..=14 {
-            game.set_block(BlockPos::new(cx + x, cy - 2, cz + z), stone);
-            game.set_block(BlockPos::new(cx + x, cy - 1, cz + z), water);
+            game.set_block(BlockPos::new(coord(cx + x), cy - 2, coord(cz + z)), stone);
+            game.set_block(BlockPos::new(coord(cx + x), cy - 1, coord(cz + z)), water);
             for y in 0..4 {
-                game.set_block(BlockPos::new(cx + x, cy + y, cz + z), mw_world::AIR);
+                game.set_block(
+                    BlockPos::new(coord(cx + x), cy + y, coord(cz + z)),
+                    mw_world::AIR,
+                );
             }
         }
     }
     let stand = Vec3::new(cx as f32 + 0.5, cy as f32, cz as f32 + 0.5);
-    game.set_block(BlockPos::new(cx, cy - 1, cz), stone);
+    game.set_block(BlockPos::new(coord(cx), cy - 1, coord(cz)), stone);
     game.player_mut().teleport(stand);
 
     // 向北俯视水面放船。

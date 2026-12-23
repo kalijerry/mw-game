@@ -1,11 +1,10 @@
 """Writes the default resource pack at any tile size.
 
-Machines, cables and pipes are drawn natively at the requested size. Terrain,
-items, the UI skin and the font are still 16-native art and are enlarged by an
-integer factor, so a 32 or 64 pack is complete today and gets sharper as each
-part is redrawn. Output is deterministic.
+Many parts are drawn natively at the requested size. Above 16 px `pack_fine` redraws
+the block tiles that are 16-native, and icons and skins get finer pixels from
+`pack_fine_detail`; the font is enlarged by an integer factor. Output is deterministic.
 
-Usage: python3 -B tools/gen_default_pack.py [DIR] [--size 16|32|64|128]
+Usage: python3 -B tools/gen_default_pack.py [DIR] [--size 16|32|64]
 """
 import json
 import sys
@@ -42,7 +41,7 @@ from pack_extra import extra_tiles, tube_tiles
 from pack_font import build as build_font
 from pack_groves import grove_tiles
 from pack_gui import gui_tiles
-from pack_handdrawn import NAMES as HAND, icons as hand_icons, load as load_hand
+from pack_handdrawn import NAMES as HAND, NEW as HAND_ONLY, icons as hand_icons, load as load_hand
 from pack_icon_kit import kit_icons
 from pack_item_looks import drop_icon, table_icons
 from pack_fluid_fields import FLUID_COLORS
@@ -53,6 +52,8 @@ from pack_machines_heavy import heavy_machine_tiles
 from pack_mobs import mob_tiles
 from pack_player import player_tiles
 from pack_creatures import creature_tiles
+from pack_creature_models import write_creature_models
+from pack_player_models import write_player_models
 from pack_icons_index import write_icons
 from pack_manifest import ICON_SOURCES, blocks, write_manifests
 from pack_palette import TILE, save, upscale
@@ -75,6 +76,8 @@ from pack_tech_blocks import tech_tiles
 from pack_wild_plants import wild_tiles
 from pack_world_hd import world_tiles_hd
 from pack_site_hd import site_tiles_hd
+from pack_fine import finer, hand_rounded, icon_material
+from pack_fine_detail import refine, refine_all
 from pack_surfaces import maps, with_emission, write_maps
 from pack_specialty import specialty_tiles
 from pack_frontier_hd import frontier_tiles_hd
@@ -100,7 +103,11 @@ MORE_ITEMS = ("bread", "wooden_hoe", "trough", "pen_fence", "raw_meat", "cooked_
               "silicon_brick", "pv_junction", "pv_cell", "pv_junction_coated", "pv_cell_fine",
               "panel_filmed", "panel_exposed", "panel_array", "panel_cell", "panel_module", "panel_lit", "panel_thin",
               "display_panel", "display_panel_fine",
-               "aero_skin", "fuselage_section", "fuselage_painted", "airframe_joined", "plane_untested", "carbon_tow", "composite_green")
+              "servo_motor", "joint_reducer", "flat_coil", "joint_module", "sensor_head", "carrier_untested", "builder_untested", "robot_carrier", "robot_builder",
+              "rocket_tank", "rocket_tank_printed", "rocket_engine_raw", "rocket_engine", "rocket_stage", "rocket_booster", "rocket_booster_used",
+              "collector_satellite", "propellant_can", "rocket_sounding", "rocket_carrier", "rocket_reusable",
+               "aero_skin", "fuselage_section", "fuselage_painted", "airframe_joined", "plane_untested", "carbon_tow", "composite_green",
+              "server_node")
 
 
 def shard_item_keys():
@@ -111,11 +118,8 @@ def shard_item_keys():
     return keys
 
 
-def generate(out, size=16, repaint=None):
-    """`repaint(name, tile)` may replace every still block tile; icons of blocks then show the new tile."""
-    if size % TILE:
-        raise ValueError("size must be a multiple of 16")
-    out, k = Path(out), size // TILE
+def block_groups(size):
+    """Still block tiles in three groups: drawn on the 16 px grid unless a finer painter exists, machines, and tubes."""
     legacy = {**terrain_tiles(), **extra_tiles(), **vault_tiles(), **prop_tiles(), **campfire_tiles(), **casting_tiles(), **chest_tiles(), **building_tiles(), **glass_tiles(), **grove_tiles(), **fitting_tiles(), **voyage_tiles()}
     legacy.update(charge_tiles())
     legacy.update(vault_tiles_native(size))
@@ -144,12 +148,26 @@ def generate(out, size=16, repaint=None):
         **farm_tiles(size),
         **signal_tiles(size),
         **rack_tiles(size),
-        **{n: upscale(i, k) for n, i in rig_block_tiles().items()},
+        **{n: upscale(img, size // TILE) for n, img in rig_block_tiles().items()},
         **lantern_tiles(size),
     }
-    tubes, foliage = tube_tiles(size), {**foliage_tiles(size), **petal_tiles(size), **grass_card_tiles(size)}
-    # 手绘原稿只有 16 像素，盖在同名的脚本贴图上；更大的尺寸和改画的材质包仍用脚本画。
-    hand = {n: load_hand(n) for n in HAND} if size == TILE and not repaint else {}
+    return legacy, machines, tube_tiles(size)
+
+
+def generate(out, size=16, repaint=None):
+    """`repaint(name, tile)` may replace every still block tile; icons of blocks then show the new tile."""
+    if size % TILE:
+        raise ValueError("size must be a multiple of 16")
+    out, k = Path(out), size // TILE
+    legacy, machines, tubes = block_groups(size)
+    foliage = {**foliage_tiles(size), **petal_tiles(size), **grass_card_tiles(size)}
+    # 手绘原稿只有 16 像素，盖在同名的脚本贴图上；更大的尺寸照原稿加细，改画的材质包仍用脚本画。
+    hand, own_art = {} if repaint else {n: load_hand(n) for n in HAND}, set()
+    if repaint:
+        machines.update({n: upscale(load_hand(n), k) for n in HAND_ONLY})
+    elif size > TILE:
+        hand = {n: refine(img, size, "casing", rounded=hand_rounded(n)) for n, img in hand.items()}
+        (legacy, machines, tubes), own_art = finer(block_groups, size)
     machines.update(hand)
     tubes.update({n: hand[n] for n in hand if n in tubes})
     if repaint:
@@ -180,17 +198,17 @@ def generate(out, size=16, repaint=None):
     hand_drawn = set(drawn) | set(native) | set(ICON_SOURCES)
     # Hand-drawn icons win; registered items still without one get a category fallback.
     drawn.update(fallback_icons(registered_items(), hand_drawn, size))
+    skins = [mob_tiles, creature_tiles, player_tiles, villager_tiles]  # they ride the icon table, so the client finds them by key
+    worn = {name: img for tiles in skins for name, img in tiles(size).items()}
+    if size > TILE and not repaint:
+        small = {name: img for name, img in drawn.items() if img.width == TILE} | rack_icons(icon_tiles, TILE)
+        drawn = refine_all(drawn, [small], size, icon_material, lambda name: True)
+        worn = refine_all(worn, [{name: img for tiles in skins for name, img in tiles(TILE).items()}], size, icon_material)
     for name, img in drawn.items():  # 16-native icons are enlarged, native-size ones are kept
         save(upscale(img, size // img.width), out / "textures" / "item" / (name + ".png"))
     for name, img in native.items():
         save(img, out / "textures" / "item" / (name + ".png"))
-    for name, img in mob_tiles(size).items():  # mob skins ride the icon table, so the client finds them by key
-        save(img, out / "textures" / "item" / (name + ".png"))
-    for name, img in creature_tiles(size).items():
-        save(img, out / "textures" / "item" / (name + ".png"))
-    for name, img in player_tiles(size).items():
-        save(img, out / "textures" / "item" / (name + ".png"))
-    for name, img in villager_tiles(size).items():
+    for name, img in worn.items():
         save(img, out / "textures" / "item" / (name + ".png"))
     for name, img in gui_tiles(size).items():
         save(img, out / "textures" / "gui" / (name + ".png"))
@@ -198,10 +216,12 @@ def generate(out, size=16, repaint=None):
     save(upscale(atlas, k), out / "font" / "default.png")
     # Surfaces are judged on the shipped 16 px tiles; larger tiles share those maps.
     shipped = Path(__file__).resolve().parent.parent / "assets/packs/default/textures/block"
-    surfaces = maps(out / "textures" / "block", blocks(), *(() if size == TILE else (shipped, lambda name: False)))
+    surfaces = maps(out / "textures" / "block", blocks(), *(() if size == TILE else (shipped, own_art.__contains__, not repaint)))
     write_maps(out / "textures" / "block", surfaces)
     write_manifests(out, advance, size, templates(), with_rigs(with_emission(blocks(), surfaces)))
     write_rigs(out)
+    write_creature_models(out)
+    write_player_models(out)
     # Block items without a hand-drawn icon, and every prop: an isometric view of the block itself.
     modeled = block_icons(out, registered_items(), hand_drawn, size, [*MODEL_ICONS, *chest_blocks()])
     for name, img in modeled.items():

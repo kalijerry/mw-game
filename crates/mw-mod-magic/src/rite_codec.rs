@@ -6,7 +6,7 @@ use mw_rites::{EnvAltar, RiteState};
 use mw_runtime::sites::world_link::Outbox;
 use std::collections::BTreeMap;
 
-const VERSION: u8 = 5;
+const VERSION: u8 = 7;
 
 fn put_str(out: &mut Vec<u8>, s: &str) {
     out.extend((s.len() as u16).to_le_bytes());
@@ -36,6 +36,11 @@ pub(crate) fn encode_altar(a: &RiteAltar) -> Vec<u8> {
     out.extend(a.calm_radius.to_le_bytes());
     out.extend(a.wet_left_ms.to_le_bytes());
     out.extend(a.wet_radius.to_le_bytes());
+    out.extend(a.refill_radius.to_le_bytes());
+    out.extend(a.bounty_left_ms.to_le_bytes());
+    out.extend(a.bounty_radius.to_le_bytes());
+    out.extend(a.tempo_left_ms.to_le_bytes());
+    out.extend(a.tempo_radius.to_le_bytes());
     encode_field(&mut out, &a.field);
     out
 }
@@ -164,6 +169,11 @@ pub(crate) fn decode_altar(bytes: &[u8]) -> Result<RiteAltar, String> {
     let calm_radius = r.u32()?;
     let wet_left_ms = u64::from_le_bytes(r.take(8)?.try_into().unwrap());
     let wet_radius = r.u32()?;
+    let refill_radius = r.u32()?;
+    let bounty_left_ms = u64::from_le_bytes(r.take(8)?.try_into().unwrap());
+    let bounty_radius = r.u32()?;
+    let tempo_left_ms = u64::from_le_bytes(r.take(8)?.try_into().unwrap());
+    let tempo_radius = r.u32()?;
     let field = r.field()?;
     if !r.0.is_empty() {
         return Err("存档有多余字节".into());
@@ -178,6 +188,11 @@ pub(crate) fn decode_altar(bytes: &[u8]) -> Result<RiteAltar, String> {
         calm_radius,
         wet_left_ms,
         wet_radius,
+        refill_radius,
+        bounty_left_ms,
+        bounty_radius,
+        tempo_left_ms,
+        tempo_radius,
         field,
     })
 }

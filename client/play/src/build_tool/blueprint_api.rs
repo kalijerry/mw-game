@@ -6,7 +6,7 @@
 
 use crate::game::VoxelGame;
 use mw_gear::tools_blueprint_later::{Blueprint, Selection};
-use mw_world::{BlockAccess, BlockPos, BlockRegistry, AIR};
+use mw_world::{coord, BlockAccess, BlockPos, BlockRegistry, AIR};
 
 /// 一次最多框多少格（64×64×64）。
 pub const MAX_BLUEPRINT_CELLS: u64 = 262_144;
@@ -45,7 +45,11 @@ impl VoxelGame {
                     let Some(i) = index.filter(|&i| bp.cells[i] > 0) else {
                         continue;
                     };
-                    let at = BlockPos::new(area.min[0] + x, area.min[1] + y, area.min[2] + z);
+                    let at = BlockPos::new(
+                        area.min[0] + coord(x),
+                        area.min[1] + coord(y),
+                        area.min[2] + coord(z),
+                    );
                     let lines = match self.machine_home(at) == at {
                         true => self.settings_at(at),
                         false => Vec::new(),

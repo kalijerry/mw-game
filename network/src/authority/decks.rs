@@ -182,6 +182,11 @@ impl Decks {
         out
     }
 
+    /// 一个空间也没有。
+    pub(super) fn is_empty(&self) -> bool {
+        self.spaces.iter().next().is_none()
+    }
+
     /// 编号对应的空间是否仍存在（不含是否已冻结或已加载）。
     pub(in crate::authority) fn has_space(&self, key: SpaceKey) -> bool {
         self.spaces.get(key).is_some()
@@ -215,6 +220,11 @@ impl Decks {
     /// 大环的摆放与解析驱动定义（供测试核验与附着空间判断）。
     pub(in crate::authority) fn ring_def(&self, key: u32) -> Option<Ring> {
         self.rings.get(&SpaceKey(key)).copied()
+    }
+
+    /// 非环载具在局部格子坐标系里的包围盒（两端包含）。
+    pub(in crate::authority) fn craft_bounds(&self, key: u32) -> Option<([i32; 3], [i32; 3])> {
+        self.yard.as_ref()?.fleet.bounds(SpaceKey(key))
     }
 
     /// 非环载具最近一次真实物理步的参考系样本（严禁使用插值姿态 `shown`）。

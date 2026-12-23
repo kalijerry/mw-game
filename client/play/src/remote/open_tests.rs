@@ -1,12 +1,12 @@
 //! 联机右键开窗：箱子、工作台、可能的机器各有去处，普通方块没有。
 
 use super::tests::remote;
-use glam::IVec3;
+use mw_player::CellVec;
 use mw_player::UseAction;
 use mw_world::{BlockPos, BlockRegistry, Chunk, ChunkPos};
 
 fn use_at(p: BlockPos) -> Option<UseAction> {
-    Some(UseAction::Use(IVec3::new(p.x, p.y, p.z)))
+    Some(UseAction::Use(CellVec::new(p.x, p.y, p.z)))
 }
 
 #[test]

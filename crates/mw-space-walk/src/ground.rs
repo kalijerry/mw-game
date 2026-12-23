@@ -63,8 +63,9 @@ pub(crate) fn landing<R: BlockRegistry>(
     None
 }
 
-/// 脚沿直线从 `from` 到 `to`，途中第一处踩得住的地面。
-fn floor_between(view: &dyn VoxelView, from: [f64; 3], to: [f64; 3]) -> Option<[f64; 3]> {
+/// 脚沿直线从 `from` 到 `to`，途中第一处踩得住的地面，返回落脚处。
+#[must_use]
+pub fn floor_between(view: &dyn VoxelView, from: [f64; 3], to: [f64; 3]) -> Option<[f64; 3]> {
     let steps = 1 + ((from[1] - to[1]).abs() * 4.0).min(64.0) as i32;
     let at = |i: i32| {
         let t = f64::from(i) / f64::from(steps);
