@@ -75,7 +75,7 @@ pub(crate) fn advance(p: &mut PlayState, f: &mut Frame<'_>, time: Interval) -> b
 }
 
 /// 主世界里过了拾取冷却的掉落。
-fn settled(base: &BaseState) -> Vec<(u64, [f32; 3])> {
+fn settled(base: &BaseState) -> Vec<(u64, [f64; 3])> {
     let all = base.loose.all();
     all.iter()
         .filter(|d| d.delay <= 0. && all.is_overworld(d.id))
