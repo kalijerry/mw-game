@@ -1,5 +1,7 @@
 //! 目标可执行文件查找与子进程启动/停止辅助函数。
 
+use crate::launch_opts::LaunchOpts;
+use mw_playtest::AgentProfile;
 use mw_telemetry::client;
 use serde_json::{json, Value};
 use std::path::{Path, PathBuf};
@@ -60,7 +62,13 @@ pub(crate) fn find_binary(kind: &str) -> Result<PathBuf, String> {
 }
 
 /// 构造启动目标子进程的命令（屏蔽标准输入输出，避免污染 JSON-RPC 流）。
-pub(crate) fn build_command(bin: &Path, kind: &str, dir: &Path, args: &Value) -> Command {
+pub(crate) fn build_command(
+    bin: &Path,
+    kind: &str,
+    dir: &Path,
+    args: &Value,
+    opts: &LaunchOpts,
+) -> Command {
     let mut cmd = Command::new(bin);
     cmd.env("MW_PROBE_DIR", dir)
         .stdin(Stdio::null())
@@ -86,8 +94,17 @@ pub(crate) fn build_command(bin: &Path, kind: &str, dir: &Path, args: &Value) ->
         if args.get("compat").and_then(Value::as_bool) == Some(true) {
             cmd.arg("--compat");
         }
-        if args.get("metal").and_then(Value::as_bool) == Some(true) {
-            cmd.arg("--metal");
+        if let Some(profile) = opts.profile {
+            if profile == AgentProfile::Authentic {
+                cmd.arg("--playtest");
+            }
+            cmd.arg(format!("--playtest-profile={}", profile.as_str()));
+        }
+        if let Some(backend) = opts.backend {
+            cmd.arg(format!("--backend={}", backend.as_str()));
+        }
+        if let Some(clock) = opts.clock {
+            cmd.arg(format!("--clock-mode={}", LaunchOpts::clock_str(clock)));
         }
     } else if kind == "headless" {
         if let Some(seed) = args.get("seed").and_then(Value::as_i64) {
@@ -105,6 +122,18 @@ pub(crate) fn build_command(bin: &Path, kind: &str, dir: &Path, args: &Value) ->
         if let Some(world) = args.get("world").and_then(Value::as_str) {
             cmd.arg("--world").arg(world);
         }
+        if let Some(profile) = opts.profile {
+            cmd.arg(format!("--playtest-profile={}", profile.as_str()));
+        }
+    }
+    if let Some(clock) = opts.clock {
+        cmd.env("MW_CLOCK_MODE", LaunchOpts::clock_str(clock));
+    }
+    if let Some(ev_dir) = &opts.evidence_dir {
+        cmd.env("MW_EVIDENCE_DIR", ev_dir);
+    }
+    if let Some(edge) = opts.max_shot_edge {
+        cmd.env("MW_MAX_SHOT_EDGE", edge.to_string());
     }
     if let Some(extra) = args.get("args").and_then(Value::as_array) {
         for item in extra.iter().filter_map(Value::as_str) {
@@ -203,5 +232,34 @@ pub(crate) fn wait_or_kill(child: &mut Child, grace: Duration) -> bool {
             return true;
         }
         std::thread::sleep(Duration::from_millis(100));
+    }
+}
+
+/// 分配临时探针目录、拉起代理子进程并等待 `endpoint.json` 与主循环就绪。
+pub(crate) fn spawn_and_wait(
+    kind: &str,
+    counter: u64,
+    args: &Value,
+    opts: &LaunchOpts,
+    timeout: Duration,
+) -> Result<(PathBuf, Child, client::Endpoint), String> {
+    let bin = find_binary(kind)?;
+    let dir = std::env::temp_dir()
+        .join("mw-probe")
+        .join(format!("agent-{}-{counter}", std::process::id()));
+    std::fs::create_dir_all(&dir).map_err(|e| format!("创建探针目录失败：{e}"))?;
+    let mut child = build_command(&bin, kind, &dir, args, opts)
+        .spawn()
+        .map_err(|e| format!("启动 {} 失败：{e}", bin.display()))?;
+    match wait_for_endpoint(&dir, &mut child, timeout)
+        .and_then(|ep| wait_for_agent_ready(&dir, kind, &mut child, timeout).map(|()| ep))
+    {
+        Ok(ep) => Ok((dir, child, ep)),
+        Err(e) => {
+            let _ = child.kill();
+            let _ = child.wait();
+            let _ = std::fs::remove_dir_all(&dir);
+            Err(e)
+        }
     }
 }
