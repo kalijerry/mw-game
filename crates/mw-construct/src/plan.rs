@@ -1,3 +1,4 @@
+use mw_coord::coord;
 use mw_structure::{Blueprint, Cell, Facing, Slot};
 use mw_world::{BlockId, BlockPos, BlockRegistry, AIR, CHUNK_SIZE};
 use std::collections::BTreeMap;
@@ -14,7 +15,10 @@ impl BuildPlan {
         let unique: BTreeMap<_, _> = cells
             .into_iter()
             .map(|(p, id)| {
-                let chunk = (p.x.div_euclid(CHUNK_SIZE), p.z.div_euclid(CHUNK_SIZE));
+                let chunk = (
+                    p.x.div_euclid(coord(CHUNK_SIZE)),
+                    p.z.div_euclid(coord(CHUNK_SIZE)),
+                );
                 ((p.y, chunk, p.x, p.z), (p, id))
             })
             .collect();
@@ -70,9 +74,9 @@ pub fn plan(
             let at = [0, 1, 2].map(|a| cell.at[a] + step[a] * n);
             let [x, y, z] = facing.rotate(at);
             let pos = BlockPos {
-                x: origin.x + x,
-                y: origin.y + y,
-                z: origin.z + z,
+                x: origin.x + coord(x),
+                y: origin.y + coord(y),
+                z: origin.z + coord(z),
             };
             cells.push((pos, id));
         }
