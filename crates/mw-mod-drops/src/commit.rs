@@ -36,11 +36,23 @@ pub fn commit(sys: &mut DropsSystem, stage: DropsStage, now_ms: u64) {
         let delay = s.delay_ms as f32 / 1000.0;
         if s.scatter {
             let max = sys.max_stack_of(item);
-            sys.drops
-                .scatter_with(s.pos, item, data, s.count, max, delay);
+            match sys.outer_location() {
+                Some(loc) => sys
+                    .drops
+                    .scatter_with_in(loc, s.pos, item, data, s.count, max, delay),
+                None => sys
+                    .drops
+                    .scatter_with(s.pos, item, data, s.count, max, delay),
+            }
         } else {
-            sys.drops
-                .spawn_with(s.pos, s.vel, item, data, s.count, delay);
+            match sys.outer_location() {
+                Some(loc) => sys
+                    .drops
+                    .spawn_with_in(loc, s.pos, s.vel, item, data, s.count, delay),
+                None => sys
+                    .drops
+                    .spawn_with(s.pos, s.vel, item, data, s.count, delay),
+            };
         }
         sys.total_spawned = sys.total_spawned.saturating_add(u64::from(s.count));
     }
