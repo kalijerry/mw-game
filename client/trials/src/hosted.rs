@@ -61,6 +61,11 @@ pub(crate) fn fill(
     Ok(())
 }
 
+/// 走和旧单机 `frames` 个画面帧（每秒 60 帧）一样长的游戏时间，服务端一拍是三帧。
+pub(crate) fn settle(scene: &mut Scene<'_>, frames: usize) -> anyhow::Result<()> {
+    scene.beats(frames.div_ceil(3))
+}
+
 pub(crate) fn build(hosted: Hosted, dir: &Path) -> Result<(), String> {
     let spec = NewWorldSpec {
         preset: mw_worldgen::FLAT_PRESET.into(),

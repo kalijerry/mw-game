@@ -112,6 +112,11 @@ impl Play {
         if self.host.is_some() {
             self.entry_commands = trial.commands();
         } else {
+            // 服务端布景的存档不带玩家位置和时刻。
+            if let Some(feet) = trial.feet() {
+                self.game.teleport(glam::Vec3::from(feet));
+                self.game.set_time_hours(10.);
+            }
             for &(item, count) in trial.items {
                 if let Err(e) = self.vui.ui.give(item, count) {
                     self.set_notice(e);

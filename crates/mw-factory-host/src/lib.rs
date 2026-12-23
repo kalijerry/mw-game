@@ -42,6 +42,7 @@ pub mod frequency;
 mod fuel;
 mod gauges;
 mod hall_print;
+mod hand_in;
 mod industry;
 mod inline_host;
 mod label_spec;

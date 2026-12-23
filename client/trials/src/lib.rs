@@ -14,6 +14,7 @@ mod creatures;
 mod dock;
 mod entry;
 mod farming;
+mod farming_plots;
 mod glass;
 mod hosted;
 mod ice;
@@ -76,6 +77,14 @@ impl Trial {
         match self.scene {
             Scene::Vista(vista) => Some(vista.view()),
             Scene::Flat(_) | Scene::Hosted(_) => None,
+        }
+    }
+
+    /// 进场时脚的位置；不指定的场景沿用存档里的位置。
+    pub fn feet(&self) -> Option<[f32; 3]> {
+        match self.scene {
+            Scene::Hosted(hosted) => Some(hosted.feet),
+            Scene::Flat(_) | Scene::Vista(_) => None,
         }
     }
 

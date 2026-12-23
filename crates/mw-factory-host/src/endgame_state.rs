@@ -187,7 +187,8 @@ impl FactoryState {
         self.sites.as_ref().is_some_and(|s| s.pressable(p, key))
     }
 
-    pub(crate) fn press_site(&mut self, p: BlockPos, key: &str) -> Result<(), String> {
+    /// 按下 `p` 处页面上的按钮。窗口和进程内布景都走这里。
+    pub fn press_site(&mut self, p: BlockPos, key: &str) -> Result<(), String> {
         if self.press_endgame(p, key) {
             return Ok(());
         }
