@@ -3,7 +3,6 @@
 // 深度和天光取自打光通道的同一组贴图。
 @group(2) @binding(0) var air_half: texture_2d<f32>;
 
-const AIR_STEPS = 24;
 // 天空那边低处的雾算到这么远。
 const AIR_REACH = 1500.;
 // 雨幕从地面起多厚，平着看最多隔着多少格。

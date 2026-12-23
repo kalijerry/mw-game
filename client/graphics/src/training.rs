@@ -174,7 +174,7 @@ impl Renderer {
         }
         self.resize(size);
         if let Some(v) = &mut self.voxel {
-            v.reset_capture(&self.screen.device);
+            v.reset_capture();
         }
         self.set_multisample(false)?;
         self.stage.restart();

@@ -2,8 +2,6 @@
 // 这里把高度连成斜面再找视线的落点。细到一个像素以下的起伏改看缩小后的那一级，远处也不断、不闪。
 
 const SMOOTH_FROM = 128.;       // 一格方块画这么多像素起，算连续的起伏；原图这么细、缩小了用的也算
-const SMOOTH_STEPS = 72.;     // 多数视线几步就停；步子大过一个像素，细缝就断成虚线
-const SMOOTH_SUN_STEPS = 12.;
 const SMOOTH_SUN_REACH = 0.6;   // 影子最多往太阳那边找这么远，单位格
 const SMOOTH_GRAZE = 0.16;      // 视线贴着面时横移不再加长，免得拖出长条
 
@@ -25,7 +23,8 @@ fn level_for(wide: f32, finest: i32) -> i32 {
 fn sink_smooth(uv: vec2<f32>, d: vec3<f32>, tile: u32, shrink: f32, wide: f32) -> Relief {
     let go = d.xy / max(-d.z, SMOOTH_GRAZE); // 每深一格横移多少
     let most = RELIEF_DEPTH * shrink;
-    let level = level_for(wide, drawn_level(tile));
+    // 步子大过一个像素，细缝就断成虚线；步数不够时宁可看粗一级。
+    let level = level_for(max(wide, length(go) * most / SMOOTH_STEPS), drawn_level(tile));
     let texel = 1. / f32(textureDimensions(surfaces, level).x);
     let steps = clamp(ceil(length(go) * most / texel), 6., SMOOTH_STEPS);
     let pace = most / steps;

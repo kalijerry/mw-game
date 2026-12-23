@@ -116,7 +116,14 @@ impl DropsSystem {
             Some(r) if (item as usize) < r.len() => r.max_stack(mw_items::ItemId(item)),
             _ => fallback,
         };
-        let env = DropEnv::overworld(self.drops.params.gravity, self.drops.params.terminal);
+        let base_env = DropEnv::overworld(self.drops.params.gravity, self.drops.params.terminal);
+        let env = match self.space_resolver.as_ref().and_then(|r| r.world_gravity()) {
+            Some(g) => DropEnv {
+                frame: mw_drops::FrameSample::stationary(0, g),
+                ..base_env
+            },
+            None => base_env,
+        };
         let locs: BTreeSet<DropLocation> = self
             .drops
             .iter()

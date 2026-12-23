@@ -25,7 +25,7 @@ pub struct Shadow {
     pub group: BindGroup,
     /// 画云图时用的同一组，不含云图自己。
     pub(super) cloud_group: BindGroup,
-    /// 近处几盏灯的影子，最高档才有。
+    /// 近处几盏灯的影子，高档和最高档才有。
     pub(super) lamps: Option<super::lamp_maps::LampMaps>,
     /// Map edge in texels.
     pub size: u32,
@@ -254,21 +254,5 @@ impl super::pipeline_set::Layouts {
     /// 云图换了尺寸后重建第 3 组。
     pub fn bind_shadow(&self, device: &Device, shadow: &mut Shadow) {
         shadow.rebind(device, &self.shadow);
-    }
-}
-
-impl super::VoxelRenderer {
-    /// 高档光柱通道要的资源。能走这条通道的包见 [`Caps`](super::pack::Caps)，自带包照旧在自己的着色器里做。
-    pub(crate) fn shaft_source(&self) -> Option<crate::shafts::Source<'_>> {
-        let able = self.pack.caps().shafts;
-        let wanted = self.effects.has(super::effects::Effects::SHAFTS);
-        let shadow = self
-            .shadow
-            .as_ref()
-            .filter(|_| able && wanted && self.shadow_on)?;
-        Some(crate::shafts::Source {
-            globals: &self.globals,
-            shadow: shadow.shown()[0],
-        })
     }
 }

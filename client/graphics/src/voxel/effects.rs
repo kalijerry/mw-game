@@ -18,15 +18,15 @@ impl Effects {
     pub const WATER: Self = Self(16);
     /// 树叶和草透光。
     pub const LEAVES: Self = Self(32);
-    /// 空气里的光柱，只有高档有。
+    /// 空气里的光柱，只有高档和最高档有。
     pub const SHAFTS: Self = Self(64);
-    /// 亮处向外的光晕，只有高档有。
+    /// 亮处向外的光晕，只有高档和最高档有。
     pub const BLOOM: Self = Self(128);
-    /// 按画面亮度慢慢调整的曝光，只有高档有。
+    /// 按画面亮度慢慢调整的曝光，只有高档和最高档有。
     pub const EXPOSURE: Self = Self(256);
     /// 下雨时的雨丝和水花，各档都有。
     pub const RAIN: Self = Self(512);
-    /// 材质图的凹凸，只有最高档有。
+    /// 材质图的凹凸，只有高档和最高档有。
     pub const RELIEF: Self = Self(1024);
     /// 全部打开，默认值。
     pub const ALL: Self = Self(2047);
