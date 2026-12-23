@@ -36,6 +36,9 @@ impl VoxelGame {
                 }),
                 // 这两种是立体造型，见 `rig_stands/spectacles.rs`。
                 SpectacleKind::Rotor { .. } | SpectacleKind::RefuelBridge { .. } => {}
+                SpectacleKind::Beam { axis } => {
+                    beams.push(energy::relay_beam(at, axis, radius, strength));
+                }
                 // 监控屏见 [`VoxelGame::monitors`]。
                 SpectacleKind::Monitor { .. } => {}
             }

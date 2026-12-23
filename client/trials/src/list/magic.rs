@@ -1,6 +1,6 @@
 //! “魔法”类的试玩场景。
 
-use crate::{burners, infusion, rites, Scene, Trial};
+use crate::{beams, burners, infusion, rites, Scene, Trial};
 
 pub(super) const TRIALS: &[Trial] = &[
     Trial {
@@ -34,5 +34,14 @@ pub(super) const TRIALS: &[Trial] = &[
         items: &[("stone_powder", 64), ("straw", 64), ("cable", 32)],
         look: (0., -0.45),
         scene: Scene::Flat(burners::build),
+    },
+    Trial {
+        id: "beams",
+        creative: false,
+        flying: false,
+        top_tier: false,
+        items: &[("beam_relay", 8), ("beam_lens_long", 2), ("stone", 8)],
+        look: (0., -0.3),
+        scene: Scene::Flat(beams::build),
     },
 ];

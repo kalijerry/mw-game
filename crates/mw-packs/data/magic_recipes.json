@@ -35,5 +35,8 @@
  {"id": "magic_compost_burner", "station": "workbench", "shapeless": ["plate_bronze", "plate_bronze", "plate_bronze", "plank", "plank", "plank", "stone", "stone"], "output": {"item": "compost_burner", "count": 1}},
  {"id": "magic_leaf_burner", "station": "workbench", "shapeless": ["plate_bronze", "plate_bronze", "plate_bronze", "log", "log", "log"], "output": {"item": "leaf_burner", "count": 1}},
  {"id": "magic_decay_stack", "station": "workbench", "shapeless": ["plate_bronze", "plate_bronze", "plate_bronze", "plate_bronze", "glass", "glass", "quartz", "quartz"], "output": {"item": "decay_stack", "count": 1}},
- {"id": "magic_thermal_pile", "station": "workbench", "shapeless": ["plate_bronze", "plate_bronze", "plate_bronze", "plate_bronze", "rod_bronze", "rod_bronze", "rod_bronze", "rod_bronze"], "output": {"item": "thermal_pile", "count": 1}}
+ {"id": "magic_thermal_pile", "station": "workbench", "shapeless": ["plate_bronze", "plate_bronze", "plate_bronze", "plate_bronze", "rod_bronze", "rod_bronze", "rod_bronze", "rod_bronze"], "output": {"item": "thermal_pile", "count": 1}},
+ {"id": "magic_beam_relay", "station": "workbench", "shapeless": ["plate_bronze", "plate_bronze", "glass", "glass", "quartz"], "output": {"item": "beam_relay", "count": 2}},
+ {"id": "magic_beam_splitter", "station": "workbench", "shapeless": ["beam_relay", "glass", "glass", "quartz"], "output": {"item": "beam_splitter", "count": 1}},
+ {"id": "magic_beam_lens_long", "station": "workbench", "shapeless": ["glass", "glass", "glass", "quartz", "quartz", "plate_bronze"], "output": {"item": "beam_lens_long", "count": 1}}
 ]}

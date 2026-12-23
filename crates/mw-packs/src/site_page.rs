@@ -7,6 +7,8 @@
 mod altar;
 #[cfg(feature = "husbandry")]
 mod apiary;
+#[cfg(feature = "magic")]
+mod beam;
 #[cfg(feature = "plant")]
 mod dock;
 #[cfg(feature = "machine")]
@@ -149,7 +151,7 @@ pub fn has_site_page(block: &str) -> bool {
         #[cfg(feature = "magic")]
         mw_mod_magic::ALTAR_BLOCK => true,
         #[cfg(feature = "magic")]
-        b if generator::is_block(b) => true,
+        b if generator::is_block(b) || beam::is_block(b) => true,
         #[cfg(feature = "machine")]
         b if endgame::is_block(b) => true,
         #[cfg(feature = "plant")]
@@ -193,6 +195,10 @@ pub fn describe_site(sim: &World, pos: [i32; 3]) -> Option<SitePage> {
     }
     #[cfg(feature = "magic")]
     if let Some(page) = generator::describe(sim, pos) {
+        return Some(page);
+    }
+    #[cfg(feature = "magic")]
+    if let Some(page) = beam::describe(sim, pos) {
         return Some(page);
     }
     #[cfg(feature = "magic")]

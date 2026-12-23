@@ -261,22 +261,9 @@ pub fn pack_sites() -> PackSites {
             place_args: "",
         });
     }
+    // 花魔力网络（发生器与光束中继）单独成文件。
     #[cfg(feature = "magic")]
-    {
-        modules.add(mw_mod_magic::FlowerGeneratorModule);
-        for (block, kind) in mw_mod_magic::GENERATOR_BLOCKS {
-            sites.push(PackSite {
-                block,
-                target: mw_mod_magic::GENERATOR_ID,
-                place_args: kind,
-            });
-        }
-        // 温差桩要看邻格。
-        world_sites.push((
-            mw_mod_magic::GENERATOR_ID,
-            mw_runtime::sites::world_link::collect::<mw_mod_magic::GeneratorView>,
-        ));
-    }
+    crate::sites_flower::add(&mut modules, &mut sites, &mut world_sites);
     PackSites {
         modules,
         sites,

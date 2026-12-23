@@ -24,3 +24,31 @@ pub trait Generates {
 
 /// 同组发电站点互相影响的距离（三轴中最大的格差）。
 pub const CROWD_RADIUS: i32 = 3;
+
+/// 光束六个朝向的单位偏移，下标即朝向编号：东、西、上、下、南、北。
+pub const BEAM_AXES: [[i32; 3]; 6] = [
+    [1, 0, 0],
+    [-1, 0, 0],
+    [0, 1, 0],
+    [0, -1, 0],
+    [0, 0, 1],
+    [0, 0, -1],
+];
+
+/// 一座光束中继现在的传输参数与接通的下一段。
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct BeamHop {
+    /// 损耗分母：经过本段损失 1/分母。
+    pub loss_den: u64,
+    /// 本段损耗余数，小于分母。
+    pub carry: u64,
+    /// 看得到的下一座中继：（朝向编号，格数）。
+    pub outputs: Vec<(u8, u32)>,
+}
+
+/// 光束中继类站点视图。站点不知道别的站点，只报自己看到的下一段；宿主连成链、
+/// 把链末端接进电网，并用命令 `carry 余数` 记回本段余数。
+pub trait Conducts {
+    /// 本段现状。
+    fn hop(&self) -> BeamHop;
+}
