@@ -220,9 +220,9 @@ class BoundaryTests(unittest.TestCase):
         import re
         tools = ROOT / "tools"
         names = {p.stem for p in tools.glob("pack_*.py")} | {"gen_default_pack", "gen_modern_pack", "check_pack"}
-        # 机器造型每个主题一个文件，不用登记：只能用造型工具包和别的主题（互相引用成环时导入就会失败）。
+        # 机器造型每个主题一个文件，不用登记：只能用造型工具包、几个主题共用的箭体部件和别的主题（互相引用成环时导入就会失败）。
         topics = {name for name in names if name.startswith("pack_rigs_")}
-        allowed = {name: {"pack_rig_kit"} | topics - {name} for name in topics} | ALLOWED
+        allowed = {name: {"pack_rig_kit", "pack_rocket_parts"} | topics - {name} for name in topics} | ALLOWED
         self.assertEqual(names, set(allowed))
         for name in names:
             text = (tools / (name + ".py")).read_text(encoding="utf-8")
