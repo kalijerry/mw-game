@@ -210,6 +210,10 @@ impl Frame<'_> {
                 }
             }
         }
+        // 坑一次换上，看不出区块边界。
+        if any {
+            self.streamer.swap_together();
+        }
         any
     }
 }
@@ -228,6 +232,11 @@ impl VoxelGame {
         let world = self.dim.streamer.world();
         let blast = &mut self.dim.physics.blast;
         blast.ignite(world, &self.registry, sites, fuse_ms)
+    }
+
+    /// 设定本维度连锁爆炸每秒往外传多少格，随存档保存。
+    pub fn set_blast_speed(&mut self, cells_per_second: u16) {
+        self.dim.physics.blast.state.set_speed(cells_per_second);
     }
 
     /// 还有没有点着的炸药或没传完的冲击波。

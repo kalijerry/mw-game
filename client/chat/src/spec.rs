@@ -114,6 +114,13 @@ pub const SPECS: &[Spec] = &[
         privileged: true,
     },
     Spec {
+        name: "tntspeed",
+        aliases: &[],
+        usage: "/tntspeed <1 to 200>",
+        help: "chat.cmd.tntspeed.help",
+        privileged: true,
+    },
+    Spec {
         name: "pos",
         aliases: &["coords"],
         usage: "/pos",
