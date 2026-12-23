@@ -60,7 +60,7 @@ impl VoxelGame {
         }
     }
 
-    /// 联机要交给服务端处理的库网工具：扳手（潜行时照常挖）、探针、切割刀、染色器。
+    /// 联机要交给服务端处理的库网工具：扳手（潜行时照常挖）、探针、切割刀、染色器、区域封存盘。
     #[cfg_attr(not(feature = "vault"), allow(unused_variables))]
     fn vault_tool_applies(&self, hit: Hit, survival: Option<&Survival<'_>>) -> bool {
         #[cfg(feature = "vault")]
@@ -80,7 +80,11 @@ impl VoxelGame {
                     tools::PROBE => def.name.starts_with("base:vault_"),
                     tools::CUTTER => tools::recut(&def.name).is_some(),
                     tools::PAINTER => tools::repaint(&def.name).is_some(),
-                    _ => false,
+                    // 区域封存盘点封存口。
+                    key => {
+                        def.name == mw_vault_host::REGION_PORT
+                            && mw_vault_host::region_tier(key).is_some()
+                    }
                 })
         }
         #[cfg(not(feature = "vault"))]
