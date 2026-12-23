@@ -173,7 +173,7 @@ fn creative_mode_blocks_damage_and_hunger_loss_and_controls_flight() {
     let (items, _) = mw_play::default_items().unwrap();
     let mut inv = PlayerInv::new();
     inv.sync(&items);
-    assert!(g.set_diet(Intensity::Standard, true));
+    assert_eq!(g.diet(), mw_play::Intensity::Standard);
     g.restore_hunger("standard 4");
     g.allow_flight(true);
     assert!(g.set_flying(true) && g.flying());
