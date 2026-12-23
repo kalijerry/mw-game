@@ -64,6 +64,7 @@ pub struct SiteHost {
     pub(crate) hands: Vec<crate::site_hand::HandWatch>,
     pub(crate) trays: std::collections::BTreeMap<BlockPos, crate::site_stock::Shelf>,
     pub(crate) spilled: Vec<mw_machine::Dropped>,
+    pub(crate) item_ids: std::collections::HashMap<String, u32>,
 }
 
 impl SiteHost {
@@ -119,6 +120,7 @@ impl SiteHost {
             hands: Vec::new(),
             trays: Default::default(),
             spilled: Vec::new(),
+            item_ids: Default::default(),
         })
     }
 

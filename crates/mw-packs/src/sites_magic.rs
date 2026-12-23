@@ -137,6 +137,12 @@ pub(crate) fn bind(
         target: mw_mod_magic::ENRICH_ID,
         place_args: "",
     });
+    modules.add(mw_mod_magic::DyeModule);
+    sites.push(PackSite {
+        block: mw_mod_magic::DYE_BLOCK,
+        target: mw_mod_magic::DYE_ID,
+        place_args: "",
+    });
     modules.add(mw_mod_magic::BeamModule);
     for (block, kind) in mw_mod_magic::BEAM_BLOCKS {
         sites.push(PackSite {

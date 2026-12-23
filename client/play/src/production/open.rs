@@ -164,6 +164,7 @@ fn install_pack_sites(
         sites.watch_stock::<mw_packs::CoreView>(mw_packs::CORE_ID);
         sites.watch_needs::<mw_packs::CoreView>(mw_packs::CORE_ID);
         sites.watch_stock::<mw_packs::SewingView>(mw_packs::SEWING_ID);
+        sites.watch_stock::<mw_packs::DyeView>(mw_packs::DYE_ID);
         sites.watch_stock::<mw_packs::EnrichView>(mw_packs::ENRICH_ID);
         sites.watch_needs::<mw_packs::EnrichView>(mw_packs::ENRICH_ID);
         sites.watch_hands::<mw_packs::ArmView>(mw_packs::ARM_ID);

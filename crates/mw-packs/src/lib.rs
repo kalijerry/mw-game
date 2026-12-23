@@ -86,7 +86,7 @@ pub use mw_mod_magic::{
 #[cfg(feature = "magic")]
 pub use mw_mod_magic::{ChargerView, CHARGER_BLOCK, CHARGER_ID};
 #[cfg(feature = "magic")]
-pub use mw_mod_magic::{EnrichView, SewingView, ENRICH_ID, SEWING_ID};
+pub use mw_mod_magic::{DyeView, EnrichView, SewingView, DYE_ID, ENRICH_ID, SEWING_ID};
 /// 元胞阵核。
 #[cfg(feature = "magic")]
 pub use mw_mod_magic::{LatticeView, LATTICE_ID};

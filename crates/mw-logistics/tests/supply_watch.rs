@@ -6,29 +6,30 @@ use mw_logistics::client::{ItemLink, Shared};
 use mw_logistics::links::LinkSet;
 use mw_logistics::pump::{Drive, Pump};
 use mw_logistics::store::{Chest, ItemStore};
+use mw_logistics::supply::{Stock, SupplyWatch};
 use mw_logistics::{ItemId, Stack};
 use mw_power::PowerClient;
-use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::{Arc, RwLock};
 
 /// 只在有货放进来时报告补货的来源，并数它被取过几次。
 struct Source {
     chest: Chest,
-    supply: Arc<AtomicU64>,
+    supply: Stock,
     asked: u64,
 }
 
 impl ItemStore for Source {
     fn give(&mut self, stack: Stack) -> u32 {
-        self.supply.fetch_add(1, Ordering::AcqRel);
-        self.chest.give(stack)
+        let taken = self.chest.give(stack);
+        self.supply.note();
+        taken
     }
     fn take(&mut self, max: u32, filter: &dyn Fn(ItemId) -> bool) -> Option<Stack> {
         self.asked += 1;
         self.chest.take(max, filter)
     }
-    fn supply_watch(&self) -> Option<Arc<AtomicU64>> {
-        Some(self.supply.clone())
+    fn supply_watch(&self) -> Option<SupplyWatch> {
+        Some(self.supply.watch())
     }
 }
 
@@ -44,7 +45,7 @@ impl Side {
             .map(|_| {
                 Arc::new(RwLock::new(Source {
                     chest: Chest::new(2, 16),
-                    supply: Arc::default(),
+                    supply: Stock::default(),
                     asked: 0,
                 }))
             })
@@ -176,4 +177,29 @@ fn direct_edits_of_a_resting_line_count_at_once() {
         });
         assert_eq!(a, b, "edit {i}");
     }
+}
+
+/// 线上还有货时来源被整只换掉：旧计数不再动，线送空以后仍要听得到新来源补货。
+#[test]
+fn a_source_replaced_while_the_line_is_busy_is_still_heard() {
+    let stack = Stack { item: 1, count: 4 };
+    let make = || Arc::new(RwLock::new(Chest::new(2, 64)));
+    let (src, dst): (Shared<Chest>, Shared<Chest>) = (make(), make());
+    let line = ItemLink {
+        line: Line::new(vec![Segment::NORMAL; 2]),
+        pump: None,
+        motor: None,
+        src: src.clone(),
+        dst: dst.clone(),
+    };
+    let mut set = LinkSet::new(vec![line], vec![]);
+    set.deliver(0);
+    src.write().unwrap().give(stack);
+    set.deliver(50);
+    *src.write().unwrap() = Chest::new(2, 64);
+    (1..400).for_each(|k| set.deliver(k * 50));
+    assert_eq!(dst.read().unwrap().total(), 4);
+    src.write().unwrap().give(stack);
+    (400..800).for_each(|k| set.deliver(k * 50));
+    assert_eq!(dst.read().unwrap().total(), 8);
 }

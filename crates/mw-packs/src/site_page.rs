@@ -158,7 +158,7 @@ pub fn has_site_page(block: &str) -> bool {
         #[cfg(feature = "magic")]
         mw_mod_magic::ALTAR_BLOCK | mw_mod_magic::CHARGER_BLOCK => true,
         #[cfg(feature = "magic")]
-        mw_mod_magic::SEWING_BLOCK | mw_mod_magic::ENRICH_BLOCK => true,
+        mw_mod_magic::SEWING_BLOCK | mw_mod_magic::ENRICH_BLOCK | mw_mod_magic::DYE_BLOCK => true,
         #[cfg(feature = "magic")]
         b if generator::is_block(b) || beam::is_block(b) || lattice::is_block(b) => true,
         #[cfg(feature = "machine")]
