@@ -77,7 +77,7 @@ fn bad_throws_are_refused_without_a_trace() {
         throw(7, 1),
         throw(FROM_HELD, 65),
     ] {
-        let req = w.request(ME, bad);
+        let req = w.request(ME, bad.clone());
         assert!(w.exec(&req).is_err(), "{bad:?}");
     }
     assert_eq!(w.digest(), before);

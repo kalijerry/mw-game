@@ -21,7 +21,7 @@ pub fn run_action(s: &mut Session, action: Action) -> Value {
         return run_hosted(s, action);
     }
     s.game.take_action_results();
-    s.game.queue_action(action);
+    s.game.queue_action(action.clone());
     s.flush(&FrameInput::default());
     let results = s.game.take_action_results();
     let Some(res) = results.into_iter().find(|r| r.action == action) else {
@@ -54,7 +54,7 @@ pub fn run_action(s: &mut Session, action: Action) -> Value {
 
 /// 接着服务时只有窗口动作能直接发；挖、放和使用走按键，和玩家一样。
 fn run_hosted(s: &mut Session, action: Action) -> Value {
-    match s.server_action(action) {
+    match s.server_action(action.clone()) {
         Ok(()) => {
             let t_ms = s.clock_ms();
             s.events.push(t_ms, "action", format!("成功：{action:?}"));

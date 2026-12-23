@@ -21,6 +21,11 @@ impl Play {
             UiAction::RunAction(id) => self.run_action(&id),
             UiAction::WheelChanged(_) => self.save_settings_now(),
             UiAction::BookmarksChanged => {}
+            UiAction::FillRecipe {
+                recipe_id,
+                dim,
+                mode,
+            } => self.vui.queue_fill_recipe(&self.game, recipe_id, dim, mode),
             UiAction::SaveGame => self.save(),
             UiAction::QuitToTitle => {
                 self.save_on_exit();
