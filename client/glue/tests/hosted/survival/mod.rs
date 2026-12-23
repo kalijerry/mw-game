@@ -13,6 +13,7 @@ mod crafter;
 mod determinism;
 mod digging;
 mod doors;
+mod enchant;
 mod fishing;
 mod furnaces;
 mod hoppers;

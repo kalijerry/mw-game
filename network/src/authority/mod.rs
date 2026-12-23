@@ -253,8 +253,8 @@ pub use grants::{
 };
 pub use handshake::HandshakeReply;
 pub(crate) use handshake::REQUIREMENTS_REQUEST;
-pub use inv_query::InvSnapshot;
 pub(crate) use inv_query::INV_REQUEST;
+pub use inv_query::{EnchantProgress, InvSnapshot};
 pub use land::FarLand;
 pub use motion_query::MAX_MOTIONS;
 pub(crate) use motion_query::MOTION_REQUEST;
