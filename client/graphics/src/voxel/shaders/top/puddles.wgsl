@@ -90,3 +90,8 @@ fn cloth_film(kind: u32, s: Skin, v: vec3<f32>, wet: f32) -> vec3<f32> {
     let sunward = 0.25 + 0.75 * smoothstep(-0.2, 1., -dot(v.xz, g.sun.xz) / flat);
     return outside(reflect(-v, s.n), 0.4) * (FILM_SHINE * e * e * sunward * min(wet / 0.3, 1.));
 }
+
+// 湿了以后表面有多粗。
+fn wet_rough(rough: f32, wet: f32) -> f32 {
+    return mix(rough, min(rough, 0.3), smoothstep(0.3, 0.5, wet) * 0.85);
+}

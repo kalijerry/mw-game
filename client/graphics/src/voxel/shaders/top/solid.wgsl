@@ -41,6 +41,7 @@ fn surface_of(i: In, world: vec3<f32>, normal: vec3<f32>) -> Solid {
     o.flags = flags;
     return o;
 }
+
 @vertex fn solid_vs(i: In, @builtin(instance_index) inst: u32) -> Solid {
     return surface_of(i, placed(i, inst), face_normal(i, inst));
 }
@@ -229,10 +230,6 @@ fn lattice(p: Spot, up: i32, down: i32, shift: vec2<f32>) -> Lattice {
     let rest = ((k % down) + down) % down;
     let q = (vec2<f32>(rest) + p.local * f32(up)) / f32(down) + shift;
     return Lattice((k - rest) / down + vec2<i32>(floor(q)), q - floor(q));
-}
-
-fn wet_rough(rough: f32, wet: f32) -> f32 {
-    return mix(rough, min(rough, 0.3), smoothstep(0.3, 0.5, wet) * 0.85);
 }
 
 struct Lamp { block: f32, shine: f32 }
