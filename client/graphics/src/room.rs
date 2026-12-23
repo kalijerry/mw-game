@@ -27,6 +27,21 @@ impl Renderer {
         let size = self.screen.size.map(|v| v.max(1));
         trial(&self.screen.device, size, top_bytes(size))
     }
+
+    /// 已经按 `held` 个窗口像素占着显存时，长到现在的窗口还放不放得下。只试多出来的部分。
+    pub fn room_to_grow(&self, held: u64) -> Result<(), String> {
+        let more = self.window_pixels().saturating_sub(held) * PER_PIXEL;
+        trial(
+            &self.screen.device,
+            self.screen.size.map(|v| v.max(1)),
+            more,
+        )
+    }
+
+    /// 窗口有多少像素。
+    pub fn window_pixels(&self) -> u64 {
+        self.screen.size.map(u64::from).iter().product()
+    }
 }
 
 /// 方块贴图放得下时还要给别的东西留的显存。

@@ -977,7 +977,6 @@ desk.probe.pass.light = light
 desk.probe.pass.global_light = global light
 desk.probe.pass.blast = blast
 desk.probe.pass.translucent = translucent
-desk.probe.pass.shafts = shafts
 desk.probe.pass.upscale = upscale
 desk.probe.pass.post = post
 desk.probe.pass.hud = UI

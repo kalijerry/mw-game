@@ -19,7 +19,7 @@ pub(super) struct Shaders {
     forced: bool,
     /// 开局时想用的档位没能启用，实际用的是这一档，还没告诉玩家。
     settled: Option<ShaderTier>,
-    /// 高档和最高档在多少像素的窗口下确认过显存够用。
+    /// 高档和最高档已经在多少像素的窗口下查过显存并占上了。
     roomy: u64,
     /// 已经提示过超分用不了，重新打开超分前不再提示。
     warned: bool,
@@ -54,6 +54,14 @@ fn steps(want: ShaderTier) -> &'static [ShaderTier] {
         High => &[High, Low, Standard],
         Low => &[Low, Standard],
         Standard => &[Standard],
+    }
+}
+
+/// 高档或最高档正占着多少窗口像素的显存；别的档为 0。
+fn held(gpu: &mut Renderer) -> u64 {
+    match gpu.voxels().is_some_and(|(v, _)| v.layered()) {
+        true => gpu.window_pixels(),
+        false => 0,
     }
 }
 
@@ -141,7 +149,7 @@ impl Shaders {
             setting,
             forced: forced != Tier::Baseline,
             settled,
-            roomy: 0,
+            roomy: held(gpu),
             auto: Default::default(),
             warned: false,
             refusal_shown: None,
@@ -182,11 +190,20 @@ impl Play {
     /// 设置里的光影改了就当场换，世界不重新加载。启用失败时同步写回可用档位。
     pub(super) fn apply_shaders(&mut self) {
         let gpu = &mut self.gpu;
+        // 在高档和最高档之间换，旧的那份会还掉，不用再试占一整份。
+        let taken = held(gpu) > 0;
+        let mut roomy = self.shaders.roomy;
         let (settled, persist) = self
             .shaders
             .sync_tier(&mut self.vui.ui.ui.settings, |want| {
-                settle(gpu, want, Renderer::room_for_layered)
+                let got = settle(gpu, want, |gpu| match taken {
+                    true => Ok(()),
+                    false => gpu.room_for_layered(),
+                });
+                roomy = held(gpu);
+                got
             });
+        self.shaders.roomy = roomy;
         if persist {
             self.save_settings_now();
         }
@@ -204,16 +221,14 @@ impl Play {
         }));
     }
 
-    /// 窗口变大后高档和最高档要更多显存，不够时退回低档。每个尺寸只查一次，
+    /// 窗口变大后高档和最高档要更多显存，不够时退回低档。只查多出来的部分，
     /// 缩回去不用再查。
     pub(super) fn recheck_room(&mut self) {
-        let [w, h]: [u32; 2] = self.window.inner_size().into();
-        let pixels = u64::from(w) * u64::from(h);
-        let layered = self.gpu.voxels().is_some_and(|(v, _)| v.layered());
-        if !layered || pixels <= self.shaders.roomy {
+        let pixels = held(&mut self.gpu);
+        if pixels <= self.shaders.roomy {
             return;
         }
-        if let Err(e) = self.gpu.room_for_layered() {
+        if let Err(e) = self.gpu.room_to_grow(self.shaders.roomy) {
             report(&e);
             let got = settle(&mut self.gpu, ShaderTier::Low, Renderer::room_for_layered);
             if self.shaders.setting.needs_smoothing() {

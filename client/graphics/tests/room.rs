@@ -95,6 +95,12 @@ fn the_trial_covers_what_the_top_tier_really_takes() {
         }
         draw(&mut r);
         let taken = used(&r).expect("显存报告") - before;
+        // 已经占着时再查同样大的窗口，什么也不该再要。
+        let held = r.window_pixels();
+        assert_eq!(held, u64::from(size[0]) * u64::from(size[1]));
+        r.room_to_grow(held).expect("窗口没变大");
+        r.room_to_grow(held / 2).expect("测试机的内存足够");
+        assert_eq!(used(&r), Some(taken + before), "试占的要全部还掉");
         println!("{size:?}：用掉 {taken}，试占 {}", top_bytes(size));
         assert!(taken < top_bytes(size), "{size:?} 用掉 {taken}");
         // 留太多余量会把够用的显卡也拦下来。

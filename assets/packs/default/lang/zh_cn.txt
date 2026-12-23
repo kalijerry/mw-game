@@ -977,7 +977,6 @@ desk.probe.pass.light = 打光
 desk.probe.pass.global_light = 全局光照
 desk.probe.pass.blast = 爆炸烟火
 desk.probe.pass.translucent = 半透明
-desk.probe.pass.shafts = 光柱
 desk.probe.pass.upscale = 超分
 desk.probe.pass.post = 后处理
 desk.probe.pass.hud = 界面

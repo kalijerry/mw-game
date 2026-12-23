@@ -14,7 +14,7 @@ pub(super) use pipeline::cloud_pipeline;
 
 /// 云图的格式：已乘覆盖率的显示颜色和覆盖率。
 pub(super) const SHEET: TextureFormat = TextureFormat::Rgba16Float;
-/// 云的远近和快慢，与云图同样大，最高档才有。运动信息通道读它。
+/// 云的远近和快慢，与云图同样大，高档和最高档才有。运动信息通道读它。
 pub(super) const PACE: TextureFormat = TextureFormat::Rg16Float;
 /// 云影图的格式和边长。
 pub(super) const SHADE: TextureFormat = TextureFormat::R8Unorm;
@@ -31,9 +31,9 @@ pub(super) struct Clouds {
     blank: TextureView,
     sheet: Option<([u32; 2], TextureView)>,
     pace: Option<TextureView>,
-    /// 云影图，最高档才有。
+    /// 云影图，高档和最高档才有。
     shade: Option<TextureView>,
-    /// 天空加云的环境贴图，最高档才有。
+    /// 天空加云的环境贴图，高档和最高档才有。
     mirror: Option<Mirror>,
 }
 
