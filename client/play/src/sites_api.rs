@@ -101,25 +101,4 @@ impl VoxelGame {
         self.site_system_command(target, crate::actions::LOCAL_PLAYER, &text)
             .map(Some)
     }
-
-    /// 蜂箱站点（木蜂箱或工业蜂场）当前的读数；没有站点时为 `None`。
-    #[cfg(all(feature = "factory", feature = "husbandry"))]
-    pub fn apiary_view(&mut self, pos: BlockPos) -> Option<mw_mod_husbandry::HusbandrySnapshot> {
-        let f = self
-            .dim
-            .simulation
-            .edit(mw_mod_machine::MACHINE_ID)?
-            .factory
-            .as_mut()?;
-        let views = f
-            .sites
-            .as_ref()?
-            .snapshot::<mw_mod_husbandry::ApiarySnapshot>()?;
-        let key = mw_runtime::BlockPos {
-            x: pos.x,
-            y: pos.y,
-            z: pos.z,
-        };
-        views.get(&key).map(|v| (**v).clone())
-    }
 }

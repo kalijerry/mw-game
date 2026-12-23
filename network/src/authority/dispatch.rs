@@ -195,7 +195,7 @@ fn respond(st: &mut AuthorityState, req: SimRequest) {
             let _ = reply.send(res);
         }
         SimRequest::Save(dir, reply) => {
-            let res = st.settle_campfires().and_then(|_| save_boundary(st, &dir));
+            let res = st.settle_temporary().and_then(|_| save_boundary(st, &dir));
             let _ = reply.send(res);
         }
         SimRequest::SaveBehind(request) => request.respond(st),

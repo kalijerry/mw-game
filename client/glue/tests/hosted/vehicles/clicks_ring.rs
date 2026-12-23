@@ -5,7 +5,7 @@ use mw_player::{FrameInput, MoveInput};
 use mw_world::{coord, BlockPos, AIR};
 
 /// 走一帧、服务端走一拍。环按服务端时间转、客户端按实际时间估，所以照实际快慢推进。
-fn step(b: &mut Stepper, input: FrameInput) {
+pub(super) fn step(b: &mut Stepper, input: FrameInput) {
     b.frame(input);
     b.net.tick().unwrap();
     std::thread::sleep(std::time::Duration::from_millis(48));
@@ -21,7 +21,7 @@ fn run(b: &mut Stepper, input: FrameInput, what: &str, done: impl Fn(&Stepper) -
     panic!("{what}: {:?}", b.game.deck_pose());
 }
 
-fn stay(b: &mut Stepper, steps: usize) {
+pub(super) fn stay(b: &mut Stepper, steps: usize) {
     for _ in 0..steps {
         step(b, FrameInput::default());
     }
@@ -31,7 +31,7 @@ fn stay(b: &mut Stepper, steps: usize) {
 ///
 /// 主世界的重力还在：环带着人升到顶上时两边抵消，人会掉下去（新旧单机一样）。下面环上的
 /// 步骤都要赶在那之前做完，大约传送后 14 秒。
-fn go(b: &mut Stepper) {
+pub(super) fn go(b: &mut Stepper) {
     run(b, FrameInput::default(), "看到大环", |b| {
         b.game.ring_landing().is_some()
     });

@@ -61,6 +61,7 @@ pub(super) struct AuthorityState {
     pub(super) news: super::news::NewsHost,
     pub(super) angling: super::fishing::Angling,
     pub(super) bells: super::bell::Bells,
+    pub(super) armor_ench: super::command_enchant::armor::ArmorHost,
     pub(super) campfires: super::hand_use::campfire::Campfires,
     pub(super) casting: super::hand_use::casting::CastingHost,
     pub(super) area: super::area::AreaLog,
