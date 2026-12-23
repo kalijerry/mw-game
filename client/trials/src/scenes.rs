@@ -214,11 +214,6 @@ pub(crate) fn alum(game: &mut VoxelGame) -> Result<(), String> {
     running_hall(game, "alum-hall", [2, 1, 12])
 }
 
-/// 铜厂房样板，备好料正在出铜线和铜箔。进场站在门内过道上朝东看。
-pub(crate) fn copper(game: &mut VoxelGame) -> Result<(), String> {
-    running_hall(game, "copper-hall", [6, 1, 13])
-}
-
 /// 展示世界的汽车厂，备好料正在出整车。进场站在停车场东边的出车道上，朝西北看得到厂房和卷帘门。
 pub(crate) fn car(game: &mut VoxelGame) -> Result<(), String> {
     running_hall(game, "car-hall", [86, 1, 60])
