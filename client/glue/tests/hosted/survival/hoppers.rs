@@ -1,7 +1,7 @@
 //! 漏斗：箱子、漏斗、熔炉连成自动烧炼线；信号线接着拉杆时漏斗跟着停走。
 //! 时钟脉冲按周期边界取样、与调用步长无关，见 `crates/mw-circuit/tests/site_hold.rs`。
-use super::kit::{fill, held, run_ms};
-use super::{world, World};
+use crate::kit::{fill, held, run_ms};
+use crate::{world, World};
 use mw_world::BlockPos;
 
 /// 原料箱经漏斗向下进炉，燃料漏斗从西侧送料，炉下漏斗把成品送进成品箱。

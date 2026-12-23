@@ -1,5 +1,5 @@
 //! 不挡身体的方块（火把）能放进自己站的格子；实心方块不能。
-use super::{feet, look_down, right_click, world};
+use crate::{feet, look_down, right_click, world};
 use mw_world::BlockRegistry;
 
 /// 站在石台上低头看脚下，手持 `item` 右键一次，返回脚下那一格的方块名。

@@ -1,5 +1,5 @@
 //! 副手里的方块照样放得下，扣的是副手那一叠。
-use super::{right_click, world};
+use crate::{right_click, world};
 use mw_net_glue::{Stepper, Window};
 use mw_ui::slot_ops::{SlotOp, KIND_CLICK};
 use mw_ui::slots::Region;

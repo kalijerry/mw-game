@@ -1,5 +1,5 @@
 //! 脚下的支撑没了：门两格一起掉，火把掉成物品。
-use super::{right_click, world};
+use crate::{right_click, world};
 use mw_net_glue::Stepper;
 use mw_world::{BlockPos, BlockRegistry, AIR};
 
