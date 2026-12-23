@@ -3433,8 +3433,10 @@ version = "0.2.0"
 name = "mw-showcase"
 version = "0.2.0"
 dependencies = [
+ "anyhow",
  "glam 0.29.3",
  "mw-items",
+ "mw-network",
  "mw-play",
  "mw-player",
  "mw-runtime",

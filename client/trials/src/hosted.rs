@@ -5,6 +5,7 @@
 use mw_network::authority::{
     create_world_with, AuthorityConfig, AuthorityGrants, AuthorityService, NewWorldSpec, Scene,
 };
+use mw_showcase::running_hall::Sample;
 use mw_world::{coord, ChunkPos, Coord};
 use mw_worldgen::FLAT_SURFACE;
 use std::ops::RangeInclusive;
@@ -66,7 +67,28 @@ pub(crate) fn settle(scene: &mut Scene<'_>, frames: usize) -> anyhow::Result<()>
     scene.beats(frames.div_ceil(3))
 }
 
+/// 按标识找样板厂房。
+pub(crate) fn hall(id: &str) -> Result<&'static Sample, String> {
+    let found = mw_showcase::running_hall::ALL
+        .into_iter()
+        .find(|s| s.id == id);
+    found.ok_or_else(|| format!("缺少样板厂房 {id}"))
+}
+
+pub(crate) fn build_hall(id: &str, dir: &Path) -> Result<(), String> {
+    let sample = hall(id)?;
+    create(dir, move |scene| sample.stage(scene))
+}
+
 pub(crate) fn build(hosted: Hosted, dir: &Path) -> Result<(), String> {
+    create(dir, hosted.build)
+}
+
+/// 在 `dir` 建超平坦新世界，做完 `work` 后存档。
+fn create(
+    dir: &Path,
+    work: impl FnOnce(&mut Scene<'_>) -> anyhow::Result<()> + Send + 'static,
+) -> Result<(), String> {
     let spec = NewWorldSpec {
         preset: mw_worldgen::FLAT_PRESET.into(),
         ..NewWorldSpec::new(1)
@@ -77,7 +99,7 @@ pub(crate) fn build(hosted: Hosted, dir: &Path) -> Result<(), String> {
     let grants = AuthorityGrants::for_owner(&[0; 32], "trial", origin).map_err(fail)?;
     let service = AuthorityService::open(AuthorityConfig::from_saved(dir, grants)).map_err(fail)?;
     let out = service
-        .stage(hosted.build)
+        .stage(work)
         .and_then(|()| service.save_at_boundary(dir));
     service.close();
     out.map_err(fail)

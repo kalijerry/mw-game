@@ -105,6 +105,27 @@ impl FactoryHost {
         self.state.spectacles(&self.mirror)
     }
 
+    /// 给管道格定流向；`from`、`toward` 不是相邻的管道格时返回假。
+    pub(in crate::authority) fn set_arrow(
+        &mut self,
+        from: mw_world::BlockPos,
+        toward: mw_world::BlockPos,
+    ) -> bool {
+        self.state.conduits.set_arrow(&self.mirror, from, toward)
+    }
+
+    /// 往 `at` 处的独立储罐灌液，返回灌进的毫升；方块不是储罐时返回 `None`。
+    pub(in crate::authority) fn pour_tank(
+        &mut self,
+        at: mw_world::BlockPos,
+        fluid: &str,
+        ml: u32,
+    ) -> Option<Option<u32>> {
+        let tank = self.state.tanks.tank_at(&self.mirror, at)?;
+        let id = self.state.industry.shop.fluid_id(fluid);
+        Some(id.and_then(|id| tank.write().ok()?.fill(id, ml).ok()))
+    }
+
     /// `at` 处控制器外面配套厂房的逐格图；那里不是控制器、或设备没有配套厂房时返回 `None`。
     pub(in crate::authority) fn structure_hall(
         &self,
