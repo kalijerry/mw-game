@@ -1,19 +1,10 @@
 //! 有窗口的方块在真实装配出来的方块表里都能右键使用，否则单机打不开它们。
 
-use mw_play::VoxelGame;
-use mw_stream::StreamConfig;
 use mw_world::BlockRegistry;
 
 #[test]
 fn every_block_with_a_window_can_be_right_clicked() {
-    let cfg = StreamConfig {
-        radius_h: 1,
-        radius_v: 1,
-        threads: 1,
-        ..StreamConfig::default()
-    };
-    let game = VoxelGame::new(7, cfg).unwrap();
-    let reg = game.registry();
+    let reg = mw_play::default_blocks().unwrap();
     let machines = mw_content::shell_window_blocks().unwrap();
     let closed: Vec<&str> = (0..reg.len())
         .filter_map(|i| reg.def(mw_world::BlockId(i as u32)))

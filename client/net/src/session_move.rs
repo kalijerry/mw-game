@@ -53,6 +53,15 @@ impl NetSession {
         self.source.open_radius()
     }
 
+    /// 本机宿主改了开放范围和模拟距离，照新的要区块。只在服务也在本机时用。
+    /// 还没进服时不用管，进服回复里带着新的。
+    pub fn set_open_range(&self, view: [u8; 2], sim: u8) {
+        if self.source.open_view().is_some() {
+            self.source.set_open_view(view);
+            self.sim_cap.store(sim, Ordering::Relaxed);
+        }
+    }
+
     /// 每帧交来此刻的位姿；走过的路由会话记下，逐步报给服务端。失去碰撞基线时传空。
     pub fn set_pose(&self, pose: Option<PlayerPose>) {
         self.set_pose_with_motion(pose, None);

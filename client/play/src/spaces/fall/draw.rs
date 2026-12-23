@@ -130,7 +130,11 @@ impl SpaceHost {
         else {
             return;
         };
-        let active: Vec<FallingBody> = self.fall.sim.bodies().cloned().collect();
+        let active: Vec<FallingBody> = if self.told.is_some() {
+            self.fall.remote_bodies()
+        } else {
+            self.fall.sim.bodies().cloned().collect()
+        };
         let active_ids: BTreeSet<u64> = active.iter().map(|b| b.id).collect();
         let mut placements: Vec<(FallingBody, Placement, Light)> = Vec::with_capacity(active.len());
         for body in active {

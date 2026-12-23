@@ -17,6 +17,7 @@ fn screen_echo(start: vec3<f32>, dir: vec3<f32>, jitter: f32, least: f32) -> Ech
 // `steps` 要写常数：平的冰面映得清楚，步子太粗会漏掉柱子顶这样短的一截，要比水面走得细。
 fn echo_in(start: vec3<f32>, dir: vec3<f32>, jitter: f32, steps: i32, least: f32) -> Echo {
     let none = Echo(vec3(0.), 0., 0., vec3(0.));
+    if steps == 0 { return none; }
     let a = g.eye_proj * vec4(start, 1.);
     // 往镜头后面去的射线截在近裁剪面之前。
     var reach = 600.;

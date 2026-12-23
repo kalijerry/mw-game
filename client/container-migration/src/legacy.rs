@@ -4,6 +4,7 @@ use crate::codec::Reader;
 use mw_items::{ItemId, ItemRegistry};
 use mw_runtime::profile::{WorldProfile, RECORD_KEY};
 use mw_save::WorldMeta;
+use mw_world::put_pos;
 
 const TABLE: &str = include_str!("legacy/catalog.txt");
 /// 所有历史玩法包组合共享的稳定前缀长度。
@@ -39,7 +40,7 @@ pub fn chests_v1_to_v2(bytes: &[u8]) -> Result<Vec<u8>, String> {
     let mut out = vec![2];
     out.extend(n.to_le_bytes());
     for _ in 0..n {
-        out.extend(r.take(12)?);
+        put_pos(&mut out, r.pos()?);
         out.extend((CHESTS_V1_SLOTS as u32).to_le_bytes());
         out.extend(r.take(CHESTS_V1_SLOTS * 8)?);
     }

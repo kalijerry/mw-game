@@ -1,15 +1,17 @@
 """tools/premerge.py 的判断规则。"""
 
+import io
 from pathlib import Path
 import shutil
 import subprocess
+import sys
 import tempfile
 import time
 import unittest
 from unittest import mock
 
 import premerge
-from premerge import crossing
+from premerge import crossing, premerge_lock
 
 
 def check(name, conclusion, started="2026-01-01T00:00:00Z"):
@@ -124,6 +126,138 @@ class CrossingTest(unittest.TestCase):
         runs = [{"name": "x", "path": "workflows/basic.yml", "created_at": "2026-01-01T10:05:00Z"}]
         self.assertEqual(crossing.tested_from(runs), "2026-01-01T10:03:00+00:00")
         self.assertIsNone(crossing.tested_from([]))
+
+
+class QuickMergeTest(unittest.TestCase):
+    def quick(self, runs, pull=None, files=("README.md",), merging=True):
+        def fake_api(_repo, path):
+            if "check-runs" in path:
+                return {"check_runs": runs}
+            return [{"filename": f} for f in files]
+
+        done = subprocess.CompletedProcess([], 0, "", "")
+        pull = {"head": {"sha": "abc"}, "mergeable": True} | (pull or {})
+        with mock.patch.object(premerge, "run", return_value=done) as ran, \
+                mock.patch("sys.stdout", new_callable=io.StringIO):
+            return premerge.quick_merge.quick(fake_api, ran, "o/r", 42, pull, merging, []), ran.call_args_list
+
+    def test_green_and_clean_merges_the_checked_commit_without_building(self):
+        code, calls = self.quick([check("names", "success")])
+        self.assertEqual(code, 0)
+        self.assertEqual(len(calls), 1)
+        self.assertIn("sha=abc", calls[0].args)
+        self.assertEqual(self.quick([check("names", "success")], merging=False), (0, []))
+
+    def test_red_conflicted_or_unchecked_code_is_not_merged(self):
+        self.assertEqual(self.quick([check("names", "failure")]), (2, []))
+        self.assertEqual(self.quick([check("names", "success")], {"mergeable": False}), (2, []))
+        self.assertEqual(self.quick([check("names", "success")], files=["crates/a/src/lib.rs"]), (2, []))
+
+    def test_a_simultaneous_merge_is_retried(self):
+        busy = subprocess.CompletedProcess([], 1, "", "Base branch was modified")
+        ok = subprocess.CompletedProcess([], 0, "", "")
+        answers = iter([busy, ok])
+        done = premerge.quick_merge.merge(lambda *a, **k: next(answers), ["x"], wait=0)
+        self.assertEqual(done.returncode, 0)
+
+
+class PremergeLockTest(unittest.TestCase):
+    def test_shared_paths_match_between_main_and_linked_worktree(self):
+        with tempfile.TemporaryDirectory() as folder:
+            base = Path(folder)
+            main = base / "main"
+            linked = base / "linked"
+            main.mkdir()
+            who = ["-c", "user.name=t", "-c", "user.email=t@localhost"]
+            subprocess.run(["git", "init", "-q", "-b", "main"], cwd=main, check=True)
+            (main / "a.txt").write_text("a", encoding="utf-8")
+            subprocess.run(["git", *who, "add", "a.txt"], cwd=main, check=True)
+            subprocess.run(["git", *who, "commit", "-qm", "init"], cwd=main, check=True)
+            subprocess.run(["git", "worktree", "add", "-q", "--detach", str(linked), "HEAD"], cwd=main, check=True)
+            self.assertEqual(premerge_lock.shared_paths(main), ((main / ".git").resolve(), main.resolve()))
+            self.assertEqual(premerge_lock.shared_paths(linked), premerge_lock.shared_paths(main))
+            plain = base / "plain"
+            plain.mkdir()
+            self.assertEqual(premerge_lock.shared_paths(plain), ((plain / ".git").resolve(), plain.resolve()))
+
+    def test_queue_lock_serializes_processes(self):
+        worker = (
+            "import sys, time\n"
+            "from pathlib import Path\n"
+            "sys.path.insert(0, sys.argv[1])\n"
+            "import premerge_lock\n"
+            "common_git, log, tag, pr, merging, hold = Path(sys.argv[2]), Path(sys.argv[3]), sys.argv[4], int(sys.argv[5]), sys.argv[6] == '1', float(sys.argv[7])\n"
+            "with premerge_lock.queue_lock(common_git, pr, merging):\n"
+            "    with log.open('a', encoding='utf-8') as f:\n"
+            "        f.write(f'{tag}:enter\\n')\n"
+            "    time.sleep(hold)\n"
+            "    with log.open('a', encoding='utf-8') as f:\n"
+            "        f.write(f'{tag}:exit\\n')\n"
+        )
+        ci_dir = str(Path(__file__).resolve().parent / "ci")
+        with tempfile.TemporaryDirectory() as folder:
+            common_git = Path(folder) / ".git"
+            log = Path(folder) / "events.log"
+            p1 = subprocess.Popen([sys.executable, "-B", "-c", worker, ci_dir, str(common_git), str(log), "first", "101", "1", "0.4"],
+                                  stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
+            deadline = time.monotonic() + 5.0
+            while not (log.exists() and "first:enter" in log.read_text(encoding="utf-8")):
+                self.assertLess(time.monotonic(), deadline)
+                time.sleep(0.02)
+            p2 = subprocess.Popen([sys.executable, "-B", "-c", worker, ci_dir, str(common_git), str(log), "second", "102", "0", "0.05"],
+                                  stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
+            out1, err1 = p1.communicate(timeout=10)
+            out2, err2 = p2.communicate(timeout=10)
+            self.assertEqual((p1.returncode, p2.returncode), (0, 0), err1 + err2)
+            self.assertEqual(out1, "")
+            self.assertIn("排队等待", out2)
+            self.assertIn("pr=#101", out2)
+            self.assertIn("mode=merge", out2)
+            self.assertEqual(log.read_text(encoding="utf-8").splitlines(),
+                             ["first:enter", "first:exit", "second:enter", "second:exit"])
+            self.assertTrue((common_git / "premerge.lock").exists())
+            with mock.patch("sys.stdout", new_callable=io.StringIO) as buf:
+                with premerge_lock.queue_lock(common_git, 103, False):
+                    pass
+                self.assertEqual(buf.getvalue(), "")
+
+    def test_cargo_env_sets_target_and_respects_existing_jobs(self):
+        root = Path("/tmp/shared-repo")
+        clean = {}
+        env = premerge_lock.cargo_env(root, ".", clean)
+        self.assertEqual(env["CARGO_TARGET_DIR"], str(root / "." / "target"))
+        self.assertEqual(env["CARGO_TERM_COLOR"], "never")
+        self.assertNotIn("CARGO_BUILD_JOBS", env)
+        self.assertEqual(clean, {})
+        self.assertEqual(premerge_lock.cargo_env(root, "client", {"PREMERGE_CARGO_JOBS": "2"})["CARGO_BUILD_JOBS"], "2")
+        kept = premerge_lock.cargo_env(root, "client", {"PREMERGE_CARGO_JOBS": "2", "CARGO_BUILD_JOBS": "6"})
+        self.assertEqual(kept["CARGO_BUILD_JOBS"], "6")
+
+    def test_main_refuses_merge_when_max_rounds_exhausted_and_main_moves(self):
+        with tempfile.TemporaryDirectory() as folder:
+            shas = iter(["1111111111a", "2222222222b", "3333333333c"])
+
+            def fake_api(_repo, path):
+                if path == "pulls/42":
+                    return {"state": "open"}
+                if "check-runs" in path:
+                    return {"check_runs": [check("names", "success")]}
+                raise AssertionError(f"unexpected api call: {path}")
+
+            with mock.patch.object(premerge, "SHARED_GIT", Path(folder) / ".git"), \
+                    mock.patch.object(premerge, "MAX_ROUNDS", 2), \
+                    mock.patch.object(premerge, "repo_name", return_value="owner/repo"), \
+                    mock.patch.object(premerge, "api", side_effect=fake_api), \
+                    mock.patch.object(premerge, "fetch", side_effect=lambda _n: (next(shas), "head0000000")), \
+                    mock.patch.object(premerge, "combine", return_value=True), \
+                    mock.patch.object(premerge, "git", return_value=""), \
+                    mock.patch.object(premerge, "workspaces", return_value=[]), \
+                    mock.patch.object(premerge, "examine", return_value=True), \
+                    mock.patch.object(premerge, "run", side_effect=AssertionError("must not merge")), \
+                    mock.patch.object(sys, "argv", ["premerge.py", "42", "--merge", "--full"]), \
+                    mock.patch("sys.stdout", new_callable=io.StringIO) as buf:
+                self.assertEqual(premerge.main(), 2)
+                self.assertIn("重新检查", buf.getvalue())
 
 
 if __name__ == "__main__":

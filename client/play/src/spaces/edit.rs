@@ -21,17 +21,7 @@ impl SpaceHost {
     ) -> bool {
         let yard = self.yard.as_ref();
         if self.rings.contains_key(&key) {
-            let falling = self.told.is_none()
-                && registry.def(block).is_some_and(|d| {
-                    d.falling
-                        && !d.usable
-                        && !d.liquid
-                        && d.fluid.is_none()
-                        && !matches!(d.shape, mw_world::Shape::Parts(_))
-                });
-            mw_forge_ring::takes(registry, block)
-                || falling
-                || yard.is_some_and(|y| y.carries(block))
+            mw_forge_ring::takes(registry, block) || yard.is_some_and(|y| y.carries(block))
         } else {
             yard.is_some_and(|y| y.takes(registry, block))
         }

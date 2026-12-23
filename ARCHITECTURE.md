@@ -51,7 +51,7 @@
 - `mw-motion` 是会动的空间的姿态：给定游戏时间，直接算出一套方块格子的位置、朝向、线速度和角速度，支持平滑变速、停到整数分度、一个空间挂在另一个空间上。姿态不逐帧累加，存档和联机只需几个数。无任何依赖，不认识方块、玩家、存档和图形。尚未接入游戏。
 - `mw-physics` 是底座统一物理规则库（见[决策 0011](docs/decisions/0011-unified-physics.md)）：定义材质、参考系样本、受力请求、接触结果与错误类型，提供多星球重力场、有理 `120 Hz` 固定步时钟、随体参考系惯性项与静止快路径、`Drive`/`Pose` 及弯曲环面物理半径/基底适配器，并预留 `contact` 模块供接触与摩擦求解器接入。只依赖 `mw-motion`、`mw-ring` 与 `mw-space`，不依赖 `mw-runtime`、`mw-world`、玩法包、网络或图形库。
 - `mw-space` 是附着空间的规则：主世界之外自带静止格子的空间（大环、载具），格子可直可弯。给出格子、空间内、外层三层坐标互换，上下空间时位置、速度和视角的换算，以及此刻该跟着哪个空间。只收一个姿态，不问来源；依赖 `mw-motion` 与 `mw-ring`，不认识方块、玩家输入、存档和图形。尚未接入游戏。
-- `mw-space-fall` 是附着空间重力方块真实物理下落规则库（见[决策 0011](docs/decisions/0011-unified-physics.md)）：由 `mw-physics::FrameSample` 驱动 120 Hz 固定步局部参考系动力学（含外层重力、平动、离心、科里奥利与欧拉项；环面经 `restore_ring_state`/`project_to_grid` 还原真实半径），按有效加速度方向判定悬空与失重唤醒，对宿主 `Space` 真实体素与环骨架做连续轴向扫掠碰撞和库仑摩擦，停稳后原子写回空间、遇非整格障碍输出碎裂事件、越出边界经 `leave_frame` 输出外层位姿与切向速度，并提供 v1 确定性存档编解码。只依赖纯规则库 `mw-coord`、`mw-motion`、`mw-physics`、`mw-ring`、`mw-space`、`mw-space-store` 与 `mw-world`，无图形与运行时依赖。单机由 `mw-play::spaces::fall` 接入，覆盖轨道大环、旋转居住舱、熔星炉环与方块载具的 120 Hz 步进、外层 `Fleet::spawn_loose` 交接、`SpaceDraws` 渲染及 `space_fall` 状态域持久化。
+- `mw-space-fall` 是附着空间重力方块真实物理下落规则库（见[决策 0011](docs/decisions/0011-unified-physics.md)）：由 `mw-physics::FrameSample` 驱动 120 Hz 固定步局部参考系动力学（含外层重力、平动、离心、科里奥利与欧拉项；环面经 `restore_ring_state`/`project_to_grid` 还原真实半径），按有效加速度方向判定悬空与失重唤醒，对宿主 `Space` 真实体素与环骨架做连续轴向扫掠碰撞和库仑摩擦，停稳后原子写回空间、遇非整格障碍输出碎裂事件、越出边界经 `leave_frame` 输出外层位姿与切向速度，并提供 v1 确定性存档编解码。只依赖纯规则库 `mw-coord`、`mw-motion`、`mw-physics`、`mw-ring`、`mw-space`、`mw-space-store` 与 `mw-world`，无图形与运行时依赖。单机由 `mw-play::spaces::fall` 接入，联机由 `mw-network::authority::decks::fall` 权威推进并按模拟范围门控冻结、经 `MWU1` 下发位姿快照由客户端平滑插值送入 `SpaceDraws` 绘制，两端共用 `space_fall` 状态域持久化与外层 `Fleet::spawn_loose` 交接。
 - `mw-space-store` 保管附着空间里的方块：按格读写并给出变化清单、首尾相接的格子、与世界成批互搬、一个空间拆成两个，按 64 格分页存档，每个空间带一段附加数据。搬运全有或全无，箱子和机器内容由持有者照搬运清单改位置。只依赖 `mw-world` 与 `mw-save`，不认识姿态、玩家和图形。尚未接入游戏。
 - `mw-vehicle` 是方块拼成的载具的物理（见 `docs/design/world/vehicles.md`）：一堆方块当成一个有重量、重心、浮力和升力的整体来推进，会撞碎、断开和进水，位置写成 `mw-motion` 的姿态。地形由调用方只读提供，不认识方块表、玩家、存档和图形。求解器用第三方 `rapier3d`，不出现在公开接口里。经 `mw-fleet` 接入单机。
 - `mw-vehicle-plan` 是现成载具的图纸：每种车由哪些方块拼成、要多少部件、对应哪件“整车”物品，只有数据，不依赖别的包。
@@ -101,9 +101,9 @@
 - `mw-lab` 是实验功能的清单、开关状态和出错退回，不依赖任何项目模块；只有装配入口在 `lab` 编译开关下接入，见 `docs/design/foundation/tech-lab.md`。
 - `client/lab/occlusion`（`mw-lab-occlusion`）是遮挡剔除实验，只经 `mw_graphics::voxel::cull` 接入渲染器；桌面端在 `lab` 编译开关下装配。
 - `client/lab/neural`（`mw-lab-neural`）是实验版的超分修正网络：读 `.mwnn` 权重、用计算着色器推理，只经 `mw_graphics::Upscaler` 接入（`Renderer::set_upscaler`），引擎把通用超分交给它打底；用不了时退回内置算法。桌面端在 `lab` 编译开关下装配。
-- `client/horizon`（`mw-horizon`）是高档和最高档的超远视距，经 `mw_graphics::effect` 在天空像素上追踪高度场；高度场由桌面端用 `mw_play::FarTerrain` 在后台算好喂入。
+- `client/horizon`（`mw-horizon`）是标准档以上的超远视距，经 `mw_graphics::effect` 在天空像素上追踪高度场；高度场由桌面端用 `mw_play::FarTerrain` 在后台算好喂入。
 - `client/radiance`（`mw-radiance`）是高档和最高档的光追全局光照，经 `mw_graphics::effect` 接入、用 `mw_graphics::grid` 步进；体素网格由桌面端喂入。
-- `client/blastfx`（`mw-blastfx`）是高档和最高档的爆炸烟火，经 `mw_graphics::effect` 接入，在显卡上推演一片格数固定的热气流；爆炸事件、引信和方块查询由桌面端的 `blast_view` 喂入，碎块和镜头震动也在那里。
+- `client/blastfx`（`mw-blastfx`）是标准档以上的爆炸烟火，经 `mw_graphics::effect` 接入，在显卡上推演一片格数固定的热气流；爆炸事件、引信和方块查询由桌面端的 `blast_view` 喂入，碎块和镜头震动也在那里。
 - `client/lab/reconstruction`（`mw-lab-reconstruction`）只做[离屏训练和画质评测](client/lab/reconstruction/README.md)。图形后端通过 `training-capture` 导出只读像素，桌面端可选 `reconstruction` 只用于复用验收景观，训练工具不进游戏和服务端。
 - `mw-gates` 处理区域通行资格、门网络与封闭领域规则，只返回通行结果和状态变化，世界转移由调用者完成。试验地块的分配记录也在此。
 - `mw-gear` 是组装工具的无图形核心：材料表、部件、耐久/效率/硬度公式、破坏时间、损坏修复与浇铸熔池记账，不依赖任何其他项目模块，规则见 `docs/design/tools/modular-tools.md`。
@@ -226,7 +226,7 @@
 
 - `mw-scene` 默认只提供场景数据结构与体素网格接口，不依赖 `mw-machine`。启用可选特性 `workshop` 后才装配旧固定工场方块、碰撞、线路、版本化存档和只读场景描述（经 `mw-machine::orders`）。场景实例使用世界坐标和颜色，不携带设备句柄。
 - `mw-scene::voxel` 定义区块网格格式（20 字节顶点：局部坐标、面、以方块为单位的贴图坐标 u 与 v（合并面按方块重复，采样器为重复寻址；水的顶面改放流向，即沿 x、z 每秒流几格，带符号，满值 1.6 格）、纹理层、方块光、天光、环境遮蔽、标志位，小端）、视锥剔除、昼夜与天空参数以及环境遮蔽和平滑光照函数，不含图形库类型。任何网格生成器只要产出 `ChunkMesh` 即可接入。`voxel::world_mesh` 把 `mw-world` 的区块网格逐字段转换为 `ChunkMesh`（面序、AO 方向和标志位数值一致），并从注册表列出可见方块的名称与六面纹理槽位，供材质包生成纹理数组。
-- `mw-graphics::voxel` 按修订号上传区块网格，按视锥剔除后先画不透明区块、再由远到近画半透明区块，并绘制天空与雾。着色器来自资源包目录：`voxel.wgsl` 为基础档（顶点光照、环境遮蔽、雾），`voxel_low.wgsl` 与 `voxel_high.wgsl` 另需 `shadow_vs` 与第 3 组绑定。内置的高档和最高档共用一套画法（`shaders/top/`）：先写几何贴图再统一打光，两档只差取样次数和贴图大小（`voxel/detail.rs`）。基础档不建阴影贴图，无额外开销。桌面版目前只用内置着色器，资源包自带的着色器只有渲染库的调用方能用。缺文件、缺入口函数或校验失败时回落到内置基础档。入口函数与绑定约定见内置 `voxel.wgsl` 开头。
+- `mw-graphics::voxel` 按修订号上传区块网格，按视锥剔除后先画不透明区块、再由远到近画半透明区块，并绘制天空与雾。着色器来自资源包目录：`voxel.wgsl` 为基础档（顶点光照、环境遮蔽、雾），`voxel_low.wgsl` 与 `voxel_high.wgsl` 另需 `shadow_vs` 与第 3 组绑定。内置的标准、高和最高三档共用一套画法（`shaders/top/`）：先写几何贴图再统一打光，各档只差取样次数和贴图大小（`voxel/detail.rs`）。基础档不建阴影贴图，无额外开销。桌面版目前只用内置着色器，资源包自带的着色器只有渲染库的调用方能用。缺文件、缺入口函数或校验失败时回落到内置基础档。入口函数与绑定约定见内置 `voxel.wgsl` 开头。
 - 场景与界面分开定分辨率：`Renderer::set_quality` 接收 `Quality`（渲染比例、时域超分、锐化），场景画进 `targets` 的贴图再放大到窗口，界面最后按原生分辨率叠加。默认画质直接画到窗口，没有中间画面。`view` 提供抖动相机和上一帧的重投影，`motion` 写每像素运动信息（单位是整幅画面的宽高，指向上一帧，不含抖动），`upscale` 的 `Upscaler` 接口收这些输入产出窗口尺寸的画面，换别的超分实现只需实现它。时域超分的通用算法在 Vulkan 上用 `wgpu-ffx`，在 macOS 13 及以上用系统自带的 MetalFX 时域与空间超分（含同命令缓冲锐化与自动曝光，已在 Apple 芯片真机验证；macOS 26+ 另提供可选 `MTLFXFrameInterpolator` 插帧，设 `MW_METALFX_FRAMEGEN=1` 启用）。自研算法 `upscale/own` 只用普通绘制，DX12、Metal、Vulkan 都能跑：设置里可选，通用算法用不了时自动顶上。Windows 的 Vulkan 上还可选 XeSS-SR：库文件不随仓库和构建分发，由玩家放到程序旁边，`upscale/xess` 在运行时载入；它要的设备扩展只能在创建设备时打开，所以算法由 `Renderer::window` 的参数决定，改了要重启。库缺失、显卡不支持或中途失败时改用通用算法，原因由 `upscale_refused` 返回。管线在后台编译，编好前和启用失败时用普通放大，原因由 `render_size` 返回。通道顺序与后处理插入点见 `scene.rs` 开头。
 - 材质包运行时加载：`mw-scene::voxel::resource` 解析 `pack.json` 与 `blocks.json`，纯数据；`mw-graphics::voxel::pack_load` 读取一个或多个包目录（后面的包覆盖前面），按注册表的纹理槽位生成纹理数组，每个槽位一层。叠加层与染色在加载时合成，染色先取固定温湿度一点。缺失的贴图显示洋红黑格并记入日志。选用纹理数组而不是打包图集，层之间天然不会串色，也无需边距；`environment.json`、动画帧选择与热重载尚未接入。
 - `mw-desktop` 组合窗口、界面、存档文件与会话。初始地形和工场模型可并行生成或串行重建。运行中按修订号重建工场，动画只读生产快照。小场景尚未拆分为异步区块任务。

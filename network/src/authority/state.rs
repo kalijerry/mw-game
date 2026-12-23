@@ -30,6 +30,8 @@ pub(super) struct AuthorityState {
     pub(super) claims: Option<super::claims::ClaimsServer>,
     /// 工厂线宿主（机器、电力、物流、结构）；计划里没有机器包或方块表缺机器方块时为空。
     pub(super) factory: Option<super::factory::FactoryHost>,
+    /// 尚未落块或写入的额外维度延迟装配参数。
+    factory_lazy: Option<dim_build::LazyFactory>,
     pub(super) spawn: Option<[i64; 3]>,
     resident: std::collections::VecDeque<ChunkPos>,
     last_in_window: BTreeMap<ChunkPos, u64>,

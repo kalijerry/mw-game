@@ -112,6 +112,7 @@ pub(super) fn use_block(
         st.void_logged(logged, player, who.1, who.2);
         bail!("dimension switch failed: {e}");
     }
+    st.in_dim(&target, AuthorityState::ensure_factory)??;
     st.players.change_dimension(player, target.as_str(), leave);
     // 与 `/dim` 一样：位姿作废，客户端重取作用域后从落点重新入场。
     st.leave(player);
