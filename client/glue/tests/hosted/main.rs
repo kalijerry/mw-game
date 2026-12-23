@@ -1,12 +1,22 @@
 //! 在进程内服务上跑的玩法测试，逐拍推进（#3351）。旧单机的测试按主题搬到这里，
 //! 一个主题一个模块。台架见 `mw_net_glue::Stepper`。
 mod buckets;
+mod circuit_play;
 mod crafter;
 mod determinism;
 mod doors;
+mod flower_beams;
+mod flower_kit;
+mod flower_lattice;
+mod flower_signals;
 mod furnaces;
 mod hoppers;
 mod kit;
+mod lab_pages;
+mod lab_supplies;
+mod machine_hand;
+mod machine_kit;
+mod machine_open;
 mod offhand;
 mod stations;
 mod survival;

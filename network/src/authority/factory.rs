@@ -250,6 +250,8 @@ mod locked_tank_tests;
 #[cfg(test)]
 mod look_tests;
 #[cfg(test)]
+mod parked_dim_tests;
+#[cfg(test)]
 mod pipe_tests;
 #[cfg(test)]
 mod plant_page_tests;
