@@ -199,9 +199,9 @@ fn aquifer_pass_is_deterministic_across_orders_and_threads() {
     let blocks = CaveBlocksV2::default();
     let lc = sp.loop_cfg;
     let (bx, by, bz) = (
-        lc.x0.div_euclid(SIZE) as i32 - 1,
-        lc.h_head.div_euclid(SIZE) as i32 - 1,
-        lc.z0.div_euclid(SIZE) as i32 - 1,
+        lc.x0.div_euclid(SIZE) as Coord - 1,
+        lc.h_head.div_euclid(SIZE) as Coord - 1,
+        lc.z0.div_euclid(SIZE) as Coord - 1,
     );
     let coords: Vec<ChunkPos> = (0..2)
         .flat_map(|dy| {

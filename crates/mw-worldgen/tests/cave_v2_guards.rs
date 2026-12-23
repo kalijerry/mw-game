@@ -1,6 +1,6 @@
 //! `#3158` 地下洞穴 `5a`–`5c` 跨区块邻水判定、掩码优先级、过渡带与保护位回归测试。
 
-use mw_world::{ChunkPos, Registry};
+use mw_world::{ChunkPos, Coord, Registry};
 use mw_worldgen::access::{ChunkAccess, Slab, SIZE};
 use mw_worldgen::cave_basalt::{tube_for_node, BasaltLavaPass, BasaltTube, SALT_A6_LEDGE};
 use mw_worldgen::cave_geode::{apply_a8, geode_for_node, GeodeKind};
@@ -21,9 +21,9 @@ fn make_gen(seed: i64) -> WorldGen {
 
 fn cpos(x: i64, y: i64, z: i64) -> ChunkPos {
     ChunkPos::new(
-        x.div_euclid(SIZE) as i32,
-        y.div_euclid(SIZE) as i32,
-        z.div_euclid(SIZE) as i32,
+        x.div_euclid(SIZE) as Coord,
+        y.div_euclid(SIZE) as Coord,
+        z.div_euclid(SIZE) as Coord,
     )
 }
 
