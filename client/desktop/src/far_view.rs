@@ -30,7 +30,7 @@ thread_local! {
 /// 按当前档位的方块表算颜色，和地图同一套算法。
 fn colors(game: &VoxelGame) -> BlockColors {
     let blocks = game.tile_blocks();
-    let (tiles, _) = crate::voxel_pack::tiles(&blocks, &game.tile_names());
+    let (tiles, _) = crate::voxel_pack::tiles_at(Some(32), &blocks, &game.tile_names());
     BlockColors::from_tiles(&blocks, &tiles)
 }
 

@@ -9,6 +9,7 @@ pub mod access;
 pub mod biome;
 pub mod cave_aquifer;
 pub mod cave_basalt;
+mod cave_basalt_tube;
 pub mod cave_blocks_v2;
 mod cave_corridor;
 pub mod cave_flora;

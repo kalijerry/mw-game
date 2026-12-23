@@ -1,5 +1,6 @@
 //! 聊天栏宽度限制、自动换行与输入框 4 行滚动窗口的布局计算。
 
+use super::chat_style::{text_main, INPUT_MIN_HEIGHT, INPUT_PAD_X, INPUT_PAD_Y, PROMPT_SLOT_W};
 use egui::text::{CCursor, LayoutJob, TextFormat, TextWrapping};
 use egui::{Color32, FontId, Galley, Painter, Pos2, Rect};
 use std::ops::Range;
@@ -17,11 +18,8 @@ pub(super) const CHAT_BOTTOM_OFFSET: f32 = 92.;
 pub(super) const CHAT_MAX_INPUT_LINES: usize = 4;
 /// 聊天框打开时最多显示的视觉行数（按整条消息计，不越过屏幕顶部）。
 pub(super) const OPEN_VISUAL_LINES: usize = 14;
-/// 输入框字号与内边距。
+/// 输入框字号。
 pub(super) const INPUT_FONT_SIZE: f32 = 16.;
-pub(super) const INPUT_PAD_X: f32 = 8.;
-pub(super) const INPUT_PAD_Y: f32 = 4.;
-pub(super) const INPUT_MIN_HEIGHT: f32 = 26.;
 /// 消息外框与输入框/候选区/参数提示之间的垂直间距。
 pub(super) const OPEN_MSG_GAP: f32 = 8.;
 /// 相邻两条消息外框之间的垂直间距。
@@ -37,6 +35,7 @@ pub(super) struct InputLayout {
     pub(super) scroll_y: f32,
     pub(super) box_height: f32,
     pub(super) extra_y: f32,
+    pub(super) reserve_right: f32,
 }
 
 /// 计算聊天区统一最大宽度：`min(屏宽 - 24, 600)`，下限钳到 `0.`。
@@ -44,9 +43,9 @@ pub(super) fn chat_width(screen_width: f32) -> f32 {
     (screen_width - CHAT_SIDE_MARGIN * 2.).clamp(0., CHAT_MAX_WIDTH)
 }
 
-/// 计算输入框内文字的自动换行宽度。
-pub(super) fn input_wrap_width(box_width: f32) -> f32 {
-    (box_width - INPUT_PAD_X * 2.).max(1.)
+/// 计算输入框内文字的自动换行宽度（扣除左右内边距、左侧提示符槽与右侧计数预留）。
+pub(super) fn input_wrap_width(box_width: f32, reserve_right: f32) -> f32 {
+    (box_width - INPUT_PAD_X * 2. - PROMPT_SLOT_W - reserve_right.max(0.)).max(1.)
 }
 
 /// 计算消息及候选提示文字的自动换行宽度，保证外框不超出聊天区宽度。
@@ -131,10 +130,12 @@ pub(super) fn layout_input(
     cursor: usize,
     box_width: f32,
     font: FontId,
+    reserve_right: f32,
 ) -> InputLayout {
     let min_line_h = font.size.max(1.);
-    let wrap_w = input_wrap_width(box_width);
-    let galley = p.layout_job(wrap_job(text.to_string(), font, Color32::WHITE, wrap_w));
+    let reserve_right = reserve_right.max(0.);
+    let wrap_w = input_wrap_width(box_width, reserve_right);
+    let galley = p.layout_job(wrap_job(text.to_string(), font, text_main(), wrap_w));
     let total_rows = galley.rows.len();
     let clamped_cursor = cursor.min(text.chars().count());
     let cursor_row = if total_rows == 0 {
@@ -164,13 +165,14 @@ pub(super) fn layout_input(
         scroll_y,
         box_height,
         extra_y,
+        reserve_right,
     }
 }
 
-/// 返回输入框文字在屏幕上的绘制原点（已计入 4 行窗口滚动偏移）。
+/// 返回输入框文字在屏幕上的绘制原点（已计入左侧提示符槽与 4 行窗口滚动偏移）。
 pub(super) fn input_text_origin(layout: &InputLayout, rect: Rect) -> Pos2 {
     Pos2::new(
-        rect.left() + INPUT_PAD_X,
+        rect.left() + INPUT_PAD_X + PROMPT_SLOT_W,
         rect.top() + INPUT_PAD_Y + layout.extra_y - layout.scroll_y,
     )
 }
@@ -185,10 +187,9 @@ pub(super) fn caret_segment(
     let origin = input_text_origin(layout, rect);
     let clamped = cursor.min(text_char_len);
     let local = layout.galley.pos_from_cursor(CCursor::new(clamped));
-    let x = (origin.x + local.min.x).clamp(
-        rect.left() + INPUT_PAD_X - 1.,
-        rect.right() - INPUT_PAD_X + 1.,
-    );
+    let min_x = rect.left() + INPUT_PAD_X + PROMPT_SLOT_W - 1.;
+    let max_x = (rect.right() - INPUT_PAD_X - layout.reserve_right + 1.).max(min_x);
+    let x = (origin.x + local.min.x).clamp(min_x, max_x);
     let top = (origin.y + local.min.y).max(rect.top() + 3.);
     let bottom = (origin.y + local.max.y).min(rect.bottom() - 3.);
     [Pos2::new(x, top), Pos2::new(x, bottom.max(top + 1.))]

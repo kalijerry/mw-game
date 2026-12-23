@@ -84,6 +84,7 @@ mod site_family;
 mod site_fluid;
 mod site_generation;
 mod site_hand;
+mod site_haste;
 mod site_host;
 mod site_plan;
 mod site_power;

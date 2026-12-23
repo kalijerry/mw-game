@@ -2,7 +2,8 @@
 
 use crate::altar_field::GROWTH_OFFERING;
 use crate::store::STORE_ID;
-use mw_runtime::sites::supply_link::{Pulse, Pulses};
+use mw_rites::magic_ritual_circles_1::TEMPO_PCT;
+use mw_runtime::sites::supply_link::{Haste, Hastes, Pulse, Pulses};
 use mw_runtime::sites::world_link::{Stocked, WorldRequest, WorldRequests};
 use std::collections::BTreeMap;
 
@@ -39,8 +40,22 @@ pub struct AltarView {
     pub bounty_left_ms: u64,
     /// 丰收生效时的半径（格）。
     pub bounty_radius: u32,
+    /// 催工还剩多久（游戏毫秒），0 表示没有生效。
+    pub tempo_left_ms: u64,
+    /// 催工生效时的半径（格）。
+    pub tempo_radius: u32,
     /// 挂着的世界请求。
     pub requests: Vec<WorldRequest>,
+}
+
+impl Hastes for AltarView {
+    fn haste(&self) -> Option<Haste> {
+        (self.tempo_left_ms > 0).then_some(Haste {
+            radius: self.tempo_radius,
+            pct: TEMPO_PCT,
+            left_ms: self.tempo_left_ms,
+        })
+    }
 }
 
 impl Pulses for AltarView {

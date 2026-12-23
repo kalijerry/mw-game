@@ -30,7 +30,8 @@ fn find_tube(_ctx: &GenCtx, cfg: LavaV2Config) -> (i64, BasaltTube) {
                     if let Some(t) = tube_for_node(seed, &node, cfg) {
                         let (cx, fy, cz) = t.center;
                         let (_, hw, h, _) = t.dims;
-                        if hw >= 8
+                        if hw >= 10
+                            && h >= 10
                             && g.ctx().height.surface(seed, cx, cz) >= fy + h + 6
                             && ZoneParams::sample(seed, cx, cz).heat >= cfg.heat_threshold
                         {
@@ -125,10 +126,15 @@ fn a6_tube_has_varied_columns_recessed_trough_and_walkways() {
             if s.abs() > len / 2 || perp.abs() > hw {
                 continue;
             }
-            let (in_col, col, row) = BasaltTube::hex_cell(x, z);
-            if in_col && perp.abs() >= hw / 3 + 5 {
-                let (fh, _) = t.column_heights(seed, col, row);
-                heights.insert(fh);
+            let (in_col, _, _) = BasaltTube::hex_cell(x, z);
+            if in_col && perp.abs() >= hw / 3 + 5 && t.in_arch(perp, fy + 5) {
+                let mut col_h = 0_i64;
+                while col_h < 6 && get(x, fy + col_h, z) == Some(p.lava.basalt) {
+                    col_h += 1;
+                }
+                if col_h > 0 {
+                    heights.insert(col_h);
+                }
             }
             if s == 0 && perp == 0 {
                 let lava_y = fy - 1 - rec;
