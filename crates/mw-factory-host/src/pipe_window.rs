@@ -12,6 +12,9 @@ pub const TAG: u8 = b'P';
 /// 面件设置附在任意窗口内容前面时的标记。
 const COVERS: &[u8] = b"\xffCVR";
 
+/// 面件设置里附带机器存量的行首。
+pub const STOCK: &str = "stock ";
+
 /// 一格管件上的设置。
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct PipeWindow {
@@ -86,9 +89,15 @@ impl FactoryState {
     /// 这一格装着面件时，把设置附在窗口内容 `data` 前面，联机客户端据此按现值开面件窗口；
     /// 没装面件时原样返回。
     pub fn with_covers(&self, pos: BlockPos, rev: u64, data: Option<Vec<u8>>) -> Option<Vec<u8>> {
-        let lines: Vec<String> = (self.industry.covers.at(pos))
+        let mut lines: Vec<String> = (self.industry.covers.at(pos))
             .map(|(face, c)| self.industry.cover_text(face, c))
             .collect();
+        // 机器的存量客户端从窗口里算不出来，读数件要用时一起带过去。
+        if self.industry.covers.shows_readout(pos) {
+            if let Some((value, capacity)) = self.industry.machine_stock(pos) {
+                lines.push(format!("{STOCK}{value} {capacity}"));
+            }
+        }
         if lines.is_empty() {
             return data;
         }
