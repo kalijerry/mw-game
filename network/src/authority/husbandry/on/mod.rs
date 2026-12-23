@@ -43,6 +43,7 @@ pub(in crate::authority) struct HusbandryServer {
     /// 饲槽在存档方块表里的编号。
     trough: u32,
     last_ms: u64,
+    terrain_cursor: Option<u64>,
     seen: BTreeSet<ChunkPos>,
     land: world::Land,
     /// 最近的惊吓，只在内存里。
@@ -65,6 +66,21 @@ pub(in crate::authority) fn open(
         apply_specs(table);
     }
     Ok(pens)
+}
+
+impl crate::authority::state::AuthorityState {
+    /// `id` 是能上鞍的野生牲畜时返回它的位置：畜栏里的不算，只在主维度。
+    pub(in crate::authority) fn saddle_target(&self, id: u64) -> Option<[Coord; 3]> {
+        let husbandry = self.husbandry.as_ref()?;
+        if husbandry.host.penned(id) || !self.cur_dim.is_main() {
+            return None;
+        }
+        self.wildlife
+            .active_actors()
+            .into_iter()
+            .find(|(a, kind, _)| *a == id && kind == mw_transport::MOUNT_HOST_KIND)
+            .map(|(_, _, pos_mm)| pos_mm)
+    }
 }
 
 impl HusbandryServer {
@@ -110,6 +126,7 @@ impl HusbandryServer {
             pending: None,
             trough,
             last_ms: now,
+            terrain_cursor: None,
             seen: BTreeSet::new(),
             scares: Vec::new(),
             land: world::Land {
@@ -121,24 +138,7 @@ impl HusbandryServer {
             },
         }))
     }
-}
 
-impl crate::authority::state::AuthorityState {
-    /// `id` 是能上鞍的野生牲畜时返回它的位置：畜栏里的不算，只在主维度。
-    pub(in crate::authority) fn saddle_target(&self, id: u64) -> Option<[Coord; 3]> {
-        let husbandry = self.husbandry.as_ref()?;
-        if husbandry.host.penned(id) || !self.cur_dim.is_main() {
-            return None;
-        }
-        self.wildlife
-            .active_actors()
-            .into_iter()
-            .find(|(a, kind, _)| *a == id && kind == mw_transport::MOUNT_HOST_KIND)
-            .map(|(_, _, pos_mm)| pos_mm)
-    }
-}
-
-impl HusbandryServer {
     /// 写 `husbandry_state` 域，字节与单机相同。
     pub(in crate::authority) fn save(&self, store: &mut dyn StateStore) -> Result<()> {
         store.write_state(HUSBANDRY_DOMAIN, &self.host.save())?;

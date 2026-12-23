@@ -17,6 +17,7 @@ fn sample(players: [u64; 2]) -> SurveySave {
                     remaining: 321,
                     at_ms: 2000,
                 }),
+                vein_meta: None,
             },
         );
         layer.discover(SiteKey {
