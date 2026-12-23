@@ -197,7 +197,7 @@ fn moving_vehicle_space_drop_steps_under_real_frame_sample() {
 
 #[test]
 fn ring_drop_observation_rates_match_fixed_120hz_steps() {
-    let run = |hz: u32| -> (u64, [f32; 3], [f32; 3]) {
+    let run = |hz: u32| -> (u64, [f64; 3], [f32; 3]) {
         let (items, _) = default_items().unwrap();
         let mut game = VoxelGame::open(None, 2673, cfg(2)).unwrap();
         let dirt = items.id("dirt").unwrap();

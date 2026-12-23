@@ -64,6 +64,7 @@ pub fn handle(s: &mut Session, req: &Value) -> Value {
             }
         }
     }
+    s.sync();
     let final_cell = feet_cell(s);
     let arrived = (final_cell.x - goal.x).abs() <= 1
         && (final_cell.z - goal.z).abs() <= 1

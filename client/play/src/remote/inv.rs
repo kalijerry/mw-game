@@ -264,7 +264,7 @@ impl VoxelGame {
 
     /// 玩家附近、近期没有请求过的掉落堆。同一堆在冷却内不重复发，服务端按先后决定归属。
     pub fn remote_pickups(&mut self, dt_ms: u32) -> Vec<RemoteCmd> {
-        let center = (self.player.body.pos + glam::DVec3::new(0., 0.9, 0.)).as_vec3();
+        let center = self.player.body.pos + glam::DVec3::new(0., 0.9, 0.);
         let (Some(life), Some(edits)) = (&self.remote_life, &mut self.remote_edits) else {
             return Vec::new();
         };
@@ -275,8 +275,8 @@ impl VoxelGame {
         });
         let mut out = Vec::new();
         for (id, (_, _, drop)) in &life.drops {
-            let at = glam::Vec3::from_array(drop.pos);
-            if at.distance(center) <= NEAR_M && !asked.contains_key(id) {
+            let at = glam::DVec3::from_array(drop.pos);
+            if at.distance(center) <= f64::from(NEAR_M) && !asked.contains_key(id) {
                 asked.insert(*id, ASK_AGAIN_MS);
                 out.push(RemoteCmd::Pickup { drop_id: *id });
             }

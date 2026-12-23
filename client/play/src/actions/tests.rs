@@ -37,7 +37,7 @@ fn chests_v3_bytes_are_read_and_rewritten_identically_by_the_domain() {
 }
 
 #[test]
-fn drops_bytes_stay_v1_and_survive_a_domain_take() {
+fn drops_bytes_stay_in_the_plain_format_and_survive_a_domain_take() {
     use mw_mod_drops::{DropsDomain, DropsRead, DropsStage, Intent};
     use mw_runtime::action::Domain;
     let items = items();
@@ -46,7 +46,7 @@ fn drops_bytes_stay_v1_and_survive_a_domain_take() {
     drops.scatter([1.5, 70.0, 2.5], dirt.0, 9, 64, 0.0);
     drops.spawn([3.5, 70.0, 2.5], [0.0; 3], dirt.0, 2, 0.0);
     let before = drops.legacy_bytes();
-    assert_eq!(before[0], 1, "接入物品表不改单机的 v1 字节");
+    assert_eq!(before[0], 4, "接入物品表不改单机的版本，位置是双精度");
     let id = drops.near([1.5, 70.0, 2.5], 0.5)[0].id;
     let intent = Intent::Take {
         id,

@@ -7,12 +7,11 @@
 use super::act_terrain::LocalTerrain;
 use super::act_views::DropsSnap;
 use super::command::{AuthorityCommand, CommandReceipt};
-use super::exec_xp::neighbor;
 use super::state::AuthorityState;
 use super::terrain::{TerrainSnapshot, TERRAIN_ID};
 use anyhow::{anyhow, bail, Result};
 use mw_actions::base::{run_base, BaseStages, BaseViews};
-use mw_actions::{Action, ContainerOp, Outcome, Request};
+use mw_actions::{face_neighbor, Action, ContainerOp, Outcome, Request};
 use mw_coord::{coord, Coord};
 use mw_mod_containers::CONTAINERS_ID;
 use mw_mod_drops::DROPS_ID;
@@ -117,7 +116,7 @@ fn check_and_commit(
             expect_chunk_rev,
         } => {
             pin_chunk(&mut expect, pos, expect_chunk_rev);
-            let target = neighbor(pos, face).ok_or_else(|| anyhow!("bad face"))?;
+            let target = face_neighbor(pos, face).ok_or_else(|| anyhow!("bad face"))?;
             (
                 Action::UseBlock {
                     pos,

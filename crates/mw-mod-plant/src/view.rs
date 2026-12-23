@@ -70,6 +70,8 @@ pub struct HallView {
     pub gaps: Vec<BlockPos>,
     /// 现在卡在哪；正常生产为 `None`。
     pub stall: Option<Stall>,
+    /// 有工位闲着在等的、要从外面送来的料；别的工位还在做时也列出来。开不了工另有原因时是空的。
+    pub waiting: Vec<Res>,
     /// 开着的门数。
     pub open_doors: usize,
     /// 缺项。

@@ -226,7 +226,7 @@ pub(crate) fn check_drops(
     if total as u64 > u64::from(views.drops.room()) {
         return Err(Reject::Invalid("地面掉落已满"));
     }
-    let center = pos.map(|v| v as f32 + 0.5);
+    let center = pos.map(|v| v as f64 + 0.5);
     let (mut reads, mut writes, mut ledger) = (Vec::new(), Vec::new(), Ledger::default());
     for (idx, (key, count)) in chunks.into_iter().enumerate() {
         let vel = if total == 1 {

@@ -76,7 +76,7 @@ impl AuthorityState {
     /// - 非区域测试宿主在无玩家且无强制块时返回 `None`，保留现有直驱测试语义。
     pub(in crate::authority) fn sim_range(&self) -> Option<SimRange> {
         let centers: Vec<ChunkPos> = self
-            .online_positions()
+            .online_feet()
             .into_iter()
             .filter(|(id, _)| self.dims.current(*id).dim == self.cur_dim)
             .map(|(_, feet)| {
@@ -100,7 +100,7 @@ impl AuthorityState {
         let dim = self.cur_dim.as_str();
         let now_ms = self.world.now_ms();
         let occupied: BTreeSet<u32> = self
-            .online_positions()
+            .online_feet()
             .into_iter()
             .filter(|(id, _)| self.dims.current(*id).dim == self.cur_dim)
             .filter_map(|(id, _)| self.aboard(id).map(|a| a.space))

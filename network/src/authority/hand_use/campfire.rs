@@ -200,7 +200,7 @@ impl AuthorityState {
         if self.dims.current(by).dim != *dim {
             return false;
         }
-        let snap = self.players.snap(by, self.player_position(by));
+        let snap = self.players.snap(by, self.player_feet(by));
         snap.core(by.0).is_some_and(|c| {
             let far: f64 = (0..3).map(|i| (c.pose.pos[i] - at[i] as f64).powi(2)).sum();
             far <= f64::from(KEEP_REACH).powi(2)

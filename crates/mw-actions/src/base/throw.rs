@@ -107,7 +107,7 @@ pub(crate) fn check_drops(
     let (key, count, ops) = plan(views, player, from, count)?;
     let eye = views.eye(player).ok_or(Reject::Missing)?;
     let dir = direction(aim);
-    let mut pos: [f32; 3] = std::array::from_fn(|i| eye[i] + dir[i] * 0.4);
+    let mut pos: [f64; 3] = std::array::from_fn(|i| eye[i] + f64::from(dir[i]) * 0.4);
     pos[1] -= 0.2;
     let mut vel = dir.map(|v| v * 5.0);
     vel[1] += 1.5;

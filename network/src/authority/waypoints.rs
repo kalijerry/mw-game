@@ -87,8 +87,13 @@ impl WaypointsServer {
     }
 
     /// 玩家死亡：在服务端权威位置记一个死亡点。路标已满或位置越界等失败不影响死亡本身。
-    pub(in crate::authority) fn record_death(&mut self, player: u64, dim: &str, at: [f32; 3]) {
-        let Some([x, y, z]) = floor_pos(at) else {
+    pub(in crate::authority) fn record_death<F: Into<f64>>(
+        &mut self,
+        player: u64,
+        dim: &str,
+        at: [F; 3],
+    ) {
+        let Some([x, y, z]) = floor_pos(at.map(Into::into)) else {
             return;
         };
         if self
@@ -149,7 +154,7 @@ impl WaypointsServer {
     /// 执行一条 `/waypoint` 子命令，返回回执消息与是否改了状态。
     fn run(
         &mut self,
-        (player, dim, at): (u64, &str, Option<[f32; 3]>),
+        (player, dim, at): (u64, &str, Option<[f64; 3]>),
         line: &str,
     ) -> Result<(String, bool)> {
         let args: Vec<&str> = line.split_ascii_whitespace().collect();
@@ -194,10 +199,10 @@ impl WaypointsServer {
     }
 }
 
-fn floor_pos(at: [f32; 3]) -> Option<[Coord; 3]> {
-    let x = mw_world::floor_to_coord(f64::from(at[0]))?;
-    let y = mw_world::floor_to_coord(f64::from(at[1]))?;
-    let z = mw_world::floor_to_coord(f64::from(at[2]))?;
+fn floor_pos(at: [f64; 3]) -> Option<[Coord; 3]> {
+    let x = mw_world::floor_to_coord(at[0])?;
+    let y = mw_world::floor_to_coord(at[1])?;
+    let z = mw_world::floor_to_coord(at[2])?;
     mw_world::in_horizontal_bounds(i64::from(x), i64::from(z)).then_some([x, y, z])
 }
 
@@ -218,7 +223,7 @@ pub(super) fn run(
     player: PlayerId,
     line: &str,
 ) -> Result<ServerCommandReceipt> {
-    let at = st.player_position(player);
+    let at = st.player_feet(player);
     let dim = st.dims.current(player).dim.as_str().to_owned();
     let w = st.waypoints.as_mut().context("waypoints are not enabled")?;
     let (message, changed) = w.run((player.0, &dim, at), line)?;

@@ -6,7 +6,7 @@ mod hall_kit;
 use hall_kit::Hall;
 use mw_machine::Machine;
 use mw_mod_plant::Stall;
-use mw_world::{BlockPos, Coord};
+use mw_world::{BlockAccess, BlockPos, BlockRegistry};
 
 const TERMINAL: BlockPos = BlockPos::new(2, 2, 2);
 const IN: BlockPos = BlockPos::new(1, 2, 3);
@@ -24,8 +24,8 @@ const DEVICES: [&str; 7] = [
     "mill_furnace+press_t5+mill_stand+mill_cooling+mill_coiler+plant_control+plant_power",
 ];
 
-/// 四面和头顶各留一格；返回东墙。每 4000 格一台排风扇，电分六路进。
-fn build(hall: &mut Hall) -> Coord {
+/// 四面和头顶各留一格；返回外壳最远一格。每 4000 格一台排风扇，电分六路进。
+fn build(hall: &mut Hall) -> BlockPos {
     let far = hall.line_up(&DEVICES).offset([2, 1, 2]);
     hall.shell(far, &["plant_siding", "plant_truss"]);
     let inside = (far.x - 2) * (far.y - 2) * (far.z - 2);
@@ -50,7 +50,7 @@ fn build(hall: &mut Hall) -> Coord {
     }
     hall.put(TERMINAL, "plant_terminal_steel");
     hall.flush();
-    far.x
+    far
 }
 
 /// 往进料口加料，加到放不下为止，返回放进多少。
@@ -72,9 +72,28 @@ fn pour(hall: &mut Hall, at: BlockPos, key: &str, ml: u32) -> u32 {
 /// 转炉一次 4800，吹 2 炉；9600 钢水浇 4 批成 96 锭；轧 4 批成 136 张钢板。
 #[test]
 fn the_works_burns_its_own_gas_to_heat_the_blast() {
+    smelt(None);
+}
+
+/// 热风炉的控制柜关掉两分半，高炉没有热风就停着，等在厂里的矿、焦和铁水都还在；重新送风接着炼，总数一样。
+#[test]
+fn cutting_the_blast_keeps_every_charge() {
+    smelt(Some(150));
+}
+
+/// 图上叫这个名字的方块都在哪。
+fn find(hall: &Hall, name: &str, far: BlockPos) -> Vec<BlockPos> {
+    let id = hall.reg.lookup(&format!("base:{name}")).unwrap();
+    let column = |x| (1..=far.z).map(move |z| BlockPos::new(x, 2, z));
+    let cells = (1..=far.x).flat_map(column);
+    cells.filter(|&p| hall.world.block(p) == Some(id)).collect()
+}
+
+/// 炼完那一批料；`cut` 给出中途停风多少秒。
+fn smelt(cut: Option<u32>) {
     let mut hall = Hall::open(None);
-    let east = build(&mut hall);
-    let out = BlockPos::new(east, 2, 3);
+    let far = build(&mut hall);
+    let out = BlockPos::new(far.x, 2, 3);
     hall.run(3_000);
     let view = hall.state.plant_view(TERMINAL).unwrap();
     assert!(view.formed && view.missing.is_empty(), "{view:?}");
@@ -84,7 +103,23 @@ fn the_works_burns_its_own_gas_to_heat_the_blast() {
     let mut plates = 0;
     let mut slag = 0;
     // 摆开整条压板线后厂房长到一百多格，搬运的路远。
-    for _ in 0..480 {
+    // 和热风炉同一排的控制柜；高炉的主格。
+    let stoves = find(&hall, "works_hot_stove", far);
+    let mut desks = find(&hall, "plant_control", far);
+    desks.retain(|d| stoves.iter().any(|s| s.z == d.z));
+    let furnace = find(&hall, "works_blast_furnace", far)[0];
+    let off = 60..60 + cut.unwrap_or(0);
+    let mut blown = 0;
+    for second in 0..480 + off.len() as u32 {
+        if !off.is_empty() && (second == off.start || second == off.end) {
+            for &desk in &desks {
+                assert!(hall.state.set_plant_switch(desk, second == off.end));
+            }
+        }
+        // 停风前开的那一炉吹完，之后不该再开炉。
+        if second > off.start + 30 && off.contains(&second) {
+            blown += u32::from(hall.state.plant_device_running(furnace) == Some(true));
+        }
         coal -= feed(&mut hall, "coal", coal);
         ore -= feed(&mut hall, "iron_ore", ore);
         oxygen -= pour(&mut hall, OXYGEN, "oxygen", oxygen.min(500));
@@ -100,6 +135,7 @@ fn the_works_burns_its_own_gas_to_heat_the_blast() {
         }
     }
     let view = hall.state.plant_view(TERMINAL).unwrap();
+    assert_eq!(blown, 0, "没有热风还在出铁");
     assert_eq!((coal, ore, oxygen, water), (0, 0, 0, 0), "{view:?}");
     assert_eq!((plates, slag), (136, 28), "{view:?}");
     assert_eq!(view.busy, 0, "{view:?}");

@@ -39,6 +39,8 @@ def replacement(table, found):
 def scan(root, files, table):
     """返回 `(文件, 行号, 旧名, 新名)`。文件名里的旧名记在第 0 行。"""
     rx, hits = pattern(table), []
+    # 整个正则扫全仓库要好几秒：先按字面子串筛，绝大多数文件一个旧名也不含。
+    words = [old.rstrip("*") for old in table]
     for name in files:
         path = root / name
         if name in EXEMPT or not path.is_file():
@@ -48,7 +50,7 @@ def scan(root, files, table):
         if path.suffix in BINARY:
             continue
         text = path.read_text(encoding="utf-8", errors="ignore")
-        if not rx.search(text):
+        if not any(word in text for word in words) or not rx.search(text):
             continue
         for number, line in enumerate(text.splitlines(), 1):
             hits.extend((name, number, found, replacement(table, found)) for found in rx.findall(line))

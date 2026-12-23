@@ -8,13 +8,13 @@ use mw_coord::Coord;
 use mw_session::PlayerId;
 
 /// 离开躺下位置超过这么远（米）算起身。
-const WAKE_DISTANCE: f32 = 1.5;
+const WAKE_DISTANCE: f64 = 1.5;
 
 /// 一名已躺下玩家的快照。
 #[derive(Clone, Copy)]
 pub(super) struct Sleeper {
     bed: [Coord; 3],
-    feet: Option<[f32; 3]>,
+    feet: Option<[f64; 3]>,
     health: u32,
 }
 
@@ -27,9 +27,9 @@ impl AuthorityState {
         let Some(s) = self.sleepers.get(&player) else {
             return false;
         };
-        let moved = match (s.feet, self.player_position(player)) {
+        let moved = match (s.feet, self.player_feet(player)) {
             (Some(a), Some(b)) => {
-                (0..3).map(|i| (a[i] - b[i]).powi(2)).sum::<f32>() > WAKE_DISTANCE.powi(2)
+                (0..3).map(|i| (a[i] - b[i]).powi(2)).sum::<f64>() > WAKE_DISTANCE.powi(2)
             }
             _ => false,
         };
@@ -53,7 +53,7 @@ impl AuthorityState {
         } else if self.wildlife.is_night() {
             let sleeper = Sleeper {
                 bed,
-                feet: self.player_position(player),
+                feet: self.player_feet(player),
                 health: self.health_of(player),
             };
             self.sleepers.insert(player, sleeper);

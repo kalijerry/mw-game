@@ -103,7 +103,7 @@ fn hall_purifies_then_makes_chips_and_survives_reload() {
     assert_eq!(hall.output(OUT, "wafer_g2"), 0, "{view:?}");
     // 晶锭和镀膜片都用完了，页面要说清缺哪样：按设备顺序先报切片机的晶锭。
     let short = hall.state.plant_short(&view);
-    assert_eq!(short, Some(("boule_silicon".to_owned(), false)), "{view:?}");
+    assert_eq!(short[0], ("boule_silicon".to_owned(), false), "{view:?}");
 
     let view = reopened(hall, "near");
     assert!(view.formed && !view.checking, "{view:?}");

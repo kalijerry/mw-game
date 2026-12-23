@@ -1,8 +1,11 @@
 //! 无头代理宿主集成测试：覆盖状态字段、移动、挖掘拾取、放置与结构化动作、确定性以及中文报错。
 
+mod support;
+
 use mw_agent::{handle, OpenOptions, Session};
 use mw_world::Coord;
 use serde_json::{json, Value};
+use support::spawn_and_list;
 
 fn open_flat() -> Session {
     let opts = OpenOptions {
@@ -11,6 +14,7 @@ fn open_flat() -> Session {
         creative: false,
         dir: None,
         flat: true,
+        classic: std::env::var_os("MW_AGENT_CLASSIC").is_some(),
     };
     Session::open(&opts).expect("应能无窗口打开超平坦世界")
 }
@@ -171,10 +175,12 @@ fn deterministic_replay_matches_state_and_inventory() {
         for req in &script {
             ok(&mut s, req.clone());
         }
-        (
-            ok(&mut s, json!({"cmd": "agent.state"})),
-            ok(&mut s, json!({"cmd": "agent.inventory"})),
-        )
+        let mut state = ok(&mut s, json!({"cmd": "agent.state"}));
+        // 本地宿主里昼夜由服务端按拍走，等回话时也走，走几拍看机器快慢。
+        if std::env::var_os("MW_AGENT_CLASSIC").is_none() {
+            state.as_object_mut().unwrap().remove("day_time");
+        }
+        (state, ok(&mut s, json!({"cmd": "agent.inventory"})))
     };
     let (st1, inv1) = run();
     let (st2, inv2) = run();
@@ -246,17 +252,7 @@ fn extended_state_inventory_scene_tools_and_commands() {
     );
     assert_eq!(set["placed"], 4);
 
-    let spawned = ok(
-        &mut s,
-        json!({"cmd": "agent.spawn_actor", "kind": "base:wanderer", "ahead": 3.0}),
-    );
-    let aid = spawned["id"].as_u64().unwrap();
-    let actors = ok(&mut s, json!({"cmd": "agent.actors", "radius": 16}));
-    assert!(actors["actors"]
-        .as_array()
-        .unwrap()
-        .iter()
-        .any(|a| a["id"] == aid));
+    spawn_and_list(&mut s);
 
     let drops = ok(&mut s, json!({"cmd": "agent.drops", "radius": 16}));
     assert!(drops["drops"].is_array());

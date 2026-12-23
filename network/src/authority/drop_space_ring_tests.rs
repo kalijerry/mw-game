@@ -55,7 +55,7 @@ fn simulate_drop(
     phase_ms: i64,
     pos_mm: [Coord; 3],
     ticks_50ms: usize,
-) -> ([f32; 3], [f32; 3]) {
+) -> ([f64; 3], [f32; 3]) {
     let mut modules = ModuleSet::new();
     modules.add(
         HostDrops::new(true, None).with_space_resolver(Arc::new(RingEnvResolver {
@@ -118,7 +118,7 @@ fn forge_ring_drops_settle_on_deck_at_bottom_side_and_top() {
                 [u_mm, 500, 10_500],
                 20, // 1.0 s = 120 * FIXED_DT
             );
-            let u0 = u_mm as f32 / 1000.0;
+            let u0 = u_mm as f64 / 1000.0;
             assert!(
                 (pos[0] - u0).abs() < 0.05,
                 "{label} u={u0}: pos={pos:?}, vel={vel:?}"

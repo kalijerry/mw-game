@@ -1,5 +1,6 @@
 """离线核对源文件规模、实际清单位置、直接依赖和锁定的客户端依赖。"""
 
+import functools
 import json
 from pathlib import Path
 import re
@@ -74,8 +75,13 @@ def dependency_error(owner, dep, root):
 
 
 def closest_directory(path, candidates):
-    return max((p for p in candidates if path.is_relative_to(p)),
-               key=lambda p: len(p.parts), default=None)
+    """candidates 是目录集合。沿父目录往上找：逐个候选比对在几百个模块上要跑几十秒。"""
+    return next((p for p in (path, *path.parents) if p in candidates), None)
+
+
+@functools.lru_cache(maxsize=None)
+def directories(root, folders):
+    return frozenset(root / folder for folder in folders)
 
 
 def package_errors(package, workspace, root):
@@ -85,13 +91,13 @@ def package_errors(package, workspace, root):
         yield f"{manifest} 未登记模块 {name}"
         return
     directory = root / PACKAGES[name][0]
-    expected_workspace = closest_directory(directory, (root / w for w in WORKSPACES))
+    expected_workspace = closest_directory(directory, directories(root, tuple(WORKSPACES)))
     if manifest != directory / "Cargo.toml" or workspace != expected_workspace:
         yield f"{manifest} 模块 {name} 的工作区或目录错误，应位于 {directory}"
     for target in package["targets"]:
         src = Path(target["src_path"]).resolve()
         # 场景包位于工作区根，不能借用下级独立包的源码作为自己的入口。
-        if closest_directory(src, (root / p for p, _ in PACKAGES.values())) != directory:
+        if closest_directory(src, directories(root, tuple(p for p, _ in PACKAGES.values()))) != directory:
             yield f"{manifest} 目标 {target['name']} 的入口位于模块之外"
     # 包括所有目标、可选、开发和构建依赖，不能只检查当前主机启用的功能。
     for dep in package["dependencies"]:

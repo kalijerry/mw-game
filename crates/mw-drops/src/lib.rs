@@ -4,7 +4,7 @@
 //! 被水流推并上浮、被同空间玩家吸附拾取、同空间且同附加数据合并、久了消失、能存进字节。
 //! 它不认识世界和背包，只通过 [`Field`]（脚下实心、液体、水流与材质）和拾取回调交换数据。
 //!
-//! 位置单位是格，一格一米。
+//! 位置单位是格，一格一米，用双精度；速度用单精度。
 
 mod bytes;
 mod collect;
@@ -17,7 +17,7 @@ mod physics;
 mod ring_accel;
 mod shape;
 
-pub use bytes::DecodeError;
+pub use bytes::{DecodeError, RECORD as RECORD_BYTES};
 pub use drops::{Drops, ItemDrop, Params};
 pub use env::{
     corotating_tangent_vel, enter_from_outer_vel, outside_vehicle_bounds, release_throw_vel_outer,

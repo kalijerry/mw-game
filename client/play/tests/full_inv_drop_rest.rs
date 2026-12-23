@@ -59,14 +59,14 @@ fn setup_legacy_ring(
 fn overworld_full_inventory_does_not_hover_nearby_drop() {
     let mut rig = Rig::new(Mode::Survival);
     fill_inv_with_stone(&mut rig.inv, &rig.items);
-    let floor_y = (rig.floor.y + 1) as f32;
-    let body = rig.game.player().body.pos.as_vec3() - glam::Vec3::Y * 0.7;
+    let floor_y = (rig.floor.y + 1) as f64;
+    let body = rig.game.player().body.pos - glam::DVec3::Y * 0.7;
     let drop_pos = [
-        rig.floor.x as f32 + 1.5,
+        rig.floor.x as f64 + 1.5,
         floor_y + 0.5,
-        rig.floor.z as f32 + 0.5,
+        rig.floor.z as f64 + 0.5,
     ];
-    let dist = (glam::Vec3::from_array(drop_pos) - body).length();
+    let dist = (glam::DVec3::from_array(drop_pos) - body).length();
     assert!(
         dist > 0.5 && dist < 1.8,
         "掉落物应位于吸附区间 (0.5, 1.8) 内，实测 {dist}"
@@ -81,14 +81,14 @@ fn overworld_full_inventory_does_not_hover_nearby_drop() {
         let d = rig.game.loose_items().next().expect("满背包掉落物不应消失");
         ys.push((d.pos, d.vel));
     }
-    let y_min = ys.iter().map(|(p, _)| p[1]).fold(f32::INFINITY, f32::min);
+    let y_min = ys.iter().map(|(p, _)| p[1]).fold(f64::INFINITY, f64::min);
     let y_max = ys
         .iter()
         .map(|(p, _)| p[1])
-        .fold(f32::NEG_INFINITY, f32::max);
+        .fold(f64::NEG_INFINITY, f64::max);
     let p_last = ys.last().unwrap().0;
     let v_last = ys.last().unwrap().1;
-    let dist_last = (glam::Vec3::from_array(p_last) - body).length();
+    let dist_last = (glam::DVec3::from_array(p_last) - body).length();
     assert!(
         dist_last > 0.5 && dist_last < 1.8,
         "掉落物仍应处于玩家吸附范围内，实测 {dist_last}"
@@ -159,14 +159,14 @@ fn ring_full_inventory_at_pit_edge_does_not_hover_drop() {
     let y_min = samples
         .iter()
         .map(|(p, _)| p[1])
-        .fold(f32::INFINITY, f32::min);
+        .fold(f64::INFINITY, f64::min);
     let y_max = samples
         .iter()
         .map(|(p, _)| p[1])
-        .fold(f32::NEG_INFINITY, f32::max);
+        .fold(f64::NEG_INFINITY, f64::max);
     let p_last = samples.last().unwrap().0;
     let v_last = samples.last().unwrap().1;
-    let dist_last = (glam::Vec3::from_array(p_last) - body).length();
+    let dist_last = (glam::DVec3::from_array(p_last) - body.as_dvec3()).length();
     assert!(
         dist_last < 1.8,
         "测试须保持站在吸附范围内 (< 1.8 格)，实测 {dist_last}"
@@ -195,11 +195,11 @@ fn partial_room_still_attracts_and_collect_in_space_respects_full_bag() {
     let dirt_id = rig.id("dirt");
     let max = rig.items.max_stack(dirt_id);
     rig.inv.inv.set(0, Some(rig.stack("dirt", max - 1)));
-    let floor_y = (rig.floor.y + 1) as f32;
+    let floor_y = (rig.floor.y + 1) as f64;
     let drop_pos = [
-        rig.floor.x as f32 + 1.5,
+        rig.floor.x as f64 + 1.5,
         floor_y + 0.125,
-        rig.floor.z as f32 + 0.5,
+        rig.floor.z as f64 + 0.5,
     ];
     rig.game.drop_item(drop_pos, rig.stack("dirt", 1), 64, 0.0);
     rig.run(1.0, DT, Mode::Survival);

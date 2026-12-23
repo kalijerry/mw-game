@@ -65,11 +65,11 @@ pub fn actors(s: &Session, req: &Value) -> Value {
 /// 列出半径内的地面掉落物。
 pub fn drops(s: &Session, req: &Value) -> Value {
     let radius = parse_radius(req, DEFAULT_RADIUS, 128.0);
-    let me = s.game.player().body.pos.as_vec3();
+    let me = s.game.player().body.pos;
     let mut out = Vec::new();
     for d in s.game.loose_items() {
-        let dist = (glam::Vec3::from(d.pos) - me).length();
-        if dist > radius {
+        let dist = (glam::DVec3::from(d.pos) - me).length();
+        if dist > f64::from(radius) {
             continue;
         }
         let item = s.items.get(mw_items::ItemId(d.item)).key.clone();
@@ -86,6 +86,9 @@ pub fn drops(s: &Session, req: &Value) -> Value {
 
 /// 在单机世界里生成一只指定种类的生物。
 pub fn spawn_actor(s: &mut Session, req: &Value) -> Value {
+    if s.host.is_some() {
+        return err("本地宿主还没有生成生物的服务端指令；要生成生物请用旧单机（--classic）");
+    }
     let Some(kind) = req.get("kind").and_then(Value::as_str) else {
         return err("缺少 kind 字符串参数");
     };
@@ -130,6 +133,14 @@ pub fn set_blocks(s: &mut Session, req: &Value) -> Value {
     let mut placed = 0usize;
     let mut skipped = 0usize;
     for (pos, name) in entries {
+        if s.host.is_some() {
+            let at = BlockPos::new(pos[0], pos[1], pos[2]);
+            match crate::host_command::set_block(s, at, &name) {
+                Ok(_) => placed += 1,
+                Err(_) => skipped += 1,
+            }
+            continue;
+        }
         let full = if name.contains(':') {
             name
         } else {
@@ -175,7 +186,7 @@ pub fn trials() -> Value {
 
 /// 把一帧表现事件精简写入事件日志（离散事件全记，连续事件仅记摘要）。
 pub fn record_fx_events(s: &mut Session, events: &[FxEvent]) {
-    let t_ms = s.game.clock_ms();
+    let t_ms = s.clock_ms();
     for ev in events {
         let text = match ev {
             FxEvent::BlockBreak { name, at, .. } => format!("block_break {name} @{at:?}"),

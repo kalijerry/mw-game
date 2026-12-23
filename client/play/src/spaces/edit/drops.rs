@@ -50,15 +50,15 @@ impl Field for SpaceField<'_> {
 
 /// 把附着空间局部位置与速度连续换算到外层世界（经 `release_to_outer_vel` 只叠加一次表面速度）。
 pub(in crate::spaces) fn release_drop_to_outer(
-    pos: [f32; 3],
+    pos: [f64; 3],
     vel: [f32; 3],
     pose: Pose,
-) -> ([f32; 3], [f32; 3]) {
-    let outer_pos = pose.point_out(pos.map(f64::from));
+) -> ([f64; 3], [f32; 3]) {
+    let outer_pos = pose.point_out(pos);
     let vel_local_in_outer = pose.way_out(vel.map(f64::from));
     let surface_vel = pose.surface_velocity(outer_pos);
     let outer_vel = release_to_outer_vel(vel_local_in_outer, surface_vel);
-    (outer_pos.map(|v| v as f32), outer_vel.map(|v| v as f32))
+    (outer_pos, outer_vel.map(|v| v as f32))
 }
 
 impl VoxelGame {
@@ -132,7 +132,7 @@ impl VoxelGame {
         let (s, (key, inner)) = (s?, self.on_space_motion()?);
         let loc = DropLocation::in_space(DEFAULT_DIM, key.0);
         let eye = inner.pos.as_vec3() + Vec3::Y * self.player().body.eye_height;
-        let body = crate::actions::body(eye).to_array();
+        let body = crate::actions::body(eye).as_dvec3().to_array();
         let drops = self.dim.simulation.edit(DROPS_ID)?.base.loose.drops_mut();
         let drop_items = drops.items().cloned();
         drops.attract_in(&loc, body, dt, &|it, d, n| {

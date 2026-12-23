@@ -13,6 +13,8 @@ pub struct Args {
     pub creative: bool,
     /// 新建普通世界时使用超平坦预设。
     pub flat: bool,
+    /// 直接跑旧单机，不经本地宿主。
+    pub classic: bool,
     /// 存档目录；省略时在系统临时目录创建并在退出时清理。
     pub world: Option<PathBuf>,
     /// 探针监听端口；省略或为 0 时由系统分配。
@@ -47,6 +49,9 @@ impl Args {
                 }
                 "--flat" => {
                     args.flat = true;
+                }
+                "--classic" => {
+                    args.classic = true;
                 }
                 "--world" => {
                     args.world = Some(PathBuf::from(next_val(&mut it, "--world")?));

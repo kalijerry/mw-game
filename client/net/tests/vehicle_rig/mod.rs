@@ -17,7 +17,8 @@ use mw_world::BlockPos;
 use std::sync::Arc;
 use std::time::{Duration, Instant};
 
-pub use terrain::{chunks, terrain, CORE, FLOOR};
+#[allow(unused_imports)]
+pub use terrain::{chunks, terrain, CORE, FLOOR, TRACK};
 pub use trunk::{trunk_bytes, MILL, TRUNK};
 
 pub struct Client {
@@ -28,7 +29,7 @@ pub struct Client {
     /// 手里的东西。为空时用固定的快捷栏。
     pub bag: Option<(PlayerInv, ItemRegistry)>,
     pub ready: bool,
-    /// 服务端说的小船：编号和位置。
+    /// 服务端说的小船和矿车：编号和位置。
     pub boats: Vec<(u64, Vec3)>,
     /// 上一帧走了多少秒。
     pub dt: f32,
@@ -99,7 +100,7 @@ impl Client {
                     self.boats = view
                         .actors
                         .iter()
-                        .filter(|a| a.kind == "base:boat")
+                        .filter(|a| ["base:boat", "base:cart"].contains(&&*a.kind))
                         .map(|a| (a.id, Vec3::from(a.pos_mm.map(|v| v as f32 / 1000.0))))
                         .collect();
                     let all = view.actors.into_iter().map(|a| RemoteActor {

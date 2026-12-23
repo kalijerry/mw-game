@@ -1,4 +1,5 @@
-//! 谐导棒：两座析谐炉贴着充谐台出刚和流，手里的材料够做修补和催长两种棒头。旁边的空箱子给搬运棒头试。
+//! 谐导棒：两座析谐炉贴着充谐台出刚和流，手里的材料够做修补和催长两种棒头。旁边的空箱子给搬运棒头试，
+//! 组装机用板和控制板装端帽。
 
 use crate::scenes::{at, id, stand};
 use mw_items::{ItemStack, PlayerInv};
@@ -17,17 +18,23 @@ pub(crate) fn build(game: &mut VoxelGame) -> Result<(), String> {
         put(game, at(x, 1, Z), furnace)?;
     }
     let cable = id(game, "cable")?;
-    for x in -2..=1 {
+    let assembler = id(game, "assembler")?;
+    put(game, at(2, 1, Z), assembler)?;
+    for x in -2..=2 {
         put(game, at(x, 1, Z - 1), cable)?;
     }
     let generator = id(game, "generator")?;
     put(game, at(-2, 1, Z - 2), generator)?;
+    // 组装机另配一座发电机，析谐炉那一台带不动它。
+    put(game, at(2, 1, Z - 2), generator)?;
     let chest = id(game, "chest")?;
     put(game, at(3, 1, Z), chest)?;
     settle(game, 10);
     let industry = game.industry().ok_or("没有工业系统")?;
-    if industry.add_fuel(at(-2, 1, Z - 2), "coal", 16) == 0 {
-        return Err("发电机加不进煤".into());
+    for pos in [at(-2, 1, Z - 2), at(2, 1, Z - 2)] {
+        if industry.add_fuel(pos, "coal", 16) == 0 {
+            return Err("发电机加不进煤".into());
+        }
     }
     // 交料要够得着。
     stand(game, 0, Z + 3)?;
