@@ -7,24 +7,41 @@
 #![warn(missing_docs)]
 
 pub mod cache;
+pub mod carve;
 pub mod compile;
+pub mod foundation;
+pub mod grammar;
+pub mod grammar_forms;
+pub mod grammar_support;
 pub mod ir;
 pub mod metrics;
 pub mod palette;
 pub mod plan;
+pub mod safety;
 pub mod sieve;
 pub mod smoke;
 pub mod stage;
 pub mod themes;
 pub mod vista;
+pub mod weather;
 
 pub use cache::{RegionPlan, SiteCache, COMPILED_PER_GEN, MACRO_PER_GEN, REGION_SIZE};
+pub use compile::compile_site_weathered;
+pub use foundation::{
+    build_dock, build_foundation, carve_entrance_throat, select_foundation_policy,
+    within_heat_radius_2, CarveVolume, FoundationPolicy,
+};
+pub use grammar::{
+    arch, arch_cells, arch_parabola_y, bridge_piers, buttress, cantilever, extrude_y, flare_rect,
+    inset_rect, octagon_ring_points, perimeter_ring_xz, ring, ring_points_xz, roof, spiral_stair,
+    spiral_stair_cells, BridgePier, BridgePlan, RoofStyle,
+};
 pub use ir::{
     compile_site_pieces, smoke_pieces, Axis2, ChunkOp, CompiledSite, FixtureKind, Pass, Piece, Rot4,
 };
 pub use palette::{
-    BiomeTheme, BlockPalette, LateCavePalette, MatToken, SignalPalette, EXTRA_BLOCKS,
-    UNBREAKABLE_CONTRACT_BLOCKS,
+    BiomeTheme, BlockPalette, LateCavePalette, MatToken, SignalPalette, WeatherBlocks,
+    EXTRA_BLOCKS, UNBREAKABLE_CONTRACT_BLOCKS,
 };
 pub use plan::{
     candidate_in_cell, sample_metrics, Dir4, ExclusionSet, SiteCandidate, SiteMetrics, Tier,
@@ -34,6 +51,10 @@ pub use plan::{
 pub use sieve::{dist_sq_i128, site_in_cell, sites_in_padded_rect, PlanCtx, PlannedSite, Rank};
 pub use stage::SiteStage;
 pub use vista::{sites_in_rect, CoarseBox, SiteSummary};
+pub use weather::{
+    apply_site_weather_and_safety, guard_chunk_safety, AgeProfile, WeatherCtx,
+    FIXTURE_TAG_PROTECTED,
+};
 
 use mw_world::BlockId;
 use mw_worldgen::WorldGen;

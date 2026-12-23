@@ -4,10 +4,12 @@
 //! `trees → fluid-markers → decor → cave-flora → specialty → sites → support`。
 
 use crate::cache::{RegionPlan, SiteCache, REGION_SIZE};
-use crate::ir::{compile_site_pieces, smoke_pieces, Pass};
+use crate::compile::compile_site_weathered;
+use crate::ir::{smoke_pieces, Pass};
 use crate::palette::BlockPalette;
-use crate::plan::ExclusionSet;
+use crate::plan::{ExclusionSet, Tier};
 use crate::sieve::{sites_in_padded_rect, PlanCtx};
+use crate::weather::{guard_chunk_safety, AgeProfile, WeatherCtx};
 use mw_worldgen::access::SIZE;
 use mw_worldgen::{ChunkAccess, GenCtx, Stage};
 use std::sync::Arc;
@@ -95,8 +97,16 @@ impl Stage for SiteStage {
         }
         // `region.sites` 已按 `rank` 升序排列；按站点 `rank` 升序、再按 6 遍顺序写入。
         for site in hits {
+            let age = AgeProfile::default_for(site.tier, site.id);
             let compiled = self.cache.compiled(ctx.seed, site.id, || {
-                compile_site_pieces(site, &smoke_pieces(site.tier), &self.palette)
+                compile_site_weathered(
+                    site,
+                    &smoke_pieces(site.tier),
+                    &self.palette,
+                    ctx.seed,
+                    ctx.height,
+                    age,
+                )
             });
             let ops = compiled.bucket(ox, oy, oz);
             if ops.is_empty() {
@@ -116,6 +126,12 @@ impl Stage for SiteStage {
                     }
                 }
             }
+            // Pass F：对非淹没站点内部执行区块级安全守卫（保护 UNBREAKABLE）。
+            let mut wctx =
+                WeatherCtx::new(ctx.seed, age, site.metrics.dominant_biome, &self.palette);
+            wctx.interior_bounds = Some(site.bounds);
+            wctx.underground = site.tier == Tier::Dungeon;
+            guard_chunk_safety(chunk, &wctx);
         }
     }
 }

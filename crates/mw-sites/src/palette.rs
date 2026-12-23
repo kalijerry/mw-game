@@ -3,8 +3,8 @@
 //! 结构蓝图只引用 [`MatToken`]，不硬编码具体方块编号；
 //! `mw-circuit` 信号元件与 `EXTENDED = 2` 洞穴方块通过可选字段注入，默认 `None` 并确定性回退。
 
-use crate::themes::build_themes;
-pub use crate::themes::{BiomeTheme, MatToken};
+use crate::themes::{build_themes, build_weather_blocks};
+pub use crate::themes::{BiomeTheme, MatToken, WeatherBlocks};
 use mw_world::BlockId;
 use mw_worldgen::biome::Biome;
 use mw_worldgen::palette::Palette;
@@ -73,6 +73,10 @@ pub struct LateCavePalette {
     pub glow_mushroom: Option<BlockId>,
     /// 洞晶。
     pub cave_crystal: Option<BlockId>,
+    /// 石笋。
+    pub stalagmite: Option<BlockId>,
+    /// 钟乳石。
+    pub stalactite: Option<BlockId>,
 }
 
 /// 宿主构建并传入 `SiteStage` 的完整方块调色板。
@@ -126,6 +130,8 @@ pub struct BlockPalette {
     pub ruin_pillar: BlockId,
     /// 遗迹封门。
     pub ruin_door: BlockId,
+    /// 风化、地基与安全兜底方块表。
+    pub weather: WeatherBlocks,
 }
 
 impl BlockPalette {
@@ -162,7 +168,10 @@ impl BlockPalette {
             .block("ruin_sealed_archive")
             .unwrap_or(base.decor.deep_stone);
         let snow_layer = opt("base:snow_layer", base.snow);
+        let coal_block = opt("base:coal_block", base.decor.deep_stone);
+        let ladder = opt("base:ladder_wood", fence);
         let themes = build_themes(base, cobble, planks, lantern, torch, campfire);
+        let weather = build_weather_blocks(base, coal_block, ladder, sealed_chest, sealed_archive);
         Self {
             air: base.air,
             stone: base.stone,
@@ -188,7 +197,14 @@ impl BlockPalette {
             ruin_floor,
             ruin_pillar,
             ruin_door,
+            weather,
         }
+    }
+
+    /// 构造注入可选 `EXTENDED = 2`（`late_terrain`）洞穴方块的调色板副本。
+    pub fn with_late_cave(mut self, late_cave: LateCavePalette) -> Self {
+        self.late_cave = Some(late_cave);
+        self
     }
 
     /// 取得指定生态对应的主题映射。
