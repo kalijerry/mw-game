@@ -42,6 +42,7 @@ const KINDS: &[(&[u8; 4], &str)] = &[
     (crate::authority::CMD_REQUEST, "commands"),
     (crate::authority::SERVER_CMD_REQUEST, "console"),
     (crate::authority::PRESENCE_REQUEST, "players"),
+    (crate::authority::PRESENCE_PUSH_REQUEST, "players_push"),
     (crate::authority::ROSTER_REQUEST, "roster"),
     (crate::authority::CHAT_SEND_REQUEST, "chat"),
     (crate::authority::CHAT_POLL_REQUEST, "chat"),
@@ -77,6 +78,13 @@ impl Traffic {
     /// 回复收到了，但内容用不上。`kind` 是统计里的名字。
     pub fn rejected(&self, kind: &'static str) {
         self.lock().entry(kind).or_default().failed += 1;
+    }
+
+    /// 记一次流式推送收到的字节数。
+    pub(crate) fn received_bytes(&self, kind: &'static str, bytes: u64) {
+        if bytes > 0 {
+            self.lock().entry(kind).or_default().received += bytes;
+        }
     }
 
     /// 记一次请求的结局。

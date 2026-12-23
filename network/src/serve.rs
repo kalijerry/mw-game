@@ -3,7 +3,7 @@ use crate::{
     snapshot::{self, Source},
     REQUEST, RESPONSE,
 };
-use anyhow::{ensure, Result};
+use anyhow::{ensure, Context, Result};
 use std::sync::Arc;
 use tokio::io::{AsyncRead, AsyncReadExt};
 
@@ -26,6 +26,7 @@ pub(crate) fn ticket_of(request: &[u8]) -> Option<[u8; 32]> {
         || tag == crate::authority::SPAWN_REQUEST
         || tag == crate::authority::QUERY_REQUEST
         || tag == crate::authority::PRESENCE_REQUEST
+        || tag == crate::authority::PRESENCE_PUSH_REQUEST
         || tag == crate::authority::WILDLIFE_REQUEST
         || tag == crate::sync::PARTITION_REQUEST
         || tag == crate::authority::CMD_REQUEST
@@ -53,6 +54,12 @@ pub(crate) fn ticket_of(request: &[u8]) -> Option<[u8; 32]> {
 /// 会被扣着等变化的请求。
 pub(crate) fn is_parked(request: &[u8]) -> bool {
     request.starts_with(crate::authority::news::NEWS_REQUEST)
+        || request.starts_with(crate::authority::PRESENCE_PUSH_REQUEST)
+}
+
+/// 持续推送流请求：不走单次 `handle` 超时。
+pub(crate) fn is_push(request: &[u8]) -> bool {
+    request.starts_with(crate::authority::PRESENCE_PUSH_REQUEST)
 }
 
 /// 不超过这么多字节的成批区块回复和其他小回复一起先发。
@@ -91,6 +98,16 @@ impl Handlers {
             authority: Some(service),
             ..Self::default()
         }
+    }
+
+    /// 打开远端玩家位姿主动推送订阅。
+    pub(crate) async fn open_push(&self, request: &[u8]) -> Result<crate::authority::PushReceiver> {
+        let mut cursor = request.get(4..).context("truncated push request")?;
+        self.authority
+            .as_ref()
+            .ok_or_else(|| anyhow::anyhow!("presence push disabled"))?
+            .open_player_push(&mut cursor)
+            .await
     }
 
     pub(crate) async fn reply(&self, reader: &mut (impl AsyncRead + Unpin)) -> Result<Reply> {
