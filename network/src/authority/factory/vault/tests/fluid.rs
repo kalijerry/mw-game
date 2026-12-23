@@ -221,3 +221,33 @@ fn taking_fluid_into_empty_buckets_over_the_wire_conserves_quantities() {
     redo(&mut st, &part2.name, &part2.stage, part2.post).unwrap();
     assert_eq!(water_ml(&mut st), 500);
 }
+
+#[test]
+fn a_full_bag_with_one_empty_bucket_swaps_it_in_place() {
+    let (_dir, mut st) = server();
+    let items = st.players.registry().fresh();
+    let water = &st.factory.as_ref().unwrap().state.industry.shop;
+    let water = water.fluid_id("water").expect("water fluid id");
+    let mut disk = mw_vault_host::disk_for("vault_disk_fluid_1").unwrap();
+    disk.insert(water, 1_000);
+    let insert = VaultOp::Gear(GearOp::RackInsert {
+        slot: 0,
+        bay: 1,
+        disk: Carried::of(&items, disk_stack(&items, &disk).unwrap()),
+    });
+    let host = st.factory.as_mut().unwrap();
+    assert!(host.vault_apply([1, 1, 1], &insert));
+    let slots = st.players.core(ME).unwrap().survival.inv.len();
+    for (item, count) in [("bucket", 1), ("plank", 64 * (slots as u32 - 1))] {
+        let stage = st.players.plan_give(ME, item, count).unwrap();
+        st.players.commit_stage(stage, 0);
+    }
+    assert!(st.players.plan_give(ME, "dirt", 1).is_err(), "背包已满");
+    let take = VaultOp::TakeFluid {
+        slot: 0,
+        fluid: "water".into(),
+        buckets: 1,
+    };
+    send(&mut st, 1, take).unwrap();
+    assert_eq!((bag(&st, "bucket"), bag(&st, "bucket_water")), (0, 1));
+}

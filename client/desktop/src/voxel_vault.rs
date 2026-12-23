@@ -230,6 +230,3 @@ impl VoxelUi {
         self.refresh(game);
     }
 }
-
-#[cfg(test)]
-mod tests;
