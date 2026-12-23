@@ -7,6 +7,7 @@ use anyhow::{anyhow, bail, Context, Result};
 use mw_session::{Admit, OpId, Phase, PlayerId};
 
 mod setblock;
+mod target;
 use setblock::run_setblock;
 
 pub(super) fn execute_server_command(
@@ -123,13 +124,14 @@ fn run_inner(
             Ok(receipt)
         }
         ServerCommand::Cheat(c) => super::exec_cheats::run(st, player, ticket, who, *c),
-        ServerCommand::TpWaypoint(name) => {
-            super::exec_cheats::to_waypoint(st, player, ticket, name)
+        ServerCommand::For { who: to_whom, cmd } => {
+            target::run(st, player, ticket, who, to_whom, cmd)
         }
+        ServerCommand::TpTo { who: to_whom, to } => target::teleport(st, who, to_whom, to),
         ServerCommand::Dim { dim } => run_dim(st, player, ticket, who, dim),
         ServerCommand::Kill => super::exec_kill::run_kill(st, player, ticket, who),
         ServerCommand::Waypoint(line) => super::waypoints::run(st, player, line),
-        ServerCommand::Dock(pick) => super::docks::run(st, player, ticket, *pick),
+        ServerCommand::Dock(pick) => super::docks::run(st, player, *pick),
         ServerCommand::Claim(line) => super::claims::run(st, player, line),
         ServerCommand::WebPair => super::web_step::run_webpair(st, player),
         ServerCommand::Sculpt { args } => {
@@ -152,7 +154,7 @@ fn run_inner(
                     && pos[2].abs() <= limit_f32,
                 "teleport coordinates out of range"
             );
-            super::presence::arrive(st, player, ticket, *pos)?;
+            super::presence::arrive(st, player, *pos)?;
             st.srv_world.teleport_revision = rev;
             Ok(ServerCommandReceipt {
                 outcome: ServerCommandOutcome::Applied,

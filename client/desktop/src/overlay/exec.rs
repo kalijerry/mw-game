@@ -236,6 +236,16 @@ impl Overlay {
                 self.ok(tr_args("desk.exec.heal", &[("n", &healed.to_string())]));
             }
             Command::Diet => self.diet_command(game),
+            Command::For { .. } => self.fail(tr("desk.exec.only_online")),
+            // 没有服务端时只有自己，两个词当成一个带空格的路标名。
+            Command::TpOther {
+                who,
+                to: mw_chat::TpOther::Named(rest),
+            } => {
+                let mark = mw_chat::TpTarget::Waypoint(format!("{who} {rest}"));
+                self.teleport(mark, here, game);
+            }
+            Command::TpOther { .. } => self.fail(tr("desk.exec.only_online")),
             Command::Ring(op) => self.ring_command(op, game),
             Command::Vehicle(kind) => self.vehicle_command(kind, game),
             Command::Dim(name) => self.dim_command(name, game),

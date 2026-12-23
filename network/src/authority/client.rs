@@ -264,6 +264,13 @@ async fn read_roster(reader: &mut (impl tokio::io::AsyncRead + Unpin)) -> Result
     let mut body = vec![0u8; 12 + count * 8];
     body[..12].copy_from_slice(&header);
     reader.read_exact(&mut body[12..]).await?;
+    for _ in 0..count {
+        let len = reader.read_u8().await?;
+        let start = body.len() + 1;
+        body.push(len);
+        body.resize(start + usize::from(len), 0);
+        reader.read_exact(&mut body[start..]).await?;
+    }
     Ok(body)
 }
 
