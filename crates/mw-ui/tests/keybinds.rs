@@ -207,7 +207,7 @@ fn window_lookup_hotkeys_have_zero_conflict_with_play_keys() {
     // Play 场景仍映射移动与交互，不受 Window 层影响。
     assert_eq!(k.action_in("KeyA", false), Some(Action::Left));
     assert_eq!(k.action_in("KeyR", false), Some(Action::Interact));
-    assert_eq!(k.action_in("KeyU", false), Some(Action::Recipes));
+    assert_eq!(k.action_in("KeyK", false), Some(Action::Recipes));
     assert_eq!(k.lookup_action_in("KeyU"), Some(LookupAction::LookupUses));
 
     // 同层改键冲突可被检测并随配置持久化。
@@ -254,4 +254,32 @@ fn shifted_escape_and_inventory_keys_still_close_existing_screens() {
     );
     assert_eq!(actions, vec![mw_ui::UiAction::Closed]);
     assert!(!ui.wants_pointer());
+}
+
+#[test]
+fn defaults_fit_the_scene_rules() {
+    use mw_keymap::{Ride, Scene};
+    let mut k = KeyBinds::default();
+    assert_eq!(k.key(Action::SelectCorner), "KeyN");
+    assert_eq!(k.key(Action::Recipes), "KeyK");
+    assert_eq!(k.key(Action::Dash), "AltLeft");
+    assert_eq!(k.action_in("AltLeft", false), Some(Action::Dash));
+    // 小地图要用的键空着。
+    for free in ["KeyB", "KeyU", "KeyZ", "KeyI", "KeyO", "KeyY"] {
+        assert_eq!(k.action_in(free, false), None, "{free}");
+    }
+    for def in k.keymap().actions() {
+        assert!(k.keymap().conflicts(&def.id).is_empty(), "{}", def.id);
+        if def.scene != Scene::Global {
+            assert!(!k.keymap().is_reserved(k.keymap().binding(&def.id)));
+        }
+    }
+    let car = Scene::Vehicle(Ride::Ground);
+    let view = k.keymap().resolve("F5", &car, false).map(|a| a.id.clone());
+    assert_eq!(view, Some(Action::CameraView.id()));
+    // 全局键改不进场景动作。
+    let forward = Action::Forward.id();
+    for key in ["KeyT", "KeyM", "F3", "F9", "Tab"] {
+        assert!(!k.keymap_mut().bind(&forward, key), "{key}");
+    }
 }

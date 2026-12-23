@@ -29,10 +29,23 @@ pub fn actions(ext: &mut Extensions) {
 
 绑定的键、按住弹出的轮盘、动作搜索、对着方块的交互菜单，四处走同一条路。
 
+## 场景与认键顺序
+
+[`Keymap::resolve`] 按当前场景认键：本层、放行到本层的动作（[`Keymap::share`]）、下层。
+
+| 场景 | 落层 |
+| --- | --- |
+| `Play`、`Vehicle`、`Console`、`Map`、`Window` | 自己、`Global` |
+| `Flight` | `Flight`、`Play`、`Global` |
+| `Tool` | `Tool`、（飞行中加 `Flight`）、`Play`、`Global` |
+
+保留键（[`Keymap::reserve`]、[`Keymap::guard`]）只归 `Global`，场景层绑不上。
+界面查某场景能按什么用 [`Keymap::actions_in`]，提示条用 [`Keymap::primary`]。
+
 ## 约束
 
 - 回调在客户端主线程执行。要改世界就发既有的动作或命令，单机与联机才一致。
-- 按键触发目前只认 `Global` 和 `Play` 两层；`Window`、`Vehicle`、`Tool` 层的动作可以登记和改键，但还不会由按键触发。
+- 按键触发目前只认 `Global` 和 `Play` 两层；其余场景层的动作可以登记和改键，但还不会由按键触发。
 - 自带动作（`mw:` 开头）不经过这个接口。
 
 ## WASM 模组怎样接（Issue #1047）

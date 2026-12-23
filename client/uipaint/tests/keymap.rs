@@ -17,13 +17,13 @@ fn key_event(key: Key) -> Event {
 fn defaults_match_standard_inventory_recipe_and_swap_keys() {
     let km = KeyMap::default();
     assert_eq!(km.inventory, Some(Key::E));
-    assert_eq!(km.recipes, Some(Key::U));
+    assert_eq!(km.recipes, Some(Key::K));
     assert_eq!(km.swap_hands, Some(Key::F));
 
     let mut t = Translator::new(1.0);
     assert_eq!(
         t.translate(
-            &[key_event(Key::E), key_event(Key::U), key_event(Key::F)],
+            &[key_event(Key::E), key_event(Key::K), key_event(Key::F)],
             0.0,
             false
         ),

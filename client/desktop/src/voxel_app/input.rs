@@ -90,8 +90,8 @@ impl Play {
         }
         let released = if down { None } else { self.input.release(raw) };
         let keys = &self.vui.ui.ui.settings.keys;
-        let Some(k) = released.or_else(|| super::binds::translate(keys, raw, &chord, window))
-        else {
+        let held = released.or_else(|| self.overlay.debug_combo(raw));
+        let Some(k) = held.or_else(|| super::binds::translate(keys, raw, &chord, window)) else {
             return;
         };
         if down {

@@ -39,9 +39,9 @@ impl Tab {
         match self {
             Tab::All => true,
             Tab::Global => *scene == Scene::Global,
-            Tab::Play => *scene == Scene::Play,
+            Tab::Play => matches!(scene, Scene::Play | Scene::Flight),
             Tab::Window => *scene == Scene::Window,
-            Tab::Vehicle => *scene == Scene::Vehicle,
+            Tab::Vehicle => matches!(scene, Scene::Vehicle(_)),
             Tab::Tool => matches!(scene, Scene::Tool(_)),
         }
     }

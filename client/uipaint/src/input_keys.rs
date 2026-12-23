@@ -66,7 +66,7 @@ impl Default for KeyMap {
     fn default() -> Self {
         Self {
             inventory: Some(K::E),
-            recipes: Some(K::U),
+            recipes: Some(K::K),
             swap_hands: Some(K::F),
             mods: [(false, false, false); 3],
             lookup: default_lookup(),

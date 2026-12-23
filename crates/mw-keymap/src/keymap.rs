@@ -1,5 +1,6 @@
 //! 动作登记表加玩家的改键。
 
+use crate::scenes::Rules;
 use crate::Scene;
 use std::collections::BTreeMap;
 
@@ -37,6 +38,7 @@ pub struct Keymap {
     entries: Vec<Entry>,
     /// 玩家改过的键；空串表示玩家主动解绑。没登记的 id 原样保留，扩展装回来还在。
     overrides: BTreeMap<String, String>,
+    pub(crate) rules: Rules,
 }
 
 impl Keymap {
@@ -86,6 +88,9 @@ impl Keymap {
     /// 扩展的建议键是否没人用：自带动作的默认键、玩家改过的键、更早登记的扩展都优先。
     fn suggestion_free(&self, me: &Entry) -> bool {
         let want = me.def.suggested.as_str();
+        if me.def.scene != Scene::Global && self.is_reserved(want) {
+            return false;
+        }
         let mut earlier = true;
         for other in &self.entries {
             if other.def.id == me.def.id {
@@ -110,8 +115,14 @@ impl Keymap {
     }
 
     /// 把键绑给动作。允许撞键，撞了由 [`Self::conflicts`] 报出来。
-    pub fn bind(&mut self, id: &str, chord: &str) {
+    /// 保留键绑不进场景层：这时什么也不改，返回 `false`。
+    pub fn bind(&mut self, id: &str, chord: &str) -> bool {
+        let scoped = self.action(id).is_some_and(|a| a.scene != Scene::Global);
+        if scoped && self.is_reserved(chord) {
+            return false;
+        }
         self.overrides.insert(id.to_string(), chord.to_string());
+        true
     }
 
     /// 解绑。
