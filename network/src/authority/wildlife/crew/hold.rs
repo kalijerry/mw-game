@@ -2,6 +2,7 @@
 
 use crate::authority::state::AuthorityState;
 use mw_crew::{depot_cells, pick_held};
+use mw_session::PlayerId;
 use mw_world::{BlockPos, ChunkPos, Coord};
 use std::collections::HashSet;
 
@@ -27,6 +28,17 @@ impl AuthorityState {
         self.wildlife.crews.held.chunks.len()
     }
 
+    /// 开关这名玩家的“走开后继续施工”，下一步就重挑。返回开关后的状态。
+    pub(in crate::authority) fn crew_toggle_keep(&mut self, player: PlayerId) -> bool {
+        let host = &mut self.wildlife.crews;
+        host.held.left_ms = 0;
+        let was_off = host.let_go.remove(&player);
+        if !was_off {
+            host.let_go.insert(player);
+        }
+        was_off
+    }
+
     /// 隔一会儿按没做完的工程重挑，没装上的装上。
     pub(super) fn hold_crew_sites(&mut self) -> anyhow::Result<()> {
         let ms = self.world.tick_ms();
@@ -39,7 +51,8 @@ impl AuthorityState {
         let at = |[x, y, z]: [Coord; 3]| BlockPos::new(x, y, z).chunk();
         let host = &self.wildlife.crews;
         let mut held = HashSet::new();
-        for work in host.works.values() {
+        let kept = host.works.iter().filter(|(p, _)| !host.let_go.contains(p));
+        for (_, work) in kept {
             let mut depots: Vec<[Coord; 3]> = work.crew.home().into_iter().collect();
             let mut sites: Vec<ChunkPos> = work.crew.pending().iter().map(|t| at(t.pos)).collect();
             if let Some(build) = &work.build {

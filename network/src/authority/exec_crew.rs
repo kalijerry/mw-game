@@ -78,6 +78,13 @@ fn apply(
             };
             return Ok((receipt, text));
         }
+        Order::ToggleKeep => {
+            let text = match st.crew_toggle_keep(player) {
+                true => "走开后继续施工：开",
+                false => "走开后继续施工：关",
+            };
+            return Ok((receipt, text.to_owned()));
+        }
         Order::Work(marks) => marks.as_slice(),
         Order::Build | Order::BuildHall | Order::Raise { .. } => &[],
     };
