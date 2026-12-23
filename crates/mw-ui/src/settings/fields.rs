@@ -70,6 +70,8 @@ pub enum Field {
     AdvancedTips,
     /// 开发者探针（重启生效）。
     DevProbe,
+    /// 单机用本地服务器（下次进世界生效）。
+    LocalHost,
     /// 线程预算自动分配。
     ThreadAuto,
     /// 手动模拟线程数。
@@ -104,7 +106,7 @@ pub enum Field {
 pub const FPS_CAPS: [u32; 9] = [30, 60, 90, 120, 144, 165, 240, 360, 0];
 
 /// 设置字段与界面标签键（语言包里的 `settings.field.*`）。
-pub const FIELDS: [(Field, &str); 49] = [
+pub const FIELDS: [(Field, &str); 50] = [
     (Field::RenderDistance, "settings.field.render_distance"),
     (Field::DetailDistance, "settings.field.detail_distance"),
     (
@@ -143,6 +145,7 @@ pub const FIELDS: [(Field, &str); 49] = [
     (Field::UiBrightness, "settings.field.ui_brightness"),
     (Field::AdvancedTips, "settings.field.advanced_tips"),
     (Field::DevProbe, "settings.field.dev_probe"),
+    (Field::LocalHost, "settings.field.local_host"),
     (Field::ThreadAuto, "settings.field.thread_auto"),
     (Field::SimThreads, "settings.field.sim_threads"),
     (Field::ChunkThreads, "settings.field.chunk_threads"),

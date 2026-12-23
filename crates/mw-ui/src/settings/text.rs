@@ -67,6 +67,7 @@ impl Settings {
             Field::LookPanel => on_off(self.look_panel),
             Field::AdvancedTips => on_off(self.advanced_tips),
             Field::DevProbe => on_off(self.dev_probe),
+            Field::LocalHost => on_off(self.local_host),
             Field::ThreadAuto => crate::i18n::tr(if self.thread_auto {
                 "settings.val.auto"
             } else {
