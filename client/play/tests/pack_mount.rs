@@ -172,3 +172,11 @@ fn registration_hooks_and_unload_respect_manifest_dependencies() {
     drop(game);
     std::fs::remove_dir_all(dir).unwrap();
 }
+
+#[cfg(feature = "vault")]
+#[test]
+fn vault_without_factory_reports_dependency_error() {
+    let bad = PackConfig::from_flags(false, true, false, false, false);
+    let err = resolve_pack_plan(&bad).unwrap_err();
+    assert!(err.contains("工厂"), "{err}");
+}

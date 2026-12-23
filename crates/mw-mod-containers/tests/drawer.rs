@@ -98,3 +98,41 @@ fn giving_more_than_a_slot_holds_does_not_open_another_slot() {
     let mut plain_chest = Chest::new(2, items());
     assert_eq!(plain_chest.give(stone), 128);
 }
+
+#[test]
+fn every_cabinet_kind_holds_its_own_capacity_per_slot() {
+    use mw_items::ItemId;
+    use mw_mod_containers::{drawer_spec, ChestStack};
+    // (方块, 格数, 每格容量)
+    for (name, slots, cap) in [
+        ("base:drawer_1", 1usize, 2048u32),
+        ("base:drawer_2", 2, 1024),
+        ("base:drawer_4", 4, 512),
+        ("base:drawer_slim_2", 2, 512),
+        ("base:drawer_slim_4", 4, 256),
+    ] {
+        let spec = drawer_spec(name).expect(name);
+        assert_eq!((spec.slots, spec.cap), (slots, cap), "{name}");
+        let mut c = Chest::new(spec.slots, items()).with_slot_cap(Some(spec.cap));
+        // 一种物品只占一格：同种物品最多放满一格，多的退回；不同物品各占一格。
+        for k in 0..slots as u32 {
+            let taken = c.give(ChestStack::new(ItemId(3 + k), cap + 100));
+            assert_eq!(taken, cap, "{name} 第 {k} 种物品占一格");
+            assert_eq!(c.count_of(3 + k), cap, "{name}");
+        }
+        assert_eq!(c.space_for(3), 0, "{name} 已满");
+        assert_eq!(c.give(ChestStack::new(ItemId(3), 1)), 0, "{name}");
+    }
+}
+
+#[test]
+fn depth_kits_add_one_base_capacity_each_up_to_three() {
+    use mw_mod_containers::{deepen, drawer_spec};
+    assert!(drawer_spec("base:chest").is_none(), "普通箱子装不了加深件");
+    let mut cap = 1024;
+    for want in [2048, 3072, 4096] {
+        cap = deepen(1024, cap).unwrap();
+        assert_eq!(cap, want);
+    }
+    assert_eq!(deepen(1024, cap), None, "最多 3 个");
+}

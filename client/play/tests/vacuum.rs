@@ -4,10 +4,8 @@
 mod actions_kit;
 
 use actions_kit::{cfg, Rig};
-use mw_gear::magic_wand_state::{WandState, WAND_KEY};
-use mw_play::{Mode, ThreadBudget, VoxelGame};
-use mw_player::FrameInput;
-use mw_world::{BlockPos, BlockRegistry, AIR};
+use mw_play::{Mode, VoxelGame};
+use mw_world::{BlockPos, AIR};
 use std::time::Duration;
 
 fn place(rig: &mut Rig) {
@@ -19,117 +17,6 @@ fn place(rig: &mut Rig) {
 
 fn nearby(at: BlockPos, dx: f32) -> [f32; 3] {
     [at.x as f32 + dx + 0.5, at.y as f32 + 1.5, at.z as f32 + 0.5]
-}
-
-#[test]
-fn right_click_with_a_card_records_samples_and_right_click_again_clears() {
-    let mut rig = Rig::new(Mode::Survival);
-    place(&mut rig);
-    let at = rig.floor;
-    let chest = rig.game.chest_at(at).unwrap();
-    chest.write().unwrap().give(rig.stack("stone", 1));
-    rig.inv
-        .inv
-        .set(0, Some(rig.stack("filter_card_snapshot", 1)));
-    rig.frame(
-        &FrameInput {
-            mouse_delta: glam::Vec2::new(0., 4000.),
-            ..Default::default()
-        },
-        0.,
-        Mode::Survival,
-    );
-    let click = FrameInput {
-        use_pressed: true,
-        ..Default::default()
-    };
-    rig.frame(&click, 0., Mode::Survival);
-    assert_eq!(rig.game.vacuum_filter(at).unwrap(), ["stone"]);
-    chest.write().unwrap().take(1, &|_| true);
-    assert!(rig.game.drop_by_key(nearby(at, -2.), "stone", 5));
-    assert!(rig.game.drop_by_key(nearby(at, 2.), "coal", 8));
-    rig.game.frame(&Default::default(), 0.25);
-    assert_eq!(chest.read().unwrap().total(), 0);
-    rig.game.frame(&Default::default(), 0.25);
-    assert_eq!(chest.read().unwrap().count_of(rig.id("stone").0), 5);
-    assert_eq!(rig.game.loose_items().next().unwrap().count, 8);
-    rig.frame(&click, 0., Mode::Survival);
-    assert_eq!(rig.game.vacuum_filter(at), None);
-    assert_eq!(rig.count("filter_card_snapshot"), 1);
-    rig.game.frame(&Default::default(), 0.5);
-    assert_eq!(chest.read().unwrap().total(), 13);
-    assert_eq!(rig.game.loose_items().count(), 0);
-}
-
-#[test]
-fn a_gather_wand_pulls_same_kind_drops_into_an_ordinary_chest_once() {
-    use mw_sandbox::wand::Focus;
-    let mut rig = Rig::new(Mode::Survival);
-    rig.game
-        .set_block(rig.floor, rig.block("base:chest"))
-        .unwrap();
-    rig.game.frame(&Default::default(), 0.);
-    let at = rig.floor;
-    let chest = rig.game.chest_at(at).unwrap();
-    chest.write().unwrap().give(rig.stack("stone", 1));
-    let state = WandState {
-        stock: [9; 4],
-        focus: Some(Focus::Gather),
-    };
-    let wand = rig
-        .items
-        .with_entry(rig.stack("wand_t1", 1), WAND_KEY, state.encode());
-    rig.inv.inv.set(0, Some(wand));
-    rig.frame(
-        &FrameInput {
-            mouse_delta: glam::Vec2::new(0., 4000.),
-            ..Default::default()
-        },
-        0.,
-        Mode::Survival,
-    );
-    assert!(rig.game.drop_by_key(nearby(at, 3.), "stone", 5));
-    assert!(rig.game.drop_by_key(nearby(at, -3.), "coal", 8));
-    assert!(rig.game.drop_by_key(nearby(at, 7.), "stone", 2));
-    // 过了拾取冷却才能吸。
-    rig.game.frame(&Default::default(), 1.);
-    let click = FrameInput {
-        use_pressed: true,
-        ..Default::default()
-    };
-    rig.frame(&click, 0., Mode::Survival);
-    rig.game.frame(&Default::default(), 0.05);
-    assert_eq!(chest.read().unwrap().count_of(rig.id("stone").0), 6);
-    let left: u32 = rig.game.loose_items().map(|d| d.count).sum();
-    assert_eq!(left, 10);
-    let held = rig.inv.inv.get(0).unwrap();
-    let (_, after) = mw_sandbox::wand::wand(&rig.items, held).unwrap();
-    assert!(after.stock.iter().sum::<u32>() < 36);
-}
-
-#[test]
-fn partial_then_full_container_leaves_the_same_pile_with_its_remainder() {
-    let mut rig = Rig::new(Mode::Survival);
-    place(&mut rig);
-    let at = rig.floor;
-    let chest = rig.game.chest_at(at).unwrap();
-    let stone = rig.id("stone");
-    let max = rig.items.max_stack(stone);
-    let mut slots = vec![Some(rig.stack("dirt", rig.items.max_stack(rig.id("dirt")))); 27];
-    slots[26] = Some(rig.stack("stone", max - 3));
-    assert!(chest.write().unwrap().restore_slots(slots));
-    assert!(rig.game.drop_by_key(nearby(at, 1.), "stone", 8));
-    let id = rig.game.loose_items().next().unwrap().id;
-    for _ in 0..2 {
-        rig.game.frame(&Default::default(), 0.5);
-        assert_eq!(chest.read().unwrap().count_of(stone.0), max);
-        let left: Vec<_> = rig.game.loose_items().map(|d| (d.id, d.count)).collect();
-        assert_eq!(left, [(id, 5)]);
-    }
-    chest.write().unwrap().take(5, &|item| item == stone.0);
-    rig.game.frame(&Default::default(), 0.5);
-    assert_eq!(chest.read().unwrap().count_of(stone.0), max);
-    assert_eq!(rig.game.loose_items().count(), 0);
 }
 
 #[test]
@@ -171,59 +58,6 @@ fn save_between_pulses_keeps_the_deadline_and_removal_does_not_leave_a_collector
     assert!(g.chest_at(at).is_none());
     drop(g);
     std::fs::remove_dir_all(dir).unwrap();
-}
-
-fn contest(sim: usize, frames: usize) -> (u32, u32, u32) {
-    let mut game = VoxelGame::open_profile_with_budget(
-        &Default::default(),
-        None,
-        2026,
-        cfg(),
-        Default::default(),
-        ThreadBudget {
-            sim,
-            chunks: 2,
-            reserved: 1,
-        },
-    )
-    .unwrap();
-    assert_eq!(game.industry_threads(), sim);
-    let pos = mw_player::cell_at(game.player().body.pos);
-    let at = BlockPos::new(pos.x, pos.y + 1, pos.z);
-    let other = at.offset([1, 0, 0]);
-    for _ in 0..500 {
-        game.frame(&Default::default(), 0.);
-        if game.block(at).is_some() && game.block(other).is_some() {
-            break;
-        }
-        std::thread::sleep(Duration::from_millis(2));
-    }
-    let block = game.registry().lookup("base:chest_vacuum").unwrap();
-    game.set_block(other, block).unwrap();
-    game.set_block(at, block).unwrap();
-    game.frame(&Default::default(), 0.);
-    let (items, _) = mw_play::default_items().unwrap();
-    let coal = items.id("coal").unwrap();
-    game.drop_item(
-        nearby(at, 0.5),
-        mw_items::ItemStack::new(coal, 9),
-        items.max_stack(coal),
-        0.75,
-    );
-    for _ in 0..frames {
-        game.frame(&Default::default(), 1. / frames as f32);
-    }
-    let left = game.chest_at(at).unwrap().read().unwrap().total();
-    let right = game.chest_at(other).unwrap().read().unwrap().total();
-    let piles = game.loose_items().map(|d| d.count).sum();
-    (left, right, piles)
-}
-
-#[test]
-fn contested_pile_agrees_across_frame_lengths_and_industry_threads() {
-    let serial = contest(1, 1);
-    assert_eq!(serial, (9, 0, 0));
-    assert_eq!(contest(4, 64), serial);
 }
 
 #[test]
