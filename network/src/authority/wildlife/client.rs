@@ -32,6 +32,8 @@ pub struct WildlifeView {
     pub revision: u64,
     /// 权威环境。
     pub env: Environment,
+    /// 昼夜是否停住。
+    pub frozen: bool,
     /// 已收齐的生物。
     pub actors: Vec<WildActor>,
 }
@@ -107,6 +109,7 @@ impl WildlifeClient {
             serial: self.serial,
             revision: env.revision,
             env: env.env.clone(),
+            frozen: env.frozen,
             actors,
         })
     }

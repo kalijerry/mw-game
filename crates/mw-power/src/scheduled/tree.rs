@@ -8,6 +8,8 @@ mod compact;
 mod direct;
 mod dispatch;
 mod grants;
+mod regions;
+mod residual;
 mod served;
 
 use crate::components::{Components, Graph};
@@ -15,6 +17,7 @@ use crate::{Grid, LoadReq, Power, TermStatus};
 use chains::Chains;
 use compact::{Branch, Compact, Wire};
 pub(super) use grants::Grants;
+use std::sync::OnceLock;
 
 /// 深树上两种算法各有坏情况：分级计划每笔申请要沿父链走几遍，通用求解在
 /// 缆段大量卡住时会对每个负载试遍所有供给。一般情况通用求解更快，所以先
@@ -53,8 +56,8 @@ pub(super) struct Tree {
     /// Nodes that hold a terminal or have asked for power on this layout.
     pinned: Vec<bool>,
     compact: Compact,
-    /// 只有深树才拆链。
-    chains: Option<Chains>,
+    /// 用到才拆，接线变了重拆。
+    chains: OnceLock<Chains>,
     // Sorted once by priority, sources before stores and then by index,
     // independent of current fuel and charge.
     order: Vec<Terminal>,
@@ -137,7 +140,7 @@ impl Tree {
             wires,
             pinned,
             compact: Compact::default(),
-            chains: None,
+            chains: OnceLock::new(),
             order,
             deep,
             gave_up: false,
@@ -159,9 +162,13 @@ impl Tree {
         }
         if stale {
             self.compact = Compact::new(&self.wires, &self.pinned, links);
-            self.chains = self.deep.then(|| Chains::new(&self.compact.branches));
+            self.chains = OnceLock::new();
         }
         stale
+    }
+
+    fn chains(&self) -> &Chains {
+        (self.chains).get_or_init(|| Chains::new(&self.compact.branches))
     }
 
     /// Where a grid node sits in the folded tree. Only for pinned nodes.

@@ -82,10 +82,24 @@ impl Play {
             let args = [("name", name.as_str()), ("x", &x), ("y", &y), ("z", &z)];
             hud.extra.push(tr_args("desk.flow.target_line", &args));
         }
-        let (chunks, hitbox) = (on(self.overlay.show_chunks), on(self.overlay.show_hitbox));
+        if let Some(dash) = self.game.inspected_vehicle_dash() {
+            if let Some(tel) = &dash.telemetry {
+                hud.extra
+                    .extend(super::dash::debug_vehicle_lines(dash.craft, tel));
+            }
+        }
+        let (chunks, hitbox, centers) = (
+            on(self.overlay.show_chunks),
+            on(self.overlay.show_hitbox),
+            on(self.overlay.show_centers),
+        );
         hud.extra.push(tr_args(
             "desk.flow.debug_keys",
-            &[("chunks", &chunks), ("hitbox", &hitbox)],
+            &[
+                ("chunks", &chunks),
+                ("hitbox", &hitbox),
+                ("centers", &centers),
+            ],
         ));
     }
 }

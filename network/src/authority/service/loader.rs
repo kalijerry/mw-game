@@ -294,7 +294,7 @@ mod tests {
         let d_std = digest(&std_loader.load(probe).unwrap());
         let d_fr = digest(&fr_loader.load(probe).unwrap());
         assert_eq!(d_std, 0xfca2_3257_5412_1f70);
-        assert_eq!(d_fr, 0x925e_255f_0268_7d21);
+        assert_eq!(d_fr, 0x993d_51e4_cc75_2885);
         assert_ne!(d_std, d_fr);
     }
 }

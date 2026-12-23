@@ -98,6 +98,7 @@ impl Overlay {
             match k {
                 Key::KeyG => self.show_chunks = !self.show_chunks,
                 Key::KeyB => self.show_hitbox = !self.show_hitbox,
+                Key::KeyM => self.show_centers = !self.show_centers,
                 Key::KeyP => self.gpu_export.request(),
                 Key::KeyJ => crate::global_light::flip(),
                 Key::KeyI => self.pin.toggle(),

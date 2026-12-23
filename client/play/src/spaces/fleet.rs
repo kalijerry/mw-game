@@ -4,6 +4,8 @@ mod aboard;
 mod bodies;
 mod cargo;
 mod dash;
+#[cfg(test)]
+mod dash_tests;
 mod debris;
 #[cfg(feature = "factory")]
 mod docks;
@@ -11,6 +13,7 @@ mod drive;
 mod helm;
 mod kits;
 mod lean;
+mod marks;
 mod online;
 mod online_edit;
 mod online_telemetry;
@@ -25,7 +28,8 @@ mod works;
 #[cfg(not(feature = "factory"))]
 mod works_none;
 
-pub use dash::{Craft, Dash, DashHint};
+pub use dash::{Craft, Dash, DashHint, DashTelemetry};
+pub use marks::{CenterKind, CenterPoint, VehicleCenterMarks};
 pub use mw_fleet::Gauge;
 pub use online::DeckPose;
 pub(super) use outside::hide;

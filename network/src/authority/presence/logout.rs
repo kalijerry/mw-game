@@ -17,6 +17,7 @@ impl AuthorityState {
         self.presence.1.remove(&id);
         self.presence.5.remove(id);
         self.forces.remove_target(id.0);
+        self.vitals.clear_hurts(id.0);
         self.active_players.remove(&id);
         self.grants.clear_position(id);
         self.reconcile_residency();

@@ -98,6 +98,10 @@ pub enum FxEvent {
     Hurt {
         /// 玩家位置。
         at: [f32; 3],
+        /// 本次扣除的生命点数。
+        amount: u32,
+        /// 可选的伤害来源世界坐标（米），用于定向受击反馈。
+        from: Option<[f32; 3]>,
     },
     /// 玩家死亡。
     Death {
@@ -120,7 +124,14 @@ pub enum FxEvent {
 #[derive(Default)]
 pub(crate) struct FxState {
     boom_seen: u64,
-    last_health: Option<u32>,
+    pub(crate) last_health: Option<u32>,
+    pub(crate) last_hurt_from: Option<[f32; 3]>,
+    /// 联机首份体征快照是否已同步；未同步前抑制初始低血量误报。
+    pub(crate) vitals_synced: bool,
+    /// 联机已消费的最新服务端受击序号。
+    pub(crate) remote_hurt_seq: u64,
+    /// 联机新收到的待发射受击表现 `(扣血量, 可选来源坐标)`。
+    pub(crate) remote_hurts: Vec<(u32, Option<[f32; 3]>)>,
     last_eating: f32,
     last_eating_key: Option<String>,
     last_mining: Option<(BlockPos, BlockId)>,
@@ -130,6 +141,14 @@ pub(crate) struct FxState {
 }
 
 impl FxState {
+    /// 重置联机体征与受击同步状态（入场、换维、断线或重生时调用）。
+    pub(crate) fn reset_remote_hurt(&mut self) {
+        self.vitals_synced = false;
+        self.remote_hurt_seq = 0;
+        self.remote_hurts.clear();
+        self.last_hurt_from = None;
+        self.last_health = None;
+    }
     pub(crate) fn note_local_break(&mut self, cell: [Coord; 3]) {
         self.local_breaks.push_back(cell);
         if self.local_breaks.len() > MAX_LOCAL_BREAKS {

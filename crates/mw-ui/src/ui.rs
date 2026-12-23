@@ -67,11 +67,15 @@ pub struct Ui {
     /// 刚离开的界面还没被取走的格子操作（关窗时的退回记录）。
     pub(crate) left_ops: Vec<crate::slot_ops::SlotOp>,
     pub(crate) dock: crate::lookup_dock::LookupDock,
+    pub(crate) rail: crate::bookmark_rail::BookmarkRail,
     pub(crate) bookmarks: mw_items::BookmarkStore,
+    pub(crate) overlay_hidden: bool,
     /// 叠在当前界面上的生产流程图。
     pub(crate) flow: Option<Box<crate::flow_view::FlowView>>,
     /// 实验版给的实验项，暂停菜单据此显示实验页。
     lab: Vec<crate::menu::LabRow>,
+    pub(crate) touch: bool,
+    pub(crate) scale: f32,
 }
 
 impl Ui {
@@ -102,9 +106,13 @@ impl Ui {
             scope: UiScope::default(),
             left_ops: Vec::new(),
             dock: Default::default(),
+            rail: Default::default(),
             bookmarks,
+            overlay_hidden: false,
             flow: None,
             lab: Vec::new(),
+            touch: false,
+            scale: 1.0,
         }
     }
 
@@ -262,6 +270,8 @@ impl Ui {
                     );
                     menu.set_audio_devices(self.audio_devices.clone());
                     menu.set_audio_notice(self.audio_notice.clone());
+                    menu.set_touch(self.touch);
+                    menu.set_scale(self.scale);
                     menu.lab = self.lab.clone();
                     self.screen = Screen::Menu(Box::new(menu));
                 }

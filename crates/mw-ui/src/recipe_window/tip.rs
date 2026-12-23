@@ -2,6 +2,7 @@
 
 use mw_items::ItemRegistry;
 
+use super::actions::{tip_text, CardAction};
 use super::events::Hit;
 use super::names::{fluid_name, station_name};
 use super::{Cell, Page, RecipeWindow};
@@ -22,6 +23,12 @@ impl RecipeWindow {
         out: &mut DrawList,
     ) {
         let lines = match self.hit(area, page, pointer) {
+            Some(Hit::Back) => vec![crate::i18n::tr("ui.lookup.history_back")],
+            Some(Hit::Forward) => vec![crate::i18n::tr("ui.lookup.history_forward")],
+            Some(Hit::StationTitle) => vec![
+                station_name(reg, page.station()),
+                crate::i18n::tr("ui.lookup.station_all_hint"),
+            ],
             Some(Hit::Tab(i)) => page
                 .categories
                 .get(i)
@@ -37,6 +44,8 @@ impl RecipeWindow {
                 ),
                 crate::i18n::tr("ui.tips.source"),
             ],
+            Some(Hit::SaveRecipe(_)) => vec![tip_text(CardAction::SaveRecipe)],
+            Some(Hit::SaveChain(_)) => vec![tip_text(CardAction::SaveChain)],
             Some(Hit::Plus(i)) => {
                 let Some(Some(state)) = fill.get(i) else {
                     return;

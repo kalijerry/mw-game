@@ -51,8 +51,8 @@ class BuildSoundsTests(unittest.TestCase):
         a = build_sounds.all_sounds()
         b = build_sounds.all_sounds()
         self.assertEqual(list(a.keys()), list(b.keys()))
-        self.assertEqual(len(a), 50)
-        self.assertEqual(sum(len(v) for v in a.values()), 140)
+        self.assertEqual(len(a), 51)
+        self.assertEqual(sum(len(v) for v in a.values()), 141)
         for key in (
             "step.grass",
             "dig.dirt",
@@ -60,6 +60,7 @@ class BuildSoundsTests(unittest.TestCase):
             "break.wood",
             "eat",
             "bell",
+            "turbine",
             "click.back",
             "click.tab",
             "click.toggle",
@@ -70,9 +71,9 @@ class BuildSoundsTests(unittest.TestCase):
 
     def test_committed_pack_matches_format_and_peak_bounds(self):
         table = parse_table(PACK / "sounds.txt")
-        self.assertEqual(len(table), 50 + len(build_sounds.RECORDED))
+        self.assertEqual(len(table), 51 + len(build_sounds.RECORDED))
         wavs = sorted((PACK / "sounds").glob("*.wav"))
-        self.assertEqual(len(wavs), 140 + 6)
+        self.assertEqual(len(wavs), 141 + 6)
         listed = [f for files in table.values() for f in files]
         self.assertEqual(sorted(listed), [p.name for p in wavs])
         recorded = {f for files in build_sounds.RECORDED.values() for f in files}
@@ -84,6 +85,31 @@ class BuildSoundsTests(unittest.TestCase):
         for rain_name in ("rain_1.wav", "rain_2.wav"):
             dur = len(load_wav(PACK / "sounds" / rain_name)) / RATE
             self.assertAlmostEqual(dur, 3.50, delta=0.05)
+
+    def test_turbine_loops_seamlessly_and_scales_with_speed(self):
+        clip = load_wav(PACK / "sounds" / "turbine_1.wav")
+        step = int(round(build_sounds.TURBINE_STEP_S * RATE))
+        self.assertAlmostEqual(len(clip) / RATE, build_sounds.TURBINE_S, delta=0.01)
+        self.assertGreater(len(clip), step)
+        joined = np.zeros(step * 3 + len(clip), dtype=np.float64)
+        for n in range(4):
+            joined[n * step : n * step + len(clip)] += clip
+        cell = RATE // 10
+        body = joined[step // 2 : step * 3]
+        levels = [float(np.sqrt(np.mean(body[i : i + cell] ** 2))) for i in range(0, len(body) - cell + 1, cell)]
+        low, high = min(levels), max(levels)
+        self.assertGreater(low, 0.1, f"响度过低: {low:.4f}")
+        self.assertLess(high, low * 1.15, f"叠接存在起伏: {low:.4f}..{high:.4f}")
+        self.assertLess(float(np.abs(joined).max()), 0.9)
+        _, flatness = spectral_stats(clip)
+        self.assertLess(flatness, 0.25, f"汽轮机频谱平坦度过高 ({flatness:.3f})")
+        # 模拟按转速变调播放：在整周期上加窗测频谱重心，慢速应按 0.55 倍下移。
+        period = joined[step : step * 2]
+        c_full, _ = spectral_stats(period * np.hanning(len(period)))
+        idx = np.arange(0, len(period) - 1, 0.55)
+        slow = np.interp(idx, np.arange(len(period)), period)
+        c_slow, _ = spectral_stats(slow * np.hanning(len(slow)))
+        self.assertAlmostEqual(c_slow / c_full, 0.55, delta=0.05)
 
     def test_materials_have_distinct_non_noise_spectra(self):
         dig_metal_c, dig_metal_f = spectral_stats(load_wav(PACK / "sounds" / "dig_metal_1.wav"))

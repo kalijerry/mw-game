@@ -59,12 +59,15 @@ pub fn apply_world(
             }
         }
         SessionEvent::ActorDeaths(deaths) => game.note_remote_deaths(&deaths),
-        SessionEvent::Wildlife(view) => game.apply_remote_wildlife(
-            view.serial,
-            view.revision,
-            view.env,
-            view.actors.into_iter().map(remote_actor),
-        ),
+        SessionEvent::Wildlife(view) => {
+            game.set_remote_time_frozen(view.frozen);
+            game.apply_remote_wildlife(
+                view.serial,
+                view.revision,
+                view.env,
+                view.actors.into_iter().map(remote_actor),
+            );
+        }
         SessionEvent::ChunkRevoked { pos } => game.revoke_remote_scene(pos),
         SessionEvent::DimensionChanged { scope } => {
             // 流式加载、网格、远端生物与预测随旧维度作废。

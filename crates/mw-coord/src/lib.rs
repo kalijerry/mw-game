@@ -78,6 +78,13 @@ pub fn floor(v: f64) -> Option<Coord> {
     from_i64(f as i64)
 }
 
+/// 双精度位置（格）换成毫米坐标，向下取整；范围和 [`floor`] 一样按格数算，所以毫米数可以是
+/// [`HORIZONTAL_LIMIT`] 的一千倍。非有限值或出界时返回 `None`。
+pub fn floor_mm(v: f64) -> Option<Coord> {
+    floor(v)?;
+    from_i64((v * 1000.0).floor() as i64)
+}
+
 /// 平方距离用的一根轴：差的平方，封顶在 `i64::MAX / 4`，三根轴相加不溢出。
 #[inline]
 pub const fn gap_sq(a: Coord, b: Coord) -> i64 {

@@ -1,10 +1,10 @@
 //! 仪表盘：坐着的这辆是哪一类，多快、离地多高，飞机该加速还是该抬头。
 use super::Yard;
 use crate::game::VoxelGame;
-use mw_fleet::{Docked, Gauge, ENVELOPE, ROTOR, WHEEL, WING};
+use mw_fleet::{Catalog, Docked, Gauge, Status, ENVELOPE, ROTOR, WHEEL, WING};
 use mw_motion::Pose;
 use mw_space_store::{SpaceKey, Spaces};
-use mw_world::{coord, BlockAccess, BlockPos, BlockRegistry, Coord};
+use mw_world::{coord, BlockAccess, BlockId, BlockPos, BlockRegistry, Coord};
 
 /// 往下最多看多远找地面，格。
 const DEEP: i32 = 128;
@@ -39,6 +39,97 @@ pub enum DashHint {
 /// 电动机缺电多久才提示，毫秒。刚按下油门时电还没分到，不算。
 const WEAK_AFTER: u64 = 500;
 
+/// 将非有限浮点安全归零，避免 NaN/Inf 流入 HUD 格式化。
+#[inline]
+pub(super) fn finite_or_zero(v: f32) -> f32 {
+    if v.is_finite() {
+        v
+    } else {
+        0.0
+    }
+}
+
+/// 载具权威遥测快照（纯标量/布尔，不泄漏底层物理类型给上层界面）。
+#[derive(Clone, Copy, Debug, Default, PartialEq)]
+pub struct DashTelemetry {
+    /// 指示空速（IAS，格/秒）。
+    pub ias: f32,
+    /// 真空速（TAS，格/秒）。
+    pub tas: f32,
+    /// 迎角（度）。
+    pub aoa_deg: f32,
+    /// 采样点空气密度（项目质量单位/格³）。
+    pub rho_air: f32,
+    /// 质心海拔高度（格）。
+    pub altitude: f32,
+    /// 纵向静稳定裕度 `z_CoL - z_CoM`（格；正值表示升力中心在质心后方）。
+    pub static_margin: f32,
+    /// 实时吃水深度（格）。
+    pub draft: f32,
+    /// 实时干舷高度（格；负值表示没顶）。
+    pub freeboard: f32,
+    /// 总排水体积（格³）。
+    pub displacement: f32,
+    /// 舱室进水比例（`0.0..=1.0`）。
+    pub flood_pct: f32,
+    /// 横向初稳心高 `GM_T`（格）。
+    pub gm_transverse: f32,
+    /// 纵向初稳心高 `GM_L`（格）。
+    pub gm_longitudinal: f32,
+    /// 失速预警。
+    pub stall_warn: bool,
+    /// 倾覆预警。
+    pub capsize_warn: bool,
+    /// 当前总质量（项目质量单位）。
+    pub mass: f32,
+    /// 气室温度（`0.0..=1.0`）。
+    pub heat: f32,
+    /// 气室满温浮重比（大于 1 可凭浮力升空）。
+    pub buoyant: f32,
+    /// 总升力大小（项目力单位）。
+    pub total_lift: f32,
+    /// 总阻力大小（项目力单位）。
+    pub total_drag: f32,
+    /// 总推力大小（项目力单位）。
+    pub total_thrust: f32,
+    /// 总浮力大小（项目力单位）。
+    pub total_buoyancy: f32,
+    /// 当前总重力（项目力单位）。
+    pub weight: f32,
+}
+
+impl DashTelemetry {
+    /// 从权威 [`Status`]（单机实时物理或联机服务端快照）构造轻量遥测结构。
+    #[must_use]
+    pub(super) fn from_status(s: &Status) -> Self {
+        let t = &s.telemetry;
+        Self {
+            ias: finite_or_zero(t.ias),
+            tas: finite_or_zero(t.tas),
+            aoa_deg: finite_or_zero(t.aoa_deg),
+            rho_air: finite_or_zero(t.rho_air),
+            altitude: finite_or_zero(t.altitude),
+            static_margin: finite_or_zero(t.static_margin),
+            draft: finite_or_zero(t.draft),
+            freeboard: finite_or_zero(t.freeboard),
+            displacement: finite_or_zero(t.displacement),
+            flood_pct: finite_or_zero(t.flood_pct).clamp(0.0, 1.0),
+            gm_transverse: finite_or_zero(t.gm_transverse),
+            gm_longitudinal: finite_or_zero(t.gm_longitudinal),
+            stall_warn: t.stall_warn,
+            capsize_warn: t.capsize_warn,
+            mass: finite_or_zero(s.mass),
+            heat: finite_or_zero(s.heat).clamp(0.0, 1.0),
+            buoyant: finite_or_zero(s.buoyant),
+            total_lift: finite_or_zero(t.total_lift),
+            total_drag: finite_or_zero(t.total_drag),
+            total_thrust: finite_or_zero(t.total_thrust),
+            total_buoyancy: finite_or_zero(t.total_buoyancy),
+            weight: finite_or_zero(t.weight),
+        }
+    }
+}
+
 /// 坐着时屏幕上显示的数。
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct Dash {
@@ -52,6 +143,8 @@ pub struct Dash {
     pub hint: Option<DashHint>,
     /// 对接上了没有，电够不够。`power` 只在缺电有一会儿时才有。
     pub gauge: Gauge,
+    /// 权威物理遥测快照（单机来自本地物理，联机来自服务端下发帧）。
+    pub telemetry: Option<DashTelemetry>,
 }
 
 /// 对接和用电的读数。
@@ -72,6 +165,20 @@ pub(super) struct Kind {
     key: Option<SpaceKey>,
     age: u32,
     craft: Craft,
+}
+
+/// 按载具包含的功能部件划分仪表盘类别。
+pub(super) fn classify_craft(cells: &[(BlockPos, BlockId)], catalog: &Catalog) -> Craft {
+    let has = |name: &str| cells.iter().any(|(_, b)| catalog.is(*b, name));
+    if has(WING) {
+        Craft::Plane
+    } else if has(ENVELOPE) || has(ROTOR) {
+        Craft::Lifter
+    } else if has(WHEEL) {
+        Craft::Car
+    } else {
+        Craft::Boat
+    }
 }
 
 impl Yard {
@@ -95,17 +202,7 @@ impl Yard {
             return;
         }
         let Some(space) = spaces.get(key) else { return };
-        let cells = space.cells();
-        let has = |name: &str| cells.iter().any(|(_, b)| self.catalog.is(*b, name));
-        let craft = if has(WING) {
-            Craft::Plane
-        } else if has(ENVELOPE) || has(ROTOR) {
-            Craft::Lifter
-        } else if has(WHEEL) {
-            Craft::Car
-        } else {
-            Craft::Boat
-        };
+        let craft = classify_craft(&space.cells(), &self.catalog);
         self.craft = Kind {
             key: Some(key),
             age: 0,
@@ -119,8 +216,24 @@ impl VoxelGame {
     pub fn vehicle_dash(&self) -> Option<Dash> {
         let yard = self.dim.spaces.yard.as_ref()?;
         let key = yard.driving?;
+        self.dash_for(yard, key, yard.craft.craft, yard.meter.now)
+    }
+
+    /// F3 诊断用：优先返回当前驾驶载具，其次返回准星对准的载具。
+    #[must_use]
+    pub fn inspected_vehicle_dash(&self) -> Option<Dash> {
+        if let Some(d) = self.vehicle_dash() {
+            return Some(d);
+        }
+        let yard = self.dim.spaces.yard.as_ref()?;
+        let key = self.dim.spaces.target_key()?;
+        let space = self.dim.spaces.spaces.get(key)?;
+        let craft = classify_craft(&space.cells(), &yard.catalog);
+        self.dash_for(yard, key, craft, Gauge::default())
+    }
+
+    fn dash_for(&self, yard: &Yard, key: SpaceKey, craft: Craft, gauge: Gauge) -> Option<Dash> {
         let pose = yard.fleet.shown(key)?;
-        let craft = yard.craft.craft;
         let speed = pose.velocity.iter().map(|v| v * v).sum::<f64>().sqrt() as f32;
         let height = self.clearance(&pose, yard.fleet.bounds(key)?);
         let status = yard.fleet.status(key);
@@ -130,12 +243,14 @@ impl VoxelGame {
             true => DashHint::PullUp,
             false => DashHint::Faster(need),
         });
+        let telemetry = status.as_ref().map(DashTelemetry::from_status);
         Some(Dash {
             craft,
             speed,
             height,
             hint,
-            gauge: yard.meter.now,
+            gauge,
+            telemetry,
         })
     }
 
