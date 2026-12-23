@@ -123,6 +123,10 @@
       "texture": "item/parcel"
     },
     {
+      "key": "base:archive_shelf",
+      "texture": "item/archive_shelf"
+    },
+    {
       "key": "base:area_link",
       "texture": "item/parcel"
     },
@@ -705,6 +709,10 @@
     {
       "key": "base:blade_wood",
       "texture": "item/parcel"
+    },
+    {
+      "key": "base:blank_scroll",
+      "texture": "item/blank_scroll"
     },
     {
       "key": "base:bloom_gold",
@@ -2359,6 +2367,10 @@
       "texture": "item/circuit"
     },
     {
+      "key": "base:disenchant_basin",
+      "texture": "item/disenchant_basin"
+    },
+    {
       "key": "base:dish_bake_maize",
       "texture": "item/dish_bake_maize"
     },
@@ -3615,6 +3627,10 @@
       "texture": "item/iron_dust"
     },
     {
+      "key": "base:fusion_forge",
+      "texture": "item/fusion_forge"
+    },
+    {
       "key": "base:gas_canister",
       "texture": "item/parcel"
     },
@@ -4373,6 +4389,14 @@
     {
       "key": "base:ingot_zinc",
       "texture": "item/copper_ingot"
+    },
+    {
+      "key": "base:inscribed_scroll",
+      "texture": "item/inscribed_scroll"
+    },
+    {
+      "key": "base:inscription_table",
+      "texture": "item/inscription_table"
     },
     {
       "key": "base:insulation_layer",

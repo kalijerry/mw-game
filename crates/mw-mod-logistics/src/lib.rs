@@ -38,7 +38,7 @@ impl Module for LogisticsModule {
     fn build(&self, b: &mut Builder) -> Result<(), BuildError> {
         let registry = b.registry();
         registry.kind("block");
-        let containers = site::containers::CHEST_KINDS
+        let containers = site::chest_kinds::CHEST_KINDS
             .iter()
             .map(|s| s.0.to_owned())
             .chain(site::tanks::TANK_KINDS.iter().map(|s| s.0.to_owned()));
