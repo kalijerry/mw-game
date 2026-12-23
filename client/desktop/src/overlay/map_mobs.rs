@@ -1,44 +1,37 @@
-//! 小地图上的生物和其他玩家：敌怪红点，动物绿点，村民黄点，玩家白色带朝向。
+//! 地图上的生物和其他玩家：敌怪红点，动物绿点，村民黄点，玩家白色带朝向。
+//! 小地图和全屏地图共用，每类能在设置里关掉。
 //!
 //! 生物取自游戏当前的实例表（联机时就是服务端已经发来的那些），玩家由窗口循环从
 //! 联机可见名单填，这里不向服务端多要数据。上下差太远的不画，免得地底洞里的敌怪叠在地表上。
 
 use egui::{Color32, Painter, Pos2, Rect, Stroke};
 use mw_play::VoxelGame;
+use mw_ui::settings::{MapMark, MapMarks};
 
 /// 和玩家高度差在这以内才画，格。
 const BAND: f32 = 24.;
 const DOT: f32 = 3.5;
 
-/// 地图上分得开的几类生物。
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub(super) enum Kind {
-    Hostile,
-    Animal,
-    Villager,
+/// 按种类名归类；船、矿车、飞行中的箭和工程单位不是生物，不上图。
+fn kind_of(name: &str) -> Option<MapMark> {
+    let n = name.strip_prefix("base:").unwrap_or(name);
+    if matches!(n, "boat" | "cart") || n.starts_with("shot_") || n.starts_with("crew_") {
+        None
+    } else if n.starts_with("mob_") {
+        Some(MapMark::Hostile)
+    } else if n == "villager" {
+        Some(MapMark::Villager)
+    } else {
+        Some(MapMark::Animal)
+    }
 }
 
-impl Kind {
-    /// 按种类名归类；船、矿车、飞行中的箭和工程单位不是生物，不上图。
-    fn of(name: &str) -> Option<Self> {
-        let n = name.strip_prefix("base:").unwrap_or(name);
-        if matches!(n, "boat" | "cart") || n.starts_with("shot_") || n.starts_with("crew_") {
-            None
-        } else if n.starts_with("mob_") {
-            Some(Self::Hostile)
-        } else if n == "villager" {
-            Some(Self::Villager)
-        } else {
-            Some(Self::Animal)
-        }
-    }
-
-    fn color(self) -> Color32 {
-        match self {
-            Self::Hostile => Color32::from_rgb(230, 50, 45),
-            Self::Animal => Color32::from_rgb(90, 230, 90),
-            Self::Villager => Color32::from_rgb(255, 215, 40),
-        }
+fn color_of(mark: MapMark) -> Color32 {
+    match mark {
+        MapMark::Hostile => Color32::from_rgb(230, 50, 45),
+        MapMark::Animal => Color32::from_rgb(90, 230, 90),
+        MapMark::Villager => Color32::from_rgb(255, 215, 40),
+        MapMark::Player => Color32::WHITE,
     }
 }
 
@@ -54,9 +47,11 @@ pub(crate) struct PlayerDot {
 /// 这一帧要画的点。
 #[derive(Default)]
 pub(crate) struct Dots {
-    creatures: Vec<([f32; 2], Kind)>,
+    creatures: Vec<([f32; 2], MapMark)>,
     /// 联机时的其他玩家，窗口循环每帧整份换掉。
     pub players: Vec<PlayerDot>,
+    /// 设置里开着哪几类。
+    pub show: MapMarks,
 }
 
 impl Dots {
@@ -68,17 +63,18 @@ impl Dots {
             game.actor_instances(1.0)
                 .iter()
                 .filter(|a| (a.pos[1] - y).abs() <= BAND)
-                .filter_map(|a| Some(([a.pos[0], a.pos[2]], Kind::of(&a.kind_name)?))),
+                .filter_map(|a| Some(([a.pos[0], a.pos[2]], kind_of(&a.kind_name)?))),
         );
     }
 
     /// 画进 `rect`。`place` 把世界的 `(x, z)` 换成屏幕点。
     pub fn draw(&self, p: &Painter, rect: Rect, y: f32, place: impl Fn(f32, f32) -> Pos2) {
         let inside = rect.shrink(DOT);
-        for &([x, z], kind) in &self.creatures {
+        let shown = self.creatures.iter().filter(|c| self.show.shows(c.1));
+        for &([x, z], kind) in shown {
             let c = place(x, z);
             if inside.contains(c) {
-                p.circle(c, DOT, kind.color(), Stroke::new(1_f32, Color32::BLACK));
+                p.circle(c, DOT, color_of(kind), Stroke::new(1_f32, Color32::BLACK));
             }
         }
         for dot in self
@@ -88,7 +84,7 @@ impl Dots {
         {
             let c = place(dot.feet[0], dot.feet[2]);
             if inside.contains(c) {
-                super::map_draw::arrow_of(p, c, dot.yaw, 6., Color32::WHITE);
+                super::map_draw::arrow_of(p, c, dot.yaw, 6., color_of(MapMark::Player));
             }
         }
     }
@@ -101,16 +97,16 @@ mod tests {
 
     #[test]
     fn kinds_sort_into_colors_and_vehicles_stay_off_the_map() {
-        assert_eq!(Kind::of("base:mob_crawler"), Some(Kind::Hostile));
-        assert_eq!(Kind::of("base:animal_dairy"), Some(Kind::Animal));
-        assert_eq!(Kind::of("base:villager"), Some(Kind::Villager));
+        assert_eq!(kind_of("base:mob_crawler"), Some(MapMark::Hostile));
+        assert_eq!(kind_of("base:animal_dairy"), Some(MapMark::Animal));
+        assert_eq!(kind_of("base:villager"), Some(MapMark::Villager));
         for name in [
             "base:boat",
             "base:cart",
             "base:shot_arrow",
             "base:crew_truck",
         ] {
-            assert_eq!(Kind::of(name), None, "{name}");
+            assert_eq!(kind_of(name), None, "{name}");
         }
     }
 

@@ -254,6 +254,7 @@ impl Overlay {
         }
         let visible = self.minimap || self.map.open;
         if visible {
+            self.dots.collect(game);
             let changed = self.map_feed.step(game, &mut self.cache);
             self.gfx.borrow_mut().columns_changed(&self.cache, &changed);
         }
