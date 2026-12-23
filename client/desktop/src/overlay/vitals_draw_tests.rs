@@ -102,5 +102,5 @@ fn drumstick_shake_offset_triggers_for_low_food_and_periodic_bursts() {
         .map(|i| shake_offset(i as f64 * 0.1, 1, 2.0, 14))
         .collect();
     assert!(burst.iter().any(|&v| v != 0.0), "饱和耗尽周期内应出现抖动");
-    assert!(burst.iter().any(|&v| v == 0.0), "周期之间应保持静止");
+    assert!(burst.contains(&0.0), "周期之间应保持静止");
 }
