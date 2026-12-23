@@ -11,9 +11,9 @@ use crate::aisle::Aisles;
 use crate::catalog::Catalog;
 use crate::crew::Crew;
 use crate::haul::{Floor, Haul, LOAD};
-use crate::rig::Rigs;
 use crate::survey::Survey;
 use crate::view::{HallIo, PortKind};
+use mw_plant_parts::Rigs;
 
 /// 每个进料口或出料口每秒通过的件数，流体按每百毫升一件折算（暂定）。
 pub(crate) const PORT_RATE: u64 = LOAD;
@@ -37,6 +37,8 @@ pub(crate) struct Hall {
     pub pieces: BTreeMap<BlockPos, BlockId>,
     /// 组件怎么分的组。
     pub rigs: Rigs,
+    /// 玩家关掉的控制柜。
+    pub off: BTreeSet<BlockPos>,
     pub open_doors: BTreeSet<BlockPos>,
     pub air: Air,
     pub line: Line,
@@ -80,6 +82,7 @@ impl Hall {
             devices: BTreeMap::new(),
             pieces: BTreeMap::new(),
             rigs: Rigs::default(),
+            off: BTreeSet::new(),
             open_doors: BTreeSet::new(),
             air: Air::default(),
             line: Line::new(Port::default(), Port::default(), BUFFER),

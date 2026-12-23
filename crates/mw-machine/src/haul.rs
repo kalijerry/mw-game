@@ -4,7 +4,6 @@
 //! 和读档走同一条路，所以总数不会变。新位置的方块一直不交给工厂，内容就一直停放着：
 //! 不推进、照常存档，之后还能再搬走。
 
-use crate::entities::BlockEntities;
 use crate::face_mode::FACE_STEPS;
 use crate::factory::Factory;
 use crate::inventory::Inventory;
@@ -13,7 +12,7 @@ use crate::power_blocks::Terminal;
 use crate::state::MachineState;
 use crate::Dropped;
 use mw_world::{BlockId, BlockPos};
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 
 /// 一格从哪里搬到哪里。
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -54,13 +53,6 @@ impl Machine {
     }
 }
 
-impl BlockEntities {
-    /// 只占一格的机器。
-    fn is_single(&self, block: BlockId) -> bool {
-        self.is_machine(block) && !self.bodies.is_wide(block)
-    }
-}
-
 impl MachineState {
     /// 拆掉这台停放着的机器会掉出什么，没做完的批次退回原料，与拆开着的机器相同。
     fn dismantle(self, pos: BlockPos) -> Dropped {
@@ -81,14 +73,16 @@ impl MachineState {
 }
 
 impl Factory {
-    /// 这种方块能不能整个搬走再接着用：普通电缆、电池、烧物品的发电机，以及只占一格、不发电的机器。
+    /// 这种方块能不能整个搬走再接着用：普通电缆、电池、烧物品的发电机，以及不发电的机器。
+    ///
+    /// 占好几格的只搬主格：其余各格由主格的方块推出来，跟着转向。
     ///
     /// 要看周围环境的（光伏、风机、水轮）和要接管道的（烧流体的发电机）不算。
     pub fn can_haul(&self, block: BlockId) -> bool {
         if self.power.is_terminal(block) {
             return self.power.is_portable(block) && !self.machines.is_machine(block);
         }
-        self.cables.is_cable(block) || self.machines.is_single(block)
+        self.cables.is_cable(block) || self.machines.is_machine(block)
     }
 
     /// 搬走以后，这种方块的内容和设置会不会全部保住。能不能接着运转另见 [`Self::can_haul`]。
@@ -136,9 +130,22 @@ impl Factory {
         }
     }
 
-    /// 停放着、方块还没交给工厂的机器都在哪里。
-    pub fn stowed(&self) -> impl Iterator<Item = BlockPos> + '_ {
-        self.machines.parked().map(|(pos, _)| *pos)
+    /// 停放着内容或手动设置、方块还没交给工厂的位置，也含正在用的开关和调节器。
+    pub fn stowed(&self) -> BTreeSet<BlockPos> {
+        let machines = self.machines.parked().map(|(pos, _)| *pos);
+        let power = self.power.parked().map(|(pos, _)| *pos);
+        let set = self.power.settings().chain(self.cables.settings());
+        machines.chain(power).chain(set).collect()
+    }
+
+    /// 这一格有没有搬家时要带走的东西：机器、电力设备、停放的内容或手动设置。
+    pub fn holds(&self, pos: BlockPos) -> bool {
+        self.machines.at(pos).is_some()
+            || self.machines.has_parked(pos)
+            || self.power.terminal(pos).is_some()
+            || self.power.has_parked(pos)
+            || self.power.has_settings(pos)
+            || self.cables.has_settings(pos)
     }
 
     /// 停放在 `pos` 的内容不要了：清掉电量和设置，返回机器里掉出来的东西。

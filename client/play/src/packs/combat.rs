@@ -7,7 +7,7 @@ use crate::pack_ctx::{InteractionOutcome, PackContext, PackEvent};
 use crate::packs::combat_data::{
     actor_regs, COMBAT_PACK_ID, COMBAT_STATE_DOMAIN, HOUND_KIND, HOUND_TAME_ITEM, MOB_KINDS,
 };
-use crate::packs::combat_hit::{finish_kill, handle_blasted};
+use crate::packs::combat_hit::{finish_kill, flush_due_drops, handle_blasted, PendingDrop};
 use crate::packs::combat_look::look_lines;
 use crate::packs::combat_ops::{clear_around, step_mob_ai, try_spawn_mob, ActorBook};
 use crate::packs::combat_sites;
@@ -33,6 +33,7 @@ pub fn combat_pack() -> Box<dyn GameplayPack> {
 pub struct CombatPack {
     host: Option<CombatHost>,
     stored: Option<Vec<u8>>,
+    pending_drops: Vec<PendingDrop>,
 }
 
 impl CombatPack {
@@ -142,6 +143,7 @@ impl GameplayPack for CombatPack {
             combat_sites::settle_sites(host, ctx);
         }
         ctx.now_ms = now;
+        flush_due_drops(&mut self.pending_drops, ctx);
         time.to > time.from
     }
 
@@ -183,6 +185,7 @@ impl GameplayPack for CombatPack {
         if ctx.actors.kind_name(rec.kind) == Some(HOUND_KIND) {
             let now = ctx.now_ms;
             if self.core(ctx).hurt_hound(now, actor_id) {
+                ctx.actors.hurt(actor_id);
                 ctx.notice(crate::i18n::tr("play.combat.hound_down"));
             }
             return InteractionOutcome::Consumed;
@@ -213,6 +216,7 @@ impl GameplayPack for CombatPack {
         match strike {
             Strike::Void | Strike::Immune => {}
             Strike::Hit => {
+                ctx.actors.hurt(actor_id);
                 if let Some(pose) = pushed {
                     ctx.actors.set_pose(actor_id, pose);
                 }
@@ -221,7 +225,18 @@ impl GameplayPack for CombatPack {
                 loot,
                 powder,
                 affixes,
-            } => finish_kill(actor_id, &rec.pose, loot, powder, affixes, ctx),
+            } => {
+                ctx.actors.hurt(actor_id);
+                finish_kill(
+                    actor_id,
+                    &rec.pose,
+                    loot,
+                    powder,
+                    affixes,
+                    &mut self.pending_drops,
+                    ctx,
+                );
+            }
         }
         InteractionOutcome::Consumed
     }
@@ -251,7 +266,15 @@ impl GameplayPack for CombatPack {
             host = self.host.take();
         }
         if let Some(ref mut h) = host {
-            handle_blasted(h, actor_id, damage, push, force, ctx);
+            handle_blasted(
+                h,
+                actor_id,
+                damage,
+                push,
+                force,
+                &mut self.pending_drops,
+                ctx,
+            );
         }
         self.host = host;
     }

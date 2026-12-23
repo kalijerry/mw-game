@@ -109,10 +109,12 @@ pub use settings::Settings;
 pub use site_screen::SiteScreen;
 pub use tank_screen::{TankRow, TankScreen};
 pub use title::{
-    ConnectMode, CrashBanner, PackSelection, Title, TitleAction, WorldEntry, WorldHealthBadge,
-    WorldProfileKind,
+    ConnectMode, CrashBanner, PackSelection, Title, TitleAction, TrialGroup, WorldEntry,
+    WorldHealthBadge, WorldProfileKind,
 };
 pub use ui::{Data, Screen, Ui};
 pub use ui_quick::interact_entry;
-pub use vault_screen::{VaultPreview, VaultQuery, VaultRow, VaultScreen, VaultSort, VaultTab};
+pub use vault_screen::{
+    VaultDisks, VaultPreview, VaultQuery, VaultRow, VaultScreen, VaultSort, VaultTab,
+};
 pub use widgets::{draw_focus_ring, nav_grid};

@@ -43,7 +43,7 @@ impl AuthorityState {
                 (killed, pushed)
             };
             if let Some((loot, powder)) = killed {
-                self.wildlife.despawn(id);
+                self.wildlife.kill(id);
                 let at = rec.pose.pos_mm.map(|v| v.div_euclid(1000));
                 for (key, count) in [(BONE_ITEM, loot), (SHOCK_POWDER_ITEM, powder)] {
                     let item = table_index(self, &ResKey::plain(key.to_owned()));
@@ -51,8 +51,13 @@ impl AuthorityState {
                         self.land_spoil(at, item, count)?;
                     }
                 }
-            } else if let Some(pose) = pushed {
-                self.wildlife.set_pose(id, pose);
+            } else {
+                if damage > 0 {
+                    self.wildlife.mark_hurt(id);
+                }
+                if let Some(pose) = pushed {
+                    self.wildlife.set_pose(id, pose);
+                }
             }
         }
         Ok(())
