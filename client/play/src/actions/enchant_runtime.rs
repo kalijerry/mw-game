@@ -6,14 +6,14 @@
 use super::ACTIONS_ID;
 use crate::game::VoxelGame;
 use crate::survival::{Mode, Survival};
+use mw_actions::enchant::{stride_blocks, stride_cells};
 use mw_items::enchant::{
-    effective_mine_speed_permille, stride_offsets, thorn_shock_pulse_damage, ArmorRuntimeState,
-    TempBlockTracker, ToolEnchantMod, ToolRuntimeState, TEMP_BLOCK_TTL_MS,
-    WIND_GLIDE_FALL_CAP_MM_S,
+    effective_mine_speed_permille, thorn_shock_pulse_damage, ArmorRuntimeState, TempBlockTracker,
+    ToolEnchantMod, ToolRuntimeState, TEMP_BLOCK_TTL_MS, WIND_GLIDE_FALL_CAP_MM_S,
 };
 use mw_items::enchant_stats::{durability_permille, tool_enchant_state, CombinedArmorEnchant};
 use mw_vitals::DamageSource;
-use mw_world::{BlockAccess, BlockId, BlockPos, BlockRegistry, Coord, FluidClass};
+use mw_world::{BlockAccess, BlockId, BlockPos, BlockRegistry, Coord};
 
 /// 挂在 `ActionHost` 上的轻量铭刻运行期状态。
 #[derive(Clone, Debug, Default)]
@@ -127,7 +127,8 @@ impl VoxelGame {
                 rt.armor.unstable_suspended,
             )
         } else {
-            Default::default()
+            // 联机时本地没有模拟状态，按服务端发来的背包推出移动和挖掘速度。
+            crate::remote::remote_gear(s, &mut self.life.armor_suspended)
         };
         let mine_mult = effective_mine_speed_permille(
             tool_mod.speed_bonus_permille,
@@ -208,33 +209,18 @@ impl VoxelGame {
         if frost_r == 0 && magma_r == 0 {
             return;
         }
-        let ice = self.registry.lookup("base:ice");
-        let stone = self
-            .registry
-            .lookup("base:basalt")
-            .or_else(|| self.registry.lookup("base:stone"));
-        let feet = BlockPos::new(
-            self.player.body.pos.x.floor() as Coord,
-            self.player.body.pos.y.floor() as Coord,
-            self.player.body.pos.z.floor() as Coord,
-        );
-        let mut to_place = Vec::new();
-        for (r, target_class, replace) in [
-            (frost_r, FluidClass::Water, ice),
-            (magma_r, FluidClass::Lava, stone),
-        ] {
-            let Some(new_id) = replace else { continue };
-            for d in stride_offsets(r) {
-                let bp = feet.offset(d);
-                let Some(orig) = self.dim.streamer.world().block(bp) else {
-                    continue;
-                };
-                if self.registry.fluid_class(orig) != Some(target_class) {
-                    continue;
-                }
-                to_place.push((bp, new_id, orig));
-            }
-        }
+        let feet = self.player.body.pos.to_array().map(|c| c.floor() as Coord);
+        let world = self.dim.streamer.world();
+        let block = |at: [Coord; 3]| world.block(BlockPos::new(at[0], at[1], at[2]));
+        let fluid = |at| self.registry.fluid_class(block(at)?);
+        let to_place: Vec<_> = stride_cells(feet, frost_r, magma_r, fluid)
+            .into_iter()
+            .filter_map(|(at, class)| {
+                let lookup = |name: &&str| self.registry.lookup(name);
+                let new = stride_blocks(class).iter().find_map(lookup)?;
+                Some((BlockPos::new(at[0], at[1], at[2]), new, block(at)?))
+            })
+            .collect();
         if !to_place.is_empty() {
             let sets: Vec<_> = to_place
                 .iter()
