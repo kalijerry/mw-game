@@ -30,6 +30,13 @@ pub(super) fn run_craft_cmd(
     now: u64,
 ) -> Result<CommandReceipt> {
     let (player, op, digest) = who;
+    let craft_before = matches!(cmd, AuthorityCommand::Craft { .. })
+        .then(|| {
+            st.players
+                .core(player)
+                .map(|c| super::exec_xp::inv_counts(c.active(), st.players.registry()))
+        })
+        .flatten();
     let outcome = match plan(st, ticket, (player, op), cmd, now) {
         Ok(outcome) => outcome,
         Err(_) => return reject(st, who, now),
@@ -37,7 +44,11 @@ pub(super) fn run_craft_cmd(
     if !matches!(cmd, AuthorityCommand::Throw { .. }) {
         // 其余命令按操作表只触及玩家域。
         let BaseStages { player: stage, .. } = outcome.stages;
-        return super::exec_inv::commit_player_stage(st, (player, op, now, digest), stage);
+        let receipt = super::exec_inv::commit_player_stage(st, (player, op, now, digest), stage)?;
+        if let Some(before) = craft_before {
+            super::exec_xp::settle_craft(st, player, before);
+        }
+        return Ok(receipt);
     }
     let planned = Planned {
         outcome,

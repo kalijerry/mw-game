@@ -203,6 +203,8 @@ pub(in crate::authority) fn build_state(
             chests,
             vitals,
             diets,
+            world_seed: save.meta.seed as u64,
+            xp: Default::default(),
             save_dir: cfg.save_dir.clone(),
             pack_history: packs.history,
             handoff: Some(handoff),
