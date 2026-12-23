@@ -1,6 +1,7 @@
 //! 桌面端单局基准执行循环（GPU 上传、视锥剔除核对、GpuTimer 与输入到呈现延迟）。
 
 use super::desktop::{DesktopExtra, RunCtx};
+use crate::tool_world::ToolWorld;
 use crate::voxel_view as view;
 use glam::{Mat4, Vec3};
 use mw_play::bench::{
@@ -9,7 +10,6 @@ use mw_play::bench::{
     stats::peak_rss_kib,
     EnterSample, RunFailure,
 };
-use mw_play::VoxelGame;
 use mw_player::FrameInput;
 use mw_scene::{scene::Frame, voxel::Frustum};
 use mw_world::Coord;
@@ -49,16 +49,15 @@ fn run_one(rc: &mut RunCtx<'_>, extra: &mut DesktopExtra) -> Result<EnterSample,
         }
     };
     let t0 = Instant::now();
-    let mut game = VoxelGame::open_with(
-        rc.models,
-        Some(run_dir.path().to_path_buf()),
-        rc.cfg.seed,
-        rc.scfg.clone(),
-    )?;
+    // 新世界的用时含建世界；重开的用时含开服、读档和收区块。
+    let mut world = match rc.master {
+        None => ToolWorld::create(rc.models, rc.cfg.seed, rc.scfg.clone())?,
+        Some(_) => ToolWorld::open_in(rc.models, run_dir.path(), rc.scfg.clone())?,
+    };
     let _ = view::enable(
         &mut rc.shell.gpu,
-        &game.tile_blocks(),
-        &game.tile_names(),
+        &world.game.tile_blocks(),
+        &world.game.tile_names(),
         rc.tier,
     )?;
     view::fit_fog(&mut rc.shell.gpu, rc.cfg.radius_h);
@@ -74,7 +73,7 @@ fn run_one(rc: &mut RunCtx<'_>, extra: &mut DesktopExtra) -> Result<EnterSample,
             return Err("桌面基准单次超时".to_string());
         }
         let step_t0 = Instant::now();
-        let mut out = game.frame(&FrameInput::default(), DT);
+        let mut out = world.frame(&FrameInput::default(), DT);
         for key in &out.removed {
             non_empty_keys.remove(key);
         }
@@ -83,11 +82,11 @@ fn run_one(rc: &mut RunCtx<'_>, extra: &mut DesktopExtra) -> Result<EnterSample,
                 non_empty_keys.insert(m.key.map(|v| v as Coord));
             }
         }
-        view::upload(&mut rc.shell.gpu, &mut game, &mut out);
+        view::upload(&mut rc.shell.gpu, &mut world.game, &mut out);
         view::set_environment(&mut rc.shell.gpu, &out.environment);
         let raw = rc.shell.gui.take_egui_input(&rc.shell.window);
         let full = egui_ctx.run_ui(raw, |_| {});
-        let forward = game.player().look.direction();
+        let forward = world.game.player().look.direction();
         let frame = Frame {
             eye: out.camera.eye,
             forward,
@@ -107,7 +106,7 @@ fn run_one(rc: &mut RunCtx<'_>, extra: &mut DesktopExtra) -> Result<EnterSample,
         if let Some(ms) = rc.shell.gpu.gpu_ms() {
             extra.gpu_ms_samples_us.push((ms * 1000.0) as u64);
         }
-        if is_clipping(&game) {
+        if is_clipping(&world.game) {
             extra.clip_events += 1;
         }
         let vp = Mat4::perspective_rh(fovy, aspect, 0.035, far)
@@ -128,18 +127,18 @@ fn run_one(rc: &mut RunCtx<'_>, extra: &mut DesktopExtra) -> Result<EnterSample,
             None => (false, false, 0),
         };
         extra.uploaded_peak = extra.uploaded_peak.max(uploaded_count);
-        if playable_collision_us.is_none() && playable_ready(&game) && uploaded_ok {
+        if playable_collision_us.is_none() && playable_ready(&world.game) && uploaded_ok {
             playable_collision_us = Some(t0.elapsed().as_micros() as u64);
-            targets = game.target_chunks();
+            targets = world.game.target_chunks();
             if let Some((_, pos, expected)) = rc.master {
-                edit_persisted = Some(game.block(pos) == Some(expected));
+                edit_persisted = Some(world.game.block(pos) == Some(expected));
             }
-            verify_controls(&mut game)?;
+            verify_controls(&mut world.game)?;
             playable_us = Some(t0.elapsed().as_micros() as u64);
         }
         if playable_us.is_some() {
-            let (ok, loaded, meshed) = all_targets_ready(&game, &targets);
-            if ok && game.stream_is_idle() && uploaded_ok && drawn_ok {
+            let (ok, loaded, meshed) = all_targets_ready(&world.game, &targets);
+            if ok && world.game.stream_is_idle() && uploaded_ok && drawn_ok {
                 return Ok(EnterSample {
                     playable_collision_us: playable_collision_us.unwrap_or(0),
                     playable_us: playable_us.unwrap_or(0),
@@ -147,7 +146,7 @@ fn run_one(rc: &mut RunCtx<'_>, extra: &mut DesktopExtra) -> Result<EnterSample,
                     target_chunks: targets.len(),
                     loaded_chunks: loaded,
                     meshed_chunks: meshed,
-                    queue_peaks: game.stream_timings().queue_peaks,
+                    queue_peaks: world.game.stream_timings().queue_peaks,
                     peak_rss_kib: peak_rss_kib(),
                     cache_method,
                     edit_persisted,

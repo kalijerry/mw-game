@@ -56,12 +56,7 @@ impl PhysicsHooks for GrazingContactHook {
         let ModifiableContacts::Rigid(ref mut rigid) = ctx.contacts else {
             return;
         };
-        if rigid.solver_contacts.is_empty()
-            || rigid
-                .solver_contacts
-                .iter()
-                .all(|sc| sc.dist < -PENETRATION_KEEP)
-        {
+        if rigid.solver_contacts.is_empty() {
             return;
         }
         let (Some(co1), Some(co2)) = (
@@ -70,11 +65,25 @@ impl PhysicsHooks for GrazingContactHook {
         ) else {
             return;
         };
+        let (pos1, pos2) = (*co1.position(), *co2.position());
+        let (inv1, inv2) = (pos1.inverse(), pos2.inverse());
+        let local_n1 = (inv1.rotation * *rigid.normal).normalize_or_zero();
+        let local_n2 = (inv2.rotation * (-*rigid.normal)).normalize_or_zero();
+        let is_face_n1 = is_face_aligned(local_n1);
+        let is_face_n2 = is_face_aligned(local_n2);
+        // 仅当法线对齐方块面时才按深度走快速通道；非面法线（棱/角）须经缩盒 SAT
+        // 校验，避免 `120 Hz` 细步下共面擦缝在首步产生欧氏角距 `< -PENETRATION_KEEP` 的幽灵卡滞。
+        if (is_face_n1 || is_face_n2)
+            && rigid
+                .solver_contacts
+                .iter()
+                .all(|sc| sc.dist < -PENETRATION_KEEP)
+        {
+            return;
+        }
         let rb1 = ctx.rigid_body1.and_then(|h| ctx.bodies.get(h));
         let rb2 = ctx.rigid_body2.and_then(|h| ctx.bodies.get(h));
 
-        let (pos1, pos2) = (*co1.position(), *co2.position());
-        let (inv1, inv2) = (pos1.inverse(), pos2.inverse());
         let (pos12, pos21) = (inv1 * pos2, inv2 * pos1);
         let (v1_lin, w1) = self.predicted_vels(rb1);
         let (v2_lin, w2) = self.predicted_vels(rb2);
@@ -86,17 +95,13 @@ impl PhysicsHooks for GrazingContactHook {
             p1.inverse() * p2
         });
 
-        let local_n1 = (inv1.rotation * *rigid.normal).normalize_or_zero();
-        let local_n2 = (inv2.rotation * (-*rigid.normal)).normalize_or_zero();
-        let is_face_n1 = is_face_aligned(local_n1);
-        let is_face_n2 = is_face_aligned(local_n2);
         let mut all_speculative = !is_face_n1 && !is_face_n2;
         let mut shared_entry: Option<Vector> = None;
         let mut entry_consistent = true;
         let (mut boxes1, mut boxes2, mut scratch) = (Vec::new(), Vec::new(), Vec::new());
 
         rigid.solver_contacts.retain(|sc| {
-            if sc.dist < -PENETRATION_KEEP {
+            if sc.dist < -PENETRATION_KEEP && (is_face_n1 || is_face_n2) {
                 all_speculative = false;
                 return true;
             }

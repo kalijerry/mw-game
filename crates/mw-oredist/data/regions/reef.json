@@ -27,5 +27,23 @@
   },
   "reserved_roots": [
     11
-  ]
+  ],
+  "vein_table": {
+    "archetypes": [
+      "reef_island",
+      "specialty_pocket"
+    ],
+    "hosts": [
+      "reef_crystal_rock",
+      "reef_slag_rock",
+      "reef_tundra_soil"
+    ],
+    "grade_profile": {
+      "alteration_pct": 20,
+      "low_pct": 30,
+      "standard_pct": 38,
+      "rich_pct": 12
+    },
+    "companion_bonus_w": 0
+  }
 }

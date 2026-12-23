@@ -102,17 +102,54 @@ pub(super) fn cause_of(vitals: &VitalsState, player: u64, action: &LifeAction) -
     };
     VitalsDomain::check(vitals, &intent)
         .ok()
-        .and_then(|c| c.plan.outcome.death.map(|d| d.source))
+        .and_then(|c| {
+            c.plan
+                .outcome
+                .death
+                .map(|d| d.source)
+                .or_else(|| c.plan.outcome.hits.last().map(|h| h.source))
+        })
         .unwrap_or(DamageSource::Other)
 }
 
-/// 本玩家此刻的体征与饮食文本：首行 `生命 氧气毫秒`，其余是饮食记录。
+/// 受击同步文本里的伤害来源标签，与客户端 `apply_remote_status` 约定一致。
+fn source_tag(source: DamageSource) -> &'static str {
+    match source {
+        DamageSource::Mob(_) => "mob",
+        DamageSource::Fall => "fall",
+        DamageSource::Drowning => "drown",
+        DamageSource::Suffocation => "suffocate",
+        DamageSource::Lava => "lava",
+        DamageSource::Fire => "fire",
+        DamageSource::Starvation => "starve",
+        DamageSource::Void => "void",
+        DamageSource::Explosion => "blast",
+        DamageSource::Turret | DamageSource::Command | DamageSource::Other => "other",
+    }
+}
+
+/// 本玩家此刻的体征与饮食文本：首行 `生命 氧气毫秒`，次行饮食记录，后续可选 0..=4 行 `hurt ...`。
 pub(super) fn status(st: &AuthorityState, player: PlayerId) -> String {
+    use std::fmt::Write;
     let Some(rec) = st.vitals.rec(player.0) else {
         return String::new();
     };
     let diet = st.diets.get(player.0).map(|d| d.text()).unwrap_or_default();
-    format!("{} {}\n{diet}", rec.health(), rec.air_ms())
+    let mut out = format!("{} {}\n{diet}", rec.health(), rec.air_ms());
+    for h in st.vitals.recent_hurts(player.0) {
+        let [vx, vy, vz] = h.knockback_mm_s;
+        let (has_from, [fx, fy, fz]) = match h.from_mm {
+            Some(pos) => (1u8, pos),
+            None => (0u8, [0; 3]),
+        };
+        let tag = source_tag(h.source);
+        let _ = write!(
+            out,
+            "\nhurt {} {tag} {} {vx} {vy} {vz} {has_from} {fx} {fy} {fz}",
+            h.seq, h.amount
+        );
+    }
+    out
 }
 
 /// 在模拟线程上鉴权并读取：只回比 `after` 新的最近一次死亡，且玩家此刻仍是死亡状态。

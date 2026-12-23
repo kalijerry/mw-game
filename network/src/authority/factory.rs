@@ -215,6 +215,7 @@ mod clock;
 mod docks;
 mod domain;
 mod furnaces;
+pub(super) mod layout_card;
 pub(super) mod link;
 mod open;
 mod plant_pages;
@@ -249,6 +250,8 @@ mod link_tests;
 mod locked_tank_tests;
 #[cfg(test)]
 mod look_tests;
+#[cfg(test)]
+mod parked_dim_tests;
 #[cfg(test)]
 mod pipe_tests;
 #[cfg(test)]

@@ -65,6 +65,6 @@ pub(crate) fn apply(f: &mut Frame, faces: &[Face], rho_air: f32, wind: Vector, d
         let a_proj = face.aero_area * cos_inc;
         let raw_drag = 0.5 * rho_air * air_frac * v_sq * face.drag_coeff * a_proj;
         let max_drag = f.heft(p, flow_dir) * v_mag * STABILITY_FRACTION / share;
-        f.push_at(-flow_dir * raw_drag.min(max_drag), p);
+        f.push_drag(-flow_dir * raw_drag.min(max_drag), p);
     }
 }

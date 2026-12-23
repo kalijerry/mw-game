@@ -106,6 +106,7 @@ impl Line {
                 levers: [0.0; 3],
                 pose: y.fleet.pose(key).unwrap(),
                 blocks,
+                telemetry: None,
             }
         };
         VehicleFrame {

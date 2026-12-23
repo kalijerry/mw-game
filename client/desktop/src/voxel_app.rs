@@ -16,6 +16,8 @@ pub(crate) mod binds;
 mod command;
 mod cursor;
 mod dash;
+#[cfg(test)]
+mod dash_tests;
 mod debug_hud;
 mod events;
 mod flow;
@@ -72,6 +74,7 @@ pub(crate) struct Play {
     weather: view::WeatherView,
     pub(crate) particles: crate::particles::ParticleHost,
     blasts: crate::blast_view::BlastView,
+    hurt: crate::hurt_view::HurtView,
     moving: crate::moving::Moving,
     hand: crate::hand::Hand,
     start: Instant,
@@ -176,6 +179,7 @@ impl Play {
         );
         let mut hud = status::hud_info(&self.game, &self.vui.ui, notice.as_deref(), perf);
         self.finish_hud(&mut hud, &out);
+        hud.hurt_flash = self.hurt.flash();
         let marks = self.frame_marks(&out, cargo);
         let (at, forward, up) = self.shaken_view(&out);
         let eye = at.as_vec3();
@@ -215,6 +219,7 @@ impl Play {
         self.overlay.peek.apply(&mut self.gpu);
         let (overlay, command) = (&self.overlay, &self.command);
         let touch = (!self.vui.ui.open() && !overlay.captures()).then_some(&self.touch);
+        self.vui.ui.set_touch(self.touch.seen());
         let cut = self.game.cutaway();
         let keeps = self.game.keeps_sites();
         let full = timed("ui", || {
@@ -226,8 +231,11 @@ impl Play {
             })
         });
         self.forward_remote_inventory(dt);
-        let deferred =
-            defer && self.may_defer() && !out.vitals.dead && self.display.same_target(out.target);
+        let deferred = defer
+            && self.may_defer()
+            && !out.vitals.dead
+            && !self.hurt.active()
+            && self.display.same_target(out.target);
         let mut agent_shot = None;
         if deferred {
             self.ready = Some(snapshot::Snapshot { frame, marks, full });

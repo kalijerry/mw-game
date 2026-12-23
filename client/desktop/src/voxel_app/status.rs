@@ -39,6 +39,7 @@ pub fn hud_info<'a>(
         prompt_hint: None,
         dash: Vec::new(),
         in_lava: game.head_in_lava(player.camera().eye),
+        hurt_flash: 0.,
         extra: Vec::new(),
     }
 }
