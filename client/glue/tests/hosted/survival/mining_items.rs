@@ -1,8 +1,5 @@
-//! 每个能挖掉的实心方块拆了都要有对应物品，否则生存模式挖了没有掉落。
-
-use mw_play::default_items;
-use mw_play::VoxelGame;
-use mw_stream::StreamConfig;
+//! 方块与物品的对应：能挖掉的实心方块都要有掉落，作物和发光变体选取到本名物品。
+use crate::world;
 use mw_world::{BlockId, BlockRegistry};
 
 /// 地貌装饰由世界线程负责物品绑定，这里先不查。
@@ -15,7 +12,6 @@ const APPEARANCE_ONLY: [&str; 2] = ["base:plate_casing", "base:plate_brick"];
 const NO_DROP: [&str; 1] = ["base:snow_layer"];
 
 /// 农耕玩法包的耕地、作物阶段与野生植物通过 `FarmPack::on_break_block` 动态结算掉落。
-#[cfg(feature = "farm")]
 const FARM_DYNAMIC_DROPS: [&str; 6] = [
     "base:farmland",
     // 割过的纤维草还没长回来，拆了本来就不给东西（完整的那丛给两根纤维）。
@@ -26,38 +22,10 @@ const FARM_DYNAMIC_DROPS: [&str; 6] = [
     "base:crop_wheat_s4",
 ];
 
-/// 区域与遗迹物品表随 `mw-content`（`factory` 特性）装入；纯沙盒不拉取该扩展包。
-#[cfg(not(feature = "factory"))]
-const REGION_OWNED: &[&str] = &[
-    "base:ruin_",
-    "base:regolith_",
-    "base:slag_rock",
-    "base:glassy_rock",
-    "base:vacuum_dust",
-    "base:clump_",
-    "base:reef_",
-    "base:realm_ground_",
-    "base:specialty_near_",
-    "base:specialty_far_",
-    "base:specialty_deep_",
-    "base:specialty_reef_",
-    "base:specialty_realm_",
-];
-
 #[test]
 fn every_breakable_block_drops_an_item() {
-    let (_items, _) = default_items().unwrap();
-    let game = VoxelGame::open(
-        None,
-        2026,
-        StreamConfig {
-            radius_h: 1,
-            radius_v: 1,
-            threads: 1,
-            ..StreamConfig::default()
-        },
-    )
-    .unwrap();
+    let w = world(2026);
+    let game = &w.bench.game;
     let reg = game.registry();
     let mut missing = Vec::new();
     for raw in 1..reg.len() as u32 {
@@ -69,15 +37,8 @@ fn every_breakable_block_drops_an_item() {
         if OWNED_ELSEWHERE.iter().any(|x| def.name.contains(x))
             || APPEARANCE_ONLY.contains(&def.name.as_str())
             || NO_DROP.contains(&def.name.as_str())
+            || FARM_DYNAMIC_DROPS.contains(&def.name.as_str())
         {
-            continue;
-        }
-        #[cfg(feature = "farm")]
-        if FARM_DYNAMIC_DROPS.contains(&def.name.as_str()) {
-            continue;
-        }
-        #[cfg(not(feature = "factory"))]
-        if REGION_OWNED.iter().any(|p| def.name.starts_with(p)) {
             continue;
         }
         // 整机的占位格：拆它就是拆整台，掉落记在主格上。
@@ -99,4 +60,42 @@ fn every_breakable_block_drops_an_item() {
         }
     }
     assert!(missing.is_empty(), "拆了没有掉落的方块：{missing:?}");
+}
+
+#[test]
+fn crop_growth_stages_pick_as_their_seed_and_are_not_placeable() {
+    let w = world(2026);
+    let (items, game) = (&w.bench.items, &w.bench.game);
+    let seed = items.id("seed_wheat").expect("小麦种子");
+    assert_eq!(game.bindings().block_of(seed), None);
+    for stage in 1..=4 {
+        let name = format!("base:crop_wheat_s{stage}");
+        let id = game.registry().lookup(&name).expect(&name);
+        assert_eq!(game.bindings().item_of(id), Some(seed), "{name}");
+    }
+}
+
+#[test]
+fn glow_variants_pick_as_their_base_block_item() {
+    let w = world(2026);
+    let (items, game) = (&w.bench.items, &w.bench.game);
+    let checked = (1..game.registry().len() as u32)
+        .filter_map(|raw| {
+            let id = BlockId(raw);
+            let def = game.registry().def(id)?;
+            let base = mw_world::glow::base_name(&def.name);
+            let own = def
+                .name
+                .strip_prefix("base:")
+                .is_some_and(|k| items.id(k).is_some());
+            // 同名独立物品（如辉光玻璃 `vault_glass_lit`）保留自身映射。
+            if base == def.name || own {
+                return None;
+            }
+            let want = game.bindings().item_of(game.registry().lookup(base)?)?;
+            assert_eq!(game.bindings().item_of(id), Some(want), "{}", def.name);
+            Some(())
+        })
+        .count();
+    assert!(checked > 0, "应至少核对一个发光变体");
 }
