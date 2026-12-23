@@ -2,7 +2,6 @@
 import json
 import tempfile
 import unittest
-from pathlib import Path
 
 try:
     import numpy  # noqa: F401
@@ -12,21 +11,18 @@ except ImportError:  # the naming job runs without the imaging libraries
 
 import gen_modern_pack
 from check_pack import check_pack
+from pack_digest import pillow_hint, tree_digest
 
 PACK = gen_modern_pack.ROOT / "assets/packs/modern"
-
-
-def files(root):
-    return {p.relative_to(root).as_posix(): p.read_bytes() for p in Path(root).rglob("*") if p.is_file()}
 
 
 class ModernPack(unittest.TestCase):
     def test_committed_pack_matches_the_generator(self):
         with tempfile.TemporaryDirectory() as tmp:
             gen_modern_pack.write(tmp)
-            made, kept = files(tmp), files(PACK)
+            made, kept = tree_digest(tmp), tree_digest(PACK)
         self.assertEqual(sorted(kept.keys() - made.keys()), [], "files that no default texture has any more")
-        self.assertEqual([name for name in kept if made[name] != kept[name]], [])
+        self.assertEqual([name for name in sorted(kept) if made[name] != kept[name]], [], pillow_hint() or None)
 
     def test_it_is_a_valid_layer_that_names_its_interface(self):
         self.assertEqual(check_pack(PACK), [])

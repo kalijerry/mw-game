@@ -4,12 +4,22 @@ name: 材质包一致性
 on:
   pull_request:
     paths: &watched
+      - '**/workflows/pack-art.yml'
       - 'assets/packs/**'
       - 'tools/gen_default_pack.py'
       - 'tools/gen_modern_pack.py'
+      - 'tools/gen_rigs.py'
+      - 'tools/build_camera_atlas.py'
+      - 'tools/check_pack.py'
+      - 'tools/check_surfaces.py'
+      - 'tools/check_icons.py'
+      - 'tools/check_templates.py'
+      - 'tools/check_ui_env.py'
       - 'tools/pack_*.py'
       - 'tools/test_pack*.py'
       - 'tools/test_modern_pack.py'
+      - 'tools/test_rigs.py'
+      - 'tools/test_camera_atlas.py'
       - 'crates/*/data/*.json'
       - 'crates/*/data/themes/**'
       - 'crates/*/data/shards/**'
@@ -29,6 +39,8 @@ jobs:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
         with:
           persist-credentials: false
-      # 逐字节比较 PNG，版本要和生成时一致。
+      # 固定 Pillow 版本以保持矢量栅格化像素一致；PNG 对比解码像素以兼容不同 zlib 实现。
       - run: python3 -m venv /tmp/pics && /tmp/pics/bin/pip install -q pillow==13.0.0 numpy==2.5.3
-      - run: /tmp/pics/bin/python -W ignore -B -m unittest discover -s tools -p 'test_*pack*.py'
+      - run: |
+          /tmp/pics/bin/python -W ignore -B -m unittest discover -s tools -p 'test_*pack*.py'
+          PYTHONPATH=tools /tmp/pics/bin/python -W ignore -B -m unittest test_rigs test_camera_atlas

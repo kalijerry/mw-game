@@ -78,7 +78,7 @@ let (items, recipes) = catalog.build()?;
    - 会移动的部件不挡人，准星在它停着的位置点得中；只在运转时出现的部件既不挡人也点不中；原地转的滚筒照圆筒挡。
    - 走道净宽至少 `ROOM`（14，即 0.875 格）。圆平台的护栏用 `ring_rail`，梯子口写进 `gates`。
 4. 在仓库根目录跑 `python3 tools/gen_bodies.py` 和 `python3 tools/gen_default_pack.py`，提交新生成的 `crates/mw-machine/data/bodies/主题.txt`、`crates/mw-machine/data/shapes/主题.txt` 和 `assets/packs/default/models/rigs/主题.json`，以及 `blocks.json` 里自己的机器。
-5. 本机跑 `cd tools && python3 -m unittest test_rigs test_pack_deps test_bodies test_pack_surfaces`。这几项要装 Pillow，自动检查里会跳过。
+5. 本机跑 `cd tools && python3 -m unittest test_rigs test_pack_deps test_bodies test_pack_surfaces`。这几项在“命名与结构”中因缺 Pillow 跳过，由“材质包一致性”工作流（`pack-art.yml`）固定 `pillow==13.0.0` 执行（`test_bodies` 在其他检查中覆盖）。
 
 两个主题写了同一个方块名或造型名，脚本会报错。用到新的 `rig_*` 贴图时，还要给 `assets/packs/modern` 补上同名贴图。
 
