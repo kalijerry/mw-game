@@ -150,7 +150,7 @@ fn slope_bounce(p: vec3<f32>, face: vec3<f32>, sky: f32) -> vec3<f32> {
     let around = room - (lamp_light(lit.y) - lamps.rest) * ao;
     var mirror = vec3(0.);
     if canopy < 1. { mirror = mirrored(skin, face, to, v, lit, ao, room); }
-    if pool > 0. && standing.reeds > 0. { mirror = among_reeds(mirror, skin, to, v, standing.reeds, room); }
+    if standing.depth > 0. { mirror = among_reeds(mirror, skin, to, v, standing.reeds, room); }
     var c = material_ambient(skin, v, around, mirror) + cloth_film(kind, skin, v, mat.w) * ao;
     // 天光传不到的地方太阳也照不到，阴影图之外靠它挡住漏光。
     let sun = day.main_light.rgb * smoothstep(0.35, 0.95, lit.x) * mix(1., ao, select(0.25, 0.5, lit.w > 0.)) * shape.a;
@@ -164,6 +164,9 @@ fn slope_bounce(p: vec3<f32>, face: vec3<f32>, sky: f32) -> vec3<f32> {
         // 夜里曝光拉得高，石头上一个光滑的格子映着月亮会比月亮还亮；只有积水和金属才那样闪。
         let dull = (1. - day.haze.w) * (1. - pool) * (1. - skin.metal);
         direct = mix(direct, min(direct, beam * (skin.albedo + MOON_GLOSS)), dull);
+        // 太阳高的时候浅水不晃眼，看得见水底的草；低太阳才把它照成一片亮光。
+        let clear = standing.depth * (1. - skimmed(v)) * smoothstep(0.2, 0.4, g.sun.y);
+        direct = mix(direct, min(direct, beam * skin.albedo), clear);
         c += direct;
         // 贴图上深一点的格子是叶子之间的缝，水少一点。
         let tips = 0.75 + 0.25 * smoothstep(0.02, 0.16, bright_of(skin.albedo));

@@ -145,7 +145,7 @@ fn solid_layers(i: Solid) -> Layers {
     let pool = clamp(wet * 2. - 1., 0., 1.);
     if pool > 0. {
         // 积水把凹凸填平，只剩水面自己的波纹。
-        n = normalize(mix(n, vec3(0., 1., 0.) + drops(spot, away) + stirred(spot), smoothstep(0.05, 0.35, pool)));
+        n = normalize(mix(n, vec3(0., 1., 0.) + drops(spot, away), pool));
         sun = mix(sun, 1., pool);
     }
     let kind = soaked_kind(skin.g, fine.z);
@@ -191,7 +191,7 @@ fn dampness(p: Spot, sky: f32, top: f32, deep: f32, soaks: bool) -> f32 {
     // 积水连成片，边缘由两层大小不同的起伏决定，越湿漫得越开。
     let low = soft_noise(lattice(p, 1, 5, vec2(0.))) * 0.7 + soft_noise(lattice(p, 5, 8, vec2(17.))) * 0.3;
     let edge = 1. - wet * 0.62;
-    let pool = top * wet * smoothstep(edge, edge + 0.06, low + min(deep * 5., 0.1));
+    let pool = top * wet * smoothstep(edge, edge + 0.12, low + min(deep * 5., 0.3));
     return 0.5 * wet + 0.5 * pool * (2. - wet);
 }
 

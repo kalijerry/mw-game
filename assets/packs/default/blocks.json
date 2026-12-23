@@ -1184,7 +1184,8 @@
     },
     "base:bed": {
       "faces": {
-        "all": "blanket"
+        "all": "blanket",
+        "down": "linen"
       },
       "model": "faces",
       "parts": {
@@ -1331,7 +1332,8 @@
     },
     "base:bed:east": {
       "faces": {
-        "all": "blanket"
+        "all": "blanket",
+        "down": "linen"
       },
       "model": "faces",
       "parts": {
@@ -1479,7 +1481,8 @@
     },
     "base:bed:south": {
       "faces": {
-        "all": "blanket"
+        "all": "blanket",
+        "down": "linen"
       },
       "model": "faces",
       "parts": {
@@ -1627,7 +1630,8 @@
     },
     "base:bed:west": {
       "faces": {
-        "all": "blanket"
+        "all": "blanket",
+        "down": "linen"
       },
       "model": "faces",
       "parts": {
@@ -1775,7 +1779,8 @@
     },
     "base:bed_head": {
       "faces": {
-        "all": "blanket"
+        "all": "blanket",
+        "down": "linen"
       },
       "model": "faces",
       "parts": {
@@ -1952,7 +1957,8 @@
     },
     "base:bed_head:east": {
       "faces": {
-        "all": "blanket"
+        "all": "blanket",
+        "down": "linen"
       },
       "model": "faces",
       "parts": {
@@ -2130,7 +2136,8 @@
     },
     "base:bed_head:south": {
       "faces": {
-        "all": "blanket"
+        "all": "blanket",
+        "down": "linen"
       },
       "model": "faces",
       "parts": {
@@ -2308,7 +2315,8 @@
     },
     "base:bed_head:west": {
       "faces": {
-        "all": "blanket"
+        "all": "blanket",
+        "down": "linen"
       },
       "model": "faces",
       "parts": {
