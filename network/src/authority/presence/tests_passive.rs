@@ -4,11 +4,9 @@ use super::physics::{consume_with_passive, infer_motion, passive_drift, sample_f
 use super::*;
 use crate::authority::{Aboard, TerrainModule};
 use crate::dimension::DimScope;
-use mw_motion::{Drive, Quat, Seat};
-use mw_ring::{RingShape, Zone};
+use mw_ring::RingShape;
 use mw_runtime::{ModuleSet, WorldConfig};
 use mw_space::Grid;
-use mw_space_walk::Ring;
 use mw_wire::MotionMode;
 use mw_world::{BlockId, BlockPos, Chunk, ChunkPos, NameTable};
 use std::sync::Arc;
@@ -60,34 +58,22 @@ fn wide_rig(with_ring: bool) -> Result<WideRig> {
     let join = st.update_presence(&TICKET, &DimScope::main(), PlayerMove::default())?;
     let (mut space, mut start) = (0, [0.0; 3]);
     if with_ring {
-        let shape = RingShape::standard();
-        let s = (0..80)
-            .find(|&s| {
-                [-2, 0, 2]
-                    .iter()
-                    .all(|d| shape.zone(f64::from(s + d)) == Zone::Outer)
-            })
-            .unwrap();
-        start = [0.5, 2.0, s as f32 + 0.5];
-        let (wide, grid) = (start.map(f64::from), Grid::Ring(shape));
-        let up = grid.axes(wide)[1];
-        let turn = Quat::about([0.0, 0.0, 1.0], up[0].atan2(up[1]));
-        let at = turn.apply(grid.bend(wide));
-        let seat = Seat {
-            at: std::array::from_fn(|i| f64::from(join.pose.feet[i]) - at[i]),
-            turn,
-        };
-        let drive = Drive::steady(0, 0.0, 1.0 / 120.0);
-        space = st.decks.add_ring(Ring { seat, drive }, &[]);
+        // 直接复用已通过全平台校验的 tests_aboard 大环摆放，避免重复计算环面变换。
+        let base = super::tests_aboard::rig(&[], &[])?;
+        let ring = base.st.decks.ring_def(base.space).unwrap();
+        space = st.decks.add_ring(ring, &[]);
+        start = base.start;
     }
-    Ok(WideRig {
+    let mut rig = WideRig {
         st,
         lease: join.lease,
         sequence: 0,
         space,
         start,
         join_feet: join.pose.feet,
-    })
+    };
+    assert_eq!(rig.send(join.pose)?.feet, join.pose.feet);
+    Ok(rig)
 }
 
 impl WideRig {
@@ -154,17 +140,7 @@ fn check_ramp_capped(on_ring: bool, dt_ms: u64, dir: [f32; 2], step_inc: f32) ->
     let mut rig = wide_rig(on_ring)?;
     if on_ring {
         let (ok, kept) = rig.step_to([1.0, 0.0], 0.0, true)?;
-        if !ok {
-            let dk = rig.st.decks.at(rig.space, 0).unwrap();
-            let s = rig.start.map(f64::from);
-            let bend = dk.placed.grid.bend(s);
-            let up = dk.placed.grid.axes(s)[1];
-            let turn = Quat::about([0.0, 0.0, 1.0], up[0].atan2(up[1]));
-            let at = turn.apply(bend);
-            let ft = dk.placed.point_out(s);
-            let rej = rig.st.presence.reject_counts();
-            panic!("board failed dt={dt_ms} dir={dir:?} rej={rej:?} pose={:?} ft={ft:?} bend={bend:?} up={up:?} turn={turn:?} at={at:?} join={:?} kept={kept:?}", dk.placed.pose, rig.join_feet);
-        }
+        assert!(ok, "board failed dt={dt_ms} dir={dir:?} kept={kept:?}");
     }
     let t0 = rig.st.world.now_ms();
     let (mut pos, mut step, mut rejected) = (0.0_f32, 0.0_f32, false);
