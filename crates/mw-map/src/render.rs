@@ -17,6 +17,8 @@ pub struct Image {
 
 const UNKNOWN: [u8; 3] = [20, 24, 30];
 const DEEP: [f32; 3] = [20.0, 48.0, 120.0];
+/// 浅水处和水色掺在一起的浅沙色，所有水面都用它，不看这一列实际的水底。
+const SHOAL: [u8; 3] = [170, 165, 130];
 
 fn shade(c: [u8; 3], k: f32) -> [u8; 3] {
     c.map(|v| (v as f32 * k).clamp(0.0, 255.0) as u8)
@@ -48,24 +50,24 @@ impl<'a> Painter<'a> {
         let rgb = match self.here.get(x, z) {
             None => UNKNOWN,
             Some(col) => {
-                // 与西北侧邻居比高度，高处亮、低处暗。
-                let slope = self
-                    .north_west
-                    .get(x - 1, z - 1)
-                    .map_or(0, |n| (col.height - n.height).clamp(-4, 4));
-                let lit = shade(col.color, 1.0 + slope as f32 * 0.07);
                 if col.water > 0 {
+                    // 水面只看水深。水底是沙是黏土都不透上来，否则浅水里会出现一块块别的颜色。
                     let depth = col.water.min(12) as f32 / 12.0;
                     match self.water {
-                        None => mix(lit, DEEP, 0.35 + 0.5 * depth),
-                        // 材质包水色：最浅处按水面贴图的不透明度盖住水底，越深越暗。
+                        None => mix(SHOAL, DEEP, 0.35 + 0.5 * depth),
+                        // 材质包水色：越深越暗。
                         Some(w) => {
                             let deep = w.map(|v| f32::from(v) * (1.0 - 0.4 * depth));
-                            mix(lit, deep, 0.6 + 0.35 * depth)
+                            mix(SHOAL, deep, 0.6 + 0.35 * depth)
                         }
                     }
                 } else {
-                    lit
+                    // 与西北侧邻居比高度，高处亮、低处暗。
+                    let slope = self
+                        .north_west
+                        .get(x - 1, z - 1)
+                        .map_or(0, |n| (col.height - n.height).clamp(-4, 4));
+                    shade(col.color, 1.0 + slope as f32 * 0.07)
                 }
             }
         };
