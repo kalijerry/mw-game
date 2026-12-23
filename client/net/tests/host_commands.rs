@@ -58,10 +58,7 @@ impl Host {
 }
 
 fn new_world(dir: &Path) {
-    VoxelGame::open(Some(dir.to_owned()), 123, cfg())
-        .unwrap()
-        .save()
-        .unwrap();
+    mw_network::authority::create_world(dir, 123).unwrap();
 }
 
 #[test]

@@ -34,9 +34,11 @@ impl BlockTable {
         let drop = |name: &str| mw_sandbox::mapping::drop_for_block(items, super::undyed(name));
         for (name, spec) in self.names.iter().zip(&mut self.specs).skip(1) {
             if spec.is_none() {
-                *spec = registry
-                    .lookup(name)
-                    .and_then(|id| break_spec_from(registry, id, drop));
+                *spec = registry.lookup(name).and_then(|id| {
+                    // 朝向变体拆了掉本体物品。
+                    let family = registry.state(id).and_then(|s| registry.def(s.first));
+                    break_spec_from(registry, id, |b| drop(b).or_else(|| drop(&family?.name)))
+                });
             }
         }
     }
