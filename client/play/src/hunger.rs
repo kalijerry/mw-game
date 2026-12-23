@@ -89,6 +89,31 @@ impl VoxelGame {
         self.life.dom.player_diet().level().preset()
     }
 
+    /// 低饱食提示：档位变差时说一次，不能跑时按疾跑再说一次。单机和联机共用。
+    pub(crate) fn warn_hunger(&mut self, playing: bool, sprint: bool, notices: &mut Vec<String>) {
+        if !playing || self.life.dom.rec().is_dead() {
+            self.life.hunger.last_warn_tier = 0;
+            return;
+        }
+        let tier = match self.life.dom.player_diet().bar() {
+            0 => 2,
+            1..=6 => 1,
+            _ => 0,
+        };
+        if tier > self.life.hunger.last_warn_tier {
+            let key = if tier == 2 {
+                "play.hunger.starving"
+            } else {
+                "play.hunger.low_no_sprint"
+            };
+            notices.push(crate::i18n::tr(key));
+        }
+        self.life.hunger.last_warn_tier = tier;
+        if sprint && self.life.dom.limits().sprint_blocked {
+            notices.push(crate::i18n::tr("play.hunger.low_no_sprint"));
+        }
+    }
+
     /// 每帧一次，在玩家移动之前：处理进食、按饱腹限制疾跑。饱腹随时间下降在 `tick_life` 里推进。
     pub(crate) fn tick_hunger(
         &mut self,
@@ -123,27 +148,9 @@ impl VoxelGame {
         }
         #[cfg(feature = "factory")]
         self.tick_nourish(s, ms);
+        self.warn_hunger(true, input.sprint_pressed, notices);
         let bar = self.life.dom.player_diet().bar();
-        let tier = if bar == 0 {
-            2
-        } else if bar <= 6 {
-            1
-        } else {
-            0
-        };
-        if tier > self.life.hunger.last_warn_tier {
-            let key = if tier == 2 {
-                "play.hunger.starving"
-            } else {
-                "play.hunger.low_no_sprint"
-            };
-            notices.push(crate::i18n::tr(key));
-        }
-        self.life.hunger.last_warn_tier = tier;
         if self.life.dom.limits().sprint_blocked {
-            if input.sprint_pressed {
-                notices.push(crate::i18n::tr("play.hunger.low_no_sprint"));
-            }
             input.movement.sprint = false;
             input.sprint_pressed = false;
         }
