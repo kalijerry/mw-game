@@ -45,7 +45,7 @@ fn invalid_teleports_do_not_move_player_or_panic() {
         Vec3::new(f32::NAN, 64.0, 0.0),
         Vec3::new(f32::INFINITY, 64.0, 0.0),
         Vec3::new(f32::NEG_INFINITY, 64.0, 0.0),
-        Vec3::new(i32::MAX as f32, 64.0, 0.0),
+        Vec3::new(HORIZONTAL_LIMIT as f32 * 1.01, 64.0, 0.0),
     ] {
         g.teleport(bad);
         assert!(!g.teleporting(), "非法传送不应进入等待态：{bad:?}");
