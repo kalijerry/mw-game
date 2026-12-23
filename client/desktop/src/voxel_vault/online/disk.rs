@@ -7,7 +7,7 @@ use mw_world::BlockPos;
 
 impl OnlineTerminal {
     /// 先问一次盘架哪格空着。
-    pub(super) fn insert_disk(&mut self, pos: BlockPos, slot: u16) {
+    pub(in crate::voxel_vault) fn insert_disk(&mut self, pos: BlockPos, slot: u16) {
         self.disk = Some((pos, slot));
         self.port = Some(pos);
     }
