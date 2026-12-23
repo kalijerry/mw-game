@@ -62,3 +62,19 @@ fn tier_two_counts_runes_around_it() {
     assert_eq!((v.cap_ml, v.speed), (16_000, 25));
     assert_eq!(LifeCore::decode(&c.encode()).unwrap(), c);
 }
+
+#[test]
+fn tier_three_has_twelve_rune_slots() {
+    let mut c = LifeCore::place(&["3"]).unwrap();
+    c.advance(0, 1, 0);
+    let WorldRequest::Read { id, offsets } = &c.view().world_requests()[0] else {
+        panic!("应当先读周围方块");
+    };
+    assert_eq!(offsets.len(), 12);
+    let id = id.to_string();
+    let mut args = vec![id.as_str()];
+    args.extend(["base:life_altar_rune_speed"; 12]);
+    c.edit("world", &args).unwrap();
+    assert_eq!(c.view().speed, 80);
+    assert_eq!(LifeCore::decode(&c.encode()).unwrap(), c);
+}

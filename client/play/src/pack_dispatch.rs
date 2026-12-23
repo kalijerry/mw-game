@@ -43,7 +43,7 @@ impl VoxelGame {
         if std::mem::take(&mut self.life.revived) {
             outbox.push(crate::PackEvent::PlayerRevived);
         }
-        let (quiet, wet) = self.rite_zones();
+        let (quiet, wet, bounty) = self.rite_zones();
         let planted = self.planted();
         let Some(state) = self.dim.simulation.edit(PACKS_ID) else {
             return Vec::new();
@@ -83,6 +83,7 @@ impl VoxelGame {
                     now_ms,
                     quiet: &quiet,
                     wet: &wet,
+                    bounty: &bounty,
                     planted: &planted,
                     events: $events,
                     terrain: &mut *terrain,
@@ -271,13 +272,17 @@ impl VoxelGame {
         Vec::new()
     }
 
-    /// 仪式等划出的区域：（不刷敌怪，耕地保湿）。
-    fn rite_zones(&self) -> (Zones, Zones) {
+    /// 仪式等划出的区域：（不刷敌怪，耕地保湿，丰收）。
+    fn rite_zones(&self) -> (Zones, Zones, Zones) {
         #[cfg(feature = "factory")]
         if let Some(factory) = self.dim.simulation.state().factory.as_ref() {
             if let Some(sites) = factory.sites.as_ref() {
                 let sim = sites.sim();
-                return (mw_packs::quiet_zones(sim), mw_packs::wet_zones(sim));
+                return (
+                    mw_packs::quiet_zones(sim),
+                    mw_packs::wet_zones(sim),
+                    mw_packs::bounty_zones(sim),
+                );
             }
         }
         Default::default()
