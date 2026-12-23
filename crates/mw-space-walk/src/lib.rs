@@ -14,6 +14,8 @@
 #![forbid(unsafe_code)]
 
 pub mod cabin;
+mod cabin_probe;
+mod cabin_walk;
 mod convert;
 mod footing;
 mod ground;
@@ -29,6 +31,7 @@ mod ring_save;
 mod view;
 
 pub use cabin::{leave_cabin_mover, step_cabin_occupant, CabinDeck, CabinOccupant, OccupantMode};
+pub use cabin_walk::{step_cabin_player, step_cabin_player_with_overrides};
 pub use footing::Footing;
 pub use habitat::{
     resolve_player_surface, step_ring_point, step_rotating_point, zone_at, SurfaceContactInput,
@@ -37,10 +40,10 @@ pub use habitat_constraint::{
     ring_force_source, ConstraintKind, ForceSource, HabitatContact, SurfaceConstraint,
 };
 pub use rider::{Nearby, Outcome, Rider};
-pub use ring::{decode_ring, encode_ring, Ring};
+pub use ring::{decode_ring, encode_ring, ring_shape_of, Ring};
 pub use ring_decode::decode_ring_state;
 pub use ring_save::{
-    encode_ring_state, legacy_ring_recovery, LegacyRecovery, LegacyRecoveryReason, RingDecodeError,
-    RingSaveState, SavedRingPlayer, RING_NOTE_VERSION,
+    encode_ring_state, legacy_ring_recovery, legacy_ring_recovery_for, LegacyRecovery,
+    LegacyRecoveryReason, RingDecodeError, RingSaveState, SavedRingPlayer, RING_NOTE_VERSION,
 };
 pub use view::SpaceView;
