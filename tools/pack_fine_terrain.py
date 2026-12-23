@@ -162,6 +162,14 @@ def gravel(size):
     return tile(size, color)
 
 
+def snow(size):
+    """Fresh snow: soft shallow drifts and a few glints. The blue shade stays rare and small, or it repeats as a mark."""
+    def color(xd, yd, x, y):
+        v = 0.8 + centered(noise(xd, yd, 91, 4), 0.2) + centered(noise(xd, yd, 92, 1), 0.12) + centered(h(x, y, 93), 0.1)
+        return RAMPS["snow"][4] if h(x, y, 94) > 0.985 else blend(RAMPS["snow"], round(min(1, v) * 14) / 14)
+    return tile(size, color)
+
+
 def bark(size, colors, seed):
     """Upright ribs in the rhythm of the small tile; long plates break off between the grooves."""
     colors = even_wood(colors)
@@ -278,6 +286,6 @@ def ore(base, name, spec):
 def fine_tiles(size):
     rock = stone(size)
     return {"stone": rock, "dirt": dirt(size), "grass_top": grass_top(size), "grass_side_overlay": grass_side_overlay(size),
-            "sand": sand(size), "gravel": gravel(size), "log_side": bark(size, RAMPS["bark"], 51), "log_top": cut_end(size, RAMPS["bark"], RAMPS["wood"]),
+            "sand": sand(size), "gravel": gravel(size), "snow": snow(size), "log_side": bark(size, RAMPS["bark"], 51), "log_top": cut_end(size, RAMPS["bark"], RAMPS["wood"]),
             "planks": boards(size, RAMPS["wood"], 61), "leaves": leaf_tile(size, RAMPS["gray_tint"], 71),
             **{"ore_" + name: ore(rock, name, spec) for name, spec in ORES.items()}}
