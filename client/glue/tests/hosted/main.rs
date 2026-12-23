@@ -8,6 +8,7 @@ mod furnaces;
 mod hoppers;
 mod kit;
 mod offhand;
+mod reopen_drops;
 mod stations;
 mod survival;
 mod throws;
