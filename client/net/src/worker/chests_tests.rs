@@ -24,7 +24,7 @@ async fn queries_for_the_same_cell_merge_and_a_full_queue_fails_fast() {
     w.handle_msg(WorkerMsg::QueryChest([1, 2, 3]));
     w.handle_msg(WorkerMsg::QueryChest([1, 2, 3]));
     assert_eq!(w.queued_chests.len(), 1);
-    for i in 0..chests::MAX_QUEUED_CHESTS as i32 {
+    for i in 0..chests::MAX_QUEUED_CHESTS as Coord {
         w.handle_msg(WorkerMsg::QueryChest([i, 0, 0]));
     }
     assert_eq!(w.queued_chests.len(), chests::MAX_QUEUED_CHESTS);

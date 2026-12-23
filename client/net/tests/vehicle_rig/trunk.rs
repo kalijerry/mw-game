@@ -1,12 +1,13 @@
 //! 车上的箱子：存档里装什么，打开后数一数、拿一点。
 use super::{Client, CORE};
 use mw_net::SessionCmd;
+use mw_world::Coord;
 
 /// 车上的箱子，相对核心。
-pub const TRUNK: [i32; 3] = [-1, 0, 1];
+pub const TRUNK: [Coord; 3] = [-1, 0, 1];
 
 /// 车上的粉碎机，相对核心。
-pub const MILL: [i32; 3] = [1, 0, -1];
+pub const MILL: [Coord; 3] = [1, 0, -1];
 
 /// 存档里箱子的内容，按 `chests` v4 手工拼出：27 格，第一格是 8 个圆石。
 pub fn trunk_bytes() -> Vec<u8> {

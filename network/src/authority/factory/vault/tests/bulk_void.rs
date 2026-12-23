@@ -5,7 +5,7 @@ use crate::authority::terrain::bulk::group;
 
 #[test]
 fn a_player_turns_destroying_on_and_reads_the_state_back() {
-    const CORE: [i32; 3] = [2, 1, 0];
+    const CORE: [Coord; 3] = [2, 1, 0];
     let (_dir, mut st) = server();
     let block = st.block_table.id("base:vault_bulk_core").unwrap();
     st.land_bulk(&group(&[(CORE, block)])).unwrap();

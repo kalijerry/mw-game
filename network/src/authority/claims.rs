@@ -15,6 +15,7 @@ use super::srv_cmd::{ServerCommandOutcome, ServerCommandReceipt};
 use super::state::AuthorityState;
 use crate::web::{ClaimArea, ClaimView};
 use anyhow::{anyhow, ensure, Context, Result};
+use mw_coord::{coord, Coord};
 use mw_mod_claims::{ClaimsHost, STATE_DOMAIN};
 use mw_runtime::{PackPlan, StateStore};
 use mw_session::PlayerId;
@@ -55,7 +56,7 @@ impl ClaimsServer {
     }
 
     /// 判断玩家在指定方块坐标是否满足领地写权限（未圈区块允许）。
-    pub(in crate::authority) fn can_edit(&self, player: PlayerId, pos: [i32; 3]) -> bool {
+    pub(in crate::authority) fn can_edit(&self, player: PlayerId, pos: [Coord; 3]) -> bool {
         self.state
             .can_edit(player.0, BlockPos::new(pos[0], pos[1], pos[2]))
     }
@@ -65,7 +66,7 @@ impl ClaimsServer {
         &mut self,
         player: PlayerId,
         now_ms: u64,
-        [x, y, z]: [i32; 3],
+        [x, y, z]: [Coord; 3],
     ) -> Result<()> {
         let line = format!("home_set {x} {y} {z}");
         self.state
@@ -75,7 +76,7 @@ impl ClaimsServer {
         Ok(())
     }
 
-    pub(in crate::authority) fn home(&self, player: PlayerId) -> Option<[i32; 3]> {
+    pub(in crate::authority) fn home(&self, player: PlayerId) -> Option<[Coord; 3]> {
         let at = self.state.snapshot().homes.get(&player.0).map(|h| h.0)?;
         Some([at.x, at.y, at.z])
     }
@@ -110,8 +111,8 @@ pub(super) fn parse_claim(op: &str, args: &[&str]) -> Result<super::srv_cmd::Ser
     let line = match args {
         [] => op.to_owned(),
         [x, z] => {
-            let cx: i32 = x.parse()?;
-            let cz: i32 = z.parse()?;
+            let cx: Coord = x.parse()?;
+            let cz: Coord = z.parse()?;
             format!("{op} {cx} {cz}")
         }
         _ => anyhow::bail!("usage: /{op} [chunk_x chunk_z]"),
@@ -146,11 +147,11 @@ pub(super) fn parse_team(args: &[&str]) -> Result<super::srv_cmd::ServerCommand>
     Ok(super::srv_cmd::ServerCommand::Claim(line))
 }
 
-fn chunk_at(pos: [f32; 3]) -> (i32, i32, i32) {
+fn chunk_at(pos: [f32; 3]) -> (Coord, Coord, Coord) {
     (
-        (pos[0].floor() as i32).div_euclid(CHUNK_SIZE),
-        (pos[1].floor() as i32).div_euclid(CHUNK_SIZE),
-        (pos[2].floor() as i32).div_euclid(CHUNK_SIZE),
+        (pos[0].floor() as Coord).div_euclid(coord(CHUNK_SIZE)),
+        (pos[1].floor() as Coord).div_euclid(coord(CHUNK_SIZE)),
+        (pos[2].floor() as Coord).div_euclid(coord(CHUNK_SIZE)),
     )
 }
 
@@ -175,7 +176,7 @@ pub(super) fn run(
         other => {
             let parts: Vec<&str> = other.split_ascii_whitespace().collect();
             if let [op @ ("claim" | "unclaim"), x, z] = parts.as_slice() {
-                let (cx, cz): (i32, i32) = (x.parse()?, z.parse()?);
+                let (cx, cz): (Coord, Coord) = (x.parse()?, z.parse()?);
                 let cy = here.map_or(0, |p| chunk_at(p).1);
                 ensure!(
                     st.grants.can_edit_player(player, ChunkPos::new(cx, cy, cz)),
@@ -209,7 +210,11 @@ pub(super) fn run(
 
 impl AuthorityState {
     /// 领地保护层是否允许 `player` 在 `pos` 写入（未启用领地包或未圈区块时为 `true`）。
-    pub(in crate::authority) fn claims_allow_edit(&self, player: PlayerId, pos: [i32; 3]) -> bool {
+    pub(in crate::authority) fn claims_allow_edit(
+        &self,
+        player: PlayerId,
+        pos: [Coord; 3],
+    ) -> bool {
         self.claims.as_ref().is_none_or(|c| c.can_edit(player, pos))
     }
 }

@@ -13,7 +13,7 @@ fn slot_of(st: &AuthorityState, item: &str) -> u16 {
     at.unwrap_or_else(|| panic!("背包里没有 {item}")) as u16
 }
 
-fn gear(st: &mut AuthorityState, n: u64, pos: [i32; 3], op: GearOp) -> bool {
+fn gear(st: &mut AuthorityState, n: u64, pos: [Coord; 3], op: GearOp) -> bool {
     send_at(st, n, pos, VaultOp::Gear(op)).is_ok()
 }
 

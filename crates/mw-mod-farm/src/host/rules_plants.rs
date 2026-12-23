@@ -70,11 +70,6 @@ impl FarmHost {
         self.wild_plants.compost(pos, now, seed)
     }
 
-    /// 记下 `pos` 处刚采过的浆果丛，到时重新结果。
-    pub fn pick_bush(&mut self, pos: BlockPos, now: u64, seed: i64) {
-        self.plant_wild(pos, WildPlantKind::Berry, now, seed);
-    }
-
     /// 核对并推进一步到期的自然植物；返回待写入的新方块编辑。
     pub fn wild_step(
         &mut self,
@@ -99,7 +94,10 @@ impl FarmHost {
                 None
             }
             WildGrowthStep::Grow(edit) => {
-                if state.kind == WildPlantKind::Berry {
+                if matches!(
+                    state.kind,
+                    WildPlantKind::Berry | WildPlantKind::Fiber | WildPlantKind::Resin
+                ) {
                     self.wild_plants.remove(pos);
                 } else {
                     self.wild_plants

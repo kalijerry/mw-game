@@ -7,6 +7,7 @@
 //! 截断与多余字节都整体报错，调用方据此拒绝开服。
 
 use super::chests_legacy::Legacy;
+use mw_coord::coord;
 use mw_items::{ItemRegistry, ItemStack};
 use mw_mod_containers::{Chest, Containers, CHEST_SLOTS, MAX_SLOTS};
 use mw_save::WorldMeta;
@@ -43,7 +44,7 @@ pub(super) fn to_v3(
     let mut all = Containers::new(items.clone());
     let mut seen = BTreeSet::new();
     for _ in 0..r.word()? {
-        let pos = [r.word()? as i32, r.word()? as i32, r.word()? as i32];
+        let pos = [r.word()?, r.word()?, r.word()?].map(|v| coord(v as i32));
         let slots = if version == 1 {
             CHEST_SLOTS as u32
         } else {
@@ -79,13 +80,14 @@ pub(super) fn to_v3(
 mod tests {
     use super::*;
     use crate::authority::chests::{ChestHost, CHESTS_REV_STATE, CHESTS_STATE};
+    use mw_coord::Coord;
     use mw_runtime::profile::{WorldProfile, RECORD_KEY};
     use mw_runtime::MemoryStore;
     use mw_save::StateStore;
 
-    const AT: [i32; 3] = [1, -2, 3];
+    const AT: [Coord; 3] = [1, -2, 3];
     /// 一个旧箱：坐标与 `(编号, 数量)` 槽。
-    type Boxed<'a> = ([i32; 3], &'a [(u32, u32)]);
+    type Boxed<'a> = ([Coord; 3], &'a [(u32, u32)]);
 
     fn items() -> Arc<ItemRegistry> {
         Arc::new(mw_sandbox::builtin().unwrap().0)
@@ -96,7 +98,9 @@ mod tests {
         let mut out = vec![version];
         out.extend((boxes.len() as u32).to_le_bytes());
         for (pos, slots) in boxes {
-            pos.iter().for_each(|v| out.extend(v.to_le_bytes()));
+            // 旧格式的坐标一律四字节。
+            pos.iter()
+                .for_each(|&v| out.extend(mw_coord::delta(v, 0).to_le_bytes()));
             if version == 2 {
                 out.extend((slots.len() as u32).to_le_bytes());
             }

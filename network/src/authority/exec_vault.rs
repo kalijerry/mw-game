@@ -7,6 +7,7 @@ use super::command::{AuthorityCommand, CommandReceipt};
 use super::handoff::Ledger;
 use super::state::AuthorityState;
 use anyhow::{anyhow, bail, Result};
+use mw_coord::Coord;
 use mw_journal::Handoff;
 use mw_mod_player::{Op, PlayerStage};
 use mw_runtime::action::ResKey;
@@ -136,7 +137,7 @@ fn may_cut(
     st: &mut AuthorityState,
     ticket: &[u8; 32],
     player: PlayerId,
-    pos: [i32; 3],
+    pos: [Coord; 3],
 ) -> Result<()> {
     let held = st.players.core(player).and_then(|c| c.active().held());
     let wrench =
@@ -211,7 +212,7 @@ fn fill_carried(st: &AuthorityState, player: PlayerId, action: &VaultOp) -> Resu
 fn bag_stage(
     st: &mut AuthorityState,
     player: PlayerId,
-    pos: [i32; 3],
+    pos: [Coord; 3],
     action: &VaultOp,
 ) -> Result<Option<PlayerStage>> {
     let plain = |item: &str| ResKey {

@@ -2,6 +2,7 @@
 
 use crate::rig::{pen_pos, POS, SEED, TICK_MS};
 use anyhow::Result;
+use mw_coord::Coord;
 use mw_mod_actors::{
     commit, decode_group, encode_group, ActorsDomain, ActorsRead, ActorsStage, ActorsState,
     Intent as ActorIntent, Op as ActorOp,
@@ -33,7 +34,7 @@ pub fn actors(cows: usize) -> (Vec<(&'static str, Vec<u8>)>, Vec<u64>) {
 }
 
 /// 同 [`actors`]，指定出生位置。
-pub fn actors_at(cows: usize, pos_mm: [i32; 3]) -> (Vec<(&'static str, Vec<u8>)>, Vec<u64>) {
+pub fn actors_at(cows: usize, pos_mm: [Coord; 3]) -> (Vec<(&'static str, Vec<u8>)>, Vec<u64>) {
     actors_of(ANIMAL_DAIRY_KIND, cows, pos_mm)
 }
 
@@ -41,7 +42,7 @@ pub fn actors_at(cows: usize, pos_mm: [i32; 3]) -> (Vec<(&'static str, Vec<u8>)>
 pub fn actors_of(
     species: &str,
     count: usize,
-    pos_mm: [i32; 3],
+    pos_mm: [Coord; 3],
 ) -> (Vec<(&'static str, Vec<u8>)>, Vec<u64>) {
     let mut state = ActorsState::new(SEED as u64, &kinds()).unwrap();
     for _ in 0..count {
@@ -115,7 +116,7 @@ impl PastureHost for Fake {
             })
             .collect()
     }
-    fn spawn(&mut self, species: &str, _: [i32; 3]) -> Option<u64> {
+    fn spawn(&mut self, species: &str, _: [Coord; 3]) -> Option<u64> {
         self.born.push(species.into());
         None
     }

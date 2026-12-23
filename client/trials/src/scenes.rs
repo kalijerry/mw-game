@@ -177,6 +177,17 @@ pub(crate) fn forge(game: &mut VoxelGame) -> Result<(), String> {
     Ok(())
 }
 
+/// 只放一个三轴天仪控制器，玩家站在跟前，一键搭建由玩家自己点。
+pub(crate) fn gyro(game: &mut VoxelGame) -> Result<(), String> {
+    let controller = at(0, 2, -4);
+    goto(game, controller)?;
+    let block = id(game, "gyro_forge_controller")?;
+    put(game, controller, block)?;
+    stand(game, 0, 0)?;
+    settle(game, 10);
+    Ok(())
+}
+
 /// 双塔天桥。进场站在南面空地上抬头看，往前走进左边的塔就是升降台。
 pub(crate) fn sky_towers(game: &mut VoxelGame) -> Result<(), String> {
     mw_showcase::sky_towers::build(game)?;

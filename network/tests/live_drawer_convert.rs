@@ -1,6 +1,7 @@
 //! 联机换算抽屉：服务端按与单机相同的规则存取。铁锭与铁块共用一个总量（按铁锭计，上限 2304）。
 
 use anyhow::{Context, Result};
+use mw_coord::Coord;
 use mw_network::{
     authority::{
         hash_ticket, AuthorityCommand, AuthorityConfig, AuthorityGrants, AuthorityService,
@@ -19,7 +20,7 @@ use support::{give, stored_count, POS};
 
 const A: [u8; 32] = [43; 32];
 /// 放抽屉的空位。
-const AT: [i32; 3] = [1, 1, 0];
+const AT: [Coord; 3] = [1, 1, 0];
 
 #[tokio::test]
 async fn placed_conversion_drawer_trades_ingots_and_blocks() -> Result<()> {

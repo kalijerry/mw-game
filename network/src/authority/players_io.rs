@@ -20,7 +20,7 @@ impl AuthorityState {
     ) -> Result<()> {
         self.ensure_player_with(player, now_ms, |st| {
             match super::spawn::find_spawn(st, ticket) {
-                Ok(p) => [f64::from(p.x) + 0.5, f64::from(p.y), f64::from(p.z) + 0.5],
+                Ok(p) => [p.x as f64 + 0.5, p.y as f64, p.z as f64 + 0.5],
                 Err(_) => st.world_spawn(),
             }
         })

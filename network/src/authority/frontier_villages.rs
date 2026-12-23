@@ -5,6 +5,7 @@
 use super::state::AuthorityState;
 use super::terrain::{TerrainSnapshot, TERRAIN_ID};
 use anyhow::Result;
+use mw_coord::Coord;
 use mw_sites::{
     plan_settlement, sites_in_padded_rect, ExclusionSet, PlanCtx, Tier, VillageBlueprintMeta,
 };
@@ -41,7 +42,7 @@ fn markers_match(st: &AuthorityState, meta: &VillageBlueprintMeta) -> bool {
     };
     !meta.anchor_markers.is_empty()
         && meta.anchor_markers.iter().all(|&([x, y, z], kind)| {
-            let p = BlockPos::new(x as i32, y as i32, z as i32);
+            let p = BlockPos::new(x as Coord, y as Coord, z as Coord);
             terrain.chunks.get(&p.chunk()).is_some_and(|chunk| {
                 st.block_names
                     .get(chunk.get(p.local()).0 as usize)
@@ -65,12 +66,12 @@ pub(super) fn step_frontier_villages(st: &mut AuthorityState) -> Result<()> {
                     continue;
                 }
                 let [sx, sy, sz] = plot.spawn_pos;
-                let mm = [sx * 1000 + 500, sy * 1000, sz * 1000 + 500].map(|v| v as i32);
+                let mm = [sx * 1000 + 500, sy * 1000, sz * 1000 + 500].map(|v| v as Coord);
                 if let Ok(id) = st.wildlife.spawn_villager(mm) {
                     st.wildlife
                         .village
                         .state
-                        .settle(id, [sx as i32, sy as i32, sz as i32]);
+                        .settle(id, [sx as Coord, sy as Coord, sz as Coord]);
                     moved_in = true;
                 }
             }

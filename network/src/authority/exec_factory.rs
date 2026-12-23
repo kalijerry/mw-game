@@ -13,6 +13,7 @@ use anyhow::{anyhow, bail, Result};
 use mw_actions::base::BaseViews;
 use mw_actions::factory::{run_factory, FactoryRequest, FactoryStages, FactoryViews};
 use mw_actions::Outcome;
+use mw_coord::coord;
 use mw_journal::Handoff;
 use mw_mod_factory::{FactoryOp, Kind, FACTORY_ID};
 use mw_runtime::action::{Pin, Scope};
@@ -121,8 +122,8 @@ fn plan(
                 .1,
             &st.block_table,
             &st.chunk_revs,
-            pos.map(|c| c.saturating_sub(REACH_PAD)),
-            pos.map(|c| c.saturating_add(REACH_PAD)),
+            pos.map(|c| c.saturating_sub(coord(REACH_PAD))),
+            pos.map(|c| c.saturating_add(coord(REACH_PAD))),
         )
     };
     let boxes = st.chests.snap(&[]);

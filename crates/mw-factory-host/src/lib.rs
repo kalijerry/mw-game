@@ -87,6 +87,7 @@ mod site_plan;
 mod site_power;
 mod site_prefix;
 mod site_press;
+mod site_signal;
 mod site_specimen;
 mod site_spill;
 mod site_stock;

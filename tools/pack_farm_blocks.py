@@ -61,9 +61,21 @@ def berry_bush(size, ripe):
     return c.image()
 
 
+def fiber_grass(size, ripe):
+    """Coarse tall grass; the ripe one has pale seed tufts, the cut one is stubble."""
+    c = Cutout(size)
+    for i, (x, lean) in enumerate(STRAWS):
+        tip = (3.0 if ripe else 11.0) + (i * 5 % 3) * 1.2
+        blade(c, x, tip, GREEN, lean * (2.4 if ripe else 0.8), 2.0)
+        if ripe and i % 2 == 0:
+            ellipse(c, x + lean * 2.0, tip + 1.2, 0.9, 1.8, RIPE[3])
+    return c.image()
+
+
 def farm_tiles(size):
     wheat_tiles = {f"crop_wheat_s{i + 1}": wheat(size, i) for i in range(len(STAGES))}
-    bushes = {"wild_berry_bush": berry_bush(size, True), "wild_berry_bush_picked": berry_bush(size, False)}
+    bushes = {"wild_berry_bush": berry_bush(size, True), "wild_berry_bush_picked": berry_bush(size, False),
+              "wild_fiber_grass": fiber_grass(size, True), "wild_fiber_grass_cut": fiber_grass(size, False)}
     return {**wheat_tiles, **crop_tiles(size), **bushes, "crop_frame": crop_frame(size)}
 
 
@@ -83,7 +95,7 @@ def farm_models():
     out = {name: {"model": "cross", "render": "cutout", "sway": True, "texture": name}
            for name in [f"crop_wheat_s{i + 1}" for i in range(len(STAGES))] + crop_names()}
     out["crop_stick_double"] = {"model": "cross", "render": "cutout", "texture": "crop_frame"}
-    for name in ("wild_berry_bush", "wild_berry_bush_picked"):
+    for name in ("wild_berry_bush", "wild_berry_bush_picked", "wild_fiber_grass", "wild_fiber_grass_cut"):
         out[name] = {"model": "cross", "render": "cutout", "sway": True, "texture": name}
     out["trough"] = trough()
     out["pen_fence"] = {**fence("planks", "planks", "dark_wood"), "feature": "husbandry"}

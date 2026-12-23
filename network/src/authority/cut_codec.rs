@@ -1,18 +1,20 @@
-//! 线缆断面段，随在途货回复一起下发：`数量 u16 · 每格 [格 3×i32 · 掩码 u8]`，小端。
+//! 线缆断面段，随在途货回复一起下发：`数量 u16 · 每格 [格坐标 · 掩码 u8]`，小端。
 
+use crate::cells;
 use anyhow::{ensure, Context, Result};
+use mw_coord::Coord;
 
 pub(super) const MAX_CUTS: usize = 1024;
 /// 一格的坐标和掩码。
-type Cut = ([i32; 3], u8);
-const ENTRY: usize = 13;
+type Cut = ([Coord; 3], u8);
+const ENTRY: usize = cells::BYTES + 1;
 pub(super) const MAX_CUT_BYTES: usize = 2 + MAX_CUTS * ENTRY;
 
 pub(super) fn encode_cuts(cuts: &[Cut]) -> Vec<u8> {
     let cuts = &cuts[..cuts.len().min(MAX_CUTS)];
     let mut out = (cuts.len() as u16).to_le_bytes().to_vec();
     for (cell, mask) in cuts {
-        cell.iter().for_each(|v| out.extend(v.to_le_bytes()));
+        cells::put(&mut out, *cell);
         out.push(*mask);
     }
     out
@@ -25,10 +27,10 @@ pub(super) fn decode_cuts(bytes: &[u8]) -> Result<(Vec<Cut>, &[u8])> {
     ensure!(n <= MAX_CUTS, "too many cuts");
     let (body, rest) = rest.split_at_checked(n * ENTRY).context("truncated cuts")?;
     let cuts = body.chunks_exact(ENTRY).map(|e| {
-        let at = |i: usize| i32::from_le_bytes([e[i], e[i + 1], e[i + 2], e[i + 3]]);
-        ([at(0), at(4), at(8)], e[12])
+        let (cell, mask) = cells::split(e)?;
+        Ok((cell, mask[0]))
     });
-    Ok((cuts.collect(), rest))
+    Ok((cuts.collect::<Result<_>>()?, rest))
 }
 
 #[cfg(test)]

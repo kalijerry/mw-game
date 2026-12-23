@@ -1,6 +1,7 @@
 //! 联机村民：请来扣邀请函，买卖收付物品和工分，送走只限创造，崩溃后照日志重做。
 
 use anyhow::{anyhow, Result};
+use mw_coord::Coord;
 use mw_network::{
     authority::{
         hash_ticket, AuthorityCommand, AuthorityGrants, LiveClient, PlayerMove, PlayerPose,
@@ -64,7 +65,7 @@ async fn village(c: &LiveClient) -> Result<VillageState> {
     VillageState::decode(&c.fetch_village(Mode::Tcp).await?).map_err(|e| anyhow!(e))
 }
 
-fn cmd(op: u8, id: u64, pos_mm: [i32; 3], offer: &str) -> AuthorityCommand {
+fn cmd(op: u8, id: u64, pos_mm: [Coord; 3], offer: &str) -> AuthorityCommand {
     AuthorityCommand::Village {
         op,
         id,
@@ -185,7 +186,7 @@ async fn villagers_move_into_a_hamlet_once() -> Result<()> {
                 let Some(cell) = mw_hamlet::block_at(&site, x, y, z) else {
                     continue;
                 };
-                let at = BlockPos::new(x as i32, y as i32, z as i32);
+                let at = BlockPos::new(x as Coord, y as Coord, z as Coord);
                 // 只要地面和井；房子不影响住进来。
                 let near_well = (x - site.x).abs() <= 1 && (z - site.z).abs() <= 1;
                 if y > site.y && !near_well {

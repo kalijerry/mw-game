@@ -3,6 +3,7 @@
 use super::*;
 use crate::authority::{hash_ticket, AuthorityGrants, TerrainModule};
 use crate::sync::{part_decode_reply, part_encode_request, PartClient, PartPayload, PartStatus};
+use mw_coord::coord;
 use mw_runtime::{ActorSpec, MemoryStore, ModuleSet, Residency, WorldConfig};
 use mw_session::PlayerId;
 use mw_world::{Chunk, ChunkPos, NameTable};
@@ -61,9 +62,9 @@ pub(super) fn build_state(view: [u8; 2]) -> Result<AuthorityState> {
 
 pub(super) fn center_feet(c: ChunkPos) -> [f32; 3] {
     [
-        (c.x * mw_world::CHUNK_SIZE) as f32 + 8.0,
-        (c.y * mw_world::CHUNK_SIZE) as f32 + 8.0,
-        (c.z * mw_world::CHUNK_SIZE) as f32 + 8.0,
+        (c.x * coord(mw_world::CHUNK_SIZE)) as f32 + 8.0,
+        (c.y * coord(mw_world::CHUNK_SIZE)) as f32 + 8.0,
+        (c.z * coord(mw_world::CHUNK_SIZE)) as f32 + 8.0,
     ]
 }
 

@@ -2,6 +2,7 @@
 use super::*;
 use crate::authority::state::AuthorityState;
 use crate::authority::terrain::{TerrainModule, TerrainSnapshot, TERRAIN_ID};
+use mw_coord::coord;
 use mw_fleet::{Catalog, Fleet, Playback, Tune, VehicleBlocks, VehicleFrame, VehicleView};
 use mw_runtime::{ModuleSet, WorldConfig};
 use mw_space_store::Spaces;
@@ -208,12 +209,12 @@ fn server_loose_fallback_runs_in_grid_when_busy() {
     // 填满 LOOSE_MOST 个占位无核心下落体，迫使 launch_loose 收到 Stop::Busy 后退回 fall_in_grid。
     let mut put = Vec::new();
     for i in 0..mw_fleet::LOOSE_MOST {
-        let p = BlockPos::new(i as i32 % 16, 12, (i as i32 / 16) + 2);
+        let p = BlockPos::new(coord(i as i32 % 16), 12, coord((i as i32 / 16) + 2));
         put.push((p, SAND));
     }
     let mut st = host_3x3(&put);
     for i in 0..mw_fleet::LOOSE_MOST {
-        let p = BlockPos::new(i as i32 % 16, 12, (i as i32 / 16) + 2);
+        let p = BlockPos::new(coord(i as i32 % 16), 12, coord((i as i32 / 16) + 2));
         st.launch_loose(vec![vec![([p.x, p.y, p.z], SAND)]])
             .unwrap();
     }

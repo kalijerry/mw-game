@@ -192,7 +192,7 @@ impl Handlers {
             .snapshots
             .as_ref()
             .ok_or_else(|| anyhow::anyhow!("snapshots disabled"))?;
-        let mut fields = [0; 12 + 32];
+        let mut fields = [0; crate::cells::BYTES + 32];
         reader.read_exact(&mut fields).await?;
         snapshot::response(source, &fields).map(Reply::Owned)
     }

@@ -8,13 +8,14 @@ use crate::authority::{
     handoff_replay::recover,
     state::AuthorityState,
 };
+use mw_coord::Coord;
 use mw_session::{OpId, PlayerId};
 use mw_world::ChunkPos;
 
 const ME: PlayerId = PlayerId(13);
 const KEY: [u8; 32] = [42; 32];
-const POS: [i32; 3] = [2, 1, 1];
-const FAR: [i32; 3] = [3, 1, 1];
+const POS: [Coord; 3] = [2, 1, 1];
+const FAR: [Coord; 3] = [3, 1, 1];
 
 fn send(
     st: &mut AuthorityState,
@@ -54,7 +55,7 @@ fn lay(st: &mut AuthorityState) {
     step(st);
 }
 
-fn use_at(pos: [i32; 3]) -> AuthorityCommand {
+fn use_at(pos: [Coord; 3]) -> AuthorityCommand {
     AuthorityCommand::Use {
         pos,
         face: 2,
@@ -152,7 +153,7 @@ fn another_tool_or_a_missing_grant_changes_nothing() {
     let dir = tempfile::tempdir().unwrap();
     let mut st = start(dir.path(), "cable_cutter");
     lay(&mut st);
-    let outside = [2, 1, mw_world::CHUNK_SIZE * 4];
+    let outside = [2, 1, mw_world::coord(mw_world::CHUNK_SIZE * 4)];
     assert!(send(&mut st, 3, &use_at(outside)).is_err());
     st.grants = Default::default();
     assert!(send(&mut st, 4, &use_at(POS)).is_err());

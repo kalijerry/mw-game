@@ -25,6 +25,7 @@ pub use mw_network::sync::SceneDrop;
 pub use mw_network::traffic::{Tally, Traffic};
 pub use mw_network::{trust::Trust, Mode, Transport};
 pub use mw_session::{OpId, PlayerId};
+use mw_world::{BlockRegistry, Chunk, ChunkPos, Coord};
 pub use signin::{
     check_build, check_token, server_fingerprint, sign_in, AuthError, Kind, Request, SignInError,
 };
@@ -34,7 +35,6 @@ pub use trail::Correction;
 
 pub use actors::{ActorNameTable, ActorSnapshot, ActorStatus, TrackedActor, MAX_ACTOR_CHUNKS};
 
-use mw_world::{BlockRegistry, Chunk, ChunkPos};
 use std::num::NonZeroU64;
 use std::sync::atomic::{AtomicU64, AtomicU8, Ordering};
 use std::sync::{mpsc, Arc, Mutex, OnceLock};
@@ -78,7 +78,7 @@ pub struct NetSession {
     walk: session_move::Walk,
     vehicles: tokio::sync::watch::Sender<Option<VehicleAsk>>,
     helm: tokio::sync::watch::Sender<Option<HelmAsk>>,
-    motions: tokio::sync::watch::Sender<Vec<[i32; 3]>>,
+    motions: tokio::sync::watch::Sender<Vec<[Coord; 3]>>,
     spawn_serial: AtomicU64,
     chunk_update_seq: AtomicU64,
     cmd_tx: tokio_mpsc::UnboundedSender<WorkerMsg>,
@@ -143,20 +143,20 @@ impl NetSession {
 
     /// 异步查询某坐标处容器的权威内容，结果以 [`SessionEvent::ChestContents`] 或
     /// [`SessionEvent::ChestQueryFailed`] 回到 [`Self::poll_events`]。坐标须在已授权区块内。
-    pub fn query_chest(&self, pos: [i32; 3]) {
+    pub fn query_chest(&self, pos: [Coord; 3]) {
         let _ = self.cmd_tx.send(WorkerMsg::QueryChest(pos));
     }
 
     /// 异步查询某坐标处机器的权威窗口内容，结果以 [`SessionEvent::MachineContents`] 或
     /// [`SessionEvent::MachineQueryFailed`] 回到 [`Self::poll_events`]。坐标须在已授权区块内。
-    pub fn query_machine(&self, pos: [i32; 3]) {
+    pub fn query_machine(&self, pos: [Coord; 3]) {
         let _ = self.cmd_tx.send(WorkerMsg::QueryMachine(pos));
     }
 
     /// 异步查询某坐标处库网终端的内容，结果以 [`SessionEvent::VaultContents`] 或
     /// [`SessionEvent::VaultQueryFailed`] 回到 [`Self::poll_events`]。只保留最新一次请求。
     /// `plan` 要求服务端顺带算一份下单计划。
-    pub fn query_vault(&self, pos: [i32; 3], plan: Option<PlanAsk>) {
+    pub fn query_vault(&self, pos: [Coord; 3], plan: Option<PlanAsk>) {
         let _ = self.cmd_tx.send(WorkerMsg::QueryVault(pos, plan));
     }
 

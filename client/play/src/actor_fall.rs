@@ -50,7 +50,7 @@ impl VoxelGame {
                 let other = kind.is_some_and(|k| {
                     k == BOAT_KIND || k.starts_with("base:mob_") || (k == CART_KIND && railed())
                 });
-                Some(r.id) != riding && !other
+                Some(r.id) != riding && !other && !actors.crew.holds(r.id)
             })
             .filter_map(|r| {
                 let mut next = r.pose;

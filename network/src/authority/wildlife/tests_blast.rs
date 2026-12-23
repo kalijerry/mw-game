@@ -13,6 +13,7 @@ use crate::authority::policy::BlastAccess;
 use crate::authority::publish::build_publications;
 use crate::authority::state::AuthorityState;
 use crate::authority::terrain::{TerrainModule, TerrainSnapshot, TERRAIN_ID};
+use mw_coord::coord;
 use mw_mod_drops::{DropsSnapshot, DROPS_ID};
 use mw_runtime::{MemoryStore, ModuleSet, WorldConfig};
 use mw_session::PlayerId;
@@ -41,7 +42,11 @@ fn host(side: i32, put: &[([Coord; 3], BlockId)]) -> AuthorityState {
     let items = table(&["cobble", "stone"]);
     let mut chunks = BTreeMap::new();
     for i in 0..side.pow(3) {
-        let at = ChunkPos::new(i % side, i / side % side, i / side / side);
+        let at = ChunkPos::new(
+            coord(i % side),
+            coord(i / side % side),
+            coord(i / side / side),
+        );
         chunks.insert(at, Chunk::filled(STONE));
     }
     for &(p, id) in put {

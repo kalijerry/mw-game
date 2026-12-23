@@ -2,13 +2,15 @@
 
 use crate::authority::cargo_query::{request_bytes, MAX_MARKS};
 use crate::authority::{decode_marks, encode_marks};
+use crate::cells::BYTES;
+use mw_coord::coord;
 use mw_factory_host::CargoMark;
 
 fn mark(i: i32) -> CargoMark {
     CargoMark {
-        cell: [i, 1, -i],
-        from: (i % 2 == 0).then_some([i - 1, 1, -i]),
-        to: (i % 3 != 0).then_some([i + 1, 1, -i]),
+        cell: [coord(i), 1, coord(-i)],
+        from: (i % 2 == 0).then_some([coord(i - 1), 1, coord(-i)]),
+        to: (i % 3 != 0).then_some([coord(i + 1), 1, coord(-i)]),
         permille: 400,
         rate: 1000,
         count: 4,
@@ -31,7 +33,7 @@ fn damaged_replies_are_rejected() {
     extra.push(0);
     assert!(decode_marks(&extra).is_err(), "多余字节");
     let mut flags = encode_marks(&[mark(1)]).unwrap();
-    flags[4 + 12] = 9;
+    flags[4 + BYTES] = 9;
     assert!(decode_marks(&flags).is_err(), "未知标志");
     let too_many = ((MAX_MARKS + 1) as u32).to_le_bytes();
     assert!(decode_marks(&too_many).is_err(), "数量超限");
@@ -45,6 +47,6 @@ fn the_cargo_request_carries_the_ticket_and_the_centre() {
     let req = request_bytes(&ticket, [5, -6, 7]);
     assert_eq!(&req[..4], b"MWG1");
     assert_eq!(crate::serve::ticket_of(&req), Some(ticket));
-    assert_eq!(req.len(), 4 + 32 + 12);
+    assert_eq!(req.len(), 4 + 32 + BYTES);
     assert_eq!(crate::session_tcp::lane_of(&req), 0, "小请求走小通道");
 }

@@ -10182,6 +10182,30 @@
       "sway": true,
       "texture": "crop_chili_s4"
     },
+    "base:crop_fiber_s1": {
+      "model": "cross",
+      "render": "cutout",
+      "sway": true,
+      "texture": "crop_fiber_s1"
+    },
+    "base:crop_fiber_s2": {
+      "model": "cross",
+      "render": "cutout",
+      "sway": true,
+      "texture": "crop_fiber_s2"
+    },
+    "base:crop_fiber_s3": {
+      "model": "cross",
+      "render": "cutout",
+      "sway": true,
+      "texture": "crop_fiber_s3"
+    },
+    "base:crop_fiber_s4": {
+      "model": "cross",
+      "render": "cutout",
+      "sway": true,
+      "texture": "crop_fiber_s4"
+    },
     "base:crop_maize_s1": {
       "model": "cross",
       "render": "cutout",
@@ -13772,6 +13796,7 @@
       "texture": "dry_bush"
     },
     "base:dry_store_controller_t6": {
+      "emission": 0.35,
       "faces": {
         "down": "plant_controller_top",
         "front": "plant_controller_front",
@@ -14366,6 +14391,7 @@
       }
     },
     "base:enriched_reactor_casing_t4": {
+      "emission": 0.35,
       "faces": {
         "down": "plant_casing_top",
         "front": "plant_casing_front",
@@ -14375,6 +14401,7 @@
       "model": "faces"
     },
     "base:enriched_reactor_controller_t4": {
+      "emission": 0.35,
       "faces": {
         "down": "plant_controller_top",
         "front": "plant_controller_front",
@@ -15453,6 +15480,7 @@
       "model": "faces"
     },
     "base:fission_core_casing_t3": {
+      "emission": 0.35,
       "faces": {
         "down": "plant_casing_top",
         "front": "plant_casing_front",
@@ -15462,6 +15490,7 @@
       "model": "faces"
     },
     "base:fission_core_controller_t3": {
+      "emission": 0.35,
       "faces": {
         "down": "plant_controller_top",
         "front": "plant_controller_front",
@@ -16686,6 +16715,7 @@
       "model": "faces"
     },
     "base:fuel_basin_controller_t6": {
+      "emission": 0.35,
       "faces": {
         "down": "plant_controller_top",
         "front": "plant_controller_front",
@@ -17039,6 +17069,7 @@
       "model": "faces"
     },
     "base:fusion_ring_controller_t5": {
+      "emission": 0.35,
       "faces": {
         "down": "plant_controller_top",
         "front": "plant_controller_front",
@@ -17074,6 +17105,7 @@
       "model": "faces"
     },
     "base:fusion_ring_controller_t6": {
+      "emission": 0.35,
       "faces": {
         "down": "plant_controller_top",
         "front": "plant_controller_front",
@@ -17109,6 +17141,7 @@
       "model": "faces"
     },
     "base:fusion_ring_controller_t7": {
+      "emission": 0.35,
       "faces": {
         "down": "plant_controller_top",
         "front": "plant_controller_front",
@@ -18191,6 +18224,7 @@
       "model": "faces"
     },
     "base:grand_turbine_controller_t6": {
+      "emission": 0.35,
       "faces": {
         "down": "plant_controller_top",
         "front": "plant_controller_front",
@@ -18486,6 +18520,16 @@
         "front": "tech_hull_machine_target_crystal_t3",
         "side": "tech_hull_machine_target_crystal_t3",
         "up": "tech_hull_top_t3"
+      },
+      "model": "faces"
+    },
+    "base:gyro_forge_controller": {
+      "emission": 0.35,
+      "faces": {
+        "down": "tech_hull_top",
+        "front": "tech_hull_control_flame_violet",
+        "side": "tech_hull_control_flame_violet",
+        "up": "tech_hull_top"
       },
       "model": "faces"
     },
@@ -19198,6 +19242,7 @@
       "model": "faces"
     },
     "base:incinerator_large_controller_t3": {
+      "emission": 0.35,
       "faces": {
         "down": "plant_controller_top",
         "front": "plant_controller_front",
@@ -19233,6 +19278,7 @@
       "model": "faces"
     },
     "base:incinerator_large_liner_t3": {
+      "emission": 0.35,
       "faces": {
         "down": "plant_casing_top",
         "front": "plant_casing_front",
@@ -19300,6 +19346,7 @@
       "model": "faces"
     },
     "base:info_screen": {
+      "emission": 0.35,
       "faces": {
         "down": "plant_screen_top",
         "front": "plant_screen_front",
@@ -24441,6 +24488,7 @@
       "model": "faces"
     },
     "base:plasma_turbine_controller_t5": {
+      "emission": 0.35,
       "faces": {
         "down": "plant_controller_top",
         "front": "plant_controller_front",
@@ -24514,6 +24562,7 @@
       "model": "faces"
     },
     "base:pool_core_controller_t6": {
+      "emission": 0.35,
       "faces": {
         "down": "plant_controller_top",
         "front": "plant_controller_front",
@@ -24549,6 +24598,7 @@
       "model": "faces"
     },
     "base:pool_core_grid_t6": {
+      "emission": 0.35,
       "faces": {
         "down": "plant_lattice_top",
         "front": "plant_lattice_front",
@@ -29319,6 +29369,7 @@
       "render": "translucent"
     },
     "base:shell_t1": {
+      "emission": 0.35,
       "faces": {
         "down": "plant_casing_top",
         "front": "plant_casing_front",
@@ -29328,6 +29379,7 @@
       "model": "faces"
     },
     "base:shell_t2": {
+      "emission": 0.35,
       "faces": {
         "down": "plant_casing_top",
         "front": "plant_casing_front",
@@ -29337,6 +29389,7 @@
       "model": "faces"
     },
     "base:shell_t3": {
+      "emission": 0.35,
       "faces": {
         "down": "plant_casing_top",
         "front": "plant_casing_front",
@@ -29346,6 +29399,7 @@
       "model": "faces"
     },
     "base:shell_t4": {
+      "emission": 0.35,
       "faces": {
         "down": "plant_casing_top",
         "front": "plant_casing_front",
@@ -29355,6 +29409,7 @@
       "model": "faces"
     },
     "base:shell_t5": {
+      "emission": 0.35,
       "faces": {
         "down": "plant_casing_top",
         "front": "plant_casing_front",
@@ -29364,6 +29419,7 @@
       "model": "faces"
     },
     "base:shell_t6": {
+      "emission": 0.35,
       "faces": {
         "down": "plant_casing_top",
         "front": "plant_casing_front",
@@ -29373,6 +29429,7 @@
       "model": "faces"
     },
     "base:shell_t7": {
+      "emission": 0.35,
       "faces": {
         "down": "plant_casing_top",
         "front": "plant_casing_front",
@@ -29382,6 +29439,7 @@
       "model": "faces"
     },
     "base:shell_window": {
+      "emission": 0.35,
       "faces": {
         "all": "plant_window"
       },
@@ -44388,6 +44446,7 @@
       "model": "faces"
     },
     "base:smelter_controller_t1": {
+      "emission": 0.35,
       "faces": {
         "down": "plant_controller_top",
         "front": "plant_controller_front",
@@ -44423,6 +44482,7 @@
       "model": "faces"
     },
     "base:smelter_controller_t2": {
+      "emission": 0.35,
       "faces": {
         "down": "plant_controller_top",
         "front": "plant_controller_front",
@@ -44458,6 +44518,7 @@
       "model": "faces"
     },
     "base:smelter_controller_t3": {
+      "emission": 0.35,
       "faces": {
         "down": "plant_controller_top",
         "front": "plant_controller_front",
@@ -44493,6 +44554,7 @@
       "model": "faces"
     },
     "base:smelter_controller_t4": {
+      "emission": 0.35,
       "faces": {
         "down": "plant_controller_top",
         "front": "plant_controller_front",
@@ -47738,6 +47800,7 @@
       "model": "faces"
     },
     "base:turbine_controller_t3": {
+      "emission": 0.35,
       "faces": {
         "down": "plant_controller_top",
         "front": "plant_controller_front",
@@ -51587,7 +51650,14 @@
     "base:wild_fiber_grass": {
       "model": "cross",
       "render": "cutout",
+      "sway": true,
       "texture": "wild_fiber_grass"
+    },
+    "base:wild_fiber_grass_cut": {
+      "model": "cross",
+      "render": "cutout",
+      "sway": true,
+      "texture": "wild_fiber_grass_cut"
     },
     "base:wild_fruit": {
       "model": "cross",

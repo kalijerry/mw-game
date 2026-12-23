@@ -5,6 +5,7 @@ mod log;
 mod mount;
 mod place_line;
 pub use log::{TerrainEvent, TerrainLog};
+use mw_coord::{coord, Coord};
 use mw_runtime::{BuildError, Builder, Context, Module, Reader, Stage, System, Wake, Writer};
 use mw_world::{BlockId, BlockPos, Chunk, ChunkPos, LocalPos, NameTable, CHUNK_SIZE, CHUNK_VOLUME};
 use place_line::parse_and_check;
@@ -74,12 +75,12 @@ impl TerrainSystem {
         Ok(BlockId(idx as u32))
     }
 
-    fn place(&mut self, x: i32, y: i32, z: i32, block_name: &str) -> Result<Vec<u8>, String> {
+    fn place(&mut self, x: Coord, y: Coord, z: Coord, block_name: &str) -> Result<Vec<u8>, String> {
         let block = self.resolve_block(block_name)?;
         let pos = ChunkPos::new(
-            x.div_euclid(CHUNK_SIZE),
-            y.div_euclid(CHUNK_SIZE),
-            z.div_euclid(CHUNK_SIZE),
+            x.div_euclid(coord(CHUNK_SIZE)),
+            y.div_euclid(coord(CHUNK_SIZE)),
+            z.div_euclid(coord(CHUNK_SIZE)),
         );
         let next_placements = self
             .placements
@@ -90,9 +91,9 @@ impl TerrainSystem {
             .get_mut(&pos)
             .ok_or_else(|| format!("区块未加载：{pos:?}"))?;
         let local = LocalPos::new(
-            x.rem_euclid(CHUNK_SIZE) as u8,
-            y.rem_euclid(CHUNK_SIZE) as u8,
-            z.rem_euclid(CHUNK_SIZE) as u8,
+            x.rem_euclid(coord(CHUNK_SIZE)) as u8,
+            y.rem_euclid(coord(CHUNK_SIZE)) as u8,
+            z.rem_euclid(coord(CHUNK_SIZE)) as u8,
         );
         let old = chunk.set(local, block);
         if old != block {
@@ -105,10 +106,7 @@ impl TerrainSystem {
         }
         self.placements = next_placements;
         self.snapshot_dirty.insert(pos);
-        let mut out = Vec::with_capacity(20);
-        for coord in [pos.x, pos.y, pos.z] {
-            out.extend_from_slice(&coord.to_le_bytes());
-        }
+        let mut out = crate::cells::bytes([pos.x, pos.y, pos.z]).to_vec();
         out.extend_from_slice(&self.placements.to_le_bytes());
         Ok(out)
     }
@@ -204,7 +202,7 @@ impl System for TerrainSystem {
         let lines = self.parse_and_check(payload)?;
         let mut out = Vec::new();
         for (x, y, z, name) in lines {
-            out = self.place(x, y, z, name)?;
+            out = self.place(coord(x), coord(y), coord(z), name)?;
         }
         Ok(out)
     }

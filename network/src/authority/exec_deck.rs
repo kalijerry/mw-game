@@ -13,6 +13,7 @@ use super::state::AuthorityState;
 use anyhow::{bail, ensure, Context, Result};
 use mw_actions::base::{run_base, BaseViews};
 use mw_actions::{Action, Request, BREAK_NO_DROP};
+use mw_coord::{coord, Coord};
 use mw_fleet::{pocket, DeckEdit, Outcome};
 use mw_mod_terrain::TerrainRead;
 use mw_session::{Digest, OpId, PlayerId};
@@ -73,10 +74,10 @@ fn apply(
     } else {
         pos
     };
-    let foot = feet.map(|v| v.floor() as i32);
-    let close = (0..3).all(|i| foot[i].abs_diff(pos[i]) <= FAR as u32);
+    let foot = feet.map(|v| v.floor() as Coord);
+    let close = (0..3).all(|i| foot[i].abs_diff(pos[i]) <= FAR as _);
     ensure!(close, "太远了");
-    let mid = pos.map(|v| f64::from(v) + 0.5);
+    let mid = pos.map(|v| v as f64 + 0.5);
     let spot = if ring {
         st.decks.ring_point(key, mid, st.world.now_ms())
     } else {
@@ -100,15 +101,15 @@ fn apply(
     } else {
         MARGIN
     };
-    let lo = [0, 1, 2].map(|i| pos[i].min(foot[i]) - margin);
-    let hi = [0, 1, 2].map(|i| pos[i].max(foot[i] + 2) + margin);
+    let lo = [0, 1, 2].map(|i| pos[i].min(foot[i]) - coord(margin));
+    let hi = [0, 1, 2].map(|i| pos[i].max(foot[i] + 2) + coord(margin));
     let terrain = LocalTerrain::of_space(cells, &st.block_table, lo, hi);
     ensure!(put.is_none() || face < BREAK_NO_DROP, "点的面不对");
     let snap = st.players.snap(player, Some(feet));
     let rules = st.place_rules();
     // 里面的东西记在口袋坐标，给规则看时换成格子坐标，改完再换回去。
     let wrap = cells.wrap();
-    let pouch = |[x, y, z]: [i32; 3]| {
+    let pouch = |[x, y, z]: [Coord; 3]| {
         let at = BlockPos::new(x, y, z);
         let at = pocket(key, wrap.map_or(at, |w| w.fold(at)));
         [at.x, at.y, at.z]
@@ -248,7 +249,7 @@ fn check_put(
         ensure!(inside(&near, at) == 0, "有人站在这里");
     }
     // 新的一格不能埋进地里。
-    let mid = [at.x, at.y, at.z].map(|v| f64::from(v) + 0.5);
+    let mid = [at.x, at.y, at.z].map(|v| v as f64 + 0.5);
     let spot = st.decks.craft_point(key, mid).context("没有这辆载具")?;
     ensure!(!ground(st, spot, spot)?.solid(spot), "这里是地面");
     Ok(())

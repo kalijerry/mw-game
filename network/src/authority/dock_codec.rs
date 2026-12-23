@@ -1,11 +1,12 @@
-//! 停靠点段：`数量 u8 · 每处 [种类 u8 · 格 3×i32 · 朝上 3×i8 · 通电 u8]`，小端。随在途货回复一起下发。
+//! 停靠点段：`数量 u8 · 每处 [种类 u8 · 格坐标 · 朝上 3×i8 · 通电 u8]`，小端。随在途货回复一起下发。
 
+use crate::cells;
 use anyhow::{ensure, Context, Result};
 use mw_factory_host::DockSpot;
 
 /// 最多下发的停靠点数。
 pub(super) const MAX_DOCKS: usize = 64;
-const ENTRY: usize = 1 + 12 + 3 + 1;
+const ENTRY: usize = 1 + cells::BYTES + 3 + 1;
 pub(super) const MAX_DOCK_BYTES: usize = 1 + MAX_DOCKS * ENTRY;
 
 pub(super) fn encode_docks(docks: &[DockSpot]) -> Vec<u8> {
@@ -13,7 +14,7 @@ pub(super) fn encode_docks(docks: &[DockSpot]) -> Vec<u8> {
     let mut out = vec![docks.len() as u8];
     for d in docks {
         out.push(d.kind);
-        d.cell.iter().for_each(|v| out.extend(v.to_le_bytes()));
+        cells::put(&mut out, d.cell);
         out.extend(d.up.map(|v| v.clamp(-1, 1) as i8 as u8));
         out.push(u8::from(d.powered));
     }
@@ -31,15 +32,16 @@ pub(super) fn decode_docks(bytes: &[u8]) -> Result<(Vec<DockSpot>, &[u8])> {
     let (mine, rest) = rest.split_at(n * ENTRY);
     let docks = mine
         .chunks_exact(ENTRY)
-        .map(|e| DockSpot {
-            kind: e[0],
-            cell: std::array::from_fn(|i| {
-                i32::from_le_bytes(e[1 + i * 4..5 + i * 4].try_into().unwrap_or([0; 4]))
-            }),
-            up: std::array::from_fn(|i| i32::from(e[13 + i] as i8)),
-            powered: e[16] != 0,
+        .map(|e| {
+            let (cell, tail) = cells::split(&e[1..])?;
+            Ok(DockSpot {
+                kind: e[0],
+                cell,
+                up: std::array::from_fn(|i| i32::from(tail[i] as i8)),
+                powered: tail[3] != 0,
+            })
         })
-        .collect();
+        .collect::<Result<_>>()?;
     Ok((docks, rest))
 }
 

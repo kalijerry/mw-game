@@ -2882,6 +2882,7 @@ dependencies = [
  "mw-command",
  "mw-console-gateway",
  "mw-construct",
+ "mw-coord",
  "mw-core",
  "mw-crashdump",
  "mw-crew",
@@ -2916,6 +2917,7 @@ dependencies = [
  "mw-motion",
  "mw-pack-host",
  "mw-packs",
+ "mw-passengers",
  "mw-physics",
  "mw-player-store",
  "mw-portmap",
@@ -3010,6 +3012,24 @@ dependencies = [
  "mw-physics",
  "mw-runtime",
  "mw-vault",
+ "mw-world",
+]
+
+[[package]]
+name = "mw-passengers"
+version = "0.2.0"
+dependencies = [
+ "glam 0.29.3",
+ "mw-behavior",
+ "mw-coord",
+ "mw-motion",
+ "mw-physics",
+ "mw-player",
+ "mw-ring",
+ "mw-space",
+ "mw-space-store",
+ "mw-space-walk",
+ "mw-transport",
  "mw-world",
 ]
 
@@ -3110,6 +3130,7 @@ dependencies = [
  "mw-motion",
  "mw-pack-host",
  "mw-packs",
+ "mw-passengers",
  "mw-physics",
  "mw-player",
  "mw-player-store",

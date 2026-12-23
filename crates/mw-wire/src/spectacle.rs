@@ -17,6 +17,8 @@ const MONITOR_LAST: u8 = MONITOR + 3;
 /// 光束按六个朝向占六个种类编号。
 const BEAM: u8 = MONITOR_LAST + 1;
 const BEAM_LAST: u8 = BEAM + 5;
+const GYRO: u8 = BEAM_LAST + 1;
+const GYRO_LAST: u8 = GYRO + 3;
 
 /// 实体坐标和载荷。
 pub fn encode_spectacle(s: &Spectacle) -> ([Coord; 3], Vec<u8>) {
@@ -28,6 +30,7 @@ pub fn encode_spectacle(s: &Spectacle) -> ([Coord; 3], Vec<u8>) {
         SpectacleKind::RefuelBridge { turn } => BRIDGE + turn % 4,
         SpectacleKind::Monitor { face, .. } => MONITOR + face % 4,
         SpectacleKind::Beam { axis } => BEAM + axis % 6,
+        SpectacleKind::Gyro { turn } => GYRO + turn % 4,
     };
     let [low, high] = s.permille.min(1000).to_le_bytes();
     let pos = [s.at.x, s.at.y, s.at.z].map(|n| n.saturating_mul(1000));
@@ -62,6 +65,7 @@ pub fn decode_spectacle(pos: [Coord; 3], data: &[u8]) -> Option<Spectacle> {
         },
         MONITOR..=MONITOR_LAST => monitor_kind(kind - MONITOR, rest)?,
         BEAM..=BEAM_LAST => SpectacleKind::Beam { axis: kind - BEAM },
+        GYRO..=GYRO_LAST => SpectacleKind::Gyro { turn: kind - GYRO },
         _ => return None,
     };
     let permille = u16::from_le_bytes([low, high]);
@@ -109,6 +113,7 @@ mod tests {
             let kinds = [
                 (SpectacleKind::Rotor { turn }, 3 + turn),
                 (SpectacleKind::RefuelBridge { turn }, 7 + turn),
+                (SpectacleKind::Gyro { turn }, 21 + turn),
             ];
             for (kind, code) in kinds {
                 let turned = Spectacle { kind, ..plume };
@@ -137,7 +142,7 @@ mod tests {
             let (at, sent) = encode_spectacle(&beam);
             assert_eq!(decode_spectacle(at, &sent), Some(beam));
         }
-        assert!(decode_spectacle(pos, &[21, 0, 0, 0]).is_none());
+        assert!(decode_spectacle(pos, &[GYRO_LAST + 1, 0, 0, 0]).is_none());
         assert!(decode_spectacle(pos, &[]).is_none());
         assert!(decode_spectacle(pos, &[2, 13, 0xFF, 0xFF]).is_none());
     }

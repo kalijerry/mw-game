@@ -8,12 +8,13 @@ use crate::authority::publish::build_publications;
 use crate::authority::terrain::bulk::group;
 use crate::authority::terrain::{TerrainSnapshot, TERRAIN_ID};
 use mw_construct::BuildPlan;
+use mw_coord::coord;
 use mw_mod_containers::{supply_stage, supply_stock, Chest};
 use std::sync::RwLock;
 
 type Resident = Arc<RwLock<BTreeMap<ChunkPos, Arc<crate::sync::Publication>>>>;
 
-const DEPOT: [i32; 3] = [6, 1, 1];
+const DEPOT: [Coord; 3] = [6, 1, 1];
 
 /// 原点区块已经驻留时的发布表，重放日志要用。
 pub(super) fn resident(world: &mw_runtime::World, names: &Arc<NameTable>) -> Resident {
@@ -46,7 +47,7 @@ fn site(own: u32) -> (tempfile::TempDir, AuthorityState) {
 
 fn wall(st: &AuthorityState, n: i32) -> BuildPlan {
     let plank = st.block_table.id("base:planks").unwrap();
-    BuildPlan::new((0..n).map(|x| (BlockPos::new(2 + x, 1, 9), plank)))
+    BuildPlan::new((0..n).map(|x| (BlockPos::new(coord(2 + x), 1, 9), plank)))
 }
 
 fn run(st: &mut AuthorityState, ticks: u32) {

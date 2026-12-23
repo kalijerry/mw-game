@@ -9,7 +9,9 @@ use super::FactoryHost;
 use crate::authority::handoff_hook::Part;
 use crate::authority::pack_wire::Tables;
 use crate::authority::state::{qualify, split_qualified, AuthorityState};
+use crate::cells;
 use anyhow::{anyhow, Result};
+use mw_coord::Coord;
 use mw_items::{ItemRegistry, RecipeRegistry};
 use mw_runtime::PackPlan;
 use mw_save::{DirStore, StateStore};
@@ -91,7 +93,7 @@ impl FactoryHost {
     /// `pos` 处是在线的库网终端时，给出终端内容。
     pub(in crate::authority) fn vault_view_with(
         &mut self,
-        pos: [i32; 3],
+        pos: [Coord; 3],
         plan: Option<PlanAsk>,
         external: &BTreeMap<u32, u64>,
     ) -> Option<TerminalView> {
@@ -127,20 +129,20 @@ impl FactoryHost {
     #[cfg(test)]
     pub(in crate::authority) fn vault_view(
         &mut self,
-        pos: [i32; 3],
+        pos: [Coord; 3],
         plan: Option<PlanAsk>,
     ) -> Option<TerminalView> {
         self.vault_view_with(pos, plan, &BTreeMap::new())
     }
 
     /// `pos` 处方块里还存着盘、卡或部件。
-    pub(in crate::authority) fn vault_holds(&mut self, pos: [i32; 3]) -> bool {
+    pub(in crate::authority) fn vault_holds(&mut self, pos: [Coord; 3]) -> bool {
         let at = BlockPos::new(pos[0], pos[1], pos[2]);
         self.vault.as_mut().is_some_and(|v| v.net.holds_items(at))
     }
 
     /// `pos` 处是在线的库网终端。
-    pub(in crate::authority) fn vault_online(&mut self, pos: [i32; 3]) -> bool {
+    pub(in crate::authority) fn vault_online(&mut self, pos: [Coord; 3]) -> bool {
         let at = BlockPos::new(pos[0], pos[1], pos[2]);
         let v = self.vault.as_mut();
         v.is_some_and(|v| v.net.is_terminal(at) && v.net.site().online(at))
@@ -149,7 +151,7 @@ impl FactoryHost {
     /// 终端 `pos` 所在网络里各物品的现货，按物品键。
     pub(in crate::authority) fn vault_stock(
         &mut self,
-        pos: [i32; 3],
+        pos: [Coord; 3],
     ) -> Option<BTreeMap<String, u32>> {
         let v = self.vault.as_mut()?;
         let at = BlockPos::new(pos[0], pos[1], pos[2]);
@@ -167,7 +169,7 @@ impl FactoryHost {
     }
 
     /// `pos` 能接这个写操作：盘架操作要是盘架，其余要是在线终端。
-    pub(in crate::authority) fn vault_ready(&mut self, pos: [i32; 3], op: &VaultOp) -> bool {
+    pub(in crate::authority) fn vault_ready(&mut self, pos: [Coord; 3], op: &VaultOp) -> bool {
         let at = BlockPos::new(pos[0], pos[1], pos[2]);
         self.vault.as_mut().is_some_and(|v| v.net.op_target(at, op))
     }
@@ -175,7 +177,7 @@ impl FactoryHost {
     /// 盘和卡操作里背包的变化；做不成时为 `None`。
     pub(in crate::authority) fn vault_gear_bag(
         &mut self,
-        pos: [i32; 3],
+        pos: [Coord; 3],
         op: &GearOp,
     ) -> Option<BagMove> {
         let v = self.vault.as_mut()?;
@@ -191,7 +193,7 @@ impl FactoryHost {
     }
 
     /// 执行一个写操作。成功时修订加一，失败时状态不变。
-    pub(in crate::authority) fn vault_apply(&mut self, pos: [i32; 3], op: &VaultOp) -> bool {
+    pub(in crate::authority) fn vault_apply(&mut self, pos: [Coord; 3], op: &VaultOp) -> bool {
         if !self.vault_ready(pos, op) {
             return false;
         }
@@ -235,9 +237,9 @@ impl FactoryHost {
 
 impl AuthorityState {
     /// 写操作对应的日志部分：终端坐标后接操作编码。
-    pub(in crate::authority) fn vault_part(&self, pos: [i32; 3], op: &VaultOp) -> Option<Part> {
+    pub(in crate::authority) fn vault_part(&self, pos: [Coord; 3], op: &VaultOp) -> Option<Part> {
         let pre = self.factory.as_ref()?.vault_rev();
-        let mut stage: Vec<u8> = pos.iter().flat_map(|c| c.to_le_bytes()).collect();
+        let mut stage = cells::bytes(pos).to_vec();
         stage.extend(op.encode());
         Some(Part {
             name: qualify(VAULT_JOURNAL, &self.cur_dim),
@@ -266,12 +268,7 @@ pub(in crate::authority) fn redo(
     post_rev: u64,
 ) -> Result<()> {
     let (_, dim) = split_qualified(name)?;
-    let (head, body) = stage
-        .split_at_checked(12)
-        .ok_or_else(|| anyhow!("vault stage too short"))?;
-    let pos = std::array::from_fn(|i| {
-        i32::from_le_bytes(head[i * 4..i * 4 + 4].try_into().unwrap_or([0; 4]))
-    });
+    let (pos, body) = cells::split(stage)?;
     let op = VaultOp::decode(body).map_err(anyhow::Error::msg)?;
     st.in_dim(&dim, |st| {
         st.sync_factory()?;

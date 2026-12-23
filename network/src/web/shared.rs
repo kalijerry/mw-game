@@ -10,6 +10,7 @@ use super::snapshot::Snapshots;
 use mw_console_gateway::{
     serve_until, CameraBoard, CameraHub, Gateway, MapService, OrderBoard, ServeConfig, Services,
 };
+use mw_coord::Coord;
 use mw_map_world::{BlockSource, ColumnStore};
 use std::collections::BTreeMap;
 use std::net::{SocketAddr, TcpListener};
@@ -210,7 +211,13 @@ impl Shared {
     }
 
     /// 发布一列区块的地表；有变化时让对应地图瓦片失效。
-    pub(super) fn publish<B: BlockSource + ?Sized>(&self, src: &B, cx: i32, cz: i32, near_y: i32) {
+    pub(super) fn publish<B: BlockSource + ?Sized>(
+        &self,
+        src: &B,
+        cx: Coord,
+        cz: Coord,
+        near_y: i32,
+    ) {
         if self.map.columns.publish(src, cx, cz, near_y) {
             self.service.invalidate_chunk(DIM, cx, cz);
             self.touch(true, false);
@@ -218,7 +225,7 @@ impl Shared {
     }
 
     /// 记下队伍到过的区块；新到过的区块让瓦片刷新，网页上迷雾随之散开。
-    pub(super) fn explore(&self, team: u64, cx: i32, cz: i32) {
+    pub(super) fn explore(&self, team: u64, cx: Coord, cz: Coord) {
         if self.map.fog.explore(team, cx, cz) {
             self.service.invalidate_chunk(DIM, cx, cz);
             self.touch(false, true);

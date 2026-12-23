@@ -2,6 +2,7 @@
 use super::block_table::BlockTable;
 use super::decks::Decks;
 use super::drop_space::ServerSpaceDrops;
+use mw_coord::coord;
 use mw_fleet::{Controls, UniformGravity};
 use mw_mod_drops::{
     DropEnv, DropLocation, DropsSnapshot, Field, HostDrops, SpaceResolver, DROPS_ID,
@@ -24,7 +25,7 @@ struct DeckField {
 impl Field for DeckField {
     fn solid(&self, cell: [Coord; 3]) -> bool {
         match self.wall_x {
-            Some(wx) => cell[0] >= wx,
+            Some(wx) => cell[0] >= coord(wx),
             None => cell[1] <= -1,
         }
     }
@@ -267,7 +268,7 @@ fn server_space_drops_rotating_ring_forwards_analytical_euler_accel() {
         kinetic_friction: 0.2,
         restitution: 0.0,
     };
-    let (p_hold, v_hold) = step_drop_in_env(sample, hold_mat, Some(50), [x_mm, 0, 0], 5);
+    let (p_hold, v_hold) = step_drop_in_env(sample, hold_mat, Some(50), [coord(x_mm), 0, 0], 5);
     assert!(
         p_hold[1].abs() < 1e-4 && v_hold[1].abs() < 1e-4,
         "μs=0.4 应跟随旋转站：pos={p_hold:?}, vel={v_hold:?}"
@@ -277,7 +278,7 @@ fn server_space_drops_rotating_ring_forwards_analytical_euler_accel() {
         kinetic_friction: 0.05,
         restitution: 0.0,
     };
-    let (p_slip, v_slip) = step_drop_in_env(sample, slip_mat, Some(50), [x_mm, 0, 0], 5);
+    let (p_slip, v_slip) = step_drop_in_env(sample, slip_mat, Some(50), [coord(x_mm), 0, 0], 5);
     assert!(
         p_slip[1] < -0.005 && v_slip[1] < -0.05,
         "μs=0.1 应受欧拉加速度 0.5 打滑：pos={p_slip:?}, vel={v_slip:?}"

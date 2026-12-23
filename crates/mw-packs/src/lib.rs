@@ -143,7 +143,6 @@ pub use site_page::{
     bay_page, compute_page, dock_page, gap_cell, lone_page, piece_page, plant_page, SWITCH_OFF,
     SWITCH_ON,
 };
-#[cfg(feature = "plant")]
 pub use site_page::{
     describe_site, has_site_page, parse_put, parse_take, site_action, SiteAction, SitePage,
     SiteValue,

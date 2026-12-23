@@ -1,13 +1,14 @@
 //! 标签段，随在途货回复一起下发：`空闲号 u16 · 外观数 u16 · 每个 [号 u16 · 图标 i32 · 颜色 i16 ·
 //! 名称长 u8 · 名称] · 格数 u16 · 每格 [格 3×i32 · 号 u16]`，小端；图标、颜色 -1 表示没选。
 
+use crate::cells;
 use anyhow::{ensure, Context, Result};
 use mw_factory_host::{LabelMarks, TagLook, MAX_LABEL_CELLS, MAX_LABEL_LOOKS};
 
 /// 名称最多 24 个字符，每个最多 4 字节。
 const MAX_NAME_BYTES: usize = 96;
 pub(super) const MAX_LABEL_BYTES: usize =
-    6 + MAX_LABEL_LOOKS * (9 + MAX_NAME_BYTES) + MAX_LABEL_CELLS * 14;
+    6 + MAX_LABEL_LOOKS * (9 + MAX_NAME_BYTES) + MAX_LABEL_CELLS * (cells::BYTES + 2);
 
 pub(super) fn encode_labels(m: &LabelMarks) -> Vec<u8> {
     let mut out = m.free.to_le_bytes().to_vec();
@@ -22,10 +23,10 @@ pub(super) fn encode_labels(m: &LabelMarks) -> Vec<u8> {
         out.push(name.len() as u8);
         out.extend(name);
     }
-    let cells = &m.cells[..m.cells.len().min(MAX_LABEL_CELLS)];
-    out.extend((cells.len() as u16).to_le_bytes());
-    for (cell, tag) in cells {
-        cell.iter().for_each(|v| out.extend(v.to_le_bytes()));
+    let tagged = &m.cells[..m.cells.len().min(MAX_LABEL_CELLS)];
+    out.extend((tagged.len() as u16).to_le_bytes());
+    for (cell, tag) in tagged {
+        cells::put(&mut out, *cell);
         out.extend(tag.to_le_bytes());
     }
     out
@@ -59,15 +60,18 @@ pub(super) fn decode_labels(mut rest: &[u8]) -> Result<(LabelMarks, &[u8])> {
     }
     let n = usize::from(u16::from_le_bytes(take(r)?));
     ensure!(n <= MAX_LABEL_CELLS, "too many tagged cells");
-    let mut cells = Vec::with_capacity(n);
+    let mut tagged = Vec::with_capacity(n);
     for _ in 0..n {
-        let mut cell = [0; 3];
-        for v in &mut cell {
-            *v = i32::from_le_bytes(take(r)?);
-        }
-        cells.push((cell, u16::from_le_bytes(take(r)?)));
+        let (cell, tail) = cells::split(r)?;
+        *r = tail;
+        tagged.push((cell, u16::from_le_bytes(take(r)?)));
     }
-    Ok((LabelMarks { free, looks, cells }, rest))
+    let marks = LabelMarks {
+        free,
+        looks,
+        cells: tagged,
+    };
+    Ok((marks, rest))
 }
 
 #[cfg(test)]

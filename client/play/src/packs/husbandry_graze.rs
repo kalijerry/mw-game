@@ -52,6 +52,7 @@ impl Grazing {
         let moves: Vec<(u64, ActorPose)> = ctx
             .actors
             .active()
+            .filter(|r| !ctx.actors.carried(r.id))
             .filter_map(|r| {
                 let c = r.pose.chunk();
                 if sim.is_some_and(|range| !range.contains(mw_world::ChunkPos::new(c.x, c.y, c.z)))

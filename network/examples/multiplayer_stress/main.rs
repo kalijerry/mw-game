@@ -6,6 +6,7 @@
 mod stats;
 
 use anyhow::{ensure, Result};
+use mw_coord::Coord;
 use mw_network::{
     authority::{AuthorityCommand, AuthorityConfig, AuthorityService, LiveClient},
     identity::Identity,
@@ -84,7 +85,7 @@ async fn run_one_client(
         }
         st.record(t.elapsed(), sc.map(|_| ()));
         let cmd = AuthorityCommand::PlaceBlock {
-            pos: [(idx % 16) as i32, (r % 16) as i32, 0],
+            pos: [(idx % 16) as Coord, (r % 16) as Coord, 0],
             block: "base:stone".into(),
         };
         let t = Instant::now();

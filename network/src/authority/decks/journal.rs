@@ -38,7 +38,7 @@ pub(super) enum Delta {
 fn put_cells(w: &mut Writer, cells: &[(BlockPos, BlockId)]) {
     w.u32(cells.len() as u32);
     for (p, b) in cells {
-        w.i32(p.x).i32(p.y).i32(p.z).u32(b.0);
+        w.pos(*p).u32(b.0);
     }
 }
 
@@ -46,7 +46,7 @@ fn read_cells(r: &mut Reader<'_>) -> Result<Vec<(BlockPos, BlockId)>, String> {
     let n = r.u32()?;
     (0..n)
         .map(|_| {
-            let at = BlockPos::new(r.i32()?, r.i32()?, r.i32()?);
+            let at = r.pos()?;
             Ok((at, BlockId(r.u32()?)))
         })
         .collect()

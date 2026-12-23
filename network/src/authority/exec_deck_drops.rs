@@ -4,6 +4,7 @@ use super::handoff_hook::Part;
 use super::state::AuthorityState;
 use super::terrain::bulk::ChunkEdits;
 use anyhow::{bail, Result};
+use mw_coord::Coord;
 use mw_mod_drops::{DropLocation, DropsStage, DROPS_ID};
 use mw_runtime::action::Stage;
 use mw_runtime::RawCmd;
@@ -20,7 +21,7 @@ type Cause<'a> = ((PlayerId, OpId, Digest), &'a [u8]);
 pub(super) fn build_payload(
     st: &AuthorityState,
     space: u32,
-    outside: Option<[i32; 3]>,
+    outside: Option<[Coord; 3]>,
     stage: &DropsStage,
 ) -> Result<Option<Vec<u8>>> {
     if Stage::is_empty(stage) {
