@@ -7,75 +7,6 @@ permissions:
 env:
   SCCACHE_VERSION: '0.10.0'
 jobs:
-  cache:
-    name: 缓存 ${{ matrix.step }}
-    runs-on: windows-2025
-    timeout-minutes: 60
-    strategy:
-      max-parallel: 1
-      fail-fast: true
-      matrix:
-        include:
-          - { step: seed, ref: f633ab819 }
-          - { step: next, ref: 855bdccf }
-          - { step: same, ref: 855bdccf }
-    defaults:
-      run:
-        shell: bash
-    steps:
-      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
-        with:
-          persist-credentials: false
-          fetch-depth: 0
-      - name: 切到被量的提交
-        run: git checkout -q ${{ matrix.ref }}
-      - run: |
-          rustup toolchain install 1.92.0 --profile minimal
-          rustup default 1.92.0
-      - uses: actions/cache@1bd1e32a3bdc45362d1e726936510720a7c30a57
-        with:
-          path: |
-            ~/.cargo/registry/index
-            ~/.cargo/registry/cache
-          key: publish-src-v1-Windows-X64-exp
-          restore-keys: publish-src-v1-Windows-X64-
-      - uses: actions/cache/restore@1bd1e32a3bdc45362d1e726936510720a7c30a57
-        with:
-          path: |
-            client/target
-            network/target
-          key: publish-deps-v1-windows-x64-client-exp
-          restore-keys: publish-deps-v1-windows-x64-client-
-      - id: tool
-        uses: actions/cache@1bd1e32a3bdc45362d1e726936510720a7c30a57
-        with:
-          path: ~/sccache-bin
-          key: exp-sccache-bin-0.10.0
-      - name: 安装 sccache
-        if: steps.tool.outputs.cache-hit != 'true'
-        run: cargo install sccache --version "$SCCACHE_VERSION" --locked --root ~/sccache-bin
-      - uses: actions/cache/restore@1bd1e32a3bdc45362d1e726936510720a7c30a57
-        if: matrix.step != 'seed'
-        with:
-          path: ~/sccache-dir
-          key: exp-sccache-f633-${{ github.run_id }}
-      - name: 编译
-        run: |
-          export RUSTC_WRAPPER="$HOME/sccache-bin/bin/sccache.exe" SCCACHE_DIR="$(cygpath -w "$HOME/sccache-dir")" SCCACHE_CACHE_SIZE=2G
-          export MW_BUILD="exp-${{ matrix.step }}-${{ github.run_id }}"
-          cd client
-          start=$(date +%s)
-          cargo build --release --locked --timings -p mw-desktop --features trace
-          echo "BUILD_SECONDS=$(($(date +%s) - start))"
-          "$RUSTC_WRAPPER" --show-stats
-          "$RUSTC_WRAPPER" --stop-server || true
-          du -sh "$HOME/sccache-dir"
-      - uses: actions/cache/save@1bd1e32a3bdc45362d1e726936510720a7c30a57
-        if: matrix.step == 'seed'
-        with:
-          path: ~/sccache-dir
-          key: exp-sccache-f633-${{ github.run_id }}
-
   cross:
     name: Linux 上编 Windows 版
     runs-on: ubuntu-24.04
@@ -85,6 +16,7 @@ jobs:
       CC_x86_64_pc_windows_gnu: x86_64-w64-mingw32-gcc-posix
       CXX_x86_64_pc_windows_gnu: x86_64-w64-mingw32-g++-posix
       AR_x86_64_pc_windows_gnu: x86_64-w64-mingw32-ar
+      CARGO_TARGET_X86_64_PC_WINDOWS_GNU_RUSTFLAGS: -C target-feature=+crt-static -C link-arg=-static
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
         with:
@@ -97,9 +29,18 @@ jobs:
           (cd client && rustup target add x86_64-pc-windows-gnu)
           (cd network && rustup target add x86_64-pc-windows-gnu)
           rustup target add x86_64-pc-windows-gnu
+      - uses: actions/cache@1bd1e32a3bdc45362d1e726936510720a7c30a57
+        with:
+          path: |
+            client/target
+            network/target
+            ~/.cargo/registry/index
+            ~/.cargo/registry/cache
+          key: exp-cross-${{ github.run_id }}
+          restore-keys: exp-cross-
       - name: 编译
         run: |
-          export MW_BUILD="exp-cross"
+          export MW_BUILD="exp-cross-${{ github.run_id }}"
           t=x86_64-pc-windows-gnu
           start=$(date +%s)
           (cd client && cargo build --release --locked --target $t --timings -p mw-desktop --features trace)
@@ -112,7 +53,14 @@ jobs:
           cp client/target/$t/release/{mw-game,mw-inspector}.exe network/target/$t/release/{mw-network,mw-mcp}.exe bin/
           ls -l bin
           for f in bin/*.exe; do echo "== $f"; x86_64-w64-mingw32-objdump -p "$f" | grep "DLL Name"; done
+      - name: 崩溃调用栈探针
+        run: |
+          printf '#[inline(never)] fn mw_probe_fn() { println!("{}", std::backtrace::Backtrace::force_capture()); }\nfn main() { mw_probe_fn(); }\n' > probe.rs
+          (cd client && rustc -C opt-level=3 -C strip=debuginfo -C target-feature=+crt-static -C linker=x86_64-w64-mingw32-gcc-posix --target x86_64-pc-windows-gnu ../probe.rs -o ../bin/probe.exe)
+      - name: 去掉自家代码的编译结果
+        run: bash tools/release/prune_deps.sh client/target network/target
       - name: 各包用时
+        if: false
         run: |
           python3 - <<'PY'
           import glob, json, re
@@ -148,4 +96,5 @@ jobs:
           MW_SAVE_DIR="$PWD/smoke" ./bin/mw-game.exe --smoke && echo SMOKE_OK || echo "SMOKE_FAILED $?"
           cat smoke/logs/game.log | tail -40
           ls smoke/crashes 2>/dev/null || true
-          bash tools/verify_server.sh "$PWD/bin/mw-network.exe" && echo SERVER_OK || echo "SERVER_FAILED $?"
+          for n in 1 2 3; do bash tools/verify_server.sh "$PWD/bin/mw-network.exe" > /dev/null && echo "SERVER_OK $n" || echo "SERVER_FAILED $n"; done
+          ./bin/probe.exe | head -20
