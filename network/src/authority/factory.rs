@@ -284,4 +284,6 @@ mod tests;
 #[cfg(test)]
 mod vacuum_tests;
 #[cfg(test)]
+mod vacuum_move_tests;
+#[cfg(test)]
 mod vacuum_use_tests;

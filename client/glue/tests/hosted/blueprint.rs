@@ -1,0 +1,138 @@
+//! 框选复制一片方块和机器设置，在别处粘贴出一份：排活儿、走联机放置和工厂命令。
+use super::{creative, world};
+use mw_net_glue::Stepper;
+use mw_play::build_tool::BuildCommand;
+use mw_play::i18n::tr_args;
+use mw_play::{recipe_item, LockWindow, MachineWindow, QuickReply};
+use mw_player::FrameInput;
+use mw_world::{BlockPos, BlockRegistry, AIR};
+
+/// 工厂命令的线上编码：选配方、设置管件。
+const CHOOSE: u8 = 3;
+const CONFIGURE: u8 = 6;
+
+/// 走一帧；排着的机器查询有回话时，像桌面端一样交给游戏并发出它要的命令。
+/// 返回这一帧是否处理了回话。
+fn pump(b: &mut Stepper) -> bool {
+    b.frame(FrameInput::default());
+    let Some((at, data)) = b.net.machine.take() else {
+        return false;
+    };
+    let pos = BlockPos::new(at[0], at[1], at[2]);
+    if let QuickReply::Done { cmds, .. } = b.game.remote_quick(pos, data.as_deref()) {
+        for c in cmds {
+            let sent = b.net.factory(at, c.kind, &c.item, c.count);
+            sent.expect("命令发得出去");
+        }
+    }
+    true
+}
+
+/// 服务端那台机器的窗口。
+fn window(b: &mut Stepper, pos: BlockPos) -> MachineWindow {
+    let data = b.machine(pos).unwrap().expect("那里是机器");
+    let (_, data) = LockWindow::window(&data).unwrap();
+    MachineWindow::decode(data).unwrap()
+}
+
+/// 对机器发一条工厂命令，要求服务端认账。
+fn factory(b: &mut Stepper, pos: BlockPos, kind: u8, item: &str) {
+    let key = b.net.factory([pos.x, pos.y, pos.z], kind, item, 1);
+    let key = key.expect("命令发得出去");
+    b.settle().unwrap();
+    assert_eq!(b.net.outcomes.remove(&key), Some(Ok(())), "{item}");
+}
+
+/// 下一帧执行一条框选操作。
+fn build(b: &mut Stepper, command: BuildCommand) {
+    b.notices.clear();
+    b.game.request_build(command);
+    b.frame(FrameInput::default());
+}
+
+/// 提示“排了 `count` 格、跳过 `skipped` 格”。
+fn queued(count: u32, skipped: u32) -> String {
+    let (count, skipped) = (count.to_string(), skipped.to_string());
+    let args = [("count", count.as_str()), ("skipped", skipped.as_str())];
+    tr_args("play.build.queued", &args)
+}
+
+/// 服务端认账以后这一格是什么。
+fn confirmed(b: &mut Stepper, pos: BlockPos, block: &str) {
+    b.sync(pos).unwrap();
+    let want = b.game.registry().lookup(block).unwrap_or(AIR);
+    assert_eq!(b.game.block(pos), Some(want), "{pos:?} 应是 {block}");
+}
+
+#[test]
+fn a_machine_and_its_recipe_are_pasted_elsewhere() {
+    let mut w = world(101);
+    let b = &mut w.bench;
+    b.set([-2, 1, 2], "base:crusher").unwrap();
+    b.set([-1, 1, 2], "base:stone").unwrap();
+    b.beats(20).unwrap();
+    let from = b.at(-2, 1, 2);
+    let recipe = window(b, from).recipes[0].id;
+    factory(b, from, CHOOSE, &recipe_item(Some(recipe)));
+    factory(b, from, CONFIGURE, "faces:5");
+    b.beats(5).unwrap();
+    let set = window(b, from);
+    assert_eq!((set.choice, set.faces), (Some(recipe), 5));
+
+    // 创造模式粘贴不核对背包、不受进度限制；服务端放置仍从背包里取。
+    creative(b);
+    b.hold("crusher", 1).unwrap();
+    b.hold("stone", 1).unwrap();
+    b.game.select_area(from, from.offset([1, 0, 0]));
+    build(b, BuildCommand::Copy);
+    let copied = tr_args("play.build.copied", &[("count", "2")]);
+    assert!(b.notices.contains(&copied), "{:?}", b.notices);
+    b.until("读到设置", pump).unwrap();
+
+    let to = b.at(0, 0, 2);
+    b.aim([0.5, -0.02, 2.5]);
+    build(b, BuildCommand::Paste);
+    assert!(b.notices.contains(&queued(2, 0)), "{:?}", b.notices);
+    // 放下以后隔一会儿才问机器，认不出还会重问。
+    for _ in 0..300 {
+        pump(b);
+        b.net.tick().unwrap();
+    }
+    b.settle().unwrap();
+    confirmed(b, to, "base:crusher");
+    confirmed(b, to.offset([1, 0, 0]), "base:stone");
+    let pasted = window(b, to);
+    assert_eq!((pasted.choice, pasted.faces), (Some(recipe), 5));
+
+    // 目标里已有东西的格子跳过，不覆盖。
+    b.aim([-0.5, -0.02, 2.5]);
+    build(b, BuildCommand::Paste);
+    assert!(b.notices.contains(&queued(1, 1)), "{:?}", b.notices);
+    b.settle().unwrap();
+    confirmed(b, to, "base:crusher");
+}
+
+#[test]
+fn survival_paste_takes_items_and_reports_what_is_missing() {
+    let mut w = world(101);
+    let b = &mut w.bench;
+    for x in -1..=1 {
+        b.set([x, 2, 2], "base:stone").unwrap();
+    }
+    b.game.select_area(b.at(-1, 2, 2), b.at(1, 2, 2));
+    build(b, BuildCommand::Copy);
+    b.hold("stone", 2).unwrap();
+    b.aim([-0.5, -0.02, 2.5]);
+    build(b, BuildCommand::Paste);
+    assert!(b.notices.contains(&queued(2, 0)), "{:?}", b.notices);
+    let stone = b.items.id("stone").unwrap();
+    let list = format!("{} ×1", b.items.get(stone).name);
+    let missing = tr_args("play.build.missing", &[("list", &list)]);
+    assert!(b.notices.contains(&missing), "{:?}", b.notices);
+    b.until("扣掉两块", |b| b.count("stone") == 0).unwrap();
+    b.settle().unwrap();
+    for (x, block) in [(-1, "base:stone"), (0, "base:stone"), (1, "base:air")] {
+        let pos = b.at(x, 0, 2);
+        confirmed(b, pos, block);
+    }
+}
