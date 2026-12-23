@@ -149,7 +149,7 @@ def _leaf(draw, deep, x, y, angle, length, width, value, level):
     deep.polygon(pts, fill=level)
 
 
-def leaf_face(count, long, seed, lift=0, tile=True, side=N, hole=0.0):
+def leaf_face(count, long, seed, lift=0, tile=True, side=N, broad=0.52):
     """Small leaves on thin twigs. `tile` wraps them for a block face; otherwise they form a
     round clump inside the sheet."""
     r = rng(seed)
@@ -173,7 +173,7 @@ def leaf_face(count, long, seed, lift=0, tile=True, side=N, hole=0.0):
         for ox in (-side, 0, side) if tile else (0,):
             for oy in (-side, 0, side) if tile else (0,):
                 if -long * 2 < x + ox < side + long * 2 and -long * 2 < y + oy < side + long * 2:
-                    _leaf(draw, deep, (x + ox) * SS, (y + oy) * SS, angle, length * SS, length * 0.52 * SS,
+                    _leaf(draw, deep, (x + ox) * SS, (y + oy) * SS, angle, length * SS, length * broad * SS,
                           value, int(70 + up * 185))
     height = np.asarray(depth.resize((side, side), Image.LANCZOS), float) / 255
     return _shrink(color, side), surface(0.2 + height * 0.8, 0.3)

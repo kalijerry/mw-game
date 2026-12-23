@@ -8,6 +8,7 @@
 mod archery;
 mod beam_signals;
 mod beams;
+mod brew;
 mod burners;
 mod creatures;
 mod dock;
