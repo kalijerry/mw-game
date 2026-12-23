@@ -56,11 +56,6 @@ pub(super) fn corner(b: &Stepper) -> Vec3 {
     Vec3::new(o.x as f32, o.y as f32, o.z as f32)
 }
 
-/// 玩家脚底，相对出生点那一格的角。
-pub(super) fn stood(b: &Stepper) -> Vec3 {
-    b.game.player().body.pos.as_vec3() - corner(b)
-}
-
 pub(super) fn moving(forward: f32, sneak: bool) -> FrameInput {
     FrameInput {
         movement: MoveInput {
