@@ -1,10 +1,12 @@
 //! 每个开服实例独占一个有界加载队列。坐标相同的请求共享一次严格读盘和生成。
+mod run;
+
 use super::loader::Loader;
 use super::*;
-use crate::authority::state::Mount;
 use crate::RequestError;
 use anyhow::anyhow;
 use mw_session::PlayerId;
+use std::collections::VecDeque;
 use std::path::PathBuf;
 use std::sync::Mutex;
 use tokio::io::{AsyncRead, AsyncReadExt};
@@ -16,6 +18,7 @@ const MAX_WAITERS: usize = 8192;
 const PLAYER_LIMIT: usize = 5 * crate::sync::MAX_BATCH;
 
 pub(in crate::authority) struct Waiting {
+    pub id: u64,
     pub ticket: [u8; 32],
     pub player: PlayerId,
     pub result: oneshot::Sender<Result<()>>,
@@ -26,21 +29,41 @@ struct Pending {
     keys: BTreeMap<ChunkPos, Vec<Waiting>>,
     counts: BTreeMap<PlayerId, usize>,
     total: usize,
+    next_id: u64,
 }
 
 impl Pending {
-    fn add(&mut self, pos: ChunkPos, w: Waiting) -> Result<bool> {
+    fn add(&mut self, pos: ChunkPos, mut w: Waiting) -> Result<(bool, u64)> {
+        let first = !self.keys.contains_key(&pos);
         if self.total >= MAX_WAITERS
             || self.counts.get(&w.player).copied().unwrap_or(0) >= PLAYER_LIMIT
-            || self.keys.len() >= MAX_KEYS && !self.keys.contains_key(&pos)
+            || self.keys.len() >= MAX_KEYS && first
         {
             return Err(RequestError::Busy.into());
         }
+        self.next_id = self.next_id.wrapping_add(1).max(1);
+        let id = self.next_id;
+        w.id = id;
         self.total += 1;
         *self.counts.entry(w.player).or_default() += 1;
-        let list = self.keys.entry(pos).or_default();
-        list.push(w);
-        Ok(list.len() == 1)
+        self.keys.entry(pos).or_default().push(w);
+        Ok((first, id))
+    }
+    fn cancel_waiter(&mut self, pos: ChunkPos, id: u64) {
+        let Some(list) = self.keys.get_mut(&pos) else {
+            return;
+        };
+        let Some(idx) = list.iter().position(|w| w.id == id) else {
+            return;
+        };
+        let w = list.swap_remove(idx);
+        self.total -= 1;
+        if let Some(n) = self.counts.get_mut(&w.player) {
+            *n -= 1;
+            if *n == 0 {
+                self.counts.remove(&w.player);
+            }
+        }
     }
     fn take(&mut self, pos: ChunkPos) -> Vec<Waiting> {
         let waiting = self.keys.remove(&pos).unwrap_or_default();
@@ -57,10 +80,26 @@ impl Pending {
     }
 }
 
+struct WaitGuard {
+    pending: Arc<Mutex<Pending>>,
+    pos: ChunkPos,
+    id: u64,
+}
+
+impl Drop for WaitGuard {
+    fn drop(&mut self) {
+        if let Ok(mut pending) = self.pending.lock() {
+            pending.cancel_waiter(self.pos, self.id);
+        }
+    }
+}
+
 pub(in crate::authority) struct Work {
     pending: Arc<Mutex<Pending>>,
     pub pos: ChunkPos,
     pub dim: mw_worldgen::dimension::DimensionId,
+    /// 发起本次加载的票据：即使首个等待因批超时离开，只要发起方仍具授权仍须完成挂载。
+    pub owner: [u8; 32],
 }
 
 impl Work {
@@ -71,6 +110,9 @@ impl Work {
         }
     }
     pub fn needed(&self, grants: &AuthorityGrants) -> bool {
+        if grants.authorize(&self.owner, self.pos).is_some() {
+            return true;
+        }
         self.pending
             .lock()
             .unwrap()
@@ -88,6 +130,8 @@ pub(super) struct Loads {
     pending: Arc<Mutex<Pending>>,
     permits: Arc<Semaphore>,
     loader: Arc<Loader>,
+    /// 等空闲工作线程来领的区块，先到先载。
+    waiting: Arc<Mutex<VecDeque<Work>>>,
 }
 
 impl Loads {
@@ -101,6 +145,7 @@ impl Loads {
             pending: Arc::default(),
             permits: Arc::new(Semaphore::new(budget.chunks.clamp(1, 64))),
             loader,
+            waiting: Arc::default(),
         }
     }
 }
@@ -137,7 +182,7 @@ impl AuthorityService {
             }
         };
         let (result, rx) = oneshot::channel();
-        let first = {
+        let (first, waiter_id) = {
             let mut pending = loads.pending.lock().unwrap();
             if pubs
                 .read()
@@ -149,40 +194,26 @@ impl AuthorityService {
             pending.add(
                 p,
                 Waiting {
+                    id: 0,
                     player,
                     ticket,
                     result,
                 },
             )?
         };
+        let _guard = WaitGuard {
+            pending: loads.pending.clone(),
+            pos: p,
+            id: waiter_id,
+        };
         if first {
             let work = Work {
                 pending: loads.pending.clone(),
                 pos: p,
                 dim,
+                owner: ticket,
             };
-            let permits = loads.permits.clone();
-            let loader = loads.loader.clone();
-            let queue = self.queue.clone();
-            let grants = self.grants.clone();
-            tokio::spawn(async move {
-                let Ok(_permit) = permits.acquire().await else {
-                    return;
-                };
-                if !work.needed(&grants) {
-                    work.finish(|w| {
-                        let _ = w.result.send(Err(RequestError::Rejected.into()));
-                    });
-                    return;
-                }
-                let loaded = tokio::task::spawn_blocking(move || loader.load(p))
-                    .await
-                    .context("terrain worker stopped")
-                    .and_then(|r| r);
-                let request = SimRequest::Mount(Box::new(Mount { work, loaded }));
-                // 结果数量受待加载键和工作线程上限约束，使用控制队列保证完成通知不会丢失。
-                queue.control(request);
-            });
+            loads.enqueue(work, self.queue.clone(), self.grants.clone());
         }
         rx.await.context("authority stopped")??;
         self.grants
@@ -216,23 +247,5 @@ impl AuthorityService {
     }
 }
 
-#[test]
-fn one_load_per_key_bounds_waiters_and_releases_slots() {
-    let mut pending = Pending::default();
-    let p = ChunkPos::new(1, 2, 3);
-    let wait = |id| Waiting {
-        player: PlayerId(id),
-        ticket: [1; 32],
-        result: oneshot::channel().0,
-    };
-    assert!(pending.add(p, wait(1)).unwrap());
-    for _ in 1..PLAYER_LIMIT {
-        assert!(!pending.add(p, wait(1)).unwrap());
-    }
-    assert!(pending.add(p, wait(1)).is_err());
-    assert!(!pending.add(p, wait(2)).unwrap());
-    assert_eq!(pending.take(p).len(), PLAYER_LIMIT + 1);
-    assert!(pending.counts.is_empty());
-    assert_eq!(pending.total, 0);
-    assert!(pending.add(p, wait(1)).unwrap());
-}
+#[cfg(test)]
+mod tests;

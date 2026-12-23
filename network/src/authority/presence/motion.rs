@@ -1,7 +1,9 @@
 //! 位移速度预算由模拟时间补充，重复请求和墙钟等待都不能额外获得位移。
 use super::AuthorityState;
+use crate::authority::block_table::WalkBoxes;
 use crate::authority::{TerrainSnapshot, TERRAIN_ID};
-use mw_world::{Aabb, BlockId, BlockPos, ChunkPos};
+use mw_world::{Aabb, BlockAccess, BlockId, BlockPos, Chunk, ChunkPos};
+use std::collections::BTreeMap;
 
 /// 创造身份的飞行上限，略高于客户端自适应飞行的硬上限（200）。
 const CREATIVE_FLIGHT: f32 = 220.;
@@ -67,11 +69,23 @@ impl Budget {
         to: [f32; 3],
         creative: bool,
     ) -> Option<Self> {
+        self.consume_capped(ms, from, to, creative, 22.)
+    }
+
+    /// 同 [`Self::consume`]，允许按饥饿等限制收紧水平速度上限。
+    pub(super) fn consume_capped(
+        &self,
+        ms: u64,
+        from: [f32; 3],
+        to: [f32; 3],
+        creative: bool,
+        horiz_cap: f32,
+    ) -> Option<Self> {
         let elapsed = ms.saturating_sub(self.ms) as f32 * 0.001;
         let dy = to[1] - from[1];
         let limit = |normal: f32| if creative { CREATIVE_FLIGHT } else { normal };
         let costs = [
-            (to[0] - from[0]).hypot(to[2] - from[2]) / limit(22.),
+            (to[0] - from[0]).hypot(to[2] - from[2]) / limit(horiz_cap),
             dy.max(0.) / limit(16.),
             (-dy).max(0.) / limit(55.),
         ];
@@ -99,6 +113,15 @@ pub(super) fn in_view(a: ChunkPos, b: ChunkPos) -> bool {
     a.x.abs_diff(b.x) <= 8 && a.y.abs_diff(b.y) <= 4 && a.z.abs_diff(b.z) <= 8
 }
 
+/// 只读地形区块视图：邻格只用于判断连接臂，未加载区块返回 `None`，不触发额外授权。
+pub(super) struct TerrainView<'a>(pub(super) &'a BTreeMap<ChunkPos, Chunk>);
+
+impl BlockAccess for TerrainView<'_> {
+    fn block(&self, pos: BlockPos) -> Option<BlockId> {
+        self.0.get(&pos.chunk()).map(|c| c.get(pos.local()))
+    }
+}
+
 /// 在主世界里移动是否可行，沿途区块须已载入并得到授权。
 pub(in crate::authority) fn clear(
     st: &AuthorityState,
@@ -106,9 +129,13 @@ pub(in crate::authority) fn clear(
     from: [f32; 3],
     to: [f32; 3],
 ) -> bool {
+    if !mw_world::pos_in_horizontal_f32(from) || !mw_world::pos_in_horizontal_f32(to) {
+        return false;
+    }
     let Some((_, terrain)) = st.world.snapshot_of::<TerrainSnapshot>(TERRAIN_ID) else {
         return false;
     };
+    let view = TerrainView(&terrain.chunks);
     let mut last_chunk = None;
     path_clear(
         &mut |p| {
@@ -116,28 +143,19 @@ pub(in crate::authority) fn clear(
                 st.grants.authorize(ticket, p.chunk())?;
                 last_chunk = Some(p.chunk());
             }
-            let id = terrain.chunks.get(&p.chunk())?.get(p.local());
-            Some(blocking(st, id))
+            terrain.chunks.get(&p.chunk())?;
+            Some(st.block_table.walk_boxes(&view, p))
         },
         from,
         to,
     )
 }
 
-/// 这种方块阻挡身体的盒子，能站进去的没有。
-pub(super) fn blocking(st: &AuthorityState, id: BlockId) -> &[Aabb] {
-    if st.block_table.passable(id) {
-        &[]
-    } else {
-        st.block_table.collision_boxes(id)
-    }
-}
-
 /// 沿 `from` 到 `to` 走过的格子里有什么：阻挡身体的盒子，`None` 表示这一格不许进。
-pub(super) type Blocks<'f, 'b> = dyn FnMut(BlockPos) -> Option<&'b [Aabb]> + 'f;
+pub(super) type Blocks<'f> = dyn FnMut(BlockPos) -> Option<WalkBoxes> + 'f;
 
 /// 在给定的方块里从 `from` 走到 `to` 是否可行。主世界和附着空间共用。
-pub(super) fn path_clear(blocks: &mut Blocks<'_, '_>, from: [f32; 3], to: [f32; 3]) -> bool {
+pub(super) fn path_clear(blocks: &mut Blocks<'_>, from: [f32; 3], to: [f32; 3]) -> bool {
     let longest = (0..3).fold(0f32, |m, i| m.max((to[i] - from[i]).abs()));
     let parts = (longest / SEGMENT).ceil().max(1.) as u32;
     let at = |k: u32| {
@@ -152,7 +170,7 @@ pub(super) fn path_clear(blocks: &mut Blocks<'_, '_>, from: [f32; 3], to: [f32; 
 
 /// 一段移动：直线通畅，或照身体的走法先竖直后水平、先水平后竖直通畅。直线会擦过台阶棱和墙角，
 /// 直角路线的每一段都查过碰撞，放行它们不会让人穿墙。
-fn clear_step(blocks: &mut Blocks<'_, '_>, from: [f32; 3], to: [f32; 3]) -> bool {
+fn clear_step(blocks: &mut Blocks<'_>, from: [f32; 3], to: [f32; 3]) -> bool {
     if straight(blocks, from, to) {
         return true;
     }
@@ -185,7 +203,7 @@ fn clear_step(blocks: &mut Blocks<'_, '_>, from: [f32; 3], to: [f32; 3]) -> bool
 
 /// 沿移动线段做连续碰撞检查，防止低频上报时穿墙或跨越未授权区块。
 /// 以脚底中心作为点，将每个障碍格按身体半径与身高向外扩展。
-fn straight(blocks: &mut Blocks<'_, '_>, from: [f32; 3], to: [f32; 3]) -> bool {
+fn straight(blocks: &mut Blocks<'_>, from: [f32; 3], to: [f32; 3]) -> bool {
     let lo = [-0.2999, 0.0001, -0.2999];
     let hi = [0.2999, 1.7999, 0.2999];
     let span = |i: usize| {
@@ -203,6 +221,7 @@ fn straight(blocks: &mut Blocks<'_, '_>, from: [f32; 3], to: [f32; 3]) -> bool {
                     return false;
                 };
                 if boxes
+                    .as_slice()
                     .iter()
                     .any(|&b| sweeps(from, to, [x, y, z], b, lo, hi))
                 {
