@@ -60,19 +60,11 @@ impl VoxelGame {
 
     /// 按发货按钮的设置文本（`bay:<物品键>`）设单；不是操作台或没有这种货返回 `false`。
     pub fn set_bay_order(&mut self, p: BlockPos, spec: &str) -> bool {
-        let Some(item) = mw_factory_host::parse_bay(spec) else {
-            return false;
-        };
-        let item = item.map(|key| self.models.items.id(key));
-        if item == Some(None) {
-            return false;
-        }
-        let id = item.flatten().map(|id| id.0);
         self.dim
             .simulation
             .edit(mw_mod_machine::MACHINE_ID)
             .and_then(|m| m.factory.as_mut())
-            .is_some_and(|f| f.set_bay_order(p, id))
+            .is_some_and(|f| f.order_bay(p, spec))
     }
 
     /// 开关厂房里 `p` 这台控制柜；那里不是时返回 `false`。

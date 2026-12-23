@@ -2,8 +2,9 @@
 
 use super::machine::KIND_CONFIGURE;
 use super::{MachineCmd, VoxelUi};
+use mw_items::ItemRegistry;
 use mw_play::{VoxelGame, SWITCH_OFF, SWITCH_ON};
-use mw_ui::i18n::{tr, tr_args};
+use mw_ui::i18n::{item_def_name, tr, tr_args};
 use mw_world::BlockPos;
 
 /// 按钮要做的事。
@@ -20,12 +21,16 @@ enum Order {
 /// 仓库发货按钮的键前缀，与工厂设置命令相同。
 const SHIP: &str = "bay:";
 
-/// 仓库发货按钮的文字；`name` 把物品键换成玩家看的名字。
-pub(super) fn ship_label(key: &str, name: impl Fn(&str) -> String) -> Option<String> {
+/// 仓库发货按钮的文字，带上玩家看的物品名。
+fn ship_label(key: &str, items: &ItemRegistry) -> Option<String> {
     let item = key.strip_prefix(SHIP)?;
     Some(match item {
         "" => tr("ui.site.act.ship_off"),
-        item => tr_args("ui.site.act.ship", &[("item", &name(item))]),
+        item => {
+            let found = items.id(item).map(|i| item_def_name(items.get(i)));
+            let name = found.unwrap_or_else(|| item.to_owned());
+            tr_args("ui.site.act.ship", &[("item", &name)])
+        }
     })
 }
 
@@ -39,8 +44,11 @@ fn wanted(key: &str) -> Option<Order> {
     }
 }
 
-/// 换航线按钮的文字；不是这种按钮为 `None`。
-pub(super) fn label(key: &str) -> Option<String> {
+/// 换航线和仓库发货按钮的文字；不是这种按钮为 `None`。
+pub(super) fn label(key: &str, items: &ItemRegistry) -> Option<String> {
+    if let Some(text) = ship_label(key, items) {
+        return Some(text);
+    }
     match mw_play::parse_lane(key)? {
         0 => Some(tr("ui.site.act.lane_off")),
         n => Some(tr_args("ui.site.act.lane", &[("n", &n.to_string())])),

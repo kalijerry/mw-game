@@ -159,13 +159,8 @@ impl VoxelUi {
                     tr_args(label, &[("item", &name), ("n", &n.to_string())])
                 }
                 None => {
-                    let goods = |item: &str| {
-                        let found = items.id(item).map(|i| items.get(i));
-                        found.map_or_else(|| item.to_owned(), mw_ui::i18n::item_def_name)
-                    };
                     let own = site_station::label(&a.key)
-                        .or_else(|| site_rig::label(&a.key))
-                        .or_else(|| site_rig::ship_label(&a.key, goods))
+                        .or_else(|| site_rig::label(&a.key, items))
                         .or_else(|| site_gaps::label(&a.key));
                     own.unwrap_or_else(|| site_research::button(&a.key))
                 }

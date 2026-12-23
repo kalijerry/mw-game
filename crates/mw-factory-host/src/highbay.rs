@@ -3,6 +3,7 @@
 //! 操作台是一台没有配方的普通机器，所以管道、分拣和漏斗按机器的规则进出它的货格。
 
 use mw_machine::{Dropped, Factory};
+use mw_mod_factory::{parse_bay, parse_lane};
 use mw_mod_highbay::{CraneView, DeskIo, HighBaySite, WarehouseView};
 use mw_world::{body::turned, BlockPos, BlockRegistry, World, WorldEvent};
 
@@ -101,6 +102,35 @@ impl FactoryState {
     /// 设 `desk` 这座仓库发哪种货，`None` 是停发；不是操作台返回 `false`。
     pub fn set_bay_order(&mut self, desk: BlockPos, item: Option<u32>) -> bool {
         self.highbay.site.set_order(desk, item)
+    }
+
+    /// 按发货按钮的设置文本（`bay:<物品键>`）设单；不是操作台或没有这种货返回 `false`。
+    pub fn order_bay(&mut self, desk: BlockPos, spec: &str) -> bool {
+        parse_bay(spec).is_some() && self.apply_order(desk, spec) == Some(Ok(()))
+    }
+
+    /// `desk` 能不能按这张发货单设：是操作台，货也认得。
+    pub(crate) fn bay_accepts(&self, desk: BlockPos, item: Option<&str>) -> bool {
+        let known = item.is_none_or(|k| self.industry.items().id(k).is_some());
+        known && self.bay_view(desk).is_some()
+    }
+
+    /// 联机的航线号和发货单；不是这两种设置为 `None`。
+    pub(crate) fn apply_order(&mut self, pos: BlockPos, spec: &str) -> Option<Result<(), String>> {
+        if let Some(route) = parse_lane(spec) {
+            let set = self.set_dock_route(pos, route);
+            return Some(
+                set.then_some(())
+                    .ok_or(format!("{pos:?} 处不是港口调度台，或航线号太大")),
+            );
+        }
+        let item = parse_bay(spec)?;
+        let id = item.map(|k| self.industry.items().id(k).map(|i| i.0));
+        let set = id != Some(None) && self.set_bay_order(pos, id.flatten());
+        Some(
+            set.then_some(())
+                .ok_or(format!("{pos:?} 处不是仓库操作台，或没有这种货")),
+        )
     }
 
     /// `center` 各轴 `radius` 格以内的堆垛机载货台，当搬运车画。

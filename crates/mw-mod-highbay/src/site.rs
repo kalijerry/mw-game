@@ -69,7 +69,7 @@ impl HighBaySite {
             let first = blocks.lookup(&format!("base:{name}"));
             first.into_iter().flat_map(|first| {
                 let n = blocks.state(first).map_or(1, |s| s.kind.variants());
-                (0..n).map(move |i| (BlockId(first.0 + u32::from(i)), (i % 4) as u8))
+                (0..n).map(move |i| (BlockId(first.0 + u32::from(i)), i % 4))
             })
         };
         Self {

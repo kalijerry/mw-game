@@ -97,8 +97,7 @@ impl FactoryRead for FactoryView<'_> {
             return route <= mw_mod_seaport::MAX_ROUTE && self.state.dock_view(at(pos)).is_some();
         }
         if let Some(item) = parse_bay(spec) {
-            let known = item.is_none_or(|k| item_id(self.state, k).is_some());
-            return known && self.state.bay_view(at(pos)).is_some();
+            return self.state.bay_accepts(at(pos), item);
         }
         if parse_valve(spec).is_some() {
             let kind = self.state.powerplants.kind_at(at(pos));
@@ -215,18 +214,8 @@ impl FactoryState {
                     done.push(1);
                     continue;
                 }
-                if let Some(route) = parse_lane(&op.item) {
-                    if !self.set_dock_route(at(op.pos), route) {
-                        return Err(format!("{:?} 处不是港口调度台，或航线号太大", op.pos));
-                    }
-                    done.push(1);
-                    continue;
-                }
-                if let Some(item) = parse_bay(&op.item) {
-                    let id = item.map(|k| item_id(self, k));
-                    if id == Some(None) || !self.set_bay_order(at(op.pos), id.flatten()) {
-                        return Err(format!("{:?} 处不是仓库操作台，或没有这种货", op.pos));
-                    }
+                if let Some(set) = self.apply_order(at(op.pos), &op.item) {
+                    set?;
                     done.push(1);
                     continue;
                 }
