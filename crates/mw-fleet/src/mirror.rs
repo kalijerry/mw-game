@@ -85,6 +85,7 @@ impl Playback {
         self.unguess(spaces);
         for key in std::mem::take(&mut self.tracks).into_keys() {
             fleet.berths.remove(&key);
+            fleet.on_armor_gone(key);
             spaces.remove(key);
         }
         *self = Self::default();
@@ -128,6 +129,7 @@ impl Playback {
         for key in gone.into_iter().filter(|k| !here.contains(k)) {
             self.tracks.remove(&key);
             self.lead.take_if(|l| l.key == key);
+            fleet.on_armor_gone(key);
             spaces.remove(key);
             if let Some(b) = fleet.berths.remove(&key) {
                 stirred.extend(footprint(&b.before, b.bounds));
@@ -179,6 +181,10 @@ impl Playback {
             }
             motion::apply_motion(fleet, key, frame.now_ms, v.pose);
             telemetry::apply_telemetry(fleet, key, v);
+        }
+        let armor_budget = mw_armor::ArmorBudgetConfig::default();
+        for delta in &frame.armor_deltas {
+            let _ = fleet.apply_armor_delta_view(delta, &armor_budget);
         }
         self.expire(spaces);
         stirred

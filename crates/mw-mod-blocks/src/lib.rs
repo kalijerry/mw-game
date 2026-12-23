@@ -23,7 +23,7 @@ mod toggle;
 pub mod utility;
 
 pub use door_boxes::door_boxes;
-pub use interact::{interact, interactive, passable, refusal, InteractCtx, Write};
+pub use interact::{interact, interactive, notice, passable, refusal, InteractCtx, Write};
 pub use openable::{
     find, has_collision, open_blocks, open_name, Kind, Openable, Phase, OPENABLES, OPEN_SUFFIX,
     SALOON_KEY,

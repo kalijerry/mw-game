@@ -38,7 +38,7 @@ pub(in crate::authority) fn shoot(
     let AuthorityCommand::Shoot { dir, held_ms } = *cmd else {
         bail!("not a shoot command");
     };
-    if st.combat.is_none() || !st.cur_dim.is_main() {
+    if st.combat.is_none() {
         bail!("combat unavailable");
     }
     st.ensure_player(player, ticket, now)?;
@@ -233,6 +233,7 @@ impl AuthorityState {
                 .is_some_and(|c| c.host.hurt_hound(now, id))
             {
                 self.wildlife.mark_hurt(id);
+                self.wildlife.mark_down(id);
             }
             return Ok(());
         }

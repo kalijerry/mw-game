@@ -36,7 +36,7 @@ pub(super) fn stand(
         id: key(at) ^ 1,
         rig,
         placed: Placed {
-            at: [low.x, low.y, low.z].map(|v| v as f32),
+            at: [low.x, low.y, low.z].map(|v| v as f64),
             // 朝向顺时针数，造型的转角逆时针数。
             turns: (4 - turn % 4) % 4,
             look: Look::Run,

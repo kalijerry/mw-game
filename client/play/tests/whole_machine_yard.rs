@@ -3,7 +3,7 @@
 #![cfg(feature = "factory")]
 
 mod rig_yard;
-use glam::{Mat4, Vec3};
+use glam::{DVec3, Mat4, Vec3};
 use mw_fleet::{Heading, VehicleBlocks, VehicleFrame, VehicleView};
 use mw_motion::{Pose, Quat};
 use mw_scene::voxel::{rig::crowd::Viewpoint, rig::Look, Frustum};
@@ -18,10 +18,10 @@ fn machines_behind_the_camera_and_far_away_are_left_out() {
     let mut yard = Yard::new(at);
     yard.put(at, "press_t3");
     yard.show();
-    let home = Vec3::new(at.x as f32, at.y as f32, at.z as f32);
+    let home = DVec3::new(at.x as f64, at.y as f64, at.z as f64);
     let mut count = |away: f32, facing: Vec3| {
-        let eye = home + Vec3::X * away;
-        let look = Mat4::look_to_rh(eye, facing, Vec3::Y);
+        let eye = home + DVec3::X * f64::from(away);
+        let look = Mat4::look_to_rh(Vec3::ZERO, facing, Vec3::Y);
         let frustum = Frustum::from_view_proj(Mat4::perspective_rh(1.2, 1.5, 0.1, 500.) * look);
         yard.view.rig_stands_seen(&Viewpoint { eye, frustum }).len()
     };
@@ -48,7 +48,7 @@ fn a_windmill_turns_in_the_open_and_drives_the_machine_at_its_foot() {
     let look = |yard: &mut Yard| {
         // 造型从占地的西北角算起，风机的在粉碎机西边。
         let stands = yard.tell(&[at, mill]);
-        let west = |a: &f32, b: &f32| a.total_cmp(b);
+        let west = |a: &f64, b: &f64| a.total_cmp(b);
         let hub = stands
             .iter()
             .min_by(|a, b| west(&a.placed.at[0], &b.placed.at[0]));
@@ -125,8 +125,8 @@ fn a_machine_on_a_vehicle_is_drawn_where_the_vehicle_is() {
             panic!("车上那台应当还画着，而且只画一台：{stands:?}");
         };
         let shown = yard.view.vehicle_pose(mw_fleet::SpaceKey(1)).unwrap();
-        let want = shown.point_out(inside).map(|v| v as f32);
-        let off = Vec3::from(want).distance(stand.placed.at.into());
+        let want = shown.point_out(inside);
+        let off = DVec3::from(want).distance(stand.placed.at.into());
         assert!(off < 1e-2, "机器离开了它在车上的那一格：{off}");
         leaned = leaned.max(stand.placed.tilt.angle_between(glam::Quat::IDENTITY));
         assert_eq!(stand.placed.look, Look::Idle, "没料没电，停着不动");

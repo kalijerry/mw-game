@@ -14,6 +14,11 @@ pub trait SourceGate: Send + Sync {
     /// Take up to `wanted` millilitres of `fluid` at `pos`. Returns what was
     /// really drawn, `0..=wanted`.
     fn draw(&mut self, pos: BlockPos, fluid: FluidId, wanted: u32) -> u32;
+
+    /// The game time of the batch about to start. A gate that recovers over
+    /// time settles up to here, so the result does not depend on how long a
+    /// step the caller took. Times never go backwards for one factory.
+    fn at(&mut self, _now_ms: u64) {}
 }
 
 /// A gate shared by every machine of a factory.

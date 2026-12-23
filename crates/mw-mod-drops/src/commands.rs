@@ -159,10 +159,14 @@ fn exec_single(sys: &mut DropsSystem, now_ms: u64, text: &str) -> Result<Vec<u8>
             if sys.drops.is_empty() {
                 sys.now_ms = now_ms;
             }
-            let id = sys
-                .drops
-                .spawn(pos, vel, item, count, delay_ms as f32 / 1000.0)
-                .ok_or("掉落物生成失败或场内数量已达上限")?;
+            let delay = delay_ms as f32 / 1000.0;
+            let id = match sys.outer_location() {
+                Some(loc) => sys
+                    .drops
+                    .spawn_with_in(loc, pos, vel, item, 0, count, delay),
+                None => sys.drops.spawn(pos, vel, item, count, delay),
+            }
+            .ok_or("掉落物生成失败或场内数量已达上限")?;
             sys.total_spawned += u64::from(count);
             sys.dirty = true;
             Ok(id.to_le_bytes().to_vec())
@@ -216,8 +220,14 @@ fn exec_single(sys: &mut DropsSystem, now_ms: u64, text: &str) -> Result<Vec<u8>
             if sys.drops.is_empty() {
                 sys.now_ms = now_ms;
             }
-            sys.drops
-                .scatter(pos, item, count, sys.max_stack, delay_ms as f32 / 1000.0);
+            let delay = delay_ms as f32 / 1000.0;
+            match sys.outer_location() {
+                Some(loc) => {
+                    sys.drops
+                        .scatter_with_in(loc, pos, item, 0, count, sys.max_stack, delay)
+                }
+                None => sys.drops.scatter(pos, item, count, sys.max_stack, delay),
+            }
             let spawned = count;
             if spawned > 0 {
                 sys.total_spawned += u64::from(spawned);

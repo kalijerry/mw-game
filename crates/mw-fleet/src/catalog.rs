@@ -2,16 +2,16 @@
 mod patch;
 mod physics;
 
-pub use physics::{
-    aggregate_cargo_mass, cargo_delta_for_cell, shape_volume_fraction, CargoMassSource,
-};
-
 use crate::heading::Heading;
 use mw_physics::PhysicsRegistry;
 use mw_vehicle::{Cell, Part};
 use mw_world::body::{fill_block, Body};
 use mw_world::mount::support_face;
 use mw_world::{BlockDef, BlockId, BlockRegistry, StateKind, ToolKind, AIR, UNBREAKABLE};
+pub use physics::{
+    aggregate_cargo_mass, armor_cell_input, armor_material_for_block, cargo_delta_for_cell,
+    shape_volume_fraction, strip_orientation_from_def, CargoMassSource,
+};
 use std::collections::BTreeMap;
 
 /// 载具核心，右键它出发和驾驶。

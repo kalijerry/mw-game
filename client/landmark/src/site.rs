@@ -112,18 +112,18 @@ impl Landmarks {
 
     /// 从 `eye` 看，看得见的里面最远处有多远，格；一座也没有时是 0。远裁剪面至少要到这里。
     #[must_use]
-    pub fn reach(&self, eye: Vec3, sight: f32) -> f32 {
+    pub fn reach(&self, eye: DVec3, sight: f32) -> f32 {
         let far = self.sites.values().filter_map(|s| match &s.work {
-            Work::Ready(shown) => Some(&shown.bounds),
+            Work::Ready(shown) => Some((&shown.bounds, shown.near(eye))),
             _ => None,
         });
-        far.filter(|b| detail::seen(b.distance(eye), b.radius() * 2., sight))
-            .map(|b| b.centre().distance(eye) + b.radius())
+        far.filter(|(b, eye)| detail::seen(b.distance(*eye), b.radius() * 2., sight))
+            .map(|(b, eye)| b.centre().distance(eye) + b.radius())
             .fold(0., f32::max)
     }
 
     /// 这一帧怎么画。雾在 `sight` 格处满；`drawn` 回答一个世界区块是不是已经由真方块画着。
-    pub fn frame(&mut self, eye: Vec3, sight: f32, drawn: impl Fn(ChunkPos) -> bool) -> Vec<Draw> {
+    pub fn frame(&mut self, eye: DVec3, sight: f32, drawn: impl Fn(ChunkPos) -> bool) -> Vec<Draw> {
         let sites = self.sites.values_mut();
         sites
             .filter_map(|site| {
@@ -173,22 +173,23 @@ impl Shown {
     fn new(built: Built) -> Option<Self> {
         let keys = built.levels.iter().flat_map(|l| l.keys());
         let own = Bounds::of_chunks(keys)?;
-        let base = corner(built.base).as_vec3();
         Some(Self {
-            bounds: Bounds {
-                min: own.min + base,
-                max: own.max + base,
-            },
+            bounds: own,
             built,
             level: 0,
             parts: BTreeSet::new(),
         })
     }
 
+    /// `eye` 相对这一座起点的位置。先在双精度里减，离原点多远都一样准。
+    fn near(&self, eye: DVec3) -> Vec3 {
+        (eye - corner(self.built.base)).as_vec3()
+    }
+
     fn draw(
         &mut self,
         id: SpaceId,
-        eye: Vec3,
+        eye: DVec3,
         sight: f32,
         drawn: &impl Fn(ChunkPos) -> bool,
     ) -> Draw {
@@ -203,7 +204,7 @@ impl Shown {
             meshes: Vec::new(),
             removed: Vec::new(),
         };
-        let distance = self.bounds.distance(eye);
+        let distance = self.bounds.distance(self.near(eye));
         if !detail::seen(distance, self.bounds.radius() * 2., sight) {
             out.hidden = true;
             return out;

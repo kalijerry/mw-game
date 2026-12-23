@@ -193,7 +193,7 @@ impl Player {
     }
 
     pub fn look_of(&mut self, at: BlockPos) -> Option<Look> {
-        let at = [at.x, at.y, at.z].map(|v| v as f32);
+        let at = [at.x, at.y, at.z].map(|v| v as f64);
         let stands = self.game.rig_stands();
         let stand = stands.iter().find(|s| s.placed.at == at)?;
         Some(stand.placed.look)

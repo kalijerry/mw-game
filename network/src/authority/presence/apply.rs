@@ -53,6 +53,18 @@ impl AuthorityState {
         let turn = p.walk.turn();
         let Some(proposed) = input.pose else {
             let pose = self.pose_now(id, p);
+            if input.sequence == PlayerMove::KEEPALIVE {
+                self.renew_lease(id);
+                let reply = Presence {
+                    lease,
+                    sequence,
+                    turn,
+                    pose,
+                    players: Vec::new(),
+                    held: None,
+                };
+                return Ok((reply, None));
+            }
             let out_meta = meta.map(|_| {
                 let sp = pose.aboard.map(|a| a.space);
                 physics::server_meta(self.cur_dim.as_str(), sp, ms, p.version, p.mode, p.rel_vel)

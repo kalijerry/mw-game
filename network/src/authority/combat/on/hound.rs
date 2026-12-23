@@ -70,7 +70,22 @@ fn direction(c: Compass) -> &'static str {
     }
 }
 
-/// 推进工作犬：按主人分组跟随与吠叫。返回要单独告诉主人的话。
+/// 同步在世工作犬的倒地集合到生物台账（恢复或消失的自动清除）。
+pub(super) fn sync_down(host: &CombatHost, wildlife: &mut Wildlife, now: u64) {
+    let live = wildlife.live_ids();
+    let downed = host
+        .view()
+        .later
+        .hounds
+        .iter()
+        .filter(|(id, h)| live.contains(id) && h.is_down(now))
+        .map(|(&id, _)| id)
+        .collect();
+    wildlife.sync_down(downed);
+}
+
+/// 推进工作犬：登记尚未追踪的活跃工作犬，按主人分组跟随与吠叫，并同步倒地状态。
+/// 返回要单独告诉主人的话。
 pub(super) fn advance(
     (host, owners): (&mut CombatHost, &mut Owners),
     wildlife: &mut Wildlife,
@@ -91,6 +106,10 @@ pub(super) fn advance(
             })
         })
         .collect();
+    // 包括 `/summon` 或旧档带来的未认领工作犬：先登记进战斗宿主，喂食与受击才生效。
+    for &(id, _) in &hounds {
+        host.track_hound(now, id);
+    }
     let mut told = Vec::new();
     for &(player, feet) in players {
         let mine: Vec<_> = hounds
@@ -111,6 +130,7 @@ pub(super) fn advance(
             told.push((player, format!("工作犬朝{dir}方吠叫")));
         }
     }
+    sync_down(host, wildlife, now);
     told
 }
 
@@ -125,7 +145,7 @@ pub(in crate::authority) fn feed(
     let AuthorityCommand::FeedHound { actor_id } = *cmd else {
         bail!("not a feed command");
     };
-    if st.combat.is_none() || !st.cur_dim.is_main() {
+    if st.combat.is_none() {
         bail!("combat unavailable");
     }
     st.ensure_player(player, ticket, now)?;

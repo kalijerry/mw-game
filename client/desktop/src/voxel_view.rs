@@ -68,7 +68,7 @@ pub fn upload(gpu: &mut Renderer, game: &mut mw_play::VoxelGame, out: &mut Frame
     gpu.follow(out.camera.eye);
     crate::voxel_grid::update(gpu, game, out);
     let sight = gpu.voxels().map_or(0., |(v, _)| v.fog[1]);
-    let spaces = game.space_draws(out.camera.eye.as_vec3(), sight);
+    let spaces = game.space_draws(out.camera.eye, sight);
     let news = spaces.frames.iter().any(|s| !s.meshes.is_empty());
     if let Some((voxels, device)) = gpu.voxels() {
         for key in out.removed.drain(..) {
@@ -107,8 +107,8 @@ pub fn space_marks(game: &mw_play::VoxelGame) -> Vec<(Cube, glam::Quat)> {
     let mut cubes = Vec::new();
     trace(aim.cell, &aim.groups, &mut cubes);
     let turned = |c: Cube| {
-        let (center, size, turn) = aim.put(c.center.map(|v| v as f32), c.size);
-        let (center, size) = (center.to_array().map(f64::from), size.to_array());
+        let (center, size, turn) = aim.put(c.center, c.size);
+        let (center, size) = (center.to_array(), size.to_array());
         (Cube { center, size, ..c }, turn)
     };
     cubes.into_iter().map(turned).collect()

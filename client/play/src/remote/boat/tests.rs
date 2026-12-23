@@ -14,6 +14,7 @@ fn ship() -> RemoteActor {
         vel_mm_s: [0; 3],
         yaw_mdeg: 0,
         hurt_seq: 0,
+        down: false,
     }
 }
 
@@ -107,6 +108,7 @@ fn a_saddle_click_riding_up_a_step_and_taking_it_back() {
         vel_mm_s: [0; 3],
         yaw_mdeg: 0,
         hurt_seq: 0,
+        down: false,
     };
     let (items, _) = crate::default_items().unwrap();
     let saddle = items.id(SADDLE_ITEM).unwrap();

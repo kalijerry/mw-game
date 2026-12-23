@@ -89,6 +89,8 @@ pub enum SessionEvent {
     Village(Vec<u8>),
     /// 本人的路标（`mw_mod_waypoints::WaypointsSnapshot` 的字节，记为 1 号玩家），变了才发。
     Waypoints(Vec<u8>),
+    /// 附近已点燃炸药的引信进度：方块坐标（64 位 `Coord`）与剩余游戏毫秒，按先到期排序。
+    Fuses(Vec<([Coord; 3], u64)>),
     /// 周围的载具，每秒约二十次。
     Vehicles(mw_network::authority::VehicleFrame),
     /// 自己开的载具走完哪一步时在哪，和按键送到得早不早。

@@ -89,8 +89,8 @@ pub(crate) fn fishing(
     let now = game.dim.simulation.now_ms();
     let feet = game.player().body.pos;
     let cast = game.dim.cast.take().and_then(|c| {
-        let at = glam::Vec3::new(c.water.x as f32, c.water.y as f32, c.water.z as f32);
-        let close = feet.distance(at.as_dvec3()) <= f64::from(LINE_REACH);
+        let at = glam::DVec3::new(c.water.x as f64, c.water.y as f64, c.water.z as f64);
+        let close = feet.distance(at) <= f64::from(LINE_REACH);
         if !holding || !close {
             return None;
         }

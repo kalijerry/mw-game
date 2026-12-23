@@ -47,6 +47,9 @@ fn clicking_wires_turns_them_until_every_lamp_is_lit() {
     is(b, east, "base:vault_wire_straight_r1");
     is(b, left, "base:vault_lamp_lit");
     is(b, right, "base:vault_lamp_lit");
+    let solved = "全部灯都亮了，电路接通";
+    b.until("接通提示", |b| b.net.told.iter().any(|t| t == solved))
+        .unwrap();
 
     // 再转一次又成南北向，这一侧的灯灭掉。
     click_at(b, east);
@@ -78,6 +81,10 @@ fn cracked_surfaces_need_a_held_pickaxe() {
         let at = b.at(WALL[0], WALL[1], WALL[2]);
         assert_eq!(b.game.block(at), Some(AIR), "{name}");
     }
+    b.until("凿开提示", |b| {
+        b.net.told.iter().any(|t| t == "裂纹表面被凿开了")
+    })
+    .unwrap();
 }
 
 #[test]

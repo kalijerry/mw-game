@@ -29,7 +29,7 @@ impl LiveClient {
         super::deaths::decode_deaths(&bytes)
     }
 
-    /// 拉取这些授权区块的 MWA3 生物增量（带当前维度作用域），同时取全局的 MWE1 环境和受伤序号。
+    /// 拉取这些授权区块的 MWA3 生物增量（带当前维度作用域），同时取全局的 MWE1 环境、受伤序号和倒地状态。
     /// 区块每 64 个一批，各批一起发出去，慢线路上一轮只等一个来回；有生物走到别的区块去了就
     /// 再补问一次。返回被拒绝的区块。空视野也会同步环境。
     pub async fn fetch_wildlife(
@@ -38,12 +38,13 @@ impl LiveClient {
         client: &mut WildlifeClient,
         positions: &[ChunkPos],
     ) -> Result<Vec<ChunkPos>> {
-        let (env, hurt) = (self.tagged(b""), self.tagged(b"H"));
+        let (env, hurt, down) = (self.tagged(b""), self.tagged(b"H"), self.tagged(b"K"));
         let mut denied = Vec::new();
-        let (parts, env, hurt) = tokio::join!(
+        let (parts, env, hurt, down) = tokio::join!(
             self.fetch_parts(mode, client, positions, &mut denied),
             self.wildlife_reply(mode, &env, MAX_FRAME),
             self.wildlife_reply(mode, &hurt, MAX_REPLY_BYTES),
+            self.wildlife_reply(mode, &down, MAX_REPLY_BYTES),
         );
         let scope = parts?;
         client.apply_environment(&env?)?;
@@ -53,6 +54,7 @@ impl LiveClient {
         }
         self.ensure_current(&scope)?;
         client.apply_hurt_seqs(&hurt?)?;
+        client.apply_down_actors(&down?)?;
         Ok(denied)
     }
 

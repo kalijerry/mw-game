@@ -236,6 +236,9 @@ impl VoxelGame {
     }
 
     pub(crate) fn actor_is_down(&self, actor_id: u64) -> bool {
+        if self.remote_down(actor_id) {
+            return true;
+        }
         let now = self.dim.simulation.now_ms();
         let packs = &self.dim.simulation.state().packs;
         packs.iter().any(|pack| pack.actor_down(actor_id, now))

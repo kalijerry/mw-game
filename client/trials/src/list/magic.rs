@@ -1,8 +1,8 @@
 //! “魔法”类的试玩场景。
 
 use crate::{
-    beam_signals, beams, brew, burners, infusion, lattice, life, planter, rites, textile, wand,
-    Scene, Trial,
+    beam_signals, beams, brew, burners, hosted::Hosted, infusion, lattice, life, planter, rites,
+    textile, wand, Scene, Trial,
 };
 
 pub(super) const TRIALS: &[Trial] = &[
@@ -13,7 +13,7 @@ pub(super) const TRIALS: &[Trial] = &[
         top_tier: false,
         items: &[("herb_bundle", 16), ("ritual_circle_mark", 16)],
         look: (0., -0.4),
-        scene: Scene::Flat(rites::build),
+        scene: Scene::Hosted(Hosted::standing(rites::build, 0, -6)),
     },
     Trial {
         id: "infusion",
@@ -28,7 +28,7 @@ pub(super) const TRIALS: &[Trial] = &[
             ("infusion_layout_card", 1),
         ],
         look: (0., -0.45),
-        scene: Scene::Flat(infusion::build),
+        scene: Scene::Hosted(Hosted::standing(infusion::build, 0, -3)),
     },
     Trial {
         id: "burners",
@@ -37,7 +37,7 @@ pub(super) const TRIALS: &[Trial] = &[
         top_tier: false,
         items: &[("stone_powder", 64), ("straw", 64), ("cable", 32)],
         look: (0., -0.45),
-        scene: Scene::Flat(burners::build),
+        scene: Scene::Hosted(Hosted::standing(burners::build, 0, -2)),
     },
     Trial {
         id: "wand",
@@ -55,7 +55,7 @@ pub(super) const TRIALS: &[Trial] = &[
             ("cobblestone", 32),
         ],
         look: (0., -0.4),
-        scene: Scene::Flat(wand::build),
+        scene: Scene::Hosted(Hosted::standing(wand::build, 0, -1)),
     },
     Trial {
         id: "life_altar",
@@ -64,7 +64,7 @@ pub(super) const TRIALS: &[Trial] = &[
         top_tier: false,
         items: &[("organic_waste", 32), ("stone", 16), ("quartz", 8)],
         look: (0., -0.45),
-        scene: Scene::Flat(life::build),
+        scene: Scene::Hosted(Hosted::standing(life::build, 0, -2)),
     },
     Trial {
         id: "brew",
@@ -79,7 +79,7 @@ pub(super) const TRIALS: &[Trial] = &[
             ("brew_mod_extend", 4),
         ],
         look: (0., -0.45),
-        scene: Scene::Flat(brew::build),
+        scene: Scene::Hosted(Hosted::standing(brew::build, 0, 0)),
     },
     Trial {
         id: "textile",
@@ -96,7 +96,7 @@ pub(super) const TRIALS: &[Trial] = &[
             ("armor_mod_fireproof", 1),
         ],
         look: (0., -0.4),
-        scene: Scene::Flat(textile::build),
+        scene: Scene::Hosted(Hosted::standing(textile::build, 0, 0)),
     },
     Trial {
         id: "beams",
@@ -105,7 +105,7 @@ pub(super) const TRIALS: &[Trial] = &[
         top_tier: false,
         items: &[("beam_relay", 8), ("beam_lens_long", 2), ("stone", 8)],
         look: (0., -0.3),
-        scene: Scene::Flat(beams::build),
+        scene: Scene::Hosted(Hosted::standing(beams::build, 0, 0)),
     },
     Trial {
         id: "beam_signals",
@@ -114,7 +114,7 @@ pub(super) const TRIALS: &[Trial] = &[
         top_tier: false,
         items: &[("beam_detector", 2), ("beam_turntable", 2), ("stone", 8)],
         look: (0., -0.3),
-        scene: Scene::Flat(beam_signals::build),
+        scene: Scene::Hosted(Hosted::standing(beam_signals::build, 0, 0)),
     },
     Trial {
         id: "lattice",
@@ -123,7 +123,7 @@ pub(super) const TRIALS: &[Trial] = &[
         top_tier: false,
         items: &[("lattice_cell", 64)],
         look: (0., -0.5),
-        scene: Scene::Flat(lattice::build),
+        scene: Scene::Hosted(Hosted::standing(lattice::build, 0, 0)),
     },
     Trial {
         id: "planter",
@@ -132,6 +132,6 @@ pub(super) const TRIALS: &[Trial] = &[
         top_tier: false,
         items: &[("seed_wheat", 32)],
         look: (0., -0.5),
-        scene: Scene::Flat(planter::build),
+        scene: Scene::Hosted(Hosted::standing(planter::build, 0, 0)),
     },
 ];

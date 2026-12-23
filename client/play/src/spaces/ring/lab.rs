@@ -3,7 +3,7 @@
 //! 仅布置场景、材质跑道、落点标记与初态，不切换任何物理规则。
 use super::{RingPlan, SpaceHost};
 use crate::game::VoxelGame;
-use glam::Vec3;
+use glam::{DVec3, Vec3};
 use mw_forge_ring::GardenRing;
 use mw_motion::Time;
 use mw_player::cell_at;
@@ -86,7 +86,7 @@ impl VoxelGame {
     pub fn spawn_habitat_test_ring(
         &mut self,
         mode: RingSpinMode,
-    ) -> Result<(SpaceKey, Vec3), String> {
+    ) -> Result<(SpaceKey, DVec3), String> {
         let feet = self.player.body.pos;
         // 摆位和表皮跟现成大环一样，只是轴朝正北、转速按试验档位。
         let ahead = GardenRing::ahead(feet.to_array(), &*self.registry)?;
@@ -200,7 +200,7 @@ impl VoxelGame {
             .map_or_else(RingShape::standard, ring_shape_of);
         let now = Time::from_ms(i64::try_from(self.dim.simulation.now_ms()).unwrap_or(i64::MAX));
         let placed = ring.placed_for(shape, now).ok_or("大环姿态不可用")?;
-        let pos = glam::DVec3::new(0.5, 0.0, 10.5);
+        let pos = DVec3::new(0.5, 0.0, 10.5);
         let carried = Carried {
             pos,
             previous: pos,
@@ -238,7 +238,7 @@ impl VoxelGame {
                 .spaces
                 .stash
                 .map_or(self.player.body.pos, |s| s.inner.pos);
-            let under = cell_at(feet - glam::DVec3::Y * 0.05);
+            let under = cell_at(feet - DVec3::Y * 0.05);
             let space = self.dim.spaces.spaces.get(key)?;
             let id = space.get(BlockPos::new(under.x, under.y, under.z));
             self.registry
@@ -264,12 +264,12 @@ impl VoxelGame {
         })
     }
 
-    fn ring_entrance_world(&self, key: SpaceKey) -> Option<Vec3> {
+    fn ring_entrance_world(&self, key: SpaceKey) -> Option<DVec3> {
         let ring = self.dim.spaces.rings.get(&key)?;
         let shape = ring_shape_of(self.dim.spaces.spaces.get(key)?);
         let now = Time::from_ms(i64::try_from(self.dim.simulation.now_ms()).unwrap_or(i64::MAX));
         let placed = ring.placed_for(shape, now)?;
         let p = placed.point_out([0.5, 0.0, 10.5]);
-        Some(Vec3::from(p.map(|v| v as f32)))
+        Some(DVec3::from(p))
     }
 }

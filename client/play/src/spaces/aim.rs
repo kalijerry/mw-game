@@ -1,7 +1,7 @@
 //! 玩家在附着空间里瞄准的那一格：线框和裂纹按格子坐标画，再由这里摆到世界里。
 use super::SpaceHost;
 use crate::game::VoxelGame;
-use glam::{DQuat, Quat, Vec3};
+use glam::{DQuat, DVec3, Quat, Vec3};
 use mw_player::{FrameOutput, MiningEvent};
 use mw_space::Placed;
 use mw_space_store::SpaceKey;
@@ -29,13 +29,12 @@ pub struct SpaceAim {
 
 impl SpaceAim {
     /// 把格子坐标里的一个小盒子摆到世界里：中心、尺寸和转向。
-    pub fn put(&self, center: [f32; 3], size: [f32; 3]) -> (Vec3, Vec3, Quat) {
-        let at = center.map(f64::from);
+    pub fn put(&self, at: [f64; 3], size: [f32; 3]) -> (DVec3, Vec3, Quat) {
         // 弯过的格子越往外越宽，盒子跟着拉长。
         let squeeze = self.placed.grid.pace(at, [1.0; 3]);
         let size = std::array::from_fn(|i| size[i] / squeeze[i] as f32);
         let turn = DQuat::from_array(self.placed.turn_at(at).0).normalize();
-        let out = self.placed.point_out(at).map(|v| v as f32);
+        let out = self.placed.point_out(at);
         (out.into(), Vec3::from_array(size), turn.as_quat())
     }
 }

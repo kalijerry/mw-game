@@ -136,7 +136,7 @@ impl SpaceHost {
             let size = Vec3::from(std::array::from_fn(|i| {
                 (bounds.1[i] - bounds.0[i] + 1) as f32
             }));
-            let far = self.outlook.eye.distance(place.at.as_vec3()) - size.length();
+            let far = self.outlook.eye.distance(place.at) as f32 - size.length();
             if !detail::seen(far, size.length(), self.outlook.sight) {
                 // 改过的方块留在 `space` 里，看得见时再补。
                 self.painter.asleep.insert(key);
@@ -259,7 +259,8 @@ fn chunks((lo, hi): ([i32; 3], [i32; 3])) -> impl Iterator<Item = ChunkPos> {
 impl VoxelGame {
     /// 附着空间和巨型建筑这一帧的画面，每帧取一次，交给渲染器。镜头在 `eye`，雾在 `sight` 格处满：
     /// 离得远的换粗网格，融进雾里的不更新。
-    pub fn space_draws(&mut self, eye: Vec3, sight: f32) -> SpaceDraws {
+    pub fn space_draws(&mut self, eye: impl Into<DVec3>, sight: f32) -> SpaceDraws {
+        let eye = eye.into();
         self.dim.spaces.outlook = Outlook { eye, sight };
         let mut out = SpaceDraws {
             gone: std::mem::take(&mut self.dims.travel.stale_spaces),

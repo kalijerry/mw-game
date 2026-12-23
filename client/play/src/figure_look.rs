@@ -3,7 +3,7 @@
 use crate::game::VoxelGame;
 use mw_scene::voxel::drops::DropShape;
 use mw_scene::voxel::figure::{FigureDraw, Person, Pose, Style, TILE_NAMES};
-use mw_world::{coord, BlockPos};
+use mw_world::BlockPos;
 
 impl VoxelGame {
     /// 本机玩家此刻的样子。`acting`：正在挖或打。联机时的其他玩家另由宿主拼。
@@ -23,7 +23,7 @@ impl VoxelGame {
             pitch: stance.pitch,
             acting,
             held: self.holding().map(|key| self.held_shape_of(key)),
-            ..Person::standing(0, stance.feet.as_vec3(), stance.yaw)
+            ..Person::standing(0, stance.feet, stance.yaw)
         }
     }
 
@@ -51,14 +51,11 @@ impl VoxelGame {
             let key = format!("base:player_{}_{}", style.key(), TILE_NAMES[i]);
             self.icon_slot(&key)
         });
-        let chest = person.feet + person.turn * glam::Vec3::Y * 1.2;
+        let chest = person.feet + (person.turn * glam::Vec3::Y * 1.2).as_dvec3();
         let light = self.dim.spaces.ring_light(chest).unwrap_or_else(|| {
-            let at = chest.floor().as_ivec3();
+            let at = mw_player::cell_at(chest);
             let world = self.dim.streamer.world();
-            world.light_or_sky(
-                BlockPos::new(coord(at.x), coord(at.y), coord(at.z)),
-                self.registry(),
-            )
+            world.light_or_sky(BlockPos::new(at.x, at.y, at.z), self.registry())
         });
         FigureDraw {
             person,

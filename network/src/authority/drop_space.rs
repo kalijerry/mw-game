@@ -73,6 +73,7 @@ struct CachedSpace {
 
 struct SpaceDropsState {
     spaces: BTreeMap<(String, u32), CachedSpace>,
+    dim: String,
     dim_gravity: [f64; 3],
 }
 
@@ -84,12 +85,20 @@ impl Default for ServerSpaceDrops {
     fn default() -> Self {
         Self(Arc::new(RwLock::new(SpaceDropsState {
             spaces: BTreeMap::new(),
+            dim: mw_mod_drops::DEFAULT_DIM.to_owned(),
             dim_gravity: [0.0, -DEFAULT_BASE_GRAVITY, 0.0],
         })))
     }
 }
 
 impl ServerSpaceDrops {
+    /// 同步本宿主外层维度标识（供 `mw-mod-drops` 统一归属与运动分派）。
+    pub(in crate::authority) fn set_dim(&self, dim: impl Into<String>) {
+        if let Ok(mut state) = self.0.write() {
+            state.dim = dim.into();
+        }
+    }
+
     /// 同步本维度普通世界外层重力加速度（供 `mw-mod-drops` 统一采样）。
     pub(in crate::authority) fn set_dim_gravity(&self, accel: [f64; 3]) {
         if let Ok(mut state) = self.0.write() {
@@ -119,6 +128,7 @@ impl ServerSpaceDrops {
         };
         let g = decks.dim_gravity_accel();
         let base_g = decks.dim_gravity().magnitude();
+        state.dim = dim.to_owned();
         state.dim_gravity = g;
         let map = &mut state.spaces;
         map.retain(|(d, id), _| d != dim || wanted.contains_key(id));
@@ -180,6 +190,10 @@ impl SpaceResolver for ServerSpaceDrops {
 
     fn world_gravity(&self) -> Option<[f64; 3]> {
         self.0.read().ok().map(|s| s.dim_gravity)
+    }
+
+    fn world_dim(&self) -> Option<String> {
+        self.0.read().ok().map(|s| s.dim.clone())
     }
 }
 

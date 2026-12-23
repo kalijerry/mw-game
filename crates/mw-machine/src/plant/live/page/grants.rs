@@ -74,7 +74,7 @@ impl Page {
         self.sealed &= !self.started;
     }
 
-    pub fn commit(&mut self, cells: &[Cell]) {
+    pub fn commit(&mut self, cells: &[Cell], now: u64) {
         if self.commits == 0 {
             return;
         }
@@ -83,6 +83,7 @@ impl Page {
             if bid.count != 0 || bid.wait != bid.previous || turned {
                 let mut m = write_lock(&cells[bid.row]);
                 if bid.count != 0 {
+                    m.gate_clock(now);
                     m.start(bid.count);
                     let i = bid.row % super::super::ROWS;
                     self.full.set(i, m.batches.len() >= m.slots);

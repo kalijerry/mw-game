@@ -8,7 +8,7 @@ use mw_world::{delta, BlockId, BlockPos};
 use super::look::ring_sight;
 use super::SpaceHost;
 use crate::game::VoxelGame;
-use glam::{DVec3, Vec3};
+use glam::DVec3;
 use mw_forge_ring::{pave_shape, GardenRing};
 use mw_landmark::detail;
 use mw_motion::{Act, Drive, Quat, Seat};
@@ -214,13 +214,14 @@ impl VoxelGame {
 
     /// 从 `eye` 看，看得见的大环和巨型建筑画到多远，格；都没有时是 0。画面的远裁剪面至少要到
     /// 这里。雾有多远按最近一次 [`VoxelGame::space_draws`] 算，更远的已经融进天色。
-    pub fn giant_reach(&self, eye: Vec3) -> f32 {
+    pub fn giant_reach(&self, eye: impl Into<DVec3>) -> f32 {
+        let eye = eye.into();
         let host = &self.dim.spaces;
         let rings = host.rings.iter().filter_map(|(key, ring)| {
             let space = host.spaces.get(*key)?;
             let shape = ring_shape_of(space);
             let half = (shape.radius() + shape.rim() + shape.deck_width() / 2.0) as f32;
-            let far = DVec3::from(ring.seat.at).distance(eye.as_dvec3()) as f32;
+            let far = DVec3::from(ring.seat.at).distance(eye) as f32;
             let sight = ring_sight(host.outlook.sight, host.owners.contains_key(key));
             detail::seen(far - half, half * 2.0, sight).then(|| (far + half).min(sight))
         });
@@ -233,7 +234,7 @@ impl VoxelGame {
     }
 
     /// 离玩家最近的大环，内侧最低处的落脚点。
-    pub fn ring_landing(&self) -> Option<Vec3> {
+    pub fn ring_landing(&self) -> Option<DVec3> {
         let host = &self.dim.spaces;
         let me = self.player.body.pos;
         let far = |(_, r): &(&SpaceKey, &Ring)| DVec3::from(r.seat.at).distance_squared(me);
@@ -245,7 +246,7 @@ impl VoxelGame {
         // 圆角半径也是半个厚度：内侧地面在中线以内这么远。
         let deck = shape.radius() - shape.rim();
         let at = DVec3::from(near.seat.at) - DVec3::Y * (deck - 1.0);
-        Some(at.as_vec3())
+        Some(at)
     }
 
     /// 放下一座旧版 480×80 大环（用于兼容性测试与旧档回归）。

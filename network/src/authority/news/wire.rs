@@ -1,14 +1,16 @@
 //! 变化通知的请求与回复编码，全部小端。
 use anyhow::{ensure, Context, Result};
-use mw_world::ChunkPos;
+use mw_world::{ChunkPos, Coord};
 use tokio::io::{AsyncRead, AsyncReadExt};
 
-const SEEN_LEN: usize = 49;
+const SEEN_LEN: usize = 57;
 /// 一份路标最多这么大；每人条数和名字长度都有限，正常远小于它。
 const MAX_BOOK: usize = 32 * 1024;
 const HEAD: usize = 9;
 /// 三个坐标加修订。
 const CHUNK: usize = 32;
+/// 三个 64 位坐标加剩余游戏毫秒。
+const FUSE: usize = 32;
 
 /// 客户端已知的状态。默认值表示什么都还不知道。
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
@@ -25,6 +27,8 @@ pub struct Seen {
     pub scenes: u64,
     /// 上次收到的 [`News::waypoints`] 的序号；0 表示还没取过。
     pub waypoints: u64,
+    /// 上次收到的 [`News::fuses`] 指纹，见 [`Seen::fuses_of`]；0 表示已知无引信。
+    pub fuses: u64,
 }
 
 /// 哪几类和客户端已知的不一样了。
@@ -42,12 +46,34 @@ pub struct News {
     pub chunks: Vec<(ChunkPos, u64)>,
     /// 路标变了：序号和本人路标的存档字节。
     pub waypoints: Option<(u64, Vec<u8>)>,
+    /// 附近已点燃炸药的引信列表变了：位置与剩余游戏毫秒（按先到期排序，带上限）。
+    pub fuses: Option<Vec<([Coord; 3], u64)>>,
 }
 
 impl Seen {
     /// 体征文本的指纹。
     pub fn status_of(text: &str) -> u64 {
         super::fingerprint(text)
+    }
+
+    /// 引信列表的指纹；空列表固定为 `0`。
+    pub fn fuses_of(fuses: &[([Coord; 3], u64)]) -> u64 {
+        if fuses.is_empty() {
+            return 0;
+        }
+        let mut raw = Vec::with_capacity(fuses.len() * FUSE);
+        for (pos, left_ms) in fuses {
+            for axis in *pos {
+                raw.extend(axis.to_le_bytes());
+            }
+            raw.extend(left_ms.to_le_bytes());
+        }
+        let hash = mw_session::digest(&raw).0;
+        if hash == 0 {
+            1
+        } else {
+            hash
+        }
     }
 
     pub(super) fn encode(&self) -> [u8; SEEN_LEN] {
@@ -61,6 +87,7 @@ impl Seen {
             self.chat,
             self.scenes,
             self.waypoints,
+            self.fuses,
         ];
         for (to, word) in out[1..].chunks_exact_mut(8).zip(words) {
             to.copy_from_slice(&word.to_le_bytes());
@@ -79,6 +106,7 @@ impl Seen {
             chat: reader.read_u64_le().await?,
             scenes: reader.read_u64_le().await?,
             waypoints: reader.read_u64_le().await?,
+            fuses: reader.read_u64_le().await?,
         })
     }
 }
@@ -94,23 +122,38 @@ impl News {
     /// 什么都没变。
     pub fn is_empty(&self) -> bool {
         let flags = self.inventory || self.life || self.chat;
-        !flags && self.chunks.is_empty() && self.waypoints.is_none()
+        !flags && self.chunks.is_empty() && self.waypoints.is_none() && self.fuses.is_none()
     }
 
     pub(super) fn encode(&self) -> Vec<u8> {
-        let mut out = Vec::with_capacity(HEAD + self.chunks.len() * CHUNK);
+        let fuses = self
+            .fuses
+            .as_deref()
+            .map(|list| &list[..list.len().min(super::MAX_FUSES)]);
+        let fuses_len = fuses.map_or(0, |list| 2 + list.len() * FUSE);
+        let mut out = Vec::with_capacity(HEAD + fuses_len + self.chunks.len() * CHUNK);
         let book = self.waypoints.as_ref().filter(|(_, b)| b.len() <= MAX_BOOK);
         out.push(
             u8::from(self.inventory)
                 | u8::from(self.life) << 1
                 | u8::from(self.chat) << 2
-                | u8::from(book.is_some()) << 3,
+                | u8::from(book.is_some()) << 3
+                | u8::from(fuses.is_some()) << 4,
         );
         out.extend(self.scenes.to_le_bytes());
         if let Some((stamp, bytes)) = book {
             out.extend(stamp.to_le_bytes());
             out.extend((bytes.len() as u32).to_le_bytes());
             out.extend(bytes);
+        }
+        if let Some(list) = fuses {
+            out.extend((list.len() as u16).to_le_bytes());
+            for (pos, left_ms) in list {
+                for axis in *pos {
+                    out.extend(axis.to_le_bytes());
+                }
+                out.extend(left_ms.to_le_bytes());
+            }
         }
         for (p, revision) in &self.chunks {
             for v in [p.x, p.y, p.z] {
@@ -124,7 +167,7 @@ impl News {
     /// 解码并拒绝未知标志、超量和截断。
     pub(super) fn decode(bytes: &[u8]) -> Result<Self> {
         let (head, rest) = bytes.split_at_checked(HEAD).context("truncated news")?;
-        ensure!(head[0] < 16, "invalid news flags");
+        ensure!(head[0] < 32, "invalid news flags");
         let word = |at: &[u8]| -> Result<[u8; 8]> { Ok(at.try_into()?) };
         let mut rest = rest;
         let mut waypoints = None;
@@ -134,6 +177,25 @@ impl News {
             ensure!(len <= MAX_BOOK, "oversized waypoint book");
             let (book, tail) = tail.split_at_checked(len).context("truncated news")?;
             waypoints = Some((u64::from_le_bytes(word(&top[..8])?), book.to_vec()));
+            rest = tail;
+        }
+        let mut fuses = None;
+        if head[0] & 16 != 0 {
+            let (top, tail) = rest.split_at_checked(2).context("truncated news")?;
+            let count = u16::from_le_bytes(top.try_into()?) as usize;
+            ensure!(count <= super::MAX_FUSES, "oversized fuse list");
+            let (body, tail) = tail
+                .split_at_checked(count * FUSE)
+                .context("truncated news")?;
+            let mut list = Vec::with_capacity(count);
+            for raw in body.chunks_exact(FUSE) {
+                let axis = |i: usize| anyhow::Ok(i64::from_le_bytes(word(&raw[i * 8..i * 8 + 8])?));
+                list.push((
+                    [axis(0)?, axis(1)?, axis(2)?],
+                    u64::from_le_bytes(word(&raw[24..])?),
+                ));
+            }
+            fuses = Some(list);
             rest = tail;
         }
         ensure!(
@@ -153,12 +215,15 @@ impl News {
             scenes: u64::from_le_bytes(word(&head[1..])?),
             chunks,
             waypoints,
+            fuses,
         })
     }
 
     pub(super) async fn read_from(reader: &mut (impl AsyncRead + Unpin)) -> Result<Self> {
         let mut bytes = Vec::new();
-        let most = (HEAD + 12 + MAX_BOOK + super::MAX_CHUNKS * CHUNK + 1) as u64;
+        let most =
+            (HEAD + 12 + MAX_BOOK + 2 + super::MAX_FUSES * FUSE + super::MAX_CHUNKS * CHUNK + 1)
+                as u64;
         reader.take(most).read_to_end(&mut bytes).await?;
         Self::decode(&bytes)
     }

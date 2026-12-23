@@ -178,3 +178,16 @@ impl CombatServer {
         self.hits.push_back(hit);
     }
 }
+
+impl crate::authority::state::AuthorityState {
+    /// `/summon` 生成工作犬后立即登记进战斗宿主，喂食与生存攻击不必等下一拍。
+    pub(in crate::authority) fn track_summoned(&mut self, kind: &str, id: u64) {
+        if kind != mw_mod_combat::host::HOUND_KIND || !self.cur_dim.is_main() {
+            return;
+        }
+        let now = self.world.now_ms();
+        if let Some(combat) = self.combat.as_mut() {
+            combat.host.track_hound(now, id);
+        }
+    }
+}

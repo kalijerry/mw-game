@@ -153,8 +153,8 @@ fn pieces_join_by_aiming_and_the_line_runs_from_any_cell() {
         run(&mut g, 10);
         let mut stands = g.rig_stands();
         // 送料的粉碎机和背后两台柜子也有造型，不算在线里。
-        let feeder = source.x as f32;
-        let cabinet = furnace.z as f32 + 14.;
+        let feeder = source.x as f64;
+        let cabinet = furnace.z as f64 + 14.;
         stands.retain(|s| s.placed.at[0] != feeder && s.placed.at[2] != cabinet);
         if stands.len() == 6 {
             ran = true;
@@ -165,7 +165,7 @@ fn pieces_join_by_aiming_and_the_line_runs_from_any_cell() {
             let steel = &stands[5].placed;
             assert_eq!(
                 steel.at,
-                [furnace.x as f32 - 10., furnace.y as f32, furnace.z as f32]
+                [furnace.x as f64 - 10., furnace.y as f64, furnace.z as f64]
             );
         }
         let ind = g.industry().unwrap();

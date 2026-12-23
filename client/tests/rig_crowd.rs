@@ -1,6 +1,6 @@
 //! 机器多到要分给几个线程算时，结果和小批小批算的一样。
 
-use glam::{Mat4, Vec3};
+use glam::{DVec3, Mat4, Vec3};
 use mw_scene::voxel::parts::{PartFrame, PartInstance};
 use mw_scene::voxel::rig::crowd::{Crowd, Stand, Viewpoint};
 use mw_scene::voxel::rig::{parse, Look, Placed, Slots};
@@ -32,16 +32,13 @@ fn gather(crowd: &mut Crowd, lots: &[&[Stand]], view: &Viewpoint) -> Bins {
     bins
 }
 
-#[test]
-fn a_big_crowd_split_over_threads_matches_the_same_machines_done_in_small_lots() {
-    let slots: Slots = [("a".to_string(), 1)].into();
-    let mut crowd = Crowd::new(&parse(SAMPLE).unwrap(), &slots);
-    let rig = crowd.find("mill").unwrap();
+/// 一大片机器和看它们的镜头，整体挪开 `far`。
+fn field(rig: u32, far: DVec3) -> (Vec<Stand>, Viewpoint) {
     let all: Vec<Stand> = (0..3500u16)
         .map(|i| {
             let seconds = f32::from(i) * 0.01;
             let placed = Placed {
-                at: [f32::from(i % 60), 0., -f32::from(i / 60)],
+                at: (far + DVec3::new(f64::from(i % 60), 0., -f64::from(i / 60))).to_array(),
                 turns: (i % 4) as u8,
                 tilt: glam::Quat::IDENTITY,
                 look: [Look::Run, Look::Idle, Look::Fault][usize::from(i % 3)],
@@ -55,8 +52,20 @@ fn a_big_crowd_split_over_threads_matches_the_same_machines_done_in_small_lots()
         .collect();
     let (eye, to) = (Vec3::new(30., 15., 12.), Vec3::new(30., 0., -20.));
     let lens = Mat4::perspective_rh(1.2, 1.6, 0.05, 2000.);
-    let frustum = Frustum::from_view_proj(lens * Mat4::look_at_rh(eye, to, Vec3::Y));
-    let view = Viewpoint { eye, frustum };
+    let frustum = Frustum::from_view_proj(lens * Mat4::look_at_rh(Vec3::ZERO, to - eye, Vec3::Y));
+    let view = Viewpoint {
+        eye: far + eye.as_dvec3(),
+        frustum,
+    };
+    (all, view)
+}
+
+#[test]
+fn a_big_crowd_split_over_threads_matches_the_same_machines_done_in_small_lots() {
+    let slots: Slots = [("a".to_string(), 1)].into();
+    let mut crowd = Crowd::new(&parse(SAMPLE).unwrap(), &slots);
+    let rig = crowd.find("mill").unwrap();
+    let (all, view) = field(rig, DVec3::ZERO);
 
     let whole = gather(&mut crowd, &[&all], &view);
     let small: Vec<_> = all.chunks(700).collect();
@@ -67,4 +76,28 @@ fn a_big_crowd_split_over_threads_matches_the_same_machines_done_in_small_lots()
         whole.keys()
     );
     assert!(whole == gather(&mut crowd, &small, &view));
+}
+
+/// 离原点近一千亿格的同一片机器：远近分档、看不看得见、每个部件的姿态都和原点附近一样。
+#[test]
+fn a_crowd_far_from_the_origin_looks_the_same() {
+    let slots: Slots = [("a".to_string(), 1)].into();
+    let mut crowd = Crowd::new(&parse(SAMPLE).unwrap(), &slots);
+    let rig = crowd.find("mill").unwrap();
+    let far = DVec3::new(99_900_000_001., 0., -99_900_000_003.);
+    let [near, away] = [DVec3::ZERO, far].map(|at| {
+        let (all, view) = field(rig, at);
+        let mut out = PartFrame::default();
+        crowd.pose(&all, &view, &mut out);
+        out
+    });
+    assert!(near.instances.len() > 3000);
+    assert_eq!((near.order, &near.runs), (away.order, &away.runs));
+    for (a, b) in near.instances.iter().zip(&away.instances) {
+        for (i, far) in far.to_array().into_iter().enumerate() {
+            assert_eq!(a.rows[i][..3], b.rows[i][..3]);
+            let gap = b.rows[i][3] - far - a.rows[i][3];
+            assert!(gap.abs() < 1e-4, "第 {i} 轴差 {gap}");
+        }
+    }
 }

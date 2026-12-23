@@ -134,7 +134,7 @@ impl SpaceHost {
 }
 
 impl VoxelGame {
-    pub(super) fn landmark_reach(&self, eye: glam::Vec3) -> f32 {
+    pub(super) fn landmark_reach(&self, eye: glam::DVec3) -> f32 {
         let host = &self.dim.spaces;
         let all = host.landmarks.as_ref();
         all.map_or(0., |l| l.reach(eye, host.outlook.sight))

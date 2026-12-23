@@ -3,15 +3,15 @@
 use super::hud::HudInfo;
 use super::tests::rig;
 use super::*;
-use glam::Vec3;
+use glam::DVec3;
 use mw_map::{render, Viewport};
 use mw_world::{BlockPos, BlockRegistry};
 
 /// 画一帧，返回这一帧上传的小地图像素；没上传时为 `None`。
-fn draw(o: &Overlay, ctx: &egui::Context, pos: Vec3) -> Option<Vec<u8>> {
+fn draw(o: &Overlay, ctx: &egui::Context, pos: DVec3) -> Option<Vec<u8>> {
     let info = HudInfo {
         biome: "",
-        pos: pos.as_dvec3(),
+        pos,
         yaw: 0.,
         pitch: 0.,
         creative: false,
@@ -35,6 +35,7 @@ fn draw(o: &Overlay, ctx: &egui::Context, pos: Vec3) -> Option<Vec<u8>> {
         fps: 0.,
         prompt_hint: None,
         dash: Vec::new(),
+        vehicle_hud: None,
         in_lava: false,
         hurt_flash: 0.,
         extra: Vec::new(),
@@ -71,7 +72,7 @@ fn the_minimap_on_screen_always_matches_a_whole_redraw() {
     let ctx = egui::Context::default();
     let stone = game.registry().lookup("base:stone").unwrap();
     let mut shown = None;
-    let (mut offset, mut frame, mut explored) = (Vec3::ZERO, 0, 0);
+    let (mut offset, mut frame, mut explored) = (DVec3::ZERO, 0, 0);
     // 载入有快有慢：等地图有了内容再开始数。
     while explored < 300 {
         frame += 1;
@@ -91,14 +92,14 @@ fn the_minimap_on_screen_always_matches_a_whole_redraw() {
                 let p = BlockPos::new(at.x + n - 25, at.y + 20 + n % 4, at.z + n % 7);
                 let _ = game.set_block(p, stone);
             }
-            n if n % 3 == 2 => offset += Vec3::new(0.75, 0., -0.5),
+            n if n % 3 == 2 => offset += DVec3::new(0.75, 0., -0.5),
             _ => {}
         }
         // 换维度的那一帧先画再更新，更新会切回宿主所在的维度。
         if explored % 50 != 30 {
             o.update(&game, 1. / 60., 0., false);
         }
-        let pos = game.player().body.pos.as_vec3() + offset;
+        let pos = game.player().body.pos + offset;
         shown = draw(&o, &ctx, pos).or(shown);
         if o.minimap {
             let view = Viewport::new((pos.x, pos.z), 1., (MINI_PX, MINI_PX));
