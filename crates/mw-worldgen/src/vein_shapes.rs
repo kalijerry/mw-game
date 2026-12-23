@@ -7,7 +7,7 @@ pub use crate::vein_stage::eval_vein;
 
 use crate::hash::{below, hash2_versioned, hash3_versioned};
 use crate::palette::BlockId;
-use crate::vein_capsule::{union_aabb, Q10};
+use crate::vein_capsule::{union_aabb_scaled, Q10};
 use crate::vein_types::{
     Vec3i, VeinArchetype, VeinCapsule, VeinDescriptor, SALT_VEIN_AXIS, SALT_VEIN_BRANCH,
     SALT_VEIN_PINCH, SALT_VEIN_ROOT, SALT_VEIN_SIZE, SALT_VEIN_STRATA_FAULT, VEIN_VERSION,
@@ -45,7 +45,10 @@ fn dir_pair(h: u64) -> (i64, i64) {
 
 fn lerp3(a: Vec3i, b: Vec3i, t_q10: i64) -> Vec3i {
     let (t, inv) = (t_q10 as i128, (1024 - t_q10) as i128);
-    let mix = |u: i64, v: i64| ((u as i128 * inv + v as i128 * t) / 1024) as i64;
+    let mix = |u: i64, v: i64| {
+        let num = u as i128 * inv + v as i128 * t;
+        ((num + if num >= 0 { 512 } else { -512 }) / 1024) as i64
+    };
     Vec3i::new(mix(a.x, b.x), mix(a.y, b.y), mix(a.z, b.z))
 }
 
@@ -63,7 +66,7 @@ fn desc(
     } else {
         2
     };
-    let aabb = union_aabb(&capsules, pad);
+    let aabb = union_aabb_scaled(&capsules, scale_q10, pad);
     VeinDescriptor {
         id,
         archetype,
@@ -160,8 +163,9 @@ fn fault_lode(seed: i64, id: u64, p: Vec3i, ore: BlockId, root_id: BlockId) -> V
         p.z - dz * hl / 1000,
     );
     let b = Vec3i::new(p.x + dx * hl / 1000, p.y + dy, p.z + dz * hl / 1000);
-    let mut main = seg(a, b, r, r * 4 / 5, false);
-    // 束缩幅度控制在 1/3 格内，确保整数舍入后的分叉挂点与回连点恒落于主脉体内。
+    let mut main = seg(a, b, r, r, false);
+    // r >= 1.5 格且束缩 <= 1/3 格 => 最小有效半径 >= 1.167 格 > 四舍五入误差 sqrt(3)/2 = 0.866 格，
+    // 数学上保证全部挂点与回连点恒落于主脉体内。
     main.pinch_amp_q10 = Q10 / 3;
     main.pinch_cycles = 3;
     main.pinch_phase = below(hp, Q10 as u64) as i64;

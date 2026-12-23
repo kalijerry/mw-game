@@ -73,8 +73,8 @@ pub fn eval_capsule(p: Vec3i, seg: &VeinCapsule, scale_q10: [i64; 3]) -> Segment
     let base_r =
         (i128::from(seg.r_a_q10) * (Q10_I128 - t_i) + i128::from(seg.r_b_q10) * t_i) / Q10_I128;
     let mod_r = if seg.pinch_cycles > 0 && seg.pinch_amp_q10 > 0 {
-        // 调制在端点自然归零，确保尖灭端保持 r = 0 且回连端平顺。
-        let env = (t_q10 * (Q10 - t_q10)) / (Q10 * Q10 / 4);
+        // env 归一化至 [0, 1024]，端点归零、中点为 1024，确保束胀-束缩实际生效。
+        let env = (t_q10 * (Q10 - t_q10)) / (Q10 / 4);
         let wave = tri_wave_q10(seg.pinch_phase + t_q10 * seg.pinch_cycles);
         (i128::from(seg.pinch_amp_q10) * i128::from(wave) * i128::from(env)) / (Q10_I128 * Q10_I128)
     } else {
@@ -104,36 +104,49 @@ pub fn capsule_ratio_q10(eval: SegmentEval) -> Option<i64> {
     Some(((d * Q10_I128) / r).clamp(0, Q10_I128) as i64)
 }
 
-/// 计算单段胶囊外扩 `pad` 格后的闭区间包围盒。
-pub fn capsule_aabb(seg: &VeinCapsule, pad: i64) -> VeinAabb {
+/// 按各向异性缩放 `scale_q10` 计算单段胶囊外扩 `pad` 格后的闭区间包围盒。
+pub fn capsule_aabb_scaled(seg: &VeinCapsule, scale_q10: [i64; 3], pad: i64) -> VeinAabb {
     let max_r_q10 = seg
         .r_a_q10
         .max(seg.r_b_q10)
         .saturating_add(seg.pinch_amp_q10);
-    let r_blocks = (max_r_q10 + Q10 - 1) / Q10;
-    let margin = r_blocks.saturating_add(pad.max(0));
+    let extra = pad.max(0);
+    let margin = |s: i64| {
+        let sc = s.max(1);
+        ((max_r_q10 + sc - 1) / sc).saturating_add(extra)
+    };
+    let (mx, my, mz) = (
+        margin(scale_q10[0]),
+        margin(scale_q10[1]),
+        margin(scale_q10[2]),
+    );
     VeinAabb::new(
         Vec3i::new(
-            seg.a.x.min(seg.b.x).saturating_sub(margin),
-            seg.a.y.min(seg.b.y).saturating_sub(margin),
-            seg.a.z.min(seg.b.z).saturating_sub(margin),
+            seg.a.x.min(seg.b.x).saturating_sub(mx),
+            seg.a.y.min(seg.b.y).saturating_sub(my),
+            seg.a.z.min(seg.b.z).saturating_sub(mz),
         ),
         Vec3i::new(
-            seg.a.x.max(seg.b.x).saturating_add(margin),
-            seg.a.y.max(seg.b.y).saturating_add(margin),
-            seg.a.z.max(seg.b.z).saturating_add(margin),
+            seg.a.x.max(seg.b.x).saturating_add(mx),
+            seg.a.y.max(seg.b.y).saturating_add(my),
+            seg.a.z.max(seg.b.z).saturating_add(mz),
         ),
     )
 }
 
-/// 归并多段胶囊的整体包围盒；空切片返回以原点为中心的单格盒。
-pub fn union_aabb(capsules: &[VeinCapsule], pad: i64) -> VeinAabb {
+/// 等比缩放（`[Q10; 3]`）下单段胶囊外扩 `pad` 格后的闭区间包围盒。
+pub fn capsule_aabb(seg: &VeinCapsule, pad: i64) -> VeinAabb {
+    capsule_aabb_scaled(seg, [Q10; 3], pad)
+}
+
+/// 按各向异性缩放 `scale_q10` 归并多段胶囊的整体包围盒；空切片返回原点单格盒。
+pub fn union_aabb_scaled(capsules: &[VeinCapsule], scale_q10: [i64; 3], pad: i64) -> VeinAabb {
     let Some(first) = capsules.first() else {
         return VeinAabb::new(Vec3i::new(0, 0, 0), Vec3i::new(0, 0, 0));
     };
-    let mut acc = capsule_aabb(first, pad);
+    let mut acc = capsule_aabb_scaled(first, scale_q10, pad);
     for seg in &capsules[1..] {
-        let b = capsule_aabb(seg, pad);
+        let b = capsule_aabb_scaled(seg, scale_q10, pad);
         acc = VeinAabb::new(
             Vec3i::new(
                 acc.min.x.min(b.min.x),
@@ -148,6 +161,11 @@ pub fn union_aabb(capsules: &[VeinCapsule], pad: i64) -> VeinAabb {
         );
     }
     acc
+}
+
+/// 等比缩放（`[Q10; 3]`）下归并多段胶囊的整体包围盒。
+pub fn union_aabb(capsules: &[VeinCapsule], pad: i64) -> VeinAabb {
+    union_aabb_scaled(capsules, [Q10; 3], pad)
 }
 
 /// 3D 整数格点夹石噪声，返回 `[0, 1024)`（绑定 `version = 2` 与 `SALT_VEIN_INCLUSION`）。
@@ -194,6 +212,54 @@ mod tests {
         for ph in [-2048, -1024, -256, 0, 128, 256, 512, 768, 1023, 2049] {
             let v = tri_wave_q10(ph);
             assert!((-Q10..=Q10).contains(&v), "{ph} -> {v}");
+        }
+    }
+
+    #[test]
+    fn pinch_envelope_modulates_above_and_below_base_radius() {
+        let seg = VeinCapsule {
+            a: Vec3i::new(0, 32, 0),
+            b: Vec3i::new(64, 32, 0),
+            r_a_q10: 3 * Q10,
+            r_b_q10: 3 * Q10,
+            is_stringer: false,
+            pinch_amp_q10: Q10,
+            pinch_cycles: 3,
+            pinch_phase: 0,
+        };
+        let (mut saw_above, mut saw_below) = (false, false);
+        for x in 1..64 {
+            let r = eval_capsule(Vec3i::new(x, 32, 0), &seg, [Q10; 3]).r_eff_q10;
+            saw_above |= r > 3 * Q10;
+            saw_below |= r < 3 * Q10;
+        }
+        assert!(
+            saw_above && saw_below,
+            "pinch modulation must swell and pinch"
+        );
+        assert_eq!(eval_capsule(seg.a, &seg, [Q10; 3]).r_eff_q10, 3 * Q10);
+        assert_eq!(eval_capsule(seg.b, &seg, [Q10; 3]).r_eff_q10, 3 * Q10);
+    }
+
+    #[test]
+    fn scaled_aabb_covers_anisotropic_stratiform_reach() {
+        let seg = VeinCapsule {
+            a: Vec3i::new(-24, 48, 0),
+            b: Vec3i::new(24, 48, 0),
+            r_a_q10: 6 * Q10,
+            r_b_q10: 6 * Q10,
+            is_stringer: false,
+            pinch_amp_q10: Q10 / 2,
+            pinch_cycles: 2,
+            pinch_phase: 0,
+        };
+        let scale = [Q10 / 2, Q10 * 3, Q10 / 2];
+        let aabb = capsule_aabb_scaled(&seg, scale, 2);
+        for (x, z) in [(34, 0), (36, 0), (0, 10), (0, 12)] {
+            let p = Vec3i::new(x, 48, z);
+            if capsule_ratio_q10(eval_capsule(p, &seg, scale)).is_some() {
+                assert!(aabb.contains(p), "scaled AABB clipped hit at {p:?}");
+            }
         }
     }
 }

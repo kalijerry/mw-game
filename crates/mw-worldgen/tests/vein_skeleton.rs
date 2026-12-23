@@ -166,7 +166,7 @@ fn core_archetypes_meet_aspect_ratio_and_branch_requirements() {
 #[test]
 fn fault_stringers_have_zero_dangling_tips() {
     let p = palette();
-    for seed in 0..32_i64 {
+    for seed in 0..100_i64 {
         let v = build_vein(
             seed,
             seed as u64,
@@ -199,6 +199,61 @@ fn fault_stringers_have_zero_dangling_tips() {
                 (s.a.z + s.b.z) / 2,
             );
             let _ = capsule_ratio_q10(eval_capsule(mid, s, v.scale_q10));
+        }
+    }
+}
+
+#[test]
+fn vein_aabbs_never_clip_capsule_hits_across_core_archetypes() {
+    let p = palette();
+    for arch in VeinArchetype::CORE {
+        for seed in 0..12_i64 {
+            let v = build_vein(
+                seed,
+                seed as u64,
+                arch,
+                Vec3i::new(0, 48, 0),
+                p.ore[0],
+                p.root[0],
+            );
+            // 在包围盒各外表面外侧 1..=6 格检查，确保不存在被裁剪的真实命中体素。
+            let (b, mut misses) = (v.aabb, 0usize);
+            for d in 1..=6_i64 {
+                for &(dx, dz) in &[(1, 0), (-1, 0), (0, 1), (0, -1)] {
+                    let x = if dx > 0 {
+                        b.max.x + d
+                    } else if dx < 0 {
+                        b.min.x - d
+                    } else {
+                        v.anchor.x
+                    };
+                    let z = if dz > 0 {
+                        b.max.z + d
+                    } else if dz < 0 {
+                        b.min.z - d
+                    } else {
+                        v.anchor.z
+                    };
+                    for y in (b.min.y - 2..=b.max.y + 2).step_by(2) {
+                        let pt = Vec3i::new(x, y, z);
+                        let sample = if arch == VeinArchetype::Stratiform
+                            && v.fault_shift_y != 0
+                            && pt.x >= v.fault_plane_x
+                        {
+                            Vec3i::new(pt.x, pt.y.saturating_sub(v.fault_shift_y), pt.z)
+                        } else {
+                            pt
+                        };
+                        if any_capsule_contains(sample, &v.capsules, v.scale_q10) {
+                            misses += 1;
+                        }
+                    }
+                }
+            }
+            assert_eq!(
+                misses, 0,
+                "{arch:?} seed={seed} clipped {misses} outer voxels"
+            );
         }
     }
 }

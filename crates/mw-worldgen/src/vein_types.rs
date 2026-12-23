@@ -69,7 +69,7 @@ impl VeinArchetype {
 /// 64 位整数世界三维点（兼容 `mw-coord` `wide` 坐标）。
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]
 pub struct Vec3i {
-    /// 世界 X/Y/Z 坐标。
+    /// 世界 X 坐标。
     pub x: i64,
     /// 世界 Y 坐标。
     pub y: i64,

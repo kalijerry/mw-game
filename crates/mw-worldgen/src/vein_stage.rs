@@ -144,7 +144,7 @@ impl Stage for VeinStageV2 {
         if query.veins.is_empty() {
             return;
         }
-        // 仅写入包围盒与区块交集内的体素，进一步压缩内循环开销。
+        // 重叠矿脉按 `(gz, gx)` 单元升序确定性覆盖（与加载顺序无关；若需距轴最近语义可调用 `eval_best`）。
         for v in &query.veins {
             let x0 = v.aabb.min.x.max(ox);
             let x1 = v.aabb.max.x.min(ox + SIZE - 1);
