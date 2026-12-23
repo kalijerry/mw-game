@@ -114,6 +114,7 @@ impl AuthorityState {
             explicit_items: true,
             started: Default::default(),
             saving: Default::default(),
+            unreadable: Default::default(),
             publications,
         }
     }
