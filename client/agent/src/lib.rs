@@ -8,6 +8,8 @@ pub mod command;
 pub mod dispatch;
 pub mod events;
 pub mod goto;
+mod host;
+mod host_command;
 pub mod input;
 pub mod query;
 pub mod scene_tools;

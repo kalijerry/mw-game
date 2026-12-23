@@ -116,16 +116,17 @@ pub fn spawn_actor_json(game: &mut VoxelGame, online: bool, req: &Value) -> Valu
     }
 }
 
-/// 批量放置方块（单机世界专用，上限 512 格）。
-pub fn set_blocks_json(game: &mut VoxelGame, online: bool, req: &Value) -> Value {
-    if online {
-        return agent::err_json("联机模式不允许本地批量改方块");
-    }
+/// 批量放置方块（上限 512 格）。`server` 非空时逐格发 `/setblock`，准不准由服务端定。
+pub fn set_blocks_json(
+    game: &mut VoxelGame,
+    server: Option<&mw_net::NetSession>,
+    req: &Value,
+) -> Value {
     let entries = match crate::agent::scene_state::parse_block_entries(req) {
         Ok(list) => list,
         Err(e) => return agent::err_json(e),
     };
-    let (mut placed, mut skipped) = (0usize, 0usize);
+    let (mut placed, mut skipped, mut queued) = (0usize, 0usize, 0usize);
     for (pos, name) in entries {
         let full = if name.contains(':') {
             name
@@ -135,7 +136,11 @@ pub fn set_blocks_json(game: &mut VoxelGame, online: bool, req: &Value) -> Value
         let Some(id) = game.registry().lookup(&full) else {
             return agent::err_json(format!("未知方块：{full}"));
         };
-        if game
+        if let Some(net) = server {
+            let [x, y, z] = pos;
+            net.send_server_command(format!("/setblock {x} {y} {z} {full}"));
+            queued += 1;
+        } else if game
             .set_block(BlockPos::new(pos[0], pos[1], pos[2]), id)
             .is_some()
         {
@@ -145,7 +150,7 @@ pub fn set_blocks_json(game: &mut VoxelGame, online: bool, req: &Value) -> Value
         }
     }
     let _ = MAX_FIND_RESULTS;
-    json!({"ok": true, "placed": placed, "skipped": skipped})
+    json!({"ok": true, "placed": placed, "skipped": skipped, "queued": queued})
 }
 
 /// 列出全部内置功能试玩场景。
