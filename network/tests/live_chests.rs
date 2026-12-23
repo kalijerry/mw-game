@@ -41,7 +41,7 @@ async fn rig() -> Result<Rig> {
     let mut grants = AuthorityGrants::new();
     for (ticket, player) in [(A, 7), (B, 8)] {
         grants.grant(hash_ticket(&ticket), PlayerId(player), 1, POS)?;
-        grants.grant_commands(PlayerId(player), [CommandPerm::Give]);
+        grants.grant_commands(PlayerId(player), [CommandPerm::Give, CommandPerm::SetBlock]);
     }
     let auth = AuthorityService::open(AuthorityConfig::new(&dir, grants))?;
     let server = Server::bind("127.0.0.1:0".parse()?, Mode::Auto, &id)
@@ -222,5 +222,15 @@ async fn full_bag_refuses_the_whole_unbox() -> Result<()> {
         "放不下整条拒绝"
     );
     assert_eq!(held(&r.chests()?, CHEST, "sand"), Some(4));
+    Ok(())
+}
+
+#[tokio::test]
+async fn setblock_refuses_to_cover_a_filled_chest() -> Result<()> {
+    let r = rig().await?;
+    let line = format!("/setblock {} {} {} base:air", CHEST[0], CHEST[1], CHEST[2]);
+    let covered = r.a.submit_server_command(Mode::Quic, OpId(1), &line).await;
+    assert!(covered.is_err(), "里面有东西时不能盖掉");
+    assert_eq!(held(&r.chests()?, CHEST, "cobble"), Some(8));
     Ok(())
 }

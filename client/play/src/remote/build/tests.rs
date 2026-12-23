@@ -38,6 +38,9 @@ fn a_copy_reads_machine_settings_and_a_paste_waits_for_reach() {
 
     // 一格在手边，一格在远处。
     let bp = game.build.blueprint.clone().unwrap();
+    // 原地再贴一次：已有东西，一格都不放。
+    let again = game.queue_remote_paste(&bp, at, None);
+    assert_eq!((again.0, again.1), (0, 1));
     let near = game.queue_remote_paste(&bp, BlockPos::new(4, 3, 4), None);
     let far = game.queue_remote_paste(&bp, BlockPos::new(14, 3, 4), None);
     assert_eq!((near.0, far.0), (1, 1));

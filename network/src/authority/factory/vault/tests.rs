@@ -273,22 +273,6 @@ fn ordering_something_already_in_stock_still_makes_new_ones() {
     assert!(planks(&mut st) < 8, "库里有木棍也要扣料现做");
 }
 
-#[test]
-fn a_query_can_ask_for_a_plan_without_taking_stock() {
-    let (_dir, mut st) = server();
-    let ask = PlanAsk {
-        item: "stick".into(),
-        qty: 4,
-    };
-    let factory = st.factory.as_mut().unwrap();
-    let view = factory.vault_view(TERM, Some(ask.clone())).unwrap();
-    let plan = view.plan.expect("有计划");
-    assert!(plan.ready && plan.ask == ask);
-    assert!(plan.rows.iter().any(|r| r.item == "plank" && r.used > 0));
-    assert!(view.orders.is_empty());
-    let back = TerminalView::decode(&factory.vault_view(TERM, Some(ask)).unwrap().encode());
-    assert!(back.unwrap().plan.is_some());
-}
 mod bulk_void;
 mod crew;
 mod cursor;
@@ -296,5 +280,6 @@ mod datacenter;
 mod external;
 mod fluid;
 mod gear;
+mod orders;
 mod signal;
 mod web;
