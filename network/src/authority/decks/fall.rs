@@ -45,9 +45,10 @@ impl FrameSig {
 pub(in crate::authority) struct DeckFall {
     pub(super) sim: SpaceFall,
     last_sig: BTreeMap<SpaceKey, FrameSig>,
+    last_placed: BTreeMap<SpaceKey, Placed>,
     /// 从存档加载后首次步进前须把已加载空间的 120 Hz 时钟对齐到 `world.now_ms()`，避免补帧假冲量。
     needs_clock_align: bool,
-    /// 记录上次存盘时是否写入过状态，清空后仍写空 v1 避免旧记录复活。
+    /// 记录上次存盘时是否写入过非空状态，清空后仍写空 v1 避免旧记录复活。
     persisted: bool,
 }
 
@@ -71,24 +72,26 @@ impl DeckFall {
         Ok(Self {
             sim,
             last_sig: BTreeMap::new(),
+            last_placed: BTreeMap::new(),
             needs_clock_align: true,
             persisted: true,
         })
     }
 
-    /// 写入与区块同一批次的存档状态域 `space_fall`。
+    /// 写入与区块同一批次的存档状态域 `space_fall`（包含活动下落体、待查队列与休眠队列）。
     pub(super) fn save(
         &mut self,
         store: &mut dyn StateStore,
         blocks: &dyn BlockRegistry,
+        spaces: &Spaces,
     ) -> Result<()> {
-        let empty = self.sim.body_count() == 0 && !self.persisted;
-        if empty {
+        let has_work = self.has_any_work(spaces);
+        if !has_work && !self.persisted {
             return Ok(());
         }
         let bytes = encode_v1(&self.sim, blocks).map_err(|e| anyhow!("{FALL_DOMAIN}: {e}"))?;
         store.write_state(FALL_DOMAIN, &bytes)?;
-        self.persisted = self.sim.body_count() > 0;
+        self.persisted = has_work;
         Ok(())
     }
 
@@ -107,6 +110,9 @@ impl DeckFall {
         for host in hosts {
             if self.has_work(host) {
                 self.sim.reset_space_clock(host, now_ms);
+                if self.sim.dormant_count(host) > 0 {
+                    self.sim.wake_space(host);
+                }
             }
         }
     }
@@ -137,6 +143,11 @@ impl DeckFall {
             .is_some_and(|prev| sig.changed_from(prev))
     }
 
+    /// 记录指定空间最近一次真实物理步的 `Placed`，供宿主意外消失时兜底换算外层世界位姿与速度。
+    pub(super) fn record_placed(&mut self, host: SpaceKey, placed: Placed) {
+        self.last_placed.insert(host, placed);
+    }
+
     /// 宿主空间被移除时撤出其全部活动下落体并换算至外层世界姿态与切向速度。
     pub(super) fn remove_space(
         &mut self,
@@ -144,7 +155,13 @@ impl DeckFall {
         placed: Option<&Placed>,
     ) -> Vec<ExitedBody> {
         self.last_sig.remove(&host);
-        self.sim.remove_space(host, placed)
+        let fallback = self.last_placed.remove(&host);
+        self.sim.remove_space(host, placed.or(fallback.as_ref()))
+    }
+
+    /// 当前维度任一空间是否存在活动下落体、待查队列或休眠记录。
+    pub(super) fn has_any_work(&self, spaces: &Spaces) -> bool {
+        self.sim.body_count() > 0 || spaces.iter().any(|(k, _)| self.has_work(k))
     }
 
     /// 指定空间是否存在待查队列、休眠记录或活动下落体。

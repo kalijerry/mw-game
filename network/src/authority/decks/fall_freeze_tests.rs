@@ -95,3 +95,130 @@ fn server_distance_freeze_and_lossless_resume() {
         "强载甲板区块后远端大环应无损恢复并完成落定"
     );
 }
+
+#[test]
+fn save_reload_preserves_frozen_pending_and_dormant_queues() {
+    use super::Decks;
+    use mw_save::ChunkStore;
+
+    let dir = std::env::temp_dir().join(format!("mw-space-fall-queues-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&dir);
+
+    let mut st = build_host();
+    let blocks = st.deck_blocks().unwrap();
+    // 原点放一名在线玩家使远端环处于冻结态（保留 pending 队列）。
+    st.grants
+        .grant(
+            hash_ticket(&[1; 32]),
+            PlayerId(1),
+            1,
+            ChunkPos::new(0, 0, 0),
+        )
+        .unwrap();
+    st.stand_for_test(PlayerId(1), [0.5f32, 1.0, 0.5]);
+
+    let far_ring = add_vacuum_ring(&mut st, [20_000.0, 200.0, 0.0], 16.0);
+    let rest_ring = add_vacuum_ring(&mut st, [0.0, 200.0, 0.0], 0.0);
+    let start = BlockPos::new(20, 5, 10);
+    st.decks
+        .set_on_ring(far_ring, start, SAND, &*blocks)
+        .unwrap();
+    st.decks
+        .set_on_ring(rest_ring, start, SAND, &*blocks)
+        .unwrap();
+    // 推进几拍：rest_ring 转为 dormant 休眠队列，far_ring 因超出模拟距离停留在 pending 队列。
+    step_ticks(&mut st, 10);
+    assert_eq!(st.decks.fall.body_count(), 0);
+    assert!(st.decks.fall.sim.pending_count(far_ring) > 0);
+    assert!(st.decks.fall.sim.dormant_count(rest_ring) > 0);
+
+    let mut store = mw_save::DirStore::create(&dir, &*blocks, Default::default()).unwrap();
+    store.begin_batch();
+    st.decks.save(&mut store, &*blocks).unwrap();
+    store.flush().unwrap();
+
+    // 重载后应完整保留 pending 与 dormant 队列：无活动体也必须落盘与恢复。
+    let mut reopened = build_host();
+    let mut store2 = mw_save::DirStore::open(&dir, &*blocks).unwrap();
+    reopened.decks = Decks::open(&mut store2, &*blocks).unwrap();
+    assert!(
+        reopened.decks.fall.sim.pending_count(far_ring) > 0,
+        "跨存读档应保留冻结远端空间的 pending 队列"
+    );
+    assert!(
+        reopened.decks.fall.sim.dormant_count(rest_ring) > 0,
+        "跨存读档应保留零重力停转空间的 dormant 队列"
+    );
+
+    // 读档后放开模拟范围（无玩家限制），先推进几拍：
+    // far_ring 的 pending 队列立即恢复推进，rest_ring 仍停转故保持悬停且重入 dormant。
+    step_ticks(&mut reopened, 5);
+    assert_eq!(
+        reopened.decks.spaces.get(rest_ring).unwrap().get(start),
+        SAND,
+        "停转真空环读档后未启转前仍须保持悬停"
+    );
+    // 启转 rest_ring 后，参考系签名变化自动唤醒休眠沙块并落定。
+    if let Some(ring) = reopened.decks.rings.get_mut(&rest_ring) {
+        ring.drive = mw_motion::Drive::steady(0, 0.0, 1.0 / 16.0);
+    }
+    step_ticks(&mut reopened, 60);
+    assert!(
+        find_sand_u(&reopened, far_ring, 10).is_some(),
+        "读档恢复后的 pending 远端环沙块应正常落定"
+    );
+    assert!(
+        find_sand_u(&reopened, rest_ring, 10).is_some(),
+        "读档恢复后的 dormant 停转环启转后应唤醒并落定"
+    );
+
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+#[test]
+fn missing_non_origin_host_evacuates_using_last_placed_with_world_pos_and_velocity() {
+    let mut st = build_host();
+    let blocks = st.deck_blocks().unwrap();
+    let center = [1_000.0, 200.0, -500.0];
+    let key = add_vacuum_ring(&mut st, center, 16.0);
+    let start = BlockPos::new(20, 8, 10);
+    st.decks.set_on_ring(key, start, SAND, &*blocks).unwrap();
+
+    for _ in 0..20 {
+        step_ticks(&mut st, 1);
+        if st.decks.fall.body_count() == 1 {
+            break;
+        }
+    }
+    assert_eq!(st.decks.fall.body_count(), 1);
+
+    // 模拟宿主空间在未显式调用 evacuate_space_fall 的情况下直接消失。
+    st.decks.spaces.remove(key);
+    st.decks.rings.remove(&key);
+    st.step_space_fall().unwrap();
+    assert_eq!(st.decks.fall.body_count(), 0);
+
+    let yard = st.decks.yard.as_ref().expect("撤出应交接给外层车队");
+    let loose_key = yard
+        .loose_keys
+        .iter()
+        .next()
+        .copied()
+        .expect("缺失宿主空间的空中沙块应交接为外层无核心刚体");
+    let pose = yard.fleet.pose(loose_key).expect("外层刚体姿态存在");
+    let dist_from_center = ((pose.at[0] - center[0]).powi(2)
+        + (pose.at[1] - center[1]).powi(2)
+        + (pose.at[2] - center[2]).powi(2))
+    .sqrt();
+    let speed =
+        (pose.velocity[0].powi(2) + pose.velocity[1].powi(2) + pose.velocity[2].powi(2)).sqrt();
+    assert!(
+        dist_from_center < 120.0,
+        "缺失非原点宿主应经 last_placed 换算到真实世界位置，而非误落原点附近：{:?}",
+        pose.at
+    );
+    assert!(
+        speed > 1.0,
+        "缺失非原点宿主撤出应保留旋转大环真实切向速度，实得 {speed:.3}"
+    );
+}

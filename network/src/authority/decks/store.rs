@@ -72,7 +72,7 @@ impl Decks {
             store.write_state(DECKS_DOMAIN, &self.rev.to_le_bytes())?;
         }
         crate::authority::presence::save_saved(store, &self.saved_players)?;
-        self.fall.save(store, blocks)?;
+        self.fall.save(store, blocks, &self.spaces)?;
         Ok(())
     }
 

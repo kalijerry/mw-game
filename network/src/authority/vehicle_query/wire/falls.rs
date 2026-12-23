@@ -19,7 +19,8 @@ pub(super) fn encode_space_falls(w: &mut Writer, falls: &[SpaceFallView]) {
     let mut palette: Vec<&str> = Vec::new();
     let mut index: BTreeMap<&str, u16> = BTreeMap::new();
     for f in list {
-        for (_, name) in &f.cells {
+        let cells = &f.cells[..f.cells.len().min(MAX_SPACE_FALL_CELLS)];
+        for (_, name) in cells {
             if !index.contains_key(name.as_str()) {
                 let id = palette.len() as u16;
                 index.insert(name.as_str(), id);

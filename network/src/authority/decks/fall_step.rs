@@ -112,6 +112,7 @@ impl AuthorityState {
             if self.decks.fall.observe_sig(key, &env.sample) {
                 self.decks.fall.wake_space(key);
             }
+            self.decks.fall.record_placed(key, env.placed);
             let outcome = self.advance_fall_space(key, now_ms, &*blocks);
             if !outcome.removed_cells.is_empty() || !outcome.settled.is_empty() {
                 any_space_change = true;
