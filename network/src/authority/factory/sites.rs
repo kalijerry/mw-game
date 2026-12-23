@@ -41,6 +41,13 @@ pub(super) fn install(state: &mut FactoryState, registry: &Registry) {
         sites.watch_stock::<mw_packs::ApiaryView>(mw_packs::APIARY_SITES_ID);
         sites.watch_power::<mw_packs::ApiaryView>(mw_packs::APIARY_SITES_ID);
         sites.watch_specimens::<mw_packs::ApiaryView>(mw_packs::APIARY_SITES_ID);
+        sites.watch_world::<mw_packs::ApiaryView>(
+            mw_packs::APIARY_SITES_ID,
+            &mw_packs::APIARY_PROBES,
+            registry,
+        );
+        sites.watch_climate::<mw_packs::ApiaryView>(mw_packs::APIARY_SITES_ID);
+        sites.watch_fluid::<mw_packs::ApiaryView>(mw_packs::APIARY_SITES_ID);
         sites.watch_specimens::<mw_packs::CultureView>(mw_packs::LAB_ID);
         sites.watch_stock::<mw_packs::FarmDeviceView>(mw_packs::FARM_DEVICES_ID);
         sites.watch_stock::<mw_packs::FarmManagerView>(mw_packs::FARM_MANAGER_ID);
@@ -111,5 +118,13 @@ impl FactoryHost {
     /// 报告当前天气：集雨桶和光伏按所在地区算。
     pub(in crate::authority) fn report_weather(&mut self, raining: bool, at: PrecipitationAt) {
         self.state.report_weather(raining, at);
+    }
+
+    /// 报告各地气候：蜂箱的突变条件按所在地区算。
+    pub(in crate::authority) fn report_climate(
+        &mut self,
+        at: std::sync::Arc<dyn Fn(mw_world::BlockPos) -> (u8, u8) + Send + Sync>,
+    ) {
+        self.state.report_climate(at);
     }
 }

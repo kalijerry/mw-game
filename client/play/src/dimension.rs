@@ -29,6 +29,8 @@ pub struct DimensionInstance {
     pub(crate) streamer: ChunkStreamer,
     /// 按列查地区降水种类。
     pub(crate) precipitation: crate::precipitation::Lookup,
+    /// 按列查气候带；远程局不建本地模拟，给默认档。
+    pub(crate) bands: crate::precipitation::Bands,
     /// 单机为本地模拟；远程局只保留界面可读的目录，不建本地模拟循环。
     pub(crate) simulation: Host,
     pub(crate) physics: Physics,
@@ -90,6 +92,7 @@ impl DimensionInstance {
         let cut = crate::cutaway::Cut::default();
         let mesher = cut.wrap(mesher);
         let precipitation = crate::precipitation::local(seed);
+        let bands = crate::precipitation::bands(seed);
         let mut streamer =
             ChunkStreamer::new(source, registry.clone(), mesher, cfg).with_slots(slot_of.clone());
         streamer.set_clean_cache_dim(dim_id, seed);
@@ -115,6 +118,7 @@ impl DimensionInstance {
             deck_rigs: Default::default(),
             streamer,
             precipitation,
+            bands,
             simulation: Host::Local(Box::new(simulation)),
             physics,
             actors,
