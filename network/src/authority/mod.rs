@@ -204,6 +204,7 @@ mod srv_cmd;
 mod srv_cmd_admin;
 mod srv_cmd_forceload;
 mod srv_cmd_parse;
+mod stage;
 mod state;
 mod terrain;
 mod tick;
@@ -289,6 +290,7 @@ pub use srv_cmd::{
 };
 pub use srv_cmd_admin::WhitelistOp;
 pub use srv_cmd_forceload::{ForceloadCmd, ForceloadRemove};
+pub use stage::{FactoryState, Scene};
 pub use terrain::{TerrainModule, TerrainSnapshot, TerrainSystem, TERRAIN_ID};
 pub use vault_query::VaultSnapshot;
 pub(crate) use vault_query::VAULT_REQUEST;

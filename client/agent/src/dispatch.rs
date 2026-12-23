@@ -39,8 +39,15 @@ pub fn handle(session: &mut Session, req: &Value) -> Value {
     let Some(cmd) = req.get("cmd").and_then(Value::as_str) else {
         return err("请求缺少 cmd 字符串字段");
     };
-    match cmd {
-        "agent.state" => crate::query::state(session),
+    if let Err(reason) = crate::profile::check_request(&session.policy, req) {
+        return err(&reason);
+    }
+    let reply = match cmd {
+        "agent.state" => {
+            let mut v = crate::query::state(session);
+            v["egocentric"] = crate::ego_state::to_json(session);
+            v
+        }
         "agent.inventory" => crate::query::inventory(session),
         "agent.look" => crate::input::look(session, req),
         "agent.act" => crate::input::act(session, req),
@@ -75,7 +82,18 @@ pub fn handle(session: &mut Session, req: &Value) -> Value {
         "agent.set_blocks" => crate::scene_tools::set_blocks(session, req),
         "agent.trials" => crate::scene_tools::trials(),
         other => err(&format!("未知命令：{other}")),
+    };
+    if reply.get("ok").and_then(Value::as_bool) == Some(true) {
+        let elapsed_ms = session.clock_ms();
+        if let Some(recorder) = &mut session.replay {
+            if let Err(e) = recorder.record(elapsed_ms, cmd, req) {
+                session
+                    .events
+                    .push(elapsed_ms, "notice", format!("回放录制失败：{e}"));
+            }
+        }
     }
+    reply
 }
 
 fn switch_world(session: &mut Session, req: &Value) -> Value {
@@ -106,6 +124,8 @@ fn switch_world(session: &mut Session, req: &Value) -> Value {
         creative,
         dir,
         flat,
+        profile: session.profile(),
+        replay_out: None,
     };
     match session.replace_world(&opts) {
         Ok(()) => {

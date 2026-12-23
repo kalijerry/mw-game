@@ -1,0 +1,29 @@
+{
+  "id": "onboarding",
+  "title": "新手引导",
+  "goal": "从标题页新建存档进入世界，按界面提示完成基础移动、视角转动、快捷栏切换、采集与打开背包，最后保存并安全返回标题页。",
+  "profile": "authentic",
+  "clock_mode": "think_pause",
+  "multiplayer": false,
+  "perf_sensitive": false,
+  "seed": 1001,
+  "budget": {
+    "max_input_tokens": 160000,
+    "max_output_tokens": 24000,
+    "max_steps": 120,
+    "max_elapsed_secs": 480
+  },
+  "checkpoints": [
+    "title_screen_ready",
+    "new_world_loaded",
+    "movement_and_look_verified",
+    "first_resource_collected",
+    "inventory_toggled",
+    "saved_and_returned_to_title"
+  ],
+  "success_criteria": [
+    "全程仅使用玩家可达操作，无卡死或加载超时",
+    "关键界面按钮均可通过语义标签或键盘焦点触发",
+    "保存后重返标题页能看到新建存档条目"
+  ]
+}
