@@ -206,3 +206,35 @@ fn transform_placement_updates_positions_and_normals() {
     assert!((DVec3::from_array(after.pos) - expected_pos).length() < 1e-6);
     assert!((Vec3::from_array(after.normal) - Vec3::Y).length() < 1e-5);
 }
+
+#[test]
+fn pure_seam_mask_is_visible_within_detail_distance_and_culled_beyond() {
+    let lod = ArmorOverlayLod {
+        detail_distance: 24.0,
+        max_distance: 80.0,
+        ..ArmorOverlayLod::default()
+    };
+    let pure_seam = ArmorOverlayEntry {
+        cell: [0, 0, 0],
+        face: 2,
+        damage: 0.0,
+        dent: 0.0,
+        scorch: 0.0,
+        seam_mask: SEAM_NEG_U | SEAM_POS_U,
+        ..Default::default()
+    };
+    assert!(pure_seam.has_visible_effect());
+    assert!(lod.is_visible(&pure_seam, 10.0 * 10.0));
+    assert!(!lod.is_visible(&pure_seam, 30.0 * 30.0));
+
+    let list_near = ArmorOverlayList::build(&[pure_seam], DVec3::new(0.0, 8.0, 0.0), &lod);
+    assert_eq!(list_near.quad_count(), 1);
+    let list_mid = ArmorOverlayList::build(&[pure_seam], DVec3::new(0.0, 40.0, 0.0), &lod);
+    assert!(list_mid.is_empty());
+
+    let no_seam = ArmorOverlayEntry {
+        seam_mask: 0,
+        ..pure_seam
+    };
+    assert!(!lod.is_visible(&no_seam, 1.0));
+}
