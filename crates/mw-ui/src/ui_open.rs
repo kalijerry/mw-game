@@ -185,6 +185,13 @@ impl Ui {
         }
     }
 
+    /// 为开着的站点页设置专题布局视图（能源核电/蓝图/农牧/谐质研究/交易/通用）。
+    pub fn set_site_view(&mut self, view: crate::site_screen::SiteView) {
+        if let Screen::Site(page) = &mut self.screen {
+            page.set_view(view);
+        }
+    }
+
     /// 站点页是否开着。
     pub fn site_open(&self) -> bool {
         matches!(self.screen, Screen::Site(_))

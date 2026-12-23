@@ -43,6 +43,8 @@ mod site_station;
 #[cfg(feature = "factory")]
 mod site_tone;
 #[cfg(feature = "factory")]
+mod site_view;
+#[cfg(feature = "factory")]
 mod sorter;
 #[cfg(feature = "factory")]
 mod structure;
