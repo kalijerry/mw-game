@@ -902,6 +902,7 @@ version = "0.2.0"
 name = "mw-casting"
 version = "0.2.0"
 dependencies = [
+ "mw-coord",
  "mw-save",
 ]
 
