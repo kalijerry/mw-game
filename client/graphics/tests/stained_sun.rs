@@ -1,4 +1,4 @@
-//! 阳光穿过有色玻璃，照在地上带着玻璃的颜色；透过冰变暗；玻璃拿走以后还原。没有能离屏渲染的设备时跳过。
+//! 阳光穿过有色玻璃，照在地上带着玻璃的颜色；透过冰变暗；被实物挡住的、比地面低的玻璃不算数；玻璃拿走以后还原。没有能离屏渲染的设备时跳过。
 use glam::Vec3;
 use mw_graphics::voxel::pack::ShaderPack;
 use mw_graphics::voxel::surface::Surface;
@@ -32,18 +32,37 @@ fn sheet(y: f32, tile: u16, x: [f32; 2], z: [f32; 2]) -> MeshPart {
     }
 }
 
-fn world(revision: u64, glass: bool) -> ChunkMesh {
+fn stack(parts: Vec<MeshPart>) -> MeshPart {
+    parts.into_iter().fold(MeshPart::default(), |mut all, p| {
+        let base = all.vertices.len() as u32;
+        all.vertices.extend(p.vertices);
+        all.indices.extend(p.indices.iter().map(|i| i + base));
+        all
+    })
+}
+
+/// `floors` 是不透明的几层，`glass` 是玻璃的几层，都写高度。
+fn layers(revision: u64, floors: &[f32], glass: &[f32]) -> ChunkMesh {
+    let all = |tile, heights: &[f32]| {
+        let full = [0., 16.];
+        stack(
+            heights
+                .iter()
+                .map(|&y| sheet(y, tile, full, full))
+                .collect(),
+        )
+    };
     ChunkMesh {
         key: [0; 3],
         revision,
-        opaque: sheet(1., 3, [0., 16.], [0., 16.]),
-        translucent: if glass {
-            sheet(14., GLASS, [0., 16.], [0., 16.])
-        } else {
-            MeshPart::default()
-        },
+        opaque: all(3, floors),
+        translucent: all(GLASS, glass),
         lamps: Vec::new(),
     }
+}
+
+fn world(revision: u64, glass: bool) -> ChunkMesh {
+    layers(revision, &[1.], if glass { &[14.] } else { &[] })
 }
 
 fn renderer(inside: Inside) -> Option<Renderer> {
@@ -123,5 +142,37 @@ fn stained_glass_out_of_sight_colours_the_sunlit_ground_until_it_is_gone() {
     assert!(
         far.fold(0., f32::max) < 6.,
         "无色玻璃挡了光：{bare:?} {under:?}"
+    );
+}
+
+/// 玻璃在下、地面在上：地面不沾它的颜色。中间隔着实物、上面另有一层玻璃时也一样。
+#[test]
+fn glass_below_a_floor_never_colours_it() {
+    let stained = Inside {
+        tint: [0xff, 0x30, 0x30],
+        cloudy: 0,
+    };
+    let Some(mut r) = renderer(stained) else {
+        return;
+    };
+    let roof = shot(&mut r, "roof", &layers(1, &[3.], &[14.]));
+    let cellar = shot(&mut r, "cellar", &layers(2, &[3.], &[14., 1.]));
+    let far = roof.iter().zip(cellar).map(|(a, b)| (a - b).abs());
+    assert!(far.fold(0., f32::max) < 1.5, "{roof:?} {cellar:?}");
+}
+
+#[test]
+fn ice_overhead_dims_the_ground() {
+    let ice = Inside {
+        tint: [0xcf, 0xea, 0xf6],
+        cloudy: 50,
+    };
+    let Some(mut r) = renderer(ice) else { return };
+    let bare = shot(&mut r, "no ice", &world(1, false));
+    let under = shot(&mut r, "ice", &world(2, true));
+    assert!(under[0] < bare[0] - 4., "{bare:?} {under:?}");
+    assert!(
+        under[2] / under[0] > bare[2] / bare[0],
+        "{bare:?} {under:?}"
     );
 }
