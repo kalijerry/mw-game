@@ -69,9 +69,35 @@ pub(crate) fn swept_shrunk_aabb(
 /// 按固定坐标序收集碰撞体局部空间中与 `aabb` 严格相交的实心子盒 `[lo, hi]`。
 pub(crate) fn boxes_in_aabb(co: &Collider, aabb: Aabb, out: &mut Vec<(Vector, Vector)>) {
     out.clear();
-    let Some(vox) = co.shape().as_voxels() else {
-        let b = co.shape().compute_local_aabb();
-        out.push((b.mins, b.maxs));
+    if let Some(comp) = co.shape().as_compound() {
+        for (pose, shape) in comp.shapes() {
+            let local_aabb = Aabb::new(aabb.mins - pose.translation, aabb.maxs - pose.translation);
+            shape_boxes_in_aabb(&**shape, pose.translation, local_aabb, aabb, out);
+        }
+        return;
+    }
+    shape_boxes_in_aabb(co.shape(), Vector::ZERO, aabb, aabb, out);
+}
+
+fn shape_boxes_in_aabb(
+    shape: &dyn rapier3d::prelude::Shape,
+    offset: Vector,
+    local_aabb: Aabb,
+    world_aabb: Aabb,
+    out: &mut Vec<(Vector, Vector)>,
+) {
+    let Some(vox) = shape.as_voxels() else {
+        let b = shape.compute_local_aabb();
+        let (mins, maxs) = (b.mins + offset, b.maxs + offset);
+        if mins.x <= world_aabb.maxs.x
+            && maxs.x >= world_aabb.mins.x
+            && mins.y <= world_aabb.maxs.y
+            && maxs.y >= world_aabb.mins.y
+            && mins.z <= world_aabb.maxs.z
+            && maxs.z >= world_aabb.mins.z
+        {
+            out.push((mins, maxs));
+        }
         return;
     };
     let sz = vox.voxel_size();
@@ -80,14 +106,14 @@ pub(crate) fn boxes_in_aabb(co: &Collider, aabb: Aabb, out: &mut Vec<(Vector, Ve
     }
     let eps = 1e-5;
     let lo = IVector::new(
-        ((aabb.mins.x + eps) / sz.x).floor() as i32,
-        ((aabb.mins.y + eps) / sz.y).floor() as i32,
-        ((aabb.mins.z + eps) / sz.z).floor() as i32,
+        ((local_aabb.mins.x + eps) / sz.x).floor() as i32,
+        ((local_aabb.mins.y + eps) / sz.y).floor() as i32,
+        ((local_aabb.mins.z + eps) / sz.z).floor() as i32,
     );
     let hi = IVector::new(
-        ((aabb.maxs.x - eps) / sz.x).floor() as i32,
-        ((aabb.maxs.y - eps) / sz.y).floor() as i32,
-        ((aabb.maxs.z - eps) / sz.z).floor() as i32,
+        ((local_aabb.maxs.x - eps) / sz.x).floor() as i32,
+        ((local_aabb.maxs.y - eps) / sz.y).floor() as i32,
+        ((local_aabb.maxs.z - eps) / sz.z).floor() as i32,
     );
     for x in lo.x..=hi.x {
         for y in lo.y..=hi.y {
@@ -96,7 +122,8 @@ pub(crate) fn boxes_in_aabb(co: &Collider, aabb: Aabb, out: &mut Vec<(Vector, Ve
                     .voxel_state(IVector::new(x, y, z))
                     .is_some_and(|s| !s.is_empty())
                 {
-                    let min = Vector::new(x as f32 * sz.x, y as f32 * sz.y, z as f32 * sz.z);
+                    let min =
+                        Vector::new(x as f32 * sz.x, y as f32 * sz.y, z as f32 * sz.z) + offset;
                     out.push((min, min + sz));
                 }
             }
