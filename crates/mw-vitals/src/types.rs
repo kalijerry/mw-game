@@ -25,6 +25,8 @@ pub struct Surroundings {
     pub starving: bool,
     /// 可选憋气上限覆写（毫秒）；`0` 表示沿用 `VitalsConfig::max_air_ms`。
     pub max_air_ms: u32,
+    /// 熔岩与着火伤害减免百分比（防火改装件），超过 100 按 100 算。
+    pub fire_resist: u32,
 }
 
 impl Surroundings {

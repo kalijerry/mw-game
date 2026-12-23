@@ -2,6 +2,7 @@
 
 use crate::hall::Hall;
 use crate::view::Stall;
+use mw_plant_line::Res;
 
 impl Hall {
     /// 现在卡在哪。
@@ -41,18 +42,36 @@ impl Hall {
             return None;
         }
         let ids = || self.line.groups().map(|(id, _)| id);
-        // 产物堵住会让前后几道一起停，先报它。
-        if let Some(res) = ids().find_map(|id| self.line.blocked(id)) {
+        // 要出厂的产物堵住会让前后几道一起停，先报它。
+        let blocked: Vec<_> = ids().filter_map(|id| self.line.blocked(id)).collect();
+        if let Some(&res) = blocked.iter().find(|&&res| !self.line.uses(res)) {
             return Some(Stall::Output(res));
         }
-        let short: Vec<_> = ids().map(|id| self.line.short(id)).collect();
-        if short.iter().any(Option::is_none) {
-            // 料够、也放得下，下一刻就开工。
-            return None;
+        // 前道堆满多半是因为后道缺料，先说缺什么。
+        if let Some(&res) = self.waiting().first() {
+            return Some(Stall::Input(res));
         }
-        // 厂里自己会产的料只是还没轮到，真正要玩家送来的是别的。
-        let short: Vec<_> = short.into_iter().flatten().collect();
-        let outside = short.iter().find(|&&res| !self.line.makes(res));
-        outside.or(short.first()).copied().map(Stall::Input)
+        if let Some(&res) = blocked.first() {
+            return Some(Stall::Output(res));
+        }
+        let mut short: Vec<_> = ids().map(|id| self.line.short(id).next()).collect();
+        // 有一组料够、也放得下，下一刻就开工。
+        match short.iter().any(Option::is_none) {
+            true => None,
+            false => short.swap_remove(0).map(Stall::Input),
+        }
+    }
+
+    /// 闲着的工位在等的、厂里自己不产的料，不重复：要玩家送来的就是这些。厂里产的只是还没轮到，不算。
+    pub fn waiting(&self) -> Vec<Res> {
+        let idle = self.line.groups().filter(|(_, g)| g.busy() == 0);
+        let lacking = idle.flat_map(|(id, _)| self.line.short(id));
+        let mut out = Vec::new();
+        for res in lacking.filter(|&res| !self.line.makes(res)) {
+            if !out.contains(&res) {
+                out.push(res);
+            }
+        }
+        out
     }
 }

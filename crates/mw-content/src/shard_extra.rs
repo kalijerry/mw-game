@@ -153,6 +153,9 @@ pub fn append_extra_items(
             let mut row = json!({"key": key, "name": name, "category": category,
                                  "max_stack": DEFAULT_STACK, "color": DEFAULT_COLOR});
             crate::shard_extra_textile::dress(key, &mut row);
+            if let Some(food) = crate::shard_items::potion_food(key) {
+                row["food"] = food;
+            }
             rows.push(row);
             if kind == "item" {
                 report.items_added += 1;

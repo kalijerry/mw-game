@@ -10,15 +10,15 @@ use mw_runtime::Reader;
 use mw_world::BlockPos;
 
 pub(crate) struct DecodedWorld {
-    pub now_ms: u64,
-    pub power_supply: u64,
-    pub ext_avail: Option<u64>,
-    pub ext_granted: Option<u64>,
-    pub formed: usize,
-    pub tracked: usize,
-    pub machines: Vec<SavedMachine>,
-    pub furnaces: Vec<SavedFurnace>,
-    pub racks: Vec<SavedRack>,
+    pub(crate) now_ms: u64,
+    pub(crate) power_supply: u64,
+    pub(crate) ext_avail: Option<u64>,
+    pub(crate) ext_granted: Option<u64>,
+    pub(crate) formed: usize,
+    pub(crate) tracked: usize,
+    pub(crate) machines: Vec<SavedMachine>,
+    pub(crate) furnaces: Vec<SavedFurnace>,
+    pub(crate) racks: Vec<SavedRack>,
 }
 
 pub(crate) fn default_port() -> Port {

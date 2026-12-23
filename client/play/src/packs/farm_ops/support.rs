@@ -2,7 +2,7 @@
 
 use crate::packs::farm::empty_farm;
 use crate::packs::farm_data::{Water, DRY};
-use crate::packs::farm_save::{decode, encode, WaterCache};
+use crate::packs::farm_save::{decode, encode, Extras, WaterCache};
 use crate::packs::farm_site::{pos_of, SharedSite};
 use mw_crops::PlotState;
 use mw_mod_farm::{CellView, FarmSystem};
@@ -53,7 +53,7 @@ impl Field {
             &self.cache(),
             &Default::default(),
             &Default::default(),
-            &[],
+            &Extras::default(),
         )
     }
     pub fn cache(&self) -> WaterCache {

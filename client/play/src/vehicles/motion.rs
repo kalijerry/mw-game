@@ -2,18 +2,18 @@
 
 use crate::game::VoxelGame;
 use glam::DVec3;
-use mw_player::{cell_at, CellVec};
+use mw_player::CellVec;
 use mw_player::{FrameInput, WorldView};
 use mw_transport::{
-    Boat, BoatDrive, BoatParams, Cart, CartDrive, CartParams, Heading, Mount, MountDrive,
-    MountParams, Rail, RailView, BOAT_SEAT_UP, CART_SEAT_UP, MOUNT_SEAT_UP,
+    Boat, BoatDrive, BoatParams, CartDrive, CartParams, Mount, MountDrive, MountParams, Rail,
+    RailView, Wagon, BOAT_SEAT_UP, CART_SEAT_UP, MOUNT_SEAT_UP,
 };
 use mw_world::{BlockPos, BlockRegistry};
 
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub(crate) enum Motion {
     Boat(Boat),
-    Cart(Cart),
+    Cart(Wagon),
     Mount(Mount),
 }
 
@@ -21,7 +21,7 @@ impl Motion {
     pub(crate) fn pos(&self) -> DVec3 {
         match self {
             Self::Boat(b) => b.pos,
-            Self::Cart(c) => c.pos().as_dvec3(),
+            Self::Cart(c) => c.pos(),
             Self::Mount(m) => m.pos,
         }
     }
@@ -60,16 +60,6 @@ impl RailView for Rails<'_> {
     }
 }
 
-/// 脚底位置与朝向处的矿车；那里没有铁轨时返回 `None`。
-pub(crate) fn cart_at(game: &VoxelGame, pos: DVec3, yaw: f32) -> Option<Cart> {
-    // 下坡路段车底会低于本格的轨面，往上找一格。
-    let cell = cell_at(pos);
-    let rails = Rails(game);
-    [cell, cell + CellVec::Y]
-        .into_iter()
-        .find_map(|c| Cart::new(&rails, c, Heading::from_yaw(yaw)))
-}
-
 /// 推进一辆载具；`input` 只在本地玩家驾驶它时给出，`flip` 是刚按下后退键。
 pub(crate) fn advance(
     game: &VoxelGame,
@@ -78,6 +68,7 @@ pub(crate) fn advance(
     flip: bool,
     dt: f32,
 ) {
+    let physics = &game.player.cfg.physics;
     let (forward, right) = input.map_or((0.0, 0.0), |i| (i.movement.forward, i.movement.right));
     match m {
         Motion::Boat(b) => {
@@ -86,7 +77,6 @@ pub(crate) fn advance(
                 throttle: forward,
                 turn: right,
             };
-            let physics = &game.player.cfg.physics;
             b.step(&view, &BoatParams::default(), physics, drive, dt);
         }
         Motion::Cart(c) => {
@@ -95,7 +85,9 @@ pub(crate) fn advance(
                 turn: right,
                 flip,
             };
-            c.step(&Rails(game), &CartParams::default(), drive, dt);
+            let view = WorldView::new(game.dim.streamer.world(), &*game.registry);
+            let (rails, p) = (Rails(game), CartParams::default());
+            c.step(&view, &rails, &p, physics, drive, dt);
         }
         Motion::Mount(m) => {
             let view = WorldView::new(game.dim.streamer.world(), &*game.registry);
@@ -104,7 +96,7 @@ pub(crate) fn advance(
                 turn: right,
                 jump: input.is_some_and(|i| i.movement.jump),
             };
-            m.step(&view, &MountParams::default(), drive, dt);
+            m.step(&view, &MountParams::default(), physics, drive, dt);
         }
     }
 }

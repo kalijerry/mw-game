@@ -1,20 +1,20 @@
-//! 上一两帧画面里有没有露出天空：画天空时套一个遮挡查询，结果晚几帧读回，不阻塞。
-//! 连着几帧一个像素都没露出时，云图改画粗的；仍然照画，刚看见天时不会缺云。
+//! 上一两帧里一样东西有没有露出来，水面用它：画的时候套一个遮挡查询，结果晚几帧读回，不阻塞。
+//! 连着几帧一个像素都没露出时，它的倒影可以不画；它自己仍然照画，刚露出来就能知道。
 use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
 use std::sync::Arc;
 use wgpu::*;
 
 const SLOTS: usize = 3;
-/// 连续这么多个结果都是零才算看不到天。
+/// 连续这么多个结果都是零才算被挡住。
 const HOLD: u32 = 4;
 const BYTES: u64 = 8;
 
-/// 连续多少个结果没看到天。
+/// 连续多少个结果被挡住。
 #[derive(Default)]
 struct Streak(u32);
 
 impl Streak {
-    /// 记一个结果（通过深度测试的采样数），返回现在是否算看不到天。
+    /// 记一个结果（通过深度测试的采样数），返回现在是否算被挡住。
     fn push(&mut self, samples: u64) -> bool {
         self.0 = if samples == 0 {
             self.0.saturating_add(1)
@@ -86,12 +86,7 @@ impl SkyProbe {
         }
     }
 
-    /// 这一帧不查询。
-    pub fn disarm(&self) {
-        self.armed.store(false, Ordering::Relaxed);
-    }
-
-    /// 帧开头调用，上一帧须已提交（或整帧丢弃）。取走到了的结果，返回是否看不到天。
+    /// 帧开头调用，上一帧须已提交（或整帧丢弃）。取走到了的结果，返回是否被挡住。
     pub fn begin_frame(&mut self, device: &Device) -> bool {
         for slot in &mut self.slots {
             if slot.copied.swap(false, Ordering::Relaxed) {
@@ -125,7 +120,7 @@ impl SkyProbe {
         self.armed.load(Ordering::Relaxed).then_some(&self.set)
     }
 
-    /// 在带着 [`Self::set`] 的通道里画天空。
+    /// 在带着 [`Self::set`] 的通道里画它。
     pub fn around(&self, pass: &mut RenderPass<'_>, draw: impl FnOnce(&mut RenderPass<'_>)) {
         let armed = self.armed.load(Ordering::Relaxed);
         if armed {

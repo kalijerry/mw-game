@@ -21,7 +21,8 @@ pub const SAPLING_STAGE_BASE_MS: u64 = 90_000;
 /// 树苗空间受阻后的重试间隔基准（毫秒）。
 pub const SAPLING_RETRY_MS: u64 = 15_000;
 /// 树苗长成树需要的参考基础时间（毫秒）。
-pub const SAPLING_GROW_MS: u64 = SAPLING_STAGES as u64 * SAPLING_STAGE_BASE_MS;
+#[cfg(test)]
+pub(super) const SAPLING_GROW_MS: u64 = SAPLING_STAGES as u64 * SAPLING_STAGE_BASE_MS;
 
 /// 全部树苗方块名。
 pub fn sapling_blocks() -> impl Iterator<Item = &'static str> {
@@ -71,7 +72,8 @@ pub fn grow_edits_varied(
 }
 
 /// 长成一棵树要改的格子（默认 `salt = 0`）。
-pub fn grow_edits(
+#[cfg(test)]
+pub(super) fn grow_edits(
     seed: i64,
     pos: BlockPos,
     sapling: &str,

@@ -1,10 +1,14 @@
 //! 眼睛看不看得见一块方块：逐个试朝外的面，路上没有实心方块挡着才算。
 
+use crate::bot::{Bot, DT};
 use crate::sense::SIDES;
+use glam::Vec2;
 use glam::Vec3;
 use mw_play::VoxelGame;
+use mw_player::FrameInput;
 use mw_world::{coord, BlockId, BlockPos, BlockRegistry, Coord};
 use std::collections::{BTreeMap, BTreeSet, HashMap};
+use std::f32::consts::{PI, TAU};
 
 /// 看得清的最远距离，格。
 const SIGHT: f32 = 72.0;
@@ -100,6 +104,42 @@ pub(crate) fn sight(
             match visible(game, eye, p) {
                 true => note(seen, game, p),
                 false => list.insert(0, p),
+            }
+        }
+    }
+}
+
+/// 转头的最快速度，弧度每秒。
+const TURN: f32 = 8.0;
+
+impl Bot {
+    /// 朝 `at` 转一帧要用的鼠标位移，以及转完是否已经对准。
+    pub fn turn_to(&self, at: Vec3) -> (Vec2, bool) {
+        let p = self.game.player();
+        let d = at - self.eye();
+        let yaw = d.x.atan2(-d.z);
+        let pitch = (d.y / d.length().max(1e-4)).clamp(-1.0, 1.0).asin();
+        let dyaw = (yaw - p.look.yaw + PI).rem_euclid(TAU) - PI;
+        let dpitch = pitch.clamp(-p.cfg.pitch_limit, p.cfg.pitch_limit) - p.look.pitch;
+        let most = TURN * DT;
+        let done = dyaw.abs() <= most && dpitch.abs() <= most;
+        let k = p.cfg.sensitivity;
+        (
+            Vec2::new(dyaw.clamp(-most, most) / k, -dpitch.clamp(-most, most) / k),
+            done,
+        )
+    }
+
+    /// 转头直到对准 `at`。
+    pub fn aim(&mut self, at: Vec3) {
+        for _ in 0..40 {
+            let (mouse_delta, done) = self.turn_to(at);
+            self.tick(FrameInput {
+                mouse_delta,
+                ..FrameInput::default()
+            });
+            if done {
+                return;
             }
         }
     }

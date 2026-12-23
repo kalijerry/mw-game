@@ -95,7 +95,7 @@ fn a_broken_pack_leaves_the_current_one_running() {
     };
     let want = shot(&mut r);
     let mut broken = ShaderPack::builtin_high();
-    broken.source = broken.source.replacen("fn shadow_vs", "fn renamed", 1);
+    broken.source = broken.source.replacen("fn light_fs", "fn renamed", 1);
     assert!(r.set_shader_pack(&broken).is_err());
     broken.source = "这不是着色器".into();
     assert!(r.set_shader_pack(&broken).is_err());
@@ -103,7 +103,7 @@ fn a_broken_pack_leaves_the_current_one_running() {
     assert!(shot(&mut r) == want);
 }
 
-/// 最高档的采样数、亮度写法和通道都和别的档不同，来回换要互不影响；光晕开关照常起作用。
+/// 高档和最高档只差细致程度，标准档的采样数、亮度写法和通道都不同，来回换要互不影响；光晕开关照常起作用。
 #[test]
 fn the_top_tier_switches_in_and_out() {
     let (high, top) = (ShaderPack::builtin_high(), ShaderPack::builtin_top());

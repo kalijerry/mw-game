@@ -100,7 +100,12 @@ pub(in crate::authority) fn plan_use(
         .is_some_and(|n| n == mw_packs::CHARGER_BLOCK);
     let main = &active.inv;
     let mut taken = None;
-    let edits: Vec<Edit> = if !at_charger {
+    let gathered = (!at_charger)
+        .then(|| gather(st, views, main, active.selected, pos))
+        .flatten();
+    let edits: Vec<Edit> = if let Some(edit) = gathered {
+        vec![edit]
+    } else if !at_charger {
         match wand::mend(reg, main, active.selected) {
             Some(edits) => edits.to_vec(),
             None => return Ok(None),
@@ -167,6 +172,33 @@ pub(in crate::authority) fn plan_use(
         },
         chunk,
     }))))
+}
+
+/// 手持搬运棒头点装着东西的箱子：排一次吸取，返回扣过谐的那格。
+fn gather(
+    st: &mut AuthorityState,
+    views: &BaseViews<'_>,
+    main: &Inventory,
+    slot: usize,
+    pos: [Coord; 3],
+) -> Option<Edit> {
+    let reg = views.player.registry();
+    let edit = wand::spend(reg, main, slot, Focus::Gather)?;
+    let names: Vec<String> = st
+        .chests
+        .lookup(pos)
+        .0?
+        .keyed()
+        .into_iter()
+        .flatten()
+        .map(|(key, _)| key.item)
+        .collect();
+    if names.is_empty() {
+        return None;
+    }
+    let host = st.factory.as_mut()?;
+    host.state.vacuum.burst(pos, wand::GATHER_RANGE, names);
+    Some(edit)
 }
 
 impl FactoryHost {

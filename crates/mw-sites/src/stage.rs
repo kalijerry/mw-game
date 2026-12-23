@@ -4,6 +4,7 @@
 //! `trees → fluid-markers → decor → cave-flora → specialty → sites → support`。
 
 use crate::cache::{RegionPlan, SiteCache, REGION_SIZE};
+use crate::ext::SitePackExt;
 use crate::foundation::{build_foundation_ops, footprint_relief, FoundationPolicy};
 use crate::grammar::compile_all_pieces;
 use crate::ir::{smoke_pieces, Pass};
@@ -23,6 +24,7 @@ use std::sync::Arc;
 pub struct SiteStage {
     palette: BlockPalette,
     exclusions: ExclusionSet,
+    ext: Arc<SitePackExt>,
     cache: Arc<SiteCache>,
 }
 
@@ -32,8 +34,20 @@ impl SiteStage {
         Self {
             palette,
             exclusions,
+            ext: Arc::new(SitePackExt::default()),
             cache: Arc::new(SiteCache::new()),
         }
+    }
+
+    /// 挂载只读可选扩展注册表 [`SitePackExt`]。
+    pub fn with_ext(mut self, ext: Arc<SitePackExt>) -> Self {
+        self.ext = ext;
+        self
+    }
+
+    /// 读取当前挂载的可选扩展注册表（默认空）。
+    pub fn ext(&self) -> &SitePackExt {
+        &self.ext
     }
 
     /// 以共享 [`SiteCache`] 构造（方便外部观测或清空缓存）。
@@ -45,6 +59,7 @@ impl SiteStage {
         Self {
             palette,
             exclusions,
+            ext: Arc::new(SitePackExt::default()),
             cache,
         }
     }

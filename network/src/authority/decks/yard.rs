@@ -110,6 +110,7 @@ impl Decks {
     pub(in crate::authority) fn ready(&mut self, names: &[String]) -> Result<&mut Yard> {
         if self.yard.is_none() {
             let mut yard = Yard::open(names)?;
+            yard.fleet.set_gravity_field(self.dim_gravity());
             let bad = yard.fleet.restore(&self.spaces, &yard.catalog);
             if !bad.is_empty() {
                 eprintln!("mw-network: {} 辆载具读不懂，原样留在存档里", bad.len());
@@ -141,8 +142,10 @@ impl AuthorityState {
             .context("missing terrain snapshot")?;
         let pre_poses = self.space_drop_poses();
         let decks = &mut self.decks;
+        let ring_decks = decks.ring_decks(now, &self.physics);
         let yard = decks.yard.as_mut().context("fleet missing")?;
         yard.observe(terrain);
+        yard.fleet.set_ring_decks(ring_decks);
         // 撞坏地形的开关在服务端一直关着，所以不会有要拆的地形。
         let out = yard
             .fleet

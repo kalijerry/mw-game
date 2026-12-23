@@ -1769,6 +1769,7 @@ version = "0.2.0"
 dependencies = [
  "glam 0.29.3",
  "mw-items",
+ "mw-net-glue",
  "mw-play",
  "mw-player",
  "mw-stream",
@@ -1901,6 +1902,18 @@ version = "0.2.0"
 dependencies = [
  "mw-coord",
  "mw-structure",
+ "mw-world",
+]
+
+[[package]]
+name = "mw-container-migration"
+version = "0.2.0"
+dependencies = [
+ "mw-items",
+ "mw-migrate",
+ "mw-runtime",
+ "mw-sandbox",
+ "mw-save",
  "mw-world",
 ]
 
@@ -2875,11 +2888,19 @@ dependencies = [
 name = "mw-net-glue"
 version = "0.2.0"
 dependencies = [
+ "glam 0.29.3",
+ "mw-items",
  "mw-net",
+ "mw-net-glue",
  "mw-network",
  "mw-play",
+ "mw-player",
+ "mw-save",
+ "mw-scene",
+ "mw-stream",
  "mw-ui",
  "mw-world",
+ "tempfile",
 ]
 
 [[package]]
@@ -3106,6 +3127,7 @@ dependencies = [
  "mw-combat",
  "mw-command",
  "mw-construct",
+ "mw-container-migration",
  "mw-content",
  "mw-core",
  "mw-crew",

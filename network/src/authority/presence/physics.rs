@@ -2,10 +2,7 @@
 //! 区分被动滑移 / 主动输入 / 坐席约束 / 自由漂浮，并拒绝越权速度覆盖与过期戳记。
 use super::motion::Budget;
 use super::AuthorityState;
-use mw_physics::{
-    frame_accel, frame_sample_for_placed, FrameSample, DEFAULT_BASE_GRAVITY, DEFAULT_DIRECTION,
-    FIXED_DT,
-};
+use mw_physics::{frame_accel, frame_sample_for_placed, FrameSample, FIXED_DT};
 use mw_wire::{FrameStamp, MotionMode, MotionState, MoveMeta, MAX_REL_SPEED};
 
 /// 允许的客户端时间戳相对服务端时钟的超前容差（毫秒）。
@@ -16,12 +13,12 @@ const MAX_PASSIVE_SPEED: f32 = 64.0;
 const VEL_EPS: f32 = 0.05;
 
 /// 计算某一维度下指定附着空间（或普通世界）在 `ms` 时刻的权威 [`FrameSample`]。
-pub(super) fn sample_frame(st: &AuthorityState, space: Option<u32>, ms: u64) -> FrameSample {
-    let g_outer = [
-        DEFAULT_DIRECTION[0] * DEFAULT_BASE_GRAVITY,
-        DEFAULT_DIRECTION[1] * DEFAULT_BASE_GRAVITY,
-        DEFAULT_DIRECTION[2] * DEFAULT_BASE_GRAVITY,
-    ];
+pub(in crate::authority) fn sample_frame(
+    st: &AuthorityState,
+    space: Option<u32>,
+    ms: u64,
+) -> FrameSample {
+    let g_outer = st.cur_dim_gravity_accel();
     let Some(key) = space else {
         return FrameSample::stationary(ms, g_outer);
     };

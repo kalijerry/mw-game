@@ -15,8 +15,6 @@ use std::sync::Arc;
 mod run;
 mod save;
 
-pub use run::{INLINE_INTERVAL_MS, REGULATOR_INTERVAL_MS};
-
 const STEP: [[i32; 3]; 6] = [
     [1, 0, 0],
     [-1, 0, 0],

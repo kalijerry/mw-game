@@ -10,7 +10,7 @@ use super::stats::Sample;
 use super::walk;
 use crate::voxel_view as view;
 use glam::Vec3;
-use mw_graphics::{voxel::pack::Tier, Renderer};
+use mw_graphics::Renderer;
 use mw_play::VoxelGame;
 use mw_player::FrameInput;
 use mw_scene::scene::Frame;
@@ -143,8 +143,8 @@ impl Bench<'_> {
             return Ok(Trial::Skipped(why));
         }
         self.now = Some(case.clone());
-        if case.tier == Tier::Top && before.is_none_or(|b| b.tier != Tier::Top) {
-            // 最高档新建的体素网格分多帧写入，不能只等固定帧数。
+        if case.layered() && before.is_none_or(|b| b.tier != case.tier) {
+            // 新建的体素网格分多帧写入，全局光照换细致程度也从头算，不能只等固定帧数。
             self.settle()?;
         }
         // 路线首尾相接，预热用末尾那几帧。离屏绘制会等待时域管线编译。
@@ -277,9 +277,9 @@ pub(super) fn run(
     }
     if series
         .iter()
-        .any(|s| s.case.tier == Tier::Top && s.rounds.iter().flatten().any(|f| f.passes.is_empty()))
+        .any(|s| s.case.layered() && s.rounds.iter().flatten().any(|f| f.passes.is_empty()))
     {
-        notes.push("缺少分段计时，无法逐帧核对最高档的全局光照和远景通道。".into());
+        notes.push("缺少分段计时，无法逐帧核对高档和最高档的全局光照和远景通道。".into());
     }
     Ok((series, notes))
 }

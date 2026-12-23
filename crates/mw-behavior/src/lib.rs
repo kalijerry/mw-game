@@ -21,5 +21,5 @@ pub use animal::{graze, sense, Scare, Senses};
 pub use fall::{fall, GRAVITY_MM_S2, TERMINAL_FALL_MM_S};
 pub use heading::{heading_of, Heading};
 pub use steer::{standable_feet, standable_mm, steer, Cell, Cells, Stride};
-pub use swim::float;
+pub use swim::{float, wet};
 pub use wander::{wander, Wanderer, PACE_MM_S2};

@@ -7,13 +7,13 @@ use crate::game::VoxelGame;
 use crate::output::FrameOutput;
 use crate::survival::{Mode, Survival};
 use glam::{DVec3, Vec3};
-use motion::{advance, cart_at, Motion, Rails};
+use motion::{advance, Motion, Rails};
 use mw_items::ItemStack;
 use mw_player::{cell_at, CellVec};
 use mw_player::{FrameInput, VoxelView, WorldView};
 use mw_runtime::{ActorPose, ActorSpec, Residency};
 use mw_transport::{
-    flip_yaw, item_of, Boat, Mount, RailView, BOAT_HALF_WIDTH_MM, BOAT_HEIGHT_MM,
+    flip_yaw, item_of, Boat, Cart, Mount, Wagon, BOAT_HALF_WIDTH_MM, BOAT_HEIGHT_MM,
     CART_HALF_WIDTH_MM, CART_HEIGHT_MM, MOUNT_HALF_WIDTH_MM, MOUNT_HEIGHT_MM,
 };
 use mw_world::Coord;
@@ -66,6 +66,8 @@ pub(crate) struct Vehicles {
     motions: BTreeMap<u64, Motion>,
     /// 联机时刚下来的那辆停在哪，服务端的消息跟上之前照这个摆。
     pub(crate) parked: Option<crate::remote::parked::Parked>,
+    /// 联机时自己坐的那辆从服务端的名单里不见了多久，秒。
+    pub(crate) unseen: Option<f32>,
     /// 自己坐的载具这一帧的水平速度，下车时带着走。
     carried: Vec3,
 }
@@ -93,8 +95,8 @@ impl VoxelGame {
     /// 在 `cell` 这段铁轨上放一辆矿车；那里不是铁轨或在联机时返回 `None`。
     pub fn spawn_cart(&mut self, cell: CellVec, yaw: f32) -> Option<u64> {
         let at = cell.as_dvec3() + DVec3::new(0.5, f64::from(mw_transport::RAIL_TOP), 0.5);
-        let cart = cart_at(self, at, yaw)?;
-        self.spawn_vehicle(CART_KIND, Motion::Cart(cart))
+        let cart = Cart::at(&Rails(self), at, yaw)?;
+        self.spawn_vehicle(CART_KIND, Motion::Cart(Wagon::Railed(cart)))
     }
 
     /// 在 `feet` 放一只上好鞍的坐骑（`yaw` 按玩家朝向）。联机时返回 `None`。
@@ -169,23 +171,18 @@ impl VoxelGame {
         self.player.body.vel = carried;
     }
 
-    /// 载具的当前状态：内存里没有就按台账位姿补一份静止的。脱轨的矿车没有状态。
+    /// 载具的当前状态：内存里没有就按台账位姿补一份静止的。
     fn motion(&mut self, id: u64) -> Option<Motion> {
         let rec = self.actor_record(id)?;
         let kind = self.dim.actors.kind_name(rec.kind)?.to_owned();
         item_of(&kind)?;
-        match self.vehicles.motions.get(&id) {
-            // 脚下的铁轨没了就解除轨道约束，丢掉旧状态，按现在的位置重新找。
-            Some(Motion::Cart(c)) if Rails(self).rail(c.cell).is_none() => {
-                self.vehicles.motions.remove(&id);
-            }
-            Some(m) => return Some(*m),
-            None => {}
+        if let Some(m) = self.vehicles.motions.get(&id) {
+            return Some(*m);
         }
         let pos = DVec3::from(rec.pose.pos_mm.map(|v| v as f64 / 1000.0));
         let yaw = flip_yaw((rec.pose.yaw_mdeg as f32 / 1000.0).to_radians());
         let m = if kind == CART_KIND {
-            Motion::Cart(cart_at(self, pos, yaw)?)
+            Motion::Cart(Wagon::at(&Rails(self), pos, yaw))
         } else if kind == MOUNT_KIND {
             Motion::Mount(Mount::new(pos, yaw))
         } else {
@@ -207,6 +204,7 @@ impl VoxelGame {
                 self.player.set_seat(None);
             }
         }
+        self.vehicles.unseen = self.vehicles.unseen.map(|t| t + dt);
         let sneak = input.movement.sneak;
         if self.vehicles.riding.is_some() && sneak && !self.vehicles.sneak_down {
             self.dismount();

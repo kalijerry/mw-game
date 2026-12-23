@@ -123,6 +123,7 @@ impl VoxelGame {
             dims: DimensionTable::new(),
             registry,
             physics,
+            gravity: mw_physics::GravityTable::default(),
             forces: Default::default(),
             player,
             hotbar,

@@ -20,6 +20,7 @@ fn scan(cells: &[[Coord; 3]], drops: &[Drop], now_ms: u64) -> Vec<VacuumCandidat
                     pulse: now_ms / PERIOD,
                     range: RANGE,
                     allow: None,
+                    any_chest: false,
                 });
             }
         }

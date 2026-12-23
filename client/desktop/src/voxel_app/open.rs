@@ -148,6 +148,7 @@ impl Play {
             pad_ui: Vec::new(),
             net: None,
             host: None,
+            entry_commands: Vec::new(),
             peers: Default::default(),
             last_loaded_sync: now,
             remote_inv: Default::default(),

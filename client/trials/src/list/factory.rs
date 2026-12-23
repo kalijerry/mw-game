@@ -139,6 +139,15 @@ pub(super) const TRIALS: &[Trial] = &[
         scene: Scene::Flat(scenes::datacenter),
     },
     Trial {
+        id: "alum_campus",
+        creative: true,
+        flying: false,
+        top_tier: false,
+        items: &[],
+        look: (0., 0.15),
+        scene: Scene::Flat(scenes::alum_campus),
+    },
+    Trial {
         id: "alum",
         creative: true,
         flying: false,
@@ -146,6 +155,15 @@ pub(super) const TRIALS: &[Trial] = &[
         items: &[],
         look: (std::f32::consts::FRAC_PI_2, -0.1),
         scene: Scene::Flat(scenes::alum),
+    },
+    Trial {
+        id: "glass_campus",
+        creative: true,
+        flying: false,
+        top_tier: false,
+        items: &[],
+        look: (0., 0.15),
+        scene: Scene::Flat(scenes::glass_campus),
     },
     Trial {
         id: "glass",
@@ -173,6 +191,15 @@ pub(super) const TRIALS: &[Trial] = &[
         items: &[],
         look: (1.31, -0.2),
         scene: Scene::Flat(scenes::refinery),
+    },
+    Trial {
+        id: "copper_campus",
+        creative: true,
+        flying: false,
+        top_tier: false,
+        items: &[],
+        look: (0., 0.15),
+        scene: Scene::Flat(scenes::copper_campus),
     },
     Trial {
         id: "copper",

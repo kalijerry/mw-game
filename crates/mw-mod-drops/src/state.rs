@@ -55,7 +55,8 @@ impl DropsSystem {
         self.drops.tick(dt, ground, limit);
     }
     /// 以显式物理环境推进全部掉落物一个物理步。
-    pub fn step_with_env(
+    #[allow(dead_code)]
+    pub(crate) fn step_with_env(
         &mut self,
         dt: f32,
         env: &DropEnv,
@@ -93,7 +94,8 @@ impl DropsSystem {
         self.drops.location_of(id)
     }
     /// 更新指定掉落物所属空间与参考系（进出空间交接使用）。
-    pub fn set_location(&mut self, id: u64, loc: DropLocation) {
+    #[allow(dead_code)]
+    pub(crate) fn set_location(&mut self, id: u64, loc: DropLocation) {
         self.drops.set_location(id, loc);
     }
     /// 原子切换掉落物的空间归属、位置与速度，保留稳定编号、数据号、年龄与冷却。
@@ -115,7 +117,7 @@ impl DropsSystem {
         self.drops.is_in(id, loc)
     }
     /// 是否存在任何位于非普通世界空间内的掉落物。
-    pub fn has_non_overworld_locs(&self) -> bool {
+    pub(crate) fn has_non_overworld_locs(&self) -> bool {
         self.drops.iter().any(|d| !self.drops.is_overworld(d.id))
     }
     /// 按玩家中心拾取普通世界掉落物。回调返回未收下的件数，结果仅含实际取走的数量。

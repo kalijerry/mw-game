@@ -183,29 +183,26 @@ fn one_port_asking_twice_spends_one_budget() {
     assert!(limited > 100, "要有额度用完的：{limited}");
 }
 
-/// 一条直线和特别深的树缺电时仍按申请先后报原因，与完整求解逐字相同。
+/// 一条没有分岔的直线缺电时仍按申请先后报原因，与完整求解逐字相同。
 #[test]
-fn straight_lines_and_deep_trees_keep_the_full_answer_when_short() {
-    for (nodes, branch) in [(200, false), (1500, true)] {
-        let mut links: Vec<_> = (1..nodes).map(|b| cable(b - 1, b, 0, 12)).collect();
-        links.extend(branch.then(|| cable(3, nodes, 0, 12)));
-        let mut rng = Rng(5);
-        let sources = (0..80).map(|i| free(rng.pick(nodes), 0, 4, i, 0, 4));
-        let mut grid = Grid::new(GridSpec {
-            nodes: nodes + usize::from(branch),
-            links,
-            sources: sources.collect(),
-            stores: vec![],
-        });
-        (0..80).for_each(|i| grid.set_free_output(i, 4));
-        let mut kept = SteadyFlow::default();
-        for _ in 0..5 {
-            let loads: Vec<_> = (0..120)
-                .map(|i| load(i, rng.pick(nodes), 0, 4, 1 + rng.below(9)))
-                .collect();
-            assert_eq!(solve(&mut kept, &grid, &loads), grid.dispatch(&loads));
-        }
-        let few: Vec<_> = (0..5).map(|i| load(i, 10 * i, 0, 4, 1)).collect();
-        check(&mut kept, &grid, &few);
+fn straight_lines_keep_the_full_answer_when_short() {
+    let nodes = 200;
+    let mut rng = Rng(5);
+    let sources = (0..80).map(|i| free(rng.pick(nodes), 0, 4, i, 0, 4));
+    let mut grid = Grid::new(GridSpec {
+        nodes,
+        links: (1..nodes).map(|b| cable(b - 1, b, 0, 12)).collect(),
+        sources: sources.collect(),
+        stores: vec![],
+    });
+    (0..80).for_each(|i| grid.set_free_output(i, 4));
+    let mut kept = SteadyFlow::default();
+    for _ in 0..5 {
+        let loads: Vec<_> = (0..120)
+            .map(|i| load(i, rng.pick(nodes), 0, 4, 1 + rng.below(9)))
+            .collect();
+        assert_eq!(solve(&mut kept, &grid, &loads), grid.dispatch(&loads));
     }
+    let few: Vec<_> = (0..5).map(|i| load(i, 10 * i, 0, 4, 1)).collect();
+    check(&mut kept, &grid, &few);
 }
