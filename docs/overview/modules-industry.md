@@ -75,7 +75,7 @@ flowchart LR
   - `CoolingRack`、`PowerBlocks`（发电机、电池）、`CableMap`；
   - `SourceGate`：抽取设备向外界（如流体田）要量的接缝；
   - `MachinesSave` / `PowerSave`：实现 `Persist`，支持停放与按名恢复。
-- **依赖 / 被依赖**：依赖 `mw-power`、`mw-world`、`mw-logistics`、`mw-save`、`mw-core`、`mw-payload`、`mw-items` 和 `mw-sandbox`。被 `mw-content`、`mw-machine-ui`、`mw-demo`、`mw-headless`、`mw-scene`（`workshop` 特性）、`mw-play`（`factory` 特性）及多个 `mw-mod-*` 使用。
+- **依赖 / 被依赖**：依赖 `mw-power`、`mw-world`、`mw-logistics`、`mw-save`、`mw-core`、`mw-payload`、`mw-items` 和 `mw-sandbox`。被 `mw-content`、`mw-machine-ui`、`mw-headless`、`mw-scene`（`workshop` 特性）、`mw-play`（`factory` 特性）及多个 `mw-mod-*` 使用。
 - **负责方**：本方（物流与工业线）。
 - **完成度与缺口**：已接入桌面 `factory` 特性与运行时。`tier1.json` 含 6 台一级机器、2 种发电机、1 种储能，另有 `chem1.json` 5 台化工机器。Issue #15（右键配置各面、确认生产请求）仍开着；大网与工厂调度性能结合 #1049 跟进。
 
@@ -149,5 +149,5 @@ flowchart LR
 ## mw-industry 与 mw-machine::orders　最早的两条产线
 
 - **mw-industry**（约 470 行）：M0 参考模型，单冲压加单装配，事件逐个推进，是回放验收的“答案”。只依赖 `mw-core`，被 `mw-simulator` 使用，`mw-machine::orders` 的测试拿它对照。
-- **mw-machine::orders**（原 mw-factory，约 880 行，已并入 mw-machine）：M1 有限物资产线：多单、加工、运输、交期、存档校验。沿用 M0 的配方类型，由调用方给时间和五条连接。依赖 `mw-core`。被 `mw-demo`（浏览器原型）与 `mw-scene`（仅在可选特性 `workshop` 下）使用。
+- **mw-machine::orders**（原 mw-factory，约 880 行，已并入 mw-machine）：M1 有限物资产线：多单、加工、运输、交期、存档校验。沿用 M0 的配方类型，由调用方给时间和五条连接。依赖 `mw-core`。被 `mw-scene`（仅在可选特性 `workshop` 下）使用。
 - **负责方**：本方。**完成度**：M0、M1 验收通过，是 CI 里“工业回放快检”的对象。它们不接入体素世界里的机器线（`mw-machine`），两条线是并行的：前者验证“订单与交期”，后者承载真正的沙盒玩法。后续是否合并两条线是一个待讨论的架构问题（见 [status.md](status.md) 的待决事项）。
