@@ -117,6 +117,84 @@ impl InventoryScreen {
         actions
     }
 
+    /// 按背包余料尽量多份批量填入合成格（每格按最大可做批数与堆叠上限叠加），供无修饰键批量填料使用。
+    pub(crate) fn fill_max(
+        &mut self,
+        data: &Data,
+        player: &mut PlayerInv,
+        recipe: &Recipe,
+    ) -> Vec<UiAction> {
+        let mut actions = self.fill(data, player, recipe);
+        let Some(wanted) = plan(recipe, self.dim) else {
+            return actions;
+        };
+        let extra = recipe
+            .ingredients()
+            .iter()
+            .map(|n| {
+                let stack_lim = data.items.get(n.item).max_stack.saturating_sub(1);
+                (player.inv.count(n.item) / n.count.max(1)).min(stack_lim)
+            })
+            .min()
+            .unwrap_or(0);
+        if extra == 0 {
+            return actions;
+        }
+        let pointer = self.panel.pointer;
+        for _ in 0..extra {
+            for &(cell, item) in &wanted {
+                let Some(src) = (0..player.inv.len())
+                    .find(|&i| player.inv.get(i).is_some_and(|s| s.item == item))
+                else {
+                    break;
+                };
+                self.tap(data, player, (Region::Player, src), false, &mut actions);
+                if player.cursor.0.is_none() {
+                    break;
+                }
+                self.click(
+                    data,
+                    player,
+                    (Region::Grid, cell),
+                    Button::Right,
+                    &mut actions,
+                );
+                if player.cursor.0.is_some() {
+                    self.tap(data, player, (Region::Player, src), false, &mut actions);
+                }
+            }
+        }
+        self.move_to(data, player, pointer, &mut actions);
+        actions
+    }
+
+    /// 将合成格中残留物品 Shift 点击退回背包，便于连锁合成前归拢库存。
+    pub(crate) fn clear_grid(&mut self, data: &Data, player: &mut PlayerInv) -> Vec<UiAction> {
+        let mut actions = Vec::new();
+        let pointer = self.panel.pointer;
+        for i in 0..player.grid.len() {
+            if player.grid.get(i).is_some() {
+                self.tap(data, player, (Region::Grid, i), true, &mut actions);
+            }
+        }
+        self.move_to(data, player, pointer, &mut actions);
+        actions
+    }
+
+    /// 点击合成结果格完成制作（`all` 为真时等同 Shift-Click 连续取出），记录真实 `SlotOp`。
+    pub(crate) fn craft_result(
+        &mut self,
+        data: &Data,
+        player: &mut PlayerInv,
+        all: bool,
+    ) -> Vec<UiAction> {
+        let mut actions = Vec::new();
+        let pointer = self.panel.pointer;
+        self.tap(data, player, (Region::Result, 0), all, &mut actions);
+        self.move_to(data, player, pointer, &mut actions);
+        actions
+    }
+
     fn move_to(
         &mut self,
         data: &Data,

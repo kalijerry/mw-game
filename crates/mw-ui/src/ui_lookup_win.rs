@@ -233,7 +233,10 @@ impl Ui {
             _ => return None,
         };
         if action == 0 {
-            if let Some((gid, idx)) = self.rail.hovered_entry(lay.rail, &self.bookmarks) {
+            if let Some((gid, idx)) = self
+                .rail
+                .hovered_entry(lay.rail, &self.bookmarks, self.touch)
+            {
                 if let Some(g) = self.bookmarks.group_mut(&gid) {
                     if idx < g.entries.len() {
                         g.entries.remove(idx);
@@ -253,7 +256,10 @@ impl Ui {
             return Some(vec![UiAction::BookmarksChanged]);
         }
         if action == 1 {
-            if let Some(gid) = self.rail.hovered_group_header(lay.rail, &self.bookmarks) {
+            if let Some(gid) = self
+                .rail
+                .hovered_group_header(lay.rail, &self.bookmarks, self.touch)
+            {
                 if self.rail.delete_group(&mut self.bookmarks, &gid) {
                     return Some(vec![UiAction::BookmarksChanged]);
                 }
