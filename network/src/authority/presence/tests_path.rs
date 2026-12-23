@@ -9,17 +9,17 @@ use std::sync::Arc;
 use std::time::Duration;
 
 const TICKET: [u8; 32] = [21; 32];
-const ME: PlayerId = PlayerId(1);
+pub(super) const ME: PlayerId = PlayerId(1);
 
-struct Rig {
-    st: AuthorityState,
+pub(super) struct Rig {
+    pub(super) st: AuthorityState,
     lease: u64,
     sequence: u64,
     turn: u32,
 }
 
 /// 一层石头地面，再加上 `extra` 里的方块。人站在 (1.5, 1, 1.5)。
-fn rig(extra: &[[u8; 3]]) -> Result<Rig> {
+pub(super) fn rig(extra: &[[u8; 3]]) -> Result<Rig> {
     let mut chunk = Chunk::default();
     let floor = (0..16).flat_map(|x| (0..16).map(move |z| [x, 0, z]));
     for [x, y, z] in floor.chain(extra.iter().copied()) {
