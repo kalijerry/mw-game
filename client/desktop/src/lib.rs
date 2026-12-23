@@ -99,6 +99,8 @@ fn run() -> Result<(), String> {
         Tier::Top
     } else if has("--high") {
         Tier::High
+    } else if has("--medium") {
+        Tier::Medium
     } else if has("--low") {
         Tier::Low
     } else {

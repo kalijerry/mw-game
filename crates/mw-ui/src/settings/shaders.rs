@@ -1,4 +1,4 @@
-//! 光影档位。存盘用名字，以后加档位不影响已有选择；认不出的名字按标准档。
+//! 光影档位。存盘用名字，以后加档位不影响已有选择；认不出的名字按最低档。
 
 use serde::{Deserialize, Serialize};
 
@@ -6,11 +6,13 @@ use serde::{Deserialize, Serialize};
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case", from = "String")]
 pub enum ShaderTier {
-    /// 顶点光照、环境遮蔽和雾。
+    /// 最低：顶点光照、环境遮蔽和雾。别的档启用不了时用它兜底。
     #[default]
-    Standard,
+    Basic,
     /// 晚霞、方块云、近处阴影和水面反天空，给入门显卡和核显。
     Low,
+    /// 标准：天空、雾和材质同最高档，不追踪光线，倒影只有天空和水边的景物。
+    Medium,
     /// 和最高档同一套画法，取样少一半左右。没有多重采样，锯齿交给时域抗锯齿。
     High,
     /// 画质优先。没有多重采样，锯齿交给时域抗锯齿。
@@ -19,13 +21,14 @@ pub enum ShaderTier {
 
 impl ShaderTier {
     /// 设置页里从左到右的顺序。
-    pub const ALL: [Self; 4] = [Self::Standard, Self::Low, Self::High, Self::Top];
+    pub const ALL: [Self; 5] = [Self::Basic, Self::Low, Self::Medium, Self::High, Self::Top];
 
     /// 界面标签键。
     pub fn label_key(self) -> &'static str {
         match self {
-            Self::Standard => "settings.val.shaders_standard",
+            Self::Basic => "settings.val.shaders_basic",
             Self::Low => "settings.val.shaders_low",
+            Self::Medium => "settings.val.shaders_medium",
             Self::High => "settings.val.shaders_high",
             Self::Top => "settings.val.shaders_top",
         }
@@ -33,7 +36,7 @@ impl ShaderTier {
 
     /// 没有多重采样，锯齿要靠时域抗锯齿。
     pub fn needs_smoothing(self) -> bool {
-        matches!(self, Self::High | Self::Top)
+        matches!(self, Self::Medium | Self::High | Self::Top)
     }
 
     /// 在 [`Self::ALL`] 里的位置，换算成 0 到 1。
@@ -52,9 +55,10 @@ impl From<String> for ShaderTier {
     fn from(name: String) -> Self {
         match name.as_str() {
             "low" => Self::Low,
+            "medium" => Self::Medium,
             "high" => Self::High,
             "top" => Self::Top,
-            _ => Self::Standard,
+            _ => Self::Basic,
         }
     }
 }
@@ -74,7 +78,7 @@ mod tests {
             let t = s.fraction(Field::Shaders);
             let saved = Settings::from_json(&s.to_json()).unwrap();
             assert_eq!(saved.shaders, tier);
-            let smooth = matches!(tier, ShaderTier::High | ShaderTier::Top);
+            let smooth = !matches!(tier, ShaderTier::Basic | ShaderTier::Low);
             assert_eq!(saved.upscale.temporal(), smooth, "读档后就要对");
             s.shaders = ShaderTier::default();
             s.set_fraction(Field::Shaders, t);
@@ -84,12 +88,12 @@ mod tests {
     }
 
     #[test]
-    fn files_use_names_and_unknown_names_mean_standard() {
+    fn files_use_names_and_unknown_names_mean_the_lowest() {
         let s = Settings::from_json(r#"{"shaders": "high"}"#).unwrap();
         assert_eq!(s.shaders, ShaderTier::High);
         let s = Settings::from_json(r#"{"shaders": "top"}"#).unwrap();
         assert_eq!(s.shaders, ShaderTier::Top);
         let s = Settings::from_json(r#"{"shaders": "later", "fov": 90}"#).unwrap();
-        assert_eq!((s.shaders, s.fov), (ShaderTier::Standard, 90.));
+        assert_eq!((s.shaders, s.fov), (ShaderTier::Basic, 90.));
     }
 }
