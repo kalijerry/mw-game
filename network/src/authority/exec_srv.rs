@@ -287,7 +287,7 @@ fn run_dim(
         st.void_logged(logged, player, who.1, who.2);
         bail!("dimension switch failed: {e}");
     }
-    st.in_dim(&id, AuthorityState::ensure_factory)??;
+    st.ensure_factory_in(&id)?;
     st.players.change_dimension(player, dim, leave);
     // 位姿作废：客户端按状态 7 重取作用域后，从落点规则给出的位置重新入场。
     st.leave(player);
