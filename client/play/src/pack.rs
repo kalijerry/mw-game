@@ -179,6 +179,8 @@ pub struct PackConfig {
     pub enable_claims: bool,
     /// 是否在清单里带上饮食包（单机由核心生命与厨房模块直接持有，开关用于与服务端清单一致）。
     pub enable_diet: bool,
+    /// 是否在清单里带上勘测包（经 `mw-packs::survey` 接入，开关用于与服务端清单一致）。
+    pub enable_survey: bool,
     /// 宿主额外挂载的玩法包。有清单的按依赖计划执行，无清单的随后按传入顺序执行。
     pub packs: Vec<Box<dyn GameplayPack>>,
 }
@@ -196,6 +198,7 @@ impl Default for PackConfig {
             enable_waypoints: true,
             enable_claims: true,
             enable_diet: true,
+            enable_survey: true,
             packs: Vec::new(),
         }
     }
@@ -236,6 +239,7 @@ impl PackConfig {
             (self.enable_waypoints, "waypoints"),
             (self.enable_claims, "claims"),
             (self.enable_diet, "diet"),
+            (self.enable_survey, "survey"),
         ] {
             if on {
                 ids.push(id);
@@ -258,10 +262,7 @@ impl PackConfig {
             enable_farm,
             enable_husbandry,
             enable_combat,
-            enable_waypoints: false,
-            enable_claims: false,
-            enable_diet: false,
-            packs: Vec::new(),
+            ..Self::sandbox_only()
         }
     }
 
@@ -276,6 +277,7 @@ impl PackConfig {
             enable_waypoints: false,
             enable_claims: false,
             enable_diet: false,
+            enable_survey: false,
             packs: Vec::new(),
         }
     }
@@ -283,15 +285,8 @@ impl PackConfig {
     /// 仅挂载给定的额外玩法包（关闭内置开关），便于验证空包或第三方包生命周期。
     pub fn with_packs(packs: Vec<Box<dyn GameplayPack>>) -> Self {
         Self {
-            enable_factory: false,
-            enable_vault: false,
-            enable_farm: false,
-            enable_husbandry: false,
-            enable_combat: false,
-            enable_waypoints: false,
-            enable_claims: false,
-            enable_diet: false,
             packs,
+            ..Self::sandbox_only()
         }
     }
 }
