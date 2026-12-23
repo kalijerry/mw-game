@@ -91,6 +91,7 @@ impl SpaceHost {
         #[cfg(feature = "factory")]
         gone.extend(self.landmarks.iter_mut().flat_map(|l| l.withdraw()));
         gone.extend(self.frontier.withdraw());
+        gone.extend(self.hamlets.withdraw());
         gone.extend(self.fall.withdraw());
         gone
     }
@@ -275,6 +276,10 @@ impl VoxelGame {
         self.dim
             .spaces
             .paint_frontier(&self.generator.preset, seed, &self.dim.streamer, &mut out);
+        let hamlet_seed = self.hamlet_seed();
+        self.dim
+            .spaces
+            .paint_hamlets(hamlet_seed, &self.dim.streamer, &mut out);
         out
     }
 }

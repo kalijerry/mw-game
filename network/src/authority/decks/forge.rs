@@ -78,7 +78,7 @@ impl Decks {
                 continue;
             }
             if let (Some(ring), Some(space)) = (self.rings.get(key), self.spaces.get_mut(*key)) {
-                space.set_note(ring_note(ring, Some(*owner)));
+                space.set_note(ring_note(ring, Some(*owner), false));
             }
         }
         let orphans = (self.owners.iter())
@@ -100,7 +100,7 @@ impl Decks {
                 continue;
             }
             if let Some(space) = self.spaces.get_mut(*key) {
-                space.set_note(ring_note(&ring, Some(*owner)));
+                space.set_note(ring_note(&ring, Some(*owner), false));
             }
         }
     }
@@ -122,7 +122,7 @@ impl Decks {
         let ring = forge.ring();
         // 载具和环共用一份存档，读档要靠附加数据认出这是谁的环。
         let owner = Owner::new(forge.controller);
-        space.set_note(ring_note(&ring, Some(owner)));
+        space.set_note(ring_note(&ring, Some(owner), false));
         space.take_changes();
         self.rings.insert(key, ring);
         self.owners.insert(key, owner);
@@ -184,7 +184,8 @@ impl Decks {
     ) -> impl Iterator<Item = (u32, [f64; 3], u64, Vec<u8>)> + '_ {
         let all = self.rings.iter();
         all.map(|(key, ring)| {
-            let note = ring_note(ring, self.owners.get(key).copied());
+            let owner = self.owners.get(key).copied();
+            let note = ring_note(ring, owner, owner.is_none() && self.ring_vacuum(*key));
             (key.0, ring.seat.at, self.ring_revision(*key), note)
         })
     }
@@ -208,9 +209,13 @@ impl Decks {
     }
 }
 
-/// 一座环的摆放、转动和归属，存档和网络都用它。
-fn ring_note(ring: &Ring, owner: Option<Owner>) -> Vec<u8> {
+/// 一座环的摆放、转动、归属和真空标记，存档和网络都用它。
+fn ring_note(ring: &Ring, owner: Option<Owner>, vacuum: bool) -> Vec<u8> {
     let mut note = encode_ring(ring, None);
+    if owner.is_none() && vacuum {
+        note.extend_from_slice(mw_space_walk::RING_VACUUM_TAG.as_bytes());
+        note.push(b'\n');
+    }
     note.extend(owner.into_iter().flat_map(encode_owner));
     note
 }

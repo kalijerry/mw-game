@@ -1,4 +1,4 @@
-//! 查询栏的绘制：物品网格、折叠组角标、实时筛选/排序工具条与搜索历史下拉列表。
+//! 查询栏的绘制：轻盈半透明侧栏底板、线性语义图标、折叠组角标、实时筛选/排序与历史下拉。
 
 use mw_items::search::{CatalogSlot, CatalogSort, CraftableFilter};
 use mw_items::ItemStack;
@@ -8,9 +8,11 @@ use super::toolbar::{
     sort_label, toolbar_rects,
 };
 use super::{DockView, LookupDock, Placement};
-use crate::draw::{Align, Color, DrawList, Rect};
-use crate::pixel::arrow;
+use crate::draw::{Align, Color, DrawList, FontStyle, IconKind, Rect};
+use crate::pixel::{arrow, raised, RAISED};
+use crate::skin::Look;
 use crate::theme::*;
+use crate::tokens::Radius;
 use crate::widgets::{button_state, durability_bar, text_field, tooltip_lines, ButtonState};
 
 fn key_button(out: &mut DrawList, r: Rect, hover: bool, active: bool) {
@@ -27,7 +29,12 @@ fn key_button(out: &mut DrawList, r: Rect, hover: bool, active: bool) {
 }
 
 fn icon_color(out: &DrawList, active: bool) -> Color {
-    out.look.text(if active { ACCENT } else { TEXT })
+    let tokens = out.look.tokens();
+    if active {
+        tokens.accent_primary.fg
+    } else {
+        tokens.text_primary
+    }
 }
 
 impl LookupDock {
@@ -43,6 +50,25 @@ impl LookupDock {
         let (rect, over) = (place.rect, |r: Rect| {
             r.contains(self.pointer.0, self.pointer.1)
         });
+        let tokens = out.look.tokens();
+        let classic = out.look == Look::Classic;
+        // 轻盈半透明侧栏底板，不再直接漂浮在黑幕上。
+        let backdrop = Rect::new(
+            (rect.x - 4.0).max(0.0),
+            (rect.y - 4.0).max(0.0),
+            rect.w + 8.0,
+            rect.h + 8.0,
+        );
+        out.skin("panel", backdrop, |out| {
+            if classic {
+                raised(out, backdrop, RAISED);
+            } else {
+                let rad = Radius::R3.corners();
+                out.fill_rounded(backdrop, rad, tokens.surface_hud);
+                out.frame_rounded(backdrop, rad, tokens.border_subtle, 1.0);
+            }
+        });
+
         let pages = self.pages(rect, view, marks);
         let (prev, next) = Self::arrows(rect);
         let fg = icon_color(out, false);
@@ -51,12 +77,14 @@ impl LookupDock {
             arrow(out, b, right, fg);
         }
         let page = format!("{}/{pages}", self.page.min(pages - 1) + 1);
-        out.plain_text(
+        out.styled_text(
             rect.x + rect.w / 2.0,
             rect.y + 6.0,
             page,
             TITLE_SIZE,
-            TEXT,
+            FontStyle::MonoNumeric,
+            Some((rect.w - 60.0).max(32.0)),
+            tokens.text_primary,
             Align::Center,
         );
 
@@ -76,7 +104,11 @@ impl LookupDock {
             out.item(r.inset(3.0), id, Color::rgb(view.items.get(id).color));
             durability_bar(out, view.items, r, stack);
             if marks.contains(&view.items.get(id).key) {
-                out.fill(Rect::new(r.x + 2.0, r.y + 2.0, 5.0, 5.0), ACCENT);
+                out.icon(
+                    Rect::new(r.x + 1.0, r.y + 1.0, 9.0, 9.0),
+                    IconKind::Star,
+                    tokens.accent_primary.fg,
+                );
             }
             match &slot {
                 CatalogSlot::CollapsedGroup { count, .. } => {
@@ -159,29 +191,28 @@ impl LookupDock {
         out.fill(hist, h_bg);
         out.frame(hist, h_edge, 1.0);
         out.look = look;
-        out.text(
-            hist.x + hist.w / 2.0,
-            hist.y + 4.0,
-            if hist_active { "^" } else { "v" },
-            TEXT_SIZE - 1.0,
-            if hist_active { ACCENT } else { TEXT },
-            Align::Center,
+        out.icon(
+            hist.inset(5.0),
+            if hist_active {
+                IconKind::ArrowUp
+            } else {
+                IconKind::ArrowDown
+            },
+            icon_color(out, hist_active),
         );
 
+        // 流体总览与收藏书签改用 S02 线性语义图标。
         let fluids = Self::fluids_button(rect);
         key_button(out, fluids, over(fluids), false);
-        let (cx, cy) = (fluids.x + fluids.w / 2.0, fluids.y + 6.0);
-        for (i, half) in [1.0, 2.0, 3.0, 4.0, 4.0, 3.0].into_iter().enumerate() {
-            let line = Rect::new(cx - half, cy + 2.0 * i as f32, 2.0 * half, 2.0);
-            out.fill(line, Color::rgb(0x2f6fd0));
-        }
+        out.icon(fluids.inset(4.0), IconKind::Fluid, tokens.func_fluid.fg);
+
         let mark = place.mark;
         key_button(out, mark, over(mark), self.only_marks);
-        let ribbon = icon_color(out, self.only_marks);
-        let (x, y) = (mark.x + 7.0, mark.y + 5.0);
-        out.fill(Rect::new(x, y, 10.0, 10.0), ribbon);
-        out.fill(Rect::new(x, y + 10.0, 4.0, 4.0), ribbon);
-        out.fill(Rect::new(x + 6.0, y + 10.0, 4.0, 4.0), ribbon);
+        out.icon(
+            mark.inset(4.0),
+            IconKind::Star,
+            icon_color(out, self.only_marks),
+        );
 
         if self.toolbar.history_open {
             draw_history_popup(out, rect, history, self.pointer);

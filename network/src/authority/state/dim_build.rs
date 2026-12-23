@@ -177,7 +177,9 @@ fn build_slot(
     let circuit = store.in_dimension(&slug, |s| {
         crate::authority::circuit::CircuitHost::open(s, &st.block_names)
     })?;
-    let decks = store.in_dimension(&slug, |s| crate::authority::decks::Decks::open(s, &reg))?;
+    let decks = store.in_dimension(&slug, |s| {
+        crate::authority::decks::Decks::open_in(s, &reg, def.id.as_str())
+    })?;
     let load_tickets = store.in_dimension(&slug, |s| {
         crate::authority::load_tickets::TicketHost::open(s, def.spawn, host.spawn_load_radius, [])
     })?;
@@ -215,6 +217,17 @@ fn build_slot(
         }
         _ => None,
     };
+    let (mut farm, mut husbandry) = (None, None);
+    if let Some(plan) = &plan {
+        let seed = mw_worldgen::dimension::derive_seed(host.seed, &def.id);
+        let (items, names, now) = (st.chests.items(), &st.block_names, world.now_ms());
+        farm = store.in_dimension(&slug, |s| {
+            crate::authority::farm::FarmServer::open(plan, s, items, names, seed, now)
+        })?;
+        husbandry = store.in_dimension(&slug, |s| {
+            crate::authority::husbandry::HusbandryServer::open(plan, s, items, names, seed, now)
+        })?;
+    }
     let field = st.dimension_gravity(def.id.as_str());
     let accel = mw_physics::GravityField::sample(&field, def.id.as_str(), [0.0; 3], 0).accel;
     let mut slot = DimSlot::new(
@@ -227,6 +240,7 @@ fn build_slot(
         (drop_field, space_drops),
     );
     slot.factory_lazy = factory_lazy;
+    (slot.farm, slot.husbandry) = (farm, husbandry);
     slot.wildlife.set_gravity(accel);
     slot.decks.set_dim_gravity(field);
     slot.space_drops.set_dim_gravity(accel);

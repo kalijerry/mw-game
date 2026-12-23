@@ -176,6 +176,7 @@ impl VoxelGame {
             // 点着箱子、工作台这类开窗方块时开窗优先，与单机一致。
             if ask.is_empty() {
                 self.pick_remote_bucket(&input, &out, survival.as_deref());
+                self.pick_remote_rod(&input, &out, survival.as_deref());
             }
             #[cfg(feature = "vault")]
             if input.use_pressed && crate::vault_pocket::holds_pocket(survival.as_deref()) {
@@ -283,6 +284,7 @@ impl VoxelGame {
             placed,
             space_mining,
             bench: ask.bench,
+            enchant: None,
             environment: self.environment_view(),
             actors: self.actor_instances(alpha),
             fx_events,

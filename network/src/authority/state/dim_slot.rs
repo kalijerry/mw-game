@@ -51,6 +51,9 @@ pub(in crate::authority) struct DimSlot {
     pub(super) forced_sim_chunks: super::sim_range::ForcedSim,
     /// 该维度的工厂线：机器按坐标属于所在维度，各维度有自己的工厂状态与域修订。
     pub(super) factory: Option<crate::authority::factory::FactoryHost>,
+    /// 该维度的农田与畜栏：按坐标记录，维度之间互不串用。
+    pub(super) farm: Option<crate::authority::farm::FarmServer>,
+    pub(super) husbandry: Option<crate::authority::husbandry::HusbandryServer>,
     /// 空维度延迟装配工厂线的参数，首次挂载区块或重放日志时才真正开厂。
     pub(super) factory_lazy: Option<super::dim_build::LazyFactory>,
 }
@@ -99,6 +102,8 @@ impl DimSlot {
             forced_sim_chunks,
             factory,
             factory_lazy: None,
+            farm: None,
+            husbandry: None,
         }
     }
 }
@@ -130,6 +135,8 @@ impl AuthorityState {
         swap(&mut self.forced_sim_chunks, &mut slot.forced_sim_chunks);
         swap(&mut self.factory, &mut slot.factory);
         swap(&mut self.factory_lazy, &mut slot.factory_lazy);
+        swap(&mut self.farm, &mut slot.farm);
+        swap(&mut self.husbandry, &mut slot.husbandry);
     }
 
     /// 容器差量对应的日志部分；额外维度的域名带 `@维度标识`。
@@ -242,6 +249,7 @@ impl AuthorityState {
         if let Some(host) = &mut self.factory {
             host.reconcile_frequency_chunk(&self.world, pos);
         }
+        crate::authority::hand_use::casting::forget_broken(self, pos);
         self.dirty_chunks.insert(pos);
         self.publish_dirty.insert(pos);
         let rev = self.chunk_revs.entry([pos.x, pos.y, pos.z]).or_insert(0);

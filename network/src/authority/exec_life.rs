@@ -9,6 +9,7 @@
 //! 作修订：重放时当前偏移等于提交后值就算已含，其余一律重做（绝对写入）。崩溃会让模拟时钟回到
 //! 上次存档，所以重做后的相位只保证落在当时算出的日出偏移上，不保证与崩溃前同一毫秒。
 
+use super::act_terrain::LocalTerrain;
 use super::command::{chunk_of_block, AuthorityCommand, CommandReceipt};
 use super::handoff::Ledger;
 use super::handoff_hook::Part;
@@ -18,8 +19,10 @@ use super::terrain::{TerrainSnapshot, TERRAIN_ID};
 use anyhow::{anyhow, bail, Result};
 use mw_actions::base::BaseStages;
 use mw_actions::life::LifeStages;
+use mw_coord::Coord;
 use mw_journal::Handoff;
 use mw_mod_environment::EnvironmentStage;
+use mw_mod_terrain::TerrainRead;
 use mw_runtime::action::Stage;
 use mw_runtime::RawCmd;
 use mw_session::{Digest, OpId, PlayerId};
@@ -121,7 +124,11 @@ fn commit(
             st.world.revision(TERRAIN_ID).unwrap_or(0) + 1,
             placed + lines.len() as u64,
         ),
-        AuthorityCommand::Sleep { .. } => (st.players.stable_rev(player) + 1, placed),
+        // 睡觉不用放置数，这一位告诉客户端跳没跳夜：跳了的话话由聊天栏说，界面不再重复。
+        AuthorityCommand::Sleep { .. } => (
+            st.players.stable_rev(player) + 1,
+            u64::from(!Stage::is_empty(&env)),
+        ),
         _ => (st.diets.stable_rev(player.0) + 1, placed),
     };
     let expected = CommandReceipt {
@@ -169,12 +176,33 @@ fn commit(
         st.mark_chunk_dirty(chunk_of_block(&p));
     }
     if let AuthorityCommand::Sleep { bed } = *cmd {
-        st.note_sleep(player, bed, !Stage::is_empty(&env));
+        let skipped = !Stage::is_empty(&env);
+        st.note_sleep(player, bed, skipped);
+        if skipped {
+            let said = if is_bed_at(st, bed) {
+                "已入睡至黎明，并绑定床铺重生点"
+            } else {
+                "靠着篝火睡到了天亮（没有床，重生点不变）"
+            };
+            if let Err(e) = st.chat.tell(player, said.into()) {
+                eprintln!("mw-network: sleep notice skipped: {e:#}");
+            }
+        }
     }
     if matches!(cmd, AuthorityCommand::Eat { .. }) {
         st.diets.mark_ate(player.0, st.world.now_ms());
     }
     Ok(expected)
+}
+
+/// `at` 处是床，不是能靠着过夜的篝火。
+fn is_bed_at(st: &AuthorityState, at: [Coord; 3]) -> bool {
+    let block = st.terrain_snapshot().ok().and_then(|snapshot| {
+        let terrain = LocalTerrain::gather(snapshot, &st.block_table, &st.chunk_revs, at, at);
+        terrain.block(at)
+    });
+    let name = block.and_then(|b| st.block_names.get(b.0 as usize));
+    name.is_some_and(|n| mw_sandbox::bed::is_bed(n))
 }
 
 /// 环境差量的日志部分：修订取太阳偏移（补码按 `u64` 存），提交前后相同则没有。

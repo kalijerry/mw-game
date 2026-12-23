@@ -7,8 +7,8 @@ use mw_mod_magic::ENRICH_ORES;
 use std::collections::BTreeSet;
 
 use mw_content::shard_items::{
-    comb_byproducts, farm_byproducts, mix_byproducts, ore_byproducts, ore_grade_byproducts,
-    recycle_byproducts,
+    comb_byproducts, era_byproducts, farm_byproducts, mix_byproducts, ore_byproducts,
+    ore_grade_byproducts, recycle_byproducts,
 };
 use mw_items::{ItemRegistry, ItemStack, Kind, Recipe, RecipeRegistry};
 
@@ -59,6 +59,12 @@ const GIVEN: &[(&str, &str)] = &[
     ("produce_cotton", "种出来"),
     ("produce_herb", "种出来"),
     ("produce_wheat", "种出来"),
+    ("produce_barley", "种出来"),
+    ("produce_rye", "种出来"),
+    ("produce_rice", "种出来"),
+    ("produce_maize", "种出来"),
+    ("produce_coffee", "种出来"),
+    ("produce_cocoa", "种出来"),
     ("egg", "养殖与钓鱼"),
     ("fleece", "养殖与钓鱼"),
     ("raw_fish", "养殖与钓鱼"),
@@ -113,6 +119,7 @@ fn add_byproducts(items: &ItemRegistry, recipes: &mut RecipeRegistry) {
         ore_byproducts(),
         ore_grade_byproducts(),
         farm_byproducts(&exists),
+        era_byproducts(&exists),
         mix_byproducts(&exists),
         comb_byproducts(&exists),
         recycle_byproducts(&exists),

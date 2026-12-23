@@ -15,6 +15,8 @@ pub(crate) struct Channels {
     pub(crate) traffic: Arc<std::sync::OnceLock<Arc<crate::Traffic>>>,
     /// 握手收到的服务端模拟距离上限（0 表示尚未收到）。
     pub(crate) sim_cap: Arc<std::sync::atomic::AtomicU8>,
+    /// 最近一次入场响应携带的相对速度位模式。
+    pub(crate) spawn_vel: Arc<[std::sync::atomic::AtomicU32; 3]>,
 }
 
 pub(crate) fn run(
@@ -34,6 +36,7 @@ pub(crate) fn run(
         motion_rx,
         traffic,
         sim_cap,
+        spawn_vel,
     } = channels;
     let Ok(rt) = tokio::runtime::Builder::new_current_thread()
         .enable_all()
@@ -47,6 +50,7 @@ pub(crate) fn run(
     rt.block_on(async move {
         let mut w = Worker::over(opened, blocks, source, event_tx);
         w.sim_cap = sim_cap;
+        w.spawn_vel = spawn_vel;
         let _ = traffic.set(w.client.session().traffic());
         w.presence.pose = Some(pose_rx.clone());
         w.start_mover(trail_rx);
