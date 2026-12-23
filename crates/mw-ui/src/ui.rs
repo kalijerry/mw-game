@@ -67,6 +67,7 @@ pub struct Ui {
     /// 刚离开的界面还没被取走的格子操作（关窗时的退回记录）。
     pub(crate) left_ops: Vec<crate::slot_ops::SlotOp>,
     pub(crate) dock: crate::lookup_dock::LookupDock,
+    pub(crate) rail: crate::bookmark_rail::BookmarkRail,
     pub(crate) bookmarks: mw_items::BookmarkStore,
     pub(crate) overlay_hidden: bool,
     /// 叠在当前界面上的生产流程图。
@@ -105,6 +106,7 @@ impl Ui {
             scope: UiScope::default(),
             left_ops: Vec::new(),
             dock: Default::default(),
+            rail: Default::default(),
             bookmarks,
             overlay_hidden: false,
             flow: None,
