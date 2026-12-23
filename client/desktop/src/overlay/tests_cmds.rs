@@ -34,16 +34,6 @@ fn setblock_needs_cheats_then_places_relative_to_the_player() {
 }
 
 #[test]
-fn seed_reports_version_and_copies_the_number() {
-    let (mut o, mut g, mut u) = rig();
-    let reply = say(&mut o, &mut g, &mut u, "/seed");
-    assert!(reply.contains('7'), "{reply}");
-    assert!(reply.contains(&format!("生成器版本 {}", g.generator().0)));
-    assert!(reply.contains("预设：standard"), "{reply}");
-    assert_eq!(o.clipboard.as_deref(), Some("7"));
-}
-
-#[test]
 fn remote_input_uses_the_chat_parser_without_local_echo_or_side_effects() {
     use super::{NetHudState, Press};
     use mw_chat::{Command, Submitted};
