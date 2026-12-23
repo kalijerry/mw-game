@@ -209,7 +209,7 @@ impl VoxelGame {
             events: &device_events,
             terrain_events: &events,
             dt,
-            eye: out.camera.eye,
+            eye: out.camera.eye.as_vec3(),
             sim_range: Some(&sim_range),
             decks,
             action: out.action,
