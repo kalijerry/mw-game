@@ -14,7 +14,10 @@ impl VoxelGame {
             return;
         }
         if self.remote_life.is_some() || self.dim.spaces.yard.is_none() {
-            let fallback: Vec<_> = clusters.iter().flat_map(|c| c.iter().map(|&(p, _)| p)).collect();
+            let fallback: Vec<_> = clusters
+                .iter()
+                .flat_map(|c| c.iter().map(|&(p, _)| p))
+                .collect();
             self.dim.physics.fall_in_grid(&fallback);
             return;
         }

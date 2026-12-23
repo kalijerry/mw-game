@@ -66,10 +66,7 @@ fn host_3x3(put: &[(BlockPos, BlockId)]) -> AuthorityState {
 }
 
 fn block_at(st: &AuthorityState, p: BlockPos) -> BlockId {
-    let (_, terrain) = st
-        .world
-        .snapshot_of::<TerrainSnapshot>(TERRAIN_ID)
-        .unwrap();
+    let (_, terrain) = st.world.snapshot_of::<TerrainSnapshot>(TERRAIN_ID).unwrap();
     terrain.chunks[&p.chunk()].get(p.local())
 }
 
@@ -161,7 +158,10 @@ fn server_loose_sand_accelerates_lands_and_streams_via_playback() {
             if let Some(k) = st.decks.yard.as_ref().and_then(|y| y.fleet.keys().next()) {
                 assert_eq!(block_at(&st, start), AIR);
                 assert!(st.decks.yard.as_ref().unwrap().fleet.core(k).is_none());
-                assert!(st.decks.craft(k).is_some(), "新下落体须写入 decks.known 供查询下发");
+                assert!(
+                    st.decks.craft(k).is_some(),
+                    "新下落体须写入 decks.known 供查询下发"
+                );
                 key = Some(k);
             }
         }
@@ -191,7 +191,10 @@ fn server_loose_sand_accelerates_lands_and_streams_via_playback() {
         ys[mid] - ys[ys.len() - 1] > (ys[0] - ys[mid]) * 1.2,
         "服务端下落应加速"
     );
-    assert!(!client_ys.is_empty(), "联机客户端 Playback 应显示无核心下落体");
+    assert!(
+        !client_ys.is_empty(),
+        "联机客户端 Playback 应显示无核心下落体"
+    );
     for pair in client_ys.windows(2) {
         assert!(pair[1] <= pair[0], "客户端插值高度不应上升");
     }
@@ -211,7 +214,8 @@ fn server_loose_fallback_runs_in_grid_when_busy() {
     let mut st = host_3x3(&put);
     for i in 0..mw_fleet::LOOSE_MOST {
         let p = BlockPos::new(i as i32 % 16, 12, (i as i32 / 16) + 2);
-        st.launch_loose(vec![vec![([p.x, p.y, p.z], SAND)]]).unwrap();
+        st.launch_loose(vec![vec![([p.x, p.y, p.z], SAND)]])
+            .unwrap();
     }
     let extra = BlockPos::new(5, 4, 1);
     let rev = st.world.revision(TERRAIN_ID).unwrap();

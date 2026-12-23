@@ -48,7 +48,11 @@ fn sand_falls_ten_blocks_with_acceleration_and_lands() {
     }
 
     assert!(key.is_some(), "沙块应进入附着空间做真实下落");
-    assert!(ys.len() >= 6, "下落途中应采到足够姿态样本，实得 {}", ys.len());
+    assert!(
+        ys.len() >= 6,
+        "下落途中应采到足够姿态样本，实得 {}",
+        ys.len()
+    );
     for pair in ys.windows(2) {
         assert!(
             pair[1] <= pair[0],

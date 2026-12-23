@@ -137,8 +137,7 @@ impl AuthorityState {
                 fallback.extend(cluster.iter().map(|&(p, _)| p));
                 continue;
             }
-            let air_sets: Vec<(Pos, BlockId)> =
-                cluster.iter().map(|&(p, _)| (p, AIR)).collect();
+            let air_sets: Vec<(Pos, BlockId)> = cluster.iter().map(|&(p, _)| (p, AIR)).collect();
             self.commit_decks(None, &group(&air_sets), Vec::new())?;
         }
         if !fallback.is_empty() {
