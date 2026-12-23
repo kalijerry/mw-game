@@ -116,7 +116,8 @@ impl FactoryHost {
             })
             .or_else(|| {
                 let plan = self.state.structures.plan(at)?;
-                Some(mw_factory_host::PlanSheet::new(&plan).encode())
+                let sheet = mw_factory_host::PlanSheet::new(&plan);
+                Some(sheet.encode(|b| self.origin.block_name(b)))
             })
     }
 

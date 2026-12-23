@@ -175,7 +175,7 @@ async fn a_client_orders_digging_and_filling_from_the_post() -> Result<()> {
 async fn gaps(c: &LiveClient) -> Result<Option<u32>> {
     let (_, snap) = c.fetch_machine(Mode::Tcp, KILN).await?;
     let data = snap.data.filter(|d| mw_factory_host::PlanSheet::matches(d));
-    let sheet = data.map(|d| mw_factory_host::PlanSheet::decode(&d));
+    let sheet = data.map(|d| mw_factory_host::PlanSheet::decode(&d, |_| Some(mw_world::AIR)));
     let sheet = sheet.transpose().map_err(|e| anyhow!(e))?;
     Ok(sheet.map(|s| s.need.iter().map(|n| n.1).sum()))
 }
