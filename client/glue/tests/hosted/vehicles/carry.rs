@@ -15,7 +15,7 @@ pub(super) fn view() -> StreamConfig {
 }
 
 /// 一路平到底的世界。高 0 那一层是草皮，人站在高 1。
-pub(super) fn plain() -> crate::World {
+pub(crate) fn plain() -> crate::World {
     let tmp = tempfile::tempdir().unwrap();
     let dir = tmp.path().join("world");
     let spec = NewWorldSpec {
