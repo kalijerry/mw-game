@@ -20,11 +20,9 @@ use crate::ui_audio::UiSound;
 /// 物品格边长，格子之间不留缝。
 pub(crate) const CELL: f32 = 32.0;
 /// 查询栏的常规宽度：七列物品加两侧边距。
-pub const DOCK_WIDTH: f32 = 232.0;
+pub const DOCK_WIDTH: f32 = crate::layout_3col::DOCK_DEFAULT;
 /// 窄到三列还放不下就不显示。
-pub const DOCK_MIN: f32 = 104.0;
-/// 查询栏与屏幕边缘、窗口之间的间距。
-const EDGE: f32 = 4.0;
+pub const DOCK_MIN: f32 = crate::layout_3col::DOCK_MIN;
 /// 翻页行与搜索行的高度。
 pub(crate) const BAR: f32 = 24.0;
 
@@ -72,24 +70,17 @@ pub struct Placement {
     pub mark: Rect,
 }
 
-/// `panel` 是当前窗口居中时的外框。右侧够宽就不动窗口；不够就把窗口左移；
-/// 左移到底仍不够再减少列数；减到 [`DOCK_MIN`] 还放不下返回 `None`。
+/// 由三栏协调器算出的右栏矩形与主屏位移构造 [`Placement`]，书签筛选按钮固定在搜索框左侧。
+pub(crate) fn placement_from(rect: Rect, shift: f32) -> Placement {
+    let mark = Rect::new(rect.x, rect.bottom() - BAR, BAR, BAR);
+    Placement { rect, shift, mark }
+}
+
+/// `panel` 是当前窗口居中时的外框。经 [`crate::layout_3col::place_dock_only`] 计算右栏位置与让位，
+/// 移除旧左下角孤立按钮冗余，统一把书签筛选键放在右栏搜索框左侧。
 pub fn place(size: (f32, f32), panel: Rect) -> Option<Placement> {
-    let width = (size.0 - panel.w - 3.0 * EDGE).min(DOCK_WIDTH).floor();
-    if width < DOCK_MIN || size.1 < 200.0 {
-        return None;
-    }
-    let x = size.0 - width - EDGE;
-    let shift = (x - EDGE - panel.right()).min(0.0).floor();
-    let rect = Rect::new(x, EDGE, width, size.1 - 2.0 * EDGE);
-    let corner = Rect::new(EDGE, size.1 - BAR - EDGE, BAR, BAR);
-    let covered = corner.right() > panel.x + shift && corner.y < panel.bottom();
-    let mark = if covered {
-        Rect::new(rect.x, rect.bottom() - BAR, BAR, BAR)
-    } else {
-        corner
-    };
-    Some(Placement { rect, shift, mark })
+    let (rect, shift) = crate::layout_3col::place_dock_only(size, panel)?;
+    Some(placement_from(rect, shift))
 }
 
 impl LookupDock {

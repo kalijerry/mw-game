@@ -76,7 +76,7 @@ impl AuthorityState {
             .is_some_and(|id| self.dims.restore(player, id.clone()));
         if restored {
             if let Some(id) = parsed {
-                self.in_dim(&id, AuthorityState::ensure_factory)??;
+                self.ensure_factory_in(&id)?;
             }
         } else if self.dims.current(player).dim.as_str() != stored {
             let who = (player, OpId(0), now, Digest(0));

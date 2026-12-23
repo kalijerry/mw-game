@@ -1,1 +1,11 @@
 //! 工厂和电力。加用例只改这个目录。
+mod circuit_play;
+mod flower_beams;
+mod flower_kit;
+mod flower_lattice;
+mod flower_signals;
+mod lab_pages;
+mod lab_supplies;
+mod machine_hand;
+mod machine_kit;
+mod machine_open;

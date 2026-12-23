@@ -230,8 +230,7 @@ fn lookup_history_64_cap_branch_truncation_station_recipes_and_ctrl_o_overlay() 
 
     let gear = items.id("iron_gear").unwrap();
     ui.dock_mut().show(gear, DockMode::HowToMake);
-    let dock_rect = ui.dock_rect().unwrap();
-    let win_area = Rect::new(0.0, 0.0, dock_rect.x - 4.0, WIDE.1);
+    let win_area = ui.layout_3col().unwrap().recipe_area;
     let book = StationBook::default();
     let page = ui.dock_mut().window.page(&d, &p.inv, &book).unwrap();
     let (_, _, title_strip) = ui.dock_mut().window.header_rects(win_area, &page);
@@ -263,16 +262,19 @@ fn lookup_history_64_cap_branch_truncation_station_recipes_and_ctrl_o_overlay() 
     ui.event(&UiEvent::Key(Key::ToggleRecipeOverlay), &d, &mut p, None);
     assert!(ui.overlay_hidden());
     assert!(ui.dock_rect().is_none());
+    assert!(ui.rail_rect().is_none());
     let restore = ui.overlay_toggle_rect().expect("隐藏态应显示边缘恢复按钮");
     ui.draw_screen(&d, &p, None, &mut DrawList::default());
 
     ui.event(&UiEvent::Key(Key::ToggleRecipeOverlay), &d, &mut p, None);
     assert!(!ui.overlay_hidden());
     assert!(ui.dock_rect().is_some());
+    assert!(ui.rail_rect().is_some());
 
     ui.event(&UiEvent::Key(Key::ToggleRecipeOverlay), &d, &mut p, None);
     assert!(ui.overlay_hidden());
     click_center(&mut ui, &d, &mut p, restore, Button::Left);
     assert!(!ui.overlay_hidden());
     assert!(ui.dock_rect().is_some());
+    assert!(ui.rail_rect().is_some());
 }

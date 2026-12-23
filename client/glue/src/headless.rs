@@ -15,6 +15,9 @@ use mw_stream::StreamConfig;
 use mw_world::{BlockPos, Coord};
 use std::{collections::BTreeMap, path::Path, sync::Arc};
 
+mod vault;
+pub use vault::VaultReply;
+
 /// 本机玩家的票据。服务只在进程内，不对外。
 const TICKET: [u8; 32] = [7; 32];
 
@@ -46,6 +49,10 @@ pub struct Headless {
     pub beds: u64,
     /// 最近一次收到的本人路标。
     pub waypoints: Option<Vec<u8>>,
+    /// 最近一次库网终端查询的回话，取走为止。
+    pub vault: Option<VaultReply>,
+    /// 服务端说给本人听的话，按到达顺序。
+    pub told: Vec<String>,
     /// 斜杠指令的回执，按到达顺序：成败和原文。
     pub replies: Vec<(bool, String)>,
     /// 还没回话的容器查询数。
@@ -104,6 +111,8 @@ impl Headless {
             inventory: None,
             inventories: 0,
             beds: 0,
+            vault: None,
+            told: Vec::new(),
             replies: Vec::new(),
             waypoints: None,
             chest_wait: 0,
@@ -179,6 +188,9 @@ impl Headless {
                         self.machine = Some((pos, data));
                     }
                 }
+                SessionEvent::VaultContents { view, .. } => self.vault = Some(Ok(view)),
+                SessionEvent::VaultQueryFailed { error, .. } => self.vault = Some(Err(error)),
+                SessionEvent::ChatMessage { text, .. } => self.told.push(text),
                 SessionEvent::Inventory { data, .. } => self.inventory = Some(data),
                 SessionEvent::Waypoints(book) => self.waypoints = Some(book),
                 // 和桌面端一样收尾预测：确认后等下一份区块，没执行就撤掉。
