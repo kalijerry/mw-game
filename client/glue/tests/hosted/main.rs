@@ -6,6 +6,7 @@ mod doors;
 mod offhand;
 mod survival;
 mod throws;
+mod tools;
 mod torches;
 
 use mw_net_glue::Stepper;

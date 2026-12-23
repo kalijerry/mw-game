@@ -5,11 +5,11 @@ use crate::model::ModelLayer;
 use std::collections::{BTreeMap, BTreeSet};
 
 impl ModelLayer {
-    /// 让登记的整体正好等于 `now`（键是整体的编号，值是它的格）：多出来的撤销，格变了的替换，没变的不动。
+    /// 让登记的整体正好等于 `now`（键是整体所属的完整世界坐标，值是它的格）：多出来的撤销，格变了的替换，没变的不动。
     /// 返回要重建网格的区块，可能为空。
-    pub fn sync(&self, now: &BTreeMap<u64, Vec<BlockPos>>) -> Vec<ChunkPos> {
+    pub fn sync(&self, now: &BTreeMap<BlockPos, Vec<BlockPos>>) -> Vec<ChunkPos> {
         let mut touched = BTreeSet::new();
-        let gone: Vec<u64> = {
+        let gone: Vec<BlockPos> = {
             let g = self.set.read().unwrap_or_else(|e| e.into_inner());
             g.owners
                 .keys()
