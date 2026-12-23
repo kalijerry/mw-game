@@ -73,7 +73,8 @@ pub(super) fn hand_over(mut game: VoxelGame, dir: &Path) -> Result<(), String> {
     mw_local_host::mark_hosted(dir)
 }
 
-/// 复制一份旧单机的世界并交给本地宿主，返回副本目录和要告诉玩家的话。
+/// 复制一份旧单机的世界并交给本地宿主，返回副本目录和要告诉玩家的话。旧布局在副本上升级，
+/// 失败时删掉副本。
 pub(super) fn copy(dir: &Path) -> Result<(PathBuf, String), String> {
     let bad = || format!("bad world directory {}", dir.display());
     let root = dir.parent().ok_or_else(bad)?;
@@ -90,7 +91,7 @@ pub(super) fn copy(dir: &Path) -> Result<(PathBuf, String), String> {
     );
     mw_save::manage::copy_world(root, slug, &twin, Some(&name)).map_err(|e| e.to_string())?;
     let to = root.join(twin);
-    if let Err(e) = mw_local_host::mark_hosted(&to) {
+    if let Err(e) = mw_local_host::adopt_copy(&to) {
         let _ = std::fs::remove_dir_all(&to);
         return Err(e);
     }
