@@ -181,8 +181,8 @@ impl Play {
         self.update_look(&out, input.movement.sneak);
         let cargo = self.cargo_marks();
         let raw = self.egui_input();
-        let camera = self.camera_view(&out);
-        self.update_hand(&out, &input, camera, dt);
+        let (eye, forward, up) = self.camera_view(&out);
+        self.update_hand(&out, &input, [eye.as_vec3(), forward, up], dt);
         let perf = (
             self.present.as_str(),
             self.display.frame_ms,
@@ -190,7 +190,8 @@ impl Play {
         );
         let mut hud = status::hud_info(&self.game, &self.vui.ui, notice.as_deref(), perf);
         self.finish_hud(&mut hud, &out);
-        let (marks, [eye, forward, up]) = (self.frame_marks(&out, cargo), self.camera_view(&out));
+        let (marks, (at, forward, up)) = (self.frame_marks(&out, cargo), self.camera_view(&out));
+        let eye = at.as_vec3();
         view::set_submerged(&mut self.gpu, &self.game, eye);
         view::set_spectacles(&mut self.gpu, &self.game, dt);
         let ctx = self.gui.egui_ctx().clone();
@@ -198,7 +199,7 @@ impl Play {
             self.vui.ui.push_events(self.pad_ui.drain(..));
         }
         let frame = Frame {
-            eye,
+            eye: at,
             forward,
             up,
             seconds,

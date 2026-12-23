@@ -48,15 +48,18 @@ impl Play {
 
     /// 渲染用的相机位置、朝向和上方：F5 的第三人称视角在这里换算，射线与交互不受影响。
     /// 在大环上时，上方跟着脚下的地面走。
-    pub(super) fn camera_view(&self, out: &mw_play::FrameOutput) -> [glam::Vec3; 3] {
+    pub(super) fn camera_view(
+        &self,
+        out: &mw_play::FrameOutput,
+    ) -> (glam::DVec3, glam::Vec3, glam::Vec3) {
         if let Some((eye, forward)) = self.command.camera() {
-            return [eye, forward, glam::Vec3::Y];
+            return (eye.as_dvec3(), forward, glam::Vec3::Y);
         }
         let level = (self.game.player().look.direction(), glam::Vec3::Y);
         let (forward, up) = self.game.space_view().unwrap_or(level);
         let mode = self.overlay.view;
         let (eye, forward) = self.game.render_view(mode, out.camera.eye, forward);
-        [eye.as_vec3(), forward, up]
+        (eye, forward, up)
     }
 
     /// 画面里看得见自己：第三人称或指挥台。
