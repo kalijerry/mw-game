@@ -38,6 +38,8 @@ pub(super) struct VitalsHost {
     pub(super) indexed: BTreeSet<u64>,
     /// 戴着谐盾护符的玩家的护盾；不落盘。
     pub(super) shields: BTreeMap<u64, mw_packs::ShieldCharm>,
+    /// 戴着滋养护符的玩家的进食冷却；不落盘。
+    pub(super) nourish: BTreeMap<u64, mw_packs::NourishCharm>,
 }
 
 impl Default for VitalsHost {
@@ -57,6 +59,7 @@ impl VitalsHost {
             indexed: stored.keys().copied().collect(),
             stored,
             shields: BTreeMap::new(),
+            nourish: BTreeMap::new(),
         }
     }
 

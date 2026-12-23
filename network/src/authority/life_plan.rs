@@ -108,7 +108,7 @@ impl AuthorityState {
     }
 
     /// 构造各域副本并跑一次 `run_life`。外层 `Err` 是准备阶段失败，内层是域的拒绝。
-    fn run_views(
+    pub(super) fn run_views(
         &mut self,
         player: PlayerId,
         op: OpId,
