@@ -7,7 +7,7 @@ use mw_player::FrameInput;
 use mw_stream::StreamConfig;
 use mw_voyage::capsule::{self, Ship, BEACON, CONSOLE};
 use mw_voyage::structures::{drill_layout, port_layout, CARGO_CONSOLE};
-use mw_world::{BlockPos, BlockRegistry};
+use mw_world::{BlockPos, BlockRegistry, Coord};
 
 /// 帧推进到落点和区块都定下来。时间不走。
 fn settle(game: &mut VoxelGame) {
@@ -28,7 +28,11 @@ fn put(game: &mut VoxelGame, at: BlockPos, name: &str) {
 
 fn feet(game: &VoxelGame) -> BlockPos {
     let p = game.player().body.pos;
-    BlockPos::new(p.x.floor() as i32, p.y.floor() as i32, p.z.floor() as i32)
+    BlockPos::new(
+        p.x.floor() as Coord,
+        p.y.floor() as Coord,
+        p.z.floor() as Coord,
+    )
 }
 
 #[test]

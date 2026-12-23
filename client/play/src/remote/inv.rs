@@ -5,6 +5,7 @@
 
 use crate::VoxelGame;
 use mw_items::{ItemRegistry, PlayerInv};
+use mw_world::Coord;
 use std::collections::BTreeMap;
 
 /// 一次拾取请求在多久内不重复发出。
@@ -73,7 +74,7 @@ pub enum RemoteCmd {
         /// 村民编号，请来时为 0。
         id: u64,
         /// 落脚点（毫米），其余操作为零。
-        pos_mm: [i32; 3],
+        pos_mm: [Coord; 3],
         /// 货单条目名。
         offer: String,
     },
@@ -84,7 +85,7 @@ pub enum RemoteCmd {
         /// 船的实体编号，放置时为 0。
         id: u64,
         /// 放置点（毫米），其余操作为零。
-        pos_mm: [i32; 3],
+        pos_mm: [Coord; 3],
     },
     /// 载具的出发（`op` 0）、坐上（1）、下来（2）、停车（3）、放下整车（4）。
     Vehicle {
@@ -93,21 +94,21 @@ pub enum RemoteCmd {
         /// 载具编号，放下整车时是朝向，出发和下来时为 0。
         id: u32,
         /// 出发时核心的坐标，或放下整车的位置，其余操作为零。
-        pos: [i32; 3],
+        pos: [Coord; 3],
     },
     /// 站在载具上挖一格或放一格。
     Deck(mw_fleet::DeckEdit),
     /// 指挥台上的工程命令，结论与进展由服务端用聊天栏告知。
     Crew {
         /// 指挥台方块坐标。
-        post: [i32; 3],
+        post: [Coord; 3],
         /// 具体命令。
         order: mw_crew::Order,
     },
     /// 箱包互转或光标点选箱格。
     Container {
         /// 容器方块坐标。
-        pos: [i32; 3],
+        pos: [Coord; 3],
         /// 0 取出整份、1 放入手持、2 左键点选、3 右键点选、4 从光标放下。
         kind: u8,
         /// 箱格序号。
@@ -130,31 +131,31 @@ pub enum RemoteCmd {
     /// 切换木门，`lower` 是下半格。
     Door {
         /// 下半格的世界坐标。
-        lower: [i32; 3],
+        lower: [Coord; 3],
     },
     /// 右键状态方块：开合、转导线或凿裂纹面，由服务端裁决。
     Interact {
         /// 方块坐标。
-        pos: [i32; 3],
+        pos: [Coord; 3],
     },
     /// 区域建造器右键：选区两角与是否潜行，其余由服务端取。
-    Area(Option<[[i32; 3]; 2]>, bool),
+    Area(Option<[[Coord; 3]; 2]>, bool),
     /// 给一片信号芯片装内容，由服务端裁决。
     Chip {
         /// 芯片坐标。
-        pos: [i32; 3],
+        pos: [Coord; 3],
         /// 内容从哪来。
         from: mw_circuit::ChipSource,
     },
     /// 睡在 `bed` 处的床上。
     Sleep {
         /// 床的世界坐标。
-        bed: [i32; 3],
+        bed: [Coord; 3],
     },
     /// 用手持名单卡切换吸物箱过滤。服务端重新校验主手和目标。
     VacuumCard {
         /// 被点击的吸物箱坐标。
-        pos: [i32; 3],
+        pos: [Coord; 3],
     },
     /// 把整张砂床交给服务端（`mw_casting::bed_text`）；`pour` 为真时接着浇一炉。
     Casting {
@@ -166,24 +167,24 @@ pub enum RemoteCmd {
     /// 手持工具对方块使用。服务端重新校验主手和目标。
     ToolUse {
         /// 被点击的方块坐标。
-        pos: [i32; 3],
+        pos: [Coord; 3],
     },
     /// 库网扳手断开或接回线缆的一面。
     CutFace {
         /// 线缆坐标。
-        pos: [i32; 3],
+        pos: [Coord; 3],
         /// 面的序号，即 `mw_world::Face::ALL` 的下标。
         face: u8,
     },
     /// 顺带做的农活（按住扫过的格、周围八格）：发的命令同 `ToolUse`，服务端拒绝时不提示。
     FarmSweep {
         /// 使用的方块坐标。
-        pos: [i32; 3],
+        pos: [Coord; 3],
     },
     /// 手持桶舀起 `pos` 的流体，或把满桶倒在 `pos` 的 `face` 面上。结果由服务端裁决。
     Bucket {
         /// 舀取时是流体格，倒出时是点中的方块。
-        pos: [i32; 3],
+        pos: [Coord; 3],
         /// 命中面，编号见 `mw_actions::base`。
         face: u8,
     },
@@ -218,7 +219,7 @@ pub(crate) struct Sync {
     pub(super) jobs: Vec<super::build::Job>,
     /// 这一帧要发的机器查询。
     #[cfg(feature = "factory")]
-    pub(super) queries: Vec<[i32; 3]>,
+    pub(super) queries: Vec<[Coord; 3]>,
     /// 服务端通知过的死亡与重生请求的进度。
     pub(super) death: super::respawn::Death,
 }

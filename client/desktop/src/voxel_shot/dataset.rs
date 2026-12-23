@@ -266,7 +266,7 @@ pub fn run(out: &Path, tier: Tier) -> Result<(), String> {
                 .borrow_mut()
                 .update(&mut gpu, &game, path.eye, 0.);
         }
-        view::set_submerged(&mut gpu, &game, path.eye);
+        view::set_submerged(&mut gpu, &game, path.eye.as_dvec3());
         crate::top_effects::reset(&mut gpu);
         crate::top_effects::ready(&mut gpu, &game);
         crate::moving::Moving::default().draw(&mut gpu, &mut game, &[], &path.frame(0));

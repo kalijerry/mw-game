@@ -4,7 +4,7 @@
 use mw_items::{ItemStack, PlayerInv};
 use mw_play::{Mode, SiteValue, Survival, VoxelGame};
 use mw_stream::StreamConfig;
-use mw_world::{BlockPos, BlockRegistry};
+use mw_world::{coord, BlockPos, BlockRegistry};
 
 fn frames(game: &mut VoxelGame, n: usize) {
     for _ in 0..n {
@@ -41,7 +41,7 @@ fn cells_live_die_and_power_a_furnace() {
         ..StreamConfig::default()
     };
     let mut game = VoxelGame::open(None, 946, cfg).unwrap();
-    let f = game.player().body.pos.floor().as_ivec3();
+    let f = mw_player::cell_at(game.player().body.pos);
     let p = BlockPos::new(f.x, f.y + 3, f.z);
     for _ in 0..3000 {
         game.frame(&Default::default(), 0.05);
@@ -61,7 +61,7 @@ fn cells_live_die_and_power_a_furnace() {
             }
         }
     }
-    let cell = |x: i32, z: i32| BlockPos::new(p.x + x, p.y + 1, p.z + z);
+    let cell = |x: i32, z: i32| BlockPos::new(p.x + coord(x), p.y + 1, p.z + coord(z));
     place(&mut game, p, "base:lattice_core");
     place(&mut game, BlockPos::new(p.x + 1, p.y, p.z), "base:cable");
     let furnace = BlockPos::new(p.x + 2, p.y, p.z);

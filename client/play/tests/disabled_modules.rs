@@ -21,7 +21,7 @@ fn new_game() -> VoxelGame {
 }
 
 fn wait_for_player_cell(g: &mut VoxelGame) -> BlockPos {
-    let f = g.player().body.pos.floor().as_ivec3();
+    let f = mw_player::cell_at(g.player().body.pos);
     let at = BlockPos::new(f.x, f.y, f.z);
     for _ in 0..300 {
         if g.block(at).is_some() {
@@ -52,8 +52,8 @@ fn disabling_machine_module_degrades_gracefully() {
     g.frame_with(&FrameInput::default(), 0.016, &mut s);
 
     let hit = Hit {
-        cell: glam::IVec3::new(at.x, at.y, at.z),
-        normal: glam::IVec3::Y,
+        cell: mw_player::CellVec::new(at.x, at.y, at.z),
+        normal: mw_player::CellVec::Y,
         distance: 1.0,
     };
     let info = g.look_info(Some(hit), true).unwrap();

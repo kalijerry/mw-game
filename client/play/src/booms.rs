@@ -4,7 +4,7 @@
 
 use crate::VoxelGame;
 use mw_mod_blast::{CHARGE_BLOCK, CHARGE_LIT_BLOCK};
-use mw_world::{BlockRegistry, Chunk, ChunkPos, AIR};
+use mw_world::{coord, BlockRegistry, Chunk, ChunkPos, Coord, AIR};
 use std::collections::VecDeque;
 
 /// 最多留几条。
@@ -31,13 +31,13 @@ pub(crate) struct Booms {
 }
 
 impl Booms {
-    pub(crate) fn record(&mut self, cells: &[[i32; 3]]) {
+    pub(crate) fn record(&mut self, cells: &[[Coord; 3]]) {
         if cells.is_empty() {
             return;
         }
         let n = cells.len() as f64;
         let at = std::array::from_fn(|i| {
-            (cells.iter().map(|c| f64::from(c[i])).sum::<f64>() / n + 0.5) as f32
+            (cells.iter().map(|c| c[i] as f64).sum::<f64>() / n + 0.5) as f32
         });
         let spots = cells.len().min(SAMPLES);
         let samples = std::array::from_fn(|k| {
@@ -86,9 +86,9 @@ impl VoxelGame {
                 continue;
             }
             let at = [
-                origin[0] + i32::from(local.x),
-                origin[1] + i32::from(local.y),
-                origin[2] + i32::from(local.z),
+                origin[0] + coord(i32::from(local.x)),
+                origin[1] + coord(i32::from(local.y)),
+                origin[2] + coord(i32::from(local.z)),
             ];
             if Some(before) == lit {
                 fired.push(at);
@@ -117,7 +117,7 @@ mod tests {
     #[test]
     fn a_few_charges_are_all_sampled_and_many_are_spread_out() {
         let mut booms = Booms::default();
-        let row = |n: i32| (0..n).map(|x| [x, 0, 0]).collect::<Vec<_>>();
+        let row = |n: Coord| (0..n).map(|x| [x, 0, 0]).collect::<Vec<_>>();
         booms.record(&row(3));
         booms.record(&row(4_800));
         let [few, many] = [0, 1].map(|i| booms.recent[i].1);

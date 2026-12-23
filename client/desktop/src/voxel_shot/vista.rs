@@ -223,7 +223,7 @@ pub fn shoot(
             };
         }
     }
-    view::set_submerged(&mut gpu, &game, eye);
+    view::set_submerged(&mut gpu, &game, eye.as_dvec3());
     view::set_spectacles(&mut gpu, &game, 0.);
     if at.dry {
         if let Some((voxels, _)) = gpu.voxels() {

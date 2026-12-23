@@ -7,6 +7,8 @@ pub use mw_factory_host::{
     item_color, CargoMark as PipeCargo, CartMark, FaceMark, ShipMark, WorkshopMarks,
 };
 pub use mw_machine::{FaceMode, FACE_STEPS};
+use mw_player::cell_at;
+use mw_world::Coord;
 
 /// 单机只画这么远（格）以内机器的进出面。
 const FACE_RADIUS: i32 = 24;
@@ -39,7 +41,7 @@ impl VoxelGame {
         ) {
             (Some(life), _) => life.marks.carts.clone(),
             (None, Some(factory)) => {
-                let at = self.player().body.pos.floor().as_ivec3();
+                let at = cell_at(self.player().body.pos);
                 factory.cart_marks(at.to_array(), CART_RADIUS)
             }
             (None, None) => Vec::new(),
@@ -56,7 +58,7 @@ impl VoxelGame {
         ) {
             (Some(life), _) => life.marks.ships.clone(),
             (None, Some(factory)) => {
-                let at = self.player().body.pos.floor().as_ivec3();
+                let at = cell_at(self.player().body.pos);
                 factory.ship_marks(at.to_array(), SHIP_RADIUS)
             }
             (None, None) => Vec::new(),
@@ -80,7 +82,7 @@ impl VoxelGame {
         if let Some(life) = &mut self.remote_life {
             // 断面不随区块下发：上一份有、这一份没有的接回来。
             let world = self.dim.streamer.world_mut();
-            let at = |c: [i32; 3]| mw_world::BlockPos::new(c[0], c[1], c[2]);
+            let at = |c: [Coord; 3]| mw_world::BlockPos::new(c[0], c[1], c[2]);
             for &(cell, _) in &life.marks.cuts {
                 if !marks.cuts.iter().any(|&(c, _)| c == cell) {
                     world.set_cut(at(cell), 0);
@@ -99,7 +101,7 @@ impl VoxelGame {
         if let Some(life) = &self.remote_life {
             return life.marks.faces.clone();
         }
-        let at = self.player().body.pos.floor().as_ivec3();
+        let at = cell_at(self.player().body.pos);
         self.industry()
             .map(|i| i.face_marks([at.x, at.y, at.z], FACE_RADIUS))
             .unwrap_or_default()

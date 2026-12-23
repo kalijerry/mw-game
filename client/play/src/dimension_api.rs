@@ -124,6 +124,7 @@ mod tests {
     use crate::pack::PackConfig;
     use mw_player::FrameInput;
     use mw_stream::StreamConfig;
+    use mw_world::Coord;
     use mw_world::{BlockId, BlockPos, BlockRegistry, Chunk, ChunkPos, ChunkSource};
     use std::sync::Arc;
 
@@ -178,9 +179,9 @@ mod tests {
         let mut main = game(1);
         let e = main.player.camera().eye;
         let p = BlockPos::new(
-            e.x.floor() as i32,
-            e.y.floor() as i32 - 2,
-            e.z.floor() as i32,
+            e.x.floor() as Coord,
+            e.y.floor() as Coord - 2,
+            e.z.floor() as Coord,
         );
         assert!(main.block(p).is_some(), "出生区块应已加载");
         let stone = main.registry.lookup("base:stone").expect("stone");

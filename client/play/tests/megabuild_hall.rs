@@ -5,7 +5,7 @@
 use mw_play::{default_items, megabuild::MegaNotice, VoxelGame};
 use mw_player::FrameInput;
 use mw_stream::StreamConfig;
-use mw_world::{BlockPos, BlockRegistry, AIR};
+use mw_world::{BlockPos, BlockRegistry, Coord, AIR};
 
 fn settle(g: &mut VoxelGame, frames: u32) {
     for _ in 0..frames {
@@ -25,7 +25,7 @@ fn the_turbine_hall_goes_up_around_the_set_on_natural_ground() {
     let mut g = VoxelGame::open(None, 101, cfg).unwrap();
     settle(&mut g, 600);
     let feet = g.player().body.pos;
-    let [x, y, z] = [feet.x, feet.y, feet.z].map(|v| v.floor() as i32);
+    let [x, y, z] = [feet.x, feet.y, feet.z].map(|v| v.floor() as Coord);
     let at = BlockPos::new(x + 14, y, z);
     let id = |g: &VoxelGame, name: &str| g.registry().lookup(name).unwrap();
     let controller = id(&g, "base:grand_turbine_controller_t6");

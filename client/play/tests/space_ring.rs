@@ -5,7 +5,7 @@ use kit::open_seeded as open;
 use mw_items::{ItemStack, PlayerInv};
 use mw_play::{default_items, Mode, RingPlan, Survival, VoxelGame};
 use mw_player::{FrameInput, MoveInput};
-use mw_world::{BlockPos, BlockRegistry, AIR};
+use mw_world::{coord, BlockPos, BlockRegistry, Coord, AIR};
 
 const DT: f32 = 1.0 / 60.0;
 
@@ -92,7 +92,7 @@ fn ride_dig_build_save_and_leave() {
     assert!(game.player().camera().eye.distance(eye(&game).as_dvec3()) < 0.3);
 
     // 低头挖开脚下，泥土进背包；再把石头放回去。
-    let below = BlockPos::new(feet.x.floor() as i32, -1, feet.z.floor() as i32);
+    let below = BlockPos::new(feet.x.floor() as Coord, -1, feet.z.floor() as Coord);
     assert_eq!(game.space_block(key, below), Some(dirt));
     let down = FrameInput {
         mouse_delta: glam::Vec2::new(0.0, 1e5),
@@ -185,7 +185,8 @@ fn the_ready_made_ring_is_furnished_and_can_be_removed() {
     // 边缘只能走，上面不长东西。
     let shape = game.ring_shape(key).unwrap();
     assert_eq!(shape.along(), 4096);
-    let rim = (0..shape.along() as i32).map(|u| game.space_block(key, BlockPos::new(u, 0, 30)));
+    let rim =
+        (0..shape.along() as i32).map(|u| game.space_block(key, BlockPos::new(coord(u), 0, 30)));
     assert!(rim.into_iter().all(|b| b == Some(AIR)));
     let landing = game.ring_landing().unwrap();
     game.space_draws(landing, 173.0);

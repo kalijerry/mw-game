@@ -11,7 +11,7 @@ use mw_mod_containers::Containers;
 use mw_mod_player::PlayersState;
 use mw_runtime::action::Reject;
 use mw_runtime::local::Interval;
-use mw_world::{body::home_of, BlockPos};
+use mw_world::{body::home_of, BlockPos, Coord};
 use std::sync::Arc;
 
 /// 阶段钩子。没有请求时什么都不做，也不改修订。
@@ -117,9 +117,9 @@ fn exec(
     }
     let eye = f.eye;
     let center = [
-        eye.x.floor() as i32,
-        eye.y.floor() as i32,
-        eye.z.floor() as i32,
+        eye.x.floor() as Coord,
+        eye.y.floor() as Coord,
+        eye.z.floor() as Coord,
     ];
     let items = p.base.items.clone();
     let world = f.streamer.world_mut();

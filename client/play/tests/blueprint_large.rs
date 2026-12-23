@@ -3,7 +3,7 @@
 use mw_play::VoxelGame;
 use mw_player::FrameInput;
 use mw_stream::StreamConfig;
-use mw_world::{BlockPos, BlockRegistry, AIR};
+use mw_world::{BlockPos, BlockRegistry, Coord, AIR};
 use std::time::{Duration, Instant};
 
 fn settle(g: &mut VoxelGame, frames: u32) {
@@ -26,9 +26,9 @@ fn fifty_thousand_blocks_are_copied_and_pasted_over_frames() {
     let feet = g.player().body.pos;
     // 在头顶的空中搭一块 50×20×50 的炸药。
     let from = BlockPos::new(
-        feet.x.floor() as i32 - 25,
-        feet.y.floor() as i32 + 6,
-        feet.z.floor() as i32 - 25,
+        feet.x.floor() as Coord - 25,
+        feet.y.floor() as Coord + 6,
+        feet.z.floor() as Coord - 25,
     );
     let charge = g.registry().lookup("base:tnt").expect("炸药");
     let size = [50, 20, 50];

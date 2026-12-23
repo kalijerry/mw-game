@@ -7,11 +7,12 @@ use crate::look_extra::LookLine;
 use crate::pack::PACKS_ID;
 use crate::pack_ctx::{InteractionOutcome, PackContext};
 use crate::survival::{Mode, Survival};
-use glam::{DVec3, IVec3};
+use glam::DVec3;
+use mw_player::CellVec;
 use mw_runtime::local::Interval;
 use mw_vitals::DamageSource;
 use mw_world::environment::EnvironmentView;
-use mw_world::{BlockId, BlockPos, WorldEvent};
+use mw_world::{BlockId, BlockPos, Coord, WorldEvent};
 
 pub(crate) const MELEE_COOLDOWN_MS: u64 = 400;
 
@@ -185,7 +186,7 @@ impl VoxelGame {
     pub(crate) fn dispatch_use_block(
         &mut self,
         pos: BlockPos,
-        normal: IVec3,
+        normal: CellVec,
         io: &mut PackStepIO<'_, '_>,
     ) -> bool {
         let outcomes = self.with_pack_ctx(
@@ -256,13 +257,11 @@ impl VoxelGame {
 }
 
 /// 一组区域：中心格与半径。
-type RiteZones = Vec<([i32; 3], u32)>;
-/// 保湿区域按世界格坐标。
-type WetZones = Vec<([mw_world::Coord; 3], u32)>;
+type Zones = Vec<([Coord; 3], u32)>;
 
 impl VoxelGame {
     /// 种植装置种下的作物格。
-    fn planted(&self) -> Vec<([i32; 3], &'static str)> {
+    fn planted(&self) -> Vec<([Coord; 3], &'static str)> {
         #[cfg(feature = "factory")]
         if let Some(factory) = self.dim.simulation.state().factory.as_ref() {
             if let Some(sites) = factory.sites.as_ref() {
@@ -273,7 +272,7 @@ impl VoxelGame {
     }
 
     /// 仪式等划出的区域：（不刷敌怪，耕地保湿）。
-    fn rite_zones(&self) -> (RiteZones, WetZones) {
+    fn rite_zones(&self) -> (Zones, Zones) {
         #[cfg(feature = "factory")]
         if let Some(factory) = self.dim.simulation.state().factory.as_ref() {
             if let Some(sites) = factory.sites.as_ref() {

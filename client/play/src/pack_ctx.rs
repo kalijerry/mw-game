@@ -7,7 +7,7 @@ use glam::DVec3;
 use mw_items::{ItemRegistry, ItemStack, PlayerInv};
 use mw_vitals::DamageSource;
 use mw_world::environment::{EnvironmentView, WeatherRegistry};
-use mw_world::{BlockId, BlockPos, Registry, World};
+use mw_world::{BlockId, BlockPos, Coord, Registry, World};
 
 /// 玩法包之间的单向通知：发出方不依赖接收方，接收方按需忽略。
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -102,11 +102,11 @@ pub struct PackContext<'a> {
     pub seed: i64,
     pub now_ms: u64,
     /// 不刷敌怪的区域：中心格与半径。
-    pub quiet: &'a [([i32; 3], u32)],
+    pub quiet: &'a [([Coord; 3], u32)],
     /// 种植装置种下、还在地里的作物格与种子名。
-    pub planted: &'a [([i32; 3], &'static str)],
+    pub planted: &'a [([Coord; 3], &'static str)],
     /// 仪式划出的保湿区域：中心格与半径。
-    pub wet: &'a [([mw_world::Coord; 3], u32)],
+    pub wet: &'a [([Coord; 3], u32)],
     /// 本次派发结束后广播给全部玩法包的事件。
     pub events: &'a mut Vec<PackEvent>,
     /// 地形域修订与待发记录；玩法包通过 [`Self::commit_block`] 等入口写格子。
@@ -125,7 +125,7 @@ impl PackContext<'_> {
 
     /// 经地形域成批提交方块写入，每个被触及的区块修订只加一。
     #[cfg_attr(not(feature = "factory"), allow(dead_code))]
-    pub(crate) fn commit_blocks(&mut self, sets: &[(BlockPos, BlockId)]) -> Vec<[i32; 3]> {
+    pub(crate) fn commit_blocks(&mut self, sets: &[(BlockPos, BlockId)]) -> Vec<[Coord; 3]> {
         crate::actions::commit_terrain_checked(
             self.world,
             self.registry,

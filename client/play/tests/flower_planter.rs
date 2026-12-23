@@ -4,7 +4,7 @@
 use mw_items::ItemStack;
 use mw_play::{SiteValue, VoxelGame};
 use mw_stream::StreamConfig;
-use mw_world::{BlockPos, BlockRegistry};
+use mw_world::{coord, BlockPos, BlockRegistry};
 
 fn frames(game: &mut VoxelGame, n: usize) {
     for _ in 0..n {
@@ -52,7 +52,7 @@ fn powered_planter_sows_empty_farmland() {
         ..StreamConfig::default()
     };
     let mut game = VoxelGame::open(None, 946, cfg).unwrap();
-    let f = game.player().body.pos.floor().as_ivec3();
+    let f = mw_player::cell_at(game.player().body.pos);
     let p = BlockPos::new(f.x, f.y + 3, f.z);
     for _ in 0..3000 {
         game.frame(&Default::default(), 0.05);
@@ -61,7 +61,8 @@ fn powered_planter_sows_empty_farmland() {
         }
         std::thread::sleep(std::time::Duration::from_millis(2));
     }
-    let near = |x: i32, y: i32, z: i32| BlockPos::new(p.x + x, p.y + y, p.z + z);
+    let near =
+        |x: i32, y: i32, z: i32| BlockPos::new(p.x + coord(x), p.y + coord(y), p.z + coord(z));
     for x in -4..=4 {
         for z in -4..=4 {
             place(&mut game, near(x, 0, z), "base:air");
@@ -89,8 +90,8 @@ fn powered_planter_sows_empty_farmland() {
     // 农田认领了这株：准星能看到养分和作物名。
     let crop = near(-2, 0, 0);
     let hit = mw_player::Hit {
-        cell: glam::IVec3::new(crop.x, crop.y, crop.z),
-        normal: glam::IVec3::Y,
+        cell: mw_player::CellVec::new(crop.x, crop.y, crop.z),
+        normal: mw_player::CellVec::Y,
         distance: 2.0,
     };
     let lines = game.look_info(Some(hit), true).unwrap().lines;
