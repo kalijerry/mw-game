@@ -35,7 +35,7 @@ def settler():
     """The settler: a long low hearth where matte sinks and slag floats off. 10 x 5 x 6."""
     solids = plinth(160, 96) + [
         box(8, 4.6, 16, 152, 44, 80, "copper"), box(12, 44, 20, 148, 52, 76, "gray"),
-        *[box(x, 4.6, 12, x + 6, 56, 84, "steel_rivet") for x in (8, 44, 80, 116, 146)],
+        *[box(x, 4.6, 12, x + 6, 56, 84, "steel_rivet") for x in (10, 44, 80, 116, 144)],
         # taphole launders: matte to the west, slag to the east
         box(18, 4.6, 4, 40, 16, 16, "graphite"), box(120, 4.6, 4, 142, 24, 16, "graphite"),
         drum("y", (130, 0, 48), 10, (52, 80), "bright", sides=14),

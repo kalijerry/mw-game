@@ -186,6 +186,15 @@ pub const TRIALS: &[Trial] = &[
         scene: Scene::Flat(scenes::car),
     },
     Trial {
+        id: "copper",
+        creative: true,
+        flying: false,
+        top_tier: false,
+        items: &[],
+        look: (std::f32::consts::FRAC_PI_2, 0.),
+        scene: Scene::Flat(scenes::copper),
+    },
+    Trial {
         id: "framegen",
         creative: true,
         flying: true,

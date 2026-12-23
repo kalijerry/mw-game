@@ -48,14 +48,19 @@ pub fn register_copperworks_blocks(reg: &mut Registry) -> Result<Vec<BlockId>, S
     register(reg, &MACHINES)
 }
 
-/// 追加中间料、成品和设备的物品与装配配方；设备的配料须已在表里。
-pub fn append_copperworks(catalog: &mut Catalog) -> Result<(), DataError> {
+/// 只追加中间料和成品（没有配方）。核对工序用的物品表（[`crate::default_items_with`]）要它。
+pub(crate) fn append_goods(catalog: &mut Catalog) -> Result<(), DataError> {
     let goods = GOODS.iter().map(|(key, name, color)| {
         json!({"key": key, "name": name, "category": "material", "max_stack": 64, "color": color})
     });
     catalog.append(
         &json!({ "items": goods.collect::<Vec<_>>() }).to_string(),
         &json!({ "recipes": [] }).to_string(),
-    )?;
+    )
+}
+
+/// 追加中间料、成品和设备的物品与装配配方；设备的配料须已在表里。
+pub fn append_copperworks(catalog: &mut Catalog) -> Result<(), DataError> {
+    append_goods(catalog)?;
     append(catalog, &MACHINES)
 }

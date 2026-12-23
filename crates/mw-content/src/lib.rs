@@ -14,6 +14,7 @@ mod content_fluid_gen;
 mod content_lines;
 mod content_recipes;
 mod content_shell;
+pub mod copperworks_items;
 mod data;
 mod defaults;
 pub mod endgame_forge_recipes;
@@ -64,6 +65,8 @@ pub fn default_items_with(extra: &str) -> Result<(ItemRegistry, RecipeRegistry),
     // 终局、魔法的分片物品接在工业分片之后，顺序与 mw-packs 注册表一致（终局在前）。
     shard_extra::append_extra_items(&mut catalog, &known, shard_items::ENDGAME_GROUPS)?;
     shard_extra::append_extra_items(&mut catalog, &known, shard_items::MAGIC_GROUPS)?;
+    // 铜厂的中间料和成品由终局包声明，这里同样补上。
+    copperworks_items::append_goods(&mut catalog)?;
     catalog.append(extra, r#"{"recipes": []}"#)?;
     catalog.build()
 }
