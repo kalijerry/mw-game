@@ -19,7 +19,7 @@ EXTRA = ("test_rigs", "test_camera_atlas")
 
 
 # 单独开进程的慢项：它和所在模块的其他测试不共用中间结果。
-ALONE = ("test_pack.PackTests.test_other_sizes_are_valid_native_where_drawn_and_deterministic",)
+ALONE = tuple(f"test_pack.PackTests.test_size_{n}_is_valid_native_where_drawn_and_deterministic" for n in (32, 64))
 
 
 def cases(suite):
