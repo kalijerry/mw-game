@@ -93,6 +93,9 @@ pub(super) fn run_inscribe(
         .enchant_target(stack.item)
         .ok_or(Reject::Invalid("该物品不可铭刻"))?;
     let is_blank_scroll = reg.get(stack.item).key == "blank_scroll";
+    if reg.get(stack.item).key == "inscribed_scroll" {
+        return Err(Reject::Invalid("铭文卷轴不可再次铭刻"));
+    }
     if !is_blank_scroll && !reg.can_enchant(stack.item) {
         return Err(Reject::Invalid("仅不可堆叠装备或空白卷轴可铭刻"));
     }
@@ -123,7 +126,11 @@ pub(super) fn run_inscribe(
     let offer = offers
         .get(usize::from(route_index))
         .ok_or(Reject::Invalid("候选路线不可用"))?;
-    let plan = plan_inscribe(target, &existing, offer).map_err(map_ench_err)?;
+    let mut plan = plan_inscribe(target, &existing, offer).map_err(map_ench_err)?;
+    if is_blank_scroll {
+        // 空白卷轴铭刻出的铭文卷轴直接封顶拓印次数，防止经卷轴二次拓印复制。
+        plan.result.imprints_used = mw_enchant::MAX_IMPRINTS;
+    }
     if core.progress.xp < plan.xp_cost {
         return Err(Reject::Invalid("历练点数不足"));
     }

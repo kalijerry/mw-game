@@ -2,32 +2,14 @@
 
 mod enchantkit;
 
-use enchantkit::{put_slot, rig, BASIN, FORGE, ME, TABLE};
+use enchantkit::{put_enchanted, put_slot, rig, BASIN, FORGE, ME, TABLE};
 use mw_actions::enchant::{
     catalyst_item, first_craft_xp, furnace_pickup_xp, mob_kill_xp, preview_at, run_enchant,
     scan_table_resonance, EnchantOp, XpTracker,
 };
 use mw_enchant::{decode_ench, encode_ench, EnchantData, EnchantEntry};
-use mw_items::{ItemRegistry, ItemStack};
-use mw_mod_player::{commit, PlayersState};
-
-fn put_enchanted(
-    players: &mut PlayersState,
-    reg: &ItemRegistry,
-    slot: usize,
-    key: &str,
-    data: &EnchantData,
-    extra: Option<(&str, &[u8])>,
-) {
-    let mut stack = ItemStack::new(reg.id(key).unwrap(), 1);
-    if let Some((k, v)) = extra {
-        stack = reg.with_entry(stack, k, Some(v.to_vec()));
-    }
-    stack = reg.with_enchant(stack, Some(data)).unwrap();
-    let mut core = players.core(ME).unwrap().clone();
-    core.survival.inv.set(slot, Some(stack));
-    players.insert(ME, core, 0);
-}
+use mw_items::ItemStack;
+use mw_mod_player::commit;
 
 #[test]
 fn inscribe_gear_and_blank_scroll_preserve_item_data_and_bump_nonce() {
@@ -133,7 +115,14 @@ fn inscribe_gear_and_blank_scroll_preserve_item_data_and_bump_nonce() {
         .unwrap();
     assert_eq!(
         reg.entry(made, "ench.v1").unwrap(),
-        scroll_out.resulting_ench.unwrap()
+        scroll_out.resulting_ench.as_ref().unwrap().as_slice()
+    );
+    // 空白卷轴铭刻产出直接封顶拓印次数，防二次拓印复制。
+    assert_eq!(
+        decode_ench(scroll_out.resulting_ench.as_ref().unwrap())
+            .unwrap()
+            .imprints_used,
+        mw_enchant::MAX_IMPRINTS
     );
 }
 

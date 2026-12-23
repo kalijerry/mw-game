@@ -32,8 +32,8 @@ pub(super) fn run_fuse(
         .inv
         .get(usize::from(src_slot))
         .ok_or(Reject::Missing)?;
-    if !reg.can_enchant(dst.item) {
-        return Err(Reject::Invalid("目标物品不可铭刻"));
+    if !reg.can_enchant(dst.item) || reg.get(dst.item).key == "inscribed_scroll" {
+        return Err(Reject::Invalid("目标物品不可作为融合目标"));
     }
     let dst_target = reg
         .enchant_target(dst.item)
@@ -128,7 +128,7 @@ pub(super) fn run_imprint(
         .inv
         .get(usize::from(src_slot))
         .ok_or(Reject::Missing)?;
-    if !reg.can_enchant(src.item) {
+    if !reg.can_enchant(src.item) || reg.get(src.item).key == "inscribed_scroll" {
         return Err(Reject::Invalid("该物品不可拓印"));
     }
     let src_data = reg

@@ -180,6 +180,56 @@ fn rejects_insufficient_xp_mutex_capacity_and_unstable_rollback_without_loss() {
     )
     .is_err());
 
+    // 铭文卷轴不可作为拓印/抽印/净洗源、再次铭刻目标或融合目标，且零扣料零扣历练。
+    set_ench(
+        &mut players,
+        &reg,
+        3,
+        "inscribed_scroll",
+        &[("quick_hand", 1)],
+    );
+    set_ench(&mut players, &reg, 4, "iron_pick", &[("quick_hand", 1)]);
+    for bad in [
+        EnchantOp::Inscribe {
+            table_pos: TABLE,
+            slot: 3,
+            route_index: 0,
+            world_seed: 1,
+        },
+        EnchantOp::Imprint {
+            forge_pos: FORGE,
+            src_slot: 3,
+            entry_id: "quick_hand".into(),
+        },
+        EnchantOp::Extract {
+            basin_pos: BASIN,
+            src_slot: 3,
+            entry_id: "quick_hand".into(),
+        },
+        EnchantOp::Cleanse {
+            basin_pos: BASIN,
+            slot: 3,
+            entry_id: "quick_hand".into(),
+        },
+        EnchantOp::Transfer {
+            forge_pos: FORGE,
+            dst_slot: 3,
+            src_slot: 4,
+            entry_id: "quick_hand".into(),
+        },
+        EnchantOp::Upgrade {
+            forge_pos: FORGE,
+            dst_slot: 3,
+            src_slot: 4,
+            entry_id: "quick_hand".into(),
+        },
+    ] {
+        assert!(
+            run_enchant(&players, ME, &terrain, &bad, None).is_err(),
+            "{bad:?}"
+        );
+    }
+
     // 全程零扣料：quartz 仍为 5，blank_scroll 仍为 2，xp 仍为 205。
     assert_eq!(players.core(ME).unwrap().progress.xp, 205);
     assert_eq!(

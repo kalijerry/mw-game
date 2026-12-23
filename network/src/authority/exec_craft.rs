@@ -42,13 +42,14 @@ pub(super) fn run_craft_cmd(
         Err(_) => return reject(st, who, now),
     };
     if !matches!(cmd, AuthorityCommand::Throw { .. }) {
-        // 其余命令按操作表只触及玩家域。
-        let BaseStages { player: stage, .. } = outcome.stages;
-        let receipt = super::exec_inv::commit_player_stage(st, (player, op, now, digest), stage)?;
+        // 其余命令按操作表只触及玩家域；首次合成历练并入同一差量原子提交。
+        let BaseStages {
+            player: mut stage, ..
+        } = outcome.stages;
         if let Some(before) = craft_before {
-            super::exec_xp::settle_craft(st, player, before);
+            super::exec_xp::merge_craft_xp(st, player, before, &mut stage);
         }
-        return Ok(receipt);
+        return super::exec_inv::commit_player_stage(st, (player, op, now, digest), stage);
     }
     let planned = Planned {
         outcome,

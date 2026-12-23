@@ -23,7 +23,7 @@ pub(super) fn run_cleanse(
         .inv
         .get(usize::from(slot))
         .ok_or(Reject::Missing)?;
-    if !reg.can_enchant(stack.item) {
+    if !reg.can_enchant(stack.item) || reg.get(stack.item).key == "inscribed_scroll" {
         return Err(Reject::Invalid("该物品不可净洗"));
     }
     let target = reg
@@ -84,7 +84,7 @@ pub(super) fn run_extract(
         .inv
         .get(usize::from(src_slot))
         .ok_or(Reject::Missing)?;
-    if !reg.can_enchant(src.item) {
+    if !reg.can_enchant(src.item) || reg.get(src.item).key == "inscribed_scroll" {
         return Err(Reject::Invalid("该物品不可抽印"));
     }
     let target = reg

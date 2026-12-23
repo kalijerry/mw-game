@@ -88,3 +88,21 @@ pub fn put_slot(
         .set(slot, Some(ItemStack::new(reg.id(key).unwrap(), count)));
     players.insert(ME, core, 0);
 }
+
+pub fn put_enchanted(
+    players: &mut PlayersState,
+    reg: &ItemRegistry,
+    slot: usize,
+    key: &str,
+    data: &mw_enchant::EnchantData,
+    extra: Option<(&str, &[u8])>,
+) {
+    let mut stack = ItemStack::new(reg.id(key).unwrap(), 1);
+    if let Some((k, v)) = extra {
+        stack = reg.with_entry(stack, k, Some(v.to_vec()));
+    }
+    stack = reg.with_enchant(stack, Some(data)).unwrap();
+    let mut core = players.core(ME).unwrap().clone();
+    core.survival.inv.set(slot, Some(stack));
+    players.insert(ME, core, 0);
+}

@@ -21,6 +21,7 @@ pub(super) enum XpBefore {
     Use {
         pos: [i32; 3],
         face: u8,
+        prev_block: Option<String>,
     },
     FurnaceOut {
         pos: [i32; 3],
@@ -83,7 +84,14 @@ pub(super) fn capture(st: &AuthorityState, player: PlayerId, cmd: &AuthorityComm
                 hardness_ms,
             }
         }
-        AuthorityCommand::Use { pos, face, .. } => XpBefore::Use { pos, face },
+        AuthorityCommand::Use { pos, face, .. } => {
+            let prev_block = neighbor(pos, face).and_then(|t| block_at(st, t).map(|(n, _)| n));
+            XpBefore::Use {
+                pos,
+                face,
+                prev_block,
+            }
+        }
         AuthorityCommand::Container { pos, .. } => XpBefore::FurnaceOut {
             pos,
             item: furnace_out_at(st, pos),
@@ -100,10 +108,16 @@ pub(super) fn settle(st: &mut AuthorityState, player: PlayerId, before: XpBefore
             name,
             hardness_ms,
         } => st.xp.settle_break(pos, hardness_ms, &name),
-        XpBefore::Use { pos, face } => {
+        XpBefore::Use {
+            pos,
+            face,
+            prev_block,
+        } => {
             if let Some(target) = neighbor(pos, face) {
                 if let Some((name, _)) = block_at(st, target) {
-                    st.xp.mark_placed(target, &name);
+                    if prev_block.as_deref() != Some(name.as_str()) {
+                        st.xp.mark_placed(target, &name);
+                    }
                 }
             }
             0
@@ -136,16 +150,23 @@ pub(super) fn inv_counts(inv: &PlayerInv, reg: &ItemRegistry) -> BTreeMap<String
     out
 }
 
-/// 合成完成后按新增物品发放首次合成里程碑历练。
-pub(super) fn settle_craft(
+/// 把首次合成里程碑 `Op::AwardXp` 合并进 `stage`，确保单次原子提交与 `receipt.revision` 一致。
+pub(super) fn merge_craft_xp(
     st: &mut AuthorityState,
     player: PlayerId,
     before: BTreeMap<String, u32>,
+    stage: &mut mw_mod_player::PlayerStage,
 ) {
-    let Some(core) = st.players.core(player) else {
+    let Some(core) = st.players.core(player).cloned() else {
         return;
     };
-    let after = inv_counts(core.active(), st.players.registry());
+    let mut trial = mw_mod_player::PlayersState::new(st.players.reg.clone());
+    trial.insert(player.0, core, 0);
+    mw_mod_player::commit(&mut trial, stage.clone(), 0);
+    let Some(after_core) = trial.core(player.0) else {
+        return;
+    };
+    let after = inv_counts(after_core.active(), st.players.registry());
     let mut total = 0u64;
     for (key, n) in after {
         if n > before.get(&key).copied().unwrap_or(0) {
@@ -156,7 +177,17 @@ pub(super) fn settle_craft(
             ));
         }
     }
-    award_xp(st, player, total);
+    if total > 0 {
+        use mw_runtime::action::Domain;
+        let _ = mw_mod_player::PlayerDomain::apply(
+            &st.players.state,
+            stage,
+            &mw_mod_player::Plan {
+                player: player.0,
+                op: Op::AwardXp { amount: total },
+            },
+        );
+    }
 }
 
 /// 把非零历练点数直接经 `PlayerDomain` 提交到权威玩家状态。

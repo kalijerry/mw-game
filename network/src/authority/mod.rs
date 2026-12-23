@@ -85,6 +85,8 @@ mod exec_act_commit;
 mod exec_attack;
 mod exec_blocks;
 mod exec_craft;
+#[cfg(test)]
+mod exec_craft_xp_tests;
 mod exec_crew;
 mod exec_deck;
 mod exec_deck_drops;
