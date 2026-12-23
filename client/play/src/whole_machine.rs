@@ -1,6 +1,7 @@
 //! 占好几格的整机对玩家来说是一台机器：点哪一格都算点主格，描边描整台，缺了一角就整台倒下。
 
 use crate::game::VoxelGame;
+use mw_player::CellVec;
 use mw_player::{FrameOutput, UseAction};
 use mw_world::body::{cells_of, home_of};
 use mw_world::{BlockId, BlockPos, BlockRegistry, Body};
@@ -17,7 +18,7 @@ impl VoxelGame {
     pub(crate) fn aim_at_home(&self, out: &mut FrameOutput) {
         if let Some(UseAction::Use(cell)) = &mut out.action {
             let home = self.machine_home(BlockPos::new(cell.x, cell.y, cell.z));
-            *cell = glam::IVec3::new(home.x, home.y, home.z);
+            *cell = CellVec::new(home.x, home.y, home.z);
         }
     }
 

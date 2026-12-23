@@ -8,15 +8,15 @@ use mw_items::{ItemStack, PlayerInv};
 use mw_mod_terrain::{TerrainStage, TerrainState, TerrainWrite};
 use mw_play::{default_items, Mode, Survival, VoxelGame};
 use mw_player::FrameInput;
-use mw_world::{BlockId, BlockPos, BlockRegistry, AIR};
+use mw_world::{BlockId, BlockPos, BlockRegistry, Coord, AIR};
 
 struct NoopWriter;
 
 impl TerrainWrite for NoopWriter {
-    fn set(&mut self, _pos: [i32; 3], _block: BlockId) {}
+    fn set(&mut self, _pos: [Coord; 3], _block: BlockId) {}
 }
 
-fn chunk_key(pos: BlockPos) -> [i32; 3] {
+fn chunk_key(pos: BlockPos) -> [Coord; 3] {
     let c = pos.chunk();
     [c.x, c.y, c.z]
 }
@@ -37,7 +37,11 @@ fn cell_ahead(game: &mut VoxelGame, s: &mut Survival, t: f32) -> BlockPos {
     let out = game.frame_with(&look, 0.0, s);
     let (eye, dir) = (out.camera.eye.as_vec3(), game.player().look.direction());
     let p = eye + dir * t;
-    BlockPos::new(p.x.floor() as i32, p.y.floor() as i32, p.z.floor() as i32)
+    BlockPos::new(
+        p.x.floor() as Coord,
+        p.y.floor() as Coord,
+        p.z.floor() as Coord,
+    )
 }
 
 fn run_bucket_sequence() -> Vec<(Option<String>, u64)> {
@@ -150,9 +154,9 @@ mod farm_revisions {
         }
         let feet = g.player().body.pos;
         let target = BlockPos::new(
-            feet.x.floor() as i32 + 2,
-            feet.y.floor() as i32 - 1,
-            feet.z.floor() as i32,
+            feet.x.floor() as Coord + 2,
+            feet.y.floor() as Coord - 1,
+            feet.z.floor() as Coord,
         );
         let above = target.offset([0, 1, 0]);
         let dirt = g.registry().lookup("base:dirt").unwrap();

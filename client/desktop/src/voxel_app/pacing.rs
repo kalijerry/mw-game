@@ -34,12 +34,17 @@ impl Play {
             return;
         };
         let wanted = self.vui.ui.ui.settings.render_distance.max(2) as i32;
-        let now = wanted.min(open);
+        let tier = self.active_tier();
+        let (capped, detail) = effective_view(
+            tier,
+            self.vui.ui.ui.settings.render_distance,
+            self.vui.ui.ui.settings.detail_distance,
+        );
+        let now = capped.min(open);
         if self.game.view_distance() == now {
             return;
         }
-        let detail = self.vui.ui.ui.settings.detail_distance as i32;
-        self.game.set_view_distance(now, detail);
+        self.game.set_view_distance(now, detail.min(now));
         view::fit_fog(&mut self.gpu, now);
         if wanted > open {
             let n = open.to_string();
@@ -47,16 +52,20 @@ impl Play {
         }
     }
 
+    fn active_tier(&mut self) -> mw_graphics::voxel::pack::Tier {
+        self.gpu
+            .voxels()
+            .map_or(mw_graphics::voxel::pack::Tier::Baseline, |(v, _)| v.tier())
+    }
+
     /// 把设置里的垂直同步、光影、视距和音频选项应用到显示与音效后端。
     pub(super) fn apply_settings(&mut self) {
         self.apply_shaders();
         self.apply_quality();
+        let tier = self.active_tier();
         let s = &self.vui.ui.ui.settings;
-        let (vsync, radius, detail) = (
-            s.vsync,
-            s.render_distance.max(2) as i32,
-            s.detail_distance as i32,
-        );
+        let vsync = s.vsync;
+        let (radius, detail) = effective_view(tier, s.render_distance, s.detail_distance);
         let bushy = bushy_radius(s);
         let cover = cover_range(s.shown_cover());
         let tilt = s.accessibility.vehicle_tilt;
@@ -64,9 +73,11 @@ impl Play {
         // 联机时服务端开放到哪就看到哪，雾和远景跟着收。
         let open = self.net.as_ref().and_then(|n| n.open_radius());
         let radius = open.map_or(radius, |open| radius.min(open));
+        let detail = detail.min(radius);
         self.present = self.gpu.set_vsync(vsync);
         self.game.set_view_distance(radius, detail);
-        self.game.set_simulation_distance(s.simulation_distance);
+        self.game
+            .set_simulation_distance(s.simulation_distance.min(radius as u32));
         self.game.set_remote_sim_cap(
             self.net
                 .as_ref()
@@ -192,13 +203,35 @@ fn desktop_budget(mode: mw_play::ThreadMode, available: usize) -> mw_play::Threa
     budget
 }
 
+/// 低档光影面向低配设备，实际视距不超过该上限（区块）；不改动玩家已保存的设置值。
+pub(crate) const LOW_VIEW_CHUNKS: i32 = 8;
+
+/// 实际生效的 `(视距, 细节距离)`。低档时封顶 [`LOW_VIEW_CHUNKS`]，切回更高档后恢复设置值。
+pub(super) fn effective_view(
+    tier: mw_graphics::voxel::pack::Tier,
+    render_distance: u32,
+    detail_distance: u32,
+) -> (i32, i32) {
+    let mut radius = render_distance.max(2) as i32;
+    if tier == mw_graphics::voxel::pack::Tier::Low {
+        radius = radius.min(LOW_VIEW_CHUNKS);
+    }
+    let detail = (detail_distance as i32).min(radius);
+    (radius, detail)
+}
+
 /// 按给定设置与区块线程数构造流式加载配置。
 fn view_config_for(settings: &mw_ui::Settings, chunk_threads: usize) -> StreamConfig {
-    let radius_h = settings.render_distance.max(2) as i32;
+    let tier = match settings.shaders {
+        mw_ui::settings::ShaderTier::Low => mw_graphics::voxel::pack::Tier::Low,
+        _ => mw_graphics::voxel::pack::Tier::Baseline,
+    };
+    let (radius_h, detail) =
+        effective_view(tier, settings.render_distance, settings.detail_distance);
     let threads = chunk_threads.max(1);
     StreamConfig {
         radius_h,
-        lod: rings_for(radius_h, settings.detail_distance as i32),
+        lod: rings_for(radius_h, detail),
         threads,
         max_generating: threads * 4,
         ..StreamConfig::default()
@@ -208,6 +241,26 @@ fn view_config_for(settings: &mw_ui::Settings, chunk_threads: usize) -> StreamCo
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn low_tier_caps_effective_view_without_changing_saved_settings() {
+        use mw_graphics::voxel::pack::Tier;
+        assert_eq!(
+            effective_view(Tier::Low, 12, 10),
+            (LOW_VIEW_CHUNKS, LOW_VIEW_CHUNKS)
+        );
+        assert_eq!(effective_view(Tier::Low, 6, 5), (6, 5));
+        assert_eq!(effective_view(Tier::Baseline, 12, 10), (12, 10));
+        assert_eq!(effective_view(Tier::High, 16, 12), (16, 12));
+        let s = mw_ui::Settings {
+            shaders: mw_ui::settings::ShaderTier::Low,
+            render_distance: 16,
+            detail_distance: 12,
+            ..Default::default()
+        };
+        assert_eq!(view_config_for(&s, 1).radius_h, LOW_VIEW_CHUNKS);
+        assert_eq!(s.render_distance, 16);
+    }
 
     #[cfg(feature = "factory")]
     #[test]

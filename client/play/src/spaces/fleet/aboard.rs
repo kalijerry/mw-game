@@ -100,9 +100,9 @@ impl VoxelGame {
             pose,
         };
         let pos = DVec3::new(
-            f64::from(cell.x) + 0.5,
+            cell.x as f64 + 0.5,
             f64::from(cell.y as f32 + up),
-            f64::from(cell.z) + 0.5,
+            cell.z as f64 + 0.5,
         );
         let outer = leave_cabin_mover(&placed, pos.to_array(), [0.0; 3]);
         let outer_pos = over(&pose, cell, f64::from(up));

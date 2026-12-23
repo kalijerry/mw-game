@@ -91,6 +91,9 @@ pub struct ItemDef {
     /// 护甲属性：穿戴部位、护甲值、护甲韧性、击退抗性与最大耐久度。
     #[serde(default)]
     pub armor: Option<crate::armor::ArmorSpec>,
+    /// 不挖掘但会用坏的物品（弓、弩）的最大耐久；损耗与工具记在同一处。
+    #[serde(default)]
+    pub durability: Option<u32>,
 }
 
 impl ItemDef {
@@ -191,6 +194,9 @@ impl ItemRegistry {
                         def.key
                     )));
                 }
+            }
+            if def.durability.is_some() && def.max_stack != 1 {
+                return Err(DataError(format!("会用坏的 {} 堆叠上限必须为 1", def.key)));
             }
             if let Some(spec) = def.armor {
                 if def.max_stack != 1 {

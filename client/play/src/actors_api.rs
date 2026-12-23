@@ -3,10 +3,11 @@
 use crate::game::VoxelGame;
 use mw_runtime::{ActorDelta, ActorRecord, NameTable, Residency};
 use mw_scene::voxel::actors::{raycast_actors, ActorHit, ActorRenderInstance};
+use mw_world::Coord;
 
 impl VoxelGame {
     /// 在指定毫米坐标生成一个底座被动生物（[`crate::WANDERER_KIND`]）。
-    pub fn spawn_passive_actor(&mut self, pos_mm: [i32; 3], residency: Residency) -> u64 {
+    pub fn spawn_passive_actor(&mut self, pos_mm: [Coord; 3], residency: Residency) -> u64 {
         if self.remote_life.is_some() {
             return u64::MAX;
         }
@@ -17,7 +18,7 @@ impl VoxelGame {
     pub fn spawn_actor_kind(
         &mut self,
         kind: &str,
-        pos_mm: [i32; 3],
+        pos_mm: [Coord; 3],
         residency: Option<Residency>,
     ) -> Option<u64> {
         if self.remote_life.is_some() {
@@ -28,7 +29,7 @@ impl VoxelGame {
 
     /// 在世界坐标（米）生成一个常驻被动生物，给演示和截图用。
     pub fn spawn_wanderer_at(&mut self, pos: [f32; 3]) -> u64 {
-        let mm = pos.map(|v| (v * 1000.0) as i32);
+        let mm = pos.map(|v| (v * 1000.0) as Coord);
         self.spawn_passive_actor(mm, Residency::Persistent)
     }
 

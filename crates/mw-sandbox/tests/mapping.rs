@@ -162,6 +162,8 @@ fn shears_harvest_plants_have_bidirectional_mappings_and_species_saplings() {
         {"key":"sapling_birch","name":"s","category":"material","max_stack":64,"color":1},
         {"key":"sapling_pine","name":"s","category":"material","max_stack":64,"color":1},
         {"key":"sapling_steam","name":"s","category":"material","max_stack":64,"color":1},
+        {"key":"sapling_resin","name":"s","category":"material","max_stack":64,"color":1},
+        {"key":"leaves_resin","name":"s","category":"block","max_stack":64,"color":1},
         {"key":"seed_wheat","name":"s","category":"material","max_stack":64,"color":1}
     ]}"#;
     catalog.append(farm, r#"{"recipes":[]}"#).unwrap();

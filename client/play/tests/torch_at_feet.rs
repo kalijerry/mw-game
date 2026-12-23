@@ -5,7 +5,7 @@ use mw_items::{ItemStack, PlayerInv};
 use mw_play::{default_items, Mode, Survival, VoxelGame};
 use mw_player::FrameInput;
 use mw_stream::StreamConfig;
-use mw_world::{BlockPos, BlockRegistry};
+use mw_world::{BlockPos, BlockRegistry, Coord};
 
 /// 站在石台上低头看脚下，手持 `item` 右键一次，返回脚下那一格的方块名。
 fn place_at_feet(item: &str) -> String {
@@ -32,9 +32,9 @@ fn place_at_feet(item: &str) -> String {
     }
     let pos = game.player().body.pos;
     let feet = BlockPos::new(
-        pos.x.floor() as i32,
-        pos.y.floor() as i32,
-        pos.z.floor() as i32,
+        pos.x.floor() as Coord,
+        pos.y.floor() as Coord,
+        pos.z.floor() as Coord,
     );
     let registry = game.registry();
     let stone = registry.lookup("base:stone").unwrap();

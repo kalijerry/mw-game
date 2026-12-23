@@ -88,7 +88,7 @@ fn plants_shade_the_ground_only_where_their_texture_is_solid() {
     r.time_of_day = 0.5;
     let bare = ground(&mut r, 1, None);
     // 交叉的花草只带摆动，叶簇多一位。
-    for (k, marks) in [flags::SWAY, flags::SWAY | 16].into_iter().enumerate() {
+    for (k, marks) in [flags::SWAY, flags::CARD].into_iter().enumerate() {
         let k = 2 + k as u64 * 2;
         let holed = ground(&mut r, k, Some((HOLE, marks)));
         let solid = ground(&mut r, k + 1, Some((FULL, marks)));
@@ -97,5 +97,21 @@ fn plants_shade_the_ground_only_where_their_texture_is_solid() {
             (holed - bare).abs() < bare * 0.03,
             "{marks}：镂空处也有影子，{bare} 对 {holed}"
         );
+    }
+    let flame = ground(&mut r, 6, Some((FULL, flags::FLAME)));
+    assert!((flame - bare).abs() < bare * 0.03, "火苗投了影子");
+
+    // 同一张实心面片交给动态模型时，只投普通面的影子，不补画叶簇。
+    for (revision, marks) in [(7, 0), (8, flags::CARD)] {
+        let mut mesh = ChunkMesh::default();
+        sheet(&mut mesh.opaque, 14., FULL, marks);
+        let (v, device) = r.voxels().expect("区块");
+        v.set_unseen(device, &[mesh]);
+        let lit = ground(&mut r, revision, None);
+        if marks == 0 {
+            assert!(lit < bare * 0.85, "动态模型没有影子");
+        } else {
+            assert!((lit - bare).abs() < bare * 0.03, "动态模型多投了叶簇");
+        }
     }
 }

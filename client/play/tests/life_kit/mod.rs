@@ -4,7 +4,7 @@ use glam::Vec3;
 use mw_items::{ItemRegistry, PlayerInv};
 use mw_play::{default_items, VoxelGame};
 use mw_player::FrameInput;
-use mw_world::BlockPos;
+use mw_world::{BlockPos, Coord};
 use std::path::PathBuf;
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::time::{Duration, Instant};
@@ -27,9 +27,9 @@ pub fn settle(g: &mut VoxelGame) {
     let loaded = |g: &VoxelGame| {
         let p = g.player().body.pos;
         let cell = BlockPos::new(
-            p.x.floor() as i32,
-            p.y.floor() as i32 - 1,
-            p.z.floor() as i32,
+            p.x.floor() as Coord,
+            p.y.floor() as Coord - 1,
+            p.z.floor() as Coord,
         );
         g.block(cell).is_some()
     };

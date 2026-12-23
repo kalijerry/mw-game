@@ -4,7 +4,7 @@ use mw_items::{ItemRegistry, ItemStack, PlayerInv};
 use mw_play::{default_items, spaces::PRESETS, Mode, Survival, VoxelGame};
 use mw_player::{FrameInput, MoveInput};
 use mw_stream::StreamConfig;
-use mw_world::{BlockId, BlockPos, BlockRegistry};
+use mw_world::{coord, BlockId, BlockPos, BlockRegistry};
 
 const DT: f32 = 1.0 / 60.0;
 /// 场地在高空，周围没有别的方块。
@@ -44,9 +44,10 @@ fn stage(size: i32) -> VoxelGame {
     let ready = |g: &VoxelGame| {
         let mut at = [-size, 0, size].into_iter();
         at.all(|x| {
-            [-size, 0, size]
-                .iter()
-                .all(|z| g.block(BlockPos::new(x, FLOOR, *z)).is_some())
+            [-size, 0, size].iter().all(|z| {
+                g.block(BlockPos::new(coord(x), coord(FLOOR), coord(*z)))
+                    .is_some()
+            })
         })
     };
     for _ in 0..800 {
@@ -62,7 +63,7 @@ fn stage(size: i32) -> VoxelGame {
     let stone = game.registry().lookup("base:stone").unwrap();
     for x in -size..=size {
         for z in -size..=size {
-            game.set_block(BlockPos::new(x, FLOOR, z), stone);
+            game.set_block(BlockPos::new(coord(x), coord(FLOOR), coord(z)), stone);
         }
     }
     game
@@ -77,7 +78,7 @@ fn use_kit(game: &mut VoxelGame, what: &str, wall: Option<BlockId>) -> (Vec<Stri
     let mut s = body(&mut inv, &items);
     if let Some(wall) = wall {
         for h in 1..12 {
-            game.set_block(BlockPos::new(0, FLOOR + h, -6), wall);
+            game.set_block(BlockPos::new(0, coord(FLOOR + h), -6), wall);
         }
     }
     let down = FrameInput {
@@ -140,7 +141,7 @@ fn every_plan_has_an_item_and_deploys() {
     let (items, _) = default_items().unwrap();
     for (i, id) in PRESETS.into_iter().enumerate() {
         assert!(items.id(&mw_vehicle_plan::item_of(id)).is_some(), "{id}");
-        let at = BlockPos::new(0, FLOOR + 1 + 25 * i as i32, 14);
+        let at = BlockPos::new(0, coord(FLOOR + 1 + 25 * i as i32), 14);
         let made = game.deploy_vehicle(id, at, Default::default());
         match made {
             Ok(_) => {}

@@ -151,8 +151,8 @@ fn pauses_on_fuel_exhaustion_and_resumes_when_refueled() {
         assert!(guard.output.is_none());
     }
     let hit = Hit {
-        cell: glam::IVec3::new(pos.x, pos.y, pos.z),
-        normal: glam::IVec3::Y,
+        cell: mw_player::CellVec::new(pos.x, pos.y, pos.z),
+        normal: mw_player::CellVec::Y,
         distance: 1.0,
     };
     let info = g.look_info(Some(hit), true).unwrap();

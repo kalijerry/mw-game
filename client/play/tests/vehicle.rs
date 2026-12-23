@@ -5,7 +5,7 @@ use kit::open_wide as open;
 use mw_items::{ItemStack, PlayerInv};
 use mw_play::{default_items, Mode, Survival, VoxelGame};
 use mw_player::{FrameInput, MoveInput};
-use mw_world::{BlockId, BlockPos, BlockRegistry, AIR};
+use mw_world::{coord, BlockId, BlockPos, BlockRegistry, AIR};
 
 const DT: f32 = 1.0 / 60.0;
 /// 场地在高空，周围没有别的方块。
@@ -23,7 +23,10 @@ fn load(game: &mut VoxelGame, s: &mut Survival) {
     for _ in 0..500 {
         run(game, s, &FrameInput::default(), 1);
         let around = [-30, 0, 30];
-        let ready = |x: i32, z: i32| game.block(BlockPos::new(x, FLOOR, z)).is_some();
+        let ready = |x: i32, z: i32| {
+            game.block(BlockPos::new(coord(x), coord(FLOOR), coord(z)))
+                .is_some()
+        };
         if around.iter().all(|&x| around.iter().all(|&z| ready(x, z))) {
             return;
         }
@@ -89,7 +92,7 @@ fn count(game: &VoxelGame) -> usize {
     for x in -40..40 {
         for z in -40..40 {
             for y in 1..8 {
-                let b = game.block(BlockPos::new(x, FLOOR + y, z));
+                let b = game.block(BlockPos::new(x, coord(FLOOR + y), z));
                 n += usize::from(b.is_some_and(|b| b != AIR));
             }
         }
@@ -121,10 +124,10 @@ fn launch_drive_walk_edit_save_and_park() {
     let stone = game.registry().lookup("base:stone").unwrap();
     for x in -40..40 {
         for z in -40..40 {
-            game.set_block(BlockPos::new(x, FLOOR, z), stone);
+            game.set_block(BlockPos::new(x, coord(FLOOR), z), stone);
         }
     }
-    let core = BlockPos::new(0, FLOOR + 2, 10);
+    let core = BlockPos::new(0, coord(FLOOR + 2), 10);
     let blocks = build(&mut game, core);
     game.player_mut().body.flying = false;
     game.player_mut().body.can_fly = false;

@@ -2,11 +2,12 @@
 //! 名单与 `tools/pack_small_models.py` 一致。
 
 /// 全部小模型方块的键（不带 `base:`）。
-pub const SMALL: [&str; 17] = [
+pub const SMALL: [&str; 18] = [
     "sapling_oak",
     "sapling_birch",
     "sapling_pine",
     "sapling_steam",
+    "sapling_resin",
     "carpet_white",
     "carpet_black",
     "carpet_red",

@@ -7,7 +7,7 @@ use crate::host::Host;
 use crate::i18n::{item_def_name, tr, tr_args};
 use crate::survival::Survival;
 use mw_ruins::{home_archive_at, home_archive_marks, home_compass, ARCHIVE_BLOCK};
-use mw_world::{BlockAccess, BlockId, BlockPos, BlockRegistry, Registry};
+use mw_world::{coord, BlockAccess, BlockId, BlockPos, BlockRegistry, Coord, Registry};
 use mw_worldgen::terrain::LayeredTerrain;
 use mw_worldgen::versioning::DEFAULT_PRESET;
 use mw_worldgen::{Palette, WorldGen};
@@ -34,7 +34,7 @@ impl VoxelGame {
     }
 
     /// 取走本帧从档案柜里读到的地图标记：（名称，位置）。
-    pub fn take_archive_marks(&mut self) -> Vec<(String, [i32; 3])> {
+    pub fn take_archive_marks(&mut self) -> Vec<(String, [Coord; 3])> {
         std::mem::take(&mut self.utility.archive_marks)
     }
 
@@ -97,7 +97,9 @@ impl VoxelGame {
                 "play.ruin.archive.mark",
                 &[("ore", &ore), ("x", &xs), ("z", &zs)],
             );
-            self.utility.archive_marks.push((name, [x, y, z]));
+            self.utility
+                .archive_marks
+                .push((name, [coord(x), coord(y), coord(z)]));
         }
         true
     }
@@ -159,7 +161,7 @@ mod tests {
         for y in a.surface - 24..a.surface {
             for x in a.x - 9..=a.x + 9 {
                 for z in a.z - 9..=a.z + 9 {
-                    let p = BlockPos::new(x as i32, y as i32, z as i32);
+                    let p = BlockPos::new(x as Coord, y as Coord, z as Coord);
                     if g.block(p) == Some(cabinet) {
                         found.push(p);
                     }

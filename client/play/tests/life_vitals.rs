@@ -8,7 +8,7 @@ use life_kit::{bag, sandbox, settle, temp_dir};
 use mw_items::ItemStack;
 use mw_play::{DamageSource, Mode, PlayerRecord, Survival, VoxelGame};
 use mw_player::{FrameInput, MoveInput};
-use mw_world::{BlockPos, BlockRegistry, AIR};
+use mw_world::{BlockPos, BlockRegistry, Coord, AIR};
 
 #[test]
 fn eating_consumes_one_and_fills_the_bar_by_the_foods_satiety() {
@@ -46,12 +46,8 @@ fn drown(frame_ms: u32, total_ms: u32) -> (u32, u32) {
     let step = frame_ms as f32 / 1000.0;
     let mut left = total_ms;
     // 把玩家放进一池水里难以稳定复现，改用同样按时间计伤的窒息：头埋进实心方块。
-    let feet = g.player().body.pos;
-    let head = BlockPos::new(
-        feet.x.floor() as i32,
-        feet.y.floor() as i32 + 1,
-        feet.z.floor() as i32,
-    );
+    let (x, y, z) = cell(g.player().body.pos.as_vec3());
+    let head = BlockPos::new(x, y + 1, z);
     let stone = g.registry().lookup("base:stone").unwrap();
     while left > 0 {
         g.set_block(head, stone);
@@ -78,11 +74,12 @@ fn drop_to(g: &mut VoxelGame, at: Vec3, y: f32) {
     g.player_mut().teleport(Vec3::new(at.x, y, at.z).as_dvec3());
 }
 
-fn cell(p: Vec3) -> (i32, i32, i32) {
-    (p.x.floor() as i32, p.y.floor() as i32, p.z.floor() as i32)
+fn cell(p: Vec3) -> (Coord, Coord, Coord) {
+    let c = mw_player::cell_at(p.as_dvec3());
+    (c.x, c.y, c.z)
 }
 
-fn clear_col(g: &mut VoxelGame, x: i32, z: i32, lo: i32, hi: i32) {
+fn clear_col(g: &mut VoxelGame, x: Coord, z: Coord, lo: Coord, hi: Coord) {
     let stone = g.registry().lookup("base:stone").unwrap();
     g.set_block(BlockPos::new(x, lo - 1, z), stone);
     for y in lo..=hi {
@@ -194,7 +191,7 @@ fn flight_permission_controls_fall_damage_and_keeps_other_rules() {
     let at = g.player().body.pos.as_vec3();
     let (x, y, z) = cell(at);
     let stone = g.registry().lookup("base:stone").unwrap();
-    for dz in 0..=2 {
+    for dz in 0..=2 as Coord {
         clear_col(&mut g, x, z - dz, y, y + 12);
     }
     let apex = y as f32 + 9.5;

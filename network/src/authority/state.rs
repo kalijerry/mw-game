@@ -88,7 +88,7 @@ pub(super) struct AuthorityState {
     pub(super) drop_field: super::drop_field::ServerDropField,
     pub(super) space_drops: super::drop_space::ServerSpaceDrops,
     pub(super) drop_sim_gate: mw_mod_drops::SimGate,
-    pub(super) forced_sim_chunks: BTreeSet<ChunkPos>,
+    pub(super) forced_sim_chunks: sim_range::ForcedSim,
     publish_dirty: BTreeSet<ChunkPos>,
     published_drops: BTreeMap<ChunkPos, BTreeMap<u64, Entity>>,
     published_beams: beams::Beams,
@@ -127,5 +127,9 @@ mod mount_tests;
 mod residency_lru_tests;
 #[cfg(test)]
 mod residency_tests;
+#[cfg(test)]
+mod sim_range_tests;
+#[cfg(test)]
+mod sim_range_ticket_tests;
 #[cfg(test)]
 mod test_state;

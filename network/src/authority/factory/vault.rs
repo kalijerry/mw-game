@@ -215,6 +215,7 @@ impl FactoryHost {
     /// 订单按游戏时间走。
     pub(super) fn tick_vault(&mut self, dt_ms: u64) {
         if let Some(v) = self.vault.as_mut() {
+            v.net.set_hall_compute(self.state.hall_compute());
             v.net
                 .tick_orders(Some(&mut self.state), &self.mirror, &v.items, dt_ms);
         }

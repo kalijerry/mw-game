@@ -6,8 +6,8 @@ use mw_scene::voxel::ChunkMesh;
 use mw_space_store::Spaces;
 use mw_stream::{mesh_part, SlotMap};
 use mw_world::{
-    BlockPos, Chunk, ChunkMesher, ChunkPos, FloodLight, GreedyMesher, LightEngine, LodMesher,
-    Registry, World, AIR,
+    coord, BlockPos, Chunk, ChunkMesher, ChunkPos, FloodLight, GreedyMesher, LightEngine,
+    LodMesher, Registry, World, AIR,
 };
 use std::collections::BTreeSet;
 use std::sync::mpsc::sync_channel;
@@ -17,7 +17,7 @@ use std::sync::Arc;
 fn mesh(cells: &Cells, registry: &Registry, slots: &SlotMap) -> Levels {
     let own: BTreeSet<ChunkPos> = cells
         .iter()
-        .map(|&([x, y, z], _)| BlockPos::new(x, y, z).chunk())
+        .map(|&([x, y, z], _)| BlockPos::new(coord(x), coord(y), coord(z)).chunk())
         .collect();
     let mut world = World::new();
     let around = |c: &ChunkPos| {
@@ -28,7 +28,7 @@ fn mesh(cells: &Cells, registry: &Registry, slots: &SlotMap) -> Levels {
         world.insert_chunk(c, Chunk::filled(AIR));
     }
     for &([x, y, z], id) in cells {
-        world.set_block_with(BlockPos::new(x, y, z), id, registry);
+        world.set_block_with(BlockPos::new(coord(x), coord(y), coord(z)), id, registry);
     }
     FloodLight.update(&mut world, registry);
     let part = |c: &ChunkPos, step: i32| {
@@ -70,7 +70,7 @@ pub(super) fn build(
         let key = store.create(None);
         if let Some(space) = store.get_mut(key) {
             for &([x, y, z], id) in &cells {
-                space.set(BlockPos::new(x, y, z), id);
+                space.set(BlockPos::new(coord(x), coord(y), coord(z)), id);
             }
         }
         Part {

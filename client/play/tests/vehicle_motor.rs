@@ -7,7 +7,7 @@ use cargo_yard::{bare, idle, Yard, CORE, FLOOR};
 use glam::Vec3;
 use mw_player::FrameInput;
 use mw_space_store::SpaceKey;
-use mw_world::BlockPos;
+use mw_world::{coord, BlockPos};
 use std::path::PathBuf;
 
 const MOTOR: [i32; 3] = [1, 0, 0];
@@ -27,9 +27,9 @@ fn yard(name: &str) -> (PathBuf, Yard) {
     // 跑道，够开到没电。
     for x in -4..=4 {
         for z in 20..56 {
-            y.set(BlockPos::new(x, FLOOR, z), "base:stone");
+            y.set(BlockPos::new(x, coord(FLOOR), z), "base:stone");
             for up in 1..5 {
-                y.set(BlockPos::new(x, FLOOR + up, z), "base:air");
+                y.set(BlockPos::new(x, coord(FLOOR + up), z), "base:air");
             }
         }
     }
@@ -60,7 +60,7 @@ fn power(y: &mut Yard, at: BlockPos) {
 }
 
 fn pouch(key: SpaceKey, d: [i32; 3]) -> BlockPos {
-    mw_fleet::pocket(key, BlockPos::new(d[0], d[1], d[2]))
+    mw_fleet::pocket(key, BlockPos::new(coord(d[0]), coord(d[1]), coord(d[2])))
 }
 
 fn stored(y: &mut Yard, key: SpaceKey) -> u64 {

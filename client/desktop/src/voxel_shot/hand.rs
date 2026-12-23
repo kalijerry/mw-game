@@ -60,8 +60,13 @@ pub fn still(gpu: &mut Renderer, game: &VoxelGame, frame: &Frame<'_>) -> Result<
     let Ok(key) = std::env::var("MW_HAND") else {
         return Ok(());
     };
+    // `MW_HAND_DRAW=1` 拍拉满弓的样子。
+    let draw = std::env::var("MW_HAND_DRAW")
+        .ok()
+        .and_then(|v| v.parse().ok());
     let input = Input {
         dt: 1.,
+        draw: draw.unwrap_or(0.),
         ..Input::default()
     };
     place(&mut Hand::default(), gpu, game, frame, &key, input)

@@ -6,6 +6,7 @@ use mw_play::VoxelGame;
 use mw_player::FrameInput;
 use mw_runtime::Residency;
 use mw_stream::StreamConfig;
+use mw_world::Coord;
 use std::time::{Duration, Instant};
 
 const SEED: i64 = 2026_2771;
@@ -39,9 +40,9 @@ fn bench(label: &str, render: i32, sim: u32) -> (f64, f64, f64, f64) {
             let x = p.x + cx as f32 * 16.0 + 8.0;
             let z = p.z + cz as f32 * 16.0 + 8.0;
             let mm = [
-                (x * 1_000.0) as i32,
-                (p.y * 1_000.0) as i32,
-                (z * 1_000.0) as i32,
+                (x * 1_000.0) as Coord,
+                (p.y * 1_000.0) as Coord,
+                (z * 1_000.0) as Coord,
             ];
             g.spawn_passive_actor(mm, Residency::Persistent);
             if (cx + cz).rem_euclid(2) == 0 {

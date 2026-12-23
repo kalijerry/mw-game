@@ -84,6 +84,18 @@ impl PhysicsState {
         self.proposed(cells, broke, decayed, loose)
     }
 
+    /// 按显式环境重力向量推进到 `until_ms`（先更新运行期重力，再执行 [`Self::advance_in`]）。
+    pub fn advance_with_gravity(
+        &mut self,
+        view: &dyn PhysicsRead,
+        until_ms: u64,
+        active_chunks: Option<&BTreeSet<Pos>>,
+        gravity: [f64; 3],
+    ) -> Proposed {
+        self.set_gravity(gravity);
+        self.advance_in(view, until_ms, active_chunks)
+    }
+
     /// 在已叠加暂存格子的 `cells` 上推进，领域的 `apply` 也走这里。
     pub(crate) fn run(
         &mut self,
@@ -172,7 +184,9 @@ impl PhysicsState {
         if let Some(t) = self.flood.due() {
             out.push(t.max(self.fluid_steps + 1).saturating_mul(FLUID_STEP_MS));
         }
-        if !self.fall.gravity.is_empty() || !self.fall.support.is_empty() {
+        if (!self.fall.gravity.is_empty() && self.fall.is_gravity_active())
+            || !self.fall.support.is_empty()
+        {
             out.push(g_due);
         }
         if let Some(t) = self.leaves.due() {

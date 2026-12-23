@@ -15,11 +15,15 @@ use mw_mod_player::{PlayerCore, PlayersState, Pose};
 use mw_mod_vitals::Op as VitalsOp;
 use mw_player::PlayerConfig;
 use mw_runtime::action::Reject;
-use mw_world::{BlockAccess, BlockPos};
+use mw_world::{take_pos, BlockAccess, BlockPos, Coord};
 use std::sync::Arc;
 
-fn cell(v: DVec3) -> [i32; 3] {
-    [v.x.floor() as i32, v.y.floor() as i32, v.z.floor() as i32]
+fn cell(v: DVec3) -> [Coord; 3] {
+    [
+        v.x.floor() as Coord,
+        v.y.floor() as Coord,
+        v.z.floor() as Coord,
+    ]
 }
 
 /// 只有位姿的本机玩家，开门与睡觉不需要背包。
@@ -235,13 +239,11 @@ impl VoxelGame {
         };
         let _ = p.actions.terrain.take_changes();
         close_players(&players, &items, s);
-        // 回执：13、状态、箱位置三个 i32、移入总件数。状态 2 才放了箱。
+        // 回执：13、状态、箱位置（同 `put_pos`）、移入总件数。状态 2 才放了箱。
         if done.output.get(1) != Some(&2) {
             return None;
         }
-        let i32_at =
-            |i: usize| i32::from_le_bytes(done.output[i..i + 4].try_into().unwrap_or([0; 4]));
-        let pos = BlockPos::new(i32_at(2), i32_at(6), i32_at(10));
+        let pos = take_pos(&mut done.output.get(2..)?).ok()?;
         let (boxes_ref, world) = (&boxes, self.dim.streamer.world());
         let shared = p.base.chests.chest_at(world, pos)?;
         sync_relic(boxes_ref, &shared, pos);
