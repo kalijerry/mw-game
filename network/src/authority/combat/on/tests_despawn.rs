@@ -170,3 +170,18 @@ fn server_mid_range_despawn_matches_shared_host_seed_roll() {
     assert!(wildlife.actor_record(mob_id).is_none(), "命中秒应被移除");
     assert_eq!(combat.host.view().kills, 0);
 }
+
+#[test]
+fn respawning_clears_hostiles_near_the_spawn_point_only() {
+    let loaded = [ChunkPos::new(0, 0, 0), ChunkPos::new(10, 0, 0)];
+    let (mut combat, mut wildlife) = server(SEED, &loaded);
+    let mut mob = |x| {
+        wildlife
+            .spawn_with(MOB_WANDERER_KIND, [x, 1_000, 500], Residency::Persistent)
+            .unwrap()
+    };
+    let (near, far) = (mob(8_500), mob(160_500));
+    combat.player_revived(0, PlayerId(1), [0.5, 1.0, 0.5], &mut wildlife);
+    assert!(wildlife.actor_record(near).is_none(), "复活点旁的怪清掉");
+    assert!(wildlife.actor_record(far).is_some(), "远处的怪留着");
+}

@@ -39,7 +39,7 @@ use mw_mod_combat::host::{
     MOB_KINDS, WOODEN_SWORD,
 };
 use mw_runtime::{PackPlan, StateStore};
-use mw_sandbox::opening::{CALM_ARCHER_PERCENT, CALM_MS, REVIVE_SHELTER_MS};
+use mw_sandbox::opening::{CALM_ARCHER_PERCENT, CALM_MS, REVIVE_CLEAR_BLOCKS, REVIVE_SHELTER_MS};
 use mw_session::PlayerId;
 use mw_world::environment::WeatherRegistry;
 use std::collections::{BTreeSet, VecDeque};
@@ -146,8 +146,16 @@ impl CombatServer {
         }
     }
 
-    /// 玩家死后复活：一段时间内敌怪不盯他。
-    pub(in crate::authority) fn player_revived(&mut self, now: u64, player: PlayerId) {
+    /// 玩家死后复活：清掉复活点周围的敌怪，一段时间内也不盯他。
+    pub(in crate::authority) fn player_revived(
+        &mut self,
+        now: u64,
+        player: PlayerId,
+        feet: [f64; 3],
+        wildlife: &mut Wildlife,
+    ) {
+        wildlife.clear_around(&MOB_KINDS, feet, f64::from(REVIVE_CLEAR_BLOCKS));
+        self.host.sync_gone(now, &wildlife.live_ids());
         self.host.player_revived(now, player.0, REVIVE_SHELTER_MS);
     }
 
