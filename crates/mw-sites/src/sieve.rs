@@ -58,12 +58,6 @@ impl PlannedSite {
         min[0] <= ox + 15 && max[0] >= ox && min[2] <= oz + 15 && max[2] >= oz
     }
 
-    /// 判定该站点的实际包围盒是否与竖直区块 `[oy..oy+16]` 相交。
-    pub fn overlaps_chunk_y(&self, oy: i64) -> bool {
-        let [min, max] = self.bounds;
-        min[1] <= oy + 15 && max[1] >= oy
-    }
-
     /// 判定该站点的实际包围盒是否与水平矩形 `[min_x, min_z, max_x, max_z]` 相交。
     pub fn overlaps_rect_xz(&self, min_x: i64, min_z: i64, max_x: i64, max_z: i64) -> bool {
         let [min, max] = self.bounds;

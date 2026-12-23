@@ -8,7 +8,7 @@ const fn row(f: MiniField) -> Cell {
 }
 
 /// 按页面上的先后。
-pub(super) const MINI: [Cell; 7] = [
+pub(super) const MINI: [Cell; 9] = [
     row(MiniField::Round),
     row(MiniField::Size),
     row(MiniField::Rotate),
@@ -16,4 +16,6 @@ pub(super) const MINI: [Cell; 7] = [
     row(MiniField::EnlargeFull),
     row(MiniField::Slope),
     row(MiniField::Depth),
+    row(MiniField::MapColors),
+    row(MiniField::Cave),
 ];

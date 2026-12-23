@@ -144,14 +144,6 @@ impl IngredientPool {
             .fold(0u64, u64::saturating_add)
     }
 
-    /// 查询单个来源内的资源数量。
-    pub fn in_source(&self, source: StockSource, key: &str) -> u64 {
-        self.sources
-            .get(&source)
-            .and_then(|map| map.get(key).copied())
-            .unwrap_or(0)
-    }
-
     /// 查询持有同类工具的剩余耐久总和。
     pub fn tool_durability(&self, tool_key: &str) -> u64 {
         self.tool_durability.get(tool_key).copied().unwrap_or(0)

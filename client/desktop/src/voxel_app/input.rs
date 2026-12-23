@@ -159,20 +159,6 @@ impl Play {
         }
     }
 
-    /// 攻击或使用：只在游玩中（鼠标已捕获、没开界面和叠加层）生效。
-    pub(super) fn pointer_button(&mut self, a: mw_ui::Action, down: bool) {
-        let active = self.locked && !self.overlay.focus(self.vui.ui.open()).captured();
-        match a {
-            mw_ui::Action::Attack => self.attack = down && active,
-            mw_ui::Action::Use => {
-                self.using = down && active;
-                self.use_pressed |= down && active;
-            }
-            mw_ui::Action::PickBlock => self.pick |= down && active,
-            _ => {}
-        }
-    }
-
     /// 一个已翻成功能原键的按下或松开。
     pub(super) fn press_key(
         &mut self,

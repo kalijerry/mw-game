@@ -149,6 +149,9 @@ pub(crate) fn check_player(
             ops.push((Op::Give { key, count }, Book::Transfer));
         }
     }
+    if let Some(key) = dig.and_then(|d| d.pocketed(views, player, &spec, face)) {
+        ops.push((Op::Give { key, count: 1 }, Book::Mined));
+    }
     player_part(views, player, ops, plans)
 }
 
@@ -200,8 +203,7 @@ pub(crate) fn check_containers(
 }
 
 /// 掉落落地：所有允许产出的生存挖掘产物（含剪刀完整回收、普通清理纤维与额外概率掉落、双份半砖）
-/// 均在方块中心生成，沿用 400 ms 游戏时间拾取延迟，按堆叠上限拆分；账记 `BlockDrop`。
-/// 创造模式与无掉落模式不生成。
+/// 均在方块中心生成（400 ms 游戏时间拾取延迟，按堆叠上限拆分，账记 `BlockDrop`）；创造与无掉落不生成。
 pub(crate) fn check_drops(
     views: &BaseViews<'_>,
     player: u64,
@@ -219,8 +221,9 @@ pub(crate) fn check_drops(
     };
     let home_pos = home(views.terrain, pos);
     let spec = spec_at(views, home_pos)?;
-    // 与主手剪刀和普通清理互斥规则统一走 planned_drops；face 无法绕过门槛、创造或显式无掉落。
-    let allowed = planned_drops(views, player, &spec, home_pos, face, dig);
+    let mut allowed = planned_drops(views, player, &spec, home_pos, face, dig);
+    let pocket = dig.and_then(|d| d.pocketed(views, player, &spec, face));
+    allowed.retain(|(k, _)| Some(k) != pocket.as_ref());
     let stored = match spills(views, player, &spec) {
         true => contents(views, home_pos),
         false => BTreeMap::new(),
@@ -228,7 +231,6 @@ pub(crate) fn check_drops(
     if allowed.is_empty() && stored.is_empty() {
         return Ok(none);
     }
-    // 按堆叠上限拆成若干堆，避免单堆超限或遗漏。
     let mut chunks = Vec::new();
     // 后一项：柜里搬出来的，账上由容器一侧对冲，不能记成凭空掉落。
     let all = allowed.into_iter().map(|(k, n)| (k, n, false));

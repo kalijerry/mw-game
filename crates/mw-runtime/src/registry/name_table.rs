@@ -46,21 +46,6 @@ impl NameTable {
         Ok(table)
     }
 
-    /// 按物品编号顺序导入物品键。已有完整名称原样使用，短键补基础命名空间。
-    /// 组合多个注册表时，同一内容只选择一个种类登记，其余表通过名称转换编号。
-    pub fn from_item_keys<'a>(
-        keys: impl IntoIterator<Item = &'a str>,
-    ) -> Result<Self, RegistryError> {
-        let names = keys.into_iter().map(|key| {
-            if key.contains(':') {
-                key.to_owned()
-            } else {
-                format!("base:{key}")
-            }
-        });
-        Self::from_names(names.collect())
-    }
-
     pub(super) fn push(&mut self, name: String) -> Result<(), RegistryError> {
         let id = u32::try_from(self.names.len()).map_err(|_| RegistryError::TooManyIds)?;
         self.by_name.insert(name.clone(), Handle(id));
