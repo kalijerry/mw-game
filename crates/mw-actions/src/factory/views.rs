@@ -4,6 +4,7 @@ use crate::base::BaseViews;
 use crate::Lookup;
 use mw_mod_factory::{FactoryRead, FACTORY_ID};
 use mw_runtime::action::{Place, ResKey, Scope, ScopeKey};
+use mw_world::Coord;
 
 /// 基础四域视图加工厂域视图。工厂视图借着宿主的工厂状态，所以不要求 `'static`，
 /// 核对走 [`mw_mod_factory::check_in`]。
@@ -14,7 +15,7 @@ pub struct FactoryViews<'a> {
     /// 工厂域视图。
     pub factory: &'a dyn FactoryRead,
     /// 机器在载具上时，它在基础视图那套坐标里的位置，触达和视线按它核对；在地上为空。
-    pub seat: Option<[i32; 3]>,
+    pub seat: Option<[Coord; 3]>,
 }
 
 impl Lookup for FactoryViews<'_> {

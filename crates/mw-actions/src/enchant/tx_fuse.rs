@@ -9,12 +9,13 @@ use mw_enchant::{
 use mw_mod_player::{Op, PlayersState};
 use mw_mod_terrain::TerrainRead;
 use mw_runtime::action::{Reject, ResKey};
+use mw_world::Coord;
 
 pub(super) fn run_fuse(
     players: &PlayersState,
     player: u64,
     terrain: &dyn TerrainRead,
-    (forge_pos, dst_slot, src_slot, entry_id, upgrade_only): ([i32; 3], u16, u16, &str, bool),
+    (forge_pos, dst_slot, src_slot, entry_id, upgrade_only): ([Coord; 3], u16, u16, &str, bool),
 ) -> Result<EnchantOutcome, Reject> {
     require_station(terrain, forge_pos, EnchantStation::FusionForge)?;
     if dst_slot == src_slot {
@@ -116,7 +117,7 @@ pub(super) fn run_imprint(
     players: &PlayersState,
     player: u64,
     terrain: &dyn TerrainRead,
-    forge_pos: [i32; 3],
+    forge_pos: [Coord; 3],
     src_slot: u16,
     entry_id: &str,
 ) -> Result<EnchantOutcome, Reject> {

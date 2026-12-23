@@ -6,6 +6,7 @@ use basekit::*;
 use mw_actions::factory::{run_factory, FactoryRequest, FactoryViews};
 use mw_mod_factory::{FactoryOp, FactoryRead, Kind, FACTORY_ID};
 use mw_runtime::action::{Pin, Place, Reject, ResKey, Scope};
+use mw_world::Coord;
 
 /// 假机器：只认 `AHEAD` 处的一台，输入口空位、输出口库存、油箱空位各一个数。
 struct Fake {
@@ -20,7 +21,7 @@ impl FactoryRead for Fake {
     fn rev(&self) -> u64 {
         self.rev
     }
-    fn room(&self, kind: Kind, pos: [i32; 3], _item: &str) -> Option<u32> {
+    fn room(&self, kind: Kind, pos: [Coord; 3], _item: &str) -> Option<u32> {
         (pos == AHEAD).then_some(match kind {
             Kind::Insert => self.input_room,
             Kind::Take => self.output,
@@ -29,10 +30,10 @@ impl FactoryRead for Fake {
             Kind::Withdraw => self.input_held,
         })
     }
-    fn route_desk(&self, pos: [i32; 3]) -> bool {
+    fn route_desk(&self, pos: [Coord; 3]) -> bool {
         pos == AHEAD
     }
-    fn offers(&self, pos: [i32; 3], recipe: Option<u32>) -> bool {
+    fn offers(&self, pos: [Coord; 3], recipe: Option<u32>) -> bool {
         pos == AHEAD && recipe.is_none_or(|id| id == 4)
     }
 }
@@ -47,7 +48,7 @@ fn fake() -> Fake {
     }
 }
 
-fn req(w: &mut World, kind: Kind, pos: [i32; 3], n: u32) -> FactoryRequest {
+fn req(w: &mut World, kind: Kind, pos: [Coord; 3], n: u32) -> FactoryRequest {
     let base = w.request(ME, mw_actions::Action::Pickup { drop_id: 0 });
     FactoryRequest {
         player: ME,
@@ -228,14 +229,10 @@ fn binding_books_one_original_and_one_replacement_and_pins_both_domains() {
     r.action.item = "remote:bind".into();
     let out = run(&w, &fake(), &r).unwrap();
     let old = ResKey::plain(TOOL);
-    // AHEAD = (0,65,2) 的三个小端 i32。
-    let new = ResKey::new(
-        TOOL,
-        vec![(
-            "route.desk".into(),
-            vec![0, 0, 0, 0, 65, 0, 0, 0, 2, 0, 0, 0],
-        )],
-    );
+    // AHEAD 按当前坐标宽度写出的字节。
+    let mut desk = Vec::new();
+    mw_runtime::put3(&mut desk, AHEAD);
+    let new = ResKey::new(TOOL, vec![("route.desk".into(), desk)]);
     assert_eq!(
         out.ledger.0,
         [

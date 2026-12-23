@@ -10,6 +10,7 @@ use crate::{ContainerOp, InvOp, Part};
 use mw_mod_containers::{ContainersDomain, Dir, Intent as BoxIntent};
 use mw_mod_player::{InvKind, InvOp as PlayerInvOp, Op};
 use mw_runtime::action::{Domain, Reject, ResKey};
+use mw_world::Coord;
 
 /// 背包操作种类：0 点选、1 拖放、2 快速移动、3 选中格、4 副手/收纳包/升级槽/背部槽/合成格点选、5 整理、6 切换锁定、7 合成格退回背包、8 从光标向一格放下若干件。
 fn kind_of(code: u8) -> Result<InvKind, Reject> {
@@ -83,7 +84,7 @@ pub(crate) fn check_inv(
 fn resolve(
     views: &BaseViews<'_>,
     player: u64,
-    pos: [i32; 3],
+    pos: [Coord; 3],
     op: &ContainerOp,
 ) -> Result<(Dir, ResKey), Reject> {
     match op.kind {
@@ -112,7 +113,7 @@ fn resolve(
 fn cursor_click(
     views: &BaseViews<'_>,
     player: u64,
-    pos: [i32; 3],
+    pos: [Coord; 3],
     op: &ContainerOp,
 ) -> Result<(u32, Click), Reject> {
     let button = match op.kind {
@@ -154,7 +155,7 @@ fn cursor_click(
 pub(crate) fn check_boxes(
     views: &BaseViews<'_>,
     player: u64,
-    pos: [i32; 3],
+    pos: [Coord; 3],
     op: &ContainerOp,
     plans: &mut BasePlans,
 ) -> Result<Part, Reject> {
@@ -191,7 +192,7 @@ pub(crate) fn check_boxes(
 pub(crate) fn check_transfer(
     views: &BaseViews<'_>,
     player: u64,
-    pos: [i32; 3],
+    pos: [Coord; 3],
     op: &ContainerOp,
     plans: &mut BasePlans,
 ) -> Result<Part, Reject> {

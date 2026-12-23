@@ -9,6 +9,7 @@ use crate::{ContainerOp, Part};
 use mw_mod_containers::{ContainersDomain, Intent as BoxIntent};
 use mw_mod_player::Op;
 use mw_runtime::action::{Domain, Reject, ResKey};
+use mw_world::Coord;
 
 /// 种类编号。
 pub(crate) const QUICK_IN: u8 = 5;
@@ -17,7 +18,7 @@ pub(crate) const QUICK_IN: u8 = 5;
 fn plan(
     views: &BaseViews<'_>,
     player: u64,
-    pos: [i32; 3],
+    pos: [Coord; 3],
     op: &ContainerOp,
 ) -> Result<(ResKey, u32), Reject> {
     let reg = views.player.registry();
@@ -59,7 +60,7 @@ fn plan(
 pub(crate) fn check_boxes(
     views: &BaseViews<'_>,
     player: u64,
-    pos: [i32; 3],
+    pos: [Coord; 3],
     op: &ContainerOp,
     plans: &mut BasePlans,
 ) -> Result<Part, Reject> {
@@ -77,7 +78,7 @@ pub(crate) fn check_boxes(
 pub(crate) fn check_transfer(
     views: &BaseViews<'_>,
     player: u64,
-    pos: [i32; 3],
+    pos: [Coord; 3],
     op: &ContainerOp,
     plans: &mut BasePlans,
 ) -> Result<Part, Reject> {

@@ -7,14 +7,14 @@ use mw_actions::life::{spec, LifeAction, LifeKind};
 use mw_actions::HandoffKind;
 use mw_mod_player::Mode;
 use mw_runtime::action::{Place, Reject};
+use mw_world::{coord, Coord};
 
 fn die(seq: u64) -> LifeAction {
     LifeAction::Die { seq }
 }
 
-fn relic_at(out: &[u8]) -> [i32; 3] {
-    let at = |i: usize| i32::from_le_bytes(out[2 + 4 * i..6 + 4 * i].try_into().unwrap());
-    [at(0), at(1), at(2)]
+fn relic_at(out: &[u8]) -> [Coord; 3] {
+    mw_runtime::take3(&mut &out[2..]).unwrap()
 }
 
 #[test]
@@ -136,7 +136,7 @@ fn overflow_stays_on_the_player_and_ledger_matches_what_moved() {
         .sum();
     assert_eq!(moved, 27);
     // 回执里的移入总件数与箱内一致。
-    assert_eq!(out.output[14..], 27u32.to_le_bytes());
+    assert_eq!(out.output[out.output.len() - 4..], 27u32.to_le_bytes());
 }
 
 #[test]

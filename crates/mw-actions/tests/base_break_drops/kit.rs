@@ -9,12 +9,13 @@ use mw_mod_drops::{DropsRead, DropsSystem};
 use mw_mod_player::{PlayerCore, PlayersState, Pose};
 use mw_mod_terrain::{BlockPos, BreakSpec, TerrainRead, TerrainState, TerrainWrite};
 use mw_runtime::action::Reject;
+use mw_world::Coord;
 use mw_world::{BlockId, AIR};
 use std::collections::BTreeMap;
 use std::sync::Arc;
 
 pub const ME: u64 = 1;
-pub const TARGET: [i32; 3] = [0, 65, 2];
+pub const TARGET: [Coord; 3] = [0, 65, 2];
 
 pub const ITEMS: &str = r#"{"items":[
  {"key":"dirt","name":"泥土","category":"block","max_stack":64},
@@ -37,7 +38,7 @@ impl TerrainRead for CustomTerrain {
     fn block(&self, pos: BlockPos) -> Option<BlockId> {
         Some(self.blocks.get(&pos).copied().unwrap_or(AIR))
     }
-    fn chunk_rev(&self, chunk: [i32; 3]) -> Option<u64> {
+    fn chunk_rev(&self, chunk: [Coord; 3]) -> Option<u64> {
         Some(self.state.rev(chunk))
     }
     fn break_spec(&self, block: BlockId) -> Option<BreakSpec> {
@@ -71,7 +72,7 @@ pub struct Rig {
 }
 
 impl Rig {
-    pub fn new(spec: BreakSpec, target: [i32; 3], held: Option<&str>) -> Self {
+    pub fn new(spec: BreakSpec, target: [Coord; 3], held: Option<&str>) -> Self {
         let reg = Arc::new(ItemRegistry::from_json(ITEMS).unwrap());
         let mut players = PlayersState::new(reg.clone());
         let pos = [
@@ -106,7 +107,7 @@ impl Rig {
         }
     }
 
-    pub fn break_at(&mut self, target: [i32; 3]) -> Result<Outcome<BaseStages>, Reject> {
+    pub fn break_at(&mut self, target: [Coord; 3]) -> Result<Outcome<BaseStages>, Reject> {
         self.seq += 1;
         let req = Request {
             player: ME,

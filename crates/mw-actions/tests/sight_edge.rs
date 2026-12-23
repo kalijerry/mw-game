@@ -1,15 +1,17 @@
 //! 视线细粒度面边界兜底采样：边缘窄条与狭缝放行，完全遮挡仍拒绝。
 
-use glam::{IVec3, Vec3};
+use glam::Vec3;
 use mw_actions::reach::{check_sight, check_sight_shaped, Sight, SightBoxes};
+use mw_player::CellVec;
 use mw_player::{raycast, Medium, VoxelView};
 use mw_runtime::action::Reject;
 use mw_world::state::Aabb;
+use mw_world::Coord;
 
 struct ShapedView<'a, 'b>(&'a SightBoxes<'b>);
 
 impl VoxelView for ShapedView<'_, '_> {
-    fn medium(&self, cell: IVec3) -> Medium {
+    fn medium(&self, cell: CellVec) -> Medium {
         if (self.0)(cell.to_array()).is_empty() {
             Medium::Air
         } else {
@@ -17,7 +19,7 @@ impl VoxelView for ShapedView<'_, '_> {
         }
     }
 
-    fn selection_boxes(&self, cell: IVec3) -> Option<Vec<mw_player::Aabb>> {
+    fn selection_boxes(&self, cell: CellVec) -> Option<Vec<mw_player::Aabb>> {
         let boxes = (self.0)(cell.to_array());
         if boxes == [Aabb::FULL] {
             return None;
@@ -37,7 +39,7 @@ impl VoxelView for ShapedView<'_, '_> {
     }
 }
 
-fn full_view(solid: &'static [[i32; 3]]) -> impl Fn([i32; 3]) -> Vec<Aabb> {
+fn full_view(solid: &'static [[Coord; 3]]) -> impl Fn([Coord; 3]) -> Vec<Aabb> {
     move |p| {
         if solid.contains(&p) {
             vec![Aabb::FULL]
@@ -53,8 +55,8 @@ fn full_block_visible_only_through_outer_strip_is_accepted() {
     // 全部 15 个粗采样点（`0.1`、`0.5`、`0.9`）都会先命中 `[2, 1, 1]`。
     let eye = [0.5_f32, 1.5, 2.425];
     let target = [3, 1, 0];
-    const WORLD: &[[i32; 3]] = &[[2, 1, 1], [3, 1, 1], [3, 1, 0]];
-    let solid = |p: [i32; 3]| WORLD.contains(&p);
+    const WORLD: &[[Coord; 3]] = &[[2, 1, 1], [3, 1, 1], [3, 1, 0]];
+    let solid = |p: [Coord; 3]| WORLD.contains(&p);
     let boxes = full_view(WORLD);
 
     // 玩家射线瞄向 `[3, 1, 0]` 的 `z = 0.03` 边缘，确实命中目标格。
@@ -77,7 +79,7 @@ fn shaped_occluder_leaving_outer_edge_strip_is_accepted() {
     // 仅留底部 `[0, 0.0625)` 与顶部 `(0.9375, 1.0]` 的 `< 0.1` 外缘窄条。
     let eye = [0.5_f32, 1.04, 0.5];
     let target = [3, 1, 0];
-    let boxes = |p: [i32; 3]| match p {
+    let boxes = |p: [Coord; 3]| match p {
         [3, 1, 0] => vec![Aabb::FULL],
         [2, 1, 0] => vec![Aabb::new([0, 2, 0], [32, 30, 32])],
         _ => Vec::new(),
@@ -101,7 +103,7 @@ fn narrow_slit_between_partial_blocks_is_accepted() {
     // 避开全部 15 个粗采样点（`0.1`、`0.5`、`0.9`），但 `EDGE_GRID` 的 `0.25` 可穿过。
     let eye = [0.5_f32, 1.25, 0.5];
     let target = [3, 1, 0];
-    let boxes = |p: [i32; 3]| match p {
+    let boxes = |p: [Coord; 3]| match p {
         [3, 1, 0] => vec![Aabb::FULL],
         [2, 1, 0] => vec![
             Aabb::new([0, 0, 0], [32, 7, 32]),
@@ -126,7 +128,7 @@ fn narrow_slit_between_partial_blocks_is_accepted() {
 fn sealed_wall_still_rejects_block_sight() {
     let eye = [0.5_f32, 1.5, 0.5];
     let target = [3, 1, 0];
-    let solid = |p: [i32; 3]| p[0] == 2 || p == target;
+    let solid = |p: [Coord; 3]| p[0] == 2 || p == target;
     assert_eq!(
         check_sight(eye, target, Sight::Block, &solid),
         Err(Reject::NoLineOfSight)
@@ -138,7 +140,7 @@ fn place_through_narrow_slit_passes_and_blocked_place_rejects() {
     // 放置目标 `[2, 1, 0]` 背靠支撑方块 `[3, 1, 0]`；前方 `[1, 1, 0]` 仅留 `y in [7/32, 9/32]` 狭缝。
     let eye = [0.5_f32, 1.25, 0.5];
     let target = [2, 1, 0];
-    let slit_boxes = |p: [i32; 3]| match p {
+    let slit_boxes = |p: [Coord; 3]| match p {
         [3, 1, 0] => vec![Aabb::FULL],
         [1, 1, 0] => vec![
             Aabb::new([0, 0, 0], [32, 7, 32]),
@@ -160,7 +162,7 @@ fn place_through_narrow_slit_passes_and_blocked_place_rejects() {
     );
 
     // 完全封堵时仍必须拒绝放置。
-    let walled = |p: [i32; 3]| p[0] == 1 || p == [3, 1, 0];
+    let walled = |p: [Coord; 3]| p[0] == 1 || p == [3, 1, 0];
     assert_eq!(
         check_sight(eye, target, Sight::Place, &walled),
         Err(Reject::NoLineOfSight)
