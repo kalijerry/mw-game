@@ -78,6 +78,18 @@ impl Overlay {
                 }
             };
         }
+        if self.net.as_ref().is_some_and(|n| n.show_modal) {
+            if !repeat {
+                match k {
+                    Key::ArrowLeft | Key::ArrowRight | Key::Tab => self.toggle_net_focus(),
+                    Key::Enter | Key::NumpadEnter | Key::Space => {
+                        *self.net_action.borrow_mut() = Some(self.confirm_net_focus());
+                    }
+                    _ => {}
+                }
+            }
+            return Press::Used(None);
+        }
         if self.map.open {
             if !repeat {
                 match k {

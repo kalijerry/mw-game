@@ -143,16 +143,17 @@ pub trait GameplayPack: Send + 'static {
     }
 
     /// 准星看着生物时的只读附加信息行。
-    fn look_actor(
-        &self,
-        _actor_id: u64,
-        _kind_name: &str,
-        _world: &World,
-        _items: &ItemRegistry,
-    ) -> Vec<LookLine> {
+    fn look_actor(&self, _id: u64, _k: &str, _w: &World, _i: &ItemRegistry) -> Vec<LookLine> {
         Vec::new()
     }
-
+    /// 若该生物是精英敌怪，返回轻量战斗 HUD 血条快照。
+    fn combat_elite_target(
+        &self,
+        _id: u64,
+        _k: &str,
+    ) -> Option<crate::combat_hud::EliteTargetView> {
+        None
+    }
     /// 存档时写入本包自有域，返回失败的域和原因。
     fn save(&mut self, _store: &mut dyn StateStore) -> Vec<String> {
         Vec::new()
