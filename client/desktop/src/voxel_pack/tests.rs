@@ -24,7 +24,7 @@ fn tile_layers_keep_headroom() {
     let base = super::default_dir().unwrap();
     let modern = base.with_file_name("modern");
     for dirs in [vec![base.clone()], vec![base, modern]] {
-        let stack = super::load_layers(&dirs).unwrap();
+        let stack = super::load_layers(&dirs, None).unwrap();
         let (set, log) =
             stack.build_tiles_named(&game.tile_blocks(), &game.tile_names(), (0.6, 0.5));
         assert!(log.is_empty(), "有方块没有贴图，摆出来是紫黑格：{log:?}");
@@ -133,10 +133,10 @@ fn a_broken_layer_leaves_the_pack_below_it() {
     let bad = std::env::temp_dir().join(format!("mw-bad-pack-{}", std::process::id()));
     std::fs::create_dir_all(&bad).unwrap();
     std::fs::write(bad.join("pack.json"), "{").unwrap();
-    let stack = super::load_layers(&[base, bad.clone()]).unwrap();
+    let stack = super::load_layers(&[base, bad.clone()], None).unwrap();
     std::fs::remove_dir_all(&bad).unwrap();
     assert!(stack.texture("stone").is_some());
-    assert!(super::load_layers(&[bad]).is_err());
+    assert!(super::load_layers(&[bad], None).is_err());
 }
 
 #[test]

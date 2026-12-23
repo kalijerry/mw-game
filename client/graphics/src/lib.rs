@@ -23,7 +23,7 @@ pub mod peek;
 mod pipeline;
 pub mod players;
 mod post;
-mod room;
+pub mod room;
 mod scene;
 #[cfg(test)]
 mod shader_catalog_tests;

@@ -1,5 +1,6 @@
 //! 自带的两套材质包。存盘用名字，认不出的名字按经典版。
 
+use super::{Field, Settings};
 use serde::{Deserialize, Serialize};
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
@@ -18,6 +19,22 @@ impl BlockPack {
         match self {
             Self::Classic => None,
             Self::Modern => Some("modern"),
+        }
+    }
+
+    /// 这套包能选的精度（一格方块的贴图边长，像素）。
+    pub fn sizes(self) -> &'static [u32] {
+        match self {
+            Self::Classic => &[16],
+            Self::Modern => &[64, 128, 256],
+        }
+    }
+
+    /// 没选过精度，或选的值不归这套包时用哪一档。
+    pub fn default_size(self) -> u32 {
+        match self {
+            Self::Classic => 16,
+            Self::Modern => 256,
         }
     }
 
@@ -50,9 +67,53 @@ impl From<String> for BlockPack {
     }
 }
 
+impl Settings {
+    /// 归别的设置组管的字段，写进去并返回 `true`。
+    pub(super) fn set_routed(&mut self, f: Field, t: f32) -> bool {
+        self.set_pack_fraction(f, t)
+            || self.upscale.set_fraction(f, t)
+            || self.appearance.set_fraction(f, t)
+    }
+
+    /// 实际生效的材质精度。
+    pub fn pack_size(&self) -> u32 {
+        let pack = self.block_pack;
+        match pack.sizes().contains(&self.texture_size) {
+            true => self.texture_size,
+            false => pack.default_size(),
+        }
+    }
+
+    /// 材质包与精度两项的滑块位置；别的字段返回 `None`。
+    pub(super) fn pack_fraction(&self, f: Field) -> Option<f32> {
+        match f {
+            Field::BlockPack => Some(self.block_pack.fraction()),
+            Field::TextureSize => {
+                let sizes = self.block_pack.sizes();
+                let at = sizes.iter().position(|s| *s == self.pack_size())?;
+                Some(at as f32 / sizes.len().saturating_sub(1).max(1) as f32)
+            }
+            _ => None,
+        }
+    }
+
+    /// 按滑块位置写入，返回字段是否归这里管。
+    pub(super) fn set_pack_fraction(&mut self, f: Field, t: f32) -> bool {
+        match f {
+            Field::BlockPack => self.block_pack = BlockPack::at(t),
+            Field::TextureSize => {
+                let sizes = self.block_pack.sizes();
+                let at = (t * (sizes.len() - 1) as f32).round() as usize;
+                self.texture_size = sizes[at.min(sizes.len() - 1)];
+            }
+            _ => return false,
+        }
+        true
+    }
+}
+
 #[cfg(test)]
 mod tests {
-    use super::super::{Field, Settings};
     use super::*;
 
     #[test]
@@ -63,6 +124,18 @@ mod tests {
         let saved = Settings::from_json(&s.to_json()).unwrap();
         assert_eq!(saved.block_pack, BlockPack::Modern);
         assert_eq!(saved.fraction(Field::BlockPack), 1.0);
+    }
+
+    #[test]
+    fn each_pack_keeps_to_its_own_sizes() {
+        let mut s = Settings::default();
+        s.block_pack = BlockPack::Modern;
+        assert_eq!(s.pack_size(), 256);
+        s.set_fraction(Field::TextureSize, 0.5);
+        assert_eq!(s.pack_size(), 128);
+        assert_eq!(Settings::from_json(&s.to_json()).unwrap().pack_size(), 128);
+        s.block_pack = BlockPack::Classic;
+        assert_eq!(s.pack_size(), 16);
     }
 
     #[test]
