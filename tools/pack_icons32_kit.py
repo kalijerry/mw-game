@@ -65,11 +65,11 @@ def minus(a, b):
 
 
 def inside(m, x, y):
-    return 0 <= x < SIZE and 0 <= y < SIZE and m.getpixel((x, y)) > 0
+    return 0 <= x < m.width and 0 <= y < m.height and m.getpixel((x, y)) > 0
 
 
 def points(m):
-    return [(x, y) for y in range(SIZE) for x in range(SIZE) if m.getpixel((x, y))]
+    return [(x, y) for y in range(m.height) for x in range(m.width) if m.getpixel((x, y))]
 
 
 def fill(img, m, color):
