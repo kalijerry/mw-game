@@ -79,8 +79,8 @@ impl FallingBody {
         }
         let mut sum = [0.0; 3];
         for c in &self.cells {
-            for i in 0..3 {
-                sum[i] += f64::from(c.offset[i]) + 0.5;
+            for (slot, &off) in sum.iter_mut().zip(&c.offset) {
+                *slot += f64::from(off) + 0.5;
             }
         }
         let n = self.cells.len() as f64;

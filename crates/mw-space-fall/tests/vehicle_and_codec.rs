@@ -248,3 +248,42 @@ fn codec_round_trip_preserves_velocity_and_determinism() {
         "不同帧率切分经 120 Hz 时钟到达同一时刻必须位级一致"
     );
 }
+
+#[test]
+fn moderate_tangent_accel_inside_static_cone_holds_without_uphill_drift() {
+    let b = TestBlocks::new();
+    let key = SpaceKey(13);
+    let mut space = Space::default();
+    for x in -2..=10 {
+        space.set(BlockPos::new(x, 0, 0), b.stone);
+    }
+    let start = BlockPos::new(1, 2, 0);
+    space.set(start, b.sand);
+
+    // 默认配对 μs_eff ≈ 0.822、μk_eff ≈ 0.671；a_t = 12 落在 (0.5*μs*a_n, μk*a_n) 内，
+    // 验证不重复计入切向冲量，着陆后不出现反向（上坡）速度并能平稳落定。
+    let env = straight_env(
+        Pose::REST,
+        FrameSample::stationary(0, [12.0, -20.0, 0.0]),
+        None,
+    );
+    let mut fall = SpaceFall::new();
+    fall.notify_changed(key, Some(&space), start);
+
+    let (mut settled, mut prev_x) = (None, 1.0_f64);
+    for _ in 0..480 {
+        let out = fall.step_space_once(key, &mut space, &b.reg, &env);
+        if let Some(body) = fall.bodies_in(key).next() {
+            assert!(body.vel[0] >= -1e-9, "不得出现上坡速度：{:?}", body.vel);
+            assert!(body.pos[0] >= prev_x - 1e-9, "不得上坡漂移：{:?}", body.pos);
+            prev_x = body.pos[0];
+        }
+        if let Some(s) = out.settled.first() {
+            settled = Some(s.cells[0].0);
+            break;
+        }
+    }
+    let landed = settled.expect("静摩擦锥内着陆后应平稳落定");
+    assert_eq!(landed.y, 1);
+    assert!(landed.x >= 1 && space.get(landed) == b.sand);
+}

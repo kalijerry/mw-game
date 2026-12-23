@@ -1,5 +1,5 @@
 //! 连续轴向扫掠体素碰撞与 `mw-physics` 库仑接触摩擦求解（无擦边幽灵卡滞）。
-use crate::math::{block_pos, dot, free_step, len, scale, sub};
+use crate::math::{block_pos, dot, free_step, len, scale};
 use crate::trigger::{is_solid_at, surface_material_at};
 use crate::types::{FallingBody, SpaceEnv, REST_STEPS_TO_SETTLE};
 use mw_physics::contact::{resolve_material_pair, solve_contact, ContactInput};
@@ -208,8 +208,7 @@ pub(crate) fn step_body(
             if pressing_normal.is_none() {
                 pressing_normal = Some(n_i32);
             }
-            let a_t = sub(a_local, scale(n, dot(a_local, n)));
-            let ext_t = scale(a_t, mass * dt);
+            // `body.vel` 已在 `free_step` 中计入本步 `a_local * dt`，外部切向冲量传零避免重复计数。
             let input = ContactInput {
                 contacting: true,
                 mass: mass as f32,
@@ -217,7 +216,7 @@ pub(crate) fn step_body(
                 normal_local: [n[0] as f32, n[1] as f32, n[2] as f32],
                 normal_load: normal_load as f32,
                 rel_vel_local: [body.vel[0] as f32, body.vel[1] as f32, body.vel[2] as f32],
-                external_tangent_impulse: [ext_t[0] as f32, ext_t[1] as f32, ext_t[2] as f32],
+                external_tangent_impulse: [0.0; 3],
                 material_a: block_mat_id.clone(),
                 material_b: surf_id,
                 effective: eff,
