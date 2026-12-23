@@ -28,8 +28,8 @@ impl VoxelView for ShapedView<'_, '_> {
                 .map(|b| {
                     let (min, max) = b.to_f32();
                     mw_player::Aabb {
-                        min: Vec3::from(min),
-                        max: Vec3::from(max),
+                        min: Vec3::from(min).as_dvec3(),
+                        max: Vec3::from(max).as_dvec3(),
                     }
                 })
                 .collect(),
@@ -60,7 +60,8 @@ fn full_block_visible_only_through_outer_strip_is_accepted() {
     // 玩家射线瞄向 `[3, 1, 0]` 的 `z = 0.03` 边缘，确实命中目标格。
     let origin = Vec3::from_array(eye);
     let dir = Vec3::new(3.0, 1.5, 0.03) - origin;
-    let hit = raycast(&ShapedView(&boxes), origin, dir, 5.0).expect("射线应当穿过边缘命中目标");
+    let hit = raycast(&ShapedView(&boxes), origin.as_dvec3(), dir, 5.0)
+        .expect("射线应当穿过边缘命中目标");
     assert_eq!(hit.cell.to_array(), target);
 
     assert_eq!(check_sight(eye, target, Sight::Block, &solid), Ok(()));
@@ -84,7 +85,8 @@ fn shaped_occluder_leaving_outer_edge_strip_is_accepted() {
 
     let origin = Vec3::from_array(eye);
     let dir = Vec3::new(3.0, 1.04, 0.5) - origin;
-    let hit = raycast(&ShapedView(&boxes), origin, dir, 5.0).expect("射线应当从边缘窄条命中目标");
+    let hit = raycast(&ShapedView(&boxes), origin.as_dvec3(), dir, 5.0)
+        .expect("射线应当从边缘窄条命中目标");
     assert_eq!(hit.cell.to_array(), target);
 
     assert_eq!(
@@ -110,7 +112,8 @@ fn narrow_slit_between_partial_blocks_is_accepted() {
 
     let origin = Vec3::from_array(eye);
     let dir = Vec3::new(3.0, 1.25, 0.5) - origin;
-    let hit = raycast(&ShapedView(&boxes), origin, dir, 5.0).expect("射线应当穿过狭缝命中目标");
+    let hit = raycast(&ShapedView(&boxes), origin.as_dvec3(), dir, 5.0)
+        .expect("射线应当穿过狭缝命中目标");
     assert_eq!(hit.cell.to_array(), target);
 
     assert_eq!(
@@ -146,8 +149,8 @@ fn place_through_narrow_slit_passes_and_blocked_place_rejects() {
 
     let origin = Vec3::from_array(eye);
     let dir = Vec3::new(3.0, 1.25, 0.5) - origin;
-    let hit =
-        raycast(&ShapedView(&slit_boxes), origin, dir, 5.0).expect("射线应当穿过狭缝命中支撑方块");
+    let hit = raycast(&ShapedView(&slit_boxes), origin.as_dvec3(), dir, 5.0)
+        .expect("射线应当穿过狭缝命中支撑方块");
     assert_eq!(hit.cell.to_array(), [3, 1, 0]);
     assert_eq!(hit.adjacent().to_array(), target);
 
