@@ -5,7 +5,7 @@
 use mw_play::{husbandry_pack, PackConfig, VoxelGame, ANIMAL_DAIRY_KIND};
 use mw_player::FrameInput;
 use mw_stream::StreamConfig;
-use mw_world::{BlockPos, BlockRegistry};
+use mw_world::{coord, BlockPos, BlockRegistry, Coord};
 use std::time::Duration;
 
 #[test]
@@ -33,9 +33,9 @@ fn a_cow_over_water_sinks_in_and_swims_ashore() {
     let feet = game.player().body.pos;
     let at = |dx: i32, dy: i32, dz: i32| {
         BlockPos::new(
-            feet.x.floor() as i32 + dx,
-            feet.y.round() as i32 + dy,
-            feet.z.floor() as i32 + dz,
+            feet.x.floor() as Coord + coord(dx),
+            feet.y.round() as Coord + coord(dy),
+            feet.z.floor() as Coord + coord(dz),
         )
     };
     // 石台中间挖一个三格深的水池，水面与岸齐平。
@@ -56,7 +56,7 @@ fn a_cow_over_water_sinks_in_and_swims_ashore() {
     let id = game.spawn_actor_kind(ANIMAL_DAIRY_KIND, mm, None).unwrap();
 
     let bank = at(0, 0, 0).y * 1_000;
-    let mut lowest = i32::MAX;
+    let mut lowest = Coord::MAX;
     for _ in 0..400 {
         game.frame(&FrameInput::default(), 0.05);
         lowest = lowest.min(game.actor_record(id).unwrap().pose.pos_mm[1]);

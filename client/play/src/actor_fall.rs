@@ -41,7 +41,7 @@ impl VoxelGame {
     /// 清掉脚下已经变成水的牲畜。场景在铺好海面之前，超平坦草地上已经放过牲畜群。
     pub fn clear_animals_over_water(&mut self) {
         let (world, registry) = (self.dim.streamer.world(), &self.registry);
-        let wet = |p: [i32; 3]| {
+        let wet = |p: [Coord; 3]| {
             let at = [p[0], p[1] - 1, p[2]].map(|v| v.div_euclid(1_000));
             creature_cell(world, registry, at).is_some_and(|c| c.liquid)
         };
