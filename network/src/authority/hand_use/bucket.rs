@@ -3,10 +3,10 @@
 use crate::authority::block_table::reference;
 use crate::authority::exec_act::Planned;
 use crate::authority::exec_throw::SpawnView;
-use crate::authority::exec_xp::neighbor;
 use crate::authority::state::AuthorityState;
 use anyhow::{anyhow, bail, Context, Result};
 use mw_actions::base::{BaseStages, BaseViews};
+use mw_actions::face_neighbor as neighbor;
 use mw_actions::reach::{check_aim, Sight};
 use mw_actions::Outcome;
 use mw_coord::{coord, Coord};

@@ -19,9 +19,6 @@ use mw_coord::{coord, Coord};
 use mw_session::{Digest, OpId, PlayerId};
 use mw_world::{ChunkPos, CHUNK_SIZE};
 
-/// 清合成格在 `mw_actions` 里是背包操作的这个种类（`mw_mod_player::InvKind::GridClear`）。
-const GRID_CLEAR_KIND: u8 = 7;
-
 /// 已通过票据与会话准入的合成、清格、丢出与创造取物命令。拒绝时状态未变，结论封存为未执行。
 pub(super) fn run_craft_cmd(
     st: &mut AuthorityState,
@@ -91,7 +88,7 @@ fn plan(
     let action = match *cmd {
         AuthorityCommand::Craft { dim, mode } => Action::Craft { dim, mode },
         AuthorityCommand::GridClear => Action::Inv(InvOp {
-            kind: GRID_CLEAR_KIND,
+            kind: mw_actions::GRID_CLEAR_KIND,
             slot: 0,
             slot2: 0,
             button: 0,

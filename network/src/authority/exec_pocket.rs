@@ -19,8 +19,6 @@ use mw_session::{Digest, OpId, PlayerId};
 use mw_space_store::SpaceKey;
 use mw_world::{BlockPos, ChunkPos};
 
-/// 物品搬运的操作编号到这里为止；再往后是锁和弃置，载具上没有。
-const LAST_MOVE: u8 = 5;
 /// 窗口开着时车在动，两边看到的位置差一点，多给几格。
 const SLACK: f64 = 3.0;
 
@@ -91,7 +89,7 @@ pub(super) fn run_pocket(
     };
     let (player, op, now, _) = who;
     st.ensure_player(player, ticket, now)?;
-    ensure!(kind <= LAST_MOVE, "载具上的容器不能上锁");
+    ensure!(kind <= mw_actions::LAST_POCKET_MOVE, "载具上的容器不能上锁");
     let (cell, feet) = within(st, player, at)?;
     let space = st.decks.pocket_space(at).context("没有这辆载具")?;
     let terrain = LocalTerrain::of_space(space, &st.block_table, cell, cell);
