@@ -200,6 +200,11 @@ fn extra_dimension_temp_ticket_expires_during_tick_extra() {
         !still_protected,
         "额外维度临时票应在 tick_extra 中按游戏时间到期"
     );
+    assert!(
+        st.in_dim(&dim, |s| s.forced_sim_chunks().is_empty())
+            .unwrap(),
+        "额外维度到期票据应从 forced_sim_chunks 移除"
+    );
 }
 
 #[test]

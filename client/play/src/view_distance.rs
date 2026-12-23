@@ -48,9 +48,10 @@ impl VoxelGame {
         }
     }
 
-    /// 设置外部强制加载区块集合（预留给加载票系统，集合内区块始终参与局部模拟）。
+    /// 设置外部强制加载区块集合（与加载票区块取并集，集合内区块始终参与局部模拟）。
     pub fn set_forced_sim_chunks(&mut self, chunks: BTreeSet<ChunkPos>) {
-        self.dim.forced_sim_chunks = chunks;
+        self.dim.manual_forced_sim_chunks = chunks;
+        self.dim.sync_ticket_sets();
     }
 
     /// 读取当前维度叠加的外部强制加载区块集合。
