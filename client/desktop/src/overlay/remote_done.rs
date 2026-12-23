@@ -9,7 +9,11 @@ impl Overlay {
     /// 回执是指令结果时处理掉并返回真；别的回执文字返回假，由调用方照原样显示。
     pub(crate) fn apply_done(&mut self, message: &str, game: &mut VoxelGame) -> bool {
         let Some(done) = Done::read(message) else {
-            return false;
+            let Some(text) = super::remote_words::server_words(message) else {
+                return false;
+            };
+            self.say(Kind::System, text);
+            return true;
         };
         let text = match done {
             Done::Applied(cheat) => self.applied(cheat, game),
