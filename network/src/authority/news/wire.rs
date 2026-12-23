@@ -3,7 +3,9 @@ use anyhow::{ensure, Context, Result};
 use mw_world::ChunkPos;
 use tokio::io::{AsyncRead, AsyncReadExt};
 
-const SEEN_LEN: usize = 41;
+const SEEN_LEN: usize = 49;
+/// 一份路标最多这么大；每人条数和名字长度都有限，正常远小于它。
+const MAX_BOOK: usize = 32 * 1024;
 const HEAD: usize = 9;
 /// 三个坐标加修订。
 const CHUNK: usize = 32;
@@ -21,6 +23,8 @@ pub struct Seen {
     pub chat: u64,
     /// 上次回复里的 [`News::scenes`]；0 表示从现在算起。
     pub scenes: u64,
+    /// 上次收到的 [`News::waypoints`] 的序号；0 表示还没取过。
+    pub waypoints: u64,
 }
 
 /// 哪几类和客户端已知的不一样了。
@@ -36,6 +40,8 @@ pub struct News {
     pub scenes: u64,
     /// 视距内变过的区块，和变完之后的场景修订。手上的修订不比它旧就不用再取。
     pub chunks: Vec<(ChunkPos, u64)>,
+    /// 路标变了：序号和本人路标的存档字节。
+    pub waypoints: Option<(u64, Vec<u8>)>,
 }
 
 impl Seen {
@@ -48,7 +54,14 @@ impl Seen {
         let mut out = [0; SEEN_LEN];
         let (rev, creative) = self.inventory.unwrap_or_default();
         out[0] = u8::from(self.inventory.is_some()) | u8::from(creative) << 1;
-        let words = [rev, self.death, self.status, self.chat, self.scenes];
+        let words = [
+            rev,
+            self.death,
+            self.status,
+            self.chat,
+            self.scenes,
+            self.waypoints,
+        ];
         for (to, word) in out[1..].chunks_exact_mut(8).zip(words) {
             to.copy_from_slice(&word.to_le_bytes());
         }
@@ -65,6 +78,7 @@ impl Seen {
             status: reader.read_u64_le().await?,
             chat: reader.read_u64_le().await?,
             scenes: reader.read_u64_le().await?,
+            waypoints: reader.read_u64_le().await?,
         })
     }
 }
@@ -79,13 +93,25 @@ impl News {
 
     /// 什么都没变。
     pub fn is_empty(&self) -> bool {
-        !self.inventory && !self.life && !self.chat && self.chunks.is_empty()
+        let flags = self.inventory || self.life || self.chat;
+        !flags && self.chunks.is_empty() && self.waypoints.is_none()
     }
 
     pub(super) fn encode(&self) -> Vec<u8> {
         let mut out = Vec::with_capacity(HEAD + self.chunks.len() * CHUNK);
-        out.push(u8::from(self.inventory) | u8::from(self.life) << 1 | u8::from(self.chat) << 2);
+        let book = self.waypoints.as_ref().filter(|(_, b)| b.len() <= MAX_BOOK);
+        out.push(
+            u8::from(self.inventory)
+                | u8::from(self.life) << 1
+                | u8::from(self.chat) << 2
+                | u8::from(book.is_some()) << 3,
+        );
         out.extend(self.scenes.to_le_bytes());
+        if let Some((stamp, bytes)) = book {
+            out.extend(stamp.to_le_bytes());
+            out.extend((bytes.len() as u32).to_le_bytes());
+            out.extend(bytes);
+        }
         for (p, revision) in &self.chunks {
             for v in [p.x, p.y, p.z] {
                 out.extend(v.to_le_bytes());
@@ -98,12 +124,22 @@ impl News {
     /// 解码并拒绝未知标志、超量和截断。
     pub(super) fn decode(bytes: &[u8]) -> Result<Self> {
         let (head, rest) = bytes.split_at_checked(HEAD).context("truncated news")?;
-        ensure!(head[0] < 8, "invalid news flags");
+        ensure!(head[0] < 16, "invalid news flags");
+        let word = |at: &[u8]| -> Result<[u8; 8]> { Ok(at.try_into()?) };
+        let mut rest = rest;
+        let mut waypoints = None;
+        if head[0] & 8 != 0 {
+            let (top, tail) = rest.split_at_checked(12).context("truncated news")?;
+            let len = u32::from_le_bytes(top[8..].try_into()?) as usize;
+            ensure!(len <= MAX_BOOK, "oversized waypoint book");
+            let (book, tail) = tail.split_at_checked(len).context("truncated news")?;
+            waypoints = Some((u64::from_le_bytes(word(&top[..8])?), book.to_vec()));
+            rest = tail;
+        }
         ensure!(
             rest.len() % CHUNK == 0 && rest.len() <= super::MAX_CHUNKS * CHUNK,
             "invalid news length"
         );
-        let word = |at: &[u8]| -> Result<[u8; 8]> { Ok(at.try_into()?) };
         let mut chunks = Vec::with_capacity(rest.len() / CHUNK);
         for raw in rest.chunks_exact(CHUNK) {
             let axis = |i: usize| anyhow::Ok(i64::from_le_bytes(word(&raw[i * 8..i * 8 + 8])?));
@@ -116,12 +152,13 @@ impl News {
             chat: head[0] & 4 != 0,
             scenes: u64::from_le_bytes(word(&head[1..])?),
             chunks,
+            waypoints,
         })
     }
 
     pub(super) async fn read_from(reader: &mut (impl AsyncRead + Unpin)) -> Result<Self> {
         let mut bytes = Vec::new();
-        let most = (HEAD + super::MAX_CHUNKS * CHUNK + 1) as u64;
+        let most = (HEAD + 12 + MAX_BOOK + super::MAX_CHUNKS * CHUNK + 1) as u64;
         reader.take(most).read_to_end(&mut bytes).await?;
         Self::decode(&bytes)
     }

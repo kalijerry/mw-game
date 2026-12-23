@@ -22,6 +22,7 @@ pub(super) enum SimRequest {
     Mount(Box<super::state::Mount>),
     Read(super::recovery::Query),
     Presence(super::presence::Query),
+    SubscribePlayers(super::presence::Subscribe),
     Wildlife {
         query: super::wildlife::Query,
         reply: oneshot::Sender<Result<Vec<u8>>>,
@@ -115,6 +116,7 @@ fn respond(st: &mut AuthorityState, req: SimRequest) {
         SimRequest::Mount(m) => m.apply(st),
         SimRequest::Read(query) => query.reply(st),
         SimRequest::Presence(query) => query.respond(st),
+        SimRequest::SubscribePlayers(sub) => sub.respond(st),
         SimRequest::Wildlife { query, reply } => {
             let _ = reply.send(wildlife_reply(st, query));
         }

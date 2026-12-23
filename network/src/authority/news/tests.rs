@@ -13,6 +13,7 @@ fn seen_and_news_round_trip_and_reject_bad_bytes() {
             status: fingerprint("20 0"),
             chat: 4,
             scenes: 5,
+            waypoints: 6,
         };
         let raw = seen.encode();
         let back = rt.block_on(Seen::read_from(&mut raw.as_slice())).unwrap();
@@ -24,11 +25,12 @@ fn seen_and_news_round_trip_and_reject_bad_bytes() {
         chat: true,
         scenes: 77,
         chunks: vec![(ChunkPos::new(-3, 4, 1_000_000), 12)],
+        waypoints: Some((3, vec![1, 2, 3])),
     };
     let raw = news.encode();
     assert_eq!(News::decode(&raw).unwrap(), news);
     assert!(News::decode(&raw[..raw.len() - 1]).is_err());
-    assert!(News::decode(&[8, 0, 0, 0, 0, 0, 0, 0, 0]).is_err());
+    assert!(News::decode(&[16, 0, 0, 0, 0, 0, 0, 0, 0]).is_err());
 }
 
 #[test]

@@ -26,6 +26,9 @@ pub struct PlayerView {
     external_home: bool,
     main_home: Option<[Coord; 3]>,
     dirty: bool,
+    /// 状态以服务端为准；本机新增的路标要另外告诉服务端。
+    remote: bool,
+    outbox: Vec<String>,
     /// 当前维度的家。
     pub home: Option<[Coord; 3]>,
 }
@@ -49,6 +52,8 @@ impl PlayerView {
             external_home,
             main_home: None,
             dirty: false,
+            remote: false,
+            outbox: Vec::new(),
             home: None,
         }
     }
@@ -67,6 +72,21 @@ impl PlayerView {
         self.dirty = false;
         self.refresh_home();
         Ok(())
+    }
+
+    /// 换入服务端发来的本人路标（[`WaypointsSnapshot::extract`] 的字节），主维度的家一并取自其中。
+    /// 此后 [`PlayerView::add`] 会留下要发给服务端的指令。
+    pub fn adopt_remote(&mut self, bytes: &[u8]) -> Result<(), String> {
+        self.load(Some(bytes))?;
+        self.remote = true;
+        let main = self.snap.home(self.player, &self.main).map(arr);
+        self.set_main_home(main);
+        Ok(())
+    }
+
+    /// 取走要发给服务端的指令行。
+    pub fn take_outbox(&mut self) -> Vec<String> {
+        std::mem::take(&mut self.outbox)
     }
 
     /// 有未写出的改动时交出存档字节并清除标记；没有则为 `None`。
@@ -131,8 +151,12 @@ impl PlayerView {
     /// 新增或覆盖同名路标。
     pub fn add(&mut self, name: &str, at: [Coord; 3]) -> Result<(), String> {
         let [x, y, z] = at;
-        self.run(&format!("add {x} {y} {z} {}", norm(name)))
-            .map(drop)
+        let name = norm(name);
+        self.run(&format!("add {x} {y} {z} {name}"))?;
+        if self.remote {
+            self.outbox.push(format!("/waypoint at {x} {y} {z} {name}"));
+        }
+        Ok(())
     }
 
     /// 按名字删除当前维度的路标，返回是否删到。
@@ -161,5 +185,26 @@ impl PlayerView {
     /// 底层状态，只读。
     pub fn snapshot(&self) -> &WaypointsSnapshot {
         &self.snap
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_server_book_brings_its_points_home_and_outbox() {
+        let mut server = WaypointsSnapshot::default();
+        server.apply(9, "@a:b add 1 2 3 camp").unwrap();
+        server.apply(9, "@a:b home 4 5 6").unwrap();
+        server.apply(8, "@a:b add 0 0 0 other").unwrap();
+        let book = server.extract(9, 1, |d| d.replace(':', "-")).save();
+        let mut view = PlayerView::new(1, "a-b", true);
+        view.adopt_remote(&book).unwrap();
+        assert_eq!(view.list().len(), 1);
+        assert_eq!(view.home, Some([4, 5, 6]));
+        assert!(view.take_outbox().is_empty());
+        view.add("rock", [7, 8, 9]).unwrap();
+        assert_eq!(view.take_outbox(), ["/waypoint at 7 8 9 rock"]);
     }
 }

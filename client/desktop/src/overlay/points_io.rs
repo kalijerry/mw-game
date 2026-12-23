@@ -26,6 +26,13 @@ impl Overlay {
         Ok(())
     }
 
+    /// 联机和新版单机：换入服务端发来的本人路标，地图和小地图跟着变。
+    pub fn adopt_points(&mut self, book: &[u8]) {
+        if let Err(e) = self.waypoints.adopt_remote(book) {
+            eprintln!("waypoints from server: {e}");
+        }
+    }
+
     /// 路标有改动时单独提交成一代（与个人家同一做法），失败返回提示并保留未写出标记。
     /// 没有世界目录或路标域没读好时不写，免得覆盖没读出来的旧档。
     pub fn flush_waypoints(&mut self, game: &mut VoxelGame) -> Option<String> {

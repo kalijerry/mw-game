@@ -50,6 +50,7 @@ impl Settings {
             Field::GuiScale => format!("{}×", self.gui_scale),
             Field::Volume => format!("{}%", (self.master_volume * 100.0).round()),
             Field::MuteUnfocused => on_off(self.audio.mute_unfocused),
+            Field::SpatialAudio => crate::i18n::tr(self.audio.spatial_mode.label_key()),
             Field::FpsCap => match self.fps_cap {
                 0 => crate::i18n::tr("settings.val.unlimited"),
                 n => format!("{n}"),
@@ -86,6 +87,7 @@ impl Settings {
             Field::VehicleTilt
             | Field::BlastShake
             | Field::Comfort
+            | Field::ReducedMotion
             | Field::SprintFov
             | Field::InvertMouseY
             | Field::InvertPadY
