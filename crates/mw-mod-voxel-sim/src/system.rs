@@ -1,4 +1,4 @@
-//! 运行时系统 `base:physics`：持有物理状态，经 `command` 提交差量。
+//! 运行时系统 `base:voxel_sim`：持有物理状态，经 `command` 提交差量。
 
 use crate::{codec, commit, PhysicsStage, PhysicsState, PHYSICS_ID};
 use mw_runtime::{Context, Stage, System, Wake};

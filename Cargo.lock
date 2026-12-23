@@ -1584,14 +1584,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "mw-mod-physics"
-version = "0.2.0"
-dependencies = [
- "mw-runtime",
- "mw-world",
-]
-
-[[package]]
 name = "mw-mod-plant"
 version = "0.2.0"
 dependencies = [
@@ -1736,6 +1728,14 @@ version = "0.2.0"
 dependencies = [
  "mw-runtime",
  "mw-vitals",
+]
+
+[[package]]
+name = "mw-mod-voxel-sim"
+version = "0.2.0"
+dependencies = [
+ "mw-runtime",
+ "mw-world",
 ]
 
 [[package]]
