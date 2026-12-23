@@ -14,6 +14,7 @@ pub mod cave_blocks_v2;
 mod cave_corridor;
 pub mod cave_flora;
 pub mod cave_geode;
+mod cave_geode_spec;
 pub mod cave_graph;
 pub mod cave_karst;
 mod cave_karst_geom;
