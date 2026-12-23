@@ -8,6 +8,8 @@ ROOT = Path(__file__).resolve().parent.parent
 # Allowed imports between pack tool modules: a layered graph with no cycles, so a
 # module can be rewritten or reassigned without touching its neighbors.
 ALLOWED = {
+    "pack_icons32_kit": set(), "pack_icons32_stock": {"pack_icons32_kit"}, "pack_icons32_tools": {"pack_icons32_kit"},
+    "pack_icons32": {"pack_icons32_stock", "pack_icons32_tools"},
     "pack_patterns": {"pack_fine_masonry", "pack_masonry", "pack_palette", "pack_terrain"},
     "pack_fine_trees": {"pack_biomes", "pack_fine_terrain", "pack_palette", "pack_world"},
     "pack_fine_terrain": {"pack_palette", "pack_terrain"},
@@ -149,7 +151,7 @@ ALLOWED = {
     "gen_default_pack": {
         "pack_fine",
         "pack_fine_detail",
-        "pack_handdrawn",
+        "pack_handdrawn", "pack_icons32",
         "pack_block_rigs",
         "pack_break",
         "pack_vehicle_kits",

@@ -43,6 +43,7 @@ from pack_groves import grove_tiles
 from pack_gui import gui_tiles
 from pack_handdrawn import NAMES as HAND, NEW as HAND_ONLY, icons as hand_icons, item_originals, load as load_hand
 from pack_icon_kit import kit_icons
+from pack_icons32 import drawn32
 from pack_item_looks import drop_icon, table_icons
 from pack_fluid_fields import FLUID_COLORS
 from pack_icons_native import conduit_icons, native_icons
@@ -233,7 +234,8 @@ def generate(out, size=16, repaint=None):
     for name, img in table.items():
         save(img, out / "textures" / "item" / (name + ".png"))
     if size > TILE:
-        originals = refine_all(originals, [originals], size, icon_material, lambda name: True)
+        redrawn = {n: upscale(i, size // i.width) for n, i in drawn32(originals).items()}  # 手工重画过的不走脚本加细
+        originals = {**refine_all(originals, [originals], size, icon_material, lambda name: True), **redrawn}
     for name, img in originals.items():  # 物品原稿盖过上面任何脚本图标
         save(upscale(img, size // img.width), out / "textures" / "item" / (name + ".png"))
     for name, source in ICON_SOURCES.items():  # 放在原稿之后：抄的是最终的图

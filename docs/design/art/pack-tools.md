@@ -63,3 +63,7 @@
 1. 把图放进 `assets/packs/default/textures/item/`。
 2. 新增 `tools/pack_handdrawn_items_<PR 或批次号>.txt`，一行一个图标名（不带 `.png`）。每批单独一个文件，不改别人的。
 3. 在仓库根目录依次运行 `tools/gen_default_pack.py`、`tools/gen_modern_pack.py`，把它们改到的文件一起提交。有些图标是照抄别的图，会跟着变。
+
+## 图标的 32 像素重画
+
+`tools/pack_icons32.py` 按“名字里的词 + 和代表图标同一剪影”认出图标，用手工画法代替脚本加细，颜色取自 16 像素原稿。新增一种造型就在 `pack_icons32_*.py` 里写一个画法，再往 `FORMS` 加一项。64 像素放大这里的图。
