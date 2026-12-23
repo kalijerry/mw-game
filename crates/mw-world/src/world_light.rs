@@ -80,13 +80,6 @@ impl World {
         self.light_rev.get(&pos).copied().unwrap_or(0)
     }
 
-    /// 设定修订号。只用于把快照的修订号对齐到源世界。
-    pub fn set_light_revision(&mut self, pos: ChunkPos, rev: u64) {
-        if self.chunks.contains_key(&pos) {
-            self.light_rev.insert(pos, rev);
-        }
-    }
-
     pub(crate) fn bump_light_revision(&mut self, pos: ChunkPos) {
         self.rev_counter += 1;
         self.light_rev.insert(pos, self.rev_counter);

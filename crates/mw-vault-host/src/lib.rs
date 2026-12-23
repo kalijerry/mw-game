@@ -53,7 +53,7 @@ pub use fluid_bucket::{fluid_bucket_item, EMPTY_BUCKET, FLUID_BUCKETS, FLUID_BUC
 pub use fluid_ports::{Tanked, PORT_FLUID_ML};
 pub use gear::{BagMove, Carried, DraftNames, GearEnv, GearOp};
 pub use keep::MAX_KEEPS;
-pub use mw_mod_vault::disk_for;
+pub use mw_mod_vault::{disk_for, Medium};
 pub use mw_rack::{Slot, Tier, Totals};
 pub use mw_rack_site::CabinetView;
 pub use mw_vault::channels::Verdict;
