@@ -114,28 +114,12 @@ mod tests {
         assert_eq!(sup, sites + 1);
         assert!(!fr_names.contains(&"hamlets"));
 
-        let probe = mw_sites::sites_in_rect(
-            2026,
-            &LayeredTerrain::default(),
-            &mw_worldgen::climate::LatticeClimate::default(),
-            &mw_sites::ExclusionSet::empty(),
-            [-2048, -2048, 2048, 2048],
-            3,
-        )
-        .into_iter()
-        .next()
-        .map(|s| {
-            ChunkPos::new(
-                s.anchor[0].div_euclid(16) as i32,
-                s.anchor[1].div_euclid(16) as i32,
-                s.anchor[2].div_euclid(16) as i32,
-            )
-        })
-        .expect("at least one frontier site in [-2048, 2048]");
+        // 双端共享的实测站点区块（seed=2026）；锁定 standard 与 frontier 摘要以验证一致性与生效性。
+        let probe = ChunkPos::new(-62, 4, 42);
         let std_digest = site_chunk_digest(&std_gen, probe);
         let fr_digest = site_chunk_digest(&fr_gen, probe);
-        eprintln!("PROBE={probe:?} STD={std_digest:#018x} FR={fr_digest:#018x}");
-        assert_eq!(std_digest, site_chunk_digest(&std_gen, probe));
-        assert_eq!(fr_digest, site_chunk_digest(&fr_gen, probe));
+        assert_eq!(std_digest, 0x6f06_2f1d_8bb5_cf40);
+        assert_eq!(fr_digest, 0x93e2_6271_4469_536b);
+        assert_ne!(std_digest, fr_digest);
     }
 }
