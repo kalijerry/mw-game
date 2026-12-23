@@ -24,6 +24,8 @@ impl Machine {
     pub(super) fn request_window(&self, id: usize) -> Option<Option<Request>> {
         if self.slots != 1
             || self.bulk != 1
+            // 加速的机器走通用路径，这里的快路径按配方原工时推算。
+            || self.haste_pct != 0
             || self.gate.is_some()
             || self.warmup_ms > 0
             || self.warm_half_ms > 0
