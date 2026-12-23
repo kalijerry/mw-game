@@ -95,6 +95,7 @@ impl VoxelGame {
         survival: Option<&Survival<'_>>,
     ) -> (u32, u32, BTreeMap<String, u32>) {
         let paid = survival.filter(|s| s.mode == Mode::Survival);
+        let bulk = survival.is_some_and(|s| s.mode == Mode::Creative);
         let mut left = BTreeMap::new();
         let (mut queued, mut skipped) = (0, 0);
         let mut missing = BTreeMap::new();
@@ -132,14 +133,14 @@ impl VoxelGame {
                     }
                     queued += 1;
                     let block = name.to_owned();
-                    jobs.push(if paid.is_some() {
-                        Job::Place { pos, block }
-                    } else {
+                    jobs.push(if bulk {
                         Job::Paste {
                             pos,
                             block,
                             wait_ms: 0,
                         }
+                    } else {
+                        Job::Place { pos, block }
                     });
                     let config = bp.index([x, y, z]).map(|i| i as u32);
                     if let Some(text) = config.and_then(|i| bp.configs.get(&i)) {
