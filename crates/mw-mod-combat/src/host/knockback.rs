@@ -1,4 +1,5 @@
 //! 击退冲量、受击无敌帧与服务端玩家攻速冷却的状态与推进（不入存档，仅依赖游戏时间）。
+use mw_runtime::Coord;
 
 use super::ai::AiOutput;
 use super::data::{weapon_damage, weapon_knockback, MOB_SPEC};
@@ -83,7 +84,7 @@ impl CombatHost {
         id: u64,
         pose: &ActorPose,
         held: Option<&str>,
-        attacker_pos_mm: [i32; 3],
+        attacker_pos_mm: [Coord; 3],
         sprinting: bool,
     ) -> (Strike, Option<ActorPose>) {
         if self.is_invulnerable(now_ms, id) {
@@ -190,7 +191,7 @@ impl CombatHost {
         pose: ActorPose,
         g: &dyn Ground,
     ) -> Option<(ActorPose, bool)> {
-        let tops = |c: [i32; 3]| {
+        let tops = |c: [Coord; 3]| {
             g.cell(c).map(|cell| match cell {
                 Cell { liquid: true, .. } => 1_000,
                 Cell { solid: true, .. } => cell.top_mm,

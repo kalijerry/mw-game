@@ -1,4 +1,5 @@
 //! 击退规则、抗性、靠墙防穿模、时间步长确定性、无敌帧与爆炸推力的宿主测试。
+use mw_runtime::{coord, Coord};
 
 use super::tests::{at, open_empty, Flat};
 use super::*;
@@ -14,13 +15,13 @@ struct WallAt {
 }
 
 impl Ground for WallAt {
-    fn cell(&self, p: [i32; 3]) -> Option<Cell> {
+    fn cell(&self, p: [Coord; 3]) -> Option<Cell> {
         Some(Cell::whole(
-            p[1] < 5 || (p[0] == self.wall_x && (5..=12).contains(&p[1])),
+            p[1] < 5 || (p[0] == coord(self.wall_x) && (5..=12).contains(&p[1])),
             false,
         ))
     }
-    fn light(&self, _: [i32; 3]) -> u8 {
+    fn light(&self, _: [Coord; 3]) -> u8 {
         0
     }
 }
@@ -119,7 +120,7 @@ fn mob_against_wall_does_not_clip_through() {
             pose = next;
         }
         assert!(
-            pose.pos_mm[0] + MOB_SPEC.half_width_mm <= 4_000,
+            pose.pos_mm[0] + coord(MOB_SPEC.half_width_mm) <= 4_000,
             "步 {step} 穿墙: pos={:?}",
             pose.pos_mm
         );
@@ -131,7 +132,7 @@ fn mob_against_wall_does_not_clip_through() {
 
 #[test]
 fn full_knockback_resistance_stays_stationary() {
-    let solid = |p: [i32; 3]| Some(if p[1] < 5 { 1_000 } else { 0 });
+    let solid = |p: [Coord; 3]| Some(if p[1] < 5 { 1_000 } else { 0 });
     let impulse = melee_impulse(
         [0, 5_000, 0],
         [2_000, 5_000, 0],
@@ -148,7 +149,7 @@ fn full_knockback_resistance_stays_stationary() {
 /// 不满一格的台面：贴地撞上被挡住，从上面掉下来停在台面上，不停在格子顶。
 #[test]
 fn a_low_plate_blocks_and_catches_at_its_own_height() {
-    let plate = |p: [i32; 3]| {
+    let plate = |p: [Coord; 3]| {
         Some(match p {
             [_, y, _] if y < 5 => 1_000,
             [x, 5, _] if x > 2 => 250,

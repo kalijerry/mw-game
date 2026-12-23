@@ -1,34 +1,42 @@
 //! 宿主给出的地面读数：规则库不认识具体世界，只问某格是否固体、液体与光照。
+use mw_runtime::coord;
+use mw_runtime::Coord;
 
 pub use mw_behavior::Cell;
 
 /// 宿主的地面读数。
 pub trait Ground {
     /// 一格的属性；所在区块未加载时为 `None`。
-    fn cell(&self, pos: [i32; 3]) -> Option<Cell>;
+    fn cell(&self, pos: [Coord; 3]) -> Option<Cell>;
     /// 一格的有效光照（天光已扣天气，与方块光取大），范围 0 到 15。
-    fn light(&self, pos: [i32; 3]) -> u8;
+    fn light(&self, pos: [Coord; 3]) -> u8;
     /// 脚位是否在天然洞穴里（天光照不到，脚下和头顶都是原生岩石）。默认不是。
-    fn cavern(&self, _feet: [i32; 3]) -> bool {
+    fn cavern(&self, _feet: [Coord; 3]) -> bool {
         false
     }
 }
 
 /// 在 `x`、`z` 这一列里找可站立的脚位，规则见 [`mw_behavior::standable_feet`]。
-pub fn standable_feet(g: &dyn Ground, x: i32, z: i32, top_y: i32, depth: i32) -> Option<[i32; 3]> {
+pub fn standable_feet(
+    g: &dyn Ground,
+    x: Coord,
+    z: Coord,
+    top_y: Coord,
+    depth: i32,
+) -> Option<[Coord; 3]> {
     mw_behavior::standable_feet(&|p| g.cell(p), x, z, top_y, depth)
 }
 
 /// 同 [`standable_feet`]，返回脚踩着的实际高度，毫米。
-pub fn standable_mm(g: &dyn Ground, x: i32, z: i32, top_y: i32, depth: i32) -> Option<i32> {
+pub fn standable_mm(g: &dyn Ground, x: Coord, z: Coord, top_y: Coord, depth: i32) -> Option<Coord> {
     mw_behavior::standable_mm(&|p| g.cell(p), x, z, top_y, depth)
 }
 
 /// 脚位 `feet` 头顶是否露天：头上方 `height` 格内没有固体或液体（未加载的格不当作遮挡）。
 /// 刷怪用它认出地表落点；头顶被遮住的空腔另由 [`Ground::cavern`] 判定。
-pub fn open_above(g: &dyn Ground, feet: [i32; 3], height: i32) -> bool {
+pub fn open_above(g: &dyn Ground, feet: [Coord; 3], height: i32) -> bool {
     (2..2 + height).all(|dy| {
-        g.cell([feet[0], feet[1] + dy, feet[2]])
+        g.cell([feet[0], feet[1] + coord(dy), feet[2]])
             .is_none_or(|c| !c.solid && !c.liquid)
     })
 }
@@ -52,7 +60,7 @@ pub fn line_clear(g: &dyn Ground, from_mm: [i64; 3], to_mm: [i64; 3]) -> bool {
     let d = [0, 1, 2].map(|k| (to_mm[k] - from_mm[k]) as f64);
     let len = (d[0] * d[0] + d[1] * d[1] + d[2] * d[2]).sqrt();
     let steps = (len / 500.0).ceil() as i64;
-    let cell_of = |p: [f64; 3]| p.map(|v| (v / 1_000.0).floor() as i32);
+    let cell_of = |p: [f64; 3]| p.map(|v| (v / 1_000.0).floor() as Coord);
     let (first, last) = (
         cell_of(from_mm.map(|v| v as f64)),
         cell_of(to_mm.map(|v| v as f64)),
@@ -61,7 +69,7 @@ pub fn line_clear(g: &dyn Ground, from_mm: [i64; 3], to_mm: [i64; 3]) -> bool {
         let t = i as f64 / steps as f64;
         let at = [0, 1, 2].map(|k| from_mm[k] as f64 + d[k] * t);
         let c = cell_of(at);
-        let over = |top: i32| at[1] >= f64::from(c[1]) * 1_000.0 + f64::from(top);
+        let over = |top: i32| at[1] >= c[1] as f64 * 1_000.0 + f64::from(top);
         c == first
             || c == last
             || g.cell(c)
