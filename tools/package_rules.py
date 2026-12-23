@@ -176,7 +176,6 @@ APPS = {
     "mw-wiki": ("apps/mw-wiki", {"mw-items", "mw-packs", "mw-runtime", "mw-sandbox", "serde_json"}),
 }
 PACKAGES = CRATES | WIRING | APPS
-
 # 只允许出现在开发依赖里的边。
 TEST_ONLY = {
     "mw-android": {"tempfile"},

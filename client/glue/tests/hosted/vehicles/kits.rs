@@ -42,7 +42,7 @@ pub(super) fn board(b: &mut Stepper) {
 }
 
 /// 坐上去往前（北）开 `beats` 拍，返回开之前和之后的位置。
-fn board_and_drive(b: &mut Stepper, beats: usize) -> [[f64; 3]; 2] {
+pub(super) fn board_and_drive(b: &mut Stepper, beats: usize) -> [[f64; 3]; 2] {
     board(b);
     let start = place(b);
     drive(b, beats);
