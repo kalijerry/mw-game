@@ -112,23 +112,14 @@ fn solid_layers(i: Solid) -> Layers {
     // 缩小的掉落物和模型只用法线：凹凸的深浅按整格大小的贴图算。
     let whole = abs(dot(f.u, f.u) - 1.) < 0.1 && abs(dot(f.v, f.v) - 1.) < 0.1;
     if shrink > 0. && whole && !sways && !slant && mapped(i.tile) && on(FX_RELIEF) {
-        var hit: Relief;
-        var shade: f32;
-        let look = to_tile(f, to);
-        let l = to_tile(f, g.sun.xyz);
-        if smooth_bumps {
-            hit = sink_smooth(uv, look, i.tile, shrink, wide);
-            shade = relief_sun_smooth(hit, l, i.tile, shrink, wide);
-        } else {
-            hit = sink(uv, look, i.tile, shrink);
-            shade = relief_sun(hit, l, i.tile, shrink);
-        }
+        let b = bumped(uv, to_tile(f, to), to_tile(f, g.sun.xyz), i.tile, shrink, wide, smooth_bumps);
+        let hit = b.hit;
+        sun = b.sun;
         uv = hit.uv;
         deep = hit.deep;
         wall = f.u * hit.wall.x + f.v * hit.wall.y;
         // 几乎看不出的起伏不画侧壁，也不投影子，只靠法线，缓坡才不会变成一条条黑线。
         steep = smoothstep(0.006, 0.022, hit.rise);
-        sun = select(mix(1., shade, smoothstep(0.004, 0.02, deep)), shade, smooth_bumps);
     }
     var tex = tile_grad(uv, i.tile, ux * exp2(g.range.w), uy * exp2(g.range.w));
     // 一个像素还盖不满一个画上去的像素时才看得出断口。
