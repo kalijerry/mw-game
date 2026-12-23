@@ -109,6 +109,10 @@ pub struct WorkshopMarks {
     pub docks: Vec<crate::DockSpot>,
     /// 航线上的货船。
     pub ships: Vec<ShipMark>,
+    /// 打标器要用的附近标签。
+    pub labels: crate::LabelMarks,
+    /// 附近扳手断过面的库网线缆和它们的掩码（第 i 位对应 `mw_world::Face::ALL[i]`）。
+    pub cuts: Vec<([i32; 3], u8)>,
 }
 
 impl FactoryState {

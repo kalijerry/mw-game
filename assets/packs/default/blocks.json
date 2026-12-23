@@ -414,6 +414,13 @@
       },
       "model": "faces"
     },
+    "base:archive_shelf": {
+      "emission": 0.35,
+      "faces": {
+        "all": "tech_timber_table_book_glow"
+      },
+      "model": "faces"
+    },
     "base:area_builder_l1": {
       "emission": 0.35,
       "faces": {
@@ -2980,6 +2987,17 @@
       },
       "render": "cutout"
     },
+    "base:breaker_bay": {
+      "emission": 0.35,
+      "faces": {
+        "down": "tech_hull_top",
+        "front": "tech_hull_machine_lines_crystal",
+        "side": "tech_hull_machine_lines_crystal",
+        "up": "tech_hull_top"
+      },
+      "model": "faces",
+      "rig": "breaker_bay"
+    },
     "base:brew_cauldron": {
       "emission": 0.35,
       "faces": {
@@ -3210,12 +3228,6 @@
       "model": "faces",
       "rig": "titan_drill"
     },
-    "base:bulk_furnace_casing": {
-      "faces": {
-        "all": "tech_hull_shell_amber"
-      },
-      "model": "faces"
-    },
     "base:bulk_furnace_t1": {
       "emission": 0.35,
       "faces": {
@@ -3224,7 +3236,8 @@
         "side": "tech_hull_control_flame_amber_t1",
         "up": "tech_hull_top_t1"
       },
-      "model": "faces"
+      "model": "faces",
+      "rig": "brick_hearth"
     },
     "base:bulk_furnace_t2": {
       "emission": 0.35,
@@ -3234,7 +3247,8 @@
         "side": "tech_hull_control_flame_amber_t2",
         "up": "tech_hull_top_t2"
       },
-      "model": "faces"
+      "model": "faces",
+      "rig": "arc_hearth"
     },
     "base:bulk_furnace_t3": {
       "emission": 0.35,
@@ -3244,7 +3258,19 @@
         "side": "tech_hull_control_flame_amber_t3",
         "up": "tech_hull_top_t3"
       },
-      "model": "faces"
+      "model": "faces",
+      "rig": "plasma_hearth"
+    },
+    "base:bulk_hopper": {
+      "emission": 0.35,
+      "faces": {
+        "down": "tech_hull_top",
+        "front": "tech_hull_machine_lines_crystal",
+        "side": "tech_hull_machine_lines_crystal",
+        "up": "tech_hull_top"
+      },
+      "model": "faces",
+      "rig": "bulk_hopper"
     },
     "base:bulk_packer": {
       "emission": 0.35,
@@ -3255,6 +3281,17 @@
         "up": "tech_pearl_top"
       },
       "model": "faces"
+    },
+    "base:bulk_tap": {
+      "emission": 0.35,
+      "faces": {
+        "down": "tech_hull_top",
+        "front": "tech_hull_machine_lines_crystal",
+        "side": "tech_hull_machine_lines_crystal",
+        "up": "tech_hull_top"
+      },
+      "model": "faces",
+      "rig": "bulk_tap"
     },
     "base:bulk_unpacker": {
       "emission": 0.35,
@@ -8292,6 +8329,56 @@
       },
       "model": "faces"
     },
+    "base:clock_block_10": {
+      "emission": 0.35,
+      "faces": {
+        "down": "tech_timber_top",
+        "front": "tech_timber_carved_clock_gold",
+        "side": "tech_timber_carved_clock_gold",
+        "up": "tech_timber_top"
+      },
+      "model": "faces"
+    },
+    "base:clock_block_2": {
+      "emission": 0.35,
+      "faces": {
+        "down": "tech_timber_top",
+        "front": "tech_timber_carved_clock_gold",
+        "side": "tech_timber_carved_clock_gold",
+        "up": "tech_timber_top"
+      },
+      "model": "faces"
+    },
+    "base:clock_block_30": {
+      "emission": 0.35,
+      "faces": {
+        "down": "tech_timber_top",
+        "front": "tech_timber_carved_clock_gold",
+        "side": "tech_timber_carved_clock_gold",
+        "up": "tech_timber_top"
+      },
+      "model": "faces"
+    },
+    "base:clock_block_5": {
+      "emission": 0.35,
+      "faces": {
+        "down": "tech_timber_top",
+        "front": "tech_timber_carved_clock_gold",
+        "side": "tech_timber_carved_clock_gold",
+        "up": "tech_timber_top"
+      },
+      "model": "faces"
+    },
+    "base:clock_block_60": {
+      "emission": 0.35,
+      "faces": {
+        "down": "tech_timber_top",
+        "front": "tech_timber_carved_clock_gold",
+        "side": "tech_timber_carved_clock_gold",
+        "up": "tech_timber_top"
+      },
+      "model": "faces"
+    },
     "base:clockwork_box": {
       "emission": 0.35,
       "faces": {
@@ -8403,6 +8490,17 @@
         "up": "tech_pearl_top_t1"
       },
       "model": "faces"
+    },
+    "base:cold_station": {
+      "emission": 0.35,
+      "faces": {
+        "down": "tech_hull_top",
+        "front": "tech_hull_machine_lines_crystal",
+        "side": "tech_hull_machine_lines_crystal",
+        "up": "tech_hull_top"
+      },
+      "model": "faces",
+      "rig": "cold_station"
     },
     "base:collector_t1": {
       "emission": 0.35,
@@ -9964,14 +10062,9 @@
       "model": "faces"
     },
     "base:crop_stick_double": {
-      "emission": 0.35,
-      "faces": {
-        "down": "tech_timber_top",
-        "front": "tech_timber_carved_cross_tools_tubegreen",
-        "side": "tech_timber_carved_cross_tools_tubegreen",
-        "up": "tech_timber_top"
-      },
-      "model": "faces"
+      "model": "cross",
+      "render": "cutout",
+      "texture": "crop_frame"
     },
     "base:crop_synth_t4": {
       "emission": 0.35,
@@ -10288,7 +10381,6 @@
         "side": "tech_hull_pad_sun_gold",
         "up": "tech_hull_top"
       },
-      "feature": "factory",
       "model": "faces",
       "parts": {
         "boxes": [
@@ -10297,6 +10389,37 @@
               "all": "tech_hull_side",
               "down": "tech_hull_top",
               "up": "tech_hull_pad_sun_gold"
+            },
+            "from": [
+              0,
+              0,
+              0
+            ],
+            "to": [
+              16,
+              2,
+              16
+            ]
+          }
+        ]
+      }
+    },
+    "base:daylight_sensor_inverted": {
+      "emission": 0.35,
+      "faces": {
+        "down": "tech_hull_top",
+        "front": "tech_hull_pad_moon_gold",
+        "side": "tech_hull_pad_moon_gold",
+        "up": "tech_hull_top"
+      },
+      "model": "faces",
+      "parts": {
+        "boxes": [
+          {
+            "faces": {
+              "all": "tech_hull_side",
+              "down": "tech_hull_top",
+              "up": "tech_hull_pad_moon_gold"
             },
             "from": [
               0,
@@ -11696,6 +11819,15 @@
     "base:dirt": {
       "faces": {
         "all": "dirt"
+      },
+      "model": "faces"
+    },
+    "base:disenchant_basin": {
+      "emission": 0.35,
+      "faces": {
+        "down": "deco_stone_brick",
+        "side": "deco_stone_brick",
+        "up": "tech_timber_table_level_down_teal"
       },
       "model": "faces"
     },
@@ -16216,6 +16348,15 @@
       "model": "faces",
       "rig": "walking_furnace"
     },
+    "base:fusion_forge": {
+      "emission": 0.35,
+      "faces": {
+        "down": "iron_block",
+        "side": "iron_block",
+        "up": "tech_timber_table_merge_gold"
+      },
+      "model": "faces"
+    },
     "base:fusion_fuel_port_t5": {
       "emission": 0.35,
       "faces": {
@@ -16475,6 +16616,17 @@
         "level": 2
       },
       "model": "faces"
+    },
+    "base:gas_breakers": {
+      "emission": 0.35,
+      "faces": {
+        "down": "tech_hull_top",
+        "front": "tech_hull_machine_lines_crystal",
+        "side": "tech_hull_machine_lines_crystal",
+        "up": "tech_hull_top"
+      },
+      "model": "faces",
+      "rig": "gas_breakers"
     },
     "base:gas_generator_t1": {
       "emission": 0.35,
@@ -18779,6 +18931,15 @@
         "front": "tech_hull_port_split_violet",
         "side": "tech_hull_port_split_violet",
         "up": "tech_hull_top"
+      },
+      "model": "faces"
+    },
+    "base:inscription_table": {
+      "emission": 0.35,
+      "faces": {
+        "down": "planks",
+        "side": "planks",
+        "up": "tech_stone_table_rune_a_violet_t2"
       },
       "model": "faces"
     },
@@ -21097,6 +21258,16 @@
       "model": "faces",
       "rig": "v_blender"
     },
+    "base:mob_sensor": {
+      "emission": 0.35,
+      "faces": {
+        "down": "tech_hull_top",
+        "front": "tech_hull_machine_person_coral",
+        "side": "tech_hull_machine_person_coral",
+        "up": "tech_hull_top"
+      },
+      "model": "faces"
+    },
     "base:mod_bench": {
       "emission": 0.35,
       "faces": {
@@ -21173,7 +21344,6 @@
         "side": "tech_hull_pad_moon_frost",
         "up": "tech_hull_top"
       },
-      "feature": "factory",
       "model": "faces",
       "parts": {
         "boxes": [
@@ -46300,7 +46470,7 @@
         "up": "tech_hull_top_t5"
       },
       "model": "faces",
-      "rig": "switchyard_bay"
+      "rig": "yard_transformer"
     },
     "base:transformer_t6": {
       "emission": 0.35,
@@ -46311,7 +46481,7 @@
         "up": "tech_hull_top_t6"
       },
       "model": "faces",
-      "rig": "gas_station"
+      "rig": "gas_core"
     },
     "base:transformer_t7": {
       "emission": 0.35,

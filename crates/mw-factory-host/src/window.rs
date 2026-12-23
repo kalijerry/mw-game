@@ -83,12 +83,11 @@ impl FactoryRead for FactoryView<'_> {
             let sites = self.state.sites.as_ref();
             return sites.is_some_and(|s| s.specimen_ready(at(pos), op));
         }
-        if let Some(toward) = crate::parse_arrow(spec) {
-            return toward.is_some() && self.state.is_conduit(at(pos));
+        if let Some(fine) = crate::label_spec::pipe_spec(spec) {
+            return fine && self.state.is_conduit(at(pos));
         }
         if let Some(key) = spec.strip_prefix(crate::SITE_SPEC) {
-            let sites = self.state.sites.as_ref();
-            return sites.is_some_and(|s| s.pressable(at(pos), key));
+            return self.state.site_pressable(at(pos), key);
         }
         if parse_switch(spec).is_some() {
             return self.state.plant.site.switch(at(pos)).is_some();
@@ -195,9 +194,12 @@ impl FactoryState {
                     done.push(1);
                     continue;
                 }
+                if self.queue_label(at(op.pos), &op.item) {
+                    done.push(1);
+                    continue;
+                }
                 if let Some(key) = op.item.strip_prefix(crate::SITE_SPEC) {
-                    let sites = self.sites.as_mut().ok_or("工厂线没有装配站点")?;
-                    sites.press(at(op.pos), key)?;
+                    self.press_site(at(op.pos), key)?;
                     done.push(1);
                     continue;
                 }
