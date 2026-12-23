@@ -28187,6 +28187,11 @@
       "render": "cutout",
       "texture": "sapling_pine"
     },
+    "base:sapling_resin": {
+      "model": "cross",
+      "render": "cutout",
+      "texture": "sapling_resin"
+    },
     "base:sapling_steam": {
       "model": "cross",
       "render": "cutout",
