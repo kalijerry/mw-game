@@ -23,7 +23,7 @@ use mw_scene::voxel::armor_deform::{rebuild_dirty_armor_chunk, ArmorDeformConfig
 use mw_scene::voxel::{ChunkMesh, Placement};
 use mw_space_store::{Space, SpaceKey, Spaces};
 use mw_world::{ChunkPos, Light, Registry};
-use std::collections::{BTreeMap, BTreeSet};
+use std::collections::{BTreeMap, BTreeSet, VecDeque};
 
 /// 维护全部载具装甲叠加层、脏区块变形数据与爆裂粒子线索的宿主状态。
 #[derive(Default)]
@@ -33,7 +33,7 @@ pub(super) struct ArmorDrawHost {
     budget: ArmorBudgetConfig,
     vehicles: BTreeMap<SpaceKey, VehicleArmorVisual>,
     combined: ArmorOverlayList,
-    fx_queue: Vec<ArmorFxCue>,
+    fx_queue: VecDeque<ArmorFxCue>,
     seam_cells: BTreeMap<SpaceKey, BTreeMap<SeamId, ([i32; 3], u8)>>,
 }
 
@@ -51,7 +51,7 @@ impl ArmorDrawHost {
     }
 
     pub(super) fn take_fx_cues(&mut self) -> Vec<ArmorFxCue> {
-        std::mem::take(&mut self.fx_queue)
+        self.fx_queue.drain(..).collect()
     }
 
     #[cfg_attr(not(test), allow(dead_code))]
@@ -84,7 +84,12 @@ impl ArmorDrawHost {
             vis.place = place;
             let state = vis.mirror.clone();
             let light = vis.light;
-            self.ingest_state(key, &state, spaces.get(key), registry, place, light);
+            let dirty = self.ingest_state(key, &state, spaces.get(key), registry, place, light);
+            self.vehicles
+                .entry(key)
+                .or_default()
+                .dirty_chunks
+                .extend(dirty);
         }
     }
 

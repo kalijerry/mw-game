@@ -13,7 +13,10 @@ use mw_scene::voxel::armor_deform::ArmorFaceDeform;
 use mw_scene::voxel::{Placement, CHUNK};
 use mw_space_store::{Space, SpaceKey};
 use mw_world::{coord, BlockPos, BlockRegistry, ChunkPos, Light, Registry, AIR};
-use std::collections::{BTreeMap, BTreeSet};
+use std::collections::{BTreeMap, BTreeSet, VecDeque};
+
+/// 待消费装甲粒子线索队列上限，超出后淘汰最旧条目以防无人消费时无界增长。
+pub(super) const MAX_FX_CUES: usize = 256;
 
 /// 与 `mw-armor` `ArmorTuning::default().dent_quant_scale` 对齐的量化缩放系数。
 pub(super) const DENT_QUANT_SCALE: f32 = 1000.0;
@@ -58,13 +61,33 @@ pub(super) fn cell_world_normal(place: Placement, offset: [f32; 3]) -> Vec3 {
     (place.turn * n.as_dvec3()).as_vec3().normalize_or_zero()
 }
 
+fn push_fx_cue(
+    queue: &mut VecDeque<ArmorFxCue>,
+    space: SpaceKey,
+    at: DVec3,
+    normal: Vec3,
+    kind: ArmorFxKind,
+    intensity: f32,
+) {
+    while queue.len() >= MAX_FX_CUES {
+        queue.pop_front();
+    }
+    queue.push_back(ArmorFxCue {
+        space,
+        at,
+        normal,
+        kind,
+        intensity,
+    });
+}
+
 pub(super) fn collect_fx_and_dirty(
     key: SpaceKey,
     state: &ArmorState,
     vis: &VehicleArmorVisual,
     seam_map: Option<&BTreeMap<SeamId, ([i32; 3], u8)>>,
     dirty: &mut BTreeSet<ChunkPos>,
-    fx_out: &mut Vec<ArmorFxCue>,
+    fx_out: &mut VecDeque<ArmorFxCue>,
 ) -> (BTreeMap<[i32; 3], i16>, BTreeSet<SeamId>) {
     let (prev_dents, prev_severed, place) = (&vis.last_dents, &vis.last_severed, vis.place);
     let mut next_dents = BTreeMap::new();
@@ -77,21 +100,10 @@ pub(super) fn collect_fx_and_dirty(
             let at = cell_world(place, cell);
             let normal = cell_world_normal(place, dmg.normal_offset);
             let intensity = (f32::from(delta) / DENT_QUANT_SCALE).clamp(0.15, 1.0);
-            fx_out.push(ArmorFxCue {
-                space: key,
-                at,
-                normal,
-                kind: ArmorFxKind::Spark,
-                intensity,
-            });
+            push_fx_cue(fx_out, key, at, normal, ArmorFxKind::Spark, intensity);
             if dmg.strain_q >= 350 || dmg.dent_q.unsigned_abs() >= 400 {
-                fx_out.push(ArmorFxCue {
-                    space: key,
-                    at,
-                    normal,
-                    kind: ArmorFxKind::Smoke,
-                    intensity: (f32::from(dmg.strain_q) / DENT_QUANT_SCALE).clamp(0.25, 1.0),
-                });
+                let smoke_i = (f32::from(dmg.strain_q) / DENT_QUANT_SCALE).clamp(0.25, 1.0);
+                push_fx_cue(fx_out, key, at, normal, ArmorFxKind::Smoke, smoke_i);
             }
         }
     }
@@ -107,15 +119,11 @@ pub(super) fn collect_fx_and_dirty(
                 .or_else(|| next_dents.keys().next().copied())
                 .unwrap_or([0; 3]);
             dirty.insert(chunk_of(target_cell));
-            fx_out.push(ArmorFxCue {
-                space: key,
-                at: cell_world(place, target_cell),
-                normal: (place.turn * Vec3::Y.as_dvec3())
-                    .as_vec3()
-                    .normalize_or_zero(),
-                kind: ArmorFxKind::SeamBurst,
-                intensity: 1.0,
-            });
+            let at = cell_world(place, target_cell);
+            let normal = (place.turn * Vec3::Y.as_dvec3())
+                .as_vec3()
+                .normalize_or_zero();
+            push_fx_cue(fx_out, key, at, normal, ArmorFxKind::SeamBurst, 1.0);
         }
     }
     (next_dents, state.severed_seams().clone())

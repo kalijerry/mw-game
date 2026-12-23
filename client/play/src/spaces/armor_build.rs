@@ -176,11 +176,12 @@ impl ArmorBuildState {
 impl SpaceHost {
     pub(super) fn note_armor_edit(&mut self, _key: SpaceKey, at: BlockPos) {
         let cell = [at.x as i32, at.y as i32, at.z as i32];
-        if self
-            .armor_build
-            .last_preview()
-            .is_some_and(|p| p.cell == cell)
-        {
+        if self.armor_build.last_preview().is_some_and(|p| {
+            p.cell == cell
+                || p.connected_cells.contains(&cell)
+                || p.arrest_neighbors.contains(&cell)
+                || (0..3).all(|i| (p.cell[i] - cell[i]).abs() <= 1)
+        }) {
             self.armor_build.last_preview = None;
         }
     }

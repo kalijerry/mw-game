@@ -125,3 +125,58 @@ fn remote_delta_stream_updates_mirror_and_pure_seam_overlay() {
         mw_scene::scene::armor_overlay::StripAxis::U
     );
 }
+
+#[test]
+fn fx_queue_caps_at_max_and_drops_oldest() {
+    let mut host = ArmorDrawHost::default();
+    let key = SpaceKey(12);
+    let total = build::MAX_FX_CUES + 20;
+    let seam_map: BTreeMap<_, _> = (0..total)
+        .map(|i| (SeamId(i as u32), ([i as i32, 0, 0], 2u8)))
+        .collect();
+    host.set_seam_map(key, seam_map);
+    for i in 0..total {
+        let mut s = ArmorState::new();
+        s.mark_seam_severed(SeamId(i as u32));
+        s.set_rev(i as u64 + 1);
+        host.sync_state(key, &s, None, None, Placement::REST, [0.0, 1.0]);
+    }
+    let cues = host.take_fx_cues();
+    assert_eq!(cues.len(), build::MAX_FX_CUES);
+    assert!(cues.iter().all(|c| c.kind == ArmorFxKind::SeamBurst));
+    // 最旧的 20 条应已被淘汰，队首对应第 20 号断缝（x = 20.5），队尾对应最后一条。
+    assert_eq!(cues[0].at.x, 20.5);
+    assert_eq!(cues[cues.len() - 1].at.x, (total - 1) as f64 + 0.5);
+    assert!(host.take_fx_cues().is_empty());
+}
+
+#[test]
+fn remote_delta_retains_dirty_chunks_for_subsequent_sync_state() {
+    let mut host = ArmorDrawHost::default();
+    let key = SpaceKey(13);
+    let mut tracker = mw_fleet::ArmorSyncTracker::new();
+    let mut server = ArmorState::new();
+    server.set_cell_damage(
+        [18, 0, 2],
+        CellDamage {
+            dent_q: -450,
+            strain_q: 200,
+            normal_offset: [0.0, 1.0, 0.0],
+        },
+    );
+    let delta = tracker.drain_delta(&mut server).expect("delta");
+    let view = pack_armor_delta(key, &delta);
+
+    let spaces = Spaces::default();
+    host.apply_remote_deltas(&[view], &spaces, None, &|_| Some(Placement::REST));
+
+    // 模拟联机端 Playback::take 已更新到同一修订与签名，下一帧 sync_state 仍必须取出脏区块。
+    let mut mirrored = server.clone();
+    mirrored.set_rev(delta.rev);
+    let dirty = host.sync_state(key, &mirrored, None, None, Placement::REST, [0.0, 1.0]);
+    assert!(dirty.contains(&ChunkPos::new(1, 0, 0)));
+
+    // 消费后再次同步同修订应为空。
+    let empty = host.sync_state(key, &mirrored, None, None, Placement::REST, [0.0, 1.0]);
+    assert!(empty.is_empty());
+}
