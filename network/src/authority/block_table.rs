@@ -11,10 +11,14 @@ use mw_world::{BlockId, BlockRegistry, Body, Registry, AIR};
 use std::collections::BTreeMap;
 use std::sync::LazyLock;
 
+mod ring;
 mod shapes;
 mod sight;
+mod walk;
 use shapes::partial_boxes;
 use sight::unregistered_sight;
+pub(in crate::authority) use walk::WalkBoxes;
+use walk::WalkDefs;
 
 static REFERENCE: LazyLock<Result<Registry, String>> = LazyLock::new(build_reference);
 
@@ -74,6 +78,7 @@ pub(super) struct BlockTable {
     replaceable: Vec<bool>,
     liquid: Vec<bool>,
     boxes: Vec<Vec<Aabb>>,
+    walk: WalkDefs,
     sight: Vec<Vec<Aabb>>,
     submerged: Vec<Option<BlockId>>,
     bodies: Vec<Option<Body>>,
@@ -94,6 +99,7 @@ impl BlockTable {
             replaceable: Vec::with_capacity(names.len()),
             liquid: Vec::with_capacity(names.len()),
             boxes: Vec::with_capacity(names.len()),
+            walk: WalkDefs::with_capacity(names.len()),
             sight: Vec::with_capacity(names.len()),
             submerged: Vec::new(),
             bodies: Vec::with_capacity(names.len()),
@@ -122,9 +128,9 @@ impl BlockTable {
                 Some(id) => mw_world::sight_boxes(reference, id),
                 None => vec![unregistered_sight(name)],
             });
-            table.solid.push(
-                i != AIR.0 as usize && !small && known.is_none_or(|id| reference.is_solid(id)),
-            );
+            let is_solid =
+                i != AIR.0 as usize && !small && known.is_none_or(|id| reference.is_solid(id));
+            table.solid.push(is_solid);
             let (replaceable, liquid) = match known.and_then(|id| reference.def(id)) {
                 Some(d) => (
                     i != AIR.0 as usize && !d.solid && !d.liquid && d.break_ms == 0,
@@ -146,6 +152,7 @@ impl BlockTable {
                 None => vec![Aabb::FULL],
             };
             // 栅栏与关着的栅栏门高一格半，跳不过去；规则同单机（`mw_world::walk`）。
+            table.walk.push(name, is_solid, &boxes);
             table.boxes.push(if mw_world::walk::is_barrier(name) {
                 boxes
                     .into_iter()
@@ -183,7 +190,12 @@ impl BlockTable {
             if solid {
                 self.replaceable[id.0 as usize] = false;
             }
-            self.boxes[id.0 as usize] = if solid { vec![Aabb::FULL] } else { Vec::new() };
+            let keep = solid
+                && (partial_boxes(name).is_some() || mw_mod_blocks::door_boxes(name).is_some());
+            if !keep {
+                self.boxes[id.0 as usize] = if solid { vec![Aabb::FULL] } else { Vec::new() };
+            }
+            self.walk.set_override(id, solid, keep);
         }
     }
 
@@ -227,8 +239,24 @@ impl BlockTable {
     }
 
     /// 阻挡身体的盒子，单位 1/32 格；空气、水、草、火把与打开的门没有盒子。
+    #[cfg_attr(not(test), allow(dead_code))]
     pub(super) fn collision_boxes(&self, block: BlockId) -> &[Aabb] {
         self.boxes.get(block.0 as usize).map_or(&[], Vec::as_slice)
+    }
+
+    /// 某一格在当前邻居环境下阻挡身体的盒子，规则同单机（`mw_world::walk::walk_boxes`）。
+    pub(in crate::authority) fn walk_boxes(
+        &self,
+        world: &dyn mw_world::BlockAccess,
+        pos: mw_world::BlockPos,
+    ) -> WalkBoxes {
+        let Some(id) = world.block(pos) else {
+            return WalkBoxes::Empty;
+        };
+        if self.passable(id) || !self.is_solid(id) {
+            return WalkBoxes::Empty;
+        }
+        self.walk.boxes(world, pos, id)
     }
 
     /// 挡视线的盒子。
@@ -262,31 +290,10 @@ impl BlockTable {
 }
 
 #[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn aligns_by_name_and_treats_unknown_blocks_as_solid_and_unbreakable() {
-        let items = mw_sandbox::builtin().unwrap().0;
-        let names: Vec<String> = ["base:air", "base:stone", "base:sand", "mod:strange"]
-            .map(String::from)
-            .into();
-        let t = BlockTable::build(&names, &items).unwrap();
-        assert_eq!(t.id("base:sand"), Some(BlockId(2)));
-        assert!(!t.is_solid(BlockId(0)) && t.is_solid(BlockId(1)) && t.is_solid(BlockId(3)));
-        let stone = t.spec(BlockId(1)).unwrap();
-        assert_eq!(stone.drops, vec![("cobble".to_owned(), 1)]);
-        assert!(stone.tool.is_some(), "stone needs a pickaxe");
-        assert!(t.spec(BlockId(2)).unwrap().tool.is_none());
-        assert!(t.spec(BlockId(3)).is_none());
-    }
-}
-
-mod ring;
-
-#[cfg(test)]
 mod body_tests;
 #[cfg(test)]
 mod door_tests;
 #[cfg(test)]
 mod sight_tests;
+#[cfg(test)]
+mod tests;
