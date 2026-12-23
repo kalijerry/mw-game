@@ -16,6 +16,10 @@ impl Worker {
         match result {
             Ok((how, view)) => {
                 if how != Transfer::Unchanged {
+                    // 已载入区块发生实质改动（他人挖放、爆炸等）时唤醒载具查询，初载不触发。
+                    if self.views.contains_key(&pos) {
+                        self.vehicles.poke();
+                    }
                     self.emit_chunk_updated(pos, &view);
                 }
                 self.views.insert(pos, view);

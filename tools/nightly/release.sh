@@ -120,7 +120,7 @@ publish)
         exit 0
     fi
     if superseded; then
-        echo "公开版已经比本次提交新，丢弃本次草稿 $staging。"
+        echo "公开版已经比本次提交新，丢弃本次草稿 ${staging}。"
         gh release delete "$staging" --yes
         exit 0
     fi
