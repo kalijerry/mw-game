@@ -39,6 +39,7 @@ pub struct HudInfo<'a> {
     pub prompt_hint: Option<String>,
     pub dash: Vec<String>,
     pub in_lava: bool,
+    pub hurt_flash: f32,
     pub extra: Vec<String>,
 }
 
@@ -77,6 +78,9 @@ impl Overlay {
     pub fn draw(&self, ctx: &egui::Context, info: &HudInfo) {
         let p = ctx.layer_painter(LayerId::new(Order::Foreground, "mw-hud".into()));
         let screen = ctx.content_rect();
+        if !self.map.open && !info.vitals.is_some_and(|v| v.dead) {
+            self.draw_hurt_veil(ctx, screen, info.hurt_flash);
+        }
         if info.in_lava {
             self.draw_lava_veil(&p, screen);
         }

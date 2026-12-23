@@ -62,10 +62,20 @@ impl Play {
         (eye, forward, up)
     }
 
-    /// 推进这一帧的爆炸和粒子。爆炸另有画面时，通用粒子就不再画它。
+    /// 推进这一帧的爆炸、受击镜头反馈和粒子。爆炸另有画面时，通用粒子就不再画它。
     pub(super) fn show_fx(&mut self, out: &mw_play::FrameOutput, dt: f32) {
-        let (eye, forward, _) = self.camera_view(out);
+        let (eye, forward, up) = self.camera_view(out);
         let settings = &self.vui.ui.ui.settings;
+        self.hurt.step(dt);
+        if out.vitals.dead {
+            self.hurt.reset();
+        } else {
+            for event in &out.fx_events {
+                if let mw_play::FxEvent::Hurt { at, amount, from } = event {
+                    self.hurt.trigger(*at, *amount, *from, forward, up);
+                }
+            }
+        }
         self.blasts.update(
             &self.game,
             &out.fx_events,
@@ -79,14 +89,18 @@ impl Play {
         crate::agent::scene::record_fx_events(self.game.global_time_ms(), &out.fx_events);
     }
 
-    /// 画面用的镜头：在 [`Self::camera_view`] 上加爆炸的震动。
+    /// 画面用的镜头：在 [`Self::camera_view`] 上叠加爆炸震动和受击镜头偏转。
     pub(super) fn shaken_view(
         &self,
         out: &mw_play::FrameOutput,
     ) -> (glam::DVec3, glam::Vec3, glam::Vec3) {
         let (eye, forward, up) = self.camera_view(out);
         let settings = &self.vui.ui.ui.settings;
-        (eye, self.blasts.shake(settings, forward, up), up)
+        let forward = self.blasts.shake(settings, forward, up);
+        let allow_hurt =
+            settings.accessibility.blast_shake && !self.command.active() && !out.vitals.dead;
+        let (forward, up) = self.hurt.apply_view(allow_hurt, forward, up);
+        (eye, forward, up)
     }
 
     /// 画面里看得见自己：第三人称或指挥台。

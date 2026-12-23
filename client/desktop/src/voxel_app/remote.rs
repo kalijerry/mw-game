@@ -93,6 +93,7 @@ impl Play {
             weather: Default::default(),
             particles: Default::default(),
             blasts: Default::default(),
+            hurt: Default::default(),
             moving: Default::default(),
             hand: Default::default(),
             start: now,

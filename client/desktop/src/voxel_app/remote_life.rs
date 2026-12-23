@@ -10,6 +10,7 @@ impl Play {
         if !matches!(state, SessionState::Connected { .. }) {
             self.game.reset_remote_life();
             self.game.suspend_remote();
+            self.hurt.reset();
         }
         self.peers.connection(&state);
         match state {
@@ -83,6 +84,7 @@ impl Play {
         cause: mw_play::DamageSource,
     ) {
         let death = self.game.remote_death(relic, cause);
+        self.hurt.reset();
         self.vui.ui.close_for_death();
         self.overlay.on_death(&death);
         self.sync_cursor();
