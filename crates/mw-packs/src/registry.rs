@@ -1,7 +1,7 @@
 //! 内容声明接口与按计划汇总的注册表。
 
 use crate::physics::{apply_pack_physics, PackPhysics};
-use mw_items::{Catalog, DataError, ItemRegistry};
+use mw_items::{Catalog, DataError, ItemRegistry, RecipeRegistry};
 use mw_physics::{PhysicsError, PhysicsRegistry, PhysicsRegistryBuilder};
 use mw_runtime::{ActorSpec, PackManifest, PackPlan};
 use mw_world::Registry;
@@ -227,6 +227,29 @@ impl PackRegistry {
             }
         }
         builder.freeze()
+    }
+
+    /// 按单机与服务端共用的顺序构造物品与配方表：先追加基础物品，
+    /// 给定 `late_plan` 时基于已有表追加后置分片物品，再追加收尾物品，最后按存档物品键顺序冻结。
+    pub fn build_catalog<F, G>(
+        &self,
+        late_plan: Option<&PackPlan>,
+        order: &[String],
+        append_base: F,
+        append_tail: G,
+    ) -> Result<(ItemRegistry, RecipeRegistry), DataError>
+    where
+        F: FnOnce(&mut Catalog) -> Result<(), DataError>,
+        G: FnOnce(&mut Catalog) -> Result<(), DataError>,
+    {
+        let mut catalog = Catalog::default();
+        append_base(&mut catalog)?;
+        if let Some(plan) = late_plan {
+            let known = catalog.items_so_far()?;
+            self.append_late_items(plan, &mut catalog, &known)?;
+        }
+        append_tail(&mut catalog)?;
+        catalog.build_ordered(order)
     }
 }
 

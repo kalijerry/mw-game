@@ -9,8 +9,9 @@ use mw_mod_terrain::{Intent as TerrainIntent, TerrainDomain};
 use mw_runtime::action::{Domain, Reject};
 use mw_world::Coord;
 
-/// 面编号对应的外法线，见模块说明。
-pub(crate) fn offset(pos: [Coord; 3], face: u8) -> Result<[Coord; 3], Reject> {
+/// 面编号（0 为 +x，1 为 -x，2 为 +y，3 为 -y，4 为 +z，5 为 -z）对应的相邻格。
+/// 编号无效或坐标溢出时返回 `None`，供单机与服务端共用。
+pub fn face_neighbor(pos: [Coord; 3], face: u8) -> Option<[Coord; 3]> {
     let (axis, step) = match face {
         0 => (0, 1),
         1 => (0, -1),
@@ -18,13 +19,19 @@ pub(crate) fn offset(pos: [Coord; 3], face: u8) -> Result<[Coord; 3], Reject> {
         3 => (1, -1),
         4 => (2, 1),
         5 => (2, -1),
-        _ => return Err(Reject::Invalid("面编号无效")),
+        _ => return None,
     };
     let mut out = pos;
-    out[axis] = out[axis]
-        .checked_add(step)
-        .ok_or(Reject::Invalid("坐标越界"))?;
-    Ok(out)
+    out[axis] = out[axis].checked_add(step)?;
+    Some(out)
+}
+
+/// 面编号对应的外法线，见模块说明。
+pub(crate) fn offset(pos: [Coord; 3], face: u8) -> Result<[Coord; 3], Reject> {
+    if face > 5 {
+        return Err(Reject::Invalid("面编号无效"));
+    }
+    face_neighbor(pos, face).ok_or(Reject::Invalid("坐标越界"))
 }
 
 pub(crate) fn check_player(
