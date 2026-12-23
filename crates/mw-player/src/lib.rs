@@ -12,6 +12,7 @@ pub mod clock;
 pub mod collide;
 pub mod config;
 pub mod cruise;
+mod ease;
 pub mod flight;
 mod gravity;
 pub mod hotbar;
