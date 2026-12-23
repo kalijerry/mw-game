@@ -11,8 +11,7 @@ use crate::authority::{
     terrain::{TerrainModule, TerrainSnapshot, TERRAIN_ID},
     wildlife::Wildlife,
 };
-use crate::save_read::load_consistent_save;
-use crate::sync::Publication;
+use crate::{save_read::load_consistent_save, sync::Publication};
 use anyhow::{anyhow, bail, Context, Result};
 use mw_mod_drops::{DropsSnapshot, DROPS_ID};
 use mw_runtime::{ModuleSet, WorldConfig};
@@ -173,11 +172,9 @@ pub(in crate::authority) fn build_state(
         .1;
     drop_field.set_table(Arc::clone(&block_table));
     drop_field.sync(world.revision(TERRAIN_ID).unwrap_or(0), terrain_snap);
-    let drops_snap = if drops_enabled {
-        world.snapshot_of::<DropsSnapshot>(DROPS_ID).map(|(_, s)| s)
-    } else {
-        None
-    };
+    let drops_snap = drops_enabled
+        .then(|| world.snapshot_of::<DropsSnapshot>(DROPS_ID).map(|(_, s)| s))
+        .flatten();
     if drops_snap.is_some_and(|s| s.drops != save.drops.drops) {
         return Err(anyhow!("conflicting drops domains"));
     }
@@ -195,8 +192,7 @@ pub(in crate::authority) fn build_state(
         .map_err(|_| anyhow!("publications unavailable"))? = pubs;
     let handoff = crate::authority::handoff::HandoffLog::open(&cfg.save_dir)?;
     let applied_upto = crate::authority::handoff::applied_upto(&mut store, &handoff)?;
-    let regional = cfg.grants.regional();
-    let initial_ms = world.now_ms();
+    let (regional, initial_ms) = (cfg.grants.regional(), world.now_ms());
     let last_terrain_rev = world.revision(TERRAIN_ID).unwrap_or(0);
     let last_drops_rev = world.revision(DROPS_ID).unwrap_or(0);
     let pin = read_pin(&save.meta.records).map_err(|e| anyhow!("generator pin: {e}"))?;
