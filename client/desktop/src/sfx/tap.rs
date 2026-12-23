@@ -22,6 +22,7 @@ pub struct TapBuffer {
     cues: VecDeque<AudioCue>,
     next_cue_seq: u64,
     sim_tick: u64,
+    external_clock: bool,
     anomalies: AnomalyState,
 }
 
@@ -34,6 +35,7 @@ impl TapBuffer {
             cues: VecDeque::new(),
             next_cue_seq: 0,
             sim_tick: 0,
+            external_clock: false,
             anomalies: AnomalyState::default(),
         }
     }
@@ -89,9 +91,17 @@ impl TapBuffer {
         });
     }
 
+    /// 与外部权威模拟拍号同步（同步后 `advance_ms` 不再自增帧计数）。
+    pub fn sync_sim_tick(&mut self, sim_tick: u64) {
+        self.sim_tick = sim_tick;
+        self.external_clock = true;
+    }
+
     /// 推进采样时间并检测持续静音异常。
     pub fn advance_ms(&mut self, dt_ms: u32, mixer_muted: bool) {
-        self.sim_tick += 1;
+        if !self.external_clock {
+            self.sim_tick += 1;
+        }
         self.anomalies.advance_ms(self.sim_tick, dt_ms, mixer_muted);
     }
 
@@ -148,6 +158,13 @@ impl TapHandle {
         let muted = mixer.effective_gain(cue.sound.channel()) <= 0.001;
         if let Ok(mut b) = self.0.lock() {
             b.record_dropped(cue, mixer.listener(), muted);
+        }
+    }
+
+    /// 与外部权威模拟拍号同步。
+    pub fn sync_sim_tick(&self, sim_tick: u64) {
+        if let Ok(mut b) = self.0.lock() {
+            b.sync_sim_tick(sim_tick);
         }
     }
 

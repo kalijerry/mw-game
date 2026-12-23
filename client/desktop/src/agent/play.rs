@@ -3,7 +3,7 @@
 use crate::agent::{
     self,
     actuate::ActuateRunner,
-    command_wait, ego_state,
+    command_wait, ego_state, oracle,
     parse::{self, LookReq},
     parse_input, profile,
     queue::{TaskRunner, TickStep},
@@ -28,6 +28,7 @@ impl Play {
             return;
         }
         agent::sync_play_clock(self.net.is_some());
+        self.sync_oracle_play();
         let size = self.window.inner_size();
         agent::set_window_size(size.width, size.height);
         agent::poll_shot_timeout();
@@ -36,7 +37,9 @@ impl Play {
 
         let mut pending_quit = false;
         agent::drain_mailbox(|req| {
+            let started = Instant::now();
             let (resp, quit) = self.agent_immediate(req);
+            oracle::record_replay_req(req, started.elapsed().as_micros() as u64);
             if quit {
                 pending_quit = true;
             }
@@ -139,9 +142,38 @@ impl Play {
 
         if !runner.busy() && !actuate.busy() {
             if let Some(deferred) = agent::pop_deferred() {
+                let started = Instant::now();
+                let req = deferred.req.clone();
                 self.start_deferred(deferred, runner, actuate);
+                oracle::record_replay_req(&req, started.elapsed().as_micros() as u64);
             }
         }
+    }
+
+    fn sync_oracle_play(&self) {
+        let p = self.game.player();
+        let head = mw_player::cell_at(p.camera().eye);
+        let moving = !self.vui.ui.open()
+            && !self.vui.ui.paused()
+            && !self.overlay.chat.is_open()
+            && self.keys.iter().any(|k| {
+                matches!(
+                    k,
+                    winit::keyboard::KeyCode::KeyW
+                        | winit::keyboard::KeyCode::KeyA
+                        | winit::keyboard::KeyCode::KeyS
+                        | winit::keyboard::KeyCode::KeyD
+                )
+            });
+        let sample = oracle::softlock::SoftlockSample {
+            moving,
+            position: p.body.pos.to_array(),
+            location: Some([head.x, head.y, head.z]),
+            mailbox_pending: agent::mailbox_pending(),
+            ..Default::default()
+        };
+        let force_realtime = self.net.is_some() && self.host.is_none();
+        oracle::sync_play_session(self.game.global_time_ms(), force_realtime, sample);
     }
 
     fn agent_immediate(&mut self, req: &Value) -> (Value, bool) {

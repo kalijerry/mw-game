@@ -227,6 +227,8 @@ pub fn pump_loading(
     actuate::set_think_paused(false);
     let now = Instant::now();
     loading.observe(now, job_id);
+    let (ms, pend) = (loading.elapsed_ms(now), agent::mailbox_pending());
+    agent::oracle::poll_non_play("loading", true, ms, pend);
     let size = window.inner_size();
     agent::set_window_size(size.width, size.height);
     agent::poll_shot_timeout();
@@ -234,6 +236,7 @@ pub fn pump_loading(
     let mut exit = LoadingPumpExit::Stay;
     agent::drain_mailbox(|req| {
         let (resp, next) = handle_loading_cmd(loading, req, now);
+        agent::oracle::record_replay_req(req, 0);
         if next != LoadingPumpExit::Stay {
             exit = next;
         }
