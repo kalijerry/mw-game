@@ -50,6 +50,7 @@ mod map_aerial;
 mod map_docks;
 mod map_draw;
 mod map_full;
+mod map_heads;
 mod map_info;
 mod map_layers;
 mod map_limits;

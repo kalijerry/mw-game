@@ -89,6 +89,10 @@ pub const TABS: [(&str, &[Cell]); 6] = [
             Cell::Field(Field::MapMark(MapMark::Animal)),
             Cell::Field(Field::MapMark(MapMark::Villager)),
             Cell::Field(Field::MapMark(MapMark::Player)),
+            Cell::Field(Field::MapMark(MapMark::Item)),
+            Cell::Field(Field::MapMark(MapMark::Other)),
+            Cell::Field(Field::MapMark(MapMark::Heads)),
+            Cell::Field(Field::MapMark(MapMark::Names)),
         ],
     ),
     (
