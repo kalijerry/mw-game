@@ -41,6 +41,7 @@ mod offhand;
 mod slabs;
 mod stations;
 mod support;
+mod teleport;
 mod throws;
 mod tools;
 mod torches;
