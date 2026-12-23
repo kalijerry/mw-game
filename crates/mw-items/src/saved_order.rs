@@ -91,6 +91,7 @@ fn unknown(key: &str) -> ItemDef {
         expand: None,
         food: None,
         tool: None,
+        durability: None,
         armor: None,
     }
 }
