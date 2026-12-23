@@ -12,8 +12,8 @@ use mw_journal::Handoff;
 use mw_mod_player::{Op, PlayerStage};
 use mw_runtime::action::ResKey;
 use mw_session::{Digest, OpId, PlayerId};
-use mw_vault_host::VAULT_CURSOR;
 use mw_vault_host::{BagMove, Carried, GearOp, VaultOp};
+use mw_vault_host::{EMPTY_BUCKET, VAULT_CURSOR};
 
 /// 已通过票据与会话准入的库网命令。拒绝时状态未变，结论封存为未执行。
 pub(super) fn run_vault_cmd(
@@ -64,8 +64,10 @@ fn run(
         bail!("终端够不着");
     }
     // 经随身终端动货要有电，做成了才扣。
-    let remote = matches!(action, VaultOp::Take { .. } | VaultOp::Put { .. })
-        && super::vault_reach::only_by_pocket(st, player, *pos);
+    let remote = matches!(
+        action,
+        VaultOp::Take { .. } | VaultOp::Put { .. } | VaultOp::TakeFluid { .. }
+    ) && super::vault_reach::only_by_pocket(st, player, *pos);
     if remote
         && !st
             .factory
@@ -82,7 +84,15 @@ fn run(
     if !host.vault_ready(*pos, action) {
         bail!("终端不在线");
     }
-    let player_stage = bag_stage(st, player, *pos, action)?;
+    let player_stage = match bag_stage(st, player, *pos, action) {
+        Ok(stage) => stage,
+        Err(err) => {
+            if matches!(action, VaultOp::Gear(GearOp::BulkLock { .. })) {
+                let _ = st.chat.tell(player, "巨库指定物品失败：物品不存在".into());
+            }
+            return Err(err);
+        }
+    };
     // 存取可能有一部分落在外接口旁的箱子里，库网只做盘里那部分。
     let (disks, boxes) = super::exec_vault_boxes::split(st, *pos, action)?;
     let receipt = CommandReceipt {
@@ -109,6 +119,11 @@ fn run(
         .ok_or_else(|| anyhow!("no factory line"))?;
     if disks.is_some_and(|op| !host.vault_apply(*pos, &op)) {
         st.void_logged(logged, player, op, now);
+        if matches!(action, VaultOp::Gear(GearOp::BulkLock { .. })) {
+            let _ = st
+                .chat
+                .tell(player, "巨库指定物品失败：请先清空里面的物品".into());
+        }
         bail!("库网拒绝了这个操作");
     }
     if let Some(boxes) = boxes {
@@ -128,6 +143,17 @@ fn run(
             "已接回这一面"
         };
         st.chat.tell(player, line.into())?;
+    }
+    if let VaultOp::Gear(GearOp::BulkLock { item }) = action {
+        let line = match item.as_deref() {
+            Some(key) => {
+                let reg = st.players.registry();
+                let name = reg.id(key).map_or(key, |id| reg.get(id).name.as_str());
+                format!("巨库已指定物品：{name}")
+            }
+            None => "巨库已取消指定物品".to_owned(),
+        };
+        st.chat.tell(player, line)?;
     }
     Ok(receipt)
 }
@@ -224,6 +250,22 @@ fn bag_stage(
             key: plain(item),
             count: *qty,
         },
+        VaultOp::TakeFluid {
+            slot,
+            fluid,
+            buckets,
+        } => {
+            let filled = mw_vault_host::fluid_bucket_item(fluid)
+                .ok_or_else(|| anyhow!("这种液体不能用桶取出"))?;
+            if st.players.registry().id(filled).is_none() {
+                bail!("物品表里没有这种满桶");
+            }
+            Op::Exchange {
+                slot: Some(*slot),
+                key: plain(EMPTY_BUCKET),
+                returned: vec![plain(filled); *buckets as usize],
+            }
+        }
         VaultOp::Put { slot, item, qty } if *slot == VAULT_CURSOR => Op::TakeCursor {
             key: plain(item),
             count: *qty,

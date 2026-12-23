@@ -72,6 +72,6 @@ mod tests {
                 .map(|c| c.volume)
         };
         assert!(volume(2.0).unwrap() > volume(20.0).unwrap());
-        assert_eq!(volume(RADIUS), None);
+        assert_eq!(volume(RADIUS.into()), None);
     }
 }

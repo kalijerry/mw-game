@@ -7,7 +7,7 @@ use crate::authority::service::loader::Loader;
 use crate::authority::wildlife::Wildlife;
 use anyhow::{anyhow, Context, Result};
 use mw_runtime::{ModuleSet, WorldConfig};
-use mw_save::{DirStore, StateStore, WorldMeta};
+use mw_save::{DirStore, StateStore};
 use mw_world::ChunkPos;
 use mw_worldgen::dimension::{DimensionDef, DimensionId};
 use std::collections::{BTreeMap, BTreeSet};
@@ -181,11 +181,9 @@ fn build_slot(
     let load_tickets = store.in_dimension(&slug, |s| {
         crate::authority::load_tickets::TicketHost::open(s, def.spawn, host.spawn_load_radius, [])
     })?;
-    // 容器在该维度的命名空间里读写；新维度没有旧版记录，不需要迁移元数据。
+    // 容器在该维度的命名空间里读写。
     let chests = store
-        .in_dimension(&slug, |s| {
-            ChestHost::load(s, Arc::clone(st.chests.items()), &WorldMeta::default())
-        })?
+        .in_dimension(&slug, |s| ChestHost::load(s, Arc::clone(st.chests.items())))?
         .with_sim(st.players.recipes.clone(), world.now_ms());
     // 工厂线在该维度的命名空间里读写，种子与生物同一派生；计划里没有机器包则没有。
     // 没有工厂存档记录且无旧区域文件的空维度延迟开厂，避免空占数十 MiB。
@@ -217,6 +215,17 @@ fn build_slot(
         }
         _ => None,
     };
+    let (mut farm, mut husbandry) = (None, None);
+    if let Some(plan) = &plan {
+        let seed = mw_worldgen::dimension::derive_seed(host.seed, &def.id);
+        let (items, names, now) = (st.chests.items(), &st.block_names, world.now_ms());
+        farm = store.in_dimension(&slug, |s| {
+            crate::authority::farm::FarmServer::open(plan, s, items, names, seed, now)
+        })?;
+        husbandry = store.in_dimension(&slug, |s| {
+            crate::authority::husbandry::HusbandryServer::open(plan, s, items, names, seed, now)
+        })?;
+    }
     let field = st.dimension_gravity(def.id.as_str());
     let accel = mw_physics::GravityField::sample(&field, def.id.as_str(), [0.0; 3], 0).accel;
     let mut slot = DimSlot::new(
@@ -229,6 +238,7 @@ fn build_slot(
         (drop_field, space_drops),
     );
     slot.factory_lazy = factory_lazy;
+    (slot.farm, slot.husbandry) = (farm, husbandry);
     slot.wildlife.set_gravity(accel);
     slot.decks.set_dim_gravity(field);
     slot.space_drops.set_dim_gravity(accel);

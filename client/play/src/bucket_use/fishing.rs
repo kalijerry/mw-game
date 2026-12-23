@@ -6,7 +6,6 @@
 use crate::bucket_use::first_fluid;
 use crate::game::VoxelGame;
 use crate::output::FrameOutput;
-use crate::remote::RemoteCmd;
 use crate::saving::Saving;
 use crate::survival::Survival;
 use mw_items::ItemStack;
@@ -87,18 +86,6 @@ pub(crate) fn fishing(
         .inv
         .held()
         .is_some_and(|h| survival.items.get(h.item).key == ROD_ITEM);
-    // 联机时一切由服务端判定：对着水右键，把水面坐标发过去。
-    if game.remote_edits.is_some() {
-        if holding && input.use_pressed {
-            let eye = out.camera.eye.to_array();
-            let dir = game.player().look.direction().to_array();
-            if let Some((water, true)) = first_fluid(game, eye, dir) {
-                let pos = [water.x, water.y, water.z];
-                game.push_remote_use(RemoteCmd::ToolUse { pos });
-            }
-        }
-        return;
-    }
     let now = game.dim.simulation.now_ms();
     let feet = game.player().body.pos;
     let cast = game.dim.cast.take().and_then(|c| {

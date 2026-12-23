@@ -93,7 +93,7 @@ fn middle_click_on_water_or_lava_picks_the_matching_bucket() {
     creative(b);
     look_down(b);
     let (_, eye, dir) = sight(b);
-    let p = glam::Vec3::from_array(eye) + glam::Vec3::from_array(dir) * 1.2;
+    let p = glam::DVec3::from_array(eye) + glam::Vec3::from_array(dir).as_dvec3() * 1.2;
     let [x, y, z] = p.to_array().map(|v| v.floor() as Coord);
     let spot = BlockPos::new(x, y, z);
     for (block, bucket) in [("base:water", "bucket_water"), ("base:lava", "bucket_lava")] {

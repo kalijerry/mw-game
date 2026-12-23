@@ -208,7 +208,7 @@ mod tests {
 
     #[test]
     fn body_head_and_two_eyes_per_actor_grouped_by_chunk() {
-        let far = (CHUNK * 2) as f32 + 1.0;
+        let far = f64::from(CHUNK * 2) + 1.0;
         let meshes = actor_meshes(&[draw([1.0, 1.0, 1.0]), draw([far, 1.0, 1.0])], 7);
         assert_eq!(meshes.len(), 2);
         for m in &meshes {

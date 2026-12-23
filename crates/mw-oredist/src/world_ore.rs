@@ -142,6 +142,41 @@ pub fn scan_handheld(origin: [i64; 3], deposits: &[DepositInfo]) -> Vec<Reading>
     scan(HANDHELD_TIER, origin, deposits)
 }
 
+/// 附带可选三维矿脉原型与走向的探测器读数（兼容 [`Reading`]）。
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct VeinReading {
+    /// 基础探测读数。
+    pub base: Reading,
+    /// 可选矿脉几何原型编号（二级起可见）。
+    pub archetype: Option<u8>,
+    /// 可选走向八风向编号（二级起可见）。
+    pub strike_dir: Option<u8>,
+}
+
+/// 经由 [`scan`] 对齐桥接的三维矿脉探测入口，保留 48/96/160 格半径与排序契约。
+pub fn scan_veins(
+    tier: u8,
+    origin: [i64; 3],
+    veins: &[crate::query::VeinDepositInfo],
+) -> Vec<VeinReading> {
+    let deps = crate::survey_bridge::bridge_v2_to_deposits(veins);
+    scan(tier, origin, &deps)
+        .into_iter()
+        .map(|base| {
+            let meta = veins.iter().find(|v| v.base.center == base.center);
+            VeinReading {
+                archetype: (tier >= 2)
+                    .then(|| meta.map(|v| v.archetype as u8))
+                    .flatten(),
+                strike_dir: (tier >= 2)
+                    .then(|| meta.map(|v| crate::survey_bridge::strike_dir_index(v.axis)))
+                    .flatten(),
+                base,
+            }
+        })
+        .collect()
+}
+
 /// 矿根钻机每块的周期（毫秒）：一、二、三级为 10 秒、5 秒、2.5 秒。
 /// 四至六级的速率设计没有给出，返回 `None`。
 pub fn drill_period_ms(tier: u8) -> Option<u64> {

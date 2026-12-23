@@ -43,6 +43,7 @@ pub(in crate::authority) struct HusbandryServer {
     /// 饲槽在存档方块表里的编号。
     trough: u32,
     last_ms: u64,
+    terrain_cursor: Option<u64>,
     seen: BTreeSet<ChunkPos>,
     land: world::Land,
     /// 最近的惊吓，只在内存里。
@@ -60,50 +61,11 @@ pub(in crate::authority) fn open(
     seed: i64,
     now: u64,
 ) -> Result<Option<HusbandryServer>> {
-    if !plan.contains(HUSBANDRY_PACK) {
-        return Ok(None);
+    let pens = HusbandryServer::open(plan, store, items, block_names, seed, now)?;
+    if pens.is_some() {
+        apply_specs(table);
     }
-    let known = [
-        FODDER_ITEM,
-        "milk",
-        "egg",
-        "trough",
-        "pen_fence",
-        FLEECE_ITEM,
-    ];
-    if known.iter().any(|key| items.id(key).is_none()) {
-        eprintln!("mw-network: 物品表缺少畜牧物品，畜牧玩法包本次不接线");
-        return Ok(None);
-    }
-    let state = store.read_state(HUSBANDRY_DOMAIN)?;
-    let legacy = match state {
-        Some(_) => None,
-        None => store.read_state(LEGACY_PENS_DOMAIN)?,
-    };
-    let mut host = HusbandryHost::new();
-    host.load(state.as_deref(), legacy.as_deref())
-        .map_err(|e| anyhow::anyhow!("{HUSBANDRY_DOMAIN}: {e}"))?;
-    let trough = block_names
-        .iter()
-        .position(|n| n == TROUGH_BLOCK)
-        .map(|i| i as u32)
-        .with_context(|| format!("存档方块表缺少 {TROUGH_BLOCK}"))?;
-    apply_specs(table);
-    Ok(Some(HusbandryServer {
-        host,
-        pending: None,
-        trough,
-        last_ms: now,
-        seen: BTreeSet::new(),
-        scares: Vec::new(),
-        land: world::Land {
-            seed: seed as u64,
-            grass: block_names
-                .iter()
-                .position(|n| n == "base:grass")
-                .map(|i| i as u32),
-        },
-    }))
+    Ok(pens)
 }
 
 impl crate::authority::state::AuthorityState {
@@ -122,6 +84,61 @@ impl crate::authority::state::AuthorityState {
 }
 
 impl HusbandryServer {
+    /// 只装状态，不动方块规则表。额外维度各开一份时用。
+    pub(in crate::authority) fn open(
+        plan: &PackPlan,
+        store: &mut dyn StateStore,
+        items: &ItemRegistry,
+        block_names: &[String],
+        seed: i64,
+        now: u64,
+    ) -> Result<Option<Self>> {
+        if !plan.contains(HUSBANDRY_PACK) {
+            return Ok(None);
+        }
+        let known = [
+            FODDER_ITEM,
+            "milk",
+            "egg",
+            "trough",
+            "pen_fence",
+            FLEECE_ITEM,
+        ];
+        if known.iter().any(|key| items.id(key).is_none()) {
+            eprintln!("mw-network: 物品表缺少畜牧物品，畜牧玩法包本次不接线");
+            return Ok(None);
+        }
+        let state = store.read_state(HUSBANDRY_DOMAIN)?;
+        let legacy = match state {
+            Some(_) => None,
+            None => store.read_state(LEGACY_PENS_DOMAIN)?,
+        };
+        let mut host = HusbandryHost::new();
+        host.load(state.as_deref(), legacy.as_deref())
+            .map_err(|e| anyhow::anyhow!("{HUSBANDRY_DOMAIN}: {e}"))?;
+        let trough = block_names
+            .iter()
+            .position(|n| n == TROUGH_BLOCK)
+            .map(|i| i as u32)
+            .with_context(|| format!("存档方块表缺少 {TROUGH_BLOCK}"))?;
+        Ok(Some(Self {
+            host,
+            pending: None,
+            trough,
+            last_ms: now,
+            terrain_cursor: None,
+            seen: BTreeSet::new(),
+            scares: Vec::new(),
+            land: world::Land {
+                seed: seed as u64,
+                grass: block_names
+                    .iter()
+                    .position(|n| n == "base:grass")
+                    .map(|i| i as u32),
+            },
+        }))
+    }
+
     /// 写 `husbandry_state` 域，字节与单机相同。
     pub(in crate::authority) fn save(&self, store: &mut dyn StateStore) -> Result<()> {
         store.write_state(HUSBANDRY_DOMAIN, &self.host.save())?;

@@ -65,7 +65,9 @@ impl LightScratch {
             })),
             None => self.props.push((true, 0, 0)),
         }
-        let single = chunk.is_none_or(|c| c.uniform().is_some());
+        // 石头和矿石等编号不同但光学属性相同，整行填充即可。
+        let first = self.props[0];
+        let single = self.props.iter().all(|&p| p == first);
         for r in 0..ROWS {
             let cells = row_start(n, r)..row_start(n, r) + ROW;
             let opaque = &mut self.opaque[cells.clone()];
@@ -77,9 +79,9 @@ impl LightScratch {
                     (opaque[x], emit[x], filter[x]) = self.props[codes[x] as usize];
                 }
             } else {
-                opaque.fill(self.props[0].0);
-                emit.fill(self.props[0].1);
-                filter.fill(self.props[0].2);
+                opaque.fill(first.0);
+                emit.fill(first.1);
+                filter.fill(first.2);
             }
         }
     }

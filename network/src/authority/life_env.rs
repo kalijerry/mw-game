@@ -16,7 +16,7 @@ use mw_session::PlayerId;
 use mw_world::BlockRegistry;
 
 /// 脚低于此高度算掉进虚空，与单机相同。
-const VOID_Y: f32 = -32.0;
+pub(super) const VOID_Y: f32 = -32.0;
 /// 站立眼高，与单机玩家配置的默认值相同。
 const EYE: f32 = 1.62;
 

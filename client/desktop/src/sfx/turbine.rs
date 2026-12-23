@@ -73,6 +73,6 @@ mod tests {
         let (slow, fast) = (cue(4.0, 0.2).unwrap(), cue(4.0, 1.0).unwrap());
         assert!(slow.pitch < fast.pitch && slow.volume < fast.volume);
         assert!(cue(30.0, 1.0).unwrap().volume < fast.volume);
-        assert_eq!(cue(RADIUS, 1.0), None);
+        assert_eq!(cue(RADIUS.into(), 1.0), None);
     }
 }
