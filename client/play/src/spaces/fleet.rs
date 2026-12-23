@@ -30,7 +30,6 @@ mod works;
 #[cfg(not(feature = "factory"))]
 mod works_none;
 
-pub use catalog_view::*;
 pub use dash::{Craft, Dash, DashHint, DashTelemetry};
 pub use marks::{CenterKind, CenterPoint, VehicleCenterMarks};
 pub use mw_fleet::Gauge;
@@ -53,8 +52,7 @@ use mw_space_store::{SpaceKey, Spaces};
 use mw_space_walk::Rider;
 use mw_world::{fluid, BlockId, BlockPos, BlockRegistry, Registry, WorldEvent};
 use mw_worldgen::Palette;
-use std::cell::RefCell;
-use std::sync::OnceLock;
+use std::{cell::RefCell, sync::OnceLock};
 
 /// 坐着时视点比核心顶面高多少。
 const SEAT_EYE: f32 = 1.2;

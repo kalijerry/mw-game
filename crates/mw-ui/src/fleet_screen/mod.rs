@@ -6,6 +6,7 @@
 
 mod draw;
 mod draw_fleet;
+mod open;
 #[cfg(test)]
 mod tests;
 

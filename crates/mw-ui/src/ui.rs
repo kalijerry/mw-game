@@ -1,6 +1,5 @@
 //! 界面总入口：决定当前显示哪一屏，并把事件分发下去。
 use crate::action::UiAction;
-use crate::creative_screen::CreativeScreen;
 use crate::input::{Key, UiEvent};
 use crate::inventory_screen::InventoryScreen;
 use crate::label_screen::LabelScreen;
@@ -185,15 +184,6 @@ impl Ui {
     /// 创造模式下按 E 打开创造物品栏。
     pub fn set_creative(&mut self, on: bool) {
         self.creative = on;
-    }
-
-    pub fn open_creative(&mut self, reg: &ItemRegistry) {
-        self.dock.window.close();
-        self.screen = Screen::Creative(Box::new(CreativeScreen::with_tabs(
-            self.size,
-            reg,
-            &self.scope.creative_tabs,
-        )));
     }
 
     /// `capacity` 是玩家背包的格数，机器窗口按它排主背包的行数。

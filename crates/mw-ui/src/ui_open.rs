@@ -58,18 +58,14 @@ impl Ui {
         matches!(self.screen, Screen::Enchant(_))
     }
 
-    /// 打开载具蓝图工坊与车队/停靠管理面板。
-    pub fn open_fleet(
-        &mut self,
-        blueprints: Vec<crate::fleet_screen::BlueprintCard>,
-        docks: Vec<crate::fleet_screen::DockRow>,
-        fleet: Vec<crate::fleet_screen::FleetRow>,
-        creative: bool,
-    ) {
+    pub fn open_creative(&mut self, reg: &mw_items::ItemRegistry) {
         self.dock.window.close();
-        self.screen = Screen::Fleet(Box::new(crate::fleet_screen::FleetScreen::new(
-            self.size, blueprints, docks, fleet, creative,
-        )));
+        self.screen =
+            Screen::Creative(Box::new(crate::creative_screen::CreativeScreen::with_tabs(
+                self.size,
+                reg,
+                &self.scope.creative_tabs,
+            )));
     }
 
     /// 让位给宿主画的窗口，见 [`Screen::External`]。

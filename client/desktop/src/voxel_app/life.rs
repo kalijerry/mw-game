@@ -52,6 +52,9 @@ impl Play {
             self.handle_death_action(action);
         }
         self.overlay.apply_map_sidebar_cmd();
+        if let Some(action) = self.overlay.take_net_action() {
+            self.handle_net_action(action);
+        }
     }
 
     /// 执行死亡界面「立即重生」或「返回标题」。

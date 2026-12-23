@@ -285,9 +285,6 @@ impl Play {
         }
         self.finish_ui_frame(events);
         self.serve_keymap_request();
-        if let Some(action) = self.overlay.take_net_action() {
-            self.handle_net_action(action);
-        }
         // 首次填充只申请下一次重绘；上一份画面还没展示，不能再等一个限帧周期。
         self.watch_quality();
         if !priming {
