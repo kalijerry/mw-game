@@ -24,7 +24,7 @@ pub mod sysinfo;
 pub mod threads;
 mod threads_os;
 
-pub use control::{Extension, Mailbox};
+pub use control::{CompositeExtension, Extension, Mailbox};
 pub use hook::{DiagConfig, DiagSession};
 pub use hub::{Frame, SpanGuard, Telemetry};
 pub use logs::{Level, LogEntry};

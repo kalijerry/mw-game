@@ -22,6 +22,93 @@ pub trait Extension: Send + Sync {
     fn handle(&self, req: &Value) -> Option<Value>;
 }
 
+struct RegisteredExtension {
+    prefix: String,
+    ext: Arc<dyn Extension>,
+}
+
+/// 组合多个按命令前缀划分的探针扩展，登记时强制校验前缀两两互不重叠。
+#[derive(Default)]
+pub struct CompositeExtension {
+    entries: Vec<RegisteredExtension>,
+}
+
+impl CompositeExtension {
+    /// 创建一个空的组合扩展。
+    pub fn new() -> Self {
+        Self::default()
+    }
+
+    /// 登记一个命令前缀及对应扩展。
+    ///
+    /// 若前缀为空、含空白、与已登记前缀重叠（如 `agent.` 与 `agent.audio`），
+    /// 或扩展声明的工具名不以该前缀开头，则返回错误并拒绝登记。
+    pub fn register(
+        &mut self,
+        prefix: impl Into<String>,
+        ext: Arc<dyn Extension>,
+    ) -> Result<(), String> {
+        let prefix = prefix.into();
+        if prefix.is_empty() || prefix.chars().any(char::is_whitespace) {
+            return Err(format!("扩展命令前缀无效：{prefix:?}"));
+        }
+        for entry in &self.entries {
+            if entry.prefix.starts_with(&prefix) || prefix.starts_with(&entry.prefix) {
+                return Err(format!(
+                    "扩展命令前缀重叠：{:?} 与 {:?}",
+                    entry.prefix, prefix
+                ));
+            }
+        }
+        if let Some(tools) = ext.tools().as_array() {
+            for tool in tools {
+                if let Some(name) = tool.get("name").and_then(Value::as_str) {
+                    if !name.starts_with(&prefix) {
+                        return Err(format!("工具 {name:?} 不属于已登记前缀 {prefix:?}"));
+                    }
+                }
+            }
+        }
+        self.entries.push(RegisteredExtension { prefix, ext });
+        Ok(())
+    }
+
+    /// 链式登记一个命令前缀及对应扩展。
+    pub fn with_extension(
+        mut self,
+        prefix: impl Into<String>,
+        ext: Arc<dyn Extension>,
+    ) -> Result<Self, String> {
+        self.register(prefix, ext)?;
+        Ok(self)
+    }
+
+    /// 返回当前已登记的命令前缀列表（按登记顺序）。
+    pub fn prefixes(&self) -> Vec<&str> {
+        self.entries.iter().map(|e| e.prefix.as_str()).collect()
+    }
+}
+
+impl Extension for CompositeExtension {
+    fn tools(&self) -> Value {
+        let mut merged = Vec::new();
+        for entry in &self.entries {
+            if let Some(items) = entry.ext.tools().as_array() {
+                merged.extend(items.iter().cloned());
+            }
+        }
+        Value::Array(merged)
+    }
+
+    fn handle(&self, req: &Value) -> Option<Value> {
+        let cmd = req.get("cmd").and_then(Value::as_str)?;
+        self.entries
+            .iter()
+            .find(|e| cmd.starts_with(&e.prefix))
+            .and_then(|e| e.ext.handle(req))
+    }
+}
+
 struct Pending {
     req: Value,
     reply: mpsc::Sender<Value>,
@@ -123,12 +210,13 @@ pub(crate) fn unknown_reply(cmd: &str, builtins: &[&str], ext: Option<&dyn Exten
     json!({"ok": false, "error": format!("未知命令 {cmd:?}"), "commands": commands})
 }
 
-/// 生成随机令牌并写出 `endpoint.json`（仅当前用户可读）。
+/// 生成随机令牌并写出 `endpoint.json`（仅当前用户可读）；传入 `profile` 时附带该可选字段。
 pub(crate) fn write_endpoint(
     dir: &std::path::Path,
     addr: std::net::SocketAddr,
     kind: &str,
     control: bool,
+    profile: Option<&str>,
 ) -> std::io::Result<(std::path::PathBuf, String)> {
     use std::collections::hash_map::RandomState;
     use std::hash::{BuildHasher, Hasher};
@@ -142,13 +230,16 @@ pub(crate) fn write_endpoint(
     let token = format!("{:016x}", h.finish());
     std::fs::create_dir_all(dir)?;
     let file = dir.join("endpoint.json");
-    let body = json!({
+    let mut body = json!({
         "addr": addr.to_string(),
         "token": token,
         "pid": std::process::id(),
         "kind": kind,
         "control": control,
     });
+    if let Some(p) = profile {
+        body["profile"] = Value::String(p.to_string());
+    }
     std::fs::write(&file, serde_json::to_vec_pretty(&body)?)?;
     #[cfg(unix)]
     {

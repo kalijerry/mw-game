@@ -82,6 +82,7 @@ CRATES = {
     "mw-player": ("crates/mw-player", {"glam", "mw-coord", "mw-physics", "mw-world"}),
     "mw-player-db": ("crates/mw-player-db", {"mw-player-store", "mw-save", "rusqlite"}),
     "mw-player-store": ("crates/mw-player-store", {"mw-coord", "mw-items", "mw-save", "mw-session"}),
+    "mw-playtest": ("crates/mw-playtest", {"mw-coord", "serde", "serde_json"}),
     "mw-portmap": ("crates/mw-portmap", set()),
     "mw-power": ("crates/mw-power", set()),
     "mw-power-opt": ("crates/mw-power-opt", {"mw-power"}),

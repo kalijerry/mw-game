@@ -119,7 +119,7 @@ pub(super) fn answer(
             data: Some(data),
         });
     }
-    Ok(match &st.factory {
+    let mut found = match &st.factory {
         Some(host) => MachineSnapshot {
             revision: host.rev(),
             data: if held || host.is_frequency_chest(&st.world, pos) {
@@ -155,7 +155,13 @@ pub(super) fn answer(
             revision: 0,
             data: None,
         },
-    })
+    };
+    // 耕地和作物的读数也借这条查询回给准星信息卡。
+    if found.data.is_none() && !held {
+        let at = mw_world::BlockPos::new(pos[0], pos[1], pos[2]);
+        found.data = st.farm.as_ref().and_then(|f| f.card(at));
+    }
+    Ok(found)
 }
 
 impl AuthorityService {

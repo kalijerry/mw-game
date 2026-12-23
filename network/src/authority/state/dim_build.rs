@@ -177,7 +177,9 @@ fn build_slot(
     let circuit = store.in_dimension(&slug, |s| {
         crate::authority::circuit::CircuitHost::open(s, &st.block_names)
     })?;
-    let decks = store.in_dimension(&slug, |s| crate::authority::decks::Decks::open(s, &reg))?;
+    let decks = store.in_dimension(&slug, |s| {
+        crate::authority::decks::Decks::open_in(s, &reg, def.id.as_str())
+    })?;
     let load_tickets = store.in_dimension(&slug, |s| {
         crate::authority::load_tickets::TicketHost::open(s, def.spawn, host.spawn_load_radius, [])
     })?;

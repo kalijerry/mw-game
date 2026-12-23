@@ -116,6 +116,7 @@ pub(super) fn execute_command(
         }
         AuthorityCommand::Craft { .. }
         | AuthorityCommand::FillGrid { .. }
+        | AuthorityCommand::ChainCraft { .. }
         | AuthorityCommand::GridClear
         | AuthorityCommand::Throw { .. }
         | AuthorityCommand::Palette { .. } => {
