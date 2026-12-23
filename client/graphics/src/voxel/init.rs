@@ -89,7 +89,7 @@ impl VoxelRenderer {
             shadow: b.shadow,
             shadow_on: false,
             chunks: ChunkTable::default(),
-            spaces: spaces::Spaces::new(b.rest),
+            spaces: spaces::Spaces::new(device, b.rest),
             arena: Arena::new("opaque vertex page", indices.clone()),
             translucent_arena: Arena::new("translucent vertex page", indices),
             queue: queue.clone(),
