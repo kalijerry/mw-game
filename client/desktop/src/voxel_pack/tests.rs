@@ -146,7 +146,8 @@ fn the_modern_pack_replaces_the_look_and_keeps_every_block() {
     let load = |dir: &std::path::Path| pack_load::load_dir(dir).unwrap();
     let old = pack_load::PackStack::new(vec![load(&base)]);
     let new = pack_load::PackStack::new(vec![load(&base), load(&modern)]);
-    assert_eq!(new.tile_size(), 2 * old.tile_size());
+    // 写实版按最细的一档 256 建层；默认包 16，为叶簇翻一倍。
+    assert_eq!((old.tile_size(), new.tile_size()), (32, 256));
     assert_ne!(
         new.texture("stone").unwrap().px,
         old.texture("stone").unwrap().px
