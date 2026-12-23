@@ -2910,12 +2910,14 @@ dependencies = [
  "mw-network",
  "mw-play",
  "mw-player",
+ "mw-ruins",
  "mw-save",
  "mw-scene",
  "mw-stream",
  "mw-ui",
  "mw-vehicle-plan",
  "mw-world",
+ "mw-worldgen",
  "tempfile",
 ]
 

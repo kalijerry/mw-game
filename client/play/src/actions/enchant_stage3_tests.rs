@@ -5,12 +5,13 @@
 //! - `area_work` 潜行自动降级为 1×1；
 //! - `magnet_pull` 半径与 `curse_overheat` 散热。
 
+use crate::chests::{Chest, Chests};
 use crate::game::VoxelGame;
 use crate::survival::{Mode, Survival};
 use mw_items::enchant::{EnchantData, EnchantEntry, TEMP_BLOCK_TTL_MS};
 use mw_items::{ItemStack, PlayerInv};
 use mw_mod_drops::DropsRead;
-use mw_world::{BlockAccess, BlockPos, BlockRegistry, Chunk};
+use mw_world::{BlockAccess, BlockPos, BlockRegistry, Chunk, World};
 
 fn ench(entries: &[(&str, u8)]) -> EnchantData {
     let mut d = EnchantData {
@@ -28,15 +29,10 @@ fn ench(entries: &[(&str, u8)]) -> EnchantData {
 
 #[test]
 fn dropped_preserves_ench_v1_from_broken_chest_into_loose_drops() {
-    let mut game = VoxelGame::new(11, Default::default()).unwrap();
+    let game = super::tests::catalog_game();
     let (items, _) = game.shared_catalog();
     let chest_id = game.registry().lookup("base:chest").unwrap();
     let pos = BlockPos::new(2, 65, 2);
-    game.dim
-        .streamer
-        .world_mut()
-        .insert_chunk(pos.chunk(), Chunk::default());
-    game.set_block(pos, chest_id).unwrap();
 
     let pick_id = items.id("iron_pick").unwrap();
     let expected = ench(&[("quick_hand", 2), ("auto_smelt", 1)]);
@@ -49,33 +45,28 @@ fn dropped_preserves_ench_v1_from_broken_chest_into_loose_drops() {
         .0
         + 1;
 
-    game.chest_at(pos).unwrap().write().unwrap().give(enchanted);
+    let mut chests = Chests::new(game.registry(), items.clone());
+    let mut chest = Chest::new(27, items.clone());
+    chest.give(enchanted);
+    chests.restore(pos, chest);
 
     let event = mw_world::WorldEvent::BlockChanged {
         pos,
         old: chest_id,
         new: mw_world::AIR,
     };
-    // 卸载区块以绕过 `container_edits` 对带数据箱子的常规防误删守卫，直接验证 `on_events -> Dropped` 无损链路。
-    game.dim.streamer.world_mut().remove_chunk(pos.chunk());
-    let dropped = game
-        .dim
-        .simulation
-        .edit(crate::actions::ACTIONS_ID)
-        .unwrap()
-        .base
-        .chests
-        .on_events(game.dim.streamer.world(), &[event]);
+    // 不装区块，绕过带数据箱子的常规防误删守卫，直接验证 `on_events -> Dropped` 无损链路。
+    let dropped = chests.on_events(&World::new(), &[event]);
     assert_eq!(dropped.len(), 1);
     assert_eq!(dropped[0].data_items, vec![(pick_id.0, 1, data_handle)]);
 
-    let drops_state = game.dim.simulation.edit(mw_mod_drops::DROPS_ID).unwrap();
-    let spilled = drops_state.base.loose.drop_from_machines(&items, dropped);
+    let mut drops = mw_mod_drops::DropsSystem::default().with_items(items.clone());
+    let spilled = crate::dropped::emit_dropped(&mut drops, &items, dropped);
     assert!(spilled.is_empty());
-    let spawned: Vec<_> = drops_state.base.loose.all().iter().copied().collect();
+    let spawned: Vec<_> = drops.iter().copied().collect();
     assert_eq!(spawned.len(), 1);
     assert_eq!(spawned[0].item, pick_id.0);
-    let bytes = drops_state.base.loose.all().legacy_bytes();
+    let bytes = drops.legacy_bytes();
     let mut restored = mw_mod_drops::DropsSystem::default().with_items(items.clone());
     restored.load_legacy(&bytes).unwrap();
     let key = restored.get(spawned[0].id).expect("drop must exist").key;

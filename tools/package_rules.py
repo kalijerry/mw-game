@@ -187,8 +187,9 @@ TEST_ONLY = {
     "mw-voyage": {"mw-world"},
     "mw-net": {"glam", "mw-items", "mw-net-glue", "mw-play", "mw-player", "mw-runtime", "mw-save", "mw-scene", "mw-stream", "mw-ui", "mw-worldgen", "tempfile"},
     "mw-net-glue": {
-        "mw-command", "mw-crew", "mw-factory-host", "mw-local-host", "mw-mod-containers", "mw-net-glue", "mw-play",
-        "mw-player", "mw-ui", "mw-vehicle-plan", "tempfile",
+        "mw-command", "mw-crew", "mw-factory-host", "mw-local-host", "mw-mod-containers",
+        "mw-net-glue", "mw-play", "mw-player", "mw-ruins", "mw-ui", "mw-vehicle-plan",
+        "mw-worldgen", "tempfile",
     },
     "mw-network": {"glam", "mw-player"},
     "mw-packs": {"mw-vehicle-plan"},

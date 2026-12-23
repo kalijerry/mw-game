@@ -4,17 +4,11 @@ use super::*;
 use crate::game::VoxelGame;
 use mw_player::Camera;
 use mw_stream::StreamConfig;
-use mw_world::{BlockPos, BlockRegistry};
+use mw_world::BlockRegistry;
 
 #[test]
 fn remote_break_deduplicates_local_prediction_and_emits_other_players() {
-    let cfg = StreamConfig {
-        radius_h: 1,
-        radius_v: 1,
-        threads: 1,
-        ..StreamConfig::default()
-    };
-    let mut g = VoxelGame::new(7, cfg).unwrap();
+    let mut g = remote_game();
     let stone = g.registry().lookup("base:stone").unwrap();
     g.fx.note_local_break([1, 2, 3]);
     g.fx.note_remote_break([1, 2, 3], stone);
@@ -53,8 +47,6 @@ fn remote_break_deduplicates_local_prediction_and_emits_other_players() {
     assert!(events
         .iter()
         .any(|e| matches!(e, FxEvent::WaterEnter { .. })));
-
-    let _ = BlockPos::new(0, 0, 0);
 }
 
 fn collect_now(g: &mut VoxelGame) -> Vec<FxEvent> {

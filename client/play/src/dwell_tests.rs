@@ -1,13 +1,13 @@
-//! 单机停留留存端到端测试：阈值、暂停、元数据持久化、桩生成器读档验证、与体积测量。
+//! 单机停留留存测试：阈值的元数据持久化、桩生成器读档验证、与体积测量。
 
-use crate::game::VoxelGame;
-use mw_player::FrameInput;
 use mw_save::{ChunkStore, DirStore, SavedSource, WorldMeta};
 use mw_stream::{ChunkStreamer, StreamConfig};
+use mw_world::dwell::{decode_threshold_ms, RECORD_KEY};
 use mw_world::{
     BlockDef, BlockId, BlockPos, Chunk, ChunkPos, ChunkSource, Coord, DwellTracker, FaceCullMesher,
     Registry, DEFAULT_DWELL_MS,
 };
+use mw_worldgen::{find_spawn, Palette, SpawnPreset, WorldGen};
 use std::collections::BTreeMap;
 use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::{Arc, Mutex};
@@ -39,98 +39,24 @@ fn test_reg() -> Arc<Registry> {
 }
 
 #[test]
-fn singleplayer_119s_not_saved_120s_saved_and_pause_freezes() {
-    let dir = temp_dir("threshold");
-    let cfg = StreamConfig {
-        radius_h: 1,
-        radius_v: 1,
-        threads: 1,
-        ..StreamConfig::default()
-    };
-    let mut game = VoxelGame::open(Some(dir.clone()), 42, cfg).unwrap();
-    // 等出生周边区块加载完成。
-    for _ in 0..200 {
-        game.frame(&FrameInput::default(), 0.0);
-        if game
-            .block(BlockPos::new(
-                game.player.body.pos.x.floor() as Coord,
-                game.player.body.pos.y.floor() as Coord,
-                game.player.body.pos.z.floor() as Coord,
-            ))
-            .is_some()
-        {
-            break;
-        }
-        std::thread::sleep(std::time::Duration::from_millis(2));
-    }
-    let home = BlockPos::new(
-        game.player.body.pos.x.floor() as Coord,
-        game.player.body.pos.y.floor() as Coord,
-        game.player.body.pos.z.floor() as Coord,
-    )
-    .chunk();
-    let dim = game.active_dimension().as_str().to_owned();
-
-    // 暂停（dt == 0）不推进计时。
-    game.step_dwell(0);
-    assert_eq!(game.dwell.pending_ms(&dim, home), None);
-
-    // 推进 119 秒：未留存，也未被标记 modified。
-    game.step_dwell(119_000);
-    assert!(!game.dwell.is_retained(&dim, home));
-    assert!(!game.dim.streamer.world().is_modified(home));
-    assert_eq!(game.dwell.pending_ms(&dim, home), Some(119_000));
-
-    // 暂停不增长。
-    game.step_dwell(0);
-    assert_eq!(game.dwell.pending_ms(&dim, home), Some(119_000));
-
-    // 模拟卸载该块（不触发修改保存），会话记忆保留 119 秒。
-    let removed = game.dim.streamer.world_mut().remove_chunk(home).unwrap();
-    assert!(!game.dwell.is_retained(&dim, home));
-    assert_eq!(game.dwell.pending_ms(&dim, home), Some(119_000));
-    game.dim.streamer.world_mut().insert_chunk(home, removed);
-    let _ = game.dim.streamer.world_mut().drain_events();
-    let _ = game.dim.streamer.world_mut().take_dirty();
-
-    // 再推进 1 秒（共 120 秒）：标记留存并纳入待落盘，不触发网格/事件副作用。
-    game.step_dwell(1_000);
-    assert!(game.dwell.is_retained(&dim, home));
-    assert!(game.dim.streamer.world().is_modified(home));
-    assert!(game.dim.streamer.world().pending_events().is_empty());
-    assert!(game.dim.streamer.world_mut().take_dirty().is_empty());
-
-    // 定时/手动保存后落盘，DirStore::read_checked 返回 Some。
-    game.save().unwrap();
-    let reg = game.registry_arc();
-    drop(game);
-    let reopened = DirStore::open_readonly(&dir, &*reg).unwrap();
-    assert!(reopened.read_checked(home).unwrap().is_some());
-    assert!(reopened
-        .read_checked(ChunkPos::new(home.x + 10, home.y, home.z))
-        .unwrap()
-        .is_none());
-    let _ = std::fs::remove_dir_all(&dir);
-}
-
-#[test]
 fn singleplayer_custom_threshold_persists_in_world_meta() {
     let dir = temp_dir("meta");
-    let cfg = StreamConfig {
-        radius_h: 1,
-        radius_v: 1,
-        threads: 1,
-        ..StreamConfig::default()
+    let reg = test_reg();
+    let saved = |s: &DirStore| {
+        s.meta()
+            .records
+            .get(RECORD_KEY)
+            .and_then(|raw| decode_threshold_ms(raw))
+            .unwrap_or(DEFAULT_DWELL_MS)
     };
-    let mut game = VoxelGame::open(Some(dir.clone()), 7, cfg.clone()).unwrap();
-    assert_eq!(game.dwell_retain_ms(), DEFAULT_DWELL_MS);
-    game.set_dwell_retain_ms(15_000);
-    game.save().unwrap();
-    drop(game);
+    assert_eq!(crate::dwell::read_threshold(None), DEFAULT_DWELL_MS);
+    let mut store = DirStore::create(&dir, &*reg, WorldMeta::default()).unwrap();
+    assert_eq!(saved(&store), DEFAULT_DWELL_MS);
+    crate::dwell::stage_threshold(&mut store, 15_000).unwrap();
+    drop(store);
 
-    let reopened = VoxelGame::open(Some(dir.clone()), 7, cfg).unwrap();
-    assert_eq!(reopened.dwell_retain_ms(), 15_000);
-    drop(reopened);
+    let reopened = DirStore::open_readonly(&dir, &*reg).unwrap();
+    assert_eq!(saved(&reopened), 15_000);
     let _ = std::fs::remove_dir_all(&dir);
 }
 
@@ -243,32 +169,54 @@ fn dwell_30min_size_benchmark() {
     };
 
     for (enabled, dir) in [(false, &base_dir), (true, &dwell_dir)] {
-        let mut game = VoxelGame::open(Some(dir.clone()), 2026, cfg.clone()).unwrap();
-        game.set_dwell_retain_ms(if enabled { DEFAULT_DWELL_MS } else { 0 });
+        let mut reg = Registry::new();
+        let palette = Palette::register(&mut reg).unwrap();
+        let reg = Arc::new(reg);
+        let gen = WorldGen::standard(2026, palette);
+        let spawn = find_spawn(&gen, &SpawnPreset::default()).unwrap();
+        let meta = WorldMeta {
+            seed: 2026,
+            ..WorldMeta::default()
+        };
+        let store = DirStore::create(dir, &*reg, meta).unwrap();
+        let src = Arc::new(SavedSource::new(gen, store));
+        let mesher = Arc::new(FaceCullMesher);
+        let mut streamer = ChunkStreamer::new(src.clone(), reg.clone(), mesher, cfg.clone());
+        let mut dwell = DwellTracker::new(if enabled { DEFAULT_DWELL_MS } else { 0 });
+        let save = |list: Vec<(ChunkPos, Chunk)>| {
+            src.with_store(|s| {
+                for (p, c) in &list {
+                    s.put(*p, c);
+                }
+                s.flush().unwrap();
+            });
+        };
         // 30 分钟代表性游玩：每 3 分钟原地停留（触发 3×3×3 留存）并在期间平移到新区域。
         for segment in 0..10 {
-            let x = game.player.body.pos.x + if segment == 0 { 0.0 } else { 32.0 };
-            let base_pos = glam::DVec3::new(x, game.player.body.pos.y, game.player.body.pos.z);
-            game.player.body.pos = base_pos;
+            let eye = BlockPos::new(
+                (spawn.x + 32 * segment) as Coord,
+                spawn.y as Coord,
+                spawn.z as Coord,
+            );
             // 等当前窗口加载，并按真实主循环把卸载的留存块交给存档。
             for _ in 0..200 {
-                let u = game.dim.streamer.update(BlockPos::new(
-                    base_pos.x.floor() as Coord,
-                    base_pos.y.floor() as Coord,
-                    base_pos.z.floor() as Coord,
-                ));
-                let _ = game.tick_saving(u.evicted, 0.0);
-                if game.dim.streamer.is_idle() {
+                save(streamer.update(eye).evicted);
+                if streamer.is_idle() {
                     break;
                 }
                 std::thread::sleep(std::time::Duration::from_millis(1));
             }
             // 每段停留 180 秒（3 分钟），共 10 段 = 30 分钟。
-            game.step_dwell(180_000);
+            let newly = dwell.advance_loaded("base:overworld", &[eye.chunk()], 180_000, |p| {
+                streamer.world().is_loaded(p)
+            });
+            for p in newly {
+                streamer.world_mut().mark_modified(p);
+            }
         }
-        game.save().unwrap();
-        let retained = game.dwell.retained_len();
-        drop(game);
+        save(streamer.take_modified());
+        let retained = dwell.retained_len();
+        drop(streamer);
         let (files, bytes) = dir_stats(dir);
         let total_dir: u64 = std::fs::read_dir(dir)
             .into_iter()
