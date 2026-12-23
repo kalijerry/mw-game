@@ -174,7 +174,7 @@ impl CameraHistory {
 
         let kept = self
             .prev
-            .filter(|p| DVec3::from(p.eye).distance(DVec3::from(frame.eye)) <= JUMP_THRESHOLD);
+            .filter(|p| DVec3::from(p.eye).distance(frame.eye) <= JUMP_THRESHOLD);
         let (prev_unjittered_vp, prev_sky_vp, reset, delta_time) = match kept {
             Some(p) => {
                 let dt = (frame.seconds - p.seconds).clamp(1.0 / 240.0, 0.25);

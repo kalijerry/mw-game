@@ -84,9 +84,9 @@ fn worker(
                             water: None,
                         },
                         None => {
-                            let (y, name) = terrain.column(x.into(), z.into());
+                            let (y, name) = terrain.column(x, z);
                             let water = name.ends_with("water").then(|| {
-                                let (bed, name, tone) = terrain.under_water(x.into(), z.into());
+                                let (bed, name, tone) = terrain.under_water(x, z);
                                 Bed {
                                     depth: (y - bed).clamp(0, 255) as u8,
                                     color: paint(name, 100),

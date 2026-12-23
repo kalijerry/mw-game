@@ -140,7 +140,7 @@ pub fn run(path: &Path, file: &Path, compat: bool, tier: Tier) -> Result<(), Str
                 })
                 .collect();
             let view = Viewpoint {
-                eye: eye.into(),
+                eye,
                 frustum: frustum(scene.size, eye, target, shot.fov),
             };
             crowd.pose(&stands, &view, &mut parts);
