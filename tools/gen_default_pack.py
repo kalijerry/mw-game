@@ -1,11 +1,10 @@
 """Writes the default resource pack at any tile size.
 
-Machines, cables and pipes are drawn natively at the requested size. Terrain,
-items, the UI skin and the font are still 16-native art and are enlarged by an
-integer factor, so a 32 or 64 pack is complete today and gets sharper as each
-part is redrawn. Output is deterministic.
+Many parts are drawn natively at the requested size. Above 16 px `pack_fine` redraws
+the block tiles that are 16-native, and icons and skins get finer pixels from
+`pack_fine_detail`; the font is enlarged by an integer factor. Output is deterministic.
 
-Usage: python3 -B tools/gen_default_pack.py [DIR] [--size 16|32|64|128]
+Usage: python3 -B tools/gen_default_pack.py [DIR] [--size 16|32|64]
 """
 import json
 import sys
@@ -75,7 +74,7 @@ from pack_tech_blocks import tech_tiles
 from pack_wild_plants import wild_tiles
 from pack_world_hd import world_tiles_hd
 from pack_site_hd import site_tiles_hd
-from pack_fine import finer, icon_material
+from pack_fine import finer, hand_rounded, icon_material
 from pack_fine_detail import refine, refine_all
 from pack_surfaces import maps, with_emission, write_maps
 from pack_specialty import specialty_tiles
@@ -161,8 +160,8 @@ def generate(out, size=16, repaint=None):
     if repaint:
         machines.update({n: upscale(load_hand(n), k) for n in HAND_ONLY})
     elif size > TILE:
-        hand = {n: refine(img, size, "casing") for n, img in hand.items()}
-        (legacy, machines, tubes), own_art = finer((legacy, machines, tubes), block_groups(TILE), size)
+        hand = {n: refine(img, size, "casing", rounded=hand_rounded(n)) for n, img in hand.items()}
+        (legacy, machines, tubes), own_art = finer(block_groups, size)
     machines.update(hand)
     tubes.update({n: hand[n] for n in hand if n in tubes})
     if repaint:
@@ -196,9 +195,9 @@ def generate(out, size=16, repaint=None):
     skins = [mob_tiles, creature_tiles, player_tiles, villager_tiles]  # they ride the icon table, so the client finds them by key
     worn = {name: img for tiles in skins for name, img in tiles(size).items()}
     if size > TILE and not repaint:
-        small = {name: img for name, img in drawn.items() if img.width == TILE}
-        drawn.update(refine_all(small, small, size, icon_material))
-        worn = refine_all(worn, {name: img for tiles in skins for name, img in tiles(TILE).items()}, size, icon_material)
+        small = {name: img for name, img in drawn.items() if img.width == TILE} | rack_icons(icon_tiles, TILE)
+        drawn = refine_all(drawn, [small], size, icon_material, lambda name: True)
+        worn = refine_all(worn, [{name: img for tiles in skins for name, img in tiles(TILE).items()}], size, icon_material)
     for name, img in drawn.items():  # 16-native icons are enlarged, native-size ones are kept
         save(upscale(img, size // img.width), out / "textures" / "item" / (name + ".png"))
     for name, img in native.items():

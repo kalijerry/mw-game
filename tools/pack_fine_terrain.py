@@ -28,6 +28,16 @@ def noise(x, y, seed, cell):
     return (a + (b - a) * fx) * (1 - fy) + (c + (d - c) * fx) * fy
 
 
+def fibres(along, across, seed, cell=0.5, long=4):
+    """Value noise in strands `long` times as long as they are wide; repeats with the tile."""
+    n, m = round(TILE / cell / long), round(TILE / cell)
+    gx, gy = math.floor(along / cell / long), math.floor(across / cell)
+    fx, fy = _smooth(along / cell / long - gx), _smooth(across / cell - gy)
+    a, b = h(gx % n, gy % m, seed), h((gx + 1) % n, gy % m, seed)
+    c, d = h(gx % n, (gy + 1) % m, seed), h((gx + 1) % n, (gy + 1) % m, seed)
+    return (a + (b - a) * fx) * (1 - fy) + (c + (d - c) * fx) * fy
+
+
 def chip(x, y, seed, cell, flat=1):
     """The scattered point nearest to a spot: its random number, the offset from it, and how much
     farther the second nearest one is (0 on the border between two chips). `flat` 2 gives chips twice as wide as high."""
@@ -207,7 +217,7 @@ def boards(size, colors, seed):
                 if d < 0.42:
                     return blend(colors, 0.38)
                 bend += math.copysign(max(0, 1.3 - d), yd - ky) * 0.55
-        line = noise((xd + row * 5) % TILE / 4, across - bend + row * 4, seed + 4, 0.5)
+        line = fibres(xd + row * 5, across - bend + row * 4, seed + 4)
         v = 0.52 + centered(h(row, 2, seed), 0.12) + centered(line, 0.26) + centered(h((x + row * 11) % size // (size // 4), y, seed + 1), 0.1)
         v += 0.1 if across < px else 0
         return blend(colors, round(v * 14) / 14)

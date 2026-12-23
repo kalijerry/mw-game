@@ -46,7 +46,7 @@ class FineMasonry:
         return self._course(r, seed, 4, 8, max(self.px, 0.75), 0.54, 0.34, 0.9)
 
     def ashlar(self, r, seed):
-        return self._course(r, seed, 8, 16, max(self.px, 0.6), 0.54, 0.2, 1.3)
+        return self._course(r, seed, 8, 16, max(self.px, 0.6), 0.52, 0.08, 1.3)
 
     def cobbles(self, r, seed):
         def color(xd, yd, x, y):
@@ -156,7 +156,7 @@ class FineMasonry:
                     return mixed(c, LIGHT if above == (d < groove) else DARK, 0.24)
             if d <= 2 and accent:
                 return blend(accent, 0.95 - 0.16 * d)
-            return self._rim(c, x, y)
+            return c
         return self._tile(color)
 
     def cracked(self, base, r, seed):

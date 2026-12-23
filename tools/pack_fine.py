@@ -12,47 +12,61 @@ from pack_fine_terrain import fine_tiles
 from pack_fine_trees import tree_tiles
 from pack_glass import glass_tiles
 from pack_groves import grove_tiles
-from pack_palette import upscale
+from pack_palette import TILE, upscale
 
-# The first matching line wins.
+# Tiles without a finer painter. The first matching line wins.
 MATERIALS = [(re.compile(pattern), material) for pattern, material in (
-    (r"break_stage_\d+|lamp_glow|lamp_(?!off).*|campfire_flame.*|torch_flame|furnace_fire|solar_.*|tag_.*|flow_arrow|dimmed_.*|water.*|lava.*", "light"),
-    ((r"chest(_copper)?_(front|side|top)|drawer_front_\d|notice_board|table_top|.*planks.*|ladder.*|empty_frame|map_chart|louver|voyage_crate"
-      r"|workbench_(top|edge|drawer)|bench_board|hay_bale_side"), "wood"),
-    (r"door_(wood|oak|paper).*|hatch_wood|cabinet_front|log_.*|dark_wood|workbench_(side|leg)|factory_plant_(siding|roof)|harmony_wood.*", "upright"),
-    (r"carpet_.*|cloth_.*|curtain_cloth|blanket|linen|burlap|rope.*|target|dye_.*|vehicle_(seat|cloth|skin)|rig_(leather|canvas)|wool_.*", "cloth"),
-    (r"skep_.*|wild_hive_.*|hay_bale_top", "wood"),
-    ((r"bedrock|.*basalt.*|.*sand|soil_.*|farmland.*|ore_.*|outcrop_.*|.*stone.*|rubble|.*brick.*|terracotta|coal_block|furnace_.*|.*_rock|concrete"
-      r"|biome_.*|ruin_.*|deco_.*|vault_(wall|floor|ceiling).*|dirt.*|clay|snow.*|sponge|soot|reef_.*|realm_.*|regolith.*|silt|permafrost"), "stone"),
-    ((r".*(tech_|machine|chest_|freq_|iron|steel|copper|titanium|brass|safe|door_|vehicle_|voyage_|dock_|tank_|command_|camera_|factory_|exp_|rack_"
-      r"|signal_|plant_|grate|monitor|bar_|hull|vent|pipe|tube|cable|gold|sink|warning|hazard|stripe|vault_).*"), "metal"),
+    (r"rig_(dull|hot|ember|fire)", "embers"),
+    (r"break_stage_\d+|lamp_(glow|red|green|white|grow)|campfire_flame.*|torch_flame|solar_.*|tag_.*|flow_arrow|signal_led.*|rig_.*", "light"),
+    (r"tech_.*|.*_ring_t\d|monitor_front|rack_.*|camera_.*|command_post_.*|signal_top_.*|plant_window|exp_.*|work_depot_.*", "panel"),
+    ((r"drawer_front_\d|notice_board|table_top|empty_frame|map_chart|louver|reef_bridge_plank|vehicle_blade|hay_bale_side"
+      r"|(skep|wild_hive)_.*|hay_bale_top"), "wood"),
+    (r"door_(wood|oak|paper).*|hatch_wood|cabinet_front|factory_plant_(siding|roof)", "upright"),
+    (r"carpet_.*|cloth_.*|curtain_cloth|blanket|target|vehicle_(seat|cloth|skin)", "cloth"),
+    (r"bedrock|.*basalt|.*sand|soil_.*|farmland.*|ore_.*|.*stone.*|rubble|.*brick.*|tnt_.*|ruin_.*|vault_.*(slate|cracked).*", "stone"),
+    ((r"(chest|freq|safe|door|vehicle|voyage|dock|tank|factory|signal|plant|vault|tube|sink|stripe|warning|steam)_.*|hazard|bronze_cast"
+      r"|.*(iron|steel|copper|pipe|cable).*"), "metal"),
     (r".*", "plain"))]
+# Tiles whose diagonals and discs look better smooth than in steps.
+ROUNDED = re.compile(r"hazard|stripe_floor|warning_sign|target|(skep|wild_hive)_front|voyage_(drill|hull|beacon|mast|nose|pad)|door_lock|safe_front"
+                     r"|tech_.*|break_stage_\d+|.*flame.*|dock_.*|tnt_.*|plate|blanket|bedrock")
+STRAPPED = re.compile(r"chest(_copper)?_(front|side|top)")  # their surface rule knows the straps of the small tile only
+CAGED = re.compile(r"(signal|indicator)_lamp.*")  # the bars over the light exist in the finer drawing only
 
 
 def material_of(name):
     return next(material for pattern, material in MATERIALS if pattern.fullmatch(name))
 
 
+def hand_rounded(name):
+    """Whether a hand-drawn tile may get smooth diagonals; a grid of small pieces would turn into scales."""
+    return not re.search("lattice|coil|core", name)
+
+
 def painted_tiles(size):
     """Tiles with a painter of their own for large sizes."""
     groves = {n: img for n, img in grove_tiles(size).items() if img.width == size}
-    drawn = {**fine_tiles(size), **building_tiles(size), **glass_tiles(size), **groves, **tree_tiles(size), **fine_props(size), **rig_block_tiles(size)}
+    rigs = refine_all(rig_block_tiles(size), [rig_block_tiles()], size, material_of)
+    drawn = {**fine_tiles(size), **building_tiles(size), **glass_tiles(size), **groves, **tree_tiles(size), **fine_props(size), **rigs}
     return {name: upscale(img, size // img.width) for name, img in drawn.items()}  # one plain color stays small until here
 
 
-def finer(groups, coarse, size):
-    """The three tile groups at `size`, and the names of the tiles that were painted for it. `coarse` holds the
-    same groups at 16 px: a tile that is only its enlarged small version is refined instead."""
+def finer(groups_at, size):
+    """The three tile groups at `size`, and the names of those whose surface follows the finer drawing.
+    `groups_at(size)` draws the groups; a tile that is only an enlarged smaller one is refined instead."""
+    smaller = [groups_at(s) for s in (32, TILE) if s < size]
     painted, out = painted_tiles(size), []
-    for group, small in zip(groups, coarse):
-        fine = refine_all({n: img for n, img in group.items() if n not in painted}, small, size, material_of)
+    for i, group in enumerate(groups_at(size)):
+        rest = {n: img for n, img in group.items() if n not in painted}
+        fine = refine_all(rest, [groups[i] for groups in smaller], size, material_of, lambda name: bool(ROUNDED.fullmatch(name)))
         out.append({name: painted[name] if name in painted else fine[name] for name in group})
-    return out, set(painted)
+    names = {name for group in out for name in group}
+    return out, {n for n in names if CAGED.fullmatch(n) or n in painted and not STRAPPED.fullmatch(n)}
 
 
 # Icons and the skins of people and creatures.
-WORN = (("skin", r".*_(face|skin|eye|hair|glove|head.*)|creature_hurt"), ("fur", r"creature_.*"), ("cloth", r"(mob|player|villager)_.*|letter|paper|.*_scroll|.*_log|village_invite|route_ledger"),
-        ("metal", r"rack_.*|.*hopper|crafter|cable_.*|bronze_.*|solar_.*|fusion_forge|disenchant_basin"), ("wood", r"archive_shelf|bow|crossbow|crop_stick|fishing_rod|arrow_.*"))
+WORN = (("metal", r"player_.*_metal"), ("skin", r".*_(face|skin|eye|hair|glove|head.*)|creature_hurt"), ("fur", r"creature_.*"), ("cloth", r"(mob|player|villager)_.*|letter|paper|.*_scroll|.*_log|village_invite|route_ledger"),
+        ("panel", r"rack_.*"), ("metal", r".*hopper|crafter|cable_.*|bronze_.*|solar_.*|fusion_forge|disenchant_basin"), ("wood", r"archive_shelf|bow|crossbow|crop_stick|fishing_rod|arrow_.*"))
 
 
 def icon_material(name):

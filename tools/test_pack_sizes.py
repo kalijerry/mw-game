@@ -24,7 +24,7 @@ class PackSizes(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         cls.small = block_groups(TILE)
-        cls.groups, cls.painted = finer(block_groups(SIZE), cls.small, SIZE)
+        cls.groups, _ = finer(block_groups, SIZE)
 
     def tiles(self):
         for group, small in zip(self.groups, self.small):
@@ -38,7 +38,7 @@ class PackSizes(unittest.TestCase):
 
     def test_only_lights_and_small_signs_are_plain_enlargements(self):
         plain = [n for n, img, small in self.tiles() if only_enlarged(img, small) and len(small.convert("RGBA").getcolors()) > 1]
-        self.assertEqual([n for n in plain if material_of(n) != "light" and not n.startswith("rig_")], [])
+        self.assertEqual([n for n in plain if material_of(n) != "light"], [])
 
     def test_colors_follow_the_small_tile(self):
         """A pack of another size must not repaint the world: the mean color stays close."""
@@ -48,6 +48,24 @@ class PackSizes(unittest.TestCase):
             if gap > 32:
                 far[name] = round(gap)
         self.assertEqual(far, {})
+
+    def test_wide_tiles_wrap(self):
+        """Wood must not show a line where two blocks meet."""
+        tiles = {name: img for name, img, _ in self.tiles()}
+        for name in ("planks", "dark_wood", "ladder_rail", "log_redwood_side", "stone", "marble"):
+            px = tiles[name].convert("L").load()
+            steps = [sum(abs(px[x, y] - px[(x + 1) % SIZE, y]) for y in range(SIZE)) for x in range(SIZE)]
+            self.assertLessEqual(steps[-1], 1.35 * max(steps[:-1]), name)
+
+    def test_dark_grooves_survive(self):
+        """Slits and frames of dark panels lie close in color and must not smear into each other."""
+        for group, small in zip(self.groups, self.small):
+            for name in ("rack_side", "monitor_front", "camera_side"):
+                if name in group:
+                    fine, tile = group[name].convert("L"), small[name].convert("L")
+                    self.assertGreater(len(set(fine.tobytes())), 1)
+                    middle = [abs(fine.getpixel((x * 2, y * 2)) - tile.getpixel((x, y))) for y in range(16) for x in range(16)]
+                    self.assertLess(sum(middle) / 256, 6, name)
 
     def test_refining_keeps_shapes_and_is_repeatable(self):
         for tile in (planks(), dirt()):

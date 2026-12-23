@@ -8,7 +8,7 @@ import pack_fittings as fittings
 from pack_chests import CHESTS
 from pack_fine_masonry import FineMasonry
 from pack_groves import DYES, shades
-from pack_fine_terrain import boards, chip, lit, noise, tile
+from pack_fine_terrain import boards, chip, fibres, lit, noise, tile
 from pack_palette import RAMPS, TILE, blend, centered, h, mixed, pick
 from pack_props import FIRE, LEG, SOOT
 
@@ -28,7 +28,7 @@ STORAGE = {"copper_block": ("copper", 241), "iron_block": ("tin", 251), "coal_bl
 
 def _grain(xd, yd, x, y, seed):
     """Wood fibres along x, -0.5 to 0.5."""
-    return (noise(xd / 4, yd, seed, 0.5) - 0.5) * 0.8 + (h(x // 5, y, seed + 1) - 0.5) * 0.2
+    return (fibres(xd, yd, seed) - 0.5) * 0.8 + (h(x // 5, y, seed + 1) - 0.5) * 0.2
 
 
 def _plain(size, ramp, v, kind, seed):
@@ -225,6 +225,8 @@ def _torch(size, stick):
 
 def fine_props(size):
     plain = {name: _plain(size, ramp, v, kind, 1100 + i * 7) for i, (name, (ramp, v, kind)) in enumerate(PLAIN.items())}
-    return {**plain, **_chests(size), **_furnace(size), **_bench(size),
+    masonry = FineMasonry(size)
+    grates = {"grate_" + name: masonry.grate(r, 1161 + i * 2) for i, (name, r) in enumerate(fittings.METALS.items())}
+    return {**plain, **grates, **_chests(size), **_furnace(size), **_bench(size),
             "ladder_wood": _ladder(size, plain["ladder_rail"], plain["ladder_rail"]), "rope_ladder": _ladder(size, plain["rope"], plain["ladder_rail"]),
             "torch": _torch(size, _plain(size, RAMPS["bark"], 0.5, "fibres", 1099)), **{n: _storage(size, RAMPS[r], seed) for n, (r, seed) in STORAGE.items()}}
