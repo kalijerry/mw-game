@@ -74,6 +74,19 @@ impl DropsSystem {
     ) {
         self.drops.tick_in(loc, dt, env, ground, limit);
     }
+    /// 仅推进指定空间且所在区块满足 `active` 的掉落物；范围外保持可见、不老化、不积分且不合并。
+    pub fn step_in_chunks(
+        &mut self,
+        loc: &DropLocation,
+        dt: f32,
+        env: &DropEnv,
+        ground: &dyn Field,
+        limit: &dyn Fn(u32) -> u32,
+        active: &dyn Fn([i32; 3]) -> bool,
+    ) {
+        self.drops
+            .tick_in_chunks(loc, dt, env, ground, limit, active);
+    }
     /// 查询掉落物所属的维度、附着空间与参考系。
     pub fn location_of(&self, id: u64) -> DropLocation {
         self.drops.location_of(id)
@@ -81,6 +94,16 @@ impl DropsSystem {
     /// 更新指定掉落物所属空间与参考系（进出空间交接使用）。
     pub fn set_location(&mut self, id: u64, loc: DropLocation) {
         self.drops.set_location(id, loc);
+    }
+    /// 原子切换掉落物的空间归属、位置与速度，保留稳定编号、数据号、年龄与冷却。
+    pub fn transfer_to(
+        &mut self,
+        id: u64,
+        loc: DropLocation,
+        pos: [f32; 3],
+        vel: [f32; 3],
+    ) -> bool {
+        self.drops.transfer_to(id, loc, pos, vel)
     }
     /// 判断指定掉落物是否位于普通世界默认空间。
     pub fn is_overworld(&self, id: u64) -> bool {

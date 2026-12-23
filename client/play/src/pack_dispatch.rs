@@ -31,6 +31,7 @@ impl VoxelGame {
         &mut self,
         io: &mut PackStepIO<'_, '_>,
         now_ms: u64,
+        sim_range: Option<&mw_world::sim_range::SimRange>,
         mut f: impl FnMut(&mut dyn crate::pack::GameplayPack, &mut PackContext<'_>) -> R,
         mut stop: impl FnMut(&R) -> bool,
     ) -> Vec<R> {
@@ -40,6 +41,7 @@ impl VoxelGame {
         if std::mem::take(&mut self.life.revived) {
             outbox.push(crate::PackEvent::PlayerRevived);
         }
+        let quiet = self.quiet_zones();
         let Some(state) = self.dim.simulation.edit(PACKS_ID) else {
             return Vec::new();
         };
@@ -75,8 +77,10 @@ impl VoxelGame {
                     player_sprinting: io.player_sprinting,
                     seed: self.admin.seed,
                     now_ms,
+                    quiet: &quiet,
                     events: $events,
                     terrain: &mut *terrain,
+                    sim_range,
                 }
             };
         }
@@ -109,6 +113,7 @@ impl VoxelGame {
         let outcomes = self.with_pack_ctx(
             io,
             self.dim.simulation.now_ms(),
+            None,
             |pack, ctx| pack.on_attack_actor(actor_id, ctx),
             |o| o.stops(),
         );
@@ -123,6 +128,7 @@ impl VoxelGame {
         let outcomes = self.with_pack_ctx(
             io,
             self.dim.simulation.now_ms(),
+            None,
             |pack, ctx| pack.on_use_actor(actor_id, ctx),
             |o| o.stops(),
         );
@@ -138,6 +144,7 @@ impl VoxelGame {
         let outcomes = self.with_pack_ctx(
             io,
             self.dim.simulation.now_ms(),
+            None,
             |pack, ctx| pack.on_break_block(pos, block, ctx),
             |o| o.stops(),
         );
@@ -153,6 +160,7 @@ impl VoxelGame {
         let outcomes = self.with_pack_ctx(
             io,
             self.dim.simulation.now_ms(),
+            None,
             |pack, ctx| pack.on_use_block(pos, normal, ctx),
             |o| o.stops(),
         );
@@ -163,11 +171,13 @@ impl VoxelGame {
         &mut self,
         events: &[WorldEvent],
         time: Interval,
+        sim_range: Option<&mw_world::sim_range::SimRange>,
         io: &mut PackStepIO<'_, '_>,
     ) {
         let _ = self.with_pack_ctx(
             io,
             time.to,
+            sim_range,
             |pack, ctx| pack.step_ctx(ctx, events, time),
             |_| false,
         );
@@ -211,5 +221,18 @@ impl VoxelGame {
             lines.extend(pack.look_actor(actor_id, kind_name, world, items));
         }
         lines
+    }
+}
+
+impl VoxelGame {
+    /// 仪式等划出的不刷敌怪区域。
+    fn quiet_zones(&self) -> Vec<([i32; 3], u32)> {
+        #[cfg(feature = "factory")]
+        if let Some(factory) = self.dim.simulation.state().factory.as_ref() {
+            if let Some(sites) = factory.sites.as_ref() {
+                return mw_packs::quiet_zones(sites.sim());
+            }
+        }
+        Vec::new()
     }
 }

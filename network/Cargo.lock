@@ -871,6 +871,7 @@ name = "mw-actions"
 version = "0.2.0"
 dependencies = [
  "glam 0.29.3",
+ "mw-enchant",
  "mw-items",
  "mw-mod-containers",
  "mw-mod-diet",
@@ -895,6 +896,10 @@ dependencies = [
 
 [[package]]
 name = "mw-camera"
+version = "0.2.0"
+
+[[package]]
+name = "mw-cheats"
 version = "0.2.0"
 
 [[package]]
@@ -1046,6 +1051,7 @@ name = "mw-drops"
 version = "0.2.0"
 dependencies = [
  "mw-physics",
+ "mw-space",
 ]
 
 [[package]]
@@ -1640,6 +1646,7 @@ dependencies = [
  "mw-actions",
  "mw-behavior",
  "mw-camera",
+ "mw-cheats",
  "mw-circuit",
  "mw-command",
  "mw-console-gateway",

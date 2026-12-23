@@ -85,6 +85,15 @@ pub(super) const TRIALS: &[Trial] = &[
         scene: Scene::Flat(copper),
     },
     Trial {
+        id: "catalyst",
+        creative: true,
+        flying: false,
+        top_tier: false,
+        items: &[],
+        look: (0., 0.15),
+        scene: Scene::Flat(scenes::catalyst),
+    },
+    Trial {
         id: "pcb",
         creative: true,
         flying: false,

@@ -90,11 +90,15 @@ pub struct PackContext<'a> {
     pub player_sprinting: bool,
     pub seed: i64,
     pub now_ms: u64,
+    /// 不刷敌怪的区域：中心格与半径。
+    pub quiet: &'a [([i32; 3], u32)],
     /// 本次派发结束后广播给全部玩法包的事件。
     pub events: &'a mut Vec<PackEvent>,
     /// 地形域修订与待发记录；玩法包通过 [`Self::commit_block`] 等入口写格子。
     #[cfg_attr(not(feature = "factory"), allow(dead_code))]
     pub(crate) terrain: &'a mut mw_mod_terrain::TerrainState,
+    /// 当前帧的有效模拟距离范围；`None` 表示不限制。
+    pub sim_range: Option<&'a mw_world::sim_range::SimRange>,
 }
 
 impl PackContext<'_> {

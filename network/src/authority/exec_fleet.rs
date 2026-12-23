@@ -18,8 +18,9 @@ use std::collections::BTreeSet;
 
 /// 触达余量：玩家看到的载具比服务端晚一点，开着的时候差得更多。
 const REACH_SLACK: f32 = 3.0;
-/// 眼睛离脚底多高。
+/// 站立与蹲姿时眼睛离脚底多高。
 const EYE: f32 = 1.62;
+const CROUCH_EYE: f32 = 1.27;
 
 pub(super) fn run_fleet(
     st: &mut AuthorityState,
@@ -48,8 +49,10 @@ fn apply(
     };
     let player = who.0;
     st.ensure_player(player, ticket, now)?;
-    let feet = st.player_position(player).context("刚进场，再点一次")?;
-    let eye = [feet[0], feet[1] + EYE, feet[2]];
+    let pose = st.player_pose(player).context("刚进场，再点一次")?;
+    let feet = pose.feet;
+    let eye_h = if pose.crouching { CROUCH_EYE } else { EYE };
+    let eye = [feet[0], feet[1] + eye_h, feet[2]];
     let key = SpaceKey(id);
     let game_now = st.world.now_ms();
     match op {
@@ -202,6 +205,7 @@ fn park(
     let mut world = st.piece_of_world(&around)?;
     let blocks = st.deck_blocks()?;
     let free = |b| mw_world::fluid::replaceable(&*blocks, b) || blocks.is_liquid(b);
+    let pre_pose = st.decks.yard.as_ref().and_then(|y| y.fleet.pose(key));
     let (yard, spaces) = st.decks.parts().context("fleet missing")?;
     let parked = yard
         .fleet
@@ -209,11 +213,13 @@ fn park(
     yard.drivers.remove(&key);
     let core = parked.core;
     let receipt = receipt(st, [core.x, core.y, core.z]);
-    st.commit_landed(
+    let drops_payload = st.evacuate_spaces_payload(&[(key, pre_pose)]);
+    st.commit_landed_with_drops(
         Some((who, &receipt.encode())),
         &world,
         &parked.moved,
         parked.turn,
+        drops_payload,
     )?;
     Ok(receipt)
 }

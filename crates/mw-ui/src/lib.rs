@@ -72,6 +72,7 @@ mod ui_lookup;
 mod ui_open;
 mod ui_quick;
 mod ui_scope;
+mod ui_sounds;
 pub mod vault_screen;
 pub mod widgets;
 
@@ -113,6 +114,7 @@ pub use title::{
     WorldHealthBadge, WorldProfileKind,
 };
 pub use ui::{Data, Screen, Ui};
+pub use ui_audio::UiSound;
 pub use ui_quick::interact_entry;
 pub use vault_screen::{
     VaultDisks, VaultPreview, VaultQuery, VaultRow, VaultScreen, VaultSort, VaultTab,

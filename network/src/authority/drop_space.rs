@@ -8,34 +8,36 @@ use anyhow::{anyhow, bail, Result};
 use mw_mod_drops::{DropEnv, DropLocation, DropsSnapshot, Field, SpaceResolver, DROPS_ID};
 use mw_motion::Time;
 use mw_physics::{frame_sample_for_placed, FrameSample, DEFAULT_BASE_GRAVITY};
+use mw_ring::RingShape;
 use mw_runtime::action::{Pin, Scope};
 use mw_session::PlayerId;
-use mw_space_store::SpaceKey;
-use mw_space_walk::Ring;
+use mw_space_store::{Snapshot, SpaceKey};
+use mw_space_walk::{ring_shape_of, Ring};
 use mw_world::{BlockId, BlockPos};
 use std::collections::BTreeMap;
 use std::sync::{Arc, RwLock};
 
 /// 单个附着空间的只读体素快照。
 struct SpaceCellField {
-    cells: BTreeMap<[i32; 3], BlockId>,
+    cells: Snapshot,
     table: Arc<BlockTable>,
+}
+
+impl SpaceCellField {
+    fn at(&self, [x, y, z]: [i32; 3]) -> BlockId {
+        self.cells.get(BlockPos::new(x, y, z))
+    }
 }
 
 impl Field for SpaceCellField {
     fn solid(&self, cell: [i32; 3]) -> bool {
-        self.cells
-            .get(&cell)
-            .is_some_and(|&id| self.table.is_solid(id))
+        self.table.is_solid(self.at(cell))
     }
 
     fn wet(&self, cell: [i32; 3]) -> bool {
-        self.cells.get(&cell).is_some_and(|&id| {
-            self.table
-                .name(id)
-                .is_some_and(|name| name == "base:water" || name.ends_with(":water"))
-                || self.table.submerged_in(id).is_some()
-        })
+        let id = self.at(cell);
+        let water = |name: &str| name == "base:water" || name.ends_with(":water");
+        self.table.name(id).is_some_and(water) || self.table.submerged_in(id).is_some()
     }
 
     fn flow(&self, _cell: [i32; 3]) -> [f32; 2] {
@@ -44,7 +46,7 @@ impl Field for SpaceCellField {
 }
 
 enum CachedMotion {
-    Ring(Ring),
+    Ring(Ring, RingShape),
     Craft(FrameSample),
 }
 
@@ -85,23 +87,11 @@ impl ServerSpaceDrops {
                 map.remove(&(dim.to_owned(), id));
                 continue;
             };
-            let mut cells = BTreeMap::new();
-            let space_cells = decks
-                .craft(SpaceKey(id))
-                .map(|(_, s)| s.cells())
-                .or_else(|| decks.ring(SpaceKey(id)).map(|(_, s)| s.cells()));
-            if let Some(list) = space_cells {
-                for (at, block) in list {
-                    if let DeckCell::Block(id) = deck.cell(at) {
-                        cells.insert([at.x, at.y, at.z], id);
-                    } else {
-                        cells.insert([at.x, at.y, at.z], block);
-                    }
-                }
-            }
+            // 每一步都走到这里，大环有十几万格，不能逐格抄。
+            let cells = deck.space.snapshot();
             let g = [0.0, -DEFAULT_BASE_GRAVITY, 0.0];
-            let (gravity_outer, motion) = if let Some(ring) = decks.ring_def(id) {
-                (g, CachedMotion::Ring(ring))
+            let (gravity_outer, motion) = if let Some((&ring, space)) = decks.ring(SpaceKey(id)) {
+                (g, CachedMotion::Ring(ring, ring_shape_of(space)))
             } else {
                 let sample = decks.craft_sample(id).unwrap_or_else(|| {
                     frame_sample_for_placed(now_ms, &deck.placed, g, [0.0; 3], [0.0; 3])
@@ -128,17 +118,15 @@ impl SpaceResolver for ServerSpaceDrops {
         let space_id = loc.space?;
         let map = self.0.read().ok()?;
         let cached = map.get(&(loc.dim.clone(), space_id))?;
-        let sample = match cached.motion {
-            CachedMotion::Ring(ring) => {
+        let env = match cached.motion {
+            CachedMotion::Ring(ring, shape) => {
                 let time = Time::from_ms(i64::try_from(now_ms).ok()?);
-                ring.frame_sample(time, cached.gravity_outer)?.1
+                let (placed, sample) = ring.frame_sample_for(shape, time, cached.gravity_outer)?;
+                DropEnv::vacuum(sample).with_grid(placed.grid)
             }
-            CachedMotion::Craft(sample) => sample,
+            CachedMotion::Craft(sample) => DropEnv::vacuum(sample),
         };
-        Some((
-            Arc::clone(&cached.field) as Arc<dyn Field>,
-            DropEnv::vacuum(sample),
-        ))
+        Some((Arc::clone(&cached.field) as Arc<dyn Field>, env))
     }
 }
 

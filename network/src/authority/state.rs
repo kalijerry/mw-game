@@ -40,6 +40,10 @@ pub(super) struct AuthorityState {
     pub(super) chests: super::chests::ChestHost,
     pub(super) vitals: super::vitals::VitalsHost,
     pub(super) diets: super::diet::DietHost,
+    /// 权威世界种子（铭刻候选池唯一来源，不信任客户端传值）。
+    pub(super) world_seed: u64,
+    /// 历练防刷追踪器：玩家放置矿石标记与首次合成里程碑。
+    pub(super) xp: mw_actions::enchant::XpTracker,
     pub(super) save_dir: std::path::PathBuf,
     pub(super) pack_history: SavedPacks,
     pub(super) sessions: SessionServer,
@@ -47,6 +51,8 @@ pub(super) struct AuthorityState {
     pub(super) handoff: Option<super::handoff::HandoffLog>,
     pub(super) srv_sessions: SessionServer,
     pub(super) chat: ChatHub,
+    /// 种子、生成器版本与预设，`/seed` 用。
+    pub(super) world_info: (i64, u32, String),
     pub(super) angling: super::fishing::Angling,
     pub(super) bells: super::bell::Bells,
     pub(super) area: super::area::AreaLog,
@@ -78,6 +84,8 @@ pub(super) struct AuthorityState {
     pub(super) decks: super::decks::Decks,
     pub(super) drop_field: super::drop_field::ServerDropField,
     pub(super) space_drops: super::drop_space::ServerSpaceDrops,
+    pub(super) drop_sim_gate: mw_mod_drops::SimGate,
+    pub(super) forced_sim_chunks: BTreeSet<ChunkPos>,
     publish_dirty: BTreeSet<ChunkPos>,
     published_drops: BTreeMap<ChunkPos, BTreeMap<u64, Entity>>,
     published_beams: beams::Beams,
@@ -95,12 +103,14 @@ pub(super) struct AuthorityState {
 
 mod beams;
 mod build;
+mod build_post;
 mod dim_build;
 mod dim_slot;
 mod dwell;
 mod mount;
 mod refresh;
 mod residency;
+mod sim_range;
 pub(super) use build::build_state;
 pub(super) use mount::Mount;
 

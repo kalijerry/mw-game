@@ -8,6 +8,9 @@ mod forge;
 #[cfg(test)]
 mod forge_tests;
 mod journal;
+mod loose;
+#[cfg(test)]
+mod loose_tests;
 mod ring_edit;
 #[cfg(test)]
 mod ring_edit_tests;
@@ -173,6 +176,11 @@ impl Decks {
         out
     }
 
+    /// 编号对应的空间是否仍存在（不含是否已冻结或已加载）。
+    pub(in crate::authority) fn has_space(&self, key: SpaceKey) -> bool {
+        self.spaces.get(key).is_some()
+    }
+
     /// 编号对应的空间在 `now_ms` 时的样子。
     pub(super) fn at(&self, key: u32, now_ms: u64) -> Option<Deck<'_>> {
         let key = SpaceKey(key);
@@ -198,7 +206,7 @@ impl Decks {
         })
     }
 
-    /// 大环的摆放与解析驱动定义（供掉落物等按子步采样解析加速度）。
+    /// 大环的摆放与解析驱动定义（供测试核验与附着空间判断）。
     pub(in crate::authority) fn ring_def(&self, key: u32) -> Option<Ring> {
         self.rings.get(&SpaceKey(key)).copied()
     }
