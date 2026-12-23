@@ -59,7 +59,7 @@ impl LookupDock {
             rect.w + 8.0,
             rect.h + 8.0,
         );
-        out.skin("panel", backdrop, |out| {
+        out.skin("panel_workbench", backdrop, |out| {
             if classic {
                 raised(out, backdrop, RAISED);
             } else {

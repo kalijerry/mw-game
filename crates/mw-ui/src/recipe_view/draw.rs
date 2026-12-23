@@ -8,7 +8,7 @@ use crate::draw::{Align, DrawList, FontStyle, Rect};
 use crate::measure::FallbackMeasure;
 use crate::theme::PAD;
 use crate::tokens::{Breakpoint, FONT_CAPTION, FONT_H2};
-use crate::widgets::{grid_width, panel, search_field, slot, tab_styled, TabLayout};
+use crate::widgets::{grid_width, panel_with_skin, search_field, slot, tab_styled, TabLayout};
 use crate::Data;
 
 impl RecipeScreen {
@@ -20,7 +20,12 @@ impl RecipeScreen {
             Rect::new(0.0, 0.0, self.size.0, self.size.1),
             tokens.bg_scrim,
         );
-        panel(out, self.rect, &crate::i18n::tr("ui.recipe.title"));
+        panel_with_skin(
+            out,
+            self.rect,
+            &crate::i18n::tr("ui.recipe.title"),
+            "panel_workbench",
+        );
         let search_box = Rect::new(
             self.rect.x + PAD,
             self.rect.y + 28.0,

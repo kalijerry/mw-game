@@ -48,8 +48,14 @@ use crate::draw::{Align, Color, DrawList, Rect};
 use crate::pixel::{raised, sunken, RAISED, SUNKEN};
 use crate::theme::*;
 
+/// 绘制标准面板底板（使用默认 `"panel"` 皮肤槽位）。
 pub fn panel(out: &mut DrawList, rect: Rect, title: &str) {
-    out.skin("panel", rect, |out| {
+    panel_with_skin(out, rect, title, "panel");
+}
+
+/// 按指定皮肤槽位（如 `"panel_workbench"`）绘制面板底板并在贴图缺失时无缝回退。
+pub fn panel_with_skin(out: &mut DrawList, rect: Rect, title: &str, element: &'static str) {
+    out.skin(element, rect, |out| {
         if out.look.palette().is_some() {
             raised(out, rect, RAISED);
         } else {
