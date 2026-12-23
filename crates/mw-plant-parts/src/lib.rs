@@ -200,6 +200,15 @@ impl Rigs {
         all.collect()
     }
 
+    /// 停着的工位的编号：配套不齐，或控制柜关着。
+    pub fn idle(&self) -> BTreeSet<usize> {
+        let all = self.groups.iter().flat_map(|r| {
+            let idle = r.stations.iter();
+            idle.filter(|(p, _)| r.lacking.contains_key(p))
+        });
+        all.map(|(_, &i)| i).collect()
+    }
+
     /// `pos` 这个组件所在的组。
     pub fn of(&self, pos: BlockPos) -> Option<&Rig> {
         self.groups.get(*self.owner.get(&pos)?)
