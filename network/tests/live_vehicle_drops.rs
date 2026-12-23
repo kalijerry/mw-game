@@ -40,7 +40,7 @@ async fn a_drop_on_the_deck_falls_through_a_new_hole_to_the_ground() -> Result<(
     let d = fell.iter().find(|d| d.id == engine).context("掉落物没了")?;
     assert_eq!((d.space_id, d.count), (None, 1), "{d:?}");
     let ground = i64::from(FLOOR) * 1_000 + 1_125;
-    assert!((i64::from(d.pos_mm[1]) - ground).abs() < 250, "{d:?}");
+    assert!((d.pos_mm[1] - ground).abs() < 250, "{d:?}");
     me.up.handle.abort();
     Ok(())
 }

@@ -108,7 +108,7 @@ impl Cabin {
     }
 
     /// 送回内甲板入口：共转、清掉路径历史。
-    fn to_entrance(&mut self) {
+    fn walk_to_entrance(&mut self) {
         let shape = RingShape::standard();
         let now = Time::from_ms(self.now_ms());
         let placed = self.ring.placed_for(shape, now).unwrap();
@@ -157,7 +157,7 @@ impl Cabin {
 #[test]
 fn spin_modes_ramp_return_and_ground_round_trip() {
     let mut cabin = Cabin::new();
-    cabin.to_entrance();
+    cabin.walk_to_entrance();
     cabin.run(30);
     let r_in = RingShape::standard().inner_deck_radius();
     let expected = |lap: f64| (TAU / lap).powi(2) * r_in;
@@ -182,7 +182,7 @@ fn spin_modes_ramp_return_and_ground_round_trip() {
     // 回到入口共转并平滑变速（15 s 内 30s -> 15s），载荷应从 load30 平滑升至 load15。
     cabin.spin_to(30.0, 100);
     cabin.run(30);
-    cabin.to_entrance();
+    cabin.walk_to_entrance();
     cabin.run(10);
     cabin.spin_to(15.0, 15_000);
     cabin.run(960);
@@ -198,14 +198,14 @@ fn spin_modes_ramp_return_and_ground_round_trip() {
     cabin.run(30);
     let coast = cabin.readout();
     assert!(coast.load > 0.1, "急刹停转后滑行者应保留惯性：{coast:?}");
-    cabin.to_entrance();
+    cabin.walk_to_entrance();
     cabin.run(10);
     let r0 = cabin.readout();
     assert!(r0.load < 1e-3, "静止试件在停转环上载荷应为零：{r0:?}");
     cabin.spin_to(-30.0, 100);
     cabin.run(30);
     // 零转速且无预压时不凭空带人起转；共转进入反转环后应获得正向法向载荷。
-    cabin.to_entrance();
+    cabin.walk_to_entrance();
     cabin.run(30);
     let rev = cabin.readout();
     assert!(rev.spin < -0.15 && rev.load > load30 * 0.9, "{rev:?}");

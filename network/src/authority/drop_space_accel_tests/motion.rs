@@ -147,7 +147,7 @@ fn ring_drop_state_does_not_depend_on_how_time_is_sliced() {
 fn drop_on_a_driving_car_steps_under_the_real_frame_sample() {
     let (names, table) = table();
     let mut decks = Decks::default();
-    let pull = -f64::from(mw_physics::DEFAULT_BASE_GRAVITY);
+    let pull = -mw_physics::DEFAULT_BASE_GRAVITY;
     let gravity = UniformGravity::with_accel([0.0, pull, 0.0]).unwrap();
     let (key, ground) = decks.launch_car_for_test(&names, gravity);
     decks.control_craft_for_test(
