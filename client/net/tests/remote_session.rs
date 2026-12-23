@@ -91,6 +91,7 @@ where
                 SessionEvent::ActorDeaths(_) => "ActorDeaths".into(),
                 SessionEvent::Village(_) => "Village".into(),
                 SessionEvent::Waypoints(_) => "Waypoints".into(),
+                SessionEvent::Fuses(list) => format!("Fuses({})", list.len()),
                 SessionEvent::Held(list) => format!("Held({})", list.len()),
                 SessionEvent::Helm(t) => format!("Helm({})", t.step),
                 SessionEvent::Vehicles(f) => format!("Vehicles({})", f.vehicles.len()),
@@ -278,8 +279,7 @@ fn remote_session_sync_place_reconnect_idempotent_and_roster() {
         .send(SessionCmd::BreakBlock { pos: [2, 2, 2] })
         .unwrap();
     assert_ne!(old, fresh);
-    let mut saw_ack = false;
-    let mut saw_air = false;
+    let (mut saw_ack, mut saw_air) = (false, false);
     wait_for(&session, Duration::from_secs(20), |ev| {
         match ev {
             SessionEvent::CommandAck { prediction, .. } if *prediction == fresh => saw_ack = true,
