@@ -24,7 +24,7 @@ pub(crate) mod inv;
 pub(crate) mod keys;
 pub mod locks;
 mod output;
-mod pickup;
+pub(crate) mod pickup;
 pub(crate) mod player_ops;
 mod quick;
 mod stages;

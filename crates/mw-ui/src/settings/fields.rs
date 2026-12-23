@@ -219,4 +219,12 @@ pub const FIELDS: &[(Field, &str)] = &[
         Field::Minimap(MiniField::Depth),
         "settings.field.minimap_depth",
     ),
+    (
+        Field::Minimap(MiniField::MapColors),
+        "settings.field.minimap_map_colors",
+    ),
+    (
+        Field::Minimap(MiniField::Cave),
+        "settings.field.minimap_cave",
+    ),
 ];
