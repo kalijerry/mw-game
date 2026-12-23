@@ -2,7 +2,7 @@
 
 use mw_factory_host::FactoryState;
 use mw_mod_logistics::site::Containers;
-use mw_world::{BlockPos, BlockRegistry, Chunk, ChunkPos, Registry, World, AIR};
+use mw_world::{BlockPos, BlockRegistry, Chunk, ChunkPos, Coord, Registry, World, AIR};
 
 fn registry() -> Registry {
     let mut reg = Registry::new();
@@ -36,7 +36,7 @@ fn only_chunks_with_factory_blocks_are_reported() {
     for (i, (name, _)) in kinds.iter().enumerate() {
         let mut chunk = Chunk::filled(AIR);
         chunk.set(BlockPos::new(1, 1, 1).local(), reg.lookup(name).unwrap());
-        world.insert_chunk(ChunkPos::new(i as i32, 0, 0), chunk);
+        world.insert_chunk(ChunkPos::new(i as Coord, 0, 0), chunk);
     }
     world.insert_chunk(ChunkPos::new(9, 0, 0), Chunk::filled(AIR));
     let found = state.factory_chunks(&world, &|id| chests.is_container_block(id));
@@ -44,7 +44,7 @@ fn only_chunks_with_factory_blocks_are_reported() {
         .iter()
         .enumerate()
         .filter(|(_, (_, hit))| *hit)
-        .map(|(i, _)| ChunkPos::new(i as i32, 0, 0))
+        .map(|(i, _)| ChunkPos::new(i as Coord, 0, 0))
         .collect();
     assert_eq!(found.into_iter().collect::<Vec<_>>(), want);
 }

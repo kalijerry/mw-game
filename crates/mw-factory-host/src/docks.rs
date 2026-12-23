@@ -5,6 +5,7 @@
 
 use crate::FactoryState;
 use mw_mod_structure::{STAR_FORGE_DOCKS, STAR_FORGE_ID};
+use mw_world::Coord;
 
 /// 世界里的一处停靠点。
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -12,7 +13,7 @@ pub struct DockSpot {
     /// 是蓝图里的第几个停靠点。
     pub kind: u8,
     /// 脚所在的格。
-    pub cell: [i32; 3],
+    pub cell: [Coord; 3],
     /// 落地时哪边朝上。
     pub up: [i32; 3],
     /// 所在巨构是否通电。
@@ -34,10 +35,10 @@ impl FactoryState {
         let mut out = Vec::new();
         for (at, facing, powered) in self.structures.tracked_of(STAR_FORGE_ID) {
             out.extend(STAR_FORGE_DOCKS.iter().zip(0..).map(|(d, kind)| {
-                let [x, y, z] = facing.rotate(d.at);
+                let p = at.offset(facing.rotate(d.at));
                 DockSpot {
                     kind,
-                    cell: [at.x + x, at.y + y, at.z + z],
+                    cell: [p.x, p.y, p.z],
                     up: d.up,
                     powered,
                 }

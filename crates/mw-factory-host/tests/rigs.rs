@@ -5,12 +5,12 @@ use mw_machine::Diagnosis;
 use mw_mod_logistics::site::Containers;
 use mw_mod_machine::RigSite;
 use mw_mod_plant::{Module, Span, STATIONS_PER_MODULE};
-use mw_world::{BlockPos, BlockRegistry, Chunk, ChunkPos, Registry, World, WorldEvent, AIR};
+use mw_world::{coord, BlockPos, BlockRegistry, Chunk, ChunkPos, Registry, World, WorldEvent, AIR};
 
 /// 工位主格离地一格；工位 6×6×6，背面在 z 方向第 6 格。
 const Y: i32 = 4;
-const CONTROL: BlockPos = BlockPos::new(3, Y, 10);
-const POWER: BlockPos = BlockPos::new(6, Y, 10);
+const CONTROL: BlockPos = BlockPos::new(3, coord(Y), 10);
+const POWER: BlockPos = BlockPos::new(6, coord(Y), 10);
 
 struct Site {
     reg: Registry,
@@ -21,7 +21,7 @@ struct Site {
 
 /// 第 `n` 个工位的主格，一个挨一个往东排。
 fn cell(n: usize) -> BlockPos {
-    BlockPos::new(3 + 6 * n as i32, Y, 4)
+    BlockPos::new(coord(3 + 6 * n as i32), coord(Y), 4)
 }
 
 impl Site {
@@ -234,7 +234,7 @@ fn every_machine_runs_once_its_row_is_complete() {
         for name in row {
             let id = s.reg.lookup(&format!("base:{name}")).unwrap();
             let span = Span::of(&s.reg, id);
-            let home = BlockPos::new(edge - span.min[0], Y, 4);
+            let home = BlockPos::new(edge - span.min[0], coord(Y), 4);
             s.put(home, name);
             edge = home.x + span.max[0] + 1;
             if s.state.plant_piece(home).is_none() {
@@ -245,8 +245,14 @@ fn every_machine_runs_once_its_row_is_complete() {
         let behind = home.z + span.max[2] + 1;
         let waits = |s: &Site| s.state.industry.shop.diagnose(home) == Some(Diagnosis::Unserved);
         assert!(waits(&s), "{row:?} 还没放柜子");
-        s.put(BlockPos::new(home.x - 1, Y, behind), "plant_control:south");
-        s.put(BlockPos::new(home.x + 1, Y, behind), "plant_power:south");
+        s.put(
+            BlockPos::new(home.x - 1, coord(Y), behind),
+            "plant_control:south",
+        );
+        s.put(
+            BlockPos::new(home.x + 1, coord(Y), behind),
+            "plant_power:south",
+        );
         assert!(!waits(&s), "{row:?}：{:?}", s.state.rigs.rig(home));
     }
 }

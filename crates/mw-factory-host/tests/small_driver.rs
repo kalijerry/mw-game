@@ -7,9 +7,9 @@ use mw_factory_host::FactoryState;
 use mw_logistics::store::ItemStore;
 use mw_logistics::Stack;
 use mw_mod_logistics::site::Containers;
-use mw_world::{BlockPos, BlockRegistry, Chunk, ChunkPos, World, AIR};
+use mw_world::{BlockPos, BlockRegistry, Chunk, ChunkPos, Coord, World, AIR};
 
-fn at(x: i32) -> BlockPos {
+fn at(x: Coord) -> BlockPos {
     BlockPos::new(x, 1, 1)
 }
 

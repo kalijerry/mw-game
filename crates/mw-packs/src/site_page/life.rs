@@ -3,7 +3,7 @@
 use super::{SiteAction, SitePage, SiteValue};
 use mw_mod_magic::{CoreView, ReactorView, CORE_ID, LIFE_RECIPES};
 use mw_runtime::sites::SiteViews;
-use mw_runtime::{BlockPos, World};
+use mw_runtime::{BlockPos, Coord, World};
 
 /// 放入按钮由客户端走工厂的放入命令，不用站点命令字段。
 fn put(item: &str, n: u32) -> SiteAction {
@@ -15,7 +15,7 @@ fn put(item: &str, n: u32) -> SiteAction {
     }
 }
 
-pub(super) fn describe(sim: &World, [x, y, z]: [i32; 3]) -> Option<SitePage> {
+pub(super) fn describe(sim: &World, [x, y, z]: [Coord; 3]) -> Option<SitePage> {
     let pos = BlockPos::new(x, y, z);
     if let Some((_, views)) = sim.snapshot::<SiteViews<ReactorView>>() {
         if let Some(view) = views.get(&pos) {

@@ -2,7 +2,7 @@
 
 use crate::FactoryState;
 use mw_mod_powerplant::{PartView, StationView};
-use mw_world::{BlockAccess, BlockPos, World};
+use mw_world::{BlockAccess, BlockPos, Coord, World};
 
 impl FactoryState {
     /// `pos` 处是大型设备的部件时给出它的现状，单机与服务端共用。
@@ -16,7 +16,7 @@ impl FactoryState {
         &self,
         world: &World,
         pos: BlockPos,
-        allowed: impl Fn([i32; 3]) -> bool,
+        allowed: impl Fn([Coord; 3]) -> bool,
     ) -> Option<StationView> {
         let block = world.block(pos)?;
         if self.powerplants.is_screen(block) {

@@ -189,7 +189,8 @@ pub(crate) fn decode_page(
     let remap = NameTable::from_names(names).remap_to(registry);
     missing.extend(remap.missing().iter().cloned());
     let chunk_count = r.u32().map_err(corrupt)? as usize;
-    if chunk_count > bytes.len() / 16 {
+    // 每块至少有三字节位置和四字节长度。
+    if chunk_count > bytes.len() / 7 {
         return Err(corrupt("区块数量超出页长度"));
     }
     for _ in 0..chunk_count {

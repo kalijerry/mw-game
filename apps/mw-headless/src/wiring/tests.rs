@@ -172,8 +172,9 @@ fn invalid_or_occupied_terminal_does_not_modify_the_world() {
     let mut w = complete_world(1);
     command(&mut w, 1, P, "place 0 0 0 base:generator");
     command(&mut w, 2, M, "place_machine 1 0 0 1 1 64");
+    let lowest = format!("place_machine {} 0 0 1 1 64", mw_world::Coord::MIN);
     for (target, op) in [
-        (M, "place_machine -2147483648 0 0 1 1 64"),
+        (M, lowest.as_str()),
         (M, "place_machine 0 0 0 1 1 64"),
         (M, "place_rack 1 0 0 4 500"),
         (P, "place 1 0 0 base:cable"),

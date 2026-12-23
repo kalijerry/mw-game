@@ -8,7 +8,7 @@ use mw_machine::{SiteKind, SiteSpec};
 use mw_power::SourceKind;
 use mw_runtime::sites::power_link::{Generates, CROWD_RADIUS};
 use mw_runtime::sites::SiteViews;
-use mw_world::BlockPos;
+use mw_world::{delta, BlockPos, Coord};
 
 /// 端子所有者名。
 const OWNER: &str = "site_generation";
@@ -58,7 +58,7 @@ fn rows<V: Generates + Send + Sync + 'static>(host: &SiteHost, target: &'static 
 }
 
 fn near(a: BlockPos, b: BlockPos) -> bool {
-    let d = |a: i32, b: i32| a.abs_diff(b) <= CROWD_RADIUS as u32;
+    let d = |a: Coord, b: Coord| delta(a, b).unsigned_abs() <= CROWD_RADIUS as u32;
     d(a.x, b.x) && d(a.y, b.y) && d(a.z, b.z)
 }
 
