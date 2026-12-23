@@ -26,7 +26,7 @@ fn turf_pool(kind: u32, to: vec3<f32>, sky: f32) -> Standing {
     let low = soft_noise(lattice(spot, 3, 5, vec2(0.))) * 0.55 + soft_noise(lattice(spot, 8, 5, vec2(17.))) * 0.45;
     let edge = 1. - wet * 0.5;
     // 岸边由浅到深慢慢盖过草皮，不沿贴图的格子切开。半深的地方草尖高低不一，只差一点；远了一格不到一个像素，不算，免得闪。
-    let shallow = smoothstep(edge - 0.05, edge + 0.2, low);
+    let shallow = smoothstep(edge - 0.03, edge + 0.12, low);
     let texel = cell_hash(vec2<i32>(floor(spot.local * 16.)) + spot.base * 16) - 0.5;
     let tufts = texel * TUFTS * shallow * (1. - shallow) * (1. - smoothstep(6., 14., length(to)));
     let pool = wet * (shallow + tufts) * TURF_POOL;

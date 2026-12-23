@@ -102,7 +102,7 @@ fn gleaming(v: vec3<f32>, n: vec3<f32>) -> f32 {
     let skim = pow(1. - abs(v.y), 5.);
     let gleam = DEW_GLEAM * skim * lobe * (0.02 + 0.98 * bent) * 0.25 / max(v.y, 0.12);
     // 远处贴着地面看，算出来的比近处强十几倍，会冲成一片死白，慢慢压到上限。
-    // 太阳再高一点，草叶之间互相挡着，连不成一整片水光，只剩一层暗暗的湿亮。
+    // 太阳再高一点，草叶之间互相挡着，连不成一整片水光，只剩一层暗暗的湿亮。水洼夹在草里，跟着一起暗。
     let low_sun = mix(0.1, 1., 1. - smoothstep(0.21, 0.35, g.sun.y)) * (1. - smoothstep(0.3, 0.5, g.sun.y));
     return gleam / (1. + gleam / GLEAM_MOST) * low_sun;
 }
@@ -199,8 +199,8 @@ fn slope_bounce(p: vec3<f32>, face: vec3<f32>, sky: f32) -> vec3<f32> {
         // 红花、白花、紫花照旧透亮。
         let grassy = smoothstep(0.85, 1., skin.albedo.g / max(max(skin.albedo.r, skin.albedo.b * 1.4), 1e-3));
         let hazy = day.cloud.w * under_clouds() * grassy * smoothstep(0., 0.2, lit.w);
-        // 泥地上的水膜薄，阴天的太阳又是散的，映不出一整片白光；积水照旧。
-        let mud = soaked_ground * (1. - pool) * smoothstep(0.2, 0.6, day.cloud.w);
+        // 泥土、石头这些湿地面上的水膜薄，阴天的太阳又是散的，映不出一整片白光；积水和金属照旧。
+        let mud = soaked_ground * (1. - pool) * (1. - skin.metal) * smoothstep(0.2, 0.6, day.cloud.w);
         direct = mix(direct, min(direct, beam * skin.albedo * 0.5), mud);
         c += direct * mix(vec3(1.), REED_RIM * mix(1., REED_LOW, under_clouds() * under_clouds()), hazy) * (1. + DAWN_TIPS * dawn * smoothstep(0., 0.2, lit.w)) * mix(vec3(1.), moonlit(direct), (1. - day.haze.w) * greenness(skin.albedo) * smoothstep(0., 0.2, lit.w));
         // 贴图上深一点的格子是叶子之间的缝，水少一点。只差一点：每格是同一张贴图，差多了反光带上全是重复的花纹。
