@@ -1,7 +1,6 @@
 """16x16 icons indexed by item keys from content packs. Block items are small
 isometric cubes composed from the block's own tiles; materials and tools are
 drawn from the ramps."""
-from pack_farm_blocks import crop_stick_icon
 from pack_buckets import bucket_icons
 from pack_casting import bell_icon
 from pack_fishing import fishing_icons
@@ -273,7 +272,7 @@ def item_icons(tiles):
         "torch": t["torch"],
         "generator": iso_cube(t["generator_top"], t["generator_front"], t["generator_side"]),
         "press": iso_cube(t["press_top"], t["press_front"], t["press_side"]),
-        "stick": stick(), "crop_stick": crop_stick_icon(), "coal": lump("coal", ((6, 6), (9, 8))),
+        "stick": stick(), "coal": lump("coal", ((6, 6), (9, 8))),
         "copper_ore": ore_lump("copper"), "iron_ore": ore_lump("iron"),
         "copper_ingot": ingot("copper"), "iron_ingot": ingot("iron"),
         "charcoal": charcoal(), "copper_dust": dust("copper"), "iron_dust": dust("iron"),

@@ -43,11 +43,6 @@ def crop_frame(size):
     return c.image()
 
 
-def crop_stick_icon():
-    """The item: two sticks crossed."""
-    return crop_frame(16)
-
-
 def farm_tiles(size):
     wheat_tiles = {f"crop_wheat_s{i + 1}": wheat(size, i) for i in range(len(STAGES))}
     return {**wheat_tiles, **crop_tiles(size), "crop_frame": crop_frame(size)}
