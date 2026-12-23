@@ -128,7 +128,7 @@ impl ToolWorld {
     }
 
     /// 走零时长的帧直到 `done`。期间出的网格攒着，下一次 [`Self::frame`] 一并交出。
-    fn wait(&mut self, what: &str, done: impl Fn(&Self) -> bool) -> Result<(), String> {
+    pub(crate) fn wait(&mut self, what: &str, done: impl Fn(&Self) -> bool) -> Result<(), String> {
         let deadline = Instant::now() + PATIENCE;
         while !done(self) {
             if let Some(reason) = &self.net.lost {
