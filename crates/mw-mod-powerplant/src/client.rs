@@ -104,13 +104,13 @@ impl PowerClient for Plants {
                 }
             } else {
                 plant.device.run(Run {
-                dt_ms,
-                room_mu: room,
-                cap,
-                grid_units: plant.granted,
-                ports: &plant.ports,
-                ids: &self.ids,
-            })
+                    dt_ms,
+                    room_mu: room,
+                    cap,
+                    grid_units: plant.granted,
+                    ports: &plant.ports,
+                    ids: &self.ids,
+                })
             };
             plant.last_ms = plant.last_ms.max(now_ms);
             let producing = match supply {

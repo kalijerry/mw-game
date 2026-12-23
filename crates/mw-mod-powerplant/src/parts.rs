@@ -47,7 +47,12 @@ impl PowerPlantSite {
         let rows = self.plants.rows.read().unwrap_or_else(|e| e.into_inner());
         let plant = rows.get(&pos)?;
         let part = plant.kind.missing(&plant.ports)?;
-        let here = |at: &BlockPos| plant.ports.list().any(|(r, p)| r == Role::Part(part) && p == *at);
+        let here = |at: &BlockPos| {
+            plant
+                .ports
+                .list()
+                .any(|(r, p)| r == Role::Part(part) && p == *at)
+        };
         let slot = |&s: &[i32; 3]| pos.offset(turned(s, plant.turn));
         let empty = part.slots().iter().map(slot).find(|at| !here(at))?;
         Some((part, empty))
@@ -84,7 +89,10 @@ fn gauges(part: PlantPart, plant: &Plant, ids: &Ids) -> Vec<(Gauge, u64)> {
     match part {
         PlantPart::TurbineHp => {
             let held = u64::from(ports.fluid_in(Role::SteamIn, fluid("steam")));
-            valve.into_iter().chain([(Gauge::SteamHeld, held)]).collect()
+            valve
+                .into_iter()
+                .chain([(Gauge::SteamHeld, held)])
+                .collect()
         }
         PlantPart::TurbineLp => {
             let room = ports.fluid_space(Role::Condensate, fluid("water"));

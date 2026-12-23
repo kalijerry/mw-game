@@ -62,10 +62,9 @@ impl PlantPart {
     /// 属于哪张蓝图。
     pub fn blueprint(self) -> &'static str {
         match self {
-            Self::TurbineHp
-            | Self::TurbineLp
-            | Self::TurbineGenerator
-            | Self::TurbineExciter => GRAND_TURBINE_ID,
+            Self::TurbineHp | Self::TurbineLp | Self::TurbineGenerator | Self::TurbineExciter => {
+                GRAND_TURBINE_ID
+            }
             Self::RodDrive | Self::Refueler => POOL_ID,
             Self::BasinPump | Self::BasinHoist => BASIN_ID,
             Self::StoreCrane => DRY_STORE_ID,
@@ -102,6 +101,8 @@ pub(super) fn place(plan: &mut Plan, blueprint: &str, shell: &[String]) {
 
 /// 这张蓝图用到的部件方块名。
 pub(super) fn blocks_of(blueprint: &str) -> impl Iterator<Item = String> + '_ {
-    let mine = PLANT_PARTS.iter().filter(move |p| p.blueprint() == blueprint);
+    let mine = PLANT_PARTS
+        .iter()
+        .filter(move |p| p.blueprint() == blueprint);
     mine.map(|p| p.block().to_owned())
 }
