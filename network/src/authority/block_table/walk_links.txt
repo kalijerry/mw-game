@@ -530,7 +530,12 @@ link	base:climate_hood_humid_up_t2	c00003ff
 link	base:climate_hood_temp_down_t2	c00003ff
 link	base:climate_hood_temp_up_t2	c00003ff
 link	base:climate_probe	c00003ff
-link	base:clock_block	c00003ff
+link	base:clock_block	cf000000
+link	base:clock_block_10	cf000000
+link	base:clock_block_2	cf000000
+link	base:clock_block_30	cf000000
+link	base:clock_block_5	cf000000
+link	base:clock_block_60	cf000000
 link	base:clockwork_box	c00003ff
 link	base:cloth_black	c0000000
 link	base:cloth_blue	c0000000
@@ -614,7 +619,8 @@ link	base:culture_vat_shell	c00003ff
 link	base:culture_vat_t3	c00003ff
 link	base:dam_wall_block	c00003ff
 link	base:data_press	c00003ff
-link	base:daylight_sensor	3ff
+link	base:daylight_sensor	f000000
+link	base:daylight_sensor_inverted	f000000
 link	base:decay_generator_t1	c00003ff
 link	base:decay_stack	c00003ff
 link	base:deco_aged_brick	c00003ff
@@ -1112,10 +1118,11 @@ link	base:mixer_t1	c00003ff
 link	base:mixer_t2	3ff
 link	base:mixer_t3	3ff
 link	base:mixer_t4	3ff
+link	base:mob_sensor	cf000000
 link	base:mod_bench	3ff
 link	base:mold_press_t5	3ff
 link	base:monitor_screen	c00003ff
-link	base:moon_sensor	3ff
+link	base:moon_sensor	f000000
 link	base:moss_stone	c0000000
 link	base:mutagen_chamber_t4	c00003ff
 link	base:mutagen_maker_t3	c00003ff
@@ -1224,7 +1231,7 @@ link	base:plasma_turbine_controller_t5_ready	c00003ff
 link	base:plasma_vaporizer	c00003ff
 link	base:plate_brick	c00003ff
 link	base:plate_casing	c00003ff
-link	base:player_sensor	c00003ff
+link	base:player_sensor	cf000000
 link	base:pool_core_controller_t6	c00003ff
 link	base:pool_core_controller_t6_lit	c00003ff
 link	base:pool_core_controller_t6_ready	c00003ff
