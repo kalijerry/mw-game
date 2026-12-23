@@ -33,7 +33,7 @@ fn classic(dir: &Path) -> VoxelGame {
     .unwrap()
 }
 
-fn enter(dir: &Path) -> (Hosted, [f32; 3]) {
+fn enter(dir: &Path) -> (Hosted, [f64; 3]) {
     let (_game, hosted, _) = open(dir.to_owned(), &Default::default(), small(), budget()).unwrap();
     let start = Instant::now();
     loop {
