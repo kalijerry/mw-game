@@ -62,14 +62,14 @@ fn an_outer_dimension_spawns_fights_and_tends_like_the_main_one() {
     assert!(!has(&b, MOB_WANDERER_KIND));
 
     // 挤奶。
-    let (cow, _) = summon(&mut b, ANIMAL_DAIRY_KIND, [0, 0, -2]);
+    let (cow, _) = summon(&mut b, ANIMAL_DAIRY_KIND, [0, 1, -2]);
     b.hold("bucket", 1).unwrap();
     face(&mut b, cow);
     b.click().unwrap();
     b.until("挤到奶", |b| b.count("milk") >= 1).unwrap();
 
     // 打敌怪。
-    let (mob, _) = summon(&mut b, MOB_WANDERER_KIND, [2, 0, 0]);
+    let (mob, _) = summon(&mut b, MOB_WANDERER_KIND, [2, 1, 0]);
     b.hold("iron_sword", 1).unwrap();
     for _ in 0..6 {
         if b.game.actor_record(mob).is_none() {
