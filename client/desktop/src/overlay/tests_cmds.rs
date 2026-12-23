@@ -163,3 +163,13 @@ fn tp_and_waypoints_reject_out_of_bounds_nan_inf_and_overflow() {
     assert!(ok_far.contains("已传送"), "{ok_far}");
     assert!(g.teleporting());
 }
+
+#[test]
+fn the_server_seed_reply_is_shown_and_copied() {
+    let (mut o, mut g, _) = rig();
+    assert!(o.apply_done("/seed 7 5 standard", &mut g));
+    let shown = &o.chat.log.recent(1, 0)[0].text;
+    assert!(shown.contains("生成器版本 5"), "{shown}");
+    assert!(shown.contains("预设：standard"), "{shown}");
+    assert_eq!(o.clipboard.as_deref(), Some("7"));
+}
