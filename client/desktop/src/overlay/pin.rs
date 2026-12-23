@@ -4,8 +4,8 @@
 use super::hud::label;
 use super::Overlay;
 use egui::{Align2, Color32, Painter, Pos2, Rect};
-use glam::IVec3;
 use mw_play::VoxelGame;
+use mw_player::CellVec;
 use mw_player::Hit;
 use mw_ui::i18n::{tr, tr_args};
 
@@ -22,7 +22,7 @@ struct Row {
 #[derive(Default)]
 pub struct Pin {
     wanted: bool,
-    cell: Option<IVec3>,
+    cell: Option<CellVec>,
     now_ms: u64,
     rows: Vec<Row>,
 }
@@ -33,11 +33,11 @@ impl Pin {
         self.wanted = true;
     }
 
-    pub fn cell(&self) -> Option<IVec3> {
+    pub fn cell(&self) -> Option<CellVec> {
         self.cell
     }
 
-    fn retarget(&mut self, target: Option<IVec3>) {
+    fn retarget(&mut self, target: Option<CellVec>) {
         self.cell = target.filter(|&t| self.cell != Some(t));
         self.rows.clear();
     }
@@ -95,10 +95,10 @@ fn take(old: &mut [Option<Row>], fits: impl Fn(&Row) -> bool) -> Option<Row> {
 }
 
 /// 方块的全部状态行，和准星面板展开时相同；管道另加这一格里的在途货。
-fn read(game: &mut VoxelGame, cell: IVec3) -> Vec<String> {
+fn read(game: &mut VoxelGame, cell: CellVec) -> Vec<String> {
     let hit = Hit {
         cell,
-        normal: IVec3::Y,
+        normal: CellVec::Y,
         distance: 0.,
     };
     let Some(info) = game.look_info(Some(hit), true) else {
@@ -208,7 +208,7 @@ mod tests {
 
     #[test]
     fn toggling_the_same_block_or_nothing_lets_go() {
-        let (a, b) = (IVec3::X, IVec3::Y);
+        let (a, b) = (CellVec::X, CellVec::Y);
         let mut p = Pin::default();
         p.retarget(Some(a));
         assert_eq!(p.cell(), Some(a));
@@ -225,7 +225,7 @@ mod tests {
     #[test]
     fn a_pinned_block_is_followed_after_the_crosshair_leaves() {
         let (_, mut game, _) = super::super::tests::rig();
-        let at = game.player().body.pos.floor().as_ivec3() + IVec3::new(2, 3, 0);
+        let at = mw_player::cell_at(game.player().body.pos) + CellVec::new(2, 3, 0);
         let pos = mw_world::BlockPos::new(at.x, at.y, at.z);
         let stone = mw_world::BlockRegistry::lookup(&*game.registry_arc(), "base:stone").unwrap();
         for _ in 0..500 {
@@ -238,7 +238,7 @@ mod tests {
         game.set_block(pos, stone);
         let hit = Hit {
             cell: at,
-            normal: IVec3::Y,
+            normal: CellVec::Y,
             distance: 2.,
         };
         let mut p = Pin::default();

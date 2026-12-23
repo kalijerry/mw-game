@@ -11,9 +11,9 @@ pub enum ShaderTier {
     Standard,
     /// 晚霞、方块云、近处阴影和水面反天空，给入门显卡和核显。
     Low,
-    /// 加上太阳阴影、光柱和水面反射。
+    /// 和最高档同一套画法，取样少一半左右。没有多重采样，锯齿交给时域抗锯齿。
     High,
-    /// 画质优先，还在测试。没有多重采样，锯齿交给时域抗锯齿。
+    /// 画质优先。没有多重采样，锯齿交给时域抗锯齿。
     Top,
 }
 
@@ -33,7 +33,7 @@ impl ShaderTier {
 
     /// 没有多重采样，锯齿要靠时域抗锯齿。
     pub fn needs_smoothing(self) -> bool {
-        self == Self::Top
+        matches!(self, Self::High | Self::Top)
     }
 
     /// 在 [`Self::ALL`] 里的位置，换算成 0 到 1。
@@ -74,7 +74,7 @@ mod tests {
             let t = s.fraction(Field::Shaders);
             let saved = Settings::from_json(&s.to_json()).unwrap();
             assert_eq!(saved.shaders, tier);
-            let smooth = tier == ShaderTier::Top;
+            let smooth = matches!(tier, ShaderTier::High | ShaderTier::Top);
             assert_eq!(saved.upscale.temporal(), smooth, "读档后就要对");
             s.shaders = ShaderTier::default();
             s.set_fraction(Field::Shaders, t);

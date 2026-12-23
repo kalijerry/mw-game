@@ -2,8 +2,8 @@
 use super::{palette, Route, Scene, Sequence};
 use mw_scene::voxel::{lamps::lamps_in, rain::RainCover, world_mesh::chunk_mesh, ChunkMesh};
 use mw_world::{
-    BlockId, BlockPos, BlockRegistry, Chunk, ChunkMesher, ChunkPos, FloodLight, GreedyMesher,
-    LightEngine, MeshDetail, World, CHUNK_SIZE, SOURCE_HEIGHT,
+    delta3, BlockId, BlockPos, BlockRegistry, Chunk, ChunkMesher, ChunkPos, FloodLight,
+    GreedyMesher, LightEngine, MeshDetail, World, CHUNK_SIZE, SOURCE_HEIGHT,
 };
 
 /// 机位周围的地面高度，单位格。
@@ -119,16 +119,17 @@ impl Sequence {
             for i in 0..CHUNK_SIZE {
                 for j in 0..CHUNK_SIZE {
                     let base = at.origin().offset([i, 0, j]);
+                    let [x, _, z] = delta3([base.x, base.y, base.z], [0; 3]);
                     let mut put = |y, name: &str| {
                         let id = registry.lookup(name).expect("场景方块已登记");
                         chunk.set(base.offset([0, y, 0]).local(), id);
                     };
                     if self.extra {
-                        self.alternate(base.x, base.z, &mut put);
+                        self.alternate(x, z, &mut put);
                     } else if room {
-                        self.room(base.x, base.z, &mut put);
+                        self.room(x, z, &mut put);
                     } else {
-                        self.outside(base.x, base.z, &mut put);
+                        self.outside(x, z, &mut put);
                     }
                     if self.route == Route::Stress && base.z == 5 && base.x.rem_euclid(4) == 1 {
                         for row in 0..4 {

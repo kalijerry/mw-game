@@ -4,6 +4,7 @@
 //! 背包放不下的留在地上（在附着空间内则留在原空间内）。创造里拆方块没有掉落。
 
 use crate::dropped::{max_stack_or, Dropped};
+pub(crate) use crate::loose_accept::can_accept_drop;
 pub(crate) use crate::loose_ground::block_material_in;
 use crate::loose_ground::Ground;
 use crate::saving::Saving;
@@ -183,12 +184,16 @@ impl Loose {
         ground: Ground<'_>,
         dt: f32,
         eye: Vec3,
+        gravity: [f64; 3],
         sim: Option<&mw_world::sim_range::SimRange>,
         survival: Option<&mut Survival<'_>>,
     ) {
         let items = survival.as_deref().map(|s| s.items);
         let limit = |item: u32| items.map_or(64, |r| max_stack_or(r, item));
-        let env = DropEnv::base_overworld();
+        let env = DropEnv {
+            frame: mw_physics::FrameSample::stationary(0, gravity),
+            ..DropEnv::base_overworld()
+        };
         let overworld = DropLocation::overworld();
         if let Some(range) = sim {
             self.drops
@@ -198,10 +203,12 @@ impl Loose {
         } else {
             self.drops.step_in(&overworld, dt, &env, &ground, &limit);
         }
-        if survival.is_some() {
-            let body = crate::actions::body(eye);
-            self.drops
-                .collect_in(&overworld, body.to_array(), dt, &mut |_, n| n);
+        if let Some(s) = survival {
+            let body = crate::actions::body(eye).to_array();
+            let drop_items = self.drops.items().cloned();
+            self.drops.attract_in(&overworld, body, dt, &|it, d, n| {
+                can_accept_drop(s, drop_items.as_deref(), it, d, n)
+            });
         }
     }
 }

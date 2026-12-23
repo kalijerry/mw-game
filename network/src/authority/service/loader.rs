@@ -107,11 +107,8 @@ impl Loader {
                 }
             }
         }
-        let site_ids: BTreeMap<&str, BlockId> = mw_sites::EXTRA_BLOCKS
-            .iter()
-            .copied()
-            .filter_map(|n| original.lookup(n).map(|id| (n, id)))
-            .collect();
+        let site_ids = crate::authority::frontier_loot::collect_site_ids(&mut original, &registry)
+            .map_err(anyhow::Error::msg)?;
         let mut remap = Vec::new();
         for i in 0..original.len() {
             let name = &original
@@ -293,8 +290,8 @@ mod tests {
         let probe = ChunkPos::new(-62, 4, 42);
         let d_std = digest(&std_loader.load(probe).unwrap());
         let d_fr = digest(&fr_loader.load(probe).unwrap());
-        assert_eq!(d_std, 0x66d4_788a_818c_141f);
-        assert_eq!(d_fr, 0x90db_d621_89b0_17db);
+        assert_eq!(d_std, 0x8a80_a0a5_dbc4_ff2a);
+        assert_eq!(d_fr, 0xb6fc_d64c_2044_8552);
         assert_ne!(d_std, d_fr);
     }
 }

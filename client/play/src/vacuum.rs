@@ -23,6 +23,32 @@ impl VoxelGame {
         (is_vacuum_card(key) && self.is_vacuum_chest(pos)).then_some(key)
     }
 
+    /// 把 `pos` 处箱子里已有种类的掉落物排进一次吸取；那里没有装着东西的箱子返回 `false`。
+    pub(crate) fn gather_into(&mut self, pos: BlockPos, items: &mw_items::ItemRegistry) -> bool {
+        let Some(state) = self.dim.simulation.edit(mw_mod_logistics::LOGISTICS_ID) else {
+            return false;
+        };
+        let Some(factory) = state.factory.as_mut() else {
+            return false;
+        };
+        let Some(chest) = state.base.chests.chest_at(self.dim.streamer.world(), pos) else {
+            return false;
+        };
+        let chest = chest.read().unwrap_or_else(|e| e.into_inner());
+        let names: Vec<String> = chest
+            .slots()
+            .iter()
+            .flatten()
+            .map(|s| items.get(s.item).key.clone())
+            .collect();
+        let queued = !names.is_empty();
+        let at = [pos.x, pos.y, pos.z];
+        factory
+            .vacuum
+            .burst(at, mw_sandbox::wand::GATHER_RANGE, names);
+        queued
+    }
+
     /// 查看单机吸物箱的名单。没有卡时不限制物品种类，空名单拒收全部。
     pub fn vacuum_filter(&self, pos: BlockPos) -> Option<&[String]> {
         self.dim

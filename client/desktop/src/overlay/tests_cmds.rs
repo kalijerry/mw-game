@@ -2,12 +2,13 @@
 
 use super::tests::{rig, say};
 use mw_player::FrameInput;
+use mw_world::Coord;
 use std::time::{Duration, Instant};
 
 fn load_around_player(g: &mut mw_play::VoxelGame) {
     let deadline = Instant::now() + Duration::from_secs(60);
     let p = g.player().body.pos;
-    let above = mw_world::BlockPos::new(p.x as i32, p.y as i32 + 6, p.z as i32);
+    let above = mw_world::BlockPos::new(p.x as Coord, p.y as Coord + 6, p.z as Coord);
     while Instant::now() < deadline && g.block(above).is_none() {
         g.frame(&FrameInput::default(), 1. / 60.);
         std::thread::sleep(Duration::from_millis(5));
@@ -24,9 +25,9 @@ fn setblock_needs_cheats_then_places_relative_to_the_player() {
     assert!(reply.contains("已在") && reply.contains("stone"), "{reply}");
     let p = g.player().body.pos;
     let at = mw_world::BlockPos::new(
-        p.x.floor() as i32,
-        p.y.floor() as i32 + 6,
-        p.z.floor() as i32,
+        p.x.floor() as Coord,
+        p.y.floor() as Coord + 6,
+        p.z.floor() as Coord,
     );
     assert_ne!(g.block(at), Some(mw_world::AIR));
     assert!(say(&mut o, &mut g, &mut u, "/setblock ~ ~6 ~ nonsense").contains("没有叫"));
@@ -118,14 +119,16 @@ fn tp_and_waypoints_reject_out_of_bounds_nan_inf_and_overflow() {
     let (mut o, mut g, mut u) = rig();
     say(&mut o, &mut g, &mut u, "/cheats on");
     let before = g.player().body.pos;
+    let edge = mw_world::HORIZONTAL_LIMIT as i128 * 2;
+    let (low, high) = (format!("/tp -{edge} 64 0"), format!("/tp {edge} 64 0"));
     for bad in [
         "/tp 1e30 64 0",
         "/tp nan 64 0",
         "/tp inf 64 0",
         "/tp -inf 64 0",
         "/tp 1e309 64 0",
-        "/tp -2147483648 64 0",
-        "/tp 2147483647 64 0",
+        &low,
+        &high,
     ] {
         let reply = say(&mut o, &mut g, &mut u, bad);
         assert!(
@@ -153,7 +156,7 @@ fn tp_and_waypoints_reject_out_of_bounds_nan_inf_and_overflow() {
     g.player_mut().body.pos = before;
 
     // 传送到已存在的越界路标也应被拒绝（此时尚未有合法传送挂起）。
-    o.waypoints.add("edge_oob", [i32::MAX, 64, 0]).unwrap();
+    o.waypoints.add("edge_oob", [Coord::MAX, 64, 0]).unwrap();
     let wp_reply = say(&mut o, &mut g, &mut u, "/tp edge_oob");
     assert!(
         wp_reply.contains(&mw_world::HORIZONTAL_LIMIT.to_string()),

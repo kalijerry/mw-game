@@ -11,6 +11,7 @@ use mw_actions::base::{BaseStages, BaseViews};
 use mw_actions::reach::{check_aim_within, Sight};
 use mw_actions::Outcome;
 use mw_mod_husbandry::host::{TroughUse, FODDER_ITEM, TROUGH_BLOCK};
+use mw_mod_husbandry::wild_hive_species;
 use mw_mod_player::{Intent, Mode, Op, PlayerDomain, PlayerStage};
 use mw_runtime::action::{Domain, Ledger, ResKey};
 use mw_session::PlayerId;
@@ -44,7 +45,11 @@ pub(in crate::authority) fn peek_break(
     (name == TROUGH_BLOCK).then_some(Broken { pos })
 }
 
-fn player_stage(views: &BaseViews<'_>, player: PlayerId, ops: Vec<Op>) -> Result<PlayerStage> {
+pub(super) fn player_stage(
+    views: &BaseViews<'_>,
+    player: PlayerId,
+    ops: Vec<Op>,
+) -> Result<PlayerStage> {
     let mut stage = PlayerStage::default();
     for op in ops {
         let intent = Intent {
@@ -59,7 +64,7 @@ fn player_stage(views: &BaseViews<'_>, player: PlayerId, ops: Vec<Op>) -> Result
     Ok(stage)
 }
 
-/// 主手点饲槽：喂饲料、开始繁殖或取走产出。不是饲槽的交互返回 `None`，交给基础规则。
+/// 主手点饲槽（喂饲料、开始繁殖或取走产出）或野生蜂巢（收蜂）。其余交互返回 `None`，交给基础规则。
 pub(in crate::authority) fn plan_use(
     st: &mut AuthorityState,
     views: &BaseViews<'_>,
@@ -71,12 +76,14 @@ pub(in crate::authority) fn plan_use(
     if st.husbandry.is_none() {
         return Ok(None);
     }
-    let is_trough = views
+    let name = views
         .terrain
         .block(pos)
-        .and_then(|b| st.block_names.get(b.0 as usize))
-        .is_some_and(|name| name == TROUGH_BLOCK);
-    if !is_trough {
+        .and_then(|b| st.block_names.get(b.0 as usize));
+    if let Some(species) = name.and_then(|n| wild_hive_species(n)) {
+        return super::hive::plan_hive(views, player, species, pos, expect_rev).map(Some);
+    }
+    if name.is_none_or(|name| name != TROUGH_BLOCK) {
         return Ok(None);
     }
     let core = views.player.core(player.0).context("player missing")?;

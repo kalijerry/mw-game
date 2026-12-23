@@ -3,7 +3,7 @@
 use super::{state::AuthorityState, TerrainSnapshot, TERRAIN_ID};
 use anyhow::{Context, Result};
 use mw_coord::Coord;
-use mw_world::{BlockPos, BlockRegistry, Registry, AIR};
+use mw_world::{Aabb, BlockPos, BlockRegistry, Registry, AIR};
 use std::sync::LazyLock;
 
 // 存档只记录名称与编号，服务端重建的只读表把非空气方块一律视为实心。
@@ -16,17 +16,17 @@ static GROUND: LazyLock<Result<Registry, String>> = LazyLock::new(|| {
 
 /// 玩家入场或换维后的落点：优先回到上次下线或离开该维度的位置，其次是该维度的出生点，
 /// 再次是授权块里的安全地面。与单机的落点规则一致。
-pub(super) fn landing_feet(st: &AuthorityState, ticket: &[u8; 32]) -> Result<[f32; 3]> {
+pub(super) fn landing_feet(st: &AuthorityState, ticket: &[u8; 32]) -> Result<[f64; 3]> {
     if let Some((player, _)) = st.grants.authorize_any(ticket) {
         let remembered = st.players.remembered(player, st.cur_dim.as_str());
-        if let Some(feet) = remembered.map(|p| p.map(|v| v as f32)) {
+        if let Some(feet) = remembered {
             if super::presence::clear(st, ticket, feet, feet) {
                 return Ok(feet);
             }
         }
     }
     let at = find_spawn(st, ticket)?;
-    Ok([at.x as f32 + 0.5, at.y as f32, at.z as f32 + 0.5])
+    Ok([at.x as f64 + 0.5, at.y as f64, at.z as f64 + 0.5])
 }
 
 /// 落点查找只看已驻留的区块：区域模式下先把记住的位置和出生点所在的块补载进来。
@@ -36,7 +36,7 @@ pub(super) fn prepare_landing(st: &mut AuthorityState, ticket: &[u8; 32]) {
     };
     let mut cells = Vec::new();
     if let Some(p) = st.players.remembered(player, st.cur_dim.as_str()) {
-        if st.grants.approach(player, p.map(|v| v as f32)) && !st.presence.has_lease(player) {
+        if st.grants.approach(player, p) && !st.presence.has_lease(player) {
             st.note_approach(player);
         }
         cells.push([
@@ -52,7 +52,7 @@ pub(super) fn prepare_landing(st: &mut AuthorityState, ticket: &[u8; 32]) {
         // 头一次进额外维度：落脚处可能离玩家原来的位置很远，兴趣范围先挪过去。
         let first = cells.is_empty() && !st.cur_dim.is_main();
         if first
-            && st.grants.approach(player, [x as f32, y as f32, z as f32])
+            && st.grants.approach(player, [x as f64, y as f64, z as f64])
             && !st.presence.has_lease(player)
         {
             st.note_approach(player);
@@ -80,11 +80,18 @@ pub(super) fn find_spawn(st: &AuthorityState, ticket: &[u8; 32]) -> Result<Block
         Some(terrain.chunks.get(&p.chunk())?.get(p.local()))
     };
     let safe = |floor: BlockPos| {
-        allowed(floor)
-            .and_then(|id| st.block_names.get(id.0 as usize))
-            .and_then(|name| ground.lookup(name))
-            .is_some_and(|id| ground.is_solid(id) && !ground.is_liquid(id))
-            && allowed(floor.offset([0, 1, 0])) == Some(AIR)
+        allowed(floor).is_some_and(|id| {
+            let name = st.block_names.get(id.0 as usize);
+            match name.and_then(|n| ground.lookup(n)) {
+                Some(known) => ground.is_solid(known) && !ground.is_liquid(known),
+                // 内容包的方块（厂房地板、外壳）不在地形表里：按服务端的整格碰撞认。
+                None => st.block_table.collision_boxes(id) == [Aabb::FULL],
+            }
+        })
+            // 脚泡在一格深的静水里也站得住，头要露在外面。
+            && allowed(floor.offset([0, 1, 0])).is_some_and(|id| {
+                id == AIR || st.block_names.get(id.0 as usize).is_some_and(|n| n == "base:water")
+            })
             && allowed(floor.offset([0, 2, 0])) == Some(AIR)
     };
     if let Some([x, y, z]) = st
@@ -175,6 +182,40 @@ mod tests {
             } else {
                 assert!(find_spawn(&st, &ticket).is_err());
             }
+        }
+        Ok(())
+    }
+
+    #[test]
+    fn content_floors_and_shallow_water_are_standable() -> Result<()> {
+        let ticket = [42; 32];
+        let pos = ChunkPos::new(0, 0, 0);
+        let names = Arc::new(NameTable::from_names(vec![
+            "base:air".into(),
+            "base:water".into(),
+            "base:cleanroom_panel".into(),
+            "base:sand".into(),
+        ]));
+        // 厂房地板不在地形表里；沙地上一格静水要能站，两格深不行。
+        let cases: [(&[u32], bool); 3] = [(&[2], true), (&[3, 1], true), (&[3, 1, 1], false)];
+        for (column, stands) in cases {
+            let mut chunk = Chunk::default();
+            for (y, id) in column.iter().enumerate() {
+                chunk.set(LocalPos::new(0, y as u8, 0), BlockId(*id));
+            }
+            let mut modules = ModuleSet::new();
+            modules.add(TerrainModule::new((*names).clone(), [(pos, chunk)].into()));
+            let mut st = AuthorityState::for_test(
+                modules.build(WorldConfig::default()).unwrap(),
+                names.clone(),
+                names.clone(),
+                Default::default(),
+                Default::default(),
+            );
+            st.spawn = Some([0, 0, 0]);
+            st.grants.grant(hash_ticket(&ticket), PlayerId(1), 1, pos)?;
+            let found = find_spawn(&st, &ticket);
+            assert_eq!(found.is_ok(), stands, "{column:?}");
         }
         Ok(())
     }

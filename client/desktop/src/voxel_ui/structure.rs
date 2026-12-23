@@ -6,7 +6,7 @@ use mw_play::{CellState, PlanSheet, VoxelGame};
 use mw_ui::i18n::{tr, tr_args};
 use mw_ui::machine::Tone;
 use mw_ui::site_diagram::{Layer, Mark};
-use mw_world::{BlockId, BlockPos, BlockRegistry};
+use mw_world::{BlockId, BlockPos, BlockRegistry, Coord};
 use std::collections::BTreeMap;
 
 fn block_name(game: &VoxelGame, block: BlockId) -> String {
@@ -31,7 +31,7 @@ pub(super) fn layers(cells: &[(BlockPos, CellState)], controller: BlockPos) -> V
     let (Some(z0), Some(z1)) = (zs.clone().min(), zs.max()) else {
         return Vec::new();
     };
-    let mut by_y: BTreeMap<i32, Vec<(u32, u32, Mark)>> = BTreeMap::new();
+    let mut by_y: BTreeMap<Coord, Vec<(u32, u32, Mark)>> = BTreeMap::new();
     for &(pos, state) in cells {
         let mark = match state {
             _ if pos == controller => Mark::Controller,

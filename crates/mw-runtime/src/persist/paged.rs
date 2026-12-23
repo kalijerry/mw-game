@@ -76,7 +76,14 @@ pub(super) fn restore_node(
         domain: node.name.into(),
         reason,
     };
-    let saved = read_paged(store, key, directory).map_err(|e| restore_err(e.to_string()))?;
+    let saved = read_paged(store, key, directory).map_err(|e| match e {
+        mw_save::SaveError::Version(found) => SaveError::FutureVersion {
+            domain: node.name.into(),
+            found,
+            current: node.version,
+        },
+        other => restore_err(other.to_string()),
+    })?;
     let mut r = Reader::new(&saved.root);
     let found = r.u32().map_err(restore_err)?;
     let root = r.bytes().map_err(restore_err)?;

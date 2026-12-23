@@ -93,7 +93,7 @@ fn capture(game: &mut VoxelGame, gpu: &mut Renderer, time: f32, path: &Path) -> 
     if let Ok(weather) = env::var("MW_WEATHER") {
         game.set_time_hours(time * 24.);
         game.set_weather(&weather)?;
-        view::WeatherView::default().update(gpu, game, out.camera.eye.as_vec3(), 0.);
+        view::WeatherView::default().update(gpu, game, out.camera.eye, 0.);
     }
     crate::top_effects::ready(gpu, game);
     let lift = env::var("MW_LIFT").ok().and_then(|v| v.parse().ok());

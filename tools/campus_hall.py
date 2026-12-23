@@ -13,7 +13,7 @@ PRINTS = ROOT / "crates/mw-factory-host/data/prints"
 SHARED = (ROOT / "crates/mw-factory-host/src/plants/shared.rs").read_text(encoding="utf-8")
 # 密封方块以规则代码里的清单为准。
 WALLS = set(re.findall(r'"(\w+)"', re.search(r"const WALLS.*?\];", SHARED, re.S).group()))
-OTHER = ("door_", "cleanroom_door", "port_", "pipe_t", "cable_t", "plant_filter", "plant_exhaust", "plant_esd_floor")
+OTHER = ("door_", "cleanroom_door", "air_shower", "plant_esd_floor", "yellowroom_floor", "port_", "pipe_t", "cable_t", "plant_filter", "plant_exhaust")
 CELLS_PER_FAN, CELLS_PER_FILTER = 4000, 5000
 # 一个能量口带多少用电，留了余量。
 PER_PORT = 600
@@ -22,13 +22,18 @@ PIPE, CABLE, PORT = "pipe_t4", "cable_t5", "port_energy_t5"
 SIDES = {"west": (0, -1), "east": (0, 1), "north": (2, -1), "south": (2, 1)}
 
 
+def widths(*topics):
+    """几个造型主题里各种设备朝南摆时有多宽，取自造型占格。"""
+    bodies = "\n".join((ROOT / f"crates/mw-machine/data/bodies/{topic}.txt").read_text(encoding="utf-8") for topic in topics)
+    # 同一个造型的几种设备写在一行里。
+    return {b: int(w) for names, w in re.findall(r"^((?:[a-z]\w* )+)(\d+) \d+ \d+$", bodies, re.M) for b in names.split()}
+
+
 def stations(plant, *more):
     """一座厂各种工位的 (宽, 用电)：宽取自造型占格，用电取自玩法数据。造型分几个主题写的，把其余主题列在后面。"""
     rules = (ROOT / f"crates/mw-factory-host/src/plants/{plant}.rs").read_text(encoding="utf-8")
     power = {b: int(p) for b, p in re.findall(r'block: "(\w+)",.*?power: (\d+),', rules, re.S)}
-    bodies = "\n".join((ROOT / f"crates/mw-machine/data/bodies/{topic}.txt").read_text(encoding="utf-8") for topic in (plant, *more))
-    # 同一个造型的几种设备写在一行里。
-    wide = {b: int(w) for names, w in re.findall(r"^((?:[a-z]\w* )+)(\d+) \d+ \d+$", bodies, re.M) for b in names.split()}
+    wide = widths(plant, *more)
     return {b: (wide[b], p) for b, p in power.items()}
 
 
@@ -53,7 +58,7 @@ class Hall:
 
     def __init__(self, s, name, xs, zs, top, terminal="plant_terminal_car"):
         self.s, self.name, self.xs, self.zs, self.top = s, name, xs, zs, top
-        self.key, self.power, self.used = terminal, 0, set()
+        self.key, self.power, self.used, self.per_fan = terminal, 0, set(), CELLS_PER_FAN
 
     def _out(self, side, pos, n, y=1):
         """某面墙上 `pos` 处往外第 `n` 格，0 是墙本身。"""
@@ -124,22 +129,26 @@ class Hall:
                     todo.append(at)
         return seen
 
-    def finish(self, door, per_filter=CELLS_PER_FILTER):
-        """`door` 是南墙卷帘门的西边一格；`per_filter` 是一台过滤单元管多少格，洁净要求高就调小。"""
+    def finish(self, door, per_filter=CELLS_PER_FILTER, filters="plant_filter_t1", gate="door_shutter"):
+        """`door` 是南墙卷帘门的西边一格，终端在它西边；`gate` 给 `None` 就不开这道门，另外留人走的门。
+
+        `per_filter` 是一台过滤单元管多少格，洁净要求高就调小，`filters` 换更高一级的。
+        """
         s, z = self.s, self.zs[1]
-        s.box((door - 1, door + 5), (1, 6), z, "plant_column"), s.box((door, door + 4), (1, 5), z, "door_shutter")
+        if gate:
+            s.box((door - 1, door + 5), (1, 6), z, "plant_column"), s.box((door, door + 4), (1, 5), z, gate)
         self.terminal = (door - 3, 1, z - 1)
         s.put(*self.terminal, self.key)
         inside = self._air()
         # 屋顶上直接挨着室内空气的格子，均匀挑一些装排风扇和过滤单元。
-        spots = [(x, y + 1, k) for x, y, k in inside if s.cells.get((x, y + 1, k)) in ("plant_roof", "plant_housing") and y > 10]
+        spots = [(x, y + 1, k) for x, y, k in inside if s.cells.get((x, y + 1, k)) in ("plant_roof", "plant_housing", "cleanroom_wall") and y > 10]
         spots.sort(key=lambda c: (c[0] // 6, c[2], c[0]))
-        fans, filters = len(inside) // CELLS_PER_FAN + 1, len(inside) // per_filter + 1
-        total = fans + filters
+        fans, clean = len(inside) // self.per_fan + 1, len(inside) // per_filter + 1
+        total = fans + clean
         assert len(spots) >= total, f"{self.name} 屋顶装不下 {total} 台风机"
         for n in range(total):
-            s.put(*spots[n * len(spots) // total], "plant_exhaust" if n * fans // total != (n + 1) * fans // total else "plant_filter_t1")
-        self.power += filters
+            s.put(*spots[n * len(spots) // total], "plant_exhaust" if n * fans // total != (n + 1) * fans // total else filters)
+        self.power += clean
         left, x = self.power // PER_PORT + 1, self.xs[1] - 3
         while left:
             near = {x + d for d in (-1, 0, 1)}
@@ -148,7 +157,7 @@ class Hall:
                 s.put(*self._out("north", x, 2), "creative_source")
                 left -= 1
             x -= 2
-        print(f"{self.name}：{len(inside)} 格，风机 {fans}，过滤 {filters}，用电 {self.power}")
+        print(f"{self.name}：{len(inside)} 格，风机 {fans}，过滤 {clean}，用电 {self.power}")
         return self
 
     def export(self, tool="gen_campus_car.py"):

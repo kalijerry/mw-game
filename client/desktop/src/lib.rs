@@ -20,6 +20,7 @@ mod gameui;
 mod global_light;
 mod gpu_bench;
 mod hand;
+mod headless_host;
 #[cfg(feature = "lab")]
 mod lab;
 mod metal_backend;
@@ -28,6 +29,7 @@ mod overlay;
 pub mod particles;
 mod probe;
 mod sfx;
+mod smoke;
 mod storage;
 mod survival;
 #[cfg(feature = "factory")]
@@ -56,11 +58,8 @@ mod voxel_vault;
 mod voxel_view;
 
 use mw_graphics::voxel::pack::Tier;
-use mw_play::VoxelGame;
-use mw_player::FrameInput;
-use mw_stream::{LodRing, StreamConfig};
 use mw_telemetry::Level;
-use std::{env, path::Path, time::Duration};
+use std::{env, path::Path};
 
 /// 版本号与构建标记（滚动测试版由 `MW_BUILD` 注入），显示在窗口标题。
 fn build_tag() -> String {
@@ -69,36 +68,6 @@ fn build_tag() -> String {
         env!("CARGO_PKG_VERSION"),
         option_env!("MW_BUILD").unwrap_or("dev")
     )
-}
-
-/// 不需要显卡的快检：读材质包，生成一小块世界，确认能出网格并且玩家落地。
-fn smoke() -> Result<(), String> {
-    let (models, problems) = voxel_pack::models();
-    if let Some(p) = problems.first() {
-        return Err(mw_ui::i18n::tr_args(
-            "desk.main.pack_problem",
-            &[("problem", p)],
-        ));
-    }
-    let cfg = StreamConfig {
-        radius_h: 2,
-        radius_v: 1,
-        lod: Vec::<LodRing>::new(),
-        ..StreamConfig::default()
-    };
-    let mut game = VoxelGame::open_with(&models, None, 2026, cfg)?;
-    let mut meshes = 0;
-    for _ in 0..3000 {
-        meshes += game.frame(&FrameInput::default(), 1. / 60.).meshes.len();
-        if meshes > 0 && game.player().body.on_ground {
-            return Ok(());
-        }
-        std::thread::sleep(Duration::from_millis(5));
-    }
-    Err(mw_ui::i18n::tr_args(
-        "desk.main.world_timeout",
-        &[("meshes", &meshes.to_string())],
-    ))
 }
 
 fn run() -> Result<(), String> {
@@ -134,7 +103,7 @@ fn run() -> Result<(), String> {
         Tier::Baseline
     };
     if has("--smoke") {
-        let res = smoke();
+        let res = smoke::run();
         match &res {
             Ok(()) => diag::log(Level::Info, "mw_desktop", "smoke ok"),
             Err(e) => diag::log(Level::Error, "mw_desktop", &format!("smoke failed: {e}")),
@@ -220,10 +189,10 @@ pub fn main() -> std::process::ExitCode {
 
 #[test]
 fn outage_and_collection() {
-    smoke().unwrap();
+    smoke::run().unwrap();
 }
 
 #[test]
 fn voxel_world_smoke() {
-    smoke().unwrap();
+    smoke::run().unwrap();
 }

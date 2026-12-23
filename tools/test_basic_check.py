@@ -12,6 +12,7 @@ KNOWN = {
     "middle": ("crates/middle", {"core"}),
     "far": ("crates/far", {"middle"}),
     "app": ("client/app", {"core"}),
+    "server": ("network/server", set()),
 }
 
 
@@ -30,16 +31,22 @@ class BasicCheckTest(unittest.TestCase):
         changed = ["client/rust-toolchain.toml"]
         self.assertEqual(basic.affected(changed, KNOWN, "client"), ["app"])
         self.assertEqual(basic.affected(changed, KNOWN, "root"), [])
+        self.assertEqual(basic.affected(changed, KNOWN, "network"), [])
+        root_changed = ["rust-toolchain.toml"]
+        self.assertEqual(basic.affected(root_changed, KNOWN, "root"), ["core", "far", "middle"])
+        self.assertEqual(basic.affected(root_changed, KNOWN, "network"), ["server"])
+        self.assertEqual(basic.affected(root_changed, KNOWN, "client"), [])
 
-    def test_wide_coordinates_are_checked_only_for_converted_packages(self):
-        known = basic.packages()
-        for workspace, ready in basic.WIDE.items():
-            self.assertEqual({basic.workspace_of(known[name][0]) for name in ready}, {workspace})
-        wide = [c for c in basic.commands("lint", ["mw-world"], known) if "mw-coord/wide" in c]
-        self.assertEqual(len(wide), 1)
-        done = {name for ready in basic.WIDE.values() for name in ready}
-        plain = min(set(known) - done)
-        self.assertEqual([c for c in basic.commands("lint", [plain], known) if "mw-coord/wide" in c], [])
+    def test_every_package_using_world_coordinates_is_checked_wide(self):
+        known = {"mw-coord": ("crates/mw-coord", set()), "mw-world": ("crates/mw-world", {"mw-coord"}),
+                 "mw-play": ("client/play", {"mw-world"}), "mw-stream": ("client/stream", {"mw-coord"}), "mw-chat": ("client/chat", {"serde"})}
+        self.assertEqual(basic.coord_users(known, "root"), ["mw-coord", "mw-world"])
+        self.assertEqual(basic.coord_users(known, "client"), ["mw-play", "mw-stream"])
+        wide = [c for c in basic.commands("lint", ["mw-play"], known) if "mw-coord/wide" in c]
+        self.assertEqual(wide, [basic.wide_command(["mw-play", "mw-stream"], known)])
+        # 特性要由直接依赖 mw-coord 的包带进去。
+        self.assertIn("mw-stream", basic.wide_command(["mw-play"], known))
+        self.assertEqual([c for c in basic.commands("lint", ["mw-chat"], known) if "mw-coord/wide" in c], [])
 
     def test_factory_content_changes_also_assemble_the_server_factory(self):
         known = {"mw-content": ("crates/mw-content", set()), "mw-network": ("network", set())}

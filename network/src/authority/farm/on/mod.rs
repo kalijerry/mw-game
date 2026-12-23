@@ -12,6 +12,8 @@
 mod grid;
 pub(in crate::authority) mod plan;
 mod plant_plan;
+#[cfg(feature = "husbandry")]
+mod scoop;
 mod specs;
 mod step;
 

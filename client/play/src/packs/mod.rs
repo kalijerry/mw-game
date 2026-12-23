@@ -8,6 +8,8 @@ pub mod farm;
 #[cfg(feature = "farm")]
 mod farm_data;
 #[cfg(feature = "farm")]
+mod farm_hive;
+#[cfg(feature = "farm")]
 mod farm_ops;
 #[cfg(feature = "farm")]
 mod farm_plants;
@@ -24,6 +26,8 @@ pub mod husbandry;
 pub(crate) mod husbandry_data;
 #[cfg(feature = "husbandry")]
 mod husbandry_graze;
+#[cfg(feature = "husbandry")]
+mod husbandry_hive;
 #[cfg(feature = "husbandry")]
 mod husbandry_host;
 #[cfg(feature = "husbandry")]

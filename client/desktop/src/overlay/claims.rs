@@ -54,9 +54,11 @@ mod inner {
     };
     use mw_play::VoxelGame;
     use mw_runtime::{CommandError, ModuleSet, RawCmd, World, WorldConfig};
+    use mw_world::coord;
+    use mw_world::Coord;
     use mw_world::CHUNK_SIZE;
 
-    pub(super) type ClaimRow = (i32, i32, i32, i32, String);
+    pub(super) type ClaimRow = (Coord, Coord, i32, i32, String);
 
     pub(super) fn to_layer(rects: Vec<ClaimRect>) -> Vec<ClaimRow> {
         rects
@@ -70,13 +72,13 @@ mod inner {
         let parts: Vec<&str> = body.split_ascii_whitespace().collect();
         match parts.as_slice() {
             [op @ ("claim" | "unclaim")] => {
-                let cx = (player_pos.x.floor() as i32).div_euclid(CHUNK_SIZE);
-                let cz = (player_pos.z.floor() as i32).div_euclid(CHUNK_SIZE);
+                let cx = (player_pos.x.floor() as Coord).div_euclid(coord(CHUNK_SIZE));
+                let cz = (player_pos.z.floor() as Coord).div_euclid(coord(CHUNK_SIZE));
                 Ok(format!("{op} {cx} {cz}"))
             }
             [op @ ("claim" | "unclaim"), x, z] => {
-                let cx: i32 = x.parse().map_err(|_| "区块 X 坐标无效")?;
-                let cz: i32 = z.parse().map_err(|_| "区块 Z 坐标无效")?;
+                let cx: Coord = x.parse().map_err(|_| "区块 X 坐标无效")?;
+                let cz: Coord = z.parse().map_err(|_| "区块 Z 坐标无效")?;
                 Ok(format!("{op} {cx} {cz}"))
             }
             ["team", name] => Ok(format!("team {name}")),

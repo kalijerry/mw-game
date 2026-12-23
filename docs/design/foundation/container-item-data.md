@@ -46,7 +46,7 @@
 
 ## 5. 实现与验收记录
 
-[开局迁移](../../../client/play/src/container_migration.rs)在存档锁内先恢复日志，再以只读方式检查两个域。旧布局先做双域版本迁移，之后按 #1075 转成代文件。已经是代文件布局时只提交更新过的域，保留清单中未变的域。可写打开仍走主干的区域巡检。两域无需升级时，其他损坏域沿用原有隔离与提示策略。
+[开局迁移](../../../client/container-migration/src/migration.rs)在存档锁内先恢复日志，再以只读方式检查两个域。旧布局先做双域版本迁移，之后按 #1075 转成代文件。已经是代文件布局时只提交更新过的域，保留清单中未变的域。可写打开仍走主干的区域巡检。两域无需升级时，其他损坏域沿用原有隔离与提示策略。
 
 [保存](../../../client/play/src/session_save.rs)先编码两个域，失败会阻止单独刷出驱逐区块，等下一次完整快照。桌面收到世界提交错误时跳过背包写入和退出备份。玩家文件与世界断电同时提交仍由 #1075 跟进。
 
@@ -64,7 +64,7 @@
 
 | 单机 | 独立服务端 + 真实客户端 | 纯底座构建（`--no-default-features`） |
 | --- | --- | --- |
-| [箱、炉和遗物取回](../../../client/play/tests/container_data.rs)、[多箱](../../../client/play/tests/life.rs)、[两种布局升级](../../../client/play/tests/container_upgrade.rs)及[拆除保护](../../../client/play/src/container_edits.rs)通过本地自动化。未做图形窗口人工操作。 | 未验收。需要 #1143、#1140 接线后验证两端争抢、重连重发和服务端重启。 | 无默认特性复跑箱、炉、遗物和旧档用例。[故障注入](../../../client/play/src/container_migration/recovery.rs)在旧布局每次写入和代文件每个提交操作中断，重开核对两个域同时为旧版或新版。该构建不安装管网。 |
+| [箱、炉和遗物取回](../../../client/play/tests/container_data.rs)、[多箱](../../../client/play/tests/life.rs)、[两种布局升级](../../../client/play/tests/container_upgrade.rs)及[拆除保护](../../../client/play/src/container_edits.rs)通过本地自动化。未做图形窗口人工操作。 | 未验收。需要 #1143、#1140 接线后验证两端争抢、重连重发和服务端重启。 | 无默认特性复跑箱、炉、遗物和旧档用例。[故障注入](../../../client/container-migration/src/migration/recovery.rs)在旧布局每次写入和代文件每个提交操作中断，重开核对两个域同时为旧版或新版。该构建不安装管网。 |
 
 ## 修订记录
 

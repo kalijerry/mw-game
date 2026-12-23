@@ -29,8 +29,8 @@ fn door_boxes_match_the_default_pack() {
         assert_eq!(boxes, want, "{name}");
         seen += 1;
     }
-    // 十一种开合件去掉布帘，开关各一。
-    assert_eq!(seen, 20);
+    // 十二种开合件去掉布帘，开关各一。
+    assert_eq!(seen, 22);
 }
 
 #[test]

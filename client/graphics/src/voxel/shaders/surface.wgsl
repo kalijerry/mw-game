@@ -3,7 +3,7 @@
 //   sunlit(s, world)               太阳照到多少，s 是阴影图坐标，world 是世界位置
 //   cloud_layer(at, dir, back)     沿视线叠上云
 //   mirrored_clouds(at, dir, back) 水面里看到的云，可以更省
-// 空气里的光柱不在这里算，见 ../../shafts.wgsl。
+// 空气里的光柱不在这里算，见 top/air.wgsl。
 // 草叶和液面摆动的空间频率：约 0.9、0.8、0.7、0.5，取成每 4096 格整数个周期，换渲染原点时不跳。
 const WAVES = vec4(587., 521., 456., 326.) * (6.28318530718 / 4096.);
 @group(1) @binding(0) var tiles: texture_2d_array<f32>;
@@ -253,7 +253,7 @@ fn hazy(to: vec3<f32>) -> vec3<f32> {
 }
 
 @fragment fn opaque(i: Out) -> @location(0) vec4<f32> {
-    let tex = tile_color(i.uv, i.tile);
+    let tex = tile_smooth(i.uv, i.tile);
     let flame = is_flame(i.flags);
     var lit: vec3<f32>;
     if flame {

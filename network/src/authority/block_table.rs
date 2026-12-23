@@ -210,7 +210,6 @@ impl BlockTable {
     }
 
     /// 阻挡身体的盒子，单位 1/32 格；空气、水、草、火把与打开的门没有盒子。
-    #[cfg_attr(not(test), allow(dead_code))]
     pub(super) fn collision_boxes(&self, block: BlockId) -> &[Aabb] {
         self.boxes.get(block.0 as usize).map_or(&[], Vec::as_slice)
     }

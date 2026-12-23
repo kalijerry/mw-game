@@ -15,22 +15,23 @@ fn the_clock_runs_on_and_never_turns_back() {
     assert_eq!(clock.show(at(0)), 0);
     clock.sync(50_000, at(0));
     assert_eq!(clock.show(at(700)), 50_700);
-    // 服务端慢了四分之一秒：一秒里慢慢让掉一半，不倒退。
+    // 服务端这一秒只走了四分之三：往后也按这个快慢走，多算的四分之一秒慢慢让掉一半，不倒退。
     clock.sync(50_750, at(1000));
     let mut last = 0;
     for ms in (1000..=2000).step_by(10) {
         let now = clock.show(at(ms));
-        assert!(now > last, "{ms}");
+        assert!(now >= last, "{ms}");
         last = now;
     }
-    assert_eq!(last, 51_875);
-    // 差得太多（睡觉跳过了夜晚）就直接跳。
+    // 51000 + 1000 × 0.75 − 125。
+    assert_eq!(last, 51_625);
+    // 差得太多（睡觉跳过了夜晚）就直接跳，快慢不变。
     assert!(clock.sync(900_000, at(2000)));
-    assert_eq!(clock.show(at(2100)), 900_100);
+    assert_eq!(clock.show(at(2100)), 900_075);
     // 过期旧帧必须拒收，不能让旋转站倒转或跳回过去。
     assert!(!clock.sync(50_000, at(2200)));
     assert!(!clock.sync(899_999, at(2250)));
-    assert_eq!(clock.show(at(2300)), 900_300);
+    assert_eq!(clock.show(at(2300)), 900_225);
 }
 
 #[test]

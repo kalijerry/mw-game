@@ -36,6 +36,7 @@ impl GameplayPack for SurfaceSlidePack {
         PackPhysics {
             materials: vec![(mat_id.clone(), def)],
             block_materials: vec![(self.block.to_owned(), mat_id.clone())],
+            block_physics: Vec::new(),
             pair_overrides: vec![MaterialPairOverride {
                 pair: (player_id, mat_id),
                 effective: def,

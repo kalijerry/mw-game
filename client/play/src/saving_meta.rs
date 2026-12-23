@@ -152,28 +152,17 @@ pub enum SaveNotice {
     DormantPack(String),
 }
 
-pub(super) fn migrate_report_notices(report: &mw_migrate::Report) -> Vec<SaveNotice> {
-    let mut notices = Vec::new();
-    match &report.outcome {
-        mw_migrate::Outcome::Migrated => {
-            notices.push(SaveNotice::Migrated(report.backup.clone()));
+impl From<mw_container_migration::MigrationNotice> for SaveNotice {
+    fn from(notice: mw_container_migration::MigrationNotice) -> Self {
+        match notice {
+            mw_container_migration::MigrationNotice::Migrated(backup) => Self::Migrated(backup),
+            mw_container_migration::MigrationNotice::RolledBack(reason) => Self::RolledBack(reason),
+            mw_container_migration::MigrationNotice::Quarantined(name) => Self::Quarantined(name),
+            mw_container_migration::MigrationNotice::CleanupFailed(warn) => {
+                Self::CleanupFailed(warn)
+            }
         }
-        mw_migrate::Outcome::RolledBack(reason) => {
-            notices.push(SaveNotice::RolledBack(reason.clone()));
-        }
-        mw_migrate::Outcome::NoOp | mw_migrate::Outcome::Refused(_) => {}
     }
-    notices.extend(
-        report
-            .quarantined
-            .iter()
-            .cloned()
-            .map(SaveNotice::Quarantined),
-    );
-    if let Some(warn) = &report.cleanup_warning {
-        notices.push(SaveNotice::CleanupFailed(warn.clone()));
-    }
-    notices
 }
 
 #[cfg(test)]

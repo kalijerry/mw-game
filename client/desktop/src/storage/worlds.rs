@@ -184,6 +184,11 @@ mod tests {
     use super::*;
     use std::time::{Duration, SystemTime};
 
+    /// 当前版本的存档元数据，后面接 `rest`。
+    fn meta(rest: &str) -> String {
+        format!("mw-world-save {}\n{rest}", mw_save::FORMAT_VERSION)
+    }
+
     fn make_world(root: &Path, slug: &str, text: &str, age_secs: u64) -> super::super::SavedWorld {
         let dir = root.join(slug);
         std::fs::create_dir_all(&dir).unwrap();
@@ -202,19 +207,19 @@ mod tests {
         let missing_spawn = make_world(
             &root,
             "missing-spawn",
-            "mw-world-save 1\nseed 7\nrecord overrides ok\nnames 1\nbase:air\n",
+            &meta("seed 7\nrecord overrides ok\nnames 1\nbase:air\n"),
             250,
         );
         let missing_overrides = make_world(
             &root,
             "missing-overrides",
-            "mw-world-save 1\nseed 7\nspawn 0 64 0\nnames 1\nbase:air\n",
+            &meta("seed 7\nspawn 0 64 0\nnames 1\nbase:air\n"),
             200,
         );
         let valid_older = make_world(
             &root,
             "valid-older",
-            "mw-world-save 1\nseed 42\nspawn 0 64 0\nrecord overrides \nnames 1\nbase:air\n",
+            &meta("seed 42\nspawn 0 64 0\nrecord overrides \nnames 1\nbase:air\n"),
             100,
         );
         let valid_dir = valid_older.dir.clone();
@@ -242,10 +247,9 @@ mod tests {
     fn selected_world_opens_exact_save_and_never_falls_back_on_corrupt() {
         let root = std::env::temp_dir().join(format!("mw-selected-test-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&root);
-        let valid_meta =
-            "mw-world-save 1\nseed 42\nspawn 0 64 0\nrecord overrides \nnames 1\nbase:air\n";
-        let first = make_world(&root, "alpha", valid_meta, 100);
-        let second = make_world(&root, "beta", valid_meta, 200);
+        let valid_meta = meta("seed 42\nspawn 0 64 0\nrecord overrides \nnames 1\nbase:air\n");
+        let first = make_world(&root, "alpha", &valid_meta, 100);
+        let second = make_world(&root, "beta", &valid_meta, 200);
         let corrupt = make_world(&root, "bad", "not-a-valid-save\n", 300);
 
         assert_eq!(check_selected_world(&first.dir), Ok(first.dir.clone()));

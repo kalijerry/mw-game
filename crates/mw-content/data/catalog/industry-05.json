@@ -382,6 +382,168 @@
    "existing": [
     "base:high_rack_t4"
    ]
+  },
+  {
+   "file": "content-plants",
+   "section": "35",
+   "listed_as": "base:cleanroom_wall",
+   "ids": [
+    "base:cleanroom_wall"
+   ],
+   "name": "洁净墙板",
+   "kind": "block",
+   "class": "structure",
+   "tier": null,
+   "role": "洁净室的白色墙板",
+   "origin": "circuits",
+   "phase": "first",
+   "existing": [
+    "base:cleanroom_wall"
+   ]
+  },
+  {
+   "file": "content-plants",
+   "section": "35",
+   "listed_as": "base:cleanroom_ceiling",
+   "ids": [
+    "base:cleanroom_ceiling"
+   ],
+   "name": "洁净灯板",
+   "kind": "block",
+   "class": "structure",
+   "tier": null,
+   "role": "嵌在洁净室顶上的灯，也是外壳",
+   "origin": "circuits",
+   "phase": "first",
+   "existing": [
+    "base:cleanroom_ceiling"
+   ]
+  },
+  {
+   "file": "content-plants",
+   "section": "35",
+   "listed_as": "base:yellowroom_wall",
+   "ids": [
+    "base:yellowroom_wall"
+   ],
+   "name": "黄光区墙板",
+   "kind": "block",
+   "class": "structure",
+   "tier": null,
+   "role": "光刻间的米黄墙板",
+   "origin": "circuits",
+   "phase": "first",
+   "existing": [
+    "base:yellowroom_wall"
+   ]
+  },
+  {
+   "file": "content-plants",
+   "section": "35",
+   "listed_as": "base:yellowroom_ceiling",
+   "ids": [
+    "base:yellowroom_ceiling"
+   ],
+   "name": "黄光灯板",
+   "kind": "block",
+   "class": "structure",
+   "tier": null,
+   "role": "光刻间的黄色灯，也是外壳",
+   "origin": "circuits",
+   "phase": "first",
+   "existing": [
+    "base:yellowroom_ceiling"
+   ]
+  },
+  {
+   "file": "content-plants",
+   "section": "35",
+   "listed_as": "base:yellowroom_floor",
+   "ids": [
+    "base:yellowroom_floor"
+   ],
+   "name": "黄光区防静电地板",
+   "kind": "block",
+   "class": "structure",
+   "tier": null,
+   "role": "光刻间的防静电地板",
+   "origin": "circuits",
+   "phase": "first",
+   "existing": [
+    "base:yellowroom_floor"
+   ]
+  },
+  {
+   "file": "content-plants",
+   "section": "35",
+   "listed_as": "base:yellowroom_window",
+   "ids": [
+    "base:yellowroom_window"
+   ],
+   "name": "防紫外观察窗",
+   "kind": "block",
+   "class": "structure",
+   "tier": null,
+   "role": "琥珀色的窗，看得见光刻间里面",
+   "origin": "circuits",
+   "phase": "first",
+   "existing": [
+    "base:yellowroom_window"
+   ]
+  },
+  {
+   "file": "content-plants",
+   "section": "35",
+   "listed_as": "base:plant_filter_yellow",
+   "ids": [
+    "base:plant_filter_yellow"
+   ],
+   "name": "黄光区过滤单元",
+   "kind": "block",
+   "class": "structure",
+   "tier": null,
+   "role": "和二级厂房过滤单元一样，灯光换成黄色",
+   "origin": "circuits",
+   "phase": "first",
+   "existing": [
+    "base:plant_filter_yellow"
+   ]
+  },
+  {
+   "file": "content-plants",
+   "section": "35",
+   "listed_as": "base:air_shower",
+   "ids": [
+    "base:air_shower"
+   ],
+   "name": "风淋门",
+   "kind": "block",
+   "class": "structure",
+   "tier": null,
+   "role": "洁净室的入口，开着也不掉洁净度",
+   "origin": "circuits",
+   "phase": "first",
+   "existing": [
+    "base:air_shower"
+   ]
+  },
+  {
+   "file": "content-plants",
+   "section": "35",
+   "listed_as": "base:plant_gauge",
+   "ids": [
+    "base:plant_gauge"
+   ],
+   "name": "压差指示灯",
+   "kind": "block",
+   "class": "structure",
+   "tier": null,
+   "role": "嵌在厂房墙上，洁净度达标亮绿灯，不达标或漏气亮红灯",
+   "origin": "circuits",
+   "phase": "first",
+   "existing": [
+    "base:plant_gauge"
+   ]
   }
  ]
 }

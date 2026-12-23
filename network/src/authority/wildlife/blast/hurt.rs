@@ -27,7 +27,7 @@ impl AuthorityState {
     /// 推进之后按玩家和敌怪所在格子的波强度结算一次伤害与击退。
     pub(super) fn settle_blast(&mut self) -> Result<()> {
         let mut hurt = Vec::new();
-        for (player, feet) in self.online_positions() {
+        for (player, feet) in self.online_feet() {
             if self.dims.current(player).dim != self.cur_dim {
                 continue;
             }

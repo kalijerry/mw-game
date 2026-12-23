@@ -1,7 +1,11 @@
-//! 坐骑：在地上走，遇到一格高的坎自己跨上去，按跳跃键起跳。
+//! 坐骑：蹄子蹬地往前走，遇到一格高的坎自己跨上去，按跳跃键起跳。
+//!
+//! 起步、刹车和拐弯都受蹄子与地面的摩擦限制，冰上会打滑；在空中只能小幅修正。
 
+use crate::ground::{grip, Sole};
 use crate::GRAVITY;
 use glam::{DVec3, Vec3};
+use mw_physics::{MaterialDef, PhysicsRegistry};
 use mw_player::collide::{sweep, Aabb};
 use mw_player::VoxelView;
 
@@ -16,8 +20,10 @@ pub struct MountParams {
     pub speed: f32,
     /// 最高后退速度。
     pub back_speed: f32,
-    /// 起步与刹车加速度。
-    pub accel: f32,
+    /// 蹄子的摩擦系数。
+    pub hoof: MaterialDef,
+    /// 悬空时能修正多快。
+    pub air_accel: f32,
     /// 转向角速度，弧度/秒。
     pub turn_rate: f32,
     /// 重力加速度。
@@ -35,7 +41,13 @@ impl Default for MountParams {
             height: 1.1,
             speed: 7.5,
             back_speed: 2.5,
-            accel: 20.0,
+            // 石头上约 √(0.75·1.2)·20 = 19 格/秒²，冰上约三分之一。
+            hoof: MaterialDef {
+                static_friction: 1.2,
+                kinetic_friction: 1.2,
+                restitution: 0.0,
+            },
+            air_accel: 2.0,
             turn_rate: 2.6,
             gravity: GRAVITY,
             // 重力 20 下跳到约 1.45 格高。
@@ -63,10 +75,8 @@ pub struct Mount {
     pub pos: DVec3,
     /// 朝向，弧度。
     pub yaw: f32,
-    /// 沿朝向的速度，倒退为负。
-    pub speed: f32,
-    /// 竖直速度。
-    pub fall: f32,
+    /// 速度，格/秒。打滑时和朝向不一致。
+    pub vel: Vec3,
     /// 上一步是否踩在地上。
     pub grounded: bool,
 }
@@ -82,8 +92,7 @@ impl Mount {
         Self {
             pos: pos.into(),
             yaw,
-            speed: 0.0,
-            fall: 0.0,
+            vel: Vec3::ZERO,
             grounded: false,
         }
     }
@@ -98,18 +107,26 @@ impl Mount {
         &mut self,
         v: &V,
         p: &MountParams,
+        physics: &PhysicsRegistry,
         drive: MountDrive,
         dt: f32,
     ) {
         let mut left = dt.clamp(0.0, MAX_FRAME);
         while left > 0.0 {
             let h = left.min(MAX_STEP);
-            self.substep(v, p, drive, h);
+            self.substep(v, p, physics, drive, h);
             left -= h;
         }
     }
 
-    fn substep<V: VoxelView + ?Sized>(&mut self, v: &V, p: &MountParams, d: MountDrive, dt: f32) {
+    fn substep<V: VoxelView + ?Sized>(
+        &mut self,
+        v: &V,
+        p: &MountParams,
+        physics: &PhysicsRegistry,
+        d: MountDrive,
+        dt: f32,
+    ) {
         self.yaw = (self.yaw + d.turn.clamp(-1.0, 1.0) * p.turn_rate * dt)
             .rem_euclid(std::f32::consts::TAU);
         let throttle = d.throttle.clamp(-1.0, 1.0);
@@ -118,23 +135,22 @@ impl Mount {
         } else {
             p.back_speed
         };
-        self.speed += (throttle * top - self.speed).clamp(-p.accel * dt, p.accel * dt);
-
         if d.jump && self.grounded {
-            self.fall = p.jump_speed;
+            self.vel.y = p.jump_speed;
         }
-        self.fall = (self.fall - p.gravity * dt).max(-30.0);
-        let dy = self.fall * dt;
+        self.vel.y = (self.vel.y - p.gravity * dt).max(-30.0);
+        let dy = self.vel.y * dt;
         let got = sweep(v, &self.aabb(p), 1, f64::from(dy));
         self.pos.y += got;
         let hit = (got - f64::from(dy)).abs() > 1e-6;
         self.grounded = hit && dy < 0.0;
         if hit {
-            self.fall = 0.0;
+            self.vel.y = 0.0;
         }
 
         let (s, c) = self.yaw.sin_cos();
-        let step = Vec3::new(s, 0.0, -c) * self.speed * dt;
+        self.push_off(v, p, physics, Vec3::new(s, 0.0, -c) * (throttle * top), dt);
+        let step = self.vel * dt;
         for axis in [0, 2] {
             let want = f64::from(step[axis]);
             let got = sweep(v, &self.aabb(p), axis, want);
@@ -142,8 +158,31 @@ impl Mount {
                 self.pos[axis] += got;
             } else if !(self.grounded && self.climb(v, p, axis, want)) {
                 self.pos[axis] += got;
-                self.speed *= (1.0 - 6.0 * dt).max(0.0);
+                self.vel[axis] = 0.0;
             }
+        }
+    }
+
+    /// 朝想要的速度 `want` 蹬：踩着地靠摩擦，悬空时保持惯性，只能小幅修正，也不能越修越快。
+    fn push_off<V: VoxelView + ?Sized>(
+        &mut self,
+        v: &V,
+        p: &MountParams,
+        physics: &PhysicsRegistry,
+        want: Vec3,
+        dt: f32,
+    ) {
+        let flat = self.vel.with_y(0.0);
+        if self.grounded {
+            let sole = Sole {
+                id: "base:hoof",
+                def: p.hoof,
+            };
+            self.vel += grip(v, physics, &self.aabb(p), &sole, flat - want, p.gravity, dt);
+        } else if want != Vec3::ZERO {
+            let cap = flat.length().max(want.length());
+            let next = (flat + want.normalize() * p.air_accel * dt).clamp_length_max(cap);
+            self.vel = next.with_y(self.vel.y);
         }
     }
 

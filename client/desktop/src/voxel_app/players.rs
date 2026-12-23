@@ -1,8 +1,9 @@
 //! 玩家快照整批替换，短距离按稳定编号插值，撤销或断开当帧消失。
-use glam::{IVec3, Quat, Vec3};
+use glam::{Quat, Vec3};
 use mw_graphics::players::Avatar;
 use mw_net::{Aboard, LiftDir, NetSession, PlayerPose, SessionState, VisiblePlayer};
 use mw_play::{Footing, VoxelGame};
+use mw_player::CellVec;
 use mw_player::{Medium, VoxelView};
 use mw_scene::voxel::figure::Person;
 use mw_world::{BlockPos, BlockRegistry};
@@ -75,7 +76,7 @@ impl Peers {
         }
         let player = game.player();
         session.set_pose(Some(PlayerPose {
-            feet: player.body.pos.as_vec3().to_array(),
+            feet: player.body.pos.to_array(),
             yaw: player.look.yaw.rem_euclid(std::f32::consts::TAU),
             pitch: player.look.pitch,
             aboard: game.deck_pose().map(|d| Aboard {
@@ -153,7 +154,7 @@ impl Peers {
                 let head = feet + turn * Vec3::Y * 1.6;
                 let delta = head - eye;
                 let distance = delta.length();
-                let cell = feet.floor().as_ivec3();
+                let cell = mw_player::cell_at(feet.as_dvec3());
                 if distance < 0.5
                     || distance > game.view_distance() as f32 * 16.
                     || (step.deck.is_none()
@@ -201,8 +202,8 @@ impl Step {
     fn between(game: &VoxelGame, a: &PlayerPose, b: &PlayerPose) -> Self {
         let world = Self {
             deck: None,
-            from: a.feet.into(),
-            to: b.feet.into(),
+            from: a.feet.map(|v| v as f32).into(),
+            to: b.feet.map(|v| v as f32).into(),
             yaw: [a.yaw, b.yaw],
             pitch: [a.pitch, b.pitch],
         };
@@ -245,7 +246,7 @@ impl Step {
 }
 
 fn in_water(game: &VoxelGame, at: Vec3) -> bool {
-    let c = at.floor().as_ivec3();
+    let c = mw_player::cell_at(at.as_dvec3());
     let block = game.block(BlockPos::new(c.x, c.y, c.z));
     block
         .and_then(|id| game.registry().def(id))
@@ -254,7 +255,7 @@ fn in_water(game: &VoxelGame, at: Vec3) -> bool {
 
 struct Occlusion<'a>(&'a VoxelGame);
 impl VoxelView for Occlusion<'_> {
-    fn medium(&self, cell: IVec3) -> Medium {
+    fn medium(&self, cell: CellVec) -> Medium {
         if self
             .0
             .block(BlockPos::new(cell.x, cell.y, cell.z))

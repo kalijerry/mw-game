@@ -3,15 +3,18 @@
 //! 全序键为 `(tier_asc, priority_hash_desc, cell_z, cell_x)`，层级顺序严格无环，
 //! 任意区块与区域均可在 `O(1)` 有界邻域内得出一致裁决，绝不依赖加载顺序。
 
-use crate::huts::{select_hut_archetype, HutArchetype};
+use crate::dungeons::select_dungeon_archetype;
+use crate::huts::select_hut_archetype;
 use crate::plan::{
     candidate_in_cell, sample_metrics, ExclusionSet, SiteCandidate, SiteMetrics, Tier,
-    TOWER_VILLAGE_MIN_DIST,
+    DUNGEON_VILLAGE_MIN_DIST, TOWER_VILLAGE_MIN_DIST, WONDER_VILLAGE_MIN_DIST,
 };
-use crate::towers::{select_tower_archetype, tower_bounds, TowerArchetype};
-use crate::villages::{select_village_archetype, village_bounds, VillageArchetype};
+use crate::sieve_bounds::{is_suitable, proto_bounds};
+use crate::towers::select_tower_archetype;
+use crate::villages::select_village_archetype;
+use crate::wonders::select_wonder_archetype;
 use mw_worldgen::climate::ClimateSource;
-use mw_worldgen::terrain::{HeightSource, SEA_LEVEL};
+use mw_worldgen::terrain::HeightSource;
 use std::cmp::Reverse;
 
 /// 站点不可变全序优先级键。数值越小优先级越高。
@@ -80,19 +83,6 @@ pub struct PlanCtx<'a> {
     pub exclusions: &'a ExclusionSet,
 }
 
-/// 按层级判定地形适建性是否达标。
-fn is_suitable(tier: Tier, m: &SiteMetrics) -> bool {
-    match tier {
-        Tier::Wonder => m.water_permille <= 500 && m.relief <= 48 && m.min_h >= 40,
-        Tier::Village => {
-            m.water_permille <= 350 && m.relief <= 26 && m.max_step <= 16 && m.mean_h >= SEA_LEVEL
-        }
-        Tier::Tower => m.water_permille <= 400 && m.relief <= 28 && m.mean_h >= SEA_LEVEL - 2,
-        Tier::Dungeon => m.water_permille <= 600 && m.relief <= 32 && m.mean_h >= SEA_LEVEL - 10,
-        Tier::Outpost => m.water_permille <= 780 && m.relief <= 16 && m.mean_h >= SEA_LEVEL - 1,
-    }
-}
-
 /// 两个水平包围盒 `[min_x, min_z, max_x, max_z]` 是否相交（含边界）。
 fn aabb_overlaps(a: [i64; 4], b: [i64; 4]) -> bool {
     a[0] <= b[2] && a[2] >= b[0] && a[1] <= b[3] && a[3] >= b[1]
@@ -103,48 +93,6 @@ pub fn dist_sq_i128(a: [i64; 2], b: [i64; 2]) -> i128 {
     let dx = i128::from(a[0]) - i128::from(b[0]);
     let dz = i128::from(a[1]) - i128::from(b[1]);
     dx * dx + dz * dz
-}
-
-/// 各层级的紧凑原型三维半宽/上下高度（实际几何始终落在 `bounds` 内且不超过 `R_max`）。
-fn proto_bounds(site_id: u64, tier: Tier, archetype: u16, anchor: [i64; 3]) -> [[i64; 3]; 2] {
-    if tier == Tier::Outpost {
-        if let Some(arch) = HutArchetype::from_u16(archetype) {
-            let (hx, hz, below_y, above_y) = arch.extents();
-            return [
-                [anchor[0] - hx, (anchor[1] - below_y).max(2), anchor[2] - hz],
-                [
-                    anchor[0] + hx,
-                    (anchor[1] + above_y).min(248),
-                    anchor[2] + hz,
-                ],
-            ];
-        }
-    }
-    if tier == Tier::Tower {
-        if let Some(arch) = TowerArchetype::from_u16(archetype) {
-            return tower_bounds(site_id, arch, anchor);
-        }
-    }
-    if tier == Tier::Village {
-        if let Some(arch) = VillageArchetype::from_u16(archetype) {
-            return village_bounds(arch, anchor);
-        }
-    }
-    let (hw, below_y, above_y) = match tier {
-        Tier::Wonder => (10, 4, 18),
-        Tier::Village => (32, 6, 14),
-        Tier::Tower => (5, 3, 18),
-        Tier::Dungeon => (7, 12, 6),
-        Tier::Outpost => (6, 9, 16),
-    };
-    [
-        [anchor[0] - hw, (anchor[1] - below_y).max(2), anchor[2] - hw],
-        [
-            anchor[0] + hw,
-            (anchor[1] + above_y).min(248),
-            anchor[2] + hw,
-        ],
-    ]
 }
 
 /// 第 1 轮（独立准入）：适建性、全局排除区、以及与严格更高层级存活站点 `AABB_pad` 无重叠。
@@ -162,10 +110,11 @@ fn round1_admit(ctx: &PlanCtx<'_>, c: &SiteCandidate) -> Option<(SiteMetrics, u1
             break;
         }
         let hs = higher.spec();
-        let extra = if c.tier == Tier::Tower && higher == Tier::Village {
-            TOWER_VILLAGE_MIN_DIST
-        } else {
-            0
+        let extra = match (c.tier, higher) {
+            (Tier::Village, Tier::Wonder) => WONDER_VILLAGE_MIN_DIST,
+            (Tier::Tower, Tier::Village) => TOWER_VILLAGE_MIN_DIST,
+            (Tier::Dungeon, Tier::Village) => DUNGEON_VILLAGE_MIN_DIST,
+            _ => 0,
         };
         let reach = hs.max_radius + hs.pad + extra;
         let x0 = padded[0].saturating_sub(reach).div_euclid(hs.cell);
@@ -199,14 +148,12 @@ fn round1_admit(ctx: &PlanCtx<'_>, c: &SiteCandidate) -> Option<(SiteMetrics, u1
     if !is_suitable(c.tier, &metrics) {
         return None;
     }
-    let arch = if c.tier == Tier::Outpost {
-        select_hut_archetype(ctx.seed, c.id, &metrics)? as u16
-    } else if c.tier == Tier::Tower {
-        select_tower_archetype(ctx.seed, c.id, c.center, &metrics)? as u16
-    } else if c.tier == Tier::Village {
-        select_village_archetype(ctx.seed, c.id, &metrics)? as u16
-    } else {
-        c.archetype
+    let arch = match c.tier {
+        Tier::Outpost => select_hut_archetype(ctx.seed, c.id, &metrics)? as u16,
+        Tier::Tower => select_tower_archetype(ctx.seed, c.id, c.center, &metrics)? as u16,
+        Tier::Village => select_village_archetype(ctx.seed, c.id, &metrics)? as u16,
+        Tier::Dungeon => select_dungeon_archetype(ctx.seed, c.id, c.center, &metrics)? as u16,
+        Tier::Wonder => select_wonder_archetype(ctx.seed, c.id, c.center, &metrics)? as u16,
     };
     Some((metrics, arch))
 }

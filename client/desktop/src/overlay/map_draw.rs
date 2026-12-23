@@ -5,6 +5,7 @@ use super::{Overlay, MINI_PX};
 use egui::{epaint::PathShape, Align2, Color32, FontId, Painter, Pos2, Rect, Stroke, StrokeKind};
 use mw_map::{FollowMap, Image, MapCache, Viewport};
 use mw_ui::i18n::tr;
+use mw_world::Coord;
 
 const MARGIN: f32 = 36.;
 const HINT_H: f32 = 30.;
@@ -62,7 +63,7 @@ pub struct Gfx {
     mini: Option<egui::TextureHandle>,
     mini_map: FollowMap,
     pub(super) full: Option<egui::TextureHandle>,
-    pub(super) full_key: (i32, i32, i32, u32, u32),
+    pub(super) full_key: (Coord, Coord, i32, u32, u32),
     pub(super) full_dirty: bool,
 }
 
@@ -86,7 +87,7 @@ impl Gfx {
     }
 
     /// 缓存里这些列变了：小地图只补这些列，全屏地图下次整张重画。
-    pub fn columns_changed(&mut self, cache: &MapCache, changed: &[(i32, i32)]) {
+    pub fn columns_changed(&mut self, cache: &MapCache, changed: &[(Coord, Coord)]) {
         self.mini_map.patch(cache, changed);
         self.full_dirty |= !changed.is_empty();
     }

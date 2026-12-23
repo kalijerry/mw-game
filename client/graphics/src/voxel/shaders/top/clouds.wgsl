@@ -113,16 +113,18 @@ fn mass_density(p: vec3<f32>, cover: f32, stride: f32) -> f32 {
 var<private> sun_part: f32 = 0.5;
 
 // 从 `at` 朝日月穿过多少云。低太阳时光斜着走很远，每一步都重看那里有没有云。
+// 云图步数少的档位每步迈得更大，看到的距离和最高档一样远，不然阴天的云会变亮。
 fn mass_depth_to_sun(at: vec3<f32>, steps: i32) -> f32 {
     var sum = 0.;
     var far = 0.;
     var stride = 14.;
+    let grow = select(2., CLOUD_SUN_GROW, steps == CLOUD_SUN_STEPS);
     for (var k = 0; k < steps; k++) {
         let p = at + g.sun.xyz * (far + stride * sun_part);
         if p.y > MASS_TOP { break; }
         sum += mass_density(p, mass_cover(p.xz), stride) * stride;
         far += stride;
-        stride *= 2.;
+        stride *= grow;
     }
     return sum * CLOUD_THICK;
 }
@@ -286,7 +288,7 @@ fn clouds_wanted(middle: vec2<f32>, dir: vec3<f32>) -> bool {
     let nudge = select(0.5, fract(f32(g.origin.w) * 0.618034), g.origin.w != 0);
     let jitter = f32(cell.x) * 0.5 + f32(cell.y) * 0.25 + 0.25 * nudge;
     sun_part = 0.5 + 0.7 * (fract(jitter * 2.618 + nudge * 5.236) - 0.5) * select(0., 1., g.origin.w != 0);
-    let color = lit_clouds(g.eye_time.xyz, dir, 56, 5, jitter);
+    let color = lit_clouds(g.eye_time.xyz, dir, CLOUD_STEPS, CLOUD_SUN_STEPS, jitter);
     return CloudSheet(color, cloud_pace);
 }
 

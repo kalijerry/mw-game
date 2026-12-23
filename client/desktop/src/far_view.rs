@@ -1,10 +1,10 @@
 //! 超远视距的装配：后台线程按世界生成规则算高度场，走远了就换一张。
 
 use crate::block_colors::BlockColors;
-use mw_graphics::voxel::pack::Tier;
 use mw_graphics::Renderer;
 use mw_horizon::{Bed, Cell as Spot, Feed, Field, Horizon, CELL, ID, REACH};
 use mw_play::{FarTerrain, VoxelGame};
+use mw_world::{coord, Coord};
 use std::cell::{Cell, RefCell};
 use std::sync::mpsc::{channel, Receiver, Sender};
 use std::sync::Arc;
@@ -14,9 +14,9 @@ const RECENTER: i32 = 384;
 
 struct State {
     feed: Feed,
-    ask: Sender<[i32; 2]>,
+    ask: Sender<[Coord; 2]>,
     ready: Receiver<Field>,
-    center: [i32; 2],
+    center: [Coord; 2],
     /// 要了一张还没收到。
     waiting: bool,
 }
@@ -38,8 +38,8 @@ fn colors(game: &VoxelGame) -> BlockColors {
 fn worker(
     terrain: FarTerrain,
     colors: Arc<BlockColors>,
-) -> Result<(Sender<[i32; 2]>, Receiver<Field>), String> {
-    let (ask, asked) = channel::<[i32; 2]>();
+) -> Result<(Sender<[Coord; 2]>, Receiver<Field>), String> {
+    let (ask, asked) = channel::<[Coord; 2]>();
     let (done, ready) = channel();
     std::thread::Builder::new()
         .name("horizon".into())
@@ -91,12 +91,12 @@ fn worker(
     Ok((ask, ready))
 }
 
-fn here(game: &VoxelGame) -> [i32; 2] {
+fn here(game: &VoxelGame) -> [Coord; 2] {
     let p = game.player().body.pos;
-    [p.x.floor() as i32, p.z.floor() as i32]
+    [p.x.floor() as Coord, p.z.floor() as Coord]
 }
 
-/// 实验页打开时，最高档以外也画。
+/// 实验页打开时，高档和最高档以外也画。
 #[cfg(feature = "lab")]
 pub fn force(on: bool) {
     FORCED.set(on);
@@ -109,10 +109,10 @@ pub fn reset(gpu: &mut Renderer) {
     FAILED.set(false);
 }
 
-/// 按当前档位装上或撤掉远景，并保持数据跟着玩家走。最高档总是装；
+/// 按当前档位装上或撤掉远景，并保持数据跟着玩家走。高档和最高档总是装；
 /// 世界给不出远处地表时什么也不画。
 pub fn sync(gpu: &mut Renderer, game: &VoxelGame) {
-    let top = gpu.voxels().is_some_and(|(v, _)| v.tier() == Tier::Top);
+    let top = gpu.voxels().is_some_and(|(v, _)| v.layered());
     let want = top || FORCED.get();
     let installed = STATE.with_borrow(Option::is_some);
     if want && !installed && !FAILED.get() {
@@ -160,7 +160,7 @@ fn frame(game: &VoxelGame) {
             return;
         };
         let at = here(game);
-        if (0..2).any(|i| (at[i] - state.center[i]).abs() > RECENTER) {
+        if (0..2).any(|i| (at[i] - state.center[i]).abs() > coord(RECENTER)) {
             state.center = at;
             state.waiting = state.ask.send(at).is_ok();
         }

@@ -7,7 +7,7 @@ use mw_graphics::Renderer;
 use mw_play::VoxelGame;
 use mw_scene::voxel::drops::DropShape;
 use mw_scene::voxel::figure::Person;
-use mw_world::{BlockPos, BlockRegistry, AIR};
+use mw_world::{BlockPos, BlockRegistry, Coord, AIR};
 use std::f32::consts::{FRAC_PI_2, PI};
 
 /// 走多少步让动作稳定下来。
@@ -37,7 +37,7 @@ pub(super) fn pair(game: &VoxelGame, forward: Vec3) -> (Vec<Person>, Vec<Avatar<
 
 /// 在面前铺一块平地、清掉上面的东西，好看清脚和影子。
 pub(super) fn stage(game: &mut VoxelGame) {
-    let at = game.player().body.pos.floor().as_ivec3();
+    let at = mw_player::cell_at(game.player().body.pos);
     let floor = game.registry().lookup("base:stone");
     let air = Some(AIR);
     for x in -18..=18 {
@@ -54,9 +54,9 @@ pub(super) fn stage(game: &mut VoxelGame) {
 
 /// `at` 处脚下第一块实心方块的顶面。
 fn ground(game: &VoxelGame, at: Vec3) -> f32 {
-    let top = at.y.floor() as i32 + 3;
-    let solid = |y: &i32| {
-        let p = BlockPos::new(at.x.floor() as i32, *y, at.z.floor() as i32);
+    let top = at.y.floor() as Coord + 3;
+    let solid = |y: &Coord| {
+        let p = BlockPos::new(at.x.floor() as Coord, *y, at.z.floor() as Coord);
         let def = game.block(p).and_then(|id| game.registry().def(id));
         def.is_some_and(|d| d.solid)
     };

@@ -3,9 +3,10 @@
 
 use super::book::WaterBook;
 use super::crops::field_table;
-use super::light::{has_adjacent_water, has_growth_light};
+use super::light::has_adjacent_water;
 use super::sapling::Saplings;
 use super::save::{decode, encode};
+use super::save_extras::Extras;
 use super::site::{block_of, pos_of, rain_window, SharedSite};
 use super::water::{source_changed, water_changes, Grid, WaterChanges};
 use super::wild_plant::WildPlants;
@@ -63,6 +64,8 @@ pub struct FarmHost {
     pub(super) book: WaterBook,
     pub(super) saplings: Saplings,
     pub(super) wild_plants: WildPlants,
+    /// 各野生蜂巢上次被舀的时刻。
+    pub(super) scooped: BTreeMap<BlockPos, u64>,
 }
 
 impl Default for FarmHost {
@@ -89,6 +92,7 @@ impl FarmHost {
             book: WaterBook::default(),
             saplings: Saplings::default(),
             wild_plants: WildPlants::default(),
+            scooped: BTreeMap::new(),
         }
     }
 
@@ -98,16 +102,21 @@ impl FarmHost {
         self.saplings = Saplings::default();
         self.wild_plants = WildPlants::default();
         self.site.clear();
+        self.scooped.clear();
         let fresh = empty_farm(&self.site);
         let Some(bytes) = bytes else {
             self.farm = fresh;
             return Ok(());
         };
-        let (farm, cache, saplings, wild_plants) = decode(bytes, &fresh)?;
-        self.saplings = saplings;
-        self.wild_plants = wild_plants;
-        self.farm = farm;
-        self.book.cache = cache;
+        let saved = decode(bytes, &fresh)?;
+        self.saplings = saved.saplings;
+        self.wild_plants = saved.wild_plants;
+        self.farm = saved.farm;
+        self.book.cache = saved.cache;
+        self.scooped = saved.extras.scooped.into_iter().collect();
+        for (pos, until) in saved.extras.watered {
+            self.site.set_watered(pos, until);
+        }
         for pos in self.farm.cells() {
             self.book.dirty.insert(block_of(pos).chunk());
         }
@@ -121,6 +130,10 @@ impl FarmHost {
             &self.book.cache,
             &self.saplings,
             &self.wild_plants,
+            &Extras {
+                watered: self.site.watered(),
+                scooped: self.scooped.iter().map(|(p, at)| (*p, *at)).collect(),
+            },
         )
     }
 
@@ -194,7 +207,7 @@ impl FarmHost {
             }
             let crop_pos = at.offset([0, 1, 0]);
             if wanted && grid.chunk(crop_pos.chunk()).is_some() {
-                self.site.set_lit(at, has_growth_light(grid, crop_pos));
+                self.site.set_lit(at, self.crop_lit(grid, env, crop_pos));
             }
         }
         self.farm
@@ -255,7 +268,7 @@ impl FarmHost {
             .sample(grid, &self.site, pos, time, Some(&WaterChanges::new()));
         let crop_pos = pos.offset([0, 1, 0]);
         if grid.chunk(crop_pos.chunk()).is_some() {
-            self.site.set_lit(pos, has_growth_light(grid, crop_pos));
+            self.site.set_lit(pos, self.crop_lit(grid, env, crop_pos));
         }
         self.farm.advance(now);
         self.site.settle();

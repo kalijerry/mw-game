@@ -78,8 +78,8 @@ fn flat_slivers_and_loose_triangles_are_left_out() {
 #[test]
 fn the_tree_holds_every_quad_once_and_never_jumps_back() {
     for count in [1, 4, 5, 9, 333, MOST] {
-        let mut all = quads(count);
-        let words = tree::pack(&mut all);
+        let all = quads(count);
+        let words = tree::pack(&all);
         assert!(words.len() <= tree::MOST_WORDS, "{count} 个面放不下");
         let [nodes, start, ..] = words[0];
         let mut seen = vec![0; count];
@@ -90,22 +90,39 @@ fn the_tree_holds_every_quad_once_and_never_jumps_back() {
             let corner = |w: [u32; 4]| Vec3::from([w[0], w[1], w[2]].map(f32::from_bits));
             for q in first..first + held {
                 seen[q as usize] += 1;
-                let [a, b] = all[q as usize].bounds();
+                // 树按自己的次序排面，照贴图、位置认回原来那个。
+                let at = (start + 3 * q) as usize;
+                let same = |q: &Quad| q.packed() == words[at..at + 3];
+                let was = all.iter().position(same).expect("树里多出一个面");
+                let [a, b] = all[was].bounds();
                 assert!(corner(lo).cmple(a).all() && corner(hi).cmpge(b).all());
-                assert_eq!(corner(words[(start + 3 * q) as usize]), all[q as usize].at);
             }
         }
         assert!(seen.iter().all(|&n| n == 1));
+        let mut kept: Vec<_> = words[start as usize..].to_vec();
+        let mut given: Vec<_> = all.iter().flat_map(Quad::packed).collect();
+        kept.sort_unstable();
+        given.sort_unstable();
+        assert!(kept == given, "{count} 个面有的丢了，有的重了");
     }
+}
+
+fn found(all: &[Quad], eye: Vec3) -> Vec<Found<'_>> {
+    let one = |quad| Found {
+        away: Quad::away(quad, eye),
+        quad,
+        to: None,
+    };
+    all.iter().map(one).collect()
 }
 
 #[test]
 fn a_crowd_keeps_the_nearest() {
-    let mut all = quads(40);
+    let all = quads(40);
     let eye = Vec3::new(3., 0., 3.);
     let mut far: Vec<_> = all.iter().map(|q| q.away(eye)).collect();
     far.sort_by(f32::total_cmp);
-    nearest(&mut all, eye, 10);
-    assert_eq!(all.len(), 10);
-    assert!(all.iter().all(|q| q.away(eye) <= far[9]));
+    let kept = nearest(found(&all, eye), 10);
+    assert_eq!(kept.len(), 10);
+    assert!(kept.iter().all(|q| q.away(eye) <= far[9]));
 }

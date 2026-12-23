@@ -1,6 +1,6 @@
 //! 熔炉 v2。同 v1 的四个时钟、配方名和槽顺序，非空槽追加数据表。
-use crate::container_codec::{len, slot, text, Reader};
 use crate::furnaces::{Furnace, Furnaces, FURNACE_SLOTS};
+use mw_container_migration::codec::{len, slot, text, Reader};
 use mw_items::ItemRegistry;
 use mw_world::put_pos;
 pub(crate) const VERSION: u8 = 2;

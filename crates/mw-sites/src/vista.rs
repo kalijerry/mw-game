@@ -209,11 +209,7 @@ fn build_silhouette(site: &PlannedSite) -> Vec<CoarseBox> {
         shade,
     };
     match site.tier {
-        Tier::Wonder => vec![
-            clamp_box([ax - 6, ay - 2, az - 6], [ax + 6, ay, az + 6], 0),
-            clamp_box([ax - 5, ay + 1, az - 5], [ax + 5, ay + 7, az + 5], 1),
-            clamp_box([ax - 5, ay + 8, az - 5], [ax + 5, ay + 8, az + 5], 2),
-        ],
+        Tier::Wonder => crate::vista_wonders::wonder_silhouette(site, clamp_box),
         Tier::Village => village_silhouette(site, clamp_box),
         Tier::Tower => tower_silhouette(site, clamp_box),
         Tier::Dungeon => vec![

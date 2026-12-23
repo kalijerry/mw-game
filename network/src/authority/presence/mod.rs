@@ -14,6 +14,7 @@ mod riding;
 #[cfg(test)]
 mod stand;
 pub(super) mod stats;
+mod stuck;
 mod transport;
 mod way;
 
@@ -21,6 +22,8 @@ use mw_wire::{MotionMode, MoveMeta};
 pub(in crate::authority) use persist::{
     load_all as load_saved, save_all as save_saved, SavedPresence,
 };
+#[cfg(test)]
+pub(in crate::authority) use physics::sample_frame;
 pub use stats::MoveRejectCounts;
 use std::sync::Arc;
 
@@ -37,6 +40,8 @@ use tokio::sync::oneshot;
 
 pub(crate) const PRESENCE_REQUEST: &[u8; 4] = b"MWV1";
 const LEASE_MS: u64 = 3500;
+/// 服务端一直忙不过来时，最多替没轮到的玩家多留多久。
+const BACKLOG_MS: u64 = 30_000;
 /// 仅完成 `fetch_spawn` 预热、尚未建立位姿租约的着陆窗口最长保留时间，超时自动回收。
 pub(super) const APPROACH_LEASE_MS: u64 = 15_000;
 
@@ -77,6 +82,8 @@ pub(super) struct Players(
     pub(super) Arc<stats::RejectCounters>,
     /// `/fly` 与 `/speed` 放宽的移动上限，重新入场时清掉。
     pub(in crate::authority) BTreeMap<PlayerId, mw_cheats::Motion>,
+    /// 最近一次把已到的玩家请求全处理完是什么时候；不经队列驱动时为空。
+    Option<u64>,
 );
 
 struct Entry {
@@ -132,8 +139,12 @@ impl Players {
 impl AuthorityState {
     /// 仅使用通过服务端校验的脚底位置。未入场、过期或已撤权时不可用于授权。
     pub(super) fn player_position(&self, id: PlayerId) -> Option<[f32; 3]> {
-        let entry = self.presence.0.get(&id)?;
-        (entry.published && self.live(id, entry)).then(|| self.pose_now(id, entry).feet)
+        Some(self.player_feet(id)?.map(|v| v as f32))
+    }
+
+    /// 在线玩家的脚底位置，双精度，离原点再远也准。
+    pub(super) fn player_feet(&self, id: PlayerId) -> Option<[f64; 3]> {
+        self.player_pose(id).map(|p| p.feet)
     }
 
     /// 仅使用通过服务端校验的完整位姿（含朝向 `yaw` / `pitch`）。
@@ -145,6 +156,12 @@ impl AuthorityState {
     /// 在线且位置已通过校验的玩家与脚底位置，按玩家编号升序。选装玩法包按它找索敌与刷怪的对象。
     #[cfg_attr(not(feature = "combat"), allow(dead_code))]
     pub(super) fn online_positions(&self) -> Vec<(PlayerId, [f32; 3])> {
+        let all = self.online_feet().into_iter();
+        all.map(|(id, p)| (id, p.map(|v| v as f32))).collect()
+    }
+
+    /// 全部在线玩家的脚底位置，双精度。
+    pub(super) fn online_feet(&self) -> Vec<(PlayerId, [f64; 3])> {
         self.presence
             .0
             .iter()
@@ -153,9 +170,21 @@ impl AuthorityState {
             .collect()
     }
 
-    fn live(&self, id: PlayerId, entry: &Entry) -> bool {
+    /// 已到的玩家请求都处理完了：到此刻还没上报的人，是真的没有上报。
+    pub(in crate::authority) fn heard_everyone(&mut self) {
+        self.presence.4 = Some(self.started.elapsed().as_millis() as u64);
+    }
+
+    /// 判断谁不在了用的时刻。请求排着队时停在上次处理完的时候：
+    /// 上报可能早就到了，只是还没轮到，不能算他掉线。
+    fn heard_ms(&self) -> u64 {
         let now = self.started.elapsed().as_millis() as u64;
-        now.saturating_sub(entry.last_ms) < LEASE_MS
+        let floor = now.saturating_sub(BACKLOG_MS);
+        self.presence.4.map_or(now, |at| at.max(floor))
+    }
+
+    fn live(&self, id: PlayerId, entry: &Entry) -> bool {
+        self.heard_ms().saturating_sub(entry.last_ms) < LEASE_MS
             && self.grants.still_visible(
                 &entry.digest,
                 id,
@@ -174,7 +203,7 @@ impl AuthorityState {
     }
 
     fn visible(&self, id: PlayerId, ticket: &[u8; 32]) -> Vec<VisiblePlayer> {
-        let Some(me) = self.player_position(id) else {
+        let Some(me) = self.player_feet(id) else {
             return Vec::new();
         };
         // 不同维度的玩家互不可见，同坐标也不会串。
@@ -212,9 +241,13 @@ mod tests;
 #[cfg(test)]
 mod tests_aboard;
 #[cfg(test)]
+mod tests_backlog;
+#[cfg(test)]
 mod tests_connected;
 #[cfg(test)]
 mod tests_deck;
+#[cfg(test)]
+mod tests_far;
 #[cfg(test)]
 mod tests_frame_accel;
 #[cfg(test)]
@@ -234,14 +267,16 @@ mod tests_wiring;
 
 impl AuthorityState {
     /// 传送只改变请求者本人的已验证位姿，未挂载或越界的落点一律拒绝。
-    pub(super) fn teleport_player(
+    pub(super) fn teleport_player<F: Into<f64>>(
         &mut self,
         id: PlayerId,
         ticket: &[u8; 32],
-        feet: [f32; 3],
+        feet: [F; 3],
     ) -> bool {
+        // 和客户端收到的一致，之后逐位比较才对得上。
+        let feet = mw_wire::wire_feet(feet.map(Into::into));
         if self.player_position(id).is_none()
-            || !mw_world::pos_in_horizontal_f32(feet)
+            || !motion::in_world(feet)
             || !clear(self, ticket, feet, feet)
         {
             return false;

@@ -189,12 +189,12 @@ impl VoxelRenderer {
         ready.filter(|_| any)
     }
 
-    /// 天空，画在带天空查询的通道里。
+    /// 天空，画在水面之前。
     pub(crate) fn draw_heavens(&self, pass: &mut RenderPass<'_>, timer: Option<&GpuTimer>) {
         if let Some(t) = timer {
             t.open(pass);
         }
-        self.sky_probe.around(pass, |pass| self.draw_sky(pass));
+        self.draw_sky(pass);
         if let Some(t) = timer {
             t.mark_pass(pass, "sky");
         }

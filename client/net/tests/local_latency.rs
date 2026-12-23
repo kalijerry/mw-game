@@ -7,7 +7,7 @@ use mw_network::authority::{
     hash_ticket, AuthorityConfig, AuthorityGrants, AuthorityService, CommandPerm,
 };
 use mw_save::{ChunkStore, DirStore, StateStore, WorldMeta};
-use mw_world::{BlockDef, Chunk, ChunkPos, ChunkSource, Coord, LocalPos, Registry, AIR};
+use mw_world::{coord, BlockDef, Chunk, ChunkPos, ChunkSource, Coord, LocalPos, Registry, AIR};
 use std::{
     collections::BTreeSet,
     sync::{
@@ -30,7 +30,10 @@ const LIMIT: Duration = Duration::from_millis(50);
 fn chest() -> Vec<u8> {
     let mut out = vec![4];
     out.extend(1u32.to_le_bytes());
-    out.extend(CHEST.iter().flat_map(|v| v.to_le_bytes()));
+    mw_world::put_pos(
+        &mut out,
+        mw_world::BlockPos::new(CHEST[0], CHEST[1], CHEST[2]),
+    );
     out.extend(1u32.to_le_bytes());
     out.extend(0u32.to_le_bytes());
     out.extend(6u16.to_le_bytes());
@@ -153,7 +156,7 @@ fn enter(
     auth: &Arc<AuthorityService>,
     blocks: &Arc<Registry>,
     ticket: [u8; 32],
-) -> (NetSession, [f32; 3], u64) {
+) -> (NetSession, [f64; 3], u64) {
     let (source, wanted) = RemoteChunkSource::pair();
     let cfg = LocalConfig {
         service: auth.clone(),
@@ -212,13 +215,13 @@ fn results_show_within_a_tick() {
         let [x, z] = [1 + i as i32 % 4, 1 + i as i32 / 4];
         let gone = move |chunk: &Chunk| chunk.get(LocalPos::new(x as u8, 0, z as u8)) == AIR;
         pause(13);
-        dig.push(time(&me, SessionCmd::BreakBlock { pos: [x, 0, z] }, |e| {
+        dig.push(time(&me, SessionCmd::BreakBlock { pos: [coord(x), 0, coord(z)] }, |e| {
             matches!(e, SessionEvent::ChunkUpdated { pos, chunk, .. } if *pos == HOME && gone(chunk))
         }));
         pause(11);
         // 别人在三个区块外用指令改一格，我多久看见。
         let since = Instant::now();
-        other.send_server_command(format!("/setblock {} 0 {z} air", AWAY.x * 16 + x));
+        other.send_server_command(format!("/setblock {} 0 {z} air", AWAY.x * 16 + coord(x)));
         far.push(until(&me, since, None, |e| {
             matches!(e, SessionEvent::ChunkUpdated { pos, chunk, .. } if *pos == AWAY && gone(chunk))
         }));

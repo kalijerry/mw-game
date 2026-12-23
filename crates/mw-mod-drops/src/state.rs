@@ -55,7 +55,8 @@ impl DropsSystem {
         self.drops.tick(dt, ground, limit);
     }
     /// 以显式物理环境推进全部掉落物一个物理步。
-    pub fn step_with_env(
+    #[allow(dead_code)]
+    pub(crate) fn step_with_env(
         &mut self,
         dt: f32,
         env: &DropEnv,
@@ -93,7 +94,8 @@ impl DropsSystem {
         self.drops.location_of(id)
     }
     /// 更新指定掉落物所属空间与参考系（进出空间交接使用）。
-    pub fn set_location(&mut self, id: u64, loc: DropLocation) {
+    #[allow(dead_code)]
+    pub(crate) fn set_location(&mut self, id: u64, loc: DropLocation) {
         self.drops.set_location(id, loc);
     }
     /// 原子切换掉落物的空间归属、位置与速度，保留稳定编号、数据号、年龄与冷却。
@@ -115,7 +117,7 @@ impl DropsSystem {
         self.drops.is_in(id, loc)
     }
     /// 是否存在任何位于非普通世界空间内的掉落物。
-    pub fn has_non_overworld_locs(&self) -> bool {
+    pub(crate) fn has_non_overworld_locs(&self) -> bool {
         self.drops.iter().any(|d| !self.drops.is_overworld(d.id))
     }
     /// 按玩家中心拾取普通世界掉落物。回调返回未收下的件数，结果仅含实际取走的数量。
@@ -144,6 +146,29 @@ impl DropsSystem {
             .total_picked
             .saturating_add(taken.iter().map(|(_, n)| u64::from(*n)).sum());
         taken
+    }
+    /// 仅拾取指定空间/参考系内冷却已过且在拾取半径内的掉落物，不触发吸附。
+    pub fn pickup_in(
+        &mut self,
+        loc: &DropLocation,
+        body: [f32; 3],
+        accept: &mut dyn FnMut(u32, u32) -> u32,
+    ) -> Vec<(u32, u32)> {
+        let taken = self.drops.pickup_in(loc, body, accept);
+        self.total_picked = self
+            .total_picked
+            .saturating_add(taken.iter().map(|(_, n)| u64::from(*n)).sum());
+        taken
+    }
+    /// 仅吸附指定空间/参考系内冷却已过、处于吸附区间且满足 `can_accept(item, data, count)` 的掉落物。
+    pub fn attract_in(
+        &mut self,
+        loc: &DropLocation,
+        body: [f32; 3],
+        dt: f32,
+        can_accept: &dyn Fn(u32, u32, u32) -> bool,
+    ) {
+        self.drops.attract_in(loc, body, dt, can_accept);
     }
     /// 原有单机存档的物品表顺序由宿主固定。旧档另由宿主提供同一编号映射。
     pub fn legacy_bytes(&self) -> Vec<u8> {
