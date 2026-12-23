@@ -2,7 +2,6 @@
 
 use crate::{Field, FieldId, FluidDrawn, Ledger, Tap, Wells, CYCLE_MS};
 use mw_runtime::{Reader, Writer};
-use mw_world::BlockPos;
 use std::collections::BTreeMap;
 
 const FORMAT: u8 = 2;
@@ -33,7 +32,7 @@ impl Wells {
             .u64(self.map.seed as u64)
             .u32(self.taps.len() as u32);
         for (p, t) in &self.taps {
-            w.i32(p.x).i32(p.y).i32(p.z).u32(t.owed).u64(t.ready_at);
+            w.pos(*p).u32(t.owed).u64(t.ready_at);
         }
         w.finish()
     }
@@ -106,7 +105,7 @@ impl Wells {
             return Err("流体田版本或种子不一致".into());
         }
         for _ in 0..r.u32()? {
-            let pos = BlockPos::new(r.i32()?, r.i32()?, r.i32()?);
+            let pos = r.pos()?;
             let field = next.field_at(pos).ok_or("井口下没有流体田")?;
             let tap = Tap {
                 owed: r.u32()?,

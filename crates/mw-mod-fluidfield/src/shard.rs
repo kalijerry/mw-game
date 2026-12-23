@@ -3,14 +3,15 @@
 use crate::FieldRecovered;
 use mw_fluidfield::{Field, FieldId, Ledger};
 use mw_runtime::{step_shards, Par, RegionId, Shard};
+use mw_world::Coord;
 use std::collections::BTreeMap;
 
 /// 将流体田网格坐标映射到区域编号（负坐标向下取整）。
 pub fn field_region(id: FieldId, shift: u32) -> RegionId {
     let shift = shift.min(8);
     RegionId {
-        x: (id.x as i32) >> shift,
-        z: (id.z as i32) >> shift,
+        x: (id.x as Coord) >> shift,
+        z: (id.z as Coord) >> shift,
     }
 }
 

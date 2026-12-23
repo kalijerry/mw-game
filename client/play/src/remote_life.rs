@@ -51,6 +51,8 @@ pub(crate) struct RemoteLife {
     pub(crate) drop_high_water: BTreeMap<u64, u64>,
     /// 只保留最后一扇窗口的权威副本，撤权或换维时清空。
     pub(crate) chest: Option<(BlockPos, BlockId, crate::chests::SharedChest)>,
+    /// 熔炉窗口同理；本机没有模拟，窗口读写这份。
+    pub(crate) furnace: Option<(BlockPos, crate::furnaces::SharedFurnace)>,
     /// 准星指着的东西向服务端问到了哪一步。
     pub(crate) looked: crate::look_remote::Looked,
     /// 全局发布号，合并同一轮场景差量和在线列表带来的吸物箱通知。
@@ -268,13 +270,7 @@ impl VoxelGame {
         };
         state.scenes.remove(&pos);
         state.spectacles.remove(&pos);
-        if state
-            .chest
-            .as_ref()
-            .is_some_and(|(at, _, _)| at.chunk() == pos)
-        {
-            state.chest = None;
-        }
+        state.forget_windows(pos);
         state.drops.retain(|_, (p, _, _)| *p != pos);
         state.drop_meta.retain(|_, e| e.chunk != pos);
         let revoked = state.deaths.revoke_chunk(

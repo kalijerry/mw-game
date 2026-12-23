@@ -94,7 +94,7 @@ impl SurveySnapshot {
             .map_or_else(Vec::new, |l| l.eligible_for_extractor())
     }
     /// 该玩家是否已经看过这一区块。
-    pub fn seen(&self, player: u64, chunk: [i32; 2]) -> bool {
+    pub fn seen(&self, player: u64, chunk: [mw_runtime::Coord; 2]) -> bool {
         self.0.seen.get(&player).is_some_and(|s| s.contains(chunk))
     }
     /// 导出一份勘探卷。地图路标和已见区块不随卷传递。
