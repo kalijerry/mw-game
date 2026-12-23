@@ -2,10 +2,11 @@
 use super::Yard;
 use crate::game::VoxelGame;
 use glam::{DQuat, DVec3, Quat};
-use mw_fleet::{Gear, PROPELLER, WHEEL};
+use mw_fleet::{Gear, PROPELLER, ROTOR, WHEEL};
 use mw_scene::voxel::rig::craft::{Kind, Piece, Pieces, Tiles};
 use mw_scene::voxel::ChunkMesh;
 use mw_space_store::SpaceKey;
+use mw_world::{BlockId, BlockRegistry, Registry};
 use std::collections::BTreeMap;
 
 /// 桨出满力时每秒转多少弧度。
@@ -87,4 +88,16 @@ impl VoxelGame {
         }
         look.meshes(&pieces, revision)
     }
+}
+
+/// 会转的部件，连同朝向变体。
+pub(super) fn turning(registry: &Registry) -> Vec<BlockId> {
+    [WHEEL, PROPELLER, ROTOR]
+        .into_iter()
+        .filter_map(|n| registry.lookup(n))
+        .flat_map(|id| {
+            let turns = registry.state(id).map_or(1, |s| s.kind.variants());
+            (0..turns).map(move |i| registry.variant(id, i).unwrap_or(id))
+        })
+        .collect()
 }

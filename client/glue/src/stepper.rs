@@ -6,9 +6,9 @@
 //! 断言前用 [`Stepper::until`]、[`Stepper::settle`] 或查询等到它。
 
 use crate::Headless;
-use glam::{DVec3, Vec2, Vec3};
+use glam::DVec3;
 use mw_items::{ItemRegistry, PlayerInv};
-use mw_play::{Mode, Survival, VoxelGame};
+use mw_play::{Mode, SpaceBlockCue, Survival, VoxelGame};
 use mw_player::{FrameInput, Hit};
 use mw_stream::StreamConfig;
 use mw_world::{BlockId, BlockPos, BlockRegistry, Coord};
@@ -19,6 +19,7 @@ use std::{
 };
 
 mod ask;
+mod hands;
 
 /// 一帧的客户端时长，和服务端一拍一样长。
 const DT: f32 = 0.05;
@@ -39,6 +40,10 @@ pub struct Stepper {
     pub mode: Mode,
     /// 游戏在本机给出、要显示给玩家的提示，按先后。
     pub notices: Vec<String>,
+    /// 载具和大环上挖放方块的声音提示，按先后。
+    pub cues: Vec<SpaceBlockCue>,
+    /// 最近一次右键打开的箱子，载具上的是口袋坐标。
+    pub opened: Option<BlockPos>,
     /// 最近一帧准星指着的方块。
     pub target: Option<Hit>,
     /// 最近一帧的镜头位置。
@@ -63,6 +68,8 @@ impl Stepper {
             net,
             mode: Mode::Survival,
             notices: Vec::new(),
+            cues: Vec::new(),
+            opened: None,
             target: None,
             eye: DVec3::ZERO,
             origin: floor.map(|v| v as Coord),
@@ -94,6 +101,8 @@ impl Stepper {
         self.eye = out.camera.eye;
         self.target = out.target;
         self.notices.extend(out.notices);
+        self.cues.extend(out.space_mining);
+        self.opened = out.chest.or(self.opened);
         self.net.send(&mut self.game, DT);
         std::thread::sleep(Duration::from_millis(2));
     }
@@ -233,61 +242,6 @@ impl Stepper {
             slot_key: Some(slot),
             ..Default::default()
         });
-        self.settle()
-    }
-
-    /// 准星移到相对出生点的一点上。
-    pub fn aim(&mut self, rel: [f32; 3]) {
-        let [x, y, z] = self.origin;
-        let corner = DVec3::new(x as f64, y as f64, z as f64);
-        let point = corner + Vec3::from_array(rel).as_dvec3();
-        for _ in 0..4 {
-            let player = self.game.player();
-            let to = (point - self.eye).as_vec3();
-            let yaw = to.x.atan2(-to.z);
-            let pitch = to.y.atan2(to.x.hypot(to.z));
-            let turn = std::f32::consts::TAU;
-            let dyaw = (yaw - player.look.yaw + turn / 2.).rem_euclid(turn) - turn / 2.;
-            let delta = Vec2::new(dyaw, player.look.pitch - pitch) / player.cfg.sensitivity;
-            self.frame(FrameInput {
-                mouse_delta: delta,
-                ..Default::default()
-            });
-        }
-    }
-
-    /// 朝视线方向走 `n` 帧。
-    pub fn walk(&mut self, n: usize) {
-        let mut ahead = FrameInput::default();
-        ahead.movement.forward = 1.;
-        for _ in 0..n {
-            self.frame(ahead);
-        }
-    }
-
-    /// 右键点一下，等回话。
-    pub fn click(&mut self) -> Result<(), String> {
-        self.frame(FrameInput {
-            use_pressed: true,
-            use_held: true,
-            ..Default::default()
-        });
-        self.settle()
-    }
-
-    /// 按住左键直到相对出生点的那一格空了。
-    pub fn dig(&mut self, rel: [i32; 3]) -> Result<(), String> {
-        let pos = self.at(rel[0], rel[1], rel[2]);
-        let deadline = Instant::now() + PATIENCE;
-        while self.game.block(pos) != Some(mw_world::AIR) {
-            if Instant::now() >= deadline {
-                return Err("cannot dig the block".into());
-            }
-            self.frame(FrameInput {
-                attack_held: true,
-                ..Default::default()
-            });
-        }
         self.settle()
     }
 

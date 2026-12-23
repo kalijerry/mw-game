@@ -4,7 +4,7 @@ use crate::World;
 use mw_net_glue::Stepper;
 
 /// 对着 `aim` 右键放下手里的整车，等它落稳。
-fn put_down(b: &mut Stepper, kit: &str, aim: [f32; 3]) {
+pub(super) fn put_down(b: &mut Stepper, kit: &str, aim: [f32; 3]) {
     b.hold(kit, 1).unwrap();
     b.aim(aim);
     b.click().unwrap();
