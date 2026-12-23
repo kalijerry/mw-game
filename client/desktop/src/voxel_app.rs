@@ -42,6 +42,7 @@ mod players;
 mod quick;
 mod remote;
 mod remote_chat;
+mod remote_for;
 mod remote_inv;
 mod remote_life;
 mod save;

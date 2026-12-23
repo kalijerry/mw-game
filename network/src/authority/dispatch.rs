@@ -2,7 +2,7 @@
 use super::boundary::save_boundary;
 use super::chat::{ChatBatch, ChatKind, ChatSendAck};
 use super::command::{AuthorityCommand, CommandReceipt};
-use super::dim_route::issuer_dim;
+use super::dim_route::{command_dim, issuer_dim};
 use super::exec::execute_command;
 use super::exec_srv::execute_server_command;
 use super::roster::{roster_snapshot, RosterSnapshot};
@@ -149,7 +149,7 @@ fn respond(st: &mut AuthorityState, req: SimRequest) {
             cmd,
             reply,
         } => {
-            let dim = issuer_dim(st, &ticket);
+            let dim = command_dim(st, &ticket, &cmd);
             let res = st
                 .in_dim(&dim, |st| {
                     execute_server_command(st, &ticket, op, &raw_line, &cmd)

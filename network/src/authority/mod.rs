@@ -258,7 +258,6 @@ pub use inv_query::{EnchantProgress, InvSnapshot};
 pub use land::FarLand;
 pub use motion_query::MAX_MOTIONS;
 pub(crate) use motion_query::MOTION_REQUEST;
-/// 账号认证接口与文件实现，供开服程序与客户端组装。
 pub use mw_accounts::{self as accounts_api};
 pub use mw_crew::Order as CrewOrder;
 pub use mw_factory_host::{CargoMark, CartMark, FaceMark, Motion, WorkshopMarks};
@@ -286,7 +285,8 @@ pub use service::{AuthorityConfig, AuthorityService};
 pub use ship_codec::{decode_ships, encode_ships, MAX_SHIPS};
 pub(crate) use srv_cmd::SERVER_CMD_REQUEST;
 pub use srv_cmd::{
-    ServerCommand, ServerCommandOutcome, ServerCommandReceipt, ServerTimeOp, MAX_SERVER_CMD_LEN,
+    Destination, ServerCommand, ServerCommandOutcome, ServerCommandReceipt, ServerTimeOp, Target,
+    MAX_SERVER_CMD_LEN,
 };
 pub use srv_cmd_admin::WhitelistOp;
 pub use srv_cmd_forceload::{ForceloadCmd, ForceloadRemove};

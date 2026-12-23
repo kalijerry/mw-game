@@ -3,8 +3,8 @@
 
 use super::Play;
 use mw_chat::{
-    Cheat, Command, Coord as Coordinate, EditCmd, Kind, RingOp, Submitted, TimeOp, TpTarget,
-    WaypointOp,
+    Cheat, Command, Coord as Coordinate, EditCmd, Kind, RingOp, Submitted, TimeOp, TpOther,
+    TpTarget, WaypointOp,
 };
 use mw_net::{ChatKind, PlayerId, SessionEvent};
 use mw_play::RemoteSculpt;
@@ -17,6 +17,7 @@ impl Play {
         self.overlay.chat.names = mw_chat::Names {
             items: mw_ui::i18n::item_names(self.vui.ui.items()),
             blocks: self.game.block_names(),
+            players: std::mem::take(&mut self.overlay.chat.names.players),
         };
     }
 
@@ -168,6 +169,19 @@ impl Play {
                     let old = want.unwrap_or(!self.game.old_gravity());
                     session.send_server_command(Cheat::Gravity(Some(old)).line());
                 }
+                Command::For { who, cmd } => self.submit_for(&who, *cmd),
+                Command::TpOther { who, to } => {
+                    let to = match to {
+                        TpOther::Named(name) => name,
+                        TpOther::Coords(at) => {
+                            let here = self.game.player().body.pos.to_array();
+                            let at: [f64; 3] =
+                                std::array::from_fn(|k| at[k].resolve(f64::from(here[k])));
+                            format!("{} {} {}", at[0], at[1], at[2])
+                        }
+                    };
+                    session.send_server_command(format!("/tp {who} {to}"));
+                }
                 other => match other.cheat() {
                     Some(cheat) => session.send_server_command(cheat.line()),
                     None => self.overlay.say(
@@ -238,7 +252,12 @@ impl Play {
                 );
                 self.overlay.say(Kind::Action, line);
             }
-            ChatKind::System => self.overlay.say(Kind::System, text),
+            // 别人对我下的指令：服务端发来指令结果，照自己下的处理。
+            ChatKind::System => {
+                if !self.overlay.apply_done(&text, &mut self.game) {
+                    self.overlay.say(Kind::System, text);
+                }
+            }
         }
     }
 }
