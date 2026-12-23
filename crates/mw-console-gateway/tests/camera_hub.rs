@@ -180,6 +180,7 @@ fn alerts_are_pushed_with_their_picture_exactly_once() {
     assert_eq!(kind, 1);
     assert!(text.contains(r#""kind":"removed""#) && text.contains("gate"));
     assert_eq!(message(&mut c), (2, vec![1, 2, 3]));
-    c.set_read_timeout(Some(Duration::from_millis(600))).unwrap();
+    c.set_read_timeout(Some(Duration::from_millis(600)))
+        .unwrap();
     assert!(c.read_exact(&mut [0u8; 1]).is_err(), "同一条告警不重发");
 }

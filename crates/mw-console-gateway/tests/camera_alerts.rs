@@ -36,10 +36,16 @@ fn removal_and_power_loss_raise_alerts_with_a_picture() {
     publish(&board, &hub, 200, &[sample(1, false), sample(2, false)]);
     publish(&board, &hub, 300, &[sample(1, false)]);
     let all = hub.alerts(7, 0);
-    let kinds: Vec<_> = all.iter().map(|a| (a.kind, a.id.as_str(), a.game_ms)).collect();
+    let kinds: Vec<_> = all
+        .iter()
+        .map(|a| (a.kind, a.id.as_str(), a.game_ms))
+        .collect();
     assert_eq!(
         kinds,
-        [(AlertKind::PowerLost, "1", 200), (AlertKind::Removed, "2", 300)]
+        [
+            (AlertKind::PowerLost, "1", 200),
+            (AlertKind::Removed, "2", 300)
+        ]
     );
     assert_eq!(hub.alerts(7, all[0].seq).len(), 1);
     assert!(hub.alerts(8, 0).is_empty(), "看不了监控的账号收不到");
