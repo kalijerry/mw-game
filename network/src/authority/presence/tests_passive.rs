@@ -30,14 +30,10 @@ struct WideRig {
 }
 
 fn wide_rig(with_ring: bool) -> Result<WideRig> {
-    let mut chunks = BTreeMap::new();
-    for x in -10..=10 {
-        for y in -2..=2 {
-            for z in -10..=10 {
-                chunks.insert(ChunkPos::new(x, y, z), Chunk::default());
-            }
-        }
-    }
+    let mut chunks: BTreeMap<_, _> = (-10..=10)
+        .flat_map(|x| (-2..=2).flat_map(move |y| (-10..=10).map(move |z| ChunkPos::new(x, y, z))))
+        .map(|pos| (pos, Chunk::default()))
+        .collect();
     let floor = BlockPos::new(0, 0, 0);
     chunks
         .get_mut(&floor.chunk())
@@ -73,8 +69,7 @@ fn wide_rig(with_ring: bool) -> Result<WideRig> {
             })
             .unwrap();
         start = [0.5, 2.0, s as f32 + 0.5];
-        let wide = start.map(f64::from);
-        let grid = Grid::Ring(shape);
+        let (wide, grid) = (start.map(f64::from), Grid::Ring(shape));
         let up = grid.axes(wide)[1];
         let turn = Quat::about([0.0, 0.0, 1.0], up[0].atan2(up[1]));
         let at = turn.apply(grid.bend(wide));
@@ -82,13 +77,8 @@ fn wide_rig(with_ring: bool) -> Result<WideRig> {
             at: std::array::from_fn(|i| f64::from(join.pose.feet[i]) - at[i]),
             turn,
         };
-        space = st.decks.add_ring(
-            Ring {
-                seat,
-                drive: Drive::steady(0, 0.0, 1.0 / 120.0),
-            },
-            &[],
-        );
+        let drive = Drive::steady(0, 0.0, 1.0 / 120.0);
+        space = st.decks.add_ring(Ring { seat, drive }, &[]);
     }
     Ok(WideRig {
         st,
@@ -121,7 +111,7 @@ impl WideRig {
             .pose)
     }
 
-    fn step_to(&mut self, dir: [f32; 2], dist: f32, on_ring: bool) -> Result<bool> {
+    fn step_to(&mut self, dir: [f32; 2], dist: f32, on_ring: bool) -> Result<(bool, PlayerPose)> {
         if !on_ring {
             let target = [
                 self.join_feet[0] + dir[0] * dist,
@@ -132,9 +122,9 @@ impl WideRig {
                 feet: target,
                 ..Default::default()
             })?;
-            return Ok(
-                (kept.feet[0] - target[0]).abs() < 1e-4 && (kept.feet[2] - target[2]).abs() < 1e-4
-            );
+            let ok =
+                (kept.feet[0] - target[0]).abs() < 1e-4 && (kept.feet[2] - target[2]).abs() < 1e-4;
+            return Ok((ok, kept));
         }
         let aboard = Aboard {
             space: self.space,
@@ -150,11 +140,12 @@ impl WideRig {
             aboard: Some(aboard),
             ..Default::default()
         })?;
-        Ok(kept.aboard.is_some_and(|a| {
+        let ok = kept.aboard.is_some_and(|a| {
             let near = Grid::Ring(RingShape::standard())
                 .near(a.feet.map(f64::from), aboard.feet.map(f64::from));
             (0..3).all(|i| (near[i] - f64::from(aboard.feet[i])).abs() < 1e-4)
-        }))
+        });
+        Ok((ok, kept))
     }
 }
 
@@ -162,16 +153,23 @@ fn check_ramp_capped(on_ring: bool, dt_ms: u64, dir: [f32; 2], step_inc: f32) ->
     let label = if on_ring { "ring" } else { "overworld" };
     let mut rig = wide_rig(on_ring)?;
     if on_ring {
-        assert!(rig.step_to([1.0, 0.0], 0.0, true)?);
+        let (ok, kept) = rig.step_to([1.0, 0.0], 0.0, true)?;
+        assert!(
+            ok,
+            "board failed dt={dt_ms}ms dir={dir:?} rej={:?} kept={kept:?} join={:?} start={:?} ms={}",
+            rig.st.presence.reject_counts(),
+            rig.join_feet,
+            rig.start,
+            rig.st.world.now_ms(),
+        );
     }
     let t0 = rig.st.world.now_ms();
     let (mut pos, mut step, mut rejected) = (0.0_f32, 0.0_f32, false);
-    let max_steps = (7_000 / dt_ms).max(1);
-    for _ in 0..max_steps {
+    for _ in 0..(7_000 / dt_ms).max(1) {
         rig.wait(dt_ms);
         step += step_inc;
         let next = pos + step;
-        let accepted = rig.step_to(dir, next, on_ring)?;
+        let (accepted, _) = rig.step_to(dir, next, on_ring)?;
         let elapsed_s = (rig.st.world.now_ms() - t0) as f32 * 0.001;
         let budget_max = HORIZ_CAP * (elapsed_s + MAX_CREDIT_S);
         if accepted {
@@ -214,18 +212,10 @@ fn infer_motion_uses_velocity_units_consistently() {
     }
     // 零间隔 / 极小间隔 / 非有限间隔与 NaN 位移（失败关闭）。
     for dt in [0.0_f32, 1e-5, f32::NAN, f32::INFINITY] {
-        assert_eq!(
-            infer_motion(false, false, [0.0; 3], [0.0; 3], dt),
-            (MotionMode::Passive, [0.0; 3])
-        );
-        assert_eq!(
-            infer_motion(false, false, [0.01, 0.0, 0.0], [0.0; 3], dt),
-            (MotionMode::Active, [0.0; 3])
-        );
-        assert_eq!(
-            infer_motion(false, false, [0.0, 0.01, 0.0], [0.0; 3], dt),
-            (MotionMode::Active, [0.0; 3])
-        );
+        let f = |w| infer_motion(false, false, w, [0.0; 3], dt);
+        assert_eq!(f([0.0; 3]), (MotionMode::Passive, [0.0; 3]));
+        assert_eq!(f([0.01, 0.0, 0.0]), (MotionMode::Active, [0.0; 3]));
+        assert_eq!(f([0.0, 0.01, 0.0]), (MotionMode::Active, [0.0; 3]));
     }
     assert_eq!(
         infer_motion(false, false, [f32::NAN, 0.0, 0.0], [0.0; 3], 0.05).0,
