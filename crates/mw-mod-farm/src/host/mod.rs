@@ -6,6 +6,7 @@ mod basket;
 mod basket_ops;
 mod book;
 mod can;
+mod card;
 mod crops;
 mod data;
 mod gather;
@@ -38,6 +39,7 @@ pub use basket_ops::{
     basket_left, basket_op_text, basket_place, basket_put, basket_right, parse_basket_op, BasketOp,
 };
 pub use can::WATERING_CAN;
+pub use card::FarmCard;
 pub use crops::{crop_blocks, crop_of_block, crop_of_seed, FieldCrop, FIELD_CROPS};
 pub use data::{
     crop_stage_of, ensure_blocks, register_blocks, BERRY_BUSH, BERRY_BUSH_PICKED, COMPOST,

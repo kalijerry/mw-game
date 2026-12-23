@@ -1,6 +1,6 @@
 //! 左侧收藏栏行几何与命中区计算，供绘制、事件和悬停提示共用一份坐标。
 
-use mw_items::{BookmarkStore, GroupMode};
+use mw_items::{BookmarkEntry, BookmarkStore, GroupMode};
 
 use crate::draw::Rect;
 
@@ -35,6 +35,7 @@ pub(crate) struct EntryLayout {
     pub entry_idx: usize,
     pub row: Rect,
     pub icon: Rect,
+    pub craft_btn: Option<Rect>,
     pub dec_btn: Rect,
     pub count_rect: Rect,
     pub inc_btn: Rect,
@@ -58,6 +59,7 @@ pub(crate) enum RailHit {
     CloseDrawer,
     ImportPreset,
     UndoDelete,
+    GroupStrip(String),
     GroupToggle(String),
     GroupChainCraft(String),
     GroupPinHud(String),
@@ -67,6 +69,7 @@ pub(crate) enum RailHit {
     GroupCount(String),
     GroupInc(String),
     GroupDelete(String),
+    EntryCraft(String, usize),
     EntryDec(String, usize),
     EntryCount(String, usize),
     EntryInc(String, usize),
@@ -170,7 +173,7 @@ pub(crate) fn build(
         if !g.collapsed {
             let icon_s = if wide { 22.0 } else { 20.0 };
             let cnt_w = if wide { 26.0 } else { 20.0 };
-            for ei in 0..g.entries.len() {
+            for (ei, entry) in g.entries.iter().enumerate() {
                 let row = Rect::new(row_x, y, row_w, ENTRY_H);
                 let icon = Rect::new(
                     row.x + 3.0,
@@ -181,10 +184,13 @@ pub(crate) fn build(
                 let inc = Rect::new(row.right() - 17.0, row.y + 7.5, 15.0, 15.0);
                 let count_rect = Rect::new(inc.x - cnt_w, inc.y, cnt_w, 15.0);
                 let dec = Rect::new(count_rect.x - 15.0, inc.y, 15.0, 15.0);
+                let craft_btn = matches!(entry, BookmarkEntry::SavedRecipe { .. })
+                    .then(|| Rect::new(dec.x - 17.0, inc.y, 15.0, 15.0));
                 entries.push(EntryLayout {
                     entry_idx: ei,
                     row,
                     icon,
+                    craft_btn,
                     dec_btn: dec,
                     count_rect,
                     inc_btn: inc,
@@ -241,45 +247,52 @@ pub(crate) fn hit_test(lay: &RailLayout, at: (f32, f32)) -> Option<RailHit> {
         return None;
     }
     for g in &lay.groups {
+        let id = || g.group_id.clone();
         if on(g.del_btn) {
-            return Some(RailHit::GroupDelete(g.group_id.clone()));
+            return Some(RailHit::GroupDelete(id()));
         }
         if on(g.export_btn) {
-            return Some(RailHit::GroupExport(g.group_id.clone()));
+            return Some(RailHit::GroupExport(id()));
         }
         if on(g.mode_btn) {
-            return Some(RailHit::GroupMode(g.group_id.clone()));
+            return Some(RailHit::GroupMode(id()));
         }
         if g.pin_btn.is_some_and(on) {
-            return Some(RailHit::GroupPinHud(g.group_id.clone()));
+            return Some(RailHit::GroupPinHud(id()));
         }
         if g.chain_btn.is_some_and(on) {
-            return Some(RailHit::GroupChainCraft(g.group_id.clone()));
+            return Some(RailHit::GroupChainCraft(id()));
         }
         if g.dec_btn.is_some_and(on) {
-            return Some(RailHit::GroupDec(g.group_id.clone()));
+            return Some(RailHit::GroupDec(id()));
         }
         if g.inc_btn.is_some_and(on) {
-            return Some(RailHit::GroupInc(g.group_id.clone()));
+            return Some(RailHit::GroupInc(id()));
         }
         if g.count_rect.is_some_and(on) {
-            return Some(RailHit::GroupCount(g.group_id.clone()));
+            return Some(RailHit::GroupCount(id()));
         }
-        if on(g.header) || on(g.strip) {
-            return Some(RailHit::GroupToggle(g.group_id.clone()));
+        if on(g.strip) {
+            return Some(RailHit::GroupStrip(id()));
+        }
+        if on(g.header) {
+            return Some(RailHit::GroupToggle(id()));
         }
         for e in &g.entries {
+            if e.craft_btn.is_some_and(on) {
+                return Some(RailHit::EntryCraft(id(), e.entry_idx));
+            }
             if on(e.dec_btn) {
-                return Some(RailHit::EntryDec(g.group_id.clone(), e.entry_idx));
+                return Some(RailHit::EntryDec(id(), e.entry_idx));
             }
             if on(e.inc_btn) {
-                return Some(RailHit::EntryInc(g.group_id.clone(), e.entry_idx));
+                return Some(RailHit::EntryInc(id(), e.entry_idx));
             }
             if on(e.count_rect) {
-                return Some(RailHit::EntryCount(g.group_id.clone(), e.entry_idx));
+                return Some(RailHit::EntryCount(id(), e.entry_idx));
             }
             if on(e.row) {
-                return Some(RailHit::EntryRow(g.group_id.clone(), e.entry_idx));
+                return Some(RailHit::EntryRow(id(), e.entry_idx));
             }
         }
     }

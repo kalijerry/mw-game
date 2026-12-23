@@ -14,6 +14,7 @@ mod fleet;
 #[cfg(feature = "factory")]
 mod forge;
 mod frontier_landmarks;
+mod hamlet_landmarks;
 #[cfg(feature = "factory")]
 mod landmark;
 mod look;
@@ -117,6 +118,8 @@ pub(crate) struct SpaceHost {
     landmarks: Option<mw_landmark::Landmarks>,
     /// `"frontier"` 预设的高塔与奇观远景轮廓。
     frontier: frontier_landmarks::FrontierLandmarks,
+    /// 默认预设下自然小村的远景轮廓。
+    hamlets: hamlet_landmarks::HamletLandmarks,
     looks: look::Looks,
     /// 方块变过、有造型的机器要重数的区块。
     restaged: BTreeSet<(SpaceKey, ChunkPos)>,

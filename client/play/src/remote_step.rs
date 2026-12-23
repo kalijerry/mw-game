@@ -288,6 +288,7 @@ impl VoxelGame {
             placed,
             space_mining,
             bench: ask.bench,
+            enchant: None,
             environment: self.environment_view(),
             actors: self.actor_instances(alpha),
             fx_events,

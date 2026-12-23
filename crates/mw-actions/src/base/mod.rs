@@ -15,6 +15,7 @@
 
 mod apply;
 pub mod brk;
+pub(crate) mod chain_craft;
 mod commit;
 mod cursor;
 pub mod disposal;

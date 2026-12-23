@@ -182,6 +182,11 @@ impl FactoryHost {
         self.state.industry.pipe_cargo_marks()
     }
 
+    pub(in crate::authority) fn line_running(&self, center: [Coord; 3]) -> bool {
+        let at = mw_world::BlockPos::new(center[0], center[1], center[2]);
+        self.state.industry.line_running(at)
+    }
+
     /// 中心附近改过进出面的机器。
     pub(in crate::authority) fn face_marks(
         &self,

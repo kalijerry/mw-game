@@ -142,7 +142,8 @@ pub(in crate::authority) fn build_state(
         &crate::authority::pack_wire::actor_kinds(&packs.plan),
     )?;
     let circuit = crate::authority::circuit::CircuitHost::open(&mut store, &block_names)?;
-    let decks = crate::authority::decks::Decks::open(&mut store, &save.blocks)?;
+    let main = mw_worldgen::dimension::DimensionId::main();
+    let decks = crate::authority::decks::Decks::open_in(&mut store, &save.blocks, main.as_str())?;
     let voyage = crate::authority::voyage_ledger::VoyageHost::open(&mut store)?;
     let combat = crate::authority::combat::open(
         &packs.plan,

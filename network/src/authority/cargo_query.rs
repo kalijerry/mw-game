@@ -2,7 +2,7 @@
 //!
 //! 请求为标记、32 字节票据与三个小端 `i32` 的中心方块坐标。服务端只回中心附近 [`RADIUS`] 格内、
 //! 且区块在该玩家授权范围内的货，最多 [`MAX_MARKS`] 包，离中心近的优先。没有工厂线时回空表。
-//! 回复先是停靠点段（见 `dock_codec`）、标签段（见 `label_codec`）、断面段（见 `cut_codec`）、机器进出面段（见 `face_codec`）、
+//! 回复第一个字节是附近产线在不在动，接着是停靠点段（见 `dock_codec`）、标签段（见 `label_codec`）、断面段（见 `cut_codec`）、机器进出面段（见 `face_codec`）、
 //! 搬运车段（见 `cart_codec`）和货船段（见 `ship_codec`），后面是货：
 //! `数量 u32 · 每包 [格 3×i32 · 标志 u8（1 有来向，2 有去向）· 来向 3×i32? · 去向 3×i32? ·
 //! 千分进度 u16 · 每秒千分 u16 · 件数 u16 · 颜色 u32]`，全部小端。
@@ -111,13 +111,15 @@ pub(crate) async fn read_marks(reader: &mut (impl AsyncRead + Unpin)) -> Result<
                 + MAX_CART_BYTES
                 + MAX_SHIP_BYTES
                 + MAX_ROCKET_BYTES
-                + 4
+                + 5
                 + MAX_MARKS * MAX_ENTRY
                 + 1) as u64,
         )
         .read_to_end(&mut bytes)
         .await?;
-    let (docks, rest) = decode_docks(&bytes)?;
+    let (&running, rest) = bytes.split_first().context("truncated cargo reply")?;
+    ensure!(running <= 1, "invalid running flag");
+    let (docks, rest) = decode_docks(rest)?;
     let (labels, rest) = decode_labels(rest)?;
     let (cuts, rest) = decode_cuts(rest)?;
     let (faces, rest) = decode_faces(rest)?;
@@ -133,6 +135,7 @@ pub(crate) async fn read_marks(reader: &mut (impl AsyncRead + Unpin)) -> Result<
         rockets,
         labels,
         cuts,
+        running: running == 1,
     })
 }
 
@@ -205,6 +208,7 @@ pub(super) fn answer(
         rockets,
         labels: host.label_marks(center),
         cuts: host.vault_cuts(center, RADIUS),
+        running: host.line_running(center),
     })
 }
 
@@ -244,7 +248,8 @@ impl AuthorityService {
             reply,
         }))?;
         let marks = rx.await.context("authority stopped")??;
-        let mut out = encode_docks(&marks.docks);
+        let mut out = vec![u8::from(marks.running)];
+        out.extend(encode_docks(&marks.docks));
         out.extend(encode_labels(&marks.labels));
         out.extend(encode_cuts(&marks.cuts));
         out.extend(encode_faces(&marks.faces));

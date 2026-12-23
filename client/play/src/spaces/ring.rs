@@ -227,7 +227,9 @@ impl VoxelGame {
         let rings = rings.fold(0.0, f32::max);
         #[cfg(feature = "factory")]
         let rings = rings.max(self.landmark_reach(eye).min(host.outlook.sight));
-        rings.max(host.frontier_reach(eye).min(host.outlook.sight))
+        rings
+            .max(host.frontier_reach(eye).min(host.outlook.sight))
+            .max(host.hamlet_reach(eye).min(host.outlook.sight))
     }
 
     /// 离玩家最近的大环，内侧最低处的落脚点。

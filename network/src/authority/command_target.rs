@@ -36,6 +36,7 @@ impl AuthorityCommand {
             | Self::TendAnimal { .. }
             | Self::Craft { .. }
             | Self::FillGrid { .. }
+            | Self::ChainCraft { .. }
             | Self::GridClear
             | Self::Throw { .. }
             | Self::Palette { .. }
@@ -101,6 +102,7 @@ impl AuthorityCommand {
             | Self::TendAnimal { .. }
             | Self::Craft { .. }
             | Self::FillGrid { .. }
+            | Self::ChainCraft { .. }
             | Self::GridClear
             | Self::Throw { .. }
             | Self::Palette { .. }
