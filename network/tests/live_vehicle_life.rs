@@ -1,6 +1,7 @@
 //! 联机时生物和小船站在载具上：服务端按摩擦带着走，位置随载具查询告诉客户端。
 
 use anyhow::{Context, Result};
+use mw_coord::Coord;
 use mw_network::{
     authority::{AuthorityCommand, VehicleFrame},
     identity::Identity,
@@ -20,7 +21,7 @@ mod support;
 use garage::{blocks, make_save, Me, CORE};
 
 /// 车尾右侧，甲板顶上。
-const SPOT: [i32; 3] = [
+const SPOT: [Coord; 3] = [
     CORE[0] * 1_000 + 1_500,
     CORE[1] * 1_000,
     CORE[2] * 1_000 + 1_300,
