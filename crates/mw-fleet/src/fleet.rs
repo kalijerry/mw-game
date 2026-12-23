@@ -14,8 +14,8 @@ use mw_vehicle::{
 use mw_world::{BlockId, BlockPos};
 use std::collections::BTreeMap;
 
-/// 每秒多少步。
-pub(crate) const RATE: u64 = 60;
+/// 每秒多少步，与 `mw_physics::PHYSICS_HZ`（`120 Hz`）严格对齐。
+pub(crate) const RATE: u64 = mw_physics::PHYSICS_HZ;
 
 /// 掉下来的一格，宿主按方块决定掉什么。
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -199,12 +199,13 @@ impl Fleet {
         self.berths.get(&key).map(|b| b.bounds)
     }
 
-    /// 仪表盘。冻结时没有。
+    /// 仪表盘。冻结时没有；联机镜像返回服务端下发的权威遥测快照。
     #[must_use]
     pub fn status(&self, key: SpaceKey) -> Option<Status> {
-        match self.berths.get(&key)?.state {
-            State::Live(id) => self.physics.status(id),
-            State::Frozen(..) | State::Mirrored(..) => None,
+        match &self.berths.get(&key)?.state {
+            State::Live(id) => self.physics.status(*id),
+            State::Mirrored(pose, spin) => spin.telemetry.map(|t| t.to_status(pose.at[1] as f32)),
+            State::Frozen(..) => None,
         }
     }
 

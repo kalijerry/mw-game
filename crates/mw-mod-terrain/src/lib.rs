@@ -27,7 +27,7 @@ pub use bed::NO_ROOM as BED_NO_ROOM;
 pub use body::{home, NO_ROOM};
 pub use codec::{decode_v1, encode_v1, TerrainV1, STATE_VERSION};
 pub use commit::{commit, BlockChange, TerrainState};
-pub use domain::{Intent, TerrainDomain, TerrainPlan};
+pub use domain::{partner_clears, Intent, TerrainDomain, TerrainPlan};
 pub use spec::{break_spec_from, BreakSpec, ContainerKind};
 pub use stage::TerrainStage;
 pub use view::{chunk_of, BlockPos, TerrainRead, TerrainWrite};

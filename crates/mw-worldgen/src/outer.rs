@@ -77,9 +77,9 @@ const FAR: [(&str, u32); 5] = [
 fn solid_ms(name: &str) -> u32 {
     match name {
         "realm_seal_stone" | "realm_gate_frame" | "realm_gate_core" => mw_world::UNBREAKABLE,
-        // 宝箱只能打开，不能挖走。
+        // 宝箱只能打开，封门只能用对应能级的切割工具打开，不能用镐或徒手挖开。
         "ruin_sealed_chest" => mw_world::UNBREAKABLE,
-        n if n.starts_with("ruin_door") => 4000,
+        n if n.starts_with("ruin_door") => mw_world::UNBREAKABLE,
         n if n.starts_with("ruin_") => 2500,
         n if n.starts_with("regolith") || n == "vacuum_dust" => 500,
         _ => 1500,
@@ -101,7 +101,12 @@ impl Outer {
                 break_ms: solid_ms(name),
                 ..solid(0)
             };
-            by_name.insert(name, adder.add(reg, name, kind)?);
+            let id = adder.add(reg, name, kind)?;
+            if name.starts_with("ruin_door") {
+                let full = format!("base:{name}");
+                reg.mark_usable(|n| n == full);
+            }
+            by_name.insert(name, id);
         }
         for (name, light) in PLANTS {
             let kind = Kind {

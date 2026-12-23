@@ -8,6 +8,7 @@ mod furnaces;
 mod hoppers;
 mod offhand;
 mod stations;
+mod support;
 mod throws;
 mod tools;
 mod torches;

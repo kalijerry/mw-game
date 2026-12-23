@@ -193,20 +193,39 @@ fn check_remove(view: &dyn TerrainRead, pos: BlockPos) -> Result<Vec<(BlockPos, 
     let mut sets = vec![(pos, view.submerged_in(cur).unwrap_or(AIR))];
     sets.extend(body::clears(view, pos, cur)?);
     sets.extend(bed::clears(view, pos, cur)?);
-    if let Some(d) = doors(view) {
-        let partner = if cur == d.lc || cur == d.lo {
-            Some((above(pos)?, if cur == d.lc { d.uc } else { d.uo }))
-        } else if cur == d.uc || cur == d.uo {
-            Some((below(pos)?, if cur == d.uc { d.lc } else { d.lo }))
-        } else {
-            None
-        };
-        if let Some((p, want)) = partner {
-            if view.block(p) == Some(want) {
-                sets.push((p, AIR));
-            }
-        }
-    }
+    sets.extend(door_clears(view, pos, cur)?);
+    Ok(sets)
+}
+
+/// 拆掉 `pos` 上的 `cur` 时门的另一半要一起清空。
+fn door_clears(
+    view: &dyn TerrainRead,
+    pos: BlockPos,
+    cur: BlockId,
+) -> Result<Option<(BlockPos, BlockId)>, Reject> {
+    let Some(d) = doors(view) else {
+        return Ok(None);
+    };
+    let (p, want) = if cur == d.lc || cur == d.lo {
+        (above(pos)?, if cur == d.lc { d.uc } else { d.uo })
+    } else if cur == d.uc || cur == d.uo {
+        (below(pos)?, if cur == d.uc { d.lc } else { d.lo })
+    } else {
+        return Ok(None);
+    };
+    Ok((view.block(p) == Some(want)).then_some((p, AIR)))
+}
+
+/// 两格的方块（门、床）有一半没了时，另一半要清空的格。`cur` 是没掉的那一半原来的方块。
+///
+/// 给不经 [`Intent`] 的拆除用（失去支撑）：调用方自己把这些格并进同一批改动。
+pub fn partner_clears(
+    view: &dyn TerrainRead,
+    pos: BlockPos,
+    cur: BlockId,
+) -> Result<Vec<(BlockPos, BlockId)>, Reject> {
+    let mut sets = bed::clears(view, pos, cur)?;
+    sets.extend(door_clears(view, pos, cur)?);
     Ok(sets)
 }
 

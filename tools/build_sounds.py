@@ -1,4 +1,4 @@
-"""生成默认资源包的程序化可爱风格音效（42 类、128 个变体）。
+"""生成默认资源包的程序化可爱风格音效（51 类、141 个变体）。
 
 零外部录音依赖，仅需 Python 标准库与 numpy；相同输入跨平台输出完全一致。
 爆炸声例外：由 build_blast_sounds.py 从录音剪出，这里不删它的文件，只在 sounds.txt 里登记。
@@ -8,7 +8,9 @@
 import sys
 from pathlib import Path
 
-from sound_dsp import level, write_wav
+import numpy as np
+
+from sound_dsp import RATE, level, rng_for, samples_of, unit, warm_shape, write_wav
 from sound_events import build_event_sounds
 from sound_surfaces import build_surface_sounds
 
@@ -18,13 +20,57 @@ RECORDED = {
     for key in ("blast.near", "blast.far")
 }
 
+# 与 client/audio/src/synth_turbine.rs 对齐：总长 2.5s，每 2.0s 叠接一段，首尾各淡 0.5s。
+TURBINE_S = 2.5
+TURBINE_STEP_S = 2.0
+TURBINE_TONES = (
+    (50.0, 0.30),
+    (100.0, 0.34),
+    (150.0, 0.14),
+    (300.0, 0.07),
+    (437.0, 0.04),
+)
+TURBINE_DB = -15.5
+
+
+def _periodic_airflow(step, rng, low=110.0, high=680.0, order=3):
+    """在长度为 step 的周期域内做零相位带通滤波，确保首尾无缝循环。"""
+    white = rng.standard_normal(step)
+    spec = np.fft.rfft(white)
+    freqs = np.fft.rfftfreq(step, 1.0 / RATE) + 1e-9
+    slope = 1.0 / np.sqrt(np.maximum(freqs, 25.0) / 25.0)
+    slope[0] = 0.0
+    bp = 1.0 / np.sqrt(1.0 + (low / freqs) ** (2 * order))
+    bp /= np.sqrt(1.0 + (freqs / high) ** (2 * order))
+    return unit(np.fft.irfft(spec * slope * bp, step))
+
+
+def _turbine():
+    """汽轮机嗡鸣：低频谐波加周期性柔和气流，在周期体上定响度后再铺开并施加线性叠接窗。"""
+    step = samples_of(TURBINE_STEP_S)
+    n = samples_of(TURBINE_S)
+    edge = TURBINE_S - TURBINE_STEP_S
+    t_loop = np.arange(step, dtype=np.float64) / RATE
+    hum = np.zeros(step, dtype=np.float64)
+    for freq, amp in TURBINE_TONES:
+        hum += amp * np.sin(2.0 * np.pi * freq * t_loop)
+    airflow = _periodic_airflow(step, rng_for("turbine:0"))
+    loop_body = level(warm_shape(hum + airflow * 0.18, drive=1.12), TURBINE_DB)
+    tiled = loop_body[np.arange(n) % step]
+    t = np.arange(n, dtype=np.float64) / RATE
+    env = np.minimum(t / edge, 1.0) * np.minimum((TURBINE_S - t) / edge, 1.0)
+    return tiled * env
+
 
 def all_sounds():
     """返回全部定完响度的音效字典：{音效键: [采样数组...]}。"""
     raw = {}
     raw.update(build_surface_sounds())
     raw.update(build_event_sounds())
-    return {key: [level(clip, db) for clip in clips] for key, (clips, db) in raw.items()}
+    out = {key: [level(clip, db) for clip in clips] for key, (clips, db) in raw.items()}
+    # 汽轮机已在周期体上定响度，避免二次压限破坏首尾线性叠接关系。
+    out["turbine"] = [_turbine()]
+    return out
 
 
 def write_pack(pack_dir):
