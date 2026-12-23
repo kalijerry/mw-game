@@ -77,10 +77,13 @@ async fn server_breaks_extreme_reach_block_and_rejects_beyond_nearest_point() ->
         .submit_command(Mode::Tcp, OpId(2), &far)
         .await
         .is_err());
-    assert_eq!(
-        client.query_command(Mode::Tcp, OpId(2), &far).await?,
-        CommandOutcome::NotExecuted
-    );
+    let CommandOutcome::NotExecuted(why) = client.query_command(Mode::Tcp, OpId(2), &far).await?
+    else {
+        panic!("远处的挖掘应当记为未执行");
+    };
+    // 原因随结论取回：哪条规则、差多少。
+    assert_eq!(why.rule, mw_network::authority::RefuseRule::OutOfReach);
+    assert!(why.actual > why.limit && why.limit > 0, "{}", why.fields());
     let (_, _, view) = client
         .fetch_scene(Mode::Tcp, OpId(11), POS, None, &blocks, None)
         .await?;

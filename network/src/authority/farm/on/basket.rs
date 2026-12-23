@@ -6,6 +6,7 @@
 use crate::authority::command::{AuthorityCommand, CommandReceipt};
 use crate::authority::exec_inv::commit_player_stage;
 use crate::authority::state::AuthorityState;
+use crate::authority::Refusal;
 use anyhow::{anyhow, ensure, Result};
 use mw_items::{ItemData, ItemRegistry, ItemStack};
 use mw_mod_farm::host::{
@@ -97,8 +98,9 @@ pub(in crate::authority) fn run(
         .and_then(|()| plan(st, player, cmd));
     match planned {
         Ok(stage) => commit_player_stage(st, (player, op, now, digest), stage),
-        Err(_) => {
-            let saved = st.seal_not_executed(player, op, digest, now);
+        Err(e) => {
+            let why = Refusal::from_error(&e);
+            let saved = st.seal_not_executed(player, op, digest, why);
             st.sessions.disconnected(player, now);
             saved?;
             Err(crate::RequestError::Rejected.into())

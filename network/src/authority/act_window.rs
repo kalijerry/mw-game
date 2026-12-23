@@ -3,17 +3,28 @@
 use super::act_terrain::LocalTerrain;
 use super::block_table::BlockTable;
 use super::terrain::TerrainSnapshot;
+use crate::authority::Refusal;
 use mw_coord::{coord, Coord};
 use mw_world::{body, BlockId, ChunkPos, LocalPos, CHUNK_SIZE};
 use std::collections::BTreeMap;
 use std::sync::Arc;
 
 /// 粗筛：目标格中心距脚底任一轴是否都在触达距离（含加成与余量）内，用于提前拒绝并限制地形拷贝范围。
-pub(super) fn within_coarse_reach(feet: [f64; 3], cells: &[[Coord; 3]], bonus: u32) -> bool {
+pub(super) fn within_coarse_reach(
+    feet: [f64; 3],
+    cells: &[[Coord; 3]],
+    bonus: u32,
+) -> Result<(), Refusal> {
     let reach = f64::from(mw_actions::reach::block_reach()) + f64::from(bonus) + 3.0;
-    cells
+    let offsets = cells
         .iter()
-        .all(|c| (0..3).all(|k| (c[k] as f64 + 0.5 - feet[k]).abs() <= reach))
+        .flat_map(|c| (0..3).map(move |k| (c[k] as f64 + 0.5 - feet[k]).abs()));
+    // 逐个比较而不是先取最大值：非有限坐标必须拒绝。
+    let within = |d: f64| d <= reach;
+    match offsets.into_iter().find(|&d| !within(d)) {
+        None => Ok(()),
+        Some(far) => Err(Refusal::reach(far, reach)),
+    }
 }
 
 /// 截取脚底 `feet`、各目标格 `cells` 和改接的那一格 `joined` 周围的地形。碰到、隔着或手里拿着整机时放宽到整机最远的一格，平时只留小件的余量。
@@ -64,12 +75,12 @@ mod tests {
     fn coarse_reach_includes_reach_bonus_and_rejects_non_finite() {
         let feet = [0.0, 0.0, 0.0];
         // 无加成时 5.0 + 3.0 = 8.0，y=8 中心 8.5 被拒。
-        assert!(!within_coarse_reach(feet, &[[0, 8, 0]], 0));
+        assert!(within_coarse_reach(feet, &[[0, 8, 0]], 0).is_err());
         // 佩戴触达加成饰品（+2）时 5.0 + 2.0 + 3.0 = 10.0，y=8 中心 8.5 放行。
-        assert!(within_coarse_reach(feet, &[[0, 8, 0]], 2));
+        assert!(within_coarse_reach(feet, &[[0, 8, 0]], 2).is_ok());
         // 超出加成后范围仍拒绝。
-        assert!(!within_coarse_reach(feet, &[[0, 10, 0]], 2));
+        assert!(within_coarse_reach(feet, &[[0, 10, 0]], 2).is_err());
         // 非有限坐标必须拒绝，不得放行。
-        assert!(!within_coarse_reach([f64::NAN, 0.0, 0.0], &[[0, 0, 0]], 2));
+        assert!(within_coarse_reach([f64::NAN, 0.0, 0.0], &[[0, 0, 0]], 2).is_err());
     }
 }

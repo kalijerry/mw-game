@@ -5,6 +5,7 @@ use crate::authority::command::{AuthorityCommand, CommandReceipt};
 use crate::authority::death_scatter::table_index;
 use crate::authority::handoff::Ledger;
 use crate::authority::state::AuthorityState;
+use crate::authority::Refusal;
 use anyhow::{anyhow, bail, Context, Result};
 use mw_actions::reach::block_reach;
 use mw_journal::Handoff;
@@ -58,7 +59,7 @@ fn hunt(
         .sum::<f64>()
         .sqrt();
     if dist > f64::from(block_reach() + REACH_SLACK) {
-        bail!("out of reach");
+        bail!(Refusal::reach(dist, f64::from(block_reach() + REACH_SLACK)));
     }
     let intent = Intent {
         player: player.0,
