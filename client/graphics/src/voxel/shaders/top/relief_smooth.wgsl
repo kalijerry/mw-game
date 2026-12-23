@@ -39,7 +39,8 @@ fn sink_smooth(uv: vec2<f32>, d: vec3<f32>, tile: u32, shrink: f32, wide: f32) -
             // 两步之间按直线估落点。落在陡壁上时往坑里退一点再取颜色，斜着看细缝才不会只剩对面的边。
             let drop = max(gap, over);
             z += pace * gap / max(gap - left, 1e-6);
-            let steep = smoothstep(0.7, 2., drop / texel);
+            // 草皮到处是细坑，全往坑里取会整片变暗，照落点取就好。
+            let steep = select(smoothstep(0.7, 2., drop / texel), 0., soaks_up(detail_load(vec2(0), tile, 0).z));
             return Relief(uv + go * z - normalize(go + vec2(1e-6, 0.)) * texel * 1.3 * steep, vec2(0.), z, 0.);
         }
         z = next;
