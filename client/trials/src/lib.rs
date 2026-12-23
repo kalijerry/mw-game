@@ -5,6 +5,7 @@
 //! 加一个场景：在 `scenes.rs`（或新文件）写搭建函数，在 [`TRIALS`] 加一行，补语言包。
 
 mod creatures;
+mod glass;
 mod scenes;
 mod stage;
 mod storage;
@@ -186,6 +187,15 @@ pub const TRIALS: &[Trial] = &[
         items: &[("vehicle_kit_car", 1), ("vehicle_kit_truck", 1)],
         look: (-0.4, 0.),
         scene: Scene::Flat(scenes::car),
+    },
+    Trial {
+        id: "glass",
+        creative: true,
+        flying: false,
+        top_tier: true,
+        items: glass::GOODS,
+        look: (0., 0.),
+        scene: Scene::Flat(glass::build),
     },
     Trial {
         id: "framegen",
