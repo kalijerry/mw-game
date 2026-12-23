@@ -4,6 +4,7 @@
 
 mod book;
 mod can;
+mod card;
 mod crops;
 mod data;
 mod gather;
@@ -29,6 +30,7 @@ mod wild_growth;
 mod wild_plant;
 
 pub use can::WATERING_CAN;
+pub use card::FarmCard;
 pub use crops::{crop_blocks, crop_of_block, crop_of_seed, FieldCrop, FIELD_CROPS};
 pub use data::{
     crop_stage_of, ensure_blocks, register_blocks, BERRY_BUSH, BERRY_BUSH_PICKED, COMPOST,

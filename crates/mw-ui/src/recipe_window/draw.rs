@@ -151,6 +151,13 @@ pub(crate) fn draw(
     for (i, (place, card)) in l.cards.iter().zip(&page.cards).enumerate() {
         recipe_card(out, reg, place, card, bookmarks, pointer);
         if let Some(Some(preview)) = fill.get(i) {
+            crate::bookmark_rail::craft_btn::draw_chain_btn(
+                out,
+                place.chain,
+                place.chain.contains(pointer.0, pointer.1),
+                preview.state == crate::inventory_screen::fill::FillState::Ready
+                    || !preview.chain_craftable_slots.is_empty(),
+            );
             draw_plus(out, place.plus, preview.state, pointer);
         }
     }
