@@ -269,7 +269,10 @@ fn water_seen(i: Water, sea: f32, below: vec4<f32>) -> WaterSeen {
     let foam = select(0., froth(mean, width, i.flow), lively);
     if foam > 0. { c = mix(c, 0.6 * received(i.world, up, vec4(i.light, 0., 0.), 1.), foam); }
     if sparkle > 0. {
-        let open = unveiled(planar_sum.a) * sun_share * sunlit(shadow_place(i.world, up), i.world) * cloud_shade(i.world);
+        let sun_on = sunlit(shadow_place(i.world, up), i.world);
+        // 雾里散开的日光来自四面，挡不出清楚的影子。有倒影的档位由倒影盖住，低档没有倒影，在这里淡掉。
+        let bare = select(sun_on, mix(sun_on, 1., misty()), PLANAR_STEPS == 0.);
+        let open = unveiled(planar_sum.a) * sun_share * bare * cloud_shade(i.world);
         c += min(silvered(main_light()) * sparkle * open, vec3(60.)) * mix(MOON_GLINT, 1. + SILVERY * misty(), day.haze.w);
     }
     return WaterSeen(vec4(mix(c, fade.rgb, fade.a), 1.), vec4(i.light, 0., 0.));
