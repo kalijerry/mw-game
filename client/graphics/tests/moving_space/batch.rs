@@ -28,7 +28,8 @@ fn structure() -> Vec<ChunkMesh> {
 fn shoot_far(gpu: &mut Renderer, eye: Vec3, target: Vec3, far: f32) -> Vec<u8> {
     static NEXT: std::sync::atomic::AtomicU32 = std::sync::atomic::AtomicU32::new(0);
     let n = NEXT.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
-    let file: PathBuf = std::env::temp_dir().join(format!("mw-batch-{}-{n}.png", std::process::id()));
+    let file: PathBuf =
+        std::env::temp_dir().join(format!("mw-batch-{}-{n}.png", std::process::id()));
     let frame = Frame {
         eye: eye.into(),
         forward: (target - eye).normalize(),

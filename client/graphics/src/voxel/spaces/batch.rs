@@ -87,7 +87,11 @@ impl SpaceBatch {
             self.visible = false;
             return false;
         };
-        let active = should_batch(distance, chunk_count, self.active, self.sources.is_eligible());
+        let eligible = self.sources.is_eligible();
+        if !eligible {
+            self.release_slice(arena);
+        }
+        let active = should_batch(distance, chunk_count, self.active, eligible);
         self.active = active;
         if !active {
             self.visible = false;
@@ -99,10 +103,8 @@ impl SpaceBatch {
         };
         let frustum = Frustum::from_view_proj(local_vp);
         let pad = Vec3::splat(OVERHANG);
-        self.visible = frustum.intersects_aabb(
-            (bounds.min - pad).to_array(),
-            (bounds.max + pad).to_array(),
-        );
+        self.visible =
+            frustum.intersects_aabb((bounds.min - pad).to_array(), (bounds.max + pad).to_array());
         if !self.visible {
             return true;
         }

@@ -52,7 +52,9 @@ pub(super) fn bake_opaque(
     let mut both = Vec::new();
     let mut rest = quads::quads(part).peekable();
     while let Some(quad) = rest.next() {
-        let paired = rest.next_if(|&back| quads::is_back_of(back, quad)).is_some();
+        let paired = rest
+            .next_if(|&back| quads::is_back_of(back, quad))
+            .is_some();
         let target = if paired { &mut both } else { &mut front };
         for i in quad {
             let mut v = part.vertices[i as usize];

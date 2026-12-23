@@ -140,13 +140,11 @@ impl VoxelRenderer {
             .selection
             .update(&self.chunks, view.steady, eye, &mut lap);
         if let Some(args) = self.indirect.as_mut().filter(|_| change == Change::Rebuilt) {
+            let s = &self.selection;
             args.opaque
-                .write_bytes(device, queue, bytemuck::cast_slice(&self.selection.opaque.cmds));
-            args.translucent.write_bytes(
-                device,
-                queue,
-                bytemuck::cast_slice(&self.selection.translucent.cmds),
-            );
+                .write_bytes(device, queue, bytemuck::cast_slice(&s.opaque.cmds));
+            args.translucent
+                .write_bytes(device, queue, bytemuck::cast_slice(&s.translucent.cmds));
         }
         self.prepare_spaces(device, queue, view.steady, eye);
         lap(3);

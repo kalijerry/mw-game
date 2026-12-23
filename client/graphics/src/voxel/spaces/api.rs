@@ -54,8 +54,14 @@ impl VoxelRenderer {
         view_proj: Mat4,
         eye: Vec3,
     ) {
-        self.spaces
-            .prepare(device, queue, &mut self.arena, &self.origin_layout, view_proj, eye);
+        self.spaces.prepare(
+            device,
+            queue,
+            &mut self.arena,
+            &self.origin_layout,
+            view_proj,
+            eye,
+        );
     }
     /// 摆放一个会动的格子，每帧给一次；编号没见过就新建。
     /// `cut` 表示这次和上一帧接不上（传送、重新载入），这一帧不算运动。
