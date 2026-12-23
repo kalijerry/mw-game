@@ -1,4 +1,4 @@
-//! 生成器 `v2` 地下可选方块回退表与 [`CaveMask`] 管线分发契约。
+//! 生成器 `v2` 地下可选方块回退表与 [`CaveMask`] 分发流程契约。
 //!
 //! 全部方块槽位均为 `Option<BlockId>`，缺失时回退至基础 [`Palette`] 已有方块。
 
@@ -97,7 +97,7 @@ pub trait CavePass: Send + Sync {
     );
 }
 
-/// 串联多个 [`CavePass`] 的 `v2` 地下管线阶段实现。
+/// 串联多个 [`CavePass`] 的 `v2` 地下阶段序列实现。
 pub struct CavePipelineV2 {
     /// 可选新方块槽位表。
     pub blocks: CaveBlocksV2,
@@ -106,7 +106,7 @@ pub struct CavePipelineV2 {
 }
 
 impl CavePipelineV2 {
-    /// 创建带指定可选方块表的空管线。
+    /// 创建带指定可选方块表的空阶段序列。
     pub fn new(blocks: CaveBlocksV2) -> Self {
         Self {
             blocks,
@@ -114,7 +114,7 @@ impl CavePipelineV2 {
         }
     }
 
-    /// 追加一个子阶段并返回更新后的管线。
+    /// 追加一个子阶段并返回更新后的阶段序列。
     pub fn with_pass(mut self, pass: Box<dyn CavePass>) -> Self {
         self.passes.push(pass);
         self
