@@ -16,7 +16,7 @@
 //! - [`DropsRead`] 是宿主实现的只读视图，物品以稳定键加完整附加数据表示；[`DropsStage`] 是绝对写入的差量，
 //!   [`commit`] 对已核对的修订不可失败。
 //! - 地形与水流由宿主经 [`DropsSystem::with_field`] 提供，堆叠上限取自 [`DropsSystem::with_items`] 接入的物品表。
-//! - 接入物品表的系统存 `base:drops` v2（稳定键），也能读 v1；未接入时行为与字节同旧版。
+//! - 接入物品表的系统存 `base:drops` v4（稳定键），也能读未接入时写的 v1。位置都是双精度。
 //! - 旧文本命令 `spawn/scatter/collect` 保留，待单机切换完成后删除。
 #![warn(missing_docs)]
 #![deny(missing_docs)]

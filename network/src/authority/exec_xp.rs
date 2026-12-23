@@ -3,14 +3,14 @@
 use super::command::AuthorityCommand;
 use super::state::AuthorityState;
 use super::terrain::{TerrainSnapshot, TERRAIN_ID};
-use mw_actions::enchant::furnace_pickup_xp;
+use mw_actions::enchant::furnace_delta_xp;
+pub(super) use mw_actions::enchant::inv_counts;
+use mw_actions::face_neighbor;
 use mw_coord::Coord;
-use mw_items::{ItemRegistry, PlayerInv};
 use mw_mod_containers::FURNACE_OUTPUT_SLOT;
 use mw_mod_player::Op;
 use mw_session::PlayerId;
-use mw_world::{BlockPos, CHUNK_SIZE};
-use std::collections::BTreeMap;
+use mw_world::BlockPos;
 
 /// 动作执行前采集的历练结算快照。
 pub(super) enum XpBefore {
@@ -29,21 +29,6 @@ pub(super) enum XpBefore {
         item: Option<(String, u32)>,
     },
     None,
-}
-
-pub(super) fn neighbor(pos: [Coord; 3], face: u8) -> Option<[Coord; 3]> {
-    let (axis, step) = match face {
-        0 => (0, 1),
-        1 => (0, -1),
-        2 => (1, 1),
-        3 => (1, -1),
-        4 => (2, 1),
-        5 => (2, -1),
-        _ => return None,
-    };
-    let mut out = pos;
-    out[axis] = out[axis].checked_add(step)?;
-    Some(out)
 }
 
 fn block_at(st: &AuthorityState, pos: [Coord; 3]) -> Option<(String, u32)> {
@@ -86,7 +71,7 @@ pub(super) fn capture(st: &AuthorityState, player: PlayerId, cmd: &AuthorityComm
             }
         }
         AuthorityCommand::Use { pos, face, .. } => {
-            let prev_block = neighbor(pos, face).and_then(|t| block_at(st, t).map(|(n, _)| n));
+            let prev_block = face_neighbor(pos, face).and_then(|t| block_at(st, t).map(|(n, _)| n));
             XpBefore::Use {
                 pos,
                 face,
@@ -114,7 +99,7 @@ pub(super) fn settle(st: &mut AuthorityState, player: PlayerId, before: XpBefore
             face,
             prev_block,
         } => {
-            if let Some(target) = neighbor(pos, face) {
+            if let Some(target) = face_neighbor(pos, face) {
                 if let Some((name, _)) = block_at(st, target) {
                     if prev_block.as_deref() != Some(name.as_str()) {
                         st.xp.mark_placed(target, &name);
@@ -123,39 +108,20 @@ pub(super) fn settle(st: &mut AuthorityState, player: PlayerId, before: XpBefore
             }
             0
         }
-        XpBefore::FurnaceOut {
-            pos,
-            item: Some((key, prev_count)),
-        } => {
-            let now_count = furnace_out_at(st, pos)
-                .filter(|(k, _)| *k == key)
-                .map_or(0, |(_, n)| n);
-            if now_count < prev_count {
-                furnace_pickup_xp(&key, prev_count - now_count)
-            } else {
-                0
-            }
+        XpBefore::FurnaceOut { pos, item: before } => {
+            let after = furnace_out_at(st, pos);
+            furnace_delta_xp(before.as_ref(), after.as_ref())
         }
-        XpBefore::FurnaceOut { item: None, .. } | XpBefore::None => 0,
+        XpBefore::None => 0,
     };
-    let _ = CHUNK_SIZE;
     award_xp(st, player, xp);
-}
-
-/// 统计主背包与光标上的物品数量（用于首次合成里程碑增量对比）。
-pub(super) fn inv_counts(inv: &PlayerInv, reg: &ItemRegistry) -> BTreeMap<String, u32> {
-    let mut out = BTreeMap::new();
-    for s in inv.inv.slots().iter().flatten().chain(inv.cursor.0.iter()) {
-        *out.entry(reg.get(s.item).key.clone()).or_insert(0) += s.count;
-    }
-    out
 }
 
 /// 把首次合成里程碑 `Op::AwardXp` 合并进 `stage`，确保单次原子提交与 `receipt.revision` 一致。
 pub(super) fn merge_craft_xp(
     st: &mut AuthorityState,
     player: PlayerId,
-    before: BTreeMap<String, u32>,
+    before: std::collections::BTreeMap<String, u32>,
     stage: &mut mw_mod_player::PlayerStage,
 ) {
     let Some(core) = st.players.core(player).cloned() else {
@@ -168,16 +134,9 @@ pub(super) fn merge_craft_xp(
         return;
     };
     let after = inv_counts(after_core.active(), st.players.registry());
-    let mut total = 0u64;
-    for (key, n) in after {
-        if n > before.get(&key).copied().unwrap_or(0) {
-            total = total.saturating_add(st.xp.claim_first_craft(
-                player.0,
-                &key,
-                st.players.registry(),
-            ));
-        }
-    }
+    let total = st
+        .xp
+        .claim_first_craft_diff(player.0, &before, &after, st.players.registry());
     if total > 0 {
         use mw_runtime::action::Domain;
         let _ = mw_mod_player::PlayerDomain::apply(

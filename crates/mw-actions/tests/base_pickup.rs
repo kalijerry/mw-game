@@ -6,7 +6,7 @@ use mw_actions::{spec, Action, HandoffKind, OpKind};
 use mw_mod_drops::DropsRead;
 use mw_runtime::action::{Pin, Place, Reject, Scope, ScopeKey};
 
-const NEAR: [f32; 3] = [0.5, 64.5, 1.5];
+const NEAR: [f64; 3] = [0.5, 64.5, 1.5];
 
 fn grab(id: u64) -> Action {
     Action::Pickup { drop_id: id }

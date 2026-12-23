@@ -13,13 +13,15 @@ import sys
 import unicodedata
 from urllib.parse import unquote
 
-from project_files import ROOT, WORKSPACES, entries
+from project_files import ROOT, WORKSPACES, changed, entries
 
 RULES = ROOT / "tools/name-rules.sha256"
 # 致谢名单是唯一可以写第三方名称的文件（维护者批准的命名豁免）。其他文件和提交材料照常检查。
 CREDITS = ROOT / "CREDITS.md"
 # 随游戏分发的许可证全文，必须保留原署名与地址，由 tools/gen_licenses.py 生成。
 LICENSES = ROOT / "THIRD_PARTY_LICENSES.txt"
+# 规则或检查器本身改了，要查全部文件。
+FULL_IF_CHANGED = ("tools/name-rules.sha256", "tools/check_names.py", "tools/project_files.py")
 
 
 def read_rules(path):
@@ -128,8 +130,8 @@ def inspect_files(paths, *, root, rules):
     return messages
 
 
-def project(rules, jobs=1):
-    paths = project_files()
+def project(rules, jobs=1, paths=None):
+    paths = project_files() if paths is None else iter(paths)
     batches = iter(lambda: tuple(islice(paths, 32)), ())
     inspect = partial(inspect_files, root=ROOT, rules=rules)
     if jobs == 1:
@@ -268,6 +270,8 @@ def main():
     source.add_argument("--event", type=Path, help="同时检查事件文件里的公开文本")
     source.add_argument("--fingerprint", action="store_true", help="按行从标准输入生成规则")
     parser.add_argument("--jobs", type=int, default=1, help="并行检查项目文件的进程数")
+    parser.add_argument("--base", default="origin/main", help="只查和它相比改过的文件")
+    parser.add_argument("--all", action="store_true", help="查全部文件（主干每天的完整检查）")
     args = parser.parse_args()
     if args.jobs < 1:
         parser.error("--jobs 必须为正整数")
@@ -280,7 +284,7 @@ def main():
     rules = read_rules(RULES)
     if args.stdin:
         return int(bool(check("输入", sys.stdin.read(), rules)))
-    count = project(rules, args.jobs)
+    count = project(rules, args.jobs, None if args.all else changed(ROOT, args.base, FULL_IF_CHANGED))
     if args.event:
         event = json.loads(args.event.read_text(encoding="utf-8"))
         for label, text in event_text(event):

@@ -51,7 +51,7 @@ impl AuthorityState {
         if let (Some(feed), Some(c)) = (self.srv_world.web.as_mut(), self.claims.as_ref()) {
             feed.claims(c.revision(), || c.web_claims());
         }
-        let players = self.online_positions();
+        let players = self.online_feet();
         let Some((_, snap)) = self.world.snapshot_of::<TerrainSnapshot>(TERRAIN_ID) else {
             return Ok(());
         };
@@ -67,7 +67,7 @@ impl AuthorityState {
                     .chain(
                         self.wildlife
                             .active_feet()
-                            .map(|p| actor(p, ActorKind::Creature(0))),
+                            .map(|p| actor(p.map(f64::from), ActorKind::Creature(0))),
                     )
                     .collect();
                 feed.publish_cameras(factory.state(), factory.clock_ms(), &snap.chunks, &actors);

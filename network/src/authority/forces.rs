@@ -103,7 +103,7 @@ impl AuthorityState {
     pub(in crate::authority) fn ground_material(
         &self,
         space: Option<u32>,
-        feet: [f32; 3],
+        feet: [f64; 3],
     ) -> (MaterialId, MaterialDef) {
         let cell = [
             feet[0].floor() as Coord,

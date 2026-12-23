@@ -21,9 +21,10 @@ const FURNACE: [Coord; 3] = [4, 1, 0];
 fn expected_v2() -> Vec<u8> {
     let mut out = vec![2];
     out.extend(1u32.to_le_bytes());
-    for v in FURNACE {
-        out.extend(v.to_le_bytes());
-    }
+    mw_world::put_pos(
+        &mut out,
+        mw_world::BlockPos::new(FURNACE[0], FURNACE[1], FURNACE[2]),
+    );
     for t in [20_000u64, 32_000, 1_000, 4_000] {
         out.extend(t.to_le_bytes());
     }

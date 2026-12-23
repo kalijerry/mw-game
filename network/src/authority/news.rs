@@ -166,7 +166,7 @@ fn changed_chunks(
         return (Vec::new(), end);
     }
     let dim = super::dim_route::issuer_dim(st, &watch.ticket);
-    let Ok(Some(feet)) = st.in_dim(&dim, |st| st.player_position(player)) else {
+    let Ok(Some(feet)) = st.in_dim(&dim, |st| st.player_feet(player)) else {
         return (Vec::new(), end);
     };
     let center = super::presence::chunk_of(feet);

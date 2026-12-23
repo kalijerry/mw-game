@@ -7,7 +7,7 @@ use crate::survival::{self, Mode};
 use mw_items::{ItemRegistry, RecipeRegistry};
 use mw_play::PlayerHost;
 use mw_ui::machine::MachineModel;
-use mw_ui::{Data, DrawList, Key, Screen, Settings, Ui, UiAction, UiEvent};
+use mw_ui::{Data, DrawList, Screen, Settings, Ui, UiAction, UiEvent};
 use mw_uipaint::{FlatIcons, GuiSkin, IconSource, PackIcons, PaintCache, Translator};
 use std::sync::Arc;
 
@@ -30,6 +30,7 @@ pub struct GameUi {
     skin: Option<GuiSkin>,
     /// 绘制命令没变时沿用上一帧的图形；命令列表的内存也来回复用。
     painted: PaintCache,
+    bridge: tick::UiBridge,
     list: DrawList,
     points: (f32, f32),
     scale: f32,
@@ -83,6 +84,7 @@ impl GameUi {
             icons: None,
             skin: None,
             painted: PaintCache::default(),
+            bridge: tick::UiBridge::default(),
             list: DrawList::default(),
             points: (0., 0.),
         }
@@ -210,18 +212,11 @@ impl GameUi {
         self.translator.window_open = !hud_only;
         let extra = std::mem::take(&mut self.extra_events);
         for ev in self
-            .translator
-            .translate(&events, time, typing)
-            .into_iter()
-            .chain(extra)
+            .bridge
+            .events(&mut self.translator, &events, time, typing, extra)
         {
-            // 没有界面打开时，只认 Esc、E、U、F，其余输入留给游戏。
-            if hud_only
-                && !matches!(
-                    ev.key_info().map(|(k, _)| k),
-                    Some(Key::Escape | Key::Inventory | Key::Recipes | Key::SwapHands)
-                )
-            {
+            // 没有界面打开时，只认 Esc、E、U、F 与纯视觉 Tick，其余输入留给游戏。
+            if hud_only && !tick::allowed_in_hud(&ev) {
                 continue;
             }
             let got = match machine.as_mut() {
@@ -252,6 +247,8 @@ impl GameUi {
         if self.skin.is_none() {
             self.skin = Some(crate::storage::gui_skin(ctx));
         }
+        self.bridge
+            .sync(ctx, self.ui.settings.look(), self.skin.as_ref());
         let icons: &dyn IconSource = match &self.icons {
             Some(icons) => {
                 for problem in icons.take_problems() {
@@ -290,3 +287,4 @@ mod mode;
 mod tests;
 #[cfg(test)]
 mod tests_window;
+mod tick;

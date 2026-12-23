@@ -46,7 +46,7 @@ pub trait Field {
     }
 }
 
-fn cell_of(p: [f32; 3]) -> [Coord; 3] {
+fn cell_of(p: [f64; 3]) -> [Coord; 3] {
     [
         p[0].floor() as Coord,
         p[1].floor() as Coord,
@@ -88,18 +88,13 @@ pub(crate) fn step_with_env(
         return;
     }
 
-    let r_local = [
-        f64::from(d.pos[0]),
-        f64::from(d.pos[1]),
-        f64::from(d.pos[2]),
-    ];
     let v_rel = [
         f64::from(d.vel[0]),
         f64::from(d.vel[1]),
         f64::from(d.vel[2]),
     ];
     let dt64 = f64::from(dt);
-    let accel = crate::ring_accel::accel_in(env, r_local, v_rel, dt64);
+    let accel = crate::ring_accel::accel_in(env, d.pos, v_rel, dt64);
     let accel_f32 = [accel[0] as f32, accel[1] as f32, accel[2] as f32];
     let mass = env.mass.max(f32::EPSILON);
 
@@ -188,7 +183,7 @@ pub(crate) fn step_with_env(
 }
 
 fn find_compressed_contacts(
-    pos: [f32; 3],
+    pos: [f64; 3],
     v_rel: [f64; 3],
     accel: [f32; 3],
     mass: f32,
@@ -196,7 +191,7 @@ fn find_compressed_contacts(
     env: &DropEnv,
 ) -> Vec<FaceContact> {
     let mut out = Vec::new();
-    let corner = RADIUS - FACE_EPS;
+    let corner = f64::from(RADIUS - FACE_EPS);
     for axis in 0..3 {
         for sign in [-1.0f32, 1.0f32] {
             let mut normal = [0.0f64; 3];
@@ -212,12 +207,12 @@ fn find_compressed_contacts(
             }
             let mut p_min = [pos[0] - corner, pos[1] - corner, pos[2] - corner];
             let mut p_max = [pos[0] + corner, pos[1] + corner, pos[2] + corner];
-            let reach = RADIUS + CONTACT_PROBE;
+            let reach = f64::from(RADIUS + CONTACT_PROBE);
             if sign < 0.0 {
                 p_min[axis] = pos[axis] - reach;
-                p_max[axis] = pos[axis] - RADIUS + FACE_EPS;
+                p_max[axis] = pos[axis] - corner;
             } else {
-                p_min[axis] = pos[axis] + RADIUS - FACE_EPS;
+                p_min[axis] = pos[axis] + corner;
                 p_max[axis] = pos[axis] + reach;
             }
             if let Some(cell) = probe_hit(field, p_min, p_max) {
@@ -246,7 +241,7 @@ fn find_compressed_contacts(
 /// 沿三个坐标轴连续扫掠移动，碰撞后精确贴齐阻挡盒面并防止高速穿过薄台面或护栏。
 fn move_swept(d: &mut ItemDrop, dt: f32, field: &dyn Field, restitution: f32) {
     for axis in 0..3 {
-        let delta = d.vel[axis] * dt;
+        let delta = f64::from(d.vel[axis] * dt);
         if delta == 0.0 || !delta.is_finite() {
             continue;
         }

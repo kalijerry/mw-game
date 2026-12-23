@@ -16,6 +16,7 @@ const WATER: Surroundings = Surroundings {
     fast_regen: false,
     starving: false,
     max_air_ms: 0,
+    fire_resist: 0,
 };
 const LAND: Surroundings = Surroundings {
     regen_percent: 0,
@@ -28,6 +29,7 @@ const LAND: Surroundings = Surroundings {
     fast_regen: false,
     starving: false,
     max_air_ms: 0,
+    fire_resist: 0,
 };
 
 #[test]

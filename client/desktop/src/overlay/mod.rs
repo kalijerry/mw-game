@@ -58,6 +58,7 @@ mod probe_panel;
 mod say;
 mod stage;
 mod status_draw;
+pub(crate) mod theme_bridge;
 mod time_hold;
 mod vitals_draw;
 mod vitals_icons;

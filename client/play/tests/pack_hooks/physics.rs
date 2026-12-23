@@ -158,8 +158,8 @@ fn empty_pack_plan_overworld_jumps_lands_and_slides_on_ice() {
     assert!(g.player().body.on_ground, "player must land cleanly");
 
     // 掉落物在空装配计划下也能落到实体平台并停稳。
-    let platform_top = (fy + 1) as f32;
-    let drop_pos = [fx as f32 + 4.5, platform_top + 2.0, fz as f32 + 0.5];
+    let platform_top = (fy + 1) as f64;
+    let drop_pos = [fx as f64 + 4.5, platform_top + 2.0, fz as f64 + 0.5];
     assert!(
         g.drop_by_key(drop_pos, "stone", 1),
         "base stone item must exist in empty pack plan"

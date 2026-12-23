@@ -186,7 +186,8 @@ impl Vitals {
             cfg.lava_interval_ms,
             true,
         );
-        self.repeat_hit(&mut hits, DamageSource::Lava, cfg.lava_damage, n);
+        let fire = |d: u32| d - d * env.fire_resist.min(100) / 100;
+        self.repeat_hit(&mut hits, DamageSource::Lava, fire(cfg.lava_damage), n);
         // 着火：熔岩在烧时不重复算。
         let burning = self.burning() && !env.in_lava;
         let n = due(
@@ -196,7 +197,7 @@ impl Vitals {
             cfg.burn_interval_ms,
             false,
         );
-        self.repeat_hit(&mut hits, DamageSource::Fire, cfg.burn_damage, n);
+        self.repeat_hit(&mut hits, DamageSource::Fire, fire(cfg.burn_damage), n);
         // 氧气：头在水里才消耗，耗尽后每个间隔受一次伤；出水后快速恢复。
         let max_air = env.effective_max_air(&cfg);
         if env.head_in_water {

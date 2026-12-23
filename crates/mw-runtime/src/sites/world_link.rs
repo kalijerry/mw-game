@@ -73,6 +73,12 @@ pub trait RainAware {
     fn rain_seen(&self) -> Option<bool>;
 }
 
+/// 视图实现它，宿主据此把站点所在地的气候告诉它（命令 `climate 温度档 湿度档`）。
+pub trait ClimateAware {
+    /// 站点现在按什么气候算。
+    fn climate_seen(&self) -> (u8, u8);
+}
+
 /// 站点自己的请求箱：排请求、认领答复、随存档。
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct Outbox {

@@ -14,3 +14,5 @@ const TAPS_WAVE = 4;
 const PLANAR_STEPS = 4.;
 const GLASS_STEPS = 24;
 const ICE_STEPS = 48;
+const SMOOTH_STEPS = 36.;
+const SMOOTH_SUN_STEPS = 8.;

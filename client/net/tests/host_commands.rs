@@ -1,4 +1,4 @@
-//! 本地宿主里房主的 `/forceload`：四种子命令、存盘重开仍在、没开作弊时拒绝（#3342）。
+//! 本地宿主里房主的指令：`/forceload`（#3342）和 C 键发的 `/gamemode`（#3345）。
 
 use mw_items::{ItemRegistry, PlayerInv};
 use mw_net_glue::Headless;
@@ -94,4 +94,17 @@ fn without_cheats_the_command_is_refused() {
     let mut host = Host::open(&dir, false);
     let (ok, said) = host.command("/forceload add 40 4 40");
     assert!(!ok, "{said}");
+}
+
+// C 键在新版单机里发的就是这一行（#3345）。
+#[test]
+fn the_host_switches_mode_only_with_cheats() {
+    for (cheats, allowed) in [(true, true), (false, false)] {
+        let tmp = tempfile::tempdir().unwrap();
+        let dir = tmp.path().join("world");
+        new_world(&dir);
+        let mut host = Host::open(&dir, cheats);
+        let (ok, said) = host.command("/gamemode creative");
+        assert_eq!(ok, allowed, "{said}");
+    }
 }

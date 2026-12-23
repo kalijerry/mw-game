@@ -54,11 +54,8 @@ cargo run --release --locked -p mw-desktop --bin mw-game
 
 设置环境变量 `MW_LOCAL_HOST=1` 后，新建的世界改由本进程里的权威服务运行，本机客户端连上去玩，和联机是同一套规则（开发中，默认不用）。开着时打开旧单机的世界会先复制一份再进，每次都是新副本，副本里角色从头开始，原来的不动；要接着玩就在列表里打开那个副本。作弊开关和旧单机一样，关着时用 `/cheats on` 打开，会记在世界里。交给过本地宿主的世界以后都由它打开，和开关无关。
 
-开发检查在同一目录运行，`--smoke` 不需要图形设备：
+合并前在仓库根目录跑 `python3 -B tools/ci/local.py`（只测和改动有关的关键部分），见[协作约定](../CONTRIBUTING.md)。改到启动流程时再跑下面这条，不需要图形设备：
 
 ```bash
-cargo fmt --all -- --check
-cargo clippy --workspace --all-targets --locked -- -D warnings
-cargo test --workspace --locked
 cargo run --locked -p mw-desktop -- --smoke
 ```

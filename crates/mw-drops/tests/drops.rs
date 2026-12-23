@@ -173,10 +173,10 @@ fn data_ids_block_merging_survive_bytes_and_clear_with_their_drop() {
 }
 
 #[test]
-fn without_data_the_bytes_stay_version_one() {
+fn without_data_the_bytes_use_the_plain_version() {
     let mut d = Drops::new();
     d.spawn([0.; 3], [0.; 3], 1, 2, 0.0);
-    assert_eq!(&d.to_bytes()[..4], &1u32.to_le_bytes());
+    assert_eq!(&d.to_bytes()[..4], &4u32.to_le_bytes());
 }
 
 #[test]

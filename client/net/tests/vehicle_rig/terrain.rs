@@ -1,9 +1,11 @@
-//! 联机载具测试的地形：石头平地上的小车和一条水道。
+//! 联机载具测试的地形：石头平地上的小车、一条水道和一段到头的铁轨。
 use super::{MILL, TRUNK};
-use mw_world::{BlockPos, BlockRegistry, Chunk, ChunkPos, Coord, Registry};
+use mw_world::{coord, BlockPos, BlockRegistry, Chunk, ChunkPos, Registry};
 use std::collections::BTreeMap;
 
 pub const FLOOR: i32 = 4;
+/// 铁轨在这一列。
+pub const TRACK: i32 = 14;
 pub const CORE: BlockPos = BlockPos { x: 8, y: 7, z: 9 };
 
 pub fn chunks() -> Vec<ChunkPos> {
@@ -20,12 +22,24 @@ pub fn terrain(blocks: &Registry) -> BTreeMap<ChunkPos, Chunk> {
         for x in 0..16 {
             for z in 0..16 {
                 let bed = if c.x == 1 { "base:water" } else { "base:stone" };
-                chunk.set(BlockPos::new(x, FLOOR, z).local(), id(bed));
-                chunk.set(BlockPos::new(x, FLOOR - 1, z).local(), id("base:stone"));
+                chunk.set(BlockPos::new(x, coord(FLOOR), z).local(), id(bed));
+                chunk.set(
+                    BlockPos::new(x, coord(FLOOR - 1), z).local(),
+                    id("base:stone"),
+                );
             }
         }
     }
-    let mut put = |d: [Coord; 3], block| {
+    // 往南的铁轨：起步处几格普通的，五格加速，再滑一段到 z = 18 为止。
+    for z in 6..18 {
+        let kind = match z {
+            9..=13 => "base:rail_booster",
+            _ => "base:rail",
+        };
+        let p = BlockPos::new(coord(TRACK), coord(FLOOR + 1), coord(z));
+        all.entry(p.chunk()).or_default().set(p.local(), id(kind));
+    }
+    let mut put = |d: [i32; 3], block| {
         let p = CORE.offset(d);
         all.entry(p.chunk()).or_default().set(p.local(), block);
     };

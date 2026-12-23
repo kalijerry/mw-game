@@ -19,8 +19,6 @@ use mw_session::{Digest, OpId, PlayerId};
 use mw_space_store::SpaceKey;
 use mw_world::{BlockPos, ChunkPos};
 
-/// 物品搬运的操作编号到这里为止；再往后是锁和弃置，载具上没有。
-const LAST_MOVE: u8 = 5;
 /// 窗口开着时车在动，两边看到的位置差一点，多给几格。
 const SLACK: f64 = 3.0;
 
@@ -37,15 +35,15 @@ pub(super) fn within(
         return on_ring(st, player, key, cell);
     }
     let spot = st.decks.pocket_point(at).context("箱子不在了")?;
-    let feet = st.player_position(player).context("player missing")?;
-    let eye = [feet[0], feet[1] + 1.62, feet[2]].map(f64::from);
+    let feet = st.player_feet(player).context("player missing")?;
+    let eye = [feet[0], feet[1] + f64::from(1.62_f32), feet[2]];
     let far = (0..3).map(|i| (eye[i] - spot[i]).powi(2)).sum::<f64>();
     let limit = f64::from(mw_actions::reach::block_reach()) + SLACK;
     ensure!(far.sqrt() <= limit, "太远了");
     let ground = spot.map(|v| v.floor() as Coord);
     let chunk = super::command::chunk_of_block(&ground);
     ensure!(st.grants.may_edit(player, chunk), "这里不许改动");
-    let inner = st.decks.point_in(key, feet.map(f64::from));
+    let inner = st.decks.point_in(key, feet);
     let inner = inner.context("箱子不在了")?.map(|v| v as f32);
     Ok(([cell.x, cell.y, cell.z], inner))
 }
@@ -91,7 +89,7 @@ pub(super) fn run_pocket(
     };
     let (player, op, now, _) = who;
     st.ensure_player(player, ticket, now)?;
-    ensure!(kind <= LAST_MOVE, "载具上的容器不能上锁");
+    ensure!(kind <= mw_actions::LAST_POCKET_MOVE, "载具上的容器不能上锁");
     let (cell, feet) = within(st, player, at)?;
     let space = st.decks.pocket_space(at).context("没有这辆载具")?;
     let terrain = LocalTerrain::of_space(space, &st.block_table, cell, cell);

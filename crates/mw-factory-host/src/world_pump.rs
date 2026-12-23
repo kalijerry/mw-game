@@ -113,6 +113,7 @@ impl SiteHost {
             let (tell, target) = self.rain_watches[i];
             tell(self, target, self.raining);
         }
+        self.pump_climate();
         let watches = std::mem::take(&mut self.watches);
         for w in &watches {
             let mut access = ReadOnly {

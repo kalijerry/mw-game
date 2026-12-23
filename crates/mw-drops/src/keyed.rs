@@ -11,7 +11,7 @@ impl Drops {
     /// 同 [`Drops::spawn`]，并带数据号（0 为没有）。场上满时最老的先消失，连同它的数据号。
     pub fn spawn_with(
         &mut self,
-        pos: [f32; 3],
+        pos: [f64; 3],
         vel: [f32; 3],
         item: u32,
         data: u32,
@@ -65,7 +65,7 @@ impl Drops {
     pub fn spawn_with_in(
         &mut self,
         loc: DropLocation,
-        pos: [f32; 3],
+        pos: [f64; 3],
         vel: [f32; 3],
         item: u32,
         data: u32,
@@ -84,7 +84,7 @@ impl Drops {
     pub fn scatter_with_in(
         &mut self,
         loc: DropLocation,
-        pos: [f32; 3],
+        pos: [f64; 3],
         item: u32,
         data: u32,
         count: u32,
@@ -128,10 +128,10 @@ impl Drops {
         &mut self,
         id: u64,
         loc: DropLocation,
-        pos: [f32; 3],
+        pos: [f64; 3],
         vel: [f32; 3],
     ) -> bool {
-        if !pos.iter().chain(&vel).all(|v| v.is_finite()) {
+        if !(pos.iter().all(|v| v.is_finite()) && vel.iter().all(|v| v.is_finite())) {
             return false;
         }
         let Some(drop) = self.list.iter_mut().find(|d| d.id == id) else {
@@ -190,7 +190,8 @@ impl Drops {
     pub fn load(&mut self, entries: Vec<(ItemDrop, u32)>, next: u64) -> Result<(), DecodeError> {
         let mut seen = BTreeSet::new();
         for (d, _) in &entries {
-            let finite = d.pos.iter().chain(&d.vel).all(|x| x.is_finite())
+            let finite = d.pos.iter().all(|x| x.is_finite())
+                && d.vel.iter().all(|x| x.is_finite())
                 && d.age.is_finite()
                 && d.delay.is_finite();
             if d.count == 0 || d.id >= next || !seen.insert(d.id) || !finite {

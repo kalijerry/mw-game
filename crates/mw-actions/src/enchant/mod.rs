@@ -12,6 +12,6 @@ mod xp;
 pub use mw_enchant::{ResonanceSummary, RouteOffer};
 pub use tx::{preview_at, run_enchant, scan_table_resonance, EnchantOp, EnchantOutcome};
 pub use xp::{
-    catalyst_item, first_craft_xp, furnace_pickup_xp, is_ore_block, mining_xp, mob_kill_xp,
-    station_block, EnchantStation, XpTracker,
+    catalyst_item, first_craft_xp, furnace_delta_xp, furnace_pickup_xp, inv_counts, is_ore_block,
+    mining_xp, mob_kill_xp, station_block, EnchantStation, XpTracker,
 };
