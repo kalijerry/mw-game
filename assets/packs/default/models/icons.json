@@ -71,6 +71,18 @@
       "texture": "item/parcel"
     },
     {
+      "key": "base:alum_hydroxide",
+      "texture": "item/iron_dust"
+    },
+    {
+      "key": "base:alum_liquor",
+      "texture": "item/iron_dust"
+    },
+    {
+      "key": "base:alumina",
+      "texture": "item/iron_dust"
+    },
+    {
       "key": "base:antler",
       "texture": "item/parcel"
     },
@@ -1679,12 +1691,28 @@
       "texture": "item/copper_block"
     },
     {
+      "key": "base:copper_boots",
+      "texture": "item/copper_boots"
+    },
+    {
+      "key": "base:copper_chestplate",
+      "texture": "item/copper_chestplate"
+    },
+    {
       "key": "base:copper_dust",
       "texture": "item/copper_dust"
     },
     {
+      "key": "base:copper_helmet",
+      "texture": "item/copper_helmet"
+    },
+    {
       "key": "base:copper_ingot",
       "texture": "item/copper_ingot"
+    },
+    {
+      "key": "base:copper_leggings",
+      "texture": "item/copper_leggings"
     },
     {
       "key": "base:copper_ore",
@@ -3211,6 +3239,22 @@
       "texture": "item/fiber"
     },
     {
+      "key": "base:fiber_boots",
+      "texture": "item/fiber_boots"
+    },
+    {
+      "key": "base:fiber_chestplate",
+      "texture": "item/fiber_chestplate"
+    },
+    {
+      "key": "base:fiber_helmet",
+      "texture": "item/fiber_helmet"
+    },
+    {
+      "key": "base:fiber_leggings",
+      "texture": "item/fiber_leggings"
+    },
+    {
       "key": "base:field_bedroll",
       "texture": "item/parcel"
     },
@@ -3727,6 +3771,10 @@
       "texture": "item/grass"
     },
     {
+      "key": "base:grass_tuft",
+      "texture": "item/grass_tuft"
+    },
+    {
       "key": "base:gravel",
       "texture": "item/gravel"
     },
@@ -3975,6 +4023,22 @@
       "texture": "item/hatch_wood"
     },
     {
+      "key": "base:heavy_iron_boots",
+      "texture": "item/heavy_iron_boots"
+    },
+    {
+      "key": "base:heavy_iron_chestplate",
+      "texture": "item/heavy_iron_chestplate"
+    },
+    {
+      "key": "base:heavy_iron_helmet",
+      "texture": "item/heavy_iron_helmet"
+    },
+    {
+      "key": "base:heavy_iron_leggings",
+      "texture": "item/heavy_iron_leggings"
+    },
+    {
       "key": "base:herb_bundle",
       "texture": "item/parcel"
     },
@@ -4215,12 +4279,28 @@
       "texture": "item/iron_block"
     },
     {
+      "key": "base:iron_boots",
+      "texture": "item/iron_boots"
+    },
+    {
+      "key": "base:iron_chestplate",
+      "texture": "item/iron_chestplate"
+    },
+    {
       "key": "base:iron_dust",
       "texture": "item/iron_dust"
     },
     {
+      "key": "base:iron_helmet",
+      "texture": "item/iron_helmet"
+    },
+    {
       "key": "base:iron_ingot",
       "texture": "item/iron_ingot"
+    },
+    {
+      "key": "base:iron_leggings",
+      "texture": "item/iron_leggings"
     },
     {
       "key": "base:iron_ore",
@@ -4441,6 +4521,10 @@
     {
       "key": "base:lunch_box",
       "texture": "item/parcel"
+    },
+    {
+      "key": "base:lye",
+      "texture": "item/iron_dust"
     },
     {
       "key": "base:machete",
@@ -7597,6 +7681,10 @@
     {
       "key": "base:tailings",
       "texture": "item/iron_dust"
+    },
+    {
+      "key": "base:tall_grass",
+      "texture": "item/tall_grass"
     },
     {
       "key": "base:tank",
