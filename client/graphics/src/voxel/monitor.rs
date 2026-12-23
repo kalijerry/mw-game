@@ -11,7 +11,7 @@ use super::select::Selection;
 use super::{Globals, VoxelRenderer};
 use crate::pipeline::{Output, DEPTH};
 use crate::view::Lens;
-use glam::{Vec2, Vec3};
+use glam::Vec2;
 use mw_scene::voxel::monitor::{Feed, ASPECT, FOVY};
 use wgpu::*;
 
@@ -107,15 +107,15 @@ impl VoxelRenderer {
     ) -> bool {
         let [ox, oz] = self.origin.blocks();
         let [x, y, z] = feed.camera;
-        let chunk = [x - ox, y, z - oz].map(|v| v.div_euclid(16));
+        let chunk =
+            [i64::from(x) - ox, i64::from(y), i64::from(z) - oz].map(|v| v.div_euclid(16) as i32);
         if self.chunks.get(&chunk).is_none() {
             return false;
         }
-        let (eye, forward, up) = feed.lens();
-        let eye = eye - Vec3::new(ox as f32, 0., oz as f32);
+        let (eye, forward, up) = feed.lens([ox, oz]);
         let far = f32::from(feed.range) + 2.;
         let lens = Lens {
-            eye,
+            eye: eye.as_dvec3(),
             forward,
             up,
             fovy: FOVY,

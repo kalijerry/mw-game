@@ -72,8 +72,8 @@ impl Monitors {
         let Some(kit) = &mut self.kit else { return };
         self.frame += 1;
         let origin = frame.origin;
-        let eye = frame.eye + glam::Vec3::new(origin[0] as f32, 0., origin[1] as f32);
-        let wanted = feeds(&self.wanted, eye);
+        let eye = frame.eye;
+        let wanted = feeds(&self.wanted, eye, origin);
         kit.feeds.retain(|f, _| wanted.contains(f));
         for feed in &wanted {
             kit.feeds.entry(*feed).or_insert_with(|| Slot {
@@ -95,7 +95,7 @@ impl Monitors {
                 slot.drawn = Some(now);
             }
         }
-        let seen = self.wanted.iter().filter(|m| m.seen_from(eye));
+        let seen = self.wanted.iter().filter(|m| m.seen_from(eye, origin));
         let ready = |m: &Monitor| {
             let slot = kit.feeds.get(&m.feed()?)?;
             slot.drawn.map(|_| &slot.view.color)

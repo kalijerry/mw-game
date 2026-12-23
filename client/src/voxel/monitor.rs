@@ -2,7 +2,7 @@
 //!
 //! 朝向按方块状态：0 北（-z）、1 东（+x）、2 南（+z）、3 西（-x）；探头另有 4 上、5 下。
 
-use glam::{IVec3, Vec3};
+use glam::Vec3;
 
 /// 画面贴图的宽高比。
 pub const ASPECT: f32 = 16. / 9.;
@@ -16,6 +16,16 @@ pub const REACH: f32 = 48.;
 const BEZEL: f32 = 1. / 16.;
 /// 画面比屏面凸出的量，格。
 const LIFT: f32 = 0.004;
+
+/// 格子相对渲染原点 `origin`（世界 x、z）的坐标。先做整数相减，远处也不丢精度。
+fn local(cell: [i32; 3], origin: [i64; 2]) -> Vec3 {
+    let [x, y, z] = cell;
+    Vec3::new(
+        (i64::from(x) - origin[0]) as f32,
+        y as f32,
+        (i64::from(z) - origin[1]) as f32,
+    )
+}
 
 /// 一块正在放探头画面的屏。
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -48,10 +58,10 @@ pub struct Feed {
 }
 
 impl Feed {
-    /// 镜头的位置（探头前脸外一点）、朝向和上方。
-    pub fn lens(&self) -> (Vec3, Vec3, Vec3) {
+    /// 镜头的位置（探头前脸外一点，相对 `origin`）、朝向和上方。
+    pub fn lens(&self, origin: [i64; 2]) -> (Vec3, Vec3, Vec3) {
         let forward = direction(self.look);
-        let eye = IVec3::from_array(self.camera).as_vec3() + Vec3::splat(0.5) + forward * 0.52;
+        let eye = local(self.camera, origin) + Vec3::splat(0.5) + forward * 0.52;
         let up = match self.look {
             4 => Vec3::Z,
             5 => Vec3::NEG_Z,
@@ -84,15 +94,10 @@ impl Monitor {
     }
 
     /// 画面的四个角：左上、右上、左下、右下（站在屏前看），世界坐标减去 `origin`。
-    pub fn corners(&self, origin: [i32; 2]) -> [Vec3; 4] {
+    pub fn corners(&self, origin: [i64; 2]) -> [Vec3; 4] {
         let normal = direction(self.face % 4);
         let right = Vec3::Y.cross(normal);
-        let cell = IVec3::new(
-            self.cell[0] - origin[0],
-            self.cell[1],
-            self.cell[2] - origin[1],
-        );
-        let middle = cell.as_vec3() + Vec3::splat(0.5) + normal * (0.5 + LIFT);
+        let middle = local(self.cell, origin) + Vec3::splat(0.5) + normal * (0.5 + LIFT);
         let half = 0.5 - BEZEL;
         let (r, u) = (right * half, Vec3::Y * half);
         [
@@ -118,26 +123,25 @@ impl Monitor {
         [left, top, right, bottom]
     }
 
-    /// 离 `eye` 多远。
-    fn distance(&self, eye: Vec3) -> f32 {
-        eye.distance(IVec3::from_array(self.cell).as_vec3() + Vec3::splat(0.5))
+    /// 离 `eye` 多远。`eye` 与 `origin` 同 [`Monitor::corners`]。
+    fn distance(&self, eye: Vec3, origin: [i64; 2]) -> f32 {
+        eye.distance(local(self.cell, origin) + Vec3::splat(0.5))
     }
 
-    /// `eye` 在屏的正面一侧且够近。
-    pub fn seen_from(&self, eye: Vec3) -> bool {
-        let face = IVec3::from_array(self.cell).as_vec3()
-            + Vec3::splat(0.5)
-            + direction(self.face % 4) * 0.5;
-        (eye - face).dot(direction(self.face % 4)) > 0. && self.distance(eye) <= REACH
+    /// `eye`（相对 `origin`）在屏的正面一侧且够近。
+    pub fn seen_from(&self, eye: Vec3, origin: [i64; 2]) -> bool {
+        let normal = direction(self.face % 4);
+        let face = local(self.cell, origin) + Vec3::splat(0.5) + normal * 0.5;
+        (eye - face).dot(normal) > 0. && self.distance(eye, origin) <= REACH
     }
 }
 
 /// 这一帧要画哪几路：看得见的屏里最近的几个不同探头。
-pub fn feeds(monitors: &[Monitor], eye: Vec3) -> Vec<Feed> {
+pub fn feeds(monitors: &[Monitor], eye: Vec3, origin: [i64; 2]) -> Vec<Feed> {
     let mut near: Vec<(f32, Feed)> = monitors
         .iter()
-        .filter(|m| m.seen_from(eye))
-        .filter_map(|m| Some((m.distance(eye), m.feed()?)))
+        .filter(|m| m.seen_from(eye, origin))
+        .filter_map(|m| Some((m.distance(eye, origin), m.feed()?)))
         .collect();
     near.sort_by(|a, b| a.0.total_cmp(&b.0));
     let mut out: Vec<Feed> = Vec::new();
@@ -196,7 +200,7 @@ mod tests {
         many.push(many[0]);
         many.push(screen([0, 0, 9], [0, 0, 1, 1])); // 背对着
         many.push(screen([0, 0, -80], [0, 0, 1, 1])); // 太远
-        let got = feeds(&many, eye);
+        let got = feeds(&many, eye, [0; 2]);
         assert_eq!(got.len(), MAX_FEEDS);
         assert_eq!(got[0].camera, [0, 9, 9]);
     }
