@@ -1,6 +1,6 @@
 //! 发出操作，并记下按键、排队和交付这几步（[`crate::optrace`]）。
 
-use crate::worker::WorkerMsg;
+use crate::worker::{attacks::SUPERSEDED, WorkerMsg};
 use crate::{CommandFailure, NetSession, PredictionId, SessionCmd, SessionEvent};
 use mw_network::authority::AuthorityCommand;
 use mw_optrace::{Action, Button, Event, Kind, OpLog, Outcome};
@@ -69,9 +69,10 @@ pub(crate) fn conclusion(kind: Kind, ev: &SessionEvent) -> Option<Event> {
             prediction,
             op,
             failure,
-            ..
+            error,
         } => {
             let outcome = match failure {
+                _ if error == SUPERSEDED => Outcome::Superseded,
                 CommandFailure::NotSent => Outcome::NotSent,
                 CommandFailure::NotExecuted => Outcome::NotExecuted,
                 CommandFailure::Unknown => Outcome::Unknown,

@@ -69,6 +69,7 @@ mw-lab-occlusion = { path = "../lab/occlusion", optional = true }
 mw-ui = { path = "../../crates/mw-ui" }
 mw-telemetry = { path = "../../crates/mw-telemetry" }
 mw-crashdump = { path = "../../crates/mw-crashdump" }
+mw-stack = { path = "../../crates/mw-stack" }
 mw-items = { path = "../../crates/mw-items" }
 mw-machine-ui = { path = "../../crates/mw-machine-ui", optional = true }
 mw-program = { path = "../../crates/mw-program", optional = true }

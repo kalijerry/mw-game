@@ -3,6 +3,7 @@
 //! 伤害取服务端权威手持物，与单机同一张武器表；击倒后移除生物并把骨头直接放进攻击者的背包。
 //! 命中本身只改战斗状态与生物台账，不进交接日志，状态随安全边界落盘；有骨头入包时按玩家域差量落日志。
 
+use super::CombatServer;
 use crate::authority::command::{AuthorityCommand, CommandReceipt};
 use crate::authority::death_scatter::table_index;
 use crate::authority::handoff::Ledger;
@@ -10,7 +11,9 @@ use crate::authority::state::AuthorityState;
 use anyhow::{anyhow, bail, Context, Result};
 use mw_actions::reach::block_reach;
 use mw_journal::Handoff;
-use mw_mod_combat::host::{Strike, BONE_ITEM, HOUND_KIND, MOB_KINDS, SHOCK_POWDER_ITEM};
+use mw_mod_combat::host::{
+    Strike, ATTACK_JITTER_MS, BONE_ITEM, HOUND_KIND, MOB_KINDS, SHOCK_POWDER_ITEM,
+};
 use mw_mod_economy::host::horizontal_blocks;
 use mw_mod_player::{Intent, Mode, Op, PlayerDomain, PlayerRead, PlayerStage};
 use mw_runtime::action::{Domain, ResKey, Stage};
@@ -47,6 +50,11 @@ pub(super) fn within_reach(feet: [f64; 3], pos_mm: [Coord; 3]) -> bool {
     dist <= f64::from(block_reach() + REACH_SLACK)
 }
 
+/// 现在够得着，或刚才（玩家画面里看到它的时候）够得着。
+pub(super) fn reached(combat: &CombatServer, feet: [f64; 3], id: u64, now_at: [Coord; 3]) -> bool {
+    within_reach(feet, now_at) || combat.trail.recent(id).any(|p| within_reach(feet, p))
+}
+
 /// 创造模式清除敌怪或工作犬；战斗状态在下一步按台账自行清掉。
 fn clear(st: &mut AuthorityState, feet: [f64; 3], actor_id: u64) -> Result<CommandReceipt> {
     let pose = st
@@ -56,7 +64,8 @@ fn clear(st: &mut AuthorityState, feet: [f64; 3], actor_id: u64) -> Result<Comma
         .find(|&(id, _)| id == actor_id)
         .map(|(_, pose)| pose)
         .context("no such hostile mob")?;
-    if !within_reach(feet, pose.pos_mm) {
+    let combat = st.combat.as_ref().context("combat")?;
+    if !reached(combat, feet, actor_id, pose.pos_mm) {
         bail!("out of reach");
     }
     st.wildlife.kill(actor_id);
@@ -82,11 +91,11 @@ fn strike_hound(
         .find(|&(id, _)| id == actor_id)
         .map(|(_, pose)| pose)
         .context("no such hostile mob")?;
-    if !within_reach(feet, hound.pos_mm) {
-        bail!("out of reach");
-    }
     let now = st.world.now_ms();
     let combat = st.combat.as_mut().context("combat")?;
+    if !reached(combat, feet, actor_id, hound.pos_mm) {
+        bail!("out of reach");
+    }
     if !combat.host.hurt_hound(now, actor_id) {
         bail!("attack had no effect");
     }
@@ -137,21 +146,20 @@ pub(in crate::authority) fn run(
         .find(|&(id, _)| id == actor_id)
         .map(|(_, pose)| pose)
         .context("no such hostile mob")?;
-    if !within_reach(feet, mob.pos_mm) {
+    let combat = st.combat.as_ref().context("combat")?;
+    if !reached(combat, feet, actor_id, mob.pos_mm) {
         bail!("out of reach");
     }
     let chunk = crate::coords::chunk_of_mm(mob.pos_mm);
     let world_now = st.world.now_ms();
-    let combat = st.combat.as_mut().context("combat")?;
-    if !combat.host.player_can_attack(world_now, player.0) {
-        bail!("attack on cooldown");
-    }
     let attacker_pos_mm = feet.map(|v| (v * 1_000.0).round() as Coord);
     let bonus = st.diet_buffs(player).melee_percent();
     let sprinting = st.player_sprinting(player);
     let combat = st.combat.as_mut().context("combat")?;
     let mut draft = combat.host.fork();
-    draft.note_player_attack(world_now, player.0);
+    if !draft.claim_attack_slot(world_now, player.0) {
+        bail!("attack on cooldown");
+    }
     draft.player_struck(world_now, player.0);
     let (strike, pushed) = draft.melee_strike_boosted(
         world_now,
@@ -159,7 +167,7 @@ pub(in crate::authority) fn run(
         &mob,
         held.as_deref(),
         attacker_pos_mm,
-        mw_mod_combat::host::Swing::new(sprinting, bonus),
+        mw_mod_combat::host::Swing::new(sprinting, bonus).early(ATTACK_JITTER_MS),
     );
     let kills = draft.view().kills;
     // 战利品放不下就落在怪倒下的地方，不让满包的玩家打不死怪。

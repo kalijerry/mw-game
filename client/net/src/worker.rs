@@ -1,6 +1,7 @@
 //! 后台联机工作线程：持有独立 `tokio` 运行时，调度状态机、区块同步与命令队列。
 
 mod actors;
+pub(crate) mod attacks;
 mod cargo;
 mod chat;
 #[cfg(test)]

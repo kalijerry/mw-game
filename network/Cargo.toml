@@ -104,6 +104,7 @@ mw-sandbox = { path = "../crates/mw-sandbox" }
 mw-sculpt = { path = "../crates/mw-sculpt" }
 mw-telemetry = { path = "../crates/mw-telemetry" }
 mw-crashdump = { path = "../crates/mw-crashdump" }
+mw-stack = { path = "../crates/mw-stack" }
 
 [dev-dependencies]
 glam = "0.29"

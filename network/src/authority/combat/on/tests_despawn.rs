@@ -44,6 +44,7 @@ fn server(seed: i64, loaded: &[ChunkPos]) -> (CombatServer, Wildlife) {
     )
     .unwrap();
     let combat = CombatServer {
+        trail: Default::default(),
         host: CombatHost::new(seed as u64),
         last_ms: 0,
         hits: VecDeque::new(),
