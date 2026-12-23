@@ -1,19 +1,18 @@
 //! 重力方块与需支撑方块的待查队列，规则移植自 `mw_world::gravity` 与 `mw_world::support`。
 //!
-//! 两个队列都按 y 从低到高处理：重力队列在 [`FallMode::Grid`] 下把本步产生的待查格延后到步末并回，
-//! 每个重力方块每步最多落一格，整根沙柱每步一起下移一格；在 [`FallMode::Bodies`] 下把整簇悬空的
-//! 重力方块移交给宿主（[`FallOut::loose`]），不直接修改格子；支撑队列自下而上依次掉落。
+//! 重力队列按当前环境重力主导方向自下而上处理：在 [`FallMode::Grid`] 下把本步产生的
+//! 待查格延后到步末并回，每个重力方块每步最多落一格，整根沙柱每步一起下移一格；
+//! 在 [`FallMode::Bodies`] 下按列级悬空判定并仅在悬空格间做有界 6 邻接子簇切分，
+//! 输出到 [`FallOut::loose`] 移交给宿主，不直接修改格子；支撑队列自下而上依次掉落。
 
 use crate::cells::{arr, Cells, Pos};
+use crate::fall_cluster::{collect_floating_cluster, downstream_order, up_face, GravityVec};
 use mw_world::support::supports;
 use mw_world::{coord, support_face, BlockId, BlockPos, Coord, Face, AIR, CHUNK_SIZE};
 use std::collections::{BTreeSet, VecDeque};
 
 /// 队列键：`(y, x, z)`。
-type Key = (Coord, Coord, Coord);
-
-/// 单个待移交悬空连通簇的格子数上限（与车队单簇上限保持一致）。
-const MAX_CLUSTER: usize = 4096;
+pub(crate) type Key = (Coord, Coord, Coord);
 
 /// 重力方块下落模式。不写入存档，由宿主每次启动时设置。
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
@@ -21,11 +20,11 @@ pub enum FallMode {
     /// 逐格下落（默认，也是宿主刚体交接失败时的兜底规则）。
     #[default]
     Grid,
-    /// 将整簇悬空的重力方块输出到 [`crate::Proposed::loose`]，由宿主交给刚体物理处理。
+    /// 将悬空重力方块按有界连通子簇输出到 [`crate::Proposed::loose`]，由宿主交给刚体物理处理。
     Bodies,
 }
 
-fn key(p: BlockPos) -> Key {
+pub(crate) fn key(p: BlockPos) -> Key {
     (p.y, p.x, p.z)
 }
 
@@ -41,62 +40,8 @@ fn at(k: Key) -> BlockPos {
     BlockPos::new(k.1, k.0, k.2)
 }
 
-enum Cluster {
-    Floating(Vec<(Pos, BlockId)>),
-    Supported,
-    TooBig,
-}
-
-/// 从 `start` 按 6 邻接收集同为重力方块、且未在 `handed` / `grid_only` 中的连通簇，
-/// 并校验整簇正下方是否全部为本簇、空气或液体。
-fn collect_cluster(
-    cells: &Cells,
-    start: BlockPos,
-    handed: &BTreeSet<Key>,
-    grid_only: &BTreeSet<Key>,
-) -> Cluster {
-    let reg = cells.reg();
-    let mut seen = BTreeSet::new();
-    let mut queue = VecDeque::new();
-    seen.insert(key(start));
-    queue.push_back(start);
-    let mut out = Vec::new();
-    while let Some(pos) = queue.pop_front() {
-        let Some(block) = cells
-            .block(pos)
-            .filter(|&b| reg.def(b).is_some_and(|d| d.falling))
-        else {
-            continue;
-        };
-        out.push((arr(pos), block));
-        if out.len() > MAX_CLUSTER {
-            return Cluster::TooBig;
-        }
-        for f in Face::ALL {
-            let n = pos.neighbor(f);
-            let nk = key(n);
-            let is_falling = cells
-                .block(n)
-                .is_some_and(|b| reg.def(b).is_some_and(|d| d.falling));
-            if is_falling && !handed.contains(&nk) && !grid_only.contains(&nk) && seen.insert(nk) {
-                queue.push_back(n);
-            }
-        }
-    }
-    for &(p, _) in &out {
-        let below = BlockPos::new(p[0], p[1] - 1, p[2]);
-        if seen.contains(&key(below)) {
-            continue;
-        }
-        let Some(under) = cells.block(below) else {
-            return Cluster::Supported;
-        };
-        if under != AIR && !reg.is_liquid(under) {
-            return Cluster::Supported;
-        }
-    }
-    out.sort_unstable_by_key(|&(p, _)| p);
-    Cluster::Floating(out)
+fn is_active(k: Key, active: Option<&BTreeSet<Pos>>) -> bool {
+    active.is_none_or(|set| set.contains(&pos_of(k).map(|c| c.div_euclid(coord(CHUNK_SIZE)))))
 }
 
 /// 一个下落步的结果。
@@ -106,14 +51,15 @@ pub(crate) struct FallOut {
     pub(crate) changed: Vec<BlockPos>,
     /// 碎掉或掉落的方块，原位置已写成空气，由宿主换成物品。
     pub(crate) broke: Vec<(Pos, BlockId)>,
-    /// `Bodies` 模式下本步移交给宿主的悬空重力方块连通簇。
+    /// `Bodies` 模式下本步移交给宿主的悬空重力方块有界连通子簇。
     pub(crate) loose: Vec<Vec<(Pos, BlockId)>>,
 }
 
-/// 待查格。`mode`、`handed`、`grid_only` 不写入存档。
+/// 待查格。`mode`、`gravity_vec`、`handed`、`grid_only` 不写入存档。
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub(crate) struct FallQueue {
     pub(crate) mode: FallMode,
+    pub(crate) gravity_vec: GravityVec,
     pub(crate) gravity: BTreeSet<Key>,
     pub(crate) support: BTreeSet<Key>,
     pub(crate) handed: BTreeSet<Key>,
@@ -121,6 +67,18 @@ pub(crate) struct FallQueue {
 }
 
 impl FallQueue {
+    pub(crate) fn fall_dir(&self) -> Option<[i32; 3]> {
+        self.gravity_vec.fall_dir()
+    }
+
+    pub(crate) fn is_gravity_active(&self) -> bool {
+        self.fall_dir().is_some()
+    }
+
+    pub(crate) fn up_face(&self) -> Option<Face> {
+        self.fall_dir().map(up_face)
+    }
+
     fn notice_support(&mut self, pos: BlockPos) {
         self.support.insert(key(pos));
         for f in Face::ALL {
@@ -142,15 +100,18 @@ impl FallQueue {
         out
     }
 
-    fn pop_first_active(
+    fn pop_active(
         queue: &mut BTreeSet<Key>,
         active: Option<&BTreeSet<Pos>>,
         skipped: &mut Vec<Key>,
+        reverse: bool,
     ) -> Option<Key> {
-        while let Some(k) = queue.pop_first() {
-            if active
-                .is_none_or(|set| set.contains(&pos_of(k).map(|c| c.div_euclid(coord(CHUNK_SIZE)))))
-            {
+        while let Some(k) = if reverse {
+            queue.pop_last()
+        } else {
+            queue.pop_first()
+        } {
+            if is_active(k, active) {
                 return Some(k);
             }
             skipped.push(k);
@@ -165,11 +126,33 @@ impl FallQueue {
         active: Option<&BTreeSet<Pos>>,
         out: &mut FallOut,
     ) {
+        let Some(down) = self.fall_dir() else {
+            return;
+        };
+        let up = down.map(|c| -c);
         let reg = cells.reg();
         let mut skipped = Vec::new();
         let mut next = BTreeSet::new();
+        let mut lateral = (down[1] == 0).then(|| {
+            let mut items = Vec::new();
+            while let Some(k) = self.gravity.pop_first() {
+                if is_active(k, active) {
+                    items.push(k);
+                } else {
+                    skipped.push(k);
+                }
+            }
+            items.sort_unstable_by_key(|&k| downstream_order(k, down));
+            VecDeque::from(items)
+        });
+
         for _ in 0..budget {
-            let Some(k) = Self::pop_first_active(&mut self.gravity, active, &mut skipped) else {
+            let popped = if let Some(q) = lateral.as_mut() {
+                q.pop_front()
+            } else {
+                Self::pop_active(&mut self.gravity, active, &mut skipped, down == [0, 1, 0])
+            };
+            let Some(k) = popped else {
                 break;
             };
             let pos = at(k);
@@ -181,7 +164,7 @@ impl FallQueue {
                 self.grid_only.remove(&k);
                 continue;
             };
-            let below = pos.offset([0, -1, 0]);
+            let below = pos.offset(down);
             let Some(under) = cells.block(below) else {
                 continue;
             };
@@ -189,8 +172,8 @@ impl FallQueue {
             if !use_grid && self.handed.contains(&k) {
                 continue;
             }
-            if under == AIR || reg.is_liquid(under) {
-                if use_grid {
+            if use_grid {
+                if under == AIR || reg.is_liquid(under) {
                     cells.set(below, block);
                     cells.set(pos, AIR);
                     out.changed.extend([pos, below]);
@@ -198,37 +181,61 @@ impl FallQueue {
                         self.grid_only.insert(key(below));
                     }
                     next.insert(key(below));
-                    next.insert(key(pos.offset([0, 1, 0])));
+                    next.insert(key(pos.offset(up)));
+                } else if !supports(reg, under) {
+                    cells.set(pos, AIR);
+                    out.changed.push(pos);
+                    out.broke.push((arr(pos), block));
+                    self.handed.remove(&k);
+                    self.grid_only.remove(&k);
+                    next.insert(key(pos.offset(up)));
                 } else {
-                    match collect_cluster(cells, pos, &self.handed, &self.grid_only) {
-                        Cluster::Floating(cluster) => {
-                            for &(p, _) in &cluster {
-                                self.handed.insert(key_of(p));
-                            }
-                            out.loose.push(cluster);
-                        }
-                        Cluster::Supported => {}
-                        Cluster::TooBig => {
-                            // 超过单簇上限时直接让该格走逐格兜底，避免悬空卡死。
-                            cells.set(below, block);
-                            cells.set(pos, AIR);
-                            out.changed.extend([pos, below]);
-                            self.grid_only.insert(key(below));
-                            next.insert(key(below));
-                            next.insert(key(pos.offset([0, 1, 0])));
-                        }
-                    }
+                    self.grid_only.remove(&k);
                 }
-            } else if !supports(reg, under) {
+                continue;
+            }
+            let under_falling = reg.def(under).is_some_and(|d| d.falling);
+            if under != AIR && !reg.is_liquid(under) && !under_falling && !supports(reg, under) {
                 cells.set(pos, AIR);
                 out.changed.push(pos);
                 out.broke.push((arr(pos), block));
                 self.handed.remove(&k);
                 self.grid_only.remove(&k);
-                next.insert(key(pos.offset([0, 1, 0])));
-            } else {
-                self.grid_only.remove(&k);
+                next.insert(key(pos.offset(up)));
+                continue;
             }
+            let may_float = under == AIR
+                || reg.is_liquid(under)
+                || under_falling
+                || self.handed.contains(&key(below));
+            if !may_float {
+                continue;
+            }
+            if let Some(collected) =
+                collect_floating_cluster(cells, pos, down, &self.handed, &self.grid_only)
+            {
+                for &(p, _) in &collected.cells {
+                    self.handed.insert(key_of(p));
+                }
+                out.loose.push(collected.cells);
+                for ok in collected.overflow {
+                    if self.handed.contains(&ok) {
+                        continue;
+                    }
+                    if let Some(q) = lateral.as_mut() {
+                        if is_active(ok, active) {
+                            q.push_back(ok);
+                        } else {
+                            skipped.push(ok);
+                        }
+                    } else {
+                        self.gravity.insert(ok);
+                    }
+                }
+            }
+        }
+        if let Some(q) = lateral {
+            self.gravity.extend(q);
         }
         // 本步产生的待查格在循环结束后才并回，确保每个重力方块每个下落步最多落一格；
         // 只保留当前仍是重力方块的格子，避免空气格占用后续步的预算。
@@ -253,7 +260,7 @@ impl FallQueue {
         let reg = cells.reg();
         let mut skipped = Vec::new();
         for _ in 0..budget {
-            let Some(k) = Self::pop_first_active(&mut self.support, active, &mut skipped) else {
+            let Some(k) = Self::pop_active(&mut self.support, active, &mut skipped, false) else {
                 break;
             };
             let pos = at(k);
