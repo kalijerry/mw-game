@@ -17,6 +17,10 @@ impl VoxelGame {
     /// 创造模式里手持格不减少，丢出的是凭空多出来的一份。
     /// 掉落物模块停用时返回 `false`，不扣除手持物品。
     pub fn throw_held(&mut self, s: &mut Survival<'_>, whole: bool) -> bool {
+        // 联机（含默认单机的本地服务）：扣料和落地都归服务端，只排一条丢出命令。
+        if self.remote_edits.is_some() {
+            return self.send_throw_held(s, whole);
+        }
         if self
             .dim
             .simulation
@@ -39,6 +43,21 @@ impl VoxelGame {
             return false;
         };
         self.throw_stack(stack);
+        true
+    }
+
+    /// 联机的 [`Self::throw_held`]：命令随本帧的使用类命令一起发出。手里空着返回 `false`。
+    fn send_throw_held(&mut self, s: &Survival<'_>, whole: bool) -> bool {
+        let Some(held) = s.inv.held() else {
+            return false;
+        };
+        let aim = self.throw_aim();
+        let count = if whole { held.count } else { 1 };
+        self.push_remote_use(crate::RemoteCmd::Throw {
+            from: crate::FROM_HELD,
+            count,
+            aim,
+        });
         true
     }
 
