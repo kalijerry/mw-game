@@ -108,7 +108,7 @@ pub enum Launch {
         slug: String,
     },
     Continue,
-    Remote(mw_net::RemoteConfig),
+    Remote(Box<(mw_net::RemoteConfig, Option<super::remote::DirectTunnel>)>),
     /// 现搭一个功能试玩场景。
     Trial(&'static str),
     /// 性能测试页，不开世界。
@@ -166,7 +166,7 @@ impl App {
                 self.start_loading_launch(shell, launch);
             }
             Launch::Trial(id) => self.start_trial(events, shell, id),
-            Launch::Remote(cfg) => match Play::open_remote(shell, cfg, self.tier) {
+            Launch::Remote(boxed) => match Play::open_remote(shell, boxed.0, boxed.1, self.tier) {
                 Ok(play) => self.scene = Some(Scene::Play(Box::new(play))),
                 Err((shell, err)) => self.back_to_title(events, shell, err),
             },

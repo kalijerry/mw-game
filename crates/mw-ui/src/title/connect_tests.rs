@@ -24,6 +24,8 @@ fn texts(page: &ConnectPage) -> Vec<String> {
 fn enter(password: &str, register: bool) -> TitleAction {
     TitleAction::ConnectServer {
         addr: "127.0.0.1".into(),
+        room_code: String::new(),
+        relay_addr: String::new(),
         name: "林间".into(),
         password: password.into(),
         invite: String::new(),
@@ -71,6 +73,7 @@ fn login_page_masks_password_and_offers_register() {
     assert!(p.event(&UiEvent::Key(Key::Enter)).0.is_empty());
     assert_eq!(p.error_key, Some("ui.title.connect_err_addr"));
     type_text(&mut p, "127.0.0.1");
+    p.event(&UiEvent::Key(Key::Tab)); // 跳过房间码
     p.event(&UiEvent::Key(Key::Tab));
     type_text(&mut p, "林间");
     assert!(p.event(&UiEvent::Key(Key::Enter)).0.is_empty());
@@ -103,9 +106,40 @@ fn remembered_account_enters_without_a_password() {
     p.reset();
     assert_eq!(p.event(&UiEvent::Key(Key::Enter)).0, [enter("", false)]);
     // 换了账号名就不能再用记住的登录。
-    p.event(&UiEvent::Key(Key::Tab));
-    p.event(&UiEvent::Key(Key::Tab));
-    p.event(&UiEvent::Key(Key::Tab));
+    let name_rect = p.field_rect(2);
+    click(&mut p, name_rect);
     type_text(&mut p, "x");
     assert!(p.event(&UiEvent::Key(Key::Enter)).0.is_empty());
+}
+
+#[test]
+fn room_code_submits_with_quic_and_optional_relay() {
+    let mut p = ConnectPage::new((800.0, 600.0));
+    let room_rect = p.field_rect(1);
+    click(&mut p, room_rect);
+    type_text(&mut p, "ABCD-2345");
+    let name_rect = p.field_rect(2);
+    click(&mut p, name_rect);
+    type_text(&mut p, "林间");
+    let pass_rect = p.field_rect(3);
+    click(&mut p, pass_rect);
+    type_text(&mut p, "secret-1");
+    let [toggle, _] = p.advanced_buttons();
+    click(&mut p, toggle);
+    let relay_rect = p.relay_rect();
+    click(&mut p, relay_rect);
+    type_text(&mut p, "127.0.0.1:4600");
+    assert_eq!(
+        p.event(&UiEvent::Key(Key::Enter)).0,
+        [TitleAction::ConnectServer {
+            addr: String::new(),
+            room_code: "ABCD-2345".into(),
+            relay_addr: "127.0.0.1:4600".into(),
+            name: "林间".into(),
+            password: "secret-1".into(),
+            invite: String::new(),
+            register: false,
+            mode: ConnectMode::Quic,
+        }]
+    );
 }
