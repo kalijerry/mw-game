@@ -11,7 +11,7 @@ use anyhow::{anyhow, ensure, Context, Result};
 use mw_coord::{coord, Coord};
 use mw_items::ItemStack;
 use mw_mod_containers::ContainersStage;
-use mw_world::{BlockId, ChunkPos, CHUNK_SIZE};
+use mw_world::{BlockId, BlockPos, ChunkPos, CHUNK_SIZE};
 use std::collections::{BTreeMap, BTreeSet};
 use std::sync::mpsc;
 
@@ -88,6 +88,29 @@ impl Scene<'_> {
             .filter(|s| Some(s.item) == id)
             .map(|s| s.count)
             .sum())
+    }
+
+    /// 给 `pos` 处的机器或站点交料，和玩家在窗口里放料走同一处。
+    pub fn feed(&mut self, pos: [Coord; 3], item: &str, count: u32) -> Result<()> {
+        let at = BlockPos::new(pos[0], pos[1], pos[2]);
+        let got = self.factory()?.hand_in(at, item, count);
+        ensure!(got == Ok(count), "{item} 没交进去：{got:?}");
+        Ok(())
+    }
+
+    /// 给 `pos` 处的发电机加燃料。
+    pub fn fuel(&mut self, pos: [Coord; 3], item: &str, count: u32) -> Result<()> {
+        let at = BlockPos::new(pos[0], pos[1], pos[2]);
+        let got = self.factory()?.industry.add_fuel(at, item, count);
+        ensure!(got > 0, "{item} 加不进去");
+        Ok(())
+    }
+
+    /// 按下 `pos` 处页面上键为 `key` 的按钮。
+    pub fn press(&mut self, pos: [Coord; 3], key: &str) -> Result<()> {
+        let at = BlockPos::new(pos[0], pos[1], pos[2]);
+        let done = self.factory()?.press_site(at, key);
+        done.map_err(anyhow::Error::msg)
     }
 
     /// 工厂线状态（机器、电网、储罐、结构），已和刚摆的方块对齐。

@@ -14,7 +14,7 @@ mod solid;
 pub mod stage;
 
 use crate::voxel::mesh::MeshPart;
-use glam::{Mat4, Quat, Vec3};
+use glam::{DVec3, Mat4, Quat, Vec3};
 use motion::Op;
 use serde::Deserialize;
 use std::collections::{BTreeMap, HashMap};
@@ -108,8 +108,8 @@ pub struct Rig {
 /// 摆在世界里的一台。
 #[derive(Clone, Copy, Debug)]
 pub struct Placed {
-    /// 占用范围的西、下、北角。
-    pub at: [f32; 3],
+    /// 占用范围的西、下、北角，世界坐标。
+    pub at: [f64; 3],
     /// 从上往下看，逆时针转几个直角。
     pub turns: u8,
     /// 摆正以后再绕 `at` 那个角转多少，载具和大环上的机器用；地上的不转。
@@ -125,7 +125,7 @@ pub struct Placed {
 
 impl Rig {
     /// 静止的部分加进 `out`，坐标相对 `origin`。`slots` 是贴图名到驻留槽位的表。
-    pub fn still(&self, p: &Placed, origin: [f32; 3], slots: &Slots, out: &mut MeshPart) {
+    pub fn still(&self, p: &Placed, origin: [f64; 3], slots: &Slots, out: &mut MeshPart) {
         let world = self.stand(p, origin);
         let shown = |g: &&Group| g.ops.is_empty() && g.shown(p.look);
         let around = occlude::Around::of(self.groups.iter().filter(shown));
@@ -141,10 +141,10 @@ impl Rig {
     }
 
     /// 造型单位到网格坐标：绕占用范围的中心转，转完仍贴着 `at` 那个角。
-    fn stand(&self, p: &Placed, origin: [f32; 3]) -> Mat4 {
+    fn stand(&self, p: &Placed, origin: [f64; 3]) -> Mat4 {
         let [w, _, d] = self.size.map(|n| n as f32);
         let (tw, td) = if p.turns % 2 == 0 { (w, d) } else { (d, w) };
-        let at = Vec3::from(p.at) - Vec3::from(origin);
+        let at = (DVec3::from(p.at) - DVec3::from(origin)).as_vec3();
         Mat4::from_translation(at)
             * Mat4::from_quat(p.tilt)
             * Mat4::from_translation(Vec3::new(tw / 2., 0., td / 2.))

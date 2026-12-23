@@ -3,7 +3,7 @@
 //! 保留“退出后继续以刚才的世界作为主界面背景”的体验，同时保证镜头对齐格子中心、
 //! 周围 3×3 列及近裁剪面 360° 环视不穿入实心方块、液体、结构或附着空间。
 
-use glam::Vec3;
+use glam::{DVec3, Vec3};
 use mw_graphics::Renderer;
 use mw_play::VoxelGame;
 use mw_player::ViewMode;
@@ -11,22 +11,22 @@ use mw_scene::voxel::rain::RainCover;
 use mw_world::{BlockPos, BlockRegistry, Coord};
 
 /// 标题界面纯天空默认镜头高度与仰角。
-pub(super) const DEFAULT_EYE: Vec3 = Vec3::new(0., 12., 0.);
+pub(super) const DEFAULT_EYE: DVec3 = DVec3::new(0., 12., 0.);
 pub(super) const DEFAULT_PITCH: f32 = 0.08;
 /// 有已加载世界或附着空间时使用的微俯角，便于看清地形与建筑。
 const WORLD_PITCH: f32 = -0.18;
 /// 标题背景缓慢水平环视的角速度（弧度/秒）。
 pub(super) const TURN_SPEED: f32 = 0.05;
 /// 相对 3×3 列最高阻挡方块顶面的舒适抬升高度与最小保证净空（格）。
-const SURFACE_CLEARANCE_Y: f32 = 6.0;
-const MIN_CLEARANCE_Y: f32 = 2.5;
+const SURFACE_CLEARANCE_Y: f64 = 6.0;
+const MIN_CLEARANCE_Y: f64 = 2.5;
 /// 遇到附着空间（大环/载具）等遮挡时逐格抬升的最大步数。
 const MAX_LIFT_STEPS: i32 = 128;
 
 /// 退出世界后留在标题主界面的安全背景视角。
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub(super) struct TitleBackdrop {
-    pub eye: Vec3,
+    pub eye: DVec3,
     pub yaw: f32,
     pub pitch: f32,
 }
@@ -45,7 +45,7 @@ pub(super) trait BackdropQuery {
     /// 世界整格是否包含阻挡视角的非空气方块（实心、液体、流体或可见结构）。
     fn cell_blocked(&self, x: Coord, y: Coord, z: Coord) -> bool;
     /// 世界坐标周围 3×3×3 局部格内是否被附着空间（大环/载具/转子）占用。
-    fn space_blocked(&self, pos: Vec3) -> bool;
+    fn space_blocked(&self, pos: DVec3) -> bool;
     /// 返回 `(cx, cz)` 周围 3×3 列已加载区块覆盖的 Y 闭区间；全未加载时为 `None`。
     fn loaded_y_range(&self, cx: Coord, cz: Coord) -> Option<(Coord, Coord)>;
 }
@@ -66,7 +66,7 @@ impl BackdropQuery for GameBackdrop<'_> {
             .is_some_and(|d| d.solid || d.liquid || d.fluid.is_some() || d.visible)
     }
 
-    fn space_blocked(&self, pos: Vec3) -> bool {
+    fn space_blocked(&self, pos: DVec3) -> bool {
         self.0.space_blocks_near(pos)
     }
 
@@ -114,7 +114,7 @@ fn world_neighborhood_blocked(query: &impl BackdropQuery, cx: Coord, cy: Coord, 
 }
 
 /// 根据玩家/镜头当前位置与世界状态计算安全的标题背景视角。
-pub(super) fn choose_backdrop(eye: Vec3, yaw: f32, query: &impl BackdropQuery) -> TitleBackdrop {
+pub(super) fn choose_backdrop(eye: DVec3, yaw: f32, query: &impl BackdropQuery) -> TitleBackdrop {
     let safe_yaw = if yaw.is_finite() { yaw } else { 0. };
     if !eye.is_finite() {
         return TitleBackdrop {
@@ -125,20 +125,20 @@ pub(super) fn choose_backdrop(eye: Vec3, yaw: f32, query: &impl BackdropQuery) -
     }
     let cx = eye.x.floor() as Coord;
     let cz = eye.z.floor() as Coord;
-    let x = cx as f32 + 0.5;
-    let z = cz as f32 + 0.5;
+    let x = cx as f64 + 0.5;
+    let z = cz as f64 + 0.5;
 
     let world_top = highest_blocked_in_3x3(query, cx, cz);
-    let min_world_y = world_top.map_or(eye.y, |top| (top + 1) as f32 + MIN_CLEARANCE_Y);
-    let preferred_y = world_top.map_or(eye.y, |top| (top + 1) as f32 + SURFACE_CLEARANCE_Y);
+    let min_world_y = world_top.map_or(eye.y, |top| (top + 1) as f64 + MIN_CLEARANCE_Y);
+    let preferred_y = world_top.map_or(eye.y, |top| (top + 1) as f64 + SURFACE_CLEARANCE_Y);
     let mut y = eye.y.max(preferred_y).max(min_world_y);
 
     let mut lifted_by_space = false;
     for _ in 0..MAX_LIFT_STEPS {
         let cy = y.floor() as Coord;
         let world_hit = world_neighborhood_blocked(query, cx, cy, cz);
-        let space_hit = query.space_blocked(Vec3::new(x, y, z))
-            || query.space_blocked(Vec3::new(x, y - 0.25, z));
+        let space_hit = query.space_blocked(DVec3::new(x, y, z))
+            || query.space_blocked(DVec3::new(x, y - 0.25, z));
         if !world_hit && !space_hit {
             break;
         }
@@ -150,8 +150,8 @@ pub(super) fn choose_backdrop(eye: Vec3, yaw: f32, query: &impl BackdropQuery) -
         let extra = y + 1.0;
         let cy = extra.floor() as Coord;
         if !world_neighborhood_blocked(query, cx, cy, cz)
-            && !query.space_blocked(Vec3::new(x, extra, z))
-            && !query.space_blocked(Vec3::new(x, extra - 0.25, z))
+            && !query.space_blocked(DVec3::new(x, extra, z))
+            && !query.space_blocked(DVec3::new(x, extra - 0.25, z))
         {
             y = extra;
         }
@@ -163,7 +163,7 @@ pub(super) fn choose_backdrop(eye: Vec3, yaw: f32, query: &impl BackdropQuery) -
         DEFAULT_PITCH.asin()
     };
     TitleBackdrop {
-        eye: Vec3::new(x, y, z),
+        eye: DVec3::new(x, y, z),
         yaw: safe_yaw,
         pitch,
     }
@@ -173,7 +173,7 @@ pub(super) fn choose_backdrop(eye: Vec3, yaw: f32, query: &impl BackdropQuery) -
 pub(super) fn backdrop_for_game(
     game: &VoxelGame,
     view_mode: ViewMode,
-    command_camera: Option<(Vec3, Vec3)>,
+    command_camera: Option<(DVec3, Vec3)>,
 ) -> TitleBackdrop {
     let (eye, forward) = if let Some((eye, forward)) = command_camera {
         (eye, forward)
@@ -181,13 +181,13 @@ pub(super) fn backdrop_for_game(
         let (forward, _) = game
             .space_view()
             .unwrap_or_else(|| (game.player().look.direction(), Vec3::Y));
-        let (e, f) = game.render_view(view_mode, glam::DVec3::from_array(eye), forward);
-        (e.as_vec3(), f)
+        let (e, f) = game.render_view(view_mode, DVec3::from_array(eye), forward);
+        (e, f)
     } else {
         let eye = game.player().camera().eye;
         let forward = game.player().look.direction();
         let (e, f) = game.render_view(view_mode, eye, forward);
-        (e.as_vec3(), f)
+        (e, f)
     };
     let yaw =
         if forward.x.is_finite() && forward.z.is_finite() && (forward.x != 0. || forward.z != 0.) {

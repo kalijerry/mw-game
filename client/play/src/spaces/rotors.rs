@@ -219,7 +219,7 @@ impl Rotors {
             // 同一座的各部分按最大的那个算，一起换档。
             let size = TURNINGS[kind].size;
             let place = placement(&t.pose);
-            let far = outlook.eye.distance(place.at.as_vec3()) - size / 2.0;
+            let far = outlook.eye.distance(place.at) as f32 - size / 2.0;
             let hidden = !detail::seen(far, size, outlook.sight);
             t.level = detail::level(far, t.level);
             // 各档的区块一样多，空的也在，换档时原地顶掉。

@@ -217,6 +217,7 @@ impl Schedule {
         };
         // 所有候选即使全部获批也不会溢出，且无跨页回调时，合并授权、扣料和期限计算。
         // 否则必须等全局校验和外设回调结束，才能提交任一页。
+        let now = plant.now;
         let local = plant.clients.is_empty() && !self.pages.iter().any(|p| p.shared || p.check_seq);
         let grant = |p: &mut Page| {
             if same && p.reuse {
@@ -226,7 +227,7 @@ impl Schedule {
                 p.settle(cells);
                 p.grants(&granted);
                 if local {
-                    p.commit(cells);
+                    p.commit(cells, now);
                     p.limits(cells);
                 }
             }
@@ -255,10 +256,10 @@ impl Schedule {
             // 外部来源回调可能观察其他设备，存在流体开工时保留全局顺序。
             if self.pages.iter().any(|page| page.shared) {
                 for page in &mut self.pages {
-                    page.commit(cells);
+                    page.commit(cells, now);
                 }
             } else {
-                self.visit(pool, commits, 256, |_, page| page.commit(cells));
+                self.visit(pool, commits, 256, |_, page| page.commit(cells, now));
             }
         }
         self.refresh_moved(plant);

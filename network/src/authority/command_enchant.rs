@@ -232,3 +232,25 @@ impl EnchantCmd {
         }
     }
 }
+
+/// `/give` 带的铭刻数据：核对能用在这件物品上，返回物品键里的数据段。
+pub(super) fn given(
+    reg: &mw_items::ItemRegistry,
+    item: &str,
+    bytes: Option<&[u8]>,
+) -> anyhow::Result<Vec<(String, Vec<u8>)>> {
+    let Some(bytes) = bytes else {
+        return Ok(Vec::new());
+    };
+    let id = reg
+        .id(item)
+        .ok_or_else(|| anyhow::anyhow!("unknown item"))?;
+    let target = reg
+        .enchant_target(id)
+        .ok_or_else(|| anyhow::anyhow!("item cannot be enchanted"))?;
+    mw_items::enchant::validate_state(target, &mw_items::enchant::decode_ench(bytes)?)?;
+    Ok(vec![(
+        mw_items::enchant::ENCH_DATA_KEY.to_owned(),
+        bytes.to_vec(),
+    )])
+}

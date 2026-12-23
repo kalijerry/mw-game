@@ -47,7 +47,7 @@ pub(in crate::authority) fn arrive(
                 let _ = st.ensure_resident(chunk);
             }
         }
-        if st.teleport_player(player, ticket, feet) {
+        if st.land_player(player, ticket, feet) {
             return Ok(());
         }
     }

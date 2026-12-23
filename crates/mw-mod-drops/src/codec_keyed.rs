@@ -154,6 +154,8 @@ pub(crate) fn restore(
             sys.drops
                 .set_location(id, DropLocation::with_frame(dim, space, frame));
         }
+    } else {
+        sys.normalize_legacy_locs();
     }
     r.finish()?;
     Ok(sys)

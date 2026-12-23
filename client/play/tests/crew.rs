@@ -94,7 +94,7 @@ fn a_far_site_stays_loaded_until_it_is_finished() {
         items: &items,
         mode: Mode::Creative,
     };
-    g.watch_at(Some(glam::Vec3::new(x as f32, y as f32, z as f32)));
+    g.watch_at(Some(glam::DVec3::new(x as f64, y as f64, z as f64)));
     for _ in 0..2000 {
         frames(&mut g, &mut s, 1);
         // 工程仓和工地跨着两个区块，都载入了才能放。

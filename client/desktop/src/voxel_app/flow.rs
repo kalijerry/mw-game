@@ -61,7 +61,7 @@ impl Play {
         out: &mw_play::FrameOutput,
     ) -> (glam::DVec3, glam::Vec3, glam::Vec3) {
         if let Some((eye, forward)) = self.command.camera() {
-            return (eye.as_dvec3(), forward, glam::Vec3::Y);
+            return (eye, forward, glam::Vec3::Y);
         }
         let level = (self.game.player().look.direction(), glam::Vec3::Y);
         let (forward, up) = self.game.space_view().unwrap_or(level);
@@ -159,11 +159,11 @@ impl Play {
         let player = self.game.player();
         let (feet, cfg) = (player.body.pos, &player.cfg);
         if self.overlay.debug && self.overlay.show_chunks {
-            marks.extend(dm::chunk_borders(feet.as_vec3()));
+            marks.extend(dm::chunk_borders(feet));
         }
         if self.overlay.debug && self.overlay.show_hitbox {
             let eye = player.body.eye_height;
-            marks.extend(dm::hitbox(feet.as_vec3(), cfg.radius, cfg.height, eye));
+            marks.extend(dm::hitbox(feet, cfg.radius, cfg.height, eye));
         }
         if self.overlay.show_centers {
             let vehicles = self.game.vehicle_center_marks(48.0);

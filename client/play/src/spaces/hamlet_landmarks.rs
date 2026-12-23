@@ -51,7 +51,7 @@ impl HamletLandmarks {
             .map_or_else(Vec::new, Landmarks::withdraw)
     }
 
-    pub(crate) fn reach(&self, eye: glam::Vec3, sight: f32) -> f32 {
+    pub(crate) fn reach(&self, eye: glam::DVec3, sight: f32) -> f32 {
         self.landmarks.as_ref().map_or(0.0, |l| l.reach(eye, sight))
     }
 
@@ -75,7 +75,7 @@ impl HamletLandmarks {
 }
 
 impl SpaceHost {
-    pub(crate) fn hamlet_reach(&self, eye: glam::Vec3) -> f32 {
+    pub(crate) fn hamlet_reach(&self, eye: glam::DVec3) -> f32 {
         self.hamlets.reach(eye, self.outlook.sight)
     }
 
@@ -260,7 +260,7 @@ mod tests {
     fn none_seed_does_not_initialize_hamlet_landmarks() {
         let mut hl = HamletLandmarks::default();
         assert!(hl.landmarks.is_none());
-        assert_eq!(hl.reach(glam::Vec3::ZERO, 512.0), 0.0);
+        assert_eq!(hl.reach(glam::DVec3::ZERO, 512.0), 0.0);
         assert!(hl.withdraw().is_empty());
     }
 }

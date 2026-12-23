@@ -13,7 +13,7 @@ fn the_ring_turns_at_once_and_digging_shows_in_the_same_frame() {
     let mut host = SpaceHost {
         registry: Some(Arc::new(registry)),
         outlook: crate::spaces::Outlook {
-            eye: glam::Vec3::new(0.0, 200.0, 0.0),
+            eye: glam::DVec3::new(0.0, 200.0, 0.0),
             sight: 1000.0,
         },
         ..Default::default()
