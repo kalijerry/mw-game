@@ -3,6 +3,7 @@
 #![allow(missing_docs)] // 待补文档，补完改为 warn，见 Issue 556
 
 pub mod action;
+pub mod anim;
 pub mod cabinet_screen;
 mod casting_screen;
 mod creative_ops;
@@ -31,6 +32,7 @@ pub mod machine_recipe;
 pub mod machine_spec;
 mod machine_status;
 pub mod machine_valve;
+pub mod measure;
 pub mod menu;
 pub mod metal;
 pub mod notice;
@@ -62,6 +64,7 @@ mod tank_screen;
 pub mod theme;
 pub mod tips;
 pub mod title;
+pub mod tokens;
 pub mod ui;
 mod ui_audio;
 mod ui_dock;
@@ -77,6 +80,7 @@ pub mod vault_screen;
 pub mod widgets;
 
 pub use action::UiAction;
+pub use anim::{AlertPulse, AnimChannel, Tween};
 /// 砂床窗口。
 pub mod casting {
     pub use crate::casting_screen::{
@@ -84,10 +88,12 @@ pub mod casting {
     };
 }
 pub use cabinet_screen::{CabinetData, CabinetPart, CabinetScreen};
-pub use draw::{DrawCmd, DrawList, Painter, Rect};
+pub use draw::{
+    Corners, DrawCmd, DrawList, FontStyle, GradientDir, IconKind, Painter, Rect, Shadow,
+};
 pub use drive_screen::{DriveDisk, DriveScreen};
 pub use form_screen::{FormChoice, FormField, FormValue};
-pub use input::{Button, Key, UiEvent};
+pub use input::{clamp_dt, Button, Key, UiEvent, MAX_TICK_DT};
 pub use inventory_layout::tallest_panel;
 pub use keybinds::accessibility::{Accessibility, HoldMode, LatchSlot, LatchState};
 pub use keybinds::gamepad::{radial_deadzone, GridFocus, NavDir, PadBinds, PadButton};
@@ -97,6 +103,7 @@ pub use keys_page::KeymapRequest;
 pub use label_screen::{TagChoice, TagPalette};
 pub use list_screen::{ListChoice, ListRow};
 pub use look_card::LookCard;
+pub use measure::{FallbackMeasure, TextMeasure};
 pub use notice::{NoticeQueue, DEFAULT_NOTICE_TTL};
 pub use order_screen::{OrderLine, OrderPage, OrderScreen, PlanLine, MAX_ORDER};
 pub use pack_ui::UiScope;
@@ -112,6 +119,9 @@ pub use tank_screen::{TankRow, TankScreen};
 pub use title::{
     ConnectMode, CrashBanner, PackSelection, Title, TitleAction, TrialGroup, WorldEntry,
     WorldHealthBadge, WorldProfileKind,
+};
+pub use tokens::{
+    Breakpoint, ColorToken, Elevation, Radius, SemanticColor, ThemeTokens, TypeScale,
 };
 pub use ui::{Data, Screen, Ui};
 pub use ui_audio::UiSound;

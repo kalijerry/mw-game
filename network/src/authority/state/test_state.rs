@@ -89,6 +89,7 @@ impl AuthorityState {
                 .unwrap(),
             ),
             physics: Arc::new(mw_physics::PhysicsRegistry::with_defaults()),
+            gravity: Default::default(),
             forces: super::super::forces::ForceHost::new(initial_ms),
             chunk_revs: BTreeMap::new(),
             block_names: blocks.names().to_vec(),
@@ -134,7 +135,9 @@ impl AuthorityState {
         )
         .unwrap();
         let chests = super::super::chests::ChestHost::new(Arc::clone(self.chests.items()));
-        let slot = dim_slot::DimSlot::new(
+        let field = self.dimension_gravity(id.as_str());
+        let accel = mw_physics::GravityField::sample(&field, id.as_str(), [0.0; 3], 0).accel;
+        let mut slot = dim_slot::DimSlot::new(
             world,
             Arc::new(RwLock::new(BTreeMap::new())),
             chests,
@@ -143,6 +146,9 @@ impl AuthorityState {
             None,
             (Default::default(), Default::default()),
         );
+        slot.wildlife.set_gravity(accel);
+        slot.decks.set_dim_gravity(field);
+        slot.space_drops.set_dim_gravity(accel);
         self.parked.insert(id, slot);
     }
 }

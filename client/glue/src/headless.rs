@@ -44,6 +44,8 @@ pub struct Headless {
     pub inventories: u64,
     /// 收到过几次砂床内容。
     pub beds: u64,
+    /// 斜杠指令的回执，按到达顺序：成败和原文。
+    pub replies: Vec<(bool, String)>,
     /// 还没回话的容器查询数。
     pub chest_wait: u32,
     /// 服务端背包；还有命令在途时先不装，免得盖掉预测。
@@ -90,6 +92,7 @@ impl Headless {
             inventory: None,
             inventories: 0,
             beds: 0,
+            replies: Vec::new(),
             chest_wait: 0,
         };
         Ok((headless, game))
@@ -193,6 +196,9 @@ impl Headless {
                 }
                 SessionEvent::StateChanged(SessionState::Disconnected { reason }) => {
                     self.lost = Some(reason);
+                }
+                SessionEvent::ServerCommandResult { ok, message, .. } => {
+                    self.replies.push((ok, message));
                 }
                 _ => {}
             }

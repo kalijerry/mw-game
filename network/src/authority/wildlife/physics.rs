@@ -172,6 +172,7 @@ impl AuthorityState {
         let weather = mw_world::environment::WeatherRegistry::new();
         let snowing = self.wildlife.environment().view(&weather).precipitation > 0;
         let outdoors = self.cur_dim.is_main();
+        let gravity = self.cur_dim_gravity_accel();
         let seed = self.wildlife.env.seed();
         let host = &mut self.wildlife.physics;
         let steps = snow_steps(host.state.now_ms(), now);
@@ -188,7 +189,9 @@ impl AuthorityState {
             let active_chunks = sim
                 .as_ref()
                 .map(|range| range.active_pos_set(terrain.chunks.keys().copied()));
-            let mut proposed = host.state.advance_in(&view, now, active_chunks.as_ref());
+            let mut proposed =
+                host.state
+                    .advance_with_gravity(&view, now, active_chunks.as_ref(), gravity);
             if outdoors {
                 let chunks = || {
                     terrain
@@ -248,6 +251,17 @@ impl super::Wildlife {
     /// 设置重力方块下落模式，见 [`PhysicsState::set_fall_mode`]。
     pub(in crate::authority) fn set_fall_mode(&mut self, mode: FallMode) {
         self.physics.state.set_fall_mode(mode);
+    }
+
+    /// 设置体素物理宿主的运行期重力加速度向量（格/秒²）。
+    pub(in crate::authority) fn set_gravity(&mut self, gravity: [f64; 3]) {
+        self.physics.state.set_gravity(gravity);
+    }
+
+    /// 读取体素物理宿主当前的运行期重力加速度向量（格/秒²）。
+    #[cfg(test)]
+    pub(in crate::authority) fn gravity(&self) -> [f64; 3] {
+        self.physics.state.gravity()
     }
 
     /// 将这些重力方块退回逐格下落兜底。
