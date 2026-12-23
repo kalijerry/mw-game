@@ -28,4 +28,15 @@ impl AuthorityState {
         };
         self.presence.0.insert(id, entry);
     }
+
+    /// 测试用：把已在线玩家设为站在指定附着空间上。
+    pub(in crate::authority) fn board_for_test(
+        &mut self,
+        id: PlayerId,
+        aboard: crate::authority::Aboard,
+    ) {
+        if let Some(entry) = self.presence.0.get_mut(&id) {
+            entry.pose.aboard = Some(aboard);
+        }
+    }
 }

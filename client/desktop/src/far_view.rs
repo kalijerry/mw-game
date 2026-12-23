@@ -30,7 +30,7 @@ thread_local! {
 /// 按当前档位的方块表算颜色，和地图同一套算法。
 fn colors(game: &VoxelGame) -> BlockColors {
     let blocks = game.tile_blocks();
-    let (tiles, _) = crate::voxel_pack::tiles(&blocks, &game.tile_names());
+    let (tiles, _) = crate::voxel_pack::tiles_at(Some(32), &blocks, &game.tile_names());
     BlockColors::from_tiles(&blocks, &tiles)
 }
 
@@ -166,8 +166,8 @@ fn frame(game: &VoxelGame) {
         }
         let radius = game.view_distance();
         let mut inbox = state.feed.borrow_mut();
-        // 留一圈重叠：边上的区块还没出网格时由远景顶上。
-        inbox.near = ((radius - 1).max(1) * 16) as f32;
+        // 刚传送完区块没到时，远景从实际画到的地方接手，不在视距边上切出一圈侧壁。
+        inbox.near = game.drawn_reach();
         inbox.floor = Some(game.loaded_floor() as f32 + 16.);
         inbox.fog = fog_range(radius);
         // 近处水面比整格低 0.225。
