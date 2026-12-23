@@ -238,6 +238,8 @@ mod tests;
 #[cfg(test)]
 mod tests_aboard;
 #[cfg(test)]
+mod tests_backlog;
+#[cfg(test)]
 mod tests_connected;
 #[cfg(test)]
 mod tests_deck;
