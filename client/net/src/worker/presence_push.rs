@@ -62,12 +62,14 @@ pub(super) struct Mover {
     pub(super) done: tokio::sync::mpsc::UnboundedReceiver<super::presence::Outcome>,
     pub(super) task: tokio::task::JoinHandle<()>,
     pub(super) push_task: tokio::task::JoinHandle<()>,
+    pub(super) keepalive_task: tokio::task::JoinHandle<()>,
 }
 
 impl Drop for Mover {
     fn drop(&mut self) {
         self.task.abort();
         self.push_task.abort();
+        self.keepalive_task.abort();
     }
 }
 

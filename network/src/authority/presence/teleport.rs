@@ -13,14 +13,22 @@ impl AuthorityState {
         ticket: &[u8; 32],
         feet: [F; 3],
     ) -> bool {
+        self.player_feet(id).is_some() && self.land_player(id, ticket, feet)
+    }
+
+    /// 同 [`Self::teleport_player`]，但调用方已经确认过玩家在场。[`super::arrive`] 把视距挪到了
+    /// 目的地，这时旧位置看不见了，再按它判在不在场会把人拒掉。
+    pub(super) fn land_player<F: Into<f64>>(
+        &mut self,
+        id: PlayerId,
+        ticket: &[u8; 32],
+        feet: [F; 3],
+    ) -> bool {
         // 和客户端收到的一致，之后逐位比较才对得上。
         let feet = mw_wire::wire_feet(feet.map(Into::into));
         // 虚空线以下没有可站的地方，照样过去（和单机一样，到了就掉血）。
         let void = feet[1] < f64::from(VOID_Y);
-        if self.player_feet(id).is_none()
-            || !motion::in_world(feet)
-            || !(void || clear(self, ticket, feet, feet))
-        {
+        if !motion::in_world(feet) || !(void || clear(self, ticket, feet, feet)) {
             return false;
         }
         self.place_player(id, feet)
