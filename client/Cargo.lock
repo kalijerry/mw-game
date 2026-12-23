@@ -1979,6 +1979,7 @@ dependencies = [
  "mw-lab-neural",
  "mw-lab-occlusion",
  "mw-lab-reconstruction",
+ "mw-local-host",
  "mw-machine-ui",
  "mw-map",
  "mw-map-world",
@@ -2087,6 +2088,7 @@ dependencies = [
  "mw-mod-power",
  "mw-mod-powerplant",
  "mw-mod-research",
+ "mw-mod-seaport",
  "mw-mod-storage",
  "mw-mod-structure",
  "mw-plant-hall",
@@ -2302,6 +2304,21 @@ dependencies = [
  "mw-scene",
  "mw-stream",
  "mw-world",
+]
+
+[[package]]
+name = "mw-local-host"
+version = "0.2.0"
+dependencies = [
+ "anyhow",
+ "aws-lc-rs",
+ "mw-migrate",
+ "mw-net",
+ "mw-network",
+ "mw-runtime",
+ "mw-save",
+ "mw-world",
+ "tempfile",
 ]
 
 [[package]]
@@ -2677,6 +2694,15 @@ dependencies = [
 ]
 
 [[package]]
+name = "mw-mod-seaport"
+version = "0.2.0"
+dependencies = [
+ "mw-runtime",
+ "mw-sea-lane",
+ "mw-world",
+]
+
+[[package]]
 name = "mw-mod-storage"
 version = "0.2.0"
 dependencies = [
@@ -2893,6 +2919,7 @@ dependencies = [
  "mw-mod-power",
  "mw-mod-powerplant",
  "mw-mod-research",
+ "mw-mod-seaport",
  "mw-mod-structure",
  "mw-mod-vault",
  "mw-mod-waypoints",
@@ -3184,6 +3211,10 @@ version = "0.2.0"
 dependencies = [
  "mw-world",
 ]
+
+[[package]]
+name = "mw-sea-lane"
+version = "0.2.0"
 
 [[package]]
 name = "mw-session"
