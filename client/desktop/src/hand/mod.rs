@@ -5,7 +5,7 @@
 pub(crate) mod assets;
 
 use assets::{Assets, Thing};
-use glam::{Mat3, Mat4, Vec3};
+use glam::{DVec3, Mat3, Mat4, Vec3};
 use mw_graphics::viewmodel::{HandFrame, HandLight, HandVertex, FLAME_IMAGE};
 use mw_graphics::Renderer;
 use mw_items::{ItemRegistry, ItemStack};
@@ -28,7 +28,7 @@ fn arm_turn(empty: bool) -> Mat4 {
 pub struct View<'a> {
     pub held: Option<ItemStack>,
     pub items: &'a ItemRegistry,
-    pub eye: Vec3,
+    pub eye: DVec3,
     pub forward: Vec3,
     pub up: Vec3,
     /// 第三人称、指挥台、死亡、隐藏界面时不画手；手里的光源照样亮。
@@ -59,14 +59,9 @@ impl Hand {
         let key = key_of(view.held);
         let block = view.held.and_then(|s| game.bindings().block_of(s.item));
         let glow = block.map_or(0., |b| game.held_emission(b));
-        let feet_eye = game.player().body.pos.as_vec3() + Vec3::Y * game.player().body.eye_height;
+        let feet_eye = game.player().body.pos + DVec3::Y * f64::from(game.player().body.eye_height);
         let sun_dir = gpu.voxels().and_then(|(v, _)| {
-            v.hand_lamp = [
-                f64::from(feet_eye.x),
-                f64::from(feet_eye.y),
-                f64::from(feet_eye.z),
-                f64::from(glow),
-            ];
+            v.hand_lamp = [feet_eye.x, feet_eye.y, feet_eye.z, f64::from(glow)];
             v.sky_override.map(|s| Vec3::from(s.sun_dir))
         });
         let pose = self.motion.step(&held::Input { key, ..view.input });

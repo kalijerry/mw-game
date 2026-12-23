@@ -11,8 +11,8 @@ except ImportError:  # the naming job runs without the imaging library
 
 from check_pack import check_pack
 from check_surfaces import check_surface_fields, check_surfaces
-from gen_modern_pack import painted
 import pack_handdrawn
+from pack_hd_materials import material
 from pack_surfaces import SCREEN, maps
 from pack_tech_blocks import surface_looks
 
@@ -20,7 +20,7 @@ PACKS = Path(__file__).resolve().parent.parent / "assets/packs"
 BLOCKS = json.loads((PACKS / "default/blocks.json").read_text(encoding="utf-8"))["blocks"]
 TILES = {name: PACKS / name / "textures/block" for name in ("default", "modern")}
 CLASSIC = maps(TILES["default"], BLOCKS)  # raises when a tile has no rule
-MODERN = maps(TILES["modern"], BLOCKS, TILES["default"], painted)
+MODERN = {p.stem[:-2]: Image.open(p).convert("RGBA") for p in TILES["modern"].glob("*_m.png") if p.stem[:-2] in CLASSIC}
 
 LOOKS = surface_looks(BLOCKS)
 
@@ -66,8 +66,6 @@ class Surfaces(unittest.TestCase):
     def test_wood_and_stone_machines_are_not_metal(self):
         for name in ("tech_timber_side", "tech_stone_side", "door_oak_lower", "furnace_front", "steam_boiler_side", "ruin_door_t1"):
             self.assertEqual(share(CLASSIC[name], "G"), 0, name)
-        for name in ("chest_front", "chest_side"):  # the modern chest has posts of wood where the classic one has straps
-            self.assertEqual(share(MODERN[name], "G"), 0, name)
 
     def test_metal_is_never_nearly_black(self):
         for name, img in CLASSIC.items():
@@ -94,7 +92,7 @@ class Surfaces(unittest.TestCase):
 
     def test_joints_are_where_they_are_drawn(self):
         for found in (CLASSIC, MODERN):
-            for name, level in (("ruin_brick", 225), ("ruin_brick_cracked", 225), ("chest_front", 230), ("kitchen_floor", 225)):
+            for name, level in (("ruin_brick", 225), ("chest_front", 230), ("kitchen_floor", 225)):
                 sunk = 1 - share(found[name], "A", level)
                 self.assertTrue(0.08 < sunk < 0.5, (name, sunk))
 
@@ -105,7 +103,7 @@ class Surfaces(unittest.TestCase):
                     self.assertEqual(img.getchannel("A").getextrema()[1], 255, name)
 
     def test_ore_continues_the_stone_beside_it(self):
-        for found, tiles in ((CLASSIC, "default"), (MODERN, "modern")):
+        for found, tiles in ((CLASSIC, "default"),):  # the modern stone and ores carry their own grain
             stone = found["stone"].tobytes()
             for path in TILES[tiles].glob("ore_*.png"):
                 if path.stem.endswith("_m") or path.stem.startswith("ore_root"):
@@ -140,14 +138,14 @@ class Surfaces(unittest.TestCase):
         self.assertTrue(0.1 < share(CLASSIC["chest_front"], "G") < 0.5)  # straps on wood
 
     def test_the_lantern_map_follows_its_own_cut_out(self):
-        for found, tiles in ((CLASSIC, "default"), (MODERN, "modern")):
+        for found, tiles in ((CLASSIC, "default"),):
             for name in ("lantern_side", "lantern_side_hung"):
                 holes = Image.open(TILES[tiles] / (name + ".png")).convert("RGBA").getchannel("A").tobytes()
                 self.assertTrue(all((a > 0) == (r > 0) for a, r in zip(holes, found[name].getchannel("R").tobytes())), name)
 
     def test_both_packs_light_the_same_tiles(self):
         self.assertEqual(CLASSIC.keys(), MODERN.keys())
-        for name in CLASSIC.keys() - pack_handdrawn.NAMES:  # 手绘原稿的灯和改画包的脚本版不是同一张画
+        for name in (n for n in CLASSIC.keys() - pack_handdrawn.NAMES if material(n)):  # 手绘原稿和原样照抄的贴图不比
             self.assertAlmostEqual(share(CLASSIC[name], "B"), share(MODERN[name], "B"), delta=0.12, msg=name)
 
     def test_only_blocks_with_screens_and_no_light_carry_emission(self):

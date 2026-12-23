@@ -7,12 +7,14 @@ use super::state::AuthorityState;
 use super::terrain::{TerrainSnapshot, TERRAIN_ID};
 use anyhow::{anyhow, bail, Result};
 use mw_actions::base::BaseStages;
-use mw_actions::HandoffKind;
+use mw_actions::base::BaseViews;
+use mw_actions::enchant::{plan_dig, DigState, DigTuning, DigWorld};
+use mw_actions::{Action, HandoffKind};
 use mw_coord::{coord, Coord};
 use mw_journal::Handoff;
 use mw_mod_drops::DROPS_ID;
 use mw_mod_terrain::TerrainStage;
-use mw_runtime::action::Stage;
+use mw_runtime::action::{Pin, Scope, ScopeKey, Stage};
 use mw_runtime::{GroupCmd, Part as WorldPart, RawCmd};
 use mw_session::{Digest, OpId, PlayerId};
 use mw_world::{ChunkPos, CHUNK_SIZE};
@@ -173,4 +175,31 @@ pub(super) fn commit(
         .map_or(0, |(_, t)| t.placements);
     debug_assert_eq!(receipt, expected);
     Ok(receipt)
+}
+
+/// 挖掘动作按铭刻结算的改动；其他动作和没有铭刻的挖掘返回 `None`。
+pub(super) fn tune(
+    views: &BaseViews<'_>,
+    player: u64,
+    action: &Action,
+    world: DigWorld,
+    state: &mut DigState,
+) -> Option<DigTuning> {
+    match action {
+        Action::Break { pos, .. } => plan_dig(views, player, *pos, &world, state),
+        _ => None,
+    }
+}
+
+/// 客户端带了区块修订时钉住它；0 表示不核对。
+pub(super) fn pin_chunk(expect: &mut Vec<Pin>, pos: [Coord; 3], rev: u64) {
+    if rev != 0 {
+        expect.push(Pin {
+            scope: Scope {
+                domain: TERRAIN_ID,
+                key: ScopeKey::Chunk(pos.map(|v| v.div_euclid(coord(CHUNK_SIZE)))),
+            },
+            rev,
+        });
+    }
 }

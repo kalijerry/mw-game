@@ -39,8 +39,8 @@ impl BackdropQuery for FakeWorld {
         self.blocks.contains(&(x, y, z))
     }
 
-    fn space_blocked(&self, pos: Vec3) -> bool {
-        let base = mw_player::cell_at(pos.as_dvec3());
+    fn space_blocked(&self, pos: DVec3) -> bool {
+        let base = mw_player::cell_at(pos);
         for dy in -1..=1 {
             for dz in -1..=1 {
                 for dx in -1..=1 {
@@ -67,8 +67,8 @@ fn assert_orbit_clear(world: &FakeWorld, backdrop: TitleBackdrop) {
     for i in 0..36 {
         let seconds = (i as f32) * (std::f32::consts::TAU / (36.0 * TURN_SPEED));
         let fwd = backdrop.forward_at(seconds).normalize();
-        let near_pt = backdrop.eye + fwd * probe_radius;
-        let cell = mw_player::cell_at(near_pt.as_dvec3());
+        let near_pt = backdrop.eye + (fwd * probe_radius).as_dvec3();
+        let cell = mw_player::cell_at(near_pt);
         assert!(
             !world.cell_blocked(cell.x, cell.y, cell.z),
             "近裁剪面点 {near_pt:?} 穿入方块 ({cell:?})"
@@ -84,7 +84,7 @@ fn assert_orbit_clear(world: &FakeWorld, backdrop: TitleBackdrop) {
 fn aligns_to_cell_center_including_negative_coords() {
     let mut world = FakeWorld::default();
     world.fill_flat(-5, 5, -5, 5, 63);
-    let b = choose_backdrop(Vec3::new(-1.01, 65.6, 2.99), 0.3, &world);
+    let b = choose_backdrop(DVec3::new(-1.01, 65.6, 2.99), 0.3, &world);
     assert_eq!(b.eye.x, -1.5);
     assert_eq!(b.eye.z, 2.5);
     assert!((b.eye.y - (64.0 + SURFACE_CLEARANCE_Y)).abs() < 1e-4);
@@ -97,13 +97,13 @@ fn lifts_out_of_cave_and_solid_block() {
     let mut world = FakeWorld::default();
     world.fill_flat(-4, 4, -4, 4, 72);
     // 玩家在地下洞穴 (y=20)
-    let cave = choose_backdrop(Vec3::new(0.2, 20.6, 0.8), 0.0, &world);
+    let cave = choose_backdrop(DVec3::new(0.2, 20.6, 0.8), 0.0, &world);
     assert!(cave.eye.y >= 73.0 + MIN_CLEARANCE_Y);
     assert_orbit_clear(&world, cave);
 
     // 玩家直接卡在实心方块内部
     world.set_block(0, 12, 0);
-    let solid = choose_backdrop(Vec3::new(0.0, 12.0, 0.0), 1.0, &world);
+    let solid = choose_backdrop(DVec3::new(0.0, 12.0, 0.0), 1.0, &world);
     assert!(solid.eye.y >= 73.0 + MIN_CLEARANCE_Y);
     assert_orbit_clear(&world, solid);
 }
@@ -112,13 +112,13 @@ fn lifts_out_of_cave_and_solid_block() {
 fn lifts_above_water_and_roof_indoors() {
     let mut world = FakeWorld::default();
     world.fill_flat(-3, 3, -3, 3, 62); // 水面位于 y=62（顶面 63.0）
-    let underwater = choose_backdrop(Vec3::new(0.5, 48.0, 0.5), 0.0, &world);
+    let underwater = choose_backdrop(DVec3::new(0.5, 48.0, 0.5), 0.0, &world);
     assert!(underwater.eye.y >= 63.0 + MIN_CLEARANCE_Y);
     assert_orbit_clear(&world, underwater);
 
     // 室内头顶屋顶位于 y=70
     world.set_block(0, 70, 0);
-    let indoors = choose_backdrop(Vec3::new(0.5, 65.6, 0.5), 0.0, &world);
+    let indoors = choose_backdrop(DVec3::new(0.5, 65.6, 0.5), 0.0, &world);
     assert!(indoors.eye.y >= 71.0 + MIN_CLEARANCE_Y);
     assert_orbit_clear(&world, indoors);
 }
@@ -131,7 +131,7 @@ fn clears_adjacent_cliff_and_wall_in_3x3_columns() {
     for y in 64..=85 {
         world.set_block(1, y, -1);
     }
-    let cliff = choose_backdrop(Vec3::new(0.95, 65.6, 0.05), 0.5, &world);
+    let cliff = choose_backdrop(DVec3::new(0.95, 65.6, 0.05), 0.5, &world);
     assert_eq!(cliff.eye.x, 0.5);
     assert_eq!(cliff.eye.z, 0.5);
     assert!(cliff.eye.y >= 86.0 + MIN_CLEARANCE_Y);
@@ -142,8 +142,8 @@ fn clears_adjacent_cliff_and_wall_in_3x3_columns() {
 fn preserves_high_altitude_flight_and_vista_viewpoint() {
     let mut world = FakeWorld::default();
     world.fill_flat(-3, 3, -3, 3, 63);
-    let flight = choose_backdrop(Vec3::new(0.3, 150.0, -0.4), 0.7, &world);
-    assert_eq!(flight.eye, Vec3::new(0.5, 150.0, -0.5));
+    let flight = choose_backdrop(DVec3::new(0.3, 150.0, -0.4), 0.7, &world);
+    assert_eq!(flight.eye, DVec3::new(0.5, 150.0, -0.5));
     assert_eq!(flight.pitch, WORLD_PITCH);
     assert_orbit_clear(&world, flight);
 }
@@ -151,8 +151,8 @@ fn preserves_high_altitude_flight_and_vista_viewpoint() {
 #[test]
 fn empty_unloaded_world_stays_clear_with_sky_pitch() {
     let world = FakeWorld::default();
-    let empty = choose_backdrop(Vec3::new(10.2, 12.0, -3.7), 0.2, &world);
-    assert_eq!(empty.eye, Vec3::new(10.5, 12.0, -3.5));
+    let empty = choose_backdrop(DVec3::new(10.2, 12.0, -3.7), 0.2, &world);
+    assert_eq!(empty.eye, DVec3::new(10.5, 12.0, -3.5));
     assert!((empty.pitch - DEFAULT_PITCH.asin()).abs() < 1e-4);
     assert_orbit_clear(&world, empty);
 }
@@ -165,7 +165,7 @@ fn lifts_above_attached_space_or_ring_without_dropping_to_terrain() {
     for y in [198, 201] {
         world.space_cells.insert((0, y, 0));
     }
-    let tight_ring = choose_backdrop(Vec3::new(0.4, 200.0, 0.6), 0.0, &world);
+    let tight_ring = choose_backdrop(DVec3::new(0.4, 200.0, 0.6), 0.0, &world);
     assert!(
         tight_ring.eye.y >= 203.0,
         "应抬升到大环拱顶上方而非落回地面，实际 y={}",
@@ -179,7 +179,7 @@ fn lifts_above_attached_space_or_ring_without_dropping_to_terrain() {
     for y in [198, 203] {
         tall_world.space_cells.insert((0, y, 0));
     }
-    let tall_ring = choose_backdrop(Vec3::new(0.4, 200.0, 0.6), 0.0, &tall_world);
+    let tall_ring = choose_backdrop(DVec3::new(0.4, 200.0, 0.6), 0.0, &tall_world);
     assert!(
         (200.0..=202.0).contains(&tall_ring.eye.y),
         "宽敞高空大环应保留在走廊高度附近而非落回地面，实际 y={}",
@@ -191,7 +191,7 @@ fn lifts_above_attached_space_or_ring_without_dropping_to_terrain() {
 #[test]
 fn non_finite_inputs_fall_back_safely() {
     let world = FakeWorld::default();
-    let bad = choose_backdrop(Vec3::new(f32::NAN, f32::INFINITY, 0.0), f32::NAN, &world);
+    let bad = choose_backdrop(DVec3::new(f64::NAN, f64::INFINITY, 0.0), f32::NAN, &world);
     assert_eq!(bad.eye, DEFAULT_EYE);
     assert_eq!(bad.yaw, 0.0);
     assert!(bad.pitch.is_finite());
@@ -230,4 +230,23 @@ fn clear_world_residuals_resets_gpu_state() {
     let (voxels, _) = gpu.voxels().expect("voxel renderer");
     assert_eq!(voxels.hand_lamp, [0.0; 4]);
     assert!(voxels.sky_override.is_none());
+}
+
+#[test]
+fn the_backdrop_is_the_same_far_from_the_origin() {
+    // 奇数格：单精度在这么远一步就是八千多格，凑整会露馅。
+    let far = 99_999_999_001;
+    let pick = |x: Coord, z: Coord| {
+        let mut world = FakeWorld::default();
+        for dx in -2..=2 {
+            for dz in -2..=2 {
+                world.set_block(x + dx, 64, z + dz);
+            }
+        }
+        world.set_block(x + 1, 70, z);
+        let eye = DVec3::new(x as f64 + 0.25, 65.5, z as f64 + 0.75);
+        choose_backdrop(eye, 0.3, &world).eye - DVec3::new(x as f64, 0., z as f64)
+    };
+    assert_eq!(pick(0, 0), DVec3::new(0.5, 77., 0.5));
+    assert_eq!(pick(far, -far), pick(0, 0));
 }

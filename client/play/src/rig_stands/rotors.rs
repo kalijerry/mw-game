@@ -140,7 +140,7 @@ mod tests {
             let mut r = Rotors::default();
             r.set(&seen(turn, 1000), |_, _, _| [0; 2]);
             let stand = r.stands(7).next().unwrap();
-            assert_eq!(stand.placed.at, corner.map(|v| v as f32), "朝向 {turn}");
+            assert_eq!(stand.placed.at, corner.map(|v| v as f64), "朝向 {turn}");
         }
     }
 

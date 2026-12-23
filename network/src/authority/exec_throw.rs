@@ -94,9 +94,38 @@ pub(super) fn payload_in(
         }
         let item = table_index(st, &spawn.key).ok_or_else(|| anyhow!("item not in world table"))?;
         let (pos, vel) = (mm(at.unwrap_or(spawn.pos)), mm(spawn.vel.map(f64::from)));
-        let line = match loc.and_then(|l| l.space.map(|space| (l, space))) {
-            Some((l, space)) => format!(
-                "spawn_in {} {} {} {} {} {} {item} {} {} {} 1 {} {}",
+        let cur_dim = st.cur_dim.as_str();
+        let line = match loc {
+            Some(l) => match l.space {
+                Some(space) => format!(
+                    "spawn_in {} {} {} {} {} {} {item} {} {} {} 1 {space} {}",
+                    pos[0],
+                    pos[1],
+                    pos[2],
+                    vel[0],
+                    vel[1],
+                    vel[2],
+                    spawn.count,
+                    spawn.delay_ms,
+                    l.dim,
+                    l.frame
+                ),
+                None => format!(
+                    "spawn_in {} {} {} {} {} {} {item} {} {} {} 0 {}",
+                    pos[0],
+                    pos[1],
+                    pos[2],
+                    vel[0],
+                    vel[1],
+                    vel[2],
+                    spawn.count,
+                    spawn.delay_ms,
+                    l.dim,
+                    l.frame
+                ),
+            },
+            None if cur_dim != mw_mod_drops::DEFAULT_DIM => format!(
+                "spawn_in {} {} {} {} {} {} {item} {} {} {cur_dim} 0 {}",
                 pos[0],
                 pos[1],
                 pos[2],
@@ -105,9 +134,7 @@ pub(super) fn payload_in(
                 vel[2],
                 spawn.count,
                 spawn.delay_ms,
-                l.dim,
-                space,
-                l.frame
+                mw_mod_drops::DEFAULT_FRAME
             ),
             None => format!(
                 "spawn {} {} {} {} {} {} {item} {} {}",

@@ -86,7 +86,7 @@ class NativeRelease(unittest.TestCase):
         self.assertIn("none build --release --locked -p mw-mcp --target-dir network/target", calls)
         self.assertIn("none build --release --locked -p mw-relayd --target-dir network/target", calls)
         self.env.update(x.split("=", 1) for x in (self.root / "env").read_text().splitlines())
-        for f in ["assets/fonts/font", "assets/packs/default/index", "assets/packs/modern/pack.json",
+        for f in ["assets/fonts/font", "assets/packs/default/index", "assets/packs/modern/pack.json", "assets/packs/relief/pack.json",
                   "docs/guides/devtools.md", "README.txt", "THIRD_PARTY_LICENSES.txt"]:
             (self.root / f).parent.mkdir(parents=True, exist_ok=True)
             (self.root / f).write_text("fixture")
@@ -95,7 +95,7 @@ class NativeRelease(unittest.TestCase):
             for name in ["mw-game", "mw-network", "mw-mcp", "mw-relayd", "mw-inspector", "mw-agent"]:
                 self.assertTrue(archive.getmember(f"bundle/{name}").mode & 0o111)
             self.assertEqual(archive.extractfile("bundle/BUILD.txt").read(), b"build test\n")
-            for name in ["assets/fonts/font", "assets/packs/default/index", "assets/packs/modern/pack.json",
+            for name in ["assets/fonts/font", "assets/packs/default/index", "assets/packs/modern/pack.json", "assets/packs/relief/pack.json",
                          "README.txt", "开发者工具说明.md", "第三方许可证.txt"]:
                 self.assertIn(f"bundle/{name}", archive.getnames())
         with tarfile.open(self.root / "mw-server-bundle.tar.gz") as archive:
@@ -125,7 +125,7 @@ class NativeRelease(unittest.TestCase):
         self.assertNotIn("--target ", (self.root / "commands").read_text().splitlines()[0])
         self.env.update(x.split("=", 1) for x in (self.root / "env").read_text().splitlines())
         self.script("bin/ditto", 'test -x "$4/mw-mcp" || test -x "$4/mw-server"')
-        for f in ["assets/fonts/font", "assets/packs/default/index", "assets/packs/modern/pack.json",
+        for f in ["assets/fonts/font", "assets/packs/default/index", "assets/packs/modern/pack.json", "assets/packs/relief/pack.json",
                   "docs/guides/devtools.md", "README.txt", "THIRD_PARTY_LICENSES.txt"]:
             (self.root / f).parent.mkdir(parents=True, exist_ok=True)
             (self.root / f).write_text("fixture")

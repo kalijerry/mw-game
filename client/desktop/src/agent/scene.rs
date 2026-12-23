@@ -92,16 +92,16 @@ pub fn spawn_actor_json(
         let (Some(x), Some(y), Some(z)) = (a[0].as_f64(), a[1].as_f64(), a[2].as_f64()) else {
             return agent::err_json("pos 分量必须是数字");
         };
-        [x as f32, y as f32, z as f32]
+        [x, y, z]
     } else {
         let ahead = req
             .get("ahead")
             .and_then(Value::as_f64)
             .unwrap_or(3.0)
-            .clamp(0.5, 32.0) as f32;
+            .clamp(0.5, 32.0);
         let p = game.player();
-        let feet = p.body.pos.as_vec3();
-        let at = feet + p.look.direction() * ahead;
+        let feet = p.body.pos;
+        let at = feet + p.look.direction().as_dvec3() * ahead;
         [at.x, feet.y, at.z]
     };
     let res = match req.get("residency").and_then(Value::as_str) {

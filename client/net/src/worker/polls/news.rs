@@ -30,6 +30,8 @@ pub(in crate::worker) struct NewsState {
     scenes: u64,
     /// 收到的最后一份路标的序号。
     waypoints: u64,
+    /// 上次收到的引信列表指纹；0 表示已知无引信。
+    fuses: u64,
     /// 服务端说变到了这个修订、还没取到的区块。
     changed: BTreeMap<ChunkPos, u64>,
 }
@@ -69,6 +71,7 @@ impl Worker {
             chat: self.chat_cursor,
             scenes: self.polls.news.scenes,
             waypoints: self.polls.news.waypoints,
+            fuses: self.polls.news.fuses,
         };
         self.polls.news.asked = Some(Instant::now());
         let (client, mode) = (self.client.clone(), self.cfg.mode);
@@ -97,6 +100,10 @@ impl Worker {
         if let Some((stamp, book)) = news.waypoints.clone() {
             state.waypoints = stamp;
             self.emit(crate::SessionEvent::Waypoints(book));
+        }
+        if let Some(fuses) = news.fuses.clone() {
+            self.polls.news.fuses = Seen::fuses_of(&fuses);
+            self.emit(crate::SessionEvent::Fuses(fuses));
         }
         let state = &mut self.polls.news;
         // 空的却回得很快：同一张票据在别处也在问，互相顶掉。别两头空转。

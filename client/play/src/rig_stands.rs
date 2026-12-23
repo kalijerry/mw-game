@@ -152,7 +152,7 @@ impl RigStands {
         &mut self,
         now_ms: u64,
         every: impl Fn(ChunkPos) -> Option<u64>,
-        seat: impl Fn(BlockPos, &Kind) -> Option<([f32; 3], Quat)>,
+        seat: impl Fn(BlockPos, &Kind) -> Option<([f64; 3], Quat)>,
         mut probe: impl FnMut(BlockPos, &[[i32; 3]; 2]) -> (Look, [u8; 2]),
     ) -> Vec<Stand> {
         let mut out = Vec::new();

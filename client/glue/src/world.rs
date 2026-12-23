@@ -120,6 +120,7 @@ pub fn apply_world(
                 eprintln!("附近的环放不上：{e}");
             }
         }
+        SessionEvent::Fuses(fuses) => game.set_remote_fuses(&fuses),
         SessionEvent::Vitals { text } => game.apply_remote_status(&text),
         other => return Applied::Left(other),
     }

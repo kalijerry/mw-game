@@ -27,12 +27,12 @@ fn an_unfinished_forge_lists_its_dock_but_only_creative_may_travel() {
     assert!(!dock.powered, "只有控制器，没成形");
     let [dx, _, dz] = STAR_FORGE_DOCKS[0].at;
     let (x, z) = (
-        dock.feet.x - at.x as f32 - 0.5,
-        dock.feet.z - at.z as f32 - 0.5,
+        dock.feet.x - at.x as f64 - 0.5,
+        dock.feet.z - at.z as f64 - 0.5,
     );
     assert_eq!(
         x * x + z * z,
-        (dx * dx + dz * dz) as f32,
+        (dx * dx + dz * dz) as f64,
         "按朝向旋转，距离不变"
     );
 
@@ -40,5 +40,5 @@ fn an_unfinished_forge_lists_its_dock_but_only_creative_may_travel() {
     assert!(!g.visit_dock(dock, false));
     assert_eq!(g.player().body.pos, before);
     assert!(g.visit_dock(dock, true));
-    assert_eq!(g.player().body.pos, dock.feet.as_dvec3());
+    assert_eq!(g.player().body.pos, dock.feet);
 }

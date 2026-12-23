@@ -1,4 +1,4 @@
-//! 开局：在已有窗口上装配世界、叠层与界面；失败时把窗口外壳原样归还。
+//! 开局：打开世界，在已有窗口上装配叠层与界面。
 
 use super::{Play, Shell};
 use crate::{overlay::Overlay, voxel_ui::VoxelUi, voxel_view as view};
@@ -10,78 +10,9 @@ use std::{
     time::{Duration, Instant},
 };
 
-#[cfg(feature = "trials")]
-use super::pacing;
 use super::{gamepad, shaders};
 
 impl Play {
-    #[cfg(feature = "trials")]
-    /// 在已有的窗口上开一局：`world` 为存档目录（没有则不存档），`seed` 与 `profile` 只在新世界时起作用。
-    #[allow(clippy::result_large_err)] // 失败时原样归还窗口外壳以返回标题或回退下一存档
-    #[allow(clippy::too_many_arguments)] // 每项都是开局的独立选择
-    pub(super) fn open(
-        mut shell: Shell,
-        world: Option<PathBuf>,
-        seed: i64,
-        profile: mw_play::WorldProfile,
-        packs: Option<mw_ui::PackSelection>,
-        tier: mw_graphics::voxel::pack::Tier,
-        is_new: bool,
-        preset: Option<&'static str>,
-    ) -> Result<Self, (Shell, String)> {
-        let existed = world.as_ref().is_some_and(|d| d.exists());
-        let settings = crate::storage::load_settings().0;
-        crate::storage::apply_locale(&settings.locale);
-        let mut radius_h = 0;
-        let setup = (|| -> Result<_, String> {
-            let (models, problems) = crate::voxel_pack::models();
-            problems.iter().for_each(|p| eprintln!("{p}"));
-            let (budget, view_cfg) = pacing::requested_view(&settings);
-            radius_h = view_cfg.radius_h;
-            let mut game = open_game(
-                &models,
-                world.clone(),
-                seed,
-                view_cfg,
-                profile,
-                packs,
-                budget,
-                preset,
-            )?;
-            game.set_manual_autosave(true);
-            game.set_background_save()?;
-            let mut overlay = Overlay::new(world.clone());
-            overlay.load_home(&mut game);
-            overlay.start_audio_with_device(
-                crate::voxel_pack::pack_dir(),
-                settings.output_device.as_deref(),
-            );
-            overlay.load_vitals(&mut game);
-            let vui = VoxelUi::in_world(&game)?;
-            let shaders = shaders::Shaders::start(&mut shell.gpu, &game, tier, settings.shaders)?;
-            Ok((game, overlay, vui, shaders))
-        })();
-        let (game, overlay, vui, shaders) = match setup {
-            Ok(ready) => ready,
-            Err(e) => {
-                if let Some(dir) = world.as_deref().filter(|_| is_new && !existed) {
-                    let _ = std::fs::remove_dir_all(dir);
-                }
-                return Err((shell, e));
-            }
-        };
-        Ok(Self::assemble(
-            shell,
-            world,
-            game,
-            overlay,
-            vui,
-            shaders,
-            radius_h,
-            settings.thread_auto,
-        ))
-    }
-
     /// 把已装配完毕的世界、音频、界面与着色器打包为可玩的 `Play`，并重置局内计时。
     #[allow(clippy::too_many_arguments)]
     pub(super) fn assemble(
@@ -177,7 +108,7 @@ impl Play {
 }
 
 // 只有建档携带显式选择，继续游戏和打开指定存档都交给游戏按清单恢复。
-#[cfg(any(test, feature = "trials"))]
+#[cfg(test)]
 #[allow(clippy::too_many_arguments)]
 fn open_game(
     models: &mw_scene::voxel::models::Models,

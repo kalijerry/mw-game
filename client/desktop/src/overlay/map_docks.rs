@@ -16,7 +16,7 @@ const INSET: f32 = 10.;
 /// 鼠标离标记多近算指着它，点。
 const REACH: f32 = 12.;
 
-fn mark(feet: (f32, f32), view: &Viewport, rect: Rect) -> Pos2 {
+fn mark(feet: (f64, f64), view: &Viewport, rect: Rect) -> Pos2 {
     let p = pos(feet.0, feet.1, view, rect.min, PIXEL);
     let inner = rect.shrink(INSET);
     Pos2::new(
@@ -67,7 +67,7 @@ impl Overlay {
     }
 
     /// 鼠标指着的停靠点。`screen` 是屏幕大小（点），`here` 是玩家位置。
-    pub fn dock_at_hover(&self, screen: (f32, f32), here: glam::Vec3) -> Option<DockPoint> {
+    pub fn dock_at_hover(&self, screen: (f32, f32), here: glam::DVec3) -> Option<DockPoint> {
         let (mx, my) = self.map.hover?;
         let (x, y, w, h) = full_rect(screen);
         let rect = Rect::from_min_size(Pos2::new(x, y), egui::vec2(w, h));

@@ -136,6 +136,7 @@ mod tests {
         let options = LanOptions {
             name: "林间".into(),
             password: "secret".into(),
+            cheats: false,
             port: 0,
             identity_dir: "unused".into(),
             world: "山\t谷".into(),

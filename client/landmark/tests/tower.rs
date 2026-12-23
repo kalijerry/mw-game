@@ -1,5 +1,5 @@
 //! 一座细腿高塔：远处完整，近处让给真方块，太远或拆掉就不画。
-use glam::Vec3;
+use glam::DVec3;
 use mw_landmark::{Draw, Landmarks, Name};
 use mw_world::{BlockDef, BlockPos, ChunkPos, Registry};
 use std::collections::BTreeMap;
@@ -27,7 +27,7 @@ fn landmarks() -> Landmarks {
     all
 }
 
-fn wait(all: &mut Landmarks, eye: Vec3, drawn: impl Fn(ChunkPos) -> bool) -> Draw {
+fn wait(all: &mut Landmarks, eye: DVec3, drawn: impl Fn(ChunkPos) -> bool) -> Draw {
     let start = Instant::now();
     loop {
         if let Some(draw) = all.frame(eye, SIGHT, &drawn).pop() {
@@ -38,8 +38,8 @@ fn wait(all: &mut Landmarks, eye: Vec3, drawn: impl Fn(ChunkPos) -> bool) -> Dra
     }
 }
 
-fn eye(away: f32) -> Vec3 {
-    Vec3::new(AT.x as f32 - away, 100.0, AT.z as f32)
+fn eye(away: f64) -> DVec3 {
+    DVec3::new(AT.x as f64 - away, 100.0, AT.z as f64)
 }
 
 #[test]

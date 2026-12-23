@@ -1,4 +1,4 @@
-//! 自带的两套材质包。存盘用名字，认不出的名字按经典版。
+//! 自带的三套材质包。存盘用名字，认不出的名字按经典版。
 
 use super::{Field, Settings};
 use serde::{Deserialize, Serialize};
@@ -11,14 +11,17 @@ pub enum BlockPack {
     Classic,
     /// 32 像素平滑明亮，配现代扁平界面。
     Modern,
+    /// 写实版再加鼓起版的砖、土、石：整块凸起、缝更深。
+    Relief,
 }
 
 impl BlockPack {
-    /// 叠在默认包上面的目录名；经典版就是默认包本身。
-    pub fn layer(self) -> Option<&'static str> {
+    /// 从下到上叠在默认包上面的目录名；经典版就是默认包本身。
+    pub fn layers(self) -> &'static [&'static str] {
         match self {
-            Self::Classic => None,
-            Self::Modern => Some("modern"),
+            Self::Classic => &[],
+            Self::Modern => &["modern"],
+            Self::Relief => &["modern", "relief"],
         }
     }
 
@@ -26,7 +29,7 @@ impl BlockPack {
     pub fn sizes(self) -> &'static [u32] {
         match self {
             Self::Classic => &[16, 32, 64],
-            Self::Modern => &[64, 128, 256],
+            Self::Modern | Self::Relief => &[64, 128, 256],
         }
     }
 
@@ -34,7 +37,7 @@ impl BlockPack {
     pub fn default_size(self) -> u32 {
         match self {
             Self::Classic => 32,
-            Self::Modern => 256,
+            Self::Modern | Self::Relief => 256,
         }
     }
 
@@ -42,18 +45,25 @@ impl BlockPack {
         match self {
             Self::Classic => "settings.val.pack_classic",
             Self::Modern => "settings.val.pack_modern",
+            Self::Relief => "settings.val.pack_relief",
         }
     }
 
     pub(super) fn fraction(self) -> f32 {
-        f32::from(u8::from(self == Self::Modern))
+        match self {
+            Self::Classic => 0.0,
+            Self::Modern => 0.5,
+            Self::Relief => 1.0,
+        }
     }
 
     pub(super) fn at(fraction: f32) -> Self {
-        if fraction < 0.5 {
+        if fraction < 0.25 {
             Self::Classic
-        } else {
+        } else if fraction < 0.75 {
             Self::Modern
+        } else {
+            Self::Relief
         }
     }
 }
@@ -62,6 +72,7 @@ impl From<String> for BlockPack {
     fn from(name: String) -> Self {
         match name.as_str() {
             "modern" => Self::Modern,
+            "relief" => Self::Relief,
             _ => Self::Classic,
         }
     }
@@ -120,10 +131,12 @@ mod tests {
     fn the_choice_survives_the_slider_and_the_file() {
         let mut s = Settings::default();
         assert_eq!(s.block_pack, BlockPack::Classic);
-        s.set_fraction(Field::BlockPack, 1.0);
-        let saved = Settings::from_json(&s.to_json()).unwrap();
-        assert_eq!(saved.block_pack, BlockPack::Modern);
-        assert_eq!(saved.fraction(Field::BlockPack), 1.0);
+        for (at, pack) in [(0.5, BlockPack::Modern), (1.0, BlockPack::Relief)] {
+            s.set_fraction(Field::BlockPack, at);
+            let saved = Settings::from_json(&s.to_json()).unwrap();
+            assert_eq!(saved.block_pack, pack);
+            assert_eq!(saved.fraction(Field::BlockPack), at);
+        }
     }
 
     #[test]

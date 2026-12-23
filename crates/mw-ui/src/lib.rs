@@ -15,6 +15,7 @@ mod disposal_screen;
 pub mod draw;
 pub mod drive_screen;
 pub mod enchant_screen;
+pub mod fleet_screen;
 pub mod flow_view;
 pub mod form_screen;
 pub mod frequency;
@@ -92,6 +93,7 @@ mod ui_quick;
 mod ui_scope;
 mod ui_sounds;
 pub mod vault_screen;
+pub mod vehicle_hud;
 pub mod widgets;
 
 pub use action::UiAction;
@@ -111,6 +113,10 @@ pub use drive_screen::{DriveDisk, DriveScreen};
 pub use enchant_screen::{
     AffixView, CatalystView, CleanseEntryView, EnchantCmd, EnchantScreen, EnchantTab, EnchantView,
     LineageShare, OfferCardView, ReforgeMode, ReforgePreviewView, ResonanceView,
+};
+pub use fleet_screen::{
+    BlueprintCard, BlueprintCategory, BlueprintPartItem, DockRow, FleetCmd, FleetRow, FleetScreen,
+    FleetTab,
 };
 pub use form_screen::{FormChoice, FormField, FormValue};
 pub use hud_tracker::HudTrackerConfig;

@@ -14,19 +14,17 @@ use anyhow::{bail, ensure, Context, Result};
 use mw_coord::{coord, Coord};
 use mw_session::PlayerId;
 use mw_world::ChunkPos;
-
 pub(super) mod hold;
 pub(super) mod summon;
-
 pub(crate) const SERVER_CMD_REQUEST: &[u8; 4] = b"MWX1";
 const RECEIPT_MAGIC: &[u8; 4] = b"MSR1";
 
-/// 单条服务端命令行允许的最大 UTF-8 字节长度。
+/// 命令行最大字节数。
 pub const MAX_SERVER_CMD_LEN: usize = 4096;
-/// 单条回执消息允许的最大 UTF-8 字节长度。
+/// 回执消息最大字节数。
 const MAX_RECEIPT_MSG_LEN: usize = 512;
 
-/// `/time` 命令的子操作。
+/// `/time` 子操作。
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub enum ServerTimeOp {
     /// 设置为 0..24 小时制时间。
@@ -49,12 +47,14 @@ pub enum ServerCommand {
         /// 稳定方块名（如 `"base:stone"`）。
         block: String,
     },
-    /// 请求发放物品（当前记录受控待交接结果，待玩家分片库存上线后落袋）。
+    /// 发放物品。
     Give {
         /// 稳定物品名。
         item: String,
         /// 数量（`1..=4096`）。
         count: u32,
+        /// 铭刻。
+        ench: Option<Vec<u8>>,
     },
     /// 传送至绝对世界坐标（更新服务端权威位置状态）。
     Tp {

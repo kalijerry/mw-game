@@ -69,7 +69,12 @@ fn clear(st: &mut AuthorityState, feet: [f64; 3], actor_id: u64) -> Result<Comma
 }
 
 /// 工作犬不会死，被打只倒下一分钟；不改任何背包，不进日志。
-fn strike_hound(st: &mut AuthorityState, feet: [f64; 3], actor_id: u64) -> Result<CommandReceipt> {
+fn strike_hound(
+    st: &mut AuthorityState,
+    player: PlayerId,
+    feet: [f64; 3],
+    actor_id: u64,
+) -> Result<CommandReceipt> {
     let hound = st
         .wildlife
         .active_of(HOUND_KIND)
@@ -86,6 +91,10 @@ fn strike_hound(st: &mut AuthorityState, feet: [f64; 3], actor_id: u64) -> Resul
         bail!("attack had no effect");
     }
     st.wildlife.mark_hurt(actor_id);
+    st.wildlife.mark_down(actor_id);
+    let _ = st
+        .chat
+        .tell(player, "工作犬倒下了，一分钟后恢复".to_owned());
     Ok(CommandReceipt {
         chunk: ChunkPos::new(0, 0, 0),
         revision: st.combat.as_ref().context("combat")?.host.view().kills,
@@ -103,7 +112,7 @@ pub(in crate::authority) fn run(
     let AuthorityCommand::Attack { actor_id } = *cmd else {
         bail!("not an attack command");
     };
-    if st.combat.is_none() || !st.cur_dim.is_main() {
+    if st.combat.is_none() {
         bail!("combat unavailable");
     }
     st.ensure_player(player, ticket, now)?;
@@ -119,7 +128,7 @@ pub(in crate::authority) fn run(
         return clear(st, feet, actor_id);
     }
     if st.wildlife.is_kind(actor_id, HOUND_KIND) {
-        return strike_hound(st, feet, actor_id);
+        return strike_hound(st, player, feet, actor_id);
     }
     let mob = st
         .wildlife

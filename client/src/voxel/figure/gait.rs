@@ -1,7 +1,7 @@
 //! 按实际挪了多远迈步，加上跳、游、飞、蹲和挥手。只管画面，不影响判定。
 
 use super::Person;
-use glam::Vec3;
+use glam::{DVec3, Vec3};
 use std::collections::BTreeMap;
 use std::f32::consts::{FRAC_PI_2, PI, TAU};
 
@@ -38,7 +38,7 @@ pub struct Pose {
 
 #[derive(Clone, Copy, Default)]
 struct State {
-    feet: Vec3,
+    feet: DVec3,
     yaw: f32,
     speed: f32,
     rise: f32,
@@ -96,7 +96,7 @@ impl Walkers {
 impl State {
     fn step(&mut self, p: &Person, dt: f32) {
         // 在脚下地面的坐标里量水平和竖直，环上也能走。
-        let moved = p.turn.inverse() * (p.feet - self.feet);
+        let moved = p.turn.inverse() * (p.feet - self.feet).as_vec3();
         let moved = if moved.length() > JUMP {
             Vec3::ZERO
         } else {

@@ -3,6 +3,7 @@
 mod aboard;
 mod bodies;
 mod cargo;
+mod catalog_view;
 mod dash;
 #[cfg(test)]
 mod dash_tests;
@@ -11,6 +12,7 @@ mod debris;
 mod docks;
 mod drive;
 mod helm;
+mod hushed;
 mod kits;
 mod landing;
 mod lean;
@@ -29,6 +31,7 @@ mod works;
 #[cfg(not(feature = "factory"))]
 mod works_none;
 
+pub use catalog_view::*;
 pub use dash::{Craft, Dash, DashHint, DashTelemetry};
 pub use marks::{CenterKind, CenterPoint, VehicleCenterMarks};
 pub use mw_fleet::Gauge;
@@ -44,15 +47,14 @@ use works_none as works;
 use super::SpaceHost;
 use crate::game::VoxelGame;
 use glam::DVec3;
-use mw_fleet::{Catalog, Controls, Fleet, Heading, Tune, PROPELLER, ROTOR, WHEEL};
+use mw_fleet::{Catalog, Controls, Fleet, Heading, Tune};
 use mw_motion::Pose;
 use mw_scene::voxel::rig::craft::Pieces;
 use mw_space_store::{SpaceKey, Spaces};
 use mw_space_walk::Rider;
 use mw_world::{fluid, BlockId, BlockPos, BlockRegistry, Registry, WorldEvent};
 use mw_worldgen::Palette;
-use std::cell::RefCell;
-use std::sync::OnceLock;
+use std::{cell::RefCell, sync::OnceLock};
 
 /// 坐着时视点比核心顶面高多少。
 const SEAT_EYE: f32 = 1.2;
@@ -96,7 +98,7 @@ impl Yard {
             fleet,
             catalog: Catalog::read(registry, registry.len(), natural),
             cargo: cargo::Cargo::read(registry),
-            hidden: turning(registry),
+            hidden: pieces::turning(registry),
             blades: Default::default(),
             look: OnceLock::new(),
             driving: None,
@@ -142,17 +144,6 @@ impl Yard {
         let [x, _, z] = pose.way_out(way);
         (x as f32).atan2(-z as f32)
     }
-}
-
-fn turning(registry: &Registry) -> Vec<BlockId> {
-    [WHEEL, PROPELLER, ROTOR]
-        .into_iter()
-        .filter_map(|n| registry.lookup(n))
-        .flat_map(|id| {
-            let turns = registry.state(id).map_or(1, |s| s.kind.variants());
-            (0..turns).map(move |i| registry.variant(id, i).unwrap_or(id))
-        })
-        .collect()
 }
 
 /// 某一格底面正中往上 `up` 格，在世界的哪里。

@@ -1,8 +1,9 @@
 //! F3 调试层：用细长方块画区块边界、碰撞盒与载具五大物理中心，混进画面的标记里。
 
-use glam::Vec3;
+use glam::{DVec3, Vec3};
 use mw_play::{CenterKind, CenterPoint, VehicleCenterMarks};
 use mw_scene::scene::Cube;
+use mw_world::Coord;
 
 const LINE: f32 = 0.05;
 /// 区块边界柱的高度，以玩家为中心上下各一半。
@@ -20,8 +21,8 @@ const COLOR_COD: u32 = 0xe058ff;
 /// 受力方向箭头分段数。
 const ARROW_SEGS: usize = 6;
 
-fn bar(center: Vec3, size: [f32; 3], color: u32) -> Cube {
-    bar_f64(center.to_array().map(f64::from), size, color)
+fn bar(center: DVec3, size: [f32; 3], color: u32) -> Cube {
+    bar_f64(center.to_array(), size, color)
 }
 
 fn bar_f64(center: [f64; 3], size: [f32; 3], color: u32) -> Cube {
@@ -82,13 +83,16 @@ pub fn vehicle_centers(vehicles: &[VehicleCenterMarks]) -> Vec<Cube> {
 }
 
 /// F3+G：玩家周围区块的竖直边界。当前区块四角画黄色，其余画蓝色。
-pub fn chunk_borders(pos: Vec3) -> Vec<Cube> {
-    let (cx, cz) = ((pos.x / 16.).floor() as i32, (pos.z / 16.).floor() as i32);
+pub fn chunk_borders(pos: DVec3) -> Vec<Cube> {
+    let (cx, cz) = (
+        (pos.x / 16.).floor() as Coord,
+        (pos.z / 16.).floor() as Coord,
+    );
     let mut cubes = Vec::new();
     for gx in (cx - 1)..=(cx + 2) {
         for gz in (cz - 1)..=(cz + 2) {
             let mine = (cx..=cx + 1).contains(&gx) && (cz..=cz + 1).contains(&gz);
-            let center = Vec3::new(gx as f32 * 16., pos.y, gz as f32 * 16.);
+            let center = DVec3::new(gx as f64 * 16., pos.y, gz as f64 * 16.);
             let color = if mine { CURRENT } else { NEIGHBOUR };
             cubes.push(bar(center, [LINE, PILLAR, LINE], color));
         }
@@ -97,18 +101,18 @@ pub fn chunk_borders(pos: Vec3) -> Vec<Cube> {
 }
 
 /// 以脚下为原点、半宽 `radius`、高 `height` 的盒子框线。
-fn frame(feet: Vec3, radius: f32, height: f32, color: u32) -> Vec<Cube> {
-    let mid = feet + Vec3::Y * (height / 2.);
+fn frame(feet: DVec3, radius: f32, height: f32, color: u32) -> Vec<Cube> {
+    let mid = feet + DVec3::Y * f64::from(height / 2.);
     let mut cubes = Vec::new();
     for (sx, sz) in [(-1., -1.), (1., -1.), (-1., 1.), (1., 1.)] {
-        let c = mid + Vec3::new(sx * radius, 0., sz * radius);
+        let c = mid + Vec3::new(sx * radius, 0., sz * radius).as_dvec3();
         cubes.push(bar(c, [LINE, height, LINE], color));
     }
     for y in [0., height] {
         for s in [-1., 1.] {
-            let x = feet + Vec3::new(0., y, s * radius);
+            let x = feet + Vec3::new(0., y, s * radius).as_dvec3();
             cubes.push(bar(x, [radius * 2., LINE, LINE], color));
-            let z = feet + Vec3::new(s * radius, y, 0.);
+            let z = feet + Vec3::new(s * radius, y, 0.).as_dvec3();
             cubes.push(bar(z, [LINE, LINE, radius * 2.], color));
         }
     }
@@ -116,10 +120,10 @@ fn frame(feet: Vec3, radius: f32, height: f32, color: u32) -> Vec<Cube> {
 }
 
 /// F3+B：玩家碰撞盒（红）和视线高度的一圈。
-pub fn hitbox(feet: Vec3, radius: f32, height: f32, eye: f32) -> Vec<Cube> {
+pub fn hitbox(feet: DVec3, radius: f32, height: f32, eye: f32) -> Vec<Cube> {
     let mut cubes = frame(feet, radius, height, HITBOX);
     cubes.push(bar(
-        feet + Vec3::Y * eye,
+        feet + DVec3::Y * f64::from(eye),
         [radius * 2., LINE, LINE],
         0x40ff40,
     ));
@@ -132,7 +136,7 @@ mod tests {
 
     #[test]
     fn chunk_pillars_sit_on_chunk_corners() {
-        let cubes = chunk_borders(Vec3::new(20., 70., -3.));
+        let cubes = chunk_borders(DVec3::new(20., 70., -3.));
         assert_eq!(cubes.len(), 16);
         assert!(cubes
             .iter()
@@ -147,7 +151,7 @@ mod tests {
 
     #[test]
     fn hitbox_spans_the_body() {
-        let cubes = hitbox(Vec3::new(0., 10., 0.), 0.3, 1.8, 1.62);
+        let cubes = hitbox(DVec3::new(0., 10., 0.), 0.3, 1.8, 1.62);
         let top = cubes
             .iter()
             .map(|c| c.center[1] + f64::from(c.size[1]) / 2.)

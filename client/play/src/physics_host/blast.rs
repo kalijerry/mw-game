@@ -46,6 +46,8 @@ pub(crate) struct Blast {
     pub(crate) booms: crate::booms::Booms,
     /// 这一帧挨炸的生物，下一帧随玩法包推进一起广播，由管着它们生命的包结算。
     pub(crate) struck: Vec<PackEvent>,
+    /// 联机或新版单机里服务端下发的附近引信列表（按先到期排序）。
+    remote_fuses: Vec<(Pos, u64)>,
 }
 
 struct Ground<'a> {
@@ -254,9 +256,31 @@ impl VoxelGame {
         self.dim.physics.blast.state.set_speed(cells_per_second);
     }
 
+    /// 覆盖联机或新版单机收到的附近引信列表（按先到期排序）。
+    pub fn set_remote_fuses(&mut self, fuses: &[([Coord; 3], u64)]) {
+        self.dim.physics.blast.remote_fuses.clear();
+        self.dim.physics.blast.remote_fuses.extend_from_slice(fuses);
+    }
+
+    /// 换维或清空远端场景时丢弃旧维度的引信列表。
+    pub(crate) fn clear_remote_fuses(&mut self) {
+        self.dim.physics.blast.remote_fuses.clear();
+    }
+
     /// 正在烧的引信里最先到头的 `most` 根：炸药的位置和还剩几游戏毫秒。
-    /// 联机时服务端不发引信进度，总是空的。
+    /// 联机与新版单机显示服务端下发的引信列表，旧本地模式直接读本地爆炸状态。
     pub fn fuses(&self, most: usize) -> Vec<(CellVec, u64)> {
+        if self.remote_edits.is_some() {
+            return self
+                .dim
+                .physics
+                .blast
+                .remote_fuses
+                .iter()
+                .take(most)
+                .map(|&(p, t)| (p.into(), t))
+                .collect();
+        }
         let soonest = self.dim.physics.blast.state.soonest();
         soonest.take(most).map(|(p, t)| (p.into(), t)).collect()
     }

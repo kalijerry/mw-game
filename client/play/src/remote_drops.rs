@@ -1,8 +1,33 @@
 //! 远端掉落物元数据、防复活版本水位与随舱局部渲染查询。
 
-use crate::remote_life::{chunk, RemoteDrop, RemoteLife};
+use crate::remote_life::{chunk, RemoteLife};
 use mw_mod_drops::ItemDrop;
 use mw_world::{ChunkPos, Coord};
+
+/// 与地形同版的掉落物。携带外层坐标（归属区块）、局部坐标（随舱显示）、空间标识与采样时刻。
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct RemoteDrop {
+    /// 掉落编号。
+    pub id: u64,
+    /// 外层世界毫米坐标（决定归属区块）。
+    pub pos_mm: [Coord; 3],
+    /// 所属参考系内的局部毫米坐标（普通世界等于 `pos_mm`）。
+    pub local_pos_mm: [Coord; 3],
+    /// 所属维度标识（例如 `"base:overworld"`）。
+    pub dim: String,
+    /// 所属附着空间编号（`None` 为普通世界）。
+    pub space_id: Option<u32>,
+    /// 所属参考系标识（例如 `"base:world"` 或 `"space:7"`）。
+    pub frame: String,
+    /// 权威采样时刻（游戏毫秒）。
+    pub time_ms: u64,
+    /// 单调递增发布版本号。
+    pub version: u64,
+    /// 物品键。
+    pub item: String,
+    /// 数量。
+    pub count: u32,
+}
 
 /// 单个远端掉落物的本地跟踪记录（供随舱局部渲染与旧帧防复活查询）。
 #[allow(dead_code)]

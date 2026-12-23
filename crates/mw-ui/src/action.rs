@@ -43,6 +43,8 @@ pub enum UiAction {
     Casting(crate::casting_screen::CastingCmd),
     /// 铭刻附魔三页签界面发出的交互或事务请求，窗口保持打开。
     Enchant(crate::enchant_screen::EnchantCmd),
+    /// 载具蓝图工坊与车队/停靠管理面板发出的指令。
+    Fleet(crate::fleet_screen::FleetCmd),
     /// 站点页按下了第几个按钮，页面保持打开。
     SitePress(usize),
     /// 机器窗口里点了“补盖厂房”按钮。
@@ -150,6 +152,8 @@ pub enum UiAction {
         name: String,
         /// 为空表示不要密码。
         password: String,
+        /// 开放期间让所有人用玩法指令。
+        cheats: bool,
     },
     /// 关掉局域网开放。
     LanClose,

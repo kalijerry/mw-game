@@ -94,7 +94,7 @@ impl Play {
         );
         self.game.set_bushy_leaves(bushy);
         self.game.set_ground_cover(cover);
-        let carpet = s.block_pack == mw_ui::settings::BlockPack::Modern;
+        let carpet = s.block_pack != mw_ui::settings::BlockPack::Classic;
         self.game.set_ground_carpet(carpet);
         self.particles.set_density(s.particles);
         self.game.set_vehicle_tilt(tilt);
@@ -142,7 +142,7 @@ impl Play {
         let far = (self.game.view_distance() as f32 * 16. * 1.5).max(220.);
         // 大环和巨型建筑比地形看得远。
         let eye = self.game.player().body.pos;
-        let far = far.max(self.game.giant_reach(eye.as_vec3()));
+        let far = far.max(self.game.giant_reach(eye));
         self.command.far().map_or(far, |f| f.max(far))
     }
 

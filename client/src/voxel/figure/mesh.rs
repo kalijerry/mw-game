@@ -9,7 +9,7 @@ use crate::voxel::held::{self, Quad};
 use crate::voxel::mesh::{ChunkMesh, MeshPart};
 use crate::voxel::vertex::{flags, turned_normal, ChunkVertex, FINE_UV_STEPS};
 use crate::voxel::CHUNK;
-use glam::{Affine3A, Quat, Vec3};
+use glam::{Affine3A, DVec3, Quat, Vec3};
 use std::collections::BTreeMap;
 use std::f32::consts::PI;
 use std::sync::Arc;
@@ -224,20 +224,20 @@ fn push_figure(out: &mut MeshPart, feet: Vec3, d: &FigureDraw) {
 
 /// 所有人的网格，按所在区块分组；`revision` 每次要比上次大。
 pub fn figure_meshes(figures: &[FigureDraw], revision: u64) -> Vec<ChunkMesh> {
-    let mut by_chunk: BTreeMap<[i32; 3], ChunkMesh> = BTreeMap::new();
+    let mut by_chunk: BTreeMap<[i64; 3], ChunkMesh> = BTreeMap::new();
     for d in figures {
         let key = d
             .person
             .feet
             .to_array()
-            .map(|v| (v / CHUNK as f32).floor() as i32);
-        let origin = Vec3::from(key.map(|k| (k * CHUNK) as f32));
+            .map(|v| (v / f64::from(CHUNK)).floor() as i64);
+        let origin = DVec3::from(key.map(|k| (k * i64::from(CHUNK)) as f64));
         let mesh = by_chunk.entry(key).or_insert_with(|| ChunkMesh {
-            key: key.map(i64::from),
+            key,
             revision,
             ..ChunkMesh::default()
         });
-        push_figure(&mut mesh.opaque, d.person.feet - origin, d);
+        push_figure(&mut mesh.opaque, (d.person.feet - origin).as_vec3(), d);
     }
     by_chunk.into_values().collect()
 }

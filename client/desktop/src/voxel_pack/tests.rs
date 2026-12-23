@@ -117,11 +117,11 @@ fn only_an_explicit_modern_theme_is_modern() {
 fn a_texture_only_pack_sits_on_the_default_one() {
     let base = super::default_dir().unwrap();
     let modern = base.with_file_name("modern");
-    let both = super::layered(Some(base.clone()), Some(modern.clone()));
+    let both = super::layered(Some(base.clone()), vec![modern.clone()]);
     assert_eq!(both, [base.clone(), modern]);
     // 自带方块表的包不需要垫底。
-    let alone = super::layered(None, Some(base.clone()));
-    assert_eq!(alone, super::layered(Some(base), None));
+    let alone = super::layered(None, vec![base.clone()]);
+    assert_eq!(alone, super::layered(Some(base), vec![]));
     assert_eq!(alone.len(), 1);
 }
 

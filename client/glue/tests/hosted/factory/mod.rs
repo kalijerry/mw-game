@@ -2,6 +2,7 @@
 mod belt_line;
 mod casting;
 mod circuit_play;
+mod clicks_tools;
 mod crop_card;
 mod fac_base;
 mod fac_burner;
@@ -17,6 +18,7 @@ mod hopper_machine;
 mod lab_pages;
 mod lab_supplies;
 mod layout_card;
+mod look_readonly;
 mod machine_hand;
 mod machine_kit;
 mod machine_open;

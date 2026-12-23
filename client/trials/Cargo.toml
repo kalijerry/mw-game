@@ -20,4 +20,5 @@ anyhow = "1"
 mw-network = { path = "../../network", default-features = false, features = ["farm", "husbandry", "combat"] }
 
 [dev-dependencies]
+mw-packs = { path = "../../crates/mw-packs" }
 mw-player = { path = "../../crates/mw-player" }

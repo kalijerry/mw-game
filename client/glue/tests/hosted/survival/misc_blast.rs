@@ -113,6 +113,48 @@ fn a_detonation_is_reported_once_for_the_sound() {
     assert!(b.game.booms_after(seen).1.is_empty());
 }
 
+#[test]
+fn a_lit_charge_reports_its_fuse_progress_until_it_blows() {
+    let mut w = flat(5);
+    let b = &mut w.bench;
+    creative(b);
+    b.hold("torch", 1).unwrap();
+    let p = [1, 0, 0];
+    put(b, p, "base:tnt");
+    let cell = b.at(p[0], p[1], p[2]);
+    let target = mw_player::CellVec::new(cell.x, cell.y, cell.z);
+    assert!(b.game.fuses(4).is_empty(), "没点着时没有引信");
+    b.aim([1.5, 1.0, 0.5]);
+    right_click(b, cell);
+    assert!(is(b, p, "base:tnt_lit"), "引信烧着");
+    let mut first = 0;
+    b.until("收到引信", |b| {
+        if let Some((_, left)) = b.game.fuses(4).into_iter().find(|(at, _)| *at == target) {
+            first = left;
+            true
+        } else {
+            false
+        }
+    })
+    .unwrap();
+    assert!(first > 0, "剩余引信应大于 0：{first}");
+    let mut later = first;
+    b.beats(4).unwrap();
+    b.until("剩余时间递减", |b| {
+        if let Some((_, left)) = b.game.fuses(4).into_iter().find(|(at, _)| *at == target) {
+            later = left;
+            left < first
+        } else {
+            false
+        }
+    })
+    .unwrap();
+    assert!(later < first, "剩余引信应递减：{later} < {first}");
+    b.beats_until("起爆", 200, |b| is(b, p, "base:air"))
+        .unwrap();
+    b.until("炸后清空", |b| b.game.fuses(4).is_empty()).unwrap();
+}
+
 /// 只喂客户端：区块直接装进画面这边。
 #[test]
 fn a_remote_update_that_removes_lit_charges_counts_as_a_blast() {

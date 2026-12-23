@@ -1,6 +1,6 @@
 //! “载具与远行”类的试玩场景。
 
-use crate::{scenes, Scene, Trial};
+use crate::{hosted::Hosted, scenes, Scene, Trial};
 
 pub(super) const TRIALS: &[Trial] = &[
     Trial {
@@ -29,6 +29,6 @@ pub(super) const TRIALS: &[Trial] = &[
             ("voyage_pod", 1),
         ],
         look: (0., -0.1),
-        scene: Scene::Flat(scenes::voyage),
+        scene: Scene::Hosted(Hosted::standing(scenes::voyage, 0, 0)),
     },
 ];

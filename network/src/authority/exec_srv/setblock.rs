@@ -1,4 +1,5 @@
 //! `/setblock` 的提交：先记交接日志，再改地形和容器。
+use super::super::exec_place::whole_cells;
 use super::super::srv_cmd::{ServerCommandOutcome, ServerCommandReceipt};
 use super::super::{handoff::Ledger, state::AuthorityState, terrain::TERRAIN_ID};
 use anyhow::{anyhow, bail, Context, Result};
@@ -24,7 +25,11 @@ pub(super) fn run_setblock(
     let expected_revision = st.world.revision(TERRAIN_ID).context("terrain missing")?;
     let block = super::super::cmd_names::block_name(&st.block_names, block)?;
     st.gate_charge_name(who.0, &block)?;
-    let payload = format!("place {} {} {} {block}", pos[0], pos[1], pos[2]).into_bytes();
+    // 整机主格连同空着的占位格一起放；被别的东西占着的格子不动。
+    let mut fills = whole_cells::parts(st, pos, &block)?;
+    fills.retain(|p| p.free && st.claims_allow_edit(who.0, p.at));
+    let cells = fills.iter().map(|p| (p.at, p.name.as_str()));
+    let payload = whole_cells::payload(cells.chain([(pos, block.as_str())]));
     // 管理命令由独立回执表去重。保留零号写者，避免抬高玩家普通编辑的操作号。
     let world_op = expected_revision
         .checked_add(1)
@@ -74,6 +79,9 @@ pub(super) fn run_setblock(
     let chunk = super::super::exec_place::parse_receipt(&world_receipt)?.chunk;
     st.chests.commit(boxes, st.world.now_ms());
     if world_receipt.revision > expected_revision {
+        for part in &fills {
+            st.mark_chunk_dirty(whole_cells::chunk_of(part.at));
+        }
         st.mark_chunk_dirty(chunk);
         st.track_vacuum_block(pos, block == mw_factory_host::VACUUM_BLOCK);
     }

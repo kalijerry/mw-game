@@ -60,12 +60,12 @@ pub fn surface_y(
 pub fn submerged_in(
     world: &dyn BlockAccess,
     registry: &dyn BlockRegistry,
-    point: [f32; 3],
+    point: [f64; 3],
 ) -> Option<FluidInfo> {
-    let [x, y, z] = point.map(|v| mw_coord::floor(f64::from(v)));
+    let [x, y, z] = point.map(mw_coord::floor);
     let pos = BlockPos::new(x?, y?, z?);
     let top = surface_y(world, registry, pos)?;
-    (point[1] < top)
+    (point[1] < f64::from(top))
         .then(|| fluid_at(world, registry, pos))
         .flatten()
 }
