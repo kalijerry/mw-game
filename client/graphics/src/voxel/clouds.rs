@@ -1,5 +1,5 @@
 //! 低档以上的立体云：三维噪声贴图、缩小的云图和画它的通道。着色器在 `shaders/clouds.wgsl`。
-//! 贴图和阴影图同在第 3 组；低档不画立体云，绑一像素的占位图。
+//! 贴图和阴影图同在第 3 组；资源包自带的旧式着色器不画立体云，绑一像素的占位图。
 use super::effects::Effects;
 use super::mirror::Mirror;
 use super::VoxelRenderer;

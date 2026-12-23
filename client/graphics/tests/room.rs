@@ -1,7 +1,10 @@
-//! 试占的显存要盖得住最高档实际用掉的。需要能离屏渲染的设备，没有时自动跳过。
+//! 试占的显存要盖得住各档实际用掉的。需要能离屏渲染的设备，没有时自动跳过。
 use glam::Vec3;
-use mw_graphics::voxel::{pack::ShaderPack, textures::TileSet};
-use mw_graphics::{top_bytes, Quality, Renderer, UpscaleMethod};
+use mw_graphics::voxel::{
+    pack::{ShaderPack, Tier},
+    textures::TileSet,
+};
+use mw_graphics::{layered_bytes, Quality, Renderer, UpscaleMethod};
 use mw_scene::scene::Frame;
 use mw_scene::voxel::vertex::{flags, ChunkVertex};
 use mw_scene::voxel::{ChunkMesh, MeshPart};
@@ -64,19 +67,27 @@ fn draw(r: &mut Renderer) {
 }
 
 #[test]
-fn the_trial_covers_what_the_top_tier_really_takes() {
-    for size in [[640, 360], [1920, 1080]] {
+fn the_trial_covers_what_each_tier_really_takes() {
+    for (pack, size) in [
+        (ShaderPack::builtin_top(), [640, 360]),
+        (ShaderPack::builtin_top(), [1920, 1080]),
+        (ShaderPack::builtin_low(), [640, 360]),
+        (ShaderPack::builtin_low(), [1920, 1080]),
+    ] {
+        let tier = pack.tier;
         let Ok(mut r) = Renderer::offscreen(size, false) else {
             return;
         };
         let used = |r: &Renderer| r.gpu_memory().map(|m| m.used);
         let Some(before) = used(&r) else { return };
-        r.room_for_layered().expect("测试机的内存足够");
+        r.room_for_layered(tier).expect("测试机的内存足够");
         assert_eq!(used(&r), Some(before), "试占的要全部还掉");
-        r.enable_voxels(&TileSet::placeholder(4), &ShaderPack::builtin_top())
+        r.enable_voxels(&TileSet::placeholder(4), &pack)
             .expect("着色器包");
         r.set_depth_blur(mw_graphics::DepthBlur::Photo);
-        assert!(r.grid_writer().is_some(), "倒影要网格");
+        if tier == Tier::Top {
+            assert!(r.grid_writer().is_some(), "倒影要网格");
+        }
         pond(&mut r);
         r.set_quality(Quality {
             temporal: true,
@@ -101,9 +112,15 @@ fn the_trial_covers_what_the_top_tier_really_takes() {
         r.room_to_grow(held).expect("窗口没变大");
         r.room_to_grow(held / 2).expect("测试机的内存足够");
         assert_eq!(used(&r), Some(taken + before), "试占的要全部还掉");
-        println!("{size:?}：用掉 {taken}，试占 {}", top_bytes(size));
-        assert!(taken < top_bytes(size), "{size:?} 用掉 {taken}");
+        println!(
+            "{tier:?} {size:?}：用掉 {taken}，试占 {}",
+            layered_bytes(tier, size)
+        );
+        assert!(taken < layered_bytes(tier, size), "{size:?} 用掉 {taken}");
         // 留太多余量会把够用的显卡也拦下来。
-        assert!(top_bytes(size) < taken * 2, "{size:?} 用掉 {taken}");
+        assert!(
+            layered_bytes(tier, size) < taken * 2,
+            "{size:?} 用掉 {taken}"
+        );
     }
 }
