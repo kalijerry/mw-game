@@ -115,7 +115,7 @@ fn low_sun_redraws_only_for_changes_to_nearby_casters() {
     upload(&mut gpu, &[mesh([0; 3], 1)]);
     let start = redraws(&mut gpu);
     assert!(start > 0);
-    // 区块中心距相机 64 格，落在高档范围内、低档范围外。
+    // 区块中心距相机 64 格，落在低档近处那张的范围外。
     upload(&mut gpu, &[mesh([4, 0, 0], 1)]);
     assert_eq!(redraws(&mut gpu), start);
     let mut wet = ChunkMesh {

@@ -36,10 +36,10 @@ fn near_sun(s: vec3<f32>) -> f32 {
             found += 1.;
         }
     }
-    // 最宽的范围里都没有东西挡着，就是全亮。
-    if found == 0. { return 1.; }
+    // 最宽的范围里都没有东西挡着，就是全亮。不找的档位边缘一律取最窄。
+    if SUN_SEARCH > 0 && found == 0. { return 1.; }
     // 阴影图的深度范围是覆盖半径的四倍，换算成格。
-    let gap = (s.z - depth / found) * 4. * g.shadow.z;
+    let gap = (s.z - select(s.z, depth / max(found, 1.), found > 0.)) * 4. * g.shadow.z;
     let texel = 2. * g.shadow.z * t;
     let width = clamp(gap * SUN_SPREAD / texel, SUN_NARROW, SUN_WIDE) * t;
     var lit = 0.;

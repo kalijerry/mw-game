@@ -81,6 +81,64 @@ impl Overlay {
         })
         .collect()
     }
+
+    /// 渲染四模「暮锻曜仪」矢量平视驾驶舱 HUD（纯 `DrawList` -> `egui::Mesh`），并登记占用矩形。
+    pub(super) fn draw_vehicle_hud(
+        &self,
+        p: &Painter,
+        stage: &mut Stage,
+        pal: &super::theme_bridge::HudPalette,
+        model: &mw_ui::vehicle_hud::VehicleHudModel,
+    ) -> Vec<Rect> {
+        let screen = super::stage::from_layout(stage.screen());
+        let hotbar_top = stage
+            .entries()
+            .iter()
+            .find(|e| e.id == "hotbar")
+            .map_or(screen.bottom() - 56.0, |e| e.rect.y);
+        let ui_screen =
+            mw_ui::draw::Rect::new(screen.min.x, screen.min.y, screen.width(), screen.height());
+        let mut list = mw_ui::draw::DrawList::default();
+        list.set_look(pal.look);
+        let rects = mw_ui::vehicle_hud::draw_vehicle_hud(
+            &mut list,
+            ui_screen,
+            hotbar_top,
+            model,
+            &mw_ui::measure::FallbackMeasure,
+        );
+        mw_uipaint::paint(p, &list, 1.0, egui::Vec2::ZERO, &mw_uipaint::FlatIcons);
+        let out: Vec<Rect> = rects
+            .into_iter()
+            .map(|r| Rect::from_min_size(Pos2::new(r.x, r.y), egui::vec2(r.w, r.h)))
+            .collect();
+        if let Some(chip) = out.last() {
+            stage.reserve(
+                "vehicle_centers_chip",
+                Layer::Info,
+                super::stage::to_layout(*chip),
+            );
+        }
+        out
+    }
+
+    /// 若当前点击落在驾驶舱右下五大物理中心图例芯片上，则切换 `show_centers`。
+    pub(crate) fn toggle_centers_at(
+        &mut self,
+        pos: (f32, f32),
+        screen: (f32, f32),
+        hotbar_top: f32,
+    ) -> bool {
+        let rect = mw_ui::vehicle_hud::center_chip_rect(
+            mw_ui::draw::Rect::new(0.0, 0.0, screen.0, screen.1),
+            hotbar_top,
+        );
+        if rect.contains(pos.0, pos.1) {
+            self.show_centers = !self.show_centers;
+            return true;
+        }
+        false
+    }
 }
 
 #[cfg(test)]
