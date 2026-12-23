@@ -2,17 +2,22 @@
 use crate::cell::Cell3;
 use crate::dense::Dense;
 use crate::drive::{Controls, Works};
+use crate::flood::{build_holds, Hold};
 use crate::grid::{mid, Grid};
+use crate::hydro::HydroStatus;
+use crate::hydro_geom::{build_hydro_cells, HydroCell};
+use crate::mass_cache::CargoMassDelta;
 use crate::propulsion::gas_lift_per_cell;
 use crate::seal::rooms_in;
-use crate::skin::{faces, holds, point, Face, Hold};
+use crate::skin::{faces, point, Face};
 use crate::terrain::SIDE;
 use crate::tune::Tune;
 use crate::wheel::{self, Press, Wheel};
 use mw_physics::MediumSample;
 use rapier3d::math::Matrix;
 use rapier3d::prelude::{
-    ActiveHooks, Collider, ColliderBuilder, IVector, MassProperties, RigidBodyHandle, Vector,
+    ActiveHooks, Collider, ColliderBuilder, IVector, MassProperties, RigidBody, RigidBodyHandle,
+    Vector,
 };
 use std::collections::{BTreeMap, BTreeSet};
 
@@ -59,8 +64,11 @@ pub(crate) struct Craft {
     /// 电动机一共分到几台的电。
     pub current: f32,
     pub faces: Vec<Face>,
-    pub solids: Vec<Vector>,
+    pub hydro_cells: Vec<HydroCell>,
     pub holds: Vec<Hold>,
+    pub flood_deltas: Vec<CargoMassDelta>,
+    pub flood_mass: f32,
+    pub hydro_status: HydroStatus,
     pub mass: f32,
     pub center: Vector,
     pub heat: f32,
@@ -89,8 +97,11 @@ impl Craft {
             works: Works::default(),
             current: 0.0,
             faces: Vec::new(),
-            solids: Vec::new(),
+            hydro_cells: Vec::new(),
             holds: Vec::new(),
+            flood_deltas: Vec::new(),
+            flood_mass: 0.0,
+            hydro_status: HydroStatus::default(),
             mass: 0.0,
             center: Vector::ZERO,
             heat: 0.0,
@@ -118,18 +129,24 @@ impl Craft {
         };
         let rooms = rooms_in(&dense);
         self.faces = faces(&self.grid, &dense, &rooms);
-        let old = std::mem::replace(&mut self.holds, holds(&rooms));
-        for h in &mut self.holds {
-            if let Some(o) = old.iter().find(|o| o.lip == h.lip && h.lip.is_some()) {
-                h.flood = o.flood;
-            }
-        }
-        self.solids = self
-            .grid
+        let old = std::mem::take(&mut self.holds);
+        self.holds = build_holds(&rooms, &self.grid, &dense, &old);
+        self.hydro_cells = build_hydro_cells(&self.grid, &self.holds);
+        self.flood_deltas = self
+            .holds
             .iter()
-            .filter(|(_, c)| c.solid)
-            .map(|(c, _)| point(mid(c)))
+            .filter(|h| !h.gas && h.flood > 1e-6)
+            .map(|h| CargoMassDelta {
+                cell: [0, 0, 0],
+                mass: h.flood * h.volume(),
+                local_offset: (h.flood_center - Vector::splat(0.5)).into(),
+            })
             .collect();
+        self.flood_mass = self.flood_deltas.iter().map(|d| d.mass).sum();
+        if let Some(mp) = self.mass_properties() {
+            self.mass = mp.mass();
+            self.center = mp.local_com;
+        }
         if let Some((lo, hi)) = self.grid.bounds() {
             let far = |i: usize| (hi[i] as f32 + 1.0 - m.center[i]).max(m.center[i] - lo[i] as f32);
             self.reach = Vector::new(far(0), far(1), far(2)).length();
@@ -176,8 +193,47 @@ impl Craft {
         }
     }
 
+    /// 将本步进水质量增量叠加到 `MassCache` 与刚体惯量属性（仅在明显变化时重建）。
+    pub fn apply_flood_mass(
+        &mut self,
+        deltas: Vec<CargoMassDelta>,
+        flood_mass: f32,
+        body: &mut RigidBody,
+        colliders: &rapier3d::prelude::ColliderSet,
+    ) -> bool {
+        let changed = (flood_mass - self.flood_mass).abs() > 1e-4
+            || deltas.len() != self.flood_deltas.len()
+            || deltas.iter().zip(&self.flood_deltas).any(|(a, b)| {
+                (a.mass - b.mass).abs() > 1e-4
+                    || (0..3).any(|i| (a.local_offset[i] - b.local_offset[i]).abs() > 1e-3)
+            });
+        if !changed {
+            return false;
+        }
+        self.flood_deltas = deltas;
+        self.flood_mass = flood_mass;
+        if let Some(m) = self.mass_properties() {
+            self.mass = m.mass();
+            self.center = m.local_com;
+            body.set_additional_mass_properties(m, false);
+            body.recompute_mass_properties_from_colliders(colliders);
+        }
+        true
+    }
+
     pub fn mass_properties(&self) -> Option<MassProperties> {
-        let m = self.grid.mass()?;
+        let m = if self.flood_deltas.is_empty() {
+            self.grid.mass()?
+        } else {
+            let mut combined = self.grid.mass_cache().clone();
+            if combined.needs_rebuild() {
+                combined.rebuild(self.grid.cells_map(), self.grid.cargo());
+            }
+            for d in &self.flood_deltas {
+                combined.apply_cargo(None, Some(d));
+            }
+            combined.snapshot()?
+        };
         let [xx, yy, zz, xy, xz, yz] = m.inertia;
         let t = Matrix::from_cols(
             Vector::new(xx, xy, xz),

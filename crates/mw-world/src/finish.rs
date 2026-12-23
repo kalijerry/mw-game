@@ -98,6 +98,8 @@ pub struct MeshDetail {
     pub bushy_leaves: bool,
     /// 装饰草的档位：0 不画，1 稀疏且每丛一片，2 较密，3 全部。
     pub cover: u8,
+    /// 草丛之间的空地也铺一层矮草。
+    pub carpet: bool,
 }
 
 /// `id` 朝 `face` 的面该用的贴图。`below_front` 查这个侧面外侧低一格的方块，

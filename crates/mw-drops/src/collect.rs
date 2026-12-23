@@ -76,9 +76,23 @@ impl Drops {
         dt: f32,
         can_accept: &dyn Fn(u32, u32, u32) -> bool,
     ) {
+        let radius = self.params.attract_radius;
+        self.attract_in_radius(loc, player, dt, radius, can_accept);
+    }
+
+    /// 同 [`Drops::attract_in`]，但允许由宿主按 `magnet_pull` 等效果指定更大的吸附半径。
+    pub fn attract_in_radius(
+        &mut self,
+        loc: &DropLocation,
+        player: [f64; 3],
+        dt: f32,
+        radius: f32,
+        can_accept: &dyn Fn(u32, u32, u32) -> bool,
+    ) {
         let p = self.params;
         let locs = &self.locs;
         let data = &self.data;
+        let max_radius = f64::from(radius.max(p.attract_radius));
         for d in &mut self.list {
             let matches = match locs.get(&d.id) {
                 Some(l) => l.same_space(loc),
@@ -93,7 +107,7 @@ impl Drops {
                 player[2] - d.pos[2],
             ];
             let dist = (to[0] * to[0] + to[1] * to[1] + to[2] * to[2]).sqrt();
-            if dist <= f64::from(p.pickup_radius) || dist > f64::from(p.attract_radius) {
+            if dist <= f64::from(p.pickup_radius) || dist > max_radius {
                 continue;
             }
             let drop_data = data.get(&d.id).copied().unwrap_or(0);

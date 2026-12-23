@@ -27,6 +27,11 @@ impl NetSession {
 
     /// 点击 `pos` 的 `face` 面放置手持方块，`look` 是放置环境编码（或 `LOOK_NONE`）。
     pub fn use_block(&self, pos: [Coord; 3], face: u8, look: u8) -> Option<PredictionId> {
-        self.send(SessionCmd::UseBlock { pos, face, look })
+        self.send(SessionCmd::UseBlock {
+            pos,
+            face,
+            hand: 0,
+            look,
+        })
     }
 }

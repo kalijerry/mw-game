@@ -124,6 +124,18 @@ impl Schedule {
         self.in_transit += u64::from(line.link.line.in_transit());
     }
 
+    /// 两端都对得上的第一条线的编号。登记过的线按起点查索引，不从头扫全部记录。
+    pub(super) fn find(
+        &self,
+        lines: &[Box<ItemLinkEntry>],
+        src: BlockPos,
+        dst: BlockPos,
+    ) -> Option<usize> {
+        let same = |i: &usize| lines[*i].src_pos == src && lines[*i].dst_pos == dst;
+        let known = self.outgoing.get(&src).into_iter().flatten().copied();
+        known.chain(self.waiting.len()..lines.len()).find(same)
+    }
+
     /// 去掉一条线，其后的编号各减一。在这条线退货之前调用。
     pub(super) fn remove(&mut self, id: usize, line: &ItemLinkEntry) {
         if id >= self.waiting.len() {

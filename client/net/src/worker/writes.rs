@@ -234,6 +234,7 @@ impl Worker {
                 | AuthorityCommand::Eat { .. }
                 | AuthorityCommand::Attack { .. }
                 | AuthorityCommand::Shoot { .. }
+                | AuthorityCommand::Boat { .. }
                 | AuthorityCommand::Deck(_)
                 | AuthorityCommand::Craft { .. }
                 | AuthorityCommand::GridClear

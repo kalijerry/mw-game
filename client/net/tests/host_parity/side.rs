@@ -5,7 +5,6 @@ use mw_items::{ItemRegistry, ItemStack, PlayerInv};
 use mw_net_glue::Headless;
 use mw_play::{Mode, Survival, VoxelGame};
 use mw_player::{FrameInput, MoveInput};
-use mw_stream::StreamConfig;
 use mw_world::{coord, BlockPos, BlockRegistry, Coord};
 use std::{path::PathBuf, sync::Arc, time::Duration, time::Instant};
 
@@ -14,15 +13,6 @@ const DT: f32 = 0.05;
 
 /// 脚本记下的观察，按顺序比较。
 pub type Seen = Vec<(String, String)>;
-
-pub fn cfg() -> StreamConfig {
-    StreamConfig {
-        radius_h: 2,
-        radius_v: 2,
-        threads: 2,
-        ..Default::default()
-    }
-}
 
 pub struct Side {
     pub(crate) game: VoxelGame,
@@ -36,6 +26,7 @@ pub struct Side {
     pub(crate) asked: Option<BlockPos>,
     /// 这次右键要开的机器，或只是可使用的方块。
     opened: Option<BlockPos>,
+    walking: bool,
     /// 出生点脚下那块地面上方的一格，场地按它定位。
     origin: [Coord; 3],
     pub seen: Seen,
@@ -46,14 +37,14 @@ pub struct Side {
 impl Side {
     pub fn single(dir: PathBuf) -> Self {
         let origin = origin(&dir);
-        let game = VoxelGame::open(Some(dir), SEED, cfg()).unwrap();
+        let game = VoxelGame::open(Some(dir), SEED, crate::cfg()).unwrap();
         Self::ready(game, None, origin)
     }
 
     pub fn hosted(dir: PathBuf) -> Self {
         let origin = origin(&dir);
         // 场地靠作弊命令搭。
-        let (net, game) = Headless::open(&dir, cfg(), true).unwrap();
+        let (net, game) = Headless::open(&dir, crate::cfg(), true).unwrap();
         Self::ready(game, Some(net), origin)
     }
 
@@ -71,6 +62,7 @@ impl Side {
             boxed: None,
             asked: None,
             opened: None,
+            walking: false,
             origin,
             seen: Vec::new(),
             lowest: u32::MAX,
@@ -123,7 +115,8 @@ impl Side {
             net.send(&mut self.game, DT);
             net.tick().unwrap();
         }
-        std::thread::sleep(Duration::from_millis(2));
+        // 走路时要实时走：会话按墙钟推速度、服务端按拍数算租约。
+        std::thread::sleep(Duration::from_millis(if self.walking { 50 } else { 2 }));
     }
 
     pub fn frames(&mut self, n: usize) {
@@ -205,6 +198,7 @@ impl Side {
 
     /// 朝视线方向走 `n` 帧，再停稳。
     pub fn walk(&mut self, n: usize) {
+        self.walking = self.net.is_some();
         for _ in 0..n {
             let movement = MoveInput {
                 forward: 1.,
@@ -216,6 +210,7 @@ impl Side {
             });
         }
         self.settle();
+        self.walking = false;
     }
 
     /// 右键点一下。

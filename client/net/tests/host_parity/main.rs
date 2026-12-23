@@ -11,7 +11,17 @@ mod windows;
 mod world_scripts;
 
 use mw_play::VoxelGame;
+use mw_stream::StreamConfig;
 use side::{Seen, Side};
+
+fn cfg() -> StreamConfig {
+    StreamConfig {
+        radius_h: 2,
+        radius_v: 2,
+        threads: 2,
+        ..Default::default()
+    }
+}
 
 /// 两边各跑一遍，观察记录逐条相同。
 fn same(script: fn(&mut Side) -> Seen) {
@@ -19,7 +29,7 @@ fn same(script: fn(&mut Side) -> Seen) {
     // 和桌面端“新建世界”同一个次序：旧单机的流程建好，进程内服务接着开。
     let world = |name: &str| {
         let dir = tmp.path().join(name);
-        let mut game = VoxelGame::open(Some(dir.clone()), side::SEED, side::cfg()).unwrap();
+        let mut game = VoxelGame::open(Some(dir.clone()), side::SEED, cfg()).unwrap();
         game.save().unwrap();
         dir
     };

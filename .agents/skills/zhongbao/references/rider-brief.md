@@ -21,6 +21,8 @@
 
 执行步骤：
 1. 读取 Issue 全文与评论：gh issue view <Issue号> --comments
+   - 重点核查最新的 @<认领标签/自己> 评论，确认是否有补充复现测试、紧急优先回归项或范围提示；
+   - 若父 Issue 标有 blocked 且当前只按评论要求先修其中独立回归项，PR 正文应写 Refs #<Issue号>（勿误写 Closes）。
 2. 读取 AGENTS.md、CONTRIBUTING.md 及改动涉及的设计/源码文档。
 3. 核查是否命中「必须上报特殊处理」条件：
    - 需求存在明显歧义、缺少关键验收条件；

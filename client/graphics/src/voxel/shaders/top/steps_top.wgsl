@@ -2,6 +2,7 @@
 const CLOUD_STEPS = 56;      // 云图里一条视线走几步
 const CLOUD_SUN_STEPS = 5;   // 云里每个亮处朝太阳走几步
 const CLOUD_SUN_GROW = 2.;   // 每一步是前一步的几倍
+const CLOUD_DRIFT = 1.;      // 1 是每帧把起点再错开一点，消细纹；步数少时一错一大截，云会逐帧跳，写 0
 const AIR_STEPS = 24;        // 雾和光束
 const SUN_SEARCH = 12;       // 太阳影子：估计离遮挡物多远
 const SUN_TAPS = 16;         // 太阳影子：柔化边缘
@@ -14,3 +15,6 @@ const TAPS_WAVE = 8;         // 水面的波纹
 const PLANAR_STEPS = 8.;     // 在倒影画面里对准波面
 const GLASS_STEPS = 48;      // 在画面里找玻璃的倒影
 const ICE_STEPS = 96;        // 在画面里找冰的倒影
+const GROUND_GLOW = 0.;      // 没有光追时补多少地面反上来的光，0 不补
+const SMOOTH_STEPS = 72.;     // 高清贴图的凹凸：视线最多走几步，多数几步就停
+const SMOOTH_SUN_STEPS = 12.; // 高清贴图的凹凸：朝太阳走几步

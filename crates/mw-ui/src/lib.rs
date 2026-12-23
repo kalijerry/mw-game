@@ -104,7 +104,7 @@ pub use label_screen::{TagChoice, TagPalette};
 pub use list_screen::{ListChoice, ListRow};
 pub use look_card::LookCard;
 pub use measure::{FallbackMeasure, TextMeasure};
-pub use notice::{NoticeQueue, DEFAULT_NOTICE_TTL};
+pub use notice::{NoticeLevel, NoticeQueue, DEFAULT_NOTICE_TTL};
 pub use order_screen::{OrderLine, OrderPage, OrderScreen, PlanLine, MAX_ORDER};
 pub use pack_ui::UiScope;
 pub use pad_nav::{pad_ui_events, route_pad_frame, PadRoute, StickNav};

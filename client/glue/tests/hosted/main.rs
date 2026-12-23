@@ -3,11 +3,15 @@
 mod buckets;
 mod crafter;
 mod determinism;
+mod doors;
 mod furnaces;
 mod hoppers;
 mod kit;
+mod offhand;
 mod stations;
+mod survival;
 mod throws;
+mod tools;
 mod torches;
 
 use mw_net_glue::Stepper;
@@ -19,6 +23,7 @@ use mw_world::{BlockPos, Coord};
 /// 一个刚建好、用完即删的世界。`台架` 先于目录丢弃。
 struct World {
     bench: Stepper,
+    dir: std::path::PathBuf,
     _tmp: tempfile::TempDir,
 }
 
@@ -27,16 +32,24 @@ fn world(seed: i64) -> World {
     let tmp = tempfile::tempdir().unwrap();
     let dir = tmp.path().join("world");
     mw_network::authority::create_world(&dir, seed).unwrap();
-    let view = StreamConfig {
+    let mut bench = Stepper::open(&dir, view()).unwrap();
+    bench.level().unwrap();
+    bench.beats(40).unwrap();
+    World {
+        bench,
+        dir,
+        _tmp: tmp,
+    }
+}
+
+/// 台架用的小视距。
+fn view() -> StreamConfig {
+    StreamConfig {
         radius_h: 2,
         radius_v: 1,
         threads: 2,
         ..Default::default()
-    };
-    let mut bench = Stepper::open(&dir, view).unwrap();
-    bench.level().unwrap();
-    bench.beats(40).unwrap();
-    World { bench, _tmp: tmp }
+    }
 }
 
 /// 脚所在的格。

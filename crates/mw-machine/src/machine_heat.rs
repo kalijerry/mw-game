@@ -187,7 +187,7 @@ impl Machine {
                     .warm_half_ms
                     .saturating_add(spent.saturating_mul(HEAT_UP_HALF_PER_MS))
                     .min(full);
-                for (batch, &on) in self.batches.general().iter().zip(powered) {
+                for (batch, &on) in self.batches.iter().zip(powered) {
                     if on {
                         self.energy_used += batch.mode.power * spent;
                     }
@@ -196,20 +196,18 @@ impl Machine {
                 if rest == 0 {
                     return;
                 }
-                for (batch, &on) in self.batches.general().iter_mut().zip(powered) {
-                    if on {
-                        batch.progress_ms += rest;
-                        self.energy_used += batch.mode.power * rest;
-                    }
-                }
+                let energy = &mut self.energy_used;
+                self.batches.progress_mut(powered, |progress, mode| {
+                    *progress += rest;
+                    *energy += mode.power * rest;
+                });
                 return;
             }
         }
-        for (batch, &on) in self.batches.general().iter_mut().zip(powered) {
-            if on {
-                batch.progress_ms += dt_ms;
-                self.energy_used += batch.mode.power * dt_ms;
-            }
-        }
+        let energy = &mut self.energy_used;
+        self.batches.progress_mut(powered, |progress, mode| {
+            *progress += dt_ms;
+            *energy += mode.power * dt_ms;
+        });
     }
 }

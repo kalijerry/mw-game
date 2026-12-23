@@ -42,8 +42,8 @@ macro_rules! shared_with {
     };
 }
 pub const BUILTIN_LOW: &str = shared_with!("shaders/block_clouds.wgsl", "shaders/low.wgsl");
-/// 高档和最高档是同一套画法：远处的阴影用 `sun_far.wgsl`，其余在 `shaders/top/` 里。
-/// 参数是取样次数表，两档只差它和 [`Detail`](super::detail::Detail)。
+/// 标准、高和最高三档是同一套画法：远处的阴影用 `sun_far.wgsl`，其余在 `shaders/top/` 里。
+/// 参数是取样次数表，各档只差它和 [`Detail`](super::detail::Detail)。
 macro_rules! layered_with {
     ($steps:literal) => {
         shared_with!(
@@ -53,6 +53,7 @@ macro_rules! layered_with {
             "shaders/clouds.wgsl",
             "shaders/top/material.wgsl",
             "shaders/top/relief.wgsl",
+            "shaders/top/relief_smooth.wgsl",
             "shaders/top/daylight.wgsl",
             "shaders/top/sky.wgsl",
             "shaders/top/clouds.wgsl",
@@ -99,6 +100,7 @@ macro_rules! layered_with {
         )
     };
 }
+pub const BUILTIN_MEDIUM: &str = layered_with!("shaders/top/steps_medium.wgsl");
 pub const BUILTIN_HIGH: &str = layered_with!("shaders/top/steps_high.wgsl");
 pub const BUILTIN_TOP: &str = layered_with!("shaders/top/steps_top.wgsl");
 /// Entry points every pack must provide.
@@ -111,6 +113,8 @@ pub enum Tier {
     Baseline,
     /// 入门显卡和核显：晚霞、方块云、近处阴影、暖色灯火、水面反天空。
     Low,
+    /// 和最高档同一套天空、雾和材质，不追踪光线，不在画面里找倒影，见 [`Tier::detail`]。
+    Medium,
     /// 和最高档同一套画法，取样少、贴图小，见 [`Tier::detail`]。
     High,
     /// 画质优先：先画几何和材质，再逐像素打光。单采样，要配时域抗锯齿。
@@ -118,12 +122,17 @@ pub enum Tier {
 }
 
 impl Tier {
+    /// 内置着色器是不是先写几何贴图再打光的那套画法。
+    pub fn layered(self) -> bool {
+        matches!(self, Self::Medium | Self::High | Self::Top)
+    }
+
     /// 阴影图的边长（纹素）和覆盖半径（格）；基础档没有阴影图。
     pub fn shadow_map(self) -> Option<(u32, f32)> {
         match self {
             Self::Baseline => None,
             Self::Low => Some((1024, 48.)),
-            Self::High | Self::Top => Some((2048, super::shadow::RADIUS)),
+            Self::Medium | Self::High | Self::Top => Some((2048, super::shadow::RADIUS)),
         }
     }
 }
@@ -161,7 +170,7 @@ impl Caps {
         deferred: false,
         single: true,
     };
-    /// 高档和最高档。光柱按雾计算，见 `air.rs`。
+    /// 标准档以上。光柱按雾计算，见 `air.rs`。
     pub(super) const LAYERED: Self = Self {
         linear: true,
         cloud_sheet: true,
@@ -199,6 +208,15 @@ impl ShaderPack {
         }
     }
 
+    pub fn builtin_medium() -> Self {
+        Self {
+            source: BUILTIN_MEDIUM.into(),
+            tier: Tier::Medium,
+            origin: "内置标准档".into(),
+            builtin: true,
+        }
+    }
+
     /// 是不是随程序带的。
     pub fn is_builtin(&self) -> bool {
         self.builtin
@@ -208,7 +226,7 @@ impl ShaderPack {
     pub fn caps(&self) -> Caps {
         match self.tier {
             Tier::Low if self.builtin => Caps::LOW,
-            Tier::High | Tier::Top if self.builtin => Caps::LAYERED,
+            tier if tier.layered() && self.builtin => Caps::LAYERED,
             _ => Caps::default(),
         }
     }
@@ -227,21 +245,22 @@ impl ShaderPack {
         match tier {
             Tier::Baseline => Self::builtin(),
             Tier::Low => Self::builtin_low(),
+            Tier::Medium => Self::builtin_medium(),
             Tier::High => Self::builtin_high(),
             Tier::Top => Self::builtin_top(),
         }
     }
 
     /// Reads `want` from `dir`, or the baseline when that tier is missing there.
-    /// 最高档的通道和着色器绑得紧，只有内置的。
+    /// 标准档和最高档的通道和着色器绑得紧，只有内置的。
     pub fn load(dir: Option<&Path>, want: Tier) -> Self {
-        let Some(dir) = dir.filter(|_| want != Tier::Top) else {
+        let Some(dir) = dir.filter(|_| !matches!(want, Tier::Medium | Tier::Top)) else {
             return Self::builtin_for(want);
         };
         let read = |name: &str| std::fs::read_to_string(dir.join(name)).ok();
         let candidates = [
             match want {
-                Tier::Baseline | Tier::Top => None,
+                Tier::Baseline | Tier::Medium | Tier::Top => None,
                 Tier::Low => Some(("voxel_low.wgsl", want)),
                 Tier::High => Some(("voxel_high.wgsl", want)),
             },

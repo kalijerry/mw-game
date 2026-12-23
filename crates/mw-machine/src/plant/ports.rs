@@ -4,12 +4,14 @@
 //! `takeable`, `peek`) and side-mode filtering against a mirrored [`PortState`].
 //! It never holds a `Weak<RwLock<Machine>>`, never lets callers touch orders,
 //! batches, gates, or power ports, and never sets `Plant`'s `exposed` flag.
+mod deltas;
 mod plant;
 use super::{read_lock, write_lock, Notice};
 use crate::face_mode::FaceMode;
 use crate::inventory::Inventory;
 use crate::machine::Machine;
 use crate::recipe::ItemId;
+use deltas::DeltaBuf;
 use mw_logistics::supply::{Stock, SupplyWatch};
 use mw_logistics::Stack;
 pub(super) use plant::Ports;
@@ -32,15 +34,15 @@ impl Queue {
     }
 }
 
-type Deltas = (Vec<(ItemId, u32)>, Vec<(ItemId, u32)>);
+type Deltas = (DeltaBuf, DeltaBuf);
 
 struct PortState {
     alive: bool,
     input: Inventory,
     output: Inventory,
     faces: u16,
-    given: Vec<(ItemId, u32)>,
-    taken: Vec<(ItemId, u32)>,
+    given: DeltaBuf,
+    taken: DeltaBuf,
 }
 
 impl PortState {
@@ -50,8 +52,8 @@ impl PortState {
             input: machine.input.clone(),
             output: machine.output.clone(),
             faces: machine.faces(),
-            given: Vec::new(),
-            taken: Vec::new(),
+            given: DeltaBuf::Empty,
+            taken: DeltaBuf::Empty,
         }
     }
 
@@ -65,19 +67,8 @@ impl PortState {
         }
     }
 
-    fn record_delta(list: &mut Vec<(ItemId, u32)>, item: ItemId, count: u32) {
-        if let Some(entry) = list.iter_mut().find(|(id, _)| *id == item) {
-            entry.1 = entry.1.saturating_add(count);
-        } else {
-            list.push((item, count));
-        }
-    }
-
     fn take_deltas(&mut self) -> Deltas {
-        (
-            std::mem::take(&mut self.given),
-            std::mem::take(&mut self.taken),
-        )
+        (self.given.take(), self.taken.take())
     }
 }
 
@@ -123,7 +114,7 @@ impl PortHandle {
 
     pub(super) fn take_deltas(&self) -> Deltas {
         if !self.has_pending() {
-            return (Vec::new(), Vec::new());
+            return (DeltaBuf::Empty, DeltaBuf::Empty);
         }
         let mut s = write_lock(&self.0.state);
         self.0.pending.store(false, Ordering::Release);
@@ -176,7 +167,7 @@ impl PortHandle {
         }
         let n = s.input.insert(stack.item, stack.count);
         if n > 0 {
-            PortState::record_delta(&mut s.given, stack.item, n);
+            s.given.push(stack.item, n);
             self.mark_pending();
             drop(s);
             notice.changed();
@@ -206,7 +197,7 @@ impl PortHandle {
         {
             let count = s.output.extract(item, max);
             if count > 0 {
-                PortState::record_delta(&mut s.taken, item, count);
+                s.taken.push(item, count);
                 self.mark_pending();
                 drop(s);
                 notice.changed();
@@ -235,7 +226,7 @@ impl PortHandle {
             return None;
         }
         let (item, count) = s.output.take_first(catalog_end, max)?;
-        PortState::record_delta(&mut s.taken, item, count);
+        s.taken.push(item, count);
         self.mark_pending();
         drop(s);
         notice.changed();

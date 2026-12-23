@@ -165,7 +165,13 @@ fn slope_bounce(p: vec3<f32>, face: vec3<f32>, sky: f32) -> vec3<f32> {
     // 光追按面的朝向给出天光，凹凸的那点差别按天空的明暗补上。
     let sky = sky_on(skin.n);
     let tilt = clamp(bright_of(sky) / max(bright_of(sky_on(face)), 1e-4), 0.5, 1.5);
-    let from_sky = sky * lit.x * lit.x * (1. - traced.a) + traced.rgb * tilt;
+    // 没有光追时粗略补：竖着的面有一半对着地面，看不到那么多天，换成晒着的地面反上来的暖光，不然背阴的白墙偏蓝。
+    var untraced = sky;
+    if GROUND_GLOW > 0. {
+        let up = max(face.y, 0.);
+        untraced = sky * mix(0.5, 1., up) + day.main_light.rgb * EARTH * (max(g.sun.y, 0.) * GROUND_GLOW * (0.65 - 0.35 * face.y));
+    }
+    let from_sky = untraced * lit.x * lit.x * (1. - traced.a) + traced.rgb * tilt;
     let crown = mix(1., crowned(face, to), canopy);
     let lit_room = surrounding(skin.n, vec4(0., lit.yzw), ao) + from_sky * (ao * crown);
     // 晨霭里直射光是金的，背阴处只剩蓝天照着，偏冷；两边一冷一暖，影子才看得出来。

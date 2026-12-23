@@ -1,5 +1,5 @@
 //! 场景回复帧序列的解码与只追加名称表校验；掉落物解码见 `decode_drops`。
-use super::{tables::Tables, take, wire, Scene};
+use super::{tables::Tables, take, wire, Publication, Scene};
 use crate::snapshot::Transfer;
 use anyhow::{bail, ensure, Context, Result};
 use mw_wire::{
@@ -9,9 +9,10 @@ use mw_wire::{
 };
 use mw_world::{BlockId, BlockRegistry, ChunkPos, IdRemap, WaterTones};
 use std::collections::BTreeMap;
+use std::sync::{Arc, Weak};
 
 /// 一块地形装不上的原因。只列前几个名称，存档里可能有很多。
-fn unknown_blocks(mapping: &IdRemap) -> String {
+pub(super) fn unknown_blocks(mapping: &IdRemap) -> String {
     let names = mapping.missing();
     let more = if names.len() > 4 { " 等" } else { "" };
     let shown = names[..names.len().min(4)].join("、");
@@ -19,10 +20,11 @@ fn unknown_blocks(mapping: &IdRemap) -> String {
 }
 
 /// 经校验的不可变视图，缓存须按服务器、世界、玩家和本地方块/物品注册表隔离。
-#[derive(Clone, Debug, PartialEq, Eq)]
+#[derive(Clone)]
 pub struct View {
-    pub(super) scene: Scene,
-    pub(super) tag: [u8; 32],
+    pub(super) scene: Arc<Scene>,
+    pub(super) tag: Option<[u8; 32]>,
+    pub(super) source: Option<Weak<Publication>>,
     pub(super) block_table: SessionTable,
     pub(super) item_table: ItemTable,
     pub(super) local_items: Option<Vec<String>>,
@@ -139,7 +141,7 @@ pub(super) fn decode(
 ) -> Result<(Transfer, View)> {
     let tag = take(&mut bytes)?;
     if bytes.is_empty() {
-        let local = base.filter(|v| v.tag == tag).context("missing base")?;
+        let local = base.filter(|v| v.tag() == tag).context("missing base")?;
         return Ok((Transfer::Unchanged, local.clone()));
     }
     decode_frames(tag, bytes, pos, base, None, registry, local_items)
@@ -210,7 +212,7 @@ fn decode_frames(
                 delta.runs.iter().all(|r| mapping.knows(BlockId(r.block))),
                 unknown_blocks(&mapping)
             );
-            let mut local = prev.scene.clone();
+            let mut local = (*prev.scene).clone();
             ensure!(
                 delta.pos == pos && local.revision == delta.base_rev,
                 "chunk gap"
@@ -232,8 +234,9 @@ fn decode_frames(
     Ok((
         how,
         View {
-            scene,
-            tag,
+            scene: Arc::new(scene),
+            tag: Some(tag),
+            source: None,
             block_table,
             item_table,
             local_items: local_items.map(|s| s.to_vec()),
