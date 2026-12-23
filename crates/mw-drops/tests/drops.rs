@@ -191,3 +191,76 @@ fn load_rejects_duplicate_or_zero_entries_and_keeps_the_old_content() {
     assert!(d.load(vec![(one, 0)], 0).is_err());
     assert_eq!(d.len(), 1);
 }
+
+#[test]
+fn attract_in_skips_unacceptable_drops_and_pulls_acceptable_ones() {
+    use mw_drops::DropLocation;
+    let mut d = Drops::new();
+    let overworld = DropLocation::overworld();
+    let deck = DropLocation::in_space("base:overworld", 42);
+    let blocked = d
+        .spawn_with_in(
+            overworld.clone(),
+            [1.5, 0.2, 0.5],
+            [0.0, -0.5, 0.0],
+            3,
+            9,
+            5,
+            0.0,
+        )
+        .unwrap();
+    let allowed = d
+        .spawn_with_in(
+            overworld.clone(),
+            [1.5, 0.2, 0.5],
+            [0.0, -0.5, 0.0],
+            4,
+            0,
+            2,
+            0.0,
+        )
+        .unwrap();
+    let cooling = d
+        .spawn_with_in(overworld.clone(), [1.5, 0.2, 0.5], [0.0; 3], 4, 0, 2, 0.5)
+        .unwrap();
+    let other_space = d
+        .spawn_with_in(deck, [1.5, 0.2, 0.5], [0.0; 3], 4, 0, 2, 0.0)
+        .unwrap();
+    let mut seen = Vec::new();
+    let seen_cell = std::cell::RefCell::new(&mut seen);
+    d.attract_in(&overworld, [0.5, 0.2, 0.5], 0.05, &|item, data, count| {
+        seen_cell.borrow_mut().push((item, data, count));
+        item == 4
+    });
+    assert_eq!(seen, vec![(3, 9, 5), (4, 0, 2)]);
+    assert_eq!(d.get(blocked).unwrap().pos, [1.5, 0.2, 0.5]);
+    assert_eq!(d.get(blocked).unwrap().vel, [0.0, -0.5, 0.0]);
+    assert!(d.get(allowed).unwrap().pos[0] < 1.5);
+    assert_eq!(d.get(allowed).unwrap().vel, [0.0; 3]);
+    assert_eq!(d.get(cooling).unwrap().pos, [1.5, 0.2, 0.5]);
+    assert_eq!(d.get(other_space).unwrap().pos, [1.5, 0.2, 0.5]);
+}
+
+#[test]
+fn pickup_in_then_attract_in_stops_pulling_once_inventory_fills() {
+    use mw_drops::DropLocation;
+    let mut d = Drops::new();
+    let overworld = DropLocation::overworld();
+    let near = d
+        .spawn_with_in(overworld.clone(), [0.5, 0.2, 0.5], [0.0; 3], 7, 0, 1, 0.0)
+        .unwrap();
+    let far = d
+        .spawn_with_in(overworld.clone(), [1.5, 0.2, 0.5], [0.0; 3], 7, 0, 1, 0.0)
+        .unwrap();
+    let mut room = 1u32;
+    let got = d.pickup_in(&overworld, [0.5, 0.2, 0.5], &mut |_, count| {
+        let take = count.min(room);
+        room -= take;
+        count - take
+    });
+    assert_eq!(got, vec![(7, 1)]);
+    assert!(d.get(near).is_none());
+    d.attract_in(&overworld, [0.5, 0.2, 0.5], 0.05, &|_, _, _| room > 0);
+    assert_eq!(d.get(far).unwrap().pos, [1.5, 0.2, 0.5]);
+    assert_eq!(d.get(far).unwrap().vel, [0.0; 3]);
+}
