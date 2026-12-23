@@ -5,7 +5,7 @@ use mw_mod_drops::DropEnv;
 use mw_motion::Time;
 use mw_space::{Grid, Placed};
 use mw_space_store::SpaceKey;
-use mw_space_walk::{placed_intersects_sim_range, ring_shape_of};
+use mw_space_walk::{placed_intersects_sim_range, ring_drop_gravity, ring_shape_of};
 use mw_world::sim_range::SimRange;
 
 impl SpaceHost {
@@ -16,10 +16,11 @@ impl SpaceHost {
         let space = self.spaces.get(key)?;
         if let Some(ring) = self.rings.get(&key) {
             let now = Time::from_ms(i64::try_from(step_ms).unwrap_or(i64::MAX));
-            let ext_g = self.ring_external_gravity(key, mw_physics::DEFAULT_BASE_GRAVITY);
-            let shape = ring_shape_of(space);
-            let (placed, sample) = ring.frame_sample_for(shape, now, ext_g)?;
-            return Some(DropEnv::vacuum(sample).with_grid(placed.grid));
+            let (own, vac) = (self.owners.contains_key(&key), self.vacuum.contains(&key));
+            let g = ring_drop_gravity(own, vac, mw_physics::DEFAULT_BASE_GRAVITY);
+            let (placed, sample) = ring.frame_sample_for(ring_shape_of(space), now, g.outer)?;
+            let env = DropEnv::vacuum(sample).with_grid(placed.grid);
+            return Some(env.with_deck_pull(g.deck_pull));
         }
         let sample = self.yard.as_ref()?.fleet.frame_sample(key)?;
         Some(DropEnv::vacuum(sample))

@@ -1,6 +1,7 @@
 //! 农耕包的内容声明：全部来自 `mw-mod-farm::host`，单机与服务端同一份。
 
-use crate::registry::{PackContent, PackPhysics};
+use crate::physics::PackPhysics;
+use crate::registry::PackContent;
 use mw_items::{Catalog, DataError};
 use mw_mod_farm::host;
 use mw_physics::{MaterialDef, MaterialId};
@@ -35,6 +36,7 @@ impl PackContent for Farm {
                 },
             )],
             block_materials: vec![(host::FARMLAND_BLOCK.to_owned(), farmland_id)],
+            block_physics: Vec::new(),
             pair_overrides: Vec::new(),
         }
     }

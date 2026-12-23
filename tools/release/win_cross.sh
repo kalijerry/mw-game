@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # 在 Linux 运行器上编 Windows 版：装交叉工具链，把后续步骤要用的环境变量追加进参数给的文件。
-# 只给滚动版用。想换回在 Windows 上编，手动运行时勾选 windows_native。
+# 只给滚动版手动试用：勾选 windows_cross 才走这条路。默认仍在 Windows 上编，真机帧数证明不慢再考虑换。
 set -euo pipefail
 env_file="${1:?缺少环境变量文件}"
 cd "$(dirname "${BASH_SOURCE[0]}")/../.."

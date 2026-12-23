@@ -68,7 +68,7 @@ impl Play {
         let (radius, detail) = effective_view(tier, s.render_distance, s.detail_distance);
         let bushy = bushy_radius(s);
         let cover = cover_range(s.shown_cover());
-        let tilt = s.accessibility.vehicle_tilt;
+        let tilt = s.accessibility.tilts_with_vehicle();
         let wanted_device = s.output_device.clone();
         // 联机时服务端开放到哪就看到哪，雾和远景跟着收。
         let open = self.net.as_ref().and_then(|n| n.open_radius());
@@ -107,7 +107,9 @@ impl Play {
         if self.command.active() {
             return mw_command::FOV_DEGREES;
         }
-        self.vui.ui.ui.settings.fov * sprint_scale
+        let settings = &self.vui.ui.ui.settings;
+        let widen = settings.accessibility.widens_on_sprint();
+        settings.fov * if widen { sprint_scale } else { 1.0 }
     }
 
     /// 本帧交给界面库的输入。刚被叠加界面用掉的按键和文字不再往下传。

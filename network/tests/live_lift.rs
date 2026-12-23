@@ -44,7 +44,7 @@ fn make_save(dir: &Path) -> Result<()> {
     Ok(())
 }
 
-async fn step(c: &LiveClient, lease: u64, sequence: u64, pose: PlayerPose) -> Result<[f32; 3]> {
+async fn step(c: &LiveClient, lease: u64, sequence: u64, pose: PlayerPose) -> Result<[f64; 3]> {
     let update = PlayerMove {
         lease,
         sequence,
@@ -62,12 +62,12 @@ async fn only_a_pad_in_the_same_column_lets_a_player_jump_floors() -> Result<()>
     let u = start_with(&dir, &id, grants(false)?, |_| ()).await?.0;
     let c = &u.client;
     let (_, here) = c.update_presence(Mode::Tcp, PlayerMove::default()).await?;
-    let report = |y: f32, lift| PlayerPose {
+    let report = |y: f64, lift| PlayerPose {
         feet: [0.5, y, 1.5],
         lift,
         ..here.pose
     };
-    let at = |y: f32| report(y, None);
+    let at = |y: f64| report(y, None);
     // 走上第一层的台。
     assert_eq!(step(c, here.lease, 1, at(1.25)).await?, [0.5, 1.25, 1.5]);
     // 八格高处没有台：超出上升预算，位置不动。

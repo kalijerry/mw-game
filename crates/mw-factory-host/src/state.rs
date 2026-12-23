@@ -47,6 +47,8 @@ pub struct FactoryState {
     pub(crate) datacenters: crate::datacenter::DataCenters,
     /// 报警灯与蜂鸣器。
     pub alarms: crate::alarms::Alarms,
+    /// 厂房墙上的压差指示灯。
+    pub(crate) gauges: crate::gauges::Gauges,
     /// 储能阵列。
     pub storage: StorageSite,
     /// 抽水蓄能站。
@@ -199,6 +201,7 @@ impl FactoryState {
                 launch,
                 datacenters: crate::datacenter::DataCenters::new(registry),
                 alarms: crate::alarms::Alarms::new(registry),
+                gauges: crate::gauges::Gauges::new(registry),
                 storage: StorageSite::new(registry),
                 pumped,
                 endgame,

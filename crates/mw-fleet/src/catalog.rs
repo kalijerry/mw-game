@@ -1,7 +1,13 @@
 //! 方块在载具上是什么：多重、多耐撞、是哪种部件，能不能被带走。
 mod patch;
+mod physics;
+
+pub use physics::{
+    aggregate_cargo_mass, cargo_delta_for_cell, shape_volume_fraction, CargoMassSource,
+};
 
 use crate::heading::Heading;
+use mw_physics::PhysicsRegistry;
 use mw_vehicle::{Cell, Part};
 use mw_world::body::{fill_block, Body};
 use mw_world::mount::support_face;
@@ -76,6 +82,17 @@ impl Catalog {
         blocks: usize,
         natural: impl Fn(BlockId) -> bool,
     ) -> Self {
+        Self::read_with_physics(registry, blocks, natural, None)
+    }
+
+    /// 读方块表并优先使用冻结的 [`PhysicsRegistry`] 获取材质密度、阻力系数与水密性。
+    #[must_use]
+    pub fn read_with_physics(
+        registry: &dyn BlockRegistry,
+        blocks: usize,
+        natural: impl Fn(BlockId) -> bool,
+        physics: Option<&PhysicsRegistry>,
+    ) -> Self {
         let ids = || (0..blocks as u32).map(BlockId);
         let is_core = |id| {
             registry
@@ -88,7 +105,7 @@ impl Catalog {
             Some((id, *part))
         };
         Self {
-            cells: ids().map(|id| cell(registry, id)).collect(),
+            cells: ids().map(|id| cell(registry, id, physics)).collect(),
             wild: ids().map(natural).collect(),
             leans: ids().map(|id| leans(registry, id)).collect(),
             solid: ids().map(|id| registry.is_solid(id)).collect(),
@@ -259,7 +276,11 @@ fn toughness(registry: &dyn BlockRegistry, id: BlockId) -> f32 {
     }
 }
 
-fn cell(registry: &dyn BlockRegistry, id: BlockId) -> Option<Cell> {
+fn cell(
+    registry: &dyn BlockRegistry,
+    id: BlockId,
+    physics: Option<&PhysicsRegistry>,
+) -> Option<Cell> {
     let d = registry.def(id).filter(|_| id != AIR)?;
     let name = family(registry, d);
     if let Some((_, c)) = PARTS.iter().find(|(part, _)| *part == name) {
@@ -269,15 +290,11 @@ fn cell(registry: &dyn BlockRegistry, id: BlockId) -> Option<Cell> {
     if d.liquid || d.fluid.is_some() || d.break_ms == UNBREAKABLE {
         return None;
     }
-    let mass = match d.harvest.map(|h| h.kind) {
-        _ if !d.solid => 0.05,
-        _ if d.translucent => 0.6,
-        Some(ToolKind::Pickaxe) => 1.6,
-        Some(ToolKind::Shovel) => 1.2,
-        Some(ToolKind::Shears) => 0.2,
-        Some(ToolKind::Axe) | None => 0.5,
-    };
-    let mut c = Cell::block(mass, toughness(registry, id));
-    c.solid = d.solid;
-    Some(c)
+    Some(physics::block_cell(
+        registry,
+        d,
+        name,
+        toughness(registry, id),
+        physics,
+    ))
 }

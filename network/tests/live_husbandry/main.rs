@@ -2,6 +2,7 @@
 #![cfg(feature = "husbandry")]
 
 mod herd;
+mod hive;
 mod refs;
 mod rig;
 mod tend;
@@ -102,6 +103,7 @@ async fn single_player_save_opens_binds_and_advances_to_the_same_bytes() -> Resu
     let r = rig(
         Saved {
             domain: Some(sp.save()),
+            hive: false,
             actors: group,
         },
         true,
@@ -155,6 +157,7 @@ async fn dormant_husbandry_domain_survives_a_server_without_the_pack() -> Result
     let r = rig_with(
         Saved {
             domain: Some(before.clone()),
+            hive: false,
             actors: group,
         },
         true,
