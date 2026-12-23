@@ -1,14 +1,18 @@
 //! Ordered residual routing on many-source forests. DFS numbers put each
 //! subtree in one interval, so the child summaries need no per-node lists.
 //! Stores discharge as ordinary ranked supplies, then charge from what is left.
+mod causes;
+mod chains;
 mod charge;
 mod compact;
 mod direct;
 mod dispatch;
 mod grants;
+mod served;
 
 use crate::components::{Components, Graph};
 use crate::{Grid, LoadReq, Power, TermStatus};
+use chains::Chains;
 use compact::{Branch, Compact, Wire};
 pub(super) use grants::Grants;
 
@@ -49,6 +53,8 @@ pub(super) struct Tree {
     /// Nodes that hold a terminal or have asked for power on this layout.
     pinned: Vec<bool>,
     compact: Compact,
+    /// 只有深树才拆链。
+    chains: Option<Chains>,
     // Sorted once by priority, sources before stores and then by index,
     // independent of current fuel and charge.
     order: Vec<Terminal>,
@@ -131,6 +137,7 @@ impl Tree {
             wires,
             pinned,
             compact: Compact::default(),
+            chains: None,
             order,
             deep,
             gave_up: false,
@@ -152,12 +159,9 @@ impl Tree {
         }
         if stale {
             self.compact = Compact::new(&self.wires, &self.pinned, links);
+            self.chains = self.deep.then(|| Chains::new(&self.compact.branches));
         }
         stale
-    }
-
-    pub(super) fn is_deep(&self) -> bool {
-        self.deep
     }
 
     /// Where a grid node sits in the folded tree. Only for pinned nodes.
