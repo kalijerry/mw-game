@@ -6,16 +6,16 @@ use mw_play::{default_items, Survival, VoxelGame};
 use mw_player::FrameInput;
 use mw_scene::voxel::{models::Models, parts_spec::Templates, rig::Look};
 use mw_world::body::fill_name;
-use mw_world::{BlockPos, BlockRegistry, Body, Chunk, ChunkPos, Coord, Registry};
+use mw_world::{coord, BlockPos, BlockRegistry, Body, Chunk, ChunkPos, Coord, Registry};
 use std::collections::BTreeMap;
 use std::sync::Arc;
 use std::time::{Duration, Instant};
 
 pub const FLOOR: i32 = 4;
 /// 加热炉的主格，在出生点正南三格。
-pub const FURNACE: BlockPos = BlockPos::new(8, FLOOR + 1, 11);
-pub const GENERATOR: BlockPos = BlockPos::new(5, FLOOR + 1, 5);
-pub const CRUSHER: BlockPos = BlockPos::new(7, FLOOR + 1, 5);
+pub const FURNACE: BlockPos = BlockPos::new(8, coord(FLOOR + 1), 11);
+pub const GENERATOR: BlockPos = BlockPos::new(5, coord(FLOOR + 1), 5);
+pub const CRUSHER: BlockPos = BlockPos::new(7, coord(FLOOR + 1), 5);
 
 /// 工厂窗口命令的操作编号：放入、加燃料。
 pub const INSERT: u8 = 0;
@@ -33,7 +33,7 @@ pub fn terrain(blocks: &Registry) -> BTreeMap<ChunkPos, Chunk> {
     let mut put = |p: BlockPos, block| all.entry(p.chunk()).or_default().set(p.local(), block);
     for x in -16..64 {
         for z in -16..48 {
-            put(BlockPos::new(x, FLOOR, z), id("base:stone"));
+            put(BlockPos::new(x, coord(FLOOR), z), id("base:stone"));
             // 上面一层区块也要有。
             put(BlockPos::new(x, 31, z), id("base:stone"));
         }

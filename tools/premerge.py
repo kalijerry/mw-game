@@ -5,6 +5,7 @@
 
 PR 的检查跑在当时的主干上，等它跑完，主干往往又进了好几个提交。这里把 PR 合到此刻的主干上，
 在固定的临时工作目录里跑结构检查、废弃旧名检查和受影响工作区的 cargo check（含测试与示例），
+用到格子坐标的包再按 64 位坐标编一遍（写法见 docs/guides/world-coords.md），
 PR 动了着色器时再校验一遍内置着色器。只用本机，不占 CI。
 基本检查已经全绿的 PR 只编它编不到的包：和主干新改动有交叉的、间接依赖 PR 改动的（tools/ci/crossing.py）。
 检查期间主干又动了就接着查，增量编译很快。--merge 时通过后立即按查过的提交 squash 合入。
@@ -146,13 +147,24 @@ def narrow_base(repo, head, main_sha, fork):
 
 def compile_check(name, packages=None):
     """编译错误和编译警告都算不过：CI 的静态分析把警告当错误。"""
-    folder = WORKSPACES[name]
     select = [a for p in packages for a in ("-p", p)] if packages else ["--workspace"]
+    users = basic.coord_users(basic.packages(TREE), name)
+    wide = [p for p in users if not packages or p in packages]
+    if not cargo_check(name, ["cargo", "check", *select, "--all-targets", "--locked"]):
+        return False
+    if not wide:
+        return True
+    print(f"按 64 位格子坐标再编一遍 {name} 工作区", flush=True)
+    if cargo_check(name, basic.wide_command(wide)):
+        return True
+    print("只在 64 位坐标下编不过：世界坐标写成了 i32，改法见 docs/guides/world-coords.md")
+    return False
+
+
+def cargo_check(name, command):
+    folder = WORKSPACES[name]
     env = os.environ | {"CARGO_TARGET_DIR": str(ROOT / folder / "target"), "CARGO_TERM_COLOR": "never"}
-    done = subprocess.run(
-        ["cargo", "check", *select, "--all-targets", "--locked"],
-        cwd=TREE / folder, env=env, capture_output=True, text=True,
-    )
+    done = subprocess.run(command, cwd=TREE / folder, env=env, capture_output=True, text=True)
     bad = done.returncode or re.search(r"^warning: (?!.*generated \d+ warning)", done.stderr, re.M)
     if bad:
         start = re.search(r"^(error|warning)", done.stderr, re.M)
