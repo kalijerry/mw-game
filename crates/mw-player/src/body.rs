@@ -2,6 +2,7 @@
 
 pub(crate) use crate::body_report::{toward, toward_f};
 pub use crate::body_report::{Landing, StepReport};
+use crate::cell::cell_at;
 use crate::climb;
 use crate::collide::{any_solid, body_liquid, liquid_at_medium, supported, sweep, Aabb};
 use crate::config::PlayerConfig;
@@ -152,16 +153,16 @@ impl Body {
             };
             base * amount * c.speed_scale * c.gear_scale * shallow_scale
         };
-        let ladder = climb::on_ladder(v, self.pos);
+        let ladder = climb::on_ladder(v, &self.aabb(c));
         let footing = if let Some(f) = feel {
-            let at = (self.pos + DVec3::Y * 0.4).floor().as_ivec3();
+            let at = cell_at(self.pos + DVec3::Y * 0.4);
             Footing::Liquid {
                 current: v.current(at) * c.current_push,
                 accel: f.accel,
                 friction: f.friction,
             }
         } else if self.on_ground {
-            let under = (self.pos - DVec3::Y * 0.05).floor().as_ivec3();
+            let under = cell_at(self.pos - DVec3::Y * 0.05);
             Footing::Ground {
                 material: v.material(under),
                 speed_scale: c.surface(v.surface(under)).speed,
@@ -277,7 +278,7 @@ impl Body {
         }
 
         self.on_ground = self.vel.y <= 0.0 && supported(v, &self.aabb(c), 0.003);
-        let held = self.on_ground || self.in_liquid || climb::on_ladder(v, self.pos);
+        let held = self.on_ground || self.in_liquid || climb::on_ladder(v, &self.aabb(c));
         self.apex_y = if held {
             self.pos.y
         } else {

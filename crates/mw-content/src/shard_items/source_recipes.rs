@@ -22,6 +22,7 @@ const RECIPES: &[(&str, &str, u32, &str, u64)] = &[
     ("furnace_t2", "slag", 1, "ingot_lead", 4000),
     ("centrifuge_t2", "tailings", 4, "ingot_gold", 4000),
     ("crusher", "coal", 1, "powder_coal", 2000),
+    ("crusher", "charcoal", 1, "powder_carbon", 2000),
     // 六档机壳要把钨锭打成粉再烧结。
     ("crusher", "ingot_tungsten", 1, "powder_tungsten", 4000),
     ("crusher", "ore_sulfur", 1, "powder_sulfur", 2000),
@@ -29,6 +30,9 @@ const RECIPES: &[(&str, &str, u32, &str, u64)] = &[
     ("crusher", "specialty_resin_vine", 1, "powder_resin", 2000),
     ("furnace", "quartz", 1, "boule_quartz", 4000),
     ("former_t1", "powder_resin", 2, "tube_resin", 3000),
+    ("furnace", "clay", 1, "brick", 4000),
+    ("furnace", "glass", 1, "boule_glass", 4000),
+    ("crusher", "specialty_red_crystal", 1, "red_crystal", 2000),
 ];
 
 /// 可接入的原料来源配方。`exists` 判断物品键是否已登记，缺料或缺工位的配方跳过。

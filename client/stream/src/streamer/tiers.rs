@@ -19,9 +19,9 @@ impl ChunkStreamer {
         self.loader.radius_h = radius_h;
         self.refresh_load_offsets();
         self.load_cursor = 0;
-        self.tiered_at = ChunkPos::new(i32::MIN, 0, 0);
+        self.tiered_at = ChunkPos::new(Coord::MIN, 0, 0);
         // 视距变了要马上重新规划，不等节流的间隔。
-        self.planned_at = ChunkPos::new(i32::MIN, 0, 0);
+        self.planned_at = ChunkPos::new(Coord::MIN, 0, 0);
     }
 
     /// 运行中改竖直半径，下一次 `update` 起生效。
@@ -31,7 +31,7 @@ impl ChunkStreamer {
         self.loader.radius_v = radius_v;
         self.refresh_load_offsets();
         self.load_cursor = 0;
-        self.planned_at = ChunkPos::new(i32::MIN, 0, 0);
+        self.planned_at = ChunkPos::new(Coord::MIN, 0, 0);
     }
 
     /// 玩家换了区块后，步长变了的区块重新网格化。

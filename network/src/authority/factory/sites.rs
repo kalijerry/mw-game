@@ -45,6 +45,10 @@ pub(super) fn install(state: &mut FactoryState, registry: &Registry) {
         sites.watch_stock::<mw_packs::GreenhouseView>(mw_packs::GREENHOUSE_STATION_ID);
         sites.watch_fluid::<mw_packs::GreenhouseView>(mw_packs::GREENHOUSE_STATION_ID);
         sites.watch_stock::<mw_packs::CultureView>(mw_packs::LAB_ID);
+        sites.watch_stock::<mw_packs::GeneratorView>(mw_packs::GENERATOR_ID);
+        sites.watch_generation::<mw_packs::GeneratorView>(mw_packs::GENERATOR_ID);
+        sites.watch_needs::<mw_packs::GeneratorView>(mw_packs::GENERATOR_ID);
+        sites.watch_fed_by_chest::<mw_packs::GeneratorView>(mw_packs::GENERATOR_ID);
         sites.watch_stock::<mw_packs::BrewView>(mw_packs::BREW_ID);
         sites.watch_stock::<mw_packs::DistillView>(mw_packs::DISTILL_ID);
         sites.watch_stock::<mw_packs::FurnaceView>(mw_packs::FURNACE_ID);
@@ -52,6 +56,10 @@ pub(super) fn install(state: &mut FactoryState, registry: &Registry) {
         sites.watch_supplies::<mw_packs::FurnaceView>(mw_packs::FURNACE_ID);
         sites.watch_stock::<mw_packs::TableView>(mw_packs::TABLE_ID);
         sites.watch_needs::<mw_packs::TableView>(mw_packs::TABLE_ID);
+        sites.watch_handled::<mw_packs::TableView>(mw_packs::TABLE_ID);
+        sites.watch_hands::<mw_packs::ArmView>(mw_packs::ARM_ID);
+        sites.watch_beside_chest::<mw_packs::ArmView>(mw_packs::ARM_ID);
+        sites.watch_power::<mw_packs::ArmView>(mw_packs::ARM_ID);
         sites.watch_stock::<mw_packs::AltarView>(mw_packs::ALTAR_ID);
         sites.watch_rain::<mw_packs::FarmDeviceView>(mw_packs::FARM_DEVICES_ID);
         sites.watch_world::<mw_packs::FarmManagerView>(

@@ -2,6 +2,7 @@
 
 use crate::catalyst_client::Forges;
 use crate::catalyst_row::{CatalystIds, CatalystWait, Row};
+use mw_endgame::catalyst_milestones::{Node, Nodes, NODE_COST};
 use mw_machine::{Factory, SiteKind, SiteSpec};
 use mw_power::ChargeMode;
 use mw_structure::catalyst_forge_blueprint as blueprint;
@@ -23,6 +24,22 @@ pub struct CatalystReading {
     pub focus: Option<u8>,
     /// 没开工的原因。
     pub wait: Option<CatalystWait>,
+    /// 累计喂入的催化液（毫升）。里程碑按它和完工批数算点。
+    pub fed_ml: u64,
+    /// 点了哪些节点、满汇聚开过多久。
+    pub nodes: Nodes,
+}
+
+impl CatalystReading {
+    /// 已得的里程碑点数。
+    pub fn points(&self) -> u32 {
+        self.nodes.earned(u64::from(self.batches), self.fed_ml)
+    }
+
+    /// 这个节点现在能不能点上或退掉。
+    pub fn can_toggle(&self, node: Node) -> bool {
+        self.nodes.has(node) || self.points() >= self.nodes.spent() + NODE_COST
+    }
 }
 
 /// 没成形时保留的状态。
@@ -31,6 +48,7 @@ pub(crate) struct Kept {
     pub unit: Vec<u8>,
     pub settled: u32,
     pub owed: u32,
+    pub smelt: u8,
 }
 
 /// 催化熔炉站点。
@@ -40,6 +58,7 @@ pub struct CatalystSite {
     hatches: BTreeMap<BlockId, usize>,
     energy: BTreeMap<BlockId, u8>,
     array: Option<BlockId>,
+    coils: BTreeMap<BlockId, u8>,
     tracked: BTreeSet<BlockPos>,
     pub(crate) forges: Forges,
     pub(crate) pending: BTreeMap<BlockPos, Kept>,
@@ -73,6 +92,10 @@ impl CatalystSite {
                 .filter_map(|n| Some((id(&blueprint::catalyst_energy_port_name(n))?, n)))
                 .collect(),
             array: id(blueprint::CATALYST_ARRAY),
+            coils: [6, 7]
+                .into_iter()
+                .filter_map(|n| Some((id(&blueprint::catalyst_coil_name(n))?, n)))
+                .collect(),
             tracked: BTreeSet::new(),
             forges,
             pending: BTreeMap::new(),
@@ -92,7 +115,15 @@ impl CatalystSite {
             batches: r.unit.forge().done,
             focus: (r.unit.forge().converge_array).then(|| (r.unit.focus_permille() / 10) as u8),
             wait: r.wait,
+            fed_ml: r.unit.forge().consumed_ml,
+            nodes: r.unit.nodes(),
         })
+    }
+
+    /// 点上或退掉 `pos` 处熔炉的一个节点。
+    pub fn toggle_node(&mut self, pos: BlockPos, node: Node) -> bool {
+        let mut rows = self.forges.rows.write().unwrap_or_else(|e| e.into_inner());
+        rows.get_mut(&pos).is_some_and(|r| r.unit.toggle_node(node))
     }
 
     /// 在结构复检完成后更新熔炉。`formed` 回答某个控制器位置当前成形的结构。
@@ -121,7 +152,9 @@ impl CatalystSite {
                         self.tracked.insert(pos);
                     }
                 }
-                WorldEvent::ChunkLoaded(c) => {
+                WorldEvent::ChunkLoaded(c)
+                    if mw_world::chunk_may_have(world, c, |b| b == controller) =>
+                {
                     for x in 0..CHUNK_SIZE {
                         for y in 0..CHUNK_SIZE {
                             for z in 0..CHUNK_SIZE {
@@ -174,6 +207,10 @@ impl CatalystSite {
                 let block = world.block(p);
                 block.is_some() && block == self.array
             });
+            let coil = info
+                .cells
+                .iter()
+                .find_map(|&p| self.coils.get(&world.block(p)?).copied());
             let row = rows.entry(pos).or_insert_with(|| {
                 let mut row = Row::new(power.map_or(6, |(_, t)| t));
                 row.unit.set_array(array);
@@ -181,11 +218,13 @@ impl CatalystSite {
                     if let Err(e) = row.unit.restore(&kept.unit) {
                         eprintln!("存档里 {pos:?} 的催化熔炉读不出，按新建处理：{e}");
                     }
-                    (row.settled, row.owed) = (kept.settled, kept.owed);
+                    (row.settled, row.owed, row.smelt) = (kept.settled, kept.owed, kept.smelt);
                 }
                 row
             });
             row.unit.set_array(array);
+            // 区块流出时读不到线圈，保留原来的档位。
+            row.coil = coil.unwrap_or(row.coil);
             for (hatch, at) in row.hatches.iter_mut().zip(hatches) {
                 // 区块流出时读不到口方块，保留原来记下的位置。
                 if at.is_some() {
@@ -218,6 +257,7 @@ impl CatalystSite {
                         unit: row.unit.snapshot(),
                         settled: row.settled,
                         owed: row.owed,
+                        smelt: row.smelt,
                     },
                 );
             }

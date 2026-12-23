@@ -1,14 +1,33 @@
 //! 巨构停靠点：列出当前维度里各座巨构的停靠点，并把玩家送过去。
 //!
-//! 停靠点由结构蓝图声明（相对控制器、朝北时的偏移），这里按实际朝向换算到世界。
-//! “通电”目前按整机是否成形判断。索引在本地工厂里，联机局没有，列表为空。
+//! 换算规则在 `mw-factory-host`。联机局的传送由服务端做：客户端发 `/dock 序号`。
 
 use crate::VoxelGame;
 use glam::Vec3;
 
+#[cfg(feature = "factory")]
+fn points(spots: &[mw_factory_host::DockSpot]) -> Vec<DockPoint> {
+    spots
+        .iter()
+        .zip(1..)
+        .filter_map(|(d, number)| {
+            let [x, y, z] = d.cell;
+            Some(DockPoint {
+                number,
+                name_key: d.name_key()?,
+                feet: Vec3::new(x as f32 + 0.5, y as f32, z as f32 + 0.5),
+                up: Vec3::from_array(d.up.map(|v| v as f32)),
+                powered: d.powered,
+            })
+        })
+        .collect()
+}
+
 /// 世界里的一处停靠点。
 #[derive(Clone, Debug, PartialEq)]
 pub struct DockPoint {
+    /// `/dock` 的序号，从 1 起。
+    pub number: u32,
     /// 显示名的语言键。
     pub name_key: &'static str,
     /// 脚底中心。
@@ -20,30 +39,14 @@ pub struct DockPoint {
 }
 
 impl VoxelGame {
-    /// 当前维度里已知的全部停靠点。
+    /// 当前维度里已知的全部停靠点。联机时用服务端发来的那份。
     #[cfg(feature = "factory")]
     pub fn docks(&self) -> Vec<DockPoint> {
-        use mw_mod_structure::{STAR_FORGE_DOCKS, STAR_FORGE_ID};
-        let Some(factory) = self.dim.simulation.state().factory.as_ref() else {
-            return Vec::new();
-        };
-        let mut out = Vec::new();
-        for (at, facing, powered) in factory.structures.tracked_of(STAR_FORGE_ID) {
-            out.extend(STAR_FORGE_DOCKS.iter().map(|d| {
-                let [x, y, z] = facing.rotate(d.at);
-                DockPoint {
-                    name_key: d.name_key,
-                    feet: Vec3::new(
-                        (at.x + x) as f32 + 0.5,
-                        (at.y + y) as f32,
-                        (at.z + z) as f32 + 0.5,
-                    ),
-                    up: Vec3::from_array(d.up.map(|v| v as f32)),
-                    powered,
-                }
-            }));
+        if let Some(life) = &self.remote_life {
+            return points(&life.marks.docks);
         }
-        out
+        let factory = self.dim.simulation.state().factory.as_ref();
+        factory.map_or_else(Vec::new, |f| points(&f.dock_spots()))
     }
 
     /// 没有工厂的构建里没有巨构。

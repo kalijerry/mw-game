@@ -757,6 +757,9 @@ dependencies = [
 [[package]]
 name = "mw-cheats"
 version = "0.2.0"
+dependencies = [
+ "mw-vehicle-plan",
+]
 
 [[package]]
 name = "mw-chronicle"
@@ -880,6 +883,10 @@ dependencies = [
  "mw-program",
  "mw-world",
 ]
+
+[[package]]
+name = "mw-coord"
+version = "0.2.0"
 
 [[package]]
 name = "mw-core"
@@ -1011,6 +1018,7 @@ dependencies = [
  "mw-mod-power",
  "mw-mod-powerplant",
  "mw-mod-research",
+ "mw-mod-seaport",
  "mw-mod-storage",
  "mw-mod-structure",
  "mw-plant-hall",
@@ -1054,6 +1062,7 @@ name = "mw-forge-ring"
 version = "0.2.0"
 dependencies = [
  "mw-motion",
+ "mw-physics",
  "mw-ring",
  "mw-space-store",
  "mw-space-walk",
@@ -1208,11 +1217,13 @@ dependencies = [
 name = "mw-machine"
 version = "0.2.0"
 dependencies = [
+ "glam 0.29.3",
  "mw-core",
  "mw-industry",
  "mw-items",
  "mw-logistics",
  "mw-payload",
+ "mw-player",
  "mw-power",
  "mw-sandbox",
  "mw-save",
@@ -1605,6 +1616,15 @@ dependencies = [
 ]
 
 [[package]]
+name = "mw-mod-seaport"
+version = "0.2.0"
+dependencies = [
+ "mw-runtime",
+ "mw-sea-lane",
+ "mw-world",
+]
+
+[[package]]
 name = "mw-mod-settle"
 version = "0.2.0"
 dependencies = [
@@ -1759,6 +1779,7 @@ dependencies = [
  "mw-mod-powerplant",
  "mw-mod-reactor",
  "mw-mod-research",
+ "mw-mod-seaport",
  "mw-mod-settle",
  "mw-mod-structure",
  "mw-mod-survey",
@@ -1820,6 +1841,7 @@ name = "mw-player"
 version = "0.2.0"
 dependencies = [
  "glam 0.29.3",
+ "mw-coord",
  "mw-physics",
  "mw-ring",
  "mw-space",
@@ -1961,6 +1983,7 @@ dependencies = [
 name = "mw-runtime"
 version = "0.2.0"
 dependencies = [
+ "mw-coord",
  "mw-migrate",
  "mw-save",
  "mw-telemetry",
@@ -1980,6 +2003,7 @@ dependencies = [
 name = "mw-save"
 version = "0.2.0"
 dependencies = [
+ "mw-coord",
  "mw-world",
  "mw-worldgen",
 ]
@@ -1998,6 +2022,10 @@ version = "0.2.0"
 dependencies = [
  "mw-world",
 ]
+
+[[package]]
+name = "mw-sea-lane"
+version = "0.2.0"
 
 [[package]]
 name = "mw-seed-preview"
@@ -2103,6 +2131,7 @@ dependencies = [
 name = "mw-telemetry"
 version = "0.2.0"
 dependencies = [
+ "mw-coord",
  "mw-trace",
  "serde_json",
 ]
@@ -2254,6 +2283,9 @@ dependencies = [
 [[package]]
 name = "mw-world"
 version = "0.2.0"
+dependencies = [
+ "mw-coord",
+]
 
 [[package]]
 name = "mw-worldgen"

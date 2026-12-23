@@ -1,14 +1,13 @@
 //! 实时权威服务端内核、幂等命令协议与无图形客户端连接库。
 #![deny(missing_docs)]
-
 pub(crate) const INTEREST_REQUEST: &[u8; 4] = b"MWI1";
 mod act_terrain;
 mod act_views;
 mod act_window;
 mod block_table;
 mod boundary;
+mod boundary_bg;
 mod boundary_dims;
-mod bucket;
 mod cargo_query;
 mod cart_codec;
 mod chat;
@@ -34,6 +33,7 @@ mod client_factory;
 mod client_motion;
 mod client_vault;
 mod client_vehicle;
+mod clock;
 mod cmd_names;
 mod combat;
 mod command;
@@ -57,6 +57,7 @@ mod command_target;
 mod command_tests;
 mod command_village;
 mod core_sample;
+mod cut_codec;
 mod death;
 mod death_armor;
 #[cfg(test)]
@@ -72,6 +73,8 @@ mod diet_io;
 mod dim_route;
 mod dim_switch;
 mod dispatch;
+mod dock_codec;
+mod docks;
 mod drop_field;
 mod drop_replay;
 mod drop_space;
@@ -97,6 +100,7 @@ mod exec_craft_xp_tests;
 mod exec_crew;
 mod exec_deck;
 mod exec_deck_drops;
+mod exec_deck_ring;
 mod exec_deck_sight;
 mod exec_enchant;
 mod exec_factory;
@@ -124,10 +128,13 @@ mod factory_step;
 mod farm;
 mod fishing;
 mod forces;
+mod frontier_loot;
+mod frontier_villages;
 mod gate;
 mod grants;
 mod grants_policy;
 mod hamlets;
+mod hand_use;
 mod handoff;
 #[cfg(test)]
 mod handoff_beat_tests;
@@ -140,6 +147,7 @@ mod hopper;
 mod host_write;
 mod husbandry;
 mod inv_query;
+mod label_codec;
 mod land;
 mod life_env;
 mod life_plan;
@@ -158,6 +166,7 @@ mod packs;
 mod players;
 mod players_io;
 mod sculpt;
+mod ship_codec;
 mod treasure;
 mod vault_query;
 mod vault_reach;
@@ -197,6 +206,7 @@ mod srv_cmd_forceload;
 mod srv_cmd_parse;
 mod state;
 mod terrain;
+mod tick;
 mod tool_use;
 mod vault_tools;
 mod vitals;
@@ -245,7 +255,7 @@ pub use factory_query::MachineSnapshot;
 pub(crate) use factory_query::FACTORY_REQUEST;
 pub use grants::{
     hash_ticket, AuthorityGrants, CommandPerm, TicketDigest, DEFAULT_SIM_DISTANCE, DEFAULT_VIEW,
-    MAX_VIEW,
+    MAX_VIEW, OWNER,
 };
 pub use handshake::HandshakeReply;
 pub(crate) use handshake::REQUIREMENTS_REQUEST;
@@ -274,6 +284,7 @@ pub(crate) use recovery::{QUERY_REQUEST, SPAWN_REQUEST};
 pub(crate) use roster::ROSTER_REQUEST;
 pub use roster::{RosterSnapshot, MAX_ROSTER_PLAYERS};
 pub use service::{AuthorityConfig, AuthorityService};
+pub use ship_codec::{decode_ships, encode_ships, MAX_SHIPS};
 pub(crate) use srv_cmd::SERVER_CMD_REQUEST;
 pub use srv_cmd::{
     ServerCommand, ServerCommandOutcome, ServerCommandReceipt, ServerTimeOp, MAX_SERVER_CMD_LEN,

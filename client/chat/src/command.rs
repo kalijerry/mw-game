@@ -1,6 +1,6 @@
 //! 解析后的命令。只描述意图，不含执行方式。
 
-pub use mw_cheats::{Cheat, GameMode};
+pub use mw_cheats::{Cheat, GameMode, RingCmd};
 
 /// 坐标分量：绝对值，或相对当前位置的偏移（命令里写 `~` 或 `~3`）。
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -94,6 +94,8 @@ pub enum Command {
     /// `None` 为切换小地图。
     Minimap(Option<bool>),
     Waypoint(WaypointOp),
+    /// 列出巨构停靠点；带序号时传送过去。
+    Dock(Option<u32>),
     /// 动作消息：`* 名字 文本`。
     Me(String),
     ClearChat,
@@ -159,6 +161,7 @@ impl Command {
             Self::Map => "map",
             Self::Minimap(_) => "minimap",
             Self::Waypoint(_) => "waypoint",
+            Self::Dock(_) => "dock",
             Self::Me(_) => "me",
             Self::ClearChat => "clearchat",
             Self::Kill => "kill",
@@ -170,6 +173,15 @@ impl Command {
             Self::Vehicle(_) => "vehicle",
             Self::Edit(_) | Self::Boxlist { .. } => "edit",
             Self::Forceload(_) => "forceload",
+        }
+    }
+
+    /// `/dock` 的参数：空为列出，数字为序号。
+    pub(crate) fn dock(args: &[&str]) -> Option<Self> {
+        match args {
+            [] => Some(Self::Dock(None)),
+            [n] => n.parse().ok().map(|n| Self::Dock(Some(n))),
+            _ => None,
         }
     }
 
@@ -201,6 +213,9 @@ impl Command {
             Self::Cheats(v) => Cheat::Cheats(v),
             Self::Seed => Cheat::Seed,
             Self::Diet => Cheat::Diet,
+            Self::Ring(RingOp::Build) => Cheat::Ring(RingCmd::Build),
+            Self::Ring(RingOp::Clear) => Cheat::Ring(RingCmd::Clear),
+            Self::Vehicle(Some(ref kind)) => return Cheat::parse("vehicle", &[kind])?,
             _ => return None,
         })
     }

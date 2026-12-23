@@ -23,12 +23,14 @@ mod dock;
 mod edit;
 mod fleet;
 mod gather;
+mod gauge;
 mod ground;
 mod guess;
 mod heading;
 mod launch;
 mod loose;
 mod mirror;
+mod motor;
 mod moving;
 mod note;
 mod park;
@@ -38,13 +40,14 @@ mod seen;
 
 pub use bodies::orphans;
 pub use catalog::{
-    Catalog, BURNER, CORE, ENGINE, ENVELOPE, FIN, GYRO, PROPELLER, ROTOR, WHEEL, WING,
+    Catalog, BURNER, CORE, ENGINE, ENVELOPE, FIN, GYRO, MOTOR, PROPELLER, ROTOR, WHEEL, WING,
 };
 pub use catch::catches;
 pub use deploy::Kit;
-pub use dock::Mouth;
+pub use dock::{Docked, Mouth, Trade};
 pub use fleet::{Fleet, Lost};
 pub use gather::{Stop, MOST};
+pub use gauge::Gauge;
 pub use heading::Heading;
 pub use loose::LOOSE_MOST;
 pub use mirror::Playback;

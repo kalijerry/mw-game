@@ -8,7 +8,10 @@
 //! 主格是 [`StateKind::Facing4`] 状态族，朝向变了，占的格子跟着转。
 //! 世界里两边对不上时（爆炸炸掉一角、命令改了主格）由 [`mend`] 收拾。
 
-use std::collections::{BTreeSet, VecDeque};
+mod link;
+
+use link::{linked, steps};
+use mw_coord::{coord, delta3, Coord};
 use std::sync::Arc;
 
 use crate::block::{BlockDef, BlockId, BlockRegistry, Registry, AIR};
@@ -57,36 +60,6 @@ fn in_reach([x, y, z]: [i32; 3]) -> bool {
     x.abs() <= REACH && z.abs() <= REACH && (0..HEIGHT).contains(&y) && [x, y, z] != [0; 3]
 }
 
-/// 一步能退的全部格数。
-fn steps() -> impl Iterator<Item = [i32; 3]> {
-    let across = || -REACH..=REACH;
-    (0..HEIGHT)
-        .flat_map(move |y| across().flat_map(move |z| across().map(move |x| [x, y, z])))
-        .filter(|s| *s != [0; 3])
-}
-
-/// 给每一格找好退回主格的路：离主格近的直接退到主格，远的退到已经通了的那一格。
-fn linked(cells: &[[i32; 3]]) -> Result<Vec<Cell>, [i32; 3]> {
-    let mut left: BTreeSet<_> = cells.iter().copied().collect();
-    left.remove(&[0; 3]);
-    let mut out = Vec::with_capacity(left.len());
-    let mut open = VecDeque::from([[0; 3]]);
-    while let Some(from) = open.pop_front() {
-        for link in steps() {
-            let at = std::array::from_fn(|i| from[i] + link[i]);
-            if left.remove(&at) {
-                open.push_back(at);
-                out.push(Cell { at, link });
-            }
-        }
-    }
-    out.sort_unstable();
-    match left.first() {
-        Some(bad) => Err(*bad),
-        None => Ok(out),
-    }
-}
-
 /// 占位方块的登记名。
 pub fn fill_name([x, y, z]: [i32; 3]) -> String {
     format!("base:body_{}_{y}_{}", x + REACH, z + REACH)
@@ -95,6 +68,13 @@ pub fn fill_name([x, y, z]: [i32; 3]) -> String {
 impl Registry {
     /// 登记共用的占位方块。重复调用不再登记。
     pub fn register_fills(&mut self) -> Result<(), String> {
+        // 逐个登记，最后一个在就是全都在。每台整机都要来问一次，不必次次查遍。
+        if steps()
+            .last()
+            .is_some_and(|l| self.lookup(&fill_name(l)).is_some())
+        {
+            return Ok(());
+        }
         for link in steps() {
             let name = fill_name(link);
             if self.lookup(&name).is_some() {
@@ -112,7 +92,7 @@ impl Registry {
     }
 
     /// 登记一台整机，四个朝向各一个编号，返回朝北的编号。`cells` 是朝北时主格以外要占的格子。
-    /// 主格不挡邻面，也不挡光。
+    /// 主格不挡邻面，也不挡光。`base.hull` 给朝北的外形，其余朝向跟着转。
     pub fn register_body(&mut self, base: BlockDef, cells: &[[i32; 3]]) -> Result<BlockId, String> {
         let near = |c: &[i32; 3]| c.iter().all(|v| v.abs() <= SPAN);
         if let Some(bad) = cells.iter().find(|c| !near(c)) {
@@ -137,6 +117,7 @@ impl Registry {
             cells.sort_unstable();
             let def = &mut self.defs[first.0 as usize + usize::from(turn)];
             def.body = Some(Body::Home(cells.into()));
+            def.hull = def.hull.as_ref().map(|h| h.facing(turn));
         }
         Ok(first)
     }
@@ -165,7 +146,7 @@ pub fn home_of(
     match reg.body(block)? {
         Body::Home(_) => Some((at, block)),
         Body::Fill(link) => {
-            let look = |p: [i32; 3]| world.block(BlockPos::new(p[0], p[1], p[2]));
+            let look = |p: [Coord; 3]| world.block(BlockPos::new(p[0], p[1], p[2]));
             let home = trace([at.x, at.y, at.z], *link, look, |b| reg.body(b).cloned())?;
             let home = BlockPos::new(home[0], home[1], home[2]);
             Some((home, world.block(home)?))
@@ -176,13 +157,13 @@ pub fn home_of(
 /// `at` 处放着（或刚拆掉）占位格 `link` 时，顺着退回它所属的主格。
 /// 中途断了，或主格并不占着这一格时为空。
 pub fn trace(
-    at: [i32; 3],
+    at: [Coord; 3],
     link: [i32; 3],
-    block: impl Fn([i32; 3]) -> Option<BlockId>,
+    block: impl Fn([Coord; 3]) -> Option<BlockId>,
     body: impl Fn(BlockId) -> Option<Body>,
-) -> Option<[i32; 3]> {
-    let back = |p: [i32; 3], by: [i32; 3]| -> Option<[i32; 3]> {
-        let step = |i: usize| p[i].checked_sub(by[i]);
+) -> Option<[Coord; 3]> {
+    let back = |p: [Coord; 3], by: [i32; 3]| -> Option<[Coord; 3]> {
+        let step = |i: usize| p[i].checked_sub(coord(by[i]));
         Some([step(0)?, step(1)?, step(2)?])
     };
     let mut home = back(at, link)?;
@@ -190,7 +171,7 @@ pub fn trace(
         match body(block(home)?)? {
             Body::Fill(next) => home = back(home, next)?,
             Body::Home(cells) => {
-                let at = back(at, home)?;
+                let at = delta3(at, home);
                 return holds(&cells, Cell { at, link }).then_some(home);
             }
         }
@@ -236,7 +217,7 @@ pub fn mend(
                 }
             }
             Some(Body::Fill(link)) if old != new && world.block(pos) != Some(old) => {
-                let look = |p: [i32; 3]| world.block(BlockPos::new(p[0], p[1], p[2]));
+                let look = |p: [Coord; 3]| world.block(BlockPos::new(p[0], p[1], p[2]));
                 let home = trace([pos.x, pos.y, pos.z], *link, look, |b| reg.body(b).cloned());
                 let home = home.map(|h| BlockPos::new(h[0], h[1], h[2]));
                 if let Some((home, block)) = home.and_then(|h| Some((h, world.block(h)?))) {

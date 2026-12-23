@@ -2,23 +2,24 @@
 //! 成长、杂交与存档规则都在 `mw-mod-farm`，这里只把世界变化翻译成读数和命令。
 
 use crate::look_extra::LookLine;
-use crate::packs::farm_data::{
-    ClientGrid, CROP_STAGE_BLOCKS, FARMLAND_BLOCK, PRODUCE_WHEAT, SEED_WHEAT,
-};
+use crate::packs::farm_data::{ClientGrid, FARMLAND_BLOCK};
 use crate::packs::farm_plants::step_plants;
 use crate::PackContext;
-use mw_crops::{Block as CropBlock, PlotState};
-use mw_mod_farm::host::{Env, FarmHost};
+use mw_crops::{Block as CropBlock, PlotState, Traits, WILD_TRAITS};
+use mw_items::ItemStack;
+use mw_mod_farm::host::{seed_data, Env, FarmHost, FieldCrop, TRAITS_KEY};
 use mw_mod_farm::CellView;
 #[cfg(test)]
 use mw_mod_terrain::TerrainState;
 use mw_runtime::local::Interval;
 use mw_world::{BlockAccess, BlockId, BlockPos, BlockRegistry, Registry, World, WorldEvent};
 
-pub(crate) use mw_mod_farm::host::{crop_stage_of, stage_block_name};
+pub(crate) use mw_mod_farm::host::crop_stage_of;
 
-/// 计算把作物方块同步到指定阶段所需的写入。作物被别的方块替换时，迟到的阶段变化不能再把它盖掉。
+/// 计算把耕地上方的方块同步到指定阶段所需的写入：作物换阶段，空架长出后代时换成作物。
+/// 上方被别的方块替换时，迟到的阶段变化不能再把它盖掉。
 pub(crate) fn crop_sync_edit(
+    host: &FarmHost,
     world: &World,
     registry: &Registry,
     farm_pos: BlockPos,
@@ -26,17 +27,18 @@ pub(crate) fn crop_sync_edit(
 ) -> Option<(BlockPos, BlockId)> {
     let y = farm_pos.y.checked_add(1)?;
     let above = BlockPos::new(farm_pos.x, y, farm_pos.z);
-    let id = world.block(above)?;
-    let current = registry.def(id).and_then(|d| crop_stage_of(&d.name))?;
-    if stage == current || !world.may_edit(above) {
+    let current = registry.def(world.block(above)?)?;
+    if !world.may_edit(above) {
         return None;
     }
-    Some((above, registry.lookup(stage_block_name(stage))?))
+    let name = host.shown_block(farm_pos, &current.name, stage)?;
+    Some((above, registry.lookup(name)?))
 }
 
 /// 经地形域把作物方块同步到已开始的阶段。
 #[cfg(test)]
 pub(crate) fn sync_crop_block(
+    host: &FarmHost,
     world: &mut World,
     registry: &Registry,
     terrain: &mut TerrainState,
@@ -44,9 +46,31 @@ pub(crate) fn sync_crop_block(
     stage: u8,
     now_ms: u64,
 ) {
-    if let Some(edit) = crop_sync_edit(world, registry, farm_pos, stage) {
+    if let Some(edit) = crop_sync_edit(host, world, registry, farm_pos, stage) {
         crate::actions::commit_terrain_checked(world, registry, terrain, &[edit], now_ms);
     }
+}
+
+/// 收获到的种子：带性状时直接放进背包（掉落物带不了附加数据），放不下的按普通种子掉落。
+fn give_seeds(ctx: &mut PackContext<'_>, pos: BlockPos, key: &str, count: u32, traits: Traits) {
+    let data = seed_data(traits);
+    let mut left = count;
+    if let (Some(data), Some(id), Some(inv)) = (data, ctx.items.id(key), ctx.inv.as_deref_mut()) {
+        let stack = ctx
+            .items
+            .with_entry(ItemStack::new(id, count), TRAITS_KEY, Some(data));
+        left = inv.give(ctx.items, stack).map_or(0, |s| s.count);
+        let [growth, fruit, resist] =
+            [traits.growth, traits.fruit, traits.resist].map(|v| v.to_string());
+        let args = [
+            ("growth", growth.as_str()),
+            ("fruit", fruit.as_str()),
+            ("resist", resist.as_str()),
+        ];
+        ctx.notices
+            .push(crate::i18n::tr_args("play.farm.seed_traits", &args));
+    }
+    let _ = ctx.drop_by_key(pos, key, left);
 }
 
 pub(crate) fn env_of<'a>(ctx: &'a PackContext<'_>) -> Env<'a> {
@@ -74,7 +98,7 @@ pub(crate) fn step_frame(
     });
     let mut edits = Vec::new();
     for &(pos, stage) in &stepped.sync {
-        if let Some(edit) = crop_sync_edit(ctx.world, ctx.registry, pos, stage) {
+        if let Some(edit) = crop_sync_edit(host, ctx.world, ctx.registry, pos, stage) {
             edits.push(edit);
         }
     }
@@ -91,7 +115,7 @@ pub(crate) fn refresh_cell(host: &mut FarmHost, ctx: &mut PackContext<'_>, pos: 
     };
     let (ready, stage) = host.refresh(&grid, env_of(ctx), pos, ctx.now_ms);
     if let Some(stage) = stage {
-        if let Some((above, block)) = crop_sync_edit(ctx.world, ctx.registry, pos, stage) {
+        if let Some((above, block)) = crop_sync_edit(host, ctx.world, ctx.registry, pos, stage) {
             ctx.commit_block(above, block);
         }
     }
@@ -105,19 +129,28 @@ pub(crate) fn harvest_cell(
     farm_pos: BlockPos,
 ) -> bool {
     refresh_cell(host, ctx, farm_pos);
+    let Some(crop) = host.crop_at(farm_pos) else {
+        return false;
+    };
+    let traits = host.traits_at(farm_pos).unwrap_or(WILD_TRAITS);
     let Some(drops) = host.harvest_with_drops(farm_pos, ctx.seed, ctx.now_ms) else {
         return false;
     };
     let above = farm_pos.offset([0, 1, 0]);
-    let _ = ctx.drop_by_key(above, PRODUCE_WHEAT, drops.produce);
-    let _ = ctx.drop_by_key(above, SEED_WHEAT, drops.seeds);
-    if let Some(s1) = ctx.registry.lookup(CROP_STAGE_BLOCKS[0]) {
+    let _ = ctx.drop_by_key(above, crop.produce, drops.produce);
+    give_seeds(ctx, above, crop.seed, drops.seeds, traits);
+    if let Some(s1) = ctx.registry.lookup(crop.blocks[0]) {
         ctx.commit_block(above, s1);
     }
     true
 }
 
-pub(crate) fn format_look(cell: &CellView, block_id: &str) -> Vec<LookLine> {
+pub(crate) fn format_look(
+    cell: &CellView,
+    crop: Option<&FieldCrop>,
+    block_id: &str,
+    traits: Option<Traits>,
+) -> Vec<LookLine> {
     let is_crop = crop_stage_of(block_id).is_some();
     let nutrient_s = cell.nutrient.to_string();
     let mut lines = vec![LookLine::brief(crate::i18n::tr_args(
@@ -125,23 +158,45 @@ pub(crate) fn format_look(cell: &CellView, block_id: &str) -> Vec<LookLine> {
         &[("value", &nutrient_s)],
     ))];
     if let Some(state) = &cell.state {
+        let id = crop.map_or("wheat", |c| c.id);
+        let name = crate::i18n::tr(&format!("play.farm.crop.{id}"));
+        let name = [("name", name.as_str())];
         let status = match state {
-            PlotState::Mature => crate::i18n::tr("play.farm.wheat_mature"),
+            PlotState::Mature => crate::i18n::tr_args("play.farm.crop_mature", &name),
             PlotState::Growing { stage, .. } => {
-                let stage_s = stage.to_string();
-                crate::i18n::tr_args("play.farm.wheat_stage", &[("stage", &stage_s)])
+                let max = crop.map_or(4, |c| c.stages).to_string();
+                let stage = stage.to_string();
+                let args = [name[0], ("stage", stage.as_str()), ("max", max.as_str())];
+                crate::i18n::tr_args("play.farm.crop_stage", &args)
             }
-            PlotState::Blocked(CropBlock::Dry) => crate::i18n::tr("play.farm.wheat_dry"),
-            PlotState::Blocked(CropBlock::Dark) => crate::i18n::tr("play.farm.wheat_dark"),
-            PlotState::Blocked(CropBlock::Climate(_)) => crate::i18n::tr("play.farm.wheat_climate"),
+            PlotState::Blocked(CropBlock::Dry) => crate::i18n::tr_args("play.farm.crop_dry", &name),
+            PlotState::Blocked(CropBlock::Dark) => {
+                crate::i18n::tr_args("play.farm.crop_dark", &name)
+            }
+            PlotState::Blocked(CropBlock::Climate(_)) => {
+                crate::i18n::tr_args("play.farm.crop_climate", &name)
+            }
             PlotState::Blocked(CropBlock::Nutrient { .. }) => {
-                crate::i18n::tr("play.farm.wheat_nutrient")
+                crate::i18n::tr_args("play.farm.crop_nutrient", &name)
             }
             PlotState::Blocked(CropBlock::Substrate(s)) => {
-                crate::i18n::tr_args("play.farm.wheat_substrate", &[("name", s)])
+                let args = [name[0], ("substrate", s.as_str())];
+                crate::i18n::tr_args("play.farm.crop_substrate", &args)
             }
         };
         lines.insert(0, LookLine::brief(status));
+        if let Some(t) = traits {
+            let [growth, fruit, resist] = [t.growth, t.fruit, t.resist].map(|v| v.to_string());
+            let args = [
+                ("growth", growth.as_str()),
+                ("fruit", fruit.as_str()),
+                ("resist", resist.as_str()),
+            ];
+            lines.push(LookLine::detail(crate::i18n::tr_args(
+                "play.farm.traits",
+                &args,
+            )));
+        }
     } else if !is_crop && block_id == FARMLAND_BLOCK {
         lines.push(LookLine::detail(crate::i18n::tr("play.farm.plant_hint")));
     }

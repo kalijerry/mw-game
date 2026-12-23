@@ -42,6 +42,7 @@ impl FactoryState {
         self.drain_compute();
         self.drain_endgame();
         out.extend(self.plant_events(world, events));
+        out.extend(self.seaport.apply(world, events));
         out.extend(
             self.industry
                 .run_pipes(world, &mut self.conduits, containers, events),
@@ -82,10 +83,6 @@ impl FactoryState {
         self.star_forges.relink(factory);
         self.press_lines.apply(factory, world, events);
         self.rigs.apply(factory, world, events);
-        self.bulk_furnaces
-            .apply(factory, seen, events, structures.controllers(), |pos| {
-                structures.formed(pos)
-            });
     }
 
     /// 对照测试与排查用：下一次处理时面件全部重接、报警器全部重查。结果应当与增量处理一致。
@@ -150,14 +147,20 @@ impl FactoryState {
         }
         self.sync_camera_loads();
         self.sync_site_loads();
+        self.sync_site_generation();
+        self.industry.shop.factory.link_motors();
+        self.seaport.sync_loads(&mut self.industry.shop.factory);
         let before = self.industry.now_ms();
         self.industry.advance_shop_scheduled(dt_ms, pool, phase)?;
+        self.apply_site_generation()?;
         self.plant.advance(dt_ms);
+        self.seaport.advance(&mut self.industry, dt_ms);
         self.drain_compute();
         self.drain_endgame();
         if let Some(sites) = &mut self.sites {
             sites.advance(dt_ms)?;
             sites.pump_supplies()?;
+            sites.pump_hands()?;
             sites.collect(self.industry.shop.items());
         }
         self.pump_site_fluids()?;

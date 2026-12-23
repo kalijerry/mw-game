@@ -7,6 +7,7 @@ use super::light_jobs::{MIN_MISSES, MISS_BUDGET};
 use super::*;
 use crate::convert::part;
 use crate::snapshot::Snapshot;
+use mw_coord::coord;
 use mw_scene::voxel::lamps::lamps_in;
 use mw_world::{estimate_open, estimate_sky, CoarseView, LodMesher, SharedChunk};
 
@@ -71,7 +72,7 @@ impl ChunkStreamer {
         if around.iter().all(|p| p.lit.is_some()) {
             return Vec::new();
         }
-        let top = self.center.y + self.cfg.radius_v + self.loader.hysteresis;
+        let top = self.center.y + coord(self.cfg.radius_v) + coord(self.loader.hysteresis);
         (pos.y + 3..=top + 1)
             .step_by(3)
             .flat_map(|y| self.world.share_around(ChunkPos::new(pos.x, y, pos.z), 1))

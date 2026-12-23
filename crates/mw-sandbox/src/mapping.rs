@@ -101,6 +101,22 @@ pub fn is_no_drop(block: &str) -> bool {
 /// 能藏着野生麦种的草。
 const SEED_GRASS: [&str; 2] = ["base:grass_tuft", "base:tall_grass"];
 
+/// 草里另外藏着的其他作物种子。
+const WILD_SEEDS: [&str; 12] = [
+    "seed_rye",
+    "seed_rice",
+    "seed_maize",
+    "seed_carrot",
+    "seed_cabbage",
+    "seed_potato",
+    "seed_bean",
+    "seed_pumpkin",
+    "seed_tomato",
+    "seed_chili",
+    "seed_melon",
+    "seed_berry",
+];
+
 /// `(树叶, 能掉的树苗)`。
 const LEAF_SAPLINGS: [(&str, &str); 8] = [
     ("base:leaves", "sapling_oak"),
@@ -115,7 +131,8 @@ const LEAF_SAPLINGS: [(&str, &str); 8] = [
 
 /// 拆 `pos` 处的方块时在固定掉落之外再给的物品名。
 ///
-/// 约八分之一的草丛藏着一粒小麦种子，是农耕的第一份种子来源。由坐标决定，
+/// 约八分之一的草丛藏着一粒种子，是农耕的第一份种子来源：一半是小麦，另一半在
+/// 其他露天作物里按坐标挑一种。由坐标决定，
 /// 单机与服务端一致，重放不变；草本身放不回去，刷不出第二粒。
 /// 树叶约十六分之一掉对应树苗。
 /// 没装农耕包时物品表里没有种子和树苗，返回 `None`。
@@ -134,7 +151,15 @@ pub fn bonus_drop(items: &ItemRegistry, block: &str, pos: [i32; 3]) -> Option<&'
     let mixed = pos.iter().fold(0x9e37_79b9_7f4a_7c15_u64, |h, &v| {
         (h ^ u64::from(v as u32)).wrapping_mul(0xbf58_476d_1ce4_e5b9)
     });
-    ((mixed >> 32) & mask == 0).then_some(item)
+    if (mixed >> 32) & mask != 0 {
+        return None;
+    }
+    // 掉不掉由上面几位决定，掉哪种取更高的位。
+    if item == SEED && (mixed >> 48) & 1 == 1 {
+        let wild = WILD_SEEDS[(mixed >> 49) as usize % WILD_SEEDS.len()];
+        return Some(if items.id(wild).is_some() { wild } else { item });
+    }
+    Some(item)
 }
 
 /// 拆掉这个方块对应的物品名（显示名、取块用）。
@@ -160,29 +185,9 @@ pub fn item_for_block(items: &ItemRegistry, block: &str) -> Option<String> {
     if items.id(base).is_some() {
         return Some(base.to_owned());
     }
-    signal_item(name)
+    crate::signal_names::signal_item(name)
         .filter(|b| items.id(b).is_some())
         .map(str::to_owned)
-}
-
-/// 信号元件换了设置也还是同一种物品。
-const SIGNAL_MODES: [(&str, &str); 5] = [
-    ("signal_delay_2", "signal_delay"),
-    ("signal_delay_4", "signal_delay"),
-    ("signal_delay_8", "signal_delay"),
-    ("signal_gate_xor", "signal_gate"),
-    ("signal_compare_subtract", "signal_compare"),
-];
-
-/// 去掉信号电路方块名里的朝向、外观和设置，得到物品名。
-fn signal_item(name: &str) -> Option<&str> {
-    let name = name.split(':').next()?;
-    let name = name
-        .strip_suffix("_on")
-        .or_else(|| name.strip_suffix("_busy"))
-        .unwrap_or(name);
-    let mode = SIGNAL_MODES.iter().find(|(mode, _)| *mode == name);
-    Some(mode.map_or(name, |(_, item)| item))
 }
 
 /// 需主手剪刀才能完整回收的原植物（与普通清理掉落互斥）。

@@ -25,7 +25,6 @@ mw-mod-gates = { path = "crates/mw-mod-gates" }
 mw-mod-blocks = { path = "crates/mw-mod-blocks" }
 mw-mod-waypoints = { path = "crates/mw-mod-waypoints" }
 mw-mod-camera = { path = "crates/mw-mod-camera" }
-mw-cheats = { path = "crates/mw-cheats" }
 mw-command = { path = "crates/mw-command" }
 mw-crew = { path = "crates/mw-crew" }
 mw-expedition = { path = "crates/mw-expedition" }
@@ -105,6 +104,7 @@ mw-keymap = { path = "crates/mw-keymap" }
 mw-ui = { path = "crates/mw-ui" }
 mw-ruins = { path = "crates/mw-ruins" }
 mw-oredist = { path = "crates/mw-oredist" }
+mw-coord = { path = "crates/mw-coord" }
 mw-world = { path = "crates/mw-world" }
 mw-gates = { path = "crates/mw-gates" }
 mw-chronicle = { path = "crates/mw-chronicle" }

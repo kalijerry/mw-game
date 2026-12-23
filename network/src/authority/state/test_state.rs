@@ -15,6 +15,8 @@ impl AuthorityState {
         Self {
             chat: Default::default(),
             bells: Default::default(),
+            campfires: Default::default(),
+            casting: Default::default(),
             area: Default::default(),
             sculpt: Default::default(),
             angling: super::super::fishing::Angling::new(0, true),
@@ -105,7 +107,8 @@ impl AuthorityState {
             encoded_chunks: 0,
             drops_enabled: true,
             explicit_items: true,
-            started: Instant::now(),
+            started: Default::default(),
+            saving: Default::default(),
             publications,
         }
     }

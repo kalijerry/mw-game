@@ -8,6 +8,8 @@ use crate::plan::{
     candidate_in_cell, sample_metrics, ExclusionSet, SiteCandidate, SiteMetrics, Tier,
     TOWER_VILLAGE_MIN_DIST,
 };
+use crate::towers::{select_tower_archetype, tower_bounds, TowerArchetype};
+use crate::villages::{select_village_archetype, village_bounds, VillageArchetype};
 use mw_worldgen::climate::ClimateSource;
 use mw_worldgen::terrain::{HeightSource, SEA_LEVEL};
 use std::cmp::Reverse;
@@ -83,7 +85,7 @@ fn is_suitable(tier: Tier, m: &SiteMetrics) -> bool {
     match tier {
         Tier::Wonder => m.water_permille <= 500 && m.relief <= 48 && m.min_h >= 40,
         Tier::Village => {
-            m.water_permille <= 250 && m.relief <= 20 && m.max_step <= 12 && m.mean_h > SEA_LEVEL
+            m.water_permille <= 350 && m.relief <= 26 && m.max_step <= 16 && m.mean_h >= SEA_LEVEL
         }
         Tier::Tower => m.water_permille <= 400 && m.relief <= 28 && m.mean_h >= SEA_LEVEL - 2,
         Tier::Dungeon => m.water_permille <= 600 && m.relief <= 32 && m.mean_h >= SEA_LEVEL - 10,
@@ -104,7 +106,7 @@ pub fn dist_sq_i128(a: [i64; 2], b: [i64; 2]) -> i128 {
 }
 
 /// 各层级的紧凑原型三维半宽/上下高度（实际几何始终落在 `bounds` 内且不超过 `R_max`）。
-fn proto_bounds(tier: Tier, archetype: u16, anchor: [i64; 3]) -> [[i64; 3]; 2] {
+fn proto_bounds(site_id: u64, tier: Tier, archetype: u16, anchor: [i64; 3]) -> [[i64; 3]; 2] {
     if tier == Tier::Outpost {
         if let Some(arch) = HutArchetype::from_u16(archetype) {
             let (hx, hz, below_y, above_y) = arch.extents();
@@ -118,9 +120,19 @@ fn proto_bounds(tier: Tier, archetype: u16, anchor: [i64; 3]) -> [[i64; 3]; 2] {
             ];
         }
     }
+    if tier == Tier::Tower {
+        if let Some(arch) = TowerArchetype::from_u16(archetype) {
+            return tower_bounds(site_id, arch, anchor);
+        }
+    }
+    if tier == Tier::Village {
+        if let Some(arch) = VillageArchetype::from_u16(archetype) {
+            return village_bounds(arch, anchor);
+        }
+    }
     let (hw, below_y, above_y) = match tier {
         Tier::Wonder => (10, 4, 18),
-        Tier::Village => (8, 3, 9),
+        Tier::Village => (32, 6, 14),
         Tier::Tower => (5, 3, 18),
         Tier::Dungeon => (7, 12, 6),
         Tier::Outpost => (6, 9, 16),
@@ -162,17 +174,16 @@ fn round1_admit(ctx: &PlanCtx<'_>, c: &SiteCandidate) -> Option<(SiteMetrics, u1
         let z1 = padded[3].saturating_add(reach).div_euclid(hs.cell);
         for cz in z0..=z1 {
             for cx in x0..=x1 {
-                if let Some(hsite) = site_in_cell(ctx, higher, cx, cz) {
-                    if aabb_overlaps(padded, hsite.padded_xz) {
-                        return None;
-                    }
-                    if extra > 0 {
-                        let d2 = dist_sq_i128(c.center, [hsite.anchor[0], hsite.anchor[2]]);
-                        let min_d = i128::from(extra);
-                        if d2 < min_d * min_d {
-                            return None;
-                        }
-                    }
+                let Some(hc) = candidate_in_cell(ctx.seed, higher, cx, cz) else {
+                    continue;
+                };
+                let min_d = i128::from(extra);
+                let too_close = extra > 0 && dist_sq_i128(c.center, hc.center) < min_d * min_d;
+                if !aabb_overlaps(padded, hc.padded_xz()) && !too_close {
+                    continue;
+                }
+                if site_in_cell(ctx, higher, cx, cz).is_some() {
+                    return None;
                 }
             }
         }
@@ -190,6 +201,10 @@ fn round1_admit(ctx: &PlanCtx<'_>, c: &SiteCandidate) -> Option<(SiteMetrics, u1
     }
     let arch = if c.tier == Tier::Outpost {
         select_hut_archetype(ctx.seed, c.id, &metrics)? as u16
+    } else if c.tier == Tier::Tower {
+        select_tower_archetype(ctx.seed, c.id, c.center, &metrics)? as u16
+    } else if c.tier == Tier::Village {
+        select_village_archetype(ctx.seed, c.id, &metrics)? as u16
     } else {
         c.archetype
     };
@@ -237,7 +252,7 @@ pub fn site_in_cell(ctx: &PlanCtx<'_>, tier: Tier, cx: i64, cz: i64) -> Option<P
 
     let ay = metrics.mean_h.clamp(16, 210);
     let anchor = [cand.center[0], ay, cand.center[1]];
-    let bounds = proto_bounds(tier, archetype, anchor);
+    let bounds = proto_bounds(cand.id, tier, archetype, anchor);
     Some(PlannedSite {
         id: cand.id,
         tier,

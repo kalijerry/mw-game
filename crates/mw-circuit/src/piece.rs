@@ -2,6 +2,8 @@
 //!
 //! 名字由三段组成：本体与设置、外观后缀（`_on`、`_busy`）、朝向后缀（`:east` 等，朝北省略）。
 
+use crate::sensor::Sensor;
+use crate::tone::Tone;
 use mw_sandbox::doors::{
     WOODEN_DOOR_LOWER_CLOSED, WOODEN_DOOR_LOWER_OPEN, WOODEN_DOOR_UPPER_CLOSED,
     WOODEN_DOOR_UPPER_OPEN,
@@ -136,8 +138,12 @@ pub enum Piece {
     Wire(u8),
     /// 手动信号源与它是否正送出信号。
     Switch(Switch, bool),
+    /// 传感器与它的设置。
+    Sensor(Sensor),
     /// 信号灯。
     Lamp(Look),
+    /// 三色指示灯。
+    Indicator(Tone),
     /// 元件、外观与朝向（0 北、1 东、2 南、3 西，指方块正面，正面朝玩家，信号从背面送出）。
     Gate(Gate, Look, u8),
     /// 木门的一格。
@@ -178,9 +184,13 @@ impl Piece {
         let chips = [false, true]
             .into_iter()
             .flat_map(|set| (0..4).map(move |front| Self::Chip { set, front }));
+        let tones = Tone::ALL.iter().map(|&(t, _)| Self::Indicator(t));
+        let sensors = Sensor::ALL.iter().map(|&(s, _)| Self::Sensor(s));
         wires
             .chain(switches)
+            .chain(sensors)
             .chain(lamps)
+            .chain(tones)
             .chain(gates)
             .chain(doors)
             .chain(receivers)
@@ -196,7 +206,15 @@ impl Piece {
                 let short = Switch::ALL.iter().find(|x| x.0 == s).map_or("", |x| x.1);
                 format!("base:{short}{}", if on { "_on" } else { "" })
             }
+            Self::Sensor(s) => {
+                let short = Sensor::ALL.iter().find(|x| x.0 == s).map_or("", |x| x.1);
+                format!("base:{short}")
+            }
             Self::Lamp(l) => format!("base:signal_lamp{}", look(l)),
+            Self::Indicator(t) => {
+                let tone = Tone::ALL.iter().find(|x| x.0 == t).map_or("", |x| x.1);
+                format!("base:indicator_lamp{tone}")
+            }
             Self::Gate(g, l, f) => {
                 let short = Gate::ALL.iter().find(|x| x.0 == g).map_or("", |x| x.1);
                 format!("base:{short}{}{}", look(l), FACINGS[usize::from(f & 3)])
@@ -225,8 +243,10 @@ impl Piece {
         Some(match self {
             Self::Chip { .. } => return None,
             Self::Wire(color) => Part::Wire { color },
-            Self::Switch(..) => Part::Source,
-            Self::Lamp(_) | Self::Door { .. } | Self::Receiver(_) => Part::Sink,
+            Self::Switch(..) | Self::Sensor(_) => Part::Source,
+            Self::Lamp(_) | Self::Indicator(_) | Self::Door { .. } | Self::Receiver(_) => {
+                Part::Sink
+            }
             Self::Gate(g, _, front) => {
                 let (op, delay) = g.op();
                 let dir = Dir::ALL[usize::from((front + 2) & 3)];
@@ -250,6 +270,7 @@ pub fn activate(piece: Piece) -> Option<Piece> {
     match piece {
         Piece::Switch(Switch::Lever, on) => Some(Piece::Switch(Switch::Lever, !on)),
         Piece::Switch(Switch::Button, false) => Some(Piece::Switch(Switch::Button, true)),
+        Piece::Sensor(s) => s.cycled().map(Piece::Sensor),
         Piece::Gate(g, look, front) => g.cycled().map(|g| Piece::Gate(g, look, front)),
         _ => None,
     }

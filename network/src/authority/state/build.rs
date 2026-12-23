@@ -3,6 +3,7 @@
 use super::{build_post, dim_build, AuthorityState, Built};
 use crate::authority::{
     chat_hub::ChatHub,
+    pack_wire::Tables,
     packs::Resolved,
     pool::prepare_world,
     publish::{build_items_with_catalog, build_publications},
@@ -18,11 +19,10 @@ use mw_mod_drops::{DropsSnapshot, DROPS_ID};
 use mw_runtime::{ModuleSet, WorldConfig};
 use mw_save::{DirStore, StateStore};
 use mw_session::{Config as SessionConfig, Server as SessionServer};
-use mw_world::{BlockId, BlockRegistry, ChunkPos, NameTable};
+use mw_world::{ChunkPos, NameTable};
 use mw_worldgen::versioning::{read_pin, DEFAULT_PRESET};
 use std::collections::{BTreeMap, BTreeSet};
 use std::sync::{Arc, RwLock};
-use std::time::Instant;
 
 pub(in crate::authority) fn build_state(
     cfg: AuthorityConfig,
@@ -30,6 +30,7 @@ pub(in crate::authority) fn build_state(
     publications: Arc<RwLock<BTreeMap<ChunkPos, Arc<Publication>>>>,
     ledger: Arc<mw_session::ReceiptLedger>,
     dims: Arc<crate::dimension::DimGate>,
+    clock: crate::authority::clock::Clock,
 ) -> Result<Built> {
     let mut save = load_consistent_save(&cfg.save_dir, &positions, &cfg.publish)?;
     let mut store = DirStore::open_readonly(&cfg.save_dir, &save.blocks)?;
@@ -39,13 +40,7 @@ pub(in crate::authority) fn build_state(
     for def in save.dimensions.iter().filter(|d| !d.id.is_main()) {
         dims.declare(def.id.clone());
     }
-    let block_names = (0..save.blocks.len())
-        .map(|i| {
-            save.blocks
-                .def(BlockId(i as u32))
-                .map_or_else(String::new, |d| d.name.clone())
-        })
-        .collect::<Vec<_>>();
+    let block_names = crate::save_read::block_names(&save.blocks);
     let blocks = Arc::new(NameTable::from_registry(&save.blocks));
     let mut initial_chunks = BTreeMap::new();
     let mut generator = None;
@@ -116,6 +111,14 @@ pub(in crate::authority) fn build_state(
     let order = order.map_err(|e| anyhow!("item order {e:?}"))?;
     let (item_reg, recipes) =
         crate::authority::pack_wire::catalog(&packs.plan, cfg.items.clone(), &order)?;
+    // 外面给了物品表时配方是空的，工厂仍要完整的一套，编号跟着给的表。
+    let tables = match &cfg.items {
+        Some(given) if packs.plan.contains("machine") => Tables::matching(&packs.plan, given)?,
+        _ => Tables {
+            items: Arc::clone(&item_reg),
+            recipes: Arc::clone(&recipes),
+        },
+    };
     // 容器域损坏则拒绝开服；旧存档没有该域则为空。
     let chests =
         crate::authority::chests::ChestHost::load(&mut store, item_reg.clone(), &save.meta)?
@@ -142,7 +145,6 @@ pub(in crate::authority) fn build_state(
     let circuit = crate::authority::circuit::CircuitHost::open(&mut store, &block_names)?;
     let decks = crate::authority::decks::Decks::open(&mut store, &save.blocks)?;
     let voyage = crate::authority::voyage_ledger::VoyageHost::open(&mut store)?;
-    let area = crate::authority::area::AreaLog::open(&mut store)?;
     let combat = crate::authority::combat::open(
         &packs.plan,
         &mut store,
@@ -154,7 +156,7 @@ pub(in crate::authority) fn build_state(
         &packs.plan,
         &save.blocks,
         (save.meta.seed, world.now_ms()),
-        &order,
+        &tables,
         &mut store,
     )?;
     let load_tickets = crate::authority::load_tickets::TicketHost::open(
@@ -227,7 +229,9 @@ pub(in crate::authority) fn build_state(
             srv_sessions,
             chat: ChatHub::default(),
             bells: Default::default(),
-            area,
+            campfires: Default::default(),
+            casting: crate::authority::hand_use::casting::CastingHost::open(&mut store)?,
+            area: crate::authority::area::AreaLog::open(&mut store)?,
             sculpt: Default::default(),
             angling: crate::authority::fishing::Angling::new(
                 save.meta.seed,
@@ -271,7 +275,8 @@ pub(in crate::authority) fn build_state(
             encoded_chunks: 0,
             drops_enabled,
             explicit_items,
-            started: Instant::now(),
+            started: clock,
+            saving: Default::default(),
             publications,
         }
     };
@@ -286,6 +291,7 @@ pub(in crate::authority) fn build_state(
             wildlife: cfg.wildlife,
             policy: packs.runtime_policy,
             spawn_load_radius: cfg.spawn_load_radius,
+            tables: &tables,
         },
         applied_upto,
     )?;

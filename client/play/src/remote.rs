@@ -5,12 +5,15 @@ pub(crate) mod boat;
 mod bucket;
 #[cfg(feature = "factory")]
 mod build;
+mod casting;
 mod chest;
 pub(crate) mod crew;
 mod dimension;
+mod drawer;
 mod edits;
 #[cfg(feature = "farm")]
 mod farm;
+mod fire;
 mod furnace;
 mod inv;
 mod open;
@@ -151,6 +154,7 @@ impl VoxelGame {
             sculpt: Default::default(),
             sculpt_allowed: false,
             sculpt_attack_was_held: false,
+            sculpt_brush_line: None,
             chip_clip: Default::default(),
             pack_plan,
             saved_packs,
@@ -202,6 +206,8 @@ mod cover_tests;
 mod far_tests;
 #[cfg(test)]
 mod inv_tests;
+#[cfg(test)]
+mod look_tests;
 #[cfg(test)]
 mod open_tests;
 #[cfg(test)]

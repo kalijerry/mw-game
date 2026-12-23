@@ -21,6 +21,7 @@ pub mod boxlist;
 mod bulk_edit;
 mod bushy;
 pub mod chunk;
+mod chunk_ask;
 mod chunk_map;
 pub mod coords;
 mod cover;
@@ -39,6 +40,7 @@ pub mod fluid_sim;
 pub mod glow;
 pub mod gravity;
 pub mod greedy;
+pub mod hull;
 pub mod light;
 mod light_rows;
 mod links;
@@ -96,11 +98,13 @@ mod world_share;
 pub use block::{BlockDef, BlockId, BlockRegistry, Registry, AIR, UNBREAKABLE, WHITE};
 pub use body::Body;
 pub use chunk::Chunk;
+pub use chunk_ask::{chunk_may_have, chunk_slab};
 pub use chunk_map::PosMap;
 pub use coords::{
-    clamp_horizontal_f32, floor_to_coord, in_horizontal_bounds, in_horizontal_bounds_f64,
-    pos_in_horizontal_f32, BlockPos, ChunkPos, Face, LocalPos, CHUNK_SIZE, CHUNK_VOLUME,
-    HORIZONTAL_LIMIT, HORIZONTAL_LIMIT_F32, WORLD_LIMIT,
+    clamp_horizontal_f32, coord, coord3, delta, delta3, floor_to_coord, hash_bits,
+    in_horizontal_bounds, in_horizontal_bounds_f64, pos_in_horizontal_f32, BlockPos, ChunkPos,
+    Coord, Face, LocalPos, CHUNK_SIZE, CHUNK_VOLUME, HORIZONTAL_LIMIT, HORIZONTAL_LIMIT_F32,
+    WORLD_LIMIT,
 };
 pub use dwell::{DwellTracker, DEFAULT_DWELL_MS, DWELL_MAX_ENTRIES, DWELL_RADIUS};
 pub use finish::{BlockFinish, Cover, Joins, MeshDetail, Petals, Tall};
@@ -112,6 +116,7 @@ pub use fluid_def::{FluidClass, FluidContact, FluidInfo, FluidKindDef, FluidSpec
 pub use fluid_sim::FluidSim;
 pub use gravity::{Fall, Gravity};
 pub use greedy::GreedyMesher;
+pub use hull::{Hull, HullCell};
 pub use light::{
     apply_region, compute_region, estimate_open, estimate_sky, FloodLight, LightEngine, PlainLight,
     RegionLight,
@@ -136,7 +141,7 @@ pub use names::{IdRemap, NameTable};
 pub use parts::{connection_mask, parts_boxes, rotate_arm, Arms, PartBox, PartsShape};
 pub use placement_code::{placed_variant, LOOK_NONE};
 pub use precipitation::{Precipitation, PrecipitationAt, SNOW_LINE_Y};
-pub use selection::{outline_groups, selection_boxes, sight_boxes};
+pub use selection::{hull_sight, outline_groups, selection_boxes, sight_boxes};
 pub use sim_range::SimRange;
 pub use snowfall::{snow_steps, snowfall, snowmelt, SNOW_LAYER, SNOW_STEP_MS};
 pub use state::{

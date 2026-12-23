@@ -4,8 +4,8 @@
 
 use crate::game::VoxelGame;
 use mw_packs::{
-    describe_site, endgame_page, part_page, piece_page, plant_page, station_page, SiteAction,
-    SitePage, SiteValue,
+    describe_site, dock_page, endgame_page, part_page, piece_page, plant_page, station_page,
+    SiteAction, SitePage, SiteValue,
 };
 use mw_world::BlockPos;
 
@@ -27,6 +27,9 @@ impl VoxelGame {
         if let Some(view) = factory.plant_view(p) {
             let short = factory.plant_short(&view);
             return Some(plant_page(&view, short, &factory.plant_prints(p)));
+        }
+        if let Some(view) = factory.dock_view(p) {
+            return Some(dock_page(p, &view, |id| factory.item_key(id)));
         }
         if let Some(view) = factory.plant_piece(p) {
             return Some(piece_page(&view, |res| factory.res_key(res)));
@@ -50,6 +53,12 @@ impl VoxelGame {
 
     /// 单机：按下页面按钮，向站点发命令。
     pub fn site_press(&mut self, p: BlockPos, action: &SiteAction) -> Result<(), String> {
+        let edit = self.dim.simulation.edit(mw_mod_machine::MACHINE_ID);
+        if let Some(factory) = edit.and_then(|s| s.factory.as_mut()) {
+            if factory.press_endgame(p, &action.key) {
+                return Ok(());
+            }
+        }
         let sites = self
             .dim
             .simulation

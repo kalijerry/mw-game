@@ -3,7 +3,6 @@
 
 use super::grid::ServerGrid;
 use super::plant_plan;
-use super::FarmServer;
 use crate::authority::command::AuthorityCommand;
 use crate::authority::exec_act::Planned;
 use crate::authority::state::AuthorityState;
@@ -12,7 +11,9 @@ use anyhow::{anyhow, bail, Context, Result};
 use mw_actions::base::{BaseStages, BaseViews};
 use mw_actions::reach::{check_aim_within, Sight};
 use mw_actions::Outcome;
-use mw_mod_farm::host::{crop_stage_of, stage_block_name, use_kind, Env, UseKind, SEED_WHEAT};
+use mw_mod_farm::host::{
+    crop_stage_of, seed_traits, use_kind, Env, UseKind, CROP_STICK, CROP_STICK_BLOCK, TRAITS_KEY,
+};
 use mw_mod_player::{Intent, Mode, Op, PlayerDomain, PlayerStage};
 use mw_runtime::action::{Domain, Ledger, ResKey};
 use mw_session::PlayerId;
@@ -47,6 +48,12 @@ pub(in crate::authority) fn peek_break(
 fn block_name(st: &AuthorityState, pos: [i32; 3]) -> Option<String> {
     let (_, snap) = st.world.snapshot_of::<TerrainSnapshot>(TERRAIN_ID)?;
     block_name_in(snap, &st.block_names, pos)
+}
+
+/// 存档方块表里某个名字的编号。
+pub(super) fn block_id(names: &[String], name: &str) -> Result<u32> {
+    let found = names.iter().position(|n| n == name);
+    Ok(found.with_context(|| format!("存档方块表缺少 {name}"))? as u32)
 }
 
 /// 地形快照里某格的方块名；区块未装入返回 `None`。
@@ -104,10 +111,14 @@ pub(in crate::authority) fn plan_use(
         return Ok(None);
     };
     let core = views.player.core(player.0).context("player missing")?;
-    let held_key = core
-        .active()
-        .held()
-        .map(|s| views.player.registry().get(s.item).key.clone());
+    let held = core.active().held();
+    let registry = views.player.registry();
+    let held_key = held.map(|s| registry.get(s.item).key.clone());
+    let held_data: Vec<(String, Vec<u8>)> = held
+        .and_then(|s| s.data)
+        .and_then(|d| registry.try_item_data(d))
+        .map(|m| m.iter().map(|(k, v)| (k.clone(), v.clone())).collect())
+        .unwrap_or_default();
     let Some(kind) = use_kind(&name, held_key.as_deref()) else {
         return Ok(None);
     };
@@ -161,20 +172,23 @@ pub(in crate::authority) fn plan_use(
     let key = |name: &str| ResKey::plain(name.to_owned());
     match kind {
         UseKind::Till => {
-            set(&mut stages, pos, farm.ids[0]);
+            set(&mut stages, pos, farm.farmland);
             draft.till(bp(pos), now);
             draft.mark_dirty(bp(pos).chunk());
         }
-        UseKind::Plant => {
+        UseKind::Plant(crop) => {
             let above = [pos[0], pos[1] + 1, pos[2]];
             if views.terrain.block(above) != Some(AIR) {
                 bail!("target not free");
             }
+            let traits = held_data.iter().find(|(k, _)| k == TRAITS_KEY);
+            let traits = seed_traits(traits.map(|(_, v)| v.as_slice()));
             let ops = if creative {
                 Vec::new()
             } else {
+                // 按手里这叠的附加数据扣，带性状的种子和普通种子是两种物品。
                 vec![Op::Take {
-                    key: key(SEED_WHEAT),
+                    key: ResKey::new(crop.seed, held_data.clone()),
                     count: 1,
                 }]
             };
@@ -183,9 +197,29 @@ pub(in crate::authority) fn plan_use(
             if draft.cell(bp(pos)).is_none() {
                 draft.till(bp(pos), now);
             }
-            draft.plant_cell(bp(pos), now);
+            draft.plant_traited(bp(pos), crop, traits, now);
             let (_, stage) = draft.refresh(&grid, env, bp(pos), now);
-            let id = farm.ids[usize::from(stage.unwrap_or(1).clamp(1, 4))];
+            let name = crop.blocks[usize::from(stage.unwrap_or(1).clamp(1, 4)) - 1];
+            let id = block_id(&st.block_names, name)?;
+            set(&mut stages, above, id);
+        }
+        UseKind::PlaceStick => {
+            let above = [pos[0], pos[1] + 1, pos[2]];
+            if views.terrain.block(above) != Some(AIR) {
+                bail!("target not free");
+            }
+            let ops = if creative {
+                Vec::new()
+            } else {
+                vec![Op::Take {
+                    key: key(CROP_STICK),
+                    count: 1,
+                }]
+            };
+            stages.player = player_stage(views, player, ops)?;
+            draft.place_stick(bp(pos), now);
+            draft.refresh(&grid, env, bp(pos), now);
+            let id = block_id(&st.block_names, CROP_STICK_BLOCK)?;
             set(&mut stages, above, id);
         }
         other => {
@@ -202,7 +236,7 @@ pub(in crate::authority) fn plan_use(
                 name: &name,
                 now,
             };
-            if !plant_plan::apply_plant_use(ctx, other, farm.ids[1])? {
+            if !plant_plan::apply_plant_use(ctx, other)? {
                 return Ok(None);
             }
         }
@@ -232,6 +266,11 @@ pub(in crate::authority) fn settle(st: &mut AuthorityState, broken: Option<Broke
     let Some(Broken { pos, name }) = broken else {
         return;
     };
+    if name == CROP_STICK_BLOCK {
+        farm.host
+            .remove_stick(bp([pos[0], pos[1] - 1, pos[2]]), now);
+        return;
+    }
     if let Some(stage) = crop_stage_of(&name) {
         farm.host.break_crop(bp(pos), stage, now);
         return;
@@ -241,16 +280,12 @@ pub(in crate::authority) fn settle(st: &mut AuthorityState, broken: Option<Broke
     }
     if farm.host.break_farmland(bp(pos), now) == Some(true) {
         let above = [pos[0], pos[1] + 1, pos[2]];
-        if block_name(st, above).is_some_and(|n| crop_stage_of(&n).is_some()) {
+        if block_name(st, above)
+            .is_some_and(|n| crop_stage_of(&n).is_some() || n == CROP_STICK_BLOCK)
+        {
             if let Err(e) = st.farm_write(&[(above, st.block_names[0].clone())]) {
                 eprintln!("farm: removing the crop above a broken field failed: {e}");
             }
         }
-    }
-}
-
-impl FarmServer {
-    pub(super) fn stage_name(stage: u8) -> &'static str {
-        stage_block_name(stage)
     }
 }

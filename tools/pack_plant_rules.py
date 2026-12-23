@@ -73,6 +73,8 @@ ship_screw | hull machine orbit copper
 ship_rudder | hull control press slate
 ship_dock | hull machine crane amber
 ship_outfit | hull machine crane teal
+dock_office | hull control orbit teal
+quay_crane | hull machine crane copper
 plant_terminal_reactor | hull machine atom glow
 steel_coke_oven | hull control flame amber
 steel_blast_furnace | hull control ore amber
@@ -95,6 +97,15 @@ wafer_implanter | hull control beam crystal
 film_coater | hull port filter violet
 wafer_etcher | hull control orbit glow
 plant_terminal_pack | hull machine chip violet
+plant_terminal_pcb | hull machine chip teal
+pcb_foil_mill | hull control press copper
+pcb_press | hull control press amber
+pcb_drill | hull control press glow
+pcb_etcher | hull port drop copper
+pcb_printer | hull port filter teal
+pcb_mounter | hull control crane teal
+pcb_reflow | hull control flame copper
+pcb_tester | hull machine target teal
 frame_stamper | hull control press glow
 die_bonder | hull control crane glow
 wire_bonder | hull port link amber

@@ -3,12 +3,16 @@
 use super::budget::Budget;
 use super::depth::Kind;
 use super::*;
+use mw_coord::coord;
 use std::sync::atomic::Ordering;
 
 /// 一帧里把新区块放入世界的时间预算。
 const INSERT_BUDGET: Duration = Duration::from_micros(500);
 /// 一帧里复制光照和网格快照的时间预算（光照和网格各一份），按 8 毫秒一帧算，帧更长时按比例增加。
 pub(super) const SNAPSHOT_BUDGET: Duration = Duration::from_micros(1000);
+
+/// 区块由宿主送来时，每帧至多报这么多块：够凑满两批，又不至于让主线程反复空跑。
+pub(super) const DEFERRED_MOST: usize = 256;
 
 impl ChunkStreamer {
     /// 取走自上次以来改过的已加载区块的副本，供定时存档。区块仍留在世界里。
@@ -30,7 +34,7 @@ impl ChunkStreamer {
 
     /// 这个流要被换走（例如玩家换了维度）时调用：取走渲染器上现有的全部网格键，由调用方交给
     /// 渲染器移除。区块与在途结果保留，换回后用 [`Self::remesh_all`] 重新出网格。
-    pub fn withdraw_meshes(&mut self) -> Vec<[i32; 3]> {
+    pub fn withdraw_meshes(&mut self) -> Vec<[Coord; 3]> {
         self.live.drain().map(|p| [p.x, p.y, p.z]).collect()
     }
 
@@ -49,7 +53,7 @@ impl ChunkStreamer {
         let hit: Vec<ChunkPos> = self
             .world
             .loaded()
-            .filter(|c| (c.y + 2) * size > y)
+            .filter(|c| (c.y + 2) * coord(size) > coord(y))
             .collect();
         self.interactive_dirty.extend(hit.iter().copied());
         self.wanting_mesh.extend(hit);
@@ -99,9 +103,11 @@ impl ChunkStreamer {
     /// 生成任务的在途上限。
     pub(super) fn max_generating(&self) -> usize {
         let (threads, base) = (self.cfg.threads, self.cfg.max_generating);
-        // 区块要等远端送来时，任务只是发个请求，耗时说明不了什么；请求太多还会挤掉身边的。
+        // 区块要等宿主送来时，任务只是报个坐标，耗时说明不了什么。收请求的一方自己去重、
+        // 由近到远挑，这里报少了它就凑不满一批，每帧至多到这么多块，铺世界就卡在帧率上；
+        // 报多了主线程每帧白跑，所以封顶。
         if self.source.deferred() {
-            base
+            (base * super::depth::MOST).min(base.max(DEFERRED_MOST))
         } else {
             self.depth.limit(Kind::Generate, threads, base)
         }
@@ -116,7 +122,7 @@ impl ChunkStreamer {
         while self.generating.len() < limit && self.load_cursor < self.load_offsets.len() {
             let [dx, dy, dz] = self.load_offsets[self.load_cursor];
             self.load_cursor += 1;
-            let pos = ChunkPos::new(center.x + dx, center.y + dy, center.z + dz);
+            let pos = center.offset([dx, dy, dz]);
             self.request_chunk(pos);
         }
         self.request_ticketed();
@@ -128,11 +134,15 @@ impl ChunkStreamer {
             return;
         }
         self.metrics.on_requested(pos);
-        if !self.source.deferred() {
-            if let Some(chunk) = self.clean_cache.take(pos) {
-                self.arrived.push_back((pos, chunk));
-                return;
-            }
+        if self.source.deferred() {
+            // 只是报个坐标，当场做完比派给工作线程便宜得多；之后收结果时再销账。
+            let chunk = self.source.try_generate(pos);
+            let _ = self.tx.send(Msg::Generated(pos, chunk));
+            return;
+        }
+        if let Some(chunk) = self.clean_cache.take(pos) {
+            self.arrived.push_back((pos, chunk));
+            return;
         }
         let (source, tx, ns) = (
             Arc::clone(&self.source),

@@ -4,7 +4,7 @@
 
 use mw_plant_line::Res;
 
-use crate::{item_color, CargoMark, FaceMark, FactoryState};
+use crate::{item_color, CargoMark, FaceMark, FactoryState, ShipMark};
 
 /// 一辆搬运车，或一台地面机器人。
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -96,7 +96,7 @@ impl CartMark {
     }
 }
 
-/// 玩家周围要画的在途货、机器进出面和搬运车。
+/// 玩家周围要画的在途货、机器进出面、搬运车和货船。
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct WorkshopMarks {
     /// 管里的货。
@@ -105,6 +105,14 @@ pub struct WorkshopMarks {
     pub faces: Vec<FaceMark>,
     /// 厂房里的搬运车。
     pub carts: Vec<CartMark>,
+    /// 本维度的巨构停靠点，不限远近；顺序就是 `/dock` 的序号。
+    pub docks: Vec<crate::DockSpot>,
+    /// 航线上的货船。
+    pub ships: Vec<ShipMark>,
+    /// 打标器要用的附近标签。
+    pub labels: crate::LabelMarks,
+    /// 附近扳手断过面的库网线缆和它们的掩码（第 i 位对应 `mw_world::Face::ALL[i]`）。
+    pub cuts: Vec<([i32; 3], u8)>,
 }
 
 impl FactoryState {
