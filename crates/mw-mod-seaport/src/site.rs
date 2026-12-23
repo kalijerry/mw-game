@@ -145,6 +145,13 @@ impl SeaportSite {
         self.lanes.voyages()
     }
 
+    /// `crane` 处的岸桥此刻有没有在吊箱子；那里不是岸桥为 `None`。
+    pub fn lifting(&self, crane: BlockPos) -> Option<bool> {
+        let wet = *self.cranes.get(&key(crane))?;
+        let desk = self.nearest(key(crane)).filter(|_| wet);
+        Some(desk.is_some_and(|d| self.lanes.lifting(d)))
+    }
+
     /// 每座调度台管几台能用的岸桥；离两座一样近时归坐标小的。
     pub(crate) fn assigned(&self) -> BTreeMap<Pos, u32> {
         let mut out = BTreeMap::new();

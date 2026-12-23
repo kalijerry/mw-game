@@ -154,6 +154,12 @@ impl Lanes {
         Some(lane.view())
     }
 
+    /// 某座码头的岸桥此刻有没有在吊箱子。
+    pub fn lifting(&self, at: Pos) -> bool {
+        let mut lanes = self.lanes.iter();
+        lanes.any(|l| l.ends[usize::from(l.ship.at)] == at && l.ship.lifting())
+    }
+
     /// 全部船，按航线排序。
     pub fn voyages(&self) -> impl Iterator<Item = Voyage> + '_ {
         self.lanes.iter().map(Lane::view)

@@ -96,6 +96,11 @@ impl Ship {
         }
     }
 
+    /// 岸桥正在吊箱子。
+    pub fn lifting(&self) -> bool {
+        self.lift > 0
+    }
+
     /// 岸桥有活时攒工作量；没活时清零，不能提前攒着。
     fn work(&mut self, cranes: u32, busy: bool) {
         self.lift = if busy {
