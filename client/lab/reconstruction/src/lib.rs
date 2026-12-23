@@ -3,9 +3,11 @@
 
 mod export;
 mod reference;
+mod worlds;
 pub mod scenes;
 
 use export::Clip;
+pub use worlds::{export_world, WorldClip};
 use mw_graphics::{voxel::pack::ShaderPack, Renderer};
 use mw_scene::scene::Frame;
 use scenes::{Route, Scene, Sequence, Split};
@@ -73,6 +75,7 @@ pub fn export_route(
         path: sequence.path(),
         seed: sequence.seed(),
         settings,
+        compare: split != Split::Train,
     };
     let mut gpu = Renderer::offscreen(settings.display, false)?;
     gpu.set_glow(true)?;
@@ -113,6 +116,7 @@ pub fn export_vista<'a>(
             path,
             seed: 1,
             settings,
+            compare: true,
         };
         clip.write(out, gpu, |i| camera(i, walking), |_, _| Ok(()))?;
     }
