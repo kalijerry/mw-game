@@ -716,6 +716,7 @@ dependencies = [
 name = "mw-behavior"
 version = "0.2.0"
 dependencies = [
+ "mw-coord",
  "mw-physics",
 ]
 
@@ -746,6 +747,9 @@ dependencies = [
 [[package]]
 name = "mw-camera"
 version = "0.2.0"
+dependencies = [
+ "mw-coord",
+]
 
 [[package]]
 name = "mw-casting"
@@ -766,6 +770,7 @@ dependencies = [
 name = "mw-chronicle"
 version = "0.2.0"
 dependencies = [
+ "mw-coord",
  "serde",
 ]
 
@@ -792,6 +797,7 @@ dependencies = [
 name = "mw-combat"
 version = "0.2.0"
 dependencies = [
+ "mw-coord",
  "mw-physics",
  "serde",
  "serde_json",
@@ -802,6 +808,7 @@ name = "mw-command"
 version = "0.2.0"
 dependencies = [
  "glam 0.29.3",
+ "mw-coord",
 ]
 
 [[package]]
@@ -907,6 +914,7 @@ version = "0.2.0"
 dependencies = [
  "glam 0.29.3",
  "mw-command",
+ "mw-coord",
  "mw-pathfind",
 ]
 
@@ -914,6 +922,7 @@ dependencies = [
 name = "mw-crops"
 version = "0.2.0"
 dependencies = [
+ "mw-coord",
  "mw-genome",
  "serde",
  "serde_json",
@@ -949,6 +958,7 @@ dependencies = [
 name = "mw-drops"
 version = "0.2.0"
 dependencies = [
+ "mw-coord",
  "mw-physics",
  "mw-space",
 ]
@@ -977,6 +987,7 @@ name = "mw-endgame"
 version = "0.2.0"
 dependencies = [
  "mw-content",
+ "mw-coord",
  "serde_json",
 ]
 
@@ -984,6 +995,7 @@ dependencies = [
 name = "mw-endgame-grid"
 version = "0.2.0"
 dependencies = [
+ "mw-coord",
  "mw-endgame",
  "mw-power",
 ]
@@ -1079,6 +1091,7 @@ version = "0.2.0"
 name = "mw-gear"
 version = "0.2.0"
 dependencies = [
+ "mw-coord",
  "serde",
  "serde_json",
 ]
@@ -1094,6 +1107,9 @@ dependencies = [
 [[package]]
 name = "mw-gridstore"
 version = "0.2.0"
+dependencies = [
+ "mw-coord",
+]
 
 [[package]]
 name = "mw-hamlet"
@@ -1186,6 +1202,7 @@ dependencies = [
 name = "mw-items"
 version = "0.2.0"
 dependencies = [
+ "mw-coord",
  "mw-enchant",
  "mw-gear",
  "mw-payload",
@@ -1834,6 +1851,7 @@ dependencies = [
 name = "mw-plant-line"
 version = "0.2.0"
 dependencies = [
+ "mw-coord",
  "mw-machine",
 ]
 
@@ -2036,6 +2054,9 @@ dependencies = [
 [[package]]
 name = "mw-sea-lane"
 version = "0.2.0"
+dependencies = [
+ "mw-coord",
+]
 
 [[package]]
 name = "mw-seed-preview"
@@ -2063,6 +2084,9 @@ dependencies = [
 [[package]]
 name = "mw-signal"
 version = "0.2.0"
+dependencies = [
+ "mw-coord",
+]
 
 [[package]]
 name = "mw-simulator"
@@ -2192,6 +2216,7 @@ dependencies = [
 name = "mw-vault"
 version = "0.2.0"
 dependencies = [
+ "mw-coord",
  "mw-items",
  "mw-world",
  "mw-worldgen",
@@ -2247,6 +2272,7 @@ version = "0.2.0"
 name = "mw-village"
 version = "0.2.0"
 dependencies = [
+ "mw-coord",
  "serde",
  "serde_json",
 ]

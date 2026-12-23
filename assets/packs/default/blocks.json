@@ -7378,6 +7378,83 @@
       },
       "render": "cutout"
     },
+    "base:cement_caster_t3": {
+      "emission": 0.35,
+      "faces": {
+        "down": "tech_hull_top",
+        "front": "tech_hull_machine_lines_crystal",
+        "side": "tech_hull_machine_lines_crystal",
+        "up": "tech_hull_top"
+      },
+      "model": "faces",
+      "rig": "cement_caster"
+    },
+    "base:cement_cooler_t3": {
+      "emission": 0.35,
+      "faces": {
+        "down": "tech_hull_top",
+        "front": "tech_hull_machine_lines_crystal",
+        "side": "tech_hull_machine_lines_crystal",
+        "up": "tech_hull_top"
+      },
+      "model": "faces",
+      "rig": "cement_cooler"
+    },
+    "base:cement_crusher_t3": {
+      "emission": 0.35,
+      "faces": {
+        "down": "tech_hull_top",
+        "front": "tech_hull_machine_lines_crystal",
+        "side": "tech_hull_machine_lines_crystal",
+        "up": "tech_hull_top"
+      },
+      "model": "faces",
+      "rig": "cement_crusher"
+    },
+    "base:cement_finish_mill_t3": {
+      "emission": 0.35,
+      "faces": {
+        "down": "tech_hull_top",
+        "front": "tech_hull_machine_lines_crystal",
+        "side": "tech_hull_machine_lines_crystal",
+        "up": "tech_hull_top"
+      },
+      "model": "faces",
+      "rig": "cement_finish_mill"
+    },
+    "base:cement_kiln_t3": {
+      "emission": 0.35,
+      "faces": {
+        "down": "tech_hull_top",
+        "front": "tech_hull_machine_lines_crystal",
+        "side": "tech_hull_machine_lines_crystal",
+        "up": "tech_hull_top"
+      },
+      "model": "faces",
+      "rig": "cement_kiln"
+    },
+    "base:cement_preheater_t3": {
+      "emission": 0.35,
+      "faces": {
+        "down": "tech_hull_top",
+        "front": "tech_hull_machine_lines_crystal",
+        "side": "tech_hull_machine_lines_crystal",
+        "up": "tech_hull_top"
+      },
+      "model": "faces",
+      "rig": "cement_preheater"
+    },
+    "base:cement_raw_mill_t3": {
+      "emission": 0.35,
+      "faces": {
+        "down": "tech_hull_top",
+        "front": "tech_hull_machine_lines_crystal",
+        "side": "tech_hull_machine_lines_crystal",
+        "up": "tech_hull_top"
+      },
+      "model": "faces",
+      "rig": "cement_raw_mill"
+    },
     "base:centrifuge_t1": {
       "emission": 0.35,
       "faces": {
@@ -23531,6 +23608,16 @@
       },
       "model": "faces"
     },
+    "base:plant_terminal_cement": {
+      "emission": 0.35,
+      "faces": {
+        "down": "tech_hull_top",
+        "front": "tech_hull_machine_chip_amber",
+        "side": "tech_hull_machine_chip_amber",
+        "up": "tech_hull_top"
+      },
+      "model": "faces"
+    },
     "base:plant_terminal_copper": {
       "emission": 0.35,
       "faces": {
@@ -23597,6 +23684,16 @@
         "down": "tech_hull_top",
         "front": "tech_hull_machine_drop_amber",
         "side": "tech_hull_machine_drop_amber",
+        "up": "tech_hull_top"
+      },
+      "model": "faces"
+    },
+    "base:plant_terminal_solar": {
+      "emission": 0.35,
+      "faces": {
+        "down": "tech_hull_top",
+        "front": "tech_hull_machine_sun_glow",
+        "side": "tech_hull_machine_sun_glow",
         "up": "tech_hull_top"
       },
       "model": "faces"
@@ -24476,6 +24573,94 @@
         "up": "tech_hull_top_t2"
       },
       "model": "faces"
+    },
+    "base:pv_caster_t5": {
+      "emission": 0.35,
+      "faces": {
+        "down": "tech_hull_top_t5",
+        "front": "tech_hull_machine_heat_steel_t5",
+        "side": "tech_hull_machine_heat_steel_t5",
+        "up": "tech_hull_top_t5"
+      },
+      "model": "faces",
+      "rig": "pv_caster"
+    },
+    "base:pv_coater_t6": {
+      "emission": 0.35,
+      "faces": {
+        "down": "tech_hull_top_t6",
+        "front": "tech_hull_control_beam_violet_t6",
+        "side": "tech_hull_control_beam_violet_t6",
+        "up": "tech_hull_top_t6"
+      },
+      "model": "faces",
+      "rig": "pv_coater"
+    },
+    "base:pv_diffuser_t5": {
+      "emission": 0.35,
+      "faces": {
+        "down": "tech_hull_top_t5",
+        "front": "tech_hull_control_flame_violet_t5",
+        "side": "tech_hull_control_flame_violet_t5",
+        "up": "tech_hull_top_t5"
+      },
+      "model": "faces",
+      "rig": "pv_diffuser"
+    },
+    "base:pv_laminator_t5": {
+      "emission": 0.35,
+      "faces": {
+        "down": "tech_hull_top_t5",
+        "front": "tech_hull_control_caster_violet_t5",
+        "side": "tech_hull_control_caster_violet_t5",
+        "up": "tech_hull_top_t5"
+      },
+      "model": "faces",
+      "rig": "pv_laminator"
+    },
+    "base:pv_laminator_t6": {
+      "emission": 0.35,
+      "faces": {
+        "down": "tech_hull_top_t6",
+        "front": "tech_hull_control_caster_violet_t6",
+        "side": "tech_hull_control_caster_violet_t6",
+        "up": "tech_hull_top_t6"
+      },
+      "model": "faces",
+      "rig": "pv_laminator"
+    },
+    "base:pv_printer_t5": {
+      "emission": 0.35,
+      "faces": {
+        "down": "tech_hull_top_t5",
+        "front": "tech_hull_control_press_teal_t5",
+        "side": "tech_hull_control_press_teal_t5",
+        "up": "tech_hull_top_t5"
+      },
+      "model": "faces",
+      "rig": "pv_printer"
+    },
+    "base:pv_printer_t6": {
+      "emission": 0.35,
+      "faces": {
+        "down": "tech_hull_top_t6",
+        "front": "tech_hull_control_press_teal_t6",
+        "side": "tech_hull_control_press_teal_t6",
+        "up": "tech_hull_top_t6"
+      },
+      "model": "faces",
+      "rig": "pv_printer"
+    },
+    "base:pv_saw_t5": {
+      "emission": 0.35,
+      "faces": {
+        "down": "tech_hull_top_t5",
+        "front": "tech_hull_machine_saw_violet_t5",
+        "side": "tech_hull_machine_saw_violet_t5",
+        "up": "tech_hull_top_t5"
+      },
+      "model": "faces",
+      "rig": "pv_saw"
     },
     "base:quarry": {
       "faces": {
@@ -43960,7 +44145,7 @@
         "down": "tech_hull_top_t2",
         "front": "tech_hull_pad_grid_water_t2",
         "side": "tech_hull_pad_grid_water_t2",
-        "up": "tech_hull_top_t2"
+        "up": "solar_panel_t2_top"
       },
       "feature": "factory",
       "model": "faces",
@@ -43970,7 +44155,7 @@
             "faces": {
               "all": "tech_hull_side_t2",
               "down": "tech_hull_top_t2",
-              "up": "tech_hull_pad_grid_water_t2"
+              "up": "solar_panel_t2_top"
             },
             "from": [
               0,
@@ -43992,7 +44177,7 @@
         "down": "tech_hull_top_t3",
         "front": "tech_hull_pad_grid_water_t3",
         "side": "tech_hull_pad_grid_water_t3",
-        "up": "tech_hull_top_t3"
+        "up": "solar_panel_t3_top"
       },
       "feature": "factory",
       "model": "faces",
@@ -44002,7 +44187,7 @@
             "faces": {
               "all": "tech_hull_side_t3",
               "down": "tech_hull_top_t3",
-              "up": "tech_hull_pad_grid_water_t3"
+              "up": "solar_panel_t3_top"
             },
             "from": [
               0,
@@ -44024,7 +44209,7 @@
         "down": "tech_hull_top_t4",
         "front": "tech_hull_pad_grid_water_t4",
         "side": "tech_hull_pad_grid_water_t4",
-        "up": "tech_hull_top_t4"
+        "up": "solar_panel_t4_top"
       },
       "feature": "factory",
       "model": "faces",
@@ -44034,7 +44219,7 @@
             "faces": {
               "all": "tech_hull_side_t4",
               "down": "tech_hull_top_t4",
-              "up": "tech_hull_pad_grid_water_t4"
+              "up": "solar_panel_t4_top"
             },
             "from": [
               0,
@@ -44056,7 +44241,7 @@
         "down": "tech_hull_top_t5",
         "front": "tech_hull_pad_grid_water_t5",
         "side": "tech_hull_pad_grid_water_t5",
-        "up": "tech_hull_top_t5"
+        "up": "solar_panel_t5_top"
       },
       "feature": "factory",
       "model": "faces",
@@ -44066,7 +44251,7 @@
             "faces": {
               "all": "tech_hull_side_t5",
               "down": "tech_hull_top_t5",
-              "up": "tech_hull_pad_grid_water_t5"
+              "up": "solar_panel_t5_top"
             },
             "from": [
               0,
