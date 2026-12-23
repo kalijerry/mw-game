@@ -1,7 +1,7 @@
 //! 动作经服务端执行：挖石头掉圆石并磨镐、同一堆只入账一次、背包点选。
 //! 期望值由规则手算。拾取延迟本身客户端看不到，由 mw-actions 与联机挖掘测试核对。
-use crate::{world, World};
 use super::slabs::double_slab;
+use crate::{world, World};
 use mw_net_glue::{Stepper, Window};
 use mw_play::RemoteCmd;
 use mw_ui::slot_ops::{SlotOp, KIND_CLICK};

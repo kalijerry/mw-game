@@ -1,6 +1,6 @@
 //! 世界里的掉落物：满包时落地、丢出后再拾取。
-use crate::{look_down, world};
 use super::throws::throw;
+use crate::{look_down, world};
 use mw_net_glue::Stepper;
 
 /// 地上某种物品的总数。
