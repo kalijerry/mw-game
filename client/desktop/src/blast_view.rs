@@ -191,7 +191,7 @@ impl BlastView {
 
     /// 爆炸把镜头震偏一点，给出震过的朝向。
     pub fn shake(&self, settings: &Settings, forward: Vec3, up: Vec3) -> Vec3 {
-        if !settings.accessibility.blast_shake || !self.active {
+        if !settings.accessibility.shakes_on_blast() || !self.active {
             return forward;
         }
         let [right, rise] = self.stage.sway().map(|v| v * self.felt);

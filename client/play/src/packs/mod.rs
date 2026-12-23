@@ -25,6 +25,8 @@ pub(crate) mod husbandry_data;
 #[cfg(feature = "husbandry")]
 mod husbandry_graze;
 #[cfg(feature = "husbandry")]
+mod husbandry_hive;
+#[cfg(feature = "husbandry")]
 mod husbandry_host;
 #[cfg(feature = "husbandry")]
 mod husbandry_tend;

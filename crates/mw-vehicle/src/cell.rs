@@ -49,12 +49,18 @@ pub struct Cell {
     pub toughness: f32,
     /// 是否参与碰撞并挡水。
     pub solid: bool,
+    /// 几何外形体积分数（`0.0..=1.0`），决定有效排水体积与局部自转惯量缩放。
+    pub volume_fraction: f32,
+    /// 外形寄生阻力系数 `C_D`（≥ 0）。
+    pub drag_coeff: f32,
+    /// 是否水密（参与舱室与气囊封闭判定）。
+    pub watertight: bool,
     /// 部件。
     pub part: Part,
 }
 
 impl Cell {
-    /// 只有重量和外形的方块。
+    /// 只有重量和外形的实心方块（默认满体积分数 `1.0`、阻力系数 `1.05`、水密）。
     #[must_use]
     pub const fn block(mass: f32, toughness: f32) -> Self {
         Self::part(mass, toughness, Part::Block)
@@ -63,11 +69,49 @@ impl Cell {
     /// 带功能的方块。车轮不参与方块碰撞，由悬挂接触地面。
     #[must_use]
     pub const fn part(mass: f32, toughness: f32, part: Part) -> Self {
+        let (volume_fraction, drag_coeff, watertight) = match part {
+            Part::Envelope => (0.10, 1.20, true),
+            Part::Wing | Part::Fin => (0.15, 0.80, false),
+            Part::Propeller(_) => (0.20, 0.60, false),
+            Part::Wheel => (0.60, 0.90, false),
+            Part::Block | Part::Engine | Part::Motor | Part::Burner | Part::Gyro => {
+                (1.0, 1.05, true)
+            }
+        };
         Self {
             mass,
             toughness,
             solid: !matches!(part, Part::Wheel | Part::Propeller(_)),
+            volume_fraction,
+            drag_coeff,
+            watertight,
             part,
         }
+    }
+
+    /// 设置外形体积分数（`0.0..=1.0`）、阻力系数与水密性。
+    #[must_use]
+    pub const fn with_physics(
+        mut self,
+        volume_fraction: f32,
+        drag_coeff: f32,
+        watertight: bool,
+    ) -> Self {
+        self.volume_fraction = volume_fraction;
+        self.drag_coeff = drag_coeff;
+        self.watertight = watertight;
+        self
+    }
+
+    /// 校验该格的质量、耐撞、体积分数与阻力系数是否位于求解器允许区间。
+    #[must_use]
+    pub fn is_valid(&self) -> bool {
+        self.mass.is_finite()
+            && (0.0..1e4).contains(&self.mass)
+            && self.toughness >= 0.0
+            && self.volume_fraction.is_finite()
+            && (0.0..=1.0).contains(&self.volume_fraction)
+            && self.drag_coeff.is_finite()
+            && self.drag_coeff >= 0.0
     }
 }

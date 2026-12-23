@@ -61,6 +61,11 @@ pub(crate) fn solar(game: &mut VoxelGame) -> Result<(), String> {
     campus(game, "solar", [26, 1])
 }
 
+/// 半导体厂区：站在水院里，前面是晶圆厂房的参观廊，东边是封装厂房。
+pub(crate) fn silicon(game: &mut VoxelGame) -> Result<(), String> {
+    campus(game, "silicon", [0, 1])
+}
+
 /// 面板厂区：站在厂前路上，前面是面板厂房的玻璃墙和横幅大屏，身后是弧形巨幕。
 pub(crate) fn display(game: &mut VoxelGame) -> Result<(), String> {
     campus(game, "display", [26, 1])

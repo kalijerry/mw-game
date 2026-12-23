@@ -5,7 +5,7 @@ use mw_world::{BlockRegistry, Registry};
 pub(crate) fn register(direct: &mut Registry) {
     // 方块状态包：先改关状态的交互与遮挡标志（布帘与摆门不挡路），再按固定顺序在末尾追加“开”状态。
     // 名单与顺序按设计逐个写出，不取自被测实现。
-    const DOORS: [&str; 11] = [
+    const DOORS: [&str; 12] = [
         "door_wood",
         "door_steel",
         "hatch_wood",
@@ -17,6 +17,7 @@ pub(crate) fn register(direct: &mut Registry) {
         "door_shutter",
         "curtain",
         "cleanroom_door",
+        "air_shower",
     ];
     for key in DOORS {
         let id = direct.lookup(&format!("base:{key}")).unwrap();

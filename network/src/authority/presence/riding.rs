@@ -10,7 +10,7 @@ use mw_world::BlockPos;
 
 impl AuthorityState {
     /// 乘载具的人走了一步，载具跟着走。
-    pub(super) fn drag_vehicle(&mut self, id: PlayerId, feet: [f32; 3]) {
+    pub(super) fn drag_vehicle(&mut self, id: PlayerId, feet: [f64; 3]) {
         if !self.wildlife.rides(id.0) {
             return;
         }
@@ -19,7 +19,7 @@ impl AuthorityState {
         };
         let view = TerrainView(&terrain.chunks);
         // 位置要写回 `wildlife`，先把三种载具各自的落脚处看好。
-        let look = |seat: f32| {
+        let look = |seat: f64| {
             let at = [feet[0], feet[1] - seat, feet[2]];
             let low = [at[0], at[1] + 0.05, at[2]];
             let mut blocks = |p: BlockPos| {
@@ -32,7 +32,8 @@ impl AuthorityState {
                 free: path_clear_with_height(&mut blocks, low, low, 0.9),
             }
         };
-        let footing = [BOAT_SEAT_UP, CART_SEAT_UP, MOUNT_SEAT_UP].map(|seat| (seat, look(seat)));
+        let footing =
+            [BOAT_SEAT_UP, CART_SEAT_UP, MOUNT_SEAT_UP].map(|seat| (seat, look(f64::from(seat))));
         self.wildlife.follow_rider(id.0, feet, |seat| {
             let same = footing.iter().find(|(s, _)| *s == seat);
             same.map_or_else(Footing::default, |(_, f)| *f)

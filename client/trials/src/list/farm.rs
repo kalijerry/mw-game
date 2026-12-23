@@ -12,6 +12,7 @@ pub(super) const TRIALS: &[Trial] = &[
             ("wooden_hoe", 1),
             ("compost", 32),
             ("crop_stick", 16),
+            ("tool_watering_can", 1),
             ("sapling_resin", 4),
             ("seed_wheat", 16),
             ("seed_rye", 16),
@@ -90,5 +91,14 @@ pub(super) const TRIALS: &[Trial] = &[
         ],
         look: (0., -0.6),
         scene: Scene::Flat(farming::kitchen),
+    },
+    Trial {
+        id: "bees",
+        creative: false,
+        flying: false,
+        top_tier: false,
+        items: &[("hive_frame_yield", 1), ("hive_frame_life", 1)],
+        look: (0., -0.4),
+        scene: Scene::Flat(farming::bees),
     },
 ];

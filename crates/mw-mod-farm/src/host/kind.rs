@@ -1,5 +1,6 @@
 //! 手持物与目标方块决定的农耕与植物交互。
 
+use super::can::WATERING_CAN;
 use super::crops::{crop_of_seed, FieldCrop};
 use super::data::{crop_stage_of, COMPOST, CROP_STICK, FARMLAND_BLOCK, WOODEN_HOE};
 use super::gather::{dig_kind, gather_kind, TRANSPLANT_SPADE};
@@ -13,6 +14,8 @@ pub enum UseKind {
     Till,
     /// 露天作物的种子点耕地：种下，上方须为空气。
     Plant(&'static FieldCrop),
+    /// 洒水壶点耕地或作物：浇周围一片。
+    Water,
     /// 作物架点耕地：在上方立一根空架，等相邻成熟作物杂交。
     PlaceStick,
     /// 点结着东西的野生植物：采下来。
@@ -56,6 +59,9 @@ pub fn use_kind(block: &str, held: Option<&str>) -> Option<UseKind> {
         if WildPlantKind::from_block(block).is_some() {
             return Some(UseKind::FeedWild);
         }
+    }
+    if field && held == Some(WATERING_CAN) {
+        return Some(UseKind::Water);
     }
     if let Some(kind) = held.and_then(WildPlantKind::from_item) {
         if kind.is_base_ok(block) {

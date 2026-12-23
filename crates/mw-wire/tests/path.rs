@@ -1,6 +1,7 @@
 //! 移动路径帧：往返一致、拒收条件和最大体积。
 use mw_wire::{
-    open, seal, Aboard, Kind, PathStep, PlayerPath, PlayerPose, MAX_PATH_STEPS, WIRE_VERSION,
+    open, seal, wire_feet, Aboard, Kind, PathStep, PlayerPath, PlayerPose, MAX_PATH_STEPS,
+    WIRE_VERSION,
 };
 
 fn step(sequence: u64, age_ms: u32) -> PathStep {
@@ -8,7 +9,7 @@ fn step(sequence: u64, age_ms: u32) -> PathStep {
         sequence,
         age_ms,
         pose: PlayerPose {
-            feet: [sequence as f32, 64., -0.5],
+            feet: [sequence as f64, 64., -0.5],
             ..Default::default()
         },
     }
@@ -70,4 +71,21 @@ fn the_longest_path_fits_one_request() {
     let frame = path(steps).seal().unwrap();
     // 请求上限 8 KiB，留给标签、票据和维度名。
     assert!(frame.len() < 7900, "{}", frame.len());
+}
+
+#[test]
+fn walking_costs_the_same_bytes_far_from_the_origin() {
+    let sent = |origin: f64| {
+        let steps = (1..=100u64).map(|n| {
+            let mut s = step(n, 0);
+            s.pose.feet = wire_feet([origin + n as f64 * 0.07, 64., -origin]);
+            s
+        });
+        let sent = path(steps.collect());
+        let frame = sent.seal().unwrap();
+        assert_eq!(PlayerPath::open(&frame).unwrap(), sent);
+        frame.len()
+    };
+    // 只有第一步写全，多出来的就是那两个大坐标。
+    assert!(sent(1e11) <= sent(0.) + 16);
 }
