@@ -15,11 +15,18 @@ pub trait ItemStore: Send + Sync {
     /// that returns nothing must leave the store as it was: how often an idle line
     /// asks within one instant is not fixed.
     fn take(&mut self, max: u32, filter: &dyn Fn(ItemId) -> bool) -> Option<Stack>;
+    /// Returns cargo that a [`Self::take`] just brought and that found no place to go.
+    /// Differs from [`Self::give`] for stores whose intake is separate from their
+    /// output: a machine puts it back among its products, not into its inputs.
+    /// Returns how many items were accepted, all of them while nobody else used the
+    /// store in between.
+    fn put_back(&mut self, stack: Stack) -> u32 {
+        self.give(stack)
+    }
     /// Equivalent to `take(max, &|_| true)`. Stores may skip empty ranges.
     fn take_any(&mut self, max: u32) -> Option<Stack> {
         self.take(max, &|_| true)
     }
-    /// Peek at what `take` would return, without changing anything.
     /// Look at what `take` would return. Stores that cannot tell say `None`.
     fn peek(&self, _filter: &dyn Fn(ItemId) -> bool) -> Option<Stack> {
         None

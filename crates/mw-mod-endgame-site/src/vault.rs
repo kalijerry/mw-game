@@ -9,7 +9,7 @@ use mw_machine::{Factory, SiteKind, SiteSpec};
 use mw_power::{ChargeMode, Energy};
 use mw_structure::vault_blueprint::{vault_blueprint, VAULT_MAX_LAYERS};
 use mw_structure::Formed;
-use mw_world::{BlockAccess, BlockPos, BlockRegistry, WorldEvent, CHUNK_SIZE};
+use mw_world::{BlockAccess, BlockPos, BlockRegistry, Coord, WorldEvent, CHUNK_SIZE};
 use std::collections::{BTreeMap, BTreeSet};
 
 /// 储能塔在电网里的优先序号，与储能柜、储能阵列一致。
@@ -25,7 +25,7 @@ pub enum TowerStatus {
     /// 在电网里运转。
     Active,
     /// 缺稳定器：停止输入输出，存量保留。带缺失的坐标。
-    MissingStabilizers(Vec<[i32; 3]>),
+    MissingStabilizers(Vec<[Coord; 3]>),
     /// 存量高于当前层数的容量（拆了层）：停止输入输出，存量保留，要先把层放回去再放电。
     /// 带需要放出的单位数。
     Overfull(u64),
@@ -170,14 +170,11 @@ impl VaultSite {
     ) -> Described {
         let layers = self.layers_at(world, core)?;
         let capacity = capacity_units(layers);
-        let present: Vec<[i32; 3]> = STABILIZER_OFFSETS
+        let present: Vec<[Coord; 3]> = STABILIZER_OFFSETS
             .iter()
-            .map(|o| [core.x + o[0], core.y + o[1], core.z + o[2]])
-            .filter(|&[x, y, z]| {
-                world
-                    .block(BlockPos::new(x, y, z))
-                    .is_some_and(|b| self.parts.is_stabilizer(b))
-            })
+            .map(|&o| core.offset(o))
+            .filter(|&p| world.block(p).is_some_and(|b| self.parts.is_stabilizer(b)))
+            .map(|p| [p.x, p.y, p.z])
             .collect();
         let missing = missing_stabilizers([core.x, core.y, core.z], &present);
         let stored = held.div_ceil(MILLI);

@@ -2,7 +2,9 @@
 use crate::late::{add_names, late_blocks, register_devices, LATE, OWNED_ELSEWHERE};
 use mw_oredist::{builtin_tables, ClumpStage, RegionDeposits, RegionTable, ScatterStage};
 use mw_ruins::{island_worldgen, IslandBlocks, IslandStage, RuinBlocks, RuinStage};
-use mw_world::{BlockDef, BlockRegistry, Chunk, ChunkPos, Registry, AIR};
+use mw_world::{
+    from_i64, BlockDef, BlockRegistry, Chunk, ChunkPos, Registry, AIR, HORIZONTAL_LIMIT,
+};
 use mw_worldgen::{LateCaveStage, LateTerrainStage, Palette, WorldGen, GENERATOR_VERSION};
 use std::collections::{BTreeMap, BTreeSet};
 
@@ -122,8 +124,8 @@ impl Generators {
         let overrides = mw_worldgen::decode_overrides(encoded).ok_or("存档里的保底记录无法读取")?;
         if overrides.iter().any(|o| {
             o.specialty >= mw_worldgen::specialty::SPECIALTIES.len()
-                || i32::try_from(o.x).is_err()
-                || i32::try_from(o.z).is_err()
+                || from_i64(o.x).is_none()
+                || from_i64(o.z).is_none()
         }) {
             return Err("出生地保底记录越界".into());
         }
@@ -160,9 +162,10 @@ impl Generators {
         let gen = self
             .region(version, name)
             .ok_or("区域或生成器版本不受支持")?;
+        let edge = HORIZONTAL_LIMIT / 16;
         if [pos.x, pos.y, pos.z]
             .iter()
-            .any(|&x| !(i32::MIN / 16..=i32::MAX / 16).contains(&x))
+            .any(|&v| !(-edge - 1..=edge).contains(&i64::from(v)))
         {
             return Err("区块坐标越界".into());
         }

@@ -13,6 +13,10 @@ impl VoxelGame {
 
     /// 取得指定位置熔炉的共享句柄；方块不是熔炉或熔炉模块停用时返回 `None`。
     pub fn furnace_at(&mut self, pos: BlockPos) -> Option<SharedFurnace> {
+        if let Some(life) = &self.remote_life {
+            let (at, shared) = life.furnace.as_ref()?;
+            return (*at == pos && self.is_furnace_block(pos)).then(|| shared.clone());
+        }
         self.dim
             .simulation
             .edit(FURNACES_ID)?

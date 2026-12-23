@@ -3,55 +3,20 @@
 //! 站点只需在视图上实现 [`Stocked`] 并认 `unload 物品 件数` 命令；盘由本宿主持有、随档。
 //! 盘只出不进；方块拆除时盘里的东西掉落。
 
+mod tray;
+
 use crate::SiteHost;
 use mw_items::ItemRegistry;
 use mw_logistics::store::ItemStore;
-use mw_logistics::Stack;
 use mw_mod_logistics::site::ChestAccess;
 use mw_runtime::sites::world_link::Stocked;
 use mw_runtime::sites::SiteViews;
 use mw_world::{BlockAccess, BlockId, BlockPos, World};
-use std::collections::BTreeMap;
 use std::sync::{Arc, RwLock};
+pub(crate) use tray::Tray;
 
 /// 每种物品在一只盘里最多放多少；放不下的留在站点里。
 const PER_ITEM: u32 = 256;
-
-/// 一只出货盘：物品编号到件数。
-#[derive(Clone, Debug, Default, PartialEq, Eq)]
-pub(crate) struct Tray(pub(crate) BTreeMap<u32, u32>);
-
-impl Tray {
-    fn remove(&mut self, item: u32, n: u32) -> u32 {
-        let Some(have) = self.0.get_mut(&item) else {
-            return 0;
-        };
-        let got = n.min(*have);
-        *have -= got;
-        if *have == 0 {
-            self.0.remove(&item);
-        }
-        got
-    }
-}
-
-impl ItemStore for Tray {
-    fn give(&mut self, _: Stack) -> u32 {
-        0
-    }
-    fn take(&mut self, max: u32, filter: &dyn Fn(u32) -> bool) -> Option<Stack> {
-        let item = *self.0.keys().find(|&&i| filter(i))?;
-        let count = self.remove(item, max);
-        (count > 0).then_some(Stack { item, count })
-    }
-    fn peek(&self, filter: &dyn Fn(u32) -> bool) -> Option<Stack> {
-        let (&item, &count) = self.0.iter().find(|(&i, _)| filter(i))?;
-        Some(Stack { item, count })
-    }
-    fn held(&self, item: u32) -> Option<u32> {
-        Some(self.0.get(&item).copied().unwrap_or(0))
-    }
-}
 
 pub(crate) type Shelf = Arc<RwLock<Tray>>;
 

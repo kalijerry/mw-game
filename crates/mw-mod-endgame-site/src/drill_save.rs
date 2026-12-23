@@ -3,6 +3,7 @@
 use crate::drill::DrillSite;
 use mw_machine::Factory;
 use mw_oredist::bulk_drill::BulkDrill;
+use mw_runtime::{Reader, Writer};
 use mw_world::BlockPos;
 use std::collections::BTreeMap;
 
@@ -43,43 +44,28 @@ impl DrillSite {
             at.advance_to(now);
             all.insert(pos, encode(&at.drill, &at.held));
         }
-        let mut out = vec![VERSION];
-        out.extend((all.len() as u32).to_le_bytes());
+        let mut w = Writer::new();
+        w.u8(VERSION).u32(all.len() as u32);
         for (pos, bytes) in all {
-            for v in [pos.x, pos.y, pos.z] {
-                out.extend(v.to_le_bytes());
-            }
-            out.extend((bytes.len() as u32).to_le_bytes());
-            out.extend(bytes);
+            w.pos(pos).bytes(&bytes);
         }
-        out
+        w.finish()
     }
 
     /// 读回 [`Self::save`] 的字节。坏存档整体拒绝，站点保持原样。
     pub fn load(&mut self, bytes: &[u8]) -> Result<(), String> {
-        let (&version, mut rest) = bytes.split_first().ok_or("批量钻机存档为空")?;
-        if version != VERSION {
+        let cut = |_| "批量钻机存档被截断".to_string();
+        let mut r = Reader::new(bytes);
+        if r.u8().map_err(|_| "批量钻机存档为空")? != VERSION {
             return Err("未知的批量钻机存档版本".into());
         }
-        let mut take = |n: usize| -> Result<&[u8], String> {
-            if rest.len() < n {
-                return Err("批量钻机存档被截断".into());
-            }
-            let (head, tail) = rest.split_at(n);
-            rest = tail;
-            Ok(head)
-        };
-        let count = u32::from_le_bytes(take(4)?.try_into().expect("四字节"));
+        let count = r.u32().map_err(cut)?;
         let mut pending = BTreeMap::new();
         for _ in 0..count {
-            let mut v = [0i32; 3];
-            for c in &mut v {
-                *c = i32::from_le_bytes(take(4)?.try_into().expect("四字节"));
-            }
-            let len = u32::from_le_bytes(take(4)?.try_into().expect("四字节")) as usize;
-            pending.insert(BlockPos::new(v[0], v[1], v[2]), take(len)?.to_vec());
+            let pos = r.pos().map_err(cut)?;
+            pending.insert(pos, r.bytes().map_err(cut)?.to_vec());
         }
-        if !rest.is_empty() {
+        if !r.is_empty() {
             return Err("批量钻机存档尾部多余".into());
         }
         // 已经在运转的换成存档状态；其余等方块来认领。

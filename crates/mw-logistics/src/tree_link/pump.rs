@@ -27,6 +27,10 @@ impl<S: ItemStore> ItemStore for Capped<S> {
         self.inner.give(stack)
     }
 
+    fn put_back(&mut self, stack: Stack) -> u32 {
+        self.inner.put_back(stack)
+    }
+
     fn take(&mut self, max: u32, filter: &dyn Fn(ItemId) -> bool) -> Option<Stack> {
         let (cap, cargo) = (self.cap, &self.cargo);
         let got = self
@@ -34,7 +38,7 @@ impl<S: ItemStore> ItemStore for Capped<S> {
             .take(max, &|i| filter(i) && room(cap, cargo, i) > 0)?;
         let keep = got.count.min(room(cap, cargo, got.item));
         if keep < got.count {
-            self.inner.give(Stack {
+            self.inner.put_back(Stack {
                 item: got.item,
                 count: got.count - keep,
             });

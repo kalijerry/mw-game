@@ -2,7 +2,9 @@
 //! 供信息卡用，不开窗。
 
 use crate::game::VoxelGame;
-use mw_world::{BlockId, BlockPos, BlockRegistry};
+#[cfg(feature = "factory")]
+use mw_world::BlockRegistry;
+use mw_world::{BlockId, BlockPos};
 
 /// 准星问到了哪一步。
 #[derive(Default)]
