@@ -13,6 +13,26 @@ use serde_json::{json, Value};
 
 use super::balance::{energy_for, station_balance, PROVISIONAL_PREFIX};
 
+/// 洗选机工位键名与暂定批量基准（供 `ore_grade_recipes` 复用）。
+pub(super) const WASHER_STATION: &str = "washer_t1";
+pub(super) const WASH_INPUT: u32 = 3;
+pub(super) const WASH_MAIN: u32 = 2;
+pub(super) const WASH_SIDE: u32 = 1;
+pub(super) const WASH_MS: u64 = 3000;
+
+/// 尾砂分离机工位键名与暂定批量基准（供 `ore_grade_recipes` 复用）。
+pub(super) const SEPARATOR_STATION: &str = "separator_t3";
+pub(super) const SEP_INPUT: u32 = 4;
+pub(super) const SEP_MAIN: u32 = 1;
+pub(super) const SEP_MS: u64 = 5000;
+
+/// 二档熔炉工位键名与暂定批量基准（供 `ore_grade_recipes` 复用）。
+pub(super) const FURNACE_STATION: &str = "furnace_t2";
+pub(super) const SMELT_INPUT: u32 = 3;
+pub(super) const SMELT_MAIN: u32 = 2;
+pub(super) const SMELT_SIDE: u32 = 1;
+pub(super) const SMELT_MS: u64 = 4000;
+
 /// 一条暂定冶炼配方：编号尾、工位、输入、主产出、副产出（可无）、工时（毫秒）。
 struct OreRecipe {
     tail: &'static str,
