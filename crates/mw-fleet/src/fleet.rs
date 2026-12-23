@@ -1,4 +1,5 @@
 //! 车队本体：每辆载具的空间编号、朝向和姿态。
+use crate::ground::cell;
 use crate::heading::Heading;
 use crate::helm::Helm;
 use crate::mirror::Spin;
@@ -259,7 +260,7 @@ impl Fleet {
     /// 世界的一格变了。
     pub fn ground_changed(&mut self, at: BlockPos) {
         if !self.berths.is_empty() {
-            self.physics.ground_changed([at.x, at.y, at.z]);
+            self.physics.ground_changed(cell(at));
         }
     }
 }

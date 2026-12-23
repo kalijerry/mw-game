@@ -1,5 +1,6 @@
 //! 随机改线、装卸盘和存取下，缓存的名单与就地存取每一步都和从零计算的结果相同。
 
+use mw_coord::coord;
 use std::collections::BTreeSet;
 
 use mw_vault::channels::{DeviceKind, LineKind, Verdict};
@@ -19,7 +20,7 @@ impl Rng {
     /// 小空间里摆得密，盘架常常夹在两张网之间。
     fn pos(&mut self) -> BlockPos {
         let mut c = || self.below(4) as i32 - 1;
-        BlockPos::new(c(), c(), c())
+        BlockPos::new(coord(c()), coord(c()), coord(c()))
     }
 
     fn disk(&mut self) -> Store {

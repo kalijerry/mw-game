@@ -6,9 +6,10 @@ use mw_mod_containers::{
     commit, Burn, Chest, Containers, ContainersDomain, ContainersStage, Dir, Intent,
 };
 use mw_runtime::action::{Domain, Reject, ResKey};
+use mw_runtime::{put3, Coord};
 use std::sync::Arc;
 
-const POS: [i32; 3] = [4, 5, 6];
+const POS: [Coord; 3] = [4, 5, 6];
 
 fn items() -> Arc<ItemRegistry> {
     Arc::new(
@@ -151,9 +152,7 @@ fn sample_bytes() -> Vec<u8> {
     };
     let mut b = vec![2u8];
     b.extend(1u32.to_le_bytes());
-    for v in POS {
-        b.extend(v.to_le_bytes());
-    }
+    put3(&mut b, POS);
     for t in [7_000u64, 32_000, 1_500, 10_000] {
         b.extend(t.to_le_bytes());
     }

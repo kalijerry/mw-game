@@ -1,7 +1,7 @@
 //! 直格舱甲板的支撑探测、材质解析与向量小工具。
 use crate::convert::d3;
 use crate::habitat::resolve_player_surface;
-use glam::{DVec3, IVec3, Vec2};
+use glam::{DVec3, Vec2};
 use mw_physics::contact::{
     normal_load_from_accel, resolve_material_pair, solve_contact, ContactInput,
 };
@@ -9,7 +9,9 @@ use mw_physics::{
     frame_accel, ContactResult, FrameSample, MaterialDef, MaterialId, MaterialPairOverride,
     FIXED_DT,
 };
+use mw_player::cell_at;
 use mw_player::collide::{supported, Aabb};
+use mw_player::CellVec;
 use mw_player::{Medium, Player, VoxelView};
 
 /// 直格舱甲板法线（随体格子坐标 `+Y`）。
@@ -74,26 +76,20 @@ pub(crate) fn resolve_surface(
     .unwrap_or(ground_def)
 }
 
-pub(crate) fn deck_cell(view: &dyn VoxelView, aabb: &Aabb) -> IVec3 {
-    let mid = DVec3::new(
+pub(crate) fn deck_cell(view: &dyn VoxelView, aabb: &Aabb) -> CellVec {
+    let mid = cell_at(DVec3::new(
         (aabb.min.x + aabb.max.x) * 0.5,
         aabb.min.y - 0.05,
         (aabb.min.z + aabb.max.z) * 0.5,
-    )
-    .floor()
-    .as_ivec3();
+    ));
     if view.medium(mid) == Medium::Solid {
         return mid;
     }
-    let lo = DVec3::new(aabb.min.x, aabb.min.y - 0.05, aabb.min.z)
-        .floor()
-        .as_ivec3();
-    let hi = DVec3::new(aabb.max.x, aabb.min.y - 0.05, aabb.max.z)
-        .floor()
-        .as_ivec3();
+    let lo = cell_at(DVec3::new(aabb.min.x, aabb.min.y - 0.05, aabb.min.z));
+    let hi = cell_at(DVec3::new(aabb.max.x, aabb.min.y - 0.05, aabb.max.z));
     for x in lo.x..=hi.x {
         for z in lo.z..=hi.z {
-            let c = IVec3::new(x, mid.y, z);
+            let c = CellVec::new(x, mid.y, z);
             if view.medium(c) == Medium::Solid {
                 return c;
             }

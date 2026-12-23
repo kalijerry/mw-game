@@ -12,7 +12,7 @@ use mw_player::{MoveInput, Player, PlayerConfig};
 use mw_space::Grid;
 use mw_space_store::Spaces;
 use mw_space_walk::{step_cabin_player, step_cabin_player_with_overrides, SpaceView};
-use mw_world::{BlockDef, BlockPos, BlockRegistry, Registry};
+use mw_world::{coord, BlockDef, BlockPos, BlockRegistry, Registry};
 
 const DT: f32 = 1.0 / 60.0;
 const HALF_SEC_FRAMES: usize = 30;
@@ -37,7 +37,7 @@ fn flat_space(
     let space = spaces.get_mut(key).unwrap();
     for x in -half_x..=half_x {
         for z in -half_z..=half_z {
-            space.set(BlockPos::new(x, -1, z), id);
+            space.set(BlockPos::new(coord(x), -1, coord(z)), id);
         }
     }
     (spaces, key)

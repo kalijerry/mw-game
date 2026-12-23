@@ -10,7 +10,7 @@ mod post;
 
 use crate::catalog::Catalog;
 use crate::fleet::{Fleet, RATE};
-use crate::ground::{loaded, Land};
+use crate::ground::{cell, loaded, Land};
 use crate::helm::coarse;
 use clock::Clock;
 use ghost::{Gap, Ghost};
@@ -130,7 +130,7 @@ impl Lead {
     }
 
     pub fn ground_changed(&mut self, at: BlockPos) {
-        self.physics.ground_changed([at.x, at.y, at.z]);
+        self.physics.ground_changed(cell(at));
     }
 
     /// 本机算出来的位置；暂时没在算时没有。

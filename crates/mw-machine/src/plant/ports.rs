@@ -10,9 +10,10 @@ use crate::face_mode::FaceMode;
 use crate::inventory::Inventory;
 use crate::machine::Machine;
 use crate::recipe::ItemId;
+use mw_logistics::supply::{Stock, SupplyWatch};
 use mw_logistics::Stack;
 pub(super) use plant::Ports;
-use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex, RwLock};
 
 /// Machine ids whose port has transfers to apply or a mirror to renew, in
@@ -91,7 +92,7 @@ struct Port {
     pending: AtomicBool,
     dirty: AtomicBool,
     /// Renewals of the mirror: the only thing that makes an empty output give again.
-    supply: Arc<AtomicU64>,
+    supply: Stock,
 }
 
 impl PortHandle {
@@ -102,7 +103,7 @@ impl PortHandle {
             state: RwLock::new(PortState::from_machine(machine)),
             pending: AtomicBool::new(false),
             dirty: AtomicBool::new(false),
-            supply: Arc::default(),
+            supply: Stock::default(),
         }))
     }
 
@@ -135,8 +136,8 @@ impl PortHandle {
         }
     }
 
-    pub(crate) fn supply(&self) -> Arc<AtomicU64> {
-        self.0.supply.clone()
+    pub(crate) fn supply(&self) -> SupplyWatch {
+        self.0.supply.watch()
     }
 
     pub(super) fn retire(&self) -> Deltas {
@@ -154,7 +155,10 @@ impl PortHandle {
             s.output.copy_from(&machine.output);
             s.faces = machine.faces();
             self.0.dirty.store(false, Ordering::Release);
-            self.0.supply.fetch_add(1, Ordering::AcqRel);
+            // 产物槽全空时取不出东西，不必惊动等货的管线。
+            if s.output.stock().next().is_some() {
+                self.0.supply.note();
+            }
         } else if s.alive {
             // Transfers still wait to be applied. The next flush applies them
             // and renews the mirror; until then the port refuses more.
@@ -282,18 +286,5 @@ impl PortHandle {
                 count: s.output.count(item),
             })
             .find(|st| st.count > 0)
-    }
-}
-
-pub(super) fn apply_deltas(
-    machine: &mut Machine,
-    given: Vec<(ItemId, u32)>,
-    taken: Vec<(ItemId, u32)>,
-) {
-    for (item, count) in given {
-        machine.input.insert(item, count);
-    }
-    for (item, count) in taken {
-        machine.output.extract(item, count);
     }
 }

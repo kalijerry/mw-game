@@ -159,6 +159,8 @@ pub enum EquipError {
 #[derive(Debug, Default, Clone, PartialEq, Eq)]
 pub struct Loadout {
     worn: BTreeMap<SlotKind, Vec<Trinket>>,
+    /// 衣物改装件带来的效果：不占饰品槽。
+    built_in: Vec<Trinket>,
 }
 
 impl Loadout {
@@ -184,7 +186,12 @@ impl Loadout {
     }
 
     fn all(&self) -> impl Iterator<Item = &Trinket> {
-        self.worn.values().flatten()
+        self.worn.values().flatten().chain(&self.built_in)
+    }
+
+    /// 加一项衣物自带的效果，和同类饰品一样只取最高值。
+    pub fn build_in(&mut self, t: Trinket) {
+        self.built_in.push(t);
     }
 
     /// 全部已戴饰品，按槽类顺序、槽内先戴先列；按此顺序重新戴上可还原（存档用）。

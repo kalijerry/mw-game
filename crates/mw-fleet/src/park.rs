@@ -6,7 +6,7 @@ use crate::heading::Heading;
 use mw_motion::Pose;
 use mw_space_store::{CarryError, Moved, Place, SpaceKey, Spaces};
 use mw_vehicle::Cell3;
-use mw_world::{BlockId, BlockPos, World};
+use mw_world::{coord, BlockId, BlockPos, Coord, World};
 use std::collections::BTreeMap;
 use std::fmt;
 
@@ -86,7 +86,7 @@ impl Fleet {
         let pivot = pivot(berth);
         let mid = pose.point_out(pivot.map(|v| f64::from(v) + 0.5));
         let moved = turn.turn(pivot);
-        let base: Cell3 = std::array::from_fn(|i| mid[i].floor() as i32 - moved[i]);
+        let base: [Coord; 3] = std::array::from_fn(|i| mid[i].floor() as Coord - coord(moved[i]));
 
         let source = spaces.get(key).ok_or(Stuck::Missing)?.cells();
         let upright = spaces.create(None);
@@ -97,7 +97,8 @@ impl Fleet {
         }
         let mut why = Stuck::NoRoom;
         for d in tries() {
-            let origin = pos(std::array::from_fn(|i| base[i] + d[i]));
+            let [x, y, z] = std::array::from_fn(|i| base[i] + coord(d[i]));
+            let origin = BlockPos::new(x, y, z);
             match spaces.land(world, upright, origin, free) {
                 Ok((_, list)) => {
                     spaces.remove(key);

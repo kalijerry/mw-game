@@ -9,8 +9,8 @@ use crate::plant::{Notice, PortHandle};
 use crate::recipe::ItemId;
 use mw_logistics::client::Shared;
 use mw_logistics::store::ItemStore;
+use mw_logistics::supply::SupplyWatch;
 use mw_logistics::Stack;
-use std::sync::atomic::AtomicU64;
 use std::sync::{Arc, RwLock};
 
 /// Seen from a line: `give` fills the machine's inputs, `take` empties its
@@ -97,7 +97,7 @@ impl ItemStore for MachineFace {
         self.port.takeable(self.side, item)
     }
 
-    fn supply_watch(&self) -> Option<Arc<AtomicU64>> {
+    fn supply_watch(&self) -> Option<SupplyWatch> {
         Some(self.port.supply())
     }
 

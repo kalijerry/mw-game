@@ -3,6 +3,7 @@
 //! 每次改动给坐标发一个更大的序号，旧序号作废，所以占用只随出现过的坐标数增长，
 //! 与改动次数无关，也不怕没人读。序号不进存档，不影响模拟结果。
 
+use mw_runtime::Coord;
 use std::collections::BTreeMap;
 use std::sync::Arc;
 
@@ -18,12 +19,12 @@ pub(crate) struct Changes {
     /// 这份集合的身份。克隆得到新身份，读取方据此知道记的不是同一份。
     me: Arc<()>,
     last: u64,
-    at: BTreeMap<[i32; 3], u64>,
-    order: BTreeMap<u64, [i32; 3]>,
+    at: BTreeMap<[Coord; 3], u64>,
+    order: BTreeMap<u64, [Coord; 3]>,
 }
 
 impl Changes {
-    pub(crate) fn mark(&mut self, pos: [i32; 3]) {
+    pub(crate) fn mark(&mut self, pos: [Coord; 3]) {
         self.last += 1;
         if let Some(old) = self.at.insert(pos, self.last) {
             self.order.remove(&old);
@@ -31,7 +32,7 @@ impl Changes {
         self.order.insert(self.last, pos);
     }
 
-    pub(crate) fn since(&self, seen: &mut Seen) -> Option<Vec<[i32; 3]>> {
+    pub(crate) fn since(&self, seen: &mut Seen) -> Option<Vec<[Coord; 3]>> {
         let upto = std::mem::replace(&mut seen.upto, self.last);
         if !seen.of.as_ref().is_some_and(|of| Arc::ptr_eq(of, &self.me)) {
             seen.of = Some(self.me.clone());

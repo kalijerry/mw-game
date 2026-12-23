@@ -4,7 +4,7 @@ use mw_enclosure::{Interior, Run};
 use mw_plant_hall::{
     census, depths, evaluate, inner_minimum, Capability, HallType, Missing, Need, Per, Size,
 };
-use mw_world::BlockPos;
+use mw_world::{coord, BlockPos};
 
 /// `x0..x0+w` × `z0..z0+d`、高 `h`，挖去给定矩形（连同它的墙）。
 fn room(x0: i32, z0: i32, w: i32, d: i32, h: i32, hole: Option<(i32, i32, i32)>) -> Interior {
@@ -15,10 +15,10 @@ fn room(x0: i32, z0: i32, w: i32, d: i32, h: i32, hole: Option<(i32, i32, i32)>)
         (z0..z0 + d)
             .filter(move |&z| !inside(x, z))
             .map(move |z| Run {
-                x,
-                z,
+                x: coord(x),
+                z: coord(z),
                 lo: 0,
-                hi: h - 1,
+                hi: coord(h - 1),
             })
     }))
 }

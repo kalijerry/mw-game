@@ -5,6 +5,7 @@
 
 use std::collections::{BTreeMap, BTreeSet};
 
+use mw_coord::{put3, take3, Coord};
 use mw_world::BlockPos;
 
 use crate::Site;
@@ -80,9 +81,7 @@ impl Providers {
         out.extend(self.issued.to_le_bytes());
         out.extend((self.by_pos.len() as u32).to_le_bytes());
         for (pos, p) in &self.by_pos {
-            for v in [pos.x, pos.y, pos.z] {
-                out.extend(v.to_le_bytes());
-            }
+            put3(&mut out, [pos.x, pos.y, pos.z]);
             out.extend(p.id.to_le_bytes());
             for card in &p.cards {
                 let bytes = card.as_deref().unwrap_or_default();
@@ -112,9 +111,10 @@ impl Providers {
             ..Self::default()
         };
         for _ in 0..word(take(4)?) {
-            let x = word(take(4)?) as i32;
-            let y = word(take(4)?) as i32;
-            let z = word(take(4)?) as i32;
+            let size = 3 * std::mem::size_of::<Coord>();
+            let Ok([x, y, z]) = take3(&mut take(size)?) else {
+                return Err("工艺卡存档被截断".into());
+            };
             let mut p = Provider {
                 id: word(take(4)?),
                 ..Provider::default()

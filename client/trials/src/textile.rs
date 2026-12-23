@@ -16,6 +16,8 @@ pub(crate) fn build(game: &mut VoxelGame) -> Result<(), String> {
     put(game, at(-1, 1, Z), furnace)?;
     let sewing = id(game, "sewing_table")?;
     put(game, at(3, 1, Z), sewing)?;
+    let vat = id(game, "dye_vat")?;
+    put(game, at(5, 1, Z), vat)?;
     let crusher = id(game, "crusher")?;
     put(game, at(1, 1, Z - 1), crusher)?;
     let cable = id(game, "cable")?;

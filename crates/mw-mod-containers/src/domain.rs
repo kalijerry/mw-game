@@ -6,11 +6,12 @@ use crate::ops::{self, Limit};
 use crate::plan_of::plan_of;
 use crate::{ContainersRead, ContainersStage, Dir, Intent, Plan, Slot, Write, CONTAINERS_ID};
 use mw_runtime::action::{Checked, Domain, Ledger, Pin, Place, Reject, ResKey, Scope, ScopeKey};
+use mw_runtime::Coord;
 
 /// 容器域。
 pub struct ContainersDomain;
 
-pub(crate) fn scope(pos: [i32; 3]) -> Scope {
+pub(crate) fn scope(pos: [Coord; 3]) -> Scope {
     Scope {
         domain: CONTAINERS_ID,
         key: ScopeKey::Block(pos),
@@ -18,7 +19,7 @@ pub(crate) fn scope(pos: [i32; 3]) -> Scope {
 }
 
 /// 有效镜像：视图加本组已暂存差量。`None` 表示该坐标没有容器。
-fn image(view: &dyn ContainersRead, stage: &ContainersStage, pos: [i32; 3]) -> Option<Vec<Slot>> {
+fn image(view: &dyn ContainersRead, stage: &ContainersStage, pos: [Coord; 3]) -> Option<Vec<Slot>> {
     match stage.write(pos) {
         Some(Write::Remove | Write::Disposal(_)) => None,
         Some(Write::Image(slots) | Write::Furnace(slots) | Write::Drawer(_, slots)) => {
@@ -179,7 +180,7 @@ fn one_kind_per_slot(cap: Option<u32>, img: &[Slot]) -> Result<(), Reject> {
     Ok(())
 }
 
-fn plan_pos(plan: &Plan) -> Option<[i32; 3]> {
+fn plan_pos(plan: &Plan) -> Option<[Coord; 3]> {
     match plan {
         Plan::Create { .. } => None,
         Plan::Clear { pos, .. }

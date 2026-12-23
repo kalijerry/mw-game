@@ -64,8 +64,8 @@ fn wheels_sit_on_the_ground_and_roll() {
             assert!(w.roll > 1.0);
             // 轮心在自己那一格的正中下方。
             let p = w.pose.at;
-            assert!((p[0] - f64::from(w.cell.x) - 0.5).abs() < 1e-6);
-            assert!((p[2] - f64::from(w.cell.z) - 0.5).abs() < 1e-6);
+            assert!((p[0] - w.cell.x as f64 - 0.5).abs() < 1e-6);
+            assert!((p[2] - w.cell.z as f64 - 0.5).abs() < 1e-6);
         }
     }
 }

@@ -2,11 +2,12 @@
 
 use crate::{furnace, ContainersRead, Intent, Kind, Plan, MAX_SLOTS};
 use mw_runtime::action::{Reject, ResKey};
+use mw_runtime::Coord;
 
 pub(crate) fn plan_of(
     view: &dyn ContainersRead,
     intent: &Intent,
-) -> Result<(Plan, [i32; 3], Option<u64>), Reject> {
+) -> Result<(Plan, [Coord; 3], Option<u64>), Reject> {
     Ok(match intent {
         Intent::Create { pos, slots, kind } => {
             if !(1..=MAX_SLOTS).contains(slots) {

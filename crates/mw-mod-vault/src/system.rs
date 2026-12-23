@@ -1,7 +1,7 @@
 //! 库网与盘架运行时系统：通道验证、盘架存储装配、权限校验与存取事件。
 
 use crate::{codec, commands, Network, VAULT_ID};
-use mw_runtime::{Context, Stage, System, Wake};
+use mw_runtime::{Context, Coord, Stage, System, Wake};
 use mw_vault::access::Acl;
 use mw_vault::channels::{DeviceKind, Verdict};
 use mw_vault::media::{Medium, Store};
@@ -12,7 +12,7 @@ use std::collections::BTreeMap;
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct VaultChanged {
     /// 发生存取的终端坐标。
-    pub terminal: [i32; 3],
+    pub terminal: [Coord; 3],
     /// 资源介质类型（物品或流体）。
     pub medium: Medium,
     /// 资源种类编号。
@@ -25,7 +25,7 @@ pub struct VaultChanged {
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct RackView {
     /// 盘架方块格坐标。
-    pub pos: [i32; 3],
+    pub pos: [Coord; 3],
     /// 当前是否已接入在线库网通道。
     pub online: bool,
     /// 盘架内当前插入的存储盘数量。
