@@ -7,6 +7,7 @@
 
 mod creatures;
 mod glass;
+mod ice;
 mod list;
 mod monitor;
 mod scenes;
