@@ -5,6 +5,7 @@ use super::crops::{crop_of_seed, FieldCrop};
 use super::data::{crop_stage_of, COMPOST, CROP_STICK, FARMLAND_BLOCK, WOODEN_HOE};
 use super::gather::{dig_kind, gather_kind, TRANSPLANT_SPADE};
 use super::sapling::{is_sapling_block, sapling_for_item};
+use super::scoop::{HIVE_SCOOP, WILD_HIVE_PREFIX};
 use super::wild_plant::WildPlantKind;
 
 /// 手持物与目标方块决定的交互种类。
@@ -16,6 +17,8 @@ pub enum UseKind {
     Plant(&'static FieldCrop),
     /// 洒水壶点耕地或作物：浇周围一片。
     Water,
+    /// 取巢勺点野生蜂巢：舀出蜂，巢保留。
+    Scoop,
     /// 作物架点耕地：在上方立一根空架，等相邻成熟作物杂交。
     PlaceStick,
     /// 点结着东西的野生植物：采下来。
@@ -43,6 +46,9 @@ pub fn use_kind(block: &str, held: Option<&str>) -> Option<UseKind> {
     }
     if let Some(kind) = gather_kind(block, held) {
         return Some(UseKind::Gather(kind));
+    }
+    if held == Some(HIVE_SCOOP) && block.starts_with(WILD_HIVE_PREFIX) {
+        return Some(UseKind::Scoop);
     }
     let soil = matches!(block, "base:dirt" | "base:grass" | "base:topsoil_loam");
     if let Some(sapling) = held.and_then(sapling_for_item).filter(|_| soil) {
