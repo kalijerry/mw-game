@@ -9,9 +9,7 @@ use crate::FactoryState;
 use mw_controller::{Controller, Store};
 use mw_machine::{Dropped, Factory};
 use mw_mod_logistics::site::{open_device, open_store, ChestAccess, Containers};
-use mw_world::{
-    BlockAccess, BlockId, BlockPos, BlockRegistry, ChunkPos, World, WorldEvent, CHUNK_SIZE,
-};
+use mw_world::{BlockAccess, BlockId, BlockPos, BlockRegistry, ChunkPos, World, WorldEvent};
 use std::collections::{BTreeMap, VecDeque};
 
 mod settings;
@@ -71,11 +69,9 @@ impl Controllers {
             return;
         }
         for (local, _) in chunk.iter().filter(|&(_, id)| id == block) {
-            let at = BlockPos::new(
-                pos.x * CHUNK_SIZE + i32::from(local.x),
-                pos.y * CHUNK_SIZE + i32::from(local.y),
-                pos.z * CHUNK_SIZE + i32::from(local.z),
-            );
+            let at = pos
+                .origin()
+                .offset([local.x, local.y, local.z].map(i32::from));
             self.units
                 .entry(at)
                 .or_insert_with(|| Unit::new(Controller::default()));

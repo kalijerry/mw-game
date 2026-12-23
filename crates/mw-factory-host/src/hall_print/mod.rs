@@ -25,13 +25,14 @@ mod pcb_hall;
 mod pcb_shop;
 mod refinery;
 mod steel;
+mod warehouse;
 mod works;
 
 use crate::plants::sealing_blocks;
 use crate::CellState;
 use mw_mod_structure::PlanCell;
 use mw_world::body::{cells_of, turned};
-use mw_world::{BlockId, BlockPos, BlockRegistry, AIR, UNBREAKABLE};
+use mw_world::{BlockId, BlockPos, BlockRegistry, Coord, AIR, UNBREAKABLE};
 use std::collections::BTreeMap;
 
 /// 图纸上的一格，相对外壳的西北下角；y=0 是地板，与地面齐平。
@@ -73,6 +74,7 @@ pub const HALL_PRINTS: [&HallPrint; 31] = [
     &drawing::CEMENT_HALL,
     &drawing::SOLAR_SHOP,
     &drawing::SOLAR_HALL,
+    &warehouse::WAREHOUSE,
 ];
 
 /// 一张厂房图纸。方块名都不带 `base:`。
@@ -106,7 +108,7 @@ impl HallPlan {
     pub fn floor(&self, reg: &dyn BlockRegistry) -> Vec<(BlockPos, CellState)> {
         let ys = self.cells.iter().map(|c| c.pos.y);
         let (low, high) = (ys.clone().min(), ys.max());
-        let mut out: BTreeMap<(i32, i32), CellState> = BTreeMap::new();
+        let mut out: BTreeMap<(Coord, Coord), CellState> = BTreeMap::new();
         for c in &self.cells {
             if Some(c.pos.y) == low || Some(c.pos.y) == high {
                 continue;
@@ -138,7 +140,9 @@ impl HallPlan {
 /// 这种终端能用的图纸与编号。`block` 是带 `base:` 的方块名。
 pub fn hall_prints_of(block: &str) -> impl Iterator<Item = (u8, &'static HallPrint)> + '_ {
     let all = (0u8..).zip(HALL_PRINTS);
-    all.filter(move |(_, p)| block.strip_prefix("base:") == Some(p.terminal_block))
+    // 能转向的终端带朝向后缀。
+    let own = block.strip_prefix("base:").map(|n| n.split(':').next());
+    all.filter(move |(_, p)| own == Some(Some(p.terminal_block)))
 }
 
 /// 玩家朝 `yaw`（弧度，0 朝北，顺时针）看时图纸该转几个直角，让厂房铺在面前。

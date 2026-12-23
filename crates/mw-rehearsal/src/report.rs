@@ -4,14 +4,14 @@ use crate::sim::Rehearsal;
 use mw_factory_host::{SourceSlot, WindowState};
 use mw_items::ItemId;
 use mw_machine::ResidentKind;
-use mw_world::{BlockPos, BlockRegistry, LocalPos};
+use mw_world::{BlockPos, BlockRegistry, Coord, LocalPos};
 use std::collections::BTreeMap;
 
 /// 一台机器或发电机。
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct MachineRow {
     /// 坐标。
-    pub pos: [i32; 3],
+    pub pos: [Coord; 3],
     /// 方块名。
     pub block: String,
     /// 状态大类。
@@ -36,7 +36,7 @@ pub struct Report {
     /// 上面出现过的物品键与方块名（去掉 `base:`）对应的显示名。
     pub names: BTreeMap<String, String>,
     /// 设有模块的调度节点与请求桌的现有设置。
-    pub routes: Vec<([i32; 3], Vec<String>)>,
+    pub routes: Vec<([Coord; 3], Vec<String>)>,
 }
 
 impl Rehearsal {
@@ -129,11 +129,7 @@ impl Rehearsal {
                 continue;
             }
             for l in crate::capture::cells() {
-                let pos = BlockPos::new(
-                    c.x * mw_world::CHUNK_SIZE + i32::from(l.x),
-                    c.y * mw_world::CHUNK_SIZE + i32::from(l.y),
-                    c.z * mw_world::CHUNK_SIZE + i32::from(l.z),
-                );
+                let pos = c.origin().offset([l.x, l.y, l.z].map(i32::from));
                 if self.state.industry.pipes().is_route(pos) {
                     out.push(pos);
                 }

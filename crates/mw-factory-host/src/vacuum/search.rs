@@ -2,7 +2,7 @@
 
 use super::{block, next, Cell, Chest, VacuumSite, PERIOD};
 use mw_logistics::logistics_misc_later::VACUUM_RANGE as RANGE;
-use mw_world::ChunkPos;
+use mw_world::{coord, ChunkPos, Coord};
 
 /// 非玩家吸取请求所需的数据，不持有物品。提交时仍需在实际域检查冷却、名单和容量。
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -55,8 +55,7 @@ impl VacuumSite {
                 continue;
             }
             let tile = point.map(|v| v.floor() as i64);
-            let near =
-                |pos: Cell| (0..3).all(|a| tile[a].abs_diff(i64::from(pos[a])) <= RANGE as u64);
+            let near = |pos: Cell| (0..3).all(|a| tile[a].abs_diff(pos[a] as i64) <= RANGE as u64);
             let mut emit = |c: &Chest| {
                 let mut due = next(c.first, self.through);
                 while let Some(t) = due.filter(|&t| t <= until_ms) {
@@ -80,9 +79,9 @@ impl VacuumSite {
                 continue;
             }
             // 每轴 13 格最多覆盖两个 16 格区块。用世界的向下取整处理负坐标。
-            let p = point.map(|v| v.floor() as i32);
-            let lo = block(p.map(|v| v.saturating_sub(RANGE))).chunk();
-            let hi = block(p.map(|v| v.saturating_add(RANGE))).chunk();
+            let p = point.map(|v| v.floor() as Coord);
+            let lo = block(p.map(|v| v.saturating_sub(coord(RANGE)))).chunk();
+            let hi = block(p.map(|v| v.saturating_add(coord(RANGE)))).chunk();
             for x in lo.x..=hi.x {
                 for y in lo.y..=hi.y {
                     for z in lo.z..=hi.z {

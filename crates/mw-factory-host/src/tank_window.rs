@@ -4,7 +4,7 @@
 //! 机器窗口首字节是版本号，管件窗口是 `P`，这里是 [`TAG`]。窗口只读，不产生命令。
 
 use crate::FactoryState;
-use mw_world::{BlockPos, World};
+use mw_world::{BlockPos, Coord, World};
 
 /// 首字节标记。
 pub const TAG: u8 = b'K';
@@ -117,7 +117,7 @@ impl FactoryState {
         world: &World,
         pos: BlockPos,
         rev: u64,
-        allowed: impl Fn([i32; 3]) -> bool,
+        allowed: impl Fn([Coord; 3]) -> bool,
     ) -> Option<TankWindow> {
         let mut column = self.tanks.peek_column(world, pos);
         column.retain(|c| allowed([c.pos.x, c.pos.y, c.pos.z]));

@@ -21,9 +21,9 @@ pub fn cart_cubes(carts: &[CartMark]) -> Vec<Cube> {
 }
 
 /// 以 `at` 为原点摆一块。
-fn part(at: [f32; 3], off: [f32; 3], size: [f32; 3], color: u32, glow: f32) -> Cube {
+fn part(at: [f64; 3], off: [f32; 3], size: [f32; 3], color: u32, glow: f32) -> Cube {
     Cube {
-        center: [0, 1, 2].map(|i| f64::from(at[i] + off[i])),
+        center: [0, 1, 2].map(|i| at[i] + f64::from(off[i])),
         size,
         color,
         glow,
@@ -52,8 +52,8 @@ fn cart(mark: &CartMark) -> [Cube; 5] {
 /// 贴地的底盘、橙色车身、车头灯条、背后的立杆，背上一箱料。`ahead` 是朝向。
 fn robot(mark: &CartMark, [dx, dz]: [f32; 2]) -> [Cube; 5] {
     let mut at = mark.position();
-    at[0] -= dz * LANE;
-    at[2] += dx * LANE;
+    at[0] -= f64::from(dz * LANE);
+    at[2] += f64::from(dx * LANE);
     // 沿车身长、宽两个方向的尺寸换成 X、Z。
     let size = |long: f32, tall, wide: f32| {
         let (x, z) = (dx.abs(), dz.abs());

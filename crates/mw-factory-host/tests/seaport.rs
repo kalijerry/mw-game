@@ -7,7 +7,7 @@ use mw_factory_host::{lane_item, DockStall, FactoryView, Motion};
 use mw_mod_factory::{FactoryRead, FactoryStage, Kind};
 use mw_runtime::action::Stage;
 use mw_save::DirStore;
-use mw_world::{BlockPos, Chunk, ChunkPos, AIR, CHUNK_SIZE};
+use mw_world::{coord, BlockPos, Chunk, ChunkPos, AIR, CHUNK_SIZE};
 
 /// 两座调度台，相距 160 格。
 const HOME: BlockPos = BlockPos::new(8, 8, 8);
@@ -18,7 +18,7 @@ struct Port(Hall);
 impl Port {
     fn open(store: Option<&mut DirStore>) -> Self {
         let mut hall = Hall::open(store);
-        for x in -3..=FAR.x / CHUNK_SIZE + 3 {
+        for x in -3..=FAR.x / coord(CHUNK_SIZE) + 3 {
             for (y, z) in (0..3).flat_map(|y| (-3..=4).map(move |z| (y, z))) {
                 hall.world
                     .insert_chunk(ChunkPos::new(x, y, z), Chunk::filled(AIR));
@@ -69,9 +69,7 @@ fn crane(desk: BlockPos) -> BlockPos {
 
 fn stage(pos: BlockPos, item: &str) -> FactoryStage {
     let mut bytes = vec![1, 1, 0, 0, 0, Kind::Configure.code()];
-    for v in [pos.x, pos.y, pos.z] {
-        bytes.extend(v.to_le_bytes());
-    }
+    mw_world::put_pos(&mut bytes, pos);
     bytes.extend((item.len() as u16).to_le_bytes());
     bytes.extend(item.as_bytes());
     bytes.extend(1u32.to_le_bytes());

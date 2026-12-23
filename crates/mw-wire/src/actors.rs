@@ -1,7 +1,7 @@
 //! Receiver-side actor replication state and kind table mapping.
 
 use crate::{ActorUndoLog, WireError};
-use mw_world::NameTable;
+use mw_world::{Coord, NameTable};
 use std::collections::{BTreeMap, BTreeSet};
 use std::fmt;
 
@@ -24,7 +24,7 @@ pub enum WireActorDelta {
         /// Slot index in the synced remote `"actor"` kind table.
         kind_slot: u32,
         /// World position in millimeters `(x, y, z)`.
-        pos_mm: [i32; 3],
+        pos_mm: [Coord; 3],
         /// Linear velocity in millimeters per second `(x, y, z)`.
         vel_mm_s: [i32; 3],
         /// Facing yaw angle in millidegrees.
@@ -35,7 +35,7 @@ pub enum WireActorDelta {
         /// Monotonic world-unique actor identifier.
         id: u64,
         /// World position in millimeters `(x, y, z)`.
-        pos_mm: [i32; 3],
+        pos_mm: [Coord; 3],
         /// Linear velocity in millimeters per second `(x, y, z)`.
         vel_mm_s: [i32; 3],
         /// Facing yaw angle in millidegrees.
@@ -69,7 +69,7 @@ pub struct ReplicatedActor {
     /// Local kind handle mapped from `kind_name` (never defaulted to slot 0).
     pub kind_handle: u32,
     /// World position in millimeters `(x, y, z)`.
-    pub pos_mm: [i32; 3],
+    pub pos_mm: [Coord; 3],
     /// Linear velocity in millimeters per second `(x, y, z)`.
     pub vel_mm_s: [i32; 3],
     /// Facing yaw angle in millidegrees.

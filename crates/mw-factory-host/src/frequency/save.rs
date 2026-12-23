@@ -26,7 +26,7 @@ impl Frequencies {
         let mut w = Writer::new();
         w.u8(1).u32(self.pairs.len() as u32);
         for (&(_, [x, y, z]), &(owner, code)) in &self.pairs {
-            w.i32(x).i32(y).i32(z).u64(owner).u32(code.into());
+            w.coords([x, y, z]).u64(owner).u32(code.into());
         }
         for (&(owner, code), stock) in &self.stock {
             if stock.slots.slots().iter().all(Option::is_none) {
@@ -64,7 +64,7 @@ impl Frequencies {
             opened: Default::default(),
         };
         for _ in 0..r.u32()? {
-            let pos = [r.i32()?, r.i32()?, r.i32()?];
+            let pos = r.coords()?;
             if next.pairs.contains_key(&super::entry_key(pos)) {
                 return Err("同频箱入口重复".into());
             }

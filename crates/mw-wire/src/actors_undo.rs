@@ -4,6 +4,7 @@ use crate::{
     ActorDeltaBatch, ActorKindTable, ActorReplicator, ActorSyncError, ReplicatedActor,
     WireActorDelta, WireError,
 };
+use mw_world::Coord;
 
 /// 生物同步原地应用时记录的单项逆操作，失败时按倒序回滚。
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -23,7 +24,7 @@ pub(crate) enum UndoOp {
         /// 待恢复的实体编号。
         id: u64,
         /// 变更前位置（毫米）。
-        pos_mm: [i32; 3],
+        pos_mm: [Coord; 3],
         /// 变更前线速度（毫米/秒）。
         vel_mm_s: [i32; 3],
         /// 变更前偏航角（毫度）。

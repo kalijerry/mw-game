@@ -45,6 +45,14 @@ fn decode_zigzag_i32(input: &mut Input<'_>) -> Result<i32, WireError> {
     Ok((n >> 1) as i32 ^ -((n & 1) as i32))
 }
 
+fn velocity(input: &mut Input<'_>) -> Result<[i32; 3], WireError> {
+    Ok([
+        decode_zigzag_i32(input)?,
+        decode_zigzag_i32(input)?,
+        decode_zigzag_i32(input)?,
+    ])
+}
+
 /// Encode an [`ActorDeltaBatch`] payload in canonical varint order.
 pub fn encode_actor_deltas(batch: &ActorDeltaBatch) -> Vec<u8> {
     let mut out = Vec::new();
@@ -64,7 +72,9 @@ pub fn encode_actor_deltas(batch: &ActorDeltaBatch) -> Vec<u8> {
                 put(&mut out, id);
                 put(&mut out, kind_slot.into());
                 coords(&mut out, pos_mm);
-                coords(&mut out, vel_mm_s);
+                vel_mm_s
+                    .into_iter()
+                    .for_each(|v| encode_zigzag_i32(&mut out, v));
                 encode_zigzag_i32(&mut out, yaw_mdeg);
             }
             WireActorDelta::Moved {
@@ -76,7 +86,9 @@ pub fn encode_actor_deltas(batch: &ActorDeltaBatch) -> Vec<u8> {
                 out.push(1);
                 put(&mut out, id);
                 coords(&mut out, pos_mm);
-                coords(&mut out, vel_mm_s);
+                vel_mm_s
+                    .into_iter()
+                    .for_each(|v| encode_zigzag_i32(&mut out, v));
                 encode_zigzag_i32(&mut out, yaw_mdeg);
             }
             WireActorDelta::Removed { id } => {
@@ -106,13 +118,13 @@ pub fn decode_actor_deltas(payload: &[u8], table_len: u32) -> Result<ActorDeltaB
                 id,
                 kind_slot: input.block(table_len)?,
                 pos_mm: input.coords()?,
-                vel_mm_s: input.coords()?,
+                vel_mm_s: velocity(&mut input)?,
                 yaw_mdeg: decode_zigzag_i32(&mut input)?,
             },
             1 => WireActorDelta::Moved {
                 id,
                 pos_mm: input.coords()?,
-                vel_mm_s: input.coords()?,
+                vel_mm_s: velocity(&mut input)?,
                 yaw_mdeg: decode_zigzag_i32(&mut input)?,
             },
             2 => WireActorDelta::Removed { id },

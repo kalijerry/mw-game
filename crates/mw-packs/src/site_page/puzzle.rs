@@ -5,7 +5,7 @@
 use super::{SiteAction, SitePage, SiteValue};
 use mw_mod_blocks::puzzles::site::{Play, PuzzleKind, PuzzleView, PUZZLE_BLOCKS, PUZZLE_ID};
 use mw_runtime::sites::SiteViews;
-use mw_runtime::{BlockPos, World};
+use mw_runtime::{hash_bits, BlockPos, Coord, World};
 use std::borrow::Cow;
 
 type Rows = Vec<(Cow<'static, str>, SiteValue)>;
@@ -15,9 +15,9 @@ pub(super) fn is_block(name: &str) -> bool {
 }
 
 /// 由板的坐标算出棋盘种子（世界种子暂未参与，待平衡）。
-fn seed([x, y, z]: [i32; 3]) -> u64 {
+fn seed([x, y, z]: [Coord; 3]) -> u64 {
     [x, y, z].iter().fold(0x2545_F491_4F6C_DD1D_u64, |s, &v| {
-        (s ^ u64::from(v as u32))
+        (s ^ u64::from(hash_bits(v)))
             .wrapping_mul(0x9E37_79B9_7F4A_7C15)
             .rotate_left(29)
     })
@@ -32,7 +32,7 @@ fn button(key: impl Into<Cow<'static, str>>, op: &'static str, args: String) -> 
     }
 }
 
-pub(super) fn describe(sim: &World, pos: [i32; 3]) -> Option<SitePage> {
+pub(super) fn describe(sim: &World, pos: [Coord; 3]) -> Option<SitePage> {
     let (_, views) = sim.snapshot::<SiteViews<PuzzleView>>()?;
     let view = views.get(&BlockPos::new(pos[0], pos[1], pos[2]))?;
     let kind = match view.kind() {
@@ -67,7 +67,7 @@ pub(super) fn describe(sim: &World, pos: [i32; 3]) -> Option<SitePage> {
     })
 }
 
-fn play(view: &PuzzleView, pos: [i32; 3], rows: &mut Rows, actions: &mut Vec<SiteAction>) {
+fn play(view: &PuzzleView, pos: [Coord; 3], rows: &mut Rows, actions: &mut Vec<SiteAction>) {
     let cell = |i: usize, face: String| button(format!("cell:{i}:{face}"), "cell", i.to_string());
     let mode = |key: &'static str| button(key, "mode", String::new());
     match view.play() {

@@ -1,9 +1,9 @@
 //! 基因实验室页面：培养罐与实验台状态、耗材放入、个体放取与取样。
 
 use super::{SiteAction, SitePage, SiteValue};
-use mw_runtime::World;
+use mw_runtime::{Coord, World};
 
-pub(super) fn describe(sim: &World, [x, y, z]: [i32; 3]) -> Option<SitePage> {
+pub(super) fn describe(sim: &World, [x, y, z]: [Coord; 3]) -> Option<SitePage> {
     use mw_mod_culture::{CultureSnapshot, CULTURE_ID};
     let (_, views) = sim.snapshot::<CultureSnapshot>()?;
     let view = views.get(&mw_runtime::BlockPos::new(x, y, z))?;

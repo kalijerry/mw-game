@@ -11,7 +11,7 @@ use mw_machine::{SiteKind, SiteSpec};
 use mw_mod_logistics::site::Containers;
 use mw_power::{ChargeMode, SourceKind};
 use mw_save::{ChunkStore, DirStore};
-use mw_world::{BlockDef, BlockPos, BlockRegistry, Chunk, ChunkPos, Registry, World, AIR};
+use mw_world::{coord, BlockDef, BlockPos, BlockRegistry, Chunk, ChunkPos, Registry, World, AIR};
 
 const CTL: BlockPos = BlockPos::new(3, 2, 3);
 const PUMP: BlockPos = BlockPos::new(4, 2, 3);
@@ -86,7 +86,7 @@ impl Site {
     fn water(&mut self, zs: std::ops::Range<i32>, name: Option<&str>) {
         for x in 1..11 {
             for z in zs.clone() {
-                let p = BlockPos::new(x, CTL.y + 10, z);
+                let p = BlockPos::new(x, CTL.y + 10, coord(z));
                 match name {
                     Some(n) => self.put(p, n),
                     None => {
