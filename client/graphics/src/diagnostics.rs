@@ -1,7 +1,31 @@
 //! 渲染器诊断与运行期控制接口。
-use crate::{DrawTimes, GpuReport, Quality, Renderer, UpscaleMethod, VoxelStats};
+use crate::{guarded, voxel, DrawTimes, GpuReport, Quality, Renderer, UpscaleMethod, VoxelStats};
+use wgpu::Device;
 
 impl Renderer {
+    /// 装上不透明区块剔除器。设备不支持间接多绘，或创建时显卡报错，都返回原因并照原样画。
+    pub fn set_chunk_culler(
+        &mut self,
+        make: impl FnOnce(&Device) -> Box<dyn voxel::cull::ChunkCuller>,
+    ) -> Result<(), String> {
+        let s = &self.screen;
+        if !s.mdi {
+            return Err("这块显卡不支持间接多绘".into());
+        }
+        let culler = guarded(&s.device, || make(&s.device))?;
+        self.stage.set_transient_color(&s.device, false)?;
+        self.culler = Some(culler);
+        Ok(())
+    }
+
+    /// 撤掉剔除器，回到单遍绘制。
+    pub fn remove_chunk_culler(&mut self) {
+        self.culler = None;
+        let _ = self
+            .stage
+            .set_transient_color(&self.screen.device, self.screen.gpu.transient_saves_memory);
+    }
+
     /// 最近一帧 `draw` 各阶段的 CPU 耗时。
     pub fn draw_times(&self) -> DrawTimes {
         self.times

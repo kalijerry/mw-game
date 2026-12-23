@@ -48,6 +48,7 @@ impl DimensionInstance {
             simulation,
             actors,
             forced_sim_chunks: Default::default(),
+            manual_forced_sim_chunks: Default::default(),
         })
     }
 }

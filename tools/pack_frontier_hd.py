@@ -33,7 +33,7 @@ def grounds(size):
     t["slag_rock"] = slag.img
     gl = _base(size, ramp("#12161e", "#1c2230", "#2a3446", "#3c4a62", "#546482"), 809)
     for x, y, xd, yd in gl.each():
-        if (xd - yd + 16) % 5 < 0.8:  # glassy film streaks
+        if (xd - yd + 16) % 16 % (16 / 3) < 0.8:  # glassy film streaks
             gl.img.putpixel((x, y), RAMPS["glass"][3 if int(yd) % 4 else 4])
     t["glassy_rock"] = gl.img
     vd = _base(size, ASHPALE, 810, 0.1, 0.6)
@@ -81,7 +81,7 @@ def _motif(i, xd, yd):
     if i == 2:
         return 2 <= yd % 5 < 3
     if i == 3:
-        return (xd + yd) % 6 < 0.8
+        return (xd + yd) % (16 / 3) < 0.8
     if i == 4:
         return (abs(xd - 8) + abs(yd - 8)) % 5 < 0.7
     if i == 5:

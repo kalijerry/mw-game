@@ -5,7 +5,7 @@ use mw_items::ItemStack;
 use mw_play::VoxelGame;
 use mw_player::FrameInput;
 use mw_stream::StreamConfig;
-use mw_world::{BlockPos, BlockRegistry};
+use mw_world::{coord, BlockPos, BlockRegistry};
 
 fn game() -> VoxelGame {
     let cfg = StreamConfig {
@@ -38,8 +38,8 @@ struct Tower {
 }
 
 fn build(g: &mut VoxelGame, power: bool) -> Tower {
-    let p = g.player().body.pos.floor().as_ivec3();
-    let at = |dy| BlockPos::new(p.x + 2, p.y + dy, p.z);
+    let p = mw_player::cell_at(g.player().body.pos);
+    let at = |dy: i32| BlockPos::new(p.x + 2, p.y + coord(dy), p.z);
     let parts = [
         (at(3), "base:chest"),
         (at(4), "base:hopper_floor"),

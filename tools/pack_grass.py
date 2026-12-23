@@ -18,6 +18,7 @@ from pack_palette import RAMPS, filled, h, muted, ramp
 
 ROOT = 0.4  # how much of its color a blade keeps at the root
 TIP = 1.1  # how much brighter a blade's tip is than the rest
+FAR = 0.86  # brightness of a blade's far half
 SPAN = 32  # design units across a sheet, two blocks of 16
 # Ground family: ramp from root to tip, shared with the ground tile where one ramp fits. `meadow` is gray, the client tints it.
 COVER = {
@@ -53,7 +54,7 @@ def _blade(img, x, base, tall, lean, wide, colors, unit, shade=0.0):
     for i in range(rows):
         t = i / rows
         y = foot - 1 - i
-        across = max(1, round(wide * (1 if t < 0.3 else 0.7 if t < 0.6 else 0) / unit))
+        across = max(1, round(_width(wide, t, unit) / unit))
         bent = lean * t * t + (nod if t > 0.82 else 0)
         left = round((x + bent - across * unit / 2) / unit)
         color = _rooted(colors[max(0, min(4, int(0.5 + t * 3.1 + shade)))], t)
@@ -61,7 +62,16 @@ def _blade(img, x, base, tall, lean, wide, colors, unit, shade=0.0):
             color = (*(min(255, round(c * TIP)) for c in color[:3]), 255)
         for col in range(left, left + across):
             if 0 <= col < px and 0 <= y < px:
-                img.putpixel((col, y), color)
+                far = across > 1 and (col - left) * 2 >= across  # the half turned away, once a blade is wide enough to show it
+                img.putpixel((col, y), (*(round(c * FAR) for c in color[:3]), 255) if far and unit < 1 else color)
+
+
+def _width(wide, t, unit):
+    """Blade width at height `t`. A finer sheet keeps the upper half about as wide as one small-sheet texel and
+    narrows it at the very end: single fine texels break up into loose dots a few blocks away."""
+    if unit == 1:
+        return wide * (1 if t < 0.3 else 0.7 if t < 0.6 else 0)
+    return max(wide * (1 - 0.75 * t), 1.05) * min(1, (1 - t) * 3.2)
 
 
 def _rooted(color, t):

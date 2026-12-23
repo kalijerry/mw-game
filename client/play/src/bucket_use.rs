@@ -13,7 +13,7 @@ use crate::survival::{Mode, Survival};
 use mw_items::{ItemId, ItemStack};
 use mw_player::FrameInput;
 use mw_sandbox::bucket::{can_pour_into, filled_bucket, poured_block};
-use mw_world::{BlockPos, BlockRegistry};
+use mw_world::{BlockPos, BlockRegistry, Coord};
 
 /// 流体格对应的满桶物品；不是水或熔岩（或这份物品表里没有满桶）返回 `None`。
 pub(crate) fn bucket_for(
@@ -55,9 +55,9 @@ pub(crate) fn first_fluid_within(
     let mut t = 0.0;
     while t <= reach {
         let p = BlockPos::new(
-            (eye[0] + f64::from(dir[0] * t)).floor() as i32,
-            (eye[1] + f64::from(dir[1] * t)).floor() as i32,
-            (eye[2] + f64::from(dir[2] * t)).floor() as i32,
+            (eye[0] + f64::from(dir[0] * t)).floor() as Coord,
+            (eye[1] + f64::from(dir[1] * t)).floor() as Coord,
+            (eye[2] + f64::from(dir[2] * t)).floor() as Coord,
         );
         if last != Some(p) {
             last = Some(p);

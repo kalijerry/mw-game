@@ -28,7 +28,7 @@ fn terminal_page_appears_persists_and_disappears() {
     let dir = std::env::temp_dir().join(format!("mw-site-page-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&dir);
     let mut game = VoxelGame::open(Some(dir.clone()), 937, cfg()).unwrap();
-    let f = game.player().body.pos.floor().as_ivec3();
+    let f = mw_player::cell_at(game.player().body.pos);
     let p = BlockPos::new(f.x + 2, f.y, f.z);
     run(&mut game, p);
     assert!(game.site_page_at(p).is_none());
@@ -58,7 +58,7 @@ fn terminal_page_appears_persists_and_disappears() {
 #[test]
 fn farm_machines_have_pages_and_buttons_work() {
     let mut game = VoxelGame::open(None, 938, cfg()).unwrap();
-    let f = game.player().body.pos.floor().as_ivec3();
+    let f = mw_player::cell_at(game.player().body.pos);
     let p = BlockPos::new(f.x + 2, f.y, f.z);
     run(&mut game, p);
     let block = game.registry().lookup("base:farm_manager_t2").unwrap();
@@ -94,7 +94,7 @@ fn farm_machines_have_pages_and_buttons_work() {
 #[test]
 fn research_board_page_names_the_sample_it_wants() {
     let mut game = VoxelGame::open(None, 939, cfg()).unwrap();
-    let f = game.player().body.pos.floor().as_ivec3();
+    let f = mw_player::cell_at(game.player().body.pos);
     let p = BlockPos::new(f.x + 2, f.y, f.z);
     run(&mut game, p);
     let block = game.registry().lookup("base:compute_rack").unwrap();
@@ -115,7 +115,7 @@ fn research_board_page_names_the_sample_it_wants() {
 #[test]
 fn greenhouse_page_plants_the_chosen_crop() {
     let mut game = VoxelGame::open(None, 939, cfg()).unwrap();
-    let f = game.player().body.pos.floor().as_ivec3();
+    let f = mw_player::cell_at(game.player().body.pos);
     let p = BlockPos::new(f.x + 2, f.y, f.z);
     run(&mut game, p);
     let block = game.registry().lookup("base:greenhouse_t3").unwrap();
@@ -157,7 +157,7 @@ fn greenhouse_produce_can_be_taken_into_the_bag() {
     use mw_items::PlayerInv;
     use mw_play::{Mode, Survival};
     let mut game = VoxelGame::open(None, 940, cfg()).unwrap();
-    let f = game.player().body.pos.floor().as_ivec3();
+    let f = mw_player::cell_at(game.player().body.pos);
     let p = BlockPos::new(f.x + 2, f.y, f.z);
     run(&mut game, p);
     let block = game.registry().lookup("base:greenhouse_t3").unwrap();
@@ -228,7 +228,7 @@ fn greenhouse_produce_can_be_taken_into_the_bag() {
 #[test]
 fn a_hall_terminal_in_the_open_says_the_shell_is_not_closed() {
     let mut game = VoxelGame::open(None, 940, cfg()).unwrap();
-    let f = game.player().body.pos.floor().as_ivec3();
+    let f = mw_player::cell_at(game.player().body.pos);
     let p = BlockPos::new(f.x + 2, f.y, f.z);
     run(&mut game, p);
     let block = game.registry().lookup("base:plant_terminal_wafer").unwrap();

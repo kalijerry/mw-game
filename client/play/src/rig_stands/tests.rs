@@ -49,7 +49,7 @@ fn a_turned_machine_stands_on_the_cells_it_takes() {
         };
         let cells = mw_world::body::cells_of(&registry, HOME, id).chain([HOME]);
         let cells: Vec<BlockPos> = cells.collect();
-        let low = |f: fn(&BlockPos) -> i32| cells.iter().map(f).min().unwrap() as f32;
+        let low = |f: fn(&BlockPos) -> Coord| cells.iter().map(f).min().unwrap() as f32;
         assert_eq!(
             stand.placed.at,
             [low(|p| p.x), low(|p| p.y), low(|p| p.z)],

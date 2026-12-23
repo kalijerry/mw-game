@@ -2,6 +2,7 @@
 
 use crate::actors::ActorsState;
 use mw_runtime::{ActorDelta, ActorPose, ActorRecord, ChunkPos, Handle, Residency};
+use mw_world::Coord;
 
 /// 玩法包在帧推进或交互回调中借用的生物操作句柄。
 pub struct ActorHost<'a> {
@@ -17,7 +18,7 @@ impl<'a> ActorHost<'a> {
     pub fn spawn_kind(
         &mut self,
         kind: &str,
-        pos_mm: [i32; 3],
+        pos_mm: [Coord; 3],
         residency: Option<Residency>,
     ) -> Option<u64> {
         self.state.spawn_kind(kind, pos_mm, residency)

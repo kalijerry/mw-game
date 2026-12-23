@@ -5,12 +5,12 @@ mod ops_extra;
 mod remote;
 mod wand;
 mod world;
+use mw_world::{BlockPos, Coord};
 pub use remote::RemoteSculpt;
 
 use crate::game::VoxelGame;
 use crate::i18n::{tr, tr_args};
 use mw_sculpt::{Direction, EditSummary, Region, SculptError};
-use mw_world::BlockPos;
 
 /// 笔刷切换请求（由宿主从命令行或界面翻译而来）。
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -33,8 +33,8 @@ pub enum SculptBrushRequest {
 #[derive(Clone, Debug, PartialEq)]
 pub enum SculptRequest {
     Help,
-    Pos1(Option<[i32; 3]>),
-    Pos2(Option<[i32; 3]>),
+    Pos1(Option<[Coord; 3]>),
+    Pos2(Option<[Coord; 3]>),
     Sel,
     Size,
     Distr,
@@ -141,7 +141,7 @@ impl VoxelGame {
     }
 
     /// 至少设置了一个雕刻选区角点时返回规范化线框范围。
-    pub fn sculpt_outline(&self) -> Option<([i32; 3], [i32; 3])> {
+    pub fn sculpt_outline(&self) -> Option<([Coord; 3], [Coord; 3])> {
         let (a, b) = match (self.sculpt.pos1(), self.sculpt.pos2()) {
             (Some(a), Some(b)) => (a, b),
             (Some(a), None) => (a, a),
@@ -165,7 +165,11 @@ impl VoxelGame {
 
     pub(crate) fn sculpt_player_cell(&self) -> BlockPos {
         let p = self.player.body.pos;
-        BlockPos::new(p.x.floor() as i32, p.y.floor() as i32, p.z.floor() as i32)
+        BlockPos::new(
+            p.x.floor() as Coord,
+            p.y.floor() as Coord,
+            p.z.floor() as Coord,
+        )
     }
 
     pub(crate) fn sculpt_dir(&self, raw: Option<&str>) -> Result<Direction, SculptError> {

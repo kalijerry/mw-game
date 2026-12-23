@@ -139,9 +139,9 @@ fn light_crosses_the_seams() {
         for (p, v) in faces(&shown).into_iter().flatten() {
             let f = shape.to_flat(p.to_array());
             let c = mw_ring::Flat {
-                u: f64::from(at.x),
+                u: at.x as f64,
                 h: 0.,
-                s: f64::from(at.z),
+                s: at.z as f64,
             };
             let d = shape.delta(c, f);
             if v.block_light > 0 {
@@ -249,7 +249,7 @@ fn far_levels_are_much_cheaper_and_swap_in_one_go() {
         }
         assert_eq!(marks.len(), 30);
         // 远处挖的一格，走近换回来时已经在了。
-        space.set(BlockPos::new(100 * level as i32, -1, 40), AIR);
+        space.set(BlockPos::new(100 * level as mw_world::Coord, -1, 40), AIR);
         m.follow(&space.take_changes(), &r);
     }
     finish_at_fine(&mut m, &r, &mut shown);

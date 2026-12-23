@@ -2,8 +2,8 @@
 
 use super::tests::remote;
 use crate::survival::{Mode, Survival};
-use glam::IVec3;
 use mw_items::{ItemStack, PlayerInv};
+use mw_player::CellVec;
 use mw_player::{Hit, UseAction};
 use mw_world::{BlockPos, BlockRegistry, Chunk, ChunkPos};
 
@@ -29,10 +29,10 @@ fn holding_a_cover_targets_the_clicked_face_of_a_remote_host() {
         mode: Mode::Survival,
     };
     let mut click = |p: BlockPos| {
-        let cell = IVec3::new(p.x, p.y, p.z);
+        let cell = CellVec::new(p.x, p.y, p.z);
         let hit = Hit {
             cell,
-            normal: IVec3::X,
+            normal: CellVec::X,
             distance: 2.0,
         };
         game.pick_cover(Some(UseAction::Use(cell)), Some(hit), Some(&survival))

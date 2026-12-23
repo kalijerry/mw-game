@@ -6,7 +6,7 @@ use mw_play::casting::{CastingBlock, CastingEdit};
 use mw_play::{default_items, Mode, Survival, VoxelGame};
 use mw_player::FrameInput;
 use mw_stream::StreamConfig;
-use mw_world::{BlockPos, BlockRegistry};
+use mw_world::{BlockPos, BlockRegistry, Coord};
 use std::path::PathBuf;
 
 fn open(dir: Option<PathBuf>) -> VoxelGame {
@@ -61,7 +61,7 @@ fn a_full_pour_pays_once_and_a_bad_one_costs_nothing() {
     };
     let mut game = open(Some(dir.clone()));
     let p = game.player().body.pos;
-    let at = BlockPos::new(p.x as i32 + 2, p.y as i32 + 2, p.z as i32);
+    let at = BlockPos::new(p.x as Coord + 2, p.y as Coord + 2, p.z as Coord);
     put(&mut game, at, "base:casting_bed");
 
     assert_eq!(

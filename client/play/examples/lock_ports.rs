@@ -4,6 +4,7 @@
 mod bench {
     use mw_logistics::logistics_x_later::{Actor, Lock, Ports};
     use mw_world::BlockPos;
+    use mw_world::Coord;
     use std::{collections::BTreeMap, hint::black_box, time::Instant};
 
     fn median(mut read: impl FnMut(usize) -> bool, n: usize) -> u128 {
@@ -42,7 +43,7 @@ mod bench {
             );
         }
         let lookup = median(
-            |i| locks[&[i as i32, 65, 0]].allows(Actor::Device(1)),
+            |i| locks[&[i as Coord, 65, 0]].allows(Actor::Device(1)),
             links.len(),
         );
         let bound = median(|i| links[i].allows(), links.len());

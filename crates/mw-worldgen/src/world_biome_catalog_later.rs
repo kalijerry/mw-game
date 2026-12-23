@@ -110,6 +110,7 @@ pub fn sapling_log(sapling: &str) -> Option<&'static str> {
         "base:sapling_birch" => Some("base:log_birch"),
         "base:sapling_pine" => Some("base:log_pine"),
         "base:sapling_steam" => Some("base:log_steam"),
+        "base:sapling_resin" => Some("base:log"),
         _ => None,
     }
 }

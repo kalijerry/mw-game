@@ -13,12 +13,12 @@ use crate::packs::farm_plants::{
     on_break_plant,
 };
 use crate::packs::farm_wild::{dig, gather, wild_hint};
-use glam::IVec3;
 use mw_items::{Catalog, DataError, ItemRegistry};
 use mw_mod_farm::host::{
     broken_yield, crop_of_block, dig_kind, seed_traits, use_kind, FarmHost, UseKind, CROP_STICK,
     CROP_STICK_BLOCK, TRAITS_KEY,
 };
+use mw_player::CellVec;
 use mw_runtime::local::Interval;
 use mw_runtime::StateStore;
 use mw_world::{BlockAccess, BlockId, BlockPos, BlockRegistry, Registry, World, WorldEvent, AIR};
@@ -103,7 +103,7 @@ impl GameplayPack for FarmPack {
     fn on_use_block(
         &mut self,
         pos: BlockPos,
-        _normal: IVec3,
+        _normal: CellVec,
         ctx: &mut PackContext<'_>,
     ) -> InteractionOutcome {
         let Some(name) = ctx

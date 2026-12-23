@@ -6,7 +6,7 @@ use mw_play::{default_items, Mode, Survival, VoxelGame};
 use mw_player::FrameInput;
 use mw_stream::StreamConfig;
 use mw_world::environment::TimeOfDay;
-use mw_world::{BlockPos, BlockRegistry};
+use mw_world::{BlockPos, BlockRegistry, Coord};
 use std::path::PathBuf;
 
 fn open(dir: Option<PathBuf>) -> VoxelGame {
@@ -37,7 +37,11 @@ fn light(game: &mut VoxelGame, s: &mut Survival) -> BlockPos {
     };
     let out = game.frame_with(&look, 0.0, s);
     let p = out.camera.eye.as_vec3() + game.player().look.direction() * 1.2;
-    let at = BlockPos::new(p.x.floor() as i32, p.y.floor() as i32, p.z.floor() as i32);
+    let at = BlockPos::new(
+        p.x.floor() as Coord,
+        p.y.floor() as Coord,
+        p.z.floor() as Coord,
+    );
     put(game, at, "base:campfire");
     at
 }
