@@ -18,6 +18,8 @@ pub const FLAG_EMISSIVE: u8 = 4;
 /// 顶点标志：叶簇这类不贴着方块面的贴片，随风摆动。`uv` 以整张贴图为 1，渲染器直接用，不按位置推算。
 ///
 /// 标志只有六位，16 与水色共用；水不会随风摆动，所以叶簇固定带上 [`FLAG_WAVING`]，两位都在才算。
+///
+/// 贴图循环平铺，`uv` 的整数部分空出来记种类：草片记在 u 上，见 `cover`；花瓣的 v 从 1 起；叶簇都是 0。
 pub const FLAG_CARD: u8 = 16 | FLAG_WAVING;
 /// 顶点标志：火苗面片。形状和颜色由着色器按时间算，`uv` 的整数部分是这团火苗在方块里的序号。
 ///
@@ -29,6 +31,7 @@ pub const WATER_TONE_SHIFT: u8 = 4;
 /// 顶点。位置为相对区块原点的局部坐标，渲染器用区块原点平移。
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct Vertex {
+    /// 位置，相对区块原点，单位为方块。
     pub pos: [f32; 3],
     /// 贴图坐标，单位为方块：单格面为 0..1，合并面为 0..宽、0..高，渲染器应重复平铺。
     /// 带 [`FLAG_LIQUID_SURFACE`] 的面这里放流向：x、z 两个方向每秒流几格，静水为 0。
@@ -52,11 +55,14 @@ pub struct Vertex {
 /// 一个区块的网格。索引为三角形列表，逆时针为正面。
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct MeshData {
+    /// 顶点表。
     pub vertices: Vec<Vertex>,
+    /// 三角形索引，每三个一组。
     pub indices: Vec<u32>,
 }
 
 impl MeshData {
+    /// 是否没有任何三角形。
     pub fn is_empty(&self) -> bool {
         self.indices.is_empty()
     }
@@ -65,7 +71,9 @@ impl MeshData {
 /// 一个区块的两组网格：不透明先画，半透明关闭深度写入后由远到近画。
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct ChunkMesh {
+    /// 不透明部分，先画。
     pub opaque: MeshData,
+    /// 半透明部分，后画。
     pub translucent: MeshData,
 }
 
