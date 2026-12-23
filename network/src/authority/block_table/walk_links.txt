@@ -238,6 +238,10 @@ link	base:battery_coater_t5	3ff
 link	base:battery_coater_t5:east	3ff
 link	base:battery_coater_t5:south	3ff
 link	base:battery_coater_t5:west	3ff
+link	base:battery_dryer_t5	3ff
+link	base:battery_dryer_t5:east	3ff
+link	base:battery_dryer_t5:south	3ff
+link	base:battery_dryer_t5:west	3ff
 link	base:battery_filler_t5	3ff
 link	base:battery_filler_t5:east	3ff
 link	base:battery_filler_t5:south	3ff
