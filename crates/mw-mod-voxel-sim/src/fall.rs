@@ -9,7 +9,7 @@ use crate::cells::{arr, Cells, Pos};
 use crate::fall_cluster::{collect_floating_cluster, downstream_order, up_face, GravityVec};
 use mw_world::support::supports;
 use mw_world::{coord, support_face, BlockId, BlockPos, Coord, Face, AIR, CHUNK_SIZE};
-use std::collections::{BTreeSet, VecDeque};
+use std::collections::{BTreeMap, BTreeSet, VecDeque};
 
 /// 队列键：`(y, x, z)`。
 pub(crate) type Key = (Coord, Coord, Coord);
@@ -55,7 +55,7 @@ pub(crate) struct FallOut {
     pub(crate) loose: Vec<Vec<(Pos, BlockId)>>,
 }
 
-/// 待查格。`mode`、`gravity_vec`、`handed`、`grid_only` 不写入存档。
+/// 待查格。`mode`、`gravity_vec`、`handed`、`grid_only`、`defer_counts` 不写入存档。
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub(crate) struct FallQueue {
     pub(crate) mode: FallMode,
@@ -64,6 +64,7 @@ pub(crate) struct FallQueue {
     pub(crate) support: BTreeSet<Key>,
     pub(crate) handed: BTreeSet<Key>,
     pub(crate) grid_only: BTreeSet<Key>,
+    pub(crate) defer_counts: BTreeMap<Key, u8>,
 }
 
 impl FallQueue {
@@ -162,6 +163,7 @@ impl FallQueue {
             else {
                 self.handed.remove(&k);
                 self.grid_only.remove(&k);
+                self.defer_counts.remove(&k);
                 continue;
             };
             let below = pos.offset(down);
@@ -188,9 +190,11 @@ impl FallQueue {
                     out.broke.push((arr(pos), block));
                     self.handed.remove(&k);
                     self.grid_only.remove(&k);
+                    self.defer_counts.remove(&k);
                     next.insert(key(pos.offset(up)));
                 } else {
                     self.grid_only.remove(&k);
+                    self.defer_counts.remove(&k);
                 }
                 continue;
             }
@@ -201,6 +205,7 @@ impl FallQueue {
                 out.broke.push((arr(pos), block));
                 self.handed.remove(&k);
                 self.grid_only.remove(&k);
+                self.defer_counts.remove(&k);
                 next.insert(key(pos.offset(up)));
                 continue;
             }
@@ -209,6 +214,7 @@ impl FallQueue {
                 || under_falling
                 || self.handed.contains(&key(below));
             if !may_float {
+                self.defer_counts.remove(&k);
                 continue;
             }
             if let Some(collected) =
