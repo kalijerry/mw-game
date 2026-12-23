@@ -19,6 +19,9 @@ use mw_world::boxlist::{self, BoxCell};
 use mw_world::{BlockId, BlockPos, Coord, AIR};
 use std::collections::BTreeMap;
 
+mod served;
+pub use served::stage;
+
 const DATA: &str = include_str!("../data/nuclear_plant.txt");
 /// 厂区中央的地面格：在出生点正北，南大门朝着出生点。
 pub const CENTER: BlockPos = BlockPos {
@@ -52,7 +55,7 @@ const RESTART_MS: u64 = 60_000;
 const CHUNK: Coord = 16;
 
 /// 按区块归好的方块。
-type Chunks = BTreeMap<[Coord; 3], Vec<(BlockPos, BlockId)>>;
+type Chunks = BTreeMap<[Coord; 3], Vec<(BlockPos, &'static str)>>;
 
 /// 数据里的全部方块，和各种控制器的位置。
 #[derive(Default)]
@@ -63,17 +66,12 @@ struct Plan {
     grand: Grand,
 }
 
-fn plan(game: &VoxelGame) -> Result<Plan, String> {
+fn plan() -> Result<Plan, String> {
     let mut plan = Plan::default();
-    let mut ids = BTreeMap::from([("air", AIR)]);
     for BoxCell { key: name, at, .. } in boxlist::parse(DATA)? {
-        let id = match ids.get(name) {
-            Some(id) => *id,
-            None => *ids.entry(name).or_insert(block(game, name)?),
-        };
         let at = off(CENTER, at);
         let chunk = [at.x, at.y, at.z].map(|v| v.div_euclid(CHUNK));
-        plan.chunks.entry(chunk).or_default().push((at, id));
+        plan.chunks.entry(chunk).or_default().push((at, name));
         match name {
             CORE => plan.cores.push(at),
             TURBINE => plan.turbines.push(at),
@@ -81,6 +79,17 @@ fn plan(game: &VoxelGame) -> Result<Plan, String> {
         }
     }
     Ok(plan)
+}
+
+/// 方块数据里用到的名字换成这个世界的编号。
+fn ids(game: &VoxelGame, chunks: &Chunks) -> Result<BTreeMap<&'static str, BlockId>, String> {
+    let mut ids = BTreeMap::from([("air", AIR)]);
+    for &(_, name) in chunks.values().flatten() {
+        if !ids.contains_key(name) {
+            ids.insert(name, block(game, name)?);
+        }
+    }
+    Ok(ids)
 }
 
 /// 这台汽轮机有没有堆芯供汽：进汽口外面是不是接着管道。
@@ -143,7 +152,8 @@ pub fn build(game: &mut VoxelGame) -> Result<ZoneReport, String> {
         cores,
         turbines,
         grand,
-    } = plan(game)?;
+    } = plan()?;
+    let ids = ids(game, &chunks)?;
     let cells: usize = chunks.values().map(Vec::len).sum();
     let mut report = ZoneReport {
         id: "nuclear".into(),
@@ -162,8 +172,8 @@ pub fn build(game: &mut VoxelGame) -> Result<ZoneReport, String> {
         if game.block(middle).is_none() {
             goto(game, middle)?;
         }
-        for &(at, id) in blocks {
-            put(game, at, id)?;
+        for &(at, name) in blocks {
+            put(game, at, ids[name])?;
         }
     }
     settle(game, 5);
@@ -207,7 +217,7 @@ pub fn verify(game: &mut VoxelGame) -> Result<Vec<String>, String> {
         turbines,
         grand,
         ..
-    } = plan(game)?;
+    } = plan()?;
     for &at in cores.iter().chain(&turbines) {
         goto(game, at)?;
         settle(game, 2);
