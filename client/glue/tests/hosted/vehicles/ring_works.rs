@@ -7,7 +7,7 @@ use mw_play::{FrameOutput, Survival};
 use mw_player::FrameInput;
 use mw_world::{BlockPos, Coord};
 
-const PLANKS: u32 = 40;
+pub(super) const PLANKS: u32 = 40;
 const COAL: u32 = 12;
 
 /// 环上两样东西的内容记在哪。
@@ -110,6 +110,12 @@ fn click(b: &mut Stepper) -> FrameOutput {
 
 /// 把准星指着的那格地面换成 `name`，画面上换好以后点它。返回内容记在哪和点出来的结果。
 fn swap_and_click(b: &mut Stepper, name: &'static str) -> ([Coord; 3], FrameOutput) {
+    let home = swap(b, name);
+    (home.0, click(b))
+}
+
+/// 同上，只换不点。
+pub(super) fn swap(b: &mut Stepper, name: &'static str) -> ([Coord; 3], ()) {
     let key = b.game.on_space().expect("站在环上").0;
     let cell = b.game.space_aim().expect("准星在环面上").cell;
     let at = BlockPos::new(cell[0], cell[1], cell[2]);
@@ -127,7 +133,7 @@ fn swap_and_click(b: &mut Stepper, name: &'static str) -> ([Coord; 3], FrameOutp
         b.game.space_block(key, at) == Some(id)
     });
     assert!(shown, "没看到 {name}");
-    (home, click(b))
+    (home, ())
 }
 
 /// 人会随环转到顶上掉下去，所以各样都赶在那之前点完。
