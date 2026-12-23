@@ -38,6 +38,13 @@ pub(in crate::authority) fn packs() -> Result<&'static Registry> {
         .map_err(|e| anyhow!("pack block registry: {e}"))
 }
 
+/// 放置 `name` 时认朝向用哪张表：参考表里没有的（传送带、机械臂等）看玩法包表。
+pub(super) fn facing_table(name: &str) -> Option<&'static Registry> {
+    let base = super::reference().ok()?;
+    base.lookup(name)
+        .map_or_else(|| packs().ok(), |_| Some(base))
+}
+
 /// 存档的方块表只记名字，朝向族按玩法包表补回来；否则工厂线认不出传送带、机械臂、
 /// 采石机这类按朝向分变体的方块，它们整条不动。编号和名字不变。
 pub(in crate::authority) fn learn_facings(blocks: &mut Registry) -> Result<()> {

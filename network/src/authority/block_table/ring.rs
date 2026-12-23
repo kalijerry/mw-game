@@ -37,9 +37,7 @@ impl BlockTable {
                 *spec = registry.lookup(name).and_then(|id| {
                     // 朝向变体拆了掉本体物品。
                     let family = registry.state(id).and_then(|s| registry.def(s.first));
-                    break_spec_from(registry, id, |b| {
-                        drop(b).or_else(|| drop(&family?.name))
-                    })
+                    break_spec_from(registry, id, |b| drop(b).or_else(|| drop(&family?.name)))
                 });
             }
         }
