@@ -123,11 +123,6 @@ impl RollingFileLog {
         &self.path
     }
 
-    /// 返回当前活动日志文件已记录的字节数。
-    pub fn current_bytes(&self) -> u64 {
-        self.size
-    }
-
     /// 写入一行日志（统一使用 LF 换行）；超过阈值前先轮转。
     pub fn write_line(&mut self, line: &str) -> io::Result<()> {
         let clean = line.trim_end_matches(['\r', '\n']);

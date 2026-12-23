@@ -72,11 +72,6 @@ impl<'a, O: SteadyOracle> WorldCatchUp<'a, O> {
         }
     }
 
-    /// 附加一条结算期间产生的通知。
-    pub fn push_note(&mut self, note: Note) {
-        self.notes.push(note);
-    }
-
     /// 已成功执行的稳态跳跃次数。
     pub fn steady_jumps(&self) -> u64 {
         self.steady_jumps

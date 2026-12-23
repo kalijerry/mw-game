@@ -1,6 +1,6 @@
 //! 巨库的成形与容量：只按记下的库网摆放算，区块流出不影响。
 
-use mw_vault::bulk::{self, LAYER_CELLS, MAX_LAYERS, RADIUS};
+use mw_vault::bulk::{self, MAX_LAYERS, RADIUS};
 use mw_vault::channels::DeviceKind;
 use mw_vault::media::Medium;
 use mw_world::{coord, BlockPos};
@@ -50,11 +50,6 @@ impl Site {
                     && (p.z - core.z).abs() <= coord(reach)
                     && (p.y - core.y).abs() < coord(height)
             })
-    }
-
-    /// 一座巨库成形用掉的储量块数。
-    pub fn bulk_cells(&self, core: BlockPos) -> u32 {
-        self.bulk_layers(core) * LAYER_CELLS
     }
 }
 

@@ -1,7 +1,6 @@
 //! 随气候连续变化的地形起伏。使用 Q12 平滑气候值在气候表的格心上做五次平滑双线性插值，
 //! 主、变体两张表再按变体噪声平滑混合，跨生态过渡无折痕与接缝。
 
-use crate::biome::Relief;
 use crate::climate::{LatticeClimate, BIOME_TABLE};
 use crate::smooth_noise::{mix_q12, smoothstep_q12, value2_q12, SCALE};
 
@@ -44,14 +43,4 @@ pub(crate) fn relief_q12_at(c: &LatticeClimate, seed: i64, x: i64, z: i64) -> (i
     let hills = mix_q12(mix_q12(a.0, b.0, fh), mix_q12(c2.0, d.0, fh), ft);
     let peaks = mix_q12(mix_q12(a.1, b.1, fh), mix_q12(c2.1, d.1, fh), ft);
     (hills, peaks)
-}
-
-/// 该列的起伏（整数百分比）。
-#[allow(dead_code)]
-pub fn relief_at(c: &LatticeClimate, seed: i64, x: i64, z: i64) -> Relief {
-    let (hills, peaks) = relief_q12_at(c, seed, x, z);
-    Relief {
-        hills: (hills + SCALE / 2).div_euclid(SCALE),
-        peaks: (peaks + SCALE / 2).div_euclid(SCALE),
-    }
 }

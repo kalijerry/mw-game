@@ -76,14 +76,6 @@ impl RegionDeposits {
             salt: t.salt(),
         })
     }
-
-    /// 返回该区域表声明的 `v2` 三维矿脉形态原型集合；缺省回退全部五类核心原型。
-    pub fn vein_archetypes(&self, t: &RegionTable) -> Vec<mw_worldgen::vein_types::VeinArchetype> {
-        match &t.vein_table {
-            Some(vt) => vt.worldgen_archetypes(),
-            None => mw_worldgen::vein_types::VeinArchetype::CORE.to_vec(),
-        }
-    }
 }
 
 impl DepositSource for RegionDeposits {
