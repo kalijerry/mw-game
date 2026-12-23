@@ -2112,6 +2112,7 @@ ui.site.act.print_air_hall = 图纸：飞机厂房（91×59）
 ui.site.act.print_copper_hall = 图纸：铜厂房（51×33）
 ui.site.act.print_copper_shop = 图纸：铜车间（47×24）
 ui.site.act.print_chip_hall = 图纸：芯片厂房（65×27）
+ui.site.act.print_chip_fab = 图纸：大晶圆厂房（123×50）
 ui.site.act.print_chip_shop = 图纸：芯片车间（41×21）
 ui.site.act.print_pack_hall = 图纸：封装厂房（51×18）
 ui.site.act.print_pack_shop = 图纸：封装车间（35×10）

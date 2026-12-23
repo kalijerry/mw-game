@@ -268,6 +268,7 @@ impl VoxelRenderer {
             t.open(pass);
         }
         self.draw_crack(pass);
+        self.draw_breach(pass);
         self.bind(pass, &self.active().translucent);
         batch::record_plan(
             pass,
