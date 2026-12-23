@@ -1097,7 +1097,6 @@ link	base:leaves_giant	3ff
 link	base:leaves_maple	3ff
 link	base:leaves_nut	3ff
 link	base:leaves_palm	3ff
-link	base:leaves_resin	3ff
 link	base:lever	f000000
 link	base:lever_on	f000000
 link	base:life_altar_base	c00003ff

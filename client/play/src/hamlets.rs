@@ -153,7 +153,7 @@ mod tests {
         let std_digest = site_chunk_digest(&std_gen, probe);
         let fr_digest = site_chunk_digest(&fr_gen, probe);
         assert_eq!(std_digest, 0x66d4_788a_818c_141f);
-        assert_eq!(fr_digest, 0xc6cb_2fa7_1f85_8762);
+        assert_eq!(fr_digest, 0x90db_d621_89b0_17db);
         assert_ne!(std_digest, fr_digest);
     }
 }
