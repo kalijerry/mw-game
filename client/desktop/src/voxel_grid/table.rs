@@ -85,7 +85,7 @@ impl Table {
 /// 格编码、材质表和形状。材质编号是方块编号加一，0 留给空气。
 pub fn build(game: &VoxelGame) -> (Table, Vec<Material>, Vec<Vec<ShapeBox>>) {
     let blocks = game.tile_blocks();
-    let (tiles, _) = crate::voxel_pack::tiles(&blocks, &game.tile_names());
+    let (tiles, _) = crate::voxel_pack::tiles_at(Some(32), &blocks, &game.tile_names());
     let registry = game.registry();
     let mut table = Table {
         cells: vec![0; registry.len()],

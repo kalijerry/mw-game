@@ -103,6 +103,8 @@ pub struct Settings {
     pub shaders: ShaderTier,
     /// 材质包，下次进世界生效。
     pub block_pack: BlockPack,
+    /// 材质精度，像素；0 或不归当前包时用默认档，见 [`Settings::pack_size`]。
+    pub texture_size: u32,
     /// 近处的树叶画成伸出方块的叶簇。
     pub bushy_leaves: bool,
     /// 地面装饰草的疏密，实际画多少见 [`Settings::shown_cover`]。
@@ -177,6 +179,7 @@ impl Default for Settings {
             vsync: true,
             shaders: ShaderTier::default(),
             block_pack: BlockPack::default(),
+            texture_size: 0,
             bushy_leaves: true,
             ground_cover: GroundCover::default(),
             particles: ParticleDensity::default(),

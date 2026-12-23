@@ -1,0 +1,1933 @@
+{
+  "format": 1,
+  "unit": 40,
+  "models": {
+    "smith": {
+      "bones": {
+        "hips": {
+          "parent": null,
+          "pivot": [
+            0,
+            31,
+            0
+          ]
+        },
+        "torso": {
+          "parent": "hips",
+          "pivot": [
+            0,
+            33,
+            0
+          ]
+        },
+        "head": {
+          "parent": "torso",
+          "pivot": [
+            0,
+            55,
+            0
+          ]
+        },
+        "arm_l": {
+          "parent": "torso",
+          "pivot": [
+            -11.5,
+            53,
+            0
+          ]
+        },
+        "arm_r": {
+          "parent": "torso",
+          "pivot": [
+            11.5,
+            53,
+            0
+          ]
+        },
+        "fore_l": {
+          "parent": "arm_l",
+          "pivot": [
+            -11.8,
+            42,
+            0
+          ]
+        },
+        "fore_r": {
+          "parent": "arm_r",
+          "pivot": [
+            11.8,
+            42,
+            0
+          ]
+        },
+        "thigh_l": {
+          "parent": "hips",
+          "pivot": [
+            -4.5,
+            31,
+            0
+          ]
+        },
+        "thigh_r": {
+          "parent": "hips",
+          "pivot": [
+            4.5,
+            31,
+            0
+          ]
+        },
+        "shin_l": {
+          "parent": "thigh_l",
+          "pivot": [
+            -4.5,
+            16.5,
+            0
+          ]
+        },
+        "shin_r": {
+          "parent": "thigh_r",
+          "pivot": [
+            4.5,
+            16.5,
+            0
+          ]
+        }
+      },
+      "parts": [
+        {
+          "name": "thigh_l",
+          "parent": "thigh_l",
+          "from": [
+            -7.8,
+            16,
+            -3.4
+          ],
+          "to": [
+            -0.6,
+            32,
+            3.4
+          ],
+          "texture": "pants"
+        },
+        {
+          "name": "thigh_r",
+          "parent": "thigh_r",
+          "from": [
+            0.6,
+            16,
+            -3.4
+          ],
+          "to": [
+            7.8,
+            32,
+            3.4
+          ],
+          "texture": "pants"
+        },
+        {
+          "name": "shin_l",
+          "parent": "shin_l",
+          "from": [
+            -7.4,
+            5,
+            -3.1
+          ],
+          "to": [
+            -1,
+            17,
+            3.1
+          ],
+          "texture": "pants"
+        },
+        {
+          "name": "shin_r",
+          "parent": "shin_r",
+          "from": [
+            1,
+            5,
+            -3.1
+          ],
+          "to": [
+            7.4,
+            17,
+            3.1
+          ],
+          "texture": "pants"
+        },
+        {
+          "name": "boot_l",
+          "parent": "shin_l",
+          "from": [
+            -8,
+            0,
+            -5.2
+          ],
+          "to": [
+            -0.6,
+            6,
+            3.6
+          ],
+          "texture": "boot"
+        },
+        {
+          "name": "boot_r",
+          "parent": "shin_r",
+          "from": [
+            0.6,
+            0,
+            -5.2
+          ],
+          "to": [
+            8,
+            6,
+            3.6
+          ],
+          "texture": "boot"
+        },
+        {
+          "name": "hips",
+          "parent": "hips",
+          "from": [
+            -7.8,
+            30,
+            -4.2
+          ],
+          "to": [
+            7.8,
+            36.5,
+            4.2
+          ],
+          "texture": "pants"
+        },
+        {
+          "name": "waist",
+          "parent": "torso",
+          "from": [
+            -7.4,
+            36,
+            -4
+          ],
+          "to": [
+            7.4,
+            44,
+            4
+          ],
+          "texture": "coat"
+        },
+        {
+          "name": "chest",
+          "parent": "torso",
+          "from": [
+            -8.8,
+            43,
+            -4.8
+          ],
+          "to": [
+            8.8,
+            55,
+            4.8
+          ],
+          "texture": "coat",
+          "faces": {
+            "front": "coat_front",
+            "back": "coat_back"
+          }
+        },
+        {
+          "name": "neck",
+          "parent": "torso",
+          "from": [
+            -2.6,
+            54.5,
+            -2.6
+          ],
+          "to": [
+            2.6,
+            58,
+            2.6
+          ],
+          "texture": "skin"
+        },
+        {
+          "name": "head",
+          "parent": "head",
+          "from": [
+            -6.4,
+            57,
+            -6.4
+          ],
+          "to": [
+            6.4,
+            69.6,
+            6.4
+          ],
+          "texture": "skin",
+          "faces": {
+            "front": "face"
+          }
+        },
+        {
+          "name": "arm_l",
+          "parent": "arm_l",
+          "from": [
+            -14.4,
+            42.5,
+            -2.9
+          ],
+          "to": [
+            -9,
+            55,
+            2.9
+          ],
+          "texture": "sleeve"
+        },
+        {
+          "name": "arm_r",
+          "parent": "arm_r",
+          "from": [
+            9,
+            42.5,
+            -2.9
+          ],
+          "to": [
+            14.4,
+            55,
+            2.9
+          ],
+          "texture": "sleeve"
+        },
+        {
+          "name": "forearm_l",
+          "parent": "fore_l",
+          "from": [
+            -14.2,
+            33,
+            -2.6
+          ],
+          "to": [
+            -9.3,
+            43,
+            2.6
+          ],
+          "texture": "sleeve"
+        },
+        {
+          "name": "forearm_r",
+          "parent": "fore_r",
+          "from": [
+            9.3,
+            33,
+            -2.6
+          ],
+          "to": [
+            14.2,
+            43,
+            2.6
+          ],
+          "texture": "sleeve"
+        },
+        {
+          "name": "glove_l",
+          "parent": "fore_l",
+          "from": [
+            -14,
+            28,
+            -2.4
+          ],
+          "to": [
+            -9.5,
+            33.5,
+            2.4
+          ],
+          "texture": "glove"
+        },
+        {
+          "name": "glove_r",
+          "parent": "fore_r",
+          "from": [
+            9.5,
+            28,
+            -2.4
+          ],
+          "to": [
+            14,
+            33.5,
+            2.4
+          ],
+          "texture": "glove"
+        },
+        {
+          "name": "hair_top",
+          "parent": "head",
+          "from": [
+            -6.9,
+            68.4,
+            -6.9
+          ],
+          "to": [
+            6.9,
+            72,
+            7
+          ],
+          "texture": "hair"
+        },
+        {
+          "name": "hair_back",
+          "parent": "head",
+          "from": [
+            -6.9,
+            60.5,
+            3.6
+          ],
+          "to": [
+            6.9,
+            68.4,
+            7
+          ],
+          "texture": "hair"
+        },
+        {
+          "name": "hair_side_l",
+          "parent": "head",
+          "from": [
+            -6.9,
+            63,
+            -2
+          ],
+          "to": [
+            -6.2,
+            68.4,
+            3.6
+          ],
+          "texture": "hair"
+        },
+        {
+          "name": "hair_side_r",
+          "parent": "head",
+          "from": [
+            6.2,
+            63,
+            -2
+          ],
+          "to": [
+            6.9,
+            68.4,
+            3.6
+          ],
+          "texture": "hair"
+        },
+        {
+          "name": "goggle_strap",
+          "parent": "head",
+          "from": [
+            -7.2,
+            67,
+            -7.2
+          ],
+          "to": [
+            7.2,
+            68.8,
+            7.3
+          ],
+          "texture": "glove"
+        },
+        {
+          "name": "goggle_frame_l",
+          "parent": "head",
+          "from": [
+            -5,
+            66.2,
+            -8.3
+          ],
+          "to": [
+            -0.9,
+            69.6,
+            -7
+          ],
+          "texture": "metal"
+        },
+        {
+          "name": "goggle_frame_r",
+          "parent": "head",
+          "from": [
+            0.9,
+            66.2,
+            -8.3
+          ],
+          "to": [
+            5,
+            69.6,
+            -7
+          ],
+          "texture": "metal"
+        },
+        {
+          "name": "goggle_lens_l",
+          "parent": "head",
+          "from": [
+            -4.2,
+            66.9,
+            -8.6
+          ],
+          "to": [
+            -1.7,
+            68.9,
+            -8.2
+          ],
+          "texture": "lens"
+        },
+        {
+          "name": "goggle_lens_r",
+          "parent": "head",
+          "from": [
+            1.7,
+            66.9,
+            -8.6
+          ],
+          "to": [
+            4.2,
+            68.9,
+            -8.2
+          ],
+          "texture": "lens"
+        },
+        {
+          "name": "shoulder_tab_l",
+          "parent": "torso",
+          "from": [
+            -8.9,
+            53.6,
+            -5.1
+          ],
+          "to": [
+            -4.2,
+            56,
+            5.1
+          ],
+          "texture": "accent"
+        },
+        {
+          "name": "shoulder_tab_r",
+          "parent": "torso",
+          "from": [
+            4.2,
+            53.6,
+            -5.1
+          ],
+          "to": [
+            8.9,
+            56,
+            5.1
+          ],
+          "texture": "accent"
+        },
+        {
+          "name": "belt",
+          "parent": "torso",
+          "from": [
+            -7.9,
+            35.6,
+            -4.5
+          ],
+          "to": [
+            7.9,
+            38.4,
+            4.5
+          ],
+          "texture": "glove"
+        },
+        {
+          "name": "buckle",
+          "parent": "torso",
+          "from": [
+            -2,
+            35.4,
+            -5.1
+          ],
+          "to": [
+            2,
+            38.6,
+            -4.4
+          ],
+          "texture": "metal"
+        },
+        {
+          "name": "tool_pouch",
+          "parent": "hips",
+          "from": [
+            7.6,
+            28,
+            -2.6
+          ],
+          "to": [
+            10.6,
+            35.5,
+            2.8
+          ],
+          "texture": "pack"
+        },
+        {
+          "name": "cuff_l",
+          "parent": "fore_l",
+          "from": [
+            -14.6,
+            38.6,
+            -3.1
+          ],
+          "to": [
+            -9,
+            41.4,
+            3.1
+          ],
+          "texture": "accent"
+        },
+        {
+          "name": "cuff_r",
+          "parent": "fore_r",
+          "from": [
+            9,
+            38.6,
+            -3.1
+          ],
+          "to": [
+            14.6,
+            41.4,
+            3.1
+          ],
+          "texture": "accent"
+        },
+        {
+          "name": "knee_pad_l",
+          "parent": "shin_l",
+          "from": [
+            -7,
+            13.5,
+            -4.2
+          ],
+          "to": [
+            -1.4,
+            19,
+            -3
+          ],
+          "texture": "metal"
+        },
+        {
+          "name": "knee_pad_r",
+          "parent": "shin_r",
+          "from": [
+            1.4,
+            13.5,
+            -4.2
+          ],
+          "to": [
+            7,
+            19,
+            -3
+          ],
+          "texture": "metal"
+        },
+        {
+          "name": "boot_cuff_l",
+          "parent": "shin_l",
+          "from": [
+            -7.8,
+            5.4,
+            -3.7
+          ],
+          "to": [
+            -0.8,
+            7.4,
+            3.7
+          ],
+          "texture": "glove"
+        },
+        {
+          "name": "boot_cuff_r",
+          "parent": "shin_r",
+          "from": [
+            0.8,
+            5.4,
+            -3.7
+          ],
+          "to": [
+            7.8,
+            7.4,
+            3.7
+          ],
+          "texture": "glove"
+        }
+      ]
+    },
+    "ranger": {
+      "bones": {
+        "hips": {
+          "parent": null,
+          "pivot": [
+            0,
+            31,
+            0
+          ]
+        },
+        "torso": {
+          "parent": "hips",
+          "pivot": [
+            0,
+            33,
+            0
+          ]
+        },
+        "head": {
+          "parent": "torso",
+          "pivot": [
+            0,
+            55,
+            0
+          ]
+        },
+        "arm_l": {
+          "parent": "torso",
+          "pivot": [
+            -11.5,
+            53,
+            0
+          ]
+        },
+        "arm_r": {
+          "parent": "torso",
+          "pivot": [
+            11.5,
+            53,
+            0
+          ]
+        },
+        "fore_l": {
+          "parent": "arm_l",
+          "pivot": [
+            -11.8,
+            42,
+            0
+          ]
+        },
+        "fore_r": {
+          "parent": "arm_r",
+          "pivot": [
+            11.8,
+            42,
+            0
+          ]
+        },
+        "thigh_l": {
+          "parent": "hips",
+          "pivot": [
+            -4.5,
+            31,
+            0
+          ]
+        },
+        "thigh_r": {
+          "parent": "hips",
+          "pivot": [
+            4.5,
+            31,
+            0
+          ]
+        },
+        "shin_l": {
+          "parent": "thigh_l",
+          "pivot": [
+            -4.5,
+            16.5,
+            0
+          ]
+        },
+        "shin_r": {
+          "parent": "thigh_r",
+          "pivot": [
+            4.5,
+            16.5,
+            0
+          ]
+        }
+      },
+      "parts": [
+        {
+          "name": "thigh_l",
+          "parent": "thigh_l",
+          "from": [
+            -7.8,
+            16,
+            -3.4
+          ],
+          "to": [
+            -0.6,
+            32,
+            3.4
+          ],
+          "texture": "pants"
+        },
+        {
+          "name": "thigh_r",
+          "parent": "thigh_r",
+          "from": [
+            0.6,
+            16,
+            -3.4
+          ],
+          "to": [
+            7.8,
+            32,
+            3.4
+          ],
+          "texture": "pants"
+        },
+        {
+          "name": "shin_l",
+          "parent": "shin_l",
+          "from": [
+            -7.4,
+            5,
+            -3.1
+          ],
+          "to": [
+            -1,
+            17,
+            3.1
+          ],
+          "texture": "pants"
+        },
+        {
+          "name": "shin_r",
+          "parent": "shin_r",
+          "from": [
+            1,
+            5,
+            -3.1
+          ],
+          "to": [
+            7.4,
+            17,
+            3.1
+          ],
+          "texture": "pants"
+        },
+        {
+          "name": "boot_l",
+          "parent": "shin_l",
+          "from": [
+            -8,
+            0,
+            -5.2
+          ],
+          "to": [
+            -0.6,
+            6,
+            3.6
+          ],
+          "texture": "boot"
+        },
+        {
+          "name": "boot_r",
+          "parent": "shin_r",
+          "from": [
+            0.6,
+            0,
+            -5.2
+          ],
+          "to": [
+            8,
+            6,
+            3.6
+          ],
+          "texture": "boot"
+        },
+        {
+          "name": "hips",
+          "parent": "hips",
+          "from": [
+            -7.8,
+            30,
+            -4.2
+          ],
+          "to": [
+            7.8,
+            36.5,
+            4.2
+          ],
+          "texture": "pants"
+        },
+        {
+          "name": "waist",
+          "parent": "torso",
+          "from": [
+            -7.4,
+            36,
+            -4
+          ],
+          "to": [
+            7.4,
+            44,
+            4
+          ],
+          "texture": "coat"
+        },
+        {
+          "name": "chest",
+          "parent": "torso",
+          "from": [
+            -8.8,
+            43,
+            -4.8
+          ],
+          "to": [
+            8.8,
+            55,
+            4.8
+          ],
+          "texture": "coat",
+          "faces": {
+            "front": "coat_front",
+            "back": "coat_back"
+          }
+        },
+        {
+          "name": "neck",
+          "parent": "torso",
+          "from": [
+            -2.6,
+            54.5,
+            -2.6
+          ],
+          "to": [
+            2.6,
+            58,
+            2.6
+          ],
+          "texture": "skin"
+        },
+        {
+          "name": "head",
+          "parent": "head",
+          "from": [
+            -6.4,
+            57,
+            -6.4
+          ],
+          "to": [
+            6.4,
+            69.6,
+            6.4
+          ],
+          "texture": "skin",
+          "faces": {
+            "front": "face"
+          }
+        },
+        {
+          "name": "arm_l",
+          "parent": "arm_l",
+          "from": [
+            -14.4,
+            42.5,
+            -2.9
+          ],
+          "to": [
+            -9,
+            55,
+            2.9
+          ],
+          "texture": "sleeve"
+        },
+        {
+          "name": "arm_r",
+          "parent": "arm_r",
+          "from": [
+            9,
+            42.5,
+            -2.9
+          ],
+          "to": [
+            14.4,
+            55,
+            2.9
+          ],
+          "texture": "sleeve"
+        },
+        {
+          "name": "forearm_l",
+          "parent": "fore_l",
+          "from": [
+            -14.2,
+            33,
+            -2.6
+          ],
+          "to": [
+            -9.3,
+            43,
+            2.6
+          ],
+          "texture": "sleeve"
+        },
+        {
+          "name": "forearm_r",
+          "parent": "fore_r",
+          "from": [
+            9.3,
+            33,
+            -2.6
+          ],
+          "to": [
+            14.2,
+            43,
+            2.6
+          ],
+          "texture": "sleeve"
+        },
+        {
+          "name": "glove_l",
+          "parent": "fore_l",
+          "from": [
+            -14,
+            28,
+            -2.4
+          ],
+          "to": [
+            -9.5,
+            33.5,
+            2.4
+          ],
+          "texture": "glove"
+        },
+        {
+          "name": "glove_r",
+          "parent": "fore_r",
+          "from": [
+            9.5,
+            28,
+            -2.4
+          ],
+          "to": [
+            14,
+            33.5,
+            2.4
+          ],
+          "texture": "glove"
+        },
+        {
+          "name": "hair_top",
+          "parent": "head",
+          "from": [
+            -6.9,
+            68,
+            -6.9
+          ],
+          "to": [
+            6.9,
+            71.8,
+            7
+          ],
+          "texture": "hair"
+        },
+        {
+          "name": "hair_back",
+          "parent": "head",
+          "from": [
+            -6.9,
+            59,
+            3.4
+          ],
+          "to": [
+            6.9,
+            68,
+            7
+          ],
+          "texture": "hair"
+        },
+        {
+          "name": "hair_side_l",
+          "parent": "head",
+          "from": [
+            -6.9,
+            61,
+            -2.4
+          ],
+          "to": [
+            -6.2,
+            68,
+            3.4
+          ],
+          "texture": "hair"
+        },
+        {
+          "name": "hair_side_r",
+          "parent": "head",
+          "from": [
+            6.2,
+            61,
+            -2.4
+          ],
+          "to": [
+            6.9,
+            68,
+            3.4
+          ],
+          "texture": "hair"
+        },
+        {
+          "name": "ponytail",
+          "parent": "head",
+          "from": [
+            -2.2,
+            56,
+            7
+          ],
+          "to": [
+            2.2,
+            66,
+            9.6
+          ],
+          "texture": "hair"
+        },
+        {
+          "name": "scarf",
+          "parent": "torso",
+          "from": [
+            -5.8,
+            53,
+            -5.8
+          ],
+          "to": [
+            5.8,
+            58.4,
+            5.6
+          ],
+          "texture": "accent"
+        },
+        {
+          "name": "scarf_tail",
+          "parent": "torso",
+          "from": [
+            1.2,
+            44,
+            -6
+          ],
+          "to": [
+            5,
+            53.4,
+            -4.9
+          ],
+          "texture": "accent"
+        },
+        {
+          "name": "coat_tail_back",
+          "parent": "hips",
+          "from": [
+            -8.6,
+            19,
+            3.2
+          ],
+          "to": [
+            8.6,
+            37,
+            5.2
+          ],
+          "texture": "coat"
+        },
+        {
+          "name": "coat_tail_side_l",
+          "parent": "hips",
+          "from": [
+            -9,
+            21,
+            -4.4
+          ],
+          "to": [
+            -7.4,
+            37,
+            3.2
+          ],
+          "texture": "coat"
+        },
+        {
+          "name": "coat_tail_side_r",
+          "parent": "hips",
+          "from": [
+            7.4,
+            21,
+            -4.4
+          ],
+          "to": [
+            9,
+            37,
+            3.2
+          ],
+          "texture": "coat"
+        },
+        {
+          "name": "belt",
+          "parent": "torso",
+          "from": [
+            -7.9,
+            36,
+            -4.5
+          ],
+          "to": [
+            7.9,
+            38.6,
+            4.5
+          ],
+          "texture": "glove"
+        },
+        {
+          "name": "buckle",
+          "parent": "torso",
+          "from": [
+            -1.8,
+            35.8,
+            -5
+          ],
+          "to": [
+            1.8,
+            38.8,
+            -4.4
+          ],
+          "texture": "metal"
+        },
+        {
+          "name": "backpack",
+          "parent": "torso",
+          "from": [
+            -6.8,
+            39,
+            4.8
+          ],
+          "to": [
+            6.8,
+            52,
+            10.4
+          ],
+          "texture": "pack"
+        },
+        {
+          "name": "bedroll",
+          "parent": "torso",
+          "from": [
+            -8.4,
+            52,
+            4.6
+          ],
+          "to": [
+            8.4,
+            56.6,
+            10
+          ],
+          "texture": "accent"
+        },
+        {
+          "name": "pack_strap_l",
+          "parent": "torso",
+          "from": [
+            -6.6,
+            44,
+            -5.3
+          ],
+          "to": [
+            -4.6,
+            55.4,
+            5.3
+          ],
+          "texture": "glove"
+        },
+        {
+          "name": "pack_strap_r",
+          "parent": "torso",
+          "from": [
+            4.6,
+            44,
+            -5.3
+          ],
+          "to": [
+            6.6,
+            55.4,
+            5.3
+          ],
+          "texture": "glove"
+        },
+        {
+          "name": "boot_shaft_l",
+          "parent": "shin_l",
+          "from": [
+            -7.8,
+            5,
+            -3.7
+          ],
+          "to": [
+            -0.8,
+            14,
+            3.7
+          ],
+          "texture": "boot"
+        },
+        {
+          "name": "boot_shaft_r",
+          "parent": "shin_r",
+          "from": [
+            0.8,
+            5,
+            -3.7
+          ],
+          "to": [
+            7.8,
+            14,
+            3.7
+          ],
+          "texture": "boot"
+        },
+        {
+          "name": "boot_cuff_l",
+          "parent": "shin_l",
+          "from": [
+            -8,
+            13,
+            -3.9
+          ],
+          "to": [
+            -0.6,
+            15.4,
+            3.9
+          ],
+          "texture": "glove"
+        },
+        {
+          "name": "boot_cuff_r",
+          "parent": "shin_r",
+          "from": [
+            0.6,
+            13,
+            -3.9
+          ],
+          "to": [
+            8,
+            15.4,
+            3.9
+          ],
+          "texture": "glove"
+        }
+      ]
+    },
+    "suit": {
+      "bones": {
+        "hips": {
+          "parent": null,
+          "pivot": [
+            0,
+            31,
+            0
+          ]
+        },
+        "torso": {
+          "parent": "hips",
+          "pivot": [
+            0,
+            33,
+            0
+          ]
+        },
+        "head": {
+          "parent": "torso",
+          "pivot": [
+            0,
+            55,
+            0
+          ]
+        },
+        "arm_l": {
+          "parent": "torso",
+          "pivot": [
+            -11.5,
+            53,
+            0
+          ]
+        },
+        "arm_r": {
+          "parent": "torso",
+          "pivot": [
+            11.5,
+            53,
+            0
+          ]
+        },
+        "fore_l": {
+          "parent": "arm_l",
+          "pivot": [
+            -11.8,
+            42,
+            0
+          ]
+        },
+        "fore_r": {
+          "parent": "arm_r",
+          "pivot": [
+            11.8,
+            42,
+            0
+          ]
+        },
+        "thigh_l": {
+          "parent": "hips",
+          "pivot": [
+            -4.5,
+            31,
+            0
+          ]
+        },
+        "thigh_r": {
+          "parent": "hips",
+          "pivot": [
+            4.5,
+            31,
+            0
+          ]
+        },
+        "shin_l": {
+          "parent": "thigh_l",
+          "pivot": [
+            -4.5,
+            16.5,
+            0
+          ]
+        },
+        "shin_r": {
+          "parent": "thigh_r",
+          "pivot": [
+            4.5,
+            16.5,
+            0
+          ]
+        }
+      },
+      "parts": [
+        {
+          "name": "thigh_l",
+          "parent": "thigh_l",
+          "from": [
+            -7.8,
+            16,
+            -3.4
+          ],
+          "to": [
+            -0.6,
+            32,
+            3.4
+          ],
+          "texture": "pants"
+        },
+        {
+          "name": "thigh_r",
+          "parent": "thigh_r",
+          "from": [
+            0.6,
+            16,
+            -3.4
+          ],
+          "to": [
+            7.8,
+            32,
+            3.4
+          ],
+          "texture": "pants"
+        },
+        {
+          "name": "shin_l",
+          "parent": "shin_l",
+          "from": [
+            -7.4,
+            5,
+            -3.1
+          ],
+          "to": [
+            -1,
+            17,
+            3.1
+          ],
+          "texture": "pants"
+        },
+        {
+          "name": "shin_r",
+          "parent": "shin_r",
+          "from": [
+            1,
+            5,
+            -3.1
+          ],
+          "to": [
+            7.4,
+            17,
+            3.1
+          ],
+          "texture": "pants"
+        },
+        {
+          "name": "boot_l",
+          "parent": "shin_l",
+          "from": [
+            -8,
+            0,
+            -5.2
+          ],
+          "to": [
+            -0.6,
+            6,
+            3.6
+          ],
+          "texture": "boot"
+        },
+        {
+          "name": "boot_r",
+          "parent": "shin_r",
+          "from": [
+            0.6,
+            0,
+            -5.2
+          ],
+          "to": [
+            8,
+            6,
+            3.6
+          ],
+          "texture": "boot"
+        },
+        {
+          "name": "hips",
+          "parent": "hips",
+          "from": [
+            -7.8,
+            30,
+            -4.2
+          ],
+          "to": [
+            7.8,
+            36.5,
+            4.2
+          ],
+          "texture": "pants"
+        },
+        {
+          "name": "waist",
+          "parent": "torso",
+          "from": [
+            -7.4,
+            36,
+            -4
+          ],
+          "to": [
+            7.4,
+            44,
+            4
+          ],
+          "texture": "coat"
+        },
+        {
+          "name": "chest",
+          "parent": "torso",
+          "from": [
+            -8.8,
+            43,
+            -4.8
+          ],
+          "to": [
+            8.8,
+            55,
+            4.8
+          ],
+          "texture": "coat",
+          "faces": {
+            "front": "coat_front",
+            "back": "coat_back"
+          }
+        },
+        {
+          "name": "neck",
+          "parent": "torso",
+          "from": [
+            -2.6,
+            54.5,
+            -2.6
+          ],
+          "to": [
+            2.6,
+            58,
+            2.6
+          ],
+          "texture": "skin"
+        },
+        {
+          "name": "arm_l",
+          "parent": "arm_l",
+          "from": [
+            -14.4,
+            42.5,
+            -2.9
+          ],
+          "to": [
+            -9,
+            55,
+            2.9
+          ],
+          "texture": "sleeve"
+        },
+        {
+          "name": "arm_r",
+          "parent": "arm_r",
+          "from": [
+            9,
+            42.5,
+            -2.9
+          ],
+          "to": [
+            14.4,
+            55,
+            2.9
+          ],
+          "texture": "sleeve"
+        },
+        {
+          "name": "forearm_l",
+          "parent": "fore_l",
+          "from": [
+            -14.2,
+            33,
+            -2.6
+          ],
+          "to": [
+            -9.3,
+            43,
+            2.6
+          ],
+          "texture": "sleeve"
+        },
+        {
+          "name": "forearm_r",
+          "parent": "fore_r",
+          "from": [
+            9.3,
+            33,
+            -2.6
+          ],
+          "to": [
+            14.2,
+            43,
+            2.6
+          ],
+          "texture": "sleeve"
+        },
+        {
+          "name": "glove_l",
+          "parent": "fore_l",
+          "from": [
+            -14,
+            28,
+            -2.4
+          ],
+          "to": [
+            -9.5,
+            33.5,
+            2.4
+          ],
+          "texture": "glove"
+        },
+        {
+          "name": "glove_r",
+          "parent": "fore_r",
+          "from": [
+            9.5,
+            28,
+            -2.4
+          ],
+          "to": [
+            14,
+            33.5,
+            2.4
+          ],
+          "texture": "glove"
+        },
+        {
+          "name": "helmet",
+          "parent": "head",
+          "from": [
+            -7.2,
+            56.6,
+            -7
+          ],
+          "to": [
+            7.2,
+            72,
+            7.4
+          ],
+          "texture": "coat",
+          "faces": {
+            "front": "metal"
+          }
+        },
+        {
+          "name": "visor",
+          "parent": "head",
+          "from": [
+            -5.8,
+            60.6,
+            -7.8
+          ],
+          "to": [
+            5.8,
+            68,
+            -6.9
+          ],
+          "texture": "lens",
+          "glow": true
+        },
+        {
+          "name": "ear_pod_l",
+          "parent": "head",
+          "from": [
+            -8.4,
+            61.5,
+            -2.6
+          ],
+          "to": [
+            -7,
+            67,
+            2.6
+          ],
+          "texture": "accent"
+        },
+        {
+          "name": "ear_pod_r",
+          "parent": "head",
+          "from": [
+            7,
+            61.5,
+            -2.6
+          ],
+          "to": [
+            8.4,
+            67,
+            2.6
+          ],
+          "texture": "accent"
+        },
+        {
+          "name": "chest_plate",
+          "parent": "torso",
+          "from": [
+            -7.6,
+            45,
+            -6.2
+          ],
+          "to": [
+            7.6,
+            54,
+            -4.6
+          ],
+          "texture": "coat"
+        },
+        {
+          "name": "chest_core",
+          "parent": "torso",
+          "from": [
+            -1.6,
+            48,
+            -6.7
+          ],
+          "to": [
+            1.6,
+            51.2,
+            -6.1
+          ],
+          "texture": "lens",
+          "glow": true
+        },
+        {
+          "name": "pauldron_l",
+          "parent": "arm_l",
+          "from": [
+            -16,
+            49.6,
+            -3.8
+          ],
+          "to": [
+            -8.8,
+            57,
+            3.8
+          ],
+          "texture": "coat"
+        },
+        {
+          "name": "pauldron_r",
+          "parent": "arm_r",
+          "from": [
+            8.8,
+            49.6,
+            -3.8
+          ],
+          "to": [
+            16,
+            57,
+            3.8
+          ],
+          "texture": "coat"
+        },
+        {
+          "name": "bracer_l",
+          "parent": "fore_l",
+          "from": [
+            -14.8,
+            33.4,
+            -3.2
+          ],
+          "to": [
+            -8.9,
+            39.6,
+            3.2
+          ],
+          "texture": "coat"
+        },
+        {
+          "name": "bracer_r",
+          "parent": "fore_r",
+          "from": [
+            8.9,
+            33.4,
+            -3.2
+          ],
+          "to": [
+            14.8,
+            39.6,
+            3.2
+          ],
+          "texture": "coat"
+        },
+        {
+          "name": "greave_l",
+          "parent": "shin_l",
+          "from": [
+            -7.7,
+            6,
+            -4.1
+          ],
+          "to": [
+            -0.7,
+            17.6,
+            -2.6
+          ],
+          "texture": "coat"
+        },
+        {
+          "name": "greave_r",
+          "parent": "shin_r",
+          "from": [
+            0.7,
+            6,
+            -4.1
+          ],
+          "to": [
+            7.7,
+            17.6,
+            -2.6
+          ],
+          "texture": "coat"
+        },
+        {
+          "name": "thigh_plate_l",
+          "parent": "thigh_l",
+          "from": [
+            -8.4,
+            21,
+            -2.6
+          ],
+          "to": [
+            -6.6,
+            30,
+            2.6
+          ],
+          "texture": "coat"
+        },
+        {
+          "name": "thigh_plate_r",
+          "parent": "thigh_r",
+          "from": [
+            6.6,
+            21,
+            -2.6
+          ],
+          "to": [
+            8.4,
+            30,
+            2.6
+          ],
+          "texture": "coat"
+        },
+        {
+          "name": "belt",
+          "parent": "torso",
+          "from": [
+            -7.9,
+            35.6,
+            -4.4
+          ],
+          "to": [
+            7.9,
+            38,
+            4.4
+          ],
+          "texture": "accent"
+        },
+        {
+          "name": "power_pack",
+          "parent": "torso",
+          "from": [
+            -6,
+            39.5,
+            4.7
+          ],
+          "to": [
+            6,
+            53.5,
+            8.6
+          ],
+          "texture": "pack"
+        },
+        {
+          "name": "pack_light_l",
+          "parent": "torso",
+          "from": [
+            -4.2,
+            42,
+            8.5
+          ],
+          "to": [
+            -2.6,
+            51,
+            9
+          ],
+          "texture": "lens",
+          "glow": true
+        },
+        {
+          "name": "pack_light_r",
+          "parent": "torso",
+          "from": [
+            2.6,
+            42,
+            8.5
+          ],
+          "to": [
+            4.2,
+            51,
+            9
+          ],
+          "texture": "lens",
+          "glow": true
+        }
+      ]
+    }
+  }
+}

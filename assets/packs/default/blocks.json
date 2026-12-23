@@ -24340,6 +24340,16 @@
       },
       "model": "faces"
     },
+    "base:plant_terminal_robot": {
+      "emission": 0.35,
+      "faces": {
+        "down": "tech_hull_top",
+        "front": "tech_hull_machine_person_crystal",
+        "side": "tech_hull_machine_person_crystal",
+        "up": "tech_hull_top"
+      },
+      "model": "faces"
+    },
     "base:plant_terminal_rocket": {
       "emission": 0.35,
       "faces": {
@@ -26152,6 +26162,127 @@
         "up": "tech_pearl_top"
       },
       "model": "faces"
+    },
+    "base:rb_builder_course_t6": {
+      "emission": 0.35,
+      "faces": {
+        "down": "tech_hull_top_t6",
+        "front": "tech_hull_control_orbit_glow_t6",
+        "side": "tech_hull_control_orbit_glow_t6",
+        "up": "tech_hull_top_t6"
+      },
+      "model": "faces",
+      "rig": "rb_builder_course"
+    },
+    "base:rb_builder_line_t6": {
+      "emission": 0.35,
+      "faces": {
+        "down": "tech_hull_top_t6",
+        "front": "tech_hull_control_crane_glow_t6",
+        "side": "tech_hull_control_crane_glow_t6",
+        "up": "tech_hull_top_t6"
+      },
+      "model": "faces",
+      "rig": "rb_builder_line"
+    },
+    "base:rb_carrier_cage_t6": {
+      "emission": 0.35,
+      "faces": {
+        "down": "tech_hull_top_t6",
+        "front": "tech_hull_control_orbit_violet_t6",
+        "side": "tech_hull_control_orbit_violet_t6",
+        "up": "tech_hull_top_t6"
+      },
+      "model": "faces",
+      "rig": "rb_carrier_cage"
+    },
+    "base:rb_carrier_line_t6": {
+      "emission": 0.35,
+      "faces": {
+        "down": "tech_hull_top_t6",
+        "front": "tech_hull_control_crane_glow_t6",
+        "side": "tech_hull_control_crane_glow_t6",
+        "up": "tech_hull_top_t6"
+      },
+      "model": "faces",
+      "rig": "rb_carrier_line"
+    },
+    "base:rb_coil_printer_t7": {
+      "emission": 0.35,
+      "faces": {
+        "down": "tech_hull_top_t7",
+        "front": "tech_hull_control_beam_crystal_t7",
+        "side": "tech_hull_control_beam_crystal_t7",
+        "up": "tech_hull_top_t7"
+      },
+      "model": "faces",
+      "rig": "rb_coil_printer"
+    },
+    "base:rb_direct_joint_t7": {
+      "emission": 0.35,
+      "faces": {
+        "down": "tech_hull_top_t7",
+        "front": "tech_hull_control_crane_glow_t7",
+        "side": "tech_hull_control_crane_glow_t7",
+        "up": "tech_hull_top_t7"
+      },
+      "model": "faces",
+      "rig": "rb_direct_joint"
+    },
+    "base:rb_head_bench_t6": {
+      "emission": 0.35,
+      "faces": {
+        "down": "tech_hull_top",
+        "front": "tech_hull_machine_lines_crystal",
+        "side": "tech_hull_machine_lines_crystal",
+        "up": "tech_hull_top"
+      },
+      "model": "faces",
+      "rig": "rb_head_bench"
+    },
+    "base:rb_head_hand_t6": {
+      "emission": 0.35,
+      "faces": {
+        "down": "tech_hull_top",
+        "front": "tech_hull_machine_lines_crystal",
+        "side": "tech_hull_machine_lines_crystal",
+        "up": "tech_hull_top"
+      },
+      "model": "faces",
+      "rig": "rb_head_bench"
+    },
+    "base:rb_joint_line_t6": {
+      "emission": 0.35,
+      "faces": {
+        "down": "tech_hull_top_t6",
+        "front": "tech_hull_control_crane_glow_t6",
+        "side": "tech_hull_control_crane_glow_t6",
+        "up": "tech_hull_top_t6"
+      },
+      "model": "faces",
+      "rig": "rb_joint_line"
+    },
+    "base:rb_reducer_bench_t6": {
+      "emission": 0.35,
+      "faces": {
+        "down": "tech_hull_top_t6",
+        "front": "tech_hull_control_press_teal_t6",
+        "side": "tech_hull_control_press_teal_t6",
+        "up": "tech_hull_top_t6"
+      },
+      "model": "faces",
+      "rig": "rb_reducer_bench"
+    },
+    "base:rb_winder_t6": {
+      "emission": 0.35,
+      "faces": {
+        "down": "tech_hull_top_t6",
+        "front": "tech_hull_port_coil_copper_t6",
+        "side": "tech_hull_port_coil_copper_t6",
+        "up": "tech_hull_top_t6"
+      },
+      "model": "faces",
+      "rig": "rb_winder"
     },
     "base:reactor_booster_port_t4": {
       "emission": 0.35,

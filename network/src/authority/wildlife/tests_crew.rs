@@ -3,6 +3,7 @@ mod build;
 mod hall;
 mod restart;
 mod rights;
+mod robots;
 mod stress;
 
 use super::*;
