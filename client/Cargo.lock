@@ -3182,6 +3182,7 @@ dependencies = [
  "mw-sculpt",
  "mw-sites",
  "mw-space",
+ "mw-space-fall",
  "mw-space-mesh",
  "mw-space-store",
  "mw-space-walk",
@@ -3413,6 +3414,19 @@ version = "0.2.0"
 dependencies = [
  "mw-motion",
  "mw-ring",
+]
+
+[[package]]
+name = "mw-space-fall"
+version = "0.2.0"
+dependencies = [
+ "mw-coord",
+ "mw-motion",
+ "mw-physics",
+ "mw-ring",
+ "mw-space",
+ "mw-space-store",
+ "mw-world",
 ]
 
 [[package]]

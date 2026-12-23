@@ -21,6 +21,13 @@ impl VoxelGame {
             .park(world, spaces, &yard.catalog, key, &|b| free(&*registry, b))
             .map_err(|e| e.to_string())?;
         self.evacuate_space_drops(key, pre_pose);
+        self.evacuate_space_fall(
+            key,
+            pre_pose.map(|pose| mw_space::Placed {
+                grid: mw_space::Grid::Straight,
+                pose,
+            }),
+        );
         self.move_cargo(&parked.moved, parked.turn, &[]);
         self.touch_works(key);
         self.lift_out();
