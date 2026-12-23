@@ -1,17 +1,46 @@
-//! 固定输入经过单机建档和真实服务端两次启动，独立断言每次装配的依赖顺序。
+//! 固定输入建出新世界，真实服务端两次启动，独立断言每次装配的依赖顺序。
 use mw_network::{
-    authority::{hash_ticket, AuthorityConfig, AuthorityGrants, AuthorityService, LiveClient},
+    authority::{
+        create_world_with, hash_ticket, AuthorityConfig, AuthorityGrants, AuthorityService,
+        LiveClient, NewWorldSpec,
+    },
     identity::Identity,
     trust::Trust,
     Mode, Server,
 };
 use mw_play::{PackConfig, VoxelGame};
-use mw_save::ChunkStore;
+use mw_save::{ChunkStore, DirStore};
 use mw_session::{OpId, PlayerId};
-use mw_world::{Chunk, ChunkPos};
+use mw_world::{Chunk, ChunkPos, ChunkSource};
+use std::sync::Arc;
+
+struct Pending;
+impl ChunkSource for Pending {
+    fn generate(&self, _: ChunkPos) -> Chunk {
+        unreachable!("这个测试用不到区块")
+    }
+    fn try_generate(&self, _: ChunkPos) -> Option<Chunk> {
+        None
+    }
+    fn deferred(&self) -> bool {
+        true
+    }
+}
+
+/// 联机客户端按这份启用清单装出来的依赖清单和方块表。
+fn client(packs: PackConfig) -> VoxelGame {
+    VoxelGame::open_remote(
+        &Default::default(),
+        Arc::new(Pending),
+        glam::Vec3::ZERO,
+        Default::default(),
+        packs,
+    )
+    .unwrap()
+}
 
 #[test]
-fn both_hosts_open_identical_order_and_the_client_reads_the_scene() {
+fn the_server_opens_the_same_order_and_the_client_reads_the_scene() {
     let home = tempfile::tempdir().unwrap();
     let key = [17; 32];
     let pos = ChunkPos::new(0, 0, 0);
@@ -42,36 +71,26 @@ fn both_hosts_open_identical_order_and_the_client_reads_the_scene() {
     .enumerate()
     {
         let config =
-            PackConfig::from_flags(index == 2, index == 2, index == 1, index == 1, index == 2);
+            || PackConfig::from_flags(index == 2, index == 2, index == 1, index == 1, index == 2);
         let dir = home.path().join(format!("world-{index}"));
-        let mut local = VoxelGame::open_with_packs(
-            &Default::default(),
-            Some(dir.clone()),
-            7,
-            Default::default(),
-            Default::default(),
-            config,
-        )
-        .unwrap();
-        local
-            .with_save_store(|store| {
-                store.put(pos, &Chunk::default());
-                store.flush().unwrap();
-            })
-            .unwrap();
-        assert_eq!(
-            local
-                .pack_plan()
-                .ordered
-                .iter()
-                .map(|p| p.id)
-                .collect::<Vec<_>>(),
-            expected
-        );
+        let ids = config().enabled_ids().into_iter().map(Into::into).collect();
+        let spec = NewWorldSpec {
+            packs: Some(ids),
+            ..NewWorldSpec::new(7)
+        };
+        create_world_with(&dir, &spec).unwrap();
+        let local = client(config());
+        let ordered: Vec<_> = local.pack_plan().ordered.iter().map(|p| p.id).collect();
+        assert_eq!(ordered, expected);
         let requirements = local.pack_requirements().clone();
         let plan = local.pack_plan().clone();
         let blocks = local.registry_arc();
         drop(local);
+        let mut store = DirStore::open(&dir, &*blocks).unwrap();
+        store.put(pos, &Chunk::default());
+        store.flush().unwrap();
+        drop(store);
+        let saved = mw_save::read_world_meta(&dir).unwrap().records;
         let mut cfg = AuthorityConfig::from_saved(&dir, grants.clone());
         cfg.packs.reverse();
         let host = AuthorityService::open(cfg.clone()).unwrap();
@@ -116,7 +135,9 @@ fn both_hosts_open_identical_order_and_the_client_reads_the_scene() {
         let again = AuthorityService::open(cfg).unwrap();
         assert_eq!(again.requirements(), &requirements);
         drop(again);
-        let solo = VoxelGame::open(Some(dir), 999, Default::default()).unwrap();
-        assert_eq!(solo.pack_plan(), &plan);
+        let after = mw_save::read_world_meta(&dir).unwrap().records;
+        for key in ["packs", "packs.active", "profile"] {
+            assert_eq!(after.get(key), saved.get(key), "{key}");
+        }
     }
 }

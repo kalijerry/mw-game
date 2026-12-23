@@ -19,7 +19,8 @@ fn gear(st: &mut AuthorityState, n: u64, pos: [Coord; 3], op: GearOp) -> bool {
 
 #[test]
 fn disks_and_cards_move_with_their_contents_over_the_wire() {
-    let (_dir, mut st) = server();
+    let feed = [2, 1, 0];
+    let (_dir, mut st) = server_with(&[(feed, "base:vault_term_feed")]);
     let rack = [1, 1, 1];
     // 取盘：网络里的木板跟着盘走。
     assert!(gear(&mut st, 1, rack, GearOp::RackEject { bay: 0 }));
@@ -50,6 +51,16 @@ fn disks_and_cards_move_with_their_contents_over_the_wire() {
     };
     assert!(gear(&mut st, 6, TERM, back));
     assert_eq!(bag(&st, "vault_rcard_asm"), 0);
+    // 放回去的卡归在装配台名下，供料终端的页面列得出。
+    let view = st.factory.as_mut().unwrap().vault_view(feed, None);
+    let Some(RemotePage::Providers(groups)) = view.and_then(|v| v.page) else {
+        panic!("应当是供料终端窗口");
+    };
+    assert_eq!((groups.len(), groups[0].pos), (1, provider));
+    assert_eq!(groups[0].block, "base:vault_assembler");
+    let filed: Vec<bool> = groups[0].cards.iter().map(Option::is_some).collect();
+    assert_eq!(filed.iter().position(|f| *f), Some(2), "{filed:?}");
+    assert_eq!(filed.iter().filter(|f| **f).count(), 1);
     let mut draft = DraftNames::default();
     draft.inputs[0] = Some(("plank".into(), 1));
     draft.inputs[3] = Some(("plank".into(), 1));

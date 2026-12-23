@@ -78,6 +78,10 @@ fn racks_survive_a_server_reopen() {
 }
 /// 一个有库网的服务端：终端、盘架（里面有 8 块木板）和放着“木棍”卡的装配台。
 fn server() -> (tempfile::TempDir, AuthorityState) {
+    server_with(&[])
+}
+/// 在固定摆设之外再放几块。
+fn server_with(extra: &[([Coord; 3], &str)]) -> (tempfile::TempDir, AuthorityState) {
     let plan = plan();
     let packs = mw_packs::builtin();
     let mut reg = Registry::new();
@@ -104,7 +108,7 @@ fn server() -> (tempfile::TempDir, AuthorityState) {
     let mut world = World::new();
     world.insert_chunk(ChunkPos::new(0, 0, 0), Chunk::filled(mw_world::AIR));
     let mut chunk = Chunk::filled(mw_world::AIR);
-    for (p, name) in blocks {
+    for &(p, name) in blocks.iter().chain(extra) {
         let id = reg.lookup(name).unwrap();
         world.set_block(at(p), id);
         chunk.set(at(p).local(), id);
