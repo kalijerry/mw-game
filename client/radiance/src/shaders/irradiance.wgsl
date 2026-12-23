@@ -51,8 +51,17 @@ fn axis(f: u32) -> vec3<f32> {
     return toward * vec3<f32>(vec3<u32>(f / 2u) == vec3<u32>(0u, 1u, 2u));
 }
 
+// 一组探针共用 32 个方向的天光。只让前 32 个线程算，尾组也全员过栅栏。
+var<workgroup> skies: array<vec3<f32>, 32>;
+var<workgroup> directions: array<vec3<f32>, 32>;
+
 @compute @workgroup_size(64)
-fn main(@builtin(global_invocation_id) id: vec3<u32>) {
+fn main(@builtin(global_invocation_id) id: vec3<u32>, @builtin(local_invocation_index) lane: u32) {
+    if (lane < 32u) {
+        skies[lane] = flat_sky(lane);
+        directions[lane] = direction(0u, vec2<u32>(lane % 8u, lane / 8u));
+    }
+    workgroupBarrier();
     let probe = id.x;
     let info = probes[probe];
     if (info.w == 0) {
@@ -62,8 +71,8 @@ fn main(@builtin(global_invocation_id) id: vec3<u32>) {
     var sum: array<vec4<f32>, 6>;
     for (var d = 0u; d < 32u; d++) {
         let v = merged[probe * 32u + d];
-        let extra = v.rgb - flat_sky(d) * level * level;
-        let dir = direction(0u, vec2<u32>(d % 8u, d / 8u));
+        let extra = v.rgb - skies[d] * level * level;
+        let dir = directions[d];
         for (var f = 0u; f < 6u; f++) {
             let toward = select(-1.0, 1.0, (f & 1u) == 0u);
             let w = max(0.0, dir[f / 2u] * toward) * v.a;

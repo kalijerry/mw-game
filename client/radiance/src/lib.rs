@@ -78,7 +78,7 @@ impl SceneEffect for Radiance {
         let now = Camera::of(frame);
         let before = self.previous.replace(now).unwrap_or(now);
         let before = before.seen_from(frame.origin);
-        let (b, p) = (&self.buffers, &self.pipelines);
+        let (b, p) = (&mut self.buffers, &self.pipelines);
         b.begin(queue, encoder, geometry, (self.frame, before), detail);
         let groups = p.groups(device, b, grid, geometry.depth, screen);
         // 登记按 2×2 一个点，射线按预算取更大的块。
