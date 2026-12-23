@@ -162,6 +162,9 @@ impl Rig {
             ..Default::default()
         }));
         self.session.set_loaded_chunks(self.game.loaded_chunks());
+        // 和桌面端一样每帧问载具：进场时客户端要等到这份回话才放开移动。
+        self.session.ask_vehicles(self.game.vehicle_ask());
+        self.session.steer(self.game.helm_ask());
         Wire {
             session: &self.session,
             vui: &mut self.vui,
