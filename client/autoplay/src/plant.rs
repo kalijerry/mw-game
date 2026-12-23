@@ -231,10 +231,12 @@ impl Bot {
                 };
             }
         }
+        let seen = self.beds_seen();
         self.open(bed, |_| true)?;
         self.game
             .take_casting_request()
             .ok_or("右键砂床没有打开窗口")?;
+        self.await_bed(seen);
         self.carve(bed, layout)?;
         let poured = self.with_survival(|g, s| g.pour_casting(bed, s));
         self.diary.all.clicks += 1;

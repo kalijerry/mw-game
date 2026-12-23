@@ -273,3 +273,21 @@ fn a_mount_keeps_up_when_the_line_stalls_and_the_boarding_order_comes_late() -> 
     assert!(!r.st.wildlife.rides(ME.0));
     Ok(())
 }
+
+#[test]
+fn a_block_placed_under_a_jumping_player_does_not_trap_them() -> Result<()> {
+    // 服务端还记着人在半空 1.85 格，脚下那格已经放上了方块。
+    let mut rig = rig(&[[1, 1, 1]])?;
+    rig.st.presence.0.get_mut(&ME).unwrap().pose.feet = [1.5, 1.62, 1.5];
+    rig.wait(1000);
+    // 第一步还埋着，第二步才出来。
+    let steps = rig.steps(&[
+        [1.5, 1.85, 1.5],
+        [1.5, 2.1, 1.5],
+        [1.5, 2., 1.5],
+        [1.8, 2., 1.5],
+    ]);
+    let seen = rig.send(steps, false);
+    assert_eq!((seen.turn, seen.pose.feet), (0, [1.8, 2., 1.5]));
+    Ok(())
+}
