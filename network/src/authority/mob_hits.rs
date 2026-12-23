@@ -65,7 +65,14 @@ impl AuthorityState {
             knockback_mm_s,
             from_mm: Some(hit.attacker_pos_mm),
         };
-        if let Err(e) = self.hurt_with_impact(player, hit.damage, cause, impact) {
+        // 在受击玩家所在的维度结算，倒下时遗物落在他脚下那个世界。
+        let dim = self.dims.current(player).dim;
+        let done = self
+            .in_dim(&dim, |st| {
+                st.hurt_with_impact(player, hit.damage, cause, impact)
+            })
+            .and_then(|done| done);
+        if let Err(e) = done {
             // 例如死亡处的区块未加载：这一击办不成，不拖垮整个模拟刻。
             eprintln!("mw-network: mob hit on player {} skipped: {e:#}", player.0);
         }

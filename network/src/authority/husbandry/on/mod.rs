@@ -69,10 +69,10 @@ pub(in crate::authority) fn open(
 }
 
 impl crate::authority::state::AuthorityState {
-    /// `id` 是能上鞍的野生牲畜时返回它的位置：畜栏里的不算，只在主维度。
+    /// `id` 是能上鞍的野生牲畜时返回它的位置：畜栏里的不算。
     pub(in crate::authority) fn saddle_target(&self, id: u64) -> Option<[Coord; 3]> {
         let husbandry = self.husbandry.as_ref()?;
-        if husbandry.host.penned(id) || !self.cur_dim.is_main() {
+        if husbandry.host.penned(id) {
             return None;
         }
         self.wildlife
