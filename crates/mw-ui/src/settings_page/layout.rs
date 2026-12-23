@@ -60,6 +60,7 @@ pub const TABS: [(&str, &[Cell]); 6] = [
         &[
             Cell::Field(Field::Volume),
             Cell::Field(Field::MuteUnfocused),
+            Cell::Field(Field::SpatialAudio),
             Cell::Field(Field::AudioMusic),
             Cell::Field(Field::AudioAmbient),
             Cell::Field(Field::AudioBlocks),

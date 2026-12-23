@@ -1,6 +1,8 @@
 //! 音频设置兼容性、增益计算与声音登记表测试。
 
-use mw_ui::settings::audio::{AudioSettings, SoundChannel, SoundDef, SoundRegistry};
+use mw_ui::settings::audio::{
+    AudioSettings, SoundChannel, SoundDef, SoundRegistry, SpatialAudioMode,
+};
 use mw_ui::settings::Settings;
 
 fn sound(id: &str, channel: SoundChannel, fallback_id: Option<&str>) -> SoundDef {
@@ -40,6 +42,7 @@ fn clamps_out_of_range_and_nan_volumes() {
         creatures: f32::NEG_INFINITY,
         ui: 0.4,
         mute_unfocused: true,
+        spatial_mode: SpatialAudioMode::Auto,
     };
     let clamped = raw.clamped();
     assert_eq!(clamped.music, 0.0);
