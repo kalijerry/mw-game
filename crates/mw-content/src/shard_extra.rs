@@ -13,7 +13,7 @@ use mw_world::{BlockDef, BlockId, BlockRegistry, Registry, TextureLayout};
 use serde_json::{json, Value};
 
 use crate::shard::load_shard;
-use crate::shard_items::{item_key, ShardGroup, DEFAULT_COLOR, DEFAULT_STACK};
+use crate::shard_items::{item_key, stack_of, ShardGroup, DEFAULT_COLOR};
 use crate::shard_names::zh_name;
 
 /// 已由玩法模块声明句柄的方块标识（`mw-mod-magic` 的 `MagicModule` 登记），分片里的同名条目跳过，
@@ -151,7 +151,7 @@ pub fn append_extra_items(
                 .or(Some(fallback.as_str()).filter(|n| !n.is_empty()))
                 .unwrap_or(key);
             let mut row = json!({"key": key, "name": name, "category": category,
-                                 "max_stack": DEFAULT_STACK, "color": DEFAULT_COLOR});
+                                 "max_stack": stack_of(key), "color": DEFAULT_COLOR});
             crate::shard_extra_textile::dress(key, &mut row);
             if let Some(food) = crate::shard_items::potion_food(key) {
                 row["food"] = food;

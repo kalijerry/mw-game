@@ -273,6 +273,8 @@ fn swimming_plays_splash_swim_exit_and_drown_cues() {
     drown_out.vitals.air_ms = 0;
     drown_out.fx_events.push(mw_play::FxEvent::Hurt {
         at: at.as_vec3().to_array(),
+        amount: 2,
+        from: None,
     });
     sfx.update(&g, &drown_out, 1. / 60.);
     assert!(has(&log, |s| s == Sound::Drown));

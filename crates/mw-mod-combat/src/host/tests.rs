@@ -140,7 +140,9 @@ fn mob_chases_waits_and_strikes_on_cooldown() {
         vec![MobHit {
             mob: 2,
             player: 3,
-            damage: 2
+            damage: 2,
+            attacker_pos_mm: [1_000, 5_000, 0],
+            knockback_mm_s: [-5_000, 2_770, 0],
         }]
     );
     assert_eq!(host.view().enemies[&2].last_attack_ms, 2_000);

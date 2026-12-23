@@ -147,11 +147,11 @@ fn it_flies_level_turns_and_lands_whole() {
         assert!(p.at[1] > was - 1.0, "{was} {}", p.at[1]);
         assert!(speed(&p) > 12.0, "{}", speed(&p));
     }
-    // TODO(S09 #3214): gentle flare schedule for real ADR-0013 glide slope without fake gyro leveling.
-    for (throttle, lift, secs) in [(0.45, 0.35, 4.0), (0.35, 0.65, 5.0), (0.25, 0.80, 6.0)] {
+    // TODO(S09 #3214): gentle flare schedule for real ADR-0013 glide slope without fake gyro leveling (tuned for 120 Hz fixed step).
+    for (throttle, lift, secs) in [(0.45, 0.65, 4.0), (0.35, 0.78, 5.0), (0.25, 0.88, 6.0)] {
         hold(&mut y, plane, (throttle, lift, 0.0), secs);
     }
-    hold(&mut y, plane, (0.0, 0.5, 0.0), 12.0);
+    hold(&mut y, plane, (0.0, 0.75, 0.0), 12.0);
     let p = y.fleet.pose(plane).unwrap();
     assert!((p.at[1] - ground).abs() < 1.5, "落地：{}", p.at[1] - ground);
     assert_eq!(y.spaces.get(plane).unwrap().cells().len(), whole);

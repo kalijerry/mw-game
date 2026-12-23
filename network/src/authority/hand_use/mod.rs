@@ -5,3 +5,5 @@ pub(super) mod bucket;
 pub(super) mod campfire;
 pub(super) mod casting;
 pub(super) mod drawer;
+pub(super) mod fishing_save;
+pub(super) mod ruin_door;

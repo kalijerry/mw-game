@@ -102,8 +102,9 @@ fn sample_frame_uses_real_fleet_accel_ignores_shown_and_resets_anchors() {
     assert_eq!(frozen.origin_accel_local, [0.0; 3]);
     assert_eq!(frozen.spin_accel_local, [0.0; 3]);
 
-    st.decks.step_yard_for_test(&world, ms + 40);
-    let thawed_first = physics::sample_frame(&st, Some(key), ms + 40);
+    // 120 Hz 下 `10_820 -> 10_829` 恰好推进 1 个物理步（解冻首步）；`+40` 会推进 2 步并产生真实加速。
+    st.decks.step_yard_for_test(&world, ms + 29);
+    let thawed_first = physics::sample_frame(&st, Some(key), ms + 29);
     assert_eq!(thawed_first.origin_accel_local, [0.0; 3]);
     assert_eq!(thawed_first.spin_accel_local, [0.0; 3]);
 }

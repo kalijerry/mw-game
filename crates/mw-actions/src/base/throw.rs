@@ -30,7 +30,7 @@ pub fn encode_aim(yaw: f32, pitch: f32) -> [u16; 2] {
 }
 
 /// 请求里的角度还原成朝向单位向量，与玩家视线方向的写法一致。
-fn direction(aim: [u16; 2]) -> [f32; 3] {
+pub fn throw_direction(aim: [u16; 2]) -> [f32; 3] {
     let yaw = f32::from(aim[0]) / 65536.0 * std::f32::consts::TAU;
     let pitch = (f32::from(aim[1]) / 65535.0 - 0.5) * std::f32::consts::PI;
     let (s, c) = yaw.sin_cos();
@@ -106,7 +106,7 @@ pub(crate) fn check_drops(
 ) -> Result<Part, Reject> {
     let (key, count, ops) = plan(views, player, from, count)?;
     let eye = views.eye(player).ok_or(Reject::Missing)?;
-    let dir = direction(aim);
+    let dir = throw_direction(aim);
     let mut pos: [f64; 3] = std::array::from_fn(|i| eye[i] + f64::from(dir[i]) * 0.4);
     pos[1] -= 0.2;
     let mut vel = dir.map(|v| v * 5.0);
@@ -151,7 +151,7 @@ mod tests {
             ),
             (-1.0, -0.5, [-0.7385, -0.4794, -0.4741]),
         ] {
-            let got = direction(encode_aim(yaw, pitch));
+            let got = throw_direction(encode_aim(yaw, pitch));
             for i in 0..3 {
                 assert!((got[i] - want[i]).abs() < 2e-3, "{yaw} {pitch} {got:?}");
             }

@@ -150,6 +150,7 @@ mod tests {
             prompt_hint: Some("E 背包 · Q 丢弃 · 空格 跳跃 · Esc 菜单".into()),
             dash: Vec::new(),
             in_lava: false,
+            hurt_flash: 0.,
             extra: Vec::new(),
         }
     }

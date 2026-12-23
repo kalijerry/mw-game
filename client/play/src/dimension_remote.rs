@@ -33,6 +33,7 @@ impl DimensionInstance {
             chest_pages: Default::default(),
             area: Default::default(),
             casting: Default::default(),
+            cast: None,
             village: Default::default(),
             voyage: Default::default(),
             circuit: Default::default(),

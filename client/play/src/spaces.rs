@@ -32,7 +32,10 @@ mod walk;
 pub use aim::SpaceAim;
 pub use draw::{SpaceDraws, SpaceFrame};
 pub(crate) use fleet::DeckFeet;
-pub use fleet::{preset::PRESETS, Craft, Dash, DashHint, DeckPose, Gauge};
+pub use fleet::{
+    preset::PRESETS, CenterKind, CenterPoint, Craft, Dash, DashHint, DashTelemetry, DeckPose,
+    Gauge, VehicleCenterMarks,
+};
 pub use remote::RemoteDecks;
 pub use ring::{RingPlan, RingReadout, RingSpinMode};
 pub use sound::{SpaceBlockAction, SpaceBlockCue};
