@@ -50,7 +50,7 @@ impl Renderer {
             return Ok(());
         }
         let passes = &self.pipelines.layouts;
-        self.stage.set_samples(&s.device, samples, passes);
+        self.stage.set_samples(&s.device, samples, passes)?;
         if let Some(v) = &mut self.voxel {
             v.set_output(&s.device, self.stage.base_output(self.stage.mode()))?;
         }
@@ -96,6 +96,21 @@ impl Renderer {
     /// 上一帧是否真的走了时域超分；还在后台编译、用不了或窗口太小时为假。
     pub fn upscaling(&self) -> bool {
         self.stage.targets.temporal.is_some()
+    }
+
+    /// 装上或撤掉宿主自己的超分算法，当场生效；见 [`crate::UpscalerFactory`]。
+    pub fn set_upscaler(&mut self, factory: Option<crate::UpscalerFactory>) {
+        self.stage.set_upscaler(factory);
+    }
+
+    /// 本帧是不是装上的算法在放大。
+    pub fn external_upscaling(&self) -> bool {
+        self.stage.external_active()
+    }
+
+    /// 装上的算法为什么被撤掉了。
+    pub fn upscaler_problem(&self) -> Option<&str> {
+        self.stage.upscaler_problem()
     }
 
     /// 上一帧用的超分算法；没走时域超分时为 `None`。

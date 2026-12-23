@@ -168,6 +168,10 @@ impl VoxelGame {
             cfg,
             Arc::new(move |id| mapper.slot(id)),
         )?;
+        if let Some(maker) = dims.maker() {
+            dim.streamer
+                .bind_clean_cache(main_dim_id.as_str(), opened.seed, maker.clean_cache());
+        }
         let bindings = Bindings::new(&*registry, &dim.simulation.state().base.items);
         let player_cfg = PlayerConfig {
             physics: Arc::clone(&physics),
@@ -197,7 +201,7 @@ impl VoxelGame {
         life.respawn = opened.respawn;
         life.respawn_bed = opened.respawn_bed;
         let dwell_ms = crate::dwell::read_threshold(opened.saving.as_ref());
-        Self {
+        let mut game = Self {
             remote_edits: None,
             vehicles: Default::default(),
             utility: Default::default(),
@@ -246,6 +250,8 @@ impl VoxelGame {
             in_hand: None,
         }
         .with_container_guards()
-        .with_dimensions()
+        .with_dimensions()?;
+        game.apply_default_spawn_ticket();
+        Ok(game)
     }
 }
