@@ -3,11 +3,13 @@ use crate::cell::Cell3;
 use crate::dense::Dense;
 use crate::drive::{Controls, Works};
 use crate::grid::{mid, Grid};
+use crate::propulsion::gas_lift_per_cell;
 use crate::seal::rooms_in;
 use crate::skin::{faces, holds, point, Face, Hold};
 use crate::terrain::SIDE;
 use crate::tune::Tune;
 use crate::wheel::{self, Press, Wheel};
+use mw_physics::MediumSample;
 use rapier3d::math::Matrix;
 use rapier3d::prelude::{
     ActiveHooks, Collider, ColliderBuilder, IVector, MassProperties, RigidBodyHandle, Vector,
@@ -210,17 +212,17 @@ impl Craft {
         })
     }
 
-    pub fn full_lift(&self, tune: &Tune) -> f32 {
+    pub fn full_lift(&self, med: &MediumSample, tune: &Tune) -> f32 {
         let cells: usize = self
             .holds
             .iter()
             .filter(|h| h.gas)
             .map(|h| h.cells.len())
             .sum();
-        cells as f32 * tune.gas_lift
+        cells as f32 * gas_lift_per_cell(med, tune.gravity, 1.0)
     }
 
-    pub fn status(&self, asleep: bool, tune: &Tune) -> Status {
+    pub fn status(&self, asleep: bool, tune: &Tune, med: &MediumSample) -> Status {
         let (mut wet, mut all) = (0.0, 0.0);
         for h in self.holds.iter().filter(|h| !h.gas) {
             wet += h.flood * h.cells.len() as f32;
@@ -230,9 +232,9 @@ impl Craft {
             mass: self.mass,
             center: self.center.into(),
             heat: self.heat,
-            buoyant: self.full_lift(tune) / (self.mass * tune.gravity),
+            buoyant: self.full_lift(med, tune) / (self.mass * tune.gravity),
             flood: if all > 0.0 { wet / all } else { 0.0 },
-            takeoff: self.works.takeoff_speed(self.mass, tune),
+            takeoff: self.works.takeoff_speed(self.mass, tune, med),
             asleep,
         }
     }
