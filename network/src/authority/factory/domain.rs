@@ -104,10 +104,7 @@ impl FactoryHost {
                     .map(|w| w.encode())
             })
             .or_else(|| Some(self.plant_page(at)?.encode()))
-            .or_else(|| {
-                let view = self.state.station_view(&self.mirror, at, &allowed)?;
-                Some(mw_packs::station_page(&view).encode())
-            })
+            .or_else(|| self.power_page(at, &allowed))
             .or_else(|| Some(mw_packs::endgame_page(&self.state.endgame_view(at)?).encode()))
             .or_else(|| {
                 let sites = self.state.sites.as_ref()?;

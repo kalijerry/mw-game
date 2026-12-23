@@ -8,6 +8,7 @@
 
 mod aboard;
 mod alarms;
+mod arrow_spec;
 mod blueprints;
 mod camera;
 mod camera_power;
@@ -90,6 +91,7 @@ mod window;
 mod window_codec;
 mod world_pump;
 
+pub use arrow_spec::{arrow_item, parse_arrow};
 pub use blueprints::structure_blueprints;
 pub use camera_view::camera_volume;
 pub use cargo_mark::{item_color, CargoMark};
@@ -111,7 +113,7 @@ pub use mw_camera::{
     Actor as CameraActor, ActorKind as CameraActorKind, Scene as CameraScene,
     Volume as CameraVolume,
 };
-pub use mw_machine::{press_line, GridHealth, Haul, PowerClass};
+pub use mw_machine::{press_line, Dropped, GridHealth, Haul, PowerClass};
 pub use mw_mod_camera::CameraView;
 pub use mw_mod_factory::{
     cover_item, inline_item, parse_cover, parse_inline, CoverWant, InlineWant, COVER_PREFIX,
