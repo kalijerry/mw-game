@@ -240,7 +240,7 @@ impl VoxelGame {
             let (key, cell) = lost.from;
             let at = elders(&out.split, key).map(|k| pocket(k, cell));
             for at in at.filter(|p| had.contains(p)).collect::<Vec<_>>() {
-                self.spill(at, lost.at, survival.as_deref_mut());
+                self.spill(at, lost.at.map(|v| v as f32), survival.as_deref_mut());
             }
         }
         self.sync_works();

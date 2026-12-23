@@ -10,7 +10,7 @@ use slow_line::{apart, go, still, Line, FRAME};
 #[test]
 fn a_press_moves_the_car_within_two_frames() {
     for delay in [0, 125, 300] {
-        let mut l = Line::new(delay, 0);
+        let mut l = Line::with(Yard::new(), delay, 0);
         l.run(3.0, go(0.0, 0.0));
         let from = l.mine();
         l.frame(Some(go(1.0, 0.0)));
@@ -23,7 +23,7 @@ fn a_press_moves_the_car_within_two_frames() {
 #[test]
 fn a_slow_line_drives_as_smoothly_as_a_fast_one() {
     for (delay, jitter) in [(0, 0), (125, 0), (125, 60), (300, 100)] {
-        let mut l = Line::new(delay, jitter);
+        let mut l = Line::with(Yard::new(), delay, jitter);
         l.run(2.0, go(0.0, 0.0));
         l.most = 0.0;
         l.run(2.0, go(1.0, 0.0));
@@ -46,7 +46,7 @@ fn a_slow_line_drives_as_smoothly_as_a_fast_one() {
 
 #[test]
 fn getting_out_does_not_throw_the_car_back() {
-    let mut l = Line::new(150, 30);
+    let mut l = Line::with(Yard::new(), 150, 30);
     l.run(2.0, go(0.0, 0.0));
     l.run(2.5, go(1.0, 0.0));
     l.most = 0.0;

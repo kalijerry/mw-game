@@ -172,7 +172,6 @@ impl Fleet {
             let Some(pose) = self.pose(key) else { continue };
             for (p, block) in spaces.remove(key).map_or_else(Vec::new, |s| s.cells()) {
                 let at = pose.point_out(cell(p).map(|v| f64::from(v) + 0.5));
-                let at = at.map(|v| v as f32);
                 out.lost.push(Lost {
                     block,
                     at,

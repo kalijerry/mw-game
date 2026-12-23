@@ -2,7 +2,6 @@
 use crate::catalog::Catalog;
 use crate::fleet::{Berth, Fleet, State};
 use crate::gather::{Stop, MOST};
-use crate::ground::cell;
 use crate::heading::{rest, Heading};
 use crate::launch::bounds;
 use mw_motion::{Pose, Quat};
@@ -86,7 +85,7 @@ impl Fleet {
         // 先让物理点头，再动世界。
         let id = self
             .physics
-            .add_loose(grid, &pose)
+            .add(grid, &pose, true)
             .map_err(|e: Refuse| match e {
                 Refuse::Empty => Stop::Empty,
                 _ => Stop::OutOfRange,
@@ -105,7 +104,7 @@ impl Fleet {
             }
         };
         for p in &positions {
-            self.physics.ground_changed(cell(*p));
+            self.physics.ground_changed(*p);
         }
         self.berths.insert(
             key,

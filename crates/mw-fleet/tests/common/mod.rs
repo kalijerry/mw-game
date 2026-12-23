@@ -3,8 +3,8 @@
 use mw_fleet::{Catalog, Fleet, Heading, Outcome, SpaceKey, Spaces, Stop, Stuck, Tune};
 use mw_save::{SaveError, StateStore};
 use mw_world::{
-    coord, from_i64, BlockDef, BlockId, BlockPos, BlockRegistry, Chunk, ChunkPos, HarvestReq,
-    Registry, StateKind, ToolKind, World, AIR,
+    coord, from_i64, BlockDef, BlockId, BlockPos, BlockRegistry, Chunk, ChunkPos, Coord,
+    HarvestReq, Registry, StateKind, ToolKind, World, AIR,
 };
 use std::collections::BTreeMap;
 
@@ -26,6 +26,8 @@ pub struct Yard {
     pub spaces: Spaces,
     pub fleet: Fleet,
     pub ms: u64,
+    /// 小车核心放哪。
+    pub home: BlockPos,
 }
 
 pub fn fleet() -> Fleet {
@@ -73,6 +75,11 @@ fn registry() -> Registry {
 
 impl Yard {
     pub fn new() -> Self {
+        Self::at([0; 2])
+    }
+
+    /// 整块场地搬到世界里 `[x, z]` 格处，要是区块边长的整数倍。
+    pub fn at([dx, dz]: [Coord; 2]) -> Self {
         let registry = registry();
         let id = |n: &str| registry.lookup(n).unwrap();
         let ground = [id("base:grass"), id("base:stone")];
@@ -89,7 +96,8 @@ impl Yard {
                             c.set(p.local(), ground[0]);
                         }
                     }
-                    world.insert_chunk(ChunkPos::new(coord(x), coord(y), coord(z)), c);
+                    let (cx, cz) = (dx / 16 + coord(x), dz / 16 + coord(z));
+                    world.insert_chunk(ChunkPos::new(cx, coord(y), cz), c);
                 }
             }
         }
@@ -101,6 +109,7 @@ impl Yard {
             spaces: Spaces::new(),
             fleet: fleet(),
             ms: 10_000,
+            home: BlockPos::new(dx + CAR.x, CAR.y, dz + CAR.z),
         }
     }
 

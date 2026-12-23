@@ -201,7 +201,7 @@ impl AuthorityState {
         let out = self.carry_works(works)?.into_iter();
         Ok(out
             .map(|(_, key, count)| Spilt {
-                at: feet,
+                at: feet.map(f64::from),
                 key,
                 count,
             })
