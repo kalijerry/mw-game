@@ -16,7 +16,7 @@ use mw_ui::{
     loading_screen::{LoadingAction, LoadingKind, LoadingPhase, LoadingScreen},
     DrawList, Settings,
 };
-use mw_uipaint::{paint_with_skin, FlatIcons, Translator};
+use mw_uipaint::{FlatIcons, Translator};
 use state::{LoadStep, LoadingCoordinator};
 use std::path::PathBuf;
 use std::sync::atomic::{AtomicBool, Ordering};
@@ -252,7 +252,7 @@ impl LoadingScene {
             self.shell.sfx.play_ui_sounds(self.screen.take_sounds());
             self.screen.draw(view, &self.settings, &mut list);
             let layer = egui::LayerId::new(egui::Order::Foreground, egui::Id::new("mw-loading"));
-            paint_with_skin(
+            crate::agent::ui_tree::paint_loading(
                 &c.layer_painter(layer),
                 &list,
                 scale,

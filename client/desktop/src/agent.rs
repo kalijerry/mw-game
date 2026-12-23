@@ -19,6 +19,7 @@ pub mod scene_state;
 pub mod schema;
 pub mod shot;
 pub mod ui_scan;
+pub mod ui_tree;
 pub mod world;
 
 pub use events::EventLog;
