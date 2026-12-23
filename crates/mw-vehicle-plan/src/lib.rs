@@ -116,7 +116,6 @@ impl Plan {
 mod kit {
     pub const PLANK: &str = "base:planks";
     pub const IRON: &str = "base:iron_block";
-    pub const TRIM: &str = "base:copper_block";
     pub const GLASS: &str = "base:glass";
     pub const CLOTH: &str = "base:vehicle_envelope";
     pub const ENGINE: &str = "base:vehicle_engine";
