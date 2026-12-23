@@ -223,8 +223,8 @@ fn validate_scene(current: &Scene, names: &NameTable, items: &NameTable) -> Resu
     ensure!(
         current
             .chunk
-            .iter()
-            .all(|(_, b)| (b.0 as usize) < names.names().len()),
+            .present()
+            .all(|b| (b.0 as usize) < names.names().len()),
         "missing block name"
     );
     let item_len = u32::try_from(items.names().len())?;
