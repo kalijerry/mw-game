@@ -39,10 +39,10 @@ fn an_unfinished_forge_lists_its_dock_but_only_creative_may_travel() {
     let bridge = listed_cell(&list, "2. 登环桥（");
     // 蓝图偏移按朝向旋转，水平距离与高度差不变。
     for (cell, flat, up) in [(platform, 49, 0), (bridge, 961, 42)] {
-        let dx = cell[0] - i64::from(at.x);
-        let dz = cell[2] - i64::from(at.z);
+        let dx = cell[0] - at.x;
+        let dz = cell[2] - at.z;
         assert_eq!(dx * dx + dz * dz, flat, "{list}");
-        assert_eq!(cell[1] - i64::from(at.y), up, "{list}");
+        assert_eq!(cell[1] - at.y, up, "{list}");
     }
 
     let across = |b: &Stepper| {
