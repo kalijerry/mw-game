@@ -1,11 +1,11 @@
 //! 按区域加速：只缩短加速期间开工的批次，撤掉以后回到原工时，推进步长不影响结果。
 use mw_machine::{register_machine_blocks, ItemIo, Machine, MachineState};
 use mw_mod_machine::{HasteZone, Workshop};
-use mw_world::{BlockPos, BlockRegistry, Chunk, Registry, World, AIR};
+use mw_world::{BlockPos, BlockRegistry, Chunk, Coord, Registry, World, AIR};
 
 const CRUSHER: BlockPos = BlockPos::new(3, 1, 1);
 
-fn zone(center: i32) -> HasteZone {
+fn zone(center: Coord) -> HasteZone {
     HasteZone {
         center: BlockPos::new(center, 1, 1),
         radius: 4,
