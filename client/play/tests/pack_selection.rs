@@ -2,8 +2,8 @@
 
 use mw_pack_host::ACTIVE_KEY;
 use mw_play::{
-    default_items, read_saved_pack_config, resolve_pack_plan, PackConfig, SaveNotice, VoxelGame,
-    WorldProfile, SAVED_PACKS_RECORD_KEY,
+    default_items, read_saved_pack_config, resolve_pack_plan, PackConfig, VoxelGame, WorldProfile,
+    SAVED_PACKS_RECORD_KEY,
 };
 use mw_save::{read_world_meta, ChunkStore, DirStore, WorldMeta};
 use mw_scene::voxel::models::Models;
