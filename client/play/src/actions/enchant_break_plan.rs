@@ -3,8 +3,10 @@
 
 use super::{Action, Req, Tag, ACTIONS_ID};
 use crate::game::VoxelGame;
+use crate::survival::{Mode, Survival};
 use mw_actions::BREAK_NO_DROP;
 use mw_items::{ItemRegistry, ItemStack, ToolKind as ItemTool};
+use mw_player::Hit;
 use mw_world::{BlockAccess, BlockId, BlockPos, BlockRegistry, MiningTool, ToolKind as WorldTool};
 
 /// 从物品堆读取对应的世界挖掘工具参数，非工具返回 `None`。
@@ -111,5 +113,23 @@ impl VoxelGame {
                 },
             });
         }
+    }
+
+    /// 联机挖掘时主格之外要一起挖的格子：按主手工具的范围或连锁铭刻算。
+    pub(crate) fn remote_extra_breaks(
+        &self,
+        at: BlockPos,
+        block: BlockId,
+        target: Option<Hit>,
+        sneak: bool,
+        survival: Option<&Survival<'_>>,
+    ) -> Vec<BlockPos> {
+        let Some(s) = survival.filter(|s| s.mode == Mode::Survival) else {
+            return Vec::new();
+        };
+        let face = target
+            .and_then(|h| crate::game_edit::face_of(h.normal))
+            .unwrap_or(0);
+        self.enchant_extra_targets(at, block, face, sneak, s.inv.held(), s.items)
     }
 }

@@ -75,6 +75,9 @@ fn silk_shape_keeps_the_block() {
     let b = &mut w.bench;
     pick(b, "silk_shape:1");
     mine(b, 0, "base:glass");
+    // 掉落列表比回执晚一步，等它到。
+    b.beats_until("掉落到账", 100, |b| total(b, "glass") > 0)
+        .unwrap();
     assert_eq!(total(b, "glass"), 1, "玻璃原样收回");
 }
 
@@ -84,6 +87,9 @@ fn auto_smelt_yields_the_ingot() {
     let b = &mut w.bench;
     pick(b, "auto_smelt:1");
     mine(b, 0, "base:ore_iron");
+    // 掉落列表比回执晚一步，等它到。
+    b.beats_until("掉落到账", 100, |b| total(b, "iron_ingot") > 0)
+        .unwrap();
     assert_eq!(total(b, "iron_ingot"), 1);
 }
 

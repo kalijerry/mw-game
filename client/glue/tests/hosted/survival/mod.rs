@@ -15,6 +15,7 @@ mod determinism;
 mod digging;
 mod doors;
 mod enchant;
+mod enchant_area;
 mod enchant_tools;
 mod fishing;
 mod furnaces;
