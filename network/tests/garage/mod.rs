@@ -11,6 +11,7 @@ pub use save::{blocks, blocks_with_machines, car, make_save, make_save_with, wri
 use super::support::death::Up;
 use super::support::life::{start_with, A};
 use anyhow::{Context, Result};
+use mw_coord::{coord, Coord};
 use mw_fleet::{Controls, DeckEdit};
 use mw_network::{
     authority::{
@@ -33,13 +34,13 @@ static STEP: AtomicU64 = AtomicU64::new(1);
 /// 地面所在的高度。
 pub const FLOOR: i32 = 4;
 /// 核心放在哪。
-pub const CORE: [i32; 3] = [8, 7, 9];
+pub const CORE: [Coord; 3] = [8, 7, 9];
 /// 整块场地往东挪多少个区块。测远处的测试在造存档之前设。
 pub static EAST: AtomicI32 = AtomicI32::new(0);
 
 pub fn chunks() -> Vec<ChunkPos> {
     let east = EAST.load(Ordering::Relaxed);
-    let row = |(y, z)| (-1..=1).map(move |x| ChunkPos::new(east + x, y, z));
+    let row = |(y, z)| (-1..=1).map(move |x| ChunkPos::new(coord(east + x), y, z));
     let low = (-4..=1).map(|z| (0, z));
     let high = (1..=2).flat_map(|y| (-1..=1).map(move |z| (y, z)));
     low.chain(high).flat_map(row).collect()
@@ -112,7 +113,7 @@ impl Me {
         Ok(at.pose)
     }
 
-    pub async fn send(&mut self, op: u8, id: u32, pos: [i32; 3]) -> Result<()> {
+    pub async fn send(&mut self, op: u8, id: u32, pos: [Coord; 3]) -> Result<()> {
         self.op += 1;
         let cmd = AuthorityCommand::Vehicle { op, id, pos };
         self.up
@@ -126,7 +127,7 @@ impl Me {
     pub async fn edit(
         &mut self,
         space: u32,
-        pos: [i32; 3],
+        pos: [Coord; 3],
         face: u8,
         put: Option<(u8, u8)>,
     ) -> Result<()> {
@@ -145,7 +146,7 @@ impl Me {
     }
 
     /// 往 `pos` 的箱子里放（`kind` 为 1）或往外拿（0）。
-    pub async fn shift(&mut self, pos: [i32; 3], kind: u8, slot: u16, count: u32) -> Result<()> {
+    pub async fn shift(&mut self, pos: [Coord; 3], kind: u8, slot: u16, count: u32) -> Result<()> {
         self.op += 1;
         let cmd = AuthorityCommand::Container {
             pos,

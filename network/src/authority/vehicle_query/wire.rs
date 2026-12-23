@@ -1,7 +1,9 @@
 //! 载具查询的字节格式，全部小端。长度先于分配核对，多余的字节一律拒绝。
 use super::forms::{count, end, flag, level, option, put_pose, read_level, read_pose};
 use anyhow::{anyhow, ensure, Result};
-use mw_fleet::{Gauge, Heading, VehicleAsk, VehicleBlocks, VehicleFrame, VehicleView, MOST};
+use mw_fleet::{
+    Gauge, Heading, RiderView, VehicleAsk, VehicleBlocks, VehicleFrame, VehicleView, MOST,
+};
 use mw_save::{Reader, Writer};
 use mw_space_store::Space;
 use std::collections::BTreeMap;
@@ -10,6 +12,8 @@ use std::collections::BTreeMap;
 pub const VEHICLE_RANGE: f64 = 192.0;
 /// 一次回复最多多少辆。
 pub(super) const MAX_VEHICLES: usize = 128;
+/// 一次回复最多多少只站在甲板上的生物。
+pub(crate) const MAX_RIDERS: usize = 256;
 /// 一次回复最多带多少格方块，至少装得下最大的一辆。
 pub(super) const MAX_CELLS: usize = MOST;
 /// 请求最长多少字节，不含标记和票据。
@@ -82,7 +86,7 @@ pub(super) fn encode_frame(f: &VehicleFrame) -> Vec<u8> {
     for v in &f.vehicles {
         w.u32(v.key).u64(v.revision);
         option(&mut w, v.core, |w, c| {
-            w.i32(c[0]).i32(c[1]).i32(c[2]);
+            w.coords(c);
         });
         w.u8(v.heading.code());
         option(&mut w, v.driver, |w, d| {
@@ -99,9 +103,16 @@ pub(super) fn encode_frame(f: &VehicleFrame) -> Vec<u8> {
             }
             w.u32(b.cells.len() as u32);
             for (p, i) in &b.cells {
-                w.i32(p[0]).i32(p[1]).i32(p[2]).u32(u32::from(*i));
+                w.coords(*p).u32(u32::from(*i));
             }
         });
+    }
+    w.u32(f.riders.len() as u32);
+    for r in &f.riders {
+        w.u64(r.id).u32(r.space).i32(r.yaw_mdeg);
+        for v in r.at {
+            w.u32(v.to_bits());
+        }
     }
     w.finish()
 }
@@ -128,6 +139,9 @@ fn read_frame(bytes: &[u8]) -> Result<VehicleFrame, String> {
     for _ in 0..count(&mut r, MAX_VEHICLES)? {
         f.vehicles.push(read_view(&mut r)?);
     }
+    for _ in 0..count(&mut r, MAX_RIDERS)? {
+        f.riders.push(read_rider(&mut r)?);
+    }
     end(&r)?;
     Ok(f)
 }
@@ -151,9 +165,23 @@ fn read_gauge(r: &mut Reader<'_>) -> Result<Gauge, String> {
     })
 }
 
+fn read_rider(r: &mut Reader<'_>) -> Result<RiderView, String> {
+    let (id, space, yaw_mdeg) = (r.u64()?, r.u32()?, r.i32()?);
+    let at = [r.u32()?, r.u32()?, r.u32()?].map(f32::from_bits);
+    if !at.iter().all(|v| v.is_finite()) {
+        return Err("生物的位置不是数".into());
+    }
+    Ok(RiderView {
+        id,
+        space,
+        at,
+        yaw_mdeg,
+    })
+}
+
 fn read_view(r: &mut Reader<'_>) -> Result<VehicleView, String> {
     let (key, revision) = (r.u32()?, r.u64()?);
-    let core = if flag(r)? { Some(cell(r)?) } else { None };
+    let core = if flag(r)? { Some(r.coords()?) } else { None };
     let heading = Heading::from_code(r.u8()?).ok_or("车头朝向不对")?;
     let driver = if flag(r)? { Some(r.u64()?) } else { None };
     let levers = [read_level(r)?, read_level(r)?, read_level(r)?];
@@ -181,7 +209,7 @@ fn read_blocks(r: &mut Reader<'_>) -> Result<VehicleBlocks, String> {
         b.names.push(r.str()?.to_owned());
     }
     for _ in 0..count(r, MAX_CELLS)? {
-        let at = cell(r)?;
+        let at = r.coords()?;
         let i = u16::try_from(r.u32()?).map_err(|_| "方块序号太大")?;
         if usize::from(i) >= b.names.len() {
             return Err("方块序号超出名单".into());
@@ -189,10 +217,6 @@ fn read_blocks(r: &mut Reader<'_>) -> Result<VehicleBlocks, String> {
         b.cells.push((at, i));
     }
     Ok(b)
-}
-
-fn cell(r: &mut Reader<'_>) -> Result<[i32; 3], String> {
-    Ok([r.i32()?, r.i32()?, r.i32()?])
 }
 
 #[cfg(test)]

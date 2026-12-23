@@ -8,6 +8,7 @@ use crate::authority::terrain::bulk::{group, ChunkEdits};
 use crate::authority::terrain::{TerrainEvent, TerrainSnapshot, TERRAIN_ID};
 use crate::authority::writers;
 use anyhow::{anyhow, Context, Result};
+use mw_coord::Coord;
 use mw_factory_host::PourClock;
 use mw_fleet::{Catalog, Docked, Fleet, Lost, Moved, Place, SpaceKey, Tune};
 use mw_runtime::action::ResKey;
@@ -100,9 +101,9 @@ impl Decks {
         &self,
         key: SpaceKey,
         at: [f64; 3],
-    ) -> Option<[i32; 3]> {
+    ) -> Option<[Coord; 3]> {
         let pose = self.yard.as_ref()?.fleet.pose(key)?;
-        Some(pose.point_out(at).map(|v| v.floor() as i32))
+        Some(pose.point_out(at).map(|v| v.floor() as Coord))
     }
 
     /// 需要时才建车队：没有载具的服务器不付这份开销。
@@ -186,7 +187,7 @@ impl AuthorityState {
                 .and_then(|n| mw_sandbox::mapping::drop_for_block(self.players.registry(), n))
                 .and_then(|item| table_index(self, &ResKey::plain(item)));
             if let Some(item) = item {
-                let at = l.at.map(|v| v.floor() as i32);
+                let at = l.at.map(|v| v.floor() as Coord);
                 self.land_spoil_as(writers::FLEET, at, (item, 1))?;
             }
         }

@@ -9,6 +9,7 @@ use crate::authority::state::AuthorityState;
 use crate::authority::terrain::bulk::ChunkEdits;
 use crate::authority::writers;
 use anyhow::Result;
+use mw_coord::Coord;
 use mw_fleet::{pocket, pocketed, Moved, Outcome, Place, SpaceKey, PINNED};
 use mw_mod_containers::{lock_slots, ContainersStage, Write};
 use mw_mod_drops::{DropsSnapshot, DROPS_ID};
@@ -30,7 +31,7 @@ pub(in crate::authority) fn carries(spec: &BreakSpec) -> bool {
     (holds && !PINNED.contains(&spec.name.as_str())) || spec.name == "base:workbench"
 }
 
-fn raw(p: BlockPos) -> [i32; 3] {
+fn raw(p: BlockPos) -> [Coord; 3] {
     [p.x, p.y, p.z]
 }
 
@@ -46,10 +47,10 @@ pub(super) fn elders(
 
 impl Decks {
     /// 载具上的口袋坐标此刻在主世界哪里。
-    pub(in crate::authority) fn pocket_point(&self, at: [i32; 3]) -> Option<[f64; 3]> {
+    pub(in crate::authority) fn pocket_point(&self, at: [Coord; 3]) -> Option<[f64; 3]> {
         let (key, cell) = pocketed(BlockPos::new(at[0], at[1], at[2]))?;
         let pose = self.yard.as_ref()?.fleet.pose(key)?;
-        Some(pose.point_out(raw(cell).map(|v| f64::from(v) + 0.5)))
+        Some(pose.point_out(raw(cell).map(|v| v as f64 + 0.5)))
     }
 
     /// 主世界的一点换成载具 `key` 的坐标。
@@ -58,7 +59,7 @@ impl Decks {
     }
 
     /// 口袋所在的空间和格子，那里得有方块。
-    pub(in crate::authority) fn pocket_cell(&self, at: [i32; 3]) -> Option<(SpaceKey, BlockPos)> {
+    pub(in crate::authority) fn pocket_cell(&self, at: [Coord; 3]) -> Option<(SpaceKey, BlockPos)> {
         let (key, cell) = pocketed(BlockPos::new(at[0], at[1], at[2]))?;
         // 刚断出来的那辆还没有修订，所以直接看空间。
         let space = self.spaces.get(key)?;
@@ -66,7 +67,7 @@ impl Decks {
     }
 
     /// 口袋所在的那辆载具或那座环的方块。
-    pub(in crate::authority) fn pocket_space(&self, at: [i32; 3]) -> Option<&Space> {
+    pub(in crate::authority) fn pocket_space(&self, at: [Coord; 3]) -> Option<&Space> {
         self.spaces.get(self.pocket_cell(at)?.0)
     }
 }
@@ -152,7 +153,7 @@ impl AuthorityState {
     pub(in crate::authority) fn spill_cargo(&mut self, spilt: Vec<Spilt>) -> Result<()> {
         for s in spilt {
             if let Some(item) = table_index(self, &s.key) {
-                let at = s.at.map(|v| v.floor() as i32);
+                let at = s.at.map(|v| v.floor() as Coord);
                 self.land_spoil_as(writers::FLEET, at, (item, s.count))?;
             }
         }

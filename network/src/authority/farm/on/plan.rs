@@ -11,6 +11,7 @@ use anyhow::{anyhow, bail, Context, Result};
 use mw_actions::base::{BaseStages, BaseViews};
 use mw_actions::reach::{check_aim_within, Sight};
 use mw_actions::Outcome;
+use mw_coord::{coord, Coord};
 use mw_mod_farm::host::{
     crop_stage_of, seed_traits, use_kind, Env, UseKind, CROP_STICK, CROP_STICK_BLOCK, TRAITS_KEY,
 };
@@ -28,7 +29,7 @@ pub(in crate::authority) fn begin(st: &mut AuthorityState) {
 
 /// 拆除命令的目标：提交后目标格已是空气，所以提交前先记下是什么。
 pub(in crate::authority) struct Broken {
-    pos: [i32; 3],
+    pos: [Coord; 3],
     name: String,
 }
 
@@ -45,7 +46,7 @@ pub(in crate::authority) fn peek_break(
     plant_plan::is_tracked_break(&name).then_some(Broken { pos, name })
 }
 
-fn block_name(st: &AuthorityState, pos: [i32; 3]) -> Option<String> {
+fn block_name(st: &AuthorityState, pos: [Coord; 3]) -> Option<String> {
     let (_, snap) = st.world.snapshot_of::<TerrainSnapshot>(TERRAIN_ID)?;
     block_name_in(snap, &st.block_names, pos)
 }
@@ -60,15 +61,15 @@ pub(super) fn block_id(names: &[String], name: &str) -> Result<u32> {
 pub(super) fn block_name_in(
     snap: &TerrainSnapshot,
     names: &[String],
-    pos: [i32; 3],
+    pos: [Coord; 3],
 ) -> Option<String> {
-    let [x, y, z] = pos.map(|v| v.div_euclid(CHUNK_SIZE));
+    let [x, y, z] = pos.map(|v| v.div_euclid(coord(CHUNK_SIZE)));
     let chunk = snap.chunks.get(&ChunkPos::new(x, y, z))?;
     let local = BlockPos::new(pos[0], pos[1], pos[2]).local();
     names.get(chunk.get(local).0 as usize).cloned()
 }
 
-pub(super) fn bp(pos: [i32; 3]) -> BlockPos {
+pub(super) fn bp(pos: [Coord; 3]) -> BlockPos {
     BlockPos::new(pos[0], pos[1], pos[2])
 }
 
@@ -96,7 +97,7 @@ pub(in crate::authority) fn plan_use(
     st: &mut AuthorityState,
     views: &BaseViews<'_>,
     player: PlayerId,
-    pos: [i32; 3],
+    pos: [Coord; 3],
     expect_rev: u64,
     now: u64,
 ) -> Result<Option<Planned>> {
@@ -132,7 +133,7 @@ pub(in crate::authority) fn plan_use(
     // 与基础规则同样的触达与视线核对：目标是被作用的实心方块。
     let eye = views.eye(player.0).context("player missing")?;
     // 作物和树苗挡不住视线：否则一块田里前排种下后，后排既种不了也收不到。
-    let boxes = |p: [i32; 3]| {
+    let boxes = |p: [Coord; 3]| {
         let blocks = if p == pos {
             views.terrain.selectable(p)
         } else {
@@ -147,9 +148,9 @@ pub(in crate::authority) fn plan_use(
     check_aim_within(views.reach(player.0), eye, pos, Sight::Block, &boxes)
         .map_err(|r| anyhow!("rejected: {r:?}"))?;
     let chunk = ChunkPos::new(
-        pos[0].div_euclid(CHUNK_SIZE),
-        pos[1].div_euclid(CHUNK_SIZE),
-        pos[2].div_euclid(CHUNK_SIZE),
+        pos[0].div_euclid(coord(CHUNK_SIZE)),
+        pos[1].div_euclid(coord(CHUNK_SIZE)),
+        pos[2].div_euclid(coord(CHUNK_SIZE)),
     );
     if expect_rev != 0 && views.terrain.chunk_rev([chunk.x, chunk.y, chunk.z]) != Some(expect_rev) {
         bail!("stale chunk revision");
@@ -173,8 +174,9 @@ pub(in crate::authority) fn plan_use(
         view: &view,
     };
     let mut stages = BaseStages::default();
-    let set =
-        |stages: &mut BaseStages, at: [i32; 3], block: u32| stages.terrain.set(at, BlockId(block));
+    let set = |stages: &mut BaseStages, at: [Coord; 3], block: u32| {
+        stages.terrain.set(at, BlockId(block))
+    };
     let key = |name: &str| ResKey::plain(name.to_owned());
     match kind {
         UseKind::Till => {

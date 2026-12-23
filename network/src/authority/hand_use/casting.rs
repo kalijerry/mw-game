@@ -10,6 +10,7 @@ use crate::authority::handoff_hook::Part;
 use crate::authority::state::AuthorityState;
 use anyhow::{anyhow, bail, ensure, Context, Result};
 use mw_casting::{Beds, COPPER, TIN};
+use mw_coord::Coord;
 use mw_journal::Handoff;
 use mw_mod_player::{Mode, Op};
 use mw_runtime::action::ResKey;
@@ -111,13 +112,13 @@ pub(in crate::authority) fn redo(
     Ok(())
 }
 
-fn name_at(st: &AuthorityState, at: [i32; 3]) -> Option<&str> {
+fn name_at(st: &AuthorityState, at: [Coord; 3]) -> Option<&str> {
     let id = block_at(terrain(st).ok()?, at)?;
     st.block_names.get(id.0 as usize).map(String::as_str)
 }
 
 /// 当前维度 `pos` 处砂床的窗口字节；那里不是砂床返回 `None`。
-pub(in crate::authority) fn window(st: &AuthorityState, pos: [i32; 3]) -> Option<Vec<u8>> {
+pub(in crate::authority) fn window(st: &AuthorityState, pos: [Coord; 3]) -> Option<Vec<u8>> {
     let bed = name_at(st, pos) == Some(CASTING_BED);
     bed.then(|| mw_casting::window(&st.casting.view(st.cur_dim.as_str()), pos))
 }

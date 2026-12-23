@@ -53,6 +53,7 @@ pub(crate) fn render_instance(
         kind_name,
         pos: rec.pose.pos_mm.map(|v| v as f32 / 1_000.0),
         yaw: (rec.pose.yaw_mdeg as f32 / 1_000.0).to_radians(),
+        tilt: [0.0; 2],
         half_width: spec.half_width_mm as f32 / 1_000.0,
         height: spec.height_mm as f32 / 1_000.0,
     }

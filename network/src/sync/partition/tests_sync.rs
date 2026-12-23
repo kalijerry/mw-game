@@ -1,6 +1,7 @@
 //! 订阅代次、固定版本快照与客户端撤权清理测试。
 
 use super::*;
+use mw_coord::coord;
 use mw_session::PlayerId;
 use mw_wire::WireActorDelta as D;
 use mw_world::ChunkPos;
@@ -17,7 +18,7 @@ pub(super) fn tracked(chunk: ChunkPos, res: u64, seq: u64, x: i32) -> Tracked {
         seq,
         kind_slot: 3,
         pose: Pose {
-            pos_mm: [x, 0, 0],
+            pos_mm: [coord(x), 0, 0],
             vel_mm_s: [0; 3],
             yaw_mdeg: 0,
         },

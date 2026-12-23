@@ -87,7 +87,7 @@ impl LocalHost {
         }
         let meta = mw_save::read_world_meta(&cfg.dir).map_err(|e| e.to_string())?;
         let [x, y, z] = meta.spawn.ok_or("world has no spawn point")?;
-        let at = |v: i64| i32::try_from(v).map_err(|_| "spawn point is out of range".to_owned());
+        let at = |v: i64| mw_world::from_i64(v).ok_or("spawn point is out of range");
         let (x, y, z) = (at(x)?, at(y)?, at(z)?);
         // 脚下、身体和头上的区块开服就要在，人一进来就能站住。
         let near = [-1, 0, 2].map(|dy| BlockPos::new(x, y.saturating_add(dy), z).chunk());

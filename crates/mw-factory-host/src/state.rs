@@ -78,6 +78,8 @@ pub struct FactoryState {
     pub(crate) generation: crate::site_generation::Generation,
     /// 工厂钟比世界钟多出的毫秒数，见 `circuit_link`。
     pub(crate) circuit_ahead: i64,
+    /// 已经告诉电路的站点端口。
+    pub(crate) signal_sent: crate::site_signal::Ports,
     pub(crate) pending: Option<residency::Pending>,
     /// 工场位置索引上次写出或读入的页。
     pub(crate) site_pages: mw_save::paged::PageLedger,
@@ -209,6 +211,7 @@ impl FactoryState {
                 site_loads: crate::camera_power::CameraLoads::skipping(crate::site_power::SEQ_BASE),
                 generation: Default::default(),
                 circuit_ahead: 0,
+                signal_sent: Default::default(),
                 pending,
                 site_pages,
                 recalled,

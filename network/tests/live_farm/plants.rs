@@ -1,6 +1,7 @@
 //! 服务端树苗多阶段成长、堆肥催熟、自然植物（仙人掌）与 `farm_plots` 字节一致性测试。
 
 use anyhow::Result;
+use mw_coord::Coord;
 use mw_mod_farm::host::{FarmHost, WildPlantKind, FARM_PLOTS_DOMAIN, SAPLING_STAGES};
 use mw_network::authority::{
     hash_ticket, AuthorityCommand, AuthorityConfig, AuthorityGrants, AuthorityService, CommandPerm,
@@ -14,9 +15,9 @@ use mw_world::{BlockDef, BlockId, BlockPos, BlockRegistry, Chunk, LocalPos};
 
 use crate::rig::{Rig, POS, SEED, TICKET, TICK_MS};
 
-const SAPLING_GROUND: [i32; 3] = [1, 0, 0];
-const SAPLING_AT: [i32; 3] = [1, 1, 0];
-const SAND_GROUND: [i32; 3] = [2, 0, 2];
+const SAPLING_GROUND: [Coord; 3] = [1, 0, 0];
+const SAPLING_AT: [Coord; 3] = [1, 1, 0];
+const SAND_GROUND: [Coord; 3] = [2, 0, 2];
 
 async fn async_plant_rig() -> Result<(Rig, BlockId, BlockId)> {
     let home = tempfile::tempdir()?;

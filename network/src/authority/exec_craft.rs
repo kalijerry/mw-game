@@ -15,6 +15,7 @@ use super::terrain::{TerrainSnapshot, TERRAIN_ID};
 use anyhow::{anyhow, bail, Result};
 use mw_actions::base::{run_base, BaseStages, BaseViews};
 use mw_actions::{Action, InvOp, Outcome, Request};
+use mw_coord::{coord, Coord};
 use mw_session::{Digest, OpId, PlayerId};
 use mw_world::{ChunkPos, CHUNK_SIZE};
 
@@ -114,13 +115,13 @@ fn plan(
                     st.world.now_ms(),
                 )
                 .ok_or_else(|| anyhow!("space missing"))?;
-                mm.map(|v| f64::from(v) / 1000.0)
+                mm.map(|v| v as f64 / 1000.0)
             }
             None => mw_mod_player::PlayerRead::core(&snap, player.0)
                 .map(|c| c.pose.pos)
                 .ok_or_else(|| anyhow!("player missing"))?,
         };
-        let [x, y, z] = feet.map(|v| (v.floor() as i32).div_euclid(CHUNK_SIZE));
+        let [x, y, z] = feet.map(|v| (v.floor() as Coord).div_euclid(coord(CHUNK_SIZE)));
         st.grants
             .can_edit(ticket, ChunkPos::new(x, y, z))
             .ok_or_else(|| anyhow!("chunk access denied"))?;

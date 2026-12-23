@@ -12,6 +12,7 @@ use super::handoff::Ledger;
 use super::state::AuthorityState;
 use super::terrain::TERRAIN_ID;
 use anyhow::{anyhow, bail, Context, Result};
+use mw_coord::Coord;
 use mw_journal::Handoff;
 use mw_mod_containers::ContainersStage;
 use mw_mod_diet::DietStage;
@@ -45,7 +46,7 @@ pub(super) struct Step {
     /// 饮食差量，只有体征推进的第一步有。
     pub(super) diet: Option<DietStage>,
     /// 遗物箱的地形写入。
-    pub(super) terrain: Vec<([i32; 3], BlockId)>,
+    pub(super) terrain: Vec<([Coord; 3], BlockId)>,
     /// 掉落域的文本命令（散落一种物品）。
     pub(super) drops: Option<Vec<u8>>,
     pub(super) containers: ContainersStage,

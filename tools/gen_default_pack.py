@@ -42,7 +42,7 @@ from pack_extra import extra_tiles, tube_tiles
 from pack_font import build as build_font
 from pack_groves import grove_tiles
 from pack_gui import gui_tiles
-from pack_handdrawn import NAMES as HAND, icons as hand_icons, load as load_hand
+from pack_handdrawn import NAMES as HAND, NEW as HAND_ONLY, icons as hand_icons, load as load_hand
 from pack_icon_kit import kit_icons
 from pack_item_looks import drop_icon, table_icons
 from pack_fluid_fields import FLUID_COLORS
@@ -158,7 +158,9 @@ def generate(out, size=16, repaint=None):
     foliage = {**foliage_tiles(size), **petal_tiles(size), **grass_card_tiles(size)}
     # 手绘原稿只有 16 像素，盖在同名的脚本贴图上；更大的尺寸照原稿加细，改画的材质包仍用脚本画。
     hand, own_art = {} if repaint else {n: load_hand(n) for n in HAND}, set()
-    if size > TILE and not repaint:
+    if repaint:
+        machines.update({n: upscale(load_hand(n), k) for n in HAND_ONLY})
+    elif size > TILE:
         hand = {n: refine(img, size, "casing") for n, img in hand.items()}
         (legacy, machines, tubes), own_art = finer((legacy, machines, tubes), block_groups(TILE), size)
     machines.update(hand)

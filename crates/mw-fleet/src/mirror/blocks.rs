@@ -2,7 +2,7 @@
 use super::Spin;
 use crate::catalog::Catalog;
 use crate::fleet::{Berth, Fleet, State};
-use crate::ground::{cell, pos};
+use crate::ground::{cell, seen_pos};
 use crate::launch::bounds;
 use crate::seen::{VehicleBlocks, VehicleView};
 use mw_space_store::{SpaceKey, Spaces};
@@ -25,7 +25,7 @@ pub(super) fn fill(
     let want: BTreeMap<BlockPos, BlockId> = blocks
         .cells
         .iter()
-        .filter_map(|(p, i)| Some((pos(*p), *ids.get(usize::from(*i))?)))
+        .filter_map(|(p, i)| Some((seen_pos(*p), *ids.get(usize::from(*i))?)))
         .collect();
     if spaces.get(key).is_none() {
         let cells: Vec<_> = want.into_iter().collect();
@@ -76,7 +76,7 @@ pub(super) fn moor(fleet: &mut Fleet, spaces: &Spaces, catalog: &Catalog, v: &Ve
     let berth = Berth {
         state: State::Mirrored(pose, spin),
         heading: v.heading,
-        core: v.core.map(pos),
+        core: v.core.map(seen_pos),
         loose: false,
         bounds: bounds(space),
         before: pose,

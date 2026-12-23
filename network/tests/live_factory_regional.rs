@@ -1,6 +1,7 @@
 //! 区域模式下重启：机器所在区块没人走近，开服时也要先登记为常驻，窗口里的库存才读得到、工厂才不会停转。
 
 use anyhow::Result;
+use mw_coord::Coord;
 use mw_factory_host::MachineWindow;
 use mw_network::{
     authority::{
@@ -23,7 +24,7 @@ const AT: ChunkPos = ChunkPos::new(0, 0, 0);
 /// 出生点旁边但不在出生区块里的区块：开服时不会自动载入，机器离出生点只有几格，够得着。
 const FAR_CHUNK: ChunkPos = ChunkPos::new(-1, 0, 0);
 /// 机器在该区块的局部 (13,1,1)。
-const MACHINE: [i32; 3] = [-3, 1, 1];
+const MACHINE: [Coord; 3] = [-3, 1, 1];
 
 fn plan_ids() -> Vec<mw_runtime::PackManifest> {
     mw_packs::builtin()

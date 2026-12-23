@@ -3,6 +3,7 @@
 //! 打印预算触顶前后每批发布耗时的中位数。
 //! 用法：`cargo run --release --example partition_history`
 
+use mw_coord::{coord, Coord};
 use mw_network::sync::{PartHistory, PartHistoryConfig, PartOp};
 use mw_wire::WireActorDelta;
 use mw_world::ChunkPos;
@@ -13,9 +14,9 @@ const BATCHES: usize = 300;
 
 fn chunk(n: i32) -> ChunkPos {
     ChunkPos {
-        x: n % 64,
+        x: coord(n % 64),
         y: 0,
-        z: n / 64,
+        z: coord(n / 64),
     }
 }
 
@@ -51,7 +52,7 @@ fn main() {
                 res: 1,
                 delta: WireActorDelta::Moved {
                     id: n as u64 + 1,
-                    pos_mm: [b as i32, 0, 0],
+                    pos_mm: [b as Coord, 0, 0],
                     vel_mm_s: [0; 3],
                     yaw_mdeg: 0,
                 },

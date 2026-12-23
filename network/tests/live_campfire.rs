@@ -1,6 +1,7 @@
 //! 联机的火焰认矿：矿石或泥土撒进篝火，火按矿变色，过几秒变回来。
 
 use anyhow::{anyhow, ensure, Context, Result};
+use mw_coord::Coord;
 use mw_network::authority::{
     hash_ticket, AuthorityCommand, AuthorityConfig, AuthorityGrants, AuthorityService, CommandPerm,
     LiveClient, LOOK_NONE,
@@ -13,7 +14,7 @@ use mw_world::{BlockDef, BlockRegistry, Chunk, ChunkPos, LocalPos, Registry};
 use std::time::Duration;
 
 const TICKET: [u8; 32] = [54; 32];
-const FIRE: [i32; 3] = [1, 1, 0];
+const FIRE: [Coord; 3] = [1, 1, 0];
 const HOME: ChunkPos = ChunkPos::new(0, 0, 0);
 
 fn blocks() -> Result<Registry> {
@@ -91,7 +92,7 @@ async fn ore_and_soil_colour_the_fire_for_a_while() -> Result<()> {
     };
     let mut store = DirStore::create_generational(&dir, &blocks, meta)?;
     let mut chunk = Chunk::default();
-    let mut put = |at: [i32; 3], name: &str| {
+    let mut put = |at: [Coord; 3], name: &str| {
         let [x, y, z] = at.map(|c| c as u8);
         chunk.set(LocalPos::new(x, y, z), blocks.lookup(name).expect("named"));
     };

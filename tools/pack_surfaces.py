@@ -12,7 +12,18 @@ from pack_palette import save
 from pack_surface_rules import _raised as raised, surface_of
 from pack_tech_blocks import surface_looks
 
+DARK_METAL = 95  # mean brightest channel under which hand-drawn metal would read as black
 SCREEN = 0.35  # glow strength of signs, screens and lamp fields on blocks that do not light the world; the others use 1
+
+
+def _painted_if_dark(found, art):
+    """原稿里暗得快成黑色的钢面按涂漆钢处理：金属只反射自身颜色，暗底色当金属画出来就是一块黑。"""
+    color, metal = art.convert("RGB").tobytes(), found.getchannel("G").tobytes()
+    bare = [max(color[i * 3:i * 3 + 3]) for i, m in enumerate(metal) if m]
+    if bare and sum(bare) / len(bare) <= DARK_METAL:
+        r, _, b, a = found.split()
+        return Image.merge("RGBA", (r, Image.new("L", found.size), b, a))
+    return found
 
 
 def maps(tiles, blocks, classic_dir=None, painted=lambda name: True, hand_art=False):
@@ -32,12 +43,10 @@ def maps(tiles, blocks, classic_dir=None, painted=lambda name: True, hand_art=Fa
     for path in sorted(Path(tiles).glob("*.png")):
         if not path.stem.endswith("_m"):
             hand = path.stem in pack_handdrawn.NAMES
-            if hand and hand_art:
-                found = raised(pack_handdrawn.surface(path.stem))
-                out[path.stem] = found.resize(own(path.stem).size, Image.NEAREST)
-                continue
-            if hand and not classic_dir and own(path.stem).size == (16, 16):
-                out[path.stem] = raised(pack_handdrawn.surface(path.stem))
+            new = path.stem in pack_handdrawn.NEW  # 没有脚本版可照着定材质，各尺寸都放大原稿的材质图；`hand_art` 的包画的就是原稿。
+            if hand and (new or hand_art or not classic_dir and own(path.stem).size == (16, 16)):
+                drawn_map = pack_handdrawn.surface(path.stem).resize(own(path.stem).size, Image.NEAREST)
+                out[path.stem] = raised(_painted_if_dark(drawn_map, own(path.stem)))
                 continue
             # 别的材质包画的是脚本版样子，和手绘原稿对不上，仍照脚本版定材质。
             drawn = pack_handdrawn.scripted if hand and classic_dir else classic

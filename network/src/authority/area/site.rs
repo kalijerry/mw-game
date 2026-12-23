@@ -5,6 +5,7 @@ use crate::authority::command::chunk_of_block;
 use crate::authority::state::AuthorityState;
 use crate::authority::terrain::TerrainSnapshot;
 use anyhow::{anyhow, bail, ensure, Result};
+use mw_coord::Coord;
 use mw_items::{ItemId, ItemRegistry, PlayerInv};
 use mw_mod_player::Op;
 use mw_packs::area::{AreaError, AreaJob, AreaWorld};
@@ -18,12 +19,12 @@ use std::collections::{BTreeMap, BTreeSet};
 pub(super) fn admit(
     st: &AuthorityState,
     feet: [f32; 3],
-    [a, b]: [[i32; 3]; 2],
+    [a, b]: [[Coord; 3]; 2],
     job: AreaJob,
     (player, creative): (PlayerId, bool),
 ) -> Result<()> {
-    let near = |c: [i32; 3]| {
-        let far = (0..3).map(|i| (f64::from(c[i]) + 0.5 - f64::from(feet[i])).powi(2));
+    let near = |c: [Coord; 3]| {
+        let far = (0..3).map(|i| (c[i] as f64 + 0.5 - f64::from(feet[i])).powi(2));
         far.sum::<f64>() <= REACH * REACH
     };
     ensure!(near(a) && near(b), "选区离得太远");
@@ -56,14 +57,14 @@ pub(super) fn admit(
 pub(super) fn reachable(
     st: &mut AuthorityState,
     ticket: &[u8; 32],
-    cells: &[[i32; 3]],
+    cells: &[[Coord; 3]],
     each: bool,
 ) -> Result<()> {
     let chunks: BTreeSet<_> = if each {
         cells.iter().map(chunk_of_block).collect()
     } else {
         let [a, b] = [chunk_of_block(&cells[0]), chunk_of_block(&cells[1])];
-        let span = |p: i32, q: i32| p.min(q)..=p.max(q);
+        let span = |p: Coord, q: Coord| p.min(q)..=p.max(q);
         span(a.x, b.x)
             .flat_map(|x| span(a.y, b.y).map(move |y| (x, y)))
             .flat_map(|(x, y)| span(a.z, b.z).map(move |z| mw_world::ChunkPos::new(x, y, z)))
@@ -84,7 +85,7 @@ pub(super) struct Site<'a> {
     st: &'a AuthorityState,
     terrain: &'a TerrainSnapshot,
     reference: &'static Registry,
-    pub(super) writes: BTreeMap<[i32; 3], BlockId>,
+    pub(super) writes: BTreeMap<[Coord; 3], BlockId>,
 }
 
 impl<'a> Site<'a> {
@@ -118,7 +119,7 @@ impl<'a> Site<'a> {
 }
 
 impl AreaWorld for Site<'_> {
-    fn block(&self, cell: [i32; 3]) -> Option<BlockId> {
+    fn block(&self, cell: [Coord; 3]) -> Option<BlockId> {
         if let Some(&new) = self.writes.get(&cell) {
             return Some(new);
         }
@@ -127,11 +128,11 @@ impl AreaWorld for Site<'_> {
         Some(self.terrain.chunks.get(&at.chunk())?.get(at.local()))
     }
 
-    fn set(&mut self, cell: [i32; 3], block: BlockId) {
+    fn set(&mut self, cell: [Coord; 3], block: BlockId) {
         self.writes.insert(cell, block);
     }
 
-    fn movable(&self, _cell: [i32; 3], block: BlockId) -> Option<ItemId> {
+    fn movable(&self, _cell: [Coord; 3], block: BlockId) -> Option<ItemId> {
         self.plain(block)
     }
 

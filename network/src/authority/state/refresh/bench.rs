@@ -3,6 +3,7 @@
 use super::tests::{build_fixture, make_drop, place};
 use super::*;
 use crate::authority::publish::group_drops;
+use mw_coord::coord;
 use std::time::{Duration, Instant};
 
 const WARMUP_TICKS: usize = 5;
@@ -105,7 +106,7 @@ where
     let mut total_edit = Duration::ZERO;
     let mut edit_encoded = 0usize;
     for i in 0..BENCH_EDITS {
-        place(&mut st, 1, 2, 3 + i as i32, (i + 2) as u64);
+        place(&mut st, 1, 2, coord(3 + i as i32), (i + 2) as u64);
         let t0 = Instant::now();
         edit_encoded += refresh(&mut st).unwrap();
         total_edit += t0.elapsed();

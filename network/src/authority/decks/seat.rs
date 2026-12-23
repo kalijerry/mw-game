@@ -1,5 +1,6 @@
 //! 载具的座位在哪、谁坐着，以及停车会占到哪些区块。
 use super::Decks;
+use mw_coord::{coord, Coord};
 use mw_session::PlayerId;
 use mw_space_store::SpaceKey;
 use mw_world::{ChunkPos, CHUNK_SIZE};
@@ -11,9 +12,9 @@ impl Decks {
         let fleet = &self.yard.as_ref()?.fleet;
         let core = fleet.core(key)?;
         let mid = [
-            f64::from(core.x) + 0.5,
-            f64::from(core.y) + 1.0,
-            f64::from(core.z) + 0.5,
+            core.x as f64 + 0.5,
+            core.y as f64 + 1.0,
+            core.z as f64 + 0.5,
         ];
         Some(fleet.pose(key)?.point_out(mid))
     }
@@ -49,9 +50,10 @@ impl Decks {
                 .sum::<f64>()
                 .sqrt();
             let reach = (wide / 2.0).ceil() as i32 + ROOM;
-            let at = pose.point_out(mid).map(|v| v.floor() as i32);
+            let at = pose.point_out(mid).map(|v| v.floor() as Coord);
             let span = |i: usize| {
-                (at[i] - reach).div_euclid(CHUNK_SIZE)..=(at[i] + reach).div_euclid(CHUNK_SIZE)
+                (at[i] - coord(reach)).div_euclid(coord(CHUNK_SIZE))
+                    ..=(at[i] + coord(reach)).div_euclid(coord(CHUNK_SIZE))
             };
             let mut out = BTreeSet::new();
             for x in span(0) {

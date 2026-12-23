@@ -15,7 +15,7 @@ fn op(region: Region, kind: u8, slot: u16, button: u8, count: u32) -> SlotOp {
     }
 }
 
-const POS: [i32; 3] = [4, 70, -2];
+const POS: [Coord; 3] = [4, 70, -2];
 
 #[test]
 fn player_clicks_drags_and_quick_moves_become_inv_actions() {

@@ -51,13 +51,17 @@ impl FactoryState {
     pub fn join_circuit(&mut self, site: &mut Site, world_ms: u64) {
         self.align_circuit(world_ms);
         let now = self.industry.now_ms();
+        let stations = self.site_ports();
         let covers = &mut self.industry.covers;
         for at in site.port_cells() {
-            if !covers.has(BlockPos::new(at[0], at[1], at[2])) {
+            let pos = BlockPos::new(at[0], at[1], at[2]);
+            if !covers.has(pos) && !stations.contains_key(&pos) {
                 site.set_port(at, 0, 0);
             }
         }
-        let links = covers.open_links(now);
+        let mut links = covers.open_links(now);
+        self.signal_sent.clear();
+        self.add_site_links(&mut links);
         self.in_world_time(links).apply(site);
         site.resend_ports();
     }
@@ -79,13 +83,36 @@ impl FactoryState {
 
     /// 工厂这边有没有变化要取。
     pub fn has_circuit_links(&self) -> bool {
-        self.industry.covers.has_links()
+        self.industry.covers.has_links() || self.site_ports() != self.signal_sent
     }
 
     /// 取走工厂这边的变化。
     pub fn take_circuit_links(&mut self) -> CircuitLinks {
-        let links = self.industry.covers.take_links();
+        let mut links = self.industry.covers.take_links();
+        self.add_site_links(&mut links);
         self.in_world_time(links)
+    }
+
+    /// 把站点端口的增减和读数变化搭进这一批。
+    fn add_site_links(&mut self, links: &mut CoverLinks) {
+        let now = self.industry.now_ms();
+        let want = self.site_ports();
+        for (&pos, &(outs, ins, level)) in &want {
+            let had = self.signal_sent.get(&pos).copied();
+            if had.is_none_or(|h| (h.0, h.1) != (outs, ins)) {
+                links.faces.push((pos, outs, ins));
+            }
+            if had.is_none_or(|h| h.2 != level) {
+                let faces = (0..6).filter(|f| outs & (1 << f) != 0);
+                links.levels.extend(faces.map(|f| (now, (pos, f), level)));
+            }
+        }
+        for &pos in self.signal_sent.keys() {
+            if !want.contains_key(&pos) {
+                links.faces.push((pos, 0, 0));
+            }
+        }
+        self.signal_sent = want;
     }
 
     fn in_world_time(&self, mut links: CoverLinks) -> CircuitLinks {
@@ -100,6 +127,10 @@ impl FactoryState {
         let soon = self.industry.now_ms() + 1;
         for i in inputs {
             let pos = BlockPos::new(i.cell[0], i.cell[1], i.cell[2]);
+            // 站点端口当场交给站点，不排队。
+            if self.site_heard(pos, i.face, i.level.unwrap_or(0)) {
+                continue;
+            }
             let at = i.at_ms.saturating_add_signed(self.circuit_ahead).max(soon);
             self.industry.covers.feed_link(at, pos, i.face, i.level);
         }

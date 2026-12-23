@@ -3,13 +3,14 @@
 use super::Worker;
 use crate::SessionEvent;
 use mw_network::RequestError;
+use mw_world::Coord;
 
 /// 等待发出的查询上限，超出的新查询立即报失败，避免界面狂点撑大队列。
 pub(super) const MAX_QUEUED_CHESTS: usize = 64;
 
 impl Worker {
     /// 入队；队列里已有同一坐标则合并，队列满则立即报失败。
-    pub(super) fn enqueue_chest_query(&mut self, pos: [i32; 3]) {
+    pub(super) fn enqueue_chest_query(&mut self, pos: [Coord; 3]) {
         if self.queued_chests.contains(&pos) {
             return;
         }

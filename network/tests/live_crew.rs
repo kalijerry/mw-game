@@ -3,6 +3,7 @@
 
 use anyhow::{anyhow, Context, Result};
 use mw_command::Area;
+use mw_coord::Coord;
 use mw_crew::{Job, DRONE_KIND};
 use mw_network::{
     authority::{AuthorityCommand, CrewOrder, LiveClient, PlayerMove, PlayerPose, WildlifeClient},
@@ -21,9 +22,9 @@ use support::death::Up;
 use support::life::{grants, start_with};
 
 const HOME: ChunkPos = ChunkPos { x: 0, y: 0, z: 0 };
-const POST: [i32; 3] = [2, 4, 1];
-const DEPOT: [i32; 3] = [4, 4, 1];
-const KILN: [i32; 3] = [2, 5, 4];
+const POST: [Coord; 3] = [2, 4, 1];
+const DEPOT: [Coord; 3] = [4, 4, 1];
+const KILN: [Coord; 3] = [2, 5, 4];
 
 /// 四层厚的泥土地，上面有指挥台；工程仓由玩家自己放。
 fn make_save(dir: &Path) -> Result<()> {

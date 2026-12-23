@@ -8,6 +8,7 @@ use crate::authority::handoff::{AppliedOp, HandoffLog, Ledger};
 use crate::authority::handoff_replay::recover;
 use crate::authority::pack_wire;
 use crate::authority::terrain::TerrainSnapshot;
+use mw_coord::Coord;
 use mw_journal::{DomainStage, Handoff};
 use mw_session::Digest;
 use mw_world::{BlockPos, BlockRegistry, Chunk, ChunkPos, AIR};
@@ -39,7 +40,7 @@ fn snapshot() -> TerrainSnapshot {
     }
 }
 
-fn revs() -> BTreeMap<[i32; 3], u64> {
+fn revs() -> BTreeMap<[Coord; 3], u64> {
     BTreeMap::from([([0, 0, 0], 1)])
 }
 

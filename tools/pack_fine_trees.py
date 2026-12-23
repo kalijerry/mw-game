@@ -48,5 +48,5 @@ def tree_tiles(size):
     for name, colors, seed, gap in (("birch", lifted, 631, 0.28), ("pine", lowered, 641, 0.2), ("steam", GRAY, 651, 0.24)):
         out["leaves_" + name] = leaf_tile(size, colors, seed, gap)
     for i, (name, (colors, gap)) in enumerate(LEAVES.items()):
-        out["leaves_" + name] = leaf_tile(size, colors, 751 + i * 3, gap + 0.04)
+        out["leaves_" + name] = leaf_tile(size, colors, 751 + i * 3, gap)
     return out

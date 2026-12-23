@@ -5,6 +5,7 @@
 
 use super::block_table::BlockTable;
 use super::terrain::TerrainSnapshot;
+use mw_coord::{coord, Coord};
 use mw_mod_drops::Field;
 use mw_world::{BlockId, Chunk, ChunkPos, LocalPos, CHUNK_SIZE};
 use std::collections::BTreeMap;
@@ -106,41 +107,41 @@ fn is_wet_in(g: &GridState, id: BlockId) -> bool {
         .is_some_and(|name| name == "base:water" || name.ends_with(":water"))
 }
 
-fn block_at(g: &GridState, cell: [i32; 3]) -> Option<BlockId> {
+fn block_at(g: &GridState, cell: [Coord; 3]) -> Option<BlockId> {
     let pos = ChunkPos::new(
-        cell[0].div_euclid(CHUNK_SIZE),
-        cell[1].div_euclid(CHUNK_SIZE),
-        cell[2].div_euclid(CHUNK_SIZE),
+        cell[0].div_euclid(coord(CHUNK_SIZE)),
+        cell[1].div_euclid(coord(CHUNK_SIZE)),
+        cell[2].div_euclid(coord(CHUNK_SIZE)),
     );
     let chunk = g.chunks.get(&pos)?;
     let local = LocalPos::new(
-        cell[0].rem_euclid(CHUNK_SIZE) as u8,
-        cell[1].rem_euclid(CHUNK_SIZE) as u8,
-        cell[2].rem_euclid(CHUNK_SIZE) as u8,
+        cell[0].rem_euclid(coord(CHUNK_SIZE)) as u8,
+        cell[1].rem_euclid(coord(CHUNK_SIZE)) as u8,
+        cell[2].rem_euclid(coord(CHUNK_SIZE)) as u8,
     );
     Some(chunk.get(local))
 }
 
 impl Field for ServerDropField {
-    fn solid(&self, cell: [i32; 3]) -> bool {
+    fn solid(&self, cell: [Coord; 3]) -> bool {
         let Ok(g) = self.0.read() else {
             return false;
         };
         block_at(&g, cell).is_some_and(|id| is_solid_in(&g, id))
     }
 
-    fn wet(&self, cell: [i32; 3]) -> bool {
+    fn wet(&self, cell: [Coord; 3]) -> bool {
         let Ok(g) = self.0.read() else {
             return false;
         };
         block_at(&g, cell).is_some_and(|id| is_wet_in(&g, id))
     }
 
-    fn flow(&self, _cell: [i32; 3]) -> [f32; 2] {
+    fn flow(&self, _cell: [Coord; 3]) -> [f32; 2] {
         [0.0; 2]
     }
 
-    fn material_id(&self, cell: [i32; 3]) -> mw_mod_drops::MaterialId {
+    fn material_id(&self, cell: [Coord; 3]) -> mw_mod_drops::MaterialId {
         let Ok(g) = self.0.read() else {
             return mw_mod_drops::MaterialId(mw_physics::DEFAULT_MATERIAL_ID.to_owned());
         };
@@ -155,7 +156,7 @@ impl Field for ServerDropField {
         super::forces::block_material(&g.physics, name).0
     }
 
-    fn material(&self, cell: [i32; 3]) -> mw_mod_drops::MaterialDef {
+    fn material(&self, cell: [Coord; 3]) -> mw_mod_drops::MaterialDef {
         let Ok(g) = self.0.read() else {
             return mw_physics::PhysicsRegistry::with_defaults().material_or_default(
                 &mw_physics::MaterialId(mw_physics::DEFAULT_MATERIAL_ID.to_owned()),

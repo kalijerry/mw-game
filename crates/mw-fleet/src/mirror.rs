@@ -6,7 +6,7 @@ mod blocks;
 
 use crate::catalog::Catalog;
 use crate::fleet::{between, Fleet, State, RATE};
-use crate::ground::{footprint, pos};
+use crate::ground::{footprint, seen_pos};
 use crate::guess::Guess;
 use crate::helm::{HelmAsk, HelmTell};
 use crate::lead::{Fix, Lead, Scene};
@@ -149,7 +149,7 @@ impl Playback {
                 track.samples.pop_front();
             }
             if let Some(b) = fleet.berths.get_mut(&key) {
-                b.core = v.core.map(pos);
+                b.core = v.core.map(seen_pos);
                 if let State::Mirrored(_, spin) = &mut b.state {
                     let [throttle, steer, lift] = v.levers;
                     spin.controls = Controls {

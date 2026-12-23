@@ -4,7 +4,7 @@ use super::Worker;
 use mw_network::snapshot::Transfer;
 use mw_network::sync::View;
 use mw_network::RequestError;
-use mw_world::{BlockPos, ChunkPos};
+use mw_world::{BlockPos, ChunkPos, Coord};
 use std::sync::atomic::Ordering;
 
 impl Worker {
@@ -120,7 +120,7 @@ impl Worker {
     pub(super) fn player_chunk(&self) -> Option<ChunkPos> {
         let (serial, pose) = *self.presence.pose.as_ref()?.borrow();
         let pose = pose.filter(|_| serial == self.presence.spawn_serial)?;
-        let [x, y, z] = pose.feet.map(|v| v.floor() as i32);
+        let [x, y, z] = pose.feet.map(|v| v.floor() as Coord);
         Some(BlockPos::new(x, y, z).chunk())
     }
 }

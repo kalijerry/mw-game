@@ -2,6 +2,7 @@
 
 use super::op::{Brush, SculptOp};
 use anyhow::{bail, Result};
+use mw_coord::Coord;
 use mw_sculpt::{MAX_RADIUS, MAX_SMOOTH_ITERATIONS};
 
 fn pos_u32(s: &str) -> Result<u32> {
@@ -20,7 +21,7 @@ fn opt_u32(args: &[&str], def: u32) -> Result<u32> {
     }
 }
 
-fn parse_pos(args: &[&str]) -> Result<Option<[i32; 3]>> {
+fn parse_pos(args: &[&str]) -> Result<Option<[Coord; 3]>> {
     match args {
         [] => Ok(None),
         [x, y, z] => Ok(Some([x.parse()?, y.parse()?, z.parse()?])),

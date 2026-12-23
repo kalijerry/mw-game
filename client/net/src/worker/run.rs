@@ -1,5 +1,6 @@
 //! 工作线程的主循环：收主线程的消息，按各自的间隔轮流同步。
 use super::*;
+use mw_world::Coord;
 
 pub(crate) struct Channels {
     pub(crate) req_rx: tokio_mpsc::UnboundedReceiver<ChunkPos>,
@@ -7,7 +8,7 @@ pub(crate) struct Channels {
     pub(crate) event_tx: mpsc::Sender<SessionEvent>,
     pub(crate) vehicle_rx: tokio::sync::watch::Receiver<Option<crate::VehicleAsk>>,
     pub(crate) helm_rx: tokio::sync::watch::Receiver<Option<crate::HelmAsk>>,
-    pub(crate) motion_rx: tokio::sync::watch::Receiver<Vec<[i32; 3]>>,
+    pub(crate) motion_rx: tokio::sync::watch::Receiver<Vec<[Coord; 3]>>,
     pub(crate) pose_rx: tokio::sync::watch::Receiver<(u64, Option<crate::PlayerPose>)>,
     pub(crate) trail_rx: tokio::sync::watch::Receiver<crate::trail::Unconfirmed>,
     /// 会话建好后由后台线程放进来。

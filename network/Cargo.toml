@@ -20,6 +20,7 @@ combat = ["dep:mw-mod-combat", "mw-packs/economy"]
 [dependencies]
 mw-behavior = { path = "../crates/mw-behavior" }
 mw-camera = { path = "../crates/mw-camera" }
+mw-coord = { path = "../crates/mw-coord" }
 mw-core = { path = "../crates/mw-core" }
 mw-factory-host = { path = "../crates/mw-factory-host" }
 mw-vault-host = { path = "../crates/mw-vault-host" }
@@ -89,6 +90,7 @@ mw-physics = { path = "../crates/mw-physics" }
 mw-forge-ring = { path = "../crates/mw-forge-ring" }
 mw-ring = { path = "../crates/mw-ring" }
 mw-space = { path = "../crates/mw-space" }
+mw-passengers = { path = "../crates/mw-passengers" }
 mw-space-store = { path = "../crates/mw-space-store" }
 mw-space-walk = { path = "../crates/mw-space-walk" }
 mw-transport = { path = "../crates/mw-transport" }
