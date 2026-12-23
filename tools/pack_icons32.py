@@ -9,6 +9,7 @@ from pack_icons32_gear import (basket, carry_hook, cleaver, hammer, key, knife, 
                                scanner, scoop, shard, sickle, spear, survey_pick, sword, watering_can)
 from pack_icons32_gear import wrench as spanner
 from pack_icons32_parts import mold, part, pattern
+from pack_icons32_stuff import NAMED as MATTER, cased
 from pack_icons32_stock import fines, gear, ingot, plate, powder, rod, tube, wire
 from pack_icons32_tools import axe, bucket, pickaxe, shovel
 from pack_icons32_vault import (cable, cannon, compass, crank, cutter, entropy, painter, pocket, probe, pylon, staff,
@@ -85,10 +86,13 @@ def drawn32(originals):
         for name, tile in originals.items():
             if set(words.split()) & set(name.split("_")) and _shape(tile) == shape:
                 out[name] = form(tile)
+    named, fallback = {**NAMED, **MATTER}, cased()
     cases = {_shape(originals[name]) for name in DEVICES if name in originals}
     for name, tile in originals.items():
-        if name in NAMED:
-            out[name] = NAMED[name](tile)
+        if name in named:
+            out[name] = named[name](tile)
         elif name not in out and _shape(tile) in cases:
             out[name] = device(tile)
+        elif name not in out and name in fallback:
+            out[name] = fallback[name](tile)
     return out

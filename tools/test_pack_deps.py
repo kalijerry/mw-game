@@ -10,7 +10,10 @@ ROOT = Path(__file__).resolve().parent.parent
 ALLOWED = {
     "pack_icons32_kit": set(), "pack_icons32_stock": {"pack_icons32_kit"}, "pack_icons32_tools": {"pack_icons32_kit"},
     "pack_icons32": {"pack_icons32_crystals", "pack_icons32_devices", "pack_icons32_stock", "pack_icons32_tools",
-                     "pack_icons32_vault", "pack_icons32_gear", "pack_icons32_parts"},
+                     "pack_icons32_vault", "pack_icons32_gear", "pack_icons32_parts",
+                     "pack_icons32_stuff"},
+    "pack_icons32_stuff": {"pack_icons32_crystals", "pack_icons32_devices", "pack_icons32_matter", "pack_icons32_stock"},
+    "pack_icons32_matter": {"pack_icons32_kit"},
     "pack_icons32_gear": {"pack_icons32_kit"}, "pack_icons32_parts": {"pack_icons32_kit"},
     "pack_icons32_crystals": {"pack_icons32_kit"}, "pack_icons32_devices": {"pack_icons32_kit"},
     "pack_icons32_vault": {"pack_icons32_kit"},
