@@ -79,7 +79,7 @@ pub fn state_json(game: &VoxelGame, ui: &GameUi, overlay: &Overlay) -> Value {
         },
         "held": held.unwrap_or_else(|| json!({"slot": inv.selected, "item": null, "count": 0})),
         "target": target,
-        "game_time_ms": game.global_time_ms(),
+        "game_time_ms": super::effective_time_ms(game.global_time_ms()),
         "day_time": env.phase_ms,
         "weather": game.weather_id(),
     })

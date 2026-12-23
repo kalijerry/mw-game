@@ -27,6 +27,7 @@ impl Play {
         if !agent::active() {
             return;
         }
+        agent::sync_play_clock(self.net.is_some());
         let size = self.window.inner_size();
         agent::set_window_size(size.width, size.height);
         agent::poll_shot_timeout();
