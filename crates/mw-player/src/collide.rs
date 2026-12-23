@@ -15,7 +15,8 @@ pub struct Aabb {
 
 impl Aabb {
     /// 以脚底中心、半宽和高度构造。
-    pub fn from_feet(pos: DVec3, radius: f32, height: f32) -> Self {
+    pub fn from_feet(pos: impl Into<DVec3>, radius: f32, height: f32) -> Self {
+        let pos = pos.into();
         let (radius, height) = (f64::from(radius), f64::from(height));
         Self {
             min: pos - DVec3::new(radius, 0.0, radius),

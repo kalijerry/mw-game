@@ -103,7 +103,7 @@ pub(crate) fn clear_around(ctx: &mut PackContext<'_>, blocks: f32) {
     let me = ctx.player_pos;
     let near = |pose: &ActorPose| {
         let [x, y, z] = pose.pos_mm.map(|v| v as f32 / 1_000.0);
-        (glam::Vec3::new(x, y, z) - me).length() < blocks
+        (glam::Vec3::new(x, y, z).as_dvec3() - me).length() < f64::from(blocks)
     };
     let all = ctx.actors.active().chain(ctx.actors.parked());
     let gone: Vec<u64> = all

@@ -77,7 +77,7 @@ impl VoxelGame {
                 .lookup(name)
                 .ok_or_else(|| format!("缺少方块 {name}"))?;
         }
-        let feet = self.player.body.pos.as_dvec3();
+        let feet = self.player.body.pos;
         let plan = RingPlan {
             center: [feet.x, feet.y + RISE, feet.z - AHEAD],
             heading: 0.0,
@@ -152,7 +152,7 @@ impl VoxelGame {
             .ok_or("找不到指定大环")?;
         let now = Time::from_ms(i64::try_from(self.dim.simulation.now_ms()).unwrap_or(i64::MAX));
         let placed = ring.placed(now).ok_or("大环姿态不可用")?;
-        let pos = Vec3::new(0.5, 0.0, 10.5);
+        let pos = glam::DVec3::new(0.5, 0.0, 10.5);
         let carried = Carried {
             pos,
             previous: pos,
@@ -187,7 +187,7 @@ impl VoxelGame {
                 .spaces
                 .stash
                 .map_or(self.player.body.pos, |s| s.inner.pos);
-            let under = (feet - Vec3::Y * 0.05).floor().as_ivec3();
+            let under = (feet - glam::DVec3::Y * 0.05).floor().as_ivec3();
             let space = self.dim.spaces.spaces.get(key)?;
             let id = space.get(BlockPos::new(under.x, under.y, under.z));
             self.registry

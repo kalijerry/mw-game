@@ -1,6 +1,6 @@
 //! 触达距离与视线：以权威眼位为准，射线复用 `mw-player`。
 
-use glam::{DVec3, IVec3, Vec3};
+use glam::{IVec3, Vec3};
 use mw_mod_terrain::TerrainRead;
 use mw_player::{raycast, Medium, PlayerConfig, VoxelView};
 use mw_runtime::action::Reject;

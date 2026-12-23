@@ -82,7 +82,8 @@ pub(crate) fn toward_f(cur: f32, target: f32, max: f32) -> f32 {
 }
 
 impl Body {
-    pub fn new(pos: DVec3, cfg: &PlayerConfig) -> Self {
+    pub fn new(pos: impl Into<DVec3>, cfg: &PlayerConfig) -> Self {
+        let pos = pos.into();
         Self {
             pos,
             vel: Vec3::ZERO,

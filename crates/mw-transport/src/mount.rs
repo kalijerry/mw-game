@@ -76,9 +76,9 @@ const MAX_FRAME: f32 = 0.25;
 
 impl Mount {
     /// 站在 `pos`、朝 `yaw` 的静止坐骑。
-    pub fn new(pos: DVec3, yaw: f32) -> Self {
+    pub fn new(pos: impl Into<DVec3>, yaw: f32) -> Self {
         Self {
-            pos,
+            pos: pos.into(),
             yaw,
             speed: 0.0,
             fall: 0.0,

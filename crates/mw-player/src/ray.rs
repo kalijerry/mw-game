@@ -22,7 +22,13 @@ const PIECE: f32 = 0.25;
 
 /// 准星射线。弯的格子里视线在真实空间仍是直的，在格子里是一条弧，分成小段逐段找。
 /// 命中距离是真实距离。直格子等同 [`raycast_straight`]。
-pub fn raycast<V: VoxelView + ?Sized>(v: &V, origin: DVec3, dir: Vec3, reach: f32) -> Option<Hit> {
+pub fn raycast<V: VoxelView + ?Sized>(
+    v: &V,
+    origin: impl Into<DVec3>,
+    dir: Vec3,
+    reach: f32,
+) -> Option<Hit> {
+    let origin = origin.into();
     match v.bend() {
         None => raycast_straight(v, origin, dir, reach),
         Some(bend) => raycast_bent(v, bend, origin, dir.try_normalize()?, reach),

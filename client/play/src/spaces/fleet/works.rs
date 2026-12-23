@@ -178,7 +178,7 @@ impl VoxelGame {
         let Some(yard) = self.dim.spaces.yard.as_mut() else {
             return;
         };
-        let feet = self.player.body.pos.to_array();
+        let feet = self.player.body.pos.as_vec3().to_array();
         let all = std::mem::take(&mut yard.works.spilled);
         for stack in all.into_values().flatten() {
             let most = self.items().max_stack(stack.item);

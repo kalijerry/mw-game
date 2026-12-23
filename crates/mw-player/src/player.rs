@@ -71,7 +71,8 @@ pub struct Player {
 }
 
 impl Player {
-    pub fn new(pos: DVec3, cfg: PlayerConfig) -> Self {
+    pub fn new(pos: impl Into<DVec3>, cfg: PlayerConfig) -> Self {
+        let pos = pos.into();
         let body = Body::new(pos, &cfg);
         Self {
             clock: FixedClock::new(cfg.tick_hz, cfg.max_steps_per_frame),
@@ -102,7 +103,8 @@ impl Player {
     }
 
     /// 把玩家直接放到 `feet`（脚底中心），清掉速度。相机不做插值，直接跳过去。
-    pub fn teleport(&mut self, feet: DVec3) {
+    pub fn teleport(&mut self, feet: impl Into<DVec3>) {
+        let feet = feet.into();
         self.body.pos = feet;
         self.body.vel = Vec3::ZERO;
         self.body.apex_y = feet.y;
@@ -113,7 +115,8 @@ impl Player {
     }
 
     /// 把玩家挪到 `feet`，速度、下落起点和画面插值都跟着平移。用于纠正位置而不打断正在走的动作。
-    pub fn shift(&mut self, feet: DVec3) {
+    pub fn shift(&mut self, feet: impl Into<DVec3>) {
+        let feet = feet.into();
         let by = feet - self.body.pos;
         self.body.pos = feet;
         self.body.apex_y += by.y;

@@ -116,7 +116,7 @@ impl VoxelGame {
             let id = self.registry.lookup(name);
             *slot = id.ok_or_else(|| format!("缺少方块 {name}"))?;
         }
-        let feet = self.player.body.pos.as_dvec3();
+        let feet = self.player.body.pos;
         Ok(RingPlan {
             center: [feet.x, feet.y + RISE, feet.z - AHEAD],
             heading: SLANT,
@@ -172,7 +172,7 @@ impl VoxelGame {
 
     /// 离玩家最近的大环，内侧最低处的落脚点。
     pub fn ring_landing(&self) -> Option<Vec3> {
-        let me = self.player.body.pos.as_dvec3();
+        let me = self.player.body.pos;
         let far = |r: &&Ring| DVec3::from(r.seat.at).distance_squared(me);
         let rings = self.dim.spaces.rings.values();
         let near = rings.min_by(|a, b| far(a).total_cmp(&far(b)))?;

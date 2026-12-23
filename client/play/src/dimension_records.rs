@@ -19,7 +19,7 @@ const AT_PREFIX: &str = "player.at.";
 /// 写记录所需的玩家状态。
 pub(crate) struct PlayerDims<'a> {
     pub respawn: &'a DimensionId,
-    pub last: &'a BTreeMap<DimensionId, [f32; 3]>,
+    pub last: &'a BTreeMap<DimensionId, [f64; 3]>,
 }
 
 /// 写入或清除这两类记录。`active` 的位置就是 `player` 记录，不重复写。

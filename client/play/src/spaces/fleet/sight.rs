@@ -1,6 +1,6 @@
 //! 玩家的眼睛和载具：看着哪辆的哪一格，离得多远。
 use super::SpaceHost;
-use glam::Vec3;
+use glam::{DVec3, Vec3};
 use mw_player::{raycast, Hit, WorldView};
 use mw_ring::RingShape;
 use mw_space::Grid;
@@ -37,12 +37,12 @@ impl DeckFeet {
 
 impl SpaceHost {
     /// 从 `eye` 看出去最先碰到哪辆载具的哪一格，以及多远。
-    pub(super) fn aim(&self, registry: &Registry, eye: Vec3, way: Vec3, reach: f32) -> Option<Aim> {
+    pub(super) fn aim(&self, registry: &Registry, eye: DVec3, way: Vec3, reach: f32) -> Option<Aim> {
         let yard = self.yard.as_ref()?;
         let near = yard.fleet.keys().filter_map(|key| {
             let pose = yard.fleet.shown(key)?;
             let space = self.spaces.get(key)?;
-            let from = Vec3::from(pose.point_in(eye.as_dvec3().to_array()).map(|v| v as f32));
+            let from = DVec3::from(pose.point_in(eye.to_array()));
             let to = pose.turn.inverse().apply(way.as_dvec3().to_array());
             let to = Vec3::from(to.map(|v| v as f32));
             let hit = raycast(&WorldView::new(space, registry), from, to, reach)?;
@@ -51,7 +51,7 @@ impl SpaceHost {
                 key,
                 at,
                 hit,
-                eye: from,
+                eye: from.as_vec3(),
                 way: to,
             })
         });
@@ -59,12 +59,12 @@ impl SpaceHost {
     }
 
     /// 玩家在每辆载具和脚下大环的格子里的什么位置，核对触达距离用。
-    pub(crate) fn decks(&self, eye: Vec3) -> Vec<DeckFeet> {
+    pub(crate) fn decks(&self, eye: DVec3) -> Vec<DeckFeet> {
         let up = f64::from(mw_player::PlayerConfig::default().eye_height);
         let fleet = self.yard.as_ref().map(|y| &y.fleet);
         let near = fleet.into_iter().flat_map(|f| {
             f.keys().filter_map(|key| {
-                let [x, y, z] = f.shown(key)?.point_in(eye.as_dvec3().to_array());
+                let [x, y, z] = f.shown(key)?.point_in(eye.to_array());
                 Some(DeckFeet {
                     key,
                     feet: [x, y - up, z],
@@ -75,7 +75,7 @@ impl SpaceHost {
         let ring = self.rider.current().filter(|k| self.rings.contains_key(k));
         let ring = ring.zip(self.stash).map(|(key, stash)| DeckFeet {
             key,
-            feet: stash.inner.pos.as_dvec3().to_array(),
+            feet: stash.inner.pos.to_array(),
             grid: Grid::Ring(RingShape::standard()),
         });
         near.chain(ring).collect()
