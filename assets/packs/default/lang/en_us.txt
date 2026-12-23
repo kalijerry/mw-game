@@ -859,6 +859,8 @@ desk.death.relic = {cause}; your items were left in a relic chest
 desk.death.msg = You {cause} ({x} {y} {z})
 # --- chat_draw.rs ---
 desk.chat.tab_hint = Tab completion: {list}
+desk.chat.placeholder = Enter to send · Tab to complete · ↑↓ history
+desk.chat.tab_label = Tab:
 # --- map_draw.rs / map_full.rs ---
 desk.map.north = N
 desk.map.home = Home
