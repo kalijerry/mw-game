@@ -18,6 +18,12 @@ const CELLS: [[i32; 2]; 8] = [
 
 /// 摆一块 `block` 在脚边第 `i` 格，挖掉并等掉落进包。
 fn mine(b: &mut Stepper, i: usize, block: &str) {
+    dig(b, i, block);
+    b.beats(20).unwrap();
+}
+
+/// 同上，但挖完服务端不再走拍，拾取延迟过不去。
+fn dig(b: &mut Stepper, i: usize, block: &str) {
     let [x, z] = CELLS[i % CELLS.len()];
     b.set([x, -1, z], block).unwrap();
     for _ in 0..10 {
@@ -35,7 +41,6 @@ fn mine(b: &mut Stepper, i: usize, block: &str) {
         frames += 1;
     }
     b.settle().unwrap();
-    b.beats(20).unwrap();
 }
 
 /// 背包里和地上的 `key` 总数。
@@ -156,4 +161,15 @@ fn magnet_pull_picks_up_from_farther_away() {
     }
     b.settle().unwrap();
     b.beats_until("吸进包里", 100, |b| carried(b) == 2).unwrap();
+}
+
+#[test]
+fn molten_magnet_puts_the_ingot_straight_into_the_pack() {
+    let mut w = world(2026);
+    let b = &mut w.bench;
+    pick(b, "auto_smelt:1 magnet_pull:1");
+    dig(b, 0, "base:ore_iron");
+    // 只走六拍（300 毫秒），掉在地上的话还没过 400 毫秒的拾取延迟。
+    b.beats(6).unwrap();
+    assert_eq!(b.count("iron_ingot"), 1);
 }

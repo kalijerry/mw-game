@@ -5,7 +5,6 @@
 
 from crate_rules import CRATES
 from wiring_rules import WIRING
-
 # 应用与客户端：目录、运行时直接依赖。
 APPS = {
     "mw-agent": ("client/agent", {
@@ -176,7 +175,6 @@ APPS = {
     "mw-wiki": ("apps/mw-wiki", {"mw-items", "mw-packs", "mw-runtime", "mw-sandbox", "serde_json"}),
 }
 PACKAGES = CRATES | WIRING | APPS
-
 # 只允许出现在开发依赖里的边。
 TEST_ONLY = {
     "mw-android": {"tempfile"},
