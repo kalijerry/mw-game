@@ -108,11 +108,13 @@ fn full_inventory_dig_on_ring_keeps_drop_in_cabin_until_space_freed() {
         .spawn_ring(&RingPlan {
             center: [0.5, 400.0, 0.5],
             heading: 0.0,
-            lap_seconds: 240.0,
+            lap_seconds: 10.0,
             skin: [stone; 3],
         })
         .unwrap();
 
+    // #2535 起进入环面体积不再自动吸附到甲板或授予站立，须共转放到内甲板入口。
+    game.return_to_ring_entrance(key).unwrap();
     let mut inv = PlayerInv::new();
     inv.sync(&items);
     let pick = items.id("iron_pick").unwrap();
@@ -125,9 +127,7 @@ fn full_inventory_dig_on_ring_keeps_drop_in_cabin_until_space_freed() {
         items: &items,
         mode: Mode::Survival,
     };
-    // #2535 起进入环面体积不再自动吸附到甲板或授予站立，须共转放到内甲板入口。
-    game.return_to_ring_entrance(key).unwrap();
-    for _ in 0..120 {
+    for _ in 0..30 {
         game.frame_with(&FrameInput::default(), 1.0 / 60.0, &mut s);
     }
     let (on, feet) = game.on_space().expect("应位于大环内甲板");
