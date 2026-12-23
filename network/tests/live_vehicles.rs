@@ -206,7 +206,7 @@ async fn an_empty_boat_plunges_then_floats_and_a_ridden_one_slides_on_ice() -> R
     let mut mirror = WildlifeClient::default();
     let (_, here) = c.update_presence(Mode::Tcp, PlayerMove::default()).await?;
     let mut sequence = 0;
-    let mut walk = |feet: [f32; 3]| {
+    let mut walk = |feet: [f64; 3]| {
         sequence += 1;
         PlayerMove {
             lease: here.lease,
@@ -239,7 +239,7 @@ async fn an_empty_boat_plunges_then_floats_and_a_ridden_one_slides_on_ice() -> R
         for _ in 0..4 {
             u.auth.tick()?;
         }
-        let feet = [1.5 + 0.4 * i as f32, 1.1, 0.8];
+        let feet = [1.5 + 0.4 * f64::from(i), 1.1, 0.8];
         let (_, at) = c.update_presence(Mode::Tcp, walk(feet)).await?;
         assert_eq!(at.pose.feet, feet);
     }
