@@ -232,7 +232,7 @@ impl CombatHost {
         g: &dyn Ground,
     ) -> Option<(ActorPose, bool)> {
         if wet(&|p| g.cell(p), pose.pos_mm) {
-            return Some((self.float_one(now_ms, id, pose, g), false));
+            return Some(self.float_one(now_ms, id, pose, g));
         }
         let tops = |c: [Coord; 3]| g.cell(c).map(|cell| cell.blocks_mm());
         let mut track = match self.kb.knocked.get(&id) {
