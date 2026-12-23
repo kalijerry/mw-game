@@ -9,6 +9,9 @@ mod controller;
 #[cfg(feature = "factory")]
 mod covers;
 mod disposal;
+mod enchant;
+mod enchant_preview;
+mod enchant_view;
 mod frame;
 #[cfg(feature = "factory")]
 mod frequency;
@@ -18,6 +21,7 @@ mod hall_print;
 #[cfg(feature = "factory")]
 mod label;
 mod locks;
+mod locks_draw;
 #[cfg(feature = "factory")]
 mod machine;
 mod refill;
@@ -68,6 +72,8 @@ pub struct VoxelUi {
     script: script::Panel,
     /// 正在显示的砂床窗口。
     casting: Option<casting::Open>,
+    /// 正在显示的铭刻附魔三页签窗口。
+    enchant: Option<enchant::Open>,
     trading: Option<trade::Open>,
     pub ui: GameUi,
     /// 正在显示的机器窗口对应的位置。
@@ -149,6 +155,7 @@ impl VoxelUi {
             #[cfg(feature = "factory")]
             script: Default::default(),
             casting: None,
+            enchant: None,
             trading: None,
             chest: None,
             furnace: None,
@@ -192,7 +199,9 @@ impl VoxelUi {
         extra: &dyn Fn(&egui::Context),
     ) -> egui::FullOutput {
         let mut raw = Some(raw);
+        self.sync_diet_view(game);
         self.refresh_casting(game);
+        self.refresh_enchant(game);
         self.refresh_trade(game);
         self.snapshot_window(game);
         if let Some(full) = self.run_furnace(game, ctx, &mut raw, extra) {
@@ -243,6 +252,7 @@ impl VoxelUi {
                 self.script = Default::default();
             }
             self.casting = None;
+            self.enchant = None;
             self.trading = None;
             self.chest = None;
             self.furnace = None;

@@ -55,6 +55,10 @@ static DRAWINGS: &[&Drawing] = &[
     drawing!("rocket_hall"),
     drawing!("air_shop"),
     drawing!("air_hall"),
+    drawing!("pack_frame_hall"),
+    drawing!("pack_bond_hall"),
+    drawing!("pack_mold_hall"),
+    drawing!("pack_stack_hall"),
     drawing!("chip_fab"),
 ];
 
@@ -140,6 +144,16 @@ const AIR: &str = "plant_terminal_air";
 pub(super) const AIR_SHOP: HallPrint = drawn("air_shop", AIR, [60, 1, 46], [74, 22, 48]);
 /// 飞机厂房：小件也自己做，铆接和碳纤维两条路都有。
 pub(super) const AIR_HALL: HallPrint = drawn("air_hall", AIR, [78, 1, 56], [90, 27, 58]);
+
+const PACKAGE: &str = "plant_terminal_pack";
+
+/// 封装厂区的四栋车间：冲引线框、贴片键合、塑封测试、先进封装，靠管道互相供料。
+pub(super) const PACK_FRAME: HallPrint =
+    drawn("pack_frame_hall", PACKAGE, [18, 1, 38], [44, 13, 40]);
+pub(super) const PACK_BOND: HallPrint = drawn("pack_bond_hall", PACKAGE, [26, 1, 94], [66, 13, 96]);
+pub(super) const PACK_MOLD: HallPrint = drawn("pack_mold_hall", PACKAGE, [18, 1, 64], [66, 15, 66]);
+pub(super) const PACK_STACK: HallPrint =
+    drawn("pack_stack_hall", PACKAGE, [48, 1, 42], [70, 13, 44]);
 
 /// 大晶圆厂房：拉晶、切片、清洗、注入、镀膜、刻蚀，正中是黄光光刻间，三代光刻机都有。
 pub(super) const CHIP_FAB: HallPrint = drawn(

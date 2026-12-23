@@ -136,7 +136,8 @@ impl Wire<'_> {
                 }
             }
             Tell::VacuumCard => self.notices.push(tr("play.vacuum.toggled")),
-            Tell::Slept => self.notices.push(tr("desk.net.slept")),
+            // 跳了夜的话由服务端在聊天栏说。
+            Tell::Slept if placements == 0 => self.notices.push(tr("desk.net.slept")),
             Tell::Respawn => {
                 self.game.remote_respawned();
                 respawned = true;
