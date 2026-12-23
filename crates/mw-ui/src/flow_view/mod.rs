@@ -59,6 +59,7 @@ pub struct FlowView {
     camera: Option<Camera>,
     pointer: (f32, f32),
     drag: Option<(f32, f32)>,
+    pending_chain: Option<mw_items::craft_plan::ChainModeKind>,
     sounds: Vec<UiSound>,
 }
 
@@ -100,6 +101,7 @@ impl FlowView {
             camera: None,
             pointer: (-1.0, -1.0),
             drag: None,
+            pending_chain: None,
             sounds: Vec::new(),
         })
     }

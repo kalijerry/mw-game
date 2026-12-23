@@ -1,0 +1,89 @@
+//! 石器和青铜时代的土窑与磨坊：不接电也能在工场里运转，烧陶/砖、磨粉并副产麸皮。
+#![cfg(feature = "factory")]
+
+use mw_play::Industry;
+use mw_world::{BlockPos, BlockRegistry, Chunk, ChunkPos, Registry, World, AIR};
+
+fn registry() -> Registry {
+    let mut reg = Registry::new();
+    mw_machine::register_machine_blocks(&mut reg).unwrap();
+    mw_content::shard_blocks::register_shell_blocks(&mut reg).unwrap();
+    reg
+}
+
+fn run_unpowered(block: &str, inputs: &[(&str, u32)], secs: f32, outputs: &[&str]) -> Vec<u32> {
+    let (items, _) = mw_content::default_items().unwrap();
+    let reg = registry();
+    let mut ind = Industry::new(&reg).unwrap();
+    let mut world = World::new();
+    world.insert_chunk(ChunkPos::new(0, 0, 0), Chunk::filled(AIR));
+    world.drain_events();
+    let pos = BlockPos::new(2, 1, 1);
+    world.set_block(pos, reg.lookup(block).unwrap());
+    let events = world.drain_events();
+    assert!(ind.apply(&world, &events).is_empty());
+    assert!(ind.is_machine(pos), "{block} 应作为站点机器加载");
+    let target = items.id(outputs[0]).unwrap().0;
+    let recipe = ind
+        .shop
+        .recipes_at(pos)
+        .into_iter()
+        .find(|r| r.outputs.iter().any(|&(id, _)| id == target))
+        .unwrap_or_else(|| panic!("{block} 缺少产出 {} 的配方", outputs[0]));
+    ind.set_machine_recipe(pos, Some(recipe.id)).unwrap();
+    for &(k, n) in inputs {
+        let in_id = items.id(k).unwrap().0;
+        ind.with_machine(pos, |m| mw_machine::ItemIo::insert(m, in_id, n))
+            .unwrap();
+    }
+    ind.tick(secs);
+    outputs
+        .iter()
+        .map(|k| {
+            let id = items.id(k).unwrap().0;
+            ind.with_machine(pos, |m| m.output.count(id)).unwrap()
+        })
+        .collect()
+}
+
+#[test]
+fn earth_kiln_fires_clay_into_bricks_without_power() {
+    assert_eq!(
+        run_unpowered("base:earth_kiln", &[("clay", 2)], 10.0, &["brick"]),
+        [2]
+    );
+}
+
+#[test]
+fn earth_kiln_fires_clay_into_pottery_without_power() {
+    assert_eq!(
+        run_unpowered("base:earth_kiln", &[("clay", 2)], 6.0, &["clay_jar"]),
+        [1]
+    );
+}
+
+#[test]
+fn earth_kiln_fires_clay_and_sand_into_ceramic_tile_without_power() {
+    assert_eq!(
+        run_unpowered(
+            "base:earth_kiln",
+            &[("clay", 2), ("sand", 1)],
+            7.0,
+            &["ceramic_tile"]
+        ),
+        [4]
+    );
+}
+
+#[test]
+fn grain_mill_grinds_barley_into_flour_and_bran_without_power() {
+    assert_eq!(
+        run_unpowered(
+            "base:grain_mill",
+            &[("produce_barley", 4)],
+            5.0,
+            &["flour_barley", "bran"]
+        ),
+        [4, 1]
+    );
+}

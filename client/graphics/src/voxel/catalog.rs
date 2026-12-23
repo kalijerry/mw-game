@@ -31,6 +31,7 @@ pub(crate) fn shader_sources() -> Vec<(String, String)> {
             ("soften", include_str!("shaders/top/soften.wgsl")),
             ("crack", super::crack::SOURCE),
             ("breach", super::breach::SOURCE),
+            ("armor_overlay", super::armor_overlay::SOURCE),
             ("waves", include_str!("shaders/top/waves.wgsl")),
             ("mirror_blur", include_str!("shaders/top/mirror_blur.wgsl")),
         ]

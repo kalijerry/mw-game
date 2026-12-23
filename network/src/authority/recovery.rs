@@ -1,5 +1,7 @@
 //! 只读入场基线和原号核账，沿用既有写命令及成功回执格式。
 
+mod spawn;
+
 use super::land::FarLand;
 use super::{
     command::MAX_CMD_LEN,
@@ -47,6 +49,8 @@ pub struct Spawn {
     pub land: Option<FarLand>,
     /// 服务端模拟距离上限（水平半径，区块），恒不大于 `view[0]`。
     pub sim_distance: u8,
+    /// 服务端为入场恢复的相对速度（格/秒）；旧服务端缺省为零。
+    pub vel: [f32; 3],
 }
 
 /// 重验原票据、目标授权、操作号及业务体后取得的结论。
@@ -121,14 +125,8 @@ impl Query {
                 }
             }
         } else {
-            let feet: [f64; 3] = if let Some(feet) = st.player_feet(player) {
-                feet
-            } else {
-                super::spawn::landing_feet(st, &self.ticket)?
-            };
-            for coord in feet {
-                out.extend(coord.to_le_bytes());
-            }
+            let (feet, vel) = spawn::resolve_spawn_motion(st, &self.ticket, player)?;
+            feet.into_iter().for_each(|c| out.extend(c.to_le_bytes()));
             out.extend(table.high_water(player).0.to_le_bytes());
             out.extend(
                 st.srv_sessions
@@ -137,6 +135,7 @@ impl Query {
                     .0
                     .to_le_bytes(),
             );
+            vel.into_iter().for_each(|v| out.extend(v.to_le_bytes()));
         }
         Ok(out)
     }
@@ -188,6 +187,11 @@ impl AuthorityService {
         }))?;
         let mut bytes = rx.await.context("authority stopped")??;
         if tag == SPAWN_REQUEST {
+            let vel = if bytes.len() == 52 {
+                bytes.split_off(40)
+            } else {
+                Vec::new()
+            };
             let scenes = sync.context("sync unavailable")?.high_water(player)?;
             bytes.extend(scenes.0.to_le_bytes());
             bytes.extend(self.instance);
@@ -195,6 +199,7 @@ impl AuthorityService {
             FarLand::encode(self.land, &mut bytes);
             self.dims.current(player).encode_into(&mut bytes);
             bytes.push(self.grants.sim_distance());
+            bytes.extend(vel);
         }
         Ok(bytes)
     }
@@ -207,7 +212,7 @@ impl LiveClient {
         timeout(
             REQUEST_DEADLINE,
             reply
-                .take(82 + MAX_SCOPE_BYTES as u64)
+                .take(94 + MAX_SCOPE_BYTES as u64)
                 .read_to_end(&mut buf),
         )
         .await
@@ -222,9 +227,8 @@ impl LiveClient {
         ensure!(data.len() > 66, "invalid spawn length");
         let (land, rest) = FarLand::decode(&data[66..])?;
         let (scope, tail) = DimScope::decode_prefix(rest)?;
-        ensure!(tail.len() <= 1, "trailing spawn bytes");
         let view: [u8; 2] = data[64..66].try_into()?;
-        let sim_distance = tail.first().copied().unwrap_or(view[0]).clamp(1, view[0]);
+        let (sim_distance, vel) = spawn::decode_spawn_tail(tail, view[0])?;
         let mut feet = [0.; 3];
         for (v, raw) in feet.iter_mut().zip(data.chunks_exact(8)) {
             *v = f64::from_le_bytes(raw.try_into()?);
@@ -242,6 +246,7 @@ impl LiveClient {
             view,
             land,
             sim_distance,
+            vel,
         })
     }
 

@@ -20,6 +20,7 @@ fn test_names() -> Arc<NameTable> {
         "base:stone".to_owned(),
         "base:sand".to_owned(),
         "base:torch_floor".to_owned(),
+        "base:tnt".to_owned(),
     ]))
 }
 
