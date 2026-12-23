@@ -174,3 +174,81 @@ fn every_cell_of_a_machine_turns_with_it() {
         }
     }
 }
+
+/// 一把梯子：占着的平面范围（世界坐标，格）和上下两头的高度。
+struct Ladder {
+    low: Vec3,
+    high: Vec3,
+}
+
+/// 朝北放在原点的机器上所有的梯子，挨着的盒子算同一把。
+fn ladders(yard: &Yard, name: &str) -> Vec<Ladder> {
+    let first = yard.reg.lookup(&format!("base:{name}")).unwrap();
+    let Some(hull) = yard.reg.def(first).unwrap().hull.clone() else {
+        return Vec::new();
+    };
+    let mut out: Vec<Ladder> = Vec::new();
+    for at in cells_of(&yard.reg, BlockPos::new(0, 0, 0), first) {
+        let base = Vec3::new(at.x as f32, at.y as f32, at.z as f32);
+        for b in hull.climb([at.x, at.y, at.z]) {
+            let corner = |c: [u8; 3]| base + Vec3::from(c.map(f32::from)) / 32.;
+            let mut new = Ladder {
+                low: corner(b.min),
+                high: corner(b.max),
+            };
+            let slack = Vec3::new(0.05, 0.6, 0.05);
+            while let Some(n) = out.iter().position(|l| {
+                (l.low - slack).cmple(new.high).all() && (l.high + slack).cmpge(new.low).all()
+            }) {
+                let old = out.swap_remove(n);
+                new.low = new.low.min(old.low);
+                new.high = new.high.max(old.high);
+            }
+            out.push(new);
+        }
+    }
+    out
+}
+
+/// 每把梯子都要有一面能走到跟前，一路往前就爬到顶，站稳在顶端齐平的地方。
+#[test]
+fn every_ladder_leads_onto_something() {
+    let mut yard = Yard::new();
+    let (mut stuck, mut seen) = (Vec::new(), 0);
+    for hull in hulls() {
+        if ladders(&yard, hull.block).is_empty() {
+            continue;
+        }
+        yard.put(hull.block, 0);
+        for l in ladders(&yard, hull.block) {
+            seen += 1;
+            let mid = (l.low + l.high) / 2.;
+            let best = (0..4)
+                .map(|side| {
+                    let way = std::f32::consts::FRAC_PI_2 * side as f32;
+                    let ahead = Vec3::new(way.sin(), 0., -way.cos());
+                    let from = Vec3::new(mid.x, l.low.y + 0.02, mid.z) - ahead * 0.75;
+                    let mut body = Body::new(from, &yard.cfg);
+                    let mut top = f32::MIN;
+                    for _ in 0..((l.high.y - l.low.y) * 8. + 20.) as u32 {
+                        yard.walk(&mut body, way, AHEAD, 0.1);
+                        let y = body.pos.as_vec3().y;
+                        if body.on_ground && y > l.high.y - 0.1 {
+                            return y;
+                        }
+                        top = top.max(y.min(l.high.y - 0.11));
+                    }
+                    top
+                })
+                .fold(f32::MIN, f32::max);
+            if best < l.high.y - 0.1 {
+                stuck.push(format!(
+                    "{}：梯子 {}..{}，最高到 {best}",
+                    hull.block, l.low, l.high
+                ));
+            }
+        }
+    }
+    assert!(stuck.is_empty(), "\n{}", stuck.join("\n"));
+    assert!(seen >= 8, "只找到 {seen} 把梯子");
+}

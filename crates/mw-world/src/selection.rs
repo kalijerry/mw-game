@@ -76,7 +76,7 @@ pub fn outline_groups(
 /// 视线核对用的遮挡盒：实心方块按登记的形状，非实心的不挡。
 ///
 /// 整格原样返回（玻璃也挡）。非整格盒子缩在格内的面各收 1/32 作误差余量；
-/// 贴着格边的面不收，相邻方块之间不会漏缝。整机的外形要看它在哪台机器里，用 [`hull_sight`]。
+/// 贴着格边的面不收，相邻方块之间不会漏缝。整机的外形要看它属于哪一台，用 [`hull_sight`]。
 pub fn sight_boxes(registry: &dyn BlockRegistry, id: BlockId) -> Vec<Aabb> {
     eased(registry.collision_boxes(id))
 }
