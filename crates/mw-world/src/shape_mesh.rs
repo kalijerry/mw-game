@@ -44,13 +44,29 @@ pub(crate) fn cell_light(s: &Sampler, pos: BlockPos, id: BlockId) -> Light {
     })
 }
 
-/// 只朝一个水平方向接着的板，另一头是断面。第 i 位对应 `Face::ALL[i]`，对面的下标是 `i ^ 1`。
+/// 只朝一个水平方向接着的板，另一头是断面；哪边都没接的单根四面都是。第 i 位对应 `Face::ALL[i]`，对面的下标是 `i ^ 1`。
 fn free_end(links: u8) -> u8 {
     let level = [0, 1, 4, 5].into_iter().filter(|i| links & (1 << i) != 0);
     match level.collect::<Vec<u8>>()[..] {
         [only] => 1 << (only ^ 1),
+        [] => 0b11_0011,
         _ => 0,
     }
+}
+
+/// 上面或下面那格的同种玻璃板有没有接着盒子 `b` 长过去：两格连的方向不同时，伸出去的那截露在外面。
+fn carries_on(s: &Sampler, pos: BlockPos, b: &Aabb, face: Face) -> bool {
+    let up = face == Face::PosY;
+    parts_boxes(s.world, s.registry, pos.neighbor(face))
+        .iter()
+        .any(|o| {
+            let o = &o.aabb;
+            let meets = if up { o.min[1] == 0 } else { o.max[1] == UNITS };
+            meets
+                && [0, 2]
+                    .iter()
+                    .all(|&k| o.min[k] <= b.min[k] && o.max[k] >= b.max[k])
+        })
 }
 
 /// 输出格 `pos`（区块内坐标 `local`）里 `id` 的全部可见面。
@@ -115,7 +131,9 @@ pub fn mesh_boxes(s: &Sampler, pos: BlockPos, local: [i32; 3], id: BlockId, out:
                 let nb = s.block(pos.neighbor(face));
                 // 玻璃板顶着整块玻璃时，那一面由整块的画，叠两层会闪。
                 let whole = |d: &BlockDef| d.translucent && d.solid && d.shape == Shape::Full;
-                let glass = def.translucent && (nb == id || s.registry.def(nb).is_some_and(whole));
+                let level = !matches!(face, Face::PosY | Face::NegY);
+                let same = nb == id && (level || carries_on(s, pos, b, face));
+                let glass = def.translucent && (same || s.registry.def(nb).is_some_and(whole));
                 if s.registry.face_occludes(nb, face.opposite()) || glass {
                     continue;
                 }
@@ -140,9 +158,14 @@ pub fn mesh_boxes(s: &Sampler, pos: BlockPos, local: [i32; 3], id: BlockId, out:
             );
             let texture = match def.finish.joins {
                 Some(_) if ends & (1 << fi) != 0 => pb.textures[2],
-                Some(joins) if joins.part == pb.textures[fi] => {
-                    joins.tile(face, |d| s.block(pos.offset(d)) == id)
-                }
+                Some(joins) if joins.part == pb.textures[fi] => joins.tile(face, |d| {
+                    s.block(pos.offset(d)) == id
+                        && match d[1] {
+                            1 => carries_on(s, pos, b, Face::PosY),
+                            -1 => carries_on(s, pos, b, Face::NegY),
+                            _ => true,
+                        }
+                }),
                 _ => pb.textures[fi],
             };
             let base = mesh.vertices.len() as u32;

@@ -237,11 +237,20 @@ def base_shape_icons(t):
         dye = "violet" if color == "purple" else color
         out["dye_" + dye] = _dye(t["carpet_" + color])
         out["cloth_" + color] = iso_cube(t["cloth_" + color], t["cloth_" + color])
-        for name in ("glass_" + color, "sheet_glass_" + color):
-            out[name] = iso_cube(t["glass_" + color], t["glass_" + color])
-        out["glass_pane_" + color] = out["sheet_glass_pane_" + color] = t["glass_" + color]
+        out.update(glass_icons(t["glass_" + color], "_" + color))
         out["carpet_" + color] = shape("carpet_" + color, ((0, 0, 0), (16, 2, 16)))
     return out
+
+
+def glass_icons(tile, color=""):
+    """Framed glass shows a cross of bars, seamless glass only its outer edge."""
+    barred = tile.copy()
+    middle = tile.width // 2
+    for i in range(tile.width):
+        barred.putpixel((middle, i), tile.getpixel((0, i)))
+        barred.putpixel((i, middle), tile.getpixel((i, 0)))
+    return {"glass" + color: iso_cube(barred, barred), "sheet_glass" + color: iso_cube(tile, tile),
+            "glass_pane" + color: barred, "sheet_glass_pane" + color: tile}
 
 
 def _dye(cloth):
@@ -269,8 +278,7 @@ def item_icons(tiles):
         "red_sand": iso_cube(t["red_sand"], t["red_sand"]),
         "tin_ore": ore_lump("tin"), "zinc_ore": ore_lump("zinc"), "nickel_ore": ore_lump("nickel"),
         "sulfur": lump("sulfur", ((6, 6), (9, 8))), "quartz": lump("quartz", ((6, 6), (9, 8))),
-        "glass": iso_cube(t["glass"], t["glass"]), "sheet_glass": iso_cube(t["glass"], t["glass"]),
-        "glass_pane": t["glass"], "sheet_glass_pane": t["glass"],
+        **glass_icons(t["glass"]),
         "torch": t["torch"],
         "generator": iso_cube(t["generator_top"], t["generator_front"], t["generator_side"]),
         "press": iso_cube(t["press_top"], t["press_front"], t["press_side"]),

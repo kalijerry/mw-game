@@ -130,6 +130,23 @@ fn a_row_of_panes_joins_and_its_free_ends_are_capped() {
 }
 
 #[test]
+fn a_lone_pane_is_framed_on_every_side() {
+    let m = mesh(&[(5, 5, 5, 3)]);
+    assert!(textures(&m.translucent).iter().all(|f| f.2 == EDGE));
+}
+
+#[test]
+fn an_arm_with_nothing_above_it_keeps_its_top_and_its_line() {
+    // 下面那块往东伸，上面那块往南伸：各自的臂在交界处都露着。
+    let m = mesh(&[(5, 5, 5, 3), (6, 5, 5, 3), (5, 6, 5, 3), (5, 6, 6, 3)]);
+    let all = textures(&m.translucent);
+    let top = all.iter().filter(|f| f.0 == 2 && f.1 == [5, 6, 5]);
+    assert_eq!(top.count(), 1, "下面那块东臂的顶面");
+    let bottom = all.iter().filter(|f| f.0 == 3 && f.1 == [5, 6, 5]);
+    assert_eq!(bottom.count(), 1, "上面那块南臂的底面");
+}
+
+#[test]
 fn a_pane_against_whole_glass_leaves_that_face_to_the_glass() {
     let m = mesh(&[(5, 5, 5, 3), (6, 5, 5, 1)]);
     let all = textures(&m.translucent);
