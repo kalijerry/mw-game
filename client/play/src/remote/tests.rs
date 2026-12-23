@@ -188,3 +188,22 @@ fn remote_instance_disables_clean_chunk_cache() {
     assert_eq!(stats.entries, 0);
     assert_eq!(stats.inserts, 0);
 }
+
+#[test]
+fn apply_remote_spawn_with_vel_preserves_finite_velocity() {
+    let mut game = remote();
+    game.apply_remote_spawn_with_vel([2.5, 220.0, 3.5], [4.2, -5.5, -2.1]);
+    assert!((game.player().body.vel - glam::Vec3::new(4.2, -5.5, -2.1)).length() < 1e-5);
+    game.apply_remote_spawn([2.5, 220.0, 3.5]);
+    assert_eq!(game.player().body.vel, glam::Vec3::ZERO);
+    for bad in [
+        [f32::NAN, -1.0, 0.0],
+        [f32::INFINITY, 0.0, 0.0],
+        [0.0, f32::NEG_INFINITY, 0.0],
+        [513.0, 0.0, 0.0],
+        [0.0, -1e20, 0.0],
+    ] {
+        game.apply_remote_spawn_with_vel([2.5, 220.0, 3.5], bad);
+        assert_eq!(game.player().body.vel, glam::Vec3::ZERO, "bad={bad:?}");
+    }
+}
