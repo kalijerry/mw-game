@@ -5,6 +5,7 @@
 mod death;
 mod elite;
 mod hound;
+mod hound_summon;
 mod hurt;
 mod items;
 mod rig;

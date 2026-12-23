@@ -1,8 +1,9 @@
 //! 小型催化熔炉：成形、接电、备好料，进场就在做合金。
 
-use super::{at, id, reach, stand};
-use mw_play::VoxelGame;
-use mw_showcase::ctx::{put, settle};
+use crate::hosted::{at, settle};
+use anyhow::Result;
+use mw_network::authority::Scene;
+use mw_world::Coord;
 
 /// 控制器的位置：玩家正北，离地两格高。
 const FORGE: [i32; 3] = [0, 3, -5];
@@ -36,41 +37,17 @@ const PARTS: &[([i32; 3], &str)] = &[
     ([2, -2, 0], "creative_source"),
 ];
 
-fn cell(d: [i32; 3]) -> mw_world::BlockPos {
+fn cell(d: [i32; 3]) -> [Coord; 3] {
     at(FORGE[0] + d[0], FORGE[1] + d[1], FORGE[2] + d[2])
 }
 
-pub(crate) fn catalyst(game: &mut VoxelGame) -> Result<(), String> {
+pub(crate) fn catalyst(scene: &mut Scene<'_>) -> Result<()> {
     for &(d, name) in PARTS {
-        let block = id(game, name)?;
-        reach(game, cell(d))?;
-        put(game, cell(d), block)?;
+        scene.put(cell(d), name)?;
     }
-    stand(game, 0, 0)?;
-    settle(game, 10);
-    let industry = game.industry().ok_or("工业未装配")?;
-    let mut ids = Vec::new();
+    settle(scene, 10)?;
     for (key, n) in INPUTS {
-        let item = industry.items().id(key).ok_or(format!("缺少物品 {key}"))?;
-        ids.push((item.0, n * BATCHES));
+        scene.feed(cell([-1, 0, 0]), key, n * BATCHES)?;
     }
-    let fluid = industry.shop.fluid_id("catalyst_fluid_t6");
-    let fluid = fluid.ok_or("缺少催化液")?;
-    let loaded = industry.with_machine(cell([-1, 0, 0]), |m| {
-        ids.iter().all(|&(item, n)| m.input.insert(item, n) == n)
-    });
-    if loaded != Some(true) {
-        return Err("锭没放进物品入口".into());
-    }
-    let filled = game
-        .industry()
-        .ok_or("工业未装配")?
-        .with_machine(cell([0, -1, 1]), |m| {
-            let mut tank = m.tanks_in[0].write().ok()?;
-            tank.fill(fluid, 1000 * BATCHES).ok()
-        });
-    if filled.flatten() != Some(1000 * BATCHES) {
-        return Err("催化液没灌进入口".into());
-    }
-    Ok(())
+    scene.pour(cell([0, -1, 1]), "catalyst_fluid_t6", 1000 * BATCHES)
 }
