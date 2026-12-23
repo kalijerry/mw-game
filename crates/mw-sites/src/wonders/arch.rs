@@ -115,10 +115,9 @@ pub(super) fn build(
         out.set(Pass::Fixtures, map(uc, 4, 0), m.lantern_hanging, true);
     }
 
-    // 4. 内侧多层木栈台悬廊与梯道（dy = 9 与 dy = 16）
+    // 4. 内侧多层木栈台悬廊与梯道（dy = 9 与 dy = 16，两端均与 ±12 梯井平齐衔接）
     for level in [9i64, 16] {
-        let u_span = if level == 9 { 12 } else { 10 };
-        for u in -u_span..=u_span {
+        for u in -12..=12 {
             for v in -2..=2 {
                 out.set(Pass::Foundation, map(u, level, v), m.planks, true);
                 for cy in 1..=3 {

@@ -171,6 +171,20 @@ fn unbreakable_fixtures_never_block_chest_access_and_silhouettes_bounded() {
                 }
             }
         }
+        if arch == WonderArchetype::WindcarvedArch {
+            let p = mw_sites::WonderParams::from_site_id(s.id, arch);
+            let [ax, ay, az] = s.anchor;
+            for u in [-11i64, 11] {
+                for dy in [9i64, 16] {
+                    let pt = if p.along_z {
+                        [ax, ay + dy, az + u]
+                    } else {
+                        [ax + u, ay + dy, az]
+                    };
+                    assert_eq!(world_map.get(&pt).copied(), Some(bp.wonders.planks));
+                }
+            }
+        }
         if arch == WonderArchetype::RiftObelisk {
             assert!(
                 world_map.values().any(|&b| b == bp.wonders.realm_gate_core),
