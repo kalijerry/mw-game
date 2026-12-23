@@ -1,7 +1,9 @@
 //! 场地：单机搭好的熔星炉存档，和一个照桌面端做事的客户端。
 use crate::voxel_app::players::*;
 use mw_items::{ItemRegistry, PlayerInv};
-use mw_net::{Mode, RemoteChunkSource, RemoteConfig, SessionCmd, SessionEvent, Trust};
+use mw_net::{
+    Mode, RemoteChunkSource, RemoteConfig, SessionCmd, SessionEvent, SessionState, Trust,
+};
 use mw_net_glue::{correct, scene_drop};
 use mw_network::authority::AuthorityService;
 use mw_network::identity::Identity;
@@ -86,6 +88,8 @@ pub(super) struct Client {
     pub(super) peers: Peers,
     pub(super) session: NetSession,
     pub(super) corrections: usize,
+    /// 上一帧的时刻。
+    last: Instant,
     items: std::sync::Arc<ItemRegistry>,
     /// 服务端给的背包。
     pub(super) bag: PlayerInv,
@@ -136,6 +140,7 @@ impl Client {
             peers: Peers::default(),
             session,
             corrections: 0,
+            last: Instant::now(),
             items,
             bag: PlayerInv::new(),
             opened: None,
@@ -144,10 +149,19 @@ impl Client {
         }
     }
 
+    /// 和桌面端一样按真实过去的时间推进：机器忙、帧数低时，人也不会比服务端慢。
     pub(super) fn frame(&mut self, input: &FrameInput) {
+        let dt = self.last.elapsed().as_secs_f32();
+        self.last = Instant::now();
         for event in self.session.poll_events() {
             match event {
-                SessionEvent::StateChanged(state) => self.peers.connection(&state),
+                SessionEvent::StateChanged(state) => {
+                    // 断线会把人送回出生点，看着像从环上掉了下来，记下来好分清。
+                    if !matches!(state, SessionState::Connected { .. }) {
+                        eprintln!("连接：{state:?}，人在 {:?}", self.game.deck_pose());
+                    }
+                    self.peers.connection(&state)
+                }
                 SessionEvent::Spawn { feet } => self.game.apply_remote_spawn(feet),
                 SessionEvent::ChunkUpdated {
                     pos,
@@ -219,7 +233,7 @@ impl Client {
             items: &self.items,
             mode: mw_play::Mode::Survival,
         };
-        let out = self.game.frame_with(input, DT, &mut hands);
+        let out = self.game.frame_with(input, dt, &mut hands);
         for note in out.notices {
             eprintln!("提示：{note}");
         }
@@ -229,7 +243,7 @@ impl Client {
         }
         self.window = out.opened.or(self.window);
         let mut cmds = self.game.remote_use_cmds();
-        cmds.extend(self.game.remote_pickups((DT * 1000.0) as u32));
+        cmds.extend(self.game.remote_pickups((dt * 1000.0) as u32));
         for cmd in cmds {
             let cmd = match cmd {
                 RemoteCmd::Deck(edit) => SessionCmd::Deck(edit),
