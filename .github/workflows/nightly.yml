@@ -143,7 +143,7 @@ jobs:
           rustup default 1.92.0
       - name: 准备交叉编译（Windows 版默认在 Linux 上编）
         if: matrix.cross == 'true'
-        run: bash tools/release/win_cross.sh
+        run: bash tools/release/win_cross.sh "$GITHUB_ENV"
       - uses: actions/cache@1bd1e32a3bdc45362d1e726936510720a7c30a57
         with:
           path: |

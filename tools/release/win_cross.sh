@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
-# 在 Ubuntu 运行器上编 Windows 版：装交叉工具链，把后续步骤要用的环境变量写进 $GITHUB_ENV。
+# 在 Linux 运行器上编 Windows 版：装交叉工具链，把后续步骤要用的环境变量追加进参数给的文件。
 # 只给滚动版用。想换回在 Windows 上编，手动运行时勾选 windows_native。
 set -euo pipefail
+env_file="${1:?缺少环境变量文件}"
 cd "$(dirname "${BASH_SOURCE[0]}")/../.."
 sudo apt-get update
 sudo apt-get install -y --no-install-recommends gcc-mingw-w64-x86-64-posix g++-mingw-w64-x86-64-posix nasm
@@ -19,4 +20,4 @@ cp "$(x86_64-w64-mingw32-g++-posix -print-file-name=libstdc++.a)" "$lib/"
     echo "CC_x86_64_pc_windows_gnu=x86_64-w64-mingw32-gcc-posix"
     echo "CXX_x86_64_pc_windows_gnu=x86_64-w64-mingw32-g++-posix"
     echo "AR_x86_64_pc_windows_gnu=x86_64-w64-mingw32-ar"
-} >> "$GITHUB_ENV"
+} >> "$env_file"
