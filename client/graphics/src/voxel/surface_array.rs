@@ -123,6 +123,12 @@ pub(super) fn tile_entries() -> Vec<BindGroupLayoutEntry> {
         ty: BindingType::Sampler(SamplerBindingType::Filtering),
         count: None,
     });
+    entries.push(BindGroupLayoutEntry {
+        binding: 14,
+        visibility: ShaderStages::FRAGMENT,
+        ty: BindingType::Sampler(SamplerBindingType::Filtering),
+        count: None,
+    });
     entries
 }
 
@@ -151,6 +157,10 @@ impl TileArray {
         entries.push(BindGroupEntry {
             binding: 1,
             resource: BindingResource::Sampler(&self.sampler),
+        });
+        entries.push(BindGroupEntry {
+            binding: 14,
+            resource: BindingResource::Sampler(&self.smooth),
         });
         entries
     }
