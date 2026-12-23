@@ -3,6 +3,7 @@
 use crate::{ruins, ArchiveMarked, Generation, EXTENDED};
 use mw_ruins::world_deep_ruins_later::{compass_bearing, COMPASS_RANGE};
 use mw_ruins::ArchiveKind;
+use mw_world::Coord;
 use std::collections::btree_map::Entry;
 
 impl Generation {
@@ -13,14 +14,18 @@ impl Generation {
             .ok_or_else(|| "请先选择存档生成器".into())
     }
     pub(crate) fn compass(&self, x: &str, z: &str) -> Result<Vec<u8>, String> {
-        let number = |n: &str| n.parse::<i32>().map(i64::from).map_err(|_| "坐标格式无效");
+        let number = |n: &str| {
+            n.parse::<Coord>()
+                .map(i64::from)
+                .map_err(|_| "坐标格式无效")
+        };
         let from = [number(x)?, number(z)?];
         let version = self.version_in_use()?;
         let found = self.gen.ruin_remnants(version, from, COMPASS_RANGE);
         Ok(compass_bearing(from, &found).map_or_else(Vec::new, |b| vec![b.0]))
     }
     pub(crate) fn archive(&mut self, player: u64, at: [&str; 3]) -> Result<Vec<u8>, String> {
-        let number = |n: &str| n.parse::<i32>().map_err(|_| "坐标格式无效");
+        let number = |n: &str| n.parse::<Coord>().map_err(|_| "坐标格式无效");
         let pos = [number(at[0])?, number(at[1])?, number(at[2])?];
         let version = self.version_in_use()?;
         let chunk = mw_world::BlockPos::new(pos[0], pos[1], pos[2]).chunk();

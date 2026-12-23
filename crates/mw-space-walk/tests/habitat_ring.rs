@@ -12,7 +12,7 @@ use mw_space_store::{SpaceKey, Spaces, Wrap};
 use mw_space_walk::{
     ring_force_source, step_ring_point, ForceSource, Nearby, Rider, Ring, SurfaceContactInput,
 };
-use mw_world::{BlockDef, BlockId, BlockPos, Registry, AIR};
+use mw_world::{coord, BlockDef, BlockId, BlockPos, Registry, AIR};
 use std::f64::consts::TAU;
 
 fn stone_mat() -> (MaterialId, MaterialId, MaterialDef) {
@@ -251,7 +251,7 @@ fn volume_entry_seam_dig_removed_station_and_velocity_reversibility() {
             spaces
                 .get_mut(key)
                 .unwrap()
-                .set(BlockPos::new(bx + dx, -1, bz + dz), AIR);
+                .set(BlockPos::new(coord(bx + dx), -1, coord(bz + dz)), AIR);
         }
     }
     let near = Nearby {

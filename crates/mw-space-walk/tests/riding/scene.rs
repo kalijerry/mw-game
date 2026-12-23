@@ -7,7 +7,7 @@ use mw_ring::RingShape;
 use mw_space::{Grid, Hold, Placed};
 use mw_space_store::{SpaceKey, Spaces, Wrap};
 use mw_space_walk::{Nearby, Outcome, Rider};
-use mw_world::{BlockDef, BlockId, BlockPos, Registry};
+use mw_world::{coord, BlockDef, BlockId, BlockPos, Registry};
 
 pub const DT: f32 = 1.0 / 60.0;
 pub const RING: Hold = Hold::Field {
@@ -78,7 +78,9 @@ impl Scene {
 
     pub fn put(&mut self, x: i32, y: i32, z: i32) {
         let space = self.spaces.get_mut(self.key).unwrap();
-        space.set(BlockPos::new(x, y, z), BlockId(1)).unwrap();
+        space
+            .set(BlockPos::new(coord(x), coord(y), coord(z)), BlockId(1))
+            .unwrap();
     }
 
     pub fn placed(&self) -> Placed {

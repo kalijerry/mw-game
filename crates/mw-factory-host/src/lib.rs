@@ -56,6 +56,7 @@ mod plan_sheet;
 mod plant_host;
 mod plant_reason;
 mod plants;
+mod pour;
 mod power_view;
 mod priority_use;
 mod pump_drive;
@@ -71,6 +72,7 @@ pub use label_spec::{label_item, parse_label, LabelMarks, MAX_LABEL_CELLS, MAX_L
 pub use mw_filter::SCRIPT_PREFIX;
 pub use mw_logistics::tag_look::TagLook;
 pub use rules::select_rule;
+mod highbay;
 mod save;
 mod seaport;
 mod ship_mark;
@@ -131,19 +133,21 @@ pub use mw_camera::{
 pub use mw_machine::{press_line, Dropped, GridHealth, Haul, PowerClass};
 pub use mw_mod_camera::CameraView;
 pub use mw_mod_factory::{
-    cover_item, inline_item, parse_cover, parse_inline, CoverWant, InlineWant, COVER_PREFIX,
-};
-pub use mw_mod_factory::{
-    faces_item, filter_item, lane_item, list_item, parse_lane, parse_recipe, parse_rule,
-    recipe_item, rule_item, switch_item, use_notice_code, use_notice_key, valve_item,
+    bay_item, faces_item, filter_item, lane_item, list_item, parse_bay, parse_lane, parse_recipe,
+    parse_rule, recipe_item, rule_item, switch_item, use_notice_code, use_notice_key, valve_item,
     FILTER_PREFIX, LIST_PREFIX, RULE_PREFIX,
 };
+pub use mw_mod_factory::{
+    cover_item, inline_item, parse_cover, parse_inline, CoverWant, InlineWant, COVER_PREFIX,
+};
+pub use mw_mod_highbay::{Stall as BayStall, WarehouseView};
 pub use mw_mod_plant::{HallView, PortKind as PlantPort};
 pub use mw_mod_seaport::{Berth, DockStall, DockView, Voyage, MAX_ROUTE};
 pub use mw_mod_storage::PumpedReadout;
 pub use pipe_window::PipeWindow;
 pub use plan_sheet::{CellState, PlanSheet, DIAGRAM_LIMIT};
 pub use plants::is_plant_piece;
+pub use pour::{fluid_port, FluidPort, PourClock, DOCK_FLUID_IN, DOCK_FLUID_OUT, POUR_ML};
 pub use ship_mark::{ShipMark, ShipPose};
 pub use site_host::{Dismantled, SiteBinding, SiteHost, DOMAIN_PREFIX};
 pub use site_press::{SiteCommand, SiteResolver, SITE_SPEC};

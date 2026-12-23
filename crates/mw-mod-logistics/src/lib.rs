@@ -41,9 +41,9 @@ impl Module for LogisticsModule {
         let containers = site::chest_kinds::CHEST_KINDS
             .iter()
             .map(|s| s.0.to_owned())
+            .chain(site::tanks::TANK_KINDS.iter().map(|s| s.0.to_owned()))
             // 朝向是同一种方块的状态（`base:dock_in:east`），这里只登记方块本身。
-            .filter(|name| name.matches(':').count() == 1)
-            .chain(site::tanks::TANK_KINDS.iter().map(|s| s.0.to_owned()));
+            .filter(|name| name.matches(':').count() == 1);
         let lines = (0..=mw_logistics::conduit::MAX_TIER).flat_map(|t| {
             let variants = mw_logistics::conduit::Variant::EXTRA
                 .map(|v| mw_logistics::conduit::variant_name(v, t));

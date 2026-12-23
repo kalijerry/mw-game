@@ -212,9 +212,7 @@ impl System for Generation {
             .u8(self.pending as u8);
         if let Some((g, _)) = &self.world.latest {
             w.str(&g.region)
-                .i32(g.pos.x)
-                .i32(g.pos.y)
-                .i32(g.pos.z)
+                .coords([g.pos.x, g.pos.y, g.pos.z])
                 .u64(g.digest);
         }
         w.finish()
@@ -247,8 +245,9 @@ impl System for Generation {
         };
         let pending = r.u8()?;
         if !r.is_empty() {
-            let (actual, saved) =
-                out.generate(r.str()?, ChunkPos::new(r.i32()?, r.i32()?, r.i32()?))?;
+            let region = r.str()?;
+            let [x, y, z] = r.coords()?;
+            let (actual, saved) = out.generate(region, ChunkPos::new(x, y, z))?;
             // 从上次运行到现在，玩家可能已在桌面端编辑过此区块。
             if actual != r.u64()? && !saved {
                 return Err("地形摘要不符，不覆盖旧档".into());

@@ -2,7 +2,7 @@
 
 use mw_gridstore::power_pumped_storage::unit_for_id;
 use mw_gridstore::Unit;
-use mw_world::{BlockAccess, BlockId, BlockPos, BlockRegistry, World};
+use mw_world::{delta, BlockAccess, BlockId, BlockPos, BlockRegistry, Coord, World};
 use std::collections::{BTreeMap, BTreeSet, VecDeque};
 
 const MAX_UNITS: usize = 16;
@@ -105,12 +105,12 @@ impl Blocks {
                 }
             }
         }
-        let mut tops: BTreeMap<(i32, i32), i32> = BTreeMap::new();
+        let mut tops: BTreeMap<(Coord, Coord), Coord> = BTreeMap::new();
         for p in &seen {
             let top = tops.entry((p.x, p.z)).or_insert(p.y);
             *top = (*top).max(p.y);
         }
-        let sum: i64 = tops.values().map(|&y| i64::from(y - ctl.y)).sum();
+        let sum: i64 = tops.values().map(|&y| i64::from(delta(y, ctl.y))).sum();
         let head = u32::try_from(sum / tops.len() as i64).ok()?;
         let count = seen.len() as u64;
         claimed.extend(seen);

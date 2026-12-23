@@ -206,7 +206,7 @@ impl TransferNode {
                 }
             }
             if left.count > 0 {
-                source.give(left);
+                source.put_back(left);
             }
             self.waiting = (left.count == stack.count).then_some(Blocked::ReceiverFull);
         }

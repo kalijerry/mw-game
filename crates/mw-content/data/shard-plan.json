@@ -1173,7 +1173,10 @@
 "base:pcb_masked",
 "base:pcb_mounted",
 "base:pcb_soldered",
-"base:pcb_chipped"
+"base:pcb_chipped",
+"base:warehouse_desk_t4",
+"base:stacker_crane_t4",
+"base:high_rack_t4"
 ],
 "industry-cls-machine-later": [
 "base:alloyer_t1",

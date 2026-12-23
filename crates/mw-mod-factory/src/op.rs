@@ -173,6 +173,20 @@ pub fn parse_lane(item: &str) -> Option<u16> {
     item.strip_prefix(LANE_PREFIX)?.parse().ok()
 }
 
+/// 立体仓库发货单的前缀：`bay:<物品键>`，空键是停发，作用在仓库操作台上。
+pub const BAY_PREFIX: &str = "bay:";
+
+/// 发货单的设置文本；`None` 是停发。
+pub fn bay_item(item: Option<&str>) -> String {
+    format!("{BAY_PREFIX}{}", item.unwrap_or_default())
+}
+
+/// [`bay_item`] 的逆：不是这种编码为 `None`。
+pub fn parse_bay(spec: &str) -> Option<Option<&str>> {
+    let key = spec.strip_prefix(BAY_PREFIX)?;
+    Some(Some(key).filter(|k| !k.is_empty()))
+}
+
 /// 汽轮机进汽阀的前缀：`valve:<毫升/秒>`，作用在汽轮机控制器上。
 pub const VALVE_PREFIX: &str = "valve:";
 

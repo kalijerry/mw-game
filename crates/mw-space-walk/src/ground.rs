@@ -1,10 +1,11 @@
 //! 脚下是哪个空间的地面。
 use crate::convert::{d3, p3};
 use crate::rider::{Nearby, Rider};
+use mw_player::{cell_at, CellVec};
 use mw_player::{Medium, Player, VoxelView};
 use mw_space::Grid;
 use mw_space_store::SpaceKey;
-use mw_world::BlockRegistry;
+use mw_world::{coord, BlockRegistry};
 
 /// 往脚下找空间地面时最多找多深，格。
 const PROBE: i32 = 6;
@@ -29,12 +30,12 @@ pub(crate) fn distance<R: BlockRegistry>(
     }
     let view = n.view(reg);
     let foot = p3(p);
-    let cell = foot.floor().as_ivec3();
+    let cell = cell_at(foot);
     (0..=PROBE)
-        .map(|d| cell - glam::IVec3::Y * d)
+        .map(|d| cell - CellVec::Y * coord(d))
         .find(|c| view.medium(*c) == Medium::Solid)
         .map_or(f64::INFINITY, |c| {
-            let top = f64::from(c.y) + f64::from(view.solid_height(c));
+            let top = c.y as f64 + f64::from(view.solid_height(c));
             (foot.y - top).max(0.0)
         })
 }
@@ -76,9 +77,9 @@ fn floor_between(view: &dyn VoxelView, from: [f64; 3], to: [f64; 3]) -> Option<[
         let t = f64::from(i) / f64::from(steps);
         let p = [0, 1, 2].map(|a| from[a] + (to[a] - from[a]) * t);
         let foot = p3(p);
-        let c = foot.floor().as_ivec3();
-        let top = f64::from(c.y) + f64::from(view.solid_height(c));
-        let above = view.medium(c + glam::IVec3::Y) != Medium::Solid;
+        let c = cell_at(foot);
+        let top = c.y as f64 + f64::from(view.solid_height(c));
+        let above = view.medium(c + CellVec::Y) != Medium::Solid;
         let held = view.medium(c) == Medium::Solid && above && top - foot.y < 0.6;
         held.then_some([p[0], top, p[2]])
     })

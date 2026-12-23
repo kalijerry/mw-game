@@ -1,11 +1,12 @@
 //! `chests` 域 v4 字节编码，与客户端现行写法逐字节一致。
 //!
-//! 头为 `版本 u8、记录数 u32`，按坐标升序写记录：三个 `i32` 坐标、格数 `u32`（1 至 1024）、
+//! 头为 `版本 u8、记录数 u32`，按坐标升序写记录：三个坐标（格式见 `mw-coord`）、格数 `u32`（1 至 1024）、
 //! 容量字 `u32`（见 [`Chest::cap_word`]，抽屉柜用），再按索引写各槽（见 `wire`）。
 //! 旧版槽依赖历史物品表，由宿主迁移后再交给本模块，这里只读 v4。
 
 use crate::wire::{len, slot, Reader};
 use crate::{Chest, Containers, MAX_SLOTS};
+use mw_runtime::{put3, Coord};
 
 /// 当前写出的版本。
 pub const VERSION: u8 = 4;
@@ -24,13 +25,11 @@ impl Containers {
 
     /// 逐箱编码，按坐标升序；分页存档按坐标归页。
     #[allow(clippy::type_complexity)]
-    pub fn encode_records(&self) -> Result<Vec<([i32; 3], Vec<u8>)>, String> {
+    pub fn encode_records(&self) -> Result<Vec<([Coord; 3], Vec<u8>)>, String> {
         let mut records = Vec::new();
         for (pos, chest) in self.iter().filter(|(_, c)| !c.is_furnace()) {
             let mut out = Vec::new();
-            for v in pos {
-                out.extend(v.to_le_bytes());
-            }
+            put3(&mut out, *pos);
             if !(1..=MAX_SLOTS as usize).contains(&chest.slots.len()) {
                 return Err(format!("chests {pos:?} 格数不合理"));
             }

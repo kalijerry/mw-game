@@ -1,11 +1,12 @@
 //! `furnaces` v2 字节编码，与客户端现行写法逐字节一致。
 //!
-//! 头为 `版本 u8、记录数 u32`，按坐标升序写记录：三个 `i32` 坐标、四个 `u64` 时钟
+//! 头为 `版本 u8、记录数 u32`，按坐标升序写记录：三个坐标（格式见 `mw-coord`）、四个 `u64` 时钟
 //! （燃料剩余、燃料初始、进度、总耗时）、配方名文本（空即空闲）、四个槽（见 `wire`）。
 //! v1 的槽依赖历史物品表，由宿主迁移成 v2 后再交给本模块，这里只读 v2。
 
 use crate::wire::{len, slot, text, Reader};
 use crate::{Burn, Chest, Containers, FURNACE_SLOTS};
+use mw_runtime::{put3, Coord};
 
 /// 当前写出的版本。
 pub const FURNACES_VERSION: u8 = 2;
@@ -17,9 +18,7 @@ impl Containers {
         let mut out = vec![FURNACES_VERSION];
         out.extend(len(all.len())?);
         for (pos, chest) in all {
-            for v in pos {
-                out.extend(v.to_le_bytes());
-            }
+            put3(&mut out, *pos);
             let burn = chest.burn().cloned().unwrap_or_default();
             for t in [
                 burn.fuel_left_ms,
@@ -49,7 +48,7 @@ impl Containers {
         if v != FURNACES_VERSION {
             return Err(format!("不支持的版本 {v}"));
         }
-        let mut read: Vec<([i32; 3], Chest)> = Vec::new();
+        let mut read: Vec<([Coord; 3], Chest)> = Vec::new();
         for _ in 0..r.word()? {
             let pos = r.pos()?;
             if self.contains(pos) || read.iter().any(|(p, _)| *p == pos) {

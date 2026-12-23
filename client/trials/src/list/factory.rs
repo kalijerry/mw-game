@@ -103,6 +103,15 @@ pub(super) const TRIALS: &[Trial] = &[
         scene: Scene::Flat(glass),
     },
     Trial {
+        id: "cement",
+        creative: false,
+        flying: false,
+        top_tier: false,
+        items: &[],
+        look: (std::f32::consts::FRAC_PI_2, -0.1),
+        scene: Scene::Flat(cement),
+    },
+    Trial {
         id: "refinery",
         creative: true,
         flying: true,
@@ -138,9 +147,23 @@ pub(super) const TRIALS: &[Trial] = &[
         look: (0., -0.1),
         scene: Scene::Flat(pcb),
     },
+    Trial {
+        id: "highbay",
+        creative: true,
+        flying: false,
+        top_tier: false,
+        items: &[],
+        look: (std::f32::consts::PI, 0.),
+        scene: Scene::Flat(scenes::highbay),
+    },
 ];
 
 /// 玻璃厂房样板，备好料正在出玻璃。进场站在过道西头朝东看。
+/// 水泥车间样板，备好料正在出混凝土。进场站在两排设备之间的过道西头。
+fn cement(game: &mut mw_play::VoxelGame) -> Result<(), String> {
+    scenes::running_hall(game, "cement-shop", [3, 1, 13])
+}
+
 fn glass(game: &mut mw_play::VoxelGame) -> Result<(), String> {
     scenes::running_hall(game, "glass-hall", [3, 1, 14])
 }

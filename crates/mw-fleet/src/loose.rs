@@ -8,7 +8,7 @@ use crate::launch::bounds;
 use mw_motion::{Pose, Quat};
 use mw_space_store::{CarryError, SpaceKey, Spaces};
 use mw_vehicle::{Grid, Refuse};
-use mw_world::{BlockAccess, BlockId, BlockPos, World, AIR};
+use mw_world::{delta3, BlockAccess, BlockId, BlockPos, World, AIR};
 use std::collections::BTreeMap;
 
 /// 同时存在的无核心下落体（含残骸）上限，超过时返回 [`Stop::Busy`] 由宿主逐格兜底。
@@ -77,10 +77,10 @@ impl Fleet {
                 p.y.checked_sub(anchor.y).ok_or(Stop::OutOfRange)?,
                 p.z.checked_sub(anchor.z).ok_or(Stop::OutOfRange)?,
             ];
-            grid.set(at, c);
+            grid.set(delta3(at, [0; 3]), c);
         }
         let pose = Pose {
-            at: cell(anchor).map(f64::from),
+            at: [anchor.x as f64, anchor.y as f64, anchor.z as f64],
             ..rest(Quat::IDENTITY)
         };
         // 先让物理点头，再动世界。

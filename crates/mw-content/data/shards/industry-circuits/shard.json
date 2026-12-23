@@ -1082,6 +1082,9 @@
   {"id": "base:pcb_masked", "kind": "item", "fields": {"role": "component"}},
   {"id": "base:pcb_mounted", "kind": "item", "fields": {"role": "component"}},
   {"id": "base:pcb_soldered", "kind": "item", "fields": {"role": "component"}},
-  {"id": "base:pcb_chipped", "kind": "item", "fields": {"role": "component"}}
+  {"id": "base:pcb_chipped", "kind": "item", "fields": {"role": "component"}},
+  {"id": "base:warehouse_desk_t4", "kind": "block", "tier": 4, "fields": {"role": "console"}},
+  {"id": "base:stacker_crane_t4", "kind": "block", "tier": 4, "fields": {"role": "stacker"}},
+  {"id": "base:high_rack_t4", "kind": "block", "tier": 4, "fields": {"role": "rack"}}
  ]
 }

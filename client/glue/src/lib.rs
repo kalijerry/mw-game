@@ -5,7 +5,9 @@
 mod command;
 mod edit;
 mod scene;
+mod window;
 
 pub use command::session_cmd;
 pub use edit::edit_cmd;
 pub use scene::{remote_actor, scene_drop};
+pub use window::{translate, translate_each, window_cmd, Window};

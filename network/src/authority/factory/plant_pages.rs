@@ -13,6 +13,9 @@ impl FactoryHost {
             let short = state.plant_short(&view);
             return Some(mw_packs::plant_page(&view, short, &state.plant_prints(at)));
         }
+        if let Some(view) = state.bay_view(at) {
+            return Some(mw_packs::bay_page(&view, |id| state.item_key(id)));
+        }
         if let Some(view) = state.dock_view(at) {
             return Some(mw_packs::dock_page(at, &view, |id| state.item_key(id)));
         }

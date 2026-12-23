@@ -52,6 +52,21 @@ impl VoxelGame {
             .is_some_and(|f| f.set_dock_route(p, route))
     }
 
+    /// `p` 处是不是立体仓库的操作台。
+    pub fn is_bay(&self, p: BlockPos) -> bool {
+        let factory = self.dim.simulation.state().factory.as_ref();
+        factory.is_some_and(|f| f.bay_view(p).is_some())
+    }
+
+    /// 按发货按钮的设置文本（`bay:<物品键>`）设单；不是操作台或没有这种货返回 `false`。
+    pub fn set_bay_order(&mut self, p: BlockPos, spec: &str) -> bool {
+        self.dim
+            .simulation
+            .edit(mw_mod_machine::MACHINE_ID)
+            .and_then(|m| m.factory.as_mut())
+            .is_some_and(|f| f.order_bay(p, spec))
+    }
+
     /// 开关厂房里 `p` 这台控制柜；那里不是时返回 `false`。
     pub fn set_plant_switch(&mut self, p: BlockPos, on: bool) -> bool {
         self.dim

@@ -1,7 +1,7 @@
 //! 传感器：时钟只认游戏时间，其余看宿主报来的现状。
 
 use mw_circuit::*;
-use mw_world::Registry;
+use mw_world::{coord, Registry};
 
 const AT: Cell = [0, 0, 0];
 const LAMP: Cell = [1, 0, 0];
@@ -63,8 +63,8 @@ fn moon_strength_and_presence() {
     let mut player = wired(Sensor::Player);
     let mut mob = wired(Sensor::Mob);
     let seen = |d: i32| Senses {
-        players: vec![[d, 0, 0]],
-        mobs: vec![[0, 0, d]],
+        players: vec![[coord(d), 0, 0]],
+        mobs: vec![[0, 0, coord(d)]],
         ..Senses::default()
     };
     for (d, near_player, near_mob) in [(8, true, true), (9, false, true), (25, false, false)] {

@@ -5,6 +5,8 @@
 mod hosted;
 mod scripts;
 mod side;
+mod window_scripts;
+mod windows;
 
 use side::{Seen, Side};
 
@@ -45,4 +47,22 @@ parity!(
     sand_falls_when_its_support_goes,
     tilling_and_sowing,
     a_campfire_takes_ore,
+);
+
+macro_rules! window_parity {
+    ($($name:ident),* $(,)?) => {$(
+        #[test]
+        fn $name() {
+            same(window_scripts::$name);
+        }
+    )*};
+}
+
+window_parity!(
+    items_move_around_the_bag,
+    a_chest_takes_and_gives_back,
+    planks_and_a_bench_are_crafted,
+    a_furnace_smelts_ore,
+    shift_clicking_into_a_furnace,
+    a_chest_set_by_command_opens,
 );

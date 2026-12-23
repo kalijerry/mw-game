@@ -1,3 +1,4 @@
+use mw_coord::coord;
 use mw_vault::channels::Verdict;
 use mw_vault::media::{Medium, Store};
 use mw_vault::register_vault_blocks;
@@ -25,7 +26,7 @@ impl Rig {
     }
 
     fn put(&mut self, name: &str, at: [i32; 3]) -> BlockPos {
-        let pos = BlockPos::new(at[0], at[1], at[2]);
+        let pos = BlockPos::new(coord(at[0]), coord(at[1]), coord(at[2]));
         let id = self.reg.lookup(&format!("base:vault_{name}")).unwrap();
         self.world.set_block(pos, id);
         self.sync();

@@ -260,11 +260,12 @@ impl Stock for NetStock<'_> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use mw_world::Coord;
 
     #[test]
     fn only_a_few_disconnected_networks_keep_their_index() {
         let mut racks = Racks::new();
-        let list = |x: i32| -> RackList { [BlockPos::new(x, 0, 0)].into() };
+        let list = |x: Coord| -> RackList { [BlockPos::new(x, 0, 0)].into() };
         for x in 0..20 {
             let mut d = Store::disk(Medium::Item, 1).unwrap();
             d.insert(1, 5);

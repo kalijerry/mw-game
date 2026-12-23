@@ -179,6 +179,7 @@ impl VoxelGame {
             if !self.player.body.can_fly {
                 let amount = fall_damage(self.life.dom.vitals.config(), l.fall);
                 let amount = crate::trinket_effects::fall_reduced(survival.as_deref(), amount);
+                let amount = self.nutrition().buffs.fall_after(amount);
                 let hit = self.life_damage(DamageSource::Fall, amount);
                 died = died.or(hit.filter(|h| h.died).map(|h| h.source));
             }
@@ -228,6 +229,7 @@ impl VoxelGame {
             // 自然回复是否允许、是否快回与是否饥饿扣血由饮食域决定，`run_life` 会覆盖这里的值。
             regen: true,
             fast_regen: false,
+            regen_percent: self.nutrition().buffs.regen_percent(),
             starving: false,
             max_air_ms: self.life.max_air_ms,
         }
