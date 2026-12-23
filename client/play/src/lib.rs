@@ -106,8 +106,6 @@ mod game_budget;
 mod game_edit;
 mod game_edit_finish;
 #[cfg(test)]
-mod game_edit_finish_tests;
-#[cfg(test)]
 mod game_edit_tests;
 mod game_interact;
 mod game_step;

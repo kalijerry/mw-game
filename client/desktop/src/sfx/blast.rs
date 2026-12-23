@@ -23,13 +23,13 @@ pub struct BlastSound {
     pending: Vec<(f32, Boom)>,
 }
 
-fn distance(a: [f32; 3], b: [f32; 3]) -> f32 {
-    (0..3).map(|i| (a[i] - b[i]).powi(2)).sum::<f32>().sqrt()
+fn distance(a: [f64; 3], b: [f64; 3]) -> f32 {
+    (0..3).map(|i| (a[i] - b[i]).powi(2)).sum::<f64>().sqrt() as f32
 }
 
 impl BlastSound {
     /// 收下新的爆炸，推进 `dt` 秒，返回这一帧传到耳边的声音。
-    pub fn update(&mut self, dt: f32, ear: [f32; 3], seen: u64, new: &[Boom]) -> Vec<Cue> {
+    pub fn update(&mut self, dt: f32, ear: [f64; 3], seen: u64, new: &[Boom]) -> Vec<Cue> {
         self.seen = seen;
         for boom in new {
             let far = distance(boom.at, ear);
@@ -59,7 +59,7 @@ impl BlastSound {
     }
 }
 
-fn cue(ear: [f32; 3], boom: Boom) -> Cue {
+fn cue(ear: [f64; 3], boom: Boom) -> Cue {
     // 0（一个）到 1（两百五十六个以上）。
     let size = ((boom.charges.max(1) as f32).log2() / 8.0).min(1.0);
     let sound = if distance(boom.at, ear) > FAR {
@@ -77,9 +77,9 @@ fn cue(ear: [f32; 3], boom: Boom) -> Cue {
 mod tests {
     use super::*;
 
-    const EAR: [f32; 3] = [0.0; 3];
+    const EAR: [f64; 3] = [0.0; 3];
 
-    fn boom(x: f32, charges: u32) -> Boom {
+    fn boom(x: f64, charges: u32) -> Boom {
         Boom {
             at: [x, 0.0, 0.0],
             charges,

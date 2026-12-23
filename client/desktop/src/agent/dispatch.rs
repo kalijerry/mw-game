@@ -1,7 +1,7 @@
 //! 非游戏局场景（标题界面与性能测试页）的代理命令处理与共享输入注入。
 
 use crate::agent::{
-    self, inject, parse, parse_input,
+    self, actuate, inject, parse, parse_input, profile,
     queue::{ActiveTask, TaskRunner, TickStep},
 };
 use serde_json::{json, Value};
@@ -24,12 +24,20 @@ pub fn pump_non_play(
 
     let mut quit = false;
     agent::drain_mailbox(|req| {
+        if let Err(e) = profile::check_request(profile::active_profile(), req) {
+            return agent::err_json(e);
+        }
         let cmd = req.get("cmd").and_then(Value::as_str).unwrap_or("");
         match cmd {
-            "agent.state" => json!({
+            "agent.state" | "agent.ego_state" => json!({
                 "ok": true,
+                "profile": profile::active_profile().as_str(),
                 "mode": "survival",
                 "screen": screen,
+                "active_screen": screen,
+                "coords_visible": false,
+                "pointer_locked": false,
+                "cursor_visible": true,
                 "player": Value::Null,
                 "held": Value::Null,
                 "target": Value::Null,
@@ -44,8 +52,40 @@ pub fn pump_non_play(
             }),
             "agent.events" => json!({
                 "ok": true,
-                "events": agent::events_since(parse::parse_events(req)),
+                "events": profile::sanitize_events(
+                    agent::events_since(parse::parse_events(req)),
+                    profile::active_profile(),
+                    false,
+                ),
             }),
+            "agent.widget_act" => {
+                let elems = agent::ui_elements();
+                match actuate::resolve_widget_action(&elems, req) {
+                    Ok((action, pos)) => {
+                        for mr in actuate::widget_mouse_requests(&action, pos) {
+                            inject::push_egui_mouse(&mr);
+                        }
+                        if let Some(text) = action.text.as_deref() {
+                            if action.kind == mw_playtest::WidgetActionKind::SetText {
+                                agent::push_egui_event(egui::Event::Text(text.to_string()));
+                            } else if action.kind == mw_playtest::WidgetActionKind::KeyPress {
+                                if let Ok((k, a)) = actuate::parse_widget_key(&action) {
+                                    inject::push_egui_key(&k, a);
+                                }
+                            }
+                        }
+                        window.request_redraw();
+                        json!({"ok": true, "target_id": action.target_id})
+                    }
+                    Err(e) => agent::err_json(e),
+                }
+            }
+            "agent.think_pause" => {
+                let err = actuate::check_think_pause_target(screen, false, false)
+                    .err()
+                    .unwrap_or_else(|| "当前界面不支持思考暂停".into());
+                agent::err_json(err)
+            }
             "agent.key" => match parse_input::parse_key_req(req) {
                 Ok(kr) => {
                     inject::push_egui_key(&kr.key, kr.action);
@@ -91,7 +131,11 @@ pub fn pump_non_play(
             let _ = reply.send(json!({
                 "ok": true,
                 "screen": screen,
-                "events": agent::events_since(events_from),
+                "events": profile::sanitize_events(
+                    agent::events_since(events_from),
+                    profile::active_profile(),
+                    false,
+                ),
             }));
         }
         _ => {}

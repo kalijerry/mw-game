@@ -14,6 +14,7 @@ impl Worker {
                 creative: snap.creative,
                 data: snap.data,
             });
+            self.emit(SessionEvent::Progress(snap.ench));
         }
     }
 }

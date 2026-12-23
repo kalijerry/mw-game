@@ -233,7 +233,7 @@ impl VaultScreen {
         draw_pointer(out, reg, &self.bag.panel, player.cursor, &stack, self.size);
         let (x, y) = self.pointer;
         if player.cursor.0.is_some() && self.grid_rect().contains(x, y) {
-            out.frame(self.grid_rect(), CYAN, 2.0);
+            out.frame(self.grid_rect(), out.look.tokens().func_vault.fg, 2.0);
         }
     }
 }

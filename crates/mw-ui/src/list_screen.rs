@@ -1,20 +1,18 @@
-//! 物品名单页：分拣管每个出口一份白名单，入口过滤也用它。
+//! 物品名单页：分拣管与筛管名单，集成模糊搜索物品选择器与规则卡片编辑器。
 //!
-//! 界面不认识物流包。它拿到若干行名单和一排候选物品，玩家点候选加进选中的那一行，
-//! 点名单里的物品取消，点“应用”时返回 [`ListChoice`]，外壳再把它翻译成自己的设置。
-//! 名单里放的是物品种类，不消耗背包里的东西。
-//!
-//! 每一行也可以改用规则卡片（见 `rules`）：这时行里不放物品，应用时返回规则文本。
+//! 界面不认识物流包。它拿到若干行名单和置顶候选物品表，键入搜索词或切换全表时可
+//! 从完整物品表挑选任意物品加入选中行，点名单里的物品取消，点“应用”时返回 [`ListChoice`]。
 
 mod draw;
+mod layout;
 mod rules;
 
 use crate::action::UiAction;
+use crate::console_picker::PickerFilter;
 use crate::draw::{Align, DrawList, Rect};
 use crate::input::{Button, Key, UiEvent};
 use crate::theme::*;
 use crate::ui_audio::UiSound;
-use crate::widgets::{grid_rects, grid_width};
 use mw_items::{ItemId, ItemRegistry, ItemStack};
 
 /// 一行名单：左边的名字和已选物品。
@@ -52,6 +50,7 @@ pub struct ListScreen {
     rect: Rect,
     size: (f32, f32),
     pointer: (f32, f32),
+    picker: PickerFilter,
     editor: Option<rules::Editor>,
     /// 这一页的规则能不能改用代码写；只有管线页能。
     code: bool,
@@ -59,8 +58,7 @@ pub struct ListScreen {
 }
 
 impl ListScreen {
-    /// `cap` 是一行至多放几项；`candidates` 是可加进名单的物品种类（外壳通常给背包里有的），
-    /// 带各自的登记键。
+    /// `cap` 是一行至多放几项；`candidates` 是置顶候选物品种类，带各自的登记键。
     pub fn new(
         size: (f32, f32),
         title: String,
@@ -69,17 +67,6 @@ impl ListScreen {
         cap: usize,
     ) -> Self {
         let (candidates, keys): (Vec<ItemId>, Vec<String>) = candidates.into_iter().unzip();
-        let cand_rows = candidates.len().div_ceil(COLS).clamp(1, 4);
-        let step = SLOT_SIZE + SLOT_GAP;
-        let w = grid_width(COLS).max(LABEL_W + cap as f32 * step + RULE_W) + 2.0 * PAD;
-        let h =
-            28.0 + rows.len() as f32 * ROW_H + 22.0 + cand_rows as f32 * step + 12.0 + 30.0 + PAD;
-        let rect = Rect::new(
-            ((size.0 - w) / 2.0).floor().max(0.0),
-            ((size.1 - h) / 2.0).floor().max(0.0),
-            w,
-            h,
-        );
         let mut screen = Self {
             rows,
             candidates,
@@ -87,9 +74,10 @@ impl ListScreen {
             cap,
             selected: 0,
             title,
-            rect,
+            rect: Rect::new(0.0, 0.0, 0.0, 0.0),
             size,
             pointer: (0.0, 0.0),
+            picker: PickerFilter::default(),
             editor: None,
             code: false,
             sounds: Vec::new(),
@@ -97,6 +85,7 @@ impl ListScreen {
         for r in &mut screen.rows {
             r.items.truncate(cap);
         }
+        screen.compute_rect();
         screen
     }
 
@@ -105,67 +94,9 @@ impl ListScreen {
         std::mem::take(&mut self.sounds)
     }
 
-    fn row_y(&self, row: usize) -> f32 {
-        self.rect.y + 28.0 + row as f32 * ROW_H
-    }
-
-    fn chips(&self, row: usize) -> Vec<Rect> {
-        let step = SLOT_SIZE + SLOT_GAP;
-        (0..self.rows[row].items.len())
-            .map(|i| {
-                Rect::new(
-                    self.rect.x + PAD + LABEL_W + i as f32 * step,
-                    self.row_y(row),
-                    SLOT_SIZE,
-                    SLOT_SIZE,
-                )
-            })
-            .collect()
-    }
-
-    fn row_label(&self, row: usize) -> Rect {
-        Rect::new(self.rect.x + PAD, self.row_y(row), LABEL_W - 4.0, SLOT_SIZE)
-    }
-
-    fn rule_button(&self, row: usize) -> Rect {
-        Rect::new(
-            self.rect.right() - PAD - RULE_W + 4.0,
-            self.row_y(row),
-            RULE_W - 4.0,
-            SLOT_SIZE,
-        )
-    }
-
-    /// 有规则的行里，名单位置显示的那一条摘要。
-    fn summary(&self, row: usize) -> Rect {
-        let x = self.rect.x + PAD + LABEL_W;
-        Rect::new(
-            x,
-            self.row_y(row),
-            self.rule_button(row).x - 4.0 - x,
-            SLOT_SIZE,
-        )
-    }
-
-    fn candidate_cells(&self) -> Vec<Rect> {
-        let y = self.row_y(self.rows.len()) + 22.0;
-        let mut cells = grid_rects(
-            self.rect.x + PAD,
-            y,
-            COLS,
-            self.candidates.len().div_ceil(COLS),
-        );
-        cells.truncate(self.candidates.len());
-        cells
-    }
-
-    fn buttons(&self) -> (Rect, Rect) {
-        let y = self.rect.bottom() - PAD - 26.0;
-        let half = (self.rect.w - 3.0 * PAD) / 2.0;
-        (
-            Rect::new(self.rect.x + PAD, y, half, 26.0),
-            Rect::new(self.rect.x + 2.0 * PAD + half, y, half, 26.0),
-        )
+    /// 是否正处于搜索框或规则文本输入状态（供桌面层开启 IME）。
+    pub fn typing(&self) -> bool {
+        self.picker.focused || self.editor.is_some()
     }
 
     fn apply(&mut self) -> Vec<UiAction> {
@@ -181,6 +112,15 @@ impl ListScreen {
     }
 
     pub fn event(&mut self, ev: &UiEvent) -> Vec<UiAction> {
+        self.event_inner(ev, None)
+    }
+
+    /// 带物品注册表的事件处理（支持按中文/英文展示名与键名双向模糊搜索全表）。
+    pub fn event_with(&mut self, ev: &UiEvent, reg: &ItemRegistry) -> Vec<UiAction> {
+        self.event_inner(ev, Some(reg))
+    }
+
+    fn event_inner(&mut self, ev: &UiEvent, reg: Option<&ItemRegistry>) -> Vec<UiAction> {
         if self.editor.is_some() {
             return match self.editor_event(ev) {
                 Some(row) => self.apply_and_code(row),
@@ -189,28 +129,70 @@ impl ListScreen {
         }
         match *ev {
             UiEvent::Key(Key::Escape) => {
+                if self.picker.focused && !self.picker.query.is_empty() {
+                    self.picker.query.clear();
+                    self.picker.reset_scroll();
+                    self.sounds.push(UiSound::Click);
+                    return vec![];
+                }
                 self.sounds.push(UiSound::Back);
                 return vec![UiAction::Closed];
             }
             UiEvent::Key(Key::Enter) => return self.apply(),
+            UiEvent::Char(c) if self.picker.focused && !c.is_control() => {
+                self.picker.query.push(c);
+                self.picker.reset_scroll();
+            }
+            UiEvent::Key(Key::Backspace) if self.picker.focused => {
+                if self.picker.query.pop().is_some() {
+                    self.picker.reset_scroll();
+                }
+            }
+            UiEvent::Scroll(d) => {
+                let total = self
+                    .picker
+                    .match_items(&self.candidates, Some(&self.keys), reg)
+                    .len();
+                self.picker.scroll(d, total, COLS, self.vis_cand_rows());
+            }
             UiEvent::Move { x, y } => self.pointer = (x, y),
             UiEvent::Press {
                 button: Button::Left,
                 ..
-            } => return self.click(),
+            } => return self.click(reg),
             _ => {}
         }
         vec![]
     }
 
-    fn click(&mut self) -> Vec<UiAction> {
+    fn click(&mut self, reg: Option<&ItemRegistry>) -> Vec<UiAction> {
         let (x, y) = self.pointer;
+        let bar = self.search_bar();
+        if self.picker.all_rect(bar).contains(x, y) {
+            self.picker.show_all = !self.picker.show_all;
+            self.picker.reset_scroll();
+            self.sounds.push(UiSound::Toggle(self.picker.show_all));
+            return vec![];
+        }
+        if let Some(clear) = self.picker.clear_rect(bar) {
+            if clear.contains(x, y) {
+                self.picker.query.clear();
+                self.picker.reset_scroll();
+                self.picker.focused = true;
+                self.sounds.push(UiSound::Click);
+                return vec![];
+            }
+        }
+        if self.picker.field_rect(bar).contains(x, y) {
+            self.picker.focused = true;
+            return vec![];
+        }
+        self.picker.focused = false;
         for row in 0..self.rows.len() {
             let ruled = self.rows[row].rule.is_some();
             if self.rule_button(row).contains(x, y) || (ruled && self.summary(row).contains(x, y)) {
                 self.selected = row;
                 self.sounds.push(UiSound::Click);
-                // 脚本规则在卡片页里显示不了，直接去代码编辑。
                 let rule = self.rows[row].rule.as_deref();
                 if rule.is_some_and(|r| r.starts_with(mw_filter::SCRIPT_PREFIX)) {
                     return self.apply_and_code(row);
@@ -228,8 +210,16 @@ impl ListScreen {
                 self.sounds.push(UiSound::Click);
             }
         }
-        if let Some(i) = self.candidate_cells().iter().position(|r| r.contains(x, y)) {
-            let item = self.candidates[i];
+        let matched = self
+            .picker
+            .match_items(&self.candidates, Some(&self.keys), reg);
+        let vis = self.picker.visible(&matched, COLS, self.vis_cand_rows());
+        if let Some(pos) = self
+            .candidate_cells(vis.len())
+            .iter()
+            .position(|r| r.contains(x, y))
+        {
+            let item = vis[pos].0;
             let target = &mut self.rows[self.selected];
             let ruled = target.rule.is_some();
             let row = &mut target.items;

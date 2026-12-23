@@ -67,8 +67,10 @@ fn catalog(names: &[String]) -> Result<Catalog> {
 
 impl Yard {
     pub(in crate::authority) fn open(names: &[String]) -> Result<Self> {
+        let mut fleet = Fleet::new(Tune::default());
+        fleet.set_atmosphere(mw_fleet::AtmosphereProfile::overworld());
         Ok(Self {
-            fleet: Fleet::new(Tune::default()),
+            fleet,
             catalog: catalog(names)?,
             drivers: BTreeMap::new(),
             loose_keys: BTreeSet::new(),

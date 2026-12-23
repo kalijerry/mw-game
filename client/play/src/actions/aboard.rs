@@ -75,7 +75,7 @@ fn pickup(
         action,
         expect: Vec::new(),
     };
-    let real = stand(players, eye.as_dvec3().to_array(), now_ms);
+    let real = stand(players, eye.to_array(), now_ms);
     let mut boxes = mw_mod_containers::Containers::new(p.base.items.clone());
     let snap = TerrainSnap::empty(specs.clone());
     let views = BaseViews {
