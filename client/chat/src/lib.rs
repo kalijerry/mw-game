@@ -19,6 +19,8 @@ pub mod log;
 pub mod parse;
 pub mod spec;
 mod suggest;
+pub mod usage;
+mod usage_meta;
 
 pub use chat::{Chat, ChatKey, Submitted};
 pub use command::{
@@ -33,3 +35,4 @@ pub use mw_cheats::Done;
 pub use mw_core::names;
 pub use parse::parse;
 pub use spec::{suggest, Spec, SPECS};
+pub use usage::{arg_hint, ArgHint};
