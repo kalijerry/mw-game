@@ -26,7 +26,7 @@ pub struct Side {
     pub(crate) asked: Option<BlockPos>,
     /// 这次右键要开的机器，或只是可使用的方块。
     opened: Option<BlockPos>,
-    walking: bool,
+    pub(crate) walking: bool,
     /// 出生点脚下那块地面上方的一格，场地按它定位。
     pub(crate) origin: [Coord; 3],
     pub seen: Seen,

@@ -50,6 +50,10 @@ pub(super) fn prepare_landing(st: &mut AuthorityState, ticket: &[u8; 32]) {
     let Some((player, _)) = st.grants.authorize_any(ticket) else {
         return;
     };
+    if st.players.remembered(player, st.cur_dim.as_str()).is_none() {
+        // 失败就按原样往下走，落点查找会给出拒绝原因。
+        let _ = super::voyage::seed_spawn(st);
+    }
     // 站在区块边上时身体压着几列，少载一列落点核对就不过。
     let mut chunks = std::collections::BTreeSet::new();
     if let Some(p) = st.players.remembered(player, st.cur_dim.as_str()) {

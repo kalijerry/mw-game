@@ -121,6 +121,7 @@ impl Worker {
                     transport,
                     requirements: server,
                 });
+                let before = self.client.scope();
                 let spawn = match self.client.fetch_spawn(self.cfg.mode).await {
                     Ok(spawn) => spawn,
                     Err(error) => {
@@ -146,6 +147,10 @@ impl Worker {
                 }
                 self.source.set_open_view(spawn.view);
                 self.source.set_land(spawn.land);
+                // 断线重连前换过维度（换维瞬间在途的位姿会被拒，走到这里），主线程也要知道。
+                if spawn.scope != before {
+                    self.emit(SessionEvent::DimensionChanged { scope: spawn.scope });
+                }
                 self.install_spawn(spawn.feet);
                 self.connected = true;
                 self.attempt = 0;
