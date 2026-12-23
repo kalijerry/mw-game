@@ -1688,6 +1688,14 @@ dependencies = [
 ]
 
 [[package]]
+name = "mw-mod-survey"
+version = "0.2.0"
+dependencies = [
+ "mw-runtime",
+ "mw-survey",
+]
+
+[[package]]
 name = "mw-mod-terrain"
 version = "0.2.0"
 dependencies = [
@@ -1882,6 +1890,7 @@ dependencies = [
  "mw-mod-research",
  "mw-mod-seaport",
  "mw-mod-structure",
+ "mw-mod-survey",
  "mw-mod-vault",
  "mw-mod-waypoints",
  "mw-physics",
@@ -2177,6 +2186,14 @@ dependencies = [
  "mw-world",
  "serde",
  "serde_json",
+]
+
+[[package]]
+name = "mw-survey"
+version = "0.2.0"
+dependencies = [
+ "mw-coord",
+ "mw-save",
 ]
 
 [[package]]
