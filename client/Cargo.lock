@@ -2043,6 +2043,7 @@ dependencies = [
  "mw-save",
  "mw-scene",
  "mw-space-store",
+ "mw-stack",
  "mw-stream",
  "mw-telemetry",
  "mw-trials",
@@ -3005,6 +3006,7 @@ dependencies = [
  "mw-space-fall",
  "mw-space-store",
  "mw-space-walk",
+ "mw-stack",
  "mw-telemetry",
  "mw-transport",
  "mw-vault-host",
@@ -3518,6 +3520,14 @@ dependencies = [
  "mw-space",
  "mw-space-store",
  "mw-world",
+]
+
+[[package]]
+name = "mw-stack"
+version = "0.2.0"
+dependencies = [
+ "libc",
+ "object",
 ]
 
 [[package]]
@@ -4284,6 +4294,15 @@ dependencies = [
  "objc2 0.5.3",
  "objc2-core-location",
  "objc2-foundation 0.2.2",
+]
+
+[[package]]
+name = "object"
+version = "0.37.3"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "ff76201f031d8863c38aa7f905eca4f53abbfa15f609db4277d44cd8938f33fe"
+dependencies = [
+ "memchr",
 ]
 
 [[package]]

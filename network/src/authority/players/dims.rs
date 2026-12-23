@@ -38,6 +38,16 @@ impl Players {
         c.extra_rev += 1;
     }
 
+    /// 记下玩家在某个维度该从哪里入场（别人把他传过去时用）。
+    pub(in crate::authority) fn remember(&mut self, player: PlayerId, dim: &str, feet: [f64; 3]) {
+        if let Some(c) = self.carry.get_mut(&player.0) {
+            if c.at.contains_key(dim) || c.at.len() < mw_player_store::MAX_REMEMBERED {
+                c.at.insert(dim.to_owned(), feet);
+                c.extra_rev += 1;
+            }
+        }
+    }
+
     /// 只改所在维度，不记位置（登录回退）。
     pub(in crate::authority) fn set_dimension(&mut self, player: PlayerId, dim: &str) {
         self.change_dimension(player, dim, None);

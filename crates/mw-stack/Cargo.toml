@@ -1,0 +1,12 @@
+[package]
+name = "mw-stack"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+
+[dependencies]
+object = { version = "0.37", default-features = false, features = ["std", "read_core", "elf", "pe", "macho"] }
+
+[target.'cfg(any(target_os = "linux", target_os = "macos"))'.dependencies]
+libc = "0.2"

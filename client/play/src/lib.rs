@@ -206,6 +206,9 @@ mod sites_api;
 pub mod sky_towers;
 #[cfg(feature = "factory")]
 pub mod sorter_api;
+mod space_hud;
+#[cfg(test)]
+mod space_hud_tests;
 pub mod spaces;
 mod spectacle_view;
 #[cfg(feature = "factory")]

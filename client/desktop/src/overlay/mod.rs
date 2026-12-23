@@ -47,6 +47,8 @@ mod hurt_draw;
 mod init;
 mod keys;
 mod map_aerial;
+mod map_claims;
+mod map_claims_drawer;
 mod map_docks;
 mod map_draw;
 mod map_full;
@@ -72,6 +74,8 @@ pub(crate) use hud::facing;
 pub(crate) use remote_words::server_words;
 mod probe_panel;
 mod say;
+mod space_hud;
+mod space_hud_env;
 mod stage;
 mod status_draw;
 pub(crate) mod theme_bridge;
@@ -81,6 +85,7 @@ mod vitals_draw;
 mod vitals_icons;
 mod vitals_layout;
 mod web_console;
+mod web_pairing;
 
 pub use clock::DayClock;
 pub use dash_draw::{DashLine, DashTone};
@@ -180,6 +185,8 @@ pub struct Overlay {
     net_action: RefCell<Option<NetAction>>,
     net_focus: std::cell::Cell<bool>,
     map_sidebar_cmd: RefCell<Option<map_sidebar::MapCmd>>,
+    claim_team_draft: RefCell<String>,
+    web_pairing_cmd: RefCell<Option<web_pairing::WebPairingCmd>>,
     /// 音效：每帧由窗口循环喂游戏状态。
     pub sfx: crate::sfx::Sfx,
 }
@@ -242,14 +249,11 @@ impl Overlay {
         if let Some(web) = &mut self.web {
             web.tick(game, &self.waypoints);
         }
-        if self.minimap {
-            self.dots.collect(game);
-        }
         let visible = self.minimap || self.map.open;
         if visible {
-            self.dots.collect(game);
             let changed = self.map_feed.step(game, &mut self.cache);
             self.gfx.borrow_mut().columns_changed(&self.cache, &changed);
+            self.dots.collect(game, &self.cache);
         }
     }
 }
@@ -270,6 +274,8 @@ mod tests_life;
 mod tests_minimap;
 #[cfg(test)]
 mod tests_rect;
+#[cfg(test)]
+mod tests_s11;
 #[cfg(test)]
 mod tests_singleplayer;
 #[cfg(test)]

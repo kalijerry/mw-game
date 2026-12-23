@@ -4,6 +4,7 @@ use super::AuthorityState;
 use crate::authority::block_table::WalkBoxes;
 use crate::authority::{TerrainSnapshot, TERRAIN_ID};
 use mw_coord::Coord;
+use mw_session::PlayerId;
 use mw_world::{Aabb, BlockAccess, BlockId, BlockPos, Chunk, ChunkPos};
 use std::collections::BTreeMap;
 
@@ -58,6 +59,23 @@ pub(in crate::authority) fn clear_with_height(
     to: [f64; 3],
     height: f64,
 ) -> bool {
+    let may = |p| st.grants.authorize(ticket, p).is_some();
+    clear_where(st, &may, from, to, height)
+}
+
+/// 玩家站在 `feet` 是否放得下身体；按玩家号核对区块，不需要票据。
+pub(super) fn clear_for(st: &AuthorityState, player: PlayerId, feet: [f64; 3]) -> bool {
+    let may = |p| st.grants.allowed(player, p);
+    clear_where(st, &may, feet, feet, STAND_HEIGHT)
+}
+
+fn clear_where(
+    st: &AuthorityState,
+    may: &dyn Fn(ChunkPos) -> bool,
+    from: [f64; 3],
+    to: [f64; 3],
+    height: f64,
+) -> bool {
     if !in_world(from) || !in_world(to) {
         return false;
     }
@@ -69,7 +87,7 @@ pub(in crate::authority) fn clear_with_height(
     path_clear_with_height(
         &mut |p| {
             if last_chunk != Some(p.chunk()) {
-                st.grants.authorize(ticket, p.chunk())?;
+                may(p.chunk()).then_some(())?;
                 last_chunk = Some(p.chunk());
             }
             terrain.chunks.get(&p.chunk())?;
