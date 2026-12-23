@@ -1905,6 +1905,18 @@ dependencies = [
 ]
 
 [[package]]
+name = "mw-container-migration"
+version = "0.2.0"
+dependencies = [
+ "mw-items",
+ "mw-migrate",
+ "mw-runtime",
+ "mw-sandbox",
+ "mw-save",
+ "mw-world",
+]
+
+[[package]]
 name = "mw-content"
 version = "0.2.0"
 dependencies = [
@@ -3106,6 +3118,7 @@ dependencies = [
  "mw-combat",
  "mw-command",
  "mw-construct",
+ "mw-container-migration",
  "mw-content",
  "mw-core",
  "mw-crew",

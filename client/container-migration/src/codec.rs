@@ -2,13 +2,15 @@
 use mw_items::{ItemData, ItemRegistry, ItemStack};
 use mw_world::{take_pos, BlockPos};
 
-pub(crate) fn len(n: usize) -> Result<[u8; 4], String> {
+/// 将长度编码为小端 `u32`；超出上限时报错。
+pub fn len(n: usize) -> Result<[u8; 4], String> {
     Ok(u32::try_from(n)
         .map_err(|_| format!("长度 {n} 超出存档上限"))?
         .to_le_bytes())
 }
 
-pub(crate) fn text(out: &mut Vec<u8>, value: &str, field: &str) -> Result<(), String> {
+/// 写入带小端 `u16` 字节长度前缀的 UTF-8 文本；超过 65535 字节时报错且不修改输出缓冲。
+pub fn text(out: &mut Vec<u8>, value: &str, field: &str) -> Result<(), String> {
     let size = u16::try_from(value.len())
         .map_err(|_| format!("{field} 长 {} 字节，最多 65535 字节", value.len()))?;
     out.extend(size.to_le_bytes());
@@ -16,7 +18,8 @@ pub(crate) fn text(out: &mut Vec<u8>, value: &str, field: &str) -> Result<(), St
     Ok(())
 }
 
-pub(crate) fn slot(
+/// 写入单个物品槽位：空槽写空键，非空槽写稳定物品键、数量和按字典序排列的附加数据项。
+pub fn slot(
     out: &mut Vec<u8>,
     stack: Option<ItemStack>,
     items: &ItemRegistry,
@@ -47,26 +50,39 @@ pub(crate) fn slot(
     Ok(())
 }
 
-pub(crate) struct Reader<'a>(pub &'a [u8]);
+/// 容器存档载荷的顺序二进制读取器。
+pub struct Reader<'a>(pub &'a [u8]);
+
 impl<'a> Reader<'a> {
+    /// 读取并消耗前 `n` 个字节。
     pub fn take(&mut self, n: usize) -> Result<&'a [u8], String> {
         let (bytes, rest) = self.0.split_at_checked(n).ok_or("存档被截断")?;
         self.0 = rest;
         Ok(bytes)
     }
+
+    /// 读取小端 `u32`。
     pub fn word(&mut self) -> Result<u32, String> {
         Ok(u32::from_le_bytes(self.take(4)?.try_into().unwrap()))
     }
+
+    /// 读取小端 `u64`（毫秒时钟）。
     pub fn time(&mut self) -> Result<u64, String> {
         Ok(u64::from_le_bytes(self.take(8)?.try_into().unwrap()))
     }
+
+    /// 读取方块坐标。
     pub fn pos(&mut self) -> Result<BlockPos, String> {
         take_pos(&mut self.0)
     }
+
+    /// 读取带小端 `u16` 长度前缀的 UTF-8 文本。
     pub fn text(&mut self) -> Result<&'a str, String> {
         let n = u16::from_le_bytes(self.take(2)?.try_into().unwrap());
         std::str::from_utf8(self.take(n.into())?).map_err(|_| "文本不是有效 UTF-8".into())
     }
+
+    /// 读取单个物品槽位；`legacy` 为真时不读取附加数据表（用于熔炉 v1）。
     pub fn slot(
         &mut self,
         items: &ItemRegistry,
@@ -105,6 +121,8 @@ impl<'a> Reader<'a> {
         }
         Ok(Some(stack))
     }
+
+    /// 确认输入已全部消费，无尾随多余字节。
     pub fn finish(self) -> Result<(), String> {
         if !self.0.is_empty() {
             return Err("存档末尾有多余字节".into());
@@ -116,34 +134,6 @@ impl<'a> Reader<'a> {
 #[cfg(test)]
 mod tests {
     use super::*;
-
-    #[test]
-    fn item_bytes_round_trip_across_catalogs_without_serializing_handles() {
-        let (first, _) = crate::default_items().unwrap();
-        let (second, _) = crate::default_items().unwrap();
-        let raw = ItemStack::new(first.id("stone").unwrap(), 2);
-        let a = first.with_entry(raw, "a", Some(Vec::new()));
-        let b = first.with_entry(a, "x", Some(vec![0, 255]));
-        let mut bytes = Vec::new();
-        slot(&mut bytes, Some(b), &first).unwrap();
-        assert_eq!(
-            bytes,
-            b"\x05\0stone\x02\0\0\0\x02\0\0\0\x01\0a\0\0\0\0\x01\0x\x02\0\0\0\0\xff"
-        );
-        let mut r = Reader(&bytes);
-        let decoded = r.slot(&second, false).unwrap().unwrap();
-        r.finish().unwrap();
-        assert_eq!(decoded.count, 2);
-        assert_ne!(decoded.data, b.data);
-        assert_eq!(second.entry(decoded, "a").unwrap(), Vec::<u8>::new());
-        assert_eq!(second.entry(decoded, "x").unwrap(), [0, 255]);
-        let mut duplicate = bytes.clone();
-        duplicate[24] = b'a';
-        assert!(Reader(&duplicate).slot(&second, false).is_err());
-        for end in 0..bytes.len() {
-            assert!(Reader(&bytes[..end]).slot(&second, false).is_err());
-        }
-    }
 
     #[test]
     fn text_limit_round_trips_the_last_complete_codepoint() {

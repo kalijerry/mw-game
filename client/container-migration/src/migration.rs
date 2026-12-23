@@ -1,10 +1,6 @@
-//! 在宿主持有 SaveLock 期间预检两个域。旧布局共用迁移日志，代文件只提交一次。
-use crate::chests::Chests;
-use crate::container_legacy::Legacy;
-use crate::furnaces::Furnaces;
-use crate::saving::Saving;
-use crate::saving_meta::{migrate_report_notices, migrate_stamp, SaveNotice};
-use crate::{chests_save as chest, furnaces_save as furnace};
+//! 在宿主持有 `SaveLock` 期间预检箱子与熔炉两个域。旧布局共用迁移日志，代文件只提交一次。
+use crate::legacy::{chests_v1_to_v2, Legacy};
+use crate::target::{migrate_report_notices, ContainerTarget, MigrationNotice};
 use mw_migrate::{
     Context, CorruptPolicy, MigrateError, Migration, Options, Outcome, Payload, Scope,
 };
@@ -18,6 +14,7 @@ struct Step {
     before: Vec<u8>,
     after: Vec<u8>,
 }
+
 impl Migration for Step {
     fn scope(&self) -> Scope {
         Scope::State(self.name.into())
@@ -33,7 +30,10 @@ impl Migration for Step {
     }
 }
 
-pub(crate) fn read(store: &DirStore, dir: &Path, key: &str) -> Result<Option<Vec<u8>>, String> {
+/// 无副作用地读取指定状态域；若为分页目录则按页拼接成完整字节。
+///
+/// 当域在代文件布局中缺失但磁盘仍留有旧域文件或隔离文件时报错，防止把损坏域当成空域。
+pub fn read(store: &DirStore, dir: &Path, key: &str) -> Result<Option<Vec<u8>>, String> {
     let data = store
         .read_state_checked(key)
         .map_err(|e| format!("{key}：{e}"))?;
@@ -71,17 +71,17 @@ pub(crate) fn read(store: &DirStore, dir: &Path, key: &str) -> Result<Option<Vec
 fn prepare(
     store: &DirStore,
     dir: &Path,
-    c: &mut Chests,
-    locks: &mut mw_mod_containers::Locks,
-    f: &mut Furnaces,
+    target: &mut dyn ContainerTarget,
 ) -> Result<Vec<Step>, String> {
     let mut steps = Vec::new();
-    if let Some(bytes) = read(store, dir, mw_mod_containers::LOCKS_STATE)? {
-        *locks = mw_mod_containers::Locks::decode(&bytes)?;
+    let locks_key = target.locks_state_key().to_owned();
+    if let Some(bytes) = read(store, dir, &locks_key)? {
+        target.decode_locks(&bytes)?;
     }
+    let chests_version = target.chests_version();
     if let Some(mut b) = read(store, dir, "chests")? {
         if b.first() == Some(&1) {
-            let v2 = chest::v1_to_v2(&b).map_err(|e| format!("chests v1：{e}"))?;
+            let v2 = chests_v1_to_v2(&b).map_err(|e| format!("chests v1：{e}"))?;
             steps.push(Step {
                 name: "chests",
                 before: b,
@@ -96,12 +96,14 @@ fn prepare(
             None
         };
         let mut old = Legacy::new(original.as_ref().unwrap_or(store.meta()));
-        chest::decode(&b, c, &mut old).map_err(|e| format!("chests：{e}"))?;
-        if b[0] != chest::VERSION {
+        target
+            .decode_chests(&b, &mut old)
+            .map_err(|e| format!("chests：{e}"))?;
+        if b[0] != chests_version {
             // 迁移框架逐版本推进：中间版本只改版本字节，最后一步落到现行编码。
-            let last = chest::encode(c)?;
+            let last = target.encode_chests()?;
             let mut before = b.clone();
-            for v in b[0]..chest::VERSION {
+            for v in b[0]..chests_version {
                 let mut after = last.clone();
                 after[0] = v + 1;
                 steps.push(Step {
@@ -112,31 +114,32 @@ fn prepare(
             }
         }
     }
+    let furnaces_version = target.furnaces_version();
     if let Some(b) = read(store, dir, "furnaces")? {
-        furnace::decode(&b, f, &c.items).map_err(|e| format!("furnaces：{e}"))?;
-        if b[0] != furnace::VERSION {
+        target
+            .decode_furnaces(&b)
+            .map_err(|e| format!("furnaces：{e}"))?;
+        if b[0] != furnaces_version {
             steps.push(Step {
                 name: "furnaces",
                 before: b,
-                after: furnace::encode(f, &c.items)?,
+                after: target.encode_furnaces()?,
             });
         }
     }
-    validate_positions(c, f)?;
+    target.validate_positions()?;
     Ok(steps)
 }
 
-pub(crate) fn validate_positions(c: &Chests, f: &Furnaces) -> Result<(), String> {
-    if let Some(pos) = c.entries().keys().find(|p| f.entries().contains_key(*p)) {
-        return Err(format!("箱子与熔炉位置重复：{pos:?}"));
-    }
-    Ok(())
-}
-
-fn plan(steps: Vec<Step>) -> Result<(mw_migrate::Registry, mw_migrate::Targets, Options), String> {
+fn plan(
+    steps: Vec<Step>,
+    chests_version: u8,
+    furnaces_version: u8,
+    stamp: u64,
+) -> Result<(mw_migrate::Registry, mw_migrate::Targets, Options), String> {
     let mut targets = mw_migrate::current_targets();
     let mut options = Options {
-        stamp: migrate_stamp(),
+        stamp,
         ..Default::default()
     };
     // 两域已预检。没有容器迁移时，沿用宿主对其他坏域的隔离策略。
@@ -150,14 +153,20 @@ fn plan(steps: Vec<Step>) -> Result<(mw_migrate::Registry, mw_migrate::Targets, 
     }
     targets
         .states
-        .insert("chests".into(), chest::VERSION.into());
+        .insert("chests".into(), chests_version.into());
     targets
         .states
-        .insert("furnaces".into(), furnace::VERSION.into());
+        .insert("furnaces".into(), furnaces_version.into());
     Ok((reg, targets, options))
 }
 
-fn old_layout(dir: &Path, steps: Vec<Step>) -> Result<Vec<SaveNotice>, String> {
+fn old_layout(
+    dir: &Path,
+    steps: Vec<Step>,
+    chests_version: u8,
+    furnaces_version: u8,
+    stamp: u64,
+) -> Result<Vec<MigrationNotice>, String> {
     if !steps.is_empty() {
         for name in ["chests", "furnaces"] {
             if dir.join(format!("state.{name}_alt.mws")).exists() {
@@ -165,7 +174,7 @@ fn old_layout(dir: &Path, steps: Vec<Step>) -> Result<Vec<SaveNotice>, String> {
             }
         }
     }
-    let (reg, targets, options) = plan(steps)?;
+    let (reg, targets, options) = plan(steps, chests_version, furnaces_version, stamp)?;
     let fs = mw_migrate::DirFs::new(dir);
     if !mw_migrate::needs_upgrade(&fs, &targets).map_err(|e| format!("拒绝打开存档：{e:?}"))?
     {
@@ -182,10 +191,14 @@ fn old_layout(dir: &Path, steps: Vec<Step>) -> Result<Vec<SaveNotice>, String> {
     }
 }
 
-fn commit(store: &mut DirStore, steps: &[Step]) -> Result<(), mw_save::SaveError> {
+fn commit(
+    store: &mut DirStore,
+    steps: &[Step],
+    chests_version: u8,
+) -> Result<(), mw_save::SaveError> {
     store.begin_batch();
     for step in steps {
-        if step.name == "chests" && step.after[0] != chest::VERSION {
+        if step.name == "chests" && step.after[0] != chests_version {
             continue;
         }
         store.write_state(step.name, &step.after)?;
@@ -198,12 +211,14 @@ fn generations(
     dir: &Path,
     registry: &dyn BlockRegistry,
     steps: &[Step],
-) -> Result<Vec<SaveNotice>, String> {
+    chests_version: u8,
+    stamp: u64,
+) -> Result<Vec<MigrationNotice>, String> {
     if steps.is_empty() {
         return Ok(vec![]);
     }
     let previous = store.generation();
-    let mut stamp = migrate_stamp();
+    let mut stamp = stamp;
     let backups = dir.join(backup::BACKUPS_DIR);
     while backups
         .join(format!("b.{stamp}"))
@@ -214,16 +229,16 @@ fn generations(
     }
     let name =
         backup::create_backup(dir, stamp, 3).map_err(|e| format!("容器升级备份失败：{e}"))?;
-    let notices = vec![SaveNotice::Migrated(Some(name))];
-    if commit(store, steps).is_ok() {
+    let notices = vec![MigrationNotice::Migrated(Some(name))];
+    if commit(store, steps, chests_version).is_ok() {
         return Ok(notices);
     }
     *store = DirStore::open_writable(dir, registry).map_err(|e| e.to_string())?;
     if store.generation() == previous {
-        commit(store, steps).map_err(|e| format!("重交容器快照失败：{e}"))?;
+        commit(store, steps, chests_version).map_err(|e| format!("重交容器快照失败：{e}"))?;
     }
     for step in steps.iter().rev() {
-        if step.name == "chests" && step.after[0] != chest::VERSION {
+        if step.name == "chests" && step.after[0] != chests_version {
             continue;
         }
         if read(store, dir, step.name)?.as_ref() != Some(&step.after) {
@@ -233,33 +248,31 @@ fn generations(
     Ok(notices)
 }
 
-pub(crate) fn load(
-    saving: &mut Saving,
+/// 在持有存档锁期间预检、迁移并以可写方式重新打开存储，返回升级提示列表。
+pub fn load(
+    store: &mut DirStore,
+    dir: &Path,
     registry: &dyn BlockRegistry,
-    c: &mut Chests,
-    locks: &mut mw_mod_containers::Locks,
-    f: &mut Furnaces,
-) -> Result<(), String> {
-    let notices = saving.with_store(|store| {
-        let dir = &saving.dir;
-        let steps = prepare(store, dir, c, locks, f)?;
-        // 旧布局先完成两个域的版本迁移，随后按宿主约定转成代文件。
-        // 两域都能读取后才允许清理孤儿、启动区域巡检和提交新版。
-        if !store.is_generational() {
-            let mut notices = old_layout(dir, steps)?;
-            let layout = mw_migrate::upgrade_layout(dir, migrate_stamp(), 3)
-                .map_err(|e| format!("存档布局升级失败：{e:?}"))?;
-            if let Some(backup) = layout.backup {
-                notices.push(SaveNotice::Migrated(Some(backup)));
-            }
-            *store = DirStore::open_writable(dir, registry).map_err(|e| e.to_string())?;
-            return Ok(notices);
+    target: &mut dyn ContainerTarget,
+    stamp: u64,
+) -> Result<Vec<MigrationNotice>, String> {
+    let chests_version = target.chests_version();
+    let furnaces_version = target.furnaces_version();
+    let steps = prepare(store, dir, target)?;
+    // 旧布局先完成两个域的版本迁移，随后按宿主约定转成代文件。
+    // 两域都能读取后才允许清理孤儿、启动区域巡检和提交新版。
+    if !store.is_generational() {
+        let mut notices = old_layout(dir, steps, chests_version, furnaces_version, stamp)?;
+        let layout = mw_migrate::upgrade_layout(dir, stamp, 3)
+            .map_err(|e| format!("存档布局升级失败：{e:?}"))?;
+        if let Some(backup) = layout.backup {
+            notices.push(MigrationNotice::Migrated(Some(backup)));
         }
         *store = DirStore::open_writable(dir, registry).map_err(|e| e.to_string())?;
-        generations(store, dir, registry, &steps)
-    })?;
-    saving.pending.extend(notices);
-    Ok(())
+        return Ok(notices);
+    }
+    *store = DirStore::open_writable(dir, registry).map_err(|e| e.to_string())?;
+    generations(store, dir, registry, &steps, chests_version, stamp)
 }
 
 #[cfg(test)]
