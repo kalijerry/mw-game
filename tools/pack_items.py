@@ -5,6 +5,7 @@ from pack_buckets import bucket_icons
 from pack_casting import bell_icon
 from pack_fishing import fishing_icons
 from pack_fluid_fields import survey_icons
+from pack_glass import glass_icons
 from pack_hand_tools import axe, shears, shovel
 from pack_icons_survival import survival_icons
 from pack_icons_tier1 import tier1_icons
@@ -240,17 +241,6 @@ def base_shape_icons(t):
         out.update(glass_icons(t["glass_" + color], "_" + color))
         out["carpet_" + color] = shape("carpet_" + color, ((0, 0, 0), (16, 2, 16)))
     return out
-
-
-def glass_icons(tile, color=""):
-    """Framed glass shows a cross of bars, seamless glass only its outer edge."""
-    barred = tile.copy()
-    middle = tile.width // 2
-    for i in range(tile.width):
-        barred.putpixel((middle, i), tile.getpixel((0, i)))
-        barred.putpixel((i, middle), tile.getpixel((i, 0)))
-    return {"glass" + color: iso_cube(barred, barred), "sheet_glass" + color: iso_cube(tile, tile),
-            "glass_pane" + color: barred, "sheet_glass_pane" + color: tile}
 
 
 def _dye(cloth):

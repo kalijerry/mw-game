@@ -2,6 +2,7 @@
 with a line between neighbours (`glass`, `glass_pane`) or joined into one sheet (`sheet_glass`,
 `sheet_glass_pane`). Both kinds share their tiles; `joins` in the block table tells them apart."""
 from pack_groves import DYES, shades
+from pack_iso import iso_cube
 from pack_palette import RAMPS, TILE, new_tile
 
 COLORS = ("white", "black", "red", "orange", "yellow", "green", "blue", "purple")
@@ -63,3 +64,14 @@ def glass_blocks():
             out[kind + tail] = look
             out[f"{kind}_pane{tail}"] = look | {"parts": _pane("glass" + tail, "glass_edge" + tail)}
     return out
+
+
+def glass_icons(tile, color=""):
+    """Framed glass shows a cross of bars, seamless glass only its outer edge."""
+    barred = tile.copy()
+    middle = tile.width // 2
+    for i in range(tile.width):
+        barred.putpixel((middle, i), tile.getpixel((0, i)))
+        barred.putpixel((i, middle), tile.getpixel((i, 0)))
+    return {"glass" + color: iso_cube(barred, barred), "sheet_glass" + color: iso_cube(tile, tile),
+            "glass_pane" + color: barred, "sheet_glass_pane" + color: tile}
