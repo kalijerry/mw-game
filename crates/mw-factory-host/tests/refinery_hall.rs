@@ -8,17 +8,16 @@ use mw_machine::Machine;
 use mw_mod_plant::Stall;
 use mw_world::BlockPos;
 
-const TERMINAL: BlockPos = BlockPos::new(8, 3, 5);
+const TERMINAL: BlockPos = BlockPos::new(40, 2, 2);
 const CRUDE: BlockPos = BlockPos::new(1, 2, 3);
 const CATALYST: BlockPos = BlockPos::new(1, 2, 5);
-const PLASTIC: BlockPos = BlockPos::new(13, 2, 3);
+const PLASTIC: BlockPos = BlockPos::new(45, 2, 3);
 /// 三种液体产物各一个出料口。
 const TANKS: [BlockPos; 3] = [
-    BlockPos::new(13, 2, 5),
-    BlockPos::new(13, 2, 6),
-    BlockPos::new(13, 2, 7),
+    BlockPos::new(45, 2, 5),
+    BlockPos::new(45, 2, 7),
+    BlockPos::new(45, 2, 9),
 ];
-
 const DEVICES: [&str; 5] = [
     "refinery_atmos_tower_t4",
     "refinery_vacuum_tower_t4",
@@ -27,21 +26,29 @@ const DEVICES: [&str; 5] = [
     "refinery_polymerizer_t4",
 ];
 
-/// 内部 11×3×7 共 231 格，要 1 台排风扇。
-fn build(hall: &mut Hall) {
-    hall.shell(BlockPos::new(13, 5, 9), &["plant_siding", "plant_truss"]);
+/// 排好设备，按占到的大小围厂房；返回屋顶高度。排风扇另装。
+fn build(hall: &mut Hall, devices: &[&str]) -> i32 {
+    let far = hall.line_up(devices);
+    let far = BlockPos::new(45, far.y + 2, far.z + 2);
+    hall.shell(far, &["plant_siding", "plant_truss"]);
     hall.put(CRUDE, "port_fluid_in_t4");
     hall.put(CATALYST, "port_item_in");
     hall.put(PLASTIC, "port_item_out");
     for tank in TANKS {
         hall.put(tank, "port_fluid_out_t2");
     }
-    hall.put(BlockPos::new(13, 2, 2), "port_energy_t4");
-    hall.put(BlockPos::new(14, 2, 2), "cable_t4");
-    hall.put(BlockPos::new(15, 2, 2), "creative_source");
+    hall.put(BlockPos::new(45, 2, 4), "port_energy_t5");
+    hall.put(BlockPos::new(46, 2, 4), "cable_t5");
+    hall.put(BlockPos::new(47, 2, 4), "creative_source");
     hall.put(TERMINAL, "plant_terminal_refinery");
-    for (x, device) in (3..).zip(DEVICES) {
-        hall.put(BlockPos::new(x, 2, 4), device);
+    hall.flush();
+    far.y
+}
+
+/// 屋顶上一排排风扇，够这么大的厂房换气。
+fn fans(hall: &mut Hall, roof: i32) {
+    for x in (4..44).step_by(4) {
+        hall.put(BlockPos::new(x, roof, 5), "plant_exhaust");
     }
     hall.flush();
 }
@@ -76,14 +83,14 @@ fn fluids(hall: &Hall, key: &str) -> u32 {
 #[test]
 fn crude_becomes_fuels_bitumen_and_plastic() {
     let mut hall = Hall::open(None);
-    build(&mut hall);
+    let roof = build(&mut hall, &DEVICES);
     hall.run(100);
     stock(&mut hall, 4000);
     hall.run(20_000);
     let view = hall.state.plant_view(TERMINAL).unwrap();
     assert_eq!((view.busy, view.stall), (0, Some(Stall::Conditions)));
 
-    hall.put(BlockPos::new(5, 5, 5), "plant_exhaust");
+    fans(&mut hall, roof);
     hall.run(150_000);
     let view = hall.state.plant_view(TERMINAL).unwrap();
     assert_eq!((view.devices, view.busy), (5, 0), "{view:?}");
@@ -107,10 +114,8 @@ fn crude_becomes_fuels_bitumen_and_plastic() {
 #[test]
 fn flare_burns_spare_gas() {
     let mut hall = Hall::open(None);
-    build(&mut hall);
-    hall.put(BlockPos::new(5, 5, 5), "plant_exhaust");
-    hall.put(BlockPos::new(8, 2, 4), "refinery_flare_t4");
-    hall.flush();
+    let roof = build(&mut hall, &[&DEVICES[..], &["refinery_flare_t4"]].concat());
+    fans(&mut hall, roof);
     hall.run(100);
     let fluid = hall.state.industry.shop.fluid_id("crude_oil").unwrap();
     let fill = |m: &mut Machine| m.tanks_in[0].write().unwrap().fill(fluid, 8000);
@@ -122,6 +127,44 @@ fn flare_burns_spare_gas() {
     let view = hall.state.plant_view(TERMINAL).unwrap();
     assert_eq!((view.devices, view.busy), (6, 0), "{view:?}");
     assert_eq!(fluids(&hall, "light_gas"), 0, "{view:?}");
+}
+
+/// 只装常压塔和几台支线设备，料口放 `goods`，进 4000 毫升原油（石脑油 1200）后跑完。
+fn branch(devices: &[&str], goods: &str) -> Hall {
+    let mut hall = Hall::open(None);
+    let names = [&["refinery_atmos_tower_t4"][..], devices].concat();
+    let roof = build(&mut hall, &names);
+    fans(&mut hall, roof);
+    hall.run(100);
+    let item = hall.item(goods);
+    let load = |m: &mut Machine| m.input.insert(item, 10);
+    assert_eq!(hall.state.industry.with_machine(CATALYST, load), Some(10));
+    let fluid = hall.state.industry.shop.fluid_id("crude_oil").unwrap();
+    let fill = |m: &mut Machine| m.tanks_in[0].write().unwrap().fill(fluid, 4000);
+    assert_eq!(
+        hall.state.industry.with_machine(CRUDE, fill),
+        Some(Ok(4000))
+    );
+    hall.run(200_000);
+    hall
+}
+
+/// 石脑油 1200 毫升够橡胶反应釜做 3 批，每批 4 块橡胶板。
+#[test]
+fn naphtha_and_sulfur_become_rubber() {
+    let hall = branch(&["refinery_rubber_reactor_t4"], "powder_sulfur");
+    let view = hall.state.plant_view(TERMINAL).unwrap();
+    assert_eq!(hall.output(PLASTIC, "plate_rubber"), 12, "{view:?}");
+}
+
+/// 同样的石脑油抽出 3 批共 900 毫升溶剂，调漆机配石英粉做 3 批共 24 份白色涂料。
+#[test]
+fn solvent_becomes_white_paint_inside_the_hall() {
+    let devices = ["refinery_extractor_t4", "refinery_paint_mixer_t4"];
+    let hall = branch(&devices, "powder_quartz");
+    let view = hall.state.plant_view(TERMINAL).unwrap();
+    assert_eq!(hall.output(PLASTIC, "paint_white"), 24, "{view:?}");
+    assert_eq!(fluids(&hall, "solvent"), 0);
 }
 
 /// 抽油机立在油田上就能出原油，这是炼化厂原料的来源。

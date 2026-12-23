@@ -3,7 +3,7 @@ MW 正式版
 启动：直接运行解压目录里的 mw-game，进入标题菜单，选“新建世界”或“继续游戏”。
   Windows：双击 mw-game.exe。
   Linux：./mw-game（需要可用的 Vulkan 显卡驱动）
-  macOS（Apple 芯片和 Intel 通用，未签名未公证）：
+  macOS（仅 Apple 芯片，不支持 Intel 机型，未签名未公证）：
     1. 解压后，在 mw-game 上按住 Control 点击（或右键）选择“打开”，在弹窗里再点“打开”。
     2. 如果提示“无法验证开发者”，到 系统设置 → 隐私与安全性，下拉找到被拦截的项目，点“仍要打开”。
     3. 也可在终端运行：xattr -dr com.apple.quarantine <解压目录>，然后运行 ./mw-game。
@@ -14,6 +14,8 @@ MW 正式版
 把同目录的 mw-mcp（Windows 为 mw-mcp.exe）登记为 MCP 服务，配置示例和工具清单见“开发者工具说明.md”。
 
 独立服务端：同目录附带 mw-network（Windows 为 mw-network.exe）。
+  联机开服：直接运行它（或双击）会在旁边建一个新世界开服；要开已有的单机世界，运行 mw-network host <世界目录> [--invite 邀请码] [--admin 账号名]，
+  朋友在标题页联机页填你的地址（端口默认 28080）、账号和密码，第一次点“注册”。
   快速自检：mw-network init-demo <目录> 生成最小演示存档与自签证书；
     使用 live 子命令并指定 --stop-file <停机标记路径> 可优雅停机并在安全边界落盘。
   运行日志写入 MW_LOG_DIR/logs/server.log（客户端为存档目录 logs/game.log），

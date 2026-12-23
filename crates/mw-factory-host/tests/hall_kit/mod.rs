@@ -2,10 +2,19 @@
 #![allow(dead_code)]
 
 use mw_factory_host::FactoryState;
-use mw_machine::{machine_bodies::HULLS, Machine};
+use mw_machine::{machine_bodies::hulls, Machine};
 use mw_mod_logistics::site::Containers;
 use mw_save::DirStore;
 use mw_world::{BlockPos, BlockRegistry, Chunk, ChunkPos, Registry, World, AIR};
+
+/// 载具部件和整车由玩法包声明，这里照同样的键补上。
+fn vehicle_items() -> String {
+    let parts = ["core", "engine", "wheel"].map(|p| format!("vehicle_{p}"));
+    let kits = mw_vehicle_plan::PLANS.map(mw_vehicle_plan::item_of);
+    let one = |k| format!(r#"{{"key": "{k}", "name": "{k}", "category": "device"}}"#);
+    let items: Vec<_> = parts.into_iter().chain(kits).map(one).collect();
+    format!(r#"{{"items": [{}]}}"#, items.join(","))
+}
 
 pub struct Hall {
     pub reg: Registry,
@@ -22,10 +31,11 @@ impl Hall {
         mw_content::shard_blocks::register_shell_blocks(&mut reg).unwrap();
         mw_content::logistics_blocks::register_logistics_blocks(&mut reg).unwrap();
         mw_content::steelworks_items::register_steelworks_blocks(&mut reg).unwrap();
+        mw_content::press_line_items::register_press_line_blocks(&mut reg).unwrap();
         for name in mw_mod_structure::KILN_BLOCKS {
             reg.register(mw_world::BlockDef::solid(name, 0)).unwrap();
         }
-        let (items, recipes) = mw_content::default_items().unwrap();
+        let (items, recipes) = mw_content::default_items_with(&vehicle_items()).unwrap();
         let (state, now) = FactoryState::open(&reg, items, &recipes, 1, store).unwrap();
         let mut world = World::new();
         let columns = (0..4).flat_map(|x| (0..6).map(move |z| (x, z)));
@@ -55,7 +65,7 @@ impl Hall {
         let (mut x, mut z, mut deep) = (3, 3, 0);
         let mut far = BlockPos::new(0, 0, 0);
         for &device in devices {
-            let hull = HULLS.iter().find(|h| h.block == device).unwrap();
+            let hull = hulls().iter().find(|h| h.block == device).unwrap();
             let [w, h, d] = hull.size;
             if x + w > 45 {
                 (x, z, deep) = (3, z + deep + 2, 0);

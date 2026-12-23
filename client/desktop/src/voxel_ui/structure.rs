@@ -1,5 +1,6 @@
 //! 未成形多方块控制器的搭建清单：缺什么、各几个、缺在哪一层哪一格。
 
+use super::site::{OpenSite, ONE_CLICK, WITH_HALL};
 use super::{title, VoxelUi};
 use mw_play::{CellState, PlanSheet, VoxelGame};
 use mw_ui::i18n::{tr, tr_args};
@@ -18,10 +19,10 @@ fn block_name(game: &VoxelGame, block: BlockId) -> String {
 }
 
 /// 巨构清单最多列几种方块。
-const HUGE_ROWS: usize = 10;
+const HUGE_ROWS: usize = 40;
 
 /// 按高度分层；各层用同一个水平范围，上下对得齐。
-fn layers(cells: &[(BlockPos, CellState)], controller: BlockPos) -> Vec<Layer> {
+pub(super) fn layers(cells: &[(BlockPos, CellState)], controller: BlockPos) -> Vec<Layer> {
     let xs = cells.iter().map(|c| c.0.x);
     let zs = cells.iter().map(|c| c.0.z);
     let (Some(x0), Some(x1)) = (xs.clone().min(), xs.max()) else {
@@ -64,16 +65,19 @@ impl VoxelUi {
         } else {
             "desk.vui.structure.haul"
         };
-        self.show_plan(game, pos, &PlanSheet::new(&plan), button);
+        let sheet = PlanSheet::new(&plan);
+        let drawing = layers(&sheet.cells, pos);
+        self.show_plan(game, pos, &sheet, drawing, button);
         true
     }
 
-    /// 画一份搭建清单，单机和联机共用。
+    /// 画一份搭建清单，单机和联机共用。`drawing` 是清单下面的俯视图，巨构不画就给空的。
     pub(super) fn show_plan(
         &mut self,
         game: &VoxelGame,
         pos: BlockPos,
         sheet: &PlanSheet,
+        drawing: Vec<Layer>,
         button: &str,
     ) {
         let mut need: BTreeMap<String, u32> = BTreeMap::new();
@@ -103,17 +107,56 @@ impl VoxelUi {
             rows.push(tr_args("desk.vui.structure.wrong", &[("n", &n)]));
             tones.push(Tone::Waiting);
         }
-        if !huge {
+        if !drawing.is_empty() {
             rows.push(tr("desk.vui.structure.legend"));
             tones.push(Tone::Quiet);
         }
         let name = title(game, pos);
-        self.site_at = Some(super::site::OpenSite::one_click(pos));
-        self.ui.ui.open_site(name, rows, vec![tr(button)]);
+        let hall = game.has_hall(pos);
+        let mut buttons = vec![tr(button)];
+        if hall {
+            rows.push(tr("desk.vui.structure.hall_note"));
+            tones.push(Tone::Quiet);
+            buttons.push(tr("desk.vui.structure.hall"));
+        }
+        let keys = [ONE_CLICK].into_iter().chain(hall.then_some(WITH_HALL));
+        self.site_at = Some(OpenSite::buttons(pos, keys.map(Into::into)));
+        self.ui.ui.open_site(name, rows, buttons);
         self.ui.ui.mark_site_rows(tones);
-        if !huge {
-            self.ui.ui.show_site_layers(layers(&sheet.cells, pos));
+        if !drawing.is_empty() {
+            self.ui.ui.show_site_layers(drawing);
         }
         self.ui.notify(mw_ui::UiAction::Opened);
+    }
+
+    /// 搭建清单上的按钮：搭设备，或连厂房一起搭。返回给玩家看的提示。
+    pub(super) fn press_build(
+        &mut self,
+        game: &mut VoxelGame,
+        pos: BlockPos,
+        hall: bool,
+    ) -> Option<String> {
+        let at = [pos.x, pos.y, pos.z];
+        let order = if hall {
+            mw_crew::Order::BuildHall
+        } else {
+            mw_crew::Order::Build
+        };
+        // 联机由服务端核对权限和材料，结果从公告里来。
+        if game.request_crew(at, order) {
+            return None;
+        }
+        let creative = self.ui.with_survival(|s| s.mode) == mw_play::Mode::Creative;
+        let depot = game.find_depot(at).filter(|_| !creative);
+        if depot.is_none() && !creative {
+            return Some(tr("desk.vui.structure.no_depot"));
+        }
+        let count = match (hall, depot) {
+            (true, depot) => game.megabuild_hall(pos, depot),
+            (false, Some(depot)) => game.megabuild_haul(pos, depot),
+            (false, None) => game.megabuild_start(pos),
+        };
+        let count = count.to_string();
+        Some(tr_args("desk.vui.structure.building", &[("n", &count)]))
     }
 }

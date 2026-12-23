@@ -1,6 +1,8 @@
 // Baseline tier: vertex light, ambient occlusion, fog. World space is Y up.
 // A shader pack replaces this file; the entry points and bindings below are
 // the contract (see pack.rs).
+// 草叶和液面摆动的空间频率：约 0.9、0.8、0.7、0.5，取成每 4096 格整数个周期，换渲染原点时不跳。
+const WAVES = vec4(587., 521., 456., 326.) * (6.28318530718 / 4096.);
 struct Globals {
     view_proj: mat4x4<f32>,
     inv_view_proj: mat4x4<f32>,
@@ -125,11 +127,11 @@ fn part_lit(i: In, p: Part) -> In {
     let flags = i.a.w >> 2u;
     let t = g.eye_time.w;
     if (flags & 1u) != 0u {
-        p.x += sin(t * 1.7 + p.z * 0.9 + p.y) * 0.04;
-        p.z += cos(t * 1.3 + p.x * 0.8) * 0.04;
+        p.x += sin(t * 1.7 + p.z * WAVES.x + p.y) * 0.04;
+        p.z += cos(t * 1.3 + p.x * WAVES.y) * 0.04;
     }
     if (flags & 2u) != 0u {
-        p.y += sin(t * 1.1 + p.x * 0.7 + p.z * 0.5) * 0.03 - 0.1;
+        p.y += sin(t * 1.1 + p.x * WAVES.z + p.z * WAVES.w) * 0.03 - 0.1;
     }
     var n: vec3<f32>;
     if i.a.x < 248u { n = normal_of(i.a.x); } else { n = ring_normal(i.a.x, i.pos + origins[inst].xyz); }
@@ -144,6 +146,8 @@ fn outward(i: In, p: vec3<f32>, n: vec3<f32>) -> Out {
     o.world = p;
     o.flags = flags;
     o.uv = vec2(f32(i.a.y), f32(i.a.z));
+    // 水面的这两项是流向，贴图按位置铺。
+    if (flags & 6u) == 2u { o.uv = i.pos.xz * select(1., 32., (flags & 8u) != 0u); }
     // Flag 8: sub-block model box, uv counted in 1/32 block steps.
     if ((i.a.w >> 2u) & 8u) != 0u { o.uv = o.uv / 32.; }
     o.tile = i.l.x | (i.l.y << 8u);
@@ -151,7 +155,7 @@ fn outward(i: In, p: vec3<f32>, n: vec3<f32>) -> Out {
     if (flags & 4u) != 0u { block = 1.; }
     o.light = vec2(block, f32(i.l.w) / 255. * g.sun.w);
     o.shade = face_shade(n) * AO_SHADE[i.a.w & 3u];
-    // 大环比地形融得晚，见 spaces.rs 的 CLEAR。
+    // 大环比地形融得晚，见 `RingBend::CLEAR`。
     o.dist = distance(p, g.eye_time.xyz) / max(space.ring.z, 1.);
     return o;
 }
@@ -183,7 +187,16 @@ fn shade(i: Out, tex: vec4<f32>) -> vec3<f32> {
     return encode(shade(i, tex));
 }
 
-@fragment fn translucent(i: Out) -> @location(0) vec4<f32> {
+// 半透明方块里完全不透明的像素（玻璃的边框）先当实心的画，写了深度，前后次序才对。
+@fragment fn rims(i: Out) -> @location(0) vec4<f32> {
+    let tex = tile_color(i.uv, i.tile);
+    if tex.a < 0.9 || (i.flags & 2u) != 0u { discard; }
+    return encode(shade(i, tex));
+}
+
+@fragment fn translucent(i: Out, @builtin(front_facing) front: bool) -> @location(0) vec4<f32> {
+    // 冰和玻璃的背面不画，缘由见 shaders/surface.wgsl。
+    if !front && (i.flags & 2u) == 0u { discard; }
     let tex = tile_color(i.uv, i.tile);
     let f = smoothstep(g.range.x, g.range.y, i.dist);
     let c = encode(shade(i, vec4(tex.rgb * i.water, tex.a)));

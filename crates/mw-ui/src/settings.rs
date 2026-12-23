@@ -6,6 +6,7 @@ mod block_pack;
 mod control;
 mod cover;
 mod fields;
+mod live;
 mod shaders;
 mod text;
 mod upscale;
@@ -14,6 +15,7 @@ pub use appearance::{Appearance, UiBrightness, UiStyle};
 pub use block_pack::BlockPack;
 pub use cover::GroundCover;
 pub use fields::{Field, FIELDS, FPS_CAPS};
+pub use live::FrameGenLive;
 pub use shaders::ShaderTier;
 pub use upscale::{UpscaleMethod, UpscaleSettings};
 
@@ -71,8 +73,10 @@ pub struct Settings {
     pub ground_cover: GroundCover,
     /// 光晕与自动曝光，只在高档光影下起作用。真机耗时量过之前默认关。
     pub glow: bool,
-    /// 景深，只在最高档光影下起作用。拍照用，默认关。
+    /// 景深，只在最高档光影下起作用：只虚焦点后面的背景，手边的东西始终清楚。默认关。
     pub depth_blur: bool,
+    /// 光追全局光照，只有最高档光影有。
+    pub global_light: bool,
     /// 渲染比例与超分。
     pub upscale: UpscaleSettings,
     /// 界面风格与明暗。
@@ -135,6 +139,7 @@ impl Default for Settings {
             ground_cover: GroundCover::default(),
             glow: false,
             depth_blur: false,
+            global_light: true,
             upscale: UpscaleSettings::default(),
             appearance: Appearance::default(),
             fps_cap: 0,

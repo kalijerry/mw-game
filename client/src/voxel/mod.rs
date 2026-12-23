@@ -3,15 +3,20 @@
 //! Everything here is plain data and pure functions: no window, GPU handle or
 //! task framework. The backend only consumes [`ChunkMesh`] values; any mesher
 //! can feed it by converting its output (see `docs` in the graphics crate).
+pub mod actor_anim;
 pub mod actor_humanoid;
+mod actor_legs;
 pub mod actor_mesh;
+pub mod actor_tip;
 pub mod actors;
 pub mod atmosphere;
 pub mod convert;
+pub mod creature;
 pub mod cross;
 pub mod daylight;
 pub mod drops;
 pub mod energy;
+pub mod figure;
 pub mod finishes;
 pub mod frustum;
 pub mod glow;

@@ -14,11 +14,12 @@ use std::sync::Arc;
 pub(super) fn catalog(
     plan: &PackPlan,
     given: Option<Arc<ItemRegistry>>,
+    order: &[String],
 ) -> Result<(Arc<ItemRegistry>, Arc<RecipeRegistry>)> {
     if let Some(items) = given {
         return Ok((items, Arc::default()));
     }
-    let (items, recipes) = build(plan)?;
+    let (items, recipes) = build_ordered(plan, order)?;
     Ok((Arc::new(items), Arc::new(recipes)))
 }
 
@@ -30,9 +31,19 @@ fn fill(plan: &PackPlan, catalog: &mut Catalog) -> Result<()> {
     Ok(())
 }
 
+/// 不带存档顺序的 [`build_ordered`]。
+#[cfg(test)]
+pub(super) fn build(plan: &PackPlan) -> Result<(ItemRegistry, RecipeRegistry)> {
+    build_ordered(plan, &[])
+}
+
 /// 按计划建一份物品与配方表：基础沙盒、各包物品，再接各包的后置物品（工业分片），旧编号不变。
 /// 单机同样的追加顺序（见 `mw-play` 的 `registry_setup`），所以两边物品编号一致。
-pub(super) fn build(plan: &PackPlan) -> Result<(ItemRegistry, RecipeRegistry)> {
+/// `order` 是存档记下的物品键表（见 [`Catalog::build_ordered`]），没有时给空。
+pub(super) fn build_ordered(
+    plan: &PackPlan,
+    order: &[String],
+) -> Result<(ItemRegistry, RecipeRegistry)> {
     let mut catalog = Catalog::default();
     fill(plan, &mut catalog)?;
     let mut probe = Catalog::default();
@@ -50,7 +61,7 @@ pub(super) fn build(plan: &PackPlan) -> Result<(ItemRegistry, RecipeRegistry)> {
             .map_err(|e| anyhow::anyhow!("voyage items {e:?}"))?;
     }
     catalog
-        .build()
+        .build_ordered(order)
         .map_err(|e| anyhow::anyhow!("pack catalog {e:?}"))
 }
 
@@ -75,12 +86,20 @@ pub(super) fn actor_kinds(plan: &PackPlan) -> Vec<(&'static str, ActorSpec)> {
         .collect()
 }
 
+/// 按装配计划生成与单机同源的冻结物理注册表。
+pub fn physics_registry(plan: &PackPlan) -> Result<mw_physics::PhysicsRegistry> {
+    mw_packs::builtin()
+        .build_physics_registry(plan)
+        .map_err(|e| anyhow::anyhow!("pack physics: {e}"))
+}
+
 /// 各包的服务端宿主。
 pub(super) struct Hosts {
     pub farm: Option<farm::FarmServer>,
     pub husbandry: Option<husbandry::HusbandryServer>,
     pub economy: Option<super::economy::EconomyServer>,
     pub waypoints: Option<super::waypoints::WaypointsServer>,
+    pub claims: Option<super::claims::ClaimsServer>,
 }
 
 /// 装配各包宿主并建好方块规则表：宿主接线时把各包方块的破坏规格补进表里。
@@ -125,34 +144,53 @@ pub(super) fn open(
     table.learn_packs(registry, items);
     let economy = super::economy::open(plan, store, seed)?;
     let waypoints = super::waypoints::open(plan, store)?;
+    let claims = super::claims::open(plan, store)?;
     Ok((
         Hosts {
             farm,
             husbandry,
             economy,
             waypoints,
+            claims,
         },
         Arc::new(table),
     ))
 }
 
-/// 工厂物流包的世界以固定步推进掉落，允许在两个服务端世界刻之间取样。
+/// 统一用真实地形与附着空间解析器装配掉落物域；
+/// 无论是否安装玩法包，物理步长、重力场、碰撞面和摩擦算法完全一致。
+#[cfg(test)]
 pub(super) fn add_drops(
     set: &mut mw_runtime::ModuleSet,
     plan: Option<&PackPlan>,
     names: &mw_world::NameTable,
     legacy: Option<Vec<u8>>,
 ) {
-    if plan.is_some_and(|p| p.contains("machine") && p.contains("logistics"))
+    let fixed = plan.is_some_and(|p| p.contains("machine") && p.contains("logistics"))
         && names
             .names()
             .iter()
-            .any(|n| n == mw_factory_host::VACUUM_BLOCK)
-    {
-        set.add(mw_mod_drops::FixedDrops(legacy));
-    } else if let Some(bytes) = legacy {
-        set.add(mw_mod_drops::ImportedDrops(bytes));
-    } else {
-        set.add(mw_mod_drops::DropsModule);
-    }
+            .any(|n| n == mw_factory_host::VACUUM_BLOCK);
+    set.add(mw_mod_drops::HostDrops::new(fixed, legacy));
+}
+
+/// 同 [`add_drops`]，并接入实时真实地形场与附着空间解析器（禁止空世界回退到默认平面）。
+pub(super) fn add_drops_with_field(
+    set: &mut mw_runtime::ModuleSet,
+    plan: Option<&PackPlan>,
+    names: &mw_world::NameTable,
+    legacy: Option<Vec<u8>>,
+    field: Arc<dyn mw_mod_drops::Field + Send + Sync>,
+    resolver: Arc<dyn mw_mod_drops::SpaceResolver>,
+) {
+    let fixed = plan.is_some_and(|p| p.contains("machine") && p.contains("logistics"))
+        && names
+            .names()
+            .iter()
+            .any(|n| n == mw_factory_host::VACUUM_BLOCK);
+    set.add(
+        mw_mod_drops::HostDrops::new(fixed, legacy)
+            .with_field(field)
+            .with_space_resolver(resolver),
+    );
 }

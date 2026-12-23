@@ -29,6 +29,7 @@ impl App {
         match &mut self.scene {
             Some(Scene::Play(p)) => Some((&mut p.pacer, &p.window)),
             Some(Scene::Title(t)) => Some(t.pacer()),
+            Some(Scene::Loading(l)) => Some(l.pacer()),
             Some(Scene::Perf(p)) => Some(p.pacer()),
             None => None,
         }
@@ -73,6 +74,13 @@ impl App {
             if let Err(e) = play.background_tick(events) {
                 self.fail(events, e);
             }
+        } else if let (true, Some(Scene::Loading(_))) = (due, &mut self.scene) {
+            if let Some(Scene::Loading(mut loading)) = self.scene.take() {
+                match loading.poll_background() {
+                    Some(outcome) => self.finish_loading(events, loading, outcome),
+                    None => self.scene = Some(Scene::Loading(loading)),
+                }
+            }
         }
     }
 }
@@ -81,6 +89,7 @@ impl Play {
     /// 一拍后台推进。计时器被系统放慢时按实际经过的时间分步补齐。
     pub(super) fn background_tick(&mut self, events: &ActiveEventLoop) -> Result<(), String> {
         let now = Instant::now();
+        crate::trace::hidden();
         let dt = self.catch_up(now, true)?;
         self.advance_unseen(dt, now)?;
         self.report_shots();

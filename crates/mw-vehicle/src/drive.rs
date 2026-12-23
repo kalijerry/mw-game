@@ -157,7 +157,7 @@ impl Works {
     pub fn apply(&self, f: &mut Frame, c: &Controls, (mass, dt): (f32, f32), tune: &Tune) {
         let share = self.engines as f32 * tune.engine_push / self.props.len().max(1) as f32;
         // 没有发动机就没有推力，也没有吹过舵面的尾流。
-        let stream = 14.0 * (share / 130.0).min(1.0);
+        let stream = 16.7 * (share / tune.engine_push).min(1.0);
         let mut wash = 0.0f32;
         for &(at, dir) in &self.props {
             let (p, d) = (f.out(at), f.turn(dir));

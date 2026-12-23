@@ -3,7 +3,7 @@
 //! 顺序约定与 `batch` 里的参照排序相同：不透明按（页、近到远、坐标），半透明按（远到近、坐标）。
 //! 只按距离排一次，不透明再按页分桶，半透明倒着读。
 use super::batch::{BatchPlan, DrawIndexedIndirectArgs, PageRun};
-use super::chunk_table::ChunkTable;
+use super::chunk_table::{ChunkTable, Sheets};
 use super::facing::Facing;
 use super::quads::{self, Sides};
 use glam::{Mat4, Vec3};
@@ -116,12 +116,19 @@ pub(super) fn plan_opaque(
 }
 
 /// 半透明计划：严格由远到近，等距的一组仍按坐标从小到大；只合并相邻的同页条目。
-pub(super) fn plan_translucent(table: &ChunkTable, order: &NearFar, plan: &mut BatchPlan) {
+/// `wanted` 按区块里有哪些半透明方块取舍。
+pub(super) fn plan_translucent(
+    table: &ChunkTable,
+    order: &NearFar,
+    plan: &mut BatchPlan,
+    wanted: impl Fn(Sheets) -> bool,
+) {
     plan.clear();
     for tie in order.0.chunk_by(|a, b| a >> 32 == b >> 32).rev() {
         for &packed in tie {
             let slot = packed as u32;
-            if let Some(part) = &table.chunk(slot).translucent {
+            let chunk = table.chunk(slot);
+            if let Some(part) = chunk.translucent.as_ref().filter(|_| wanted(chunk.sheets)) {
                 let all = 0..part.vertex_count / quads::CORNERS;
                 for cmd in quads::commands(part.base_vertex, all, Sides::Front, slot) {
                     plan.push(part.page, cmd);
@@ -155,12 +162,22 @@ pub(super) struct Selection {
     scratch: Scratch,
     pub opaque: BatchPlan,
     pub translucent: BatchPlan,
+    /// `translucent` 里有冰和玻璃的那些区块，画玻璃的边框用，不把整片水面也过一遍。
+    pub frames: BatchPlan,
 }
 
 impl Selection {
     /// 可见区块数，含没有网格的空区块。
     pub fn len(&self) -> usize {
         self.visible.len()
+    }
+
+    /// 可见区块里有哪些半透明方块。
+    pub fn sheets(&self, table: &ChunkTable) -> Sheets {
+        let drawn = self.translucent.cmds.iter();
+        drawn.fold(Sheets::default(), |seen, cmd| {
+            seen.or(table.chunk(cmd.first_instance).sheets)
+        })
     }
 
     /// 批计划每重建一次加一。
@@ -208,7 +225,8 @@ impl Selection {
             &mut self.scratch,
             &mut self.opaque,
         );
-        plan_translucent(table, &self.order, &mut self.translucent);
+        plan_translucent(table, &self.order, &mut self.translucent, |_| true);
+        plan_translucent(table, &self.order, &mut self.frames, |s| s.clear);
         lap(2);
         Change::Rebuilt
     }

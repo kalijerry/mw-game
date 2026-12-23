@@ -4,6 +4,7 @@ use crate::dropped::Dropped;
 use crate::game::VoxelGame;
 use crate::pack_dispatch::{PackStepIO, MELEE_COOLDOWN_MS};
 use crate::survival::Survival;
+use crate::Mode;
 use glam::Vec3;
 use mw_player::{FrameInput, FrameOutput as PlayerOutput};
 use mw_vitals::DamageSource;
@@ -71,15 +72,28 @@ impl VoxelGame {
             }
             return (fresh, false);
         }
+        // 创造模式一下清除任何生物。
+        let creative = s.as_deref().is_some_and(|s| s.mode == Mode::Creative);
+        if creative && input.attack_held {
+            let fresh = self.attack_cooldown_ms == 0;
+            if fresh {
+                self.flash_actor(hit.id);
+                self.dim.actors.remove_actor(hit.id);
+                self.attack_cooldown_ms = MELEE_COOLDOWN_MS;
+            }
+            return (fresh, false);
+        }
         if hit.kind_name == crate::village::VILLAGER_KIND {
             return (false, self.meet_villager(hit.id, input, s));
         }
         let mut attacked = false;
         if input.attack_held && self.attack_cooldown_ms == 0 {
+            let seen = self.seen_actor(hit.id);
             let mut io = fx.io(s.as_deref_mut());
             if self.dispatch_attack_actor(hit.id, &mut io) {
                 self.attack_cooldown_ms = MELEE_COOLDOWN_MS;
                 attacked = true;
+                self.hit_feedback(hit.id, seen);
             }
         }
         let mut used = false;

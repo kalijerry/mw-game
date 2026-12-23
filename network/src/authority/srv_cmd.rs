@@ -93,8 +93,15 @@ pub enum ServerCommand {
     Kill,
     /// 个人路标命令，参数原样交给路标域（子命令在解析时核对）。只改发令玩家自己的路标。
     Waypoint(String),
+    /// 领地与队伍命令（`/claim`、`/unclaim`、`/team`），规范化后交给领地域。
+    Claim(String),
     /// 为发令玩家生成网页控制台配对码，回执消息里带码。需要 `web` 权限。
     WebPair,
+    /// 执行受权限保护的体素区域雕刻命令（`//<subcmd>`、`/edit <subcmd>` 或 `/sculpt <subcmd>`）。
+    Sculpt {
+        /// 规范化后的子命令参数。
+        args: Vec<String>,
+    },
 }
 
 impl ServerCommand {
@@ -105,6 +112,10 @@ impl ServerCommand {
             "command length out of range"
         );
         let body = line.trim();
+        if let Some(rest) = body.strip_prefix("//") {
+            let args = rest.split_ascii_whitespace().map(str::to_owned).collect();
+            return Ok(Self::Sculpt { args });
+        }
         let body = body.strip_prefix('/').unwrap_or(body);
         ensure!(!body.is_empty(), "empty command");
         let parts: Vec<&str> = body.split_ascii_whitespace().collect();
@@ -122,10 +133,15 @@ impl ServerCommand {
             "explosives" => parse_explosives(&parts[1..]),
             "kill" => parse_kill(&parts[1..]),
             "waypoint" => parse_waypoint(&parts[1..]),
+            "claim" | "unclaim" => super::claims::parse_claim(parts[0], &parts[1..]),
+            "team" => super::claims::parse_team(&parts[1..]),
             "webpair" => {
                 ensure!(parts.len() == 1, "usage: /webpair");
                 Ok(Self::WebPair)
             }
+            "edit" | "sculpt" => Ok(Self::Sculpt {
+                args: parts[1..].iter().map(|s| (*s).to_owned()).collect(),
+            }),
             other => bail!("unknown server command: {other}"),
         }
     }
@@ -137,10 +153,12 @@ impl ServerCommand {
             Self::Give { .. } | Self::Kill => CommandPerm::Give,
             Self::Tp { .. } => CommandPerm::Tp,
             Self::Waypoint(_) => CommandPerm::Waypoint,
+            Self::Claim(_) => CommandPerm::Claim,
             Self::Time(_) => CommandPerm::Time,
             Self::Weather(_) => CommandPerm::Weather,
             Self::Dim { .. } => CommandPerm::Dim,
             Self::WebPair => CommandPerm::Web,
+            Self::Sculpt { .. } => CommandPerm::Sculpt,
             Self::Kick { .. }
             | Self::Ban { .. }
             | Self::Unban { .. }

@@ -101,8 +101,10 @@ impl VoxelGame {
                     }
                     #[cfg(feature = "factory")]
                     {
-                        w.tank = Some(p)
-                            .filter(|&p| self.is_tank_at(p) || self.site_page_at(p).is_some());
+                        w.tank = self.gauge_target(p).or_else(|| {
+                            Some(p)
+                                .filter(|&p| self.is_tank_at(p) || self.site_page_at(p).is_some())
+                        });
                     }
                     let base = &self.dim.simulation.state().base;
                     let world = self.dim.streamer.world();
@@ -111,6 +113,9 @@ impl VoxelGame {
                     #[cfg(feature = "vault")]
                     {
                         w.opened_vault = self.vault_window_target(p, survival.as_deref());
+                        if let Some(at) = w.opened_vault {
+                            self.dock_pocket(at, survival.as_deref(), &mut w.notes);
+                        }
                     }
                     w.bench = self.dim.streamer.world().block(p)
                         == self.registry().lookup("base:workbench");

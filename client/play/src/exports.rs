@@ -29,7 +29,7 @@ pub use crate::furnaces::{
     fuel_burn_ms, Furnace, FurnaceCell, FurnaceStack, FurnaceWrite, Furnaces, SharedFurnace,
     FURNACE_BLOCK, FURNACE_FUEL_SLOT, FURNACE_INPUTS, FURNACE_OUTPUT_SLOT, FURNACE_SLOTS,
 };
-pub use crate::game::{FrameOutput, VoxelGame};
+pub use crate::game::{FrameOutput, LoadingReadiness, OpenRequest, OpenStage, VoxelGame};
 pub use crate::hunger::{level_key, level_of, HungerView, EAT_MS};
 pub use crate::life::{Death, VitalsView};
 pub use crate::look_extra::{LookLine, LookProvider, LookTarget};
@@ -40,11 +40,15 @@ pub use crate::physics_api::PhysicsProgress;
 pub use crate::pick::Pick;
 pub use crate::player_host::{PlayerHost, PlayerLoadError};
 pub use crate::player_record::{PlayerRecord, PlayerRecordLoad, RecordSource, PLAYER_DOMAIN};
-pub use crate::registry_setup::default_items;
+pub use crate::registry_setup::{build_physics_with, default_items, physics_registry};
 pub use crate::remote::{decode_server_inventory, RemoteClick, RemoteCmd, Tell};
 pub use crate::remote_life::{RemoteActor, RemoteDrop};
 pub use crate::saving_meta::SaveNotice;
-pub use crate::spaces::{Craft, Dash, DashHint, DeckPose, RemoteDecks, RingPlan, Stance};
+pub use crate::sculpt::{SculptBrushRequest, SculptRequest};
+pub use crate::spaces::{
+    Craft, Dash, DashHint, DeckPose, RemoteDecks, RingPlan, RingReadout, RingSpinMode,
+    SpaceBlockAction, SpaceBlockCue, Stance,
+};
 pub use crate::survival::{Bindings, Hand, Mode, Survival};
 pub use mw_actions::base::locks as lock_ops;
 pub use mw_diet::Intensity;
@@ -72,6 +76,7 @@ pub use {
     crate::expedition::EXPEDITION_PRESET,
     crate::fluid_pipes::FluidPipes,
     crate::frequency::{FrequencyWindow, POUCH},
+    crate::hall_print::parse_print,
     crate::labeler_use::{LabelRequest, LABELER_ITEM},
     crate::pipe_cargo::{
         item_color, CartMark, FaceMark, FaceMode, PipeCargo, WorkshopMarks, FACE_STEPS,
@@ -86,8 +91,8 @@ pub use {
     mw_factory_host::{
         camera_volume, filter_item, list_item, parse_rule, recipe_item, rule_item, use_notice_key,
         valve_item, CameraActor, CameraActorKind, CameraScene, CameraView, CameraVolume,
-        GeneratorFuel, GeneratorWindow, Industry, MachineWindow, MissingRow, PipeWindow, RecipeRow,
-        TankCell, TankWindow, WindowState, FILTER_PREFIX, LIST_PREFIX,
+        GeneratorFuel, GeneratorWindow, HallPrint, Industry, MachineWindow, MissingRow, PipeWindow,
+        RecipeRow, TankCell, TankWindow, WindowState, FILTER_PREFIX, HALL_PRINTS, LIST_PREFIX,
     },
     mw_logistics::tag_look::{TagLook, NAME_MAX},
     mw_mod_structure::kiln_bricks,

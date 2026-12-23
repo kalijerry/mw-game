@@ -4,11 +4,15 @@ use mw_graphics::players::Avatar;
 use mw_net::{Aboard, LiftDir, NetSession, PlayerPose, SessionState, VisiblePlayer};
 use mw_play::{Footing, VoxelGame};
 use mw_player::{Medium, VoxelView};
+use mw_scene::voxel::figure::Person;
 use mw_world::{BlockPos, BlockRegistry};
 use std::{
     collections::BTreeMap,
     time::{Duration, Instant},
 };
+
+mod correct;
+pub(super) use correct::correct;
 
 const LEASE: Duration = Duration::from_millis(3500);
 
@@ -16,6 +20,8 @@ const LEASE: Duration = Duration::from_millis(3500);
 pub(super) struct Peers {
     connected: bool,
     visible: BTreeMap<u64, Track>,
+    /// 谁手里拿着什么，物品键带 `base:`。
+    held: BTreeMap<u64, String>,
 }
 
 struct Track {
@@ -23,8 +29,8 @@ struct Track {
     previous: PlayerPose,
     current: PlayerPose,
     received: Instant,
-    phase: f32,
-    stride: f32,
+    /// 在脚下地面上走多快，格每秒。
+    pace: f32,
     footing: Footing,
     /// 上次画是什么时候。
     drawn: Instant,
@@ -34,13 +40,31 @@ impl Peers {
     pub(super) fn connection(&mut self, state: &SessionState) {
         self.connected = matches!(state, SessionState::Connected { .. });
         if !self.connected {
-            self.visible.clear();
+            self.forget();
         }
+    }
+
+    fn forget(&mut self) {
+        self.visible.clear();
+        self.held.clear();
+    }
+
+    /// 服务端发来的手持名单，整份替换。
+    pub(super) fn hold(&mut self, list: Vec<(u64, String)>) {
+        let keyed = list
+            .into_iter()
+            .map(|(id, key)| (id, format!("base:{key}")));
+        self.held = keyed.collect();
+    }
+
+    /// 宿主按它取第三人称的手持模型。
+    pub(super) fn holding(&self) -> &BTreeMap<u64, String> {
+        &self.held
     }
 
     /// 换维度：旧维度里的玩家不再可见，等新维度的可见集合到达。
     pub(super) fn dimension_changed(&mut self) {
-        self.visible.clear();
+        self.forget();
     }
 
     pub(super) fn send(&mut self, game: &VoxelGame, session: Option<&NetSession>) {
@@ -48,7 +72,7 @@ impl Peers {
             return;
         };
         if !self.connected || !game.remote_ready() {
-            self.visible.clear();
+            self.forget();
             session.set_pose(None);
             return;
         }
@@ -72,18 +96,13 @@ impl Peers {
 
     pub(super) fn apply(
         &mut self,
-        game: &mut VoxelGame,
-        correction: Option<PlayerPose>,
+        game: &VoxelGame,
         players: Vec<VisiblePlayer>,
         received: Instant,
     ) {
-        if !self.connected || received.elapsed() >= LEASE {
-            return;
+        if self.connected && received.elapsed() < LEASE {
+            self.replace(game, players, received);
         }
-        if let Some(pose) = correction {
-            game.correct_position(pose.feet, pose.aboard.map(|a| (a.space, a.feet)));
-        }
-        self.replace(game, players, received);
     }
 
     fn replace(&mut self, game: &VoxelGame, players: Vec<VisiblePlayer>, received: Instant) {
@@ -94,8 +113,7 @@ impl Peers {
                 previous: p.pose,
                 current: p.pose,
                 received,
-                phase: 0.,
-                stride: 0.,
+                pace: 0.,
                 footing: Footing::default(),
                 drawn: received,
             };
@@ -103,21 +121,23 @@ impl Peers {
                 (t.footing, t.drawn) = (prev.footing, prev.drawn);
                 let step = Step::between(game, &prev.current, &p.pose);
                 let delta = step.to - step.from;
-                if delta.length() < 3.
-                    && received.saturating_duration_since(prev.received)
-                        < Duration::from_millis(400)
-                {
+                let apart = received.saturating_duration_since(prev.received);
+                if delta.length() < 3. && apart < Duration::from_millis(400) {
                     t.previous = prev.current;
-                    t.stride = delta.x.hypot(delta.z);
-                    t.phase = prev.phase;
+                    // 步子按格子坐标里走了多远算，环或车带着人走不迈腿。
+                    t.pace = (delta.x.hypot(delta.z) / apart.as_secs_f32().max(0.04)).min(8.);
                 }
             }
-            t.phase += t.stride * 3.5;
             self.visible.insert(p.id, t);
         }
     }
 
-    pub(super) fn avatars(&mut self, game: &VoxelGame, eye: Vec3) -> Vec<Avatar<'_>> {
+    /// 看得见的其他玩家：身体怎么画，和头顶姓名挂在哪。
+    pub(super) fn visible(
+        &mut self,
+        game: &VoxelGame,
+        eye: Vec3,
+    ) -> (Vec<Person>, Vec<Avatar<'_>>) {
         self.visible
             .iter_mut()
             .filter_map(|(&id, t)| {
@@ -145,17 +165,20 @@ impl Peers {
                 }
                 let show = distance <= 40.
                     && mw_player::raycast(&Occlusion(game), eye, delta, distance).is_none();
-                Some(Avatar {
-                    id,
-                    feet,
+                // 协议只带位置和朝向：游泳按身处的方块推断，跳和落由竖直移动推断。
+                let wet = step.deck.is_none() && in_water(game, feet + Vec3::Y * 0.6);
+                let person = Person {
                     turn,
-                    yaw,
+                    pace: Some(t.pace),
+                    held: self.held.get(&id).map(|key| game.held_shape_of(key)),
                     pitch: step.pitch[0] + (step.pitch[1] - step.pitch[0]) * alpha,
-                    swing: (t.phase - (1. - alpha) * t.stride * 3.5).sin() * t.stride.min(0.55),
-                    label: show.then_some(t.name.as_str()),
-                })
+                    swimming: wet,
+                    ..Person::standing(id, feet, yaw)
+                };
+                let label = show.then_some(t.name.as_str());
+                Some((person, Avatar { feet, turn, label }))
             })
-            .collect()
+            .unzip()
     }
 }
 
@@ -214,6 +237,14 @@ impl Step {
         let (feet, turn) = self.deck.and_then(on).unwrap_or((at, None));
         (feet, turn.unwrap_or(Quat::IDENTITY))
     }
+}
+
+fn in_water(game: &VoxelGame, at: Vec3) -> bool {
+    let c = at.floor().as_ivec3();
+    let block = game.block(BlockPos::new(c.x, c.y, c.z));
+    block
+        .and_then(|id| game.registry().def(id))
+        .is_some_and(|d| d.name.starts_with("base:water"))
 }
 
 struct Occlusion<'a>(&'a VoxelGame);

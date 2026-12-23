@@ -46,6 +46,21 @@ fn authorization_range_and_lease_are_all_required() -> Result<()> {
         )?;
     }
     assert_eq!(st.visible(PlayerId(1), &a).len(), 1);
+    // 别人手里的东西按服务端背包告知，只在变化时发。
+    st.players.admit(PlayerId(2), None, [0.; 3], 0);
+    st.players.give(PlayerId(2), "stone", 1, 0)?;
+    let lease = st.presence.0[&PlayerId(1)].lease;
+    let report = |st: &mut AuthorityState, sequence| {
+        let pose = Some(st.presence.0[&PlayerId(1)].pose);
+        let input = PlayerMove {
+            lease,
+            sequence,
+            pose,
+        };
+        st.update_presence(&a, &DimScope::main(), input)
+    };
+    assert_eq!(report(&mut st, 2)?.held, Some(vec![(2, "stone".into())]));
+    assert_eq!(report(&mut st, 3)?.held, None);
     // 同坐标但在另一个维度的玩家互不可见；回到同一维度后恢复。
     let deep = DimensionId::parse("expedition:deep").unwrap();
     st.dims.declare(deep.clone());
@@ -136,5 +151,94 @@ fn only_server_recorded_creative_players_keep_up_cruise_flight() -> Result<()> {
     st.players.state.insert(1, core, 0);
     let seen = st.update_presence(&ticket, &DimScope::main(), at(2, far))?;
     assert_eq!(seen.pose.feet[0], far);
+    Ok(())
+}
+
+fn state_with_regional_grant(
+    ticket: [u8; 32],
+    player: u64,
+) -> Result<(AuthorityState, tempfile::TempDir)> {
+    let dir = tempfile::tempdir()?;
+    let file = dir.path().join("access");
+    let mut key = String::new();
+    use std::fmt::Write;
+    for b in hash_ticket(&ticket) {
+        write!(key, "{b:02x}")?;
+    }
+    std::fs::write(
+        &file,
+        format!("revision 1\n{key} {player} 1 0 0 0\nregion {player} edit -32 -8 -32 32 8 32\n"),
+    )?;
+    let (_, grants) = crate::authority::AuthorityGrants::from_access_file(&file)?;
+    let origin = ChunkPos::new(0, 0, 0);
+    let mut ground = Chunk::default();
+    ground.set(LocalPos::new(0, 0, 0), BlockId(1));
+    let names = Arc::new(NameTable::from_names(vec![
+        "base:air".into(),
+        "base:stone".into(),
+    ]));
+    let mut modules = ModuleSet::new();
+    modules.add(TerrainModule::new(
+        (*names).clone(),
+        [(origin, ground)].into(),
+    ));
+    let world = modules.build(WorldConfig::default()).unwrap();
+    let mut st = AuthorityState::for_test(
+        world,
+        names.clone(),
+        names,
+        Default::default(),
+        Default::default(),
+    );
+    st.save_dir = dir.path().join("world");
+    let mut reg = mw_world::Registry::new();
+    let _ = reg.register(mw_world::BlockDef::solid("base:stone", 1));
+    mw_save::DirStore::create(&st.save_dir, &reg, mw_save::WorldMeta::default())?;
+    st.grants = grants;
+    Ok((st, dir))
+}
+
+#[test]
+fn lease_zero_tracks_position_immediately_for_regional_grants() -> Result<()> {
+    let ticket = [21; 32];
+    let (mut st, _dir) = state_with_regional_grant(ticket, 1)?;
+    let neighbor = ChunkPos::new(1, 0, 0);
+    assert!(st.grants.authorize(&ticket, neighbor).is_none());
+    let join = st.update_presence(&ticket, &DimScope::main(), PlayerMove::default())?;
+    assert_eq!(join.sequence, 0);
+    assert!(
+        st.grants.authorize(&ticket, neighbor).is_some(),
+        "lease == 0 首登后出生点周边视距块应立即可授权"
+    );
+    assert!(st.grants.in_use(neighbor));
+    Ok(())
+}
+
+#[test]
+fn aborted_landing_approach_expires_and_releases_in_use() -> Result<()> {
+    let ticket = [22; 32];
+    let (mut st, _dir) = state_with_regional_grant(ticket, 1)?;
+    let remembered = [195.5, 66.0, -189.5];
+    let near_remembered = ChunkPos::new(13, 4, -12);
+    st.ensure_player(PlayerId(1), &ticket, 0)?;
+    st.players
+        .change_dimension(PlayerId(1), st.cur_dim.as_str(), Some(remembered));
+    assert!(!st.grants.in_use(near_remembered));
+
+    // 模拟仅完成 fetch_spawn 后直接断线，未建立位姿租约。
+    super::super::spawn::prepare_landing(&mut st, &ticket);
+    assert!(st.grants.in_use(near_remembered));
+
+    // 超时前仍保留着陆视距，供正常客户端拉取碰撞块。
+    st.expire_players();
+    assert!(st.grants.in_use(near_remembered));
+
+    // 超过 APPROACH_LEASE_MS 后自动回收，不永久占用 in_use。
+    st.started -= std::time::Duration::from_millis(APPROACH_LEASE_MS + 100);
+    st.expire_players();
+    assert!(
+        !st.grants.in_use(near_remembered),
+        "未建租约的着陆窗口超时后必须释放 in_use"
+    );
     Ok(())
 }

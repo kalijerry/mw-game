@@ -2,7 +2,7 @@
 //!
 //! 数的是不透明区块、模型、部件和半透明区块，包括被贴图镂空掉的像素；不含天空、雨、
 //! 能量光束、远景和界面。镂空像素只数最前面那层实心面之前的，更靠后但画得更早的会漏掉，
-//! 所以树叶处是下限。开着遮挡剔除时仍按没剔除的数。
+//! 所以树叶处是下限。最高档的冰实际分三遍画，这里只算一遍。开着遮挡剔除时仍按没剔除的数。
 use super::batch;
 use super::pack::{ShaderPack, Tier};
 use super::parts::INSTANCES;
@@ -26,6 +26,12 @@ pub(crate) struct Counter {
     clear: RenderPipeline,
 }
 
+/// 计数管线的着色器：当前这套包后面接计数的片元。`dual` 见 [`ShaderPack::compiled`]。
+pub(super) fn source(pack: &ShaderPack, varying: &str, dual: bool) -> String {
+    let tail = include_str!("shaders/count.wgsl").replace("VARYING", varying);
+    pack.compiled(dual) + &tail
+}
+
 /// 一条计数管线怎么画。
 struct Way<'a> {
     entries: (&'a str, &'a str),
@@ -43,10 +49,10 @@ impl Counter {
         } else {
             ("Out", "vs", "part_vs", "vs")
         };
-        let tail = include_str!("shaders/count.wgsl").replace("VARYING", varying);
+        let dual = device.features().contains(Features::DUAL_SOURCE_BLENDING);
         let module = device.create_shader_module(ShaderModuleDescriptor {
             label: Some("peek count"),
-            source: ShaderSource::Wgsl(format!("{}{tail}", pack.source).into()),
+            source: ShaderSource::Wgsl(source(pack, varying, dual).into()),
         });
         let make = |way: Way<'_>| {
             let constants = [("holes", f64::from(u8::from(way.holes)))];
@@ -196,7 +202,7 @@ impl VoxelRenderer {
         Some((&counter.count, Show::Count))
     }
 
-    /// 次序和 [`VoxelRenderer::draw_opaque`]、[`VoxelRenderer::draw_models`] 相同。
+    /// 次序和 [`VoxelRenderer::draw_opaque`]、[`VoxelRenderer::draw_models`] 相同，玻璃的边框很细，不计。
     fn count_solid(
         &self,
         pass: &mut RenderPass<'_>,

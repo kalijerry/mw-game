@@ -16,6 +16,8 @@ pub mod player_trinkets;
 pub mod recipe;
 pub mod recipe_data;
 pub mod save;
+mod saved_order;
+pub use saved_order::{decode_order, encode_order, ORDER_DOMAIN};
 pub mod sort;
 pub mod stations;
 pub mod tool;

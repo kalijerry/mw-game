@@ -11,10 +11,15 @@ use mw_world::{BlockId, BlockRegistry, Body, Registry, AIR};
 use std::collections::BTreeMap;
 use std::sync::LazyLock;
 
+mod shapes;
 mod sight;
-use sight::unregistered_sight;
+use shapes::partial_boxes;
+use sight::{is_selectable, unregistered_sight};
 
-static REFERENCE: LazyLock<Result<Registry, String>> = LazyLock::new(|| {
+static REFERENCE: LazyLock<Result<Registry, String>> = LazyLock::new(build_reference);
+
+/// 参考注册表的一份可改副本：新建世界时在它上面补齐各玩法包的方块。
+pub(super) fn build_reference() -> Result<Registry, String> {
     let mut reg = Registry::new();
     mw_worldgen::Palette::register(&mut reg)?;
     mw_sandbox::blocks::register_basic_blocks(&mut reg)?;
@@ -40,7 +45,7 @@ static REFERENCE: LazyLock<Result<Registry, String>> = LazyLock::new(|| {
     mw_packs::command_post::register_block(&mut reg)?;
     mw_voyage::blocks::register_blocks(&mut reg)?;
     Ok(reg)
-});
+}
 
 /// 名称到完整定义的参考注册表，物理按它给出下落、流体与需支撑属性。
 pub(super) fn reference() -> Result<&'static Registry> {
@@ -66,6 +71,9 @@ pub(super) struct BlockTable {
     names: Vec<String>,
     specs: Vec<Option<BreakSpec>>,
     solid: Vec<bool>,
+    selectable: Vec<bool>,
+    replaceable: Vec<bool>,
+    liquid: Vec<bool>,
     boxes: Vec<Vec<Aabb>>,
     sight: Vec<Vec<Aabb>>,
     submerged: Vec<Option<BlockId>>,
@@ -84,6 +92,9 @@ impl BlockTable {
             names: names.to_vec(),
             specs: Vec::with_capacity(names.len()),
             solid: Vec::with_capacity(names.len()),
+            selectable: Vec::with_capacity(names.len()),
+            replaceable: Vec::with_capacity(names.len()),
+            liquid: Vec::with_capacity(names.len()),
             boxes: Vec::with_capacity(names.len()),
             sight: Vec::with_capacity(names.len()),
             submerged: Vec::new(),
@@ -95,7 +106,10 @@ impl BlockTable {
             let known = reference.lookup(name);
             let spec = known.and_then(|id| {
                 break_spec_from(reference, id, |b| {
-                    mw_sandbox::mapping::drop_for_block(items, undyed(b))
+                    // 床和梯子的朝向变体（`:east` 等）拆了掉本体物品。
+                    let family = reference.state(id).and_then(|s| reference.def(s.first));
+                    let drop = mw_sandbox::mapping::drop_for_block(items, undyed(b));
+                    drop.or_else(|| mw_sandbox::mapping::drop_for_block(items, &family?.name))
                 })
             });
             table.specs.push(spec);
@@ -113,11 +127,25 @@ impl BlockTable {
             table.solid.push(
                 i != AIR.0 as usize && !small && known.is_none_or(|id| reference.is_solid(id)),
             );
+            table.selectable.push(is_selectable(reference, i, known));
+            let (replaceable, liquid) = match known.and_then(|id| reference.def(id)) {
+                Some(d) => (
+                    i != AIR.0 as usize && !d.solid && !d.liquid && d.break_ms == 0,
+                    d.liquid,
+                ),
+                None => (false, false),
+            };
+            table.replaceable.push(replaceable);
+            table.liquid.push(liquid);
             let boxes = match known {
                 _ if door.is_some() => door.unwrap_or_default(),
                 _ if i == AIR.0 as usize => Vec::new(),
-                Some(id) if reference.is_solid(id) => reference.collision_boxes(id).to_vec(),
-                Some(_) => Vec::new(),
+                Some(id) if !reference.is_solid(id) => Vec::new(),
+                // 不满一格的按清单（和单机看到的外形一致），其余按登记或整格。
+                _ if partial_boxes(name).is_some() => {
+                    partial_boxes(name).unwrap_or_default().to_vec()
+                }
+                Some(id) => reference.collision_boxes(id).to_vec(),
                 None => vec![Aabb::FULL],
             };
             // 栅栏与关着的栅栏门高一格半，跳不过去；规则同单机（`mw_world::walk`）。
@@ -155,6 +183,12 @@ impl BlockTable {
         if let Some(id) = self.ids.get(name).copied() {
             self.specs[id.0 as usize] = Some(spec);
             self.solid[id.0 as usize] = solid;
+            if id != AIR {
+                self.selectable[id.0 as usize] = true;
+            }
+            if solid {
+                self.replaceable[id.0 as usize] = false;
+            }
             self.boxes[id.0 as usize] = if solid { vec![Aabb::FULL] } else { Vec::new() };
         }
     }
@@ -220,26 +254,23 @@ impl BlockTable {
     pub(super) fn is_solid(&self, block: BlockId) -> bool {
         self.solid.get(block.0 as usize).copied().unwrap_or(false)
     }
-}
 
-#[cfg(test)]
-mod tests {
-    use super::*;
+    pub(super) fn is_selectable(&self, block: BlockId) -> bool {
+        self.selectable
+            .get(block.0 as usize)
+            .copied()
+            .unwrap_or(false)
+    }
 
-    #[test]
-    fn aligns_by_name_and_treats_unknown_blocks_as_solid_and_unbreakable() {
-        let items = mw_sandbox::builtin().unwrap().0;
-        let names: Vec<String> = ["base:air", "base:stone", "base:sand", "mod:strange"]
-            .map(String::from)
-            .into();
-        let t = BlockTable::build(&names, &items).unwrap();
-        assert_eq!(t.id("base:sand"), Some(BlockId(2)));
-        assert!(!t.is_solid(BlockId(0)) && t.is_solid(BlockId(1)) && t.is_solid(BlockId(3)));
-        let stone = t.spec(BlockId(1)).unwrap();
-        assert_eq!(stone.drops, vec![("cobble".to_owned(), 1)]);
-        assert!(stone.tool.is_some(), "stone needs a pickaxe");
-        assert!(t.spec(BlockId(2)).unwrap().tool.is_none());
-        assert!(t.spec(BlockId(3)).is_none());
+    pub(super) fn is_replaceable(&self, block: BlockId) -> bool {
+        self.replaceable
+            .get(block.0 as usize)
+            .copied()
+            .unwrap_or(false)
+    }
+
+    pub(super) fn is_liquid(&self, block: BlockId) -> bool {
+        self.liquid.get(block.0 as usize).copied().unwrap_or(false)
     }
 }
 

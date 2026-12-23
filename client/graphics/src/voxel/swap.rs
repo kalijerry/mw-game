@@ -27,6 +27,7 @@ impl VoxelRenderer {
         self.wide = None; // 时域超分那套还是旧包的，等重新编译。
         self.geometry = None;
         self.water.live = None;
+        self.clear = None;
         // 新的阴影图是空的，下一帧重画。
         self.casters.iter_mut().for_each(|c| c.cache.reset());
         Ok(())
@@ -40,6 +41,11 @@ impl VoxelRenderer {
     /// 正在用的着色器档位；请求高档但不可用时会是基础档。
     pub fn tier(&self) -> pack::Tier {
         self.pack.tier
+    }
+
+    /// 打开渲染器时想用的着色器没能启用的原因，给客户端写日志和提示玩家。
+    pub fn fallback(&self) -> Option<&str> {
+        self.fallback.as_deref()
     }
 
     /// 这一帧的全局量和最高档的天空与主光，给叠在画面上的东西受光。

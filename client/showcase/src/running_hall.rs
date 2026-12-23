@@ -5,7 +5,7 @@
 use crate::ctx::{advance_ms, goto, put, revive, settle, wait_loaded};
 use crate::plants::{block, off};
 use crate::ZoneReport;
-use mw_play::{ChestStack, VoxelGame};
+use mw_play::{ChestStack, HallPrint, VoxelGame, HALL_PRINTS};
 use mw_world::BlockPos;
 
 /// 相对厂房西北下角的一格。
@@ -17,18 +17,18 @@ pub struct Sample {
     pub id: &'static str,
     /// 叫什么，用在报告里。
     pub name: &'static str,
-    /// 分区的说明牌。
+    /// 场景说明。
     pub title: &'static str,
     /// 外壳的西北下角；这一层是地板，与地面齐平。
     pub origin: BlockPos,
-    /// 外壳最后一格。
-    pub last: Cell,
-    /// 外壳上某一格用什么方块。
-    pub shell: fn(Cell) -> &'static str,
-    /// 设备、墙上的口、厂外的管线和电源。
+    /// 照哪张厂房图纸搭，值是图纸的稳定键。
+    pub print: &'static str,
+    /// 厂外的管线、柜、罐和电源。
     pub parts: &'static [(Cell, &'static str)],
     /// 墙外的造型，依次铺满的长方体（两个对角，含）；不参与生产。
     pub yard: &'static [(Cell, Cell, &'static str)],
+    /// 墙外停着的载具：图纸原点落在哪一格、哪种载具。照图纸摆成方块，车头朝北，只是摆设。
+    pub parked: &'static [(Cell, &'static str)],
     /// 两头都能进出货的管线，用箭头定下往哪边流。
     pub arrows: &'static [(Cell, Cell)],
     /// 开工前往哪个柜子放什么、放多少件。
@@ -37,8 +37,6 @@ pub struct Sample {
     pub fluids: &'static [(Cell, &'static str, u32)],
     /// 收成品的柜子与成品。
     pub product: (Cell, &'static str),
-    /// 终端。
-    pub terminal: Cell,
     /// 搭好后推进多久应当已经出货，毫秒。
     pub warm_ms: u64,
     /// 机位：名称、眼睛坐标、偏航、俯仰、时刻。
@@ -46,13 +44,17 @@ pub struct Sample {
 }
 
 /// 全部样板厂房。
-pub const ALL: [&Sample; 6] = [
+pub const ALL: [&Sample; 10] = [
     &crate::chip_hall::SAMPLE,
     &crate::pack_hall::SAMPLE,
     &crate::steel_hall::SAMPLE,
     &crate::works_hall::SAMPLE,
     &crate::refinery_hall::SAMPLE,
     &crate::battery_hall::SAMPLE,
+    &crate::chip_shop::SAMPLE,
+    &crate::pack_shop::SAMPLE,
+    &crate::car_hall::SAMPLE,
+    &crate::car_shop::SAMPLE,
 ];
 
 fn item(game: &VoxelGame, key: &str) -> Result<mw_items::ItemId, String> {
@@ -60,12 +62,18 @@ fn item(game: &VoxelGame, key: &str) -> Result<mw_items::ItemId, String> {
 }
 
 impl Sample {
+    /// 照着搭的图纸。
+    pub fn print(&self) -> &'static HallPrint {
+        let print = HALL_PRINTS.into_iter().find(|p| p.id == self.print);
+        print.expect("样板写了没有的图纸")
+    }
+
     fn at(&self, cell: Cell) -> BlockPos {
         off(self.origin, cell)
     }
 
     fn center(&self) -> BlockPos {
-        self.at([self.last[0] / 2, 1, self.last[2] / 2])
+        self.at([self.print().last[0] / 2, 1, self.print().last[2] / 2])
     }
 
     /// 站到厂房正中，把视距放到装得下整座厂房；返回原来的视距。
@@ -73,26 +81,22 @@ impl Sample {
         let old = game.view_distance();
         // 从正中到最远一格有多少个区块，墙外的造型也算上。
         let ends = self.yard.iter().flat_map(|&(a, b, _)| [a, b]);
-        let far = |c: Cell| [0, 2].map(|i| (c[i] - self.last[i] / 2).abs());
-        let reach = ends.chain([self.last]).flat_map(far).max();
+        let far = |c: Cell| [0, 2].map(|i| (c[i] - self.print().last[i] / 2).abs());
+        let reach = ends.chain([self.print().last]).flat_map(far).max();
         let half = reach.unwrap_or(0) / 16;
         game.set_view_distance(old.max(half + 2), 1);
-        goto(game, self.at(self.last.map(|v| v / 2)))?;
+        goto(game, self.at(self.print().last.map(|v| v / 2)))?;
         Ok(old)
     }
 
     fn assemble(&self, game: &mut VoxelGame) -> Result<(), String> {
-        for x in 0..=self.last[0] {
-            for y in 0..=self.last[1] {
-                for z in 0..=self.last[2] {
-                    let at = [x, y, z];
-                    if (0..3).any(|i| at[i] == 0 || at[i] == self.last[i]) {
-                        let id = block(game, (self.shell)(at))?;
-                        put(game, self.at(at), id)?;
-                    }
-                }
-            }
+        let print = self.print();
+        for (at, name) in print.layout() {
+            let id = block(game, name)?;
+            put(game, self.at(at), id)?;
         }
+        let id = block(game, print.terminal_block)?;
+        put(game, self.at(print.terminal), id)?;
         for &(at, name) in self.parts {
             let id = block(game, name)?;
             put(game, self.at(at), id)?;
@@ -105,6 +109,13 @@ impl Sample {
                         put(game, self.at([x, y, z]), id)?;
                     }
                 }
+            }
+        }
+        for &(at, vehicle) in self.parked {
+            let plan = mw_vehicle_plan::plan(vehicle).ok_or(format!("没有载具图纸 {vehicle}"))?;
+            for (cell, name) in plan.cells() {
+                let id = block(game, name.trim_start_matches("base:"))?;
+                put(game, self.at([0, 1, 2].map(|i| at[i] + cell[i])), id)?;
             }
         }
         Ok(())
@@ -137,7 +148,11 @@ impl Sample {
     /// 等整座厂房和墙外的柜、罐、电源所在的区块都载入。只等正中的话，机器慢时厂房还缺着角，读档后不开工。
     fn wait_whole(&self, game: &mut VoxelGame) -> Result<(), String> {
         const CHUNK: usize = mw_world::CHUNK_SIZE as usize;
-        let steps = |axis: usize| (0..self.last[axis]).step_by(CHUNK).chain([self.last[axis]]);
+        let steps = |axis: usize| {
+            (0..self.print().last[axis])
+                .step_by(CHUNK)
+                .chain([self.print().last[axis]])
+        };
         for x in steps(0) {
             for y in steps(1) {
                 for z in steps(2) {
@@ -209,7 +224,7 @@ impl Sample {
         advance_ms(game, self.warm_ms);
         let line = match self.made(game)? {
             0 => {
-                let page = game.site_page_at(self.at(self.terminal));
+                let page = game.site_page_at(self.at(self.print().terminal));
                 format!("FAIL {}没有产出成品：{page:?}", self.name)
             }
             n => format!("ok {}产出 {n} 件成品", self.name),
@@ -257,28 +272,4 @@ pub fn verify_all(game: &mut VoxelGame, reports: &mut [ZoneReport]) -> Result<()
 }
 
 #[cfg(test)]
-mod tests {
-    use super::*;
-
-    /// 搭出来就能成形、达标、出货，路上也真有车；搬空成品后还会接着出。
-    #[test]
-    fn every_sample_runs_and_carts_are_on_the_move() {
-        for sample in ALL {
-            let name = format!("mw-hall-{}-{}", sample.id, std::process::id());
-            let dir = std::env::temp_dir().join(name);
-            let mut game = crate::campus::open(&dir).unwrap();
-            let report = sample.build(&mut game).unwrap();
-            assert!(!report.failed(), "{report:?}");
-            let mut most = 0;
-            for _ in 0..20 {
-                advance_ms(&mut game, 500);
-                most = most.max(game.carts().len());
-            }
-            assert!(most > 0, "{report:?}");
-            let lines = sample.verify(&mut game).unwrap();
-            assert!(lines.iter().all(|l| l.starts_with("ok")), "{lines:?}");
-            drop(game);
-            std::fs::remove_dir_all(&dir).unwrap();
-        }
-    }
-}
+mod tests;

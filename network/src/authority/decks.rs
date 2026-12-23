@@ -19,7 +19,7 @@ mod yard;
 
 use anyhow::{anyhow, Result};
 use journal::Delta;
-use mw_forge_ring::{decode_owner, Forge};
+use mw_forge_ring::{decode_owner, Forge, Owner};
 use mw_motion::Time;
 use mw_ring::Cell;
 use mw_save::StateStore;
@@ -45,7 +45,7 @@ pub(super) struct Decks {
     spaces: Spaces,
     rings: BTreeMap<SpaceKey, Ring>,
     /// 属于某座熔星炉的大环，值是控制器位置。
-    owners: BTreeMap<SpaceKey, BlockPos>,
+    owners: BTreeMap<SpaceKey, Owner>,
     /// 成形的熔星炉，按位置排序。
     forges: Vec<Forge>,
     /// 上次核对时工厂结构的变化次数。
@@ -69,6 +69,8 @@ pub(super) struct Decks {
     /// 还没捎给玩家的话：命令为什么没成。
     told: BTreeMap<PlayerId, String>,
     strays: strays::Strays,
+    /// 断线或重启前保存的玩家运动状态（含局部坐标、速度与约束）。
+    pub(in crate::authority) saved_players: BTreeMap<PlayerId, super::presence::SavedPresence>,
 }
 
 /// 某一刻的一个附着空间。
@@ -100,7 +102,7 @@ impl Decks {
             let (ring, _) = decode_ring(space.note())
                 .ok_or_else(|| anyhow!("attached space {}: bad pose", key.0))?;
             rings.insert(key, ring);
-            owners.extend(decode_owner(space.note()).map(|at| (key, at)));
+            owners.extend(decode_owner(space.note()).map(|o| (key, o)));
         }
         let rev = match store.read_state(DECKS_DOMAIN)? {
             Some(bytes) => u64::from_le_bytes(
@@ -111,6 +113,7 @@ impl Decks {
             ),
             None => 0,
         };
+        let saved_players = super::presence::load_saved(store)?;
         Ok(Self {
             spaces,
             logged: rings.keys().copied().collect(),
@@ -119,6 +122,7 @@ impl Decks {
             ledger,
             rev,
             stamp: 1,
+            saved_players,
             ..Self::default()
         })
     }
@@ -138,6 +142,7 @@ impl Decks {
         if self.rev > 0 {
             store.write_state(DECKS_DOMAIN, &self.rev.to_le_bytes())?;
         }
+        super::presence::save_saved(store, &self.saved_players)?;
         Ok(())
     }
 
@@ -235,6 +240,24 @@ impl Decks {
             placed,
             hold,
         })
+    }
+
+    /// 大环在 `now_ms` 时刻的姿态与解析参考系样本（供物理核验复用）。
+    pub(in crate::authority) fn ring_sample(
+        &self,
+        key: u32,
+        now_ms: u64,
+    ) -> Option<(Placed, mw_physics::FrameSample)> {
+        let now = Time::from_ms(i64::try_from(now_ms).ok()?);
+        self.rings.get(&SpaceKey(key))?.frame_sample(now, [0.0; 3])
+    }
+
+    /// 载具驾驶位是否已被其他玩家占用。
+    pub(in crate::authority) fn seat_taken_by_other(&self, key: u32, me: PlayerId) -> bool {
+        self.yard
+            .as_ref()
+            .and_then(|y| y.drivers.get(&SpaceKey(key)))
+            .is_some_and(|d| d.player != me)
     }
 
     /// 全部空间在 `now_ms` 时的样子，按编号升序。

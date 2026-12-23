@@ -8,20 +8,18 @@ use mw_audio::{
     surface_of, Backend, Cue, Mixer, Sound, SoundTable, Stepper, Surface, Surroundings,
 };
 use mw_play::{FrameOutput, VoxelGame};
-use mw_player::MiningEvent;
 use mw_world::{BlockPos, BlockRegistry};
 
 mod backend;
 mod blast;
 mod horn;
+mod mining;
 mod surroundings;
+mod turbine;
 mod weather;
 
 use backend::AudioBackend;
 pub use backend::Silent;
-
-/// 挖掘中每隔多久响一下，秒。
-const DIG_EVERY: f32 = 0.28;
 
 pub struct Sfx {
     pub mixer: Mixer,
@@ -35,10 +33,10 @@ pub struct Sfx {
     /// 上一帧的生命值；第一帧之前为空，免得一开局就当成受伤。
     health: Option<u32>,
     eating: f32,
-    dig_timer: f32,
-    dig_surface: Surface,
+    mining: mining::MiningSound,
     weather: weather::WeatherSound,
     horn: horn::HornSound,
+    turbine: turbine::TurbineSound,
     blast: blast::BlastSound,
     /// 已经响过的敲钟次数。
     rung: u32,
@@ -153,10 +151,10 @@ impl Sfx {
             fall_speed: 0.0,
             health: None,
             eating: 0.0,
-            dig_timer: 0.0,
-            dig_surface: Surface::Stone,
+            mining: mining::MiningSound::default(),
             weather: weather::WeatherSound::default(),
             horn: horn::HornSound::default(),
+            turbine: turbine::TurbineSound::default(),
             blast: blast::BlastSound::default(),
             rung: 0,
         }
@@ -195,6 +193,10 @@ impl Sfx {
         }
         let (seen, booms) = game.booms_after(self.blast.seen);
         for cue in self.blast.update(dt, eye, seen, &booms) {
+            self.emit(cue);
+        }
+        let near = || game.turbine_near(eye, turbine::RADIUS);
+        if let Some(cue) = self.turbine.update(dt, eye, near) {
             self.emit(cue);
         }
         let (rung, bell) = game.bell_rung();
@@ -243,35 +245,9 @@ impl Sfx {
         }
         self.was_liquid = body.in_liquid;
 
-        self.dig_timer = (self.dig_timer - dt).max(0.0);
-        match out.mining {
-            MiningEvent::Progress { cell, .. } => {
-                let p = BlockPos::new(cell.x, cell.y, cell.z);
-                self.dig_surface = surface_at(game, p);
-                if self.dig_timer == 0.0 {
-                    self.dig_timer = DIG_EVERY;
-                    let c = [
-                        cell.x as f32 + 0.5,
-                        cell.y as f32 + 0.5,
-                        cell.z as f32 + 0.5,
-                    ];
-                    self.emit(Cue::new(Sound::Dig(self.dig_surface)).at(c));
-                }
-            }
-            MiningEvent::Break(cell) => {
-                let c = [
-                    cell.x as f32 + 0.5,
-                    cell.y as f32 + 0.5,
-                    cell.z as f32 + 0.5,
-                ];
-                self.emit(Cue::new(Sound::Break(self.dig_surface)).at(c));
-            }
-            MiningEvent::Idle => {}
-        }
-        if let Some(p) = out.placed {
-            let c = [p.x as f32 + 0.5, p.y as f32 + 0.5, p.z as f32 + 0.5];
-            self.emit(Cue::new(Sound::Place(surface_at(game, p))).at(c));
-        }
+        self.mining.update(game, out, dt, &mut |cue| {
+            self.mixer.emit(cue, &mut self.backend);
+        });
 
         let v = out.vitals;
         if out.died.is_some() {

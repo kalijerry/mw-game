@@ -1,14 +1,14 @@
 //! 渲染比例、超分与插帧。界面始终按原生分辨率绘制，这里只管场景。
 
-use super::Field;
+use super::{Field, FrameGenLive};
 use serde::{Deserialize, Serialize};
 
 /// 渲染比例的范围和步长，百分比。
 const SCALE: (u8, u8, u8) = (35, 100, 5);
 /// 滑块的格数：每档比例一格，最右边再加一格“自动”。
 const STEPS: u8 = (SCALE.1 - SCALE.0) / SCALE.2 + 1;
-/// 降低渲染比例时是否默认打开超分。macOS 的实现还没有真机验证，先由玩家自己打开。
-const AUTO: bool = !cfg!(target_os = "macos");
+/// 降低渲染比例时是否默认打开超分。
+const AUTO: bool = true;
 
 /// 时域超分用哪种算法。存盘用名字，认不出的名字按自研的。
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
@@ -58,6 +58,9 @@ pub struct UpscaleSettings {
     /// 游戏旁边有没有 XeSS-SR 的库文件，由客户端读设置时填。没有就选不到它。
     #[serde(skip)]
     pub xess_installed: bool,
+    /// 插帧此刻的状况，由客户端每帧填；不在世界里或没开时为 `None`。
+    #[serde(skip)]
+    pub live: Option<FrameGenLive>,
 }
 
 fn native() -> u8 {
@@ -75,6 +78,7 @@ impl Default for UpscaleSettings {
             method: UpscaleMethod::Own,
             generate: false,
             xess_installed: false,
+            live: None,
         }
     }
 }
@@ -188,11 +192,11 @@ impl UpscaleSettings {
             } else {
                 "settings.val.off"
             })),
-            Field::FrameGen => Some(crate::i18n::tr(if self.generating() {
-                "settings.val.on"
-            } else {
-                "settings.val.off"
-            })),
+            Field::FrameGen => Some(match (self.generating(), self.live) {
+                (false, _) => crate::i18n::tr("settings.val.off"),
+                (true, None) => crate::i18n::tr("settings.val.on"),
+                (true, Some(live)) => live.brief(),
+            }),
             Field::UpscaleMethod => Some(crate::i18n::tr(match self.method() {
                 UpscaleMethod::General => "settings.val.upscale_general",
                 UpscaleMethod::Own => "settings.val.upscale_own",

@@ -4,13 +4,17 @@
 mod actor_client;
 mod actors;
 mod actors_net;
+pub(crate) mod batch;
 mod contention;
 mod decode;
+mod decode_drops;
+mod entities;
 mod partition;
 mod partition_net;
 mod publication;
 mod receive;
 mod reply;
+mod tables;
 
 use crate::dimension::{DimGate, DimScope, MAX_SCOPE_BYTES};
 pub use actor_client::ActorClient;
@@ -18,8 +22,9 @@ pub use actors::{delta_to_wire, ActorPublication, MAX_REPLY_BYTES};
 pub(crate) use actors_net::ACTOR_REQUEST;
 pub use actors_net::{sync_actors, sync_actors_with, ActorSyncService};
 use anyhow::{anyhow, bail, ensure, Context, Result};
+pub use batch::MAX_BATCH;
 pub use contention::SceneLocks;
-pub use decode::SceneDrop;
+pub use decode_drops::SceneDrop;
 pub use mw_runtime::NameTable as ActorNameTable;
 use mw_session::{Admit, Config, LedgerConfig, OpId, Phase, PlayerId, ReceiptLedger, Server};
 pub use mw_wire::WireActorDelta;
@@ -44,12 +49,14 @@ pub use partition_net::{
 };
 pub use publication::{Entity, Publication, Scene};
 pub use receive::{Client, View};
+
 pub(crate) use reply::SceneReply;
 pub use reply::SceneReplyMetrics;
 use std::{
     sync::{Arc, Mutex},
     time::Instant,
 };
+pub(crate) use tables::{KnownTables, Tables};
 use tokio::io::{AsyncRead, AsyncReadExt};
 
 pub(crate) const REQUEST: &[u8; 4] = b"MWP1";
@@ -143,6 +150,18 @@ impl SyncService {
         self.locks
             .acquire(&self.sessions[player.0 as usize % SESSION_SHARDS])
             .map_err(|_| anyhow!("session state unavailable"))
+    }
+    /// 不走回执账本的只读场景：鉴权后按手里版本给出整帧、差量或“没变”。
+    pub(crate) fn snapshot(
+        &self,
+        ticket: &[u8; 32],
+        pos: ChunkPos,
+        base: [u8; 32],
+    ) -> Option<publication::Part> {
+        let (player, _) = (self.authorize)(ticket, pos)?;
+        (self.subscription)(player, pos)?;
+        let publication = (self.source)(player, pos).filter(|p| p.pos() == pos)?;
+        Some(publication.part(base))
     }
     pub(crate) async fn respond(
         &self,

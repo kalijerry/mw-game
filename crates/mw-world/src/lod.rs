@@ -2,8 +2,7 @@
 //!
 //! 粗格取格内出现最多的可见方块；粗格之间按与细网格相同的规则剔除面，
 //! 同一层里纹理与光照相同的相邻粗面合成一个矩形。
-//! 输出的坐标与细网格一致（相对区块原点，单位为方块），渲染器无需区分。
-//! 粗网格不算环境遮蔽，也不画植物摆动和不规则形状，近处换回细网格即可。
+//! 输出的坐标与细网格一致（相对区块原点，单位为方块），渲染器无需区分。粗网格不算环境遮蔽，也不画植物摆动和不规则形状，近处换回细网格即可。
 
 use std::collections::HashMap;
 
@@ -11,24 +10,23 @@ use crate::block::{BlockId, BlockRegistry, AIR, WHITE};
 use crate::coords::{BlockPos, ChunkPos, Face, CHUNK_SIZE};
 use crate::face::{emit_quad, FaceInfo};
 use crate::finish::{face_texture, MeshDetail};
-use crate::lod_liquid;
 use crate::mesh::{ChunkMesh, ChunkMesher, FLAG_EMISSIVE, FLAG_LIQUID_SURFACE};
 use crate::world::BlockAccess;
+use crate::{lod_lid, lod_liquid};
 
 /// 一次网格生成里已算出的粗格代表方块。每个粗格会被它自己和六个邻居反复查询。
 #[derive(Default)]
 struct Votes {
     /// 补柱之后的代表方块。
     cell: HashMap<[i32; 3], BlockId>,
-    /// 只投票、不补柱的结果。
-    raw: HashMap<[i32; 3], BlockId>,
+    /// 只投票、不补柱的结果，和格里看得见的方块数。
+    raw: HashMap<[i32; 3], (BlockId, u32)>,
 }
 
 const CROWN_PILLAR: i32 = 2; // 树冠下面最多补几格柱子
 const MAX: usize = CHUNK_SIZE as usize; // 粗格最多每边 16 个（step=1）
 
-/// 一格的面信息、是否半透明（决定输出到哪一组），以及顶面要下沉的方块数。
-/// 液面不一定落在粗格的上沿，下沉量让粗网格的水面与细网格同高，侧面的上沿也跟着降。
+/// 一格的面信息、是否半透明，以及顶面要下沉的方块数（让粗网格的水面与细网格同高）。
 type Cell = Option<(FaceInfo, bool, u8)>;
 
 /// 粗网格生成器。`step` 必须是能整除区块边长的 2 的幂（2、4、8）；1 等价于不合并。
@@ -74,7 +72,7 @@ impl LodMesher {
         cache: &mut Votes,
         cell: [i32; 3],
     ) -> BlockId {
-        let id = self.raw_vote(world, registry, cache, cell);
+        let (id, filled) = self.raw_vote(world, registry, cache, cell);
         if id != AIR {
             return id;
         }
@@ -82,14 +80,21 @@ impl LodMesher {
             return trunk;
         }
         for up in 1..=CROWN_PILLAR {
-            let above = self.raw_vote(world, registry, cache, [cell[0], cell[1] + up, cell[2]]);
+            let (above, _) =
+                self.raw_vote(world, registry, cache, [cell[0], cell[1] + up, cell[2]]);
             if above == AIR {
                 continue;
             }
             let foliage = registry.def(above).is_some_and(|d| d.waving);
-            return if foliage { above } else { AIR };
+            if foliage {
+                return above;
+            }
+            break;
         }
-        AIR
+        // 贯穿整格的至少有一条边那么多块，空格子不用细看。
+        let worth = filled >= self.step as u32;
+        let thin = worth.then(|| crate::lod_thin::within(self.step, world, registry, cell));
+        thin.flatten().unwrap_or(AIR)
     }
 
     fn raw_vote(
@@ -98,7 +103,7 @@ impl LodMesher {
         registry: &dyn BlockRegistry,
         cache: &mut Votes,
         cell: [i32; 3],
-    ) -> BlockId {
+    ) -> (BlockId, u32) {
         if let Some(&id) = cache.raw.get(&cell) {
             return id;
         }
@@ -108,35 +113,34 @@ impl LodMesher {
     }
 
     /// 单格投票。空气也参与投票：可见方块的总数多于空气（平票算可见）才是实心，
-    /// 实心时取出现最多的可见方块，同数取编号小的。这样地表最多抬高半个粗格，不会凭空长出沙脊。
+    /// 实心时取出现最多的可见方块，同数取露在上面的，再同取编号小的。这样地表最多抬高半个粗格，不会凭空长出沙脊。
     fn vote(
         &self,
         world: &dyn BlockAccess,
         registry: &dyn BlockRegistry,
         cell: [i32; 3],
-    ) -> BlockId {
+    ) -> (BlockId, u32) {
         let s = self.step;
-        let mut counts: HashMap<BlockId, u32> = HashMap::new();
-        for dy in 0..s {
-            for dz in 0..s {
-                for dx in 0..s {
-                    let p = BlockPos::new(cell[0] * s + dx, cell[1] * s + dy, cell[2] * s + dz);
-                    let id = crate::lod_trunk::seen_at(world, registry, p);
-                    if crate::cross_mesh::seen_far(registry, id) {
-                        *counts.entry(id).or_insert(0) += 1;
-                    }
-                }
+        // 每种方块的格数，和它在格里最高出现在哪层。
+        let mut counts: HashMap<BlockId, (u32, i32)> = HashMap::new();
+        for k in 0..s * s * s {
+            let (dx, dz, dy) = (k % s, k / s % s, k / (s * s));
+            let p = BlockPos::new(cell[0] * s + dx, cell[1] * s + dy, cell[2] * s + dz);
+            let id = crate::lod_trunk::seen_at(world, registry, p);
+            if crate::cross_mesh::seen_far(registry, id) {
+                let (n, top) = counts.entry(id).or_insert((0, dy));
+                (*n, *top) = (*n + 1, dy);
             }
         }
-        let solid: u32 = counts.values().sum();
-        let air = (s * s * s) as u32 - solid;
-        if air > solid {
-            return AIR;
+        let solid: u32 = counts.values().map(|(n, _)| n).sum();
+        if (s * s * s) as u32 > 2 * solid {
+            return (AIR, solid);
         }
-        counts
+        let most = counts
             .into_iter()
-            .max_by_key(|&(id, n)| (n, std::cmp::Reverse(id.0)))
-            .map_or(AIR, |(id, _)| id)
+            .max_by_key(|&(id, (n, top))| (n, top, std::cmp::Reverse(id.0)))
+            .map_or(AIR, |(id, _)| id);
+        (lod_lid::shown(s, world, registry, cell, most), solid)
     }
 }
 
@@ -243,11 +247,13 @@ impl LodMesher {
         if liquid && nv[1] == 0 && lod_liquid::unloaded(world, nb, self.step) {
             return None;
         }
+        // 水和盖在水上的冰都要与细网格同高。
+        let sunk = liquid || (translucent && lod_lid::is_lid(self.step, world, registry, cell, id));
         let above = [cell[0], cell[1] + 1, cell[2]];
         let surface = match face {
-            Face::PosY => liquid,
+            Face::PosY => sunk,
             Face::NegY => false,
-            _ => liquid && self.cell_block(world, registry, cache, above) != id,
+            _ => sunk && self.cell_block(world, registry, cache, above) != id,
         };
         let drop = if surface {
             lod_liquid::drop(world, cell, id, self.step)
@@ -255,9 +261,12 @@ impl LodMesher {
             0
         };
         let mut info = face_info(world, registry, id, cell, face, self.step);
-        info.texture = face_texture(registry, id, face, || {
+        let seen = crate::lod_surface::shown(self.step, world, registry, cell, face, id);
+        info.texture = face_texture(registry, seen, face, || {
             self.cell_block(world, registry, cache, [nb[0], nb[1] - 1, nb[2]])
         });
+        // 压在冰下的液面不起伏，与细网格一致。
+        info.flags &= lod_lid::calm(registry, nid);
         Some((info, translucent, drop))
     }
 }
