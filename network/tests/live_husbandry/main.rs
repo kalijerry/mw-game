@@ -4,6 +4,7 @@
 mod herd;
 mod refs;
 mod rig;
+mod tend;
 use anyhow::Result;
 use mw_mod_husbandry::host::HusbandryHost;
 use refs::*;
