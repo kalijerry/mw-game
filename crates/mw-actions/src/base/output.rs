@@ -18,7 +18,7 @@ pub(crate) fn output(req: &Request, plans: &BasePlans) -> Vec<u8> {
         })
         .fold(0, u32::saturating_add);
     let mut out = Vec::new();
-    match req.action {
+    match &req.action {
         Action::Break { .. } => {
             out.push(1);
             out.extend(gained.to_le_bytes());
@@ -41,7 +41,8 @@ pub(crate) fn output(req: &Request, plans: &BasePlans) -> Vec<u8> {
             out.extend(op.count.to_le_bytes());
         }
         Action::Palette { .. } => out.push(7),
-        Action::Craft { dim, mode } => out.extend([8, dim, mode]),
+        Action::Craft { dim, mode } => out.extend([8, *dim, *mode]),
+        Action::FillGrid { dim, mode, .. } => out.extend([9, *dim, mode.code()]),
         Action::Throw { count, .. } => {
             out.push(6);
             out.extend(count.to_le_bytes());
@@ -52,7 +53,7 @@ pub(crate) fn output(req: &Request, plans: &BasePlans) -> Vec<u8> {
 
 /// 交接类别：拾取、拆除带内容的容器、箱包互转需先落盘再回复。
 pub(crate) fn handoff(req: &Request, plans: &BasePlans) -> Option<HandoffKind> {
-    match req.action {
+    match &req.action {
         Action::Pickup { .. } => Some(HandoffKind::Pickup),
         Action::Break { .. } if plans.disposal.is_some() => Some(HandoffKind::BreakContainer),
         Action::Break { .. } => plans
@@ -61,6 +62,9 @@ pub(crate) fn handoff(req: &Request, plans: &BasePlans) -> Option<HandoffKind> {
             .is_some_and(|p| !p.contents().is_empty())
             .then_some(HandoffKind::BreakContainer),
         Action::Container { .. } => Some(HandoffKind::ContainerTransfer),
+        Action::FillGrid { .. } if !plans.extra_containers.is_empty() => {
+            Some(HandoffKind::ContainerTransfer)
+        }
         _ => None,
     }
 }

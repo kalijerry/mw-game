@@ -163,6 +163,11 @@ impl LocalHost {
         self.service.requirements()
     }
 
+    /// 存档记过、这次没有启用的玩法包，要告诉玩家。
+    pub fn dormant_packs(&self) -> &[String] {
+        self.service.dormant_packs()
+    }
+
     /// 房主连进来用的配置，交给 [`NetSession::connect_local`]。
     pub fn owner_config(&self) -> LocalConfig {
         LocalConfig {

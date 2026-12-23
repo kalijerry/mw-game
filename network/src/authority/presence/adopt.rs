@@ -26,6 +26,7 @@ impl AuthorityState {
         let in_water = self.surroundings(id).in_water;
         let mut act = mw_mod_diet::Activity::default();
         let prev_chunk = self.presence.0.get(&id).map(|p| super::chunk(p.pose.feet));
+        let prev_state = self.presence.0.get(&id).map(|p| (p.published, p.pose));
         if let Some(p) = self.presence.0.get_mut(&id) {
             let dt_ms = ms.saturating_sub(p.last_time_ms);
             if !creative && p.pose.aboard.is_none() && pose.aboard.is_none() && dt_ms > 0 {
@@ -65,6 +66,9 @@ impl AuthorityState {
         }
         // 每一步都带上：网络一卡就攒下好几步，只看最后一步会当成人一下跳远了，把载具丢下。
         self.drag_vehicle(id, pose.feet);
+        if prev_state != Some((true, pose)) {
+            self.notify_players_changed();
+        }
     }
 
     /// 一次上报核对完，按最后的位置更新其余状态。

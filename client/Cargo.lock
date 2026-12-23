@@ -3624,6 +3624,7 @@ version = "0.2.0"
 name = "mw-village"
 version = "0.2.0"
 dependencies = [
+ "mw-behavior",
  "mw-coord",
  "serde",
  "serde_json",

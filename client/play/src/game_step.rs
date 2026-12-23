@@ -180,6 +180,7 @@ impl VoxelGame {
         self.dim.spaces.on_world_events(&events);
         let sim_range = self.sim_range();
         self.dim.actors.step_frame_in(time, Some(&sim_range));
+        self.tend_villagers(time);
         self.drop_actors(time);
         self.step_circuit(&events, time.to);
         crate::casting::on_events(&mut self.dim.casting, &self.registry, &events);

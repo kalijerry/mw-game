@@ -117,6 +117,13 @@ fn height_limit_enforced_across_seam_and_legacy_over_height_stays_removable() {
     let mut decks = Decks::default();
     let std_shape = mw_ring::RingShape::standard();
     let h_max = std_shape.inner_build_height_limit();
+    assert_eq!(
+        Ring::hold_for(std_shape),
+        mw_space::Hold::Field {
+            enter: std_shape.field_enter(),
+            leave: std_shape.field_leave(),
+        }
+    );
     let std_wrap = mw_space_store::Wrap::new(std_shape.along(), std_shape.around());
     let key = decks.spaces.create(std_wrap);
     let ring = Ring {

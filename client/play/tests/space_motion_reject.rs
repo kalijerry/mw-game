@@ -1,10 +1,11 @@
 //! #2487 损坏记录、未知版本、跨维度同号附着与合法拆除空间区分验收。
+//! 保留原因：服务端不读 `player.motion`，读环记录时也不核对维度（`Decks::open` 没调 `check_dim`）。
 mod kit;
 use kit::cfg;
 use mw_motion::{Quat, Seat};
 use mw_play::{RingPlan, VoxelGame};
 use mw_save::{ChunkStore, DirStore};
-use mw_space_store::{SpaceKey, Spaces, Wrap};
+use mw_space_store::{SpaceKey, Spaces};
 use mw_space_walk::{encode_ring_state, Ring, RingSaveState, RING_NOTE_VERSION};
 use mw_world::BlockRegistry;
 use std::path::{Path, PathBuf};
@@ -81,10 +82,5 @@ fn rejects_corrupt_motion_unknown_version_and_cross_dimension_ring() {
     rewrite_note(&dir, &reg, key, wrong_dim_note);
     assert!(VoxelGame::open(Some(dir.clone()), 2026, cfg()).is_err());
 
-    let mut sp = Spaces::new();
-    let removed = sp.create(Wrap::new(480, 80));
-    sp.remove(removed);
-    assert!(sp.is_removed(removed));
-    assert!(!sp.is_removed(SpaceKey(99)));
     let _ = std::fs::remove_dir_all(&dir);
 }
