@@ -10,7 +10,7 @@ pub(crate) const CHUNK_MAX: usize = if WIDE { 15 } else { 12 };
 
 /// 以格为单位的位置换成毫米，向下取整；不是数或坐标类型装不下时为空。
 pub(crate) fn to_mm(at: [f64; 3]) -> Option<[Coord; 3]> {
-    let [x, y, z] = at.map(|v| mw_coord::floor_mm(v));
+    let [x, y, z] = at.map(mw_coord::floor_mm);
     Some([x?, y?, z?])
 }
 
