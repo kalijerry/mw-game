@@ -70,6 +70,7 @@ pub(in crate::authority) fn build_state(
     drop_field.set_names(block_names.clone());
     drop_field.set_physics(Arc::clone(&physics));
     let space_drops = crate::authority::drop_space::ServerSpaceDrops::default();
+    let drop_sim_gate = mw_mod_drops::SimGate::new();
     let mut set = ModuleSet::new();
     set.add(TerrainModule::new((*blocks).clone(), initial_chunks));
     if drops_enabled {
@@ -84,6 +85,7 @@ pub(in crate::authority) fn build_state(
             legacy,
             Arc::new(drop_field.clone()),
             Arc::new(space_drops.clone()),
+            drop_sim_gate.clone(),
         );
     }
     set.with_pack_plan(packs.plan.clone());
@@ -256,6 +258,8 @@ pub(in crate::authority) fn build_state(
             decks,
             drop_field,
             space_drops,
+            drop_sim_gate,
+            forced_sim_chunks: BTreeSet::new(),
             publish_dirty: BTreeSet::new(),
             published_drops,
             published_beams: Default::default(),

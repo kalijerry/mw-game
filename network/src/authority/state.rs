@@ -84,6 +84,8 @@ pub(super) struct AuthorityState {
     pub(super) decks: super::decks::Decks,
     pub(super) drop_field: super::drop_field::ServerDropField,
     pub(super) space_drops: super::drop_space::ServerSpaceDrops,
+    pub(super) drop_sim_gate: mw_mod_drops::SimGate,
+    pub(super) forced_sim_chunks: BTreeSet<ChunkPos>,
     publish_dirty: BTreeSet<ChunkPos>,
     published_drops: BTreeMap<ChunkPos, BTreeMap<u64, Entity>>,
     published_beams: beams::Beams,
@@ -108,6 +110,7 @@ mod dwell;
 mod mount;
 mod refresh;
 mod residency;
+mod sim_range;
 pub(super) use build::build_state;
 pub(super) use mount::Mount;
 
