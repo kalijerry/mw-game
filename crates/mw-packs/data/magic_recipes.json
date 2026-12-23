@@ -68,5 +68,7 @@
  {"id": "magic_wand_focus_grow", "station": "workbench", "shapeless": ["wand_focus_blank", "bone_meal", "bone_meal"], "output": {"item": "wand_focus_grow", "count": 1}},
 {"id": "magic_sewing_table", "station": "workbench", "shapeless": ["plank", "plank", "plank", "plank", "iron_ingot", "cloth"], "output": {"item": "sewing_table", "count": 1}},
 {"id": "magic_enrich_table", "station": "workbench", "shapeless": ["plate_bronze", "plate_bronze", "plate_bronze", "plate_bronze", "quartz", "quartz"], "output": {"item": "enrich_table", "count": 1}},
-{"id": "magic_dye_vat", "station": "workbench", "shapeless": ["plank", "plank", "plank", "plank", "plank", "iron_ingot"], "output": {"item": "dye_vat", "count": 1}}
+{"id": "magic_dye_vat", "station": "workbench", "shapeless": ["plank", "plank", "plank", "plank", "plank", "iron_ingot"], "output": {"item": "dye_vat", "count": 1}},
+{"id": "magic_armor_mod_breath", "station": "workbench", "shapeless": ["plate_bronze", "plate_bronze", "glass", "glass", "cloth"], "output": {"item": "armor_mod_breath", "count": 1}},
+{"id": "magic_armor_mod_featherfall", "station": "workbench", "shapeless": ["plate_bronze", "cloth", "cloth", "cloth", "cloth"], "output": {"item": "armor_mod_featherfall", "count": 1}}
 ]}

@@ -311,6 +311,7 @@ ui.tips.cat.other = Other
 ui.tips.category = Category: {category}
 ui.tips.max_stack = Max Stack: {count}
 ui.tips.durability = Durability: {cur}/{max}
+ui.tips.module = Module: {name}
 ui.tips.armor_defense = Armor +{defense}
 ui.tips.armor_toughness = Armor toughness +{toughness}
 ui.tips.armor_knockback = Knockback resistance +{pct}%

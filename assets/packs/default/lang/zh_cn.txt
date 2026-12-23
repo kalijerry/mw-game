@@ -311,6 +311,7 @@ ui.tips.cat.other = 其他
 ui.tips.category = 类别：{category}
 ui.tips.max_stack = 堆叠上限：{count}
 ui.tips.durability = 耐久：{cur}/{max}
+ui.tips.module = 改装件：{name}
 ui.tips.armor_defense = 护甲 +{defense}
 ui.tips.armor_toughness = 护甲韧性 +{toughness}
 ui.tips.armor_knockback = 击退抗性 +{pct}%
