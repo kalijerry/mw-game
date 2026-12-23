@@ -32,6 +32,7 @@ mod photovoltaic_items;
 mod power_shard;
 mod press_line_items;
 mod rig_stage_items;
+mod robot_items;
 pub mod shard;
 pub mod shard_alias;
 pub mod shard_blocks;

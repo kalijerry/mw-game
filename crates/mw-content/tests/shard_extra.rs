@@ -150,7 +150,11 @@ fn blocks_register_after_existing_ones_and_skip_known() {
     // 能转向的各多三个朝向：大型设备里只有终端和天仪控制器是一格不转向的，终局方块里有致密压缩机、
     // 燃料合成机、冷却机、三档钻机和三型熔炉炉膛。头一次登记时带上共用的占位格（7×7×4 去掉主格自己）。
     let turning = { whole.iter() }
-        .filter(|k| !k.starts_with("plant_terminal_") && **k != "gyro_forge_controller")
+        .filter(|k| {
+            // 防静电地板是一整格的方块，没有造型。
+            let cube = ["gyro_forge_controller", "plant_esd_floor"].contains(k);
+            !cube && !k.starts_with("plant_terminal_")
+        })
         .count();
     assert_eq!(
         reg.len(),

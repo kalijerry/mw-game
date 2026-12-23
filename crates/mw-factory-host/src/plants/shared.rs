@@ -1,4 +1,4 @@
-//! 所有工厂共用的部件：外壳、门、过滤单元、排风扇、出入口与能量口。
+//! 所有工厂共用的部件：外壳、门、过滤单元、排风扇、防静电地板、出入口与能量口。
 
 use mw_mod_plant::{Module, Part, PortKind};
 use mw_plant_hall::Capability;
@@ -78,6 +78,12 @@ pub(super) fn parts(mut put: impl FnMut(&str, Part)) {
         shell: true,
     };
     put("plant_exhaust", fan);
+    let floor = Part::Provider {
+        capability: Capability::Antistatic,
+        amount: 1,
+        shell: true,
+    };
+    put("plant_esd_floor", floor);
     for (name, kind) in MODULES {
         put(name, Part::Module(kind));
     }
