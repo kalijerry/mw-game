@@ -59,6 +59,7 @@ mod probe_panel;
 mod say;
 mod stage;
 mod status_draw;
+pub(crate) mod theme_bridge;
 mod time_hold;
 mod vitals_draw;
 mod vitals_icons;
@@ -134,7 +135,12 @@ pub struct Overlay {
     /// 地图缓存与路标当前对应的维度（`FileSlug`），随活动维度切换，见 `dimension`。
     dim: String,
     gfx: RefCell<map_draw::Gfx>,
+    /// 旧单机的世界目录；由服务端管存档时（联机、本地宿主）为空。
     world: Option<PathBuf>,
+    /// 界面层放自己文件（地图、目标）的目录；联机时为空。
+    files: Option<PathBuf>,
+    /// 上次定时存地图的时刻，秒。
+    saved_at: f64,
     /// 当前时刻，秒，用来给聊天行打时间戳。
     now: f64,
     /// 刚刚用按键关掉了聊天或地图：本帧的按键不要再交给物品界面（否则 Esc 会顺手打开菜单）。
@@ -274,6 +280,8 @@ mod tests_docks;
 mod tests_edit;
 #[cfg(test)]
 mod tests_g3;
+#[cfg(test)]
+mod tests_hosted;
 #[cfg(test)]
 mod tests_life;
 #[cfg(test)]

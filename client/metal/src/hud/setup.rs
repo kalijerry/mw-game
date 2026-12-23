@@ -3,6 +3,7 @@ use std::ptr::NonNull;
 
 use bytemuck::{Pod, Zeroable};
 use egui::epaint::ImageData;
+use egui::{TextureFilter, TextureOptions};
 use objc2::rc::Retained;
 use objc2::runtime::ProtocolObject;
 use objc2_metal::{
@@ -34,8 +35,35 @@ pub(crate) struct HudVertex {
 pub(crate) type HudPso = Retained<ProtocolObject<dyn MTLRenderPipelineState>>;
 pub(crate) type HudSampler = Retained<ProtocolObject<dyn MTLSamplerState>>;
 
-/// 创建 `egui` 预乘 sRGBA 混合管线与采样器。
-pub(crate) fn build_hud_pipeline(device: &MetalDevice) -> Result<(HudPso, HudSampler), String> {
+/// `egui` 通道双采样器：字体与平滑纹理用 `linear`，像素图标与九宫格皮肤用 `nearest`。
+pub(crate) struct HudSamplers {
+    pub(crate) linear: HudSampler,
+    pub(crate) nearest: HudSampler,
+}
+
+/// 判断 `egui::TextureOptions` 是否请求最近邻采样。
+pub(crate) fn wants_nearest(options: TextureOptions) -> bool {
+    matches!(options.magnification, TextureFilter::Nearest)
+        || matches!(options.minification, TextureFilter::Nearest)
+}
+
+fn make_sampler(
+    device: &MetalDevice,
+    filter: MTLSamplerMinMagFilter,
+) -> Result<HudSampler, String> {
+    let sdesc = MTLSamplerDescriptor::new();
+    sdesc.setMinFilter(filter);
+    sdesc.setMagFilter(filter);
+    sdesc.setSAddressMode(MTLSamplerAddressMode::ClampToEdge);
+    sdesc.setTAddressMode(MTLSamplerAddressMode::ClampToEdge);
+    device
+        .raw
+        .newSamplerStateWithDescriptor(&sdesc)
+        .ok_or_else(|| "创建 HUD MTLSamplerState 失败".to_string())
+}
+
+/// 创建 `egui` 预乘 sRGBA 混合管线与 `Linear` / `Nearest` 双采样器。
+pub(crate) fn build_hud_pipeline(device: &MetalDevice) -> Result<(HudPso, HudSamplers), String> {
     let bindings = [
         ResourceMapEntry {
             group: 0,
@@ -75,16 +103,11 @@ pub(crate) fn build_hud_pipeline(device: &MetalDevice) -> Result<(HudPso, HudSam
     }
     let pso = device.create_render_pipeline(&desc)?;
 
-    let sdesc = MTLSamplerDescriptor::new();
-    sdesc.setMinFilter(MTLSamplerMinMagFilter::Linear);
-    sdesc.setMagFilter(MTLSamplerMinMagFilter::Linear);
-    sdesc.setSAddressMode(MTLSamplerAddressMode::ClampToEdge);
-    sdesc.setTAddressMode(MTLSamplerAddressMode::ClampToEdge);
-    let sampler = device
-        .raw
-        .newSamplerStateWithDescriptor(&sdesc)
-        .ok_or_else(|| "创建 HUD MTLSamplerState 失败".to_string())?;
-    Ok((pso, sampler))
+    let samplers = HudSamplers {
+        linear: make_sampler(device, MTLSamplerMinMagFilter::Linear)?,
+        nearest: make_sampler(device, MTLSamplerMinMagFilter::Nearest)?,
+    };
+    Ok((pso, samplers))
 }
 
 /// 从 `egui::ImageData` 提取紧凑 RGBA8 像素数据。
@@ -176,4 +199,21 @@ fn hud_vertex_descriptor() -> Retained<MTLVertexDescriptor> {
         layout.setStepFunction(MTLVertexStepFunction::PerVertex);
     }
     vd
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn nearest_and_linear_texture_options_route_to_expected_sampler() {
+        assert!(wants_nearest(TextureOptions::NEAREST));
+        assert!(!wants_nearest(TextureOptions::LINEAR));
+        let mixed = TextureOptions {
+            magnification: TextureFilter::Nearest,
+            minification: TextureFilter::Linear,
+            ..TextureOptions::LINEAR
+        };
+        assert!(wants_nearest(mixed));
+    }
 }

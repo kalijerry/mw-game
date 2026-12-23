@@ -63,21 +63,29 @@ impl Motors {
 impl PowerClient for MotorPorts {
     fn refuel(&mut self, grid: &mut Grid, _now_ms: u64) {
         let slots = self.slots.read().unwrap_or_else(|e| e.into_inner());
-        let mut links = self.links.write().unwrap_or_else(|e| e.into_inner());
+        let tree_slots = self.tree_slots.read().unwrap_or_else(|e| e.into_inner());
+        if slots.is_empty() && tree_slots.is_empty() {
+            return;
+        }
         let stores = &grid.spec().stores;
-        for (link, slot) in links.items.iter_mut().zip(slots.iter()) {
-            if let (Some(m), Some(store)) = (&mut link.motor, slot.and_then(|i| stores.get(i))) {
-                m.port = store.port;
+        if !slots.is_empty() {
+            let mut links = self.links.write().unwrap_or_else(|e| e.into_inner());
+            for (link, slot) in links.items.iter_mut().zip(slots.iter()) {
+                if let (Some(m), Some(store)) = (&mut link.motor, slot.and_then(|i| stores.get(i)))
+                {
+                    m.port = store.port;
+                }
             }
         }
-        let slots = self.tree_slots.read().unwrap_or_else(|e| e.into_inner());
-        let mut trees = self.trees.write().unwrap_or_else(|e| e.into_inner());
-        for (i, slot) in slots.iter().enumerate() {
-            let Some(store) = slot.and_then(|i| stores.get(i)) else {
-                continue;
-            };
-            if let Some(m) = trees.motor_mut(i) {
-                m.port = store.port;
+        if !tree_slots.is_empty() {
+            let mut trees = self.trees.write().unwrap_or_else(|e| e.into_inner());
+            for (i, slot) in tree_slots.iter().enumerate() {
+                let Some(store) = slot.and_then(|i| stores.get(i)) else {
+                    continue;
+                };
+                if let Some(m) = trees.motor_mut(i) {
+                    m.port = store.port;
+                }
             }
         }
     }

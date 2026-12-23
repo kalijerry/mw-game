@@ -80,19 +80,26 @@ impl Window {
 impl Rule {
     /// 整个世界可读可改，账号进服时用。
     pub(super) fn everywhere() -> Self {
-        let n = bound();
+        let [x, y, z] = bound();
         Self {
-            start: ChunkPos::new(coord(-n), coord(-n), coord(-n)),
-            end: ChunkPos::new(coord(n), coord(n), coord(n)),
+            start: ChunkPos::new(-x, -y, -z),
+            end: ChunkPos::new(x, y, z),
             edit: true,
             deny: false,
         }
     }
 }
 
-/// 实体协议使用有符号毫米坐标。留出生成器采样邻域及完整区块的余量。
-fn bound() -> i32 {
-    i32::MAX / (1000 * mw_world::CHUNK_SIZE) - 2
+/// 区域坐标三根轴各自的绝对值上限（区块），都留出生成器采样邻域及完整区块的余量。
+/// 垂直方向按 32 位毫米坐标算；64 位坐标时水平方向放到世界边界。
+fn bound() -> [Coord; 3] {
+    let tall = coord(i32::MAX / (1000 * mw_world::CHUNK_SIZE) - 2);
+    let wide = if mw_world::WIDE {
+        (mw_world::HORIZONTAL_LIMIT / i64::from(mw_world::CHUNK_SIZE) - 2) as Coord
+    } else {
+        tall
+    };
+    [wide, tall, wide]
 }
 
 impl Regions {
@@ -118,12 +125,9 @@ impl Regions {
             player.0 != 0 && matches!(action, "read" | "edit" | "deny"),
             "invalid region permission"
         );
-        let limit = bound();
-        for (a, b) in [(start.x, end.x), (start.y, end.y), (start.z, end.z)] {
-            ensure!(
-                a >= coord(-limit) && b <= coord(limit) && a <= b,
-                "invalid region bounds"
-            );
+        let spans = [(start.x, end.x), (start.y, end.y), (start.z, end.z)];
+        for ((a, b), limit) in spans.into_iter().zip(bound()) {
+            ensure!(a >= -limit && b <= limit && a <= b, "invalid region bounds");
         }
         let rules = self.rules.entry(player).or_default();
         ensure!(rules.len() < 256, "too many region rules");

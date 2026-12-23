@@ -28,16 +28,21 @@ impl CellBox {
     }
 }
 
+/// 位置是双精度，两个尺寸也按双精度参与计算。
+const R: f64 = RADIUS as f64;
+const EPS: f64 = FACE_EPS as f64;
+
 /// 栅栏与关着的栅栏门向上超出格顶半格，采样候选格时向下多看这段距离。
-const BARRIER_REACH: f32 = 0.5;
+const BARRIER_REACH: f64 = 0.5;
 
 /// 遍历 `cell` 内所有阻挡掉落物的世界坐标盒子 `(min, max)`。
 fn for_each_world_box(
     field: &dyn Field,
     cell: [Coord; 3],
-    mut visit: impl FnMut([f32; 3], [f32; 3]) -> bool,
+    mut visit: impl FnMut([f64; 3], [f64; 3]) -> bool,
 ) -> bool {
-    let base = [cell[0] as f32, cell[1] as f32, cell[2] as f32];
+    let base = [cell[0] as f64, cell[1] as f64, cell[2] as f64];
+    let corner = |v: [f32; 3]| [0, 1, 2].map(|i| base[i] + f64::from(v[i]));
     match field.boxes(cell) {
         None => {
             if field.solid(cell) {
@@ -48,8 +53,8 @@ fn for_each_world_box(
         }
         Some(list) => {
             for b in list {
-                let min = [base[0] + b.min[0], base[1] + b.min[1], base[2] + b.min[2]];
-                let max = [base[0] + b.max[0], base[1] + b.max[1], base[2] + b.max[2]];
+                let min = corner(b.min);
+                let max = corner(b.max);
                 if visit(min, max) {
                     return true;
                 }
@@ -59,7 +64,7 @@ fn for_each_world_box(
     }
 }
 
-fn overlaps_closed(a_min: [f32; 3], a_max: [f32; 3], b_min: [f32; 3], b_max: [f32; 3]) -> bool {
+fn overlaps_closed(a_min: [f64; 3], a_max: [f64; 3], b_min: [f64; 3], b_max: [f64; 3]) -> bool {
     a_min[0] <= b_max[0]
         && a_max[0] >= b_min[0]
         && a_min[1] <= b_max[1]
@@ -68,12 +73,12 @@ fn overlaps_closed(a_min: [f32; 3], a_max: [f32; 3], b_min: [f32; 3], b_max: [f3
         && a_max[2] >= b_min[2]
 }
 
-fn cell_range(lo: f32, hi: f32) -> (Coord, Coord) {
+fn cell_range(lo: f64, hi: f64) -> (Coord, Coord) {
     (lo.floor() as Coord, hi.floor() as Coord)
 }
 
 /// 返回与探测盒 `[p_min, p_max]` 相交的首个阻挡格坐标。
-pub(crate) fn probe_hit(field: &dyn Field, p_min: [f32; 3], p_max: [f32; 3]) -> Option<[Coord; 3]> {
+pub(crate) fn probe_hit(field: &dyn Field, p_min: [f64; 3], p_max: [f64; 3]) -> Option<[Coord; 3]> {
     let (x0, x1) = cell_range(p_min[0], p_max[0]);
     let (y0, y1) = cell_range(p_min[1] - BARRIER_REACH, p_max[1]);
     let (z0, z1) = cell_range(p_min[2], p_max[2]);
@@ -94,15 +99,15 @@ pub(crate) fn probe_hit(field: &dyn Field, p_min: [f32; 3], p_max: [f32; 3]) -> 
 }
 
 /// 沿 `axis` 连续扫掠位移 `delta`；若命中阻挡面，返回停下的中心坐标。
-pub(crate) fn sweep_axis(field: &dyn Field, pos: [f32; 3], axis: usize, delta: f32) -> Option<f32> {
-    let b_min = [pos[0] - RADIUS, pos[1] - RADIUS, pos[2] - RADIUS];
-    let b_max = [pos[0] + RADIUS, pos[1] + RADIUS, pos[2] + RADIUS];
+pub(crate) fn sweep_axis(field: &dyn Field, pos: [f64; 3], axis: usize, delta: f64) -> Option<f64> {
+    let b_min = [pos[0] - R, pos[1] - R, pos[2] - R];
+    let b_max = [pos[0] + R, pos[1] + R, pos[2] + R];
     let mut lo = b_min;
     let mut hi = b_max;
     if delta > 0.0 {
-        hi[axis] += delta + FACE_EPS;
+        hi[axis] += delta + EPS;
     } else {
-        lo[axis] += delta - FACE_EPS;
+        lo[axis] += delta - EPS;
     }
     let (x0, x1) = cell_range(lo[0], hi[0]);
     let (y0, y1) = cell_range(lo[1] - BARRIER_REACH, hi[1]);
@@ -110,34 +115,30 @@ pub(crate) fn sweep_axis(field: &dyn Field, pos: [f32; 3], axis: usize, delta: f
     let a1 = (axis + 1) % 3;
     let a2 = (axis + 2) % 3;
 
-    let mut best_gap: Option<f32> = None;
-    let mut best_pos: Option<f32> = None;
+    let mut best_gap: Option<f64> = None;
+    let mut best_pos: Option<f64> = None;
     for x in x0..=x1 {
         for y in y0..=y1 {
             for z in z0..=z1 {
                 for_each_world_box(field, [x, y, z], |s_min, s_max| {
-                    let cross = b_min[a1] < s_max[a1] - FACE_EPS
-                        && b_max[a1] > s_min[a1] + FACE_EPS
-                        && b_min[a2] < s_max[a2] - FACE_EPS
-                        && b_max[a2] > s_min[a2] + FACE_EPS;
+                    let cross = b_min[a1] < s_max[a1] - EPS
+                        && b_max[a1] > s_min[a1] + EPS
+                        && b_min[a2] < s_max[a2] - EPS
+                        && b_max[a2] > s_min[a2] + EPS;
                     if !cross {
                         return false;
                     }
                     if delta > 0.0 {
                         let gap = s_min[axis] - b_max[axis];
-                        if gap >= -FACE_EPS
-                            && gap <= delta
-                            && best_gap.is_none_or(|prev| gap < prev)
-                        {
+                        if gap >= -EPS && gap <= delta && best_gap.is_none_or(|prev| gap < prev) {
                             best_gap = Some(gap);
-                            best_pos = Some(s_min[axis] - RADIUS - FACE_EPS);
+                            best_pos = Some(s_min[axis] - R - EPS);
                         }
                     } else {
                         let gap = s_max[axis] - b_min[axis];
-                        if gap <= FACE_EPS && gap >= delta && best_gap.is_none_or(|prev| gap > prev)
-                        {
+                        if gap <= EPS && gap >= delta && best_gap.is_none_or(|prev| gap > prev) {
                             best_gap = Some(gap);
-                            best_pos = Some(s_max[axis] + RADIUS);
+                            best_pos = Some(s_max[axis] + R);
                         }
                     }
                     false

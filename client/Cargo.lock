@@ -1729,6 +1729,7 @@ dependencies = [
  "glam 0.29.3",
  "mw-chat",
  "mw-items",
+ "mw-net-glue",
  "mw-play",
  "mw-player",
  "mw-scene",
@@ -2891,13 +2892,16 @@ dependencies = [
  "glam 0.29.3",
  "mw-items",
  "mw-net",
+ "mw-net-glue",
  "mw-network",
  "mw-play",
+ "mw-player",
  "mw-save",
  "mw-scene",
  "mw-stream",
  "mw-ui",
  "mw-world",
+ "tempfile",
 ]
 
 [[package]]
@@ -3182,6 +3186,7 @@ dependencies = [
  "mw-sculpt",
  "mw-sites",
  "mw-space",
+ "mw-space-fall",
  "mw-space-mesh",
  "mw-space-store",
  "mw-space-walk",
@@ -3413,6 +3418,19 @@ version = "0.2.0"
 dependencies = [
  "mw-motion",
  "mw-ring",
+]
+
+[[package]]
+name = "mw-space-fall"
+version = "0.2.0"
+dependencies = [
+ "mw-coord",
+ "mw-motion",
+ "mw-physics",
+ "mw-ring",
+ "mw-space",
+ "mw-space-store",
+ "mw-world",
 ]
 
 [[package]]

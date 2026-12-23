@@ -72,7 +72,7 @@ fn step_drop_in_env(
     wall_x: Option<i32>,
     pos_mm: [Coord; 3],
     ticks_50ms: usize,
-) -> ([f32; 3], [f32; 3]) {
+) -> ([f64; 3], [f32; 3]) {
     let mut modules = ModuleSet::new();
     modules.add(
         HostDrops::new(true, None).with_space_resolver(Arc::new(FixedSampleResolver {

@@ -43,7 +43,7 @@ impl AuthorityState {
         }
         let seed = self.angling.dim_seed(&self.cur_dim);
         let terrain = LayeredTerrain::default();
-        for (_, feet) in self.online_positions() {
+        for (_, feet) in self.online_feet() {
             let (x, z) = (feet[0].floor() as i64, feet[2].floor() as i64);
             let (min, max) = ([x - NEAR, z - NEAR], [x + NEAR, z + NEAR]);
             for site in sites_in(seed, &terrain, min, max) {

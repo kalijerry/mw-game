@@ -44,6 +44,7 @@ fn mesh(r: &Registry, w: &World, cover: u8) -> MeshData {
     let detail = MeshDetail {
         bushy_leaves: false,
         cover,
+        carpet: false,
     };
     let chunk = ChunkPos::new(0, 0, 0);
     let fine = FaceCullMesher.mesh_detail(w, r, chunk, detail);
@@ -142,4 +143,24 @@ fn tall_grass_takes_the_sheet_of_its_ground() {
     w.set_block(BlockPos::new(8, 4, 8), r.lookup("base:reed").unwrap());
     let m = mesh(&r, &w, 0);
     assert_eq!((cards(&m, SUITED).len(), cards(&m, HIGH).len()), (5, 0));
+}
+
+#[test]
+fn a_carpet_fills_the_lawn_between_clumps_and_keeps_them() {
+    let (r, w) = setup();
+    let chunk = ChunkPos::new(0, 0, 0);
+    let grown = |cover, carpet| {
+        let detail = MeshDetail {
+            bushy_leaves: false,
+            cover,
+            carpet,
+        };
+        cards(
+            &FaceCullMesher.mesh_detail(&w, &r, chunk, detail).opaque,
+            SHEET,
+        )
+    };
+    let (clumps, full) = (grown(2, false), grown(2, true));
+    assert!(clumps.is_subset(&full) && clumps.len() < full.len());
+    assert_eq!(grown(1, false), grown(1, true), "稀疏档不铺");
 }

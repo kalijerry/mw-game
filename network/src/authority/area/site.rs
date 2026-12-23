@@ -18,13 +18,13 @@ use std::collections::{BTreeMap, BTreeSet};
 /// 选区大小、远近、压没压着人、材料是否解锁。
 pub(super) fn admit(
     st: &AuthorityState,
-    feet: [f32; 3],
+    feet: [f64; 3],
     [a, b]: [[Coord; 3]; 2],
     job: AreaJob,
     (player, creative): (PlayerId, bool),
 ) -> Result<()> {
     let near = |c: [Coord; 3]| {
-        let far = (0..3).map(|i| (c[i] as f64 + 0.5 - f64::from(feet[i])).powi(2));
+        let far = (0..3).map(|i| (c[i] as f64 + 0.5 - feet[i]).powi(2));
         far.sum::<f64>() <= REACH * REACH
     };
     ensure!(near(a) && near(b), "选区离得太远");
@@ -36,13 +36,13 @@ pub(super) fn admit(
         return Ok(());
     };
     let here = st.dims.current(player).dim;
-    let covered = st.online_positions().into_iter().any(|(id, f)| {
+    let covered = st.online_feet().into_iter().any(|(id, f)| {
         let (lo, hi) = (
             [f[0] - 0.3, f[1], f[2] - 0.3],
             [f[0] + 0.3, f[1] + 1.8, f[2] + 0.3],
         );
         st.dims.current(id).dim == here
-            && (0..3).all(|i| hi[i] > a[i].min(b[i]) as f32 && lo[i] < (a[i].max(b[i]) + 1) as f32)
+            && (0..3).all(|i| hi[i] > a[i].min(b[i]) as f64 && lo[i] < (a[i].max(b[i]) + 1) as f64)
     });
     ensure!(!covered, "有人站在选区里");
     let key = &st.players.registry().get(item).key;

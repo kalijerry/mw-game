@@ -33,7 +33,7 @@ struct Planned {
     vitals: VitalsStage,
     diet: DietStage,
     player: PlayerStage,
-    feet: [f32; 3],
+    feet: [f64; 3],
 }
 
 /// 已通过票据与会话准入的重生命令。拒绝时状态未变，结论封存为未执行。
@@ -84,7 +84,7 @@ fn plan(st: &mut AuthorityState, ticket: &[u8; 32], player: PlayerId, now: u64) 
     let feet = respawn_feet(st, ticket, player)?;
     // 落点必须能写进在线位姿：没有有效位姿的玩家无法告诉别人和自己新位置。
     ensure!(
-        st.player_position(player).is_some() && clear(st, ticket, feet, feet),
+        st.player_feet(player).is_some() && clear(st, ticket, feet, feet),
         "respawn point unavailable"
     );
     let core = st
@@ -93,7 +93,7 @@ fn plan(st: &mut AuthorityState, ticket: &[u8; 32], player: PlayerId, now: u64) 
         .core(player.0)
         .ok_or_else(|| anyhow!("player not present"))?;
     let pose = Pose {
-        pos: feet.map(f64::from),
+        pos: feet,
         ..core.pose
     };
     let player_stage = st.players.plan(player, PlayerOp::SetPose(pose), None)?;
@@ -106,20 +106,20 @@ fn plan(st: &mut AuthorityState, ticket: &[u8; 32], player: PlayerId, now: u64) 
 }
 
 /// 落点脚底位置：绑定的床还在就是床顶，否则出生点。
-fn respawn_feet(st: &AuthorityState, ticket: &[u8; 32], player: PlayerId) -> Result<[f32; 3]> {
+fn respawn_feet(st: &AuthorityState, ticket: &[u8; 32], player: PlayerId) -> Result<[f64; 3]> {
     let bound = st.players.state.core(player.0).and_then(|c| c.respawn);
     if let Some(Respawn {
         pos,
         bed: Some(bed),
     }) = bound
     {
-        let feet = pos.map(|v| v as f32);
+        let feet = pos;
         if bed_stands(st, bed) && clear(st, ticket, feet, feet) {
             return Ok(feet);
         }
     }
     let at = find_spawn(st, ticket)?;
-    Ok([at.x as f32 + 0.5, at.y as f32, at.z as f32 + 0.5])
+    Ok([at.x as f64 + 0.5, at.y as f64, at.z as f64 + 0.5])
 }
 
 /// `bed` 处现在是床：区块已载入且方块名是床。读不到一律当作没有。

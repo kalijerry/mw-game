@@ -16,8 +16,8 @@ fn space_occluded(
     decks: &Decks,
     table: &BlockTable,
     space_id: u32,
-    from: [f32; 3],
-    to: [f32; 3],
+    from: [f64; 3],
+    to: [f64; 3],
     now_ms: u64,
 ) -> bool {
     let Some(deck) = decks.at(space_id, now_ms) else {
@@ -27,7 +27,7 @@ fn space_occluded(
     let len = (d[0] * d[0] + d[1] * d[1] + d[2] * d[2]).sqrt();
     let steps = (len * 4.0).ceil() as i32;
     for i in 1..steps {
-        let t = i as f32 / steps as f32;
+        let t = f64::from(i) / f64::from(steps);
         let p = BlockPos::new(
             (from[0] + d[0] * t).floor() as Coord,
             (from[1] + d[1] * t).floor() as Coord,
@@ -49,7 +49,7 @@ pub(in crate::authority) fn plan_pickup(
     drop_id: u64,
     expect_drop_rev: u64,
     expect: &mut Vec<Pin>,
-) -> Result<(DropsSnap, [Coord; 3], [f32; 3])> {
+) -> Result<(DropsSnap, [Coord; 3], [f64; 3])> {
     if expect_drop_rev != 0 {
         expect.push(Pin {
             scope: Scope::whole(DROPS_ID),
@@ -79,15 +79,10 @@ pub(in crate::authority) fn plan_pickup(
     let mut pile = stack_of(view, &st.items, st.players.registry())
         .ok_or_else(|| anyhow!("drop item unknown"))?;
     let outer_feet = st
-        .player_position(player)
-        .or_else(|| {
-            st.players
-                .state
-                .core(player.0)
-                .map(|c| c.pose.pos.map(|v| v as f32))
-        })
+        .player_feet(player)
+        .or_else(|| st.players.state.core(player.0).map(|c| c.pose.pos))
         .ok_or_else(|| anyhow!("player missing"))?;
-    let local_feet = aboard.map_or(outer_feet, |a| a.feet);
+    let local_feet = aboard.map_or(outer_feet, |a| a.feet.map(f64::from));
     let outer_mm = outer_pos_mm(&st.decks, dim, &loc, pile.pos, st.world.now_ms())
         .ok_or_else(|| anyhow!("drop space missing"))?;
     let auth_cell = outer_mm.map(|v| v.div_euclid(1000));

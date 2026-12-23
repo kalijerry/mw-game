@@ -88,11 +88,11 @@ mod tests {
 
     #[test]
     fn restored_world_matches_new_world() {
-        // 种子 2 需要保底改一块地貌，所以有保底记录。
+        // 新平滑地形与气候下种子 2 已自然满足全部特产；种子 3 仍需保底补 1 处地貌。
         let g = GuaranteePreset::default();
-        let w = new_world(2, palette(), &SpawnPreset::default(), &g).unwrap();
+        let w = new_world(3, palette(), &SpawnPreset::default(), &g).unwrap();
         assert!(!w.overrides.is_empty());
-        let again = restore_world(2, palette(), w.overrides.clone());
+        let again = restore_world(3, palette(), w.overrides.clone());
         for o in &w.overrides {
             let c = mw_world::BlockPos::new(o.x as Coord, 64, o.z as Coord).chunk();
             for cy in 3..6 {

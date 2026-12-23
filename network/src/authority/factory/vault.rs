@@ -271,6 +271,7 @@ pub(in crate::authority) fn redo(
     let (pos, body) = cells::split(stage)?;
     let op = VaultOp::decode(body).map_err(anyhow::Error::msg)?;
     st.in_dim(&dim, |st| {
+        st.ensure_factory()?;
         st.sync_factory()?;
         let host = st
             .factory

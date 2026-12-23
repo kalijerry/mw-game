@@ -13,7 +13,9 @@ mod ticker;
 mod world;
 
 pub use cheats::{load_cheats, save_cheats};
-pub use world::{is_hosted, mark_hosted};
+/// 在空目录里建一个按种子生成的新世界，返回出生点。开发工具开临时世界用。
+pub use mw_network::authority::create_world;
+pub use world::{adopt_copy, is_hosted, mark_hosted};
 
 use cheats::Switch;
 use mw_migrate::SaveLock;
@@ -81,7 +83,7 @@ impl LocalHost {
     /// 锁住存档、开服并开始推进。存档已被占用时报错。
     pub fn open(cfg: HostConfig) -> Result<Self, String> {
         let lock = SaveLock::acquire(&cfg.dir).map_err(|e| e.to_string())?;
-        // 旧布局没有整批提交，服务端也不往里存玩家，进去玩了会丢。
+        // 旧布局没有整批提交，服务端也不往里存玩家，进去玩了会丢。副本由 `adopt_copy` 先升级。
         if mw_migrate::needs_layout_upgrade(&cfg.dir).map_err(|e| format!("{e:?}"))? {
             return Err("world uses the old save layout; open and save it once first".into());
         }

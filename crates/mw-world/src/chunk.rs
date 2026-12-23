@@ -69,7 +69,7 @@ impl Chunk {
         }
         let new_idx = self.index_of(id);
         let data = self.data.as_mut().expect("调色板多于一项时必有数据");
-        Arc::make_mut(data).writable().set(i, new_idx);
+        Cells::writable_arc(data).set(i, new_idx);
         self.counts[old_idx] -= 1;
         self.counts[new_idx] += 1;
         self.revision += 1;
@@ -151,6 +151,13 @@ impl Chunk {
     /// 按线性下标升序，对与 `now` 方块不同的每一格调用 `f(下标, 本区块的方块, now 的方块)`。
     /// 两边位宽与调色板前段一致时（只编辑过几格的常见情形）整行整行地跳过相同内容。
     pub fn differences(&self, now: &Chunk, mut f: impl FnMut(usize, BlockId, BlockId)) {
+        if self.palette == now.palette {
+            match (self.data.as_deref(), now.data.as_deref()) {
+                (None, None) => return,
+                (Some(a), Some(b)) if std::ptr::eq(a, b) => return,
+                _ => {}
+            }
+        }
         let same_codes = self.palette.iter().zip(&now.palette).all(|(a, b)| a == b);
         for r in 0..CHUNK_VOLUME / 16 {
             if let (true, Some(a), Some(b)) =

@@ -1,6 +1,7 @@
 //! 交给写盘线程的不可变批次与回执。
 
 use super::dims::{DimAck, DimBatch};
+use super::pages::{PageAck, PagedBatch};
 use mw_world::{BlockId, Chunk, ChunkPos};
 use std::sync::Arc;
 
@@ -23,6 +24,39 @@ pub struct SaveBatch {
     pub removed: Vec<(String, u64)>,
     /// 非主维度的区域、状态域与声明，与主维度同一代提交。
     pub dims: DimBatch,
+    /// 不可变脏页、删页与目录根更新，由写盘线程编码并与本批次同代提交。
+    pub pages: PagedBatch,
+}
+
+impl SaveBatch {
+    /// 估算本批次在途占用的总字节（含冻结页、待写域/区块、元数据和编码临时内存）。
+    pub(super) fn approx_bytes(&self) -> usize {
+        let meta = self.meta.as_ref().map_or(0, |(_, b)| b.len());
+        let domains = self
+            .domains
+            .iter()
+            .fold(0usize, |acc, (_, _, b)| acc.saturating_add(b.len()));
+        let chunks = self
+            .chunks
+            .iter()
+            .fold(0usize, |acc, (_, _, c)| acc.saturating_add(c.heap_bytes()));
+        let dim_regions = self
+            .dims
+            .regions
+            .iter()
+            .fold(0usize, |acc, (_, _, _, b)| acc.saturating_add(b.len()));
+        let dim_domains = self
+            .dims
+            .domains
+            .iter()
+            .fold(0usize, |acc, (_, _, _, b)| acc.saturating_add(b.len()));
+        meta.saturating_add(domains)
+            .saturating_add(chunks)
+            .saturating_add(dim_regions)
+            .saturating_add(dim_domains)
+            .saturating_add(self.pages.frozen_bytes())
+            .saturating_add(self.pages.temp_bytes())
+    }
 }
 
 /// 提交成功的回执：列出已落盘的序号，调用方只清序号相符的待提交项。
@@ -42,6 +76,8 @@ pub struct Committed {
     pub removed: Vec<(String, u64)>,
     /// 非主维度内容的落盘回执。
     pub dims: DimAck,
+    /// 分页脏页、删页与目录根的落盘回执。
+    pub pages: PageAck,
 }
 
 /// 写盘线程对一个批次的答复。

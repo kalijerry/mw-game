@@ -11,12 +11,12 @@ impl DropsSystem {
         self.drops.iter()
     }
     /// 在指定位置散落，按物品上限拆分，冷却单位为秒。
-    pub fn scatter(&mut self, pos: [f32; 3], item: u32, count: u32, max: u32, delay: f32) {
+    pub fn scatter(&mut self, pos: [f64; 3], item: u32, count: u32, max: u32, delay: f32) {
         self.total_spawned = self.total_spawned.saturating_add(u64::from(count));
         self.drops.scatter(pos, item, count, max, delay);
     }
     /// 按给定初速投出一堆物品，冷却单位为秒。
-    pub fn spawn(&mut self, pos: [f32; 3], vel: [f32; 3], item: u32, count: u32, delay: f32) {
+    pub fn spawn(&mut self, pos: [f64; 3], vel: [f32; 3], item: u32, count: u32, delay: f32) {
         self.total_spawned = self.total_spawned.saturating_add(u64::from(count));
         self.drops.spawn(pos, vel, item, count, delay);
     }
@@ -24,7 +24,7 @@ impl DropsSystem {
     pub fn scatter_in(
         &mut self,
         loc: DropLocation,
-        pos: [f32; 3],
+        pos: [f64; 3],
         item: u32,
         count: u32,
         max: u32,
@@ -38,7 +38,7 @@ impl DropsSystem {
     pub fn spawn_in(
         &mut self,
         loc: DropLocation,
-        pos: [f32; 3],
+        pos: [f64; 3],
         vel: [f32; 3],
         item: u32,
         count: u32,
@@ -103,7 +103,7 @@ impl DropsSystem {
         &mut self,
         id: u64,
         loc: DropLocation,
-        pos: [f32; 3],
+        pos: [f64; 3],
         vel: [f32; 3],
     ) -> bool {
         self.drops.transfer_to(id, loc, pos, vel)
@@ -123,7 +123,7 @@ impl DropsSystem {
     /// 按玩家中心拾取普通世界掉落物。回调返回未收下的件数，结果仅含实际取走的数量。
     pub fn collect(
         &mut self,
-        body: [f32; 3],
+        body: [f64; 3],
         dt: f32,
         accept: &mut dyn FnMut(u32, u32) -> u32,
     ) -> Vec<(u32, u32)> {
@@ -137,7 +137,7 @@ impl DropsSystem {
     pub fn collect_in(
         &mut self,
         loc: &DropLocation,
-        body: [f32; 3],
+        body: [f64; 3],
         dt: f32,
         accept: &mut dyn FnMut(u32, u32) -> u32,
     ) -> Vec<(u32, u32)> {
@@ -151,7 +151,7 @@ impl DropsSystem {
     pub fn pickup_in(
         &mut self,
         loc: &DropLocation,
-        body: [f32; 3],
+        body: [f64; 3],
         accept: &mut dyn FnMut(u32, u32) -> u32,
     ) -> Vec<(u32, u32)> {
         let taken = self.drops.pickup_in(loc, body, accept);
@@ -164,11 +164,23 @@ impl DropsSystem {
     pub fn attract_in(
         &mut self,
         loc: &DropLocation,
-        body: [f32; 3],
+        body: [f64; 3],
         dt: f32,
         can_accept: &dyn Fn(u32, u32, u32) -> bool,
     ) {
         self.drops.attract_in(loc, body, dt, can_accept);
+    }
+    /// 同 [`Self::attract_in`]，允许按 `magnet_pull` 等效果传入更大的吸附半径。
+    pub fn attract_in_radius(
+        &mut self,
+        loc: &DropLocation,
+        body: [f64; 3],
+        dt: f32,
+        radius: f32,
+        can_accept: &dyn Fn(u32, u32, u32) -> bool,
+    ) {
+        self.drops
+            .attract_in_radius(loc, body, dt, radius, can_accept);
     }
     /// 原有单机存档的物品表顺序由宿主固定。旧档另由宿主提供同一编号映射。
     pub fn legacy_bytes(&self) -> Vec<u8> {
@@ -178,8 +190,8 @@ impl DropsSystem {
     pub fn load_legacy(&mut self, bytes: &[u8]) -> Result<(), String> {
         let mut drops = Drops::new();
         let cap = drops.params.cap;
-        // 规则库 v1 前缀为版本、条数、下一编号，每堆 48 字节。
-        if bytes.len() > 16 + cap * 48 {
+        // 规则库前缀为版本、条数、下一编号，后面每堆定长。
+        if bytes.len() > 16 + cap * mw_drops::RECORD_BYTES {
             return Err("掉落数量超限".into());
         }
         drops.restore(bytes).map_err(|e| e.to_string())?;
@@ -195,7 +207,8 @@ impl DropsSystem {
                     || d.age >= drops.params.lifetime
                     || !d.delay.is_finite()
                     || d.delay < 0.
-                    || d.pos.iter().chain(&d.vel).any(|x| !x.is_finite())
+                    || d.pos.iter().any(|x| !x.is_finite())
+                    || d.vel.iter().any(|x| !x.is_finite())
             })
         {
             return Err("掉落物存档字段非法".into());

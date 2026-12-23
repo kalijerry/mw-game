@@ -16,25 +16,25 @@ use std::collections::BTreeSet;
 
 /// 将附着空间局部位置与速度连续换算到外层世界（经 `release_to_outer_vel` 只叠加一次表面速度）。
 pub(in crate::authority) fn release_drop_to_outer(
-    pos: [f32; 3],
+    pos: [f64; 3],
     vel: [f32; 3],
     pose: Pose,
-) -> ([f32; 3], [f32; 3]) {
-    let outer_pos = pose.point_out(pos.map(f64::from));
+) -> ([f64; 3], [f32; 3]) {
+    let outer_pos = pose.point_out(pos);
     let vel_local_in_outer = pose.way_out(vel.map(f64::from));
     let surface_vel = pose.surface_velocity(outer_pos);
     let outer_vel = release_to_outer_vel(vel_local_in_outer, surface_vel);
-    (outer_pos.map(|v| v as f32), outer_vel.map(|v| v as f32))
+    (outer_pos, outer_vel.map(|v| v as f32))
 }
 
-fn round_mm(v: [f32; 3]) -> Option<[Coord; 3]> {
-    let [x, y, z] = v.map(|c| from_i64((f64::from(c) * 1000.0).round() as i64));
+fn round_mm(v: [f64; 3]) -> Option<[Coord; 3]> {
+    let [x, y, z] = v.map(|c| from_i64((c * 1000.0).round() as i64));
     v.iter().all(|c| c.is_finite()).then_some([x?, y?, z?])
 }
 
-fn encode_move_loc(id: u64, pos: [f32; 3], vel: [f32; 3], dim: &str) -> Option<String> {
+fn encode_move_loc(id: u64, pos: [f64; 3], vel: [f32; 3], dim: &str) -> Option<String> {
     let p = round_mm(pos)?;
-    let v = round_mm(vel)?;
+    let v = round_mm(vel.map(f64::from))?;
     Some(format!(
         "move_loc {id} {} {} {} {} {} {} {dim} 0 {DEFAULT_FRAME}",
         p[0], p[1], p[2], v[0], v[1], v[2]

@@ -89,7 +89,7 @@ impl Pipes {
         let cells = &self.cells;
         let unseen = |p| track::unseen(cells, world, conduits, Family::ItemPipe, p);
         let mut back = std::mem::take(&mut self.cut);
-        back.extend(transit::release(&mut self.parked, world, unseen));
+        back.extend(transit::release(&mut self.parked, world, cells, unseen));
         back
     }
 

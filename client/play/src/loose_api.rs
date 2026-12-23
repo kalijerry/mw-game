@@ -85,10 +85,12 @@ impl VoxelGame {
             let mut vel = inner.vel + forward * 5.0;
             vel.y += 1.5;
             if let Some(state) = self.dim.simulation.edit(mw_mod_drops::DROPS_ID) {
-                state
-                    .base
-                    .loose
-                    .throw_in_with_vel(loc, start.to_array(), vel.to_array(), stack);
+                state.base.loose.throw_in_with_vel(
+                    loc,
+                    start.as_dvec3().to_array(),
+                    vel.to_array(),
+                    stack,
+                );
             }
             return;
         }
@@ -114,21 +116,29 @@ impl VoxelGame {
     /// 在世界里 `pos` 处落下一堆物品。地形线程（重力方块碎裂）和生命线程（死亡掉落）调用。
     /// 一堆装不下时按 `max_stack` 拆开，`delay` 秒内不能被捡起。
     /// 掉落物模块停用时为空操作。
-    pub fn drop_item(&mut self, pos: [f32; 3], stack: ItemStack, max_stack: u32, delay: f32) {
+    pub fn drop_item<P: Into<f64>>(
+        &mut self,
+        pos: [P; 3],
+        stack: ItemStack,
+        max_stack: u32,
+        delay: f32,
+    ) {
         if let Some(state) = self.dim.simulation.edit(mw_mod_drops::DROPS_ID) {
-            state
-                .base
-                .loose
-                .drops_mut()
-                .scatter(pos, stack.item.0, stack.count, max_stack, delay);
+            state.base.loose.drops_mut().scatter(
+                pos.map(Into::into),
+                stack.item.0,
+                stack.count,
+                max_stack,
+                delay,
+            );
         }
     }
 
     /// 在指定空间/参考系的局部位置 `pos` 生成一堆物品，严格与其他空间隔离。
-    pub fn drop_item_in(
+    pub fn drop_item_in<P: Into<f64>>(
         &mut self,
         loc: DropLocation,
-        pos: [f32; 3],
+        pos: [P; 3],
         stack: ItemStack,
         max_stack: u32,
         delay: f32,
@@ -136,7 +146,7 @@ impl VoxelGame {
         if let Some(state) = self.dim.simulation.edit(mw_mod_drops::DROPS_ID) {
             state.base.loose.drops_mut().scatter_in(
                 loc,
-                pos,
+                pos.map(Into::into),
                 stack.item.0,
                 stack.count,
                 max_stack,
@@ -146,10 +156,10 @@ impl VoxelGame {
     }
 
     /// 从指定附着空间内拾取玩家附近的掉落物（严格不跨空间拾取）。
-    pub fn collect_in_space(
+    pub fn collect_in_space<P: Into<f64>>(
         &mut self,
         key: SpaceKey,
-        local_body: [f32; 3],
+        local_body: [P; 3],
         dt: f32,
         s: &mut Survival<'_>,
     ) -> Vec<(u32, u32)> {
@@ -157,6 +167,7 @@ impl VoxelGame {
         let Some(state) = self.dim.simulation.edit(mw_mod_drops::DROPS_ID) else {
             return Vec::new();
         };
+        let body = local_body.map(Into::into);
         let drop_items = state.base.loose.all().items().cloned();
         let got = {
             let mut accept = |item: u32, count: u32| {
@@ -170,13 +181,13 @@ impl VoxelGame {
                 .base
                 .loose
                 .drops_mut()
-                .pickup_in(&loc, local_body, &mut accept)
+                .pickup_in(&loc, body, &mut accept)
         };
         state
             .base
             .loose
             .drops_mut()
-            .attract_in(&loc, local_body, dt, &|it, d, n| {
+            .attract_in(&loc, body, dt, &|it, d, n| {
                 crate::loose::can_accept_drop(s, drop_items.as_deref(), it, d, n)
             });
         got

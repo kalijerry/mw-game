@@ -10,7 +10,7 @@ use crate::catalog::{Catalog, Part};
 use crate::hall::Hall;
 use crate::save::Saved;
 use crate::survey::near;
-use crate::view::{HallIo, HallView};
+use crate::view::{HallIo, HallView, Stall};
 
 /// 每刻用于成形重检的格数预算，清点另有同样一份（暂定：每游戏秒 40 万格）。
 pub const CELLS_PER_TICK: u64 = 20_000;
@@ -247,10 +247,15 @@ impl PlantSite {
         let hall = self.halls.get(&terminal)?;
         let groups = || hall.line.groups().map(|(_, g)| g);
         let checking = checking(&self.rooms, hall);
+        let stall = hall.stall(checking);
         Some(HallView {
             terminal,
             checking,
-            stall: hall.stall(checking),
+            stall,
+            waiting: match stall {
+                None | Some(Stall::Input(_)) => hall.waiting(),
+                Some(_) => Vec::new(),
+            },
             open_doors: hall.open_doors.len(),
             formed: hall.formed.is_some(),
             gaps: hall.gaps.clone(),

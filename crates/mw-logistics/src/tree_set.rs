@@ -26,6 +26,8 @@ pub struct TreeSet {
     clock: u64,
     /// [`supply::epoch`] at which no resting run had heard from its source.
     epoch: u64,
+    /// Whether any run currently has a pump.
+    has_pump: bool,
 }
 
 impl TreeSet {
@@ -37,6 +39,7 @@ impl TreeSet {
     /// The runs, to change. All of them are visited at the next call.
     pub fn items_mut(&mut self) -> &mut [TreeLink] {
         self.wake();
+        self.has_pump = true;
         &mut self.items
     }
 
@@ -56,6 +59,7 @@ impl TreeSet {
         self.wake();
         self.still = vec![0; items.len()];
         self.first = 0;
+        self.has_pump = items.iter().any(TreeLink::has_pump);
         std::mem::replace(&mut self.items, items)
     }
 
@@ -94,8 +98,16 @@ impl TreeSet {
 impl PowerClient for TreeSet {
     fn requests(&self, now_ms: u64) -> Vec<LoadReq> {
         // Only a pump asks for power, and a run with a pump is never passed over.
-        let awake = self.items.iter().zip(&self.still).filter(|(_, &s)| s == 0);
-        awake.flat_map(|(l, _)| l.requests(now_ms)).collect()
+        if !self.has_pump {
+            return Vec::new();
+        }
+        let mut out = Vec::new();
+        for (l, &s) in self.items.iter().zip(&self.still) {
+            if s == 0 && l.has_pump() {
+                out.extend(l.requests(now_ms));
+            }
+        }
+        out
     }
 
     fn next_event_ms(&self, now_ms: u64) -> Option<u64> {

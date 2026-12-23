@@ -129,8 +129,9 @@ impl VoxelGame {
             state.motions.drain(..).map(|m| (m.id, m)).collect();
         let prev_hurt = std::mem::take(&mut state.hurt_seqs);
         state.alpha = 0.;
+        let last = (&previous, &prev_hurt);
         state.crew.begin();
-        for mut a in actors {
+        for mut a in parked::with_ridden(&mut self.vehicles, last, &self.dim.actors, actors) {
             parked::hold(&mut self.vehicles.parked, &mut a);
             if state.crew.take(&a) {
                 continue;

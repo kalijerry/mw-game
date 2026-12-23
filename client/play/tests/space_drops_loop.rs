@@ -32,6 +32,17 @@ fn spawn_ring(game: &mut VoxelGame, center: [f64; 3], lap_seconds: f64) -> Space
     key
 }
 
+/// 环上掉落物离玩家太远会冻结（#2991）。大环半径约 652 格，圆心抬到让甲板落在玩家脚下。
+const NEAR_Y: f64 = 200.0;
+const RING_Y: f64 = NEAR_Y - 8.0 + 4096.0 / std::f64::consts::TAU;
+
+fn hover_by_rings(game: &mut VoxelGame) {
+    game.player_mut().body.can_fly = true;
+    game.player_mut().body.flying = true;
+    game.player_mut()
+        .teleport(Vec3::new(0.5, NEAR_Y as f32, 0.5));
+}
+
 fn drop_at(game: &mut VoxelGame, loc: &DropLocation, pos: [f32; 3], item: ItemId) {
     game.drop_item_in(loc.clone(), pos, ItemStack::new(item, 1), 64, 30.0);
 }
@@ -95,7 +106,8 @@ fn ring_drop_advances_in_frame_with_while_overworld_stays_separate() {
     let (items, _) = default_items().unwrap();
     let mut game = VoxelGame::open(None, 2673, cfg(2)).unwrap();
     let dirt = items.id("dirt").unwrap();
-    let key = spawn_ring(&mut game, [0.5, 400.0, 0.5], 120.0);
+    let key = spawn_ring(&mut game, [0.5, RING_Y, 0.5], 120.0);
+    hover_by_rings(&mut game);
     let ring_loc = DropLocation::in_space(DEFAULT_DIM, key.0);
     let ow = DropLocation::overworld();
     let mut inv = PlayerInv::new();
@@ -106,9 +118,19 @@ fn ring_drop_advances_in_frame_with_while_overworld_stays_separate() {
         mode: Mode::Survival,
     };
 
+    // 先把脚下的区块等进来，主世界那件才有地方推进。
+    let under = BlockPos::new(0, coord(NEAR_Y as i32), 0);
+    for _ in 0..500 {
+        if game.block(under).is_some() {
+            break;
+        }
+        game.frame_with(&FrameInput::default(), 1.0 / 60.0, &mut s);
+        std::thread::sleep(std::time::Duration::from_millis(2));
+    }
+
     drop_at(&mut game, &ring_loc, [0.5, 8.0, 0.5], dirt);
     // 离玩家太远的不推进，所以掉在玩家头顶。
-    let over = game.player().body.pos.as_vec3() + Vec3::Y * 40.0;
+    let over = game.player().body.pos.as_vec3() + Vec3::Y * 10.0;
     game.drop_item(over.to_array(), ItemStack::new(dirt, 1), 64, 30.0);
     let ow_before = game.loose_items_in(&ow).next().unwrap().pos;
     assert_eq!(game.loose_items_in(&ring_loc).next().unwrap().pos[1], 8.0);
@@ -128,8 +150,9 @@ fn ring_spin_and_analytical_euler_accel_drive_space_drops_independently() {
     let (items, _) = default_items().unwrap();
     let mut game = VoxelGame::open(None, 2673, cfg(2)).unwrap();
     let dirt = items.id("dirt").unwrap();
-    let rest_key = spawn_ring(&mut game, [0.5, 400.0, 0.5], 0.0);
-    let ramp_key = spawn_ring(&mut game, [500.5, 400.0, 500.5], 0.0);
+    let rest_key = spawn_ring(&mut game, [0.5, RING_Y, 0.5], 0.0);
+    let ramp_key = spawn_ring(&mut game, [0.5, RING_Y, 48.5], 0.0);
+    hover_by_rings(&mut game);
     let mode = RingSpinMode::Forward { lap_seconds: 10.0 };
     game.set_ring_spin(ramp_key, mode, 2000).unwrap();
     let rest_loc = DropLocation::in_space(DEFAULT_DIM, rest_key.0);
@@ -197,7 +220,7 @@ fn moving_vehicle_space_drop_steps_under_real_frame_sample() {
 
 #[test]
 fn ring_drop_observation_rates_match_fixed_120hz_steps() {
-    let run = |hz: u32| -> (u64, [f32; 3], [f32; 3]) {
+    let run = |hz: u32| -> (u64, [f64; 3], [f32; 3]) {
         let (items, _) = default_items().unwrap();
         let mut game = VoxelGame::open(None, 2673, cfg(2)).unwrap();
         let dirt = items.id("dirt").unwrap();

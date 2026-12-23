@@ -1,7 +1,7 @@
 //! 纯整数历练发放公式、触媒映射与防重复刷点追踪器（单机与服务端共用）。
 
 use mw_enchant::Lineage;
-use mw_items::ItemRegistry;
+use mw_items::{ItemRegistry, PlayerInv};
 use mw_world::Coord;
 use std::collections::{BTreeMap, BTreeSet};
 
@@ -108,6 +108,28 @@ pub fn first_craft_xp(item_key: &str, reg: &ItemRegistry) -> u64 {
     0
 }
 
+/// 统计主背包与光标上的物品数量（按物品键汇总），供首次合成里程碑增量对比。
+pub fn inv_counts(inv: &PlayerInv, reg: &ItemRegistry) -> BTreeMap<String, u32> {
+    let mut out = BTreeMap::new();
+    for stack in inv.inv.slots().iter().flatten().chain(inv.cursor.0.iter()) {
+        *out.entry(reg.get(stack.item).key.clone()).or_insert(0) += stack.count;
+    }
+    out
+}
+
+/// 比较熔炉输出槽前后的 `(物品键, 数量)`，计算取出成品应发放的历练点数。
+pub fn furnace_delta_xp(before: Option<&(String, u32)>, after: Option<&(String, u32)>) -> u64 {
+    let Some((key, prev_count)) = before else {
+        return 0;
+    };
+    let now_count = after.filter(|(k, _)| k == key).map_or(0, |(_, n)| *n);
+    if now_count < *prev_count {
+        furnace_pickup_xp(key, prev_count - now_count)
+    } else {
+        0
+    }
+}
+
 /// 计算击败敌怪的历练点数（普通 `8` 点，精英 `25` 点）。
 pub const fn mob_kill_xp(is_elite: bool) -> u64 {
     if is_elite {
@@ -156,5 +178,22 @@ impl XpTracker {
         } else {
             0
         }
+    }
+
+    /// 比较合成前后背包物品数量，对新增物品逐项结算首次合成里程碑历练并累加返回。
+    pub fn claim_first_craft_diff(
+        &mut self,
+        player: u64,
+        before: &BTreeMap<String, u32>,
+        after: &BTreeMap<String, u32>,
+        reg: &ItemRegistry,
+    ) -> u64 {
+        let mut total = 0u64;
+        for (key, &n) in after {
+            if n > before.get(key).copied().unwrap_or(0) {
+                total = total.saturating_add(self.claim_first_craft(player, key, reg));
+            }
+        }
+        total
     }
 }

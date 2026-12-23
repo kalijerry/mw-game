@@ -72,8 +72,16 @@ impl AuthorityState {
         let fell = p.walk.fall.step(from, pose.feet, under);
         let mut amount = fall_damage(self.vitals.state.config(), fell as f32);
         if let Some(core) = self.players.state.core(id.0) {
-            let worn = core.active().loadout(self.players.registry());
+            let reg = self.players.registry();
+            let worn = core.active().loadout(reg);
             amount = worn.fall_damage(amount);
+            let ench = core.active().armor_enchant_summary(reg, [false; 4]);
+            amount = mw_items::enchant::apply_feather_drop_damage(
+                amount,
+                ench.fall_reduction_permille,
+                ench.wind_glide,
+                fell.max(0.0).floor() as u32,
+            );
         }
         if amount == 0 || self.creative(id) {
             return;
@@ -164,13 +172,12 @@ fn ladder_near(world: &dyn BlockAccess, reg: &dyn BlockRegistry, feet: [f64; 3])
     let reach = HALF + GRASP;
     let min = [feet[0] - reach, feet[1], feet[2] - reach];
     let max = [feet[0] + reach, feet[1] + STAND_HEIGHT, feet[2] + reach];
-    let axis = |i: usize| min[i].floor() as i32..=max[i].floor() as i32;
+    let axis = |i: usize| min[i].floor() as Coord..=max[i].floor() as Coord;
     axis(0).any(|x| {
         axis(1).any(|y| {
             axis(2).any(|z| {
                 let at = [x, y, z];
-                let boxes =
-                    mw_world::hull::climb_boxes(world, reg, BlockPos::new(x as _, y as _, z as _));
+                let boxes = mw_world::hull::climb_boxes(world, reg, BlockPos::new(x, y, z));
                 boxes.iter().any(|b: &Aabb| {
                     (0..3).all(|i| {
                         let base = at[i] as f64;

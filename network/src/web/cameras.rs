@@ -62,7 +62,7 @@ impl Feed {
 }
 
 /// 画面里的一个实体，`feet` 是脚下的世界坐标（米）。
-pub(crate) fn actor(feet: [f32; 3], kind: ActorKind) -> Actor {
+pub(crate) fn actor(feet: [f64; 3], kind: ActorKind) -> Actor {
     Actor {
         pos: feet.map(|v| (v * 32.0).floor() as Coord),
         kind,

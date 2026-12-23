@@ -1,6 +1,7 @@
 //! 树苗、自然植物与堆肥催熟的计划与拆除同步，从 `plan.rs` 拆出以控制单文件行数。
 
 use super::plan::{bp, player_stage};
+use crate::authority::chat_hub::ChatHub;
 use anyhow::{bail, Context, Result};
 use mw_actions::base::{BaseStages, BaseViews};
 use mw_coord::Coord;
@@ -16,6 +17,8 @@ use mw_world::{BlockId, BlockPos, AIR};
 
 /// `plan_use` 传给植物交互助手的只读与可变上下文。
 pub(super) struct PlantCtx<'a, 'b> {
+    /// 给本人发读数用。
+    pub(super) chat: &'a mut ChatHub,
     pub views: &'a BaseViews<'b>,
     pub block_names: &'a [String],
     pub stages: &'a mut BaseStages,
@@ -93,6 +96,7 @@ pub(super) fn apply_plant_use(ctx: PlantCtx<'_, '_>, kind: UseKind) -> Result<bo
         }
         UseKind::Feed => feed_crop(ctx),
         UseKind::Water => water(ctx),
+        UseKind::Probe => super::probe::probe(ctx),
         #[cfg(feature = "husbandry")]
         UseKind::Scoop => super::scoop::scoop(ctx),
         #[cfg(not(feature = "husbandry"))]

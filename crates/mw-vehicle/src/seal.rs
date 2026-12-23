@@ -1,18 +1,21 @@
-//! 船舱和气室：哪些空格水灌不进来，灌进来要先漫过多高的边沿。
+//! 船舱和气室：哪些空格水灌不进来，以及所有可能漫水进水的边沿开口。
 //!
 //! 对包围盒外一圈做“最低边沿”搜索：每个空格求出从外面走到它，路上最高点最低能是多少。
-//! 边沿高于自己的空格是舱室，水面没过边沿才进水；怎么走都进不来的是密闭室。
+//! 边沿高于自己的连通空格集合为一个独立水密舱室；怎么走都进不来的是密闭室。
+//! 仅 [`crate::Cell::watertight`] 为真的实心格挡水（翼面、舵面等非水密件不参与封水）。
 use crate::cell::{Cell3, DIRS};
 use crate::dense::Dense;
 use crate::grid::{step, Grid};
 use std::cmp::Reverse;
-use std::collections::BinaryHeap;
+use std::collections::{BTreeSet, BinaryHeap};
 
-/// 一个共用同一处边沿的舱室。
+/// 一个独立水密舱室（开口敞舱或封闭气室）。
 #[derive(Clone, Debug, PartialEq)]
 pub struct Room {
-    /// 水从这一格漫进来；密闭室为 `None`。
+    /// 最低进水边沿代表格（供兼容与排序）；密闭室为 `None`。
     pub lip: Option<Cell3>,
+    /// 该舱室全部敞开边沿格（去重排序）。倾斜时任一侧没入局地水线即触发进水。
+    pub rims: Vec<Cell3>,
     /// 舱室里的空格。
     pub cells: Vec<Cell3>,
     /// 外皮多半是气囊布的密闭室，加热后有升力。
@@ -25,14 +28,14 @@ pub fn rooms(grid: &Grid) -> Vec<Room> {
     Dense::new(grid).map_or_else(Vec::new, |d| rooms_in(&d))
 }
 
-/// 挡水的格子。
+/// 挡水的格子（实心且水密）。
 const WALL: u32 = u32::MAX - 1;
 /// 从外面走不到的格子。
 const NEW: u32 = u32::MAX;
 
 /// 同 [`rooms`]，格子已经铺开。
 pub(crate) fn rooms_in(dense: &Dense) -> Vec<Room> {
-    let wall = |i| if dense.solid(i) { WALL } else { NEW };
+    let wall = |i| if dense.watertight(i) { WALL } else { NEW };
     let mut lip: Vec<u32> = (0..dense.len()).map(wall).collect();
     let strides = dense.strides();
     // 外圈都连通，从最低的一角开始即可。
@@ -57,9 +60,16 @@ pub(crate) fn rooms_in(dense: &Dense) -> Vec<Room> {
     collect(dense, &lip)
 }
 
+fn is_protected_open(dense: &Dense, lip: &[u32], i: usize) -> bool {
+    let l = lip[i];
+    if l == WALL || l == NEW || l as usize == i {
+        return false;
+    }
+    dense.at(l as usize)[1] > dense.at(i)[1]
+}
+
 fn collect(dense: &Dense, lip: &[u32]) -> Vec<Room> {
     let mut out: Vec<Room> = Vec::new();
-    let mut by_lip = std::collections::BTreeMap::new();
     let mut seen = vec![false; lip.len()];
     let strides = dense.strides();
     for i in 0..lip.len() {
@@ -67,23 +77,17 @@ fn collect(dense: &Dense, lip: &[u32]) -> Vec<Room> {
             continue;
         }
         if lip[i] != NEW {
-            let l = lip[i] as usize;
-            // 边沿就是自己：没有东西挡水，不算舱室。
-            if l == i {
+            if !is_protected_open(dense, lip, i) {
                 continue;
             }
-            let (edge, own) = (dense.at(l), dense.at(i));
-            if edge[1] > own[1] {
-                let k = *by_lip.entry(l).or_insert_with(|| {
-                    out.push(Room {
-                        lip: Some(edge),
-                        cells: Vec::new(),
-                        gas: false,
-                    });
-                    out.len() - 1
-                });
-                out[k].cells.push(own);
-            }
+            // 按连通分量合并同一个敞开舱室，避免隔舱被误合并、也避免同一舱室只记一个边沿。
+            let (cells, rims, min_lip) = gather_open_hold(dense, lip, &strides, &mut seen, i);
+            out.push(Room {
+                lip: min_lip,
+                rims,
+                cells,
+                gas: false,
+            });
             continue;
         }
         let (mut cells, mut cloth, mut skin) = (Vec::new(), 0usize, 0usize);
@@ -105,9 +109,56 @@ fn collect(dense: &Dense, lip: &[u32]) -> Vec<Room> {
         cells.sort_unstable();
         out.push(Room {
             lip: None,
+            rims: Vec::new(),
             cells,
             gas: cloth * 2 > skin,
         });
     }
     out
+}
+
+fn gather_open_hold(
+    dense: &Dense,
+    lip: &[u32],
+    strides: &[isize; 6],
+    seen: &mut [bool],
+    start: usize,
+) -> (Vec<Cell3>, Vec<Cell3>, Option<Cell3>) {
+    let mut cells = Vec::new();
+    let mut rim_set = BTreeSet::new();
+    let mut todo = vec![start];
+    let mut best_lip: Option<Cell3> = None;
+    seen[start] = true;
+    while let Some(k) = todo.pop() {
+        let own = dense.at(k);
+        cells.push(own);
+        let edge = dense.at(lip[k] as usize);
+        if best_lip.is_none_or(|b| (edge[1], edge) < (b[1], b)) {
+            best_lip = Some(edge);
+        }
+        for (d, stride) in DIRS.iter().zip(strides) {
+            let n = step(own, *d);
+            if !dense.inside(n) {
+                rim_set.insert(n);
+                continue;
+            }
+            let j = k.wrapping_add_signed(*stride);
+            if lip[j] == WALL {
+                continue;
+            }
+            if is_protected_open(dense, lip, j) {
+                if !seen[j] {
+                    seen[j] = true;
+                    todo.push(j);
+                }
+            } else {
+                // 非水密壁或高于最低边沿的敞口均视为该舱室的边沿开口。
+                rim_set.insert(n);
+            }
+        }
+    }
+    cells.sort_unstable();
+    let rims: Vec<Cell3> = rim_set.into_iter().collect();
+    let lip = best_lip.or_else(|| rims.iter().copied().min_by_key(|c| (c[1], *c)));
+    (cells, rims, lip)
 }

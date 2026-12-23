@@ -65,11 +65,11 @@ pub fn actors(s: &Session, req: &Value) -> Value {
 /// 列出半径内的地面掉落物。
 pub fn drops(s: &Session, req: &Value) -> Value {
     let radius = parse_radius(req, DEFAULT_RADIUS, 128.0);
-    let me = s.game.player().body.pos.as_vec3();
+    let me = s.game.player().body.pos;
     let mut out = Vec::new();
     for d in s.game.loose_items() {
-        let dist = (glam::Vec3::from(d.pos) - me).length();
-        if dist > radius {
+        let dist = (glam::DVec3::from(d.pos) - me).length();
+        if dist > f64::from(radius) {
             continue;
         }
         let item = s.items.get(mw_items::ItemId(d.item)).key.clone();
@@ -84,7 +84,7 @@ pub fn drops(s: &Session, req: &Value) -> Value {
     json!({"ok": true, "drops": out})
 }
 
-/// 在单机世界里生成一只指定种类的生物。
+/// 生成一只指定种类的生物。
 pub fn spawn_actor(s: &mut Session, req: &Value) -> Value {
     let Some(kind) = req.get("kind").and_then(Value::as_str) else {
         return err("缺少 kind 字符串参数");
@@ -114,11 +114,38 @@ pub fn spawn_actor(s: &mut Session, req: &Value) -> Value {
         None => None,
         Some(other) => return err(&format!("不支持的 residency：{other}")),
     };
+    if s.host.is_some() {
+        return summon(s, kind, pos, res);
+    }
     let mm = pos.map(|v| (v * 1_000.0).round() as Coord);
     match s.game.spawn_actor_kind(kind, mm, res) {
         Some(id) => json!({"ok": true, "id": id, "kind": kind, "pos": pos}),
         None => err(&format!("未知生物种类或无法生成：{kind}")),
     }
+}
+
+/// 经服务端生成，等画面这边也看到它。
+fn summon(s: &mut Session, kind: &str, pos: [f32; 3], res: Option<Residency>) -> Value {
+    let [x, y, z] = pos;
+    let res = match res {
+        Some(Residency::Persistent) => " persistent",
+        Some(Residency::Ephemeral) => " ephemeral",
+        None => "",
+    };
+    let said = match s.server_line(&format!("/summon {kind} {x} {y} {z}{res}")) {
+        Ok(said) => said,
+        Err(e) => return err(&format!("未知生物种类或无法生成：{kind}（{e}）")),
+    };
+    let Some(id) = said
+        .strip_prefix("summoned ")
+        .and_then(|n| n.parse::<u64>().ok())
+    else {
+        return err(&format!("看不懂服务端的回执：{said}"));
+    };
+    if !s.await_host(|s| s.game.actor_record(id).is_some()) {
+        return err("生成了，但画面这边一直没看到");
+    }
+    json!({"ok": true, "id": id, "kind": kind, "pos": pos})
 }
 
 /// 批量放置方块（区域填充或显式列表），上限 512 格。
@@ -130,6 +157,14 @@ pub fn set_blocks(s: &mut Session, req: &Value) -> Value {
     let mut placed = 0usize;
     let mut skipped = 0usize;
     for (pos, name) in entries {
+        if s.host.is_some() {
+            let at = BlockPos::new(pos[0], pos[1], pos[2]);
+            match crate::host_command::set_block(s, at, &name) {
+                Ok(_) => placed += 1,
+                Err(_) => skipped += 1,
+            }
+            continue;
+        }
         let full = if name.contains(':') {
             name
         } else {
@@ -175,7 +210,7 @@ pub fn trials() -> Value {
 
 /// 把一帧表现事件精简写入事件日志（离散事件全记，连续事件仅记摘要）。
 pub fn record_fx_events(s: &mut Session, events: &[FxEvent]) {
-    let t_ms = s.game.clock_ms();
+    let t_ms = s.clock_ms();
     for ev in events {
         let text = match ev {
             FxEvent::BlockBreak { name, at, .. } => format!("block_break {name} @{at:?}"),

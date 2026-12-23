@@ -140,7 +140,9 @@ impl VoxelGame {
             drive: ring.drive.retarget(now_ms, target_rev_s, over_ms),
             ..ring
         };
-        self.dim.spaces.attach(key, next)
+        self.dim.spaces.attach(key, next)?;
+        self.dim.spaces.fall.wake_space(key);
+        Ok(())
     }
 
     /// 设置或清除指定大环的真空/轨道环境标记（外部重力为零）；主世界环默认承受行星重力。
@@ -160,6 +162,7 @@ impl VoxelGame {
             let ext_g = self.dim.spaces.ring_external_gravity(key);
             self.dim.spaces.rider.set_external_gravity(ext_g);
         }
+        self.dim.spaces.fall.wake_space(key);
         Ok(())
     }
 

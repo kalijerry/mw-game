@@ -3,9 +3,8 @@
 use super::LOCAL_PLAYER;
 use crate::furnaces::FURNACE_OUTPUT_SLOT;
 use crate::production::PlayState;
-use mw_actions::enchant::furnace_pickup_xp;
+use mw_actions::enchant::{furnace_delta_xp, inv_counts};
 use mw_actions::Action;
-use mw_items::{ItemRegistry, PlayerInv};
 use mw_mod_containers::Containers;
 use mw_mod_player::PlayersState;
 use mw_mod_terrain::BlockPos as ArrPos;
@@ -26,14 +25,6 @@ pub(super) enum XpBefore {
         counts: BTreeMap<String, u32>,
     },
     None,
-}
-
-fn inv_counts(inv: &PlayerInv, reg: &ItemRegistry) -> BTreeMap<String, u32> {
-    let mut out = BTreeMap::new();
-    for stack in inv.inv.slots().iter().flatten().chain(inv.cursor.0.iter()) {
-        *out.entry(reg.get(stack.item).key.clone()).or_insert(0) += stack.count;
-    }
-    out
 }
 
 /// 在动作提交前拍摄历练结算所需的最小只读状态。
@@ -107,40 +98,38 @@ pub(super) fn settle_xp(
             hardness_ms,
         } => {
             let xp = p.actions.xp.settle_break(pos, hardness_ms, &name);
+            p.actions
+                .ench
+                .last_natural_xp
+                .insert(BlockPos::new(pos[0], pos[1], pos[2]), xp);
             p.actions.progress.award_xp(xp);
         }
-        XpBefore::FurnaceOut {
-            item: Some((key, prev_count)),
-        } => {
+        XpBefore::FurnaceOut { item: before } => {
             let Action::Container { pos, .. } = action else {
                 return;
             };
-            let now_count = boxes
+            let after = boxes
                 .get(pos)
                 .filter(|c| c.is_furnace())
                 .and_then(|c| c.slots().get(FURNACE_OUTPUT_SLOT).copied().flatten())
-                .filter(|s| players.registry().get(s.item).key == key)
-                .map_or(0, |s| s.count);
-            if now_count < prev_count {
-                let xp = furnace_pickup_xp(&key, prev_count - now_count);
-                p.actions.progress.award_xp(xp);
-            }
+                .map(|s| (players.registry().get(s.item).key.clone(), s.count));
+            p.actions
+                .progress
+                .award_xp(furnace_delta_xp(before.as_ref(), after.as_ref()));
         }
         XpBefore::Craft { counts } => {
             let Some(core) = players.core(LOCAL_PLAYER) else {
                 return;
             };
             let after = inv_counts(core.active(), players.registry());
-            for (key, n) in after {
-                if n > counts.get(&key).copied().unwrap_or(0) {
-                    let xp = p
-                        .actions
-                        .xp
-                        .claim_first_craft(LOCAL_PLAYER, &key, players.registry());
-                    p.actions.progress.award_xp(xp);
-                }
-            }
+            let xp = p.actions.xp.claim_first_craft_diff(
+                LOCAL_PLAYER,
+                &counts,
+                &after,
+                players.registry(),
+            );
+            p.actions.progress.award_xp(xp);
         }
-        XpBefore::FurnaceOut { item: None } | XpBefore::None => {}
+        XpBefore::None => {}
     }
 }

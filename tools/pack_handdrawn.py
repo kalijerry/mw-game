@@ -3,7 +3,7 @@
 生成器照抄这些文件，重新生成默认包不会把它们盖掉。要改画面就直接改 PNG；
 要让某张贴图改回脚本绘制，把它从这里删掉。方块贴图目前是 #1226 的 18 台机器、
 #1540 的多方块部件和 #1539/#2111 的洁净室（均为 Pycnocline），物品图标是铭刻附魔的六张（#2822），
-以及 `pack_handdrawn_items.txt` 里一行一个列出的那些（#3224），它们最后写出，不改掉落替身，也不进改画的材质包。"""
+以及 `pack_handdrawn_items*.txt` 里一行一个列出的那些（#3224 起），它们最后写出，不改掉落替身，也不进改画的材质包。"""
 from functools import lru_cache
 from pathlib import Path
 
@@ -21,7 +21,9 @@ MACHINES = ("assembler", "battery", "cooler_t2", "cooling_rack", "crusher", "ele
             "fractionator_t2", "fractionator_t3", "generator", "lathe_t1", "press", "smelting_furnace_t1",
             "still_t1", "warehouse", "water_pump_t1", "wire_drawer_t1")
 FACES = ("front", "side", "top")
-ITEMS = tuple(Path(__file__).with_name("pack_handdrawn_items.txt").read_text("utf-8").split())
+# 每批外来图标各放一个 `pack_handdrawn_items*.txt`，批与批之间不会撞文件。
+ITEMS = tuple(name for path in sorted(Path(__file__).parent.glob("pack_handdrawn_items*.txt"))
+              for name in path.read_text("utf-8").split())
 PARTS = ("casing", "port_energy", "port_fluid_in", "port_fluid_out", "port_item",
          *(role + state for role in ("controller", "coil", "core", "lattice", "screen") for state in ("", "_ready", "_lit")),
          *("unit_" + unit for unit in ("turbine_hp_casing", "turbine_lp_casing", "turbine_generator", "turbine_exciter",

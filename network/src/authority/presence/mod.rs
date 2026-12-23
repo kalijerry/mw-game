@@ -19,7 +19,6 @@ mod stuck;
 mod teleport;
 mod transport;
 mod way;
-
 use mw_wire::{MotionMode, MoveMeta};
 pub(in crate::authority) use persist::{
     load_all as load_saved, save_all as save_saved, SavedPresence,
@@ -139,12 +138,7 @@ impl Players {
 }
 
 impl AuthorityState {
-    /// 仅使用通过服务端校验的脚底位置。未入场、过期或已撤权时不可用于授权。
-    pub(super) fn player_position(&self, id: PlayerId) -> Option<[f32; 3]> {
-        Some(self.player_feet(id)?.map(|v| v as f32))
-    }
-
-    /// 在线玩家的脚底位置，双精度，离原点再远也准。
+    /// 仅使用通过服务端校验的脚底位置，双精度。未入场、过期或已撤权时不可用于授权。
     pub(super) fn player_feet(&self, id: PlayerId) -> Option<[f64; 3]> {
         self.player_pose(id).map(|p| p.feet)
     }
@@ -156,13 +150,6 @@ impl AuthorityState {
     }
 
     /// 在线且位置已通过校验的玩家与脚底位置，按玩家编号升序。选装玩法包按它找索敌与刷怪的对象。
-    #[cfg_attr(not(feature = "combat"), allow(dead_code))]
-    pub(super) fn online_positions(&self) -> Vec<(PlayerId, [f32; 3])> {
-        let all = self.online_feet().into_iter();
-        all.map(|(id, p)| (id, p.map(|v| v as f32))).collect()
-    }
-
-    /// 全部在线玩家的脚底位置，双精度。
     pub(super) fn online_feet(&self) -> Vec<(PlayerId, [f64; 3])> {
         self.presence
             .0
@@ -248,6 +235,8 @@ mod tests_backlog;
 mod tests_connected;
 #[cfg(test)]
 mod tests_deck;
+#[cfg(test)]
+mod tests_fall;
 #[cfg(test)]
 mod tests_far;
 #[cfg(test)]

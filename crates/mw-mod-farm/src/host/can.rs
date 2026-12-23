@@ -1,6 +1,7 @@
 //! 洒水壶：以点选的耕地为中心浇 3×3，一段时间内算湿润，不替代水源。
 
 use super::rules::FarmHost;
+use crate::{FarmSite, Pos};
 use mw_crops::bio_cls_tool_later::water_area;
 use mw_world::BlockPos;
 
@@ -8,6 +9,11 @@ use mw_world::BlockPos;
 pub const WATERING_CAN: &str = "tool_watering_can";
 
 impl FarmHost {
+    /// 这块地此刻算不算湿润。
+    pub(super) fn moist(&self, pos: Pos, now: u64) -> bool {
+        self.site.irrigated(pos, now).0 || self.site.raining(pos, now).0
+    }
+
     /// 浇 `center` 周围同层的耕地；一块耕地也没有时返回 `false`。
     pub fn water_around(&mut self, center: BlockPos, now: u64) -> bool {
         let fields: Vec<BlockPos> = (-1..=1)

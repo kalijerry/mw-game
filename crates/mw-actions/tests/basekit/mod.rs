@@ -142,7 +142,7 @@ impl World {
     }
 
     /// 在地面放一堆，返回掉落编号。
-    pub fn put_drop(&mut self, pos: [f32; 3], item: &str, count: u32) -> u64 {
+    pub fn put_drop(&mut self, pos: [f64; 3], item: &str, count: u32) -> u64 {
         let intent = DropIntent::Spawn {
             pos,
             vel: [0.0; 3],

@@ -14,7 +14,7 @@ impl AuthorityState {
     ) -> bool {
         // 和客户端收到的一致，之后逐位比较才对得上。
         let feet = mw_wire::wire_feet(feet.map(Into::into));
-        if self.player_position(id).is_none()
+        if self.player_feet(id).is_none()
             || !motion::in_world(feet)
             || !clear(self, ticket, feet, feet)
         {

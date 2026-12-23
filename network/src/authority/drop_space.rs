@@ -186,21 +186,21 @@ pub(super) fn outer_pos_mm(
     decks: &Decks,
     dim: &str,
     loc: &DropLocation,
-    local_pos: [f32; 3],
+    local_pos: [f64; 3],
     now_ms: u64,
 ) -> Option<[Coord; 3]> {
     let outer = match loc.space {
         Some(space_id) if loc.dim == dim => {
             let deck = decks.at(space_id, now_ms)?;
-            deck.placed.point_out(local_pos.map(f64::from))
+            deck.placed.point_out(local_pos)
         }
         Some(_) => return None,
-        None => local_pos.map(f64::from),
+        None => local_pos,
     };
     to_mm(outer)
 }
 
 /// 计算局部浮点坐标到毫米整数坐标。
-pub(super) fn local_pos_mm(pos: [f32; 3]) -> Option<[Coord; 3]> {
-    to_mm(pos.map(f64::from))
+pub(super) fn local_pos_mm(pos: [f64; 3]) -> Option<[Coord; 3]> {
+    to_mm(pos)
 }

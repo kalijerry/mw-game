@@ -27,7 +27,17 @@ impl VoxelGame {
         if amount == 0 {
             return None;
         }
-        let raw_amount = amount;
+        let raw_amount = if source == DamageSource::Lava {
+            mw_items::enchant::apply_magma_damage(
+                amount,
+                self.life.armor_ench.magma_reduction_permille,
+            )
+        } else {
+            amount
+        };
+        if raw_amount == 0 {
+            return None;
+        }
         let amount = if source.bypasses_armor() {
             raw_amount
         } else {
@@ -46,6 +56,7 @@ impl VoxelGame {
         self.life.dom.light(&items, action, now).ok()?;
         if hit.is_some() && !source.bypasses_armor() && self.life.armor.defense > 0 {
             self.life.pending_armor_wear.push(raw_amount);
+            self.on_armor_enchant_hit(source, raw_amount);
         }
         hit
     }
@@ -62,7 +73,8 @@ impl VoxelGame {
                     s.inv.damage_worn_armor(s.items, raw);
                 }
             }
-            self.life.armor = s.inv.armor_stats(s.items);
+            let suspended = self.enchant_runtime().armor.unstable_suspended;
+            self.life.armor = s.inv.armor_stats_enchanted(s.items, suspended);
         }
     }
 

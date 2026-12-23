@@ -1,5 +1,10 @@
 """tools/premerge.py 的判断规则。"""
 
+from pathlib import Path
+import shutil
+import subprocess
+import tempfile
+import time
 import unittest
 from unittest import mock
 
@@ -64,6 +69,41 @@ class PremergeTest(unittest.TestCase):
         old, new = "2026-01-01T00:00:00Z", "2026-01-02T00:00:00Z"
         self.assertFalse(premerge.not_green([check("a", "success", new), check("a", "cancelled", old)]))
         self.assertTrue(premerge.not_green([check("a", "failure", new), check("a", "success", old)]))
+
+
+class CombineTest(unittest.TestCase):
+    def test_unchanged_files_keep_their_times_between_rounds(self):
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+
+            def git(*args, cwd=root):
+                who = ["-c", "user.name=t", "-c", "user.email=t@localhost"]
+                done = subprocess.run(["git", *who, *args], cwd=cwd, capture_output=True, text=True, check=True)
+                return done.stdout.strip()
+
+            def commit(name, text):
+                (root / name).write_text(text, encoding="utf-8")
+                git("add", name)
+                git("commit", "-qm", name)
+                return git("rev-parse", "HEAD")
+
+            git("init", "-q", "-b", "main")
+            base = commit("a.rs", "a")
+            git("checkout", "-qb", "pr")
+            head = commit("pr.rs", "p")
+            git("checkout", "-q", "main")
+            later = commit("b.rs", "b")
+            tree = root.parent / (root.name + "-tree")
+            with mock.patch.object(premerge, "ROOT", root), mock.patch.object(premerge, "TREE", tree), \
+                    mock.patch.object(premerge.run, "__kwdefaults__", {"cwd": root, "check": True}), \
+                    mock.patch.object(premerge.git, "__kwdefaults__", {"cwd": root, "check": True}):
+                self.addCleanup(shutil.rmtree, tree, True)
+                self.assertTrue(premerge.combine(base, head))
+                before = (tree / "pr.rs").stat().st_mtime_ns
+                time.sleep(0.05)
+                self.assertTrue(premerge.combine(later, head))
+                self.assertEqual((tree / "pr.rs").stat().st_mtime_ns, before)
+                self.assertTrue((tree / "b.rs").exists())
 
 
 class CrossingTest(unittest.TestCase):

@@ -18,7 +18,9 @@ pub struct PlanCell {
 impl Structures {
     /// 这种控制器方块对应的蓝图。
     pub fn blueprint_by(&self, controller: BlockId) -> Option<&Blueprint> {
-        self.blueprints.get(self.blueprint_for(controller)?)
+        self.blueprints
+            .get(self.blueprint_for(controller)?)
+            .map(std::sync::Arc::as_ref)
     }
 
     /// 控制器处未成形结构的清单，可空格不列。已成形或没有跟踪时返回 `None`。

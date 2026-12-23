@@ -51,6 +51,8 @@ pub(super) struct VitalsHost {
     pub(super) indexed: BTreeSet<u64>,
     /// 戴着谐盾护符的玩家的护盾；不落盘。
     pub(super) shields: BTreeMap<u64, mw_packs::ShieldCharm>,
+    /// 戴着滋养护符的玩家的进食冷却；不落盘。
+    pub(super) nourish: BTreeMap<u64, mw_packs::NourishCharm>,
     /// 每名玩家单调递增的受击同步序号（从 1 起）；不落盘。
     hurt_seq: BTreeMap<u64, u64>,
     /// 每名玩家近期已生效的受击记录（最多 4 条，按由旧到新排）；不落盘，重生或下线清空。
@@ -74,6 +76,7 @@ impl VitalsHost {
             indexed: stored.keys().copied().collect(),
             stored,
             shields: BTreeMap::new(),
+            nourish: BTreeMap::new(),
             hurt_seq: BTreeMap::new(),
             recent_hurts: BTreeMap::new(),
         }

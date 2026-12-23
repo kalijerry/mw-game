@@ -187,12 +187,12 @@ fn renew_lease_keeps_active_player_after_long_stall_and_duplicate_join_rejects()
     st.renew_lease(PlayerId(1));
     st.renew_lease(PlayerId(99));
     st.expire_players();
-    assert!(st.player_position(PlayerId(1)).is_some());
+    assert!(st.player_feet(PlayerId(1)).is_some());
     assert!(!st.presence.has_lease(PlayerId(99)));
 
     // 不刷新租约时超过 LEASE_MS 仍会被正常淘汰。
     st.started -= std::time::Duration::from_millis(LEASE_MS + 100);
     st.expire_players();
-    assert!(st.player_position(PlayerId(1)).is_none());
+    assert!(st.player_feet(PlayerId(1)).is_none());
     Ok(())
 }

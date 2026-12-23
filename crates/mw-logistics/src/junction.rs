@@ -67,12 +67,46 @@ impl Junction {
         item: ItemId,
         can_accept: &dyn Fn(usize) -> bool,
     ) -> Result<usize, Blocked> {
-        let listed: Vec<u32> = (0..self.lists.len())
+        let len = self.lists.len();
+        if len <= 8 {
+            let mut buf = [0u32; 8];
+            let mut n = 0;
+            for (i, list) in self.lists.iter().enumerate() {
+                if listed(list, item) {
+                    buf[n] = i as u32;
+                    n += 1;
+                }
+            }
+            if n == 0 {
+                for (i, list) in self.lists.iter().enumerate() {
+                    if list.is_empty() {
+                        buf[n] = i as u32;
+                        n += 1;
+                    }
+                }
+            }
+            if n == 0 {
+                return Err(Blocked::NoRoute);
+            }
+            let mut ready = [0u32; 8];
+            let mut r = 0;
+            for &i in &buf[..n] {
+                if can_accept(i as usize) {
+                    ready[r] = i;
+                    r += 1;
+                }
+            }
+            if r == 0 {
+                return Err(Blocked::ReceiverFull);
+            }
+            return Ok(self.rotation.pick(&ready[..r]) as usize);
+        }
+        let listed: Vec<u32> = (0..len)
             .filter(|&i| listed(&self.lists[i], item))
             .map(|i| i as u32)
             .collect();
         let pool = if listed.is_empty() {
-            (0..self.lists.len())
+            (0..len)
                 .filter(|&i| self.lists[i].is_empty())
                 .map(|i| i as u32)
                 .collect()

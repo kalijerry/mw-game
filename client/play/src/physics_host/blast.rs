@@ -226,6 +226,7 @@ impl Frame<'_> {
                     self.drops.push(Dropped {
                         pos: BlockPos::new(p[0], p[1], p[2]),
                         items: vec![(item, count)],
+                        data_items: Vec::new(),
                         fluids: Vec::new(),
                     });
                 }

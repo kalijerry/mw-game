@@ -94,9 +94,9 @@ impl AuthorityState {
         };
         let (mut gone, mut idle) = (Vec::new(), Vec::new());
         for (&key, d) in &yard.drivers {
-            let near = self.player_position(d.player).is_some_and(|feet| {
+            let near = self.player_feet(d.player).is_some_and(|feet| {
                 self.decks.seat(key).is_some_and(|seat| {
-                    let far = |i: usize| (f64::from(feet[i]) - seat[i]).powi(2);
+                    let far = |i: usize| (feet[i] - seat[i]).powi(2);
                     (0..3).map(far).sum::<f64>() < AWAY * AWAY
                 })
             });

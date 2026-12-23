@@ -191,6 +191,7 @@ impl PackContext<'_> {
         self.drops.push(Dropped {
             pos,
             items: vec![(id.0, count)],
+            data_items: Vec::new(),
             fluids: Vec::new(),
         });
         true

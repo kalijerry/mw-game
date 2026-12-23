@@ -6,6 +6,13 @@ use mw_runtime::{ModuleSet, WorldConfig};
 use mw_world::{coord, BlockId, Chunk, ChunkPos, Coord, LocalPos, NameTable, CHUNK_SIZE, WIDE};
 use std::sync::Arc;
 
+// 同一套场景分别放在原点和正负两头的远处，对区块原点取相对坐标后结果要一样。
+mod build;
+mod join;
+mod publish;
+mod ride;
+mod rig;
+
 const TICKET: [u8; 32] = [37; 32];
 const ME: PlayerId = PlayerId(1);
 
