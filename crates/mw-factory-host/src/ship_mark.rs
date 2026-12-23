@@ -124,9 +124,9 @@ impl FactoryState {
                 boxes: ms(v.loaded.div_ceil(BOX)),
             })
         });
-        let near = |m: &ShipMark| {
-            let at = m.pose().at;
-            let off = |i: usize| (at[i] - f64::from(center[i])).abs();
+        let near = |ship: &ShipMark| {
+            let place = ship.pose().at;
+            let off = |i: usize| (place[i] - f64::from(center[i])).abs();
             off(0) <= f64::from(radius) && off(2) <= f64::from(radius)
         };
         marks.filter(near).collect()
