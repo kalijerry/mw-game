@@ -47,7 +47,10 @@ fn open(extra: &[&str]) -> Hall {
     for (port, name) in [(ACID, "sulfur_solution"), (TIN, "molten_tin")] {
         let fluid = hall.state.industry.shop.fluid_id(name).unwrap();
         let fill = |m: &mut Machine| m.tanks_in[0].write().unwrap().fill(fluid, 1_800);
-        assert_eq!(hall.state.industry.with_machine(port, fill), Some(Ok(1_800)));
+        assert_eq!(
+            hall.state.industry.with_machine(port, fill),
+            Some(Ok(1_800))
+        );
     }
     hall.run(20_000);
     hall
@@ -77,7 +80,12 @@ fn copper_plate_is_enough_without_a_copper_plant() {
     let mut hall = open(&[]);
     stock(
         &mut hall,
-        &[("copper_plate", 8), ("plate_resin", 16), ("powder_resin", 4), ("wire", 32)],
+        &[
+            ("copper_plate", 8),
+            ("plate_resin", 16),
+            ("powder_resin", 4),
+            ("wire", 32),
+        ],
     );
     hall.run(300_000);
     let view = hall.state.plant_view(TERMINAL).unwrap();
