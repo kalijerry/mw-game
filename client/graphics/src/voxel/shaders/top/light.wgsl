@@ -59,11 +59,12 @@ const GOLD_SHADE = vec3(0.86, 0.66, 0.50);
 const LAWN_LIFT = vec3(0.9, 1.5, 1.3);
 
 // 太阳低又全阴时光是一片灰黄，透光的草叶看着也发灰；不透光的草坪反过来补一点绿。太阳高的雨天仍是鲜绿。
-fn dulled(c: vec3<f32>, thin: f32) -> vec3<f32> {
+fn dulled(c: vec3<f32>, thin: f32, up: f32) -> vec3<f32> {
     let low = day.cloud.w * (1. - smoothstep(0.36, 0.58, g.sun.y)) * greenness(c);
     // 草坪没有透光的亮尖，全靠底色显绿，不补就被灰黄的光染成泥。
-    if thin <= 0. { return c * mix(vec3(1.), LAWN_LIFT, low); }
-    return mix(c, dot(c, vec3(0.2126, 0.7152, 0.0722)) * vec3(1.05, 0.99, 0.85), 0.6 * low);
+    // 只补顶面：草方块的侧面常挨着灯，补了就比上面的草艳一截。侧面不透光，压到草叶的三分之一，再多就成了泥。
+    if thin <= 0. && up > 0.5 { return c * mix(vec3(1.), LAWN_LIFT, low); }
+    return mix(c, dot(c, vec3(0.2126, 0.7152, 0.0722)) * vec3(1.05, 0.99, 0.85), select(0.2, 0.6, thin > 0.) * low);
 }
 
 // 月光下眼睛几乎分不出颜色：透过草叶的月光不再是白天的鲜绿，也不比旁边的地面亮。返回要乘上的倍数。
@@ -141,7 +142,7 @@ fn slope_bounce(p: vec3<f32>, face: vec3<f32>, sky: f32) -> vec3<f32> {
     skin.rough = mix(skin.rough, 1., turf);
     // 远处湿台阶的顶面窄得不到一个像素，照旧映出太阳就成了雾里一条条亮线。
     if mat.w > 0. { skin.rough = max(skin.rough, FAR_WET_ROUGH * smoothstep(60., 160., length(to)) * (1. - skin.metal)); }
-    skin.albedo = dulled(skin.albedo, skin.thin);
+    skin.albedo = dulled(skin.albedo, skin.thin, face.y);
     // 云洞里的草坡被漫开的光照成一片，不是一片片草叶各亮各的。
     if lit.w > 0. { skin.n = normalize(skin.n + vec3(0., 1.6 * day.cloud.w * (1. - under_clouds()), 0.)); }
     let ahead = ahead_of(textureLoad(depth_map, p, 0));
