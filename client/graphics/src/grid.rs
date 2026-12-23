@@ -37,6 +37,8 @@ pub struct Material {
     pub albedo: [u8; 3],
     /// 发光强度，0 到 15。
     pub emission: u8,
+    /// 有几成是金属，0 到 15。倒影里照到金属时按它映着四周算，不当成刷了漆的。
+    pub metal: u8,
     /// 六个面的贴图，顺序是 +X、−X、+Y、−Y、+Z、−Z。
     pub tiles: [u16; 6],
     /// 标了 [`LAMP_ONLY`] 的灯在倒影里的样子。填了就不存贴图。
@@ -46,12 +48,12 @@ pub struct Material {
 }
 
 impl Material {
-    /// 显卡上的一项：第一个字是颜色和发光，后三个字每个放一对面的贴图，正面在低位；
+    /// 显卡上的一项：第一个字是颜色，最高字节低四位发光、高四位金属，后三个字每个放一对面的贴图，正面在低位；
     /// 不是整格的灯改放 [`LampLook`]。
     fn packed(self) -> [u32; 4] {
         let [r, g, b] = self.albedo;
         let pair = |i: usize| u32::from(self.tiles[i]) | u32::from(self.tiles[i + 1]) << 16;
-        let first = u32::from_le_bytes([r, g, b, self.emission.min(15)]);
+        let first = u32::from_le_bytes([r, g, b, self.emission.min(15) | self.metal.min(15) << 4]);
         if let Some(lamp) = self.lamp {
             let [a, b, c] = lamp.packed();
             return [first, a, b, c];

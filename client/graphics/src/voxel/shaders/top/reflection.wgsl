@@ -55,8 +55,8 @@ fn faces_ray(uv: vec2<f32>, dir: vec3<f32>) -> bool {
     return dot(unfold(textureLoad(shape_map, p, 0).xy), dir) <= 0.2;
 }
 
-// 画面里的一点照亮后有多亮。不再算它自己的倒影；发光上限与体素光追一致，灯移出画面时不跳亮。
-fn lit_at(uv: vec2<f32>) -> vec3<f32> {
+// 画面里的一点照亮后有多亮，从 `start`（相对相机）看过去。不再算它自己的倒影；发光上限与体素光追一致，灯移出画面时不跳亮。
+fn lit_at(uv: vec2<f32>, start: vec3<f32>) -> vec3<f32> {
     let p = pixel_clamped(uv);
     let shape = textureLoad(shape_map, p, 0);
     let lit = textureLoad(light_map, p, 0);
@@ -70,7 +70,9 @@ fn lit_at(uv: vec2<f32>) -> vec3<f32> {
         let ao = shape.z * clumped(to);
         return c * canopy_room(c) * max(received(world, n, lit, ao), leaked_in(c, lit.x) * ao);
     }
-    return c * (received(world, n, lit, shape.z) + min(shining(lit.z), PLAIN_GLOW));
+    let glow = min(shining(lit.z), PLAIN_GLOW);
+    if mat.y > 0.5 { return metal_seen(c, n, normalize(to - start), lit, shape.z) + c * glow; }
+    return c * (received(world, n, lit, shape.z) + glow);
 }
 
 // 从 `from_here` 沿 `dir` 找画面里挡在路上的东西，最远找 `limit` 格：再过去已经被会动的模型挡住了。a 是找到的把握，靠近画面边缘时变小。
@@ -111,7 +113,7 @@ fn seek(from_here: vec3<f32>, dir: vec3<f32>, limit: f32) -> vec4<f32> {
                 // 画面里会动的模型不算：该不该映出它、映哪一面，由 mover_ahead 说了算。
                 let shown = from_eye(hit.xy, textureLoad(depth_map, pixel_clamped(hit.xy), 0));
                 if !any_movers() || !on_mover(shown) {
-                    if past < thick { return vec4(lit_at(hit.xy), sure); }
+                    if past < thick { return vec4(lit_at(hit.xy, from_here), sure); }
                     grazed = vec3(hit.xy, close);
                 }
             }
@@ -125,7 +127,7 @@ fn seek(from_here: vec3<f32>, dir: vec3<f32>, limit: f32) -> vec4<f32> {
         low = high;
     }
     if grazed.z <= 0. { return vec4(0.); }
-    return vec4(lit_at(grazed.xy), grazed.z);
+    return vec4(lit_at(grazed.xy, from_here), grazed.z);
 }
 
 // 天空和地面在反射方向上的样子。越粗糙，天空和地平线都越模糊。
