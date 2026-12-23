@@ -53,7 +53,7 @@ pub(crate) struct PipelineSet {
     pub stained: Option<RenderPipeline>,
     /// 画灯影，标准档以上才有。
     pub lamp_shadow: Option<RenderPipeline>,
-    /// 画云图，内置高档才有。
+    /// 画云图，标准档以上才有。
     pub clouds: Option<RenderPipeline>,
     /// 画云影图，标准档以上才有。
     pub shade: Option<RenderPipeline>,

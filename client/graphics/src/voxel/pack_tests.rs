@@ -83,4 +83,8 @@ fn a_lower_tier_never_samples_more_than_the_next() {
     for tier in [&top, &high] {
         assert!(tier.contains(&("GROUND_GLOW", 0.)));
     }
+    // 步数少的档位，云的起点逐帧错开会一跳一跳的，站着不动也看得见。
+    for tier in [&high, &medium] {
+        assert!(tier.contains(&("CLOUD_DRIFT", 0.)));
+    }
 }

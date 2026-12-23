@@ -1,4 +1,4 @@
-//! 高档和最高档画法相同，差在细致程度。取样次数在 `shaders/top/steps_*.wgsl`，
+//! 标准档以上画法相同，差在细致程度。取样次数在 `shaders/top/steps_*.wgsl`，
 //! 贴图大小和射线数在这里。加新的可调项时，最高档的值要保持画面不变。
 use super::pack::Tier;
 use crate::grid::Tracing;

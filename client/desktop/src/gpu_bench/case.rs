@@ -85,7 +85,7 @@ pub(crate) fn tier_key(tier: Tier) -> &'static str {
 }
 
 impl Case {
-    /// 带全局光照和远景的两档。
+    /// 标准档以上，都画远景；标准档没有全局光照。
     pub fn layered(&self) -> bool {
         self.tier.layered()
     }
