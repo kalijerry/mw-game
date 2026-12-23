@@ -168,3 +168,25 @@ async fn a_crop_stick_stands_on_farmland_and_drops_itself_when_broken() -> Resul
     assert_eq!(r.drop_sum("crop_stick").await?, 1);
     Ok(())
 }
+
+#[tokio::test]
+async fn a_soil_probe_answers_on_farmland_and_costs_nothing() -> Result<()> {
+    let packs = mw_packs::builtin()
+        .manifests()
+        .into_iter()
+        .filter(|m| ["machine", "farm"].contains(&m.id))
+        .collect();
+    let r = rig_packs(true, None, packs).await?;
+    r.give("wooden_hoe", 1).await?;
+    r.give("tool_soil_probe", 1).await?;
+    r.select(0).await?;
+    r.use_block(FIELD).await?;
+    r.select(1).await?;
+    assert!(r.use_block(FIELD).await.is_err(), "读数没有要提交的改动");
+    let (_, chat) = r.client.fetch_chat(mw_network::Mode::Tcp, 0, 32).await?;
+    assert!(
+        chat.messages.iter().any(|m| m.text.starts_with("土壤探针")),
+        "读数发给本人"
+    );
+    Ok(())
+}

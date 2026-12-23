@@ -223,7 +223,7 @@ fn save_restore_and_disable_module() {
     let saved = sys.save();
     let restored = sys.restore(1, &saved).unwrap();
     assert_eq!(restored.save(), saved);
-    assert!(sys.restore(2, &saved).is_err());
+    assert!(sys.restore(4, &saved).is_err());
     assert!(sys.restore(1, &[0xFF, 0x00, 0x01]).is_err());
 
     let mut trimmed = ModuleSet::new();

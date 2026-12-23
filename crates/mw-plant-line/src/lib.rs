@@ -18,6 +18,6 @@ mod progress;
 mod save;
 mod start;
 
-pub use group::{Cohort, DeviceKey, Group, GroupId};
+pub use group::{inputs, Cohort, DeviceKey, Group, GroupId};
 pub use ledger::{Ledger, Port, Res, Stock};
 pub use line::{Conditions, Line, TICK_MS};

@@ -19,7 +19,7 @@ fn stone_table() -> Arc<BlockTable> {
     Arc::new(BlockTable::build(table_names.names(), &items).unwrap())
 }
 
-fn run_forge_drop_10s(owned: bool, u_mm: i64) -> ([f32; 3], [f32; 3]) {
+fn run_forge_drop_10s(owned: bool, u_mm: i64) -> ([f64; 3], [f32; 3]) {
     let table = stone_table();
     let mut decks = Decks::default();
     let key = decks.forge_ring_for_test(owned);
@@ -63,7 +63,7 @@ fn forge_owned_ring_keeps_drops_pinned_for_10s_all_around() {
     for u in [0, 60, 120, 180, 240, 300, 360, 420] {
         let u_mm = u * 1000 + 500;
         let (pos, vel) = run_forge_drop_10s(true, u_mm);
-        let u0 = u as f32 + 0.5;
+        let u0 = u as f64 + 0.5;
         let du = (pos[0] - u0).abs();
         let ds = (pos[2] - 10.5).abs();
         assert!(
@@ -89,7 +89,7 @@ fn unowned_forge_ring_side_drop_drifts_over_one_block() {
     for u in [0, 120, 240, 360] {
         let u_mm = u * 1000 + 500;
         let (pos, _) = run_forge_drop_10s(false, u_mm);
-        let u0 = u as f32 + 0.5;
+        let u0 = u as f64 + 0.5;
         if (pos[0] - u0).abs() > 1.0 {
             drifted = true;
             break;

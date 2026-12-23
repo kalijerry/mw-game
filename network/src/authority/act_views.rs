@@ -127,7 +127,7 @@ impl DropsRead for DropsSnap {
         self.pile.clone().filter(|p| p.id == id)
     }
 
-    fn near(&self, _pos: [f32; 3], _r: f32) -> Vec<DropStack> {
+    fn near(&self, _pos: [f64; 3], _r: f32) -> Vec<DropStack> {
         Vec::new()
     }
 

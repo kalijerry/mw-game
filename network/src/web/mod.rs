@@ -93,7 +93,7 @@ impl Feed {
     }
 
     /// 每刻调用，自己限速：约每 100 毫秒发布几列，每 2 秒重新列一遍已加载区块。
-    pub fn tick(&mut self, chunks: &BTreeMap<ChunkPos, Chunk>, players: &[(PlayerId, [f32; 3])]) {
+    pub fn tick(&mut self, chunks: &BTreeMap<ChunkPos, Chunk>, players: &[(PlayerId, [f64; 3])]) {
         if self.last_tick.elapsed() < TICK_EVERY {
             return;
         }
@@ -124,7 +124,7 @@ impl Feed {
         self.shared.save_if_due();
     }
 
-    fn explore(&self, players: &[(PlayerId, [f32; 3])]) {
+    fn explore(&self, players: &[(PlayerId, [f64; 3])]) {
         for (id, feet) in players {
             let (px, pz) = (
                 (feet[0].floor() as Coord) >> 4,

@@ -5,7 +5,7 @@ use mw_logistics::logistics_misc_later::{VACUUM_INTERVAL_MS as PERIOD, VACUUM_RA
 use mw_world::Coord;
 use std::time::Instant;
 
-type Drop = (u64, [f32; 3]);
+type Drop = (u64, [f64; 3]);
 
 fn scan(cells: &[[Coord; 3]], drops: &[Drop], now_ms: u64) -> Vec<VacuumCandidate> {
     let mut result = Vec::new();
@@ -39,8 +39,8 @@ fn bench(count: usize, stacks: usize, spacing: Coord) {
     }
     let drops: Vec<_> = (0..stacks)
         .map(|i| {
-            let [x, y, z] = cells[(i * 103) % count].map(|v| v as f32);
-            (i as u64, [x + (i % 17) as f32, y + 0.5, z - 1.0])
+            let [x, y, z] = cells[(i * 103) % count].map(|v| v as f64);
+            (i as u64, [x + (i % 17) as f64, y + 0.5, z - 1.0])
         })
         .rev()
         .collect();

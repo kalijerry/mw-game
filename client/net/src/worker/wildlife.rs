@@ -43,28 +43,27 @@ impl Worker {
 
     /// 镜像借给后台任务，回来时由 [`Self::apply_wildlife`] 还上。
     pub(super) fn wildlife_job(&mut self) -> impl Future<Output = Polled> + Send + 'static {
-        let interest: BTreeSet<_> = self.views.keys().copied().collect();
         let mut mirror = std::mem::take(&mut self.wildlife);
+        // 自己改过的区块正在重取，暂时不在 `views` 里；里面的生物还在，不能跟着消失。
+        let redone = self.loaded.iter().filter(|p| mirror.holds(**p));
+        let interest: BTreeSet<_> = self.views.keys().chain(redone).copied().collect();
         mirror.retain(&interest);
         self.polls.forgotten.clear();
         let list = self.wildlife_batches(interest.into_iter().collect());
         let (client, mode) = (self.client.clone(), self.cfg.mode);
         async move {
-            let mut denied = Vec::new();
             // 即使初次入场时还没有地形，也先取环境基线。
-            for batch in list.chunks(64).chain(list.is_empty().then_some(&[][..])) {
-                match client.fetch_wildlife(mode, &mut mirror, batch).await {
-                    Ok(more) => denied.extend(more),
-                    Err(e) => {
-                        return Polled::Wildlife {
-                            mirror: Box::new(mirror),
-                            result: Err(e),
-                            village: None,
-                            deaths: Vec::new(),
-                        }
+            let denied = match client.fetch_wildlife(mode, &mut mirror, &list).await {
+                Ok(denied) => denied,
+                Err(e) => {
+                    return Polled::Wildlife {
+                        mirror: Box::new(mirror),
+                        result: Err(e),
+                        village: None,
+                        deaths: Vec::new(),
                     }
                 }
-            }
+            };
             let villagers = mirror
                 .view()
                 .is_some_and(|v| v.actors.iter().any(|a| a.kind == "base:villager"));

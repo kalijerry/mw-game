@@ -1,6 +1,7 @@
 //! 哪些世界归本地宿主。旧单机和它各存一份玩家数据，同一个世界不能轮流用两边打开，
 //! 所以在世界元数据里记一笔，记过的只由本地宿主打开。
 
+use mw_migrate::SaveLock;
 use std::path::Path;
 
 const RECORD: &str = "local_host";
@@ -13,4 +14,20 @@ pub fn is_hosted(dir: &Path) -> bool {
 /// 把一个刚建好的世界或存档副本交给本地宿主。世界必须没有打开。
 pub fn mark_hosted(dir: &Path) -> Result<(), String> {
     mw_save::manage::set_record(dir, RECORD, "1").map_err(|e| e.to_string())
+}
+
+/// 把旧单机存档的副本整理好交给本地宿主：旧布局先升成代文件布局，再记上归属。
+///
+/// 只能用在副本上：升级会改写目录里的文件，也不另做备份，原存档就是备份。
+/// 版本太新或内容损坏时报错，副本可能只改了一半，由调用方删掉。
+pub fn adopt_copy(dir: &Path) -> Result<(), String> {
+    let _lock = SaveLock::acquire(dir).map_err(|e| e.to_string())?;
+    if mw_migrate::needs_layout_upgrade(dir).map_err(|e| format!("{e:?}"))? {
+        let done = mw_save::generation::import_legacy(dir).map_err(|e| e.to_string())?;
+        // 跳过的文件不会进新布局，进去玩会缺一块地形或一类状态。
+        if !done.skipped.is_empty() {
+            return Err(done.skipped.join("; "));
+        }
+    }
+    mark_hosted(dir)
 }

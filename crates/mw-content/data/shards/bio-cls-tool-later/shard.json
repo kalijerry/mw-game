@@ -24,6 +24,12 @@
    "fields": {
     "class": "tool",
     "role": "tool",
+    "recipes": [
+     {
+      "inputs": [["base:copper_ingot", 1], ["base:stick", 2]],
+      "outputs": [["base:tool_soil_probe", 1]]
+     }
+    ],
     "hand_held": true,
     "targets": [
      "base:farmland",

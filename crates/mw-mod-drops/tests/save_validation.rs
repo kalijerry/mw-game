@@ -40,7 +40,7 @@ fn seven_item_drop_survives_three_consecutive_reloads_without_drift() {
     let expected_snap = s.snapshot();
     let expected_loc = s.location_of(id);
     let expected_version = s.version();
-    assert_eq!(expected_version, 3);
+    assert_eq!(expected_version, 5);
     let first_bytes = s.save();
 
     let mut cur = s;
@@ -72,19 +72,19 @@ fn seven_item_drop_survives_three_consecutive_reloads_without_drift() {
 }
 
 #[test]
-fn v3_locs_rejects_duplicate_ids_unknown_version_and_corrupt_counts() {
+fn locs_table_rejects_duplicate_ids_unknown_version_and_corrupt_counts() {
     let mut s = sys();
     let loc = DropLocation::in_space("base:main", 7);
     let id = s
         .spawn_in(loc.clone(), [0.5, 3.0, 0.5], [0.0; 3], 0, 7, 0.0)
         .unwrap();
     let bytes = s.save();
-    assert_eq!(s.version(), 3);
+    assert_eq!(s.version(), 5);
 
     // 未知版本拒绝。
     assert!(s.restore(99, &bytes).is_err());
 
-    // 构造重复 id 的 v3 locs 表：把末尾表项数改为 2 并再追加一条相同 id 记录。
+    // 构造重复 id 的 v5 locs 表：把末尾表项数改为 2 并再追加一条相同 id 记录。
     let mut dup = bytes.clone();
     let entry_tail = {
         let mut e = Vec::new();
@@ -100,16 +100,16 @@ fn v3_locs_rejects_duplicate_ids_unknown_version_and_corrupt_counts() {
     let pos = dup
         .windows(entry_tail.len())
         .rposition(|w| w == entry_tail.as_slice())
-        .expect("should find v3 entry tail");
+        .expect("should find v5 entry tail");
     let count_pos = pos - 4;
     dup[count_pos..pos].copy_from_slice(&2u32.to_le_bytes());
     dup.extend(&entry_tail);
     assert!(
         DropsSystem::empty()
             .with_items(items())
-            .restore(3, &dup)
+            .restore(5, &dup)
             .is_err(),
-        "duplicate id in v3 locs must be rejected"
+        "duplicate id in v5 locs must be rejected"
     );
 
     // 越界 locs 数量拒绝。
@@ -117,12 +117,12 @@ fn v3_locs_rejects_duplicate_ids_unknown_version_and_corrupt_counts() {
     huge[count_pos..pos].copy_from_slice(&u32::MAX.to_le_bytes());
     assert!(DropsSystem::empty()
         .with_items(items())
-        .restore(3, &huge)
+        .restore(5, &huge)
         .is_err());
 
     // 截断与多余字节拒绝。
     let mut extra = bytes.clone();
     extra.push(0);
-    assert!(s.restore(3, &extra).is_err());
-    assert!(s.restore(3, &bytes[..bytes.len() - 1]).is_err());
+    assert!(s.restore(5, &extra).is_err());
+    assert!(s.restore(5, &bytes[..bytes.len() - 1]).is_err());
 }

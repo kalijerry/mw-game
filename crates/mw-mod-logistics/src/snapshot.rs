@@ -87,7 +87,7 @@ impl LogisticsSystem {
             chest_count: chests.len(),
             tank_count: tanks.len(),
             item_link_count: self.item_links.len(),
-            lines: self.item_links.iter().map(ItemLinkEntry::view).collect(),
+            lines: self.item_links.iter().map(|e| e.view()).collect(),
             fluid_link_count: self.fluid_links.len(),
             items_stored: chests.iter().map(|c| u64::from(c.total)).sum(),
             items_in_transit: self

@@ -9,6 +9,7 @@ mod aim;
 mod bodies;
 mod draw;
 mod edit;
+mod fall;
 mod fleet;
 #[cfg(feature = "factory")]
 mod forge;
@@ -100,6 +101,8 @@ pub(crate) struct SpaceHost {
     told: Option<remote::Told>,
     /// 车队。
     yard: Option<fleet::Yard>,
+    /// 附着空间内的重力方块物理与渲染宿主。
+    fall: fall::FallHost,
     /// 载具和大环上的机器，工厂知道哪些。
     works: fleet::Works,
     painter: draw::Painter,
@@ -204,12 +207,13 @@ impl SpaceHost {
         mw_physics::GravityField::sample(&self.dim_gravity(), "", [0.0; 3], 0).accel
     }
 
-    /// 同步本维度的统一重力到车队与当前所在大环。
+    /// 同步本维度的统一重力到车队、空间重力方块与当前所在大环。
     pub(crate) fn set_dim_gravity(&mut self, field: mw_physics::UniformGravity) {
         self.dim_gravity = Some(field);
         if let Some(yard) = self.yard.as_mut() {
             yard.fleet.set_gravity_field(field);
         }
+        self.fall.wake_all(&self.spaces);
         if let Some(key) = self.rider.current() {
             if self.rings.contains_key(&key) {
                 let ext_g = self.ring_external_gravity(key);

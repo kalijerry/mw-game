@@ -274,16 +274,21 @@ pub(super) fn load<S: Payload>(
     Ok(result)
 }
 
-/// 等整条路径载入再判定旧管是否已失效，路径消失时只返还一次。
-/// `unseen` 说某一格是不是世界里已有、方块变化还没交进来的管子：有这样的格子就再等等。
+/// 整条路径载入后判定旧管是否失效，只返还一次。`unseen` 指世界里有、方块变化还没交进来的管子。
+/// 管格都还在 `cells` 里时等旁边的格子也载入（重建按这个范围认线），拆掉了的立即返还。
 pub(super) fn release<S: Payload>(
     parked: &mut Parked<S>,
     world: &World,
+    cells: &BTreeSet<BlockPos>,
     unseen: impl Fn(BlockPos) -> bool,
 ) -> Vec<Dropped> {
     let mut back = Vec::new();
     parked.retain(|row, state| {
-        if !row.loaded(world) || row.pipe.iter().any(|(p, _)| unseen(*p)) {
+        let line = || row.pipe.iter().map(|&(p, _)| p);
+        if !row.loaded(world)
+            || line().any(&unseen)
+            || (line().all(|p| cells.contains(&p)) && !super::intact::cells_loaded(world, line()))
+        {
             return true;
         }
         if state.count() > 0 {
