@@ -90,6 +90,7 @@ where
                 SessionEvent::Wildlife(_) => "Wildlife".into(),
                 SessionEvent::ActorDeaths(_) => "ActorDeaths".into(),
                 SessionEvent::Village(_) => "Village".into(),
+                SessionEvent::Progress(_) => "Progress".into(),
                 SessionEvent::Waypoints(_) => "Waypoints".into(),
                 SessionEvent::Held(list) => format!("Held({})", list.len()),
                 SessionEvent::Helm(t) => format!("Helm({})", t.step),

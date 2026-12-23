@@ -94,6 +94,11 @@ pub fn apply_world(
         #[cfg(feature = "factory")]
         SessionEvent::PipeCargo(marks) => game.set_remote_marks(marks),
         SessionEvent::Village(data) => game.adopt_village(&data),
+        SessionEvent::Progress(e) => game.adopt_enchant_progress(mw_play::RemoteEnchant {
+            progress: e.progress,
+            player: e.player,
+            seed: e.seed,
+        }),
         SessionEvent::DeckBlocks { space, change } => {
             let done = match &change {
                 DeckChange::Whole(all) => game.apply_remote_deck_blocks(space, all),

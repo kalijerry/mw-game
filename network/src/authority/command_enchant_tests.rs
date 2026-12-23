@@ -1,7 +1,7 @@
 //! 铭刻附魔权威命令编解码、幂等重复提交与单机/服务端逐位一致测试。
 
 use super::command::AuthorityCommand;
-use super::command_enchant::EnchantCmd;
+use super::command_enchant::{offer_seed, EnchantCmd};
 use super::state::AuthorityState;
 use super::terrain::{TerrainModule, TERRAIN_ID};
 use mw_actions::enchant::{preview_at, run_enchant, EnchantOp};
@@ -175,7 +175,7 @@ fn server_and_shared_singleplayer_path_match_bit_for_bit_and_reject_duplicates()
         &mirror,
         [1, 64, 1],
         0,
-        st.world_seed,
+        offer_seed(st.world_seed),
     )
     .unwrap();
     let sp_out = run_enchant(
@@ -186,7 +186,7 @@ fn server_and_shared_singleplayer_path_match_bit_for_bit_and_reject_duplicates()
             table_pos: [1, 64, 1],
             slot: 0,
             route_index: 0,
-            world_seed: st.world_seed,
+            world_seed: offer_seed(st.world_seed),
         },
         None,
     )

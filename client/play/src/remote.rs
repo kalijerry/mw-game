@@ -11,6 +11,7 @@ pub(crate) mod crew;
 mod dimension;
 mod drawer;
 mod edits;
+mod enchant;
 #[cfg(feature = "farm")]
 mod farm;
 mod fire;
@@ -44,6 +45,7 @@ use crate::survival::Bindings;
 pub(crate) use edits::Edits;
 pub use edits::RemoteClick;
 use glam::Vec3;
+pub use enchant::RemoteEnchant;
 pub use inv::{decode_server_inventory, RemoteCmd};
 use mw_player::{Player, PlayerConfig};
 use mw_scene::voxel::models::Models;
