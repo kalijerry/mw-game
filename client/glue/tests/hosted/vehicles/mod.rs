@@ -9,3 +9,4 @@ mod outings;
 mod ride_cycle;
 mod rides;
 mod ring_works;
+mod seated_work;
