@@ -75,7 +75,9 @@ def main():
         videos.update({name: run(net, seq) for name, net in models.items()})
         for item in a.pred:
             name, folder = item.split("=", 1)
-            videos[name] = np.load(Path(folder) / f"{path.name.removesuffix(".npz")}.npy", allow_pickle=False)
+            videos[name] = np.load(
+                Path(folder) / f"{path.name.removesuffix('.npz')}.npy", allow_pickle=False
+            ).astype(np.float32)
         table[path.name.removesuffix(".npz")] = {k: score(v, reference) for k, v in videos.items()}
         print(path.name.removesuffix(".npz"), " ".join(f"{k} {v['psnr_db']:.2f}" for k, v in table[path.name.removesuffix(".npz")].items()), flush=True)
     names = list(next(iter(table.values())))
