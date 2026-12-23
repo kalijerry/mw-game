@@ -72,7 +72,12 @@ fn weak_drive() {
             path.borrow_mut().push((all[0].dt, at));
             if env("WEAK_LOG", 0) == 1 && path.borrow().len() % 10 == 0 {
                 let there = all[1].car().map(|c| c.0);
-                println!("{} 自己 {at:.1} 别人看 {there:.1?} 在开 {:?} {}", path.borrow().len(), all[0].game.driving(), all[0].tells);
+                println!(
+                    "{} 自己 {at:.1} 别人看 {there:.1?} 在开 {:?} {}",
+                    path.borrow().len(),
+                    all[0].game.driving(),
+                    all[0].tells
+                );
             }
             begin.elapsed().as_secs_f32() > seconds
         });
@@ -86,13 +91,8 @@ fn weak_drive() {
         .unwrap()
         + 1;
     let speed = |i: usize| (path[i].1 - path[i - 1].1) / path[i].0.max(1e-3);
-    let mut worst = (0.0f32, 0);
-    for i in 2..path.len() {
-        let hop = (speed(i) - speed(i - 1)).length() * path[i].0;
-        if hop > worst.0 {
-            worst = (hop, i);
-        }
-    }
+    let hops = (2..path.len()).map(|i| ((speed(i) - speed(i - 1)).length() * path[i].0, i));
+    let worst = hops.max_by(|a, b| a.0.total_cmp(&b.0)).unwrap();
     let around = &path[worst.1.saturating_sub(4)..(worst.1 + 4).min(path.len())];
     println!("跳得最多的前后几帧：{around:?}");
     let run = path

@@ -10,7 +10,7 @@ use mw_net::{
     VisiblePlayer,
 };
 use mw_network::authority::AuthorityService;
-use mw_play::{default_items, Mode, PackConfig, RemoteCmd, Survival, VoxelGame};
+use mw_play::{default_items, Mode, PackConfig, RemoteActor, RemoteCmd, Survival, VoxelGame};
 use mw_player::{FrameInput, MoveInput};
 use mw_scene::voxel::models::Models;
 use mw_world::BlockPos;
@@ -28,6 +28,8 @@ pub struct Client {
     /// 手里的东西。为空时用固定的快捷栏。
     pub bag: Option<(PlayerInv, ItemRegistry)>,
     pub ready: bool,
+    /// 服务端说的小船：编号和位置。
+    pub boats: Vec<(u64, Vec3)>,
     /// 上一帧走了多少秒。
     pub dt: f32,
     /// 服务端对按键的回答，最近一份。
@@ -62,6 +64,7 @@ impl Client {
             corrected: 0,
             bag: None,
             ready: false,
+            boats: Vec::new(),
             dt: 0.0,
             tells: String::new(),
             inventory: 0,
@@ -92,8 +95,28 @@ impl Client {
                     let stirred = game.apply_remote_vehicles(&frame);
                     self.session.refresh_chunks(stirred);
                 }
+                SessionEvent::Wildlife(view) => {
+                    self.boats = view
+                        .actors
+                        .iter()
+                        .filter(|a| a.kind == "base:boat")
+                        .map(|a| (a.id, Vec3::from(a.pos_mm.map(|v| v as f32 / 1000.0))))
+                        .collect();
+                    let all = view.actors.into_iter().map(|a| RemoteActor {
+                        id: a.id,
+                        kind: a.kind,
+                        pos_mm: a.pos_mm,
+                        vel_mm_s: a.vel_mm_s,
+                        yaw_mdeg: a.yaw_mdeg,
+                        hurt_seq: a.hurt_seq,
+                    });
+                    game.apply_remote_wildlife(view.serial, view.revision, view.env, all);
+                }
                 SessionEvent::Helm(tell) => {
-                    self.tells = format!("{} {} {} {:.1}", tell.upto, tell.step, tell.early, tell.pose.at[2]);
+                    self.tells = format!(
+                        "{} {} {} {:.1}",
+                        tell.upto, tell.step, tell.early, tell.pose.at[2]
+                    );
                     game.apply_helm(&tell);
                 }
                 SessionEvent::Presence {
@@ -154,6 +177,7 @@ impl Client {
         for cmd in game.remote_use_cmds() {
             let cmd = match cmd {
                 RemoteCmd::Vehicle { op, id, pos } => SessionCmd::Vehicle { op, id, pos },
+                RemoteCmd::Boat { op, id, pos_mm } => SessionCmd::Boat { op, id, pos_mm },
                 RemoteCmd::Deck(edit) => SessionCmd::Deck(edit),
                 _ => continue,
             };
@@ -224,7 +248,7 @@ pub struct Stage {
     pub due: Duration,
     /// 存档目录、运行时和代理，用完一起收走。
     #[allow(dead_code)]
-    keep: Box<dyn std::any::Any>,
+    pub keep: Box<dyn std::any::Any>,
 }
 
 impl Stage {

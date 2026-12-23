@@ -3,7 +3,7 @@ use super::{chunks, terrain, trunk_bytes, Client, Stage, FLOOR};
 use glam::Vec3;
 use mw_net::{Mode, PlayerId, RemoteChunkSource, RemoteConfig, Trust};
 use mw_network::{
-    authority::{hash_ticket, AuthorityConfig, AuthorityGrants, AuthorityService},
+    authority::{hash_ticket, AuthorityConfig, AuthorityGrants, AuthorityService, CommandPerm},
     identity::Identity,
     netsim, Server,
 };
@@ -44,6 +44,9 @@ impl Stage {
             for c in chunks() {
                 grants.grant(hash_ticket(key), PlayerId(id), 1, c).unwrap();
             }
+        }
+        for id in 1..=2 {
+            grants.grant_commands(PlayerId(id), [CommandPerm::Give]);
         }
         let bus = AuthorityService::open(AuthorityConfig::new(&dir, grants)).unwrap();
         let id = Identity::load_or_create(&home.path().join("cert")).unwrap();

@@ -296,6 +296,5 @@ pub use srv_cmd_forceload::{ForceloadCmd, ForceloadRemove};
 pub use terrain::{TerrainModule, TerrainSnapshot, TerrainSystem, TERRAIN_ID};
 pub use vault_query::VaultSnapshot;
 pub(crate) use vault_query::VAULT_REQUEST;
-pub(crate) use vehicle_query::helm::HELM_REQUEST;
 pub use vehicle_query::VEHICLE_RANGE;
-pub(crate) use vehicle_query::VEHICLE_REQUEST;
+pub(crate) use vehicle_query::{helm::HELM_REQUEST, VEHICLE_REQUEST};
