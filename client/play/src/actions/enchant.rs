@@ -6,7 +6,7 @@ use crate::game::VoxelGame;
 use crate::survival::{Mode, Survival};
 use glam::DVec3;
 use mw_actions::enchant::{
-    mob_kill_xp, preview_at, run_enchant, EnchantOp, EnchantOutcome, ResonanceSummary, RouteOffer,
+    preview_at, run_enchant, EnchantOp, EnchantOutcome, ResonanceSummary, RouteOffer,
 };
 use mw_items::{PlayerInv, PlayerProgress};
 use mw_mod_player::{Mode as DomainMode, PlayerCore, PlayersState, Pose};
@@ -91,23 +91,11 @@ impl VoxelGame {
         self.dim.simulation.state().actions.progress
     }
 
-    /// 设置单机玩家的历练与铭刻候选池推进序号（开档同步 `PlayerHost` 或测试用）。
-    pub fn set_player_progress(&mut self, progress: PlayerProgress) {
-        if let Some(state) = self.dim.simulation.edit(super::ACTIONS_ID) {
-            state.actions.progress = progress;
-        }
-    }
-
     /// 发放单机玩家历练点数（饱和加法）。
     pub fn award_player_xp(&mut self, amount: u64) {
         if let Some(state) = self.dim.simulation.edit(super::ACTIONS_ID) {
             state.actions.progress.award_xp(amount);
         }
-    }
-
-    /// 单机击杀敌怪时发放历练点数（普通 8 点，精英 25 点）。
-    pub fn award_mob_kill_xp(&mut self, is_elite: bool) {
-        self.award_player_xp(mob_kill_xp(is_elite));
     }
 
     /// 只读预览单机铭刻台当前的三路线候选池。
