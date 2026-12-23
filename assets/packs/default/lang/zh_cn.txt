@@ -566,6 +566,7 @@ settings.val.shaders_medium = 标准
 settings.val.shaders_low = 低
 settings.val.pack_classic = 像素版
 settings.val.pack_modern = 写实版
+settings.val.pack_relief = 浮雕版
 settings.val.ui_auto = 跟随材质包
 settings.val.ui_modern = 现代扁平
 settings.val.ui_classic = 经典浅灰

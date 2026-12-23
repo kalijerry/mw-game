@@ -3,7 +3,7 @@
 set -euo pipefail
 d="${1:?缺少成品目录}"
 mkdir -p "$d/assets/packs"
-cp -r assets/packs/default assets/packs/modern "$d/assets/packs/"
+cp -r assets/packs/default assets/packs/modern assets/packs/relief "$d/assets/packs/"
 cp -r assets/fonts "$d/assets/"
 # 开源库要求随副本附版权与许可声明。
 cp THIRD_PARTY_LICENSES.txt "$d/第三方许可证.txt"

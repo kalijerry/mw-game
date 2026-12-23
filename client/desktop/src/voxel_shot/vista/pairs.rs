@@ -93,7 +93,7 @@ pub(super) fn request(
             return Err(format!("验收导出请取消 {key}，使用固定的景观设置"));
         }
     }
-    if crate::storage::block_pack().layer().is_some() {
+    if crate::storage::block_pack() != mw_ui::settings::BlockPack::Classic {
         return Err("验收导出需要使用经典材质包".into());
     }
     let meta = mw_save::read_world_meta(world).map_err(|e| e.to_string())?;

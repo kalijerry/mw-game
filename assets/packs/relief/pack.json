@@ -1,0 +1,13 @@
+{
+  "authors": [
+    "mw-game contributors"
+  ],
+  "description": "Blockier, deeper bricks, soil and rock.",
+  "format_version": 1,
+  "id": "relief",
+  "license": "Project asset, produced by tools/gen_modern_pack.py",
+  "name": "Relief",
+  "tile_size": 256,
+  "ui_theme": "modern",
+  "version": "1.0.0"
+}

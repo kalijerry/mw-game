@@ -566,6 +566,7 @@ settings.val.shaders_medium = Standard
 settings.val.shaders_low = Low
 settings.val.pack_classic = Pixel
 settings.val.pack_modern = Realistic
+settings.val.pack_relief = Relief
 settings.val.ui_auto = Follow Pack
 settings.val.ui_modern = Modern Flat
 settings.val.ui_classic = Classic Gray

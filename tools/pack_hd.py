@@ -58,17 +58,17 @@ def _spread(v, k=SCALE):
     return v
 
 
-def _matched(rgb, weight, base, seen):
+def _matched(rgb, weight, base, seen, smooth):
     """Moves colors until every patch that is seen averages the pixel it came from."""
-    for round_ in range(14):
+    for round_ in range(smooth + 3 if smooth else 3):
         total = np.maximum(_patches(weight), 1e-6)
         off = np.where(seen[..., None], base - _patches(rgb * weight[..., None]) / total[..., None], 0.0)
         # smooth corrections first, so that no patch edges show; the last rounds settle each patch
-        rgb = np.clip(rgb + (_spread(off) if round_ < 8 else np.repeat(np.repeat(off, SCALE, 0), SCALE, 1)), 0, 255)
+        rgb = np.clip(rgb + (_spread(off) if round_ < smooth else np.repeat(np.repeat(off, SCALE, 0), SCALE, 1)), 0, 255)
     return rgb
 
 
-def grow(color, maps, material, seed=0):
+def grow(color, maps, material, seed=0, shape=height):
     """The realistic color and surface map of one pixel tile and its map."""
     strength = STYLE[material]
     base = np.asarray(color.convert("RGBA"), float)
@@ -93,13 +93,13 @@ def grow(color, maps, material, seed=0):
     rgb = np.clip(rgb * ((1 + strength * shade) * leaves)[..., None], 0, 255)
     weight = (alpha > 7).astype(float)
     seen = base[..., 3] > 7
-    rgb = _matched(rgb, weight, base[..., :3], seen & (_patches(weight) > 0))
+    rgb = _matched(rgb, weight, base[..., :3], seen & (_patches(weight) > 0), 8 if cutout else 0)
     out = np.dstack([rgb, alpha]).round().astype(np.uint8)
     surface = _spread(maps)
     if cutout or material not in SHAPE:  # cards, leaves and glassy things keep the pixel tile's own relief with a little grain
         relief = np.clip(surface[..., 3] / 255 + (lift - lift.mean()) * 0.07, 0, 1)
     else:
-        relief = np.clip(height(base, material, SCALE, seed) + (lift - lift.mean()) * 0.015, 0, 1)
+        relief = np.clip(shape(base, material, SCALE, seed) + (lift - lift.mean()) * 0.015, 0, 1)
     if material == "metal":  # polished: it mirrors the sun and the sky
         surface[..., 0] = np.maximum(surface[..., 0], 205)
     surface[..., 1:3] = np.repeat(np.repeat(maps[..., 1:3], SCALE, 0), SCALE, 1)  # metal and glow stay exact
