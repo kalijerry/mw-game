@@ -92,7 +92,14 @@ impl VaultScreen {
         let sb = self.search_rect();
         let hint = crate::i18n::tr("ui.vault.search_hint");
         let hover = sb.contains(self.pointer.0, self.pointer.1);
-        text_field(out, sb, &self.query.search, &hint, true, hover);
+        text_field(
+            out,
+            sb,
+            &self.query.search,
+            &hint,
+            self.search_focused,
+            hover,
+        );
     }
 
     fn draw_row(&self, out: &mut DrawList, items: &ItemRegistry, r: Rect, row: &VaultRow) {

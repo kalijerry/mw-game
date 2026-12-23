@@ -7,12 +7,12 @@ cd client && cargo build --release --locked -p mw-desktop --bin mw-game && cd ..
 MW_BENCH_WORLD=/路径/存档 MW_BENCH_AT=840,72,60 client/target/release/mw-game --frame-bench 输出目录
 ```
 
-产物是 `frame-bench.md`（每组画面各阶段的 P50、P99、最大值）和每组三张 PNG。两个版本用同样的参数跑，PNG 应当逐像素相同。
+产物是 `frame-bench.md`（每组画面各阶段的 P50、P99、最大值）和每组三张 PNG。两个版本用同样的参数跑，PNG 应当逐像素相同。世界由本进程里停住不走拍的服务端提供，从存档开时人站在存档里单机停下的地方。
 
 | 环境变量 | 默认 | 含义 |
 | --- | --- | --- |
 | `MW_BENCH_WORLD` | 种子 2026 的新世界 | 存档目录，在临时副本上打开 |
-| `MW_BENCH_AT` | 出生点 | 机位 `x,y,z` |
+| `MW_BENCH_AT` | 存档里停下的地方，新世界是出生点 | 机位 `x,y,z` |
 | `MW_BENCH_RADIUS` | 12 | 水平视距，区块 |
 | `MW_BENCH_FRAMES`、`MW_BENCH_ROUNDS` | 300、5 | 每轮帧数、轮数 |
 | `MW_BENCH_SIZE` | 1600,1000 | 界面大小，点 |

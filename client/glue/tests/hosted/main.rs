@@ -1,16 +1,34 @@
 //! 在进程内服务上跑的玩法测试，逐拍推进（#3351）。旧单机的测试按主题搬到这里，
 //! 一个主题一个模块。台架见 `mw_net_glue::Stepper`。
+mod autosave_failure;
+mod beds;
+mod broken_saves;
 mod buckets;
+mod chest_sync;
 mod chests;
+mod crafter;
 mod determinism;
 mod doors;
+mod forceload;
+mod furnaces;
+mod hopper_placed;
+mod hoppers;
+mod hunger;
+mod kit;
 mod kits;
+mod loose_sand;
+mod new_world_dir;
 mod offhand;
 mod reopen;
+mod stations;
 mod survival;
+mod swapped_containers;
 mod throws;
 mod tools;
 mod torches;
+mod vitals;
+mod world_edge;
+mod worn_reload;
 
 use mw_net_glue::Stepper;
 use mw_play::Mode;

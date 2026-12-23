@@ -8,16 +8,18 @@
 
 mod draw;
 mod handoff;
+mod remote;
 mod step;
 
 use super::SpaceHost;
 use crate::game::VoxelGame;
+use mw_fleet::SpaceFallView;
 use mw_save::StateStore;
 use mw_scene::voxel::SpaceId;
 use mw_space::Placed;
 use mw_space_fall::{decode_v1, encode_v1, ExitedBody, FallingBody, SpaceFall};
 use mw_space_store::{Space, SpaceKey, Spaces};
-use mw_world::{BlockId, BlockPos, BlockRegistry, AIR};
+use mw_world::{BlockId, BlockPos, BlockRegistry, Registry, AIR};
 use std::collections::{BTreeMap, BTreeSet};
 
 /// 单机维度存档中附着空间重力方块状态的域名。
@@ -57,6 +59,7 @@ pub(super) struct FallHost {
     pub(super) sim: SpaceFall,
     last_sig: BTreeMap<SpaceKey, FrameSig>,
     last_placed: BTreeMap<SpaceKey, Placed>,
+    remote: remote::RemoteFall,
     painter: draw::FallPainter,
 }
 
@@ -103,6 +106,7 @@ impl FallHost {
                 sim,
                 last_sig: BTreeMap::new(),
                 last_placed: BTreeMap::new(),
+                remote: remote::RemoteFall::default(),
                 painter: draw::FallPainter::default(),
             },
             notices,
@@ -153,7 +157,27 @@ impl FallHost {
 
     /// 换维时撤下所有下落体渲染网格。
     pub(super) fn withdraw(&mut self) -> Vec<SpaceId> {
+        self.remote.clear();
         self.painter.withdraw()
+    }
+
+    /// 吸收服务端 `MWU1` 下发的附着空间重力下落体快照。
+    pub(super) fn apply_remote(&mut self, views: &[SpaceFallView], registry: &Registry) {
+        self.remote.apply(views, registry);
+    }
+
+    /// 按客户端帧间隔平滑推进远端附着空间重力下落体插值位姿。
+    pub(super) fn follow_remote(&mut self, dt: f32) {
+        self.remote.follow(dt);
+    }
+
+    /// 断线或换维时清空远端附着空间重力下落体状态。
+    pub(super) fn clear_remote(&mut self) {
+        self.remote.clear();
+    }
+
+    pub(super) fn remote_bodies(&self) -> Vec<FallingBody> {
+        self.remote.bodies()
     }
 
     /// 该空间是否还有未完成的下落体、待查格或休眠格。
@@ -198,15 +222,23 @@ impl VoxelGame {
         self.dim.spaces.notify_fall_cell(key, at);
     }
 
-    /// 查询指定附着空间当前活动中的重力下落体快照（按编号升序）。
+    /// 查询指定附着空间当前活动中的重力下落体快照（按编号升序，单机与联机均可用）。
     #[must_use]
     pub fn space_falling_bodies(&self, key: SpaceKey) -> Vec<FallingBody> {
-        self.dim.spaces.fall.sim.bodies_in(key).cloned().collect()
+        if self.remote_life.is_some() {
+            self.dim.spaces.fall.remote.bodies_in(key)
+        } else {
+            self.dim.spaces.fall.sim.bodies_in(key).cloned().collect()
+        }
     }
 
-    /// 当前活动维度所有附着空间中正在下落的重力方块总数。
+    /// 当前活动维度所有附着空间中正在下落的重力方块总数（单机与联机均可用）。
     #[must_use]
     pub fn space_falling_count(&self) -> usize {
-        self.dim.spaces.fall.sim.body_count()
+        if self.remote_life.is_some() {
+            self.dim.spaces.fall.remote.len()
+        } else {
+            self.dim.spaces.fall.sim.body_count()
+        }
     }
 }

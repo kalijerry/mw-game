@@ -1,6 +1,5 @@
 //! 装着东西的箱子拆掉、原地换成熔炉，马上存盘：箱里的东西恰好一份，熔炉里的照常保留。
 use super::{view, world, World};
-use mw_mod_containers::Containers;
 use mw_net_glue::{Stepper, Window};
 use mw_ui::slot_ops::{SlotOp, KIND_CLICK, KIND_QUICK};
 use mw_ui::slots::Region;
@@ -16,13 +15,13 @@ fn stones(b: &Stepper) -> u32 {
 }
 
 fn contents(b: &mut Stepper, pos: BlockPos) -> Vec<(String, u32)> {
-    let data = b.chest(pos).unwrap().expect("那里是容器");
-    let all = Containers::decode(&data, b.items.clone()).unwrap();
-    let slots = all.get([pos.x, pos.y, pos.z]).unwrap().keyed();
-    slots
-        .into_iter()
-        .flatten()
-        .map(|(k, n)| (k.item.to_string(), n))
+    let data = b.chest(pos).unwrap().expect("那里应是熔炉");
+    b.game.install_remote_furnace(pos, &data).unwrap();
+    let furnace = b.game.furnace_at(pos).expect("那里应是熔炉");
+    let f = furnace.read().unwrap();
+    (0..4)
+        .filter_map(|i| f.slot(i))
+        .map(|s| (b.items.get(s.item).key.clone(), s.count))
         .collect()
 }
 

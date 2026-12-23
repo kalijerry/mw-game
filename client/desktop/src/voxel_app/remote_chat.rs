@@ -210,7 +210,10 @@ impl Play {
                 if !ok {
                     self.overlay.say(Kind::Error, message.clone());
                     self.push_notice(tr_args("desk.net.cmd_err", &[("error", &message)]));
-                } else if !self.overlay.apply_done(&message, &mut self.game) {
+                // `/tick` 的回执不上聊天栏，屏幕角上已经写着停住了。
+                } else if !message.starts_with("tick ")
+                    && !self.overlay.apply_done(&message, &mut self.game)
+                {
                     self.overlay.say(Kind::System, message);
                 }
             }

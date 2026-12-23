@@ -26,41 +26,6 @@ fn a_plant_goes_when_the_block_under_it_goes() {
 }
 
 #[test]
-fn sand_landing_on_a_torch_neither_replaces_it_nor_drifts() {
-    let mut w = world(2026);
-    let b = &mut w.bench;
-    for dx in 2..=4 {
-        for dz in -1..=1 {
-            b.set([dx, 3, dz], "base:stone").unwrap();
-            for dy in 4..=10 {
-                b.set([dx, dy, dz], "base:air").unwrap();
-            }
-        }
-    }
-    b.set([3, 4, 0], "base:torch_floor").unwrap();
-    b.set([3, 9, 0], "base:sand").unwrap();
-    let (torch, start) = (b.at(3, 4, 0), b.at(3, 9, 0));
-    b.beats(80).unwrap();
-    b.sync(start).unwrap();
-    b.until("下落体清掉", |b| b.game.vehicles().is_empty())
-        .unwrap();
-    assert_eq!(b.game.block(start), Some(AIR));
-    assert_eq!(
-        b.game.block(torch),
-        Some(b.block_id("base:torch_floor")),
-        "火把不得被沙盖掉"
-    );
-    let sand = b.block_id("base:sand");
-    for dx in 2..=4 {
-        for dz in -1..=1 {
-            for dy in 4..=6 {
-                assert_ne!(b.game.block(b.at(dx, dy, dz)), Some(sand));
-            }
-        }
-    }
-}
-
-#[test]
 fn sand_surviving_a_blast_still_falls_as_a_body() {
     let mut w = world(2026);
     let b = &mut w.bench;

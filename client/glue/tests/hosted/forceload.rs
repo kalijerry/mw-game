@@ -25,7 +25,15 @@ fn forced_chunks_survive_reopen() {
 
     b.close(&dir).unwrap();
     let mut b = Stepper::open(&dir, view()).unwrap();
-    assert_eq!(ask(&mut b, "/forceload list"), listed);
+    // 出生区那张票每次开服重发、编号会变，只比指令加的那张。
+    let kept = |all: &str| {
+        let entry = all.split(';').find(|e| e.contains("[command]"));
+        entry
+            .and_then(|e| e.split_once("[command]"))
+            .map(|e| e.1.to_string())
+    };
+    assert!(kept(&listed).is_some(), "{listed}");
+    assert_eq!(kept(&ask(&mut b, "/forceload list")), kept(&listed));
     let found = ask(&mut b, "/forceload query 24 2 24");
     assert!(found.contains("forced by"), "{found}");
 }

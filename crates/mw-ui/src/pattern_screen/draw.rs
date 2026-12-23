@@ -51,7 +51,7 @@ impl PatternScreen {
         );
         let sb = self.search_rect();
         let hint = crate::i18n::tr("ui.vault.search_hint");
-        text_field(out, sb, &self.search, &hint, true, hover(sb));
+        text_field(out, sb, &self.search, &hint, self.search_focused, hover(sb));
         for i in 0..COLS * PICK_ROWS {
             let r = self.pick_rect(i);
             well(out, r, hover(r));

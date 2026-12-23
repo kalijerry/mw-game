@@ -128,3 +128,144 @@ fn non_keyboard_or_unknown_names_do_not_fall_back_to_defaults() {
     assert_eq!(weird.recipes, None);
     assert_eq!(weird.swap_hands, None);
 }
+
+fn key_mod(key: Key, shift: bool, ctrl: bool, alt: bool) -> Event {
+    Event::Key {
+        key,
+        physical_key: None,
+        pressed: true,
+        repeat: false,
+        modifiers: Modifiers {
+            shift,
+            ctrl,
+            alt,
+            ..Modifiers::NONE
+        },
+    }
+}
+
+#[test]
+fn window_lookup_chords_rebinds_and_all_event_modifiers_propagate() {
+    use egui::{MouseWheelUnit, PointerButton, Pos2, TouchPhase};
+    use mw_ui::{Button, KeyBinds, LookupAction, Modifiers as UiMods, UiEvent};
+
+    let mut binds = KeyBinds::default();
+    let mut t = Translator::new(1.0);
+    t.keys = KeyMap::from_binds(&binds, true);
+    t.window_open = true;
+
+    let out = t.translate(
+        &[
+            key_mod(Key::A, false, false, false),
+            key_mod(Key::A, true, false, false),
+            key_mod(Key::A, true, true, false),
+            key_mod(Key::R, false, false, false),
+            key_mod(Key::U, false, false, false),
+            key_mod(Key::C, true, false, false),
+            key_mod(Key::O, false, true, false),
+            key_mod(Key::Backspace, false, false, false),
+            key_mod(Key::Backspace, true, false, false),
+        ],
+        0.0,
+        false,
+    );
+    let keys: Vec<_> = out.iter().filter_map(|e| e.key_info()).collect();
+    assert_eq!(
+        keys,
+        vec![
+            (mw_ui::Key::BookmarkToggle, UiMods::NONE),
+            (mw_ui::Key::BookmarkSaveRecipe, UiMods::shift_only(true)),
+            (
+                mw_ui::Key::BookmarkSaveChain,
+                UiMods {
+                    shift: true,
+                    ctrl: true,
+                    alt: false
+                }
+            ),
+            (mw_ui::Key::LookupRecipes, UiMods::NONE),
+            (mw_ui::Key::LookupUses, UiMods::NONE),
+            (mw_ui::Key::ChainAutoCraft, UiMods::shift_only(true)),
+            (
+                mw_ui::Key::ToggleRecipeOverlay,
+                UiMods {
+                    shift: false,
+                    ctrl: true,
+                    alt: false
+                }
+            ),
+            (mw_ui::Key::LookupBack, UiMods::NONE),
+            (mw_ui::Key::LookupForward, UiMods::shift_only(true)),
+        ]
+    );
+
+    // 玩家改键后，mw-uipaint 立即映射新组合键，且旧键不再生效。
+    binds.rebind_lookup(LookupAction::BookmarkToggle, "Alt+KeyB");
+    t.keys = KeyMap::from_binds(&binds, true);
+    assert!(t.translate(&[key_event(Key::A)], 0.0, false).is_empty());
+    let rebound = t.translate(&[key_mod(Key::B, false, false, true)], 0.0, false);
+    assert_eq!(
+        rebound,
+        vec![UiEvent::KeyMod {
+            key: mw_ui::Key::BookmarkToggle,
+            mods: UiMods {
+                shift: false,
+                ctrl: false,
+                alt: true
+            }
+        }]
+    );
+
+    // Press 与 Scroll 准确透传 Shift/Ctrl/Alt，鼠标侧键映射历史前进/后退。
+    let all_mods = Modifiers {
+        shift: true,
+        ctrl: true,
+        alt: true,
+        ..Modifiers::NONE
+    };
+    let ui_all = UiMods {
+        shift: true,
+        ctrl: true,
+        alt: true,
+    };
+    let pointer_and_wheel = t.translate(
+        &[
+            Event::PointerButton {
+                pos: Pos2::new(10.0, 20.0),
+                button: PointerButton::Primary,
+                pressed: true,
+                modifiers: all_mods,
+            },
+            Event::MouseWheel {
+                unit: MouseWheelUnit::Line,
+                phase: TouchPhase::Move,
+                delta: egui::vec2(0.0, -1.0),
+                modifiers: all_mods,
+            },
+            Event::PointerButton {
+                pos: Pos2::new(10.0, 20.0),
+                button: PointerButton::Extra1,
+                pressed: true,
+                modifiers: Modifiers::NONE,
+            },
+            Event::PointerButton {
+                pos: Pos2::new(10.0, 20.0),
+                button: PointerButton::Extra2,
+                pressed: true,
+                modifiers: Modifiers::NONE,
+            },
+        ],
+        1.0,
+        false,
+    );
+    assert_eq!(
+        pointer_and_wheel[1].press_info(),
+        Some((Button::Left, ui_all))
+    );
+    assert_eq!(pointer_and_wheel[2].scroll_info(), Some((1, ui_all)));
+    assert_eq!(pointer_and_wheel[3], UiEvent::Key(mw_ui::Key::LookupBack));
+    assert_eq!(
+        pointer_and_wheel[4],
+        UiEvent::Key(mw_ui::Key::LookupForward)
+    );
+}

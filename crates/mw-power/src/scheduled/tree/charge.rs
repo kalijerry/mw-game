@@ -6,6 +6,8 @@ use super::dispatch::Supply;
 use super::{Terminal, Tree, NONE};
 use crate::shared::Pools;
 use crate::{AllocInput, Allocation, ChargeMode, Power, SourceKind, TermStatus};
+use std::cmp::Reverse;
+use std::collections::BinaryHeap;
 
 /// Index 0 takes any source, index 1 only free ones.
 type Ranks = [u32; 2];
@@ -18,7 +20,18 @@ struct Charging<'a> {
     local: Vec<Ranks>,
     next: Vec<Ranks>,
     best: Vec<Ranks>,
+    /// 分支多的节点另记一份排好序的分支，免得每抽一个电源都把分支重看一遍。
+    /// 下标在 `crowd` 里，第二次更新那个节点时才建。
+    crowds: Vec<[Crowd; 2]>,
+    crowd: Vec<u32>,
 }
+
+/// 各分支的最小次序。次序只会变大、分支只会断开，所以堆里的旧数只会偏小，
+/// 用到堆顶时再核对就够了。
+type Crowd = BinaryHeap<Reverse<(u32, u32)>>;
+
+/// 分支比这多才值得记。
+const CROWDED: usize = 8;
 
 impl Charging<'_> {
     fn open(&self, at: usize) -> bool {
@@ -41,14 +54,59 @@ impl Charging<'_> {
             }
         }
         self.local[at] = best;
+        if self.crowd.get(at).is_some_and(|&i| i != NONE) {
+            best = [0, 1].map(|c| best[c].min(self.least(at, c)));
+        } else {
+            let (mut child, mut count) = (at + 1, 0);
+            while child < self.end(at) {
+                if self.open(child) {
+                    best = [0, 1].map(|c| best[c].min(self.best[child][c]));
+                }
+                count += 1;
+                child = self.end(child);
+            }
+            if count > CROWDED && !self.crowd.is_empty() {
+                self.gather(at);
+            }
+        }
+        std::mem::replace(&mut self.best[at], best) != best
+    }
+
+    /// 给分支多的节点建堆。
+    fn gather(&mut self, at: usize) {
+        let mut crowd = [Vec::new(), Vec::new()];
         let mut child = at + 1;
         while child < self.end(at) {
-            if self.open(child) {
-                best = [0, 1].map(|c| best[c].min(self.best[child][c]));
+            for (class, crowd) in crowd.iter_mut().enumerate() {
+                let rank = self.best[child][class];
+                if rank != NONE && self.open(child) {
+                    crowd.push(Reverse((rank, child as u32)));
+                }
             }
             child = self.end(child);
         }
-        std::mem::replace(&mut self.best[at], best) != best
+        self.crowd[at] = self.crowds.len() as u32;
+        self.crowds.push(crowd.map(BinaryHeap::from));
+    }
+
+    /// 还通着的分支里最小的次序。
+    fn least(&mut self, at: usize, class: usize) -> u32 {
+        let crowd = self.crowd[at] as usize;
+        while let Some(&Reverse((rank, child))) = self.crowds[crowd][class].peek() {
+            let now = match self.open(child as usize) {
+                true => self.best[child as usize][class],
+                false => NONE,
+            };
+            if now == rank {
+                return rank;
+            }
+            let heap = &mut self.crowds[crowd][class];
+            heap.pop();
+            if now != NONE {
+                heap.push(Reverse((now, child)));
+            }
+        }
+        NONE
     }
 
     // Lowest rank reachable from the store over open edges.
@@ -85,7 +143,10 @@ impl Charging<'_> {
             self.used[at] += room;
         }
         self.supplies[rank].left -= room as Power;
-        for at in up.into_iter().chain(down) {
+        // 电源不在储能这一侧的子树里，那一侧只有电缆刚满才要更新。
+        let full = up.iter().position(|&at| !self.open(at));
+        let up = full.map_or(&[][..], |i| &up[i + 1..]);
+        for &at in up.iter().chain(&down) {
             self.refresh(at);
         }
         let mut at = a;
@@ -149,6 +210,8 @@ pub(super) fn charge(
         supplies,
         local,
         next,
+        crowds: Vec::new(),
+        crowd: Vec::new(),
     };
     let mut networks: Vec<_> = hungry.iter().map(|&i| root(i)).collect();
     networks.sort_unstable();
@@ -159,6 +222,8 @@ pub(super) fn charge(
             charging.refresh(at);
         }
     }
+    // 汇总完了，往后每次更新只有一个分支变过。
+    charging.crowd = vec![NONE; charging.used.len()];
     // 同一储能的几个口共用一份充电限额。
     let mut rooms = Pools::charge(input);
     for i in hungry {

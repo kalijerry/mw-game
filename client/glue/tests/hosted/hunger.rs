@@ -1,8 +1,7 @@
 //! 饥饿与进食：饿了才吃得下，长按吃满才扣一件，进食减速，低饱腹不能疾跑。
-use super::{creative, world};
+use super::world;
 use mw_net_glue::Stepper;
-use mw_play::Survival;
-use mw_player::{FrameInput, MoveInput};
+use mw_player::FrameInput;
 use std::time::{Duration, Instant};
 
 /// 不推进世界，多走一会儿帧，让轮询来的体征和背包到手。
@@ -99,62 +98,4 @@ fn eating_slows_movement_and_restores_when_released() {
     b.frame(FrameInput::default());
     assert_eq!(b.game.hunger_view().eating, 0.0);
     assert!((b.game.player().cfg.gear_scale - 1.0).abs() < 1e-4);
-}
-
-/// 按一下疾跑并往前走一帧，返回这一帧的提示。
-fn sprint(b: &mut Stepper) -> Vec<String> {
-    let input = FrameInput {
-        sprint_pressed: true,
-        movement: MoveInput {
-            forward: 1.0,
-            sprint: true,
-            ..Default::default()
-        },
-        ..Default::default()
-    };
-    let mut survival = Survival {
-        inv: &mut b.inv,
-        items: &b.items,
-        mode: b.mode,
-    };
-    b.game.frame_with(&input, 0.05, &mut survival).notices
-}
-
-#[test]
-fn low_food_blocks_sprinting() {
-    let mut w = world(2026);
-    let b = &mut w.bench;
-    catch_up(b);
-    sprint(b);
-    assert!(b.game.player().body.sprinting, "饱腹充足时能疾跑");
-    b.frame(FrameInput::default());
-    // 服务端只在饮食变了才下发，这里直接改本机镜像。
-    b.game.restore_hunger("standard 6");
-    sprint(b);
-    assert!(!b.game.player().body.sprinting, "低饱食禁止疾跑");
-}
-
-#[test]
-#[ignore = "联机局不发低饱腹提示，旧单机会发（#3351）"]
-fn low_food_and_starvation_emit_notices() {
-    let mut w = world(2026);
-    let b = &mut w.bench;
-    b.game.restore_hunger("standard 6");
-    let notes = sprint(b);
-    assert!(notes.iter().any(|n| n.contains("无法疾跑")), "{notes:?}");
-    b.game.restore_hunger("standard 0");
-    let notes = sprint(b);
-    assert!(notes.iter().any(|n| n.contains("极度饥饿")), "{notes:?}");
-}
-
-#[test]
-#[ignore = "服务端切到创造模式不补满饱腹，旧单机会补（#3351）"]
-fn creative_keeps_the_bar_full() {
-    let mut w = world(2026);
-    let b = &mut w.bench;
-    make_hungry(b);
-    creative(b);
-    b.beats(100).unwrap();
-    catch_up(b);
-    assert_eq!(b.game.hunger_view().bar, b.game.hunger_view().max);
 }

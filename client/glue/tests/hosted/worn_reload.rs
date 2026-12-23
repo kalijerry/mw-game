@@ -78,6 +78,16 @@ fn wears(b: &mut Stepper, pos: BlockPos) -> Vec<u32> {
     picks(b, pos).into_iter().map(|p| p.1).collect()
 }
 
+/// 熔炉第一原料格里那把木镐的磨损。
+fn furnace_wear(b: &mut Stepper, pos: BlockPos) -> u32 {
+    let data = b.chest(pos).unwrap().expect("那里应是熔炉");
+    b.game.install_remote_furnace(pos, &data).unwrap();
+    let furnace = b.game.furnace_at(pos).expect("那里应是熔炉");
+    let stack = furnace.read().unwrap().slot(0).expect("原料格里有镐");
+    let (left, max) = b.items.tool_durability(stack).unwrap();
+    max - left
+}
+
 #[test]
 fn worn_tools_in_a_chest_a_furnace_and_a_death_relic_survive_reload() {
     let World {
@@ -119,7 +129,7 @@ fn worn_tools_in_a_chest_a_furnace_and_a_death_relic_survive_reload() {
         b.until("区块", |b| b.game.block(pos).is_some()).unwrap();
     }
     assert_eq!(wears(&mut b, chest), [1]);
-    assert_eq!(wears(&mut b, furnace), [2]);
+    assert_eq!(furnace_wear(&mut b, furnace), 2);
     let kept = picks(&mut b, relic);
     assert_eq!(kept.iter().map(|p| p.1).collect::<Vec<_>>(), [3]);
 

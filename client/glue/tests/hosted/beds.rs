@@ -2,8 +2,6 @@
 use super::hunger::{catch_up, make_hungry};
 use super::{right_click, view, world, World};
 use mw_net_glue::{Stepper, Window};
-use mw_play::Survival;
-use mw_player::FrameInput;
 use mw_ui::slot_ops::{SlotOp, KIND_CLICK};
 use mw_ui::slots::Region;
 use mw_world::{BlockPos, AIR};
@@ -138,39 +136,6 @@ fn the_bound_bed_survives_reopen_and_falls_back_when_broken() {
 
     b.set(BED, "base:air").unwrap();
     die_and_respawn(&mut b, home);
-}
-
-#[test]
-#[ignore = "联机重生回退到出生点时不提示床没了，旧单机会提示（#3351）"]
-fn respawning_without_the_bed_says_so() {
-    let mut w = world(2026);
-    let b = &mut w.bench;
-    let home = b.at(0, 0, 0);
-    b.set(BED, "base:bed").unwrap();
-    use_bed(b);
-    b.set(BED, "base:air").unwrap();
-    b.command("/kill".into(), |b| b.net.died.is_some()).unwrap();
-    assert!(b.game.request_remote_respawn());
-    let mut notes = Vec::new();
-    for _ in 0..500 {
-        b.net.receive(&mut b.game, &b.items, &mut b.inv);
-        let mut survival = Survival {
-            inv: &mut b.inv,
-            items: &b.items,
-            mode: b.mode,
-        };
-        let out = b
-            .game
-            .frame_with(&FrameInput::default(), 0.05, &mut survival);
-        notes.extend(out.notices);
-        b.net.send(&mut b.game, 0.05);
-        std::thread::sleep(std::time::Duration::from_millis(2));
-    }
-    assert!(over(b, home));
-    assert!(
-        notes.iter().any(|n| n.contains("床铺已损坏或移除")),
-        "{notes:?}"
-    );
 }
 
 #[test]

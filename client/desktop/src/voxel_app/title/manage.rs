@@ -13,6 +13,13 @@ impl TitleScene {
         })
     }
 
+    /// 重新列出世界；单机用哪种开关着会改变哪些世界打得开。
+    pub(super) fn refresh_worlds(&mut self) {
+        let setting = self.title.settings().local_host;
+        let worlds = storage::world_entries(super::super::hosting::wanted(setting));
+        self.title.set_worlds(worlds);
+    }
+
     pub(super) fn manage_world(&mut self, action: TitleAction) {
         if let TitleAction::OpenTrial { id } = action {
             self.notice = Some(mw_ui::i18n::tr("desk.trial.building"));
@@ -111,7 +118,7 @@ impl TitleScene {
                 }),
             _ => return,
         };
-        self.title.set_worlds(storage::world_entries());
+        self.refresh_worlds();
         match res {
             Ok((msg, select)) => {
                 if let Some(s) = select {

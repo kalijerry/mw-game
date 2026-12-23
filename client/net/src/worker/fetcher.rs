@@ -22,12 +22,8 @@ mod tests;
 const LOOP_TICK: Duration = Duration::from_millis(20);
 
 pub(super) enum Ask {
-    /// 入场或换落点：从这里起按新范围取。序号对得上的位姿才用来移动范围中心。
-    Spawn {
-        at: ChunkPos,
-        view: [u8; 2],
-        serial: u64,
-    },
+    /// 入场或换落点：从这里起取。序号对得上的位姿才用来移动范围中心。
+    Spawn { at: ChunkPos, serial: u64 },
     /// 服务端确认的新视距中心：解除拒绝冷却并解锁已保留的前缘区块。
     ServerCenter(ChunkPos),
     /// 复查一个已装好的区块。
@@ -66,6 +62,8 @@ pub(super) struct Inputs {
     pub(super) blocks: Arc<dyn BlockRegistry + Send + Sync>,
     /// 场景操作号，与主循环的阻塞读取共用。
     pub(super) ops: Arc<AtomicU64>,
+    /// 只读它记着的开放范围。
+    pub(super) source: Arc<crate::RemoteChunkSource>,
     pub(super) wanted: mpsc::UnboundedReceiver<ChunkPos>,
     pub(super) pose: watch::Receiver<(u64, Option<crate::PlayerPose>)>,
 }
@@ -170,6 +168,9 @@ async fn run(
         if let Some(pose) = pose.filter(|_| serial == spawn_serial) {
             let [x, y, z] = pose.feet.map(|v| v.floor() as Coord);
             queue.center = Some(BlockPos::new(x, y, z).chunk());
+        }
+        if let Some(view) = inputs.source.open_view() {
+            queue.view = view;
         }
         let now = Instant::now();
         while let Ok(pos) = inputs.wanted.try_recv() {

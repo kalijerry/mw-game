@@ -84,8 +84,10 @@ pub(super) fn change_craft(
     let stands = |s: &mw_space_store::Space| {
         top == mw_world::AIR || mw_world::can_stand(s, &*blocks, above, top)
     };
+    let mut cleared_above = false;
     if let Some(space) = spaces.get_mut(key).filter(|s| !stands(s)) {
         space.set(above, mw_world::AIR);
+        cleared_above = true;
         if let Some(more) = yard.fleet.edited(spaces, &yard.catalog, key, above) {
             out.lost.extend(more.lost);
             out.split.extend(more.split);
@@ -93,6 +95,10 @@ pub(super) fn change_craft(
         }
     }
     yard.drivers.retain(|k, _| yard.fleet.core(*k).is_some());
+    st.decks.notify_fall_cell(key, at);
+    if cleared_above {
+        st.decks.notify_fall_cell(key, above);
+    }
     Ok(out)
 }
 

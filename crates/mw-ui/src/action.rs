@@ -124,6 +124,8 @@ pub enum UiAction {
     RunAction(String),
     /// 轮盘摆法改了，设置里已换上新的，宿主落盘。
     WheelChanged(Vec<String>),
+    /// 收藏栏与配方组数据变更，宿主落盘到独立收藏文件。
+    BookmarksChanged,
     SaveGame,
     QuitToTitle,
     ExitGame,
