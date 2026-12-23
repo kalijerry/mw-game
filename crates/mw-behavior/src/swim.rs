@@ -34,6 +34,11 @@ fn top_water(cells: &Cells<'_>, feet_mm: [Coord; 3]) -> Option<Coord> {
     Some(y)
 }
 
+/// 脚位 `feet_mm` 是否在水里（或正踩在水面上）。
+pub fn wet(cells: &Cells<'_>, feet_mm: [Coord; 3]) -> bool {
+    top_water(cells, feet_mm).is_some()
+}
+
 /// 生物的竖直运动：陆地和空中同 [`fall`]；碰到水就沉到脚在水面下 `draft_mm`（1 到 1000）处浮着。
 /// 返回新脚位和竖直速度。
 pub fn float(

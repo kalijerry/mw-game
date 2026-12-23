@@ -1,7 +1,7 @@
 //! 击退冲量、受击无敌帧与服务端玩家攻速冷却的状态与推进（不入存档，仅依赖游戏时间）。
+use mw_behavior::wet;
 use mw_runtime::Coord;
 
-use super::ai::AiOutput;
 use super::data::{weapon_damage, weapon_knockback, MOB_SPEC};
 use super::driver::{CombatHost, Strike};
 use super::ground::Ground;
@@ -231,6 +231,9 @@ impl CombatHost {
         pose: ActorPose,
         g: &dyn Ground,
     ) -> Option<(ActorPose, bool)> {
+        if wet(&|p| g.cell(p), pose.pos_mm) {
+            return Some((self.float_one(now_ms, id, pose, g), false));
+        }
         let tops = |c: [Coord; 3]| g.cell(c).map(|cell| cell.blocks_mm());
         let mut track = match self.kb.knocked.get(&id) {
             Some(t) => *t,
@@ -276,25 +279,5 @@ impl CombatHost {
         }
         self.kb.knocked.insert(id, track);
         Some((cur, stunned || cur.vel_mm_s != [0, 0, 0]))
-    }
-
-    /// 在 `step_ai` 中推进击退；返回 `Some(最新位姿)` 表示本步由击退接管，跳过 AI 主动移动。
-    pub(super) fn step_knockback_in_ai(
-        &mut self,
-        now_ms: u64,
-        id: u64,
-        pose: ActorPose,
-        g: &dyn Ground,
-        out: &mut AiOutput,
-    ) -> Option<ActorPose> {
-        let (next, hold) = self.step_knockback_one(now_ms, id, pose, g)?;
-        if next != pose {
-            out.poses.push((id, next));
-        }
-        if hold {
-            out.frozen.push(id);
-            return Some(next);
-        }
-        None
     }
 }
