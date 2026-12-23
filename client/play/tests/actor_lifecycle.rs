@@ -30,6 +30,8 @@ fn passive_actor_g4_lifecycle_and_name_remap_persistence() {
     let (persistent_id, saved_pose, saved_sim_ms) = {
         let mut g = VoxelGame::open(Some(d.clone()), 2026, cfg()).unwrap();
         run(&mut g, 80);
+        // 撤掉出生区加载票，走远后这一带才会卸载。
+        g.set_spawn_load_radius(0).unwrap();
         let feet = g.player().body.pos;
         let base_mm = [
             (feet.x * 1_000.0) as i32,

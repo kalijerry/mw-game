@@ -30,6 +30,8 @@ fn run(leave: bool, n: usize, threads: usize) -> MachineState {
     };
     let mut game = VoxelGame::open(Some(path.clone()), 937, cfg()).unwrap();
     until(&mut game, |g| g.stream_is_idle());
+    // 撤掉出生区加载票，走远后这一带才会卸载。
+    game.set_spawn_load_radius(0).unwrap();
     let home = game.player().body.pos;
     let feet = BlockPos::new(
         home.x.floor() as i32,

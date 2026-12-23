@@ -51,16 +51,17 @@ fn the_physics_domain_is_saved_with_the_world_and_resumes_a_half_finished_fall()
         let (sand_at, ground) = mid_air(&g);
         let sand = g.registry().lookup("base:sand").unwrap();
         g.set_block(sand_at, sand);
-        // 只走一小段：沙在下落途中，队列里还有它。
+        // 只走一小段：沙在下落途中，离开了格子，变成一个下落体。
         for _ in 0..5 {
             g.frame(&FrameInput::default(), 1.0 / 64.0);
         }
-        assert!(g.physics_progress().pending_fall > 0);
+        assert_eq!(g.vehicles().len(), 1, "沙还在半空");
+        assert_eq!(g.block(sand_at), Some(AIR));
+        assert_ne!(g.block(ground.offset([0, 1, 0])), Some(sand));
         g.save().unwrap();
         let bytes = saved(&mut g).expect("保存了物理状态域");
         let state = decode_v1(&bytes).expect("域编码可读");
         assert_eq!(encode_v1(&state), bytes, "编码往返一致");
-        assert!(state.pending_gravity() > 0);
         (sand_at, ground, bytes)
     };
     let mut g = VoxelGame::open(Some(d.clone()), 7, cfg()).unwrap();

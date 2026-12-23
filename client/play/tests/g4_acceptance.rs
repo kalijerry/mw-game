@@ -61,6 +61,8 @@ fn g4_farm_husbandry_combat_end_to_end() {
     let (farm_pos, trough_pos, cow_a, cow_b) = {
         let mut g = VoxelGame::open(Some(dir.clone()), 2026, cfg()).unwrap();
         settle(&mut g);
+        // 撤掉出生区加载票，走远后这一带才会卸载。
+        g.set_spawn_load_radius(0).unwrap();
 
         let feet = g.player().body.pos;
         let farm_pos = BlockPos::new(
@@ -244,6 +246,15 @@ fn g4_farm_husbandry_combat_end_to_end() {
         // 5. 返回触发追赶：小麦成熟、乳牛唤醒+产奶+繁殖出第 3 头牛。
         warp(&mut g, feet.x as f32, feet.y as f32, feet.z as f32);
         g.set_flying(false);
+        // 离开期间超出模拟距离，作物停在原处；回到附近才接着长。
+        for _ in 0..150 {
+            g.frame(&FrameInput::default(), 0.0);
+            std::thread::sleep(std::time::Duration::from_millis(2));
+        }
+        assert_ne!(g.block(farm_pos.offset([0, 1, 0])), Some(crop_s4));
+        for _ in 0..90 {
+            g.frame(&FrameInput::default(), 0.55);
+        }
         for _ in 0..400 {
             if g.block(farm_pos.offset([0, 1, 0])) == Some(crop_s4) && g.active_actor_count() >= 3 {
                 break;
