@@ -29,4 +29,5 @@ mod moving_pipes;
 mod moving_pumps;
 mod moving_sorter;
 mod readout;
+mod restart_stock;
 mod tank_spill;
