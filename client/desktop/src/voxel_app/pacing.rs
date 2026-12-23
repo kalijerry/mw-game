@@ -22,9 +22,15 @@ impl Play {
         self.apply_settings();
     }
 
-    /// 进服后按服务端开放范围收视距，设置值更大时告诉玩家。
-    pub(super) fn limit_view(&mut self) {
-        let Some(open) = self.net.as_ref().and_then(|n| n.open_radius()) else {
+    /// 进服回复带来的东西落到游戏里：远景种子；视距按服务端开放范围收，设置值更大时告诉玩家。
+    pub(super) fn on_server_limits(&mut self) {
+        let Some(session) = self.net.as_ref() else {
+            return;
+        };
+        let land = session.far_land();
+        let far = land.map(|l| (l.seed, l.version, l.flat));
+        self.game.set_remote_far(far);
+        let Some(open) = session.open_radius() else {
             return;
         };
         let wanted = self.vui.ui.ui.settings.render_distance.max(2) as i32;
@@ -106,7 +112,7 @@ impl Play {
         let far = (self.game.view_distance() as f32 * 16. * 1.5).max(220.);
         // 大环和巨型建筑比地形看得远。
         let eye = self.game.player().body.pos;
-        let far = far.max(self.game.giant_reach(eye));
+        let far = far.max(self.game.giant_reach(eye.as_vec3()));
         self.command.far().map_or(far, |f| f.max(far))
     }
 
