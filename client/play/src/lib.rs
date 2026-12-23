@@ -143,6 +143,7 @@ mod pack_factory;
 mod pack_manifest;
 pub mod packs;
 mod physics_api;
+mod physics_forces;
 mod physics_host;
 mod pick;
 #[cfg(feature = "factory")]
@@ -167,6 +168,7 @@ mod puzzle;
 mod quick_machine;
 mod registry_setup;
 mod remote;
+mod remote_deaths;
 mod remote_drops;
 mod remote_life;
 mod remote_step;
