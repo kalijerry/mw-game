@@ -68,6 +68,8 @@ mod drop_field;
 mod drop_replay;
 mod drop_space;
 #[cfg(test)]
+mod drop_space_accel_tests;
+#[cfg(test)]
 mod drop_space_tests;
 mod economy;
 mod exec;
@@ -153,6 +155,7 @@ pub use mw_wire::{
     Aboard, FrameStamp, HeldList, LiftDir, MotionMode, MotionState, MoveMeta, PathStep, PlayerMove,
     PlayerPath, PlayerPose, Presence, VisiblePlayer, MAX_PATH_STEPS, MAX_STEP_AGE_MS,
 };
+pub use presence::MoveRejectCounts;
 pub(crate) use presence::PRESENCE_REQUEST;
 mod queue;
 mod recovery;
@@ -173,6 +176,7 @@ mod voyage_freight;
 mod voyage_ledger;
 mod waypoints;
 mod web_exec;
+mod web_orders;
 mod web_snapshot;
 mod web_step;
 mod wildlife;
@@ -226,7 +230,7 @@ pub use mw_runtime::{
 pub use mw_vault_host::{
     Carried, DraftNames, GearOp, Named as RemoteNamed, PlanAsk, RemoteCabinet, RemoteCard,
     RemoteDisk, RemoteLine, RemoteOrder, RemotePage, RemotePlan, RemoteProvider, TerminalView,
-    VaultOp, MAX_MOVE_QTY, VAULT_CURSOR,
+    VaultOp, MAX_MOVE_QTY, MAX_ORDER_QTY, VAULT_CURSOR,
 };
 pub use pack_wire::physics_registry as pack_physics_registry;
 pub use policy::{validate_display_name, BlastAccess, MAX_DISPLAY_NAME_BYTES};

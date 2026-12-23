@@ -3,7 +3,8 @@
 //! 客户端每帧重发全部没确认的步子，这里按编号跳过已采纳的，其余一步一步查限速和碰撞。
 //! 某一步不能走时停在它前面，校正号加一：带旧校正号的路都是从错的地方走出来的，一律不看，
 //! 直到客户端退回来重新走，免得同一个错误把人连拉几次。
-use super::motion::{clear, Budget};
+use super::motion::{clear_with_height, Budget, CROUCH_HEIGHT, STAND_HEIGHT};
+use super::stats::RejectReason;
 use super::{aboard, chunk, lift, physics, Entry, PlayerPath, PlayerPose, Presence};
 use crate::authority::state::AuthorityState;
 use crate::dimension::DimScope;
@@ -16,10 +17,10 @@ const SETTLE_MS: u64 = 3000;
 
 /// 核对通过的一步。
 pub(super) struct Accepted {
-    pose: PlayerPose,
-    budget: Budget,
-    rel_vel: [f32; 3],
-    mode: MotionMode,
+    pub(super) pose: PlayerPose,
+    pub(super) budget: Budget,
+    pub(super) rel_vel: [f32; 3],
+    pub(super) mode: MotionMode,
 }
 
 /// 一名玩家的路核对到哪了。
@@ -96,15 +97,27 @@ impl AuthorityState {
             let spent = self.presence.0[&id].budget.spent_until();
             let at = ms.saturating_sub(step.age_ms.into()).max(spent);
             let accepted = self.try_step(id, ticket, step, (at, creative));
+            if !self.presence.0.contains_key(&id) {
+                return false;
+            }
+            let Some(accepted) = (match accepted {
+                Ok(ok) => Some(ok),
+                Err(reason) => {
+                    let Some(p) = self.presence.0.get_mut(&id) else {
+                        return false;
+                    };
+                    let since = *p.walk.waiting.get_or_insert(now);
+                    if !path.unsettled || now.saturating_sub(since) >= SETTLE_MS {
+                        self.presence.2.record(reason);
+                        p.walk.turn_away();
+                    }
+                    None
+                }
+            }) else {
+                break;
+            };
             let Some(p) = self.presence.0.get_mut(&id) else {
                 return false;
-            };
-            let Some(accepted) = accepted else {
-                let since = *p.walk.waiting.get_or_insert(now);
-                if !path.unsettled || now.saturating_sub(since) >= SETTLE_MS {
-                    p.walk.turn_away();
-                }
-                break;
             };
             p.walk.settled = step.sequence;
             p.walk.waiting = None;
@@ -121,15 +134,15 @@ impl AuthorityState {
         ticket: &[u8; 32],
         step: &PathStep,
         when: (u64, bool),
-    ) -> Option<Accepted> {
+    ) -> std::result::Result<Accepted, RejectReason> {
         // 步子很密，几步微小的位移就能冒充滑行越滑越快，所以惯性不从上一步累积，只认参考系给的。
         let judge = |st: &Self| {
             let from = (&st.presence.0[&id], MotionMode::Active);
-            st.judge(ticket, from, step.pose, when, None)
+            st.judge(id, ticket, from, step.pose, when, None)
         };
         let p = &self.presence.0[&id];
         let first = judge(self);
-        if first.is_some() {
+        if !matches!(first, Err(RejectReason::Collision)) {
             return first;
         }
         let ends = [p.pose.feet, step.pose.feet];
@@ -146,24 +159,33 @@ impl AuthorityState {
                 }
             }
         }
-        loaded.then(|| judge(self))?
+        if loaded {
+            judge(self)
+        } else {
+            first
+        }
     }
 
     /// 从已采纳的位置走到 `proposed` 行不行。`mode` 是上一步的运动模式，`(ms, creative)` 是走到的
     /// 时刻和是不是创造身份，`claimed` 是客户端自报的运动状态。
     pub(super) fn judge(
         &self,
+        id: PlayerId,
         ticket: &[u8; 32],
         (p, mode): (&Entry, MotionMode),
         proposed: PlayerPose,
         (ms, creative): (u64, bool),
         claimed: Option<&MotionState>,
-    ) -> Option<Accepted> {
+    ) -> std::result::Result<Accepted, RejectReason> {
+        if !mw_world::pos_in_horizontal_f32(proposed.feet) {
+            return Err(RejectReason::Other);
+        }
         if p.pose.aboard.is_some() || proposed.aboard.is_some() {
             let from = (&p.pose, &p.budget, p.rel_vel, mode, p.last_time_ms);
             let (pose, budget, rel_vel, mode) =
-                aboard::step(self, ticket, from, proposed, (ms, creative), claimed)?;
-            return Some(Accepted {
+                aboard::step(self, ticket, from, proposed, (ms, creative), claimed)
+                    .ok_or(RejectReason::Collision)?;
+            return Ok(Accepted {
                 pose,
                 budget,
                 rel_vel,
@@ -171,62 +193,50 @@ impl AuthorityState {
             });
         }
         let (from, to) = (p.pose.feet, proposed.feet);
+        let height = if proposed.crouching {
+            CROUCH_HEIGHT
+        } else {
+            STAND_HEIGHT
+        };
         let dt = ms.saturating_sub(p.last_time_ms) as f32 * 0.001;
         let way = std::array::from_fn(|i| to[i] - from[i]);
         let sample = physics::sample_frame(self, None, ms);
         let passive = physics::passive_drift(&sample, from, p.rel_vel, mode, dt);
-        physics::verify_declared_motion(claimed, false, false, creative)
-            .ok()
-            .and_then(|_| physics::consume_with_passive(&p.budget, ms, way, passive, creative))
-            .filter(|_| clear(self, ticket, from, to))
-            .filter(|_| aboard::beside(self, ticket, from, to, ms))
-            .map(|budget| {
-                let (mode, rel_vel) = physics::infer_motion(false, false, way, passive, dt);
-                Accepted {
-                    pose: proposed,
-                    budget,
-                    rel_vel,
-                    mode,
-                }
+        let horiz_cap = if !creative && self.diets.sprint_blocked(id.0) {
+            5.8
+        } else {
+            22.
+        };
+        let try_lift = || {
+            // 升降台穿层：不沿途查碰撞，只核对两端与落点。
+            let hop = lift::lift_hop(self, from, to, proposed.lift)
+                && clear_with_height(self, ticket, to, to, STAND_HEIGHT);
+            hop.then(|| Accepted {
+                pose: proposed,
+                budget: p.budget.restart(ms),
+                rel_vel: [0.0; 3],
+                mode: MotionMode::Active,
             })
-            .or_else(|| {
-                // 升降台穿层：不沿途查碰撞，只核对两端与落点。
-                let hop =
-                    lift::lift_hop(self, from, to, proposed.lift) && clear(self, ticket, to, to);
-                hop.then(|| Accepted {
-                    pose: proposed,
-                    budget: p.budget.restart(ms),
-                    rel_vel: [0.0; 3],
-                    mode: MotionMode::Active,
-                })
-            })
-    }
-
-    /// 身份取服务端的记录。
-    pub(super) fn creative(&self, id: PlayerId) -> bool {
-        self.players
-            .state
-            .core(id.0)
-            .is_some_and(|c| c.mode == mw_mod_player::Mode::Creative)
-    }
-
-    /// 采纳在 `ms` 走到的一步。
-    pub(super) fn adopt(&mut self, id: PlayerId, step: Accepted, ms: u64) {
-        let mut pose = step.pose;
-        // 方向只用于核对本次移动，不留在位姿里转发给别人。
-        pose.lift = None;
-        if let Some(p) = self.presence.0.get_mut(&id) {
-            (p.pose, p.budget, p.published) = (pose, step.budget, true);
-            (p.rel_vel, p.mode, p.last_time_ms) = (step.rel_vel, step.mode, ms);
-            p.version = p.version.saturating_add(1);
+        };
+        if physics::verify_declared_motion(claimed, false, false, creative).is_err() {
+            return try_lift().ok_or(RejectReason::Speed);
         }
-        self.grants.track_position(id, pose.feet);
-    }
-
-    /// 一次上报核对完，按最后的位置更新其余状态。
-    pub(super) fn settle_in(&mut self, id: PlayerId, now: u64) {
-        let feet = self.presence.0[&id].pose.feet;
-        self.active_players.insert(id, now);
-        self.drag_vehicle(id, feet);
+        let Some(budget) =
+            physics::consume_with_passive_capped(&p.budget, ms, way, passive, creative, horiz_cap)
+        else {
+            return try_lift().ok_or(RejectReason::Speed);
+        };
+        if !clear_with_height(self, ticket, from, to, height)
+            || !aboard::beside(self, ticket, from, to, ms, proposed.crouching)
+        {
+            return try_lift().ok_or(RejectReason::Collision);
+        }
+        let (mode, rel_vel) = physics::infer_motion(false, false, way, passive, dt);
+        Ok(Accepted {
+            pose: proposed,
+            budget,
+            rel_vel,
+            mode,
+        })
     }
 }

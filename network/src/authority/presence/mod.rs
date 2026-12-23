@@ -1,5 +1,6 @@
 //! 玩家位姿由模拟线程独占。未提交首个合法位置的租约不在任何可见名单内。
 mod aboard;
+mod adopt;
 mod apply;
 mod held;
 mod lift;
@@ -10,6 +11,7 @@ mod persist;
 mod physics;
 #[cfg(test)]
 mod stand;
+pub(super) mod stats;
 mod transport;
 mod way;
 
@@ -17,6 +19,8 @@ use mw_wire::{MotionMode, MoveMeta};
 pub(in crate::authority) use persist::{
     load_all as load_saved, save_all as save_saved, SavedPresence,
 };
+pub use stats::MoveRejectCounts;
+use std::sync::Arc;
 
 use super::{
     hash_ticket, state::AuthorityState, PlayerMove, PlayerPath, PlayerPose, Presence, VisiblePlayer,
@@ -65,7 +69,11 @@ pub(super) enum Report {
 }
 
 #[derive(Default)]
-pub(super) struct Players(BTreeMap<PlayerId, Entry>, BTreeMap<PlayerId, u64>);
+pub(super) struct Players(
+    BTreeMap<PlayerId, Entry>,
+    BTreeMap<PlayerId, u64>,
+    pub(super) Arc<stats::RejectCounters>,
+);
 
 struct Entry {
     digest: [u8; 32],
@@ -85,6 +93,12 @@ struct Entry {
 }
 
 impl Players {
+    /// 读取累计的移动核对拒绝计数。
+    #[cfg(test)]
+    pub(in crate::authority) fn reject_counts(&self) -> MoveRejectCounts {
+        self.2.snapshot()
+    }
+
     /// 持有位姿租约的玩家。
     pub(in crate::authority) fn ids(&self) -> impl Iterator<Item = PlayerId> + '_ {
         self.0.keys().copied()
@@ -175,11 +189,19 @@ mod tests;
 #[cfg(test)]
 mod tests_aboard;
 #[cfg(test)]
+mod tests_connected;
+#[cfg(test)]
 mod tests_deck;
+#[cfg(test)]
+mod tests_frame_accel;
+#[cfg(test)]
+mod tests_limit;
 #[cfg(test)]
 mod tests_path;
 #[cfg(test)]
 mod tests_physics;
+#[cfg(test)]
+mod tests_scenarios;
 #[cfg(test)]
 mod tests_walls;
 
@@ -191,7 +213,10 @@ impl AuthorityState {
         ticket: &[u8; 32],
         feet: [f32; 3],
     ) -> bool {
-        if self.player_position(id).is_none() || !clear(self, ticket, feet, feet) {
+        if self.player_position(id).is_none()
+            || !mw_world::pos_in_horizontal_f32(feet)
+            || !clear(self, ticket, feet, feet)
+        {
             return false;
         }
         let Some(player) = self.presence.0.get_mut(&id) else {
@@ -200,6 +225,10 @@ impl AuthorityState {
         player.pose.feet = feet;
         player.pose.aboard = None;
         player.budget = player.budget.restart(self.world.now_ms());
+        player.rel_vel = [0.0; 3];
+        player.mode = MotionMode::Passive;
+        player.last_time_ms = self.world.now_ms();
+        player.version = player.version.saturating_add(1);
         player.walk.turn_away();
         self.grants.track_position(id, feet);
         true
