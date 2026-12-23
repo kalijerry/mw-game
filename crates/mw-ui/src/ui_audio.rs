@@ -44,6 +44,7 @@ fn action_sound(actions: &[UiAction]) -> Option<UiSound> {
                 | UiAction::OrderStart { .. }
                 | UiAction::OrderCancel { .. }
                 | UiAction::PatternWrite(_)
+                | UiAction::ChainCraft(_)
         )
     }) {
         return Some(UiSound::Click);
