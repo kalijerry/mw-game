@@ -64,7 +64,8 @@ RULES = [(re.compile(p), kind) for p, kind in (
     (r"deco_(floor|glyph_floor)|vault_(floor|floor_cracked)|ruin_floor", jointed(40, 84, lift=6, vary=28)),
     (r"marble|deco_quartz_.*|deco_star_ceramic_.*|deco_(pillar|resolver_pillar|vault_pillar)_.*|vault_(wall|ceiling)(_cracked)?"
      r"|realm_seal_stone|dam_wall_block|wax", grain(16, 170, 3)),
-    (r"iron_block|bronze_cast|copper_block|harmony_alloy_block|deco_(catalyst|primal|stellar)_alloy_block|metal_block|plate|door_lock|grate_[a-z]+|floor_grate"
+    (r"(harmony|deco_(catalyst|primal|stellar))_alloy_block", brushed(12, 198, streak=8, metal_seams=True)),
+    (r"iron_block|bronze_cast|copper_block|metal_block|plate|door_lock|grate_[a-z]+|floor_grate"
      r"|chest_(iron|t3)_.*|chest_copper_latch|freq_chest_.*|deco_[a-z]+_alloy_.*|plant_plate", brushed(48, 176)),
     (r"bar_[a-z]+|iron_bar|gold_bar|gold_plaque|chest_latch|wire_strip|exp_sluice", flat(196, metal=255)),
     (r"lantern_(iron|side|side_hung)|hazard|warning_sign|stripe_floor|tag_plate_edge", flat(120)),

@@ -86,7 +86,8 @@ pub(crate) fn advance(
                 throttle: forward,
                 turn: right,
             };
-            b.step(&view, &BoatParams::default(), drive, dt);
+            let physics = &game.player.cfg.physics;
+            b.step(&view, &BoatParams::default(), physics, drive, dt);
         }
         Motion::Cart(c) => {
             let drive = CartDrive {
