@@ -68,7 +68,8 @@ fn far_gap(at: vec3<f32>, n: vec3<f32>, drawn: f32, texels: f32) -> bool {
     return cell_hash(c.xz + c.y * vec2(37, 101)) < FAR_GAPS * part;
 }
 
-// 整格方块的影子也按贴图镂空：阳光从树叶的孔里漏下来，树荫里才有光斑。叶簇和花草见 plant_shadow_vs。
+// 整格方块的影子也按贴图镂空：阳光从树叶的孔里漏下来，树荫里才有光斑；
+// 交叉成十字的花草也走这里，影子是草叶的形状。叶簇和草片见 plant_shadow_vs。
 @vertex fn block_shadow_vs(i: In, @builtin(instance_index) inst: u32) -> Plant {
     let flags = i.a.w >> 2u;
     var o: Plant;
