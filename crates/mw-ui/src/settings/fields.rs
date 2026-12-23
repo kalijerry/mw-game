@@ -90,6 +90,10 @@ pub enum Field {
     InvertMouseY,
     /// 反转手柄垂直视角。
     InvertPadY,
+    /// 防晕模式。
+    Comfort,
+    /// 疾跑时视野变宽。
+    SprintFov,
     /// 镜头随载具倾斜。
     VehicleTilt,
     /// 附近爆炸时镜头震动。
@@ -108,7 +112,7 @@ pub enum Field {
 pub const FPS_CAPS: [u32; 9] = [30, 60, 90, 120, 144, 165, 240, 360, 0];
 
 /// 设置字段与界面标签键（语言包里的 `settings.field.*`）。
-pub const FIELDS: [(Field, &str); 51] = [
+pub const FIELDS: [(Field, &str); 53] = [
     (Field::RenderDistance, "settings.field.render_distance"),
     (Field::DetailDistance, "settings.field.detail_distance"),
     (
@@ -157,6 +161,8 @@ pub const FIELDS: [(Field, &str); 51] = [
     (Field::SprintMode, "settings.field.sprint_mode"),
     (Field::InvertMouseY, "settings.field.invert_mouse_y"),
     (Field::InvertPadY, "settings.field.invert_pad_y"),
+    (Field::Comfort, "settings.field.comfort"),
+    (Field::SprintFov, "settings.field.sprint_fov"),
     (Field::VehicleTilt, "settings.field.vehicle_tilt"),
     (Field::BlastShake, "settings.field.blast_shake"),
     (Field::ToggleAttack, "settings.field.toggle_attack"),

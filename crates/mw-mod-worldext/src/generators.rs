@@ -100,6 +100,9 @@ impl Generators {
                 extra.push(id);
             }
         }
+        palette = palette.with_extended_ores(
+            mw_worldgen::palette_ore::ExtendedOres::from_registry(&blocks),
+        );
         let home = tables
             .iter()
             .find(|t| t.region == "home")

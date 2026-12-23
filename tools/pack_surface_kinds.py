@@ -117,21 +117,22 @@ def jointed(depth, smooth, joint=0.16, lift=0, vary=0, groove=0, fiber=0):
     return kind
 
 
-def brushed(depth, smooth, streak=26):
+def brushed(depth, smooth, streak=26, metal_seams=False):
     """Bare metal: seams sink, and fine strokes of unlike polish break up the reflection, which would
     otherwise fill the whole face with one color. Darker marks are dull dents. Seams are not metal: a dark
-    metal would render black."""
+    metal would render black unless `metal_seams` keeps stamped rivets metallic."""
     def kind(tile):
         art = Art(tile)
         rank, edge = art.rank(3), art.sorted[0] + (art.sorted[-1] - art.sorted[0]) * 0.16
         seed = art.seed()
+        span = max(1, art.w // 4)
 
         def pixel(x, y):
             if art.light[y][x] <= edge:
-                return smooth * 0.5, 0, 0, FACE - depth
+                return smooth * (0.85 if metal_seams else 0.5), 255 if metal_seams else 0, 0, FACE - depth
             row = hash01(3, y, seed)
-            stroke = (row + hash01((x + int(row * 16)) // 7, y, seed + 1)) / 2
-            dent = rank[y][x] == 0
+            stroke = (row + hash01(((x + int(row * art.w)) % art.w) // span, y, seed + 1)) / 2
+            dent = 0 if metal_seams else rank[y][x] == 0
             return smooth + 2 * streak * (stroke - 0.5) - 16 * dent, 255, 0, FACE - 8 * dent
         return art.paint(pixel)
     return kind

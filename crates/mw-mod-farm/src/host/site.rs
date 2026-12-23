@@ -27,6 +27,8 @@ pub struct Readings {
     view: Option<EnvironmentView>,
     beds: BTreeMap<Pos, Reading>,
     lit: BTreeMap<Pos, bool>,
+    /// 洒水壶浇过的地：到哪一刻为止算湿润。
+    watered: BTreeMap<Pos, u64>,
     fixed_climate: Option<Climate>,
     /// 宿主划定的保湿区域：（中心，水平半径）。
     wet: Vec<([Coord; 3], u32)>,
@@ -72,6 +74,7 @@ impl SharedSite {
             view: None,
             beds: BTreeMap::new(),
             lit: BTreeMap::new(),
+            watered: BTreeMap::new(),
             fixed_climate: None,
             wet: Vec::new(),
             bounty: Vec::new(),
@@ -119,18 +122,29 @@ impl SharedSite {
     pub fn set_lit(&self, pos: BlockPos, lit: bool) {
         self.lock().lit.insert(pos_of(pos), lit);
     }
+    /// 这块地浇过水，到 `until` 之前都算湿润。
+    pub fn set_watered(&self, pos: BlockPos, until: u64) {
+        self.lock().watered.insert(pos_of(pos), until);
+    }
+    /// 浇过水的地和各自的到期时刻。
+    pub fn watered(&self) -> Vec<(BlockPos, u64)> {
+        let r = self.lock();
+        r.watered.iter().map(|(p, u)| (block_of(*p), *u)).collect()
+    }
     /// 忘掉一块地的读数。
     pub fn forget(&self, pos: BlockPos) {
         let mut r = self.lock();
         let key = pos_of(pos);
         r.beds.remove(&key);
         r.lit.remove(&key);
+        r.watered.remove(&key);
     }
     /// 清空全部地块读数。
     pub fn clear(&self) {
         let mut r = self.lock();
         r.beds.clear();
         r.lit.clear();
+        r.watered.clear();
     }
 }
 
@@ -148,6 +162,10 @@ impl FarmSite for SharedSite {
         let block = block_of(pos);
         if zone_covers(&self.lock().wet, [block.x, block.y, block.z]) {
             return (true, u64::MAX);
+        }
+        let until = self.lock().watered.get(&pos).copied();
+        if let Some(until) = until.filter(|&until| at < until) {
+            return (true, until - 1);
         }
         let Some(r) = self.lock().beds.get(&pos).copied() else {
             return (false, u64::MAX);
