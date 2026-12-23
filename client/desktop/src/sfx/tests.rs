@@ -159,10 +159,14 @@ fn breaking_vehicle_block_plays_wood_dig_and_break_at_world_pos() {
     let pose = g.vehicle_pose(key).unwrap();
     let world_of = |p: [f64; 3]| glam::Vec3::from(pose.point_out(p).map(|v| v as f32));
     let planks = g.registry().lookup("base:planks").unwrap();
+    let empty = |x, y, z| g.space_block(key, BlockPos::new(x, y, z)) == Some(mw_world::AIR);
     let target = (0..=4)
         .flat_map(|x| (-4..=4).map(move |z| [x, 0, z]))
-        .find(|&[x, y, z]| g.space_block(key, BlockPos::new(x, y, z)) == Some(planks))
-        .expect("车辆应有木板");
+        .find(|&[x, y, z]| {
+            g.space_block(key, BlockPos::new(x, y, z)) == Some(planks)
+                && (1..=3).all(|dx| (-2..=1).all(|dy| empty(x + dx, y + dy, z)))
+        })
+        .expect("车辆应有外露木板");
     let beside = world_of([target[0] as f64 + 3.0, 0.0, target[2] as f64 + 0.5]);
     g.player_mut()
         .teleport(glam::Vec3::new(beside.x, floor as f32 + 1.0, beside.z));
@@ -210,9 +214,16 @@ fn breaking_vehicle_block_plays_wood_dig_and_break_at_world_pos() {
         let out = g.frame(&dig, dt);
         sfx.update(&g, &out, dt);
     }
+    let dig_play = log
+        .borrow()
+        .iter()
+        .find(|p| p.sound == Some(Sound::Dig(Surface::Wood)))
+        .cloned()
+        .expect("挖掘载具木板应播放木质挖掘音效");
+    let dig_at = dig_play.at.expect("挖掘音效须带三维声源位置");
     assert!(
-        has(&log, |s| s == Sound::Dig(Surface::Wood)),
-        "挖掘载具木板应播放木质挖掘音效"
+        (glam::Vec3::from_array(dig_at) - center).length() < 1.5,
+        "挖掘声源应位于载具方块主世界位置附近: at={dig_at:?}, center={center:?}"
     );
 
     // 创造瞬破（重置为默认材质 Stone 的新 Sfx，证明直接由 SpaceBlockCue 解析出 Wood）。
