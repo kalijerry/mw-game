@@ -1,6 +1,7 @@
 mw-behavior
 mw-camera
 mw-casting
+mw-circuit
 mw-claims
 mw-combat
 mw-command
@@ -57,6 +58,8 @@ mw-survey
 mw-telemetry
 mw-transport
 mw-vault
+mw-vault-site
+mw-vehicle-plan
 mw-village
 mw-voyage
 mw-world

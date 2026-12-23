@@ -12,6 +12,7 @@ use crate::site_chip::Chips;
 use crate::site_hold::Trace;
 use crate::site_port::{Links, PortInput};
 use mw_signal::{Cell, Change, Circuit};
+use mw_world::coord;
 use std::collections::{BTreeMap, BTreeSet, HashMap, VecDeque};
 
 /// 一步的游戏毫秒数。
@@ -72,7 +73,7 @@ pub struct Site {
 }
 
 pub(crate) fn lower_half(cell: Cell, upper: bool) -> Cell {
-    [cell[0], cell[1] - i32::from(upper), cell[2]]
+    [cell[0], cell[1] - coord(i32::from(upper)), cell[2]]
 }
 
 impl Site {
