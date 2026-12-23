@@ -197,7 +197,7 @@ mod tests {
         let _ = wait_ready(&mut game);
         game.allow_flight(true);
         game.set_flying(true);
-        let pos = game.player().body.pos + glam::Vec3::new(0.0, 12.0, 0.0);
+        let pos = game.player().body.pos + glam::DVec3::new(0.0, 12.0, 0.0);
         game.teleport(pos);
         assert!(!game.player().body.on_ground);
         let r = wait_ready(&mut game);

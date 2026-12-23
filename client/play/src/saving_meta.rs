@@ -54,6 +54,11 @@ pub(super) fn generator_catalog(
     catalog
 }
 
+/// 站在这一格顶面正中时脚底的位置。
+pub(crate) fn feet_on(x: f64, y: f64, z: f64) -> DVec3 {
+    DVec3::new(x + 0.5, y + 1.0, z + 0.5)
+}
+
 /// 主维度的生成器钉选。旧档若只在世界配置里写了 `preset=`，且没有 `generator.preset`，按它读。
 pub(super) fn main_pin(meta: &WorldMeta) -> Result<GeneratorPin, String> {
     let mut records = meta.records.clone();

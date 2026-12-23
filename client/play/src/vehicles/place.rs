@@ -1,8 +1,8 @@
 //! 手持载具右键：船放到视线上的水面或方块顶面，矿车放到点中的铁轨上。
 
-use glam::DVec3;
 use super::motion::Rails;
 use super::{FrameInput, FrameOutput, Mode, Survival, VoxelGame};
+use glam::DVec3;
 use mw_items::ItemStack;
 use mw_player::{Hit, WorldView};
 use mw_transport::{Boat, BoatParams, RailView, BOAT_ITEM, CART_ITEM};

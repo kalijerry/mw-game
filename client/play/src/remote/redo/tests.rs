@@ -5,7 +5,10 @@ fn walk(view: &GridView, from: Vec3, steps: &[Vec3]) -> Vec3 {
     let cfg = PlayerConfig::default();
     steps
         .iter()
-        .fold(from, |pos, &by| retry(view, &cfg, cfg.height, pos, by))
+        .fold(from.as_dvec3(), |pos, &by| {
+            retry(view, &cfg, cfg.height, pos, by)
+        })
+        .as_vec3()
 }
 
 #[test]
@@ -45,7 +48,7 @@ fn replaying_a_jump_lands_on_the_block() {
 #[test]
 fn the_camera_closes_a_small_gap_smoothly_and_jumps_a_large_one() {
     let camera = Camera {
-        eye: Vec3::ZERO,
+        eye: DVec3::ZERO,
         yaw: 0.,
         pitch: 0.,
         fov_scale: 1.,
@@ -60,5 +63,5 @@ fn the_camera_closes_a_small_gap_smoothly_and_jumps_a_large_one() {
     }
     assert!(last < 0.05, "{last}");
     slip.moved(Vec3::new(9., 0., 0.), Vec3::ZERO);
-    assert_eq!(slip.follow(camera, 0.).eye, Vec3::ZERO);
+    assert_eq!(slip.follow(camera, 0.).eye, DVec3::ZERO);
 }

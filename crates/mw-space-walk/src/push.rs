@@ -43,7 +43,9 @@ fn deepest(player: &Player, home: &Home<'_>, other: &Home<'_>) -> Option<(Vec3, 
     BALLS
         .iter()
         .filter_map(|k| {
-            let ball = home.placed.point_out((body.pos + DVec3::Y * f64::from(height * *k)).to_array());
+            let ball = home
+                .placed
+                .point_out((body.pos + DVec3::Y * f64::from(height * *k)).to_array());
             let inside = other.placed.point_in(ball);
             let out = overlap(other.view, p3(inside), cfg.radius)?;
             // 球按格子坐标量，拉伸只影响环面边缘的推力大小，几遍以后照样推净。

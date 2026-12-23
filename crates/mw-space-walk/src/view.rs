@@ -138,6 +138,8 @@ impl<R: BlockRegistry> Bend for SpaceView<'_, R> {
     }
 
     fn sight(&self, from: DVec3, dir: Vec3, distance: f32) -> DVec3 {
-        p3(self.grid.sight(from.to_array(), d3(dir), f64::from(distance)))
+        p3(self
+            .grid
+            .sight(from.to_array(), d3(dir), f64::from(distance)))
     }
 }

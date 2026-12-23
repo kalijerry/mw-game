@@ -62,7 +62,7 @@ fn build_cart(game: &mut VoxelGame, core: BlockPos) {
 }
 
 fn face_point(game: &mut VoxelGame, target: Vec3) {
-    let way = (target - game.player().camera().eye).normalize();
+    let way = (target - game.player().camera().eye.as_vec3()).normalize();
     let look = &mut game.player_mut().look;
     (look.yaw, look.pitch) = (way.x.atan2(-way.z), way.y.asin());
 }

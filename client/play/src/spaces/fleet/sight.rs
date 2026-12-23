@@ -37,7 +37,13 @@ impl DeckFeet {
 
 impl SpaceHost {
     /// 从 `eye` 看出去最先碰到哪辆载具的哪一格，以及多远。
-    pub(super) fn aim(&self, registry: &Registry, eye: DVec3, way: Vec3, reach: f32) -> Option<Aim> {
+    pub(super) fn aim(
+        &self,
+        registry: &Registry,
+        eye: DVec3,
+        way: Vec3,
+        reach: f32,
+    ) -> Option<Aim> {
         let yard = self.yard.as_ref()?;
         let near = yard.fleet.keys().filter_map(|key| {
             let pose = yard.fleet.shown(key)?;

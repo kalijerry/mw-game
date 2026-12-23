@@ -30,8 +30,12 @@ impl VoxelGame {
         let view = WorldView::new(self.dim.streamer.world(), &*self.registry);
         let shape = self.player.body.aabb(&self.player.cfg);
         let up = (0..12).map(|i| i as f32 * 0.25);
-        let clear =
-            |up: &f32| !mw_player::collide::any_solid(&view, &shape.translated(glam::DVec3::Y * f64::from(*up)));
+        let clear = |up: &f32| {
+            !mw_player::collide::any_solid(
+                &view,
+                &shape.translated(glam::DVec3::Y * f64::from(*up)),
+            )
+        };
         if let Some(up) = up.into_iter().find(clear).filter(|up| *up > 0.0) {
             let feet = self.player.body.pos + glam::DVec3::Y * f64::from(up);
             self.dim.spaces.step_out();

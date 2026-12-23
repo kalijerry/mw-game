@@ -163,8 +163,9 @@ impl VoxelGame {
             })
             .flat_map(|p| [1.0, 0.0].map(|up| DVec3::new(p.x, (p.y + up).floor(), p.z)))
             .find(|&p| free(p));
-        self.player
-            .teleport(land.unwrap_or(pos + DVec3::Y * f64::from(BOAT_SPEC.height_mm as f32 / 1000.0)));
+        self.player.teleport(
+            land.unwrap_or(pos + DVec3::Y * f64::from(BOAT_SPEC.height_mm as f32 / 1000.0)),
+        );
         self.player.body.vel = carried;
     }
 

@@ -60,7 +60,7 @@ impl Film {
             frame.seconds = t;
             let mut out = game.frame(&FrameInput::default(), 1. / self.rate);
             // 和游戏一样每帧送：换渲染原点后体素网格要重写。
-            out.camera.eye = frame.eye;
+            out.camera.eye = frame.eye.as_dvec3();
             crate::voxel_view::upload(gpu, game, &mut out);
             weather.update(gpu, game, frame.eye, 1. / self.rate);
             if let Some(sky) = gpu.voxels().and_then(|(v, _)| v.sky_override.as_mut()) {

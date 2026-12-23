@@ -1,6 +1,5 @@
 //! 客户端世界时间、天气确定性推进、持久化与睡觉重生点测试。
 
-use glam::Vec3;
 use mw_play::{TimeOfDay, VoxelGame};
 use mw_player::FrameInput;
 use mw_stream::StreamConfig;
@@ -96,7 +95,7 @@ fn weather_advances_deterministically_and_persists_across_reopen() {
 fn sleep_advances_to_dawn_sets_respawn_and_rejects_clear_day() {
     let mut g = VoxelGame::new(7, cfg()).unwrap();
     let bed = BlockPos::new(10, 64, -5);
-    let expected_respawn = Vec3::new(10.5, 65.0, -4.5);
+    let expected_respawn = glam::DVec3::new(10.5, 65.0, -4.5);
     let initial_spawn = g.respawn_point();
 
     g.frame(&FrameInput::default(), 0.05);
@@ -132,5 +131,5 @@ fn sleep_advances_to_dawn_sets_respawn_and_rejects_clear_day() {
         dawn2.phase_ms,
         TimeOfDay::Sunrise.phase_ms(dawn2.day_length_ms)
     );
-    assert_eq!(g.respawn_point(), Vec3::new(-3.5, 71.0, 8.5));
+    assert_eq!(g.respawn_point(), glam::DVec3::new(-3.5, 71.0, 8.5));
 }

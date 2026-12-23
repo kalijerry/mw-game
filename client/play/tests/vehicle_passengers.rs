@@ -154,7 +154,7 @@ fn contents_of_an_idle_machine_come_back_when_parked() {
         let near = y.game.player().body.pos;
         let Yard { game, inv, .. } = y;
         drop(game);
-        let mut y = Yard::open(&dir, Some(inv), near);
+        let mut y = Yard::open(&dir, Some(inv), near.as_vec3());
         y.run(&idle(), 5);
         assert_eq!(mine(&y, coal), 0);
         let core = park(&mut y, key);

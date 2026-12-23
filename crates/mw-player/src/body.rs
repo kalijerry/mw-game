@@ -143,7 +143,8 @@ impl Body {
         } else if self.crouching && !any_solid(v, &Aabb::from_feet(self.pos, c.radius, c.height)) {
             self.crouching = false;
         }
-        self.in_liquid = liquid_at(v, self.pos + DVec3::Y * 0.4);
+        let waist = self.pos + DVec3::Y * 0.4;
+        self.in_liquid = liquid_at(v, waist);
         self.head_in_liquid = liquid_at(v, self.eye());
         rep.entered_liquid = self.in_liquid && !was_liquid;
         rep.left_liquid = !self.in_liquid && was_liquid;
@@ -165,8 +166,7 @@ impl Body {
             * c.gear_scale;
         let ladder = climb::on_ladder(v, self.pos);
         let footing = if self.in_liquid {
-            let at = (self.pos + DVec3::Y * 0.4).floor().as_ivec3();
-            Footing::Water(v.current(at) * c.current_push)
+            Footing::Water(v.current(waist.floor().as_ivec3()) * c.current_push)
         } else if self.on_ground {
             let under = (self.pos - DVec3::Y * 0.05).floor().as_ivec3();
             Footing::Ground {
@@ -196,7 +196,6 @@ impl Body {
         };
         self.vel.x = h.x + down.x * pull;
         self.vel.z = h.y + down.z * pull;
-
         let pressed = i.jump && !self.jump_down;
         self.jump_down = i.jump;
         self.buffer = if pressed {

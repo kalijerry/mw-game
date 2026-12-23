@@ -56,7 +56,7 @@ impl Play {
         let (forward, up) = self.game.space_view().unwrap_or(level);
         let mode = self.overlay.view;
         let (eye, forward) = self.game.render_view(mode, out.camera.eye, forward);
-        [eye, forward, up]
+        [eye.as_vec3(), forward, up]
     }
 
     /// 画面里看得见自己：第三人称或指挥台。
@@ -110,11 +110,11 @@ impl Play {
         let player = self.game.player();
         let (feet, cfg) = (player.body.pos, &player.cfg);
         if self.overlay.debug && self.overlay.show_chunks {
-            marks.extend(dm::chunk_borders(feet));
+            marks.extend(dm::chunk_borders(feet.as_vec3()));
         }
         if self.overlay.debug && self.overlay.show_hitbox {
             let eye = player.body.eye_height;
-            marks.extend(dm::hitbox(feet, cfg.radius, cfg.height, eye));
+            marks.extend(dm::hitbox(feet.as_vec3(), cfg.radius, cfg.height, eye));
         }
         marks
     }

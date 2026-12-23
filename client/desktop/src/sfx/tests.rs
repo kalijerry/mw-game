@@ -175,7 +175,7 @@ fn breaking_vehicle_block_plays_wood_dig_and_break_at_world_pos() {
         target[1] as f64 + 0.5,
         target[2] as f64 + 0.5,
     ]);
-    let way = (center - g.player().camera().eye).normalize();
+    let way = (center - g.player().camera().eye.as_vec3()).normalize();
     g.player_mut().look.yaw = way.x.atan2(-way.z);
     g.player_mut().look.pitch = way.y.asin();
     log.borrow_mut().clear();

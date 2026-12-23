@@ -89,13 +89,13 @@ mod tests {
         }
         meta.records.insert(BED.into(), "1 2 3".into());
         meta.records.insert(POINT.into(), "NaN 3 3.5".into());
-        let old = Some(Vec3::new(1.5, 3.0, 3.5));
+        let old = Some(DVec3::new(1.5, 3.0, 3.5));
         assert_eq!(resolve(&meta, Some("1.5 3 3.5"), &mut notices), (old, None));
         assert!(!notices.is_empty());
         meta.records.insert(POINT.into(), "4 5 6".into());
         assert_eq!(
             resolve(&meta, None, &mut notices),
-            (Some(Vec3::new(4., 5., 6.)), None)
+            (Some(DVec3::new(4., 5., 6.)), None)
         );
     }
 }

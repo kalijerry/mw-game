@@ -1,5 +1,4 @@
 //! #937 第 5 步（续）：`/dim` 的创建与换维、落点、网格撤换、带维度的重生点与存读。
-use glam::Vec3;
 use mw_play::{DamageSource, VoxelGame};
 use mw_stream::StreamConfig;
 use mw_world::{BlockPos, BlockRegistry};
@@ -208,7 +207,7 @@ fn bed_binding_carries_the_dimension() {
     game.bind_bed_respawn(BlockPos::new(f.x, f.y - 1, f.z));
     assert_eq!(game.respawn_dimension(), &nether());
     assert!(game.respawn_bed().is_some());
-    game.set_respawn(Some(Vec3::new(1.5, 70.0, 1.5)));
+    game.set_respawn(Some(glam::DVec3::new(1.5, 70.0, 1.5)));
     assert!(game.respawn_bed().is_none(), "换了点就解除床绑定");
 }
 
@@ -257,7 +256,7 @@ fn single_dimension_respawn_saves_gain_no_dimension_records() {
     let dir = root("legacy");
     let mut game = VoxelGame::open(Some(dir.clone()), 937, cfg()).unwrap();
     arrive(&mut game);
-    game.set_respawn(Some(Vec3::new(3.5, 70.0, 3.5)));
+    game.set_respawn(Some(glam::DVec3::new(3.5, 70.0, 3.5)));
     game.save().unwrap();
     drop(game);
     let meta = std::fs::read_to_string(newest_meta(&dir)).unwrap();
@@ -267,7 +266,10 @@ fn single_dimension_respawn_saves_gain_no_dimension_records() {
     );
     let game = VoxelGame::open(Some(dir.clone()), 937, cfg()).unwrap();
     assert_eq!(game.respawn_dimension(), &DimensionId::main());
-    assert_eq!(game.respawn_override(), Some(Vec3::new(3.5, 70.0, 3.5)));
+    assert_eq!(
+        game.respawn_override(),
+        Some(glam::DVec3::new(3.5, 70.0, 3.5))
+    );
     drop(game);
     let _ = std::fs::remove_dir_all(dir);
 }

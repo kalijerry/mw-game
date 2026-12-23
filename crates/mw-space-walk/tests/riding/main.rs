@@ -170,7 +170,7 @@ fn a_moving_wall_pushes_people_and_reports_crushing() {
     let crushed = (0..60).any(|_| s.frame(MoveInput::default()).crushed);
     assert!(crushed);
     assert!(
-        s.player.body.pos.x + 0.3 <= wall as f32 + 0.01,
+        s.player.body.pos.x as f32 + 0.3 <= wall as f32 + 0.01,
         "不能被推进墙里"
     );
 }

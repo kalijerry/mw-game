@@ -200,11 +200,13 @@ impl VoxelGame {
         let key = host.rider.current()?;
         let inner = host.stash?.inner;
         let ring = host.rings.contains_key(&key);
-        (ring || stands(host.spaces.get(key)?, &self.registry, inner.pos.as_vec3())).then(|| DeckPose {
-            space: key.0,
-            feet: inner.pos.as_vec3().to_array(),
-            yaw: inner.look.yaw,
-            pitch: inner.look.pitch,
+        (ring || stands(host.spaces.get(key)?, &self.registry, inner.pos.as_vec3())).then(|| {
+            DeckPose {
+                space: key.0,
+                feet: inner.pos.as_vec3().to_array(),
+                yaw: inner.look.yaw,
+                pitch: inner.look.pitch,
+            }
         })
     }
 

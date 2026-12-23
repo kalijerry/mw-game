@@ -91,7 +91,11 @@ impl VoxelGame {
         let pos = self.player.body.pos;
         let lim = f64::from(mw_world::HORIZONTAL_LIMIT_F32);
         let clamp = |v: f64| {
-            let c = if v.is_finite() { v.clamp(-lim, lim) } else { 0.0 };
+            let c = if v.is_finite() {
+                v.clamp(-lim, lim)
+            } else {
+                0.0
+            };
             (c, c != v)
         };
         let ((x, hit_x), (z, hit_z)) = (clamp(pos.x), clamp(pos.z));

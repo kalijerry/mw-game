@@ -2,7 +2,7 @@
 use super::{over, Yard};
 use crate::game::VoxelGame;
 use crate::spaces::Stash;
-use glam::{DVec3, DQuat, Quat, Vec3};
+use glam::{DQuat, DVec3, Quat, Vec3};
 use mw_fleet::FrameSample;
 use mw_motion::Pose;
 use mw_player::{Carried, Look};
