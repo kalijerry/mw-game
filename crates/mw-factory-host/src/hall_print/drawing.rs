@@ -33,7 +33,7 @@ macro_rules! drawing {
     };
 }
 
-static DRAWINGS: [Drawing; 12] = [
+static DRAWINGS: [Drawing; 14] = [
     drawing!("car_press_hall"),
     drawing!("car_body_hall"),
     drawing!("car_paint_hall"),
@@ -46,6 +46,8 @@ static DRAWINGS: [Drawing; 12] = [
     drawing!("solar_shop"),
     drawing!("solar_hall"),
     drawing!("cement_hall"),
+    drawing!("air_shop"),
+    drawing!("air_hall"),
 ];
 
 /// 数据文件画的一张图纸。
@@ -100,6 +102,13 @@ pub(super) const CEMENT_HALL: HallPrint = drawn(
     [34, 1, 56],
     [66, 20, 58],
 );
+
+const AIR: &str = "plant_terminal_air";
+
+/// 飞机车间：每种大工位一个，尾舵、螺旋桨和陀螺仪用现成的。
+pub(super) const AIR_SHOP: HallPrint = drawn("air_shop", AIR, [60, 1, 46], [74, 22, 48]);
+/// 飞机厂房：小件也自己做，铆接和碳纤维两条路都有。
+pub(super) const AIR_HALL: HallPrint = drawn("air_hall", AIR, [78, 1, 56], [90, 27, 58]);
 
 /// 某张图纸的数据；不是画出来的返回 `None`。
 pub(super) fn layout_of(id: &str) -> Option<&'static Layout> {

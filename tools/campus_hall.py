@@ -22,11 +22,11 @@ PIPE, CABLE, PORT = "pipe_t4", "cable_t5", "port_energy_t5"
 SIDES = {"west": (0, -1), "east": (0, 1), "north": (2, -1), "south": (2, 1)}
 
 
-def stations(plant):
-    """一座厂各种工位的 (宽, 用电)：宽取自造型占格，用电取自玩法数据。"""
+def stations(plant, *more):
+    """一座厂各种工位的 (宽, 用电)：宽取自造型占格，用电取自玩法数据。造型分几个主题写的，把其余主题列在后面。"""
     rules = (ROOT / f"crates/mw-factory-host/src/plants/{plant}.rs").read_text(encoding="utf-8")
     power = {b: int(p) for b, p in re.findall(r'block: "(\w+)",.*?power: (\d+),', rules, re.S)}
-    bodies = (ROOT / f"crates/mw-machine/data/bodies/{plant}.txt").read_text(encoding="utf-8")
+    bodies = "\n".join((ROOT / f"crates/mw-machine/data/bodies/{topic}.txt").read_text(encoding="utf-8") for topic in (plant, *more))
     # 同一个造型的几种设备写在一行里。
     wide = {b: int(w) for names, w in re.findall(r"^((?:[a-z]\w* )+)(\d+) \d+ \d+$", bodies, re.M) for b in names.split()}
     return {b: (wide[b], p) for b, p in power.items()}

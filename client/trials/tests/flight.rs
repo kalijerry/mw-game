@@ -8,11 +8,8 @@ use mw_world::{BlockPos, BlockRegistry};
 use mw_worldgen::FLAT_SURFACE;
 use std::time::Duration;
 
-/// 场景里飞机停在哪。
-const PLANE: [i32; 2] = [40, -14];
-
-fn find_core(game: &VoxelGame) -> Option<BlockPos> {
-    let [x, z] = PLANE;
+/// 停在 `x`、`z` 的那架飞机的核心。
+fn find_core(game: &VoxelGame, [x, z]: [i32; 2]) -> Option<BlockPos> {
     let cells = (-12..=12).flat_map(|dx| (-12..=12).map(move |dz| (dx, dz)));
     cells
         .flat_map(|(dx, dz)| {
@@ -26,8 +23,19 @@ fn find_core(game: &VoxelGame) -> Option<BlockPos> {
 
 #[test]
 fn the_parked_plane_takes_off_with_two_keys() {
-    let dir = std::env::temp_dir().join(format!("mw-flight-{}", std::process::id()));
-    mw_trials::build("vehicles", &dir).unwrap();
+    fly("vehicles", [40, -14]);
+}
+
+/// 飞机厂跑道南头那架，和厂里下线的是同一张图纸。
+#[test]
+fn the_plane_at_the_works_takes_off_from_its_runway() {
+    fly("air_campus", [104, 40]);
+}
+
+/// 打开场景，坐进停在 `spot` 的飞机，按住前进和抬头十二秒。
+fn fly(trial: &str, spot: [i32; 2]) {
+    let dir = std::env::temp_dir().join(format!("mw-flight-{trial}-{}", std::process::id()));
+    mw_trials::build(trial, &dir).unwrap();
     let cfg = StreamConfig {
         radius_h: 6,
         radius_v: 2,
@@ -35,14 +43,14 @@ fn the_parked_plane_takes_off_with_two_keys() {
         ..StreamConfig::default()
     };
     let mut game = VoxelGame::open_with(&Models::default(), Some(dir.clone()), 1, cfg).unwrap();
-    let [x, z] = PLANE;
+    let [x, z] = spot;
     let near = BlockPos::new(x, FLAT_SURFACE as i32 + 4, z);
     mw_showcase::ctx::goto(&mut game, near).unwrap();
     for _ in 0..200 {
         game.frame(&FrameInput::default(), 1.0 / 60.0);
         std::thread::sleep(Duration::from_millis(3));
     }
-    let core = find_core(&game).expect("飞机停在跑道上");
+    let core = find_core(&game, spot).expect("飞机停在跑道上");
     let key = game.launch_vehicle(core).unwrap();
     let from = game.vehicle_pose(key).unwrap().at;
     let mut keys = FrameInput::default();
