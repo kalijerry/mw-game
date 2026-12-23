@@ -23,7 +23,10 @@ mw-mod-actors
 mw-mod-automation
 mw-mod-blast
 mw-mod-claims
+mw-mod-combat
+mw-mod-drops
 mw-mod-factory
+mw-mod-farm
 mw-mod-husbandry
 mw-mod-magic
 mw-mod-physics
