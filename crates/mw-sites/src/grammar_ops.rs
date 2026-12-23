@@ -64,8 +64,10 @@ pub fn arch_curve_y(offset: i64, span: i64, rise: i64) -> i64 {
 /// 纯整数圆环或八角环局部偏移点集（严格 X/Z 对称）。
 pub fn ring_points(radius: i16, thickness: i16, octagon: bool) -> Vec<[i16; 2]> {
     let r_out = i64::from(radius.max(0));
-    let r_in = (r_out - i64::from(thickness.max(1)) + 1).max(0);
-    let (ro2, ri2) = (r_out * r_out, r_in * r_in);
+    let t = i64::from(thickness.max(1));
+    let ri_strict = r_out - t;
+    let r_in = (ri_strict + 1).max(0);
+    let ro2 = r_out * r_out;
     let oct_out = r_out + (r_out * 414) / 1000;
     let base_in = (r_in - 1).max(0);
     let oct_in = base_in + (base_in * 414) / 1000;
@@ -77,7 +79,7 @@ pub fn ring_points(radius: i16, thickness: i16, octagon: bool) -> Vec<[i16; 2]> 
                 cheb <= r_out && manh <= oct_out && (r_in == 0 || cheb >= r_in || manh > oct_in)
             } else {
                 let d2 = dx * dx + dz * dz;
-                d2 <= ro2 && (r_in == 0 || d2 >= ri2)
+                d2 <= ro2 && (ri_strict < 0 || d2 > ri_strict * ri_strict)
             };
             if inside {
                 out.push([dx as i16, dz as i16]);

@@ -225,8 +225,11 @@ impl ShapeGrammar {
                 let (cx, cz) = ((f.min_x + f.max_x) / 2, (f.min_z + f.max_z) / 2);
                 for dy in 0..=i16::from(r) {
                     let r2 = i64::from(r) * i64::from(r) - i64::from(dy) * i64::from(dy);
-                    let lr = isqrt_i64(r2).max(1) as u8;
-                    let thickness = if dy == i16::from(r) { lr } else { 1 };
+                    let (lr, thickness) = if dy == i16::from(r) {
+                        (0u8, 1u8)
+                    } else {
+                        (isqrt_i64(r2).max(1) as u8, 1u8)
+                    };
                     self.pieces.push(Piece::Ring {
                         base: [cx, by + dy, cz],
                         radius: lr,

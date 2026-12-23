@@ -2,13 +2,14 @@
 
 use mw_sites::{
     bridge_ops, build_dock_ops, build_entrance_throat, build_foundation_ops, footprint_relief,
-    BlockPalette, BridgeSpec, CarveVolume, Dir4, FoundationPolicy, Pass, DOCK_DECK_Y,
-    NAVIGABLE_SOFFIT_Y,
+    sites_in_padded_rect, BlockPalette, BridgeSpec, CarveVolume, Dir4, ExclusionSet,
+    FoundationPolicy, Pass, PlanCtx, SiteStage, DOCK_DECK_Y, NAVIGABLE_SOFFIT_Y,
 };
-use mw_world::{BlockRegistry, Registry};
+use mw_world::{BlockRegistry, ChunkPos, Registry};
 use mw_worldgen::biome::Biome;
+use mw_worldgen::climate::LatticeClimate;
 use mw_worldgen::terrain::{HeightSource, LayeredTerrain, SEA_LEVEL};
-use mw_worldgen::Palette;
+use mw_worldgen::{ChunkAccess, GenCtx, Palette, Slab, Stage, WorldGen};
 
 fn make_palette() -> BlockPalette {
     let mut reg = Registry::new();
@@ -126,4 +127,67 @@ fn foundations_water_piers_tundra_snow_and_carve_on_layered_terrain() {
     let cops = cv.rasterize(2026, Biome::Meadow, &bp);
     assert!(cops.iter().any(|o| o.block == bp.air));
     assert!(cops.iter().any(|o| o.block != bp.air));
+}
+
+struct SteepDrop;
+
+impl HeightSource for SteepDrop {
+    fn surface(&self, _seed: i64, x: i64, _z: i64) -> i64 {
+        if x.rem_euclid(16) < 8 {
+            66
+        } else {
+            42
+        }
+    }
+}
+
+#[test]
+fn site_stage_keeps_deep_piers_below_bounds_min_y() {
+    let mut reg = Registry::new();
+    let base = Palette::register(&mut reg).unwrap();
+    let bp = BlockPalette::from_lookup(&base, |n| reg.lookup(n));
+    let wg = WorldGen::standard(7, base.clone());
+    let height = SteepDrop;
+    let climate = LatticeClimate::default();
+    let ex = ExclusionSet::empty();
+    let pctx = PlanCtx {
+        seed: 7,
+        height: &height,
+        climate: &climate,
+        exclusions: &ex,
+    };
+    let sites = sites_in_padded_rect(&pctx, -512, -512, 512, 512);
+    let site = sites
+        .iter()
+        .find(|s| s.bounds[0][1] >= 48)
+        .expect("应找到底界 >= 48 的站点以覆盖跨区块桥墩");
+    let stage = SiteStage::new(bp.clone(), ex);
+    let ctx = GenCtx {
+        seed: 7,
+        palette: &wg.palette,
+        height: &height,
+        climate: &climate,
+        deposits: &*wg.deposits,
+    };
+    let cx = site.bounds[0][0].div_euclid(16) as i32;
+    let cz = site.bounds[0][2].div_euclid(16) as i32;
+    let mut lower = Slab::new(ChunkPos::new(cx, 2, cz), bp.air);
+    stage.apply(&ctx, &mut lower);
+    let mut wrote_pier = false;
+    for y in 42..48 {
+        for z in 0..16 {
+            for x in 0..16 {
+                let wx = i64::from(cx) * 16 + x;
+                let wz = i64::from(cz) * 16 + z;
+                if lower.get(wx, y, wz).is_some_and(|id| id != bp.air) {
+                    wrote_pier = true;
+                }
+            }
+        }
+    }
+    assert!(
+        wrote_pier,
+        "site {} bounds_min_y={} 下方区块 (y=42..48) 的深桥墩不得被裁剪",
+        site.id, site.bounds[0][1]
+    );
 }

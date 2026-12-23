@@ -71,6 +71,31 @@ fn cantilever_arch_ring_spiral_stair_and_roofs_are_complete() {
             assert!(pts.contains(&[-dx, dz]) && pts.contains(&[dx, -dz]));
         }
     }
+    // 薄壁圆环 thickness=1 在 r=2..=6 下必须连续闭合（>= 8 点且无对角断口）。
+    for r in 2i16..=6 {
+        let pts: BTreeSet<[i16; 2]> = ring_points(r, 1, false).into_iter().collect();
+        assert!(pts.len() >= 8, "r={r} 圆环退化为 {} 点", pts.len());
+        for &[dx, dz] in &pts {
+            let has_nbr = (-1..=1).any(|ox| {
+                (-1..=1).any(|oz| (ox != 0 || oz != 0) && pts.contains(&[dx + ox, dz + oz]))
+            });
+            assert!(has_nbr, "r={r} 圆环点 ({dx},{dz}) 孤立");
+        }
+    }
+    assert_eq!(ring_points(0, 1, false), vec![[0, 0]]);
+
+    // Dome 顶点 (0, by + r, 0) 必须实心封口，无顶洞。
+    let (_, bp) = make_palette();
+    let mut dg = ShapeGrammar::new(Rect2::new(-3, -3, 3, 3), 5);
+    dg.roof(RoofStyle::Dome, MatToken::Roof);
+    let mut dome_ops = Vec::new();
+    for p in dg.finish() {
+        rasterize_piece([0, 60, 0], Biome::Meadow, &p, &bp, &mut dome_ops);
+    }
+    assert!(
+        dome_ops.iter().any(|o| o.world == [0, 68, 0]),
+        "Dome 顶点 (0, 68, 0) 缺失封口"
+    );
 
     let steps = spiral_stair_steps([0, 2, 0], 1, 3, 18);
     let mut by_y: BTreeMap<i16, Vec<[i16; 2]>> = BTreeMap::new();
