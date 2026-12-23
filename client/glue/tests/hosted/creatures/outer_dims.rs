@@ -58,6 +58,7 @@ fn an_outer_dimension_spawns_fights_and_tends_like_the_main_one() {
         b.game.active_dimension().as_str() == NETHER && b.game.landed()
     })
     .unwrap();
+    b.beats(5).unwrap();
     assert!(!has(&b, MOB_WANDERER_KIND));
 
     // 挤奶。

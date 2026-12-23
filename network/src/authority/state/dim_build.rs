@@ -176,12 +176,14 @@ fn build_slot(
     }
     // 生物、环境与物理也各维度一份：种子由世界种子与维度标识派生，区块随装入逐个登记。
     let wildlife = store.in_dimension(&slug, |s| {
-        Wildlife::open(
+        let kinds = plan.as_ref().map(crate::authority::pack_wire::actor_kinds);
+        Wildlife::open_with(
             s,
             mw_worldgen::dimension::derive_seed(host.seed, &def.id),
             world.now_ms(),
             &BTreeSet::new(),
             host.wildlife,
+            &kinds.unwrap_or_default(),
         )
     })?;
     let circuit = store.in_dimension(&slug, |s| {
