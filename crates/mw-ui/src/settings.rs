@@ -3,6 +3,7 @@
 mod access;
 mod appearance;
 pub mod audio;
+mod audio_spatial;
 mod block_pack;
 mod control;
 mod cover;
