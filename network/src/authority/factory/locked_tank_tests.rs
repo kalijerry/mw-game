@@ -3,6 +3,7 @@
 use super::domain_tests::{plan, registry, POS};
 use super::FactoryHost;
 use crate::authority::{chests::ChestHost, pack_wire, terrain::TerrainSnapshot};
+use mw_coord::Coord;
 use mw_factory_host::TankWindow;
 use mw_mod_containers::{Access, ContainersStage};
 use mw_save::{ChunkStore, DirStore};
@@ -13,7 +14,7 @@ use std::sync::Arc;
 const OWNER: u64 = 7;
 const VOLUME: u32 = 6_000;
 
-fn key(p: BlockPos) -> [i32; 3] {
+fn key(p: BlockPos) -> [Coord; 3] {
     [p.x, p.y, p.z]
 }
 

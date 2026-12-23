@@ -12,6 +12,16 @@ use mw_world::{BlockId, BlockPos, Registry, World};
 /// 玩法包之间的单向通知：发出方不依赖接收方，接收方按需忽略。
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum PackEvent {
+    /// 宿主发出：这只牲畜中了箭。
+    Shot {
+        /// 生物编号。
+        actor_id: u64,
+    },
+    /// 宿主发出：一支箭射进了方块。靶块靠它发信号，由派发方交给电路。
+    ArrowInBlock {
+        /// 被射中的方块。
+        pos: BlockPos,
+    },
     /// 精英敌怪被玩家击倒。`pos` 为倒下位置的方块坐标，`dist` 为离基地的水平距离（格）。
     EliteKilled {
         /// 生物编号。

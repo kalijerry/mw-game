@@ -13,6 +13,15 @@ pub(super) const TRIALS: &[Trial] = &[
         scene: Scene::Flat(scenes::forge),
     },
     Trial {
+        id: "gyro",
+        creative: true,
+        flying: false,
+        top_tier: false,
+        items: &[],
+        look: (0., 0.1),
+        scene: Scene::Flat(scenes::gyro),
+    },
+    Trial {
         id: "sky_towers",
         creative: true,
         flying: false,

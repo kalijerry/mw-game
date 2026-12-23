@@ -26,6 +26,7 @@ impl RemoteCmd {
     pub fn tell(&self) -> Tell {
         match self {
             Self::Eat { .. }
+            | Self::Shoot { .. }
             | Self::Door { .. }
             | Self::ToolUse { .. }
             | Self::CutFace { .. }

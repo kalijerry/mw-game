@@ -4,6 +4,7 @@
 
 use super::state::AuthorityState;
 use anyhow::{anyhow, Result};
+use mw_coord::Coord;
 use mw_mod_containers::{supply_put, supply_take, ContainersStage};
 use mw_vault_host::VaultOp;
 use std::collections::BTreeMap;
@@ -11,7 +12,7 @@ use std::collections::BTreeMap;
 /// 盘里做的操作（全落在箱子时没有）和箱子差量（不碰箱子时没有）。
 pub(super) fn split(
     st: &mut AuthorityState,
-    pos: [i32; 3],
+    pos: [Coord; 3],
     action: &VaultOp,
 ) -> Result<(Option<VaultOp>, Option<ContainersStage>)> {
     let whole = (Some(action.clone()), None);

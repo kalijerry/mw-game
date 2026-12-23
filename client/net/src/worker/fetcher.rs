@@ -7,7 +7,7 @@ use mw_network::authority::LiveClient;
 use mw_network::snapshot::Transfer;
 use mw_network::sync::View;
 use mw_network::{Mode, RequestError};
-use mw_world::{BlockPos, BlockRegistry, ChunkPos};
+use mw_world::{BlockPos, BlockRegistry, ChunkPos, Coord};
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::Arc;
 use std::time::{Duration, Instant};
@@ -168,7 +168,7 @@ async fn run(
         // 主线程换了落点后第一次上报位姿起，范围中心跟着玩家走。
         let (serial, pose) = *inputs.pose.borrow();
         if let Some(pose) = pose.filter(|_| serial == spawn_serial) {
-            let [x, y, z] = pose.feet.map(|v| v.floor() as i32);
+            let [x, y, z] = pose.feet.map(|v| v.floor() as Coord);
             queue.center = Some(BlockPos::new(x, y, z).chunk());
         }
         let now = Instant::now();

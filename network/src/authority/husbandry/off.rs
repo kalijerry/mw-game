@@ -19,7 +19,7 @@ impl HusbandryServer {
     pub(in crate::authority) fn graze(
         &mut self,
         _: &mut crate::authority::wildlife::Wildlife,
-        _: &dyn Fn([mw_world::Coord; 3]) -> Option<mw_behavior::Cell>,
+        _: &dyn Fn([Coord; 3]) -> Option<mw_behavior::Cell>,
         _: Round<'_>,
     ) {
         match self.0 {}
@@ -30,7 +30,7 @@ pub(in crate::authority) const FENCE: &str = "base:pen_fence";
 pub(in crate::authority) const FODDER: &str = "fodder";
 
 pub(in crate::authority) struct Round<'a> {
-    pub lures: &'a [[mw_world::Coord; 3]],
+    pub lures: &'a [[Coord; 3]],
     pub now_ms: u64,
     pub dt_ms: u64,
     pub sim: Option<&'a mw_world::sim_range::SimRange>,
@@ -66,7 +66,7 @@ pub(in crate::authority) mod plan {
         _: &mut AuthorityState,
         _: &BaseViews<'_>,
         _: PlayerId,
-        _: [mw_world::Coord; 3],
+        _: [Coord; 3],
         _: u64,
         _: u64,
     ) -> Result<Option<Planned>> {
@@ -77,7 +77,7 @@ pub(in crate::authority) mod plan {
 }
 
 impl AuthorityState {
-    pub(in crate::authority) fn saddle_target(&self, _: u64) -> Option<[mw_world::Coord; 3]> {
+    pub(in crate::authority) fn saddle_target(&self, _: u64) -> Option<[Coord; 3]> {
         None
     }
 
@@ -115,5 +115,12 @@ pub(in crate::authority) mod tend {
         _: &AuthorityCommand,
     ) -> Result<CommandReceipt> {
         bail!("husbandry unavailable")
+    }
+}
+
+impl crate::authority::state::AuthorityState {
+    #[allow(dead_code)]
+    pub(in crate::authority) fn arrow_hunt(&mut self, _: u64, _: [i32; 3]) -> anyhow::Result<()> {
+        Ok(())
     }
 }

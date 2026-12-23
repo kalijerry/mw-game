@@ -15,6 +15,8 @@ mod farm_plants;
 mod farm_save;
 #[cfg(feature = "farm")]
 mod farm_site;
+#[cfg(feature = "farm")]
+mod farm_wild;
 
 #[cfg(feature = "husbandry")]
 pub mod husbandry;
@@ -29,6 +31,8 @@ mod husbandry_tend;
 
 #[cfg(feature = "combat")]
 pub mod combat;
+#[cfg(feature = "combat")]
+mod combat_arrows;
 #[cfg(feature = "combat")]
 mod combat_data;
 #[cfg(feature = "combat")]

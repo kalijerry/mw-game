@@ -11,14 +11,17 @@ mod window_scripts;
 mod windows;
 mod world_scripts;
 
+use mw_play::VoxelGame;
 use side::{Seen, Side};
 
 /// 两边各跑一遍，观察记录逐条相同。
 fn same(script: fn(&mut Side) -> Seen) {
     let tmp = tempfile::tempdir().unwrap();
+    // 和桌面端“新建世界”同一个次序：旧单机的流程建好，进程内服务接着开。
     let world = |name: &str| {
         let dir = tmp.path().join(name);
-        mw_network::authority::create_world(&dir, side::SEED).unwrap();
+        let mut game = VoxelGame::open(Some(dir.clone()), side::SEED, side::cfg()).unwrap();
+        game.save().unwrap();
         dir
     };
     let single = script(&mut Side::single(world("single")));

@@ -2,6 +2,7 @@
 //! `SessionEvent::CommandErr`，按返回的预测号对应。
 
 use crate::{NetSession, PredictionId, SessionCmd};
+use mw_world::Coord;
 
 impl NetSession {
     /// 吃主背包第 `slot` 格的食物一份。入队失败返回 `None`。
@@ -10,12 +11,12 @@ impl NetSession {
     }
 
     /// 切换 `lower`（下半格）处的木门，上下两半由服务端一起改。
-    pub fn toggle_door(&self, lower: [i32; 3]) -> Option<PredictionId> {
+    pub fn toggle_door(&self, lower: [Coord; 3]) -> Option<PredictionId> {
         self.send(SessionCmd::Door { lower })
     }
 
     /// 睡在 `bed` 处的床上。
-    pub fn sleep_in_bed(&self, bed: [i32; 3]) -> Option<PredictionId> {
+    pub fn sleep_in_bed(&self, bed: [Coord; 3]) -> Option<PredictionId> {
         self.send(SessionCmd::Sleep { bed })
     }
 

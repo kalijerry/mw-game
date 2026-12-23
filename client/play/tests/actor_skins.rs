@@ -19,6 +19,7 @@ fn instance(kind: &str) -> ActorRenderInstance {
         kind_name: kind.into(),
         pos: [0.5, 40.0, 0.5],
         yaw: 0.0,
+        tilt: [0.0; 2],
         half_width: 0.35,
         height: 1.8,
     }

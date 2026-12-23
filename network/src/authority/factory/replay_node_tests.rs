@@ -9,6 +9,7 @@ use crate::authority::handoff::HandoffLog;
 use crate::authority::handoff_replay::recover;
 use crate::authority::pack_wire;
 use crate::authority::terrain::TerrainSnapshot;
+use mw_coord::Coord;
 use mw_items::ItemStack;
 use mw_mod_containers::Containers;
 use mw_world::{BlockPos, BlockRegistry, Chunk, ChunkPos, AIR};
@@ -30,7 +31,7 @@ const LAYOUT: [(&str, BlockPos); 5] = [
     ("base:chest", DEST),
 ];
 
-fn arr(p: BlockPos) -> [i32; 3] {
+fn arr(p: BlockPos) -> [Coord; 3] {
     [p.x, p.y, p.z]
 }
 
@@ -52,7 +53,7 @@ fn snapshot() -> TerrainSnapshot {
     }
 }
 
-fn revs() -> BTreeMap<[i32; 3], u64> {
+fn revs() -> BTreeMap<[Coord; 3], u64> {
     BTreeMap::from([([0, 0, 0], 1)])
 }
 

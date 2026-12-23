@@ -1,10 +1,11 @@
 //! 命令作用在哪个区块、要不要写权限。
 
 use super::command::AuthorityCommand;
+use mw_coord::{coord, Coord};
 use mw_world::ChunkPos;
 
-pub(super) fn chunk_of_block(pos: &[i32; 3]) -> ChunkPos {
-    let [x, y, z] = pos.map(|c| c.div_euclid(mw_world::CHUNK_SIZE));
+pub(super) fn chunk_of_block(pos: &[Coord; 3]) -> ChunkPos {
+    let [x, y, z] = pos.map(|c| c.div_euclid(coord(mw_world::CHUNK_SIZE)));
     ChunkPos::new(x, y, z)
 }
 
@@ -26,6 +27,7 @@ impl AuthorityCommand {
             | Self::Pickup { .. }
             | Self::Eat { .. }
             | Self::Attack { .. }
+            | Self::Shoot { .. }
             | Self::Boat { .. }
             | Self::Village { .. }
             | Self::Vehicle { .. }
@@ -62,6 +64,7 @@ impl AuthorityCommand {
             self,
             Self::Pickup { .. }
                 | Self::Attack { .. }
+                | Self::Shoot { .. }
                 | Self::TendAnimal { .. }
                 | Self::Boat { .. }
                 | Self::Vehicle { .. }
@@ -88,6 +91,7 @@ impl AuthorityCommand {
             | Self::Pickup { .. }
             | Self::Eat { .. }
             | Self::Attack { .. }
+            | Self::Shoot { .. }
             | Self::Boat { .. }
             | Self::Village { .. }
             | Self::Vehicle { .. }

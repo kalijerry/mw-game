@@ -1,6 +1,7 @@
 //! 生命类命令测试共用：带木门与床的小世界、预置饮食与体征分片、读盘与读背包辅助。
 //! 分片的字节布局在这里按文档独立写出，不调用服务端的编码函数。
 use anyhow::{anyhow, Result};
+use mw_coord::Coord;
 use mw_mod_vitals::{VitalsConfig, VitalsRec, VitalsState, VitalsSystem};
 use mw_network::{
     authority::{hash_ticket, AuthorityGrants, CommandPerm, LiveClient},
@@ -16,13 +17,13 @@ use std::path::Path;
 pub const A: [u8; 32] = [43; 32];
 pub const P: u64 = 7;
 /// 触达内的木门（下半格），关着；上半格在其上一格。
-pub const DOOR: [i32; 3] = [2, 1, 1];
+pub const DOOR: [Coord; 3] = [2, 1, 1];
 /// 触达内的床。
-pub const BED: [i32; 3] = [1, 1, 2];
+pub const BED: [Coord; 3] = [1, 1, 2];
 /// 触达内的篝火。
-pub const FIRE: [i32; 3] = [0, 1, 3];
+pub const FIRE: [Coord; 3] = [0, 1, 3];
 /// 远在触达之外的木门。
-pub const FAR_DOOR: [i32; 3] = [14, 1, 1];
+pub const FAR_DOOR: [Coord; 3] = [14, 1, 1];
 
 fn id_of(blocks: &Registry, name: &str) -> BlockId {
     mw_world::BlockRegistry::lookup(blocks, name).expect("registered")
@@ -46,7 +47,7 @@ pub fn make_save(dir: &Path) -> Result<Registry> {
     };
     let mut store = DirStore::create_generational(dir, &blocks, meta)?;
     let mut chunk = Chunk::default();
-    let mut put = |at: [i32; 3], name: &str| {
+    let mut put = |at: [Coord; 3], name: &str| {
         let [x, y, z] = at.map(|c| c as u8);
         chunk.set(LocalPos::new(x, y, z), id_of(&blocks, name));
     };
@@ -169,7 +170,7 @@ pub fn health_on_disk(dir: &Path, blocks: &Registry) -> Result<u32> {
 }
 
 /// 盘上某格的方块名。
-pub fn block_on_disk(dir: &Path, blocks: &Registry, at: [i32; 3]) -> Result<String> {
+pub fn block_on_disk(dir: &Path, blocks: &Registry, at: [Coord; 3]) -> Result<String> {
     let mut store = DirStore::open_readonly(dir, blocks)?;
     let chunk =
         ChunkStore::get(&mut store, ChunkPos::new(0, 0, 0))?.ok_or_else(|| anyhow!("chunk"))?;

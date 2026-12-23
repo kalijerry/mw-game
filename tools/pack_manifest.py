@@ -189,6 +189,7 @@ def blocks():
     b.update(later_panels(b))
     for key in ["daylight_sensor", "moon_sensor", "player_sensor", "clock_block", *SENSOR_TWINS]:
         b[key].pop("feature", None)  # circuit blocks exist without the factory pack
+    b["target_block"].pop("feature", None)
     # Flowing fluid blocks (`base:<fluid>_flow1` .. `flow7`) look like their source.
     for fluid in ("water", "lava"):
         if fluid in b:

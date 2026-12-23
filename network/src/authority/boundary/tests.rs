@@ -2,6 +2,7 @@
 
 use super::*;
 use crate::authority::terrain::TerrainModule;
+use mw_coord::Coord;
 use mw_runtime::{ModuleSet, RawCmd, WorldConfig};
 use mw_save::SaveError;
 use mw_session::Config as SessionConfig;
@@ -70,7 +71,7 @@ fn build_world(positions: &[ChunkPos]) -> World {
     set.build(WorldConfig::default()).unwrap()
 }
 
-fn place(world: &mut World, x: i32, y: i32, z: i32, op: u64) {
+fn place(world: &mut World, x: Coord, y: Coord, z: Coord, op: u64) {
     let expected_revision = world.revision(TERRAIN_ID).unwrap();
     world
         .submit(RawCmd {

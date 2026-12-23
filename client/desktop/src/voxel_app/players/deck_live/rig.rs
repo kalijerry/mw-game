@@ -2,7 +2,7 @@
 use crate::voxel_app::players::*;
 use mw_items::{ItemRegistry, PlayerInv};
 use mw_net::{Mode, RemoteChunkSource, RemoteConfig, SessionCmd, SessionEvent, Trust};
-use mw_net_glue::scene_drop;
+use mw_net_glue::{correct, scene_drop};
 use mw_network::authority::AuthorityService;
 use mw_network::identity::Identity;
 use mw_play::{PackConfig, RemoteCmd, Survival, WorldProfile};

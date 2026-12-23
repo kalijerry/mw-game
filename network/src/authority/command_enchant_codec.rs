@@ -1,8 +1,8 @@
 //! 铭刻附魔权威命令 `EnchantCmd` 的规范小端编码与解码。
 
 use super::command::MAX_CMD_LEN;
-use super::command_codec::{put_pos, read_pos};
 use super::command_enchant::{EnchantCmd, TAG};
+use crate::cells;
 use anyhow::{bail, ensure, Context, Result};
 
 const MAX_ENTRY_ID_LEN: usize = 64;
@@ -37,13 +37,13 @@ pub(super) fn encode(cmd: &EnchantCmd) -> Result<Vec<u8>> {
             route_index,
         } => {
             out.push(0);
-            put_pos(&mut out, table_pos);
+            cells::put(&mut out, *table_pos);
             out.extend_from_slice(&slot.to_le_bytes());
             out.push(*route_index);
         }
         EnchantCmd::Retune { table_pos } => {
             out.push(1);
-            put_pos(&mut out, table_pos);
+            cells::put(&mut out, *table_pos);
         }
         EnchantCmd::Transfer {
             forge_pos,
@@ -52,7 +52,7 @@ pub(super) fn encode(cmd: &EnchantCmd) -> Result<Vec<u8>> {
             entry_id,
         } => {
             out.push(2);
-            put_pos(&mut out, forge_pos);
+            cells::put(&mut out, *forge_pos);
             out.extend_from_slice(&dst_slot.to_le_bytes());
             out.extend_from_slice(&src_slot.to_le_bytes());
             put_id(&mut out, entry_id)?;
@@ -64,7 +64,7 @@ pub(super) fn encode(cmd: &EnchantCmd) -> Result<Vec<u8>> {
             entry_id,
         } => {
             out.push(3);
-            put_pos(&mut out, forge_pos);
+            cells::put(&mut out, *forge_pos);
             out.extend_from_slice(&dst_slot.to_le_bytes());
             out.extend_from_slice(&src_slot.to_le_bytes());
             put_id(&mut out, entry_id)?;
@@ -75,7 +75,7 @@ pub(super) fn encode(cmd: &EnchantCmd) -> Result<Vec<u8>> {
             entry_id,
         } => {
             out.push(4);
-            put_pos(&mut out, forge_pos);
+            cells::put(&mut out, *forge_pos);
             out.extend_from_slice(&src_slot.to_le_bytes());
             put_id(&mut out, entry_id)?;
         }
@@ -85,7 +85,7 @@ pub(super) fn encode(cmd: &EnchantCmd) -> Result<Vec<u8>> {
             entry_id,
         } => {
             out.push(5);
-            put_pos(&mut out, basin_pos);
+            cells::put(&mut out, *basin_pos);
             out.extend_from_slice(&slot.to_le_bytes());
             put_id(&mut out, entry_id)?;
         }
@@ -95,7 +95,7 @@ pub(super) fn encode(cmd: &EnchantCmd) -> Result<Vec<u8>> {
             entry_id,
         } => {
             out.push(6);
-            put_pos(&mut out, basin_pos);
+            cells::put(&mut out, *basin_pos);
             out.extend_from_slice(&src_slot.to_le_bytes());
             put_id(&mut out, entry_id)?;
         }
@@ -105,10 +105,8 @@ pub(super) fn encode(cmd: &EnchantCmd) -> Result<Vec<u8>> {
 }
 
 pub(super) fn decode(input: &[u8]) -> Result<EnchantCmd> {
-    ensure!(input.len() >= 13, "truncated enchant command");
-    let kind = input[0];
-    let pos = read_pos(&input[1..13])?;
-    let rest = &input[13..];
+    let (&kind, rest) = input.split_first().context("truncated enchant command")?;
+    let (pos, rest) = cells::split(rest)?;
     match kind {
         0 => {
             ensure!(rest.len() == 3, "bad inscribe length");

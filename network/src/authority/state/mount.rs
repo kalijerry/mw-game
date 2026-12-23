@@ -222,9 +222,7 @@ impl AuthorityState {
     }
     fn update_resident(&mut self, p: ChunkPos, chunk: Option<Chunk>) -> Result<()> {
         let mut payload = vec![u8::from(chunk.is_some())];
-        for v in [p.x, p.y, p.z] {
-            payload.extend(v.to_le_bytes());
-        }
+        mw_coord::put3(&mut payload, [p.x, p.y, p.z]);
         if let Some(c) = chunk {
             for (_, id) in c.iter() {
                 payload.extend(id.0.to_le_bytes());

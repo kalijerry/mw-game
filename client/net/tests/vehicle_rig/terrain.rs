@@ -1,6 +1,6 @@
 //! 联机载具测试的地形：石头平地上的小车和一条水道。
 use super::{MILL, TRUNK};
-use mw_world::{BlockPos, BlockRegistry, Chunk, ChunkPos, Registry};
+use mw_world::{BlockPos, BlockRegistry, Chunk, ChunkPos, Coord, Registry};
 use std::collections::BTreeMap;
 
 pub const FLOOR: i32 = 4;
@@ -25,7 +25,7 @@ pub fn terrain(blocks: &Registry) -> BTreeMap<ChunkPos, Chunk> {
             }
         }
     }
-    let mut put = |d: [i32; 3], block| {
+    let mut put = |d: [Coord; 3], block| {
         let p = CORE.offset(d);
         all.entry(p.chunk()).or_default().set(p.local(), block);
     };

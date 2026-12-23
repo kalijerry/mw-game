@@ -1,6 +1,7 @@
 //! 联机笔刷：客户端发来落点和参数，服务端按笔刷改方块。
 
 use anyhow::{Context, Result};
+use mw_coord::{coord, Coord};
 use mw_network::authority::{
     create_world, hash_ticket, AuthorityConfig, AuthorityGrants, AuthorityService, CommandPerm,
     LiveClient,
@@ -16,8 +17,8 @@ const TICKET: [u8; 32] = [55; 32];
 async fn a_brush_edits_around_the_clicked_cell() -> Result<()> {
     let home = tempfile::tempdir()?;
     let dir = home.path().join("save");
-    let at = create_world(&dir, 11)?.map(|v| v as i32);
-    let [x, y, z] = at.map(|v| v.div_euclid(CHUNK_SIZE));
+    let at = create_world(&dir, 11)?.map(|v| v as Coord);
+    let [x, y, z] = at.map(|v| v.div_euclid(coord(CHUNK_SIZE)));
     let mut store = DirStore::open(&dir, &Registry::new())?;
     store.put(ChunkPos::new(x, y, z), &Chunk::default());
     store.flush()?;
@@ -35,7 +36,8 @@ async fn a_brush_edits_around_the_clicked_cell() -> Result<()> {
     tokio::spawn(server.run());
 
     // 半径 1 不越出出生点所在的区块。
-    let [ax, ay, az] = at.map(|v| v.div_euclid(CHUNK_SIZE) * CHUNK_SIZE + CHUNK_SIZE / 2);
+    let [ax, ay, az] =
+        at.map(|v| v.div_euclid(coord(CHUNK_SIZE)) * coord(CHUNK_SIZE) + coord(CHUNK_SIZE / 2));
     let line = format!("//brushat {ax} {ay} {az} sphere base:stone 1");
     let (_, receipt) = c
         .submit_server_command(Mode::Tcp, OpId(1), &line)

@@ -5,6 +5,7 @@ use super::super::state::{build_state, handle_request};
 use super::super::terrain::{TerrainSnapshot, TERRAIN_ID};
 use super::super::{create_world, AuthorityConfig};
 use super::*;
+use mw_coord::Coord;
 use mw_world::{BlockId, BlockPos, ChunkPos};
 use std::path::Path;
 
@@ -26,7 +27,7 @@ fn open(dir: &Path) -> AuthorityState {
 /// 出生点所在的区块。
 fn home(dir: &Path) -> ChunkPos {
     let [x, y, z] = mw_save::read_world_meta(dir).unwrap().spawn.unwrap();
-    BlockPos::new(x as i32, y as i32, z as i32).chunk()
+    BlockPos::new(x as Coord, y as Coord, z as Coord).chunk()
 }
 
 fn place(st: &mut AuthorityState, at: BlockPos, name: &str) {

@@ -11,6 +11,7 @@ use anyhow::{anyhow, Context, Result};
 use mw_actions::base::{BaseStages, BaseViews};
 use mw_actions::reach::{check_aim, Sight};
 use mw_actions::Outcome;
+use mw_coord::{coord, Coord};
 use mw_mod_player::PlayerRead;
 use mw_mod_player::{Intent, Op, PlayerDomain, PlayerStage};
 use mw_runtime::action::{Domain, Ledger, ResKey};
@@ -25,7 +26,7 @@ use std::collections::VecDeque;
 /// 一堆正在变色的篝火。
 struct Burning {
     dim: DimensionId,
-    at: [i32; 3],
+    at: [Coord; 3],
     by: PlayerId,
     /// 当前颜色何时结束；0 表示第一种颜色还没点上。
     until_ms: u64,
@@ -58,7 +59,7 @@ pub(in crate::authority) fn plan_use(
     st: &mut AuthorityState,
     views: &BaseViews<'_>,
     player: PlayerId,
-    pos: [i32; 3],
+    pos: [Coord; 3],
 ) -> Result<Option<Used>> {
     let name = |b: BlockId| st.block_names.get(b.0 as usize).map(String::as_str);
     if !views
@@ -121,7 +122,7 @@ pub(in crate::authority) fn plan_use(
         next: queue,
         soil,
     });
-    let [x, y, z] = pos.map(|v| v.div_euclid(CHUNK_SIZE));
+    let [x, y, z] = pos.map(|v| v.div_euclid(coord(CHUNK_SIZE)));
     let chunk = ChunkPos::new(x, y, z);
     // 矿粉和创造模式什么都不消耗，只回个话。
     if !spend {
@@ -156,16 +157,16 @@ pub(in crate::authority) fn terrain(st: &AuthorityState) -> Result<&TerrainSnaps
     Ok(snapshot)
 }
 
-pub(in crate::authority) fn block_at(snap: &TerrainSnapshot, at: [i32; 3]) -> Option<BlockId> {
-    let chunk = at.map(|v| v.div_euclid(CHUNK_SIZE));
-    let local = at.map(|v| v.rem_euclid(CHUNK_SIZE) as u8);
+pub(in crate::authority) fn block_at(snap: &TerrainSnapshot, at: [Coord; 3]) -> Option<BlockId> {
+    let chunk = at.map(|v| v.div_euclid(coord(CHUNK_SIZE)));
+    let local = at.map(|v| v.rem_euclid(coord(CHUNK_SIZE)) as u8);
     let chunk = snap
         .chunks
         .get(&ChunkPos::new(chunk[0], chunk[1], chunk[2]))?;
     Some(chunk.get(mw_world::LocalPos::new(local[0], local[1], local[2])))
 }
 
-fn survey(st: &AuthorityState, at: [i32; 3]) -> Result<Vec<Flame>> {
+fn survey(st: &AuthorityState, at: [Coord; 3]) -> Result<Vec<Flame>> {
     let snap = terrain(st)?;
     let id = |name: &str| st.block_names.iter().position(|n| n == name);
     Ok(survey_with(
@@ -181,7 +182,7 @@ fn survey(st: &AuthorityState, at: [i32; 3]) -> Result<Vec<Flame>> {
 
 impl AuthorityState {
     /// 把 `at` 的篝火换成 `fire`；那里已经不是篝火返回假。
-    fn recolor(&mut self, at: [i32; 3], fire: &str) -> Result<bool> {
+    fn recolor(&mut self, at: [Coord; 3], fire: &str) -> Result<bool> {
         let now = block_at(terrain(self)?, at).and_then(|b| self.block_names.get(b.0 as usize));
         if !now.is_some_and(|n| is_campfire(n)) {
             return Ok(false);
@@ -195,15 +196,13 @@ impl AuthorityState {
     }
 
     /// `by` 还在这堆火旁边。
-    fn tending(&self, by: PlayerId, dim: &DimensionId, at: [i32; 3]) -> bool {
+    fn tending(&self, by: PlayerId, dim: &DimensionId, at: [Coord; 3]) -> bool {
         if self.dims.current(by).dim != *dim {
             return false;
         }
         let snap = self.players.snap(by, self.player_position(by));
         snap.core(by.0).is_some_and(|c| {
-            let far: f64 = (0..3)
-                .map(|i| (c.pose.pos[i] - f64::from(at[i])).powi(2))
-                .sum();
+            let far: f64 = (0..3).map(|i| (c.pose.pos[i] - at[i] as f64).powi(2)).sum();
             far <= f64::from(KEEP_REACH).powi(2)
         })
     }

@@ -47,7 +47,7 @@ use crate::{
 use mw_network::authority::{AuthorityCommand, ChatKind, LiveClient};
 use mw_network::sync::View;
 use mw_session::Outbox;
-use mw_world::{BlockRegistry, ChunkPos};
+use mw_world::{BlockRegistry, ChunkPos, Coord};
 use std::collections::{BTreeSet, HashMap, VecDeque};
 use std::sync::atomic::AtomicU64;
 use std::sync::{mpsc, Arc};
@@ -70,9 +70,9 @@ pub(crate) enum WorkerMsg {
         ack_seq: u64,
     },
     RefreshChunks(Vec<ChunkPos>),
-    QueryChest([i32; 3]),
-    QueryMachine([i32; 3]),
-    QueryVault([i32; 3], Option<PlanAsk>),
+    QueryChest([Coord; 3]),
+    QueryMachine([Coord; 3]),
+    QueryVault([Coord; 3], Option<PlanAsk>),
     EnableActors(
         usize,
         ActorNameTable,
@@ -116,10 +116,10 @@ struct Worker {
     srv_outbox: Outbox,
     min_server_serial: u64,
     queued_srv_cmds: VecDeque<String>,
-    queued_chests: VecDeque<[i32; 3]>,
-    queued_machines: VecDeque<[i32; 3]>,
+    queued_chests: VecDeque<[Coord; 3]>,
+    queued_machines: VecDeque<[Coord; 3]>,
     urgent: BTreeSet<ChunkPos>,
-    queued_vault: Option<([i32; 3], Option<crate::PlanAsk>)>,
+    queued_vault: Option<([Coord; 3], Option<crate::PlanAsk>)>,
     pending_chat: VecDeque<(u64, ChatKind, String)>,
     next_chat_id: u64,
     chat_cursor: u64,

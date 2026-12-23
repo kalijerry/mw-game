@@ -6,7 +6,7 @@ use mw_items::{ItemRegistry, ItemStack, PlayerInv};
 use mw_play::{Mode, Survival, VoxelGame};
 use mw_player::{FrameInput, MoveInput};
 use mw_stream::StreamConfig;
-use mw_world::{BlockPos, BlockRegistry};
+use mw_world::{BlockPos, BlockRegistry, Coord};
 use std::{path::PathBuf, sync::Arc, time::Duration, time::Instant};
 
 pub const SEED: i64 = 123;
@@ -37,7 +37,7 @@ pub struct Side {
     /// 这次右键要开的机器，或只是可使用的方块。
     opened: Option<BlockPos>,
     /// 出生点脚下那块地面上方的一格，场地按它定位。
-    origin: [i32; 3],
+    origin: [Coord; 3],
     pub seen: Seen,
     /// 见过的最低生命：回血快慢跟游戏时间走，两边不一样。
     pub(crate) lowest: u32,
@@ -57,7 +57,7 @@ impl Side {
     }
 
     /// 等人落稳，再在脚边搭一块 5×5 的石头台面，上面三层清空。
-    fn ready(game: VoxelGame, net: Option<Hosted>, origin: [i32; 3]) -> Self {
+    fn ready(game: VoxelGame, net: Option<Hosted>, origin: [Coord; 3]) -> Self {
         let items = game.shared_catalog().0;
         let mut inv = PlayerInv::new();
         inv.sync(&items);
@@ -144,7 +144,7 @@ impl Side {
     }
 
     /// 把场地里相对原点的一格改成 `block`。
-    pub fn set(&mut self, rel: [i32; 3], block: &str) {
+    pub fn set(&mut self, rel: [Coord; 3], block: &str) {
         let pos = self.at(rel[0], rel[1], rel[2]);
         let id = self.game.registry().lookup(block).expect(block);
         if self.game.block(pos) == Some(id) {
@@ -229,7 +229,7 @@ impl Side {
     }
 
     /// 右键后只等到那一格变了就停：变化有时限的玩法（篝火变色）等久了会变回去。
-    pub fn click_until_changed(&mut self, rel: [i32; 3]) {
+    pub fn click_until_changed(&mut self, rel: [Coord; 3]) {
         let pos = self.at(rel[0], rel[1], rel[2]);
         let was = self.game.block(pos);
         self.frame(FrameInput {
@@ -267,7 +267,7 @@ impl Side {
     }
 
     /// 按住左键直到相对原点的那一格空了。
-    pub fn dig(&mut self, rel: [i32; 3]) {
+    pub fn dig(&mut self, rel: [Coord; 3]) {
         let pos = self.at(rel[0], rel[1], rel[2]);
         let deadline = Instant::now() + Duration::from_secs(60);
         while self.game.block(pos) != Some(mw_world::AIR) {
@@ -288,7 +288,7 @@ impl Side {
     }
 }
 
-fn origin(dir: &std::path::Path) -> [i32; 3] {
+fn origin(dir: &std::path::Path) -> [Coord; 3] {
     let floor = mw_save::read_world_meta(dir).unwrap().spawn.unwrap();
-    floor.map(|v| v as i32)
+    floor.map(|v| v as Coord)
 }

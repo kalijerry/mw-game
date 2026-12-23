@@ -148,6 +148,7 @@ fn install_pack_sites(
         sites.watch_needs::<mw_packs::GeneratorView>(mw_packs::GENERATOR_ID);
         sites.watch_fed_by_chest::<mw_packs::GeneratorView>(mw_packs::GENERATOR_ID);
         sites.watch_beams::<mw_packs::BeamView>(mw_packs::BEAM_ID);
+        sites.watch_signals::<mw_packs::BeamView>(mw_packs::BEAM_ID);
         sites.watch_stock::<mw_packs::BeamView>(mw_packs::BEAM_ID);
         sites.watch_generation::<mw_packs::LatticeView>(mw_packs::LATTICE_ID);
         sites.watch_power::<mw_packs::PlanterView>(mw_packs::PLANTER_ID);

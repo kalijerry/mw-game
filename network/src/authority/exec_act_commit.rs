@@ -8,6 +8,7 @@ use super::terrain::{TerrainSnapshot, TERRAIN_ID};
 use anyhow::{anyhow, bail, Result};
 use mw_actions::base::BaseStages;
 use mw_actions::HandoffKind;
+use mw_coord::{coord, Coord};
 use mw_journal::Handoff;
 use mw_mod_drops::DROPS_ID;
 use mw_mod_terrain::TerrainStage;
@@ -17,8 +18,8 @@ use mw_session::{Digest, OpId, PlayerId};
 use mw_world::{ChunkPos, CHUNK_SIZE};
 use std::collections::BTreeSet;
 
-fn chunk_of_cell(pos: [i32; 3]) -> ChunkPos {
-    let [x, y, z] = pos.map(|v| v.div_euclid(CHUNK_SIZE));
+fn chunk_of_cell(pos: [Coord; 3]) -> ChunkPos {
+    let [x, y, z] = pos.map(|v| v.div_euclid(coord(CHUNK_SIZE)));
     ChunkPos::new(x, y, z)
 }
 

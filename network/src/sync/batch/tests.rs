@@ -1,5 +1,6 @@
 use super::*;
 use crate::sync::{Publication, Scene};
+use mw_coord::{coord, Coord};
 use mw_world::{BlockId, Chunk, LocalPos, NameTable, Registry};
 
 fn registry(n: usize) -> Registry {
@@ -20,7 +21,7 @@ fn publications(reg: &Registry, count: i32) -> Vec<Publication> {
                 chunk.set(LocalPos::from_index(i), BlockId(1 + x as u32 % 3));
             }
             let scene = Scene {
-                pos: ChunkPos::new(x, 0, 0),
+                pos: ChunkPos::new(coord(x), 0, 0),
                 revision: 1,
                 chunk,
                 entities: Default::default(),
@@ -36,7 +37,9 @@ fn parts(pubs: &[Publication], tag: [u8; 32]) -> Vec<Item> {
 }
 
 fn wanted(count: i32) -> Vec<(ChunkPos, Option<&'static View>)> {
-    (0..count).map(|x| (ChunkPos::new(x, 0, 0), None)).collect()
+    (0..count)
+        .map(|x| (ChunkPos::new(coord(x), 0, 0), None))
+        .collect()
 }
 
 fn tables_of(reply: &Reply) -> Vec<Option<Arc<Tables>>> {
@@ -75,7 +78,7 @@ fn name_tables_travel_once_and_never_again() {
         assert_eq!(how, Transfer::Full);
         // 与单块请求解出来的完全一样，标签也一样，差量才接得上。
         let whole = pubs[x].reply_for_test([0; 32]);
-        let pos = ChunkPos::new(x as i32, 0, 0);
+        let pos = ChunkPos::new(x as Coord, 0, 0);
         let (_, single) = crate::sync::decode::decode(&whole[4..], pos, None, &reg, None).unwrap();
         assert_eq!(view, single);
     }
@@ -143,7 +146,7 @@ async fn requests_round_trip() {
         known: vec![[3; 32], [4; 32]],
         defer: false,
         wanted: vec![
-            (ChunkPos::new(-1, 2, i32::MAX), None),
+            (ChunkPos::new(-1, 2, coord(i32::MAX)), None),
             (ChunkPos::new(0, 0, 0), Some([9; 32])),
         ],
     };

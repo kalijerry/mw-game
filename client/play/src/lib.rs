@@ -21,6 +21,8 @@ mod beds;
 pub mod bench;
 mod blocks;
 mod booms;
+#[cfg(feature = "combat")]
+mod bow;
 mod bucket_use;
 pub mod build_tool;
 mod camera_view;

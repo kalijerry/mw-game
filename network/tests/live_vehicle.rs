@@ -1,6 +1,7 @@
 //! 联机载具：出发、驾驶、跟着车走、停回地上，放下整车，在车上挖放，以及崩溃重开后方块和物品不多也不少。
 
 use anyhow::{anyhow, Context, Result};
+use mw_coord::{coord, Coord};
 use mw_network::{
     authority::{PlayerPose, VehicleAsk},
     identity::Identity,
@@ -87,12 +88,12 @@ async fn a_kit_is_spent_once_and_the_truck_survives_a_crash() -> Result<()> {
     let id = Identity::load_or_create(&home.path().join("id"))?;
     let mut me = Me::join(&dir, &id, 1).await?;
     // 空着手放不了。
-    let north = [10, FLOOR + 1, 5];
+    let north = [10, coord(FLOOR + 1), 5];
     assert!(me.send(4, 0, north).await.is_err());
     me.give(KIT, 1).await?;
     assert_eq!(held(&me, KIT).await?, 1);
     // 抬到最高也还撞着场地上的小车：不扣物品。
-    assert!(me.send(4, 0, [10, FLOOR - 1, 11]).await.is_err());
+    assert!(me.send(4, 0, [10, coord(FLOOR - 1), 11]).await.is_err());
     assert!(me.look(None).await?.told.is_some());
     assert_eq!(held(&me, KIT).await?, 1);
 
@@ -129,7 +130,7 @@ async fn blocks_are_dug_and_placed_aboard_and_survive_a_crash() -> Result<()> {
     me.send(0, 0, CORE).await?;
     let car = me.look(None).await?.vehicles[0].clone();
     let core = car.core.context("core")?;
-    let beside = |d: [i32; 3]| [0, 1, 2].map(|i| core[i] + d[i]);
+    let beside = |d: [Coord; 3]| [0, 1, 2].map(|i| core[i] + d[i]);
     let cells = |f: &mw_network::authority::VehicleFrame| {
         f.vehicles[0].blocks.as_ref().map(|b| b.cells.len())
     };
@@ -202,7 +203,9 @@ async fn a_wall_keeps_people_on_the_ground_from_digging_the_car_behind_it() -> R
     let home = tempfile::tempdir()?;
     let dir = home.path().join("save");
     let wall: Vec<_> = (FLOOR + 1..FLOOR + 6)
-        .flat_map(|y| (5..=13).map(move |z| (mw_world::BlockPos::new(11, y, z), "base:stone")))
+        .flat_map(|y| {
+            (5..=13).map(move |z| (mw_world::BlockPos::new(11, coord(y), z), "base:stone"))
+        })
         .collect();
     make_save_with(&dir, [13, i64::from(FLOOR), 9], &wall, None)?;
     let id = Identity::load_or_create(&home.path().join("id"))?;

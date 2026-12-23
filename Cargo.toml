@@ -38,6 +38,7 @@ mw-mod-claims = { path = "crates/mw-mod-claims" }
 mw-mod-chronicle = { path = "crates/mw-mod-chronicle" }
 mw-mod-automation = { path = "crates/mw-mod-automation" }
 mw-worldgen = { path = "crates/mw-worldgen" }
+mw-transport = { path = "crates/mw-transport" }
 mw-runtime = { path = "crates/mw-runtime" }
 mw-factory-host = { path = "crates/mw-factory-host" }
 mw-filter = { path = "crates/mw-filter" }
@@ -117,6 +118,7 @@ mw-ring = { path = "crates/mw-ring" }
 mw-space = { path = "crates/mw-space" }
 mw-space-store = { path = "crates/mw-space-store" }
 mw-space-walk = { path = "crates/mw-space-walk" }
+mw-passengers = { path = "crates/mw-passengers" }
 mw-motion = { path = "crates/mw-motion" }
 mw-physics = { path = "crates/mw-physics" }
 mw-vehicle = { path = "crates/mw-vehicle" }

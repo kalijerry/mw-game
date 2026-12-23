@@ -1,12 +1,13 @@
 //! `MWG1` 回复开头的机器进出面段：`数量 u32 · 每台 [格 3×i32 · 打包值 u16]`，小端。
 //! 段后面紧接在途货段。
 
+use crate::cells;
 use anyhow::{ensure, Result};
 use mw_factory_host::FaceMark;
 
 /// 回复里最多带的机器数。
 pub const MAX_FACES: usize = 512;
-const ENTRY: usize = 14;
+const ENTRY: usize = cells::BYTES + 2;
 pub(crate) const MAX_FACE_BYTES: usize = 4 + MAX_FACES * ENTRY;
 
 /// 编码为规范小端字节，超出上限的部分丢掉。
@@ -15,9 +16,7 @@ pub fn encode_faces(marks: &[FaceMark]) -> Vec<u8> {
     let mut out = Vec::with_capacity(4 + marks.len() * ENTRY);
     out.extend_from_slice(&(marks.len() as u32).to_le_bytes());
     for m in marks {
-        for v in m.cell {
-            out.extend_from_slice(&v.to_le_bytes());
-        }
+        cells::put(&mut out, m.cell);
         out.extend_from_slice(&m.faces.to_le_bytes());
     }
     out
@@ -32,11 +31,8 @@ pub fn decode_faces(bytes: &[u8]) -> Result<(Vec<FaceMark>, &[u8])> {
     ensure!(bytes.len() >= end, "truncated face section");
     let mut out = Vec::with_capacity(n);
     for raw in bytes[4..end].chunks_exact(ENTRY) {
-        let mut cell = [0; 3];
-        for (v, b) in cell.iter_mut().zip(raw.chunks_exact(4)) {
-            *v = i32::from_le_bytes(b.try_into()?);
-        }
-        let faces = u16::from_le_bytes(raw[12..].try_into()?);
+        let (cell, faces) = cells::split(raw)?;
+        let faces = u16::from_le_bytes(faces.try_into()?);
         out.push(FaceMark { cell, faces });
     }
     Ok((out, &bytes[end..]))

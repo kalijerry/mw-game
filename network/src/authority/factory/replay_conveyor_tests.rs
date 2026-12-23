@@ -8,6 +8,7 @@ use crate::authority::handoff::HandoffLog;
 use crate::authority::handoff_replay::recover;
 use crate::authority::pack_wire;
 use crate::authority::terrain::TerrainSnapshot;
+use mw_coord::Coord;
 use mw_items::ItemStack;
 use mw_mod_containers::Containers;
 use mw_world::{BlockPos, BlockRegistry, Chunk, ChunkPos, AIR};
@@ -19,7 +20,7 @@ const DEST: BlockPos = BlockPos::new(15, 1, 1);
 const COUNT: u32 = 8;
 const CHECKPOINTS: [u64; 4] = [1_300, 1_700, 2_900, 9_000];
 
-const fn at(x: i32, y: i32, z: i32) -> BlockPos {
+const fn at(x: Coord, y: Coord, z: Coord) -> BlockPos {
     BlockPos::new(x, y, z)
 }
 
@@ -33,7 +34,7 @@ const LAYOUT: [(&str, BlockPos); 7] = [
     ("base:wind_hub", at(12, 1, 2)),
 ];
 
-fn arr(p: BlockPos) -> [i32; 3] {
+fn arr(p: BlockPos) -> [Coord; 3] {
     [p.x, p.y, p.z]
 }
 

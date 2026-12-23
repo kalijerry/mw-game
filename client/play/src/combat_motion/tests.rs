@@ -63,6 +63,7 @@ fn sample_actor(id: u64) -> ActorRenderInstance {
         kind_name: "base:mob_wanderer".into(),
         pos: [1.0, 2.0, 3.0],
         yaw: 0.0,
+        tilt: [0.0; 2],
         half_width: 0.35,
         height: 1.8,
     }

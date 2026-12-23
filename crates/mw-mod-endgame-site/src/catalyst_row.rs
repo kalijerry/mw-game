@@ -8,8 +8,12 @@ use mw_power::{Port, Power, PowerClient};
 
 /// 料口不够任何一种时按这种报缺料。
 pub(crate) const PLAIN: u8 = 1;
-/// 加工功率，单位每秒（暂定）。
+/// 小炉一批的加工功率，单位每秒（暂定）。
 pub const CATALYST_POWER: Power = 1_000;
+/// 三轴天仪一批的加工功率，单位每秒：做得多，每批摊得少（暂定，待平衡）。
+const GIANT_POWER: Power = 300;
+/// 每多一批并行，炉内多一只这么大的残液槽，毫升。
+const TANK_ML: u64 = 4_000;
 /// 口在数组里的序号。
 pub(crate) const ITEM_IN: usize = 0;
 pub(crate) const ITEM_OUT: usize = 1;
@@ -98,10 +102,20 @@ pub(crate) fn new_unit(tier: u8) -> CatalystUnit {
         width: 1,
         seq: 0,
     };
-    CatalystUnit::new(port, Forge::new(1, 0, 0, 4_000), CATALYST_POWER)
+    CatalystUnit::new(port, Forge::new(1, 0, 0, TANK_ML), CATALYST_POWER)
 }
 
 impl Row {
+    /// 按炉体大小和线圈档位定同时开几批（汇聚拉满时再翻倍）、每批多少功率（暂定，待平衡）。
+    pub fn set_body(&mut self, giant: bool) {
+        let (batches, power) = match (giant, self.coil) {
+            (false, _) => (1, CATALYST_POWER),
+            (true, ..=6) => (8, GIANT_POWER),
+            (true, _) => (32, GIANT_POWER),
+        };
+        self.unit.set_scale(batches, power);
+    }
+
     pub fn new(tier: u8) -> Self {
         Self {
             unit: new_unit(tier),
@@ -134,7 +148,7 @@ impl Row {
             self.unit.take_residue(moved);
         }
         self.wait = None;
-        // 汇聚度拉满时可以同时做两批，有空位就接着备料。
+        // 大炉一次做许多批，汇聚度拉满时再翻倍，有空位就接着备料。
         while self.unit.forge().in_flight() < self.slots() {
             self.wait = self.feed(ids);
             if self.wait.is_some() {
@@ -144,8 +158,7 @@ impl Row {
     }
 
     fn slots(&self) -> usize {
-        let p = self.unit.next_mode().permille();
-        (1_000 + p) as usize / 1_000
+        self.unit.slots(self.port.map_or(0, |p| p.capacity()))
     }
 
     /// 料口里够哪种就炼哪种；炉里、出口都清空了才换。
@@ -198,8 +211,13 @@ impl Row {
                 })
                 .sum::<u64>()
         });
-        let batches = self.unit.forge().in_flight() as u64 + 1;
-        if self.unit.forge().residue_ml > 0 || room.unwrap_or(0) < made * batches {
+        let forge = self.unit.forge();
+        let batches = forge.in_flight() as u64 + 1;
+        // 出口一次装不下的那部分先留在大炉自己的槽里。
+        let inside = forge.residue_cap_ml - TANK_ML;
+        if forge.residue_ml > inside
+            || room.unwrap_or(0) + inside < forge.residue_ml + made * batches
+        {
             return Some(CatalystWait::ResidueFull);
         }
         self.hatches[ITEM_IN].with(|m| {

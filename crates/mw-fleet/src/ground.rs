@@ -22,6 +22,11 @@ pub(crate) fn pos([x, y, z]: Cell3) -> BlockPos {
     BlockPos::new(coord(x), coord(y), coord(z))
 }
 
+/// 外形里记的格子坐标。
+pub(crate) fn seen_pos([x, y, z]: [Coord; 3]) -> BlockPos {
+    BlockPos::new(x, y, z)
+}
+
 pub(crate) fn cell(p: BlockPos) -> Cell3 {
     delta3([p.x, p.y, p.z], [0; 3])
 }

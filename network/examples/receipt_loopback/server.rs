@@ -1,6 +1,7 @@
 //! 独立服务端。控制管道只协调预热与结束，客户端计算自己的时延、命中与重同步次数。
 use super::{pos, registry, Config, CHUNKS};
 use anyhow::{ensure, Context, Result};
+use mw_coord::{coord, Coord};
 use mw_network::{
     identity::Identity,
     sync::{Entity, Publication, Scene, SyncService},
@@ -42,7 +43,11 @@ fn publications(registry: &Registry, large: bool, chunks: usize) -> Result<Vec<P
             .map(|n| {
                 let entity = Entity {
                     kind: 2,
-                    pos: [i as i32 * 16000 + 1000 * (n % 16), 1000, 1000 * (n / 16)],
+                    pos: [
+                        coord(i as i32 * 16000 + 1000 * (n % 16)),
+                        1000,
+                        coord(1000 * (n / 16)),
+                    ],
                     data: vec![n as u8; size],
                 };
                 ((256 * i) as u64 + n as u64 + 1, entity)
@@ -104,7 +109,7 @@ pub(super) async fn run(cfg: Config, args: &[String]) -> Result<()> {
                 && *ticket == [id; 32]
                 && p.y == 0
                 && p.z == 0
-                && (0..chunks as i32).contains(&p.x)
+                && (0..chunks as Coord).contains(&p.x)
                 && (!cfg.split || p.x as usize / CHUNKS + 1 == id as usize))
                 .then_some((PlayerId(u64::from(id)), 1))
         },
