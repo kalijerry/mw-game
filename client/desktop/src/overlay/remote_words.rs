@@ -6,7 +6,37 @@ use mw_ui::i18n::{item_name, tr, tr_args};
 
 /// 换成本机语言；不认识的原话返回 `None`。
 pub(crate) fn server_words(message: &str) -> Option<String> {
-    refusal(message).or_else(|| report(message))
+    missing(message)
+        .or_else(|| refusal(message))
+        .or_else(|| summary(message))
+        .or_else(|| report(message))
+}
+
+/// 指定的玩家不在线。
+fn missing(message: &str) -> Option<String> {
+    let (_, rest) = message.split_once("no online player named ")?;
+    let (name, list) = rest.split_once(" (online: ")?;
+    let list = list.split(')').next()?;
+    Some(tr_args(
+        "desk.exec.no_player",
+        &[("name", name), ("list", list)],
+    ))
+}
+
+/// 对别的玩家做完后的汇总：`动作 -> 名字, 名字`。
+fn summary(message: &str) -> Option<String> {
+    let (done, names) = message.split_once(" -> ")?;
+    let what = match done.strip_prefix("teleported to ") {
+        // 传到某个玩家或路标时，保留目的地。
+        Some(to) if to.parse::<f64>().is_err() && !to.contains(' ') => {
+            tr_args("desk.exec.tp_to", &[("to", to)])
+        }
+        _ => report(done).unwrap_or_else(|| format!("/{done}")),
+    };
+    Some(tr_args(
+        "desk.exec.for_players",
+        &[("what", &what), ("names", names)],
+    ))
 }
 
 /// 拒绝原因：可能裹在别的错误文字里，按包含匹配。
@@ -77,6 +107,10 @@ mod tests {
             "killed, death 1 relic -1 73 -1 moved 16",
             "unsafe or unauthorized destination",
             "player has not joined",
+            "gave base:stone x5 -> guest",
+            "teleported to host -> guest",
+            "gamemode creative -> guest, third",
+            "no online player named bob (online: host, guest)",
         ] {
             let words = server_words(said);
             assert!(words.is_some_and(|w| w != said), "{said}");

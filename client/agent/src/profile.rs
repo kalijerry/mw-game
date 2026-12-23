@@ -1,6 +1,5 @@
 //! 无头代理运行模式与默认拒绝工具策略，复用 `mw-playtest` 契约。
 
-use crate::host::Host;
 use crate::session::{OpenOptions, Session};
 pub use mw_playtest::{AgentProfile, McpRole, ToolPolicy};
 use serde_json::Value;
@@ -13,7 +12,6 @@ impl Default for OpenOptions {
             creative: false,
             dir: None,
             flat: false,
-            classic: false,
             // 默认保持 dev 以兼容既有 #2454 MCP 与脚本入口；仅显式 authentic 时收紧门禁。
             profile: AgentProfile::Dev,
             replay_out: None,
@@ -27,9 +25,9 @@ impl Session {
         self.policy.profile
     }
 
-    /// 返回本地宿主实际传入 `Headless::open` 的作弊开关；旧单机返回 `None`。
-    pub fn host_cheats(&self) -> Option<bool> {
-        self.host.as_ref().map(Host::cheats)
+    /// 返回本地宿主实际传入 `Headless::open` 的作弊开关。
+    pub fn host_cheats(&self) -> bool {
+        self.host.cheats()
     }
 }
 

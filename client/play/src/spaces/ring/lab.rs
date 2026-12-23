@@ -159,6 +159,33 @@ impl VoxelGame {
         self.dim.spaces.rider.constraint()
     }
 
+    /// 读取玩家在指定大环上的法向支持载荷（格/秒²）与是否受磁力靴约束（供星航 HUD 使用）。
+    #[must_use]
+    pub(crate) fn ring_hud_load(&self, key: SpaceKey) -> (f64, bool) {
+        let on_this = self.dim.spaces.rider.current() == Some(key);
+        let contact = self.dim.spaces.rider.contact();
+        let constrained = on_this && (contact.constrained || self.ring_constraint().is_some());
+        if on_this && contact.normal_load_per_mass.abs() > 1e-4 {
+            return (contact.normal_load_per_mass, constrained);
+        }
+        let spin_load = self
+            .dim
+            .spaces
+            .rings
+            .get(&key)
+            .and_then(|ring| {
+                let shape = ring_shape_of(self.dim.spaces.spaces.get(key)?);
+                let now =
+                    Time::from_ms(i64::try_from(self.dim.simulation.now_ms()).unwrap_or(i64::MAX));
+                let ext_g = self.dim.spaces.ring_external_gravity(key);
+                let (_, sample) = ring.frame_sample_for(shape, now, ext_g)?;
+                let omega = sample.spin_local[2];
+                Some(omega * omega * shape.inner_deck_radius())
+            })
+            .unwrap_or(0.0);
+        (spin_load, constrained)
+    }
+
     /// 从失重区或任意位置把玩家送回指定大环内甲板入口（共转、清掉路径历史）。
     pub fn return_to_ring_entrance(&mut self, key: SpaceKey) -> Result<(), String> {
         let ring = self

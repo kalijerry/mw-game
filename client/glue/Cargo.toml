@@ -32,6 +32,7 @@ mw-world = { path = "../../crates/mw-world" }
 # 台架测试要带全部玩法包装配。
 mw-factory-host = { path = "../../crates/mw-factory-host" }
 mw-local-host = { path = "../host" }
+mw-net = { path = "../net", features = ["trace"] }
 mw-mod-containers = { path = "../../crates/mw-mod-containers" }
 mw-net-glue = { path = ".", features = ["headless"] }
 mw-command = { path = "../../crates/mw-command" }

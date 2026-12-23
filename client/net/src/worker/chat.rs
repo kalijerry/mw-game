@@ -214,6 +214,7 @@ impl Worker {
         self.emit(SessionEvent::Roster {
             revision: snap.revision,
             players,
+            names: snap.names,
         });
     }
 }

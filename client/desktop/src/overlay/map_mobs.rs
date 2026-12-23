@@ -129,7 +129,7 @@ impl Dots {
         {
             let c = view.place(dot.feet[0], dot.feet[2]);
             if view.visible(c, DOT) {
-                super::map_draw::arrow_of(p, c, dot.yaw, 6., Color32::WHITE);
+                super::map_draw::arrow_of(p, c, view.heading(dot.yaw), 6., Color32::WHITE);
                 if self.show.shows(MapMark::Names) {
                     let name = tr_args("desk.net.player_row", &[("id", &dot.id.to_string())]);
                     label(p, view, c, &name);

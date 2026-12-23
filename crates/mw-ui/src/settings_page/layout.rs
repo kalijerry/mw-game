@@ -1,9 +1,10 @@
 //! 设置页响应式布局几何与分组表定义（桌面左侧导航栏 / Compact 顶部页签 + 分区行模型）。
 
+use super::interface_rows::INTERFACE;
 use super::sections::section_header_before;
 use super::Entry;
 use crate::draw::Rect;
-use crate::settings::{Field, MapMark, FIELDS};
+use crate::settings::{Field, FIELDS};
 use crate::theme::PAD;
 use crate::tokens::Breakpoint;
 
@@ -76,25 +77,7 @@ pub const TABS: [(&str, &[Cell]); 6] = [
             Cell::Field(Field::AudioUi),
         ],
     ),
-    (
-        "settings.tab.interface",
-        &[
-            Cell::Field(Field::GuiScale),
-            Cell::Field(Field::UiStyle),
-            Cell::Field(Field::UiBrightness),
-            Cell::Field(Field::Language),
-            Cell::Field(Field::LookPanel),
-            Cell::Field(Field::AdvancedTips),
-            Cell::Field(Field::MapMark(MapMark::Hostile)),
-            Cell::Field(Field::MapMark(MapMark::Animal)),
-            Cell::Field(Field::MapMark(MapMark::Villager)),
-            Cell::Field(Field::MapMark(MapMark::Player)),
-            Cell::Field(Field::MapMark(MapMark::Item)),
-            Cell::Field(Field::MapMark(MapMark::Other)),
-            Cell::Field(Field::MapMark(MapMark::Heads)),
-            Cell::Field(Field::MapMark(MapMark::Names)),
-        ],
-    ),
+    ("settings.tab.interface", INTERFACE),
     (
         "settings.tab.dev",
         &[

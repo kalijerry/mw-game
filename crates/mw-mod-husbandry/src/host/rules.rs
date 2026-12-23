@@ -6,6 +6,7 @@ use crate::{
     DIRECT_JUVENILE_MS,
 };
 use mw_runtime::local::Interval;
+use mw_world::sim_range::SimRange;
 use mw_world::{BlockPos, ChunkPos, WorldEvent};
 use std::collections::BTreeSet;
 
@@ -184,25 +185,35 @@ impl HusbandryHost {
         time: Interval,
         host: &mut dyn PastureHost,
     ) -> bool {
-        self.step_in(now, events, time, host, &|_| true)
+        self.step_in(now, events, time, host, None)
     }
 
-    /// 仅推进满足 `active` 的区块内的牧场与野生牲畜生成；范围外保留脏标记，重新进入后继续。
+    /// 仅推进 `sim` 范围内（`None` 时全部）的牧场与野生牲畜生成；范围外保留脏标记，重新进入后继续。
     pub fn step_in(
         &mut self,
         now: u64,
         events: &[WorldEvent],
         time: Interval,
         host: &mut dyn PastureHost,
-        active: &dyn Fn(ChunkPos) -> bool,
+        sim: Option<&SimRange>,
     ) -> bool {
+        let active = |c| sim.is_none_or(|range| range.contains(c));
         for ev in events {
             if let WorldEvent::ChunkLoaded(chunk) = *ev {
                 self.dirty.insert(chunk);
             }
         }
-        let active_dirty: BTreeSet<ChunkPos> =
-            self.dirty.iter().copied().filter(|&c| active(c)).collect();
+        // 范围外的一直留着，视距大时有好几万块，不能每步都看一遍。
+        let active_dirty: BTreeSet<ChunkPos> = match sim {
+            Some(range) => {
+                let picked = range.pick(|span| self.dirty.range(span).copied());
+                for c in &picked {
+                    self.dirty.remove(c);
+                }
+                picked.into_iter().collect()
+            }
+            None => std::mem::take(&mut self.dirty),
+        };
         if !active_dirty.is_empty() {
             self.sys.populate_herds(&active_dirty, host);
         }
@@ -221,7 +232,6 @@ impl HusbandryHost {
                 active(c) && (active_dirty.contains(&c) || (time.to > time.from && host.loaded(*p)))
             })
             .collect();
-        self.dirty.retain(|&c| !active(c));
         for pos in keys {
             self.sys.pasture_mut().advance_pen(pos, now, host);
         }

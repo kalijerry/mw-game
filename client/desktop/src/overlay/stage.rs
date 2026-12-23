@@ -56,7 +56,11 @@ pub(super) fn reserve_look_card(stage: &mut Stage, rect: Option<Rect>) {
 
 /// 若当前可见触屏按钮，将其外包边界矩形逐一登记进 `Stage`（防止 HUD 文字压住触屏热区）。
 pub(super) fn reserve_touch(stage: &mut Stage, rects: &[Rect]) {
-    const NAMES: [&str; 4] = ["touch_0", "touch_1", "touch_2", "touch_3"];
+    const NAMES: [&str; 16] = [
+        "touch_0", "touch_1", "touch_2", "touch_3", "touch_4", "touch_5", "touch_6", "touch_7",
+        "touch_8", "touch_9", "touch_10", "touch_11", "touch_12", "touch_13", "touch_14",
+        "touch_15",
+    ];
     for (r, id) in rects.iter().zip(NAMES) {
         if r.width() > 0.0 && r.height() > 0.0 {
             stage.reserve(id, Layer::Hud, to_layout(*r));
@@ -112,14 +116,7 @@ mod tests {
     use crate::overlay::goal::{draw_goal_card, LABEL_PAD};
 
     fn entry(stage: &Stage, id: &str) -> Rect {
-        from_layout(
-            stage
-                .entries()
-                .iter()
-                .find(|e| e.id == id)
-                .unwrap_or_else(|| panic!("missing stage entry: {id}"))
-                .rect,
-        )
+        from_layout(stage.entries().iter().find(|e| e.id == id).unwrap().rect)
     }
 
     fn base_info() -> HudInfo<'static> {
@@ -175,6 +172,8 @@ mod tests {
             toasts: Vec::new(),
             toast_queued: 0,
             frozen_badge: None,
+            space_hud: None,
+            phase_sec: 0.0,
         }
     }
 

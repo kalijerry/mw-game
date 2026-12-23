@@ -3,6 +3,12 @@
 set -euo pipefail
 cd "$(dirname "${BASH_SOURCE[0]}")/../.."
 
+# 设了 MW_SYMBOLS 时另存一份行号符号（见 symbols.sh），交给玩家的程序不变大。
+if [[ -n "${MW_SYMBOLS:-}" && "${MW_WIN_CROSS:-}" != 1 ]]; then
+    source tools/release/symbols.sh
+    symbols_env
+fi
+
 # macOS 只出 Apple 芯片版，运行器本身就是这个架构。MW_WIN_CROSS=1 时在 Linux 上编 Windows 版
 # （环境由 win_cross.sh 准备），编出来的程序这里跑不了，冒烟和服务端验收挪到 Windows 打包任务里。
 native() {
@@ -20,6 +26,7 @@ native() {
         (cd "$workspace" && cargo build --release --locked "$@")
         binary="$target/release/$name"
         if [[ "$RUNNER_OS" == Windows ]]; then binary+=.exe; fi
+        if [[ -n "${MW_SYMBOLS:-}" ]]; then symbols_split "$binary" "$name"; fi
     fi
 }
 
@@ -67,6 +74,11 @@ relay)
     # 联机中继与打洞服务，与服务端共用根工具链。
     native . mw-relayd network/target -p mw-relayd --target-dir network/target
     echo "RELAY=$binary" >> "$MW_OUTPUT"
+    ;;
+symbolize)
+    # 崩溃报告还原工具，随符号包归档，不进玩家的包。
+    native . mw-symbolize network/target -p mw-symbolize --target-dir network/target
+    echo "SYMBOLIZE=$binary" >> "$MW_OUTPUT"
     ;;
 *) echo "未知发版步骤 $1" >&2; exit 1 ;;
 esac

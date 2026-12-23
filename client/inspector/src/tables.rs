@@ -2,8 +2,9 @@
 
 use crate::curves;
 use crate::state::{State, Tab};
+use crate::theme;
 use crate::view::duration;
-use egui::{Color32, Grid, RichText, ScrollArea, Ui};
+use egui::{Grid, RichText, ScrollArea, Ui};
 use mw_trace_model::Verdict;
 
 /// 一张表最多列这么多行。
@@ -11,7 +12,7 @@ const ROWS: usize = 60;
 
 fn heads(ui: &mut Ui, names: &[&str]) {
     for n in names {
-        ui.label(RichText::new(*n).color(Color32::GRAY));
+        ui.label(RichText::new(*n).color(theme::TEXT_SECONDARY));
     }
     ui.end_row();
 }
@@ -68,9 +69,9 @@ fn changes(ui: &mut Ui, state: &State) {
         heads(ui, &["线程", "位置", "旧", "新", "变化", "结论"]);
         for c in state.changes.iter().take(ROWS) {
             let (word, color) = match c.verdict {
-                Verdict::Faster => ("可能变快", Color32::from_rgb(120, 190, 140)),
-                Verdict::Slower => ("可能变慢", Color32::from_rgb(230, 120, 110)),
-                Verdict::Unclear => ("分不清", Color32::GRAY),
+                Verdict::Faster => ("可能变快", theme::LOGISTICS),
+                Verdict::Slower => ("可能变慢", theme::DANGER),
+                Verdict::Unclear => ("分不清", theme::TEXT_SECONDARY),
             };
             ui.label(&c.lane);
             ui.label(&c.name);

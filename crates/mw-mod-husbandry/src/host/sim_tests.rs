@@ -3,6 +3,7 @@
 use super::*;
 use mw_runtime::local::Interval;
 use mw_runtime::Coord;
+use mw_world::sim_range::SimRange;
 use mw_world::{ChunkPos, WorldEvent};
 
 struct DummyPasture {
@@ -39,11 +40,9 @@ fn frozen_pen_skips_step_until_reentering_active_range() {
     assert_eq!(host.feed(pos, 0, &mut world), TroughUse::Fed);
 
     let events = [WorldEvent::ChunkLoaded(ChunkPos::new(0, 0, 0))];
-    assert!(
-        !host.step_in(0, &events, Interval { from: 0, to: 0 }, &mut world, &|_| {
-            false
-        })
-    );
+    let still = Interval { from: 0, to: 0 };
+    let nowhere = SimRange::empty();
+    assert!(!host.step_in(0, &events, still, &mut world, Some(&nowhere)));
     // 注意 step_in 在没有活跃脏块且 time.to > time.from 时仍返回 true，但不推进范围外畜栏。
     let before = host.save();
     host.step_in(
@@ -54,7 +53,7 @@ fn frozen_pen_skips_step_until_reentering_active_range() {
             to: 60_000,
         },
         &mut world,
-        &|_| false,
+        Some(&nowhere),
     );
     assert_eq!(host.save(), before, "冻结期间畜栏状态不得变化");
 
@@ -66,6 +65,6 @@ fn frozen_pen_skips_step_until_reentering_active_range() {
             to: 120_000,
         },
         &mut world,
-        &|c| c == ChunkPos::new(0, 0, 0),
+        Some(&SimRange::new(vec![ChunkPos::new(0, 0, 0)], 0, [].into())),
     ));
 }
