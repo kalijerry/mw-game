@@ -16,10 +16,10 @@ struct WallAt {
 
 impl Ground for WallAt {
     fn cell(&self, p: [Coord; 3]) -> Option<Cell> {
-        Some(Cell {
-            solid: p[1] < 5 || (p[0] == coord(self.wall_x) && (5..=12).contains(&p[1])),
-            liquid: false,
-        })
+        Some(Cell::whole(
+            p[1] < 5 || (p[0] == coord(self.wall_x) && (5..=12).contains(&p[1])),
+            false,
+        ))
     }
     fn light(&self, _: [Coord; 3]) -> u8 {
         0
@@ -132,7 +132,7 @@ fn mob_against_wall_does_not_clip_through() {
 
 #[test]
 fn full_knockback_resistance_stays_stationary() {
-    let solid = |p: [Coord; 3]| Some(p[1] < 5);
+    let solid = |p: [Coord; 3]| Some(if p[1] < 5 { 1_000 } else { 0 });
     let impulse = melee_impulse(
         [0, 5_000, 0],
         [2_000, 5_000, 0],
@@ -144,6 +144,28 @@ fn full_knockback_resistance_stays_stationary() {
         step_knockback_body([2_000, 5_000, 0], impulse, 350, 1_800, 50, solid);
     assert_eq!((pos, vel, grounded), ([2_000, 5_000, 0], [0, 0, 0], true));
     assert_eq!(blast_impulse([10, 0, 0], 60, 1_000), [0, 0, 0]);
+}
+
+/// 不满一格的台面：贴地撞上被挡住，从上面掉下来停在台面上，不停在格子顶。
+#[test]
+fn a_low_plate_blocks_and_catches_at_its_own_height() {
+    let plate = |p: [Coord; 3]| {
+        Some(match p {
+            [_, y, _] if y < 5 => 1_000,
+            [x, 5, _] if x > 2 => 250,
+            _ => 0,
+        })
+    };
+    let mut state = ([2_000, 5_000, 0], [9_000, 0, 0], true);
+    for _ in 0..20 {
+        state = step_knockback_body(state.0, state.1, 350, 1_800, 50, plate);
+    }
+    assert_eq!(state, ([2_650, 5_000, 0], [0, 0, 0], true));
+    let mut state = ([4_500, 7_000, 0], [0, 0, 0], false);
+    for _ in 0..40 {
+        state = step_knockback_body(state.0, state.1, 350, 1_800, 50, plate);
+    }
+    assert_eq!(state, ([4_500, 5_250, 0], [0, 0, 0], true));
 }
 
 fn run_knockback_schedule(deltas: &[u64]) -> ActorPose {

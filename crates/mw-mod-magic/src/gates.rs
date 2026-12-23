@@ -103,6 +103,7 @@ pub const UNLOCKS: &[(&str, &[&str])] = &[
         ],
     ),
     ("base:research_tool_adv", &["base:bag_pouch"]),
+    ("base:research_wand_craft", &["base:essence_charger"]),
     (
         "base:research_weaving",
         &["base:sewing_table", "base:enrich_table", "base:dye_vat"],

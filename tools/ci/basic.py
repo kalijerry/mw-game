@@ -25,6 +25,12 @@ SLOW = ["players::deck_live::", "campus::tests::every_campus_builds_and_reopens"
 SERVER_FACTORY = ("mw-content", "mw-factory-host", "mw-mod-machine", "mw-packs")
 SERVER_SMOKE = ["cargo", "test", "--locked", "-p", "mw-network", "--lib", "--", "authority::factory::clock_tests"]
 
+# 配方改动会让别处的料断了来源，只有客户端的两个集成测试看得出来（#3057 曾让魔法可达性在主干变红）。
+# 两个都是秒级的，改到配方时在 PR 上跑。
+RECIPE_PATHS = ("crates/mw-content/", "crates/mw-packs/data/")
+RECIPE_SMOKE = ["cargo", "test", "--locked", "-p", "mw-play",
+                "--test", "ingredient_sources", "--test", "magic_recipes"]
+
 # 单元测试的时间主要花在生成地形上。只给这两个包开优化：全部开优化时 CI 编译慢好几分钟，得不偿失。
 HOT = [arg for name in ("mw-world", "mw-worldgen")
        for arg in ("--config", f"profile.dev.package.{name}.opt-level=2")]
@@ -81,6 +87,17 @@ def server_smoke(changed, known, names):
     return touched and "mw-network" not in names
 
 
+def extra_checks(changed, known, names, workspace, step):
+    """改到的包之外还要跑的测试。返回 [(包名, 命令)]；只改数据文件时“要查的包”是空的，靠它让 CI 仍然装工具链。"""
+    if step != "test":
+        return []
+    if workspace == "network" and server_smoke(changed, known, names):
+        return [("mw-network", [*SERVER_SMOKE[:3], *HOT, *SERVER_SMOKE[3:]])]
+    if workspace == "client" and any(f.startswith(RECIPE_PATHS) for f in changed):
+        return [("mw-play", [*RECIPE_SMOKE[:3], *HOT, *RECIPE_SMOKE[3:]])]
+    return []
+
+
 def commands(step, names, known, root=ROOT):
     """一步要执行的命令。没有对应目标时不能传 --lib 或 --bins。"""
     select = [arg for name in names for arg in ("-p", name)]
@@ -122,17 +139,16 @@ def main(argv=None):
                               capture_output=True, text=True, check=True).stdout.split()
         known = packages()
         names = affected(diff, known, args.workspace)
+        extra = extra_checks(diff, known, names, args.workspace, args.step)
         if args.list:
-            print(" ".join(names))
+            print(" ".join(names or [name for name, _ in extra]))
             return 0
-        smoke = args.workspace == "network" and args.step == "test" and server_smoke(diff, known, names)
-        if not names and not smoke:
+        if not names and not extra:
             print("没有要查的包")
             return 0
         print("要查的包：" + " ".join(names), flush=True)
         todo = commands(args.step, names, known) if names else []
-        if smoke:
-            todo.append([*SERVER_SMOKE[:3], *HOT, *SERVER_SMOKE[3:]])
+        todo += [command for _, command in extra]
         if args.step == "test" and args.workspace == "client" and any(f.endswith(".wgsl") for f in diff):
             todo.append(["cargo", "test", "--locked", "-p", "mw-graphics", "--test", "builtin_shaders"])
     for command in todo:

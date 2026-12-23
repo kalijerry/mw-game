@@ -37,6 +37,23 @@ pub fn pool_glow(cell: [i64; 3], radius: f32, strength: f32) -> Option<EnergyBea
     })
 }
 
+/// 一道传能中继光束：从 `from` 格心沿 `axis`（东、西、上、下、南、北）射出 `length` 格。
+/// `strength` 为 1 时有能量经过，更小的只淡淡地标出对上了。
+pub fn relay_beam(from: [i64; 3], axis: u8, length: f32, strength: f32) -> EnergyBeam {
+    let c = from.map(|v| v as f64 + 0.5);
+    let mut to = c;
+    let sign = if axis % 2 == 0 { 1. } else { -1. };
+    let along = [0, 1, 2][usize::from(axis / 2).min(2)];
+    to[along] += sign * f64::from(length);
+    EnergyBeam {
+        from: c,
+        to,
+        radius: 0.35,
+        color: GOLD.map(|v| v * strength),
+        flat: false,
+    }
+}
+
 /// 一台点着的恒星熔炉：炉心光球、冲天和落地两道光柱、四根斜臂射向炉心的光束。
 /// `core` 是炉心所在的格子。四根斜臂转 90° 后重合，所以与朝向无关。
 pub fn star_forge(core: [i64; 3]) -> Vec<EnergyBeam> {

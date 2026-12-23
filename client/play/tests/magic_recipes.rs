@@ -19,12 +19,21 @@ fn every_magic_product_is_reachable() {
     // 起点：不由这张表产出的原料。
     let made: BTreeSet<mw_items::ItemId> = ours.iter().map(|r| r.output.item).collect();
     let mut have: BTreeSet<mw_items::ItemId> = BTreeSet::new();
+    // 灌液体的机器配方（铸造机、电解机等）不在物品配方表里，也算来源。
+    let book = mw_content::station_book().unwrap();
+    let poured: BTreeSet<&str> = book
+        .fluids()
+        .iter()
+        .flat_map(|r| r.items_out.iter().map(|(k, _)| k.as_str()))
+        .collect();
     for r in &ours {
         for s in r.ingredients() {
             if !made.contains(&s.item) {
                 let key = &items.get(s.item).key;
                 assert!(
-                    !recipes.makers(s.item).is_empty() || is_raw(key),
+                    !recipes.makers(s.item).is_empty()
+                        || poured.contains(key.as_str())
+                        || is_raw(key),
                     "{key} 没有来源"
                 );
                 have.insert(s.item);

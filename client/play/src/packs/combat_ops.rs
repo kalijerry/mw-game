@@ -28,11 +28,7 @@ pub(crate) struct WorldGround<'a> {
 
 impl Ground for WorldGround<'_> {
     fn cell(&self, p: [i32; 3]) -> Option<Cell> {
-        let b = self.world.block(BlockPos::new(p[0], p[1], p[2]))?;
-        Some(Cell {
-            solid: self.registry.is_solid(b),
-            liquid: self.registry.is_liquid(b),
-        })
+        crate::actor_fall::creature_cell(self.world, self.registry, p)
     }
 
     fn light(&self, p: [i32; 3]) -> u8 {

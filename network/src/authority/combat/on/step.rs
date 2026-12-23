@@ -136,6 +136,7 @@ pub(super) fn advance_in(
         let ground = ServerGround {
             terrain,
             flags: &combat.flags,
+            hulls: &combat.hulls,
             penalty,
         };
         let mobs: Vec<_> = wildlife
@@ -151,6 +152,7 @@ pub(super) fn advance_in(
     let ground = ServerGround {
         terrain,
         flags: &combat.flags,
+        hulls: &combat.hulls,
         penalty,
     };
     // 刷怪对象按序号在在线玩家里轮流，只有一名玩家时与单机一致。

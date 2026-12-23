@@ -27,6 +27,11 @@ pub fn standable_feet(
     mw_behavior::standable_feet(&|p| g.cell(p), x, z, top_y, depth)
 }
 
+/// 同 [`standable_feet`]，返回脚踩着的实际高度，毫米。
+pub fn standable_mm(g: &dyn Ground, x: Coord, z: Coord, top_y: Coord, depth: i32) -> Option<Coord> {
+    mw_behavior::standable_mm(&|p| g.cell(p), x, z, top_y, depth)
+}
+
 /// 脚位 `feet` 头顶是否露天：头上方 `height` 格内没有固体或液体（未加载的格不当作遮挡）。
 /// 刷怪用它认出地表落点；头顶被遮住的空腔另由 [`Ground::cavern`] 判定。
 pub fn open_above(g: &dyn Ground, feet: [Coord; 3], height: i32) -> bool {
@@ -49,7 +54,7 @@ pub fn sky_penalty(weather_penalty: u8, is_night: bool) -> u8 {
     }
 }
 
-/// 两点（毫米）之间的视线是否畅通：沿线每 500 毫米取一格，遇到固体就算被挡。
+/// 两点（毫米）之间的视线是否畅通：沿线每 500 毫米取一格，碰到固体就算被挡。
 /// 未加载的格不当作遮挡，端点所在的格也不查（脚和眼睛可以贴着墙）。
 pub fn line_clear(g: &dyn Ground, from_mm: [i64; 3], to_mm: [i64; 3]) -> bool {
     let d = [0, 1, 2].map(|k| (to_mm[k] - from_mm[k]) as f64);
@@ -62,7 +67,12 @@ pub fn line_clear(g: &dyn Ground, from_mm: [i64; 3], to_mm: [i64; 3]) -> bool {
     );
     (1..steps).all(|i| {
         let t = i as f64 / steps as f64;
-        let c = cell_of([0, 1, 2].map(|k| from_mm[k] as f64 + d[k] * t));
-        c == first || c == last || g.cell(c).is_none_or(|cell| !cell.solid)
+        let at = [0, 1, 2].map(|k| from_mm[k] as f64 + d[k] * t);
+        let c = cell_of(at);
+        let over = |top: i32| at[1] >= c[1] as f64 * 1_000.0 + f64::from(top);
+        c == first
+            || c == last
+            || g.cell(c)
+                .is_none_or(|cell| !cell.solid || over(cell.top_mm))
     })
 }

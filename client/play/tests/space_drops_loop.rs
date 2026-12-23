@@ -107,7 +107,9 @@ fn ring_drop_advances_in_frame_with_while_overworld_stays_separate() {
     };
 
     drop_at(&mut game, &ring_loc, [0.5, 8.0, 0.5], dirt);
-    game.drop_item([0.5, 195.66, 0.5], ItemStack::new(dirt, 1), 64, 30.0);
+    // 离玩家太远的不推进，所以掉在玩家头顶。
+    let over = game.player().body.pos.as_vec3() + Vec3::Y * 40.0;
+    game.drop_item(over.to_array(), ItemStack::new(dirt, 1), 64, 30.0);
     let ow_before = game.loose_items_in(&ow).next().unwrap().pos;
     assert_eq!(game.loose_items_in(&ring_loc).next().unwrap().pos[1], 8.0);
 
@@ -173,7 +175,7 @@ fn moving_vehicle_space_drop_steps_under_real_frame_sample() {
 
     let key = game.launch_vehicle(core).expect("启动载具");
     let loc = DropLocation::in_space(DEFAULT_DIM, key.0);
-    drop_at(&mut game, &loc, [0.5, 4.0, 0.5], dirt);
+    drop_at(&mut game, &loc, [0.5, 1.6, 0.5], dirt);
     let forward = FrameInput {
         movement: MoveInput {
             forward: 1.0,
@@ -181,6 +183,7 @@ fn moving_vehicle_space_drop_steps_under_real_frame_sample() {
         },
         ..FrameInput::default()
     };
+    // 掉得太高会落在车后面，所以从甲板上方一点放手。
     run_frames(&mut game, &mut s, &forward, 1.0 / 60.0, 60);
     let pose = game.vehicle_pose(key).unwrap();
     assert!(pose.velocity[2] < -2.0, "pose={pose:?}");
@@ -210,6 +213,10 @@ fn ring_drop_observation_rates_match_fixed_120hz_steps() {
         };
         let dt = 1.0 / hz as f32;
         run_frames(&mut game, &mut s, &FrameInput::default(), dt, hz / 2);
+        // 帧长除不尽时，最后一个固定步要等下一帧才走。
+        if game.loose_items_in(&loc).next().unwrap().age < 0.4999 {
+            run_frames(&mut game, &mut s, &FrameInput::default(), dt, 1);
+        }
         let d = game.loose_items_in(&loc).next().unwrap();
         (d.id, d.pos, d.vel)
     };
