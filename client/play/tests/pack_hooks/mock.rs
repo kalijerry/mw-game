@@ -115,7 +115,7 @@ impl GameplayPack for MockPack {
     fn on_use_block(
         &mut self,
         pos: BlockPos,
-        _: glam::IVec3,
+        _: mw_player::CellVec,
         _: &mut PackContext<'_>,
     ) -> InteractionOutcome {
         self.log.lock().unwrap().block_uses.push(pos);

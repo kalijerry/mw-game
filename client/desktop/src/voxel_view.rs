@@ -3,7 +3,7 @@
 mod crack;
 pub use crack::{clear_crack, set_crack};
 
-use glam::Vec3;
+use glam::{DVec3, Vec3};
 use mw_graphics::voxel::pack::{ShaderPack, Tier};
 use mw_graphics::Renderer;
 use mw_play::FrameOutput;
@@ -24,8 +24,12 @@ pub fn enable(
     tier: Tier,
 ) -> Result<Vec<String>, String> {
     let (set, mut log) = crate::voxel_pack::tiles(blocks, named);
+    crate::block_colors::publish(crate::block_colors::BlockColors::from_tiles(blocks, &set));
     let pack = ShaderPack::load(None, tier);
     log.push(format!("着色器：{}", gpu.enable_voxels(&set, &pack)?));
+    if let Some((voxels, _)) = gpu.voxels() {
+        voxels.environment = crate::voxel_pack::environment();
+    }
     if let Some((size, layers)) = crate::voxel_pack::crack_textures() {
         if let Err(e) = gpu.set_crack_textures(size, &layers) {
             log.push(format!("裂纹贴图改用内置退路：{e}"));
@@ -264,7 +268,7 @@ pub fn precipitation_near(game: &mw_play::VoxelGame, eye: Vec3) -> Precipitation
 }
 
 /// 告诉渲染器镜头 `eye` 是不是在水里。`eye` 要给真正画画面的位置，第三人称和指挥台的镜头不在玩家眼睛上。
-pub fn set_submerged(gpu: &mut Renderer, game: &mw_play::VoxelGame, eye: Vec3) {
+pub fn set_submerged(gpu: &mut Renderer, game: &mw_play::VoxelGame, eye: DVec3) {
     if let Some((voxels, _)) = gpu.voxels() {
         voxels.set_submerged(game.submerged_at(eye));
         voxels.set_in_lava(game.head_in_lava(eye));

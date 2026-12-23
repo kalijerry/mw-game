@@ -2,7 +2,8 @@
 use mw_motion::Pose;
 use mw_space_store::Space;
 use mw_world::{
-    BlockAccess, BlockId, BlockPos, BlockRegistry, Chunk, ChunkPos, Light, Registry, World, AIR,
+    coord, BlockAccess, BlockId, BlockPos, BlockRegistry, Chunk, ChunkPos, Coord, Light, Registry,
+    World, AIR,
 };
 
 /// 头顶有遮挡的格子，天光少几级。
@@ -19,7 +20,7 @@ pub(super) struct Shell<'a> {
 
 impl Shell<'_> {
     fn covered(&self, p: BlockPos) -> bool {
-        (p.y + 1..=self.top).any(|y| {
+        (p.y + 1..=coord(self.top)).any(|y| {
             let above = self.space.get(BlockPos::new(p.x, y, p.z));
             above != AIR && self.registry.is_opaque(above)
         })
@@ -66,7 +67,7 @@ pub(super) fn around(
     let at = |y: f64| {
         let p = pose
             .point_out([mid(0), y, mid(2)])
-            .map(|v| v.floor() as i32);
+            .map(|v| v.floor() as Coord);
         world.light_or_sky(BlockPos::new(p[0], p[1], p[2]), registry)
     };
     let (a, b) = (at(mid(1)), at(f64::from(hi[1]) + 1.5));

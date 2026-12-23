@@ -2,15 +2,14 @@
 use crate::container_codec::{len, slot, text, Reader};
 use crate::furnaces::{Furnace, Furnaces, FURNACE_SLOTS};
 use mw_items::ItemRegistry;
+use mw_world::put_pos;
 pub(crate) const VERSION: u8 = 2;
 
 pub(crate) fn encode(furnaces: &Furnaces, items: &ItemRegistry) -> Result<Vec<u8>, String> {
     let mut out = vec![VERSION];
     out.extend(len(furnaces.entries().len())?);
     for (pos, shared) in furnaces.entries() {
-        for v in [pos.x, pos.y, pos.z] {
-            out.extend(v.to_le_bytes());
-        }
+        put_pos(&mut out, *pos);
         let f = shared
             .read()
             .map_err(|_| format!("furnaces {pos:?} 异常中断"))?;

@@ -5,6 +5,7 @@
 
 use crate::production::Frame;
 use crate::survival::{Mode, Survival};
+use mw_player::cell_at;
 use mw_vault::channels::Verdict;
 use mw_vault_host::tools;
 use mw_world::{BlockAccess, BlockPos, BlockRegistry, Face, Registry, World, AIR};
@@ -203,7 +204,7 @@ impl crate::game::VoxelGame {
 
 /// 罗盘的读数。联机也在本机读，看的是已经收到的区块。
 pub(crate) fn ore_compass(registry: &Registry, world: &World, feet: glam::DVec3) -> String {
-    let f = feet.floor().as_ivec3();
+    let f = cell_at(feet);
     let ores: Vec<_> = tools::ORES
         .iter()
         .filter_map(|n| registry.lookup(n))

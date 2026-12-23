@@ -6,8 +6,9 @@
 use crate::game::VoxelGame;
 use crate::survival::{Mode, Survival};
 use mw_gear::tools_blueprint_later::Blueprint;
+use mw_player::CellVec;
 use mw_world::body::cells_of;
-use mw_world::{BlockAccess, BlockId, BlockPos, BlockRegistry, ChunkPos, LocalPos, AIR};
+use mw_world::{BlockAccess, BlockId, BlockPos, BlockRegistry, ChunkPos, Coord, LocalPos, AIR};
 use std::collections::BTreeMap;
 
 /// 一帧最多放的方块数。
@@ -123,7 +124,7 @@ impl VoxelGame {
     fn paste_batch(&mut self, job: &mut PasteJob, mut survival: Option<&mut Survival<'_>>) {
         let body = self.player.body.aabb(&self.player.cfg);
         let end = job.bp.cells.len().min(job.next + SCANS_PER_FRAME);
-        let mut edits: BTreeMap<(i32, i32, i32), Vec<(LocalPos, BlockId)>> = BTreeMap::new();
+        let mut edits: BTreeMap<(Coord, Coord, Coord), Vec<(LocalPos, BlockId)>> = BTreeMap::new();
         let mut placed = Vec::new();
         let mut count = 0;
         while job.next < end && count < PLACES_PER_FRAME {
@@ -140,7 +141,7 @@ impl VoxelGame {
             let free = |at: BlockPos| {
                 self.dim.streamer.world().block(at) == Some(AIR)
                     && !(self.registry.is_solid(id)
-                        && body.overlaps_cell(glam::IVec3::new(at.x, at.y, at.z)))
+                        && body.overlaps_cell(CellVec::new(at.x, at.y, at.z)))
             };
             if !free(at) || !cells_of(&*self.registry, at, id).all(free) {
                 job.report.blocked += 1;

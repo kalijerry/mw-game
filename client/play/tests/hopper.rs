@@ -4,7 +4,7 @@ use mw_items::{ItemId, ItemStack};
 use mw_play::{PackConfig, VoxelGame};
 use mw_player::FrameInput;
 use mw_stream::StreamConfig;
-use mw_world::{BlockPos, BlockRegistry, AIR};
+use mw_world::{coord, BlockPos, BlockRegistry, Coord, AIR};
 
 fn sandbox() -> VoxelGame {
     let cfg = StreamConfig {
@@ -52,11 +52,11 @@ fn build(g: &mut VoxelGame) -> Line {
         std::thread::sleep(std::time::Duration::from_millis(2));
     }
     let p = g.player().body.pos;
-    let at = |dy| {
+    let at = |dy: i32| {
         BlockPos::new(
-            p.x.floor() as i32 + 2,
-            p.y.floor() as i32 + dy,
-            p.z.floor() as i32,
+            p.x.floor() as Coord + 2,
+            p.y.floor() as Coord + coord(dy),
+            p.z.floor() as Coord,
         )
     };
     let furnace = at(5);

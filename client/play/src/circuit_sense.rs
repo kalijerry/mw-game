@@ -2,6 +2,7 @@
 
 use crate::game::VoxelGame;
 use mw_circuit::Senses;
+use mw_world::Coord;
 
 impl VoxelGame {
     /// 只有天时的现状，停放的维度用。
@@ -17,14 +18,14 @@ impl VoxelGame {
     /// 当前维度的现状。
     pub(crate) fn circuit_senses(&self) -> Senses {
         Senses {
-            players: vec![self.player.body.pos.to_array().map(|v| v.floor() as i32)],
+            players: vec![self.player.body.pos.to_array().map(|v| v.floor() as Coord)],
             mobs: self.hostile_cells(),
             ..self.sky_senses()
         }
     }
 
     #[cfg(feature = "combat")]
-    fn hostile_cells(&self) -> Vec<[i32; 3]> {
+    fn hostile_cells(&self) -> Vec<[Coord; 3]> {
         use mw_mod_actors::ActorsRead;
         use mw_mod_combat::host::{MOB_BLINKER_KIND, MOB_KINDS};
         let actors = &self.dim.actors.domain;
@@ -39,7 +40,7 @@ impl VoxelGame {
     }
 
     #[cfg(not(feature = "combat"))]
-    fn hostile_cells(&self) -> Vec<[i32; 3]> {
+    fn hostile_cells(&self) -> Vec<[Coord; 3]> {
         Vec::new()
     }
 }

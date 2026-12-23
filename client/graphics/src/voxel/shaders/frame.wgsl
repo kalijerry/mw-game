@@ -50,6 +50,7 @@ fn on(effect: u32) -> bool {
 
 // 手里的光源传到 `world` 处还剩几成方块光，每格降一级。
 fn held_level(world: vec3<f32>) -> f32 {
+    if g.held.w <= 0. { return 0.; }
     return clamp(g.held.w - distance(world, g.held.xyz) / 15., 0., 1.);
 }
 

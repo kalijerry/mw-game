@@ -6,7 +6,7 @@ use crate::game::VoxelGame;
 use mw_sites::{
     plan_settlement, sites_in_padded_rect, ExclusionSet, PlanCtx, Tier, VillageBlueprintMeta,
 };
-use mw_world::{BlockAccess, BlockPos, BlockRegistry};
+use mw_world::{BlockAccess, BlockPos, BlockRegistry, Coord};
 use mw_worldgen::climate::LatticeClimate;
 use mw_worldgen::terrain::LayeredTerrain;
 
@@ -36,7 +36,7 @@ pub(crate) fn nearby_village_metas(seed: i64, center_xz: [i64; 2]) -> Vec<Villag
 fn markers_match(game: &VoxelGame, meta: &VillageBlueprintMeta) -> bool {
     !meta.anchor_markers.is_empty()
         && meta.anchor_markers.iter().all(|&([x, y, z], kind)| {
-            let at = BlockPos::new(x as i32, y as i32, z as i32);
+            let at = BlockPos::new(x as Coord, y as Coord, z as Coord);
             let got = game.dim.streamer.world().block(at);
             got.is_some()
                 && kind
@@ -60,7 +60,7 @@ pub(crate) fn found_frontier_villages(game: &mut VoxelGame) {
                 continue;
             }
             let [sx, sy, sz] = plot.spawn_pos;
-            let at = BlockPos::new(sx as i32, sy as i32, sz as i32);
+            let at = BlockPos::new(sx as Coord, sy as Coord, sz as Coord);
             moved_in |= game.invite_villager(at).is_some();
         }
         if moved_in {

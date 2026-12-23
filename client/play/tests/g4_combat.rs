@@ -14,6 +14,7 @@ use mw_play::{
 use mw_player::FrameInput;
 use mw_runtime::Residency;
 use mw_stream::StreamConfig;
+use mw_world::Coord;
 use std::path::PathBuf;
 use std::sync::atomic::{AtomicU64, Ordering};
 
@@ -51,7 +52,7 @@ fn warp(game: &mut VoxelGame, x: f32, y: f32, z: f32) {
 }
 
 /// 让玩家看向敌怪的胸口。
-fn aim_at(g: &mut VoxelGame, pos_mm: [i32; 3]) -> glam::Vec3 {
+fn aim_at(g: &mut VoxelGame, pos_mm: [Coord; 3]) -> glam::Vec3 {
     let aim = glam::Vec3::new(
         pos_mm[0] as f32 / 1_000.0,
         pos_mm[1] as f32 / 1_000.0 + 0.9,
@@ -105,9 +106,9 @@ fn combat_chase_damage_melee_kill_loot_and_residency() {
         let hp_before = g.vitals_view().health;
         let near = eye + dir_vec * 3.0 - glam::Vec3::Y * 1.0;
         let mob_pos = [
-            (near.x * 1_000.0) as i32,
-            (feet.y * 1_000.0) as i32,
-            (near.z * 1_000.0) as i32,
+            (near.x * 1_000.0) as Coord,
+            (feet.y * 1_000.0) as Coord,
+            (near.z * 1_000.0) as Coord,
         ];
         let mob_id = g
             .spawn_actor_kind(MOB_WANDERER_KIND, mob_pos, Some(Residency::Ephemeral))

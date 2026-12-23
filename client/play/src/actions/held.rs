@@ -9,17 +9,17 @@ use mw_mod_containers::Containers;
 use mw_mod_machine::MACHINE_ID;
 use mw_mod_terrain::{BreakSpec, TerrainRead};
 use mw_runtime::action::Stage;
-use mw_world::{BlockId, BlockPos, BlockRegistry};
+use mw_world::{BlockId, BlockPos, BlockRegistry, Coord};
 use std::collections::HashMap;
 
 /// 只截取从眼位到目标格的短射线范围。远程动作与纯手持动作不需要地形。
 #[derive(Default)]
-struct SightCells(HashMap<[i32; 3], BlockId>);
+struct SightCells(HashMap<[Coord; 3], BlockId>);
 
 impl SightCells {
-    fn capture(game: &VoxelGame, eye: [f32; 3], target: [i32; 3]) -> Self {
+    fn capture(game: &VoxelGame, eye: [f32; 3], target: [Coord; 3]) -> Self {
         let mut cells = Self::default();
-        let start = eye.map(|v| v.floor() as i32);
+        let start = eye.map(|v| v.floor() as Coord);
         if mw_actions::reach::check_reach(eye, target, mw_actions::reach::block_reach()).is_err() {
             return cells;
         }
@@ -41,16 +41,16 @@ impl SightCells {
 }
 
 impl TerrainRead for SightCells {
-    fn block(&self, pos: [i32; 3]) -> Option<BlockId> {
+    fn block(&self, pos: [Coord; 3]) -> Option<BlockId> {
         self.0.get(&pos).copied()
     }
-    fn chunk_rev(&self, _: [i32; 3]) -> Option<u64> {
+    fn chunk_rev(&self, _: [Coord; 3]) -> Option<u64> {
         None
     }
     fn break_spec(&self, _: BlockId) -> Option<BreakSpec> {
         None
     }
-    fn solid(&self, pos: [i32; 3]) -> bool {
+    fn solid(&self, pos: [Coord; 3]) -> bool {
         self.0.contains_key(&pos)
     }
     fn block_id(&self, _: &str) -> Option<BlockId> {

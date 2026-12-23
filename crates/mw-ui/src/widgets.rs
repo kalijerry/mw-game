@@ -10,13 +10,15 @@ use crate::pixel::{raised, sunken, RAISED, SUNKEN};
 use crate::theme::*;
 
 pub fn panel(out: &mut DrawList, rect: Rect, title: &str) {
-    if out.look.palette().is_some() {
-        raised(out, rect, RAISED);
-    } else {
-        out.fill(rect, PANEL);
-        out.frame(rect, PANEL_EDGE, 2.0);
-        out.frame(rect.inset(2.0), PANEL_LIGHT, 1.0);
-    }
+    out.skin("panel", rect, |out| {
+        if out.look.palette().is_some() {
+            raised(out, rect, RAISED);
+        } else {
+            out.fill(rect, PANEL);
+            out.frame(rect, PANEL_EDGE, 2.0);
+            out.frame(rect.inset(2.0), PANEL_LIGHT, 1.0);
+        }
+    });
     if !title.is_empty() {
         out.text(
             rect.x + PAD,
@@ -88,23 +90,32 @@ pub fn slot(
     hover: bool,
     mark: bool,
 ) {
-    if out.look.palette().is_some() {
-        let mut style = SUNKEN;
-        if hover {
-            style.fill = crate::skin::SLOT_LIT;
-        }
-        sunken(out, rect, style);
-        if mark {
-            out.frame(rect, ACCENT, 2.0);
-        }
+    let elem = if mark {
+        "slot_selected"
+    } else if hover {
+        "slot_hover"
     } else {
-        out.fill(rect, if hover { SLOT_HOVER } else { SLOT });
-        out.frame(
-            rect,
-            if mark { ACCENT } else { PANEL_EDGE },
-            if mark { 2.0 } else { 1.0 },
-        );
-    }
+        "slot"
+    };
+    out.skin(elem, rect, |out| {
+        if out.look.palette().is_some() {
+            let mut style = SUNKEN;
+            if hover {
+                style.fill = crate::skin::SLOT_LIT;
+            }
+            sunken(out, rect, style);
+            if mark {
+                out.frame(rect, ACCENT, 2.0);
+            }
+        } else {
+            out.fill(rect, if hover { SLOT_HOVER } else { SLOT });
+            out.frame(
+                rect,
+                if mark { ACCENT } else { PANEL_EDGE },
+                if mark { 2.0 } else { 1.0 },
+            );
+        }
+    });
     if let Some(s) = stack {
         out.item(rect.inset(5.0), s.item, Color::rgb(reg.get(s.item).color));
         durability_bar(out, reg, rect, s);
@@ -114,7 +125,9 @@ pub fn slot(
 
 /// 横向量表：0 至 1 的填充比例，颜色由调用方给出。
 pub fn bar(out: &mut DrawList, rect: Rect, fraction: f32, color: Color) {
-    out.fill(rect, SLOT);
+    out.skin("bar_bg", rect, |out| {
+        out.fill(rect, SLOT);
+    });
     let f = fraction.clamp(0.0, 1.0);
     out.fill(Rect::new(rect.x, rect.y, rect.w * f, rect.h), color);
     out.frame(rect, PANEL_EDGE, 1.0);
@@ -167,8 +180,10 @@ pub fn tooltip_lines(out: &mut DrawList, lines: &[&str], x: f32, y: f32, screen:
         (TIP_BG, ACCENT_DIM, 1.5, TEXT, TEXT_DIM)
     };
     let look = std::mem::take(&mut out.look);
-    out.fill(r, bg);
-    out.frame(r, border, border_w);
+    out.skin("tooltip", r, |out| {
+        out.fill(r, bg);
+        out.frame(r, border, border_w);
+    });
     for (i, line) in lines.iter().enumerate() {
         let color = if i == 0 { title_c } else { body_c };
         out.plain_text(

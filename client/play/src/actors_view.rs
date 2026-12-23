@@ -52,10 +52,11 @@ impl ActorsState {
             motions.push(ActorMotion {
                 id,
                 kind_name,
-                prev_pos_mm: prev.pos_mm,
-                curr_pos_mm: pose.pos_mm,
+                prev_pos_mm: prev.pos_mm.map(i64::from),
+                curr_pos_mm: pose.pos_mm.map(i64::from),
                 prev_yaw_mdeg: prev.yaw_mdeg,
                 curr_yaw_mdeg: pose.yaw_mdeg,
+                vel_mm_s: pose.vel_mm_s,
                 half_width_mm: spec.half_width_mm,
                 height_mm: spec.height_mm,
             });

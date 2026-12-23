@@ -6,7 +6,7 @@ mod cargo_yard;
 use cargo_yard::{idle, Yard, CORE, FLOOR};
 use glam::Vec3;
 use mw_items::ItemId;
-use mw_world::BlockPos;
+use mw_world::{coord, BlockPos};
 use std::path::PathBuf;
 
 const GENERATOR: [i32; 3] = [1, 1, 1];
@@ -163,7 +163,7 @@ fn everywhere(y: &mut Yard) -> u32 {
     for x in -20..20 {
         for z in -20..20 {
             for h in 1..12 {
-                let at = BlockPos::new(x, FLOOR + h, z);
+                let at = BlockPos::new(x, coord(FLOOR + h), z);
                 sum += held(y, at).map_or(0, |(l, m)| l + m);
             }
         }
@@ -218,7 +218,7 @@ fn a_machine_cut_off_the_vehicle_keeps_its_contents() {
 fn a_crashed_machine_spills_exactly_what_it_held() {
     let (dir, mut y) = yard("crash");
     y.build();
-    let top = BlockPos::new(-10, FLOOR + 24, 0);
+    let top = BlockPos::new(-10, coord(FLOOR + 24), 0);
     let up = Vec3::new(0.5, FLOOR as f32 + 16.0, 0.5);
     y.game.player_mut().teleport(up);
     for _ in 0..300 {

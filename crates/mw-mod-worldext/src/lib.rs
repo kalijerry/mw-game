@@ -8,6 +8,7 @@
 #![forbid(unsafe_code)]
 mod generators;
 mod late;
+mod late_defs;
 mod open;
 mod ruins;
 pub use generators::{Generators, EXTENDED, LEGACY};
