@@ -1,5 +1,5 @@
 """Stations of the aluminium works, one block to the metre: digester, precipitator, rotary calciner,
-reduction cell, ingot caster, rolling stand and extrusion press.
+reduction cell, ingot caster, rolling stand, extrusion press, foil mill and profile press.
 
 Each one is a single workstation meant to stand in a row with its neighbours: cells share a busbar
 that runs the full width, so a line of them reads as one potline."""
@@ -191,7 +191,53 @@ def press():
     return rig((12, 5, 4), group(solids), ram, billet, idle, rods, stock, lamp(12, 62, 30))
 
 
+def foil_mill():
+    """A compact precision stand rolls ingot down to thin foil between an uncoiler and a recoiler. 8 x 6 x 5."""
+    solids = [
+        box(0, 0, 0, 128, 3, 80, "graphite"),
+        *[s for z in (16, 56) for s in (box(46, 3, z, 78, 80, z + 8, "green_rivet"), box(50, 80, z + 1, 74, 88, z + 7, "graphite"))],
+        box(46, 80, 24, 78, 86, 56, "steel"), drum("y", (62, 0, 40), 6, (86, 94), "steel", sides=12),
+        box(6, 3, 18, 28, 30, 26, "gray"), box(6, 3, 54, 28, 30, 62, "gray"),
+        box(98, 3, 18, 120, 34, 26, "gray"), box(98, 3, 54, 120, 34, 62, "gray"),
+        *cabinet(82, 3, 4, 108, 26, 12), *console(90, 18, 4),
+    ]
+    rolls = []
+    for y, r, period in ((22, 8, 2.0), (36, 5, -1.2), (48, 5, 1.2), (62, 8, -2.0)):
+        make = [drum("z", (62, y, 0), r, (24, 56), "bright", "steel", sides=18),
+                box(61, y - r - .2, 23.6, 63, y + r + .2, 24.2, "graphite")]
+        rolls += [group(make, spin("z", (62, y, 24), period), when=RUN), group(make, when=REST)]
+    strip = group([box(18, 41.6, 26, 108, 42.4, 54, "bright")])
+    uncoil = [drum("z", (18, 30, 0), 12, (26, 54), "cast", "steel", sides=18), box(6, 29, 25.4, 30, 31, 26.2, "graphite")]
+    recoil = [drum("z", (108, 32, 0), 13, (26, 54), "bright", "steel", sides=20), box(95, 31, 25.4, 121, 33, 26.2, "graphite")]
+    drums = [group(uncoil, spin("z", (18, 30, 26), 2.8), when=RUN), group(uncoil, when=REST),
+             group(recoil, spin("z", (108, 32, 26), 2.2), when=RUN), group(recoil, when=REST)]
+    return rig((8, 6, 5), group(solids), strip, rolls, drums, lamp(118, 34, 22))
+
+
+def profile_press():
+    """An extrusion press drives aluminium billet through a shaped die into ribbed structural profiles. 12 x 5 x 4."""
+    solids = [
+        box(0, 0, 0, 192, 3, 64, "graphite"),
+        box(2, 3, 10, 24, 62, 54, "green_rivet"), box(70, 3, 10, 88, 62, 54, "green_rivet"),
+        *[box(24, y, z, 70, y + 6, z + 6, "bright") for y in (18, 50) for z in (14, 44)],
+        drum("x", (0, 37, 32), 15, (4, 34), "steel", sides=18), box(54, 22, 18, 70, 52, 46, "cast_rivet"),
+        box(88, 3, 18, 188, 26, 46, "gray"), *[drum("z", (x, 28, 0), 3, (18, 46), "steel", sides=10) for x in range(96, 188, 14)],
+        box(28, 62, 20, 70, 72, 44, "steel"), box(32, 72, 24, 56, 80, 40, "graphite"),
+        *cabinet(100, 3, 4, 132, 22, 12), *console(110, 14, 4),
+    ]
+    push = curve(4, [(0, 0), (2.6, 20), (3.2, 20), (4, 0)], ease=True)
+    ram = group([drum("x", (0, 37, 32), 7, (20, 36), "bright", sides=14)], slide((1, 0, 0), push), when=RUN)
+    billet = group([drum("x", (0, 37, 32), 9, (52, 54), "hot", sides=14, glow=True)], when=RUN)
+    idle = group([drum("x", (0, 37, 32), 7, (20, 36), "bright", sides=14)], when=REST)
+    bars = [b for z in (22, 34) for b in (box(88, 30, z, 180, 32, z + 8, "bright"), box(88, 32, z + 2, 180, 36, z + 6, "bright"))]
+    rest_bars = [b for z in (22, 34) for b in (box(96, 30, z, 184, 32, z + 8, "bright"), box(96, 32, z + 2, 184, 36, z + 6, "bright"))]
+    profiles = group(bars, swell((88, 32, 32), curve(4, [(0, 0), (2.6, 1), (3.6, 1), (4, 0)])), when=RUN)
+    stock = group(rest_bars, when=REST)
+    return rig((12, 5, 4), group(solids), ram, billet, idle, profiles, stock, lamp(12, 62, 30))
+
+
 RIGS = {"alum_digester": digester, "alum_precipitator": precipitator, "alum_calciner": calciner,
-        "alum_cell": cell, "alum_caster": caster, "alum_mill": mill, "alum_press": press}
+        "alum_cell": cell, "alum_caster": caster, "alum_mill": mill, "alum_press": press,
+        "alum_foil_mill": foil_mill, "alum_profile_press": profile_press}
 BLOCKS = {f"{name}_t4": name for name in RIGS}
 CELLS = "spun"

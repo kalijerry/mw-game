@@ -32,6 +32,7 @@ pub struct InventoryScreen {
     /// 当前帧注入的饮食营养只读视图快照。
     diet: Option<DietView>,
     sounds: Vec<UiSound>,
+    pub(crate) ghost: Option<ghost::GhostRecipe>,
 }
 
 impl InventoryScreen {
@@ -61,6 +62,7 @@ impl InventoryScreen {
             diet_open: false,
             diet: None,
             sounds: Vec::new(),
+            ghost: None,
         }
     }
 
@@ -194,11 +196,13 @@ impl InventoryScreen {
             }
         }
         actions.extend(ctx.spill.into_iter().map(UiAction::Drop));
+        self.sync_ghost(player);
         actions
     }
 
     /// 关闭时把合成格和指针上的物品还给背包，放不下的丢出。
     pub fn close(&mut self, reg: &ItemRegistry, player: &mut PlayerInv) -> Vec<UiAction> {
+        self.ghost = None;
         let mut left = Vec::new();
         if player.grid.slots().iter().any(Option::is_some) || player.cursor.0.is_some() {
             let at = Target {
@@ -227,5 +231,6 @@ impl InventoryScreen {
 mod ctx;
 mod draw;
 mod figure;
-pub(crate) mod fill;
+pub mod fill;
+pub mod ghost;
 mod nav;

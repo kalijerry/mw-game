@@ -17,6 +17,7 @@ pub mod flow_view;
 pub mod form_screen;
 pub mod frequency;
 pub mod hud;
+pub mod hud_tracker;
 pub mod i18n;
 pub mod input;
 mod inventory_layout;
@@ -71,6 +72,7 @@ pub mod tips_card;
 pub mod title;
 pub mod tokens;
 pub mod ui;
+mod ui_atlas_ops;
 mod ui_audio;
 mod ui_dock;
 mod ui_draw;
@@ -81,6 +83,9 @@ mod ui_lookup;
 mod ui_lookup_win;
 mod ui_open;
 mod ui_overlay;
+mod ui_pad_atlas;
+mod ui_pad_draw;
+mod ui_pad_menu;
 mod ui_quick;
 mod ui_scope;
 mod ui_sounds;
@@ -106,6 +111,7 @@ pub use enchant_screen::{
     LineageShare, OfferCardView, ReforgeMode, ReforgePreviewView, ResonanceView,
 };
 pub use form_screen::{FormChoice, FormField, FormValue};
+pub use hud_tracker::HudTrackerConfig;
 pub use input::{clamp_dt, Button, Key, Modifiers, UiEvent, MAX_TICK_DT};
 pub use inventory_layout::tallest_panel;
 pub use keybinds::accessibility::{Accessibility, HoldMode, LatchSlot, LatchState};
@@ -120,7 +126,9 @@ pub use measure::{FallbackMeasure, TextMeasure};
 pub use notice::{NoticeLevel, NoticeQueue, DEFAULT_NOTICE_TTL};
 pub use order_screen::{OrderLine, OrderPage, OrderScreen, PlanLine, MAX_ORDER};
 pub use pack_ui::UiScope;
-pub use pad_nav::{pad_ui_events, route_pad_frame, PadRoute, StickNav};
+pub use pad_nav::{
+    pad_ui_events, route_pad_frame, FocusColumn, PadActionMenu, PadQuickAction, PadRoute, StickNav,
+};
 pub use pattern_screen::{PatternCell, PatternCells, PatternScreen, PatternStatus};
 pub use provider_screen::{CardGroup, CardRow, ProviderScreen};
 pub use quick::QuickEntry;

@@ -28,7 +28,7 @@ pub struct ContainerOp {
 }
 
 /// 玩家操作。位姿与手持不在其中，以服务端权威状态为准。
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(Clone, Debug, PartialEq, Eq)]
 pub enum Action {
     /// 挖掘方块。
     Break {
@@ -76,6 +76,17 @@ pub enum Action {
         /// 0 做一份放到光标，1 反复做直到背包放不下。
         mode: u8,
     },
+    /// 原子配方填料：按配方与模式从背包、行囊、副手与可达容器搬运原料至合成格。
+    FillGrid {
+        /// 稳定配方标识。
+        recipe_id: String,
+        /// 合成格边长，2（随身）或 3（工作台）。
+        dim: u8,
+        /// 填料模式（1×、最大批量、补齐或部分填料）。
+        mode: mw_items::fill_plan::FillMode,
+        /// 候选邻近/打开容器世界坐标列表（至多 8 个）。
+        containers: Vec<[Coord; 3]>,
+    },
     /// 丢出：从手持格或光标上的堆里丢出 `count` 件。
     Throw {
         /// 来源：0 手持格，1 光标（见 `base::throw`）。
@@ -108,6 +119,8 @@ pub enum OpKind {
     Palette,
     /// 合成格取成品。
     Craft,
+    /// 原子配方填料。
+    FillGrid,
 }
 
 impl Action {
@@ -125,6 +138,7 @@ impl Action {
             Self::Throw { .. } => OpKind::Throw,
             Self::Palette { .. } => OpKind::Palette,
             Self::Craft { .. } => OpKind::Craft,
+            Self::FillGrid { .. } => OpKind::FillGrid,
         }
     }
 }

@@ -11,6 +11,7 @@ mod cabinets;
 mod cards;
 mod disks;
 mod external;
+mod fluid_bucket;
 mod fluid_ports;
 mod gear;
 mod keep;
@@ -21,6 +22,7 @@ mod order;
 mod pocket;
 mod ports;
 mod providers;
+mod region;
 mod remote;
 mod remote_page;
 mod remote_plan;
@@ -40,6 +42,7 @@ pub use cards::{
 };
 pub use disks::{disk_stack, stack_disk, RackUse, DISK_ENTRY};
 pub use external::{box_put, box_stock, box_take};
+pub use fluid_bucket::{fluid_bucket_item, EMPTY_BUCKET, FLUID_BUCKETS, FLUID_BUCKET_ML};
 pub use fluid_ports::{Tanked, PORT_FLUID_ML};
 pub use gear::{BagMove, Carried, DraftNames, GearEnv, GearOp};
 pub use keep::MAX_KEEPS;
@@ -47,6 +50,7 @@ pub use mw_mod_vault::disk_for;
 pub use mw_rack::{Slot, Tier, Totals};
 pub use mw_rack_site::CabinetView;
 pub use mw_vault::channels::Verdict;
+pub use mw_vault_site::SpatialError;
 pub use net::VaultNet;
 pub use op::{VaultOp, MAX_MOVE_QTY, MAX_ORDER_QTY, VAULT_CURSOR};
 pub use order::{OrderState, OrderView, PlanRow, PlanView};
@@ -55,6 +59,10 @@ pub use pocket::{
 };
 pub use ports::{PortUse, PORT_BATCH, PORT_PERIOD_MS};
 pub use providers::{CardView, ProviderView};
+pub use region::{
+    region_apply, region_plan, region_tier, RegionDone, RegionError, RegionPlan, REGION_ENTRY,
+    REGION_PORT,
+};
 pub use remote::{RemoteLine, RemoteOrder, TerminalView, MAX_LINES};
 pub use remote_page::{Named, RemoteCabinet, RemoteCard, RemoteDisk, RemotePage, RemoteProvider};
 pub use remote_plan::{PlanAsk, RemotePlan, RemotePlanRow};

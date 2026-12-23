@@ -73,6 +73,17 @@ pub(super) struct Case {
     pub own: bool,
 }
 
+/// 报告里档位的名字，页面上的叫法是语言条目 `desk.perf.tier.名字`。
+pub(crate) fn tier_key(tier: Tier) -> &'static str {
+    match tier {
+        Tier::Low => "low",
+        Tier::Baseline => "basic",
+        Tier::Medium => "medium",
+        Tier::High => "high",
+        Tier::Top => "top",
+    }
+}
+
 impl Case {
     /// 带全局光照和远景的两档。
     pub fn layered(&self) -> bool {
@@ -114,13 +125,7 @@ impl Case {
 
     /// 稳定的名字，两份报告按它配对。
     pub fn key(&self) -> String {
-        let tier = match self.tier {
-            Tier::Low => "low",
-            Tier::Baseline => "basic",
-            Tier::Medium => "medium",
-            Tier::High => "high",
-            Tier::Top => "top",
-        };
+        let tier = tier_key(self.tier);
         let mut key = format!("{}x{}/{tier}", self.size[0], self.size[1]);
         if self.glow {
             key += "+glow";

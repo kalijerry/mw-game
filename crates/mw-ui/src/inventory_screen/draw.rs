@@ -133,6 +133,7 @@ impl InventoryScreen {
         draw_slots(out, reg, &view, &stack_at, &|t| {
             t.region == Region::Player && t.index == player.selected
         });
+        self.draw_ghost(reg, &view, &player.grid, out);
         draw_locks(out, &view, &player.locked);
         figure::draw_marks(out, &view, &stack_at);
         if let Some((rect, _)) = self.focus.and_then(|i| view.slots.get(i)) {

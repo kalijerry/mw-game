@@ -195,7 +195,7 @@ fn a_bad_placement_code_is_refused_without_a_trace() {
     w.put_block(AHEAD, STONE);
     let before = w.digest();
     for bad in [slab_at(0b1100, 5), slab_at(0, 9)] {
-        let req = w.request(ME, bad);
+        let req = w.request(ME, bad.clone());
         assert!(w.exec(&req).is_err(), "{bad:?}");
     }
     assert_eq!(w.digest(), before);

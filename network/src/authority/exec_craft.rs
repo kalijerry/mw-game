@@ -7,6 +7,8 @@
 //! 显式给定物品表而没有配方时一律拒绝。
 //! 被拒时与其他命令一致：把“未执行”封存在原操作号下，同号重放仍被拒，不会再次合成或丢出。
 
+mod fill;
+
 use super::act_terrain::LocalTerrain;
 use super::command::{AuthorityCommand, CommandReceipt};
 use super::exec_act::Planned;
@@ -27,6 +29,9 @@ pub(super) fn run_craft_cmd(
     cmd: &AuthorityCommand,
     now: u64,
 ) -> Result<CommandReceipt> {
+    if matches!(cmd, AuthorityCommand::FillGrid { .. }) {
+        return fill::run_fill_grid(st, ticket, who, cmd, now);
+    }
     let (player, op, digest) = who;
     let craft_before = matches!(cmd, AuthorityCommand::Craft { .. })
         .then(|| {
@@ -67,7 +72,7 @@ pub(super) fn run_craft_cmd(
     }
 }
 
-fn reject(
+pub(super) fn reject(
     st: &mut AuthorityState,
     (player, op, digest): (PlayerId, OpId, Digest),
     now: u64,
@@ -85,16 +90,26 @@ fn plan(
     cmd: &AuthorityCommand,
     now: u64,
 ) -> Result<Outcome<BaseStages>> {
-    let mut action = match *cmd {
-        AuthorityCommand::Craft { dim, mode } => Action::Craft { dim, mode },
+    let mut action = match cmd {
+        AuthorityCommand::Craft { dim, mode } => Action::Craft {
+            dim: *dim,
+            mode: *mode,
+        },
         AuthorityCommand::GridClear => Action::Inv(InvOp {
             kind: mw_actions::GRID_CLEAR_KIND,
             slot: 0,
             slot2: 0,
             button: 0,
         }),
-        AuthorityCommand::Throw { from, count, aim } => Action::Throw { from, count, aim },
-        AuthorityCommand::Palette { item, button } => Action::Palette { item, button },
+        AuthorityCommand::Throw { from, count, aim } => Action::Throw {
+            from: *from,
+            count: *count,
+            aim: *aim,
+        },
+        AuthorityCommand::Palette { item, button } => Action::Palette {
+            item: *item,
+            button: *button,
+        },
         _ => bail!("not a craft command"),
     };
     st.ensure_player(player, ticket, now)?;

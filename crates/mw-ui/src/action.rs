@@ -1,3 +1,4 @@
+pub use mw_items::fill_plan::FillMode;
 use mw_items::ItemStack;
 
 use crate::form_screen::FormChoice;
@@ -130,6 +131,16 @@ pub enum UiAction {
     WheelChanged(Vec<String>),
     /// 收藏栏与配方组数据变更，宿主落盘到独立收藏文件。
     BookmarksChanged,
+    /// 将文本写入系统剪贴板（由客户端宿主执行）。
+    CopyClipboard(String),
+    /// 请求客户端宿主读取系统剪贴板并经 `UiEvent::Paste` 回传。
+    RequestPaste,
+    /// 原子配方填料：宿主按模式从背包、行囊、副手与可达未上锁容器将原料填入合成格。
+    FillRecipe {
+        recipe_id: String,
+        dim: u8,
+        mode: mw_items::fill_plan::FillMode,
+    },
     SaveGame,
     QuitToTitle,
     ExitGame,

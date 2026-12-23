@@ -5,10 +5,15 @@ mod desktop;
 #[cfg(feature = "factory")]
 mod desktop_run;
 
-use mw_play::bench::{parse_args, run_headless, to_json, to_markdown, BenchMode};
+use mw_play::bench::parse_args;
+#[cfg(feature = "factory")]
+use mw_play::bench::{run_headless, to_json, to_markdown, BenchMode};
+#[cfg(feature = "factory")]
 use std::fs;
+#[cfg(feature = "factory")]
 use std::path::Path;
 
+#[cfg(feature = "factory")]
 fn write_file(path: &Path, content: &str) -> Result<(), String> {
     if let Some(parent) = path.parent() {
         if !parent.as_os_str().is_empty() {
@@ -26,11 +31,12 @@ pub fn run(
     let args: Vec<String> = raw_args
         .iter()
         .map(|s| s.to_string_lossy().into_owned())
-        .filter(|s| s != "--compat" && s != "--high" && s != "--low")
+        .filter(|s| !["--compat", "--low", "--medium", "--high", "--top"].contains(&s.as_str()))
         .collect();
     let cfg = parse_args(&args)?;
+    #[cfg(feature = "factory")]
     if cfg.mode == BenchMode::Headless {
-        let report = run_headless(&cfg)?;
+        let report = run_headless(&cfg, &mw_net_glue::bench::Hosted)?;
         let json = to_json(&report);
         let md = to_markdown(&report);
         if let Some(path) = &cfg.out_json {
@@ -45,5 +51,8 @@ pub fn run(
     #[cfg(feature = "factory")]
     return desktop::run(&cfg, compat, tier);
     #[cfg(not(feature = "factory"))]
-    Err(format!("桌面基准需要带工厂内容的构建（{compat} {tier:?}）"))
+    Err(format!(
+        "基准需要带工厂内容的构建（{} {compat} {tier:?}）",
+        cfg.mode.as_str()
+    ))
 }
