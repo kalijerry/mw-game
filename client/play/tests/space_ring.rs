@@ -1,23 +1,13 @@
 //! 单机里的大环：从下面被吸上环顶、跟着转、挖放、存档后还站在原处、传送离开。
+mod kit;
 use glam::Vec3;
+use kit::open_seeded as open;
 use mw_items::{ItemStack, PlayerInv};
 use mw_play::{default_items, Mode, RingPlan, Survival, VoxelGame};
 use mw_player::{FrameInput, MoveInput};
-use mw_stream::StreamConfig;
 use mw_world::{BlockPos, BlockRegistry, AIR};
-use std::path::Path;
 
 const DT: f32 = 1.0 / 60.0;
-
-fn open(dir: &Path) -> VoxelGame {
-    let cfg = StreamConfig {
-        radius_h: 2,
-        radius_v: 1,
-        threads: 2,
-        ..StreamConfig::default()
-    };
-    VoxelGame::open(Some(dir.to_path_buf()), 2026, cfg).unwrap()
-}
 
 fn run(game: &mut VoxelGame, s: &mut Survival, input: &FrameInput, frames: u32) {
     for _ in 0..frames {
@@ -56,6 +46,7 @@ fn ride_dig_build_save_and_leave() {
         skin: [dirt, dirt, rock],
     };
     let key = game.spawn_legacy_ring(&plan).unwrap();
+    game.set_ring_vacuum(key, true).unwrap();
 
     // 进入环内但不触地且无约束时：不自动吸上顶板，也不授予站立。
     let start = Vec3::new(0.5, 464.0, 0.5);
@@ -220,6 +211,7 @@ fn inner_deck_height_limit_enforced_and_stays_attached_when_climbing() {
         skin: [rock; 3],
     };
     let key = game.spawn_ring(&plan).unwrap();
+    game.set_ring_vacuum(key, true).unwrap();
     assert_eq!(game.ring_shape(key), Some(shape));
     assert_eq!(
         mw_space_walk::Ring::hold_for(shape),

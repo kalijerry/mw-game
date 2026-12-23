@@ -14,8 +14,10 @@ use mw_items::{Catalog, DataError, ItemRegistry};
 use serde_json::{json, Value};
 
 mod alloy_recipes;
+mod alum_recipes;
 mod balance;
 mod battery_recipes;
+mod building_recipes;
 mod car_recipes;
 mod cell_recipes;
 mod charge_recipes;
@@ -213,9 +215,11 @@ pub fn append_shard_items(
     recipes.extend(drawer_recipes::drawer_recipes(&all_known));
     recipes.extend(lab_recipes::lab_recipes(&all_known));
     recipes.extend(controller_recipes::controller_recipes(&all_known));
+    recipes.extend(building_recipes::building_recipes(&all_known));
     recipes.extend(refinery_recipes::refinery_recipes(&all_known));
     recipes.extend(cell_recipes::cell_recipes(&all_known));
     recipes.extend(car_recipes::car_recipes(&all_known));
+    recipes.extend(alum_recipes::alum_recipes(&all_known));
     recipes.extend(shell);
     report.shell_recipes = count;
     catalog.append(
