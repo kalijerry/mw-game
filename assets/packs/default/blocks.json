@@ -664,10 +664,10 @@
     },
     "base:anvil": {
       "faces": {
-        "down": "anvil_side",
-        "front": "anvil_side",
-        "side": "anvil_side",
-        "up": "anvil_top"
+        "down": "iron_block",
+        "front": "iron_block",
+        "side": "iron_block",
+        "up": "plate"
       },
       "feature": "factory",
       "model": "faces",
@@ -675,35 +675,67 @@
         "boxes": [
           {
             "faces": {
-              "all": "anvil_side"
+              "all": "iron_block"
             },
-            "from": [2, 0, 4],
-            "to": [14, 4, 12]
+            "from": [
+              2,
+              0,
+              4
+            ],
+            "to": [
+              14,
+              4,
+              12
+            ]
           },
           {
             "faces": {
-              "all": "anvil_side"
+              "all": "iron_block"
             },
-            "from": [5, 4, 6],
-            "to": [11, 10, 10]
+            "from": [
+              5,
+              4,
+              6
+            ],
+            "to": [
+              11,
+              10,
+              10
+            ]
           },
           {
             "faces": {
-              "down": "anvil_side",
-              "side": "anvil_side",
-              "up": "anvil_top"
+              "down": "iron_block",
+              "side": "iron_block",
+              "up": "plate"
             },
-            "from": [1, 10, 4],
-            "to": [13, 15, 12]
+            "from": [
+              1,
+              10,
+              4
+            ],
+            "to": [
+              13,
+              15,
+              12
+            ]
           },
           {
             "faces": {
-              "down": "anvil_side",
-              "side": "anvil_side",
-              "up": "anvil_top"
+              "down": "iron_block",
+              "side": "iron_block",
+              "up": "plate"
             },
-            "from": [13, 11, 5],
-            "to": [16, 14, 11]
+            "from": [
+              13,
+              11,
+              5
+            ],
+            "to": [
+              16,
+              14,
+              11
+            ]
           }
         ]
       }
