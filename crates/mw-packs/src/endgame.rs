@@ -1,6 +1,7 @@
 //! 终局包的内容声明：分片里的物品与占位方块，接在全部旧方块与物品之后。
 
 use crate::registry::{BlockStage, PackContent};
+use mw_content::copperworks_items::append_copperworks;
 use mw_content::endgame_recipes::append_endgame_recipes;
 use mw_content::press_line_items::append_press_line;
 use mw_content::rig_stage_items::append_rig_stages;
@@ -31,6 +32,7 @@ impl PackContent for Endgame {
         append_endgame_recipes(catalog)?;
         append_press_line(catalog)?;
         append_steelworks(catalog)?;
+        append_copperworks(catalog)?;
         append_rig_stages(catalog)
     }
 }
