@@ -239,16 +239,6 @@ impl VoxelGame {
         true
     }
 
-    /// 干一阵重活：饱腹掉一截，试玩场景里好马上开吃。
-    pub fn work_up_hunger(&mut self) {
-        let work = mw_mod_diet::Activity {
-            extra_micro: 60_000_000,
-            ..Default::default()
-        };
-        let now = self.dim.simulation.now_ms();
-        let _ = self.life.dom.diet_op(DietOp::Exert(work), now);
-    }
-
     /// 四类营养和十二餐多样性，供界面读取。
     pub fn nutrition(&self) -> Nutrition {
         self.life.dom.player_diet().nutrition(&DietRules {

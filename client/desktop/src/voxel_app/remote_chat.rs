@@ -223,6 +223,7 @@ impl Play {
             }
             SessionEvent::ServerCommandResult { ok, message, .. } => {
                 if !ok {
+                    let message = crate::overlay::server_words(&message).unwrap_or(message);
                     self.overlay.say(Kind::Error, message.clone());
                     self.push_notice(tr_args("desk.net.cmd_err", &[("error", &message)]));
                 // `/tick` 的回执不上聊天栏，屏幕角上已经写着停住了。

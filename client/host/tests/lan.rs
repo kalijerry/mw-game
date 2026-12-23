@@ -39,6 +39,7 @@ struct Guest {
     inventory: Vec<u8>,
     others: usize,
     drop: Option<u64>,
+    replies: Vec<bool>,
 }
 
 impl Guest {
@@ -53,6 +54,7 @@ impl Guest {
             inventory: Vec::new(),
             others: 0,
             drop: None,
+            replies: Vec::new(),
         };
         guest.until(yard, "出生", |g| !g.feet[0].is_nan());
         guest.session.set_pose(Some(PlayerPose {
@@ -71,6 +73,7 @@ impl Guest {
                 SessionEvent::Spawn { feet } => self.feet = feet,
                 SessionEvent::Inventory { data, .. } => self.inventory = data,
                 SessionEvent::Presence { players, .. } => self.others = players.len(),
+                SessionEvent::ServerCommandResult { ok, .. } => self.replies.push(ok),
                 SessionEvent::ChunkUpdated { drops, .. } => {
                     self.drop = drops.first().map(|d| d.id).or(self.drop);
                 }
@@ -94,6 +97,7 @@ fn options(dir: &std::path::Path, password: &str) -> LanOptions {
     LanOptions {
         name: "房主".into(),
         password: password.into(),
+        cheats: false,
         port: 0,
         identity_dir: dir.join("identity"),
         world: "test".into(),
@@ -188,4 +192,76 @@ fn a_password_is_only_needed_when_the_host_sets_one() {
     assert_eq!(login(addr, "林间", "").unwrap_err(), wrong);
     assert!(login(addr, "林间", "open-sesame").is_ok());
     assert_eq!(yard.close(), []);
+}
+
+impl Guest {
+    /// 发一条指令，返回服务端受理与否。
+    fn command(&mut self, yard: &mut Yard, line: &str) -> bool {
+        // 指令有按人限速，隔开一点。
+        std::thread::sleep(Duration::from_millis(300));
+        let had = self.replies.len();
+        self.session.send_server_command(line);
+        self.until(yard, "指令回执", |g| g.replies.len() > had);
+        self.replies[had]
+    }
+}
+
+#[test]
+fn cheats_reach_guests_only_while_the_world_is_open_with_them() {
+    let tmp = tempfile::tempdir().unwrap();
+    let dir = new_world(tmp.path(), "a", 5);
+    // 场地默认开着作弊，这里要一个没开的世界。
+    mw_local_host::save_cheats(&dir, false).unwrap();
+    let mut yard = Yard::open(HostConfig::new(&dir));
+    assert!(!host_command(&mut yard, "/time set 5"));
+    let port = yard.host.open_lan(&options(tmp.path(), "")).unwrap();
+    let addr = SocketAddr::from(([127, 0, 0, 1], port));
+    let mut lin = Guest::join(&mut yard, addr, "林间");
+    assert!(!lin.command(&mut yard, "/gamemode creative"));
+    lin.session.close();
+    yard.host.close_lan();
+
+    let allowed = LanOptions {
+        cheats: true,
+        ..options(tmp.path(), "")
+    };
+    let port = yard.host.open_lan(&allowed).unwrap();
+    let addr = SocketAddr::from(([127, 0, 0, 1], port));
+    let mut xi = Guest::join(&mut yard, addr, "小溪");
+    for line in ["/gamemode creative", "/give base:stone 3", "/time set 6"] {
+        assert!(xi.command(&mut yard, line), "{line}");
+    }
+    // 管理指令、开关世界作弊和停住世界仍只有房主。
+    for line in [
+        "/kick 1",
+        "/ban 1",
+        "/whitelist on",
+        "/explosives off",
+        "/webpair",
+        "/cheats on",
+        "/tick freeze on",
+        "/forceload list",
+    ] {
+        assert!(!xi.command(&mut yard, line), "{line}");
+    }
+    // 房主也放开了，关掉就收回；世界自己存的开关不变。
+    assert!(host_command(&mut yard, "/time set 7"));
+    xi.session.close();
+    yard.host.close_lan();
+    assert!(!host_command(&mut yard, "/time set 8"));
+    assert!(!mw_local_host::load_cheats(&dir));
+    assert_eq!(yard.close(), []);
+}
+
+fn host_command(yard: &mut Yard, line: &str) -> bool {
+    std::thread::sleep(Duration::from_millis(300));
+    yard.session.send_server_command(line);
+    let mut reply = None;
+    yard.until("房主的指令回执", |_, event| {
+        if let SessionEvent::ServerCommandResult { ok, .. } = event {
+            reply = Some(*ok);
+        }
+        reply.is_some()
+    });
+    reply.unwrap()
 }

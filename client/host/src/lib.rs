@@ -71,7 +71,7 @@ impl Default for Range {
 
 impl Range {
     fn apply(self, grants: &AuthorityGrants) {
-        grants.set_view_radius(self.view);
+        grants.set_owner_view(self.view);
         grants.set_sim_distance(self.sim);
     }
 }
@@ -206,7 +206,7 @@ impl LocalHost {
         if before != Some(range) {
             range.apply(&self.grants);
         }
-        let open = self.grants.view_radius();
+        let open = self.grants.view_of(OWNER);
         session.set_open_range(open, self.grants.sim_distance());
         before.is_none_or(|b| b.view != range.view).then_some(open)
     }

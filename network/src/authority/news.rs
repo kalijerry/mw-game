@@ -108,7 +108,7 @@ impl Watch {
 }
 
 /// 一拍或一条命令之后：看看谁等的东西变了。
-pub(super) fn tell_all(st: &mut AuthorityState) {
+pub(in crate::authority) fn tell_all(st: &mut AuthorityState) {
     let players: Vec<_> = st.news.waiting.keys().copied().collect();
     for player in players {
         tell(st, player);
@@ -203,7 +203,7 @@ fn changed_chunks(
         return (Vec::new(), end);
     };
     let center = super::presence::chunk_of(feet);
-    let [h, v] = st.grants.view_radius().map(|r| i64::from(r) + 1);
+    let [h, v] = st.grants.view_of(player).map(|r| i64::from(r) + 1);
     let near = |a: Coord, b: Coord, r| (a - b).abs() <= r;
     let first = st.news.log.partition_point(|(seq, _)| *seq < from);
     let mut found = BTreeMap::new();

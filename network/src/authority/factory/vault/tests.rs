@@ -278,9 +278,11 @@ fn ordering_something_already_in_stock_still_makes_new_ones() {
 }
 
 mod bulk_void;
+mod craft;
 mod crew;
 mod cursor;
 mod datacenter;
+mod dispatch;
 mod external;
 mod fluid;
 mod gear;

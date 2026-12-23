@@ -1,5 +1,4 @@
 //! 联机背包与拾取：服务端背包的解码，以及把本机的选格和靠近掉落物转成待发命令。
-//!
 //! 本机背包只是服务端背包的预测副本：界面操作先在本机生效并同时发给服务端，之后以
 //! 服务端快照为准。这里不碰网络，由宿主取走 [`RemoteCmd`] 再发出。
 
@@ -57,6 +56,8 @@ pub enum RemoteCmd {
     },
     /// BOM 自底向上一键连锁合成。
     ChainCraft(mw_items::craft_plan::ChainCraftSpec),
+    /// 创造模式成批放方块。
+    PasteBlocks(Vec<([Coord; 3], String)>),
     /// 丢出手持格（0）或光标（1）上的若干件。
     Throw {
         /// 来源：0 手持格，1 光标。
@@ -275,7 +276,6 @@ impl VoxelGame {
     /// 玩家附近、近期没有请求过的掉落堆。同一堆在冷却内不重复发，服务端按先后决定归属。
     pub fn remote_pickups(&mut self, dt_ms: u32) -> Vec<RemoteCmd> {
         let center = self.player.body.pos + glam::DVec3::new(0., 0.9, 0.);
-        // 手持或穿戴的磁引铭刻把拾取半径放大。
         let (Some(life), Some(edits)) = (&self.remote_life, &mut self.remote_edits) else {
             return Vec::new();
         };

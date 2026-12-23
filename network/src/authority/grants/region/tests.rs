@@ -97,3 +97,18 @@ fn changing_the_open_range_moves_standing_windows_at_once() {
     assert_eq!(served.subscription(id, far), None);
     assert_eq!(served.subscription(id, near), Some(kept));
 }
+
+#[test]
+fn only_the_local_owner_sees_past_the_server_limit() {
+    let g = AuthorityGrants::default();
+    let guest = PlayerId(OWNER.0 + 1);
+    g.set_owner_view([255, 255]);
+    assert_eq!(g.view_of(OWNER), MAX_OWNER_VIEW);
+    assert_eq!(g.view_of(guest), MAX_VIEW);
+    // 模拟距离不跟着房主放大。
+    g.set_sim_distance(u8::MAX);
+    assert_eq!(g.sim_distance(), MAX_VIEW[0]);
+    // 独立服务端对谁都一样。
+    g.set_view_radius([255, 255]);
+    assert_eq!(g.view_of(OWNER), MAX_VIEW);
+}

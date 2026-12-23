@@ -1,10 +1,10 @@
-//! 储罐页：单机读本机连柱开页，联机收到服务端内容开页，两边画出同样的文字。
+//! 储罐页：收到服务端内容开页，画出整根连柱每个罐的液体与存量。
 
 use super::*;
 use mw_play::{TankCell, TankWindow};
 use mw_world::Coord;
 
-/// 竖着叠两个储罐，下面那个装了水。
+/// 竖着叠两个储罐。
 fn two_tanks(g: &mut VoxelGame) -> BlockPos {
     let feet = g.player().body.pos;
     let at = BlockPos::new(feet.x as Coord + 2, feet.y as Coord, feet.z as Coord);
@@ -12,8 +12,6 @@ fn two_tanks(g: &mut VoxelGame) -> BlockPos {
     g.set_block(at, tank);
     g.set_block(at.offset([0, 1, 0]), tank);
     g.frame(&FrameInput::default(), 0.016);
-    let t = g.tank_at(at).expect("a tank");
-    t.write().unwrap().fill(1, 5_000).unwrap();
     at
 }
 
@@ -34,13 +32,26 @@ fn texts(vui: &VoxelUi, g: &VoxelGame) -> Vec<String> {
 }
 
 #[test]
-fn a_right_click_on_a_tank_is_reported_and_opens_the_page_with_the_column() {
-    let mut g = game();
+fn the_server_column_opens_the_page_bottom_cell_filled() {
+    let mut g = crate::test_world::standing();
     let at = two_tanks(&mut g);
     assert!(g.is_tank_at(at));
     assert!(!g.is_tank_at(at.offset([0, 5, 0])));
+    // 服务端内容：下面那个罐装了 5000 毫升水，上面是空的。
+    let cell = |fluid: Option<&str>, amount| TankCell {
+        fluid: fluid.map(str::to_owned),
+        amount,
+        capacity: 12_000,
+    };
+    let win = TankWindow {
+        rev: 1,
+        at: 0,
+        cells: vec![cell(Some("water"), 5_000), cell(None, 0)],
+    };
     let mut vui = VoxelUi::new(&g).unwrap();
-    vui.open_tank(&g, at);
+    vui.local.online = true;
+    vui.adopt_remote_machine(&g, at, &win.encode(), true)
+        .unwrap();
     assert!(matches!(vui.ui.ui.screen, mw_ui::Screen::Tank(_)));
     assert!(vui.take_actions().contains(&UiAction::Opened));
     let t = texts(&vui, &g);
@@ -52,15 +63,11 @@ fn a_right_click_on_a_tank_is_reported_and_opens_the_page_with_the_column() {
         t.iter().any(|s| s.contains("5000 / 12000")),
         "下面那个罐装了 5000 毫升：{t:?}"
     );
-    // 不是储罐的地方什么也不开。
-    let mut other = VoxelUi::new(&g).unwrap();
-    other.open_tank(&g, at.offset([0, 5, 0]));
-    assert!(matches!(other.ui.ui.screen, mw_ui::Screen::Hud));
 }
 
 #[test]
 fn online_the_server_content_opens_the_same_page_and_refresh_is_ignored() {
-    let g = game();
+    let g = crate::test_world::standing();
     let at = BlockPos::new(3, 9, 3);
     let win = TankWindow {
         rev: 2,

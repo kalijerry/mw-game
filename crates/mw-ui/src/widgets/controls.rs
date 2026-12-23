@@ -96,25 +96,27 @@ pub fn tab_styled(
     } else {
         tokens.border_default
     };
-    out.fill_rounded(rect, radius, bg);
-    out.frame_rounded(rect, radius, border, 1.0);
-    if active {
-        match layout {
-            TabLayout::Horizontal if rect.h >= 2.0 => {
-                out.fill(
-                    Rect::new(rect.x, rect.bottom() - 2.0, rect.w, 2.0),
-                    tokens.accent_primary.fg,
-                );
+    out.skin(if active { "tab_active" } else { "tab" }, rect, |out| {
+        out.fill_rounded(rect, radius, bg);
+        out.frame_rounded(rect, radius, border, 1.0);
+        if active {
+            match layout {
+                TabLayout::Horizontal if rect.h >= 2.0 => {
+                    out.fill(
+                        Rect::new(rect.x, rect.bottom() - 2.0, rect.w, 2.0),
+                        tokens.accent_primary.fg,
+                    );
+                }
+                TabLayout::Sidebar if rect.w >= 3.0 => {
+                    out.fill(
+                        Rect::new(rect.x, rect.y, 3.0, rect.h),
+                        tokens.accent_primary.fg,
+                    );
+                }
+                _ => {}
             }
-            TabLayout::Sidebar if rect.w >= 3.0 => {
-                out.fill(
-                    Rect::new(rect.x, rect.y, 3.0, rect.h),
-                    tokens.accent_primary.fg,
-                );
-            }
-            _ => {}
         }
-    }
+    });
     let fg = if active || hover {
         tokens.text_primary
     } else {
