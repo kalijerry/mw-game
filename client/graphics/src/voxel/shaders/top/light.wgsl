@@ -84,14 +84,17 @@ fn gleaming(v: vec3<f32>) -> f32 {
     let mat = textureLoad(material_map, p, 0);
     let shown = textureLoad(albedo_map, p, 0);
     let code = u32(shown.a * 255. + 0.5);
-    let face = select(normal_of(code), unfold(shape.xy), code >= LOFTY);
+    let kind = select(0u, code - SOAKED, code > SOAKED && code < LOFTY);
+    let face = select(normal_of(select(code, 2u, kind > 0u)), unfold(shape.xy), code >= LOFTY);
     let world = to + g.eye_time.xyz;
     let v = -normalize(to);
 
     var skin = Skin(albedo(shown.rgb), unfold(shape.xy), mat.x, mat.y, lit.w);
-    let pool = clamp(mat.w * 2. - 1., 0., 1.);
+    let standing = turf_pool(kind, to, lit.x);
+    if standing.depth > 0. { skin.n = normalize(mix(skin.n, standing.n, standing.depth)); }
+    let pool = max(clamp(mat.w * 2. - 1., 0., 1.), standing.depth);
     let turf = turfy(skin) * (1. - pool);
-    if mat.w > 0. { skin = soaked(skin, min(mat.w * 2., 1.), pool); }
+    if mat.w > 0. { skin = soaked(skin, max(min(mat.w * 2., 1.), pool), pool); }
     skin.rough = mix(skin.rough, 1., turf);
     skin.albedo = dulled(skin.albedo, skin.thin);
     // 云洞里的草坡被漫开的光照成一片，不是一片片草叶各亮各的。
@@ -119,7 +122,8 @@ fn gleaming(v: vec3<f32>) -> f32 {
     let around = room - (lamp_light(lit.y) - lamps.rest) * ao;
     var mirror = vec3(0.);
     if canopy < 1. { mirror = mirrored(skin, face, to, v, lit, ao, room); }
-    var c = material_ambient(skin, v, around, mirror);
+    if pool > 0. && standing.reeds > 0. { mirror = among_reeds(mirror, skin, to, v, standing.reeds, room); }
+    var c = material_ambient(skin, v, around, mirror) + cloth_film(kind, skin, v, mat.w) * ao;
     // 天光传不到的地方太阳也照不到，阴影图之外靠它挡住漏光。
     let sun = day.main_light.rgb * smoothstep(0.35, 0.95, lit.x) * mix(1., ao, select(0.25, 0.5, lit.w > 0.)) * shape.a;
     if sun.r + sun.b > 1e-5 && (dot(face, g.sun.xyz) > 0. || lit.w > 0.) {

@@ -181,7 +181,7 @@ def bed_blocks():
     for name, boxes in (("bed", foot), ("bed_head", head)):
         for turn, facing in enumerate(("", ":east", ":south", ":west")):
             turned = {"rotate_y": turn} if turn else {}
-            out[name + facing] = entry("blanket", *boxes, **turned) | {"soaks": True}
+            out[name + facing] = entry("blanket", *boxes, **turned) | {"soaks": "cloth"}
     return out
 
 
