@@ -13,12 +13,14 @@ mod farming;
 mod glass;
 mod ice;
 mod infusion;
+mod life;
 mod list;
 mod monitor;
 mod rites;
 mod scenes;
 mod stage;
 mod storage;
+mod wand;
 
 pub use list::{all, Group, GROUPS};
 pub use stage::build;

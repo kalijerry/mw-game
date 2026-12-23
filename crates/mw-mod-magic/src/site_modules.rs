@@ -232,6 +232,25 @@ impl Module for FlowerGeneratorModule {
     }
 }
 
+/// 充谐台方块。
+pub const CHARGER_BLOCK: &str = "base:essence_charger";
+
+/// 充谐台站点模块，供站点宿主装入。
+pub struct ChargerModule;
+impl Module for ChargerModule {
+    fn id(&self) -> &'static str {
+        crate::CHARGER_ID
+    }
+    fn build(&self, b: &mut Builder) -> Result<(), BuildError> {
+        let reg = b.registry();
+        reg.kind("block");
+        reg.ids("block", std::iter::once(CHARGER_BLOCK.to_owned()))?;
+        b.system(mw_runtime::sites::Sites::<crate::ChargerView>::new(
+            b.seed(),
+        ))
+    }
+}
+
 /// 光束中继与分流镜方块及放置参数。
 pub const BEAM_BLOCKS: [(&str, &str); 2] = [
     ("base:beam_relay", "relay"),

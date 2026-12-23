@@ -14,6 +14,7 @@ mod arm;
 mod base_spectra;
 mod beam;
 mod brew;
+mod charger;
 mod charm;
 mod codec;
 mod desk;
@@ -27,6 +28,12 @@ mod generator;
 mod generator_kind;
 mod generator_view;
 mod intent;
+mod life_codec;
+mod life_core;
+mod life_modules;
+mod life_parts;
+mod life_reactor;
+mod life_view;
 mod manifest;
 mod net;
 mod net_attach;
@@ -55,6 +62,7 @@ pub use altar_view::AltarView;
 pub use arm::{ArmView, InfusionArm, ARM_ID};
 pub use beam::{BeamRelay, BeamView, BEAM_ID};
 pub use brew::{BrewCauldron, BrewView, BREW_ID};
+pub use charger::{ChargerView, CHARGER_ID};
 pub use charm::{NourishCharm, ShieldCharm};
 pub use desk::{ResearchDesk, DESK_ID};
 pub use distill::{DistillView, HerbDistillery, DISTILL_ID};
@@ -65,6 +73,10 @@ pub use generator::{FlowerGenerator, GENERATOR_ID};
 pub use generator_kind::{GeneratorKind, ASH_ENERGY, DECAY_CAP, GENERATOR_FUEL_CAP};
 pub use generator_view::GeneratorView;
 pub use intent::{base_material_items, translate_intent};
+pub use life_core::{LifeCore, CORE_ID, LIFE_RECIPES};
+pub use life_modules::{LifeCoreModule, LifeReactorModule, CORE_BLOCKS, REACTOR_BLOCK};
+pub use life_reactor::{LifeReactor, ReactorView, REACTOR_ID};
+pub use life_view::CoreView;
 pub use manifest::MANIFEST;
 pub use net::EssenceNet;
 pub use net_bench::BenchStage;
@@ -82,12 +94,13 @@ pub use site_modules::{
     BREW_BLOCK, DISTILL_BLOCK, FURNACE_BLOCK, GENERATOR_BLOCKS, PIPE_BLOCKS, PORT_BLOCKS,
     RESEARCH_BLOCK, STORE_BLOCK, TABLE_BLOCKS, TANK_BLOCKS, TRANSMUTER_BLOCK,
 };
+pub use site_modules::{ChargerModule, CHARGER_BLOCK};
 pub use store::{EssenceStore, StoreView, STORE_ID};
 pub use store_codec::kind_key;
 pub use table::{InfusionTable, TableView, TABLE_ID};
 pub use table_craft::{recipe_ingredients, stability_of, INFUSION_RECIPES};
 pub use transmute::{SlowTransmuter, TransmuteView, TRANSMUTE_ID};
 pub use tuning::{
-    DISTILL_HERB_CAP, DISTILL_WATER_CAP_ML, LINK_RANGE, MAX_CELLS, MAX_OFFERING_KINDS, MAX_SAMPLES,
-    PORT_BUFFER, RESEARCH_NEEDS, TABLE_TANK_T1, TABLE_TANK_T2,
+    CHARGER_CAP, DISTILL_HERB_CAP, DISTILL_WATER_CAP_ML, LINK_RANGE, MAX_CELLS, MAX_OFFERING_KINDS,
+    MAX_SAMPLES, PORT_BUFFER, RESEARCH_NEEDS, TABLE_TANK_T1, TABLE_TANK_T2,
 };
