@@ -4,7 +4,6 @@ const INTO_GLASS = 0.6667; // 1 / 1.5
 const GLASS_MIRROR = 0.04;
 const GLASS_DEEP = 2.5;    // 一长排玻璃也只染这么深，不会黑成一片
 const GLASS_LEAST = 1.;   // 靠近棱的地方很薄，也按这么厚上色，一整块颜色才均匀
-const GLASS_STEPS = 48;
 const GLINT_LEAST = 0.001; // 太阳高光比这还暗就看不见，不去查阴影
 const GLASS_VEIL = 0.45;  // 贴着面看过去也只盖住这么多，不然薄薄一片会变成实心白板
 

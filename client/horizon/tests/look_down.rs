@@ -2,7 +2,7 @@
 //! 不能拿加载圈边上的颜色顶替。没有能离屏渲染的设备时自动跳过。
 use glam::Vec3;
 use mw_graphics::voxel::effects::Effects;
-use mw_graphics::voxel::pack::ShaderPack;
+use mw_graphics::voxel::pack::{ShaderPack, Tier};
 use mw_graphics::voxel::textures::TileSet;
 use mw_graphics::Renderer;
 use mw_horizon::{Cell, Feed, Field, Horizon, ID};
@@ -107,10 +107,12 @@ fn hue(c: [u8; 3]) -> usize {
 
 #[test]
 fn the_ground_below_is_the_ground_below() {
-    for (tier, pack) in [ShaderPack::builtin_high(), ShaderPack::builtin_top()]
-        .iter()
-        .enumerate()
-    {
+    for pack in &[
+        ShaderPack::builtin_low(),
+        ShaderPack::builtin_high(),
+        ShaderPack::builtin_top(),
+    ] {
+        let tier = pack.tier;
         let Ok(mut r) = Renderer::offscreen(SIZE, false) else {
             return;
         };
@@ -123,7 +125,7 @@ fn the_ground_below_is_the_ground_below() {
         v.effects = [Effects::EXPOSURE, Effects::BLOOM, Effects::SHAFTS]
             .into_iter()
             .fold(Effects::ALL, Effects::without);
-        // 没有真方块时最高档不走自己的画法。
+        // 没有真方块时高档和最高档不走自己的画法。
         v.upload(device, &[patch()]);
         let bare = middle(&mut r, GROUND + 20., PATCH);
         let feed = Feed::default();
@@ -136,13 +138,13 @@ fn the_ground_below_is_the_ground_below() {
         for height in [150., 300., 600.] {
             // 加载范围往下六个区块，留一个区块重叠。
             for floor in [None, Some(height - 80.)] {
-                // 最高档和真方块比深度，不补没载入的近处。
-                if tier == 1 && floor.is_none() {
+                // 高档和最高档和真方块比深度，不补没载入的近处。
+                if tier != Tier::Low && floor.is_none() {
                     continue;
                 }
                 feed.borrow_mut().floor = floor;
                 let mut look = |x: f32, y: f32| hue(center(&mut r, height, Vec3::new(x, y, 1.)));
-                let case = format!("档位 {tier}，高 {height}，{floor:?}");
+                let case = format!("{tier:?}，高 {height}，{floor:?}");
                 assert_eq!(look(0.5, GROUND), 0, "正下方：{case}");
                 assert_eq!(look(-90., GROUND), 0, "圈内：{case}");
                 assert_eq!(look(-130., GROUND), 1, "圈外：{case}");
@@ -155,6 +157,6 @@ fn the_ground_below_is_the_ground_below() {
         // 站在地面上，脚下有真方块，远景不能盖在上面。
         feed.borrow_mut().floor = Some(GROUND - 80.);
         let near = middle(&mut r, GROUND + 20., PATCH);
-        assert!(near == bare, "站在地面上：档位 {tier}");
+        assert!(near == bare, "站在地面上：{tier:?}");
     }
 }

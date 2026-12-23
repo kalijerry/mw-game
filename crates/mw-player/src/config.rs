@@ -201,7 +201,7 @@ impl Default for PlayerConfig {
             creative_break_delay: 0.15,
             place_repeat_delay: 0.2,
             sprint_fov_boost: 0.12,
-            fov_rate: 8.0,
+            fov_rate: 4.0,
         }
     }
 }

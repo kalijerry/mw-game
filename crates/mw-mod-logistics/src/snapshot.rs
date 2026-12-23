@@ -7,12 +7,12 @@ use std::collections::BTreeSet;
 
 #[derive(Default)]
 pub(super) struct Changes {
-    pub chests: BTreeSet<BlockPos>,
-    pub tanks: BTreeSet<BlockPos>,
-    pub lines: BTreeSet<usize>,
-    pub fluid_moved: bool,
+    pub(super) chests: BTreeSet<BlockPos>,
+    pub(super) tanks: BTreeSet<BlockPos>,
+    pub(super) lines: BTreeSet<usize>,
+    pub(super) fluid_moved: bool,
     /// 上次发布后依次拆掉的物品线，各是拆的那一刻的编号。
-    pub cut_lines: Vec<usize>,
+    pub(super) cut_lines: Vec<usize>,
 }
 
 impl ChestEntry {

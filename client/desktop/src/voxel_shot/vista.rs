@@ -158,7 +158,7 @@ pub fn shoot(
         gpu.set_tracing(tracing);
     }
     if let Some(detail) = global_light() {
-        crate::global_light::set(detail);
+        crate::global_light::fix(detail);
     }
     gpu.set_glow(std::env::var_os("MW_GLOW").is_some())?;
     gpu.set_depth_blur(super::depth_blur());

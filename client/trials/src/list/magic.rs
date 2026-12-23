@@ -1,8 +1,8 @@
 //! “魔法”类的试玩场景。
 
 use crate::{
-    beam_signals, beams, burners, infusion, lattice, life, planter, rites, textile, wand, Scene,
-    Trial,
+    beam_signals, beams, brew, burners, infusion, lattice, life, planter, rites, textile, wand,
+    Scene, Trial,
 };
 
 pub(super) const TRIALS: &[Trial] = &[
@@ -47,6 +47,8 @@ pub(super) const TRIALS: &[Trial] = &[
             ("wand_t1", 1),
             ("wand_focus_mend", 1),
             ("wand_focus_grow", 1),
+            ("wand_focus_gather", 1),
+            ("cobblestone", 32),
         ],
         look: (0., -0.4),
         scene: Scene::Flat(wand::build),
@@ -59,6 +61,21 @@ pub(super) const TRIALS: &[Trial] = &[
         items: &[("organic_waste", 32), ("stone", 16), ("quartz", 8)],
         look: (0., -0.45),
         scene: Scene::Flat(life::build),
+    },
+    Trial {
+        id: "brew",
+        creative: false,
+        flying: false,
+        top_tier: false,
+        items: &[
+            ("potion_light", 4),
+            ("potion_swift", 4),
+            ("potion_hardy", 4),
+            ("brew_base_swift", 4),
+            ("brew_mod_extend", 4),
+        ],
+        look: (0., -0.45),
+        scene: Scene::Flat(brew::build),
     },
     Trial {
         id: "textile",

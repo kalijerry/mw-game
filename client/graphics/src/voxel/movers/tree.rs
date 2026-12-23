@@ -22,41 +22,60 @@ struct Node {
     count: u32,
 }
 
-fn around(quads: &[Quad]) -> [Vec3; 2] {
-    quads
+/// 排树时只搬这几项，不搬整个面。
+#[derive(Clone, Copy)]
+struct Boxed {
+    bounds: [Vec3; 2],
+    /// 原来是第几个面。
+    quad: u32,
+}
+
+impl Boxed {
+    /// 中心坐标的两倍，只用来比先后。
+    fn middle(&self, axis: usize) -> f32 {
+        self.bounds[0][axis] + self.bounds[1][axis]
+    }
+}
+
+fn around(boxes: &[Boxed]) -> [Vec3; 2] {
+    boxes
         .iter()
-        .map(Quad::bounds)
-        .fold([Vec3::MAX, Vec3::MIN], |[a, b], [lo, hi]| {
-            [a.min(lo), b.max(hi)]
+        .fold([Vec3::MAX, Vec3::MIN], |[a, b], Boxed { bounds, .. }| {
+            [a.min(bounds[0]), b.max(bounds[1])]
         })
 }
 
-fn grow(nodes: &mut Vec<Node>, quads: &mut [Quad], first: usize) {
+fn grow(nodes: &mut Vec<Node>, boxes: &mut [Boxed], first: usize) {
     let me = nodes.len();
-    let bounds = around(quads);
-    let leaf = quads.len() <= LEAF;
+    let bounds = around(boxes);
+    let leaf = boxes.len() <= LEAF;
     nodes.push(Node {
         bounds,
         skip: 0,
         first: first as u32,
-        count: if leaf { quads.len() as u32 } else { 0 },
+        count: if leaf { boxes.len() as u32 } else { 0 },
     });
     if !leaf {
         let size = bounds[1] - bounds[0];
         let axis = (0..3).fold(0, |a, b| if size[b] > size[a] { b } else { a });
-        let half = quads.len() / 2;
-        quads.select_nth_unstable_by(half, |a, b| a.middle()[axis].total_cmp(&b.middle()[axis]));
-        let (left, right) = quads.split_at_mut(half);
+        let half = boxes.len() / 2;
+        boxes.select_nth_unstable_by(half, |a, b| a.middle(axis).total_cmp(&b.middle(axis)));
+        let (left, right) = boxes.split_at_mut(half);
         grow(nodes, left, first);
         grow(nodes, right, first + half);
     }
     nodes[me].skip = nodes.len() as u32;
 }
 
-/// 排好树，返回整份缓冲的内容。`quads` 的次序会变，不能为空。
-pub(super) fn pack(quads: &mut [Quad]) -> Vec<Word> {
+/// 排好树，返回整份缓冲的内容。`quads` 不能为空。
+pub(super) fn pack(quads: &[Quad]) -> Vec<Word> {
+    let boxed = |(i, q): (usize, &Quad)| Boxed {
+        bounds: q.bounds(),
+        quad: i as u32,
+    };
+    let mut boxes: Vec<_> = quads.iter().enumerate().map(boxed).collect();
     let mut nodes = Vec::with_capacity(quads.len());
-    grow(&mut nodes, quads, 0);
+    grow(&mut nodes, &mut boxes, 0);
     let start = 1 + 2 * nodes.len();
     let mut words = Vec::with_capacity(start + 3 * quads.len());
     words.push([nodes.len() as u32, start as u32, 0, 0]);
@@ -65,6 +84,6 @@ pub(super) fn pack(quads: &mut [Quad]) -> Vec<Word> {
         words.push([lo[0], lo[1], lo[2], n.skip]);
         words.push([hi[0], hi[1], hi[2], n.first | n.count << 24]);
     }
-    words.extend(quads.iter().flat_map(Quad::packed));
+    words.extend(boxes.iter().flat_map(|b| quads[b.quad as usize].packed()));
     words
 }

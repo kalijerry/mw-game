@@ -89,7 +89,7 @@ impl Field for FlatField {
 
 impl DropsSystem {
     /// 绑定外部共享的模拟距离门控；未绑定时推进全部掉落物。
-    pub fn set_sim_gate(&mut self, gate: SimGate) {
+    pub(crate) fn set_sim_gate(&mut self, gate: SimGate) {
         self.sim_gate = Some(gate);
     }
 
@@ -116,7 +116,14 @@ impl DropsSystem {
             Some(r) if (item as usize) < r.len() => r.max_stack(mw_items::ItemId(item)),
             _ => fallback,
         };
-        let env = DropEnv::overworld(self.drops.params.gravity, self.drops.params.terminal);
+        let base_env = DropEnv::overworld(self.drops.params.gravity, self.drops.params.terminal);
+        let env = match self.space_resolver.as_ref().and_then(|r| r.world_gravity()) {
+            Some(g) => DropEnv {
+                frame: mw_drops::FrameSample::stationary(0, g),
+                ..base_env
+            },
+            None => base_env,
+        };
         let locs: BTreeSet<DropLocation> = self
             .drops
             .iter()

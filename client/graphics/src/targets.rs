@@ -106,7 +106,7 @@ pub(crate) fn msaa_color_usage(transient_saves_memory: bool, two_pass_cull: bool
 
 impl Targets {
     /// `linear` 表示场景写线性亮度，要先进中间画面再做后处理。
-    /// `transient_color` 为真时将多重采样颜色附件标为 `TRANSIENT`；深度附件会被光柱与超分读取，绝不标为临时。
+    /// `transient_color` 为真时将多重采样颜色附件标为 `TRANSIENT`；深度附件会被雾与超分读取，绝不标为临时。
     pub fn new(
         device: &Device,
         display: [u32; 2],
@@ -132,7 +132,7 @@ impl Targets {
                 texture(device, "scene samples", render, output, color_extra)
                     .create_view(&Default::default())
             }),
-            // 超分的运动通道和高档光柱都要读深度；读不读由通道的 StoreOp 决定。
+            // 超分的运动通道、高档和最高档的雾都要读深度；读不读由通道的 StoreOp 决定。
             depth: Image::with(device, "scene depth", render, depth, read),
             scene: (temporal || linear || render != display)
                 .then(|| Image::with(device, "scene", render, single(output.format), read)),

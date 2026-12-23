@@ -2,7 +2,7 @@
 
 use crate::packs::farm::empty_farm;
 use crate::packs::farm_data::{Water, DRY};
-use crate::packs::farm_save::{decode, encode, WaterCache};
+use crate::packs::farm_save::{decode, encode, Extras, WaterCache};
 use crate::packs::farm_site::{pos_of, SharedSite};
 use mw_crops::PlotState;
 use mw_mod_farm::{CellView, FarmSystem};
@@ -53,6 +53,7 @@ impl Field {
             &self.cache(),
             &Default::default(),
             &Default::default(),
+            &Extras::default(),
         )
     }
     pub fn cache(&self) -> WaterCache {
@@ -60,7 +61,8 @@ impl Field {
     }
     /// 存档再读回，读回的地块要等下次采样才就绪。
     pub fn reload(self) -> Self {
-        let (farm, cache, _, _) = decode(&self.saved(), &empty_farm(&self.site)).unwrap();
+        let saved = decode(&self.saved(), &empty_farm(&self.site)).unwrap();
+        let (farm, cache) = (saved.farm, saved.cache);
         Self {
             farm,
             site: self.site,

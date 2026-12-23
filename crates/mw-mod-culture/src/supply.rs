@@ -7,15 +7,19 @@ use mw_runtime::sites::world_link::Stocked;
 pub(super) const STRAIN_PREFIX: &str = "strain_";
 /// 由管路供给、不用放入的原料。
 pub(super) const PIPED: &str = "water";
+/// 做好就出货的成品。
+const SHIPPED: [&str; 2] = ["cheese", "vinegar"];
 /// 页面按钮每次放入的件数。
 pub const SUPPLY_BATCH: u32 = 4;
 /// 可以放进仓库的固体耗材。
-pub const SUPPLY_ITEMS: [&str; 5] = [
+pub const SUPPLY_ITEMS: [&str; 7] = [
     "honey",
     "fruit_puree",
     "biomass",
     "culture_medium",
     "acclimation_temp",
+    "sawdust",
+    "milk",
 ];
 
 impl CultureView {
@@ -26,9 +30,12 @@ impl CultureView {
 }
 
 impl Stocked for CultureView {
-    // 产物留在站点里给实验用，不自动出货。
+    // 给厨房用的成品进出货盘；其余产物留在站点里给实验和后续菌种用。
     fn stock(&self) -> Vec<(String, u64)> {
-        Vec::new()
+        SHIPPED
+            .iter()
+            .filter_map(|&key| Some((key.to_owned(), u64::from(*self.stock.get(key)?))))
+            .collect()
     }
     fn accepts(&self, item: &str) -> u64 {
         if let Some(strain) = item.strip_prefix(STRAIN_PREFIX) {

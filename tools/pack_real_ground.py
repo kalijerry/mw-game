@@ -48,8 +48,8 @@ def stone(seed=201):
     grain = fbm(64, seed + 2, 2)
     facet_d, facet_e, facet = cells(4, seed + 3, 1.0)
     tone = rng(seed + 4).random_sample(16)[facet]
-    ridge = 1 - np.abs(fbm(5, seed + 6, 4) - 0.5) * 2
-    crack = np.clip((ridge - 0.955) * 30, 0, 1) * np.clip((noise(5, 5, seed + 7) - 0.45) * 4, 0, 1)
+    near, far, _ = cells(3, seed + 6, 1.0)  # a few straight-ish fissures along the edges of big blocks
+    crack = np.clip(1 - (far - near) / 4, 0, 1) * np.clip((noise(5, 5, seed + 7) - 0.55) * 4, 0, 1)
     height = 0.35 + strata * 0.55 + (tone - 0.5) * 0.14 + (grain - 0.5) * 0.12 - crack * 0.35
     rgb = ramp(np.clip((strata - 0.5) * 1.5 + 0.5 + (tone - 0.5) * 0.3 + (grain - 0.5) * 0.5, 0, 1),
                [(94, 93, 92), (122, 121, 118), (140, 138, 133), (166, 163, 156)])

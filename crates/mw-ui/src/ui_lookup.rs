@@ -244,6 +244,7 @@ impl Ui {
     ) {
         // 流程图盖住整屏。
         if let Some(flow) = &self.flow {
+            out.set_look(self.settings.look());
             flow.draw(data.items, &player.inv, out);
             return;
         }
@@ -257,7 +258,7 @@ impl Ui {
             recipes: &scoped,
         };
         let marks = &self.settings.bookmarks;
-        let outer = std::mem::replace(&mut out.look, self.settings.look());
+        out.set_look(self.settings.look());
         let page = self.dock.window.page(&data, &player.inv, &self.dock.book);
         if page.is_some() {
             out.fill(Rect::new(0.0, 0.0, self.size.0, self.size.1), SCRIM);
@@ -290,6 +291,5 @@ impl Ui {
             );
         }
         self.dock.draw_tip(place, data.items, marks, self.size, out);
-        out.look = outer;
     }
 }

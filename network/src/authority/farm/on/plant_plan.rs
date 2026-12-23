@@ -92,6 +92,11 @@ pub(super) fn apply_plant_use(ctx: PlantCtx<'_, '_>, kind: UseKind) -> Result<bo
             Ok(true)
         }
         UseKind::Feed => feed_crop(ctx),
+        UseKind::Water => water(ctx),
+        #[cfg(feature = "husbandry")]
+        UseKind::Scoop => super::scoop::scoop(ctx),
+        #[cfg(not(feature = "husbandry"))]
+        UseKind::Scoop => Ok(false),
         UseKind::FeedSapling => feed_sapling(ctx),
         UseKind::FeedWild => feed_wild(ctx),
         UseKind::Harvest => harvest_crop(ctx),
@@ -195,6 +200,17 @@ fn feed_crop(ctx: PlantCtx<'_, '_>) -> Result<bool> {
         None => take_one(ctx.views, ctx.player, ctx.creative, COMPOST)?,
     };
     Ok(true)
+}
+
+fn water(ctx: PlantCtx<'_, '_>) -> Result<bool> {
+    let down = if crop_stage_of(ctx.name).is_some() {
+        1
+    } else {
+        0
+    };
+    let ground = bp([ctx.pos[0], ctx.pos[1] - down, ctx.pos[2]]);
+    ctx.draft.refresh(ctx.grid, ctx.env, ground, ctx.now);
+    Ok(ctx.draft.water_around(ground, ctx.now))
 }
 
 fn feed_sapling(ctx: PlantCtx<'_, '_>) -> Result<bool> {
