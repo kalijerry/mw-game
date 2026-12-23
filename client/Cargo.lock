@@ -2880,6 +2880,7 @@ dependencies = [
  "anyhow",
  "glam 0.29.3",
  "mw-items",
+ "mw-mod-drops",
  "mw-net-glue",
  "mw-network",
  "mw-play",
