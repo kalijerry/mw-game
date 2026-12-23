@@ -100,7 +100,7 @@ fn docks_survive_a_reload() {
     let near = y.game.player().body.pos;
     let Yard { game, inv, .. } = y;
     drop(game);
-    let mut y = Yard::open(&dir, Some(inv), near);
+    let mut y = Yard::open(&dir, Some(inv), near.as_vec3());
     fill(&mut y, CORE.offset(SHED_OUT), 50);
     y.run(&idle(), 60 * 3);
     assert_eq!(count(&mut y, pouch(key, IN)), 50);
