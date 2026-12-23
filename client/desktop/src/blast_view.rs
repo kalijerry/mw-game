@@ -7,6 +7,7 @@ mod chips;
 use chips::Chips;
 use glam::{DVec3, I64Vec3, Vec3};
 use mw_blastfx::{Blast, BlastFx, Pile, Shared, Stage, ID};
+use mw_graphics::voxel::pack::Tier;
 use mw_graphics::Renderer;
 use mw_play::{Boom, FxEvent, VoxelGame};
 use mw_player::CellVec;
@@ -39,7 +40,9 @@ pub fn reset(gpu: &mut Renderer) {
 
 /// 每帧画之前调用：标准档以上装上，别的档撤掉。
 pub fn sync(gpu: &mut Renderer) {
-    let top = gpu.voxels().is_some_and(|(v, _)| v.layered());
+    let top = gpu
+        .voxels()
+        .is_some_and(|(v, _)| v.layered() && v.tier() != Tier::Low);
     let had = LINK.with_borrow(Option::is_some);
     if top == had {
         return;

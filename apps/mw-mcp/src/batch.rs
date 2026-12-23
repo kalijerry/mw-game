@@ -68,8 +68,21 @@ pub fn run(manager: &mut Manager, args: &Value) -> CallOutcome {
             }
             continue;
         }
-        let step_args = step.get("args").cloned().unwrap_or_else(|| json!({}));
-        let outcome = call_with(manager, tool, &step_args);
+        let outcome = if manager.role() != mw_playtest::McpRole::Dev
+            && crate::policy::is_known_static_tool(tool)
+            && !crate::policy::is_static_tool_allowed(manager.role(), tool)
+        {
+            CallOutcome {
+                value: Err(format!(
+                    "角色 {} 禁止在 mw_batch 中调用工具 {tool:?}",
+                    manager.role().as_str()
+                )),
+                list_changed: false,
+            }
+        } else {
+            let step_args = step.get("args").cloned().unwrap_or_else(|| json!({}));
+            call_with(manager, tool, &step_args)
+        };
         list_changed |= outcome.list_changed;
         match outcome.value {
             Ok(val) => {

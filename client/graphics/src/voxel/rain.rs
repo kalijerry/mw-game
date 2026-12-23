@@ -26,7 +26,7 @@ struct Uniform {
 #[derive(Default)]
 pub(super) struct Rain {
     amount: f32,
-    /// 标准档以上的雨丝又细又密。
+    /// 低档以上的雨丝又细又密。
     fine: bool,
     /// 管线建好之前先存着的高度。
     pending: Option<RainCover>,
@@ -46,9 +46,8 @@ struct Parts {
 fn rain_cloud(tier: Tier) -> Option<[f32; 2]> {
     match tier {
         Tier::Baseline => None,
-        Tier::Low => Some([192., 197.]),
-        // 标准档以上的云顶高低不平，铺满天的那层幕到这里为止。
-        Tier::Medium | Tier::High | Tier::Top => Some([250., 352.]),
+        // 云顶高低不平，铺满天的那层幕到这里为止。
+        _ => Some([250., 352.]),
     }
 }
 

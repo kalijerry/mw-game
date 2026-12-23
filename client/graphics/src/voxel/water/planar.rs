@@ -115,7 +115,7 @@ impl Planar {
         self.settle(v, seen());
         self.seas.follow(&v.water.levels.open, [eye.x, eye.z]);
         self.heights = match v.water.sunk {
-            _ if hidden => [None; 2],
+            _ if hidden || v.tier().detail().planar <= 0. => [None; 2],
             // 在水里只看得见头顶这一个水面。
             Some([surface, ..]) => [Some(surface), None],
             None => v.water.levels.choose(seen(), eye, self.heights),

@@ -30,6 +30,7 @@ mod moving;
 mod overlay;
 pub mod particles;
 mod probe;
+mod probe_ext;
 mod sfx;
 mod smoke;
 mod storage;
