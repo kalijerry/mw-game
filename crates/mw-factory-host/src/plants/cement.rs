@@ -3,6 +3,9 @@
 //! 蒸汽时代的厂（三档）。磨和窑扬尘，所以要排风。进厂的是石灰岩、黏土和煤，出厂的是水泥；
 //! 厂里摆了预制件成型台时，水泥就地配上沙和碎石出混凝土，沙石只要直接合成的一半。中间料全留在厂里。
 //! 回转窑最慢，两座窑才吃得满一台生料磨。
+//!
+//! 电气时代换成干法（四档）：预热生料先过预分解炉，短窑就能快一倍，同样的料多出熟料；磨水泥时掺
+//! 钢厂、铜厂的炉渣，同样的熟料多出一半水泥。没有炉渣时照旧用三档的水泥磨。
 
 use mw_mod_plant::Module;
 use mw_plant_hall::{Capability, Need, Per};
@@ -81,6 +84,34 @@ pub(super) const PLANT: Plant = Plant {
             outputs: &[("cement", 8)],
             ms: 8_000,
             power: 50,
+            ..STEP
+        },
+        Step {
+            block: "cement_precalciner_t4",
+            tier: 4,
+            inputs: &[("hot_meal", 8), ("coal", 1)],
+            outputs: &[("calcined_meal", 8)],
+            ms: 8_000,
+            power: 60,
+            ..STEP
+        },
+        Step {
+            block: "cement_short_kiln_t4",
+            tier: 4,
+            inputs: &[("calcined_meal", 8), ("coal", 1)],
+            outputs: &[("clinker_hot", 8)],
+            ms: 8_000,
+            power: 90,
+            ..STEP
+        },
+        Step {
+            block: "cement_slag_mill_t4",
+            tier: 4,
+            inputs: &[("clinker", 6), ("slag", 4)],
+            outputs: &[("cement", 12)],
+            ms: 8_000,
+            power: 80,
+            modules: FULL,
             ..STEP
         },
         Step {

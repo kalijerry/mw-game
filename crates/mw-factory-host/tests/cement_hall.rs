@@ -67,3 +67,37 @@ fn limestone_becomes_concrete() {
     assert_eq!(hall.output(out, "concrete"), 64, "{view:?}");
     assert_eq!(hall.output(out, "clinker"), 0);
 }
+
+/// 沙石给足时做出 256 混凝土，出料口装不下的留在厂里等着；每取走一次再出一批，一件不少。
+#[test]
+fn a_full_outlet_holds_the_rest_back() {
+    let mut hall = Hall::open(None);
+    let terminal = build(&mut hall);
+    hall.run(5_000);
+    let goods = [(2, "limestone", 48), (4, "clay", 16), (6, "coal", 16)];
+    for (z, key, n) in goods
+        .into_iter()
+        .chain([(8, "sand", 32), (10, "cobble", 32)])
+    {
+        let item = hall.item(key);
+        let load = |m: &mut Machine| m.input.insert(item, n);
+        let port = at([0, 1, z]);
+        assert_eq!(
+            hall.state.industry.with_machine(port, load),
+            Some(n),
+            "{key}"
+        );
+    }
+    let out = at([34, 1, 30]);
+    let concrete = hall.item("concrete");
+    let mut taken = 0;
+    for _ in 0..8 {
+        hall.run(400_000);
+        let have = hall.output(out, "concrete");
+        let take = |m: &mut Machine| m.output.extract(concrete, have);
+        hall.state.industry.with_machine(out, take);
+        taken += have;
+    }
+    let view = hall.state.plant_view(terminal).unwrap();
+    assert_eq!((view.busy, taken), (0, 256), "{view:?}");
+}
