@@ -1383,6 +1383,10 @@
       "texture": "item/parcel"
     },
     {
+      "key": "base:clock_block",
+      "texture": "item/clock_block"
+    },
+    {
       "key": "base:cloth",
       "texture": "item/parcel"
     },
@@ -2183,6 +2187,10 @@
       "texture": "item/parcel"
     },
     {
+      "key": "base:crop_stick",
+      "texture": "item/crop_stick"
+    },
+    {
       "key": "base:crop_sunseed",
       "texture": "item/parcel"
     },
@@ -2229,6 +2237,10 @@
     {
       "key": "base:data_card",
       "texture": "item/circuit"
+    },
+    {
+      "key": "base:daylight_sensor",
+      "texture": "item/daylight_sensor"
     },
     {
       "key": "base:death_compass",
@@ -4959,6 +4971,10 @@
       "texture": "item/mob_cap_top"
     },
     {
+      "key": "base:mob_sensor",
+      "texture": "item/mob_sensor"
+    },
+    {
       "key": "base:mob_villager_arm",
       "texture": "item/mob_villager_arm"
     },
@@ -5161,6 +5177,10 @@
     {
       "key": "base:mold_sword",
       "texture": "item/parcel"
+    },
+    {
+      "key": "base:moon_sensor",
+      "texture": "item/moon_sensor"
     },
     {
       "key": "base:mortar_pestle",
@@ -5627,6 +5647,34 @@
       "texture": "item/parcel"
     },
     {
+      "key": "base:pcb_chipped",
+      "texture": "item/plate"
+    },
+    {
+      "key": "base:pcb_drilled",
+      "texture": "item/plate"
+    },
+    {
+      "key": "base:pcb_etched",
+      "texture": "item/plate"
+    },
+    {
+      "key": "base:pcb_laminate",
+      "texture": "item/plate"
+    },
+    {
+      "key": "base:pcb_masked",
+      "texture": "item/plate"
+    },
+    {
+      "key": "base:pcb_mounted",
+      "texture": "item/plate"
+    },
+    {
+      "key": "base:pcb_soldered",
+      "texture": "item/plate"
+    },
+    {
       "key": "base:peat",
       "texture": "item/iron_dust"
     },
@@ -5925,6 +5973,10 @@
     {
       "key": "base:player_ranger_sleeve",
       "texture": "item/player_ranger_sleeve"
+    },
+    {
+      "key": "base:player_sensor",
+      "texture": "item/player_sensor"
     },
     {
       "key": "base:player_smith_accent",
