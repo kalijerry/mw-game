@@ -111,7 +111,7 @@ fn planar_depth_reach(k: i32, uv: vec2<f32>, depth: f32, start: vec3<f32>, dir: 
 
 // 光线在倒影画面里每走几个像素看一次，最多看几次。
 const PLANAR_STRIDE = 6.;
-const PLANAR_STEPS = 12.;
+const PLANAR_STEPS = 8.;
 // 比这近（格）的东西挡住了光线的去处时就当它是那样东西：草丛后面多半还是草。
 const PLANAR_CLUMP = 48.;
 
