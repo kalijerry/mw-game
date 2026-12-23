@@ -171,22 +171,17 @@ impl VoxelGame {
         launch: Option<LaunchHudChip>,
     ) -> SpaceHudView {
         let vacuum = self.is_ring_vacuum(key);
-        let readout = self.ring_readout(key);
+        let (normal_load, mag_boots) = self.ring_hud_load(key);
         let around = around_raw.max(1.0);
         let u = u_raw.rem_euclid(around);
-        let gravity_g = readout
-            .as_ref()
-            .map(|r| {
-                let load = (r.normal_load_per_mass.abs() / DEFAULT_BASE_GRAVITY) as f32;
-                if load > 0.005 {
-                    load
-                } else if vacuum {
-                    0.0
-                } else {
-                    dim_g
-                }
-            })
-            .unwrap_or(if vacuum { 0.0 } else { dim_g });
+        let load_g = (normal_load.abs() / DEFAULT_BASE_GRAVITY) as f32;
+        let gravity_g = if load_g > 0.005 {
+            load_g
+        } else if vacuum {
+            0.0
+        } else {
+            dim_g
+        };
         SpaceHudView {
             mode: if vacuum {
                 SpaceHudMode::OrbitalRing
@@ -198,7 +193,7 @@ impl VoxelGame {
             nearby_docks,
             gravity_g,
             zero_g: gravity_g < 0.05,
-            mag_boots: readout.as_ref().is_some_and(|r| r.constrained),
+            mag_boots,
             vacuum,
             oxygen_ratio,
             pressure_kpa: if vacuum {
@@ -234,13 +229,12 @@ impl VoxelGame {
     #[cfg(feature = "factory")]
     fn nearby_launch_chip(&self, target_dock_key: Option<&'static str>) -> Option<LaunchHudChip> {
         let factory = self.dim.simulation.state().factory.as_ref()?;
-        let (phase_key, countdown_sec, fuel_ratio, held) =
-            factory.nearest_launch_hud(self.player.body.pos.to_array(), LAUNCH_HUD_RANGE)?;
+        let s = factory.nearest_launch_hud(self.player.body.pos.to_array(), LAUNCH_HUD_RANGE)?;
         Some(LaunchHudChip {
-            phase_key,
-            countdown_sec,
-            fuel_ratio,
-            held,
+            phase_key: s.phase_key,
+            countdown_sec: s.countdown_sec,
+            fuel_ratio: s.fuel_ratio,
+            held: s.held,
             target_dock_key,
         })
     }
