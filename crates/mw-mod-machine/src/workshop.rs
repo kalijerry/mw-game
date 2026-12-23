@@ -5,6 +5,7 @@ mod choices;
 mod diagnose;
 mod haste;
 mod regions;
+mod share;
 pub use haste::HasteZone;
 use mw_content::default_items;
 use mw_content::Content;
@@ -74,7 +75,7 @@ impl Workshop {
             &defaults,
             &auto_marks::manual_ids(recipes),
         );
-        let choices = std::sync::Arc::new(choices);
+        let choices = share::shared(choices);
         let picker = choices.clone();
         Ok(Self {
             factory,
