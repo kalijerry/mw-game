@@ -5,7 +5,7 @@ use crate::{apply_world, edit_cmd, session_cmd, Applied};
 use glam::Vec3;
 use mw_items::{ItemRegistry, PlayerInv};
 use mw_net::{
-    CommandFailure, LocalConfig, NetSession, PlayerPose, PredictionId, RemoteChunkSource,
+    Aboard, CommandFailure, LocalConfig, NetSession, PlayerPose, PredictionId, RemoteChunkSource,
     SessionEvent, SessionState,
 };
 use mw_network::authority::{AuthorityConfig, AuthorityGrants, AuthorityService};
@@ -246,6 +246,12 @@ impl Headless {
             yaw: player.look.yaw.rem_euclid(std::f32::consts::TAU),
             pitch: player.look.pitch,
             crouching: player.body.crouching,
+            aboard: game.deck_pose().map(|d| Aboard {
+                space: d.space,
+                feet: d.feet,
+                yaw: d.yaw.rem_euclid(std::f32::consts::TAU),
+                pitch: d.pitch,
+            }),
             ..Default::default()
         }));
         self.session.set_loaded_chunks(game.loaded_chunks());

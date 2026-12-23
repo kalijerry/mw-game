@@ -62,6 +62,12 @@ fn the_pocket_terminal_reaches_a_wireless_point_from_further_away() {
     st.players.commit_stage(stage, 0);
     assert!(reaches(&st, far, POINT));
     assert!(!reaches(&st, far, TERM), "只认接入点");
+    // 16 格外就用不到了。
+    let out = PlayerId(9);
+    st.players.admit(out, None, [3.5, 1.0, 20.5], 0);
+    let stage = st.players.plan_give(out, "vault_tool_pocket", 1).unwrap();
+    st.players.commit_stage(stage, 0);
+    assert!(!reaches(&st, out, POINT));
     use crate::authority::vault_reach::{dock, only_by_pocket};
     assert!(only_by_pocket(&st, far, POINT));
     // 站得远不算到了跟前，不绑定也不充电。
@@ -75,4 +81,19 @@ fn the_pocket_terminal_reaches_a_wireless_point_from_further_away() {
         .unwrap()
         .vault_view(POINT, None)
         .is_some());
+}
+
+#[test]
+fn a_pocket_terminal_has_2000_uses_and_docking_fills_it_again() {
+    let (_dir, mut st) = server();
+    let host = st.factory.as_mut().unwrap();
+    host.vault_dock(ME.0, TERM);
+    let mut uses = 0;
+    while host.vault_charged(ME.0) && uses <= 2_000 {
+        host.vault_spend(ME.0);
+        uses += 1;
+    }
+    assert_eq!(uses, 2_000);
+    host.vault_dock(ME.0, TERM);
+    assert!(host.vault_charged(ME.0), "到跟前充满");
 }
