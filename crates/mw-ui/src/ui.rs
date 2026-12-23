@@ -21,7 +21,6 @@ pub struct Data<'a> {
     pub items: &'a ItemRegistry,
     pub recipes: &'a RecipeRegistry,
 }
-
 pub enum Screen {
     /// 只有快捷栏和准星，鼠标由游戏接管。
     Hud,

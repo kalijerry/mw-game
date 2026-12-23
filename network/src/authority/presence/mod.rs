@@ -252,6 +252,8 @@ mod tests_path;
 #[cfg(test)]
 mod tests_physics;
 #[cfg(test)]
+mod tests_riding;
+#[cfg(test)]
 mod tests_scenarios;
 #[cfg(test)]
 mod tests_walls;
