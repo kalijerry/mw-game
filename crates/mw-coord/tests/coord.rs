@@ -1,8 +1,8 @@
-//! 坐标换算与字节格式：两种宽度下都要成立。
+//! 坐标换算与字节格式。
 
 use mw_coord::{
-    coord, delta, dist_sq, fixed_at, floor, from_i64, put, put3, put_fixed, shift, take, take3,
-    Coord, HORIZONTAL_LIMIT, LEN, WIDE,
+    coord, delta, dist_sq, fixed_at, floor, floor_mm, from_i64, put, put3, put_fixed, shift, take,
+    take3, Coord, HORIZONTAL_LIMIT, LEN,
 };
 
 fn samples() -> Vec<Coord> {
@@ -24,7 +24,7 @@ fn bytes_round_trip_and_near_coords_stay_small() {
     }
     let mut near = Vec::new();
     put3(&mut near, [1000, 64, -1000]);
-    assert_eq!(near.len(), if WIDE { 6 } else { 12 });
+    assert_eq!(near.len(), 6);
 }
 
 #[test]
@@ -40,10 +40,7 @@ fn fixed_places_can_be_read_by_index() {
 
 #[test]
 fn broken_bytes_are_refused_without_moving() {
-    let mut wrong: Vec<&[u8]> = vec![&[], &[0x80]];
-    if WIDE {
-        wrong.extend([&[0x80, 0][..], &[0xff; 11]]);
-    }
+    let wrong: [&[u8]; 4] = [&[], &[0x80], &[0x80, 0], &[0xff; 11]];
     for bytes in wrong {
         let mut rest = bytes;
         assert!(take(&mut rest).is_err());
@@ -71,5 +68,20 @@ fn floor_refuses_what_cannot_be_a_place() {
     assert_eq!(floor(HORIZONTAL_LIMIT as f64), from_i64(HORIZONTAL_LIMIT));
     for bad in [f64::NAN, f64::INFINITY, 1e30, HORIZONTAL_LIMIT as f64 + 1.0] {
         assert_eq!(floor(bad), None);
+    }
+}
+
+#[test]
+fn millimetres_reach_as_far_as_cells_do() {
+    assert_eq!(floor_mm(-0.0005), Some(-1));
+    assert_eq!(floor_mm(1.2345), Some(1234));
+    // 毫米坐标和格子坐标一样远。
+    let edge = HORIZONTAL_LIMIT;
+    for v in [edge, -edge] {
+        assert_eq!(floor_mm(v as f64), from_i64(v * 1000));
+        assert!(floor_mm(v as f64).is_some());
+    }
+    for bad in [f64::NAN, HORIZONTAL_LIMIT as f64 + 1.0, 1e30] {
+        assert_eq!(floor_mm(bad), None);
     }
 }

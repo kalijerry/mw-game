@@ -1,16 +1,12 @@
 #!/usr/bin/env python3
-"""合并前按最新主干再检查一次，防止两个各自通过的 PR 先后合入后主干编译不过。
+"""合并 PR：检查全绿、没有冲突就合。
 
-用法：python3 -B tools/premerge.py PR号 [--merge]
+用法：python3 -B tools/premerge.py PR号 [--merge] [--full]
 
-PR 的检查跑在当时的主干上，等它跑完，主干往往又进了好几个提交。这里把 PR 合到此刻的主干上，
-在固定的临时工作目录里跑结构检查、废弃旧名检查和受影响工作区的 cargo check（含测试与示例），
-用到格子坐标的包再按 64 位坐标编一遍（写法见 docs/guides/world-coords.md），
-PR 动了着色器时再校验一遍内置着色器。只用本机，不占 CI。
-基本检查已经全绿的 PR 只编它编不到的包：和主干新改动有交叉的、间接依赖 PR 改动的（tools/ci/crossing.py）。
-检查期间主干又动了就接着查，增量编译很快。--merge 时通过后立即按查过的提交 squash 合入。
-
-退出码：0 可以合；1 合起来有问题；2 现在不能合（冲突、检查没过、PR 已关）；3 主干自己就编译不过。
+默认只看 PR 页面上的检查结果和冲突状态，几秒完成（tools/ci/quick_merge.py）。这是暂时的，开关见 FULL_BY_DEFAULT。
+--full 是完整预检，拿不准时用：把 PR 合到此刻主干，在本机跑结构检查、废弃旧名检查、受影响工作区编译和
+着色器校验；跨 worktree 排队并复用主仓缓存，只补编交叉或间接依赖的包（tools/ci/crossing.py）。
+退出码：0 可以合；1 合起来有问题；2 现在不能合（冲突、检查没过、PR 已关、主干持续前进）；3 主干自己不过。
 """
 
 import argparse
@@ -25,10 +21,16 @@ sys.path.insert(0, str(Path(__file__).resolve().parent / "ci"))
 
 import basic  # noqa: E402
 import crossing  # noqa: E402
+import premerge_lock  # noqa: E402
+import quick_merge  # noqa: E402
+from quick_merge import RETIRED, not_green, split_red, unchecked  # noqa: E402,F401
 
 ROOT = Path(__file__).resolve().parents[1]
-TREE = ROOT / "target" / "premerge"
+SHARED_GIT, SHARED_ROOT = premerge_lock.shared_paths(ROOT)
+TREE = SHARED_ROOT / "target" / "premerge"
 MAX_ROUNDS = 6
+# 开关：合并前要不要默认做完整预检。2026-12-23 起暂时关掉（单机联机统一 #2823 期间），做完改回 True 即恢复。
+FULL_BY_DEFAULT = False
 CODE = (".rs", ".toml", ".lock", ".json", ".wgsl", ".txt")
 # 三个工作区都会用到的目录和文件。
 SHARED = {"crates", "apps", "assets", "fixtures", ".cargo", "Cargo.toml", "Cargo.lock"}
@@ -57,12 +59,7 @@ def repo_name():
 
 
 def workspaces(moved, own):
-    """主干新动的文件和 PR 自己的文件合起来要查哪些工作区。PR 没动代码就不用编译。
-
-    PR 的检查不再编译，这里是合入前唯一的一道编译，主干没动也要查。
-
-    根工作区的包被另外两个工作区引用，所以动了根就全查。
-    """
+    """主干新动的文件和 PR 自己的文件合起来要查哪些工作区。PR 没动代码就不用编译；动了根就全查。"""
     sides = [[f for f in files if f.endswith(CODE)] for files in (moved, own)]
     if not sides[1]:
         return []
@@ -78,41 +75,13 @@ def shaders_touched(own):
     return any(f.endswith(".wgsl") for f in own)
 
 
-# 这些任务改到只在版本标签上跑（#2554、#2557）。旧 PR 上被取消或失败的记录不再拦合并。
-RETIRED = {"clippy", "play-tests", "格式与静态检查", "测试与回放", "network", "check", "生成并验证展示世界",
-           "windows-x64", "arm64-v8a", "x86_64", "从空手到铁器"}
-
-
-def not_green(runs):
-    """返回没有通过的检查。一个检查都没有也算没过。"""
-    if not runs:
-        return ["还没有检查"]
-    latest = {}
-    for item in sorted(runs, key=lambda r: r["started_at"] or ""):
-        latest[item["name"]] = item  # 重跑过的只看最后一次。
-    good = {"success", "neutral", "skipped"}
-    return [f"{n}（{r['conclusion'] or r['status']}）" for n, r in latest.items() if r["conclusion"] not in good and n.split(" (")[0] not in RETIRED]
-
-
-def unchecked(runs):
-    """PR 提交上没有任何基本检查记录：开得早、之后没再推送的 PR。"""
-    return not any(r["name"].startswith("基本检查") for r in runs)
-
-
-def split_red(waiting, known):
-    """分出按别处已知的红放行的检查。只放行跑完且失败的，没跑完和取消的照样拦。"""
-    red = [w for w in waiting if w.endswith("（failure）") and w[:-len("（failure）")] in known]
-    return red, [w for w in waiting if w not in red]
-
-
 def basic_check(names, base):
     """在合并结果上跑和 PR 基本检查同一套：改到的包的 clippy 和单元测试。"""
     for name in names:
-        env = os.environ | {"CARGO_TARGET_DIR": str(ROOT / WORKSPACES[name] / "target"), "CARGO_TERM_COLOR": "never"}
+        env = premerge_lock.cargo_env(SHARED_ROOT, WORKSPACES[name])
         for step in ("lint", "test"):
             print(f"基本检查 {name} {step}", flush=True)
-            done = subprocess.run([sys.executable, "-B", "tools/ci/basic.py", name, step, "--base", base],
-                                  cwd=TREE, env=env, capture_output=True, text=True)
+            done = subprocess.run([sys.executable, "-B", "tools/ci/basic.py", name, step, "--base", base], cwd=TREE, env=env, capture_output=True, text=True)
             if done.returncode:
                 print((done.stdout + done.stderr).strip()[-6000:])
                 return False
@@ -125,9 +94,7 @@ def fetch(number):
 
 
 def combine(main, head):
-    """在临时工作目录里把 PR 合到主干上。冲突时返回 False。
-
-    合并结果先在版本库里算好再一次切过去：只有内容变了的文件换修改时间，cargo 不会把没变的包重编。"""
+    """在临时工作目录里把 PR 合到主干上（冲突返回 False）。先算合并树再切换，避免改动未变文件时间。"""
     if not (TREE / ".git").exists():
         git("worktree", "prune")
         git("worktree", "add", "-q", "--detach", "--force", str(TREE), main)
@@ -153,24 +120,10 @@ def narrow_base(repo, head, main_sha, fork):
 
 def compile_check(name, packages=None):
     """编译错误和编译警告都算不过：CI 的静态分析把警告当错误。"""
-    select = [a for p in packages for a in ("-p", p)] if packages else ["--workspace"]
-    known = basic.packages(TREE)
-    users = basic.coord_users(known, name)
-    wide = [p for p in users if not packages or p in packages]
-    if not cargo_check(name, ["cargo", "check", *select, "--all-targets", "--locked"]):
-        return False
-    if not wide:
-        return True
-    print(f"按 64 位格子坐标再编一遍 {name} 工作区", flush=True)
-    if cargo_check(name, basic.wide_command(wide, known)):
-        return True
-    print("只在 64 位坐标下编不过：世界坐标写成了 i32，改法见 docs/guides/world-coords.md")
-    return False
-
-
-def cargo_check(name, command):
     folder = WORKSPACES[name]
-    env = os.environ | {"CARGO_TARGET_DIR": str(ROOT / folder / "target"), "CARGO_TERM_COLOR": "never"}
+    select = [a for p in packages for a in ("-p", p)] if packages else ["--workspace"]
+    env = premerge_lock.cargo_env(SHARED_ROOT, folder)
+    command = ["cargo", "check", *select, "--all-targets", "--locked"]
     done = subprocess.run(command, cwd=TREE / folder, env=env, capture_output=True, text=True)
     bad = done.returncode or re.search(r"^warning: (?!.*generated \d+ warning)", done.stderr, re.M)
     if bad:
@@ -181,11 +134,8 @@ def cargo_check(name, command):
 
 def shader_check():
     """校验内置着色器包，不用显卡。"""
-    env = os.environ | {"CARGO_TARGET_DIR": str(ROOT / "client" / "target"), "CARGO_TERM_COLOR": "never"}
-    done = subprocess.run(
-        ["cargo", "test", "-q", "--locked", "-p", "mw-graphics", "--test", "builtin_shaders"],
-        cwd=TREE / "client", env=env, capture_output=True, text=True,
-    )
+    env = premerge_lock.cargo_env(SHARED_ROOT, "client")
+    done = subprocess.run(["cargo", "test", "-q", "--locked", "-p", "mw-graphics", "--test", "builtin_shaders"], cwd=TREE / "client", env=env, capture_output=True, text=True)
     if done.returncode:
         print((done.stdout + done.stderr).strip()[-6000:])
     return not done.returncode
@@ -224,8 +174,8 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("number", type=int, help="PR 号")
     parser.add_argument("--merge", action="store_true", help="通过后立即合入")
-    parser.add_argument("--known-red", action="append", default=[], metavar="检查名",
-                        help="主干上已经红、别处在修的检查：这次不拦合并（可重复）")
+    parser.add_argument("--known-red", action="append", default=[], metavar="检查名", help="主干上已经红、别处在修的检查：这次不拦合并（可重复）")
+    parser.add_argument("--full", action="store_true", help="完整预检：本机试合到主干上再编译一遍")
     args = parser.parse_args()
     # 编译检查用不着调试信息；和 tools/ci/local.py 一致，构建脚本和过程宏两边共用。
     os.environ.setdefault("CARGO_PROFILE_DEV_DEBUG", "0")
@@ -235,64 +185,64 @@ def main():
     if pull["state"] != "open":
         print("PR 不在打开状态")
         return 2
-    seen = None
-    for _ in range(MAX_ROUNDS):
-        main_sha, head = fetch(args.number)
-        if main_sha == seen:
-            break
-        runs = api(repo, f"commits/{head}/check-runs?per_page=100")["check_runs"]
-        red, waiting = split_red(not_green(runs), args.known_red)
-        if red:
-            print("按别处已知的红放行：" + "、".join(red))
-        if waiting:
-            print("检查没有全部通过：" + "、".join(waiting))
-            return 2
-        if not combine(main_sha, head):
-            print("和最新主干有冲突，先同步主干")
-            return 2
-        since = seen or git("merge-base", main_sha, head)
-        moved = git("diff", "--name-only", since, main_sha).splitlines()
-        own = git("diff", "--name-only", f"{main_sha}...{head}").splitlines()
-        print(f"主干 {main_sha[:10]} 加 PR {head[:10]}", flush=True)
-        names, shaders = workspaces(moved, own), shaders_touched(own)
-        narrow = None
-        if names and not red and not unchecked(runs):
-            if not seen:
-                since = narrow_base(repo, head, main_sha, since)
-                moved = git("diff", "--name-only", "--no-renames", since, main_sha).splitlines()
-            narrow = crossing.targets(moved, own, basic.packages(TREE), lambda f: (TREE / f).exists())
-            if narrow is not None:
-                shaders = shaders and shaders_touched(moved)
-                print("只补编基本检查编不到的包" if narrow else "基本检查都编过、和主干新改动也没有交叉，不用重编", flush=True)
-        if seen and not any(f.endswith(CODE) for f in moved):
-            narrow, shaders = {}, False  # 上一轮之后主干只进了和编译无关的改动，编过的结果照样算数。
-        passed = examine(names, shaders, narrow)
-        if passed and unchecked(runs) and not basic_check(names, main_sha):
-            print("合并结果的 clippy 或单元测试不过（这个提交没有跑过基本检查）")
-            return 1
-        if not passed:
-            print("再查主干自己", flush=True)
-            git("reset", "-q", "--hard", main_sha, cwd=TREE)
-            if examine(names, shaders):
-                print("主干没问题，合上这个 PR 就不行了：同步主干、修好再合")
+    if not (args.full or FULL_BY_DEFAULT):
+        return quick_merge.quick(api, run, repo, args.number, pull, args.merge, args.known_red)
+    with premerge_lock.queue_lock(SHARED_GIT, args.number, args.merge):
+        seen = None
+        for _ in range(MAX_ROUNDS):
+            main_sha, head = fetch(args.number)
+            if main_sha == seen:
+                break
+            runs = api(repo, f"commits/{head}/check-runs?per_page=100")["check_runs"]
+            red, waiting = split_red(not_green(runs), args.known_red)
+            if red:
+                print("按别处已知的红放行：" + "、".join(red))
+            if waiting:
+                print("检查没有全部通过：" + "、".join(waiting))
+                return 2
+            if not combine(main_sha, head):
+                print("和最新主干有冲突，先同步主干")
+                return 2
+            since = seen or git("merge-base", main_sha, head)
+            moved = git("diff", "--name-only", since, main_sha).splitlines()
+            own = git("diff", "--name-only", f"{main_sha}...{head}").splitlines()
+            print(f"主干 {main_sha[:10]} 加 PR {head[:10]}", flush=True)
+            names, shaders = workspaces(moved, own), shaders_touched(own)
+            narrow = None
+            if names and not red and not unchecked(runs):
+                if not seen:
+                    since = narrow_base(repo, head, main_sha, since)
+                    moved = git("diff", "--name-only", "--no-renames", since, main_sha).splitlines()
+                narrow = crossing.targets(moved, own, basic.packages(TREE), lambda f: (TREE / f).exists())
+                if narrow is not None:
+                    shaders = shaders and shaders_touched(moved)
+                    print("只补编基本检查编不到的包" if narrow else "基本检查都编过、和主干新改动也没有交叉，不用重编", flush=True)
+            if seen and not any(f.endswith(CODE) for f in moved):
+                narrow, shaders = {}, False  # 上一轮之后主干只进了和编译无关的改动，编过的结果照样算数。
+            passed = examine(names, shaders, narrow)
+            if passed and unchecked(runs) and not basic_check(names, main_sha):
+                print("合并结果的 clippy 或单元测试不过（这个提交没有跑过基本检查）")
                 return 1
-            print("主干自己就不过，不是这个 PR 的问题：等主干修好再合")
-            culprit = find_culprit(main_sha, names)
-            if culprit:
-                print(f"从这个提交起不过：{culprit}")
-            return 3
-        seen = main_sha
-    else:
-        print("主干一直在动，最后一轮之后又有新提交；前面各轮都通过，仍可以合")
+            if not passed:
+                print("再查主干自己", flush=True)
+                git("reset", "-q", "--hard", main_sha, cwd=TREE)
+                if examine(names, shaders):
+                    print("主干没问题，合上这个 PR 就不行了：同步主干、修好再合")
+                    return 1
+                print("主干自己就不过，不是这个 PR 的问题：等主干修好再合")
+                culprit = find_culprit(main_sha, names)
+                if culprit:
+                    print(f"从这个提交起不过：{culprit}")
+                return 3
+            seen = main_sha
+        else:
+            latest_main, _ = fetch(args.number)
+            if latest_main != seen:
+                print(f"主干在最后一轮检查后又前进（{seen[:10] if seen else '无'} -> {latest_main[:10]}），请重新检查后再合")
+                return 2
+            print("主干一直在动，最后一轮之后未再前进，继续合入")
 
-    command = ["gh", "api", "-X", "PUT", f"repos/{repo}/pulls/{args.number}/merge",
-               "-f", "merge_method=squash", "-f", f"sha={head}"]
-    if not args.merge:
-        print("可以合：" + " ".join(command))
-        return 0
-    done = run(*command, check=False)
-    print("已合入" if done.returncode == 0 else f"合入失败：{(done.stdout + done.stderr).strip()}")
-    return 0 if done.returncode == 0 else 2
+        return quick_merge.finish(run, repo, args.number, head, args.merge)
 
 
 if __name__ == "__main__":

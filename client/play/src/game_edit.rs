@@ -5,7 +5,6 @@ use crate::actions::{Action, ActionResult, Req, Tag, ACTIONS_ID};
 use crate::game::VoxelGame;
 use crate::game_interact::StepFrameEnv;
 use crate::survival::{Hand, Survival};
-use mw_actions::BREAK_NO_DROP;
 use mw_player::CellVec;
 use mw_player::{Camera, FrameInput, Hit, MiningEvent, UseAction};
 use mw_world::{delta3, BlockAccess, BlockId, BlockPos, BlockRegistry};
@@ -28,6 +27,19 @@ pub(crate) fn face_of(n: CellVec) -> Option<u8> {
 }
 
 impl VoxelGame {
+    pub(crate) fn note_mining_target(
+        &mut self,
+        mining: MiningEvent,
+        target: Option<Hit>,
+    ) -> Option<(BlockPos, BlockId)> {
+        let MiningEvent::Break(cell) = mining else {
+            return None;
+        };
+        self.life.last_hit_face = target.and_then(|h| face_of(h.normal)).unwrap_or(0);
+        let p = pos(cell);
+        self.block(p).map(|b| (p, b))
+    }
+
     /// 把一条请求放进队列，下一步由 `base:actions` 钩子按到达序执行。结果见 [`Self::take_action_results`]。
     pub fn queue_action(&mut self, action: Action) {
         if let Some(state) = self.dim.simulation.edit(ACTIONS_ID) {
@@ -70,22 +82,22 @@ impl VoxelGame {
             block.is_some_and(|b| mw_world::can_harvest(self.registry.harvest(b), input.held_tool));
         // 有玩家与方块：玩法包先认领自己的方块（作物、食槽），认领了就只拆除不产出；
         // 未认领的统一按正常挖掘请求交由 `mw-actions` 按真实主手判定完整采集或普通清理掉落。
-        if let (Some(_), Some(b)) = (survival.as_deref(), block) {
-            let mut io = fx.io(survival.as_deref_mut());
+        if let (Some(s), Some(b)) = (survival.as_deref_mut(), block) {
+            let mut io = fx.io(Some(s));
             let claimed = self.dispatch_break_block(at, b, &mut io);
-            let face = if claimed { BREAK_NO_DROP } else { 0 };
-            requests.push(Req {
-                action: Action::Break {
-                    pos: [at.x, at.y, at.z],
-                    face,
-                },
-                tag: Tag::Break {
-                    at,
-                    block: b,
-                    tool,
-                    face,
-                },
-            });
+            let items = io.survival.as_deref().map(|sv| sv.items);
+            self.push_enchant_break_requests(
+                at,
+                b,
+                tool,
+                claimed,
+                input.creative_break,
+                input.movement.sneak,
+                input.held_tool,
+                items,
+                harvest,
+                requests,
+            );
             return;
         }
         // 没有玩家时（无头宿主）才直接写；有玩家而目标格没有方块，没有可拆的东西。

@@ -76,8 +76,7 @@ fn guard(v: &BaseViews<'_>, req: &VacuumRequest, key: &ResKey, at: [f64; 3]) -> 
     if chest.is_furnace() {
         return Err(Reject::Invalid("熔炉不能吸物"));
     }
-    let near = (0..3)
-        .all(|i| (at[i].floor() as i64 - i64::from(req.chest[i])).abs() <= i64::from(req.range));
+    let near = (0..3).all(|i| (at[i].floor() as i64 - req.chest[i]).abs() <= i64::from(req.range));
     if !near {
         return Err(Reject::OutOfReach);
     }

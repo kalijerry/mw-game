@@ -1,4 +1,4 @@
-//! 光追全局光照的装卸：高档和最高档按设置装上，别的档撤掉。体素网格由 [`crate::voxel_grid`] 送进渲染器。
+//! 光追全局光照的装卸：高档和最高档按设置装上，别的档撤掉，标准档用格子里的天光。体素网格由 [`crate::voxel_grid`] 送进渲染器。
 
 use mw_graphics::voxel::pack::Tier;
 use mw_graphics::Renderer;
@@ -21,16 +21,17 @@ enum Want {
     Exactly(Detail),
 }
 
-/// 这一档算多细。
-fn usual(tier: Tier) -> Detail {
+/// 这一档算多细，`None` 是不算。
+fn usual(tier: Tier) -> Option<Detail> {
     let top = Detail::default();
     match tier {
-        Tier::Top => top,
-        _ => Detail {
+        Tier::Top => Some(top),
+        Tier::High => Some(Detail {
             rays: top.rays / 3,
             steps: 64,
             ..top
-        },
+        }),
+        _ => None,
     }
 }
 
@@ -77,7 +78,9 @@ pub fn forget_flip() {
 pub fn take_notice(gpu: &mut Renderer, setting: bool) -> Option<&'static str> {
     let Flip { now, asked } = FLIP.get();
     FLIP.set(Flip { now, asked: false });
-    let top = gpu.voxels().is_some_and(|(v, _)| v.layered());
+    let top = gpu
+        .voxels()
+        .is_some_and(|(v, _)| v.layered() && usual(v.tier()).is_some());
     asked.then_some(match (top, setting != now) {
         (false, _) => "desk.global_light.no_top",
         (true, true) => "desk.global_light.on",
@@ -97,7 +100,7 @@ pub fn sync(gpu: &mut Renderer) {
     let want = shown.and_then(|(v, _)| match (WANT.get(), FLIP.get().now) {
         (Want::Off, false) | (Want::Tier | Want::Exactly(_), true) => None,
         (Want::Exactly(detail), false) => Some(detail),
-        (Want::Tier, false) | (Want::Off, true) => Some(usual(v.tier())),
+        (Want::Tier, false) | (Want::Off, true) => usual(v.tier()),
     });
     match (STATE.get(), want) {
         (State::Off, None) => {}

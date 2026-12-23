@@ -9,6 +9,7 @@
 //! 崩溃重放还原同一状态。已死亡的玩家与创造模式玩家（体征域免伤）的命中被丢弃，不进日志。
 
 use super::combat::MobHit;
+use super::death_commit::HurtImpact;
 use super::state::AuthorityState;
 use mw_mod_vitals::DamageSource;
 use mw_session::PlayerId;
@@ -50,8 +51,21 @@ impl AuthorityState {
         if !alive || hit.damage == 0 {
             return;
         }
+        let knockback_mm_s = self
+            .players
+            .state
+            .core(player.0)
+            .map_or(hit.knockback_mm_s, |core| {
+                core.active()
+                    .armor_stats(self.players.registry())
+                    .reduce_knockback_mm_s(hit.knockback_mm_s)
+            });
         let cause = DamageSource::Mob(u32::try_from(hit.mob).unwrap_or(u32::MAX));
-        if let Err(e) = self.hurt(player, hit.damage, cause) {
+        let impact = HurtImpact {
+            knockback_mm_s,
+            from_mm: Some(hit.attacker_pos_mm),
+        };
+        if let Err(e) = self.hurt_with_impact(player, hit.damage, cause, impact) {
             // 例如死亡处的区块未加载：这一击办不成，不拖垮整个模拟刻。
             eprintln!("mw-network: mob hit on player {} skipped: {e:#}", player.0);
         }

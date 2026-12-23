@@ -21,7 +21,7 @@ fn places() -> Vec<(Coord, Coord)> {
 /// 一大片地方的地表高度：平均、最低、最高，以及相邻两列最多差多少。
 fn ground(g: &WorldGen, (cx, cz): (Coord, Coord)) -> [i64; 4] {
     let at = |i: i64, j: i64| {
-        let (x, z) = (i64::from(cx) * 16 + i, i64::from(cz) * 16 + j);
+        let (x, z) = (cx * 16 + i, cz * 16 + j);
         g.height.surface(g.seed, x, z)
     };
     let spots = (0..96).flat_map(|i| (0..96).map(move |j| (i * 61, j * 61)));

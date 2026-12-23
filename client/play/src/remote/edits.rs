@@ -18,6 +18,8 @@ pub struct RemoteClick {
     pub pos: [Coord; 3],
     /// 命中面，0 为 +x、1 为 -x、2 为 +y、3 为 -y、4 为 +z、5 为 -z。
     pub face: u8,
+    /// 用哪只手放：0 主手、1 副手。
+    pub hand: u8,
     /// 放置环境编码，`Placement::to_code`。
     pub look: u8,
 }
@@ -79,6 +81,11 @@ impl VoxelGame {
         if let Some(edits) = self.remote_edits.as_mut() {
             edits.lines.push(line);
         }
+    }
+
+    /// 服务端给的世界种子；旧单机和没给种子的服是 `None`。
+    pub(crate) fn remote_seed(&self) -> Option<i64> {
+        self.remote_edits.as_ref()?.far.map(|(seed, ..)| seed)
     }
 
     /// 记下服务端给的世界种子，远处地形和俯视地图靠它。

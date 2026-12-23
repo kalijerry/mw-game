@@ -204,11 +204,11 @@ impl VoxelGame {
             self.block_to_place(out.action, out.target, &out.camera, held),
         ) {
             let pos = BlockPos::new(cell.x, cell.y, cell.z);
-            // 有玩家的主手放置带上朝向，由服务端选状态族变体；其余按名字放。
+            // 有玩家的放置带上朝向和手，由服务端选状态族变体；其余按名字放。
             let click = out
                 .target
-                .filter(|_| survival.is_some() && hand == Hand::Main)
-                .and_then(|hit| self.remote_click(pos, hit, &out.camera, held, block));
+                .filter(|_| survival.is_some())
+                .and_then(|hit| self.remote_click(pos, hit, &out.camera, (held, hand), block));
             // 半砖叠整格时服务端改的是被点的那一格，预测也改那一格。
             let (pos, block) = click
                 .and_then(|_| self.stack_slab(out.target, block))

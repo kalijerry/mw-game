@@ -101,23 +101,58 @@ pub fn furnish(space: &mut Space, registry: &dyn BlockRegistry) -> Result<(), St
     Ok(())
 }
 
-/// 这种方块能不能放在环上：会流、会落、要后台运转的，以及多盒子模型（机器、管线）都还不行。
+/// 这种方块能不能放在环上：会流、要后台运转的，以及多盒子模型（机器、管线）都还不行。
+/// 重力方块由 `mw-space-fall` 在单机与联机统一按真实物理推进，已允许放置。
 ///
 /// 箱子、熔炉和工作台由宿主另外放行，因为里面的东西归宿主保管。
 #[must_use]
 pub fn takes(registry: &dyn BlockRegistry, block: BlockId) -> bool {
     registry.def(block).is_some_and(|d| {
-        !d.usable
-            && !d.liquid
-            && !d.falling
-            && d.fluid.is_none()
-            && !matches!(d.shape, Shape::Parts(_))
+        !d.usable && !d.liquid && d.fluid.is_none() && !matches!(d.shape, Shape::Parts(_))
     })
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+    use mw_world::{BlockDef, Registry};
+
+    #[test]
+    fn takes_allows_falling_blocks_and_rejects_liquid_usable_and_parts() {
+        let mut reg = Registry::new();
+        let mut sand = BlockDef::solid("base:sand", 1);
+        sand.falling = true;
+        let sand_id = reg.register(sand).unwrap();
+
+        let mut water = BlockDef::solid("base:water", 2);
+        water.liquid = true;
+        let water_id = reg.register(water).unwrap();
+
+        let mut chest = BlockDef::solid("base:chest", 3);
+        chest.usable = true;
+        let chest_id = reg.register(chest).unwrap();
+
+        let mut machine = BlockDef::solid("base:machine", 4);
+        let box0 = mw_world::parts::PartBox {
+            aabb: mw_world::Aabb::FULL,
+            textures: [0; 6],
+            tilt: mw_world::Tilt::NONE,
+            glow: false,
+            flame: false,
+        };
+        machine.shape = Shape::Parts(std::sync::Arc::new(
+            mw_world::parts::PartsShape::new(vec![box0], None).unwrap(),
+        ));
+        let machine_id = reg.register(machine).unwrap();
+
+        assert!(
+            takes(&reg, sand_id),
+            "双端已接入真实下落物理，大环应放行重力方块"
+        );
+        assert!(!takes(&reg, water_id), "液体仍不允许直接放到大环");
+        assert!(!takes(&reg, chest_id), "可交互容器仍走宿主单独放行");
+        assert!(!takes(&reg, machine_id), "多盒子机器仍不允许直接放到大环");
+    }
 
     #[test]
     fn the_axis_follows_the_facing() {

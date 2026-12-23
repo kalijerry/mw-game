@@ -154,7 +154,15 @@ impl AuthorityState {
 
     /// 拆掉全部现成大环，上面的方块一起消失。
     pub(in crate::authority) fn clear_garden_rings(&mut self, cause: Cause<'_>) -> Result<()> {
-        for key in self.decks.garden_rings() {
+        let now_ms = self.world.now_ms();
+        let doomed: Vec<_> = self
+            .decks
+            .garden_rings()
+            .into_iter()
+            .map(|k| (k, self.decks.real_placed(k, now_ms)))
+            .collect();
+        for (key, placed) in doomed {
+            let _ = self.evacuate_space_fall(key, placed);
             self.decks.forget_ring(key);
             self.decks.pending.push(Delta::Remove(key));
         }

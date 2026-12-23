@@ -2,6 +2,10 @@
 //!
 //! 兼容旧版 `FORMAT = 1`（无时间戳、维度与操作杆，按缺省迁移），新写入使用 `FORMAT = 2`。
 //! 严禁把物理库内部句柄、渲染句柄或进程指针写入存档。
+mod hydro;
+
+pub use hydro::{extract_hydro, HydroNote};
+
 use crate::catalog::Catalog;
 use crate::fleet::{Fleet, State, RATE};
 use crate::heading::Heading;
@@ -39,6 +43,13 @@ pub struct VehicleNote {
     pub extensions: Vec<u8>,
 }
 
+impl VehicleNote {
+    /// 解析扩展区中的 `mw:hydro\0` 水动力快照；旧版 V1/V2 存档返回 `Ok(None)`。
+    pub fn hydro(&self) -> Result<Option<HydroNote>, String> {
+        extract_hydro(&self.extensions)
+    }
+}
+
 impl Fleet {
     /// 存档前调用：把每辆的状态写进自己的空间（附带当前时间与维度）。
     pub fn write_notes(&self, spaces: &mut Spaces) {
@@ -60,6 +71,12 @@ impl Fleet {
                 .and_then(|s| decode_note(s.note()).ok().flatten())
                 .map(|n| n.extensions)
                 .unwrap_or_default();
+            if let State::Live(id) = b.state {
+                if let Some(st) = self.physics.status(id) {
+                    let vols = self.physics.hold_flood_volumes(id);
+                    hydro::embed_from_live(&mut existing_ext, &st, vols);
+                }
+            }
             if b.loose && !existing_ext.starts_with(LOOSE_TAG) {
                 existing_ext.splice(0..0, LOOSE_TAG.iter().copied());
             } else if !b.loose && existing_ext.starts_with(LOOSE_TAG) {

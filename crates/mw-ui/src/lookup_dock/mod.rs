@@ -1,15 +1,17 @@
 //! 常驻物品列表：背包、创造栏、机器窗口、库网窗口打开时铺在屏幕右侧，
-//! 带翻页、搜索和书签。点物品打开 [`RecipeWindow`] 看“怎么做 / 能用来做什么”。
-//! 状态跨窗口保留。只依赖 `mw-items` 的查询接口。
+//! 带高级检索语法、可合成实时筛选、排序、变体折叠组与搜索历史。
 
 pub(crate) mod cache;
 mod draw;
 mod events;
+pub(crate) mod toolbar;
 
 use std::rc::Rc;
 
 use cache::Cache;
-use mw_items::{ItemId, ItemRegistry, StationBook};
+use mw_items::search::{CatalogSlot, CatalogSort, CraftableFilter};
+use mw_items::{Inventory, ItemId, ItemRegistry, RecipeRegistry, StationBook};
+use toolbar::{ToolbarState, HISTORY_BTN_W, TOOLBAR_H};
 
 use crate::draw::Rect;
 use crate::recipe_window::{RecipeWindow, Target};
@@ -24,7 +26,15 @@ pub const DOCK_MIN: f32 = 104.0;
 /// 查询栏与屏幕边缘、窗口之间的间距。
 const EDGE: f32 = 4.0;
 /// 翻页行与搜索行的高度。
-const BAR: f32 = 24.0;
+pub(crate) const BAR: f32 = 24.0;
+
+/// 查询栏访问物品、配方与背包的只读视图。
+#[derive(Clone, Copy)]
+pub struct DockView<'a> {
+    pub items: &'a ItemRegistry,
+    pub recipes: &'a RecipeRegistry,
+    pub inv: &'a Inventory,
+}
 
 /// 打开配方窗口时看哪一类。
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -45,6 +55,7 @@ pub struct LookupDock {
     pub(crate) only_marks: bool,
     pub(crate) pointer: (f32, f32),
     pub(crate) cache: Cache,
+    pub(crate) toolbar: ToolbarState,
     /// 机器等级与流体配方，宿主装入前为空。
     pub(crate) book: Rc<StationBook>,
     pub window: RecipeWindow,
@@ -93,13 +104,61 @@ impl LookupDock {
         self.sounds.push(sound);
     }
 
-    /// 当前搜索词命中的物品，按类别排序。
+    /// 当前搜索词命中的物品（简化兼容入口）。
     pub fn results(&mut self, reg: &ItemRegistry) -> Rc<[ItemId]> {
         self.cache.order(reg, &self.query, &[])
     }
 
+    /// 当前查询字符串。
+    pub fn query(&self) -> &str {
+        &self.query
+    }
+
+    /// 当前实时可合成筛选模式。
+    pub fn craftable_filter(&self) -> CraftableFilter {
+        self.toolbar.filter
+    }
+
+    /// 设置实时可合成筛选模式并回到第 1 页。
+    pub fn set_craftable_filter(&mut self, filter: CraftableFilter) {
+        self.toolbar.filter = filter;
+        self.page = 0;
+    }
+
+    /// 当前排序模式。
+    pub fn catalog_sort(&self) -> CatalogSort {
+        self.toolbar.sort
+    }
+
+    /// 设置排序模式并回到第 1 页。
+    pub fn set_catalog_sort(&mut self, sort: CatalogSort) {
+        self.toolbar.sort = sort;
+        self.page = 0;
+    }
+
+    /// 切换指定变体折叠组的展开状态。
+    pub fn toggle_group(&mut self, group_key: &str) -> bool {
+        self.toolbar.toggle_group(group_key)
+    }
+
+    /// 判断变体组当前是否已展开。
+    pub fn is_group_expanded(&self, group_key: &str) -> bool {
+        self.toolbar.expanded_groups.contains(group_key)
+    }
+
+    /// 搜索历史下拉列表当前是否展开。
+    pub fn history_open(&self) -> bool {
+        self.toolbar.history_open
+    }
+
+    /// 可合成缓存已重算的次数（用于测试核验未变化时复用缓存）。
+    pub fn craft_recomputes(&self) -> u64 {
+        self.cache.craft_recomputes()
+    }
+
     pub(crate) fn requery(&mut self, edit: impl FnOnce(&mut String)) {
         edit(&mut self.query);
+        self.toolbar.reset_cursor();
         self.page = 0;
     }
 
@@ -121,13 +180,20 @@ impl LookupDock {
         self.window.open(Target::Item { item, uses });
     }
 
-    /// 物品列表：收藏排最前；打开书签开关时只列收藏。
-    pub(crate) fn list(&self, reg: &ItemRegistry, marks: &[String]) -> Vec<ItemId> {
-        let all = self.cache.order(reg, &self.query, marks);
-        all.iter()
-            .copied()
-            .filter(|&id| !self.only_marks || marks.contains(&reg.get(id).key))
-            .collect()
+    /// 当前筛选、排序与变体折叠后的全部目录格子。
+    pub fn slots(&self, view: DockView<'_>, marks: &[String]) -> Rc<[CatalogSlot]> {
+        self.cache.catalog_slots(
+            view.items,
+            view.recipes,
+            view.inv,
+            &self.book,
+            &self.query,
+            marks,
+            self.only_marks,
+            self.toolbar.filter,
+            self.toolbar.sort,
+            &self.toolbar.expanded_groups,
+        )
     }
 
     pub(crate) fn cols(rect: Rect) -> usize {
@@ -135,49 +201,48 @@ impl LookupDock {
     }
 
     pub(crate) fn rows(rect: Rect) -> usize {
-        (((rect.h - 2.0 * (BAR + 6.0)) / CELL).floor() as usize).max(1)
+        let reserved = 2.0 * BAR + TOOLBAR_H + 14.0;
+        (((rect.h - reserved) / CELL).floor() as usize).max(1)
     }
 
-    pub(crate) fn pages(&self, rect: Rect, reg: &ItemRegistry, marks: &[String]) -> usize {
+    pub fn pages(&self, rect: Rect, view: DockView<'_>, marks: &[String]) -> usize {
         let per = Self::cols(rect) * Self::rows(rect);
-        self.list(reg, marks).len().div_ceil(per).max(1)
+        self.slots(view, marks).len().div_ceil(per).max(1)
     }
 
-    /// 翻页，首尾相接。
     pub(crate) fn turn(&mut self, step: i32, pages: usize) {
         let at = self.page.min(pages.saturating_sub(1)) as i32;
         self.page = (at + step).rem_euclid(pages.max(1) as i32) as usize;
     }
 
-    /// 本页物品格。
-    pub(crate) fn cells(
+    /// 本页物品与折叠组格子。
+    pub fn cells(
         &self,
         rect: Rect,
-        reg: &ItemRegistry,
+        view: DockView<'_>,
         marks: &[String],
-    ) -> Vec<(Rect, ItemId)> {
+    ) -> Vec<(Rect, CatalogSlot)> {
         let (cols, rows) = (Self::cols(rect), Self::rows(rect));
-        let list = self.list(reg, marks);
-        let page = self.page.min(list.len().saturating_sub(1) / (cols * rows));
-        // 靠右对齐，多出来的宽度留在窗口一侧。
+        let list = self.slots(view, marks);
+        let per = cols * rows;
+        let page = self.page.min(list.len().saturating_sub(1) / per);
         let x = rect.right() - cols as f32 * CELL;
-        list.into_iter()
-            .skip(page * cols * rows)
-            .take(cols * rows)
+        list.iter()
+            .skip(page * per)
+            .take(per)
             .enumerate()
-            .map(|(i, id)| {
+            .map(|(i, slot)| {
                 let at = Rect::new(
                     x + (i % cols) as f32 * CELL,
                     rect.y + BAR + 6.0 + (i / cols) as f32 * CELL,
                     CELL,
                     CELL,
                 );
-                (at, id)
+                (at, slot.clone())
             })
             .collect()
     }
 
-    /// 顶部的上一页、下一页按钮。
     pub(crate) fn arrows(rect: Rect) -> (Rect, Rect) {
         (
             Rect::new(rect.x, rect.y, BAR, BAR),
@@ -185,19 +250,32 @@ impl LookupDock {
         )
     }
 
-    /// 底部“流体配方”按钮。
     pub(crate) fn fluids_button(rect: Rect) -> Rect {
         Rect::new(rect.right() - BAR, rect.bottom() - BAR, BAR, BAR)
     }
 
-    /// 底部搜索框，让开右侧按钮和可能放在左侧的书签开关。
     pub(crate) fn search_box(rect: Rect, mark: Rect) -> Rect {
         let left = if mark.x >= rect.x { BAR + 4.0 } else { 0.0 };
         Rect::new(
             rect.x + left,
             rect.bottom() - BAR,
-            rect.w - left - BAR - 4.0,
+            (rect.w - left - BAR - HISTORY_BTN_W - 6.0).max(20.0),
             BAR,
         )
+    }
+
+    /// 筛选按钮与排序按钮矩形（供测试与无障碍定位）。
+    pub fn toolbar_rects(rect: Rect) -> (Rect, Rect) {
+        toolbar::toolbar_rects(rect)
+    }
+
+    /// 搜索历史下拉按钮矩形。
+    pub fn history_button(rect: Rect) -> Rect {
+        toolbar::history_button(rect)
+    }
+
+    /// 变体折叠组角标点击区。
+    pub fn group_badge_rect(cell: Rect) -> Rect {
+        toolbar::group_badge_rect(cell)
     }
 }

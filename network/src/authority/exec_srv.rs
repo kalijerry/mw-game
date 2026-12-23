@@ -134,6 +134,8 @@ fn run_inner(
             super::sculpt::execute_sculpt(st, player, ticket, who, args)
         }
         ServerCommand::Forceload(op) => super::srv_cmd_forceload::execute_forceload(st, player, op),
+        ServerCommand::Tick(op) => super::srv_cmd::hold::run(st, player, *op),
+        ServerCommand::Summon(cmd) => super::srv_cmd::summon::run(st, cmd),
         ServerCommand::Tp { pos } => {
             let rev = st
                 .srv_world
@@ -281,10 +283,11 @@ fn run_dim(
     // 离开处只在位姿有效时才有：没有已发布位姿的玩家不记。
     let leave = st.player_feet(player);
     let logged = st.log_dimension(who, dim, leave, &receipt.encode()?)?;
-    if let Err(e) = st.dims.switch(player, id) {
+    if let Err(e) = st.dims.switch(player, id.clone()) {
         st.void_logged(logged, player, who.1, who.2);
         bail!("dimension switch failed: {e}");
     }
+    st.in_dim(&id, AuthorityState::ensure_factory)??;
     st.players.change_dimension(player, dim, leave);
     // 位姿作废：客户端按状态 7 重取作用域后，从落点规则给出的位置重新入场。
     st.leave(player);

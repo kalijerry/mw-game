@@ -216,7 +216,7 @@ impl fmt::Display for OpenError {
             Self::Io(e) => write!(f, "存档目录访问失败：{e}"),
             Self::Locked(p) => write!(f, "存档目录已被占用：{}", p.display()),
             Self::Save(e) => write!(f, "打开存档失败：{e}"),
-            Self::Refused(r) => write!(f, "拒绝打开存档：{r:?}"),
+            Self::Refused(r) => write!(f, "拒绝打开存档：{r}"),
             Self::UpgradeFailed(r) => write!(f, "存档升级未完成：{:?}", r.outcome),
             Self::LayoutUpgrade(e) => write!(f, "存档布局升级失败：{e:?}"),
             Self::InvalidMeta(msg) => write!(f, "存档元数据校验失败：{msg}"),

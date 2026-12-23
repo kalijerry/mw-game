@@ -10,7 +10,7 @@
 //! - 存档：状态域 [`BLAST_DOMAIN`] 每个维度各一份，炸到一半存档也接得上。停放的维度不推进。
 
 use mw_player::CellVec;
-mod settle;
+pub(crate) mod settle;
 mod torch;
 
 use super::{Cells, Physics};
@@ -226,6 +226,7 @@ impl Frame<'_> {
                     self.drops.push(Dropped {
                         pos: BlockPos::new(p[0], p[1], p[2]),
                         items: vec![(item, count)],
+                        data_items: Vec::new(),
                         fluids: Vec::new(),
                     });
                 }

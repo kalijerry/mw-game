@@ -47,7 +47,9 @@ pub use crate::physics_api::PhysicsProgress;
 pub use crate::pick::Pick;
 pub use crate::player_host::{PlayerHost, PlayerLoadError};
 pub use crate::player_record::{PlayerRecord, PlayerRecordLoad, RecordSource, PLAYER_DOMAIN};
-pub use crate::registry_setup::{build_physics_with, default_items, physics_registry};
+pub use crate::registry_setup::{
+    build_physics_with, default_blocks, default_items, physics_registry,
+};
 pub use crate::remote::{decode_server_inventory, RemoteClick, RemoteCmd, Tell};
 pub use crate::remote_life::{RemoteActor, RemoteDrop};
 pub use crate::saving_meta::SaveNotice;
@@ -113,8 +115,8 @@ pub use {
     mw_logistics::tag_look::{TagLook, NAME_MAX},
     mw_mod_structure::kiln_bricks,
     mw_packs::{
-        gap_cell, parse_put, parse_station_valve, parse_take, SiteAction, SitePage, SiteValue,
-        LAB_TERMINAL_BLOCK, SCRAM_ALL, SWITCH_OFF, SWITCH_ON,
+        gap_cell, parse_put, parse_station_core, parse_station_valve, parse_take, SiteAction,
+        SitePage, SiteValue, LAB_TERMINAL_BLOCK, SCRAM_ALL, SWITCH_OFF, SWITCH_ON,
     },
 };
 #[cfg(feature = "vault")]

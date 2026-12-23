@@ -77,17 +77,13 @@ impl<W: BlockAccess + ?Sized, F: Fn(BlockId) -> Shell> Ctx<'_, W, F> {
     fn column(&mut self, from: BlockPos, height: u32) -> Result<Column, BlockPos> {
         let max = i64::from(height);
         let (mut lo, mut hi) = (from.y, from.y);
-        while i64::from(hi) - i64::from(lo) < max
-            && self.shell(BlockPos::new(from.x, hi + 1, from.z))? == Shell::Open
-        {
+        while hi - lo < max && self.shell(BlockPos::new(from.x, hi + 1, from.z))? == Shell::Open {
             hi += 1;
         }
-        while i64::from(hi) - i64::from(lo) < max
-            && self.shell(BlockPos::new(from.x, lo - 1, from.z))? == Shell::Open
-        {
+        while hi - lo < max && self.shell(BlockPos::new(from.x, lo - 1, from.z))? == Shell::Open {
             lo -= 1;
         }
-        if i64::from(hi) - i64::from(lo) >= max {
+        if hi - lo >= max {
             return Ok(Column::Open(hi));
         }
         let (x, z) = (from.x, from.z);

@@ -24,11 +24,14 @@ pub(crate) struct Layout {
     pub body: Rect,
     /// 页签序号与位置；放不下时只排当前页签所在的那一组，其余用标题箭头翻到。
     pub tabs: Vec<(usize, Rect)>,
-    /// 返回上一步的按钮。
+    /// 返回上一步与前进一步按钮。
     pub back: Rect,
+    pub forward: Rect,
     pub close: Rect,
     /// 标题行和页码行的左右箭头。
     pub title: (Rect, Rect),
+    /// 可点击的工位标题区（点击查看该工位全部配方）。
+    pub title_strip: Rect,
     pub pager: (Rect, Rect),
     pub cards: Vec<CardPlace>,
     /// 打开生产流程图的按钮，挂在窗口下沿；查全部流体时没有。
@@ -50,7 +53,10 @@ pub(crate) fn layout(area: Rect, page: &Page) -> Layout {
     let y = (area.y + ((area.h - HEIGHT - TAB) / 2.0).max(0.0) + TAB).floor();
     let body = Rect::new(x, y, w, HEIGHT);
     let tab_w = TAB - 2.0;
-    let fit = (((w - 8.0 - 2.0 * (TAB + 2.0)) / tab_w) as usize).max(1);
+    let ctrl_w = 22.0;
+    let ctrl_gap = 2.0;
+    let ctrl_total = 3.0 * ctrl_w + 2.0 * ctrl_gap + 6.0;
+    let fit = (((w - 8.0 - ctrl_total) / tab_w) as usize).max(1);
     let first = page.category / fit * fit;
     let tabs = (first..page.categories.len().min(first + fit))
         .map(|i| {
@@ -60,6 +66,13 @@ pub(crate) fn layout(area: Rect, page: &Page) -> Layout {
         .collect();
     let small = |x: f32, y: f32| Rect::new(x, y, 20.0, 18.0);
     let row = |y: f32| (small(x + 8.0, y), small(x + w - 28.0, y));
+    let title = row(y + 8.0);
+    let title_strip = Rect::new(
+        title.0.right() + 4.0,
+        title.0.y,
+        (title.1.x - title.0.right() - 8.0).max(0.0),
+        title.0.h,
+    );
     let cards = page
         .cards
         .iter()
@@ -69,12 +82,18 @@ pub(crate) fn layout(area: Rect, page: &Page) -> Layout {
             place_card(Rect::new(x + 10.0, top, w - 20.0, CARD), c)
         })
         .collect();
+    let close_x = x + w - ctrl_w - 2.0;
+    let forward_x = close_x - ctrl_w - ctrl_gap;
+    let back_x = forward_x - ctrl_w - ctrl_gap;
+    let btn_y = y - TAB + 6.0;
     Layout {
         body,
         tabs,
-        back: Rect::new(x + w - 2.0 * (TAB - 2.0) - 4.0, y - TAB + 6.0, 24.0, 22.0),
-        close: Rect::new(x + w - TAB + 2.0, y - TAB + 6.0, 24.0, 22.0),
-        title: row(y + 8.0),
+        back: Rect::new(back_x, btn_y, ctrl_w, 22.0),
+        forward: Rect::new(forward_x, btn_y, ctrl_w, 22.0),
+        close: Rect::new(close_x, btn_y, ctrl_w, 22.0),
+        title,
+        title_strip,
         pager: row(y + 30.0),
         cards,
         flow: Rect::new(

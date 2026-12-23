@@ -83,6 +83,9 @@ impl DimensionInstance {
         if let Err(e) = crate::casting::save(&self.casting, store) {
             problems.push(format!("{}：{e}", mw_casting::DOMAIN));
         }
+        if let Err(e) = crate::bucket_use::fishing::save(self.cast, store) {
+            problems.push(format!("{}：{e}", mw_sandbox::fishing::SAVE_DOMAIN));
+        }
         if let Err(e) = crate::voyage::save(&self.voyage, store) {
             problems.push(format!("{}：{e}", mw_voyage::station::DOMAIN));
         }

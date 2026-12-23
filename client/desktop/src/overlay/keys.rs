@@ -107,9 +107,9 @@ impl Overlay {
                 Key::KeyK => self.gen_test.flip(),
                 Key::KeyY => self.upscale_next = true,
                 Key::KeyO => self.peek.overdraw(),
-                // 联机的时间由服务端走，停不住。
-                Key::KeyH if self.net.is_none() => self.time_hold.toggle(),
-                Key::KeyN if self.net.is_none() => self.time_hold.step(),
+                // 联机进别人的服时时间停不住；本机宿主跟着停。
+                Key::KeyH if self.net.is_none() || self.time_hold.hosted => self.time_hold.toggle(),
+                Key::KeyN if self.net.is_none() || self.time_hold.hosted => self.time_hold.step(),
                 Key::F6 => self.debug_brief = !self.debug_brief,
                 _ => return Press::Pass,
             }

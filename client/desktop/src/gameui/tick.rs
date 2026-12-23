@@ -8,11 +8,11 @@ use std::time::Instant;
 
 /// 没有界面打开时仍允许透传给 `mw-ui` 的事件（快捷键与纯视觉 Tick）。
 pub(super) fn allowed_in_hud(ev: &UiEvent) -> bool {
-    matches!(
-        ev,
-        UiEvent::Tick { .. }
-            | UiEvent::Key(Key::Escape | Key::Inventory | Key::Recipes | Key::SwapHands)
-    )
+    matches!(ev, UiEvent::Tick { .. })
+        || matches!(
+            ev.key_info().map(|(k, _)| k),
+            Some(Key::Escape | Key::Inventory | Key::Recipes | Key::SwapHands)
+        )
 }
 
 /// 维护帧间 `dt` 与已同步的全局 `egui::Visuals` 主题外观。

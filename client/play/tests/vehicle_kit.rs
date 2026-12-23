@@ -124,6 +124,52 @@ fn a_kit_becomes_a_car_you_can_drive() {
     assert!(now.at[2] < start.at[2] - 2.0, "没往前开：{:?}", now.at);
 }
 
+/// 造船厂交出来的就是这件“整船”：站在岸上对着水面右键下水，浮得住，能往前开。
+#[test]
+fn a_boat_kit_is_launched_from_the_quay_and_sails() {
+    /// 池子四面的石墙内侧，水深四格，池面和岸一样高。
+    const TOP: i32 = FLOOR + 4;
+    let mut game = stage(30);
+    let stone = game.registry().lookup("base:stone").unwrap();
+    let water = game.registry().lookup("base:water").unwrap();
+    for x in -14..=14i32 {
+        for z in -30..=4 {
+            let wet = x.abs() < 14 && (-29..-1).contains(&z);
+            for y in FLOOR + 1..=TOP {
+                let block = if wet { water } else { stone };
+                game.set_block(BlockPos::new(coord(x), coord(y), coord(z)), block);
+            }
+        }
+    }
+    game.player_mut()
+        .teleport(Vec3::new(0.5, TOP as f32 + 1.0, -0.2));
+    let (notes, left) = use_kit(&mut game, "boat", None);
+    assert_eq!(notes, Vec::<String>::new());
+    assert!(!left, "下水以后该扣掉一件");
+    let [key] = game.vehicles()[..] else {
+        panic!("没有下水")
+    };
+    let (items, _) = default_items().unwrap();
+    let mut inv = hands(&items);
+    let mut s = body(&mut inv, &items);
+    run(&mut game, &mut s, &FrameInput::default(), 300);
+    let start = game.vehicle_pose(key).unwrap();
+    // 沉到底的话，核心会在池底附近。
+    assert!(start.at[1] > f64::from(TOP - 2), "没浮住：{:?}", start.at);
+    assert!(game.drive_vehicle(key));
+    let go = FrameInput {
+        movement: MoveInput {
+            forward: 1.0,
+            ..MoveInput::default()
+        },
+        ..FrameInput::default()
+    };
+    run(&mut game, &mut s, &go, 180);
+    let now = game.vehicle_pose(key).unwrap();
+    assert!(now.at[2] < start.at[2] - 2.0, "没往前开：{:?}", now.at);
+    assert!(now.at[1] > f64::from(TOP - 2), "开着开着沉了：{:?}", now.at);
+}
+
 #[test]
 fn a_blocked_kit_stays_in_hand() {
     let mut game = stage(20);

@@ -3,11 +3,8 @@ use super::*;
 
 fn online(at: ChunkPos, view: [u8; 2]) -> Queue {
     let mut q = Queue::default();
-    q.handle(Ask::Spawn {
-        at,
-        view,
-        serial: 1,
-    });
+    q.view = view;
+    q.handle(Ask::Spawn { at, serial: 1 });
     q
 }
 

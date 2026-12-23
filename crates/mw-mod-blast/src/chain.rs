@@ -26,7 +26,7 @@ fn scatter(p: Pos) -> u64 {
 
 /// 两格的直线距离，向下取整。
 fn distance(a: Pos, b: Pos) -> u64 {
-    let square = |i: usize| u64::from(a[i].abs_diff(b[i])).saturating_pow(2);
+    let square = |i: usize| a[i].abs_diff(b[i]).saturating_pow(2);
     let sum = (0..3).map(square).fold(0u64, u64::saturating_add);
     // 整数开方：逐位试，不经过浮点。
     let mut root = 0u64;

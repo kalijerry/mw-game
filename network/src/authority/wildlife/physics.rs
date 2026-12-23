@@ -200,7 +200,7 @@ impl AuthorityState {
                         .copied()
                         .filter(|&c| sim.as_ref().is_none_or(|range| range.contains(c)))
                 };
-                let kind = |x: Coord, z: Coord| precipitation_at(seed as i64, x.into(), z.into());
+                let kind = |x: Coord, z: Coord| precipitation_at(seed as i64, x, z);
                 let fallen: BTreeMap<Pos, BlockId> = steps
                     .flat_map(|step| {
                         if snowing {
@@ -215,6 +215,8 @@ impl AuthorityState {
             }
             proposed
         };
+        let mut proposed = proposed;
+        self.clear_partners(&mut proposed.broke, &mut proposed.sets)?;
         if proposed.sets.is_empty() && proposed.loose.is_empty() {
             return Ok(());
         }

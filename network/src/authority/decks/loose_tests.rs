@@ -118,6 +118,7 @@ fn frame_of(st: &AuthorityState, known: &[(u32, u64)]) -> VehicleFrame {
             levers: [0.0; 3],
             pose,
             blocks,
+            telemetry: None,
         });
     }
     frame

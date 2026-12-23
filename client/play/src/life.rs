@@ -69,6 +69,14 @@ pub(crate) struct Life {
     pub(crate) fire_resist: u32,
     /// 当前穿戴护甲汇总属性。
     pub(crate) armor: mw_items::ArmorStats,
+    /// 当前穿戴护甲附魔效果汇总（含跨部位共鸣）。
+    pub(crate) armor_ench: mw_items::enchant_stats::CombinedArmorEnchant,
+    /// 当前重力档位的基础 `(old_gravity, jump_speed, sink_speed)`。
+    pub(crate) base_motion: Option<(bool, f32, f32)>,
+    /// 本帧落地时的整数坠落高度（格），供 `WindGlide` 共鸣判定安全阈值。
+    pub(crate) last_fall_blocks: u32,
+    /// 本帧挖掘射线命中的面编号（0..=5），供 `area_work` 沿击中面扩展。
+    pub(crate) last_hit_face: u8,
     /// 待结算的护甲耐久损耗（原始命中伤害点数）。
     pub(crate) pending_armor_wear: Vec<u32>,
     /// 戴着谐盾护符时的护盾。
@@ -97,6 +105,10 @@ impl Life {
             max_air_ms: 15_000,
             fire_resist: 0,
             armor: mw_items::ArmorStats::default(),
+            armor_ench: mw_items::enchant_stats::CombinedArmorEnchant::default(),
+            base_motion: None,
+            last_fall_blocks: 0,
+            last_hit_face: 0,
             pending_armor_wear: Vec::new(),
             #[cfg(feature = "factory")]
             shield: None,
@@ -128,6 +140,11 @@ impl VoxelGame {
     /// 本次致死时，死亡处理在下一帧推进时完成。
     pub fn apply_damage(&mut self, source: DamageSource, amount: u32) -> Option<Hit> {
         let hit = self.life_damage(source, amount)?;
+        if let DamageSource::Mob(id) = source {
+            if self.fx.last_hurt_from.is_none() {
+                self.fx.last_hurt_from = self.seen_actor(u64::from(id)).map(|a| a.pos);
+            }
+        }
         if hit.died {
             self.life.pending = Some(hit.source);
         }
@@ -183,6 +200,14 @@ impl VoxelGame {
                 let amount = fall_damage(self.life.dom.vitals.config(), l.fall);
                 let amount = crate::trinket_effects::fall_reduced(survival.as_deref(), amount);
                 let amount = self.nutrition().buffs.fall_after(amount);
+                let fall_blocks = l.fall.max(0.0).floor() as u32;
+                let amount = mw_items::enchant::apply_feather_drop_damage(
+                    amount,
+                    self.life.armor_ench.fall_reduction_permille,
+                    self.life.armor_ench.wind_glide,
+                    fall_blocks,
+                );
+                self.life.last_fall_blocks = fall_blocks;
                 let hit = self.life_damage(DamageSource::Fall, amount);
                 died = died.or(hit.filter(|h| h.died).map(|h| h.source));
             }
@@ -193,6 +218,8 @@ impl VoxelGame {
                 died = died.or(hit.died.then_some(hit.source));
             }
         }
+        let crouching = self.player.body.crouching;
+        self.step_enchant_world(survival.as_deref(), crouching);
         if let Some(source) = died {
             return Some(self.on_death(source, survival));
         }
@@ -228,7 +255,7 @@ impl VoxelGame {
         let (lava, water, _) = kind(b.pos + DVec3::Y * 0.4);
         let (_, head_water, head_solid) = kind(b.pos + DVec3::Y * f64::from(b.eye_height));
         Surroundings {
-            in_lava: lava,
+            in_lava: lava && self.life.armor_ench.magma_reduction_permille < 1_000,
             in_water: water,
             head_in_water: head_water,
             head_in_solid: head_solid,

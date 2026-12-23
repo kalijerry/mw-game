@@ -37,6 +37,7 @@ impl Decks {
             None => 0,
         };
         let saved_players = crate::authority::presence::load_saved(store)?;
+        let fall = super::fall::DeckFall::open(store, blocks, &spaces)?;
         // 载具和环上的设备要重新报给工厂，内容在工厂自己的存档里停放着。
         let mut running = running::Running::default();
         spaces.iter().for_each(|(key, _)| running.touch(key));
@@ -50,6 +51,7 @@ impl Decks {
             rev,
             stamp: 1,
             saved_players,
+            fall,
             ..Self::default()
         })
     }
@@ -70,6 +72,7 @@ impl Decks {
             store.write_state(DECKS_DOMAIN, &self.rev.to_le_bytes())?;
         }
         crate::authority::presence::save_saved(store, &self.saved_players)?;
+        self.fall.save(store, blocks, &self.spaces)?;
         Ok(())
     }
 

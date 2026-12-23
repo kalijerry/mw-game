@@ -8,10 +8,12 @@ mod drops;
 mod elite;
 mod hound;
 mod knockback;
+mod knockback_sweep;
 mod mobs;
 pub mod projectile;
 mod save;
 mod shield;
+mod suffocate;
 pub mod tools_base_turrets_later;
 pub mod tools_hostile_fauna_later;
 pub mod tools_mob_variants_later;
@@ -27,6 +29,7 @@ pub use knockback::*;
 pub use mobs::*;
 use mw_coord::Coord;
 pub use shield::*;
+pub use suffocate::*;
 pub use turret::*;
 
 pub const JUDGE_RANGE: u32 = 10_000;
@@ -46,7 +49,7 @@ pub fn judge(seed: u64, keys: &[u64]) -> u32 {
 fn within(a: [Coord; 3], b: [Coord; 3], radius: u32) -> Option<u64> {
     let mut square = 0;
     for (x, y) in a.into_iter().zip(b) {
-        let d = u64::from(x.abs_diff(y));
+        let d = x.abs_diff(y);
         if d > u64::from(radius) {
             return None;
         }

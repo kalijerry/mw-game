@@ -16,9 +16,9 @@ pub fn plan_line(
 ) -> Result<Vec<(BlockPos, BlockId)>, SculptError> {
     check_bounds(pos1)?;
     check_bounds(pos2)?;
-    let dx = (i64::from(pos2.x) - i64::from(pos1.x)).abs();
-    let dy = (i64::from(pos2.y) - i64::from(pos1.y)).abs();
-    let dz = (i64::from(pos2.z) - i64::from(pos1.z)).abs();
+    let dx = (pos2.x - pos1.x).abs();
+    let dy = (pos2.y - pos1.y).abs();
+    let dz = (pos2.z - pos1.z).abs();
     let steps = dx.max(dy).max(dz);
     if steps + 1 > MAX_EDIT_CELLS as i64 {
         return Err(SculptError::TooLarge {

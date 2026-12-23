@@ -129,7 +129,7 @@ fn sum<K: PartialEq>(list: &[(K, u32)], key: K) -> u32 {
 impl Haul {
     /// 各口错开发车，不挤在同一刻。
     fn due(&self, port: BlockPos) -> bool {
-        let phase = i64::from(port.x) * 7 + i64::from(port.y) * 3 + i64::from(port.z) * 13;
+        let phase = port.x * 7 + port.y * 3 + port.z * 13;
         (self.clock + phase.rem_euclid(EVERY as i64) as u64) % EVERY == 0
     }
 
@@ -156,7 +156,7 @@ impl Haul {
             }
             None => {
                 let far = [from.x - to.x, from.y - to.y, from.z - to.z];
-                let far = far.iter().map(|d| u64::from(d.unsigned_abs())).sum();
+                let far = far.iter().map(|d| d.unsigned_abs()).sum();
                 (Vec::new(), far)
             }
         };

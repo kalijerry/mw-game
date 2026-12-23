@@ -44,6 +44,8 @@ mod combat_data;
 #[cfg(feature = "combat")]
 mod combat_despawn;
 #[cfg(feature = "combat")]
+mod combat_ground;
+#[cfg(feature = "combat")]
 mod combat_hit;
 #[cfg(feature = "combat")]
 mod combat_look;

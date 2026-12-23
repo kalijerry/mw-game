@@ -20,7 +20,7 @@ fn stat_json(s: &Stat, share_of: u64) -> Value {
 
 fn region_json(r: RegionKey) -> Value {
     let side = 16i64 << r.shift;
-    let (x0, z0) = (i64::from(r.x) * side, i64::from(r.z) * side);
+    let (x0, z0) = (r.x * side, r.z * side);
     json!({"region": [r.x, r.z], "block_min": [x0, z0], "block_max": [x0 + side - 1, z0 + side - 1]})
 }
 

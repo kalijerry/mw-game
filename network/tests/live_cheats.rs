@@ -66,7 +66,7 @@ impl Player {
     }
 }
 
-const PRIVILEGED: [&str; 10] = [
+const PRIVILEGED: [&str; 11] = [
     "/gamemode creative",
     "/fly on",
     "/speed 2",
@@ -77,6 +77,7 @@ const PRIVILEGED: [&str; 10] = [
     "/spawnpoint",
     "/give base:stone 1",
     "/time set noon",
+    "/summon base:wanderer 0.5 80 0.5",
 ];
 
 /// 开一台账号制的服务器，注册两个普通账号，返回它们和授权表。
@@ -92,7 +93,7 @@ async fn open(
 )> {
     let save = home.join("save");
     let [x, y, z] = create_world(&save, 7)?;
-    let floor = BlockPos::new(x.try_into()?, y.try_into()?, z.try_into()?);
+    let floor = BlockPos::new(x, y, z);
     // 出生点和它北边都开服就载入，/vehicle 要在北边搭东西。
     let spawn: BTreeSet<_> = [-16, 0, 16]
         .into_iter()
@@ -233,5 +234,39 @@ async fn the_ready_made_ring_and_vehicle_are_placed_by_the_server() -> Result<()
 
     assert_eq!(host.ok("/vehicle car").await, "/vehicle car");
     handle.abort();
+    Ok(())
+}
+
+#[tokio::test]
+async fn summon_answers_with_a_number_and_refuses_unknown_kinds() -> Result<()> {
+    let home = tempfile::tempdir()?;
+    let (_, guest, _, _, task) = open(home.path(), true).await?;
+    let [x, y, z] = guest.join().await?;
+    let line = format!("/summon base:wanderer {x} {y} {z}");
+    let first = guest.ok(&line).await;
+    assert!(first.starts_with("summoned "), "{first}");
+    assert_ne!(guest.ok(&format!("{line} ephemeral")).await, first);
+    guest
+        .denied(&format!("/summon base:nothing {x} {y} {z}"))
+        .await;
+    guest.denied("/summon base:wanderer 0 nan 0").await;
+    guest.denied("/summon base:wanderer 0 80").await;
+    task.abort();
+    Ok(())
+}
+
+#[tokio::test]
+async fn only_the_host_can_hold_the_world() -> Result<()> {
+    let home = tempfile::tempdir()?;
+    let (host, guest, [owner, _], grants, task) = open(home.path(), false).await?;
+    grants.set_host(owner, false);
+    host.join().await?;
+    guest.join().await?;
+    guest.denied("/tick freeze on").await;
+    host.denied("/tick step").await;
+    assert_eq!(host.ok("/tick freeze on").await, "tick frozen");
+    assert_eq!(host.ok("/tick step").await, "tick step");
+    assert_eq!(host.ok("/tick freeze off").await, "tick resumed");
+    task.abort();
     Ok(())
 }

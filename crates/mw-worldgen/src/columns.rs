@@ -88,7 +88,7 @@ impl<'a> Columns<'a> {
             height,
             climate,
             cache,
-            corner: (i64::from(pos.x) - 1, i64::from(pos.z) - 1),
+            corner: (pos.x - 1, pos.z - 1),
             near: Default::default(),
         }
     }

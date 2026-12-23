@@ -64,7 +64,6 @@ impl Worker {
             let [x, y, z] = feet.map(|v| v.floor() as Coord);
             let _ = fetcher.ask.send(super::fetcher::Ask::Spawn {
                 at: BlockPos::new(x, y, z).chunk(),
-                view: self.view,
                 serial: self.presence.spawn_serial,
             });
         }
@@ -141,9 +140,8 @@ impl Worker {
                 self.outbox.advance_past(spawn.commands);
                 self.srv_outbox.advance_past(spawn.server_commands);
                 self.scene_op.fetch_max(spawn.scenes.0, Ordering::Relaxed);
-                self.view = spawn.view;
                 self.sim_cap.store(spawn.sim_distance, Ordering::Relaxed);
-                self.source.set_open_radius(spawn.view[0]);
+                self.source.set_open_view(spawn.view);
                 self.source.set_land(spawn.land);
                 self.install_spawn(spawn.feet);
                 self.connected = true;
