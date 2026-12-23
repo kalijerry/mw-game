@@ -30,8 +30,7 @@ fn the_body_stands_on_the_ring_all_the_way_round() {
     let mut on_line = Online::open();
     let skin = skinned(["base:dirt", "base:dirt", "base:stone"]);
     on_line.receive(wrap().unwrap(), skin, 30.0);
-    let key = on_line.key;
-    on_line.game.set_ring_vacuum(key, true).unwrap();
+    on_line.vacuum();
     on_line.enter();
 
     let (mut on, mut lowest, mut highest) = (0, f32::MAX, f32::MIN);
@@ -90,8 +89,7 @@ fn lamps_on_the_ring_light_whoever_stands_there() {
     let mut on_line = Online::open();
     let skin = skinned(["base:lantern", "base:stone", "base:stone"]);
     on_line.receive(wrap().unwrap(), skin, 120.0);
-    let key = on_line.key;
-    on_line.game.set_ring_vacuum(key, true).unwrap();
+    on_line.vacuum();
     let lamp = on_line.game.registry().lookup("base:lantern").unwrap();
     assert!(on_line.game.registry().emission(lamp) > 10);
     on_line.enter();
@@ -127,7 +125,7 @@ fn standing_still_turns_with_the_ring_and_a_teleport_leaves_it() {
     let skin = skinned(["base:dirt", "base:dirt", "base:stone"]);
     on_line.receive(wrap().unwrap(), skin, 15.0);
     let key = on_line.key;
-    on_line.game.set_ring_vacuum(key, true).unwrap();
+    on_line.vacuum();
     // 进入环内但不触地：不自动吸上甲板，也不授予站立。
     on_line.run(60);
     assert!(
