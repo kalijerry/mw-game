@@ -157,7 +157,7 @@ pub use mw_mod_launch::{PadView, Phase as PadPhase, SiteStall, SiteView};
 pub use mw_mod_plant::{HallView, PortKind as PlantPort};
 pub use mw_mod_seaport::{Berth, DockStall, DockView, Voyage, MAX_ROUTE};
 pub use mw_mod_storage::PumpedReadout;
-pub use pipe_window::PipeWindow;
+pub use pipe_window::{PipeWindow, STOCK as COVER_STOCK};
 pub use plan_sheet::{CellState, PlanSheet, DIAGRAM_LIMIT};
 pub use plants::is_plant_piece;
 pub use pour::{fluid_port, FluidPort, PourClock, DOCK_FLUID_IN, DOCK_FLUID_OUT, POUR_ML};
