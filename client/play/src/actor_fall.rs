@@ -18,6 +18,7 @@ impl VoxelGame {
         if steps == 0 {
             return;
         }
+        let sim = self.sim_range();
         let riding = self.riding();
         let (world, registry) = (self.dim.streamer.world(), &self.registry);
         let cells = |p: [i32; 3]| {
@@ -31,6 +32,10 @@ impl VoxelGame {
         let fallen: Vec<(u64, ActorPose)> = actors
             .active_iter()
             .filter(|r| {
+                let c = r.pose.chunk();
+                if !sim.contains(mw_world::ChunkPos::new(c.x, c.y, c.z)) {
+                    return false;
+                }
                 let kind = actors.kind_name(r.kind);
                 let knocked = r.pose.vel_mm_s[1] != 0
                     || (r.pose.vel_mm_s != [0; 3]

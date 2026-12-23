@@ -167,6 +167,7 @@ impl AuthorityState {
     /// 把物理推进到世界时钟，拟议的格子变化经地形命令提交。
     pub(in crate::authority) fn step_physics(&mut self) -> Result<()> {
         let now = self.world.now_ms();
+        let sim = self.sim_range();
         let blocks = self.physics_blocks()?;
         let weather = mw_world::environment::WeatherRegistry::new();
         let snowing = self.wildlife.environment().view(&weather).precipitation > 0;
@@ -184,9 +185,18 @@ impl AuthorityState {
                 blocks: &blocks,
             };
             host.observe(&view, &self.chunk_revs);
-            let mut proposed = host.state.advance(&view, now);
+            let active_chunks = sim
+                .as_ref()
+                .map(|range| range.active_pos_set(terrain.chunks.keys().copied()));
+            let mut proposed = host.state.advance_in(&view, now, active_chunks.as_ref());
             if outdoors {
-                let chunks = || terrain.chunks.keys().copied();
+                let chunks = || {
+                    terrain
+                        .chunks
+                        .keys()
+                        .copied()
+                        .filter(|&c| sim.as_ref().is_none_or(|range| range.contains(c)))
+                };
                 let kind = |x: i32, z: i32| precipitation_at(seed as i64, x.into(), z.into());
                 let fallen: BTreeMap<Pos, BlockId> = steps
                     .flat_map(|step| {

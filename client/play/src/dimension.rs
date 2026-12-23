@@ -54,6 +54,8 @@ pub struct DimensionInstance {
     pub(crate) deck_rigs: crate::rig_stands::RigStands,
     /// 指挥视角的切面。
     pub(crate) cut: crate::cutaway::Cut,
+    /// 外部强制加载区块集合（预留给加载票系统，始终参与局部模拟）。
+    pub(crate) forced_sim_chunks: std::collections::BTreeSet<mw_world::ChunkPos>,
 }
 
 impl DimensionInstance {
@@ -114,6 +116,7 @@ impl DimensionInstance {
             simulation: Host::Local(Box::new(simulation)),
             physics,
             actors,
+            forced_sim_chunks: Default::default(),
         })
     }
 }
@@ -154,6 +157,7 @@ impl DimensionInstance {
             physics: Physics::fresh(simulation.now_ms()),
             simulation,
             actors,
+            forced_sim_chunks: Default::default(),
         })
     }
 }

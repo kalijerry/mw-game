@@ -18,6 +18,7 @@ impl AuthorityState {
     /// 每个固定步长让牲畜走一步，再让悬空的生物下落一段。
     pub(in crate::authority) fn step_falls(&mut self) -> Result<()> {
         let lures = self.fodder_holders();
+        let sim = self.sim_range();
         let now_ms = self.world.now_ms();
         let drop = FALL_MM_PER_S * i64::from(self.world.tick_ms()) / 1_000;
         let (_, terrain) = self
@@ -54,10 +55,11 @@ impl AuthorityState {
                 lures: &lures,
                 now_ms,
                 dt_ms: u64::from(self.world.tick_ms()),
+                sim: sim.as_ref(),
             };
             husbandry.graze(&mut self.wildlife, &fenced, round);
         }
-        self.wildlife.fall(&cells, drop);
+        self.wildlife.fall(&cells, drop, sim.as_ref());
         Ok(())
     }
 
@@ -80,13 +82,22 @@ impl AuthorityState {
 }
 
 impl Wildlife {
-    fn fall(&mut self, cells: &dyn Fn([i32; 3]) -> Option<Cell>, drop: i64) {
+    fn fall(
+        &mut self,
+        cells: &dyn Fn([i32; 3]) -> Option<Cell>,
+        drop: i64,
+        sim: Option<&mw_world::sim_range::SimRange>,
+    ) {
         let still = [BOAT_KIND, CART_KIND, DRONE_KIND, TRUCK_KIND];
         let fallen: Vec<(u64, ActorPose)> = self
             .actors
             .book()
             .active()
             .filter(|r| {
+                let c = r.pose.chunk();
+                if sim.is_some_and(|range| !range.contains(ChunkPos::new(c.x, c.y, c.z))) {
+                    return false;
+                }
                 let name = self.actors.names().name(r.kind);
                 let knocked = r.pose.vel_mm_s[1] != 0
                     || (r.pose.vel_mm_s != [0; 3]

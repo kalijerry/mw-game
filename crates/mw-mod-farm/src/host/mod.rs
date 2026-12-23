@@ -8,6 +8,8 @@ mod kind;
 mod rules;
 mod sapling;
 mod save;
+#[cfg(test)]
+mod sim_tests;
 mod site;
 #[cfg(test)]
 mod tests;

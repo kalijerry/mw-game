@@ -77,6 +77,17 @@ impl Saplings {
     pub fn plant(&mut self, pos: BlockPos, now: u64) {
         self.0.insert(pos, now.saturating_add(SAPLING_GROW_MS));
     }
+    /// 冻结不在模拟范围内的树苗，把成熟时刻顺延 `dt_ms` 以保留剩余进度。
+    pub fn defer_inactive(&mut self, dt_ms: u64, active: impl Fn(BlockPos) -> bool) {
+        if dt_ms == 0 {
+            return;
+        }
+        for (&p, at) in &mut self.0 {
+            if !active(p) {
+                *at = at.saturating_add(dt_ms);
+            }
+        }
+    }
     /// 取出到期且区块已读入的树苗。
     pub fn take_due(&mut self, now: u64, loaded: impl Fn(BlockPos) -> bool) -> Vec<BlockPos> {
         let due: Vec<BlockPos> = self

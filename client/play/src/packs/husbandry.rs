@@ -100,7 +100,11 @@ impl GameplayPack for HusbandryPack {
     ) -> bool {
         let now = ctx.now_ms;
         self.graze.step(ctx, time);
-        self.host.step(now, events, time, &mut CtxHost(ctx))
+        let sim = ctx.sim_range.cloned();
+        self.host
+            .step_in(now, events, time, &mut CtxHost(ctx), &|c| {
+                sim.as_ref().is_none_or(|range| range.contains(c))
+            })
     }
 
     fn on_use_block(

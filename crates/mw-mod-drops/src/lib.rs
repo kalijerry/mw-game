@@ -22,6 +22,7 @@ mod commit;
 mod domain;
 mod intent;
 mod items;
+mod motion;
 mod snapshot;
 mod space;
 mod stage;
@@ -36,6 +37,7 @@ use mw_runtime::{BuildError, Builder, Module};
 pub use commit::commit;
 pub use domain::DropsDomain;
 pub use intent::{Intent, Plan};
+pub use motion::SimGate;
 pub use mw_drops::{
     corotating_tangent_vel, enter_from_outer_vel, release_to_outer_vel, DropEnv, DropLocation,
     Field, FrameSample, ItemDrop, MaterialDef, MaterialId, MaterialPairOverride, DEFAULT_DIM,

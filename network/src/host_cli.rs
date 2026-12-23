@@ -27,6 +27,7 @@ pub(super) struct Open {
     invite: Option<String>,
     admins: Vec<String>,
     view: [u8; 2],
+    sim_distance: Option<u8>,
     portmap: bool,
 }
 
@@ -59,6 +60,9 @@ impl Open {
         }
         let mut grants = AuthorityGrants::new();
         grants.set_view_radius(self.view);
+        if let Some(sim) = self.sim_distance {
+            grants.set_sim_distance(sim);
+        }
         grants.open_to(Arc::new(accounts), spawn, self.admins)?;
         // 游戏里下的封禁与白名单记在账号文件旁边，重启后照样生效。
         grants.keep_policy_log(&self.accounts)?;
@@ -92,6 +96,7 @@ pub(super) async fn host(args: &[String]) -> Result<()> {
         invite: None,
         admins: Vec::new(),
         view: DEFAULT_VIEW,
+        sim_distance: None,
         portmap: true,
     };
     let mut pass = Vec::new();
@@ -110,6 +115,15 @@ pub(super) async fn host(args: &[String]) -> Result<()> {
                     "--view must be between 2 and {}",
                     MAX_VIEW[0]
                 );
+            }
+            "--sim-distance" => {
+                let sim: u8 = value.parse().context("invalid simulation distance")?;
+                ensure!(
+                    (1..=MAX_VIEW[0]).contains(&sim),
+                    "--sim-distance must be between 1 and {}",
+                    MAX_VIEW[0]
+                );
+                open.sim_distance = Some(sim);
             }
             "--portmap" if value == "on" => open.portmap = true,
             "--portmap" if value == "off" => open.portmap = false,

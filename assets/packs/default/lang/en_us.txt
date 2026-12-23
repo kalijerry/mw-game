@@ -453,6 +453,7 @@ settings.field.render_distance = Render Distance
 settings.view.heavy = Past 32 chunks, far terrain takes minutes and ~1 GB RAM
 settings.view.blurry = Render scale is below 100% without upscaling, so the picture looks blurry
 settings.field.detail_distance = Detail Distance
+settings.field.simulation_distance = Simulation Distance
 settings.field.fov = Field of View
 settings.field.sensitivity = Sensitivity
 settings.field.gui_scale = UI Scale

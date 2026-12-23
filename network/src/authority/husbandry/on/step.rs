@@ -11,6 +11,7 @@ impl AuthorityState {
     /// 把畜牧推进到世界时钟。新装载的区块里补放野生牲畜群。没有接线时什么都不做。
     pub(in crate::authority) fn step_husbandry(&mut self) -> Result<()> {
         let now = self.world.now_ms();
+        let sim = self.sim_range();
         let Some(pens) = self.husbandry.as_mut() else {
             return Ok(());
         };
@@ -36,7 +37,9 @@ impl AuthorityState {
             wildlife: &mut self.wildlife,
             land: pens.land,
         };
-        pens.host.step(time.to, &events, time, &mut world);
+        pens.host.step_in(time.to, &events, time, &mut world, &|c| {
+            sim.as_ref().is_none_or(|range| range.contains(c))
+        });
         pens.last_ms = time.to;
         Ok(())
     }

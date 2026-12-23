@@ -135,15 +135,31 @@ impl FarmHost {
         events: &[WorldEvent],
         time: Interval,
     ) -> Stepped {
+        self.step_in(grid, env, events, time, &|_| true)
+    }
+
+    /// 仅推进满足 `active` 的区块里的耕地与树苗；范围外保留进度与脏标记，重新进入后继续推进。
+    pub fn step_in(
+        &mut self,
+        grid: &dyn Grid,
+        env: Env<'_>,
+        events: &[WorldEvent],
+        time: Interval,
+        active: &dyn Fn(ChunkPos) -> bool,
+    ) -> Stepped {
         let changes = water_changes(grid, events, &mut self.book.dirty);
         if time.to == time.from && self.book.dirty.is_empty() {
             return Stepped::default();
         }
+        let dt_ms = time.to.saturating_sub(time.from);
         self.site.refresh_env(env.seed, env.weather, env.view);
         let before: BTreeMap<Pos, u8> = self.farm.stages().into_iter().collect();
         let mut synced = BTreeSet::new();
         for &pos in before.keys() {
             let at = block_of(pos);
+            if !active(at.chunk()) {
+                continue;
+            }
             let refresh = source_changed(at, &self.book.dirty);
             let wanted = time.to > time.from || refresh;
             let changes = refresh.then_some(&changes);
@@ -151,7 +167,8 @@ impl FarmHost {
                 synced.insert(pos);
             }
         }
-        self.farm.advance(time.to);
+        self.farm
+            .advance_in(time.to, dt_ms, &|p| active(block_of(p).chunk()));
         self.site.settle();
         let sync = self
             .farm
@@ -160,10 +177,11 @@ impl FarmHost {
             .filter(|(pos, stage)| synced.contains(pos) || before.get(pos) != Some(stage))
             .map(|(pos, stage)| (block_of(pos), stage))
             .collect();
-        self.book.dirty.clear();
-        let grow = self
-            .saplings
-            .take_due(time.to, |p| grid.chunk(p.chunk()).is_some());
+        self.book.dirty.retain(|&c| !active(c));
+        self.saplings.defer_inactive(dt_ms, |p| active(p.chunk()));
+        let grow = self.saplings.take_due(time.to, |p| {
+            active(p.chunk()) && grid.chunk(p.chunk()).is_some()
+        });
         Stepped {
             ran: true,
             sync,

@@ -102,7 +102,7 @@ pub(super) fn handle_request(st: &mut AuthorityState, req: SimRequest) {
             let res = st
                 .step_world()
                 .and_then(|_| st.step_forces())
-                .and_then(|_| st.wildlife.tick(st.world.tick_ms().into()))
+                .and_then(|_| st.step_wildlife())
                 .and_then(|_| st.step_nature())
                 .and_then(|_| st.step_fleet())
                 .and_then(|_| st.step_hamlets())

@@ -34,6 +34,7 @@ impl AuthorityState {
             return Ok(());
         }
         let now = self.world.now_ms();
+        let sim = self.sim_range();
         // 敌怪只在主维度；别的维度的玩家不是目标。
         let players: Vec<_> = self
             .online_positions()
@@ -59,13 +60,14 @@ impl AuthorityState {
             .snapshot_of::<TerrainSnapshot>(TERRAIN_ID)
             .context("terrain unavailable")?;
         let view = self.wildlife.environment().view(&combat.weather);
-        advance(
+        advance_in(
             combat,
             &mut self.wildlife,
             snap,
             sky_penalty(view.sky_light_penalty, view.is_night),
             &players,
             now,
+            sim.as_ref(),
         );
         let killed = combat.sync_and_settle(snap, &self.chunk_revs, &players, now);
         let edits = combat.sites.take_broken();
@@ -92,7 +94,15 @@ impl AuthorityState {
     }
 }
 
+fn pose_in_sim(sim: Option<&mw_world::sim_range::SimRange>, pose: &mw_runtime::ActorPose) -> bool {
+    sim.is_none_or(|range| {
+        let c = pose.chunk();
+        range.contains_arr([c.x, c.y, c.z])
+    })
+}
+
 /// 战斗推进的本体：只依赖宿主给出的读数，便于不起整个服务端就测试。
+#[cfg_attr(not(test), allow(dead_code))]
 pub(super) fn advance(
     combat: &mut CombatServer,
     wildlife: &mut Wildlife,
@@ -100,6 +110,19 @@ pub(super) fn advance(
     penalty: u8,
     players: &[(PlayerId, [f32; 3])],
     now: u64,
+) {
+    advance_in(combat, wildlife, terrain, penalty, players, now, None);
+}
+
+/// 带模拟距离过滤的战斗推进：超距敌怪保持可见并暂停追击、攻击与闲逛，仅在范围内刷怪。
+pub(super) fn advance_in(
+    combat: &mut CombatServer,
+    wildlife: &mut Wildlife,
+    terrain: &TerrainSnapshot,
+    penalty: u8,
+    players: &[(PlayerId, [f32; 3])],
+    now: u64,
+    sim: Option<&mw_world::sim_range::SimRange>,
 ) {
     let dt = now.saturating_sub(combat.last_ms);
     combat.last_ms = now;
@@ -110,7 +133,11 @@ pub(super) fn advance(
             flags: &combat.flags,
             penalty,
         };
-        let mobs = wildlife.active_of_any(&MOB_KINDS);
+        let mobs: Vec<_> = wildlife
+            .active_of_any(&MOB_KINDS)
+            .into_iter()
+            .filter(|(_, pose)| pose_in_sim(sim, pose))
+            .collect();
         for (id, pose) in combat.host.step_knockback(now, &mobs, &ground) {
             wildlife.set_pose(id, pose);
         }
@@ -127,9 +154,12 @@ pub(super) fn advance(
     let active = wildlife.active_of_any(&MOB_KINDS).len();
     if let Some(plan) = combat.host.plan_spawn(now, active, feet, &ground) {
         let [x, y, z] = plan.feet;
-        let pos_mm = [x * 1_000 + 500, y * 1_000, z * 1_000 + 500];
-        let id = wildlife.spawn_with(plan.kind, pos_mm, plan.residency);
-        combat.host.finish_spawn(&plan, id, now);
+        let spawn_chunk = mw_world::BlockPos::new(x, y, z).chunk();
+        if sim.is_none_or(|range| range.contains(spawn_chunk)) {
+            let pos_mm = [x * 1_000 + 500, y * 1_000, z * 1_000 + 500];
+            let id = wildlife.spawn_with(plan.kind, pos_mm, plan.residency);
+            combat.host.finish_spawn(&plan, id, now);
+        }
     }
     combat.host.sync_gone(now, &wildlife.live_ids());
     // 创造模式的玩家不是目标：敌怪不会锁定或追赶。
@@ -142,7 +172,11 @@ pub(super) fn advance(
             eye_y_mm: ((f[1] + EYE_HEIGHT) * 1_000.0) as i64,
         })
         .collect();
-    let mobs = wildlife.active_of_any(&MOB_KINDS);
+    let mobs: Vec<_> = wildlife
+        .active_of_any(&MOB_KINDS)
+        .into_iter()
+        .filter(|(_, pose)| pose_in_sim(sim, pose))
+        .collect();
     let out = combat.host.step_ai(now, dt, &mobs, &targets, &ground);
     for id in out.frozen.into_iter().chain(out.idle) {
         wildlife.freeze(id);
@@ -161,6 +195,7 @@ pub(super) fn advance(
         &ground,
         players,
         (now, dt),
+        sim,
     );
     combat.told.extend(told);
     for hit in out.hits {

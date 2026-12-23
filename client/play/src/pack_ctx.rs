@@ -94,6 +94,8 @@ pub struct PackContext<'a> {
     pub events: &'a mut Vec<PackEvent>,
     /// 地形域修订与待发记录；玩法包通过 [`Self::commit_block`] 等入口写格子。
     pub(crate) terrain: &'a mut mw_mod_terrain::TerrainState,
+    /// 当前帧的有效模拟距离范围；`None` 表示不限制。
+    pub sim_range: Option<&'a mw_world::sim_range::SimRange>,
 }
 
 impl PackContext<'_> {
