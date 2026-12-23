@@ -5,7 +5,7 @@ use super::{AuthorityState, TerrainModule};
 use crate::authority::chests::ChestHost;
 use crate::authority::service::loader::Loader;
 use crate::authority::wildlife::Wildlife;
-use anyhow::{anyhow, Result};
+use anyhow::{anyhow, Context, Result};
 use mw_runtime::{ModuleSet, WorldConfig};
 use mw_save::{DirStore, StateStore, WorldMeta};
 use mw_world::ChunkPos;
@@ -170,4 +170,15 @@ fn build_slot(
         factory,
         (drop_field, space_drops),
     ))
+}
+
+/// 第一次用到时打开区块载入器。
+pub(super) fn loader<'a>(
+    slot: &'a mut Option<Loader>,
+    dir: &std::path::Path,
+) -> Result<&'a Loader> {
+    if slot.is_none() {
+        *slot = Some(Loader::open(dir.to_path_buf())?);
+    }
+    slot.as_ref().context("missing chunk loader")
 }

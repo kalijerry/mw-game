@@ -5,7 +5,7 @@ use crate::authority::chat_hub::ChatHub;
 use crate::authority::packs::Resolved;
 use crate::authority::pool::prepare_world;
 use crate::authority::publish::{build_items_with_catalog, build_publications};
-use crate::authority::service::{loader::Loader, AuthorityConfig};
+use crate::authority::service::AuthorityConfig;
 use crate::authority::srv_cmd_parse::ServerWorldState;
 use crate::authority::terrain::{TerrainModule, TerrainSnapshot, TERRAIN_ID};
 use crate::authority::wildlife::Wildlife;
@@ -51,9 +51,11 @@ pub(in crate::authority) fn build_state(
         let chunk = match save.chunks.remove(pos) {
             Some(chunk) => chunk,
             // 单机存档只写改过的区块，账号开服时出生点周围多半要现生成。
-            None if cfg.grants.directory().is_some() => loader(&mut generator, &cfg.save_dir)?
-                .load(*pos)
-                .with_context(|| format!("generate spawn chunk {pos:?}"))?,
+            None if cfg.grants.directory().is_some() => {
+                dim_build::loader(&mut generator, &cfg.save_dir)?
+                    .load(*pos)
+                    .with_context(|| format!("generate spawn chunk {pos:?}"))?
+            }
             None => bail!("chunk {pos:?} is not saved"),
         };
         initial_chunks.insert(*pos, chunk);
@@ -293,11 +295,4 @@ pub(in crate::authority) fn build_state(
         state.in_dim(&dim, AuthorityState::enable_loose_bodies)??;
     }
     Ok((state, budget, packs.info, handles))
-}
-
-fn loader<'a>(slot: &'a mut Option<Loader>, dir: &std::path::Path) -> Result<&'a Loader> {
-    if slot.is_none() {
-        *slot = Some(Loader::open(dir.to_path_buf())?);
-    }
-    slot.as_ref().context("missing chunk loader")
 }
