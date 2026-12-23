@@ -150,3 +150,11 @@ fn the_same_drop_without_the_glider_in_hand_hurts() {
         })
         .unwrap();
 }
+
+#[test]
+fn sneaking_while_gliding_still_lands_unhurt() {
+    let mut w = world(2026);
+    let hp = jump(&mut w, true);
+    circle_down(&mut w.bench, true);
+    assert_eq!(w.bench.game.vitals_view().health, hp);
+}
