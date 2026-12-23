@@ -4,6 +4,9 @@ use mw_coord::Coord;
 use mw_drops::{CellBox, Drops, Field, RADIUS};
 use mw_physics::FIXED_DT;
 
+/// 位置按双精度比较。
+const R: f64 = RADIUS as f64;
+
 fn stack_64(_: u32) -> u32 {
     64
 }
@@ -132,7 +135,7 @@ fn high_speed_drop_does_not_tunnel_through_one_thirty_second_plate() {
         .unwrap();
     d.tick(0.05, &field, &stack_64);
     let after = d.get(id).unwrap();
-    let expected_y = 0.28125 + RADIUS;
+    let expected_y = 0.28125 + R;
     assert_eq!(after.pos[1], expected_y, "应精确停在 9/32 格台面上");
     assert_eq!(after.vel[1], 0.0);
 
@@ -155,7 +158,7 @@ fn thin_guardrail_blocks_horizontal_motion_and_supports_vertical_contact() {
         .unwrap();
     horiz.tick(0.05, &field, &stack_64);
     let h = horiz.get(hid).unwrap();
-    let expected_x = 4.46875 - RADIUS - 1e-4;
+    let expected_x = 4.46875 - R - 1e-4;
     assert!(
         (h.pos[0] - expected_x).abs() < 1e-5,
         "应被护栏挡在 {expected_x}，实际 {}",
@@ -166,13 +169,13 @@ fn thin_guardrail_blocks_horizontal_motion_and_supports_vertical_contact() {
     // 落在比掉落物直径（0.25）还窄的护栏顶面中央（x = 4.5，宽 0.0625），接触探测不得漏判。
     let mut vert = Drops::new();
     let vid = vert
-        .spawn([4.5, 1.0 + RADIUS, 0.5], [0.0; 3], 1, 1, 0.0)
+        .spawn([4.5, 1.0 + R, 0.5], [0.0; 3], 1, 1, 0.0)
         .unwrap();
     for _ in 0..60 {
         vert.tick(FIXED_DT as f32, &field, &stack_64);
     }
     let v = vert.get(vid).unwrap();
-    assert_eq!(v.pos[1], 1.0 + RADIUS);
+    assert_eq!(v.pos[1], 1.0 + R);
     assert_eq!(v.vel[1], 0.0, "窄顶面接触必须抵消重力加速度");
 }
 
@@ -186,7 +189,7 @@ fn fence_blocks_above_its_cell_and_supports_at_one_and_a_half_blocks() {
         .unwrap();
     hit.tick(0.1, &field, &stack_64);
     let h = hit.get(hid).unwrap();
-    let expected_x = 8.375 - RADIUS - 1e-4;
+    let expected_x = 8.375 - R - 1e-4;
     assert!(
         (h.pos[0] - expected_x).abs() < 1e-5,
         "应被栅栏伸出的上半格挡在 {expected_x}，实际 {}",
@@ -194,14 +197,14 @@ fn fence_blocks_above_its_cell_and_supports_at_one_and_a_half_blocks() {
     );
     assert_eq!(h.vel[0], 0.0);
 
-    // 从高处落在栅栏顶面，应停在 y = 1.5 + RADIUS。
+    // 从高处落在栅栏顶面，应停在 y = 1.5 + R。
     let mut top = Drops::new();
     let tid = top.spawn([8.5, 2.5, 0.5], [0.0; 3], 1, 1, 0.0).unwrap();
     for _ in 0..120 {
         top.tick(FIXED_DT as f32, &field, &stack_64);
     }
     let t = top.get(tid).unwrap();
-    assert_eq!(t.pos[1], 1.5 + RADIUS);
+    assert_eq!(t.pos[1], 1.5 + R);
     assert_eq!(t.vel[1], 0.0);
 }
 
@@ -210,9 +213,7 @@ fn hollow_cell_with_empty_boxes_lets_drop_roll_straight_through() {
     let field = shapes();
     let mut d = Drops::new();
     // hollow 格在 (12, 0, 0)，虽然 solid() 返回 true，但 boxes() 返回空列表。
-    let id = d
-        .spawn([11.5, RADIUS, 0.5], [6.0, 0.0, 0.0], 1, 1, 0.0)
-        .unwrap();
+    let id = d.spawn([11.5, R, 0.5], [6.0, 0.0, 0.0], 1, 1, 0.0).unwrap();
     for _ in 0..30 {
         d.tick(FIXED_DT as f32, &field, &stack_64);
     }
@@ -222,5 +223,5 @@ fn hollow_cell_with_empty_boxes_lets_drop_roll_straight_through() {
         "掉落物应穿过镂空格，实际 x={}",
         after.pos[0]
     );
-    assert_eq!(after.pos[1], RADIUS);
+    assert_eq!(after.pos[1], R);
 }

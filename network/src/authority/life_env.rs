@@ -39,7 +39,7 @@ impl AuthorityState {
             .core(player.0)
             .is_none_or(|c| c.mode == Mode::Creative);
         let here = self.cur_dim.is_main() && self.dims.current(player).dim.is_main();
-        let mut env = match (self.player_position(player), creative, here) {
+        let mut env = match (self.player_feet(player), creative, here) {
             (Some(feet), false, true) => self.surroundings_at(feet).unwrap_or(calm),
             _ => calm,
         };
@@ -52,13 +52,13 @@ impl AuthorityState {
     }
 
     /// 脚底在 `feet` 的玩家周围的情况。地形或方块参考表不可用时没有结论。
-    pub(super) fn surroundings_at(&self, feet: [f32; 3]) -> Option<Surroundings> {
+    pub(super) fn surroundings_at(&self, feet: [f64; 3]) -> Option<Surroundings> {
         let (snap, reg) = (self.terrain_snapshot().ok()?, reference().ok()?);
         let cell = feet.map(|c| c.floor() as Coord);
         let lo = cell.map(|c| c - 2);
         let hi = cell.map(|c| c + 3);
         let terrain = LocalTerrain::gather(snap, &self.block_table, &self.chunk_revs, lo, hi);
-        let kind = |dy: f32| {
+        let kind = |dy: f64| {
             let at = [feet[0], feet[1] + dy, feet[2]].map(|c| c.floor() as Coord);
             let id = terrain
                 .block(at)
@@ -72,14 +72,14 @@ impl AuthorityState {
                 def.is_some_and(|d| d.solid && d.opaque),
             )
         };
-        let (lava, water, _) = kind(0.4);
-        let (_, head_water, head_solid) = kind(EYE);
+        let (lava, water, _) = kind(f64::from(0.4_f32));
+        let (_, head_water, head_solid) = kind(f64::from(EYE));
         Some(Surroundings {
             in_lava: lava,
             in_water: water,
             head_in_water: head_water,
             head_in_solid: head_solid,
-            below_void: feet[1] < VOID_Y,
+            below_void: feet[1] < f64::from(VOID_Y),
             regen: true,
             fast_regen: false,
             regen_percent: 0,

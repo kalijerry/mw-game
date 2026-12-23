@@ -42,7 +42,7 @@ pub(super) fn run(
                 .context("no such dock")?;
             ensure!(spot.powered || st.creative(player), "dock is not powered");
             let [x, y, z] = spot.cell;
-            let feet = [x as f32 + 0.5, y as f32, z as f32 + 0.5];
+            let feet = [x as f64 + 0.5, y as f64, z as f64 + 0.5];
             let revision = st
                 .srv_world
                 .teleport_revision
@@ -69,7 +69,7 @@ fn arrive(
     st: &mut AuthorityState,
     player: PlayerId,
     ticket: &[u8; 32],
-    feet: [f32; 3],
+    feet: [f64; 3],
 ) -> Result<()> {
     let from = st.player_feet(player).context("player has not joined")?;
     // 只有按区域授权时才有兴趣范围可挪；准不准去由下面的传送核对。
@@ -146,12 +146,12 @@ mod tests {
         )?;
 
         // 落在石头里：拒绝，人不动。
-        let before = st.player_position(me).context("joined")?;
+        let before = st.player_feet(me).context("joined")?;
         assert!(arrive(&mut st, me, &ticket, [9.5, 0.0, 9.5]).is_err());
-        assert_eq!(st.player_position(me), Some(before));
+        assert_eq!(st.player_feet(me), Some(before));
 
         arrive(&mut st, me, &ticket, [9.5, 1.0, 9.5])?;
-        assert_eq!(st.player_position(me), Some([9.5, 1.0, 9.5]));
+        assert_eq!(st.player_feet(me), Some([9.5, 1.0, 9.5]));
         Ok(())
     }
 }

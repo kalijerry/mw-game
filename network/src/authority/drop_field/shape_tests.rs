@@ -152,14 +152,14 @@ fn server_and_local_match_on_all_four_polymerizer_orientations() {
                 let above_open = local
                     .boxes([c.x, c.y + 1, c.z])
                     .is_none_or(|b| b.is_empty());
-                (top > 0.0 && top < 1.0 && above_open).then_some((c, c.y as f32 + top))
+                (top > 0.0 && top < 1.0 && above_open).then_some((c, c.y as f64 + f64::from(top)))
             })
             .expect("聚合釜应存在高处平台");
 
         let start = [
-            plat_cell.x as f32 + 0.5,
+            plat_cell.x as f64 + 0.5,
             plat_top + 1.5,
-            plat_cell.z as f32 + 0.5,
+            plat_cell.z as f64 + 0.5,
         ];
         let mut dl = mw_mod_drops::DropsSystem::empty();
         let mut ds = mw_mod_drops::DropsSystem::empty();
@@ -175,7 +175,7 @@ fn server_and_local_match_on_all_four_polymerizer_orientations() {
         assert_eq!(ps.pos, pl.pos, "朝向 {turn} 单机与联机落点不一致");
         assert_eq!(ps.vel, pl.vel, "朝向 {turn} 单机与联机速度不一致");
         assert!(
-            (ps.pos[1] - (plat_top + mw_mod_drops::RADIUS)).abs() < 1e-4,
+            (ps.pos[1] - (plat_top + f64::from(mw_mod_drops::RADIUS))).abs() < 1e-4,
             "朝向 {turn} 应贴合平台 {plat_top}，实际 {}",
             ps.pos[1]
         );

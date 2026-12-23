@@ -1,4 +1,4 @@
-//! #2485 掉落物统一物理验收测试（下）：直线舱加减速与穿墙防护、多空间隔离、v3 字节往返与帧率无关性。
+//! #2485 掉落物统一物理验收测试（下）：直线舱加减速与穿墙防护、多空间隔离、带归属表的字节往返与帧率无关性。
 
 use mw_coord::{coord, Coord};
 use mw_drops::{
@@ -6,6 +6,9 @@ use mw_drops::{
     MaterialPairOverride, RADIUS,
 };
 use mw_physics::{StepClock, FIXED_DT};
+
+/// 位置是双精度，半径换成同一种精度再算。
+const R: f64 = RADIUS as f64;
 
 fn stack_64(_: u32) -> u32 {
     64
@@ -74,12 +77,12 @@ fn linear_cabin_hold_lag_thrust_off_and_wall_no_tunneling() {
             spin_accel_local: [0.0; 3],
         };
         let env = exact_env(frame, m, "test:cabin_floor");
-        let id = d.spawn([0.0, RADIUS, 0.5], [0.0; 3], 1, 1, 0.0).unwrap();
+        let id = d.spawn([0.0, R, 0.5], [0.0; 3], 1, 1, 0.0).unwrap();
         for _ in 0..60 {
             d.tick_with_env(FIXED_DT as f32, &env, &cabin, &stack_64);
         }
         let it = d.get(id).unwrap();
-        (f64::from(it.pos[0]), f64::from(it.vel[0]))
+        (it.pos[0], f64::from(it.vel[0]))
     };
 
     let (hold_x, hold_v) = run_accel(4.0);
@@ -114,7 +117,7 @@ fn linear_cabin_hold_lag_thrust_off_and_wall_no_tunneling() {
     }
     let stopped = wall_hit.get(wid).unwrap();
     assert!(
-        stopped.pos[0] <= 10.0 - RADIUS && stopped.pos[0] > 9.8,
+        stopped.pos[0] <= 10.0 - R && stopped.pos[0] > 9.8,
         "应停在舱壁内侧且不穿墙：{}",
         stopped.pos[0]
     );
@@ -122,7 +125,7 @@ fn linear_cabin_hold_lag_thrust_off_and_wall_no_tunneling() {
 }
 
 #[test]
-fn spaces_stay_isolated_merge_when_together_keep_metadata_and_roundtrip_v3() {
+fn spaces_stay_isolated_merge_when_together_keep_metadata_and_roundtrip() {
     let mut d = Drops::new();
     let s1 = DropLocation::in_space("base:overworld", 1);
     let s2 = DropLocation::in_space("base:overworld", 2);
@@ -152,7 +155,7 @@ fn spaces_stay_isolated_merge_when_together_keep_metadata_and_roundtrip_v3() {
     assert_eq!(d.len(), 3);
 
     let bytes = d.to_bytes();
-    assert_eq!(&bytes[..4], &3u32.to_le_bytes());
+    assert_eq!(&bytes[..4], &6u32.to_le_bytes());
     let mut back = Drops::new();
     back.restore(&bytes).unwrap();
     assert_eq!(back.location_of(a), s1);

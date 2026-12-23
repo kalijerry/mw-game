@@ -1,16 +1,17 @@
 //! 暂存差量：生成按序追加，取走按编号写“剩余件数”的绝对值。
 
-use crate::wire::{floats, key, len, Reader};
+use crate::wire::{floats, key, len, place, Reader};
 use mw_runtime::action::{ResKey, Stage};
 use std::collections::BTreeMap;
 
-const VERSION: u8 = 1;
+/// 差量首字节，也用来和文本命令区分。版本 1 的位置是单精度，已不再读取。
+pub(crate) const VERSION: u8 = 2;
 
 /// 一次生成或撒落。
 #[derive(Clone, Debug, PartialEq)]
 pub struct Spawned {
     /// 位置，米。
-    pub pos: [f32; 3],
+    pub pos: [f64; 3],
     /// 初速，撒落时忽略。
     pub vel: [f32; 3],
     /// 物品键。
@@ -71,7 +72,7 @@ fn encode_into(stage: &DropsStage, out: &mut Vec<u8>) -> Result<(), String> {
     out.push(VERSION);
     out.extend(len(stage.spawns.len())?);
     for s in &stage.spawns {
-        floats(out, &s.pos);
+        place(out, &s.pos);
         floats(out, &s.vel);
         key(out, &s.key)?;
         out.extend(s.count.to_le_bytes());
@@ -110,7 +111,7 @@ impl Stage for DropsStage {
             return Err("生成条数超出剩余长度".into());
         }
         for _ in 0..n {
-            let (pos, vel) = (r.vec3()?, r.vec3()?);
+            let (pos, vel) = (r.place()?, r.vec3()?);
             let key = r.key()?;
             let (count, delay_ms) = (r.u32()?, r.u32()?);
             let scatter = match r.u8()? {

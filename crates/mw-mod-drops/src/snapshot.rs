@@ -18,7 +18,7 @@ pub struct DropView {
     /// 掉落物稳定编号。
     pub id: u64,
     /// 当前位置，单位米。
-    pub pos: [f32; 3],
+    pub pos: [f64; 3],
     /// 当前速度，单位米每秒。
     pub vel: [f32; 3],
     /// 物品编号。

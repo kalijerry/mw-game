@@ -101,7 +101,7 @@ fn plan(
         _ => bail!("not a craft command"),
     };
     st.ensure_player(player, ticket, now)?;
-    let snap = st.players.snap(player, st.player_position(player));
+    let snap = st.players.snap(player, st.player_feet(player));
     if matches!(action, Action::Throw { .. }) {
         // 掉落堆落在玩家眼前：附着空间内先换成外层位置再校验区块写权限，避免误查局部坐标。
         let feet = match st.aboard(player) {
@@ -111,7 +111,7 @@ fn plan(
                     &st.decks,
                     st.cur_dim.as_str(),
                     &loc,
-                    aboard.feet,
+                    aboard.feet.map(f64::from),
                     st.world.now_ms(),
                 )
                 .ok_or_else(|| anyhow!("space missing"))?;

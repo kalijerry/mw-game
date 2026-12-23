@@ -34,7 +34,7 @@ fn multi_item_double_slab_and_stack_limit_split_spawn_on_ground_with_400ms_delay
         ),
         (0, 0, 0)
     );
-    let center = TARGET.map(|v| v as f32 + 0.5);
+    let center = TARGET.map(|v| v as f64 + 0.5);
     assert_eq!(
         rig.piles(),
         vec![
@@ -82,7 +82,7 @@ fn grass_bonus_drop_spawns_alongside_base_drop_on_ground() {
         (rig.inv_count("fiber"), rig.inv_count("seed_wheat")),
         (0, 0)
     );
-    let center = bonus_pos.map(|v| v as f32 + 0.5);
+    let center = bonus_pos.map(|v| v as f64 + 0.5);
     assert_eq!(
         rig.piles(),
         vec![

@@ -76,17 +76,17 @@ fn release_drop_to_outer_matches_release_to_outer_vel_with_spin() {
         velocity: [4.0, 0.0, -1.0],
         spin: [0.0, 0.5, 0.0],
     };
-    let local_pos = [2.0f32, 1.5, 0.0];
+    let local_pos = [2.0f64, 1.5, 0.0];
     let local_vel = [1.0f32, -2.0, 0.0];
     let (out_pos, out_vel) = release_drop_to_outer(local_pos, local_vel, pose);
 
-    let expected_pos = pose.point_out(local_pos.map(f64::from));
+    let expected_pos = pose.point_out(local_pos);
     let expected_vel = release_to_outer_vel(
         pose.way_out(local_vel.map(f64::from)),
         pose.surface_velocity(expected_pos),
     );
     for i in 0..3 {
-        assert!((out_pos[i] - expected_pos[i] as f32).abs() < 1e-5);
+        assert!((out_pos[i] - expected_pos[i]).abs() < 1e-5);
         assert!((out_vel[i] - expected_vel[i] as f32).abs() < 1e-5);
     }
 }

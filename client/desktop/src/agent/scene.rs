@@ -57,11 +57,11 @@ pub fn actors_json(game: &VoxelGame, req: &Value) -> Value {
 /// 列出半径内的地面掉落物。
 pub fn drops_json(game: &VoxelGame, ui: &GameUi, req: &Value) -> Value {
     let radius = parse_radius(req);
-    let me = game.player().body.pos.as_vec3();
+    let me = game.player().body.pos;
     let drops: Vec<Value> = game
         .loose_items()
         .filter_map(|d| {
-            let dist = (glam::Vec3::from(d.pos) - me).length();
+            let dist = (glam::DVec3::from(d.pos) - me).length() as f32;
             (dist <= radius).then(|| {
                 json!({
                     "id": d.id,

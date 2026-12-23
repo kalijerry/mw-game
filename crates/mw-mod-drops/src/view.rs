@@ -10,7 +10,7 @@ pub struct DropStack {
     /// 掉落物编号。
     pub id: u64,
     /// 位置，米。
-    pub pos: [f32; 3],
+    pub pos: [f64; 3],
     /// 物品键，含完整附加数据。
     pub key: ResKey,
     /// 件数。
@@ -24,7 +24,7 @@ pub trait DropsRead {
     /// 按编号查找。
     fn get(&self, id: u64) -> Option<DropStack>;
     /// 球心 `pos`、半径 `r` 米内的全部堆，按编号升序。
-    fn near(&self, pos: [f32; 3], r: f32) -> Vec<DropStack>;
+    fn near(&self, pos: [f64; 3], r: f32) -> Vec<DropStack>;
     /// 域修订。
     fn rev(&self) -> u64;
     /// 还能容纳的堆数，超过时会挤掉最老的一堆，所以生成前要核对。
@@ -53,13 +53,13 @@ impl DropsSystem {
         self.stack_view(d)
     }
     /// 球心 `pos`、半径 `r` 米内且属于指定空间/参考系的全部堆，按编号升序。
-    pub fn near_in(&self, loc: &DropLocation, pos: [f32; 3], r: f32) -> Vec<DropStack> {
-        let r2 = r * r;
+    pub fn near_in(&self, loc: &DropLocation, pos: [f64; 3], r: f32) -> Vec<DropStack> {
+        let r2 = f64::from(r * r);
         let mut out: Vec<DropStack> = self
             .drops
             .iter()
             .filter(|d| self.drops.is_in(d.id, loc))
-            .filter(|d| (0..3).map(|k| (d.pos[k] - pos[k]).powi(2)).sum::<f32>() <= r2)
+            .filter(|d| (0..3).map(|k| (d.pos[k] - pos[k]).powi(2)).sum::<f64>() <= r2)
             .filter_map(|d| self.stack_view(d))
             .collect();
         out.sort_by_key(|s| s.id);
@@ -72,7 +72,7 @@ impl DropsRead for DropsSystem {
         self.stack_view(self.drops.get(id)?)
     }
 
-    fn near(&self, pos: [f32; 3], r: f32) -> Vec<DropStack> {
+    fn near(&self, pos: [f64; 3], r: f32) -> Vec<DropStack> {
         self.near_in(&DropLocation::overworld(), pos, r)
     }
 

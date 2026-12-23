@@ -132,7 +132,7 @@ fn swap(
             .context("player missing")?
             .pose
             .pos;
-        let at = [feet[0], feet[1] + 0.5, feet[2]].map(|v| v as f32);
+        let at = [feet[0], feet[1] + 0.5, feet[2]];
         let view = SpawnView::new(st);
         let drop = DropIntent::Spawn {
             pos: at,

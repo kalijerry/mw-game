@@ -1,21 +1,21 @@
 //! 地形放置命令的单行文本解析。
 
-use mw_coord::coord;
+use mw_coord::{coord, Coord};
 
 /// 解析 `place x y z 名称`。
-pub(super) fn parse_place(line: &str) -> Result<(i32, i32, i32, &str), String> {
+pub(super) fn parse_place(line: &str) -> Result<(Coord, Coord, Coord, &str), String> {
     let mut parts = line.split_ascii_whitespace();
     let op = parts.next().ok_or("地形命令不能为空")?;
     if op != "place" {
         return Err(format!("未知地形命令：{op}"));
     }
-    let mut coord = |axis: &str| -> Result<i32, String> {
+    let mut axis_of = |axis: &str| -> Result<Coord, String> {
         parts
             .next()
             .and_then(|s| s.parse().ok())
             .ok_or_else(|| format!("缺少或非法坐标 {axis}"))
     };
-    let (x, y, z) = (coord("x")?, coord("y")?, coord("z")?);
+    let (x, y, z) = (axis_of("x")?, axis_of("y")?, axis_of("z")?);
     let block = parts.next().ok_or("缺少方块名称")?;
     if parts.next().is_some() {
         return Err("地形命令包含多余参数".into());
@@ -29,7 +29,7 @@ pub(super) fn parse_and_check(
     placements: u64,
     resolve: impl Fn(&str) -> Result<mw_world::BlockId, String>,
     has_chunk: impl Fn(mw_world::ChunkPos) -> bool,
-) -> Result<Vec<(i32, i32, i32, &str)>, String> {
+) -> Result<Vec<(Coord, Coord, Coord, &str)>, String> {
     let text = std::str::from_utf8(payload).map_err(|_| "地形命令须为 UTF-8")?;
     let lines = text
         .split('\n')
@@ -38,9 +38,9 @@ pub(super) fn parse_and_check(
     for &(x, y, z, name) in &lines {
         resolve(name)?;
         let pos = mw_world::ChunkPos::new(
-            coord(x.div_euclid(mw_world::CHUNK_SIZE)),
-            coord(y.div_euclid(mw_world::CHUNK_SIZE)),
-            coord(z.div_euclid(mw_world::CHUNK_SIZE)),
+            x.div_euclid(coord(mw_world::CHUNK_SIZE)),
+            y.div_euclid(coord(mw_world::CHUNK_SIZE)),
+            z.div_euclid(coord(mw_world::CHUNK_SIZE)),
         );
         if !has_chunk(pos) {
             return Err(format!("区块未加载：{pos:?}"));

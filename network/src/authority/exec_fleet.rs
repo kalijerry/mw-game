@@ -51,9 +51,9 @@ fn apply(
     let player = who.0;
     st.ensure_player(player, ticket, now)?;
     let pose = st.player_pose(player).context("刚进场，再点一次")?;
-    let feet = pose.feet.map(|v| v as f32);
+    let feet = pose.feet;
     let eye_h = if pose.crouching { CROUCH_EYE } else { EYE };
-    let eye = [feet[0], feet[1] + eye_h, feet[2]];
+    let eye = [feet[0], feet[1] + f64::from(eye_h), feet[2]];
     let key = SpaceKey(id);
     let game_now = st.world.now_ms();
     match op {
@@ -63,10 +63,11 @@ fn apply(
         }
         1 | 3 => {
             let seat = st.decks.seat(key).context("没有这辆载具")?;
-            let far = (0..3)
-                .map(|i| (seat[i] as f32 - eye[i]).powi(2))
-                .sum::<f32>();
-            ensure!(far.sqrt() <= block_reach() + REACH_SLACK, "太远了");
+            let far = (0..3).map(|i| (seat[i] - eye[i]).powi(2)).sum::<f64>();
+            ensure!(
+                far.sqrt() <= f64::from(block_reach() + REACH_SLACK),
+                "太远了"
+            );
             let yard = st.decks.ready(&st.block_names)?;
             let taken = yard.drivers.get(&key).is_some_and(|d| d.player != player);
             ensure!(!taken, "有人正在开");
@@ -165,7 +166,7 @@ fn deploy(
     (at, heading): (BlockPos, Heading),
 ) -> Result<CommandReceipt> {
     let player = who.0;
-    let snap = st.players.snap(player, st.player_position(player));
+    let snap = st.players.snap(player, st.player_feet(player));
     let core = snap.core(player.0).context("player missing")?;
     let held = core.active().held().context("手里没有整车")?;
     let item = snap.registry().get(held.item).key.clone();

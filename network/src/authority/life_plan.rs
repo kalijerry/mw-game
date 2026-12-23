@@ -116,7 +116,7 @@ impl AuthorityState {
         expect: &[Pin],
         cells: &[[Coord; 3]],
     ) -> Result<Result<Outcome<LifeStages>, Reject>> {
-        let snap = self.players.snap(player, self.player_position(player));
+        let snap = self.players.snap(player, self.player_feet(player));
         let core = snap
             .core(player.0)
             .ok_or_else(|| anyhow!("player missing"))?;

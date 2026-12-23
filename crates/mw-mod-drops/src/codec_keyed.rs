@@ -1,10 +1,10 @@
-//! `base:drops` v2：掉落物按稳定键加完整附加数据编码，不依赖运行期物品编号。
+//! `base:drops` v4：掉落物按稳定键加完整附加数据编码，不依赖运行期物品编号。
 //!
 //! 布局：游戏毫秒 u64、地面高度 u32、默认堆叠上限 u32、累计生成 u64、累计拾取 u64、脏标记 u32、
-//! 下一编号 u64、堆数 u32，每堆（位置 3×f32、速度 3×f32、物品键、件数 u32、年龄 f32、冷却 f32、编号 u64），
+//! 下一编号 u64、堆数 u32，每堆（位置 3×f64、速度 3×f32、物品键、件数 u32、年龄 f32、冷却 f32、编号 u64），
 //! 待发事件数 u32，每个（物品名文本、件数 u32）。数据不同的堆各自成堆，读档不会合并。
 
-use crate::wire::{floats, key, len, text, Reader};
+use crate::wire::{floats, key, len, place, text, Reader};
 use crate::{DropCollected, DropsSystem};
 use mw_drops::{DropLocation, Drops, ItemDrop};
 use mw_runtime::action::ResKey;
@@ -27,7 +27,7 @@ fn encode(sys: &DropsSystem) -> Result<Vec<u8>, String> {
         let k = sys
             .key_of(d.item, sys.drops.data_of(d.id))
             .ok_or_else(|| format!("掉落物 {} 的物品 {} 不在物品表里", d.id, d.item))?;
-        floats(&mut o, &d.pos);
+        place(&mut o, &d.pos);
         floats(&mut o, &d.vel);
         key(&mut o, &k)?;
         o.extend(d.count.to_le_bytes());
@@ -94,12 +94,12 @@ pub(crate) fn restore(
     };
     let next = r.u64()?;
     let n = r.u32()? as usize;
-    if n > sys.drops.params.cap || n > r.0.len() / 50 {
+    if n > sys.drops.params.cap || n > r.0.len() / 62 {
         return Err("掉落物堆数超限或数据被截断".into());
     }
     let mut entries = Vec::with_capacity(n);
     for _ in 0..n {
-        let (pos, vel) = (r.vec3()?, r.vec3()?);
+        let (pos, vel) = (r.place()?, r.vec3()?);
         let k: ResKey = r.key()?;
         let (count, age, delay, id) = (r.u32()?, r.f32()?, r.f32()?, r.u64()?);
         let (item, data) = sys
