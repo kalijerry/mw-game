@@ -20,6 +20,7 @@ mod rites;
 mod scenes;
 mod stage;
 mod storage;
+mod textile;
 mod wand;
 
 pub use list::{all, Group, GROUPS};

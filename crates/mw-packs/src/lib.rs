@@ -85,6 +85,8 @@ pub use mw_mod_magic::{
 /// 充谐台。
 #[cfg(feature = "magic")]
 pub use mw_mod_magic::{ChargerView, CHARGER_BLOCK, CHARGER_ID};
+#[cfg(feature = "magic")]
+pub use mw_mod_magic::{EnrichView, SewingView, ENRICH_ID, SEWING_ID};
 /// `pos` 处充谐台上的刚、流、炽、蚀；那里没有充谐台为 `None`。
 #[cfg(feature = "magic")]
 pub fn charger_stock(sim: &mw_runtime::World, [x, y, z]: [i32; 3]) -> Option<[u32; 4]> {
@@ -114,7 +116,9 @@ pub use site_page::{
     SiteValue,
 };
 #[cfg(feature = "plant")]
-pub use site_page::{dock_page, gap_cell, piece_page, plant_page, SWITCH_OFF, SWITCH_ON};
+pub use site_page::{
+    dock_page, gap_cell, lone_page, piece_page, plant_page, SWITCH_OFF, SWITCH_ON,
+};
 #[cfg(feature = "powerplant")]
 pub use site_page::{parse_station_valve, part_page, station_page, SCRAM_ALL};
 #[cfg(feature = "culture")]
