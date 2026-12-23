@@ -1,0 +1,28 @@
+{
+  "id": "multiplayer_sync_reconnect",
+  "title": "双客户端联机同步与重连",
+  "goal": "启动双客户端连接同一联机会话，验证角色位置、方块改动与容器交互的双向同步，随后断开其中一端并重新接入核对状态一致性。",
+  "profile": "authentic",
+  "clock_mode": "realtime",
+  "multiplayer": true,
+  "perf_sensitive": false,
+  "seed": 5120,
+  "budget": {
+    "max_input_tokens": 240000,
+    "max_output_tokens": 36000,
+    "max_steps": 220,
+    "max_elapsed_secs": 720
+  },
+  "checkpoints": [
+    "host_and_guest_connected",
+    "movement_and_facing_synced",
+    "block_edit_replicated",
+    "guest_disconnected_gracefully",
+    "guest_reconnected_state_consistent"
+  ],
+  "success_criteria": [
+    "联机任务强制使用 realtime 时钟，拒绝 think_pause",
+    "断开与重连后双方所见世界与物品数量保持一致",
+    "无失步警告、软锁或残留会话导致无法重入"
+  ]
+}

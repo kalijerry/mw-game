@@ -193,6 +193,8 @@ fn bed_home(st: &mut AuthorityState, player: PlayerId) -> Result<()> {
         }
     }
     let Some(home) = home else {
+        let gone = "绑定的床铺已损坏或移除，已回到世界出生点";
+        st.chat.tell(player, gone.into())?;
         return Ok(());
     };
     let now = st.started.elapsed().as_millis() as u64;

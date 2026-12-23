@@ -1,57 +1,76 @@
+//! 联机的编码终端和供料终端：界面动作发成哪条盘卡命令。
+//! 写卡、放回、取下在服务端的结果见 network 的 `authority::factory::vault::tests::gear`。
+
 use super::*;
 use mw_items::{ItemId, Kind};
-use mw_player::FrameInput;
+use mw_net::{DraftNames, GearOp, RemotePage, RemoteProvider, TerminalView, VaultOp};
 use mw_stream::StreamConfig;
 use mw_ui::Screen;
-use mw_world::{BlockRegistry, Coord};
+use mw_world::{Chunk, ChunkPos, ChunkSource};
+use std::sync::Arc;
 
+struct Pending;
+impl ChunkSource for Pending {
+    fn generate(&self, _: ChunkPos) -> Chunk {
+        unreachable!("这个测试用不到区块")
+    }
+    fn try_generate(&self, _: ChunkPos) -> Option<Chunk> {
+        None
+    }
+    fn deferred(&self) -> bool {
+        true
+    }
+}
+
+/// 只当物品表和配方表用的联机客户端，不开世界。
 fn game() -> VoxelGame {
     let cfg = StreamConfig {
-        radius_h: 2,
+        radius_h: 1,
         radius_v: 1,
-        threads: 2,
+        threads: 1,
         ..StreamConfig::default()
     };
-    let mut g = VoxelGame::open(None, 2026, cfg).unwrap();
-    for _ in 0..300 {
-        g.frame(&FrameInput::default(), 0.016);
-        std::thread::sleep(std::time::Duration::from_millis(2));
-    }
-    g
+    VoxelGame::open_remote(
+        &Default::default(),
+        Arc::new(Pending),
+        glam::Vec3::ZERO,
+        cfg,
+        Default::default(),
+    )
+    .unwrap()
 }
 
 fn id(g: &VoxelGame, key: &str) -> u32 {
     g.items().id(key).unwrap().0
 }
 
-#[test]
-fn a_card_written_at_the_encoder_is_filed_under_the_assembler() {
-    let mut g = game();
-    let f = g.player().body.pos;
-    let base = BlockPos::new(f.x as Coord + 3, f.y as Coord + 6, f.z as Coord);
-    let row = [
-        "base:vault_term_card",
-        "base:vault_line_light",
-        "base:vault_line_light",
-        "base:vault_term_feed",
-    ];
-    for (dx, name) in row.iter().enumerate() {
-        let b = g.registry().lookup(name).unwrap();
-        g.set_block(base.offset([dx as i32, 0, 0]), b);
-    }
-    let asm = base.offset([1, 0, 1]);
-    let b = g.registry().lookup("base:vault_assembler").unwrap();
-    g.set_block(asm, b);
-    g.frame(&FrameInput::default(), 0.016);
-    let (encoder, feed) = (base, base.offset([3, 0, 0]));
-
-    let mut vui = VoxelUi::new(&g).unwrap();
-    vui.ui.with_survival(|s| *s.inv = PlayerInv::new());
-    let blank = id(&g, "vault_rcard_blank");
+fn hold(vui: &mut VoxelUi, slot: usize, item: u32) {
     vui.ui.with_survival(|s| {
-        s.inv.inv.set(1, Some(ItemStack::new(ItemId(blank), 1)));
+        s.inv.inv.set(slot, Some(ItemStack::new(ItemId(item), 1)));
+        s.inv.selected = slot;
     });
-    vui.open_terminal(&mut g, encoder);
+}
+
+fn ops(vui: &mut VoxelUi) -> Vec<VaultOp> {
+    vui.take_vault_ops().into_iter().map(|o| o.1).collect()
+}
+
+fn page(page: RemotePage) -> Option<TerminalView> {
+    Some(TerminalView {
+        page: Some(page),
+        ..TerminalView::default()
+    })
+}
+
+#[test]
+fn card_window_actions_become_gear_commands() {
+    let mut g = game();
+    let mut vui = VoxelUi::new(&g).unwrap();
+    vui.set_online(true);
+    vui.ui.with_survival(|s| *s.inv = PlayerInv::new());
+    let encoder = BlockPos::new(1, 2, 3);
+    let blanks = RemotePage::Encoder { blanks: 0 };
+    vui.adopt_remote_vault(&g, encoder, page(blanks), true);
     assert!(matches!(vui.ui.ui.screen, Screen::Pattern(_)));
 
     // 取一条有序的工作台配方照着摆。
@@ -64,39 +83,53 @@ fn a_card_written_at_the_encoder_is_filed_under_the_assembler() {
             break;
         }
     }
-    assert!(
-        g.pattern_preview(&draft(&cells)).is_some(),
-        "摆法应当有配方"
-    );
-    vui.vault_action(&mut g, &UiAction::PatternWrite(Box::new(cells.clone())));
-    let count =
-        |vui: &mut VoxelUi, key: u32| vui.ui.with_survival(|s| s.inv.inv.count(ItemId(key)));
-    let written = id(&g, "vault_rcard_asm");
-    assert_eq!(count(&mut vui, written), 1);
-    assert_eq!(count(&mut vui, blank), 0, "空白卡用掉了");
-    // 没有空白卡时写不出第二张。
-    vui.vault_action(&mut g, &UiAction::PatternWrite(Box::new(cells)));
-    assert_eq!(count(&mut vui, written), 1);
+    let named = |c: Option<(u32, u32)>| c.map(|(k, n)| (g.items().get(ItemId(k)).key.clone(), n));
+    let draft = DraftNames {
+        processing: false,
+        inputs: cells.inputs.map(named),
+        outputs: cells.outputs.map(named),
+    };
+    let write = UiAction::PatternWrite(Box::new(cells));
 
-    vui.open_terminal(&mut g, feed);
+    // 背包和网络里都没有空白卡：本机直接拦下。
+    vui.vault_action(&mut g, &write);
+    assert!(ops(&mut vui).is_empty());
+
+    hold(&mut vui, 1, id(&g, "vault_rcard_blank"));
+    vui.vault_action(&mut g, &write);
+    assert_eq!(
+        ops(&mut vui),
+        vec![VaultOp::Gear(GearOp::CardWrite {
+            draft: Box::new(draft),
+            blank: Some(1),
+        })]
+    );
+
+    let provider = [4, 5, 6];
+    let group = RemoteProvider {
+        pos: provider,
+        block: "base:vault_assembler".into(),
+        cards: vec![None; 3],
+    };
+    let feed = BlockPos::new(4, 2, 3);
+    vui.adopt_remote_vault(&g, feed, page(RemotePage::Providers(vec![group])), true);
     let Screen::Providers(s) = &vui.ui.ui.screen else {
         panic!("供料终端应当开分组窗口")
     };
     assert_eq!(s.groups().len(), 1);
-    vui.ui.with_survival(|s| {
-        let slot = (0..s.inv.inv.len())
-            .find(|&i| s.inv.inv.get(i).is_some_and(|x| x.item.0 == written))
-            .unwrap();
-        s.inv.select(slot.min(8));
-    });
+    hold(&mut vui, 3, id(&g, "vault_rcard_asm"));
     vui.vault_action(&mut g, &UiAction::PatternPut { group: 0, slot: 2 });
-    let Screen::Providers(s) = &vui.ui.ui.screen else {
-        panic!()
-    };
-    assert!(s.groups()[0].slots[2].is_some());
-    assert_eq!(count(&mut vui, written), 0);
-
     vui.vault_action(&mut g, &UiAction::PatternTake { group: 0, slot: 2 });
-    assert_eq!(count(&mut vui, written), 1, "取下的卡回到背包");
-    assert!(g.pattern_eject(asm, 2).is_none());
+    assert_eq!(
+        ops(&mut vui),
+        vec![
+            VaultOp::Gear(GearOp::CardInsert {
+                provider,
+                card: 2,
+                slot: 3,
+                stack: Default::default(),
+            }),
+            VaultOp::Gear(GearOp::CardEject { provider, card: 2 }),
+        ]
+    );
 }

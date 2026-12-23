@@ -1,0 +1,14 @@
+{
+  "id": "builder",
+  "name": "建造者",
+  "experience_level": "veteran",
+  "play_style": "偏爱规划整齐结构与连续产线，频繁使用快捷栏、朝向对齐、供电连线与批量放置，对操作精度和界面效率敏感。",
+  "prefers_audio_cues": false,
+  "prefers_keyboard_only": false,
+  "focus_areas": [
+    "placement_precision",
+    "power_logistics_clarity",
+    "inventory_drag_efficiency",
+    "state_consistency"
+  ]
+}

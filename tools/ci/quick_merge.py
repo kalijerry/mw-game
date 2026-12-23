@@ -4,6 +4,9 @@
 """
 
 import time
+from pathlib import Path
+
+from check_structure import MAX_BYTES, MAX_LINES, SOURCE
 
 # 改到这些文件的 PR 应该带着基本检查记录，和 基本检查工作流 basic.yml 的触发路径一致。
 NEEDS_BASIC = (".rs", ".wgsl", "Cargo.toml", "Cargo.lock")
@@ -70,6 +73,29 @@ def merge(run, command, tries=4, wait=5):
         time.sleep(wait)
 
 
+def too_long(run, number, files):
+    """合到最新主干后超过行数或字节上限的文件。几个 PR 各加几行时，单看各自的检查发现不了。"""
+    files = [f for f in files if Path(f).suffix in SOURCE]
+    if not files:
+        return []
+    ref = f"refs/premerge/{number}"
+    run("git", "fetch", "-q", "--force", "origin", "main", f"pull/{number}/head:{ref}")
+    merged = run("git", "merge-tree", "--write-tree", "origin/main", ref, check=False)
+    if merged.returncode:
+        return []  # 冲突由 PR 页面的状态挡。
+    tree = merged.stdout.split()[0]
+    over = []
+    for name in files:
+        shown = run("git", "show", f"{tree}:{name}", check=False)
+        if shown.returncode:
+            continue  # 这个文件在合并结果里已删掉或改名。
+        data = shown.stdout.replace("\r\n", "\n").encode()
+        lines = len(data.splitlines())
+        if lines > MAX_LINES or len(data) > MAX_BYTES:
+            over.append(f"{name}（{lines} 行、{len(data)} 字节）")
+    return over
+
+
 def finish(run, repo, number, head, merging):
     """按查过的提交合入；没给 --merge 时只打印命令。"""
     command = ["gh", "api", "-X", "PUT", f"repos/{repo}/pulls/{number}/merge", "-f", "merge_method=squash", "-f", f"sha={head}"]
@@ -90,10 +116,15 @@ def quick(api, run, repo, number, pull, merging, known_red):
     if waiting:
         print("检查没有全部通过：" + "、".join(waiting))
         return 2
-    if unchecked(runs) and needs_basic(pr_files(api, repo, number)):
+    files = pr_files(api, repo, number)
+    if unchecked(runs) and needs_basic(files):
         print("改到了代码但没有基本检查记录：先把主干同步进分支（PR 页的 update-branch），等检查跑完")
         return 2
     if mergeable(api, repo, number, pull) is False:
         print("和最新主干有冲突，先同步主干")
+        return 2
+    over = too_long(run, number, files)
+    if over:
+        print(f"合上主干后超过 {MAX_LINES} 行或 {MAX_BYTES} 字节：" + "、".join(over) + "。同步主干、拆开再合")
         return 2
     return finish(run, repo, number, head, merging)

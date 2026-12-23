@@ -1,5 +1,6 @@
 //! 操作杆与动力总成调度：把推进器、有限翼展翼面与物理陀螺阻尼组合在一起。
 use crate::aero::{self, AeroSurfaceSet, DEFAULT_CL_MAX};
+use crate::armor::CraftArmor;
 use crate::body::Frame;
 use crate::cell::Cell3;
 use crate::grid::Grid;
@@ -123,6 +124,7 @@ impl Works {
         (mass, dt): (f32, f32),
         med: &MediumSample,
         tune: &Tune,
+        armor: Option<&CraftArmor>,
     ) {
         let weight = mass * tune.gravity;
         let washes = self
@@ -132,6 +134,7 @@ impl Works {
             f,
             c,
             &washes,
+            armor,
             (
                 med.air_density as f32,
                 med.water_density as f32,

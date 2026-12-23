@@ -1754,6 +1754,13 @@ dependencies = [
 ]
 
 [[package]]
+name = "mw-armor"
+version = "0.2.0"
+dependencies = [
+ "mw-physics",
+]
+
+[[package]]
 name = "mw-audio"
 version = "0.2.0"
 
@@ -2880,6 +2887,7 @@ dependencies = [
  "anyhow",
  "glam 0.29.3",
  "mw-items",
+ "mw-mod-drops",
  "mw-net-glue",
  "mw-network",
  "mw-play",
@@ -2917,6 +2925,7 @@ dependencies = [
  "mw-stream",
  "mw-ui",
  "mw-vehicle-plan",
+ "mw-vitals",
  "mw-world",
  "tempfile",
 ]
@@ -3644,6 +3653,7 @@ dependencies = [
 name = "mw-vehicle"
 version = "0.2.0"
 dependencies = [
+ "mw-armor",
  "mw-motion",
  "mw-physics",
  "rapier3d",

@@ -162,3 +162,50 @@ fn vehicle_note_migrates_v1_rejects_corruption_and_cross_dimension() {
     );
     assert!(wrong_dim.is_empty());
 }
+
+#[test]
+fn restore_stop_before_thaw_overrides_while_silent_restore_preserves() {
+    let mut y = Yard::new();
+    let core = y.car(CAR);
+    let key = y.launch(core, Heading::North).unwrap();
+    let drive = Controls {
+        throttle: 1.0,
+        steer: 0.0,
+        lift: 0.0,
+        brake: false,
+        manned: true,
+    };
+    y.fleet.control(key, drive);
+    y.run(0.50);
+    let save_ms = y.ms;
+    y.fleet.write_notes_at(&mut y.spaces, save_ms, "base:main");
+
+    let mut stopped = Fleet::new(Tune::default());
+    assert!(stopped
+        .restore_in(&y.spaces, &y.catalog, "base:main")
+        .is_empty());
+    assert!(stopped.status(key).is_none());
+    let step_now = stopped.steps();
+    stopped.plan(key, [(step_now + 20, drive), (step_now + 50, drive)]);
+    stopped.control(key, Controls::default());
+    assert_eq!(stopped.controls(key), Some(Controls::default()));
+
+    let mut unchanged = Fleet::new(Tune::default());
+    assert!(unchanged
+        .restore_in(&y.spaces, &y.catalog, "base:main")
+        .is_empty());
+    assert_eq!(unchanged.controls(key), Some(drive));
+
+    let v0 = stopped.pose(key).unwrap().velocity[2];
+    let mut t = save_ms;
+    for _ in 0..100 {
+        t += 20;
+        stopped.step(&y.world, &mut y.spaces, &y.catalog, t);
+        unchanged.step(&y.world, &mut y.spaces, &y.catalog, t);
+    }
+
+    assert_eq!(stopped.controls(key), Some(Controls::default()));
+    assert!(stopped.pose(key).unwrap().velocity[2].abs() < 0.5);
+    assert_eq!(unchanged.controls(key), Some(drive));
+    assert!(unchanged.pose(key).unwrap().velocity[2] < v0 - 1.0);
+}

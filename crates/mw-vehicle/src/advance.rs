@@ -58,6 +58,7 @@ impl World {
             &(),
         );
         let mut events = self.crash(ground);
+        self.step_armor(&ids, &mut events);
         self.solve_ring_decks(&ids);
         for &id in &ids {
             self.limit(id, &mut events);
@@ -196,8 +197,14 @@ impl World {
             hydro::apply_buoyancy(&mut f, &c.hydro_cells, &c.holds, c.heat, &med, grav_vec, fm);
         hydro::apply_water_drag(&mut f, &c.faces, rho_w, dt, &tune);
         aero_drag::apply(&mut f, &c.faces, med.air_density as f32, Vector::ZERO, dt);
-        c.works
-            .apply(&mut f, (&ctl, c.current), (c.mass, dt), &med, &tune);
+        c.works.apply(
+            &mut f,
+            (&ctl, c.current),
+            (c.mass, dt),
+            &med,
+            &tune,
+            c.armor.as_ref(),
+        );
         if !c.wheels.is_empty() {
             let filter = rp::QueryFilter::default().exclude_rigid_body(c.body);
             let dispatch = self.narrow.query_dispatcher();

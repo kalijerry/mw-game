@@ -69,6 +69,7 @@ impl Stepper {
                 (-2..=2).all(|dz| (-1..3).all(|dy| b.game.block(b.at(dx, dy, dz)).is_some()))
             })
         })?;
+        bench.land()?;
         Ok(bench)
     }
 
@@ -146,7 +147,12 @@ impl Stepper {
         })
     }
 
-    /// 发一行斜杠指令并等 `done`。
+    /// 等人落脚：刚进场或被传送后人先停着，这时按什么都没用。
+    fn land(&mut self) -> Result<(), String> {
+        self.until("落脚", |b| b.game.remote_ready() && b.game.landed())
+    }
+
+    /// 发一行斜杠指令并等 `done`；指令换了位置的，再等人落脚。
     pub fn command(
         &mut self,
         line: String,
@@ -154,7 +160,8 @@ impl Stepper {
     ) -> Result<(), String> {
         let what = line.clone();
         self.net.server_command(line);
-        self.until(&what, done)
+        self.until(&what, done)?;
+        self.land()
     }
 
     /// 某个方块的编号。名字写错直接 panic。
