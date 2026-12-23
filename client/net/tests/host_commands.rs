@@ -155,3 +155,30 @@ fn waypoints_reach_the_client() {
     assert!(ok, "{said}");
     host.until("点出来的路标", |h| has(h, "rock"));
 }
+
+// 房主 `/dim` 一个没有的维度会新建它，重开还在，不带名字时列出（#3531）。
+#[test]
+fn the_host_creates_a_dimension_that_survives_a_reopen() {
+    let tmp = tempfile::tempdir().unwrap();
+    let dir = tmp.path().join("world");
+    new_world(&dir);
+    let mut host = Host::open(&dir, true);
+    let (ok, said) = host.command("/dim quarry");
+    assert!(ok, "{said}");
+    host.until("落到新维度", |h| {
+        h.game.active_dimension().as_str() == "base:quarry" && h.game.remote_ready()
+    });
+    host.net.save(&dir).unwrap();
+    drop(host);
+
+    let mut host = Host::open(&dir, true);
+    let (ok, list) = host.command("/dim");
+    assert!(ok && list.contains("base:quarry"), "{list}");
+    let (ok, said) = host.command("/dim overworld");
+    assert!(ok, "{said}");
+    host.until("回主世界", |h| {
+        h.game.active_dimension().as_str() == "base:overworld" && h.game.remote_ready()
+    });
+    let (ok, said) = host.command("/dim quarry");
+    assert!(ok, "{said}");
+}

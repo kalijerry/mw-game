@@ -106,7 +106,7 @@ impl Play {
                     self.overlay.say(Kind::Error, tr("play.vehicle.unknown"));
                 }
                 Command::Dim(Some(id)) => session.send_server_command(format!("/dim {id}")),
-                Command::Dim(None) => self.overlay.say(Kind::Error, tr("desk.net.dim_usage")),
+                Command::Dim(None) => session.send_server_command("/dim".to_owned()),
                 Command::Pos => {
                     let here = self.game.player().body.pos;
                     let c = mw_player::cell_at(here);

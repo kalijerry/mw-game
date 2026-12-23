@@ -2,6 +2,7 @@
 
 mod batch;
 mod config;
+pub(in crate::authority) mod extra;
 mod lifecycle;
 pub(super) mod loader;
 mod requirements;
@@ -39,7 +40,7 @@ pub struct AuthorityService {
     pub(super) dims: Arc<DimGate>,
     loads: Option<terrain::Loads>,
     /// 额外维度的发布缓存与区块加载队列（非区域模式没有加载队列）。
-    extra: BTreeMap<DimensionId, (super::state::Pubs, Option<terrain::Loads>)>,
+    extra: Arc<extra::ExtraDims>,
     publications: Arc<RwLock<BTreeMap<ChunkPos, Arc<Publication>>>>,
     budget: ThreadBudget,
     ledger: Arc<mw_session::ReceiptLedger>,
@@ -84,6 +85,8 @@ impl AuthorityService {
         let ledger = mw_session::ReceiptLedger::new(cfg.receipts);
         let thread_ledger = Arc::clone(&ledger);
         let dims = Arc::new(DimGate::default());
+        let extra = extra::ExtraDims::new(grants.regional());
+        let thread_extra = Arc::clone(&extra);
         let thread_dims = Arc::clone(&dims);
         let publications = Arc::new(RwLock::new(BTreeMap::new()));
         let pubs_for_thread = Arc::clone(&publications);
@@ -108,6 +111,9 @@ impl AuthorityService {
                         let _ = ready_tx.send(Ok((budget, packs, st.main_loader(), handles)));
                         super::web_step::attach(&mut st, thread_web);
                         st.presence.2 = thread_rejects;
+                        if let Some(maker) = &mut st.maker {
+                            maker.publish = Some((thread_extra, budget));
+                        }
                         st
                     }
                     Err(err) => {
@@ -127,15 +133,9 @@ impl AuthorityService {
             ready_rx.recv().context("authority thread stopped")??;
         super::players_io::adopt_player_db(&dir)?;
         let loads = main.map(|loader| terrain::Loads::with_loader(loader, budget));
-        let extra = handles
-            .into_iter()
-            .map(|(id, h)| {
-                let loads = grants
-                    .regional()
-                    .then(|| terrain::Loads::with_loader(h.loader, budget));
-                (id, (h.pubs, loads))
-            })
-            .collect();
+        for (id, handle) in handles {
+            extra.insert(id, handle, budget);
+        }
         Ok(Arc::new(Self {
             loads,
             extra,
@@ -235,16 +235,12 @@ impl AuthorityService {
         self.grants.subscription(player, pos)?;
         let dim = self.dims.current(player).dim;
         let source = if dim.is_main() {
-            &self.publications
+            Arc::clone(&self.publications)
         } else {
-            &self.extra.get(&dim)?.0
+            Arc::clone(&self.extra.get(&dim)?.0)
         };
-        source
-            .read()
-            .ok()?
-            .get(&pos)
-            .filter(|p| p.pos() == pos)
-            .cloned()
+        let held = source.read().ok()?;
+        held.get(&pos).filter(|p| p.pos() == pos).cloned()
     }
 
     /// 构造共享同一授权表与实时发布缓存的只读场景同步服务。
@@ -252,22 +248,19 @@ impl AuthorityService {
         let grants = self.grants.clone();
         let subscriptions = self.grants.clone();
         let pubs = Arc::clone(&self.publications);
-        let extra: BTreeMap<_, _> = self
-            .extra
-            .iter()
-            .map(|(id, (p, _))| (id.clone(), Arc::clone(p)))
-            .collect();
+        let extra = Arc::clone(&self.extra);
         let dims = Arc::clone(&self.dims);
         SyncService::with_ledger(
             move |ticket, pos| grants.authorize(ticket, pos),
             move |player, pos| {
                 let dim = dims.current(player).dim;
                 let source = if dim.is_main() {
-                    &pubs
+                    Arc::clone(&pubs)
                 } else {
-                    extra.get(&dim)?
+                    Arc::clone(&extra.get(&dim)?.0)
                 };
-                source.read().ok()?.get(&pos).map(|p| (**p).clone())
+                let held = source.read().ok()?;
+                held.get(&pos).map(|p| (**p).clone())
             },
             Arc::clone(&self.ledger),
         )

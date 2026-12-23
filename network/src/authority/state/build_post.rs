@@ -1,6 +1,6 @@
 //! 开服装配收尾：挂载额外维度、重放交接日志、刷新发布缓存并启用重力下落刚体。
 
-use super::{dim_build, refresh_publications, AuthorityState, DimHandle};
+use super::{dim_build, dim_new, refresh_publications, AuthorityState, DimHandle};
 use anyhow::Result;
 use std::collections::BTreeMap;
 
@@ -11,6 +11,7 @@ pub(super) fn attach_and_recover(
     host: dim_build::Host<'_>,
     applied_upto: u64,
 ) -> Result<BTreeMap<mw_worldgen::dimension::DimensionId, DimHandle>> {
+    state.maker = Some(dim_new::Maker::new(save_dir, &host));
     let handles = dim_build::attach(state, dimensions, save_dir, host)?;
     // 先重放交接日志，再开放入场。
     let replayed = crate::authority::handoff_replay::recover(state, applied_upto)?;

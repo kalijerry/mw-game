@@ -254,6 +254,7 @@ pub(in crate::authority) fn build_state(
         dims: Arc::clone(&dims),
         cur_dim: mw_worldgen::dimension::DimensionId::main(),
         parked: BTreeMap::new(),
+        maker: None,
         dim_spawns: BTreeMap::new(),
         voyage,
         loaders: BTreeMap::new(),
