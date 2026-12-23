@@ -25,7 +25,7 @@ pub struct VillageMats {
     /// 金黄野花（农圃与绿洲点缀）。
     pub bloom_gold: BlockId,
     /// 蓝野花。
-    pub bloom_blue: BlockId,
+    pub flower_blue: BlockId,
     /// 白野花。
     pub bloom_white: BlockId,
     /// 树叶（绿洲树荫）。
@@ -54,7 +54,7 @@ impl VillageMats {
             dirt: base.dirt,
             grass: base.grass,
             bloom_gold: base.decor.flora(Flora::BloomGold),
-            bloom_blue: base.decor.flora(Flora::BloomBlue),
+            flower_blue: base.decor.flora(Flora::BloomBlue),
             bloom_white: base.decor.flora(Flora::BloomWhite),
             leaves: base.leaves,
             deep_stone: base.decor.deep_stone,

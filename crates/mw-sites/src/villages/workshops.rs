@@ -16,7 +16,7 @@ pub(crate) fn build_farmer(plot: &Plot, palette: &BlockPalette, out: &mut Villag
     let (door, [fdx, fdz]) = door_slot(plot);
     let flowers = [
         palette.villages.bloom_gold,
-        palette.villages.bloom_blue,
+        palette.villages.flower_blue,
         palette.villages.bloom_white,
     ];
     for z in r.min_z..=r.max_z {
