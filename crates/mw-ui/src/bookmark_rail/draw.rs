@@ -77,6 +77,18 @@ impl BookmarkRail {
         self.draw_list(&lay, store, data, inv, out);
         if let Some((bar, btn)) = lay.undo_bar {
             self.draw_undo(bar, btn, out);
+        } else if let Some((msg, _)) = &self.notice {
+            let bar = Rect::new(body.x + 4.0, body.bottom() - 28.0, lay.viewport.w, 24.0);
+            out.fill(bar, PANEL_LIGHT);
+            out.frame(bar, WARN, 1.0);
+            out.text(
+                bar.x + 5.0,
+                bar.y + 5.0,
+                truncate(msg, (bar.w - 10.0).max(0.0)),
+                TEXT_SIZE - 2.0,
+                WARN,
+                Align::Left,
+            );
         }
     }
 

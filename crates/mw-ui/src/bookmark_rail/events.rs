@@ -2,9 +2,10 @@
 
 use mw_items::{BookmarkEntry, BookmarkStore, GroupMode};
 
+use super::craft_btn::mode_from_mods;
 use super::layout::{self, RailHit, RailLayout};
 use super::reorder::entry_lookup;
-use super::{scale_count, BookmarkRail, DragState, RailOutcome};
+use super::{scale_count, BookmarkRail, DragState, RailChainTrigger, RailOutcome};
 use crate::input::{Button, Key, Modifiers, UiEvent};
 use crate::layout_3col::RailMode;
 use crate::ui_audio::UiSound;
@@ -26,6 +27,17 @@ impl BookmarkRail {
         ev: &UiEvent,
         store: &mut BookmarkStore,
     ) -> RailOutcome {
+        match *ev {
+            UiEvent::Press { shift, .. } | UiEvent::DoubleClick { shift } => {
+                self.shift_held = shift;
+            }
+            UiEvent::PressMod { mods, .. }
+            | UiEvent::KeyMod { mods, .. }
+            | UiEvent::ScrollMod { mods, .. } => {
+                self.shift_held = mods.shift;
+            }
+            _ => {}
+        }
         if let UiEvent::Move { x, y } = *ev {
             self.pointer = (x, y);
             if let Some(drag) = &mut self.dragging {
@@ -45,6 +57,15 @@ impl BookmarkRail {
         {
             if let Some(drag) = self.dragging.take() {
                 return self.finish_drag(mode, store, drag);
+            }
+        }
+        if let Some((Key::ChainAutoCraft, mods)) = ev.key_info() {
+            if let Some(trigger) = super::craft_btn::hotkey_target(self, mode, store, mods) {
+                return RailOutcome {
+                    consumed: true,
+                    chain_craft: Some(trigger),
+                    ..RailOutcome::default()
+                };
             }
         }
         if let Some((key @ (Key::Up | Key::Down), mods)) = ev.key_info() {
@@ -117,13 +138,29 @@ impl BookmarkRail {
                 self.push_sound(UiSound::Back);
             }
             RailHit::UndoDelete if button == Button::Left => out.changed = self.undo_delete(store),
-            RailHit::GroupToggle(gid) if button == Button::Left => {
+            RailHit::GroupToggle(gid) | RailHit::GroupStrip(gid) if button == Button::Left => {
                 if let Some(g) = store.group_mut(&gid) {
                     g.collapsed = !g.collapsed;
                     self.active_group = Some(gid);
                     self.push_sound(UiSound::Toggle(!g.collapsed));
                     out.changed = true;
                 }
+            }
+            RailHit::GroupCraft(gid) if button == Button::Left => {
+                self.active_group = Some(gid.clone());
+                out.chain_craft = Some(RailChainTrigger::Group {
+                    group_id: gid,
+                    mode: mode_from_mods(mods),
+                });
+            }
+            RailHit::EntryCraft(gid, idx) if button == Button::Left => {
+                self.active_group = Some(gid.clone());
+                self.selected = Some((gid.clone(), idx));
+                out.chain_craft = Some(RailChainTrigger::Entry {
+                    group_id: gid,
+                    entry_idx: idx,
+                    mode: mode_from_mods(mods),
+                });
             }
             RailHit::GroupMode(gid) if button == Button::Left => {
                 out.changed = self.toggle_group_mode(store, &gid)

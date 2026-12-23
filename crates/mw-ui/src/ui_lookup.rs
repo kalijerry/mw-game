@@ -26,9 +26,13 @@ impl Ui {
         }
         if let Some(flow) = self.flow.as_mut() {
             let close = flow.event(&crate::ui_dock::flow_event(ev), &player.inv);
+            let chain_req = flow.take_chain_request();
             self.sounds.extend(flow.take_sounds());
             if close {
                 self.flow = None;
+            }
+            if let Some((key, count, mode, reuse_held)) = chain_req {
+                return self.trigger_flow_chain(&key, count, mode, reuse_held, data, player);
             }
             return vec![];
         }
@@ -59,11 +63,14 @@ impl Ui {
             if let Some(lookup) = rail_out.lookup {
                 self.apply_rail_lookup(lookup, &scoped_data, &player.inv);
             }
-            let actions = if rail_out.changed {
+            let mut actions = if rail_out.changed {
                 vec![UiAction::BookmarksChanged]
             } else {
                 vec![]
             };
+            if let Some(trigger) = rail_out.chain_craft {
+                actions.extend(self.trigger_rail_chain(trigger, &scoped_data, player));
+            }
             self.drain_dock_sounds(&actions);
             return actions;
         }
@@ -168,6 +175,7 @@ impl Ui {
         }
         self.rail
             .draw(lay.rail, &self.bookmarks, &data, &player.inv, out);
+        let tier_now = crate::bookmark_rail::craft_btn::screen_tier(&self.screen);
         if let Some(page) = &page {
             let tier = page
                 .categories
@@ -185,21 +193,52 @@ impl Ui {
                 self.dock.window.can_go_forward(),
                 self.dock.pointer,
             );
-            self.dock.window.draw_tip(
-                data.items,
-                lay.recipe_area,
-                page,
-                &fill,
-                self.dock.pointer,
-                self.size,
-                out,
-            );
+            if let Some(crate::recipe_window::Hit::Chain(i)) =
+                self.dock
+                    .window
+                    .hit(lay.recipe_area, page, self.dock.pointer)
+            {
+                if let Some(recipe) = page
+                    .cards
+                    .get(i)
+                    .and_then(|c| c.recipe.as_deref())
+                    .and_then(|id| data.recipes.get(id))
+                {
+                    let res = crate::bookmark_rail::craft_btn::plan_for_recipe(
+                        recipe,
+                        &self.bookmarks,
+                        &data,
+                        player,
+                        tier_now,
+                        mw_items::craft_plan::ChainModeKind::Once,
+                    );
+                    let lines = crate::bookmark_rail::craft_btn::format_plan_tip(&res);
+                    crate::flow_view::bom_tip::draw_bom_tooltip(
+                        out,
+                        &lines,
+                        self.dock.pointer.0,
+                        self.dock.pointer.1,
+                        self.size,
+                    );
+                }
+            } else {
+                self.dock.window.draw_tip(
+                    data.items,
+                    lay.recipe_area,
+                    page,
+                    &fill,
+                    self.dock.pointer,
+                    self.size,
+                    out,
+                );
+            }
         }
         self.rail.draw_tip(
             lay.rail,
             &self.bookmarks,
             &data,
-            &player.inv,
+            player,
+            tier_now,
             self.size,
             out,
         );

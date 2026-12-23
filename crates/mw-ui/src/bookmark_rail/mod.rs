@@ -2,6 +2,8 @@
 
 mod actions;
 mod badge;
+pub(crate) mod craft_btn;
+mod craft_tip;
 mod draw;
 mod draw_rows;
 mod events;
@@ -11,6 +13,7 @@ mod tip;
 
 pub use badge::{entry_badge, group_badge};
 
+use mw_items::craft_plan::ChainModeKind;
 use mw_items::{BookmarkStore, GroupMode, RecipeGroup, MAX_BATCH_MULTIPLIER, MIN_BATCH_MULTIPLIER};
 
 use crate::input::{clamp_dt, Modifiers};
@@ -18,6 +21,9 @@ use crate::ui_audio::UiSound;
 
 /// 删除配方组后的逻辑撤销窗口时长（秒），仅随帧 `dt` 推进。
 pub const UNDO_DURATION_SECS: f32 = 5.0;
+
+/// 连锁合成状态/拒绝横幅的逻辑显示时长（秒）。
+pub const NOTICE_DURATION_SECS: f32 = 4.0;
 
 /// 收藏条目与配方组的三态现料可做徽章。
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -58,11 +64,25 @@ pub(crate) enum RailLookup {
     },
 }
 
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub(crate) enum RailChainTrigger {
+    Group {
+        group_id: String,
+        mode: ChainModeKind,
+    },
+    Entry {
+        group_id: String,
+        entry_idx: usize,
+        mode: ChainModeKind,
+    },
+}
+
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub(crate) struct RailOutcome {
     pub consumed: bool,
     pub changed: bool,
     pub lookup: Option<RailLookup>,
+    pub chain_craft: Option<RailChainTrigger>,
 }
 
 /// 左侧常驻收藏栏状态机。
@@ -75,6 +95,8 @@ pub struct BookmarkRail {
     pub(crate) dragging: Option<DragState>,
     pub(crate) undo: Option<UndoDeletedGroup>,
     pub(crate) pointer: (f32, f32),
+    pub(crate) shift_held: bool,
+    pub(crate) notice: Option<(String, f32)>,
     sounds: Vec<UiSound>,
 }
 
@@ -85,6 +107,21 @@ impl BookmarkRail {
 
     pub(crate) fn push_sound(&mut self, sound: UiSound) {
         self.sounds.push(sound);
+    }
+
+    /// 读取当前连锁合成拒绝/状态横幅文案。
+    pub fn notice(&self) -> Option<&str> {
+        self.notice.as_ref().map(|(s, _)| s.as_str())
+    }
+
+    /// 设置一条限时显示的连锁合成状态或拒绝原因横幅。
+    pub fn set_notice(&mut self, msg: String) {
+        self.notice = Some((msg, NOTICE_DURATION_SECS));
+    }
+
+    /// 显式设置 `Shift` 修饰键状态（用于悬停 BOM 缺口对比与无头测试）。
+    pub fn set_shift_held(&mut self, held: bool) {
+        self.shift_held = held;
     }
 
     pub fn drawer_open(&self) -> bool {
@@ -99,13 +136,19 @@ impl BookmarkRail {
         self.undo.as_ref()
     }
 
-    /// 按帧逻辑步长 `dt`（夹紧至 `0.0..=0.1`）推进撤销条倒计时，不依赖墙钟。
+    /// 按帧逻辑步长 `dt`（夹紧至 `0.0..=0.1`）推进撤销条与提示横幅倒计时，不依赖墙钟。
     pub fn tick(&mut self, dt: f32) {
         let dt = clamp_dt(dt);
         if let Some(undo) = &mut self.undo {
             undo.remaining_secs -= dt;
             if undo.remaining_secs <= 0.0 {
                 self.undo = None;
+            }
+        }
+        if let Some((_, left)) = &mut self.notice {
+            *left -= dt;
+            if *left <= 0.0 {
+                self.notice = None;
             }
         }
     }

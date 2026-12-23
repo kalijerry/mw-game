@@ -152,6 +152,14 @@ pub enum Op {
         /// 本次事务同步从外部容器调入玩家域的物品清单。
         incoming: Vec<(ResKey, u32)>,
     },
+    /// 原子自底向上一键连锁合成：复核空间预检与工具耐久，按稳定配方步骤列表执行。
+    /// 账：原料 `Burn(Consume)`、净产出与返还物 `Mint(Spawn)`，跨容器入料按 `+n` 对冲。
+    ChainCraft {
+        /// 连锁合成协议载荷。
+        spec: mw_items::craft_plan::ChainCraftSpec,
+        /// 本次事务同步从外部容器调入玩家域的物品清单。
+        incoming: Vec<(ResKey, u32)>,
+    },
     /// 光标上的堆由 `from` 换成 `to`；`from` 必须等于现有光标，否则拒绝。
     /// 账：背包一侧按差额记账，不铸造不销毁，对侧由容器域的行对冲。
     SetCursor {

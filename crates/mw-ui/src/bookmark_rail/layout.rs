@@ -1,6 +1,6 @@
 //! 左侧收藏栏行几何与命中区计算，供绘制、事件和悬停提示共用一份坐标。
 
-use mw_items::BookmarkStore;
+use mw_items::{BookmarkEntry, BookmarkStore, GroupMode};
 
 use crate::draw::Rect;
 
@@ -18,6 +18,7 @@ pub(crate) struct GroupLayout {
     pub group_id: String,
     pub strip: Rect,
     pub header: Rect,
+    pub craft_btn: Option<Rect>,
     pub mode_btn: Rect,
     pub dec_btn: Option<Rect>,
     pub count_rect: Option<Rect>,
@@ -30,6 +31,7 @@ pub(crate) struct EntryLayout {
     pub entry_idx: usize,
     pub row: Rect,
     pub icon: Rect,
+    pub craft_btn: Option<Rect>,
     pub dec_btn: Rect,
     pub count_rect: Rect,
     pub inc_btn: Rect,
@@ -51,12 +53,15 @@ pub(crate) enum RailHit {
     NewGroup,
     CloseDrawer,
     UndoDelete,
+    GroupStrip(String),
     GroupToggle(String),
+    GroupCraft(String),
     GroupMode(String),
     GroupDec(String),
     GroupCount(String),
     GroupInc(String),
     GroupDelete(String),
+    EntryCraft(String, usize),
     EntryDec(String, usize),
     EntryCount(String, usize),
     EntryInc(String, usize),
@@ -125,15 +130,18 @@ pub(crate) fn build(
         let g_header = Rect::new(row_x, y, row_w, GROUP_H);
         let del_btn = Rect::new(g_header.right() - BTN - 2.0, g_header.y + 4.0, BTN, BTN);
         let mode_btn = Rect::new(del_btn.x - BTN - 2.0, g_header.y + 4.0, BTN, BTN);
+        let craft_btn = (g.mode == GroupMode::ChainMode && !g.entries.is_empty())
+            .then(|| Rect::new(mode_btn.x - BTN - 2.0, g_header.y + 4.0, BTN, BTN));
+        let right_anchor = craft_btn.map_or(mode_btn.x, |r| r.x);
         let (dec_btn, count_rect, inc_btn) = if wide {
-            let inc = Rect::new(mode_btn.x - 18.0, g_header.y + 5.0, 16.0, 16.0);
+            let inc = Rect::new(right_anchor - 18.0, g_header.y + 5.0, 16.0, 16.0);
             let cnt = Rect::new(inc.x - 28.0, g_header.y + 5.0, 28.0, 16.0);
             let dec = Rect::new(cnt.x - 16.0, g_header.y + 5.0, 16.0, 16.0);
             (Some(dec), Some(cnt), Some(inc))
         } else {
             (
                 None,
-                Some(Rect::new(mode_btn.x - 26.0, g_header.y + 5.0, 24.0, 16.0)),
+                Some(Rect::new(right_anchor - 26.0, g_header.y + 5.0, 24.0, 16.0)),
                 None,
             )
         };
@@ -143,7 +151,7 @@ pub(crate) fn build(
         if !g.collapsed {
             let icon_s = if wide { 22.0 } else { 20.0 };
             let cnt_w = if wide { 26.0 } else { 20.0 };
-            for ei in 0..g.entries.len() {
+            for (ei, entry) in g.entries.iter().enumerate() {
                 let row = Rect::new(row_x, y, row_w, ENTRY_H);
                 let icon = Rect::new(
                     row.x + 3.0,
@@ -154,10 +162,13 @@ pub(crate) fn build(
                 let inc = Rect::new(row.right() - 17.0, row.y + 7.5, 15.0, 15.0);
                 let count_rect = Rect::new(inc.x - cnt_w, inc.y, cnt_w, 15.0);
                 let dec = Rect::new(count_rect.x - 15.0, inc.y, 15.0, 15.0);
+                let craft_btn = matches!(entry, BookmarkEntry::SavedRecipe { .. })
+                    .then(|| Rect::new(dec.x - 17.0, inc.y, 15.0, 15.0));
                 entries.push(EntryLayout {
                     entry_idx: ei,
                     row,
                     icon,
+                    craft_btn,
                     dec_btn: dec,
                     count_rect,
                     inc_btn: inc,
@@ -172,6 +183,7 @@ pub(crate) fn build(
             group_id: g.id.clone(),
             strip,
             header: g_header,
+            craft_btn,
             mode_btn,
             dec_btn,
             count_rect,
@@ -213,6 +225,9 @@ pub(crate) fn hit_test(lay: &RailLayout, at: (f32, f32)) -> Option<RailHit> {
         if on(g.mode_btn) {
             return Some(RailHit::GroupMode(g.group_id.clone()));
         }
+        if g.craft_btn.is_some_and(on) {
+            return Some(RailHit::GroupCraft(g.group_id.clone()));
+        }
         if g.dec_btn.is_some_and(on) {
             return Some(RailHit::GroupDec(g.group_id.clone()));
         }
@@ -222,10 +237,16 @@ pub(crate) fn hit_test(lay: &RailLayout, at: (f32, f32)) -> Option<RailHit> {
         if g.count_rect.is_some_and(on) {
             return Some(RailHit::GroupCount(g.group_id.clone()));
         }
-        if on(g.header) || on(g.strip) {
+        if on(g.strip) {
+            return Some(RailHit::GroupStrip(g.group_id.clone()));
+        }
+        if on(g.header) {
             return Some(RailHit::GroupToggle(g.group_id.clone()));
         }
         for e in &g.entries {
+            if e.craft_btn.is_some_and(on) {
+                return Some(RailHit::EntryCraft(g.group_id.clone(), e.entry_idx));
+            }
             if on(e.dec_btn) {
                 return Some(RailHit::EntryDec(g.group_id.clone(), e.entry_idx));
             }

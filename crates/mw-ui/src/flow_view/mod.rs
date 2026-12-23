@@ -59,6 +59,7 @@ pub struct FlowView {
     camera: Option<Camera>,
     pointer: (f32, f32),
     drag: Option<(f32, f32)>,
+    pending_chain: Option<mw_items::craft_plan::ChainModeKind>,
     sounds: Vec<UiSound>,
 }
 
@@ -100,8 +101,22 @@ impl FlowView {
             camera: None,
             pointer: (-1.0, -1.0),
             drag: None,
+            pending_chain: None,
             sounds: Vec::new(),
         })
+    }
+
+    /// 取出流程图顶栏按钮或 `Shift+C` 触发的连锁合成请求 `(目标键, 数量, 模式, 复用中间品)`。
+    pub(crate) fn take_chain_request(
+        &mut self,
+    ) -> Option<(String, u64, mw_items::craft_plan::ChainModeKind, bool)> {
+        let mode = self.pending_chain.take()?;
+        Some((
+            self.book.res_key(self.target).to_owned(),
+            self.count,
+            mode,
+            self.reuse_held,
+        ))
     }
 
     /// 注入持久化首选配方覆盖表。

@@ -21,7 +21,7 @@ pub struct InventoryScreen {
     /// 上一次排版的外框。画的时候也更新：打开后还没有任何输入时，查询栏要靠它让位。
     rect: Cell<Rect>,
     size: (f32, f32),
-    dim: usize,
+    pub(crate) dim: usize,
     key: (usize, usize),
     title: &'static str,
     sounds: Vec<UiSound>,

@@ -53,6 +53,8 @@ pub enum RemoteCmd {
         mode: u8,
         containers: Vec<[Coord; 3]>,
     },
+    /// BOM 自底向上一键连锁合成。
+    ChainCraft(mw_items::craft_plan::ChainCraftSpec),
     /// 丢出手持格（0）或光标（1）上的若干件。
     Throw {
         /// 来源：0 手持格，1 光标。

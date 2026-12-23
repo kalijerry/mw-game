@@ -3,9 +3,10 @@
 use mw_items::{BookmarkEntry, GroupMode, Inventory, RecipeGroup};
 
 use super::badge::{badge_style, entry_badge, group_badge, group_display_name};
+use super::craft_btn::draw_chain_btn;
 use super::draw::{small_btn, truncate};
 use super::layout::{EntryLayout, GroupLayout};
-use super::BookmarkRail;
+use super::{BookmarkRail, CraftabilityBadge};
 use crate::draw::{Align, Color, DrawList, Rect};
 use crate::theme::*;
 use crate::ui::Data;
@@ -80,6 +81,13 @@ impl BookmarkRail {
         if let Some(inc) = gl.inc_btn {
             small_btn(out, inc, "+", over(inc), false);
         }
+        if let Some(cb) = gl.craft_btn {
+            let ready = matches!(
+                badge,
+                Some(CraftabilityBadge::Craftable | CraftabilityBadge::ChainCraftable)
+            );
+            draw_chain_btn(out, cb, over(cb), ready);
+        }
         let sym = if g.mode == GroupMode::ChainMode {
             "⛓"
         } else {
@@ -118,6 +126,7 @@ impl BookmarkRail {
         if drag_on && over(el.row) {
             out.fill(Rect::new(el.row.x, el.row.y, el.row.w, 2.0), ACCENT);
         }
+        let badge_x = el.craft_btn.map_or(el.dec_btn.x, |r| r.x);
         if let Some(id) = data.items.id(entry.item_key()) {
             out.item(el.icon, id, Color::rgb(data.items.get(id).color));
             if wide {
@@ -127,7 +136,7 @@ impl BookmarkRail {
                 } else {
                     ""
                 };
-                let max_w = (el.dec_btn.x - el.icon.right() - 28.0).max(0.0);
+                let max_w = (badge_x - el.icon.right() - 28.0).max(0.0);
                 out.text(
                     el.icon.right() + 4.0,
                     el.row.y + 8.0,
@@ -138,16 +147,24 @@ impl BookmarkRail {
                 );
             }
         }
-        if let Some(b) = entry_badge(entry, data, inv, g.batch_multiplier) {
+        let b = entry_badge(entry, data, inv, g.batch_multiplier);
+        if let Some(b) = b {
             let (txt, color) = badge_style(b);
             out.text(
-                el.dec_btn.x - 3.0,
+                badge_x - 3.0,
                 el.row.y + 8.0,
                 txt,
                 TEXT_SIZE - 2.0,
                 color,
                 Align::Right,
             );
+        }
+        if let Some(cb) = el.craft_btn {
+            let ready = matches!(
+                b,
+                Some(CraftabilityBadge::Craftable | CraftabilityBadge::ChainCraftable)
+            );
+            draw_chain_btn(out, cb, over(cb), ready);
         }
         let target = match entry {
             BookmarkEntry::PinnedItem { target_count, .. }

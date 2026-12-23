@@ -127,6 +127,7 @@ impl Play {
         if cmds.iter().any(|c| match c {
             RemoteCmd::Container { .. } => true,
             RemoteCmd::FillGrid { containers, .. } => !containers.is_empty(),
+            RemoteCmd::ChainCraft(spec) => !spec.containers.is_empty(),
             _ => false,
         }) {
             self.remote_inv.chest_dirty = true;
