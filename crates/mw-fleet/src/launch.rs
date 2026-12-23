@@ -41,7 +41,7 @@ impl Fleet {
         // 先让物理点头，再动世界。
         let id = self
             .physics
-            .add(grid, &heading.to_grid(&pose))
+            .add(grid, &heading.to_grid(&pose), false)
             .map_err(|e: Refuse| match e {
                 Refuse::Empty => Stop::NoCore,
                 _ => Stop::OutOfRange,
@@ -58,7 +58,7 @@ impl Fleet {
             }
         };
         for p in &cells {
-            self.physics.ground_changed(cell(*p));
+            self.physics.ground_changed(*p);
         }
         self.berths.insert(
             key,

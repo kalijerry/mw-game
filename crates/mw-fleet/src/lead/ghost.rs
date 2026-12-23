@@ -2,10 +2,11 @@
 use crate::catalog::Catalog;
 use crate::heading::Heading;
 use crate::launch::grid_of;
+use crate::region::Region;
 use crate::slip::{length, short};
 use mw_motion::Pose;
 use mw_space_store::Space;
-use mw_vehicle::{CraftId, Memory, World as Physics};
+use mw_vehicle::{CraftId, Memory};
 use std::collections::VecDeque;
 
 /// 记多少步。
@@ -57,7 +58,7 @@ pub(super) struct Ghost {
 
 impl Ghost {
     pub fn build(
-        physics: &mut Physics,
+        region: &mut Region,
         catalog: &Catalog,
         space: &Space,
         (heading, revision): (Heading, u64),
@@ -65,7 +66,7 @@ impl Ghost {
     ) -> Option<Self> {
         let grid = grid_of(space, catalog, heading);
         Some(Self {
-            id: physics.add(grid, &heading.to_grid(pose)).ok()?,
+            id: region.add(grid, &heading.to_grid(pose), false).ok()?,
             heading,
             revision,
             past: VecDeque::new(),
@@ -75,13 +76,13 @@ impl Ghost {
     /// 方块变了：只改变了的格子。改完物理里没了或散了架就返回 `false`，要重建。
     pub fn refit(
         &mut self,
-        physics: &mut Physics,
+        region: &mut Region,
         catalog: &Catalog,
         space: &Space,
         revision: u64,
     ) -> bool {
         let new = grid_of(space, catalog, self.heading);
-        let Some(old) = physics.grid(self.id) else {
+        let Some(old) = region.physics.grid(self.id) else {
             return false;
         };
         let mut changes: Vec<_> = new
@@ -93,23 +94,24 @@ impl Ghost {
         changes.extend(gone.map(|(at, _)| (at, None)));
         self.revision = revision;
         changes.is_empty()
-            || physics
+            || region
+                .physics
                 .edit_many(self.id, &changes)
                 .is_ok_and(|events| events.is_empty())
     }
 
-    pub fn pose(&self, physics: &Physics) -> Option<Pose> {
-        Some(self.heading.to_space(&physics.pose(self.id)?))
+    pub fn pose(&self, region: &Region) -> Option<Pose> {
+        Some(self.heading.to_space(&region.pose(self.id)?))
     }
 
     /// 有多少格，越大重走一步越贵。
-    pub fn cells(&self, physics: &Physics) -> u64 {
-        physics.grid(self.id).map_or(0, |g| g.len() as u64)
+    pub fn cells(&self, region: &Region) -> u64 {
+        region.physics.grid(self.id).map_or(0, |g| g.len() as u64)
     }
 
     /// 记下走完第 `step` 步时的样子。
-    pub fn note(&mut self, physics: &Physics, step: u64) {
-        let (Some(pose), Some(memory)) = (self.pose(physics), physics.memory(self.id)) else {
+    pub fn note(&mut self, region: &Region, step: u64) {
+        let (Some(pose), Some(memory)) = (self.pose(region), region.physics.memory(self.id)) else {
             return;
         };
         while self.past.back().is_some_and(|m| m.step >= step) {
@@ -132,13 +134,13 @@ impl Ghost {
     }
 
     /// 摆成走完第 `step` 步时服务端说的样子。服务端不说的（轮子转到哪、进了多少水）照自己当时记的。
-    pub fn rewind(&mut self, physics: &mut Physics, step: u64, truth: &Pose) {
-        let _ = physics.set_pose(self.id, &self.heading.to_grid(truth));
+    pub fn rewind(&mut self, region: &mut Region, step: u64, truth: &Pose) {
+        let _ = region.set_pose(self.id, &self.heading.to_grid(truth));
         if let Some(memory) = self.at(step).map(|m| &m.memory) {
-            physics.recall(self.id, memory);
+            region.physics.recall(self.id, memory);
         }
         self.past.retain(|m| m.step < step);
-        self.note(physics, step);
+        self.note(region, step);
     }
 
     /// 画面用的：最近两步之间。
