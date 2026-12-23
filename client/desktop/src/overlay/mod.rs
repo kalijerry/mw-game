@@ -47,6 +47,7 @@ mod hurt_draw;
 mod init;
 mod keys;
 mod map_aerial;
+mod map_cave;
 mod map_claims;
 mod map_claims_drawer;
 mod map_docks;
@@ -157,6 +158,7 @@ pub struct Overlay {
     pub docks: Vec<mw_play::docks::DockPoint>,
     cache: MapCache,
     map_feed: map_source::MapFeed,
+    cave: map_cave::CaveMap,
     /// 小地图上的生物和其他玩家。
     pub dots: map_mobs::Dots,
     /// 服务器关掉了哪些地图功能。
@@ -246,26 +248,13 @@ impl Overlay {
     /// 每帧一次：同步环境时钟，刷新地图缓存。帧率由窗口按实际展示间隔提供。
     pub fn update(&mut self, game: &mw_play::VoxelGame, _dt: f32, now: f64, _paused: bool) {
         self.now = now;
-        let o = self.mini.opts;
-        let relief = mw_map::Relief {
-            slope: o.slope,
-            depth: o.depth,
-        };
-        if self.cache.set_relief(relief) {
-            self.gfx.borrow_mut().mark_dirty();
-        }
         self.follow_dimension(game);
         self.clock.sync_from_environment(&game.environment_view());
         self.clock.freeze(game.time_frozen());
         if let Some(web) = &mut self.web {
             web.tick(game, &self.waypoints);
         }
-        let visible = self.minimap || self.map.open;
-        if visible {
-            let changed = self.map_feed.step(game, &mut self.cache);
-            self.gfx.borrow_mut().columns_changed(&self.cache, &changed);
-            self.dots.collect(game, &self.cache);
-        }
+        self.update_maps(game);
     }
 }
 

@@ -71,7 +71,7 @@ mod src_view_pocket;
 mod stations;
 mod support;
 mod teleport;
-mod throws;
+pub(crate) mod throws;
 mod time_freeze;
 mod time_set_machines;
 mod tools;

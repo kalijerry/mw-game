@@ -55,6 +55,7 @@ impl Overlay {
             docks: Vec::new(),
             cache: map_store.load(&main_slug),
             map_feed: Default::default(),
+            cave: Default::default(),
             dots: Default::default(),
             limits: Default::default(),
             map_store,
