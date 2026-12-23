@@ -6,7 +6,7 @@ use super::data::{
     MOB_BLINKER_KIND, MOB_CHASE_SPEED_MM_S, MOB_SHOCKER_KIND,
 };
 use super::driver::CombatHost;
-use super::ground::{line_clear, standable_feet, Ground};
+use super::ground::{line_clear, standable_mm, Ground};
 use super::idle::{detour, live_poses};
 use mw_combat::{resolve, Elite, NoArmor};
 use mw_runtime::ActorPose;
@@ -223,16 +223,11 @@ impl CombatHost {
                         ..pose
                     }
                 } else {
-                    match standable_feet(
-                        g,
-                        nx.div_euclid(1_000),
-                        nz.div_euclid(1_000),
-                        cur_y + 1,
-                        3,
-                    ) {
-                        Some(ground) => ActorPose {
+                    match standable_mm(g, nx.div_euclid(1_000), nz.div_euclid(1_000), cur_y + 1, 3)
+                    {
+                        Some(ground_mm) => ActorPose {
                             // 脚下变低时不瞬移下去，保持高度交给重力。
-                            pos_mm: [nx, (ground[1] * 1_000).max(pose.pos_mm[1]), nz],
+                            pos_mm: [nx, ground_mm.max(pose.pos_mm[1]), nz],
                             vel_mm_s: [0; 3],
                             yaw_mdeg: yaw,
                         },

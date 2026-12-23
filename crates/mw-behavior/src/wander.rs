@@ -93,10 +93,10 @@ mod tests {
 
     /// 十乘十的平台，四周是深坑。
     fn island(p: [i32; 3]) -> Option<Cell> {
-        Some(Cell {
-            solid: p[1] < 5 && (0..10).contains(&p[0]) && (0..10).contains(&p[2]),
-            liquid: false,
-        })
+        Some(Cell::whole(
+            p[1] < 5 && (0..10).contains(&p[0]) && (0..10).contains(&p[2]),
+            false,
+        ))
     }
 
     fn run(w: Wanderer, steps: u64) -> Vec<([i32; 3], i32)> {

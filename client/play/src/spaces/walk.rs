@@ -34,6 +34,10 @@ impl<W: BlockAccess, R: BlockRegistry> VoxelView for Loaded<'_, W, R> {
         self.0.solid_height(c)
     }
 
+    fn collision_boxes(&self, c: IVec3) -> Option<Vec<mw_player::Aabb>> {
+        self.0.collision_boxes(c)
+    }
+
     fn surface(&self, c: IVec3) -> Surface {
         self.0.surface(c)
     }

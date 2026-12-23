@@ -10,10 +10,7 @@ struct Cave {
 
 impl Ground for Cave {
     fn cell(&self, p: [i32; 3]) -> Option<Cell> {
-        Some(Cell {
-            solid: !(8..=10).contains(&p[1]),
-            liquid: false,
-        })
+        Some(Cell::whole(!(8..=10).contains(&p[1]), false))
     }
     fn light(&self, _: [i32; 3]) -> u8 {
         self.light

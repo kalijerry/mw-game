@@ -93,10 +93,10 @@ struct Walled;
 
 impl Ground for Walled {
     fn cell(&self, p: [i32; 3]) -> Option<Cell> {
-        Some(Cell {
-            solid: p[1] < 5 || (p[0] == 3 && (5..=12).contains(&p[1])),
-            liquid: false,
-        })
+        Some(Cell::whole(
+            p[1] < 5 || (p[0] == 3 && (5..=12).contains(&p[1])),
+            false,
+        ))
     }
     fn light(&self, _: [i32; 3]) -> u8 {
         0

@@ -124,16 +124,18 @@ pub fn knockback_steps(from_ms: u64, to_ms: u64) -> impl Iterator<Item = u64> {
     (first..=last).map(|n| n * KNOCKBACK_STEP_MS)
 }
 
-fn cell_blocked(is_solid: &dyn Fn([i32; 3]) -> Option<bool>, cell: [i32; 3]) -> bool {
-    // 未加载的区块按阻挡处理，防止生物被击退进未载入区域。
-    is_solid(cell) != Some(false)
+/// 按格查方块从格底往上挡到多高，毫米：0 是空处，1000 是整格，没载入返回 `None`。
+type Tops<'a> = &'a dyn Fn([i32; 3]) -> Option<i32>;
+
+/// 这一格挡人的部分顶在多高，毫米；空处返回 `None`。
+fn top_of(tops: Tops<'_>, cell: [i32; 3]) -> Option<i64> {
+    // 未加载的区块按整格阻挡处理，防止生物被击退进未载入区域。
+    let top = tops(cell).unwrap_or(1_000);
+    (top > 0).then(|| i64::from(cell[1]) * 1_000 + i64::from(top))
 }
 
 /// 半宽 `hw` 的身体在 `pos` 是否踩在方块顶上；区块没载入按踩着算。
-pub fn on_ground(pos: [i32; 3], hw: i32, is_solid: &dyn Fn([i32; 3]) -> Option<bool>) -> bool {
-    if pos[1].rem_euclid(1_000) != 0 {
-        return false;
-    }
+pub fn on_ground(pos: [i32; 3], hw: i32, tops: Tops<'_>) -> bool {
     let below_y = (pos[1] - 1).div_euclid(1_000);
     let x0 = (pos[0] - hw).div_euclid(1_000);
     let x1 = (pos[0] + hw - 1).div_euclid(1_000);
@@ -141,7 +143,7 @@ pub fn on_ground(pos: [i32; 3], hw: i32, is_solid: &dyn Fn([i32; 3]) -> Option<b
     let z1 = (pos[2] + hw - 1).div_euclid(1_000);
     for x in x0..=x1 {
         for z in z0..=z1 {
-            if cell_blocked(is_solid, [x, below_y, z]) {
+            if top_of(tops, [x, below_y, z]) == Some(i64::from(pos[1])) {
                 return true;
             }
         }
@@ -155,7 +157,7 @@ fn sweep_axis(
     delta: i64,
     hw: i32,
     height: i32,
-    is_solid: &dyn Fn([i32; 3]) -> Option<bool>,
+    tops: Tops<'_>,
 ) -> bool {
     if delta == 0 {
         return false;
@@ -173,26 +175,36 @@ fn sweep_axis(
     let (r1, r2) = (r(o1), r(o2));
     let cur = pos[axis];
     let target = i64::from(cur) + delta;
-    let check = |c: i32| {
-        for a in r1.clone() {
-            for b in r2.clone() {
+    let feet = i64::from(pos[1]);
+    // 第 `c` 排里挡人部分的顶，只看比脚高的；往下扫时改看脚下的，取最高。
+    let highest = |c: i32, below: bool| {
+        let cells = r1.clone().flat_map(|a| r2.clone().map(move |b| (a, b)));
+        cells
+            .filter_map(|(a, b)| {
                 let mut cell = [0; 3];
                 cell[axis] = c;
                 cell[o1] = a;
                 cell[o2] = b;
-                if cell_blocked(is_solid, cell) {
-                    return true;
-                }
-            }
-        }
-        false
+                top_of(tops, cell)
+            })
+            .filter(|&top| (top <= feet) == below)
+            .max()
     };
+    let check = |c: i32| highest(c, false).is_some();
     if delta > 0 {
         let old_max = (cur + hi - 1).div_euclid(1_000);
         let new_max = (target + i64::from(hi) - 1).div_euclid(1_000) as i32;
         for c in (old_max + 1)..=new_max {
             if check(c) {
                 pos[axis] = c * 1_000 - hi;
+                return true;
+            }
+        }
+    } else if axis == 1 {
+        let last = target.div_euclid(1_000) as i32;
+        for c in (last..=cur.div_euclid(1_000)).rev() {
+            if let Some(top) = highest(c, true).filter(|&top| top > target) {
+                pos[1] = top as i32;
                 return true;
             }
         }
@@ -219,7 +231,7 @@ pub fn step_knockback_body(
     half_width_mm: i32,
     height_mm: i32,
     dt_ms: u64,
-    is_solid: impl Fn([i32; 3]) -> Option<bool>,
+    tops: impl Fn([i32; 3]) -> Option<i32>,
 ) -> ([i32; 3], [i32; 3], bool) {
     let dt = dt_ms as i64;
     let mut pos = pos_mm;
@@ -228,7 +240,7 @@ pub fn step_knockback_body(
         i64::from(vel_mm_s[1]),
         i64::from(vel_mm_s[2]),
     );
-    let was_grounded = on_ground(pos, half_width_mm, &is_solid);
+    let was_grounded = on_ground(pos, half_width_mm, &tops);
     let dy = if was_grounded && vy <= 0 {
         let speed_sq = i128::from(vx) * i128::from(vx) + i128::from(vz) * i128::from(vz);
         let drop = KNOCKBACK_GROUND_FRICTION_MM_S2 * dt / 1_000;
@@ -251,15 +263,15 @@ pub fn step_knockback_body(
     };
     let dx = vx * dt / 1_000;
     let dz = vz * dt / 1_000;
-    if sweep_axis(&mut pos, 0, dx, half_width_mm, height_mm, &is_solid) {
+    if sweep_axis(&mut pos, 0, dx, half_width_mm, height_mm, &tops) {
         vx = 0;
     }
-    if sweep_axis(&mut pos, 2, dz, half_width_mm, height_mm, &is_solid) {
+    if sweep_axis(&mut pos, 2, dz, half_width_mm, height_mm, &tops) {
         vz = 0;
     }
-    if sweep_axis(&mut pos, 1, dy, half_width_mm, height_mm, &is_solid) {
+    if sweep_axis(&mut pos, 1, dy, half_width_mm, height_mm, &tops) {
         vy = 0;
     }
-    let grounded = vy <= 0 && on_ground(pos, half_width_mm, &is_solid);
+    let grounded = vy <= 0 && on_ground(pos, half_width_mm, &tops);
     (pos, [vx as i32, vy as i32, vz as i32], grounded)
 }

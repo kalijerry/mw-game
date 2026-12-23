@@ -40,6 +40,7 @@ fn whole_machines_turn_on_placing_and_know_their_cells() {
 #[test]
 fn whole_machines_have_the_same_shape_as_in_a_local_game() {
     let (reg, t) = tables();
+    let hulls = WalkDefs::hulls(&t.names).unwrap();
     let first = reg.lookup("base:refinery_polymerizer_t4").unwrap();
     for turn in 0..4 {
         let home = BlockPos::new(16, 0, 16);
@@ -63,6 +64,10 @@ fn whole_machines_have_the_same_shape_as_in_a_local_game() {
             assert_eq!(served.as_slice(), &local[..], "朝向 {turn} 的 {at:?}");
             let sight = mw_world::hull_sight(&world, &reg, at).unwrap();
             assert_eq!(t.sight_at(&world, at), sight, "朝向 {turn} 的 {at:?}");
+            let top = mw_world::hull_top_mm(&world, &reg, at);
+            assert!(top.is_some());
+            assert_eq!(t.hull_top(&world, at), top, "朝向 {turn} 的 {at:?}");
+            assert_eq!(hulls.hull_top(&world, at), top, "朝向 {turn} 的 {at:?}");
             partly += usize::from(local != [mw_world::state::Aabb::FULL]);
         }
         assert!(partly > 50, "大多数格子不是满的，实际 {partly} 格");

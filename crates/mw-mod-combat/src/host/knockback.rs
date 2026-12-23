@@ -3,7 +3,7 @@
 use super::ai::AiOutput;
 use super::data::{weapon_damage, weapon_knockback, MOB_SPEC};
 use super::driver::{CombatHost, Strike};
-use super::ground::Ground;
+use super::ground::{Cell, Ground};
 use mw_combat::{
     blast_impulse, combine_knockback_vel, knockback_steps, melee_impulse, on_ground,
     step_knockback_body, KNOCKBACK_STEP_MS, KNOCKBACK_STUN_MS, MELEE_INVULN_MS,
@@ -190,12 +190,18 @@ impl CombatHost {
         pose: ActorPose,
         g: &dyn Ground,
     ) -> Option<(ActorPose, bool)> {
-        let solid = |c: [i32; 3]| g.cell(c).map(|cell| cell.solid || cell.liquid);
+        let tops = |c: [i32; 3]| {
+            g.cell(c).map(|cell| match cell {
+                Cell { liquid: true, .. } => 1_000,
+                Cell { solid: true, .. } => cell.top_mm,
+                _ => 0,
+            })
+        };
         let mut track = match self.kb.knocked.get(&id) {
             Some(t) => *t,
             // 脚下空了（挖掉了地面、走下台阶、读档时正在半空）就接手，本步起下落。
             None if pose.vel_mm_s != [0; 3]
-                || !on_ground(pose.pos_mm, MOB_SPEC.half_width_mm, &solid) =>
+                || !on_ground(pose.pos_mm, MOB_SPEC.half_width_mm, &tops) =>
             {
                 KnockbackTrack {
                     at_ms: now_ms.saturating_sub(KNOCKBACK_STEP_MS),
@@ -214,7 +220,7 @@ impl CombatHost {
                 MOB_SPEC.half_width_mm,
                 MOB_SPEC.height_mm,
                 KNOCKBACK_STEP_MS,
-                solid,
+                tops,
             );
             cur = ActorPose {
                 pos_mm,

@@ -139,6 +139,26 @@ impl<R: BlockRegistry> VoxelView for SpaceView<'_, R> {
         }
     }
 
+    fn collision_boxes(&self, c: IVec3) -> Option<Vec<Aabb>> {
+        if self.frame(c) {
+            None
+        } else {
+            self.cells.collision_boxes(c)
+        }
+    }
+
+    fn climbable(&self, c: IVec3) -> bool {
+        !self.frame(c) && self.cells.climbable(c)
+    }
+
+    fn climb_boxes(&self, c: IVec3) -> Vec<Aabb> {
+        if self.frame(c) {
+            Vec::new()
+        } else {
+            self.cells.climb_boxes(c)
+        }
+    }
+
     fn break_seconds(&self, c: IVec3) -> Option<f32> {
         (self.editable(c) && !self.frame(c))
             .then(|| self.cells.break_seconds(c))

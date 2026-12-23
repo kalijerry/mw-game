@@ -136,10 +136,7 @@ mod tests {
     /// 地面在 y < 5；`x == 8` 是一道不能踩的围栏。
     fn yard(p: [i32; 3]) -> Option<Cell> {
         let fence = p[0] == 8 && p[1] == 5;
-        Some(Cell {
-            solid: p[1] < 5 || fence,
-            liquid: fence,
-        })
+        Some(Cell::whole(p[1] < 5 || fence, fence))
     }
 
     fn run(senses: Senses) -> [i32; 3] {

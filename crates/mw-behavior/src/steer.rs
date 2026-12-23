@@ -9,6 +9,28 @@ pub struct Cell {
     pub solid: bool,
     /// 是否液体。
     pub liquid: bool,
+    /// 固体从格底往上挡到多高，毫米；整格是 1000。不是固体时不看。
+    pub top_mm: i32,
+}
+
+impl Cell {
+    /// 整格的固体、液体或空处。
+    pub const fn whole(solid: bool, liquid: bool) -> Self {
+        Self {
+            solid,
+            liquid,
+            top_mm: 1_000,
+        }
+    }
+
+    /// 只挡到 `top_mm` 高的固体；0 是空处。
+    pub const fn up_to(top_mm: i32) -> Self {
+        Self {
+            solid: top_mm > 0,
+            liquid: false,
+            top_mm,
+        }
+    }
 }
 
 /// 按格查地形；区块没载入返回 `None`。
@@ -33,7 +55,7 @@ fn open(cells: &Cells<'_>, p: [i32; 3]) -> bool {
 }
 
 /// 在 `x`、`z` 这一列里，从 `top_y` 往下找最多 `depth` 格，返回第一处能站的脚位：
-/// 脚下是固体，脚和头两格都空。
+/// 脚下是固体，脚和头两格都空。脚下那格不满时，实际高度见 [`standable_mm`]。
 pub fn standable_feet(
     cells: &Cells<'_>,
     x: i32,
@@ -49,6 +71,13 @@ pub fn standable_feet(
     })
 }
 
+/// 同 [`standable_feet`]，返回脚踩着的实际高度，毫米。
+pub fn standable_mm(cells: &Cells<'_>, x: i32, z: i32, top_y: i32, depth: i32) -> Option<i32> {
+    let [_, y, _] = standable_feet(cells, x, z, top_y, depth)?;
+    let floor = cells([x, y - 1, z])?;
+    Some((y - 1) * 1_000 + floor.top_mm)
+}
+
 /// 脚在 `feet_mm`，朝 `heading` 走一步后落在哪；走不过去返回 `None`。
 fn try_step(cells: &Cells<'_>, feet_mm: [i32; 3], heading: Heading, s: Stride) -> Option<[i32; 3]> {
     let y = feet_mm[1].div_euclid(1_000);
@@ -61,7 +90,7 @@ fn try_step(cells: &Cells<'_>, feet_mm: [i32; 3], heading: Heading, s: Stride) -
         .map(|v| v as i32)
     };
     let ground = |[x, z]: [i32; 2]| {
-        standable_feet(
+        standable_mm(
             cells,
             x.div_euclid(1_000),
             z.div_euclid(1_000),
@@ -71,10 +100,12 @@ fn try_step(cells: &Cells<'_>, feet_mm: [i32; 3], heading: Heading, s: Stride) -
     };
     ground(at(s.length_mm + i64::from(s.half_width_mm) + LOOK_AHEAD_MM))?;
     let next = at(s.length_mm);
-    let feet = ground(next)?;
-    let ground_mm = feet[1] * 1_000;
+    let ground_mm = ground(next)?;
     // 悬空时不能往上攀；脚下变低时不瞬移下去，保持高度交给重力。
-    if ground_mm > feet_mm[1] && feet_mm[1].rem_euclid(1_000) != 0 {
+    let standing = || {
+        feet_mm[1].rem_euclid(1_000) == 0 || ground([feet_mm[0], feet_mm[2]]) == Some(feet_mm[1])
+    };
+    if ground_mm > feet_mm[1] && !standing() {
         return None;
     }
     Some([next[0], ground_mm.max(feet_mm[1]), next[1]])
@@ -105,14 +136,8 @@ mod tests {
         length_mm: 100,
         drop: 1,
     };
-    const SOLID: Cell = Cell {
-        solid: true,
-        liquid: false,
-    };
-    const AIR: Cell = Cell {
-        solid: false,
-        liquid: false,
-    };
+    const SOLID: Cell = Cell::whole(true, false);
+    const AIR: Cell = Cell::whole(false, false);
 
     /// 地面在 y < 5；`x >= 3` 的地方按 `edit` 改。
     fn world(edit: fn(i32) -> Option<Cell>) -> impl Fn([i32; 3]) -> Option<Cell> {
@@ -142,6 +167,27 @@ mod tests {
             at = steer(&step, at, h, h, STRIDE).expect("有路").0;
         }
         assert_eq!(at, [3_300, 6_000, 500]);
+    }
+
+    #[test]
+    fn a_low_plate_is_stepped_onto_at_its_own_height_and_left_again() {
+        let plate = world(|y| (y == 5).then_some(Cell::up_to(250)));
+        let h = Heading::new(4);
+        let mut at = [2_500, 5_000, 500];
+        for _ in 0..8 {
+            at = steer(&plate, at, h, h, STRIDE).expect("有路").0;
+        }
+        assert_eq!(at, [3_300, 5_250, 500]);
+        // 台面上再高一格的方块照样能踏上去。
+        let block = |p: [i32; 3]| {
+            Some(match p {
+                [0..=2, 5, _] => Cell::up_to(250),
+                [x, 5, _] if x > 2 => SOLID,
+                [_, y, _] => Cell::whole(y < 5, false),
+            })
+        };
+        let up = steer(&block, [2_950, 5_250, 500], h, h, STRIDE).expect("有路");
+        assert_eq!(up.0, [3_050, 6_000, 500]);
     }
 
     #[test]

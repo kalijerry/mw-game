@@ -86,10 +86,7 @@ fn hound_does_not_climb_a_cliff_it_cannot_step_onto() {
     struct Cliff;
     impl Ground for Cliff {
         fn cell(&self, p: [i32; 3]) -> Option<Cell> {
-            Some(Cell {
-                solid: p[1] < if p[0] >= 1 { 8 } else { 5 },
-                liquid: false,
-            })
+            Some(Cell::whole(p[1] < if p[0] >= 1 { 8 } else { 5 }, false))
         }
         fn light(&self, _: [i32; 3]) -> u8 {
             0
