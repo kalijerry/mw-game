@@ -101,12 +101,12 @@ impl FactoryState {
     }
 
     /// 机器窗口里“缺配套”的编码和要写进去的物品：
-    /// 23 控制柜，24 配电柜，25 上下料台，26 控制柜关着，27 工序段。
+    /// 23 控制柜，24 配电柜，25 上下料台，26 控制柜关着，28 工序段。
     pub(crate) fn unserved_reason(&self, pos: BlockPos) -> (u8, Option<String>) {
         let rig = self.rigs.rig(pos);
         let first = rig.and_then(|r| r.lacking.get(&pos)?.first());
         let code = match first {
-            Some(Module::Stage(name)) => return (27, Some((*name).into())),
+            Some(Module::Stage(name)) => return (28, Some((*name).into())),
             Some(Module::Control) if rig.is_some_and(|r| !r.off.is_empty()) => 26,
             Some(Module::Power) => 24,
             Some(Module::Loader) => 25,

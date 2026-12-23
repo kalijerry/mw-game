@@ -175,7 +175,7 @@ fn a_pouring_station_names_the_section_it_lacks_and_order_is_free() {
     let window = s.state.machine_window(cell(1), 0).unwrap();
     assert_eq!(
         (window.reason, window.reason_item.as_str()),
-        (27, "cast_cooler")
+        (28, "cast_cooler")
     );
     let view = s.state.plant_piece(cell(0)).unwrap();
     assert_eq!(view.module, Some(Module::Stage("cast_shaker")));
