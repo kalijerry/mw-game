@@ -157,6 +157,15 @@ pub(super) const TRIALS: &[Trial] = &[
         scene: Scene::Flat(scenes::alum),
     },
     Trial {
+        id: "glass_campus",
+        creative: true,
+        flying: false,
+        top_tier: false,
+        items: &[],
+        look: (0., 0.15),
+        scene: Scene::Flat(scenes::glass_campus),
+    },
+    Trial {
         id: "glass",
         creative: false,
         flying: false,
