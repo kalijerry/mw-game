@@ -60,6 +60,7 @@ mod command_target;
 mod command_tests;
 mod command_village;
 mod core_sample;
+mod cut_codec;
 mod death;
 mod death_armor;
 #[cfg(test)]
