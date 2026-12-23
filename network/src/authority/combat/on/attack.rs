@@ -139,6 +139,7 @@ pub(in crate::authority) fn run(
     }
     let attacker_pos_mm = feet.map(|v| (v * 1_000.0).round() as Coord);
     let bonus = st.diet_buffs(player).melee_percent();
+    let sprinting = st.player_sprinting(player);
     let combat = st.combat.as_mut().context("combat")?;
     let mut draft = combat.host.fork();
     draft.note_player_attack(world_now, player.0);
@@ -149,7 +150,7 @@ pub(in crate::authority) fn run(
         &mob,
         held.as_deref(),
         attacker_pos_mm,
-        mw_mod_combat::host::Swing::new(false, bonus),
+        mw_mod_combat::host::Swing::new(sprinting, bonus),
     );
     let kills = draft.view().kills;
     // 战利品放不下就落在怪倒下的地方，不让满包的玩家打不死怪。

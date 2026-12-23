@@ -2,6 +2,12 @@
 use super::path::Accepted;
 use super::AuthorityState;
 use mw_session::PlayerId;
+use mw_wire::MotionMode;
+
+/// 判定疾跑的水平速度阈值（格/秒）：介于步行（4.3）与疾跑（5.6）之间。
+const SPRINT_SPEED: f32 = 4.9;
+/// 停止上报新步子后仍视为疾跑的宽限时间（游戏毫秒）。
+const SPRINT_GRACE_MS: u64 = 250;
 
 impl AuthorityState {
     /// 身份取服务端的记录。
@@ -40,7 +46,7 @@ impl AuthorityState {
                 if horiz.is_finite() && horiz <= 4.0 {
                     let speed = horiz / (dt_ms as f32 * 0.001);
                     let mm = (horiz * 1000.0).round() as u32;
-                    let sprinting = speed > 4.9;
+                    let sprinting = speed > SPRINT_SPEED;
                     if in_water {
                         act.swim_mm = mm;
                     } else if sprinting {
@@ -69,6 +75,31 @@ impl AuthorityState {
         if prev_state != Some((true, pose)) {
             self.notify_players_changed();
         }
+    }
+
+    /// 玩家此刻是否正在疾跑（供近战击退加成等服务端判定复用）。
+    ///
+    /// 基于服务端已采纳的权威主动速度、姿态与状态限制推导，不采信客户端自报。
+    pub(in crate::authority) fn player_sprinting(&self, id: PlayerId) -> bool {
+        let Some(entry) = self.presence.0.get(&id) else {
+            return false;
+        };
+        if !entry.published
+            || !self.live(id, entry)
+            || entry.pose.crouching
+            || entry.mode != MotionMode::Active
+            || self.creative(id)
+            || self.diets.sprint_blocked(id.0)
+            || self.wildlife.rides(id.0)
+            || self.surroundings(id).in_water
+        {
+            return false;
+        }
+        let now = self.world.now_ms();
+        if now.saturating_sub(entry.last_time_ms) > SPRINT_GRACE_MS {
+            return false;
+        }
+        entry.rel_vel[0].hypot(entry.rel_vel[2]) > SPRINT_SPEED
     }
 
     /// 一次上报核对完，按最后的位置更新其余状态。

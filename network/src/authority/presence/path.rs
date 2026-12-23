@@ -50,7 +50,7 @@ impl Walk {
 
 impl AuthorityState {
     #[cfg(test)]
-    pub(super) fn follow_path(
+    pub(in crate::authority) fn follow_path(
         &mut self,
         ticket: &[u8; 32],
         scope: &DimScope,
