@@ -290,8 +290,8 @@ mod tests {
         let probe = ChunkPos::new(-62, 4, 42);
         let d_std = digest(&std_loader.load(probe).unwrap());
         let d_fr = digest(&fr_loader.load(probe).unwrap());
-        assert_eq!(d_std, 0x66d4_788a_818c_141f);
-        assert_eq!(d_fr, 0x0c95_65f8_4202_ba57);
+        assert_eq!(d_std, 0x8a80_a0a5_dbc4_ff2a);
+        assert_eq!(d_fr, 0xb6fc_d64c_2044_8552);
         assert_ne!(d_std, d_fr);
     }
 }

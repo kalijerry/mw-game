@@ -72,11 +72,27 @@ def fiber_grass(size, ripe):
     return c.image()
 
 
+HIVE_COMBS = {"field": ("#8a5a10", "#f0c040"), "shade": ("#4a4a1c", "#b0a848"), "frost": ("#3c6478", "#b8e4f0"),
+              "marsh": ("#2c4c28", "#84b060"), "deep": ("#3a2a50", "#a080c8")}
+
+
+def wild_hive(size, dark, light):
+    """A wax nest sitting on the ground: stacked rounded tiers with a dark entrance."""
+    c = Cutout(size)
+    wax = ramp(dark, dark, light, light, light)
+    for y, rx in ((13.0, 5.2), (10.0, 6.0), (7.0, 4.8), (4.6, 2.8)):
+        ellipse(c, 8.0, y, rx, 2.2, wax[1])
+        ellipse(c, 7.6, y - 0.4, rx * 0.8, 1.4, wax[2])
+    ellipse(c, 8.0, 11.0, 1.5, 1.8, wax[0])
+    return c.image()
+
+
 def farm_tiles(size):
     wheat_tiles = {f"crop_wheat_s{i + 1}": wheat(size, i) for i in range(len(STAGES))}
     bushes = {"wild_berry_bush": berry_bush(size, True), "wild_berry_bush_picked": berry_bush(size, False),
               "wild_fiber_grass": fiber_grass(size, True), "wild_fiber_grass_cut": fiber_grass(size, False)}
-    return {**wheat_tiles, **crop_tiles(size), **bushes, "crop_frame": crop_frame(size)}
+    hives = {f"wild_hive_{k}": wild_hive(size, *v) for k, v in HIVE_COMBS.items()}
+    return {**wheat_tiles, **crop_tiles(size), **bushes, **hives, "crop_frame": crop_frame(size)}
 
 
 def trough():
@@ -97,6 +113,8 @@ def farm_models():
     out["crop_stick_double"] = {"model": "cross", "render": "cutout", "texture": "crop_frame"}
     for name in ("wild_berry_bush", "wild_berry_bush_picked", "wild_fiber_grass", "wild_fiber_grass_cut"):
         out[name] = {"model": "cross", "render": "cutout", "sway": True, "texture": name}
+    for k in HIVE_COMBS:
+        out[f"wild_hive_{k}"] = {"model": "cross", "render": "cutout", "texture": f"wild_hive_{k}"}
     out["trough"] = trough()
     out["pen_fence"] = {**fence("planks", "planks", "dark_wood"), "feature": "husbandry"}
     return out
