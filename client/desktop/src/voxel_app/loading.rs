@@ -132,15 +132,9 @@ impl LoadingScene {
         }
         self.aborted = true;
         self.cancel.store(true, Ordering::Release);
-        self.pending_job = None;
-        self.overlay = None;
-        self.vui = None;
-        self.shaders = None;
-        // 若 `Prepared` 已到达窗口线程，先 drop `self.prepared`（内含 `NewDirGuard` 自动清理）；
-        // 若 `Prepared` 仍在通道中或刚准备发送，丢弃 `self.rx` 后双方都由 `NewDirGuard::drop` 清理。
-        let _ = self.rx.take();
-        let _ = self.prepared.take();
-        let _ = self.coord.abort();
+        (self.pending_job, self.overlay, self.vui, self.shaders) = (None, None, None, None);
+        // 取消时释放已到达窗口线程或通道中的 `NewDirGuard`，自动清理新建目录。
+        let _ = (self.rx.take(), self.prepared.take(), self.coord.abort());
     }
 
     pub(super) fn event(
@@ -155,8 +149,8 @@ impl LoadingScene {
                 self.cancel();
                 events.exit();
             }
-            WindowEvent::Resized(size) if size.width > 0 && size.height > 0 => {
-                self.shell.gpu.resize(size.into());
+            WindowEvent::Resized(s) if s.width > 0 && s.height > 0 => {
+                self.shell.gpu.resize(s.into())
             }
             WindowEvent::RedrawRequested => return self.draw(),
             _ => {}
@@ -272,9 +266,13 @@ impl LoadingScene {
             self.cancel();
             return Ok(Some(LoadingOutcome::Cancelled));
         }
+        let (eye, forward) = self.shell.backdrop.map_or(
+            (Vec3::new(0., 10_000., 0.), Vec3::new(0., 0.9, 0.436)),
+            |b| (b.eye, b.forward_at(self.coord.ui.anim_secs())),
+        );
         let frame = Frame {
-            eye: Vec3::new(0., 10_000., 0.).into(),
-            forward: Vec3::new(0., 0.9, 0.436),
+            eye: eye.into(),
+            forward,
             up: Vec3::Y,
             seconds: self.coord.ui.anim_secs(),
             landscape: &[],
@@ -284,7 +282,7 @@ impl LoadingScene {
             fov: 0.,
             far: 0.,
         };
-        self.shell.gpu.time_of_day = 0.3;
+        self.shell.gpu.time_of_day = 0.255;
         self.shell.gpu.draw(&frame, &ctx, full, None)?;
         if first_frame {
             self.start_worker_if_waiting();

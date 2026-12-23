@@ -1,6 +1,6 @@
 //! `Wiring` 的实现：按操作与域分派到各操作模块。
 
-use crate::base::{apply, brk, inv, locks, output, pickup, throw, use_block};
+use crate::base::{apply, brk, fill_grid, inv, locks, output, pickup, throw, use_block};
 use crate::base::{BasePlans, BaseStages, BaseViews};
 use crate::reach::{check_aim_within, terrain_sight, Sight};
 use crate::table::{CONTAINERS, DROPS, PLAYER, TERRAIN};
@@ -24,26 +24,26 @@ impl<'a> Wiring for BaseWiring<'a> {
     type Plans = BasePlans;
 
     fn guard(&self, views: &BaseViews<'a>, req: &Request) -> Result<(), Reject> {
-        let (target, mode, clicked) = match req.action {
+        let (target, mode, clicked) = match &req.action {
             Action::Break { pos, .. } => {
-                let home = mw_mod_terrain::home(views.terrain, pos);
+                let home = mw_mod_terrain::home(views.terrain, *pos);
                 if views.containers.access(home).is_some_and(|a| a.locked()) {
                     return Err(Reject::Invalid("须由所有者先取下容器锁"));
                 }
-                (pos, Sight::Block, pos)
+                (*pos, Sight::Block, *pos)
             }
             Action::Container { pos, .. } => {
                 if views
                     .containers
-                    .access(pos)
+                    .access(*pos)
                     .is_some_and(|a| !a.allows(req.player))
                 {
                     return Err(Reject::Invalid("容器已上锁"));
                 }
-                (pos, Sight::Block, pos)
+                (*pos, Sight::Block, *pos)
             }
             Action::UseBlock { pos, face, .. } => {
-                let target = use_block::offset(pos, face)?;
+                let target = use_block::offset(*pos, *face)?;
                 // 放进可替换且可点选的方块（草丛、花之类，射线会停在它身上）时，首个命中就是目标格。
                 let mode = if views.terrain.replaceable(target) && views.terrain.selectable(target)
                 {
@@ -51,7 +51,10 @@ impl<'a> Wiring for BaseWiring<'a> {
                 } else {
                     Sight::Place
                 };
-                (target, mode, pos)
+                (target, mode, *pos)
+            }
+            Action::FillGrid { containers, .. } => {
+                return fill_grid::guard(views, req.player, containers);
             }
             _ => return Ok(()),
         };
@@ -79,9 +82,9 @@ impl<'a> Wiring for BaseWiring<'a> {
         plans: &mut BasePlans,
     ) -> Result<Part, Reject> {
         let who = req.player;
-        if let Action::Container { pos, op } = req.action {
+        if let Action::Container { pos, op } = &req.action {
             if super::disposal::handles(op.kind) {
-                return super::disposal::check(v, req, domain, pos, op, plans);
+                return super::disposal::check(v, req, domain, *pos, *op, plans);
             }
         }
         match (domain, &req.action) {
@@ -108,6 +111,24 @@ impl<'a> Wiring for BaseWiring<'a> {
                 inv::check_palette(v, who, *item, *button, plans)
             }
             (PLAYER, Action::Craft { dim, mode }) => inv::check_craft(v, who, (*dim, *mode), plans),
+            (
+                CONTAINERS,
+                Action::FillGrid {
+                    recipe_id,
+                    dim,
+                    mode,
+                    containers,
+                },
+            ) => fill_grid::check_containers(v, who, recipe_id, *dim, *mode, containers, plans),
+            (
+                PLAYER,
+                Action::FillGrid {
+                    recipe_id,
+                    dim,
+                    mode,
+                    ..
+                },
+            ) => fill_grid::check_player(v, who, recipe_id, *dim, *mode, plans),
             (PLAYER, Action::Throw { from, count, .. }) => {
                 throw::check_player(v, who, *from, *count, plans)
             }
