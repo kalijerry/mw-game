@@ -176,7 +176,7 @@ fn tall_sides(flip: bool) -> [f32; 2] {
 fn ring(foot: [f32; 3], tall: f32, h: u32, look: &Look, mesh: &mut MeshData) {
     let step = std::f32::consts::TAU / RING_BLADES as f32;
     for k in 0..RING_BLADES {
-        let bits = hash(h as i32, k as i32, 91);
+        let bits = hash(mw_coord::coord(h as i32), mw_coord::coord(k as i32), 91);
         let toward = unit(h, 0) * step + (k as f32 + 0.5 * unit(bits, 0)) * step;
         let out = [toward.cos(), toward.sin()];
         let low = RING_TALL[0] + (RING_TALL[1] - RING_TALL[0]) * unit(bits, 8);
