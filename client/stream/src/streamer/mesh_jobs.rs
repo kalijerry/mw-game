@@ -102,6 +102,7 @@ impl ChunkStreamer {
         let mut deferred = Vec::new();
         let mut unready = Vec::new();
         // 只因看得太久而停下时，下一帧从停下的地方接着看，远处能建的才不会一直轮不到。
+        // 还有玩家改动排在后面时不停，要一路看到它。
         let mut resume = false;
         while let Some(pos) = self.wanting_mesh.pop() {
             // 归某一批整体换上的，等那一批发完再按常规补。
@@ -151,7 +152,8 @@ impl ChunkStreamer {
                     continue;
                 }
                 unready.push(pos);
-                if unready.len() >= MIN_MISSES && scan.spent() {
+                let cut = self.interactive_dirty.is_empty() && scan.spent();
+                if cut && unready.len() >= MIN_MISSES {
                     resume = true;
                     break;
                 }
