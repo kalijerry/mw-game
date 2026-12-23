@@ -1001,6 +1001,8 @@
   {"id": "base:body_frame", "kind": "item", "fields": {"role": "component"}},
   {"id": "base:body_wet", "kind": "item", "fields": {"role": "component"}},
   {"id": "base:body_painted", "kind": "item", "fields": {"role": "component"}},
+  {"id": "base:furnace_burden", "kind": "item", "fields": {"role": "component"}},
+  {"id": "base:hot_slab", "kind": "item", "fields": {"role": "component"}},
   {"id": "base:plant_terminal_glass", "kind": "block", "fields": {"role": "terminal", "hall": "glass"}},
   {"id": "base:glass_soda_kiln_t3", "kind": "block", "tier": 3, "fields": {"role": "hall_device", "makes": "base:soda_ash"}},
   {"id": "base:glass_pot_kiln_t3", "kind": "block", "tier": 3, "fields": {"role": "hall_device", "makes": "base:glass"}},

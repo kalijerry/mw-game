@@ -674,6 +674,42 @@
   {
    "file": "content-plants",
    "section": "20",
+   "listed_as": "base:furnace_burden",
+   "ids": [
+    "base:furnace_burden"
+   ],
+   "name": "高炉炉料",
+   "kind": "item",
+   "class": "component",
+   "tier": null,
+   "role": "按比例配好的矿和焦，从高炉顶上加进去",
+   "origin": "circuits",
+   "phase": "first",
+   "existing": [
+    "base:furnace_burden"
+   ]
+  },
+  {
+   "file": "content-plants",
+   "section": "20",
+   "listed_as": "base:hot_slab",
+   "ids": [
+    "base:hot_slab"
+   ],
+   "name": "红热板坯",
+   "kind": "item",
+   "class": "component",
+   "tier": null,
+   "role": "连铸机拉出来、还没切断的板坯",
+   "origin": "circuits",
+   "phase": "first",
+   "existing": [
+    "base:hot_slab"
+   ]
+  },
+  {
+   "file": "content-plants",
+   "section": "21",
    "listed_as": "base:plant_terminal_glass",
    "ids": [
     "base:plant_terminal_glass"
@@ -691,7 +727,7 @@
   },
   {
    "file": "content-plants",
-   "section": "20",
+   "section": "21",
    "listed_as": "base:glass_soda_kiln_t3",
    "ids": [
     "base:glass_soda_kiln_t3"
@@ -709,7 +745,7 @@
   },
   {
    "file": "content-plants",
-   "section": "20",
+   "section": "21",
    "listed_as": "base:glass_pot_kiln_t3",
    "ids": [
     "base:glass_pot_kiln_t3"
@@ -727,7 +763,7 @@
   },
   {
    "file": "content-plants",
-   "section": "20",
+   "section": "21",
    "listed_as": "base:glass_batcher_t4",
    "ids": [
     "base:glass_batcher_t4"
@@ -745,7 +781,7 @@
   },
   {
    "file": "content-plants",
-   "section": "20",
+   "section": "21",
    "listed_as": "base:glass_melter_t4",
    "ids": [
     "base:glass_melter_t4"
@@ -763,7 +799,7 @@
   },
   {
    "file": "content-plants",
-   "section": "20",
+   "section": "21",
    "listed_as": "base:glass_float_bath_t4",
    "ids": [
     "base:glass_float_bath_t4"
@@ -781,7 +817,7 @@
   },
   {
    "file": "content-plants",
-   "section": "20",
+   "section": "21",
    "listed_as": "base:glass_lehr_t4",
    "ids": [
     "base:glass_lehr_t4"
@@ -799,7 +835,7 @@
   },
   {
    "file": "content-plants",
-   "section": "20",
+   "section": "21",
    "listed_as": "base:glass_cutter_t4",
    "ids": [
     "base:glass_cutter_t4"
@@ -817,7 +853,7 @@
   },
   {
    "file": "content-plants",
-   "section": "20",
+   "section": "21",
    "listed_as": "base:glass_temperer_t4",
    "ids": [
     "base:glass_temperer_t4"
@@ -835,7 +871,7 @@
   },
   {
    "file": "content-plants",
-   "section": "20",
+   "section": "21",
    "listed_as": "base:glass_polisher_t4",
    "ids": [
     "base:glass_polisher_t4"
@@ -853,7 +889,7 @@
   },
   {
    "file": "content-plants",
-   "section": "20",
+   "section": "21",
    "listed_as": "base:soda_ash",
    "ids": [
     "base:soda_ash"
@@ -871,7 +907,7 @@
   },
   {
    "file": "content-plants",
-   "section": "20",
+   "section": "21",
    "listed_as": "base:glass_batch",
    "ids": [
     "base:glass_batch"
@@ -889,7 +925,7 @@
   },
   {
    "file": "content-plants",
-   "section": "20",
+   "section": "21",
    "listed_as": "base:glass_gob",
    "ids": [
     "base:glass_gob"
@@ -907,7 +943,7 @@
   },
   {
    "file": "content-plants",
-   "section": "20",
+   "section": "21",
    "listed_as": "base:glass_ribbon",
    "ids": [
     "base:glass_ribbon"
@@ -925,7 +961,7 @@
   },
   {
    "file": "content-plants",
-   "section": "20",
+   "section": "21",
    "listed_as": "base:glass_sheet",
    "ids": [
     "base:glass_sheet"
@@ -943,7 +979,7 @@
   },
   {
    "file": "content-plants",
-   "section": "20",
+   "section": "21",
    "listed_as": "base:glass_blank",
    "ids": [
     "base:glass_blank"
@@ -961,7 +997,7 @@
   },
   {
    "file": "content-plants",
-   "section": "20",
+   "section": "21",
    "listed_as": "base:substrate_glass",
    "ids": [
     "base:substrate_glass"
