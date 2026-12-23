@@ -235,10 +235,11 @@ pub(in crate::authority) fn build_state(
         area: crate::authority::area::AreaLog::open(&mut store)?,
         sculpt: Default::default(),
         news: Default::default(),
-        angling: crate::authority::fishing::Angling::new(
+        angling: crate::authority::fishing::Angling::open(
             save.meta.seed,
             pin.preset == DEFAULT_PRESET,
-        ),
+            &mut store,
+        )?,
         world_info: (save.meta.seed, pin.version, pin.preset),
         srv_world: ServerWorldState::default(),
         blocks,

@@ -147,6 +147,34 @@ fn shard_cut_tools_open_what_the_rules_allow() {
     assert_eq!(cut_tool_level("base:cut_tool_t4"), None);
 }
 
+#[test]
+fn cut_door_requires_matching_cutting_tool_and_rejects_pickaxes() {
+    assert_eq!(door_block_level("base:ruin_door_t1"), Some(1));
+    assert_eq!(door_block_level("ruin_door_t2"), Some(2));
+    assert_eq!(door_block_level("base:ruin_door_t3"), Some(3));
+    assert_eq!(door_block_level("base:ruin_brick"), None);
+
+    assert_eq!(cut_door("iron_pick", "base:ruin_brick"), None);
+    assert_eq!(
+        cut_door("iron_pick", "base:ruin_door_t1"),
+        Some(Err(DoorError::NeedLevel(1)))
+    );
+    assert_eq!(
+        cut_door("", "ruin_door_t2"),
+        Some(Err(DoorError::NeedLevel(2)))
+    );
+    assert_eq!(
+        cut_door("cut_tool_t1", "base:ruin_door_t2"),
+        Some(Err(DoorError::NeedLevel(2)))
+    );
+    assert_eq!(cut_door("cut_tool_t1", "base:ruin_door_t1"), Some(Ok(())));
+    assert_eq!(
+        cut_door("base:cut_tool_t3", "base:ruin_door_t2"),
+        Some(Ok(()))
+    );
+    assert_eq!(cut_door("cut_tool_t3", "base:ruin_door_t3"), Some(Ok(())));
+}
+
 fn dep(x: i64, z: i64, main: &str) -> ArchiveDeposit {
     ArchiveDeposit {
         pos: [x, 30, z],
