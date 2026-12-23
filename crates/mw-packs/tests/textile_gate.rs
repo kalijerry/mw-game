@@ -15,3 +15,12 @@ fn textile_stations_wait_for_weaving_research() {
         );
     }
 }
+
+#[test]
+fn charger_waits_for_wand_research() {
+    let team = mw_packs::TeamView::default();
+    let rules = mw_packs::PlaceRules::new(Some(&team), None);
+    assert!(rules
+        .blocked(1, "essence_charger")
+        .is_some_and(|why| why.starts_with("需要先完成研究")));
+}
