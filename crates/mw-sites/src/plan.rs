@@ -12,6 +12,8 @@ use mw_worldgen::hash::{below, hash3_versioned};
 pub const SITE_VERSION: u32 = 1;
 /// 站点包围盒默认安全外扩边距（格）。
 pub const DEFAULT_PAD: i64 = 4;
+/// 奇观与活态村庄的最小中心间距（格）。
+pub const WONDER_VILLAGE_MIN_DIST: i64 = 192;
 /// 远景高塔与活态村庄的最小中心间距（格）。
 pub const TOWER_VILLAGE_MIN_DIST: i64 = 64;
 /// 立体地牢入口与活态村庄的最小中心间距（格）。

@@ -25,6 +25,10 @@ const MAX_QUERY_RADIUS: i64 = 768;
 /// 静态远景名称映射（严格匹配 `mw_landmark::Name` 生命周期要求）。
 pub(crate) const fn site_label(tier: u8, archetype: u16) -> &'static str {
     match (tier, archetype) {
+        (0, 0) => "frontier_wonder_cavern_citadel",
+        (0, 1) => "frontier_wonder_windcarved_arch",
+        (0, 2) => "frontier_wonder_resonance_ring",
+        (0, 3) => "frontier_wonder_rift_obelisk",
         (0, _) => "frontier_wonder",
         (2, 0) => "frontier_tower_cantilever_beacon",
         (2, 1) => "frontier_tower_spiral_observatory",
@@ -204,6 +208,7 @@ mod tests {
             .iter()
             .copied()
             .chain(mw_sites::TOWER_EXTRA_BLOCKS.iter().copied())
+            .chain(mw_sites::WONDER_EXTRA_BLOCKS.iter().copied())
         {
             if reg.lookup(name).is_none() {
                 reg.register(BlockDef::solid(name, 1)).unwrap();
@@ -242,6 +247,32 @@ mod tests {
         assert_eq!(fl.reach(glam::Vec3::ZERO, 512.0), 0.0);
         assert_eq!(site_label(2, 0), "frontier_tower_cantilever_beacon");
         assert_eq!(site_label(2, 4), "frontier_tower_chain_skywatch");
-        assert_eq!(site_label(0, 0), "frontier_wonder");
+        assert_eq!(site_label(0, 0), "frontier_wonder_cavern_citadel");
+        assert_eq!(site_label(0, 1), "frontier_wonder_windcarved_arch");
+        assert_eq!(site_label(0, 2), "frontier_wonder_resonance_ring");
+        assert_eq!(site_label(0, 3), "frontier_wonder_rift_obelisk");
+        assert_eq!(site_label(0, 9), "frontier_wonder");
+    }
+
+    #[test]
+    fn converts_wonder_silhouettes_to_bounded_cells() {
+        let reg = test_registry();
+        let terrain = LayeredTerrain::default();
+        let climate = LatticeClimate::default();
+        let ex = ExclusionSet::empty();
+        let sites = sites_in_rect(2026, &terrain, &climate, &ex, [-5000, -5000, 5000, 5000], 0);
+        assert!(!sites.is_empty(), "应能查询到至少一座 Tier 0 奇观");
+        for w in sites.iter().take(4) {
+            assert!((6..=12).contains(&w.silhouette.len()));
+            let cells = silhouette_to_cells(&w.silhouette, &reg);
+            assert!(!cells.is_empty(), "奇观剪影转换为 Cells 后不应为空");
+            let [bmin, bmax] = w.bounds;
+            for (p, id) in cells {
+                assert!(i64::from(p.x) >= bmin[0] && i64::from(p.x) <= bmax[0]);
+                assert!(i64::from(p.y) >= bmin[1] && i64::from(p.y) <= bmax[1]);
+                assert!(i64::from(p.z) >= bmin[2] && i64::from(p.z) <= bmax[2]);
+                assert_ne!(id, mw_world::AIR);
+            }
+        }
     }
 }
