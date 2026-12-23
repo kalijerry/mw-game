@@ -26,7 +26,7 @@ struct Uniform {
 #[derive(Default)]
 pub(super) struct Rain {
     amount: f32,
-    /// 高档和最高档的雨丝又细又密。
+    /// 标准档以上的雨丝又细又密。
     fine: bool,
     /// 管线建好之前先存着的高度。
     pending: Option<RainCover>,
