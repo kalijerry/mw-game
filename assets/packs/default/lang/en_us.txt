@@ -3528,6 +3528,7 @@ desk.net.killed = /kill done
 desk.net.no_waypoint = No such waypoint
 desk.net.not_joined = You have not entered the world yet. Try again, or rejoin if it keeps failing
 desk.net.ping_na = -- ms
+desk.net.rejected = Rejected by the server: no permission, or not possible right now
 desk.net.tp_range = Coordinates out of range
 desk.net.tp_unsafe = Cannot teleport there (terrain not loaded or unsafe spot)
 desk.hud.dbg_sec_render = Frame & Render
