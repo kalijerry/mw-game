@@ -1,6 +1,6 @@
 //! 载具和大环。加用例只改这个目录。
 mod cabin;
-mod carry;
+pub(crate) mod carry;
 mod clicks_ring;
 mod dig_cue;
 mod every_block;
@@ -9,3 +9,4 @@ mod outings;
 mod ride_cycle;
 mod rides;
 mod ring_works;
+mod seated_work;

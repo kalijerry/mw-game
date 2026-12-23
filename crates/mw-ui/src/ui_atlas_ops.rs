@@ -37,11 +37,6 @@ impl Ui {
         &self.hud_tracker
     }
 
-    /// 修改 HUD 备料追踪配置（显隐、最大行数、隐藏已齐、折叠）。
-    pub fn hud_tracker_config_mut(&mut self) -> &mut HudTrackerConfig {
-        &mut self.hud_tracker
-    }
-
     /// 注入外部 HUD 避让矩形（如小地图、任务卡片、状态栏、聊天框）。
     pub fn set_hud_avoid(&mut self, rects: Vec<Rect>) {
         self.hud_avoid = rects;

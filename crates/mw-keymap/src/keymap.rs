@@ -149,12 +149,6 @@ impl Keymap {
         self.overrides = overrides;
     }
 
-    /// 绑在这个键上的所有动作。
-    pub fn on_chord<'a>(&'a self, chord: &'a str) -> impl Iterator<Item = &'a ActionDef> + 'a {
-        self.actions()
-            .filter(move |a| !chord.is_empty() && self.binding(&a.id) == chord)
-    }
-
     /// 写死、谁也改绑不了的键：只有 Esc，绑走了就回不到菜单。
     pub fn is_fixed(chord: &str) -> bool {
         chord == "Escape"

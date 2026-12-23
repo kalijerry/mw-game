@@ -70,7 +70,7 @@ mod src_view_pocket;
 mod stations;
 mod support;
 mod teleport;
-mod throws;
+pub(crate) mod throws;
 mod time_freeze;
 mod tools;
 mod torches;
