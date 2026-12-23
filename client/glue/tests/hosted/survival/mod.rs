@@ -26,6 +26,7 @@ mod life_fluids;
 mod life_leaves;
 mod life_sleep;
 mod loose;
+mod loose_keys;
 mod mining_actions;
 mod mining_blocks;
 mod mining_ground;
