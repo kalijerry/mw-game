@@ -93,6 +93,8 @@ fn combat_chase_damage_melee_kill_loot_and_residency() {
         )
         .unwrap();
         settle(&mut g);
+        // 撤掉出生区加载票，走远后这一带才会卸载。
+        g.set_spawn_load_radius(0).unwrap();
         arena_kit::flatten(&mut g);
 
         let feet = g.player().body.pos;
