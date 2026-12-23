@@ -85,6 +85,8 @@ fn hunger_bar_draws_more_than_none() {
     let h = HungerView {
         bar: 12,
         max: 20,
+        saturation: 5_000,
+        shaking: false,
         eating: 0.0,
         intensity: Intensity::Standard,
     };
