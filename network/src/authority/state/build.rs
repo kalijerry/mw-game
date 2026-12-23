@@ -236,6 +236,7 @@ pub(in crate::authority) fn build_state(
             loaders: BTreeMap::new(),
             dirty_chunks: BTreeSet::new(),
             load_tickets,
+            dwell: mw_world::DwellTracker::new(cfg.dwell_retain_ms),
             circuit,
             decks,
             drop_field,

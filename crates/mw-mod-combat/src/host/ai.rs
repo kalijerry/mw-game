@@ -148,6 +148,7 @@ impl CombatHost {
                 );
                 continue;
             };
+            self.reset_despawn_timer(id);
             let rise = rise_of(eye_y);
             // 震荡者贴到触及圈就自爆：不伤玩家，把附近的生物震开，自己消失。
             if mob_is_shocker
@@ -230,7 +231,8 @@ impl CombatHost {
                         3,
                     ) {
                         Some(ground) => ActorPose {
-                            pos_mm: [nx, ground[1] * 1_000, nz],
+                            // 脚下变低时不瞬移下去，保持高度交给重力。
+                            pos_mm: [nx, (ground[1] * 1_000).max(pose.pos_mm[1]), nz],
                             vel_mm_s: [0; 3],
                             yaw_mdeg: yaw,
                         },

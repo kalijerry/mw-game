@@ -87,6 +87,7 @@ impl AuthorityState {
             grants: AuthorityGrants::new(),
             dirty_chunks: BTreeSet::new(),
             load_tickets: Default::default(),
+            dwell: mw_world::DwellTracker::new(mw_world::DEFAULT_DWELL_MS),
             publish_dirty: BTreeSet::new(),
             published_drops,
             published_beams: Default::default(),

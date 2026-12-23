@@ -71,6 +71,7 @@ pub(super) struct AuthorityState {
     loaders: BTreeMap<mw_worldgen::dimension::DimensionId, Arc<super::service::loader::Loader>>,
     pub(super) dirty_chunks: BTreeSet<ChunkPos>,
     pub(super) load_tickets: super::load_tickets::TicketHost,
+    pub(super) dwell: mw_world::DwellTracker,
     pub(super) circuit: super::circuit::CircuitHost,
     pub(super) decks: super::decks::Decks,
     pub(super) drop_field: super::drop_field::ServerDropField,
@@ -94,11 +95,14 @@ mod beams;
 mod build;
 mod dim_build;
 mod dim_slot;
+mod dwell;
 mod mount;
 mod refresh;
 pub(super) use build::build_state;
 pub(super) use mount::Mount;
 
+#[cfg(test)]
+mod dwell_tests;
 #[cfg(test)]
 mod mount_tests;
 #[cfg(test)]
