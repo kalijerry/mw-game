@@ -39,6 +39,8 @@ pub struct Accessibility {
     pub sprint_fov: bool,
     /// 防晕模式：打开时停掉所有会让镜头自己动的效果，不改下面各项存的值。
     pub comfort: bool,
+    /// 减弱动态效果：关闭界面微动效位移、数值阻尼与告警呼吸闪烁，改用即时切换。
+    pub reduced_motion: bool,
     /// 攻击 / 挖掘是否改为切换式。
     pub toggle_attack: bool,
     /// 使用 / 放置是否改为切换式。
@@ -60,6 +62,7 @@ impl Default for Accessibility {
             blast_shake: true,
             sprint_fov: true,
             comfort: false,
+            reduced_motion: false,
             toggle_attack: false,
             toggle_use: false,
             stick_deadzone: DEFAULT_STICK_DEADZONE,
@@ -82,6 +85,11 @@ impl Accessibility {
     /// 这一刻疾跑要不要放宽视野。
     pub fn widens_on_sprint(&self) -> bool {
         self.sprint_fov && !self.comfort
+    }
+
+    /// 当前是否开启界面「减弱动态效果」。
+    pub fn reduces_motion(&self) -> bool {
+        self.reduced_motion
     }
 
     /// 将数值选项收敛到合法范围；非有限值（NaN、无穷大）回落到默认值。

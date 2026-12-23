@@ -96,6 +96,7 @@ pub fn paint_with_skin(
                 size,
                 color: c,
                 align,
+                ..
             } => {
                 let at = pos2(*x, *y) * scale + origin;
                 let anchor = match align {
@@ -114,6 +115,8 @@ pub fn paint_with_skin(
                 item,
                 color: c,
             } => icons.paint(painter, map.rect(rect), *item, color(*c)),
+            // S02 新增原语的完整 Mesh 转译由 S03（#3262）落地，此处保持安全兜底。
+            _ => {}
         }
     }
 }

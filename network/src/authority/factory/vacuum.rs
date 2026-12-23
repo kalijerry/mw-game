@@ -44,6 +44,8 @@ impl AuthorityState {
 
     /// 推进掉落碰撞场与附着空间解析器，确保与权威地形和舱体姿态同拍。
     pub(in crate::authority) fn sync_drop_fields(&self) {
+        self.space_drops
+            .set_dim_gravity(self.cur_dim_gravity_accel());
         if let Some((rev, terrain)) = self.world.snapshot_of::<TerrainSnapshot>(TERRAIN_ID) {
             self.drop_field.sync(rev, terrain);
         }

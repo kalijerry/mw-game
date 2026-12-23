@@ -1,4 +1,4 @@
-//! 只有最高档才有的附加通道一起装卸：远景、全局光照和爆炸。
+//! 只有高档和最高档才有的附加通道一起装卸：远景、全局光照和爆炸。
 
 use crate::{blast_view, far_view, global_light};
 use mw_graphics::Renderer;
