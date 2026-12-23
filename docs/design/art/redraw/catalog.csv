@@ -339,7 +339,24 @@ textures/block/generator_front.png,机器与设备外壳,generator,16x16,已手�
 textures/block/generator_side.png,机器与设备外壳,generator,16x16,已手绘,,,,,base:generator,#22283a #2e364c #3c465f
 textures/block/generator_top.png,机器与设备外壳,generator,16x16,已手绘,,,,,base:generator,#80889c #9aa2b4 #b6bece
 textures/block/glass.png,地形与自然方块,glass,16x16,脚本占位,P2,,,是,base:catwalk_glass;base:glass,#b4d4e0 #ffffff #dcf0f6
+textures/block/glass_black.png,地形与自然方块,glass,16x16,脚本占位,P2,,,是,base:glass_black;base:glass_pane_black,#2a2a38 #2a2a38 #555569
+textures/block/glass_blue.png,地形与自然方块,glass,16x16,脚本占位,P2,,,是,base:glass_blue;base:glass_pane_blue,#3a52b8 #3a52b8 #939ccb
+textures/block/glass_edge.png,地形与自然方块,glass,16x16,脚本占位,P1,,,,,#b4d4e0
+textures/block/glass_edge_black.png,地形与自然方块,glass,16x16,脚本占位,P1,,,,,#2a2a38
+textures/block/glass_edge_blue.png,地形与自然方块,glass,16x16,脚本占位,P1,,,,,#3a52b8
+textures/block/glass_edge_green.png,地形与自然方块,glass,16x16,脚本占位,P1,,,,,#3f8a3c
+textures/block/glass_edge_orange.png,地形与自然方块,glass,16x16,脚本占位,P1,,,,,#dd7324
+textures/block/glass_edge_purple.png,地形与自然方块,glass,16x16,脚本占位,P1,,,,,#7046c0
+textures/block/glass_edge_red.png,地形与自然方块,glass,16x16,脚本占位,P1,,,,,#b8302e
+textures/block/glass_edge_white.png,地形与自然方块,glass,16x16,脚本占位,P1,,,,,#cfd9ec
+textures/block/glass_edge_yellow.png,地形与自然方块,glass,16x16,脚本占位,P1,,,,,#e8c034
+textures/block/glass_green.png,地形与自然方块,glass,16x16,脚本占位,P2,,,是,base:glass_green;base:glass_pane_green,#3f8a3c #3f8a3c #95bb87
+textures/block/glass_orange.png,地形与自然方块,glass,16x16,脚本占位,P2,,,是,base:glass_orange;base:glass_pane_orange,#dd7324 #dd7324 #ecae7a
 textures/block/glass_pigmented.png,地形与自然方块,glass,16x16,脚本占位,P2,,,是,base:glass_pigmented,#ec5a68 #8c1f3c #ffa0a8
+textures/block/glass_purple.png,地形与自然方块,glass,16x16,脚本占位,P2,,,是,base:glass_pane_purple;base:glass_purple,#7046c0 #7046c0 #b095cf
+textures/block/glass_red.png,地形与自然方块,glass,16x16,脚本占位,P2,,,是,base:glass_pane_red;base:glass_red,#b8302e #b8302e #d8897f
+textures/block/glass_white.png,地形与自然方块,glass,16x16,脚本占位,P2,,,是,base:glass_pane_white;base:glass_white,#cfd9ec #cfd9ec #f8fbff
+textures/block/glass_yellow.png,地形与自然方块,glass,16x16,脚本占位,P2,,,是,base:glass_pane_yellow;base:glass_yellow,#e8c034 #e8c034 #f2d882
 textures/block/glassy_rock.png,地形与自然方块,glassy,16x16,脚本占位,P2,,,,base:glassy_rock,#2a3446 #1c2230 #dcf0f6
 textures/block/glow_fern.png,植物,十字面片,16x16,脚本占位,P2,,,是,base:glow_fern,#1b6a70 #258f8f #25908e
 textures/block/gold_bar.png,地形与自然方块,gold,16x16,脚本占位,P2,,,,base:deco_chandelier;base:desk_bell,#e0ae34 #f7d251
@@ -2600,10 +2617,27 @@ textures/item/gearbox.png,物品图标,gearbox,16x16,脚本占位,P2,,,是,,#6d7
 textures/item/generator.png,物品图标,generator,16x16,脚本占位,P2,,,是,,#80889c #15182b #1c2137
 textures/item/glass.png,物品图标,glass,16x16,脚本占位,P2,,,是,,#93adbf #6f8392 #b4d4e0
 textures/item/glass_batch.png,物品图标,glass,16x16,脚本占位,P2,,,是,,#c49c6e #9a9aa0 #966e46
+textures/item/glass_black.png,物品图标,glass,16x16,脚本占位,P2,,,是,,#2a2a38 #1a1a2a #222235
 textures/item/glass_blank.png,物品图标,glass,16x16,脚本占位,P2,,,是,,#ffffff #b4d4e0 #86aabf
+textures/item/glass_blue.png,物品图标,glass,16x16,脚本占位,P2,,,是,,#3a52b8 #23327a #2f439e
 textures/item/glass_gob.png,物品图标,glass,16x16,脚本占位,P2,,,是,,#e08a22 #b5601a #ffe08a
+textures/item/glass_green.png,物品图标,glass,16x16,脚本占位,P2,,,是,,#3f8a3c #27552d #337139
+textures/item/glass_orange.png,物品图标,glass,16x16,脚本占位,P2,,,是,,#dd7324 #89471e #b55e25
+textures/item/glass_pane.png,物品图标,glass,16x16,脚本占位,P2,,,是,,#b4d4e0 #ffffff #dcf0f6
+textures/item/glass_pane_black.png,物品图标,glass,16x16,脚本占位,P2,,,是,,#2a2a38 #2a2a38 #555569
+textures/item/glass_pane_blue.png,物品图标,glass,16x16,脚本占位,P2,,,是,,#3a52b8 #3a52b8 #939ccb
+textures/item/glass_pane_green.png,物品图标,glass,16x16,脚本占位,P2,,,是,,#3f8a3c #3f8a3c #95bb87
+textures/item/glass_pane_orange.png,物品图标,glass,16x16,脚本占位,P2,,,是,,#dd7324 #dd7324 #ecae7a
+textures/item/glass_pane_purple.png,物品图标,glass,16x16,脚本占位,P2,,,是,,#7046c0 #7046c0 #b095cf
+textures/item/glass_pane_red.png,物品图标,glass,16x16,脚本占位,P2,,,是,,#b8302e #b8302e #d8897f
+textures/item/glass_pane_white.png,物品图标,glass,16x16,脚本占位,P2,,,是,,#cfd9ec #cfd9ec #f8fbff
+textures/item/glass_pane_yellow.png,物品图标,glass,16x16,脚本占位,P2,,,是,,#e8c034 #e8c034 #f2d882
+textures/item/glass_purple.png,物品图标,glass,16x16,脚本占位,P2,,,是,,#7046c0 #452b7f #5b39a5
+textures/item/glass_red.png,物品图标,glass,16x16,脚本占位,P2,,,是,,#b8302e #721d24 #96272d
 textures/item/glass_ribbon.png,物品图标,glass,16x16,脚本占位,P2,,,是,,#1a212c #3070a6 #74b4d6
 textures/item/glass_sheet.png,物品图标,glass,16x16,脚本占位,P2,,,是,,#74b4d6 #3070a6 #25568c
+textures/item/glass_white.png,物品图标,glass,16x16,脚本占位,P2,,,是,,#cfd9ec #80869a #a9b1c9
+textures/item/glass_yellow.png,物品图标,glass,16x16,脚本占位,P2,,,是,,#e8c034 #8f7728 #be9d32
 textures/item/glassy_rock.png,物品图标,glassy,16x16,脚本占位,P2,,,是,,#2a3446 #1a2033 #222a41
 textures/item/glider.png,物品图标,glider,16x16,脚本占位,P2,,,是,,#12474f #7ddcc8 #3fb5ab
 textures/item/glow_brush.png,物品图标,glow,16x16,脚本占位,P2,,,是,,#7a5239 #58e0d8 #c0f0e7
@@ -3458,6 +3492,24 @@ textures/item/seed_tomato.png,物品图标,seed,16x16,脚本占位,P2,,,是,,#e7
 textures/item/seed_wheat.png,物品图标,seed,16x16,脚本占位,P2,,,是,,#e7c371 #86744b
 textures/item/separator_film.png,物品图标,separator,16x16,脚本占位,P2,,,是,,#1a212c #b4d4e0 #ffffff
 textures/item/shears.png,物品图标,shears,16x16,脚本占位,P2,,,是,,#563c33 #ad9684 #8c7468
+textures/item/sheet_glass.png,物品图标,sheet,16x16,脚本占位,P2,,,是,,#93adbf #6f8392 #b4d4e0
+textures/item/sheet_glass_black.png,物品图标,sheet,16x16,脚本占位,P2,,,是,,#2a2a38 #1a1a2a #222235
+textures/item/sheet_glass_blue.png,物品图标,sheet,16x16,脚本占位,P2,,,是,,#3a52b8 #23327a #2f439e
+textures/item/sheet_glass_green.png,物品图标,sheet,16x16,脚本占位,P2,,,是,,#3f8a3c #27552d #337139
+textures/item/sheet_glass_orange.png,物品图标,sheet,16x16,脚本占位,P2,,,是,,#dd7324 #89471e #b55e25
+textures/item/sheet_glass_pane.png,物品图标,sheet,16x16,脚本占位,P2,,,是,,#b4d4e0 #ffffff #dcf0f6
+textures/item/sheet_glass_pane_black.png,物品图标,sheet,16x16,脚本占位,P2,,,是,,#2a2a38 #2a2a38 #555569
+textures/item/sheet_glass_pane_blue.png,物品图标,sheet,16x16,脚本占位,P2,,,是,,#3a52b8 #3a52b8 #939ccb
+textures/item/sheet_glass_pane_green.png,物品图标,sheet,16x16,脚本占位,P2,,,是,,#3f8a3c #3f8a3c #95bb87
+textures/item/sheet_glass_pane_orange.png,物品图标,sheet,16x16,脚本占位,P2,,,是,,#dd7324 #dd7324 #ecae7a
+textures/item/sheet_glass_pane_purple.png,物品图标,sheet,16x16,脚本占位,P2,,,是,,#7046c0 #7046c0 #b095cf
+textures/item/sheet_glass_pane_red.png,物品图标,sheet,16x16,脚本占位,P2,,,是,,#b8302e #b8302e #d8897f
+textures/item/sheet_glass_pane_white.png,物品图标,sheet,16x16,脚本占位,P2,,,是,,#cfd9ec #cfd9ec #f8fbff
+textures/item/sheet_glass_pane_yellow.png,物品图标,sheet,16x16,脚本占位,P2,,,是,,#e8c034 #e8c034 #f2d882
+textures/item/sheet_glass_purple.png,物品图标,sheet,16x16,脚本占位,P2,,,是,,#7046c0 #452b7f #5b39a5
+textures/item/sheet_glass_red.png,物品图标,sheet,16x16,脚本占位,P2,,,是,,#b8302e #721d24 #96272d
+textures/item/sheet_glass_white.png,物品图标,sheet,16x16,脚本占位,P2,,,是,,#cfd9ec #80869a #a9b1c9
+textures/item/sheet_glass_yellow.png,物品图标,sheet,16x16,脚本占位,P2,,,是,,#e8c034 #8f7728 #be9d32
 textures/item/shield_bronze.png,物品图标,shield,16x16,脚本占位,P2,,,是,,#e1c9ab #3d3126 #c89a5f
 textures/item/shield_steel.png,物品图标,shield,16x16,脚本占位,P2,,,是,,#a2abc0 #2d3345 #7d879f
 textures/item/shield_titanium.png,物品图标,shield,16x16,脚本占位,P2,,,是,,#d3cfd5 #333445 #afa4ac
