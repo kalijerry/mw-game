@@ -226,7 +226,7 @@ impl Line {
                 got.and_then(|st| {
                     let keep = st.count.min(room(st.item));
                     if keep < st.count {
-                        src.give(Stack {
+                        src.put_back(Stack {
                             item: st.item,
                             count: st.count - keep,
                         });

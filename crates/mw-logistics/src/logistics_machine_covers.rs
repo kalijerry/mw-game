@@ -104,7 +104,7 @@ impl PushCover {
             };
             let took = dst.give(got);
             if took < got.count {
-                src.give(Stack {
+                src.put_back(Stack {
                     item: got.item,
                     count: got.count - took,
                 });
