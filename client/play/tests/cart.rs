@@ -5,7 +5,7 @@ use mw_items::{ItemStack, PlayerInv};
 use mw_play::{default_items, vehicles::CART_KIND, Mode, Survival, VoxelGame};
 use mw_player::{FrameInput, MoveInput};
 use mw_stream::StreamConfig;
-use mw_world::{BlockPos, BlockRegistry};
+use mw_world::{coord, BlockPos, BlockRegistry, Coord};
 
 fn frames(game: &mut VoxelGame, s: &mut Survival, input: FrameInput, n: u32) {
     for _ in 0..n {
@@ -43,20 +43,23 @@ fn place_ride_to_the_end_of_the_track_and_take_back() {
         std::thread::sleep(std::time::Duration::from_millis(2));
     }
     let feet = game.player().body.pos;
-    let (cx, cy, cz) = (feet.x as i32, feet.y.floor() as i32, feet.z as i32);
+    let (cx, cy, cz) = (feet.x as i32, feet.y.floor() as Coord, feet.z as i32);
     let stone = game.registry().lookup("base:stone").unwrap();
     let rail = game.registry().lookup("base:rail").unwrap();
     for x in -3..=12 {
         for z in -3..=3 {
-            game.set_block(BlockPos::new(cx + x, cy - 1, cz + z), stone);
+            game.set_block(BlockPos::new(coord(cx + x), cy - 1, coord(cz + z)), stone);
             for y in 0..4 {
-                game.set_block(BlockPos::new(cx + x, cy + y, cz + z), mw_world::AIR);
+                game.set_block(
+                    BlockPos::new(coord(cx + x), cy + y, coord(cz + z)),
+                    mw_world::AIR,
+                );
             }
         }
     }
     // 玩家脚边向东一条十格长的直轨。
     for x in 1..=10 {
-        game.set_block(BlockPos::new(cx + x, cy, cz), rail);
+        game.set_block(BlockPos::new(coord(cx + x), cy, coord(cz)), rail);
     }
     game.player_mut()
         .teleport(Vec3::new(cx as f32 + 0.5, cy as f32, cz as f32 + 0.5));

@@ -12,7 +12,7 @@ use mw_play::{
 };
 use mw_player::FrameInput;
 use mw_stream::StreamConfig;
-use mw_world::{BlockPos, BlockRegistry};
+use mw_world::{BlockPos, BlockRegistry, Coord};
 use std::path::PathBuf;
 use std::sync::atomic::{AtomicU64, Ordering};
 
@@ -54,8 +54,8 @@ fn setup_yard(
         g.frame(&FrameInput::default(), 0.016);
         std::thread::sleep(std::time::Duration::from_millis(2));
     }
-    let f = g.player().body.pos;
-    let base = BlockPos::new(f.x.floor() as i32, f.y.floor() as i32, f.z.floor() as i32);
+    let f = mw_player::cell_at(g.player().body.pos);
+    let base = BlockPos::new(f.x, f.y, f.z);
     let stone = g.registry().lookup("base:stone").unwrap();
     for (dx, dz) in (-4_i32..=4).flat_map(|x| (-4_i32..=4).map(move |z| (x, z))) {
         let edge = dx.abs() == 4 || dz.abs() == 4;
@@ -128,7 +128,7 @@ fn look_joined(g: &VoxelGame) -> String {
         .unwrap_or_default()
 }
 
-fn mm(p: BlockPos) -> [i32; 3] {
+fn mm(p: BlockPos) -> [Coord; 3] {
     [p.x * 1_000 + 500, p.y * 1_000, p.z * 1_000 + 500]
 }
 

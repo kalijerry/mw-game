@@ -4,13 +4,13 @@ use crate::chests::Chests;
 use crate::game::VoxelGame;
 use mw_factory_host::{ChestSource, SourceSlot};
 use mw_rehearsal::{block_table, capture, Capture};
-use mw_world::BlockPos;
+use mw_world::{BlockPos, Coord};
 
 /// 单机的箱子作为快照来源。
 struct PlayChests<'a>(&'a Chests);
 
 impl ChestSource for PlayChests<'_> {
-    fn slots(&self, [x, y, z]: [i32; 3]) -> Option<Vec<Option<SourceSlot>>> {
+    fn slots(&self, [x, y, z]: [Coord; 3]) -> Option<Vec<Option<SourceSlot>>> {
         let chest = self.0.chests.get(&BlockPos::new(x, y, z))?;
         let chest = chest.read().unwrap_or_else(|e| e.into_inner());
         Some(
@@ -27,7 +27,7 @@ impl ChestSource for PlayChests<'_> {
         )
     }
 
-    fn slot_cap(&self, [x, y, z]: [i32; 3]) -> Option<u32> {
+    fn slot_cap(&self, [x, y, z]: [Coord; 3]) -> Option<u32> {
         let chest = self.0.chests.get(&BlockPos::new(x, y, z))?;
         let cap = chest.read().unwrap_or_else(|e| e.into_inner()).slot_cap();
         cap
@@ -36,7 +36,7 @@ impl ChestSource for PlayChests<'_> {
     /// 拍快照只读箱子。
     fn write(
         &mut self,
-        _: [i32; 3],
+        _: [Coord; 3],
         _: usize,
         _: &[(usize, Option<(u32, u32)>)],
     ) -> Vec<(u32, u32)> {

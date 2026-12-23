@@ -9,7 +9,7 @@ use mw_play::{
 use mw_player::FrameInput;
 use mw_scene::voxel::models::Models;
 use mw_stream::StreamConfig;
-use mw_world::{BlockPos, BlockRegistry, AIR};
+use mw_world::{coord, BlockPos, BlockRegistry, AIR};
 use std::path::Path;
 use std::time::{Duration, Instant};
 
@@ -124,11 +124,11 @@ fn one_trip_through_the_district() {
         items: &items,
         mode: Mode::Survival,
     };
-    let depot = BlockPos::new(-3, Y, -6);
-    let locker = BlockPos::new(9, Y, -6);
-    let pump = BlockPos::new(33, Y, -6);
+    let depot = BlockPos::new(-3, coord(Y), -6);
+    let locker = BlockPos::new(9, coord(Y), -6);
+    let pump = BlockPos::new(33, coord(Y), -6);
     let lamp = BlockPos::new(28, 67, 3);
-    let gate = BlockPos::new(20, Y, 0);
+    let gate = BlockPos::new(20, coord(Y), 0);
     let water = BlockPos::new(19, 64, 0);
 
     // 维修间：物资经出货盘取走，只有一份。
@@ -152,8 +152,8 @@ fn one_trip_through_the_district() {
     assert_eq!(held(&s, "iron_ingot"), 24);
 
     // 齿轮线：原料箱、管、冲压机、管、成品箱，发电机经电缆供电。
-    let at = |x| BlockPos::new(x, Y, 6);
-    let generator = BlockPos::new(2, Y, 8);
+    let at = |x| BlockPos::new(x, coord(Y), 6);
+    let generator = BlockPos::new(2, coord(Y), 8);
     visit(&mut game, at(2));
     for (pos, block, item) in [
         (at(0), "base:chest", "chest"),
@@ -161,7 +161,7 @@ fn one_trip_through_the_district() {
         (at(2), "base:press", "press"),
         (at(3), "base:pipe_t0", "pipe"),
         (at(4), "base:chest", "chest"),
-        (BlockPos::new(2, Y, 7), "base:cable", "cable"),
+        (BlockPos::new(2, coord(Y), 7), "base:cable", "cable"),
         (generator, "base:generator", "generator"),
     ] {
         spend(&mut s, item, 1);

@@ -4,10 +4,10 @@
 //! 回流每批 30 毫升、1000 毫秒，所以 4 块热锭放出 120 毫升暖水，恰好回流 4 批，冷却液总量守恒。
 use mw_machine::register_machine_blocks;
 use mw_play::{Conduits, Containers, Industry};
-use mw_world::{BlockPos, BlockRegistry, Chunk, ChunkPos, Registry, World, AIR};
+use mw_world::{coord, BlockPos, BlockRegistry, Chunk, ChunkPos, Registry, World, AIR};
 
 fn at(x: i32) -> BlockPos {
-    BlockPos::new(x, 1, 1)
+    BlockPos::new(coord(x), 1, 1)
 }
 
 struct Fx {

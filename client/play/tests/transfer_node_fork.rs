@@ -7,7 +7,7 @@ use mw_logistics::store::ItemStore;
 use mw_logistics::Stack;
 use mw_machine::register_machine_blocks;
 use mw_play::{Conduits, Containers, Industry};
-use mw_world::{BlockPos, BlockRegistry, Chunk, ChunkPos, Registry, World, AIR};
+use mw_world::{coord, BlockPos, BlockRegistry, Chunk, ChunkPos, Registry, World, AIR};
 
 struct Fx {
     reg: Registry,
@@ -18,7 +18,7 @@ struct Fx {
 }
 
 fn z(x: i32, z: i32) -> BlockPos {
-    BlockPos::new(x, 1, z)
+    BlockPos::new(coord(x), 1, coord(z))
 }
 
 const S: BlockPos = BlockPos::new(0, 1, 5);

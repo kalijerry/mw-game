@@ -1,7 +1,7 @@
 //! 找出身边正在鸣响（发光外观）的报警蜂鸣器。单机与联机都只看已加载的方块。
 
 use crate::game::VoxelGame;
-use mw_world::{ChunkPos, World};
+use mw_world::{ChunkPos, Coord, World};
 
 /// 鸣响中蜂鸣器的方块名。
 const LIT: &str = "base:alarm_horn_lit";
@@ -9,7 +9,7 @@ const LIT: &str = "base:alarm_horn_lit";
 /// `radius` 格内离 `at` 最近的 `lit` 方块中心。
 fn nearest(world: &World, lit: mw_world::BlockId, at: [f32; 3], radius: f32) -> Option<[f32; 3]> {
     let corner = |sign: f32| {
-        let [x, y, z] = at.map(|v| (v + sign * radius).floor() as i32);
+        let [x, y, z] = at.map(|v| (v + sign * radius).floor() as Coord);
         mw_world::BlockPos::new(x, y, z).chunk()
     };
     let (lo, hi) = (corner(-1.0), corner(1.0));

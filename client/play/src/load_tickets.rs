@@ -8,7 +8,7 @@ use crate::game::VoxelGame;
 use crate::saving::Saving;
 use mw_save::StateStore;
 use mw_world::{
-    BlockPos, ChunkPos, LoadTicket, LoadTickets, TicketBudget, TicketSource,
+    BlockPos, ChunkPos, Coord, LoadTicket, LoadTickets, TicketBudget, TicketSource,
     DEFAULT_SPAWN_LOAD_RADIUS, DEFAULT_TICKET_VERTICAL_RADIUS, LOAD_TICKETS_DOMAIN,
 };
 
@@ -90,9 +90,9 @@ impl VoxelGame {
     /// 设置当前维度出生区强制加载的水平半径（`0` 表示关闭；垂直半径默认 `1`）。
     pub fn set_spawn_load_radius(&mut self, radius_h: u8) -> Result<Option<u64>, String> {
         let center = BlockPos::new(
-            self.admin.spawn.x.floor() as i32,
-            self.admin.spawn.y.floor() as i32,
-            self.admin.spawn.z.floor() as i32,
+            self.admin.spawn.x.floor() as Coord,
+            self.admin.spawn.y.floor() as Coord,
+            self.admin.spawn.z.floor() as Coord,
         )
         .chunk();
         self.dim.tickets.needs_spawn_init = false;
@@ -234,9 +234,9 @@ impl VoxelGame {
     /// 当前是否按默认半径初始化出生区加载票（`DEFAULT_SPAWN_LOAD_RADIUS`）。
     pub(crate) fn apply_default_spawn_ticket(&mut self) {
         let spawn = BlockPos::new(
-            self.admin.spawn.x.floor() as i32,
-            self.admin.spawn.y.floor() as i32,
-            self.admin.spawn.z.floor() as i32,
+            self.admin.spawn.x.floor() as Coord,
+            self.admin.spawn.y.floor() as Coord,
+            self.admin.spawn.z.floor() as Coord,
         );
         self.dim.init_spawn_ticket(spawn, DEFAULT_SPAWN_LOAD_RADIUS);
         let now = self.dim.simulation.now_ms();

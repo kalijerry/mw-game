@@ -3,7 +3,7 @@ use kit::{cfg, run};
 use mw_play::VoxelGame;
 #[cfg(feature = "factory")]
 use mw_world::BlockRegistry;
-use mw_world::{BlockId, BlockPos};
+use mw_world::{BlockId, BlockPos, Coord};
 use std::path::PathBuf;
 
 fn dir(name: &str) -> PathBuf {
@@ -20,9 +20,9 @@ fn edits_and_position_survive_closing_and_reopening() {
         run(&mut g, 300);
         let feet = g.player().body.pos;
         let spot = BlockPos::new(
-            feet.x.floor() as i32 + 1,
-            feet.y.floor() as i32 - 2,
-            feet.z.floor() as i32,
+            feet.x.floor() as Coord + 1,
+            feet.y.floor() as Coord - 2,
+            feet.z.floor() as Coord,
         );
         let old = g.block(spot).expect("脚边区块已加载");
         let new = if old == BlockId(1) {
@@ -62,9 +62,9 @@ fn machine_stock_and_generator_fuel_survive_closing_and_reopening() {
         run(&mut g, 300);
         let feet = g.player().body.pos;
         let base = BlockPos::new(
-            feet.x.floor() as i32 + 1,
-            feet.y.floor() as i32,
-            feet.z.floor() as i32,
+            feet.x.floor() as Coord + 1,
+            feet.y.floor() as Coord,
+            feet.z.floor() as Coord,
         );
         let (press, gen) = (base, BlockPos::new(base.x + 2, base.y, base.z));
         let block = |g: &VoxelGame, n: &str| g.registry().lookup(n).expect(n);

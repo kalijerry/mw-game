@@ -10,6 +10,7 @@ mod scale_curve {
     pub(super) mod slope;
 }
 
+use mw_world::Coord;
 use scale_curve::alloc;
 use scale_curve::slope;
 
@@ -46,9 +47,9 @@ fn game_frames(b: Budget, capture: Capture) -> slope::Series {
     let feet = g.player().body.pos;
     for i in 0..8 {
         let mm = [
-            (feet.x * 1_000.0) as i32 + i * 1_500,
-            (feet.y * 1_000.0) as i32,
-            (feet.z * 1_000.0) as i32,
+            (feet.x * 1_000.0) as Coord + i * 1_500,
+            (feet.y * 1_000.0) as Coord,
+            (feet.z * 1_000.0) as Coord,
         ];
         g.spawn_passive_actor(mm, Residency::Persistent);
     }
