@@ -27,6 +27,67 @@ pub enum Rot4 {
     R270,
 }
 
+/// 可选信号机关槽位语义角色。
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub enum SignalRole {
+    /// 拉杆。
+    Lever,
+    /// 按钮。
+    Button,
+    /// 压力板。
+    PressurePlate,
+    /// 信号导线。
+    Wire,
+    /// 信号锁存器。
+    Latch,
+    /// 信号灯。
+    Lamp,
+}
+
+/// 无 `mw-circuit` 注入时信号槽位的纯底座回退策略。
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub enum SlotFallback {
+    /// 遗迹标石提示符。
+    Marker,
+    /// 火把提示符。
+    Torch,
+    /// 手动木门。
+    Door,
+    /// 手动活板门。
+    Hatch,
+    /// 可挖掘裂纹遗迹砖。
+    CrackedBrick,
+}
+
+/// 房间与设施的只读语义标签（映射至 `Piece::Fixture.tag`）。
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+#[repr(u16)]
+pub enum Tag {
+    /// 低光挑战室锚点（供可选战斗模块读取）。
+    DarkChamber = 0x1001,
+    /// 档案槽位锚点。
+    ArchiveSlot = 0x1002,
+    /// 铭刻祭坛锚点。
+    InscriptionAltar = 0x1003,
+}
+
+impl Tag {
+    /// 转换为 `Piece::Fixture.tag` 使用的 16 位标签值。
+    pub const fn as_u16(self) -> u16 {
+        self as u16
+    }
+
+    /// 从 16 位标签值还原语义标签（未知值返回 `None`）。
+    pub const fn from_u16(val: u16) -> Option<Self> {
+        match val {
+            0x1001 => Some(Self::DarkChamber),
+            0x1002 => Some(Self::ArchiveSlot),
+            0x1003 => Some(Self::InscriptionAltar),
+            _ => None,
+        }
+    }
+}
+
 /// 交互设施与语义标记种类。
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub enum FixtureKind {
@@ -50,6 +111,13 @@ pub enum FixtureKind {
     SealedArchive,
     /// 可选信号灯（无 `mw-circuit` 注入时回退为灯笼）。
     SignalLamp,
+    /// 可选信号机关槽位（无 `mw-circuit` 注入时按 `fallback` 确定性回退为纯底座方块）。
+    SignalSlot {
+        /// 信号元件角色。
+        role: SignalRole,
+        /// 纯底座回退方案。
+        fallback: SlotFallback,
+    },
 }
 
 /// 固定 6 遍栅格化阶段顺序（严禁依赖哈希迭代顺序）。

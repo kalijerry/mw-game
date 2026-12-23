@@ -11,6 +11,8 @@ pub mod compile;
 pub mod foundation;
 pub mod grammar;
 pub mod grammar_ops;
+pub mod graph;
+pub mod graph_expand;
 pub mod hut_mats;
 pub mod huts;
 pub mod ir;
@@ -20,7 +22,13 @@ pub mod palette;
 pub mod plan;
 pub mod sieve;
 pub mod smoke;
+pub mod socket;
+pub mod socket_solve;
 pub mod stage;
+pub mod stitch;
+pub mod stitch_emit;
+pub mod stitch_path;
+pub mod templates;
 pub mod themes;
 pub mod vista;
 pub mod water_adapt;
@@ -37,13 +45,18 @@ pub use grammar::{
     arch_curve_y, arch_height, compile_all_pieces, isqrt_i64, rasterize_piece, ring_points,
     spiral_stair_steps, Rect2, RoofStyle, ShapeGrammar,
 };
+pub use graph::{
+    expand_grammar, simplified_fallback, AbstractGraph, DungeonSize, EdgeKind, GraphEdge,
+    GraphNode, NodeKind, GRAPH_MAX_NODES,
+};
 pub use hut_mats::HutMats;
 pub use huts::{
     build_hut_ops, hut_age_profile, p_eff_permille, select_hut_archetype, waymarker_in_cell,
     HutArchetype, HutOutput, WaymarkerKind, HUT_WEIGHTS, WAYMARKER_CELL,
 };
 pub use ir::{
-    compile_site_pieces, smoke_pieces, Axis2, ChunkOp, CompiledSite, FixtureKind, Pass, Piece, Rot4,
+    compile_site_pieces, smoke_pieces, Axis2, ChunkOp, CompiledSite, FixtureKind, Pass, Piece,
+    Rot4, SignalRole, SlotFallback, Tag,
 };
 pub use loot_huts::{
     hut_chest_loot, LootEntry, CHEST_CANOPY_SUPPLY, CHEST_FISHERY_MAIN, CHEST_FISHERY_SUNKEN,
@@ -59,7 +72,13 @@ pub use plan::{
     TOWER_VILLAGE_MIN_DIST,
 };
 pub use sieve::{dist_sq_i128, site_in_cell, sites_in_padded_rect, PlanCtx, PlannedSite, Rank};
+pub use socket::{
+    aabb_intersects_padded, embed_dungeon, manhattan3, rotate_xz, rotated_bounds, Dir6, DockedLink,
+    Embedding, PlacedModule, Port, SocketClass, ALL_ROT4, LEVEL_HEIGHT, MAX_BACKTRACKS, MAX_NODES,
+};
 pub use stage::SiteStage;
+pub use stitch::{assemble_dungeon, layout_pieces, DungeonLayout, RoomVariant, TunnelSegment};
+pub use templates::{template_for, ModuleTemplate, MODULE_TEMPLATES};
 pub use vista::{sites_in_rect, CoarseBox, SiteSummary};
 pub use weather::{apply_safety_to_chunk, weather_ops, AgeProfile, WeatherCtx, WeatherMats};
 

@@ -3,7 +3,7 @@
 //! S1 阶段完成 `Cuboid`、`HollowBox`、`Fixture` 的 6 遍栅格化与每层级最小烟测原型；
 //! `Arch`、`Ring`、`Stair` 保持无操作预留给 S2。
 
-use crate::ir::{FixtureKind, Pass, Piece};
+use crate::ir::{FixtureKind, Pass, Piece, SignalRole, SlotFallback};
 use crate::palette::{BlockPalette, MatToken};
 use crate::plan::Tier;
 use crate::sieve::PlannedSite;
@@ -47,6 +47,32 @@ impl CompiledSite {
     }
 }
 
+fn resolve_fallback(palette: &BlockPalette, fallback: SlotFallback) -> BlockId {
+    match fallback {
+        SlotFallback::Marker => palette.ruin_marker,
+        SlotFallback::Torch => palette.torch,
+        SlotFallback::Door => palette.huts.door_lower,
+        SlotFallback::Hatch => palette.huts.hatch,
+        SlotFallback::CrackedBrick => palette.ruin_brick_cracked,
+    }
+}
+
+fn resolve_signal_slot(
+    palette: &BlockPalette,
+    role: SignalRole,
+    fallback: SlotFallback,
+) -> BlockId {
+    let injected = palette.signals.and_then(|s| match role {
+        SignalRole::Lever => s.lever,
+        SignalRole::Button => s.button,
+        SignalRole::PressurePlate => s.pressure_plate,
+        SignalRole::Wire => s.signal_wire,
+        SignalRole::Latch => s.signal_latch,
+        SignalRole::Lamp => s.signal_lamp,
+    });
+    injected.unwrap_or_else(|| resolve_fallback(palette, fallback))
+}
+
 fn resolve_fixture(palette: &BlockPalette, kind: FixtureKind) -> BlockId {
     match kind {
         FixtureKind::Lantern => palette.lantern,
@@ -62,6 +88,7 @@ fn resolve_fixture(palette: &BlockPalette, kind: FixtureKind) -> BlockId {
             .signals
             .and_then(|s| s.signal_lamp)
             .unwrap_or(palette.lantern),
+        FixtureKind::SignalSlot { role, fallback } => resolve_signal_slot(palette, role, fallback),
     }
 }
 

@@ -61,12 +61,18 @@ pub const UNBREAKABLE_CONTRACT_BLOCKS: [&str; 5] = [
 ];
 
 /// 可选 `mw-circuit` 信号元件调色板（默认 `None`，不引入包依赖）。
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub struct SignalPalette {
     /// 拉杆。
     pub lever: Option<BlockId>,
+    /// 按钮。
+    pub button: Option<BlockId>,
     /// 压力板。
     pub pressure_plate: Option<BlockId>,
+    /// 信号导线。
+    pub signal_wire: Option<BlockId>,
+    /// 信号锁存器。
+    pub signal_latch: Option<BlockId>,
     /// 信号灯。
     pub signal_lamp: Option<BlockId>,
 }
@@ -141,6 +147,8 @@ pub struct BlockPalette {
     pub ruin_pillar: BlockId,
     /// 遗迹封门。
     pub ruin_door: BlockId,
+    /// 遗迹标石（供信号槽位无电路注入时的纯底座提示回退）。
+    pub ruin_marker: BlockId,
 }
 
 impl BlockPalette {
@@ -163,6 +171,11 @@ impl BlockPalette {
             .block("ruin_pillar")
             .unwrap_or(base.decor.deep_stone);
         let ruin_door = base.outer.block("ruin_door_t1").unwrap_or(planks);
+        let ruin_marker = base
+            .outer
+            .block("ruin_marker")
+            .or_else(|| lookup("base:ruin_marker"))
+            .unwrap_or(ruin_brick_cracked);
         let lantern = opt("base:lantern", ruin_door);
         let torch = opt("base:torch_floor", lantern);
         let fence = opt("base:fence_wood", base.log);
@@ -207,7 +220,14 @@ impl BlockPalette {
             ruin_floor,
             ruin_pillar,
             ruin_door,
+            ruin_marker,
         }
+    }
+
+    /// 注入可选 `mw-circuit` 信号元件调色板。
+    pub fn with_signals(mut self, signals: SignalPalette) -> Self {
+        self.signals = Some(signals);
+        self
     }
 
     /// 注入可选 `late_terrain` 洞穴叠加方块表。
