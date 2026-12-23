@@ -108,7 +108,8 @@ impl VoxelGame {
         if area {
             out.action = None;
         }
-        let used = area || boat || villager || self.pick_remote_use(out.action);
+        let fire = self.pick_remote_fire(out.action, survival.as_deref());
+        let used = area || boat || villager || fire || self.pick_remote_use(out.action);
         let used = used
             || matches!(out.action, Some(UseAction::Use(c))
                 if self.pick_remote_chip(BlockPos::new(c.x, c.y, c.z), &mut notes));
@@ -126,6 +127,7 @@ impl VoxelGame {
         let used = used || rang;
         #[cfg(feature = "factory")]
         let used = used || self.pick_remote_card(out.action, survival.as_deref());
+        let used = used || self.pick_remote_kit(out.action, survival.as_deref());
         let used =
             used || self.pick_remote_tool(input.use_pressed, out.target, survival.as_deref());
         let used =
@@ -252,7 +254,7 @@ impl VoxelGame {
             #[cfg(feature = "factory")]
             tank: ask.tank,
             #[cfg(feature = "factory")]
-            label: None,
+            label: self.remote_label_request(&input, survival.as_deref(), out.target),
             vitals: self.vitals_view(),
             died: None,
             autosave_due: false,

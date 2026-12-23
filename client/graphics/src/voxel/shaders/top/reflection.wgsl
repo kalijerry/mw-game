@@ -5,6 +5,8 @@ const SEEK_STEPS = 36;
 const SEEK_FAR = 48.;     // 最远找多少格
 const GRAZE = 1.6;        // 从背后擦过时，相距不超过步长的几倍仍算映到了它
 const SEEK_ROUGH = 0.34;  // 比这更粗糙的面倒影糊成一片，不必在画面里找
+const SOAKED_RAYS = 2.;   // 湿透的地面一个像素找几条，取平均
+const SOAKED_SEEK = 0.75; // 湿透的地面放宽这么多：贴着地看它反光很强，映的是四周的草木，不找就按空旷的天空算，泥地白得像铺了沙
 const BRUSHED = 0.18;     // 粗糙面的倒影散开多少。1 是按材质算足，那样几格外就认不出映的是什么
 // 会动的模型再收到几成：它们每帧都在换地方，时域累积平均不掉颗粒，散得和墙一样开就成了一团噪点，看不清动作。
 const MOVER_SPREAD = 0.12;
@@ -13,6 +15,8 @@ const MOVER_SPREAD = 0.12;
 const MIRROR_FRESH = 0.54;
 // 这个像素对历史的不信任程度，记在打光结果的透明度里，由 motion.wgsl 写进反应遮罩。
 var<private> mirror_wary: f32;
+// 这个像素是朝上的湿地面到几成，草坪不算。由 light.wgsl 先填好。
+var<private> soaked_ground: f32;
 const FAINT = 0.002;      // 叶片的倒影占到几成亮度才值得在网格里找，两倍以上才算足
 const EARTH = vec3(0.13, 0.12, 0.085); // 没画出来的地面，按草地和泥土的平均颜色算
 
@@ -63,6 +67,7 @@ fn seek(from_here: vec3<f32>, dir: vec3<f32>, limit: f32) -> vec4<f32> {
     var low = 0.;
     var high = 0.;
     var in_front = true; // 上一步还在东西前面
+    var hiding = 1e6; // 上一步那里的东西有多远
     var grazed = vec3(0.); // 擦过的东西在画面哪里，z 是把握
     for (var k = 0; k < SEEK_STEPS; k++) {
         // 越远步子越大。
@@ -70,7 +75,8 @@ fn seek(from_here: vec3<f32>, dir: vec3<f32>, limit: f32) -> vec4<f32> {
         high = min(0.06 + SEEK_FAR * part * part, limit);
         let s = on_screen(from_here + dir * high);
         if s.z < lens.planes.x || any(s.xy <= vec2(0.)) || any(s.xy >= vec2(1.)) { break; }
-        let behind = s.z > depth_at(s.xy);
+        let surface = depth_at(s.xy);
+        let behind = s.z > surface;
         if behind && in_front {
             var near = low;
             var far = high;
@@ -96,6 +102,10 @@ fn seek(from_here: vec3<f32>, dir: vec3<f32>, limit: f32) -> vec4<f32> {
             }
         }
         if high >= limit { break; }
+        // 贴着地的射线多半先从近处的花茎、草叶背后走，一直没露过面，后面那片草木就当没碰上，映出一块亮天空。
+        // 挡着它的东西一下子退远了，就是换成了后面那片，记下来；一直没换，就先算映着挡它的那样东西。
+        if soaked_ground > 0. && behind && (surface > hiding + 1. || grazed.z <= 0.) { grazed = vec3(s.xy, max(grazed.z, 0.9)); }
+        hiding = surface;
         in_front = !behind;
         low = high;
     }
@@ -160,7 +170,8 @@ fn mirrored(s: Skin, face: vec3<f32>, to: vec3<f32>, v: vec3<f32>, lit: vec4<f32
     }
     // 屋里四周不是白墙，映出来比照在面上的光暗。
     var seen = mix(around * 0.5, far, lit.x * lit.x * ao);
-    let sure = 1. - smoothstep(SEEK_ROUGH * 0.6, SEEK_ROUGH, s.rough);
+    let rough_cap = SEEK_ROUGH + SOAKED_SEEK * soaked_ground;
+    let sure = 1. - smoothstep(rough_cap * 0.6, rough_cap, s.rough);
     var hit = vec4(0.);
     if sure > 0. {
         let start = to + s.n * (0.01 + length(to) * 0.003);
@@ -169,7 +180,18 @@ fn mirrored(s: Skin, face: vec3<f32>, to: vec3<f32>, v: vec3<f32>, lit: vec4<f32
             let body = mover_ahead(start, r, 0.002, SEEK_FAR).body;
             if body.t >= 0. { limit = body.t; }
         }
-        hit = seek(start, r, limit);
+        if soaked_ground > 0. && s.rough > SEEK_ROUGH * 0.6 {
+            // 水膜填平了细小的坑洼，照原样的法线、只找一条，倒影会碎成一粒粒黑白点。
+            let film = normalize(mix(s.n, face, 0.75));
+            for (var k = 0.; k < SOAKED_RAYS; k += 1.) {
+                let bent = scattered(film, s.rough * s.rough * BRUSHED, pixel_of(to), k);
+                let one = seek(start, above(reflect(-v, bent), face, true), limit);
+                hit += vec4(one.rgb * one.a, one.a) / SOAKED_RAYS;
+            }
+            hit = vec4(hit.rgb / max(hit.a, 1e-4), hit.a);
+        } else {
+            hit = seek(start, r, limit);
+        }
     }
     // 画面里没有把握的部分在体素网格和会动的模型里找。画水中倒影时用的是另一台相机，省掉。
     var trust = 1. - smoothstep(tracing.rough * 0.6, tracing.rough, s.rough);

@@ -37,6 +37,21 @@ pub(crate) fn frontier_hut_loot(
     }
 }
 
+/// 仅在 `"frontier"` 预设下查询高塔宝箱的确定性战利品；默认预设返回空列表。
+#[allow(dead_code)]
+pub(crate) fn frontier_tower_loot(
+    preset: &str,
+    seed: i64,
+    site_id: u64,
+    chest_tag: u16,
+) -> Vec<mw_sites::LootEntry> {
+    if preset == mw_sites::FRONTIER_PRESET {
+        mw_sites::tower_chest_loot(seed, mw_sites::SITE_VERSION, site_id, chest_tag)
+    } else {
+        Vec::new()
+    }
+}
+
 impl VoxelGame {
     pub(crate) fn found_hamlets(&mut self) {
         let now = self.actor_sim_ms();
@@ -44,6 +59,10 @@ impl VoxelGame {
             return;
         }
         self.utility.hamlet_check_ms = now + EVERY_MS;
+        if self.generator.preset == mw_sites::FRONTIER_PRESET {
+            crate::frontier_villages::found_frontier_villages(self);
+            return;
+        }
         let p = self.player.body.pos;
         let (x, z) = (p.x.floor() as i64, p.z.floor() as i64);
         let terrain = LayeredTerrain::default();

@@ -15,13 +15,23 @@ pub mod hut_mats;
 pub mod huts;
 pub mod ir;
 pub mod loot_huts;
+pub mod loot_towers;
 pub mod metrics;
 pub mod palette;
 pub mod plan;
+pub mod roads;
+pub mod roads_path;
+pub mod roads_raster;
+pub mod settlement;
+pub mod settlement_ops;
+pub mod settlement_types;
 pub mod sieve;
 pub mod smoke;
 pub mod stage;
+pub mod stage_dispatch;
 pub mod themes;
+pub mod tower_mats;
+pub mod towers;
 pub mod vista;
 pub mod water_adapt;
 pub mod weather;
@@ -43,11 +53,16 @@ pub use huts::{
     HutArchetype, HutOutput, WaymarkerKind, HUT_WEIGHTS, WAYMARKER_CELL,
 };
 pub use ir::{
-    compile_site_pieces, smoke_pieces, Axis2, ChunkOp, CompiledSite, FixtureKind, Pass, Piece, Rot4,
+    compile_site_pieces, smoke_pieces, Axis2, ChunkOp, CompiledSite, FixtureKind, MarkerKind, Pass,
+    Piece, PlotMeta, PlotZone, Rot4, Tag, VillageBlueprintMeta,
 };
 pub use loot_huts::{
     hut_chest_loot, LootEntry, CHEST_CANOPY_SUPPLY, CHEST_FISHERY_MAIN, CHEST_FISHERY_SUNKEN,
     CHEST_KILN_FUEL, CHEST_QUARRY_ORE, CHEST_TUNDRA_LARDER, CHEST_WINDCATCHER_WATER,
+};
+pub use loot_towers::{
+    tower_chest_loot, CHEST_BEACON_SUPPLY, CHEST_GEOTHERMAL_CACHE, CHEST_OBS_ARCHIVE,
+    CHEST_SKYWATCH_TOP_A, CHEST_SKYWATCH_TOP_B, CHEST_VIADUCT_HANGING,
 };
 pub use palette::{
     BiomeTheme, BlockPalette, LateCavePalette, MatToken, SignalPalette, EXTRA_BLOCKS,
@@ -58,8 +73,23 @@ pub use plan::{
     TierSpec, DEFAULT_PAD, KEEP_CLEAR, OVERRIDE_PAD, SITE_VERSION, SNOW_LINE, TIER_SPECS,
     TOWER_VILLAGE_MIN_DIST,
 };
+pub use roads::{
+    apply_roads_in_chunk, astar_coarse, gabriel_circle, gabriel_edge_in_world, gabriel_edge_kept,
+    gabriel_edges, is_road_tier, plan_connector, plan_roads_in_rect, rasterize_connector_in_chunk,
+    smooth_chaikin_int, ConnectorPlan, EdgeKey, RoadSpan, RoadsideAnchor, RoadsideKind, SpanKind,
+    COARSE_STEP, DEEP_OCEAN_Y, MAX_EDGE_LEN, MAX_EDGE_LEN_SQ, MAX_GRID_SIDE, WINDOW_PAD,
+};
+pub use settlement::{
+    build_settlement_ops, plan_settlement, Plot, PlotRect, SettlementAnchorKind, SettlementPlan,
+    SettlementRoadKind, SettlementRoadTile, SETTLEMENT_MAX_RADIUS,
+};
 pub use sieve::{dist_sq_i128, site_in_cell, sites_in_padded_rect, PlanCtx, PlannedSite, Rank};
 pub use stage::SiteStage;
+pub use tower_mats::{TowerMats, TOWER_EXTRA_BLOCKS};
+pub use towers::{
+    build_tower_ops, select_tower_archetype, tower_age_profile, tower_bounds, tower_p_eff_permille,
+    TowerArchetype, TowerOutput, TowerParams, SKYWATCH_MIN_RADIUS, TOWER_WEIGHTS,
+};
 pub use vista::{sites_in_rect, CoarseBox, SiteSummary};
 pub use weather::{apply_safety_to_chunk, weather_ops, AgeProfile, WeatherCtx, WeatherMats};
 
