@@ -70,6 +70,7 @@ impl VoxelGame {
             species,
             tiles,
             down: self.actor_is_down(a.id),
+            model: self.models.creatures.get(species),
         })
     }
 

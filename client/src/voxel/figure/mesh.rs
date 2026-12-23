@@ -1,7 +1,8 @@
 //! 把姿势套到骨架上，拼成网格。
 
 use super::gait::Pose;
-use super::style::{Bone, Style, TILE_NAMES, UNIT};
+use super::pack::FigureModel;
+use super::style::{builtin_bones, Bone, BoneSpec, Style, DEFAULT_ORDER, TILE_NAMES, UNIT};
 use super::Person;
 use crate::voxel::drops::{DropShape, FACES};
 use crate::voxel::held::{self, Quad};
@@ -11,6 +12,7 @@ use crate::voxel::CHUNK;
 use glam::{Affine3A, Quat, Vec3};
 use std::collections::BTreeMap;
 use std::f32::consts::PI;
+use std::sync::Arc;
 
 /// 一个要画的人。
 #[derive(Clone, Debug)]
@@ -25,12 +27,15 @@ pub struct FigureDraw {
     pub sky_light: u8,
     /// 手持物品按图标挤出的轮廓（[`held::slab`]），手坐标系；拿方块时不用。
     pub held_outline: Vec<Quad>,
+    /// 来自材质包的部件表覆写；为 `None` 时使用内置表。
+    pub model: Option<Arc<FigureModel>>,
 }
 
 /// 一只方块的六面贴图，顺序同 [`FACES`]：+X、-X、+Y、-Y、+Z（背后）、-Z（正面）。
 pub(in crate::voxel) struct Skin {
     pub tiles: [u16; 6],
     pub glow: bool,
+    pub uv: Option<[f32; 4]>,
 }
 
 pub(in crate::voxel) fn push_box(
@@ -40,7 +45,23 @@ pub(in crate::voxel) fn push_box(
     skin: &Skin,
     light: [u8; 2],
 ) {
-    const UV: [[u8; 2]; 4] = [[0, 1], [1, 1], [1, 0], [0, 0]];
+    const FULL_UV: [[u8; 2]; 4] = [[0, 1], [1, 1], [1, 0], [0, 0]];
+    let (uvs, uv_flag) = match skin.uv {
+        Some([u0, v0, u1, v1]) => {
+            let s = |t: f32| (t * FINE_UV_STEPS).round() as u8;
+            (
+                [
+                    [s(u0), s(v1)],
+                    [s(u1), s(v1)],
+                    [s(u1), s(v0)],
+                    [s(u0), s(v0)],
+                ],
+                flags::FINE_UV,
+            )
+        }
+        None => (FULL_UV, 0),
+    };
+    let face_flags = uv_flag | if skin.glow { flags::EMISSIVE } else { 0 };
     for (face, (n, r, u)) in FACES.iter().enumerate() {
         let (n, r, u) = (Vec3::from(*n), Vec3::from(*r), Vec3::from(*u));
         let normal = turned_normal(at.transform_vector3(n));
@@ -53,13 +74,13 @@ pub(in crate::voxel) fn push_box(
             out.vertices.push(ChunkVertex {
                 pos: at.transform_point3(corner).to_array(),
                 normal,
-                u: UV[k][0],
-                v: UV[k][1],
+                u: uvs[k][0],
+                v: uvs[k][1],
                 tile: skin.tiles[face],
                 block_light: if skin.glow { 255 } else { light[0] },
                 sky_light: light[1],
                 ao: 0,
-                flags: if skin.glow { flags::EMISSIVE } else { 0 },
+                flags: face_flags,
             });
         }
         out.indices
@@ -67,32 +88,54 @@ pub(in crate::voxel) fn push_box(
     }
 }
 
-/// 绕 `joint` 转 `q`。
-fn about(joint: Vec3, q: Quat) -> Affine3A {
+/// 绕 `joint_units`（1/40 格）转 `q`。
+fn about(joint_units: [f32; 3], q: Quat) -> Affine3A {
+    let joint = Vec3::from(joint_units) * UNIT;
     Affine3A::from_translation(joint) * Affine3A::from_quat(q) * Affine3A::from_translation(-joint)
 }
 
-/// 每根骨头从站直到当前姿势的变换，下标同 [`Bone`]。
-fn skeleton(pose: &Pose) -> [Affine3A; Bone::COUNT] {
-    let at = |x: f32, y: f32| Vec3::new(x, y, 0.) * UNIT;
+struct PoseFrame {
+    world: [Affine3A; Bone::COUNT],
+    parent: [Affine3A; Bone::COUNT],
+    rot: [Quat; Bone::COUNT],
+}
+
+fn bone_rotations(pose: &Pose) -> [Quat; Bone::COUNT] {
     let x = Quat::from_rotation_x;
-    let hips = Affine3A::from_translation(Vec3::Y * -pose.drop) * about(at(0., 31.), x(pose.prone));
-    let torso = hips * about(at(0., 33.), x(pose.lean));
-    let neck = Quat::from_rotation_y(-pose.head[0]) * x(pose.head[1]);
-    let mut bones = [hips; Bone::COUNT];
-    bones[Bone::Torso as usize] = torso;
-    bones[Bone::Head as usize] = torso * about(at(0., 55.), neck);
+    let mut rot = [Quat::IDENTITY; Bone::COUNT];
+    rot[Bone::Hips as usize] = x(pose.prone);
+    rot[Bone::Torso as usize] = x(pose.lean);
+    rot[Bone::Head as usize] = Quat::from_rotation_y(-pose.head[0]) * x(pose.head[1]);
     for (i, side) in [-1.0_f32, 1.0].into_iter().enumerate() {
-        let swing = Quat::from_rotation_z(side * pose.spread[i]) * x(pose.shoulder[i]);
-        let arm = torso * about(at(side * 11.5, 53.), swing);
-        bones[Bone::ArmL as usize + i] = arm;
-        bones[Bone::ForeL as usize + i] = arm * about(at(side * 11.8, 42.), x(pose.elbow[i]));
-        // 下沉时脚仍踩在地上：腿不跟着胯往下挪，只弯。
-        let leg = hips * about(at(side * 4.5, 31.), x(pose.hip[i]));
-        bones[Bone::ThighL as usize + i] = leg;
-        bones[Bone::ShinL as usize + i] = leg * about(at(side * 4.5, 16.5), x(pose.knee[i]));
+        rot[Bone::ArmL as usize + i] =
+            Quat::from_rotation_z(side * pose.spread[i]) * x(pose.shoulder[i]);
+        rot[Bone::ForeL as usize + i] = x(pose.elbow[i]);
+        rot[Bone::ThighL as usize + i] = x(pose.hip[i]);
+        rot[Bone::ShinL as usize + i] = x(pose.knee[i]);
     }
-    bones
+    rot
+}
+
+/// 每根骨头从站直到当前姿势的变换，按拓扑序计算，下标同 [`Bone`]。
+fn skeleton_with(
+    pose: &Pose,
+    bones: &[BoneSpec; Bone::COUNT],
+    order: &[usize; Bone::COUNT],
+) -> PoseFrame {
+    let drop = Affine3A::from_translation(Vec3::Y * -pose.drop);
+    let rot = bone_rotations(pose);
+    let mut world = [drop; Bone::COUNT];
+    let mut parent = [drop; Bone::COUNT];
+    for &idx in order {
+        let spec = bones[idx];
+        let base = match spec.parent {
+            Some(p) => world[p as usize],
+            None => drop,
+        };
+        parent[idx] = base;
+        world[idx] = base * about(spec.pivot, rot[idx]);
+    }
+    PoseFrame { world, parent, rot }
 }
 
 /// 手里的东西。模型与第一人称的手共用 [`held`]：原点在握点，+Y 向上，+Z 朝前。
@@ -135,24 +178,48 @@ fn push_figure(out: &mut MeshPart, feet: Vec3, d: &FigureDraw) {
     let light = [d.block_light, d.sky_light];
     let root =
         Affine3A::from_rotation_translation(p.turn * Quat::from_rotation_y(-d.pose.yaw), feet);
-    let bones = skeleton(&d.pose);
-    for part in d.style.parts() {
-        let (lo, hi) = (Vec3::from(part.lo) * UNIT, Vec3::from(part.hi) * UNIT);
-        let tile = |t: super::style::Tile| d.tiles[t as usize];
-        let mut tiles = [tile(part.all); 6];
-        for (face, own) in [(2, part.top), (4, part.back), (5, part.front)] {
-            if let Some(t) = own {
-                tiles[face] = tile(t);
-            }
+    let fore_r = if let Some(model) = d.model.as_deref() {
+        let frame = skeleton_with(&d.pose, &model.bones, &model.order);
+        for part in &model.parts {
+            let (lo, hi) = (Vec3::from(part.lo) * UNIT, Vec3::from(part.hi) * UNIT);
+            let idx = part.bone as usize;
+            let bone_tf = match part.pivot {
+                Some(pivot) => frame.parent[idx] * about(pivot, frame.rot[idx]),
+                None => frame.world[idx],
+            };
+            let at = root * bone_tf * Affine3A::from_translation((lo + hi) / 2.);
+            let skin = Skin {
+                tiles: part.faces.map(|t| d.tiles[t as usize]),
+                glow: part.glow,
+                uv: part.uv,
+            };
+            push_box(out, at, (hi - lo) / 2., &skin, light);
         }
-        let at = root * bones[part.bone as usize] * Affine3A::from_translation((lo + hi) / 2.);
-        let skin = Skin {
-            tiles,
-            glow: part.glow,
-        };
-        push_box(out, at, (hi - lo) / 2., &skin, light);
-    }
-    push_held(out, root * bones[Bone::ForeL as usize + 1], d, light);
+        frame.world[Bone::ForeR as usize]
+    } else {
+        let bones = builtin_bones();
+        let frame = skeleton_with(&d.pose, &bones, &DEFAULT_ORDER);
+        for part in d.style.parts() {
+            let (lo, hi) = (Vec3::from(part.lo) * UNIT, Vec3::from(part.hi) * UNIT);
+            let tile = |t: super::style::Tile| d.tiles[t as usize];
+            let mut tiles = [tile(part.all); 6];
+            for (face, own) in [(2, part.top), (4, part.back), (5, part.front)] {
+                if let Some(t) = own {
+                    tiles[face] = tile(t);
+                }
+            }
+            let at =
+                root * frame.world[part.bone as usize] * Affine3A::from_translation((lo + hi) / 2.);
+            let skin = Skin {
+                tiles,
+                glow: part.glow,
+                uv: None,
+            };
+            push_box(out, at, (hi - lo) / 2., &skin, light);
+        }
+        frame.world[Bone::ForeR as usize]
+    };
+    push_held(out, root * fore_r, d, light);
 }
 
 /// 所有人的网格，按所在区块分组；`revision` 每次要比上次大。
@@ -188,6 +255,7 @@ mod tests {
             block_light: 0,
             sky_light: 255,
             held_outline: Vec::new(),
+            model: None,
         }
     }
 

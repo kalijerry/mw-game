@@ -229,3 +229,45 @@ fn a_stale_pack_does_not_win_over_the_matching_one() {
     assert_eq!(find("old/mw-game", "elsewhere"), Some(old));
     std::fs::remove_dir_all(&root).unwrap();
 }
+
+#[test]
+fn entity_models_load_from_pack_with_partial_fallback() {
+    let dir = std::env::temp_dir().join(format!("mw-entity-pack-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&dir);
+    std::fs::create_dir_all(dir.join("models")).unwrap();
+    std::fs::write(
+        dir.join("models/creatures.json"),
+        r#"{"format":1,"unit":40,"models":{
+            "hound":{"parts":[{"name":"b","parent":"body","from":[-4,0,-4],"to":[4,10,4],"texture":"coat"}]},
+            "dairy":{"parts":[{"name":"bad","parent":"body","from":[4,0,0],"to":[2,1,1],"texture":"coat"}]}
+        }}"#,
+    )
+    .unwrap();
+    std::fs::write(
+        dir.join("models/players.json"),
+        r#"{"format":1,"unit":40,"models":{
+            "smith":{"parts":[{"name":"t","parent":"torso","from":[-6,30,-4],"to":[6,56,4],"texture":"coat"}]}
+        }}"#,
+    )
+    .unwrap();
+    let mut models = mw_scene::voxel::models::Models::default();
+    let warnings = super::load_entity_models(&dir, &mut models);
+    assert_eq!(warnings.len(), 1, "{warnings:?}");
+    assert!(models
+        .creatures
+        .get(mw_scene::voxel::creature::Species::Hound)
+        .is_some());
+    assert!(models
+        .creatures
+        .get(mw_scene::voxel::creature::Species::Dairy)
+        .is_none());
+    assert!(models
+        .figures
+        .get(mw_scene::voxel::figure::Style::Smith)
+        .is_some());
+    assert!(models
+        .figures
+        .get(mw_scene::voxel::figure::Style::Suit)
+        .is_none());
+    std::fs::remove_dir_all(&dir).unwrap();
+}

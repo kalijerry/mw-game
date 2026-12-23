@@ -6,6 +6,7 @@ import sys
 from pathlib import Path
 
 from PIL import Image
+from check_entity_models import check_entity_models
 from check_icons import check_icons
 from check_surfaces import check_surface_fields, check_surfaces
 from check_templates import LIMITS, check_tilt, expand
@@ -224,10 +225,8 @@ def check_pack(pack):
             with Image.open(path) as im:
                 if im.size != (32, 32):
                     errors.append(f"colormaps/{cmap}.png must be 32x32")
-    check_surfaces(pack, errors)
-    check_gui(pack, errors)
-    check_layers(pack, errors)
-    check_fonts(pack, errors)
+    check_surfaces(pack, errors); check_entity_models(pack, errors)
+    check_gui(pack, errors); check_layers(pack, errors); check_fonts(pack, errors)
     env = pack / "environment.json"
     if env.is_file():
         for color in re.findall(r'"(#[^"]*)"', env.read_text(encoding="utf-8")):

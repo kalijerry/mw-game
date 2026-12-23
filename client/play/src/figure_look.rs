@@ -65,6 +65,7 @@ impl VoxelGame {
             block_light: light.block * 17,
             sky_light: light.sky * 17,
             held_outline: Vec::new(),
+            model: self.models.figures.get(style),
         }
     }
 }

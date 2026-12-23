@@ -25,6 +25,7 @@ pub mod lamps;
 pub mod light;
 pub mod mesh;
 pub mod mist;
+mod model_json;
 pub mod models;
 pub mod monitor;
 pub mod mood;

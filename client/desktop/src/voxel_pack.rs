@@ -115,12 +115,35 @@ pub fn models() -> (Models, Vec<String>) {
             if !rigs.is_empty() {
                 models.add_rigs(&blocks, &rigs)?;
             }
-            Ok(models)
+            let warnings = load_entity_models(&dir, &mut models);
+            Ok((models, warnings))
         });
     match built {
-        Ok(models) => (models, Vec::new()),
+        Ok((models, warnings)) => (models, warnings),
         Err(e) => (Models::default(), vec![format!("三维模型不可用：{e}")]),
     }
+}
+
+/// 读取可选的 `models/creatures.json` 与 `models/players.json`；缺失或无效条目回退到内置表。
+pub(super) fn load_entity_models(dir: &Path, models: &mut Models) -> Vec<String> {
+    let mut warnings = Vec::new();
+    if let Ok(creatures) = fs::read_to_string(dir.join("models/creatures.json")) {
+        warnings.extend(
+            models
+                .add_creatures(&creatures)
+                .into_iter()
+                .map(|w| format!("models/creatures.json：{w}")),
+        );
+    }
+    if let Ok(players) = fs::read_to_string(dir.join("models/players.json")) {
+        warnings.extend(
+            models
+                .add_figures(&players)
+                .into_iter()
+                .map(|w| format!("models/players.json：{w}")),
+        );
+    }
+    warnings
 }
 
 /// 花草按贴图的不透明范围定点选盒。
