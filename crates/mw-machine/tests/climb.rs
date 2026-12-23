@@ -234,7 +234,9 @@ fn every_ladder_leads_onto_something() {
                         yard.walk(&mut body, way, AHEAD, 0.1);
                         let y = body.pos.as_vec3().y;
                         if body.on_ground && y > l.high.y - 0.1 {
-                            return y;
+                            // 再往前走一步，得还在上面。
+                            yard.walk(&mut body, way, AHEAD, 0.2);
+                            return body.pos.as_vec3().y;
                         }
                         top = top.max(y.min(l.high.y - 0.11));
                     }
