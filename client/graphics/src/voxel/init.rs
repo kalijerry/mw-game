@@ -107,6 +107,7 @@ impl VoxelRenderer {
             plumes: Default::default(),
             particles: Default::default(),
             crack: Default::default(),
+            armor_overlay: Default::default(),
             pack_origin: used.origin.clone(),
             origin: Default::default(),
             pack: used,
