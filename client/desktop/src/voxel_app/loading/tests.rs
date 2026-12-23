@@ -7,8 +7,6 @@ use super::worker::continue_flow::{
     build_continue_failure, build_continue_notes, run_continue_with, ContinueHooks,
 };
 use super::worker::{finish_single, PreparedWorld, WorkerMsg};
-use mw_play::VoxelGame;
-use mw_stream::StreamConfig;
 use mw_ui::loading_screen::{LoadingKind, LoadingPhase};
 use std::path::PathBuf;
 use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
@@ -24,13 +22,7 @@ fn temp_dir(tag: &str) -> PathBuf {
 }
 
 pub(super) fn memory_prepared() -> PreparedWorld {
-    let cfg = StreamConfig {
-        radius_h: 2,
-        radius_v: 1,
-        threads: 1,
-        ..Default::default()
-    };
-    let game = VoxelGame::new(7, cfg).unwrap();
+    let game = crate::test_world::empty();
     PreparedWorld {
         world: None,
         settings: mw_ui::Settings::default(),

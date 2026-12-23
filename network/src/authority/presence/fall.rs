@@ -118,7 +118,8 @@ impl AuthorityState {
                 .map(|s| self.players.registry().get(s.item));
             held.is_some_and(|d| d.key == "glider")
         });
-        if gliding && !pose.crouching {
+        // 滑翔只看手上拿的，潜行与否都算，和客户端的下落物理一致。
+        if gliding {
             return true;
         }
         let (Ok(snap), Ok(reg)) = (self.terrain_snapshot(), reference()) else {

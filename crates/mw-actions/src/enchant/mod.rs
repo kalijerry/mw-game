@@ -3,6 +3,7 @@
 //! 全部校验与扣料经 `mw-enchant` 与 `mw-mod-player` 的 `PlayerStage` 原子执行：
 //! 任一步骤失败则整笔拒绝，零扣料、零历练损失，且绝不静默丢弃携带 `ItemData` 的物品堆。
 
+mod dig;
 mod mining;
 mod tx;
 mod tx_disenchant;
@@ -10,6 +11,7 @@ mod tx_fuse;
 mod tx_inscribe;
 mod xp;
 
+pub use dig::{plan_dig, DigState, DigTuning, DigWorld};
 pub use mining::{
     greed_xp_bonus, is_silk_target, is_vein_target, ore_fortune_bonus, smelt_output,
     tool_wear_for_break,

@@ -8,7 +8,9 @@ use crate::vehicles::motion::Rails;
 use glam::{DQuat, DVec3, EulerRot};
 use mw_fleet::RiderView;
 use mw_motion::{Pose, Time};
-use mw_passengers::{deck_view, steps_between, Deck, Place, Stage, Walker, WorldView, REST_MS};
+use mw_passengers::{
+    deck_view, rideable_on_deck, steps_between, Deck, Place, Stage, Walker, WorldView, REST_MS,
+};
 use mw_runtime::local::Interval;
 use mw_runtime::{ActorPose, ActorRecord};
 use mw_scene::voxel::actors::ActorRenderInstance;
@@ -18,6 +20,8 @@ use mw_space_walk::ring_shape_of;
 use mw_transport::CART_KIND;
 use std::collections::BTreeMap;
 use std::f64::consts::{PI, TAU};
+
+mod ride;
 
 /// 一个空间：方块，大环或载具，以及物理步结束时的真实姿态。
 struct Hull<'a> {
@@ -203,7 +207,9 @@ impl VoxelGame {
         let near = |r: &&ActorRecord| {
             let c = r.pose.chunk();
             let at = r.pose.pos_mm.map(|v| (v as f64) / 1_000.0);
-            Some(r.id) != riding
+            let keep_riding =
+                Some(r.id) != riding || actors.kind_name(r.kind).is_some_and(rideable_on_deck);
+            keep_riding
                 && sim.contains(mw_world::ChunkPos::new(c.x, c.y, c.z))
                 && (actors.crew.holds(r.id) || decks.iter().any(|d| d.covers(at)))
         };
@@ -227,14 +233,19 @@ impl VoxelGame {
         self.dim.actors.crew.holds(id) || self.dim.spaces.riders.0.contains_key(&id)
     }
 
-    /// 在会动的甲板上就不能骑，告诉玩家为什么。
+    /// 在会动的甲板上：坐骑和船可以骑，矿车等仍拒绝并提示原因。
     pub(crate) fn refuse_on_deck(&mut self, id: u64) -> bool {
         let held = self.on_deck(id);
-        if held {
+        let rideable = self
+            .actor_record(id)
+            .and_then(|r| self.dim.actors.kind_name(r.kind))
+            .is_some_and(rideable_on_deck);
+        let refuse = held && !rideable;
+        if refuse {
             let why = crate::i18n::tr("play.vehicle.on_deck");
             self.life.pending_notices.push(why);
         }
-        held
+        refuse
     }
 
     /// 甲板上的生物按画面里的车身重新摆，跟着一起歪。
@@ -263,7 +274,7 @@ impl VoxelGame {
             let Some(deck) = self.dim.spaces.seen(key, now_ms) else {
                 continue;
             };
-            a.pos = deck.point_out(at).map(|v| v as f32);
+            a.pos = deck.point_out(at);
             let turn = DQuat::from_array(deck.turn_at(at).0).normalize();
             let own = DQuat::from_rotation_y(yaw);
             let (yaw, lean, roll) = (turn * own).to_euler(EulerRot::YXZ);

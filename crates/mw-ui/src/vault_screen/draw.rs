@@ -1,51 +1,72 @@
-//! 合成终端窗口的绘制：钢板外壳、物品网格、侧栏与悬停提示。
+//! 合成终端窗口的绘制：精密冷钢外壳、真实液色流体格、阈值盘占用条、图标侧栏与悬停提示。
 
 use mw_items::{ItemId, ItemRegistry, PlayerInv};
 
 use super::*;
-use crate::draw::{Align, Color, DrawList};
-use crate::metal::{grouped, metal_panel, scrollbar, short_count, side_button, well};
+use crate::draw::{Align, Color, DrawList, FontStyle, IconKind};
+use crate::metal::{
+    grouped, metal_bar, metal_panel, scrollbar, short_count, side_icon_button, slot_radius,
+    threshold_color, well,
+};
+use crate::recipe_window::fluid_color;
+use crate::tokens::FONT_MICRO;
 use crate::widgets::{text_field, tooltip_lines};
 
 impl VaultScreen {
+    /// 设置流体条目编号到稳定流体标识的映射，供格子复用 `recipe_window::fluid_color`。
+    pub fn set_fluid_keys(&mut self, keys: HashMap<u32, String>) {
+        self.fluid_keys = keys;
+    }
+
+    pub(super) fn fluid_key_of<'a>(&'a self, row: &'a VaultRow) -> &'a str {
+        self.fluid_keys
+            .get(&row.key)
+            .map_or(row.name.as_str(), String::as_str)
+    }
+
     pub fn draw(&self, items: &ItemRegistry, player: &PlayerInv, out: &mut DrawList) {
-        out.fill(Rect::new(0.0, 0.0, self.size.0, self.size.1), SCRIM);
+        let tokens = out.look.tokens();
+        out.fill(
+            Rect::new(0.0, 0.0, self.size.0, self.size.1),
+            tokens.bg_scrim,
+        );
         metal_panel(out, self.rect, &crate::i18n::tr("ui.vault.title"));
         let hover = |r: Rect| r.contains(self.pointer.0, self.pointer.1);
         self.draw_search(out);
-        let tab = match self.query.tab {
-            VaultTab::Both => "ui.vault.tab.all",
-            VaultTab::Items => "ui.vault.tab.items",
-            VaultTab::Fluids => "ui.vault.tab.fluids",
+        let (tab_key, tab_icon, tab_on) = match self.query.tab {
+            VaultTab::Both => ("ui.vault.tab.all", IconKind::Vault, false),
+            VaultTab::Items => ("ui.vault.tab.items", IconKind::Process, true),
+            VaultTab::Fluids => ("ui.vault.tab.fluids", IconKind::Fluid, true),
         };
-        let sort = match self.query.sort {
-            VaultSort::Name => "ui.vault.side.name",
-            VaultSort::Count => "ui.vault.side.count",
+        let (sort_key, sort_icon, sort_on) = match self.query.sort {
+            VaultSort::Name => ("ui.vault.side.name", IconKind::Search, false),
+            VaultSort::Count => ("ui.vault.side.count", IconKind::Logistics, true),
         };
-        let dir = if self.query.descending {
-            "ui.vault.side.desc"
+        let (dir_key, dir_icon, dir_on) = if self.query.descending {
+            ("ui.vault.side.desc", IconKind::ArrowDown, true)
         } else {
-            "ui.vault.side.asc"
+            ("ui.vault.side.asc", IconKind::ArrowUp, false)
         };
-        let glyphs = [
-            crate::i18n::tr(tab),
-            crate::i18n::tr(sort),
-            crate::i18n::tr(dir),
+        let side_items = [
+            (tab_icon, tab_key, tab_on),
+            (sort_icon, sort_key, sort_on),
+            (dir_icon, dir_key, dir_on),
         ];
-        for (i, g) in glyphs.iter().enumerate() {
+        for (i, (icon, key, on)) in side_items.iter().enumerate() {
             let r = self.side_rect(i);
-            side_button(out, r, g, hover(r), false);
+            side_icon_button(out, r, *icon, &crate::i18n::tr(key), hover(r), *on);
         }
         let jobs = self.side_rect(JOBS_BUTTON);
-        side_button(
+        side_icon_button(
             out,
             jobs,
+            IconKind::Refresh,
             &crate::i18n::tr("ui.vault.side.jobs"),
             hover(jobs),
             false,
         );
         self.draw_dispatch_button(out);
-        for i in 0..COLS * VISIBLE_ROWS {
+        for i in 0..COLS * self.lines {
             let r = self.cell_rect(i);
             well(out, r, hover(r) && self.row_at(i).is_some());
             if let Some(row) = self.row_at(i) {
@@ -63,29 +84,76 @@ impl VaultScreen {
         self.draw_dispatch_modal(items, out);
     }
 
-    /// 标题栏右侧的盘占用；没有盘或盘满了用警示色。
+    /// 标题栏右侧的盘占用：微型阈值变色进度条（>85% 琥珀、满盘绯红）+ 等宽读数。
     fn draw_disks(&self, out: &mut DrawList) {
+        let tokens = out.look.tokens();
         let d = self.disks;
-        let full = d.used >= d.cap || d.kinds >= d.kinds_cap;
-        let text = if d.disks == 0 {
-            crate::i18n::tr("ui.vault.no_disk")
+        let x = self.rect.x + 100.0;
+        let avail_w = (self.rect.right() - PAD - x).max(0.0);
+        if d.disks == 0 {
+            let text = crate::i18n::tr("ui.vault.no_disk");
+            out.styled_text(
+                x,
+                self.rect.y + 9.0,
+                text,
+                FONT_MICRO,
+                FontStyle::Semibold,
+                Some(avail_w),
+                tokens.func_danger.fg,
+                Align::Left,
+            );
+            return;
+        }
+        let byte_frac = if d.cap == 0 {
+            1.0
         } else {
-            let (used, cap) = (grouped(d.used), grouped(d.cap));
-            let (kinds, kinds_cap) = (d.kinds.to_string(), d.kinds_cap.to_string());
-            let args = [
-                ("used", used.as_str()),
-                ("cap", cap.as_str()),
-                ("kinds", kinds.as_str()),
-                ("kinds_cap", kinds_cap.as_str()),
-            ];
-            crate::i18n::tr_args("ui.vault.disk_use", &args)
+            (d.used as f32 / d.cap as f32).clamp(0.0, 1.0)
         };
-        out.text(
-            self.rect.x + 100.0,
-            self.rect.y + 10.0,
-            &text,
-            TEXT_SIZE,
-            if full { WARN } else { TEXT_DIM },
+        let kind_frac = if d.kinds_cap == 0 {
+            1.0
+        } else {
+            (d.kinds as f32 / d.kinds_cap as f32).clamp(0.0, 1.0)
+        };
+        let bar_c = threshold_color(tokens, byte_frac, 0.85, 1.0, tokens.func_vault.fg);
+        let kind_c = threshold_color(tokens, kind_frac, 0.85, 1.0, tokens.func_process.fg);
+        let half = ((avail_w - 6.0) * 0.5).max(16.0);
+        metal_bar(
+            out,
+            Rect::new(x, self.rect.y + 20.0, half, 4.0),
+            byte_frac,
+            bar_c,
+        );
+        metal_bar(
+            out,
+            Rect::new(x + half + 6.0, self.rect.y + 20.0, half, 4.0),
+            kind_frac,
+            kind_c,
+        );
+        let (used, cap) = (grouped(d.used), grouped(d.cap));
+        let (kinds, kinds_cap) = (d.kinds.to_string(), d.kinds_cap.to_string());
+        let args = [
+            ("used", used.as_str()),
+            ("cap", cap.as_str()),
+            ("kinds", kinds.as_str()),
+            ("kinds_cap", kinds_cap.as_str()),
+        ];
+        let text = crate::i18n::tr_args("ui.vault.disk_use", &args);
+        let full = d.used >= d.cap || d.kinds >= d.kinds_cap;
+        let fg = if full {
+            tokens.func_danger.fg
+        } else if byte_frac >= 0.85 || kind_frac >= 0.85 {
+            tokens.func_power.fg
+        } else {
+            tokens.text_secondary
+        };
+        out.styled_text(
+            x,
+            self.rect.y + 7.0,
+            text,
+            FONT_MICRO,
+            FontStyle::MonoNumeric,
+            Some(avail_w),
+            fg,
             Align::Left,
         );
     }
@@ -105,26 +173,45 @@ impl VaultScreen {
     }
 
     fn draw_row(&self, out: &mut DrawList, items: &ItemRegistry, r: Rect, row: &VaultRow) {
+        let tokens = out.look.tokens();
         let icon = r.inset(4.0);
         if !row.fluid && (row.key as usize) < items.len() {
             let id = ItemId(row.key);
             out.item(icon, id, Color::rgb(items.get(id).color));
         } else {
-            // 流体没有物品图标，画一块青色液面。
-            out.fill(icon.inset(3.0), CYAN_DIM);
-            out.frame(icon.inset(3.0), CYAN, 1.0);
+            // 流体复用 recipe_window::fluid_color 同源色表，带顶部液面高光线。
+            let liq = icon.inset(2.0);
+            let rad = slot_radius(out.look);
+            let col = fluid_color(self.fluid_key_of(row));
+            out.fill_rounded(liq, rad, col);
+            out.fill(
+                Rect::new(liq.x + 1.0, liq.y + 1.0, (liq.w - 2.0).max(0.0), 1.5),
+                tokens.text_primary.with_alpha(185),
+            );
+            out.frame_rounded(liq, rad, tokens.border_default, 1.0);
         }
-        // 流体按桶显示，不足一桶写毫升。
         let label = match (row.fluid, row.count) {
             (_, 0) if row.craftable => crate::i18n::tr("ui.vault.make"),
             (true, n) if n < BUCKET_ML => format!("{n}mL"),
             (true, n) => format!("{}B", short_count(n / BUCKET_ML)),
             (false, n) => short_count(n),
         };
-        let at = (r.right() - 2.0, r.bottom() - 12.0);
-        crate::widgets::count_text(out, at, &label, 10.0);
+        let plate_r = Rect::new(r.x + 2.0, r.bottom() - 12.5, (r.w - 4.0).max(0.0), 10.5);
+        out.fill(plate_r, tokens.surface_recessed.with_alpha(175));
+        out.styled_text(
+            r.right() - 2.5,
+            r.bottom() - 12.0,
+            label,
+            FONT_MICRO,
+            FontStyle::MonoNumeric,
+            Some((r.w - 4.0).max(8.0)),
+            tokens.text_primary,
+            Align::Right,
+        );
         if row.craftable {
-            out.fill(Rect::new(r.x + 2.0, r.y + 2.0, 4.0, 4.0), CYAN);
+            let badge = Rect::new(r.x + 2.0, r.y + 2.0, 5.0, 5.0);
+            out.fill_rounded(badge, slot_radius(out.look), tokens.func_vault.fg);
+            out.frame_rounded(badge, slot_radius(out.look), tokens.border_default, 0.5);
         }
     }
 
@@ -157,7 +244,6 @@ impl VaultScreen {
             grouped(row.count)
         };
         let stored = crate::i18n::tr_args("ui.vault.tip.stored", &[("n", &amount)]);
-        // 液体不能手取，也进不了合成区。
         let hints: &[&str] = if row.fluid {
             &["ui.vault.tip.fluid"]
         } else {

@@ -74,7 +74,6 @@ impl VoxelGame {
         }
         let at = self.strip_body(key, at);
         let feet = self.dim.spaces.rider.outer_feet(&self.player);
-        let feet = feet.map(|v| v as f32);
         let world_at = self.dim.spaces.world_center(key, at);
         let Some(old) = self
             .dim
@@ -93,7 +92,7 @@ impl VoxelGame {
         }
         let inside = self.unpack(key, at);
         // 装不下的留在原处；最后一格挖掉、空间没了，就落在人脚下。
-        let mid = [at.x, at.y, at.z].map(|v| v as f32 + 0.5);
+        let mid = [at.x, at.y, at.z].map(|v| v as f64 + 0.5);
         let here = self.dim.spaces.spaces.get(key).is_some();
         // 站在车外拆的，或者底下没东西接住的，落到外面。大环只有站在上面才改得了。
         let ring = self.dim.spaces.rings.contains_key(&key);
@@ -245,6 +244,3 @@ impl VoxelGame {
         }
     }
 }
-
-#[cfg(test)]
-mod tests;

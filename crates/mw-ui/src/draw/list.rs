@@ -3,6 +3,7 @@
 use mw_items::ItemId;
 
 use super::primitives::{Corners, FontStyle, GradientDir, IconKind, Shadow};
+use super::semantics::{semantics_enabled, UiNodeHint};
 use super::{Align, Color, DrawCmd, Rect, SkinSpan};
 use crate::skin::Look;
 
@@ -13,6 +14,8 @@ pub struct DrawList {
     pub cmds: Vec<DrawCmd>,
     /// 与 `cmds` 对齐的界面元素皮肤区间；无覆盖时由后端回退到普通命令。
     pub skins: Vec<SkinSpan>,
+    /// 可选语义节点提示（默认 `None`，关闭时不分配）。
+    pub(crate) semantics: Option<Vec<UiNodeHint>>,
     /// 当前外观，见 [`crate::skin`]。
     pub(crate) look: Look,
 }
@@ -28,10 +31,44 @@ impl DrawList {
         self.look = look;
     }
 
-    /// 清空绘制命令与皮肤区间，保留容量复用。
+    /// 清空绘制命令、皮肤区间与已采集语义提示，保留容量复用。
     pub fn clear(&mut self) {
         self.cmds.clear();
         self.skins.clear();
+        if let Some(hints) = &mut self.semantics {
+            hints.clear();
+        }
+    }
+
+    /// 开关当前列表的语义提示收集（关闭时释放为 `None`，默认零分配）。
+    pub fn set_collect_semantics(&mut self, enabled: bool) {
+        if enabled {
+            if self.semantics.is_none() {
+                self.semantics = Some(Vec::new());
+            }
+        } else {
+            self.semantics = None;
+        }
+    }
+
+    /// 当前列表是否正在收集语义提示。
+    pub fn wants_semantics(&self) -> bool {
+        self.semantics.is_some() || semantics_enabled()
+    }
+
+    /// 仅在启用语义提示收集时调用 `make` 并记录节点提示（默认零分配）。
+    pub fn hint(&mut self, make: impl FnOnce() -> UiNodeHint) {
+        if self.semantics.is_none() && semantics_enabled() {
+            self.semantics = Some(Vec::new());
+        }
+        if let Some(hints) = &mut self.semantics {
+            hints.push(make());
+        }
+    }
+
+    /// 读取当前帧已采集的语义节点提示（未启用时为空切片）。
+    pub fn hints(&self) -> &[UiNodeHint] {
+        self.semantics.as_deref().unwrap_or(&[])
     }
 
     /// 记录 `element` 的回退绘制命令区间；启用皮肤贴图覆盖时后端可用贴图替代这段命令。

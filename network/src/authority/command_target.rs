@@ -72,6 +72,8 @@ impl AuthorityCommand {
                 | Self::Vehicle { .. }
                 | Self::Deck(_)
                 | Self::Village { .. }
+                // 铭刻只改自己的背包和历练，回执不带目标区块。
+                | Self::Enchant(_)
         ) || chunk == self.chunk_pos()
     }
 

@@ -43,11 +43,13 @@ impl AuthorityState {
             ),
             world_seed: 0,
             xp: Default::default(),
+            dig: Default::default(),
             chests: super::super::chests::ChestHost::new(Arc::new(
                 mw_sandbox::builtin().unwrap().0,
             )),
             save_dir: std::path::PathBuf::new(),
             resident: Default::default(),
+            evictable: Default::default(),
             last_in_window: Default::default(),
             force_loaded: Default::default(),
             spawn: None,
@@ -150,6 +152,7 @@ impl AuthorityState {
         );
         slot.wildlife.set_gravity(accel);
         slot.decks.set_dim_gravity(field);
+        slot.space_drops.set_dim(id.as_str());
         slot.space_drops.set_dim_gravity(accel);
         self.parked.insert(id, slot);
     }

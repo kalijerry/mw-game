@@ -38,7 +38,7 @@ pub(in crate::authority) fn shoot(
     let AuthorityCommand::Shoot { dir, held_ms } = *cmd else {
         bail!("not a shoot command");
     };
-    if st.combat.is_none() || !st.cur_dim.is_main() {
+    if st.combat.is_none() {
         bail!("combat unavailable");
     }
     st.ensure_player(player, ticket, now)?;

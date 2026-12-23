@@ -39,3 +39,15 @@ fn removing_clears_the_list_at_that_place() {
     p.remove();
     assert_eq!(p.out, Some(list_item(0, &[])));
 }
+
+#[test]
+fn valid_script_populates_bounded_matched_item_preview_list() {
+    let items = items();
+    let mut p = panel(Some(1), TEMPLATE);
+    assert!(matches!(p.check(&items), Ok(n) if *n > 0));
+    assert!(!p.preview_items().is_empty());
+    assert!(p.preview_items().len() <= 12);
+    p.text = "function accept(item) return".into();
+    assert!(p.check(&items).is_err());
+    assert!(p.preview_items().is_empty());
+}

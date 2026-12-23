@@ -2,7 +2,7 @@
 //!
 //! 单机与联机共用 `mw_vault_host::craft_op` 规划与玩家背包差量应用，保证库存与槽位哈希完全一致。
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, HashMap};
 
 use crate::game::VoxelGame;
 use mw_items::{Grid, ItemId, ItemStack, PlayerInv};
@@ -70,7 +70,30 @@ impl VoxelGame {
         term: BlockPos,
         pattern: &Pattern,
     ) -> Option<CraftPreview> {
-        self.vault_craft_preview_with_player(term, pattern, &PlayerInv::new())
+        let entries = self.vault_entries(term, &Terminal::default())?;
+        let have: HashMap<u32, u64> = entries
+            .iter()
+            .filter(|e| e.medium == Medium::Item)
+            .map(|e| (e.key, e.count))
+            .collect();
+        self.craft_preview_from(pattern, &have)
+    }
+
+    /// 同 [`Self::vault_craft_preview`]，现货由调用方给（联机时是服务端发来的终端内容）。
+    pub fn craft_preview_from(
+        &self,
+        pattern: &Pattern,
+        have: &HashMap<u32, u64>,
+    ) -> Option<CraftPreview> {
+        let (out, need) = self.craft_plan(pattern)?;
+        let ready = need
+            .iter()
+            .all(|s| have.get(&s.item.0).copied().unwrap_or(0) >= u64::from(s.count));
+        Some(CraftPreview {
+            item: out.item.0,
+            count: out.count,
+            ready,
+        })
     }
 
     /// 摆放的成品预览（汇总库网库存 + 玩家背包/行囊/副手）。终端不在线或无配方时为 `None`。
@@ -129,7 +152,7 @@ impl VoxelGame {
         )
     }
 
-    /// 单机原子执行库网终端单步或连锁合成（与服务端 `exec_vault/craft.rs` 共用同一规划与背包逻辑）。
+    /// 单机原子执行库网终端单步或连锁合成（与服务端 `exec_vault/chain_craft.rs` 共用同一规划与背包逻辑）。
     pub fn vault_craft_steps(
         &mut self,
         term: BlockPos,

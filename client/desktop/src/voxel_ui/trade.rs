@@ -93,16 +93,50 @@ impl VoxelUi {
             return false;
         };
         let offers = self.ui.with_survival(|s| game.villager_offers(id, s));
+        let job = tr(profession_key(who.profession));
         let title = tr_args(
             "ui.trade.title",
-            &[
-                ("name", who.name.as_str()),
-                ("job", &tr(profession_key(who.profession))),
-            ],
+            &[("name", who.name.as_str()), ("job", &job)],
         );
-        let coins = tr_args("ui.trade.coins", &[("coins", &game.coins().to_string())]);
+        let coins_val = game.coins();
+        let coins = tr_args("ui.trade.coins", &[("coins", &coins_val.to_string())]);
         let buttons = offers.iter().map(label).collect();
-        self.ui.ui.open_site(title, vec![coins], buttons);
+        self.ui.ui.open_site(title, vec![coins.clone()], buttons);
+        #[cfg(feature = "factory")]
+        let view = super::site_view::build_trade(
+            who.name.clone(),
+            job,
+            coins,
+            coins_val,
+            &offers,
+            self.ui.items(),
+        );
+        #[cfg(not(feature = "factory"))]
+        let view = mw_ui::SiteView::Trade(mw_ui::site_screen::TradeView {
+            villager_name: who.name.clone(),
+            profession: job,
+            coins_label: coins,
+            coins_value: coins_val,
+            offers: offers
+                .iter()
+                .enumerate()
+                .map(|(action_idx, o)| mw_ui::site_screen::TradeOfferView {
+                    item: None,
+                    color: [160, 150, 120],
+                    name: o.item.clone(),
+                    count: o.count,
+                    coins: o.coins,
+                    side: match o.side {
+                        Side::Sell => mw_ui::site_screen::TradeSide::Sell,
+                        Side::Buy => mw_ui::site_screen::TradeSide::Buy,
+                    },
+                    ready: o.ready,
+                    sold_out: o.sold_out,
+                    action_idx,
+                })
+                .collect(),
+        });
+        self.ui.ui.set_site_view(view);
         if let Some(open) = self.trading.as_mut() {
             open.offers = offers.into_iter().map(|o| o.offer).collect();
         }

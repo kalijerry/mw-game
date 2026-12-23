@@ -11,7 +11,7 @@ use mw_coord::Coord;
 use mw_runtime::World;
 use mw_world::ChunkPos;
 use mw_worldgen::dimension::DimensionId;
-use std::collections::{BTreeMap, BTreeSet, VecDeque};
+use std::collections::{BTreeMap, BTreeSet};
 use std::sync::{Arc, RwLock};
 
 /// 发布缓存：区块位置到已编码场景。
@@ -20,7 +20,8 @@ pub(crate) type Pubs = Arc<RwLock<BTreeMap<ChunkPos, Arc<Publication>>>>;
 /// 一个维度独有的模拟状态。
 pub(in crate::authority) struct DimSlot {
     pub(super) world: World,
-    pub(super) resident: VecDeque<ChunkPos>,
+    pub(super) resident: BTreeSet<ChunkPos>,
+    pub(super) evictable: super::evict::Evictable,
     pub(super) last_in_window: BTreeMap<ChunkPos, u64>,
     pub(super) force_loaded: BTreeSet<ChunkPos>,
     pub(super) dirty_chunks: BTreeSet<ChunkPos>,
@@ -54,6 +55,8 @@ pub(in crate::authority) struct DimSlot {
     /// 该维度的农田与畜栏：按坐标记录，维度之间互不串用。
     pub(super) farm: Option<crate::authority::farm::FarmServer>,
     pub(super) husbandry: Option<crate::authority::husbandry::HusbandryServer>,
+    /// 该维度的敌怪与工作犬：刷怪、命中各维度分开。
+    pub(super) combat: Option<crate::authority::combat::CombatServer>,
     /// 空维度延迟装配工厂线的参数，首次挂载区块或重放日志时才真正开厂。
     pub(super) factory_lazy: Option<super::dim_build::LazyFactory>,
 }
@@ -81,7 +84,8 @@ impl DimSlot {
             last_terrain_rev: world.revision(super::TERRAIN_ID).unwrap_or(0),
             last_drops_rev: world.revision(super::DROPS_ID).unwrap_or(0),
             world,
-            resident: VecDeque::new(),
+            resident: BTreeSet::new(),
+            evictable: Default::default(),
             last_in_window: BTreeMap::new(),
             force_loaded: BTreeSet::new(),
             dirty_chunks: BTreeSet::new(),
@@ -104,6 +108,7 @@ impl DimSlot {
             factory_lazy: None,
             farm: None,
             husbandry: None,
+            combat: None,
         }
     }
 }
@@ -113,6 +118,7 @@ impl AuthorityState {
         use std::mem::swap;
         swap(&mut self.world, &mut slot.world);
         swap(&mut self.resident, &mut slot.resident);
+        swap(&mut self.evictable, &mut slot.evictable);
         swap(&mut self.last_in_window, &mut slot.last_in_window);
         swap(&mut self.force_loaded, &mut slot.force_loaded);
         swap(&mut self.dirty_chunks, &mut slot.dirty_chunks);
@@ -137,6 +143,7 @@ impl AuthorityState {
         swap(&mut self.factory_lazy, &mut slot.factory_lazy);
         swap(&mut self.farm, &mut slot.farm);
         swap(&mut self.husbandry, &mut slot.husbandry);
+        swap(&mut self.combat, &mut slot.combat);
     }
 
     /// 容器差量对应的日志部分；额外维度的域名带 `@维度标识`。
@@ -173,6 +180,17 @@ impl AuthorityState {
     /// 已建成实例的额外维度，升序。
     pub(in crate::authority) fn extra_dims(&self) -> Vec<DimensionId> {
         self.parked.keys().cloned().collect()
+    }
+
+    /// 各维度的战斗宿主：当前换入的这一份和停放着的。
+    #[cfg(feature = "combat")]
+    pub(in crate::authority) fn combats_mut(
+        &mut self,
+    ) -> impl Iterator<Item = &mut crate::authority::combat::CombatServer> {
+        let parked = self.parked.values_mut().map(|slot| &mut slot.combat);
+        std::iter::once(&mut self.combat)
+            .chain(parked)
+            .filter_map(Option::as_mut)
     }
 
     /// 在维度 `dim` 的模拟实例上运行 `f`。该维度没有实例时返回错误，`f` 不运行。

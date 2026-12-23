@@ -22,16 +22,16 @@ pub(super) fn frame_out(b: &mut Stepper) -> FrameOutput {
 }
 
 /// 本帧的（准星目标，眼睛，视线）。
-fn sight(b: &mut Stepper) -> (Option<Hit>, [f32; 3], [f32; 3]) {
+fn sight(b: &mut Stepper) -> (Option<Hit>, [f64; 3], [f32; 3]) {
     let out = frame_out(b);
-    let eye = out.camera.eye.as_vec3().to_array();
+    let eye = out.camera.eye.to_array();
     (out.target, eye, b.game.player().look.direction().to_array())
 }
 
 /// 中键一次，并等服务端认账。
 fn middle_click(
     b: &mut Stepper,
-    (hit, eye, dir): (Option<Hit>, [f32; 3], [f32; 3]),
+    (hit, eye, dir): (Option<Hit>, [f64; 3], [f32; 3]),
 ) -> Option<String> {
     let mut s = Survival {
         inv: &mut b.inv,
@@ -93,7 +93,7 @@ fn middle_click_on_water_or_lava_picks_the_matching_bucket() {
     creative(b);
     look_down(b);
     let (_, eye, dir) = sight(b);
-    let p = glam::Vec3::from_array(eye) + glam::Vec3::from_array(dir) * 1.2;
+    let p = glam::DVec3::from_array(eye) + glam::Vec3::from_array(dir).as_dvec3() * 1.2;
     let [x, y, z] = p.to_array().map(|v| v.floor() as Coord);
     let spot = BlockPos::new(x, y, z);
     for (block, bucket) in [("base:water", "bucket_water"), ("base:lava", "bucket_lava")] {
@@ -112,6 +112,36 @@ fn middle_click_on_water_or_lava_picks_the_matching_bucket() {
         b.inv.held().is_some_and(|s| s.item == lava)
     })
     .unwrap();
+}
+
+#[test]
+fn middle_click_with_the_eyes_in_fluid_picks_the_aimed_block() {
+    let mut w = world(2026);
+    let b = &mut w.bench;
+    creative(b);
+    look_down(b);
+    let seen = sight(b);
+    assert!(seen.0.is_some(), "低头看脚下有目标方块");
+    let want = b
+        .game
+        .pick_target(seen.0, seen.1, seen.2)
+        .expect("脚下的方块有对应物品");
+    for block in ["base:water", "base:lava"] {
+        let (_, eye, _) = sight(b);
+        let [x, y, z] = eye.map(|v| v.floor() as Coord);
+        let spot = BlockPos::new(x, y, z);
+        let id = b.block_id(block);
+        let line = format!("/setblock {x} {y} {z} {block}");
+        b.command(line, |b| b.game.block(spot) == Some(id)).unwrap();
+        let (hit, eye, dir) = sight(b);
+        assert_eq!(
+            eye.map(|v| v.floor() as Coord),
+            [x, y, z],
+            "眼睛在{block}里"
+        );
+        assert!(hit.is_some(), "{block}里照样瞄得到方块");
+        assert_eq!(b.game.pick_target(hit, eye, dir), Some(want), "{block}");
+    }
 }
 
 #[test]

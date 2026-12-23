@@ -1,7 +1,7 @@
 //! 进场要由服务端做的事写成指令：单人世界经本地服务器打开时，物品、模式、位置、时间和天气
 //! 都归服务端管，界面这边改了不算。朝向、视距这些只影响画面的仍由界面自己装。
 
-use crate::Trial;
+use crate::{Scene, Trial};
 
 /// 站立眼高，景观机位给的是眼睛的位置。
 const EYE: f32 = 1.62;
@@ -23,6 +23,11 @@ impl Trial {
                 .iter()
                 .map(|(item, count)| format!("/give {item} {count}")),
         );
+        if let Scene::Hosted(hosted) = self.scene {
+            let [x, y, z] = hosted.feet;
+            out.push(format!("/tp {x} {y} {z}"));
+            out.push("/time set 10".into());
+        }
         if let Some(view) = self.view() {
             let [x, y, z] = view.eye;
             out.push(format!("/tp {x} {} {z}", y - EYE));

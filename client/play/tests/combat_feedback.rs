@@ -67,7 +67,7 @@ fn aim_at(g: &mut VoxelGame, pos_mm: [Coord; 3]) {
 }
 
 /// 在玩家东侧 1.6 格放一只敌怪并先轻击一次解除新手保护，推进到敌怪反击命中。
-fn run_first_mob_hit(armored: bool) -> (glam::Vec3, (u32, Option<[f32; 3]>)) {
+fn run_first_mob_hit(armored: bool) -> (glam::Vec3, (u32, Option<[f64; 3]>)) {
     let mut g = new_arena(404);
     let (items, _) = mw_play::default_items().unwrap();
     let mut inv = PlayerInv::new();

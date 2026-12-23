@@ -35,9 +35,19 @@ fn draw(o: &Overlay, ctx: &egui::Context, pos: Vec3) -> Option<Vec<u8>> {
         fps: 0.,
         prompt_hint: None,
         dash: Vec::new(),
+        vehicle_hud: None,
         in_lava: false,
         hurt_flash: 0.,
         extra: Vec::new(),
+        look: mw_ui::skin::Look::Dark,
+        reduced_motion: false,
+        has_xp: false,
+        look_rect: None,
+        touch_rects: Vec::new(),
+        combat: None,
+        toasts: Vec::new(),
+        toast_queued: 0,
+        frozen_badge: None,
     };
     let input = egui::RawInput {
         screen_rect: Some(egui::Rect::from_min_size(

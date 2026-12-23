@@ -67,7 +67,9 @@ fn online_terminal_crafts_and_chains_via_vault_ops() {
     vui.ui
         .with_survival(|s| *s.inv = mw_items::PlayerInv::new());
 
-    // 单步合成：生成 VaultOp::Craft { recipe_id, batches: 1, pull_player: true }。
+    let key_pattern = pattern.map(|k| k.map(|id| g.items().get(ItemId(id)).key.clone()));
+
+    // 纯库网库存足够时：单步与批量均沿用 VaultOp::Craft { pattern, all } 兼容既有线协议。
     assert!(vui.online_vault_action(
         &g,
         &UiAction::VaultCraft {
@@ -80,20 +82,54 @@ fn online_terminal_crafts_and_chains_via_vault_ops() {
         vec![(
             [1, 2, 3],
             VaultOp::Craft {
-                recipe_id: rid.clone(),
-                batches: 1,
-                pull_player: true,
+                pattern: Box::new(key_pattern.clone()),
+                all: false,
             }
         )]
     );
 
-    // 批量合成：库存支持 3 批。
     assert!(vui.online_vault_action(&g, &UiAction::VaultCraft { pattern, all: true }));
     assert_eq!(
         vui.take_vault_ops(),
         vec![(
             [1, 2, 3],
             VaultOp::Craft {
+                pattern: Box::new(key_pattern),
+                all: true,
+            }
+        )]
+    );
+
+    // 联合料池（库网仅放 1 批，玩家背包补 2 批）：批量合成发送 VaultOp::CraftRecipe { pull_player: true }。
+    let partial_lines = need
+        .iter()
+        .map(|s| RemoteLine {
+            key: g.items().get(s.item).key.clone(),
+            fluid: false,
+            count: u64::from(s.count),
+            craftable: false,
+        })
+        .collect();
+    vui.adopt_remote_vault(
+        &g,
+        pos,
+        Some(TerminalView {
+            lines: partial_lines,
+            ..TerminalView::default()
+        }),
+        false,
+    );
+    vui.ui.with_survival(|s| {
+        for ing in &need {
+            s.give_all([ItemStack::new(ing.item, ing.count * 2)]);
+        }
+    });
+    assert!(vui.online_vault_action(&g, &UiAction::VaultCraft { pattern, all: true }));
+    assert_eq!(
+        vui.take_vault_ops(),
+        vec![(
+            [1, 2, 3],
+            VaultOp::CraftRecipe {
                 recipe_id: rid.clone(),
                 batches: 3,
                 pull_player: true,

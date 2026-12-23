@@ -2,6 +2,7 @@
 
 mod craft;
 mod disk;
+mod dispatch;
 mod order;
 mod pages;
 
@@ -31,7 +32,7 @@ pub(crate) struct OnlineTerminal {
     /// 等着服务端算的下单计划。
     plan: Option<PlanAsk>,
     /// BOM 多目标派单预演队列。
-    dispatch: Option<craft::RemoteDispatchState>,
+    dispatch: Option<dispatch::RemoteDispatchState>,
     /// 要尽快再问一次。
     refresh: bool,
     /// 终端动作产生的本地提示（例如缺少空桶、液体不支持装桶）。
@@ -195,14 +196,22 @@ impl VoxelUi {
         } else if open {
             let f = all();
             let capacity = self.ui.player().inv.len();
+            let fkeys = super::fluid::remote_fluid_keys(&view);
             self.ui.ui.open_vault(shown(game, &view, &f), capacity);
+            if let Screen::Vault(s) = &mut self.ui.ui.screen {
+                s.set_fluid_keys(fkeys);
+            }
             let (stock, craftables) = craft::remote_catalog(game, &view);
             self.ui.ui.set_vault_catalog(stock, craftables);
             self.ui.ui.set_vault_disks(super::disk_bar(view.disks));
             self.online_terminal.open = Some((pos, f, view));
             self.ui.notify(UiAction::Opened);
         } else if let Some((_, f, old)) = self.online_terminal.open.as_mut() {
+            let fkeys = super::fluid::remote_fluid_keys(&view);
             self.ui.ui.set_vault_rows(shown(game, &view, f));
+            if let Screen::Vault(s) = &mut self.ui.ui.screen {
+                s.set_fluid_keys(fkeys);
+            }
             let (stock, craftables) = craft::remote_catalog(game, &view);
             self.ui.ui.set_vault_catalog(stock, craftables);
             self.ui.ui.set_vault_disks(super::disk_bar(view.disks));
@@ -250,26 +259,13 @@ impl VoxelUi {
                 key,
                 amount,
             } => {
-                let prefix = format!("{key}:");
-                let fluid_key = self.online_terminal.open.as_ref().and_then(|(_, _, view)| {
-                    view.lines
-                        .iter()
-                        .find(|l| l.fluid && l.key.starts_with(&prefix))
-                        .and_then(|l| l.key.split_once(':').map(|(_, name)| name.to_owned()))
-                });
-                let plan = self.ui.with_survival(|s| {
-                    super::fluid::plan_fluid_take(s.inv, s.items, fluid_key.as_deref(), *amount)
-                });
-                match plan {
-                    Ok(plan) => self.online_terminal.ops.push((
-                        at,
-                        VaultOp::TakeFluid {
-                            slot: plan.slot as u16,
-                            fluid: plan.fluid,
-                            buckets: plan.buckets,
-                        },
-                    )),
-                    Err(notice_key) => self.online_terminal.set_notice(mw_ui::i18n::tr(notice_key)),
+                let fkey = self
+                    .online_terminal
+                    .open
+                    .as_ref()
+                    .and_then(|o| super::fluid::remote_fluid_key(&o.2, *key));
+                if let Some(op) = self.plan_online_fluid_take(fkey.as_deref(), *amount) {
+                    self.online_terminal.ops.push((at, op));
                 }
             }
             UiAction::VaultPut { slot } => {

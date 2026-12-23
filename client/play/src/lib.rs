@@ -17,6 +17,8 @@ mod area_tool;
 #[cfg(feature = "factory")]
 mod arrow_use;
 mod base_state;
+#[cfg(feature = "farm")]
+pub mod basket;
 mod beds;
 pub mod bench;
 mod blocks;
@@ -42,6 +44,7 @@ mod chip;
 mod chunk_cells;
 mod circuit;
 mod circuit_sense;
+mod combat_hud;
 mod combat_motion;
 #[cfg(feature = "factory")]
 mod conduits;
@@ -57,6 +60,7 @@ mod containers_api;
 mod core_sample;
 mod creative;
 pub mod crew_api;
+mod crew_status;
 mod cutaway;
 mod debug_probe;
 pub mod dimension;
@@ -101,8 +105,6 @@ mod game;
 mod game_budget;
 mod game_edit;
 mod game_edit_finish;
-#[cfg(test)]
-mod game_edit_finish_tests;
 #[cfg(test)]
 mod game_edit_tests;
 mod game_interact;

@@ -35,6 +35,7 @@ pub(super) struct Online {
     left: Option<SpaceKey>,
     /// 桨转动用的本机时钟，毫秒。
     clock_ms: f64,
+    pub(super) landing: super::landing::Landing,
 }
 
 /// 脚下是载具或大环时的位置。
@@ -89,6 +90,7 @@ impl VoxelGame {
                 self.drive_vehicle(key);
             }
         }
+        self.settle_on(frame);
         stirred.into_iter().collect()
     }
 
@@ -177,6 +179,7 @@ impl VoxelGame {
     pub(crate) fn forget_vehicles(&mut self) {
         let host = &mut self.dim.spaces;
         host.riders = Default::default();
+        host.rider.forget_path();
         host.fall.clear_remote();
         let Some(yard) = host.yard.as_mut() else {
             return;

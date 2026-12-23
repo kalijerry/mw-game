@@ -11,6 +11,7 @@ fn sample_dash(craft: Craft, tel: DashTelemetry) -> Dash {
         hint: None,
         gauge: Gauge::default(),
         telemetry: Some(tel),
+        attitude: None,
     }
 }
 
@@ -111,4 +112,31 @@ fn car_switches_between_dry_and_wet_telemetry_and_debug_ratios() {
     assert_eq!(dbg.len(), 3);
     assert!(dbg[0].contains("0.0260") && dbg[0].contains("2.00") && dbg[0].contains("3.00"));
     assert!(dbg[1].contains("2.10") && dbg[1].contains("4.50"));
+}
+
+#[test]
+fn vehicle_hud_model_degrades_gracefully_without_telemetry() {
+    let bare = Dash {
+        craft: Craft::Plane,
+        speed: 18.0,
+        height: Some(9.0),
+        hint: None,
+        gauge: Gauge::default(),
+        telemetry: None,
+        attitude: None,
+    };
+    let model = super::vehicles::dash_model::build_vehicle_hud(
+        &bare,
+        Vec::new(),
+        false,
+        mw_ui::InputPromptMode::KeyboardMouse,
+        false,
+        true,
+        0.0,
+    );
+    assert_eq!(model.mode, mw_ui::vehicle_hud::VehicleMode::Plane);
+    assert!(model.tel.ias.is_none());
+    assert!(model.tel.pitch_deg.is_none());
+    assert!(!model.show_key_prompts);
+    assert!(model.reduced_motion);
 }

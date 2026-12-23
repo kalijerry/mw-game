@@ -14,7 +14,7 @@ mod dispatch_types;
 mod draw;
 mod fill;
 
-use std::collections::{BTreeMap, BTreeSet};
+use std::collections::{BTreeMap, BTreeSet, HashMap};
 
 use mw_items::fill_plan::SlotDeficit;
 use mw_items::{ItemRegistry, PlayerInv};
@@ -108,6 +108,8 @@ pub struct VaultScreen {
     /// 网格实际可见的行数。
     lines: usize,
     disks: VaultDisks,
+    /// 可选的流体标识映射（`key -> fluid_key`），用于复用同源液色表绘制真实液色。
+    fluid_keys: HashMap<u32, String>,
     bag: bag::Bag,
     search_focused: bool,
     sounds: Vec<UiSound>,
@@ -159,6 +161,7 @@ impl VaultScreen {
             preview: None,
             lines,
             disks: VaultDisks::default(),
+            fluid_keys: HashMap::new(),
             bag: bag::Bag::new(rect, capacity),
             search_focused: false,
             sounds: Vec::new(),

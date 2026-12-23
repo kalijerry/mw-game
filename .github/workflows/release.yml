@@ -126,6 +126,8 @@ jobs:
         run: MW_OUTPUT="$GITHUB_ENV" bash tools/release/native.sh server
       - name: 编译 MCP 服务
         run: MW_OUTPUT="$GITHUB_ENV" bash tools/release/native.sh mcp
+      - name: 编译中继程序
+        run: MW_OUTPUT="$GITHUB_ENV" bash tools/release/native.sh relay
       - name: 打包
         run: |
           MW_OUTPUT="$GITHUB_ENV" bash tools/release/package.sh "mw-${VERSION}-${{ matrix.name }}" tools/release/README-正式版.txt \

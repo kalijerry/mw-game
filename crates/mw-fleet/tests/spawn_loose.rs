@@ -31,7 +31,8 @@ fn close3(a: [f64; 3], b: [f64; 3], eps: f64) -> bool {
 }
 
 fn vacuum(y: &mut Yard) {
-    y.fleet.tune_mut().air = 0.0;
+    y.fleet
+        .set_atmosphere(mw_fleet::AtmosphereProfile::vacuum(1.0));
     y.fleet
         .set_gravity_field(UniformGravity::with_accel([0.0, 0.0, 0.0]).unwrap());
 }
@@ -173,7 +174,8 @@ fn ballistic_handoff_lands_on_ground_or_turns_lost_when_blocked() {
     let mut y = Yard::new();
     let sand = sand_block(&mut y);
     let g = 9.81_f64;
-    y.fleet.tune_mut().air = 0.0;
+    y.fleet
+        .set_atmosphere(mw_fleet::AtmosphereProfile::vacuum(1.0));
     y.fleet
         .set_gravity_field(UniformGravity::with_accel([0.0, -g, 0.0]).unwrap());
 

@@ -18,7 +18,7 @@ impl Play {
         held.then(|| mw_ui::i18n::tr_args("desk.time_hold.line", &[("ms", &ms)]))
     }
 
-    /// 把帧率和 F3 面板的世界信息行交给 HUD。
+    /// 把帧率、战斗反馈、触屏边界与 F3 面板的世界信息行交给 HUD。
     pub(super) fn finish_hud(
         &self,
         hud: &mut crate::overlay::HudInfo<'_>,
@@ -26,7 +26,31 @@ impl Play {
     ) {
         use mw_ui::i18n::{tr, tr_args};
         self.show_fps(hud);
-        hud.dash = self.dash_lines();
+        hud.vehicle_hud = self.vehicle_hud_model();
+        hud.dash = if hud.vehicle_hud.is_some() {
+            Vec::new()
+        } else {
+            self.dash_lines()
+        };
+        hud.combat = self.game.combat_hud_view(out.target, self.hurt.hit_arc());
+        if self.touch.seen() {
+            let sz = self.gui.egui_ctx().content_rect().size();
+            hud.touch_rects = self.touch.button_rects(glam::Vec2::new(sz.x, sz.y));
+        }
+        if let Some(n) = hud.notice {
+            hud.toasts.push(crate::overlay::ToastView {
+                text: n.to_owned(),
+                level: mw_ui::NoticeLevel::Info,
+                alpha: 1.0,
+                offset_x: 0.0,
+                count: 1,
+            });
+        }
+        if self.overlay.time_hold.held() {
+            let ms = self.game.global_time_ms().to_string();
+            let frozen = mw_ui::i18n::tr_args("desk.time_hold.line", &[("ms", &ms)]);
+            hud.extra.push(frozen);
+        }
         // 用触屏时按钮就在屏幕上，不提示键盘按键。
         hud.prompt_hint = (!self.touch.seen()).then(|| {
             mw_ui::hud_hint(

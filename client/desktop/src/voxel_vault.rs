@@ -27,6 +27,17 @@ fn rows(lines: Vec<VaultLine>) -> Vec<VaultRow> {
         .collect()
 }
 
+fn local_fluid_keys(
+    game: &VoxelGame,
+    lines: &[VaultLine],
+) -> std::collections::HashMap<u32, String> {
+    lines
+        .iter()
+        .filter(|l| l.fluid)
+        .filter_map(|l| Some((l.key, game.vault_fluid_key(l.key)?)))
+        .collect()
+}
+
 fn disk_bar(d: mw_play::VaultDiskUse) -> VaultDisks {
     VaultDisks {
         disks: d.disks,
@@ -112,7 +123,11 @@ impl VoxelUi {
             return;
         };
         let capacity = self.ui.player().inv.len();
+        let fkeys = local_fluid_keys(game, &lines);
         self.ui.ui.open_vault(rows(lines), capacity);
+        if let mw_ui::Screen::Vault(s) = &mut self.ui.ui.screen {
+            s.set_fluid_keys(fkeys);
+        }
         self.sync_local_vault_catalog(game, pos);
         self.ui
             .ui
@@ -128,14 +143,18 @@ impl VoxelUi {
         let pos = *pos;
         match game.vault_lines(pos, f) {
             Some(lines) => {
+                let fkeys = local_fluid_keys(game, &lines);
                 self.ui.ui.set_vault_rows(rows(lines));
                 self.sync_local_vault_catalog(game, pos);
                 self.ui
                     .ui
                     .set_vault_disks(disk_bar(game.vault_disk_use(pos)));
                 // 库存变了，合成区的“材料够不够”也要重算（联合库网 + 背包）。
-                let pat = match &self.ui.ui.screen {
-                    mw_ui::Screen::Vault(s) => Some(s.pattern()),
+                let pat = match &mut self.ui.ui.screen {
+                    mw_ui::Screen::Vault(s) => {
+                        s.set_fluid_keys(fkeys);
+                        Some(s.pattern())
+                    }
                     _ => None,
                 };
                 if let Some(pat) = pat {

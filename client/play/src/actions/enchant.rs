@@ -86,9 +86,12 @@ fn station_of(op: &EnchantOp) -> ArrPos {
 }
 
 impl VoxelGame {
-    /// 读取单机玩家当前的历练与铭刻候选池推进序号。
+    /// 读取本人当前的历练与铭刻候选池推进序号；联机时是服务端发来的那份。
     pub fn player_progress(&self) -> PlayerProgress {
-        self.dim.simulation.state().actions.progress
+        match self.remote_enchant() {
+            Some(ench) => ench.progress,
+            None => self.dim.simulation.state().actions.progress,
+        }
     }
 
     /// 发放单机玩家历练点数（饱和加法）。
@@ -122,18 +125,16 @@ impl VoxelGame {
             Mode::Creative => DomainMode::Creative,
         };
         *core.inv_mut(core.mode) = inv.clone();
-        core.progress = p.actions.progress;
+        core.progress = self.player_progress();
+        // 联机时按服务端的编号和种子算，候选与它结算时一致。
+        let (player, seed) = match self.remote_enchant() {
+            Some(ench) => (ench.player, ench.seed),
+            None => (LOCAL_PLAYER, self.seed() as u64),
+        };
         let mut players = PlayersState::new(p.base.items.clone());
-        players.insert(LOCAL_PLAYER, core, 0);
+        players.insert(player, core, 0);
         let snap = ResonanceSnap::capture(self.dim.streamer.world(), &self.registry, table_pos);
-        preview_at(
-            &players,
-            LOCAL_PLAYER,
-            &snap,
-            table_pos,
-            slot,
-            self.seed() as u64,
-        )
+        preview_at(&players, player, &snap, table_pos, slot, seed)
     }
 
     /// 在单机世界原子执行一次铭刻附魔事务（与服务端共用 `mw-actions::enchant::run_enchant`）。

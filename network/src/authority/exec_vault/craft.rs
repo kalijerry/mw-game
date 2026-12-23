@@ -1,210 +1,123 @@
-//! 联机库网终端单步合成（`VaultOp::Craft`）与自底向上连锁合成（`VaultOp::ChainCraft`）的权威执行。
+//! 库网终端的合成：按 3×3 摆放查配方，料从终端所在的网络（含外接箱子）扣，成品进背包。
 //!
-//! 复用 `mw_vault_host::plan_vault_craft` 做联合料池（库网盘 + 外接箱 + 可选玩家背包/行囊/副手）
-//! 与 `SpacePreflight` 校验，单事务写入交接日志并合并首件合成历练。
+//! 配方与背包合成格是同一套。盘里那部分记成一次 [`VaultOp::Draw`]，和背包、箱子写进同一条
+//! 交接日志。背包放不下全部时少做几份，一份也放不下就整条拒绝。
 
-use std::collections::BTreeMap;
-
+use super::super::state::AuthorityState;
 use anyhow::{anyhow, bail, Result};
 use mw_coord::Coord;
-use mw_items::ItemId;
-use mw_journal::Handoff;
-use mw_mod_containers::supply_take;
-use mw_mod_player::Op;
+use mw_items::{Grid, ItemStack};
+use mw_mod_containers::{supply_take, ContainersStage};
+use mw_mod_player::{Op, PlayerStage};
 use mw_runtime::action::ResKey;
-use mw_session::{Digest, OpId, PlayerId};
-use mw_vault_host::{plan_vault_craft, VaultCraftConfig, VaultOp, MAX_MOVE_QTY};
+use mw_session::PlayerId;
+use mw_vault_host::VaultOp;
+use std::collections::BTreeMap;
 
-use crate::authority::command::{AuthorityCommand, CommandReceipt};
-use crate::authority::exec_xp;
-use crate::authority::handoff::Ledger;
-use crate::authority::state::AuthorityState;
+/// 一次连续制作的上限。
+const MAX_REPEAT: u32 = 64;
 
-fn plain(item: &str) -> ResKey {
-    ResKey {
-        item: item.to_owned(),
-        data: Vec::new(),
-    }
+/// 背包差量、盘里做的操作、箱子差量。
+pub(super) type Planned = (
+    Option<PlayerStage>,
+    Option<VaultOp>,
+    Option<ContainersStage>,
+);
+
+/// 一种料：每份用几件、盘里有几件、外接箱子里有几件。
+struct Need {
+    key: String,
+    each: u32,
+    disks: u32,
+    boxed: u64,
 }
 
-fn push_chunked(out: &mut Vec<(String, u32)>, item: &str, mut qty: u32) {
-    while qty > 0 {
-        let take = qty.min(MAX_MOVE_QTY);
-        out.push((item.to_owned(), take));
-        qty -= take;
-    }
-}
-
-/// 在权威端原子执行 `VaultOp::Craft` 或 `VaultOp::ChainCraft`。
-/// 调用前已完成终端锁、玩家入场、可达距离与随身终端电量核对。
-pub(super) fn run_craft(
+pub(super) fn plan(
     st: &mut AuthorityState,
-    (player, op, digest): (PlayerId, OpId, Digest),
-    cmd: &AuthorityCommand,
-    remote: bool,
-    now: u64,
-) -> Result<CommandReceipt> {
-    let AuthorityCommand::Vault { pos, op: action } = cmd else {
-        bail!("not a vault command");
-    };
-    let (steps, pull_player) = match action {
-        VaultOp::Craft {
-            recipe_id,
-            batches,
-            pull_player,
-        } => (vec![(recipe_id.clone(), *batches)], *pull_player),
-        VaultOp::ChainCraft { steps, pull_player } => (steps.clone(), *pull_player),
-        _ => bail!("not a vault craft op"),
-    };
-
-    let (total_stock, ext_boxes) = gather_vault_stock(st, *pos, action)?;
-    let player_active = st
-        .players
-        .core(player)
-        .ok_or_else(|| anyhow!("玩家未入场"))?
-        .active()
-        .clone();
-    let craft_before = exec_xp::inv_counts(&player_active, st.players.registry());
-
-    let cfg = VaultCraftConfig {
-        pull_player,
-        overflow_to_vault: false,
-    };
-    let plan = plan_vault_craft(
-        &steps,
-        st.players.registry(),
-        &st.players.recipes,
-        &total_stock,
-        &player_active,
-        cfg,
-    )
-    .map_err(|e| anyhow!("库网终端合成被拒：{e:?}"))?;
-
-    // 按库网盘余量与外接箱子拆出实际扣料计划。
-    let (disks, boxes) = split_vault_take(st, *pos, &ext_boxes, &plan.vault_take)?;
-
-    // 组装玩家背包侧原子差量并合并首次合成历练。
-    let mut ops = Vec::new();
-    for (item, &count) in &plan.player_take {
-        ops.push(Op::Take {
-            key: plain(item),
-            count,
-        });
-    }
-    for (item, &count) in &plan.player_take_off {
-        ops.push(Op::TakeOff {
-            key: plain(item),
-            count,
-        });
-    }
-    for (item, &count) in &plan.player_give {
-        ops.push(Op::Give {
-            key: plain(item),
-            count,
-        });
-    }
-    let mut player_stage = st.players.plan_all(player, ops)?;
-    exec_xp::merge_craft_xp(st, player, craft_before, &mut player_stage);
-
-    let receipt = CommandReceipt {
-        chunk: cmd.chunk_pos(),
-        revision: st.factory.as_ref().map_or(0, |f| f.vault_rev()) + u64::from(disks.is_some()),
-        placements: 0,
-    };
-    let mut parts = Vec::new();
-    parts.extend(st.player_part(player, &player_stage));
-    parts.extend(disks.as_ref().and_then(|d| st.vault_part(*pos, d)));
-    parts.extend(boxes.as_ref().and_then(|b| st.chest_part(b)));
-    let logged = st.log_parts(
-        Ledger::Command,
-        (player, op, now, digest),
-        Handoff::None,
-        parts,
-        &receipt.encode(),
-    )?;
-
-    let host = st
-        .factory
-        .as_mut()
-        .ok_or_else(|| anyhow!("no factory line"))?;
-    if disks.is_some_and(|d| !host.vault_apply(*pos, &d)) {
-        st.void_logged(logged, player, op, now);
-        bail!("库网拒绝了本次合成扣料");
-    }
-    let now_ms = st.world.now_ms();
-    if let Some(boxes) = boxes {
-        st.chests.commit(boxes, now_ms);
-    }
-    st.players.commit_stage(player_stage, now_ms);
-    if let (true, Some(f)) = (remote, st.factory.as_mut()) {
-        f.vault_spend(player.0);
-    }
-    Ok(receipt)
-}
-
-type VaultStockBundle = (BTreeMap<String, u64>, Vec<[Coord; 3]>);
-
-fn gather_vault_stock(
-    st: &mut AuthorityState,
+    player: PlayerId,
     pos: [Coord; 3],
-    action: &VaultOp,
-) -> Result<VaultStockBundle> {
-    let host = st
-        .factory
-        .as_mut()
-        .ok_or_else(|| anyhow!("no factory line"))?;
-    if !host.vault_ready(pos, action) {
-        bail!("终端不在线");
-    }
-    let disk_stock = host.vault_stock(pos).ok_or_else(|| anyhow!("终端不在线"))?;
-    let (ext_boxes, ext_ids) = host.vault_external(pos, &mut st.chests.containers);
-    let mut total: BTreeMap<String, u64> = disk_stock
-        .into_iter()
-        .map(|(k, v)| (k, u64::from(v)))
-        .collect();
+    pattern: &[Option<String>; 9],
+    all: bool,
+) -> Result<Planned> {
     let reg = st.players.registry();
-    for (id, count) in ext_ids {
-        if (id as usize) < reg.len() && count > 0 {
-            let key = reg.get(ItemId(id)).key.clone();
-            let entry = total.entry(key).or_insert(0);
-            *entry = entry.saturating_add(count);
+    let mut grid = Grid::new(3, 3);
+    for (i, cell) in pattern.iter().enumerate() {
+        if let Some(key) = cell {
+            let id = reg.id(key).ok_or_else(|| anyhow!("没有这种物品"))?;
+            grid.cells.set(i, Some(ItemStack::new(id, 1)));
         }
     }
-    Ok((total, ext_boxes))
-}
-
-fn split_vault_take(
-    st: &mut AuthorityState,
-    pos: [Coord; 3],
-    ext_boxes: &[[Coord; 3]],
-    vault_take: &BTreeMap<String, u32>,
-) -> Result<(Option<VaultOp>, Option<mw_mod_containers::ContainersStage>)> {
-    if vault_take.is_empty() {
-        return Ok((None, None));
+    let recipe = grid
+        .find(&st.players.recipes)
+        .ok_or_else(|| anyhow!("这样摆做不出东西"))?;
+    let output = recipe.output;
+    let out_key = reg.get(output.item).key.clone();
+    let mut needs: Vec<(String, u32, u32)> = Vec::new();
+    for s in recipe.ingredients() {
+        let item = reg.get(s.item);
+        needs.push((item.key.clone(), s.item.0, s.count));
     }
     let host = st
         .factory
         .as_mut()
         .ok_or_else(|| anyhow!("no factory line"))?;
-    let mut disk_rows = Vec::new();
-    let mut box_need = BTreeMap::new();
-    for (item, &qty) in vault_take {
-        let share = host.vault_disk_share(pos, item, qty, true).unwrap_or(0);
-        if share > 0 {
-            push_chunked(&mut disk_rows, item, share);
+    let (boxes, stock) = host.vault_external(pos, &mut st.chests.containers);
+    let needs: Vec<Need> = needs
+        .into_iter()
+        .map(|(key, id, each)| Need {
+            disks: host
+                .vault_disk_share(pos, &key, u32::MAX, true)
+                .unwrap_or(0),
+            boxed: stock.get(&id).copied().unwrap_or(0),
+            key,
+            each,
+        })
+        .collect();
+    let stocked = needs
+        .iter()
+        .map(|n| (u64::from(n.disks) + n.boxed) / u64::from(n.each.max(1)))
+        .min()
+        .unwrap_or(0);
+    let most = if all { MAX_REPEAT } else { 1 };
+    let mut times = u32::try_from(stocked).unwrap_or(u32::MAX).min(most);
+    if times == 0 {
+        bail!("网络里的料不够");
+    }
+    let player_stage = loop {
+        let give = Op::Give {
+            key: ResKey {
+                item: out_key.clone(),
+                data: Vec::new(),
+            },
+            count: output.count * times,
+        };
+        match st.players.plan(player, give, None) {
+            Ok(stage) => break stage,
+            Err(_) if times > 1 => times -= 1,
+            Err(err) => {
+                let _ = st.chat.tell(player, "背包放不下".into());
+                return Err(err);
+            }
         }
-        if qty > share {
-            box_need.insert(item.clone(), qty - share);
+    };
+    let mut from_disks = Vec::new();
+    let mut from_boxes = BTreeMap::new();
+    for n in needs {
+        let want = n.each * times;
+        let share = want.min(n.disks);
+        if share > 0 {
+            from_disks.push((n.key.clone(), share));
+        }
+        if want > share {
+            from_boxes.insert(n.key, want - share);
         }
     }
-    let boxes = if box_need.is_empty() {
-        None
-    } else {
-        Some(
-            supply_take(&st.chests.containers, ext_boxes, &box_need)
-                .ok_or_else(|| anyhow!("外接箱子材料不足"))?,
-        )
-    };
-    let disks = (!disk_rows.is_empty()).then_some(VaultOp::Draw { items: disk_rows });
-    Ok((disks, boxes))
+    let disks = (!from_disks.is_empty()).then_some(VaultOp::Draw { items: from_disks });
+    let boxed = (!from_boxes.is_empty())
+        .then(|| {
+            supply_take(&st.chests.containers, &boxes, &from_boxes)
+                .ok_or_else(|| anyhow!("外接的箱子里不够"))
+        })
+        .transpose()?;
+    Ok((Some(player_stage), disks, boxed))
 }

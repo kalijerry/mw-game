@@ -33,7 +33,8 @@ pub(super) struct AuthorityState {
     /// 尚未落块或写入的额外维度延迟装配参数。
     factory_lazy: Option<dim_build::LazyFactory>,
     pub(super) spawn: Option<[i64; 3]>,
-    resident: std::collections::VecDeque<ChunkPos>,
+    resident: BTreeSet<ChunkPos>,
+    evictable: evict::Evictable,
     last_in_window: BTreeMap<ChunkPos, u64>,
     force_loaded: BTreeSet<ChunkPos>,
     pub(super) presence: super::presence::Players,
@@ -46,6 +47,8 @@ pub(super) struct AuthorityState {
     pub(super) world_seed: u64,
     /// 历练防刷追踪器：玩家放置矿石标记与首次合成里程碑。
     pub(super) xp: mw_actions::enchant::XpTracker,
+    /// 各玩家挖掘时的铭刻状态。
+    pub(super) dig: std::collections::BTreeMap<u64, mw_actions::enchant::DigState>,
     pub(super) save_dir: std::path::PathBuf,
     pub(super) pack_history: SavedPacks,
     pub(super) sessions: SessionServer,
@@ -127,6 +130,7 @@ mod dim_build;
 mod dim_new;
 mod dim_slot;
 mod dwell;
+mod evict;
 mod gravity;
 mod mount;
 mod refresh;
@@ -137,6 +141,8 @@ pub(super) use mount::Mount;
 
 #[cfg(test)]
 mod dwell_tests;
+#[cfg(test)]
+mod evict_tests;
 #[cfg(test)]
 mod gravity_tests;
 #[cfg(test)]

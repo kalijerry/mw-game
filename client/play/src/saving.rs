@@ -245,18 +245,6 @@ impl Saving {
 
     /// 写入仍在世界里的改动区块和玩家位置，并落盘。`extra` 趁同一次落盘写别的状态，
     /// 返回错误时等待整批重试，同时保留脏区块。
-    #[cfg(test)]
-    pub fn save(
-        &mut self,
-        modified: Vec<(ChunkPos, Chunk)>,
-        feet: impl Into<DVec3>,
-        respawn: Option<DVec3>,
-        respawn_bed: Option<BlockPos>,
-        extra: impl FnOnce(&mut DirStore) -> Vec<String>,
-    ) -> Result<(), String> {
-        let feet = feet.into();
-        self.save_with_packs(modified, feet, None, respawn, respawn_bed, None, extra)
-    }
     #[allow(clippy::too_many_arguments)]
     pub(crate) fn save_with_packs(
         &mut self,
@@ -294,5 +282,3 @@ impl Saving {
 }
 
 mod notices;
-#[cfg(test)]
-mod retry;

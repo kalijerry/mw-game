@@ -5,8 +5,12 @@
 
 mod draw;
 mod events;
+mod jobs;
+
+use std::collections::HashMap;
 
 use crate::action::UiAction;
+use crate::anim::{Tween, VALUE_DURATION};
 use crate::draw::Rect;
 use crate::input::{Button, Key, UiEvent};
 use crate::theme::*;
@@ -49,16 +53,21 @@ pub const MAX_ORDER: u64 = 99_999;
 const STEPS: [u64; 4] = [1, 10, 100, 1000];
 const WIDTH: f32 = 340.0;
 const HEIGHT: f32 = 262.0;
-const ROW: f32 = 40.0;
+const ROW: f32 = 42.0;
 pub(crate) const VISIBLE: usize = 4;
 
 pub struct OrderScreen {
     item: u32,
     amount: u64,
+    /// 可选的当前库存读数，供数量页对齐显示。
+    stock: Option<u64>,
     /// 还没敲过数字时，第一个数字替换默认值。
     fresh: bool,
     page: OrderPage,
     first: usize,
+    /// 在制订单进度条平滑插值通道（仅影响视觉，不影响逻辑状态）。
+    tweens: HashMap<u64, Tween>,
+    reduced_motion: bool,
     rect: Rect,
     size: (f32, f32),
     pointer: (f32, f32),
@@ -76,14 +85,48 @@ impl OrderScreen {
         Self {
             item,
             amount: 1,
+            stock: None,
             fresh: true,
             page: OrderPage::Amount,
             first: 0,
+            tweens: HashMap::new(),
+            reduced_motion: false,
             rect,
             size,
             pointer: (0.0, 0.0),
             sounds: Vec::new(),
         }
+    }
+
+    /// 设置当前目标物品在库网中的库存数量。
+    pub fn set_stock(&mut self, stock: Option<u64>) {
+        self.stock = stock;
+    }
+
+    /// 设置是否开启「减弱动态效果」（进度条直接跳变，零缓动）。
+    pub fn set_reduced_motion(&mut self, reduced: bool) {
+        self.reduced_motion = reduced;
+    }
+
+    /// 推进在制订单进度条缓动，返回本帧是否产生视觉变化。
+    pub fn tick(&mut self, dt: f32, reduced_motion: bool) -> bool {
+        self.reduced_motion = reduced_motion;
+        let mut changed = false;
+        for tw in self.tweens.values_mut() {
+            changed |= tw.step(dt, reduced_motion);
+        }
+        changed
+    }
+
+    pub(super) fn progress_frac(&self, line: &OrderLine) -> f32 {
+        let raw = if line.total == 0 {
+            0.0
+        } else {
+            (line.done as f32 / line.total as f32).clamp(0.0, 1.0)
+        };
+        self.tweens
+            .get(&line.id)
+            .map_or(raw, |t| t.value().clamp(0.0, 1.0))
     }
 
     /// 取出并清空本页待播放的界面音效事件。
@@ -117,6 +160,25 @@ impl OrderScreen {
         if !matches!(self.page, OrderPage::Jobs(_)) {
             self.first = 0;
         }
+        let mut active_ids = std::collections::HashSet::with_capacity(lines.len());
+        for l in &lines {
+            let target = if l.total == 0 {
+                0.0
+            } else {
+                (l.done as f32 / l.total as f32).clamp(0.0, 1.0)
+            };
+            active_ids.insert(l.id);
+            let tw = self
+                .tweens
+                .entry(l.id)
+                .or_insert_with(|| Tween::new(target, VALUE_DURATION));
+            if self.reduced_motion {
+                tw.snap(target);
+            } else {
+                tw.set_target(target);
+            }
+        }
+        self.tweens.retain(|id, _| active_ids.contains(id));
         self.page = OrderPage::Jobs(lines);
         self.first = self.first.min(self.max_first());
     }

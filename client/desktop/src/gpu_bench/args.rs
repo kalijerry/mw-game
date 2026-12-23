@@ -105,8 +105,8 @@ fn toggled(base: &Case) -> impl Iterator<Item = Case> + '_ {
         .map(|t| base.with(t))
 }
 
-/// 各尺寸、各档位、各渲染比例；标准档以上缩小渲染时两种超分都测，再加单项开关。
-/// `quick` 只留日常会用的组合：最低和低原生，标准档以上原生与 67%。
+/// 各尺寸、各档位、各渲染比例；低档以上缩小渲染时两种超分都测，再加单项开关。
+/// `quick` 只留日常会用的组合：最低档原生，低档以上原生与 67%。
 fn matrix_cases(quick: bool, sizes: &[[u32; 2]], only: Option<Tier>) -> Vec<Case> {
     let mut cases = Vec::new();
     for tier in [
@@ -128,7 +128,7 @@ fn matrix_cases(quick: bool, sizes: &[[u32; 2]], only: Option<Tier>) -> Vec<Case
         for &size in sizes {
             for &scale in scales {
                 let case = Case::new(size, tier, scale, fancy);
-                // 单独测标准档以上的某一档时也量玩家默认的原生时域抗锯齿，保留不抗锯齿的对照。
+                // 单独测低档以上的某一档时也量玩家默认的原生时域抗锯齿，保留不抗锯齿的对照。
                 if fancy && (scale < 1. || only.is_some()) {
                     cases.push(case.clone());
                     cases.push(case.own_upscale());
@@ -176,7 +176,7 @@ mod tests {
         assert_eq!(full.cases.len() * 2, plan("--matrix").unwrap().cases.len());
         let quick = plan("--matrix --quick --size 1920x1080").unwrap();
         let keys: Vec<_> = quick.cases.iter().map(Case::key).collect();
-        assert_eq!(keys.len(), 11);
+        assert_eq!(keys.len(), 13);
         for key in ["1920x1080/high+glow", "1920x1080/high+glow/67%/own"] {
             assert!(keys.iter().any(|k| k == key));
         }
@@ -215,7 +215,7 @@ mod tests {
                 "1920x1080/top+glow/67%/own",
             ]
         );
-        assert_eq!(plan("--matrix --quick --low").unwrap().cases.len(), 2);
+        assert_eq!(plan("--matrix --quick --low").unwrap().cases.len(), 8);
         assert_eq!(plan("--matrix --quick --high").unwrap().cases.len(), 8);
     }
 
@@ -223,12 +223,12 @@ mod tests {
     fn matrix_covers_sizes_tiers_and_scales_without_repeats() {
         let p = plan("--matrix").unwrap();
         let mut keys: Vec<_> = p.cases.iter().map(Case::key).collect();
-        assert_eq!(keys.iter().filter(|k| !k.contains("no_")).count(), 42);
+        assert_eq!(keys.iter().filter(|k| !k.contains("no_")).count(), 46);
         assert!(keys.contains(&"3840x2160/top+glow/67%/own".to_owned()));
         assert!(keys.contains(&"3840x2160/high+glow/no_shadow".to_owned()));
         assert!(
             !keys.iter().any(|k| k.contains("no_msaa")),
-            "标准档以上固定单采样"
+            "低档以上固定单采样"
         );
         keys.sort();
         keys.dedup();
@@ -238,7 +238,7 @@ mod tests {
     #[test]
     fn quick_matrix_skips_toggles_and_runs_fewer_rounds() {
         let p = plan("--matrix --quick").unwrap();
-        assert_eq!((p.cases.len(), p.rounds), (22, 2));
+        assert_eq!((p.cases.len(), p.rounds), (26, 2));
         assert!(p.cases.iter().all(|c| c.off.is_none()));
     }
 

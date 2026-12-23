@@ -7,12 +7,15 @@ pub mod anim;
 pub mod bookmark_rail;
 pub mod cabinet_screen;
 mod casting_screen;
+pub(crate) mod console_frame;
+pub(crate) mod console_picker;
 pub mod creative_screen;
 pub mod diet_panel;
 mod disposal_screen;
 pub mod draw;
 pub mod drive_screen;
 pub mod enchant_screen;
+pub mod fleet_screen;
 pub mod flow_view;
 pub mod form_screen;
 pub mod frequency;
@@ -90,6 +93,7 @@ mod ui_quick;
 mod ui_scope;
 mod ui_sounds;
 pub mod vault_screen;
+pub mod vehicle_hud;
 pub mod widgets;
 
 pub use action::UiAction;
@@ -110,6 +114,10 @@ pub use enchant_screen::{
     AffixView, CatalystView, CleanseEntryView, EnchantCmd, EnchantScreen, EnchantTab, EnchantView,
     LineageShare, OfferCardView, ReforgeMode, ReforgePreviewView, ResonanceView,
 };
+pub use fleet_screen::{
+    BlueprintCard, BlueprintCategory, BlueprintPartItem, DockRow, FleetCmd, FleetRow, FleetScreen,
+    FleetTab,
+};
 pub use form_screen::{FormChoice, FormField, FormValue};
 pub use hud_tracker::HudTrackerConfig;
 pub use input::{clamp_dt, Button, Key, Modifiers, UiEvent, MAX_TICK_DT};
@@ -123,6 +131,7 @@ pub use label_screen::{TagChoice, TagPalette};
 pub use list_screen::{ListChoice, ListRow};
 pub use look_card::LookCard;
 pub use measure::{FallbackMeasure, TextMeasure};
+pub use menu::LanStatus;
 pub use notice::{NoticeLevel, NoticeQueue, DEFAULT_NOTICE_TTL};
 pub use order_screen::{OrderLine, OrderPage, OrderScreen, PlanLine, MAX_ORDER};
 pub use pack_ui::UiScope;
@@ -135,8 +144,9 @@ pub use quick::QuickEntry;
 pub use route_screen::RouteChoice;
 pub use scale::{content_min, effective_scale};
 pub use settings::Settings;
-pub use site_screen::SiteScreen;
+pub use site_screen::{SiteLayout, SiteScreen, SiteView};
 pub use tank_screen::{TankRow, TankScreen};
+pub use title::LanEntry;
 pub use title::{
     ConnectMode, CrashBanner, PackSelection, Title, TitleAction, TrialGroup, WorldEntry,
     WorldHealthBadge, WorldProfileKind,

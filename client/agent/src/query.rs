@@ -12,7 +12,13 @@ const MAX_BLOCKS_VOLUME: i64 = 4096;
 const MAX_FIND_RESULTS: usize = 32;
 
 /// 构造 `agent.state` 应答（不含 `ok` 字段，方便 `agent.act` 复用为摘要）。
+///
+/// `authentic` 模式下统一切换为自我中心裁剪视图，不泄露 `player.pos`/`player.vel`、
+/// `target.pos` 与内部实体 ID `target_actor.id`。
 pub fn state_json(s: &Session) -> Value {
+    if s.profile() == mw_playtest::AgentProfile::Authentic {
+        return crate::ego_state::authentic_state_json(s);
+    }
     let p = s.game.player();
     let body = &p.body;
     let vitals = s.game.vitals_view();
@@ -35,7 +41,7 @@ pub fn state_json(s: &Session) -> Value {
             "block": block,
         })
     });
-    let eye = body.eye().as_vec3().to_array();
+    let eye = body.eye().to_array();
     let dir = p.look.direction().to_array();
     let target_actor = s.game.hit_actor(eye, dir, p.cfg.reach).map(|a| {
         json!({

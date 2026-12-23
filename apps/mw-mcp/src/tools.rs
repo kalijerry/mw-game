@@ -1,7 +1,10 @@
 //! 静态工具清单与工具调用路由。
 
 use crate::agent;
+use crate::evidence;
 use crate::launch::Manager;
+use crate::policy;
+use mw_playtest::McpRole;
 use mw_telemetry::client;
 use serde_json::{json, Value};
 use std::time::Duration;
@@ -64,9 +67,24 @@ pub fn static_list() -> Vec<Value> {
         tool("mw_trace", "保存时间线录制", "让游戏把内存里最近几秒的时间线存成 .mwtrace 文件并返回路径。", json!({}), false, false, false),
         tool("mw_read_report", "读取报告文件", "读取游戏退出时写出的报告文件，用于游戏已关闭后的分析。",
             json!({"path": {"type": "string", "description": "报告文件路径"}}), true, false, true),
+        tool("mw_evidence", "导出脱敏证据包", "触发旁路预言机写出脱敏证据目录（事件、回放、截图环与清单）。",
+            json!({
+                "session_id": {"type": "string", "description": "会话标识"},
+                "mission_id": {"type": "string", "description": "剧本标识"},
+                "profile": {"type": "string", "enum": ["authentic", "dev"], "description": "记录模式"}
+            }), false, false, false),
+        tool("mw_report_export", "导出试玩报告", "采集当前遥测报告、预言机状态与音频异常摘要并写出紧凑 JSON 文件。",
+            json!({"path": {"type": "string", "description": "相对证据目录的安全输出路径（默认 playtest-report.json）"}}), false, false, true),
         tool("mw_launch", "启动代理目标", "启动无头代理宿主（mw-agent）、带 --agent 的桌面客户端，或独立服务端（mw-network）。",
             json!({
                 "target": {"type": "string", "enum": ["headless", "desktop", "server"], "description": "要启动的目标类型"},
+                "profile": {"type": "string", "enum": ["authentic", "dev"], "description": "代理运行模式"},
+                "backend": {"type": "string", "enum": ["wgpu", "metal"], "description": "桌面端渲染后端"},
+                "clock": {"type": "string", "enum": ["realtime", "think-pause"], "description": "时钟模式（联机/性能拒绝 think-pause）"},
+                "multiplayer": {"type": "boolean", "description": "是否为联机任务（强制 realtime）"},
+                "perf_sensitive": {"type": "boolean", "description": "是否为性能敏感任务（强制 realtime）"},
+                "evidence_dir": {"type": "string", "description": "证据输出目录"},
+                "max_shot_edge": int("截图长边像素上限（64..=8192）"),
                 "seed": int("世界种子（仅无头）"),
                 "trial": {"type": "string", "description": "试玩场景编号（仅无头）"},
                 "creative": {"type": "boolean", "description": "是否以创造模式启动（仅无头）"},
@@ -94,6 +112,18 @@ pub fn static_list() -> Vec<Value> {
         tool("mw_stop", "停止目标", "先发送 agent.quit 请求存档退出，等待片刻后仍未结束再强制停止。",
             json!({"target": {"type": "string", "description": "目标目录路径或类型（headless/desktop）；省略则停止当前目标"}}), false, true, true),
     ]
+}
+
+/// 按指定 MCP 角色返回过滤后的静态工具清单。
+pub fn static_list_for(role: McpRole) -> Vec<Value> {
+    static_list()
+        .into_iter()
+        .filter(|item| {
+            item.get("name")
+                .and_then(Value::as_str)
+                .is_some_and(|n| policy::is_static_tool_allowed(role, n))
+        })
+        .collect()
 }
 
 /// 兼容旧调用的静态工具清单。
@@ -125,8 +155,16 @@ pub struct CallOutcome {
     pub list_changed: bool,
 }
 
-/// 通过管理器分发一次工具调用。
+/// 通过管理器分发一次工具调用（严格执行角色默认拒绝白名单）。
 pub fn call_with(manager: &mut Manager, name: &str, args: &Value) -> CallOutcome {
+    if policy::is_known_static_tool(name) {
+        if let Err(err) = policy::check_static_tool(manager.role(), name) {
+            return CallOutcome {
+                value: Err(err),
+                list_changed: false,
+            };
+        }
+    }
     match name {
         "mw_launch" => {
             let value = manager.launch(args);
@@ -161,6 +199,14 @@ pub fn call_with(manager: &mut Manager, name: &str, args: &Value) -> CallOutcome
             value: read_report(args),
             list_changed: false,
         },
+        "mw_evidence" => CallOutcome {
+            value: evidence::export_evidence(manager, args),
+            list_changed: false,
+        },
+        "mw_report_export" => CallOutcome {
+            value: evidence::export_report(manager, args),
+            list_changed: false,
+        },
         _ => {
             let value = if let Some((_, cmd)) = FORWARD.iter().find(|(n, _)| *n == name) {
                 call_probe(manager, cmd, args)
@@ -191,6 +237,12 @@ fn read_report(args: &Value) -> Result<Value, String> {
 
 fn call_probe(manager: &Manager, cmd: &str, args: &Value) -> Result<Value, String> {
     let mut req = args.as_object().cloned().unwrap_or_default();
+    if manager.role() == McpRole::Oracle && cmd == "hotspots" {
+        // oracle 角色只允许只读查询热点，剥离会修改检测器状态的字段。
+        req.remove("enable");
+        req.remove("sample_every");
+        req.remove("reset");
+    }
     req.insert("cmd".into(), json!(cmd));
     let timeout = req
         .get("timeout_ms")
@@ -212,6 +264,7 @@ fn call_dynamic(manager: &mut Manager, name: &str, args: &Value) -> Result<Value
     let dir = manager
         .active_dir()
         .ok_or_else(|| format!("没有工具 {name}，且当前没有在线的代理目标"))?;
+    let ep_profile = client::discover_at(&dir).ok().and_then(|ep| ep.profile);
     let (host_cmd, timeout_ms) = if let Some(t) = manager.lookup_agent_tool(name) {
         (t.host_name, t.timeout_ms)
     } else if let Some(cmd) = agent::fallback_host_name(name) {
@@ -219,5 +272,11 @@ fn call_dynamic(manager: &mut Manager, name: &str, args: &Value) -> Result<Value
     } else {
         return Err(format!("没有工具 {name}"));
     };
+    policy::check_host_command(
+        manager.role(),
+        ep_profile.as_deref(),
+        manager.allows_think_pause(),
+        &host_cmd,
+    )?;
     agent::call_host_tool(&dir, &host_cmd, args, timeout_ms)
 }

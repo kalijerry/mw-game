@@ -7,8 +7,9 @@
 use mw_items::{ItemId, ItemRegistry};
 
 use super::*;
-use crate::draw::{Align, Color, DrawList};
-use crate::metal::{side_button, well};
+use crate::draw::{Align, Color, DrawList, FontStyle, IconKind};
+use crate::metal::{side_icon_button, slot_radius, well};
+use crate::tokens::FONT_MICRO;
 use crate::widgets::tooltip_lines;
 
 /// 合成区占的高度（含与网格之间的空隙）。
@@ -141,34 +142,44 @@ impl VaultScreen {
                 out.frame(r, WARN, 1.5);
             }
         }
+        let tokens = out.look.tokens();
         let arrow = self.craft_cell_rect(2);
-        out.text(
-            arrow.right() + 18.0,
-            arrow.y + PITCH + 10.0,
-            "→",
-            TITLE_SIZE + 6.0,
-            TEXT_DIM,
-            Align::Left,
+        out.icon(
+            Rect::new(arrow.right() + 24.0, arrow.y + PITCH + 10.0, 16.0, 16.0),
+            IconKind::ArrowRight,
+            tokens.text_secondary,
         );
         let res = self.result_rect();
-        out.fill(res, WELL);
+        let rad = slot_radius(out.look);
+        out.fill_rounded(res, rad, tokens.surface_recessed);
         let ready = self.preview.is_some_and(|p| p.ready);
-        out.frame(res, if ready { ACCENT } else { STEEL_LIGHT }, 2.0);
+        out.frame_rounded(
+            res,
+            rad,
+            if ready {
+                tokens.accent_primary.fg
+            } else {
+                tokens.border_subtle
+            },
+            if ready { 2.0 } else { 1.0 },
+        );
         if let Some(p) = self.preview.filter(|p| (p.item as usize) < items.len()) {
             let id = ItemId(p.item);
             out.item(res.inset(5.0), id, Color::rgb(items.get(id).color));
             if p.count > 1 {
-                out.text(
+                out.styled_text(
                     res.right() - 3.0,
                     res.bottom() - 13.0,
                     p.count.to_string(),
-                    TEXT_SIZE,
-                    TEXT,
+                    FONT_MICRO,
+                    FontStyle::MonoNumeric,
+                    None,
+                    tokens.text_primary,
                     Align::Right,
                 );
             }
             if !ready {
-                out.fill(res.inset(2.0), out.look.fill(WELL).with_alpha(150));
+                out.fill(res.inset(2.0), tokens.surface_recessed.with_alpha(150));
             }
         }
         if let Some(g) = self.ghost.filter(|&g| (g as usize) < items.len()) {
@@ -178,9 +189,10 @@ impl VaultScreen {
             out.item(r, id, Color::rgb(items.get(id).color));
         }
         let clear = self.clear_rect();
-        side_button(
+        side_icon_button(
             out,
             clear,
+            IconKind::Close,
             &crate::i18n::tr("ui.vault.side.clear"),
             clear.contains(px, py),
             false,

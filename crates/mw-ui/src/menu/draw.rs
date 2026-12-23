@@ -184,6 +184,7 @@ impl Menu {
                 .pad_binds
                 .draw(self.size, self.pointer, &self.settings, out),
             Page::Lab => self.draw_lab(out),
+            Page::Lan => self.draw_lan(out),
         }
     }
 }

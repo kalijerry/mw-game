@@ -76,7 +76,83 @@ pub enum EnchantCmd {
     },
 }
 
+/// 铭刻候选池的种子：由世界种子单向导出，发给客户端预览用，反推不出地形种子。
+pub(super) fn offer_seed(world_seed: u64) -> u64 {
+    let mut input = b"mw-enchant-offers".to_vec();
+    input.extend_from_slice(&world_seed.to_le_bytes());
+    let digest = aws_lc_rs::digest::digest(&aws_lc_rs::digest::SHA256, &input);
+    let mut out = [0; 8];
+    out.copy_from_slice(&digest.as_ref()[..8]);
+    u64::from_le_bytes(out)
+}
+
 impl EnchantCmd {
+    /// 客户端把共用编排操作换成联机命令；种子由服务端自己填。
+    pub fn from_op(op: &EnchantOp) -> Self {
+        match op.clone() {
+            EnchantOp::Inscribe {
+                table_pos,
+                slot,
+                route_index,
+                ..
+            } => Self::Inscribe {
+                table_pos,
+                slot,
+                route_index,
+            },
+            EnchantOp::Retune { table_pos } => Self::Retune { table_pos },
+            EnchantOp::Transfer {
+                forge_pos,
+                dst_slot,
+                src_slot,
+                entry_id,
+            } => Self::Transfer {
+                forge_pos,
+                dst_slot,
+                src_slot,
+                entry_id,
+            },
+            EnchantOp::Upgrade {
+                forge_pos,
+                dst_slot,
+                src_slot,
+                entry_id,
+            } => Self::Upgrade {
+                forge_pos,
+                dst_slot,
+                src_slot,
+                entry_id,
+            },
+            EnchantOp::Imprint {
+                forge_pos,
+                src_slot,
+                entry_id,
+            } => Self::Imprint {
+                forge_pos,
+                src_slot,
+                entry_id,
+            },
+            EnchantOp::Cleanse {
+                basin_pos,
+                slot,
+                entry_id,
+            } => Self::Cleanse {
+                basin_pos,
+                slot,
+                entry_id,
+            },
+            EnchantOp::Extract {
+                basin_pos,
+                src_slot,
+                entry_id,
+            } => Self::Extract {
+                basin_pos,
+                src_slot,
+                entry_id,
+            },
+        }
+    }
+
     /// 返回目标附魔设施方块坐标。
     pub fn station_pos(&self) -> [Coord; 3] {
         match *self {
@@ -155,4 +231,26 @@ impl EnchantCmd {
             },
         }
     }
+}
+
+/// `/give` 带的铭刻数据：核对能用在这件物品上，返回物品键里的数据段。
+pub(super) fn given(
+    reg: &mw_items::ItemRegistry,
+    item: &str,
+    bytes: Option<&[u8]>,
+) -> anyhow::Result<Vec<(String, Vec<u8>)>> {
+    let Some(bytes) = bytes else {
+        return Ok(Vec::new());
+    };
+    let id = reg
+        .id(item)
+        .ok_or_else(|| anyhow::anyhow!("unknown item"))?;
+    let target = reg
+        .enchant_target(id)
+        .ok_or_else(|| anyhow::anyhow!("item cannot be enchanted"))?;
+    mw_items::enchant::validate_state(target, &mw_items::enchant::decode_ench(bytes)?)?;
+    Ok(vec![(
+        mw_items::enchant::ENCH_DATA_KEY.to_owned(),
+        bytes.to_vec(),
+    )])
 }

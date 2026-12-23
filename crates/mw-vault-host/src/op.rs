@@ -1,4 +1,4 @@
-//! 联机玩家对库网的写操作与执行入口。编解码见 `craft_codec.rs`。
+//! 联机玩家对库网的写操作与执行入口。编解码见 `op_codec.rs` 与 `craft_codec.rs`。
 //!
 //! 下单与撤单只动库网；存入与取出的背包一侧由调用方处理，这里只改库存，
 //! 并且要么按给定数量整笔完成，要么什么都不改。
@@ -62,6 +62,14 @@ pub enum VaultOp {
         /// 物品登记键与件数，每种至多一行。
         items: Vec<(String, u32)>,
     },
+    /// 在终端的合成区做成品：料从网络里扣，成品进背包。整件事由服务端拆成 [`VaultOp::Draw`] 和背包差量，
+    /// 库网自己不认它。
+    Craft {
+        /// 3×3 摆放，行优先，每格一个物品登记键。
+        pattern: Box<[Option<String>; 9]>,
+        /// 连续做到材料用完或背包放不下。
+        all: bool,
+    },
     /// 扳手断开或接回线缆的一面；作用在线缆上而不是终端。
     CutFace {
         /// 面的序号，即 `mw_world::Face::ALL` 的下标。
@@ -76,8 +84,8 @@ pub enum VaultOp {
         /// 桶数，1 到 [`MAX_MOVE_QTY`]。
         buckets: u32,
     },
-    /// 在终端执行单条合成格配方（终端坐标由外层命令承载）。
-    Craft {
+    /// 在终端执行单条合成格配方（支持库网 + 玩家背包联合取料，终端坐标由外层命令承载）。
+    CraftRecipe {
         /// 配方稳定标识。
         recipe_id: String,
         /// 批次数，1 到 [`crate::MAX_CRAFT_BATCHES`]。
@@ -126,6 +134,7 @@ impl VaultNet {
             VaultOp::Gear(_)
             | VaultOp::CutFace { .. }
             | VaultOp::Craft { .. }
+            | VaultOp::CraftRecipe { .. }
             | VaultOp::ChainCraft { .. } => false,
             VaultOp::OrderStart { item, qty } => items
                 .id(item)

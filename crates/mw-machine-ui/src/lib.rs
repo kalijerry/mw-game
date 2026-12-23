@@ -6,9 +6,12 @@
 #![allow(missing_docs)] // 待补文档，补完改为 warn，见 Issue 556
 
 pub mod chest;
+mod layout;
 mod readout;
 mod recipes;
+mod tanks;
 
+pub use layout::{fill, layout, totals, IN_SLOTS, OUT_SLOTS};
 pub use recipes::{recipe_pick, RecipeRow};
 
 use std::cmp::Ordering;
@@ -16,47 +19,9 @@ use std::collections::BTreeMap;
 
 use mw_items::{Inventory, ItemId, ItemRegistry, ItemStack};
 use mw_machine::{Machine, MachineView, Status};
-use mw_ui::machine::{GaugeKind, GaugeSpec, MachineModel, MachineSpec, SlotRole, SlotSpec, Tone};
+use mw_ui::machine::{MachineModel, MachineSpec, Tone};
 use mw_ui::machine_recipe::RecipePick;
 use mw_ui::machine_valve::ValveSetting;
-use mw_ui::Rect;
-
-/// 输入格和输出格的数量，各排成两行两列。
-pub const IN_SLOTS: usize = 4;
-pub const OUT_SLOTS: usize = 4;
-
-/// 机器窗口的槽位与量表布局：左四格输入、右四格输出，中间进度条，左侧供电条。
-pub fn layout(title: &str) -> MachineSpec {
-    let slot = |col: usize, row: usize, base: f32, role| SlotSpec {
-        x: base + col as f32 * 39.0,
-        y: 6.0 + row as f32 * 39.0,
-        role,
-    };
-    let mut slots = Vec::new();
-    for i in 0..IN_SLOTS {
-        slots.push(slot(i % 2, i / 2, 40.0, SlotRole::Input));
-    }
-    for i in 0..OUT_SLOTS {
-        slots.push(slot(i % 2, i / 2, 232.0, SlotRole::Output));
-    }
-    MachineSpec {
-        title: title.to_string(),
-        height: 90.0,
-        slots,
-        gauges: vec![
-            GaugeSpec {
-                rect: Rect::new(136.0, 30.0, 80.0, 10.0),
-                kind: GaugeKind::Progress,
-                label: "进度".into(),
-            },
-            GaugeSpec {
-                rect: Rect::new(10.0, 6.0, 12.0, 78.0),
-                kind: GaugeKind::Energy,
-                label: "供电".into(),
-            },
-        ],
-    }
-}
 
 /// 一次界面会话内借用机器。`finish` 之前不要推进机器。
 pub struct MachineAdapter<'a> {
@@ -76,40 +41,8 @@ pub struct MachineAdapter<'a> {
     note: Option<String>,
     /// 是否有配套厂房可补盖。
     hall: bool,
-}
-
-/// 把物品摆进 `range` 内的格子，每格不超过堆叠上限；返回实际摆入的数量。放不下的部分丢弃。
-pub fn fill(
-    reg: &ItemRegistry,
-    slots: &mut Inventory,
-    range: std::ops::Range<usize>,
-    items: Vec<(u32, u32)>,
-) -> BTreeMap<u32, u32> {
-    let mut shown = BTreeMap::new();
-    let mut cell = range.clone();
-    for (id, mut left) in items {
-        let item = ItemId(id);
-        if id as usize >= reg.len() {
-            continue;
-        }
-        while left > 0 {
-            let Some(i) = cell.next() else { return shown };
-            let n = left.min(reg.max_stack(item));
-            slots.set(i, Some(ItemStack::new(item, n)));
-            *shown.entry(id).or_insert(0) += n;
-            left -= n;
-        }
-    }
-    shown
-}
-
-/// 统计 `range` 内各物品的总件数。
-pub fn totals(slots: &Inventory, range: std::ops::Range<usize>) -> BTreeMap<u32, u32> {
-    let mut t = BTreeMap::new();
-    for s in range.filter_map(|i| slots.get(i)) {
-        *t.entry(s.item.0).or_insert(0) += s.count;
-    }
-    t
+    /// 流体槽读数快照（与 `spec.gauges[2..]` 一一对应）。
+    fluid_snaps: Vec<tanks::FluidTankSnap>,
 }
 
 impl<'a> MachineAdapter<'a> {
@@ -122,9 +55,11 @@ impl<'a> MachineAdapter<'a> {
             IN_SLOTS..IN_SLOTS + OUT_SLOTS,
             machine.output.items(),
         );
+        let mut spec = layout(title);
+        let fluid_snaps = tanks::collect_fluid_gauges(machine, &mut spec.gauges);
         Self {
             machine,
-            spec: layout(title),
+            spec,
             slots,
             shown_in,
             shown_out,
@@ -134,6 +69,7 @@ impl<'a> MachineAdapter<'a> {
             valve_set: None,
             note: None,
             hall: false,
+            fluid_snaps,
         }
     }
 
@@ -237,8 +173,15 @@ impl MachineModel for MachineAdapter<'_> {
                     _ => (0, demand.max(1)),
                 }
             }
-            _ => (0, 1),
+            _ => self
+                .fluid_snaps
+                .get(index.saturating_sub(2))
+                .map_or((0, 1), |s| (s.amount, s.capacity)),
         }
+    }
+
+    fn active_batches(&self) -> usize {
+        self.machine.batches().len()
     }
 
     fn status(&self) -> Option<String> {

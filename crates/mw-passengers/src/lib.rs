@@ -23,7 +23,7 @@ mod roll;
 mod stage;
 
 pub use body::Build;
-pub use book::REST_MS;
+pub use book::{rideable_on_deck, REST_MS};
 pub use mw_player::WorldView;
 pub use roll::{Moved, Passengers, Place, Walker};
 pub use stage::{deck_view, steps_between, Deck, Stage};

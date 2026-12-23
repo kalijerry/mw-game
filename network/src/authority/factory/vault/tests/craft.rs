@@ -1,4 +1,4 @@
-//! 联机库网终端合成（`VaultOp::Craft` / `VaultOp::ChainCraft`）与 BOM 派单集成测试：
+//! 联机库网终端合成（`VaultOp::CraftRecipe` / `VaultOp::ChainCraft`）与 BOM 派单集成测试：
 //! 覆盖纯库网取料、库网 + 背包联合取料、断网/越权/缺料/满包原子回滚、
 //! 首件合成历练、单机与联机最终库存哈希一致，以及 BOM → 库网工单派发闭环。
 
@@ -64,7 +64,7 @@ fn online_vault_craft_pure_vault_and_joint_bag_and_first_craft_xp() {
     let (_dir, mut st) = server();
     let stick_rid = find_recipe_id(&st, "stick");
 
-    let op1 = VaultOp::Craft {
+    let op1 = VaultOp::CraftRecipe {
         recipe_id: stick_rid.clone(),
         batches: 2,
         pull_player: false,
@@ -75,7 +75,7 @@ fn online_vault_craft_pure_vault_and_joint_bag_and_first_craft_xp() {
 
     // 2. 库网仅剩 4 木板，再给背包塞 2 木板；关闭 pull_player 时做 3 批（需 6 木板）应被原子拒绝。
     st.players.give(ME, "plank", 2, 0).unwrap();
-    let deny = VaultOp::Craft {
+    let deny = VaultOp::CraftRecipe {
         recipe_id: stick_rid.clone(),
         batches: 3,
         pull_player: false,
@@ -85,7 +85,7 @@ fn online_vault_craft_pure_vault_and_joint_bag_and_first_craft_xp() {
     assert_eq!(st.factory.as_ref().unwrap().vault_rev(), 1);
 
     // 3. 开启 pull_player：库网 4 木板 + 背包 2 木板联合取料，做 3 批木棍（+12 木棍，共 20）。
-    let joint = VaultOp::Craft {
+    let joint = VaultOp::CraftRecipe {
         recipe_id: stick_rid,
         batches: 3,
         pull_player: true,
@@ -113,7 +113,7 @@ fn online_vault_craft_pure_vault_and_joint_bag_and_first_craft_xp() {
         let key = st.players.registry().get(ing.item).key.clone();
         st.players.give(ME, &key, ing.count, 0).unwrap();
     }
-    let tool_op = VaultOp::Craft {
+    let tool_op = VaultOp::CraftRecipe {
         recipe_id: tool_recipe.id,
         batches: 1,
         pull_player: true,
@@ -128,7 +128,7 @@ fn online_vault_craft_rejects_locked_offline_and_shortage_atomically() {
     let stick_rid = find_recipe_id(&st, "stick");
 
     // 1. 缺料：8 木板最多做 4 批，请求 5 批应原子拒绝，rev 与库存均不变。
-    let craft = |batches| VaultOp::Craft {
+    let craft = |batches| VaultOp::CraftRecipe {
         recipe_id: stick_rid.clone(),
         batches,
         pull_player: true,

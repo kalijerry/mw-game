@@ -1,8 +1,11 @@
-//! 砂床窗口的绘制：砂床格子、流动铜水、铸模页签与控制按钮。
+//! 砂床窗口的绘制：保留砂床格子与流动铜水动画，外框/页签/按钮统一至「暮锻曜仪」工控样式。
 
 use super::*;
-use crate::draw::Align;
-use crate::widgets::{button, draw_focus_ring, panel, tab};
+use crate::console_frame::{draw_console_button, draw_console_panel, draw_console_scrim};
+use crate::draw::{Align, FontStyle, IconKind};
+use crate::tokens::{FONT_BODY, FONT_CAPTION};
+use crate::widgets::controls::{tab_styled, TabLayout};
+use crate::widgets::{draw_focus_ring, ButtonVariant};
 
 const SAND: [Color; 2] = [Color::rgb(0xa67c4e), Color::rgb(0x9c7346)];
 const MOLD: Color = Color::rgb(0x5d3f26);
@@ -29,33 +32,80 @@ fn metal(age: f32) -> Color {
 
 impl CastingScreen {
     pub fn draw(&self, out: &mut DrawList) {
-        out.fill(Rect::new(0.0, 0.0, self.size.0, self.size.1), SCRIM);
-        panel(out, self.rect, &tr("ui.casting.title"));
+        let tokens = out.look.tokens();
+        draw_console_scrim(out, self.size);
+        draw_console_panel(
+            out,
+            self.rect,
+            &tr("ui.casting.title"),
+            Some(tokens.accent_primary.fg),
+        );
         self.draw_bed(out);
         let v = &self.view;
         let (x, y) = (self.rect.x + PAD, self.bed().bottom() + 12.0);
-        out.text(x, y, v.tin.as_str(), TEXT_SIZE, TEXT, Align::Left);
+        out.styled_text(
+            x,
+            y,
+            v.tin.as_str(),
+            FONT_BODY,
+            FontStyle::MonoNumeric,
+            Some((self.rect.w - 2.0 * PAD - 68.0).max(60.0)),
+            tokens.text_primary,
+            Align::Left,
+        );
         for (i, line) in v.lines.iter().enumerate() {
             let last = i + 1 == v.lines.len();
-            let color = if last && v.warn { WARN } else { TEXT_DIM };
+            let color = if last && v.warn {
+                tokens.func_danger.fg
+            } else {
+                tokens.text_secondary
+            };
             let at = y + 22.0 + 17.0 * i as f32;
-            out.text(x, at, line.as_str(), TEXT_SIZE, color, Align::Left);
+            out.styled_text(
+                x,
+                at,
+                line.as_str(),
+                FONT_CAPTION,
+                FontStyle::MonoNumeric,
+                Some((self.rect.w - 2.0 * PAD).max(60.0)),
+                color,
+                Align::Left,
+            );
         }
         let tab_count = v.tabs.len();
-        for (i, (r, on, label, _)) in self.controls().into_iter().enumerate() {
+        for (i, (r, on, label, cmd)) in self.controls().into_iter().enumerate() {
             let hover = r.contains(self.pointer.0, self.pointer.1);
             if i < tab_count {
-                tab(out, r, &label, i == v.tab, hover);
+                tab_styled(
+                    out,
+                    r,
+                    &label,
+                    TabLayout::Horizontal,
+                    i == v.tab,
+                    hover,
+                    false,
+                );
                 if i == v.tab {
                     draw_focus_ring(out, r);
                 }
             } else {
-                button(out, r, &label, hover, on);
+                let (variant, icon) = match cmd {
+                    Some(CastingCmd::Pour) => (ButtonVariant::Primary, Some(IconKind::Process)),
+                    Some(CastingCmd::Recall) => (ButtonVariant::Secondary, Some(IconKind::Star)),
+                    Some(CastingCmd::Smooth) => (ButtonVariant::Secondary, Some(IconKind::Refresh)),
+                    Some(CastingCmd::Tin(_)) => (ButtonVariant::Secondary, None),
+                    None => (ButtonVariant::Ghost, Some(IconKind::Close)),
+                    Some(CastingCmd::Dig(_, _) | CastingCmd::Tab(_)) => {
+                        (ButtonVariant::Secondary, None)
+                    }
+                };
+                draw_console_button(out, r, &label, variant, icon, hover, on);
             }
         }
     }
 
     fn draw_bed(&self, out: &mut DrawList) {
+        let tokens = out.look.tokens();
         let (bed, c) = (self.bed(), self.cell);
         let cols = usize::from(self.view.width).max(1);
         let square = |i: usize| {
@@ -81,8 +131,8 @@ impl CastingScreen {
         }
         if let Some((x, y)) = self.cell_at(self.pointer) {
             let i = usize::from(y) * cols + usize::from(x);
-            out.frame(square(i), Color(255, 255, 255, 160), 1.0);
+            out.frame(square(i), tokens.border_highlight, 1.0);
         }
-        out.frame(bed, PANEL_EDGE, 2.0);
+        out.frame(bed, tokens.border_default, 2.0);
     }
 }

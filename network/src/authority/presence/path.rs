@@ -29,6 +29,8 @@ pub(super) struct Accepted {
 pub(super) struct Walk {
     /// 收到第一段路时跟客户端对上，之后由服务端递增。
     turn: Option<u32>,
+    /// 还没收到过路就已经被挪过位置：第一段路是从旧位置走起的，同样作废。
+    moved_early: bool,
     /// 最后采纳的步子。
     settled: u64,
     /// 从什么时候起在等客户端的挖放落定。
@@ -43,6 +45,7 @@ impl Walk {
 
     /// 位置被改到别处：在途的路全部作废。
     pub(super) fn turn_away(&mut self) {
+        self.moved_early |= self.turn.is_none();
         self.turn = self.turn.map(|t| t.wrapping_add(1));
         self.waiting = None;
     }
@@ -50,7 +53,7 @@ impl Walk {
 
 impl AuthorityState {
     #[cfg(test)]
-    pub(super) fn follow_path(
+    pub(in crate::authority) fn follow_path(
         &mut self,
         ticket: &[u8; 32],
         scope: &DimScope,
@@ -99,7 +102,8 @@ impl AuthorityState {
             "stale lease"
         );
         p.last_ms = now;
-        let turn = *p.walk.turn.get_or_insert(path.turn);
+        let skip = u32::from(std::mem::take(&mut p.walk.moved_early));
+        let turn = *p.walk.turn.get_or_insert(path.turn.wrapping_add(skip));
         if turn == path.turn && self.walk_steps(id, ticket, path, now, claimed) {
             self.settle_in(id, now);
         }

@@ -134,9 +134,19 @@ fn lava_veil_draws_when_head_in_lava() {
         fps: 0.,
         prompt_hint: None,
         dash: Vec::new(),
+        vehicle_hud: None,
         in_lava: false,
         hurt_flash: 0.,
         extra: Vec::new(),
+        look: mw_ui::skin::Look::Dark,
+        reduced_motion: false,
+        has_xp: false,
+        look_rect: None,
+        touch_rects: Vec::new(),
+        combat: None,
+        toasts: Vec::new(),
+        toast_queued: 0,
+        frozen_badge: None,
     };
     let count = |info: &super::hud::HudInfo| {
         let mut out = ctx.run_ui(egui::RawInput::default(), |ui| o.draw(ui.ctx(), info));

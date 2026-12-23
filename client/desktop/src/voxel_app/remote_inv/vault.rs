@@ -36,6 +36,7 @@ pub(super) fn forward(session: &NetSession, vui: &mut VoxelUi, inv: &mut RemoteI
         VaultOp::TakeFluid { .. }
         | VaultOp::Gear(_)
         | VaultOp::Craft { .. }
+        | VaultOp::CraftRecipe { .. }
         | VaultOp::ChainCraft { .. } => true,
         _ => false,
     }) {

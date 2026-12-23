@@ -135,15 +135,14 @@ pub(super) fn frame_with(
     frame_with2(o, ctx, vitals, None)
 }
 
-pub(super) fn frame_with2(
-    o: &Overlay,
-    ctx: &egui::Context,
+fn hud_for(
+    pos: glam::DVec3,
     vitals: Option<mw_play::VitalsView>,
     hunger: Option<mw_play::HungerView>,
-) -> usize {
-    let info = HudInfo {
+) -> HudInfo<'static> {
+    HudInfo {
         biome: "",
-        pos: glam::DVec3::new(10.5, 64., -3.2),
+        pos,
         yaw: 1.0,
         pitch: 0.2,
         creative: true,
@@ -167,10 +166,29 @@ pub(super) fn frame_with2(
         fps: 0.,
         prompt_hint: None,
         dash: Vec::new(),
+        vehicle_hud: None,
         in_lava: false,
         hurt_flash: 0.,
         extra: Vec::new(),
-    };
+        look: mw_ui::skin::Look::Dark,
+        reduced_motion: false,
+        has_xp: false,
+        look_rect: None,
+        touch_rects: Vec::new(),
+        combat: None,
+        toasts: Vec::new(),
+        toast_queued: 0,
+        frozen_badge: None,
+    }
+}
+
+pub(super) fn frame_with2(
+    o: &Overlay,
+    ctx: &egui::Context,
+    vitals: Option<mw_play::VitalsView>,
+    hunger: Option<mw_play::HungerView>,
+) -> usize {
+    let info = hud_for(glam::DVec3::new(10.5, 64., -3.2), vitals, hunger);
     let raw = egui::RawInput {
         screen_rect: Some(egui::Rect::from_min_size(
             egui::Pos2::ZERO,
@@ -222,36 +240,7 @@ fn update_explores_the_map_and_right_click_adds_a_waypoint() {
     }
     assert!(explored, "loaded chunks should show up on the map");
     o.map.open_at_player();
-    let info = super::hud::HudInfo {
-        biome: "",
-        pos: g.player().body.pos,
-        yaw: 0.,
-        pitch: 0.,
-        creative: false,
-        flying: false,
-        sprinting: false,
-        speed: 0.,
-        speed_scale: 1.,
-        cruise: None,
-        loaded: 0,
-        meshes: 0,
-        notice: None,
-        build: "t",
-        present: "",
-        frame_ms: 0.,
-        gpu_ms: None,
-        vitals: None,
-        hunger: None,
-        hotbar: None,
-        gui_scale: 1.,
-        fps_line: None,
-        fps: 0.,
-        prompt_hint: None,
-        dash: Vec::new(),
-        in_lava: false,
-        hurt_flash: 0.,
-        extra: Vec::new(),
-    };
+    let info = hud_for(g.player().body.pos, None, None);
     o.map.hover = Some((640., 400.));
     let note = o.waypoint_at_hover((1280., 800.), &info).expect("added");
     assert!(note.contains("路标1"));

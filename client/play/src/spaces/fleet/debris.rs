@@ -84,16 +84,16 @@ impl VoxelGame {
             if top != AIR && !can_stand(&*world, &*registry, above, top) {
                 world.set_block_with(above, AIR, &*registry);
             }
-            let at = [at.x, at.y, at.z].map(|v| v as f32 + 0.5);
+            let at = [at.x, at.y, at.z].map(|v| v as f64 + 0.5);
             self.drop_lost(block, at, survival);
         }
         for lost in &out.lost {
-            self.drop_lost(lost.block, lost.at.map(|v| v as f32), survival);
+            self.drop_lost(lost.block, lost.at, survival);
         }
         self.tidy_bodies(&out.lost, &out.split);
     }
 
-    fn drop_lost(&mut self, block: BlockId, at: [f32; 3], survival: Option<&Survival<'_>>) {
+    fn drop_lost(&mut self, block: BlockId, at: [f64; 3], survival: Option<&Survival<'_>>) {
         let Some(s) = survival.filter(|s| s.mode == Mode::Survival) else {
             return;
         };
