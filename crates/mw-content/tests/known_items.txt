@@ -1098,6 +1098,11 @@ fish_pond_t3
 fish_raw
 fish_trap
 fishing_rod
+bow
+crossbow
+arrow_flint
+arrow_bronze
+arrow_steel
 fission_coolant_cell
 fission_core_casing_t3
 fission_core_controller_t3

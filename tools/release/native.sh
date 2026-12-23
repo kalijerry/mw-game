@@ -3,13 +3,24 @@
 set -euo pipefail
 cd "$(dirname "${BASH_SOURCE[0]}")/../.."
 
-# macOS 只出 Apple 芯片版，运行器本身就是这个架构，三个平台走同一条编译命令。
+# macOS 只出 Apple 芯片版，运行器本身就是这个架构。MW_WIN_CROSS=1 时在 Linux 上编 Windows 版
+# （环境由 win_cross.sh 准备），编出来的程序这里跑不了，冒烟和服务端验收挪到 Windows 打包任务里。
 native() {
     local workspace="$1" name="$2" target="$3"
     shift 3
-    (cd "$workspace" && cargo build --release --locked "$@")
-    binary="$target/release/$name"
-    if [[ "$RUNNER_OS" == Windows ]]; then binary+=.exe; fi
+    if [[ "${MW_WIN_CROSS:-}" == 1 ]]; then
+        (cd "$workspace" && cargo build --release --locked "$@" --target x86_64-pc-windows-gnu)
+        binary="$target/x86_64-pc-windows-gnu/release/$name.exe"
+        # 带 lib 前缀的动态库玩家电脑上没有，链接漏了静态库要在这里拦住。
+        if x86_64-w64-mingw32-objdump -p "$binary" | grep "DLL Name: lib" >&2; then
+            echo "$name.exe 依赖了不随系统提供的动态库" >&2
+            exit 1
+        fi
+    else
+        (cd "$workspace" && cargo build --release --locked "$@")
+        binary="$target/release/$name"
+        if [[ "$RUNNER_OS" == Windows ]]; then binary+=.exe; fi
+    fi
 }
 
 case "${1:?缺少发版步骤}" in
@@ -28,15 +39,7 @@ client)
     trace=()
     if [[ "${MW_TRACE:-}" == 1 ]]; then trace=(--features trace); fi
     native client mw-game client/target -p mw-desktop ${trace[@]+"${trace[@]}"}
-    smoke_dir="$(mktemp -d)"
-    trap 'rm -rf "$smoke_dir"' EXIT
-    MW_SAVE_DIR="$smoke_dir" "$binary" --smoke
-    test -s "$smoke_dir/logs/game.log"
-    if [[ -d "$smoke_dir/crashes" && -n "$(ls -A "$smoke_dir/crashes")" ]]; then
-        echo "冒烟测试产生非预期崩溃报告" >&2
-        ls -la "$smoke_dir/crashes" >&2
-        exit 1
-    fi
+    if [[ "${MW_WIN_CROSS:-}" != 1 ]]; then bash tools/release/smoke.sh "$binary"; fi
     echo "EXE=$binary" >> "$MW_OUTPUT"
     ;;
 inspector)
@@ -52,7 +55,7 @@ agent)
 server)
     if [[ -n "${PGO_SERVER:-}" ]]; then export RUSTFLAGS="-Cprofile-use=$PGO_SERVER"; fi
     native network mw-network network/target
-    bash tools/verify_server.sh "$binary"
+    if [[ "${MW_WIN_CROSS:-}" != 1 ]]; then bash tools/verify_server.sh "$binary"; fi
     echo "SRV=$binary" >> "$MW_OUTPUT"
     ;;
 mcp)

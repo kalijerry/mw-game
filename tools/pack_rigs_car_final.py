@@ -113,7 +113,7 @@ def final_station(parts, size, tall):
 RIGS = {"car_engine_line": engine_stand, "car_tyre_press": tyre_mould, "car_dash_line": dash_bench, "car_final": lambda: final_station(car_parts, (6, 6, 8), 24),
         "truck_final": lambda: final_station(truck_parts, (8, 7, 8), 26), "digger_final": lambda: final_station(digger_parts, (8, 7, 8), 24)}
 BLOCKS = {
-    "car_engine_line_t4": "car_engine_line", "car_tyre_press_t4": "car_tyre_press", "car_dash_line_t4": "car_dash_line",
+    "car_engine_line_t4": "car_engine_line", "car_tyre_press_t4": "car_tyre_press", "car_dash_line_t4": "car_dash_line", "car_dash_line_t5": "car_dash_line",
     "car_final_t4": "car_final", "truck_final_t4": "truck_final", "digger_final_t4": "digger_final",
 }
 CELLS = "shape"

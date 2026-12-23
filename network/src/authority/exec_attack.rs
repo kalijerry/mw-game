@@ -57,3 +57,16 @@ pub(super) fn run_feed(
     let done = super::combat::hound::feed(st, ticket, (player, op, now, digest), cmd);
     super::exec_life::settle(st, who, now, done)
 }
+
+/// 射箭：与喂工作犬一样收尾。
+pub(super) fn run_shoot(
+    st: &mut AuthorityState,
+    ticket: &[u8; 32],
+    who: (PlayerId, OpId, Digest),
+    cmd: &AuthorityCommand,
+    now: u64,
+) -> Result<CommandReceipt> {
+    let (player, op, digest) = who;
+    let done = super::combat::arrows::shoot(st, ticket, (player, op, now, digest), cmd);
+    super::exec_life::settle(st, who, now, done)
+}

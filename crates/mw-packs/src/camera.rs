@@ -31,6 +31,7 @@ fn register_screen(registry: &mut Registry) -> Result<(), String> {
 }
 
 /// 探头与监控屏的放置物品和暂定配方（待平衡）：探头是铁板夹电路板与玻璃镜头，屏换成玻璃板。
+/// 面板厂的液晶显示屏一块能拼八格监控屏，够铺一面墙。
 pub fn append_item(catalog: &mut Catalog) -> Result<(), DataError> {
     let items = r#"{"items": [{"key": "camera_probe", "name": "监控探头", "category": "device",
         "max_stack": 16, "color": 7902848},
@@ -42,5 +43,13 @@ pub fn append_item(catalog: &mut Catalog) -> Result<(), DataError> {
         {"id": "monitor_screen", "station": "workbench",
         "shape": ["PGP", "PCP"], "key": {"P": "iron_plate", "G": "glass", "C": "circuit"},
         "output": {"item": "monitor_screen", "count": 2}}]}"#;
-    catalog.append(items, recipes)
+    catalog.append(items, recipes)?;
+    // 只装部分内容时没有面板厂的屏幕，这条就不加。
+    if !catalog.has_item("display_panel") {
+        return Ok(());
+    }
+    let panel = r#"{"recipes": [{"id": "monitor_screen_panel", "station": "assembler", "time_ms": 4000, "energy": 80,
+        "inputs": [{"item": "display_panel", "count": 1}, {"item": "plate_aluminum", "count": 1}],
+        "output": {"item": "monitor_screen", "count": 8}}]}"#;
+    catalog.append(r#"{"items": []}"#, panel)
 }

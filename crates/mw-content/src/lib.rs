@@ -21,6 +21,7 @@ mod copperworks_items;
 mod data;
 mod datacenter_items;
 mod defaults;
+mod display_items;
 mod endgame_catalyst_recipes;
 pub mod endgame_forge_recipes;
 pub mod endgame_recipes;

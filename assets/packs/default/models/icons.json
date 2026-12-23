@@ -191,6 +191,18 @@
       "texture": "item/parcel"
     },
     {
+      "key": "base:arrow_bronze",
+      "texture": "item/arrow_bronze"
+    },
+    {
+      "key": "base:arrow_flint",
+      "texture": "item/arrow_flint"
+    },
+    {
+      "key": "base:arrow_steel",
+      "texture": "item/arrow_steel"
+    },
+    {
       "key": "base:ash",
       "texture": "item/iron_dust"
     },
@@ -877,6 +889,10 @@
     {
       "key": "base:boule_silicon",
       "texture": "item/copper_ingot"
+    },
+    {
+      "key": "base:bow",
+      "texture": "item/bow"
     },
     {
       "key": "base:bran",
@@ -2243,6 +2259,10 @@
       "texture": "item/parcel"
     },
     {
+      "key": "base:crossbow",
+      "texture": "item/crossbow"
+    },
+    {
       "key": "base:crusher",
       "texture": "item/crusher"
     },
@@ -3076,6 +3096,14 @@
     },
     {
       "key": "base:dispatch_tap",
+      "texture": "item/parcel"
+    },
+    {
+      "key": "base:display_panel",
+      "texture": "item/parcel"
+    },
+    {
+      "key": "base:display_panel_fine",
       "texture": "item/parcel"
     },
     {
@@ -5500,6 +5528,34 @@
     },
     {
       "key": "base:paint_yellow",
+      "texture": "item/parcel"
+    },
+    {
+      "key": "base:panel_array",
+      "texture": "item/parcel"
+    },
+    {
+      "key": "base:panel_cell",
+      "texture": "item/parcel"
+    },
+    {
+      "key": "base:panel_exposed",
+      "texture": "item/parcel"
+    },
+    {
+      "key": "base:panel_filmed",
+      "texture": "item/plate"
+    },
+    {
+      "key": "base:panel_lit",
+      "texture": "item/plate"
+    },
+    {
+      "key": "base:panel_module",
+      "texture": "item/parcel"
+    },
+    {
+      "key": "base:panel_thin",
       "texture": "item/parcel"
     },
     {

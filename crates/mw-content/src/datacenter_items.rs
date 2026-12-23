@@ -20,4 +20,5 @@ const GOODS: [Good; 1] = [("server_node", "服务器", 0x3a_4a_58)];
 pub(crate) const TOPIC: Topic = Topic {
     machines: &MACHINES,
     goods: &GOODS,
+    uses: &[],
 };

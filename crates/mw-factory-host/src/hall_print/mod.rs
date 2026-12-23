@@ -43,7 +43,7 @@ pub type PrintCell = [i32; 3];
 const TURNS: [&str; 4] = ["", ":east", ":south", ":west"];
 
 /// 全部图纸。下标就是图纸编号，联机命令里传的是它。
-pub const HALL_PRINTS: [&HallPrint; 36] = [
+pub const HALL_PRINTS: &[&HallPrint] = &[
     &chip::CHIP,
     &pack::PACK,
     &steel::STEEL,
@@ -75,6 +75,8 @@ pub const HALL_PRINTS: [&HallPrint; 36] = [
     &drawing::CEMENT_HALL,
     &drawing::SOLAR_SHOP,
     &drawing::SOLAR_HALL,
+    &drawing::DISPLAY_SHOP,
+    &drawing::DISPLAY_HALL,
     &warehouse::WAREHOUSE,
     &drawing::AIR_SHOP,
     &drawing::AIR_HALL,
@@ -144,7 +146,7 @@ impl HallPlan {
 
 /// 这种终端能用的图纸与编号。`block` 是带 `base:` 的方块名。
 pub fn hall_prints_of(block: &str) -> impl Iterator<Item = (u8, &'static HallPrint)> + '_ {
-    let all = (0u8..).zip(HALL_PRINTS);
+    let all = (0u8..).zip(HALL_PRINTS.iter().copied());
     // 能转向的终端带朝向后缀。
     let own = block.strip_prefix("base:").map(|n| n.split(':').next());
     all.filter(move |(_, p)| own == Some(Some(p.terminal_block)))

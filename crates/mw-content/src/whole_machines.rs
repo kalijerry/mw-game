@@ -7,7 +7,7 @@ use crate::shard_items::{assembled_cost, PROVISIONAL_PREFIX, STEP_MS};
 use mw_items::{Catalog, DataError};
 use mw_machine::machine_bodies::register_machine;
 use mw_world::{BlockId, BlockRegistry, Registry, TextureLayout};
-use serde_json::json;
+use serde_json::{json, Value};
 
 /// 全部主题，按模块名排序，一行一个；先后就是登记顺序。
 const TOPICS: &[Topic] = &[
@@ -15,6 +15,7 @@ const TOPICS: &[Topic] = &[
     crate::cement_items::TOPIC,
     crate::copperworks_items::TOPIC,
     crate::datacenter_items::TOPIC,
+    crate::display_items::TOPIC,
     crate::photovoltaic_items::TOPIC,
     crate::press_line_items::TOPIC,
     crate::rig_stage_items::TOPIC,
@@ -28,10 +29,22 @@ pub(crate) struct Topic {
     pub machines: &'static [Entry],
     /// 厂内流转的中间料和成品：只有物品，由厂房工序产出。
     pub goods: &'static [Good],
+    /// 成品送到别处的用法：装配机配方。配料里有 `goods`，所以跟着主题一起登记。
+    pub uses: &'static [Use],
 }
 
 /// 中间料或成品：编号、中文名、颜色。
 pub(crate) type Good = (&'static str, &'static str, u32);
+
+/// 一条用法：编号后缀、产物与件数、配料。
+pub(crate) type Use = (
+    &'static str,
+    (&'static str, u32),
+    &'static [(&'static str, u32)],
+);
+
+/// 用法配方的工时，毫秒。
+const USE_MS: u64 = 4_000;
 
 /// 装配工位。
 const STATION: &str = "assembler";
@@ -80,7 +93,7 @@ pub(crate) fn append_goods(catalog: &mut Catalog) -> Result<(), DataError> {
     )
 }
 
-/// 追加全部中间料、成品，以及设备的物品和装配配方；配料须已在表里。
+/// 追加全部中间料、成品，设备的物品和装配配方，以及成品的用法；配料须已在表里。
 /// 工时按信息时代（五档）机器的装配成本。
 pub fn append_items(catalog: &mut Catalog) -> Result<(), DataError> {
     append_goods(catalog)?;
@@ -89,21 +102,27 @@ pub fn append_items(catalog: &mut Catalog) -> Result<(), DataError> {
                "color": 14_212_328})
     });
     let time_ms = assembled_cost(5).time_ms;
-    let recipes = machines().map(|(key, _, inputs)| {
-        json!({
-            "id": format!("{PROVISIONAL_PREFIX}line_{key}"),
-            "station": STATION,
-            "output": {"item": key, "count": 1},
-            "inputs": inputs.iter().map(|(k, n)| json!({"item": k, "count": n})).collect::<Vec<_>>(),
-            "time_ms": time_ms,
-            "energy": time_ms / STEP_MS,
-        })
-    });
+    let built = machines().map(|(key, _, inputs)| recipe(key, (key, 1), inputs, time_ms));
+    let uses = TOPICS.iter().flat_map(|t| t.uses);
+    let uses = uses.map(|&(id, made, inputs)| recipe(id, made, inputs, USE_MS));
+    let recipes = built.chain(uses);
     let (items, recipes): (Vec<_>, Vec<_>) = (items.collect(), recipes.collect());
     catalog.append(
         &json!({ "items": items }).to_string(),
         &json!({ "recipes": recipes }).to_string(),
     )
+}
+
+/// 装配机里的一条配方，编号带 `line_`。
+fn recipe(id: &str, made: (&str, u32), inputs: &[(&str, u32)], time_ms: u64) -> Value {
+    json!({
+        "id": format!("{PROVISIONAL_PREFIX}line_{id}"),
+        "station": STATION,
+        "output": {"item": made.0, "count": made.1},
+        "inputs": inputs.iter().map(|(k, n)| json!({"item": k, "count": n})).collect::<Vec<_>>(),
+        "time_ms": time_ms,
+        "energy": time_ms / STEP_MS,
+    })
 }
 
 /// 三样通用配料：钛板、钛齿轮、五档控制板。

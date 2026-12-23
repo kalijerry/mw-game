@@ -128,6 +128,9 @@ pub struct Settings {
     pub advanced_tips: bool,
     /// 开发者探针：开放本机只读诊断接口，下次启动生效。
     pub dev_probe: bool,
+    /// 单机世界经本地服务器打开（下次进世界生效），两种跑法对比期用。
+    #[serde(default)]
+    pub local_host: bool,
     /// 线程预算是否自动分配（下次进世界生效）。
     #[serde(default = "default_true")]
     pub thread_auto: bool,
@@ -186,6 +189,7 @@ impl Default for Settings {
             look_panel: true,
             advanced_tips: false,
             dev_probe: false,
+            local_host: false,
             thread_auto: true,
             sim_threads: 1,
             chunk_threads: 1,

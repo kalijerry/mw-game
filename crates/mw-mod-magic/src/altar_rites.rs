@@ -8,6 +8,8 @@ use mw_rites::magic_ritual_circles_1::{launch, CALM_MS, ECHO_COOLDOWN_MS, ECHO_P
 const GROWTH: &str = "base:ritual_growth";
 /// 安宁仪式的标识。
 const CALM: &str = "base:ritual_calm";
+/// 润泽仪式的标识。
+const IRRIGATE: &str = "base:ritual_irrigate";
 /// 谐场回涌的标识。
 const ECHO: &str = "base:ritual_field_echo";
 
@@ -18,6 +20,14 @@ const CALM_COST: u32 = 1_000;
 const CALM_OFFERING: u32 = 1;
 /// 安宁范围是法阵半径的几倍；刷怪落点离玩家约 10 格，只算法阵里面等于没有。
 const CALM_REACH: u32 = 8;
+/// 润泽仪式耗的储量。
+const IRRIGATE_COST: u32 = 500;
+/// 润泽仪式耗的药草束件数。
+const IRRIGATE_OFFERING: u32 = 1;
+/// 润泽保湿多久（游戏毫秒）。
+const WET_MS: u64 = 600_000;
+/// 润泽范围是法阵半径的几倍。
+const WET_REACH: u32 = 2;
 /// 谐场回涌耗的药草束件数。
 const ECHO_OFFERING: u32 = 2;
 /// 储量上限是评分的 100 倍、每秒回复评分点，所以回补上限的百分之几就是攒几秒。
@@ -41,6 +51,16 @@ impl RiteAltar {
         self.calm_left_ms = CALM_MS;
         self.calm_radius = self.field.circle() * CALM_REACH;
         self.record(CALM)
+    }
+
+    pub(crate) fn irrigate(&mut self) -> Result<Vec<u8>, String> {
+        if self.wet_left_ms > 0 {
+            return Err("润泽还在生效".into());
+        }
+        self.spend(IRRIGATE, IRRIGATE_COST, IRRIGATE_OFFERING)?;
+        self.wet_left_ms = WET_MS;
+        self.wet_radius = self.field.circle() * WET_REACH;
+        self.record(IRRIGATE)
     }
 
     pub(crate) fn echo(&mut self) -> Result<Vec<u8>, String> {
