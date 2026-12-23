@@ -47,6 +47,8 @@ pub(super) const TRIALS: &[Trial] = &[
             ("wand_t1", 1),
             ("wand_focus_mend", 1),
             ("wand_focus_grow", 1),
+            ("wand_focus_gather", 1),
+            ("cobblestone", 32),
         ],
         look: (0., -0.4),
         scene: Scene::Flat(wand::build),
