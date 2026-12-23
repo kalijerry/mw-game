@@ -224,6 +224,18 @@ impl Side {
         self.settle();
     }
 
+    /// 右键后只等到那一格变了就停：变化有时限的玩法（篝火变色）等久了会变回去。
+    pub fn click_until_changed(&mut self, rel: [i32; 3]) {
+        let pos = self.at(rel[0], rel[1], rel[2]);
+        let was = self.game.block(pos);
+        self.frame(FrameInput {
+            use_pressed: true,
+            use_held: true,
+            ..Default::default()
+        });
+        self.until("方块变化", |s| s.game.block(pos) != was);
+    }
+
     /// 联机时可使用的方块先问是不是机器，不是才发“使用”。
     fn use_opened(&mut self) {
         let Some(at) = self.opened.filter(|_| self.net.is_some()) else {
