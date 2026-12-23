@@ -36,6 +36,7 @@ mw-mod-player
 mw-mod-research
 mw-mod-terrain
 mw-mod-thermal
+mw-mod-vault
 mw-oredist
 mw-pathfind
 mw-plant-hall

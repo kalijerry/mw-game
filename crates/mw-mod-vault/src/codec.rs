@@ -97,9 +97,7 @@ pub(crate) fn save_state(sys: &VaultSystem) -> Vec<u8> {
             Medium::Item => 0u32,
             Medium::Fluid => 1u32,
         };
-        w.u32(ev.terminal[0] as u32)
-            .u32(ev.terminal[1] as u32)
-            .u32(ev.terminal[2] as u32)
+        w.coords(ev.terminal)
             .u32(med)
             .u32(ev.key)
             .u64(ev.delta as u64);
@@ -114,7 +112,7 @@ pub(crate) fn save_state(sys: &VaultSystem) -> Vec<u8> {
         }
         w.u32(devices.len() as u32);
         for (_, p) in devices {
-            w.i32(p.x).i32(p.y).i32(p.z);
+            w.pos(p);
         }
     }
     w.finish()
@@ -140,7 +138,7 @@ pub(crate) fn restore_state(
     let placed_len = r.u32()? as usize;
     let mut entries = Vec::with_capacity(placed_len.min(1024));
     for _ in 0..placed_len {
-        let pos = BlockPos::new(r.u32()? as i32, r.u32()? as i32, r.u32()? as i32);
+        let pos = r.pos()?;
         crate::commands::check_pos(pos)?;
         let role = code_to_role(r.u32()?)?;
         entries.push((pos, role));
@@ -169,7 +167,7 @@ pub(crate) fn restore_state(
     let q_len = r.u32()? as usize;
     let mut queued = Vec::with_capacity(q_len.min(256));
     for _ in 0..q_len {
-        let terminal = [r.u32()? as i32, r.u32()? as i32, r.u32()? as i32];
+        let terminal = r.coords()?;
         let medium = match r.u32()? {
             0 => Medium::Item,
             1 => Medium::Fluid,
@@ -200,7 +198,7 @@ pub(crate) fn restore_state(
             ordered.set_role(p, Some(role));
         }
         for _ in 0..r.u32()? {
-            let p = BlockPos::new(r.i32()?, r.i32()?, r.i32()?);
+            let p = r.pos()?;
             if ordered.role_at(p).is_some() || !matches!(site.role_at(p), Some(Role::Device(_))) {
                 return Err("设备次序有误".into());
             }

@@ -2151,6 +2151,7 @@ dependencies = [
 name = "mw-vault-site"
 version = "0.2.0"
 dependencies = [
+ "mw-coord",
  "mw-vault",
  "mw-world",
 ]
