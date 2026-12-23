@@ -185,7 +185,8 @@ impl ApplicationHandler for App {
             Some(Scene::Play(mut play)) => match play.event(events, event) {
                 Err(e) => self.fail(events, e),
                 Ok(()) if play.leave => {
-                    self.agent.cancel("游戏局已切换回菜单，任务已取消");
+                    self.agent
+                        .cancel(&mw_ui::i18n::tr("desk.agent.left_to_menu"));
                     crate::diag::set_world_meta("none", false, Vec::new());
                     if play.perf {
                         self.start(events, play.into_shell(), Launch::Perf);
