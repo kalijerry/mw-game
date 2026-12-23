@@ -3,6 +3,7 @@
 //! 从挖得到的原料出发推到不动点。世界和站点规则给出、配方表里没有的东西列在 [`GIVEN`]；
 //! 目前确实没有来源的列在 [`MISSING`]。新加配方引入的断点会让这里失败；补上来源后把那一行删掉。
 
+use mw_mod_magic::ENRICH_ORES;
 use std::collections::BTreeSet;
 
 use mw_content::shard_items::{
@@ -68,18 +69,15 @@ const GIVEN: &[(&str, &str)] = &[
     ("fission_rod_cooled", "冷却池"),
     ("stellar_particle", "微粒收集器"),
     ("catalyst_alloy_ingot", "催化熔炉"),
-    ("ore_cluster_iron", "谐质富集台"),
-    ("ore_cluster_copper", "谐质富集台"),
-    ("ore_cluster_tin", "谐质富集台"),
-    ("ore_cluster_zinc", "谐质富集台"),
-    ("ore_cluster_nickel", "谐质富集台"),
-    ("ore_cluster_gold", "谐质富集台"),
-    ("ore_cluster_lead", "谐质富集台"),
-    ("ore_cluster_silver", "谐质富集台"),
 ];
 
 /// 还没有来源的料：`(物品, 归谁补)`。
-const MISSING: &[(&str, &str)] = &[];
+const MISSING: &[(&str, &str)] = &[
+    // 富集台收这三种矿石，但只有没接的挖掘装置分片里出现过它们。
+    ("ore_chunk_gold", "谐质富集台的金矿石来源"),
+    ("ore_chunk_lead", "谐质富集台的铅矿石来源"),
+    ("ore_chunk_silver", "谐质富集台的银矿石来源"),
+];
 
 fn add(
     recipes: &mut RecipeRegistry,
@@ -126,6 +124,16 @@ fn add_byproducts(items: &ItemRegistry, recipes: &mut RecipeRegistry) {
             r.ingredients(),
             ItemStack::new(out, n),
         );
+    }
+}
+
+/// 富集台不走配方表，照它自己的矿石表补成“矿石出矿晶”。
+fn enriched(items: &ItemRegistry, recipes: &mut RecipeRegistry) {
+    for (i, &(ore, cluster)) in ENRICH_ORES.iter().enumerate() {
+        let id = |k: &str| items.id(k).unwrap_or_else(|| panic!("没有物品 {k}"));
+        let input = vec![ItemStack::new(id(ore), 1)];
+        let out = ItemStack::new(id(cluster), 1);
+        add(recipes, format!("enrich_{i}"), "hand", input, out);
     }
 }
 
@@ -181,6 +189,7 @@ fn blocking(items: &ItemRegistry, recipes: &mut RecipeRegistry) -> BTreeSet<Stri
 fn every_ingredient_has_a_source() {
     let (items, mut recipes) = mw_play::default_items().unwrap();
     add_byproducts(&items, &mut recipes);
+    enriched(&items, &mut recipes);
     given(&items, &mut recipes);
     let found = blocking(&items, &mut recipes);
     let listed: BTreeSet<String> = MISSING.iter().map(|m| m.0.to_owned()).collect();
@@ -201,6 +210,7 @@ const UNCRAFTED_MACHINES: &[(&str, &str)] = &[];
 fn every_machine_can_be_built() {
     let (items, mut recipes) = mw_play::default_items().unwrap();
     add_byproducts(&items, &mut recipes);
+    enriched(&items, &mut recipes);
     given(&items, &mut recipes);
     blocking(&items, &mut recipes);
     let have = mw_content::survival::reachable(&items, &recipes, |_| true).unwrap();

@@ -120,3 +120,6 @@ mw-mod-husbandry = { path = "../../crates/mw-mod-husbandry", optional = true }
 mw-combat = { path = "../../crates/mw-combat", optional = true }
 mw-mod-combat = { path = "../../crates/mw-mod-combat", optional = true }
 mw-mod-economy = { path = "../../crates/mw-mod-economy", optional = true }
+
+[dev-dependencies]
+mw-mod-magic = { path = "../../crates/mw-mod-magic" }
