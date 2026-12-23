@@ -72,6 +72,9 @@ fn water_adj(c: &dyn ChunkAccess, x: i64, y: i64, z: i64, water: BlockId) -> boo
 }
 
 /// 在单个区块上执行 `v2` 局域熔岩填充与域界 `cooled_basalt` 过渡壳保护。
+///
+/// 跨区块仅纯函数判定地表开放/水体邻列（`y > surface`）；后续阶段（A7、A8、A9）
+/// 产生的水体由各自阶段负责以封壳或围堰与熔岩隔开。
 pub fn fill_local_lava(
     ctx: &GenCtx,
     cfg: LavaV2Config,
@@ -98,6 +101,8 @@ pub fn fill_local_lava(
                 .iter()
                 .any(|&(dx, dz)| column_eligible(ctx.seed, cfg, x + dx, z + dz).is_none());
             let (lx, lz) = ((x - ox) as usize, (z - oz) as usize);
+            let adj_surfs = [(1, 0), (-1, 0), (0, 1), (0, -1)]
+                .map(|(dx, dz)| ctx.height.surface(ctx.seed, x + dx, z + dz));
             for y in y0..=top {
                 let ly = (y - oy) as usize;
                 if mask.flags(lx, ly, lz) & skip != 0
@@ -106,7 +111,8 @@ pub fn fill_local_lava(
                 {
                     continue;
                 }
-                if edge || water_adj(chunk, x, y, z, p.water) {
+                let surf_exposed = adj_surfs.iter().any(|&s| y > s);
+                if edge || surf_exposed || water_adj(chunk, x, y, z, p.water) {
                     chunk.set(x, y, z, p.lava.basalt);
                     mask.add_flags(lx, ly, lz, CaveMask::FLAG_LINED);
                 } else {

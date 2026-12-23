@@ -220,7 +220,7 @@ impl AuthorityState {
             // 与单机一致：地形拒绝写入（区块恰在此刻被淘汰）时丢弃这一批，队列由后续区块事件重建。
             if !self.land_bulk(&edits)? {
                 let back: Vec<Pos> = proposed.loose.iter().flatten().map(|&(p, _)| p).collect();
-                self.wildlife.fall_in_grid(&back);
+                self.wildlife.defer_loose(&back);
                 return Ok(());
             }
             for (pos, cells) in edits {
@@ -254,6 +254,13 @@ impl super::Wildlife {
     pub(in crate::authority) fn fall_in_grid(&mut self, positions: &[Pos]) {
         if !positions.is_empty() {
             self.physics.state.fall_in_grid(positions);
+        }
+    }
+
+    /// 瞬态失败时将这些重力方块放回待查队列，下步重试刚体移交。
+    pub(in crate::authority) fn defer_loose(&mut self, positions: &[Pos]) {
+        if !positions.is_empty() {
+            self.physics.state.defer_loose(positions);
         }
     }
 }

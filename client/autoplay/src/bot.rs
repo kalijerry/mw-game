@@ -9,7 +9,7 @@ use mw_items::{ItemRegistry, PlayerInv, RecipeRegistry};
 use mw_play::{Bindings, FrameOutput, Mode, Survival, VoxelGame};
 use mw_player::FrameInput;
 use mw_stream::StreamConfig;
-use mw_world::{BlockId, BlockPos, BlockRegistry};
+use mw_world::{BlockId, BlockPos, BlockRegistry, Coord};
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::Path;
 use std::sync::Arc;
@@ -37,9 +37,9 @@ pub struct Bot {
     /// 已经留给某个目标、不能挪用的料。
     pub kept: BTreeMap<String, u32>,
     /// 自己摆下的方块，找路时不许挖穿。
-    pub mine: BTreeSet<[i32; 3]>,
+    pub mine: BTreeSet<[Coord; 3]>,
     /// 各处摆的是什么，走远了没载入也记得。
-    pub placed_as: BTreeMap<[i32; 3], String>,
+    pub placed_as: BTreeMap<[Coord; 3], String>,
     /// 搭好的熔铸线：化料的和浇铸的各是什么，化料机在哪。
     pub(crate) foundries: Vec<(String, String, BlockPos)>,
     /// 上一帧的结果。
@@ -62,7 +62,7 @@ pub struct Bot {
     /// 正在浮上去换气。
     pub(crate) surfacing: bool,
     /// 走砸过的格和次数，找路时绕着点。
-    pub(crate) sore: BTreeMap<[i32; 3], u32>,
+    pub(crate) sore: BTreeMap<[Coord; 3], u32>,
     held_attack: bool,
     /// 正在打，不再为别的怪打断自己。
     pub(crate) in_fight: bool,
@@ -146,9 +146,9 @@ impl Bot {
     pub fn cell(&self) -> BlockPos {
         let p = self.feet();
         BlockPos::new(
-            p.x.floor() as i32,
-            (p.y + 0.05).floor() as i32,
-            p.z.floor() as i32,
+            p.x.floor() as Coord,
+            (p.y + 0.05).floor() as Coord,
+            p.z.floor() as Coord,
         )
     }
 

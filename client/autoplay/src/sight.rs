@@ -6,7 +6,7 @@ use glam::Vec2;
 use glam::Vec3;
 use mw_play::VoxelGame;
 use mw_player::FrameInput;
-use mw_world::{BlockId, BlockPos, BlockRegistry};
+use mw_world::{coord, BlockId, BlockPos, BlockRegistry, Coord};
 use std::collections::{BTreeMap, BTreeSet, HashMap};
 use std::f32::consts::{PI, TAU};
 
@@ -19,7 +19,7 @@ pub(crate) fn center(p: BlockPos) -> Vec3 {
 }
 
 pub(crate) fn note(
-    seen: &mut BTreeMap<BlockId, BTreeSet<[i32; 3]>>,
+    seen: &mut BTreeMap<BlockId, BTreeSet<[Coord; 3]>>,
     game: &VoxelGame,
     p: BlockPos,
 ) {
@@ -56,9 +56,10 @@ fn clear_line(game: &VoxelGame, eye: Vec3, to: Vec3, p: BlockPos) -> bool {
     let reg = game.registry();
     let far = eye.distance(to);
     let dir = (to - eye) / far.max(1e-3);
-    let mut last = [i32::MIN; 3];
+    let mut last = [Coord::MIN; 3];
     (0..(far / 0.2) as u32).all(|i| {
-        let q = (eye + dir * (i as f32 * 0.2)).floor().as_ivec3().to_array();
+        let q = (eye + dir * (i as f32 * 0.2)).to_array();
+        let q = q.map(|v| v.floor() as Coord);
         if q == last || q == [p.x, p.y, p.z] {
             return true;
         }
@@ -70,11 +71,11 @@ fn clear_line(game: &VoxelGame, eye: Vec3, to: Vec3, p: BlockPos) -> bool {
 
 /// 核对一批视线，看见的挪进 `seen`。近处的区块每次都看，远处的轮着看。
 pub(crate) fn sight(
-    from: &mut HashMap<[i32; 3], Vec<BlockPos>>,
-    seen: &mut BTreeMap<BlockId, BTreeSet<[i32; 3]>>,
+    from: &mut HashMap<[Coord; 3], Vec<BlockPos>>,
+    seen: &mut BTreeMap<BlockId, BTreeSet<[Coord; 3]>>,
     game: &VoxelGame,
     eye: Vec3,
-    home: [i32; 3],
+    home: [Coord; 3],
     turn: i32,
 ) {
     let mut left = RAYS;
@@ -88,7 +89,11 @@ pub(crate) fn sight(
             || !near(d) && (d[0] * 5 + d[1] * 3 + d[2] + turn).rem_euclid(16) == 0
     };
     for d in all.filter(mine) {
-        let c = [home[0] + d[0], home[1] + d[1], home[2] + d[2]];
+        let c = [
+            home[0] + coord(d[0]),
+            home[1] + coord(d[1]),
+            home[2] + coord(d[2]),
+        ];
         let Some(list) = from.get_mut(&c) else {
             continue;
         };

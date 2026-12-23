@@ -40,6 +40,7 @@ impl Overlay {
             docks: Vec::new(),
             cache: map_store.load(&main_slug),
             map_feed: Default::default(),
+            dots: Default::default(),
             map_store,
             gfx: RefCell::default(),
             dim: main_slug,

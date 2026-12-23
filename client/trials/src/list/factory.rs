@@ -85,6 +85,15 @@ pub(super) const TRIALS: &[Trial] = &[
         scene: Scene::Flat(scenes::solar),
     },
     Trial {
+        id: "silicon",
+        creative: true,
+        flying: false,
+        top_tier: false,
+        items: &[],
+        look: (-0.7, 0.05),
+        scene: Scene::Flat(scenes::silicon),
+    },
+    Trial {
         id: "display",
         creative: true,
         flying: false,
@@ -92,6 +101,15 @@ pub(super) const TRIALS: &[Trial] = &[
         items: &[],
         look: (-0.7, 0.05),
         scene: Scene::Flat(scenes::display),
+    },
+    Trial {
+        id: "robot_campus",
+        creative: true,
+        flying: false,
+        top_tier: false,
+        items: &[("robot_carrier", 4), ("robot_builder", 2), ("brick", 256)],
+        look: (0., 0.),
+        scene: Scene::Flat(scenes::robot_campus),
     },
     Trial {
         id: "rocket",

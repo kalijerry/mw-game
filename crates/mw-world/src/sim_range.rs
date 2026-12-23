@@ -34,6 +34,11 @@ impl SimRange {
         self.radius_h
     }
 
+    /// 当前在线玩家模拟中心区块列表。
+    pub fn centers(&self) -> &[ChunkPos] {
+        &self.centers
+    }
+
     /// 当前叠加的外部强制加载区块集合。
     pub fn forced(&self) -> &BTreeSet<ChunkPos> {
         &self.forced
@@ -42,6 +47,27 @@ impl SimRange {
     /// 替换外部强制加载区块集合。
     pub fn set_forced(&mut self, forced: BTreeSet<ChunkPos>) {
         self.forced = forced;
+    }
+
+    /// 闭区间区块盒 `[min, max]` 是否与玩家模拟范围并集或外部强制加载区块集合相交。
+    pub fn intersects_box(&self, min: ChunkPos, max: ChunkPos) -> bool {
+        let min_x = i128::from(min.x);
+        let max_x = i128::from(max.x);
+        let min_y = i128::from(min.y);
+        let max_y = i128::from(max.y);
+        let min_z = i128::from(min.z);
+        let max_z = i128::from(max.z);
+        if self.forced.iter().any(|c| {
+            let (cx, cy, cz) = (i128::from(c.x), i128::from(c.y), i128::from(c.z));
+            min_x <= cx && cx <= max_x && min_y <= cy && cy <= max_y && min_z <= cz && cz <= max_z
+        }) {
+            return true;
+        }
+        let r = i128::from(self.radius_h);
+        self.centers.iter().any(|c| {
+            let (cx, cz) = (i128::from(c.x), i128::from(c.z));
+            cx - r <= max_x && min_x <= cx + r && cz - r <= max_z && min_z <= cz + r
+        })
     }
 
     /// 某区块是否在玩家模拟范围并集或外部强制加载区块集合内。
@@ -108,5 +134,21 @@ mod tests {
         assert!(active.contains(&ChunkPos::new(2, 0, 2)));
         assert!(!active.contains(&ChunkPos::new(10, 0, 0)));
         assert!(active.contains(&ChunkPos::new(50, -2, -50)));
+    }
+
+    #[test]
+    fn intersects_box_checks_horizontal_player_radius_and_exact_forced_chunks() {
+        let range = SimRange::new(
+            vec![ChunkPos::new(0, 0, 0)],
+            2,
+            BTreeSet::from([ChunkPos::new(20, 3, -10)]),
+        );
+        // 水平半径忽略 Y；与玩家中心重叠的任意高度盒子都算相交。
+        assert!(range.intersects_box(ChunkPos::new(2, 50, 2), ChunkPos::new(4, 60, 4)));
+        assert!(!range.intersects_box(ChunkPos::new(3, 0, 0), ChunkPos::new(5, 5, 5)));
+        // 强制加载区块精确匹配三维坐标。
+        assert!(range.intersects_box(ChunkPos::new(19, 3, -11), ChunkPos::new(20, 4, -10)));
+        assert!(!range.intersects_box(ChunkPos::new(19, 4, -11), ChunkPos::new(20, 5, -10)));
+        assert!(!SimRange::empty().intersects_box(ChunkPos::new(0, 0, 0), ChunkPos::new(1, 1, 1)));
     }
 }

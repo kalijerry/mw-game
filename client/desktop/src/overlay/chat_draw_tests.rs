@@ -3,9 +3,14 @@
 use super::chat_layout::{
     caret_segment, chat_width, input_wrap_width, layout_input, message_alpha, message_wrap_width,
     select_open_message_count, visible_row_window, wrap_job, CHAT_MAX_INPUT_LINES, CHAT_MAX_WIDTH,
-    INPUT_FONT_SIZE, INPUT_MIN_HEIGHT,
+    INPUT_FONT_SIZE,
+};
+use super::chat_style::{
+    accent, counter_state, is_command_mode, prompt_glyph, text_dim, theme_c32, theme_rgb, warn,
+    INPUT_MAX_LEN, INPUT_MIN_HEIGHT, INPUT_PAD_X, PROMPT_SLOT_W,
 };
 use egui::{Color32, FontId, LayerId, Order, Pos2, Rect};
+use mw_ui::draw::Color;
 
 fn with_painter(screen_w: f32, screen_h: f32, mut f: impl FnMut(&egui::Painter)) {
     let ctx = egui::Context::default();
@@ -25,10 +30,53 @@ fn with_painter(screen_w: f32, screen_h: f32, mut f: impl FnMut(&egui::Painter))
 }
 
 #[test]
+fn theme_color_conversion_preserves_channels() {
+    let sample = Color::rgb(0x1d2830);
+    assert_eq!(theme_rgb(sample), Color32::from_rgb(0x1d, 0x28, 0x30));
+    assert_eq!(
+        theme_c32(sample, 198),
+        Color32::from_rgba_unmultiplied(0x1d, 0x28, 0x30, 198)
+    );
+    assert_eq!(
+        theme_c32(Color::rgb(0xe0883a), 0),
+        Color32::from_rgba_unmultiplied(0xe0, 0x88, 0x3a, 0)
+    );
+}
+
+#[test]
+fn prompt_mode_and_counter_thresholds_follow_spec() {
+    assert!(!is_command_mode(""));
+    assert!(!is_command_mode("hello"));
+    assert!(is_command_mode("/give stone"));
+    assert_eq!(prompt_glyph("hello"), (">", text_dim()));
+    assert_eq!(prompt_glyph("/give"), (">", accent()));
+
+    assert_eq!(counter_state(0), None);
+    assert_eq!(counter_state(199), None);
+    assert_eq!(
+        counter_state(200),
+        Some((format!("200/{INPUT_MAX_LEN}"), text_dim()))
+    );
+    assert_eq!(
+        counter_state(255),
+        Some((format!("255/{INPUT_MAX_LEN}"), text_dim()))
+    );
+    assert_eq!(
+        counter_state(256),
+        Some((format!("256/{INPUT_MAX_LEN}"), warn()))
+    );
+    assert_eq!(
+        counter_state(300),
+        Some((format!("300/{INPUT_MAX_LEN}"), warn()))
+    );
+}
+
+#[test]
 fn chat_width_clamps_to_screen_margin_and_cap() {
     assert_eq!(chat_width(1920.), CHAT_MAX_WIDTH);
     assert_eq!(chat_width(624.), CHAT_MAX_WIDTH);
     assert_eq!(chat_width(600.), 576.);
+    assert_eq!(chat_width(360.), 336.);
     assert_eq!(chat_width(320.), 296.);
     assert_eq!(chat_width(24.), 0.);
     assert_eq!(chat_width(10.), 0.);
@@ -94,19 +142,19 @@ fn long_english_and_command_input_wrap_and_scroll_with_cursor() {
         let width = chat_width(1280.);
 
         // 空输入保持最小高度和 1 行窗口。
-        let empty = layout_input(p, "", 0, width, font.clone());
+        let empty = layout_input(p, "", 0, width, font.clone(), 0.);
         assert!(empty.box_height >= INPUT_MIN_HEIGHT);
         assert!(empty.visible_rows.len() <= 1);
 
         // 短输入 1 行。
-        let short = layout_input(p, "hello", 5, width, font.clone());
+        let short = layout_input(p, "hello", 5, width, font.clone(), 0.);
         assert_eq!(short.galley.rows.len(), 1);
         assert_eq!(short.visible_rows, 0..1);
 
         // 长英文句子按词换行并超过 4 行。
         let long = "alpha beta gamma delta epsilon zeta eta theta iota kappa lambda mu nu xi omicron pi rho sigma tau upsilon phi chi psi omega ".repeat(3);
         let char_len = long.chars().count();
-        let at_end = layout_input(p, &long, char_len, width, font.clone());
+        let at_end = layout_input(p, &long, char_len, width, font.clone(), 0.);
         assert!(
             at_end.galley.rows.len() > CHAT_MAX_INPUT_LINES,
             "rows={}",
@@ -119,7 +167,7 @@ fn long_english_and_command_input_wrap_and_scroll_with_cursor() {
 
         // 4 行上限：再长的文本框高也不超过 4 行。
         let longer = format!("{long}{long}");
-        let capped = layout_input(p, &longer, longer.chars().count(), width, font.clone());
+        let capped = layout_input(p, &longer, longer.chars().count(), width, font.clone(), 0.);
         assert!(
             (capped.box_height - at_end.box_height).abs() <= 2.,
             "capped={} at_end={}",
@@ -127,8 +175,24 @@ fn long_english_and_command_input_wrap_and_scroll_with_cursor() {
             at_end.box_height
         );
 
+        // 预留提示符槽与右侧计数宽度后，光标仍在合法正文区域内且 4 行上限保持不变。
+        let reserve = 48.;
+        let with_counter = layout_input(p, &long, char_len, width, font.clone(), reserve);
+        assert!(with_counter.galley.rows.len() >= at_end.galley.rows.len());
+        assert_eq!(with_counter.visible_rows.len(), CHAT_MAX_INPUT_LINES);
+        let counter_rect = Rect::from_min_size(
+            Pos2::new(12., 500.),
+            egui::vec2(width, with_counter.box_height),
+        );
+        let counter_seg = caret_segment(&with_counter, char_len, char_len, counter_rect);
+        assert!(counter_seg[0].x >= counter_rect.left() + INPUT_PAD_X + PROMPT_SLOT_W - 1.);
+        assert!(counter_seg[0].x <= counter_rect.right() - INPUT_PAD_X - reserve + 1.);
+        assert!(
+            counter_seg[0].y >= counter_rect.top() && counter_seg[1].y <= counter_rect.bottom()
+        );
+
         // 光标移回开头时，滚动窗口回到 0..4 且光标线段在输入框内。
-        let at_start = layout_input(p, &long, 0, width, font.clone());
+        let at_start = layout_input(p, &long, 0, width, font.clone(), 0.);
         assert_eq!(at_start.visible_rows, 0..CHAT_MAX_INPUT_LINES);
         assert_eq!(at_start.cursor_row, 0);
         assert_eq!(at_start.scroll_y, 0.);
@@ -137,7 +201,8 @@ fn long_english_and_command_input_wrap_and_scroll_with_cursor() {
         let seg_start = caret_segment(&at_start, 0, char_len, rect);
         let seg_end = caret_segment(&at_end, char_len, char_len, rect);
         for seg in [seg_start, seg_end] {
-            assert!(seg[0].x >= rect.left() && seg[0].x <= rect.right());
+            assert!(seg[0].x >= rect.left() + INPUT_PAD_X + PROMPT_SLOT_W - 1.);
+            assert!(seg[0].x <= rect.right());
             assert!(seg[0].y >= rect.top() && seg[1].y <= rect.bottom());
             assert!(seg[1].y > seg[0].y);
         }
@@ -161,9 +226,16 @@ fn long_english_and_command_input_wrap_and_scroll_with_cursor() {
 
         // 长无空格命令与长中文同样按聊天区宽度拆成多行。
         let long_cmd = format!("/give @s {}", "stone_brick_wall_".repeat(12));
-        let cmd_layout = layout_input(p, &long_cmd, long_cmd.chars().count(), narrow, font.clone());
+        let cmd_layout = layout_input(
+            p,
+            &long_cmd,
+            long_cmd.chars().count(),
+            narrow,
+            font.clone(),
+            0.,
+        );
         assert!(cmd_layout.galley.rows.len() > 2);
-        assert!(cmd_layout.galley.size().x <= input_wrap_width(narrow) + 1.);
+        assert!(cmd_layout.galley.size().x <= input_wrap_width(narrow, 0.) + 1.);
 
         let long_zh = "这是一段用于验证聊天栏按字符自动换行的很长中文测试文本".repeat(6);
         let zh_galley = p.layout_job(wrap_job(
@@ -175,8 +247,9 @@ fn long_english_and_command_input_wrap_and_scroll_with_cursor() {
         assert!(zh_galley.rows.len() > 2);
         assert!(zh_galley.size().x <= wrap_w + 1.);
 
-        // 输入框换行宽度始终小于等于外框宽度。
-        assert!(input_wrap_width(narrow) < narrow);
+        // 输入框换行宽度始终小于外框宽度，且扣除右侧预留后严格变窄。
+        assert!(input_wrap_width(narrow, 0.) < narrow);
+        assert!(input_wrap_width(narrow, 48.) < input_wrap_width(narrow, 0.));
         assert!(message_wrap_width(narrow) < narrow);
     });
 }

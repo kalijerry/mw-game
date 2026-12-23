@@ -5,7 +5,7 @@ use mw_play::{Mode, Survival, VoxelGame};
 use mw_player::FrameInput;
 use mw_scene::voxel::models::Models;
 use mw_stream::StreamConfig;
-use mw_world::{BlockPos, BlockRegistry};
+use mw_world::{coord, BlockPos, BlockRegistry};
 use mw_worldgen::FLAT_SURFACE;
 
 #[test]
@@ -40,7 +40,7 @@ fn a_bow_shot_lights_the_lamp_over_a_target() {
     let lit = game.registry().lookup("base:signal_lamp_on").unwrap();
     let y = FLAT_SURFACE as i32 + 3;
     // 近排靶在最左边那一列。
-    let lamps: Vec<BlockPos> = (-5..=-3).map(|x| BlockPos::new(x, y, -8)).collect();
+    let lamps: Vec<BlockPos> = (-5..=-3).map(|x| BlockPos::new(x, coord(y), -8)).collect();
     let on = |game: &VoxelGame| lamps.iter().any(|&p| game.block(p) == Some(lit));
     assert!(!on(&game));
     // 转向近排靶的中间一块：出生点偏左约 28 度，平射即可。
@@ -69,5 +69,14 @@ fn a_bow_shot_lights_the_lamp_over_a_target() {
         seen |= on(&game);
     }
     assert!(seen, "灯没有亮");
+    // 箭插在靶面上不走。
+    let arrows: Vec<_> = game
+        .actor_instances(1.0)
+        .into_iter()
+        .filter(|a| a.kind_name == "base:shot_arrow")
+        .collect();
+    assert_eq!(arrows.len(), 1, "{arrows:?}");
+    let [_, y, z] = arrows[0].pos;
+    assert!((z + 7.0).abs() < 0.2 && y > 65.5, "箭没插住：{arrows:?}");
     std::fs::remove_dir_all(&dir).unwrap();
 }

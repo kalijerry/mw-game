@@ -20,6 +20,8 @@ pub enum ChatKey {
     Home,
     End,
     Tab,
+    /// Shift+Tab 反向循环补全候选。
+    BackTab,
     PageUp,
     PageDown,
 }
@@ -33,6 +35,13 @@ pub enum Submitted {
     Invalid(String),
 }
 
+/// 当前 Tab 补全的候选、选中位置与光标后的保留文本。
+struct Cycle {
+    list: Vec<Hint>,
+    at: Option<usize>,
+    after: String,
+}
+
 #[derive(Default)]
 pub struct Chat {
     pub log: ChatLog,
@@ -40,8 +49,8 @@ pub struct Chat {
     open: bool,
     /// 聊天框里向上滚过的条数。
     scroll: usize,
-    /// 当前 Tab 补全的候选与位置。
-    cycle: Option<(Vec<Hint>, usize)>,
+    /// 当前 Tab 补全状态。
+    cycle: Option<Cycle>,
     /// 为真时补全不列出需要作弊权限的命令。默认不限制。
     pub restrict_privileged: bool,
     /// 补全用的物品和方块名。
@@ -89,7 +98,7 @@ impl Chat {
         if !self.open {
             return None;
         }
-        if key != ChatKey::Tab {
+        if !matches!(key, ChatKey::Tab | ChatKey::BackTab) {
             self.cycle = None;
         }
         match key {
@@ -105,7 +114,8 @@ impl Chat {
             ChatKey::Down => self.line.newer(),
             ChatKey::PageUp => self.scroll = (self.scroll + 5).min(self.log.len()),
             ChatKey::PageDown => self.scroll = self.scroll.saturating_sub(5),
-            ChatKey::Tab => self.complete(),
+            ChatKey::Tab => self.complete(true),
+            ChatKey::BackTab => self.complete(false),
         }
         None
     }
@@ -113,30 +123,88 @@ impl Chat {
     /// 现在该显示的候选，以及 Tab 选到了第几个。
     pub fn hints(&self) -> (Vec<Hint>, Option<usize>) {
         match &self.cycle {
-            Some((list, at)) => (list.clone(), Some(*at)),
+            Some(cycle) => (cycle.list.clone(), cycle.at),
             None => (self.fresh_hints(), None),
         }
     }
 
-    fn fresh_hints(&self) -> Vec<Hint> {
-        hints(&self.line.text(), !self.restrict_privileged, &self.names)
+    fn before_cursor(&self) -> (String, String) {
+        let full = self.line.text();
+        let (before, after) = split_at_char(&full, self.line.cursor());
+        (before.to_owned(), after.to_owned())
     }
 
-    fn complete(&mut self) {
-        let (list, at) = match self.cycle.take() {
-            Some((list, at)) => (list, at + 1),
-            None => (self.fresh_hints(), 0),
-        };
+    fn fresh_hints(&self) -> Vec<Hint> {
+        let (before, _) = self.before_cursor();
+        hints(&before, !self.restrict_privileged, &self.names)
+    }
+
+    fn complete(&mut self, forward: bool) {
+        if let Some(mut cycle) = self.cycle.take() {
+            let len = cycle.list.len();
+            if len == 0 {
+                return;
+            }
+            let at = match (cycle.at, forward) {
+                (None, true) => 0,
+                (None, false) => len - 1,
+                (Some(i), true) => (i + 1) % len,
+                (Some(i), false) => (i + len - 1) % len,
+            };
+            cycle.at = Some(at);
+            self.apply_completion(cycle);
+            return;
+        }
+        let (before, after) = self.before_cursor();
+        let list = hints(&before, !self.restrict_privileged, &self.names);
         if list.is_empty() {
             return;
         }
-        let at = at % list.len();
-        let mut chosen = list[at].line.clone();
-        if list.len() == 1 {
+        if list.len() > 1 && forward {
+            let lcp = common_prefix(&list);
+            if lcp.chars().count() > before.chars().count() {
+                if let Some(idx) = list.iter().position(|h| h.line == lcp) {
+                    self.apply_completion(Cycle {
+                        list,
+                        at: Some(idx),
+                        after,
+                    });
+                } else {
+                    self.set_with_after(&lcp, &after);
+                    self.cycle = Some(Cycle {
+                        list,
+                        at: None,
+                        after,
+                    });
+                }
+                return;
+            }
+        }
+        let at = if forward { 0 } else { list.len() - 1 };
+        self.apply_completion(Cycle {
+            list,
+            at: Some(at),
+            after,
+        });
+    }
+
+    fn apply_completion(&mut self, cycle: Cycle) {
+        let Some(at) = cycle.at else {
+            self.cycle = Some(cycle);
+            return;
+        };
+        let mut chosen = cycle.list[at].line.clone();
+        if cycle.list.len() == 1 {
             chosen.push(' ');
         }
-        self.line.set(&chosen);
-        self.cycle = Some((list, at));
+        self.set_with_after(&chosen, &cycle.after);
+        self.cycle = Some(cycle);
+    }
+
+    fn set_with_after(&mut self, prefix: &str, after: &str) {
+        let cursor = prefix.chars().count();
+        let full = format!("{prefix}{after}");
+        self.line.set_with_cursor(&full, cursor);
     }
 
     fn submit(&mut self) -> Option<Submitted> {
@@ -163,4 +231,33 @@ impl Chat {
         self.close();
         Some(Submitted::Say(text))
     }
+}
+
+fn split_at_char(s: &str, char_idx: usize) -> (&str, &str) {
+    let byte = s
+        .char_indices()
+        .nth(char_idx)
+        .map(|(i, _)| i)
+        .unwrap_or(s.len());
+    s.split_at(byte)
+}
+
+fn common_prefix(list: &[Hint]) -> String {
+    let Some(first) = list.first() else {
+        return String::new();
+    };
+    let mut prefix: Vec<char> = first.line.chars().collect();
+    for hint in &list[1..] {
+        let matched = prefix
+            .iter()
+            .copied()
+            .zip(hint.line.chars())
+            .take_while(|(a, b)| a == b)
+            .count();
+        prefix.truncate(matched);
+        if prefix.is_empty() {
+            break;
+        }
+    }
+    prefix.into_iter().collect()
 }

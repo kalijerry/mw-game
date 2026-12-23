@@ -145,6 +145,29 @@ impl DropsSystem {
             .saturating_add(taken.iter().map(|(_, n)| u64::from(*n)).sum());
         taken
     }
+    /// 仅拾取指定空间/参考系内冷却已过且在拾取半径内的掉落物，不触发吸附。
+    pub fn pickup_in(
+        &mut self,
+        loc: &DropLocation,
+        body: [f32; 3],
+        accept: &mut dyn FnMut(u32, u32) -> u32,
+    ) -> Vec<(u32, u32)> {
+        let taken = self.drops.pickup_in(loc, body, accept);
+        self.total_picked = self
+            .total_picked
+            .saturating_add(taken.iter().map(|(_, n)| u64::from(*n)).sum());
+        taken
+    }
+    /// 仅吸附指定空间/参考系内冷却已过、处于吸附区间且满足 `can_accept(item, data, count)` 的掉落物。
+    pub fn attract_in(
+        &mut self,
+        loc: &DropLocation,
+        body: [f32; 3],
+        dt: f32,
+        can_accept: &dyn Fn(u32, u32, u32) -> bool,
+    ) {
+        self.drops.attract_in(loc, body, dt, can_accept);
+    }
     /// 原有单机存档的物品表顺序由宿主固定。旧档另由宿主提供同一编号映射。
     pub fn legacy_bytes(&self) -> Vec<u8> {
         self.drops.to_bytes()

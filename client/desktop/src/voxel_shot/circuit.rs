@@ -1,7 +1,7 @@
 //! `MW_DEMO=circuit`：在玩家南边搭一片正在运行的信号电路，核对元件外观、连线和通断的样子。
 
 use mw_play::VoxelGame;
-use mw_world::{BlockId, BlockPos, BlockRegistry};
+use mw_world::{BlockId, BlockPos, BlockRegistry, Coord};
 
 /// 每行一条电路，自西向东排：`~` 是线，`/` 是拉开的拉杆，`o` 是灯，字母见 [`name`]。
 /// 数字前缀的行是平面图里的 z，向南递增。
@@ -41,7 +41,7 @@ fn name(c: char) -> Option<&'static str> {
 }
 
 pub(super) fn build(game: &mut VoxelGame) {
-    let at = game.player().body.pos.floor().as_ivec3();
+    let at = mw_player::cell_at(game.player().body.pos);
     let id = |n: &str| game.registry().lookup(&format!("base:{n}"));
     let floor = id("snow").unwrap_or(BlockId(0));
     let mut sets = Vec::new();
@@ -56,7 +56,7 @@ pub(super) fn build(game: &mut VoxelGame) {
     for (z, row) in PLAN.iter().enumerate() {
         for (x, c) in row.chars().enumerate() {
             if let Some(block) = name(c).and_then(id) {
-                let (x, z) = (at.x - 5 + x as i32, at.z + 3 + z as i32);
+                let (x, z) = (at.x - 5 + x as Coord, at.z + 3 + z as Coord);
                 sets.push((BlockPos::new(x, at.y, z), block));
             }
         }

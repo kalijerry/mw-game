@@ -21,19 +21,7 @@ fn block_at(grid: &dyn Grid, pos: BlockPos) -> Option<mw_world::BlockId> {
 /// 2. 否则扫描 `dx, dy, dz ∈ -4..=4` 内已加载格，存在 `emission.saturating_sub(dist) >= 7` 返回 `true`；
 /// 3. 否则返回 `false`。
 pub fn has_growth_light(grid: &dyn Grid, pos: BlockPos) -> bool {
-    let mut sky_open = true;
-    for dy in 1..=LIGHT_SKY_RANGE {
-        let Some(y) = pos.y.checked_add(coord(dy)) else {
-            break;
-        };
-        if let Some(block) = block_at(grid, BlockPos::new(pos.x, y, pos.z)) {
-            if grid.is_opaque(block) {
-                sky_open = false;
-                break;
-            }
-        }
-    }
-    if sky_open {
+    if has_open_sky(grid, pos) {
         return true;
     }
     for dy in -LIGHT_LOCAL_RADIUS..=LIGHT_LOCAL_RADIUS {
@@ -58,6 +46,13 @@ pub fn has_growth_light(grid: &dyn Grid, pos: BlockPos) -> bool {
         }
     }
     false
+}
+
+/// `pos` 头顶是否没有遮挡（扫描范围同 [`has_growth_light`]）。
+pub fn has_open_sky(grid: &dyn Grid, pos: BlockPos) -> bool {
+    (1..=LIGHT_SKY_RANGE)
+        .map_while(|dy| pos.y.checked_add(coord(dy)))
+        .all(|y| block_at(grid, BlockPos::new(pos.x, y, pos.z)).is_none_or(|b| !grid.is_opaque(b)))
 }
 
 /// 检查 `pos` 水平四邻（同一高度）是否有已加载的水。

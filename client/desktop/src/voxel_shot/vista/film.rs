@@ -11,7 +11,7 @@ use mw_play::{VistaView, VoxelGame};
 use mw_player::FrameInput;
 use mw_scene::voxel::mood::Mood;
 use mw_ui::settings::Settings;
-use mw_world::{BlockId, BlockPos, BlockRegistry};
+use mw_world::{BlockId, BlockPos, BlockRegistry, Coord};
 use std::path::Path;
 
 /// 一段连续画面：机位匀速前进和转头，云、草和水照真实时间走。看闪烁和抽动用。
@@ -24,7 +24,7 @@ pub struct Film {
     /// 比机位高多少格。
     lift: f32,
     /// 开拍时点着这一格的炸药，连锁每秒传几格。
-    fuse: Option<([i32; 3], u16)>,
+    fuse: Option<([Coord; 3], u16)>,
     /// 每秒低头多少度，低到 [`BOWED`] 为止。
     bow: f32,
     swaps: Vec<Swap>,
@@ -113,7 +113,7 @@ impl Film {
             moving.debris = blasts.meshes(game);
             // 机器、掉落物和生物也跟着动。
             moving.draw(gpu, game, &[], &frame);
-            weather.update(gpu, game, frame.eye.as_vec3(), 1. / self.rate);
+            weather.update(gpu, game, frame.eye, 1. / self.rate);
             if let Some(sky) = gpu.voxels().and_then(|(v, _)| v.sky_override.as_mut()) {
                 let [dust, heaps, veils] = at.mood;
                 sky.mood = Mood {
@@ -132,12 +132,12 @@ impl Film {
 }
 
 /// `MW_FUSE=x,y,z:每秒几格`：开拍时点着那里的炸药，后一项不写用默认的连锁速度。
-fn fuse() -> Result<Option<([i32; 3], u16)>, String> {
+fn fuse() -> Result<Option<([Coord; 3], u16)>, String> {
     let Ok(text) = std::env::var("MW_FUSE") else {
         return Ok(None);
     };
     let (place, speed) = text.split_once(':').unwrap_or((&text, "4"));
-    let place: Vec<i32> = place.split(',').filter_map(|v| v.parse().ok()).collect();
+    let place: Vec<Coord> = place.split(',').filter_map(|v| v.parse().ok()).collect();
     let fuse = place.try_into().ok().zip(speed.parse().ok());
     fuse.map(Some)
         .ok_or_else(|| format!("MW_FUSE 的格式应为 x,y,z:每秒几格：{text}"))

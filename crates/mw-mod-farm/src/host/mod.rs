@@ -8,6 +8,7 @@ mod data;
 mod gather;
 mod kind;
 mod light;
+mod night;
 mod rules;
 mod rules_actions;
 mod rules_plants;

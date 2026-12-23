@@ -1,17 +1,17 @@
 //! 听者周围的环境：头在不在水里，头顶有没有遮挡。
 
 use mw_audio::{Surface, Surroundings};
-use mw_world::BlockPos;
+use mw_world::{coord, BlockPos, Coord};
 
 /// 头顶往上找几格算有顶。
 const ROOF_REACH: i32 = 12;
 
 /// `surface` 返回某格的材质，空气为 `None`。树叶和草不算屋顶。
 pub(super) fn around(eye: [f32; 3], surface: impl Fn(BlockPos) -> Option<Surface>) -> Surroundings {
-    let [x, y, z] = eye.map(|v| v.floor() as i32);
+    let [x, y, z] = eye.map(|v| v.floor() as Coord);
     let underwater = surface(BlockPos::new(x, y, z)) == Some(Surface::Water);
     let sheltered = (1..=ROOF_REACH).any(|up| {
-        surface(BlockPos::new(x, y + up, z))
+        surface(BlockPos::new(x, y + coord(up), z))
             .is_some_and(|s| !matches!(s, Surface::Grass | Surface::Water))
     });
     Surroundings {

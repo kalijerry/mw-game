@@ -48,6 +48,7 @@ mod furnace_handle;
 mod furnace_state;
 mod gate;
 mod glow;
+mod haste;
 mod haul;
 pub mod industry_chemistry;
 pub mod industry_chemistry_later;
