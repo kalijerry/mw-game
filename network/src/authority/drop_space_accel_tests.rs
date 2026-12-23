@@ -183,9 +183,10 @@ fn server_space_drops_forwards_real_craft_accel_and_resets_cleanly() {
     let (_, env_frozen) = resolver.resolve(&loc, ms + 20).expect("resolved frozen");
     assert_eq!(env_frozen.frame.origin_accel_local, [0.0; 3]);
 
-    decks.step_yard_for_test(&world, ms + 40);
-    resolver.sync("base:overworld", &decks, &table, ms + 40, [loc.clone()]);
-    let (_, env_thaw) = resolver.resolve(&loc, ms + 40).expect("resolved thawed");
+    // 120 Hz 下 `10_820 -> 10_829` 恰好推进 1 个物理步（解冻首步）；`+40` 会推进 2 步并产生真实加速。
+    decks.step_yard_for_test(&world, ms + 29);
+    resolver.sync("base:overworld", &decks, &table, ms + 29, [loc.clone()]);
+    let (_, env_thaw) = resolver.resolve(&loc, ms + 29).expect("resolved thawed");
     assert_eq!(env_thaw.frame.origin_accel_local, [0.0; 3]);
 
     // 移除空间列表后再同步：resolve 必须返回 None。

@@ -36,6 +36,7 @@ fn draw(o: &Overlay, ctx: &egui::Context, pos: Vec3) -> Option<Vec<u8>> {
         prompt_hint: None,
         dash: Vec::new(),
         in_lava: false,
+        hurt_flash: 0.,
         extra: Vec::new(),
     };
     let input = egui::RawInput {

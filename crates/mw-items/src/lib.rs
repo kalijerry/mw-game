@@ -38,6 +38,8 @@ pub mod recipe_data;
 pub mod save;
 mod saved_order;
 pub use saved_order::{decode_order, encode_order, ORDER_DOMAIN};
+/// 配方图鉴检索语法、实时可合成筛选、排序与变体折叠索引。
+pub mod search;
 /// 背包整理：合并同种物品，按类别与标识排序。
 pub mod sort;
 pub mod stations;
@@ -86,6 +88,10 @@ pub use inventory::Inventory;
 pub use item::{Category, DataError, ItemDef, ItemId, ItemRegistry, ItemStack};
 pub use player::PlayerInv;
 pub use recipe::{Kind, Recipe, RecipeRegistry};
+pub use search::{
+    CatalogSlot, CatalogSort, CollapsibleGroup, CraftabilityCache, CraftableFilter, ItemSearchMeta,
+    SearchQuery,
+};
 pub use stations::{FluidRecipe, StationBook};
 pub use tool::{ToolKind, ToolSpec, TOOL_WEAR_KEY};
 pub use transfer::Cursor;

@@ -28,6 +28,7 @@ fn frame(y: &Yard, key: SpaceKey, now_ms: u64, blocks: bool) -> VehicleFrame {
         levers: [c.throttle, c.steer, c.lift],
         pose: y.fleet.pose(key).unwrap(),
         blocks,
+        telemetry: None,
     };
     VehicleFrame {
         now_ms,
@@ -249,6 +250,7 @@ fn idle_polling_gap_does_not_stall_short_loose_drop_after_wakeup() {
                 spin: [0.0; 3],
             },
             blocks: (step == 0).then(sand_blocks),
+            telemetry: None,
         };
         let frame = VehicleFrame {
             now_ms: t_ms,

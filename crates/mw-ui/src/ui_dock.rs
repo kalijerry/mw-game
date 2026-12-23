@@ -4,7 +4,7 @@ use mw_items::{ItemId, PlayerInv};
 
 use crate::draw::{DrawCmd, DrawList, Rect};
 use crate::input::{Key, UiEvent};
-use crate::lookup_dock::{place, Placement};
+use crate::lookup_dock::{place, DockView, Placement};
 use crate::machine::MachineModel;
 use crate::ui::{Data, Screen, Ui};
 
@@ -23,7 +23,7 @@ impl Ui {
         self.placement().map(|p| p.rect)
     }
 
-    pub(crate) fn placement(&self) -> Option<Placement> {
+    pub(crate) fn raw_placement(&self) -> Option<Placement> {
         let panel = match &self.screen {
             Screen::Inventory(s) => s.panel_rect(),
             Screen::Creative(s) => s.panel_rect(),
@@ -38,6 +38,12 @@ impl Ui {
         self.scope
             .recipe_panel
             .then(|| place(self.size, panel))
+            .flatten()
+    }
+
+    pub(crate) fn placement(&self) -> Option<Placement> {
+        (!self.overlay_hidden)
+            .then(|| self.raw_placement())
             .flatten()
     }
 
@@ -115,7 +121,13 @@ impl Ui {
         self.shifted_screen(data, player, machine, &mut list);
         if let Some(p) = self.placement() {
             let marks = &self.settings.bookmarks;
-            self.dock.draw(p, data.items, marks, &mut list);
+            let view = DockView {
+                items: data.items,
+                recipes: data.recipes,
+                inv: &player.inv,
+            };
+            self.dock
+                .draw(p, view, marks, &self.bookmarks.search_history, &mut list);
         }
         let (x, y) = self.dock.pointer;
         list.cmds.iter().find_map(|c| match c {

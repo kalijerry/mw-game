@@ -1,6 +1,6 @@
 //! 区块坐标的线上读写和毫米坐标的换算。线上格式同 `mw_world` 的 `put_coord`，变长。
 use anyhow::{Context, Result};
-use mw_world::{coord, floor_to_coord, take_coord, ChunkPos, Coord, CHUNK_SIZE};
+use mw_world::{coord, take_coord, ChunkPos, Coord, CHUNK_SIZE};
 use tokio::io::{AsyncRead, AsyncReadExt};
 
 /// 变长坐标最多占的字节数。
@@ -8,9 +8,9 @@ const LONGEST: usize = 10;
 /// 世界边界以内的区块坐标最多占的字节数，用来估请求长度的上限：1000 亿格以内一根轴不过五字节。
 pub(crate) const CHUNK_MAX: usize = 15;
 
-/// 以格为单位的位置换成毫米，向下取整；不是数或坐标类型装不下时为空。
+/// 以格为单位的位置换成毫米，向下取整；不是数或出了世界边界时为空。
 pub(crate) fn to_mm(at: [f64; 3]) -> Option<[Coord; 3]> {
-    let [x, y, z] = at.map(|v| floor_to_coord(v * 1000.0));
+    let [x, y, z] = at.map(mw_coord::floor_mm);
     Some([x?, y?, z?])
 }
 

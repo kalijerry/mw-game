@@ -1,9 +1,9 @@
-//! 联机载具在离原点两百万格处：出发、开、存档重开、停回地上，都和近处一样。
+//! 联机载具在很远的地方：出发、开、存档重开、停回地上，都和近处一样。
 //!
-//! 更远处玩家自己的位置还装不下（毫米坐标是 32 位），等坐标换宽以后再往外测。
+//! 一直测到将近一千亿格。
 
 use anyhow::{anyhow, Context, Result};
-use mw_coord::coord;
+use mw_coord::Coord;
 use mw_network::identity::Identity;
 use std::sync::atomic::Ordering;
 
@@ -14,21 +14,31 @@ use garage::{car, make_save_with, planks_on_disk, Me, CORE, EAST, FLOOR};
 use support::death::crash;
 
 /// 往东多少个区块。
-const FAR: i32 = 125_000;
+const FAR: i64 = 6_243_750_000;
 
 #[tokio::test]
-async fn a_car_two_million_blocks_out_drives_and_survives_a_crash() -> Result<()> {
-    EAST.store(FAR, Ordering::Relaxed);
-    let east = FAR * 16;
+async fn a_car_at_either_edge_of_the_world_drives_and_survives_a_crash() -> Result<()> {
+    // 场地的位置是全进程共用的，两头要一前一后地测。
+    for side in [FAR, -FAR] {
+        trip(side)
+            .await
+            .with_context(|| format!("往东 {side} 个区块"))?;
+    }
+    Ok(())
+}
+
+async fn trip(far: i64) -> Result<()> {
+    EAST.store(far, Ordering::Relaxed);
+    let east = far * 16;
     let home = tempfile::tempdir()?;
     let dir = home.path().join("save");
-    let spawn = [i64::from(east) + 12, i64::from(FLOOR), 9];
+    let spawn = [east + 12, i64::from(FLOOR), 9];
     make_save_with(&dir, spawn, &[], None)?;
     let id = Identity::load_or_create(&home.path().join("id"))?;
     let planks = car().values().filter(|n| **n == "base:planks").count();
 
     let mut me = Me::join(&dir, &id, 1).await?;
-    me.send(0, 0, [coord(east) + CORE[0], CORE[1], CORE[2]])
+    me.send(0, 0, [east as Coord + CORE[0], CORE[1], CORE[2]])
         .await?;
     let first = me.look(None).await?;
     let car = first.vehicles.first().context("没出发")?.clone();

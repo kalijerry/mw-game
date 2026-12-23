@@ -17,6 +17,8 @@ pub struct EnvironmentSync {
     pub revision: u64,
     /// 权威环境状态（含模拟时钟、太阳偏移、昼夜长度与天气标识）。
     pub env: Environment,
+    /// 昼夜是否停住（`/time freeze`）。
+    pub frozen: bool,
 }
 
 /// 将 [`EnvironmentSync`] 编码为规范载荷字节。
@@ -24,6 +26,7 @@ pub fn encode_environment(sync: &EnvironmentSync) -> Vec<u8> {
     let mut out = Vec::new();
     put(&mut out, sync.revision);
     bytes(&mut out, &sync.env.to_bytes());
+    put(&mut out, u64::from(sync.frozen));
     out
 }
 
@@ -33,8 +36,17 @@ pub fn decode_environment(payload: &[u8]) -> Result<EnvironmentSync, WireError> 
     let revision = input.num()?;
     let raw = input.bytes()?;
     let env = Environment::from_bytes(raw).map_err(|_| WireError::BadRun)?;
+    let frozen = match input.num()? {
+        0 => false,
+        1 => true,
+        _ => return Err(WireError::BadRun),
+    };
     input.end()?;
-    Ok(EnvironmentSync { revision, env })
+    Ok(EnvironmentSync {
+        revision,
+        env,
+        frozen,
+    })
 }
 
 /// 将 [`EnvironmentSync`] 封装为带魔数、版本号与 CRC32 的 [`Kind::Environment`] 线框。

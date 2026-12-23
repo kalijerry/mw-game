@@ -15,6 +15,7 @@ pub mod rig;
 mod scatter;
 mod table;
 mod validation;
+pub mod vein_table;
 pub mod world_excavation_rig;
 pub mod world_mobile_stations;
 pub mod world_mobile_stations_later;
