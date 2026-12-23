@@ -15,6 +15,7 @@ pub mod bom;
 pub mod bookmark;
 pub mod bookmark_preset;
 mod catalog;
+pub mod craft_plan;
 pub mod data;
 pub mod enchant;
 pub mod enchant_stats;

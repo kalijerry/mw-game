@@ -1,6 +1,8 @@
 //! 工厂和电力。加用例只改这个目录。
+mod belt_line;
 mod casting;
 mod circuit_play;
+mod crop_card;
 mod fac_base;
 mod fac_burner;
 mod fac_essence;

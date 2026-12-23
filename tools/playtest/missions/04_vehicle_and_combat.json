@@ -1,0 +1,28 @@
+{
+  "id": "vehicle_and_combat",
+  "title": "载具与战斗",
+  "goal": "在实时推进下登上并驾驶基础载具完成直线加速、转向与停车，随后下车进行基础防御与近程交互战斗，关注帧节奏与音效线索。",
+  "profile": "authentic",
+  "clock_mode": "realtime",
+  "multiplayer": false,
+  "perf_sensitive": true,
+  "seed": 4096,
+  "budget": {
+    "max_input_tokens": 220000,
+    "max_output_tokens": 32000,
+    "max_steps": 180,
+    "max_elapsed_secs": 600
+  },
+  "checkpoints": [
+    "vehicle_boarded",
+    "drive_steer_and_brake",
+    "vehicle_exited_safely",
+    "combat_engagement_resolved",
+    "health_and_audio_feedback_checked"
+  ],
+  "success_criteria": [
+    "全程强制使用 realtime 时钟并记录模型思考间隔",
+    "上下车无穿模、软锁或视角失控",
+    "命中与受击反馈在画面和空间音效线索上保持一致"
+  ]
+}

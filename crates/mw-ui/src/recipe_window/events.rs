@@ -16,6 +16,8 @@ pub(crate) enum Hit {
     Category(i32),
     Page(i32),
     Cell(Cell),
+    /// 第几张卡的“一键连锁合成”。
+    Chain(usize),
     /// 第几张卡的“摆进合成格”。
     Plus(usize),
     /// 第几张卡头部的“收藏配方”星标按钮。
@@ -65,6 +67,9 @@ pub(crate) fn hit(l: &Layout, page: &Page, at: (f32, f32)) -> Option<Hit> {
                 CardAction::SaveRecipe => Hit::SaveRecipe(i),
                 CardAction::SaveChain => Hit::SaveChain(i),
             });
+        }
+        if has_recipe && on(card.chain) {
+            return Some(Hit::Chain(i));
         }
         if on(card.plus) {
             return Some(Hit::Plus(i));
@@ -176,7 +181,7 @@ impl RecipeWindow {
                 self.push_sound(UiSound::Click);
             }
             Hit::Flow => self.push_sound(UiSound::Click),
-            Hit::Plus(_) | Hit::SaveRecipe(_) | Hit::SaveChain(_) | Hit::Body => {}
+            Hit::Chain(_) | Hit::Plus(_) | Hit::SaveRecipe(_) | Hit::SaveChain(_) | Hit::Body => {}
         }
     }
 }

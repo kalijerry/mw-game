@@ -1,0 +1,14 @@
+{
+  "id": "explorer",
+  "name": "探索者",
+  "experience_level": "regular",
+  "play_style": "主动离开出生点测试地形边界、载具机动、昼夜视觉过渡与远距离空间音效方位，善于触发非预期路径。",
+  "prefers_audio_cues": true,
+  "prefers_keyboard_only": false,
+  "focus_areas": [
+    "spatial_audio_cues",
+    "traversal_and_vehicles",
+    "visual_continuity",
+    "boundary_safety"
+  ]
+}
