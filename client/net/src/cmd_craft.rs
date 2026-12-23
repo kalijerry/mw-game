@@ -1,4 +1,4 @@
-//! 合成、清格、丢出、创造取物与带朝向放置的命令映射：主线程的 [`SessionCmd`] 到线上的 [`AuthorityCommand`]。
+//! 合成、清格、丢出、创造取物、容器、铭刻与带朝向放置的命令映射：主线程的 [`SessionCmd`] 到线上的 [`AuthorityCommand`]。
 
 use crate::{AuthorityCommand, SessionCmd};
 use mw_world::Coord;
@@ -39,6 +39,20 @@ impl SessionCmd {
                 reuse_held: c.reuse_held,
             },
             Self::GridClear => AuthorityCommand::GridClear,
+            Self::Container {
+                pos,
+                kind,
+                slot,
+                count,
+                expect_rev,
+            } => AuthorityCommand::Container {
+                pos,
+                kind,
+                slot,
+                count,
+                expect_rev,
+            },
+            Self::Enchant(cmd) => AuthorityCommand::Enchant(cmd),
             Self::Throw { from, count, aim } => AuthorityCommand::Throw { from, count, aim },
             Self::Palette { item, button } => AuthorityCommand::Palette { item, button },
             // 区块修订 0 表示不核对。

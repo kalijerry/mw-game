@@ -23,8 +23,8 @@ impl TurbineSound {
     pub fn update(
         &mut self,
         dt: f32,
-        listener: [f32; 3],
-        nearest: impl FnOnce() -> Option<([f32; 3], f32)>,
+        listener: [f64; 3],
+        nearest: impl FnOnce() -> Option<([f64; 3], f32)>,
     ) -> Option<Cue> {
         self.wait -= dt;
         if self.wait > 0.0 {
@@ -47,7 +47,7 @@ impl TurbineSound {
 mod tests {
     use super::*;
 
-    const EAR: [f32; 3] = [0.0; 3];
+    const EAR: [f64; 3] = [0.0; 3];
 
     /// 以 0.1 秒一帧走 `frames` 帧，返回播放的帧号。
     fn run(sound: &mut TurbineSound, frames: u32, speed: Option<f32>) -> Vec<u32> {
@@ -67,12 +67,12 @@ mod tests {
 
     #[test]
     fn faster_is_higher_and_louder_and_far_sets_are_silent() {
-        let cue = |x: f32, speed: f32| {
+        let cue = |x: f64, speed: f32| {
             TurbineSound::default().update(0.1, EAR, || Some(([x, 0.0, 0.0], speed)))
         };
         let (slow, fast) = (cue(4.0, 0.2).unwrap(), cue(4.0, 1.0).unwrap());
         assert!(slow.pitch < fast.pitch && slow.volume < fast.volume);
         assert!(cue(30.0, 1.0).unwrap().volume < fast.volume);
-        assert_eq!(cue(RADIUS, 1.0), None);
+        assert_eq!(cue(RADIUS.into(), 1.0), None);
     }
 }

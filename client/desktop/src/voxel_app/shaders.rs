@@ -19,7 +19,7 @@ pub(super) struct Shaders {
     forced: bool,
     /// 开局时想用的档位没能启用，实际用的是这一档，还没告诉玩家。
     settled: Option<ShaderTier>,
-    /// 标准档以上已经在多少像素的窗口下查过显存并占上了。
+    /// 低档以上已经在多少像素的窗口下查过显存并占上了。
     roomy: u64,
     /// 已经提示过超分用不了，重新打开超分前不再提示。
     warned: bool,
@@ -53,7 +53,7 @@ fn steps(want: ShaderTier) -> Vec<ShaderTier> {
     all.skip_while(|&t| t != want).collect()
 }
 
-/// 标准档以上正占着多少窗口像素的显存；别的档为 0。
+/// 低档以上正占着多少窗口像素的显存；别的档为 0。
 fn held(gpu: &mut Renderer) -> u64 {
     match gpu.voxels().is_some_and(|(v, _)| v.layered()) {
         true => gpu.window_pixels(),
@@ -61,7 +61,7 @@ fn held(gpu: &mut Renderer) -> u64 {
     }
 }
 
-/// 换到 `want`，不行就一档档往下退。返回实际用上的。`room` 查标准档以上的显存够不够。
+/// 换到 `want`，不行就一档档往下退。返回实际用上的。`room` 查低档以上的显存够不够。
 fn settle(
     gpu: &mut Renderer,
     want: ShaderTier,
@@ -122,7 +122,7 @@ impl Shaders {
         };
         if let Err(e) = room {
             report(&e);
-            want = Tier::Low;
+            want = Tier::Baseline;
         }
         for line in view::enable(gpu, &game.tile_blocks(), &game.tile_names(), want)? {
             eprintln!("{line}");
@@ -187,7 +187,7 @@ impl Play {
     /// 设置里的光影改了就当场换，世界不重新加载。启用失败时同步写回可用档位。
     pub(super) fn apply_shaders(&mut self) {
         let gpu = &mut self.gpu;
-        // 在标准档以上的几档之间换，旧的那份会还掉，不用再试占一整份。
+        // 在低档以上的几档之间换，旧的那份会还掉，不用再试占一整份。
         let taken = held(gpu) > 0;
         let mut roomy = self.shaders.roomy;
         let (settled, persist) = self
@@ -219,7 +219,7 @@ impl Play {
         }));
     }
 
-    /// 窗口变大后标准档以上要更多显存，不够时退回低档。只查多出来的部分，
+    /// 窗口变大后低档以上要更多显存，不够时退回最低档。只查多出来的部分，
     /// 缩回去不用再查。
     pub(super) fn recheck_room(&mut self) {
         let pixels = held(&mut self.gpu);
@@ -228,7 +228,7 @@ impl Play {
         }
         if let Err(e) = self.gpu.room_to_grow(self.shaders.roomy) {
             report(&e);
-            let got = settle(&mut self.gpu, ShaderTier::Low, Renderer::room_for_layered);
+            let got = settle(&mut self.gpu, ShaderTier::Basic, Renderer::room_for_layered);
             if self.shaders.setting.needs_smoothing() {
                 if !self.shaders.forced {
                     self.vui.ui.ui.settings.shaders = got;
@@ -272,7 +272,7 @@ impl Play {
         let size = self.window.inner_size().into();
         let s = &mut self.vui.ui.ui.settings;
         s.upscale.auto_scale = (self.shaders.auto).choose(size, tier, !self.shaders.unavailable);
-        // 标准档以上没有多重采样，玩家没选过时替他打开时域抗锯齿。
+        // 低档以上没有多重采样，玩家没选过时替他打开时域抗锯齿。
         s.upscale.needs_smoothing = self.gpu.voxels().is_some_and(|(v, _)| v.layered());
         let u = s.upscale;
         // 插帧要用超分的运动信息，测试时临时打开插帧也要它。

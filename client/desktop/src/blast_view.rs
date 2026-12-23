@@ -5,8 +5,9 @@
 mod chips;
 
 use chips::Chips;
-use glam::{I64Vec3, Vec3};
+use glam::{DVec3, I64Vec3, Vec3};
 use mw_blastfx::{Blast, BlastFx, Pile, Shared, Stage, ID};
+use mw_graphics::voxel::pack::Tier;
 use mw_graphics::Renderer;
 use mw_play::{Boom, FxEvent, VoxelGame};
 use mw_player::CellVec;
@@ -39,7 +40,9 @@ pub fn reset(gpu: &mut Renderer) {
 
 /// 每帧画之前调用：标准档以上装上，别的档撤掉。
 pub fn sync(gpu: &mut Renderer) {
-    let top = gpu.voxels().is_some_and(|(v, _)| v.layered());
+    let top = gpu
+        .voxels()
+        .is_some_and(|(v, _)| v.layered() && v.tier() != Tier::Low);
     let had = LINK.with_borrow(Option::is_some);
     if top == had {
         return;
@@ -103,10 +106,10 @@ fn pile(at: CellVec, charge: &dyn Fn(CellVec) -> bool) -> Pile {
             .last();
         last.unwrap_or(0) as f32
     };
-    let (mut middle, mut charges) = (at.as_vec3() + 0.5, 1.);
+    let (mut middle, mut charges) = (at.as_dvec3() + 0.5, 1.);
     for axis in [CellVec::X, CellVec::Y, CellVec::Z] {
         let (ahead, behind) = (one(axis), one(-axis));
-        middle += axis.as_vec3() * (ahead - behind) * 0.5;
+        middle += axis.as_dvec3() * f64::from(ahead - behind) * 0.5;
         charges *= 1. + ahead + behind;
     }
     Pile { middle, charges }
@@ -124,7 +127,7 @@ fn spots(boom: &Boom) -> Vec<Blast> {
     spots
         .iter()
         .map(|at| Blast {
-            at: Vec3::from(*at),
+            at: DVec3::from(*at),
             charges,
         })
         .collect()
@@ -137,7 +140,8 @@ impl BlastView {
         game: &VoxelGame,
         events: &[FxEvent],
         settings: &Settings,
-        [eye, forward]: [Vec3; 2],
+        eye: DVec3,
+        forward: Vec3,
         dt: f32,
     ) {
         let on = settings.particles != mw_ui::settings::ParticleDensity::Off;
@@ -154,14 +158,12 @@ impl BlastView {
             let FxEvent::Boom { boom } = event else {
                 continue;
             };
-            let away = eye.distance(Vec3::from(boom.at));
+            let away = eye.distance(DVec3::from(boom.at)) as f32;
             if away > SEEN {
                 continue;
             }
             let blasts = spots(boom);
-            let whole = pile(mw_player::cell_at(blasts[0].at.as_dvec3()), &|p| {
-                charge(game, p)
-            });
+            let whole = pile(mw_player::cell_at(blasts[0].at), &|p| charge(game, p));
             let ground = |p| solid(near(p)) && !charge(game, near(p));
             self.stage.explode(&blasts, whole, &ground);
             let carry = 40. + 14. * (boom.charges as f32).cbrt();

@@ -140,7 +140,7 @@ fn the_station_wall_carries_a_creature_round() {
     assert_eq!(on, key);
     let all = game.actor_instances(1.0);
     let a = all.iter().find(|a| a.id == id).unwrap();
-    let away = Vec3::from(a.pos).distance(game.player().body.pos.as_vec3());
+    let away = glam::DVec3::from(a.pos).distance(game.player().body.pos);
     assert!(away < 70.0, "{away} {me}");
     let turn = Quat::from_euler(EulerRot::YXZ, a.yaw, a.tilt[0], a.tilt[1]);
     let deck = game.deck_tilt(key.0, me.as_vec3().to_array()).unwrap();

@@ -53,7 +53,7 @@ pub fn build_call_result(
             "isError": true,
         }),
         Ok(value) => {
-            let text = serde_json::to_string_pretty(&value).unwrap_or_default();
+            let text = serde_json::to_string(&value).unwrap_or_default();
             let mut content = vec![json!({"type": "text", "text": text})];
             if attach_png {
                 if let Some(path) = value.get("path").and_then(Value::as_str) {

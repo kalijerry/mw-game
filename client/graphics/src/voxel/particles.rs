@@ -27,9 +27,7 @@ impl VoxelRenderer {
         self.particles.instances.clear();
         self.particles.instances.reserve(particles.len());
         for p in particles {
-            let local = self
-                .origin
-                .local(glam::DVec3::from_array(p.pos.map(f64::from)));
+            let local = self.origin.local(glam::DVec3::from_array(p.pos));
             let (kind, layer) = match p.source {
                 ParticleSource::BlockTile(slot) => {
                     let mapped = usize::from(self.layers.layer(slot));

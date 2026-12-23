@@ -6,8 +6,13 @@
 pub mod agent;
 pub mod batch;
 pub mod content;
+pub mod evidence;
 pub mod launch;
+pub mod launch_opts;
+pub mod policy;
 pub mod process;
+pub mod resources;
 pub mod rpc;
 pub mod server;
+pub mod targets;
 pub mod tools;

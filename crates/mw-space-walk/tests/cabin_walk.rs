@@ -210,3 +210,67 @@ fn zero_g_thruster_cutoff_and_free_fall_float_without_fake_ground() {
     assert!(f.body.contact.is_none());
     assert!((f.body.pos.y - 0.5).abs() < 1e-6);
 }
+
+#[test]
+fn free_fall_mirror_residual_load_stays_airborne_unlike_zero_accel() {
+    let reg = registry();
+    let (spaces, key) = flat_space(&reg, "base:stone", 8, 8);
+    let view = SpaceView::new(spaces.get(key).unwrap(), &reg, Grid::Straight, Vec3::ZERO);
+    let idle = MoveInput::default();
+
+    // 对齐 #3626 实测工况：g = -20，权威参考系竖直加速度 ≈ -19.9364，残余重力 ≈ -0.0636。
+    let mir_sample = sample_linear(-20.0, [0.0, -19.9364, 0.0]);
+    let zero_sample = sample_linear(-20.0, [0.0, 0.0, 0.0]);
+
+    // 脚底贴合甲板测一个 1/120 s 子步的单位质量法向载荷。
+    let mut on_deck = player_at(Vec3::new(0.5, 0.0, 0.5));
+    let mut acc_deck = 0.0;
+    let load = step_cabin_player(
+        &mut on_deck,
+        &view,
+        &mir_sample,
+        &idle,
+        &mut acc_deck,
+        FIXED_DT as f32,
+    )
+    .unwrap()
+    .normal_load;
+    assert!(
+        (load - 0.0636).abs() < 0.01,
+        "自由落体镜像甲板法向载荷应约 0.0636，实得 {load}"
+    );
+
+    let mut zero_deck = player_at(Vec3::new(0.5, 0.0, 0.5));
+    let mut acc_zero = 0.0;
+    let zero_load = step_cabin_player(
+        &mut zero_deck,
+        &view,
+        &zero_sample,
+        &idle,
+        &mut acc_zero,
+        FIXED_DT as f32,
+    )
+    .unwrap()
+    .normal_load;
+    assert!(
+        (zero_load - 20.0).abs() < 0.01,
+        "加速度置零时法向载荷会误为 20，实得 {zero_load}"
+    );
+
+    // 脚底离甲板 0.5 格推进 250 ms（5 × 50 ms）：正确样本应仍悬空，全零样本会触地。
+    let mut floater = Player::new(Vec3::new(0.5, 0.5, 0.5), PlayerConfig::default());
+    let mut acc_f = 0.0;
+    let mut dropped = Player::new(Vec3::new(0.5, 0.5, 0.5), PlayerConfig::default());
+    let mut acc_d = 0.0;
+    for _ in 0..5 {
+        step_cabin_player(&mut floater, &view, &mir_sample, &idle, &mut acc_f, 0.05);
+        step_cabin_player(&mut dropped, &view, &zero_sample, &idle, &mut acc_d, 0.05);
+    }
+    assert!(!floater.body.on_ground, "镜像样本下 250 ms 后应仍悬空");
+    assert!(
+        floater.body.pos.y > 0.49,
+        "悬空高度应接近 0.5：{:?}",
+        floater.body.pos
+    );
+    assert!(dropped.body.on_ground, "全零样本对照下 250 ms 后会触地");
+}

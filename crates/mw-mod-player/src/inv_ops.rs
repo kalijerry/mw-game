@@ -50,6 +50,13 @@ pub(crate) fn run_inv(reg: &ItemRegistry, p: &mut PlayerInv, op: &InvOp) -> Resu
             sort_with(reg, &mut p.inv, HOTBAR..end, &p.locked, rule);
         }
         InvKind::Lock => p.toggle_lock(slot),
+        InvKind::SwapHands => {
+            if slot >= HOTBAR {
+                return Err(Reject::Invalid("只能选中快捷栏"));
+            }
+            p.select(slot);
+            p.swap_hands();
+        }
         InvKind::Select => {
             if slot >= HOTBAR {
                 return Err(Reject::Invalid("只能选中快捷栏"));
