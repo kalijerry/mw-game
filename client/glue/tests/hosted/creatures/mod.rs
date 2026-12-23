@@ -7,3 +7,4 @@ mod dimensions;
 mod farm;
 mod hive;
 mod motion;
+mod siren;
