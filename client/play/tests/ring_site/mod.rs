@@ -55,6 +55,8 @@ impl Site {
             skin: [rock; 3],
         };
         let key = game.spawn_ring(&plan).unwrap();
+        // 不受行星重力，环顶和环底一样站得住。
+        game.set_ring_vacuum(key, true).unwrap();
         game.return_to_ring_entrance(key).unwrap();
         let mut site = Self {
             game,
