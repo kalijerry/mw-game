@@ -6,7 +6,6 @@ rust-version.workspace = true
 publish.workspace = true
 
 [dependencies]
-mw-coord.workspace = true
 mw-runtime.workspace = true
 mw-high-bay = { path = "../mw-high-bay" }
 mw-world.workspace = true

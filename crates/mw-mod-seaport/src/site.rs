@@ -2,9 +2,8 @@
 
 use std::collections::{BTreeMap, BTreeSet};
 
-use mw_coord::gap_sq;
 use mw_sea_lane::{Lanes, Pos, Stock, Voyage};
-use mw_world::{BlockId, BlockPos, BlockRegistry};
+use mw_world::{gap_sq, BlockId, BlockPos, BlockRegistry};
 
 use crate::berth::Crane;
 

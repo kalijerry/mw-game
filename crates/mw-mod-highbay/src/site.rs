@@ -2,9 +2,8 @@
 
 use std::collections::{BTreeMap, BTreeSet};
 
-use mw_coord::gap_sq;
 use mw_high_bay::{Bays, Pos, Spot};
-use mw_world::{body::turned, BlockId, BlockPos, BlockRegistry};
+use mw_world::{body::turned, gap_sq, BlockId, BlockPos, BlockRegistry};
 
 /// 堆垛机离操作台最远多少格（水平，暂定）。
 pub const REACH: i32 = 16;

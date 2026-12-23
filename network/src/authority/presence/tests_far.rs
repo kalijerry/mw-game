@@ -8,6 +8,7 @@ use std::sync::Arc;
 
 // 同一套场景分别放在原点和正负两头的远处，对区块原点取相对坐标后结果要一样。
 mod build;
+mod evict;
 mod join;
 mod pickup;
 mod publish;
