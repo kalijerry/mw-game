@@ -134,6 +134,7 @@ fn run_inner(
             super::sculpt::execute_sculpt(st, player, ticket, who, args)
         }
         ServerCommand::Forceload(op) => super::srv_cmd_forceload::execute_forceload(st, player, op),
+        ServerCommand::Tick(op) => super::srv_cmd::hold::run(st, player, *op),
         ServerCommand::Summon(cmd) => super::srv_cmd::summon::run(st, cmd),
         ServerCommand::Tp { pos } => {
             let rev = st
