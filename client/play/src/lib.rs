@@ -37,6 +37,7 @@ mod chests_stack;
 mod chip;
 mod chunk_cells;
 mod circuit;
+mod combat_motion;
 #[cfg(feature = "factory")]
 mod conduits;
 mod conduits_api;
@@ -165,6 +166,7 @@ mod puzzle;
 mod quick_machine;
 mod registry_setup;
 mod remote;
+mod remote_drops;
 mod remote_life;
 mod remote_step;
 mod rig_stands;
