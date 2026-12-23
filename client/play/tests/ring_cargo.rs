@@ -1,12 +1,13 @@
 //! 大环上的箱子、熔炉和工作台：站在环上放得下、打得开、熔炉照烧，存档重开还在，挖掉或拆环时东西不丢不多。
+mod kit;
 use glam::Vec3;
+use kit::open_seeded as open;
 use mw_items::{ItemId, ItemRegistry, ItemStack, PlayerInv};
 use mw_play::{
     default_items, Action, ContainerOp, FrameOutput, Mode, RingPlan, Survival, VoxelGame,
 };
 use mw_player::{FrameInput, MoveInput};
 use mw_space_store::SpaceKey;
-use mw_stream::StreamConfig;
 use mw_world::{BlockPos, BlockRegistry, AIR};
 use std::path::Path;
 
@@ -15,16 +16,6 @@ struct Site {
     items: ItemRegistry,
     inv: PlayerInv,
     key: SpaceKey,
-}
-
-fn open(dir: &Path) -> VoxelGame {
-    let cfg = StreamConfig {
-        radius_h: 2,
-        radius_v: 1,
-        threads: 2,
-        ..StreamConfig::default()
-    };
-    VoxelGame::open(Some(dir.to_path_buf()), 2026, cfg).unwrap()
 }
 
 fn idle() -> FrameInput {
@@ -48,13 +39,16 @@ impl Site {
         inv.sync(&items);
         let mut game = open(dir);
         let rock = game.registry().lookup("base:stone").unwrap();
+        let shape = mw_ring::RingShape::legacy();
+        let rated = shape.rated_period(mw_physics::UniformGravity::overworld().magnitude());
         let plan = RingPlan {
             center: [0.5, 400.0, 0.5],
             heading: 0.0,
-            lap_seconds: 10.0,
+            lap_seconds: rated,
             skin: [rock; 3],
         };
-        let key = game.spawn_ring(&plan).unwrap();
+        let key = game.spawn_legacy_ring(&plan).unwrap();
+        game.set_ring_vacuum(key, true).unwrap();
         game.return_to_ring_entrance(key).unwrap();
         let mut site = Self {
             game,

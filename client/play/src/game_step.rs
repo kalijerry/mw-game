@@ -69,6 +69,7 @@ impl VoxelGame {
         self.wear_effects(survival.as_deref());
         let own = survival.as_deref_mut();
         let pos_before = self.player.body.pos;
+        self.settle_forces(time.from, time.to);
         let mut out = self.walk(&input, dt, time.to, (held, hand), own, &mut notices);
         self.aim_at_home(&mut out);
         self.times.lap("player");
@@ -145,6 +146,12 @@ impl VoxelGame {
             let (own, held) = (survival.as_deref_mut(), (held, hand));
             placed = self.join_line(&mut out.action, out.target, held, own, fx.notices);
         }
+        #[cfg(feature = "farm")]
+        let used_actor = used_actor
+            || (placed.is_none() && {
+                let mut io = fx.io(survival.as_deref_mut());
+                self.try_plant_on_place(&input, out.action, out.target, &mut io)
+            });
         if !used_actor && placed.is_none() {
             placed = self.place_block(
                 out.action,
@@ -194,6 +201,7 @@ impl VoxelGame {
             player: &self.player,
             bindings: &self.bindings,
             physics: &mut self.dim.physics,
+            phys_registry: &self.physics,
             survival: survival.as_deref_mut().map(Survival::borrow_frame),
             events: &device_events,
             terrain_events: &events,
