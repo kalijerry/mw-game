@@ -15,7 +15,7 @@ def _rooted(color):
     """Darkens the blades towards the ground."""
     a = np.asarray(color, float)
     down = np.linspace(0, 1, a.shape[0])
-    a[..., :3] *= (0.42 + 0.58 * np.clip((1 - down) * 2.2, 0, 1))[:, None, None]
+    a[..., :3] *= (0.3 + 0.7 * np.clip((1 - down) * 1.9, 0, 1))[:, None, None]
     return _shrink(Image.fromarray(a.astype(np.uint8), "RGBA"), SIDE), surface(np.ones((SIDE, SIDE)), 0.1)
 
 
