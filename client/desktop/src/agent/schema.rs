@@ -27,7 +27,7 @@ pub fn tools_json() -> Value {
 pub fn tools_json_for(profile: super::profile::AgentProfile) -> Value {
     let empty = json!({"type": "object", "properties": {}});
     let all = vec![
-        tool("agent.ego_state", "读取自我中心状态", "返回真实玩家可见的准星触达目标、光标锁定/可见、当前界面、体征/饱食/氧气、手持物与光照/天气/时刻线索。", empty.clone(), true),
+        tool("agent.ego_state", "读取自我中心状态", "返回真实玩家可见的准星触达目标、光标锁定/可见、当前界面、体征/饱食/氧气、手持物与光照/天气/时刻线索（sim_tick：单机为本地模拟毫秒/50，接服务端时为进局累计单调游玩毫秒/50）。", empty.clone(), true),
         tool_t(
             "agent.look_delta",
             "平滑限速旋转视角",
@@ -66,7 +66,7 @@ pub fn tools_json_for(profile: super::profile::AgentProfile) -> Value {
             json!({"type": "object", "properties": {"paused": {"type": "boolean"}}}),
             false,
         ),
-        tool("agent.state", "读取当前状态", "返回当前界面标识、模式、玩家位姿与生命/饥饿/氧气、手持物、准星目标、游戏时间与天气。", empty.clone(), true),
+        tool("agent.state", "读取当前状态", "返回当前界面标识、模式、玩家位姿与生命/饥饿/氧气、手持物、准星目标、游戏时间（game_time_ms：单机为本地模拟毫秒，接服务端时为进局累计单调游玩毫秒）与天气。", empty.clone(), true),
         tool("agent.inventory", "读取背包", "返回当前快捷栏选中下标与全部非空背包槽位。", empty.clone(), true),
         tool(
             "agent.look",
@@ -137,7 +137,7 @@ pub fn tools_json_for(profile: super::profile::AgentProfile) -> Value {
         tool(
             "agent.events",
             "读取增量事件",
-            "返回 seq >= since 的聊天、提示、动作结果、死亡与存档提示事件。",
+            "返回 seq >= since 的聊天、提示、动作结果、死亡与存档提示事件（t_ms：标题为 0，加载页为加载耗时，单机为本地模拟毫秒，接服务端时为进局累计单调游玩毫秒）。",
             json!({"type": "object", "properties": {"since": {"type": "integer", "minimum": 0}}}),
             true,
         ),
@@ -265,5 +265,21 @@ mod tests {
         ] {
             assert!(names.contains(&required), "authentic 应暴露 {required}");
         }
+    }
+
+    #[test]
+    fn clock_tool_descriptions_document_remote_semantics() {
+        let arr = tools_json();
+        let desc = |name: &str| {
+            arr.as_array()
+                .unwrap()
+                .iter()
+                .find(|v| v.get("name").and_then(Value::as_str) == Some(name))
+                .and_then(|v| v.get("description").and_then(Value::as_str))
+                .unwrap()
+        };
+        assert!(desc("agent.state").contains("接服务端时为进局累计单调游玩毫秒"));
+        assert!(desc("agent.ego_state").contains("接服务端时为进局累计单调游玩毫秒/50"));
+        assert!(desc("agent.events").contains("接服务端时为进局累计单调游玩毫秒"));
     }
 }
