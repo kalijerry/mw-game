@@ -119,11 +119,11 @@ impl Scene<'_> {
         let industry = &mut self.factory()?.industry;
         let id = industry.shop.fluid_id(fluid);
         let id = id.with_context(|| format!("没有流体 {fluid}"))?;
-        let done = industry.with_machine(at, |m| {
-            let mut tank = m.tanks_in[0].write().ok()?;
+        let poured = industry.with_machine(at, |machine| {
+            let mut tank = machine.tanks_in[0].write().ok()?;
             tank.fill(id, ml).ok()
         });
-        ensure!(done.flatten() == Some(ml), "{fluid} 没灌进去");
+        ensure!(poured.flatten() == Some(ml), "{fluid} 没灌进去");
         Ok(())
     }
 
