@@ -1,7 +1,7 @@
 //! 物品和流体管线存档。分配状态前先核对段数、格内数量与剩余预算。
 use crate::codec::{read_pos, write_pos};
 use crate::flow::Flow;
-use crate::system::{ChestEntry, FluidLinkEntry, ItemLinkEntry, TankEntry};
+use crate::system::{ChestEntry, FluidLinkEntry, ItemLinkEntry, ItemLinks, TankEntry};
 use mw_logistics::belt::{Line, LineState, Segment, SlotState};
 use mw_logistics::client::{FluidLink, ItemLink};
 use mw_logistics::fluid::{FluidLine, FluidLineState, FluidSegment};
@@ -11,7 +11,7 @@ use mw_world::BlockPos;
 use std::collections::BTreeMap;
 pub(crate) fn encode_links(
     w: &mut Writer,
-    items: &[ItemLinkEntry],
+    items: &[Box<ItemLinkEntry>],
     fluids: &[FluidLinkEntry],
     settled_ms: Option<u64>,
     flow: &Flow,
@@ -64,7 +64,7 @@ pub(crate) fn decode_links(
     r: &mut Reader<'_>,
     chests: &BTreeMap<BlockPos, ChestEntry>,
     tanks: &BTreeMap<BlockPos, TankEntry>,
-) -> Result<(Vec<ItemLinkEntry>, Vec<FluidLinkEntry>), String> {
+) -> Result<(ItemLinks, Vec<FluidLinkEntry>), String> {
     let i_len = r.u32()? as usize;
     let mut item_links = Vec::with_capacity(i_len.min(1024));
     for _ in 0..i_len {
@@ -115,7 +115,7 @@ pub(crate) fn decode_links(
             now_ms: line_now,
         })
         .map_err(str::to_string)?;
-        item_links.push(ItemLinkEntry {
+        item_links.push(Box::new(ItemLinkEntry {
             src_pos,
             dst_pos,
             fast,
@@ -127,7 +127,7 @@ pub(crate) fn decode_links(
                 src,
                 dst,
             },
-        });
+        }));
     }
     let f_len = r.u32()? as usize;
     let mut fluid_links = Vec::with_capacity(f_len.min(1024));

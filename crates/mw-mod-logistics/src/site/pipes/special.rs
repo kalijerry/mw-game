@@ -161,6 +161,7 @@ impl Pipes {
                 .filter_map(|c| self.limits.get(c).copied())
                 .min();
         }
+        links.mark_edited();
     }
 
     /// 保存所有上限。

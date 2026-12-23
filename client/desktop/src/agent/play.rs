@@ -143,7 +143,7 @@ impl Play {
                 crate::agent::scene::spawn_actor_json(&mut self.game, self.net.is_some(), req)
             }
             "agent.set_blocks" => {
-                crate::agent::scene::set_blocks_json(&mut self.game, self.net.is_some(), req)
+                crate::agent::scene::set_blocks_json(&mut self.game, self.net.as_ref(), req)
             }
             "agent.trials" => crate::agent::scene::trials_json(),
             "agent.look" => match parse::parse_look(req) {

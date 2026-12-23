@@ -27,6 +27,9 @@ pub struct LinkSet {
     flow: FluidSchedule,
     // 逐线轮询的对照模式，只给测试当参照。
     polling: bool,
+    // 由宿主独占修改时开启：可通过 replace/mark_edited 维护休眠空线与泵索引。
+    managed: bool,
+    has_pump: bool,
 }
 
 impl LinkSet {
@@ -37,6 +40,18 @@ impl LinkSet {
             fluids,
             ..Self::default()
         }
+    }
+
+    /// 启用托管索引：调用方只经 [`Self::replace`] 或在修改后调用 [`Self::mark_edited`] 更新线集。
+    pub fn set_managed(&mut self, managed: bool) {
+        self.managed = managed;
+        self.mark_edited();
+    }
+
+    /// 外部直接修改过 `items` 的泵、名单、限量或来源后调用，重建托管索引。
+    pub fn mark_edited(&mut self) {
+        self.has_pump = self.items.iter().any(|l| l.pump.is_some());
+        self.sleepers.wake_resting();
     }
 
     /// A set that settles every line at every callback. Slower, and the
@@ -60,6 +75,7 @@ impl LinkSet {
         self.materialize();
         self.sleepers.reset(items.len());
         self.flow.reset(&fluids, |l| l.line.elapsed_ms());
+        self.has_pump = items.iter().any(|l| l.pump.is_some());
         (
             std::mem::replace(&mut self.items, items),
             std::mem::replace(&mut self.fluids, fluids),
@@ -80,7 +96,8 @@ impl LinkSet {
                 line.deliver(now_ms);
             }
         } else {
-            self.sleepers.advance(&mut self.items, now_ms);
+            self.sleepers
+                .advance_managed(&mut self.items, now_ms, self.managed);
         }
     }
 
@@ -110,8 +127,17 @@ pub fn drain_cargo(old: &mut [ItemLink]) -> Vec<Stack> {
 
 impl PowerClient for LinkSet {
     fn requests(&self, now_ms: u64) -> Vec<LoadReq> {
-        // 流体线从不申请供电。
-        self.items.iter().flat_map(|l| l.requests(now_ms)).collect()
+        // 流体线从不申请供电；绝大多数物品线无泵，先判空避免构造空迭代器。
+        if self.managed && !self.has_pump {
+            return Vec::new();
+        }
+        let mut out = Vec::new();
+        for l in &self.items {
+            if l.pump.is_some() {
+                out.extend(l.requests(now_ms));
+            }
+        }
+        out
     }
 
     fn next_event_ms(&self, now_ms: u64) -> Option<u64> {
@@ -149,14 +175,15 @@ impl PowerClient for LinkSet {
             }
         } else {
             // 无泵线只推进，不申请供电；泵的脉冲按线序穿插在同一遍里。
-            self.sleepers.advance_with(&mut self.items, now_ms, |l| {
-                if l.pump.is_none() {
-                    return l.deliver(now_ms);
-                }
-                let n = l.requests(now_ms).len();
-                l.step(now_ms, &granted[at..at + n]);
-                at += n;
-            });
+            self.sleepers
+                .advance_with_managed(&mut self.items, now_ms, self.managed, |l| {
+                    if l.pump.is_none() {
+                        return l.deliver(now_ms);
+                    }
+                    let n = l.requests(now_ms).len();
+                    l.step(now_ms, &granted[at..at + n]);
+                    at += n;
+                });
         }
         self.deliver_fluids(now_ms);
     }
