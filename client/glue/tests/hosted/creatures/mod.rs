@@ -9,6 +9,7 @@ mod dimensions;
 mod docks;
 mod farm;
 mod hive;
+mod knockback;
 mod motion;
 mod outer_dims;
 mod siren;

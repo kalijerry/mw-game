@@ -180,3 +180,27 @@ fn a_cell_dug_and_placed_on_the_ring_is_still_there_after_reopening() {
         |b| b.game.space_block(space, at) == Some(stone),
     );
 }
+
+/// 环上丢出的东西记在环里：跟着环转，一直在丢它的人身边。
+#[test]
+fn a_stack_thrown_on_the_ring_stays_beside_the_player_as_the_ring_turns() {
+    let World {
+        bench: mut b, _tmp, ..
+    } = world(2026);
+    creative(&mut b);
+    b.hold("dirt", 4).unwrap();
+    b.net.server_command("/ring".into());
+    go(&mut b);
+    let dirt = b.items.id("dirt").unwrap().0;
+    let slot = b.inv.selected as u8;
+    crate::survival::throws::throw(&mut b, slot, 1).unwrap();
+    // 记在主世界里的话，这几十帧里环早就转走上百格，东西也掉下去了。
+    let me = b.game.player().body.pos;
+    let off: Vec<_> = b
+        .game
+        .loose_items()
+        .filter(|d| d.item == dirt)
+        .map(|d| (glam::DVec3::from_array(d.pos) - me).length())
+        .collect();
+    assert!(matches!(off[..], [d] if d < 15.0), "{off:?}");
+}

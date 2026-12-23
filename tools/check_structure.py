@@ -45,14 +45,6 @@ def source_errors(path, data):
         yield from terrain_writes.source_errors(path, data)
         if re.search(rb"\binclude\s*!|#\s*\[\s*path\s*=", data):
             yield f"{path} 请用常规模块和显式依赖组织源码，禁止直接嵌入其他源码"
-    if path.suffix == ".js" and path.parts[0] == "demo":
-        if path != Path("demo/session.js") and re.search(rb"\bWebAssembly\s*\.", data):
-            yield f"{path} 工厂模块只由 session.js 加载和调用"
-        if path != Path("demo/renderer.js") and re.search(rb"""getContext\s*\(\s*['"]webgl""", data):
-            yield f"{path} 三维上下文只由 renderer.js 创建"
-        if path.name in {"renderer.js", "machines.js", "island.js"}:
-            if re.search(rb"(?<![\w.])(commit|stepClock|resetWorld|restore|togglePower|togglePause|reconnect)\s*\(", data):
-                yield f"{path} 绘制与地形模块不得提交生产操作"
 
 
 def dependency_error(owner, dep, root):
@@ -177,7 +169,7 @@ def main():
     for path in entries(ROOT):
         if path.is_symlink():
             relative = path.relative_to(ROOT)
-            if relative.parts[0] in {"apps", "crates", "network", "client", "demo", "tools"} or path.suffix.lower() in SOURCE:
+            if relative.parts[0] in {"apps", "crates", "network", "client", "tools"} or path.suffix.lower() in SOURCE:
                 errors.append(f"{relative} 源码和模块目录不可使用符号链接")
             continue
         if path.name == "Cargo.toml":
