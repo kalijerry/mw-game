@@ -1,6 +1,6 @@
 //! “对局域网开放”页的绘制。
 
-use super::lan::{LanPage, NAME, PASSWORD};
+use super::lan::{LanPage, CHEATS, NAME, PASSWORD};
 use super::Menu;
 use crate::draw::{Align, DrawList, FontStyle, Rect};
 use crate::theme::PAD;
@@ -55,10 +55,14 @@ impl Menu {
                 crate::i18n::tr_args("ui.lan.players", &[("names", &names)])
             };
             line(out, p.y + 100.0, players, FONT_BODY, tokens.text_primary);
+            if lan.status.cheats {
+                let on = crate::i18n::tr("ui.lan.cheats_open");
+                line(out, p.y + 128.0, on, FONT_CAPTION, tokens.text_primary);
+            }
             let running = crate::i18n::tr("ui.lan.running");
             line(
                 out,
-                p.y + 176.0,
+                p.y + 190.0,
                 running,
                 FONT_CAPTION,
                 tokens.text_secondary,
@@ -81,14 +85,31 @@ impl Menu {
                     draw_focus_ring(out, r);
                 }
             }
+            let r = lan.item(self.size, CHEATS);
+            let key = if lan.cheats {
+                "ui.lan.cheats_on"
+            } else {
+                "ui.lan.cheats_off"
+            };
+            let opts = ButtonOptions {
+                variant: ButtonVariant::Secondary,
+                state: ButtonState {
+                    hover: hover(r),
+                    active: lan.cheats,
+                    focused: lan.focus == CHEATS,
+                    ..ButtonState::default()
+                },
+                ..ButtonOptions::default()
+            };
+            draw_button(out, r, &crate::i18n::tr(key), &opts);
             for (i, key) in ["ui.lan.note", "ui.lan.note_trust"].into_iter().enumerate() {
-                let y = p.y + 146.0 + i as f32 * 17.0;
+                let y = p.y + 182.0 + i as f32 * 17.0;
                 let note = crate::i18n::tr(key);
                 line(out, y, note, FONT_CAPTION, tokens.text_secondary);
             }
             let problem = lan.problem.map(crate::i18n::tr);
             if let Some(text) = problem.or_else(|| lan.status.error.clone()) {
-                line(out, p.y + 190.0, text, FONT_CAPTION, tokens.func_danger.fg);
+                line(out, p.y + 226.0, text, FONT_CAPTION, tokens.func_danger.fg);
             }
         }
         let open = lan.status.is_open();

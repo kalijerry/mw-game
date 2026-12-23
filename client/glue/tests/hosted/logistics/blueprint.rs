@@ -161,3 +161,43 @@ fn survival_paste_takes_items_and_reports_what_is_missing() {
         confirmed(b, pos, block);
     }
 }
+
+/// 整机在蓝图里只记主格，放下去要补齐成整台（#3812）。`/setblock` 同样。
+#[test]
+fn a_pasted_whole_machine_takes_all_its_cells_and_costs_one_item() {
+    let mut w = world(101);
+    let b = &mut w.bench;
+    let from = b.at(-4, 1, 2);
+    b.set([-4, 1, 2], "base:press_t3").unwrap();
+    b.beats(20).unwrap();
+    let cells: Vec<_> = {
+        let reg = b.game.registry();
+        let id = b.game.block(from).unwrap();
+        mw_world::body::cells_of(reg, from, id).collect()
+    };
+    assert!(!cells.is_empty());
+    for &cell in &cells {
+        b.sync(cell).unwrap();
+        assert_eq!(b.game.machine_home(cell), from, "/setblock 补齐：{cell:?}");
+    }
+
+    b.hold("press_t3", 1).unwrap();
+    b.game.select_area(from, from);
+    build(b, BuildCommand::Copy);
+    b.until("读到设置", pump).unwrap();
+    let to = b.at(2, 1, 2);
+    b.set([2, 0, 2], "base:stone").unwrap();
+    b.aim([2.5, 0.98, 2.5]);
+    build(b, BuildCommand::Paste);
+    for _ in 0..100 {
+        pump(b);
+        b.net.tick().unwrap();
+    }
+    b.settle().unwrap();
+    let moved = [to.x - from.x, to.y - from.y, to.z - from.z].map(|v| v as i32);
+    for cell in cells.iter().map(|c| c.offset(moved)) {
+        b.sync(cell).unwrap();
+        assert_eq!(b.game.machine_home(cell), to, "粘贴补齐：{cell:?}");
+    }
+    assert_eq!(b.count("press_t3"), 0, "整机只扣一份");
+}

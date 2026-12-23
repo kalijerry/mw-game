@@ -9,6 +9,8 @@ use super::command::{AuthorityCommand, CommandReceipt};
 use super::handoff::Ledger;
 use super::state::AuthorityState;
 use super::terrain::{TerrainSnapshot, TERRAIN_ID};
+
+pub(in crate::authority) mod whole_cells;
 use crate::cells;
 use anyhow::{anyhow, Context, Result};
 use mw_actions::base::BaseViews;
@@ -42,6 +44,9 @@ pub(super) fn run_place(
     }
 }
 
+/// 核对通过后要提交的东西：扣料、新容器，和整机的占位格。
+type Staged = (PlayerStage, ContainersStage, Vec<whole_cells::Part>);
+
 /// 写入前的全部核对，通过则给出玩家扣料差量。不改任何状态。
 fn check(
     st: &mut AuthorityState,
@@ -49,7 +54,7 @@ fn check(
     player: PlayerId,
     cmd: &AuthorityCommand,
     now: u64,
-) -> Result<(PlayerStage, ContainersStage)> {
+) -> Result<Staged> {
     let AuthorityCommand::PlaceBlock { pos, block } = cmd else {
         return Err(anyhow!("not a place command"));
     };
@@ -71,6 +76,19 @@ fn check(
         || !loaded
     {
         return Err(anyhow!("place not allowed"));
+    }
+    // 整机：其余各格都得空着、能改，否则整台不放。
+    let parts = whole_cells::parts(st, *pos, block)?;
+    let open = |p: &whole_cells::Part| {
+        p.free
+            && st
+                .grants
+                .can_edit(ticket, whole_cells::chunk_of(p.at))
+                .is_some()
+            && st.claims_allow_edit(player, p.at)
+    };
+    if !parts.iter().all(open) {
+        return Err(anyhow!("放不下整台机器"));
     }
     if let Some(id) = st.block_table.id(block) {
         st.gate_charges(player, &[(*pos, id)])?;
@@ -136,17 +154,21 @@ fn check(
         st.chests
             .create_placed(&st.block_table, &[(*pos, id)], &mut boxes_stage)?;
     }
-    Ok((stage, boxes_stage))
+    Ok((stage, boxes_stage, parts))
 }
 
 fn submit(
     st: &mut AuthorityState,
     who: (PlayerId, OpId, u64, Digest),
     cmd: &AuthorityCommand,
-    (take, boxes): (PlayerStage, ContainersStage),
+    (take, boxes, fills): Staged,
 ) -> Result<CommandReceipt> {
     let (player, op, now, _) = who;
-    let payload = cmd.to_runtime_payload();
+    let mut payload = cmd.to_runtime_payload();
+    if !fills.is_empty() {
+        let filled = whole_cells::payload(fills.iter().map(|p| (p.at, p.name.as_str())));
+        payload = [filled, payload].join(&b'\n');
+    }
     let expected_revision = st.world.revision(TERRAIN_ID).unwrap_or(0);
     // 回执在提交前就可确定：修订加一，放置计数加一行数。先写进日志，重放后与崩溃前一致。
     let lines = payload.split(|b| *b == b'\n').count() as u64;
@@ -204,6 +226,9 @@ fn submit(
         .map_err(|_| anyhow!("session commit failed"))?;
     st.sessions.disconnected(player, now);
     if world_receipt.revision > expected_revision {
+        for part in &fills {
+            st.mark_chunk_dirty(whole_cells::chunk_of(part.at));
+        }
         st.mark_chunk_dirty(receipt.chunk);
     }
     Ok(receipt)

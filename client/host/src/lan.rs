@@ -21,6 +21,8 @@ pub struct LanOptions {
     pub name: String,
     /// 为空表示不要密码。
     pub password: String,
+    /// 开放期间让所有人（含房主）用换模式、给物品、传送这类玩法指令。
+    pub cheats: bool,
     /// 想用的端口；被占了就换一个。0 由系统选。
     pub port: u16,
     /// 服务器密钥放在哪个目录，同一台机器上固定一个。
@@ -136,6 +138,7 @@ impl LocalHost {
                 self.guests.close();
                 e.to_string()
             })?;
+        self.grants.set_session_cheats(options.cheats);
         let beacon = options
             .announce
             .then(|| discovery::Beacon::start(port, options))
@@ -154,7 +157,8 @@ impl LocalHost {
         let Some(mut lan) = self.lan.take() else {
             return;
         };
-        // 先作废凭证，收尾期间发来的操作也不受理。
+        // 先收回放开的指令、作废凭证，收尾期间发来的操作也不受理。
+        self.grants.set_session_cheats(false);
         self.guests.close();
         lan.stop.trigger();
         if let Some(server) = lan.server.take() {

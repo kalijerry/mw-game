@@ -48,7 +48,7 @@ pub use memory::{Budget, GpuMemory, MemoryProbe, MemoryUse, PageUse};
 use mw_scene::scene::Frame;
 use pipeline::Passes;
 pub use pipeline::DEPTH;
-pub use room::top_bytes;
+pub use room::layered_bytes;
 pub use shading::DepthBlur;
 pub use stage::{General, Quality, UpscalerFactory};
 use std::path::Path;

@@ -4,8 +4,8 @@ import numpy as np
 
 # material: how deep its lowest pixels sit, how much of that is pixel steps (the rest is joints)
 SHAPE = {
-    "brick": (0.45, 0.15), "chiseled": (0.35, 0.3), "wood": (0.3, 0.2), "stone": (0.15, 1.0),
-    "soil": (0.18, 1.0), "ore": (0.28, 1.0), "grass": (0.1, 1.0), "bark": (0.45, 1.0),
+    "brick": (0.45, 0.15), "chiseled": (0.35, 0.3), "wood": (0.22, 0.2), "stone": (0.15, 1.0),
+    "soil": (0.15, 1.0), "ore": (0.28, 1.0), "grass": (0.1, 1.0), "bark": (0.22, 1.0),
     "rings": (0.15, 1.0), "metal": (0.2, 1.0),
 }
 

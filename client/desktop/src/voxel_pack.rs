@@ -31,23 +31,25 @@ fn find_default(program: Option<&Path>, current: Option<&Path>) -> Option<PathBu
 /// 从下到上的材质包目录，后面的盖住前面的。`MW_PACK` 优先于设置里的选择。
 pub fn stack_dirs() -> Vec<PathBuf> {
     match env::var_os("MW_PACK") {
-        Some(dir) => layered(default_dir(), Some(dir.into())),
+        Some(dir) => layered(default_dir(), vec![dir.into()]),
         None => {
             let base = default_dir();
-            let top = crate::storage::block_pack()
-                .layer()
-                .and_then(|name| Some(base.as_ref()?.with_file_name(name)))
-                .filter(|dir| dir.join("pack.json").is_file());
-            layered(base, top)
+            let tops = crate::storage::block_pack()
+                .layers()
+                .iter()
+                .filter_map(|name| Some(base.as_ref()?.with_file_name(name)))
+                .filter(|dir| dir.join("pack.json").is_file())
+                .collect();
+            layered(base, tops)
         }
     }
 }
 
 /// 没有方块表的包只换贴图，要垫着默认包；自带方块表的包单独使用。
-fn layered(base: Option<PathBuf>, top: Option<PathBuf>) -> Vec<PathBuf> {
-    match top {
-        Some(top) if top.join("blocks.json").is_file() => vec![top],
-        top => base.into_iter().chain(top).collect(),
+fn layered(base: Option<PathBuf>, tops: Vec<PathBuf>) -> Vec<PathBuf> {
+    match tops.last() {
+        Some(top) if top.join("blocks.json").is_file() => vec![top.clone()],
+        _ => base.into_iter().chain(tops).collect(),
     }
 }
 

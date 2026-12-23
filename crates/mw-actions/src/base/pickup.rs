@@ -2,7 +2,7 @@
 
 use crate::base::player_ops::{player_part, Book};
 use crate::base::{BasePlans, BaseViews};
-use crate::reach::check_pickup;
+use crate::reach::{check_pickup, check_within, PICKUP_REACH};
 use crate::Part;
 use mw_mod_drops::{DropsDomain, Intent as DropsIntent};
 use mw_mod_player::Op;
@@ -43,7 +43,16 @@ pub(crate) fn check_player(
 ) -> Result<Part, Reject> {
     let pile = views.drops.get(drop_id).ok_or(Reject::Missing)?;
     let feet = views.feet(player).ok_or(Reject::Missing)?;
-    check_pickup(feet, pile.pos)?;
+    // 磁引铭刻放大拾取半径。
+    let magnet = views.player.core(player).map_or(0, |c| {
+        let inv = c.active();
+        inv.max_magnet_radius(views.player.registry(), false, [false; 4])
+    });
+    if magnet > 0 {
+        check_within(feet, pile.pos, f32::from(magnet).max(PICKUP_REACH))?;
+    } else {
+        check_pickup(feet, pile.pos)?;
+    }
     let fit = room_for(views, player, &pile.key);
     // 放不下任何一件时沿用整堆数量交给玩家域，返回标准的 `Reject::NoSpace`。
     let take = if fit == 0 {
