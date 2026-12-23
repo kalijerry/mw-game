@@ -196,7 +196,8 @@ pub fn register_where(
         ids.push(if b.look == LogisticsLook::Inline {
             reg.register_stateful(def, StateKind::Facing6)?
         } else {
-            reg.register(def)?
+            // 有立体造型的机器要带朝向，和服务端的参考表一致，否则区块装不上。
+            mw_machine::machine_bodies::register_machine(reg, def)?
         });
     }
     Ok(ids)
