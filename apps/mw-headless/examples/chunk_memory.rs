@@ -7,7 +7,7 @@ mod scale_curve {
     pub(super) mod alloc;
 }
 
-use mw_world::{ChunkPos, FloodLight, LightEngine, Registry, World};
+use mw_world::{ChunkPos, Coord, FloodLight, LightEngine, Registry, World};
 use mw_worldgen::{Palette, WorldGen};
 use scale_curve::alloc;
 use std::time::Instant;
@@ -17,7 +17,7 @@ static GLOBAL: alloc::CountingAlloc = alloc::CountingAlloc;
 
 /// 固定种子与竖直范围（地表约在第 4 层区块），水平半径由参数给出。
 const SEED: i64 = 7;
-const LAYERS: std::ops::RangeInclusive<i32> = 0..=8;
+const LAYERS: std::ops::RangeInclusive<Coord> = 0..=8;
 
 fn fnv(hash: &mut u64, v: u64) {
     *hash = (*hash ^ v).wrapping_mul(0x0100_0000_01b3);
@@ -40,7 +40,7 @@ fn digest(world: &World) -> (u64, u64) {
 }
 
 fn main() {
-    let mut radius = 15i32;
+    let mut radius = 15;
     let mut args = std::env::args().skip(1);
     while let Some(flag) = args.next() {
         match flag.as_str() {

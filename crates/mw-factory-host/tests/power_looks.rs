@@ -1,7 +1,7 @@
 //! 电力设备的外观状态：变压器两边都接上电缆才算在用，占好几格的变压器任意一格都能接。
 
 use mw_factory_host::{FactoryState, Motion};
-use mw_world::{body, BlockPos, BlockRegistry, Chunk, ChunkPos, Registry, World, AIR};
+use mw_world::{body, BlockPos, BlockRegistry, Chunk, ChunkPos, Coord, Registry, World, AIR};
 
 const HOME: BlockPos = BlockPos::new(6, 4, 8);
 
@@ -96,14 +96,14 @@ fn a_grid_transformer_needs_its_section_and_its_switch() {
         let block = format!("base:transformer_t{tier}");
         yard.put(HOME, &block, 0);
         let cells = yard.cells(&block, 0);
-        let edge = |axis: fn(&BlockPos) -> i32| {
+        let edge = |axis: fn(&BlockPos) -> Coord| {
             let all = cells.iter().map(axis);
             (all.clone().min().unwrap(), all.max().unwrap())
         };
         let (west, east) = edge(|p| p.x);
         // 电缆接在背面两头，控制柜在背面正中，配套段从东侧贴上。
         let back = edge(|p| p.z).1 + 1;
-        let at = |x: i32| BlockPos::new(x, HOME.y, back);
+        let at = |x: Coord| BlockPos::new(x, HOME.y, back);
         let hot = *cells
             .iter()
             .filter(|p| p.y == HOME.y)

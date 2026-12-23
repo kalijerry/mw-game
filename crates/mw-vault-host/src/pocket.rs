@@ -9,7 +9,7 @@
 use crate::VaultNet;
 use mw_save::{Reader, StateStore, Writer};
 use mw_vault::wireless::BASE_RADIUS;
-use mw_world::BlockPos;
+use mw_world::{delta3, BlockPos};
 use std::collections::BTreeMap;
 
 /// 充满一次能隔空存取的次数。
@@ -30,10 +30,11 @@ pub fn in_reach_of_point(point: BlockPos, feet: BlockPos) -> bool {
     distance_squared(point, feet) <= BASE_RADIUS * BASE_RADIUS
 }
 
-/// 两格之间直线距离的平方。
+/// 两格之间直线距离的平方，太远时停在最大值。
 pub fn distance_squared(a: BlockPos, b: BlockPos) -> i64 {
-    let d = |a: i32, b: i32| (i64::from(a) - i64::from(b)).pow(2);
-    d(a.x, b.x) + d(a.y, b.y) + d(a.z, b.z)
+    let square = |v: i32| i64::from(v).pow(2);
+    let [x, y, z] = delta3([a.x, a.y, a.z], [b.x, b.y, b.z]).map(square);
+    x.saturating_add(y).saturating_add(z)
 }
 
 #[derive(Default)]

@@ -1,7 +1,7 @@
 //! 预演里可以试的改动，和网页指令同一批：下单、选配方、维持库存。
 
 use mw_factory_host::FactoryState;
-use mw_world::BlockPos;
+use mw_world::{BlockPos, Coord};
 
 /// 一项改动。
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -9,7 +9,7 @@ pub enum Change {
     /// 在请求桌下单。
     Order {
         /// 请求桌坐标。
-        desk: [i32; 3],
+        desk: [Coord; 3],
         /// 物品键。
         item: String,
         /// 件数。
@@ -18,14 +18,14 @@ pub enum Change {
     /// 给机器锁定配方，`None` 回到按料自动。
     Recipe {
         /// 机器坐标。
-        at: [i32; 3],
+        at: [Coord; 3],
         /// 配方编号。
         recipe: Option<u32>,
     },
     /// 在调度节点上维持库存。
     Target {
         /// 节点坐标。
-        node: [i32; 3],
+        node: [Coord; 3],
         /// 物品键。
         item: String,
         /// 至少保有的件数。
@@ -33,7 +33,7 @@ pub enum Change {
     },
 }
 
-fn at([x, y, z]: [i32; 3]) -> BlockPos {
+fn at([x, y, z]: [Coord; 3]) -> BlockPos {
     BlockPos::new(x, y, z)
 }
 

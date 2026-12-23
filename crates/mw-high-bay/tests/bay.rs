@@ -1,17 +1,19 @@
 use std::collections::BTreeMap;
 
-use mw_high_bay::{Bays, Spot, CELL, DOCK, PALLET};
+use mw_high_bay::{Bays, Pos, Spot, CELL, DOCK, PALLET};
 
-const DESK: [i32; 3] = [0, 0, 0];
+const DESK: Pos = [0, 0, 0];
 const IRON: u32 = 7;
 const COAL: u32 = 9;
 
-fn rack(n: u32) -> BTreeMap<[i32; 3], Spot> {
+fn rack(n: u32) -> BTreeMap<Pos, Spot> {
     let spot = |i| Spot {
         along: i + 1,
         up: 0,
     };
-    (0..n).map(|i| ([1, 0, i as i32], spot(i))).collect()
+    (0..n)
+        .map(|i| ([1, 0, mw_coord::coord(i as i32)], spot(i)))
+        .collect()
 }
 
 fn warehouse(cells: u32) -> Bays {

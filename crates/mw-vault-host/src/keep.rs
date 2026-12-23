@@ -49,10 +49,7 @@ impl Keeps {
             } else {
                 ""
             };
-            w.u64(k.id);
-            for v in [k.term.x, k.term.y, k.term.z] {
-                w.u32(v as u32);
-            }
+            w.u64(k.id).pos(k.term);
             w.bytes(name.as_bytes()).u64(k.target);
             w.u64(k.order.map_or(0, |o| o + 1));
         }
@@ -72,7 +69,7 @@ impl Keeps {
         let mut list = Vec::new();
         for _ in 0..n {
             let id = r.u64()?;
-            let (x, y, z) = (r.u32()?, r.u32()?, r.u32()?);
+            let term = r.pos()?;
             let name = String::from_utf8(r.bytes()?.to_vec()).map_err(|e| e.to_string())?;
             let target = r.u64()?;
             let order = r.u64()?.checked_sub(1);
@@ -82,7 +79,7 @@ impl Keeps {
             };
             list.push(Keep {
                 id,
-                term: BlockPos::new(x as i32, y as i32, z as i32),
+                term,
                 key: key.0,
                 target,
                 order,

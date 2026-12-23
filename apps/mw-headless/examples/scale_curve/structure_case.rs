@@ -1,11 +1,13 @@
 //! 多方块结构：成片的窑，分别测每刻改一块砖和每刻重新载入一个区块。
 use mw_mod_structure::{kiln_blueprint_json, kiln_bricks, StructureSite, KILN_BLOCKS};
-use mw_world::{BlockDef, BlockId, BlockPos, Chunk, ChunkPos, Registry, World, WorldEvent, AIR};
+use mw_world::{
+    BlockDef, BlockId, BlockPos, Chunk, ChunkPos, Coord, Registry, World, WorldEvent, AIR,
+};
 use std::hash::{DefaultHasher, Hash, Hasher};
 
 /// 相邻窑的间距，互不接触。
-const PITCH: i32 = 8;
-const Y: i32 = 8;
+const PITCH: Coord = 8;
+const Y: Coord = 8;
 /// 与规模互质的步长，让相邻两次操作离得远。
 const STRIDE: usize = 7_919;
 /// 每刻编辑的次数。单次只有几微秒，太短了判不出变化。
@@ -26,7 +28,7 @@ impl Kilns {
         let mut reg = Registry::new();
         let [ctrl, brick, port] =
             KILN_BLOCKS.map(|name| reg.register(BlockDef::solid(name, 0)).unwrap());
-        let side = (n as f64).sqrt().ceil() as i32;
+        let side = (n as f64).sqrt().ceil() as Coord;
         let mut world = World::new();
         for x in -1..=side * PITCH / 16 + 1 {
             for z in -1..=side * PITCH / 16 + 1 {
@@ -35,10 +37,10 @@ impl Kilns {
         }
         world.drain_events();
         let mut controllers = Vec::with_capacity(n);
-        for i in 0..n as i32 {
+        for i in 0..n as Coord {
             let at = BlockPos::new(i % side * PITCH, Y, i / side * PITCH);
             for [x, y, z] in kiln_bricks() {
-                world.set_block(BlockPos::new(at.x + x, at.y + y, at.z + z), brick);
+                world.set_block(at.offset([x, y, z]), brick);
             }
             world.set_block(BlockPos::new(at.x - 1, at.y, at.z), port);
             world.set_block(at, ctrl);

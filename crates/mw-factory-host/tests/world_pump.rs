@@ -10,7 +10,7 @@ use mw_factory_host::{SiteBinding, SiteHost, WorldAccess};
 use mw_runtime::sites::world_link::{Outbox, WorldRequest, WorldRequests};
 use mw_runtime::sites::{Site, SiteViews, Sites};
 use mw_runtime::{BuildError, Builder, MemoryStore, Module, ModuleSet};
-use mw_world::{BlockDef, BlockPos, Chunk, ChunkPos, Registry, World, WorldEvent, AIR};
+use mw_world::{BlockDef, BlockPos, Chunk, ChunkPos, Coord, Registry, World, WorldEvent, AIR};
 use std::collections::BTreeMap;
 
 #[derive(Clone, Default)]
@@ -110,7 +110,7 @@ impl Module for PainterModule {
 }
 
 #[derive(Default)]
-struct Grid(BTreeMap<(i32, i32, i32), String>);
+struct Grid(BTreeMap<(Coord, Coord, Coord), String>);
 
 impl WorldAccess for Grid {
     fn block_name(&self, p: BlockPos) -> Option<String> {

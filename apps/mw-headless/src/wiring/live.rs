@@ -2,9 +2,9 @@
 use mw_mod_automation::{Desk, Lane, Lanes};
 use mw_mod_logistics::{LogisticsSnapshot, LOGISTICS_ID};
 use mw_runtime::sites::Sampler;
-use mw_world::BlockPos;
+use mw_world::{BlockPos, Coord};
 
-fn cell(p: BlockPos) -> [i32; 3] {
+fn cell(p: BlockPos) -> [Coord; 3] {
     [p.x, p.y, p.z]
 }
 
@@ -74,7 +74,7 @@ pub(super) fn check_site(
     let mut coord = || {
         fields
             .next()
-            .and_then(|x| x.parse::<i32>().ok())
+            .and_then(|x| x.parse::<Coord>().ok())
             .ok_or("坐标无效")
     };
     let p = BlockPos::new(coord()?, coord()?, coord()?);

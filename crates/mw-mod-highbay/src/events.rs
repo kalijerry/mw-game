@@ -1,7 +1,7 @@
 //! 世界变化：三种方块的放下、拆掉与区块载入。
 
 use mw_high_bay::Stock;
-use mw_world::{BlockAccess, BlockId, BlockPos, World, WorldEvent, CHUNK_SIZE};
+use mw_world::{BlockAccess, BlockId, BlockPos, World, WorldEvent};
 
 use crate::site::{at, key, HighBaySite};
 
@@ -34,14 +34,10 @@ impl HighBaySite {
                     if !chunk.present().any(|id| self.knows(id)) {
                         continue;
                     }
-                    let cell = |c: i32, l: u8| c * CHUNK_SIZE + i32::from(l);
                     let found: Vec<(BlockPos, BlockId)> = chunk
                         .iter()
                         .filter(|(_, id)| self.knows(*id))
-                        .map(|(p, id)| {
-                            let (x, y, z) = (cell(c.x, p.x), cell(c.y, p.y), cell(c.z, p.z));
-                            (BlockPos::new(x, y, z), id)
-                        })
+                        .map(|(p, id)| (c.origin().offset([p.x, p.y, p.z].map(i32::from)), id))
                         .collect();
                     for (pos, id) in found {
                         touched |= self.put(pos, id, &mut dropped);

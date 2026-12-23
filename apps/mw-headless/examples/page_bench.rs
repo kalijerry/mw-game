@@ -6,7 +6,7 @@
 
 use mw_save::paged_entries::{read_entries, write_entries};
 use mw_save::{encode_entries, ChunkStore, DirStore, StateStore, WorldMeta};
-use mw_world::{BlockPos, Registry};
+use mw_world::{BlockPos, Coord, Registry};
 use std::collections::BTreeMap;
 use std::path::Path;
 use std::time::Instant;
@@ -19,7 +19,7 @@ fn records(count: usize, value: u8) -> Vec<(BlockPos, Vec<u8>)> {
     let side = (count as f64).sqrt().ceil() as usize;
     (0..count)
         .map(|i| {
-            let at = BlockPos::new((i % side * 3) as i32, 64, (i / side * 3) as i32);
+            let at = BlockPos::new((i % side * 3) as Coord, 64, (i / side * 3) as Coord);
             (at, vec![value; RECORD_BYTES])
         })
         .collect()

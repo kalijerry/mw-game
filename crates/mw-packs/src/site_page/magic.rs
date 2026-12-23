@@ -4,7 +4,7 @@ use super::{SiteAction, SitePage, SiteValue};
 use mw_magic::Essence;
 use mw_mod_magic::{ArmView, BrewView, DistillView, FurnaceView, ARM_ID, BREW_ID, DISTILL_ID};
 use mw_runtime::sites::SiteViews;
-use mw_runtime::{BlockPos, World};
+use mw_runtime::{BlockPos, Coord, World};
 use std::borrow::Cow;
 
 const BASES: [&str; 5] = ["swift", "light", "hardy", "keen", "deft"];
@@ -31,7 +31,7 @@ fn put(item: &str, n: u32) -> SiteAction {
     act(format!("put:{item}:{n}"), "", "", "")
 }
 
-pub(super) fn describe(sim: &World, [x, y, z]: [i32; 3]) -> Option<SitePage> {
+pub(super) fn describe(sim: &World, [x, y, z]: [Coord; 3]) -> Option<SitePage> {
     let pos = BlockPos::new(x, y, z);
     if let Some((_, views)) = sim.snapshot::<SiteViews<BrewView>>() {
         if let Some(view) = views.get(&pos) {

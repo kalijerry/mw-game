@@ -10,9 +10,6 @@ use mw_world::{BlockId, BlockPos, WorldEvent, AIR};
 
 const DOMAIN: &str = "factory_structures";
 const VERSION: u8 = 1;
-/// 每条记录的字节数：位置十二字节、朝向一字节、段数四字节。
-const RECORD: usize = 17;
-
 fn encode(shapes: &[Shape]) -> Vec<u8> {
     let mut out = Writer::new();
     out.u8(VERSION).u32(shapes.len() as u32);
@@ -30,10 +27,8 @@ fn decode(bytes: &[u8]) -> Result<Vec<Shape>, String> {
         return Err(format!("不支持的结构形状版本 {version}"));
     }
     let count = r.u32()? as usize;
-    if count > bytes.len() / RECORD {
-        return Err("结构形状记录不足".into());
-    }
-    let mut out: Vec<Shape> = Vec::with_capacity(count);
+    // 条数来自文件，不按它预留内存；数据不够时读取自会报错。
+    let mut out: Vec<Shape> = Vec::new();
     for _ in 0..count {
         let controller = r.pos()?;
         let facing = Facing::ALL.get(usize::from(r.u8()?)).copied();

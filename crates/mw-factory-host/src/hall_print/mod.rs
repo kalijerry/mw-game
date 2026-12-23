@@ -31,7 +31,7 @@ use crate::plants::sealing_blocks;
 use crate::CellState;
 use mw_mod_structure::PlanCell;
 use mw_world::body::{cells_of, turned};
-use mw_world::{BlockId, BlockPos, BlockRegistry, AIR, UNBREAKABLE};
+use mw_world::{BlockId, BlockPos, BlockRegistry, Coord, AIR, UNBREAKABLE};
 use std::collections::BTreeMap;
 
 /// 图纸上的一格，相对外壳的西北下角；y=0 是地板，与地面齐平。
@@ -105,7 +105,7 @@ impl HallPlan {
     pub fn floor(&self, reg: &dyn BlockRegistry) -> Vec<(BlockPos, CellState)> {
         let ys = self.cells.iter().map(|c| c.pos.y);
         let (low, high) = (ys.clone().min(), ys.max());
-        let mut out: BTreeMap<(i32, i32), CellState> = BTreeMap::new();
+        let mut out: BTreeMap<(Coord, Coord), CellState> = BTreeMap::new();
         for c in &self.cells {
             if Some(c.pos.y) == low || Some(c.pos.y) == high {
                 continue;
