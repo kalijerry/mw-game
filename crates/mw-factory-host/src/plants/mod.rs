@@ -17,6 +17,7 @@ mod refinery;
 pub(crate) mod shared;
 mod ship;
 mod silicon;
+mod solar;
 mod steel;
 #[cfg(test)]
 mod survival_tests;
@@ -34,7 +35,7 @@ pub(crate) use nuclear::REACTOR_HALL;
 pub(crate) use shared::is_plain_shell;
 
 /// 全部工厂。下标就是厂房类型编号。
-const PLANTS: [&Plant; 13] = [
+const PLANTS: [&Plant; 14] = [
     &silicon::PLANT,
     &steel::PLANT,
     &nuclear::PLANT,
@@ -48,6 +49,7 @@ const PLANTS: [&Plant; 13] = [
     &copper::PLANT,
     &pcb::PLANT,
     &water::PLANT,
+    &solar::PLANT,
 ];
 
 /// 没接出料口就直接排掉的流体。
