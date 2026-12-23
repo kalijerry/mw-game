@@ -89,6 +89,7 @@ pub(super) const TRIALS: &[Trial] = &[
             ("bucket_water", 1),
             ("dye_red", 8),
             ("carpet_white", 8),
+            ("armor_mod_fireproof", 1),
         ],
         look: (0., -0.4),
         scene: Scene::Flat(textile::build),

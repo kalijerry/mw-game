@@ -44,6 +44,9 @@ impl AuthorityState {
             _ => calm,
         };
         env.max_air_ms = max_air_ms;
+        env.fire_resist = self.players.state.core(player.0).map_or(0, |c| {
+            c.active().loadout(self.players.registry()).fire_resist()
+        });
         env.regen_percent = self.diet_buffs(player).regen_percent();
         env
     }
@@ -82,6 +85,7 @@ impl AuthorityState {
             regen_percent: 0,
             starving: false,
             max_air_ms: 0,
+            fire_resist: 0,
         })
     }
 }
