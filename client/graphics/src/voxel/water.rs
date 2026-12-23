@@ -102,6 +102,7 @@ pub(super) struct Water {
     /// 绑定组依赖的原点缓冲和场景深度，换新时重建。
     origins: Buffer,
     depth: Texture,
+    cells: cells::Cells,
     /// 画水时、水下的全屏通道各用一组；画水时不能读正在写的深度。
     groups: [BindGroup; 2],
 }
@@ -126,10 +127,9 @@ impl VoxelRenderer {
             return;
         }
         let seconds = self.globals_now.eye_time[3];
-        let origins = self.origins.buffer();
         let kept = self.water.live.take();
         let mut water = match kept {
-            Some(w) if w.behind.fits(color) && w.origins == *origins && w.depth == *depth => w,
+            Some(w) if w.fits(self, color, depth) => w,
             old => {
                 let (waves, sized) = match old {
                     Some(w) => (w.waves, Some((w.behind, w.planar, w.probe))),
@@ -148,8 +148,9 @@ impl VoxelRenderer {
                     behind,
                     planar,
                     probe,
-                    origins: origins.clone(),
+                    origins: self.origins.buffer().clone(),
                     depth: depth.clone(),
+                    cells: self.water.cells.clone(),
                     groups,
                 }
             }

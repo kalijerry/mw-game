@@ -3,6 +3,16 @@ use super::{Behind, Planar, Water, Waves};
 use crate::voxel::VoxelRenderer;
 use wgpu::*;
 
+impl Water {
+    /// 贴图大小合适，绑定组引用的缓冲和深度也都没换。
+    pub(super) fn fits(&self, v: &VoxelRenderer, color: &Texture, depth: &Texture) -> bool {
+        self.behind.fits(color)
+            && self.origins == *v.origins.buffer()
+            && self.depth == *depth
+            && self.cells == v.water.cells
+    }
+}
+
 impl VoxelRenderer {
     pub(super) fn water_groups(
         &self,

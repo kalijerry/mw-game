@@ -24,25 +24,30 @@ fn wet_cell(v: vec3<i32>) -> u32 {
     return select(~0u, 0u, (cell & GRID_SHAPED) != 0u);
 }
 
-// 从水面 `start` 朝 `dir` 走，几格以后从水的另一侧出来；`most` 以内都在水里就是 `most`。
+// 从水面 `start` 朝 `dir` 看到 `most` 格远的东西，x 是其中几格在水里，y 是它有几成算在水外头。
 // 透过水池的侧面能看到池子外头，那一段是空气，不能按水吸收。
-fn swum(start: vec3<f32>, dir: vec3<f32>, most: f32) -> f32 {
-    if arrayLength(&wet_slots) < u32(GRID_SPAN.x * GRID_SPAN.y * GRID_SPAN.z) { return most; }
+fn swum(start: vec3<f32>, dir: vec3<f32>, most: f32) -> vec2<f32> {
+    let all = vec2(most, 0.);
+    if arrayLength(&wet_slots) < u32(GRID_SPAN.x * GRID_SPAN.y * GRID_SPAN.z) { return all; }
     // 看到的东西跟前就是水，中间也当作都是水：平常的水面只查这一格。
-    if wet_cell(vec3<i32>(floor(start + dir * (most - 0.05)))) == GRID_WATER { return most; }
+    if wet_cell(vec3<i32>(floor(start + dir * (most - 0.05)))) == GRID_WATER { return all; }
     let turn = 1. / select(dir, vec3(1e-6), abs(dir) < vec3(1e-6));
     var t = 0.02;
+    var left = -1.; // 在哪里出的水，穿过玻璃或冰又回到水里就不算
     for (var k = 0; k < SWUM_FAR && t < most; k++) {
         let p = start + dir * t;
         let v = vec3<i32>(floor(p));
         let wet = wet_cell(v);
-        if wet == 0u { return t; }
-        if wet == ~0u { return most; }
+        if wet == ~0u { break; }
+        if wet != 0u { left = -1.; } else if left < 0. { left = t; }
         let out = (vec3<f32>(v) + step(vec3(0.), dir) - p) * turn;
         t += min(out.x, min(out.y, out.z)) + 0.002;
     }
-    // 走了这么远还在水里，后面有没有空气已经看不出来。
-    return most;
+    // 一上来就不是水：会动的格子里的水、刚流到的水，网格里都查不到。
+    if left < 0.05 { return all; }
+    // 离出水处很近的多半是泡在水里的机器、栏杆，自己占着一格，四周还是水。
+    let outside = smoothstep(1.4, 2.8, most - left);
+    return vec2(mix(most, left, outside), outside);
 }
 
 // `v` 指向眼睛、`n` 是波面法线，都在水面坐标系 `frame` 里；`to` 是眼睛到水面。
@@ -65,11 +70,11 @@ fn through_water(i: Water, frame: mat3x3<f32>, v: vec3<f32>, to: vec3<f32>, n: v
     let floor_at = from_eye(uv, bottom);
     // 光在水里走得比看上去陡，路程按真正的折射角算。
     let all = distance(floor_at, to);
-    let wet_way = swum(i.world, (floor_at - to) / max(all, 1e-4), all);
+    let swim = swum(i.world, (floor_at - to) / max(all, 1e-4), all);
     // 照到水底的光也要走一段水；池子外头的东西不是隔着水照亮的，不算。
-    let deep = max(dot(to - floor_at, i.facing), 0.) * wet_way / max(all, 1e-4);
-    let above = select(0., 0.8 * deep, wet_way >= all);
-    let path = min(wet_way, deep / max(-flat_way.y, 0.1) + 0.3);
+    let deep = max(dot(to - floor_at, i.facing), 0.) * swim.x / max(all, 1e-4);
+    let above = 0.8 * deep * (1. - swim.y);
+    let path = min(swim.x, deep / max(-flat_way.y, 0.1) + 0.3);
     var seen = without_sky(behind_at(uv), to);
     // 侧面看进去不知道头顶有多深，不画光斑。
     if on(FX_WATER) && i.wet == 1u && !is_sunk() {

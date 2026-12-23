@@ -4,7 +4,7 @@ use crate::voxel::VoxelRenderer;
 use wgpu::*;
 
 /// 网格的槽位和格子，没有网格时为空。
-#[derive(Default)]
+#[derive(Clone, Default, PartialEq)]
 pub(in crate::voxel) struct Cells(Option<[Buffer; 2]>);
 
 impl Cells {
@@ -23,12 +23,8 @@ impl Cells {
 }
 
 impl VoxelRenderer {
-    /// 画水之前告诉水面现在用哪一份网格。网格很少换，换了就把水面的资源整个重建。
+    /// 画水之前告诉水面现在用哪一份网格。换了的话，下一步备料时会重建绑定组。
     pub(crate) fn water_grid(&mut self, grid: Option<&VoxelGrid>) {
-        let now = grid.map(|g| [g.slots().clone(), g.cells().clone()]);
-        if self.water.cells.0 != now {
-            self.water.cells = Cells(now);
-            self.water.live = None;
-        }
+        self.water.cells = Cells(grid.map(|g| [g.slots().clone(), g.cells().clone()]));
     }
 }
