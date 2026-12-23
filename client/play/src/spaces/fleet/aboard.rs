@@ -42,13 +42,11 @@ impl crate::spaces::SpaceHost {
         &mut self,
         player: &mut mw_player::Player,
         registry: &mw_world::Registry,
-        key: SpaceKey,
-        is_ring: bool,
-        now_ms: u64,
         movement: &mw_player::MoveInput,
-        dt: f32,
+        step: (SpaceKey, bool, u64, f32),
         mag_boots: mw_space_walk::SurfaceConstraint,
     ) {
+        let (key, is_ring, now_ms, dt) = step;
         let mut rider = std::mem::take(&mut self.rider);
         let nearby_step = self.nearby(now_ms);
         if let Some(near) = nearby_step.iter().find(|x| x.key == key) {

@@ -189,11 +189,8 @@ impl VoxelGame {
             self.dim.spaces.step_attached_physics(
                 &mut self.player,
                 &self.registry,
-                key,
-                is_ring,
-                now_ms,
                 &input.movement,
-                dt,
+                (key, is_ring, now_ms, dt),
                 FORGE_MAG_BOOTS,
             );
             out.camera = self.player.camera();
