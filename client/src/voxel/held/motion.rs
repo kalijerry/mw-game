@@ -29,6 +29,8 @@ pub struct Input {
     pub used: bool,
     /// 正在吃。
     pub eating: bool,
+    /// 弓弩拉开或上弦到几成，0 到 1。
+    pub draw: f32,
     /// 脚下的水平速度，格每秒；腾空时给 0。
     pub walking: f32,
     /// 视线的偏航和俯仰，弧度。
@@ -57,6 +59,7 @@ pub struct HandMotion {
     chew: f32,
     stride: f32,
     bob: f32,
+    draw: f32,
     look: [f32; 2],
     lag: [f32; 2],
 }
@@ -83,6 +86,8 @@ impl HandMotion {
         self.mouth = toward(self.mouth, f32::from(u8::from(eating)), dt / 0.18);
         self.chew = if self.mouth > 0. { self.chew + dt } else { 0. };
 
+        self.draw = toward(self.draw, input.draw.clamp(0., 1.), dt / 0.08);
+
         let pace = (input.walking / 4.5).min(1.3);
         self.bob += (pace - self.bob) * (1. - (-8. * dt).exp());
         self.stride = (self.stride + input.walking * dt * 1.9) % std::f32::consts::TAU;
@@ -105,7 +110,10 @@ impl HandMotion {
     }
 
     fn matrix(&self) -> Mat4 {
+        let pull = smooth(self.draw);
         let mut at = REST.lerp(MOUTH, smooth(self.mouth));
+        // 拉弦时举到准星旁、往眼前收。
+        at += Vec3::new(-REST.x * 0.45, 0.07, 0.09) * pull;
         at.x += self.stride.sin() * 0.022 * self.bob + self.lag[0];
         at.y += -self.stride.cos().abs() * 0.028 * self.bob - self.lag[1];
         at.y -= (1. - smooth(self.raised)) * DOWN;
@@ -113,7 +121,7 @@ impl HandMotion {
             at.y += (self.chew * 24.).sin() * 0.022 * self.mouth;
         }
         let mut pitch = -self.mouth * 0.25;
-        let mut yaw = self.mouth * 0.35;
+        let mut yaw = self.mouth * 0.35 + pull * 0.3;
         if let Some(t) = self.swing {
             // 先快后慢地劈下去再收回。
             let s = (t.sqrt() * std::f32::consts::PI).sin();
@@ -196,6 +204,18 @@ mod tests {
         assert!(!at(&run(&mut m, held, 6)).abs_diff_eq(REST, 0.02));
         assert!(!at(&run(&mut m, held, 40)).abs_diff_eq(REST, 0.02));
         assert!(at(&run(&mut m, input(1), 30)).abs_diff_eq(REST, 1e-5));
+    }
+
+    #[test]
+    fn drawing_a_bow_brings_it_toward_the_crosshair() {
+        let mut m = HandMotion::default();
+        let drawn = Input {
+            draw: 1.,
+            ..input(5)
+        };
+        let p = at(&run(&mut m, drawn, 30));
+        assert!(p.x < REST.x && p.y > REST.y, "{p}");
+        assert!(at(&run(&mut m, input(5), 30)).abs_diff_eq(REST, 1e-5));
     }
 
     #[test]

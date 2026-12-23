@@ -92,7 +92,6 @@ fn holes(g: &VoxelGame, p: BlockPos) -> Vec<[i32; 3]> {
     out
 }
 
-// 现在是红的：沙子改由下落体结算后，坑随帧率差几格。单号 #3109，不要放宽。
 #[test]
 fn a_lit_charge_digs_a_crater_and_the_same_one_at_any_frame_rate() {
     let mut seen = Vec::new();

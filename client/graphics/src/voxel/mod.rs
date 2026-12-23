@@ -175,6 +175,8 @@ pub struct VoxelRenderer {
     pub fog: [f32; 2],
     /// Optional sky override derived from the authoritative environment snapshot.
     pub sky_override: Option<SkyState>,
+    /// Optional atmosphere/lighting overrides parsed from pack `environment.json`.
+    pub environment: mw_scene::voxel::environment::EnvironmentPack,
     cloud_clock: clouds::Clock,
     rain: rain::Rain,
     energy: energy::Energy,

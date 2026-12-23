@@ -31,6 +31,7 @@ impl Play {
             used: out.placed.is_some() || (input.use_pressed && aimed && !open),
             eating: self.game.hunger_view().eating > 0.,
             walking,
+            draw: self.game.bow_draw(),
             look: [player.look.yaw, player.look.pitch],
             dt,
         };
