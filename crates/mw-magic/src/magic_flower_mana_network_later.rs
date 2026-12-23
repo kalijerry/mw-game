@@ -128,6 +128,18 @@ impl Lattice {
         self.age[y][x] > 0
     }
 
+    /// 某格的年龄：0 为死格，越界也按 0。
+    pub fn age(&self, x: usize, y: usize) -> u32 {
+        self.age.get(y).and_then(|r| r.get(x)).copied().unwrap_or(0)
+    }
+
+    /// 直接设定某格年龄（读档、格子被挖掉时用）；越界忽略。
+    pub fn set_age(&mut self, x: usize, y: usize, age: u32) {
+        if x < LATTICE_SIDE && y < LATTICE_SIDE {
+            self.age[y][x] = age;
+        }
+    }
+
     /// 活格总数。
     pub fn count(&self) -> usize {
         self.age.iter().flatten().filter(|&&a| a > 0).count()

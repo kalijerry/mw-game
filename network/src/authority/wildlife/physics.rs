@@ -1,4 +1,4 @@
-//! 服务端的物理宿主：流体、下落与支撑由 `mw-mod-physics` 独占，本文件只做接线。
+//! 服务端的物理宿主：流体、下落与支撑由 `mw-mod-voxel-sim` 独占，本文件只做接线。
 //!
 //! - 时间：模拟线程每个固定步长把世界毫秒时钟交给 [`PhysicsState::advance`]，
 //!   流体每 50 ms、下落与支撑每 60 ms 一步，补算与预算上限见域包，结果与调度频率无关。
@@ -6,7 +6,7 @@
 //! - 观察：玩家与管理命令改了区块（区块修订变了）时，与上次见到的内容逐格比对，
 //!   只通知真变了的格子，跨区块边缘的邻格由域包处理；物理自己写的内容当场记下，不会自己触发自己。
 //!   新装载的区块按单机的区块载入规则排队，卸载的区块丢弃其中的待查项。
-//! - 存档：状态域 `base_physics`（存储域名不许冒号，载荷即 `base:physics` v1，与单机同名同字节），
+//! - 存档：状态域 `base_voxel_sim`（存储域名不许冒号，载荷即 `base:voxel_sim` v1，与单机同名同字节），
 //!   没有该域或读不出时按旧档方式从已装载区块重建，队列只是可重建的派生数据。
 //! - 与单机不同：碎掉的方块不产生掉落物，也不处理木门另一半，掉落与门由地形与掉落域的负责方接入。
 
@@ -16,7 +16,7 @@ use crate::authority::terrain::bulk::group;
 use crate::authority::terrain::{TerrainSnapshot, TERRAIN_ID};
 use anyhow::{Context, Result};
 use mw_mod_environment::EnvironmentRead;
-use mw_mod_physics::{decode_v1, encode_v1, FallMode, PhysicsState, Pos};
+use mw_mod_voxel_sim::{decode_v1, encode_v1, FallMode, PhysicsState, Pos};
 use mw_runtime::StateStore;
 use mw_world::{snow_steps, snowfall, snowmelt, BlockId, Chunk, ChunkPos, LocalPos};
 use mw_worldgen::water_tone::precipitation_at;
@@ -24,7 +24,7 @@ use std::collections::BTreeMap;
 use std::sync::Arc;
 
 /// 物理状态的存储域名，与单机宿主一致。
-pub(super) const PHYSICS_DOMAIN: &str = "base_physics";
+pub(super) const PHYSICS_DOMAIN: &str = "base_voxel_sim";
 
 pub(super) struct PhysicsHost {
     state: PhysicsState,
