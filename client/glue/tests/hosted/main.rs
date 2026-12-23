@@ -10,6 +10,7 @@ mod kit;
 mod offhand;
 mod reopen_drops;
 mod stations;
+mod support;
 mod survival;
 mod throws;
 mod tools;

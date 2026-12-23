@@ -215,6 +215,8 @@ impl AuthorityState {
             }
             proposed
         };
+        let mut proposed = proposed;
+        self.clear_partners(&mut proposed.broke, &mut proposed.sets)?;
         if proposed.sets.is_empty() && proposed.loose.is_empty() {
             return Ok(());
         }
