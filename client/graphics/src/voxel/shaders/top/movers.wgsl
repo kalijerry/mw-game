@@ -47,6 +47,10 @@ fn meet_quad(k: u32, o: vec3<f32>, d: vec3<f32>, low: f32, high: f32) -> Body {
     let nn = dot(n, n);
     let x = dot(cross(p, b), n) / nn;
     let y = dot(cross(a, p), n) / nn;
+    let pad = MOVER_WAKE / vec2(length(a), length(b));
+    if x >= -pad.x && y >= -pad.y && x <= 1. + pad.x && y <= 1. + pad.y {
+        mover_brushed = true;
+    }
     if x < 0. || y < 0. || x > 1. || y > 1. { return NO_BODY; }
     let uv = mover_uv(one.w, at.w);
     let across = mover_uv(one.w >> 16u, at.w) - uv;
@@ -81,7 +85,6 @@ fn meet_mover(start: vec3<f32>, dir: vec3<f32>, low: f32, high: f32) -> Body {
             continue;
         }
         let held = hi.w >> 24u;
-        mover_brushed = mover_brushed || held > 0u;
         for (var q = 0u; q < 4u; q++) {
             if q >= held { break; }
             let one = meet_quad((hi.w & 0xffffffu) + q, o, d, low, far);
