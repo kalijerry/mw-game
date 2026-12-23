@@ -38,6 +38,8 @@ mod survival;
 mod tag_palette;
 #[cfg(feature = "factory")]
 mod tag_plates;
+#[cfg(test)]
+mod test_world;
 #[cfg(feature = "factory")]
 #[cfg(test)]
 mod test_game;
