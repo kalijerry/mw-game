@@ -52,6 +52,7 @@ mod command_life;
 #[cfg(test)]
 mod command_life_tests;
 mod command_receipt;
+mod command_shoot;
 mod command_target;
 #[cfg(test)]
 mod command_tests;
@@ -222,7 +223,6 @@ mod web_snapshot;
 mod web_step;
 mod wildlife;
 mod writers;
-
 pub use accounts::BUILD;
 pub(crate) use accounts::{ACCOUNT_REQUEST, BUILD_REQUEST};
 pub(crate) use cargo_query::CARGO_REQUEST;
