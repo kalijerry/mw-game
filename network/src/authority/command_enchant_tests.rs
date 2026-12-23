@@ -5,6 +5,7 @@ use super::command_enchant::EnchantCmd;
 use super::state::AuthorityState;
 use super::terrain::{TerrainModule, TERRAIN_ID};
 use mw_actions::enchant::{preview_at, run_enchant, EnchantOp};
+use mw_coord::Coord;
 use mw_items::ItemStack;
 use mw_mod_player::{PlayerCore, PlayersState, Pose};
 use mw_mod_terrain::{BlockPos, BreakSpec, TerrainRead};
@@ -83,7 +84,7 @@ impl TerrainRead for MirrorTerrain {
     fn block(&self, pos: BlockPos) -> Option<BlockId> {
         self.cells.get(&pos).copied().or(Some(BlockId(0)))
     }
-    fn chunk_rev(&self, _chunk: [i32; 3]) -> Option<u64> {
+    fn chunk_rev(&self, _chunk: [Coord; 3]) -> Option<u64> {
         Some(0)
     }
     fn break_spec(&self, block: BlockId) -> Option<BreakSpec> {

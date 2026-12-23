@@ -8,6 +8,7 @@ use crate::authority::terrain::{TerrainSnapshot, TERRAIN_ID};
 use anyhow::{anyhow, ensure, Context, Result};
 use mw_actions::base::BaseViews;
 use mw_actions::reach::{check_aim_within, Sight};
+use mw_coord::{coord, Coord};
 use mw_factory_host::{is_vacuum_card, vacuum_samples, VACUUM_BLOCK};
 use mw_save::{Reader, Writer};
 use mw_session::{Digest, OpId, PlayerId};
@@ -19,7 +20,7 @@ pub(in crate::authority) const DOMAIN: &str = "authority-vacuum-card";
 pub(in crate::authority) fn check<'a>(
     views: &'a BaseViews<'_>,
     player: PlayerId,
-    pos: [i32; 3],
+    pos: [Coord; 3],
     expect: u64,
 ) -> Result<Option<&'a str>> {
     let Some(held) = views.player.core(player.0).and_then(|p| p.active().held()) else {
@@ -35,7 +36,7 @@ pub(in crate::authority) fn check<'a>(
         return Ok(None);
     }
     let eye = views.eye(player.0).context("missing player")?;
-    let boxes = |p: [i32; 3]| {
+    let boxes = |p: [Coord; 3]| {
         if views.terrain.solid(p) {
             vec![mw_world::state::Aabb::FULL]
         } else {
@@ -48,7 +49,7 @@ pub(in crate::authority) fn check<'a>(
         expect == 0
             || views
                 .terrain
-                .chunk_rev(pos.map(|c| c.div_euclid(CHUNK_SIZE)))
+                .chunk_rev(pos.map(|c| c.div_euclid(coord(CHUNK_SIZE))))
                 == Some(expect),
         "stale vacuum chest"
     );
@@ -59,7 +60,7 @@ impl AuthorityState {
     pub(in crate::authority) fn apply_card(
         &mut self,
         who: (PlayerId, OpId, u64, Digest),
-        pos: [i32; 3],
+        pos: [Coord; 3],
         card: &str,
     ) -> Result<CommandReceipt> {
         self.sync_factory()?;
@@ -119,7 +120,7 @@ impl AuthorityState {
     }
 }
 
-type Filter = ([i32; 3], Option<Vec<String>>);
+type Filter = ([Coord; 3], Option<Vec<String>>);
 fn decode(bytes: &[u8]) -> Result<Filter, String> {
     let mut r = Reader::new(bytes);
     let BlockPos { x, y, z } = r.pos()?;

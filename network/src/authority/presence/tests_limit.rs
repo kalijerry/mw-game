@@ -16,8 +16,8 @@ fn server_command_parsing_uses_unified_limit_and_rejects_bad_coords() {
         "/tp inf 64 0",
         "/tp -inf 64 0",
         "/tp 1e309 64 0",
-        "/tp 2147483647 64 0",
-        "/tp -2147483648 64 0",
+        &format!("/tp {} 64 0", HORIZONTAL_LIMIT + 1),
+        &format!("/tp {} 64 0", -HORIZONTAL_LIMIT - 1),
         "/setblock 99999999999999 64 0 base:stone",
         "/setblock nan 64 0 base:stone",
         "/setblock inf 64 0 base:stone",
@@ -35,7 +35,6 @@ fn server_command_parsing_uses_unified_limit_and_rejects_bad_coords() {
             pos: [40_000_000.0, 64.0, 0.0]
         }
     );
-    let _ = HORIZONTAL_LIMIT;
 }
 
 #[test]
@@ -71,7 +70,7 @@ fn server_blocks_out_of_bounds_movement_teleport_and_waypoints() -> Result<()> {
         (1, 1e30_f32),
         (2, f32::NAN),
         (3, f32::INFINITY),
-        (4, i32::MAX as f32),
+        (4, HORIZONTAL_LIMIT as f32 * 1.01),
     ] {
         let reply = st.update_presence(
             &ticket,
@@ -101,7 +100,7 @@ fn server_blocks_out_of_bounds_movement_teleport_and_waypoints() -> Result<()> {
         [1e30_f32, 64.0, 0.0],
         [f32::NAN, 64.0, 0.0],
         [f32::INFINITY, 64.0, 0.0],
-        [i32::MAX as f32, 64.0, 0.0],
+        [HORIZONTAL_LIMIT as f32 * 1.01, 64.0, 0.0],
     ] {
         // 通过公开的 waypoints::run 路径间接验证：直接把权威位姿设为越界会被拒绝。
         let before = wp.revision();

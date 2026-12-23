@@ -8,6 +8,7 @@ use super::CommandReceipt;
 use anyhow::{anyhow, Context, Result};
 use mw_actions::base::BaseViews;
 use mw_actions::reach::{check_aim, Sight};
+use mw_coord::{coord, Coord};
 use mw_session::PlayerId;
 use mw_vault_host::tools;
 use mw_world::{BlockId, BlockPos, ChunkPos, CHUNK_SIZE};
@@ -17,7 +18,7 @@ pub(super) fn plan_use(
     st: &mut AuthorityState,
     views: &BaseViews<'_>,
     player: PlayerId,
-    pos: [i32; 3],
+    pos: [Coord; 3],
 ) -> Result<Option<Used>> {
     let core = views.player.core(player.0).context("player missing")?;
     let Some(held) = core.active().held() else {
@@ -65,7 +66,7 @@ pub(super) fn plan_use(
     if let Some(line) = line {
         st.chat.tell(player, line)?;
     }
-    let [x, y, z] = pos.map(|v| v.div_euclid(CHUNK_SIZE));
+    let [x, y, z] = pos.map(|v| v.div_euclid(coord(CHUNK_SIZE)));
     let (revision, t) = st
         .world
         .snapshot_of::<TerrainSnapshot>(TERRAIN_ID)

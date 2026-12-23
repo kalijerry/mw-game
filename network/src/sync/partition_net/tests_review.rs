@@ -3,10 +3,15 @@
 use super::tests_util::*;
 use super::*;
 use crate::sync::partition::{Op, StoreConfig};
+use mw_coord::coord;
 use mw_world::ChunkPos;
 
 fn at(x: i32) -> ChunkPos {
-    ChunkPos { x, y: 0, z: 0 }
+    ChunkPos {
+        x: coord(x),
+        y: 0,
+        z: 0,
+    }
 }
 
 #[test]
@@ -200,7 +205,7 @@ fn a_snapshot_that_ends_behind_the_head_is_not_reported_current() {
         }
         assert!(x < 30, "只按返回的提示继续，必须收敛");
     }
-    assert_eq!(c.mirror().get(1).unwrap().pose.pos_mm[0], x);
+    assert_eq!(c.mirror().get(1).unwrap().pose.pos_mm[0], coord(x));
     assert_eq!(round(&svc, &mut c, &T1, &[A]).current, vec![A]);
 }
 

@@ -8,6 +8,7 @@ use crate::authority::factory_query::MachineSnapshot;
 use crate::authority::pack_wire;
 use crate::authority::players::Players;
 use crate::authority::state::AuthorityState;
+use crate::cells::BYTES;
 use mw_mod_factory::Kind;
 use mw_runtime::{ModuleSet, WorldConfig};
 use mw_session::{Admit, Digest, OpId, Phase, PlayerId};
@@ -105,7 +106,7 @@ fn the_command_has_a_fixed_layout_and_rejects_bad_frames() {
     let c = cmd(Kind::Fuel, "coal", 5, 9);
     let bytes = c.encode().unwrap();
     assert_eq!(&bytes[..2], &[18, 1]);
-    assert_eq!(bytes.len(), 2 + 12 + 8 + 4 + 2 + 4);
+    assert_eq!(bytes.len(), 2 + BYTES + 8 + 4 + 2 + 4);
     assert_eq!(AuthorityCommand::decode(&bytes).unwrap(), c);
     assert!(AuthorityCommand::decode(&[&bytes[..], &[0]].concat()).is_err());
     assert!(AuthorityCommand::decode(&bytes[..bytes.len() - 1]).is_err());
@@ -193,7 +194,7 @@ fn the_machine_request_carries_the_ticket_and_the_position() {
     let req = crate::authority::factory_query::request_bytes(&ticket, [1, -2, 3]);
     assert_eq!(&req[..4], b"MWF1");
     assert_eq!(crate::serve::ticket_of(&req), Some(ticket));
-    assert_eq!(req.len(), 4 + 32 + 12);
+    assert_eq!(req.len(), 4 + 32 + BYTES);
     assert!(crate::session_tcp::lane_of(&req) == 0, "小请求走小通道");
 }
 

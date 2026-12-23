@@ -3,6 +3,7 @@
 use super::plan::{bp, player_stage};
 use anyhow::{bail, Context, Result};
 use mw_actions::base::{BaseStages, BaseViews};
+use mw_coord::Coord;
 use mw_mod_farm::host::{
     crop_stage_of, is_sapling_block, seed_data, CompostResult, Env, FarmHost, Grid, UseKind,
     WildPlantKind, BERRIES_PER_PICK, BERRY_BUSH, BERRY_BUSH_PICKED, COMPOST, CROP_STICK_BLOCK,
@@ -23,7 +24,7 @@ pub(super) struct PlantCtx<'a, 'b> {
     pub env: Env<'a>,
     pub player: PlayerId,
     pub creative: bool,
-    pub pos: [i32; 3],
+    pub pos: [Coord; 3],
     pub name: &'a str,
     pub now: u64,
     /// 用催长棒头催熟时扣谐的那一步，代替扣堆肥。
@@ -31,7 +32,7 @@ pub(super) struct PlantCtx<'a, 'b> {
 }
 
 /// 作物和树苗挡不住视线：否则一块田里前排种下后，后排既种不了也收不到。
-pub(super) fn is_plant(views: &BaseViews<'_>, names: &[String], pos: [i32; 3]) -> bool {
+pub(super) fn is_plant(views: &BaseViews<'_>, names: &[String], pos: [Coord; 3]) -> bool {
     let name = views
         .terrain
         .block(pos)

@@ -1,5 +1,6 @@
 //! 把权威世界已加载的区块包成地图用的只读方块来源。
 
+use mw_coord::coord;
 use mw_map_world::BlockSource;
 use mw_world::{BlockDef, BlockId, BlockPos, BlockRegistry, Chunk, ChunkPos, LocalPos, CHUNK_SIZE};
 use std::collections::BTreeMap;
@@ -55,14 +56,14 @@ pub struct Loaded<'a> {
 impl BlockSource for Loaded<'_> {
     fn block(&self, p: BlockPos) -> Option<BlockId> {
         let chunk = self.chunks.get(&ChunkPos::new(
-            p.x.div_euclid(CHUNK_SIZE),
-            p.y.div_euclid(CHUNK_SIZE),
-            p.z.div_euclid(CHUNK_SIZE),
+            p.x.div_euclid(coord(CHUNK_SIZE)),
+            p.y.div_euclid(coord(CHUNK_SIZE)),
+            p.z.div_euclid(coord(CHUNK_SIZE)),
         ))?;
         Some(chunk.get(LocalPos::new(
-            p.x.rem_euclid(CHUNK_SIZE) as u8,
-            p.y.rem_euclid(CHUNK_SIZE) as u8,
-            p.z.rem_euclid(CHUNK_SIZE) as u8,
+            p.x.rem_euclid(coord(CHUNK_SIZE)) as u8,
+            p.y.rem_euclid(coord(CHUNK_SIZE)) as u8,
+            p.z.rem_euclid(coord(CHUNK_SIZE)) as u8,
         )))
     }
     fn registry(&self) -> &dyn BlockRegistry {

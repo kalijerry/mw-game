@@ -2,6 +2,7 @@
 //! 与回执账本的幂等语义一致。覆盖背包、放置、挖掘、拾取与服务端 /give、/setblock。
 
 use anyhow::Result;
+use mw_coord::Coord;
 use mw_mod_drops::{DropsModule, DROPS_ID};
 use mw_network::{
     authority::{
@@ -115,7 +116,7 @@ fn select(slot: u16) -> AuthorityCommand {
     }
 }
 
-fn dig(pos: [i32; 3]) -> AuthorityCommand {
+fn dig(pos: [Coord; 3]) -> AuthorityCommand {
     AuthorityCommand::Break {
         pos,
         face: 2,
@@ -123,7 +124,7 @@ fn dig(pos: [i32; 3]) -> AuthorityCommand {
     }
 }
 
-fn place(at: [i32; 3]) -> AuthorityCommand {
+fn place(at: [Coord; 3]) -> AuthorityCommand {
     AuthorityCommand::PlaceBlock {
         pos: at,
         block: "base:stone".into(),

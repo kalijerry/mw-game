@@ -4,13 +4,14 @@
 //! 存档点之后装的芯片靠这份日志找回来。装好的方块写在同一条记录里，内容在不在以方块为准。
 
 use super::command::{chunk_of_block, AuthorityCommand, CommandReceipt};
-use super::command_codec::{put_pos, read_pos};
 use super::handoff::Ledger;
 use super::handoff_hook::Part;
 use super::state::{qualify, split_qualified, AuthorityState};
 use super::terrain::{TerrainSnapshot, TERRAIN_ID};
+use crate::cells;
 use anyhow::{anyhow, bail, ensure, Context, Result};
 use mw_circuit::{Cell, ChipSource, SHEET_SIDE};
+use mw_coord::Coord;
 use mw_journal::Handoff;
 use mw_mod_player::PlayerRead;
 use mw_runtime::RawCmd;
@@ -55,27 +56,30 @@ impl ChipLog {
 
 pub(super) fn encode_command(pos: &Cell, from: &ChipSource) -> Vec<u8> {
     let mut out = vec![TAG];
-    put_pos(&mut out, pos);
+    cells::put(&mut out, *pos);
     match from {
         ChipSource::Area(a, b) => {
             out.push(AREA);
-            put_pos(&mut out, a);
-            put_pos(&mut out, b);
+            cells::put(&mut out, *a);
+            cells::put(&mut out, *b);
         }
         ChipSource::Copy(other) => {
             out.push(COPY);
-            put_pos(&mut out, other);
+            cells::put(&mut out, *other);
         }
     }
     out
 }
 
 pub(super) fn decode_command(input: &[u8]) -> Result<AuthorityCommand> {
-    ensure!(input.len() > 12, "truncated chip command");
-    let (pos, rest) = (read_pos(&input[..12])?, &input[13..]);
-    let from = match (input[12], rest.len()) {
-        (AREA, 24) => ChipSource::Area(read_pos(&rest[..12])?, read_pos(&rest[12..])?),
-        (COPY, 12) => ChipSource::Copy(read_pos(rest)?),
+    let (pos, rest) = cells::split(input)?;
+    let (kind, rest) = rest.split_first().context("truncated chip command")?;
+    let from = match *kind {
+        AREA => {
+            let (a, rest) = cells::split(rest)?;
+            ChipSource::Area(a, cells::only(rest)?)
+        }
+        COPY => ChipSource::Copy(cells::only(rest)?),
         _ => bail!("bad chip command"),
     };
     Ok(AuthorityCommand::Chip { pos, from })
@@ -87,11 +91,11 @@ fn chunks(from: &ChipSource) -> BTreeSet<ChunkPos> {
         ChipSource::Area(a, b) => (*a, *b),
         ChipSource::Copy(c) => (*c, *c),
     };
-    if (0..3).any(|k| a[k].abs_diff(b[k]) >= SHEET_SIDE as u32) {
+    if (0..3).any(|k| a[k].abs_diff(b[k]) >= SHEET_SIDE as _) {
         return BTreeSet::new();
     }
     let (a, b) = (chunk_of_block(&a), chunk_of_block(&b));
-    let span = |p: i32, q: i32| p.min(q)..=p.max(q);
+    let span = |p: Coord, q: Coord| p.min(q)..=p.max(q);
     span(a.x, b.x)
         .flat_map(|x| span(a.y, b.y).map(move |y| (x, y)))
         .flat_map(|(x, y)| span(a.z, b.z).map(move |z| ChunkPos::new(x, y, z)))
@@ -159,7 +163,7 @@ fn commit(
     let block = st.world_part(TERRAIN_ID, (player.0, op.0), &payload);
     let rev = st.circuit.chips.rev;
     let mut stage = Vec::new();
-    put_pos(&mut stage, pos);
+    cells::put(&mut stage, *pos);
     stage.extend_from_slice(&sheet);
     let part = Part {
         name: qualify(DOMAIN, &st.cur_dim),
@@ -202,8 +206,7 @@ pub(super) fn current_rev(st: &mut AuthorityState, name: &str) -> Result<u64> {
 /// 重放用：把日志里的图纸再装一次。
 pub(super) fn redo(st: &mut AuthorityState, name: &str, stage: &[u8], post: u64) -> Result<()> {
     let (_, dim) = split_qualified(name)?;
-    let (pos, sheet) = stage.split_at_checked(12).context("chip stage too short")?;
-    let pos = read_pos(pos)?;
+    let (pos, sheet) = cells::split(stage)?;
     st.in_dim(&dim, |st| {
         ensure!(st.circuit.chips.rev + 1 == post, "circuit chip replay");
         st.ensure_resident(chunk_of_block(&pos))?;

@@ -1,5 +1,7 @@
 //! 地形放置命令的单行文本解析。
 
+use mw_coord::coord;
+
 /// 解析 `place x y z 名称`。
 pub(super) fn parse_place(line: &str) -> Result<(i32, i32, i32, &str), String> {
     let mut parts = line.split_ascii_whitespace();
@@ -36,9 +38,9 @@ pub(super) fn parse_and_check(
     for &(x, y, z, name) in &lines {
         resolve(name)?;
         let pos = mw_world::ChunkPos::new(
-            x.div_euclid(mw_world::CHUNK_SIZE),
-            y.div_euclid(mw_world::CHUNK_SIZE),
-            z.div_euclid(mw_world::CHUNK_SIZE),
+            coord(x.div_euclid(mw_world::CHUNK_SIZE)),
+            coord(y.div_euclid(mw_world::CHUNK_SIZE)),
+            coord(z.div_euclid(mw_world::CHUNK_SIZE)),
         );
         if !has_chunk(pos) {
             return Err(format!("区块未加载：{pos:?}"));

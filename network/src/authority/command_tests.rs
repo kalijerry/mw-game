@@ -1,6 +1,7 @@
 //! 命令编码：新命令的往返、定长与尾随字节，以及既有帧的字节不变。
 
 use super::command::{AuthorityCommand, LOOK_NONE};
+use crate::cells::BYTES;
 use mw_world::ChunkPos;
 
 fn samples() -> Vec<AuthorityCommand> {
@@ -43,11 +44,12 @@ fn new_commands_round_trip_with_fixed_little_endian_layout() {
         assert!(AuthorityCommand::decode(&bytes[..bytes.len() - 1]).is_err());
     }
     let brk = samples()[0].encode().unwrap();
-    assert_eq!(brk.len(), 22);
+    assert_eq!(brk.len(), 10 + BYTES);
     assert_eq!(&brk[..5], &[2, 0xff, 0xff, 0xff, 0xff]);
-    assert_eq!(brk[13], 2);
-    assert_eq!(u64::from_le_bytes(brk[14..22].try_into().unwrap()), 9);
-    assert_eq!(samples()[1].encode().unwrap().len(), 23);
+    let rest = &brk[1 + BYTES..];
+    assert_eq!(rest[0], 2);
+    assert_eq!(u64::from_le_bytes(rest[1..].try_into().unwrap()), 9);
+    assert_eq!(samples()[1].encode().unwrap().len(), 11 + BYTES);
     assert_eq!(samples()[2].encode().unwrap().len(), 17);
     // 攻击：标签 7 加八字节小端生物编号。
     assert_eq!(samples()[3].encode().unwrap(), [7, 77, 0, 0, 0, 0, 0, 0, 0]);
@@ -77,7 +79,7 @@ fn place_frame_is_unchanged() {
     };
     let bytes = cmd.encode().unwrap();
     assert_eq!(bytes[0], 1);
-    assert_eq!(bytes.len(), 1 + 12 + 2 + 10);
+    assert_eq!(bytes.len(), 1 + BYTES + 2 + 10);
     assert_eq!(AuthorityCommand::decode(&bytes).unwrap(), cmd);
 }
 
@@ -91,15 +93,14 @@ fn container_frame_is_fixed_little_endian_and_targets_its_chunk() {
         expect_rev: 7,
     };
     let bytes = cmd.encode().unwrap();
-    assert_eq!(bytes.len(), 28);
+    assert_eq!(bytes.len(), 16 + BYTES);
     assert_eq!(&bytes[..5], &[6, 0xff, 0xff, 0xff, 0xff]);
-    assert_eq!(bytes[13], 3);
-    assert_eq!(&bytes[14..16], &[0x02, 0x01]);
-    assert_eq!(&bytes[16..20], &[0x0d, 0x0c, 0x0b, 0x0a]);
-    assert_eq!(u64::from_le_bytes(bytes[20..28].try_into().unwrap()), 7);
+    let rest = &bytes[1 + BYTES..];
+    assert_eq!(rest[..7], [3, 0x02, 0x01, 0x0d, 0x0c, 0x0b, 0x0a]);
+    assert_eq!(u64::from_le_bytes(rest[7..].try_into().unwrap()), 7);
     assert_eq!(AuthorityCommand::decode(&bytes).unwrap(), cmd);
     assert!(AuthorityCommand::decode(&[&bytes[..], &[0]].concat()).is_err());
-    assert!(AuthorityCommand::decode(&bytes[..27]).is_err());
+    assert!(AuthorityCommand::decode(&bytes[..bytes.len() - 1]).is_err());
     assert_eq!(cmd.chunk_pos(), ChunkPos::new(-1, 4, 2));
     assert_eq!(cmd.grant_chunk(), Some(cmd.chunk_pos()));
     assert!(cmd.receipt_target_ok(cmd.chunk_pos()));

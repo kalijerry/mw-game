@@ -7,6 +7,7 @@ use anyhow::{anyhow, bail, Context, Result};
 use mw_actions::base::{BaseStages, BaseViews};
 use mw_actions::reach::{check_aim_within, Sight};
 use mw_actions::Outcome;
+use mw_coord::{coord, Coord};
 use mw_mod_containers::{ContainersDomain, Plan, CHEST_SLOTS};
 use mw_runtime::action::{Domain, Ledger, ResKey};
 use mw_session::PlayerId;
@@ -18,7 +19,7 @@ pub(super) fn plan_use(
     st: &AuthorityState,
     views: &BaseViews<'_>,
     player: PlayerId,
-    pos: [i32; 3],
+    pos: [Coord; 3],
     expect_rev: u64,
 ) -> Result<Option<Planned>> {
     let name = views
@@ -29,7 +30,7 @@ pub(super) fn plan_use(
         return Ok(None);
     }
     let eye = views.eye(player.0).context("player missing")?;
-    let boxes = |p: [i32; 3]| {
+    let boxes = |p: [Coord; 3]| {
         if views.terrain.solid(p) {
             vec![mw_world::state::Aabb::FULL]
         } else {
@@ -38,7 +39,7 @@ pub(super) fn plan_use(
     };
     check_aim_within(views.reach(player.0), eye, pos, Sight::Block, &boxes)
         .map_err(|r| anyhow!("rejected: {r:?}"))?;
-    let [x, y, z] = pos.map(|v| v.div_euclid(CHUNK_SIZE));
+    let [x, y, z] = pos.map(|v| v.div_euclid(coord(CHUNK_SIZE)));
     if expect_rev != 0 && views.terrain.chunk_rev([x, y, z]) != Some(expect_rev) {
         bail!("stale chunk revision");
     }

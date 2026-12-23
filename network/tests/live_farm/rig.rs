@@ -1,6 +1,7 @@
 //! 服务端农耕测试的共用存档、客户端与参考宿主。
 
 use anyhow::Result;
+use mw_coord::Coord;
 use mw_mod_farm::host::{FarmHost, Grid, FARM_ITEMS_JSON, FARM_PLOTS_DOMAIN, FARM_RECIPES_JSON};
 use mw_network::authority::{
     hash_ticket, AuthorityCommand, AuthorityConfig, AuthorityGrants, AuthorityService, CommandPerm,
@@ -22,7 +23,7 @@ pub const DIRT: BlockId = BlockId(1);
 pub const WATER: BlockId = BlockId(2);
 pub const TICK_MS: u32 = 1000;
 /// 耕地在 (2,0,0)，水在 (3,0,1)，都在灌溉范围内。
-pub const FIELD: [i32; 3] = [2, 0, 0];
+pub const FIELD: [Coord; 3] = [2, 0, 0];
 pub const SEED: i64 = 11;
 
 pub fn registry() -> Registry {
@@ -164,7 +165,7 @@ impl Rig {
         .await
     }
 
-    pub async fn use_block(&self, pos: [i32; 3]) -> Result<()> {
+    pub async fn use_block(&self, pos: [Coord; 3]) -> Result<()> {
         self.cmd(AuthorityCommand::Use {
             pos,
             face: 2,

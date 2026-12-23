@@ -1,15 +1,13 @@
 //! 扳手断面：线缆某一面不接。这张表由库网保管和存档，再写给世界用于画连接臂。
 
-use mw_coord::{coord, put3, take3, Coord};
+use mw_coord::{coord, fixed_at, put_fixed, LEN};
 use mw_world::{BlockPos, Face, World};
 
 use crate::role::Role;
 use crate::site::Site;
 
-/// 存档里一个坐标的字节数。
-const WORD: usize = std::mem::size_of::<Coord>();
 /// 存档里一条记录的字节数：三个坐标加一个掩码。
-const RECORD: usize = 3 * WORD + 1;
+const RECORD: usize = 3 * LEN + 1;
 
 impl Site {
     /// 断开或接回 `pos` 朝 `face` 的连接。任一侧已断开就两侧一起接回。
@@ -72,7 +70,7 @@ impl Site {
     pub fn save_cuts(&self) -> Vec<u8> {
         let mut out = Vec::with_capacity(self.cuts.len() * RECORD);
         for (p, &mask) in &self.cuts {
-            put3(&mut out, [p.x, p.y, p.z]);
+            put_fixed(&mut out, [p.x, p.y, p.z]);
             out.push(mask);
         }
         out
@@ -87,10 +85,10 @@ impl Site {
             self.put_cut(pos, 0);
         }
         for r in bytes.chunks_exact(RECORD) {
-            let Ok([x, y, z]) = take3(&mut &r[..3 * WORD]) else {
+            let Some([x, y, z]) = fixed_at(r, 0) else {
                 return Err("断面数据长度不对".into());
             };
-            self.put_cut(BlockPos::new(x, y, z), r[3 * WORD]);
+            self.put_cut(BlockPos::new(x, y, z), r[3 * LEN]);
         }
         self.touch();
         Ok(())

@@ -14,6 +14,7 @@ use crate::{
     Mode, RequestError, Transport,
 };
 use anyhow::{anyhow, ensure, Context, Result};
+use mw_coord::Coord;
 use mw_runtime::{PackRequirements, ENGINE_VERSION};
 use mw_session::{OpId, Outbox};
 use mw_world::{BlockRegistry, ChunkPos};
@@ -89,9 +90,7 @@ impl LiveClient {
         let mut req = super::INTEREST_REQUEST.to_vec();
         req.extend(self.ticket);
         scope.encode_into(&mut req);
-        for c in [pos.x, pos.y, pos.z] {
-            req.extend(c.to_le_bytes());
-        }
+        crate::cells::put(&mut req, [pos.x, pos.y, pos.z]);
         let (_, mut reply) = self.session.request(mode, &req).await?;
         ensure!(
             timeout(REQUEST_DEADLINE, reply.read_u8()).await?? == 1,
@@ -131,7 +130,7 @@ impl LiveClient {
         req.extend_from_slice(&body);
         let (transport, mut reply) = self.session.request(mode, &req).await?;
         let reply = timeout(REQUEST_DEADLINE, async {
-            let mut buf = [0u8; 28];
+            let mut buf = [0u8; CommandReceipt::BYTES];
             reply.read_exact(&mut buf).await?;
             Ok::<_, anyhow::Error>(buf)
         })
@@ -228,7 +227,7 @@ impl LiveClient {
     pub async fn place_block(
         &mut self,
         mode: Mode,
-        pos: [i32; 3],
+        pos: [Coord; 3],
         block: impl Into<String>,
     ) -> Result<(Transport, OpId, CommandReceipt)> {
         let cmd = AuthorityCommand::PlaceBlock {

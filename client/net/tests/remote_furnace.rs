@@ -7,14 +7,14 @@ use mw_network::{
     Server,
 };
 use mw_save::{ChunkStore, DirStore, StateStore, WorldMeta};
-use mw_world::{BlockDef, Chunk, ChunkPos, LocalPos, Registry};
+use mw_world::{BlockDef, Chunk, ChunkPos, Coord, LocalPos, Registry};
 use std::{
     fmt::Write,
     sync::Arc,
     time::{Duration, Instant},
 };
 
-const FURNACE: [i32; 3] = [4, 1, 0];
+const FURNACE: [Coord; 3] = [4, 1, 0];
 
 /// 只含一座熔炉的 v2 域：记录数 1、坐标、四个时钟（燃料剩余 20 秒、初始 32 秒、进度 1 秒、总耗时 4 秒）、
 /// 配方名 `smelt_iron`、四格（格 0 为 2 个 `iron_ore`，其余为空）。

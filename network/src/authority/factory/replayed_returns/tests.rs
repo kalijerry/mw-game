@@ -4,10 +4,11 @@ use super::*;
 use crate::authority::factory::domain_tests::{plan, registry};
 use crate::authority::factory::vacuum_tests::{server, step};
 use crate::authority::{handoff::HandoffLog, handoff_replay::recover, state::refresh_publications};
+use mw_coord::Coord;
 use mw_save::{ChunkStore, DirStore};
 use mw_world::AIR;
 
-const BOX: [i32; 3] = [2, 1, 1];
+const BOX: [Coord; 3] = [2, 1, 1];
 const MACHINE: BlockPos = BlockPos::new(3, 1, 1);
 
 fn drops(st: &AuthorityState) -> &DropsSnapshot {

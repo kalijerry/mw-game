@@ -11,7 +11,7 @@ pub enum AuthorityCommand {
     /// 在指定世界方块坐标放置稳定名称对应的方块。
     PlaceBlock {
         /// 世界方块坐标 `[x, y, z]`。
-        pos: [i32; 3],
+        pos: [Coord; 3],
         /// 稳定方块名称（例如 `"base:stone"`）。
         block: String,
     },
@@ -38,7 +38,7 @@ pub enum AuthorityCommand {
     /// `expect_chunk_rev` 是客户端所见的目标区块修订，与服务端不符则整条拒绝，0 表示不核对。
     Break {
         /// 被挖方块的世界坐标。
-        pos: [i32; 3],
+        pos: [Coord; 3],
         /// 命中面：0 为 +x，1 为 -x，2 为 +y，3 为 -y，4 为 +z，5 为 -z。
         face: u8,
         /// 客户端预期的目标区块修订。
@@ -50,7 +50,7 @@ pub enum AuthorityCommand {
     /// （台阶、楼梯、朝向方块）里选变体；[`LOOK_NONE`] 表示按手持方块原样放，线上编码与旧版逐字节相同。
     Use {
         /// 被点击方块的世界坐标。
-        pos: [i32; 3],
+        pos: [Coord; 3],
         /// 命中面，编号同 [`Self::Break`]。
         face: u8,
         /// 使用的手，目前只有 0（主手）。
@@ -109,14 +109,14 @@ pub enum AuthorityCommand {
         /// 载具编号或朝向，出发和离开时为 0。
         id: u32,
         /// 核心或放置点的世界坐标，只有出发和放下时用。
-        pos: [i32; 3],
+        pos: [Coord; 3],
     },
     /// 站在载具或大环上挖一格或放一格。
     Deck(mw_fleet::DeckEdit),
     /// 指挥台上的工程命令：对圈出的区域挖、填、整平，或全部撤销。填方用手持的方块。
     Crew {
         /// 指挥台方块的世界坐标。
-        post: [i32; 3],
+        post: [Coord; 3],
         /// 具体命令。
         order: mw_crew::Order,
     },
@@ -126,7 +126,7 @@ pub enum AuthorityCommand {
     /// `expect_rev` 是客户端所见的容器修订，与服务端不符则整条拒绝，0 表示不核对。
     Container {
         /// 容器方块的世界坐标。
-        pos: [i32; 3],
+        pos: [Coord; 3],
         /// 转移方式。
         kind: u8,
         /// 箱格序号。
@@ -145,33 +145,33 @@ pub enum AuthorityCommand {
     /// 切换木门：`lower` 是下半格，上下两半在同一次提交里一起改。
     Door {
         /// 下半格的世界坐标。
-        lower: [i32; 3],
+        lower: [Coord; 3],
         /// 客户端预期的目标区块修订，0 表示不核对。
         expect_chunk_rev: u64,
     },
     /// 右键状态方块（开合、转导线、凿裂纹面）：钥匙、镐与门洞内的人都取服务端权威状态。
     Interact {
         /// 被点击方块的世界坐标。
-        pos: [i32; 3],
+        pos: [Coord; 3],
     },
     /// 手持区域建造器右键：型号、副手方块与背包都取服务端记录。
     Area {
         /// 客户端记下的两个角；撤销时可以没有。
-        corners: Option<[[i32; 3]; 2]>,
+        corners: Option<[[Coord; 3]; 2]>,
         /// 是否潜行（替换或撤销）。
         sneak: bool,
     },
     /// 给一片芯片装上框里的电路，或与另一片芯片一样的内容。规则见 `mw_circuit::Site::fill`。
     Chip {
         /// 芯片的世界坐标。
-        pos: [i32; 3],
+        pos: [Coord; 3],
         /// 内容从哪来，坐标都在玩家所在的维度。
         from: mw_circuit::ChipSource,
     },
     /// 睡在床上：绑定个人重生点；服务器上只有发令玩家在线时才跳到下一次日出（白天或天气不允许时只绑定）。
     Sleep {
         /// 床的世界坐标。
-        bed: [i32; 3],
+        bed: [Coord; 3],
     },
     /// 取合成格成品，规则同 `mw_actions::Action::Craft`，只作用于发令玩家自己的服务端合成格与背包。
     Craft {
@@ -204,7 +204,7 @@ pub enum AuthorityCommand {
     /// `expect_rev` 是客户端所见的工厂域修订，与服务端不符则整条拒绝，0 表示不核对。
     Factory {
         /// 机器方块的世界坐标。
-        pos: [i32; 3],
+        pos: [Coord; 3],
         /// 操作种类编码，见 `mw_mod_factory::Kind::code`。
         kind: u8,
         /// 物品稳定名称，不带命名空间前缀。
@@ -217,7 +217,7 @@ pub enum AuthorityCommand {
     /// 库网终端上的操作（下单、撤单）。订单只在库网与机器之间搬运，不经过玩家背包。
     Vault {
         /// 终端方块的世界坐标。
-        pos: [i32; 3],
+        pos: [Coord; 3],
         /// 具体操作。
         op: mw_vault_host::VaultOp,
     },
@@ -238,3 +238,4 @@ pub enum AuthorityCommand {
 
 pub use super::command_receipt::CommandReceipt;
 pub(super) use super::command_target::chunk_of_block;
+use mw_coord::Coord;

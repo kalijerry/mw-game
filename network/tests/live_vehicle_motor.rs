@@ -1,6 +1,7 @@
 //! 联机时的电动载具：停在站台边用站台的电，崩溃重开后接着用；开走靠车上自己的发电机，油烧完就停。
 
 use anyhow::{anyhow, Context, Result};
+use mw_coord::{coord, Coord};
 use mw_factory_host::MachineWindow;
 use mw_fleet::{pocket, SpaceKey};
 use mw_network::{
@@ -28,18 +29,18 @@ const SHED_PLUG: [i32; 3] = [3, 0, -1];
 const SHED_WIRE: [i32; 3] = [4, 0, -1];
 const SHED_ENGINE: [i32; 3] = [5, 0, -1];
 
-fn at(core: [i32; 3], d: [i32; 3]) -> [i32; 3] {
-    [0, 1, 2].map(|i| core[i] + d[i])
+fn at(core: [Coord; 3], d: [i32; 3]) -> [Coord; 3] {
+    [0, 1, 2].map(|i| core[i] + coord(d[i]))
 }
 
-fn pouch(car: &VehicleView, d: [i32; 3]) -> Result<[i32; 3]> {
+fn pouch(car: &VehicleView, d: [i32; 3]) -> Result<[Coord; 3]> {
     let [x, y, z] = at(car.core.context("core")?, d);
     let p = pocket(SpaceKey(car.key), BlockPos::new(x, y, z));
     Ok([p.x, p.y, p.z])
 }
 
 /// 往机器里放料（`kind` 为 0）或往发电机里加煤（1）。
-async fn coal(me: &mut Me, at: [i32; 3], kind: u8, count: u32) -> Result<()> {
+async fn coal(me: &mut Me, at: [Coord; 3], kind: u8, count: u32) -> Result<()> {
     me.give("coal", count).await?;
     me.op += 1;
     let cmd = AuthorityCommand::Factory {
@@ -54,13 +55,13 @@ async fn coal(me: &mut Me, at: [i32; 3], kind: u8, count: u32) -> Result<()> {
     Ok(())
 }
 
-async fn window(me: &Me, at: [i32; 3]) -> Result<MachineWindow> {
+async fn window(me: &Me, at: [Coord; 3]) -> Result<MachineWindow> {
     let (_, snap) = me.up.client.fetch_machine(Mode::Tcp, at).await?;
     MachineWindow::decode(&snap.data.context("没有机器")?).map_err(|e| anyhow!(e))
 }
 
 /// 粉碎机做好了几份。
-async fn made(me: &Me, at: [i32; 3]) -> Result<u32> {
+async fn made(me: &Me, at: [Coord; 3]) -> Result<u32> {
     Ok(window(me, at).await?.outputs.iter().map(|(_, n)| n).sum())
 }
 

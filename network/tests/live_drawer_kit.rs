@@ -1,6 +1,7 @@
 //! 联机给抽屉柜装加深件：装上一个扣一件，最多三个。
 
 use anyhow::{anyhow, Context, Result};
+use mw_coord::Coord;
 use mw_items::{Catalog, ItemRegistry};
 use mw_network::{
     authority::{
@@ -21,7 +22,7 @@ use support::{give, POS};
 
 const TICKET: [u8; 32] = [53; 32];
 /// 放抽屉的空位。
-const AT: [i32; 3] = [1, 1, 0];
+const AT: [Coord; 3] = [1, 1, 0];
 
 /// 和开服时一样的物品表：基础物品、全部内置包，再接各包的后置物品。
 fn items() -> Result<ItemRegistry> {

@@ -2,6 +2,7 @@
 
 use anyhow::{anyhow, Result};
 use mw_circuit::{ChipSource, Piece};
+use mw_coord::Coord;
 use mw_network::authority::{AuthorityCommand, CommandPerm, CommandReceipt};
 use mw_network::{identity::Identity, Mode};
 use mw_save::{ChunkStore, DirStore, WorldMeta};
@@ -15,12 +16,12 @@ use support::death::{crash, Up};
 use support::life::{block_on_disk, grants, start_with, P};
 
 /// 一条反相电路，两头是引脚，信号向东走：没有输入时输出是亮的。
-const BOX: ([i32; 3], [i32; 3]) = ([1, 1, 4], [3, 1, 4]);
-const FIRST: [i32; 3] = [2, 1, 2];
-const SECOND: [i32; 3] = [2, 3, 2];
-const FAR: [i32; 3] = [14, 1, 14];
+const BOX: ([Coord; 3], [Coord; 3]) = ([1, 1, 4], [3, 1, 4]);
+const FIRST: [Coord; 3] = [2, 1, 2];
+const SECOND: [Coord; 3] = [2, 3, 2];
+const FAR: [Coord; 3] = [14, 1, 14];
 
-fn lamp(chip: [i32; 3]) -> [i32; 3] {
+fn lamp(chip: [Coord; 3]) -> [Coord; 3] {
     [chip[0] + 1, chip[1], chip[2]]
 }
 
@@ -39,7 +40,7 @@ fn make_save(dir: &Path) -> Result<Registry> {
     };
     let mut store = DirStore::create_generational(dir, &blocks, meta)?;
     let mut chunk = Chunk::default();
-    let mut put = |[x, y, z]: [i32; 3], name: &str| {
+    let mut put = |[x, y, z]: [Coord; 3], name: &str| {
         let at = LocalPos::new(x as u8, y as u8, z as u8);
         chunk.set(at, blocks.lookup(name).expect("named"));
     };
@@ -59,14 +60,14 @@ fn make_save(dir: &Path) -> Result<Registry> {
     Ok(blocks)
 }
 
-async fn fill(u: &Up, op: u64, pos: [i32; 3], from: ChipSource) -> Result<CommandReceipt> {
+async fn fill(u: &Up, op: u64, pos: [Coord; 3], from: ChipSource) -> Result<CommandReceipt> {
     let cmd = AuthorityCommand::Chip { pos, from };
     let sent = u.client.submit_command(Mode::Tcp, OpId(op), &cmd).await?;
     Ok(sent.1)
 }
 
 /// 推进一阵，看 `chip` 和它的灯。
-fn looks(u: &Up, dir: &Path, blocks: &Registry, chip: [i32; 3]) -> Result<[String; 2]> {
+fn looks(u: &Up, dir: &Path, blocks: &Registry, chip: [Coord; 3]) -> Result<[String; 2]> {
     for _ in 0..40 {
         u.auth.tick()?;
     }

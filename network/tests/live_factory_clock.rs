@@ -1,6 +1,7 @@
 //! 崩溃重放时工厂推进到哪一刻：机器做出来的东西取走以后再崩溃，重开时机器要做到同样多。
 
 use anyhow::{anyhow, Context, Result};
+use mw_coord::Coord;
 use mw_factory_host::MachineWindow;
 use mw_network::{
     authority::{
@@ -19,9 +20,9 @@ use std::{path::Path, sync::Arc};
 const TICKET: [u8; 32] = [62; 32];
 const AT: ChunkPos = ChunkPos::new(0, 0, 0);
 /// 烧煤的发电机、中间一格电缆和粉碎机，排成一行。
-const POWER: [i32; 3] = [1, 1, 2];
-const CABLE: [i32; 3] = [2, 1, 2];
-const MILL: [i32; 3] = [3, 1, 2];
+const POWER: [Coord; 3] = [1, 1, 2];
+const CABLE: [Coord; 3] = [2, 1, 2];
+const MILL: [Coord; 3] = [3, 1, 2];
 
 fn packs() -> Vec<mw_runtime::PackManifest> {
     let mut all = mw_packs::builtin().manifests();
@@ -108,7 +109,7 @@ impl Up {
     }
 
     /// 往机器里放（`kind` 为 0）、往发电机里加燃料（1）、取成品（2）。
-    async fn work(&self, op: u64, at: [i32; 3], kind: u8, item: &str, count: u32) -> Result<()> {
+    async fn work(&self, op: u64, at: [Coord; 3], kind: u8, item: &str, count: u32) -> Result<()> {
         let cmd = AuthorityCommand::Factory {
             pos: at,
             kind,

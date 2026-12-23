@@ -12,6 +12,7 @@ use super::state::AuthorityState;
 use anyhow::{bail, ensure, Context, Result};
 use mw_actions::base::{run_base, BaseViews};
 use mw_actions::{Action, ContainerOp, Request};
+use mw_coord::Coord;
 use mw_mod_containers::CONTAINERS_ID;
 use mw_runtime::action::{OpenGate, Pin, Scope, ScopeKey};
 use mw_session::{Digest, OpId, PlayerId};
@@ -29,8 +30,8 @@ const SLACK: f64 = 3.0;
 pub(super) fn within(
     st: &AuthorityState,
     player: PlayerId,
-    at: [i32; 3],
-) -> Result<([i32; 3], [f32; 3])> {
+    at: [Coord; 3],
+) -> Result<([Coord; 3], [f32; 3])> {
     let (key, cell) = st.decks.pocket_cell(at).context("箱子不在了")?;
     if st.decks.ring(key).is_some() {
         return on_ring(st, player, key, cell);
@@ -41,7 +42,7 @@ pub(super) fn within(
     let far = (0..3).map(|i| (eye[i] - spot[i]).powi(2)).sum::<f64>();
     let limit = f64::from(mw_actions::reach::block_reach()) + SLACK;
     ensure!(far.sqrt() <= limit, "太远了");
-    let ground = spot.map(|v| v.floor() as i32);
+    let ground = spot.map(|v| v.floor() as Coord);
     let chunk = super::command::chunk_of_block(&ground);
     ensure!(st.grants.may_edit(player, chunk), "这里不许改动");
     let inner = st.decks.point_in(key, feet.map(f64::from));
@@ -55,12 +56,12 @@ fn on_ring(
     player: PlayerId,
     key: SpaceKey,
     cell: BlockPos,
-) -> Result<([i32; 3], [f32; 3])> {
+) -> Result<([Coord; 3], [f32; 3])> {
     let aboard = st.aboard(player).filter(|a| a.space == key.0);
     let feet = aboard.context("要站在上面才能打开")?.feet;
     let space = st.decks.ring(key).context("箱子不在了")?.1;
     let cell = near_in(space, [cell.x, cell.y, cell.z], feet);
-    let mid = cell.map(|v| f64::from(v) + 0.5);
+    let mid = cell.map(|v| v as f64 + 0.5);
     let eye = [feet[0], feet[1] + 1.62, feet[2]].map(f64::from);
     let far = (0..3).map(|i| (eye[i] - mid[i]).powi(2)).sum::<f64>();
     let limit = f64::from(mw_actions::reach::block_reach()) + SLACK;
@@ -131,7 +132,7 @@ pub(super) fn run_pocket(
 }
 
 /// 触达已经按放宽的距离核对过，规则里按严格距离再查一次；差得不多时把人往箱子挪近一点。
-pub(super) fn closer(feet: [f32; 3], home: [i32; 3]) -> [f32; 3] {
+pub(super) fn closer(feet: [f32; 3], home: [Coord; 3]) -> [f32; 3] {
     let to = [
         home[0] as f32 + 0.5,
         home[1] as f32 - 1.0,

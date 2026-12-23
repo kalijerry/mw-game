@@ -7,13 +7,14 @@ use mw_ui::slot_ops::{
     KIND_SORT, KIND_THROW,
 };
 use mw_ui::slots::Region;
+use mw_world::Coord;
 
 const BAG: Region = Region::Player;
 const BOX: Region = Region::Machine;
 /// 身前两格的台面顶面，以及放在上面那一格朝向玩家的那一面。
 const TOP: [f32; 3] = [0.5, 0.0, -1.5];
 const FRONT: [f32; 3] = [0.5, 0.5, -1.0];
-const ABOVE: [i32; 3] = [0, 0, -2];
+const ABOVE: [Coord; 3] = [0, 0, -2];
 
 fn done(side: &mut Side) -> Seen {
     side.see_bag();

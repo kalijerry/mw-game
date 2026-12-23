@@ -8,6 +8,7 @@ use super::CommandReceipt;
 use anyhow::{anyhow, Context, Result};
 use mw_actions::base::BaseViews;
 use mw_actions::reach::{check_aim, Sight};
+use mw_coord::{coord, Coord};
 use mw_ruins::{home_archive_at, home_archive_marks, home_compass, ARCHIVE_BLOCK};
 use mw_session::PlayerId;
 use mw_world::{BlockId, BlockRegistry, ChunkPos, Registry, CHUNK_SIZE};
@@ -23,7 +24,7 @@ pub(super) fn plan_use(
     st: &mut AuthorityState,
     views: &BaseViews<'_>,
     player: PlayerId,
-    pos: [i32; 3],
+    pos: [Coord; 3],
 ) -> Result<Option<Used>> {
     if !st.angling.has_home_ruins(&st.cur_dim) {
         return Ok(None);
@@ -53,7 +54,7 @@ pub(super) fn plan_use(
     for line in lines {
         st.chat.tell(player, line)?;
     }
-    let [x, y, z] = pos.map(|v| v.div_euclid(CHUNK_SIZE));
+    let [x, y, z] = pos.map(|v| v.div_euclid(coord(CHUNK_SIZE)));
     let (revision, t) = st
         .world
         .snapshot_of::<TerrainSnapshot>(TERRAIN_ID)
@@ -80,7 +81,7 @@ fn read_archive(
     st: &mut AuthorityState,
     views: &BaseViews<'_>,
     player: PlayerId,
-    pos: [i32; 3],
+    pos: [Coord; 3],
 ) -> Result<Vec<String>> {
     let empty = || vec!["柜里的记录已经读不出来了。".to_owned()];
     let seed = st.angling.dim_seed(&st.cur_dim);

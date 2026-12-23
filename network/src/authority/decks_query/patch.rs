@@ -4,6 +4,7 @@
 //! `修订 u64 · 1 u8 · 格数 u32 · 每格 [位置 3×i32 · 方块名]`。
 use crate::authority::decks::Patch;
 use anyhow::{anyhow, ensure, Result};
+use mw_coord::Coord;
 use mw_save::{Reader, Writer};
 
 /// 一次最多收多少格。
@@ -24,7 +25,7 @@ pub enum DeckChange {
     /// 整份，用 `mw_space_store::Space::unpack` 解开。
     Whole(Vec<u8>),
     /// 变了的格子和现在的方块名。
-    Cells(Vec<([i32; 3], String)>),
+    Cells(Vec<([Coord; 3], String)>),
 }
 
 pub(super) fn encode((revision, patch): (u64, Patch), names: &[String]) -> Vec<u8> {
@@ -38,7 +39,7 @@ pub(super) fn encode((revision, patch): (u64, Patch), names: &[String]) -> Vec<u
             w.u8(1).u32(cells.len() as u32);
             for (at, block) in cells {
                 let name = names.get(block.0 as usize).map_or("", String::as_str);
-                w.i32(at.x).i32(at.y).i32(at.z).bytes(name.as_bytes());
+                w.pos(at).bytes(name.as_bytes());
             }
         }
     }
@@ -58,10 +59,7 @@ impl DeckPatch {
                 ensure!(count <= MAX_CELLS, "too many ring cells");
                 let mut cells = Vec::new();
                 for _ in 0..count {
-                    let mut at = [0; 3];
-                    for v in &mut at {
-                        *v = r.i32().map_err(bad)?;
-                    }
+                    let at = r.coords().map_err(bad)?;
                     let name = std::str::from_utf8(r.bytes().map_err(bad)?)?;
                     cells.push((at, name.to_owned()));
                 }

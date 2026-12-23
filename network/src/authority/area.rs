@@ -3,13 +3,14 @@
 //! 成不成都发一条只有本人看得到的话，被拒的命令封存为未执行。
 
 use super::command::{chunk_of_block, AuthorityCommand, CommandReceipt};
-use super::command_codec::{put_pos, read_pos};
 use super::handoff::Ledger;
 use super::handoff_hook::Part;
 use super::state::{qualify, split_qualified, AuthorityState};
 use super::terrain::bulk::{encode, group, HOST_WRITER};
 use super::terrain::{TerrainSnapshot, TERRAIN_ID};
+use crate::cells;
 use anyhow::{anyhow, bail, ensure, Context, Result};
+use mw_coord::Coord;
 use mw_journal::Handoff;
 use mw_mod_player::{Mode, PlayerRead};
 use mw_packs::area::{builder_tier, AreaJob, AreaReport, AreaStop, AreaTool};
@@ -75,10 +76,10 @@ impl AreaLog {
     }
 }
 
-pub(super) fn encode_command(corners: &Option<[[i32; 3]; 2]>, sneak: bool) -> Vec<u8> {
+pub(super) fn encode_command(corners: &Option<[[Coord; 3]; 2]>, sneak: bool) -> Vec<u8> {
     let mut out = vec![TAG, u8::from(sneak)];
     for pos in corners.iter().flatten() {
-        put_pos(&mut out, pos);
+        cells::put(&mut out, *pos);
     }
     out
 }
@@ -88,8 +89,10 @@ pub(super) fn decode_command(input: &[u8]) -> Result<AuthorityCommand> {
     ensure!(sneak <= 1, "bad area command");
     let corners = match rest.len() {
         0 => None,
-        24 => Some([read_pos(&rest[..12])?, read_pos(&rest[12..])?]),
-        _ => bail!("bad area command"),
+        _ => {
+            let (a, rest) = cells::split(rest)?;
+            Some([a, cells::only(rest)?])
+        }
     };
     Ok(AuthorityCommand::Area {
         corners,
