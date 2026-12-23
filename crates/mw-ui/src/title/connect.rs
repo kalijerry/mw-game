@@ -17,6 +17,8 @@ pub(super) const FOCUS_MODE: usize = 7;
 pub(super) const FOCUS_LOGIN: usize = 8;
 pub(super) const FOCUS_REGISTER: usize = 9;
 pub(super) const FOCUS_BACK: usize = 10;
+/// 局域网列表第一行；之后每行加一。
+pub(super) const FOCUS_LAN: usize = 11;
 
 pub(super) const LABELS: [&str; 5] = [
     "ui.title.connect_addr",
@@ -35,7 +37,7 @@ pub(super) const HINTS: [&str; 5] = [
 pub(super) const MODES: [ConnectMode; 3] = [ConnectMode::Auto, ConnectMode::Quic, ConnectMode::Tcp];
 
 impl Title {
-    /// 预填上次进过的服务器（或 `room:...` 房间码键）和账号；这台电脑记着它的登录时，密码留空即可进入。
+    /// 预填上次进过的服务器（或 `room:...` 房间码键）和账号；这台电脑记着它的登录时，或局域网开放的世界没设密码时，密码留空即可进入。
     pub fn with_login(mut self, addr: &str, name: &str) -> Self {
         self.connect.remember(addr, name);
         self
@@ -59,6 +61,8 @@ pub(super) struct ConnectPage {
     pub(super) error_key: Option<&'static str>,
     pub(super) size: (f32, f32),
     pub(super) pointer: (f32, f32),
+    /// 局域网里听到的世界。
+    pub(super) found: Vec<super::LanEntry>,
     pub(super) sounds: Vec<UiSound>,
 }
 
@@ -75,6 +79,7 @@ impl ConnectPage {
             error_key: None,
             size,
             pointer: (0.0, 0.0),
+            found: Vec::new(),
             sounds: Vec::new(),
         }
     }
@@ -149,7 +154,9 @@ impl ConnectPage {
         if self.advanced {
             order.push(FOCUS_RELAY);
         }
-        order.extend([FOCUS_LOGIN, FOCUS_REGISTER, FOCUS_BACK]);
+        order.extend([FOCUS_LOGIN, FOCUS_REGISTER]);
+        order.extend((0..self.found.len()).map(|i| FOCUS_LAN + i));
+        order.push(FOCUS_BACK);
         order
     }
 
@@ -169,7 +176,8 @@ impl ConnectPage {
             Some((ADDR, "ui.title.connect_err_addr"))
         } else if name.is_empty() {
             Some((NAME, "ui.title.connect_err_name"))
-        } else if password.is_empty() && (register || !self.is_remembered()) {
+        } else if password.is_empty() && register {
+            // 登录可以空密码：记住过的用凭证，局域网开放的世界不要密码。
             Some((PASSWORD, "ui.title.connect_err_password"))
         } else {
             None
