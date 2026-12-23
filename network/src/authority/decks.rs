@@ -243,6 +243,11 @@ impl Decks {
         self.rings.get(&SpaceKey(key)).copied()
     }
 
+    /// 该大环是否归属于熔星炉（有 owner）。
+    pub(in crate::authority) fn ring_owned(&self, key: SpaceKey) -> bool {
+        self.owners.contains_key(&key)
+    }
+
     /// 非环载具在局部格子坐标系里的包围盒（两端包含）。
     pub(in crate::authority) fn craft_bounds(&self, key: u32) -> Option<([i32; 3], [i32; 3])> {
         self.yard.as_ref()?.fleet.bounds(SpaceKey(key))

@@ -24,7 +24,7 @@ struct WideRig {
     sequence: u64,
     space: u32,
     start: [f32; 3],
-    join_feet: [f32; 3],
+    join_feet: [f64; 3],
 }
 
 fn wide_rig(with_ring: bool) -> Result<WideRig> {
@@ -100,9 +100,9 @@ impl WideRig {
     fn step_to(&mut self, dir: [f32; 2], dist: f32, on_ring: bool) -> Result<(bool, PlayerPose)> {
         if !on_ring {
             let target = [
-                self.join_feet[0] + dir[0] * dist,
+                self.join_feet[0] + f64::from(dir[0] * dist),
                 self.join_feet[1],
-                self.join_feet[2] + dir[1] * dist,
+                self.join_feet[2] + f64::from(dir[1] * dist),
             ];
             let kept = self.send(PlayerPose {
                 feet: target,

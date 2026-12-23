@@ -1,23 +1,24 @@
 //! 附着空间（大环/载具/船舱）掉落物碰撞解析、坐标换算与跨空间拾取校验。
 
-use super::act_views::{stack_of, DropsSnap};
 use super::block_table::BlockTable;
-use super::decks::{DeckCell, Decks};
+use super::decks::Decks;
 use super::drop_field::walk_cell_boxes;
-use super::state::AuthorityState;
 use crate::coords::to_mm;
-use anyhow::{anyhow, bail, Result};
-use mw_mod_drops::{CellBox, DropEnv, DropLocation, DropsSnapshot, Field, SpaceResolver, DROPS_ID};
+use mw_mod_drops::{CellBox, DropEnv, DropLocation, Field, SpaceResolver};
 use mw_motion::Time;
 use mw_physics::{frame_sample_for_placed, FrameSample, DEFAULT_BASE_GRAVITY};
 use mw_ring::RingShape;
-use mw_runtime::action::{Pin, Scope};
-use mw_session::PlayerId;
 use mw_space_store::{Snapshot, SpaceKey};
-use mw_space_walk::{ring_shape_of, Ring};
+use mw_space_walk::{decode_ring_state, ring_drop_gravity, ring_shape_of, Ring, RING_VACUUM_TAG};
 use mw_world::{BlockAccess, BlockId, BlockPos, Coord};
 use std::collections::BTreeMap;
 use std::sync::{Arc, RwLock};
+
+#[cfg(test)]
+mod forge_tests;
+mod pickup;
+
+pub(super) use pickup::plan_pickup;
 
 /// 单个附着空间的只读体素快照。
 struct SpaceCellField {
@@ -60,7 +61,7 @@ impl Field for SpaceCellField {
 }
 
 enum CachedMotion {
-    Ring(Ring, RingShape),
+    Ring(Ring, RingShape, f64),
     Craft(FrameSample),
 }
 
@@ -117,6 +118,7 @@ impl ServerSpaceDrops {
             return;
         };
         let g = decks.dim_gravity_accel();
+        let base_g = decks.dim_gravity().magnitude();
         state.dim_gravity = g;
         let map = &mut state.spaces;
         map.retain(|(d, id), _| d != dim || wanted.contains_key(id));
@@ -128,7 +130,13 @@ impl ServerSpaceDrops {
             // 每一步都走到这里，大环有十几万格，不能逐格抄。
             let cells = deck.space.snapshot();
             let (gravity_outer, motion) = if let Some((&ring, space)) = decks.ring(SpaceKey(id)) {
-                (g, CachedMotion::Ring(ring, ring_shape_of(space)))
+                let own = decks.ring_owned(SpaceKey(id));
+                let vac = decode_ring_state(space.note())
+                    .is_ok_and(|s| s.extensions.iter().any(|l| l == RING_VACUUM_TAG));
+                let r = ring_drop_gravity(own, vac, base_g);
+                let outer = if !own && !vac { g } else { r.outer };
+                let shape = ring_shape_of(space);
+                (outer, CachedMotion::Ring(ring, shape, r.deck_pull))
             } else {
                 let sample = decks.craft_sample(id).unwrap_or_else(|| {
                     frame_sample_for_placed(now_ms, &deck.placed, g, [0.0; 3], [0.0; 3])
@@ -156,10 +164,12 @@ impl SpaceResolver for ServerSpaceDrops {
         let state = self.0.read().ok()?;
         let cached = state.spaces.get(&(loc.dim.clone(), space_id))?;
         let env = match cached.motion {
-            CachedMotion::Ring(ring, shape) => {
+            CachedMotion::Ring(ring, shape, pull) => {
                 let time = Time::from_ms(i64::try_from(now_ms).ok()?);
                 let (placed, sample) = ring.frame_sample_for(shape, time, cached.gravity_outer)?;
-                DropEnv::vacuum(sample).with_grid(placed.grid)
+                DropEnv::vacuum(sample)
+                    .with_grid(placed.grid)
+                    .with_deck_pull(pull)
             }
             CachedMotion::Craft(sample) => DropEnv::vacuum(sample),
         };
@@ -193,104 +203,4 @@ pub(super) fn outer_pos_mm(
 /// 计算局部浮点坐标到毫米整数坐标。
 pub(super) fn local_pos_mm(pos: [f32; 3]) -> Option<[Coord; 3]> {
     to_mm(pos.map(f64::from))
-}
-
-/// 检查空间内 `from` 到 `to` 直线是否被实心方块遮挡（步进采样）。
-pub(super) fn space_occluded(
-    decks: &Decks,
-    table: &BlockTable,
-    space_id: u32,
-    from: [f32; 3],
-    to: [f32; 3],
-    now_ms: u64,
-) -> bool {
-    let Some(deck) = decks.at(space_id, now_ms) else {
-        return true;
-    };
-    let d = [to[0] - from[0], to[1] - from[1], to[2] - from[2]];
-    let len = (d[0] * d[0] + d[1] * d[1] + d[2] * d[2]).sqrt();
-    let steps = (len * 4.0).ceil() as i32;
-    for i in 1..steps {
-        let t = i as f32 / steps as f32;
-        let p = BlockPos::new(
-            (from[0] + d[0] * t).floor() as Coord,
-            (from[1] + d[1] * t).floor() as Coord,
-            (from[2] + d[2] * t).floor() as Coord,
-        );
-        match deck.cell(p) {
-            DeckCell::Frame => return true,
-            DeckCell::Block(id) if table.is_solid(id) => return true,
-            DeckCell::Block(_) => {}
-        }
-    }
-    false
-}
-
-/// 拾取前置校验：同空间隔离、可达距离、舱壁遮挡与外层授权坐标计算。
-pub(super) fn plan_pickup(
-    st: &AuthorityState,
-    player: PlayerId,
-    drop_id: u64,
-    expect_drop_rev: u64,
-    expect: &mut Vec<Pin>,
-) -> Result<(DropsSnap, [Coord; 3], [f32; 3])> {
-    if expect_drop_rev != 0 {
-        expect.push(Pin {
-            scope: Scope::whole(DROPS_ID),
-            rev: expect_drop_rev,
-        });
-    }
-    let (rev, snapshot) = st
-        .world
-        .snapshot_of::<DropsSnapshot>(DROPS_ID)
-        .ok_or_else(|| anyhow!("drops unavailable"))?;
-    let view = snapshot
-        .drops
-        .binary_search_by_key(&drop_id, |d| d.id)
-        .ok()
-        .map(|i| &snapshot.drops[i])
-        .ok_or_else(|| anyhow!("drop missing"))?;
-    let loc = snapshot.location_of(drop_id);
-    let dim = st.cur_dim.as_str();
-    let aboard = st.aboard(player);
-    let player_loc = match aboard {
-        Some(a) => DropLocation::in_space(dim, a.space),
-        None => DropLocation::with_frame(dim, None, mw_mod_drops::DEFAULT_FRAME),
-    };
-    if !loc.same_space(&player_loc) {
-        bail!("drop in different space");
-    }
-    let mut pile = stack_of(view, &st.items, st.players.registry())
-        .ok_or_else(|| anyhow!("drop item unknown"))?;
-    let outer_feet = st
-        .player_position(player)
-        .or_else(|| {
-            st.players
-                .state
-                .core(player.0)
-                .map(|c| c.pose.pos.map(|v| v as f32))
-        })
-        .ok_or_else(|| anyhow!("player missing"))?;
-    let local_feet = aboard.map_or(outer_feet, |a| a.feet);
-    let outer_mm = outer_pos_mm(&st.decks, dim, &loc, pile.pos, st.world.now_ms())
-        .ok_or_else(|| anyhow!("drop space missing"))?;
-    let auth_cell = outer_mm.map(|v| v.div_euclid(1000));
-    if let Some(space_id) = loc.space {
-        let eye = [local_feet[0], local_feet[1] + 1.62, local_feet[2]];
-        if space_occluded(
-            &st.decks,
-            &st.block_table,
-            space_id,
-            eye,
-            pile.pos,
-            st.world.now_ms(),
-        ) {
-            bail!("drop occluded");
-        }
-        // `mw_actions::base` 按局部位置核对距离：舱内掉落用舱内坐标对齐到玩家脚底坐标系。
-        for i in 0..3 {
-            pile.pos[i] += outer_feet[i] - local_feet[i];
-        }
-    }
-    Ok((DropsSnap::new(Some(pile), rev), auth_cell, local_feet))
 }

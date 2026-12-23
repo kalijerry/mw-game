@@ -48,7 +48,7 @@ impl CombatServer {
         &mut self,
         terrain: &TerrainSnapshot,
         revs: &BTreeMap<[Coord; 3], u64>,
-        players: &[(PlayerId, [f32; 3])],
+        players: &[(PlayerId, [f64; 3])],
         now: u64,
     ) -> Vec<u64> {
         for (&cp, chunk) in &terrain.chunks {

@@ -9,11 +9,11 @@ use std::collections::BTreeMap;
 /// 创造身份的飞行上限，略高于客户端自适应飞行的硬上限（200）。
 const CREATIVE_FLIGHT: f32 = 220.;
 /// 一次连续碰撞检查的最长线段；更长的拆开查，避免扫过整个大长方体。
-const SEGMENT: f32 = 8.;
+const SEGMENT: f64 = 8.;
 /// 站立时的身体碰撞高度（格）。
-pub(super) const STAND_HEIGHT: f32 = 1.7999;
+pub(super) const STAND_HEIGHT: f64 = 1.7999;
 /// 潜行时的身体碰撞高度（格）。
-pub(super) const CROUCH_HEIGHT: f32 = 1.4999;
+pub(super) const CROUCH_HEIGHT: f64 = 1.4999;
 
 /// 分别限制水平、上升与下落速度。涵盖普通行走、疾跑、跳跃和飞行。
 #[derive(Clone, Copy)]
@@ -115,9 +115,14 @@ impl Budget {
     }
 }
 
-pub(in crate::authority) fn chunk(feet: [f32; 3]) -> ChunkPos {
-    let [x, y, z] = feet.map(|x| x.floor() as Coord);
+pub(in crate::authority) fn chunk<F: Into<f64>>(feet: [F; 3]) -> ChunkPos {
+    let [x, y, z] = feet.map(|x| x.into().floor() as Coord);
     BlockPos::new(x, y, z).chunk()
+}
+
+/// 位置有限且水平方向在世界范围里。
+pub(super) fn in_world(feet: [f64; 3]) -> bool {
+    feet[1].is_finite() && mw_world::in_horizontal_bounds_f64(feet[0], feet[2])
 }
 
 pub(super) fn in_view(a: ChunkPos, b: ChunkPos) -> bool {
@@ -136,12 +141,13 @@ impl BlockAccess for TerrainView<'_> {
 }
 
 /// 在主世界里移动是否可行，沿途区块须已载入并得到授权。
-pub(in crate::authority) fn clear(
+pub(in crate::authority) fn clear<F: Into<f64>>(
     st: &AuthorityState,
     ticket: &[u8; 32],
-    from: [f32; 3],
-    to: [f32; 3],
+    from: [F; 3],
+    to: [F; 3],
 ) -> bool {
+    let [from, to] = [from, to].map(|p| p.map(Into::into));
     clear_with_height(st, ticket, from, to, STAND_HEIGHT)
 }
 
@@ -149,11 +155,11 @@ pub(in crate::authority) fn clear(
 pub(in crate::authority) fn clear_with_height(
     st: &AuthorityState,
     ticket: &[u8; 32],
-    from: [f32; 3],
-    to: [f32; 3],
-    height: f32,
+    from: [f64; 3],
+    to: [f64; 3],
+    height: f64,
 ) -> bool {
-    if !mw_world::pos_in_horizontal_f32(from) || !mw_world::pos_in_horizontal_f32(to) {
+    if !in_world(from) || !in_world(to) {
         return false;
     }
     let Some((_, terrain)) = st.world.snapshot_of::<TerrainSnapshot>(TERRAIN_ID) else {
@@ -182,17 +188,17 @@ pub(super) type Blocks<'f> = dyn FnMut(BlockPos) -> Option<WalkBoxes> + 'f;
 /// 按指定体高检查给定方块中从 `from` 到 `to` 是否可行。
 pub(super) fn path_clear_with_height(
     blocks: &mut Blocks<'_>,
-    from: [f32; 3],
-    to: [f32; 3],
-    height: f32,
+    from: [f64; 3],
+    to: [f64; 3],
+    height: f64,
 ) -> bool {
-    let longest = (0..3).fold(0f32, |m, i| m.max((to[i] - from[i]).abs()));
+    let longest = (0..3).fold(0f64, |m, i| m.max((to[i] - from[i]).abs()));
     let parts = (longest / SEGMENT).ceil().max(1.) as u32;
     let at = |k: u32| {
         if k == parts {
             to
         } else {
-            std::array::from_fn(|i| from[i] + (to[i] - from[i]) * (k as f32 / parts as f32))
+            std::array::from_fn(|i| from[i] + (to[i] - from[i]) * (f64::from(k) / f64::from(parts)))
         }
     };
     (0..parts).all(|k| clear_step(blocks, at(k), at(k + 1), height))
@@ -200,11 +206,11 @@ pub(super) fn path_clear_with_height(
 
 /// 一段移动：直线通畅，或照身体的走法先竖直后水平、先水平后竖直通畅。直线会擦过台阶棱和墙角，
 /// 直角路线的每一段都查过碰撞，放行它们不会让人穿墙。
-fn clear_step(blocks: &mut Blocks<'_>, from: [f32; 3], to: [f32; 3], height: f32) -> bool {
+fn clear_step(blocks: &mut Blocks<'_>, from: [f64; 3], to: [f64; 3], height: f64) -> bool {
     if straight(blocks, from, to, height) {
         return true;
     }
-    let level = |y: f32| {
+    let level = |y: f64| {
         [
             [from[0], y, from[2]],
             [to[0], y, from[2]],
@@ -213,7 +219,7 @@ fn clear_step(blocks: &mut Blocks<'_>, from: [f32; 3], to: [f32; 3], height: f32
         ]
     };
     let (low, high) = (level(from[1]), level(to[1]));
-    let routes: [Vec<[f32; 3]>; 6] = [
+    let routes: [Vec<[f64; 3]>; 6] = [
         vec![high[0]],
         vec![low[3]],
         vec![high[0], high[1]],
@@ -233,7 +239,7 @@ fn clear_step(blocks: &mut Blocks<'_>, from: [f32; 3], to: [f32; 3], height: f32
 
 /// 沿移动线段做连续碰撞检查，防止低频上报时穿墙或跨越未授权区块。
 /// 以脚底中心作为点，将每个障碍格按身体半径与身高向外扩展。
-fn straight(blocks: &mut Blocks<'_>, from: [f32; 3], to: [f32; 3], height: f32) -> bool {
+fn straight(blocks: &mut Blocks<'_>, from: [f64; 3], to: [f64; 3], height: f64) -> bool {
     let lo = [-0.2999, 0.0001, -0.2999];
     let hi = [0.2999, height, 0.2999];
     let span = |i: usize| {
@@ -266,18 +272,18 @@ fn straight(blocks: &mut Blocks<'_>, from: [f32; 3], to: [f32; 3], height: f32) 
 
 /// 身体（相对脚底 `lo..hi`）沿线段移动时是否扫过 `cell` 格内的盒子 `b`。
 fn sweeps(
-    from: [f32; 3],
-    to: [f32; 3],
+    from: [f64; 3],
+    to: [f64; 3],
     cell: [Coord; 3],
     b: Aabb,
-    lo: [f32; 3],
-    hi: [f32; 3],
+    lo: [f64; 3],
+    hi: [f64; 3],
 ) -> bool {
-    let mut enter = 0f32;
-    let mut exit = 1f32;
+    let mut enter = 0f64;
+    let mut exit = 1f64;
     for i in 0..3 {
-        let min = cell[i] as f32 + f32::from(b.min[i]) / 32.;
-        let max = cell[i] as f32 + f32::from(b.max[i]) / 32.;
+        let min = cell[i] as f64 + f64::from(b.min[i]) / 32.;
+        let max = cell[i] as f64 + f64::from(b.max[i]) / 32.;
         let delta = to[i] - from[i];
         if delta == 0. {
             if from[i] + hi[i] <= min || from[i] + lo[i] >= max {

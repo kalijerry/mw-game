@@ -155,7 +155,7 @@ impl AuthorityState {
         if existing.is_some_and(|c| c.is_furnace() || full(c)) {
             return Ok(accepted);
         }
-        let player = self.players.snap(PlayerId(WRITER), None);
+        let player = self.players.snap(PlayerId(WRITER), None::<[f64; 3]>);
         let terrain = LocalTerrain::gather(
             terrain,
             &self.block_table,

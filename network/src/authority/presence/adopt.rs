@@ -33,7 +33,8 @@ impl AuthorityState {
                     pose.feet[0] - p.pose.feet[0],
                     pose.feet[1] - p.pose.feet[1],
                     pose.feet[2] - p.pose.feet[2],
-                ];
+                ]
+                .map(|v| v as f32);
                 let horiz = d[0].hypot(d[2]);
                 if horiz.is_finite() && horiz <= 4.0 {
                     let speed = horiz / (dt_ms as f32 * 0.001);

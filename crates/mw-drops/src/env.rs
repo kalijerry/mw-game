@@ -44,6 +44,8 @@ pub struct DropEnv {
     pub allow_medium: bool,
     /// 掉落物所在格子；`None` 或 `Grid::Straight` 表示直角格子。
     pub grid: Option<Grid>,
+    /// 环面重力：在环面格子里朝甲板（格子 `-y`）的恒定加速度，格/秒²；`0.0` 表示没有。
+    pub deck_pull: f64,
 }
 
 impl DropEnv {
@@ -60,6 +62,7 @@ impl DropEnv {
                 .then_some(terminal_speed),
             allow_medium: true,
             grid: None,
+            deck_pull: 0.0,
         }
     }
 
@@ -75,6 +78,7 @@ impl DropEnv {
             terminal_speed: None,
             allow_medium: false,
             grid: None,
+            deck_pull: 0.0,
         }
     }
 
@@ -82,6 +86,13 @@ impl DropEnv {
     #[must_use]
     pub fn with_grid(mut self, grid: Grid) -> Self {
         self.grid = Some(grid);
+        self
+    }
+
+    /// 设置环面格子中朝甲板（格子 `-y`）的恒定环面重力（格/秒²）。
+    #[must_use]
+    pub fn with_deck_pull(mut self, g: f64) -> Self {
+        self.deck_pull = g;
         self
     }
 
