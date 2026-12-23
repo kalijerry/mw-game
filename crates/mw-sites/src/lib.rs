@@ -7,6 +7,7 @@
 #![warn(missing_docs)]
 
 pub mod cache;
+pub mod canopy;
 pub mod compile;
 pub mod dungeon_mats;
 pub mod dungeon_mats_ext;
@@ -60,6 +61,7 @@ pub mod wonder_mats;
 pub mod wonders;
 
 pub use cache::{RegionPlan, SiteCache, COMPILED_PER_GEN, MACRO_PER_GEN, REGION_SIZE};
+pub use canopy::{clear_canopy_for_site, clear_canopy_in_chunk, CanopyShape, ClearCanopy};
 pub use dungeon_mats::{DungeonMats, DUNGEON_EXTRA_BLOCKS};
 pub use dungeons::{
     build_dungeon_output, dungeon_age_profile, dungeon_bounds, dungeon_p_eff_permille,

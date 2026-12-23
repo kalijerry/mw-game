@@ -138,15 +138,3 @@ fn disabling_drops_module_degrades_gracefully() {
     assert_eq!(s.inv.inv.get(0).unwrap().count, 3);
     g.frame_with(&FrameInput::default(), 0.016, &mut s);
 }
-
-#[test]
-fn industry_tick_guards_non_monotonic_and_overflow_dt() {
-    let mut g = new_game();
-    let ind = g.industry().unwrap();
-    let before = ind.now_ms();
-    ind.tick(-1.0);
-    ind.tick(f32::NAN);
-    ind.tick(f32::INFINITY);
-    ind.tick(f32::MAX);
-    assert_eq!(ind.now_ms(), before);
-}

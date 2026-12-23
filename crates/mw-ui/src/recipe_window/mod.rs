@@ -1,6 +1,7 @@
 //! 配方窗口：叠在当前窗口上，按加工方式分页签，每页上下两张配方卡。
 //! 点卡片里的材料或液体接着查，支持 64 步前后双向历史与工位全配方列表。
 
+mod actions;
 mod draw;
 mod events;
 mod header;
@@ -10,13 +11,14 @@ mod model;
 mod names;
 mod tip;
 
-use mw_items::ItemId;
+use mw_items::{Inventory, ItemId, StationBook};
 
 use crate::ui_audio::UiSound;
 
 pub(crate) use draw::draw;
 pub(crate) use events::Hit;
 pub use history::{LookupHistory, MAX_HISTORY};
+pub use layout::bounds_in;
 pub use model::{Card, Cell, Page};
 pub(crate) use names::{fluid_color, fluid_name, station_name};
 
@@ -93,6 +95,40 @@ impl RecipeWindow {
             category: 0,
             page: 0,
         });
+    }
+
+    /// 打开指定物品的制作配方，并直接定位到包含 `recipe_id` 的工位页签与页码。
+    pub(crate) fn open_recipe(
+        &mut self,
+        item: ItemId,
+        recipe_id: &str,
+        data: &crate::Data,
+        inv: &Inventory,
+        book: &StationBook,
+    ) {
+        self.open(Target::Item { item, uses: false });
+        let Some(page0) = self.page(data, inv, book) else {
+            return;
+        };
+        for ci in 0..page0.categories.len() {
+            self.set_category(ci);
+            let Some(p) = self.page(data, inv, book) else {
+                continue;
+            };
+            for pi in 0..p.pages.max(1) {
+                if let Some(v) = self.history.current_mut() {
+                    v.page = pi;
+                }
+                if self.page(data, inv, book).is_some_and(|cur| {
+                    cur.cards
+                        .iter()
+                        .any(|c| c.recipe.as_deref() == Some(recipe_id))
+                }) {
+                    return;
+                }
+            }
+        }
+        self.set_category(0);
     }
 
     /// 打开指定加工工位的全部配方分页列表。

@@ -97,3 +97,17 @@ fn racing_request_with_old_pile_revision_reads_stale() {
     w.exec(&second).unwrap();
     assert_eq!(w.count_in_inv(OTHER, "dirt"), 2);
 }
+
+#[test]
+fn a_nearly_full_inventory_takes_only_what_fits() {
+    let mut w = World::new();
+    let first = w.put_drop(NEAR, "cobble", 63);
+    let req = w.request(ME, grab(first));
+    w.exec(&req).unwrap();
+    w.fill_inventory(ME, 1, 0);
+    let id = w.put_drop(NEAR, "cobble", 10);
+    let req = w.request(ME, grab(id));
+    w.exec(&req).unwrap();
+    assert_eq!(w.count_in_inv(ME, "cobble"), 64);
+    assert_eq!(w.drops.get(id).unwrap().count, 9);
+}

@@ -59,7 +59,9 @@ impl GameUi {
         settings: Settings,
         (items, recipes): (Arc<ItemRegistry>, Arc<RecipeRegistry>),
     ) -> Self {
+        let start = start_scale(settings.gui_scale);
         let mut ui = Ui::new((0., 0.), settings.clone());
+        ui.set_scale(start);
         ui.enable_recipes();
         ui.register_creative_tab(2, "ui.creative.tab.device", mw_items::Category::Device);
         #[cfg(feature = "factory")]
@@ -201,6 +203,7 @@ impl GameUi {
         if points != self.points || scale != self.scale {
             (self.points, self.scale) = (points, scale);
             self.translator.set_scale(scale);
+            self.ui.set_scale(scale);
             self.ui.resize((points.0 / scale, points.1 / scale));
         }
         let (events, time) = ctx.input(|i| (i.events.clone(), i.time));
