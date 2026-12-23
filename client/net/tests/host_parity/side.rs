@@ -1,6 +1,6 @@
 //! 一边的游戏加背包。脚本只通过这里动手和观察，两种宿主的差别都收在里面。
 
-use glam::{Vec2, Vec3};
+use glam::{DVec3, Vec2};
 use mw_items::{ItemRegistry, ItemStack, PlayerInv};
 use mw_net_glue::Headless;
 use mw_play::{Mode, Survival, VoxelGame};
@@ -19,7 +19,7 @@ pub struct Side {
     pub(crate) items: Arc<ItemRegistry>,
     pub(crate) inv: PlayerInv,
     pub(crate) net: Option<Headless>,
-    eye: Vec3,
+    pub(crate) eye: DVec3,
     /// 打开着的箱子或熔炉。
     pub(crate) boxed: Option<BlockPos>,
     /// 这次右键要开的箱子或熔炉。
@@ -28,7 +28,7 @@ pub struct Side {
     opened: Option<BlockPos>,
     walking: bool,
     /// 出生点脚下那块地面上方的一格，场地按它定位。
-    origin: [Coord; 3],
+    pub(crate) origin: [Coord; 3],
     pub seen: Seen,
     /// 见过的最低生命：回血快慢跟游戏时间走，两边不一样。
     pub(crate) lowest: u32,
@@ -50,15 +50,21 @@ impl Side {
 
     /// 等人落稳，再在脚边搭一块 5×5 的石头台面，上面三层清空。
     fn ready(game: VoxelGame, net: Option<Headless>, origin: [Coord; 3]) -> Self {
+        let mut side = Self::new(game, net, origin);
+        side.prepare();
+        side
+    }
+
+    pub(crate) fn new(game: VoxelGame, net: Option<Headless>, origin: [Coord; 3]) -> Self {
         let items = game.shared_catalog().0;
         let mut inv = PlayerInv::new();
         inv.sync(&items);
-        let mut side = Self {
+        Self {
             game,
             items,
             inv,
             net,
-            eye: Vec3::ZERO,
+            eye: DVec3::ZERO,
             boxed: None,
             asked: None,
             opened: None,
@@ -66,7 +72,11 @@ impl Side {
             origin,
             seen: Vec::new(),
             lowest: u32::MAX,
-        };
+        }
+    }
+
+    pub(crate) fn prepare(&mut self) {
+        let side = self;
         side.until("区块到齐", |s| {
             (-2..=2).all(|dx| {
                 (-2..=2).all(|dz| (-2..3).all(|dy| s.game.block(s.at(dx, dy, dz)).is_some()))
@@ -81,7 +91,6 @@ impl Side {
             }
         }
         side.frames(40);
-        side
     }
 
     pub fn at(&self, dx: i32, dy: i32, dz: i32) -> BlockPos {
@@ -107,7 +116,7 @@ impl Side {
             mode: Mode::Survival,
         };
         let out = self.game.frame_with(&input, DT, &mut survival);
-        self.eye = out.camera.eye.as_vec3();
+        self.eye = out.camera.eye;
         self.lowest = self.lowest.min(self.game.vitals_view().health);
         self.asked = out.chest.or(out.furnace).or(self.asked);
         self.opened = out.opened.or(self.opened);
@@ -180,10 +189,11 @@ impl Side {
     /// 准星移到相对原点的一点上。
     pub fn aim(&mut self, rel: [f32; 3]) {
         let [x, y, z] = self.origin;
-        let point = Vec3::new(x as f32, y as f32, z as f32) + Vec3::from_array(rel);
+        let point =
+            DVec3::new(x as f64, y as f64, z as f64) + DVec3::from_array(rel.map(f64::from));
         for _ in 0..4 {
             let player = self.game.player();
-            let to = point - self.eye;
+            let to = (point - self.eye).as_vec3();
             let yaw = to.x.atan2(-to.z);
             let pitch = to.y.atan2(to.x.hypot(to.z));
             let turn = std::f32::consts::TAU;
@@ -276,13 +286,6 @@ impl Side {
             });
         }
         self.settle();
-    }
-
-    pub fn count(&self, key: &str) -> u32 {
-        let item = self.items.id(key).expect(key);
-        let slots = self.inv.inv.slots().iter().chain(self.inv.pack.slots());
-        let held = slots.flatten().filter(|s| s.item == item);
-        held.map(|s| s.count).sum()
     }
 }
 

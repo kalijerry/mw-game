@@ -1,4 +1,5 @@
 //! 底座默认物理材质参数与标准方块绑定，保证空装配计划普通世界开局可用。
+use crate::armor::ArmorMaterialDef;
 use crate::registry::PhysicsRegistryBuilder;
 use crate::{BlockPhysicsDef, MaterialDef, MaterialFamily, MaterialId, MaterialPairOverride};
 
@@ -106,7 +107,75 @@ const DEFAULT_BLOCK_PHYSICS: &[(&str, BlockPhysicsDef)] = &[
     ),
 ];
 
-/// 向装配器写入底座默认材质、方块绑定、方块物理属性和标准地面配对覆盖。
+const DEFAULT_ARMOR_MATERIALS: &[(&str, ArmorMaterialDef)] = &[
+    (
+        "base:planks",
+        ArmorMaterialDef {
+            along_stiffness_scale: 0.40,
+            across_stiffness_scale: 0.05,
+            along_toughness_scale: 0.25,
+            across_toughness_scale: 0.05,
+            yield_threshold: 0.20,
+            seam_efficiency: 0.45,
+            ricochet_cos_threshold: 0.15,
+            ricochet_restitution: 0.10,
+            spall_factor: 0.15,
+            max_plastic_dent: 0.18,
+            hardening_slope: 0.05,
+        },
+    ),
+    ("base:iron_block", ArmorMaterialDef::baseline_steel()),
+    (
+        "base:alloy_skin",
+        ArmorMaterialDef {
+            along_stiffness_scale: 0.90,
+            across_stiffness_scale: 0.15,
+            along_toughness_scale: 0.85,
+            across_toughness_scale: 0.35,
+            yield_threshold: 0.75,
+            seam_efficiency: 0.75,
+            ricochet_cos_threshold: 0.24,
+            ricochet_restitution: 0.30,
+            spall_factor: 0.12,
+            max_plastic_dent: 0.35,
+            hardening_slope: 0.15,
+        },
+    ),
+    (
+        "base:rolled_armor",
+        ArmorMaterialDef {
+            along_stiffness_scale: 1.40,
+            across_stiffness_scale: 0.70,
+            along_toughness_scale: 1.65,
+            across_toughness_scale: 1.05,
+            yield_threshold: 1.80,
+            seam_efficiency: 0.90,
+            ricochet_cos_threshold: 0.34,
+            ricochet_restitution: 0.55,
+            spall_factor: 0.40,
+            max_plastic_dent: 0.20,
+            hardening_slope: 0.35,
+        },
+    ),
+    (
+        "base:cross_ply",
+        ArmorMaterialDef {
+            along_stiffness_scale: 1.20,
+            across_stiffness_scale: 1.00,
+            along_toughness_scale: 1.90,
+            across_toughness_scale: 1.55,
+            yield_threshold: 1.50,
+            seam_efficiency: 0.94,
+            ricochet_cos_threshold: 0.30,
+            ricochet_restitution: 0.45,
+            spall_factor: 0.08,
+            max_plastic_dent: 0.15,
+            hardening_slope: 0.45,
+        },
+    ),
+];
+
+/// 向装配器写入底座默认材质、方块绑定、方块物理属性、装甲材料预设和标准地面配对覆盖。
 pub(crate) fn register_defaults(builder: &mut PhysicsRegistryBuilder) {
     for &(id, def) in DEFAULT_MATERIALS {
         let _ = builder.register_material(MaterialId(id.to_owned()), def, "base");
@@ -116,6 +185,9 @@ pub(crate) fn register_defaults(builder: &mut PhysicsRegistryBuilder) {
     }
     for &(block, def) in DEFAULT_BLOCK_PHYSICS {
         let _ = builder.register_block_physics(block, def, "base");
+    }
+    for &(id, def) in DEFAULT_ARMOR_MATERIALS {
+        let _ = builder.register_armor_material(MaterialId(id.to_owned()), def, "base");
     }
     let player = MaterialId("base:player".to_owned());
     for &(id, def) in &DEFAULT_MATERIALS[1..5] {

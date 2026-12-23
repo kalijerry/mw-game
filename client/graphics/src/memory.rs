@@ -3,7 +3,10 @@
 use std::collections::HashMap;
 use wgpu::Device;
 
+mod budget;
 mod groups;
+
+pub use budget::Budget;
 
 /// 图形设备占用的显存（含显卡可见的内存）。
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
@@ -16,6 +19,8 @@ pub struct GpuMemory {
     pub items: Vec<MemoryUse>,
     /// 按用途合计，顺序固定，没用到的用途也在。
     pub groups: Vec<MemoryUse>,
+    /// 系统给的显存上限和实际占用；查不到时为 `None`。
+    pub budget: Option<Budget>,
 }
 
 /// 同名资源的合计。
@@ -42,6 +47,7 @@ impl GpuMemory {
             used: r.total_allocated_bytes,
             reserved: r.total_reserved_bytes,
             groups: by_purpose(&items),
+            budget: Budget::of(device),
             items,
         })
     }

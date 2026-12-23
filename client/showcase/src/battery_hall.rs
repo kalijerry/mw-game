@@ -87,7 +87,7 @@ pub const SAMPLE: Sample = Sample {
         (NICKEL, "powder_nickel", 512),
         (LITHIUM, "lithium_salt", 768),
         (GRAPHITE, "graphite_powder", 512),
-        (ALUMINUM, "plate_aluminum", 256),
+        (ALUMINUM, "foil_aluminum", 256),
         (COPPER, "copper_plate", 256),
         (SEPARATOR, "separator_film", 2048),
         (STEEL, "plate_steel", 512),
