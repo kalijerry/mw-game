@@ -5,8 +5,8 @@ use crate::stage::{PlayerStage, PlayerWrite};
 use crate::{Mode, PlayerCore};
 use mw_items::{Inventory, ItemRegistry, PlayerInv};
 
-/// 区域数：0 主背包（含快捷栏）、1 升级槽、2 背部槽、3 收纳包、4 副手、5 合成格、6 饰品槽。
-pub(crate) const AREAS: u8 = 7;
+/// 区域数：0 主背包（含快捷栏）、1 升级槽、2 背部槽、3 收纳包、4 副手、5 合成格、6 饰品槽、7 护甲槽。
+pub(crate) const AREAS: u8 = 8;
 const MODES: [Mode; 2] = [Mode::Survival, Mode::Creative];
 
 fn area(p: &PlayerInv, a: u8) -> &Inventory {
@@ -17,7 +17,8 @@ fn area(p: &PlayerInv, a: u8) -> &Inventory {
         3 => &p.pack,
         4 => &p.off,
         5 => &p.grid,
-        _ => &p.trinkets,
+        6 => &p.trinkets,
+        _ => &p.armor,
     }
 }
 
@@ -29,7 +30,8 @@ fn area_mut(p: &mut PlayerInv, a: u8) -> &mut Inventory {
         3 => &mut p.pack,
         4 => &mut p.off,
         5 => &mut p.grid,
-        _ => &mut p.trinkets,
+        6 => &mut p.trinkets,
+        _ => &mut p.armor,
     }
 }
 
@@ -43,6 +45,9 @@ pub(crate) fn overlay(reg: &ItemRegistry, core: &mut PlayerCore, w: &PlayerWrite
     }
     if let Some(rp) = w.respawn {
         core.respawn = rp;
+    }
+    if let Some(prog) = w.progress {
+        core.progress = prog;
     }
     // 升级槽与背部槽先落，格数跟上之后再写主背包与收纳包。
     for part in [true, false] {
@@ -136,6 +141,9 @@ impl PlayerStage {
         }
         if before.respawn != after.respawn {
             w.respawn = Some(after.respawn);
+        }
+        if before.progress != after.progress {
+            w.progress = Some(after.progress);
         }
         for mode in MODES {
             let (b, a) = (before.inv(mode), after.inv(mode));

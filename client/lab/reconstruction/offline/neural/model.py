@@ -150,6 +150,15 @@ class Net(nn.Module):
         return result, depth
 
 
+def restore(state):
+    """按检查点里的张量形状建出同样宽度的网络并装入。"""
+    weights = state["model"]
+    width = tuple(weights[f"{n}.0.0.weight"].shape[0] for n in ("first", "second", "third"))
+    net = Net(state["route"] == "correct", width)
+    net.load_state_dict(weights)
+    return net.eval()
+
+
 def count(model, correct, h=64, w=64):
     """卷积的乘加次数，按每个输入像素算。"""
     total = []

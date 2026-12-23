@@ -9,6 +9,7 @@ impl AuthorityState {
         publications: Arc<RwLock<BTreeMap<ChunkPos, Arc<Publication>>>>,
         published_drops: BTreeMap<ChunkPos, BTreeMap<u64, Entity>>,
     ) -> Self {
+        let initial_ms = world.now_ms();
         let last_terrain_rev = world.revision(TERRAIN_ID).unwrap_or(0);
         let last_drops_rev = world.revision(DROPS_ID).unwrap_or(0);
         Self {
@@ -40,6 +41,8 @@ impl AuthorityState {
             )),
             save_dir: std::path::PathBuf::new(),
             resident: Default::default(),
+            last_in_window: Default::default(),
+            force_loaded: Default::default(),
             spawn: None,
             world,
             pack_history: Default::default(),
@@ -77,12 +80,15 @@ impl AuthorityState {
                 )
                 .unwrap(),
             ),
+            physics: Arc::new(mw_physics::PhysicsRegistry::with_defaults()),
+            forces: super::super::forces::ForceHost::new(initial_ms),
             chunk_revs: BTreeMap::new(),
             block_names: blocks.names().to_vec(),
             blocks,
             items,
             grants: AuthorityGrants::new(),
             dirty_chunks: BTreeSet::new(),
+            dwell: mw_world::DwellTracker::new(mw_world::DEFAULT_DWELL_MS),
             publish_dirty: BTreeSet::new(),
             published_drops,
             published_beams: Default::default(),

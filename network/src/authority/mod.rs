@@ -53,6 +53,9 @@ mod command_tests;
 mod command_village;
 mod core_sample;
 mod death;
+mod death_armor;
+#[cfg(test)]
+mod death_armor_tests;
 mod death_commit;
 mod death_query;
 mod death_scatter;
@@ -68,6 +71,8 @@ mod drop_field;
 mod drop_replay;
 mod drop_space;
 #[cfg(test)]
+mod drop_space_accel_tests;
+#[cfg(test)]
 mod drop_space_tests;
 mod economy;
 mod exec;
@@ -78,6 +83,8 @@ mod exec_blocks;
 mod exec_craft;
 mod exec_crew;
 mod exec_deck;
+mod exec_deck_drops;
+mod exec_deck_sight;
 mod exec_factory;
 mod exec_fleet;
 mod exec_intent;
@@ -101,6 +108,7 @@ mod factory_query;
 mod factory_step;
 mod farm;
 mod fishing;
+mod forces;
 mod gate;
 mod grants;
 mod grants_policy;
@@ -110,6 +118,7 @@ mod handoff;
 mod handoff_beat_tests;
 mod handoff_hook;
 mod handoff_replay;
+mod handoff_replay_world;
 mod handoff_rev;
 mod handshake;
 mod hopper;
@@ -151,8 +160,10 @@ mod presence;
 mod publish;
 pub use mw_wire::{
     Aboard, FrameStamp, HeldList, LiftDir, MotionMode, MotionState, MoveMeta, PathStep, PlayerMove,
-    PlayerPath, PlayerPose, Presence, VisiblePlayer, MAX_PATH_STEPS, MAX_STEP_AGE_MS,
+    PlayerPath, PlayerPose, Presence, VisiblePlayer, MAX_PATH_STEPS, MAX_REL_SPEED,
+    MAX_STEP_AGE_MS,
 };
+pub use presence::MoveRejectCounts;
 pub(crate) use presence::PRESENCE_REQUEST;
 mod queue;
 mod recovery;
@@ -173,6 +184,7 @@ mod voyage_freight;
 mod voyage_ledger;
 mod waypoints;
 mod web_exec;
+mod web_orders;
 mod web_snapshot;
 mod web_step;
 mod wildlife;
@@ -226,7 +238,7 @@ pub use mw_runtime::{
 pub use mw_vault_host::{
     Carried, DraftNames, GearOp, Named as RemoteNamed, PlanAsk, RemoteCabinet, RemoteCard,
     RemoteDisk, RemoteLine, RemoteOrder, RemotePage, RemotePlan, RemoteProvider, TerminalView,
-    VaultOp, MAX_MOVE_QTY,
+    VaultOp, MAX_MOVE_QTY, MAX_ORDER_QTY, VAULT_CURSOR,
 };
 pub use pack_wire::physics_registry as pack_physics_registry;
 pub use policy::{validate_display_name, BlastAccess, MAX_DISPLAY_NAME_BYTES};

@@ -3,11 +3,11 @@
 use super::data::{
     ARCHER_COOLDOWN_MS, ARCHER_HOLD_MAX_MM, ARCHER_HOLD_MIN_MM, ARCHER_RANGE_MM, BASE_MOB_DAMAGE,
     MOB_AGGRO_RADIUS_MM, MOB_ARCHER_KIND, MOB_ATTACK_COOLDOWN_MS, MOB_ATTACK_RADIUS_MM,
-    MOB_BLINKER_KIND, MOB_CHASE_SPEED_MM_S, MOB_SHOCKER_KIND, MOB_SPEC,
+    MOB_BLINKER_KIND, MOB_CHASE_SPEED_MM_S, MOB_SHOCKER_KIND,
 };
 use super::driver::CombatHost;
 use super::ground::{line_clear, standable_feet, Ground};
-use mw_behavior::{steer, Heading, Stride};
+use super::idle::{detour, live_poses};
 use mw_combat::{resolve, Elite, NoArmor};
 use mw_runtime::ActorPose;
 
@@ -90,6 +90,12 @@ impl CombatHost {
                 let [x, y, z] = cell;
                 self.send(now_ms, &format!("move {id} {x} {y} {z}"));
             }
+            if self
+                .step_knockback_in_ai(now_ms, id, pose, g, &mut out)
+                .is_some()
+            {
+                continue;
+            }
             let Some(mob) = self.view().enemies.get(&id) else {
                 continue;
             };
@@ -142,6 +148,7 @@ impl CombatHost {
                 );
                 continue;
             };
+            self.reset_despawn_timer(id);
             let rise = rise_of(eye_y);
             // 震荡者贴到触及圈就自爆：不伤玩家，把附近的生物震开，自己消失。
             if mob_is_shocker
@@ -224,7 +231,8 @@ impl CombatHost {
                         3,
                     ) {
                         Some(ground) => ActorPose {
-                            pos_mm: [nx, ground[1] * 1_000, nz],
+                            // 脚下变低时不瞬移下去，保持高度交给重力。
+                            pos_mm: [nx, (ground[1] * 1_000).max(pose.pos_mm[1]), nz],
                             vel_mm_s: [0; 3],
                             yaw_mdeg: yaw,
                         },
@@ -255,37 +263,6 @@ impl CombatHost {
         }
         out
     }
-}
-
-/// 直走不通时绕行一步；`step` 不是向前走时返回 `None`。
-fn detour(g: &dyn Ground, pose: &ActorPose, yaw: i32, step: i64) -> Option<ActorPose> {
-    if step <= 0 {
-        return None;
-    }
-    let stride = Stride {
-        half_width_mm: MOB_SPEC.half_width_mm,
-        length_mm: step,
-        drop: 2,
-    };
-    let facing = Heading::from_yaw(pose.yaw_mdeg);
-    let want = Heading::from_yaw(yaw);
-    let (pos_mm, heading) = steer(&|p| g.cell(p), pose.pos_mm, facing, want, stride)?;
-    Some(ActorPose {
-        pos_mm,
-        vel_mm_s: [0; 3],
-        yaw_mdeg: heading.yaw_mdeg(),
-    })
-}
-
-/// 此刻在世（未自爆）的敌怪，位姿取本轮已算出的最新值。
-fn live_poses(mobs: &[(u64, ActorPose)], out: &AiOutput) -> Vec<(u64, ActorPose)> {
-    mobs.iter()
-        .filter(|(o, _)| !out.bursts.iter().any(|b| b.mob == *o))
-        .map(|&(o, p)| {
-            let latest = out.poses.iter().rev().find(|(i, _)| *i == o);
-            (o, latest.map_or(p, |&(_, q)| q))
-        })
-        .collect()
 }
 
 fn t_x(pose: &ActorPose, dx: i64) -> i64 {

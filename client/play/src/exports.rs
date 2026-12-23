@@ -14,6 +14,9 @@ pub use crate::base_state::{BaseSnapshot, CHESTS_ID, FURNACES_ID};
 pub use crate::blocks::{Hotbar, HOTBAR_NAMES};
 pub use crate::booms::Boom;
 pub use crate::chests::{Chest, ChestStack, Chests, SharedChest, CHEST_SLOTS};
+pub use crate::combat_motion::{
+    hurt_intensity, ActorHurtEvent, HURT_FADE_MS, HURT_HOLD_MS, HURT_TINT, HURT_TOTAL_MS,
+};
 pub use crate::creative::{held_mining_tool, is_weapon};
 pub use crate::debug_probe::{unpack_light, LightLevels};
 pub use crate::dimension_api::main_dimension_slug;
@@ -29,6 +32,7 @@ pub use crate::furnaces::{
     fuel_burn_ms, Furnace, FurnaceCell, FurnaceStack, FurnaceWrite, Furnaces, SharedFurnace,
     FURNACE_BLOCK, FURNACE_FUEL_SLOT, FURNACE_INPUTS, FURNACE_OUTPUT_SLOT, FURNACE_SLOTS,
 };
+pub use crate::fx_events::FxEvent;
 pub use crate::game::{FrameOutput, LoadingReadiness, OpenRequest, OpenStage, VoxelGame};
 pub use crate::hunger::{level_key, level_of, HungerView, EAT_MS};
 pub use crate::life::{Death, VitalsView};
@@ -44,10 +48,10 @@ pub use crate::registry_setup::{build_physics_with, default_items, physics_regis
 pub use crate::remote::{decode_server_inventory, RemoteClick, RemoteCmd, Tell};
 pub use crate::remote_life::{RemoteActor, RemoteDrop};
 pub use crate::saving_meta::SaveNotice;
-pub use crate::sculpt::{SculptBrushRequest, SculptRequest};
+pub use crate::sculpt::{RemoteSculpt, SculptBrushRequest, SculptRequest};
 pub use crate::spaces::{
-    DeckPose, RemoteDecks, RingPlan, RingReadout, RingSpinMode, SpaceBlockAction, SpaceBlockCue,
-    Stance,
+    Craft, Dash, DashHint, DeckPose, RemoteDecks, RingPlan, RingReadout, RingSpinMode,
+    SpaceBlockAction, SpaceBlockCue, Stance,
 };
 pub use crate::survival::{Bindings, Hand, Mode, Survival};
 pub use mw_actions::base::locks as lock_ops;
@@ -58,6 +62,7 @@ pub use mw_mod_containers::Access as LockWindow;
 #[cfg(feature = "husbandry")]
 pub use mw_mod_husbandry::{HusbandrySnapshot, APIARY_SITES_ID, INDUSTRIAL_BLOCK, WOOD_BLOCK};
 pub use mw_runtime::profile::{SimMode, WorldProfile};
+pub use mw_runtime::Residency;
 pub use mw_runtime::{
     MissingPackPolicy, PackPlan, PackRequirements, RequiredPack, RequirementMismatch, SavedPacks,
     SemVer, SimPool, ThreadBudget, ThreadMode, ENGINE_VERSION, SAVED_PACKS_RECORD_KEY,
@@ -89,16 +94,17 @@ pub use {
     crate::structure_view::{CellState, PlanCell, PlanSheet},
     mw_actions::factory::{decode_bind, BIND_KEY, PROGRAM_KEY},
     mw_factory_host::{
-        camera_volume, filter_item, list_item, parse_rule, recipe_item, rule_item, use_notice_key,
-        valve_item, CameraActor, CameraActorKind, CameraScene, CameraView, CameraVolume,
-        GeneratorFuel, GeneratorWindow, HallPrint, Industry, MachineWindow, MissingRow, PipeWindow,
-        RecipeRow, TankCell, TankWindow, WindowState, FILTER_PREFIX, HALL_PRINTS, LIST_PREFIX,
+        camera_volume, filter_item, list_item, parse_rule, recipe_item, rule_item, switch_item,
+        use_notice_key, valve_item, CameraActor, CameraActorKind, CameraScene, CameraView,
+        CameraVolume, GeneratorFuel, GeneratorWindow, HallPrint, Industry, MachineWindow,
+        MissingRow, PipeWindow, RecipeRow, TankCell, TankWindow, WindowState, FILTER_PREFIX,
+        HALL_PRINTS, LIST_PREFIX,
     },
     mw_logistics::tag_look::{TagLook, NAME_MAX},
     mw_mod_structure::kiln_bricks,
     mw_packs::{
         gap_cell, parse_put, parse_station_valve, parse_take, SiteAction, SitePage, SiteValue,
-        LAB_TERMINAL_BLOCK, SCRAM_ALL,
+        LAB_TERMINAL_BLOCK, SCRAM_ALL, SWITCH_OFF, SWITCH_ON,
     },
 };
 #[cfg(feature = "vault")]
@@ -110,4 +116,5 @@ pub use {
     crate::vault_disks::{disk_stack, stack_disk, PortUse, RackUse, DISK_ENTRY},
     crate::vault_drive::DriveSlot,
     crate::vault_region::REGION_ENTRY,
+    mw_vault_host::DiskUse as VaultDiskUse,
 };

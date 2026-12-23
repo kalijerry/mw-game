@@ -4,7 +4,10 @@ use crate::inventory::Inventory;
 use crate::item::{DataError, ItemRegistry, ItemStack};
 
 mod file;
-pub use file::{player_file_from_json, player_file_to_json, PlayerFileError};
+pub use file::{
+    player_file_from_json, player_file_to_json, player_file_with_progress_from_json,
+    player_file_with_progress_to_json, PlayerFileError,
+};
 
 const VERSION: u32 = 1;
 
@@ -120,6 +123,9 @@ struct PlayerData {
     /// 饰品槽；只在非空时写出。
     #[serde(default, skip_serializing_if = "Option::is_none")]
     trinkets: Option<InventoryData>,
+    /// 护甲槽；只在非空时写出。
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    armor: Option<InventoryData>,
 }
 
 fn data_of(reg: &ItemRegistry, inv: &Inventory) -> InventoryData {
@@ -153,6 +159,12 @@ pub fn player_to_json(reg: &ItemRegistry, p: &crate::PlayerInv) -> String {
             .iter()
             .any(Option::is_some)
             .then(|| data_of(reg, &p.trinkets)),
+        armor: p
+            .armor
+            .slots()
+            .iter()
+            .any(Option::is_some)
+            .then(|| data_of(reg, &p.armor)),
     })
     .expect("玩家物品可序列化")
 }
@@ -196,6 +208,12 @@ pub fn player_from_json(reg: &ItemRegistry, text: &str) -> Result<crate::PlayerI
         p.trinkets = inv_of(reg, worn)?;
         if p.trinkets.len() != crate::player_trinkets::TRINKET_SLOTS {
             return Err(DataError("饰品槽数量不对".into()));
+        }
+    }
+    if let Some(worn) = &data.armor {
+        p.armor = inv_of(reg, worn)?;
+        if p.armor.len() != crate::armor::ARMOR_SLOTS {
+            return Err(DataError("护甲槽数量不对".into()));
         }
     }
     p.select(data.selected);

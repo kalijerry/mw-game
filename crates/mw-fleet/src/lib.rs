@@ -15,7 +15,9 @@
 #![warn(missing_docs)]
 #![forbid(unsafe_code)]
 
+mod bodies;
 mod catalog;
+mod catch;
 mod deploy;
 mod edit;
 mod fleet;
@@ -24,6 +26,7 @@ mod ground;
 mod guess;
 mod heading;
 mod launch;
+mod loose;
 mod mirror;
 mod moving;
 mod note;
@@ -32,13 +35,16 @@ mod pocket;
 mod run;
 mod seen;
 
+pub use bodies::orphans;
 pub use catalog::{
     Catalog, BURNER, CORE, ENGINE, ENVELOPE, FIN, GYRO, PROPELLER, ROTOR, WHEEL, WING,
 };
+pub use catch::catches;
 pub use deploy::Kit;
 pub use fleet::{Fleet, Lost};
 pub use gather::{Stop, MOST};
 pub use heading::Heading;
+pub use loose::LOOSE_MOST;
 pub use mirror::Playback;
 pub use moving::{Gear, Moving};
 pub use note::{decode_note, VehicleNote, NOTE_VERSION};
@@ -49,4 +55,4 @@ pub use seen::{DeckEdit, VehicleAsk, VehicleBlocks, VehicleFrame, VehicleView};
 // 宿主接线要用到的上下游类型。
 pub use mw_physics::{FrameSample, GravitySample, PhysicsError, UniformGravity};
 pub use mw_space_store::{Moved, Place, SpaceKey, Spaces};
-pub use mw_vehicle::{Controls, OriginAndCenter, Status, Tune};
+pub use mw_vehicle::{Controls, DeckContactReport, OriginAndCenter, RingDeck, Status, Tune};

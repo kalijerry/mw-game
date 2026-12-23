@@ -10,7 +10,7 @@ import time
 import torch
 
 from data import clips, frames, load
-from model import Net, count, warp, dilate
+from model import Net, count, dilate, restore, warp
 
 LENGTH = 8
 
@@ -31,14 +31,20 @@ def edges(x):
     return x[..., 1:, :] - x[..., :-1, :], x[..., :, 1:] - x[..., :, :-1]
 
 
-def loss_of(model, seq):
+def loss_of(model, seq, teacher=None):
     """颜色误差，加清晰度（相邻像素差），加沿运动方向的帧间残差变化。"""
     history = depth = previous = None
+    taught = taught_depth = None
     total = 0
     for t, f in enumerate(seq):
         out, depth_now = model(f, history, depth)
         residual = out - f["reference"]
         step = residual.abs().mean()
+        if teacher is not None:
+            # 蒸馏：老师走自己的历史，学生顺带贴近老师；主监督仍是参考。
+            with torch.no_grad():
+                taught, taught_depth = teacher(f, taught, taught_depth)
+            step = step + 0.5 * (out - taught).abs().mean()
         step = step + 0.5 * sum(
             (a - b).abs().mean() for a, b in zip(edges(out), edges(f["reference"]))
         )
@@ -62,11 +68,15 @@ def main():
     p.add_argument("--seed", type=int, default=2301)
     p.add_argument("--threads", type=int, default=4)
     p.add_argument("--resume")
+    p.add_argument("--width", default="12,24,32", help="三层通道数")
+    p.add_argument("--teacher", help="蒸馏用的大网络检查点")
     a = p.parse_args()
     torch.set_num_threads(a.threads)
     torch.manual_seed(a.seed)
     rng = random.Random(a.seed)
-    model = Net(a.route == "correct")
+    width = tuple(map(int, a.width.split(",")))
+    model = Net(a.route == "correct", width)
+    teacher = restore(torch.load(a.teacher, weights_only=True)) if a.teacher else None
     print(f"参数 {sum(x.numel() for x in model.parameters())}，"
           f"每输入像素乘加 {count(model, a.route == 'correct'):.0f}", flush=True)
     opt = torch.optim.AdamW(model.parameters(), lr=2e-3, weight_decay=1e-4)
@@ -92,7 +102,7 @@ def main():
         sequence = batch(data, a.batch, a.crop, rng)
         # 半精度只用来加速卷积（CPU 的矩阵指令），权重仍是单精度。
         with torch.autocast("cpu", dtype=torch.bfloat16):
-            loss = loss_of(model, sequence)
+            loss = loss_of(model, sequence, teacher)
         opt.zero_grad()
         loss.backward()
         torch.nn.utils.clip_grad_norm_(model.parameters(), 1.0)

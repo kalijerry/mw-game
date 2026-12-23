@@ -1,6 +1,6 @@
 //! 由调用方提供真实世界画面的训练序列。固定写入训练集，并带上现有算法的输出，
 //! 供“在现有结果上修正”的网络当输入；监督目标仍然只有高采样参考。
-use super::{export::Clip, Settings};
+use super::{export::Clip, Options, Settings};
 use mw_graphics::Renderer;
 use mw_scene::scene::Frame;
 use std::path::Path;
@@ -37,6 +37,7 @@ pub fn export_world<'a>(
         path: clip.path,
         seed: clip.seed,
         settings: clip.settings,
+        options: Options::default(),
         compare: true,
     }
     .write(out, gpu, camera, animate)

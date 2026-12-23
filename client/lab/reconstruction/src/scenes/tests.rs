@@ -83,7 +83,44 @@ fn route_switches_leave_the_default_and_animation_clock_alone() {
         assert_eq!(motion.frame(0).eye == motion.frame(31).eye, seed == 2400);
     }
     let stress = make(2562, Route::Stress);
-    assert_eq!(stress.frame(0).eye.x, 1.6);
+    assert_eq!(stress.frame(0).eye.x, f64::from(1.6_f32));
     assert_eq!(stress.frame(31).eye.z, 8.);
     assert!(stress.frame(31).eye.x < -1.5);
+}
+
+#[test]
+fn paired_layouts_keep_seed_partition_and_have_distinct_views_and_meshes() {
+    for scene in Scene::ALL {
+        let old = Sequence::for_route(Split::Train, scene, 22, Route::Motion);
+        let mut extra = Sequence::for_route(Split::Train, scene, 22, Route::Motion);
+        extra.extra = true;
+        assert_eq!(old.seed(), extra.seed());
+        assert_eq!(old.path(), extra.path());
+        assert_ne!(old.hour(), extra.hour());
+        assert_ne!(old.frame(0).eye, extra.frame(0).eye);
+        assert_ne!(old.frame(0).forward, extra.frame(0).forward);
+        let land = extra.terrain().unwrap();
+        assert!(land
+            .meshes
+            .iter()
+            .all(|m| m.opaque.is_valid() && m.translucent.is_valid()));
+        let has_water = land
+            .meshes
+            .iter()
+            .flat_map(|m| &m.translucent.vertices)
+            .any(|v| v.flags & flags::LIQUID != 0);
+        assert_eq!(has_water, matches!(scene, Scene::Rain | Scene::Turn));
+        assert_eq!(
+            land.meshes.iter().any(|m| !m.lamps.is_empty()),
+            scene != Scene::Meadow
+        );
+        let mesh_counts = |terrain: &terrain::Terrain| {
+            terrain
+                .meshes
+                .iter()
+                .map(|m| (m.opaque.vertices.len(), m.translucent.vertices.len()))
+                .collect::<Vec<_>>()
+        };
+        assert_ne!(mesh_counts(&old.terrain().unwrap()), mesh_counts(&land));
+    }
 }

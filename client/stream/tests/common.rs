@@ -38,6 +38,7 @@ pub fn streamer_lod(
         max_generating: threads * 4,
         max_snapshots: 24,
         lod,
+        ..StreamConfig::default()
     };
     ChunkStreamer::new(
         Arc::new(WorldGen::standard(seed, palette)),
@@ -59,11 +60,12 @@ impl Shown {
     pub fn apply(&mut self, u: mw_stream::StreamUpdate) {
         self.evicted.extend(u.evicted);
         for m in u.meshes {
-            if let Some(old) = self.meshes.get(&m.key) {
+            let key = m.key.map(|v| i32::try_from(v).expect("chunk key fits i32"));
+            if let Some(old) = self.meshes.get(&key) {
                 assert!(m.revision > old.revision, "revision must grow");
             }
-            *self.builds.entry(m.key).or_default() += 1;
-            self.meshes.insert(m.key, m);
+            *self.builds.entry(key).or_default() += 1;
+            self.meshes.insert(key, m);
         }
         for k in u.removed {
             assert!(

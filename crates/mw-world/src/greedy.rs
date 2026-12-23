@@ -1,8 +1,8 @@
 //! 合并面网格：同一方向、同一层里属性相同的相邻面合成一个矩形。
 //! 四角遮蔽与光照不一致的面不合并，保证画面与逐面网格一致。
 //!
-//! 分三步：[`crate::cull`] 用位运算得出露出的面，[`crate::shade`] 只给这些面算遮蔽和光照，
-//! 这里再按行合并。[`cube_quads`] 给出的是矩形而不是顶点，换几何格式时从它接。
+//! 分三步：`cull` 用位运算得出露出的面，`shade` 只给这些面算遮蔽和光照，
+//! 这里再按行合并。`cube_quads` 给出的是矩形而不是顶点，换几何格式时从它接。
 
 use crate::block::BlockRegistry;
 use crate::bushy::mesh_bushy;
@@ -18,6 +18,7 @@ use crate::shade::LightSums;
 use crate::special::mesh_special;
 use crate::world::BlockAccess;
 
+/// 合并面网格生成器：同一层里属性相同的相邻面合成一个矩形，结果与逐面网格一致。
 #[derive(Clone, Copy, Debug, Default)]
 pub struct GreedyMesher;
 
@@ -120,7 +121,14 @@ fn cube_face(s: &Sampler, sums: &LightSums, fi: usize, axes: [usize; 3], at: [us
     let joined = me.joins_slope && axes[0] != 1 && look(front - STRIDE[1]).joins_slope;
     let c = sums.corners(front, step[1], step[2]);
     let info = FaceInfo {
-        texture: me.textures[if joined { TOP } else { fi }],
+        texture: match &me.joins {
+            Some(joins) => joins.tile(Face::ALL[fi], |d| {
+                let step: isize = (0..3).map(|a| d[a] as isize * STRIDE[a] as isize).sum();
+                let codes = s.buf.codes();
+                codes[index.wrapping_add_signed(step)] == codes[index]
+            }),
+            None => me.textures[if joined { TOP } else { fi }],
+        },
         flags: if fi == TOP { me.top_flags } else { me.flags },
         ao: c.ao,
         sky: c.sky,

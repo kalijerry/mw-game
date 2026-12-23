@@ -40,6 +40,7 @@ mod industry;
 mod inline_host;
 mod machine_window;
 mod meter_log;
+mod monitor;
 mod motion;
 mod outage;
 mod pipe_cycle;
@@ -56,6 +57,7 @@ mod pumped_store;
 mod recipe_api;
 mod remote_use;
 mod residency;
+mod rigs;
 mod rules;
 pub use mw_filter::SCRIPT_PREFIX;
 pub use rules::select_rule;
@@ -74,6 +76,7 @@ mod slices;
 mod source;
 mod spectacle;
 mod state;
+mod state_save;
 mod station_view;
 mod structure_shapes;
 mod switch_use;
@@ -109,16 +112,18 @@ pub use mw_camera::{
 pub use mw_machine::{press_line, GridHealth, Haul, PowerClass};
 pub use mw_mod_camera::CameraView;
 pub use mw_mod_factory::{
-    cover_item, inline_item, parse_cover, parse_inline, CoverWant, InlineWant,
+    cover_item, inline_item, parse_cover, parse_inline, CoverWant, InlineWant, COVER_PREFIX,
 };
 pub use mw_mod_factory::{
     faces_item, filter_item, list_item, parse_recipe, parse_rule, recipe_item, rule_item,
-    use_notice_code, use_notice_key, valve_item, FILTER_PREFIX, LIST_PREFIX, RULE_PREFIX,
+    switch_item, use_notice_code, use_notice_key, valve_item, FILTER_PREFIX, LIST_PREFIX,
+    RULE_PREFIX,
 };
 pub use mw_mod_plant::{HallView, PortKind as PlantPort};
 pub use mw_mod_storage::PumpedReadout;
 pub use pipe_window::PipeWindow;
 pub use plan_sheet::{CellState, PlanSheet, DIAGRAM_LIMIT};
+pub use plants::is_plant_piece;
 pub use site_host::{Dismantled, SiteBinding, SiteHost, DOMAIN_PREFIX};
 pub use site_press::{SiteCommand, SiteResolver, SITE_SPEC};
 pub use state::FactoryState;

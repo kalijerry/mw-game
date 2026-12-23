@@ -103,6 +103,18 @@ pub const ARCHER_SPAWN_PERCENT: u32 = 35;
 pub const SPAWN_INTERVAL_MS: u64 = 5_000;
 /// 同时存在的敌怪上限。
 pub const MAX_HOSTILE_MOBS: usize = 6;
+/// 临时敌怪开始累计远离消失计时的三维距离阈值（毫米，32 格）。
+pub const MOB_DESPAWN_IDLE_MM: i64 = 32_000;
+/// 刷怪名额统计半径（毫米，64 格）：只统计目标玩家此三维距离内的活跃敌怪。
+pub const MOB_CAP_RADIUS_MM: i64 = 64_000;
+/// 临时敌怪立即消失的三维距离阈值（毫米，128 格）。
+pub const MOB_DESPAWN_FAR_MM: i64 = 128_000;
+/// 临时敌怪远离超过 [`MOB_DESPAWN_IDLE_MM`] 后，开始掷骰消失前须累计的游戏时间（毫秒，30 秒）。
+pub const MOB_DESPAWN_DELAY_MS: u64 = 30_000;
+/// 临时敌怪达到 [`MOB_DESPAWN_DELAY_MS`] 后，每隔该游戏时间掷骰判定一次（毫秒，1 秒）。
+pub const MOB_DESPAWN_CHECK_MS: u64 = 1_000;
+/// 临时敌怪每次远离消失掷骰的移除概率分母（1/40）。
+pub const MOB_DESPAWN_CHANCE_DENOM: u32 = 40;
 
 /// 敌怪的生物规格。移动由玩法包接管，所以被动速度为 0；默认是临时个体，精英另按个体改为常驻。
 pub const MOB_SPEC: ActorSpec = ActorSpec {
@@ -154,5 +166,20 @@ pub fn weapon_damage(key: Option<&str>) -> u32 {
         Some(IRON_SWORD) => IRON_SWORD_DAMAGE,
         Some(WOODEN_SWORD) => WOODEN_SWORD_DAMAGE,
         _ => FIST_DAMAGE,
+    }
+}
+
+/// 铁剑击退参数：比木剑略强。
+pub const IRON_SWORD_KNOCKBACK: mw_combat::KnockbackProfile = mw_combat::KnockbackProfile {
+    horiz_mm_s: 6_800,
+    vert_mm_s: 3_000,
+    sprint_horiz_mm_s: 2_000,
+};
+
+/// 手持物品对应的基础击退参数（数据驱动，默认约水平 6 m/s、竖直 3.5 m/s）。
+pub fn weapon_knockback(key: Option<&str>) -> mw_combat::KnockbackProfile {
+    match key {
+        Some(IRON_SWORD) => IRON_SWORD_KNOCKBACK,
+        _ => mw_combat::DEFAULT_WEAPON_KNOCKBACK,
     }
 }

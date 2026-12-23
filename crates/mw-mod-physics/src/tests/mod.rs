@@ -1,8 +1,11 @@
 //! 物理域测试。夹具 [`Host`] 用 `mw_world` 的世界与注册表实现只读视图。
 
+mod bodies;
 mod codec;
 mod domain;
+mod falling;
 mod flood;
+mod leaves;
 mod notice;
 mod parity;
 mod schedule;
@@ -55,6 +58,7 @@ impl Host {
             .register_fluid(FluidSpec {
                 name: "base:water".into(),
                 texture: 10,
+                class: mw_world::FluidClass::Water,
                 max_flow: 7,
                 tick_interval: 2,
                 infinite: true,

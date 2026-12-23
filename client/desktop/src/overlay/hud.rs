@@ -9,8 +9,8 @@ use mw_ui::i18n::{tr, tr_args};
 /// 画 HUD 需要的游戏状态，每帧由窗口循环填好。
 pub struct HudInfo<'a> {
     pub pos: Vec3,
-    pub biome: &'a str, // 脚下生态的中文名
-    pub yaw: f32,       // 弧度，0 朝北，顺时针
+    pub biome: &'a str,
+    pub yaw: f32,
     pub pitch: f32,
     pub creative: bool,
     pub flying: bool,
@@ -34,13 +34,12 @@ pub struct HudInfo<'a> {
     /// 左上角的帧率文字（不显示时为空）和平滑后的帧率；F3 调试面板开着时不重复画。
     /// 快捷栏在屏幕上的矩形（界面点数，含缩放）；生命、饱腹、氧气条据此摆放。
     pub hotbar: Option<Rect>,
-    /// 界面缩放。
     pub gui_scale: f32,
     pub fps_line: Option<String>,
     pub fps: f32,
-    /// 随输入设备（键鼠 / 手柄）切换的 HUD 底部按键提示。
     pub prompt_hint: Option<String>,
-    /// F3 面板里追加的世界信息行（准星方块、光照、视角），精简模式下不画。
+    pub dash: Vec<String>,
+    pub in_lava: bool,
     pub extra: Vec<String>,
 }
 
@@ -83,6 +82,9 @@ impl Overlay {
     pub fn draw(&self, ctx: &egui::Context, info: &HudInfo) {
         let p = ctx.layer_painter(LayerId::new(Order::Foreground, "mw-hud".into()));
         let screen = ctx.content_rect();
+        if info.in_lava {
+            self.draw_lava_veil(&p, screen);
+        }
         if self.map.open {
             self.draw_full_map(ctx, &p, info);
             return;
@@ -91,7 +93,7 @@ impl Overlay {
         let mut stage = super::stage::hud_stage(screen, hotbar, info);
         if self.shown {
             let mut y = 12.;
-            if self.minimap {
+            if self.minimap && !self.window_open {
                 y = self.draw_minimap(ctx, &p, info, &mut stage);
                 let right = Pos2::new(screen.right() - 12., y);
                 let (v, name) = (info.pos, info.biome);
@@ -100,27 +102,9 @@ impl Overlay {
                 stage.reserve("coords", Layer::Hud, super::stage::to_layout(r));
                 y = r.bottom() + 6.;
             }
-            let phase = if self.clock.is_day() {
-                "desk.hud.day"
-            } else {
-                "desk.hud.night"
-            };
-            let clock = format!("{} {}", self.clock.text(), tr(phase));
-            let clock = if self.clock.frozen() {
-                tr_args("desk.hud.clock_frozen", &[("clock", &clock)])
-            } else {
-                clock
-            };
-            let r = label(
-                &p,
-                Pos2::new(screen.right() - 12., y),
-                Align2::RIGHT_TOP,
-                &clock,
-                14.,
-                Color32::from_gray(225),
-            );
-            stage.reserve("clock", Layer::Hud, super::stage::to_layout(r));
-            self.draw_net_badge(&p, screen, r.bottom() + 6.);
+            if !self.window_open {
+                self.draw_clock(&p, screen, y, &mut stage);
+            }
             self.draw_goal(&p, info);
             self.draw_status(&p, &mut stage, info);
             self.draw_speed_dial(&p);

@@ -35,11 +35,11 @@ pub(crate) struct Refund {
 /// 每步最多碎多少格，免得一次大撞拖慢一帧；剩下的下一步继续碎。
 const LIMIT: usize = 512;
 /// 每格分到的冲量低于这个数时不用细查。
-const QUIET: f32 = 6.0;
+const QUIET: f32 = 8.5;
 /// 攒下的冲量每步留多少。
 const FADE: f32 = 0.75;
 /// 车轮两格以内的格子耐撞多少倍：轻轻一碰就掉轮子的话，车会一头栽在地上，看着像没有重力。
-const AXLE: f32 = 8.0;
+const AXLE: f32 = 11.5;
 /// 至少这么结实的才撑得住车轮，玻璃和布照旧一碰就碎。
 const FIRM: f32 = 40.0;
 /// 一次接触最多查这么大的范围，格。
@@ -85,6 +85,14 @@ fn crush(s: &Scene, pair: &ContactPair, out: &mut Broken) {
         Side::new(s, hold[0], *a.position()),
         Side::new(s, hold[1], *b.position()),
     ];
+    let is_loose = |x: &Side| {
+        x.craft
+            .is_some_and(|id| s.crafts.get(&id).is_some_and(|c| c.loose))
+    };
+    // 无核心下落体不自碎、不撞碎地形，也不因碰撞产生碎裂冲量返还。
+    if is_loose(&sides[0]) || is_loose(&sides[1]) {
+        return;
+    }
     // 停着时地面托住自重的那部分不算撞击。
     let mass = sides
         .iter()

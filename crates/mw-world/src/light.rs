@@ -18,11 +18,13 @@ mod estimate;
 #[cfg(test)]
 mod incr_tests;
 mod incremental;
+mod open;
 mod plain;
 mod scratch;
 mod seed;
 pub use apply::apply_region;
 pub use estimate::estimate_sky;
+pub use open::estimate_open;
 pub use plain::PlainLight;
 use scratch::{with_scratch, LightScratch};
 use seed::{flood, seed_from_outside};
@@ -47,6 +49,7 @@ fn idx(x: usize, y: usize, z: usize) -> usize {
     (y * N + z) * N + x
 }
 
+/// 默认光照引擎：对脏区块重算周围 3×3×3 区块范围的光照，见模块说明。
 #[derive(Clone, Copy, Debug, Default)]
 pub struct FloodLight;
 

@@ -154,6 +154,10 @@ impl VoxelGame {
         };
         let dims = DimensionTable::for_game(palette_copy, &effective, opened.seed, &cfg, &slots);
         let main_dim_id = mw_worldgen::dimension::DimensionId::main();
+        let physics = Arc::new(crate::registry_setup::build_physics_with(
+            &pack_plan,
+            &effective.packs,
+        )?);
         let mut dim = DimensionInstance::open(
             &registry,
             opened.seed,
@@ -164,8 +168,16 @@ impl VoxelGame {
             cfg,
             Arc::new(move |id| mapper.slot(id)),
         )?;
+        if let Some(maker) = dims.maker() {
+            dim.streamer
+                .bind_clean_cache(main_dim_id.as_str(), opened.seed, maker.clean_cache());
+        }
         let bindings = Bindings::new(&*registry, &dim.simulation.state().base.items);
-        let mut player = Player::new(opened.feet, PlayerConfig::default());
+        let player_cfg = PlayerConfig {
+            physics: Arc::clone(&physics),
+            ..PlayerConfig::default()
+        };
+        let mut player = Player::new(opened.feet, player_cfg);
         if let Some(m) = opened.player_motion {
             if !m.migrated_from_legacy && m.dim == main_dim_id.as_str() {
                 match m.space {
@@ -188,6 +200,7 @@ impl VoxelGame {
         life.dom.register_foods(&dim.simulation.state().base.items);
         life.respawn = opened.respawn;
         life.respawn_bed = opened.respawn_bed;
+        let dwell_ms = crate::dwell::read_threshold(opened.saving.as_ref());
         Self {
             remote_edits: None,
             vehicles: Default::default(),
@@ -195,6 +208,8 @@ impl VoxelGame {
             dim,
             dims,
             registry,
+            physics,
+            forces: Default::default(),
             player,
             hotbar,
             slots,
@@ -206,6 +221,7 @@ impl VoxelGame {
             saving: opened.saving,
             player_slot: crate::player_record::PlayerSlot::new(opened.player_record),
             manual_autosave: false,
+            dwell: mw_world::DwellTracker::new(dwell_ms),
             profile: opened.profile,
             #[cfg(feature = "factory")]
             industry_pool,
@@ -230,6 +246,7 @@ impl VoxelGame {
             pack_requirements,
             feed: Default::default(),
             block_tiles: Default::default(),
+            fx: Default::default(),
             in_hand: None,
         }
         .with_container_guards()

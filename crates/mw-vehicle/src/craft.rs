@@ -30,6 +30,8 @@ pub struct Status {
     pub buoyant: f32,
     /// 船舱进水的平均程度，0 到 1。
     pub flood: f32,
+    /// 抬头起飞至少要多快；没有机翼的没有。
+    pub takeoff: Option<f32>,
     /// 停稳休眠了。休眠的载具几乎不花计算。
     pub asleep: bool,
 }
@@ -68,10 +70,12 @@ pub(crate) struct Craft {
     pub slack: f32,
     /// 车轮压在别的载具上的力，那辆醒着时要一直给它。
     pub presses: Vec<Press>,
+    /// 是否为无核心下落体：锁住转动，不自碎也不撞碎地形。
+    pub loose: bool,
 }
 
 impl Craft {
-    pub fn new(grid: Grid, body: RigidBodyHandle, tune: &Tune) -> Self {
+    pub fn new(grid: Grid, body: RigidBodyHandle, tune: &Tune, loose: bool) -> Self {
         let mut c = Self {
             grid,
             body,
@@ -90,6 +94,7 @@ impl Craft {
             todo: Vec::new(),
             slack: 0.0,
             presses: Vec::new(),
+            loose,
         };
         c.refresh(tune);
         c
@@ -215,6 +220,7 @@ impl Craft {
             heat: self.heat,
             buoyant: self.full_lift(tune) / (self.mass * tune.gravity),
             flood: if all > 0.0 { wet / all } else { 0.0 },
+            takeoff: self.works.takeoff_speed(self.mass, tune),
             asleep,
         }
     }

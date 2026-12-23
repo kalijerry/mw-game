@@ -42,6 +42,7 @@
 - `mw-enclosure` 只做自由围合空间的成形检测（巨型厂房用，见 #1531）：按列保存内部游程，返回缺口坐标与边界摘要，检测按格数预算分步推进，改动只重检碰到的那一间。哪些方块算墙和门由调用方分类，不认识厂房条件、机器与内容分片。
 - `mw-plant-hall` 是厂房条件与洁净度模型（见 #1531）：在 `mw-enclosure` 给出的内部上汇总能力点、按类型条件表列缺项、按游戏时间整数推进洁净度、判定嵌套层数。条件表由内容层声明，不认识设备与配方。
 - `mw-plant-line` 是整厂聚合运算（见 #1531）：同型号同配方设备合成工位组按 50 毫秒游戏刻推进，在制批次按进度合批记数，物料账分在途、库存、预留、待发与已交付，吞吐与缓冲按件计、流体每 100 毫升折一件。只用 `mw-machine` 的配方类型，不读世界与厂房条件；逐台参考实现只在测试里。
+- `mw-plant-parts` 是组件拼成的设备怎么分组：收下各件占的长方体和用途，按有一面相贴连成组，给出哪些工位配得上控制柜、配电柜和上下料台、缺哪种。只用 `mw-world` 的坐标，不认识方块名称、配方、电力和存档；`mw-mod-plant` 和 `mw-mod-machine`（不进厂房的大机器）用它。
 - `mw-zone` 是网络的分区排队与借用（见 `docs/design/foundation/breathing-network.md`）：按 50 毫秒游戏刻做排队请求，本区先做、余力借相邻分区一跳，整数确定、可存读。无任何依赖，不认识世界、物品和电；分区划分、花费和缓存由库网一侧决定。尚未接入游戏。
 - `mw-ring` 是巨构大环的环面坐标：把环的表皮摊平成 480×80、两个方向首尾相接的方格地，与世界坐标互换，并给出朝上方向、长度拉伸、哪些格能盖和重力范围。无任何依赖，不认识方块、玩家、存档和图形。甲板能盖能挖，圆弧边缘只能走。尚未接入游戏。
 - `mw-motion` 是会动的空间的姿态：给定游戏时间，直接算出一套方块格子的位置、朝向、线速度和角速度，支持平滑变速、停到整数分度、一个空间挂在另一个空间上。姿态不逐帧累加，存档和联机只需几个数。无任何依赖，不认识方块、玩家、存档和图形。尚未接入游戏。
@@ -95,6 +96,7 @@
 - `client/lab/occlusion`（`mw-lab-occlusion`）是遮挡剔除实验，只经 `mw_graphics::voxel::cull` 接入渲染器；桌面端在 `lab` 编译开关下装配。
 - `client/horizon`（`mw-horizon`）是最高档的超远视距，经 `mw_graphics::effect` 在天空像素上追踪高度场；高度场由桌面端用 `mw_play::FarTerrain` 在后台算好喂入。
 - `client/radiance`（`mw-radiance`）是最高档的光追全局光照，经 `mw_graphics::effect` 接入、用 `mw_graphics::grid` 步进；体素网格由桌面端喂入。
+- `client/blastfx`（`mw-blastfx`）是最高档的爆炸烟火，经 `mw_graphics::effect` 接入，在显卡上推演一片格数固定的热气流；爆炸事件、引信和方块查询由桌面端的 `blast_view` 喂入，碎块和镜头震动也在那里。
 - `client/lab/reconstruction`（`mw-lab-reconstruction`）只做[离屏训练和画质评测](client/lab/reconstruction/README.md)。图形后端通过 `training-capture` 导出只读像素，桌面端可选 `reconstruction` 只用于复用验收景观，训练工具不进游戏和服务端。
 - `mw-gates` 处理区域通行资格、门网络与封闭领域规则，只返回通行结果和状态变化，世界转移由调用者完成。试验地块的分配记录也在此。
 - `mw-gear` 是组装工具的无图形核心：材料表、部件、耐久/效率/硬度公式、破坏时间、损坏修复与浇铸熔池记账，不依赖任何其他项目模块，规则见 `docs/design/tools/modular-tools.md`。
@@ -103,7 +105,8 @@
 - `mw-endgame-grid` 把 `mw-endgame` 的规则接到电网：解析炉、催化熔炉、微粒收集器是 `PowerClient`（满额拿到电才走进度，字节快照由上层按方块位置存档），储能塔是电网里的一个 `Store`（加层、拆层保护、充满/耗尽时刻）。只依赖 `mw-endgame` 与 `mw-power`，不读世界。
 - `mw-vault-site` 把库网接进世界：从方块事件记下线缆、控制核和设备的摆放，交给 `mw-vault` 算通道并按位置给出结果，保管盘架里的盘并编成按名称记物品的字节。不含窗口、输入和存档文件格式。
 - `mw-survey` 维护勘探记录、知识等级、探测器扫描、勘测卷、已见区块集合与只读查询，按存档接口持久化，不依赖 `mw-world` 或地图绘制；聊天坐标解析与地表瓦片缓存归 `mw-map`，个人路标与死亡点归 `mw-mod-waypoints`。
-- `mw-items` 提供物品、背包、合成格和配方的数据模型。初始目录为空，注册表只解析宿主给出的内容，存档只写字符串标识。
+- `mw-enchant` 是铭刻附魔纯规则库：24 条常规与 5 条禁忌词条目录、8 组共鸣判定、有界 323 格环境共鸣阵扫描、SplitMix64 三路线预览生成、融合/拓印/祛魔计划校验、`ench.v1` 编解码与只读外部加值钩子。零项目依赖、零外部依赖，纯整数运算，不依赖 `mw-magic`。
+- `mw-items` 提供物品、背包、合成格和配方的数据模型。初始目录为空，注册表只解析宿主给出的内容，存档只写字符串标识。薄接入 `mw-enchant`（`ench.v1` 与 `PlayerProgress`）。
 - `mw-sandbox` 单独提供基础物品、手工和熔炼配方、建材与家具，仅依赖 `mw-items` 和 `mw-world`。基础沙盒可以独立装配。
 - `mw-content::default_items` 是当前试玩的完整装配入口，依次追加基础沙盒、区域、工厂及库网声明。宿主和界面用同一顺序生成编号。
 - `mw-ui` 把输入事件转成与渲染器无关的绘制命令和界面动作，覆盖快捷栏、背包、机器界面框架、配方查询、暂停菜单与设置。它和 `mw-items` 都不依赖窗口或图形库。设备只实现 `MachineModel` 即可接入机器界面。
@@ -112,7 +115,7 @@
 - `mw-diet` 管理饮食记录、营养、多样性、菜品和厨房加工规则，库存与玩家状态通过输入和结果传递。
 - `mw-machine-ui` 把 `mw-machine` 的机器接成 `mw-ui` 的机器界面：打开时把按物品计数的库存摆成格子，界面操作后把差额写回机器，机器放不下的退还给玩家。物品编号与物品注册表的 `ItemId` 数值一致。
 - `mw-combat` 加载生物定义，用整数规则处理战斗、掉落和生物行为，世界状态由调用方提供。
-- `mw-telemetry` 是运行时遥测：帧时间环、分段耗时、计数器、日志环、CPU 与显卡等系统参数、卡顿检测和只读探针（回环地址，令牌认证）。只依赖 `mw-trace`；桌面客户端用 `--probe` 接入，`mw-mcp` 把探针转成 MCP 工具供 AI 动态分析，见 [开发者工具](docs/guides/devtools.md)。
+- `mw-telemetry` 是运行时遥测：帧时间环、分段耗时、计数器、日志环、CPU 与显卡等系统参数、卡顿检测和探针（回环地址，令牌认证，默认只读；提供 `control` 扩展接口与跨线程邮箱供 `--agent` 宿主登记控制命令）。只依赖 `mw-trace`；桌面客户端用 `--probe` 接入，`mw-mcp` 把探针与动态代理工具转成 MCP 工具，并管理 `mw-agent` / `mw-game --agent` 进程生命周期，见 [开发者工具](docs/guides/devtools.md)。
 - `mw-trace` 是时间线录制：每线程一条无锁环形缓冲，记下每段的起止、数值和帧，卡顿时自动存成带版本号的录制文件。没打开编译特性 `record` 时打点为空。不依赖任何项目模块，由 `mw-telemetry` 重导出，见[引擎调试器](docs/design/foundation/engine-debugger.md)。
 - `mw-trace-model` 把录制整理成泳道、每帧自身耗时、卡顿归因和两份对比，纯计算，只依赖 `mw-trace`。`mw-inspector`（客户端工作区）是引擎调试器窗口，与游戏分两个进程，只经录制文件和本机探针往来。
 - `mw-console-alerts` 对告警做防抖、合并和免打扰处理，只返回通知计划，不连接外部渠道。
@@ -150,7 +153,7 @@
 - `mw-mod-plant` 是巨型工厂厂房的接线模块（见 #1531）：按宿主给的方块对照表认出终端、外壳、设备与出入口，串起 `mw-enclosure`、`mw-plant-hall`、`mw-plant-line`，实物经 `HallIo` 进出、电力由宿主结算，按终端位置存内部游程与边界摘要。固体货在口与设备之间走一段才入账，在途车次只由游戏时间决定（`PlantSite::trips`、`carts`），厂内备料有上限，设备只在所属种类的厂房里算数；由 `mw-factory-host` 接入（`src/plants/` 每座工厂一个数据文件，加一座工厂只加一个文件和一行登记），画面数据是它的 `CartMark`，随 `MWG1` 查询一起下发。
 - `mw-mod-powerplant` 是大型多方块发电设备（大型焚烧炉等）的接线模块：结构蓝图在 `mw-structure::power_plants`，成形后这里按游戏时间运转，把每个能量口经 `mw_machine::Factory::set_site_terminals` 登记成电网发电源，口是普通工场机器（管线照常接），存档按控制器位置记设备状态与发电缓冲。不依赖 `mw-runtime` 与其他接线模块，由 `mw-factory-host` 在结构识别之后驱动，单机与服务端共用。
 - `mw-mod-storage` 是储能结构的接线模块：储能阵列（蓝图 `mw-structure::array_blueprint`）与抽水蓄能站（控制器挨着抽水、水轮机组，正上方 64 格内的水作上水库，只读世界）。抽水蓄能的账用 `mw-gridstore::Station`，抽水机组登记为只收免费余电的小储能、水轮机组登记为优先级 2 的电源，存档域 `workshop_pumped`；单机与服务端经 `mw-factory-host::FactoryState` 接入。
-- `mw-mod-endgame-site` 是终局设备在工场里的站点接线模块，目前接微粒收集器、分层储能塔与天体解析炉。收集器：收集器方块同时是一台无配方的单格机器（输出缓冲供管线与窗口）和电网里的五档负载端子（零容量储能当锚点，与大型发电设备的负载口同法），每个收集单元 `mw-endgame-grid::CollectorUnit` 满额拿到电才走进度，产出由 `mw-factory-host` 在每次推进之后搬进机器输出缓冲，缓冲满了单元攒到上限就停止申请电，存档按方块位置记单元并推进到存档时刻。只依赖 `mw-endgame`、`mw-endgame-grid`、`mw-machine`、`mw-power`、`mw-structure`、`mw-world` 与 `mw-runtime`（清单），不引用宿主与别的接线模块；单机与服务端两个驱动入口都经 `mw-factory-host::FactoryState` 接入。另接分层储能塔（`VaultSite`）：核心成形（蓝图 `mw-structure::vault_blueprint`，布局暂定）后第一个能量口登记成电网储能，容量取 `mw-endgame::vault_tower` 的层数公式，缺稳定器或拆层致存量超容时停止输入输出、存量按核心位置保留，存档进域 `workshop_vault_tower`；这里没有用 `mw-endgame-grid::TowerSite`，因为工场的电网端子由 `Factory` 统一管理。另接天体解析炉（`ResolverSite`）：结构等级三至七各一张蓝图（`mw-structure::resolver_blueprint`，布局暂定），成形后每炉一台 `mw-endgame-grid::ResolverUnit`；样本、产物、工质进出四个口是普通工场机器（解析炉只持弱句柄），能量口是零容量端子，功率在多个能量口间均分；开工要同时备齐样本、20,000 毫升轻质工质气体与高温工质出口 16,000 毫升空位，产物没出清不开下一批；样本产出表暂定且各级共用，样本物品还没有生存获取途径；存档按控制器位置记单元与未搬出的产物（域 `workshop_resolver`）。催化熔炉与恒星熔炉尚未接线。另接批量钻机（`DrillSite`）：钻机放在矿根正上方，按该矿根的成分用 `mw-oredist::BulkDrill` 整批结算，满额供电才走进度，产出攒在站点里、由宿主搬进机器输出缓冲；矿脉成分由 `mw-factory-host` 按 `mw-worldgen` 默认矿床表给出，不挖方块；存档域 `workshop_bulk_drill`。因此本模块还依赖 `mw-oredist`，`mw-factory-host` 还依赖 `mw-worldgen`。另接并行熔炉（`BulkFurnaceSite`）：控制器本身是熔炉机器，3×3×3 机壳（`mw-structure::bulk_furnace_blueprint`，普通版外形，巨构版另做）成形时用 `Machine::set_bulk` 让它一批吞 4096、32768 或 262144 份（暂定），工时与功率按一份算，推进开销不随数量增长；存档域 `workshop_bulk_furnace` 只记成形的控制器与档位。终局分档提量在 `mw-content` 的 `endgame_scale`：储能塔核心、七级解析炉控制器、熔星炉控制器的单件总原料约为 1 亿、10 亿、100 亿块矿（暂定）；机器定义可带 `bulk`，致密压缩机一批并 64 份。
+- `mw-mod-endgame-site` 是终局设备在工场里的站点接线模块，目前接微粒收集器、分层储能塔、天体解析炉与小型催化熔炉。收集器：收集器方块同时是一台无配方的单格机器（输出缓冲供管线与窗口）和电网里的五档负载端子（零容量储能当锚点，与大型发电设备的负载口同法），每个收集单元 `mw-endgame-grid::CollectorUnit` 满额拿到电才走进度，产出由 `mw-factory-host` 在每次推进之后搬进机器输出缓冲，缓冲满了单元攒到上限就停止申请电，存档按方块位置记单元并推进到存档时刻。只依赖 `mw-endgame`、`mw-endgame-grid`、`mw-machine`、`mw-power`、`mw-structure`、`mw-world` 与 `mw-runtime`（清单），不引用宿主与别的接线模块；单机与服务端两个驱动入口都经 `mw-factory-host::FactoryState` 接入。另接分层储能塔（`VaultSite`）：核心成形（蓝图 `mw-structure::vault_blueprint`，布局暂定）后第一个能量口登记成电网储能，容量取 `mw-endgame::vault_tower` 的层数公式，缺稳定器或拆层致存量超容时停止输入输出、存量按核心位置保留，存档进域 `workshop_vault_tower`；这里没有用 `mw-endgame-grid::TowerSite`，因为工场的电网端子由 `Factory` 统一管理。另接天体解析炉（`ResolverSite`）：结构等级三至七各一张蓝图（`mw-structure::resolver_blueprint`，布局暂定），成形后每炉一台 `mw-endgame-grid::ResolverUnit`；样本、产物、工质进出四个口是普通工场机器（解析炉只持弱句柄），能量口是零容量端子，功率在多个能量口间均分；开工要同时备齐样本、20,000 毫升轻质工质气体与高温工质出口 16,000 毫升空位，产物没出清不开下一批；样本产出表暂定且各级共用，样本物品还没有生存获取途径；存档按控制器位置记单元与未搬出的产物（域 `workshop_resolver`）。催化熔炉与恒星熔炉尚未接线。另接批量钻机（`DrillSite`）：钻机放在矿根正上方，按该矿根的成分用 `mw-oredist::BulkDrill` 整批结算，满额供电才走进度，产出攒在站点里、由宿主搬进机器输出缓冲；矿脉成分由 `mw-factory-host` 按 `mw-worldgen` 默认矿床表给出，不挖方块；存档域 `workshop_bulk_drill`。因此本模块还依赖 `mw-oredist`，`mw-factory-host` 还依赖 `mw-worldgen`。另接并行熔炉（`BulkFurnaceSite`）：控制器本身是熔炉机器，3×3×3 机壳（`mw-structure::bulk_furnace_blueprint`，普通版外形，巨构版另做）成形时用 `Machine::set_bulk` 让它一批吞 4096、32768 或 262144 份（暂定），工时与功率按一份算，推进开销不随数量增长；存档域 `workshop_bulk_furnace` 只记成形的控制器与档位。终局分档提量在 `mw-content` 的 `endgame_scale`：储能塔核心、七级解析炉控制器、熔星炉控制器的单件总原料约为 1 亿、10 亿、100 亿块矿（暂定）；机器定义可带 `bulk`，致密压缩机一批并 64 份。
 - `mw-mod-gridstore` 是储能柜、抽水蓄能与输电接线模块，在 `mw-runtime` 中运行储能充放调度、水头调峰、输电容量校验、电力仪表计量与 `GridStoreDispatched` 事件。
 - `mw-mod-research` 是研究解锁图与能级成长接线模块，在 `mw-runtime` 中托管研究拓扑加载、研究台队列与样品扣料、算力按刻推进、能级门禁校验及 `ResearchUnlocked` 事件。
 - `mw-mod-diet` 是饮食与厨房协同接线模块，在 `mw-runtime` 中驱动玩家饥饿与四类营养时间衰减、菜品多样性阶梯加成、本地厨房原子规划扣料与 `MealEaten`/`DishCooked` 事件。

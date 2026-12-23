@@ -15,9 +15,26 @@ electrode_strip | plate violet
 cell_core | coil amber
 green_cell | cell slate
 body_panel | plate slate
+furnace_burden | dust amber
+hot_slab | plaque amber ~heat
 body_frame | plaque slate
 body_wet | plaque water
 body_painted | plaque amber
+lye | dust snow
+alum_liquor | dust bronze
+alum_hydroxide | dust pearl
+alumina | dust glass
+soda_ash | dust slate
+glass_batch | sack slate
+glass_gob | lump amber
+glass_ribbon | plaque water
+glass_sheet | plate water
+glass_blank | plate glass
+substrate_glass | plate teal
+hull_plate | plate steel
+hull_block | plaque steel
+hull_painted | plaque copper
+hull_joined | cart copper
 strain_template | card violet ~tag
 tool_probe_rod | spear ~steel
 capsule_homing | device teal

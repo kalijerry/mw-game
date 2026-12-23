@@ -19,6 +19,7 @@ use mw_world::{BlockPos, ChunkPos, Registry, WorldEvent};
 use std::collections::{BTreeMap, BTreeSet};
 
 mod blocks;
+mod web;
 
 pub(super) struct ServerVault {
     net: VaultNet,
@@ -112,6 +113,7 @@ impl FactoryHost {
         if page.as_ref().is_some_and(RemotePage::stands_alone) {
             return Some(TerminalView {
                 page,
+                disks: v.net.disk_use(at),
                 ..TerminalView::default()
             });
         }

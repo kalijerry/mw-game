@@ -98,7 +98,7 @@ impl Path3 {
             pitch: (self.pitch + self.nod * t).clamp(-80., 60.).to_radians(),
         };
         Frame {
-            eye: self.eye + self.step * t,
+            eye: (self.eye + self.step * t).as_dvec3(),
             forward: look.direction(),
             up: Vec3::Y,
             seconds: t / 60.,
@@ -113,18 +113,39 @@ impl Path3 {
 
     fn pick(dice: &mut Dice, stand: Vec3, facing: f32, built: bool) -> Self {
         let name = dice.pick(&["still", "walk", "walk", "strafe", "turn", "whip"]);
-        let yaw = facing + if built { dice.range(-30., 30.) } else { dice.range(-180., 180.) };
-        let ahead = mw_player::Look { yaw: yaw.to_radians(), pitch: 0. }.direction();
+        let yaw = facing
+            + if built {
+                dice.range(-30., 30.)
+            } else {
+                dice.range(-180., 180.)
+            };
+        let ahead = mw_player::Look {
+            yaw: yaw.to_radians(),
+            pitch: 0.,
+        }
+        .direction();
         let side = ahead.cross(Vec3::Y).normalize();
         let pace = dice.range(0.03, 0.12);
         let (step, turn, nod) = match name {
             "walk" => (ahead * pace, dice.range(-0.4, 0.4), 0.),
-            "strafe" => (side * pace * if dice.next() < 0.5 { 1. } else { -1. }, 0., 0.),
-            "turn" => (ahead * pace * 0.4, dice.range(-1.5, 1.5), dice.range(-0.4, 0.4)),
+            "strafe" => (
+                side * pace * if dice.next() < 0.5 { 1. } else { -1. },
+                0.,
+                0.,
+            ),
+            "turn" => (
+                ahead * pace * 0.4,
+                dice.range(-1.5, 1.5),
+                dice.range(-0.4, 0.4),
+            ),
             "whip" => (Vec3::ZERO, dice.pick(&[-1., 1.]) * dice.range(3., 7.), 0.),
             _ => (Vec3::ZERO, 0., 0.),
         };
-        let high = if !built && dice.next() < 0.2 { dice.range(4., 25.) } else { 0. };
+        let high = if !built && dice.next() < 0.2 {
+            dice.range(4., 25.)
+        } else {
+            0.
+        };
         Path3 {
             name,
             eye: stand + Vec3::Y * (1.62 + high),
@@ -133,7 +154,11 @@ impl Path3 {
             step,
             turn,
             nod,
-            fov: if dice.next() < 0.5 { 70. } else { dice.range(32., 70.) },
+            fov: if dice.next() < 0.5 {
+                70.
+            } else {
+                dice.range(32., 70.)
+            },
         }
     }
 }
@@ -152,7 +177,12 @@ fn stage(game: &mut VoxelGame, gpu: &mut Renderer, kind: &str) {
 }
 
 pub fn run(out: &Path, tier: Tier) -> Result<(), String> {
-    let number = |k: &str, d: u64| std::env::var(k).ok().and_then(|v| v.parse().ok()).unwrap_or(d);
+    let number = |k: &str, d: u64| {
+        std::env::var(k)
+            .ok()
+            .and_then(|v| v.parse().ok())
+            .unwrap_or(d)
+    };
     let seed = number("MW_SEED", 1);
     let spots = number("MW_DATASET_SPOTS", 4);
     let frames = number("MW_STEPS", 24) as u32;
@@ -224,7 +254,7 @@ pub fn run(out: &Path, tier: Tier) -> Result<(), String> {
             // 镜头和前方一小段都要露天，免得整屏贴着一面墙。
             if (0..frames).all(|i| {
                 let f = path.frame(i);
-                open(&game, f.eye) && open(&game, f.eye + f.forward * 2.)
+                open(&game, f.eye.as_vec3()) && open(&game, f.eye.as_vec3() + f.forward * 2.)
             }) {
                 break;
             }
@@ -232,7 +262,9 @@ pub fn run(out: &Path, tier: Tier) -> Result<(), String> {
         }
         let weather_view = RefCell::new(view::WeatherView::default());
         for _ in 0..8 {
-            weather_view.borrow_mut().update(&mut gpu, &game, path.eye, 0.);
+            weather_view
+                .borrow_mut()
+                .update(&mut gpu, &game, path.eye, 0.);
         }
         view::set_submerged(&mut gpu, &game, path.eye);
         crate::top_effects::reset(&mut gpu);
@@ -243,7 +275,11 @@ pub fn run(out: &Path, tier: Tier) -> Result<(), String> {
             scene: kind,
             path: path.name,
             seed: seed * 100 + spot,
-            settings: Settings { display, frames, grid: 2 },
+            settings: Settings {
+                display,
+                frames,
+                grid: 2,
+            },
         };
         export_world(
             &mut gpu,

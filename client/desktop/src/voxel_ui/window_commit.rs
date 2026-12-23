@@ -62,6 +62,7 @@ fn only_covered_changed(pre: &PlayerInv, post: &PlayerInv) -> bool {
     probe.back = pre.back.clone();
     probe.grid = pre.grid.clone();
     probe.trinkets = pre.trinkets.clone();
+    probe.armor = pre.armor.clone();
     probe.locked = pre.locked.clone();
     probe == *pre
 }
@@ -180,7 +181,9 @@ impl VoxelUi {
         for action in self.local.staged.drain(..) {
             game.queue_action(action);
         }
-        for res in game.take_action_results() {
+        let results = game.take_action_results();
+        crate::agent::record_action_results(game.global_time_ms(), &results);
+        for res in results {
             if let Err(e) = res.outcome {
                 crate::diag::log(
                     mw_telemetry::Level::Info,

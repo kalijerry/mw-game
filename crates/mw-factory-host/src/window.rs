@@ -4,7 +4,7 @@
 //! [`FactoryState::apply_stage`] 把已核对的差量原样落到机器与发电机上，单机与服务端共用。
 
 use crate::FactoryState;
-use mw_mod_factory::{parse_valve, FactoryRead, FactoryStage, Kind};
+use mw_mod_factory::{parse_switch, parse_valve, FactoryRead, FactoryStage, Kind};
 use mw_mod_powerplant::Kind as PlantKind;
 use mw_world::BlockPos;
 
@@ -52,7 +52,8 @@ impl FactoryRead for FactoryView<'_> {
     }
 
     fn usable(&self, pos: [i32; 3]) -> bool {
-        self.state.camera_at(at(pos)).is_some() || self.state.industry.usable(at(pos))
+        let s = &self.state;
+        s.camera_at(at(pos)).is_some() || s.monitor_at(at(pos)) || s.industry.usable(at(pos))
     }
 
     fn route_desk(&self, pos: [i32; 3]) -> bool {
@@ -84,6 +85,9 @@ impl FactoryRead for FactoryView<'_> {
             let sites = self.state.sites.as_ref();
             return sites.is_some_and(|s| s.pressable(at(pos), key));
         }
+        if parse_switch(spec).is_some() {
+            return self.state.plant.site.switch(at(pos)).is_some();
+        }
         if parse_valve(spec).is_some() {
             let kind = self.state.powerplants.kind_at(at(pos));
             return matches!(
@@ -98,6 +102,10 @@ impl FactoryRead for FactoryView<'_> {
             return self.state.camera_configurable(at(pos), spec);
         }
         self.state.industry.configurable(at(pos), spec)
+    }
+
+    fn cover_at(&self, pos: [i32; 3], face: u8) -> Option<String> {
+        self.state.industry.cover_item_at(at(pos), face)
     }
 
     fn room(&self, kind: Kind, pos: [i32; 3], item: &str) -> Option<u32> {
@@ -155,7 +163,9 @@ impl FactoryState {
                 continue;
             }
             if op.kind == Kind::Use {
-                if !self.rotate_camera(at(op.pos))? && !self.industry.use_block(at(op.pos)) {
+                let pos = at(op.pos);
+                let watched = self.rotate_camera(pos)? || self.cycle_monitor(pos)?;
+                if !watched && !self.industry.use_block(pos) {
                     return Err(format!("{:?} 处的方块不响应使用", op.pos));
                 }
                 done.push(1);
@@ -178,6 +188,13 @@ impl FactoryState {
                 if let Some(spec) = op.item.strip_prefix(mw_mod_factory::SPECIMEN_LOG) {
                     let sites = self.sites.as_mut().ok_or("工厂线没有装配站点")?;
                     sites.apply_specimen(at(op.pos), spec)?;
+                    done.push(1);
+                    continue;
+                }
+                if let Some(on) = parse_switch(&op.item) {
+                    if !self.set_plant_switch(at(op.pos), on) {
+                        return Err(format!("{:?} 处不是厂房里的控制柜", op.pos));
+                    }
                     done.push(1);
                     continue;
                 }

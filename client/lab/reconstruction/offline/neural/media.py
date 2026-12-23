@@ -15,7 +15,7 @@ from PIL import Image, ImageDraw
 import torch
 
 from data import KEYS, load, shown
-from model import Net
+from model import restore
 from score import run
 
 LABELS = {"reference": "reference", "own": "own", "general": "FSR"}
@@ -56,8 +56,7 @@ def main():
     for item in a.model:
         name, path = item.split("=", 1)
         state = torch.load(path, weights_only=True)
-        net = Net(state["route"] == "correct").eval()
-        net.load_state_dict(state["model"])
+        net = restore(state)
         videos[name] = run(net, seq)
     out = Path(a.out)
     out.mkdir(parents=True, exist_ok=True)

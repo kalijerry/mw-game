@@ -18,6 +18,8 @@ pub struct View {
     pub dry: bool,
     /// 这一天的天色：尘、积云、高云各有多少，0..=1，含义见客户端的 `Mood`。
     pub mood: [f32; 3],
+    /// 月相：0 新月，0.5 满月。
+    pub moon: f32,
     /// 云从世界开始飘了多少秒，决定头顶是哪一片云。
     pub clouds: f64,
     /// 看全这处景观需要的水平和竖直视距，区块数。
@@ -39,12 +41,14 @@ impl Vista {
             Vista::MoonCove => (1.62, 12., 0., 4.9, "clear", (24, 4)),
         };
         let floor = match self {
-            Vista::LanternPond => VISTA_SEA as f32 + 3.3,
+            Vista::LanternPond => VISTA_SEA as f32 + 2.9,
             _ => self.ground(0, 0) as f32 + 1.,
         };
         let mood = match self {
             Vista::RedHeadland => [1., 0.35, 0.9],
-            Vista::LampRoom | Vista::MoonCove => [0., 0.1, 0.1],
+            Vista::LampRoom => [0., 0.1, 0.1],
+            // 高处的薄云多一些，有几缕从月亮旁边过。
+            Vista::MoonCove => [0., 0.15, 0.45],
             _ => [0., 0.5, 0.5],
         };
         // 灯塘往前走到池沿跟前（朝西是 x 减小），从高一点的地方看，薄水映得出灯和花。
@@ -60,10 +64,13 @@ impl Vista {
             weather,
             dry: matches!(self, Vista::LanternPond | Vista::DawnMeadow),
             mood,
-            // 三处雨天各用一片云。灯笼池塘：太阳正从云缝里露出来。雨谷：光柱朝两边散开，草坡一半在云影里。
+            moon: if self == Vista::MoonCove { 0.16 } else { 0.5 },
+            // 各挑一片云。红色海岬：太阳整个露出来，左上有一团厚云。灯笼池塘：太阳正从云缝里露出来。雨谷：光柱朝两边散开，草坡一半在云影里。
             clouds: match self {
                 Vista::LanternPond => 2100.,
                 Vista::RainValley => 1830.,
+                Vista::MoonCove => 300.,
+                Vista::RedHeadland => 3000.,
                 _ => 0.,
             },
             chunks,

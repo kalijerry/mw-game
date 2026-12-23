@@ -2,7 +2,7 @@
 use crate::convert::{d3, f3};
 use glam::{IVec3, Vec2, Vec3};
 use mw_player::{Aabb, Bend, Medium, Surface, VoxelView, WorldView};
-use mw_ring::{Cell, RingShape};
+use mw_ring::{Cell, PlaceCheck, RingShape};
 use mw_space::Grid;
 use mw_space_store::Space;
 use mw_world::{BlockRegistry, HarvestReq};
@@ -29,6 +29,13 @@ impl<'a, R: BlockRegistry> SpaceView<'a, R> {
         }
     }
 
+    /// 绑定启动时冻结的只读物理注册表，使空间内方块也能按登记表解析材质。
+    #[must_use]
+    pub fn with_physics(mut self, physics: &'a mw_physics::PhysicsRegistry) -> Self {
+        self.cells = self.cells.with_physics(physics);
+        self
+    }
+
     /// 空间网格形状。
     #[must_use]
     pub fn grid(&self) -> Grid {
@@ -49,6 +56,17 @@ impl<'a, R: BlockRegistry> SpaceView<'a, R> {
 
     fn editable(&self, c: IVec3) -> bool {
         self.ring().is_none_or(|ring| ring.buildable(cell(c)))
+    }
+
+    fn placeable(&self, c: IVec3) -> bool {
+        self.ring().is_none_or(|ring| ring.placeable(cell(c)))
+    }
+
+    /// 校验能否在该格放置方块（区分边缘/骨架不可建与内甲板超限）。
+    #[must_use]
+    pub fn check_place(&self, c: IVec3) -> PlaceCheck {
+        self.ring()
+            .map_or(PlaceCheck::Allowed, |ring| ring.check_place(cell(c)))
     }
 }
 
@@ -74,6 +92,14 @@ impl<R: BlockRegistry> VoxelView for SpaceView<'_, R> {
             Surface::Plain
         } else {
             self.cells.surface(c)
+        }
+    }
+
+    fn material(&self, c: IVec3) -> mw_physics::MaterialId {
+        if self.frame(c) {
+            Surface::Plain.material_id()
+        } else {
+            self.cells.material(c)
         }
     }
 
@@ -128,7 +154,7 @@ impl<R: BlockRegistry> VoxelView for SpaceView<'_, R> {
     }
 
     fn in_bounds(&self, c: IVec3) -> bool {
-        self.editable(c)
+        self.placeable(c)
     }
 }
 

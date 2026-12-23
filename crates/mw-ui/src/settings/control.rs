@@ -2,7 +2,8 @@
 
 use super::audio::SoundChannel;
 use super::{
-    BlockPack, Field, GroundCover, Settings, ShaderTier, FPS_CAPS, MAX_THREADS, MAX_VIEW_CHUNKS,
+    BlockPack, Field, GroundCover, ParticleDensity, Settings, ShaderTier, FPS_CAPS, MAX_THREADS,
+    MAX_VIEW_CHUNKS,
 };
 use crate::keybinds::accessibility::HoldMode;
 
@@ -73,6 +74,7 @@ impl Settings {
                 | Field::SprintMode
                 | Field::InvertMouseY
                 | Field::VehicleTilt
+                | Field::BlastShake
                 | Field::InvertPadY
                 | Field::ToggleAttack
                 | Field::ToggleUse
@@ -108,6 +110,7 @@ impl Settings {
             Field::VehicleTilt => {
                 self.accessibility.vehicle_tilt = !self.accessibility.vehicle_tilt
             }
+            Field::BlastShake => self.accessibility.blast_shake = !self.accessibility.blast_shake,
             Field::InvertMouseY => {
                 self.accessibility.invert_mouse_y = !self.accessibility.invert_mouse_y
             }
@@ -146,6 +149,7 @@ impl Settings {
             Field::DepthBlur => self.depth_blur as u8 as f32,
             Field::Shaders => self.shaders.fraction(),
             Field::GroundCover => self.ground_cover.fraction(),
+            Field::Particles => self.particles.fraction(),
             Field::BlockPack => self.block_pack.fraction(),
             Field::FpsCap => {
                 let i = FPS_CAPS
@@ -166,6 +170,7 @@ impl Settings {
             Field::SneakMode => (self.accessibility.sneak_mode == HoldMode::Toggle) as u8 as f32,
             Field::SprintMode => (self.accessibility.sprint_mode == HoldMode::Toggle) as u8 as f32,
             Field::VehicleTilt => self.accessibility.vehicle_tilt as u8 as f32,
+            Field::BlastShake => self.accessibility.blast_shake as u8 as f32,
             Field::InvertMouseY => self.accessibility.invert_mouse_y as u8 as f32,
             Field::InvertPadY => self.accessibility.invert_pad_y as u8 as f32,
             Field::ToggleAttack => self.accessibility.toggle_attack as u8 as f32,
@@ -213,6 +218,7 @@ impl Settings {
                 self.upscale.needs_smoothing = self.shaders.needs_smoothing();
             }
             Field::GroundCover => self.ground_cover = GroundCover::at(t),
+            Field::Particles => self.particles = ParticleDensity::at(t),
             Field::BlockPack => self.block_pack = BlockPack::at(t),
             Field::FpsCap => {
                 let i = (t * (FPS_CAPS.len() - 1) as f32).round() as usize;
@@ -242,6 +248,7 @@ impl Settings {
             | Field::SprintMode
             | Field::InvertMouseY
             | Field::VehicleTilt
+            | Field::BlastShake
             | Field::InvertPadY
             | Field::ToggleAttack
             | Field::ToggleUse => {}

@@ -1,21 +1,12 @@
 //! 客户端掉落物集成测试：满背包舱内挖掘留舱、空间隔离与合并、空包普通世界平台落地。
 
-use glam::Vec3;
+mod kit;
+use kit::cfg;
 use mw_items::{ItemStack, PlayerInv};
 use mw_mod_drops::{DropEnv, DropLocation, FrameSample, DEFAULT_DIM};
 use mw_play::{default_items, Mode, RingPlan, Survival, VoxelGame};
 use mw_player::FrameInput;
-use mw_stream::StreamConfig;
-use mw_world::BlockRegistry;
-
-fn cfg() -> StreamConfig {
-    StreamConfig {
-        radius_h: 2,
-        radius_v: 1,
-        threads: 2,
-        ..StreamConfig::default()
-    }
-}
+use mw_world::{BlockPos, BlockRegistry, AIR};
 
 fn total(p: &PlayerInv) -> u32 {
     p.inv.slots().iter().flatten().map(|s| s.count).sum()
@@ -36,6 +27,7 @@ fn space_drops_stay_isolated_and_merge_when_placed_together() {
             skin: [stone; 3],
         })
         .unwrap();
+    game.set_ring_vacuum(s1_key, true).unwrap();
     let s2_key = game
         .spawn_ring(&RingPlan {
             center: [500.5, 400.0, 500.5],
@@ -44,6 +36,7 @@ fn space_drops_stay_isolated_and_merge_when_placed_together() {
             skin: [stone; 3],
         })
         .unwrap();
+    game.set_ring_vacuum(s2_key, true).unwrap();
     assert_ne!(s1_key, s2_key);
 
     let loc1 = DropLocation::in_space(DEFAULT_DIM, s1_key.0);
@@ -105,16 +98,19 @@ fn full_inventory_dig_on_ring_keeps_drop_in_cabin_until_space_freed() {
     let (items, _) = default_items().unwrap();
     let mut game = VoxelGame::open(None, 2026, cfg()).unwrap();
     let stone = game.registry().lookup("base:stone").unwrap();
+    // 标准大环内半径约 645.9 格，环心须抬高至高空避免内甲板穿进主世界岩层。
     let key = game
         .spawn_ring(&RingPlan {
-            center: [0.5, 400.0, 0.5],
+            center: [0.5, 1000.0, 0.5],
             heading: 0.0,
-            lap_seconds: 240.0,
+            lap_seconds: 10.0,
             skin: [stone; 3],
         })
         .unwrap();
+    game.set_ring_vacuum(key, true).unwrap();
 
-    game.teleport(Vec3::new(0.5, 464.0, 0.5));
+    // #2535 起进入环面体积不再自动吸附到甲板或授予站立，须共转放到内甲板入口。
+    game.return_to_ring_entrance(key).unwrap();
     let mut inv = PlayerInv::new();
     inv.sync(&items);
     let pick = items.id("iron_pick").unwrap();
@@ -127,17 +123,21 @@ fn full_inventory_dig_on_ring_keeps_drop_in_cabin_until_space_freed() {
         items: &items,
         mode: Mode::Survival,
     };
-    for _ in 0..1500 {
-        game.frame_with(&FrameInput::default(), 1.0 / 60.0, &mut s);
-        if !game.teleporting() {
-            break;
-        }
-        std::thread::sleep(std::time::Duration::from_millis(2));
-    }
-    game.frame_with(&FrameInput::default(), 1.0 / 60.0, &mut s);
-    for _ in 0..120 {
+    for _ in 0..30 {
         game.frame_with(&FrameInput::default(), 1.0 / 60.0, &mut s);
     }
+    let (on, feet) = game.on_space().expect("应位于大环内甲板");
+    assert_eq!(on, key);
+    assert!(
+        feet.y.abs() < 0.01 && game.player().body.on_ground,
+        "挖掘前必须稳站在内甲板上: feet={feet}"
+    );
+    let below = BlockPos::new(feet.x.floor() as i32, -1, feet.z.floor() as i32);
+    assert_eq!(
+        game.space_block(key, below),
+        Some(stone),
+        "脚下方块应为待挖掘的石头"
+    );
     let look_down = FrameInput {
         mouse_delta: glam::Vec2::new(0.0, 1e5),
         ..FrameInput::default()
@@ -153,6 +153,11 @@ fn full_inventory_dig_on_ring_keeps_drop_in_cabin_until_space_freed() {
             break;
         }
     }
+    assert_eq!(
+        game.space_block(key, below),
+        Some(AIR),
+        "脚下方块必须被挖掉"
+    );
 
     let loc = DropLocation::in_space(DEFAULT_DIM, key.0);
     assert_eq!(total(s.inv), full_before, "满背包挖掘不塞入背包");

@@ -4,7 +4,7 @@ use super::{dim_build, refresh_publications, AuthorityState, Built};
 use crate::authority::chat_hub::ChatHub;
 use crate::authority::packs::Resolved;
 use crate::authority::pool::prepare_world;
-use crate::authority::publish::{build_items, build_publications};
+use crate::authority::publish::{build_items_with_catalog, build_publications};
 use crate::authority::service::{loader::Loader, AuthorityConfig};
 use crate::authority::srv_cmd_parse::ServerWorldState;
 use crate::authority::terrain::{TerrainModule, TerrainSnapshot, TERRAIN_ID};
@@ -61,7 +61,9 @@ pub(in crate::authority) fn build_state(
     let has_runtime = store.read_state("runtime-meta")?.is_some();
     let drops_enabled = !crate::save_read::is_drops_disabled(&save.meta, &cfg.publish);
     let drop_field = crate::authority::drop_field::ServerDropField::default();
+    let physics = Arc::new(crate::authority::pack_wire::physics_registry(&packs.plan)?);
     drop_field.set_names(block_names.clone());
+    drop_field.set_physics(Arc::clone(&physics));
     let space_drops = crate::authority::drop_space::ServerSpaceDrops::default();
     let mut set = ModuleSet::new();
     set.add(TerrainModule::new((*blocks).clone(), initial_chunks));
@@ -148,8 +150,9 @@ pub(in crate::authority) fn build_state(
         &order,
         &mut store,
     )?;
-    let explicit_items = !save.item_names.is_empty();
-    let items = Arc::new(build_items(&save.item_names, Some(&save.drops)));
+    let (items, explicit_items) =
+        build_items_with_catalog(&save.item_names, Some(&save.drops), &item_reg);
+    let items = Arc::new(items);
     let terrain_snap = world
         .snapshot_of::<TerrainSnapshot>(TERRAIN_ID)
         .context("missing terrain snapshot")?
@@ -179,6 +182,7 @@ pub(in crate::authority) fn build_state(
     let handoff = crate::authority::handoff::HandoffLog::open(&cfg.save_dir)?;
     let applied_upto = crate::authority::handoff::applied_upto(&mut store, &handoff)?;
     let regional = cfg.grants.regional();
+    let initial_ms = world.now_ms();
     let last_terrain_rev = world.revision(TERRAIN_ID).unwrap_or(0);
     let last_drops_rev = world.revision(DROPS_ID).unwrap_or(0);
     let mut state = {
@@ -194,6 +198,8 @@ pub(in crate::authority) fn build_state(
             factory,
             spawn: save.meta.spawn,
             resident: Default::default(),
+            last_in_window: Default::default(),
+            force_loaded: Default::default(),
             presence: Default::default(),
             players: crate::authority::players::Players::new(item_reg, recipes),
             chests,
@@ -213,6 +219,8 @@ pub(in crate::authority) fn build_state(
             blocks,
             items,
             block_table,
+            physics,
+            forces: crate::authority::forces::ForceHost::new(initial_ms),
             chunk_revs: BTreeMap::new(),
             block_names,
             grants: cfg.grants,
@@ -223,6 +231,7 @@ pub(in crate::authority) fn build_state(
             voyage,
             loaders: BTreeMap::new(),
             dirty_chunks: BTreeSet::new(),
+            dwell: mw_world::DwellTracker::new(cfg.dwell_retain_ms),
             circuit,
             decks,
             drop_field,

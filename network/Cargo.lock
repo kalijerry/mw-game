@@ -889,6 +889,9 @@ dependencies = [
 [[package]]
 name = "mw-behavior"
 version = "0.2.0"
+dependencies = [
+ "mw-physics",
+]
 
 [[package]]
 name = "mw-camera"
@@ -917,6 +920,7 @@ dependencies = [
 name = "mw-combat"
 version = "0.2.0"
 dependencies = [
+ "mw-physics",
  "serde",
  "serde_json",
 ]
@@ -1051,6 +1055,10 @@ dependencies = [
  "serde",
  "serde_json",
 ]
+
+[[package]]
+name = "mw-enchant"
+version = "0.2.0"
 
 [[package]]
 name = "mw-enclosure"
@@ -1204,6 +1212,7 @@ dependencies = [
 name = "mw-items"
 version = "0.2.0"
 dependencies = [
+ "mw-enchant",
  "mw-gear",
  "mw-payload",
  "serde",
@@ -1476,6 +1485,7 @@ dependencies = [
  "mw-content",
  "mw-items",
  "mw-machine",
+ "mw-plant-parts",
  "mw-power",
  "mw-power-opt",
  "mw-runtime",
@@ -1508,6 +1518,7 @@ dependencies = [
  "mw-machine",
  "mw-plant-hall",
  "mw-plant-line",
+ "mw-plant-parts",
  "mw-power",
  "mw-runtime",
  "mw-world",
@@ -1623,6 +1634,7 @@ version = "0.1.0"
 dependencies = [
  "anyhow",
  "aws-lc-rs",
+ "glam 0.29.3",
  "miniz_oxide",
  "mw-accounts",
  "mw-actions",
@@ -1667,6 +1679,7 @@ dependencies = [
  "mw-pack-host",
  "mw-packs",
  "mw-physics",
+ "mw-player",
  "mw-player-db",
  "mw-player-store",
  "mw-portmap",
@@ -1678,6 +1691,7 @@ dependencies = [
  "mw-save",
  "mw-sculpt",
  "mw-session",
+ "mw-sites",
  "mw-space",
  "mw-space-store",
  "mw-space-walk",
@@ -1789,6 +1803,13 @@ name = "mw-plant-line"
 version = "0.2.0"
 dependencies = [
  "mw-machine",
+]
+
+[[package]]
+name = "mw-plant-parts"
+version = "0.2.0"
+dependencies = [
+ "mw-world",
 ]
 
 [[package]]
@@ -1945,6 +1966,14 @@ name = "mw-signal"
 version = "0.2.0"
 
 [[package]]
+name = "mw-sites"
+version = "0.2.0"
+dependencies = [
+ "mw-world",
+ "mw-worldgen",
+]
+
+[[package]]
 name = "mw-space"
 version = "0.2.0"
 dependencies = [
@@ -2004,6 +2033,7 @@ name = "mw-transport"
 version = "0.2.0"
 dependencies = [
  "glam 0.29.3",
+ "mw-physics",
  "mw-player",
 ]
 
@@ -2034,6 +2064,7 @@ dependencies = [
  "mw-vault",
  "mw-vault-site",
  "mw-world",
+ "serde_json",
 ]
 
 [[package]]

@@ -94,6 +94,14 @@ pub enum Op {
         /// 件数，至少 1。
         count: u32,
     },
+    /// 从光标上拿着的那堆里取走 `count` 件，光标须是 `key` 这种物品且够数，否则拒绝。
+    /// 账：背包到 `Burn(Consume)`。把拿在手上的东西存进库网时用。
+    TakeCursor {
+        /// 物品键与完整附加数据。
+        key: ResKey,
+        /// 件数，至少 1。
+        count: u32,
+    },
     /// 只改主背包一件物品的附加数据。新件留在原槽，余下的旧件归包，放不下整步拒绝。
     RewriteSlot {
         /// 主背包格序号。
@@ -132,6 +140,11 @@ pub enum Op {
         /// 磨损点数，至少 1。
         amount: u32,
     },
+    /// 在身护甲按一次受击原始伤害 `raw_damage` 扣除耐久，耗尽则损坏移除。
+    DamageArmor {
+        /// 减伤前的原始伤害点数。
+        raw_damage: u32,
+    },
     /// 切换模式。能否进入创造由宿主授权，本域不判。
     SwitchMode(Mode),
     /// 绑定个人重生点与床。
@@ -143,6 +156,18 @@ pub enum Op {
     },
     /// 写入权威位姿，移动校验由调用方负责。
     SetPose(Pose),
+    /// 发放玩家历练点数（饱和累加 `xp` 与 `total_xp_earned`）。
+    AwardXp {
+        /// 发放点数。
+        amount: u64,
+    },
+    /// 扣除玩家历练点数（余额不足则拒绝）。
+    SpendXp {
+        /// 扣除点数。
+        amount: u64,
+    },
+    /// 推进铭刻候选池序号 `ench_nonce`。
+    BumpEnchNonce,
 }
 
 /// 域意图：谁、对哪个修订、做什么。

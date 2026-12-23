@@ -19,7 +19,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 from evaluate import metrics  # noqa: E402
 
 from data import KEYS, clips, frames, load, shown  # noqa: E402
-from model import Net  # noqa: E402
+from model import restore  # noqa: E402
 
 
 def run(model, seq):
@@ -62,8 +62,7 @@ def main():
     for item in a.model:
         name, path = item.split("=", 1)
         state = torch.load(path, weights_only=True)
-        net = Net(state["route"] == "correct").eval()
-        net.load_state_dict(state["model"])
+        net = restore(state)
         models[name] = net
     table = {}
     for path in clips(a.data):

@@ -12,8 +12,10 @@
 #![warn(missing_docs)]
 #![forbid(unsafe_code)]
 
+mod alum_hall;
 mod battery_hall;
 pub mod campus;
+mod campus_run;
 mod car_hall;
 mod car_shop;
 mod car_yard;
@@ -21,6 +23,8 @@ mod chip_hall;
 mod chip_shop;
 mod chip_yard;
 pub mod ctx;
+mod glass_hall;
+mod glass_shop;
 mod looks;
 pub mod nuclear;
 mod nuclear_desk;

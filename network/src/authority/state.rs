@@ -32,6 +32,8 @@ pub(super) struct AuthorityState {
     pub(super) factory: Option<super::factory::FactoryHost>,
     pub(super) spawn: Option<[i64; 3]>,
     resident: std::collections::VecDeque<ChunkPos>,
+    last_in_window: BTreeMap<ChunkPos, u64>,
+    force_loaded: BTreeSet<ChunkPos>,
     pub(super) presence: super::presence::Players,
     pub(super) players: super::players::Players,
     /// 箱子、体征与死亡通知、饮食状态，由宿主独占。
@@ -53,6 +55,10 @@ pub(super) struct AuthorityState {
     blocks: Arc<NameTable>,
     pub(super) items: Arc<NameTable>,
     pub(super) block_table: Arc<super::block_table::BlockTable>,
+    /// 本服启动时冻结的只读物理注册表（与单机同源）。
+    pub(super) physics: Arc<mw_physics::PhysicsRegistry>,
+    /// 权威受力请求队列与目标验权表。
+    pub(super) forces: super::forces::ForceHost,
     /// 宿主维护的每区块修订，每次地形改动加一，供客户端预期修订与操作核对。
     pub(super) chunk_revs: BTreeMap<[i32; 3], u64>,
     pub(super) block_names: Vec<String>,
@@ -66,6 +72,7 @@ pub(super) struct AuthorityState {
     pub(super) dim_spawns: BTreeMap<mw_worldgen::dimension::DimensionId, [i64; 3]>,
     loaders: BTreeMap<mw_worldgen::dimension::DimensionId, Arc<super::service::loader::Loader>>,
     pub(super) dirty_chunks: BTreeSet<ChunkPos>,
+    pub(super) dwell: mw_world::DwellTracker,
     pub(super) circuit: super::circuit::CircuitHost,
     pub(super) decks: super::decks::Decks,
     pub(super) drop_field: super::drop_field::ServerDropField,
@@ -89,12 +96,20 @@ mod beams;
 mod build;
 mod dim_build;
 mod dim_slot;
+mod dwell;
 mod mount;
 mod refresh;
+mod residency;
 pub(super) use build::build_state;
 pub(super) use mount::Mount;
 
 #[cfg(test)]
+mod dwell_tests;
+#[cfg(test)]
 mod mount_tests;
+#[cfg(test)]
+mod residency_lru_tests;
+#[cfg(test)]
+mod residency_tests;
 #[cfg(test)]
 mod test_state;

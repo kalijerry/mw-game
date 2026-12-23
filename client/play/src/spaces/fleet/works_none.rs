@@ -15,9 +15,7 @@ impl Works {
 
     pub fn touch(&mut self, _: SpaceKey) {}
 
-    pub fn pockets(&self) -> impl Iterator<Item = BlockPos> + '_ {
-        std::iter::empty()
-    }
+    pub fn touch_cell(&mut self, _: SpaceKey, _: BlockPos) {}
 }
 
 pub(super) struct Boarding;
@@ -39,13 +37,27 @@ impl VoxelGame {
 
     pub(in crate::spaces) fn touch_works(&mut self, _: SpaceKey) {}
 
+    pub(in crate::spaces) fn works_on_ring(&self, _: BlockId) -> bool {
+        false
+    }
+
     pub(in crate::spaces) fn sync_works(&mut self) {}
 
     pub(super) fn take_spilled(&mut self, _: BlockPos) -> Vec<ItemStack> {
         Vec::new()
     }
 
-    pub(super) fn drop_spilled(&mut self) {}
+    pub(super) fn works_pockets(&self) -> Vec<BlockPos> {
+        Vec::new()
+    }
+
+    pub(super) fn drop_stowed(&mut self) {}
+
+    pub(super) fn loses_aboard(&self, _: BlockId) -> bool {
+        false
+    }
+
+    pub(in crate::spaces) fn drop_spilled(&mut self) {}
 
     pub(super) fn works_at(&self, _: BlockPos) -> bool {
         false

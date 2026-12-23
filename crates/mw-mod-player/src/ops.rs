@@ -6,6 +6,11 @@ use crate::{Op, PlayerCore};
 use mw_items::{Inventory, ItemData, ItemRegistry, ItemStack};
 use mw_runtime::{Ledger, Place, Reason, Reject, ResKey};
 
+mod cursor;
+mod wear;
+use cursor::{set_cursor, take_cursor};
+use wear::{damage_armor, wear};
+
 fn resolve(reg: &ItemRegistry, key: &ResKey, count: u32) -> Result<ItemStack, Reject> {
     if count == 0 {
         return Err(Reject::Invalid("件数须为正"));
@@ -102,59 +107,6 @@ fn take_slot(
     Ok(())
 }
 
-fn set_cursor(
-    reg: &ItemRegistry,
-    core: &mut PlayerCore,
-    from: &Option<(ResKey, u32)>,
-    to: &Option<(ResKey, u32)>,
-) -> Result<(), Reject> {
-    let now = core.active().cursor.0.map(|s| (res_key(reg, s), s.count));
-    if &now != from {
-        return Err(Reject::Conflict);
-    }
-    let next = match to {
-        Some((key, n)) => {
-            let stack = resolve(reg, key, *n)?;
-            if *n > reg.max_stack(stack.item) {
-                return Err(Reject::Invalid("光标堆超过堆叠上限"));
-            }
-            Some(stack)
-        }
-        None => None,
-    };
-    core.active_mut().cursor.0 = next;
-    Ok(())
-}
-
-fn wear(
-    reg: &ItemRegistry,
-    core: &mut PlayerCore,
-    player: u64,
-    amount: u32,
-) -> Result<Ledger, Reject> {
-    let p = core.active_mut();
-    let held = p.held().ok_or(Reject::Missing)?;
-    if reg.get(held.item).tool.is_none() || amount == 0 {
-        return Err(Reject::Invalid("手持物不是工具或磨损为零"));
-    }
-    let n = i64::from(held.count);
-    let old = res_key(reg, held);
-    let mut l = Ledger::default();
-    l.push(old.clone(), Place::Inventory(player), -n);
-    l.push(old, Place::Burn(Reason::ToolWear), n);
-    let sel = p.selected;
-    match reg.damage_tool(held, amount) {
-        Some(new) => {
-            let key = res_key(reg, new);
-            l.push(key.clone(), Place::Mint(Reason::ToolWear), -n);
-            l.push(key, Place::Inventory(player), n);
-            p.inv.set(sel, Some(new));
-        }
-        None => p.inv.set(sel, None),
-    }
-    Ok(l)
-}
-
 /// 在 `core` 上执行操作，返回守恒账。失败时 `core` 可能已部分改动，调用方应传入副本。
 pub(crate) fn run_op(
     (reg, recipes): (&ItemRegistry, &mw_items::RecipeRegistry),
@@ -213,6 +165,12 @@ pub(crate) fn run_op(
             l.push(key.clone(), Place::Inventory(player), -n);
             l.push(key.clone(), Place::Burn(Reason::Consume), n);
         }
+        Op::TakeCursor { key, count } => {
+            take_cursor(reg, core, key, *count)?;
+            let n = i64::from(*count);
+            l.push(key.clone(), Place::Inventory(player), -n);
+            l.push(key.clone(), Place::Burn(Reason::Consume), n);
+        }
         Op::TakeSlot { slot, key, count } => {
             take_slot(reg, core, *slot, key, *count)?;
             let n = i64::from(*count);
@@ -266,6 +224,7 @@ pub(crate) fn run_op(
             }
         }
         Op::WearHeld { amount } => return wear(reg, core, player, *amount),
+        Op::DamageArmor { raw_damage } => return Ok(damage_armor(reg, core, player, *raw_damage)),
         Op::SwitchMode(m) => core.mode = *m,
         Op::BindRespawn { pos, bed } => {
             if pos.iter().any(|v| !v.is_finite()) {
@@ -281,6 +240,17 @@ pub(crate) fn run_op(
                 return Err(Reject::Invalid("位姿无效"));
             }
             core.pose = *p;
+        }
+        Op::AwardXp { amount } => {
+            core.progress.award_xp(*amount);
+        }
+        Op::SpendXp { amount } => {
+            if !core.progress.spend_xp(*amount) {
+                return Err(Reject::Invalid("历练点数不足"));
+            }
+        }
+        Op::BumpEnchNonce => {
+            core.progress.bump_ench_nonce();
         }
     }
     Ok(l)

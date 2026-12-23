@@ -15,6 +15,8 @@ pub struct PhysicsStage {
     pub(crate) state: Option<PhysicsState>,
     pub(crate) sets: BTreeMap<Pos, BlockId>,
     pub(crate) broke: Vec<(Pos, BlockId)>,
+    pub(crate) decayed: Vec<(Pos, BlockId)>,
+    pub(crate) loose: Vec<Vec<(Pos, BlockId)>>,
 }
 
 impl PhysicsStage {
@@ -31,6 +33,16 @@ impl PhysicsStage {
     /// 因失去支撑碎掉或掉落的方块，供宿主换成物品。不入编码。
     pub fn broke(&self) -> &[(Pos, BlockId)] {
         &self.broke
+    }
+
+    /// 失去原木支撑后自然枯萎的树叶，供宿主结算树苗概率掉落。不入编码。
+    pub fn decayed(&self) -> &[(Pos, BlockId)] {
+        &self.decayed
+    }
+
+    /// [`crate::FallMode::Bodies`] 模式下待移交的悬空重力方块连通簇。不入编码。
+    pub fn loose(&self) -> &[Vec<(Pos, BlockId)>] {
+        &self.loose
     }
 }
 

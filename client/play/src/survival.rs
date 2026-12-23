@@ -6,7 +6,7 @@
 
 use mw_items::{ItemId, ItemRegistry, ItemStack, PlayerInv};
 use mw_world::{BlockId, BlockRegistry};
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 
 /// 游戏模式。生存里放置消耗物品、拆除掉落；创造里放置不消耗、拆除没有掉落。
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -54,6 +54,8 @@ pub struct Bindings {
     to_item: HashMap<BlockId, ItemId>,
     to_block: HashMap<ItemId, BlockId>,
     drops: HashMap<BlockId, ItemId>,
+    no_drop: HashSet<BlockId>,
+    shears_only: HashSet<BlockId>,
 }
 
 impl Bindings {
@@ -146,6 +148,16 @@ impl Bindings {
                 b.drops.insert(block, item);
             }
         }
+        for name in mw_sandbox::mapping::NO_DROP_BLOCKS {
+            if let Some(block) = blocks.lookup(name) {
+                b.no_drop.insert(block);
+            }
+        }
+        for name in mw_sandbox::mapping::SHEARS_HARVEST {
+            if let Some(block) = blocks.lookup(name) {
+                b.shears_only.insert(block);
+            }
+        }
         b
     }
 
@@ -154,8 +166,11 @@ impl Bindings {
         self.to_item.get(&block).copied()
     }
 
-    /// 生存模式破坏这个方块时掉落的物品，未单独配置时退回 [`Self::item_of`]。
+    /// 生存模式破坏这个方块时掉落的物品；显式无掉落或需剪刀完整回收返回 `None`，未单独配置时退回 [`Self::item_of`]。
     pub fn drop_of(&self, block: BlockId) -> Option<ItemId> {
+        if self.no_drop.contains(&block) || self.shears_only.contains(&block) {
+            return None;
+        }
         self.drops
             .get(&block)
             .copied()

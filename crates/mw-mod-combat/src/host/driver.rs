@@ -4,7 +4,9 @@ use super::data::{
     weapon_damage, BASE_MOB_HP, MOB_BLINKER_KIND, MOB_SHOCKER_KIND, MOB_WANDERER_KIND,
     SHOCK_POWDER_COUNT,
 };
-use super::save::{decode, encode, LegacyData, Stored};
+use super::despawn::DespawnState;
+use super::knockback::KnockbackState;
+use super::save::{decode, encode, Stored};
 use super::spawn::Calm;
 use crate::{CombatSnapshot, CombatSystem};
 use mw_runtime::{ActorPose, System};
@@ -30,6 +32,8 @@ pub trait ActorLookup {
 pub enum Strike {
     /// 战斗系统没有这只敌怪或拒绝了命令：攻击被吞掉，什么都不发生。
     Void,
+    /// 目标处于受击无敌窗口内：不扣血、不击退。
+    Immune,
     /// 命中，敌怪还活着。
     Hit,
     /// 命中并击倒。精英掉两份，其余一份，宿主移除生物并落掉落。
@@ -57,8 +61,12 @@ pub struct CombatHost {
     pub(super) calm: Calm,
     /// 刚复活的玩家键到庇护结束时刻（毫秒）；不入存档。
     pub(super) sheltered: BTreeMap<u64, u64>,
-    /// 工作犬上次吠叫的时刻（毫秒），压住连续吠叫；不入存档。
+    /// 工作犬上次吠叫的时刻（毫秒）；不入存档。
     pub(super) bark_at: BTreeMap<u64, u64>,
+    /// 击退、无敌与玩家攻速冷却；不入存档。
+    pub(super) kb: KnockbackState,
+    /// 临时敌怪远离消失计时；不入存档。
+    pub(super) despawn: DespawnState,
 }
 
 impl CombatHost {
@@ -73,13 +81,14 @@ impl CombatHost {
             calm: Calm::default(),
             sheltered: BTreeMap::new(),
             bark_at: BTreeMap::new(),
+            kb: KnockbackState::default(),
+            despawn: DespawnState::default(),
         };
         host.send(0, "mode regen_on_hit 1");
         host
     }
 
     /// 装入存档并建宿主。当前布局直接还原；旧布局按生物编号到台账取种类与位置。
-    /// 当前布局读不出时从空状态起步，并在第二项返回原因；壳层本身读不出（未知版本、截断）报错。
     pub fn open(
         seed: u64,
         now_ms: u64,
@@ -124,6 +133,8 @@ impl CombatHost {
             calm: self.calm,
             sheltered: self.sheltered.clone(),
             bark_at: self.bark_at.clone(),
+            kb: self.kb.clone(),
+            despawn: self.despawn.clone(),
         }
     }
 
@@ -131,12 +142,10 @@ impl CombatHost {
     pub fn seed(&self) -> u64 {
         self.seed
     }
-
     /// 当前战场状态。
     pub fn view(&self) -> &CombatSnapshot {
         self.sys.view()
     }
-
     /// 当前布局的存档字节，单机与服务端同名同字节。
     pub fn save(&self) -> Vec<u8> {
         encode(&self.sys)
@@ -198,6 +207,8 @@ impl CombatHost {
             self.send(now_ms, &format!("hound_drop {id}"));
             self.bark_at.remove(&id);
         }
+        self.kb.prune_gone(live);
+        self.despawn.prune_gone(live);
     }
 
     /// 玩家近战攻击一只敌怪：手持物决定伤害，无记录先登记，扣血后判是否击倒。
@@ -225,12 +236,14 @@ impl CombatHost {
             return Strike::Void;
         }
         if self.view().enemies.contains_key(&id) {
+            self.reset_despawn_timer(id);
             // 瞬移幼体受袭后瞬移躲开，落点等下次推进时按地面选。
             if blinker {
                 self.blink_due.insert(id, now_ms);
             }
             Strike::Hit
         } else {
+            self.reset_despawn_timer(id);
             self.blink_due.remove(&id);
             Strike::Killed {
                 // 瞬移幼体没有掉落表（loot.rs 里只有区域敌对生物与中立动物）。
@@ -243,51 +256,6 @@ impl CombatHost {
                 },
                 powder: if shocker { SHOCK_POWDER_COUNT } else { 0 },
                 affixes: elite.unwrap_or(0),
-            }
-        }
-    }
-
-    /// 旧布局导入：台账里没有的编号丢弃（旧包本就如此清理），种类不是敌怪的编号不导入。
-    fn import_legacy(&mut self, data: LegacyData, now_ms: u64, actors: &dyn ActorLookup) {
-        self.send(
-            now_ms,
-            &format!("spawn_state {} {}", data.spawn_counter, data.last_spawn_ms),
-        );
-        for m in data.mobs {
-            let Some(info) = actors.actor(m.id) else {
-                continue;
-            };
-            if !info.is_mob {
-                eprintln!("combat record {} is not a hostile mob, not imported", m.id);
-                continue;
-            }
-            let [x, y, z] = info.pos_mm.map(|v| v.div_euclid(1_000));
-            let codes = if m.affixes.is_empty() {
-                "-".to_owned()
-            } else {
-                m.affixes
-                    .iter()
-                    .map(u8::to_string)
-                    .collect::<Vec<_>>()
-                    .join(",")
-            };
-            let text = format!(
-                "adopt {} {MOB_WANDERER_KIND} {x} {y} {z} {} {} {} {codes}",
-                m.id, m.hp, m.max_hp, m.last_attack_ms
-            );
-            self.send(now_ms, &text);
-            // 旧档的再生由词缀推出；两者不符说明数据来源不明，不保留这只。
-            let regen = self
-                .view()
-                .enemies
-                .get(&m.id)
-                .map(|e| e.fighter.regen_per_s);
-            if regen.is_some_and(|r| r != m.regen_per_s) {
-                eprintln!(
-                    "combat record {} regen does not match its affixes, not imported",
-                    m.id
-                );
-                self.send(now_ms, &format!("despawn {}", m.id));
             }
         }
     }

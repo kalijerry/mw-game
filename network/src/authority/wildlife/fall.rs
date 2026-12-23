@@ -1,5 +1,5 @@
 //! 联机：每个固定步长按地形挪一下生物。牲畜自己走动，脚下空了的生物往下掉；
-//! 载具、工程单位和被骑着的坐骑不掉。
+//! 在轨的矿车、工程单位和被骑着的载具不掉；空船落到水面或地面为止。
 
 use super::Wildlife;
 use crate::authority::block_table::reference;
@@ -7,11 +7,12 @@ use crate::authority::husbandry::{Round, FENCE, FODDER};
 use crate::authority::state::AuthorityState;
 use crate::authority::terrain::{TerrainSnapshot, TERRAIN_ID};
 use anyhow::{Context, Result};
-use mw_behavior::{fall, Cell, FALL_MM_PER_S};
+use mw_behavior::{fall, Cell};
 use mw_crew::{DRONE_KIND, TRUCK_KIND};
 use mw_mod_actors::{ActorsRead, Op as ActorOp};
 use mw_runtime::ActorPose;
-use mw_transport::{BOAT_KIND, CART_KIND};
+use mw_sandbox::rail::{BOOSTER_BLOCK, RAIL_BLOCK};
+use mw_transport::CART_KIND;
 use mw_world::{BlockPos, BlockRegistry, ChunkPos, AIR, CHUNK_SIZE};
 
 impl AuthorityState {
@@ -19,7 +20,6 @@ impl AuthorityState {
     pub(in crate::authority) fn step_falls(&mut self) -> Result<()> {
         let lures = self.fodder_holders();
         let now_ms = self.world.now_ms();
-        let drop = FALL_MM_PER_S * i64::from(self.world.tick_ms()) / 1_000;
         let (_, terrain) = self
             .world
             .snapshot_of::<TerrainSnapshot>(TERRAIN_ID)
@@ -35,6 +35,21 @@ impl AuthorityState {
             Some(Cell {
                 solid: id != AIR && found.is_none_or(|b| reference.is_solid(b)),
                 liquid: found.is_some_and(|b| reference.is_liquid(b)),
+            })
+        };
+        // 脚下这格或上一格（下坡段车底低于轨面）有铁轨，矿车就还受轨道约束。
+        let railed = |p: [i32; 3]| {
+            let [x, y, z] = p.map(|v| v.div_euclid(1_000));
+            [y, y + 1].into_iter().any(|y| {
+                let [cx, cy, cz] = [x, y, z].map(|v| v.div_euclid(CHUNK_SIZE));
+                let chunk = terrain.chunks.get(&ChunkPos::new(cx, cy, cz));
+                // 区块没载入时当作还在轨上，原地不动。
+                chunk.is_none_or(|c| {
+                    let id = c.get(BlockPos::new(x, y, z).local());
+                    names
+                        .get(id.0 as usize)
+                        .is_some_and(|n| n == RAIL_BLOCK || n == BOOSTER_BLOCK)
+                })
             })
         };
         if let Some(husbandry) = self.husbandry.as_mut() {
@@ -57,7 +72,8 @@ impl AuthorityState {
             };
             husbandry.graze(&mut self.wildlife, &fenced, round);
         }
-        self.wildlife.fall(&cells, drop);
+        let tick_ms = u64::from(self.world.tick_ms());
+        self.wildlife.fall(&cells, &railed, tick_ms);
         Ok(())
     }
 
@@ -80,23 +96,33 @@ impl AuthorityState {
 }
 
 impl Wildlife {
-    fn fall(&mut self, cells: &dyn Fn([i32; 3]) -> Option<Cell>, drop: i64) {
-        let still = [BOAT_KIND, CART_KIND, DRONE_KIND, TRUCK_KIND];
+    fn fall(
+        &mut self,
+        cells: &dyn Fn([i32; 3]) -> Option<Cell>,
+        railed: &dyn Fn([i32; 3]) -> bool,
+        dt_ms: u64,
+    ) {
+        let still = [DRONE_KIND, TRUCK_KIND];
         let fallen: Vec<(u64, ActorPose)> = self
             .actors
             .book()
             .active()
             .filter(|r| {
-                !self.riders.values().any(|&id| id == r.id)
-                    && !self
-                        .actors
-                        .names()
-                        .name(r.kind)
-                        .is_some_and(|n| still.contains(&n))
+                let name = self.actors.names().name(r.kind);
+                // 敌怪的下落与击退在战斗宿主里一起结算。
+                let other = name.is_some_and(|n| {
+                    still.contains(&n)
+                        || n.starts_with("base:mob_")
+                        || (n == CART_KIND && railed(r.pose.pos_mm))
+                });
+                !other && !self.riders.values().any(|&id| id == r.id)
             })
             .filter_map(|r| {
-                let pos_mm = fall(cells, r.pose.pos_mm, drop);
-                (pos_mm != r.pose.pos_mm).then_some((r.id, ActorPose { pos_mm, ..r.pose }))
+                let mut next = r.pose;
+                let (pos_mm, vy) = fall(cells, next.pos_mm, next.vel_mm_s[1], dt_ms);
+                next.pos_mm = pos_mm;
+                next.vel_mm_s[1] = vy;
+                (next != r.pose).then_some((r.id, next))
             })
             .collect();
         for (id, pose) in fallen {

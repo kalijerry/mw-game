@@ -3,15 +3,15 @@
 
 mod export;
 mod reference;
-mod worlds;
 pub mod scenes;
+mod worlds;
 
 use export::Clip;
-pub use worlds::{export_world, WorldClip};
 use mw_graphics::{voxel::pack::ShaderPack, Renderer};
 use mw_scene::scene::Frame;
 use scenes::{Route, Scene, Sequence, Split};
 use std::path::Path;
+pub use worlds::{export_world, WorldClip};
 
 /// 同一批样本的输出画幅、每段帧数和每边参考采样数。
 #[derive(Debug, Clone, Copy)]
@@ -40,6 +40,15 @@ impl Settings {
     }
 }
 
+/// 选择小场景的扩展布景及训练通道。默认沿用普通布景与原有导出格式。
+#[derive(Clone, Copy, Debug, Default)]
+pub struct Options {
+    /// 训练时额外保存同帧通用超分输入，禁止作为监督目标。
+    pub paired: bool,
+    /// 使用另一组四处布景和机位。
+    pub extra: bool,
+}
+
 /// 独立小场景。场景只能从训练和验证的枚举中选，不能传入验收存档。
 pub fn export_scene(
     out: &Path,
@@ -60,7 +69,23 @@ pub fn export_route(
     seed: u64,
     route: Route,
 ) -> Result<(), String> {
+    export_with(out, settings, split, scene, seed, route, Options::default())
+}
+
+/// 按指定布局出片。只有训练集需要显式请求通用输入，验证集本来就录制两条基线。
+pub fn export_with(
+    out: &Path,
+    settings: Settings,
+    split: Split,
+    scene: Scene,
+    seed: u64,
+    route: Route,
+    options: Options,
+) -> Result<(), String> {
     settings.validate()?;
+    if options.paired && split != Split::Train {
+        return Err("只有训练集允许额外请求通用输入".into());
+    }
     // 横移按直线前进，限制路径长度，避免穿过室内场景的墙面。
     if route == Route::Stress && settings.frames > 64 {
         return Err("横移采集最多支持 64 帧".into());
@@ -68,12 +93,14 @@ pub fn export_route(
     if seed >= 1 << 61 {
         return Err("基础种子须小于 2 的 61 次方".into());
     }
-    let sequence = Sequence::for_route(split, scene, seed, route);
+    let mut sequence = Sequence::for_route(split, scene, seed, route);
+    sequence.extra = options.extra;
     let clip = Clip {
         split: split.name(),
         scene: scene.name(),
         path: sequence.path(),
         seed: sequence.seed(),
+        options,
         settings,
         compare: split != Split::Train,
     };
@@ -115,6 +142,7 @@ pub fn export_vista<'a>(
             scene: slug,
             path,
             seed: 1,
+            options: Options::default(),
             settings,
             compare: true,
         };

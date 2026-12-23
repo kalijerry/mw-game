@@ -1,7 +1,7 @@
 //! 巨型工厂厂房在工厂运行态里的接线：事件、退货与只读查询。
 
 use mw_machine::Dropped;
-use mw_mod_plant::{HallView, Stall};
+use mw_mod_plant::{HallView, PieceView, Stall};
 use mw_plant_line::Res;
 use mw_world::{BlockPos, World, WorldEvent};
 
@@ -67,6 +67,28 @@ impl FactoryState {
         let (Stall::Input(res) | Stall::Output(res)) = view.stall? else {
             return None;
         };
+        self.res_key(res)
+    }
+
+    /// `pos` 这个组件（厂房里的工位，或哪里的配套）的状态；不是为 `None`。
+    pub fn plant_piece(&self, pos: BlockPos) -> Option<PieceView> {
+        let hall = self.plant.site.piece_view(pos);
+        // 柜子在厂房里却没带厂里的工位时，说它在厂房外那套里带了谁。
+        let idle = hall.as_ref().is_none_or(|v| v.stations == 0);
+        let own = idle.then(|| self.rig_piece(pos)).flatten();
+        own.or(hall)
+    }
+
+    /// 开关 `pos` 这台控制柜；不是时返回 `false`。
+    pub fn set_plant_switch(&mut self, pos: BlockPos, on: bool) -> bool {
+        let factory = &mut self.industry.shop.factory;
+        // 同一台柜子两套都可能认得，一起开关。
+        let own = self.rigs.set_switch(factory, pos, on);
+        self.plant.site.set_switch(pos, on) || own
+    }
+
+    /// 物料的稳定键与是否流体。
+    pub fn res_key(&self, res: Res) -> Option<(String, bool)> {
         match res {
             Res::Item(id) => {
                 let items = self.industry.items();

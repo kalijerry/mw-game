@@ -28,7 +28,7 @@ pub struct Death {
     pub relic: Option<BlockPos>,
 }
 
-/// 给界面画血条、氧气条用的快照。
+/// 给界面画血条、氧气条与护甲条用的快照。
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub struct VitalsView {
     pub health: u32,
@@ -37,6 +37,12 @@ pub struct VitalsView {
     pub max_air_ms: u32,
     pub burning: bool,
     pub dead: bool,
+    /// 当前总护甲值。
+    pub armor: u32,
+    /// 当前总护甲韧性。
+    pub armor_toughness: u32,
+    /// 当前总击退抗性（千分比，0..=1000）。
+    pub knockback_resistance_permille: u16,
 }
 
 pub(crate) struct Life {
@@ -53,8 +59,16 @@ pub(crate) struct Life {
     /// 刚复活、还没通知玩法包。
     pub(crate) revived: bool,
     pub hunger: crate::hunger::HungerHost,
+    /// 本帧动作（破坏方块、近战攻击）累计、待下次 `tick_life` 一并结算的活动量。
+    pub(crate) pending_activity: mw_mod_diet::Activity,
     /// 帧外（命令、战斗）致死，等下一帧处理遗物。
     pub(crate) pending: Option<DamageSource>,
+    /// 当前装备/仪式加成后的憋气上限（毫秒）。
+    pub(crate) max_air_ms: u32,
+    /// 当前穿戴护甲汇总属性。
+    pub(crate) armor: mw_items::ArmorStats,
+    /// 待结算的护甲耐久损耗（原始命中伤害点数）。
+    pub(crate) pending_armor_wear: Vec<u32>,
     /// 戴着谐盾护符时的护盾。
     #[cfg(feature = "factory")]
     pub(crate) shield: Option<mw_packs::ShieldCharm>,
@@ -72,7 +86,11 @@ impl Life {
             pending_notices: Vec::new(),
             revived: false,
             hunger: crate::hunger::HungerHost::new(),
+            pending_activity: mw_mod_diet::Activity::default(),
             pending: None,
+            max_air_ms: 15_000,
+            armor: mw_items::ArmorStats::default(),
+            pending_armor_wear: Vec::new(),
             #[cfg(feature = "factory")]
             shield: None,
             #[cfg(feature = "factory")]
@@ -90,9 +108,12 @@ impl VoxelGame {
             health: rec.health(),
             max_health: cfg.max_health,
             air_ms: rec.air_ms(),
-            max_air_ms: cfg.max_air_ms,
+            max_air_ms: self.life.max_air_ms.max(cfg.max_air_ms),
             burning: rec.snap.burning_ms > 0,
             dead: rec.is_dead() || self.remote_dead(),
+            armor: self.life.armor.defense,
+            armor_toughness: self.life.armor.toughness,
+            knockback_resistance_permille: self.life.armor.knockback_resistance_permille,
         }
     }
 
@@ -137,6 +158,7 @@ impl VoxelGame {
         report: &StepReport,
         survival: Option<&mut Survival<'_>>,
         ms: u32,
+        mut activity: mw_mod_diet::Activity,
     ) -> Option<Death> {
         self.tick_lift(report);
         let creative = survival.as_ref().is_some_and(|s| s.mode == Mode::Creative);
@@ -146,6 +168,8 @@ impl VoxelGame {
             survival.as_deref().is_none_or(|s| s.mode == Mode::Creative),
             now,
         );
+        let pending = std::mem::take(&mut self.life.pending_activity);
+        activity.merge(&pending);
         let mut died = self.life.pending.take();
         if let Some(l) = report.landed.filter(|l| !self.bounce_on_pad(l)) {
             if !self.player.body.can_fly {
@@ -157,7 +181,7 @@ impl VoxelGame {
         }
         if !self.life.dom.rec().is_dead() {
             let env = self.surroundings();
-            for hit in self.life_tick(env, ms) {
+            for hit in self.life_tick(env, ms, activity) {
                 died = died.or(hit.died.then_some(hit.source));
             }
         }
@@ -180,10 +204,12 @@ impl VoxelGame {
         let world = self.dim.streamer.world();
         let kind = |p: Vec3| {
             let at = BlockPos::new(p.x.floor() as i32, p.y.floor() as i32, p.z.floor() as i32);
-            let def = world.block(at).and_then(|id| self.registry.def(id));
+            let id = world.block(at);
+            let class = id.and_then(|id| self.registry.fluid_class(id));
+            let def = id.and_then(|id| self.registry.def(id));
             (
-                def.is_some_and(|d| d.liquid && d.name.contains("lava")),
-                def.is_some_and(|d| d.liquid && !d.name.contains("lava")),
+                class == Some(mw_world::FluidClass::Lava),
+                class == Some(mw_world::FluidClass::Water),
                 def.is_some_and(|d| d.solid && d.opaque),
             )
         };
@@ -195,8 +221,11 @@ impl VoxelGame {
             head_in_water: head_water,
             head_in_solid: head_solid,
             below_void: b.pos.y < VOID_Y,
-            // 自然回复是否允许由饮食域决定，`run_life` 会覆盖这里的值。
+            // 自然回复是否允许、是否快回与是否饥饿扣血由饮食域决定，`run_life` 会覆盖这里的值。
             regen: true,
+            fast_regen: false,
+            starving: false,
+            max_air_ms: self.life.max_air_ms,
         }
     }
 

@@ -714,6 +714,9 @@ dependencies = [
 [[package]]
 name = "mw-behavior"
 version = "0.2.0"
+dependencies = [
+ "mw-physics",
+]
 
 [[package]]
 name = "mw-bench"
@@ -780,6 +783,7 @@ dependencies = [
 name = "mw-combat"
 version = "0.2.0"
 dependencies = [
+ "mw-physics",
  "serde",
  "serde_json",
 ]
@@ -942,6 +946,10 @@ dependencies = [
  "serde",
  "serde_json",
 ]
+
+[[package]]
+name = "mw-enchant"
+version = "0.2.0"
 
 [[package]]
 name = "mw-enclosure"
@@ -1162,6 +1170,7 @@ dependencies = [
 name = "mw-items"
 version = "0.2.0"
 dependencies = [
+ "mw-enchant",
  "mw-gear",
  "mw-payload",
  "serde",
@@ -1500,6 +1509,7 @@ dependencies = [
  "mw-content",
  "mw-items",
  "mw-machine",
+ "mw-plant-parts",
  "mw-power",
  "mw-power-opt",
  "mw-runtime",
@@ -1532,6 +1542,7 @@ dependencies = [
  "mw-machine",
  "mw-plant-hall",
  "mw-plant-line",
+ "mw-plant-parts",
  "mw-power",
  "mw-runtime",
  "mw-world",
@@ -1792,6 +1803,13 @@ dependencies = [
 ]
 
 [[package]]
+name = "mw-plant-parts"
+version = "0.2.0"
+dependencies = [
+ "mw-world",
+]
+
+[[package]]
 name = "mw-player"
 version = "0.2.0"
 dependencies = [
@@ -2013,6 +2031,14 @@ dependencies = [
 ]
 
 [[package]]
+name = "mw-sites"
+version = "0.2.0"
+dependencies = [
+ "mw-world",
+ "mw-worldgen",
+]
+
+[[package]]
 name = "mw-space"
 version = "0.2.0"
 dependencies = [
@@ -2098,6 +2124,7 @@ name = "mw-transport"
 version = "0.2.0"
 dependencies = [
  "glam 0.29.3",
+ "mw-physics",
  "mw-player",
 ]
 

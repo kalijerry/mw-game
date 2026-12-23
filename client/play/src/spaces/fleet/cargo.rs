@@ -8,9 +8,10 @@ use crate::pockets::{self, pocket, pocketed};
 use crate::survival::Survival;
 use mw_fleet::{Moved, Outcome, Place, PINNED};
 use mw_items::ItemStack;
-use mw_mod_drops::DROPS_ID;
+use mw_mod_drops::{DropLocation, DEFAULT_DIM, DROPS_ID};
 use mw_space_store::SpaceKey;
 use mw_world::{BlockId, BlockPos, BlockRegistry, AIR};
+use std::collections::BTreeSet;
 
 /// 哪些方块能带着内容上车。
 pub(super) struct Cargo {
@@ -52,8 +53,9 @@ fn elders(split: &[(SpaceKey, SpaceKey)], key: SpaceKey) -> impl Iterator<Item =
 impl VoxelGame {
     /// 方块搬了家，里面的东西跟着搬。`turn` 是摆正时转过几个直角。
     ///
-    /// `idle` 是地上那些在车上要停工的方块：它们里面的东西拆出来放进口袋，停车时还给玩家。
-    pub(super) fn move_cargo(&mut self, moved: &[Moved], turn: u8, idle: &[BlockPos]) {
+    /// `idle` 是地上那些在车上要停工的方块：工厂认得的连同内容原样停放，其余的把里面的东西
+    /// 拆出来放进口袋，停车时还给玩家。
+    pub(super) fn move_cargo(&mut self, moved: &[Moved], turn: u8, idle: &[(BlockPos, BlockId)]) {
         let spot = |p: Place| match p {
             Place::World(p) => p,
             Place::Space(key, p) => pocket(key, p),
@@ -66,12 +68,33 @@ impl VoxelGame {
         // 停工的方块落地时已是一台空的，替它保管的东西留在口袋里，由 `return_strays` 归还。
         let stays = |game: &Self, &(from, to): &(BlockPos, BlockPos)| {
             let kept = pocketed(from).is_some() && !game.works_at(from);
-            idle.contains(&from) || kept && !game.window_block(to).is_some_and(|b| game.holds(b))
+            idle.iter().any(|(p, _)| *p == from)
+                || kept && !game.window_block(to).is_some_and(|b| game.holds(b))
         };
-        let moves: Vec<_> = all.into_iter().filter(|m| !stays(self, m)).collect();
         self.dim.spaces.strays = true;
+        let moves: Vec<_> = all.iter().filter(|m| !stays(self, m)).copied().collect();
         self.rehome(&moves);
-        self.haul_works(&moves, turn);
+        self.haul_works(&all, turn);
+    }
+
+    /// 出发时提示哪些设备先停工；保不住流体、存电或设置的点名说清。
+    pub(super) fn note_idle(&mut self, idle: &[(BlockPos, BlockId)]) {
+        if idle.is_empty() {
+            return;
+        }
+        let losing: BTreeSet<_> = idle.iter().map(|(_, b)| *b).collect();
+        let losing = losing.into_iter().filter(|b| self.loses_aboard(*b));
+        let names: BTreeSet<String> = losing
+            .filter_map(|b| self.bindings.drop_of(b))
+            .map(|i| crate::i18n::item_def_name(self.items().get(i)))
+            .collect();
+        let mut note = crate::i18n::tr("play.vehicle.asleep");
+        if !names.is_empty() {
+            let names = names.into_iter().collect::<Vec<_>>().join(", ");
+            let lost = crate::i18n::tr("play.vehicle.loses").replace("{names}", &names);
+            note = format!("{note} {lost}");
+        }
+        self.life.pending_notices.push(note);
     }
 
     fn holds(&self, block: BlockId) -> bool {
@@ -130,13 +153,14 @@ impl VoxelGame {
         out
     }
 
-    /// 取出来的东西给人：带附加数据的先进背包，`bag` 为真时其余的也先进背包，放不下的落在 `at`。
+    /// 取出来的东西给人：带附加数据的先进背包，`bag` 为真时其余的也先进背包，放不下的落在 `at`，
+    /// 也就是哪个空间里的哪一点；`None` 是主世界。
     ///
     /// 掉落物存不下附加数据，返回还没处放的那些。
     pub(in crate::spaces) fn hand_out(
         &mut self,
         mut stacks: Vec<ItemStack>,
-        at: [f32; 3],
+        (space, at): (Option<SpaceKey>, [f32; 3]),
         bag: bool,
         mut survival: Option<&mut Survival<'_>>,
     ) -> Vec<ItemStack> {
@@ -155,7 +179,12 @@ impl VoxelGame {
             }
             match rest {
                 Some(r) if r.data.is_some() => left.push(r),
-                Some(r) => self.drop_item(at, r, items.max_stack(r.item), 0.5),
+                Some(r) => {
+                    let loc = space.map_or_else(DropLocation::default, |k| {
+                        DropLocation::in_space(DEFAULT_DIM, k.0)
+                    });
+                    self.drop_item_in(loc, at, r, items.max_stack(r.item), 0.5);
+                }
                 None => {}
             }
         }
@@ -167,8 +196,7 @@ impl VoxelGame {
         let held = |game: &Self| {
             let base = &game.dim.simulation.state().base;
             let mut all = pockets::all(&base.chests, &base.furnaces);
-            let yard = game.dim.spaces.yard.as_ref();
-            all.extend(yard.into_iter().flat_map(|y| y.works.pockets()));
+            all.extend(game.works_pockets());
             all
         };
         if out.lost.is_empty() && out.split.is_empty() && out.gone.is_empty() {
@@ -216,6 +244,7 @@ impl VoxelGame {
             }
         }
         self.sync_works();
+        self.drop_stowed();
         self.drop_spilled();
     }
 
@@ -227,7 +256,7 @@ impl VoxelGame {
         survival: Option<&mut Survival<'_>>,
     ) {
         let stacks = self.take_pocket(at);
-        let left = self.hand_out(stacks, to, false, survival);
+        let left = self.hand_out(stacks, (None, to), false, survival);
         if left.is_empty() {
             return;
         }

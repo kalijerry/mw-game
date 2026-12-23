@@ -14,6 +14,7 @@ use std::path::PathBuf;
 mod chat_draw;
 mod claims;
 mod clock;
+mod dash_draw;
 mod death;
 pub mod dial;
 mod dial_draw;
@@ -22,6 +23,7 @@ mod exec;
 mod exec_diet;
 mod exec_dim;
 mod exec_edit;
+pub(crate) use exec_edit::sculpt_request;
 mod exec_env;
 mod exec_ring;
 mod exec_vehicle;
@@ -72,6 +74,8 @@ pub struct Overlay {
     goal: mw_play::first_line::FirstLine,
     /// 正在试玩的场景标识，和进场时要一直挂着的说明。
     trial: Option<(&'static str, Option<String>)>,
+    /// 背包、机器或创造物品栏开着。
+    pub window_open: bool,
     /// F1 隐藏全部 HUD。
     pub shown: bool,
     /// F3 调试信息。
@@ -253,3 +257,5 @@ mod tests_minimap;
 mod tests_rect;
 #[cfg(test)]
 mod tests_view;
+#[cfg(test)]
+mod vitals_draw_tests;

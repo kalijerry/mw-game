@@ -17,6 +17,10 @@ mod sites;
 mod step;
 #[cfg(test)]
 mod tests;
+#[cfg(test)]
+mod tests_despawn;
+#[cfg(test)]
+mod tests_knockback;
 
 use crate::authority::wildlife::Wildlife;
 use anyhow::{anyhow, Result};

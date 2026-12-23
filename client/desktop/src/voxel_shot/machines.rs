@@ -37,17 +37,27 @@ pub(super) fn early(game: &mut VoxelGame) {
     put(game, "crusher", at.offset([11, 0, 7]));
 }
 
-/// `MW_DEMO=assembly`：在玩家南边摆出足尺寸的机器人总装线和真空熔炼炉，接上电、放好料开起来。
-/// `MW_BLOCKS=crusher_t5:-10,lathe_t5:6` 换成别的机器，冒号后面是主格在玩家东边几格。
+/// 三个机械臂工位连成一线，背后贴一台控制柜、一台配电柜；旁边是真空熔炼炉。
+const CELLS: &str = "assembler_t5:-14,assembler_t5:-8,assembler_t5:-2,\
+    plant_control:south@12:-10,plant_power:south@12:-6,alloyer_t5:11";
+
+/// `MW_DEMO=assembly`：在玩家南边摆出足尺寸的机器人工位和真空熔炼炉，接上电、放好料开起来。
+/// `MW_BLOCKS=crusher_t5:-10,lathe_t5:6` 换成别的机器，最后一个冒号后面是主格在玩家东边几格；
+/// 名字后面加 `@12` 是往南几格，不写就在前排，写了的不接电也不放料。
 pub(super) fn assembly(game: &mut VoxelGame) {
-    let list = std::env::var("MW_BLOCKS").unwrap_or("assembler_t5:-6,alloyer_t5:9".into());
+    let list = std::env::var("MW_BLOCKS").unwrap_or(CELLS.into());
     let at = yard(game, [-30, 30], 14, [-14, 20]);
     let mut homes = Vec::new();
-    for (name, x) in list.split(',').filter_map(|one| one.split_once(':')) {
+    for (name, x) in list.split(',').filter_map(|one| one.rsplit_once(':')) {
         let Ok(x) = x.parse() else {
             eprintln!("看不懂位置 {name}:{x}");
             continue;
         };
+        if let Some((name, south)) = name.split_once('@') {
+            let south = south.parse().unwrap_or(6);
+            put(game, name, at.offset([x, 0, south]));
+            continue;
+        }
         let home = at.offset([x, 0, 6]);
         put(game, name, home);
         // 创造电源默认四档，五档机器再点一下升上去；更低档的接上就会烧，只看造型。
@@ -120,13 +130,22 @@ const LINE: [(&str, i32); 6] = [
     ("mill_coiler", 49),
 ];
 
-/// 足尺寸钢铁厂的五台设备和主格离玩家几格，自西向东。
-const WORKS: [(&str, i32); 5] = [
-    ("works_coke_ovens", -63),
-    ("works_hot_stoves", -33),
-    ("works_blast_furnace", -11),
-    ("works_converter", 11),
-    ("works_slab_caster", 42),
+/// 足尺寸钢铁厂的组件和主格离玩家往东、往南几格，自西向东。
+const WORKS: [(&str, [i32; 2]); 14] = [
+    ("works_coke_oven", [-62, 8]),
+    ("works_coke_oven", [-52, 8]),
+    ("works_coke_oven", [-42, 8]),
+    ("works_hot_stove", [-29, 11]),
+    ("works_hot_stove", [-22, 11]),
+    ("works_hot_stove", [-15, 11]),
+    ("works_casting_house", [-4, 8]),
+    ("works_blast_furnace", [-4, 14]),
+    ("works_skip_hoist", [11, 19]),
+    ("works_dust_catcher", [7, 24]),
+    ("works_converter", [28, 8]),
+    ("works_ladle_furnace", [40, 8]),
+    ("works_slab_caster", [54, 8]),
+    ("works_slab_cutter", [74, 8]),
 ];
 
 /// 玩家脚下铺一片水泥地，把上面清空。范围是相对玩家的东西、上、南北格数。
@@ -154,11 +173,11 @@ fn put(game: &mut VoxelGame, name: &str, pos: BlockPos) {
     }
 }
 
-/// `MW_DEMO=steelworks`：在玩家南边摆出足尺寸钢铁厂的五台设备，热风炉和高炉相接。
+/// `MW_DEMO=steelworks`：在玩家南边摆出足尺寸钢铁厂的全部组件，该挨着的都挨着。
 pub(super) fn steelworks(game: &mut VoxelGame) {
-    let at = yard(game, [-82, 66], 34, [-20, 34]);
-    for (name, x) in WORKS {
-        put(game, name, at.offset([x, 0, 8]));
+    let at = yard(game, [-72, 88], 34, [-20, 34]);
+    for (name, [x, z]) in WORKS {
+        put(game, name, at.offset([x, 0, z]));
     }
 }
 

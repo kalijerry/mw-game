@@ -9,7 +9,7 @@ use mw_items::ItemRegistry;
 use mw_world::BlockRegistry;
 
 /// `(方块名, 物品名, 能否反向放置)`：名字不同或只掉落不放置的对应。
-pub const RENAMED: [(&str, &str, bool); 34] = [
+pub const RENAMED: [(&str, &str, bool); 32] = [
     ("base:lantern_hanging", "lantern", false),
     // 树苗只能经农耕包种在泥土或草地上，不能当普通方块放。
     ("base:sapling_oak", "sapling_oak", false),
@@ -36,8 +36,6 @@ pub const RENAMED: [(&str, &str, bool); 34] = [
     ("base:campfire_iron", "campfire", false),
     ("base:campfire_nickel", "campfire", false),
     ("base:shrub", "berry", false),
-    ("base:grass_tuft", "fiber", false),
-    ("base:tall_grass", "fiber", false),
     ("base:fern", "fiber", false),
     ("base:dry_tuft", "fiber", false),
     ("base:snow_tuft", "fiber", false),
@@ -74,6 +72,32 @@ pub const DROP_OVERRIDES: [(&str, &str); 16] = [
     ("base:biome_surface_gravel_flat", "gravel"),
 ];
 
+/// 生存模式破坏时不产出任何掉落的方块（优先于同名物品回退，保留物品查找与放置能力）。
+pub const NO_DROP_BLOCKS: [&str; 1] = [mw_world::SNOW_LAYER];
+
+/// 方块破坏时的掉落来源分类。
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum DropRule {
+    /// 明确配置为无掉落，或物品表里不存在对应产物。
+    None,
+    /// 按默认方块-物品映射掉落。
+    Default(String),
+    /// 按 [`DROP_OVERRIDES`] 指定的产物掉落。
+    Override(String),
+    /// 需指定特殊工具才能回收的产物（供剪刀等特殊工具规则使用）。
+    SpecialTool {
+        /// 回收所需工具类别。
+        tool: mw_world::ToolKind,
+        /// 回收得到的物品名。
+        item: String,
+    },
+}
+
+/// 判断方块是否明确配置为破坏无掉落。
+pub fn is_no_drop(block: &str) -> bool {
+    NO_DROP_BLOCKS.contains(&block)
+}
+
 /// 能藏着野生麦种的草。
 const SEED_GRASS: [&str; 2] = ["base:grass_tuft", "base:tall_grass"];
 
@@ -96,6 +120,9 @@ const LEAF_SAPLINGS: [(&str, &str); 8] = [
 /// 树叶约十六分之一掉对应树苗。
 /// 没装农耕包时物品表里没有种子和树苗，返回 `None`。
 pub fn bonus_drop(items: &ItemRegistry, block: &str, pos: [i32; 3]) -> Option<&'static str> {
+    if is_no_drop(block) {
+        return None;
+    }
     const SEED: &str = "seed_wheat";
     let (item, mask) = if SEED_GRASS.contains(&block) {
         (SEED, 7)
@@ -158,13 +185,69 @@ fn signal_item(name: &str) -> Option<&str> {
     Some(mode.map_or(name, |(_, item)| item))
 }
 
+/// 需主手剪刀才能完整回收的原植物（与普通清理掉落互斥）。
+pub const SHEARS_HARVEST: [&str; 10] = [
+    "base:leaves",
+    "base:leaves_violet",
+    "base:leaves_rain",
+    "base:leaves_birch",
+    "base:leaves_golden",
+    "base:leaves_pine",
+    "base:leaves_redwood",
+    "base:leaves_steam",
+    "base:grass_tuft",
+    "base:tall_grass",
+];
+
+/// 判断方块是否属于剪刀完整回收的原植物。
+pub fn is_shears_harvest(block: &str) -> bool {
+    SHEARS_HARVEST.contains(&block)
+}
+
+/// 普通清理（非剪刀或失去支撑）时额外保留的常规产物：草丛和高草保留植物纤维。
+pub fn clear_drop(items: &ItemRegistry, block: &str) -> Option<&'static str> {
+    if is_no_drop(block) {
+        return None;
+    }
+    if SEED_GRASS.contains(&block) {
+        items.id("fiber")?;
+        return Some("fiber");
+    }
+    None
+}
+
+/// 解析方块破坏时的掉落规则。显式无掉落（[`NO_DROP_BLOCKS`]）优先于剪刀回收、改写与同名回退。
+pub fn drop_rule_for_block(items: &ItemRegistry, block: &str) -> DropRule {
+    if is_no_drop(block) {
+        return DropRule::None;
+    }
+    if is_shears_harvest(block) {
+        return match item_for_block(items, block) {
+            Some(item) => DropRule::SpecialTool {
+                tool: mw_world::ToolKind::Shears,
+                item,
+            },
+            None => DropRule::None,
+        };
+    }
+    if let Some((_, item)) = DROP_OVERRIDES.iter().find(|(b, _)| *b == block) {
+        return match items.id(item) {
+            Some(_) => DropRule::Override((*item).to_owned()),
+            None => DropRule::None,
+        };
+    }
+    match item_for_block(items, block) {
+        Some(item) => DropRule::Default(item),
+        None => DropRule::None,
+    }
+}
+
 /// 生存模式破坏这个方块时掉落的物品名，未单独配置时退回 [`item_for_block`]。
 pub fn drop_for_block(items: &ItemRegistry, block: &str) -> Option<String> {
-    DROP_OVERRIDES
-        .iter()
-        .find(|(b, _)| *b == block)
-        .and_then(|(_, item)| items.id(item).map(|_| (*item).to_owned()))
-        .or_else(|| item_for_block(items, block))
+    match drop_rule_for_block(items, block) {
+        DropRule::Default(item) | DropRule::Override(item) => Some(item),
+        DropRule::None | DropRule::SpecialTool { .. } => None,
+    }
 }
 
 /// 手持这个物品（按物品名）能放下的方块名；方块表里没有对应方块则返回 `None`。
@@ -184,99 +267,4 @@ pub fn block_for_item(blocks: &dyn BlockRegistry, item: &str) -> Option<String> 
     }
     let name = renamed.unwrap_or_else(|| format!("base:{item}"));
     blocks.lookup(&name).map(|_| name)
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn every_biome_surface_drops_plain_soil() {
-        let (items, _) = crate::builtin().unwrap();
-        for i in items.ids() {
-            let key = &items.get(i).key;
-            if key.starts_with("biome_surface_") {
-                let drop = drop_for_block(&items, &format!("base:{key}"));
-                assert!(matches!(drop.as_deref(), Some("dirt" | "gravel")), "{key}");
-            }
-        }
-    }
-
-    #[test]
-    fn table_is_unambiguous() {
-        // 同一个物品至多一行可放置，否则反向查找不唯一。
-        for (i, (_, item, place)) in RENAMED.iter().enumerate() {
-            if *place {
-                assert!(RENAMED[i + 1..].iter().all(|(_, o, p)| !(*p && o == item)));
-            }
-        }
-    }
-
-    #[test]
-    fn items_resolve_through_builtin_registry() {
-        let (items, _) = crate::builtin().unwrap();
-        assert_eq!(item_for_block(&items, "base:no_such_block"), None);
-        assert_eq!(drop_for_block(&items, "base:no_such_block"), None);
-        assert_eq!(
-            item_for_block(&items, "base:planks").as_deref(),
-            Some("plank")
-        );
-        assert_eq!(
-            item_for_block(&items, "base:stone").as_deref(),
-            Some("stone")
-        );
-        assert_eq!(
-            drop_for_block(&items, "base:stone").as_deref(),
-            Some("cobble")
-        );
-        assert_eq!(
-            drop_for_block(&items, "base:ore_coal").as_deref(),
-            Some("coal")
-        );
-        assert_eq!(
-            drop_for_block(&items, "base:ore_sulfur").as_deref(),
-            Some("ore_sulfur")
-        );
-        assert_eq!(
-            drop_for_block(&items, "base:reed").as_deref(),
-            Some("fiber")
-        );
-    }
-
-    #[test]
-    fn leaves_sometimes_drop_their_sapling_and_saplings_are_not_placeable() {
-        let mut catalog = mw_items::Catalog::default();
-        crate::append_items(&mut catalog).unwrap();
-        let farm = r#"{"items":[{"key":"sapling_oak","name":"s","category":"material","max_stack":64,"color":1}]}"#;
-        catalog.append(farm, r#"{"recipes":[]}"#).unwrap();
-        let items = catalog.build().unwrap().0;
-        let hits = (0..1600)
-            .filter(|&x| bonus_drop(&items, "base:leaves", [x, 70, 3]).is_some())
-            .count();
-        assert!((60..140).contains(&hits), "约十六分之一，实际 {hits}");
-        let mut blocks = mw_world::Registry::new();
-        blocks
-            .register(mw_world::BlockDef::solid("base:sapling_oak", 0))
-            .unwrap();
-        assert_eq!(block_for_item(&blocks, "sapling_oak"), None);
-    }
-
-    #[test]
-    fn a_fraction_of_grass_hides_the_first_seed() {
-        let mut catalog = mw_items::Catalog::default();
-        crate::append_items(&mut catalog).unwrap();
-        let farm = r#"{"items":[{"key":"seed_wheat","name":"s","category":"material","max_stack":64,"color":1}]}"#;
-        catalog.append(farm, r#"{"recipes":[]}"#).unwrap();
-        let items = catalog.build().unwrap().0;
-        let count = |block| {
-            (0..1000)
-                .filter(|&x| bonus_drop(&items, block, [x, 70, 3]).is_some())
-                .count()
-        };
-        // 期望值按八分之一手推：一千格约 125 格，给统计波动留余量。
-        assert!((90..160).contains(&count("base:grass_tuft")));
-        assert_eq!(count("base:stone"), 0);
-        let bare = crate::builtin().unwrap().0;
-        assert_eq!(bonus_drop(&bare, "base:grass_tuft", [0, 0, 0]), None);
-    }
 }

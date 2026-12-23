@@ -90,6 +90,7 @@ mod furnaces;
 mod furnaces_api;
 mod furnaces_save;
 mod furnaces_sim;
+mod fx_events;
 mod game;
 mod game_budget;
 mod game_edit;
@@ -106,6 +107,9 @@ mod hand_light;
 mod hopper;
 /// 合成器窗口的格数：3×3 合成格加一个成品格。
 pub use mw_mod_containers::crafter::CRAFTER_SLOTS;
+mod dwell;
+#[cfg(test)]
+mod dwell_tests;
 mod horn;
 mod host;
 #[cfg(feature = "factory")]
@@ -128,6 +132,7 @@ mod look_info;
 mod look_power;
 mod loose;
 mod loose_api;
+mod loose_ground;
 #[cfg(feature = "factory")]
 pub mod megabuild;
 mod models;
@@ -142,6 +147,7 @@ mod pack_factory;
 mod pack_manifest;
 pub mod packs;
 mod physics_api;
+mod physics_forces;
 mod physics_host;
 mod pick;
 #[cfg(feature = "factory")]
@@ -166,6 +172,7 @@ mod puzzle;
 mod quick_machine;
 mod registry_setup;
 mod remote;
+mod remote_deaths;
 mod remote_drops;
 mod remote_life;
 mod remote_step;

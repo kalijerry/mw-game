@@ -58,7 +58,7 @@ fn clear(st: &mut AuthorityState, feet: [f64; 3], actor_id: u64) -> Result<Comma
     if !within_reach(feet, pose.pos_mm) {
         bail!("out of reach");
     }
-    st.wildlife.despawn(actor_id);
+    st.wildlife.kill(actor_id);
     let kills = st.combat.as_ref().context("combat")?.host.view().kills;
     Ok(CommandReceipt {
         chunk: ChunkPos::new(0, 0, 0),
@@ -84,9 +84,10 @@ fn strike_hound(st: &mut AuthorityState, feet: [f64; 3], actor_id: u64) -> Resul
     if !combat.host.hurt_hound(now, actor_id) {
         bail!("attack had no effect");
     }
+    st.wildlife.mark_hurt(actor_id);
     Ok(CommandReceipt {
         chunk: ChunkPos::new(0, 0, 0),
-        revision: combat.host.view().kills,
+        revision: st.combat.as_ref().context("combat")?.host.view().kills,
         placements: 0,
     })
 }
@@ -137,14 +138,27 @@ pub(in crate::authority) fn run(
     };
     let world_now = st.world.now_ms();
     let combat = st.combat.as_mut().context("combat")?;
+    if !combat.host.player_can_attack(world_now, player.0) {
+        bail!("attack on cooldown");
+    }
+    let attacker_pos_mm = feet.map(|v| (v * 1_000.0).round() as i32);
     let mut draft = combat.host.fork();
+    draft.note_player_attack(world_now, player.0);
     draft.player_struck(world_now, player.0);
-    let strike = draft.strike(world_now, actor_id, &mob, held.as_deref());
+    let (strike, pushed) = draft.melee_strike(
+        world_now,
+        actor_id,
+        &mob,
+        held.as_deref(),
+        attacker_pos_mm,
+        false,
+    );
     let kills = draft.view().kills;
     // 骨头放不下就丢，不让满包的玩家打不死怪。创造模式与单机一样照掉。
     let mut eco_draft = None;
     let loot = match strike {
         Strike::Void => bail!("attack had no effect"),
+        Strike::Immune => bail!("target is invulnerable"),
         Strike::Hit => None,
         Strike::Killed {
             loot,
@@ -216,7 +230,12 @@ pub(in crate::authority) fn run(
         eco.host = ledger;
     }
     if matches!(strike, Strike::Killed { .. }) {
-        st.wildlife.despawn(actor_id);
+        st.wildlife.kill(actor_id);
+    } else {
+        st.wildlife.mark_hurt(actor_id);
+        if let Some(pose) = pushed {
+            st.wildlife.set_pose(actor_id, pose);
+        }
     }
     Ok(receipt)
 }

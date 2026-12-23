@@ -27,6 +27,10 @@ pub struct VoxelGame {
     pub(crate) dim: DimensionInstance,
     pub(crate) dims: DimensionTable,
     pub(crate) registry: Arc<Registry>,
+    /// 本局启动时冻结的只读物理注册表（与独服同源）。
+    pub(crate) physics: Arc<mw_physics::PhysicsRegistry>,
+    /// 本局权威受力请求队列与目标验权表。
+    pub(crate) forces: crate::physics_forces::ForceHost,
     pub(crate) player: Player,
     pub(crate) hotbar: Hotbar,
     pub(crate) slots: Arc<TextureSlots>,
@@ -40,6 +44,8 @@ pub struct VoxelGame {
     pub(crate) player_slot: crate::player_record::PlayerSlot,
     /// 为真时自动存档只发出信号，由宿主在同一时刻保存世界与玩家状态。
     pub(crate) manual_autosave: bool,
+    /// 单机停留留存会话计时器（仅存内存，切世界重置）。
+    pub(crate) dwell: mw_world::DwellTracker,
     /// 世界类型：读档取存档里的，新开取传入的。
     pub profile: mw_runtime::profile::WorldProfile,
     /// 出生点搜索和模拟任务共享的本局调度资源。
@@ -75,6 +81,7 @@ pub struct VoxelGame {
     /// Tile slots by block name, built the first time a drop is drawn.
     pub(crate) feed: crate::world_feed::WorldFeed,
     pub(crate) block_tiles: std::sync::OnceLock<std::collections::HashMap<String, [u16; 6]>>,
+    pub(crate) fx: crate::fx_events::FxState,
 }
 
 impl VoxelGame {
@@ -147,6 +154,7 @@ impl VoxelGame {
 
     /// 推进一帧，不带背包：快捷栏是固定的方块表，放置不消耗，拆除没有掉落。
     pub fn frame(&mut self, input: &FrameInput, dt: f32) -> FrameOutput {
+        self.prune_motions();
         self.step(input, dt, None).0
     }
 
@@ -157,6 +165,7 @@ impl VoxelGame {
         dt: f32,
         survival: &mut Survival<'_>,
     ) -> FrameOutput {
+        self.prune_motions();
         let (mut out, used_door) = self.step(input, dt, Some(&mut *survival));
         if self.remote_edits.is_some() {
             return out;

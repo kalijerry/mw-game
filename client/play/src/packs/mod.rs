@@ -10,6 +10,8 @@ mod farm_data;
 #[cfg(feature = "farm")]
 mod farm_ops;
 #[cfg(feature = "farm")]
+mod farm_plants;
+#[cfg(feature = "farm")]
 mod farm_save;
 #[cfg(feature = "farm")]
 mod farm_site;
@@ -22,11 +24,17 @@ pub(crate) mod husbandry_data;
 mod husbandry_graze;
 #[cfg(feature = "husbandry")]
 mod husbandry_host;
+#[cfg(feature = "husbandry")]
+mod husbandry_tend;
 
 #[cfg(feature = "combat")]
 pub mod combat;
 #[cfg(feature = "combat")]
 mod combat_data;
+#[cfg(feature = "combat")]
+mod combat_despawn;
+#[cfg(feature = "combat")]
+mod combat_hit;
 #[cfg(feature = "combat")]
 mod combat_look;
 #[cfg(feature = "combat")]
@@ -48,8 +56,8 @@ pub use farm_data::{
 pub use husbandry::{husbandry_pack, HusbandryPack};
 #[cfg(feature = "husbandry")]
 pub use husbandry_data::{
-    ANIMAL_DAIRY_KIND, ANIMAL_FOWL_KIND, EGG_ITEM, FODDER_ITEM, HUSBANDRY_DOMAIN,
-    HUSBANDRY_PACK_ID, MILK_ITEM, PEN_FENCE_BLOCK, TROUGH_BLOCK,
+    ANIMAL_DAIRY_KIND, ANIMAL_FLEECE_KIND, ANIMAL_FOWL_KIND, EGG_ITEM, FLEECE_ITEM, FODDER_ITEM,
+    HUSBANDRY_DOMAIN, HUSBANDRY_PACK_ID, MILK_ITEM, PEN_FENCE_BLOCK, TROUGH_BLOCK,
 };
 
 #[cfg(feature = "combat")]
