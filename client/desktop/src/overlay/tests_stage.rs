@@ -1,16 +1,14 @@
-//! S06 验收回归测试：4 组视口全元素 `Stage` 零重叠、双主题同步、模态卡片、战斗 HUD 与堆叠 Toast。
+//! S06 验收回归测试：4 组视口全元素 `Stage` 零重叠、不越界（含 `touch` / `speed_dial` / `probe_panel`）。
 
 use super::combat_draw::draw_combat;
-use super::hud::{HudInfo, ToastView};
+use super::hud::HudInfo;
 use super::probe_panel::probe_rect;
 use super::stage::{from_layout, reserve_look_card, reserve_touch, to_layout};
 use super::theme_bridge::HudPalette;
-use super::{NetBadgeKind, Overlay};
 use egui::{LayerId, Order, Pos2, Rect};
 use mw_hudlayout::{Layer, Shift};
 use mw_play::{CombatHudView, EliteTargetView};
 use mw_ui::skin::Look;
-use mw_ui::NoticeLevel;
 
 fn empty_info(look: Look) -> HudInfo<'static> {
     HudInfo {
@@ -68,6 +66,24 @@ fn all_four_viewports_keep_stage_entries_in_bounds_and_disjoint() {
         shield: Some((12, 20, true)),
         elite: Some(elite),
     };
+    let vitals = mw_play::VitalsView {
+        health: 16,
+        max_health: 20,
+        armor: 8,
+        air_ms: 8_000,
+        max_air_ms: 15_000,
+        burning: false,
+        dead: false,
+        ..mw_play::VitalsView::default()
+    };
+    let hunger = mw_play::HungerView {
+        bar: 16,
+        max: 20,
+        saturation: 4_000,
+        shaking: false,
+        eating: 0.0,
+        intensity: mw_play::Intensity::Standard,
+    };
     for (w, h) in [
         (1280.0, 800.0),
         (960.0, 540.0),
@@ -89,7 +105,9 @@ fn all_four_viewports_keep_stage_entries_in_bounds_and_disjoint() {
                 Pos2::new(screen.center().x - 4.5 * slot, screen.bottom() - slot - 8.0),
                 egui::vec2(9.0 * slot, slot),
             );
-            let info = empty_info(Look::Dark);
+            let mut info = empty_info(Look::Dark);
+            info.vitals = Some(vitals);
+            info.hunger = Some(hunger);
             let mut stage = super::stage::hud_stage(screen, hotbar, &info);
             // 顶部居中 look_card
             let look_rect = Rect::from_min_size(
@@ -123,25 +141,47 @@ fn all_four_viewports_keep_stage_entries_in_bounds_and_disjoint() {
                 egui::vec2(120.0, 20.0),
             );
             stage.reserve("net_badge", Layer::Hud, to_layout(badge));
+            // 左上目标卡
+            let _ = super::goal::draw_goal_card(
+                &p,
+                &mut stage,
+                &pal,
+                ("goal_title", "goal_body"),
+                "开局目标 1/10",
+                "砍树并合成木板和工作台。",
+                260.0,
+            )
+            .expect("goal card should draw");
             // 精英血条（避让 look_card）
             draw_combat(&p, &mut stage, &pal, Some(&combat), false);
-            // 探针面板（动态锚定，不重叠右上仪表组）
+            // 探针面板（动态锚定，不重叠右上仪表组 / look_card / elite_bar）
             let probe = probe_rect(&mut stage, 140.0, 320.0);
             assert!(
                 probe.left() >= 0.0 && probe.right() <= w + 0.5 && probe.bottom() <= h + 0.5,
                 "{w}x{h}: probe out of bounds: {probe:?}"
             );
-            // 模拟 peek、speed_dial、status、notice
+            // peek、speed_dial、status、prompt_hint、notice
             let peek_want = Rect::from_min_size(
                 Pos2::new(screen.center().x - 80.0, 12.0),
                 egui::vec2(160.0, 38.0),
             );
             let _ = stage.place("peek", Layer::Info, to_layout(peek_want), Shift::Down);
+            let status_want =
+                Rect::from_min_size(Pos2::new(12.0, h - 36.0), egui::vec2(120.0, 22.0));
+            let _ = stage.place("status", Layer::Info, to_layout(status_want), Shift::Up);
+            let hint_want =
+                Rect::from_min_size(Pos2::new(w - 140.0, h - 32.0), egui::vec2(128.0, 20.0));
+            let _ = stage.place("prompt_hint", Layer::Info, to_layout(hint_want), Shift::Up);
             let dial_want = Rect::from_center_size(
                 Pos2::new(screen.center().x, screen.center().y + 92.0),
                 egui::vec2(260.0, 96.0),
             );
             let _ = stage.place("speed_dial", Layer::Info, to_layout(dial_want), Shift::Down);
+            let notice_want = Rect::from_min_size(
+                Pos2::new(screen.center().x - 100.0, h - 130.0),
+                egui::vec2(200.0, 28.0),
+            );
+            let _ = stage.place("notice", Layer::Toast, to_layout(notice_want), Shift::Up);
 
             // 验证全部已登记元素位于屏幕边界内。
             for e in stage.entries() {
@@ -155,105 +195,52 @@ fn all_four_viewports_keep_stage_entries_in_bounds_and_disjoint() {
                     e.id
                 );
             }
-            // 验证关键浮层两两不重叠（含 look_card vs elite_bar vs peek、probe vs minimap/clock/badge）。
-            let by_id = |id: &str| {
+            // 严格查存在，禁止静默跳过。
+            let req = |id: &str| {
                 stage
                     .entries()
                     .iter()
                     .find(|e| e.id == id)
                     .map(|e| from_layout(e.rect))
+                    .unwrap_or_else(|| panic!("{w}x{h}: missing stage entry {id}"))
             };
-            for (a, b) in [
+            let pairs: &[(&str, &str)] = &[
                 ("look_card", "elite_bar"),
                 ("look_card", "peek"),
                 ("elite_bar", "peek"),
                 ("probe_panel", "minimap"),
                 ("probe_panel", "clock"),
                 ("probe_panel", "net_badge"),
+                ("probe_panel", "look_card"),
+                ("probe_panel", "elite_bar"),
                 ("crosshair", "hotbar"),
-            ] {
-                if let (Some(ra), Some(rb)) = (by_id(a), by_id(b)) {
-                    assert!(
-                        !ra.intersects(rb),
-                        "{w}x{h}: {a} {ra:?} overlaps {b} {rb:?}"
-                    );
-                }
+                ("crosshair", "speed_dial"),
+                ("goal_title", "crosshair"),
+                ("goal_body", "crosshair"),
+                ("goal_title", "minimap"),
+                ("goal_body", "minimap"),
+                ("hearts", "hotbar"),
+                ("armor", "hearts"),
+                ("hunger", "hotbar"),
+                ("air", "hunger"),
+                ("status", "hotbar"),
+                ("status", "touch_0"),
+                ("prompt_hint", "hotbar"),
+                ("prompt_hint", "touch_0"),
+                ("prompt_hint", "touch_1"),
+                ("notice", "speed_dial"),
+            ];
+            for (a, b) in pairs {
+                let (ra, rb) = (req(a), req(b));
+                assert!(
+                    !to_layout(ra).overlaps(&to_layout(rb)),
+                    "{w}x{h}: {a} {ra:?} overlaps {b} {rb:?}"
+                );
+            }
+            // 确认 4 个触屏按钮都已登记且不压住 prompt_hint。
+            for id in ["touch_0", "touch_1", "touch_2", "touch_3"] {
+                let _ = req(id);
             }
         });
     }
-}
-
-#[test]
-fn dark_and_light_palettes_and_modals_and_combat_hud_render_cleanly() {
-    let dark = HudPalette::for_look(Look::Dark);
-    let light = HudPalette::for_look(Look::Light);
-    assert_ne!(dark.surface_hud, light.surface_hud);
-    assert_ne!(dark.text_primary, light.text_primary);
-    assert!(!dark.is_light && light.is_light);
-
-    let mut o = Overlay::new(None);
-    o.set_net_status(
-        NetBadgeKind::Disconnected,
-        "已断开".into(),
-        Some("超时".into()),
-        true,
-    );
-    o.death_cause = Some("摔死（遗物）".into());
-    let ctx = egui::Context::default();
-    let screen = Rect::from_min_size(Pos2::ZERO, egui::vec2(1280.0, 800.0));
-    let mut info = empty_info(Look::Light);
-    info.toasts = vec![
-        ToastView {
-            text: "信息".into(),
-            level: NoticeLevel::Info,
-            alpha: 1.0,
-            offset_x: 0.0,
-            count: 1,
-        },
-        ToastView {
-            text: "成功".into(),
-            level: NoticeLevel::Success,
-            alpha: 1.0,
-            offset_x: 0.0,
-            count: 1,
-        },
-        ToastView {
-            text: "警告".into(),
-            level: NoticeLevel::Warning,
-            alpha: 1.0,
-            offset_x: 0.0,
-            count: 2,
-        },
-    ];
-    info.toast_queued = 2;
-    info.frozen_badge = Some("时间已暂停");
-    let raw = egui::RawInput {
-        screen_rect: Some(screen),
-        ..Default::default()
-    };
-    let quiet = ctx.run_ui(raw.clone(), |root| o.draw(root.ctx(), &info));
-    assert!(!quiet.shapes.is_empty());
-
-    // 战斗 HUD 开启时产出额外图元。
-    info.combat = Some(CombatHudView {
-        hit_arc: Some((0.5, 0.8)),
-        shield: Some((10, 20, true)),
-        elite: Some(EliteTargetView {
-            name: "精英".into(),
-            affixes: vec!["base:affix_heavy".into()],
-            hp: 10,
-            max_hp: 20,
-        }),
-    });
-    let active = ctx.run_ui(raw, |root| o.draw(root.ctx(), &info));
-    assert!(active.shapes.len() > quiet.shapes.len());
-
-    // 死亡页与联机断线弹窗焦点切换与确认。
-    assert_eq!(o.confirm_death_focus(), super::DeathAction::Respawn);
-    o.toggle_death_focus();
-    assert_eq!(o.confirm_death_focus(), super::DeathAction::ReturnToTitle);
-
-    o.key(winit::keyboard::KeyCode::ArrowRight, None, false, false);
-    o.key(winit::keyboard::KeyCode::Enter, None, false, false);
-    assert_eq!(o.take_net_action(), Some(super::NetAction::ReturnToTitle));
 }

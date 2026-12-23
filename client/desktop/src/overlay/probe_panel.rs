@@ -60,16 +60,51 @@ pub(super) fn probe_rect(stage: &mut Stage, card_h: f32, want_w: f32) -> Rect {
     })
     .min((screen.width() - 24.0).max(120.0));
     let h = card_h.min((screen.height() - 24.0).max(40.0));
-    // 右上仪表组下方放不下时，自动左移一列贴顶放置。
-    let fits_below = below_y + h <= screen.bottom() - 12.0;
-    let want = if fits_below {
-        Rect::from_min_size(
-            Pos2::new((screen.right() - 12.0 - w).max(12.0), below_y),
-            egui::vec2(w, h),
-        )
+    let right_edge = (screen.right() - 12.0).max(12.0 + w);
+    let clear_of_all = |r: Rect| {
+        r.left() >= screen.left()
+            && r.top() >= screen.top()
+            && r.right() <= screen.right()
+            && r.bottom() <= screen.bottom()
+            && stage
+                .entries()
+                .iter()
+                .all(|e| !r.intersects(from_layout(e.rect)))
+    };
+
+    // 1. 优先放在右上仪表组下方；2. 若冲突或放不下，左移到仪表组左侧避开顶部居中卡；
+    // 3. 极矮/极窄屏（如 640×360 同时打开全部浮层）收窄至居中卡右侧、收高至触屏按钮上方。
+    let right_slot = Rect::from_min_size(Pos2::new(right_edge - w, below_y), egui::vec2(w, h));
+    let left_slot = Rect::from_min_size(
+        Pos2::new((group_left - 8.0 - w).max(12.0), 12.0),
+        egui::vec2(w, h),
+    );
+    let want = if clear_of_all(right_slot) {
+        right_slot
+    } else if clear_of_all(left_slot) {
+        left_slot
     } else {
-        let shift_left = (group_left - 8.0 - w).max(12.0);
-        Rect::from_min_size(Pos2::new(shift_left, 12.0), egui::vec2(w, h))
+        let center_right = stage
+            .entries()
+            .iter()
+            .filter(|e| matches!(e.id, "look_card" | "elite_bar" | "peek"))
+            .map(|e| e.rect.right())
+            .fold(0.0_f32, f32::max);
+        let nx = (center_right + 6.0).max(12.0);
+        let nw = (right_edge - nx).clamp(80.0, w);
+        let max_bottom = stage
+            .entries()
+            .iter()
+            .filter(|e| {
+                e.id.starts_with("touch_")
+                    && e.rect.x < nx + nw
+                    && e.rect.right() > nx
+                    && e.rect.y > below_y
+            })
+            .map(|e| e.rect.y - 4.0)
+            .fold(screen.bottom() - 12.0, f32::min);
+        let nh = h.min((max_bottom - below_y).max(24.0));
+        Rect::from_min_size(Pos2::new(nx, below_y), egui::vec2(nw, nh))
     };
     from_layout(stage.place("probe_panel", Layer::Info, to_layout(want), Shift::Left))
 }

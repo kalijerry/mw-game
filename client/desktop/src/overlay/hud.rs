@@ -203,7 +203,7 @@ impl Overlay {
         if info.vitals.is_some_and(|v| v.dead) {
             self.draw_death(ctx, screen, &pal, info.pos);
         }
-        self.draw_chat(&p, &mut stage);
+        self.draw_chat(&p, &mut stage, &pal);
         self.draw_net_overlays(ctx, &p, &pal, screen);
     }
 }

@@ -100,7 +100,8 @@ fn execute(
     let gpu_rep = shell.gpu.gpu_report().clone();
     let timeout = Duration::from_secs(cfg.timeout_secs.max(5));
     let prep_cfg = stream_config(cfg, mw_play::bench::auto_threads());
-    let (master_dir, edited_pos, edited_block) = prepare_saved_world(cfg.seed, &prep_cfg, timeout)?;
+    let (master_dir, edited_pos, edited_block) =
+        prepare_saved_world(&mw_net_glue::bench::Hosted, cfg.seed, &prep_cfg, timeout)?;
     let mut scenarios = Vec::new();
     let mut extra = DesktopExtra {
         adapter: gpu_rep.name,

@@ -266,6 +266,8 @@ mod tests_rect;
 #[cfg(test)]
 mod tests_stage;
 #[cfg(test)]
+mod tests_theme;
+#[cfg(test)]
 mod tests_view;
 #[cfg(test)]
 mod vitals_draw_tests;
