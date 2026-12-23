@@ -203,3 +203,61 @@ fn a_source_replaced_while_the_line_is_busy_is_still_heard() {
     (400..800).for_each(|k| set.deliver(k * 50));
     assert_eq!(dst.read().unwrap().total(), 8);
 }
+
+/// 托管模式在 20/60/120 Hz 推进与显式标记修改后，状态与逐线轮询一致且显著减少空问。
+#[test]
+fn managed_link_set_matches_polling_across_rates() {
+    let rates: [&[u64]; 3] = [&[50], &[16, 17, 17], &[8, 8, 9, 8, 8, 9]];
+    let mut reference = None;
+    for (ri, pattern) in rates.iter().enumerate() {
+        let mut sides = [Side::new(false), Side::new(true)];
+        sides[0].set.set_managed(true);
+        let (mut now, mut k) = (0u64, 0usize);
+        while now < 4_000 {
+            let dt = pattern[k % pattern.len()];
+            k += 1;
+            now += dt;
+            for s in &mut sides {
+                if now == 500 || now == 1_500 || now == 2_500 {
+                    let item = (now / 500 % 3) as u32;
+                    s.sources[(now / 500) as usize % 4]
+                        .write()
+                        .unwrap()
+                        .give(Stack { item, count: 6 });
+                }
+                if now == 1_000 {
+                    s.set.items[2].line.whitelist = vec![1];
+                    s.set.mark_edited();
+                } else if now == 2_000 {
+                    s.set.items[3].line.limit = Some(4);
+                    s.set.mark_edited();
+                }
+                s.set.deliver(now);
+                s.set.step(now, &[]);
+                assert_eq!(s.set.requests(now), vec![]);
+            }
+            assert_eq!(
+                sides[0].set.next_event_ms(now),
+                sides[1].set.next_event_ms(now),
+                "rate {ri} at {now}"
+            );
+        }
+        let [a, b] = &mut sides;
+        assert_eq!(a.states(), b.states(), "rate {ri}");
+        let sinks_a: Vec<_> = a.sinks.iter().map(|c| c.read().unwrap().clone()).collect();
+        let sinks_b: Vec<_> = b.sinks.iter().map(|c| c.read().unwrap().clone()).collect();
+        assert_eq!(sinks_a, sinks_b, "rate {ri}");
+        assert!(
+            a.asked() * 2 < b.asked(),
+            "rate {ri}: {} {}",
+            a.asked(),
+            b.asked()
+        );
+        if let Some((ref prev_states, ref prev_sinks)) = reference {
+            assert_eq!(&a.states(), prev_states, "rate {ri} vs 20Hz states");
+            assert_eq!(&sinks_a, prev_sinks, "rate {ri} vs 20Hz sinks");
+        } else {
+            reference = Some((a.states(), sinks_a));
+        }
+    }
+}

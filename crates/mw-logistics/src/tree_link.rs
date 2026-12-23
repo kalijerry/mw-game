@@ -199,6 +199,10 @@ impl TreeLink {
         exit < b.free.len() && b.junction.set_list(exit, list)
     }
 
+    pub(crate) fn has_pump(&self) -> bool {
+        self.pump.is_some()
+    }
+
     /// Items still travelling or waiting in forks.
     pub fn in_transit(&self) -> u32 {
         let lines: u32 = self.lines.iter().map(Line::in_transit).sum();
