@@ -101,9 +101,10 @@ impl Industry {
     }
 
     /// 管子搬家，货和设置跟着走，约定见 [`Pipes::haul`]。
-    pub fn haul_pipes(&mut self, moves: &Moves) {
-        self.pipes.haul(moves);
-        self.fluid_pipes.haul(moves);
+    pub fn haul_pipes(&mut self, moves: &Moves, conduits: &mut Conduits) {
+        conduits.haul(moves);
+        conduits.keep_ways(self.pipes.haul(moves));
+        conduits.keep_ways(self.fluid_pipes.haul(moves));
     }
 
     /// 管子搬家时要带上的位置。

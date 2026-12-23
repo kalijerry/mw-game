@@ -23,8 +23,9 @@ impl Pipes {
     ///
     /// 调用前要先让管线看过此前的方块变化；新位置的方块变化在这之后再交进来。
     /// 传输节点和调度网的设置不跟着走。
-    pub fn haul(&mut self, moves: &Moves) {
-        self.haul_runs(moves);
+    /// 返回转过方向后会反着流的线，交给 [`Conduits::keep_ways`]。
+    pub fn haul(&mut self, moves: &Moves) -> Vec<Chain> {
+        let flipped = self.haul_runs(moves);
         self.haul_trees(moves);
         moves.repark(&mut self.parked);
         moves.rekey(&mut self.filters);
@@ -49,9 +50,10 @@ impl Pipes {
             self.rules.extend(rule.map(|r| ((to, slot), r)));
         }
         self.exit_moves.clear();
+        flipped
     }
 
-    fn haul_runs(&mut self, moves: &Moves) {
+    fn haul_runs(&mut self, moves: &Moves) -> Vec<Chain> {
         let shared = self.links.clone();
         let mut set = shared.write().unwrap_or_else(|e| e.into_inner());
         let goes = |r: &Run| {
@@ -63,7 +65,7 @@ impl Pipes {
             all.any(|&p| moves.at(p).is_some())
         };
         if !self.runs.iter().any(goes) {
-            return;
+            return Vec::new();
         }
         let (items, _) = set.replace(Vec::new(), Vec::new());
         let slots = self.motors.slots.clone();
@@ -73,8 +75,14 @@ impl Pipes {
             slots.retain(|_| stay.next().unwrap_or(true));
         }
         let (gone, kept) = split(std::mem::take(&mut self.runs), items, goes);
+        let mut flipped = Vec::new();
         for (run, link) in gone {
             self.drive_state.extend(drive::drive_row(&run, &link));
+            let alike = matches!(
+                run.ends,
+                (End::Machine(_), End::Machine(_)) | (End::Chest(..), End::Chest(..))
+            );
+            flipped.extend(moves.flipped(&run.chain, alike));
             let left = moves.park(&mut self.parked, &run.chain, link.line.capture());
             if let Some(state) = left.filter(|s| s.count() > 0) {
                 let at = moves.at(run.chain.source).unwrap_or(run.chain.source);
@@ -85,6 +93,7 @@ impl Pipes {
         self.runs = runs;
         set.replace(items, Vec::new());
         self.dirty = true;
+        flipped
     }
 
     fn haul_trees(&mut self, moves: &Moves) {

@@ -62,6 +62,13 @@ impl Moves {
         })
     }
 
+    /// 两端同类的线没有箭头时，从坐标小的一端流向大的；转过方向以后会反着流的，返回它的新链。
+    pub(super) fn flipped(&self, old: &Chain, alike: bool) -> Option<Chain> {
+        let new = self.chain(old).filter(|_| alike && self.turn != 0)?;
+        let key = |p: BlockPos| (p.x, p.y, p.z);
+        (key(new.source) > key(new.target)).then_some(new)
+    }
+
     /// 停放着还没接上的货也跟着换路线；只搬走一部分的留在原处，等着按失效的旧线退还。
     pub(super) fn repark<S>(&self, parked: &mut Parked<S>) {
         for (route, state) in std::mem::take(parked) {
@@ -100,6 +107,17 @@ impl Conduits {
             tags.set(to, tag);
             if let Some(next) = arrow {
                 arrows.set(to, next);
+            }
+        }
+    }
+
+    /// 转过方向以后会反着流的线，补一个箭头让它照原样流；已经有箭头的不动。
+    pub fn keep_ways(&mut self, flipped: Vec<Chain>) {
+        let (_, _, arrows) = self.tables_mut();
+        for chain in flipped {
+            let set = chain.cells.iter().any(|c| arrows.get(*c).is_some());
+            if let Some(&last) = chain.cells.last().filter(|_| !set) {
+                arrows.set(last, chain.target);
             }
         }
     }

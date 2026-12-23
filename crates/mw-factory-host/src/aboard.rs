@@ -65,6 +65,11 @@ impl FactoryState {
                     || shop.has_recipes(factory.machines.base(block)))
     }
 
+    /// 这种方块在载具上运转时要看邻格，宿主得写好附页才能让它上去。
+    pub fn looks_around(&self, block: BlockId) -> bool {
+        self.pipes_ride(block)
+    }
+
     /// 管子、管边的驱动件和储罐。
     fn pipes_ride(&self, block: BlockId) -> bool {
         let pipes = self.conduits.blocks();
@@ -98,8 +103,7 @@ impl FactoryState {
     pub fn haul(&mut self, hauls: &[Haul]) {
         let turn = hauls.first().map_or(0, |h| h.turn);
         let moves = Moves::new(hauls.iter().map(|h| (h.from, h.to)), turn);
-        self.conduits.haul(&moves);
-        self.industry.haul_pipes(&moves);
+        self.industry.haul_pipes(&moves, &mut self.conduits);
         self.industry.shop.factory.haul(hauls);
         for h in hauls {
             self.tanks.haul(h.from, h.to);
