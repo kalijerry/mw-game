@@ -2,6 +2,14 @@
 //!
 //! 仅布置场景、材质跑道、落点标记与初态，不切换任何物理规则。
 use super::{RingPlan, SpaceHost, AHEAD, CLEARANCE, SKIN};
+use crate::game::VoxelGame;
+use glam::Vec3;
+use mw_motion::Time;
+use mw_player::Carried;
+use mw_ring::RingShape;
+use mw_space_store::SpaceKey;
+use mw_space_walk::{ring_shape_of, Ring, SurfaceConstraint};
+use mw_world::{BlockPos, BlockRegistry};
 
 /// 显式真空/轨道大环在附加数据扩展行里的持久化标记。
 pub(in crate::spaces) const VACUUM_TAG: &str = "ring_gravity vacuum";
@@ -20,14 +28,6 @@ impl SpaceHost {
         }
     }
 }
-use crate::game::VoxelGame;
-use glam::Vec3;
-use mw_motion::Time;
-use mw_player::Carried;
-use mw_ring::RingShape;
-use mw_space_store::SpaceKey;
-use mw_space_walk::{ring_shape_of, Ring, SurfaceConstraint};
-use mw_world::{BlockPos, BlockRegistry};
 
 /// 可重复进入的旋转居住舱试验转速预设（只布置初态，不切换物理规则）。
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -156,6 +156,9 @@ impl VoxelGame {
     pub fn set_ring_vacuum(&mut self, key: SpaceKey, vacuum: bool) -> Result<(), String> {
         if !self.dim.spaces.rings.contains_key(&key) {
             return Err("找不到指定大环".into());
+        }
+        if vacuum && self.dim.spaces.owners.contains_key(&key) {
+            return Err("熔星炉维修环位于主世界重力场内，不能设为真空".into());
         }
         if vacuum {
             self.dim.spaces.vacuum.insert(key);

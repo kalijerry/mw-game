@@ -54,6 +54,10 @@ impl SpaceHost {
             state
                 .check_dim(dim_id)
                 .map_err(|e| format!("存档里 {} 号附着空间跨维度附着被拒绝：{e}", key.0))?;
+            host.attach(key, state.ring)?;
+            if let Some(owner) = mw_forge_ring::decode_owner(space.note()) {
+                host.owners.insert(key, owner);
+            }
             if !state.extensions.is_empty() {
                 if state
                     .extensions
@@ -64,10 +68,6 @@ impl SpaceHost {
                     host.vacuum.insert(key);
                 }
                 host.extensions.insert(key, state.extensions);
-            }
-            host.attach(key, state.ring)?;
-            if let Some(owner) = mw_forge_ring::decode_owner(space.note()) {
-                host.owners.insert(key, owner);
             }
             if let Some(saved_p) = state.player {
                 let align_ms = state.time_ms.unwrap_or(now_ms);
