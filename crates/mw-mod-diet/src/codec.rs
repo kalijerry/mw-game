@@ -21,6 +21,7 @@ pub(crate) fn save_state(sys: &DietSystem) -> Vec<u8> {
             .bytes(&pd.diet.hunger.encode())
             .bytes(&pd.diet.nutrients.encode())
             .bytes(&pd.diet.variety.encode())
+            .bytes(&pd.diet.potion_bytes())
             .u32(pd.bag.len() as u32);
         for (item, &cnt) in &pd.bag {
             w.str(item).u32(cnt);
@@ -77,6 +78,7 @@ pub(crate) fn restore_state(
         }
         let nutrients = Nutrients::decode(r.bytes()?)?;
         let variety = Variety::decode(r.bytes()?)?;
+        let potions = crate::PlayerDiet::read_potions(r.bytes()?)?;
         let bag_len = r.u32()? as usize;
         let mut bag = BTreeMap::new();
         for _ in 0..bag_len {
@@ -94,6 +96,7 @@ pub(crate) fn restore_state(
                     hunger,
                     nutrients,
                     variety,
+                    potions,
                 },
                 bag,
             },
