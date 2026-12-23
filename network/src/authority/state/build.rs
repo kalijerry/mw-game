@@ -12,7 +12,6 @@ use crate::authority::{
     terrain::{TerrainModule, TerrainSnapshot, TERRAIN_ID},
     wildlife::Wildlife,
 };
-use crate::save_read::load_consistent_save;
 use crate::sync::Publication;
 use anyhow::{anyhow, bail, Context, Result};
 use mw_mod_drops::{DropsSnapshot, DROPS_ID};
@@ -32,7 +31,7 @@ pub(in crate::authority) fn build_state(
     dims: Arc<crate::dimension::DimGate>,
     clock: crate::authority::clock::Clock,
 ) -> Result<Built> {
-    let mut save = load_consistent_save(&cfg.save_dir, &positions, &cfg.publish)?;
+    let mut save = crate::save_read::load_consistent_save(&cfg.save_dir, &positions, &cfg.publish)?;
     let mut store = DirStore::open_readonly(&cfg.save_dir, &save.blocks)?;
     let packs = Resolved::open(&cfg, &save.meta, &mut store)?;
     crate::authority::pack_wire::prepare_blocks(&packs.plan, &mut save.blocks)?;
