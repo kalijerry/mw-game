@@ -14,26 +14,37 @@ def post(x, z, r, y0, y1, tex, cap="graphite"):
     return drum("y", (x, 0, z), r, (y0, y1), tex, cap=cap, sides=14)
 
 
+def deck(tex):
+    """A skid three blocks square on top of the casing, over the block itself."""
+    return [box(16, 0, 0, 32, 14, 16, "steel_rivet"), box(16, 14, 0, 32, 16, 16, tex),
+            box(1, 16, 1, 47, 19, 47, "graphite"), box(2, 19, 2, 46, 20, 46, tex)]
+
+
+def big(solids):
+    return rig((3, 3, 3), group(solids))
+
+
 def hp_casing():
-    """A steam chest with two valve spindles."""
-    top = [drum("x", (0, 24, 8), 7, (1, 15), "brass", cap="bright", sides=16)]
-    for x in (4, 12):
-        top += [post(x, 8, 2, 30, 42, "bright"), drum("y", (x, 0, 8), 3.6, (42, 44), "red", sides=12)]
-    return rig((1, 3, 1), group(base("brass") + top))
+    """A steam chest across the cylinder with two tall valve spindles."""
+    top = [drum("x", (0, 29, 24), 10, (4, 44), "brass", cap="bright", sides=20)]
+    for x in (13, 35):
+        top += [post(x, 24, 4, 36, 45, "bright"), drum("y", (x, 0, 24), 8, (45, 48), "red", sides=16)]
+    return big(deck("brass") + top)
 
 
 def lp_casing():
     """A wide exhaust hood with its rupture disc."""
-    top = [box(1, 16, 1, 15, 24, 15, "white"), post(8, 8, 7, 24, 30, "white", "hazard"), post(8, 8, 3, 30, 33, "red")]
-    return rig((1, 3, 1), group(base("white") + top))
+    top = [box(5, 20, 5, 43, 30, 43, "white"), post(24, 24, 17, 30, 36, "white", "hazard"), post(24, 24, 7, 36, 41, "red")]
+    top += [post(x, z, 3, 30, 34, "bright") for x in (9, 39) for z in (9, 39)]
+    return big(deck("white") + top)
 
 
 def generator():
-    """A finned cooler and three bushings."""
-    top = [box(2, 16, 3, 14, 26, 13, "graphite")] + [box(1, y, 2, 15, y + 1, 14, "cyan") for y in (18, 21, 24)]
-    for x in (4, 8, 12):
-        top += [post(x, 8, 1.6, 26, 38, "white"), post(x, 8, 2.4, 33, 35, "copper")]
-    return rig((1, 3, 1), group(base("cyan") + top))
+    """A finned cooler and three tall bushings."""
+    top = [box(7, 20, 7, 41, 33, 41, "graphite")] + [box(4, y, 4, 44, y + 1.5, 44, "cyan") for y in (22, 26, 30)]
+    for x in (13, 24, 35):
+        top += [post(x, 24, 3, 33, 47, "white"), post(x, 24, 4.6, 39, 41.5, "copper")]
+    return big(deck("cyan") + top)
 
 
 def exciter():

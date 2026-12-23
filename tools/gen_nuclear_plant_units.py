@@ -113,9 +113,9 @@ def grand_turbine(s):
         put(*at(z, 0, 3), "port_energy_t6")
     for name, y, z in PART_SLOTS:
         put(*at(z, y, 0), name)
-    box(*at(20, 7, 2), *at(50, 7, 2), HOT)  # 跨接汽管，从高压缸顶上连到三级低压缸，让开缸顶的部件
+    box(*at(20, 7, -2), *at(50, 7, -2), HOT)  # 跨接汽管，从高压缸顶上连到三级低压缸，让开缸顶的部件
     for z, low in ((20, 5), (30, 5), (40, 5), (50, 4)):
-        box(*at(z, low, 2), *at(z, 6, 2), HOT)
+        box(*at(z, low, -2), *at(z, 6, -2), HOT)
     for z in (15, 25, 45):
         box(*at(z, 1 - AXIS_Y, 0), *at(z, -3 if z != 15 else -2, 0), TRIM)
     return inlets, drains
