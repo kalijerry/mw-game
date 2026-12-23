@@ -164,7 +164,7 @@ WIRING = {
     "mw-factory-host": ("crates/mw-factory-host", {
         "mw-circuit", "mw-controller", "mw-filter", "mw-program", "mw-script",
         "mw-camera", "mw-gridstore", "mw-items", "mw-logistics", "mw-machine", "mw-mod-camera", "mw-mod-endgame-site", "mw-mod-factory", "mw-mod-fluidfield", "mw-mod-logistics", "mw-mod-machine",
-        "mw-mod-plant", "mw-mod-power", "mw-mod-research", "mw-mod-powerplant", "mw-mod-storage", "mw-mod-structure", "mw-plant-hall", "mw-plant-line", "mw-power", "mw-runtime", "mw-save", "mw-world", "mw-worldgen",
+        "mw-mod-plant", "mw-mod-power", "mw-mod-research", "mw-mod-powerplant", "mw-mod-storage", "mw-mod-structure", "mw-plant-hall", "mw-plant-line", "mw-power", "mw-runtime", "mw-save", "mw-vehicle-plan", "mw-world", "mw-worldgen",
     }),
     "mw-pack-host": ("apps/mw-pack-host", {"mw-runtime"}),
     "mw-play": ("client/play", {
@@ -181,7 +181,7 @@ WIRING = {
     }),
     "mw-network": ("network", {
         "anyhow", "mw-accounts", "mw-portmap", "mw-ruins", "mw-hamlet", "aws-lc-rs", "mw-actions", "mw-camera", "mw-core", "mw-factory-host", "mw-vault-host", "mw-rehearsal", "mw-items", "mw-journal", "mw-mod-factory", "mw-mod-logistics", "mw-mod-actors", "mw-mod-containers", "mw-mod-diet",
-        "mw-voyage", "mw-circuit", "mw-command", "mw-construct", "mw-crew", "mw-mod-blast", "mw-mod-blocks", "mw-mod-combat", "mw-mod-economy", "mw-mod-waypoints",
+        "mw-voyage", "mw-circuit", "mw-command", "mw-construct", "mw-crew", "mw-mod-blast", "mw-mod-blocks", "mw-mod-claims", "mw-mod-combat", "mw-mod-economy", "mw-mod-waypoints",
         "mw-mod-drops", "mw-mod-environment", "mw-mod-farm", "mw-mod-husbandry", "mw-mod-physics",
         "mw-mod-player", "mw-mod-terrain", "mw-mod-vitals",
         "mw-behavior",
@@ -190,7 +190,7 @@ WIRING = {
         "mw-player-db", "mw-player-store", "mw-runtime", "mw-sandbox", "mw-transport",
         "mw-village", "mw-voyage", "serde", "mw-console-gateway", "mw-map", "mw-map-world", "mw-maptile", "serde_json",
         "mw-save", "mw-sculpt", "mw-session", "mw-telemetry", "mw-crashdump", "mw-wire", "mw-world", "mw-worldgen",
-        "quinn", "rcgen", "rustls", "tempfile",
+        "quinn", "quinn-proto", "rcgen", "rustls", "tempfile",
         "tokio", "tokio-rustls", "webpki-roots", "miniz_oxide",
     }),
 }

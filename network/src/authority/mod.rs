@@ -139,12 +139,16 @@ mod accounts;
 mod area;
 mod backup;
 mod bell;
+mod claims;
 mod policy;
 mod policy_log;
 mod pool;
 mod presence;
 mod publish;
-pub use mw_wire::{Aboard, HeldList, LiftDir, PlayerMove, PlayerPose, Presence, VisiblePlayer};
+pub use mw_wire::{
+    Aboard, FrameStamp, HeldList, LiftDir, MotionMode, MotionState, MoveMeta, PathStep, PlayerMove,
+    PlayerPath, PlayerPose, Presence, VisiblePlayer, MAX_PATH_STEPS, MAX_STEP_AGE_MS,
+};
 pub(crate) use presence::PRESENCE_REQUEST;
 mod queue;
 mod recovery;

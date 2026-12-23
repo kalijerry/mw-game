@@ -121,9 +121,17 @@ impl Client {
                     ..
                 } => {
                     self.others = players;
-                    if let Some(p) = correction {
+                    if let Some(c) = correction {
                         self.corrected += 1;
-                        game.correct_position(p.feet, p.aboard.map(|a| (a.space, a.feet)));
+                        match c.pose.aboard {
+                            Some(a) => {
+                                game.correct_position(c.pose.feet, Some((a.space, a.feet)));
+                            }
+                            None => {
+                                let feet = game.replay_walk(c.pose.feet, &c.after);
+                                self.session.retrace(&feet);
+                            }
+                        }
                     }
                 }
                 SessionEvent::ChestContents { pos, data, .. } => {
@@ -179,6 +187,7 @@ impl Client {
     }
 
     /// 手里拿上一件 `item`，和服务端背包里的一样。
+    #[allow(dead_code)]
     pub fn hold(&mut self, item: &str) {
         let (items, _) = default_items().unwrap();
         let stack = ItemStack::new(items.id(item).unwrap(), 1);
@@ -196,6 +205,7 @@ impl Client {
     }
 
     /// 这个客户端看到的载具上有几格方块。
+    #[allow(dead_code)]
     pub fn cells(&self) -> usize {
         let Some(&key) = self.game.vehicles().first() else {
             return 0;
