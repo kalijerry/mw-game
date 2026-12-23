@@ -51,6 +51,7 @@ mod cmd_life_tests;
 #[cfg(test)]
 mod cmd_tests;
 pub use cmd::SessionCmd;
+pub use cmd_craft::ChainCraftCmd;
 pub use mw_network::authority::{Carried, DraftNames, GearOp};
 pub use mw_network::authority::{
     PlanAsk, RemoteLine, RemotePlan, TerminalView, VaultOp, MAX_ORDER_QTY, VAULT_CURSOR,
@@ -88,6 +89,7 @@ pub struct NetSession {
     prediction: AtomicU64,
     traffic: Arc<OnceLock<Arc<Traffic>>>,
     sim_cap: Arc<AtomicU8>,
+    spawn_vel: Arc<[std::sync::atomic::AtomicU32; 3]>,
 }
 
 impl NetSession {
@@ -105,6 +107,15 @@ impl NetSession {
     pub fn server_sim_distance(&self) -> Option<u8> {
         let cap = self.sim_cap.load(Ordering::Relaxed);
         (cap > 0).then_some(cap)
+    }
+
+    /// 最近一次入场响应携带的服务端恢复相对速度（格/秒）。
+    pub fn spawn_velocity(&self) -> [f32; 3] {
+        [
+            f32::from_bits(self.spawn_vel[0].load(Ordering::Relaxed)),
+            f32::from_bits(self.spawn_vel[1].load(Ordering::Relaxed)),
+            f32::from_bits(self.spawn_vel[2].load(Ordering::Relaxed)),
+        ]
     }
 
     /// 为预测分配本地号再异步入队。入队失败只撤销本次本地预测。

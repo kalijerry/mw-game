@@ -68,6 +68,11 @@ impl CircuitHost {
         self.site.rises()
     }
 
+    /// `cell` 当前的信号强度。
+    pub(super) fn level(&self, cell: Cell) -> u8 {
+        self.site.level(cell)
+    }
+
     pub(super) fn site_mut(&mut self) -> &mut Site {
         &mut self.site
     }

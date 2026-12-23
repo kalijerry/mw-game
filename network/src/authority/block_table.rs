@@ -18,7 +18,8 @@ mod shapes;
 mod sight;
 mod walk;
 pub(super) use bodies::learn_bodies;
-pub(super) use packs::{packs, warm_packs};
+use packs::facing_table;
+pub(super) use packs::{learn_facings, packs, warm_packs};
 pub(super) use reference::{build_reference, reference};
 use shapes::partial_boxes;
 use sight::{is_selectable, unregistered_sight};
@@ -185,8 +186,8 @@ impl BlockTable {
         if look == mw_world::LOOK_NONE {
             return Some(block);
         }
-        let reference = reference().ok()?;
         let name = self.names.get(block.0 as usize)?;
+        let reference = facing_table(name)?;
         let known = reference.lookup(name);
         let state = known.and_then(|id| reference.state(id));
         let picked = mw_world::placed_variant(state, known.unwrap_or(block), face, look)?;

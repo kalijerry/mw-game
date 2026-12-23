@@ -123,4 +123,21 @@ fn rings_follow_the_list() {
     assert!(host.rings.is_empty() && host.spaces.get(key).is_none());
     assert!(host.spaces.get(car).is_some());
     assert!(host.fill(key, b"bad").is_err());
+
+    // 真空标记：独立环跟随清单增删，熔星炉归属环必须忽略真空标记。
+    let mut vac_note = encode_ring(&forge.ring(), None);
+    vac_note.extend_from_slice(RING_VACUUM_TAG.as_bytes());
+    vac_note.push(b'\n');
+    host.fill(key, &pack([a; 3], None)).unwrap();
+    decks.rings = vec![(5, vac_note.clone())];
+    host.list(&decks).unwrap();
+    assert!(host.vacuum.contains(&key));
+    let mut owned_vac = vac_note;
+    owned_vac.extend(encode_owner(Owner::new(forge.controller)));
+    decks.rings = vec![(5, owned_vac)];
+    host.list(&decks).unwrap();
+    assert!(!host.vacuum.contains(&key));
+    decks.rings = vec![(5, encode_ring(&forge.ring(), None))];
+    host.list(&decks).unwrap();
+    assert!(!host.vacuum.contains(&key));
 }

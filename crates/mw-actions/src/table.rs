@@ -70,6 +70,13 @@ static FILL_GRID: OpSpec = OpSpec {
     // 原子配方填料为纯搬运，严禁增发或销毁任何物品。
     allowed: &[],
 };
+static CHAIN_CRAFT: OpSpec = OpSpec {
+    kind: OpKind::ChainCraft,
+    check: &[CONTAINERS, PLAYER],
+    apply: &[CONTAINERS, PLAYER],
+    // 连锁合成消耗底层原料、生成净成品与返还物。
+    allowed: &[Reason::Spawn, Reason::Consume],
+};
 static CONTAINER: OpSpec = OpSpec {
     kind: OpKind::Container,
     check: &[CONTAINERS, PLAYER],
@@ -106,5 +113,6 @@ pub fn spec(kind: OpKind) -> &'static OpSpec {
         OpKind::Palette => &PALETTE,
         OpKind::Craft => &CRAFT,
         OpKind::FillGrid => &FILL_GRID,
+        OpKind::ChainCraft => &CHAIN_CRAFT,
     }
 }
