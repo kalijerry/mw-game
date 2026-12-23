@@ -1,5 +1,6 @@
 //! 联机终端页：内容来自服务端，取出和存入只发命令，背包以服务端回来的为准。
 
+mod craft;
 mod disk;
 mod order;
 mod pages;
@@ -209,6 +210,7 @@ impl VoxelUi {
             *old = view;
             self.update_remote_page(game);
             self.show_remote_order(game);
+            self.preview_remote_craft(game); // 库存变了，“料够不够”也要重算。
         }
     }
 
@@ -273,6 +275,15 @@ impl VoxelUi {
             UiAction::VaultPut { slot } => {
                 let stack = self.ui.with_survival(|s| s.inv.inv.get(*slot));
                 self.store_online(game, at, *slot as u16, stack, u32::MAX);
+            }
+            UiAction::VaultPattern(_) => self.preview_remote_craft(game),
+            UiAction::VaultCraft { pattern, all } => {
+                let key = |k: Option<u32>| k.map(|k| game.items().get(ItemId(k)).key.clone());
+                let op = VaultOp::Craft {
+                    pattern: Box::new((*pattern).map(key)),
+                    all: *all,
+                };
+                self.online_terminal.ops.push((at, op));
             }
             UiAction::VaultPutCursor { one } => {
                 let held = self.ui.with_survival(|s| s.inv.cursor.0);
