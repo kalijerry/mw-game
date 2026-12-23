@@ -128,8 +128,10 @@ mod tests {
 
     #[test]
     fn each_pack_keeps_to_its_own_sizes() {
-        let mut s = Settings::default();
-        s.block_pack = BlockPack::Modern;
+        let mut s = Settings {
+            block_pack: BlockPack::Modern,
+            ..Settings::default()
+        };
         assert_eq!(s.pack_size(), 256);
         s.set_fraction(Field::TextureSize, 0.5);
         assert_eq!(s.pack_size(), 128);
