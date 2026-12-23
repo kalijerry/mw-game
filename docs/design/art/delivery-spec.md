@@ -98,15 +98,24 @@
 ### 3.7 生物、人物和动作
 
 - 皮肤贴图：现有生物和人物的每个部位一张 16×16 PNG，放 `textures/item/`，名字照 catalog 里 `creature_`、`mob_`、`player_` 开头的文件。直接覆盖就能看到。
-- **新形状和新动作游戏还读不到文件**（模型写在程序里）。交：三视图；盒子表（部件名、`from`、`to`、转轴点，单位 1/40 格，挂在哪个父部件上）；动作说明（待机、走、跑、攻击、受击、死亡各一段：每个部件的关键角度和时间），可附手绘分镜或自己做的短视频。
+- **部件表和骨架已改为从完整材质包读取**：
+  - 生物：`models/creatures.json`（种类键：`hound`、`dairy`、`mount`、`fowl`、`fleece`、`shocker`、`blinker`；贴图槽：`coat`、`under`、`trim`、`dark`、`accent`、`eye`）。
+  - 人物：`models/players.json`（外观键：`smith`、`ranger`、`suit`；贴图槽：`face`、`skin`、`hair`、`coat`、`coat_front`、`coat_back`、`sleeve`、`pants`、`boot`、`glove`、`accent`、`metal`、`pack`、`lens`）。
+  - 文件头固定 `"format": 1`、`"unit": 40`（单位 1/40 格，原点在两脚之间地面，正面朝 -Z，+X 是右手），模型表写在 `"models"` 下：
+    - 可选 `"extends"` 继承另一个模型并追加部件（如 `mount` 继承 `dairy` 加鞍具）。
+    - `"bones"` 定义各骨骼的 `"parent"`（父骨骼名或 `null` 表示根）和 `"pivot": [x, y, z]`（转轴点）。生物还可用 `"lie_drop"` 指定趴下时下移距离。
+    - `"parts"` 列出长方体部件：`name`（部件名）、`parent`（所属骨骼）、`from`、`to`（均须 `from < to`）、可选 `pivot`（覆写该部件独立转轴点）、`texture`（六面共用一个贴图槽）或 `faces`（按 `all` / `top` / `bottom` / `front` / `back` / `left` / `right` 等面名映射）、可选 `glow`（自发光布尔值）与可选 `uv`（`[u0, v0, u1, v1]`，范围 0 到 1）。
+  - 缺失文件或单个条目无效时，游戏自动记录警告并回退到内置部件表。
+  - **动作曲线目前仍在程序里**；如需改新动作，交动作说明（待机、走、跑、攻击、受击、死亡各一段：每个部件的关键角度和时间），可附手绘分镜或自己做的短视频。
 - 不要血腥表现（血迹、伤口、红眼）。
 - 验收：远处靠轮廓和颜色分得清种类。
 
 ### 3.8 界面和字体
 
-- **现状：游戏的界面是程序直接画的，不读包里的 `textures/gui/`、`gui.json` 和 `font/`。** 换这些图现在看不到效果。
-- 需要改界面观感时交：1920×1080 的设计稿 PNG，标注颜色值、边框宽度和间距。风格为浅灰立体边框、凹陷格子。
-- 现有 18 张皮肤图仍可按原尺寸交稿，接线后生效。
+- 客户端已读取材质包中的 `gui.json`、`textures/gui/*.png` 以及 `font/` 下的 `.ttf` / `.otf` 字体文件；缺省字段或与默认包一致的文件保留内置默认观感。
+- `gui.json`：支持 `scale`（最近邻放大倍数）、可选 `pad` / `border`（间距与边框宽度）、`colors`（`#rrggbb` / `#rrggbbaa` 语义配色覆盖，如 `accent`、`text`、`text_dim`、`shadow`、`warn`、`good`、`energy`、`panel`、`slot` 等）和 `elements`（键名对应 `textures/gui/<name>.png`，可选四边 `slice` 做九宫格拉伸）。
+- 字体：`font/` 下放 `.ttf` / `.otf` 时客户端会优先于内置字体载入；`MW_FONT` 环境变量优先级最高；末尾始终保留系统/内置中文字体回退，避免缺字变方框。位图字体清单（`font/*.json` 与 `.png`）仍作格式保留与校验，暂不由桌面客户端直接光栅化。
+- 现有 18 张皮肤图可按原尺寸交稿；改完颜色或贴图后用 `MW_PACK` 指向新包即可在游戏里直接看到效果。
 - 语言文件不算美术资源。
 
 ### 3.9 特效
@@ -125,7 +134,8 @@
 ### 3.11 天空和环境
 
 - 草和树叶色图：`colormaps/grass.png`、`foliage.png`，32×32，横轴冷到热，纵轴干到湿。可以直接换。
-- 天空、云、雾、太阳月亮、天气和水面由着色器画，包里的 `environment.json` 目前不读。交参考图（注明时刻和天气）和颜色值。
+- 客户端已读取材质包中的 `environment.json` 并传递给渲染器：支持 `sky`（`day` / `dusk` / `night`）、`sun_color`、`moon_color`、`ambient`（`day` / `night`）、`fog`（`color`、`start`、`end`）、`shadow_tint`、`block_light_color`、`ambient_occlusion`、`tone`（`contrast` / `saturation`）以及可选 `water_color`。未修改默认包时与内置默认值保持一致；叠层或修改字段后按覆盖生效。
+- 交稿时建议同时附参考图（注明时刻和天气）与 `environment.json` 颜色值，方便复核。
 
 ## 4. 通用验收
 

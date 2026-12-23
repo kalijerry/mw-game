@@ -13,7 +13,7 @@ PRINTS = ROOT / "crates/mw-factory-host/data/prints"
 SHARED = (ROOT / "crates/mw-factory-host/src/plants/shared.rs").read_text(encoding="utf-8")
 # 密封方块以规则代码里的清单为准。
 WALLS = set(re.findall(r'"(\w+)"', re.search(r"const WALLS.*?\];", SHARED, re.S).group()))
-OTHER = ("door_", "cleanroom_door", "port_", "pipe_t", "cable_t", "plant_filter", "plant_exhaust")
+OTHER = ("door_", "cleanroom_door", "port_", "pipe_t", "cable_t", "plant_filter", "plant_exhaust", "plant_esd_floor")
 CELLS_PER_FAN, CELLS_PER_FILTER = 4000, 5000
 # 一个能量口带多少用电，留了余量。
 PER_PORT = 600

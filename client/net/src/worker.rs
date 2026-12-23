@@ -118,7 +118,7 @@ struct Worker {
     queued_srv_cmds: VecDeque<String>,
     queued_chests: VecDeque<[Coord; 3]>,
     queued_machines: VecDeque<[Coord; 3]>,
-    urgent: BTreeSet<ChunkPos>,
+    vehicles: vehicles::State,
     queued_vault: Option<([Coord; 3], Option<crate::PlanAsk>)>,
     pending_chat: VecDeque<(u64, ChatKind, String)>,
     next_chat_id: u64,
@@ -194,7 +194,7 @@ impl Worker {
             queued_srv_cmds: VecDeque::new(),
             queued_chests: VecDeque::new(),
             queued_machines: VecDeque::new(),
-            urgent: BTreeSet::new(),
+            vehicles: Default::default(),
             queued_vault: None,
             pending_chat: VecDeque::new(),
             // 新客户端实例不能复用同一玩家在服务端去重缓冲中的旧编号。
@@ -266,7 +266,7 @@ impl Worker {
             WorkerMsg::SetLoadedChunks { chunks, ack_seq } => {
                 self.apply_loaded_chunks(chunks, ack_seq);
             }
-            WorkerMsg::RefreshChunks(chunks) => self.urgent.extend(chunks),
+            WorkerMsg::RefreshChunks(chunks) => self.vehicles.refresh(chunks),
             WorkerMsg::QueryChest(pos) => self.enqueue_chest_query(pos),
             WorkerMsg::QueryMachine(pos) => self.enqueue_machine_query(pos),
             WorkerMsg::QueryVault(pos, plan) => self.queued_vault = Some((pos, plan)),

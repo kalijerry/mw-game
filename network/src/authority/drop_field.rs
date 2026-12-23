@@ -3,11 +3,12 @@
 //! 无论是否安装玩法包，普通世界掉落物都通过 [`ServerDropField`] 采样真实地形区块，
 //! 绝不回退到默认 `Y=0` 平面。
 
-use super::block_table::BlockTable;
+use super::block_table::{BlockTable, WalkBoxes};
+use super::presence::TerrainView;
 use super::terrain::TerrainSnapshot;
 use mw_coord::{coord, Coord};
-use mw_mod_drops::Field;
-use mw_world::{BlockId, Chunk, ChunkPos, LocalPos, CHUNK_SIZE};
+use mw_mod_drops::{CellBox, Field};
+use mw_world::{BlockAccess, BlockId, BlockPos, Chunk, ChunkPos, LocalPos, CHUNK_SIZE};
 use std::collections::BTreeMap;
 use std::sync::{Arc, RwLock};
 
@@ -122,12 +123,47 @@ fn block_at(g: &GridState, cell: [Coord; 3]) -> Option<BlockId> {
     Some(chunk.get(local))
 }
 
+/// 查询规则表下该格阻挡掉落物的局部碰撞盒，单位转为格（`None` 回退整格判断）。
+pub(super) fn walk_cell_boxes(
+    table: &BlockTable,
+    view: &dyn BlockAccess,
+    id: BlockId,
+    cell: [Coord; 3],
+) -> Option<Vec<CellBox>> {
+    if !table.is_solid(id) {
+        return Some(Vec::new());
+    }
+    let pos = BlockPos::new(cell[0], cell[1], cell[2]);
+    match table.walk_boxes(view, pos) {
+        WalkBoxes::Full => None,
+        WalkBoxes::Empty => Some(Vec::new()),
+        WalkBoxes::Parts(boxes) => Some(
+            boxes
+                .into_iter()
+                .map(|aabb| {
+                    let (min, max) = aabb.to_f32();
+                    CellBox::new(min, max)
+                })
+                .collect(),
+        ),
+    }
+}
+
 impl Field for ServerDropField {
     fn solid(&self, cell: [Coord; 3]) -> bool {
         let Ok(g) = self.0.read() else {
             return false;
         };
         block_at(&g, cell).is_some_and(|id| is_solid_in(&g, id))
+    }
+
+    fn boxes(&self, cell: [Coord; 3]) -> Option<Vec<CellBox>> {
+        let Ok(g) = self.0.read() else {
+            return Some(Vec::new());
+        };
+        let table = g.table.as_ref()?;
+        let id = block_at(&g, cell)?;
+        walk_cell_boxes(table, &TerrainView(&g.chunks), id, cell)
     }
 
     fn wet(&self, cell: [Coord; 3]) -> bool {
@@ -173,3 +209,6 @@ impl Field for ServerDropField {
         super::forces::block_material(&g.physics, name).1
     }
 }
+
+#[cfg(test)]
+mod shape_tests;

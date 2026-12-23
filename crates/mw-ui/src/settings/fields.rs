@@ -37,6 +37,8 @@ pub enum Field {
     Shaders,
     /// 材质包（下次进世界生效）。
     BlockPack,
+    /// 材质精度（下次进世界生效）。
+    TextureSize,
     /// 蓬松树叶。
     BushyLeaves,
     /// 装饰草疏密。
@@ -106,7 +108,7 @@ pub enum Field {
 pub const FPS_CAPS: [u32; 9] = [30, 60, 90, 120, 144, 165, 240, 360, 0];
 
 /// 设置字段与界面标签键（语言包里的 `settings.field.*`）。
-pub const FIELDS: [(Field, &str); 50] = [
+pub const FIELDS: [(Field, &str); 51] = [
     (Field::RenderDistance, "settings.field.render_distance"),
     (Field::DetailDistance, "settings.field.detail_distance"),
     (
@@ -127,6 +129,7 @@ pub const FIELDS: [(Field, &str); 50] = [
     (Field::Vsync, "settings.field.vsync"),
     (Field::Shaders, "settings.field.shaders"),
     (Field::BlockPack, "settings.field.block_pack"),
+    (Field::TextureSize, "settings.field.texture_size"),
     (Field::BushyLeaves, "settings.field.bushy_leaves"),
     (Field::GroundCover, "settings.field.ground_cover"),
     (Field::Particles, "settings.field.particles"),

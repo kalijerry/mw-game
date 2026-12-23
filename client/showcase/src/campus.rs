@@ -35,6 +35,7 @@ const ALL: &[(&str, &str)] = &[
     ("display", include_str!("../data/campus/display.txt")),
     ("rocket", include_str!("../data/campus/rocket.txt")),
     ("cement", include_str!("../data/campus/cement.txt")),
+    ("robot", include_str!("../data/campus/robot.txt")),
     ("air", include_str!("../data/campus/air.txt")),
 ];
 

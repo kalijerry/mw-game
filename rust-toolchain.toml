@@ -1,0 +1,5 @@
+# 图形依赖和物理库要求较新的版本，全仓库统一用 1.92。
+[toolchain]
+channel = "1.92.0"
+profile = "minimal"
+components = ["clippy", "rustfmt"]

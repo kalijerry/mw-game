@@ -1,7 +1,7 @@
 {
  "items": [
-  {"key": "bow", "name": "弓", "category": "tool", "max_stack": 1, "color": 10516544},
-  {"key": "crossbow", "name": "弩", "category": "tool", "max_stack": 1, "color": 9079434},
+  {"key": "bow", "name": "弓", "category": "tool", "max_stack": 1, "color": 10516544, "durability": 200},
+  {"key": "crossbow", "name": "弩", "category": "tool", "max_stack": 1, "color": 9079434, "durability": 300},
   {"key": "arrow_flint", "name": "石镞箭", "category": "material", "max_stack": 64, "color": 9868950},
   {"key": "arrow_bronze", "name": "青铜箭", "category": "material", "max_stack": 64, "color": 13536592},
   {"key": "arrow_steel", "name": "钢箭", "category": "material", "max_stack": 64, "color": 12895428}

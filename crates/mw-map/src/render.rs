@@ -31,6 +31,7 @@ pub(crate) struct Painter<'a> {
     here: Reader<'a>,
     /// 西北侧邻居另用一个游标，跨区域边界时两边不来回换。
     north_west: Reader<'a>,
+    water: Option<[u8; 3]>,
 }
 
 impl<'a> Painter<'a> {
@@ -38,6 +39,7 @@ impl<'a> Painter<'a> {
         Self {
             here: cache.reader(),
             north_west: cache.reader(),
+            water: cache.water_color(),
         }
     }
 
@@ -53,7 +55,15 @@ impl<'a> Painter<'a> {
                     .map_or(0, |n| (col.height - n.height).clamp(-4, 4));
                 let lit = shade(col.color, 1.0 + slope as f32 * 0.07);
                 if col.water > 0 {
-                    mix(lit, DEEP, 0.35 + 0.5 * (col.water.min(12) as f32 / 12.0))
+                    let depth = col.water.min(12) as f32 / 12.0;
+                    match self.water {
+                        None => mix(lit, DEEP, 0.35 + 0.5 * depth),
+                        // 材质包水色：最浅处按水面贴图的不透明度盖住水底，越深越暗。
+                        Some(w) => {
+                            let deep = w.map(|v| f32::from(v) * (1.0 - 0.4 * depth));
+                            mix(lit, deep, 0.6 + 0.35 * depth)
+                        }
+                    }
                 } else {
                     lit
                 }

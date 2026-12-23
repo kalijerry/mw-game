@@ -1,6 +1,7 @@
 //! 体素局的画面：材质包到纹理数组、准星目标的线框和裂纹、屏幕上的提示。
 
 mod crack;
+mod fit;
 pub use crack::{clear_crack, set_crack};
 
 use glam::{DVec3, Vec3};
@@ -23,9 +24,13 @@ pub fn enable(
     named: &[(u16, String)],
     tier: Tier,
 ) -> Result<Vec<String>, String> {
-    let (set, mut log) = crate::voxel_pack::tiles(blocks, named);
+    let (set, mut log) = fit::fitting_tiles(gpu, blocks, named);
+    crate::block_colors::publish(crate::block_colors::BlockColors::from_tiles(blocks, &set));
     let pack = ShaderPack::load(None, tier);
     log.push(format!("着色器：{}", gpu.enable_voxels(&set, &pack)?));
+    if let Some((voxels, _)) = gpu.voxels() {
+        voxels.environment = crate::voxel_pack::environment();
+    }
     if let Some((size, layers)) = crate::voxel_pack::crack_textures() {
         if let Err(e) = gpu.set_crack_textures(size, &layers) {
             log.push(format!("裂纹贴图改用内置退路：{e}"));
