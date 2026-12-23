@@ -28,6 +28,28 @@ impl Page {
         steady
     }
 
+    /// 取走本页攒下的毫秒数。已有独占借用时免锁。
+    pub(super) fn take_owed(&mut self) -> u64 {
+        std::mem::take(
+            self.owed
+                .0
+                .get_mut()
+                .unwrap_or_else(PoisonError::into_inner),
+        )
+    }
+
+    /// 已有独占借用时直接结算攒下的时间，免锁。
+    pub(super) fn settle_mut(&mut self, cells: &[Cell]) {
+        let dt = self.take_owed();
+        if dt == 0 {
+            return;
+        }
+        for &idx in &self.active {
+            let bid = &self.bids[idx];
+            write_lock(&cells[bid.row]).progress(dt, &self.on[bid.on.clone()]);
+        }
+    }
+
     /// 把攒下的时间记到各台机器上。授权位和在制名单变动之前必须先调用。
     pub fn settle(&self, cells: &[Cell]) {
         let mut owed = self.owed.0.lock().unwrap_or_else(PoisonError::into_inner);

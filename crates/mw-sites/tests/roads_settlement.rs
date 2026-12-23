@@ -61,7 +61,7 @@ fn gabriel_graph_is_strictly_symmetric_across_negative_and_multi_cells() {
         climate: &climate,
         exclusions: &ex,
     };
-    let sites = sites_in_padded_rect(&ctx, -1600, -1600, 1600, 1600);
+    let sites = sites_in_padded_rect(&ctx, -2400, -2400, 2400, 2400);
     let coords: Vec<[i64; 2]> = sites
         .iter()
         .filter(|s| matches!(s.tier, Tier::Village | Tier::Tower | Tier::Wonder))
@@ -121,7 +121,7 @@ fn astar_avoids_deep_ocean_and_bridges_ground_piers() {
         climate: &climate,
         exclusions: &ex,
     };
-    let mut sample_site = sites_in_padded_rect(&ctx, -1024, -1024, 1024, 1024)
+    let mut sample_site = sites_in_padded_rect(&ctx, -2048, -2048, 2048, 2048)
         .into_iter()
         .find(|s| s.tier == Tier::Village)
         .expect("需找到至少一个村庄站点");
@@ -164,7 +164,9 @@ fn roads_multi_chunk_digest_is_order_independent() {
         exclusions: &ex,
     };
     let (_, bp) = test_palette();
-    let roads = plan_roads_in_rect(seed, &height, &climate, &ctx, -512, -512, 512, 512, false);
+    let roads = plan_roads_in_rect(
+        seed, &height, &climate, &ctx, -1024, -1024, 1024, 1024, false,
+    );
     assert!(!roads.is_empty(), "测试区域内应至少生成 1 条连接路");
     for r in &roads {
         for wp in &r.waypoints {

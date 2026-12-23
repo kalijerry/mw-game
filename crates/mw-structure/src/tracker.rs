@@ -8,6 +8,7 @@ use crate::memory::{Memory, Remembered};
 use crate::scan::find_blocks;
 use mw_world::{BlockAccess, BlockId, BlockPos, ChunkPos, WorldEvent};
 use std::collections::{BTreeMap, BTreeSet, HashMap};
+use std::sync::Arc;
 
 pub(crate) struct Tracked {
     pub(crate) blueprint: usize,
@@ -23,13 +24,13 @@ pub(crate) struct Tracked {
 /// the cost of an event follows the controllers near it, not all of them.
 #[derive(Default)]
 pub struct Structures {
-    pub(crate) blueprints: Vec<Blueprint>,
+    pub(crate) blueprints: Vec<Arc<Blueprint>>,
     /// Per blueprint, set when it is large enough to be followed cell by cell.
-    pub(crate) layouts: Vec<Option<Layout>>,
+    pub(crate) layouts: Vec<Option<Arc<Layout>>>,
     /// Overrides [`crate::incremental::LARGE`].
     pub(crate) large: Option<usize>,
     /// The first blueprint each controller block belongs to.
-    by_block: HashMap<BlockId, usize>,
+    pub(crate) by_block: HashMap<BlockId, usize>,
     pub(crate) tracked: BTreeMap<BlockPos, Tracked>,
     pub(crate) index: ReachIndex,
     /// Blocks of formed structures in chunks that are away.
@@ -43,18 +44,12 @@ pub struct Structures {
 
 impl Structures {
     pub fn add_blueprint(&mut self, bp: Blueprint) -> usize {
-        let index = self.blueprints.len();
-        for &block in &bp.controllers {
-            self.by_block.entry(block).or_insert(index);
-        }
-        self.index.add_shape(&bp);
-        self.layouts.push(Layout::of(&bp, self.large));
-        self.blueprints.push(bp);
-        index
+        let layout = Layout::of(&bp, self.large).map(Arc::new);
+        self.add_parts(Arc::new(bp), layout)
     }
 
     pub fn blueprint(&self, index: usize) -> Option<&Blueprint> {
-        self.blueprints.get(index)
+        self.blueprints.get(index).map(Arc::as_ref)
     }
 
     /// The last result for the structure with this controller.
@@ -70,7 +65,7 @@ impl Structures {
     /// The blueprint the controller at `controller` is followed with.
     pub fn blueprint_of(&self, controller: BlockPos) -> Option<&Blueprint> {
         let tracked = self.tracked.get(&controller)?;
-        self.blueprints.get(tracked.blueprint)
+        self.blueprints.get(tracked.blueprint).map(Arc::as_ref)
     }
 
     /// Controllers being followed, in position order.

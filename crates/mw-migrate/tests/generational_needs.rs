@@ -81,6 +81,7 @@ fn needs_upgrade_rejects_future_manifest_version_and_detects_journal() {
 #[test]
 fn a_save_older_than_this_program_is_called_old_and_not_too_new() {
     let d = dir("old");
+    drop(DirStore::create_generational(&d, &BlockRegistry::new(), WorldMeta::default()).unwrap());
     let mut store = GenStore::open(DirIo::new(&d).unwrap()).unwrap();
     let mut tx = store.begin_commit();
     tx.set_meta(b"mw-world-save 1\nseed 3\n".to_vec());

@@ -10,6 +10,7 @@
 use crate::{Blueprint, Cell, PortKind, Slot};
 use mw_world::boxlist::{self, BoxCell};
 use mw_world::{BlockId, BlockRegistry};
+use std::{collections::BTreeSet, sync::OnceLock};
 
 /// 蓝图编号。
 pub const STAR_FORGE_ID: &str = "base:star_forge";
@@ -56,10 +57,15 @@ fn data() -> Vec<BoxCell<'static>> {
 
 /// 控制台、口与舱位（键以 `@` 开头的单格）相对控制器的偏移。
 pub fn star_forge_parts() -> impl Iterator<Item = (&'static str, [i32; 3])> {
-    data()
-        .into_iter()
-        .filter(|cell| cell.key.starts_with('@'))
-        .map(|cell| (cell.key, cell.at))
+    // 另起一个向量装：原地收集会让几十个部件一直占着十万格的缓冲。
+    let mut parts = Vec::new();
+    parts.extend(
+        data()
+            .into_iter()
+            .filter(|cell| cell.key.starts_with('@'))
+            .map(|cell| (cell.key, cell.at)),
+    );
+    parts.into_iter()
 }
 
 /// 一个键允许的方块、口类型与可否空缺。
@@ -136,6 +142,17 @@ pub(crate) fn block_name(key: &str) -> Option<&'static str> {
     part(key)?.0.first().copied()
 }
 
+/// 这张蓝图用到的全部方块名，控制器在内。
+pub(crate) fn block_names() -> &'static [&'static str] {
+    static NAMES: OnceLock<Vec<&'static str>> = OnceLock::new();
+    NAMES.get_or_init(|| {
+        let cells = boxlist::parse(DATA).unwrap_or_default();
+        let keys: BTreeSet<_> = cells.into_iter().map(|c| c.key).collect();
+        let named = keys.into_iter().filter_map(part).flat_map(|p| p.0);
+        named.copied().chain([STAR_FORGE_CONTROLLER]).collect()
+    })
+}
+
 /// 按方块表建蓝图；缺任何一种方块时返回 `None`，旧宿主照常运行。
 pub fn star_forge_blueprint(registry: &dyn BlockRegistry) -> Option<Blueprint> {
     let mut cells = Vec::new();
@@ -158,6 +175,7 @@ pub fn star_forge_blueprint(registry: &dyn BlockRegistry) -> Option<Blueprint> {
         };
         cells.push(Cell { at, slot });
     }
+    cells.shrink_to_fit();
     Some(Blueprint {
         id: STAR_FORGE_ID.into(),
         controllers: vec![registry.lookup(STAR_FORGE_CONTROLLER)?],

@@ -14,6 +14,8 @@ pub(super) struct Finishes {
     bushy_radius: i32,
     /// 装饰草的三圈范围，全 0 为不画。
     cover_rings: CoverRings,
+    /// 装饰草是否铺满。
+    carpet: bool,
     drawn: HashMap<ChunkPos, MeshDetail>,
 }
 
@@ -28,9 +30,11 @@ impl Finishes {
             return MeshDetail::default();
         }
         let now = self.current(p);
+        let cover = cover_at(&self.cover_rings, center, p, now.cover);
         MeshDetail {
             bushy_leaves: bushy_at(self.bushy_radius, center, p, now.bushy_leaves),
-            cover: cover_at(&self.cover_rings, center, p, now.cover),
+            cover,
+            carpet: self.carpet && cover > 0,
         }
     }
 
@@ -62,7 +66,7 @@ impl ChunkStreamer {
                 let next = self.finishes.wanted(self.center, **p, **step);
                 (next.bushy_leaves != now.bushy_leaves
                     && self.has_block(**p, |d| d.finish.near_only()))
-                    || (next.cover != now.cover
+                    || ((next.cover, next.carpet) != (now.cover, now.carpet)
                         && self.has_block(**p, |d| d.finish.cover.is_some()))
             })
             .map(|(p, _)| *p)
@@ -87,6 +91,14 @@ impl ChunkStreamer {
     pub fn set_bushy(&mut self, radius: i32) {
         if self.finishes.bushy_radius != radius {
             self.finishes.bushy_radius = radius;
+            self.tiered_at = ChunkPos::new(Coord::MIN, 0, 0);
+        }
+    }
+
+    /// 装饰草是否铺满草丛之间的空地（默认否）；下一次 `update` 起生效。
+    pub fn set_carpet(&mut self, carpet: bool) {
+        if self.finishes.carpet != carpet {
+            self.finishes.carpet = carpet;
             self.tiered_at = ChunkPos::new(Coord::MIN, 0, 0);
         }
     }
