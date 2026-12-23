@@ -61,6 +61,7 @@ APPS = {
         "mw-playtest",
         "mw-program",
         "mw-radiance",
+        "mw-relay",
         "mw-runtime",
         "mw-save",
         "mw-scene",

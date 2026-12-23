@@ -2031,6 +2031,7 @@ dependencies = [
  "mw-program",
  "mw-radiance",
  "mw-rehearsal",
+ "mw-relay",
  "mw-runtime",
  "mw-save",
  "mw-scene",
@@ -3316,6 +3317,13 @@ dependencies = [
  "mw-sandbox",
  "mw-save",
  "mw-world",
+]
+
+[[package]]
+name = "mw-relay"
+version = "0.2.0"
+dependencies = [
+ "aws-lc-rs",
 ]
 
 [[package]]

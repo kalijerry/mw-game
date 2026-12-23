@@ -1,8 +1,12 @@
 //! 开服机器与中继之间的数据报格式：`MWR1`、一个类型字节、定长字段。
+use crate::code::ROOM_CODE_LEN;
+use std::net::{IpAddr, Ipv4Addr, Ipv6Addr, SocketAddr};
 
 const MAGIC: &[u8; 4] = b"MWR1";
 /// Hello 要垫到这么长，保证中继的回复不比请求大。
 const HELLO_LEN: usize = 32;
+/// Lookup 要垫到这么长，保证 Found + Punch 两个回复之和仍不比请求大。
+pub const LOOKUP_LEN: usize = 96;
 /// 转发数据时在原数据报前面多出的字节数。
 pub const DATA_OVERHEAD: usize = 9;
 
@@ -13,7 +17,7 @@ pub enum Refusal {
     Cookie,
     /// 中继设了口令，而这边没给对。
     Key,
-    /// 房间端口用完了。
+    /// 房间端口用完了，或房间码冲突。
     Full,
 }
 
@@ -50,6 +54,58 @@ pub enum Message<'a> {
         /// 原样的数据报内容。
         payload: &'a [u8],
     },
+    /// 玩家按房间码查询房主地址和中继转发端口。
+    Lookup {
+        /// 规范化后的 8 位房间码。
+        code: [u8; ROOM_CODE_LEN],
+    },
+    /// 房间码不存在或已过期。
+    NotFound,
+    /// 查询命中：返回中继转发端口，以及双方被中继观察到的公网地址。
+    Found {
+        /// 房间对应的中继转发端口（UDP）。
+        port: u16,
+        /// 中继看到的房主地址，用于尝试打洞直连。
+        host: SocketAddr,
+        /// 中继看到的玩家地址。
+        client: SocketAddr,
+    },
+    /// 通知房主有一名玩家正在查询，应立即向对方发探测包打洞。
+    Punch {
+        /// 中继看到的玩家地址。
+        peer: SocketAddr,
+    },
+}
+
+fn push_addr(out: &mut Vec<u8>, addr: SocketAddr) {
+    match addr.ip() {
+        IpAddr::V4(v4) => {
+            out.push(4);
+            out.extend_from_slice(&v4.octets());
+        }
+        IpAddr::V6(v6) => {
+            out.push(6);
+            out.extend_from_slice(&v6.octets());
+        }
+    }
+    out.extend_from_slice(&addr.port().to_le_bytes());
+}
+
+fn take_addr(body: &[u8]) -> Option<(SocketAddr, &[u8])> {
+    let (&tag, rest) = body.split_first()?;
+    let (ip, rest) = match tag {
+        4 if rest.len() >= 6 => {
+            let octets: [u8; 4] = rest[..4].try_into().ok()?;
+            (IpAddr::V4(Ipv4Addr::from(octets)), &rest[4..])
+        }
+        6 if rest.len() >= 18 => {
+            let octets: [u8; 16] = rest[..16].try_into().ok()?;
+            (IpAddr::V6(Ipv6Addr::from(octets)), &rest[16..])
+        }
+        _ => return None,
+    };
+    let port = u16::from_le_bytes(rest[..2].try_into().ok()?);
+    Some((SocketAddr::new(ip, port), &rest[2..]))
 }
 
 /// 编成一个数据报。
@@ -87,6 +143,22 @@ pub fn encode(message: &Message<'_>) -> Vec<u8> {
             out.extend_from_slice(&session.to_le_bytes());
             out.extend_from_slice(payload);
         }
+        Message::Lookup { code } => {
+            out.push(7);
+            out.extend_from_slice(code);
+            out.resize(LOOKUP_LEN, 0);
+        }
+        Message::NotFound => out.push(8),
+        Message::Found { port, host, client } => {
+            out.push(9);
+            out.extend_from_slice(&port.to_le_bytes());
+            push_addr(&mut out, *host);
+            push_addr(&mut out, *client);
+        }
+        Message::Punch { peer } => {
+            out.push(10);
+            push_addr(&mut out, *peer);
+        }
     }
     out
 }
@@ -118,6 +190,26 @@ pub fn decode(data: &[u8]) -> Option<Message<'_>> {
             session: u32::from_le_bytes(body[..4].try_into().ok()?),
             payload: &body[4..],
         },
+        7 if data.len() >= LOOKUP_LEN => Message::Lookup {
+            code: body[..ROOM_CODE_LEN].try_into().ok()?,
+        },
+        8 if body.is_empty() => Message::NotFound,
+        9 if body.len() >= 2 => {
+            let port = u16::from_le_bytes(body[..2].try_into().ok()?);
+            let (host, rest) = take_addr(&body[2..])?;
+            let (client, rest) = take_addr(rest)?;
+            if !rest.is_empty() {
+                return None;
+            }
+            Message::Found { port, host, client }
+        }
+        10 => {
+            let (peer, rest) = take_addr(body)?;
+            if !rest.is_empty() {
+                return None;
+            }
+            Message::Punch { peer }
+        }
         _ => return None,
     })
 }
@@ -128,6 +220,8 @@ mod tests {
 
     #[test]
     fn every_message_round_trips() {
+        let v4: SocketAddr = "127.0.0.1:4601".parse().unwrap();
+        let v6: SocketAddr = "[::1]:4602".parse().unwrap();
         let all = [
             Message::Hello,
             Message::Challenge { cookie: [1; 16] },
@@ -142,11 +236,27 @@ mod tests {
                 session: 7,
                 payload: b"abc",
             },
+            Message::Lookup { code: *b"ABCD2345" },
+            Message::NotFound,
+            Message::Found {
+                port: 40_000,
+                host: v4,
+                client: v6,
+            },
+            Message::Punch { peer: v6 },
         ];
         for message in &all {
             assert_eq!(decode(&encode(message)).as_ref(), Some(message));
         }
+        let found = encode(&Message::Found {
+            port: 40_000,
+            host: v6,
+            client: v6,
+        });
+        let punch = encode(&Message::Punch { peer: v6 });
+        assert!(found.len() + punch.len() <= LOOKUP_LEN);
         assert_eq!(decode(b"MWR1\x01"), None, "短的 Hello 不回");
+        assert_eq!(decode(b"MWR1\x07ABCD2345"), None, "短的 Lookup 不回");
         assert_eq!(decode(b"hello"), None);
     }
 }
