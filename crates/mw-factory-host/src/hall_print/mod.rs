@@ -16,6 +16,7 @@ mod chip;
 mod chip_shop;
 mod copper;
 mod copper_shop;
+mod data;
 mod drawing;
 mod glass;
 mod glass_shop;
@@ -76,11 +77,15 @@ pub const HALL_PRINTS: &[&HallPrint] = &[
     &drawing::SOLAR_HALL,
     &drawing::DISPLAY_SHOP,
     &drawing::DISPLAY_HALL,
+    &drawing::ROCKET_SHOP,
+    &drawing::ROCKET_HALL,
     &warehouse::WAREHOUSE,
     &drawing::ROBOT_SHOP,
     &drawing::ROBOT_HALL,
     &drawing::AIR_SHOP,
     &drawing::AIR_HALL,
+    &data::DATA_SHOP,
+    &data::DATA_HALL,
 ];
 
 /// 一张厂房图纸。方块名都不带 `base:`。

@@ -1,12 +1,12 @@
 //! 抽水机测试共用：找一个出生点脚下是指定流体田的种子，摆好发电机、线缆和抽水机。
-#[cfg(feature = "factory")]
 use mw_fluidfield::FieldMap;
 use mw_play::VoxelGame;
 use mw_player::FrameInput;
 use mw_stream::StreamConfig;
-use mw_world::BlockPos;
 #[cfg(feature = "factory")]
 use mw_world::BlockRegistry;
+#[cfg(feature = "factory")]
+use mw_world::{coord, BlockPos, Coord};
 #[cfg(feature = "factory")]
 use mw_worldgen::LatticeFields;
 
@@ -30,9 +30,9 @@ pub fn run(game: &mut VoxelGame, frames: usize) {
 pub fn pump_pos(g: &VoxelGame) -> BlockPos {
     let f = g.player().body.pos;
     BlockPos::new(
-        f.x.floor() as i32 + 1,
-        f.y.floor() as i32 + 1,
-        f.z.floor() as i32,
+        f.x.floor() as Coord + 1,
+        f.y.floor() as Coord + 1,
+        f.z.floor() as Coord,
     )
 }
 
@@ -47,7 +47,7 @@ pub fn game_where(want: impl Fn(Option<&str>) -> bool) -> (VoxelGame, i64) {
         let p = pump_pos(&g);
         let map = LatticeFields::new(seed);
         let id = |dx: i32| {
-            map.field_at(i64::from(p.x + dx), i64::from(p.z))
+            map.field_at(i64::from(p.x + coord(dx)), i64::from(p.z))
                 .map(|f| (f.id, f.fluid))
         };
         let here = id(0);
@@ -64,7 +64,7 @@ pub fn game_where(want: impl Fn(Option<&str>) -> bool) -> (VoxelGame, i64) {
 #[cfg(feature = "factory")]
 pub fn place_pump(g: &mut VoxelGame) -> BlockPos {
     let pump_at = pump_pos(g);
-    let at = |dx: i32| BlockPos::new(pump_at.x + dx, pump_at.y - 1, pump_at.z);
+    let at = |dx: i32| BlockPos::new(pump_at.x + coord(dx), pump_at.y - 1, pump_at.z);
     let block = |g: &VoxelGame, n: &str| g.registry().lookup(n).expect(n);
     let (gen, cable, pump) = (
         block(g, "base:generator"),

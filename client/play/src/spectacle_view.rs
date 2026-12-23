@@ -74,10 +74,10 @@ impl VoxelGame {
                 camera,
                 look,
             } => Some(Monitor {
-                cell: [s.at.x, s.at.y, s.at.z],
+                cell: [s.at.x, s.at.y, s.at.z].map(i64::from),
                 face,
                 tile: cell,
-                camera: [camera.x, camera.y, camera.z],
+                camera: [camera.x, camera.y, camera.z].map(i64::from),
                 look,
                 range: s.radius,
                 live: s.permille > 0,

@@ -1,11 +1,11 @@
 //! 机器人厂的设备、中间料和成品：方块、物品和配方（数量全部暂定）。工序归厂房那一侧，成品怎么干活归 `mw-crew`。
 //!
-//! 每台设备是一个工位，自己放、自己拆；控制柜、配电柜和上下料台用各厂共用的那几种。
+//! 每台设备是一个工位，自己放、自己拆；控制柜、配电柜和上下料台用各厂共用的那几种，防静电地板用数据中心那种。
 
 use crate::whole_machines::{parts, Entry, Good, Topic};
 
 /// 编号、名字和配料。
-const MACHINES: [Entry; 13] = [
+const MACHINES: [Entry; 12] = [
     ("plant_terminal_robot", "机器人厂终端", &parts(16, 8, 6)),
     ("rb_winder_t6", "电机绕线机", &parts(24, 16, 2)),
     ("rb_reducer_bench_t6", "减速器装配台", &parts(16, 24, 2)),
@@ -18,12 +18,6 @@ const MACHINES: [Entry; 13] = [
     ("rb_builder_course_t6", "行走调试道", &parts(32, 8, 6)),
     ("rb_coil_printer_t7", "线圈印刷机", &parts(40, 16, 8)),
     ("rb_direct_joint_t7", "直驱关节台", &parts(32, 16, 8)),
-    // 厂房条件：数据中心用的是同一种地板。
-    (
-        "plant_esd_floor",
-        "防静电地板",
-        &[("plate_aluminum", 2), ("powder_carbon", 1)],
-    ),
 ];
 
 /// 厂内流转的料，最后两样是成品：编号、名字、颜色。

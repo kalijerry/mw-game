@@ -42,7 +42,7 @@ fn open(seed: i64) -> (VoxelGame, BlockPos) {
         ..StreamConfig::default()
     };
     let mut game = VoxelGame::open(None, seed, cfg).unwrap();
-    let f = game.player().body.pos.floor().as_ivec3();
+    let f = mw_player::cell_at(game.player().body.pos);
     let base = BlockPos::new(f.x, f.y + 4, f.z);
     for _ in 0..3000 {
         game.frame(&Default::default(), 0.05);

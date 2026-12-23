@@ -72,6 +72,11 @@ pub(crate) fn robot_campus(game: &mut VoxelGame) -> Result<(), String> {
     campus(game, "robot", [12, 15])
 }
 
+/// 火箭厂区：站在厂前路上，台上那枚火箭刚开始倒计时，十秒后升空。
+pub(crate) fn rocket(game: &mut VoxelGame) -> Result<(), String> {
+    campus(game, "rocket", [118, 1])
+}
+
 /// 飞机厂区：站在滑行道上，西北是停机坪和两栋拱顶机库，身后几步就是停在跑道南头的飞机。
 pub(crate) fn air_campus(game: &mut VoxelGame) -> Result<(), String> {
     campus(game, "air", [88, 22])

@@ -101,7 +101,10 @@ MORE_ITEMS = ("bread", "wooden_hoe", "trough", "pen_fence", "raw_meat", "cooked_
               "panel_filmed", "panel_exposed", "panel_array", "panel_cell", "panel_module", "panel_lit", "panel_thin",
               "display_panel", "display_panel_fine",
               "servo_motor", "joint_reducer", "flat_coil", "joint_module", "sensor_head", "carrier_untested", "builder_untested", "robot_carrier", "robot_builder",
-               "aero_skin", "fuselage_section", "fuselage_painted", "airframe_joined", "plane_untested", "carbon_tow", "composite_green")
+              "rocket_tank", "rocket_tank_printed", "rocket_engine_raw", "rocket_engine", "rocket_stage", "rocket_booster", "rocket_booster_used",
+              "collector_satellite", "propellant_can", "rocket_sounding", "rocket_carrier", "rocket_reusable",
+               "aero_skin", "fuselage_section", "fuselage_painted", "airframe_joined", "plane_untested", "carbon_tow", "composite_green",
+              "server_node")
 
 
 def shard_item_keys():

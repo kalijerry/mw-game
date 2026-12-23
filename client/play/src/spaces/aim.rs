@@ -5,13 +5,13 @@ use glam::{DQuat, Quat, Vec3};
 use mw_player::{FrameOutput, MiningEvent};
 use mw_space::Placed;
 use mw_space_store::SpaceKey;
-use mw_world::{BlockPos, AIR};
+use mw_world::{BlockPos, Coord, AIR};
 
 /// 这一帧瞄准了哪个空间的哪一格。
 #[derive(Clone, Copy)]
 pub(super) struct Target {
     key: SpaceKey,
-    cell: [i32; 3],
+    cell: [Coord; 3],
     distance: f32,
     crack: Option<f32>,
 }
@@ -19,7 +19,7 @@ pub(super) struct Target {
 /// 附着空间里被瞄准的一格。
 pub struct SpaceAim {
     /// 格子坐标。
-    pub cell: [i32; 3],
+    pub cell: [Coord; 3],
     /// 格内线框的盒子组，含义同 [`VoxelGame::outline_groups`]。
     pub groups: Vec<Vec<([f32; 3], [f32; 3])>>,
     /// 挖到几成，没在挖为 `None`。

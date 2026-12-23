@@ -141,7 +141,7 @@ fn contest(sim: usize, frames: usize) -> (u32, u32, u32) {
     )
     .unwrap();
     assert_eq!(game.industry_threads(), sim);
-    let pos = game.player().body.pos.floor().as_ivec3();
+    let pos = mw_player::cell_at(game.player().body.pos);
     let at = BlockPos::new(pos.x, pos.y + 1, pos.z);
     let other = at.offset([1, 0, 0]);
     for _ in 0..500 {

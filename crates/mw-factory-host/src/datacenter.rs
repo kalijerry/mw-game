@@ -1,0 +1,71 @@
+//! 数据中心算力在工厂运行态里的接线：事件、存档和给库网宿主、页面的查询。
+
+use std::collections::BTreeMap;
+
+use mw_mod_datacenter::{DataSite, Halls, Tally};
+use mw_mod_plant::Stall;
+use mw_world::{BlockPos, BlockRegistry, WorldEvent};
+
+use crate::FactoryState;
+
+/// 交换机柜和服务器机柜方块，不带 `base:`。
+const SWITCH: &str = "dc_switch_t6";
+const RACK: &str = "dc_rack_t6";
+
+/// 一台交换机柜给库网的算力：组键、每刻份数、订单调度路数。
+pub type HallCompute = BTreeMap<BlockPos, (BlockPos, u32, u32)>;
+
+/// 一个世界里的机房算力出口。
+pub(crate) struct DataCenters(DataSite);
+
+impl DataCenters {
+    pub(crate) fn new(blocks: &dyn BlockRegistry) -> Self {
+        Self(DataSite::new(blocks, SWITCH, RACK))
+    }
+
+    pub(crate) fn apply(&mut self, events: &[WorldEvent]) {
+        self.0.apply(events);
+    }
+
+    pub(crate) fn save(&self) -> Vec<u8> {
+        self.0.save()
+    }
+
+    pub(crate) fn load(&mut self, bytes: &[u8]) -> Result<(), String> {
+        self.0.load(bytes)
+    }
+}
+
+impl Halls for FactoryState {
+    fn hall_of(&self, pos: BlockPos) -> Option<BlockPos> {
+        // 只认厂里的工位；交换机柜不是工位，看它在哪间厂房里。
+        let own = self.plant_piece(pos).map(|v| v.terminal);
+        own.or_else(|| self.plant_at(pos))
+    }
+
+    fn running(&self, rack: BlockPos) -> bool {
+        self.plant_device_running(rack) == Some(true)
+    }
+
+    fn starved(&self, terminal: BlockPos) -> bool {
+        let view = self.plant_view(terminal);
+        view.is_some_and(|v| v.stall == Some(Stall::Power))
+    }
+}
+
+impl FactoryState {
+    /// 此刻各台交换机柜能给库网的算力。库网宿主每步取一次。
+    pub fn hall_compute(&self) -> HallCompute {
+        let all = self.datacenters.0.sources(self).into_iter();
+        all.map(|s| (s.at, (s.group, s.tally.units, s.tally.slots)))
+            .collect()
+    }
+
+    /// `pos` 这台交换机柜所在机房的账；不是交换机柜或不在机房里为 `None`。
+    pub fn switch_view(&self, pos: BlockPos) -> Option<Tally> {
+        let switches = &self.datacenters.0;
+        switches.is_switch(pos).then_some(())?;
+        let all = switches.sources(self);
+        all.iter().find(|s| s.at == pos).map(|s| s.tally)
+    }
+}

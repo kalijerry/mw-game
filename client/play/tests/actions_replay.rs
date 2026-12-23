@@ -5,10 +5,10 @@ use actions_kit::{digest, Rig};
 use mw_items::PlayerInv;
 use mw_play::{Action, ActionResult, ContainerOp, InvOp, Mode, PlayerHost};
 use mw_player::FrameInput;
-use mw_world::BlockPos;
+use mw_world::{BlockPos, Coord};
 use std::sync::Arc;
 
-fn pos(p: BlockPos) -> [i32; 3] {
+fn pos(p: BlockPos) -> [Coord; 3] {
     [p.x, p.y, p.z]
 }
 

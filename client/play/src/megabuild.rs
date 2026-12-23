@@ -5,7 +5,7 @@
 
 use crate::game::VoxelGame;
 use mw_construct::{BuildPlan, JobId, Queue, Site, Supply};
-use mw_world::{BlockId, BlockPos, BlockRegistry, Registry, AIR, UNBREAKABLE};
+use mw_world::{BlockId, BlockPos, BlockRegistry, Coord, Registry, AIR, UNBREAKABLE};
 
 mod haul;
 
@@ -17,7 +17,7 @@ pub(crate) struct Mega {
     pub(crate) queue: Queue,
     pub(crate) job: JobId,
     /// 生存模式供料的工程仓；`None` 是创造模式直接铺。
-    pub(crate) depot: Option<[i32; 3]>,
+    pub(crate) depot: Option<[Coord; 3]>,
     /// 上次领货时缺的方块，不存盘。
     missing: Vec<BlockId>,
 }
@@ -25,16 +25,16 @@ pub(crate) struct Mega {
 impl Mega {
     pub(crate) fn encode(&self, registry: &dyn BlockRegistry) -> Vec<u8> {
         let mut out = vec![u8::from(self.depot.is_some())];
-        let depot = self.depot.unwrap_or_default();
-        out.extend(depot.iter().flat_map(|v| v.to_le_bytes()));
+        let [x, y, z] = self.depot.unwrap_or_default();
+        mw_world::put_pos(&mut out, BlockPos::new(x, y, z));
         out.extend(mw_construct::encode(&self.queue, registry));
         out
     }
 
     pub(crate) fn decode(data: &[u8], registry: &dyn BlockRegistry) -> Option<Self> {
-        let (head, data) = data.split_at_checked(13)?;
-        let axis = |i: usize| Some(i32::from_le_bytes(head[i..i + 4].try_into().ok()?));
-        let depot = (head[0] != 0).then_some([axis(1)?, axis(5)?, axis(9)?]);
+        let (&set, mut data) = data.split_first()?;
+        let at = mw_world::take_pos(&mut data).ok()?;
+        let depot = (set != 0).then_some([at.x, at.y, at.z]);
         let queue = mw_construct::decode(data, registry).ok()?;
         let job = queue.jobs().next()?;
         let missing = Vec::new();
@@ -95,19 +95,19 @@ impl VoxelGame {
     }
 
     /// 生存模式：派 `depot` 处的飞行机搭建，材料从工程仓和附近箱子扣。返回格数。
-    pub fn megabuild_haul(&mut self, controller: BlockPos, depot: [i32; 3]) -> usize {
+    pub fn megabuild_haul(&mut self, controller: BlockPos, depot: [Coord; 3]) -> usize {
         self.megabuild_structure(controller, Some(depot), false)
     }
 
     /// 连外面的配套厂房一起搭；设备已经搭好时只搭厂房。`depot` 为空是创造模式直接铺。返回格数。
-    pub fn megabuild_hall(&mut self, controller: BlockPos, depot: Option<[i32; 3]>) -> usize {
+    pub fn megabuild_hall(&mut self, controller: BlockPos, depot: Option<[Coord; 3]>) -> usize {
         self.megabuild_structure(controller, depot, true)
     }
 
     fn megabuild_structure(
         &mut self,
         controller: BlockPos,
-        depot: Option<[i32; 3]>,
+        depot: Option<[Coord; 3]>,
         hall: bool,
     ) -> usize {
         let cells = self.structure_plan(controller);
@@ -134,7 +134,7 @@ impl VoxelGame {
     }
 
     /// 把一份清单排进队列，返回格数；顶掉没搭完的上一座。
-    pub(crate) fn megabuild_queue(&mut self, plan: BuildPlan, depot: Option<[i32; 3]>) -> usize {
+    pub(crate) fn megabuild_queue(&mut self, plan: BuildPlan, depot: Option<[Coord; 3]>) -> usize {
         let count = plan.cells().len();
         self.megabuild_abort();
         let mut queue = Queue::default();

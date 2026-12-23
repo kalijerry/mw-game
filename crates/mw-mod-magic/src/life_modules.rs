@@ -6,8 +6,12 @@ use mw_runtime::{BuildError, Builder, Module};
 /// 生质反应釜方块。
 pub const REACTOR_BLOCK: &str = "base:life_reactor";
 
-/// 一级、二级生质祭坛核心方块，放置参数依次为 `1`、`2`。
-pub const CORE_BLOCKS: [&str; 2] = ["base:life_altar_core_t1", "base:life_altar_core_t2"];
+/// 一至三级生质祭坛核心方块，放置参数依次为 `1`、`2`、`3`。
+pub const CORE_BLOCKS: [&str; 3] = [
+    "base:life_altar_core_t1",
+    "base:life_altar_core_t2",
+    "base:life_altar_core_t3",
+];
 
 /// 生质反应釜站点模块，供站点宿主装入。
 pub struct LifeReactorModule;

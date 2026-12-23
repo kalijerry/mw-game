@@ -4,7 +4,7 @@
 use mw_content::logistics_blocks::register_logistics_blocks;
 use mw_machine::register_machine_blocks;
 use mw_play::{Conduits, Containers, Industry};
-use mw_world::{BlockPos, BlockRegistry, Chunk, ChunkPos, Registry, World, AIR};
+use mw_world::{coord, BlockPos, BlockRegistry, Chunk, ChunkPos, Registry, World, AIR};
 
 struct Fx {
     reg: Registry,
@@ -16,7 +16,7 @@ struct Fx {
 }
 
 fn at(x: i32) -> BlockPos {
-    BlockPos::new(x, 1, 1)
+    BlockPos::new(coord(x), 1, 1)
 }
 
 /// 两台压碎机之间 `pipes` 段指定名字的管，源机器输出里放 `dust_count` 个铜粉。
@@ -169,6 +169,8 @@ mod in_game {
     use mw_play::{ChestStack, VoxelGame};
     use mw_player::FrameInput;
     use mw_stream::StreamConfig;
+    use mw_world::coord;
+    use mw_world::Coord;
     use mw_world::{BlockPos, BlockRegistry};
 
     fn game() -> VoxelGame {
@@ -189,9 +191,9 @@ mod in_game {
     fn spot(g: &VoxelGame, dx: i32) -> BlockPos {
         let f = g.player().body.pos;
         BlockPos::new(
-            f.x.floor() as i32 + dx,
-            f.y.floor() as i32 + 3,
-            f.z.floor() as i32,
+            f.x.floor() as Coord + coord(dx),
+            f.y.floor() as Coord + 3,
+            f.z.floor() as Coord,
         )
     }
 

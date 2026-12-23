@@ -4,7 +4,7 @@
 
 use crate::game::VoxelGame;
 use mw_factory_host::Motion;
-use mw_world::BlockPos;
+use mw_world::{BlockPos, Coord};
 use std::collections::HashMap;
 use std::time::{Duration, Instant};
 
@@ -26,7 +26,7 @@ impl Told {
     }
 
     /// 从 `all` 里轮流取最多 `most` 台。
-    fn turn(&mut self, all: &[BlockPos], most: usize) -> Vec<[i32; 3]> {
+    fn turn(&mut self, all: &[BlockPos], most: usize) -> Vec<[Coord; 3]> {
         if self.from >= all.len() {
             self.from = 0;
         }
@@ -41,7 +41,7 @@ impl Told {
 impl VoxelGame {
     /// 该问服务端的机器主格，最多 `most` 台，机器更多时轮流问；没到时间、单机或附近没有机器时为空。
     /// 排成的压板线只问主机架。
-    pub fn motion_ask(&mut self, most: usize) -> Option<Vec<[i32; 3]>> {
+    pub fn motion_ask(&mut self, most: usize) -> Option<Vec<[Coord; 3]>> {
         if self.dim.simulation.state().factory.is_some() || !self.remote_ready() {
             return None;
         }
@@ -63,7 +63,7 @@ impl VoxelGame {
     }
 
     /// 收下服务端的回答。
-    pub fn tell_motions(&mut self, told: &[([i32; 3], Motion)]) {
+    pub fn tell_motions(&mut self, told: &[([Coord; 3], Motion)]) {
         let told = told
             .iter()
             .map(|(p, m)| (BlockPos::new(p[0], p[1], p[2]), *m));

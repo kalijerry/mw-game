@@ -4,6 +4,7 @@ use mw_world::{BlockPos, Coord};
 mod common;
 mod live {
     mod clients;
+    mod deferred;
     mod ports;
     mod turns;
     mod wakeup;

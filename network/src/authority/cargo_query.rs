@@ -7,6 +7,8 @@
 //! `数量 u32 · 每包 [格 3×i32 · 标志 u8（1 有来向，2 有去向）· 来向 3×i32? · 去向 3×i32? ·
 //! 千分进度 u16 · 每秒千分 u16 · 件数 u16 · 颜色 u32]`，全部小端。
 
+mod rocket_codec;
+
 use super::cart_codec::{decode_carts, encode_carts, MAX_CARTS, MAX_CART_BYTES};
 use super::cut_codec::{decode_cuts, encode_cuts, MAX_CUT_BYTES};
 use super::dock_codec::{decode_docks, encode_docks, MAX_DOCK_BYTES};
@@ -19,6 +21,7 @@ use crate::cells;
 use anyhow::{bail, ensure, Context, Result};
 use mw_coord::{coord, Coord};
 use mw_factory_host::{CargoMark, ShipMark, WorkshopMarks};
+use rocket_codec::{decode_rockets, encode_rockets, MAX_ROCKETS, MAX_ROCKET_BYTES};
 use tokio::io::{AsyncRead, AsyncReadExt};
 use tokio::sync::oneshot;
 
@@ -107,6 +110,7 @@ pub(crate) async fn read_marks(reader: &mut (impl AsyncRead + Unpin)) -> Result<
                 + MAX_FACE_BYTES
                 + MAX_CART_BYTES
                 + MAX_SHIP_BYTES
+                + MAX_ROCKET_BYTES
                 + 4
                 + MAX_MARKS * MAX_ENTRY
                 + 1) as u64,
@@ -118,13 +122,15 @@ pub(crate) async fn read_marks(reader: &mut (impl AsyncRead + Unpin)) -> Result<
     let (cuts, rest) = decode_cuts(rest)?;
     let (faces, rest) = decode_faces(rest)?;
     let (carts, rest) = decode_carts(rest)?;
-    let (ships, cargo) = decode_ships(rest)?;
+    let (ships, rest) = decode_ships(rest)?;
+    let (rockets, cargo) = decode_rockets(rest)?;
     Ok(WorkshopMarks {
         cargo: decode_marks(cargo)?,
         faces,
         carts,
         docks,
         ships,
+        rockets,
         labels,
         cuts,
     })
@@ -186,12 +192,21 @@ pub(super) fn answer(
     });
     ships.sort_by_key(|m| dist(place(m)));
     ships.truncate(MAX_SHIPS);
+    // 火箭看台子所在的区块：飞得再高也算在台子名下。
+    let mut rockets = host.rocket_marks(center, SHIP_RADIUS);
+    rockets.retain(|m| {
+        let chunk = super::command::chunk_of_block(&m.pad);
+        st.grants.authorize(ticket, chunk).is_some()
+    });
+    rockets.sort_by_key(|m| dist(m.pad));
+    rockets.truncate(MAX_ROCKETS);
     Ok(WorkshopMarks {
         cargo: marks,
         faces,
         carts,
         docks: host.dock_spots(),
         ships,
+        rockets,
         labels: host.label_marks(center),
         cuts: host.vault_cuts(center, RADIUS),
     })
@@ -239,6 +254,7 @@ impl AuthorityService {
         out.extend(encode_faces(&marks.faces));
         out.extend(encode_carts(&marks.carts));
         out.extend(encode_ships(&marks.ships));
+        out.extend(encode_rockets(&marks.rockets));
         out.extend(encode_marks(&marks.cargo)?);
         Ok(out)
     }

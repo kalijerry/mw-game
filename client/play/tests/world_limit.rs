@@ -3,10 +3,11 @@
 #[allow(dead_code)]
 mod common;
 use common::cfg;
-use glam::{IVec3, Vec3};
+use glam::Vec3;
 use mw_play::VoxelGame;
+use mw_player::CellVec;
 use mw_player::FrameInput;
-use mw_world::{HORIZONTAL_LIMIT, HORIZONTAL_LIMIT_F32};
+use mw_world::{Coord, HORIZONTAL_LIMIT, HORIZONTAL_LIMIT_F32};
 
 #[test]
 fn player_crossing_horizontal_boundary_is_clamped_and_hinted_without_spam() {
@@ -65,14 +66,14 @@ fn setblock_uses_unified_horizontal_limit() {
     let mut g = VoxelGame::new(7, cfg()).unwrap();
     // 超过旧 3000 万限制但在 HORIZONTAL_LIMIT 内，应报未加载而不是越界。
     let err_far = g
-        .set_block_checked(IVec3::new(40_000_000, 64, 0), "stone")
+        .set_block_checked(CellVec::new(40_000_000, 64, 0), "stone")
         .unwrap_err();
     assert!(
         err_far.contains("加载") || err_far.to_ascii_lowercase().contains("loaded"),
         "超过旧 3000 万上限但在统一上限内应走未加载错误：{err_far}"
     );
     let err_oob = g
-        .set_block_checked(IVec3::new(i32::MIN, 64, 0), "stone")
+        .set_block_checked(CellVec::new(Coord::MIN, 64, 0), "stone")
         .unwrap_err();
     assert!(
         err_oob.contains("超出") || err_oob.to_ascii_lowercase().contains("out of range"),

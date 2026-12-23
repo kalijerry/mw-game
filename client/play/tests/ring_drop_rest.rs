@@ -5,7 +5,7 @@ use mw_items::{ItemStack, PlayerInv};
 use mw_mod_drops::{DropLocation, DEFAULT_DIM};
 use mw_play::{default_items, Mode, RingPlan, Survival, VoxelGame};
 use mw_player::{FrameInput, MoveInput};
-use mw_world::{BlockPos, BlockRegistry, AIR};
+use mw_world::{BlockPos, BlockRegistry, Coord, AIR};
 
 const DT: f32 = 1.0 / 60.0;
 
@@ -64,7 +64,7 @@ fn ring_drop_comes_to_rest_after_digging_and_leaving_attract_range() {
     let (on, feet) = game.on_space().expect("应位于大环内甲板");
     assert_eq!(on, key);
 
-    let below = BlockPos::new(feet.x.floor() as i32, -1, feet.z.floor() as i32);
+    let below = BlockPos::new(feet.x.floor() as Coord, -1, feet.z.floor() as Coord);
     assert_eq!(game.space_block(key, below), Some(dirt));
     let down = FrameInput {
         mouse_delta: glam::Vec2::new(0.0, 1e5),

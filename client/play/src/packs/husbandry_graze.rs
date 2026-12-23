@@ -6,7 +6,7 @@ use mw_behavior::{graze, sense, Cell, Scare, Wanderer};
 use mw_mod_husbandry::host::{walker, FODDER_ITEM, PEN_FENCE_BLOCK};
 use mw_runtime::local::Interval;
 use mw_runtime::ActorPose;
-use mw_world::{BlockAccess, BlockPos, BlockRegistry};
+use mw_world::{BlockAccess, BlockPos, BlockRegistry, Coord};
 
 /// 一次推进最多补这么多步。
 const MAX_STEPS: u64 = 20;
@@ -18,7 +18,7 @@ pub(super) struct Grazing {
 }
 
 impl Grazing {
-    pub(super) fn scare(&mut self, at: [i32; 3], now_ms: u64) {
+    pub(super) fn scare(&mut self, at: [Coord; 3], now_ms: u64) {
         self.scares.push(Scare::new(at, now_ms));
     }
 
@@ -28,7 +28,7 @@ impl Grazing {
         let last = (time.to / STEP_MS).min(first + MAX_STEPS - 1);
         let lure = (ctx.held_key() == Some(FODDER_ITEM)).then(|| {
             let p = ctx.player_pos;
-            [p.x, p.y, p.z].map(|v| (v * 1_000.0) as i32)
+            [p.x, p.y, p.z].map(|v| (v * 1_000.0) as Coord)
         });
         for step in first..=last {
             let now = step * STEP_MS;
@@ -37,9 +37,9 @@ impl Grazing {
         }
     }
 
-    fn walk(&self, ctx: &mut PackContext<'_>, now: u64, lure: Option<[i32; 3]>) {
+    fn walk(&self, ctx: &mut PackContext<'_>, now: u64, lure: Option<[Coord; 3]>) {
         let (world, registry) = (&*ctx.world, ctx.registry);
-        let cells = |p: [i32; 3]| {
+        let cells = |p: [Coord; 3]| {
             let b = world.block(BlockPos::new(p[0], p[1], p[2]))?;
             let fence = registry.def(b).is_some_and(|d| d.name == PEN_FENCE_BLOCK);
             if fence {

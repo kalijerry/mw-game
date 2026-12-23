@@ -6,6 +6,7 @@ use crate::survival::Survival;
 use crate::VoxelGame;
 use mw_player::{FrameInput, FrameOutput as PlayerOutput};
 use mw_transport::{item_of, BOAT_ITEM, CART_ITEM, MOUNT_HOST_KIND, SADDLE_ITEM};
+use mw_world::Coord;
 
 /// 命令里的操作号，与服务端一致。
 pub(crate) const PLACE: u8 = 0;
@@ -74,7 +75,7 @@ impl VoxelGame {
         let Some(feet) = crate::vehicles::place_spot(self, item, out.camera.eye, out.target) else {
             return false;
         };
-        let pos_mm = feet.to_array().map(|v| (v * 1000.0).round() as i32);
+        let pos_mm = feet.to_array().map(|v| (v * 1000.0).round() as Coord);
         self.push_remote_use(RemoteCmd::Boat {
             op: if item == CART_ITEM { PLACE_CART } else { PLACE },
             id: 0,

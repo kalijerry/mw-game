@@ -6,7 +6,7 @@ use mw_items::{ItemStack, PlayerInv};
 use mw_play::{default_items, megabuild::MegaNotice, Mode, Survival, VoxelGame};
 use mw_player::FrameInput;
 use mw_stream::StreamConfig;
-use mw_world::{BlockPos, BlockRegistry};
+use mw_world::{BlockPos, BlockRegistry, Coord};
 use std::collections::BTreeMap;
 use std::sync::{Arc, RwLock};
 
@@ -30,7 +30,7 @@ fn open() -> (VoxelGame, BlockPos) {
     let mut g = VoxelGame::open(None, 101, cfg).unwrap();
     settle(&mut g, 300);
     let feet = g.player().body.pos;
-    let [x, y, z] = [feet.x, feet.y, feet.z].map(|v| v.floor() as i32);
+    let [x, y, z] = [feet.x, feet.y, feet.z].map(|v| v.floor() as Coord);
     let at = BlockPos::new(x + 2, y + 24, z);
     let id = g.registry().lookup("base:plant_terminal_steel").unwrap();
     g.set_block(at, id).unwrap();
