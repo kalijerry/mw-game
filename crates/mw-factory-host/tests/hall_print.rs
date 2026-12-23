@@ -48,10 +48,10 @@ fn every_print_forms_whichever_way_it_faces() {
             let view = hall.state.plant_view(TERMINAL).unwrap();
             assert!(view.formed, "{} 转 {turn}：{view:?}", print.id);
             assert_eq!(view.missing, [], "{} 转 {turn}", print.id);
-            let machines = print
-                .fixtures
-                .iter()
-                .filter(|(at, _)| (0..3).all(|i| at[i] > 0 && at[i] < print.last[i]));
+            let layout = print.layout();
+            let machines = layout
+                .keys()
+                .filter(|at| (0..3).all(|i| at[i] > 0 && at[i] < print.last[i]));
             // 压板线几件连成一台，按件数和按台数对不上，只要求至少有设备。
             assert!(view.devices > 0 && view.devices <= machines.count() as u64);
             assert_ne!(view.stall, Some(Stall::NoDevices));
@@ -133,4 +133,24 @@ fn ground_in_the_way_of_a_machine_is_counted() {
     let at = [0, 1, 2].map(|i| oven[i] - print.terminal[i]);
     hall.put(TERMINAL.offset([at[0], at[1] + 1, at[2]]), "concrete");
     assert_eq!(plan(&hall, print, 0).blocked, 1);
+}
+
+/// 图纸上每个工位都挨着够用的柜子，搭好就能开工。
+#[test]
+fn every_station_on_a_print_has_its_cabinets() {
+    for print in HALL_PRINTS {
+        let mut hall = site(print);
+        raise(&mut hall, print, 0);
+        for (at, name) in print.fixtures {
+            let from = [0, 1, 2].map(|i| at[i] - print.terminal[i]);
+            let Some(piece) = hall.state.plant_piece(TERMINAL.offset(from)) else {
+                continue;
+            };
+            assert!(
+                piece.lacking.is_empty(),
+                "{} {name} {at:?}：{piece:?}",
+                print.id
+            );
+        }
+    }
 }

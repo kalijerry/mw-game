@@ -9,6 +9,7 @@ use mw_fleet::{pocket, pocketed};
 use mw_items::{ItemId, ItemStack};
 use mw_mod_machine::MACHINE_ID;
 use mw_space_store::SpaceKey;
+use mw_world::body::home_of;
 use mw_world::{BlockId, BlockPos, BlockRegistry, Body, WorldEvent, AIR};
 use std::collections::{BTreeMap, BTreeSet};
 
@@ -185,12 +186,11 @@ impl VoxelGame {
     /// 有机器或电力设备的口袋，停工的也算。
     pub(super) fn works_pockets(&self) -> Vec<BlockPos> {
         let yard = self.dim.spaces.yard.as_ref();
-        let running = yard.into_iter().flat_map(|y| y.works.pockets());
+        let mut all: BTreeSet<_> = yard.into_iter().flat_map(|y| y.works.pockets()).collect();
         let factory = self.dim.simulation.state().factory.as_ref();
         let stowed = factory.into_iter().flat_map(|f| f.stowed());
-        running
-            .chain(stowed.filter(|at| pocketed(*at).is_some()))
-            .collect()
+        all.extend(stowed.filter(|at| pocketed(*at).is_some()));
+        all.into_iter().collect()
     }
 
     /// 停工的机器已经不在车上了，例如连车一起消失：停放的内容算掉出来的。
@@ -225,9 +225,18 @@ impl VoxelGame {
         }
     }
 
-    /// 这个口袋里有没有机器或电力设备。
+    /// 这个口袋里有没有机器或电力设备，整机的任意一格都算。
     pub(super) fn works_at(&self, at: BlockPos) -> bool {
-        let yard = self.dim.spaces.yard.as_ref();
-        pocketed(at).is_some_and(|(key, cell)| yard.is_some_and(|y| y.works.has(key, cell)))
+        let Some((key, cell)) = pocketed(at) else {
+            return false;
+        };
+        let spaces = &self.dim.spaces;
+        let home = spaces
+            .spaces
+            .get(key)
+            .and_then(|s| home_of(s, &*self.registry, cell))
+            .map_or(cell, |h| h.0);
+        let yard = spaces.yard.as_ref();
+        yard.is_some_and(|y| y.works.has(key, home))
     }
 }

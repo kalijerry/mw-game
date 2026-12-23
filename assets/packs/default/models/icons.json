@@ -3543,6 +3543,10 @@
       "texture": "item/furnace"
     },
     {
+      "key": "base:furnace_burden",
+      "texture": "item/iron_dust"
+    },
+    {
       "key": "base:gas_canister",
       "texture": "item/parcel"
     },
@@ -3701,6 +3705,10 @@
     {
       "key": "base:grass",
       "texture": "item/grass"
+    },
+    {
+      "key": "base:grass_tuft",
+      "texture": "item/grass_tuft"
     },
     {
       "key": "base:gravel",
@@ -4009,6 +4017,10 @@
     {
       "key": "base:hot_iron_ingot",
       "texture": "item/copper_ingot"
+    },
+    {
+      "key": "base:hot_slab",
+      "texture": "item/parcel"
     },
     {
       "key": "base:ic_g2",
@@ -7561,6 +7573,10 @@
     {
       "key": "base:tailings",
       "texture": "item/iron_dust"
+    },
+    {
+      "key": "base:tall_grass",
+      "texture": "item/tall_grass"
     },
     {
       "key": "base:tank",

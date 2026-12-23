@@ -32,10 +32,15 @@ pub struct ItemId(pub u32);
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord, Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub enum Category {
+    /// 工具。
     Tool,
+    /// 设备。
     Device,
+    /// 方块。
     Block,
+    /// 材料。
     Material,
+    /// 其他。
     Other,
 }
 
@@ -43,7 +48,6 @@ fn default_stack() -> u32 {
     64
 }
 
-/// 由内容包提供的单个物品声明，标识在同一张表内唯一。
 impl Category {
     /// 小写英文名，与内容表里的写法一致。筛选规则按它比较类别。
     pub fn id(self) -> &'static str {
@@ -58,11 +62,16 @@ impl Category {
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, Deserialize)]
+/// 由内容包提供的单个物品声明，标识在同一张表内唯一。
 pub struct ItemDef {
+    /// 物品标识，全表唯一；存档与网络只用它。
     pub key: String,
+    /// 界面显示的名称。
     pub name: String,
+    /// 类别，用于排序与分组。
     pub category: Category,
     #[serde(default = "default_stack")]
+    /// 基础堆叠上限，1 至 999，工具必须为 1；实际上限见 ItemRegistry::max_stack。
     pub max_stack: u32,
     /// 界面图标的主色，0xRRGGBB。渲染器没有贴图时用它画色块。
     #[serde(default)]
@@ -79,9 +88,13 @@ pub struct ItemDef {
     /// 挖掘工具属性：类别、等级、速度倍率与最大耐久度。
     #[serde(default)]
     pub tool: Option<crate::tool::ToolSpec>,
+    /// 护甲属性：穿戴部位、护甲值、护甲韧性、击退抗性与最大耐久度。
+    #[serde(default)]
+    pub armor: Option<crate::armor::ArmorSpec>,
 }
 
 impl ItemDef {
+    /// 贴图名：配置了 icon 用 icon，否则用标识。
     pub fn icon_name(&self) -> &str {
         self.icon.as_deref().unwrap_or(&self.key)
     }
@@ -97,13 +110,16 @@ pub(crate) struct ItemFile {
 /// 一组同种物品。数量为 0 的堆不应存在。
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct ItemStack {
+    /// 物品编号。
     pub item: ItemId,
+    /// 件数，为 0 的堆不应存在。
     pub count: u32,
     /// 附加数据句柄。句柄不同的堆不合并，见 [`crate::data`]。
     pub data: Option<crate::data::DataId>,
 }
 
 impl ItemStack {
+    /// 创建一堆没有附加数据的物品。
     pub fn new(item: ItemId, count: u32) -> Self {
         Self {
             item,
@@ -124,6 +140,7 @@ impl ItemStack {
 }
 
 #[derive(Debug, Default)]
+/// 物品表的索引：按编号与标识查询，并保存增容堆叠倍数。
 pub struct ItemRegistry {
     defs: Vec<ItemDef>,
     by_key: HashMap<String, ItemId>,
@@ -166,6 +183,23 @@ impl ItemRegistry {
                     )));
                 }
             }
+            if let Some(spec) = def.armor {
+                if def.max_stack != 1 {
+                    return Err(DataError(format!("护甲 {} 的堆叠上限必须为 1", def.key)));
+                }
+                if spec.max_durability == 0 {
+                    return Err(DataError(format!(
+                        "护甲 {} 的最大耐久度必须大于 0",
+                        def.key
+                    )));
+                }
+                if spec.knockback_resistance_permille > 1_000 {
+                    return Err(DataError(format!(
+                        "护甲 {} 的击退抗性不能超过 1000‰",
+                        def.key
+                    )));
+                }
+            }
             let id = ItemId(reg.defs.len() as u32);
             if reg.by_key.insert(def.key.clone(), id).is_some() {
                 return Err(DataError(format!("物品标识重复：{}", def.key)));
@@ -186,26 +220,32 @@ impl ItemRegistry {
         Ok(())
     }
 
+    /// 按编号取物品定义；编号须来自本表，否则越界 panic。
     pub fn get(&self, id: ItemId) -> &ItemDef {
         &self.defs[id.0 as usize]
     }
 
+    /// 按标识查编号，未知标识为 None。
     pub fn id(&self, key: &str) -> Option<ItemId> {
         self.by_key.get(key).copied()
     }
 
+    /// 物品种类数。
     pub fn len(&self) -> usize {
         self.defs.len()
     }
 
+    /// 表中是否没有任何物品。
     pub fn is_empty(&self) -> bool {
         self.defs.is_empty()
     }
 
+    /// 按编号顺序遍历全部物品编号。
     pub fn ids(&self) -> impl Iterator<Item = ItemId> {
         (0..self.defs.len() as u32).map(ItemId)
     }
 
+    /// 实际堆叠上限：基础上限乘增容倍数；工具恒为 1。
     pub fn max_stack(&self, id: ItemId) -> u32 {
         let base = self.get(id).max_stack;
         if base == 1 {
@@ -214,6 +254,7 @@ impl ItemRegistry {
         base * self.factor.load(Ordering::Relaxed).max(1)
     }
 
+    /// 当前增容堆叠倍数，至少为 1。
     pub fn stack_factor(&self) -> u32 {
         self.factor.load(Ordering::Relaxed).max(1)
     }
