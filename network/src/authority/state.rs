@@ -99,6 +99,7 @@ pub(super) struct AuthorityState {
 
 mod beams;
 mod build;
+mod build_post;
 mod dim_build;
 mod dim_slot;
 mod dwell;
