@@ -81,9 +81,7 @@ fn default_pack_retains_every_item_recipe_and_reverse_index() {
             .into_iter()
             // 机器壳的暂定配方和后加的配方只是新增用途，旧物品的旧用途一项不少。
             .filter(|r| {
-                !r.id.starts_with("shardm_")
-                    && !r.id.starts_with("shard_")
-                    && !is_new_recipe(&r.id)
+                !r.id.starts_with("shardm_") && !r.id.starts_with("shard_") && !is_new_recipe(&r.id)
             })
             .map(|r| recipe_signature(&items, r))
             .collect();
