@@ -168,7 +168,10 @@ impl Kind {
     pub(crate) fn open_port(self, role: Role, pos: mw_world::BlockPos, ports: &Ports, ids: &Ids) {
         let (keys, cap): (&[&str], u32) = match (self, role) {
             (Self::Incinerator, Role::ItemIn) => {
-                (&["straw", "tar_residue", "plastic_scrap"], PORT_ITEM_CAP)
+                (
+                &["straw", "tar_residue", "plastic_scrap", "sludge_cake"],
+                PORT_ITEM_CAP,
+            )
             }
             (Self::Turbine, Role::Controller) => (&ROTOR_KEYS, 1),
             (Self::Pool, Role::ItemIn) => (&["fission_rod_fresh"], POOL_ROD_CAP),
