@@ -1,0 +1,15 @@
+{
+  "id": "a11y_focused",
+  "name": "无障碍关注者",
+  "experience_level": "regular",
+  "play_style": "优先使用纯键盘焦点导航、语义标签与空间音效线索完成任务，严格记录缺失标签、禁用误触发、低对比度与焦点陷阱。",
+  "prefers_audio_cues": true,
+  "prefers_keyboard_only": true,
+  "focus_areas": [
+    "keyboard_navigation",
+    "semantic_labels",
+    "focus_traps",
+    "contrast_and_breakpoints",
+    "audio_feedback"
+  ]
+}

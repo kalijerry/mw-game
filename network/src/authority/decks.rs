@@ -1,5 +1,4 @@
 //! 附着空间在服务端的样子：大环按模拟时间转，载具由物理推着走，都给出此刻的姿态和方块。
-//!
 //! 大环上的挖放和它的修订在 `ring_edit`。熔星炉的环由 `forge` 在成形时放上、控制器拆掉时收走，
 //! 发给客户端见 `decks_query`。载具的推进在 `yard`，方块变化怎样进交接日志在 `journal`，出发和停车的
 //! 命令在 `exec_fleet`。
@@ -18,6 +17,8 @@ mod forge_tests;
 mod helm;
 mod journal;
 mod loose;
+#[cfg(test)]
+mod loose_more_tests;
 #[cfg(test)]
 mod loose_tests;
 mod ring_edit;
@@ -63,6 +64,10 @@ pub(super) struct Decks {
     rings: BTreeMap<SpaceKey, Ring>,
     /// 属于某座熔星炉的大环，值是控制器位置。
     owners: BTreeMap<SpaceKey, Owner>,
+    /// 显式标记为真空/轨道的独立大环（熔星炉环忽略）。
+    vacuum: BTreeSet<SpaceKey>,
+    /// 旧单机环记录的玩家状态与脱困提示。
+    pub(in crate::authority) legacy: store::Legacy,
     /// 成形的熔星炉，按位置排序。
     forges: Vec<Forge>,
     /// 上次核对时工厂结构的变化次数。

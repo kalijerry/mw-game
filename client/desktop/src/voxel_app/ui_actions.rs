@@ -35,6 +35,7 @@ impl Play {
                 dim,
                 mode,
             } => self.vui.queue_fill_recipe(&self.game, recipe_id, dim, mode),
+            UiAction::ChainCraft(spec) => self.vui.queue_chain_craft(&self.game, spec),
             UiAction::SaveGame => self.save(),
             UiAction::QuitToTitle => {
                 self.save_on_exit();

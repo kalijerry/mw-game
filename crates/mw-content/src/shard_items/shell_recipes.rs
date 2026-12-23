@@ -151,6 +151,7 @@ fn wheel(key: &str) -> Option<Value> {
             ["PSP", "SGS", "PLP"],
             json!({"P": "plank", "S": "stick", "G": "gear", "L": "linkage"}),
         ),
+        "anvil" => (["III", " I ", "III"], json!({"I": "iron_ingot"})),
         "earth_kiln" => (["CCC", "C C", "KKK"], json!({"C": "clay", "K": "cobble"})),
         "grain_mill" => (
             ["SSS", "CCC", "PLP"],

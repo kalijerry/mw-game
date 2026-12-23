@@ -1,5 +1,4 @@
 //! 权威模拟线程请求枚举与分发逻辑。
-
 use super::boundary::save_boundary;
 use super::chat::{ChatBatch, ChatKind, ChatSendAck};
 use super::command::{AuthorityCommand, CommandReceipt};
@@ -28,6 +27,7 @@ pub(super) enum SimRequest {
         reply: oneshot::Sender<Result<Vec<u8>>>,
     },
     Tick(mpsc::Sender<Result<()>>),
+    Stage(super::stage::Job),
     Command {
         ticket: [u8; 32],
         op: OpId,
@@ -120,6 +120,7 @@ fn respond(st: &mut AuthorityState, req: SimRequest) {
         SimRequest::Wildlife { query, reply } => {
             let _ = reply.send(wildlife_reply(st, query));
         }
+        SimRequest::Stage(job) => job(st),
         SimRequest::Tick(reply) => {
             let _ = reply.send(super::tick::tick(st));
         }
@@ -290,8 +291,7 @@ fn wildlife_reply(st: &mut AuthorityState, query: super::wildlife::Query) -> Res
             .admit(player, scope)
             .map_err(|rejection| anyhow::Error::from(rejection.status()))?;
     }
-    // 生物、环境与物理属于请求作用域里的维度；没有作用域的读取属于主维度。
-    // 环境请求没有作用域字段，按发请求的玩家当前所在维度读，协议不变。
+    // 生物、环境与物理按请求作用域的维度读，没有作用域的读主维度；环境请求按发起人所在维度。
     let dim = match query.scope() {
         Some(scope) => scope.dim.clone(),
         None => issuer_dim(st, query.ticket()),

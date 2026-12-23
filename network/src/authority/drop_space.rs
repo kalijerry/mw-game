@@ -131,8 +131,10 @@ impl ServerSpaceDrops {
             let cells = deck.space.snapshot();
             let (gravity_outer, motion) = if let Some((&ring, space)) = decks.ring(SpaceKey(id)) {
                 let own = decks.ring_owned(SpaceKey(id));
-                let vac = decode_ring_state(space.note())
-                    .is_ok_and(|s| s.extensions.iter().any(|l| l == RING_VACUUM_TAG));
+                let vac = !own
+                    && (decks.ring_vacuum(SpaceKey(id))
+                        || decode_ring_state(space.note())
+                            .is_ok_and(|s| s.extensions.iter().any(|l| l == RING_VACUUM_TAG)));
                 let r = ring_drop_gravity(own, vac, base_g);
                 let outer = if !own && !vac { g } else { r.outer };
                 let shape = ring_shape_of(space);

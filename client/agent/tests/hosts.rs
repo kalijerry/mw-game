@@ -1,6 +1,6 @@
 //! 同一段脚本在本地宿主和旧单机上各跑一遍，背包、方块和箱子内容应当一致（#3346）。
 
-use mw_agent::{handle, OpenOptions, Session};
+use mw_agent::{handle, AgentProfile, OpenOptions, Session};
 use serde_json::{json, Value};
 
 fn open(classic: bool, trial: Option<&str>) -> Session {
@@ -11,6 +11,8 @@ fn open(classic: bool, trial: Option<&str>) -> Session {
         dir: None,
         flat: true,
         classic,
+        profile: AgentProfile::Dev,
+        replay_out: None,
     })
     .expect("应能打开世界")
 }
