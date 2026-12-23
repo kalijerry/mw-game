@@ -232,7 +232,7 @@ impl AuthorityGrants {
         self.permits(player, pos, false)
     }
 
-    fn allowed(&self, player: PlayerId, pos: ChunkPos) -> bool {
+    pub(in crate::authority) fn allowed(&self, player: PlayerId, pos: ChunkPos) -> bool {
         self.subscription(player, pos).is_some()
     }
 

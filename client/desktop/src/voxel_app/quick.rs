@@ -11,6 +11,21 @@ use mw_world::Coord;
 use std::time::Duration;
 
 impl Play {
+    /// 攻击或使用：只在游玩中（鼠标已捕获、没开界面和叠加层）生效。
+    pub(super) fn pointer_button(&mut self, a: mw_ui::Action, down: bool) {
+        let active = self.locked && !self.overlay.focus(self.vui.ui.open()).captured();
+        (down && active).then(|| self.note_press(a));
+        match a {
+            mw_ui::Action::Attack => self.attack = down && active,
+            mw_ui::Action::Use => {
+                self.using = down && active;
+                self.use_pressed |= down && active;
+            }
+            mw_ui::Action::PickBlock => self.pick |= down && active,
+            _ => {}
+        }
+    }
+
     /// 只在游玩中（鼠标已捕获、没开界面）弹出。
     fn may_pop(&self) -> bool {
         self.locked && !self.vui.ui.open()

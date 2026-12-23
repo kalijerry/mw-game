@@ -6,6 +6,7 @@ use mw_chat::{Chat, ChatKey, Names, Submitted};
 fn chat_with_items(items: &[(&str, &str)]) -> Chat {
     let mut chat = Chat::default();
     chat.names = Names {
+        players: Vec::new(),
         items: items
             .iter()
             .map(|(id, label)| Named::new(id, *label))

@@ -57,6 +57,7 @@ pub use crate::remote::{decode_server_inventory, RemoteClick, RemoteCmd, RemoteE
 pub use crate::remote_life::{RemoteActor, RemoteDrop};
 pub use crate::saving_meta::SaveNotice;
 pub use crate::sculpt::{RemoteSculpt, SculptBrushRequest, SculptRequest};
+pub use crate::space_hud::{LaunchHudChip, SpaceDockBearing, SpaceHudMode, SpaceHudView};
 pub use crate::spaces::{
     vehicle_blueprints, BlueprintKind, BlueprintPartView, BlueprintView, CenterKind, CenterPoint,
     Craft, Dash, DashAttitude, DashHint, DashTelemetry, DeckPose, FleetEntryView, Gauge,

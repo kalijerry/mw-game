@@ -29,7 +29,7 @@ fn parses_tp_with_relative_coordinates() {
     assert_eq!(cmd("/tp spawn"), Command::Tp(TpTarget::Spawn));
     assert_eq!(cmd("/home"), Command::Tp(TpTarget::Home));
     assert_eq!(
-        cmd("/tp My Base"),
+        cmd("/tp @s My Base"),
         Command::Tp(TpTarget::Waypoint("My Base".into()))
     );
     assert!(parse("/tp 1 2").is_err());
@@ -154,7 +154,7 @@ fn typing_enter_and_history() {
 }
 
 #[test]
-fn parses_self_selectors_and_rejects_other_selectors() {
+fn parses_self_selectors() {
     let rel = TpTarget::Coords([Coord::Rel(10.0), Coord::Rel(0.0), Coord::Rel(-5.0)]);
     assert_eq!(cmd("/tp @s ~10 ~ ~-5"), Command::Tp(rel));
     let abs = TpTarget::Coords([Coord::Abs(24.0), Coord::Abs(80.0), Coord::Abs(-12.0)]);
@@ -179,26 +179,22 @@ fn parses_self_selectors_and_rejects_other_selectors() {
             count: 1
         }
     );
-    let err = "目前仅支持 @s（本人）选择器";
-    assert_eq!(parse("/tp @a 0 0 0").unwrap_err(), err);
-    assert_eq!(parse("/teleport @p spawn").unwrap_err(), err);
-    assert_eq!(parse("/give @a stone 8").unwrap_err(), err);
     assert!(parse("/tp @s").unwrap_err().contains("用法"));
     assert!(parse("/give @s").unwrap_err().contains("用法"));
-    assert!(spec::find("tp").unwrap().usage.contains("[@s]"));
-    assert!(spec::find("give").unwrap().usage.contains("[@s]"));
+    assert!(spec::find("tp").unwrap().usage.contains("[player]"));
+    assert!(spec::find("give").unwrap().usage.contains("[player]"));
 }
 
 #[test]
 fn invalid_command_preserves_trimmed_line_and_keeps_chat_open_for_retry() {
     let mut c = Chat::default();
-    c.open("  /tp @a 1 2 3  ");
+    c.open("  /tp 1 2  ");
     assert_eq!(
         c.key(ChatKey::Enter),
-        Some(Submitted::Invalid("目前仅支持 @s（本人）选择器".into()))
+        Some(Submitted::Invalid(parse("/tp 1 2").unwrap_err()))
     );
     assert!(c.is_open());
-    assert_eq!(c.line.text(), "/tp @a 1 2 3");
+    assert_eq!(c.line.text(), "/tp 1 2");
     assert_eq!(c.line.cursor(), c.line.text().chars().count());
     c.line.set("/tp @s 1 2 3");
     let expected = TpTarget::Coords([Coord::Abs(1.0), Coord::Abs(2.0), Coord::Abs(3.0)]);

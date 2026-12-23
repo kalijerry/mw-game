@@ -50,6 +50,11 @@ const fn su(cmd: &'static str, params: &'static [ParamMeta]) -> SimpleUsage {
     SimpleUsage { cmd, params }
 }
 
+/// 可选的玩家名或选择器。
+const fn player(desc_key: &'static str) -> ParamMeta {
+    p("player", "[player]", desc_key)
+}
+
 const SETBLOCK_PARAMS: &[ParamMeta] = &[
     p("x", "<x>", "chat.arg.setblock.x"),
     p("y", "<y>", "chat.arg.setblock.y"),
@@ -69,7 +74,10 @@ pub const SIMPLE_USAGE: &[SimpleUsage] = &[
     ),
     su(
         "gamemode",
-        &[p("mode", "<survival|creative>", "chat.arg.gamemode.mode")],
+        &[
+            p("mode", "<survival|creative>", "chat.arg.gamemode.mode"),
+            player("chat.arg.gamemode.player"),
+        ],
     ),
     su("spawn", &[]),
     su("home", &[]),
@@ -83,7 +91,7 @@ pub const SIMPLE_USAGE: &[SimpleUsage] = &[
         )],
     ),
     su("setblock", SETBLOCK_PARAMS),
-    su("clear", &[]),
+    su("clear", &[player("chat.arg.clear.player")]),
     su("fly", &[p("state", "[on|off]", "chat.arg.fly.state")]),
     su(
         "speed",
@@ -108,8 +116,14 @@ pub const SIMPLE_USAGE: &[SimpleUsage] = &[
     su("dock", &[p("number", "[number]", "chat.arg.dock.number")]),
     su("me", &[pv("action", "<action>", "chat.arg.me.action")]),
     su("clearchat", &[]),
-    su("kill", &[]),
-    su("heal", &[p("amount", "[amount]", "chat.arg.heal.amount")]),
+    su("kill", &[player("chat.arg.kill.player")]),
+    su(
+        "heal",
+        &[
+            player("chat.arg.heal.player"),
+            p("amount", "[amount]", "chat.arg.heal.amount"),
+        ],
+    ),
     su("diet", &[]),
     su("ring", &[p("op", "[go|clear]", "chat.arg.ring.op")]),
     su(
@@ -121,13 +135,13 @@ pub const SIMPLE_USAGE: &[SimpleUsage] = &[
         )],
     ),
     su("dim", &[p("id", "[id]", "chat.arg.dim.id")]),
-    su("spawnpoint", &[]),
+    su("spawnpoint", &[player("chat.arg.spawnpoint.player")]),
     su("edit", EDIT_PARAMS),
 ];
 
-/// `/give` 带 `@s` 与不带 `@s` 的参数表。
+/// `/give` 带玩家与不带玩家的参数表。
 pub const GIVE_WITH_TARGET: &[ParamMeta] = &[
-    p("target", "[@s]", "chat.arg.give.target"),
+    player("chat.arg.give.player"),
     p("item", "<item>", "chat.arg.give.item"),
     p("count", "[count]", "chat.arg.give.count"),
 ];
@@ -137,7 +151,7 @@ pub const GIVE_NO_TARGET: &[ParamMeta] = &[
 ];
 
 /// `/tp` 各分支参数表。
-pub const TP_TARGET: ParamMeta = p("target", "[@s]", "chat.arg.tp.target");
+pub const TP_TARGET: ParamMeta = player("chat.arg.tp.player");
 pub const TP_COORDS: &[ParamMeta] = &[
     p("x", "<x>", "chat.arg.tp.x"),
     p("y", "<y>", "chat.arg.tp.y"),
