@@ -14,6 +14,7 @@ mod content_fluid_gen;
 mod content_lines;
 mod content_recipes;
 mod content_shell;
+mod content_unmade;
 mod copperworks_items;
 mod data;
 mod defaults;
@@ -35,6 +36,7 @@ pub mod shard_names;
 mod station_book;
 mod steelworks_items;
 pub mod survival;
+mod waterworks_items;
 pub mod whole_machines;
 
 pub use content::{Content, ContentError, CHEM1_JSON, TIER1_JSON};

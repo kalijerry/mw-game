@@ -38,6 +38,8 @@ const DEW_ROLL = 0.2;
 const LAMP_IN_GLOOM = 6.;
 // 晨霭里背阴处的光乘上它：偏冷，雾气四面散来的光也让暗处更亮。
 const SHADE_BLUE = vec3(1.55, 1.72, 2.25);
+// 阴天逆光的草叶，直射光另乘它。
+const REED_RIM = vec3(0.19, 0.40, 0.42);
 // 晨霭里直射光另乘的金色。
 const DAWN_GOLD = vec3(1.55, 1.36, 0.98);
 // 云洞照亮草坡时，草地把这几成日光反到旁边竖着的面上，带着泥和草的暖色。
@@ -122,7 +124,8 @@ fn slope_bounce(p: vec3<f32>, face: vec3<f32>, sky: f32) -> vec3<f32> {
     let standing = turf_pool(kind, to, lit.x);
     if standing.depth > 0. { skin.n = normalize(mix(skin.n, standing.n, smoothstep(0.1, 0.5, standing.depth))); }
     let pool = max(clamp(mat.w * 2. - 1., 0., 1.), standing.depth);
-    let turf = turfy(skin) * (1. - pool);
+    let sward = turfy(skin);
+    let turf = sward * (1. - pool);
     if mat.w > 0. { skin = soaked(skin, max(min(mat.w * 2., 1.), pool), pool); }
     skin.rough = mix(skin.rough, 1., turf);
     skin.albedo = dulled(skin.albedo, skin.thin);
@@ -165,17 +168,22 @@ fn slope_bounce(p: vec3<f32>, face: vec3<f32>, sky: f32) -> vec3<f32> {
         // 夜里曝光拉得高，石头上一个光滑的格子映着月亮会比月亮还亮；只有积水和金属才那样闪。
         let dull = (1. - day.haze.w) * (1. - pool) * (1. - skin.metal);
         direct = mix(direct, min(direct, beam * (skin.albedo + MOON_GLOSS)), dull);
-        // 太阳高的时候浅水不晃眼，看得见水底的草；低太阳才把它照成一片亮光。
-        let clear = standing.depth * (1. - skimmed(v)) * smoothstep(0.2, 0.4, g.sun.y);
-        direct = mix(direct, min(direct, beam * skin.albedo), clear);
-        c += direct;
+        // 草皮上的水洼不单独映出太阳，不然会亮成一块黄斑；迎着太阳的那片亮光由下面和湿草一起算。
+        // 镜面反光的峰值极高，漏一点也发白，盖住一半就全部压住。
+        let clear = smoothstep(0., 0.5, standing.depth);
+        direct = mix(direct, min(direct, beam * skin.albedo / 3.14159), clear);
+        // 隔着厚云的太阳是散的，照不出一根根亮黄的草尖，逆光的草只镶一道绿边。
+        // 红花、白花、紫花照旧透亮。
+        let grassy = smoothstep(0.85, 1., skin.albedo.g / max(max(skin.albedo.r, skin.albedo.b * 1.4), 1e-3));
+        let hazy = day.cloud.w * under_clouds() * grassy * smoothstep(0., 0.2, lit.w);
+        c += direct * mix(vec3(1.), REED_RIM, hazy);
         // 贴图上深一点的格子是叶子之间的缝，水少一点。
         let tips = 0.25 + 0.95 * smoothstep(0.03, 0.13, bright_of(skin.albedo));
         // 水珠映的是云缝里那片天，比直射光白。
-        let dew = turf * min(mat.w * 2., 1.) * max(face.y, 0.);
+        let dew = sward * (1. - pool + standing.depth) * min(mat.w * 2., 1.) * max(face.y, 0.);
         if dew > 0. {
-            let glint = bright_of(beam) * vec3(1.22, 1., 0.62) * (gleaming(v, vec3(0., 1., 0.)) * tips * filmed(to));
-            c += (beam * skin.albedo * (dewy(v) / 3.14159) + glint) * dew;
+            let glint = bright_of(beam) * vec3(1.22, 1., 0.62) * (gleaming(v, vec3(0., 1., 0.)) * mix(tips * filmed(to), POOL_GLEAM, standing.depth));
+            c += (beam * skin.albedo * (dewy(v) / 3.14159) * (1. - pool) + glint) * dew;
         }
     }
     let gloom = 1. + LAMP_IN_GLOOM * day.cloud.w * lit.x * day.sun_light.w;

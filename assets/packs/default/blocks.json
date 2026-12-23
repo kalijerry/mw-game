@@ -9470,6 +9470,17 @@
       },
       "model": "faces"
     },
+    "base:coolant_pump": {
+      "emission": 0.35,
+      "faces": {
+        "down": "tech_hull_top",
+        "front": "tech_hull_machine_lines_crystal",
+        "side": "tech_hull_machine_lines_crystal",
+        "up": "tech_hull_top"
+      },
+      "model": "faces",
+      "rig": "coolant_pump"
+    },
     "base:cooled_basalt": {
       "faces": {
         "all": "cooled_basalt"
@@ -13079,6 +13090,28 @@
       },
       "model": "faces"
     },
+    "base:drill_power": {
+      "emission": 0.35,
+      "faces": {
+        "down": "tech_hull_top",
+        "front": "tech_hull_machine_lines_crystal",
+        "side": "tech_hull_machine_lines_crystal",
+        "up": "tech_hull_top"
+      },
+      "model": "faces",
+      "rig": "drill_power"
+    },
+    "base:drill_shaker": {
+      "emission": 0.35,
+      "faces": {
+        "down": "tech_hull_top",
+        "front": "tech_hull_machine_lines_crystal",
+        "side": "tech_hull_machine_lines_crystal",
+        "up": "tech_hull_top"
+      },
+      "model": "faces",
+      "rig": "drill_shaker"
+    },
     "base:drive_shaft": {
       "faces": {
         "all": "iron_block"
@@ -16100,6 +16133,17 @@
       },
       "model": "faces"
     },
+    "base:fuel_canner": {
+      "emission": 0.35,
+      "faces": {
+        "down": "tech_hull_top",
+        "front": "tech_hull_machine_lines_crystal",
+        "side": "tech_hull_machine_lines_crystal",
+        "up": "tech_hull_top"
+      },
+      "model": "faces",
+      "rig": "fuel_canner"
+    },
     "base:fuel_cell_controller_t3": {
       "emission": 0.35,
       "faces": {
@@ -18617,6 +18661,36 @@
         "front": "tech_pearl_machine_egg_gold_t2",
         "side": "tech_pearl_machine_egg_gold_t2",
         "up": "tech_pearl_top_t2"
+      },
+      "model": "faces"
+    },
+    "base:indicator_lamp": {
+      "faces": {
+        "all": "indicator_lamp"
+      },
+      "light": {
+        "color": "#5cc46c",
+        "level": 5
+      },
+      "model": "faces"
+    },
+    "base:indicator_lamp_red": {
+      "faces": {
+        "all": "indicator_lamp_red"
+      },
+      "light": {
+        "color": "#de5240",
+        "level": 5
+      },
+      "model": "faces"
+    },
+    "base:indicator_lamp_yellow": {
+      "faces": {
+        "all": "indicator_lamp_yellow"
+      },
+      "light": {
+        "color": "#e8be40",
+        "level": 5
       },
       "model": "faces"
     },
@@ -23547,6 +23621,16 @@
       },
       "model": "faces"
     },
+    "base:plant_terminal_water": {
+      "emission": 0.35,
+      "faces": {
+        "down": "tech_hull_top",
+        "front": "tech_hull_machine_chip_steel",
+        "side": "tech_hull_machine_chip_steel",
+        "up": "tech_hull_top"
+      },
+      "model": "faces"
+    },
     "base:plant_truss": {
       "faces": {
         "all": "factory_plant_truss"
@@ -24185,6 +24269,17 @@
         "template": "machine"
       },
       "rig": "plate_bronze"
+    },
+    "base:press_pump": {
+      "emission": 0.35,
+      "faces": {
+        "down": "tech_hull_top",
+        "front": "tech_hull_machine_lines_crystal",
+        "side": "tech_hull_machine_lines_crystal",
+        "up": "tech_hull_top"
+      },
+      "model": "faces",
+      "rig": "press_pump"
     },
     "base:press_t2": {
       "emission": 0.35,
@@ -26075,6 +26170,17 @@
       },
       "model": "faces"
     },
+    "base:ring_injector": {
+      "emission": 0.35,
+      "faces": {
+        "down": "tech_hull_top",
+        "front": "tech_hull_machine_lines_crystal",
+        "side": "tech_hull_machine_lines_crystal",
+        "up": "tech_hull_top"
+      },
+      "model": "faces",
+      "rig": "ring_injector"
+    },
     "base:ritual_altar": {
       "emission": 0.35,
       "faces": {
@@ -27662,6 +27768,17 @@
         "up": "tech_pearl_top_t1"
       },
       "model": "faces"
+    },
+    "base:seed_loader": {
+      "emission": 0.35,
+      "faces": {
+        "down": "tech_hull_top",
+        "front": "tech_hull_machine_lines_crystal",
+        "side": "tech_hull_machine_lines_crystal",
+        "up": "tech_hull_top"
+      },
+      "model": "faces",
+      "rig": "seed_loader"
     },
     "base:semifluid_generator_t1": {
       "emission": 0.35,
@@ -50399,6 +50516,39 @@
       "model": "faces",
       "render": "translucent"
     },
+    "base:water_aerator_t4": {
+      "emission": 0.35,
+      "faces": {
+        "down": "tech_hull_top_t4",
+        "front": "tech_hull_port_wind_steel_t4",
+        "side": "tech_hull_port_wind_steel_t4",
+        "up": "tech_hull_top_t4"
+      },
+      "model": "faces",
+      "rig": "water_aerator"
+    },
+    "base:water_evaporator_t4": {
+      "emission": 0.35,
+      "faces": {
+        "down": "tech_hull_top_t4",
+        "front": "tech_hull_control_flame_amber_t4",
+        "side": "tech_hull_control_flame_amber_t4",
+        "up": "tech_hull_top_t4"
+      },
+      "model": "faces",
+      "rig": "water_evaporator"
+    },
+    "base:water_filter_t4": {
+      "emission": 0.35,
+      "faces": {
+        "down": "tech_hull_top_t4",
+        "front": "tech_hull_port_filter_violet_t4",
+        "side": "tech_hull_port_filter_violet_t4",
+        "up": "tech_hull_top_t4"
+      },
+      "model": "faces",
+      "rig": "water_filter"
+    },
     "base:water_flow1": {
       "animation": "water",
       "faces": {
@@ -50454,6 +50604,17 @@
       },
       "model": "faces",
       "render": "translucent"
+    },
+    "base:water_press_t4": {
+      "emission": 0.35,
+      "faces": {
+        "down": "tech_hull_top_t4",
+        "front": "tech_hull_control_press_steel_t4",
+        "side": "tech_hull_control_press_steel_t4",
+        "up": "tech_hull_top_t4"
+      },
+      "model": "faces",
+      "rig": "water_press"
     },
     "base:water_pump_t0": {
       "faces": {
@@ -50525,6 +50686,17 @@
         "up": "water_pump_t1_top"
       },
       "model": "faces"
+    },
+    "base:water_settler_t4": {
+      "emission": 0.35,
+      "faces": {
+        "down": "tech_hull_top_t4",
+        "front": "tech_hull_port_drop_water_t4",
+        "side": "tech_hull_port_drop_water_t4",
+        "up": "tech_hull_top_t4"
+      },
+      "model": "faces",
+      "rig": "water_settler"
     },
     "base:waterwheel_t0": {
       "faces": {
