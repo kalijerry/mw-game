@@ -30,6 +30,7 @@ pub struct ActReq {
     pub sprint: bool,
     pub attack: bool,
     pub use_item: bool,
+    pub pick: bool,
     pub slot: Option<usize>,
     pub scroll: i32,
     pub seconds: f32,
@@ -157,6 +158,7 @@ pub fn parse_act(req: &Value) -> Result<ActReq, String> {
         sprint: flag("sprint"),
         attack: flag("attack"),
         use_item: flag("use"),
+        pick: flag("pick"),
         slot,
         scroll,
         seconds: req_seconds(req, 0.25)?,
@@ -274,8 +276,8 @@ mod tests {
         assert!(parse_look(&json!({"yaw":0.0,"pitch":-0.1})).is_ok());
         assert!(parse_look(&json!({"at":[1,2,3]})).is_ok());
         assert!(parse_look(&json!({})).is_err());
-        let act = parse_act(&json!({"forward":true,"slot":3,"seconds":0.5})).unwrap();
-        assert!(act.forward && act.slot == Some(3));
+        let act = parse_act(&json!({"forward":true,"pick":true,"slot":3,"seconds":0.5})).unwrap();
+        assert!(act.forward && act.pick && act.slot == Some(3));
         assert!(parse_act(&json!({"slot":9})).is_err());
         assert!(parse_act(&json!({"seconds":-1})).is_err());
     }

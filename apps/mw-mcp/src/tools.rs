@@ -64,14 +64,29 @@ pub fn static_list() -> Vec<Value> {
         tool("mw_trace", "保存时间线录制", "让游戏把内存里最近几秒的时间线存成 .mwtrace 文件并返回路径。", json!({}), false, false, false),
         tool("mw_read_report", "读取报告文件", "读取游戏退出时写出的报告文件，用于游戏已关闭后的分析。",
             json!({"path": {"type": "string", "description": "报告文件路径"}}), true, false, true),
-        tool("mw_launch", "启动代理目标", "启动无头代理宿主（mw-agent）或带 --agent 的桌面客户端，等待探针就绪并设为当前目标。",
+        tool("mw_launch", "启动代理目标", "启动无头代理宿主（mw-agent）、带 --agent 的桌面客户端，或独立服务端（mw-network）。",
             json!({
-                "target": {"type": "string", "enum": ["headless", "desktop"], "description": "要启动的目标类型"},
+                "target": {"type": "string", "enum": ["headless", "desktop", "server"], "description": "要启动的目标类型"},
                 "seed": int("世界种子（仅无头）"),
                 "trial": {"type": "string", "description": "试玩场景编号（仅无头）"},
                 "creative": {"type": "boolean", "description": "是否以创造模式启动（仅无头）"},
-                "world": {"type": "string", "description": "存档目录路径（仅无头）"},
+                "flat": {"type": "boolean", "description": "新建世界时使用超平坦预设（仅无头）"},
+                "world": {"type": "string", "description": "存档目录路径（无头或服务端）"},
+                "save_dir": {"type": "string", "description": "桌面端存档目录（MW_SAVE_DIR）"},
+                "tier": {"type": "string", "enum": ["baseline", "low", "high", "top"], "description": "桌面端开局光影档位"},
+                "compat": {"type": "boolean", "description": "桌面端兼容渲染模式"},
+                "metal": {"type": "boolean", "description": "桌面端 Metal 后端"},
+                "port": int("服务端监听端口（默认自动分配本机空闲端口）"),
+                "invite": {"type": "string", "description": "服务端邀请码"},
+                "admin": {"type": "string", "description": "服务端管理员账号"},
+                "view": int("服务端视距半径（区块）"),
+                "env": {"type": "object", "description": "附加环境变量键值"},
                 "args": {"type": "array", "items": {"type": "string"}, "description": "附加启动参数"}
+            }), false, false, false),
+        tool("mw_batch", "批量执行工具", "在一次调用内顺序执行最多 64 步 MCP 工具（禁止嵌套 mw_batch）。",
+            json!({
+                "steps": {"type": "array", "items": {"type": "object"}, "description": "步骤列表 [{tool, args?}]"},
+                "stop_on_error": {"type": "boolean", "description": "遇错是否立即停止，默认 true"}
             }), false, false, false),
         tool("mw_targets", "目标列表", "列出由 mw-mcp 拉起的代理进程以及默认探针目录里发现的在线实例。", json!({}), true, false, true),
         tool("mw_select", "切换目标", "将后续工具调用切换到指定探针目录。",
@@ -121,6 +136,7 @@ pub fn call_with(manager: &mut Manager, name: &str, args: &Value) -> CallOutcome
                 list_changed,
             }
         }
+        "mw_batch" => crate::batch::run(manager, args),
         "mw_targets" => CallOutcome {
             value: Ok(manager.list_targets()),
             list_changed: false,

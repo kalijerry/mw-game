@@ -118,8 +118,34 @@ impl Play {
     fn agent_immediate(&mut self, req: &Value) -> (Value, bool) {
         let cmd = req.get("cmd").and_then(Value::as_str).unwrap_or("");
         let resp = match cmd {
-            "agent.state" => world::state_json(&self.game, &self.vui.ui, &self.overlay),
-            "agent.inventory" => world::inventory_json(&self.vui.ui),
+            "agent.state" => {
+                let mut v = world::state_json(&self.game, &self.vui.ui, &self.overlay);
+                if let Some(obj) = v.as_object_mut() {
+                    crate::agent::scene::append_extra_state(
+                        obj,
+                        &self.game,
+                        self.net.is_some(),
+                        self.particles.active_count(),
+                    );
+                }
+                v
+            }
+            "agent.inventory" => {
+                let mut v = world::inventory_json(&self.vui.ui);
+                if let Some(obj) = v.as_object_mut() {
+                    crate::agent::scene::append_extra_inv(obj, &self.vui.ui);
+                }
+                v
+            }
+            "agent.actors" => crate::agent::scene::actors_json(&self.game, req),
+            "agent.drops" => crate::agent::scene::drops_json(&self.game, &self.vui.ui, req),
+            "agent.spawn_actor" => {
+                crate::agent::scene::spawn_actor_json(&mut self.game, self.net.is_some(), req)
+            }
+            "agent.set_blocks" => {
+                crate::agent::scene::set_blocks_json(&mut self.game, self.net.is_some(), req)
+            }
+            "agent.trials" => crate::agent::scene::trials_json(),
             "agent.look" => match parse::parse_look(req) {
                 Ok(LookReq::Angles { yaw, pitch }) => {
                     let look = &mut self.game.player_mut().look;
@@ -191,9 +217,6 @@ impl Play {
             Ok(t) => t,
             Err(e) => return agent::err_json(e),
         };
-        if self.net.is_some() {
-            return agent::err_json("联机模式暂不支持经代理执行聊天命令");
-        }
         let before = self.overlay.chat.log.len();
         let line = if text.starts_with('/') {
             text
@@ -204,6 +227,13 @@ impl Play {
             Ok(cmd) => mw_chat::Submitted::Command(cmd),
             Err(e) => mw_chat::Submitted::Invalid(e),
         };
+        if self.net.is_some() {
+            self.submit_remote(submitted);
+            let recent = self.overlay.chat.log.recent(self.overlay.chat.log.len(), 0);
+            let lines: Vec<String> = recent.iter().skip(before).map(|l| l.text.clone()).collect();
+            agent::sync_chat(self.game.global_time_ms(), &recent);
+            return json!({"ok": true, "remote": true, "lines": lines});
+        }
         self.overlay
             .submit(submitted, &mut self.game, &mut self.vui.ui);
         let recent = self.overlay.chat.log.recent(self.overlay.chat.log.len(), 0);

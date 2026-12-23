@@ -247,7 +247,7 @@ impl App {
                 events,
                 &mut self.agent,
             ),
-            None => {}
+            Some(Scene::Loading(_)) | None => {}
         }
     }
 }

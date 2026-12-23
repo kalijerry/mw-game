@@ -11,6 +11,8 @@ pub struct Args {
     pub trial: Option<String>,
     /// 是否以创造模式开局。
     pub creative: bool,
+    /// 新建普通世界时使用超平坦预设。
+    pub flat: bool,
     /// 存档目录；省略时在系统临时目录创建并在退出时清理。
     pub world: Option<PathBuf>,
     /// 探针监听端口；省略或为 0 时由系统分配。
@@ -42,6 +44,9 @@ impl Args {
                 }
                 "--creative" => {
                     args.creative = true;
+                }
+                "--flat" => {
+                    args.flat = true;
                 }
                 "--world" => {
                     args.world = Some(PathBuf::from(next_val(&mut it, "--world")?));
@@ -78,6 +83,7 @@ mod tests {
             "--trial",
             "console",
             "--creative",
+            "--flat",
             "--world",
             "/tmp/w",
             "--port",
@@ -89,6 +95,7 @@ mod tests {
         assert_eq!(parsed.seed, Some(42));
         assert_eq!(parsed.trial.as_deref(), Some("console"));
         assert!(parsed.creative);
+        assert!(parsed.flat);
         assert_eq!(parsed.world, Some(PathBuf::from("/tmp/w")));
         assert_eq!(parsed.port, 9123);
         assert_eq!(parsed.script, Some(PathBuf::from("a.jsonl")));

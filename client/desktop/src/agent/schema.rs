@@ -34,7 +34,7 @@ pub fn tools_json() -> Value {
             "agent.act",
             "持续执行逻辑输入",
             "通过真实按键绑定路径按住移动、跳跃、潜行、疾跑、攻击或使用，持续 seconds 实时秒后松开，返回动作后状态摘要与期间事件。",
-            json!({"type": "object", "properties": {"forward": {"type": "boolean"}, "back": {"type": "boolean"}, "left": {"type": "boolean"}, "right": {"type": "boolean"}, "jump": {"type": "boolean"}, "sneak": {"type": "boolean"}, "sprint": {"type": "boolean"}, "attack": {"type": "boolean"}, "use": {"type": "boolean"}, "slot": {"type": "integer", "minimum": 0, "maximum": 8}, "scroll": {"type": "integer"}, "seconds": {"type": "number", "minimum": 0, "maximum": 60}}}),
+            json!({"type": "object", "properties": {"forward": {"type": "boolean"}, "back": {"type": "boolean"}, "left": {"type": "boolean"}, "right": {"type": "boolean"}, "jump": {"type": "boolean"}, "sneak": {"type": "boolean"}, "sprint": {"type": "boolean"}, "attack": {"type": "boolean"}, "use": {"type": "boolean"}, "pick": {"type": "boolean"}, "slot": {"type": "integer", "minimum": 0, "maximum": 8}, "scroll": {"type": "integer"}, "seconds": {"type": "number", "minimum": 0, "maximum": 60}}}),
             false,
             65_000,
         ),
@@ -127,7 +127,12 @@ pub fn tools_json() -> Value {
             true,
             30_000,
         ),
-        tool("agent.ui", "列出可见界面元素", "扫描 mw-ui 绘制列表输出按钮与物品格标签及逻辑像素矩形；直接用 egui 绘制的叠加面板（如聊天、锁/控制器弹窗）暂不在列表内。", empty, true),
+        tool("agent.ui", "列出可见界面元素", "扫描 mw-ui 绘制列表输出按钮与物品格标签及逻辑像素矩形；直接用 egui 绘制的叠加面板（如聊天、锁/控制器弹窗）暂不在列表内。", empty.clone(), true),
+        tool("agent.actors", "列出生物与残影", "列出半径内的活跃生物（含受击变红强度）与死亡倒地下沉残影。", json!({"type": "object", "properties": {"radius": {"type": "number", "minimum": 0.5, "maximum": 128}, "kind": {"type": "string"}}}), true),
+        tool("agent.drops", "列出地面掉落物", "列出半径内的地面掉落物（物品键、数量、坐标、距离）。", json!({"type": "object", "properties": {"radius": {"type": "number", "minimum": 0.5, "maximum": 128}}}), true),
+        tool("agent.spawn_actor", "生成生物", "在单机世界指定位置或玩家前方生成一只指定种类的生物。", json!({"type": "object", "required": ["kind"], "properties": {"kind": {"type": "string"}, "pos": {"type": "array", "items": {"type": "number"}, "minItems": 3, "maxItems": 3}, "ahead": {"type": "number", "minimum": 0.5, "maximum": 32}, "residency": {"type": "string", "enum": ["persistent", "ephemeral"]}}}), false),
+        tool("agent.set_blocks", "批量放置方块", "一次批量写入最多 512 格方块（支持 blocks 列表或 min/max/block 填充），便于快速搭建水池、熔岩坑或测试场地。", json!({"type": "object", "properties": {"min": {"type": "array", "items": {"type": "integer"}, "minItems": 3, "maxItems": 3}, "max": {"type": "array", "items": {"type": "integer"}, "minItems": 3, "maxItems": 3}, "block": {"type": "string"}, "blocks": {"type": "array", "items": {"type": "object"}}}}), false),
+        tool("agent.trials", "列出试玩场景", "列出全部内置功能试玩场景及分类、模式与初始物品。", empty, true),
         tool_t(
             "agent.frames",
             "等待渲染帧",
@@ -174,6 +179,11 @@ mod tests {
             "agent.screenshot",
             "agent.ui",
             "agent.frames",
+            "agent.actors",
+            "agent.drops",
+            "agent.spawn_actor",
+            "agent.set_blocks",
+            "agent.trials",
         ] {
             assert!(names.contains(&required), "缺少工具 {required}");
         }

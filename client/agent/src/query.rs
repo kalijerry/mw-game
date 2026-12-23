@@ -35,6 +35,15 @@ pub fn state_json(s: &Session) -> Value {
             "block": block,
         })
     });
+    let eye = body.eye().to_array();
+    let dir = p.look.direction().to_array();
+    let target_actor = s.game.hit_actor(eye, dir, p.cfg.reach).map(|a| {
+        json!({
+            "id": a.id,
+            "kind": a.kind_name,
+            "distance": a.distance,
+        })
+    });
     let screen = s.window.as_ref().map_or("playing", OpenWindow::screen_name);
     let mode = match s.mode {
         Mode::Survival => "survival",
@@ -45,18 +54,32 @@ pub fn state_json(s: &Session) -> Value {
         "screen": screen,
         "player": {
             "pos": [body.pos.x, body.pos.y, body.pos.z],
+            "vel": [body.vel.x, body.vel.y, body.vel.z],
             "yaw": p.look.yaw,
             "pitch": p.look.pitch,
             "health": vitals.health,
             "max_health": vitals.max_health,
             "hunger": hunger.bar,
+            "max_hunger": hunger.max,
+            "saturation": hunger.saturation,
+            "eating": hunger.eating,
+            "hunger_shaking": hunger.shaking,
             "oxygen": vitals.air_ms,
+            "max_oxygen": vitals.max_air_ms,
+            "burning": vitals.burning,
+            "dead": vitals.dead,
             "on_ground": body.on_ground,
             "flying": body.flying,
+            "sprinting": body.sprinting,
+            "crouching": body.crouching,
+            "in_liquid": body.in_liquid,
+            "head_in_liquid": body.head_in_liquid,
+            "head_in_lava": body.head_in_lava,
             "dimension": s.game.active_dimension_slug(),
         },
         "held": held.unwrap_or_else(|| json!({"slot": s.inv.selected, "item": Value::Null, "count": 0})),
         "target": target,
+        "target_actor": target_actor,
         "game_time_ms": s.game.clock_ms(),
         "day_time": env.phase_ms,
         "weather": env.weather,
@@ -72,16 +95,20 @@ pub fn state(s: &Session) -> Value {
 
 /// 处理 `agent.inventory`。
 pub fn inventory(s: &Session) -> Value {
-    let mut slots = Vec::new();
-    for (idx, st) in s.inv.inv.slots().iter().enumerate() {
-        if let Some(st) = st {
-            slots.push(json!({
-                "slot": idx,
-                "item": s.items.get(st.item).key.clone(),
-                "count": st.count,
-            }));
-        }
-    }
+    let pack = |inv: &mw_items::Inventory| -> Vec<Value> {
+        inv.slots()
+            .iter()
+            .enumerate()
+            .filter_map(|(idx, st)| {
+                let st = st.as_ref()?;
+                Some(json!({
+                    "slot": idx,
+                    "item": s.items.get(st.item).key.clone(),
+                    "count": st.count,
+                }))
+            })
+            .collect()
+    };
     json!({
         "ok": true,
         "hotbar_index": s.inv.selected,
@@ -89,7 +116,11 @@ pub fn inventory(s: &Session) -> Value {
             "item": s.items.get(st.item).key.clone(),
             "count": st.count,
         })),
-        "slots": slots,
+        "slots": pack(&s.inv.inv),
+        "offhand": pack(&s.inv.off),
+        "trinkets": pack(&s.inv.trinkets),
+        "back": pack(&s.inv.back),
+        "upgrades": pack(&s.inv.upgrades),
     })
 }
 

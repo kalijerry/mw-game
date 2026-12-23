@@ -247,6 +247,7 @@ mod tests {
             sprint: false,
             attack: false,
             use_item: false,
+            pick: false,
             slot: None,
             scroll: 0,
             seconds: 0.2,

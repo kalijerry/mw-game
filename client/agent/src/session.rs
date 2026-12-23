@@ -210,6 +210,7 @@ impl Session {
             self.events
                 .push(t_ms, "death", format!("玩家死亡：{:?}", d.source));
         }
+        crate::scene_tools::record_fx_events(self, &out.fx_events);
         if let Some(p) = out.chest {
             self.window = Some(OpenWindow::Chest(p));
         } else if let Some(p) = out.furnace {

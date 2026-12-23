@@ -5,70 +5,11 @@ use serde_json::{json, Value};
 /// 返回全部无头代理命令的工具定义数组。
 pub fn tool_schemas() -> Value {
     json!([
-        tool(
-            "agent.state",
-            "读取状态",
-            "返回当前模式、界面窗口、玩家位姿与体征、手持物品、准星目标、游戏时间与天气。",
-            json!({"type": "object", "properties": {}}),
-            true
-        ),
-        tool(
-            "agent.inventory",
-            "读取背包",
-            "返回快捷栏下标、光标物品以及全部非空背包槽位。",
-            json!({"type": "object", "properties": {}}),
-            true
-        ),
-        tool(
-            "agent.look",
-            "调整视角",
-            "按偏航/俯仰角（弧度）或目标世界坐标 [x,y,z] 调整视角。",
-            json!({
-                "type": "object",
-                "properties": {
-                    "yaw": {"type": "number"},
-                    "pitch": {"type": "number"},
-                    "at": {"type": "array", "items": {"type": "number"}, "minItems": 3, "maxItems": 3}
-                }
-            }),
-            false
-        ),
-        tool(
-            "agent.act",
-            "执行输入",
-            "按固定步长 0.05 秒按住逻辑输入（移动、跳跃、潜行、疾跑、攻击、使用、切换快捷栏）持续若干游戏秒。",
-            json!({
-                "type": "object",
-                "properties": {
-                    "forward": {"type": "boolean"},
-                    "back": {"type": "boolean"},
-                    "left": {"type": "boolean"},
-                    "right": {"type": "boolean"},
-                    "jump": {"type": "boolean"},
-                    "sneak": {"type": "boolean"},
-                    "sprint": {"type": "boolean"},
-                    "attack": {"type": "boolean"},
-                    "use": {"type": "boolean"},
-                    "slot": {"type": "integer", "minimum": 0, "maximum": 8},
-                    "scroll": {"type": "integer"},
-                    "seconds": {"type": "number", "minimum": 0, "maximum": 600}
-                }
-            }),
-            false
-        ),
-        tool(
-            "agent.wait",
-            "推进时间",
-            "不输入任何操作，按固定步长 0.05 秒推进指定游戏秒数。",
-            json!({
-                "type": "object",
-                "required": ["seconds"],
-                "properties": {
-                    "seconds": {"type": "number", "minimum": 0, "maximum": 600}
-                }
-            }),
-            false
-        ),
+        tool("agent.state", "读取状态", "返回当前模式、界面窗口、玩家位姿与体征、手持物品、准星目标、游戏时间与天气。", json!({"type": "object", "properties": {}}), true),
+        tool("agent.inventory", "读取背包", "返回快捷栏下标、光标物品、非空背包、副手、饰品、背部与升级槽。", json!({"type": "object", "properties": {}}), true),
+        tool("agent.look", "调整视角", "按偏航/俯仰角（弧度）或目标世界坐标 [x,y,z] 调整视角。", json!({"type": "object", "properties": {"yaw": {"type": "number"}, "pitch": {"type": "number"}, "at": {"type": "array", "items": {"type": "number"}, "minItems": 3, "maxItems": 3}}}), false),
+        tool("agent.act", "执行输入", "按固定步长 0.05 秒按住逻辑输入（移动、跳跃、潜行、疾跑、攻击、使用、中键选取、切换快捷栏）持续若干游戏秒。", json!({"type": "object", "properties": {"forward": {"type": "boolean"}, "back": {"type": "boolean"}, "left": {"type": "boolean"}, "right": {"type": "boolean"}, "jump": {"type": "boolean"}, "sneak": {"type": "boolean"}, "sprint": {"type": "boolean"}, "attack": {"type": "boolean"}, "use": {"type": "boolean"}, "pick": {"type": "boolean"}, "slot": {"type": "integer", "minimum": 0, "maximum": 8}, "scroll": {"type": "integer"}, "seconds": {"type": "number", "minimum": 0, "maximum": 600}}}), false),
+        tool("agent.wait", "推进时间", "不输入任何操作，按固定步长 0.05 秒推进指定游戏秒数。", json!({"type": "object", "required": ["seconds"], "properties": {"seconds": {"type": "number", "minimum": 0, "maximum": 600}}}), false),
         tool(
             "agent.blocks",
             "查询区域方块",
@@ -224,6 +165,69 @@ pub fn tool_schemas() -> Value {
                 }
             }),
             false
+        ),
+        tool(
+            "agent.actors",
+            "列出生物与残影",
+            "列出半径内的活跃生物（含受击变红强度）与死亡倒地下沉残影。",
+            json!({
+                "type": "object",
+                "properties": {
+                    "radius": {"type": "number", "minimum": 0.5, "maximum": 128},
+                    "kind": {"type": "string"}
+                }
+            }),
+            true
+        ),
+        tool(
+            "agent.drops",
+            "列出地面掉落物",
+            "列出半径内的地面掉落物（物品键、数量、坐标、距离）。",
+            json!({
+                "type": "object",
+                "properties": {
+                    "radius": {"type": "number", "minimum": 0.5, "maximum": 128}
+                }
+            }),
+            true
+        ),
+        tool(
+            "agent.spawn_actor",
+            "生成生物",
+            "在单机世界指定位置或玩家前方生成一只指定种类的生物。",
+            json!({
+                "type": "object",
+                "required": ["kind"],
+                "properties": {
+                    "kind": {"type": "string"},
+                    "pos": {"type": "array", "items": {"type": "number"}, "minItems": 3, "maxItems": 3},
+                    "ahead": {"type": "number", "minimum": 0.5, "maximum": 32},
+                    "residency": {"type": "string", "enum": ["persistent", "ephemeral"]}
+                }
+            }),
+            false
+        ),
+        tool(
+            "agent.set_blocks",
+            "批量放置方块",
+            "一次批量写入最多 512 格方块（支持 blocks 列表或 min/max/block 填充），便于快速搭建水池、熔岩坑或测试场地。",
+            json!({
+                "type": "object",
+                "properties": {
+                    "min": {"type": "array", "items": {"type": "integer"}, "minItems": 3, "maxItems": 3},
+                    "max": {"type": "array", "items": {"type": "integer"}, "minItems": 3, "maxItems": 3},
+                    "block": {"type": "string"},
+                    "blocks": {"type": "array", "items": {"type": "object"}}
+                }
+            }),
+            false
+        ),
+        tool(
+            "agent.trials",
+            "列出试玩场景",
+            "列出全部内置功能试玩场景及分类、模式与初始物品。",
+            json!({"type": "object", "properties": {}}),
+            true
         )
     ])
 }

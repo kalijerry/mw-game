@@ -66,6 +66,11 @@ fn is_known_cmd(cmd: &str) -> bool {
             | "agent.screenshot"
             | "agent.ui"
             | "agent.frames"
+            | "agent.actors"
+            | "agent.drops"
+            | "agent.spawn_actor"
+            | "agent.set_blocks"
+            | "agent.trials"
     )
 }
 

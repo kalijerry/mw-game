@@ -4,8 +4,10 @@
 //! 以及无头/桌面代理进程的生命周期管理。本包不认识游戏内部，只认识探针协议。
 
 pub mod agent;
+pub mod batch;
 pub mod content;
 pub mod launch;
 pub mod process;
 pub mod rpc;
+pub mod server;
 pub mod tools;

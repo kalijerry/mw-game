@@ -199,3 +199,98 @@ fn unknown_command_and_bad_params_return_chinese_errors() {
     assert_eq!(r3["ok"], json!(false));
     assert!(r3["error"].as_str().is_some_and(|e| e.contains("radius")));
 }
+
+#[test]
+fn extended_state_inventory_scene_tools_and_commands() {
+    let mut s = open_flat();
+    let st = ok(&mut s, json!({"cmd": "agent.state"}));
+    for key in [
+        "vel",
+        "max_oxygen",
+        "burning",
+        "dead",
+        "max_hunger",
+        "saturation",
+        "eating",
+        "in_liquid",
+        "head_in_liquid",
+        "head_in_lava",
+        "sprinting",
+        "crouching",
+    ] {
+        assert!(st["player"].get(key).is_some(), "缺少 player.{key}: {st}");
+    }
+    assert!(st.get("target_actor").is_some());
+
+    let inv = ok(&mut s, json!({"cmd": "agent.inventory"}));
+    for key in ["offhand", "trinkets", "back", "upgrades"] {
+        assert!(inv[key].is_array(), "缺少 inventory.{key}: {inv}");
+    }
+
+    let trials = ok(&mut s, json!({"cmd": "agent.trials"}));
+    assert!(
+        trials["trials"].as_array().is_some_and(|a| !a.is_empty()),
+        "应列出内置试玩场景"
+    );
+
+    let p = st["player"]["pos"].as_array().unwrap();
+    let (bx, by, bz) = (
+        p[0].as_f64().unwrap().floor() as i32,
+        p[1].as_f64().unwrap().floor() as i32,
+        p[2].as_f64().unwrap().floor() as i32 - 3,
+    );
+    let set = ok(
+        &mut s,
+        json!({"cmd": "agent.set_blocks", "min": [bx, by, bz], "max": [bx + 1, by, bz + 1], "block": "stone"}),
+    );
+    assert_eq!(set["placed"], 4);
+
+    let spawned = ok(
+        &mut s,
+        json!({"cmd": "agent.spawn_actor", "kind": "base:wanderer", "ahead": 3.0}),
+    );
+    let aid = spawned["id"].as_u64().unwrap();
+    let actors = ok(&mut s, json!({"cmd": "agent.actors", "radius": 16}));
+    assert!(actors["actors"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .any(|a| a["id"] == aid));
+
+    let drops = ok(&mut s, json!({"cmd": "agent.drops", "radius": 16}));
+    assert!(drops["drops"].is_array());
+
+    assert!(
+        ok(&mut s, json!({"cmd": "agent.command", "text": "/diet"}))["lines"][0]
+            .as_str()
+            .unwrap()
+            .contains("饱食")
+    );
+    assert!(ok(
+        &mut s,
+        json!({"cmd": "agent.command", "text": "/gravity 32"})
+    )["lines"][0]
+        .as_str()
+        .unwrap()
+        .contains("32"));
+    assert!(ok(
+        &mut s,
+        json!({"cmd": "agent.command", "text": "/spawnpoint"})
+    )["lines"][0]
+        .as_str()
+        .unwrap()
+        .contains("重生点"));
+    assert!(
+        ok(
+            &mut s,
+            json!({"cmd": "agent.command", "text": "/cheats on"})
+        )["ok"]
+            == true
+    );
+    let _ = ok(
+        &mut s,
+        json!({"cmd": "agent.act", "pick": true, "seconds": 0.0}),
+    );
+    let evs = ok(&mut s, json!({"cmd": "agent.events", "since": 0}));
+    assert!(evs["events"].is_array());
+}

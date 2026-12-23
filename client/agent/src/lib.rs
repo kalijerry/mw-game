@@ -10,6 +10,7 @@ pub mod events;
 pub mod goto;
 pub mod input;
 pub mod query;
+pub mod scene_tools;
 pub mod schemas;
 pub mod session;
 pub mod window;

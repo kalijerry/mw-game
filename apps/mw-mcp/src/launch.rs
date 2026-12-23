@@ -7,6 +7,7 @@ use crate::agent::{fetch_host_tools, AgentTool};
 use crate::process::{
     build_command, find_binary, wait_for_agent_ready, wait_for_endpoint, wait_or_kill,
 };
+use crate::server::{self, ManagedServer};
 use mw_telemetry::client;
 use serde_json::{json, Value};
 use std::path::{Path, PathBuf};
@@ -29,6 +30,7 @@ pub struct ManagedTarget {
 #[derive(Default)]
 pub struct Manager {
     targets: Vec<ManagedTarget>,
+    servers: Vec<ManagedServer>,
     current: Option<PathBuf>,
     counter: u64,
     cached_tools: Vec<AgentTool>,
@@ -92,11 +94,17 @@ impl Manager {
             .cloned()
     }
 
-    /// 启动无头或桌面代理实例，等待其 `endpoint.json` 就绪并设为当前目标。
+    /// 启动无头、桌面代理实例或独立服务端，等待就绪。
     pub fn launch(&mut self, args: &Value) -> Result<Value, String> {
         let kind = args["target"]
             .as_str()
-            .ok_or("缺少 target 参数（headless 或 desktop）")?;
+            .ok_or("缺少 target 参数（headless、desktop 或 server）")?;
+        if kind == "server" {
+            self.counter += 1;
+            let (srv, info) = server::launch_server_temp(self.counter, args)?;
+            self.servers.push(srv);
+            return Ok(info);
+        }
         let bin = find_binary(kind)?;
         self.counter += 1;
         let dir = std::env::temp_dir().join("mw-probe").join(format!(
@@ -168,6 +176,7 @@ impl Manager {
                 "current": active.as_deref() == Some(t.dir.as_path()),
             }));
         }
+        server::append_target_rows(&self.servers, &mut rows);
         let default = mw_telemetry::probe::default_dir();
         if !self.targets.iter().any(|t| t.dir == default) {
             if let Ok(ep) = client::discover_at(&default) {
@@ -211,7 +220,11 @@ impl Manager {
     /// 停止目标进程：先发 `agent.quit`，等待片刻后仍未退出再强制结束。
     pub fn stop(&mut self, args: &Value) -> Result<Value, String> {
         self.prune_exited();
-        let dir = self.resolve_stop_target(args.get("target").and_then(Value::as_str))?;
+        let spec = args.get("target").and_then(Value::as_str);
+        if let Some(res) = server::try_stop(&mut self.servers, spec) {
+            return res;
+        }
+        let dir = self.resolve_stop_target(spec)?;
         let quit_reply =
             client::ask_at(&dir, json!({"cmd": "agent.quit"}), Duration::from_secs(5)).ok();
         let mut killed = false;
@@ -224,12 +237,7 @@ impl Manager {
             self.cached_tools.clear();
             self.cached_for = None;
         }
-        Ok(json!({
-            "ok": true,
-            "stopped": dir,
-            "quit_reply": quit_reply,
-            "killed": killed,
-        }))
+        Ok(json!({"ok": true, "stopped": dir, "quit_reply": quit_reply, "killed": killed}))
     }
 
     /// 结束所有由本进程拉起的子进程，在 stdin 关闭或对象析构时调用。
@@ -243,6 +251,7 @@ impl Manager {
             );
             wait_or_kill(&mut target.child, Duration::from_millis(1_500));
         }
+        server::shutdown_all(&mut self.servers);
         self.current = None;
         self.cached_tools.clear();
         self.cached_for = None;
@@ -251,6 +260,7 @@ impl Manager {
     fn prune_exited(&mut self) {
         self.targets
             .retain_mut(|t| matches!(t.child.try_wait(), Ok(None)));
+        server::prune_exited(&mut self.servers);
     }
 
     fn resolve_stop_target(&self, spec: Option<&str>) -> Result<PathBuf, String> {

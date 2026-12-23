@@ -41,7 +41,7 @@ fn exec(s: &mut Session, cmd: Command) -> Result<Vec<String>, String> {
     let here = s.game.player().body.pos;
     match cmd {
         Command::Help(_) => Ok(vec![
-            "无头宿主支持：/help /gamemode /tp /time /weather /give /clear /setblock /fly /pos /seed /heal".to_owned(),
+            "无头宿主支持：/help /gamemode /tp /time /weather /give /clear /setblock /fly /pos /seed /heal /kill /diet /gravity /spawnpoint /cheats".to_owned(),
         ]),
         Command::Gamemode(m) => {
             s.mode = match m {
@@ -147,6 +147,41 @@ fn exec(s: &mut Session, cmd: Command) -> Result<Vec<String>, String> {
             let amount = n.unwrap_or(1000);
             let got = s.game.heal(amount);
             Ok(vec![format!("已恢复生命 {got}")])
+        }
+        Command::Kill => {
+            s.game
+                .apply_damage(mw_play::DamageSource::Command, u32::MAX);
+            Ok(vec!["已执行击杀".to_owned()])
+        }
+        Command::Diet(_) => {
+            let h = s.game.hunger_view();
+            Ok(vec![format!(
+                "饱食 {}/{}，饱和 {:.1}（统一标准双层饱食）",
+                h.bar,
+                h.max,
+                h.saturation as f32 / 1000.0
+            )])
+        }
+        Command::Gravity(want) => {
+            let old = s.game.set_old_gravity(want);
+            Ok(vec![format!("重力已切换为 {} m/s²", if old { 32 } else { 20 })])
+        }
+        Command::Spawnpoint => {
+            s.game.set_respawn(Some(here));
+            Ok(vec![format!(
+                "已设置重生点 {:.2} {:.2} {:.2}",
+                here.x, here.y, here.z
+            )])
+        }
+        Command::Cheats(want) => {
+            let on = want.unwrap_or(true);
+            s.game.allow_flight(on || s.mode == Mode::Creative);
+            Ok(vec![if on {
+                "已允许作弊操作"
+            } else {
+                "已关闭作弊提示"
+            }
+            .to_owned()])
         }
         other => Err(format!("无头宿主暂不支持命令：/{}", other.name())),
     }

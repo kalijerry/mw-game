@@ -88,7 +88,8 @@ impl Play {
     pub(crate) fn ensure_play_focus(&mut self) {
         if !self.vui.ui.open() && !self.overlay.captures() && !self.locked {
             self.window.focus_window();
-            self.grab(true);
+            self.cursor_state.note_focus(true);
+            self.sync_cursor();
         }
     }
 
@@ -138,6 +139,7 @@ impl Play {
             None => match action {
                 UiBind::Attack => self.mouse_button(MouseButton::Left, down),
                 UiBind::Use => self.mouse_button(MouseButton::Right, down),
+                UiBind::PickBlock => self.mouse_button(MouseButton::Middle, down),
                 _ => {}
             },
         }
@@ -171,6 +173,7 @@ impl Play {
             (req.sprint, UiBind::Sprint),
             (req.attack, UiBind::Attack),
             (req.use_item, UiBind::Use),
+            (req.pick, UiBind::PickBlock),
         ] {
             if flag {
                 self.inject_bind(bind, down);

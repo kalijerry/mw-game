@@ -14,6 +14,8 @@ pub mod parse_input;
 pub mod play;
 pub mod play_tasks;
 pub mod queue;
+pub mod scene;
+pub mod scene_state;
 pub mod schema;
 pub mod shot;
 pub mod ui_scan;

@@ -64,6 +64,7 @@ pub fn act(s: &mut Session, req: &Value) -> Value {
     let sprint = req.get("sprint").and_then(Value::as_bool).unwrap_or(false);
     let attack = req.get("attack").and_then(Value::as_bool).unwrap_or(false);
     let use_btn = req.get("use").and_then(Value::as_bool).unwrap_or(false);
+    let pick = req.get("pick").and_then(Value::as_bool).unwrap_or(false);
     let slot_key = match req.get("slot") {
         Some(v) => {
             let Some(n) = v.as_u64() else {
@@ -86,7 +87,7 @@ pub fn act(s: &mut Session, req: &Value) -> Value {
         None => 0,
     };
     let since_seq = s.events.last_seq();
-    let count = if steps == 0 && (slot_key.is_some() || scroll != 0 || use_btn) {
+    let count = if steps == 0 && (slot_key.is_some() || scroll != 0 || use_btn || pick) {
         1
     } else {
         steps
@@ -116,6 +117,19 @@ pub fn act(s: &mut Session, req: &Value) -> Value {
             s.flush(&inp);
         } else {
             s.step(&inp);
+        }
+        if pick && i == 0 {
+            let target = s.last_out.as_ref().and_then(|o| o.target);
+            let eye = s.game.player().body.eye().to_array();
+            let dir = s.game.player().look.direction().to_array();
+            let mut surv = mw_play::Survival {
+                inv: &mut s.inv,
+                items: &s.items,
+                mode: s.mode,
+            };
+            if let Some(note) = s.game.pick_look(&mut surv, target, eye, dir) {
+                s.events.push(s.game.clock_ms(), "notice", note);
+            }
         }
     }
     let events: Vec<Value> = s

@@ -68,6 +68,27 @@ pub(crate) fn build_command(bin: &Path, kind: &str, dir: &Path, args: &Value) ->
         .stderr(Stdio::null());
     if kind == "desktop" {
         cmd.arg("--agent");
+        if let Some(save_dir) = args.get("save_dir").and_then(Value::as_str) {
+            cmd.env("MW_SAVE_DIR", save_dir);
+        }
+        match args.get("tier").and_then(Value::as_str) {
+            Some("low") => {
+                cmd.arg("--low");
+            }
+            Some("high") => {
+                cmd.arg("--high");
+            }
+            Some("top") => {
+                cmd.arg("--top");
+            }
+            _ => {}
+        }
+        if args.get("compat").and_then(Value::as_bool) == Some(true) {
+            cmd.arg("--compat");
+        }
+        if args.get("metal").and_then(Value::as_bool) == Some(true) {
+            cmd.arg("--metal");
+        }
     } else if kind == "headless" {
         if let Some(seed) = args.get("seed").and_then(Value::as_i64) {
             cmd.arg("--seed").arg(seed.to_string());
@@ -78,6 +99,9 @@ pub(crate) fn build_command(bin: &Path, kind: &str, dir: &Path, args: &Value) ->
         if args.get("creative").and_then(Value::as_bool) == Some(true) {
             cmd.arg("--creative");
         }
+        if args.get("flat").and_then(Value::as_bool) == Some(true) {
+            cmd.arg("--flat");
+        }
         if let Some(world) = args.get("world").and_then(Value::as_str) {
             cmd.arg("--world").arg(world);
         }
@@ -85,6 +109,13 @@ pub(crate) fn build_command(bin: &Path, kind: &str, dir: &Path, args: &Value) ->
     if let Some(extra) = args.get("args").and_then(Value::as_array) {
         for item in extra.iter().filter_map(Value::as_str) {
             cmd.arg(item);
+        }
+    }
+    if let Some(envs) = args.get("env").and_then(Value::as_object) {
+        for (k, v) in envs {
+            if let Some(val) = v.as_str() {
+                cmd.env(k, val);
+            }
         }
     }
     cmd

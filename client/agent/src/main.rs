@@ -46,7 +46,7 @@ fn main() -> ExitCode {
         Ok(a) => a,
         Err(e) => {
             eprintln!("参数错误：{e}");
-            eprintln!("用法：mw-agent [--seed N] [--trial ID] [--creative] [--world DIR] [--port P] [--script FILE.jsonl]");
+            eprintln!("用法：mw-agent [--seed N] [--trial ID] [--creative] [--flat] [--world DIR] [--port P] [--script FILE.jsonl]");
             return ExitCode::FAILURE;
         }
     };
@@ -55,7 +55,7 @@ fn main() -> ExitCode {
         trial: args.trial.clone(),
         creative: args.creative,
         dir: args.world.clone(),
-        flat: false,
+        flat: args.flat,
     };
     let mut session = match Session::open(&opts) {
         Ok(s) => s,

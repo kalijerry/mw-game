@@ -26,6 +26,11 @@ pub fn is_agent_cmd(cmd: &str) -> bool {
             | "agent.quit"
             | "agent.world"
             | "agent.goto"
+            | "agent.actors"
+            | "agent.drops"
+            | "agent.spawn_actor"
+            | "agent.set_blocks"
+            | "agent.trials"
     )
 }
 
@@ -64,6 +69,11 @@ pub fn handle(session: &mut Session, req: &Value) -> Value {
         }
         "agent.world" => switch_world(session, req),
         "agent.goto" => crate::goto::handle(session, req),
+        "agent.actors" => crate::scene_tools::actors(session, req),
+        "agent.drops" => crate::scene_tools::drops(session, req),
+        "agent.spawn_actor" => crate::scene_tools::spawn_actor(session, req),
+        "agent.set_blocks" => crate::scene_tools::set_blocks(session, req),
+        "agent.trials" => crate::scene_tools::trials(),
         other => err(&format!("未知命令：{other}")),
     }
 }

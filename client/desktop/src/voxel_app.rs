@@ -69,7 +69,7 @@ pub(crate) struct Play {
     shaders: shaders::Shaders,
     generation: framegen::Control,
     weather: view::WeatherView,
-    particles: crate::particles::ParticleHost,
+    pub(crate) particles: crate::particles::ParticleHost,
     moving: crate::moving::Moving,
     hand: crate::hand::Hand,
     start: Instant,
@@ -85,7 +85,7 @@ pub(crate) struct Play {
     use_pressed: bool,
     holding: String,
     pub(crate) overlay: Overlay,
-    cursor_state: cursor::CursorState,
+    pub(crate) cursor_state: cursor::CursorState,
     ime: bool,
     sprint_tap: bool,
     /// 准星指着的东西，交互菜单用。
@@ -164,6 +164,7 @@ impl Play {
         self.on_life(&out, dt);
         self.particles
             .update(&mut self.gpu, &self.game, &out.fx_events, dt);
+        crate::agent::scene::record_fx_events(self.game.global_time_ms(), &out.fx_events);
         self.holding = out.holding.clone();
         self.notices.extend(out.notices.drain(..), now);
         self.show_save_notices(std::mem::take(&mut out.save_notices));

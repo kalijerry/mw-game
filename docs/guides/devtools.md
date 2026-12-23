@@ -161,7 +161,15 @@ cargo run --release --locked -p mw-save --example save_report -- 存档目录 [�
 
 静态遥测工具（均带 `title` 与 `annotations`）：`mw_status`、`mw_info`（硬件与软件参数）、`mw_frame_stats`（FPS、1% 低帧、p50/p95/p99）、`mw_frames`（逐帧）、`mw_spans`（分段占比）、`mw_hitches`（卡顿帧与最慢分段）、`mw_threads`（逐线程 CPU，支持 Linux、Windows、macOS）、`mw_counters`、`mw_logs`（按序号增量、级别、关键字）、`mw_hotspots`（tick 热点，见下）、`mw_diagnose`（自动结论）、`mw_report`（整份报告）、`mw_trace`（将最近几秒时间线存成 `.mwtrace` 文件并返回路径）、`mw_read_report`（读退出时写出的 `last-report.json`，游戏关闭后仍可分析）。
 
-生命周期工具：`mw_launch`（拉起 `headless` 或 `desktop` 代理实例）、`mw_targets`（列出托管实例与默认目录实例）、`mw_select`（按探针目录切换当前目标）、`mw_stop`（先发 `agent.quit` 再收尾）。
+生命周期工具：`mw_launch`（拉起 `headless`、`desktop` 或 `server` 独立服务端；`headless` 支持 `flat: true`，`desktop` 支持 `save_dir`/`tier`/`compat`/`metal`/`env`，`server` 支持 `world`/`port`/`invite`/`admin`/`view`/`env`）、`mw_targets`（列出托管实例与默认目录实例）、`mw_select`（按探针目录切换当前目标）、`mw_stop`（先发 `agent.quit` 或写 `stop` 文件再收尾）、`mw_batch`（一次顺序执行最多 64 步 MCP 工具，支持 `stop_on_error`）。
+
+代理工具由目标宿主在 `tools` 应答里动态上报，并映射为 `mw_agent_*`：
+
+- 共用（无头与桌面）：`agent.state`（含体征/饱食度/饱和度/进食/氧气/游泳/熔岩/疾跑/潜行/准星生物等扩展字段）、`agent.inventory`（含副手、饰品、背部、升级槽与光标）、`agent.look`、`agent.act`（支持 `pick` 中键选取）、`agent.wait`、`agent.blocks`、`agent.find`、`agent.command`（无头补齐 `/kill`、`/diet`、`/gravity`、`/spawnpoint`、`/cheats`；桌面联机走远程命令提交）、`agent.action`、`agent.interact`、`agent.window`、`agent.window_click`、`agent.events`（记录离散 `fx` 表现事件）、`agent.save`、`agent.quit`、`agent.actors`（活跃生物与死亡残影）、`agent.drops`（地面掉落物）、`agent.spawn_actor`（单机生成生物）、`agent.set_blocks`（单机批量放置最多 512 格）、`agent.trials`（列出全部内置试玩场景）。
+- 仅无头：`agent.world`（新建/切换世界，支持 `flat`）、`agent.goto`（沿地面寻路到目标格）。
+- 仅桌面：`agent.key`、`agent.mouse`、`agent.text`、`agent.screenshot`（PNG 自动转为 MCP `image` 内容返回）、`agent.ui`、`agent.frames`。
+
+环境变量补充：`MW_SERVER_BIN` 可指定 `mw_launch server` 使用的 `mw-network` 可执行文件路径。
 
 动态代理工具（目标在线且开启控制扩展时出现在 `tools/list`）：
 - 共用：`mw_agent_state`、`mw_agent_inventory`、`mw_agent_look`、`mw_agent_act`、`mw_agent_wait`、`mw_agent_blocks`、`mw_agent_find`、`mw_agent_command`、`mw_agent_action`、`mw_agent_interact`、`mw_agent_window`、`mw_agent_window_click`、`mw_agent_events`、`mw_agent_save`、`mw_agent_quit`。
