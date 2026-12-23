@@ -111,72 +111,6 @@ impl AuthorityState {
             .min(MAX_RESIDENT_HARD)
     }
 
-    fn evict_candidate(&self, centers: &[ChunkPos], incoming: ChunkPos) -> Option<usize> {
-        use std::cmp::Reverse;
-        let nearest_dist_sq = |p: ChunkPos| -> i64 {
-            if centers.is_empty() {
-                p.dist_sq(incoming)
-            } else {
-                centers.iter().map(|&c| p.dist_sq(c)).min().unwrap_or(0)
-            }
-        };
-        // 常规淘汰按最久未在窗口内的游戏时间排序；平局依次按距最近活跃中心最远、区块坐标升序。
-        // 达到硬上限且全部可淘汰块仍在窗口内时，兜底淘汰距活跃中心最远的干净非受保护块。
-        // 未落盘脏块、精确授权/出生块与强制加载块在两条路径中均绝不淘汰。
-        let dim = &self.cur_dim;
-        let force_loaded = &self.force_loaded;
-        let load_tickets = &self.load_tickets;
-        let dims = &self.dims;
-        self.grants.with_active_windows(
-            |id| dims.current(id).dim == *dim,
-            |is_in_window| {
-                let mut lru = None;
-                let mut fallback = None;
-                for (i, &p) in self.resident.iter().enumerate() {
-                    if self.dirty_chunks.contains(&p)
-                        || self.grants.is_explicit_visible(p)
-                        || force_loaded.contains(&p)
-                        || load_tickets.is_protected(p)
-                        || self.crew_holds(p)
-                    {
-                        continue;
-                    }
-                    let d = nearest_dist_sq(p);
-                    let coord = (p.x, p.y, p.z);
-                    if !is_in_window(p) {
-                        let last = self.last_in_window.get(&p).copied().unwrap_or(0);
-                        let key = (last, Reverse(d), coord);
-                        if lru.is_none_or(|(best, _)| key < best) {
-                            lru = Some((key, i));
-                        }
-                    } else {
-                        let key = (Reverse(d), coord);
-                        if fallback.is_none_or(|(best, _)| key < best) {
-                            fallback = Some((key, i));
-                        }
-                    }
-                }
-                lru.map(|(_, i)| i).or_else(|| fallback.map(|(_, i)| i))
-            },
-        )
-    }
-
-    /// 收掉第 `i` 个驻留区块。
-    fn evict(&mut self, i: usize) -> Result<()> {
-        let old = self.resident[i];
-        self.update_resident(old, None)?;
-        self.resident.remove(i);
-        // 常规 LRU 候选离开窗口时已完成停放；仅硬上限兜底淘汰仍在活跃的块时需补停放。
-        if self.wildlife.is_loaded(old) {
-            self.wildlife.unload(old);
-        }
-        self.publications.write().unwrap().remove(&old);
-        self.published_drops.remove(&old);
-        self.publish_dirty.remove(&old);
-        self.last_in_window.remove(&old);
-        Ok(())
-    }
-
     fn install(&mut self, pos: ChunkPos, chunk: Chunk) -> Result<()> {
         let centers = self.active_centers();
         let limit = self.resident_limit(&centers);
@@ -198,10 +132,10 @@ impl AuthorityState {
             return Ok(());
         }
         if self.resident.len() >= limit {
-            let i = self
+            let old = self
                 .evict_candidate(centers, pos)
                 .ok_or(RequestError::Busy)?;
-            self.evict(i)?;
+            self.evict(old)?;
         }
         // 视距调小后超出的部分分摊到后面几次收块里收掉，不在一拍里全收。
         for _ in 0..SHRINK_STEP {
@@ -209,18 +143,18 @@ impl AuthorityState {
                 break;
             }
             match self.evict_candidate(centers, pos) {
-                Some(i) if !self.is_chunk_active(self.resident[i]) => self.evict(i)?,
+                Some(old) if !self.is_chunk_active(old) => self.evict(old)?,
                 _ => break,
             }
         }
         self.update_resident(pos, Some(chunk))?;
-        self.resident.push_back(pos);
+        self.resident.insert(pos);
         self.publish_dirty.insert(pos);
         // 新驻留块中的静止掉落也必须首帧出现。
         self.last_drops_rev = self.world.revision(DROPS_ID).unwrap_or(0).wrapping_sub(1);
         if let Err(e) = refresh_publications(self) {
             self.update_resident(pos, None)?;
-            self.resident.pop_back();
+            self.resident.remove(&pos);
             self.publish_dirty.remove(&pos);
             return Err(e);
         }
@@ -230,7 +164,7 @@ impl AuthorityState {
         }
         Ok(())
     }
-    fn update_resident(&mut self, p: ChunkPos, chunk: Option<Chunk>) -> Result<()> {
+    pub(super) fn update_resident(&mut self, p: ChunkPos, chunk: Option<Chunk>) -> Result<()> {
         let payload = crate::authority::terrain::mount::encode(p, chunk.as_ref());
         self.world
             .install_host_result(TERRAIN_ID, payload)
