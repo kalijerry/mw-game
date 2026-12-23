@@ -36,6 +36,6 @@ pub(super) const TRIALS: &[Trial] = &[
         top_tier: false,
         items: &[("camera_probe", 4), ("monitor_screen", 16)],
         look: (0., 0.),
-        scene: Scene::Flat(monitor::build),
+        scene: Scene::Hosted(Hosted::standing(monitor::build, 0, 0)),
     },
 ];
