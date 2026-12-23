@@ -1,5 +1,5 @@
 //! 丢出：手持格或光标上的堆搬到地面，背包与地面合计不变。
-use super::{world, World};
+use crate::{world, World};
 use mw_net_glue::{window_cmd, Stepper, Window};
 use mw_play::{Action, FROM_CURSOR};
 use mw_ui::slot_ops::{SlotOp, KIND_CLICK};
@@ -66,6 +66,6 @@ fn a_bad_throw_changes_nothing() {
     let (mut w, slot) = holding(2);
     let b = &mut w.bench;
     assert!(throw(b, slot, 5).is_err());
-    b.sync(super::feet(b)).unwrap();
+    b.sync(crate::feet(b)).unwrap();
     assert_eq!((b.count(DIRT), on_the_ground(b)), (2, 0));
 }

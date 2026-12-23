@@ -1,7 +1,7 @@
 //! 熔炉窗口：燃料格和成品格拒收别的东西；挖掉熔炉时炉里四格直接进背包。
 //! 放燃料、取成品见 `network/tests/live_furnace.rs`。
-use super::kit::run_ms;
-use super::world;
+use crate::kit::run_ms;
+use crate::world;
 use mw_net_glue::{Stepper, Window};
 use mw_ui::slot_ops::{SlotOp, KIND_CLICK, KIND_QUICK};
 use mw_ui::slots::Region;

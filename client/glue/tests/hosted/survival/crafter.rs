@@ -1,6 +1,6 @@
 //! 自动合成器：漏斗补料和取成品，拉杆每接通一次做一份。
-use super::kit::{fill, held, run_ms};
-use super::world;
+use crate::kit::{fill, held, run_ms};
+use crate::world;
 use mw_net_glue::{Stepper, Window};
 use mw_ui::slot_ops::{SlotOp, KIND_CLICK};
 use mw_ui::slots::Region;

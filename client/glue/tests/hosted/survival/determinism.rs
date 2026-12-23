@@ -1,5 +1,5 @@
 //! 逐拍推进的台架自检（#2834）：同样的脚本连跑两次，结果一致。
-use super::{feet, world};
+use crate::{feet, world};
 use mw_net_glue::{Stepper, Window};
 use mw_ui::slot_ops::{SlotOp, KIND_CLICK};
 use mw_ui::slots::Region;

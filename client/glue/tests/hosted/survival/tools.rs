@@ -1,5 +1,5 @@
 //! 工具：挖掘快慢、采集门槛、耐久损耗。
-use super::{creative, world, World};
+use crate::{creative, world, World};
 use mw_items::{Inventory, ItemStack};
 use mw_net_glue::Stepper;
 use mw_player::FrameInput;
@@ -121,7 +121,7 @@ fn survival_wears_the_tool_keeps_the_wear_across_reopen_and_wears_it_out() {
     assert_eq!((bag.get(0), bag.get(1)), (Some(fresh), Some(worn)));
 
     b.close(&dir).unwrap();
-    let mut b = Stepper::open(&dir, super::view()).unwrap();
+    let mut b = Stepper::open(&dir, crate::view()).unwrap();
     b.until("损耗还在", |b| wear(b) == Some((max - 1, max)))
         .unwrap();
 

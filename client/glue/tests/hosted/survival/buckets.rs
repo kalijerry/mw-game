@@ -1,12 +1,12 @@
 //! 水桶：舀水源、放回去；创造模式桶不变；对着箱子右键只开箱。
-use super::{creative, right_click, world};
+use crate::{creative, right_click, world};
 use mw_net_glue::Stepper;
 use mw_player::FrameInput;
 use mw_world::{BlockPos, Coord};
 
 /// 低头看脚下，返回视线上 `t` 格处的格。
 fn cell_ahead(b: &mut Stepper, t: f32) -> BlockPos {
-    super::look_down(b);
+    crate::look_down(b);
     let pos = b.game.player().body.pos;
     let eye = pos.as_vec3() + glam::Vec3::Y * b.game.player().cfg.eye_height;
     let p = eye + b.game.player().look.direction() * t;
@@ -83,10 +83,10 @@ fn right_clicking_a_chest_with_a_water_bucket_only_opens_the_chest() {
     let mut w = world(2026);
     let b = &mut w.bench;
     b.hold("bucket_water", 1).unwrap();
-    let chest = super::feet(b).offset([0, -1, 0]);
+    let chest = crate::feet(b).offset([0, -1, 0]);
     let above = chest.offset([0, 1, 0]);
     set(b, chest, "base:chest");
-    super::look_down(b);
+    crate::look_down(b);
     right_click(b, above);
     assert!(b.chest(chest).unwrap().is_some(), "那里是个箱子");
     assert_eq!(b.game.block(above), Some(mw_world::AIR), "开箱时不倒水");

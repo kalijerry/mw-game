@@ -1,0 +1,13 @@
+//! 生存方块和物品。加用例只改这个目录。
+mod buckets;
+mod crafter;
+mod determinism;
+mod digging;
+mod doors;
+mod furnaces;
+mod hoppers;
+mod offhand;
+mod stations;
+mod throws;
+mod tools;
+mod torches;
