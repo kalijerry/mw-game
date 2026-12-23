@@ -2,6 +2,7 @@
 
 use mw_play::TagPlate;
 use mw_scene::scene::Cube;
+use mw_world::Coord;
 use std::collections::BTreeMap;
 use std::sync::OnceLock;
 
@@ -103,8 +104,8 @@ pub fn tag_cubes(plates: &[TagPlate]) -> Vec<Cube> {
 /// 一面的底板和图标；图标横向连着的像素并成一条。
 fn face_cubes(
     out: &mut Vec<Cube>,
-    cell: [i32; 3],
-    face: [i32; 3],
+    cell: [Coord; 3],
+    face: [Coord; 3],
     radius: f32,
     icon: &[u8; SPAN],
     color: u32,
@@ -119,8 +120,7 @@ fn face_cubes(
     let mut slab = |u: f32, v: f32, lift: f32, w: f32, h: f32, color: u32, glow: f32| {
         out.push(Cube {
             center: std::array::from_fn(|i| {
-                f64::from(cell[i])
-                    + f64::from(0.5 + n[i] * (radius + lift) + right[i] * u + up[i] * v)
+                cell[i] as f64 + f64::from(0.5 + n[i] * (radius + lift) + right[i] * u + up[i] * v)
             }),
             size: std::array::from_fn(|i| right[i].abs() * w + up[i].abs() * h + n[i].abs() * 0.01),
             color,

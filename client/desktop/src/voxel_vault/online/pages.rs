@@ -7,6 +7,7 @@ use mw_play::VoxelGame;
 use mw_ui::{
     CabinetData, CabinetPart, CardGroup, CardRow, DriveDisk, PatternCells, PatternStatus, UiAction,
 };
+use mw_world::Coord;
 
 fn disks(game: &VoxelGame, page: &RemotePage) -> Option<Vec<Option<DriveDisk>>> {
     let RemotePage::Drive(list) = page else {
@@ -172,7 +173,7 @@ impl VoxelUi {
     }
 
     /// 写卡：本机能看出的问题直接提示，其余发给服务端。
-    fn remote_write(&mut self, game: &VoxelGame, at: [i32; 3], cells: &PatternCells) {
+    fn remote_write(&mut self, game: &VoxelGame, at: [Coord; 3], cells: &PatternCells) {
         let filled = |c: &[Option<(u32, u32)>]| c.iter().any(Option::is_some);
         let draft = mw_play::PatternDraft {
             processing: cells.processing,
@@ -204,7 +205,7 @@ impl VoxelUi {
     pub(super) fn online_page_action(
         &mut self,
         game: &VoxelGame,
-        at: [i32; 3],
+        at: [Coord; 3],
         action: &UiAction,
     ) -> bool {
         let held = self

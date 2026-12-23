@@ -253,7 +253,7 @@ fn hazy(to: vec3<f32>) -> vec3<f32> {
 }
 
 @fragment fn opaque(i: Out) -> @location(0) vec4<f32> {
-    let tex = tile_color(i.uv, i.tile);
+    let tex = tile_smooth(i.uv, i.tile);
     let flame = is_flame(i.flags);
     var lit: vec3<f32>;
     if flame {

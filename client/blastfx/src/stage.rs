@@ -6,7 +6,7 @@ use crate::feel::{self, Feel};
 use crate::show::{Show, Source, Step, Work, BURSTS, FUSES, HOLES, SOURCES};
 use crate::Dice;
 use embers::Embers;
-use glam::{IVec3, Vec3};
+use glam::{I64Vec3, Vec3};
 use place::Place;
 
 /// 推演每秒走几步。帧率再高也不多算。
@@ -46,7 +46,7 @@ struct Burnt {
 #[derive(Debug)]
 pub struct Stage {
     /// 所有位置的参照点，烟散尽后才换。
-    base: IVec3,
+    base: I64Vec3,
     place: Option<Place>,
     burnt: Vec<Burnt>,
     /// 刚炸开的洞：位置、半径、还当空的多久。
@@ -68,7 +68,7 @@ pub struct Stage {
 impl Default for Stage {
     fn default() -> Self {
         Self {
-            base: IVec3::ZERO,
+            base: I64Vec3::ZERO,
             place: None,
             burnt: Vec::new(),
             holes: Vec::new(),
@@ -88,12 +88,12 @@ impl Default for Stage {
 
 impl Stage {
     /// 这一帧新炸的几处。`ground` 只认扬得起尘的，没炸的炸药不算。
-    pub fn explode(&mut self, blasts: &[Blast], pile: Pile, ground: &dyn Fn(IVec3) -> bool) {
+    pub fn explode(&mut self, blasts: &[Blast], pile: Pile, ground: &dyn Fn(I64Vec3) -> bool) {
         if blasts.is_empty() {
             return;
         }
         if self.place.is_none() && self.burnt.is_empty() {
-            self.base = blasts[0].at.floor().as_ivec3();
+            self.base = blasts[0].at.floor().as_i64vec3();
             self.time = 0.;
         }
         let total: f32 = blasts.iter().map(|b| b.charges).sum();
@@ -115,7 +115,7 @@ impl Stage {
         self.flash = self.flash.max((0.5 + 0.12 * kick).min(1.));
     }
 
-    fn one(&mut self, b: &Blast, pile: Pile, sparks: usize, solid: &dyn Fn(IVec3) -> bool) {
+    fn one(&mut self, b: &Blast, pile: Pile, sparks: usize, solid: &dyn Fn(I64Vec3) -> bool) {
         let at = b.at - self.base.as_vec3();
         let big = b.charges.max(1.).cbrt();
         let reach = 4.6 * big;
@@ -146,9 +146,9 @@ impl Stage {
         let volume = 0.45 * 4.189 * r.powi(3);
         let rate = feel.gas * b.charges / feel.burst / volume;
         self.sources.push(place.source(at, r, [1., rate, 0., turn]));
-        let floor = b.at.floor().as_ivec3();
+        let floor = b.at.floor().as_i64vec3();
         let drop = (4. + 2. * place.cell) as i32;
-        if let Some(k) = (0..=drop.max(5)).find(|k| solid(floor - IVec3::Y * *k)) {
+        if let Some(k) = (0..=drop.max(5)).find(|k| solid(floor - I64Vec3::Y * i64::from(*k))) {
             let ground = at - Vec3::Y * (k as f32 - 1.);
             let push = 31. * place.cell.sqrt();
             let dust = place.source(ground, reach * 1.5, [2., 1.1, push, turn]);
@@ -182,9 +182,9 @@ impl Stage {
     pub fn frame(
         &mut self,
         dt: f32,
-        fuses: &[(IVec3, f32)],
+        fuses: &[(I64Vec3, f32)],
         look: Vec3,
-        solid: &dyn Fn(IVec3) -> bool,
+        solid: &dyn Fn(I64Vec3) -> bool,
     ) -> Show {
         self.quiet += dt;
         self.time += dt;
@@ -200,7 +200,7 @@ impl Stage {
             self.base = *first;
         }
         let base = self.base;
-        self.embers.step(dt, &|p| solid(base + p));
+        self.embers.step(dt, &|p| solid(base + p.as_i64vec3()));
         let mut show = Show {
             base,
             time: self.time,
@@ -244,9 +244,8 @@ impl Stage {
             *slot = (*at - place.corner.as_vec3()).extend(*r).to_array();
         }
         let sources = std::mem::take(&mut self.sources);
-        let world = self.base + place.corner;
         let step = Step {
-            corner: world.extend(self.holes.len() as i32).to_array(),
+            corner: place.corner.extend(self.holes.len() as i32).to_array(),
             main: [place.cell, 1. / RATE, sources.len() as f32, hurry],
             wind: wind.extend(feel.burst).to_array(),
             rates: [feel.cool, feel.fade, feel.rise, feel.thin],

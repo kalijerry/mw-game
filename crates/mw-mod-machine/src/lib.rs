@@ -1,5 +1,11 @@
 //! 加工机器、熔炉与冷却架接线模块。
 //!
+//! ## 公开项清单
+//! - 清单与标识：[`MANIFEST`]、[`MACHINE_ID`]
+//! - 模块入口：[`MachineModule`]
+//! - 状态域与现场类型：[`MachineSystem`]、[`Workshop`]、[`HasteZone`]、[`PressLineSite`]、[`RigSite`]、[`RigKind`]、[`ThermalSite`]
+//! - 配置与只读快照：[`AllocStrategy`]、[`RecipeSpec`]、[`MachineSnapshot`]、[`MachineDiag`]、[`FurnaceDiag`]、[`RackDiag`]
+//!
 //! remove_machine 回执为小端件数，原有范围用四字节，超过 u32 上限时扩展为八字节。
 //! 仅依赖 `mw-runtime` 与规则库（`mw-machine`、`mw-power`、`mw-power-opt`、`mw-structure`、`mw-world`），
 //! 不直接依赖 `mw-save` 或其他 `mw-mod-*` 模块；通过只读快照 `base:power` 订阅供电能力，
@@ -26,9 +32,7 @@ pub use thermal_site::ThermalSite;
 mod types;
 mod workshop;
 mod workshop_wires;
-/// 按工场装配顺序创建物品与配方表，供同一局的宿主和界面使用。
-pub use mw_content::default_items;
-pub use workshop::Workshop;
+pub use workshop::{HasteZone, Workshop};
 
 use mw_runtime::{BuildError, Builder, Module};
 use std::collections::BTreeMap;
@@ -39,7 +43,7 @@ pub use types::{AllocStrategy, FurnaceDiag, MachineDiag, MachineSnapshot, RackDi
 /// 加工机器模块与系统共用的稳定标识。
 pub const MACHINE_ID: &str = "base:machine";
 /// 加工机器订阅的供电快照系统标识。
-pub const POWER_SOURCE_ID: &str = "base:power";
+pub(crate) const POWER_SOURCE_ID: &str = "base:power";
 
 /// 将加工机器、熔炉、冷却架与配方注册表接入世界底座的模块。
 pub struct MachineModule {

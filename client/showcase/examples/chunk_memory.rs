@@ -2,13 +2,13 @@
 //! cargo run --release --locked -p mw-showcase --example chunk_memory -- --world DIR/world
 //! 存档先复制到临时目录再打开，原档不会被改动。
 
-use glam::{IVec3, Vec3};
+use glam::Vec3;
 use mw_play::{PackConfig, VoxelGame, WorldProfile};
 use mw_player::FrameInput;
 use mw_scene::voxel::models::Models;
 use mw_showcase::ctx;
 use mw_stream::StreamConfig;
-use mw_world::BlockPos;
+use mw_world::{BlockPos, Coord};
 use std::path::{Path, PathBuf};
 use std::time::{Duration, Instant};
 
@@ -64,8 +64,8 @@ fn copy(src: &Path) -> std::io::Result<PathBuf> {
 fn digest(game: &VoxelGame, vertical: i32) -> (u64, u64) {
     let fnv = |h: &mut u64, v: u64| *h = (*h ^ v).wrapping_mul(0x0100_0000_01b3);
     let (mut blocks, mut light) = (0xcbf2_9ce4_8422_2325u64, 0xcbf2_9ce4_8422_2325u64);
-    let c = CAMERA.as_ivec3();
-    let (rh, rv) = (6 * 16, vertical * 16);
+    let c = mw_player::cell_at(CAMERA.as_dvec3());
+    let (rh, rv) = (6 * 16, Coord::from(vertical) * 16);
     for y in c.y - rv..c.y + rv {
         for z in c.z - rh..c.z + rh {
             for x in c.x - rh..c.x + rh {
@@ -73,7 +73,7 @@ fn digest(game: &VoxelGame, vertical: i32) -> (u64, u64) {
                     .block(BlockPos::new(x, y, z))
                     .map_or(u64::MAX, |b| u64::from(b.0));
                 fnv(&mut blocks, id);
-                let l = game.light_at(IVec3::new(x, y, z));
+                let l = game.light_at(mw_player::CellVec::new(x, y, z));
                 fnv(
                     &mut light,
                     l.map_or(u64::MAX, |l| u64::from(l.sky) << 8 | u64::from(l.block)),

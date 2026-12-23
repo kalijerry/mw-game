@@ -15,7 +15,31 @@ pub const RANGE_T3: i64 = 160;
 /// 手持探测仪相当于的探测器等级。
 pub const HANDHELD_TIER: u8 = 1;
 
-const OUTCROP_ORES: [&str; 11] = [
+/// 可生成露头的全部主矿与外域/浮礁矿短名（不含 `base:ore_` 前缀）。
+const OUTCROP_ORES: [&str; 19] = [
+    "iron",
+    "copper",
+    "coal",
+    "tin",
+    "zinc",
+    "nickel",
+    "sulfur",
+    "quartz",
+    "gold",
+    "lead",
+    "silver",
+    "bauxite",
+    "chromium",
+    "uranium",
+    "titanium",
+    "tungsten",
+    "iridium",
+    "reef_crystal",
+    "reef_slag",
+];
+
+/// `v1` 晚置阶段（`late-placement-v1`）冻结的 11 种主矿露头短名；其余矿种回退至 `outcrop_generic`。
+const LEGACY_OUTCROP_ORES: [&str; 11] = [
     "iron", "copper", "coal", "tin", "zinc", "nickel", "sulfur", "quartz", "gold", "lead", "silver",
 ];
 
@@ -24,6 +48,15 @@ pub fn outcrop_id(main_ore: &str) -> Option<String> {
     let name = main_ore.strip_prefix("base:").unwrap_or(main_ore);
     let key = name.strip_prefix("ore_")?;
     OUTCROP_ORES
+        .contains(&key)
+        .then(|| format!("base:outcrop_{key}"))
+}
+
+/// 仅供 `v1` 晚置表使用的露头映射，保证与冻结的 `late-placement-v1.json` 一致。
+pub(crate) fn legacy_outcrop_id(main_ore: &str) -> Option<String> {
+    let name = main_ore.strip_prefix("base:").unwrap_or(main_ore);
+    let key = name.strip_prefix("ore_")?;
+    LEGACY_OUTCROP_ORES
         .contains(&key)
         .then(|| format!("base:outcrop_{key}"))
 }

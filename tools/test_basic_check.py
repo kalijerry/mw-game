@@ -12,6 +12,7 @@ KNOWN = {
     "middle": ("crates/middle", {"core"}),
     "far": ("crates/far", {"middle"}),
     "app": ("client/app", {"core"}),
+    "server": ("network/server", set()),
 }
 
 
@@ -30,6 +31,11 @@ class BasicCheckTest(unittest.TestCase):
         changed = ["client/rust-toolchain.toml"]
         self.assertEqual(basic.affected(changed, KNOWN, "client"), ["app"])
         self.assertEqual(basic.affected(changed, KNOWN, "root"), [])
+        self.assertEqual(basic.affected(changed, KNOWN, "network"), [])
+        root_changed = ["rust-toolchain.toml"]
+        self.assertEqual(basic.affected(root_changed, KNOWN, "root"), ["core", "far", "middle"])
+        self.assertEqual(basic.affected(root_changed, KNOWN, "network"), ["server"])
+        self.assertEqual(basic.affected(root_changed, KNOWN, "client"), [])
 
     def test_wide_coordinates_are_checked_only_for_converted_packages(self):
         known = basic.packages()

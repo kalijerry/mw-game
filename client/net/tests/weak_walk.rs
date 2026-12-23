@@ -142,7 +142,7 @@ fn weak_walk() {
             start.get_or_insert_with(Instant::now);
             let player = game.player();
             me.session.set_pose(Some(PlayerPose {
-                feet: player.body.pos.as_vec3().to_array(),
+                feet: player.body.pos.to_array(),
                 yaw: player.look.yaw.rem_euclid(std::f32::consts::TAU),
                 crouching: player.body.crouching,
                 ..Default::default()

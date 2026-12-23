@@ -26,10 +26,12 @@
 #![warn(missing_docs)]
 #![forbid(unsafe_code)]
 
+pub mod block_props;
 pub mod contact;
 mod frame;
 mod gravity;
 mod math;
+pub mod medium;
 mod registry;
 mod registry_defaults;
 mod registry_frozen;
@@ -39,6 +41,7 @@ mod space_adapter;
 mod step;
 mod types;
 
+pub use block_props::{BlockPhysicsDef, MaterialFamily};
 pub use frame::{
     drive_deriv, drive_spin_vectors, frame_accel, frame_accel_general, frame_sample_from_pose,
     frame_sample_from_rig, integrate_step_inertial, integrate_step_local,
@@ -47,6 +50,12 @@ pub use frame::{
 pub use gravity::{
     free_fall_accel, DimensionId, GravityField, GravitySample, GravityTable, UniformGravity,
     DEFAULT_BASE_GRAVITY, DEFAULT_DIRECTION,
+};
+pub use medium::{
+    gas_buoyancy_delta, AtmosphereProfile, MediumField, MediumSample, MediumTable, UniformMedium,
+    DEFAULT_BASE_Y, DEFAULT_CUTOFF_ALT, DEFAULT_MIN_TEMP_K, DEFAULT_SCALE_HEIGHT,
+    DEFAULT_SEA_AIR_DENSITY, DEFAULT_SEA_TEMP_K, DEFAULT_TAPER_START, DEFAULT_TEMP_LAPSE_PER_BLOCK,
+    DEFAULT_WATER_DENSITY,
 };
 pub use registry::{PhysicsRegistryBuilder, DEFAULT_MATERIAL_ID, PHYSICS_API_VERSION};
 pub use registry_frozen::{OverrideRecord, PhysicsRegistry};

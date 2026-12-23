@@ -2,7 +2,7 @@
 
 use mw_net::NetSession;
 use mw_play::{LockWindow, VoxelGame};
-use mw_world::BlockPos;
+use mw_world::{BlockPos, Coord};
 
 /// 同一格隔多久问一次，秒。
 const POLL_SECS: f32 = 1.0;
@@ -79,7 +79,7 @@ impl super::RemoteInv {
     pub(crate) fn note_looked_machine(
         &self,
         game: &mut VoxelGame,
-        pos: [i32; 3],
+        pos: [Coord; 3],
         data: Option<&[u8]>,
     ) {
         let pos = BlockPos::new(pos[0], pos[1], pos[2]);
@@ -89,7 +89,7 @@ impl super::RemoteInv {
     }
 
     /// 这次查询失败是不是只有准星在等；是的话不提示。
-    pub(crate) fn only_looked(&self, pos: [i32; 3], open: Option<BlockPos>) -> bool {
+    pub(crate) fn only_looked(&self, pos: [Coord; 3], open: Option<BlockPos>) -> bool {
         let pos = BlockPos::new(pos[0], pos[1], pos[2]);
         self.look.machine == Some(pos) && self.machine.awaiting != Some(pos) && open != Some(pos)
     }

@@ -1,4 +1,5 @@
 use super::*;
+use mw_world::coord;
 
 fn items() -> ItemRegistry {
     mw_play::default_items().unwrap().0
@@ -6,7 +7,7 @@ fn items() -> ItemRegistry {
 
 fn device(x: i32, label: &str) -> Device {
     Device {
-        at: BlockPos::new(x, 2, 3),
+        at: BlockPos::new(coord(x), 2, 3),
         block: "储物箱".into(),
         saved: label.into(),
         label: label.into(),

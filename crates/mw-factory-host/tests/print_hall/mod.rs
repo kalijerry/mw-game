@@ -1,5 +1,7 @@
 //! 照一键图纸搭好一栋厂房，从进料口供料。
 
+#![allow(dead_code)]
+
 use crate::hall_kit::Hall;
 use mw_factory_host::HALL_PRINTS;
 use mw_machine::Machine;
@@ -7,7 +9,7 @@ use mw_world::{coord, BlockAccess, BlockPos, Chunk, ChunkPos, AIR};
 
 const TERMINAL: BlockPos = BlockPos::new(0, 80, 0);
 
-/// 照图纸搭好，每个能量口往北接一格线和一台电源；返回厂房和各进料口、出料口。
+/// 照图纸搭好，每个能量口往墙外接一格线和一台电源；返回厂房和各进料口、出料口。
 pub fn raise(id: &str) -> (Hall, Vec<BlockPos>, Vec<BlockPos>) {
     let print = HALL_PRINTS.iter().find(|p| p.id == id).unwrap();
     let mut hall = Hall::open(None);
@@ -33,8 +35,9 @@ pub fn raise(id: &str) -> (Hall, Vec<BlockPos>, Vec<BlockPos>) {
             "port_item_in" => ins.push(at),
             "port_item_out" => outs.push(at),
             "port_energy_t5" => {
-                hall.put(at.offset([0, 0, -1]), "cable_t5");
-                hall.put(at.offset([0, 0, -2]), "creative_source");
+                let east = i32::from(cell[0] == print.last[0]);
+                hall.put(at.offset([east, 0, east - 1]), "cable_t5");
+                hall.put(at.offset([2 * east, 0, 2 * (east - 1)]), "creative_source");
             }
             _ => {}
         }

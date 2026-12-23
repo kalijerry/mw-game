@@ -13,8 +13,8 @@ use mw_player::{cell_at, CellVec};
 use mw_player::{FrameInput, VoxelView, WorldView};
 use mw_runtime::{ActorPose, ActorSpec, Residency};
 use mw_transport::{
-    item_of, Boat, Mount, RailView, BOAT_HALF_WIDTH_MM, BOAT_HEIGHT_MM, CART_HALF_WIDTH_MM,
-    CART_HEIGHT_MM, MOUNT_HALF_WIDTH_MM, MOUNT_HEIGHT_MM,
+    flip_yaw, item_of, Boat, Mount, RailView, BOAT_HALF_WIDTH_MM, BOAT_HEIGHT_MM,
+    CART_HALF_WIDTH_MM, CART_HEIGHT_MM, MOUNT_HALF_WIDTH_MM, MOUNT_HEIGHT_MM,
 };
 use mw_world::Coord;
 use std::collections::BTreeMap;
@@ -68,11 +68,6 @@ pub(crate) struct Vehicles {
     pub(crate) parked: Option<crate::remote::parked::Parked>,
     /// 自己坐的载具这一帧的水平速度，下车时带着走。
     carried: Vec3,
-}
-
-/// 实体朝向（0 朝 +z）与玩家朝向（0 朝 -z）互换。
-fn flip_yaw(yaw: f32) -> f32 {
-    (std::f32::consts::PI - yaw).rem_euclid(std::f32::consts::TAU)
 }
 
 fn pose(m: &Motion) -> ActorPose {

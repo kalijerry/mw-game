@@ -30,9 +30,12 @@ struct Site {
 impl Site {
     fn new(blocks: &[[Coord; 3]]) -> Result<Self> {
         let mut rig = rig(&[], blocks)?;
+        // 租约按运行时钟算；测试里停住钟，机器再忙也不会过期。
+        rig.st.started.set_paused(true);
+        let now = rig.st.started.elapsed().as_millis() as u64;
         let log = tempfile::tempdir()?;
         rig.st.handoff = Some(HandoffLog::open(log.path())?);
-        rig.st.admit_player(ME, None, [0.5, 1.0, 0.5], 0);
+        rig.st.admit_player(ME, None, [0.5, 1.0, 0.5], now);
         let mut all = Registry::new();
         all.register(BlockDef::solid("base:stone", 1)).unwrap();
         let items = mw_sandbox::builtin().unwrap().0;

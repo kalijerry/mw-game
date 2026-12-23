@@ -15,12 +15,12 @@ type Handle = Option<Weak<RwLock<Machine>>>;
 /// 炉子认识的物品与流体：可入炉的矿、炉渣、烟尘、耐火砖、炉衬物品（连档位）与冷却液。绑定物品表后才有。
 #[derive(Clone, Default)]
 pub(super) struct Kinds {
-    pub ores: Arc<[Ore]>,
-    pub slag: Option<u32>,
-    pub soot: Option<u32>,
-    pub brick: Option<u32>,
-    pub liners: Arc<[(u32, u8)]>,
-    pub coolant: Option<u32>,
+    pub(super) ores: Arc<[Ore]>,
+    pub(super) slag: Option<u32>,
+    pub(super) soot: Option<u32>,
+    pub(super) brick: Option<u32>,
+    pub(super) liners: Arc<[(u32, u8)]>,
+    pub(super) coolant: Option<u32>,
 }
 
 /// 口方块的登记编号：物料入口、出料口、流体入口、耗材口、排放口。方块表里没有的当作没有。
@@ -91,16 +91,16 @@ impl PortBlocks {
 #[derive(Clone, Default)]
 pub(super) struct Ports {
     /// 口方块的位置；机器晚于结构出现（读档、区块加载）时据此补接句柄。
-    pub input_at: Option<BlockPos>,
-    pub output_at: Option<BlockPos>,
-    pub fluid_at: Option<BlockPos>,
-    pub supply_at: Option<BlockPos>,
-    pub exhaust_at: Option<BlockPos>,
-    pub input: Handle,
-    pub output: Handle,
-    pub fluid: Handle,
-    pub supply: Handle,
-    pub exhaust: Handle,
+    pub(super) input_at: Option<BlockPos>,
+    pub(super) output_at: Option<BlockPos>,
+    pub(super) fluid_at: Option<BlockPos>,
+    pub(super) supply_at: Option<BlockPos>,
+    pub(super) exhaust_at: Option<BlockPos>,
+    pub(super) input: Handle,
+    pub(super) output: Handle,
+    pub(super) fluid: Handle,
+    pub(super) supply: Handle,
+    pub(super) exhaust: Handle,
 }
 
 impl Ports {

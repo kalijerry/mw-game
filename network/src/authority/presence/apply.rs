@@ -126,7 +126,7 @@ impl AuthorityState {
         let (pose, rel_vel, mode, version) = match restored {
             Some(ok) => ok,
             None => {
-                let feet = super::super::spawn::landing_feet(self, ticket)?;
+                let feet = mw_wire::wire_feet(super::super::spawn::landing_feet(self, ticket)?);
                 ensure!(clear(self, ticket, feet, feet), "spawn unavailable");
                 let pose = PlayerPose {
                     feet,

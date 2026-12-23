@@ -66,6 +66,12 @@
    "fields": {
     "class": "tool",
     "role": "tool",
+    "recipes": [
+     {
+      "inputs": [["base:iron_ingot", 3]],
+      "outputs": [["base:tool_watering_can", 1]]
+     }
+    ],
     "hand_held": true,
     "area": {
      "w": 3,

@@ -3,6 +3,7 @@
 
 mod rig;
 
+use mw_world::coord;
 use rig::Rig;
 
 /// 3×3 的中心；田是 `x 0..=2, z 0..=2`，玩家就站在田角上，方田里没有互相挡住的瞄准点。
@@ -17,7 +18,7 @@ fn square() -> impl Iterator<Item = [i32; 2]> {
 fn assert_cells(rig: &Rig, cells: &[[i32; 2]], y: i32, block: &str, what: &str) {
     for &[x, z] in cells {
         assert_eq!(
-            rig.block([x, y, z]),
+            rig.block([coord(x), coord(y), coord(z)]),
             block,
             "{what}：({x}, {y}, {z})；被拒：{:?}",
             rig.refused

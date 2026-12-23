@@ -78,6 +78,7 @@ pub(crate) fn advance(
     flip: bool,
     dt: f32,
 ) {
+    let physics = &game.player.cfg.physics;
     let (forward, right) = input.map_or((0.0, 0.0), |i| (i.movement.forward, i.movement.right));
     match m {
         Motion::Boat(b) => {
@@ -86,7 +87,7 @@ pub(crate) fn advance(
                 throttle: forward,
                 turn: right,
             };
-            b.step(&view, &BoatParams::default(), drive, dt);
+            b.step(&view, &BoatParams::default(), physics, drive, dt);
         }
         Motion::Cart(c) => {
             let drive = CartDrive {
@@ -103,7 +104,7 @@ pub(crate) fn advance(
                 turn: right,
                 jump: input.is_some_and(|i| i.movement.jump),
             };
-            m.step(&view, &MountParams::default(), drive, dt);
+            m.step(&view, &MountParams::default(), physics, drive, dt);
         }
     }
 }

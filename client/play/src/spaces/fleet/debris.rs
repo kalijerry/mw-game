@@ -2,12 +2,14 @@
 use super::free;
 use crate::game::VoxelGame;
 use crate::survival::{Mode, Survival};
-use mw_fleet::Outcome;
+use mw_fleet::{Outcome, Stop};
 use mw_items::ItemStack;
-use mw_world::{can_stand, BlockId, BlockPos, BlockRegistry, AIR};
+use mw_world::{can_stand, BlockAccess, BlockId, BlockPos, BlockRegistry, AIR};
 
 impl VoxelGame {
-    /// 把物理域移交的悬空重力方块簇交给车队做真实下落；失败的退回逐格兜底。
+    /// 把物理域移交的悬空重力方块簇交给车队做真实下落；
+    /// 瞬态失败（配额满、区块暂未加载、同帧部分格已被爆炸/编辑改写）延后重试，
+    /// 仅受锁或不可搬运方块回退逐格兜底。
     pub(crate) fn launch_loose(&mut self) {
         let clusters = self.dim.physics.take_loose();
         if clusters.is_empty() {
@@ -21,6 +23,7 @@ impl VoxelGame {
             self.dim.physics.fall_in_grid(&fallback);
             return;
         }
+        let mut deferred = Vec::new();
         let mut fallback = Vec::new();
         for cluster in clusters {
             let cells: Vec<_> = cluster
@@ -33,13 +36,26 @@ impl VoxelGame {
                 fallback.extend(cluster.iter().map(|&(p, _)| p));
                 continue;
             };
-            if yard
-                .fleet
-                .loose(world, spaces, &yard.catalog, &cells)
-                .is_err()
-            {
-                fallback.extend(cluster.iter().map(|&(p, _)| p));
+            // 若同帧后续爆炸或编辑已改动部分格子，整簇延后到下一物理步按最新地形重新聚类。
+            if cells.iter().any(|&(p, b)| world.block(p) != Some(b)) {
+                deferred.extend(cluster.iter().map(|&(p, _)| p));
+                continue;
             }
+            match yard.fleet.loose(world, spaces, &yard.catalog, &cells) {
+                Ok(_) | Err(Stop::Empty) => {}
+                Err(Stop::Busy | Stop::Unloaded(_) | Stop::TooMany) => {
+                    deferred.extend(cluster.iter().map(|&(p, _)| p));
+                }
+                Err(Stop::OutOfRange)
+                    if cells.iter().all(|&(_, b)| yard.catalog.cell(b).is_some()) =>
+                {
+                    deferred.extend(cluster.iter().map(|&(p, _)| p));
+                }
+                Err(_) => fallback.extend(cluster.iter().map(|&(p, _)| p)),
+            }
+        }
+        if !deferred.is_empty() {
+            self.dim.physics.defer_loose(&deferred);
         }
         if !fallback.is_empty() {
             self.dim.physics.fall_in_grid(&fallback);

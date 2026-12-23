@@ -19,7 +19,8 @@ pub const BERRY_BUSH: &str = "base:wild_berry_bush";
 /// 刚采过、还在结果的野浆果丛方块名称。
 pub const BERRY_BUSH_PICKED: &str = "base:wild_berry_bush_picked";
 /// 每次从野浆果丛采下的浆果数。
-pub const BERRIES_PER_PICK: u32 = 3;
+#[allow(dead_code)]
+pub(crate) const BERRIES_PER_PICK: u32 = 3;
 /// 耕地方块名称。
 pub const FARMLAND_BLOCK: &str = "base:farmland";
 /// 小麦 1~4 阶段生长方块名称。
@@ -93,7 +94,7 @@ pub const FARM_RECIPES_JSON: &str = r#"{
 }"#;
 
 /// 将世界生成格网气候映射为 `mw_genome::Climate`（温度 0..=4，湿度 0..=2）。
-pub fn climate_at(seed: i64, pos: BlockPos) -> Climate {
+pub(crate) fn climate_at(seed: i64, pos: BlockPos) -> Climate {
     let lattice = LatticeClimate::default();
     let (temp_tier, humid_tier) = lattice.tiers(seed, i64::from(pos.x), i64::from(pos.z));
     let temp = temp_tier.min(4) as u8;
@@ -180,12 +181,13 @@ pub fn crop_stage_of(name: &str) -> Option<u8> {
 }
 
 /// 与 `name` 同一种作物、外观阶段 `stage`（夹到 1 到 4）的方块名称。
-pub fn stage_block_name(name: &str, stage: u8) -> Option<&'static str> {
+#[allow(dead_code)]
+pub(crate) fn stage_block_name(name: &str, stage: u8) -> Option<&'static str> {
     let (crop, _) = crop_of_block(name)?;
     Some(crop.blocks[usize::from(stage.clamp(1, 4)) - 1])
 }
 
 /// 耕地坐标在命令里的写法。
-pub fn cell_arg(pos: BlockPos) -> String {
+pub(crate) fn cell_arg(pos: BlockPos) -> String {
     format!("{},{},{}", pos.x, pos.y, pos.z)
 }

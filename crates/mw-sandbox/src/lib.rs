@@ -17,6 +17,7 @@ mod glass;
 pub mod hopper;
 mod ice;
 pub mod mapping;
+pub mod mapping_ores;
 pub mod opening;
 pub mod rail;
 mod signal_names;

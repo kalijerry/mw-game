@@ -101,7 +101,7 @@
 | base:smelter_chamber | 炉膛节 | — | 冶炼炉可伸缩段，3 节 1 工位，每多 2 节加 1 工位，7 节 3 工位 | structures |
 | base:tower_layer | 塔层 | — | 分馏塔每层多分出一种馏分，至多 5 层 | chemistry |
 | base:catalyst_bed | 催化床 | — | 化工结构内的床层，每 50 批从耗材口扣 1 份催化剂 | chemistry |
-| base:cleanroom_panel | 洁净壁板 | — | 洁净车间的密封围壁 | circuits |
+| base:cleanroom_panel | 洁净格栅板 | — | 洁净车间的密封围壁 | circuits |
 | base:cleanroom_door | 洁净门 | — | 开门瞬间洁净度降到 70 | circuits |
 | base:compute_rack | 算力机柜 | — | 机房的算力来源，一座一级机房每秒 100 算力 | research |
 | base:line_segment | 装配段 | — | 流水线的一段，自带本段输入口，同一时刻只容纳一批 | assembly-line |

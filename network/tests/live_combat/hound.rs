@@ -65,7 +65,7 @@ struct Walker {
 
 impl Walker {
     /// 朝 `(x, z)` 走一段（每个世界刻最多六格），返回是否已在两格内。
-    async fn toward(&mut self, r: &Rig, x: f32, z: f32) -> Result<bool> {
+    async fn toward(&mut self, r: &Rig, x: f64, z: f64) -> Result<bool> {
         let [px, py, pz] = self.pose.feet;
         let d = (x - px).hypot(z - pz);
         if d <= 2.0 {
@@ -87,8 +87,8 @@ impl Walker {
     }
 }
 
-fn flat(p: [Coord; 3]) -> (f32, f32) {
-    (p[0] as f32 / 1000.0, p[2] as f32 / 1000.0)
+fn flat(p: [Coord; 3]) -> (f64, f64) {
+    (p[0] as f64 / 1000.0, p[2] as f64 / 1000.0)
 }
 
 #[tokio::test]
@@ -146,7 +146,7 @@ async fn a_hound_is_tamed_follows_its_owner_and_only_goes_down_when_hit() -> Res
     }
     r.tick(12)?;
     let at = hound(&r).await?.pos_mm;
-    let cells = |a: Coord, b: f32| (a.div_euclid(1_000) - b.floor() as Coord).abs();
+    let cells = |a: Coord, b: f64| (a.div_euclid(1_000) - b.floor() as Coord).abs();
     assert!(cells(at[0], me.pose.feet[0]).max(cells(at[2], me.pose.feet[2])) <= 3);
 
     let (x, z) = flat(at);

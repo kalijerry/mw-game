@@ -3,19 +3,21 @@
 //! 全部散列显式绑定 `version = 2`（salt `0xE88..=0xE8C`），纯整数运算。
 
 use crate::access::{ChunkAccess, SIZE};
+pub use crate::cave_basalt_tube::{
+    BasaltTube, SALT_A6_COL_HEIGHT, SALT_A6_COL_JITTER, SALT_A6_TROUGH,
+};
 use crate::cave_graph::{region_nodes, CaveNode, REGION};
 use crate::cave_mask::{CaveKind, CaveMask};
 use crate::cave_pipeline::can_carve_at;
 use crate::cave_zones::ZoneParams;
 use crate::generator::GenCtx;
-use crate::hash::{below, hash2_versioned, hash3_versioned};
+use crate::hash::{below, hash3_versioned};
 use crate::lava_v2::{fill_local_lava, LavaV2Config};
 use crate::palette::BlockId;
 use crate::portals::NoPortals;
 use crate::v2_dispatch::{CaveBlocksV2, CavePass};
 
 const VER: u32 = 2;
-const HEX: i64 = 4;
 const LOCKED: u8 = CaveMask::FLAG_FLOODED | CaveMask::FLAG_LINED | CaveMask::FLAG_PROTECT;
 #[rustfmt::skip]
 const DIRS16: [(i64, i64); 16] = [
@@ -27,83 +29,8 @@ const DIRS16: [(i64, i64); 16] = [
 
 /// A6 导管主轴与尺寸盐值。
 pub const SALT_A6_AXIS: u32 = 0xE88;
-/// A6 六棱柱底台与顶垂高度盐值。
-pub const SALT_A6_COL_HEIGHT: u32 = 0xE89;
-/// A6 六棱柱端面微抖动盐值。
-pub const SALT_A6_COL_JITTER: u32 = 0xE8A;
-/// A6 中央熔岩沟槽调制盐值。
-pub const SALT_A6_TROUGH: u32 = 0xE8B;
 /// A6 侧壁古熔岩液位岩棱盐值。
 pub const SALT_A6_LEDGE: u32 = 0xE8C;
-
-/// A6 玄武岩六棱柱廊圆拱导管参数。
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub struct BasaltTube {
-    /// 节点局部索引（用于柱高散列）。
-    pub local: i64,
-    /// 中心世界坐标与底面高度 `(cx, floor_y, cz)`。
-    pub center: (i64, i64, i64),
-    /// 定点单位方向 `(ux, uz)`（×1000）。
-    pub dir: (i64, i64),
-    /// 导管 `(长度 48..=96, 半宽 6..=12, 拱高 8..=13, 沟槽下凹)`。
-    pub dims: (i64, i64, i64, i64),
-}
-
-impl BasaltTube {
-    /// 计算世界坐标在导管轴向与横向上的定点投影 `(s, perp)`。
-    pub const fn project(&self, x: i64, z: i64) -> (i64, i64) {
-        let (dx, dz) = (x - self.center.0, z - self.center.2);
-        let (ux, uz) = self.dir;
-        (
-            (dx * ux + dz * uz).div_euclid(1000),
-            (dx * -uz + dz * ux).div_euclid(1000),
-        )
-    }
-
-    /// 判定 `(perp, y)` 是否位于圆拱腔体截面内。
-    pub const fn in_arch(&self, perp: i64, y: i64) -> bool {
-        let (dy, hw, h) = (y - self.center.1, self.dims.1, self.dims.2);
-        dy >= 0 && perp.abs() <= hw && dy * dy * hw * hw + perp * perp * h * h <= h * h * hw * hw
-    }
-
-    /// 判定导管影响盒是否与指定 AABB 相交。
-    pub const fn in_aabb(&self, lo: (i64, i64, i64), hi: (i64, i64, i64)) -> bool {
-        let (pad, (cx, fy, cz), (_, _, h, rec)) =
-            (self.dims.0 / 2 + self.dims.1 + 4, self.center, self.dims);
-        hi.0 >= cx - pad
-            && lo.0 <= cx + pad
-            && hi.2 >= cz - pad
-            && lo.2 <= cz + pad
-            && hi.1 >= fy - rec - 3
-            && lo.1 <= fy + h + 2
-    }
-
-    /// 判定世界坐标 `(x, z)` 是否命中六棱晶格柱截面，并返回 `(in_col, col, row)`。
-    pub const fn hex_cell(x: i64, z: i64) -> (bool, i64, i64) {
-        let row = z.div_euclid(HEX);
-        let odd = row & 1 == 1;
-        let col = if odd { x + HEX / 2 } else { x }.div_euclid(HEX);
-        let cx = col * HEX + HEX / 2 - if odd { HEX / 2 } else { 0 };
-        let (dx, dz) = ((x - cx).abs(), (z - (row * HEX + HEX / 2)).abs());
-        let sum = (dx + dz * 2) / 2;
-        (if dx > sum { dx } else { sum } <= 2, col, row)
-    }
-
-    /// 计算指定六棱柱 `(col, row)` 的 `(底台高 1..=5, 顶垂高 0..=3)`。
-    pub fn column_heights(&self, seed: i64, col: i64, row: i64) -> (i64, i64) {
-        let hh = hash3_versioned(VER, seed, SALT_A6_COL_HEIGHT, col, row, self.local);
-        let hj = hash2_versioned(VER, seed, SALT_A6_COL_JITTER, col, row);
-        let fh = (1 + below(hh, 5) as i64 + below(hj, 3) as i64 - 1).clamp(1, 5);
-        let ch = (below(hh.rotate_left(16), 4) as i64 + below(hj.rotate_left(16), 3) as i64 - 1)
-            .clamp(0, 3);
-        (fh, ch)
-    }
-
-    fn trough_half(&self, seed: i64, s: i64) -> i64 {
-        let h = hash2_versioned(VER, seed, SALT_A6_TROUGH, s.div_euclid(8), self.local);
-        (self.dims.1 / 3 + below(h, 3) as i64 - 1).clamp(1, (self.dims.1 - 4).max(1))
-    }
-}
 
 /// 若节点为高热域 `A6BasaltTube`，构造其确定性导管参数。
 pub fn tube_for_node(seed: i64, node: &CaveNode, cfg: LavaV2Config) -> Option<BasaltTube> {
@@ -141,7 +68,9 @@ fn put(
     (lx, ly, lz): (usize, usize, usize),
     (b, f): (BlockId, u8),
 ) {
-    if m.flags(lx, ly, lz) & LOCKED != 0 {
+    if m.flags(lx, ly, lz) & LOCKED != 0
+        || m.kind(lx, ly, lz).priority() > CaveKind::A6BasaltTube.priority()
+    {
         return;
     }
     c.set(x, y, z, b);

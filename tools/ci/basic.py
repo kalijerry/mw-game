@@ -40,14 +40,20 @@ WIDE = {
     # 根工作区的名单一行一个包、按名排序；几条线同时加包时各改各的行。
     "root": tuple((Path(__file__).parent / "wide_root.txt").read_text(encoding="utf-8").split()),
     "client": (
+        "mw-agent",
+        "mw-autoplay",
+        "mw-desktop",
         "mw-horizon",
+        "mw-lab-reconstruction",
         "mw-landmark",
         "mw-local-host",
         "mw-net-glue",
         "mw-play",
         "mw-scene",
+        "mw-showcase",
         "mw-space-mesh",
         "mw-stream",
+        "mw-trials",
     ),
     "network": ("mw-network",),
 }
@@ -77,10 +83,18 @@ def packages(root=ROOT):
     return found
 
 
+def toolchain_covers(path, workspace):
+    """哪个工作区受这个工具链文件影响：网络工作区没有独立配置，沿用根目录。"""
+    if not path.rsplit("/", 1)[-1].startswith("rust-toolchain"):
+        return False
+    owner = workspace_of(path)
+    return owner == workspace or (owner == "root" and workspace == "network")
+
+
 def affected(changed, known, workspace):
     """这个工作区里要查的包：改到的，加上直接依赖它们的。"""
     code = [f for f in changed if f.endswith((".rs", ".wgsl")) or f.rsplit("/", 1)[-1] == "Cargo.toml"]
-    if any(f.rsplit("/", 1)[-1].startswith("rust-toolchain") and workspace_of(f) == workspace for f in changed):
+    if any(toolchain_covers(f, workspace) for f in changed):
         return sorted(n for n, (d, _) in known.items() if workspace_of(d) == workspace)
     touched = set()
     for path in code:

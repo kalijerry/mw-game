@@ -112,6 +112,8 @@ pub(crate) struct Play {
     peers: players::Peers,
     pub(crate) net: Option<mw_net::NetSession>,
     host: Option<mw_local_host::LocalHost>,
+    /// 进场后要发给服务端的指令，发完即空。
+    entry_commands: Vec<String>,
     remote_inv: remote_inv::RemoteInv,
     last_loaded_sync: Instant,
     thread_auto: bool,
@@ -157,7 +159,7 @@ impl Play {
         self.gpu.time_of_day = self.overlay.clock.fraction();
         self.hold_weather();
         self.weather
-            .update(&mut self.gpu, &self.game, out.camera.eye.as_vec3(), dt);
+            .update(&mut self.gpu, &self.game, out.camera.eye, dt);
         let stats = self.game.stats();
         self.sync_overlay();
         self.update_goal();
@@ -197,6 +199,7 @@ impl Play {
         };
         let mut people = self.people(&out, input.use_pressed);
         self.overlay.dots.players = self.peers.dots();
+        self.overlay.dots.show = self.vui.ui.ui.settings.map_marks;
         let (others, avatars) = self.peers.visible(&self.game, eye);
         people.seen.extend(others);
         self.moving.people = people;

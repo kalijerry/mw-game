@@ -24,7 +24,7 @@ impl Worker {
 
     /// 旧维度的区块、视图、生物镜像和待取队列一律作废，发出 [`SessionEvent::DimensionChanged`]，
     /// 随后按新维度里的落点重新等待碰撞区块（同入场：`Spawn` 事件，位姿上报暂停到主线程就绪）。
-    pub(super) fn dimension_changed(&mut self, scope: DimScope, feet: [f32; 3]) {
+    pub(super) fn dimension_changed(&mut self, scope: DimScope, feet: [f64; 3]) {
         self.reset_actors();
         self.emit(SessionEvent::DimensionChanged { scope });
         self.install_spawn(feet);

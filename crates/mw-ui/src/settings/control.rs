@@ -1,18 +1,12 @@
 //! 设置项与滑块/开关控件之间的映射。
 
 use super::audio::SoundChannel;
+use super::threads::{thread_fraction, threads_at};
 use super::{
-    sim_distance_bounds, BlockPack, Field, GroundCover, ParticleDensity, Settings, ShaderTier,
-    FPS_CAPS, MAX_THREADS, MAX_VIEW_CHUNKS,
+    sim_distance_bounds, Field, GroundCover, ParticleDensity, Settings, ShaderTier, FPS_CAPS,
+    MAX_THREADS, MAX_VIEW_CHUNKS,
 };
 use crate::keybinds::accessibility::HoldMode;
-
-fn flip_hold(mode: &mut HoldMode) {
-    *mode = match *mode {
-        HoldMode::Hold => HoldMode::Toggle,
-        HoldMode::Toggle => HoldMode::Hold,
-    };
-}
 
 pub(super) fn audio_channel(f: Field) -> Option<SoundChannel> {
     match f {
@@ -53,17 +47,9 @@ fn sim_at(t: f32, render_distance: u32) -> u32 {
 }
 
 /// 线程滑块的右端：至少 64，逻辑核更多的机器按核数。
-fn thread_slider_max() -> u32 {
+pub(super) fn thread_slider_max() -> u32 {
     let cores = std::thread::available_parallelism().map_or(1, usize::from);
     (cores as u32).clamp(64, MAX_THREADS)
-}
-
-fn thread_fraction(v: u32) -> f32 {
-    ((v.max(1) - 1) as f32 / (thread_slider_max() - 1) as f32).min(1.0)
-}
-
-fn threads_at(t: f32) -> u32 {
-    (1.0 + t * (thread_slider_max() - 1) as f32).round() as u32
 }
 
 impl Settings {
@@ -92,9 +78,12 @@ impl Settings {
                 | Field::InvertMouseY
                 | Field::VehicleTilt
                 | Field::BlastShake
+                | Field::Comfort
+                | Field::SprintFov
                 | Field::InvertPadY
                 | Field::ToggleAttack
                 | Field::ToggleUse
+                | Field::MapMark(_)
         )
     }
 
@@ -123,20 +112,17 @@ impl Settings {
                     super::default_locale()
                 };
             }
-            Field::SneakMode => flip_hold(&mut self.accessibility.sneak_mode),
-            Field::SprintMode => flip_hold(&mut self.accessibility.sprint_mode),
-            Field::VehicleTilt => {
-                self.accessibility.vehicle_tilt = !self.accessibility.vehicle_tilt
-            }
-            Field::BlastShake => self.accessibility.blast_shake = !self.accessibility.blast_shake,
-            Field::InvertMouseY => {
-                self.accessibility.invert_mouse_y = !self.accessibility.invert_mouse_y
-            }
-            Field::InvertPadY => self.accessibility.invert_pad_y = !self.accessibility.invert_pad_y,
-            Field::ToggleAttack => {
-                self.accessibility.toggle_attack = !self.accessibility.toggle_attack
-            }
-            Field::ToggleUse => self.accessibility.toggle_use = !self.accessibility.toggle_use,
+            Field::SneakMode
+            | Field::SprintMode
+            | Field::VehicleTilt
+            | Field::BlastShake
+            | Field::Comfort
+            | Field::SprintFov
+            | Field::InvertMouseY
+            | Field::InvertPadY
+            | Field::ToggleAttack
+            | Field::ToggleUse => self.flip_access(f),
+            Field::MapMark(m) => self.map_marks.flip(m),
             _ => {}
         }
     }
@@ -146,11 +132,11 @@ impl Settings {
         if let Some(ch) = audio_channel(f) {
             return self.audio.channel_volume(ch);
         }
-        if let Some(t) = self
-            .upscale
-            .fraction(f)
-            .or_else(|| self.appearance.fraction(f))
-        {
+        if let Some(t) = self.upscale.fraction(f).or_else(|| {
+            self.appearance
+                .fraction(f)
+                .or_else(|| self.pack_fraction(f))
+        }) {
             return t;
         }
         match f {
@@ -171,7 +157,6 @@ impl Settings {
             Field::Shaders => self.shaders.fraction(),
             Field::GroundCover => self.ground_cover.fraction(),
             Field::Particles => self.particles.fraction(),
-            Field::BlockPack => self.block_pack.fraction(),
             Field::FpsCap => {
                 let i = FPS_CAPS
                     .iter()
@@ -191,12 +176,15 @@ impl Settings {
             Field::Language => (self.locale == "en_us") as u8 as f32,
             Field::SneakMode => (self.accessibility.sneak_mode == HoldMode::Toggle) as u8 as f32,
             Field::SprintMode => (self.accessibility.sprint_mode == HoldMode::Toggle) as u8 as f32,
-            Field::VehicleTilt => self.accessibility.vehicle_tilt as u8 as f32,
-            Field::BlastShake => self.accessibility.blast_shake as u8 as f32,
-            Field::InvertMouseY => self.accessibility.invert_mouse_y as u8 as f32,
-            Field::InvertPadY => self.accessibility.invert_pad_y as u8 as f32,
-            Field::ToggleAttack => self.accessibility.toggle_attack as u8 as f32,
-            Field::ToggleUse => self.accessibility.toggle_use as u8 as f32,
+            Field::VehicleTilt
+            | Field::BlastShake
+            | Field::Comfort
+            | Field::SprintFov
+            | Field::InvertMouseY
+            | Field::InvertPadY
+            | Field::ToggleAttack
+            | Field::ToggleUse => (self.access_value(f) == Some(true)) as u8 as f32,
+            Field::MapMark(m) => self.map_marks.shows(m) as u8 as f32,
             Field::StickDeadzone => (self.accessibility.stick_deadzone / 0.5).clamp(0.0, 1.0),
             Field::TriggerThreshold => {
                 ((self.accessibility.trigger_threshold - 0.1) / 0.85).clamp(0.0, 1.0)
@@ -213,7 +201,9 @@ impl Settings {
             | Field::FrameGen
             | Field::Sharpness
             | Field::UiStyle
-            | Field::UiBrightness => unreachable!("handled above"),
+            | Field::UiBrightness
+            | Field::BlockPack
+            | Field::TextureSize => unreachable!("handled above"),
         }
     }
 
@@ -223,8 +213,7 @@ impl Settings {
         if let Some(ch) = audio_channel(f) {
             self.audio.set_channel_volume(ch, (t * 20.0).round() / 20.0);
             return;
-        }
-        if self.upscale.set_fraction(f, t) || self.appearance.set_fraction(f, t) {
+        } else if self.set_routed(f, t) {
             return;
         }
         match f {
@@ -239,8 +228,7 @@ impl Settings {
             }
             Field::Fov => self.fov = (50.0 + t * 60.0).round(),
             Field::Sensitivity => self.sensitivity = ((0.1 + t * 2.9) * 20.0).round() / 20.0,
-            // 四档：自动、1×、2×、3×。
-            Field::GuiScale => self.gui_scale = (t * 3.0).round(),
+            Field::GuiScale => self.gui_scale = (t * 3.0).round(), // 自动、1×、2×、3×
             Field::Volume => self.master_volume = (t * 20.0).round() / 20.0,
             Field::Shaders => {
                 self.shaders = ShaderTier::at(t);
@@ -248,7 +236,6 @@ impl Settings {
             }
             Field::GroundCover => self.ground_cover = GroundCover::at(t),
             Field::Particles => self.particles = ParticleDensity::at(t),
-            Field::BlockPack => self.block_pack = BlockPack::at(t),
             Field::FpsCap => {
                 let i = (t * (FPS_CAPS.len() - 1) as f32).round() as usize;
                 self.fps_cap = FPS_CAPS[i];
@@ -279,9 +266,12 @@ impl Settings {
             | Field::InvertMouseY
             | Field::VehicleTilt
             | Field::BlastShake
+            | Field::Comfort
+            | Field::SprintFov
             | Field::InvertPadY
             | Field::ToggleAttack
-            | Field::ToggleUse => {}
+            | Field::ToggleUse
+            | Field::MapMark(_) => {}
             Field::AudioMusic
             | Field::AudioAmbient
             | Field::AudioBlocks
@@ -294,7 +284,9 @@ impl Settings {
             | Field::FrameGen
             | Field::Sharpness
             | Field::UiStyle
-            | Field::UiBrightness => unreachable!("handled above"),
+            | Field::UiBrightness
+            | Field::BlockPack
+            | Field::TextureSize => unreachable!("handled above"),
         }
     }
 }

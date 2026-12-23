@@ -177,4 +177,34 @@ impl Decks {
         self.rings.insert(key, ring);
         key
     }
+
+    /// 测试用：建一座真实熔星炉环（240 s 一圈、三层甲板），可选挂上归属 `owner`。
+    pub(in crate::authority) fn forge_ring_for_test(&mut self, owned: bool) -> SpaceKey {
+        let forge = mw_forge_ring::Forge {
+            controller: BlockPos::new(0, 100, 0),
+            facing: mw_forge_ring::Facing::North,
+        };
+        let ring = forge.ring();
+        let key = self.spaces.create(mw_forge_ring::wrap());
+        if let Some(sp) = self.spaces.get_mut(key) {
+            let stone = mw_world::BlockId(1);
+            mw_forge_ring::pave(sp, [stone; 3]);
+            let mut note = mw_space_walk::encode_ring(&ring, None);
+            if owned {
+                let owner = mw_forge_ring::Owner::new(forge.controller);
+                note.extend(mw_forge_ring::encode_owner(owner));
+                self.owners.insert(key, owner);
+            }
+            sp.set_note(note);
+        }
+        self.rings.insert(key, ring);
+        key
+    }
+
+    /// 测试用：替换环的附加数据。
+    pub(in crate::authority) fn set_ring_note_for_test(&mut self, key: SpaceKey, note: Vec<u8>) {
+        if let Some(sp) = self.spaces.get_mut(key) {
+            sp.set_note(note);
+        }
+    }
 }

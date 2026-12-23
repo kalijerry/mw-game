@@ -71,7 +71,7 @@ impl BlastFx {
     fn upload(&self, queue: &Queue, show: &Show, frame: &FrameInputs) {
         // 整数先减，离世界原点再远也不丢精度。
         let [x, z] = frame.origin;
-        let shift = (show.base.as_i64vec3() - I64Vec3::new(x, 0, z)).as_vec3();
+        let shift = (show.base - I64Vec3::new(x, 0, z)).as_vec3();
         let near = |p: [f32; 4]| {
             let [x, y, z, w] = p;
             (Vec3::new(x, y, z) + shift).extend(w).to_array()
@@ -149,6 +149,7 @@ impl SceneEffect for BlastFx {
             let sun = g.frame.sun;
             let sun = sun.with_y(sun.y.max(0.2)).normalize_or(Vec3::Y);
             step.sun = sun.extend(0.).to_array();
+            step.shift(show.base, g.frame.origin);
         }
         self.upload(queue, &show, &g.frame);
         let (Some((volumes, field)), Some(parts)) = (&self.field, &self.parts) else {

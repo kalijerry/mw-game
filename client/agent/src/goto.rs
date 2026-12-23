@@ -4,11 +4,11 @@
 //! 因此这里复用相同的固定步长 `FrameInput` 行走机制实现轻量级确定性寻路。
 
 use crate::input::aim_at;
-use crate::query::{err, parse_i32_3, state_json};
+use crate::query::{err, parse_cell, state_json};
 use crate::session::{Session, DT};
 use glam::DVec3;
 use mw_player::FrameInput;
-use mw_world::{BlockPos, BlockRegistry};
+use mw_world::{delta, BlockPos, BlockRegistry, Coord};
 use serde_json::{json, Value};
 use std::cmp::Reverse;
 use std::collections::{BinaryHeap, HashMap, HashSet};
@@ -22,7 +22,7 @@ const MAX_TOTAL_STEPS: u32 = 400;
 
 /// 处理 `agent.goto`。
 pub fn handle(s: &mut Session, req: &Value) -> Value {
-    let Some(pos) = req.get("pos").and_then(parse_i32_3) else {
+    let Some(pos) = req.get("pos").and_then(parse_cell) else {
         return err("需要提供 pos:[x,y,z]");
     };
     let goal = BlockPos::new(pos[0], pos[1], pos[2]);
@@ -40,11 +40,7 @@ pub fn handle(s: &mut Session, req: &Value) -> Value {
             if total_steps >= MAX_TOTAL_STEPS {
                 return err("行走超过步数上限，尚未到达目标");
             }
-            let target = DVec3::new(
-                f64::from(next.x) + 0.5,
-                f64::from(next.y),
-                f64::from(next.z) + 0.5,
-            );
+            let target = DVec3::new(next.x as f64 + 0.5, next.y as f64, next.z as f64 + 0.5);
             for _ in 0..MAX_SEG_STEPS {
                 if total_steps >= MAX_TOTAL_STEPS {
                     break;
@@ -90,9 +86,9 @@ pub fn handle(s: &mut Session, req: &Value) -> Value {
 fn feet_cell(s: &Session) -> BlockPos {
     let p = s.game.player().body.pos;
     BlockPos::new(
-        p.x.floor() as i32,
-        (p.y + 0.05).floor() as i32,
-        p.z.floor() as i32,
+        p.x.floor() as Coord,
+        (p.y + 0.05).floor() as Coord,
+        p.z.floor() as Coord,
     )
 }
 
@@ -112,11 +108,14 @@ fn can_stand(s: &Session, p: BlockPos) -> bool {
     is_solid(s, p.offset([0, -1, 0])) && is_open(s, p) && is_open(s, p.offset([0, 1, 0]))
 }
 
-type Key = (i32, i32, i32);
+type Key = (Coord, Coord, Coord);
 
 fn find_path(s: &Session, start: BlockPos, goal: BlockPos) -> Option<Vec<BlockPos>> {
     let key = |p: BlockPos| (p.x, p.y, p.z);
-    let h = |p: BlockPos| (p.x - goal.x).abs() + (p.y - goal.y).abs() + (p.z - goal.z).abs();
+    let h = |p: BlockPos| {
+        let far = [delta(p.x, goal.x), delta(p.y, goal.y), delta(p.z, goal.z)];
+        far.map(|d| i64::from(d.abs())).iter().sum::<i64>()
+    };
     let mut best: HashMap<Key, (i32, Option<Key>)> = HashMap::new();
     let mut heap = BinaryHeap::new();
     let mut seen = HashSet::new();
@@ -155,7 +154,7 @@ fn find_path(s: &Session, start: BlockPos, goal: BlockPos) -> Option<Vec<BlockPo
                 let ng = g + 1 + dy.abs();
                 if best.get(&nk).is_none_or(|b| ng < b.0) {
                     best.insert(nk, (ng, Some(cur)));
-                    heap.push(Reverse((ng + h(np), nk)));
+                    heap.push(Reverse((i64::from(ng) + h(np), nk)));
                 }
             }
         }
