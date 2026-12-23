@@ -24,6 +24,10 @@ pub enum MiniField {
     Slope,
     /// 按高度画深浅。
     Depth,
+    /// 固定的地图色；关掉时取材质包贴图的颜色。
+    MapColors,
+    /// 头顶有实心顶时自动换洞穴图。
+    Cave,
 }
 
 /// 小地图设置。
@@ -44,6 +48,10 @@ pub struct Minimap {
     pub slope: bool,
     /// 高度深浅。
     pub depth: bool,
+    /// 用固定的地图色。
+    pub map_colors: bool,
+    /// 自动洞穴图。
+    pub cave: bool,
     /// 横跨多少格，取 [`MINIMAP_SPANS`] 之一。
     pub span: u32,
     /// 离屏幕右边和上边多少点。
@@ -60,6 +68,8 @@ impl Default for Minimap {
             enlarge_full: false,
             slope: true,
             depth: true,
+            map_colors: false,
+            cave: true,
             span: MINIMAP_SPANS[1],
             offset: [12, 12],
         }
@@ -87,6 +97,8 @@ impl Minimap {
             MiniField::EnlargeFull => &mut self.enlarge_full,
             MiniField::Slope => &mut self.slope,
             MiniField::Depth => &mut self.depth,
+            MiniField::MapColors => &mut self.map_colors,
+            MiniField::Cave => &mut self.cave,
             MiniField::Size => return None,
         })
     }

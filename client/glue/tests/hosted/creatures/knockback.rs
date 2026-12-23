@@ -41,6 +41,8 @@ fn a_mob_hit_pushes_the_player_away_from_it() {
     });
     b.beats_until("挨打", 200, |b| b.game.vitals_view().health < health)
         .unwrap();
-    b.beats_until("向西退开", 40, |b| b.game.player().body.pos.x < start.x - 0.15)
-        .unwrap();
+    b.beats_until("向西退开", 40, |b| {
+        b.game.player().body.pos.x < start.x - 0.15
+    })
+    .unwrap();
 }
