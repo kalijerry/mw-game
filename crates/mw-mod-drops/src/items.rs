@@ -22,12 +22,13 @@ impl DropsSystem {
     }
 
     /// 就地设置普通世界地形与水流碰撞场。
-    pub fn set_field(&mut self, field: Arc<dyn Field + Send + Sync>) {
+    pub(crate) fn set_field(&mut self, field: Arc<dyn Field + Send + Sync>) {
         self.field = Some(field);
     }
 
     /// 是否已接入宿主提供的真实碰撞场（未接入时回退到 `FlatField`）。
-    pub fn has_field(&self) -> bool {
+    #[allow(dead_code)]
+    pub(crate) fn has_field(&self) -> bool {
         self.field.is_some()
     }
 
@@ -38,7 +39,7 @@ impl DropsSystem {
     }
 
     /// 就地设置附着空间解析器。
-    pub fn set_space_resolver(&mut self, resolver: Arc<dyn SpaceResolver>) {
+    pub(crate) fn set_space_resolver(&mut self, resolver: Arc<dyn SpaceResolver>) {
         self.space_resolver = Some(resolver);
     }
 

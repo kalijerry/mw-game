@@ -18,8 +18,8 @@ use std::sync::Weak;
 /// 一种可入炉的矿石与对应的热锭，物品编号。
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(super) struct Ore {
-    pub ore: u32,
-    pub hot: u32,
+    pub(super) ore: u32,
+    pub(super) hot: u32,
 }
 
 /// 一台冶炼炉的物料状态。没有口的炉子（`ports` 为空）保持旧行为：只计批数，不收发物品。

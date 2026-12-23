@@ -14,23 +14,23 @@ use mw_world::BlockPos;
 use std::collections::BTreeMap;
 
 pub(crate) struct MachineEntry {
-    pub id: usize,
-    pub tier: u8,
-    pub slots: usize,
-    pub cap: u32,
+    pub(crate) id: usize,
+    pub(crate) tier: u8,
+    pub(crate) slots: usize,
+    pub(crate) cap: u32,
 }
 
 pub(crate) struct FurnaceEntry {
-    pub id: usize,
-    pub handle: FurnaceHandle,
-    pub spec: FurnaceSpec,
-    pub recipe: FurnaceRecipe,
+    pub(crate) id: usize,
+    pub(crate) handle: FurnaceHandle,
+    pub(crate) spec: FurnaceSpec,
+    pub(crate) recipe: FurnaceRecipe,
 }
 
 pub(crate) struct RackEntry {
-    pub rack: CoolingRack,
-    pub slots: usize,
-    pub cool_ms: u64,
+    pub(crate) rack: CoolingRack,
+    pub(crate) slots: usize,
+    pub(crate) cool_ms: u64,
 }
 
 /// 在底座上运行加工机器、熔炉与冷却架的核心系统。
