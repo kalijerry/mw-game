@@ -162,7 +162,7 @@ pub fn append_extra_items(
         }
     }
     let recipes = if groups.iter().any(|g| g.name == TEXTILE_GROUP) {
-        crate::shard_extra_textile::crush_recipes()
+        crate::shard_extra_textile::crush_recipes(catalog)
     } else {
         Vec::new()
     };

@@ -84,7 +84,10 @@ fn items() -> Result<ItemRegistry> {
         .append_late_items(&plan, &mut catalog, &known)
         .map_err(|e| anyhow!("{e:?}"))?;
     mw_voyage::blocks::append_items(&mut catalog).map_err(|e| anyhow!("{e:?}"))?;
-    Ok(catalog.build().map_err(|e| anyhow!("{e:?}"))?.0)
+    let (items, recipes) = catalog.build().map_err(|e| anyhow!("{e:?}"))?;
+    // 开服的物品表里矿晶粉碎配方也在。
+    assert!(format!("{recipes:?}").contains("shardm_crush_ore_cluster_iron"));
+    Ok(items)
 }
 
 #[tokio::test]

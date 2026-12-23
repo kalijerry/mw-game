@@ -4,6 +4,7 @@
 //! `magic_fiber_weaving_equipment` 分片的 `crush_powder`（3，普通矿石出 2）。
 
 use crate::shard_items::{energy_for, station_balance, PROVISIONAL_PREFIX};
+use mw_items::Catalog;
 use serde_json::{json, Value};
 
 /// 能穿的工装：物品键、部位、护甲值、耐久。
@@ -36,13 +37,14 @@ pub(crate) fn dress(key: &str, row: &mut Value) {
     }
 }
 
-/// 矿晶粉碎配方。
-pub(crate) fn crush_recipes() -> Vec<Value> {
+/// 矿晶粉碎配方。表里还没有对应的粉（没装工业分片）时跳过那一条。
+pub(crate) fn crush_recipes(catalog: &Catalog) -> Vec<Value> {
     let Some(balance) = station_balance("crusher") else {
         return Vec::new();
     };
     CRUSHED
         .iter()
+        .filter(|(_, powder)| catalog.has_item(powder))
         .map(|(cluster, powder)| {
             json!({"id": format!("{PROVISIONAL_PREFIX}crush_{cluster}"), "station": "crusher",
                 "output": {"item": powder, "count": POWDER},
