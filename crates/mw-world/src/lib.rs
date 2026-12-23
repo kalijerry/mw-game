@@ -21,6 +21,7 @@ pub mod boxlist;
 mod bulk_edit;
 mod bushy;
 pub mod chunk;
+mod chunk_ask;
 mod chunk_map;
 pub mod coords;
 mod cover;
@@ -50,10 +51,12 @@ mod lod_face;
 mod lod_lid;
 mod lod_light;
 mod lod_liquid;
+mod lod_near;
 mod lod_surface;
 mod lod_thin;
 mod lod_trunk;
 pub mod lod_view;
+mod lod_votes;
 mod look;
 mod memory;
 pub mod mesh;
@@ -94,6 +97,7 @@ mod world_share;
 pub use block::{BlockDef, BlockId, BlockRegistry, Registry, AIR, UNBREAKABLE, WHITE};
 pub use body::Body;
 pub use chunk::Chunk;
+pub use chunk_ask::{chunk_may_have, chunk_slab};
 pub use chunk_map::PosMap;
 pub use coords::{
     clamp_horizontal_f32, floor_to_coord, in_horizontal_bounds, in_horizontal_bounds_f64,
