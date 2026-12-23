@@ -4,6 +4,7 @@ mod common;
 
 use common::*;
 use mw_mod_containers::Containers;
+use mw_runtime::put3;
 
 fn text(out: &mut Vec<u8>, s: &str) {
     out.extend((s.len() as u16).to_le_bytes());
@@ -15,9 +16,7 @@ fn expected() -> Vec<u8> {
     let mut b = vec![4u8];
     b.extend(2u32.to_le_bytes());
     for (pos, slots) in [([-1i32, 0, 5], 3u32), ([1, 2, 3], 2)] {
-        for v in pos {
-            b.extend(v.to_le_bytes());
-        }
+        put3(&mut b, mw_runtime::coord3(pos));
         b.extend(slots.to_le_bytes());
         b.extend(0u32.to_le_bytes()); // 每格容量覆盖值：没有
         if pos == [-1, 0, 5] {
@@ -115,9 +114,7 @@ fn decode_rejects_bad_input() {
     let mut dup = vec![4u8];
     dup.extend(2u32.to_le_bytes());
     for _ in 0..2 {
-        for v in [0i32, 0, 0] {
-            dup.extend(v.to_le_bytes());
-        }
+        put3(&mut dup, [0; 3]);
         dup.extend(1u32.to_le_bytes());
         dup.extend(0u32.to_le_bytes());
         text(&mut dup, "");
@@ -125,7 +122,7 @@ fn decode_rejects_bad_input() {
     assert!(Containers::decode(&dup, items()).is_err());
     let mut unknown = vec![4u8];
     unknown.extend(1u32.to_le_bytes());
-    unknown.extend([0u8; 12]);
+    put3(&mut unknown, [0; 3]);
     unknown.extend(1u32.to_le_bytes());
     unknown.extend(0u32.to_le_bytes());
     text(&mut unknown, "no_such");

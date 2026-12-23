@@ -1,23 +1,24 @@
 use super::*;
 use mw_items::ItemId;
+use mw_runtime::Coord;
 
 struct Fake {
-    blocks: BTreeMap<[i32; 3], &'static str>,
-    slots: BTreeMap<[i32; 3], Vec<Option<ItemStack>>>,
-    locked: Vec<[i32; 3]>,
+    blocks: BTreeMap<[Coord; 3], &'static str>,
+    slots: BTreeMap<[Coord; 3], Vec<Option<ItemStack>>>,
+    locked: Vec<[Coord; 3]>,
 }
 
 impl HopperWorld for Fake {
-    fn block_name(&self, pos: [i32; 3]) -> Option<&str> {
+    fn block_name(&self, pos: [Coord; 3]) -> Option<&str> {
         self.blocks.get(&pos).copied()
     }
-    fn slots(&mut self, pos: [i32; 3]) -> Option<Vec<Option<ItemStack>>> {
+    fn slots(&mut self, pos: [Coord; 3]) -> Option<Vec<Option<ItemStack>>> {
         self.slots.get(&pos).cloned()
     }
-    fn set_slots(&mut self, pos: [i32; 3], slots: Vec<Option<ItemStack>>) {
+    fn set_slots(&mut self, pos: [Coord; 3], slots: Vec<Option<ItemStack>>) {
         self.slots.insert(pos, slots);
     }
-    fn allows(&self, _: [i32; 3], target: [i32; 3]) -> bool {
+    fn allows(&self, _: [Coord; 3], target: [Coord; 3]) -> bool {
         !self.locked.contains(&target)
     }
 }
@@ -30,7 +31,7 @@ fn items() -> ItemRegistry {
     .unwrap()
 }
 
-fn world(cells: &[([i32; 3], &'static str, usize)]) -> Fake {
+fn world(cells: &[([Coord; 3], &'static str, usize)]) -> Fake {
     Fake {
         blocks: cells.iter().map(|&(p, b, _)| (p, b)).collect(),
         slots: cells.iter().map(|&(p, _, n)| (p, vec![None; n])).collect(),
@@ -38,11 +39,11 @@ fn world(cells: &[([i32; 3], &'static str, usize)]) -> Fake {
     }
 }
 
-fn count(world: &Fake, pos: [i32; 3], slot: usize) -> u32 {
+fn count(world: &Fake, pos: [Coord; 3], slot: usize) -> u32 {
     world.slots[&pos][slot].map_or(0, |s| s.count)
 }
 
-fn put(world: &mut Fake, pos: [i32; 3], slot: usize, item: usize, n: u32) {
+fn put(world: &mut Fake, pos: [Coord; 3], slot: usize, item: usize, n: u32) {
     world.slots.get_mut(&pos).unwrap()[slot] = Some(ItemStack::new(ItemId(item as u32), n));
 }
 
