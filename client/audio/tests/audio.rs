@@ -113,6 +113,7 @@ fn placeholder_sounds_are_deterministic_and_non_silent() {
             "thunder",
             "horn",
             "bell",
+            "turbine",
         ]
         .map(str::to_string),
     );
@@ -200,6 +201,7 @@ fn every_sound_has_recorded_files_in_the_default_pack() {
         Sound::Thunder,
         Sound::Horn,
         Sound::Bell,
+        Sound::Turbine,
         Sound::Blast,
         Sound::BlastFar,
     ]);
