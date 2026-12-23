@@ -62,8 +62,12 @@ pub(super) fn attach(
     if regional {
         // 区域模式的区块按需载入，崩溃或重启后要先把有工厂的区块登记回来。
         st.resume_factory_chunks()?;
+        st.resume_ticket_chunks()?;
         for dim in st.extra_dims() {
-            st.in_dim(&dim, |st| st.resume_factory_chunks())??;
+            st.in_dim(&dim, |st| {
+                st.resume_factory_chunks()?;
+                st.resume_ticket_chunks()
+            })??;
         }
     }
     Ok(handles)

@@ -48,9 +48,9 @@ impl Overlay {
                     let removed = game.remove_all_command_tickets();
                     self.ok(format!("已移除 {} 张指令加载票", removed.len()));
                 }
-                ForceloadRemove::Id(id) => match game.remove_load_ticket(id) {
-                    Some(_) => self.ok(format!("已移除加载票 #{id}")),
-                    None => self.fail(format!("找不到加载票 #{id}")),
+                ForceloadRemove::Id(id) => match game.remove_command_ticket(id) {
+                    Ok(_) => self.ok(format!("已移除加载票 #{id}")),
+                    Err(e) => self.fail(e),
                 },
                 ForceloadRemove::At([x, y, z]) => {
                     let removed = game.remove_load_tickets_at(ChunkPos::new(x, y, z));

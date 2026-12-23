@@ -72,9 +72,17 @@ fn spawn_ticket_defaults_and_temp_ticket_round_trips_save() {
         t.id
     };
 
-    // 重载世界后临时票仍在；推进游戏时间到到期点后自动清理。
+    // 重载世界后临时票仍在，且之前关闭的出生区票保持关闭（不会重置为 1）。
     {
         let mut g = VoxelGame::open(Some(dir.clone()), 11, cfg()).unwrap();
+        assert!(
+            g.list_load_tickets()
+                .iter()
+                .all(|t| t.source != TicketSource::Spawn),
+            "关闭的出生区票在重载后不应被重新启用"
+        );
+        // 指令接口不能移除内部临时票。
+        assert!(g.remove_command_ticket(temp_id).is_err());
         let hits = g.query_load_tickets(far);
         assert_eq!(hits.len(), 1);
         assert_eq!(hits[0].id, temp_id);

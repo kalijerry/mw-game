@@ -77,6 +77,26 @@ fn forceload_requires_admin_and_replays_idempotently() {
     let rm_cmd = ServerCommand::parse(rm_line).unwrap();
     execute_server_command(&mut st, &ticket, OpId(6), rm_line, &rm_cmd).unwrap();
     assert_eq!(st.load_tickets.world_chunk_count(), 0);
+
+    // `/forceload remove <id>` 不得越权删除 Internal 或 Spawn 票。
+    let internal = st
+        .load_tickets
+        .add(
+            TicketSource::Internal,
+            1,
+            ChunkPos::new(12, 0, 12),
+            0,
+            0,
+            None,
+            0,
+        )
+        .unwrap();
+    let rm_id_line = format!("/forceload remove {}", internal.id);
+    let rm_id_cmd = ServerCommand::parse(&rm_id_line).unwrap();
+    let err =
+        execute_server_command(&mut st, &ticket, OpId(7), &rm_id_line, &rm_id_cmd).unwrap_err();
+    assert!(err.to_string().contains("cannot be removed"));
+    assert!(st.load_tickets.is_protected(ChunkPos::new(12, 0, 12)));
 }
 
 #[test]
@@ -146,4 +166,38 @@ fn forced_ticket_chunk_survives_fallback_eviction_until_removed() {
         .unwrap();
     assert!(!st.is_resident(protected), "撤票后该区块应可被淘汰");
     assert_eq!(st.load_tickets.set_spawn_radius(None, 0).unwrap(), None);
+}
+
+#[test]
+fn extra_dimension_temp_ticket_expires_during_tick_extra() {
+    let (mut st, _) = make_state(true);
+    let dim = mw_worldgen::dimension::DimensionId::parse("base:nether").unwrap();
+    let names = NameTable::from_names(vec!["base:air".into(), "base:stone".into()]);
+    let mut modules = ModuleSet::new();
+    modules.add(TerrainModule::new(names, Default::default()));
+    let extra_world = modules.build(WorldConfig::default()).unwrap();
+    let tick_ms = u64::from(extra_world.tick_ms());
+    let mut tickets = TicketHost::default();
+    let far = ChunkPos::new(7, 0, 7);
+    tickets
+        .add(TicketSource::Internal, 3, far, 0, 0, Some(tick_ms), 0)
+        .unwrap();
+    assert!(tickets.is_protected(far));
+    st.add_extra_dim_for_test(dim.clone(), extra_world, tickets);
+
+    // 首拍开始时时钟仍为 0，尚未到期；第二拍开始时时钟已达 tick_ms，应被清理。
+    crate::authority::dim_route::tick_extra(&mut st).unwrap();
+    assert!(
+        st.in_dim(&dim, |s| s.load_tickets.is_protected(far))
+            .unwrap(),
+        "未到到期游戏时刻时不应提前过期"
+    );
+    crate::authority::dim_route::tick_extra(&mut st).unwrap();
+    let still_protected = st
+        .in_dim(&dim, |s| s.load_tickets.is_protected(far))
+        .unwrap();
+    assert!(
+        !still_protected,
+        "额外维度临时票应在 tick_extra 中按游戏时间到期"
+    );
 }

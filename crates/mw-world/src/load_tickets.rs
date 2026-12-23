@@ -109,6 +109,11 @@ impl LoadTickets {
         Ok(out)
     }
 
+    /// 按编号查询单条加载票。
+    pub fn get(&self, id: u64) -> Option<LoadTicket> {
+        self.tickets.get(&id).copied()
+    }
+
     /// 按编号移除票据。
     pub fn remove(&mut self, id: u64) -> Option<LoadTicket> {
         let removed = self.tickets.remove(&id)?;
@@ -201,6 +206,9 @@ impl LoadTickets {
         radius_v: u8,
         expires_at_ms: Option<u64>,
     ) -> Result<LoadTicket, TicketError> {
+        while self.tickets.contains_key(&self.next_id) || self.next_id == 0 {
+            self.next_id = self.next_id.wrapping_add(1).max(1);
+        }
         let candidate = LoadTicket {
             id: self.next_id,
             source,

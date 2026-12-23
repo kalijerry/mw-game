@@ -190,6 +190,7 @@ impl ChunkStreamer {
             };
             if !self.needs_mesh(pos) {
                 self.interactive_dirty.remove(&pos);
+                self.note_stale_ticket_mesh(pos);
                 continue;
             }
             if chunk.is_empty() {

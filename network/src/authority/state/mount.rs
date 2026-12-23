@@ -128,7 +128,10 @@ impl AuthorityState {
         };
         let mut best: Option<(i64, usize)> = None;
         for (i, &p) in self.resident.iter().enumerate() {
-            if self.dirty_chunks.contains(&p) || self.load_tickets.is_protected(p) {
+            if self.dirty_chunks.contains(&p)
+                || self.load_tickets.is_protected(p)
+                || self.grants.is_explicit_visible(p)
+            {
                 continue;
             }
             let d = if centers.is_empty() {

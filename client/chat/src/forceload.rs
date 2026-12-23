@@ -92,7 +92,10 @@ pub(crate) fn parse_forceload(args: &[&str]) -> Option<Command> {
     Some(Command::Forceload(op))
 }
 
+/// 与底座 `mw_world::MAX_TICKET_RADIUS` 保持一致（`mw-chat` 不直接依赖 `mw-world`）。
+const MAX_RADIUS: u8 = 16;
+
 fn parse_radius(raw: &str) -> Option<u8> {
     let r: u8 = raw.parse().ok()?;
-    (r <= 16).then_some(r)
+    (r <= MAX_RADIUS).then_some(r)
 }

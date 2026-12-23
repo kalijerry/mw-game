@@ -227,6 +227,11 @@ impl AuthorityGrants {
             .unwrap_or_default()
     }
 
+    /// 授权表里逐条显式登记给玩家的区块（不含账号开放模式的出生区集合）。
+    pub(in crate::authority) fn is_explicit_visible(&self, pos: ChunkPos) -> bool {
+        self.visible.iter().any(|&(_, p)| p == pos)
+    }
+
     pub(in crate::authority) fn can_edit(
         &self,
         ticket: &TicketDigest,

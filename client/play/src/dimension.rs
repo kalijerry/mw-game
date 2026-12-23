@@ -52,7 +52,7 @@ pub struct DimensionInstance {
     pub(crate) rigs: crate::rig_stands::RigStands,
     /// 载具和大环上的，位置记成口袋坐标。
     pub(crate) deck_rigs: crate::rig_stands::RigStands,
-    pub(crate) tickets: mw_world::LoadTickets,
+    pub(crate) tickets: crate::load_tickets::PlayTickets,
     /// 指挥视角的切面。
     pub(crate) cut: crate::cutaway::Cut,
 }

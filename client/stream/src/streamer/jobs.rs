@@ -111,7 +111,6 @@ impl ChunkStreamer {
     pub(super) fn request_generation_cursor(&mut self) {
         self.refresh_load_offsets();
         self.request_watched();
-        self.request_ticketed();
         let center = self.center;
         let limit = self.max_generating();
         while self.generating.len() < limit && self.load_cursor < self.load_offsets.len() {
@@ -120,6 +119,7 @@ impl ChunkStreamer {
             let pos = ChunkPos::new(center.x + dx, center.y + dy, center.z + dz);
             self.request_chunk(pos);
         }
+        self.request_ticketed();
     }
 
     /// 派发一个区块的生成任务；已加载或在生成中的跳过。

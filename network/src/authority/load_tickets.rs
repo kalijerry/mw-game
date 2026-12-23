@@ -156,6 +156,11 @@ impl TicketHost {
         Ok(self.tickets.renew(id, expires_at_ms)?)
     }
 
+    /// 按编号查询单条加载票。
+    pub(in crate::authority) fn get(&self, id: u64) -> Option<LoadTicket> {
+        self.tickets.get(id)
+    }
+
     /// 按编号移除加载票。
     pub(in crate::authority) fn remove(&mut self, id: u64) -> Option<LoadTicket> {
         self.tickets.remove(id)
@@ -222,5 +227,23 @@ impl super::state::AuthorityState {
     pub(in crate::authority) fn tick_load_tickets(&mut self) {
         let now = self.world.now_ms();
         let _ = self.load_tickets.expire(now);
+    }
+
+    /// 区域模式重启时，按存档恢复的加载票把未驻留的强制区块重新挂载。
+    pub(in crate::authority) fn resume_ticket_chunks(&mut self) -> Result<()> {
+        if !self.has_chunk_loader() {
+            return Ok(());
+        }
+        let now = self.world.now_ms();
+        let _ = self.load_tickets.expire(now);
+        let list: Vec<ChunkPos> = self.load_tickets.forced_chunks().iter().copied().collect();
+        if list.is_empty() {
+            return Ok(());
+        }
+        let loaded = self.ensure_resident_many(&list, |_, _| {})?;
+        if loaded < list.len() {
+            eprintln!("mw-network: 恢复加载票区块仅挂载 {loaded}/{}", list.len());
+        }
+        Ok(())
     }
 }

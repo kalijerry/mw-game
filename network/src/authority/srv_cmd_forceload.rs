@@ -140,15 +140,24 @@ pub(super) fn execute_forceload(
                 None,
                 now,
             )?;
+            let mut mount_note = String::new();
             if st.has_chunk_loader() {
-                if let Ok(chunks) = t.try_chunks() {
-                    let _ = st.ensure_resident_many(&chunks, |_, _| {});
+                let chunks = t.try_chunks()?;
+                let loaded = match st.ensure_resident_many(&chunks, |_, _| {}) {
+                    Ok(n) => n,
+                    Err(e) => {
+                        st.load_tickets.remove(t.id);
+                        return Err(e);
+                    }
+                };
+                if loaded < chunks.len() {
+                    mount_note = format!(" [mounted {loaded}/{}]", chunks.len());
                 }
             }
             let used = st.load_tickets.world_chunk_count();
             let limit = st.load_tickets.world_limit();
             format!(
-                "added ticket #{} at ({},{},{}) rh={} rv={} ({used}/{limit})",
+                "added ticket #{} at ({},{},{}) rh={} rv={} ({used}/{limit}){mount_note}",
                 t.id, c.x, c.y, c.z, radius_h, radius_v
             )
         }
@@ -158,10 +167,15 @@ pub(super) fn execute_forceload(
                 format!("removed {n} command ticket(s)")
             }
             ForceloadRemove::Id(id) => {
+                let Some(t) = st.load_tickets.get(id) else {
+                    bail!("ticket #{id} not found");
+                };
                 ensure!(
-                    st.load_tickets.remove(id).is_some(),
-                    "ticket #{id} not found"
+                    t.source == TicketSource::Command,
+                    "ticket #{id} has source {} and cannot be removed by /forceload",
+                    t.source.as_str()
                 );
+                st.load_tickets.remove(id);
                 format!("removed ticket #{id}")
             }
             ForceloadRemove::At([x, y, z]) => {
