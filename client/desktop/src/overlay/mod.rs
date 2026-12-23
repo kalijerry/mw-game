@@ -65,6 +65,7 @@ mod vitals_icons;
 mod web_console;
 
 pub use clock::DayClock;
+pub use dash_draw::{DashLine, DashTone};
 pub use hud::HudInfo;
 pub use keys::Press;
 pub(crate) use map_mobs::PlayerDot;
@@ -110,9 +111,10 @@ pub struct Overlay {
     pub clipboard: Option<String>,
     /// F5 视角。
     pub view: mw_player::ViewMode,
-    /// F3+G 区块边界、F3+B 碰撞盒。
+    /// F3+G 区块边界、F3+B 碰撞盒、F3+M 载具五大物理中心。
     pub show_chunks: bool,
     pub show_hitbox: bool,
+    pub show_centers: bool,
     /// F3+F6：F3 面板精简（只留帧率与坐标）。
     pub debug_brief: bool,
     /// F3 是否按着，以及按着期间有没有用过组合键（用过就不再在松开时开关面板）。

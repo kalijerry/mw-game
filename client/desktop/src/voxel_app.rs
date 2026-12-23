@@ -16,6 +16,8 @@ pub(crate) mod binds;
 mod command;
 mod cursor;
 mod dash;
+#[cfg(test)]
+mod dash_tests;
 mod debug_hud;
 mod events;
 mod flow;
