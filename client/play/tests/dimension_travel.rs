@@ -1,21 +1,13 @@
 //! #937 第 5 步（续）：`/dim` 的创建与换维、落点、网格撤换、带维度的重生点与存读。
+mod kit;
 use glam::Vec3;
+use kit::cfg_near as cfg;
 use mw_play::{DamageSource, VoxelGame};
-use mw_stream::StreamConfig;
 use mw_world::{BlockPos, BlockRegistry};
 use mw_worldgen::dimension::DimensionId;
 use std::collections::HashSet;
 use std::path::{Path, PathBuf};
 use std::time::{Duration, Instant};
-
-fn cfg() -> StreamConfig {
-    StreamConfig {
-        radius_h: 1,
-        radius_v: 1,
-        threads: 2,
-        ..StreamConfig::default()
-    }
-}
 
 fn nether() -> DimensionId {
     DimensionId::parse("base:nether").unwrap()
@@ -138,7 +130,11 @@ fn switching_withdraws_old_meshes_and_remeshes_the_returning_dimension() {
             for k in &o.removed {
                 live.remove(k);
             }
-            live.extend(o.meshes.iter().map(|m| m.key));
+            live.extend(
+                o.meshes
+                    .iter()
+                    .map(|m| m.key.map(|v| i32::try_from(v).unwrap())),
+            );
         }
     };
     track(&mut live, arrive(&mut game));
