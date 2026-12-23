@@ -70,6 +70,8 @@ pub struct CombatHost {
     pub(super) kb: KnockbackState,
     /// 临时敌怪远离消失计时；不入存档。
     pub(super) despawn: DespawnState,
+    /// 在飞的箭与出手间隔；不入存档。
+    pub(super) arrows: super::arrows::Volley,
 }
 
 impl CombatHost {
@@ -87,6 +89,7 @@ impl CombatHost {
             bark_at: BTreeMap::new(),
             kb: KnockbackState::default(),
             despawn: DespawnState::default(),
+            arrows: Default::default(),
         };
         host.send(0, "mode regen_on_hit 1");
         host
@@ -140,6 +143,7 @@ impl CombatHost {
             bark_at: self.bark_at.clone(),
             kb: self.kb.clone(),
             despawn: self.despawn.clone(),
+            arrows: self.arrows.clone(),
         }
     }
 
