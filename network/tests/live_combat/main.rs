@@ -98,7 +98,7 @@ async fn refused_swings_say_which_rule_and_by_how_much() -> Result<()> {
     r.join().await?;
     r.tick(5)?;
     let id = r.mobs().await?[0].id;
-    let far = r.refused_attack(id).await?;
+    let far = r.refused_attack(&r.client, id).await?;
     assert_eq!(far.rule, RefuseRule::OutOfReach);
     assert!(
         far.actual > far.limit && far.limit == 6_000,
@@ -108,9 +108,12 @@ async fn refused_swings_say_which_rule_and_by_how_much() -> Result<()> {
     r.tick(5)?;
     r.attack(id).await?;
     // 世界时间没走就再打：还在冷却。
-    let early = r.refused_attack(id).await?;
+    let early = r.refused_attack(&r.client, id).await?;
     assert_eq!(early.fields(), "rule=cooldown actual=0ms limit=250ms");
-    let gone = r.refused_attack(id + 999).await?;
+    // 别人这时打同一只：它还在受击无敌里。
+    let immune = r.refused_attack(&r.other().await?, id).await?;
+    assert_eq!((immune.rule, immune.object), (RefuseRule::Invulnerable, id));
+    let gone = r.refused_attack(&r.client, id + 999).await?;
     assert_eq!((gone.rule, gone.object), (RefuseRule::TargetGone, id + 999));
     Ok(())
 }
