@@ -112,30 +112,26 @@ impl AquiferSpec {
     }
 
     fn in_tube(&self, s: i64, dp: i64, y: i64, pad: i64) -> bool {
-        let lc = self.loop_cfg;
-        if s.abs() > lc.len / 2 + pad {
-            return false;
-        }
-        let s0 = -(lc.siphon_len / 2);
-        let r = self.radius + pad;
+        let (lc, s0, r) = (
+            self.loop_cfg,
+            -(self.loop_cfg.siphon_len / 2),
+            self.radius + pad,
+        );
         let yc = if s >= s0 && s < s0 + lc.siphon_len {
             lc.h_head - self.radius - 1
         } else {
             lc.h_head + self.open_y_off
         };
-        dp * dp + (y - yc) * (y - yc) <= r * r
-    }
-
-    fn bell_hit(&self, i: usize, s: i64, dp: i64, y: i64, pad: i64) -> Option<i64> {
-        let (ds, dy) = (s - self.loop_cfg.bell_centers[i], y - self.loop_cfg.h_head);
-        let (r, hd2) = (self.bell_r[i] + pad, ds * ds + dp * dp);
-        (hd2 + dy * dy <= r * r).then_some(hd2)
+        s.abs() <= lc.len / 2 + pad && dp * dp + (y - yc) * (y - yc) <= r * r
     }
 
     fn bell_any(&self, s: i64, dp: i64, y: i64, pad: i64) -> Option<(usize, i64)> {
-        self.bell_hit(0, s, dp, y, pad)
-            .map(|d| (0, d))
-            .or_else(|| self.bell_hit(1, s, dp, y, pad).map(|d| (1, d)))
+        let dy = y - self.loop_cfg.h_head;
+        [0, 1].into_iter().find_map(|i| {
+            let (ds, r) = (s - self.loop_cfg.bell_centers[i], self.bell_r[i] + pad);
+            let hd2 = ds * ds + dp * dp;
+            (hd2 + dy * dy <= r * r).then_some((i, hd2))
+        })
     }
 
     fn in_extended(&self, seed: i64, (x, y, z): (i64, i64, i64)) -> bool {
@@ -175,30 +171,33 @@ pub fn aquifer_for_node(seed: i64, node: &CaveNode) -> Option<AquiferSpec> {
     }
     let id = (node.id.rx, node.id.local as i64, node.id.rz);
     let h = |s| hash3_versioned(VER, seed, s, id.0, id.1, id.2);
-    let (hg, hh) = (h(SALT_A7_GATE), h(SALT_A7_HEAD));
-    let (hc, hb) = (h(SALT_A7_CEIL), h(SALT_A7_BELL_R));
+    let (hg, hh, hc, hb) = (
+        h(SALT_A7_GATE),
+        h(SALT_A7_HEAD),
+        h(SALT_A7_CEIL),
+        h(SALT_A7_BELL_R),
+    );
     let (ux, uz) = DIRS16[below(hg, 16) as usize];
-    let siphon_len = (6 + below(hc, 9) as i64).min(14);
+    let slen = (6 + below(hc, 9) as i64).min(14);
     let (b0, b1) = (
         7 + below(hb, 6) as i64,
         7 + below(hb.rotate_left(16), 6) as i64,
     );
-    let (len, h_head) = (
-        64 + below(hg.rotate_left(12), 65) as i64,
-        16 + below(hh, 11) as i64,
-    );
-    let bc = [-(siphon_len / 2 + b0 - 2), siphon_len / 2 + b1 - 2];
+    let len = 64 + below(hg.rotate_left(12), 65) as i64;
+    let h_head = 16 + below(hh, 11) as i64;
+    let bc = [-(slen / 2 + b0 - 2), slen / 2 + b1 - 2];
+    let lc = SiphonLoop {
+        x0: node.x,
+        z0: node.z,
+        ux,
+        uz,
+        len,
+        h_head,
+        bell_centers: bc,
+        siphon_len: slen,
+    };
     Some(AquiferSpec {
-        loop_cfg: SiphonLoop {
-            x0: node.x,
-            z0: node.z,
-            ux,
-            uz,
-            len,
-            h_head,
-            bell_centers: bc,
-            siphon_len,
-        },
+        loop_cfg: lc,
         radius: 3 + below(hh.rotate_left(16), 3) as i64,
         bell_r: [b0, b1],
         open_y_off: below(hc.rotate_left(16), 2) as i64,
@@ -206,50 +205,34 @@ pub fn aquifer_for_node(seed: i64, node: &CaveNode) -> Option<AquiferSpec> {
     })
 }
 
+#[rustfmt::skip]
+fn seal(chunk: &mut dyn ChunkAccess, mask: &mut CaveMask, w: (i64, i64, i64), l: (usize, usize, usize), b: mw_world::BlockId) {
+    chunk.set(w.0, w.1, w.2, b);
+    mask.set_kind(l.0, l.1, l.2, CaveKind::Solid);
+    mask.add_flags(l.0, l.1, l.2, CaveMask::FLAG_LINED);
+}
+
+#[rustfmt::skip]
 fn apply_spec(ctx: &GenCtx, sp: &AquiferSpec, mask: &mut CaveMask, chunk: &mut dyn ChunkAccess) {
     let ((ox, oy, oz), p, mb) = (chunk.origin(), ctx.palette, sp.bell_r[0].max(sp.bell_r[1]));
-    let y0 = oy.max(sp.loop_cfg.h_head - mb - 3).max(1);
-    let y1 = (oy + SIZE - 1).min(sp.loop_cfg.h_head + mb + 3);
-    let w_adj = |ctx: &GenCtx, x: i64, y: i64, z: i64| {
-        N6.iter()
-            .any(|&(dx, dy, dz)| sp.fill_at(ctx, (x + dx, y + dy, z + dz)) == Some(Fill::Water))
-    };
+    let (y0, y1) = (oy.max(sp.loop_cfg.h_head - mb - 3).max(1), (oy + SIZE - 1).min(sp.loop_cfg.h_head + mb + 3));
+    let w_adj = |x: i64, y: i64, z: i64| N6.iter().any(|&(dx, dy, dz)| sp.fill_at(ctx, (x + dx, y + dy, z + dz)) == Some(Fill::Water));
     for z in oz..oz + SIZE {
         for x in ox..ox + SIZE {
-            let (lx, lz) = ((x - ox) as usize, (z - oz) as usize);
+            let ((lx, lz), surf) = (((x - ox) as usize, (z - oz) as usize), ctx.height.surface(ctx.seed, x, z));
             let deep_y = ZoneParams::sample(ctx.seed, x, z).deep_y as i64;
             for y in y0..=y1 {
                 let ly = (y - oy) as usize;
-                match sp.fill_at(ctx, (x, y, z)) {
-                    Some(Fill::Water) if !mask.is_protected(lx, ly, lz) => {
-                        chunk.set(x, y, z, p.water);
+                if mask.is_protected(lx, ly, lz) || mask.kind(lx, ly, lz).priority() > CaveKind::A7Aquifer.priority() { continue; }
+                let (w, l) = ((x, y, z), (lx, ly, lz));
+                match sp.fill_at(ctx, w) {
+                    Some(Fill::Water) => { chunk.set(x, y, z, p.water); mask.set_kind_if_higher(lx, ly, lz, CaveKind::A7Aquifer); mask.add_flags(lx, ly, lz, CaveMask::FLAG_FLOODED); }
+                    Some(Fill::Air) => {
                         mask.set_kind_if_higher(lx, ly, lz, CaveKind::A7Aquifer);
-                        mask.add_flags(lx, ly, lz, CaveMask::FLAG_FLOODED);
+                        if mask.kind(lx, ly, lz) == CaveKind::A7Aquifer && chunk.get(x, y, z).is_some_and(|b| b == p.air || p.is_rock(b)) { chunk.set(x, y, z, p.air); }
                     }
-                    Some(Fill::Air) if !mask.is_protected(lx, ly, lz) => {
-                        mask.set_kind_if_higher(lx, ly, lz, CaveKind::A7Aquifer);
-                        let ok = chunk
-                            .get(x, y, z)
-                            .is_some_and(|b| b == p.air || p.is_rock(b));
-                        if mask.kind(lx, ly, lz) == CaveKind::A7Aquifer && ok {
-                            chunk.set(x, y, z, p.air);
-                        }
-                    }
-                    Some(Fill::Gravel) => {
-                        chunk.set(x, y, z, p.gravel);
-                        mask.set_kind(lx, ly, lz, CaveKind::Solid);
-                        mask.add_flags(lx, ly, lz, CaveMask::FLAG_LINED);
-                    }
-                    None if w_adj(ctx, x, y, z) || sp.in_extended(ctx.seed, (x, y, z)) => {
-                        let rock = if y < deep_y {
-                            p.decor.deep_stone
-                        } else {
-                            p.stone
-                        };
-                        chunk.set(x, y, z, rock);
-                        mask.set_kind(lx, ly, lz, CaveKind::Solid);
-                        mask.add_flags(lx, ly, lz, CaveMask::FLAG_LINED);
-                    }
+                    Some(Fill::Gravel) => seal(chunk, mask, w, l, p.gravel),
+                    None if can_carve_at(ctx, &NoPortals, x, y, z, surf) && (w_adj(x, y, z) || sp.in_extended(ctx.seed, w)) => seal(chunk, mask, w, l, if y < deep_y { p.decor.deep_stone } else { p.stone }),
                     _ => {}
                 }
             }

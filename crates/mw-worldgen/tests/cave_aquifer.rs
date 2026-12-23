@@ -208,3 +208,54 @@ fn aquifer_pass_is_deterministic_across_orders_and_threads() {
     par.sort_by_key(|(pos, _)| (pos.x, pos.y, pos.z));
     assert_eq!(fwd, par);
 }
+
+#[test]
+fn aquifer_respects_higher_priority_and_seals_precarved_neighbors() {
+    let (seed, sp) = find_aquifer();
+    let gen = make_gen(seed);
+    let ctx = gen.ctx();
+    let p = ctx.palette;
+    let lc = sp.loop_cfg;
+    let wp = sp.wander(seed, 0);
+    let cx = lc.x0 + (wp * -lc.uz) / 1000;
+    let cz = lc.z0 + (wp * lc.ux) / 1000;
+    let wy = lc.h_head - sp.radius - 1;
+    let pos = ChunkPos::new(
+        cx.div_euclid(SIZE) as i32,
+        wy.div_euclid(SIZE) as i32,
+        cz.div_euclid(SIZE) as i32,
+    );
+    let mut slab = Slab::new(pos, p.air);
+    let (ox, oy, oz) = slab.origin();
+    let mut mask = CaveMask::empty();
+    slab.set(cx, wy, cz, p.air);
+    mask.set_kind(
+        (cx - ox) as usize,
+        (wy - oy) as usize,
+        (cz - oz) as usize,
+        mw_worldgen::cave_mask::CaveKind::A1Sinkhole,
+    );
+    AquiferPass::new().apply_pass(
+        &ctx,
+        ZoneParams::sample(seed, ox + 8, oz + 8),
+        &CaveBlocksV2::default(),
+        &mut mask,
+        &mut slab,
+    );
+    assert_eq!(slab.get(cx, wy, cz), Some(p.air));
+    for z in oz..oz + SIZE {
+        for x in ox..ox + SIZE {
+            for y in oy..oy + SIZE {
+                if slab.get(x, y, z) == Some(p.water) {
+                    for (dx, dz) in [(1, 0), (-1, 0), (0, 1), (0, -1)] {
+                        if let Some(nb) = slab.get(x + dx, y, z + dz) {
+                            if (x + dx, y, z + dz) != (cx, wy, cz) {
+                                assert_ne!(nb, p.air, "precarved neighbor leaked");
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
