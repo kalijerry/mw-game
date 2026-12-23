@@ -1761,6 +1761,17 @@ name = "mw-behavior"
 version = "0.2.0"
 
 [[package]]
+name = "mw-blastfx"
+version = "0.2.0"
+dependencies = [
+ "bytemuck",
+ "glam 0.29.3",
+ "mw-graphics",
+ "rayon",
+ "wgpu",
+]
+
+[[package]]
 name = "mw-camera"
 version = "0.2.0"
 
@@ -1923,6 +1934,7 @@ dependencies = [
  "glam 0.29.3",
  "mw-audio",
  "mw-audio-out",
+ "mw-blastfx",
  "mw-chat",
  "mw-command",
  "mw-console-gateway",

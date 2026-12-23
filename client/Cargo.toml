@@ -1,5 +1,5 @@
 [workspace]
-members = ["android", "audio", "audio-out", "autoplay", "chat", "desktop", "graphics", "horizon", "hudlayout", "inspector", "landmark", "lab/occlusion", "lab/reconstruction", "metal", "net", "play", "radiance", "showcase", "space-mesh", "stream", "trials", "uipaint"]
+members = ["android", "audio", "audio-out", "autoplay", "blastfx", "chat", "desktop", "graphics", "horizon", "hudlayout", "inspector", "landmark", "lab/occlusion", "lab/reconstruction", "metal", "net", "play", "radiance", "showcase", "space-mesh", "stream", "trials", "uipaint"]
 default-members = ["android", "audio", "audio-out", "chat", "hudlayout", "desktop"]
 resolver = "3"
 
@@ -43,3 +43,6 @@ strip = "debuginfo"
 [profile.ci-test]
 inherits = "release"
 opt-level = 1
+
+[profile.release.package.mw-blastfx]
+opt-level = 3

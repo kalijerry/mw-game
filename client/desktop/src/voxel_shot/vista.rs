@@ -34,7 +34,7 @@ mod film;
 mod pairs;
 #[cfg(feature = "reconstruction")]
 pub(super) use pairs::check_dispatch;
-mod take;
+pub(super) mod take;
 
 /// 等区块加载完的上限；视距比平常远得多。
 const LOAD_LIMIT: Duration = Duration::from_secs(900);
@@ -45,7 +45,7 @@ const PER_CART: usize = 5;
 /// 能不能淋到雨每帧只算几行，拍之前先把一圈都算完。
 const RAIN_WARM: usize = 8;
 
-fn size() -> Result<[u32; 2], String> {
+pub(super) fn size() -> Result<[u32; 2], String> {
     let Ok(text) = std::env::var("MW_SIZE") else {
         return Ok([1920, 1080]);
     };
@@ -82,7 +82,7 @@ fn tracing() -> Option<Tracing> {
 }
 
 /// `MW_UPSCALE` 里的一项：算法名加每边的百分比。
-fn quality(text: &str) -> Result<Quality, String> {
+pub(super) fn quality(text: &str) -> Result<Quality, String> {
     let (name, scale) = text.split_once(':').unwrap_or((text, "100"));
     let method = match name {
         "own" => UpscaleMethod::Own,
@@ -99,7 +99,7 @@ fn quality(text: &str) -> Result<Quality, String> {
 }
 
 /// 定住玩家和时刻，直到视距内的区块都画得出来。
-fn load(game: &mut VoxelGame, gpu: &mut Renderer, at: &VistaView) -> Result<(), String> {
+pub(super) fn load(game: &mut VoxelGame, gpu: &mut Renderer, at: &VistaView) -> Result<(), String> {
     let deadline = Instant::now() + LOAD_LIMIT;
     let mut calm = 0;
     while calm < CALM {

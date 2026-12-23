@@ -15,6 +15,7 @@
 
 #[cfg(feature = "factory")]
 mod afar;
+mod boom;
 mod campus;
 mod circuit;
 mod climb;
@@ -167,6 +168,9 @@ pub fn run(
     }
     if let Some(dir) = env::var_os("MW_VISTA") {
         return vista::run(path, Path::new(&dir), compat, tier);
+    }
+    if let Some(scene) = text("MW_BOOM") {
+        return boom::run(path, &scene, compat, tier);
     }
     if let Some(scene) = text("MW_FLY") {
         return fly::run(path, &scene, compat, tier);

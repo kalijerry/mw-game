@@ -44,6 +44,8 @@ pub(crate) struct Blast {
     player: Exposure,
     actors: BTreeMap<u64, Exposure>,
     pub(crate) booms: crate::booms::Booms,
+    /// 样片用：每一步起爆的炸药和炸掉的方块。
+    pub(crate) film: Vec<(Vec<Pos>, Vec<(Pos, BlockId)>)>,
     /// 这一帧挨炸的生物，下一帧随玩法包推进一起广播，由管着它们生命的包结算。
     pub(crate) struck: Vec<PackEvent>,
 }
@@ -189,6 +191,11 @@ impl Frame<'_> {
                 let at = BlockPos::new(p[0], p[1], p[2]);
                 edits.entry(at.chunk()).or_default().push((at.local(), AIR));
             }
+            let seen = air.iter().filter_map(|&p| {
+                Some((p, world.block(BlockPos::new(p[0], p[1], p[2]))?))
+            });
+            let seen: Vec<_> = seen.collect();
+            blast.film.push((blown.fired.clone(), seen));
             for (chunk, cells) in edits {
                 world.edit_chunk(chunk, &cells, self.registry);
             }
@@ -226,6 +233,12 @@ fn shove(hit: Hit) -> Vec3 {
 }
 
 impl VoxelGame {
+    /// 样片用：取走上次以来每一步起爆和炸掉的格子。
+    #[allow(clippy::type_complexity)]
+    pub fn take_blast_film(&mut self) -> Vec<(Vec<[i32; 3]>, Vec<([i32; 3], BlockId)>)> {
+        std::mem::take(&mut self.dim.physics.blast.film)
+    }
+
     /// 点燃这些位置上的炸药，`fuse_ms` 游戏毫秒后起爆，返回新点着的个数。
     /// 不是炸药或已经点着的位置忽略。信号电路与管理工具走这里，一次可以传上万个。
     pub fn ignite_charges(&mut self, sites: &[[i32; 3]], fuse_ms: u64) -> usize {
