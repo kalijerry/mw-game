@@ -5,6 +5,7 @@ mod break_before_save;
 mod broken_saves;
 mod chest_sync;
 mod chests;
+mod dim_unvisited;
 mod expedition;
 mod farm_sweeping;
 mod forceload;
