@@ -3,9 +3,9 @@
 //! 一个粗格要看几十格方块，相邻粗格又反复看同一批。逐格问世界每次都要查哈希表、再查方块表；
 //! 这里把每种方块在远景里的样子各算一次，之后只是按下标取。
 
-use std::cell::OnceCell;
+use std::cell::{OnceCell, RefCell};
 
-use crate::block::{BlockId, BlockRegistry};
+use crate::block::{BlockId, BlockRegistry, AIR};
 use crate::chunk::Chunk;
 use crate::coords::{BlockPos, ChunkPos, LocalPos, CHUNK_VOLUME};
 use crate::world::BlockAccess;
@@ -108,6 +108,8 @@ pub(crate) struct Near<'a> {
     pub(crate) registry: &'a dyn BlockRegistry,
     corner: ChunkPos,
     slots: [OnceCell<Option<Slot>>; 27],
+    /// 逐格问到过的方块。种类很少，顺着找就行。
+    asked: RefCell<Vec<Far>>,
 }
 
 impl<'a> Near<'a> {
@@ -121,6 +123,7 @@ impl<'a> Near<'a> {
             registry,
             corner: ChunkPos::new(home.x - 1, home.y - 1, home.z - 1),
             slots: [const { OnceCell::new() }; 27],
+            asked: RefCell::default(),
         }
     }
 
@@ -136,8 +139,14 @@ impl<'a> Near<'a> {
             return None;
         }
         let slot = &self.slots[(y * 9 + z * 3 + x) as usize];
-        slot.get_or_init(|| self.world.chunk_ref(c).map(|c| Slot::new(self.registry, c)))
-            .as_ref()
+        let open = || match self.world.chunk_ref(c) {
+            Some(chunk) => Some(Slot::new(self.registry, chunk)),
+            None => {
+                let air = self.world.is_uniform_air(c);
+                air.then(|| Slot::new(self.registry, &Chunk::filled(AIR)))
+            }
+        };
+        slot.get_or_init(open).as_ref()
     }
 
     /// 世界坐标 `p` 处的方块。
@@ -145,11 +154,19 @@ impl<'a> Near<'a> {
     pub(crate) fn at(&self, p: BlockPos) -> Far {
         match self.slot(p.chunk()) {
             Some(slot) => slot.at(p.local()),
-            None => {
-                let id = self.world.block(p).unwrap_or(crate::block::AIR);
-                Far::new(self.registry, id)
-            }
+            None => self.ask(p),
         }
+    }
+
+    fn ask(&self, p: BlockPos) -> Far {
+        let id = self.world.block(p).unwrap_or(AIR);
+        let mut asked = self.asked.borrow_mut();
+        if let Some(known) = asked.iter().find(|k| k.id == id) {
+            return *known;
+        }
+        let far = Far::new(self.registry, id);
+        asked.push(far);
+        far
     }
 
     /// `home` 和贴着它的六个区块全是不透明方块：里外都被埋住，一个面也露不出来。
