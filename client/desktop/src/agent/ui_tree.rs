@@ -9,15 +9,13 @@ mod tests;
 
 pub use accesskit::parse_accesskit_update;
 
-use crate::agent::ui_scan::{self, UiElement};
+use crate::agent::ui_scan::UiElement;
 use mw_playtest::{UiNode, UiRect, UiRole, UiSource};
 use mw_ui::draw::{UiNodeHint, UiRole as HintRole};
 use std::sync::{Mutex, OnceLock};
 
 #[derive(Default)]
 struct UiTreeStore {
-    mw_nodes: Vec<UiNode>,
-    egui_nodes: Vec<UiNode>,
     egui_elems: Vec<UiElement>,
 }
 
@@ -75,16 +73,12 @@ pub fn prepare_frame(ctx: &egui::Context, list: &mut mw_ui::DrawList) {
     }
 }
 
-/// 从 `mw-ui` 绘制列表记录统一语义节点（未启用代理时为空操作）。
-pub fn record_draw_list(list: &mw_ui::DrawList, scale: f32) {
+/// 从 `mw-ui` 绘制列表启用语义收集（未启用代理时为空操作）。
+pub fn record_draw_list(_list: &mw_ui::DrawList, _scale: f32) {
     if !crate::agent::active() {
         return;
     }
     mw_ui::draw::set_semantics_enabled(true);
-    let nodes = nodes_from_draw_list(list, scale);
-    if let Ok(mut s) = store().lock() {
-        s.mw_nodes = nodes;
-    }
 }
 
 /// 加载页绘制包装：记录语义节点并委托给 [`mw_uipaint::paint_with_skin`]。
@@ -107,22 +101,10 @@ pub fn paint_loading(
 
 /// 解析并缓存一帧 `egui` `AccessKit` 增量树更新。
 pub fn record_accesskit(update: &egui::accesskit::TreeUpdate, pointer: Option<[f32; 2]>) {
-    let (nodes, elems) = parse_accesskit_update(update, pointer);
+    let (_, elems) = parse_accesskit_update(update, pointer);
     if let Ok(mut s) = store().lock() {
-        s.egui_nodes = nodes;
         s.egui_elems = elems;
     }
-}
-
-/// 返回当前合并后的完整 [`UiNode`] 语义树（`mw-ui` 与 `egui`）。
-pub fn snapshot_nodes() -> Vec<UiNode> {
-    let Ok(s) = store().lock() else {
-        return Vec::new();
-    };
-    let mut out = Vec::with_capacity(s.mw_nodes.len() + s.egui_nodes.len());
-    out.extend(s.mw_nodes.iter().cloned());
-    out.extend(s.egui_nodes.iter().cloned());
-    out
 }
 
 /// 返回当前缓存的 `egui` 节点兼容视图，供 [`ui_scan::scan`] 合并进 `agent.ui`。
@@ -137,7 +119,6 @@ pub fn egui_elements() -> Vec<UiElement> {
 #[cfg(test)]
 pub fn clear_egui() {
     if let Ok(mut s) = store().lock() {
-        s.egui_nodes.clear();
         s.egui_elems.clear();
     }
 }
@@ -234,6 +215,7 @@ pub(crate) fn elem_to_node(el: UiElement, role: UiRole, source: UiSource) -> UiN
 }
 
 /// 将 `mw-ui` `DrawList` 中的语义提示转为 [`UiNode`] 列表。
+#[cfg(test)]
 pub fn nodes_from_draw_list(list: &mw_ui::DrawList, scale: f32) -> Vec<UiNode> {
     let s = if scale > 0.0 && scale.is_finite() {
         scale
@@ -254,7 +236,7 @@ pub fn nodes_from_draw_list(list: &mw_ui::DrawList, scale: f32) -> Vec<UiNode> {
             })
             .collect();
     }
-    ui_scan::scan_mw_ui(list, s)
+    crate::agent::ui_scan::scan_mw_ui(list, s)
         .into_iter()
         .map(|el| {
             let role = if el.role.as_deref() == Some("slot") {
