@@ -34,7 +34,7 @@ pub(in crate::voxel) fn parse_box(
         &format!("{label}.to"),
     )?;
     for i in 0..3 {
-        if !(from[i] < to[i]) {
+        if from[i] >= to[i] {
             return Err(format!("{label} 盒子无效：from[{i}] 须小于 to[{i}]"));
         }
     }
@@ -61,7 +61,7 @@ pub(in crate::voxel) fn parse_uv(
             .ok_or_else(|| format!("{label}.uv 分量须在 0..=1 内"))?;
         *dst = num as f32;
     }
-    if !(out[0] < out[2] && out[1] < out[3]) {
+    if out[0] >= out[2] || out[1] >= out[3] {
         return Err(format!("{label}.uv 须满足 u0 < u1 且 v0 < v1"));
     }
     Ok(Some(out))
