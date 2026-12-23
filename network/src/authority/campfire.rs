@@ -148,7 +148,7 @@ pub(super) fn plan_use(
     }))))
 }
 
-fn terrain(st: &AuthorityState) -> Result<&TerrainSnapshot> {
+pub(super) fn terrain(st: &AuthorityState) -> Result<&TerrainSnapshot> {
     let (_, snapshot) = st
         .world
         .snapshot_of::<TerrainSnapshot>(TERRAIN_ID)
@@ -156,7 +156,7 @@ fn terrain(st: &AuthorityState) -> Result<&TerrainSnapshot> {
     Ok(snapshot)
 }
 
-fn block_at(snap: &TerrainSnapshot, at: [i32; 3]) -> Option<BlockId> {
+pub(super) fn block_at(snap: &TerrainSnapshot, at: [i32; 3]) -> Option<BlockId> {
     let chunk = at.map(|v| v.div_euclid(CHUNK_SIZE));
     let local = at.map(|v| v.rem_euclid(CHUNK_SIZE) as u8);
     let chunk = snap

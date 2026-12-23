@@ -13,6 +13,7 @@ mod bucket;
 mod campfire;
 mod cargo_query;
 mod cart_codec;
+mod casting;
 mod chat;
 mod chat_hub;
 mod chest_query;
