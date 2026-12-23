@@ -101,6 +101,16 @@ impl VoxelGame {
         }
         // 把本次派发里各包发出的事件广播给全部包；广播中再发的事件丢弃，避免互相触发。
         for ev in std::mem::take(&mut outbox) {
+            // 靶块中箭：电路不是玩法包，直接交给它，并报累计次数。
+            if let crate::PackEvent::ArrowInBlock { pos } = ev {
+                let site = self.dim.circuit.site_mut();
+                if let Some(hits) = site.strike([pos.x, pos.y, pos.z]) {
+                    let hits = hits.to_string();
+                    let text = crate::i18n::tr_args("play.combat.target_hit", &[("n", &hits)]);
+                    io.notices.push(text);
+                }
+                continue;
+            }
             for pack in packs.iter_mut() {
                 let inv = io.survival.as_deref_mut().map(|s| &mut *s.inv);
                 let mut sink = Vec::new();
