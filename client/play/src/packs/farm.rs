@@ -93,6 +93,9 @@ impl GameplayPack for FarmPack {
         events: &[WorldEvent],
         time: Interval,
     ) -> bool {
+        for &([x, y, z], seed) in ctx.planted {
+            self.host.adopt(BlockPos::new(x, y, z), seed, ctx.now_ms);
+        }
         step_frame(&mut self.host, ctx, events, time)
     }
 

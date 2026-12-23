@@ -9,6 +9,7 @@ mod altar;
 mod apiary;
 #[cfg(feature = "plant")]
 mod bay;
+#[cfg(feature = "magic")]
 mod beam;
 #[cfg(feature = "magic")]
 mod charger;
@@ -44,6 +45,8 @@ mod part;
 mod piece;
 #[cfg(feature = "plant")]
 mod plant;
+#[cfg(feature = "magic")]
+mod planter;
 #[cfg(feature = "blocks")]
 mod puzzle;
 #[cfg(feature = "magic")]
@@ -164,7 +167,13 @@ pub fn has_site_page(block: &str) -> bool {
         #[cfg(feature = "magic")]
         mw_mod_magic::SEWING_BLOCK | mw_mod_magic::ENRICH_BLOCK | mw_mod_magic::DYE_BLOCK => true,
         #[cfg(feature = "magic")]
-        b if generator::is_block(b) || beam::is_block(b) || lattice::is_block(b) => true,
+        b if generator::is_block(b)
+            || beam::is_block(b)
+            || lattice::is_block(b)
+            || planter::is_block(b) =>
+        {
+            true
+        }
         #[cfg(feature = "machine")]
         b if endgame::is_block(b) => true,
         #[cfg(feature = "plant")]
@@ -212,6 +221,10 @@ pub fn describe_site(sim: &World, pos: [Coord; 3]) -> Option<SitePage> {
     }
     #[cfg(feature = "magic")]
     if let Some(page) = generator::describe(sim, pos) {
+        return Some(page);
+    }
+    #[cfg(feature = "magic")]
+    if let Some(page) = planter::describe(sim, pos) {
         return Some(page);
     }
     #[cfg(feature = "magic")]

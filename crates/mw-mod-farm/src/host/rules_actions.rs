@@ -16,6 +16,18 @@ impl FarmHost {
         let _ = self.run(now, format!("till {}", cell_arg(pos)));
     }
 
+    /// 别处（例如种植装置）已经把作物方块放到 `above`：下面的耕地还没记作物时按此刻种下。
+    pub fn adopt(&mut self, above: BlockPos, seed: &str, now: u64) {
+        let soil = BlockPos::new(above.x, above.y - 1, above.z);
+        if self.crop_at(soil).is_some() {
+            return;
+        }
+        if let Some(crop) = crate::host::crop_of_seed(seed) {
+            self.till(soil, now);
+            self.plant_crop(soil, crop, now);
+        }
+    }
+
     /// 种小麦，见 [`Self::plant_crop`]。
     pub fn plant_cell(&mut self, pos: BlockPos, now: u64) {
         self.plant_crop(pos, &FIELD_CROPS[0], now);

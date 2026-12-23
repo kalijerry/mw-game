@@ -43,6 +43,7 @@ impl VoxelGame {
             outbox.push(crate::PackEvent::PlayerRevived);
         }
         let quiet = self.quiet_zones();
+        let planted = self.planted();
         let Some(state) = self.dim.simulation.edit(PACKS_ID) else {
             return Vec::new();
         };
@@ -80,6 +81,7 @@ impl VoxelGame {
                     seed: self.admin.seed,
                     now_ms,
                     quiet: &quiet,
+                    planted: &planted,
                     events: $events,
                     terrain: &mut *terrain,
                     sim_range,
@@ -227,6 +229,17 @@ impl VoxelGame {
 }
 
 impl VoxelGame {
+    /// 种植装置种下的作物格。
+    fn planted(&self) -> Vec<([i32; 3], &'static str)> {
+        #[cfg(feature = "factory")]
+        if let Some(factory) = self.dim.simulation.state().factory.as_ref() {
+            if let Some(sites) = factory.sites.as_ref() {
+                return mw_packs::planted(sites.sim());
+            }
+        }
+        Vec::new()
+    }
+
     /// 仪式等划出的不刷敌怪区域。
     fn quiet_zones(&self) -> Vec<([i32; 3], u32)> {
         #[cfg(feature = "factory")]
