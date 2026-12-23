@@ -160,7 +160,7 @@ impl ChunkStreamer {
     }
 
     pub(super) fn insert_arrived(&mut self) {
-        let time = Budget::new(INSERT_BUDGET);
+        let time = Budget::new(self.depth.time_per_frame(INSERT_BUDGET));
         for n in 0..self.depth.per_frame(self.cfg.max_inserts) {
             if n > 0 && time.spent() {
                 break;

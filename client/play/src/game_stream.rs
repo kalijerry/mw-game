@@ -15,6 +15,15 @@ impl VoxelGame {
         self.dim.streamer.set_watch(at.map(block));
     }
 
+    /// 玩家周围的真方块已经画到多远（水平，格），远景从这里接手。
+    ///
+    /// 只要求地表常见的几层（海面所在区块和上面两层）画好；更高的山和更深的洞不算。
+    pub fn drawn_reach(&self) -> f32 {
+        let sea = (crate::FarTerrain::SEA as i32).div_euclid(CHUNK_SIZE);
+        let at = self.player.body.pos;
+        self.dim.streamer.drawn_reach([at.x, at.z], sea..=sea + 2)
+    }
+
     /// 推进区块流一步：以镜头所在为中心加载，镜头朝向的一侧先算光照。
     pub(crate) fn stream_around(&mut self, camera: &Camera) -> StreamUpdate {
         let look = Look {
