@@ -151,3 +151,21 @@ fn each_drive_tier_has_its_own_process() {
         ("molten_platinum", 200),
     );
 }
+
+#[test]
+fn low_actuator_tiers_have_their_own_process() {
+    make(
+        "actuator",
+        2,
+        "base:caster_t2",
+        &[("iron_rod", 2)],
+        ("molten_tin", 100),
+    );
+    make(
+        "actuator",
+        3,
+        "base:electrolyzer_t3",
+        &[("rod_brass", 2)],
+        ("water", 1000),
+    );
+}
