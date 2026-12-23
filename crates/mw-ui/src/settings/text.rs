@@ -94,6 +94,10 @@ impl Settings {
             | Field::ToggleAttack
             | Field::ToggleUse => on_off(self.access_value(f) == Some(true)),
             Field::MapMark(m) => on_off(self.map_marks.shows(m)),
+            Field::Minimap(crate::settings::MiniField::Size) => {
+                crate::i18n::tr(self.minimap.size_key())
+            }
+            Field::Minimap(m) => on_off(self.minimap.fraction(m) > 0.5),
             Field::StickDeadzone => format!("{:.2}", self.accessibility.stick_deadzone),
             Field::TriggerThreshold => format!("{:.2}", self.accessibility.trigger_threshold),
             Field::AudioMusic

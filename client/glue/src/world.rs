@@ -4,6 +4,7 @@
 //! 免得台架漏装一样，测出来的就不是玩家看到的游戏。
 
 use crate::scene::{remote_actor, scene_drop};
+use mw_net::optrace::{Action, Event, Kind};
 use mw_net::{Correction, DeckChange, NetSession, SessionEvent};
 use mw_network::authority::VisiblePlayer;
 use mw_play::VoxelGame;
@@ -55,7 +56,9 @@ pub fn apply_world(
         } => {
             game.set_remote_spectacles(pos, spectacles);
             let drops = drops.into_iter().map(scene_drop);
-            if game.apply_remote_scene_for_box(pos, revision, chunk, drops, open_box) {
+            let stale = game.apply_remote_scene_for_box(pos, revision, chunk, drops, open_box);
+            note_edits(game, session);
+            if stale {
                 return Applied::BoxStale;
             }
         }
@@ -125,6 +128,23 @@ pub fn apply_world(
         other => return Applied::Left(other),
     }
     Applied::Done
+}
+
+/// 把改块预测的结局记进操作追踪：权威画面装上了，或撤销了。
+pub fn note_edits(game: &mut VoxelGame, session: &NetSession) {
+    let ends = game.take_edit_ends();
+    let log = session.ops();
+    if !log.enabled() {
+        return;
+    }
+    for (key, rolled_back) in ends {
+        let kind = if rolled_back {
+            Kind::Rollback
+        } else {
+            Kind::Effect
+        };
+        log.record(Event::new(kind, key.get(), Action::Other));
+    }
 }
 
 /// 服务端改了本机位置：换到它承认的地方，把之后走的路重走一遍，再把实际走到的位置交回会话。

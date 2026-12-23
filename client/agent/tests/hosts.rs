@@ -1,16 +1,15 @@
-//! 同一段脚本在本地宿主和旧单机上各跑一遍，背包、方块和箱子内容应当一致（#3346）。
+//! 本地宿主上的整段脚本：放箱子、整格搬东西，试玩场景发模式和道具（#3346）。
 
 use mw_agent::{handle, AgentProfile, OpenOptions, Session};
 use serde_json::{json, Value};
 
-fn open(classic: bool, trial: Option<&str>) -> Session {
+fn open(trial: Option<&str>) -> Session {
     Session::open(&OpenOptions {
         seed: Some(7),
         trial: trial.map(str::to_owned),
         creative: false,
         dir: None,
         flat: true,
-        classic,
         profile: AgentProfile::Dev,
         replay_out: None,
     })
@@ -56,25 +55,29 @@ fn chest_script(s: &mut Session) -> Vec<Value> {
 }
 
 #[test]
-fn a_chest_script_ends_the_same_on_both_hosts() {
-    let classic = chest_script(&mut open(true, None));
-    let hosted = chest_script(&mut open(false, None));
-    assert_eq!(classic, hosted);
+fn a_chest_script_moves_the_stack_into_the_chest() {
+    let [_, window, inventory] = <[Value; 3]>::try_from(chest_script(&mut open(None))).unwrap();
+    assert_eq!(window, json!([{"slot": 0, "item": "dirt", "count": 16}]));
+    assert_eq!(inventory, json!([]));
 }
 
 #[test]
-fn a_trial_hands_out_the_same_mode_and_items() {
-    let id = mw_trials::GROUPS
+fn a_trial_hands_out_its_mode_and_items() {
+    let trial = mw_trials::GROUPS
         .iter()
         .flat_map(|g| g.trials)
         .find(|t| !t.items.is_empty())
+        .unwrap();
+    let mut s = open(Some(trial.id));
+    let state = ok(&mut s, json!({"cmd": "agent.state"}));
+    let creative = state["mode"]
+        .as_str()
         .unwrap()
-        .id;
-    let seen = |classic| {
-        let mut s = open(classic, Some(id));
-        let state = ok(&mut s, json!({"cmd": "agent.state"}));
-        let inventory = ok(&mut s, json!({"cmd": "agent.inventory"}));
-        (state["mode"].clone(), inventory["slots"].clone())
-    };
-    assert_eq!(seen(true), seen(false));
+        .eq_ignore_ascii_case("creative");
+    assert_eq!(creative, trial.creative, "{state}");
+    let inventory = ok(&mut s, json!({"cmd": "agent.inventory"}))["slots"].to_string();
+    for (item, _) in trial.items {
+        let short = item.strip_prefix("base:").unwrap_or(item);
+        assert!(inventory.contains(short), "缺 {item}：{inventory}");
+    }
 }

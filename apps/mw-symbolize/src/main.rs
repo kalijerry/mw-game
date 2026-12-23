@@ -66,6 +66,9 @@ fn run(args: Vec<String>) -> Result<bool, String> {
         .ok_or("这份报告没有地址节（旧版本生成的报告无法还原）")?;
     if all {
         print!("{}", stack.all_frames());
+        for problem in &stack.problems {
+            eprintln!("{problem}");
+        }
     } else {
         print!("{}", stack.text());
     }

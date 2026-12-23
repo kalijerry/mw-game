@@ -1,6 +1,6 @@
 //! 玩家设置的字段枚举、档位常量和界面标签键。
 
-use super::MapMark;
+use super::{MapMark, MiniField};
 
 /// 可在设置页中展示与编辑的设置字段。
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -114,6 +114,8 @@ pub enum Field {
     TriggerThreshold,
     /// 地图上画不画某一类标记。
     MapMark(MapMark),
+    /// 小地图的一项。
+    Minimap(MiniField),
 }
 
 /// 帧率上限的档位，最后一档 0 表示不限。
@@ -189,4 +191,40 @@ pub const FIELDS: &[(Field, &str)] = &[
         "settings.field.map_villager",
     ),
     (Field::MapMark(MapMark::Player), "settings.field.map_player"),
+    (
+        Field::Minimap(MiniField::Round),
+        "settings.field.minimap_round",
+    ),
+    (
+        Field::Minimap(MiniField::Size),
+        "settings.field.minimap_size",
+    ),
+    (
+        Field::Minimap(MiniField::Rotate),
+        "settings.field.minimap_rotate",
+    ),
+    (
+        Field::Minimap(MiniField::Grid),
+        "settings.field.minimap_grid",
+    ),
+    (
+        Field::Minimap(MiniField::EnlargeFull),
+        "settings.field.minimap_enlarge_full",
+    ),
+    (
+        Field::Minimap(MiniField::Slope),
+        "settings.field.minimap_slope",
+    ),
+    (
+        Field::Minimap(MiniField::Depth),
+        "settings.field.minimap_depth",
+    ),
+    (
+        Field::Minimap(MiniField::MapColors),
+        "settings.field.minimap_map_colors",
+    ),
+    (
+        Field::Minimap(MiniField::Cave),
+        "settings.field.minimap_cave",
+    ),
 ];

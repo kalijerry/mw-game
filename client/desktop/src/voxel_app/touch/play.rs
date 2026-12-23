@@ -52,7 +52,10 @@ impl Play {
             }
         };
         match act {
-            Some(Act::Use) | Some(Act::Press(Button::Use)) => self.use_pressed = true,
+            Some(Act::Use) | Some(Act::Press(Button::Use)) => {
+                self.note_press(mw_ui::Action::Use);
+                self.use_pressed = true;
+            }
             Some(Act::Slot(i)) => self.slot = Some(i),
             Some(Act::Press(Button::Bag)) => self.touch_key(UiKey::Inventory),
             Some(Act::Press(Button::Pause)) => self.touch_key(UiKey::Escape),

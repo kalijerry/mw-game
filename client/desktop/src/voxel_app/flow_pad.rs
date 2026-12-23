@@ -131,7 +131,7 @@ impl Play {
         let creative = self.vui.ui.mode() == crate::survival::Mode::Creative;
         self.game.set_cruise(self.net.is_none() || creative);
         let alive = !self.game.vitals_view().dead;
-        self.game.set_dash(active && alive && held(Key::KeyZ));
+        self.game.set_dash(active && alive && held(Key::AltLeft));
         // 按住调速键时鼠标左右和滚轮归速度条，镜头不动。
         let tuning = active && alive && held(Key::KeyX) && self.game.can_tune_flight();
         self.tune_flight(tuning, &mut mouse_delta, &mut raw_scroll);

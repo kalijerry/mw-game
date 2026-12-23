@@ -110,13 +110,6 @@ impl FaultPlane {
             && A4_Y_MIN <= y1
     }
 
-    /// 判定体素是否位于裂谷开挖腔体内（`|d| < half_w`、`y ∈ [12, 56]`、`|t| <= half_len`）。
-    pub fn contains_rift(&self, seed: i64, x: i64, y: i64, z: i64) -> bool {
-        (A4_Y_MIN..=A4_Y_MAX).contains(&y)
-            && self.strike_t(x, z).abs() <= self.half_len
-            && self.signed_distance(seed, x, y, z).abs() < self.half_w
-    }
-
     /// 按错层高度 `strata_y` 选取壁面岩层方块（周期 12，每层 4 格，错距 `4..=9` 不混叠）。
     pub fn strata_block(&self, p: &Palette, banded: BlockId, y: i64, d: i64) -> BlockId {
         match self.strata_y(y, d).rem_euclid(STRATA_PERIOD) {

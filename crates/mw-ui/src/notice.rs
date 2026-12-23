@@ -42,11 +42,6 @@ impl NoticeQueue {
         self.push_for(text, DEFAULT_NOTICE_TTL, now);
     }
 
-    /// 以指定语义级别和默认展示时长将一条通知加入队尾；空字符串会被忽略。
-    pub fn push_level(&mut self, text: impl Into<String>, level: NoticeLevel, now: Instant) {
-        self.push_level_for(text, level, DEFAULT_NOTICE_TTL, now);
-    }
-
     /// 以指定展示时长将一条通知加入队尾；空字符串会被忽略。
     pub fn push_for(&mut self, text: impl Into<String>, ttl: Duration, now: Instant) {
         self.push_level_for(text, NoticeLevel::Info, ttl, now);
@@ -126,35 +121,6 @@ impl NoticeQueue {
         self.current
             .as_ref()
             .map(|(text, _, level)| (text.as_str(), *level))
-    }
-
-    /// 预览前 `max` 条未过期通知（不移除，供叠加层多条堆叠 Toast 渲染）。
-    pub fn peek_levels(&mut self, now: Instant, max: usize) -> Vec<(&str, NoticeLevel)> {
-        self.advance(now);
-        let mut out = Vec::with_capacity(max.min(self.len()));
-        if max == 0 {
-            return out;
-        }
-        if let Some((text, _, level)) = &self.current {
-            out.push((text.as_str(), *level));
-        }
-        for (text, _, level) in self.pending.iter().take(max.saturating_sub(out.len())) {
-            out.push((text.as_str(), *level));
-        }
-        out
-    }
-
-    /// 取走全部已入队通知（含当前条），用于对接多条堆叠 [`crate::widgets::toast::ToastStack`]。
-    pub fn drain_all(&mut self, now: Instant) -> Vec<(String, NoticeLevel, Duration)> {
-        self.advance(now);
-        let mut out = Vec::with_capacity(self.len());
-        if let Some((text, expires_at, level)) = self.current.take() {
-            out.push((text, level, expires_at.saturating_duration_since(now)));
-        }
-        while let Some((text, ttl, level)) = self.pending.pop_front() {
-            out.push((text, level, ttl));
-        }
-        out
     }
 
     /// 主动关闭当前通知，若队列中还有下一条则立即切换并重新计时。

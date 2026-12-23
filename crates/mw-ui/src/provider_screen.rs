@@ -125,13 +125,6 @@ impl ProviderScreen {
         self.rebuild_filter(None);
     }
 
-    /// 替换分组并同步更新产物名称缓存（用于按产物名过滤后的刷新）。
-    pub fn set_groups_with_items(&mut self, groups: Vec<CardGroup>, items: &ItemRegistry) {
-        self.groups = groups;
-        self.cache_item_names(items);
-        self.rebuild_filter(Some(items));
-    }
-
     /// 按指定查询词过滤分组（匹配机器名与产物名）。
     pub fn set_filter(&mut self, query: &str, items: &ItemRegistry) {
         self.search = query.to_owned();

@@ -163,14 +163,4 @@ impl<C> EntityStore<C> {
             entities.contains(*entity).then_some((*entity, component))
         })
     }
-
-    /// 按稠密数组顺序更新互不影响的组件。移除元素会改变此顺序。
-    pub fn dense_mut<'a>(
-        &'a mut self,
-        entities: &'a Entities,
-    ) -> impl Iterator<Item = (Entity, &'a mut C)> {
-        self.dense.iter_mut().filter_map(|(entity, component)| {
-            entities.contains(*entity).then_some((*entity, component))
-        })
-    }
 }
