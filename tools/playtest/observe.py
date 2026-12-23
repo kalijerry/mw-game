@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from dataclasses import dataclass, field
+import copy
 import json
 import time
 from typing import Any, Sequence
@@ -142,7 +143,7 @@ class ObservationTracker:
             max_shot_edge=self.limits.max_shot_edge,
             screenshot_ref=screenshot_ref,
         )
-        self.prev_ui = list(curr_ui)
+        self.prev_ui = copy.deepcopy(list(curr_ui))
         self.last_audio_seq = new_seq
         self.steps_taken += 1
         return obs

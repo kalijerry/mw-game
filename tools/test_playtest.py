@@ -137,6 +137,11 @@ class PlaytestPipelineTests(unittest.TestCase):
         self.assertEqual([c["seq"] for c in obs1["audio_cues"]], [1, 3])
         obs2 = tracker.next_observation(curr_ui=[], ego={"sim_tick": 2}, audio_cues=[{"seq": 2}, {"seq": 3}, {"seq": 4}])
         self.assertEqual([c["seq"] for c in obs2["audio_cues"]], [4])
+        mut_ui = [{"id": "panel", "role": "panel", "label": "A", "children": [{"id": "lbl", "role": "label", "label": "旧"}]}]
+        tracker.next_observation(curr_ui=mut_ui, ego={"sim_tick": 3})
+        mut_ui[0]["children"][0]["label"] = "新"
+        obs3 = tracker.next_observation(curr_ui=mut_ui, ego={"sim_tick": 4})
+        self.assertEqual(obs3["ui_diff"]["changed"], [{"id": "lbl", "delta": {"label": "新"}}])
 
         tracker.start_think(1000)
         rec = tracker.end_think(1450)
@@ -206,6 +211,18 @@ class PlaytestPipelineTests(unittest.TestCase):
         dumped = json.dumps(report, ensure_ascii=False)
         for leaked in ("/Users/alice", "/home/bob", secret, "abc.def.ghi"):
             self.assertNotIn(leaked, dumped)
+        edge_cases = [
+            ('{"probe_token":"xyz999"}', "xyz999"),
+            ("Authorization: Basic dXNlcjpwYXNz", "dXNlcjpwYXNz"),
+            ("MW_PROBE_TOKEN='quoted secret'", "quoted secret"),
+            ('MW_PROBE_TOKEN="escaped \\"val\\" secret"', "val"),
+            ('{"authorization": "Bearer hdr.tok.sig"}', "hdr.tok.sig"),
+        ]
+        for raw, secret_part in edge_cases:
+            redacted = pt_report.sanitize_text(raw)
+            self.assertNotIn(secret_part, redacted, f"未脱敏：{raw!r} -> {redacted!r}")
+            self.assertIn("<REDACTED>", redacted)
+        self.assertEqual(pt_report.sanitize_text('{"probe_token":"xyz999"}'), '{"probe_token":"<REDACTED>"}')
         with self.assertRaises(ValueError):
             pt_report.normalize_evidence_ref("/Users/alice/shot.png")
         with self.assertRaises(ValueError):

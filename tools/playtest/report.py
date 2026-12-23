@@ -22,10 +22,17 @@ _FNV_MASK = 0xFFFFFFFFFFFFFFFF
 
 _HOME_UNIX_RE = re.compile(r"(?:/Users|/home)/[^/\s\"'<>]+")
 _HOME_WIN_RE = re.compile(r"[A-Za-z]:\\Users\\[^\\\s\"'<>]+")
-_BEARER_RE = re.compile(r"(?i)\b(bearer\s+)[A-Za-z0-9._\-+/=]+")
+_AUTH_SCHEME_RE = re.compile(r"(?i)\b(bearer|basic)(\s+)[A-Za-z0-9._\-+/=]+")
 _SECRET_KV_RE = re.compile(
-    r"(?i)\b((?:MW_PROBE_TOKEN|probe_token|auth_token|access_token|session_token|token|authorization)\s*[:=]\s*)(['\"]?)[^'\"\s,;]+(\2)"
+    r"(?i)\b((?:MW_PROBE_TOKEN|probe_token|auth_token|access_token|session_token|token|authorization)"
+    r"['\"]?\s*[:=]\s*)(?!(?:bearer|basic)\s+<REDACTED>)"
+    r"(?:(['\"])(?:\\.|(?!\2).)*\2|[^\s,;}\])'\"]+)"
 )
+
+
+def _redact_kv(match: re.Match[str]) -> str:
+    prefix, quote = match.group(1), match.group(2)
+    return f"{prefix}{quote}<REDACTED>{quote}" if quote else f"{prefix}<REDACTED>"
 
 
 def dedup_fingerprint(category: str, title: str, key_component: str) -> str:
@@ -73,8 +80,8 @@ def sanitize_text(text: str, *, extra_secrets: Sequence[str] = ()) -> str:
         out = out.replace(home.replace("\\", "/"), "<HOME>")
     out = _HOME_UNIX_RE.sub("<HOME>", out)
     out = _HOME_WIN_RE.sub("<HOME>", out)
-    out = _BEARER_RE.sub(r"\1<REDACTED>", out)
-    out = _SECRET_KV_RE.sub(r"\1\2<REDACTED>\3", out)
+    out = _AUTH_SCHEME_RE.sub(r"\1\2<REDACTED>", out)
+    out = _SECRET_KV_RE.sub(_redact_kv, out)
     return out
 
 
@@ -93,13 +100,7 @@ def normalize_evidence_ref(raw: str) -> str:
     """将证据引用规范化为安全的相对路径，拒绝绝对路径或目录穿越。"""
     norm = sanitize_text(raw).replace("\\", "/").strip()
     path = PurePosixPath(norm)
-    if (
-        not norm
-        or norm.startswith("<HOME>")
-        or path.is_absolute()
-        or ".." in path.parts
-        or (len(norm) >= 2 and norm[1] == ":")
-    ):
+    if not norm or norm.startswith("<HOME>") or path.is_absolute() or ".." in path.parts or (len(norm) >= 2 and norm[1] == ":"):
         raise ValueError(f"证据引用必须为相对路径：{raw!r}")
     return path.as_posix()
 
@@ -133,11 +134,7 @@ def normalize_finding(item: dict[str, Any], *, extra_secrets: Sequence[str] = ()
         out["evidence_refs"] = evidence
     location = item.get("location")
     if location is not None:
-        if (
-            not isinstance(location, list)
-            or len(location) != 3
-            or not all(isinstance(n, int) and not isinstance(n, bool) for n in location)
-        ):
+        if not isinstance(location, list) or len(location) != 3 or not all(isinstance(n, int) and not isinstance(n, bool) for n in location):
             raise ValueError("location 必须为 3 个 64 位整数组成的数组")
         out["location"] = location
     return out
