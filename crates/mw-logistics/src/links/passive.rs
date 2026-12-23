@@ -19,6 +19,8 @@ struct Idle {
     src: Option<Shared<dyn ItemStore>>,
     // 上次取空之前来源的补货计数。
     seen: u64,
+    // 拿到计数时它是多少。
+    known: u64,
     // 线是空的，且上次取货时来源给不出东西。
     empty: bool,
 }
@@ -56,6 +58,7 @@ impl Idle {
             self.src = Some(link.src.clone());
             let src = link.src.read().unwrap_or_else(|e| e.into_inner());
             self.supply = src.supply_watch();
+            self.known = self.count();
             // 刚拿到计数，不知道取空时是多少，下次再取一回。
             self.empty = false;
         }
@@ -113,10 +116,12 @@ impl Sleepers {
                 return false;
             }
             if idle.empty {
-                // 来源可能整只换过，计数要重新拿。
-                idle.src = None;
                 // 补货前的每次回调都取不到货，从上一次回调的时刻接着走。
                 link.line.coast(last.saturating_sub(link.line.now_ms()));
+            }
+            // 计数一变就重新拿：来源可能整只换过，旧计数从此不动。线没在等货时也一样。
+            if idle.count() != idle.known {
+                idle.src = None;
             }
             let before = idle.count();
             visit(link);

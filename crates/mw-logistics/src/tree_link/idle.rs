@@ -18,6 +18,8 @@ pub(super) struct Supply {
     mute: bool,
     /// Count from before the pull that came back empty, while the run rests on it.
     seen: Option<u64>,
+    /// Count when the watch was handed out.
+    known: u64,
 }
 
 impl Supply {
@@ -30,14 +32,15 @@ impl Supply {
         self.seen.is_some() && self.seen != self.count()
     }
 
-    /// [`Self::moved`], ready for the next pull. Forgets the watch
-    /// then: the source may have been replaced as a whole.
+    /// [`Self::moved`], ready for the next pull. Any change since the watch was handed
+    /// out drops it, resting or not: the source may have been replaced as a whole, and
+    /// the old count would never move again.
     pub(super) fn changed(&mut self) -> bool {
-        if !self.moved() {
-            return false;
+        let moved = self.moved();
+        if self.count().is_some_and(|c| c != self.known) {
+            (self.watch, self.seen) = (None, None);
         }
-        (self.watch, self.seen) = (None, None);
-        true
+        moved
     }
 }
 
@@ -72,6 +75,7 @@ impl TreeLink {
             let source = self.source.read().unwrap_or_else(|e| e.into_inner());
             self.supply.watch = source.supply_watch();
             self.supply.mute = self.supply.watch.is_none();
+            self.supply.known = self.supply.count().unwrap_or(0);
         }
         self.supply.seen = before;
         before.is_some()

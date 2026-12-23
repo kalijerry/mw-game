@@ -178,3 +178,28 @@ fn direct_edits_of_a_resting_line_count_at_once() {
         assert_eq!(a, b, "edit {i}");
     }
 }
+
+/// 线上还有货时来源被整只换掉：旧计数不再动，线送空以后仍要听得到新来源补货。
+#[test]
+fn a_source_replaced_while_the_line_is_busy_is_still_heard() {
+    let stack = Stack { item: 1, count: 4 };
+    let make = || Arc::new(RwLock::new(Chest::new(2, 64)));
+    let (src, dst): (Shared<Chest>, Shared<Chest>) = (make(), make());
+    let line = ItemLink {
+        line: Line::new(vec![Segment::NORMAL; 2]),
+        pump: None,
+        motor: None,
+        src: src.clone(),
+        dst: dst.clone(),
+    };
+    let mut set = LinkSet::new(vec![line], vec![]);
+    set.deliver(0);
+    src.write().unwrap().give(stack);
+    set.deliver(50);
+    *src.write().unwrap() = Chest::new(2, 64);
+    (1..400).for_each(|k| set.deliver(k * 50));
+    assert_eq!(dst.read().unwrap().total(), 4);
+    src.write().unwrap().give(stack);
+    (400..800).for_each(|k| set.deliver(k * 50));
+    assert_eq!(dst.read().unwrap().total(), 8);
+}

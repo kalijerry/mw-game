@@ -85,6 +85,7 @@ fn coasting_matches_the_full_round_at_every_call() {
             for s in &mut sides {
                 match op {
                     0..=2 => drop(s.chests[0].write().unwrap().give(Stack { item, count: n })),
+                    11 if n > 6 => *s.chests[at].write().unwrap() = Chest::new(sizes[at], 16),
                     3 | 4 => drop(s.chests[at].write().unwrap().take(n, &|_| true)),
                     5 => s.link.set_root_filter(vec![item; (n % 2) as usize]),
                     6 => drop(s.link.set_limit(at, (n > 3).then_some(n))),
