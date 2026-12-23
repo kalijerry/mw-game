@@ -1,7 +1,7 @@
 //! 饥饿禁疾跑玩家受敌怪击退时服务端移动核验防回弹测试。
 
-use super::*;
 use crate::authority::combat::{CombatServer, MobHit};
+use crate::authority::presence::*;
 use crate::authority::TerrainModule;
 use crate::dimension::DimScope;
 use mw_mod_diet::PlayerDiet;

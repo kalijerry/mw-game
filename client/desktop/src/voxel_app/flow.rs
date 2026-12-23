@@ -106,7 +106,7 @@ impl Play {
         let settings = &self.vui.ui.ui.settings;
         let forward = self.blasts.shake(settings, forward, up);
         let allow_hurt =
-            settings.accessibility.blast_shake && !self.command.active() && !out.vitals.dead;
+            settings.accessibility.shakes_on_blast() && !self.command.active() && !out.vitals.dead;
         let (forward, up) = self.hurt.apply_view(allow_hurt, forward, up);
         (eye, forward, up)
     }

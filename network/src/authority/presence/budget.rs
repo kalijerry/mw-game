@@ -16,7 +16,7 @@ const MAX_KNOCKBACK_BOOST: f32 = 18.0;
 
 /// 分别限制水平、上升与下落速度。涵盖普通行走、疾跑、跳跃、飞行与受击击退。
 #[derive(Clone, Copy)]
-pub(super) struct Budget {
+pub(in crate::authority::presence) struct Budget {
     ms: u64,
     credit: [f32; 3],
     /// 上次换空间的时刻。
@@ -26,7 +26,7 @@ pub(super) struct Budget {
 }
 
 impl Budget {
-    pub(super) fn new(ms: u64) -> Self {
+    pub(in crate::authority::presence) fn new(ms: u64) -> Self {
         Self {
             ms,
             credit: [0.1; 3],
@@ -36,12 +36,12 @@ impl Budget {
     }
 
     /// 额度算到了哪一刻。
-    pub(super) fn spent_until(&self) -> u64 {
+    pub(in crate::authority::presence) fn spent_until(&self) -> u64 {
         self.ms
     }
 
     /// 传送以后重新计，保留换空间的时刻，清除过期击退宽限。
-    pub(super) fn restart(&self, ms: u64) -> Self {
+    pub(in crate::authority::presence) fn restart(&self, ms: u64) -> Self {
         Self {
             switched: self.switched,
             ..Self::new(ms)
@@ -49,7 +49,7 @@ impl Budget {
     }
 
     /// 服务端向玩家施加水平击退速度 `horiz_m_s`（格/秒）时，在短窗口内放宽水平限速。
-    pub(super) fn grant_knockback(&mut self, now_ms: u64, horiz_m_s: f32) {
+    pub(in crate::authority::presence) fn grant_knockback(&mut self, now_ms: u64, horiz_m_s: f32) {
         if !horiz_m_s.is_finite() || horiz_m_s <= 0.0 {
             return;
         }
@@ -64,7 +64,12 @@ impl Budget {
     }
 
     /// 换空间时的位移，`way` 是主世界里的位移。
-    pub(super) fn switch(&self, ms: u64, way: [f32; 3], creative: bool) -> Option<Self> {
+    pub(in crate::authority::presence) fn switch(
+        &self,
+        ms: u64,
+        way: [f32; 3],
+        creative: bool,
+    ) -> Option<Self> {
         let rested = self
             .switched
             .is_none_or(|t| ms.saturating_sub(t) >= SWITCH_REST_MS);
@@ -79,7 +84,7 @@ impl Budget {
     }
 
     /// `creative` 取服务端记录的身份，不听客户端自报。
-    pub(super) fn consume(
+    pub(in crate::authority::presence) fn consume(
         &self,
         ms: u64,
         from: [f32; 3],
@@ -90,7 +95,7 @@ impl Budget {
     }
 
     /// 同 [`Self::consume`]，允许按饥饿等限制收紧水平速度上限。
-    pub(super) fn consume_capped(
+    pub(in crate::authority::presence) fn consume_capped(
         &self,
         ms: u64,
         from: [f32; 3],
