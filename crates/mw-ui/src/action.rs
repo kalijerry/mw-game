@@ -42,6 +42,8 @@ pub enum UiAction {
     Casting(crate::casting_screen::CastingCmd),
     /// 站点页按下了第几个按钮，页面保持打开。
     SitePress(usize),
+    /// 机器窗口里点了“补盖厂房”按钮。
+    CoverHall,
     /// 库网终端的查询条件变了，游戏重新查询并换上新条目。
     VaultQuery(VaultQuery),
     /// 从库网取出，流体 `amount` 是毫升。取出的东西放进背包由游戏处理。

@@ -80,7 +80,7 @@ pub use piece::{lone_page, piece_page, SWITCH_OFF, SWITCH_ON};
 #[cfg(feature = "plant")]
 pub use plant::{gap_cell, plant_page};
 #[cfg(feature = "powerplant")]
-pub use station::{parse_station_valve, station_page, SCRAM_ALL};
+pub use station::{parse_station_core, parse_station_valve, station_page, SCRAM_ALL};
 
 use mw_runtime::{Coord, World};
 use std::borrow::Cow;

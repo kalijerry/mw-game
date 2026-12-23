@@ -67,6 +67,14 @@ impl Play {
             #[cfg(not(feature = "factory"))]
             UiAction::SitePress(_) => {}
             #[cfg(feature = "factory")]
+            UiAction::CoverHall => {
+                if let Some(note) = self.vui.cover_open_hall(&mut self.game) {
+                    self.push_notice(note);
+                }
+            }
+            #[cfg(not(feature = "factory"))]
+            UiAction::CoverHall => {}
+            #[cfg(feature = "factory")]
             UiAction::ApplyRoute(c) => {
                 let note = self.vui.apply_route(&mut self.game, c);
                 self.push_notice(note);
