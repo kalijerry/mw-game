@@ -1,6 +1,6 @@
 //! 矿车走一整圈：放下、上去、往前走、潜行下来、左键收回。
 use crate::{world, World};
-use glam::Vec3;
+use glam::DVec3;
 use mw_net_glue::Stepper;
 use mw_play::vehicles::CART_KIND;
 use mw_player::{FrameInput, MoveInput};
@@ -15,18 +15,19 @@ fn fill(b: &mut Stepper, from: [i32; 3], to: [i32; 3], block: &str) {
     }
 }
 
-fn pos_of(b: &Stepper, kind: &str) -> Option<Vec3> {
+fn pos_of(b: &Stepper, kind: &str) -> Option<DVec3> {
     let all = b.game.actor_instances(1.0);
     all.iter()
         .find(|a| a.kind_name == kind)
-        .map(|a| Vec3::from(a.pos))
+        .map(|a| DVec3::from(a.pos))
 }
 
 /// 准星对准载具实体。
 fn aim_at_actor(b: &mut Stepper, kind: &str, lift: f32) {
-    let at = pos_of(b, kind).unwrap() + Vec3::Y * lift;
+    let at = pos_of(b, kind).unwrap() + DVec3::Y * f64::from(lift);
     let o = b.at(0, 0, 0);
-    b.aim([at.x - o.x as f32, at.y - o.y as f32, at.z - o.z as f32]);
+    let from = DVec3::new(o.x as f64, o.y as f64, o.z as f64);
+    b.aim((at - from).as_vec3().to_array());
 }
 
 /// 带着输入走 `n` 拍，服务端同步推进。服务端按墙钟判走得快不快，一拍要真的过这么久。
@@ -42,7 +43,7 @@ fn drive(b: &mut Stepper, movement: MoveInput, n: usize) {
 }
 
 /// 放下手里的 `item`，上去走一段，下来再收回。返回载具走了多远。
-fn ride_once(b: &mut Stepper, item: &str, kind: &str, aim: [f32; 3]) -> f32 {
+fn ride_once(b: &mut Stepper, item: &str, kind: &str, aim: [f32; 3]) -> f64 {
     b.hold(item, 1).unwrap();
     b.aim(aim);
     b.click().unwrap();
@@ -64,7 +65,7 @@ fn ride_once(b: &mut Stepper, item: &str, kind: &str, aim: [f32; 3]) -> f32 {
     drive(b, forward, 60);
     b.beats(20).unwrap();
     let to = pos_of(b, kind).unwrap();
-    let rider = b.game.player().body.pos.as_vec3();
+    let rider = b.game.player().body.pos;
     assert!(to.distance(rider) < 1.0, "人在载具上：{to} {rider}");
     let sneak = MoveInput {
         sneak: true,

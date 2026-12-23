@@ -53,7 +53,7 @@ impl VoxelGame {
             return (false, false);
         }
         let actor_hit = self.hit_actor(
-            fx.player_eye.as_vec3().to_array(),
+            fx.player_eye.to_array(),
             self.player.look.direction().to_array(),
             self.player.cfg.reach,
         );

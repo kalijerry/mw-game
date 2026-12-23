@@ -85,6 +85,41 @@ impl Play {
         (yaw, pitch)
     }
 
+    pub(crate) fn apply_look_delta(&mut self, dyaw_rad: f32, dpitch_rad: f32) {
+        let look = &mut self.game.player_mut().look;
+        look.yaw += dyaw_rad;
+        look.pitch = (look.pitch + dpitch_rad).clamp(-1.55, 1.55);
+        self.immediate = true;
+    }
+
+    pub(crate) fn inject_widget_act(&mut self, req: &serde_json::Value) -> serde_json::Value {
+        let elems = agent::ui_elements();
+        let (action, pos) = match agent::actuate::resolve_widget_action(&elems, req) {
+            Ok(v) => v,
+            Err(e) => return agent::err_json(e),
+        };
+        for mr in agent::actuate::widget_mouse_requests(&action, pos) {
+            self.inject_mouse(&mr);
+        }
+        match action.kind {
+            mw_playtest::WidgetActionKind::SetText => {
+                if let Some(t) = action.text {
+                    self.ime_event(winit::event::Ime::Commit(t.clone()));
+                    agent::push_egui_event(egui::Event::Text(t));
+                    self.immediate = true;
+                }
+            }
+            mw_playtest::WidgetActionKind::KeyPress => {
+                match agent::actuate::parse_widget_key(&action) {
+                    Ok((key, act)) => self.inject_key(&KeyReq { key, action: act }),
+                    Err(e) => return agent::err_json(e),
+                }
+            }
+            _ => {}
+        }
+        serde_json::json!({"ok": true, "target_id": action.target_id, "pos": pos})
+    }
+
     pub(crate) fn ensure_play_focus(&mut self) {
         if !self.vui.ui.open() && !self.overlay.captures() && !self.locked {
             self.window.focus_window();

@@ -90,6 +90,13 @@ pub fn latest_new_crash() -> Option<RecentCrash> {
     find_new_crash(&crash_dir())
 }
 
+/// 只读返回最新未阅崩溃报告的脱敏路径（`<HOME>` 脱敏，不修改已读标记）。
+#[allow(dead_code)] // 留待 #3647 预言机组合接线消费
+pub fn latest_crash_redacted_path() -> Option<String> {
+    let crash = find_new_crash(&crash_dir())?;
+    Some(redact_user_paths(&crash.path.to_string_lossy()))
+}
+
 /// 将指定崩溃报告标记为已阅/已关闭，避免下次启动重复提示。
 pub fn acknowledge_crash(file_name: &str) -> std::io::Result<()> {
     mark_crash_seen(&crash_dir(), file_name)

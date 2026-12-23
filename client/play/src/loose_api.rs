@@ -2,21 +2,25 @@
 
 use crate::game::VoxelGame;
 use crate::survival::Survival;
-use glam::Vec3;
+use glam::{DVec3, Vec3};
 use mw_items::ItemStack;
 use mw_mod_drops::{DropLocation, ItemDrop, DEFAULT_DIM};
 use mw_space_store::SpaceKey;
 
 impl VoxelGame {
-    fn throw_origin(&self) -> (Vec3, Vec3) {
+    fn throw_origin(&self) -> (DVec3, Vec3) {
         let cam = self.player().camera();
-        (cam.eye.as_vec3(), self.player().look.direction())
+        (cam.eye, self.player().look.direction())
     }
 
     /// 按 Q：丢出手持格的一件，`whole` 为真（Ctrl+Q）丢出整组。返回是否丢出了东西。
     /// 创造模式里手持格不减少，丢出的是凭空多出来的一份。
     /// 掉落物模块停用时返回 `false`，不扣除手持物品。
     pub fn throw_held(&mut self, s: &mut Survival<'_>, whole: bool) -> bool {
+        // 联机（含默认单机的本地服务）：扣料和落地都归服务端，只排一条丢出命令。
+        if self.remote_edits.is_some() {
+            return self.send_throw_held(s, whole);
+        }
         if self
             .dim
             .simulation
@@ -39,6 +43,21 @@ impl VoxelGame {
             return false;
         };
         self.throw_stack(stack);
+        true
+    }
+
+    /// 联机的 [`Self::throw_held`]：命令随本帧的使用类命令一起发出。手里空着返回 `false`。
+    fn send_throw_held(&mut self, s: &Survival<'_>, whole: bool) -> bool {
+        let Some(held) = s.inv.held() else {
+            return false;
+        };
+        let aim = self.throw_aim();
+        let count = if whole { held.count } else { 1 };
+        self.push_remote_use(crate::RemoteCmd::Throw {
+            from: crate::FROM_HELD,
+            count,
+            aim,
+        });
         true
     }
 
@@ -78,19 +97,17 @@ impl VoxelGame {
     pub fn throw_stack(&mut self, stack: ItemStack) {
         if let Some((key, inner)) = self.on_space_motion() {
             let loc = DropLocation::in_space(DEFAULT_DIM, key.0);
-            let eye = inner.pos.as_vec3() + Vec3::Y * self.player().body.eye_height;
+            let eye = inner.pos + DVec3::Y * f64::from(self.player().body.eye_height);
             let forward = inner.look.direction();
-            let mut start = eye + forward * 0.4;
+            let mut start = eye + (forward * 0.4).as_dvec3();
             start.y -= 0.2;
             let mut vel = inner.vel + forward * 5.0;
             vel.y += 1.5;
             if let Some(state) = self.dim.simulation.edit(mw_mod_drops::DROPS_ID) {
-                state.base.loose.throw_in_with_vel(
-                    loc,
-                    start.as_dvec3().to_array(),
-                    vel.to_array(),
-                    stack,
-                );
+                state
+                    .base
+                    .loose
+                    .throw_in_with_vel(loc, start.to_array(), vel.to_array(), stack);
             }
             return;
         }
@@ -104,7 +121,7 @@ impl VoxelGame {
     pub fn throw_stack_in(
         &mut self,
         loc: DropLocation,
-        eye: Vec3,
+        eye: DVec3,
         forward: Vec3,
         stack: ItemStack,
     ) {

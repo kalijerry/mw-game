@@ -153,6 +153,8 @@ pub enum SessionEvent {
         /// 背包的稳定编码。
         data: Vec<u8>,
     },
+    /// 本人的历练与铭刻候选数值，随背包一起发。
+    Progress(mw_network::authority::EnchantProgress),
     /// 本玩家死亡。序号由服务端体征域给出，同一序号只发一次。
     Died {
         /// 死亡序号，自 1 起严格递增。

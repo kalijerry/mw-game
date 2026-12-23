@@ -72,6 +72,8 @@ pub(super) struct Adapter {
     pub(super) valve_set: Option<u64>,
     /// 是否有配套厂房可补盖。
     hall: bool,
+    /// 是否为抽水蓄能站等储能模式。
+    is_storage: bool,
 }
 
 fn ids(items: &ItemRegistry, stacks: &[(String, u32)]) -> Vec<(u32, u32)> {
@@ -163,6 +165,7 @@ impl Adapter {
             valve,
             valve_set: None,
             hall: false,
+            is_storage: win.pumped.as_ref().is_some_and(|p| p.formed),
             spec,
             slots,
             shape,
@@ -277,6 +280,9 @@ impl MachineModel for Adapter {
     }
     fn can_cover_hall(&self) -> bool {
         self.hall
+    }
+    fn is_storage(&self) -> bool {
+        self.is_storage
     }
 }
 

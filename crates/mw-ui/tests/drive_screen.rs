@@ -77,3 +77,40 @@ fn totals_and_hover_tip_show_stored_amounts() {
         .texts()
         .any(|t| t.contains("1,005") && t.contains("16,000")));
 }
+
+#[test]
+fn drive_distinguishes_item_and_fluid_bars_and_warns_above_90_percent() {
+    use mw_ui::skin::Look;
+    use mw_ui::DrawCmd;
+    let s = DriveScreen::new(
+        (800.0, 600.0),
+        vec![
+            Some(DriveDisk {
+                item: 0,
+                name: "Item Disk".into(),
+                used: 9_500,
+                cap: 10_000,
+                fluid: false,
+            }),
+            Some(DriveDisk {
+                item: 0,
+                name: "Fluid Disk".into(),
+                used: 2_000,
+                cap: 10_000,
+                fluid: true,
+            }),
+        ],
+    );
+    let mut out = DrawList::default();
+    out.set_look(Look::Dark);
+    s.draw(&ItemRegistry::default(), &mut out);
+    let tokens = Look::Dark.tokens();
+    assert!(out.cmds.iter().any(|c| matches!(
+        c,
+        DrawCmd::Fill { color, .. } if *color == tokens.func_fluid.fg
+    )));
+    assert!(out.cmds.iter().any(|c| matches!(
+        c,
+        DrawCmd::Fill { color, .. } if *color == tokens.func_danger.fg
+    )));
+}

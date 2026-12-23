@@ -3,30 +3,33 @@
 //! 崩溃后地形和工程仓由交接日志补到存档点之后，任务仍是存档那一刻的：
 //! 已经挖掉或填好的格子会被跳过，不会重复进料或扣料。
 
-use super::{build::Build, CrewHost, Work};
+use super::{build::instant::Instant, build::Build, CrewHost, Work};
 use anyhow::Result;
 use mw_crew::{Task, MAX_TASKS};
 use mw_runtime::{Reader, StateStore, Writer};
 use mw_session::PlayerId;
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 
 /// 存储域名：`u32 队数`＋各队 `u64 玩家、工程仓坐标、u8 创造、材料方块名、u32 格数、各格坐标与挖填、
-/// 搭建用的工程仓坐标、mw-construct 队列字节`，没有搭建时字节为空。
+/// 搭建用的工程仓坐标、mw-construct 队列字节、整座直接放的控制器坐标与队列字节`，
+/// 没有对应的搭建时字节为空。
+/// 有人关掉了“走开后继续施工”时，末尾再接 `u32 人数、各人 u64`。
 pub(in crate::authority::wildlife) const CREWS_DOMAIN: &str = "authority_crews";
 
 impl CrewHost {
     /// 读不出就从空开始，不拒绝开服。
     pub(in crate::authority::wildlife) fn open(store: &mut dyn StateStore) -> Result<Self> {
-        let works = match store.read_state(CREWS_DOMAIN)?.as_deref().map(decode) {
-            Some(Ok(works)) => works,
+        let (works, let_go) = match store.read_state(CREWS_DOMAIN)?.as_deref().map(decode) {
+            Some(Ok(saved)) => saved,
             Some(Err(e)) => {
                 eprintln!("存档里的工程任务读不出，已跳过：{e}");
-                BTreeMap::new()
+                Default::default()
             }
-            None => BTreeMap::new(),
+            None => Default::default(),
         };
         Ok(Self {
             works,
+            let_go,
             ..Self::default()
         })
     }
@@ -49,13 +52,28 @@ impl CrewHost {
             let (depot, queue) = build.or_else(|| work.saved.clone()).unwrap_or_default();
             w.coords(depot);
             w.bytes(&queue);
+            let (post, queue) = work
+                .instant
+                .as_ref()
+                .map(Instant::encode)
+                .unwrap_or_default();
+            w.coords(post);
+            w.bytes(&queue);
+        }
+        if !self.let_go.is_empty() {
+            w.u32(self.let_go.len() as u32);
+            self.let_go.iter().for_each(|p| {
+                w.u64(p.0);
+            });
         }
         store.write_state(CREWS_DOMAIN, &w.finish())?;
         Ok(())
     }
 }
 
-fn decode(bytes: &[u8]) -> Result<BTreeMap<PlayerId, Work>, String> {
+type Saved = (BTreeMap<PlayerId, Work>, BTreeSet<PlayerId>);
+
+fn decode(bytes: &[u8]) -> Result<Saved, String> {
     let mut r = Reader::new(bytes);
     let mut out = BTreeMap::new();
     for _ in 0..r.u32()? {
@@ -75,14 +93,18 @@ fn decode(bytes: &[u8]) -> Result<BTreeMap<PlayerId, Work>, String> {
         }
         let depot = r.coords()?;
         let saved = Some((depot, r.bytes()?.to_vec())).filter(|(_, q)| !q.is_empty());
+        let post = r.coords()?;
+        let queue = r.bytes()?.to_vec();
+        let instant = (!queue.is_empty()).then(|| Instant::saved(post, queue));
         // 只剩返航的队伍不用再派。
-        if tasks.is_empty() && saved.is_none() {
+        if tasks.is_empty() && saved.is_none() && instant.is_none() {
             continue;
         }
         let mut work = Work {
             material: Some(name).filter(|n| !n.is_empty()),
             creative,
             saved,
+            instant,
             ..Work::default()
         };
         if !tasks.is_empty() {
@@ -90,8 +112,14 @@ fn decode(bytes: &[u8]) -> Result<BTreeMap<PlayerId, Work>, String> {
         }
         out.insert(player, work);
     }
+    let mut let_go = BTreeSet::new();
+    if !r.is_empty() {
+        for _ in 0..r.u32()? {
+            let_go.insert(PlayerId(r.u64()?));
+        }
+    }
     if !r.is_empty() {
         return Err("工程存档存在多余字节".into());
     }
-    Ok(out)
+    Ok((out, let_go))
 }

@@ -6,7 +6,7 @@ fn flat(p: I64Vec3) -> bool {
 
 fn at(x: f32) -> Blast {
     Blast {
-        at: Vec3::new(x, 60.5, 0.5),
+        at: DVec3::new(x.into(), 60.5, 0.5),
         charges: 1.,
     }
 }
@@ -61,7 +61,7 @@ fn many_charges_cost_no_more_than_one() {
     for step in 0..200 {
         let spots: Vec<Blast> = (0..40)
             .map(|k| Blast {
-                at: Vec3::new((k * 3) as f32 - 60., 62., (step % 20) as f32),
+                at: DVec3::new(f64::from(k * 3) - 60., 62., f64::from(step % 20)),
                 charges: 100.,
             })
             .collect();

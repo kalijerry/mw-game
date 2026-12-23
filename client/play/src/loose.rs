@@ -9,7 +9,7 @@ pub(crate) use crate::loose_ground::block_material_in;
 use crate::loose_ground::Ground;
 use crate::saving::Saving;
 use crate::survival::{Bindings, Mode, Survival};
-use glam::Vec3;
+use glam::{DVec3, Vec3};
 use mw_items::{ItemRegistry, ItemStack};
 use mw_mod_drops::{DropEnv, DropLocation, DropsSystem};
 use mw_save::{load_all, save_all, Persist, StateStore};
@@ -123,9 +123,9 @@ impl Loose {
     }
 
     /// 玩家从眼睛位置朝视线方向丢出一堆物品（普通世界）。
-    pub(crate) fn throw(&mut self, eye: Vec3, forward: Vec3, stack: ItemStack) {
+    pub(crate) fn throw(&mut self, eye: DVec3, forward: Vec3, stack: ItemStack) {
         self.drops.throw(
-            eye.as_dvec3().to_array(),
+            eye.to_array(),
             forward.to_array(),
             stack.item.0,
             stack.count,
@@ -148,11 +148,11 @@ impl Loose {
     pub(crate) fn throw_in(
         &mut self,
         loc: DropLocation,
-        eye: Vec3,
+        eye: DVec3,
         forward: Vec3,
         stack: ItemStack,
     ) {
-        let mut start = (eye + forward * 0.4).as_dvec3().to_array();
+        let mut start = (eye + (forward * 0.4).as_dvec3()).to_array();
         start[1] -= 0.2;
         let mut vel = (forward * 5.0).to_array();
         vel[1] += 1.5;
@@ -167,7 +167,7 @@ impl Loose {
         &mut self,
         ground: Ground<'_>,
         dt: f32,
-        eye: Vec3,
+        eye: DVec3,
         gravity: [f64; 3],
         sim: Option<&mw_world::sim_range::SimRange>,
         survival: Option<&mut Survival<'_>>,
@@ -188,7 +188,7 @@ impl Loose {
             self.drops.step_in(&overworld, dt, &env, &ground, &limit);
         }
         if let Some(s) = survival {
-            let body = crate::actions::body(eye).as_dvec3().to_array();
+            let body = crate::actions::body(eye).to_array();
             let drop_items = self.drops.items().cloned();
             self.drops
                 .attract_in_radius(&overworld, body, dt, self.magnet_radius, &|it, d, n| {

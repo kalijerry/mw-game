@@ -27,14 +27,14 @@ pub(crate) const VERTICES: VertexBufferLayout<'static> = VertexBufferLayout {
 pub(crate) struct PipelineSet {
     /// 不透明区块。最高档写几何贴图，其余直接写颜色。
     pub opaque: RenderPipeline,
-    /// 按几何贴图全屏打光，标准档以上才有。
+    /// 按几何贴图全屏打光，低档以上才有。
     pub light: Option<RenderPipeline>,
     /// 会动的部件，目标与 `opaque` 相同。着色器包没有这个入口时不画。
     pub parts: Option<RenderPipeline>,
     pub translucent: RenderPipeline,
-    /// 水面，标准档以上才有。它和 `clear` 一起代替 `translucent`。
+    /// 水面，低档以上才有。它和 `clear` 一起代替 `translucent`。
     pub water: Option<WaterPipelines>,
-    /// 冰和玻璃，标准档以上才有。
+    /// 冰和玻璃，低档以上才有。
     pub clear: Option<ClearPipelines>,
     pub sky: RenderPipeline,
     /// 近处的区块阴影，最高档把方块和草叶一起画。
@@ -47,19 +47,19 @@ pub(crate) struct PipelineSet {
     pub far_shadow: Option<RenderPipeline>,
     /// 玻璃的边框当实心的画，目标与 `opaque` 相同。着色器包没有这个入口时不画。
     pub frames: Option<RenderPipeline>,
-    /// 边框在近处阴影图里的影子，标准档以上才有。
+    /// 边框在近处阴影图里的影子，低档以上才有。
     pub frame_shadow: Option<RenderPipeline>,
     /// 阳光穿过玻璃后的颜色。
     pub stained: Option<RenderPipeline>,
-    /// 画灯影，标准档以上才有。
+    /// 画灯影，低档以上才有。
     pub lamp_shadow: Option<RenderPipeline>,
-    /// 画云图，内置高档才有。
+    /// 画云图，低档以上才有。
     pub clouds: Option<RenderPipeline>,
-    /// 画云影图，标准档以上才有。
+    /// 画云影图，低档以上才有。
     pub shade: Option<RenderPipeline>,
-    /// 画环境贴图最清楚的一级，标准档以上才有。
+    /// 画环境贴图最清楚的一级，低档以上才有。
     pub mirror: Option<RenderPipeline>,
-    /// 雾和光柱的两步，标准档以上才有。
+    /// 雾和光柱的两步，低档以上才有。
     pub air: Option<super::air::Pipelines>,
 }
 

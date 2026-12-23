@@ -1,7 +1,8 @@
 //! 联机登录页的键盘、文本输入与鼠标点击处理。
 
 use super::connect::{
-    ConnectPage, FOCUS_ADVANCED, FOCUS_BACK, FOCUS_MODE, FOCUS_REGISTER, FOCUS_RELAY, LIMITS, MODES,
+    ConnectPage, FOCUS_ADVANCED, FOCUS_BACK, FOCUS_LAN, FOCUS_MODE, FOCUS_REGISTER, FOCUS_RELAY,
+    LIMITS, MODES,
 };
 use crate::input::{Button, Key, UiEvent};
 use crate::title::action::TitleAction;
@@ -35,6 +36,11 @@ impl ConnectPage {
         let (x, y) = self.pointer;
         let [login, register, back] = self.buttons();
         let [toggle, mode] = self.advanced_buttons();
+        let row = (0..self.found.len()).find(|&i| self.lan_row(i).contains(x, y));
+        if let Some(i) = row {
+            self.sounds.push(UiSound::Click);
+            return (self.pick_lan(i), false);
+        }
         if toggle.contains(x, y) {
             self.advanced = !self.advanced;
             self.sounds.push(UiSound::Toggle(self.advanced));
@@ -107,6 +113,7 @@ impl ConnectPage {
                     self.sounds.push(UiSound::Back);
                     return (vec![], true);
                 }
+                i if i >= FOCUS_LAN => return (self.pick_lan(i - FOCUS_LAN), false),
                 _ => return (self.submit(false), false),
             },
             UiEvent::Key(Key::Backspace) => {

@@ -1,5 +1,5 @@
 //! 照服务端给的方块摆好空间，登记会转的部件。
-use super::{Spin, COAST};
+use super::{MirrorMotion, Spin, COAST};
 use crate::catalog::Catalog;
 use crate::fleet::{between, Berth, Fleet, State, RATE};
 use crate::ground::{cell, seen_pos};
@@ -64,9 +64,11 @@ pub(super) fn moor(fleet: &mut Fleet, spaces: &Spaces, catalog: &Catalog, v: &Ve
         })
         .collect();
     let old = fleet.berths.remove(&key);
-    let (pose, roll, steer, old_telemetry) = match old.map(|b| b.state) {
-        Some(State::Mirrored(pose, spin)) => (pose, spin.roll, spin.steer, spin.telemetry),
-        _ => (v.pose, 0.0, 0.0, None),
+    let (pose, roll, steer, old_telemetry, old_motion) = match old.map(|b| b.state) {
+        Some(State::Mirrored(pose, spin)) => {
+            (pose, spin.roll, spin.steer, spin.telemetry, spin.motion)
+        }
+        _ => (v.pose, 0.0, 0.0, None, Box::new(MirrorMotion::new())),
     };
     let spin = Spin {
         parts,
@@ -74,6 +76,7 @@ pub(super) fn moor(fleet: &mut Fleet, spaces: &Spaces, catalog: &Catalog, v: &Ve
         roll,
         steer,
         telemetry: old_telemetry,
+        motion: old_motion,
     };
     let berth = Berth {
         state: State::Mirrored(pose, spin),

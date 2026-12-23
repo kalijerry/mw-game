@@ -1,8 +1,11 @@
 //! 站点页里的分层俯视图：多方块结构哪格放对了、哪格还缺。
+//!
+//! 同时支持「全览平面」与「单层放大」两种模式，自适应暗/浅/经典三档外观。
 
-use crate::draw::{Align, DrawList, Rect};
-use crate::machine::Tone;
+use crate::draw::{Align, DrawList, FontStyle, Rect};
+use crate::skin::Look;
 use crate::theme::*;
+use crate::tokens::{Radius, FONT_CAPTION, FONT_MICRO};
 
 /// 一格最大和最小画多大。
 const CELL: f32 = 12.0;
@@ -66,6 +69,54 @@ pub(crate) fn fit(layers: &[Layer], width: f32, room: f32) -> f32 {
     cell
 }
 
+fn mark_color(out: &DrawList, mark: Mark) -> crate::draw::Color {
+    let tokens = out.look.tokens();
+    match mark {
+        Mark::Present => tokens.func_logistics.fg,
+        Mark::Missing => tokens.func_danger.fg,
+        Mark::Wrong => tokens.func_power.fg,
+        Mark::Controller => tokens.accent_primary.fg,
+    }
+}
+
+fn draw_layer_cells(out: &mut DrawList, layer: &Layer, x: f32, y: f32, side: f32) {
+    let tokens = out.look.tokens();
+    let classic = out.look == Look::Classic;
+    let ink = if side < 6.0 { side } else { side - 1.5 };
+    let rad = if classic || side < 6.0 {
+        Radius::R0.corners()
+    } else {
+        Radius::R1.corners()
+    };
+    let grid_r = Rect::new(x, y, layer.width as f32 * side, layer.depth as f32 * side);
+    if side >= 5.0 {
+        out.fill_rounded(grid_r, rad, tokens.surface_recessed);
+        out.frame_rounded(grid_r, rad, tokens.border_subtle, 1.0);
+    }
+    for &(col, row, mark) in &layer.cells {
+        let color = mark_color(out, mark);
+        let gap = (side - ink) * 0.5;
+        let cell = Rect::new(
+            x + col as f32 * side + gap,
+            y + row as f32 * side + gap,
+            ink,
+            ink,
+        );
+        if side < 6.0 || classic {
+            out.fill(cell, color);
+        } else {
+            out.fill_rounded(cell, Radius::R1.corners(), color);
+        }
+        if mark == Mark::Controller {
+            out.frame(
+                cell,
+                tokens.text_primary,
+                if side >= 8.0 { 1.5 } else { 1.0 },
+            );
+        }
+    }
+}
+
 pub(crate) fn draw(
     out: &mut DrawList,
     layers: &[Layer],
@@ -73,31 +124,80 @@ pub(crate) fn draw(
     width: f32,
     side: f32,
 ) {
+    let tokens = out.look.tokens();
     let (at, _) = place(layers, width, side);
-    // 格子太小就不留缝，免得只剩缝。
-    let ink = if side < 6.0 { side } else { side - 2.0 };
     for (layer, (dx, dy)) in layers.iter().zip(at) {
         let (x, y) = (origin.0 + dx, origin.1 + dy);
-        out.text(x, y, &layer.label, TEXT_SIZE, TEXT, Align::Left);
-        for &(col, row, mark) in &layer.cells {
-            let tone = match mark {
-                Mark::Present => Tone::Running,
-                Mark::Missing => Tone::Blocked,
-                Mark::Wrong => Tone::Waiting,
-                Mark::Controller => Tone::Quiet,
-            };
-            let color = crate::machine_status::color(tone).unwrap_or(TEXT);
-            let cell = Rect::new(
-                x + col as f32 * side,
-                y + LABEL_H + row as f32 * side,
-                ink,
-                ink,
-            );
-            out.fill(cell, color);
-            if mark == Mark::Controller {
-                out.frame(cell, ACCENT, 1.0);
-            }
+        out.styled_text(
+            x,
+            y,
+            &layer.label,
+            FONT_MICRO,
+            FontStyle::Semibold,
+            Some((layer.width as f32 * side).max(4.0 * TEXT_SIZE)),
+            tokens.text_secondary,
+            Align::Left,
+        );
+        draw_layer_cells(out, layer, x, y + LABEL_H, side);
+    }
+}
+
+/// 在给定矩形内居中放大绘制单个楼层，最大化利用空间并保持等比方格。
+pub(crate) fn draw_single_layer(out: &mut DrawList, layer: &Layer, rect: Rect) {
+    if rect.w <= 4.0 || rect.h <= 4.0 {
+        return;
+    }
+    let tokens = out.look.tokens();
+    let lw = layer.width.max(1) as f32;
+    let ld = layer.depth.max(1) as f32;
+    let pad = 6.0;
+    let max_w = (rect.w - 2.0 * pad).max(4.0);
+    let max_h = (rect.h - 2.0 * pad).max(4.0);
+    let side = (max_w / lw).min(max_h / ld).clamp(MIN_CELL, 28.0);
+    let total_w = lw * side;
+    let total_h = ld * side;
+    let x = rect.x + ((rect.w - total_w) * 0.5).floor();
+    let y = rect.y + ((rect.h - total_h) * 0.5).floor();
+    out.with_clip(rect, |out| {
+        draw_layer_cells(out, layer, x, y, side);
+    });
+    if side <= 3.0 {
+        let hint = format!("{}×{}", layer.width, layer.depth);
+        out.styled_text(
+            rect.right() - 4.0,
+            rect.bottom() - FONT_MICRO - 2.0,
+            hint,
+            FONT_MICRO,
+            FontStyle::MonoNumeric,
+            Some(rect.w - 8.0),
+            tokens.text_secondary,
+            Align::Right,
+        );
+    }
+}
+
+/// 绘制 4 色图例：已就位 / 缺失 / 错块 / 控制器。
+pub(crate) fn draw_legend(out: &mut DrawList, rect: Rect, labels: &[String; 4]) {
+    let tokens = out.look.tokens();
+    let marks = [Mark::Present, Mark::Missing, Mark::Wrong, Mark::Controller];
+    let slot_w = (rect.w / 4.0).max(28.0);
+    for (i, (mark, label)) in marks.iter().zip(labels.iter()).enumerate() {
+        let x = rect.x + i as f32 * slot_w;
+        let dot = Rect::new(x, rect.y + (rect.h - 8.0) * 0.5, 8.0, 8.0);
+        out.fill_rounded(dot, Radius::R1.corners(), mark_color(out, *mark));
+        if *mark == Mark::Controller {
+            out.frame(dot, tokens.text_primary, 1.0);
         }
+        out.styled_text(
+            x + 12.0,
+            rect.y + (rect.h - FONT_CAPTION) * 0.5,
+            label,
+            FONT_MICRO,
+            FontStyle::Regular,
+            Some((slot_w - 14.0).max(16.0)),
+            tokens.text_secondary,
+            Align::Left,
+        );
     }
 }
 
@@ -126,7 +226,6 @@ mod tests {
     #[test]
     fn big_drawings_shrink_to_the_room_they_get() {
         assert_eq!(fit(&[layer(10)], 300.0, 300.0), CELL);
-        // 142 格宽的厂房放进 344 宽的窗口。
         let wide = [layer(142)];
         assert!(fit(&wide, 344.0, 300.0) * 142.0 <= 344.0);
         let tall = vec![layer(16); 40];

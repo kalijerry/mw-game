@@ -2,7 +2,7 @@
 
 use crate::bot::{Bot, DT};
 use crate::diary::Doing;
-use glam::Vec3;
+use glam::{DVec3, Vec3};
 use mw_play::{FrameOutput, VoxelGame};
 use mw_player::FrameInput;
 
@@ -31,12 +31,12 @@ fn nearest_foe(game: &VoxelGame, from: Vec3, within: f32, seen_from: Option<Vec3
     game.actor_instances(1.0)
         .into_iter()
         .filter(|a| a.kind_name.contains("mob_"))
-        .map(|a| ((Vec3::from(a.pos) - from).length(), a))
-        .filter(|(d, a)| *d < within && seen(a.pos, a.height))
+        .map(|a| ((DVec3::from(a.pos) - from.as_dvec3()).length() as f32, a))
+        .filter(|(d, a)| *d < within && seen(a.pos.map(|v| v as f32), a.height))
         .min_by(|a, b| a.0.total_cmp(&b.0))
         .map(|(_, a)| Foe {
             kind_name: a.kind_name,
-            pos: a.pos,
+            pos: a.pos.map(|v| v as f32),
             height: a.height,
         })
 }

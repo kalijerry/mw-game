@@ -12,6 +12,9 @@ pub fn session_cmd(cmd: RemoteCmd) -> SessionCmd {
             arg: text,
         },
         RemoteCmd::Pickup { drop_id } => SessionCmd::Pickup { drop_id },
+        RemoteCmd::Enchant(op) => {
+            SessionCmd::Enchant(mw_network::authority::EnchantCmd::from_op(&op))
+        }
         RemoteCmd::Attack { actor_id } => SessionCmd::Attack { actor_id },
         RemoteCmd::Boat { op, id, pos_mm } => SessionCmd::Boat { op, id, pos_mm },
         RemoteCmd::Vehicle { op, id, pos } => SessionCmd::Vehicle { op, id, pos },
