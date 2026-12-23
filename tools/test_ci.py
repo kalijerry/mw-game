@@ -2,9 +2,11 @@
 
 import os
 from pathlib import Path
+import re
 import shutil
 import subprocess
 import tempfile
+import tomllib
 import unittest
 
 SCRIPTS = Path(__file__).resolve().parent / "ci"
@@ -14,7 +16,7 @@ class QuickCheck(unittest.TestCase):
     def setUp(self):
         tmp = tempfile.TemporaryDirectory()
         self.addCleanup(tmp.cleanup)
-        self.root = Path(tmp.name)
+        self.root = Path(tmp.name).resolve()
         shutil.copytree(SCRIPTS, self.root / "tools/ci")
         for name in ("bin", "network", "client"):
             (self.root / name).mkdir()
@@ -107,3 +109,12 @@ class QuickCheck(unittest.TestCase):
         self.stub("cargo", "exit 7")
         self.execute("play", "read", "build", ok=False)
         self.execute("play", "unknown", ok=False)
+
+    def test_root_toolchain_matches_ci_script(self):
+        repo = SCRIPTS.parents[1]
+        with (repo / "rust-toolchain.toml").open("rb") as f:
+            channel = tomllib.load(f)["toolchain"]["channel"]
+        script = (SCRIPTS / "rust.sh").read_text(encoding="utf-8")
+        match = re.search(r"root\|network\)\s+version=([^\s;]+)", script)
+        self.assertIsNotNone(match)
+        self.assertEqual(channel, match.group(1))

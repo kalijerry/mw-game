@@ -52,6 +52,8 @@ from pack_machines_heavy import heavy_machine_tiles
 from pack_mobs import mob_tiles
 from pack_player import player_tiles
 from pack_creatures import creature_tiles
+from pack_creature_models import write_creature_models
+from pack_player_models import write_player_models
 from pack_icons_index import write_icons
 from pack_manifest import ICON_SOURCES, blocks, write_manifests
 from pack_palette import TILE, save, upscale
@@ -101,6 +103,7 @@ MORE_ITEMS = ("bread", "wooden_hoe", "trough", "pen_fence", "raw_meat", "cooked_
               "silicon_brick", "pv_junction", "pv_cell", "pv_junction_coated", "pv_cell_fine",
               "panel_filmed", "panel_exposed", "panel_array", "panel_cell", "panel_module", "panel_lit", "panel_thin",
               "display_panel", "display_panel_fine",
+              "servo_motor", "joint_reducer", "flat_coil", "joint_module", "sensor_head", "carrier_untested", "builder_untested", "robot_carrier", "robot_builder",
               "rocket_tank", "rocket_tank_printed", "rocket_engine_raw", "rocket_engine", "rocket_stage", "rocket_booster", "rocket_booster_used",
               "collector_satellite", "propellant_can", "rocket_sounding", "rocket_carrier", "rocket_reusable",
                "aero_skin", "fuselage_section", "fuselage_painted", "airframe_joined", "plane_untested", "carbon_tow", "composite_green",
@@ -217,6 +220,8 @@ def generate(out, size=16, repaint=None):
     write_maps(out / "textures" / "block", surfaces)
     write_manifests(out, advance, size, templates(), with_rigs(with_emission(blocks(), surfaces)))
     write_rigs(out)
+    write_creature_models(out)
+    write_player_models(out)
     # Block items without a hand-drawn icon, and every prop: an isometric view of the block itself.
     modeled = block_icons(out, registered_items(), hand_drawn, size, [*MODEL_ICONS, *chest_blocks()])
     for name, img in modeled.items():

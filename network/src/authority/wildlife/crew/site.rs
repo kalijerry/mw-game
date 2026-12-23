@@ -7,8 +7,8 @@ use crate::authority::exec_blocks::inside;
 use crate::authority::state::AuthorityState;
 use crate::authority::terrain::bulk::group;
 use anyhow::Result;
-use mw_crew::{Haul, Outcome, Site, Stall, Task};
-use mw_mod_containers::{supply_stage, ContainersStage};
+use mw_crew::{Haul, Outcome, Robots, Site, Stall, Task, BUILDER_ITEM, CARRIER_ITEM};
+use mw_mod_containers::{supply_stage, supply_stock, ContainersStage};
 use mw_session::PlayerId;
 use mw_world::{BlockId, BlockPos, Coord, AIR};
 
@@ -146,6 +146,15 @@ impl Site for Yard<'_> {
         if let Some(build) = self.build.take() {
             self.unload(build, id);
             self.build = Some(build);
+        }
+    }
+
+    fn robots(&mut self) -> Robots {
+        let held = supply_stock(&self.st.chests.containers, &[self.stock.depot]);
+        let count = |name| held.get(name).copied().unwrap_or(0);
+        Robots {
+            air: count(CARRIER_ITEM),
+            ground: count(BUILDER_ITEM),
         }
     }
 

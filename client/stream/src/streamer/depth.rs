@@ -19,6 +19,10 @@ pub(super) const MOST: usize = 16;
 
 /// 主线程每帧的工作量基数是按这么长的一帧定的，帧更长时按比例放宽。
 const BASE_FRAME: Duration = Duration::from_millis(8);
+/// 赶工时主线程每帧的工作量放大几倍。眼前一片空白时，宁可掉一点帧也要快点铺满。
+const RUSH: u32 = 3;
+/// 赶工最长持续多久。通常远没到就铺完了。
+const RUSH_FOR: Duration = Duration::from_secs(4);
 
 /// 最近的帧间隔和各种任务的平均耗时。
 #[derive(Default)]
@@ -28,11 +32,16 @@ pub(super) struct Depth {
     frame: Duration,
     /// 各种任务的平均耗时，还没做过时为零。
     job: [Duration; 3],
+    /// 刚传送完的赶工期到什么时候，见 [`Depth::rush`]。
+    rush_until: Option<Instant>,
 }
 
 impl Depth {
     /// 每次 `update` 开头调用一次。
     pub(super) fn tick(&mut self, now: Instant, worker_ns: &[AtomicU64; 6]) {
+        if self.rush_until.is_some_and(|until| now >= until) {
+            self.rush_until = None;
+        }
         if let Some(last) = self.last.replace(now) {
             let frame = now.duration_since(last).min(LONGEST_FRAME);
             self.frame = (self.frame * 3 + frame) / 4;
@@ -43,15 +52,37 @@ impl Depth {
         }
     }
 
+    /// 开始赶工：玩家跳到了一片没载入的地方。
+    pub(super) fn rush(&mut self, now: Instant) {
+        self.rush_until = Some(now + RUSH_FOR);
+    }
+
+    /// 赶工结束：活干完了。
+    pub(super) fn calm(&mut self) {
+        self.rush_until = None;
+    }
+
+    pub(super) fn rushing(&self) -> bool {
+        self.rush_until.is_some()
+    }
+
+    fn haste(&self) -> u32 {
+        if self.rushing() {
+            RUSH
+        } else {
+            1
+        }
+    }
+
     /// 主线程一帧做多少件事：帧长不超过 [`BASE_FRAME`] 时是 `base`，更长时按比例增加。
     pub(super) fn per_frame(&self, base: usize) -> usize {
         let scaled = self.frame.as_nanos() * base as u128 / BASE_FRAME.as_nanos();
-        usize::try_from(scaled).unwrap_or(base).max(base)
+        usize::try_from(scaled).unwrap_or(base).max(base) * self.haste() as usize
     }
 
     /// 主线程一帧花多久：同样按帧长放宽，占一帧的比例不变。
     pub(super) fn time_per_frame(&self, base: Duration) -> Duration {
-        base.max(base.mul_f64(self.frame.div_duration_f64(BASE_FRAME)))
+        base.max(base.mul_f64(self.frame.div_duration_f64(BASE_FRAME))) * self.haste()
     }
 
     /// `threads` 个线程、基数为 `base` 时，这种任务同时最多派多少个。不少于 `base`。
@@ -98,6 +129,16 @@ mod tests {
             depth.per_frame(24)
         };
         assert_eq!([0, 4, 8, 16, 32].map(work), [24, 24, 24, 48, 96]);
+    }
+
+    #[test]
+    fn a_rush_multiplies_main_thread_work_until_it_ends() {
+        let (mut depth, start) = (Depth::default(), Instant::now());
+        let ns: [AtomicU64; 6] = Default::default();
+        depth.rush(start);
+        assert_eq!(depth.per_frame(24), 24 * RUSH as usize);
+        depth.tick(start + RUSH_FOR, &ns);
+        assert_eq!(depth.per_frame(24), 24);
     }
 
     #[test]

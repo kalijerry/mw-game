@@ -5,14 +5,14 @@
 mod blocks;
 
 use crate::catalog::Catalog;
-use crate::fleet::{between, Fleet, State, RATE};
+use crate::fleet::{Fleet, State};
 use crate::ground::{footprint, seen_pos};
 use crate::guess::Guess;
 use crate::helm::{HelmAsk, HelmTell};
 use crate::lead::{Fix, Lead, Scene};
 use crate::seen::VehicleFrame;
 use crate::slip::Slip;
-use blocks::{fill, moor};
+use blocks::{at, fill, moor, step_at};
 use mw_motion::Pose;
 use mw_space_store::{SpaceKey, Spaces};
 use mw_vehicle::{Cell3, Controls, Part};
@@ -26,7 +26,7 @@ const MOST_LAG: f64 = 500.0;
 /// 差了这么多毫秒就直接跳过去，不慢慢追。
 const JUMP: f64 = 1000.0;
 /// 新的一份迟迟不来时，照原来的速度最多再走多少毫秒。
-const COAST: f64 = 150.0;
+pub(super) const COAST: f64 = 150.0;
 /// 每辆留多少份姿态。
 const KEEP: usize = 16;
 /// 前轮打满时的转角，弧度。
@@ -102,7 +102,15 @@ impl Playback {
         if now < self.latest {
             return stirred;
         }
-        if self.latest > 0.0 && now > self.latest {
+        let was_empty = self.tracks.is_empty();
+        if was_empty || frame.vehicles.is_empty() {
+            // 空闲态长间隔（如 250 ms）或刚从空闲恢复时不计入活跃帧间隔，
+            // 防止新出现的短距无核心下落体继承高滞后导致画面停滞闪现。
+            self.gap = 0.0;
+            if was_empty {
+                self.clock = None;
+            }
+        } else if self.latest > 0.0 && now > self.latest {
             let gap = (now - self.latest).min(MOST_LAG);
             self.gap += (gap - self.gap) * if gap > self.gap { 0.5 } else { 0.05 };
         }
@@ -269,27 +277,4 @@ impl Playback {
             }
         }
     }
-}
-
-/// 服务端时间 `ms` 时物理走完了第几步。
-fn step_at(ms: f64) -> u64 {
-    ms.max(0.0) as u64 * RATE / 1000
-}
-
-/// 某一刻的姿态。比最早的还早就取最早的，比最新的还晚就照速度再走一点。
-fn at(samples: &VecDeque<(f64, Pose)>, clock: f64) -> Option<Pose> {
-    let (last_at, last) = samples.back()?;
-    if clock >= *last_at {
-        let more = (clock - last_at).min(COAST) / 1000.0;
-        return Some(Pose {
-            at: std::array::from_fn(|i| last.at[i] + last.velocity[i] * more),
-            ..*last
-        });
-    }
-    let next = samples.iter().position(|(t, _)| *t > clock)?;
-    let Some(before) = next.checked_sub(1) else {
-        return Some(samples[0].1);
-    };
-    let ((a, from), (b, to)) = (samples[before], samples[next]);
-    Some(between(&from, &to, (clock - a) / (b - a)))
 }

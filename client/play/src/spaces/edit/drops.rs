@@ -1,16 +1,14 @@
 //! 附着空间（大环与载具）内的掉落物物理步进：按有理 120 Hz 固定步推进，参考系样本与服务端同源。
 
-use super::SpaceHost;
 use crate::game::VoxelGame;
 use glam::Vec3;
 use mw_mod_drops::{
-    outside_vehicle_bounds, release_to_outer_vel, DropEnv, DropLocation, Field, MaterialDef,
-    MaterialId, DEFAULT_DIM, DROPS_ID,
+    outside_vehicle_bounds, release_to_outer_vel, CellBox, DropEnv, DropLocation, Field,
+    MaterialDef, MaterialId, DEFAULT_DIM, DROPS_ID,
 };
 use mw_motion::{Pose, Time};
 use mw_physics::FIXED_DT;
 use mw_space_store::{Space, SpaceKey};
-use mw_space_walk::ring_shape_of;
 use mw_world::{BlockPos, BlockRegistry, Coord};
 use std::collections::BTreeSet;
 
@@ -24,6 +22,10 @@ impl Field for SpaceField<'_> {
     fn solid(&self, c: [Coord; 3]) -> bool {
         let b = self.space.get(BlockPos::new(c[0], c[1], c[2]));
         self.reg.is_solid(b) && !self.reg.is_liquid(b)
+    }
+
+    fn boxes(&self, c: [Coord; 3]) -> Option<Vec<CellBox>> {
+        crate::loose_ground::block_boxes(self.space, self.reg, c)
     }
 
     fn wet(&self, c: [Coord; 3]) -> bool {
@@ -43,24 +45,6 @@ impl Field for SpaceField<'_> {
     fn material(&self, c: [Coord; 3]) -> MaterialDef {
         let b = self.space.get(BlockPos::new(c[0], c[1], c[2]));
         crate::loose::block_material_in(self.reg, Some(b), self.physics).1
-    }
-}
-
-impl SpaceHost {
-    /// 为附着空间构造真实物理参考系样本（大环取解析 `Drive` 导数，载具取实际物理步状态）。
-    ///
-    /// 严禁使用渲染插值姿态 `shown`。
-    pub(super) fn drop_env(&self, key: SpaceKey, step_ms: u64) -> Option<DropEnv> {
-        let space = self.spaces.get(key)?;
-        if let Some(ring) = self.rings.get(&key) {
-            let now = Time::from_ms(i64::try_from(step_ms).unwrap_or(i64::MAX));
-            let ext_g = self.ring_external_gravity(key, mw_physics::DEFAULT_BASE_GRAVITY);
-            let shape = ring_shape_of(space);
-            let (placed, sample) = ring.frame_sample_for(shape, now, ext_g)?;
-            return Some(DropEnv::vacuum(sample).with_grid(placed.grid));
-        }
-        let sample = self.yard.as_ref()?.fleet.frame_sample(key)?;
-        Some(DropEnv::vacuum(sample))
     }
 }
 
@@ -120,9 +104,18 @@ impl VoxelGame {
             return;
         }
         let dt = FIXED_DT as f32;
+        let sim_range = self.sim_range();
+        let riding = self.on_space_motion().map(|(k, _)| k);
         for step in f0..f1 {
             let step_ms = ((step + 1) * 25).div_ceil(3) as u64;
             for &key in &keys {
+                if !self
+                    .dim
+                    .spaces
+                    .drop_space_active(key, step_ms, riding, &sim_range)
+                {
+                    continue;
+                }
                 if let Some(env) = self.dim.spaces.drop_env(key, step_ms) {
                     self.step_space_drops(key, &env, dt);
                 }
