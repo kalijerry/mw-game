@@ -26,6 +26,7 @@ pub mod light;
 pub mod mesh;
 pub mod mist;
 pub mod models;
+pub mod monitor;
 pub mod mood;
 pub mod parts;
 pub mod parts_spec;

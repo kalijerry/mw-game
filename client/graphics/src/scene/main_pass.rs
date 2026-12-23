@@ -96,6 +96,13 @@ impl Renderer {
                 t.mark(encoder, name);
             }
         }
+        if let Some(v) = voxels {
+            self.monitors
+                .prepare(&s.device, &s.queue, encoder, v, &inputs);
+            if let Some(t) = timer {
+                t.mark(encoder, "monitors");
+            }
+        }
         let shafts = voxels.and_then(|v| v.shaft_source());
         let single = images.scene.as_ref().map_or(target, |i| &i.view);
         let deferred = voxels.filter(|v| v.caps().deferred);
@@ -157,7 +164,9 @@ impl Renderer {
             v.draw_planar(encoder, timer, fixed.any().then_some(&cubes));
         }
         let effects = &self.effects;
+        let monitors = &self.monitors;
         let far = |pass: &mut RenderPass<'_>| {
+            monitors.draw(pass);
             for (name, effect) in effects {
                 effect.draw(pass);
                 if let Some(t) = timer {

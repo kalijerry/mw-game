@@ -10,5 +10,5 @@ pub const MANIFEST: mw_runtime::PackManifest = mw_runtime::PackManifest {
     deps: &[],
     conflicts: &[],
     namespaces: &["camera"],
-    domains: &[CAMERA_ID],
+    domains: &[CAMERA_ID, crate::SCREEN_ID],
 };

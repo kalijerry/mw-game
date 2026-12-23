@@ -5,6 +5,7 @@
 //! 加一个场景：在 `scenes.rs`（或新文件）写搭建函数，在 [`TRIALS`] 加一行，补语言包。
 
 mod creatures;
+mod monitor;
 mod scenes;
 mod stage;
 mod storage;
@@ -51,6 +52,15 @@ pub const TRIALS: &[Trial] = &[
         items: &[("wooden_sword", 1)],
         look: (0., -0.2),
         scene: Scene::Flat(creatures::build),
+    },
+    Trial {
+        id: "monitor",
+        creative: true,
+        flying: false,
+        top_tier: false,
+        items: &[("camera_probe", 4), ("monitor_screen", 16)],
+        look: (0., 0.),
+        scene: Scene::Flat(monitor::build),
     },
     Trial {
         id: "vehicles",
