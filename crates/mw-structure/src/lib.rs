@@ -33,6 +33,7 @@ pub mod power_plants;
 pub mod resolver_blueprint;
 pub mod rotor;
 mod scan;
+mod shared;
 pub mod smelter_blueprint;
 pub mod star_forge_blueprint;
 pub mod star_forge_rotors;
@@ -46,6 +47,7 @@ pub use data::BlueprintError;
 pub use event::StructureEvent;
 pub use memory::Remembered;
 pub use plan::PlanCell;
+pub use shared::SharedBlueprint;
 pub use tracker::Structures;
 
 /// 多方块结构状态变化事件值，可供订阅该事件的其他系统跨模块读取。

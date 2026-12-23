@@ -80,7 +80,7 @@ pub fn state_json(s: &Session) -> Value {
         "held": held.unwrap_or_else(|| json!({"slot": s.inv.selected, "item": Value::Null, "count": 0})),
         "target": target,
         "target_actor": target_actor,
-        "game_time_ms": s.game.clock_ms(),
+        "game_time_ms": s.clock_ms(),
         "day_time": env.phase_ms,
         "weather": env.weather,
     })

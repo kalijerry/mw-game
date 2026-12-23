@@ -8,6 +8,8 @@ use mw_coord::{coord, Coord};
 use mw_mod_actors::Op as ActorOp;
 use mw_runtime::{ActorPose, MemoryStore};
 use mw_session::PlayerId;
+mod crossing;
+
 const A: ChunkPos = ChunkPos::new(0, 0, 0);
 const B: ChunkPos = ChunkPos::new(-1, 0, 0);
 const KEY: [u8; 32] = [7; 32];

@@ -14,10 +14,12 @@ const APPEARANCE_ONLY: [&str; 2] = ["base:plate_casing", "base:plate_brick"];
 /// 天气铺出来的方块拆掉不给东西，否则下雪等于白送雪块。
 const NO_DROP: [&str; 1] = ["base:snow_layer"];
 
-/// 农耕玩法包的耕地与作物阶段通过 `FarmPack::on_break_block` 动态结算掉落。
+/// 农耕玩法包的耕地、作物阶段与野生植物通过 `FarmPack::on_break_block` 动态结算掉落。
 #[cfg(feature = "farm")]
-const FARM_DYNAMIC_DROPS: [&str; 5] = [
+const FARM_DYNAMIC_DROPS: [&str; 6] = [
     "base:farmland",
+    // 割过的纤维草还没长回来，拆了本来就不给东西（完整的那丛给两根纤维）。
+    "base:wild_fiber_grass_cut",
     "base:crop_wheat_s1",
     "base:crop_wheat_s2",
     "base:crop_wheat_s3",

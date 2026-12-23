@@ -15,6 +15,10 @@ use parse::{default_token_color, load_manifest_file, token_for_color};
 use std::collections::{HashMap, HashSet};
 use std::fs;
 use std::path::{Path, PathBuf};
+use std::sync::atomic::{AtomicU64, Ordering};
+
+/// 全局单调递增的皮肤修订号生成器，确保热切换任意自定义材质包时 `PaintCache` 必然失效重绘。
+static NEXT_SKIN_REV: AtomicU64 = AtomicU64::new(1);
 
 /// 解析并上传后的材质包界面皮肤。
 pub struct GuiSkin {
@@ -194,7 +198,11 @@ impl GuiSkin {
             );
             textures.insert(tex_name, (handle, [img.width as u32, img.height as u32]));
         }
-        let revision = u64::from(!color_overrides.is_empty() || !textures.is_empty());
+        let revision = if !color_overrides.is_empty() || !textures.is_empty() {
+            NEXT_SKIN_REV.fetch_add(1, Ordering::Relaxed)
+        } else {
+            0
+        };
         Self {
             manifest,
             color_overrides,
@@ -211,6 +219,11 @@ impl GuiSkin {
     /// 返回当前生效的配色覆盖数（仅含与默认包不同的项）。
     pub fn color_override_count(&self) -> usize {
         self.color_overrides.len()
+    }
+
+    /// 返回当前与默认包不同的配色覆盖映射表（供主题桥同步 `egui::Visuals`）。
+    pub fn color_overrides(&self) -> &HashMap<String, Color> {
+        &self.color_overrides
     }
 
     /// 若 `element` 对应的皮肤贴图已被覆盖，返回 `true`。

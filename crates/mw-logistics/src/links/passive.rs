@@ -2,6 +2,7 @@
 //! 这时只记到期时刻，等到期、存档或换线时才补齐进度。
 //! 空线的来源若能报告补货（[`crate::store::ItemStore::supply_watch`]），补货前也不再去取。
 
+mod resting;
 use crate::belt::LineState;
 use crate::client::{ItemLink, Shared};
 use crate::store::ItemStore;
@@ -39,8 +40,11 @@ impl Idle {
         self.empty && link.pump.is_none() && link.line.is_empty()
     }
 
-    fn rests(&self, link: &ItemLink) -> bool {
-        self.empty && self.count() == self.seen && self.knows(link) && self.still_empty(link)
+    fn rests(&self, link: &ItemLink, skip_count: bool) -> bool {
+        self.empty
+            && (skip_count || self.count() == self.seen)
+            && self.knows(link)
+            && self.still_empty(link)
     }
 
     /// 处理完一条线后记下它是否空着。`before` 是处理前的计数。
@@ -74,11 +78,17 @@ pub(crate) struct Sleepers {
     ready: Vec<usize>,
     // 其余线各自在一个到期桶里，换线时整个索引失效。
     due: BTreeMap<u64, Vec<usize>>,
+    // 托管模式下确认空着且等待补货计数变化的线。
+    resting: Vec<usize>,
+    scratch: Vec<usize>,
     now: u64,
     // 与线一一对应。
     idle: Vec<Idle>,
     // 已索引的线数。线集被直接增删时与实际不符，索引整体重建。
     known: usize,
+    // 上一次整趟扫描未见任何补货时的全局计数。
+    epoch: u64,
+    epoch_valid: bool,
 }
 
 impl Sleepers {
@@ -87,34 +97,47 @@ impl Sleepers {
         self.ready.clear();
         self.ready.extend(0..count);
         self.due.clear();
+        self.resting.clear();
         self.now = 0;
         self.idle.clear();
         self.idle.resize_with(count, Idle::default);
         self.known = count;
+        self.epoch_valid = false;
     }
 
     pub(crate) fn advance(&mut self, lines: &mut [ItemLink], now: u64) {
-        self.advance_with(lines, now, |link| link.deliver(now));
+        self.advance_with_managed(lines, now, false, |link| link.deliver(now));
     }
 
     /// 与 [`Self::advance`] 相同，但每次处理一条线时交给 `visit`，
     /// 供泵的脉冲在原来的线序里穿插。
-    pub(crate) fn advance_with(
+    pub(crate) fn advance_with_managed(
         &mut self,
         lines: &mut [ItemLink],
         now: u64,
+        managed: bool,
         mut visit: impl FnMut(&mut ItemLink),
     ) {
         if self.known != lines.len() {
             self.reset(lines.len());
         }
+        if !managed {
+            self.wake_resting();
+        }
+        let start_epoch = crate::supply::epoch();
+        if managed {
+            self.poll_resting(lines, start_epoch);
+        }
+        let mut skip_count = self.epoch_valid && start_epoch == self.epoch;
         // 同一时刻开工可能腾出空间。没有休眠线时连续扫描，下一次时间推进
         // 再分桶，避免空管或全线堵塞时在每次回调中都重建索引。
         let last = self.now;
-        let mut visit = |link: &mut ItemLink, idle: &mut Idle| {
-            if idle.rests(link) {
+        let mut visit = |link: &mut ItemLink, idle: &mut Idle, skip: &mut bool| {
+            if idle.rests(link, *skip) {
                 return false;
             }
+            // 一旦真正访问了某条线，它可能往别的来源里写货，本趟剩余线不再跳过计数校验。
+            *skip = false;
             if idle.empty {
                 // 补货前的每次回调都取不到货，从上一次回调的时刻接着走。
                 link.line.coast(last.saturating_sub(link.line.now_ms()));
@@ -128,40 +151,25 @@ impl Sleepers {
             idle.note(link, before);
             true
         };
-        if now == self.now && self.due.is_empty() {
+        if now == self.now && self.due.is_empty() && (!managed || self.resting.is_empty()) {
             for (link, idle) in lines.iter_mut().zip(&mut self.idle) {
-                visit(link, idle);
+                visit(link, idle, &mut skip_count);
             }
+            self.save_epoch(start_epoch);
             return;
         }
         self.now = now.max(self.now);
-        let mut wake = false;
+        let prev = self.ready.len();
         while self.due.first_key_value().is_some_and(|(&t, _)| t <= now) {
             self.ready.extend(self.due.pop_first().unwrap().1);
-            wake = true;
         }
         if self.ready.is_empty() {
+            self.save_epoch(start_epoch);
             return;
         }
-        if wake {
-            // 可能有多条线抢同一个箱子。到期顺序不替代原有的端口访问顺序。
-            self.ready.sort_unstable();
-        }
-        let (due, idle) = (&mut self.due, &mut self.idle);
-        self.ready.retain(|&i| {
-            let link = &mut lines[i];
-            if !visit(link, &mut idle[i]) {
-                return true;
-            }
-            if link.pump.is_some() || !link.line.advance_in_flight(0, false) {
-                return true;
-            }
-            let Some(t) = link.line.next_event_ms() else {
-                return true;
-            };
-            due.entry(t).or_default().push(i);
-            false
-        });
+        self.sort_ready(prev);
+        self.drain_ready(lines, managed, start_epoch, visit, &mut skip_count);
+        self.save_epoch(start_epoch);
     }
 
     /// 把休眠线的段内进度补到当前时钟。只动未到期的包裹，不碰端口。

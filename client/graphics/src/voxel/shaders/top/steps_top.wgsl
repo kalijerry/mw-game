@@ -14,3 +14,5 @@ const TAPS_WAVE = 8;         // 水面的波纹
 const PLANAR_STEPS = 8.;     // 在倒影画面里对准波面
 const GLASS_STEPS = 48;      // 在画面里找玻璃的倒影
 const ICE_STEPS = 96;        // 在画面里找冰的倒影
+const SMOOTH_STEPS = 72.;     // 高清贴图的凹凸：视线最多走几步，多数几步就停
+const SMOOTH_SUN_STEPS = 12.; // 高清贴图的凹凸：朝太阳走几步
