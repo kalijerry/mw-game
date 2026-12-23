@@ -8,8 +8,15 @@ publish.workspace = true
 [features]
 # 游戏层带工厂时，机器动静和管线货物也要装。
 factory = ["mw-play/factory"]
+# 不开窗口接进程内服务（对照测试、自动代玩）。
+headless = ["factory", "dep:glam", "dep:mw-items", "dep:mw-save", "dep:mw-scene", "dep:mw-stream"]
 
 [dependencies]
+glam = { workspace = true, optional = true }
+mw-items = { path = "../../crates/mw-items", optional = true }
+mw-save = { path = "../../crates/mw-save", optional = true }
+mw-scene = { workspace = true, optional = true }
+mw-stream = { path = "../stream", optional = true }
 mw-net = { path = "../net" }
 mw-network = { path = "../../network", default-features = false }
 mw-play = { path = "../play", default-features = false }

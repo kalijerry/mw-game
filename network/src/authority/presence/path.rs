@@ -5,6 +5,7 @@
 //! 直到客户端退回来重新走，免得同一个错误把人连拉几次。
 use super::motion::{clear_with_height, Budget, CROUCH_HEIGHT, STAND_HEIGHT};
 use super::stats::RejectReason;
+use super::stuck;
 use super::{aboard, chunk, lift, physics, Entry, PlayerPath, PlayerPose, Presence};
 use crate::authority::state::AuthorityState;
 use crate::dimension::DimScope;
@@ -276,7 +277,8 @@ impl AuthorityState {
         else {
             return try_lift().ok_or(RejectReason::Speed);
         };
-        if !clear_with_height(self, ticket, from, to, height)
+        if !(clear_with_height(self, ticket, from, to, height)
+            || stuck::climbs_out(self, ticket, from, to, height))
             || !aboard::beside(self, ticket, from, to, ms, proposed.crouching)
         {
             return try_lift().ok_or(RejectReason::Collision);

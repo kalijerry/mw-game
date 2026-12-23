@@ -1,0 +1,146 @@
+//! 接进程内服务玩（`--hosted`）：收发、服务端世界的推进，和画面这边本来由界面做的事——
+//! 开箱开炉后取内容、右键机器后按内容执行。代玩怎么用它见 `server.rs`。
+
+use crate::path::mid;
+use mw_net_glue::Headless;
+use mw_play::{FrameOutput, LockWindow, QuickReply, VoxelGame};
+use mw_stream::StreamConfig;
+use mw_world::BlockPos;
+use std::path::Path;
+use std::time::{Duration, Instant};
+
+/// 使用方块的工厂命令编码。
+const USE: u8 = 5;
+/// 开着的容器隔几帧向服务端要一次内容。
+const BOX_EVERY: u32 = 20;
+/// 离开着的容器超过这么远就当窗口关了。
+const BOX_REACH: f32 = 8.0;
+/// 一帧至少占的墙钟时间。会话线程要趁这段时间收发；服务端按步子之间的墙钟间隔核对走得
+/// 快不快，跑得比这快，正常走路会被当成超速拉回去。
+const FRAME: Duration = Duration::from_millis(16);
+
+/// 接着的服务。
+pub(crate) struct Link {
+    pub(crate) net: Headless,
+    dir: std::path::PathBuf,
+    /// 最近打开的箱子或熔炉。
+    pub(crate) boxed: Option<BlockPos>,
+    pub(crate) since_box: u32,
+    /// 右键过、还没回话的机器。
+    pub(crate) opening: Option<BlockPos>,
+    /// 还没推进服务端世界的空帧数。
+    idle: u32,
+    /// 上一帧做完的时刻。
+    last: Instant,
+}
+
+impl Link {
+    /// 建好新世界后交给进程内服务开。
+    pub(crate) fn open(
+        dir: &Path,
+        seed: i64,
+        cfg: StreamConfig,
+    ) -> Result<(Self, VoxelGame), String> {
+        let mut made = VoxelGame::open(Some(dir.to_owned()), seed, cfg.clone())?;
+        made.save()?;
+        drop(made);
+        let (net, game) = Headless::open(dir, cfg, false)?;
+        let link = Self {
+            net,
+            dir: dir.to_owned(),
+            boxed: None,
+            since_box: 0,
+            opening: None,
+            idle: 0,
+            last: Instant::now(),
+        };
+        Ok((link, game))
+    }
+
+    /// 一帧之后：接住右键开出的窗口，发出操作，世界走一拍。
+    pub(crate) fn after(
+        &mut self,
+        game: &mut VoxelGame,
+        out: &FrameOutput,
+        dt: f32,
+    ) -> Result<(), String> {
+        if let Some(at) = out.chest.or(out.furnace) {
+            self.boxed = Some(at);
+            self.net.query_chest([at.x, at.y, at.z]);
+            self.since_box = 0;
+        }
+        if let Some(at) = out.opened {
+            self.opening = Some(at);
+            self.net.query_machine([at.x, at.y, at.z]);
+        }
+        self.answer(game)?;
+        self.net.send(game, dt);
+        // 只等区块的空帧不算时间，但隔一阵也推一拍，免得服务端停着不动。
+        self.idle += 1;
+        if dt > 0.0 || self.idle >= 25 {
+            self.idle = 0;
+            self.net.tick()?;
+        }
+        // 走开了就当窗口关了：离远以后那一格认不出是什么，回话也不能乱装。
+        let me = game.player().body.pos.as_vec3();
+        if self
+            .boxed
+            .is_some_and(|at| me.distance(mid(at)) > BOX_REACH)
+        {
+            self.boxed = None;
+        }
+        if dt > 0.0 {
+            self.since_box += 1;
+            if let Some(at) = self.boxed.filter(|_| self.since_box >= BOX_EVERY) {
+                if self.net.pending.is_empty() {
+                    self.since_box = 0;
+                    self.net.query_chest([at.x, at.y, at.z]);
+                }
+            }
+        }
+        std::thread::sleep(FRAME.saturating_sub(self.last.elapsed()));
+        self.last = Instant::now();
+        self.net.lost.clone().map_or(Ok(()), Err)
+    }
+
+    /// 处理到手的容器和机器内容。
+    fn answer(&mut self, game: &mut VoxelGame) -> Result<(), String> {
+        if let Some((pos, data)) = self.net.chest.take() {
+            let at = BlockPos::new(pos[0], pos[1], pos[2]);
+            if self.boxed != Some(at) {
+                // 迟到的回话，人已经走了。
+            } else if game.is_furnace_block(at) {
+                game.install_remote_furnace(at, &data)?;
+            } else {
+                let (_, data) = LockWindow::window(&data)?;
+                game.install_remote_chest(at, data)?;
+            }
+        }
+        let Some(at) = self.opening else {
+            return Ok(());
+        };
+        let pos = [at.x, at.y, at.z];
+        let Some((_, data)) = self.net.machine.take_if(|(p, _)| *p == pos) else {
+            return Ok(());
+        };
+        self.opening = None;
+        // 和桌面端一样：先看右键时记下的快速操作，不是机器就改发一次“使用方块”。
+        match game.remote_quick(at, data.as_deref()) {
+            QuickReply::Done { cmds, .. } => {
+                for c in cmds {
+                    self.net.factory(pos, c.kind, &c.item, c.count);
+                }
+            }
+            QuickReply::Open if data.is_none() => {
+                self.net.factory(pos, USE, "use", 1);
+            }
+            QuickReply::Open => {}
+        }
+        Ok(())
+    }
+
+    /// 写盘。
+    pub(crate) fn save(&self) -> Result<(), String> {
+        self.net.save(&self.dir)
+    }
+}

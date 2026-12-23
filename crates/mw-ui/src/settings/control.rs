@@ -1,6 +1,7 @@
 //! 设置项与滑块/开关控件之间的映射。
 
 use super::audio::SoundChannel;
+use super::threads::{thread_fraction, threads_at};
 use super::{
     sim_distance_bounds, Field, GroundCover, ParticleDensity, Settings, ShaderTier, FPS_CAPS,
     MAX_THREADS, MAX_VIEW_CHUNKS,
@@ -46,17 +47,9 @@ fn sim_at(t: f32, render_distance: u32) -> u32 {
 }
 
 /// 线程滑块的右端：至少 64，逻辑核更多的机器按核数。
-fn thread_slider_max() -> u32 {
+pub(super) fn thread_slider_max() -> u32 {
     let cores = std::thread::available_parallelism().map_or(1, usize::from);
     (cores as u32).clamp(64, MAX_THREADS)
-}
-
-fn thread_fraction(v: u32) -> f32 {
-    ((v.max(1) - 1) as f32 / (thread_slider_max() - 1) as f32).min(1.0)
-}
-
-fn threads_at(t: f32) -> u32 {
-    (1.0 + t * (thread_slider_max() - 1) as f32).round() as u32
 }
 
 impl Settings {
@@ -90,6 +83,7 @@ impl Settings {
                 | Field::InvertPadY
                 | Field::ToggleAttack
                 | Field::ToggleUse
+                | Field::MapMark(_)
         )
     }
 
@@ -128,6 +122,7 @@ impl Settings {
             | Field::InvertPadY
             | Field::ToggleAttack
             | Field::ToggleUse => self.flip_access(f),
+            Field::MapMark(m) => self.map_marks.flip(m),
             _ => {}
         }
     }
@@ -189,6 +184,7 @@ impl Settings {
             | Field::InvertPadY
             | Field::ToggleAttack
             | Field::ToggleUse => (self.access_value(f) == Some(true)) as u8 as f32,
+            Field::MapMark(m) => self.map_marks.shows(m) as u8 as f32,
             Field::StickDeadzone => (self.accessibility.stick_deadzone / 0.5).clamp(0.0, 1.0),
             Field::TriggerThreshold => {
                 ((self.accessibility.trigger_threshold - 0.1) / 0.85).clamp(0.0, 1.0)
@@ -274,7 +270,8 @@ impl Settings {
             | Field::SprintFov
             | Field::InvertPadY
             | Field::ToggleAttack
-            | Field::ToggleUse => {}
+            | Field::ToggleUse
+            | Field::MapMark(_) => {}
             Field::AudioMusic
             | Field::AudioAmbient
             | Field::AudioBlocks

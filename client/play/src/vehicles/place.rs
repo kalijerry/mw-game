@@ -23,7 +23,15 @@ pub(crate) fn place_spot(
     let dir = game.player().look.direction().to_array();
     let water = crate::bucket_use::first_fluid(game, eye.to_array(), dir);
     let feet = match (water, target) {
-        (Some((p, _)), _) => DVec3::new(p.x as f64 + 0.5, p.y as f64 + 0.75, p.z as f64 + 0.5),
+        (Some((p, _)), _) => {
+            // 直接放在吃水线上，不用先沉再浮。
+            let up = mw_world::fluid::SOURCE_HEIGHT - BoatParams::default().draft;
+            DVec3::new(
+                p.x as f64 + 0.5,
+                p.y as f64 + f64::from(up),
+                p.z as f64 + 0.5,
+            )
+        }
         (None, Some(hit)) if hit.normal.y > 0 => {
             hit.adjacent().as_dvec3() + DVec3::new(0.5, 0.0, 0.5)
         }

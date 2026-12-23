@@ -16,61 +16,8 @@ use std::collections::BTreeSet;
 use std::sync::Arc;
 use std::time::Instant;
 
-/// 差得比这多就直接跳到新的时间，毫秒。
-const JUMP_MS: f64 = 1000.0;
-/// 每次校对改掉多少误差。网络有快有慢，不全信一次的结果。
-const TRUST: f64 = 0.5;
-/// 误差在这么长时间里慢慢改完，毫秒。改完之前时间一直往前走，环不会倒转。
-const SPREAD_MS: f64 = 1000.0;
-
-/// 服务端的游戏时间，两次校对之间按本机时钟往下算，拒收过期回退帧以免站体倒转。
-#[derive(Default)]
-pub(super) struct Clock {
-    anchor: Option<Anchor>,
-    last_server_ms: Option<u64>,
-}
-
-#[derive(Clone, Copy)]
-struct Anchor {
-    at: Instant,
-    ms: f64,
-    /// 还要慢慢补上的误差，毫秒。
-    fix: f64,
-}
-
-impl Clock {
-    /// 仅当 `server_ms` 不早于已采纳的权威时刻时校对；返回是否采纳。
-    fn sync(&mut self, server_ms: u64, received: Instant) -> bool {
-        if self.last_server_ms.is_some_and(|prev| server_ms < prev) {
-            return false;
-        }
-        self.last_server_ms = Some(server_ms);
-        let told = server_ms as f64;
-        let (ms, fix) = match self.anchor.map(|a| a.show(received)) {
-            Some(shown) if (told - shown).abs() < JUMP_MS => {
-                (shown, ((told - shown) * TRUST).max(-SPREAD_MS + 1.0))
-            }
-            _ => (told, 0.0),
-        };
-        self.anchor = Some(Anchor {
-            at: received,
-            ms,
-            fix,
-        });
-        true
-    }
-
-    fn show(&self, now: Instant) -> u64 {
-        self.anchor.map_or(0, |a| a.show(now) as u64)
-    }
-}
-
-impl Anchor {
-    fn show(&self, now: Instant) -> f64 {
-        let gone = now.saturating_duration_since(self.at).as_secs_f64() * 1000.0;
-        self.ms + gone + self.fix * (gone / SPREAD_MS).min(1.0)
-    }
-}
+mod clock;
+use clock::Clock;
 
 /// 服务端说有的东西。
 #[derive(Default)]

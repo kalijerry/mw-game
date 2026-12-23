@@ -1,5 +1,5 @@
 //! 联机：每个固定步长按地形挪一下生物。牲畜自己走动，脚下空了的生物往下掉；
-//! 在轨的矿车、工程单位和被骑着的载具不掉；空船落到水面或地面为止。
+//! 在轨的矿车、工程单位和被骑着的载具不掉；空船交给 `boats`。
 
 use super::Wildlife;
 use crate::authority::block_table::reference;
@@ -8,12 +8,13 @@ use crate::authority::presence::TerrainView;
 use crate::authority::state::AuthorityState;
 use crate::authority::terrain::{TerrainSnapshot, TERRAIN_ID};
 use anyhow::{Context, Result};
-use mw_behavior::{fall, Cell};
+use mw_behavior::{fall, float, Cell};
 use mw_crew::{DRONE_KIND, TRUCK_KIND};
 use mw_mod_actors::{ActorsRead, Op as ActorOp};
+use mw_mod_husbandry::host::float_draft_mm;
 use mw_runtime::ActorPose;
 use mw_sandbox::rail::{BOOSTER_BLOCK, RAIL_BLOCK};
-use mw_transport::CART_KIND;
+use mw_transport::{BOAT_KIND, CART_KIND};
 use mw_world::{coord, BlockPos, BlockRegistry, ChunkPos, Coord, AIR, CHUNK_SIZE};
 
 pub(super) fn is_rail(name: &str) -> bool {
@@ -81,7 +82,7 @@ impl AuthorityState {
         }
         let tick_ms = u64::from(self.world.tick_ms());
         self.wildlife.fall(&cells, &railed, tick_ms, sim.as_ref());
-        Ok(())
+        self.step_boats()
     }
 
     /// 手里拿着饲料的在线玩家脚位，毫米。牲畜只在主维度认饲料。
@@ -110,8 +111,8 @@ impl Wildlife {
         dt_ms: u64,
         sim: Option<&mw_world::sim_range::SimRange>,
     ) {
-        // 箭的位置由战斗宿主写，插住了不能掉下来。
-        let still = [DRONE_KIND, TRUCK_KIND, "base:shot_arrow"];
+        // 箭的位置由战斗宿主写，插住了不能掉下来；船在 `boats` 里按浮力推进。
+        let still = [DRONE_KIND, TRUCK_KIND, "base:shot_arrow", BOAT_KIND];
         let fallen: Vec<(u64, ActorPose)> = self
             .actors
             .book()
@@ -132,7 +133,11 @@ impl Wildlife {
             })
             .filter_map(|r| {
                 let mut next = r.pose;
-                let (pos_mm, vy) = fall(cells, next.pos_mm, next.vel_mm_s[1], dt_ms);
+                let draft = self.actors.names().name(r.kind).and_then(float_draft_mm);
+                let (pos_mm, vy) = match draft {
+                    Some(d) => float(cells, next.pos_mm, next.vel_mm_s[1], dt_ms, d),
+                    None => fall(cells, next.pos_mm, next.vel_mm_s[1], dt_ms),
+                };
                 next.pos_mm = pos_mm;
                 next.vel_mm_s[1] = vy;
                 (next != r.pose).then_some((r.id, next))

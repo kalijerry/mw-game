@@ -48,7 +48,7 @@ pub(crate) fn can_accept_drop(
             if (item as usize) >= s.items.len() {
                 return false;
             }
-            (ItemId(item), (data != 0).then_some(DataId(data - 1)))
+            (ItemId(item), (data != 0).then(|| DataId(data - 1)))
         }
     };
     let max = s.items.max_stack(item_id);

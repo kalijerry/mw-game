@@ -45,6 +45,11 @@ pub fn item_of(kind: &str) -> Option<&'static str> {
     }
 }
 
+/// 实体朝向（0 朝 +z）与玩家视角朝向（0 朝 -z）互换，弧度。
+pub fn flip_yaw(yaw: f32) -> f32 {
+    (std::f32::consts::PI - yaw).rem_euclid(std::f32::consts::TAU)
+}
+
 /// 按位移推断船头的实体朝向（毫度，0 朝 +z）。位移太小时保持原朝向；
 /// 倒着划时位移与船头相反，取与原朝向接近的那个方向。
 pub fn heading_from_motion(old_mdeg: i32, dx: f32, dz: f32) -> i32 {
