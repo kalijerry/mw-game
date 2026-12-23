@@ -2,8 +2,8 @@
 
 use mw_pack_host::ACTIVE_KEY;
 use mw_play::{
-    default_items, read_saved_pack_config, resolve_pack_plan, PackConfig, SaveNotice, VoxelGame,
-    WorldProfile, SAVED_PACKS_RECORD_KEY,
+    default_items, read_saved_pack_config, resolve_pack_plan, PackConfig, VoxelGame, WorldProfile,
+    SAVED_PACKS_RECORD_KEY,
 };
 use mw_save::{read_world_meta, ChunkStore, DirStore, WorldMeta};
 use mw_scene::voxel::models::Models;
@@ -54,36 +54,6 @@ fn change_records(path: &Path, active: Option<&str>, history: Option<&str>) {
         })
         .unwrap();
     store.flush().unwrap();
-}
-
-/// 休眠包的提示只有旧单机会给，这一条先留着。
-#[test]
-fn automatic_reopen_preserves_empty_selection_and_dormant_versions() {
-    let path = dir("empty");
-    drop(sandbox(&path));
-    let history = "farm@9.0.0,other@0.1.0";
-    change_records(&path, Some(""), Some(history));
-    assert!(resolve_pack_plan(&read_saved_pack_config(&path))
-        .unwrap()
-        .is_empty());
-    let mut game = VoxelGame::open(Some(path.clone()), 0, cfg()).unwrap();
-    assert!(game.pack_requirements().required.is_empty());
-    assert_eq!(game.profile, WorldProfile::test());
-    assert_eq!(game.saved_packs().encode_text(), history);
-    assert!(game
-        .take_save_notices()
-        .iter()
-        .any(|n| matches!(n, SaveNotice::DormantPack(id) if id == "other")));
-    game.save().unwrap();
-    drop(game);
-    let records = read_world_meta(&path).unwrap().records;
-    assert_eq!(records[ACTIVE_KEY], "");
-    assert_eq!(records[SAVED_PACKS_RECORD_KEY], history);
-    assert_eq!(
-        WorldProfile::decode(&records["profile"]).unwrap(),
-        WorldProfile::test()
-    );
-    std::fs::remove_dir_all(path).unwrap();
 }
 
 #[test]

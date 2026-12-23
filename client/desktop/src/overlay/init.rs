@@ -29,7 +29,10 @@ impl Overlay {
             waypoints: PlayerView::new(points_io::SOLO, &main_slug, cfg!(feature = "claims")),
             waypoints_ready: false,
             claims: claims::ClaimsEntry::default(),
-            web: web_console::WebConsole::from_env(files.clone()),
+            // 本地宿主的网页控制台开在服务端里，界面层不再另开一个。
+            web: (world.is_some() || files.is_none())
+                .then(|| web_console::WebConsole::from_env(files.clone()))
+                .flatten(),
             window_open: false,
             shown: true,
             debug: false,

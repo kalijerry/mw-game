@@ -100,6 +100,11 @@ pub(super) fn run_webpair(
 }
 
 impl super::AuthorityService {
+    /// 给进程内的房主发网页配对码；没开网页控制台则为 `None`。只能在进程内调用。
+    pub fn web_pair_code(&self, player: PlayerId) -> Option<String> {
+        self.web.as_ref()?.issue_code(player.0).ok()
+    }
+
     /// 网页控制台实际监听的地址；没开则为 `None`。
     pub fn web_addr(&self) -> Option<SocketAddr> {
         self.web.as_ref().map(|w| w.addr())
