@@ -25,6 +25,7 @@ description: >-
 3. **配套脚本与规范**：
    - 订单队列与检查工具：[station_queue.py](./scripts/station_queue.py)
    - @提及四源扫描与安全回复工具：[station_mentions.py](./scripts/station_mentions.py)
+   - 站点合入门禁封装：[station_merge.py](./scripts/station_merge.py)
    - 站点台账工具：[station_board.py](./scripts/station_board.py)
    - @提及分级响应规范：[mentions.md](./references/mentions.md)
    - 骑手接单规范：[rider-brief.md](./references/rider-brief.md)
@@ -138,13 +139,15 @@ python3 -B .agents/skills/zhongbao/scripts/station_queue.py scan \
 
 ### Step 4：串行合入与立即补派
 
-同一时刻**只合入一个 PR**（避免并发争夺 `target/premerge` 与主干）：
+**合入单通道 + 非阻塞调度策略**：同一时刻最多只挂 **1 个**合入任务，多单 `READY_MERGE` 严格逐个合入。**严禁在骑手/隔离 worktree 内直接运行 `tools/premerge.py`**（旧分支缺少队列锁会绕过 `.git/premerge.lock` 引发并发重跑与冷编译）：
 
-1. 若仓库存在 [premerge.py](../../../tools/premerge.py)，严格执行：
+1. 若仓库存在 [premerge.py](../../../tools/premerge.py)，合入前可先用 `station_merge.py status` 查看锁态与活跃进程，再统一执行：
    ```bash
-   python3 -B tools/premerge.py <PR号> --merge
+   python3 -B .agents/skills/zhongbao/scripts/station_merge.py merge <PR号> --no-wait
    ```
-   仅退出码 `0` 视为合入成功，**严禁绕过 `premerge.py` 或强合未通过检查的 PR**。退出码 `1` / `2` / `3` 处置见 [复核与合入规范](./references/review-and-merge.md)。
+   该入口会自动锁定主仓最新版 `tools/premerge.py`、走共享 `.git/premerge.lock`、复用主仓热缓存并以 `PREMERGE_CARGO_JOBS=10` 提速（若显式设置了 `CARGO_BUILD_JOBS` 则不覆盖）。
+   - 若返回退出码 **`75`**（合入通道忙：锁被占用或检测到外部绕锁 `premerge.py` 进程）：保持该单 `READY_MERGE`，**不要叠跑，也严禁切回旧 worktree 跑旧 `premerge.py`**；继续推进其他复核/补派或挂 `120s` 巡检待通道空闲后重试。
+   - 仅退出码 **`0`** 视为合入成功，**严禁绕过 `premerge.py` 或强合未通过检查的 PR**。退出码 `1` / `2` / `3` / `75` 完整处置见 [复核与合入规范](./references/review-and-merge.md)。
 2. 若在无 `tools/premerge.py` 的通用仓库运行，先确认复核 `PASS` 且 `pr-status` 为 `GREEN`，再执行：
    ```bash
    gh pr merge <PR号> --squash --delete-branch
@@ -188,5 +191,5 @@ python3 -B .agents/skills/zhongbao/scripts/station_queue.py scan \
 
 - **独立命名**：所有代码、文档、提交说明、PR 标题与正文、评论和台账文本均须遵守独立命名约定，发 PR 前过 `python3 -B tools/check_names.py --stdin`。
 - **不强推、不变基**：同步主干冲突一律 `git fetch origin main && git merge origin/main` 并追加提交。
-- **不绕过门禁**：有 `tools/premerge.py` 时合并必须走它；任何检查未通过都不得强合。
+- **不绕过门禁**：有 `tools/premerge.py` 时合并必须统一走 `station_merge.py merge <PR号>`（严禁在旧/隔离 worktree 直接运行 `tools/premerge.py`）；任何检查未通过都不得强合。
 - **不污染仓库**：台账 JSON 只放 `<Artifact Directory Path>/scratch/`，临时文件测完即删。

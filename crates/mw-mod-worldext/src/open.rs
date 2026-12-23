@@ -14,11 +14,7 @@ impl Generation {
             .ok_or_else(|| "请先选择存档生成器".into())
     }
     pub(crate) fn compass(&self, x: &str, z: &str) -> Result<Vec<u8>, String> {
-        let number = |n: &str| {
-            n.parse::<Coord>()
-                .map(i64::from)
-                .map_err(|_| "坐标格式无效")
-        };
+        let number = |n: &str| n.parse::<Coord>().map_err(|_| "坐标格式无效");
         let from = [number(x)?, number(z)?];
         let version = self.version_in_use()?;
         let found = self.gen.ruin_remnants(version, from, COMPASS_RANGE);

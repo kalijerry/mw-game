@@ -35,6 +35,7 @@ pub(super) fn build_items(explicit: &[String], snapshot: Option<&DropsSnapshot>)
 /// 无显式 `items.names` 且无旧式数字掉落的新世界（如 `new_world`）自动用物品注册表构建稳定名称表，
 /// 避免生存挖掘掉落因物品表为空而被拒绝。若存档显式指定了 `items.names`，则原样保留（未登记物品不可落地）。
 /// 若存档无显式名称表且已存在旧式数字掉落，则保留原 `legacy_item_*` 兼容语义。
+/// 调用方只对没存过物品顺序的档传掉落：存过的是服务端自己写的，编号指向注册表。
 pub(super) fn build_items_with_catalog(
     explicit: &[String],
     snapshot: Option<&DropsSnapshot>,
@@ -71,7 +72,10 @@ pub(super) fn group_drops(
 ) -> Result<BTreeMap<ChunkPos, BTreeMap<u64, Entity>>> {
     let mut out = BTreeMap::<_, BTreeMap<_, _>>::new();
     for d in &snapshot.drops {
-        let pos = to_mm(d.pos).context("drop outside scene range")?;
+        // 越出世界边界的谁也看不到。跳过它，别让一堆东西挡住整个存档。
+        let Some(pos) = to_mm(d.pos) else {
+            continue;
+        };
         let slot = if explicit {
             ensure!(
                 (d.item as usize) < items.names().len(),

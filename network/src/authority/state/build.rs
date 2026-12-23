@@ -165,8 +165,8 @@ pub(in crate::authority) fn build_state(
         cfg.spawn_load_radius,
         cfg.grants.positions(),
     )?;
-    let (items, explicit_items) =
-        build_items_with_catalog(&save.item_names, Some(&save.drops), &item_reg);
+    let legacy = order.is_empty().then_some(&save.drops);
+    let (items, explicit_items) = build_items_with_catalog(&save.item_names, legacy, &item_reg);
     let items = Arc::new(items);
     let terrain_snap = world
         .snapshot_of::<TerrainSnapshot>(TERRAIN_ID)
@@ -235,10 +235,11 @@ pub(in crate::authority) fn build_state(
         area: crate::authority::area::AreaLog::open(&mut store)?,
         sculpt: Default::default(),
         news: Default::default(),
-        angling: crate::authority::fishing::Angling::new(
+        angling: crate::authority::fishing::Angling::open(
             save.meta.seed,
             pin.preset == DEFAULT_PRESET,
-        ),
+            &mut store,
+        )?,
         world_info: (save.meta.seed, pin.version, pin.preset),
         srv_world: ServerWorldState::default(),
         blocks,

@@ -20,6 +20,7 @@ on:
       - 'tools/test_modern_pack.py'
       - 'tools/test_rigs.py'
       - 'tools/test_camera_atlas.py'
+      - 'tools/run_pack_tests.py'
       - 'crates/*/data/*.json'
       - 'crates/*/data/themes/**'
       - 'crates/*/data/shards/**'
@@ -41,6 +42,4 @@ jobs:
           persist-credentials: false
       # 固定 Pillow 版本以保持矢量栅格化像素一致；PNG 对比解码像素以兼容不同 zlib 实现。
       - run: python3 -m venv /tmp/pics && /tmp/pics/bin/pip install -q pillow==13.0.0 numpy==2.5.3
-      - run: |
-          /tmp/pics/bin/python -W ignore -B -m unittest discover -s tools -p 'test_*pack*.py'
-          PYTHONPATH=tools /tmp/pics/bin/python -W ignore -B -m unittest test_rigs test_camera_atlas
+      - run: /tmp/pics/bin/python -B tools/run_pack_tests.py

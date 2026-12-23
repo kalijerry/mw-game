@@ -122,6 +122,103 @@ async fn a_sealed_chest_fills_once_and_a_bite_can_be_reeled_in() -> Result<()> {
     Ok(())
 }
 
+#[tokio::test]
+async fn cast_line_survives_server_restart_and_reels_in() -> Result<()> {
+    let home = tempfile::tempdir()?;
+    let dir = home.path().join("save");
+    let mut blocks = Registry::new();
+    for name in ["base:stone", "base:water"] {
+        blocks
+            .register(BlockDef::solid(name, 1))
+            .map_err(|e| anyhow!(e))?;
+    }
+    let meta = WorldMeta {
+        spawn: Some([0, 0, 0]),
+        seed: 23,
+        ..WorldMeta::default()
+    };
+    let mut store = DirStore::create_generational(&dir, &blocks, meta)?;
+    let mut chunk = Chunk::default();
+    let put = |chunk: &mut Chunk, at: [Coord; 3], name: &str| {
+        let [x, y, z] = at.map(|c| c as u8);
+        chunk.set(LocalPos::new(x, y, z), blocks.lookup(name).expect("named"));
+    };
+    for x in 0..16 {
+        for z in 0..16 {
+            put(&mut chunk, [x, 0, z], "base:stone");
+        }
+    }
+    put(&mut chunk, WATER, "base:water");
+    store.begin_batch();
+    store.put(ChunkPos::new(0, 0, 0), &chunk);
+    let mut modules = ModuleSet::new();
+    modules.add(mw_mod_drops::DropsModule);
+    modules
+        .build(WorldConfig::default())
+        .unwrap()
+        .save(&mut store)
+        .unwrap();
+    store.flush()?;
+
+    let id = Identity::load_or_create(&home.path().join("id"))?;
+    let make_grants = || -> Result<AuthorityGrants> {
+        let mut g = AuthorityGrants::new();
+        g.grant(hash_ticket(&TICKET), PlayerId(7), 1, ChunkPos::new(0, 0, 0))?;
+        g.grant_commands(PlayerId(7), [CommandPerm::Give]);
+        Ok(g)
+    };
+    let mut cfg = AuthorityConfig::new(&dir, make_grants()?);
+    cfg.tick_ms = 500;
+    let auth = AuthorityService::open(cfg)?;
+    let server = Server::bind("127.0.0.1:0".parse()?, Mode::Auto, &id)
+        .await?
+        .with_authority(auth.clone());
+    let c = LiveClient::new(server.local_addr(), Trust::Pinned(id.fingerprint()), TICKET);
+    tokio::spawn(server.run());
+
+    c.submit_server_command(Mode::Tcp, OpId(1), "/give fishing_rod 1")
+        .await?;
+    use_block(&c, 2, WATER).await?;
+    assert!(heard(&c, "抛竿了").await?);
+    auth.save_at_boundary(&dir)?;
+    drop(c);
+    drop(auth);
+
+    // 重启服务端：玩家未重新抛竿，重连等待咬钩后直接提竿应钓到生鱼。
+    let mut cfg2 = AuthorityConfig::new(&dir, make_grants()?);
+    cfg2.tick_ms = 500;
+    let auth2 = AuthorityService::open(cfg2)?;
+    let server2 = Server::bind("127.0.0.1:0".parse()?, Mode::Auto, &id)
+        .await?
+        .with_authority(auth2.clone());
+    let c2 = LiveClient::new(
+        server2.local_addr(),
+        Trust::Pinned(id.fingerprint()),
+        TICKET,
+    );
+    tokio::spawn(server2.run());
+
+    // 重连后先发一次选择槽位，让服务端登记本玩家在线并推进咬钩提醒。
+    let keep = AuthorityCommand::Inv {
+        kind: 3,
+        slot: 0,
+        slot2: 0,
+        button: 0,
+        expect_rev: 0,
+    };
+    c2.submit_command(Mode::Tcp, OpId(3), &keep).await?;
+    for _ in 0..40 {
+        if heard(&c2, "咬钩了").await? {
+            break;
+        }
+        auth2.tick()?;
+    }
+    use_block(&c2, 4, WATER).await?;
+    assert!(heard(&c2, "钓到一条生鱼").await?);
+    assert_eq!(held(&c2, "raw_fish").await?.1, 1);
+    Ok(())
+}
+
 async fn held(c: &LiveClient, item: &str) -> Result<(Option<u16>, u32)> {
     let (_, snap) = c.fetch_inventory(Mode::Tcp).await?;
     let reg = mw_sandbox::builtin().map_err(|e| anyhow!("{e:?}"))?.0;

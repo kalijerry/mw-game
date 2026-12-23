@@ -5,12 +5,11 @@ use crate::dropped::Dropped;
 use crate::game::VoxelGame;
 use crate::look_extra::LookLine;
 use crate::pack::PACKS_ID;
-use crate::pack_ctx::{InteractionOutcome, PackContext};
+use crate::pack_ctx::{InteractionOutcome, PackContext, PendingDamage};
 use crate::survival::{Mode, Survival};
 use glam::DVec3;
 use mw_player::CellVec;
 use mw_runtime::local::Interval;
-use mw_vitals::DamageSource;
 use mw_world::environment::EnvironmentView;
 use mw_world::{BlockId, BlockPos, Coord, WorldEvent};
 
@@ -20,7 +19,7 @@ pub(crate) struct PackStepIO<'a, 'b> {
     pub survival: Option<&'a mut Survival<'b>>,
     pub drops: &'a mut Vec<Dropped>,
     pub notices: &'a mut Vec<String>,
-    pub pending_damage: &'a mut Vec<(DamageSource, u32)>,
+    pub pending_damage: &'a mut Vec<PendingDamage>,
     pub env: &'a EnvironmentView,
     pub player_pos: DVec3,
     pub player_eye: DVec3,

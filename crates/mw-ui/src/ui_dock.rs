@@ -3,9 +3,19 @@
 use mw_items::{ItemId, PlayerInv};
 
 use crate::draw::{DrawCmd, DrawList, Rect};
-use crate::lookup_dock::{place, Placement};
+use crate::input::{Key, UiEvent};
+use crate::lookup_dock::{place, DockView, Placement};
 use crate::machine::MachineModel;
 use crate::ui::{Data, Screen, Ui};
+
+/// 转发给未改动的 `flow_view` 前，将新增窗口图鉴键与修饰键变体映射为旧版等价事件。
+pub(crate) fn flow_event(ev: &UiEvent) -> UiEvent {
+    match ev.legacy() {
+        UiEvent::Key(Key::LookupBack) => UiEvent::Key(Key::Backspace),
+        UiEvent::Key(Key::LookupUses | Key::LookupRecipes) => UiEvent::Key(Key::Recipes),
+        other => other,
+    }
+}
 
 impl Ui {
     /// 查询栏此刻的位置；没启用、放不下或当前界面不适合时为 `None`。
@@ -13,7 +23,7 @@ impl Ui {
         self.placement().map(|p| p.rect)
     }
 
-    pub(crate) fn placement(&self) -> Option<Placement> {
+    pub(crate) fn raw_placement(&self) -> Option<Placement> {
         let panel = match &self.screen {
             Screen::Inventory(s) => s.panel_rect(),
             Screen::Creative(s) => s.panel_rect(),
@@ -28,6 +38,12 @@ impl Ui {
         self.scope
             .recipe_panel
             .then(|| place(self.size, panel))
+            .flatten()
+    }
+
+    pub(crate) fn placement(&self) -> Option<Placement> {
+        (!self.overlay_hidden)
+            .then(|| self.raw_placement())
             .flatten()
     }
 
@@ -70,6 +86,29 @@ impl Ui {
         &mut self.dock
     }
 
+    /// 读取当前收藏栏与配方组仓库。
+    pub fn bookmarks(&self) -> &mw_items::BookmarkStore {
+        &self.bookmarks
+    }
+
+    /// 整体替换收藏栏与配方组仓库（例如启动加载独立收藏文件后注入）。
+    pub fn set_bookmarks(&mut self, store: mw_items::BookmarkStore) {
+        self.bookmarks = store.clamped();
+    }
+
+    /// 更新收藏仓库并在发生变更时返回 [`crate::UiAction::BookmarksChanged`] 供宿主落盘。
+    pub fn update_bookmarks(
+        &mut self,
+        edit: impl FnOnce(&mut mw_items::BookmarkStore) -> bool,
+    ) -> Vec<crate::UiAction> {
+        if edit(&mut self.bookmarks) {
+            self.bookmarks = self.bookmarks.clone().clamped();
+            vec![crate::UiAction::BookmarksChanged]
+        } else {
+            Vec::new()
+        }
+    }
+
     /// 指针正指着的物品：按画出来的图标找，任何窗口的格子都适用。
     /// 手上拿着的那一叠画在最后，取第一个命中的即可避开它。
     pub(crate) fn hovered(
@@ -82,7 +121,13 @@ impl Ui {
         self.shifted_screen(data, player, machine, &mut list);
         if let Some(p) = self.placement() {
             let marks = &self.settings.bookmarks;
-            self.dock.draw(p, data.items, marks, &mut list);
+            let view = DockView {
+                items: data.items,
+                recipes: data.recipes,
+                inv: &player.inv,
+            };
+            self.dock
+                .draw(p, view, marks, &self.bookmarks.search_history, &mut list);
         }
         let (x, y) = self.dock.pointer;
         list.cmds.iter().find_map(|c| match c {

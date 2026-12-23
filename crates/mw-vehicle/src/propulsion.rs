@@ -256,7 +256,7 @@ impl Propulsors {
             let slip_ratio = (flow.abs() / water_top.max(1e-3)).clamp(0.0, 1.0);
             let cav_eff = 1.0 - wet * WATER_CAVITATION_LOSS * slip_ratio * slip_ratio;
             let fade = (1.0 - flow * level.signum() / top.max(1e-3)).clamp(0.0, 1.2) * cav_eff;
-            f.push_at(d * (share * level * fade * medium_f), p);
+            f.push_thrust(d * (share * level * fade * medium_f), p);
             if dir.y == 0.0 && level.abs() > 1e-4 {
                 washes.push(PropWash {
                     origin: p,

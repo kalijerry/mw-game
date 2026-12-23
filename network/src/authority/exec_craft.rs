@@ -14,7 +14,7 @@ use super::state::AuthorityState;
 use super::terrain::{TerrainSnapshot, TERRAIN_ID};
 use anyhow::{anyhow, bail, Result};
 use mw_actions::base::{run_base, BaseStages, BaseViews};
-use mw_actions::{Action, InvOp, Outcome, Request};
+use mw_actions::{encode_aim, throw_direction, Action, InvOp, Outcome, Request};
 use mw_coord::{coord, Coord};
 use mw_session::{Digest, OpId, PlayerId};
 use mw_world::{ChunkPos, CHUNK_SIZE};
@@ -85,7 +85,7 @@ fn plan(
     cmd: &AuthorityCommand,
     now: u64,
 ) -> Result<Outcome<BaseStages>> {
-    let action = match *cmd {
+    let mut action = match *cmd {
         AuthorityCommand::Craft { dim, mode } => Action::Craft { dim, mode },
         AuthorityCommand::GridClear => Action::Inv(InvOp {
             kind: mw_actions::GRID_CLEAR_KIND,
@@ -98,31 +98,28 @@ fn plan(
         _ => bail!("not a craft command"),
     };
     st.ensure_player(player, ticket, now)?;
-    let snap = st.players.snap(player, st.player_feet(player));
-    if matches!(action, Action::Throw { .. }) {
-        // 掉落堆落在玩家眼前：附着空间内先换成外层位置再校验区块写权限，避免误查局部坐标。
-        let feet = match st.aboard(player) {
-            Some(aboard) => {
-                let loc = mw_mod_drops::DropLocation::in_space(st.cur_dim.as_str(), aboard.space);
-                let mm = super::drop_space::outer_pos_mm(
-                    &st.decks,
-                    st.cur_dim.as_str(),
-                    &loc,
-                    aboard.feet.map(f64::from),
-                    st.world.now_ms(),
-                )
-                .ok_or_else(|| anyhow!("space missing"))?;
-                mm.map(|v| v as f64 / 1000.0)
-            }
-            None => mw_mod_player::PlayerRead::core(&snap, player.0)
-                .map(|c| c.pose.pos)
-                .ok_or_else(|| anyhow!("player missing"))?,
-        };
-        let [x, y, z] = feet.map(|v| (v.floor() as Coord).div_euclid(coord(CHUNK_SIZE)));
+    let mut feet = st.player_feet(player);
+    if let Action::Throw { aim, .. } = &mut action {
+        // 掉落堆落在玩家眼前，按外层位置核对区块写权限。
+        let saved = || st.players.core(player).map(|c| c.pose.pos);
+        let [x, y, z] = feet
+            .or_else(saved)
+            .ok_or_else(|| anyhow!("player missing"))?
+            .map(|v| (v.floor() as Coord).div_euclid(coord(CHUNK_SIZE)));
         st.grants
             .can_edit(ticket, ChunkPos::new(x, y, z))
             .ok_or_else(|| anyhow!("chunk access denied"))?;
+        // 在载具或环上时东西记在那个空间里，出手点和方向都换成空间内的。
+        if let Some(aboard) = st.aboard(player) {
+            let deck = st.decks.at(aboard.space, st.world.now_ms());
+            let deck = deck.ok_or_else(|| anyhow!("space missing"))?;
+            let at = aboard.feet.map(f64::from);
+            let turn = deck.placed.turn_at(at).inverse();
+            *aim = aim_along(turn.apply(throw_direction(*aim).map(f64::from)));
+            feet = Some(at);
+        }
     }
+    let snap = st.players.snap(player, feet);
     let terrain = LocalTerrain::gather(
         st.world
             .snapshot_of::<TerrainSnapshot>(TERRAIN_ID)
@@ -151,4 +148,11 @@ fn plan(
         expect: Vec::new(),
     };
     run_base(&views, &req).map_err(|r| anyhow!("rejected: {r:?}"))
+}
+
+/// 朝 `dir` 看的两个角度。
+fn aim_along(dir: [f64; 3]) -> [u16; 2] {
+    let [x, y, z] = dir;
+    let pitch = y.atan2(x.hypot(z));
+    encode_aim(x.atan2(-z) as f32, pitch as f32)
 }

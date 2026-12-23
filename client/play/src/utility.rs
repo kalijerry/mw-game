@@ -18,8 +18,6 @@ pub(crate) struct UtilityState {
     sneaking: bool,
     /// 刚跨层的方向与游戏时刻，联机时随位姿上报。
     hopped: Option<(Lift, u64)>,
-    /// 抛出去还没收回的鱼竿。
-    pub(crate) cast: Option<crate::bucket_use::fishing::Cast>,
     /// 敲过几次青铜钟，以及最近敲的那口的中心。
     pub(crate) rung: (u32, [f32; 3]),
     /// 本帧右键打开的砂床，等界面取走。

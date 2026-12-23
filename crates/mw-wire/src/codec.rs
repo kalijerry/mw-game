@@ -10,8 +10,6 @@ pub(crate) fn put(out: &mut Vec<u8>, mut n: u64) {
 }
 pub(crate) fn coords(out: &mut Vec<u8>, pos: [Coord; 3]) {
     for x in pos {
-        // 之字形的结果与坐标宽度无关，32 位和 64 位写出的字节相同。
-        let x = x as i64;
         put(out, ((x << 1) ^ (x >> 63)) as u64)
     }
 }

@@ -1,4 +1,12 @@
 use mw_migrate::*;
+
+/// 本文件的存档都写成第 1 版，目标也从第 1 版起算，不随正式格式升版改动。
+fn targets_v1() -> mw_migrate::Targets {
+    mw_migrate::Targets {
+        meta: 1,
+        ..mw_migrate::current_targets()
+    }
+}
 const META: &str = "world.txt";
 const TEXT: &str = "mw-world-save 1\nseed 42\nnames 2\nbase:air\nbase:stone\n";
 const STATE: &str = "state.machines.mws";
@@ -44,7 +52,7 @@ impl Migration for State {
 #[test]
 fn meta_rename_and_idempotence() {
     let mut f = sample();
-    let mut t = current_targets();
+    let mut t = targets_v1();
     let mut reg = builtin();
     reg.add(rename(1)).unwrap();
     let options = options();
@@ -83,7 +91,7 @@ fn state_checksum_and_bad_output() {
     for ok in [true, false] {
         let mut f = sample();
         f.files.insert(STATE.into(), OLD.to_vec());
-        let mut t = current_targets();
+        let mut t = targets_v1();
         t.states.insert("machines".into(), 2);
         let mut reg = builtin();
         reg.add(Box::new(State("machines", ok))).unwrap();
@@ -113,7 +121,7 @@ fn complete_chain_or_no_writes() {
         Err(MigrateError::NoPath { at: 2, .. })
     ));
     let mut f = sample();
-    let mut t = current_targets();
+    let mut t = targets_v1();
     t.meta = 4;
     assert_eq!(
         migrate(&mut f, &reg, &t, &options()).outcome,
@@ -132,7 +140,7 @@ fn complete_chain_or_no_writes() {
 fn reject_future_before_writes() {
     let mut f = sample();
     f.files.insert(META.into(), b"mw-world-save 9\n".to_vec());
-    let mut t = current_targets();
+    let mut t = targets_v1();
     t.meta = 2;
     let before = f.files.clone();
     assert_eq!(
@@ -155,7 +163,7 @@ fn quarantine_or_abort() {
     let domain = "power-blocks";
     let path = "state.power-blocks.mws";
     f.files.insert(path.into(), OLD.to_vec());
-    let mut t = current_targets();
+    let mut t = targets_v1();
     t.states.insert(domain.into(), 2);
     let mut r = builtin();
     r.add(Box::new(State(domain, true))).unwrap();
@@ -184,16 +192,18 @@ fn quarantine_or_abort() {
 #[test]
 fn version_guard() {
     assert_eq!(current_targets().meta, mw_save::FORMAT_VERSION);
-    builtin()
-        .plan(&Scope::Meta, 1, mw_save::FORMAT_VERSION)
-        .unwrap();
+    // 正式版之前不带旧档升级步骤：旧版本要报出缺哪一步，不能当成当前版本打开。
+    assert!(matches!(
+        builtin().plan(&Scope::Meta, 1, mw_save::FORMAT_VERSION),
+        Err(MigrateError::NoPath { at: 1, .. })
+    ));
 }
 #[test]
 fn backup_retention() {
     let mut f = sample();
     let mut r = builtin();
     r.add(rename(1)).unwrap();
-    let mut t = current_targets();
+    let mut t = targets_v1();
     t.meta = 2;
     for stamp in 1..=4 {
         f.files.insert(META.into(), TEXT.as_bytes().to_vec());

@@ -7,7 +7,7 @@
 //! `mw_runtime::sites::supply_link`，都由宿主办。四个水平邻格里的箱子都可以供料。
 //!
 //! 站点命令：`next`（换下一种配方，最后回到停机）、`power 0|1`、`crafted 批次`（料取到了）、
-//! `done`（刚才那个动作做成了）。拆除回执 `items:物品,…` 是手里还没放下的料。
+//! `done`（刚才那个动作做成了）、`recipe 产物名`（二、三级套用预设卡）。拆除回执 `items:物品,…` 是手里还没放下的料。
 
 use crate::table_craft::{InfusionRecipe, INFUSION_RECIPES};
 use mw_runtime::sites::craft_link::BesideChest;
@@ -60,6 +60,13 @@ pub struct ArmView {
     tier: u8,
     job: Option<Job>,
     batch: u32,
+}
+
+impl ArmView {
+    /// 这一级能不能用布局预设卡。
+    pub fn takes_card(&self) -> bool {
+        self.tier >= 1
+    }
 }
 
 impl Powered for ArmView {
@@ -139,6 +146,10 @@ impl Site for InfusionArm {
             ("next", []) => {
                 let next = self.recipe.map_or(0, |i| i + 1);
                 self.recipe = (next < INFUSION_RECIPES.len()).then_some(next);
+            }
+            ("recipe", [id]) if self.tier >= 1 => {
+                let found = INFUSION_RECIPES.iter().position(|r| r.id == *id);
+                self.recipe = Some(found.ok_or("没有这种配方")?);
             }
             ("power", [on]) => self.powered = parse::<u8>(on)? != 0,
             ("crafted", [batch]) => {

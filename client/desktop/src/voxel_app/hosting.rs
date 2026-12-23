@@ -1,7 +1,7 @@
 //! 用本地宿主开单人世界：本进程里开一个权威服务，画面这边和联机走同一条路。
 //!
-//! 设置里的开关（或环境变量 `MW_LOCAL_HOST=1`）决定单机世界用不用它，默认不用。开着时打开旧单机的世界，
-//! 会先复制一份再进，原来的不动。交给过本地宿主的世界不管开关如何都由它打开，
+//! 设置里的开关（或环境变量 `MW_LOCAL_HOST=1`）决定单机世界用不用它，默认不用。两种单机的存档不通用：
+//! 开着时旧单机的世界打不开（文件原样留着，关掉开关还能进）；交给过本地宿主的世界不管开关如何都由它打开，
 //! 因为两边各存一份玩家数据，轮流打开会对不上。
 
 use super::Play;
@@ -27,12 +27,12 @@ pub(super) struct Hosted {
 pub(super) enum Route {
     /// 旧单机。
     Classic,
-    /// 旧单机的装配流程建好新世界，再交给本地宿主。
+    /// 服务端建好新世界，直接归本地宿主。
     Create(PathBuf),
     /// 直接用本地宿主开。
     Hosted(PathBuf),
-    /// 复制一份，用本地宿主开副本。
-    Copy(PathBuf),
+    /// 旧单机的世界，本地宿主不打开。
+    Old,
 }
 
 /// 要不要用本地宿主：设置里开了，或带着开发用的环境变量。
@@ -49,10 +49,51 @@ pub(super) fn route(world: Option<&Path>, wanted: bool) -> Route {
     } else if !wanted || is_trial(dir) {
         Route::Classic
     } else if dir.join("world.txt").exists() {
-        Route::Copy(dir.to_owned())
+        Route::Old
     } else {
         Route::Create(dir.to_owned())
     }
+}
+
+/// [`route`]，另外拒绝要用本地宿主新建、却没有可写目录的情况：它离不开存档目录。
+pub(super) fn plan(world: Option<&Path>, wanted: bool, is_create: bool) -> Result<Route, String> {
+    if is_create && wanted && world.is_none() {
+        return Err(tr_args("desk.host.no_dir", &[]));
+    }
+    Ok(route(world, wanted))
+}
+
+/// 按新建页的选择建一个归本地宿主的世界。没有选择时用默认的玩法包和预设。
+pub(super) fn create(
+    dir: &Path,
+    seed: i64,
+    profile: mw_play::WorldProfile,
+    packs: Option<mw_ui::PackSelection>,
+    preset: Option<&str>,
+) -> Result<(), String> {
+    let mut config = packs.map_or_else(mw_play::PackConfig::default, |p| {
+        mw_play::PackConfig::from_flags(p.factory, p.vault, p.farm, p.husbandry, p.combat)
+    });
+    // 本端没编进来的玩法不开，开了自己装配不了。
+    config.enable_factory &= cfg!(feature = "factory");
+    config.enable_vault &= cfg!(feature = "vault");
+    config.enable_farm &= cfg!(feature = "farm");
+    config.enable_husbandry &= cfg!(feature = "husbandry");
+    config.enable_combat &= cfg!(feature = "combat");
+    let ids = mw_play::resolve_pack_plan(&config)?
+        .ordered
+        .iter()
+        .map(|m| m.id.to_owned())
+        .collect();
+    let mut spec = mw_local_host::NewWorldSpec {
+        profile,
+        packs: Some(ids),
+        ..mw_local_host::NewWorldSpec::new(seed)
+    };
+    if let Some(preset) = preset {
+        spec.preset = preset.to_owned();
+    }
+    mw_local_host::create(dir, &spec)
 }
 
 /// 功能试玩的场景目录。没交给本地宿主的（开关关着时现搭的）走旧单机。
@@ -66,42 +107,10 @@ pub(super) fn hand_over_trial(dir: &Path) -> Result<(), String> {
     mw_local_host::save_cheats(dir, true).map_err(|e| e.to_string())
 }
 
-/// 把刚建好的世界写到盘上关掉，交给本地宿主。
-pub(super) fn hand_over(mut game: VoxelGame, dir: &Path) -> Result<(), String> {
-    game.save()?;
-    drop(game);
-    mw_local_host::mark_hosted(dir)
-}
-
-/// 复制一份旧单机的世界并交给本地宿主，返回副本目录和要告诉玩家的话。旧布局在副本上升级，
-/// 失败时删掉副本。
-pub(super) fn copy(dir: &Path) -> Result<(PathBuf, String), String> {
-    let bad = || format!("bad world directory {}", dir.display());
-    let root = dir.parent().ok_or_else(bad)?;
-    let slug = dir.file_name().and_then(|n| n.to_str()).ok_or_else(bad)?;
-    let twin = (1..)
-        .map(|n| format!("{slug}-hosted-{n}"))
-        .find(|s| !root.join(s).exists())
-        .ok_or_else(bad)?;
-    let meta = mw_save::read_world_meta(dir).map_err(|e| e.to_string())?;
-    let shown = meta.records.get(mw_save::manage::RECORD_DISPLAY_NAME);
-    let name = tr_args(
-        "desk.host.copy_name",
-        &[("name", shown.map_or(slug, String::as_str))],
-    );
-    mw_save::manage::copy_world(root, slug, &twin, Some(&name)).map_err(|e| e.to_string())?;
-    let to = root.join(twin);
-    if let Err(e) = mw_local_host::adopt_copy(&to) {
-        let _ = std::fs::remove_dir_all(&to);
-        return Err(e);
-    }
-    Ok((to, tr_args("desk.host.copied", &[("name", &name)])))
-}
-
 /// 画面这边的世界、宿主和会话，以及要告诉玩家的话。
 pub(super) type Opened = (VoxelGame, Hosted, Vec<String>);
 
-/// 按 `route` 打开已有的世界或它的副本。要走旧单机装配流程的返回 `None`。
+/// 按 `route` 打开本地宿主的世界。走旧单机的返回 `None`。
 pub(super) fn open_existing(
     route: &Route,
     models: &mw_scene::voxel::models::Models,
@@ -109,16 +118,11 @@ pub(super) fn open_existing(
     budget: mw_play::ThreadBudget,
 ) -> Result<Option<Opened>, String> {
     match route {
-        Route::Classic | Route::Create(_) => Ok(None),
-        Route::Hosted(dir) => open(dir.clone(), models, view.clone(), budget).map(Some),
-        Route::Copy(from) => {
-            let (dir, note) = copy(from)?;
-            let mut opened = open(dir.clone(), models, view.clone(), budget).inspect_err(|_| {
-                let _ = std::fs::remove_dir_all(&dir);
-            })?;
-            opened.2.push(note);
-            Ok(Some(opened))
+        Route::Classic => Ok(None),
+        Route::Hosted(dir) | Route::Create(dir) => {
+            open(dir.clone(), models, view.clone(), budget).map(Some)
         }
+        Route::Old => Err(mw_ui::i18n::tr("desk.host.old_world")),
     }
 }
 

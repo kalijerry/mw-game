@@ -1,6 +1,8 @@
 //! 桌面端 `--bench` 命令行入口：复用 `mw_play::bench`，支持 headless 与 desktop 两种模式。
 
+#[cfg(feature = "factory")]
 mod desktop;
+#[cfg(feature = "factory")]
 mod desktop_run;
 
 use mw_play::bench::{parse_args, run_headless, to_json, to_markdown, BenchMode};
@@ -40,5 +42,8 @@ pub fn run(
         println!("{md}");
         return Ok(());
     }
-    desktop::run(&cfg, compat, tier)
+    #[cfg(feature = "factory")]
+    return desktop::run(&cfg, compat, tier);
+    #[cfg(not(feature = "factory"))]
+    Err(format!("桌面基准需要带工厂内容的构建（{compat} {tier:?}）"))
 }

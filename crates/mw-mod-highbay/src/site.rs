@@ -3,7 +3,7 @@
 use std::collections::{BTreeMap, BTreeSet};
 
 use mw_high_bay::{Bays, Pos, Spot};
-use mw_world::{body::turned, BlockId, BlockPos, BlockRegistry};
+use mw_world::{body::turned, gap_sq, BlockId, BlockPos, BlockRegistry};
 
 /// 堆垛机离操作台最远多少格（水平，暂定）。
 pub const REACH: i32 = 16;
@@ -47,7 +47,7 @@ pub(crate) fn at(p: Pos) -> BlockPos {
 
 /// `rack` 在朝向 `turn` 的堆垛机的巷道里时，它的货位。
 fn spot(crane: Pos, turn: u8, rack: Pos) -> Option<Spot> {
-    let rel = [0, 1, 2].map(|i| i64::from(rack[i]) - i64::from(crane[i]));
+    let rel = [0, 1, 2].map(|i| rack[i] - crane[i]);
     let dot = |v: [i32; 3]| {
         let [x, _, z] = turned(v, turn);
         rel[0] * i64::from(x) + rel[2] * i64::from(z)
@@ -84,10 +84,7 @@ impl HighBaySite {
     pub(crate) fn assigned(&self) -> BTreeMap<Pos, (Pos, u8)> {
         let mut out = BTreeMap::new();
         for (&crane, &turn) in &self.cranes {
-            let far = |d: &Pos| {
-                let gap = |i: usize| i64::from(d[i]) - i64::from(crane[i]);
-                gap(0).pow(2) + gap(2).pow(2)
-            };
+            let far = |d: &Pos| gap_sq(d[0], crane[0]) + gap_sq(d[2], crane[2]);
             let free = self.desks.iter().filter(|d| !out.contains_key(*d));
             if let Some((gap, desk)) = free.map(|d| (far(d), *d)).min() {
                 if gap <= i64::from(REACH).pow(2) {

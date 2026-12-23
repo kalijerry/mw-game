@@ -95,7 +95,7 @@ pub const FARM_RECIPES_JSON: &str = r#"{
 
 /// 将世界生成格网气候映射为 `mw_genome::Climate`（温度 0..=4，湿度 0..=2）。
 pub(crate) fn climate_at(seed: i64, pos: BlockPos) -> Climate {
-    let (temp, humid) = climate_band_at(seed, i64::from(pos.x), i64::from(pos.z));
+    let (temp, humid) = climate_band_at(seed, pos.x, pos.z);
     Climate { temp, humid }
 }
 

@@ -27,7 +27,7 @@ impl GameplayPack for EliteEmitter {
         let Some(rec) = ctx.actors.record(actor_id) else {
             return InteractionOutcome::Ignored;
         };
-        let [x, y, z] = rec.pose.pos_mm.map(|v| i64::from(v).div_euclid(1_000));
+        let [x, y, z] = rec.pose.pos_mm.map(|v| v.div_euclid(1_000));
         ctx.emit(PackEvent::EliteKilled {
             actor_id,
             affixes: 2,

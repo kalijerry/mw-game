@@ -221,7 +221,7 @@ fn village_multi_chunk_order_independence_and_no_hamlet_stage() {
     let fwd = render(&chunks);
     chunks.reverse();
     let rev = render(&chunks);
-    chunks.sort_by_key(|p| hash2(seed, 0x58, i64::from(p.x), i64::from(p.z)));
+    chunks.sort_by_key(|p| hash2(seed, 0x58, p.x, p.z));
     let shuf = render(&chunks);
     assert_eq!(fwd, rev);
     assert_eq!(fwd, shuf);

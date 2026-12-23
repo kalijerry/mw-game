@@ -262,5 +262,28 @@
       ]
     ],
     "empty": 550
+  },
+  "vein_table": {
+    "archetypes": [
+      "stratiform",
+      "fault_lode",
+      "porphyry_dome",
+      "alluvial_placer",
+      "magmatic_pipe"
+    ],
+    "hosts": [
+      "stone",
+      "deep_stone",
+      "limestone",
+      "sandstone",
+      "moss_stone"
+    ],
+    "grade_profile": {
+      "alteration_pct": 22,
+      "low_pct": 36,
+      "standard_pct": 32,
+      "rich_pct": 10
+    },
+    "companion_bonus_w": 0
   }
 }

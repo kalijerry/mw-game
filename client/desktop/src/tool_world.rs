@@ -33,7 +33,8 @@ pub(crate) struct ToolWorld {
     items: Arc<ItemRegistry>,
     inv: PlayerInv,
     backlog: Backlog,
-    _dir: TempDir,
+    /// 自己建的临时目录随世界一起删；调用方给的目录不归这里管。
+    _dir: Option<TempDir>,
 }
 
 impl ToolWorld {
@@ -41,7 +42,7 @@ impl ToolWorld {
     pub(crate) fn create(models: &Models, seed: i64, view: StreamConfig) -> Result<Self, String> {
         let dir = TempDir::new();
         mw_local_host::create_world(&dir.0, seed).map_err(|e| format!("{e:#}"))?;
-        Self::connect(models, dir, view)
+        Self::connect(models, &dir.0.clone(), Some(dir), view)
     }
 
     /// 打开 `source` 这个存档的副本，原存档不动。
@@ -52,11 +53,21 @@ impl ToolWorld {
     ) -> Result<Self, String> {
         let dir = TempDir::new();
         mw_play::bench::cache::copy_dir_recursive(source, &dir.0)?;
-        Self::connect(models, dir, view)
+        Self::connect(models, &dir.0.clone(), Some(dir), view)
     }
 
-    fn connect(models: &Models, dir: TempDir, view: StreamConfig) -> Result<Self, String> {
-        let (net, game) = Headless::open_with(models, &dir.0, view, true)?;
+    /// 就地打开 `dir` 里的世界。量读盘耗时的调用方用：它自己备份目录、清缓存。
+    pub(crate) fn open_in(models: &Models, dir: &Path, view: StreamConfig) -> Result<Self, String> {
+        Self::connect(models, dir, None, view)
+    }
+
+    fn connect(
+        models: &Models,
+        path: &Path,
+        owned: Option<TempDir>,
+        view: StreamConfig,
+    ) -> Result<Self, String> {
+        let (net, game) = Headless::open_with(models, path, view, true)?;
         let items = game.shared_catalog().0;
         let mut inv = PlayerInv::new();
         inv.sync(&items);
@@ -66,7 +77,7 @@ impl ToolWorld {
             items,
             inv,
             backlog: Backlog::default(),
-            _dir: dir,
+            _dir: owned,
         };
         world.wait("spawn", |w| w.game.remote_ready())?;
         Ok(world)
@@ -159,7 +170,7 @@ impl ToolWorld {
     }
 
     /// 走零时长的帧直到 `done`。期间出的网格攒着，下一次 [`Self::frame`] 一并交出。
-    fn wait(&mut self, what: &str, done: impl Fn(&Self) -> bool) -> Result<(), String> {
+    pub(crate) fn wait(&mut self, what: &str, done: impl Fn(&Self) -> bool) -> Result<(), String> {
         let deadline = Instant::now() + PATIENCE;
         while !done(self) {
             if let Some(reason) = &self.net.lost {

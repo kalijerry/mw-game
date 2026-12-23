@@ -168,6 +168,14 @@ fn furnace(view: &FurnaceView) -> SitePage {
     }
 }
 
+/// 预设卡把配方套给臂的那一下。
+pub(super) fn card_action(id: &str) -> SiteAction {
+    SiteAction {
+        args: id.to_owned().into(),
+        ..act("arm_card", ARM_ID, "recipe", "")
+    }
+}
+
 fn arm(view: &ArmView) -> SitePage {
     let recipe = view.recipe.map_or_else(|| "off".to_owned(), str::to_owned);
     let power = if view.powered { "running" } else { "no_power" };
