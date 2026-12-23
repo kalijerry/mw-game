@@ -1,5 +1,6 @@
 //! Plain actor interpolation and AABB slab raycast helpers without GPU dependencies.
 
+use glam::{Quat, Vec3};
 use std::f32::consts::TAU;
 
 const FULL_TURN_MDEG: f32 = 360_000.0;
@@ -37,6 +38,9 @@ pub struct ActorRenderInstance {
     pub pos: [f32; 3],
     /// Interpolated yaw angle in radians within `[0, TAU)`.
     pub yaw: f32,
+    /// Lean forward then roll about the facing direction, in radians: zero
+    /// stands upright, a deck or station wall tips the whole body with it.
+    pub tilt: [f32; 2],
     /// Horizontal half-width in meters.
     pub half_width: f32,
     /// Total height in meters.
@@ -79,11 +83,28 @@ pub fn interpolate_actors(actors: &[ActorMotion], alpha: f32) -> Vec<ActorRender
                 kind_name: a.kind_name.clone(),
                 pos,
                 yaw: lerp_yaw_radians(a.prev_yaw_mdeg, a.curr_yaw_mdeg, t),
+                tilt: [0.0; 2],
                 half_width: (a.half_width_mm.max(0) as f32) / 1_000.0,
                 height: (a.height_mm.max(0) as f32) / 1_000.0,
             }
         })
         .collect()
+}
+
+impl ActorRenderInstance {
+    /// The ray as seen by an actor that stands upright: turned back about its feet.
+    fn upright(&self, eye: [f32; 3], dir: [f32; 3]) -> ([f32; 3], [f32; 3]) {
+        if self.tilt == [0.0; 2] {
+            return (eye, dir);
+        }
+        let face = Quat::from_rotation_y(self.yaw);
+        let [lean, roll] = self.tilt;
+        let tilt = Quat::from_rotation_x(lean) * Quat::from_rotation_z(roll);
+        let back = (face * tilt * face.inverse()).inverse();
+        let feet = Vec3::from(self.pos);
+        let eye = feet + back * (Vec3::from(eye) - feet);
+        (eye.to_array(), (back * Vec3::from(dir)).to_array())
+    }
 }
 
 fn slab_hit(eye: [f32; 3], dir: [f32; 3], min: [f32; 3], max: [f32; 3]) -> Option<f32> {
@@ -139,6 +160,7 @@ pub fn raycast_actors(
             inst.pos[1] + inst.height,
             inst.pos[2] + inst.half_width,
         ];
+        let (eye, unit) = inst.upright(eye, unit);
         let Some(dist) = slab_hit(eye, unit, min, max) else {
             continue;
         };
@@ -199,6 +221,7 @@ mod tests {
             kind_name: "base:wanderer".into(),
             pos: [3.0, 0.0, 0.0],
             yaw: 0.0,
+            tilt: [0.0; 2],
             half_width: 0.5,
             height: 1.5,
         };
@@ -221,6 +244,7 @@ mod tests {
                 kind_name: "base:wanderer".into(),
                 pos: [3.0, 0.0, 0.0],
                 yaw: 0.0,
+                tilt: [0.0; 2],
                 half_width: 0.5,
                 height: 1.5,
             }]
@@ -235,6 +259,7 @@ mod tests {
                 kind_name: "base:wanderer".into(),
                 pos: [3.0, 0.0, 0.0],
                 yaw: 0.0,
+                tilt: [0.0; 2],
                 half_width: 0.5,
                 height: 1.5,
             }]
@@ -251,6 +276,7 @@ mod tests {
                 kind_name: "base:wanderer".into(),
                 pos: [3.0, 0.0, 0.0],
                 yaw: 0.0,
+                tilt: [0.0; 2],
                 half_width: 0.5,
                 height: 1.5,
             }],
@@ -258,5 +284,22 @@ mod tests {
         .unwrap();
         assert_eq!(inside.id, 5);
         assert!((inside.distance - 0.0).abs() < 1e-5);
+    }
+
+    #[test]
+    fn a_tipped_actor_is_hit_where_it_is_drawn() {
+        // 躺倒的：头朝 +z，脚还在原处。
+        let lying = ActorRenderInstance {
+            id: 1,
+            kind_name: "base:wanderer".into(),
+            pos: [0.0, 5.0, 0.0],
+            yaw: 0.0,
+            tilt: [std::f32::consts::FRAC_PI_2, 0.0],
+            half_width: 0.3,
+            height: 1.8,
+        };
+        let down = |z| raycast_actors([0.0, 9.0, z], [0.0, -1.0, 0.0], 9.0, &[lying.clone()]);
+        assert!(down(1.5).is_some());
+        assert!(down(-1.5).is_none());
     }
 }

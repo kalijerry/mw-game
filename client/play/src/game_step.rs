@@ -234,6 +234,7 @@ impl VoxelGame {
         let (drops, results) = (scene.drops, scene.results);
         self.launch_loose();
         self.step_active_space_drops(time.from, time.to);
+        self.step_passengers(time);
         #[cfg(feature = "factory")]
         self.sync_forge_rings();
         self.feed.publish(events);
@@ -290,7 +291,7 @@ impl VoxelGame {
             space_mining,
             bench: windows.bench,
             environment: self.environment_view(),
-            actors: self.dim.actors.instances(1.0),
+            actors: self.actor_instances(1.0),
             fx_events,
         };
         self.show_opened(&mut frame);

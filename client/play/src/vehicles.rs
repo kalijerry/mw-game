@@ -115,6 +115,11 @@ impl VoxelGame {
 
     /// 坐上 `id` 号载具。
     pub fn board(&mut self, id: u64) -> bool {
+        if self.on_deck(id) {
+            let why = crate::i18n::tr("play.vehicle.on_deck");
+            self.life.pending_notices.push(why);
+            return false;
+        }
         if self.motion(id).is_none() {
             return false;
         }
@@ -228,6 +233,7 @@ impl VoxelGame {
                 .dim
                 .actors
                 .active_iter()
+                .filter(|r| !self.dim.actors.crew.holds(r.id))
                 .filter(|r| {
                     self.dim
                         .actors

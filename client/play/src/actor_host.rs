@@ -53,6 +53,11 @@ impl<'a> ActorHost<'a> {
         self.state.glide_actor(id, pose)
     }
 
+    /// 生物 `id` 站在会动的甲板上，或刚从上面滑下来：由物理推进，玩法包不要挪动它。
+    pub fn carried(&self, id: u64) -> bool {
+        self.state.crew.holds(id)
+    }
+
     /// 设置活跃生物下一次被动转向时刻（设为 `u64::MAX` 可暂停被动游走）。
     pub fn set_next_turn_ms(&mut self, id: u64, next_turn_ms: u64) -> bool {
         self.state.set_actor_next_turn_ms(id, next_turn_ms)

@@ -1421,6 +1421,7 @@ play.container.take_first = Inventory full or container unavailable. Remove item
 play.vehicle.unknown = No such vehicle
 play.vehicle.no_room = Not enough open space to the north
 play.vehicle.offline = Vehicles cannot be spawned by command in multiplayer
+play.vehicle.on_deck = It is riding a moving deck; park the deck before you mount it
 play.vehicle.bag_full = Make room in your bag first: this container holds items that cannot be dropped
 play.vehicle.asleep = Some devices stay idle aboard and carry on once parked; what they hold is kept.
 play.vehicle.loses = Fluids, stored power and settings of {names} are not kept and must be set up again.

@@ -25,6 +25,21 @@ pub struct VehicleFrame {
     pub told: Option<String>,
     /// 由近到远。
     pub vehicles: Vec<VehicleView>,
+    /// 站在载具和大环上的生物与小载具。
+    pub riders: Vec<RiderView>,
+}
+
+/// 一只生物站在哪个空间的哪里。
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct RiderView {
+    /// 生物编号。
+    pub id: u64,
+    /// 空间编号。
+    pub space: u32,
+    /// 脚底，那里的格子坐标。
+    pub at: [f32; 3],
+    /// 那里的朝向，千分之一度。
+    pub yaw_mdeg: i32,
 }
 
 /// 一辆载具此刻的样子。

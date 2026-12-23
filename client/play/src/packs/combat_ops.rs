@@ -161,7 +161,9 @@ fn step_hounds(host: &mut CombatHost, dt_ms: u64, ctx: &mut PackContext<'_>) {
     let owner = [p.x.floor() as i32, p.y.floor() as i32, p.z.floor() as i32];
     let out = host.step_hounds(ctx.now_ms, dt_ms, &hounds, owner, &ground);
     for (id, pose) in out.poses {
-        ctx.actors.set_pose(id, pose);
+        if !ctx.actors.carried(id) {
+            ctx.actors.set_pose(id, pose);
+        }
     }
     for b in out.barks {
         let dir = crate::i18n::tr(compass_key(b.bark.direction));
@@ -243,7 +245,9 @@ pub(crate) fn step_mob_ai(host: &mut CombatHost, dt_ms: u64, ctx: &mut PackConte
         ctx.actors.set_next_turn_ms(id, u64::MAX);
     }
     for (id, pose) in out.strolls.into_iter().chain(out.poses) {
-        ctx.actors.set_pose(id, pose);
+        if !ctx.actors.carried(id) {
+            ctx.actors.set_pose(id, pose);
+        }
     }
     for hit in out.hits {
         ctx.damage_player(DamageSource::Mob(hit.mob as u32), hit.damage);

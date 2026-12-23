@@ -145,7 +145,7 @@ pub(super) fn advance_in(
             .filter(|(_, pose)| pose_in_sim(sim, pose))
             .collect();
         for (id, pose) in combat.host.step_knockback(now, &mobs, &ground) {
-            wildlife.set_pose(id, pose);
+            wildlife.stride(id, pose);
         }
         return;
     }
@@ -203,7 +203,7 @@ pub(super) fn advance_in(
         wildlife.freeze(id);
     }
     for (id, pose) in out.strolls.into_iter().chain(out.poses) {
-        wildlife.set_pose(id, pose);
+        wildlife.stride(id, pose);
     }
     combat.sites.note_broken(&out.broken);
     // 自爆的震荡者从生物台账拿掉；被震开的生物位姿已在 poses 里。

@@ -171,7 +171,7 @@ WIRING = {
     "mw-pack-host": ("apps/mw-pack-host", {"mw-runtime"}),
     "mw-play": ("client/play", {
         "glam", "mw-actions", "mw-behavior", "mw-combat", "mw-command", "mw-construct", "mw-content", "mw-crew", "mw-core", "mw-crops", "mw-diet", "mw-factory-host", "mw-fleet", "mw-rehearsal", "mw-fluidfield",
-        "mw-gear", "mw-genome", "mw-forge-ring", "mw-items", "mw-landmark", "mw-motion", "mw-ring", "mw-space", "mw-space-mesh", "mw-space-store", "mw-space-walk", "mw-logistics", "mw-machine",
+        "mw-gear", "mw-genome", "mw-forge-ring", "mw-items", "mw-landmark", "mw-motion", "mw-passengers", "mw-ring", "mw-space", "mw-space-mesh", "mw-space-store", "mw-space-walk", "mw-logistics", "mw-machine",
         "mw-mod-actors", "mw-circuit", "mw-mod-blast", "mw-mod-blocks", "mw-mod-combat", "mw-mod-containers", "mw-mod-diet", "mw-mod-drops",
         "mw-mod-economy", "mw-mod-environment", "mw-mod-farm", "mw-mod-fluidfield", "mw-mod-husbandry", "mw-mod-logistics",
         "mw-mod-machine", "mw-mod-voxel-sim", "mw-mod-player", "mw-mod-power",
@@ -188,7 +188,7 @@ WIRING = {
         "mw-mod-player", "mw-mod-terrain", "mw-mod-vitals",
         "mw-behavior",
         "mw-pack-host", "mw-packs", "mw-physics",
-        "mw-fleet", "mw-forge-ring", "mw-vehicle-plan", "mw-motion", "mw-ring", "mw-space", "mw-space-store", "mw-space-walk",
+        "mw-fleet", "mw-forge-ring", "mw-vehicle-plan", "mw-motion", "mw-passengers", "mw-ring", "mw-space", "mw-space-store", "mw-space-walk",
         "mw-player-db", "mw-player-store", "mw-runtime", "mw-sandbox", "mw-transport",
         "mw-village", "mw-voyage", "serde", "mw-console-gateway", "mw-map", "mw-map-world", "mw-maptile", "serde_json",
         "mw-save", "mw-sculpt", "mw-session", "mw-telemetry", "mw-crashdump", "mw-wire", "mw-world", "mw-worldgen",

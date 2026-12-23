@@ -10,7 +10,8 @@ use mw_player::{cell_at, Player, VoxelView};
 use mw_space::{Mover, Placed};
 
 /// 在两个空间姿态之间按 `k ∈ [0, 1]` 做线性位置/速度与归一化四元数插值。
-pub(crate) fn lerp_placed(a: &Placed, b: &Placed, k: f64) -> Placed {
+#[must_use]
+pub fn lerp_placed(a: &Placed, b: &Placed, k: f64) -> Placed {
     if k >= 1.0 - 1e-9 || a.pose == b.pose {
         return *b;
     }
