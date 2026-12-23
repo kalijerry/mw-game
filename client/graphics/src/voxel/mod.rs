@@ -32,6 +32,7 @@ mod init;
 mod lamp_maps;
 pub mod layers;
 mod mirror;
+pub(crate) mod monitor;
 mod motion;
 pub(crate) mod overdraw;
 pub mod pack;
@@ -84,8 +85,7 @@ use indirect::{indirect_buffer, IndirectBuffers};
 use mw_scene::voxel::sky::SkyState;
 use pack::ShaderPack;
 use wgpu::*;
-
-/// Initial capacity hint for the growable chunk origins buffer (no longer truncates draws).
+/// Initial capacity of the growable chunk origins buffer.
 pub const INITIAL_DRAWN_CAP: usize = 4096;
 /// One chunk origin (xyz + pad) per draw in the origins storage buffer.
 const ORIGIN_BYTES: u64 = 16;
@@ -166,7 +166,7 @@ pub struct VoxelRenderer {
     shadow: Option<shadow::Shadow>,
     shadow_on: bool,
     /// 手里拿着的光源：世界坐标和亮度 0..1。每帧由调用方给，亮度 0 时画面和没有它一样。
-    pub hand_lamp: [f32; 4],
+    pub hand_lamp: [f64; 4],
     /// Distance where fog starts and ends, in blocks.
     pub fog: [f32; 2],
     /// Optional sky override derived from the authoritative environment snapshot.

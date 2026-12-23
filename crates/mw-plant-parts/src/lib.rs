@@ -2,16 +2,24 @@
 //!
 //! 干活的是工位，摆几个就有几倍产量；控制柜、配电柜、上下料台是配套，各厂共用，每台最多带
 //! [`STATIONS_PER_MODULE`] 个工位。配套不够时，按坐标排在后面的工位停着，并记下缺哪样。
-//! 不用配套的整机不进组，挨着柜子也各算各的。两组挨在一起就并成一组，配套合起来算。挨着是指占的长方体有一面相贴，只碰到棱或角不算。
+//! 不用配套的整机不进组，挨着柜子也各算各的。两组挨在一起就并成一组，配套合起来算。
+//! 挨着是指占的长方体有一面相贴，只碰到棱或角不算。
+//!
+//! 厂房（`mw-mod-plant`）和不进厂房的大机器共用这一份规则。这里只回答哪些件成一组、
+//! 缺哪种柜子、能带几个工位；配方、电力、存档和方块名称都由调用方管。
+#![warn(missing_docs)]
+#![forbid(unsafe_code)]
 
 use std::collections::{BTreeMap, BTreeSet};
 
-use mw_world::{BlockId, BlockPos};
-
-use crate::catalog::{Catalog, Part};
+use mw_world::body::cells_of;
+use mw_world::{BlockId, BlockPos, BlockRegistry};
 
 /// 一台配套最多带几个工位（暂定）。
 pub const STATIONS_PER_MODULE: usize = 4;
+
+/// 找邻居时归堆用的大格边长。
+const PILE: i32 = 16;
 
 /// 配套组件的种类。
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
@@ -34,12 +42,33 @@ pub struct Span {
 }
 
 impl Span {
+    /// 方块占多大；单格方块就是一格。
+    pub fn of(blocks: &dyn BlockRegistry, block: BlockId) -> Self {
+        let grow = |s: Self, p: BlockPos| Self {
+            min: [s.min[0].min(p.x), s.min[1].min(p.y), s.min[2].min(p.z)],
+            max: [s.max[0].max(p.x), s.max[1].max(p.y), s.max[2].max(p.z)],
+        };
+        cells_of(blocks, BlockPos::new(0, 0, 0), block).fold(Self::default(), grow)
+    }
+
     fn at(self, p: BlockPos) -> Self {
         let home = [p.x, p.y, p.z];
         Self {
             min: [0, 1, 2].map(|i| home[i] + self.min[i]),
             max: [0, 1, 2].map(|i| home[i] + self.max[i]),
         }
+    }
+
+    /// 连同外面一圈，碰到哪些边长 [`PILE`] 的大格。
+    fn cells(&self) -> impl Iterator<Item = [i32; 3]> {
+        let low = self.min.map(|v| (v - 1).div_euclid(PILE));
+        let high = self.max.map(|v| (v + 1).div_euclid(PILE));
+        let [xs, ys, zs] = [0, 1, 2].map(|i| low[i]..=high[i]);
+        xs.flat_map(move |x| {
+            let zs = zs.clone();
+            ys.clone()
+                .flat_map(move |y| zs.clone().map(move |z| [x, y, z]))
+        })
     }
 
     /// 有一面相贴。
@@ -50,11 +79,35 @@ impl Span {
     }
 }
 
+/// 一个组件在组里做什么。
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Role<'a> {
+    /// 工位。
+    Station {
+        /// 调用方自己的编号，原样带回，这里不解释。
+        tag: usize,
+        /// 要哪些配套才开工；空着就是不进组的整机。
+        needs: &'a [Module],
+    },
+    /// 配套。
+    Module(Module),
+}
+
+/// 一个组件：占多大、做什么。
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct Piece<'a> {
+    /// 占的长方体，相对主格。
+    pub span: Span,
+    /// 做什么。
+    pub role: Role<'a>,
+}
+
 /// 一组挨着的组件。
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
-pub(crate) struct Rig {
-    /// 工位与设备下标，按坐标升序。
+pub struct Rig {
+    /// 工位与它的编号，按坐标升序。
     pub stations: BTreeMap<BlockPos, usize>,
+    /// 配套。
     pub modules: BTreeMap<BlockPos, Module>,
     /// 关着的控制柜，不带工位。
     pub off: BTreeSet<BlockPos>,
@@ -62,55 +115,58 @@ pub(crate) struct Rig {
     pub lacking: BTreeMap<BlockPos, BTreeSet<Module>>,
 }
 
-/// 一间厂房里的全部组。
+/// 一处地方的全部组。
 #[derive(Clone, Debug, Default)]
-pub(crate) struct Rigs {
+pub struct Rigs {
     groups: Vec<Rig>,
     owner: BTreeMap<BlockPos, usize>,
 }
 
 impl Rigs {
-    /// 把这些组件分组，并给每个工位配上配套；`off` 是关着的控制柜。
-    pub fn assemble(
-        catalog: &Catalog,
-        pieces: &BTreeMap<BlockPos, BlockId>,
+    /// 把这些组件分组，并给每个工位配上配套；`off` 是关着的控制柜。同一位置只能给一件。
+    pub fn assemble<'a>(
+        pieces: impl IntoIterator<Item = (BlockPos, Piece<'a>)>,
         off: &BTreeSet<BlockPos>,
     ) -> Self {
-        let whole = |b: BlockId| match catalog.part(b) {
-            Some(Part::Device(i)) => catalog.devices.get(i).is_none_or(|d| d.modules.is_empty()),
-            _ => false,
-        };
-        let span = |(&p, b): (&BlockPos, &BlockId)| {
-            let own = catalog.spans.get(b).copied().unwrap_or_default();
-            (own.at(p), p, whole(*b))
-        };
-        let mut boxes: Vec<_> = pieces.iter().map(span).collect();
-        boxes.sort_unstable_by_key(|(s, p, _)| (s.min[0], *p));
+        let whole = |role: Role<'_>| matches!(role, Role::Station { needs: [], .. });
+        let mut boxes: Vec<_> = pieces
+            .into_iter()
+            .map(|(p, piece)| (piece.span.at(p), p, whole(piece.role), piece.role))
+            .collect();
+        boxes.sort_unstable_by_key(|(s, p, ..)| (s.min[0], *p));
         let mut root: Vec<usize> = (0..boxes.len()).collect();
-        for i in 0..boxes.len() {
-            for j in i + 1..boxes.len() {
-                if boxes[j].0.min[0] > boxes[i].0.max[0] + 1 {
-                    break;
-                }
-                let apart = boxes[i].2 || boxes[j].2;
-                if !apart && boxes[i].0.touches(&boxes[j].0) {
-                    let (a, b) = (find(&mut root, i), find(&mut root, j));
-                    root[a.max(b)] = a.min(b);
+        // 按大格归堆，只和同一堆里的比；整机不进组，不用比。
+        let mut near: BTreeMap<[i32; 3], Vec<usize>> = BTreeMap::new();
+        for (i, (span, ..)) in boxes.iter().enumerate().filter(|(_, b)| !b.2) {
+            for cell in span.cells() {
+                near.entry(cell).or_default().push(i);
+            }
+        }
+        for pile in near.values() {
+            for (n, &i) in pile.iter().enumerate() {
+                for &j in &pile[n + 1..] {
+                    if boxes[i].0.touches(&boxes[j].0) {
+                        let (a, b) = (find(&mut root, i), find(&mut root, j));
+                        root[a.max(b)] = a.min(b);
+                    }
                 }
             }
         }
         let mut out = Self::default();
         let mut slot = BTreeMap::new();
-        for (i, &(_, pos, _)) in boxes.iter().enumerate() {
+        let mut needs = BTreeMap::new();
+        for (i, &(_, pos, _, role)) in boxes.iter().enumerate() {
             let group = *slot.entry(find(&mut root, i)).or_insert_with(|| {
                 out.groups.push(Rig::default());
                 out.groups.len() - 1
             });
             let rig = &mut out.groups[group];
-            match catalog.part(pieces[&pos]) {
-                Some(Part::Device(index)) => drop(rig.stations.insert(pos, index)),
-                Some(Part::Module(kind)) => drop(rig.modules.insert(pos, kind)),
-                _ => continue,
+            match role {
+                Role::Station { tag, needs: own } => {
+                    rig.stations.insert(pos, tag);
+                    needs.insert(pos, own);
+                }
+                Role::Module(kind) => drop(rig.modules.insert(pos, kind)),
             }
             if off.contains(&pos) {
                 rig.off.insert(pos);
@@ -118,12 +174,12 @@ impl Rigs {
             out.owner.insert(pos, group);
         }
         for rig in &mut out.groups {
-            rig.supply(catalog);
+            rig.supply(&needs);
         }
         out
     }
 
-    /// 能干活的工位。
+    /// 能干活的工位与编号。
     pub fn ready(&self) -> BTreeMap<BlockPos, usize> {
         let all = self.groups.iter().flat_map(|r| {
             let ready = r
@@ -146,7 +202,7 @@ impl Rigs {
         self.groups.iter().any(|r| !r.off.is_empty() && waits(r))
     }
 
-    /// 停着的工位缺的配套，全厂合在一起。
+    /// 停着的工位缺的配套，各组合在一起。
     pub fn lacking(&self) -> BTreeSet<Module> {
         let all = self.groups.iter().flat_map(|r| r.lacking.values());
         all.flatten().copied().collect()
@@ -154,13 +210,13 @@ impl Rigs {
 }
 
 impl Rig {
-    fn supply(&mut self, catalog: &Catalog) {
+    fn supply(&mut self, needs: &BTreeMap<BlockPos, &[Module]>) {
         let mut left: BTreeMap<Module, usize> = BTreeMap::new();
         for (_, &kind) in self.modules.iter().filter(|(p, _)| !self.off.contains(p)) {
             *left.entry(kind).or_default() += STATIONS_PER_MODULE;
         }
-        for (&pos, &index) in &self.stations {
-            let needs = catalog.devices.get(index).map_or(&[][..], |d| &d.modules);
+        for &pos in self.stations.keys() {
+            let needs = needs.get(&pos).copied().unwrap_or_default();
             let out = |m: &&Module| left.get(m).is_none_or(|&n| n == 0);
             let short: BTreeSet<_> = needs.iter().filter(out).copied().collect();
             if !short.is_empty() {

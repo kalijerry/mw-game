@@ -22,7 +22,7 @@ const WIND_LEFT: Turn = [
     WIND[1] * LEFT[0] + WIND[0] * LEFT[1],
 ];
 
-const COUNT: usize = 21;
+const COUNT: usize = 22;
 /// 名字、转角、两个方向各多少格重复一次、飘的倍数。次序就是着色器里的编号。
 const GRAINS: [(&str, Turn, [f64; 2], f64); COUNT] = [
     ("COVER_WIDE", LEFT, [2900.; 2], 1.),
@@ -48,6 +48,8 @@ const GRAINS: [(&str, Turn, [f64; 2], f64); COUNT] = [
     ("SCALE_EDGE", WIND_LEFT, [210., 130.], 1.7),
     // 积云少的日子连成的长条。
     ("MASS_BAND", WIND, [5600., 1300.], 1.),
+    // 云缝里更细的一层，光柱才分成一道道。
+    ("SLIT_FINE", LEFT, [92.; 2], 1.),
 ];
 
 /// 云从哪一刻飘起。画面的秒数每次进游戏都从零开始，只按它算，头顶永远是同一片云；
@@ -81,10 +83,10 @@ impl Clock {
 #[derive(Clone, Copy, Debug, Default, PartialEq, Pod, Zeroable)]
 struct Line([f32; 4]);
 
-fn lines(origin: [i32; 2], seconds: f64) -> [[Line; 2]; COUNT] {
+fn lines(origin: [i64; 2], seconds: f64) -> [[Line; 2]; COUNT] {
     let mut out = [[Line::default(); 2]; COUNT];
     for (slot, (_, [c, s], wide, speed)) in out.iter_mut().zip(&GRAINS) {
-        let shift = [0, 1].map(|i| f64::from(origin[i]) * UNIT + DRIFT[i] * speed * seconds);
+        let shift = [0, 1].map(|i| origin[i] as f64 * UNIT + DRIFT[i] * speed * seconds);
         *slot = [([*c, *s], wide[0]), ([-*s, *c], wide[1])].map(|(way, wide)| {
             let way = way.map(|v| v / wide);
             let phase = (way[0] * shift[0] + way[1] * shift[1]).rem_euclid(1.);
@@ -116,7 +118,7 @@ impl Grains {
     }
 
     /// `origin` 是渲染原点，单位 4096 格。
-    pub fn write(&self, queue: &Queue, origin: [i32; 2], seconds: f64) {
+    pub fn write(&self, queue: &Queue, origin: [i64; 2], seconds: f64) {
         queue.write_buffer(&self.0, 0, bytemuck::cast_slice(&lines(origin, seconds)));
     }
 
@@ -176,7 +178,7 @@ mod tests {
             for (i, pair) in lines(origin, 40_000.).iter().enumerate() {
                 let (name, [c, s], wide, speed) = &GRAINS[i];
                 let w = [0, 1].map(|k| {
-                    f64::from(p[k]) + f64::from(origin[k]) * UNIT + DRIFT[k] * speed * 40_000.
+                    f64::from(p[k]) + origin[k] as f64 * UNIT + DRIFT[k] * speed * 40_000.
                 });
                 let want = [
                     (w[0] * c + w[1] * s) / wide[0],

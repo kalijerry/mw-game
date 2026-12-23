@@ -5,7 +5,7 @@
 
 CRATES = {
     "mw-accounts": ("crates/mw-accounts", {"aws-lc-rs"}),
-    "mw-behavior": ("crates/mw-behavior", set()),
+    "mw-behavior": ("crates/mw-behavior", {"mw-physics"}),
     "mw-bench": ("crates/mw-bench", {"mw-core", "serde_json"}),
     "mw-board": ("crates/mw-board", {"serde", "serde_json"}),
     "mw-bridge": ("crates/mw-bridge", {"serde", "serde_json"}),
@@ -14,7 +14,7 @@ CRATES = {
     "mw-chronicle": ("crates/mw-chronicle", {"serde"}),
     "mw-circuit": ("crates/mw-circuit", {"mw-sandbox", "mw-save", "mw-signal", "mw-world"}),
     "mw-claims": ("crates/mw-claims", {"mw-world", "serde", "serde_json"}),
-    "mw-combat": ("crates/mw-combat", {"serde", "serde_json"}),
+    "mw-combat": ("crates/mw-combat", {"mw-physics", "serde", "serde_json"}),
     "mw-command": ("crates/mw-command", {"glam"}),
     "mw-console": ("crates/mw-console", {"serde", "serde_json"}),
     "mw-console-alerts": ("crates/mw-console-alerts", {"serde", "serde_json"}),
@@ -72,6 +72,7 @@ CRATES = {
     "mw-physics": ("crates/mw-physics", {"mw-motion", "mw-ring", "mw-space"}),
     "mw-plant-hall": ("crates/mw-plant-hall", {"mw-enclosure", "mw-world"}),
     "mw-plant-line": ("crates/mw-plant-line", {"mw-machine"}),
+    "mw-plant-parts": ("crates/mw-plant-parts", {"mw-world"}),
     "mw-player": ("crates/mw-player", {"glam", "mw-physics", "mw-world"}),
     "mw-player-db": ("crates/mw-player-db", {"mw-player-store", "mw-save", "rusqlite"}),
     "mw-player-store": ("crates/mw-player-store", {"mw-items", "mw-save", "mw-session"}),

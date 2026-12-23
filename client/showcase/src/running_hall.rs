@@ -44,7 +44,7 @@ pub struct Sample {
 }
 
 /// 全部样板厂房。
-pub const ALL: [&Sample; 11] = [
+pub const ALL: [&Sample; 14] = [
     &crate::chip_hall::SAMPLE,
     &crate::pack_hall::SAMPLE,
     &crate::steel_hall::SAMPLE,
@@ -55,6 +55,9 @@ pub const ALL: [&Sample; 11] = [
     &crate::pack_shop::SAMPLE,
     &crate::car_hall::SAMPLE,
     &crate::car_shop::SAMPLE,
+    &crate::alum_hall::SAMPLE,
+    &crate::glass_hall::SAMPLE,
+    &crate::glass_shop::SAMPLE,
     &crate::copper_hall::SAMPLE,
 ];
 

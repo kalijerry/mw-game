@@ -129,6 +129,7 @@ mod look_info;
 mod look_power;
 mod loose;
 mod loose_api;
+mod loose_ground;
 #[cfg(feature = "factory")]
 pub mod megabuild;
 mod models;
@@ -168,6 +169,7 @@ mod puzzle;
 mod quick_machine;
 mod registry_setup;
 mod remote;
+mod remote_deaths;
 mod remote_drops;
 mod remote_life;
 mod remote_step;
