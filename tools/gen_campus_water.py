@@ -24,7 +24,7 @@ def main():
     outfall(s)
     halls = [build(s) for build in HALLS]
     for n, (x, z) in enumerate(((36, 24), (72, 24), (108, 24), (36, 48), (72, 48), (108, 48))):
-        pond(s, x, z, 10, .5 + 1.1 * n)
+        pond(s, x, z, 10, ((1, 0), (0, 1), (-1, 0), (0, -1))[n % 4])
     ditch(s, -84, 14)
     digesters(s, -122, -40), office(s, -80, 44), burner(s, halls[1])
     for x in range(-120, 130, 20):
@@ -36,12 +36,12 @@ def main():
         hall.export(TOOL)
     s.view("overview", (-70, 62, 118), (20, 0, -20), 16.4)
     s.view("aerial", (150, 74, 84), (30, 0, -20), 9.5)
-    s.view("ponds", (22, 13, 60), (76, 0, 26), 17.2)
+    s.view("ponds", (22, 12, 58), (66, 1, 30), 16.6)
     s.view("hall", (28, 9, -16), (-20, 2, -44), 12.0)
     s.view("settlers", (6, 8, -53), (-22, 1, -66), 12.0)
     s.view("filters", (-6, 6, -14), (-24, 3, -24), 12.0)
     s.view("shop", (81, 8, -15), (60, 2, -34), 12.0)
-    s.view("burner", (44, 8, -92), (62, 4, -76), 10.5)
+    s.view("burner", (57, 5, -87), (63, 3, -77), 10.5)
     s.view("eggs", (-140, 12, -4), (-96, 12, -40), 9.0)
     s.view("dusk", (-40, 40, 104), (60, 6, -20), 18.3)
     out = Path(sys.argv[1]) if len(sys.argv) > 1 else OUT

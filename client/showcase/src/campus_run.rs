@@ -82,7 +82,12 @@ impl<'a> Flow<'a> {
     /// 供料柜、管道、设备和成品柜围出的范围，也就是在生产的那片，两角。
     fn corners(&self) -> ([i32; 2], [i32; 2]) {
         let tanks = self.fluids.iter().map(|f| f.0);
-        let shelves = self.goods.iter().map(|g| g.0).chain(tanks).chain(self.product);
+        let shelves = self
+            .goods
+            .iter()
+            .map(|g| g.0)
+            .chain(tanks)
+            .chain(self.product);
         let pipes = self.arrows.iter().flat_map(|a| [a.0, a.1]);
         let all: Vec<_> = shelves
             .chain(pipes)
@@ -161,7 +166,7 @@ impl<'a> Flow<'a> {
 }
 
 /// 往罐里灌满说好的量。
-pub(crate) fn fill(game: &VoxelGame, at: BlockPos, key: &str, ml: u32) -> Result<(), String> {
+pub(crate) fn fill(game: &mut VoxelGame, at: BlockPos, key: &str, ml: u32) -> Result<(), String> {
     let ind = game.industry().ok_or("工业未装配")?;
     let fluid = ind.shop.fluid_id(key).ok_or(format!("缺少流体 {key}"))?;
     let tank = game.tank_at(at).ok_or(format!("{key} 罐没搭好"))?;

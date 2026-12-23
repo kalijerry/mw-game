@@ -4,25 +4,26 @@ import math
 from campus_car_yard import BLUE, DARK, LAMP, PAVE, WHITE
 from campus_hall import CABLE, PIPE, pipe
 
-TEAL, IRON, YELLOW = "dye_cyan", "iron_block", "dye_yellow"
+TEAL, IRON = "dye_cyan", "iron_block"
 RAIL, WALK = "catwalk_rail_steel", "catwalk_steel"
 # 焚烧炉控制器：炉体从这里往南三格，架高一格，灰从炉底落进管道。
 FURNACE = (62, 3, -78)
 LINER = "incinerator_large_liner_t3"
 
 
-def pond(s, cx, cz, r, turn):
-    """露天二沉池：混凝土圆池，水面与池沿差一格，一座刮泥桥横过半个池子。"""
+def pond(s, cx, cz, r, way):
+    """露天二沉池：混凝土圆池，水面与池沿差一格，一座带栏杆的刮泥桥从池心伸到池沿；`way` 是桥朝哪边。"""
     s.disc(cx, cz, r + 1, (-3, 0), PAVE), s.disc(cx, cz, r - 1, (-2, 1), "water")
     s.ring(cx, cz, r, (0, 2), "concrete"), s.ring(cx, cz, r - 3, 1, WHITE)
-    s.disc(cx, cz, 2, (-2, 3), "concrete"), s.box((cx - 1, cx + 1), 4, (cz - 1, cz + 1), IRON)
-    dx, dz = math.cos(turn), math.sin(turn)
-    for i in range(0, 2 * r + 1):
-        x, z = cx + dx * i / 2, cz + dz * i / 2
-        s.put(x, 3, z, WALK), s.put(x - dz, 3, z + dx, WALK)
-        if i % 6 == 4:
-            s.put(x + dz, 4, z - dx, YELLOW)
-    s.box((round(cx + dx * r) - 1, round(cx + dx * r) + 1), (3, 5), (round(cz + dz * r) - 1, round(cz + dz * r) + 1), TEAL)
+    s.disc(cx, cz, 2, (-2, 2), "concrete"), s.box((cx - 1, cx + 1), 3, (cz - 1, cz + 1), WALK), s.box(cx, 4, cz, IRON)
+    dx, dz = way
+    for i in range(2, r + 2):
+        for side in (-1, 0, 1):
+            x, z = cx + dx * i + dz * side, cz + dz * i + dx * side
+            s.put(x, 3, z, WALK)
+            if side:
+                s.put(x, 4, z, RAIL)
+    s.put(cx + dx * (r + 1), 4, cz + dz * (r + 1), IRON)
 
 
 def ditch(s, x0, z0):
@@ -67,7 +68,7 @@ def burner(s, hall):
         for b in zs:
             s.box(a, (1, 14), b, "plant_column")
     s.box(xs, 15, zs, "plant_roof"), s.box((xs[0] + 3, xs[1] - 3), 15, (zs[0] + 3, zs[1] - 3), "glass")
-    s.box(xs, (1, 14), zs[1], "plant_siding"), s.box(xs, 14, zs[0], TEAL), s.box(xs[0], 14, zs, TEAL), s.box(xs[1], 14, zs, TEAL)
+    s.box(xs, (1, 14), zs[1], "plant_wall"), s.box(xs, 14, zs[0], TEAL), s.box(xs[0], 14, zs, TEAL), s.box(xs[1], 14, zs, TEAL)
     s.box((x - 1, x + 1), (y - 1, y + 1), (z, z + 2), LINER), s.box(x, (y + 2, y + 4), z + 2, LINER)
     s.put(x, y, z, "incinerator_large_controller_t3"), s.put(x, y - 1, z + 1, "port_item_out"), s.put(x + 1, y, z + 1, "port_energy_t3")
     for a in (x - 1, x + 1):

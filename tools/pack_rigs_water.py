@@ -35,7 +35,7 @@ def settler():
               drum("y", c, 4, (14, 34), "steel", sides=12), drum("y", c, 7, (34, 37), "graphite", sides=12)]
     # corner blocks carry pipes and the switch desk
     solids += [box(x, 3, z, x + 18, 20, z + 18, "gray") for x in (1, 125) for z in (1, 125)]
-    solids += [*console(4, 24, 3), box(4, 20, 3, 16, 24, 8, "gray"), drum("z", (134, 12, 0), 5, (0, 24), "cyan", sides=12),
+    solids += [*console(4, 24, 4), box(4, 20, 3, 16, 24, 8, "gray"), drum("z", (134, 12, 0), 5, (0, 24), "cyan", sides=12),
                drum("z", (134, 12, 0), 6.4, (0, 3), "steel", sides=12), drum("z", (10, 12, 0), 5, (120, 144), "green", sides=12),
                drum("z", (10, 12, 0), 6.4, (141, 144), "steel", sides=12)]
     bridge = [box(70, 31, 66, 142, 33, 78, "vent"), box(70, 29, 66, 142, 32, 68, "steel"), box(70, 29, 76, 142, 32, 78, "steel"),
@@ -57,10 +57,10 @@ def aerator():
         solids += [box(x, 18, 7, x + 2, 32, 9, "bright"), box(x, 18, d - 9, x + 2, 32, d - 7, "bright")]
     solids += [box(4, 28, 40, w - 4, 30, 56, "vent"), *rail(8, 30, 40.8, w - 8, 40.8, 22), *rail(8, 30, 55.2, w - 8, 55.2, 22), *console(88, 12, 1.8)]
     groups = []
-    for x in (50, 142):
+    for x in (56, 136):
         for z in (24, 72):
             at = (x, 0, z)
-            solids += [box(x - 5, 26, z - 5, x + 5, 28, z + 5, "graphite"), box(x - 4, 28, z - 4, x + 4, 40, z + 4, "white"),
+            solids += [box(x - 5, 26, z - 5, x + 5, 28, z + 5, "graphite"), box(x - 5, 28, z - 5, x + 5, 43, z + 5, "white"), box(x - 3.5, 43, z - 3.5, x + 3.5, 45, z + 3.5, "graphite"),
                        box(x - 2, 28, min(z, 48), x + 2, 30, max(z, 48), "steel")]
             blades = [box(x - 13, 19, z - 1.2, x + 13, 23, z + 1.2, "steel"), box(x - 1.2, 19, z - 13, x + 1.2, 23, z + 13, "steel"), drum("y", at, 3, (18, 28), "steel", sides=10)]
             foam = [drum("y", at, 16, (20, 20.8), "froth", sides=16)]
@@ -111,17 +111,17 @@ def evaporator():
     c, k = (32, 0, 42), (76, 0, 46)
     v = lambda at, r, a, b, tex, **o: drum("y", at, r, (a, b), tex, sides=20, **o)
     solids = [box(0, 0, 0, 96, 4, 80, "graphite"), box(2, 4, 2, 94, 4.6, 78, "gray"),
-              v(c, 14, 14, 26, "bright"), v(c, 24, 26, 128, "white"), v(c, 19, 128, 137, "white"), v(c, 8, 137, 150, "bright"),
+              v(c, 14, 14, 26, "bright"), v(c, 24, 26, 128, "white"), v(c, 19, 128, 137, "white"), v(c, 8, 137, 166, "bright"),
               *[v(c, 25.4, y, y + 4, "steel_rivet", hollow=23.6) for y in (30, 62, 94, 122)],
-              v(k, 13, 20, 88, "cyan"), v(k, 14.4, 24, 27, "steel", hollow=12.8), v(k, 14.4, 80, 83, "steel", hollow=12.8), v(k, 6, 88, 146, "bright"), v(k, 7, 10, 20, "bright"),
-              drum("x", (0, 150, 44), 7, (26, 82), "bright", sides=16), drum("x", (0, 150, 44), 8.4, (52, 55), "steel", sides=16),
+              v(k, 13, 20, 88, "cyan"), v(k, 14.4, 24, 27, "steel", hollow=12.8), v(k, 14.4, 80, 83, "steel", hollow=12.8), v(k, 6, 88, 162, "bright"), v(k, 7, 10, 20, "bright"),
+              drum("x", (0, 166, 44), 7, (26, 82), "bright", sides=16), drum("x", (0, 166, 44), 8.4, (52, 55), "steel", sides=16),
               *[box(a, 4.6, b, a + 5, 30, b + 5, "steel") for a in (10, 49) for b in (20, 59)],
               *[box(a, 4.6, b, a + 4, 22, b + 4, "steel") for a in (64, 84) for b in (34, 54)],
               box(4, 90, 8, 60, 92, 18, "vent"), *rail(5, 92, 8.8, 60, 8.8), box(6, 4.6, 14, 8, 104, 16, "steel"), box(14, 4.6, 14, 16, 104, 16, "steel"),
               *[box(6, y, 14.6, 16, y + 1.2, 15.4, "steel") for y in range(10, 90, 6)],
               *cabinet(62, 4.6, 4, 94, 34, 18), *console(70, 20, 4), box(27, 48, 16, 37, 70, 19, "graphite"), box(29, 50, 15.4, 35, 68, 16.4, "water", glow=True)]
     glow = group([v(c, 15, 15, 17, "ember", glow=True), v(c, 15, 21, 23, "ember", glow=True)], when=RUN)
-    return rig((6, 11, 5), group(solids), glow, puffs((32, 158, 44), 14, 5, 4, 6, "puff", (3, 1)), lamp(56, 92, 12))
+    return rig((6, 11, 5), group(solids), glow, puffs((32, 174, 44), 14, 5, 4, 6, "puff", (3, 1)), lamp(56, 92, 12))
 
 
 RIGS = {"water_settler": settler, "water_aerator": aerator, "water_filter": filters, "water_press": press, "water_evaporator": evaporator}

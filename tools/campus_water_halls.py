@@ -1,12 +1,12 @@
 """净水厂区的两栋厂房：大的净水厂房，和起步用的净水车间。两栋都能开工，也各导出一张一键图纸。"""
 from campus_car_halls import lights, rooftop, show_windows
+from campus_car_yard import BLUE
 from campus_hall import Hall, stations
 from campus_ship_halls import skylights
 
 KIND = stations("water")
 SETTLE, AIR, FILTER, PRESS, BOIL = (f"water_{k}_t4" for k in ("settler", "aerator", "filter", "press", "evaporator"))
 TERMINAL = "plant_terminal_water"
-TEAL = "dye_cyan"
 # 罐里灌的量够样板连着跑一个多小时。
 SUPPLY = 2_000_000
 
@@ -14,7 +14,7 @@ SUPPLY = 2_000_000
 def water_hall(s):
     """净水厂房：北面四座沉淀池和两座蒸发塔，中间两排八座曝气池，南面四组过滤罐和两台压滤机。"""
     xs, zs = (-34, 32), (-72, -12)
-    s.hall(xs, zs, 16, accent=TEAL, bay=11, bands=((12, 14),), floor="cleanroom_panel")
+    s.hall(xs, zs, 16, accent=BLUE, bay=11, bands=((12, 14),), floor="cleanroom_panel")
     hall = Hall(s, "water_hall", xs, zs, 17, TERMINAL)
     show_windows(s, xs, zs[1], (2, 9))
     s.trusses(xs, zs, 15, 11)
