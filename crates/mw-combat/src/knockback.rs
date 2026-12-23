@@ -3,7 +3,9 @@
 //! 单机与独立服务端共用同一套整数运算（毫米、毫米每秒、毫秒、千分比），
 //! 保证不同更新频率与推进切分下得到完全一致的落点与速度。
 
-use mw_coord::{coord, Coord};
+use mw_coord::Coord;
+
+pub use crate::knockback_sweep::{on_ground, step_knockback_body, sweep_horizontal};
 
 /// 生物受近战命中后的无敌时间（游戏毫秒）。
 pub const MELEE_INVULN_MS: u64 = 400;
@@ -41,6 +43,13 @@ pub const DEFAULT_WEAPON_KNOCKBACK: KnockbackProfile = KnockbackProfile {
     horiz_mm_s: 6_000,
     vert_mm_s: 2_770,
     sprint_horiz_mm_s: 2_000,
+};
+
+/// 敌对生物命中玩家时的基础击退参数：水平 5 米/秒、竖直 2.77 米/秒，无疾跑加成。
+pub const MOB_ATTACK_KNOCKBACK: KnockbackProfile = KnockbackProfile {
+    horiz_mm_s: 5_000,
+    vert_mm_s: 2_770,
+    sprint_horiz_mm_s: 0,
 };
 
 /// 计算近战命中时的击退初速度（毫米每秒）。
@@ -124,158 +133,4 @@ pub fn knockback_steps(from_ms: u64, to_ms: u64) -> impl Iterator<Item = u64> {
     let first =
         (from_ms / KNOCKBACK_STEP_MS + 1).max((last + 1).saturating_sub(KNOCKBACK_MAX_STEPS));
     (first..=last).map(|n| n * KNOCKBACK_STEP_MS)
-}
-
-/// 按格查方块从格底往上挡到多高，毫米：0 是空处，1000 是整格，没载入返回 `None`。
-type Tops<'a> = &'a dyn Fn([Coord; 3]) -> Option<i32>;
-
-/// 这一格挡人的部分顶在多高，毫米；空处返回 `None`。
-fn top_of(tops: Tops<'_>, cell: [Coord; 3]) -> Option<i64> {
-    // 未加载的区块按整格阻挡处理，防止生物被击退进未载入区域。
-    let top = tops(cell).unwrap_or(1_000);
-    (top > 0).then(|| i64::from(cell[1]) * 1_000 + i64::from(top))
-}
-
-/// 半宽 `hw` 的身体在 `pos` 是否踩在方块顶上；区块没载入按踩着算。
-pub fn on_ground(pos: [Coord; 3], hw: i32, tops: Tops<'_>) -> bool {
-    let hw = coord(hw);
-    let below_y = (pos[1] - 1).div_euclid(1_000);
-    let x0 = (pos[0] - hw).div_euclid(1_000);
-    let x1 = (pos[0] + hw - 1).div_euclid(1_000);
-    let z0 = (pos[2] - hw).div_euclid(1_000);
-    let z1 = (pos[2] + hw - 1).div_euclid(1_000);
-    for x in x0..=x1 {
-        for z in z0..=z1 {
-            if top_of(tops, [x, below_y, z]) == Some(i64::from(pos[1])) {
-                return true;
-            }
-        }
-    }
-    false
-}
-
-fn sweep_axis(
-    pos: &mut [Coord; 3],
-    axis: usize,
-    delta: i64,
-    hw: i32,
-    height: i32,
-    tops: Tops<'_>,
-) -> bool {
-    if delta == 0 {
-        return false;
-    }
-    let (hw, height) = (coord(hw), coord(height));
-    let (lo, hi) = if axis == 1 { (0, height) } else { (-hw, hw) };
-    let r = |ax: usize| {
-        let (a, b) = if ax == 1 { (0, height) } else { (-hw, hw) };
-        (pos[ax] + a).div_euclid(1_000)..=(pos[ax] + b - 1).div_euclid(1_000)
-    };
-    let [o1, o2] = match axis {
-        0 => [1, 2],
-        1 => [0, 2],
-        _ => [0, 1],
-    };
-    let (r1, r2) = (r(o1), r(o2));
-    let cur = pos[axis];
-    let target = i64::from(cur) + delta;
-    let feet = i64::from(pos[1]);
-    // 第 `c` 排里挡人部分的顶，只看比脚高的；往下扫时改看脚下的，取最高。
-    let highest = |c: Coord, below: bool| {
-        let cells = r1.clone().flat_map(|a| r2.clone().map(move |b| (a, b)));
-        cells
-            .filter_map(|(a, b)| {
-                let mut cell = [0; 3];
-                cell[axis] = c;
-                cell[o1] = a;
-                cell[o2] = b;
-                top_of(tops, cell)
-            })
-            .filter(|&top| (top <= feet) == below)
-            .max()
-    };
-    let check = |c: Coord| highest(c, false).is_some();
-    if delta > 0 {
-        let old_max = (cur + hi - 1).div_euclid(1_000);
-        let new_max = (target + i64::from(hi) - 1).div_euclid(1_000) as Coord;
-        for c in (old_max + 1)..=new_max {
-            if check(c) {
-                pos[axis] = c * 1_000 - hi;
-                return true;
-            }
-        }
-    } else if axis == 1 {
-        let last = target.div_euclid(1_000) as Coord;
-        for c in (last..=cur.div_euclid(1_000)).rev() {
-            if let Some(top) = highest(c, true).filter(|&top| top > target) {
-                pos[1] = top as Coord;
-                return true;
-            }
-        }
-    } else {
-        let old_min = (cur + lo).div_euclid(1_000);
-        let new_min = (target + i64::from(lo)).div_euclid(1_000) as Coord;
-        for c in (new_min..old_min).rev() {
-            if check(c) {
-                pos[axis] = (c + 1) * 1_000 - lo;
-                return true;
-            }
-        }
-    }
-    pos[axis] = target.clamp(i64::from(Coord::MIN), i64::from(Coord::MAX)) as Coord;
-    false
-}
-
-/// 推进一次击退物理子步（纯整数）：分轴 AABB 碰撞、重力抛物线与落地摩擦衰减。
-///
-/// 返回 `(新脚位毫米, 新速度毫米每秒, 是否落地)`。
-pub fn step_knockback_body(
-    pos_mm: [Coord; 3],
-    vel_mm_s: [i32; 3],
-    half_width_mm: i32,
-    height_mm: i32,
-    dt_ms: u64,
-    tops: impl Fn([Coord; 3]) -> Option<i32>,
-) -> ([Coord; 3], [i32; 3], bool) {
-    let dt = dt_ms as i64;
-    let mut pos = pos_mm;
-    let (mut vx, mut vy, mut vz) = (
-        i64::from(vel_mm_s[0]),
-        i64::from(vel_mm_s[1]),
-        i64::from(vel_mm_s[2]),
-    );
-    let was_grounded = on_ground(pos, half_width_mm, &tops);
-    let dy = if was_grounded && vy <= 0 {
-        let speed_sq = i128::from(vx) * i128::from(vx) + i128::from(vz) * i128::from(vz);
-        let drop = KNOCKBACK_GROUND_FRICTION_MM_S2 * dt / 1_000;
-        if speed_sq <= i128::from(drop) * i128::from(drop) {
-            vx = 0;
-            vz = 0;
-        } else {
-            let speed = (speed_sq as u128).isqrt() as i128;
-            let next = speed - i128::from(drop);
-            vx = (i128::from(vx) * next / speed) as i64;
-            vz = (i128::from(vz) * next / speed) as i64;
-        }
-        vy = 0;
-        0
-    } else {
-        let next_vy = (vy - KNOCKBACK_GRAVITY_MM_S2 * dt / 1_000).max(-TERMINAL_FALL_MM_S);
-        let step_y = (vy + next_vy) * dt / 2_000;
-        vy = next_vy;
-        step_y
-    };
-    let dx = vx * dt / 1_000;
-    let dz = vz * dt / 1_000;
-    if sweep_axis(&mut pos, 0, dx, half_width_mm, height_mm, &tops) {
-        vx = 0;
-    }
-    if sweep_axis(&mut pos, 2, dz, half_width_mm, height_mm, &tops) {
-        vz = 0;
-    }
-    if sweep_axis(&mut pos, 1, dy, half_width_mm, height_mm, &tops) {
-        vy = 0;
-    }
-    let grounded = vy <= 0 && on_ground(pos, half_width_mm, &tops);
-    (pos, [vx as i32, vy as i32, vz as i32], grounded)
 }
