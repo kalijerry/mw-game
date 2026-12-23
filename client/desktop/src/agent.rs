@@ -6,6 +6,7 @@
 
 pub mod actuate;
 pub mod audio_feed;
+pub mod command_wait;
 pub mod dispatch;
 pub mod ego_state;
 pub mod events;

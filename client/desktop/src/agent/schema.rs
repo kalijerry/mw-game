@@ -108,7 +108,7 @@ pub fn tools_json_for(profile: super::profile::AgentProfile) -> Value {
         tool(
             "agent.command",
             "执行聊天命令",
-            "提交聊天或斜杠命令（仅单人本地局），返回本次新增的聊天输出行。",
+            "提交聊天或斜杠命令（联机或本地服务模式下等待服务端回执，带超时），返回本次新增的聊天输出行。",
             json!({"type": "object", "required": ["text"], "properties": {"text": {"type": "string"}}}),
             false,
         ),

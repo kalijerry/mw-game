@@ -1,5 +1,6 @@
 //! 跨帧代理任务状态机：按实时秒或帧数推进，不阻塞渲染主循环。
 
+use super::command_wait::ChatMark;
 use super::parse::ActReq;
 use serde_json::Value;
 use std::sync::mpsc;
@@ -32,6 +33,13 @@ pub enum ActiveTask {
     /// 等待一次 `queue_action` 在下一模拟步产出结果后应答。
     ActionWait {
         sent_frames: u32,
+        reply: mpsc::Sender<Value>,
+    },
+    /// 等待联机/本地服务指令在聊天栏返回回执后应答。
+    CommandWait {
+        before: ChatMark,
+        elapsed: Duration,
+        target: Duration,
         reply: mpsc::Sender<Value>,
     },
     /// 触发一次右键交互脉冲后松开。
@@ -73,6 +81,12 @@ pub enum TickStep {
         timed_out: bool,
         reply: mpsc::Sender<Value>,
     },
+    /// `CommandWait` 任务需轮询服务端聊天回执（超时时携带 `before` 快照）。
+    PollCommand {
+        timed_out: bool,
+        before: Option<ChatMark>,
+        reply: mpsc::Sender<Value>,
+    },
 }
 
 /// 代理跨帧任务槽（同一时刻最多运行一个阻塞型任务，其余排队等待）。
@@ -96,6 +110,14 @@ impl TaskRunner {
         }
     }
 
+    /// 取出当前 `CommandWait` 的聊天快照引用（未超时轮询时避免每帧克隆）。
+    pub fn current_command_mark(&self) -> Option<&ChatMark> {
+        match &self.active {
+            Some(ActiveTask::CommandWait { before, .. }) => Some(before),
+            _ => None,
+        }
+    }
+
     /// 安装新任务（要求当前空闲）。
     pub fn start(&mut self, task: ActiveTask, now: Instant) {
         self.active = Some(task);
@@ -113,6 +135,7 @@ impl TaskRunner {
             | ActiveTask::Wait { reply, .. }
             | ActiveTask::Frames { reply, .. }
             | ActiveTask::ActionWait { reply, .. }
+            | ActiveTask::CommandWait { reply, .. }
             | ActiveTask::Interact { reply, .. } => {
                 let _ = reply.send(err);
             }
@@ -217,12 +240,44 @@ impl TaskRunner {
                 }
                 TickStep::PollAction { timed_out, reply }
             }
+            Some(ActiveTask::CommandWait {
+                elapsed,
+                target,
+                reply,
+                ..
+            }) => {
+                *elapsed += dt;
+                if *elapsed >= *target {
+                    let Some(ActiveTask::CommandWait { before, reply, .. }) = self.active.take()
+                    else {
+                        unreachable!()
+                    };
+                    TickStep::PollCommand {
+                        timed_out: true,
+                        before: Some(before),
+                        reply,
+                    }
+                } else {
+                    TickStep::PollCommand {
+                        timed_out: false,
+                        before: None,
+                        reply: reply.clone(),
+                    }
+                }
+            }
         }
     }
 
     /// `ActionWait` 在收到结果后结束。
     pub fn finish_action_wait(&mut self) {
         if matches!(self.active, Some(ActiveTask::ActionWait { .. })) {
+            self.active.take();
+        }
+    }
+
+    /// `CommandWait` 在收到服务端回执后结束。
+    pub fn finish_command_wait(&mut self) {
+        if matches!(self.active, Some(ActiveTask::CommandWait { .. })) {
             self.active.take();
         }
     }
