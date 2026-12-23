@@ -52,16 +52,21 @@ impl crate::spaces::SpaceHost {
         if let Some(near) = nearby_step.iter().find(|x| x.key == key) {
             if is_ring {
                 let now = mw_motion::Time::from_ms(i64::try_from(now_ms).unwrap_or(i64::MAX));
-                let ext_g = rider.external_gravity();
+                let ext_g = self.ring_external_gravity(key, f64::from(player.cfg.gravity));
+                rider.set_external_gravity(ext_g);
                 let constraint = if self.owners.contains_key(&key) {
                     Some(mag_boots)
                 } else {
                     rider.constraint()
                 };
+                let shape = self
+                    .spaces
+                    .get(key)
+                    .map_or_else(mw_ring::RingShape::standard, mw_space_walk::ring_shape_of);
                 let sample = self
                     .rings
                     .get(&key)
-                    .and_then(|ring| ring.frame_sample(now, ext_g))
+                    .and_then(|ring| ring.frame_sample_for(shape, now, ext_g))
                     .map_or_else(|| near.frame_sample(now_ms, ext_g, [0.0; 3]), |(_, s)| s);
                 rider.step_ring_physics_with(
                     player, near, &sample, movement, constraint, registry, dt,

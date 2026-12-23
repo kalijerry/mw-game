@@ -19,13 +19,14 @@ const LANDMARKS: &[(&str, [i32; 3], &str)] = &[
     ("sky_towers", [-52, 273, 0], "base:lift_pad"),
     ("voyage", [0, 1, -7], "base:voyage_console"),
     ("refinery", [662, 1, 171], "base:plant_terminal_refinery"),
+    ("car_campus", [151, 1, -93], "base:plant_terminal_car"),
     ("forge", [0, 112, -50], "base:star_forge_core_controller"),
 ];
 
 #[test]
 fn every_trial_builds_and_reopens() {
     let root = std::env::temp_dir().join(format!("mw-trials-{}", std::process::id()));
-    for trial in mw_trials::TRIALS {
+    for trial in mw_trials::all() {
         let dir = root.join(trial.id);
         let start = std::time::Instant::now();
         mw_trials::build(trial.id, &dir).unwrap_or_else(|e| panic!("{}: {e}", trial.id));

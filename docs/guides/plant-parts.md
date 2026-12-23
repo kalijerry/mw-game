@@ -8,9 +8,13 @@
 - **工位**干活，是每座厂自己做的方块。摆几个就有几倍产量。
 - **配套**各厂共用，只有三种：控制柜 `plant_control`（2×3×1）、配电柜 `plant_power`（3×3×1）、上下料台 `plant_loader`（4×4×4）。
 - 两块占的长方体有一面相贴就算挨着，只碰到棱或角不算。挨着的连成一组，两组碰到一起就并成一组。
-- 一台配套最多带四个工位（`mw_mod_plant::STATIONS_PER_MODULE`，暂定）。不够时，按坐标排在后面的工位停着，窗口写明缺哪种。
+- 一台配套最多带四个工位（`mw_plant_parts::STATIONS_PER_MODULE`，暂定）。不够时，按坐标排在后面的工位停着，窗口写明缺哪种。
 - 不用配套的设备不进组，挨着柜子也不占名额。
 - 没有顺序要求，也没有哪一块代表整台。
+- 控制柜的窗口里可以停机和开机。关掉的柜子不带工位，它带的工位停下、退回没做完的料，存档记住开关。
+
+固定形状的机组（例如大型汽轮机组、反应堆）不用这套分组，仍由蓝图识别，但对玩家守同样三条：
+每件单独放、拆、右键；缺哪件就停着并写明缺哪件；没有一整台的大方块。出力由蓝图定，不随件数翻倍。
 
 ## 声明一个工位
 
@@ -36,7 +40,13 @@ Step {
 - 主格放在正面底下正中。
 - 图纸里每一块写一行，坐标是主格。参考 `hall_print/car_shop.rs` 里的焊装线：三个工位并排，上下料台在一头，配电柜在背后，控制柜在正面。
 
+整座厂区的大厂房不手写图纸，由厂区脚本画好再导出：`tools/campus_hall.py` 的 `Hall` 负责摆设备、开进出料口、检查漏风，
+`export` 写成 `crates/mw-factory-host/data/prints/*.txt`，`hall_print/drawing.rs` 读进来，和手写图纸一样能一键搭。
+改了 `tools/campus_car_halls.py` 就重跑 `python3 tools/gen_campus_car.py`，样板厂区和图纸会一起更新。
+车间之间靠出料口、管道、进料口相连，供料关系写在同一个文件的 `links`。
+
 ## 验证
 
 `crates/mw-factory-host/tests/car_hall.rs` 是整厂测试的样子：照图纸搭好、供料，核对成品数和设备台数。
-分组规则的测试在 `crates/mw-mod-plant/tests/rigs.rs`。
+分组规则在 `crates/mw-plant-parts`，不认识配方和电力，它自己的测试在 `tests/group.rs`；
+接进厂房后的测试在 `crates/mw-mod-plant/tests/rigs.rs`。
