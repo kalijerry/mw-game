@@ -90,6 +90,24 @@ pub use mw_mod_magic::{DyeView, EnrichView, SewingView, DYE_ID, ENRICH_ID, SEWIN
 /// 元胞阵核。
 #[cfg(feature = "magic")]
 pub use mw_mod_magic::{LatticeView, LATTICE_ID};
+/// 区域种植装置。
+#[cfg(feature = "magic")]
+pub use mw_mod_magic::{PlanterView, PLANTER_ID, PLANTER_SEEDS};
+/// 区域种植装置种下、还在地里的作物格与种子名；农田宿主按它建地块。
+#[cfg(feature = "magic")]
+pub fn planted(sim: &mw_runtime::World) -> Vec<([i32; 3], &'static str)> {
+    let Some((_, views)) = sim.snapshot::<mw_runtime::sites::SiteViews<PlanterView>>() else {
+        return Vec::new();
+    };
+    views
+        .iter()
+        .flat_map(|(p, v)| {
+            v.sown
+                .iter()
+                .map(|&([x, y, z], seed)| ([p.x + x, p.y + y, p.z + z], seed))
+        })
+        .collect()
+}
 /// `pos` 处充谐台上的刚、流、炽、蚀；那里没有充谐台为 `None`。
 #[cfg(feature = "magic")]
 pub fn charger_stock(sim: &mw_runtime::World, [x, y, z]: [i32; 3]) -> Option<[u32; 4]> {
