@@ -8,7 +8,7 @@ use crate::Renderer;
 fn mode(caps: Caps, glow: bool) -> Mode {
     Mode {
         linear: caps.deferred || glow && caps.linear,
-        single: caps.deferred || caps.single,
+        single: caps.deferred,
     }
 }
 
@@ -65,7 +65,7 @@ impl Renderer {
         Ok(())
     }
 
-    /// 标准档以上光影的光晕与自动曝光，默认关；其他档位和资源包自带的着色器不受影响。
+    /// 低档以上光影的光晕与自动曝光，默认关；其他档位和资源包自带的着色器不受影响。
     /// 高档会重编管线，画面停一下。失败时返回原因，继续用原来的。
     pub fn set_glow(&mut self, on: bool) -> Result<(), String> {
         if self.glow == on {

@@ -6,12 +6,11 @@ use mw_items::ItemRegistry;
 use super::bom_rows::{build_rows, FlatRow};
 use super::bom_tip::{draw_bom_tooltip, format_bom_tooltip};
 use super::HEADER;
-use crate::draw::{Align, Color, DrawList, Rect};
+use crate::draw::{Align, Color, DrawList, FontStyle, Rect};
 use crate::i18n::{tr, tr_args};
-use crate::theme::{
-    ACCENT, GOOD, PANEL, PANEL_EDGE, PANEL_LIGHT, SLOT, TEXT, TEXT_DIM, TEXT_SIZE, TITLE_SIZE, WARN,
-};
-use crate::widgets::{button, scrollbar};
+use crate::skin::Look;
+use crate::tokens::{Radius, FONT_CAPTION, FONT_MICRO, FONT_TITLE};
+use crate::widgets::{draw_button, scrollbar, ButtonOptions, ButtonState, ButtonVariant};
 
 const ROW_H: f32 = 26.0;
 const SEC_H: f32 = 24.0;
@@ -77,10 +76,16 @@ pub(super) fn draw_bom_list(
     pointer: (f32, f32),
     shift_diff: bool,
 ) {
+    let tokens = out.look.tokens();
+    let rad = if out.look == Look::Classic {
+        Radius::R0.corners()
+    } else {
+        Radius::R2.corners()
+    };
     draw_summary_bar(out, summary, state, size, pointer);
     let view = list_viewport(size);
-    out.fill(view, SLOT);
-    out.frame(view, PANEL_EDGE, 1.0);
+    out.fill_rounded(view, rad, tokens.surface_base);
+    out.frame_rounded(view, rad, tokens.border_subtle, 1.0);
     let rows = build_rows(summary, state.missing_only);
     let total_h = total_height(&rows);
     let scroll = state.scroll.clamp(0.0, (total_h - view.h).max(0.0));
@@ -126,24 +131,33 @@ fn draw_summary_bar(
     size: (f32, f32),
     pointer: (f32, f32),
 ) {
+    let tokens = out.look.tokens();
+    let rad = if out.look == Look::Classic {
+        Radius::R0.corners()
+    } else {
+        Radius::R2.corners()
+    };
     let bar = Rect::new(
         MARGIN,
         HEADER + 6.0,
         (size.0 - MARGIN * 2.0).max(120.0),
         SUMMARY_H,
     );
-    out.fill(bar, PANEL);
-    out.frame(bar, PANEL_EDGE, 1.5);
+    out.fill_rounded(bar, rad, tokens.surface_console);
+    out.highlight_edge(bar, rad, tokens.border_highlight);
+    out.frame_rounded(bar, rad, tokens.border_default, 1.0);
     let (sk, sc) = match summary.craftability {
-        Craftability::ReadyDirect => ("ui.bom.status.direct", GOOD),
-        Craftability::ReadyChain => ("ui.bom.status.chain", ACCENT),
-        Craftability::Missing => ("ui.bom.status.missing", WARN),
+        Craftability::ReadyDirect => ("ui.bom.status.direct", tokens.func_logistics.fg),
+        Craftability::ReadyChain => ("ui.bom.status.chain", tokens.accent_primary.fg),
+        Craftability::Missing => ("ui.bom.status.missing", tokens.func_danger.fg),
     };
-    out.text(
+    out.styled_text(
         bar.x + 10.0,
         bar.y + 8.0,
         tr(sk),
-        TITLE_SIZE,
+        FONT_TITLE,
+        FontStyle::Semibold,
+        None,
         sc,
         Align::Left,
     );
@@ -162,12 +176,14 @@ fn draw_summary_bar(
         let st = tr_args("ui.bom.summary.stations", &[("list", &stations)]);
         format!("{st}  |  {cost}")
     };
-    out.text(
+    out.styled_text(
         bar.x + 10.0,
         bar.y + 30.0,
         sub,
-        TEXT_SIZE - 1.0,
-        TEXT_DIM,
+        FONT_MICRO,
+        FontStyle::MonoNumeric,
+        Some((bar.w - 140.0).max(80.0)),
+        tokens.text_secondary,
         Align::Left,
     );
     let fbtn = filter_button_rect(size);
@@ -176,12 +192,19 @@ fn draw_summary_bar(
     } else {
         "ui.bom.filter.all"
     });
-    button(
+    draw_button(
         out,
         fbtn,
         &flabel,
-        fbtn.contains(pointer.0, pointer.1),
-        true,
+        &ButtonOptions {
+            variant: ButtonVariant::Secondary,
+            state: ButtonState {
+                hover: fbtn.contains(pointer.0, pointer.1),
+                active: state.missing_only,
+                ..ButtonState::default()
+            },
+            ..ButtonOptions::default()
+        },
     );
 }
 
@@ -193,20 +216,37 @@ fn draw_row(
     row: &FlatRow,
     ptr: (f32, f32),
 ) -> bool {
+    let tokens = out.look.tokens();
+    let rad = if out.look == Look::Classic {
+        Radius::R0.corners()
+    } else {
+        Radius::R1.corners()
+    };
     match row {
         FlatRow::Section(title) => {
-            out.text(view.x + 8.0, y + 4.0, title, TEXT_SIZE, ACCENT, Align::Left);
+            out.styled_text(
+                view.x + 8.0,
+                y + 4.0,
+                title,
+                FONT_CAPTION,
+                FontStyle::Semibold,
+                None,
+                tokens.accent_primary.fg,
+                Align::Left,
+            );
             false
         }
         FlatRow::Banner(msg, color) => {
             let r = Rect::new(view.x + 6.0, y, view.w - 12.0, ROW_H);
-            out.fill(r, PANEL_LIGHT);
-            out.text(
+            out.fill_rounded(r, rad, tokens.surface_elevated);
+            out.styled_text(
                 r.x + 8.0,
                 r.y + 6.0,
                 msg,
-                TEXT_SIZE - 1.0,
-                *color,
+                FONT_MICRO,
+                FontStyle::Regular,
+                Some(r.w - 16.0),
+                out.look.text(*color),
                 Align::Left,
             );
             false
@@ -214,19 +254,38 @@ fn draw_row(
         FlatRow::Item(key, left, right, tone) => {
             let r = Rect::new(view.x + 6.0, y, view.w - 12.0, ROW_H);
             let over = view.contains(ptr.0, ptr.1) && r.contains(ptr.0, ptr.1);
-            out.fill(r, if over { PANEL_LIGHT } else { PANEL });
-            out.frame(r, PANEL_EDGE, 1.0);
+            out.fill_rounded(
+                r,
+                rad,
+                if over {
+                    tokens.surface_elevated
+                } else {
+                    tokens.surface_console
+                },
+            );
+            out.frame_rounded(r, rad, tokens.border_subtle, 1.0);
             if let Some(id) = reg.id(key) {
                 let col = Color::rgb(reg.get(id).color);
                 out.item(Rect::new(r.x + 4.0, r.y + 3.0, 20.0, 20.0), id, col);
             }
-            out.text(r.x + 30.0, r.y + 6.0, left, TEXT_SIZE, TEXT, Align::Left);
-            out.text(
+            out.styled_text(
+                r.x + 30.0,
+                r.y + 6.0,
+                left,
+                FONT_CAPTION,
+                FontStyle::Regular,
+                Some((r.w - 140.0).max(40.0)),
+                tokens.text_primary,
+                Align::Left,
+            );
+            out.styled_text(
                 r.right() - 8.0,
                 r.y + 6.0,
                 right,
-                TEXT_SIZE,
-                *tone,
+                FONT_CAPTION,
+                FontStyle::MonoNumeric,
+                None,
+                out.look.text(*tone),
                 Align::Right,
             );
             over

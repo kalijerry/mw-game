@@ -101,7 +101,7 @@ fn swap_bucket(game: &mut VoxelGame, s: &mut Survival<'_>, result: ItemId) {
         if let Some(left) = s.inv.give(s.items, new) {
             let at = game.player().body.pos;
             game.drop_item(
-                (at + glam::DVec3::Y * 0.5).as_vec3().to_array(),
+                (at + glam::DVec3::Y * 0.5).to_array(),
                 left,
                 s.items.max_stack(left.item),
                 0.5,

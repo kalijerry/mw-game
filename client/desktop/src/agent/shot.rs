@@ -85,12 +85,15 @@ impl ShotState {
         let f = self.inflight.take().expect("checked");
         let (w, h) = self.window_size;
         let resp = match result {
-            Ok(()) => json!({
-                "ok": true,
-                "path": f.path.to_string_lossy(),
-                "width": w,
-                "height": h,
-            }),
+            Ok(()) => {
+                super::shot_ring::record_shot_from_agent(&f.path, w, h);
+                json!({
+                    "ok": true,
+                    "path": f.path.to_string_lossy(),
+                    "width": w,
+                    "height": h,
+                })
+            }
             Err(e) => err_json(format!("截图失败：{e}")),
         };
         let _ = f.reply.send(resp);

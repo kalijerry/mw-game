@@ -17,10 +17,11 @@ pub const LAST_POCKET_MOVE: u8 = 5;
 /// 背包操作种类编号：清空合成格并退回背包（[`InvKind::GridClear`]）。
 pub const GRID_CLEAR_KIND: u8 = 7;
 
-/// 背包操作种类编号（0..=8）转 [`InvKind`]，供单机与服务端共用。
+/// 背包操作种类编号（0..=9）转 [`InvKind`]，供单机与服务端共用。
 ///
 /// 编号：0 点选、1 拖放、2 快速移动、3 选中格、4 副手/收纳包/升级槽/背部槽/合成格点选、
-/// 5 整理、6 切换锁定、7 合成格退回背包、8 从光标向一格放下若干件。
+/// 5 整理、6 切换锁定、7 合成格退回背包、8 从光标向一格放下若干件、
+/// 9 主副手互换。
 pub fn inv_kind(code: u8) -> Option<InvKind> {
     match code {
         0 => Some(InvKind::Click),
@@ -32,6 +33,7 @@ pub fn inv_kind(code: u8) -> Option<InvKind> {
         6 => Some(InvKind::Lock),
         7 => Some(InvKind::GridClear),
         8 => Some(InvKind::Place),
+        9 => Some(InvKind::SwapHands),
         _ => None,
     }
 }

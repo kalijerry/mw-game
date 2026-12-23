@@ -75,7 +75,7 @@ fn invite_trade_and_reload() {
     let coins = b.game.coins();
 
     // 走上两分钟，村民还守在落脚点附近。
-    let (hx, hz) = (home.x as f32 + 0.5, home.z as f32 + 0.5);
+    let (hx, hz) = (home.x as f64 + 0.5, home.z as f64 + 0.5);
     for _ in 0..2_400 {
         b.beats(1).unwrap();
         let all = b.game.actor_instances(1.0);

@@ -39,7 +39,7 @@ impl<'a> ActorHost<'a> {
         let pos = self
             .state
             .record(id)
-            .map(|r| r.pose.pos_mm.map(|v| v as f32 / 1_000.0));
+            .map(|r| r.pose.pos_mm.map(|v| v as f64 / 1_000.0));
         self.state.motions.hurt(id, pos);
     }
 

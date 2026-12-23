@@ -1,220 +1,27 @@
-//! 存储网络窗口共用的金属小部件：钢板面板、铭牌、侧栏按钮、金属按钮、滚动条、数量缩写。
+//! 存储网络窗口共用的精密工控小部件：冷钢面板、读数铭牌、侧栏图标按钮、标准按钮映射、
+//! 阈值进度条、统一滚动条与数量缩写。
 //!
-//! 只产出绘制命令，不认识库网。配色见 [`crate::theme`] 里的钢板与青色常量，
-//! 画到带外观的 [`DrawList`] 上时随 [`crate::skin::Look`] 自动换色。
+//! 统一收敛至 [`crate::tokens::ThemeTokens`]，贯通暗色「暮锻」、浅色「瓷昼」与经典三档外观；
+//! 全部绘制函数严格零发声，不引入库网或图形后端依赖。
 
-use crate::draw::{Align, DrawList, Rect};
-use crate::theme::*;
-use crate::widgets::ButtonState;
+mod controls;
+mod format;
+mod panel;
 
-/// 带标题页签的钢板面板：深灰底、亮边、角上的铆钉和顶部的铜橙描线。
-pub fn metal_panel(out: &mut DrawList, rect: Rect, title: &str) {
-    out.fill(rect, STEEL);
-    out.frame(rect, STEEL_DARK, 2.0);
-    out.frame(rect.inset(2.0), STEEL_LIGHT, 1.0);
-    // 顶部铜橙描线，左侧让给标题页签。
-    let line_w = (rect.w - 108.0).max(0.0);
-    if line_w > 0.0 {
-        out.fill(Rect::new(rect.x + 96.0, rect.y + 3.0, line_w, 2.0), ACCENT);
-        out.fill(
-            Rect::new(rect.x + 96.0, rect.y + 5.0, line_w, 1.0),
-            ACCENT_DIM,
-        );
-    }
-    // 标题页签。
-    let tab_w = (rect.w - 8.0).clamp(0.0, 88.0);
-    let tab = Rect::new(rect.x + 4.0, rect.y + 4.0, tab_w, 20.0);
-    out.fill(tab, STEEL_DARK);
-    out.frame(tab, STEEL_LIGHT, 1.0);
-    out.text(
-        tab.x + 8.0,
-        tab.y + (tab.h - (TEXT_SIZE + 1.0)) / 2.0,
-        title,
-        TEXT_SIZE + 1.0,
-        TEXT,
-        Align::Left,
-    );
-    if !out.look.flat() && rect.w >= 24.0 && rect.h >= 24.0 {
-        for (cx, cy) in [
-            (rect.x + 6.0, rect.bottom() - 9.0),
-            (rect.right() - 9.0, rect.bottom() - 9.0),
-            (rect.right() - 9.0, rect.y + 7.0),
-        ] {
-            out.fill(Rect::new(cx, cy, 3.0, 3.0), STEEL_LIGHT);
-        }
-    }
-}
-
-/// 凹进去的格子底：物品格、盘位共用。
-pub fn well(out: &mut DrawList, rect: Rect, hover: bool) {
-    out.fill(rect, if hover { WELL_HOVER } else { WELL });
-    out.frame(rect, if hover { CYAN_DIM } else { STEEL_LIGHT }, 1.0);
-}
-
-/// 黄铜铭牌，托着一行标题或读数。
-pub fn plate(out: &mut DrawList, rect: Rect, label: &str) {
-    out.fill(rect, PLATE);
-    out.frame(rect, PLATE_EDGE, 1.0);
-    out.text(
-        rect.x + 6.0,
-        rect.y + (rect.h - (TEXT_SIZE + 1.0)) / 2.0,
-        label,
-        TEXT_SIZE + 1.0,
-        PLATE_TEXT,
-        Align::Left,
-    );
-}
-
-/// 左侧栏的方形按钮，`on` 表示当前选中。
-pub fn side_button(out: &mut DrawList, rect: Rect, glyph: &str, hover: bool, on: bool) {
-    let bg = if on {
-        PANEL_LIGHT
-    } else if hover {
-        WELL_HOVER
-    } else {
-        STEEL
-    };
-    let border = if on {
-        CYAN
-    } else if hover {
-        CYAN_DIM
-    } else {
-        STEEL_LIGHT
-    };
-    let width = if on {
-        2.0
-    } else if out.look.flat() {
-        1.0
-    } else {
-        2.0
-    };
-    out.fill(rect, bg);
-    out.frame(rect, border, width);
-    out.text(
-        rect.x + rect.w / 2.0,
-        rect.y + (rect.h - TITLE_SIZE) / 2.0,
-        glyph,
-        TITLE_SIZE,
-        if on { CYAN } else { TEXT },
-        Align::Center,
-    );
-}
-
-/// 与钢板面板风格一致的按钮，供库网/下单/样板等窗口复用，自动适配四种外观。
-pub fn metal_button(out: &mut DrawList, rect: Rect, label: &str, hover: bool, enabled: bool) {
-    metal_button_state(
-        out,
-        rect,
-        label,
-        ButtonState {
-            hover,
-            enabled,
-            ..ButtonState::default()
-        },
-    );
-}
-
-/// 带完整交互态（悬停/按下/选中/禁用）的金属按钮。
-pub fn metal_button_state(out: &mut DrawList, rect: Rect, label: &str, state: ButtonState) {
-    let active_press = state.pressed && state.enabled;
-    let active_hover = state.hover && state.enabled;
-    let bg = if !state.enabled {
-        WELL
-    } else if active_press {
-        STEEL_DARK
-    } else if state.active {
-        PANEL_LIGHT
-    } else if active_hover {
-        WELL_HOVER
-    } else {
-        STEEL
-    };
-    let border = if !state.enabled {
-        STEEL_DARK
-    } else if active_press || state.active {
-        CYAN
-    } else if active_hover {
-        CYAN_DIM
-    } else {
-        STEEL_LIGHT
-    };
-    let width = if active_press || state.active {
-        2.0
-    } else if out.look.flat() {
-        1.0
-    } else {
-        2.0
-    };
-    out.fill(rect, bg);
-    out.frame(rect, border, width);
-    let fg = if !state.enabled {
-        TEXT_DIM
-    } else if state.active || active_press {
-        CYAN
-    } else {
-        TEXT
-    };
-    let dy = if active_press { 1.0 } else { 0.0 };
-    out.text(
-        rect.x + rect.w / 2.0,
-        rect.y + (rect.h - TITLE_SIZE) / 2.0 + dy,
-        label,
-        TITLE_SIZE,
-        fg,
-        Align::Center,
-    );
-}
-
-/// 竖向滚动条：`first` 与 `total` 以及 `visible` 都按行计（复用统一滑块几何）。
-pub fn scrollbar(out: &mut DrawList, track: Rect, first: usize, total: usize, visible: usize) {
-    if track.w <= 0.0 || track.h <= 0.0 {
-        return;
-    }
-    out.fill(track, WELL);
-    out.frame(track, STEEL_LIGHT, 1.0);
-    if let Some(thumb) = crate::widgets::scroll::scrollbar_thumb_rect(track, first, total, visible)
-    {
-        out.fill(thumb, STEEL_LIGHT);
-        out.frame(thumb, CYAN_DIM, 1.0);
-    }
-}
-
-/// 数量缩写：不到一千写全，之后 1.2K、3.4M。
-pub fn short_count(n: u64) -> String {
-    let (div, unit) = match n {
-        0..=999 => return n.to_string(),
-        1_000..=999_999 => (1_000.0, "K"),
-        1_000_000..=999_999_999 => (1_000_000.0, "M"),
-        1_000_000_000..=999_999_999_999 => (1_000_000_000.0, "G"),
-        _ => (1_000_000_000_000.0, "T"),
-    };
-    let v = n as f64 / div;
-    if v >= 100.0 {
-        format!("{v:.0}{unit}")
-    } else {
-        let s = format!("{v:.1}");
-        format!("{}{unit}", s.strip_suffix(".0").unwrap_or(&s))
-    }
-}
-
-/// 带千位分隔的完整数字，提示框里用。
-pub fn grouped(n: u64) -> String {
-    let s = n.to_string();
-    let mut out = String::new();
-    for (i, c) in s.chars().enumerate() {
-        if i > 0 && (s.len() - i) % 3 == 0 {
-            out.push(',');
-        }
-        out.push(c);
-    }
-    out
-}
+pub use controls::{
+    metal_button, metal_button_state, metal_button_variant, scrollbar, side_button,
+    side_icon_button,
+};
+pub use format::{grouped, short_count};
+pub(crate) use panel::slot_radius;
+pub use panel::{metal_badge, metal_bar, metal_panel, metal_vbar, plate, threshold_color, well};
 
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::draw::DrawCmd;
+    use crate::draw::{DrawCmd, DrawList, Rect};
     use crate::skin::Look;
+    use crate::theme::{STEEL, STEEL_DARK, STEEL_LIGHT, WELL};
 
     #[test]
     fn counts_are_abbreviated_and_grouped() {
@@ -232,33 +39,70 @@ mod tests {
     }
 
     #[test]
-    fn metal_widgets_adapt_to_look() {
-        let p = Look::Light.palette().unwrap();
-        let mut out = DrawList {
-            look: Look::Light,
-            ..Default::default()
-        };
-        let r = Rect::new(0.0, 0.0, 120.0, 24.0);
-        plate(&mut out, r, "状态");
-        metal_button(&mut out, r, "确定", true, true);
-        let before_scroll = out.cmds.len();
-        scrollbar(&mut out, Rect::new(0.0, 0.0, 6.0, 10.0), 0, 20, 5);
-        assert!(out
-            .cmds
-            .iter()
-            .any(|c| matches!(c, DrawCmd::Fill { color, .. } if *color == p.plate)));
-        assert!(out
-            .cmds
-            .iter()
-            .any(|c| matches!(c, DrawCmd::Fill { color, .. } if *color == p.well_hover)));
-        assert!(out.cmds.iter().all(|c| match c {
-            DrawCmd::Fill { color, .. } => *color != STEEL && *color != WELL,
-            _ => true,
-        }));
-        assert!(out.cmds[before_scroll..].iter().all(|c| match c {
-            DrawCmd::Fill { rect, .. } => rect.h <= 10.0 && rect.w >= 0.0,
-            _ => true,
-        }));
+    fn metal_widgets_use_theme_tokens_across_all_looks() {
+        for look in [Look::Dark, Look::Light, Look::Classic] {
+            let tokens = look.tokens();
+            let mut out = DrawList {
+                look,
+                ..Default::default()
+            };
+            let panel = Rect::new(0.0, 0.0, 220.0, 120.0);
+            let r = Rect::new(8.0, 30.0, 120.0, 24.0);
+            metal_panel(&mut out, panel, "终端");
+            plate(&mut out, r, "状态");
+            well(&mut out, Rect::new(8.0, 60.0, 36.0, 36.0), true);
+            metal_button(&mut out, r, "确定", true, true);
+            let before_scroll = out.cmds.len();
+            scrollbar(&mut out, Rect::new(200.0, 30.0, 8.0, 60.0), 0, 20, 5);
+            assert!(out.cmds.iter().any(|c| matches!(
+                c,
+                DrawCmd::FillRounded { color, .. } if *color == tokens.surface_console
+            )));
+            assert!(out.cmds.iter().any(|c| matches!(
+                c,
+                DrawCmd::FillRounded { color, .. } if *color == tokens.surface_recessed
+            )));
+            assert!(out.cmds.iter().all(|c| match c {
+                DrawCmd::Fill { color, .. } | DrawCmd::FillRounded { color, .. } => {
+                    *color != STEEL
+                        && *color != STEEL_DARK
+                        && *color != STEEL_LIGHT
+                        && *color != WELL
+                }
+                _ => true,
+            }));
+            // 确认不再绘制旧版 3×3 角铆钉。
+            assert!(!out.cmds.iter().any(|c| matches!(
+                c,
+                DrawCmd::Fill { rect, .. }
+                    if (rect.w - 3.0).abs() < 0.01 && (rect.h - 3.0).abs() < 0.01
+            )));
+            assert!(out.cmds[before_scroll..].iter().all(|c| match c {
+                DrawCmd::Fill { rect, .. } => rect.h <= 60.0 && rect.w >= 0.0,
+                _ => true,
+            }));
+        }
+    }
+
+    #[test]
+    fn threshold_color_switches_at_amber_and_danger() {
+        let t = Look::Dark.tokens();
+        assert_eq!(
+            threshold_color(t, 0.5, 0.85, 0.95, t.func_vault.fg),
+            t.func_vault.fg
+        );
+        assert_eq!(
+            threshold_color(t, 0.88, 0.85, 0.95, t.func_vault.fg),
+            t.func_power.fg
+        );
+        assert_eq!(
+            threshold_color(t, 0.96, 0.85, 0.95, t.func_vault.fg),
+            t.func_danger.fg
+        );
+        assert_eq!(
+            threshold_color(t, f32::NAN, 0.85, 0.95, t.func_vault.fg),
+            t.func_vault.fg
+        );
     }
 
     #[test]
@@ -266,9 +110,10 @@ mod tests {
         let mut out = DrawList::default();
         metal_panel(&mut out, Rect::new(0.0, 0.0, 60.0, 40.0), "窄");
         assert!(out.cmds.iter().all(|c| match c {
-            DrawCmd::Fill { rect, .. } | DrawCmd::Frame { rect, .. } => {
-                rect.w >= 0.0 && rect.h >= 0.0
-            }
+            DrawCmd::Fill { rect, .. }
+            | DrawCmd::Frame { rect, .. }
+            | DrawCmd::FillRounded { rect, .. }
+            | DrawCmd::FrameRounded { rect, .. } => rect.w >= 0.0 && rect.h >= 0.0,
             _ => true,
         }));
     }

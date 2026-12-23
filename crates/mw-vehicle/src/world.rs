@@ -1,11 +1,12 @@
 //! 所有载具和它们附近的地形。
 use crate::cell::{Cell, Cell3};
-use crate::craft::{Craft, CraftId, Memory, Status};
+use crate::craft::{Craft, CraftId, Status};
 use crate::damage::Strain;
 use crate::deck::{DeckContactReport, RingDeck};
 use crate::drive::Controls;
 use crate::grid::Grid;
 use crate::hydro::HydroStatus;
+use crate::memory::Memory;
 use crate::sampling::CraftMotion;
 use crate::terrain::{chunk_of, Terrain};
 use crate::tune::Tune;
@@ -164,11 +165,15 @@ impl World {
     /// 读档：把 [`World::memory`] 存下的东西放回去。格子要和存的时候一样。
     pub fn recall(&mut self, id: CraftId, memory: &Memory) {
         if let Some(c) = self.crafts.get_mut(&id) {
+            let old_com = self.bodies[c.body].center_of_mass();
             c.recall(memory);
             if let Some(props) = c.mass_properties() {
                 let body = &mut self.bodies[c.body];
                 body.set_additional_mass_properties(props, false);
                 body.recompute_mass_properties_from_colliders(&self.colliders);
+                let new_com = body.center_of_mass();
+                let v = body.linvel() + body.angvel().cross(new_com - old_com);
+                body.set_linvel(v.clamp_length_max(self.tune.top_speed), false);
             }
         }
     }

@@ -145,3 +145,32 @@ fn append_and_append_shifted_preserve_skin_spans_and_shift_new_primitives() {
         other => panic!("expected Arc, got {other:?}"),
     }
 }
+
+#[test]
+fn semantics_sideband_is_disabled_by_default_and_shifts_on_append() {
+    use super::semantics::{UiNodeHint, UiRole};
+
+    let mut off = DrawList::default();
+    assert!(off.semantics.is_none());
+    let mut invoked = false;
+    off.hint(|| {
+        invoked = true;
+        UiNodeHint::new(UiRole::Button, "skip", Rect::new(1.0, 2.0, 30.0, 20.0))
+    });
+    assert!(!invoked);
+    assert!(off.semantics.is_none());
+    assert!(off.hints().is_empty());
+
+    let mut child = DrawList::default();
+    child.set_collect_semantics(true);
+    child.hint(|| UiNodeHint::new(UiRole::Button, "确认", Rect::new(20.0, 10.0, 80.0, 28.0)));
+    assert_eq!(child.hints().len(), 1);
+
+    let mut merged = DrawList::default();
+    merged.append_shifted(child, 15.0, 400.0);
+    assert_eq!(merged.hints().len(), 1);
+    assert_eq!(merged.hints()[0].label, "确认");
+    assert_eq!(merged.hints()[0].rect.x, 35.0);
+    merged.clear();
+    assert!(merged.hints().is_empty());
+}
