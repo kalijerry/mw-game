@@ -26,7 +26,9 @@ impl TitleScene {
         let dt = mw_ui::clamp_dt(now.saturating_duration_since(self.sfx_last).as_secs_f32());
         let ms = (dt * 1000.0).round().min(100.0) as u32;
         self.sfx_last = now;
-        self.shell.sfx.tick_ui(ms);
+        self.shell
+            .sfx
+            .tick_ctx(ms, crate::sfx::tap::AudioContext::Title);
         let _ = self.title.event(&UiEvent::Tick { dt });
     }
 
