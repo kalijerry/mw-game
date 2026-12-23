@@ -201,3 +201,38 @@ fn a_pasted_whole_machine_takes_all_its_cells_and_costs_one_item() {
     }
     assert_eq!(b.count("press_t3"), 0, "整机只扣一份");
 }
+
+/// 创造模式粘贴伸到够不着的地方，人不动也整块放完（#3519）。整机连占位一起放。
+#[test]
+fn a_creative_paste_reaching_far_away_lands_without_walking_over() {
+    let mut w = world(101);
+    let b = &mut w.bench;
+    creative(b);
+    for x in -8..=8 {
+        b.set([x, 1, -3], "base:stone").unwrap();
+    }
+    b.set([9, 1, -3], "base:press_t3").unwrap();
+    // 落点一带的地形高低不平，先清空。
+    for x in 1..=20 {
+        for y in 0..=2 {
+            for z in 3..=5 {
+                b.set([x, y, z], "base:air").unwrap();
+            }
+        }
+    }
+    b.beats(20).unwrap();
+    b.game.select_area(b.at(-8, 1, -3), b.at(9, 1, -3));
+    build(b, BuildCommand::Copy);
+    b.until("读到设置", pump).unwrap();
+    b.set([1, -1, 3], "base:stone").unwrap();
+    b.aim([1.5, -0.02, 3.5]);
+    build(b, BuildCommand::Paste);
+    let far: Vec<_> = (1..=17).map(|x| b.at(x, 0, 3)).collect();
+    let press = b.at(18, 0, 3);
+    let stone = b.block_id("base:stone");
+    b.until("远处整块放完", |b| {
+        pump(b);
+        far.iter().all(|&p| b.game.block(p) == Some(stone)) && b.game.machine_home(press) == press
+    })
+    .unwrap();
+}

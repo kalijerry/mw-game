@@ -50,7 +50,10 @@ fn make_save(dir: &Path) -> Result<Registry> {
 
 async fn up(dir: &Path, id: &Identity) -> Result<Up> {
     let mut g = grants(false)?;
-    g.grant_commands(PlayerId(support::life::P), vec![CommandPerm::Give]);
+    g.grant_commands(
+        PlayerId(support::life::P),
+        vec![CommandPerm::Give, CommandPerm::Creative],
+    );
     // 建造器和电池是工业线的物品。
     let wanted = ["machine", "logistics", "blocks"];
     let all = mw_packs::builtin().manifests().into_iter();
@@ -146,6 +149,33 @@ async fn the_server_fills_from_its_own_inventory_and_undo_survives_a_crash() -> 
     }
     // 没有记录可撤时整条拒绝。
     assert!(send(&u, 12, area(BOX, true)).await.is_err());
+    u.handle.abort();
+    Ok(())
+}
+
+/// 成批粘贴只认创造模式；够不着的格子照样放，已经有东西的跳过（#3519）。
+#[tokio::test]
+async fn bulk_paste_is_creative_only_and_skips_occupied_cells() -> Result<()> {
+    let home = tempfile::tempdir()?;
+    let dir = home.path().join("save");
+    let blocks = make_save(&dir)?;
+    let id = Identity::load_or_create(&home.path().join("id"))?;
+    let u = up(&dir, &id).await?;
+    let paste = |block: &str| AuthorityCommand::PasteBlocks {
+        cells: [[3, 1, 3], [14, 1, 14], [3, 0, 3]]
+            .map(|at| (at, block.to_owned()))
+            .to_vec(),
+    };
+    assert!(send(&u, 1, paste("base:dirt")).await.is_err());
+    give(&u, 2, "/gamemode creative").await?;
+    send(&u, 3, paste("base:dirt")).await?;
+    u.auth.save_at_boundary(&dir)?;
+    let disk = |at| block_on_disk(&dir, &blocks, at);
+    assert_eq!(disk([3, 1, 3])?, "base:dirt");
+    assert_eq!(disk([14, 1, 14])?, "base:dirt");
+    assert_eq!(disk([3, 0, 3])?, "base:stone");
+    // 全都占着时整条拒绝。
+    assert!(send(&u, 4, paste("base:stone")).await.is_err());
     u.handle.abort();
     Ok(())
 }
