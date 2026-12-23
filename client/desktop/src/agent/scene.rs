@@ -76,11 +76,12 @@ pub fn drops_json(game: &VoxelGame, ui: &GameUi, req: &Value) -> Value {
     json!({"ok": true, "drops": drops})
 }
 
-/// 在单机世界生成一只指定种类的生物。
-pub fn spawn_actor_json(game: &mut VoxelGame, online: bool, req: &Value) -> Value {
-    if online {
-        return agent::err_json("联机模式不允许本地生成生物");
-    }
+/// 生成一只指定种类的生物。`server` 非空时发 `/summon`，编号等服务端下发。
+pub fn spawn_actor_json(
+    game: &mut VoxelGame,
+    server: Option<&mw_net::NetSession>,
+    req: &Value,
+) -> Value {
     let Some(kind) = req.get("kind").and_then(Value::as_str) else {
         return agent::err_json("缺少 kind 字符串参数");
     };
@@ -109,6 +110,16 @@ pub fn spawn_actor_json(game: &mut VoxelGame, online: bool, req: &Value) -> Valu
         None => None,
         Some(other) => return agent::err_json(format!("不支持的 residency：{other}")),
     };
+    if let Some(net) = server {
+        let [x, y, z] = pos;
+        let res = match res {
+            Some(Residency::Persistent) => " persistent",
+            Some(Residency::Ephemeral) => " ephemeral",
+            None => "",
+        };
+        net.send_server_command(format!("/summon {kind} {x} {y} {z}{res}"));
+        return json!({"ok": true, "queued": true, "kind": kind, "pos": pos});
+    }
     let mm = pos.map(|v| (v * 1_000.0).round() as Coord);
     match game.spawn_actor_kind(kind, mm, res) {
         Some(id) => json!({"ok": true, "id": id, "kind": kind, "pos": pos}),
