@@ -286,7 +286,7 @@ fn clouds_wanted(middle: vec2<f32>, dir: vec3<f32>) -> bool {
     let cell = vec2<i32>(s.clip.xy) & vec2(1);
     // 画面逐帧累积时，每帧再错开一点，几十帧合起来等于密得多的步子，近处的厚云才没有一道道细纹。
     let nudge = select(0.5, fract(f32(g.origin.w) * 0.618034), g.origin.w != 0);
-    let jitter = f32(cell.x) * 0.5 + f32(cell.y) * 0.25 + 0.25 * nudge;
+    let jitter = f32(cell.x) * 0.5 + f32(cell.y) * 0.25 + select(0.125, 0.25 * nudge, CLOUD_DRIFT > 0.);
     sun_part = 0.5 + 0.7 * (fract(jitter * 2.618 + nudge * 5.236) - 0.5) * select(0., 1., g.origin.w != 0);
     let color = lit_clouds(g.eye_time.xyz, dir, CLOUD_STEPS, CLOUD_SUN_STEPS, jitter);
     return CloudSheet(color, cloud_pace);

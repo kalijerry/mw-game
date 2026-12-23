@@ -142,7 +142,19 @@ fn host_compare() {
         let (host, game) = Host::open(&dir, cfg);
         (Some(host), game)
     } else {
-        (None, VoxelGame::open(Some(dir), SEED, cfg).unwrap())
+        let saved = mw_play::read_saved_pack_config(&dir);
+        (
+            None,
+            VoxelGame::open_with_packs(
+                &mw_scene::voxel::models::Models::default(),
+                Some(dir),
+                SEED,
+                cfg,
+                Default::default(),
+                saved,
+            )
+            .unwrap(),
+        )
     };
     println!(
         "== {kind} 视距 {view}，打开 {:.0} 毫秒",

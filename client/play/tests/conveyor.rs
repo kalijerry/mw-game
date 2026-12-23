@@ -5,12 +5,13 @@ mod power_support;
 
 use mw_logistics::store::ItemStore;
 use mw_logistics::Stack;
-use mw_play::{Conduits, Containers, Industry, VoxelGame};
+use mw_play::{Conduits, Containers, Industry};
+use mw_world::Registry;
 use mw_world::{coord, BlockPos, BlockRegistry, Chunk, ChunkPos, World, AIR};
-use power_support::{at, game, Mem};
+use power_support::{at, blocks, Mem};
 
 struct Fx {
-    game: VoxelGame,
+    reg: Registry,
     world: World,
     ind: Industry,
     cond: Conduits,
@@ -31,16 +32,15 @@ const LINE: [(i32, &str); 6] = [
 
 impl Fx {
     fn new(wheel: bool) -> Self {
-        let game = game();
-        let reg = game.registry();
-        let ind = Industry::new(reg).unwrap();
-        let cond = Conduits::new(reg);
-        let cont = Containers::new(reg, 64);
+        let reg = blocks();
+        let ind = Industry::new(&reg).unwrap();
+        let cond = Conduits::new(&reg);
+        let cont = Containers::new(&reg, 64);
         let mut world = World::new();
         world.insert_chunk(ChunkPos::new(0, 0, 0), Chunk::filled(AIR));
         world.drain_events();
         let mut fx = Self {
-            game,
+            reg,
             world,
             ind,
             cond,
@@ -66,8 +66,7 @@ impl Fx {
 
     fn put(&mut self, pos: BlockPos, name: &str) {
         let id = self
-            .game
-            .registry()
+            .reg
             .lookup(name)
             .unwrap_or_else(|| panic!("缺少 {name}"));
         self.world.set_block(pos, id);
@@ -145,7 +144,7 @@ fn cargo_survives_a_save_and_falls_out_when_the_belt_is_broken() {
     assert!(!before.is_empty());
     let mut store = Mem::default();
     fx.ind.save_transit(&mut store).unwrap();
-    let mut again = Industry::new(fx.game.registry()).unwrap();
+    let mut again = Industry::new(&fx.reg).unwrap();
     again.load_transit(&mut store).unwrap();
     assert_eq!(again.pipe_cargo().len(), before.len());
 

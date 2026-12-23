@@ -7,6 +7,7 @@
 
 use crate::cells::{arr, Cells, Pos};
 use crate::fall_cluster::{collect_floating_cluster, downstream_order, up_face, GravityVec};
+use crate::waiting::Waiting;
 use mw_world::support::supports;
 use mw_world::{coord, support_face, BlockId, BlockPos, Coord, Face, AIR, CHUNK_SIZE};
 use std::collections::{BTreeMap, BTreeSet, VecDeque};
@@ -60,8 +61,8 @@ pub(crate) struct FallOut {
 pub(crate) struct FallQueue {
     pub(crate) mode: FallMode,
     pub(crate) gravity_vec: GravityVec,
-    pub(crate) gravity: BTreeSet<Key>,
-    pub(crate) support: BTreeSet<Key>,
+    pub(crate) gravity: Waiting,
+    pub(crate) support: Waiting,
     pub(crate) handed: BTreeSet<Key>,
     pub(crate) grid_only: BTreeSet<Key>,
     pub(crate) defer_counts: BTreeMap<Key, u8>,
@@ -87,7 +88,7 @@ impl FallQueue {
         }
     }
 
-    /// 一个下落步：仅处理 `active` 内的重力格与支撑格，范围外的原样留在队列中。
+    /// 一个下落步：仅处理 `active` 内的重力格与支撑格，范围外的留着不动。
     pub(crate) fn step_in(
         &mut self,
         cells: &mut Cells,
@@ -95,29 +96,12 @@ impl FallQueue {
         support: usize,
         active: Option<&BTreeSet<Pos>>,
     ) -> FallOut {
+        self.gravity.wake(active);
+        self.support.wake(active);
         let mut out = FallOut::default();
         self.step_gravity(cells, gravity, active, &mut out);
         self.step_support(cells, support, active, &mut out);
         out
-    }
-
-    fn pop_active(
-        queue: &mut BTreeSet<Key>,
-        active: Option<&BTreeSet<Pos>>,
-        skipped: &mut Vec<Key>,
-        reverse: bool,
-    ) -> Option<Key> {
-        while let Some(k) = if reverse {
-            queue.pop_last()
-        } else {
-            queue.pop_first()
-        } {
-            if is_active(k, active) {
-                return Some(k);
-            }
-            skipped.push(k);
-        }
-        None
     }
 
     fn step_gravity(
@@ -132,16 +116,11 @@ impl FallQueue {
         };
         let up = down.map(|c| -c);
         let reg = cells.reg();
-        let mut skipped = Vec::new();
         let mut next = BTreeSet::new();
         let mut lateral = (down[1] == 0).then(|| {
             let mut items = Vec::new();
-            while let Some(k) = self.gravity.pop_first() {
-                if is_active(k, active) {
-                    items.push(k);
-                } else {
-                    skipped.push(k);
-                }
+            while let Some(k) = self.gravity.pop(active, false) {
+                items.push(k);
             }
             items.sort_unstable_by_key(|&k| downstream_order(k, down));
             VecDeque::from(items)
@@ -151,7 +130,7 @@ impl FallQueue {
             let popped = if let Some(q) = lateral.as_mut() {
                 q.pop_front()
             } else {
-                Self::pop_active(&mut self.gravity, active, &mut skipped, down == [0, 1, 0])
+                self.gravity.pop(active, down == [0, 1, 0])
             };
             let Some(k) = popped else {
                 break;
@@ -232,7 +211,7 @@ impl FallQueue {
                         if is_active(ok, active) {
                             q.push_back(ok);
                         } else {
-                            skipped.push(ok);
+                            self.gravity.insert(ok);
                         }
                     } else {
                         self.gravity.insert(ok);
@@ -253,7 +232,6 @@ impl FallQueue {
                 self.gravity.insert(k);
             }
         }
-        self.gravity.extend(skipped);
     }
 
     fn step_support(
@@ -264,9 +242,8 @@ impl FallQueue {
         out: &mut FallOut,
     ) {
         let reg = cells.reg();
-        let mut skipped = Vec::new();
         for _ in 0..budget {
-            let Some(k) = Self::pop_active(&mut self.support, active, &mut skipped, false) else {
+            let Some(k) = self.support.pop(active, false) else {
                 break;
             };
             let pos = at(k);
@@ -286,6 +263,5 @@ impl FallQueue {
                 self.notice_support(pos);
             }
         }
-        self.support.extend(skipped);
     }
 }

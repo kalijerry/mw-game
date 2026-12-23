@@ -26,6 +26,30 @@ impl Local {
             Err(_) => Err(RequestError::Timeout.into()),
         }
     }
+    /// 进程内成批直传区块：与远端共用鉴权、维度门禁与超时归类，跳过编解码和压缩。
+    pub(super) async fn fetch_chunks(
+        &self,
+        ticket: [u8; 32],
+        scope: &crate::dimension::DimScope,
+        wanted: &[(mw_world::ChunkPos, Option<&crate::sync::View>)],
+        blocks: &dyn mw_world::BlockRegistry,
+        local_tables: &crate::sync::LocalTables,
+    ) -> Result<Vec<Result<(crate::snapshot::Transfer, crate::sync::View)>>> {
+        let authority = self
+            .0
+            .authority
+            .as_ref()
+            .ok_or_else(|| anyhow::anyhow!("terrain disabled"))?;
+        let work = authority.fetch_chunks_local(ticket, scope, wanted, blocks, local_tables);
+        match timeout(REQUEST_DEADLINE, work).await {
+            Ok(Ok(items)) => Ok(items),
+            Ok(Err(error)) => {
+                let kind = RequestError::of(&error).unwrap_or(RequestError::Rejected);
+                Err(anyhow::Error::new(kind).context(format!("{error:#}")))
+            }
+            Err(_) => Err(RequestError::Timeout.into()),
+        }
+    }
 }
 
 #[cfg(test)]

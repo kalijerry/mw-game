@@ -3,8 +3,10 @@
 mod buckets;
 mod determinism;
 mod doors;
+mod offhand;
 mod survival;
 mod throws;
+mod tools;
 mod torches;
 
 use mw_net_glue::Stepper;

@@ -78,6 +78,7 @@ fn lit_at(uv: vec2<f32>, start: vec3<f32>) -> vec3<f32> {
 // 所以从背后不远处擦过时先记下它，后面没有更准的就用它。近处步子细，漏不过去，不放宽，
 // 不然栏杆、电线旁边会拖出一条假影子。
 fn seek(from_here: vec3<f32>, dir: vec3<f32>, limit: f32) -> vec4<f32> {
+    if SEEK_STEPS == 0 { return vec4(0.); }
     var low = 0.;
     var high = 0.;
     var in_front = true; // 上一步还在东西前面
