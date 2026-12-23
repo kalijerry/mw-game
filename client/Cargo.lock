@@ -1729,6 +1729,7 @@ dependencies = [
  "glam 0.29.3",
  "mw-chat",
  "mw-items",
+ "mw-local-host",
  "mw-net-glue",
  "mw-play",
  "mw-player",
