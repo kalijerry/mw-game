@@ -1,6 +1,7 @@
 //! 跨维度行舱航段途中保存与崩溃重启：货物只归属一处，不丢不重（#1781 场景 4）。
 
 use anyhow::{Context, Result};
+use mw_items::ItemRegistry;
 use mw_mod_containers::Containers;
 use mw_network::{
     authority::{AuthorityConfig, AuthorityService},
@@ -11,18 +12,15 @@ use mw_voyage::station::Station;
 use mw_world::Registry;
 use std::path::Path;
 use std::sync::Arc;
-use std::time::{Duration, Instant};
+use std::time::Duration;
 
 #[allow(dead_code)]
 mod voyage_support;
 use voyage_support::{grants, items, make_save, plan_ids, voyage_record, AT, CHEST};
 
-/// 读回本土箱子里的钨矿数量与远外域站点账目。
-fn inspect_cargo(dir: &Path) -> Result<(u32, Station)> {
-    let reg = Arc::new(items()?);
-    let mut blocks = Registry::new();
-    mw_worldgen::Palette::register(&mut blocks).map_err(anyhow::Error::msg)?;
-    let mut store = DirStore::open_readonly(dir, &blocks)?;
+/// 读回本土箱子里的钨矿数量与远外域站点账目（复用已构建的物品表与方块表）。
+fn inspect_cargo(dir: &Path, reg: &Arc<ItemRegistry>, blocks: &Registry) -> Result<(u32, Station)> {
+    let mut store = DirStore::open_readonly(dir, blocks)?;
     let chests =
         mw_save::paged_entries::read_records(&mut store, "chests", &mut Default::default())?
             .context("chests domain")?;
@@ -45,30 +43,39 @@ fn open_service(dir: &Path) -> Result<Arc<AuthorityService>> {
     AuthorityService::open(cfg)
 }
 
+fn step_ticks(auth: &AuthorityService, count: usize) -> Result<()> {
+    for _ in 0..count {
+        auth.tick()?;
+    }
+    Ok(())
+}
+
 #[tokio::test]
 async fn cross_dim_pod_save_mid_flight_conserves_cargo_without_loss_or_dup() -> Result<()> {
     let home = tempfile::tempdir()?;
     let dir = home.path().join("save");
     make_save(&dir, true)?;
     let _id = Identity::load_or_create(&home.path().join("id"))?;
+    let reg = Arc::new(items()?);
+    let mut blocks = Registry::new();
+    mw_worldgen::Palette::register(&mut blocks).map_err(anyhow::Error::msg)?;
 
     // 覆盖预置账目：一舱 300 份钨矿在途（第 720s 到达），开服时钟 717s，下一班仍在 480s 后。
     {
-        let mut blocks = Registry::new();
-        mw_worldgen::Palette::register(&mut blocks).map_err(anyhow::Error::msg)?;
         let mut store = DirStore::open(&dir, &blocks)?;
         store.begin_batch();
         store.write_state("authority-voyage", &voyage_record(AT, 717_000))?;
         mw_save::ChunkStore::flush(&mut store)?;
     }
 
-    // 第一段：航行途中强制边界保存并直接模拟进程崩溃。
+    // 第一段：航行途中推进 1 秒（20 拍，默认 50ms/拍）后强制边界保存并模拟崩溃。
     let auth = open_service(&dir)?;
+    step_ticks(&auth, 20)?;
     auth.save_at_boundary(&dir)?;
     drop(auth);
     tokio::time::sleep(Duration::from_millis(200)).await;
 
-    let (ore_mid, far_mid) = inspect_cargo(&dir)?;
+    let (ore_mid, far_mid) = inspect_cargo(&dir, &reg, &blocks)?;
     assert_eq!(ore_mid, 0, "在途期间本土箱子不能提前入库");
     assert_eq!(far_mid.freight.pods.len(), 1, "在途货舱不能丢失");
     assert_eq!(
@@ -78,13 +85,13 @@ async fn cross_dim_pod_save_mid_flight_conserves_cargo_without_loss_or_dup() -> 
     );
     let hold_mid = far_mid.freight.hold;
 
-    // 第二段：重启后推进时钟直到货舱到达，期间任意时刻均满足守恒。
+    // 第二段：重启后按固定步确定性推进至货舱到达，每批边界保存均须满足守恒。
     let auth = open_service(&dir)?;
-    auth.spawn_ticker(Duration::from_millis(50));
-    let deadline = Instant::now() + Duration::from_secs(12);
-    let (ore_done, far_done) = loop {
+    let mut arrived = None;
+    for _ in 0..8 {
+        step_ticks(&auth, 20)?;
         auth.save_at_boundary(&dir)?;
-        let (ore, far) = inspect_cargo(&dir)?;
+        let (ore, far) = inspect_cargo(&dir, &reg, &blocks)?;
         let transit = far.freight.in_transit();
         assert_eq!(
             ore + transit,
@@ -93,26 +100,22 @@ async fn cross_dim_pod_save_mid_flight_conserves_cargo_without_loss_or_dup() -> 
         );
         assert!(far.freight.hold >= hold_mid, "钻机存货不得无故减少");
         if ore == 300 && transit == 0 {
-            break (ore, far);
+            arrived = Some((ore, far));
+            break;
         }
-        assert!(
-            Instant::now() < deadline,
-            "货舱超时未到达：{ore}, {transit}"
-        );
-        tokio::time::sleep(Duration::from_millis(200)).await;
-    };
+    }
+    let (ore_done, far_done) = arrived.context("确定性推进 8 秒后货舱仍未到达")?;
     assert!(far_done.freight.pods.is_empty());
     drop(auth);
     tokio::time::sleep(Duration::from_millis(200)).await;
 
-    // 第三段：到达后再次崩溃重启并继续推进，不能重复入库。
+    // 第三段：到达后再次崩溃重启并继续推进 2 秒，不能重复入库。
     let auth = open_service(&dir)?;
-    auth.spawn_ticker(Duration::from_millis(50));
-    tokio::time::sleep(Duration::from_millis(600)).await;
+    step_ticks(&auth, 40)?;
     auth.save_at_boundary(&dir)?;
     drop(auth);
 
-    let (ore_final, far_final) = inspect_cargo(&dir)?;
+    let (ore_final, far_final) = inspect_cargo(&dir, &reg, &blocks)?;
     assert_eq!(ore_final, 300, "重启后不能重复入库");
     assert_eq!(far_final.freight.in_transit(), 0);
     assert!(far_final.freight.pods.is_empty());
