@@ -9,6 +9,9 @@ use std::{
     time::{Duration, Instant},
 };
 
+mod liveness;
+pub(crate) use liveness::{Action, Liveness};
+
 /// 大回复平均要等这么久才算慢，才值得拿 TCP 比。
 const SLOW: Duration = Duration::from_millis(1500);
 /// 至少量过几个大回复才下结论。
@@ -123,6 +126,25 @@ impl Chooser {
         s.seek_gap = (s.seek_gap * 2).min(SEEK_MOST);
         s.next_seek = Some(now + s.seek_gap);
         true
+    }
+
+    /// QUIC 通道中途判死：先切到 TCP，隔一阵再重探 QUIC。
+    pub(crate) fn quic_dead(&self, now: Instant) {
+        let mut s = self.state();
+        s.seek_gap = SEEK_FIRST;
+        s.next_seek = Some(now + SEEK_FIRST);
+    }
+
+    /// QUIC 通道已建立：清掉重探计时，避免影响后续判断。
+    pub(crate) fn quic_ready(&self) {
+        let mut s = self.state();
+        s.seek_gap = Duration::ZERO;
+        s.next_seek = None;
+    }
+
+    /// 刚判过 QUIC 断开、且还没到下次重探时间时，新请求直接走 TCP。
+    pub(crate) fn prefer_tcp(&self, now: Instant) -> bool {
+        self.state().next_seek.is_some_and(|at| now < at)
     }
 }
 
@@ -254,5 +276,17 @@ mod tests {
             .filter(|&s| c.seek_quic(start + Duration::from_secs(s)))
             .collect();
         assert_eq!(tries, [2, 6, 14, 30, 62, 122, 182]);
+    }
+
+    #[test]
+    fn dead_quic_prefers_tcp_until_next_seek_then_resets_when_ready() {
+        let (c, now) = (Chooser::default(), Instant::now());
+        assert!(!c.prefer_tcp(now));
+        c.quic_dead(now);
+        assert!(c.prefer_tcp(now + Duration::from_secs(1)));
+        assert!(!c.prefer_tcp(now + SEEK_FIRST));
+        assert!(c.seek_quic(now + SEEK_FIRST));
+        c.quic_ready();
+        assert!(!c.prefer_tcp(now));
     }
 }

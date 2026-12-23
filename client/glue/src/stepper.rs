@@ -37,6 +37,8 @@ pub struct Stepper {
     pub net: Headless,
     /// 客户端按什么模式处理输入。
     pub mode: Mode,
+    /// 游戏在本机给出、要显示给玩家的提示，按先后。
+    pub notices: Vec<String>,
     /// 最近一帧的镜头位置。
     eye: Vec3,
     /// 出生点脚下地面上方的一格。
@@ -58,6 +60,7 @@ impl Stepper {
             inv,
             net,
             mode: Mode::Survival,
+            notices: Vec::new(),
             eye: Vec3::ZERO,
             origin: floor.map(|v| v as Coord),
         };
@@ -85,6 +88,7 @@ impl Stepper {
         };
         let out = self.game.frame_with(&input, DT, &mut survival);
         self.eye = out.camera.eye.as_vec3();
+        self.notices.extend(out.notices);
         self.net.send(&mut self.game, DT);
         std::thread::sleep(Duration::from_millis(2));
     }
