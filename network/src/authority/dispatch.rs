@@ -63,6 +63,7 @@ pub(super) enum SimRequest {
     SaveWritten(u64),
     Backup(PathBuf, u64, usize, mpsc::Sender<Result<String>>),
     Placements(mpsc::Sender<Result<u64>>),
+    TakeSpilledFluids(mpsc::Sender<Result<Vec<super::factory::SpilledFluid>>>),
     Roster(mpsc::Sender<Result<RosterSnapshot>>),
     RosterQuery {
         ticket: [u8; 32],
@@ -118,7 +119,7 @@ fn respond(st: &mut AuthorityState, req: SimRequest) {
         SimRequest::Presence(query) => query.respond(st),
         SimRequest::SubscribePlayers(sub) => sub.respond(st),
         SimRequest::Wildlife { query, reply } => {
-            let _ = reply.send(wildlife_reply(st, query));
+            let _ = reply.send(super::wildlife::reply_for(st, query));
         }
         SimRequest::Stage(job) => job(st),
         SimRequest::Tick(reply) => {
@@ -209,6 +210,9 @@ fn respond(st: &mut AuthorityState, req: SimRequest) {
                 .map_or(0, |(_, s)| s.placements);
             let _ = reply.send(Ok(count));
         }
+        SimRequest::TakeSpilledFluids(reply) => {
+            let _ = reply.send(Ok(super::factory::take_all_spilled_fluids(st)));
+        }
         SimRequest::Roster(reply) => {
             let _ = reply.send(Ok(roster_snapshot(st)));
         }
@@ -278,23 +282,4 @@ fn respond(st: &mut AuthorityState, req: SimRequest) {
             let _ = reply.send(res);
         }
     }
-}
-
-/// 生物读取在模拟线程上再核对一次作用域：入队之后才发生的换维也使旧请求作废。
-fn wildlife_reply(st: &mut AuthorityState, query: super::wildlife::Query) -> Result<Vec<u8>> {
-    if let Some(scope) = query.scope() {
-        let (player, _) = st
-            .grants
-            .authorize_any(query.ticket())
-            .context("invalid ticket")?;
-        st.dims
-            .admit(player, scope)
-            .map_err(|rejection| anyhow::Error::from(rejection.status()))?;
-    }
-    // 生物、环境与物理按请求作用域的维度读，没有作用域的读主维度；环境请求按发起人所在维度。
-    let dim = match query.scope() {
-        Some(scope) => scope.dim.clone(),
-        None => issuer_dim(st, query.ticket()),
-    };
-    st.in_dim(&dim, |st| st.wildlife.reply(&st.grants, query))?
 }
