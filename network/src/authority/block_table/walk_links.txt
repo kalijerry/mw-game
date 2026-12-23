@@ -708,6 +708,8 @@ link	base:display_frame	3ff
 link	base:display_rack	3ff
 link	base:disposal_bin	c00003ff
 link	base:disposal_sink	c00003ff
+link	base:dock_fluid_in	3ff
+link	base:dock_fluid_out	3ff
 link	base:dock_in	3ff
 link	base:dock_office_t4	3ff
 link	base:dock_out	3ff

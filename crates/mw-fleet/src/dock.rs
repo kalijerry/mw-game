@@ -38,6 +38,10 @@ pub enum Trade {
     Takes,
     /// 接电，两边一样。
     Power,
+    /// 供液。
+    Pours,
+    /// 受液。
+    Drinks,
 }
 
 /// 此刻对上的口，载具上的用口袋坐标。
@@ -47,6 +51,8 @@ pub struct Docked {
     pub goods: Vec<(BlockPos, BlockPos)>,
     /// 接上电的两个口。
     pub power: Vec<(BlockPos, BlockPos)>,
+    /// （供液口，受液口）。
+    pub fluids: Vec<(BlockPos, BlockPos)>,
 }
 
 /// 口放到世界里以后的样子。
@@ -84,6 +90,8 @@ impl Placed {
             (Trade::Sends, Trade::Takes)
                 | (Trade::Takes, Trade::Sends)
                 | (Trade::Power, Trade::Power)
+                | (Trade::Pours, Trade::Drinks)
+                | (Trade::Drinks, Trade::Pours)
         );
         let fits = suits
             && dot(self.way, other.way) <= FACING
@@ -131,18 +139,17 @@ impl Fleet {
             Some((key, placed))
         };
         let ports: Vec<(SpaceKey, Placed)> = aboard.into_iter().filter_map(place).collect();
-        let mut fits: Vec<(f64, BlockPos, BlockPos, bool)> = Vec::new();
+        let mut fits: Vec<(f64, BlockPos, BlockPos, Trade)> = Vec::new();
         let mut add = |a: &Placed, b: &Placed| {
             if let Some(off) = a.meets(b) {
-                let power = a.trade == Trade::Power;
                 // 接电的两头没有先后，按坐标排，次序才固定。
                 let first = match a.trade {
-                    Trade::Sends => true,
-                    Trade::Takes => false,
+                    Trade::Sends | Trade::Pours => true,
+                    Trade::Takes | Trade::Drinks => false,
                     Trade::Power => a.at < b.at,
                 };
                 let (from, to) = if first { (a.at, b.at) } else { (b.at, a.at) };
-                fits.push((off, from, to, power));
+                fits.push((off, from, to, a.trade));
             }
         };
         for (i, (key, port)) in ports.iter().enumerate() {
@@ -164,11 +171,11 @@ impl Fleet {
             a.0.total_cmp(&b.0).then_with(tie)
         });
         let mut out = Docked::default();
-        for (_, from, to, power) in fits {
-            let list = if power {
-                &mut out.power
-            } else {
-                &mut out.goods
+        for (_, from, to, trade) in fits {
+            let list = match trade {
+                Trade::Power => &mut out.power,
+                Trade::Sends | Trade::Takes => &mut out.goods,
+                Trade::Pours | Trade::Drinks => &mut out.fluids,
             };
             let taken = |p| list.iter().any(|&(a, b)| a == p || b == p);
             if !taken(from) && !taken(to) {
@@ -232,6 +239,10 @@ mod tests {
         assert!(plug
             .meets(&placed([1, 0, 0], [-1, 0, 0], Trade::Takes))
             .is_none());
+        let spout = placed([0, 0, 0], [1, 0, 0], Trade::Pours);
+        let facing = |trade| placed([1, 0, 0], [-1, 0, 0], trade);
+        assert!(spout.meets(&facing(Trade::Drinks)).is_some());
+        assert!(spout.meets(&facing(Trade::Takes)).is_none(), "货和液体不混");
         let mut moving = placed([1, 0, 0], [-1, 0, 0], Trade::Takes);
         moving.speed = [0.0, 0.0, 2.0];
         assert!(!meets(&moving), "还在开");

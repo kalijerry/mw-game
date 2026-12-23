@@ -13,6 +13,10 @@ pub struct Gauge {
     pub loads: bool,
     /// 有发货口对上了，在卸货。
     pub unloads: bool,
+    /// 有受液口对上了，在往车上加液体。
+    pub fills: bool,
+    /// 有供液口对上了，在从车上抽液体。
+    pub drains: bool,
     /// 有充电口接通了。
     pub plugged: bool,
     /// 电动机正在出力时，分到所需电量的百分之几；没有电动机或没在出力时没有。
@@ -27,6 +31,8 @@ impl Fleet {
         Gauge {
             loads: docked.goods.iter().any(|&(_, to)| aboard(to)),
             unloads: docked.goods.iter().any(|&(from, _)| aboard(from)),
+            fills: docked.fluids.iter().any(|&(_, to)| aboard(to)),
+            drains: docked.fluids.iter().any(|&(from, _)| aboard(from)),
             plugged: docked.power.iter().any(|&(a, b)| aboard(a) || aboard(b)),
             power: self.motor_share(key).map(|s| (s * 100.0) as u8),
         }
