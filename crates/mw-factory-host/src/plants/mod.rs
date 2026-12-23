@@ -8,6 +8,7 @@ mod alum;
 mod assembly;
 mod battery;
 mod car;
+mod glass;
 mod nuclear;
 mod pack;
 mod refinery;
@@ -15,6 +16,8 @@ pub(crate) mod shared;
 mod ship;
 mod silicon;
 mod steel;
+#[cfg(test)]
+mod survival_tests;
 
 use mw_machine::{FluidIo, Mode, Recipe};
 use mw_mod_plant::{Catalog, DeviceSpec, Module, Part, Span};
@@ -28,7 +31,7 @@ pub(crate) use nuclear::REACTOR_HALL;
 pub(crate) use shared::is_plain_shell;
 
 /// 全部工厂。下标就是厂房类型编号。
-const PLANTS: [&Plant; 9] = [
+const PLANTS: [&Plant; 10] = [
     &silicon::PLANT,
     &steel::PLANT,
     &nuclear::PLANT,
@@ -37,6 +40,7 @@ const PLANTS: [&Plant; 9] = [
     &battery::PLANT,
     &car::PLANT,
     &alum::PLANT,
+    &glass::PLANT,
     &ship::PLANT,
 ];
 
@@ -214,7 +218,7 @@ mod tests {
     use super::{catalog, PLANTS};
 
     /// 各厂做出来、由玩法包声明的载具物品。
-    fn vehicle_items() -> String {
+    pub(super) fn vehicle_items() -> String {
         let steps = PLANTS.iter().flat_map(|p| p.steps);
         let made = steps.flat_map(|s| s.outputs).map(|o| o.0);
         let keys: BTreeSet<_> = made.filter(|k| k.starts_with("vehicle_")).collect();
