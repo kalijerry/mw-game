@@ -17,6 +17,7 @@ mod ground;
 pub(in crate::authority) mod hound;
 mod sites;
 mod step;
+mod suffocate;
 #[cfg(test)]
 mod tests;
 #[cfg(test)]
@@ -25,6 +26,8 @@ mod tests_arrows;
 mod tests_despawn;
 #[cfg(test)]
 mod tests_knockback;
+#[cfg(test)]
+mod tests_suffocate;
 
 use crate::authority::block_table::WalkDefs;
 use crate::authority::wildlife::Wildlife;

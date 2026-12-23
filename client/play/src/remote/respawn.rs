@@ -51,6 +51,7 @@ impl VoxelGame {
 
     /// 服务端确认重生：活过来，死亡画面收起。
     pub fn remote_respawned(&mut self) {
+        self.fx.reset_remote_hurt();
         if let Some(edits) = self.remote_edits.as_mut() {
             edits.sync.death = Death::Alive;
         }

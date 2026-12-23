@@ -38,6 +38,7 @@ mod gen_test;
 mod goal;
 mod home;
 mod hud;
+mod hurt_draw;
 mod init;
 mod keys;
 mod map_aerial;

@@ -7,6 +7,7 @@ mod ai;
 mod arrows;
 mod blinker;
 mod burst;
+mod chase;
 mod data;
 mod despawn;
 mod driver;
@@ -18,6 +19,7 @@ mod save;
 mod sites;
 mod spawn;
 mod steps;
+mod suffocate;
 #[cfg(test)]
 mod tests;
 #[cfg(test)]
@@ -40,6 +42,8 @@ mod tests_kinds;
 mod tests_knockback;
 #[cfg(test)]
 mod tests_sites;
+#[cfg(test)]
+mod tests_suffocate;
 
 pub use ai::{AiOutput, MobHit, Target};
 pub use arrows::{
@@ -63,12 +67,15 @@ pub use mw_combat::projectile::{
 };
 pub use mw_combat::tools_hostile_fauna_later::{Bark, Compass, HOUND_MIN_STAGE};
 pub use mw_combat::{
-    blast_impulse, melee_impulse, KnockbackProfile, DEFAULT_WEAPON_KNOCKBACK, KNOCKBACK_STEP_MS,
-    KNOCKBACK_STUN_MS, MELEE_INVULN_MS, PLAYER_ATTACK_COOLDOWN_MS,
+    blast_impulse, head_suffocates, melee_impulse, KnockbackProfile, DEFAULT_WEAPON_KNOCKBACK,
+    KNOCKBACK_STEP_MS, KNOCKBACK_STUN_MS, MELEE_INVULN_MS, MOB_ATTACK_KNOCKBACK, MOB_EYE_Y_MM,
+    MOB_HEAD_HALF_HEIGHT_MM, MOB_HEAD_HALF_WIDTH_MM, MOB_SUFFOCATE_DAMAGE,
+    MOB_SUFFOCATE_INTERVAL_MS, PLAYER_ATTACK_COOLDOWN_MS,
 };
 pub use save::{is_current_layout, validate, version_of};
 pub use sites::{site_of, Settled, SiteKind, MAX_CATCH_UP_STEPS};
 pub use spawn::{roll_elite, Calm, SpawnPlan};
 pub use steps::mob_steps;
+pub use suffocate::SuffocationOutcome;
 #[cfg(test)]
 mod tests_water;

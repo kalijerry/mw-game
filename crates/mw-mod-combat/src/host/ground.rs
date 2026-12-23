@@ -14,6 +14,14 @@ pub trait Ground {
     fn cavern(&self, _feet: [Coord; 3]) -> bool {
         false
     }
+    /// 这一格是否会让头部卡在其中的敌怪窒息。
+    ///
+    /// 默认按整格固体非液体判定；单机与服务端宿主覆盖它以对齐玩家窒息口径（`solid && opaque`），
+    /// 排除玻璃、树叶、栅栏、单层半砖、楼梯、流体、空气与未加载区块。
+    fn suffocates(&self, pos: [Coord; 3]) -> bool {
+        self.cell(pos)
+            .is_some_and(|c| c.solid && !c.liquid && c.top_mm >= 1_000)
+    }
 }
 
 /// 在 `x`、`z` 这一列里找可站立的脚位，规则见 [`mw_behavior::standable_feet`]。

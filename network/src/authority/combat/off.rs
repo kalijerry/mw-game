@@ -2,6 +2,7 @@
 
 use crate::authority::state::AuthorityState;
 use anyhow::Result;
+use mw_coord::Coord;
 use mw_items::ItemRegistry;
 use mw_runtime::{PackPlan, StateStore};
 
@@ -69,6 +70,8 @@ pub(in crate::authority) struct MobHit {
     pub mob: u64,
     pub player: mw_session::PlayerId,
     pub damage: u32,
+    pub attacker_pos_mm: [Coord; 3],
+    pub knockback_mm_s: [i32; 3],
 }
 
 impl AuthorityState {

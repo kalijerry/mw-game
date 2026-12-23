@@ -11,7 +11,9 @@ use crate::packs::combat_data::{
 };
 use crate::packs::combat_hit::{finish_kill, flush_due_drops, handle_blasted, PendingDrop};
 use crate::packs::combat_look::look_lines;
-use crate::packs::combat_ops::{clear_around, step_mob_ai, try_spawn_mob, ActorBook};
+use crate::packs::combat_ops::{
+    clear_around, step_mob_ai, step_mob_suffocation, try_spawn_mob, ActorBook,
+};
 use crate::packs::combat_sites;
 use mw_combat::tools_hostile_fauna_later::HOUND_MIN_STAGE;
 use mw_items::{Catalog, DataError, ItemRegistry};
@@ -138,6 +140,7 @@ impl GameplayPack for CombatPack {
             ctx.now_ms = at;
             try_spawn_mob(host, ctx);
             step_mob_ai(host, MOB_STEP_MS, ctx);
+            step_mob_suffocation(host, MOB_STEP_MS, &mut self.pending_drops, ctx);
             combat_sites::settle_sites(host, ctx);
         }
         ctx.now_ms = now;

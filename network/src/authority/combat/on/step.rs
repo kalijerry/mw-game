@@ -1,11 +1,13 @@
 //! 模拟线程每刻推进战斗：按世界毫秒时钟刷怪、追击，并记下敌怪对玩家的命中。
 
 use super::ground::ServerGround;
+use super::suffocate::{self, SuffocationSpoil};
 use super::CombatServer;
 use crate::authority::state::AuthorityState;
 use crate::authority::terrain::{TerrainSnapshot, TERRAIN_ID};
 use crate::authority::wildlife::Wildlife;
 use anyhow::{Context, Result};
+use mw_coord::Coord;
 use mw_mod_combat::host::{
     count_mobs_within_cap, sky_penalty, MobCandidate, Target, MAX_HOSTILE_MOBS, MOB_KINDS,
 };
@@ -16,7 +18,7 @@ use std::collections::BTreeSet;
 /// 站立眼高，与单机玩家配置一致。
 const EYE_HEIGHT: f64 = 1.62;
 
-/// 敌怪对玩家的一次命中。伤害已按精英词缀与护甲结算，玩家体征接线按它扣血。
+/// 敌怪对玩家的一次命中。伤害已按精英词缀与护甲结算，玩家体征接线按它扣血并施加击退。
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(in crate::authority) struct MobHit {
     /// 世界毫秒时钟上的命中时刻。
@@ -27,6 +29,10 @@ pub(in crate::authority) struct MobHit {
     pub player: PlayerId,
     /// 应扣的生命。
     pub damage: u32,
+    /// 出手敌怪的脚位（毫米），供方向反馈使用。
+    pub attacker_pos_mm: [Coord; 3],
+    /// 未经护甲抗性衰减的基础击退初速度（毫米每秒）。
+    pub knockback_mm_s: [i32; 3],
 }
 
 impl AuthorityState {
@@ -66,7 +72,7 @@ impl AuthorityState {
             .context("terrain unavailable")?;
         let view = self.wildlife.environment().view(&combat.weather);
         let dt = now.saturating_sub(combat.last_ms);
-        advance_in(
+        let spoils = advance_in(
             combat,
             &mut self.wildlife,
             snap,
@@ -80,6 +86,7 @@ impl AuthorityState {
         for id in killed {
             self.wildlife.despawn(id);
         }
+        self.land_suffocation_spoils(spoils)?;
         self.land_block_edits(edits);
         self.step_arrows(dt)?;
         let told = self.combat.as_mut().map(|c| std::mem::take(&mut c.told));
@@ -118,10 +125,10 @@ pub(super) fn advance(
     players: &[(PlayerId, [f64; 3])],
     now: u64,
 ) {
-    advance_in(combat, wildlife, terrain, penalty, players, now, None);
+    let _ = advance_in(combat, wildlife, terrain, penalty, players, now, None);
 }
 
-/// 带模拟距离过滤的战斗推进：超距敌怪保持可见并暂停追击、攻击与闲逛，仅在范围内刷怪。
+/// 带模拟距离过滤的战斗推进：超距敌怪保持可见并暂停追击、攻击与闲逛，仅在范围内刷怪与窒息。
 pub(super) fn advance_in(
     combat: &mut CombatServer,
     wildlife: &mut Wildlife,
@@ -130,7 +137,7 @@ pub(super) fn advance_in(
     players: &[(PlayerId, [f64; 3])],
     now: u64,
     sim: Option<&mw_world::sim_range::SimRange>,
-) {
+) -> Vec<SuffocationSpoil> {
     let dt = now.saturating_sub(combat.last_ms);
     combat.last_ms = now;
     if players.is_empty() {
@@ -149,7 +156,7 @@ pub(super) fn advance_in(
         for (id, pose) in combat.host.step_knockback(now, &mobs, &ground) {
             wildlife.stride(id, pose);
         }
-        return;
+        return suffocate::settle(&mut combat.host, wildlife, &ground, now, dt, sim);
     }
     let ground = ServerGround {
         terrain,
@@ -236,6 +243,7 @@ pub(super) fn advance_in(
         (now, dt),
         sim,
     );
+    let spoils = suffocate::settle(&mut combat.host, wildlife, &ground, now, dt, sim);
     combat.told.extend(told);
     for hit in out.hits {
         combat.push_hit(MobHit {
@@ -243,6 +251,9 @@ pub(super) fn advance_in(
             mob: hit.mob,
             player: PlayerId(hit.player),
             damage: hit.damage,
+            attacker_pos_mm: hit.attacker_pos_mm,
+            knockback_mm_s: hit.knockback_mm_s,
         });
     }
+    spoils
 }
