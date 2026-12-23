@@ -72,6 +72,7 @@ mod machine_eq;
 mod machine_fluids;
 mod machine_heat;
 mod machine_shapes;
+mod motors;
 pub mod orders;
 mod payload;
 mod persist;
@@ -94,8 +95,8 @@ pub mod wind;
 mod world_input;
 
 pub use cables::{
-    BusBlock, CableKind, CableMap, GridHealth, Network, MAX_SPAN, REMOTE_CAPACITY, REMOTE_UPKEEP,
-    TIER_CAPACITY,
+    BusBlock, CableKind, CableMap, GridHealth, Network, DOCK_CAPACITY, MAX_SPAN, REMOTE_CAPACITY,
+    REMOTE_UPKEEP, TIER_CAPACITY,
 };
 pub use cooling::{Cooler, CoolerSpec, CoolingRack, CoolingRackState};
 pub use diagnosis::{Diagnosis, Resource, Shortfall};
@@ -112,6 +113,7 @@ pub use haul::Haul;
 pub use inventory::Inventory;
 pub use machine::{Batch, Block, Machine};
 pub use machine_blocks::{machine_block_glow, machine_block_names, register_machine_blocks};
+pub use motors::{MotorsSave, MOTORS_DOMAIN};
 pub use persist::{MachinesSave, MACHINES_DOMAIN};
 pub use persist_line::{LineStatesSave, LINE_STATES_DOMAIN};
 pub use persist_paged::BlockPages;

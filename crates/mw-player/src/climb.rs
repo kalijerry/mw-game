@@ -1,10 +1,11 @@
 //! 梯子：身体在可攀爬格里时不再下坠，跳跃或顶着墙走向上爬，潜行停住，否则慢慢滑下。
 
+use crate::cell::{cell_at, CellVec};
 use crate::collide::Aabb;
 use crate::config::PlayerConfig;
 use crate::input::MoveInput;
 use crate::voxel::VoxelView;
-use glam::{DVec3, IVec3};
+use glam::DVec3;
 
 /// 机器上的梯子离身体多近算抓得住，格。走过平台边缘时来得及抓住，不会直接掉下去。
 const GRASP: f64 = 0.3;
@@ -18,7 +19,7 @@ pub(crate) fn on_ladder<V: VoxelView + ?Sized>(v: &V, body: &Aabb) -> bool {
     );
     let whole = [0.1, 1.0]
         .iter()
-        .any(|&up| v.climbable((feet + DVec3::Y * up).floor().as_ivec3()));
+        .any(|&up| v.climbable(cell_at(feet + DVec3::Y * up)));
     whole || touches(v, body)
 }
 
@@ -28,10 +29,11 @@ fn touches<V: VoxelView + ?Sized>(v: &V, body: &Aabb) -> bool {
         min: body.min - reach,
         max: body.max + reach,
     };
-    let (lo, hi) = (near.min.floor().as_ivec3(), near.max.floor().as_ivec3());
-    let cells = (lo.x..=hi.x)
-        .flat_map(|x| (lo.y..=hi.y).flat_map(move |y| (lo.z..=hi.z).map(move |z| [x, y, z])));
-    cells.map(IVec3::from_array).any(|c| {
+    let (lo, hi) = (cell_at(near.min), cell_at(near.max));
+    let mut cells = (lo.x..=hi.x).flat_map(|x| {
+        (lo.y..=hi.y).flat_map(move |y| (lo.z..=hi.z).map(move |z| CellVec::new(x, y, z)))
+    });
+    cells.any(|c| {
         let boxes = v.climb_boxes(c).into_iter();
         boxes
             .map(|b| b.translated(c.as_dvec3()))
