@@ -15,9 +15,9 @@ pub use ground::TRUCKS;
 pub use hold::{depot_cells, pick_held, MAX_HELD};
 pub use order::Order;
 pub use plan::{plan, Job, Task, MAX_LAYERS, MAX_TASKS};
-pub use site::{Haul, Outcome, Site, Stall};
+pub use site::{Haul, Outcome, Robots, Site, Stall};
 pub use site_rules::{nearest_depot, survey_top, DEPOT_REACH, SURVEY_DEPTH};
-pub use unit::{is_working, working_mark, DRONE_KIND, TRUCK_KIND};
+pub use unit::{is_working, working_mark, BUILDER_ITEM, CARRIER_ITEM, DRONE_KIND, TRUCK_KIND};
 
 /// 工程仓的方块名。
 pub const DEPOT_BLOCK: &str = "base:work_depot";

@@ -1,10 +1,11 @@
 use mw_command::Area;
 use mw_coord::Coord;
-use mw_crew::{plan, Crew, Job, Outcome, Site, Stall, Task};
+use mw_crew::{plan, Crew, Job, Outcome, Robots, Site, Stall, Task, DRONES, TRUCKS};
 
 struct Record {
     done: Vec<Task>,
     stock: u32,
+    robots: Robots,
 }
 
 impl Site for Record {
@@ -18,12 +19,21 @@ impl Site for Record {
         self.done.push(task);
         Outcome::Done
     }
+
+    fn robots(&mut self) -> Robots {
+        self.robots
+    }
+
+    fn standable(&self, cell: [Coord; 3]) -> bool {
+        self.robots.ground > 0 && cell[1] == 1
+    }
 }
 
 fn record(stock: u32) -> Record {
     Record {
         done: Vec::new(),
         stock,
+        robots: Robots::default(),
     }
 }
 
@@ -90,4 +100,55 @@ fn missing_material_stalls_once_and_resumes() {
     site.stock = 5;
     run(&mut crew, &mut site, 50, 10_000);
     assert_eq!((site.done.len(), crew.stall(), site.stock), (3, None, 3));
+}
+
+/// 挖一片地要多少毫秒，仓里放着 `robots`。
+fn dig_time(robots: Robots) -> u32 {
+    let tasks = plan(Area::drag([4, 4], [15, 15]), Job::Dig(1), |_, _| Some(0));
+    let (mut crew, mut site) = (Crew::default(), record(0));
+    site.robots = robots;
+    crew.order([0, 0, 0], tasks);
+    let mut ms = 0;
+    while crew.remaining() > 0 {
+        crew.advance(50, &mut site);
+        ms += 50;
+        assert!(ms < 600_000);
+    }
+    assert_eq!(site.done.len(), 144);
+    ms
+}
+
+#[test]
+fn robots_in_the_depot_join_the_crew_and_leave_when_taken_out() {
+    let alone = dig_time(Robots::default());
+    let helped = dig_time(Robots { air: 8, ground: 0 });
+    assert!(helped * 2 < alone, "{helped} {alone}");
+
+    let tasks = plan(Area::drag([4, 4], [30, 30]), Job::Dig(1), |_, _| Some(0));
+    let (mut crew, mut site) = (Crew::default(), record(0));
+    let count = |c: &Crew| (c.drones().count(), c.trucks().count());
+    site.robots = Robots { air: 3, ground: 2 };
+    crew.order([0, 0, 0], tasks);
+    run(&mut crew, &mut site, 50, 50);
+    assert_eq!(count(&crew), (DRONES + 3, TRUCKS + 2));
+    let mut spots: Vec<_> = crew
+        .trucks()
+        .map(|t| t.0.to_array().map(f64::to_bits))
+        .collect();
+    spots.sort_unstable();
+    spots.dedup();
+    assert_eq!(spots.len(), TRUCKS + 2, "两辆车叠在一起");
+    // 放得再多也有上限；全拿走以后，手上的活干完就收。
+    site.robots = Robots {
+        air: 999,
+        ground: 999,
+    };
+    run(&mut crew, &mut site, 50, 2_000);
+    let (air, ground) = (Robots::MOST.air as usize, Robots::MOST.ground as usize);
+    assert_eq!(count(&crew), (DRONES + air, TRUCKS + ground));
+    site.robots = Robots { air: 0, ground: 1 };
+    crew.set_standby(true);
+    run(&mut crew, &mut site, 50, 120_000);
+    assert_eq!(count(&crew), (DRONES, TRUCKS + 1));
+    assert_eq!((site.done.len(), crew.remaining()), (27 * 27, 0));
 }
