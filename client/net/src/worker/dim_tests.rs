@@ -205,3 +205,19 @@ async fn stale_pose_and_actor_requests_refetch_the_scope_instead_of_reconnecting
     assert!(w.connected && w.views.is_empty());
     assert!(w.wildlife.view().is_none());
 }
+
+/// 自己挖放过的区块要重取，这期间不在 `views` 里；里面的生物不能跟着从名单上消失。
+#[tokio::test]
+async fn creatures_stay_listed_while_their_chunk_is_fetched_again() {
+    let Rig { mut w, pos, .. } = rig().await;
+    w.apply_loaded_chunks(vec![pos], u64::MAX);
+    w.fetch_chunk(pos, false).await;
+    w.sync_wildlife().await;
+    assert!(w.wildlife.holds(pos));
+    w.views.remove(&pos);
+    w.sync_wildlife().await;
+    assert!(w.wildlife.holds(pos), "重取期间照旧同步");
+    w.invalidate_scene(pos);
+    w.sync_wildlife().await;
+    assert!(!w.wildlife.holds(pos), "真的离开了才放下");
+}

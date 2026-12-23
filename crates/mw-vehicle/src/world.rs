@@ -1,13 +1,13 @@
 //! 所有载具和它们附近的地形。
-use crate::body::Water;
 use crate::cell::{Cell, Cell3};
 use crate::craft::{Craft, CraftId, Memory, Status};
 use crate::damage::Strain;
 use crate::deck::{DeckContactReport, RingDeck};
 use crate::drive::Controls;
 use crate::grid::Grid;
+use crate::hydro::HydroStatus;
 use crate::sampling::CraftMotion;
-use crate::terrain::{chunk_of, Ground, Terrain};
+use crate::terrain::{chunk_of, Terrain};
 use crate::tune::Tune;
 use crate::wheel::Wheel;
 use mw_motion::{Pose, Quat};
@@ -192,6 +192,12 @@ impl World {
         Some(c.status(self.bodies[c.body].is_sleeping(), &g, &med))
     }
 
+    /// 水动力与静稳性诊断读数（供遥测、调试与测试使用）。
+    #[must_use]
+    pub fn hydro_status(&self, id: CraftId) -> Option<HydroStatus> {
+        self.crafts.get(&id).map(|c| c.hydro_status)
+    }
+
     /// 只含这一步新装或换过外形的碰撞体：求解器更新粗筛时跳过没变过的，所以要和原来那份一起查。
     pub(crate) fn query_broad(&self) -> rp::DefaultBroadPhase {
         let handles: Vec<_> = self.colliders.iter().map(|(h, _)| h).collect();
@@ -261,17 +267,6 @@ pub(crate) fn cover(lo: Vector, hi: Vector, out: &mut BTreeSet<Cell3>) {
                 out.insert([x, y, z]);
             }
         }
-    }
-}
-
-pub(crate) fn water_at(c: &Craft, p: Vector, ground: &dyn Ground) -> Water {
-    let level = ground.water(
-        [p.x, p.y, p.z].map(|v| v.floor() as i32),
-        c.reach.ceil() as i32 + 1,
-    );
-    Water {
-        level: level.unwrap_or(f32::MIN),
-        near: level.is_some_and(|l| p.y - c.reach < l + 1.0),
     }
 }
 

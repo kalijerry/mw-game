@@ -141,7 +141,7 @@ impl Overlay {
             self.goal.note_running();
         }
         if self.goal != before {
-            if let Some(w) = self.world.as_deref() {
+            if let Some(w) = self.files.as_deref() {
                 let _ = std::fs::write(w.join(FILE), self.goal.to_text());
             }
         }
