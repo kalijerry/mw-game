@@ -70,6 +70,7 @@ pub(crate) struct Play {
     generation: framegen::Control,
     weather: view::WeatherView,
     pub(crate) particles: crate::particles::ParticleHost,
+    blasts: crate::blast_view::BlastView,
     moving: crate::moving::Moving,
     hand: crate::hand::Hand,
     start: Instant,
@@ -162,9 +163,7 @@ impl Play {
         self.tell_light_flip();
         view::upload(&mut self.gpu, &mut self.game, &mut out);
         self.on_life(&out, dt);
-        self.particles
-            .update(&mut self.gpu, &self.game, &out.fx_events, dt);
-        crate::agent::scene::record_fx_events(self.game.global_time_ms(), &out.fx_events);
+        self.show_fx(&out, dt);
         self.holding = out.holding.clone();
         self.notices.extend(out.notices.drain(..), now);
         self.show_save_notices(std::mem::take(&mut out.save_notices));
@@ -182,8 +181,8 @@ impl Play {
         self.update_look(&out, input.movement.sneak);
         let cargo = self.cargo_marks();
         let raw = self.egui_input();
-        let (eye, forward, up) = self.camera_view(&out);
-        self.update_hand(&out, &input, [eye.as_vec3(), forward, up], dt);
+        let camera = self.camera_view(&out);
+        self.update_hand(&out, &input, camera, dt);
         let perf = (
             self.present.as_str(),
             self.display.frame_ms,
@@ -191,7 +190,8 @@ impl Play {
         );
         let mut hud = status::hud_info(&self.game, &self.vui.ui, notice.as_deref(), perf);
         self.finish_hud(&mut hud, &out);
-        let (marks, (at, forward, up)) = (self.frame_marks(&out, cargo), self.camera_view(&out));
+        let marks = self.frame_marks(&out, cargo);
+        let (at, forward, up) = self.shaken_view(&out);
         let eye = at.as_vec3();
         view::set_submerged(&mut self.gpu, &self.game, eye);
         view::set_spectacles(&mut self.gpu, &self.game, dt);
@@ -215,6 +215,7 @@ impl Play {
         let (others, avatars) = self.peers.visible(&self.game, eye);
         people.seen.extend(others);
         self.moving.people = people;
+        self.moving.debris = self.blasts.meshes(&self.game);
         self.moving
             .draw(&mut self.gpu, &mut self.game, &out.actors, &frame);
         if !self.command.active() {
