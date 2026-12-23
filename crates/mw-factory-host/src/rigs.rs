@@ -11,36 +11,34 @@ use std::collections::BTreeMap;
 use crate::plants::shared::MODULES;
 use crate::FactoryState;
 
-/// 要电、要控制的工位。
-const WIRED: &[Module] = &[Module::Control, Module::Power];
+/// 控制柜、配电柜，再加这几段工序。
+macro_rules! stages {
+    ($($name:literal),*) => {
+        &[Module::Control, Module::Power, $(Module::Stage($name)),*]
+    };
+}
 
-/// 浇注站要的：前后各段工序都在，铸件才走得完。
-const POURED: &[Module] = &[
-    Module::Control,
-    Module::Power,
-    Module::Stage("cast_moulder"),
-    Module::Stage("cast_cooler"),
-    Module::Stage("cast_shaker"),
-];
-
-/// 倾倒炉要的。
-const MELTED: &[Module] = &[Module::Control, Module::Power, Module::Stage("melt_teemer")];
-
-/// 真空炉要的。
-const PUMPED: &[Module] = &[
-    Module::Control,
-    Module::Power,
-    Module::Stage("vacuum_pumps"),
-];
-
-/// 工位方块（不带 `base:`）和它要的配套。
-const STATIONS: [(&str, &[Module]); 6] = [
-    ("assembler_t5", WIRED),
-    ("assembler_t6", WIRED),
-    ("assembler_t7", WIRED),
-    ("melter_t5", MELTED),
-    ("caster_t5", POURED),
-    ("alloyer_t5", PUMPED),
+/// 工位方块（不带 `base:`）和它要的工序段；控制柜和配电柜都要，不用写。
+const STATIONS: [(&str, &[Module]); 13] = [
+    ("assembler_t5", stages!()),
+    ("assembler_t6", stages!()),
+    ("assembler_t7", stages!()),
+    ("melter_t5", stages!("melt_teemer")),
+    (
+        "caster_t5",
+        stages!("cast_moulder", "cast_cooler", "cast_shaker"),
+    ),
+    ("alloyer_t5", stages!("vacuum_pumps")),
+    ("crusher_t5", stages!("grind_feeder", "grind_cyclone")),
+    ("lathe_t5", stages!("tool_magazine")),
+    ("wire_drawer_t5", stages!("rod_payoff", "rod_spooler")),
+    (
+        "former_t5",
+        stages!("strip_uncoiler", "weld_cooler", "weld_saw"),
+    ),
+    ("separator_t5", stages!("slurry_tank")),
+    ("separator_t6", stages!("slurry_tank")),
+    ("recycler_t5", stages!("scrap_conveyor", "scrap_sorter")),
 ];
 
 /// 按方块表认出工位和柜子。

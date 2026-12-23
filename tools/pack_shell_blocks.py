@@ -54,7 +54,9 @@ DRILL_KEYS = ("bulk_drill_t1", "bulk_drill_t2", "bulk_drill_t3",
               "mill_stand", "mill_furnace", "mill_cooling", "mill_coiler",
               "works_blast_furnace", "works_skip_hoist", "works_casting_house", "works_dust_catcher", "works_hot_stove",
               "works_converter", "works_ladle_furnace", "works_slab_caster", "works_slab_cutter", "works_coke_oven",
-              "cast_moulder", "cast_cooler", "cast_shaker", "melt_teemer", "vacuum_pumps")
+              "cast_moulder", "cast_cooler", "cast_shaker", "melt_teemer", "vacuum_pumps",
+              "grind_feeder", "grind_cyclone", "tool_magazine", "rod_payoff", "rod_spooler", "strip_uncoiler",
+              "weld_cooler", "weld_saw", "slurry_tank", "scrap_conveyor", "scrap_sorter")
 DECLARED_BY_MODULE = {"essence_pot", "infusion_pedestal_center", "infusion_pedestal_side"}
 
 
