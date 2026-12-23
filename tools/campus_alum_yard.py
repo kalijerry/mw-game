@@ -1,11 +1,11 @@
 """铝厂区的厂外造型：矿石料场、红泥堆场、厂房北面的烟囱筒仓整流站冷却塔；由 gen_campus_alum.py 调用。"""
 from campus_water_yard import office
 
-MUD, ORE = "red_sand", "red_sand"
+MUD = "red_sand"
 
 
-def ore_yard(s, x0, z0):
-    """三条铝土矿长料堆，一台跨在料堆上的取料机。"""
+def ore_yard(s, x0, z0, ore=MUD):
+    """三条长料堆（铝厂是铝土矿），一台跨在料堆上的取料机。"""
     s.box((x0 - 2, x0 + 52), 0, (z0 - 2, z0 + 52), "gravel")
     for n in range(3):
         z = z0 + 8 + 17 * n
@@ -13,7 +13,7 @@ def ore_yard(s, x0, z0):
             crest = 7 - max(0, abs(x - x0 - 25) - 16)
             for d in range(-6, 7):
                 if crest - abs(d) > 0:
-                    s.box(x, (1, crest - abs(d)), z + d, ORE)
+                    s.box(x, (1, crest - abs(d)), z + d, ore)
     x = x0 + 34
     for z in (z0, z0 + 50):
         s.box((x, x + 2), (1, 12), z, "dye_yellow")
