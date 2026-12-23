@@ -10,7 +10,7 @@ use mw_runtime::action::{Domain, ResKey};
 use mw_session::{Digest, OpId, PlayerId};
 
 fn give(st: &mut AuthorityState, me: PlayerId, key: &str, count: u32) {
-    let snap = st.players.snap(me, st.player_position(me));
+    let snap = st.players.snap(me, st.player_feet(me));
     let intent = Intent {
         player: me.0,
         expect_rev: None,
@@ -44,7 +44,7 @@ fn a_full_draw_takes_one_arrow_and_hits_the_mob_in_front() {
         "间隔未到"
     );
 
-    let snap = st.players.snap(me, st.player_position(me));
+    let snap = st.players.snap(me, st.player_feet(me));
     let held = snap.core(me.0).unwrap().active().held().unwrap();
     let left = snap.registry().tool_durability(held).expect("弓会磨损");
     assert_eq!(left.0, left.1 - 1);

@@ -10,7 +10,6 @@ use super::state::AuthorityState;
 use anyhow::{anyhow, bail, Result};
 use mw_items::ItemRegistry;
 use mw_mod_drops::{DropStack, DropsRead, DropsSnapshot, DropsStage, DROPS_ID};
-use mw_world::Coord;
 use std::sync::Arc;
 
 /// 生成核对用的掉落域视图：只回答域修订、剩余容量和堆叠上限。
@@ -39,7 +38,7 @@ impl DropsRead for SpawnView {
         None
     }
 
-    fn near(&self, _pos: [f32; 3], _r: f32) -> Vec<DropStack> {
+    fn near(&self, _pos: [f64; 3], _r: f32) -> Vec<DropStack> {
         Vec::new()
     }
 
@@ -73,7 +72,7 @@ pub(super) fn payload(
 pub(super) fn payload_in(
     st: &AuthorityState,
     loc: Option<&mw_mod_drops::DropLocation>,
-    at: Option<[f32; 3]>,
+    at: Option<[f64; 3]>,
     stage: &DropsStage,
 ) -> Result<Vec<u8>> {
     use mw_runtime::action::Stage;
@@ -84,14 +83,14 @@ pub(super) fn payload_in(
     if stage.remaining().next().is_some() {
         bail!("unsupported drops stage");
     }
-    let mm = |v: [f32; 3]| v.map(|c| (f64::from(c) * 1000.0).round() as Coord);
+    let mm = |v: [f64; 3]| v.map(|c| (c * 1000.0).round() as i64);
     let mut lines = Vec::with_capacity(spawns.len());
     for spawn in spawns {
         if spawn.scatter {
             bail!("unsupported drops stage");
         }
         let item = table_index(st, &spawn.key).ok_or_else(|| anyhow!("item not in world table"))?;
-        let (pos, vel) = (mm(at.unwrap_or(spawn.pos)), mm(spawn.vel));
+        let (pos, vel) = (mm(at.unwrap_or(spawn.pos)), mm(spawn.vel.map(f64::from)));
         let line = match loc.and_then(|l| l.space.map(|space| (l, space))) {
             Some((l, space)) => format!(
                 "spawn_in {} {} {} {} {} {} {item} {} {} {} 1 {} {}",

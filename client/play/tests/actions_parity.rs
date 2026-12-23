@@ -39,9 +39,9 @@ fn breaking_stone_gives_cobble_wears_the_pick_and_removes_the_block() {
     assert_eq!(drops[0].count, 1);
     assert_eq!(
         (drops[0].pos[0], drops[0].pos[2]),
-        (at.x as f32 + 0.5, at.z as f32 + 0.5)
+        (at.x as f64 + 0.5, at.z as f64 + 0.5)
     );
-    assert!((drops[0].pos[1] - (at.y as f32 + 0.5)).abs() < 0.15);
+    assert!((drops[0].pos[1] - (at.y as f64 + 0.5)).abs() < 0.15);
     assert!(drops[0].delay > 0.35 && drops[0].delay <= 0.4 + 1e-4);
 }
 

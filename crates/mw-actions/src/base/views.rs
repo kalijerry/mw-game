@@ -29,7 +29,7 @@ pub struct BaseViews<'a> {
 
 impl BaseViews<'_> {
     /// 权威眼位：脚底位置加当前姿态对应的眼高（潜行/站立）。玩家不在场为 `None`。
-    pub fn eye(&self, player: u64) -> Option<[f32; 3]> {
+    pub fn eye(&self, player: u64) -> Option<[f64; 3]> {
         let pos = self.player.core(player)?.pose.pos;
         let cfg = mw_player::PlayerConfig::default();
         let eye = if self.player.crouching(player) {
@@ -37,7 +37,7 @@ impl BaseViews<'_> {
         } else {
             cfg.eye_height
         };
-        Some([pos[0] as f32, pos[1] as f32 + eye, pos[2] as f32])
+        Some([pos[0], pos[1] + f64::from(eye), pos[2]])
     }
 
     /// 这名玩家的方块交互距离：默认值加身上饰品的加成。
@@ -49,9 +49,8 @@ impl BaseViews<'_> {
     }
 
     /// 权威脚底位置。
-    pub fn feet(&self, player: u64) -> Option<[f32; 3]> {
-        let pos = self.player.core(player)?.pose.pos;
-        Some(pos.map(|v| v as f32))
+    pub fn feet(&self, player: u64) -> Option<[f64; 3]> {
+        Some(self.player.core(player)?.pose.pos)
     }
 
     /// 当前模式背包的手持堆。

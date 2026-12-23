@@ -7,7 +7,7 @@ use mw_session::PlayerId;
 use std::collections::BTreeMap;
 
 /// 听得见的距离，格（待平衡）。
-const RANGE: f32 = 16.0;
+const RANGE: f64 = 16.0;
 /// 同一人两次传出铃声的最短间隔，毫秒（待平衡）。
 const REST_MS: u64 = 1000;
 
@@ -30,12 +30,12 @@ impl Bells {
 }
 
 /// `players` 里除按铃人外离 `bell` 那一格中心不超过听距的人。
-fn hearers(bell: [Coord; 3], ringer: PlayerId, players: &[(PlayerId, [f32; 3])]) -> Vec<PlayerId> {
-    let center = bell.map(|v| v as f32 + 0.5);
+fn hearers(bell: [Coord; 3], ringer: PlayerId, players: &[(PlayerId, [f64; 3])]) -> Vec<PlayerId> {
+    let center = bell.map(|v| v as f64 + 0.5);
     players
         .iter()
         .filter(|(id, feet)| {
-            let far: f32 = (0..3).map(|i| (feet[i] - center[i]).powi(2)).sum();
+            let far: f64 = (0..3).map(|i| (feet[i] - center[i]).powi(2)).sum();
             *id != ringer && far <= RANGE * RANGE
         })
         .map(|(id, _)| *id)
@@ -49,7 +49,7 @@ pub(super) fn ring(st: &mut AuthorityState, ringer: PlayerId, pos: [Coord; 3]) -
         return Ok(());
     }
     let here = st.dims.current(ringer).dim;
-    let mut players = st.online_positions();
+    let mut players = st.online_feet();
     players.retain(|(id, _)| st.dims.current(*id).dim == here);
     for id in hearers(pos, ringer, &players) {
         st.chat.tell(id, "附近的门铃响了：叮！".into())?;

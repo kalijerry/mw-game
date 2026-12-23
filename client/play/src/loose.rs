@@ -4,12 +4,13 @@
 //! 背包放不下的留在地上（在附着空间内则留在原空间内）。创造里拆方块没有掉落。
 
 use crate::dropped::{max_stack_or, Dropped};
+pub(crate) use crate::loose_accept::can_accept_drop;
 pub(crate) use crate::loose_ground::block_material_in;
 use crate::loose_ground::Ground;
 use crate::saving::Saving;
 use crate::survival::{Bindings, Mode, Survival};
 use glam::Vec3;
-use mw_items::{DataId, Inventory, ItemId, ItemRegistry, ItemStack};
+use mw_items::{ItemRegistry, ItemStack};
 use mw_mod_drops::{DropEnv, DropLocation, DropsSystem};
 use mw_save::{load_all, save_all, Persist, StateStore};
 use mw_world::{BlockId, BlockPos, BlockRegistry};
@@ -124,7 +125,7 @@ impl Loose {
     /// 玩家从眼睛位置朝视线方向丢出一堆物品（普通世界）。
     pub(crate) fn throw(&mut self, eye: Vec3, forward: Vec3, stack: ItemStack) {
         self.drops.throw(
-            eye.to_array(),
+            eye.as_dvec3().to_array(),
             forward.to_array(),
             stack.item.0,
             stack.count,
@@ -135,7 +136,7 @@ impl Loose {
     pub(crate) fn throw_in_with_vel(
         &mut self,
         loc: DropLocation,
-        start: [f32; 3],
+        start: [f64; 3],
         vel: [f32; 3],
         stack: ItemStack,
     ) {
@@ -151,7 +152,7 @@ impl Loose {
         forward: Vec3,
         stack: ItemStack,
     ) {
-        let mut start = (eye + forward * 0.4).to_array();
+        let mut start = (eye + forward * 0.4).as_dvec3().to_array();
         start[1] -= 0.2;
         let mut vel = (forward * 5.0).to_array();
         vel[1] += 1.5;
@@ -167,12 +168,16 @@ impl Loose {
         ground: Ground<'_>,
         dt: f32,
         eye: Vec3,
+        gravity: [f64; 3],
         sim: Option<&mw_world::sim_range::SimRange>,
         survival: Option<&mut Survival<'_>>,
     ) {
         let items = survival.as_deref().map(|s| s.items);
         let limit = |item: u32| items.map_or(64, |r| max_stack_or(r, item));
-        let env = DropEnv::base_overworld();
+        let env = DropEnv {
+            frame: mw_physics::FrameSample::stationary(0, gravity),
+            ..DropEnv::base_overworld()
+        };
         let overworld = DropLocation::overworld();
         if let Some(range) = sim {
             self.drops
@@ -183,7 +188,7 @@ impl Loose {
             self.drops.step_in(&overworld, dt, &env, &ground, &limit);
         }
         if let Some(s) = survival {
-            let body = crate::actions::body(eye).to_array();
+            let body = crate::actions::body(eye).as_dvec3().to_array();
             let drop_items = self.drops.items().cloned();
             self.drops
                 .attract_in_radius(&overworld, body, dt, self.magnet_radius, &|it, d, n| {
@@ -191,64 +196,6 @@ impl Loose {
                 });
         }
     }
-}
-
-fn inv_room(inv: &Inventory, max: u32, item: ItemId, data: Option<DataId>) -> u32 {
-    inv.slots()
-        .iter()
-        .map(|slot| match slot {
-            None => max,
-            Some(st) if st.item == item && st.data == data => max.saturating_sub(st.count),
-            Some(_) => 0,
-        })
-        .fold(0u32, u32::saturating_add)
-}
-
-/// 只读判断玩家背包能否收下指定掉落物（含主包部分叠加及收纳包整堆可容纳），避免满背包仍吸附悬停。
-pub(crate) fn can_accept_drop(
-    s: &Survival<'_>,
-    drop_items: Option<&ItemRegistry>,
-    item: u32,
-    data: u32,
-    count: u32,
-) -> bool {
-    if count == 0 {
-        return false;
-    }
-    let (item_id, data_id) = match drop_items {
-        Some(reg) if !std::ptr::eq(reg, s.items) => {
-            if (item as usize) >= reg.len() {
-                return false;
-            }
-            let Some(id) = s.items.id(&reg.get(ItemId(item)).key) else {
-                return false;
-            };
-            let d = match data {
-                0 => None,
-                n => {
-                    let Some(raw) = reg.try_item_data(DataId(n - 1)) else {
-                        return false;
-                    };
-                    s.items.intern_data((*raw).clone())
-                }
-            };
-            (id, d)
-        }
-        _ => {
-            if (item as usize) >= s.items.len() {
-                return false;
-            }
-            (ItemId(item), (data != 0).then(|| DataId(data - 1)))
-        }
-    };
-    let max = s.items.max_stack(item_id);
-    if max == 0 {
-        return false;
-    }
-    if inv_room(&s.inv.inv, max, item_id, data_id) > 0 {
-        return true;
-    }
-    s.items.get(item_id).expand.is_none() && inv_room(&s.inv.pack, max, item_id, data_id) >= count
 }
 
 struct Domain<'a>(&'a mut DropsSystem);

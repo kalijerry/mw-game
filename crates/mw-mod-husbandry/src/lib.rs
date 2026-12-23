@@ -7,11 +7,13 @@
 #![forbid(unsafe_code)]
 
 mod apiary;
+mod around;
 mod coords;
 mod frames;
 mod herds;
 pub mod host;
 mod hosted;
+mod hosted_world;
 mod individual;
 mod io;
 mod livestock;
@@ -23,6 +25,7 @@ mod snapshot;
 mod specimens;
 mod wild;
 pub use apiary::{Apiary, ApiaryReadout};
+pub use around::{NEAR_BLOCKS, NEAR_RADIUS, SCAN_MS};
 pub use frames::{Fitted, Frames};
 pub use herds::{herd_species, Herds};
 pub use hosted::{

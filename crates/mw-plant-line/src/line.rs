@@ -39,6 +39,8 @@ pub struct Line {
     pub buffer: u64,
     /// 厂内有工位组要用的料。产出这些料时直接进库存，不走出料口。
     pub(crate) consumed: BTreeSet<Res>,
+    /// 停着的设备要用的料：眼下没有工位组要，也不送出厂。
+    held: BTreeSet<Res>,
     intake_credit: u64,
     output_credit: u64,
     remainder_ms: u64,
@@ -84,17 +86,22 @@ impl Line {
         self.groups.iter()
     }
 
-    /// 这个组开下一批最先缺的料；料够或没有这个组时为 `None`。
-    pub fn short(&self, id: &GroupId) -> Option<Res> {
+    /// 这个组开下一批还缺的料，按投料编号排；料够或没有这个组时是空的。
+    pub fn short(&self, id: &GroupId) -> impl Iterator<Item = Res> + '_ {
         let have = |res| self.ledger.stock.get(&res).copied().unwrap_or(0);
-        let mut inputs = self.groups.get(id)?.inputs();
-        inputs.find(|&(res, k)| have(res) < k).map(|(res, _)| res)
+        let inputs = self.groups.get(id).into_iter().flat_map(Group::inputs);
+        inputs.filter(move |&(res, k)| have(res) < k).map(|i| i.0)
     }
 
     /// 厂里有设备在产这种料。
     pub fn makes(&self, res: Res) -> bool {
         let mut groups = self.groups.values();
         groups.any(|g| g.nominal_outputs().iter().any(|&(made, _)| made == res))
+    }
+
+    /// 厂里有设备要用这种料，停着的也算；这样的料留在厂里，不从出料口走。
+    pub fn uses(&self, res: Res) -> bool {
+        self.consumed.contains(&res)
     }
 
     /// 交给入口。
@@ -167,10 +174,19 @@ impl Line {
         true
     }
 
+    /// 有设备还摆着、只是停了：它们要用的料照样留在厂里，重新开起来接着用。每次给全。
+    pub fn hold(&mut self, held: BTreeSet<Res>) {
+        if self.held != held {
+            self.held = held;
+            self.release_unused();
+        }
+    }
+
     /// 重算厂内还用得上的料；没有工位组再要的库存改从出料口送走。
     fn release_unused(&mut self) {
         let inputs = self.groups.values().flat_map(Group::inputs);
-        let left: BTreeSet<Res> = inputs.map(|(res, _)| res).collect();
+        let inputs = inputs.map(|(res, _)| res);
+        let left: BTreeSet<Res> = inputs.chain(self.held.iter().copied()).collect();
         for &res in self.consumed.difference(&left) {
             if let Some(n) = self.ledger.stock.remove(&res) {
                 add(&mut self.ledger.ready, res, n);

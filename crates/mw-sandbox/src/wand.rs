@@ -13,6 +13,9 @@ pub const MEND_POINTS: u32 = 10;
 /// 模块化工具存状态的物品数据键。
 const TOOL_KEY: &str = "gear.tool";
 
+/// 搬运棒头的吸取半径，格。
+pub const GATHER_RANGE: i32 = 4;
+
 /// 主背包一格换成 `stack`。
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct Edit {

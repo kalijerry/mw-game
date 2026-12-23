@@ -71,7 +71,7 @@ pub(super) fn group_drops(
 ) -> Result<BTreeMap<ChunkPos, BTreeMap<u64, Entity>>> {
     let mut out = BTreeMap::<_, BTreeMap<_, _>>::new();
     for d in &snapshot.drops {
-        let pos = to_mm(d.pos.map(f64::from)).context("drop outside scene range")?;
+        let pos = to_mm(d.pos).context("drop outside scene range")?;
         let slot = if explicit {
             ensure!(
                 (d.item as usize) < items.names().len(),

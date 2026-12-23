@@ -1,4 +1,4 @@
-//! `mw-mod-drops` 多空间隔离、v3 位置存档往返与 120 Hz 步进隔离测试。
+//! `mw-mod-drops` 多空间隔离、v5 位置存档往返与 120 Hz 步进隔离测试。
 
 mod common;
 
@@ -7,7 +7,7 @@ use mw_mod_drops::{DropEnv, DropLocation, DropsRead, DropsSystem, FrameSample};
 use mw_runtime::System;
 
 #[test]
-fn space_locations_roundtrip_v3_and_isolate_queries_and_ticks() {
+fn space_locations_roundtrip_v5_and_isolate_queries_and_ticks() {
     let mut s = sys();
     let s1 = DropLocation::in_space("base:overworld", 1);
     let s2 = DropLocation::in_space("base:overworld", 2);
@@ -68,12 +68,12 @@ fn space_locations_roundtrip_v3_and_isolate_queries_and_ticks() {
     assert_eq!(s.get(id_ow).unwrap().count, 2);
     assert_eq!(s.get(id_2).unwrap().count, 4);
 
-    // 含非普通世界位置时自动使用 v3 存档并完整往返。
-    assert_eq!(s.version(), 3);
+    // 含非普通世界位置时自动使用 v5 存档并完整往返。
+    assert_eq!(s.version(), 5);
     let bytes = s.save();
     let restored = DropsSystem::empty()
         .with_items(items())
-        .restore(3, &bytes)
+        .restore(5, &bytes)
         .unwrap();
     assert_eq!(restored.location_of(id_ow), DropLocation::overworld());
     assert_eq!(restored.location_of(id_2), s2);

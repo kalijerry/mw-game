@@ -19,6 +19,8 @@ pub struct VacuumCandidate {
     pub range: i32,
     /// 未插卡时为 None。
     pub allow: Option<std::sync::Arc<[String]>>,
+    /// 目标可以是任何普通箱子，而不只是吸物箱（一次性吸取）。
+    pub any_chest: bool,
 }
 
 impl VacuumSite {
@@ -27,7 +29,7 @@ impl VacuumSite {
     pub fn candidates(
         &mut self,
         until_ms: u64,
-        drops: impl IntoIterator<Item = (u64, [f32; 3])>,
+        drops: impl IntoIterator<Item = (u64, [f64; 3])>,
     ) -> Vec<VacuumCandidate> {
         let mut out = Vec::new();
         if self.next_due_ms().is_none_or(|t| t > until_ms) {
@@ -66,6 +68,7 @@ impl VacuumSite {
                         now_ms: t,
                         range: RANGE,
                         allow: c.allow.clone(),
+                        any_chest: false,
                     });
                     due = t.checked_add(PERIOD);
                 }

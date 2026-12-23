@@ -249,7 +249,7 @@ impl Bot {
         self.game
             .loose_items()
             .filter(|d| d.item == id.0)
-            .map(|d| Vec3::from(d.pos))
+            .map(|d| Vec3::from(d.pos.map(|v| v as f32)))
             .filter(|p| p.distance(me) < 16.0)
             .min_by(|a, b| a.distance(me).total_cmp(&b.distance(me)))
     }

@@ -39,7 +39,7 @@ fn same_desktop_inputs_preserve_exact_legacy_bytes() {
     let mut copy = DropsSystem::default();
     copy.load_legacy(&old.to_bytes()).unwrap();
     let mut broken = old.to_bytes();
-    broken[16..20].copy_from_slice(&f32::NAN.to_le_bytes());
+    broken[16..24].copy_from_slice(&f64::NAN.to_le_bytes());
     assert!(copy.load_legacy(&broken).is_err());
     assert_eq!(old.to_bytes(), copy.legacy_bytes());
 }

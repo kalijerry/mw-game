@@ -99,7 +99,11 @@ pub(super) const TRIALS: &[Trial] = &[
         creative: false,
         flying: false,
         top_tier: false,
-        items: &[("hive_frame_yield", 1), ("hive_frame_life", 1)],
+        items: &[
+            ("tool_hive_scoop", 1),
+            ("hive_frame_yield", 1),
+            ("hive_frame_life", 1),
+        ],
         look: (0., -0.4),
         scene: Scene::Flat(farming::bees),
     },

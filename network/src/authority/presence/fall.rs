@@ -172,13 +172,12 @@ fn ladder_near(world: &dyn BlockAccess, reg: &dyn BlockRegistry, feet: [f64; 3])
     let reach = HALF + GRASP;
     let min = [feet[0] - reach, feet[1], feet[2] - reach];
     let max = [feet[0] + reach, feet[1] + STAND_HEIGHT, feet[2] + reach];
-    let axis = |i: usize| min[i].floor() as i32..=max[i].floor() as i32;
+    let axis = |i: usize| min[i].floor() as Coord..=max[i].floor() as Coord;
     axis(0).any(|x| {
         axis(1).any(|y| {
             axis(2).any(|z| {
                 let at = [x, y, z];
-                let boxes =
-                    mw_world::hull::climb_boxes(world, reg, BlockPos::new(x as _, y as _, z as _));
+                let boxes = mw_world::hull::climb_boxes(world, reg, BlockPos::new(x, y, z));
                 boxes.iter().any(|b: &Aabb| {
                     (0..3).all(|i| {
                         let base = at[i] as f64;

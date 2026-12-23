@@ -65,6 +65,8 @@ pub(crate) struct Life {
     pub(crate) pending: Option<DamageSource>,
     /// 当前装备/仪式加成后的憋气上限（毫秒）。
     pub(crate) max_air_ms: u32,
+    /// 当前装备的熔岩与着火减免百分比。
+    pub(crate) fire_resist: u32,
     /// 当前穿戴护甲汇总属性。
     pub(crate) armor: mw_items::ArmorStats,
     /// 当前穿戴护甲附魔效果汇总（含跨部位共鸣）。
@@ -101,6 +103,7 @@ impl Life {
             pending_activity: mw_mod_diet::Activity::default(),
             pending: None,
             max_air_ms: 15_000,
+            fire_resist: 0,
             armor: mw_items::ArmorStats::default(),
             armor_ench: mw_items::enchant_stats::CombinedArmorEnchant::default(),
             base_motion: None,
@@ -258,6 +261,7 @@ impl VoxelGame {
             regen_percent: self.nutrition().buffs.regen_percent(),
             starving: false,
             max_air_ms: self.life.max_air_ms,
+            fire_resist: self.life.fire_resist,
         }
     }
 

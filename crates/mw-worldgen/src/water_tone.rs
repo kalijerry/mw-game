@@ -29,6 +29,17 @@ pub fn precipitation_at(seed: i64, x: i64, z: i64) -> Precipitation {
     precipitation(LatticeClimate::default().biome(seed, x, z))
 }
 
+/// 按种子查某一列的气候带：温度档 0 至 4，湿度档 0 至 2（农田与蜂箱共用）。
+pub fn climate_band_at(seed: i64, x: i64, z: i64) -> (u8, u8) {
+    let (temp, humid) = LatticeClimate::default().tiers(seed, x, z);
+    let humid = match humid {
+        0 | 1 => 0,
+        2 => 1,
+        _ => 2,
+    };
+    (temp.min(4) as u8, humid)
+}
+
 /// 一个区块的气候标记表；整块都是原色且下雨时返回 `None`。
 pub fn chunk_water_tones(seed: i64, chunk: ChunkPos) -> Option<WaterTones> {
     let climate = LatticeClimate::default();

@@ -138,12 +138,12 @@ fn at_post(st: &AuthorityState, player: PlayerId, post: [Coord; 3]) -> Result<()
 /// 人够得着这一格。
 fn near(st: &AuthorityState, player: PlayerId, post: [Coord; 3]) -> Result<()> {
     let feet = st
-        .player_position(player)
+        .player_feet(player)
         .ok_or_else(|| anyhow!("还没进入世界"))?;
-    let gap: f32 = (0..3)
-        .map(|k| (post[k] as f32 + 0.5 - feet[k]).powi(2))
+    let gap: f64 = (0..3)
+        .map(|k| (post[k] as f64 + 0.5 - feet[k]).powi(2))
         .sum();
-    if gap.sqrt() > block_reach() + REACH_SLACK {
+    if gap.sqrt() > f64::from(block_reach() + REACH_SLACK) {
         bail!("离得太远");
     }
     Ok(())

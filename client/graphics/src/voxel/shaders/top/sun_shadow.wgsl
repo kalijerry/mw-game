@@ -6,8 +6,6 @@ const SUN_SPREAD = 0.035;
 // 边缘最窄和最宽多少个纹素。窄于两个纹素，斜边上就看得出阴影图的格子。
 const SUN_NARROW = 2.;
 const SUN_WIDE = 6.;
-const SUN_SEARCH = 12;
-const SUN_TAPS = 16;
 
 // 正在着色的像素。不设也能用，只是整个画面用同一个角度。
 var<private> sun_pixel: vec2<f32>;

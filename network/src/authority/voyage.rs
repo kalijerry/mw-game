@@ -81,10 +81,10 @@ pub(super) fn use_block(
         .can_edit(ticket, chunk)
         .ok_or_else(|| anyhow!("chunk access denied"))?;
     let feet = st
-        .player_position(player)
+        .player_feet(player)
         .ok_or_else(|| anyhow!("player missing"))?;
     let reach = f64::from(mw_actions::reach::block_reach()) + 1.0;
-    if (0..3).any(|k| (pos[k] as f64 + 0.5 - f64::from(feet[k])).abs() > reach) {
+    if (0..3).any(|k| (pos[k] as f64 + 0.5 - feet[k]).abs() > reach) {
         bail!("out of reach");
     }
     if name == CARGO_CONSOLE {
@@ -106,7 +106,7 @@ pub(super) fn use_block(
         revision: 0,
         placements: 0,
     };
-    let leave = Some(feet.map(f64::from));
+    let leave = Some(feet);
     let logged = st.log_dimension(who, target.as_str(), leave, &receipt.encode())?;
     if let Err(e) = st.dims.switch(player, target.clone()) {
         st.void_logged(logged, player, who.1, who.2);
@@ -117,9 +117,9 @@ pub(super) fn use_block(
     st.leave(player);
     // 区域授权按玩家位置放行区块：离场清掉了位置，先记到落点上，落点区块才读得到。
     let landing = st.players.remembered(player, target.as_str());
-    let landing = landing.map(|p| p.map(|v| v as f32)).or_else(|| {
+    let landing = landing.or_else(|| {
         let spawn = st.dim_spawns.get(&target)?;
-        Some([0, 1, 2].map(|k| spawn[k] as f32 + if k == 1 { 1.0 } else { 0.5 }))
+        Some([0, 1, 2].map(|k| spawn[k] as f64 + if k == 1 { 1.0 } else { 0.5 }))
     });
     if let Some(feet) = landing {
         st.grants.track_position(player, feet);
@@ -152,7 +152,7 @@ fn launch(
         return refuse(st, player, "这个服务器没有开远外域".into());
     }
 
-    let snap = st.players.snap(player, st.player_position(player));
+    let snap = st.players.snap(player, st.player_feet(player));
     let core = snap
         .core(player.0)
         .ok_or_else(|| anyhow!("player missing"))?;

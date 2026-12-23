@@ -1,25 +1,36 @@
-//! 界面风格与明暗。风格默认跟随材质包（`pack.json` 的 `ui_theme`），明暗只
-//! 用于现代扁平；经典浅灰只有一套。
+//! 界面风格与明暗设置。
+//!
+//! 遵循 ADR-0015：默认启用「暮锻曜仪」暗色「暮锻」（`Look::Dark`），内置浅色「瓷昼」
+//! （`Look::Light`）与跟随系统切换，显式选择「经典」才切回复古斜面（`Look::Classic`），
+//! 同时完整保持旧版设置 JSON 的反序列化向后兼容。
 
 use super::{Field, Settings};
 use crate::skin::Look;
 use serde::{Deserialize, Serialize};
 
+/// 界面外观风格档位。
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub enum UiStyle {
+    /// 默认档：启用「暮锻曜仪」设计系统。
     #[default]
     Auto,
+    /// 显式使用「暮锻曜仪」现代界面。
     Modern,
+    /// 复古浅灰斜面兼容档。
     Classic,
 }
 
+/// 界面明暗偏好（仅作用于「暮锻曜仪」现代外观）。
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub enum UiBrightness {
-    #[default]
+    /// 跟随操作系统明暗主题（暗色→「暮锻」，浅色→「瓷昼」）。
     System,
+    /// 浅色变体「瓷昼」。
     Light,
+    /// 暗色默认「暮锻」。
+    #[default]
     Dark,
 }
 
@@ -30,10 +41,13 @@ const BRIGHTNESS: [UiBrightness; 3] = [
     UiBrightness::Dark,
 ];
 
+/// 界面外观配置。运行期状态字段不持久化，旧设置文件缺字段时自动回落到「暮锻」暗色默认。
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(default)]
 pub struct Appearance {
+    /// 外观风格档位。
     pub style: UiStyle,
+    /// 明暗偏好（默认暗色「暮锻」）。
     pub brightness: UiBrightness,
     /// 当前材质包声明自带现代界面。由宿主填，不存盘。
     #[serde(skip)]
@@ -46,12 +60,12 @@ pub struct Appearance {
 impl Appearance {
     fn modern(self) -> bool {
         match self.style {
-            UiStyle::Auto => self.pack_modern,
-            UiStyle::Modern => true,
+            UiStyle::Auto | UiStyle::Modern => true,
             UiStyle::Classic => false,
         }
     }
 
+    /// 解析当前生效的 [`Look`]。默认返回暗色「暮锻」（`Look::Dark`）。
     pub fn look(self) -> Look {
         let dark = match self.brightness {
             UiBrightness::System => self.system_dark,
@@ -117,10 +131,11 @@ mod tests {
     use super::*;
 
     #[test]
-    fn style_follows_the_pack_until_overridden() {
+    fn defaults_to_dark_forge_and_supports_system_light_and_classic() {
         let mut a = Appearance::default();
-        assert_eq!(a.look(), Look::Classic);
-        a.pack_modern = true;
+        assert_eq!(a.look(), Look::Dark);
+        a.brightness = UiBrightness::System;
+        assert_eq!(a.look(), Look::Light);
         a.system_dark = true;
         assert_eq!(a.look(), Look::Dark);
         a.brightness = UiBrightness::Light;
@@ -130,7 +145,13 @@ mod tests {
     }
 
     #[test]
-    fn runtime_fields_are_not_saved() {
+    fn legacy_json_deserializes_cleanly_and_skips_runtime_fields() {
+        let legacy: Appearance =
+            serde_json::from_str(r#"{"style":"classic","brightness":"system"}"#).unwrap();
+        assert_eq!(legacy.look(), Look::Classic);
+        let empty: Appearance = serde_json::from_str("{}").unwrap();
+        assert_eq!(empty.look(), Look::Dark);
+
         let a = Appearance {
             pack_modern: true,
             style: UiStyle::Modern,

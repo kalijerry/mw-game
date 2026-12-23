@@ -1,19 +1,20 @@
 //! 掉落物的存档编码：版本、个数、下一个编号，然后每个掉落物一条定长记录。
 //!
-//! - 版本 1：只有基础掉落物记录。
-//! - 版本 2：追加不透明数据表（个数 u32，每条 id u64 + data u32）。
-//! - 版本 3：追加数据表（允许 0 条）与空间归属表（个数 u32，每条 id u64 + dim + space + frame）。
+//! - 版本 4：只有基础掉落物记录（位置 3×f64，速度 3×f32）。
+//! - 版本 5：追加不透明数据表（个数 u32，每条 id u64 + data u32）。
+//! - 版本 6：追加数据表（允许 0 条）与空间归属表（个数 u32，每条 id u64 + dim + space + frame）。
 //!
-//! 无附加数据且全在普通世界时仍写版本 1，字节与旧版完全相同。
+//! 版本 1 到 3 的位置是单精度，已不再读取。
 
 use crate::drops::ItemDrop;
 use crate::loc::DropLocation;
 use std::collections::BTreeMap;
 
-const VERSION: u32 = 1;
-const VERSION_DATA: u32 = 2;
-const VERSION_LOC: u32 = 3;
-const RECORD: usize = 4 * 3 + 4 * 3 + 4 + 4 + 4 + 4 + 8;
+const VERSION: u32 = 4;
+const VERSION_DATA: u32 = 5;
+const VERSION_LOC: u32 = 6;
+/// 每个掉落物的定长记录字节数。
+pub const RECORD: usize = 8 * 3 + 4 * 3 + 4 + 4 + 4 + 4 + 8;
 
 /// 存档读不出来的原因。
 #[derive(Debug, PartialEq, Eq)]
@@ -62,10 +63,8 @@ pub(crate) fn encode(
     out.extend((list.len() as u32).to_le_bytes());
     out.extend(next.to_le_bytes());
     for d in list {
-        d.pos
-            .iter()
-            .chain(&d.vel)
-            .for_each(|v| out.extend(v.to_le_bytes()));
+        d.pos.iter().for_each(|v| out.extend(v.to_le_bytes()));
+        d.vel.iter().for_each(|v| out.extend(v.to_le_bytes()));
         out.extend(d.item.to_le_bytes());
         out.extend(d.count.to_le_bytes());
         out.extend(d.age.to_le_bytes());
@@ -134,15 +133,17 @@ pub(crate) fn decode(bytes: &[u8]) -> Result<Decoded, DecodeError> {
     let mut list = Vec::with_capacity(n);
     for i in 0..n {
         let b = 16 + i * RECORD;
-        let id = u64::from_le_bytes(bytes[b + 40..b + 48].try_into().unwrap());
+        let long = |at: usize| -> [u8; 8] { bytes[at..at + 8].try_into().unwrap() };
+        let id = u64::from_le_bytes(long(b + 52));
+        let x = |at: usize| f64::from_le_bytes(long(at));
         list.push(ItemDrop {
             id,
-            pos: [f(b), f(b + 4), f(b + 8)],
-            vel: [f(b + 12), f(b + 16), f(b + 20)],
-            item: u(b + 24),
-            count: u(b + 28),
-            age: f(b + 32),
-            delay: f(b + 36),
+            pos: [x(b), x(b + 8), x(b + 16)],
+            vel: [f(b + 24), f(b + 28), f(b + 32)],
+            item: u(b + 36),
+            count: u(b + 40),
+            age: f(b + 44),
+            delay: f(b + 48),
         });
     }
     let mut data = BTreeMap::new();

@@ -70,7 +70,7 @@ impl Renderer {
     /// 现在有谁要读体素网格：最高档的倒影，或装着的附加通道。
     fn needs_grid(&self) -> bool {
         let traced =
-            self.tracing.steps > 0 && self.voxel.as_ref().is_some_and(|v| v.caps().deferred);
+            self.tracing().steps > 0 && self.voxel.as_ref().is_some_and(|v| v.caps().deferred);
         traced || self.effects.iter().any(|(_, e)| e.needs_grid())
     }
 
@@ -94,7 +94,14 @@ impl Renderer {
     }
 
     /// 倒影在体素网格里找多远、多细。步数为 0 时不找，也不建网格。
-    pub fn set_tracing(&mut self, tracing: Tracing) {
-        self.tracing = tracing;
+    /// `None` 按光影档位。
+    pub fn set_tracing(&mut self, tracing: impl Into<Option<Tracing>>) {
+        self.tracing = tracing.into();
+    }
+
+    /// 现在用的步进参数。
+    pub(crate) fn tracing(&self) -> Tracing {
+        let tier = || self.voxel.as_ref().map(|v| v.tier().detail().tracing);
+        self.tracing.or_else(tier).unwrap_or(Tracing::OFF)
     }
 }

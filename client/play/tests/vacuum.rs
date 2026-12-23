@@ -4,6 +4,7 @@
 mod actions_kit;
 
 use actions_kit::{cfg, Rig};
+use mw_gear::magic_wand_state::{WandState, WAND_KEY};
 use mw_play::{Mode, ThreadBudget, VoxelGame};
 use mw_player::FrameInput;
 use mw_world::{BlockPos, BlockRegistry, AIR};
@@ -58,6 +59,52 @@ fn right_click_with_a_card_records_samples_and_right_click_again_clears() {
     rig.game.frame(&Default::default(), 0.5);
     assert_eq!(chest.read().unwrap().total(), 13);
     assert_eq!(rig.game.loose_items().count(), 0);
+}
+
+#[test]
+fn a_gather_wand_pulls_same_kind_drops_into_an_ordinary_chest_once() {
+    use mw_sandbox::wand::Focus;
+    let mut rig = Rig::new(Mode::Survival);
+    rig.game
+        .set_block(rig.floor, rig.block("base:chest"))
+        .unwrap();
+    rig.game.frame(&Default::default(), 0.);
+    let at = rig.floor;
+    let chest = rig.game.chest_at(at).unwrap();
+    chest.write().unwrap().give(rig.stack("stone", 1));
+    let state = WandState {
+        stock: [9; 4],
+        focus: Some(Focus::Gather),
+    };
+    let wand = rig
+        .items
+        .with_entry(rig.stack("wand_t1", 1), WAND_KEY, state.encode());
+    rig.inv.inv.set(0, Some(wand));
+    rig.frame(
+        &FrameInput {
+            mouse_delta: glam::Vec2::new(0., 4000.),
+            ..Default::default()
+        },
+        0.,
+        Mode::Survival,
+    );
+    assert!(rig.game.drop_by_key(nearby(at, 3.), "stone", 5));
+    assert!(rig.game.drop_by_key(nearby(at, -3.), "coal", 8));
+    assert!(rig.game.drop_by_key(nearby(at, 7.), "stone", 2));
+    // 过了拾取冷却才能吸。
+    rig.game.frame(&Default::default(), 1.);
+    let click = FrameInput {
+        use_pressed: true,
+        ..Default::default()
+    };
+    rig.frame(&click, 0., Mode::Survival);
+    rig.game.frame(&Default::default(), 0.05);
+    assert_eq!(chest.read().unwrap().count_of(rig.id("stone").0), 6);
+    let left: u32 = rig.game.loose_items().map(|d| d.count).sum();
+    assert_eq!(left, 10);
+    let held = rig.inv.inv.get(0).unwrap();
+    let (_, after) = mw_sandbox::wand::wand(&rig.items, held).unwrap();
+    assert!(after.stock.iter().sum::<u32>() < 36);
 }
 
 #[test]

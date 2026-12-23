@@ -34,7 +34,10 @@ impl VoxelGame {
             && !self
                 .block(pos)
                 .is_some_and(|id| self.registry.is_usable(id));
-        if !charger && !mends {
+        // 搬运棒头点箱子交给服务端，不开箱。
+        let gathers = wand(s.items, held).is_some_and(|(_, w)| w.focus == Some(Focus::Gather))
+            && def.name.starts_with("base:chest");
+        if !charger && !mends && !gathers {
             return false;
         }
         self.push_remote_use(RemoteCmd::ToolUse {

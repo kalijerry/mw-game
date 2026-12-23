@@ -54,7 +54,7 @@ impl System for ScriptedDropsSystem {
     }
 }
 
-pub(super) fn make_drop(id: u64, pos: [f32; 3], item: u32, count: u32) -> DropView {
+pub(super) fn make_drop(id: u64, pos: [f64; 3], item: u32, count: u32) -> DropView {
     DropView {
         id,
         pos,
@@ -165,7 +165,7 @@ fn eight_thousand_chunks_single_edit_reencodes_one_chunk() {
 fn stationary_drops_hundred_ticks_reencode_zero_chunks() {
     let positions: BTreeSet<ChunkPos> = (0..10).map(|x| ChunkPos::new(x, 0, 0)).collect();
     let drops = (0..50u64)
-        .map(|i| make_drop(i + 1, [((i % 10) * 16 + 2) as f32, 1.0, 2.0], 0, 1))
+        .map(|i| make_drop(i + 1, [((i % 10) * 16 + 2) as f64, 1.0, 2.0], 0, 1))
         .collect();
     let (mut st, _) = build_fixture(&positions, drops);
     let start_rev = st.next_scene_rev;

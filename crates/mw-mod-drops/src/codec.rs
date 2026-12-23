@@ -25,10 +25,11 @@ pub(crate) fn save_state(sys: &DropsSystem) -> Vec<u8> {
     w.finish()
 }
 
-/// 带物品表的系统存 v2（稳定键）或 v3（含空间归属表），读档也认 v1（旧数字编号）；未接物品表只认 v1。
-pub(crate) const KEYED_VERSION: u32 = 2;
-/// 在 v2 基础上追加非普通世界掉落物的 `(id, dim, space, frame)` 表。
-pub(crate) const KEYED_LOC_VERSION: u32 = 3;
+/// 带物品表的系统存 v4（稳定键）或 v5（含空间归属表），读档也认 v1（数字编号）；未接物品表只认 v1。
+/// v2、v3 的位置是单精度，已不再读取。
+pub(crate) const KEYED_VERSION: u32 = 4;
+/// 在 v4 基础上追加非普通世界掉落物的 `(id, dim, space, frame)` 表。
+pub(crate) const KEYED_LOC_VERSION: u32 = 5;
 
 pub(crate) fn restore_state(
     template: &DropsSystem,

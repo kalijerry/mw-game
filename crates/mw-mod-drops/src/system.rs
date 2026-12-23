@@ -162,7 +162,7 @@ impl System for DropsSystem {
         Ok(out)
     }
 
-    /// 载荷以 `0x01` 开头时是 [`crate::DropsStage`] 的编码，由编排层核对后提交，
+    /// 载荷以差量版本号 `0x02` 开头时是 [`crate::DropsStage`] 的编码，由编排层核对后提交，
     /// 回执输出是新的域修订（u64 小端）；否则按旧文本命令处理。
     fn command_as(&mut self, player: u64, now_ms: u64, payload: &[u8]) -> Result<Vec<u8>, String> {
         // 仅宿主零号写者可提交物理采样和重放。网络命令只接受动作或文本。
@@ -185,7 +185,7 @@ impl System for DropsSystem {
             self.now_ms = now_ms;
             return Ok(Vec::new());
         }
-        if payload.first() != Some(&1) {
+        if payload.first() != Some(&crate::stage::VERSION) {
             return self.command(now_ms, payload);
         }
         let stage = <crate::DropsStage as mw_runtime::action::Stage>::decode(payload)?;
