@@ -185,13 +185,6 @@ impl ActorBook {
         };
         ids.iter().filter_map(|id| self.active.get(id)).collect()
     }
-    /// 按编号升序返回指定区块停放桶内的全部持久实体。
-    pub fn parked_in_chunk(&self, chunk: ChunkPos) -> Vec<&ActorRecord> {
-        self.parked
-            .get(&chunk)
-            .map(|b| b.values().collect())
-            .unwrap_or_default()
-    }
     /// 卸载区块：持久实体移入停放桶，临时实体销毁；两者均发出移除增量。
     pub fn unload_chunk(&mut self, chunk: ChunkPos) -> Vec<ActorDelta> {
         let Some(ids) = self.by_chunk.remove(&chunk) else {

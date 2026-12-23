@@ -93,11 +93,6 @@ impl World {
         mining.update(&view, &self.cfg, hit.as_ref(), held, false, None, dt)
     }
 
-    /// Seconds between placements while the button stays down.
-    pub fn place_delay(&self) -> f32 {
-        self.cfg.place_repeat_delay
-    }
-
     pub(super) fn intersects(&self, pos: Cell) -> bool {
         Aabb::from_feet(self.feet(), self.cfg.radius, self.body_height()).overlaps_cell(pos.into())
     }

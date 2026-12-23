@@ -173,14 +173,6 @@ pub fn bar(out: &mut DrawList, rect: Rect, fraction: f32, color: Color) {
     out.frame(rect, PANEL_EDGE, 1.0);
 }
 
-/// 竖向量表，从下往上填充。
-pub fn vbar(out: &mut DrawList, rect: Rect, fraction: f32, color: Color) {
-    out.fill(rect, SLOT);
-    let h = rect.h * fraction.clamp(0.0, 1.0);
-    out.fill(Rect::new(rect.x, rect.bottom() - h, rect.w, h), color);
-    out.frame(rect, PANEL_EDGE, 1.0);
-}
-
 /// 鼠标旁的名称提示，右下角放不下时翻到左上。
 pub fn tooltip(out: &mut DrawList, text: &str, x: f32, y: f32, screen: (f32, f32)) {
     tooltip_lines(out, &[text], x, y, screen);
