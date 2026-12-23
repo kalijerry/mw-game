@@ -79,6 +79,7 @@ impl Settings {
                 | Field::VehicleTilt
                 | Field::BlastShake
                 | Field::Comfort
+                | Field::ReducedMotion
                 | Field::SprintFov
                 | Field::InvertPadY
                 | Field::ToggleAttack
@@ -117,6 +118,7 @@ impl Settings {
             | Field::VehicleTilt
             | Field::BlastShake
             | Field::Comfort
+            | Field::ReducedMotion
             | Field::SprintFov
             | Field::InvertMouseY
             | Field::InvertPadY
@@ -179,6 +181,7 @@ impl Settings {
             Field::VehicleTilt
             | Field::BlastShake
             | Field::Comfort
+            | Field::ReducedMotion
             | Field::SprintFov
             | Field::InvertMouseY
             | Field::InvertPadY
@@ -267,6 +270,7 @@ impl Settings {
             | Field::VehicleTilt
             | Field::BlastShake
             | Field::Comfort
+            | Field::ReducedMotion
             | Field::SprintFov
             | Field::InvertPadY
             | Field::ToggleAttack
