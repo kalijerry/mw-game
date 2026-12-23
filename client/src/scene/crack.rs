@@ -5,9 +5,10 @@
 use super::outline::{LocalBox, FULL};
 use glam::{Mat4, Quat};
 use mw_player::crack_stage;
+use mw_world::Coord;
 
 /// 三维方块格坐标。
-pub type Cell = [i32; 3];
+pub type Cell = [Coord; 3];
 
 /// 裂纹贴图阶段总数（`0..=9`）。
 pub const CRACK_STAGES: usize = 10;
@@ -154,7 +155,7 @@ pub fn crack_overlay_lit(
     } else {
         boxes
     };
-    let origin = cell.map(f64::from);
+    let origin = cell.map(|v| v as f64);
     let mut vertices = Vec::with_capacity(shapes.len() * 24);
     let mut indices = Vec::with_capacity(shapes.len() * 36);
     let face_lights: [[f32; 2]; 6] = std::array::from_fn(|f| {

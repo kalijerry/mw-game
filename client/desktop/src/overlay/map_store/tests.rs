@@ -1,5 +1,6 @@
 use super::*;
 use mw_map::{Column, REGION};
+use mw_world::coord;
 
 const NETHER: &str = "base-nether";
 
@@ -33,7 +34,7 @@ fn only_changed_regions_are_written_and_dimensions_stay_apart() {
     let mut store = MapStore::new(Some(dir.clone()));
     let mut cache = MapCache::default();
     cache.insert(-1, 0, column(5));
-    cache.insert(REGION, 0, column(6));
+    cache.insert(coord(REGION), 0, column(6));
     assert!(store.save(&main, &mut cache, true).is_empty());
     assert_eq!(names(&dir), ["map.-1.0.bin", "map.1.0.bin"]);
 
@@ -86,7 +87,7 @@ fn a_late_failure_never_replaces_newer_content() {
     // 整块区域填满，一份超过管道缓冲区：读端开始读之前写盘线程写不完，也就换不了名。
     for x in 0..REGION {
         for z in 0..REGION {
-            cache.insert(x, z, column(1));
+            cache.insert(coord(x), coord(z), column(1));
         }
     }
     assert!(store.save(&main, &mut cache, false).is_empty());

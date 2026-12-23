@@ -3,7 +3,7 @@
 use super::Overlay;
 use mw_play::{spaces::PRESETS, VoxelGame};
 use mw_ui::i18n::tr_args;
-use mw_world::BlockPos;
+use mw_world::{coord, BlockPos};
 
 /// 载具正中离玩家多远，格。最长的飞艇尾巴到这里还有几格。
 const AHEAD: i32 = 20;
@@ -16,10 +16,10 @@ impl Overlay {
             let list = PRESETS.join(" ");
             return self.say_ok(tr_args("desk.exec.vehicle_list", &[("list", &list)]));
         };
-        let feet = game.player().body.pos.floor().as_ivec3();
+        let feet = mw_player::cell_at(game.player().body.pos);
         let mut result = Err(String::new());
         for up in 0..=LIFT {
-            let at = BlockPos::new(feet.x, feet.y + up, feet.z - AHEAD);
+            let at = BlockPos::new(feet.x, feet.y + coord(up), feet.z - coord(AHEAD));
             result = game.build_vehicle(&kind, at);
             if result.is_ok() {
                 break;

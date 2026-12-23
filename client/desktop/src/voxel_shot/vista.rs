@@ -210,7 +210,7 @@ pub fn shoot(
     let eye = Vec3::from(at.eye);
     let mut weather = view::WeatherView::default();
     for _ in 0..RAIN_WARM {
-        weather.update(&mut gpu, &game, eye, 0.);
+        weather.update(&mut gpu, &game, eye.as_dvec3(), 0.);
     }
     if let Some((voxels, _)) = gpu.voxels() {
         // 哪一片云在头顶是机位的一部分，不随存档走过的时间变。

@@ -5,6 +5,7 @@ use mw_play::VoxelGame;
 use mw_player::FrameInput;
 use mw_scene::voxel::models::Models;
 use mw_stream::StreamConfig;
+use mw_world::Coord;
 use mw_worldgen::FLAT_SURFACE;
 
 /// 左塔的塔心。
@@ -53,7 +54,7 @@ fn pads_reach_the_top_deck_and_come_back() {
     let start = DVec3::new(f64::from(X), FLAT_SURFACE as f64 + 1.5, f64::from(Z));
     mw_showcase::ctx::goto(
         &mut game,
-        mw_world::BlockPos::new(-52, FLAT_SURFACE as i32 + 1, 0),
+        mw_world::BlockPos::new(-52, FLAT_SURFACE as Coord + 1, 0),
     )
     .unwrap();
     game.teleport(start);

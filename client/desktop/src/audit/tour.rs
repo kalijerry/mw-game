@@ -5,7 +5,7 @@ use crate::survival::Mode;
 use glam::Vec3;
 use mw_player::FrameInput;
 use mw_ui::{Key, Screen};
-use mw_world::{BlockPos, BlockRegistry};
+use mw_world::{coord, BlockPos, BlockRegistry};
 use std::path::{Path, PathBuf};
 
 /// 站在离设备多远的地方看，格。
@@ -29,7 +29,7 @@ fn places(save: &Path) -> Result<Vec<(String, BlockPos)>, String> {
             return Err(format!("清单这一行读不懂：{line}"));
         };
         if !out.iter().any(|(k, _)| k == key) {
-            out.push((key.to_owned(), BlockPos::new(x, y, z)));
+            out.push((key.to_owned(), BlockPos::new(coord(x), coord(y), coord(z))));
         }
     }
     Ok(out)

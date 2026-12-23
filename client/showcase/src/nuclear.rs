@@ -15,7 +15,7 @@ use crate::port_tanks::pour;
 use crate::ZoneReport;
 use mw_play::VoxelGame;
 use mw_world::boxlist::{self, BoxCell};
-use mw_world::{BlockId, BlockPos, AIR};
+use mw_world::{BlockId, BlockPos, Coord, AIR};
 use std::collections::BTreeMap;
 
 const DATA: &str = include_str!("../data/nuclear_plant.txt");
@@ -48,10 +48,10 @@ const WARM_MS: u64 = 15_000;
 /// 池水里最多攒下满功率 53 秒的热，放到 12 秒以下才升功率，满流量下约 41 秒。
 const RESTART_MS: u64 = 60_000;
 /// 一个区块的边长：逐区块走过去再放，免得写进没载入的区块。
-const CHUNK: i32 = 16;
+const CHUNK: Coord = 16;
 
 /// 按区块归好的方块。
-type Chunks = BTreeMap<[i32; 3], Vec<(BlockPos, BlockId)>>;
+type Chunks = BTreeMap<[Coord; 3], Vec<(BlockPos, BlockId)>>;
 
 /// 数据里的全部方块，和各种控制器的位置。
 #[derive(Default)]
