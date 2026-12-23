@@ -5,6 +5,7 @@ mod crafter;
 mod determinism;
 mod doors;
 mod furnaces;
+mod hive;
 mod hoppers;
 mod kit;
 mod offhand;
