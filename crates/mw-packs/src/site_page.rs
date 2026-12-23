@@ -35,6 +35,8 @@ mod kitchen;
 mod lab;
 #[cfg(feature = "magic")]
 mod lattice;
+#[cfg(feature = "plant")]
+mod launch;
 #[cfg(feature = "magic")]
 mod life;
 #[cfg(feature = "magic")]
@@ -65,6 +67,8 @@ pub use bay::bay_page;
 pub use dock::dock_page;
 #[cfg(feature = "machine")]
 pub use endgame::endgame_page;
+#[cfg(feature = "plant")]
+pub use launch::launch_page;
 #[cfg(feature = "powerplant")]
 pub use part::part_page;
 #[cfg(feature = "plant")]
@@ -180,6 +184,8 @@ pub fn has_site_page(block: &str) -> bool {
         b if endgame::is_block(b) => true,
         #[cfg(feature = "plant")]
         b if plant::is_block(b) || dock::is_block(b) || bay::is_block(b) => true,
+        #[cfg(feature = "plant")]
+        b if launch::is_block(b) => true,
         #[cfg(feature = "powerplant")]
         b if station::is_block(b) => true,
         #[cfg(feature = "powerplant")]

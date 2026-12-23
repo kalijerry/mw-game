@@ -2111,6 +2111,7 @@ dependencies = [
  "mw-mod-factory",
  "mw-mod-fluidfield",
  "mw-mod-highbay",
+ "mw-mod-launch",
  "mw-mod-logistics",
  "mw-mod-machine",
  "mw-mod-plant",
@@ -2346,6 +2347,13 @@ dependencies = [
  "mw-scene",
  "mw-stream",
  "mw-world",
+]
+
+[[package]]
+name = "mw-launch"
+version = "0.2.0"
+dependencies = [
+ "mw-coord",
 ]
 
 [[package]]
@@ -2646,6 +2654,15 @@ dependencies = [
  "mw-husbandry",
  "mw-individual",
  "mw-items",
+ "mw-runtime",
+ "mw-world",
+]
+
+[[package]]
+name = "mw-mod-launch"
+version = "0.2.0"
+dependencies = [
+ "mw-launch",
  "mw-runtime",
  "mw-world",
 ]
@@ -2988,6 +3005,7 @@ dependencies = [
  "mw-mod-gear",
  "mw-mod-highbay",
  "mw-mod-husbandry",
+ "mw-mod-launch",
  "mw-mod-logistics",
  "mw-mod-machine",
  "mw-mod-magic",

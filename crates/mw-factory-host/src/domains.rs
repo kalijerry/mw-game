@@ -13,6 +13,8 @@ pub const POWERPLANTS: &str = "workshop_powerplants";
 pub const PLANT_HALLS: &str = "workshop_plant_halls";
 /// 港口的调度台、岸桥和航线域。
 pub const SEAPORT: &str = "workshop_seaport";
+/// 发射场：发射台、配套和天上的飞行。
+pub const LAUNCH: &str = "workshop_launch";
 /// 立体仓库。
 pub const HIGHBAY: &str = "workshop_highbay";
 /// 储能阵列的存量域；旧存档没有它，按没有阵列读入。

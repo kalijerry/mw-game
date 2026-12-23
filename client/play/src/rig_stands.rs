@@ -17,6 +17,8 @@ mod kinds;
 #[cfg(feature = "factory")]
 mod lines;
 mod looks;
+#[cfg(feature = "factory")]
+mod rockets;
 mod rotors;
 #[cfg(feature = "factory")]
 mod ships;

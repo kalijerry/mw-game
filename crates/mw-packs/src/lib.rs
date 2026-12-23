@@ -140,7 +140,8 @@ pub use registry::{
 pub use site_page::endgame_page;
 #[cfg(feature = "plant")]
 pub use site_page::{
-    bay_page, dock_page, gap_cell, lone_page, piece_page, plant_page, SWITCH_OFF, SWITCH_ON,
+    bay_page, dock_page, gap_cell, launch_page, lone_page, piece_page, plant_page, SWITCH_OFF,
+    SWITCH_ON,
 };
 pub use site_page::{
     describe_site, has_site_page, parse_put, parse_take, site_action, SiteAction, SitePage,

@@ -41,6 +41,8 @@ pub struct FactoryState {
     pub(crate) plant: PlantFactory,
     /// 港口与航线。
     pub(crate) seaport: crate::seaport::Seaport,
+    /// 发射场。
+    pub(crate) launch: crate::launch::Launch,
     pub(crate) highbay: crate::highbay::HighBay,
     /// 报警灯与蜂鸣器。
     pub alarms: crate::alarms::Alarms,
@@ -176,6 +178,7 @@ impl FactoryState {
         let resolvers = crate::endgame_state::install_resolvers(&mut industry, registry);
         let catalyst_forges =
             crate::endgame_state::install_catalyst_forges(&mut industry, registry);
+        let launch = crate::launch::Launch::new(registry, industry.items());
         let drills = crate::endgame_state::install_drills(&mut industry, registry);
         let star_forges = crate::endgame_state::install_star_forges(&mut industry, registry);
         Ok((
@@ -192,6 +195,7 @@ impl FactoryState {
                 plant,
                 seaport: crate::seaport::Seaport::new(registry),
                 highbay: crate::highbay::HighBay::new(registry),
+                launch,
                 alarms: crate::alarms::Alarms::new(registry),
                 storage: StorageSite::new(registry),
                 pumped,

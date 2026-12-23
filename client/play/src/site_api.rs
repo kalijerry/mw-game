@@ -4,8 +4,8 @@
 
 use crate::game::VoxelGame;
 use mw_packs::{
-    bay_page, describe_site, dock_page, endgame_page, lone_page, part_page, piece_page, plant_page,
-    station_page, SiteAction, SitePage, SiteValue,
+    bay_page, describe_site, dock_page, endgame_page, launch_page, lone_page, part_page,
+    piece_page, plant_page, station_page, SiteAction, SitePage, SiteValue,
 };
 use mw_world::{BlockPos, BlockRegistry};
 
@@ -18,6 +18,14 @@ pub fn goods_name(items: &mw_items::ItemRegistry, value: &SiteValue) -> Option<S
         }
         _ => None,
     }
+}
+
+/// `p` 处发射场的页面。
+fn factory_launch_page(factory: &mw_factory_host::FactoryState, p: BlockPos) -> SitePage {
+    let rocket = |kind| mw_factory_host::FactoryState::rocket_key(kind).map(str::to_owned);
+    launch_page(factory.launch_view(p).as_ref(), rocket, |id| {
+        factory.item_key(id)
+    })
 }
 
 impl VoxelGame {
@@ -33,6 +41,9 @@ impl VoxelGame {
         }
         if let Some(view) = factory.dock_view(p) {
             return Some(dock_page(p, &view, |id| factory.item_key(id)));
+        }
+        if factory.is_launch_part(p) {
+            return Some(factory_launch_page(factory, p));
         }
         let block = self.block(p).and_then(|id| self.registry.def(id));
         if let Some(hosts) = block.and_then(|d| factory.lone_piece(p, &d.name)) {
