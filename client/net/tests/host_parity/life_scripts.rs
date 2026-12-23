@@ -33,7 +33,7 @@ fn die_and_respawn(side: &mut Side, label: &str) {
         &format!("{label}：重生后生命"),
         side.game.vitals_view().health,
     );
-    side.note(&format!("{label}：重生后离场地"), side.from_origin());
+    side.note(&format!("{label}：重生后离场地"), side.how_far());
 }
 
 pub fn dying_drops_the_bag_and_respawns_at_spawn(side: &mut Side) -> Seen {
@@ -70,14 +70,14 @@ pub fn a_bed_binds_the_respawn_point(side: &mut Side) -> Seen {
 pub fn going_to_the_far_field_and_back(side: &mut Side) -> Seen {
     side.hold("dirt", 5);
     side.walk(4);
-    let left = side.from_origin();
+    let left = side.how_far();
     side.note("出发前离场地", left);
     side.dim("base:far");
     side.note("在哪", side.game.active_dimension().as_str().to_owned());
     side.note("远处背包里的泥土", side.count("dirt"));
     side.dim("base:overworld");
     side.note("回来在哪", side.game.active_dimension().as_str().to_owned());
-    side.note("回来离场地", side.from_origin());
+    side.note("回来离场地", side.how_far());
     side.see_block("场地还在", [1, -1, 1]);
     done(side)
 }

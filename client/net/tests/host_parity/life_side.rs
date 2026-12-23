@@ -11,7 +11,7 @@ impl Side {
     }
 
     /// 离场地原点的水平和竖直距离，按“在场地附近”“远处”记，免得逐帧走路的零头算成差异。
-    pub fn from_origin(&self) -> &'static str {
+    pub fn how_far(&self) -> &'static str {
         let o = self.at(0, 0, 0);
         let p = self.game.player().body.pos;
         let flat = (p.x - o.x as f64).hypot(p.z - o.z as f64);
