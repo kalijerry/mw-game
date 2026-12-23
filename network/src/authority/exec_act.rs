@@ -210,11 +210,16 @@ fn check_and_commit(
     };
     let boxes = st.chests.snap_at(&cells, st.world.now_ms());
     let rules = st.place_rules();
+    let spawn_view = super::exec_throw::SpawnView::new(st);
     let views = BaseViews {
         player: &snap,
         terrain: &terrain,
         containers: &boxes,
-        drops: &drops,
+        drops: if matches!(action, Action::Break { .. }) {
+            &spawn_view
+        } else {
+            &drops
+        },
         gate: &rules.as_ref(),
     };
     let action = super::tool_use::resolve(&views, player, action);

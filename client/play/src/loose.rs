@@ -111,22 +111,33 @@ impl Loose {
         &mut self.drops
     }
 
-    /// 生存里拆掉一格方块：掉出对应的物品到普通世界。创造里没有掉落。
+    /// 生存里拆掉一格方块：掉出对应的物品到普通世界（含双份半砖与额外掉落）。创造里没有掉落。
     pub(crate) fn drop_broken(
         &mut self,
+        reg: &dyn BlockRegistry,
         items: &ItemRegistry,
         mode: Mode,
         bindings: &Bindings,
         block: BlockId,
         at: BlockPos,
     ) {
-        self.drop_broken_in(DropLocation::overworld(), items, mode, bindings, block, at);
+        self.drop_broken_in(
+            DropLocation::overworld(),
+            reg,
+            items,
+            mode,
+            bindings,
+            block,
+            at,
+        );
     }
 
     /// 生存里在指定附着空间内拆掉一格方块：物品留在原空间局部坐标内，不退回主世界。
+    #[allow(clippy::too_many_arguments)]
     pub(crate) fn drop_broken_in(
         &mut self,
         loc: DropLocation,
+        reg: &dyn BlockRegistry,
         items: &ItemRegistry,
         mode: Mode,
         bindings: &Bindings,
@@ -136,9 +147,33 @@ impl Loose {
         if mode != Mode::Survival {
             return;
         }
+        let def = reg.def(block);
+        let count = if def.is_some_and(|d| {
+            d.state
+                .is_some_and(|s| s.kind == mw_world::StateKind::Slab && s.index == 2)
+        }) {
+            2
+        } else {
+            1
+        };
         if let Some(item) = bindings.drop_of(block) {
-            self.drops
-                .broken_in(loc, [at.x, at.y, at.z], item.0, 1, items.max_stack(item));
+            self.drops.broken_in(
+                loc.clone(),
+                [at.x, at.y, at.z],
+                item.0,
+                count,
+                items.max_stack(item),
+            );
+        }
+        if let Some(def) = def {
+            if let Some(bonus) =
+                mw_sandbox::mapping::bonus_drop(items, &def.name, [at.x, at.y, at.z])
+            {
+                if let Some(id) = items.id(bonus) {
+                    self.drops
+                        .broken_in(loc, [at.x, at.y, at.z], id.0, 1, items.max_stack(id));
+                }
+            }
         }
     }
 

@@ -4,28 +4,22 @@
 //! 当成地形、把人换到那里的坐标里。人在地上时，地形另外再挡一次视线。方块和背包的变化写进同一条日志。
 
 use super::act_terrain::LocalTerrain;
-use super::act_views::DropsSnap;
 use super::command::{AuthorityCommand, CommandReceipt};
 use super::decks::{carries, editable_in, ensure_placeable, near_in};
 use super::exec_blocks::inside;
 use super::state::AuthorityState;
-use super::terrain::bulk::ChunkEdits;
 use anyhow::{anyhow, bail, ensure, Context, Result};
 use mw_actions::base::{run_base, BaseViews};
-use mw_actions::reach::{check_sight_shaped, Sight};
 use mw_actions::{Action, Request, BREAK_NO_DROP};
 use mw_fleet::{pocket, DeckEdit, Outcome};
 use mw_mod_terrain::TerrainRead;
 use mw_runtime::action::Reject;
 use mw_session::{Digest, OpId, PlayerId};
 use mw_space_store::{Space, SpaceKey};
-use mw_world::state::Aabb;
 use mw_world::{can_stand, BlockId, BlockPos, BlockRegistry, AIR};
 
 /// 人离被点的格子各方向最多几格，再远不用抄方块就能拒绝。
 const FAR: i32 = 12;
-/// 眼睛离脚底多高。
-const EYE: f32 = 1.62;
 /// 抄方块时在人和目标四周多留几格。
 const MARGIN: i32 = 2;
 
@@ -121,11 +115,12 @@ fn apply(
         [at.x, at.y, at.z]
     };
     let boxes = st.chests.snap_as(pouch(pos), pos, st.world.now_ms());
+    let drops = super::exec_throw::SpawnView::new(st);
     let views = BaseViews {
         player: &snap,
         terrain: &terrain,
         containers: &boxes,
-        drops: &DropsSnap::new(None, 0),
+        drops: &drops,
         gate: &rules.as_ref(),
     };
     let action = match put {
@@ -146,6 +141,7 @@ fn apply(
         expect: Vec::new(),
     };
     let stages = run_base(&views, &req).map_err(explain)?.stages;
+    let drops_payload = super::exec_deck_drops::build_payload(st, space, &stages.drops)?;
     let mut boxes = stages.containers.shifted(pouch);
     let sets: Vec<_> = stages.terrain.iter().collect();
     let [(at, block)] = sets[..] else {
@@ -166,6 +162,7 @@ fn apply(
         let new = [(pouch([at.x, at.y, at.z]), block)];
         st.chests.create_placed(&st.block_table, &new, &mut boxes)?;
     }
+    let old_block = super::exec_deck_drops::read_old_block(st, key, at, ring);
     let out = if ring {
         let blocks = st.physics_blocks()?;
         st.decks.set_on_ring(key, at, block, &*blocks)?;
@@ -178,7 +175,17 @@ fn apply(
     let receipt = super::exec_fleet::receipt(st, spot);
     let bag = st.player_part(player, &stages.player);
     let parts = bag.into_iter().chain(st.chest_part(&boxes)).collect();
-    st.commit_decks(Some((who, &receipt.encode())), &ChunkEdits::new(), parts)?;
+    let encoded = receipt.encode();
+    super::exec_deck_drops::commit_with_drops(
+        st,
+        (who, &encoded),
+        parts,
+        drops_payload,
+        key,
+        at,
+        old_block,
+        ring,
+    )?;
     let now_ms = st.world.now_ms();
     st.players.commit_stage(stages.player, now_ms);
     st.chests.commit(boxes, now_ms);
@@ -210,38 +217,7 @@ fn check_ring_put(
 }
 
 /// 站在主世界 `world` 的人在载具坐标里的脚底。眼睛的位置要对，所以先换眼睛再减去眼高。
-fn beside(st: &AuthorityState, key: SpaceKey, world: [f32; 3]) -> Result<[f32; 3]> {
-    let eye = [world[0], world[1] + EYE, world[2]].map(f64::from);
-    let inner = st.decks.point_in(key, eye).context("没有这辆载具")?;
-    let inner = inner.map(|v| v as f32);
-    Ok([inner[0], inner[1] - EYE, inner[2]])
-}
-
-/// 主世界 `a` 到 `b` 之间的方块。
-fn ground(st: &AuthorityState, a: [i32; 3], b: [i32; 3]) -> Result<LocalTerrain> {
-    let lo = std::array::from_fn(|i| a[i].min(b[i]));
-    let hi = std::array::from_fn(|i| a[i].max(b[i]));
-    let snapshot = st.terrain_snapshot()?;
-    let table = &st.block_table;
-    Ok(LocalTerrain::gather(
-        snapshot,
-        table,
-        &st.chunk_revs,
-        lo,
-        hi,
-    ))
-}
-
-/// 人和载具上被点的那一格（此刻在主世界的 `spot`）之间没有隔着地形。
-fn in_sight(st: &AuthorityState, feet: [f32; 3], spot: [i32; 3]) -> Result<()> {
-    let eye = [feet[0], feet[1] + EYE, feet[2]];
-    let terrain = ground(st, eye.map(|v| v.floor() as i32), spot)?;
-    let boxes = |p: [i32; 3]| match p == spot {
-        true => vec![Aabb::FULL],
-        false => terrain.sight_boxes(p),
-    };
-    check_sight_shaped(eye, spot, Sight::Block, &boxes).map_err(explain)
-}
+use super::exec_deck_drops::{beside, ground, in_sight};
 
 /// 能不能把 `block` 放在载具的 `at`：不收要后台运转的方块，不能压着人，下面要站得住。
 fn check_put(
