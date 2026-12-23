@@ -22,7 +22,11 @@ mw-map-world
 mw-mod-automation
 mw-mod-claims
 mw-mod-factory
+mw-mod-magic
+mw-mod-player
+mw-mod-research
 mw-mod-terrain
+mw-mod-thermal
 mw-oredist
 mw-pathfind
 mw-plant-parts
