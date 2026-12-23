@@ -9,7 +9,7 @@ use crate::survival::{Hand, Mode, Survival};
 use mw_player::FrameInput;
 use mw_world::BlockRegistry as _;
 use std::time::Duration;
-use windows::{pos, Click};
+use windows::Click;
 
 impl VoxelGame {
     pub(crate) fn step(
@@ -123,13 +123,7 @@ impl VoxelGame {
         let mut requests = Vec::new();
         let used_actor = used_actor || self.step_sculpt_tool(&input, &mut out, fx.notices);
         let used = (input.use_pressed, used_actor);
-        let pre_break = match out.mining {
-            mw_player::MiningEvent::Break(cell) => {
-                let p = pos(cell);
-                self.block(p).map(|b| (p, b))
-            }
-            _ => None,
-        };
+        let pre_break = self.note_mining_target(out.mining, out.target);
         self.handle_mining_event(
             self.tool_mining(out.mining, used, out.target, survival.as_deref()),
             &input,

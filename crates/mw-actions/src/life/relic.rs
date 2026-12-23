@@ -43,6 +43,9 @@ fn belongings(v: &LifeViews<'_>, player: u64) -> Result<BTreeMap<ResKey, u32>, R
         .into_iter()
         .flat_map(|i| i.slots().iter().flatten())
     {
+        if mw_items::enchant_stats::is_soul_anchored(reg, *s, false) {
+            continue;
+        }
         let n = all.entry(res_key(reg, *s)).or_insert(0u32);
         *n = n.saturating_add(s.count);
     }
