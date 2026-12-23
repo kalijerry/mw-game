@@ -11,8 +11,8 @@ use mw_world::BlockPos;
 const GAP: f64 = 1.5;
 /// 两个口可以嵌进去多少。悬挂会晃，读到的姿态不会刚好贴着。
 const SUNK: f64 = 0.4;
-/// 左右最多错开多少，格。
-const ASIDE: f64 = 0.75;
+/// 前后最多错开多少，格。大车很难停得更准，一排口挨着时由最近的先对。
+const ASIDE: f64 = 1.5;
 /// 上下最多错开多少，格。悬挂把空车顶起将近一格，装满又压下去，照着地面搭的站台也要对得上。
 const HEIGHT: f64 = 1.25;
 /// 两个口的朝向最多差到夹角余弦这么多，约 25 度。
@@ -158,7 +158,7 @@ mod tests {
         assert!(!meets(&placed([3, 0, 0], [-1, 0, 0], false)), "隔两格");
         assert!(meets(&placed([1, 1, 0], [-1, 0, 0], false)), "高一格");
         assert!(!meets(&placed([1, 2, 0], [-1, 0, 0], false)), "高两格");
-        assert!(!meets(&placed([1, 0, 1], [-1, 0, 0], false)), "偏一格");
+        assert!(!meets(&placed([1, 0, 2], [-1, 0, 0], false)), "偏两格");
         assert!(!meets(&placed([1, 0, 0], [0, 0, 1], false)), "没有面对面");
         assert!(!meets(&placed([1, 0, 0], [-1, 0, 0], true)), "都是发货口");
         assert!(!meets(&placed([-1, 0, 0], [-1, 0, 0], false)), "背对背");
