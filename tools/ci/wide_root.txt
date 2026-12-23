@@ -33,9 +33,12 @@ mw-mod-blocks
 mw-mod-camera
 mw-mod-chronicle
 mw-mod-claims
+mw-mod-combat
 mw-mod-containers
+mw-mod-drops
 mw-mod-endgame
 mw-mod-factory
+mw-mod-farm
 mw-mod-gear
 mw-mod-husbandry
 mw-mod-logistics
