@@ -77,9 +77,9 @@ pub struct SeismicPing {
 }
 
 fn sq_dist(a: [i64; 3], b: [i64; 3]) -> i128 {
-    let dx = i128::from(a[0] - b[0]);
-    let dy = i128::from(a[1] - b[1]);
-    let dz = i128::from(a[2] - b[2]);
+    let dx = i128::from(a[0]) - i128::from(b[0]);
+    let dy = i128::from(a[1]) - i128::from(b[1]);
+    let dz = i128::from(a[2]) - i128::from(b[2]);
     dx * dx + dy * dy + dz * dz
 }
 
@@ -114,9 +114,9 @@ pub fn triangulate_seismic(pings: &[SeismicPing]) -> Option<[i64; 3]> {
             .sum()
     };
     let mut best = [
-        (lo[0] + hi[0]) / 2,
-        (lo[1] + hi[1]) / 2,
-        (lo[2] + hi[2]) / 2,
+        ((i128::from(lo[0]) + i128::from(hi[0])) / 2) as i64,
+        ((i128::from(lo[1]) + i128::from(hi[1])) / 2) as i64,
+        ((i128::from(lo[2]) + i128::from(hi[2])) / 2) as i64,
     ];
     let mut best_e = err(best);
     // 粗扫（步长 16）→ 细化（步长 4 → 1），保持确定性与可控耗时。

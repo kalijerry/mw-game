@@ -124,11 +124,12 @@ impl VeinMeta {
 
 /// 矿脉元数据 CRDT 合并（满足交换律、结合律与幂等性）。
 pub fn merge_vein_meta(a: Option<VeinMeta>, b: Option<VeinMeta>) -> Option<VeinMeta> {
-    let (Some(x), Some(y)) = (
+    let (na, nb) = (
         a.and_then(VeinMeta::normalized),
         b.and_then(VeinMeta::normalized),
-    ) else {
-        return a.or(b).and_then(VeinMeta::normalized);
+    );
+    let (Some(x), Some(y)) = (na, nb) else {
+        return na.or(nb);
     };
     let depth_band = match (x.depth_band, y.depth_band) {
         (Some((l1, h1)), Some((l2, h2))) => Some((l1.min(l2), h1.max(h2))),

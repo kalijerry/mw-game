@@ -51,6 +51,14 @@ fn vein_meta_merge_satisfies_commutativity_associativity_and_idempotency() {
             vein_meta: vm(Some(99), Some(12), Some((50, 10)), Some([50, 50, 50, 0])),
         },
     ];
+    assert_eq!(
+        merge_vein_meta(entries[5].vein_meta, entries[2].vein_meta),
+        entries[2].vein_meta
+    );
+    assert_eq!(
+        merge_vein_meta(entries[2].vein_meta, entries[5].vein_meta),
+        entries[2].vein_meta
+    );
     for a in &entries {
         assert_eq!(merge_entry(a, a), merge_entry(a, &Entry::default()));
         for b in &entries {
