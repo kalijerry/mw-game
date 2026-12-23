@@ -63,7 +63,7 @@ fn stands(
     let level = Quat::IDENTITY;
     let rocket = ROCKETS.get(usize::from(mark.kind)).copied();
     let ground = Vec3::new(place.x, y as f32, place.z);
-    let height = f64::from(place.y) - f64::from(y) - ROCKET_BASE;
+    let height = f64::from(place.y) - y as f64 - ROCKET_BASE;
     match mark.act {
         RocketAct::Haul | RocketAct::Home => {
             let [x, z] = mark.heading();
