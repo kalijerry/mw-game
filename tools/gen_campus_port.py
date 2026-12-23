@@ -69,7 +69,7 @@ def main():
     s.view("desk", (7, 3, -12), (-4, 2, -22), 11.0)
     s.view("yard", (-52, 16, -36), (20, 6, -64), 16.0)
     s.view("far", (-80, 40, 150), (10, 4, 232), 10.0)
-    s.view("strait", (-34, 14, 70), (52, 4, 112), 17.0)
+    s.view("strait", (34, 13, 62), (-46, 5, 112), 17.0)
     s.view("dusk", (-70, 22, 66), (6, 10, 8), 18.3)
     out = Path(sys.argv[1]) if len(sys.argv) > 1 else OUT
     out.parent.mkdir(parents=True, exist_ok=True)
