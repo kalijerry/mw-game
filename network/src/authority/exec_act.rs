@@ -42,7 +42,8 @@ pub(super) fn run_act(
     let broken = super::farm::plan::peek_break(st, cmd);
     let pen_broken = super::husbandry::plan::peek_break(st, cmd);
     let xp_before = super::exec_xp::capture(st, player, cmd);
-    let done = check_and_commit(st, ticket, (player, op, now, digest), cmd);
+    let mut dug = None;
+    let done = check_and_commit(st, ticket, (player, op, now, digest), cmd, &mut dug);
     match done {
         Ok(receipt) => {
             if matches!(cmd, AuthorityCommand::Break { .. }) && !st.creative(player) {
@@ -54,7 +55,10 @@ pub(super) fn run_act(
                     },
                 );
             }
-            super::exec_xp::settle(st, player, xp_before);
+            super::exec_xp::settle(st, player, xp_before, dug.as_ref());
+            if let Some(dug) = &dug {
+                super::exec_act_commit::after_dig(st, player, dug)?;
+            }
             super::farm::plan::settle(st, broken, st.world.now_ms());
             super::husbandry::plan::settle(st, pen_broken);
             let saved = st
@@ -84,6 +88,7 @@ fn check_and_commit(
     ticket: &[u8; 32],
     who: (PlayerId, OpId, u64, Digest),
     cmd: &AuthorityCommand,
+    dug: &mut Option<mw_actions::enchant::DigTuning>,
 ) -> Result<CommandReceipt> {
     if let Some(done) = super::voyage::use_block(st, ticket, who, cmd)? {
         return Ok(done);
@@ -287,6 +292,7 @@ fn check_and_commit(
     let receipt = super::exec_act_commit::commit(st, who, cmd, Planned { outcome, chunk })?;
     if tuning.is_some() {
         st.dig.insert(player.0, dig);
+        *dug = tuning;
     }
     Ok(receipt)
 }

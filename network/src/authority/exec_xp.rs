@@ -87,7 +87,12 @@ pub(super) fn capture(st: &AuthorityState, player: PlayerId, cmd: &AuthorityComm
 }
 
 /// 在权威动作提交成功后登记玩家放置的矿石或发放历练点数。
-pub(super) fn settle(st: &mut AuthorityState, player: PlayerId, before: XpBefore) {
+pub(super) fn settle(
+    st: &mut AuthorityState,
+    player: PlayerId,
+    before: XpBefore,
+    dug: Option<&mw_actions::enchant::DigTuning>,
+) {
     let xp = match before {
         XpBefore::Break {
             pos,
@@ -114,7 +119,8 @@ pub(super) fn settle(st: &mut AuthorityState, player: PlayerId, before: XpBefore
         }
         XpBefore::None => 0,
     };
-    award_xp(st, player, xp);
+    // 贪婪诅咒只加成采掘历练。
+    award_xp(st, player, dug.map_or(xp, |d| d.xp(xp)));
 }
 
 /// 把首次合成里程碑 `Op::AwardXp` 合并进 `stage`，确保单次原子提交与 `receipt.revision` 一致。
