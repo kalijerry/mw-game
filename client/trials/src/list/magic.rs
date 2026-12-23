@@ -1,6 +1,6 @@
 //! “魔法”类的试玩场景。
 
-use crate::{infusion, rites, Scene, Trial};
+use crate::{infusion, rites, wand, Scene, Trial};
 
 pub(super) const TRIALS: &[Trial] = &[
     Trial {
@@ -25,5 +25,18 @@ pub(super) const TRIALS: &[Trial] = &[
         ],
         look: (0., -0.45),
         scene: Scene::Flat(infusion::build),
+    },
+    Trial {
+        id: "wand",
+        creative: false,
+        flying: false,
+        top_tier: false,
+        items: &[
+            ("wand_t1", 1),
+            ("wand_focus_mend", 1),
+            ("wand_focus_grow", 1),
+        ],
+        look: (0., -0.4),
+        scene: Scene::Flat(wand::build),
     },
 ];

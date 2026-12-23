@@ -17,6 +17,7 @@ mod rites;
 mod scenes;
 mod stage;
 mod storage;
+mod wand;
 
 pub use list::{all, Group, GROUPS};
 pub use stage::build;

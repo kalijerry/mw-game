@@ -20,6 +20,7 @@ pub mod mapping;
 pub mod opening;
 pub mod rail;
 mod themes;
+pub mod wand;
 
 pub use themes::THEMES;
 

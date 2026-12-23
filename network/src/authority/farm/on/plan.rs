@@ -113,7 +113,13 @@ pub(in crate::authority) fn plan_use(
         .active()
         .held()
         .map(|s| views.player.registry().get(s.item).key.clone());
-    let Some(kind) = use_kind(&name, held_key.as_deref()) else {
+    // 催长棒头点作物等于施一次堆肥，付的是棒里的谐。
+    let wand = crate::authority::factory::wand::grow_op(views, player, &name)?;
+    let kind = match &wand {
+        Some(_) => Some(UseKind::Feed),
+        None => use_kind(&name, held_key.as_deref()),
+    };
+    let Some(kind) = kind else {
         return Ok(None);
     };
     let creative = core.mode == Mode::Creative;
@@ -207,6 +213,7 @@ pub(in crate::authority) fn plan_use(
                 pos,
                 name: &name,
                 now,
+                wand,
             };
             if !plant_plan::apply_plant_use(ctx, other)? {
                 return Ok(None);
