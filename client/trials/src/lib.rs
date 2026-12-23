@@ -11,6 +11,7 @@ mod farming;
 mod glass;
 mod ice;
 mod infusion;
+mod life;
 mod list;
 mod monitor;
 mod rites;

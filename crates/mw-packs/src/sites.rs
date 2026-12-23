@@ -261,6 +261,27 @@ pub fn pack_sites() -> PackSites {
             place_args: "",
         });
     }
+    #[cfg(feature = "magic")]
+    {
+        modules.add(mw_mod_magic::LifeReactorModule);
+        sites.push(PackSite {
+            block: mw_mod_magic::REACTOR_BLOCK,
+            target: mw_mod_magic::REACTOR_ID,
+            place_args: "",
+        });
+        modules.add(mw_mod_magic::LifeCoreModule);
+        for (block, tier) in mw_mod_magic::CORE_BLOCKS.into_iter().zip(["1", "2"]) {
+            sites.push(PackSite {
+                block,
+                target: mw_mod_magic::CORE_ID,
+                place_args: tier,
+            });
+        }
+        world_sites.push((
+            mw_mod_magic::CORE_ID,
+            mw_runtime::sites::world_link::collect::<mw_mod_magic::CoreView>,
+        ));
+    }
     PackSites {
         modules,
         sites,
