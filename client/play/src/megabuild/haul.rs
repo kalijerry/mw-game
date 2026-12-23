@@ -11,7 +11,7 @@ use crate::game::VoxelGame;
 use mw_construct::Supply;
 use mw_crew::{Haul, Stall, DEPOT_BLOCK};
 use mw_vault::terminal::{Sort, Tab, Terminal};
-use mw_world::{BlockId, BlockPos, BlockRegistry};
+use mw_world::{coord, BlockId, BlockPos, BlockRegistry};
 use std::collections::BTreeMap;
 use std::sync::{Arc, RwLock};
 
@@ -70,7 +70,11 @@ impl VoxelGame {
         for dx in span.clone() {
             for dy in span.clone() {
                 for dz in span.clone() {
-                    let at = BlockPos::new(depot.x + dx, depot.y + dy, depot.z + dz);
+                    let at = BlockPos::new(
+                        depot.x + coord(dx),
+                        depot.y + coord(dy),
+                        depot.z + coord(dz),
+                    );
                     if at == depot {
                         continue;
                     }

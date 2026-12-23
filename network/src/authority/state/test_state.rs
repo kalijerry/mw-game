@@ -69,7 +69,7 @@ impl AuthorityState {
             drop_field: Default::default(),
             space_drops: Default::default(),
             drop_sim_gate: Default::default(),
-            forced_sim_chunks: BTreeSet::new(),
+            forced_sim_chunks: Default::default(),
             farm: None,
             husbandry: None,
             combat: None,

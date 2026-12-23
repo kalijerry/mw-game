@@ -2,7 +2,7 @@
 
 use mw_items::{ItemRegistry, ItemStack};
 use mw_play::{Furnace, Furnaces, FURNACE_SLOTS};
-use mw_world::{BlockPos, BlockRegistry, Chunk, ChunkPos, World, AIR};
+use mw_world::{coord, BlockPos, BlockRegistry, Chunk, ChunkPos, World, AIR};
 use std::collections::BTreeMap;
 
 struct Rig {
@@ -25,7 +25,7 @@ fn rig() -> Rig {
 }
 
 fn at(i: u64) -> BlockPos {
-    BlockPos::new(i as i32 % 8, i as i32 / 8, 3)
+    BlockPos::new(coord(i as i32 % 8), coord(i as i32 / 8), 3)
 }
 
 fn stack(items: &ItemRegistry, key: &str, n: u32) -> Option<ItemStack> {

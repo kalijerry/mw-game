@@ -4,7 +4,7 @@ use mw_items::{ItemStack, PlayerInv};
 use mw_play::{Mode, Survival, VoxelGame};
 use mw_player::FrameInput;
 use mw_stream::StreamConfig;
-use mw_world::{BlockPos, BlockRegistry, AIR};
+use mw_world::{BlockPos, BlockRegistry, Coord, AIR};
 
 #[test]
 fn right_click_clears_then_sneak_right_click_undoes() {
@@ -27,9 +27,9 @@ fn right_click_clears_then_sneak_right_click_undoes() {
     inv.inv.set(1, Some(ItemStack::new(cell, 1)));
     let feet = g.player().body.pos;
     let at = BlockPos::new(
-        feet.x.floor() as i32 + 3,
-        feet.y.floor() as i32 + 3,
-        feet.z.floor() as i32,
+        feet.x.floor() as Coord + 3,
+        feet.y.floor() as Coord + 3,
+        feet.z.floor() as Coord,
     );
     let stone = g.registry().lookup("base:stone").unwrap();
     for x in 0..3 {

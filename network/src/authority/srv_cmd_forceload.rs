@@ -120,6 +120,7 @@ pub(super) fn execute_forceload(
 ) -> Result<ServerCommandReceipt> {
     let now = st.world.now_ms();
     let _ = st.load_tickets.expire(now);
+    st.sync_forced_sim_chunks();
     let mut target_chunk = None;
     let message = match *cmd {
         ForceloadCmd::Add {
@@ -148,6 +149,7 @@ pub(super) fn execute_forceload(
                     Ok(n) => n,
                     Err(e) => {
                         st.load_tickets.remove(t.id);
+                        st.sync_forced_sim_chunks();
                         return Err(e);
                     }
                 };
@@ -218,6 +220,7 @@ pub(super) fn execute_forceload(
             }
         }
     };
+    st.sync_forced_sim_chunks();
     st.reconcile_residency();
     Ok(ServerCommandReceipt {
         outcome: ServerCommandOutcome::Applied,

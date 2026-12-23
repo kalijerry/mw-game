@@ -5,6 +5,7 @@ use common::cfg;
 use glam::Vec3;
 use mw_play::VoxelGame;
 use mw_player::FrameInput;
+use mw_world::Coord;
 use std::time::{Duration, Instant};
 
 fn settle(g: &mut VoxelGame) {
@@ -58,11 +59,11 @@ fn settle_teleport_waits_when_upper_head_cell_is_unloaded() {
     let mut g = VoxelGame::new(7, cfg()).unwrap();
     settle(&mut g);
     let p = g.player().body.pos;
-    let (x, z) = (p.x.floor() as i32, p.z.floor() as i32);
-    let mut y = p.y.floor() as i32;
+    let (x, z) = (p.x.floor() as Coord, p.z.floor() as Coord);
+    let mut y = p.y.floor() as Coord;
     while g.block(mw_world::BlockPos::new(x, y + 1, z)).is_some() {
         y += 1;
-        assert!(y < p.y.floor() as i32 + 512, "应当能找到已加载区块顶部");
+        assert!(y < p.y.floor() as Coord + 512, "应当能找到已加载区块顶部");
     }
     let target = Vec3::new(x as f32 + 0.5, y as f32, z as f32 + 0.5);
     g.teleport(target);

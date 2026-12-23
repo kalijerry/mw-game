@@ -1,6 +1,6 @@
 //! 生质祭坛核心存档层读写的全部字段，以及读档时的校验。
 
-use crate::life_core::{Job, LifeCore, LIFE_RECIPES};
+use crate::life_core::{slots, Job, LifeCore, LIFE_RECIPES};
 use mw_runtime::sites::world_link::Outbox;
 use std::collections::BTreeMap;
 
@@ -32,8 +32,9 @@ impl LifeCore {
 
     pub(crate) fn from_parts(p: Parts) -> Result<Self, String> {
         const BAD: &str = "祭坛核心存档无效";
-        let slots = if p.tier == 2 { 8 } else { 0 };
-        if !(1..=2).contains(&p.tier) || u32::from(p.runes.0) + u32::from(p.runes.1) > slots {
+        if !(1..=3).contains(&p.tier)
+            || u32::from(p.runes.0) + u32::from(p.runes.1) > u32::from(slots(p.tier))
+        {
             return Err(BAD.into());
         }
         let job = match p.job {

@@ -19,7 +19,7 @@ fn deep() -> DimensionId {
 
 /// 自振电路约 0.9 秒一个来回，经线接到粉碎机顶上的开关件。返回粉碎机的位置。
 fn build(game: &mut VoxelGame) -> BlockPos {
-    let f = game.player().body.pos.floor().as_ivec3();
+    let f = mw_player::cell_at(game.player().body.pos);
     let start = BlockPos::new(f.x + 1, f.y + 2, f.z + 1);
     settle(game, start);
     let crusher = start.offset([2, 0, 0]);

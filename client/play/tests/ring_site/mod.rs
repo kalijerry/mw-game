@@ -6,7 +6,7 @@ use mw_play::{
 };
 use mw_player::{FrameInput, MoveInput};
 use mw_space_store::SpaceKey;
-use mw_world::{BlockPos, BlockRegistry, AIR};
+use mw_world::{BlockPos, BlockRegistry, Coord, AIR};
 use std::path::Path;
 
 pub struct Site {
@@ -87,7 +87,7 @@ impl Site {
         self.inv.inv.set(0, Some(ItemStack::new(item, 1)));
         let had = self.inv.inv.count(item);
         let feet = self.game.on_space().unwrap().1;
-        let at = [feet.x, feet.y + 0.1, feet.z].map(|v| v.floor() as i32);
+        let at = [feet.x, feet.y + 0.1, feet.z].map(|v| v.floor() as Coord);
         let at = BlockPos::new(at[0], at[1], at[2]);
         let jump = MoveInput {
             jump: true,

@@ -7,7 +7,7 @@ use mw_content::shard_blocks::{BRICK_PREFIXES, CASING_PREFIXES, PLATE_BLOCK, PLA
 use mw_mod_structure::StructureSite;
 use mw_world::model::{Fit, ModelLayer, ModelMesher};
 use mw_world::{
-    BlockId, BlockPos, BlockRegistry, ChunkMesher, ChunkPos, GreedyMesher, Registry, World,
+    BlockId, BlockPos, BlockRegistry, ChunkMesher, ChunkPos, Coord, GreedyMesher, Registry, World,
     WorldEvent,
 };
 use std::collections::BTreeMap;
@@ -94,8 +94,9 @@ impl Models {
 }
 
 /// 整体的编号：控制器坐标各取 21 位拼成，同一个控制器永远得同一个编号。
+/// 相距 2^21 格整数倍的两台会同号；它们不可能同时载入，画面上不会混。
 pub(crate) fn owner_of(p: BlockPos) -> u64 {
-    let bits = |v: i32| (v as u32 as u64) & 0x1f_ffff;
+    let bits = |v: Coord| (v as u64) & 0x1f_ffff;
     bits(p.x) << 42 | bits(p.y) << 21 | bits(p.z)
 }
 

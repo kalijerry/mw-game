@@ -6,7 +6,7 @@ use crate::furnaces::{Furnace, Furnaces, SharedFurnace, FURNACE_SLOTS};
 pub(crate) use mw_fleet::{pocket, pocketed};
 use mw_items::{ItemId, ItemStack};
 use mw_space_store::LIMIT;
-use mw_world::{BlockId, BlockPos};
+use mw_world::{coord, BlockId, BlockPos};
 use std::sync::{Arc, RwLock};
 
 impl Chests {
@@ -124,7 +124,7 @@ pub(crate) fn stow(chests: &mut Chests, at: BlockPos, items: Vec<(u32, u32)>) {
 
 /// `from` 那一格没处放的货：留在同一辆载具上够不着的高处，不和正在用的箱子混在一起。
 pub(crate) fn set_adrift(chests: &mut Chests, from: BlockPos, items: Vec<(u32, u32)>) {
-    let top = pocketed(from).map(|(key, c)| pocket(key, BlockPos::new(c.x, LIMIT - 1, c.z)));
+    let top = pocketed(from).map(|(key, c)| pocket(key, BlockPos::new(c.x, coord(LIMIT - 1), c.z)));
     stow(chests, top.unwrap_or(from), items);
 }
 

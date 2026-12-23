@@ -139,6 +139,11 @@ impl FarmHost {
         self.site.set_wet_zones(zones);
     }
 
+    /// 换掉仪式等划出的丰收区域。
+    pub fn set_bounty_zones(&mut self, zones: Vec<([Coord; 3], u32)>) {
+        self.site.set_bounty_zones(zones);
+    }
+
     /// 标记区块的灌溉范围可能变了（区块载入、水的增减）。
     pub fn mark_dirty(&mut self, chunk: ChunkPos) {
         self.book.dirty.insert(chunk);

@@ -3,7 +3,7 @@
 mod crack;
 pub use crack::{clear_crack, set_crack};
 
-use glam::Vec3;
+use glam::{DVec3, Vec3};
 use mw_graphics::voxel::pack::{ShaderPack, Tier};
 use mw_graphics::Renderer;
 use mw_play::FrameOutput;
@@ -265,7 +265,7 @@ pub fn precipitation_near(game: &mw_play::VoxelGame, eye: Vec3) -> Precipitation
 }
 
 /// 告诉渲染器镜头 `eye` 是不是在水里。`eye` 要给真正画画面的位置，第三人称和指挥台的镜头不在玩家眼睛上。
-pub fn set_submerged(gpu: &mut Renderer, game: &mw_play::VoxelGame, eye: Vec3) {
+pub fn set_submerged(gpu: &mut Renderer, game: &mw_play::VoxelGame, eye: DVec3) {
     if let Some((voxels, _)) = gpu.voxels() {
         voxels.set_submerged(game.submerged_at(eye));
         voxels.set_in_lava(game.head_in_lava(eye));

@@ -4,7 +4,9 @@ use mw_play::{PackConfig, VoxelGame, WorldProfile};
 use mw_player::FrameInput;
 use mw_scene::voxel::models::Models;
 use mw_stream::StreamConfig;
-use mw_world::{BlockId, BlockPos, BlockRegistry, Chunk, ChunkPos, LocalPos, AIR};
+use mw_world::{
+    coord, delta, BlockId, BlockPos, BlockRegistry, Chunk, ChunkPos, Coord, LocalPos, AIR,
+};
 use mw_worldgen::{FLAT_PRESET, FLAT_SURFACE};
 use std::ops::RangeInclusive;
 use std::path::{Path, PathBuf};
@@ -41,14 +43,14 @@ fn id(g: &VoxelGame, name: &str) -> BlockId {
 
 /// 地面以下 `depth` 格、离出生点有一段距离的位置。
 fn site(depth: i32) -> BlockPos {
-    BlockPos::new(20, FLAT_SURFACE as i32 - depth, 20)
+    BlockPos::new(20, FLAT_SURFACE as Coord - coord(depth), 20)
 }
 
 fn at(p: BlockPos, dx: i32, dy: i32, dz: i32) -> BlockPos {
-    BlockPos::new(p.x + dx, p.y + dy, p.z + dz)
+    BlockPos::new(p.x + coord(dx), p.y + coord(dy), p.z + coord(dz))
 }
 
-fn pos(p: BlockPos) -> [i32; 3] {
+fn pos(p: BlockPos) -> [Coord; 3] {
     [p.x, p.y, p.z]
 }
 
@@ -81,7 +83,7 @@ fn holes(g: &VoxelGame, p: BlockPos) -> Vec<[i32; 3]> {
         for z in -14..=14 {
             for x in -14..=14 {
                 let q = at(p, x, y, z);
-                if q.y < FLAT_SURFACE as i32 && g.block(q) == Some(AIR) {
+                if q.y < FLAT_SURFACE as Coord && g.block(q) == Some(AIR) {
                     out.push([x, y, z]);
                 }
             }
@@ -138,7 +140,7 @@ fn chests_machines_and_bedrock_stay_while_planks_go() {
 #[test]
 fn standing_next_to_a_blast_hurts_and_far_away_does_not() {
     let mut g = open(None);
-    let feet = g.player().body.pos.floor().as_ivec3();
+    let feet = mw_player::cell_at(g.player().body.pos);
     let near = BlockPos::new(feet.x + 2, feet.y, feet.z);
     let full = g.vitals_view().health;
     g.set_block(at(near, 30, 0, 0), id(&g, "base:tnt"));
@@ -226,11 +228,11 @@ fn a_crater_beside_deep_water_fills_up() {
     let mut g = open(None);
     let p = site(4);
     let water = id(&g, "base:water");
-    let top = mw_worldgen::terrain::SEA_LEVEL as i32 - p.y;
+    let top = delta(mw_worldgen::terrain::SEA_LEVEL as Coord, p.y);
     for (dx, dy, dz) in cells(-20..=-5, -6..=top, -8..=7) {
         g.set_block(at(p, dx, dy, dz), water);
     }
-    let torch = at(p, 0, FLAT_SURFACE as i32 - p.y, 0);
+    let torch = at(p, 0, delta(FLAT_SURFACE as Coord, p.y), 0);
     g.set_block(torch, id(&g, "base:torch_floor"));
     let charge = id(&g, "base:tnt");
     let mut sites = Vec::new();
@@ -260,7 +262,7 @@ fn a_crater_beside_deep_water_fills_up() {
 #[test]
 fn a_detonation_is_reported_once_for_the_sound() {
     let mut g = open(None);
-    let at = [8, FLAT_SURFACE as i32 + 1, 8];
+    let at = [8, FLAT_SURFACE as Coord + 1, 8];
     let charge = id(&g, "base:tnt");
     g.set_block(BlockPos::new(at[0], at[1], at[2]), charge);
     assert_eq!(g.booms_after(0).1, []);

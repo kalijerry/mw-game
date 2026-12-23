@@ -6,7 +6,7 @@ use mw_items::{ItemId, ItemRegistry, ItemStack, PlayerInv};
 use mw_play::{default_items, Action, ActionResult, Mode, Survival, VoxelGame};
 use mw_player::FrameInput;
 use mw_stream::StreamConfig;
-use mw_world::{BlockPos, BlockRegistry, AIR};
+use mw_world::{BlockPos, BlockRegistry, Coord, AIR};
 use std::time::Duration;
 
 pub fn cfg() -> StreamConfig {
@@ -51,9 +51,9 @@ impl Rig {
         }
         let at = rig.game.player().body.pos;
         let floor = BlockPos::new(
-            at.x.floor() as i32,
-            at.y.floor() as i32 - 1,
-            at.z.floor() as i32,
+            at.x.floor() as Coord,
+            at.y.floor() as Coord - 1,
+            at.z.floor() as Coord,
         );
         let dirt = rig.game.registry().lookup("base:dirt").unwrap();
         for dx in -3..=3 {

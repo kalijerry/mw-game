@@ -141,7 +141,7 @@ fn knockback_resistance_scales_explosion_shove_velocity() {
             mode: Mode::Survival,
         };
         g.frame_with(&FrameInput::default(), 0.016, &mut s);
-        let feet = g.player().body.pos.floor().as_ivec3();
+        let feet = mw_player::cell_at(g.player().body.pos);
         let charge = BlockPos::new(feet.x + 2, feet.y, feet.z);
         let tnt = g.registry().lookup("base:tnt").unwrap();
         g.set_block(charge, tnt);

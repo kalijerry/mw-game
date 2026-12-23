@@ -4,7 +4,7 @@
 use mw_play::{default_items, ChestStack, VoxelGame};
 use mw_player::FrameInput;
 use mw_stream::StreamConfig;
-use mw_world::{BlockPos, BlockRegistry};
+use mw_world::{BlockPos, BlockRegistry, Coord};
 
 fn run(game: &mut VoxelGame, frames: usize, seconds: f32) {
     for _ in 0..frames {
@@ -26,7 +26,7 @@ fn a_controller_runs_a_furnace_line() {
         std::thread::sleep(std::time::Duration::from_millis(2));
     }
     let p = g.player().body.pos;
-    let [x, y, z] = [p.x, p.y, p.z].map(|v| v.floor() as i32);
+    let [x, y, z] = [p.x, p.y, p.z].map(|v| v.floor() as Coord);
     let at = BlockPos::new(x + 3, y + 3, z);
     let chest = BlockPos::new(at.x, at.y, at.z + 1);
     let furnace = BlockPos::new(at.x + 1, at.y, at.z);

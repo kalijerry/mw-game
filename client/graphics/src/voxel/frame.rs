@@ -52,6 +52,7 @@ impl VoxelRenderer {
         for (i, (on, radius, size)) in maps.into_iter().enumerate() {
             let busy = i > 0 && self.casters[0].dirty;
             let layer = &mut self.casters[i];
+            layer.cache.set_radius(radius);
             (layer.dirty, light[i]) =
                 layer
                     .cache
