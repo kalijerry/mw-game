@@ -124,7 +124,13 @@ impl VoxelUi {
         }
     }
 
-    fn show_site(&mut self, game: &VoxelGame, pos: BlockPos, page: &SitePage, remote: bool) {
+    pub(crate) fn show_site(
+        &mut self,
+        game: &VoxelGame,
+        pos: BlockPos,
+        page: &SitePage,
+        remote: bool,
+    ) {
         let rows = page
             .rows
             .iter()
