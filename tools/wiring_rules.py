@@ -54,7 +54,7 @@ WIRING = {
     "mw-mod-blast": ("crates/mw-mod-blast", {
         "mw-runtime", "mw-world",
     }),
-    "mw-mod-physics": ("crates/mw-mod-physics", {
+    "mw-mod-voxel-sim": ("crates/mw-mod-voxel-sim", {
         "mw-runtime", "mw-world",
     }),
     "mw-mod-economy": ("crates/mw-mod-economy", {
@@ -174,7 +174,7 @@ WIRING = {
         "mw-gear", "mw-genome", "mw-forge-ring", "mw-items", "mw-landmark", "mw-motion", "mw-ring", "mw-space", "mw-space-mesh", "mw-space-store", "mw-space-walk", "mw-logistics", "mw-machine",
         "mw-mod-actors", "mw-circuit", "mw-mod-blast", "mw-mod-blocks", "mw-mod-combat", "mw-mod-containers", "mw-mod-diet", "mw-mod-drops",
         "mw-mod-economy", "mw-mod-environment", "mw-mod-farm", "mw-mod-fluidfield", "mw-mod-husbandry", "mw-mod-logistics",
-        "mw-mod-machine", "mw-mod-physics", "mw-mod-player", "mw-mod-power",
+        "mw-mod-machine", "mw-mod-voxel-sim", "mw-mod-player", "mw-mod-power",
         "mw-mod-structure", "mw-mod-terrain", "mw-mod-vault", "mw-mod-vitals",
         "mw-pack-host", "mw-packs", "mw-physics", "mw-player", "mw-player-store", "mw-power", "mw-migrate", "mw-runtime",
         "mw-casting", "mw-ruins", "mw-sites", "mw-hamlet", "mw-sandbox", "mw-village", "mw-voyage",
@@ -184,7 +184,7 @@ WIRING = {
     "mw-network": ("network", {
         "anyhow", "mw-accounts", "mw-portmap", "mw-ruins", "mw-sites", "mw-hamlet", "aws-lc-rs", "mw-actions", "mw-camera", "mw-core", "mw-factory-host", "mw-vault-host", "mw-rehearsal", "mw-items", "mw-journal", "mw-mod-factory", "mw-mod-logistics", "mw-mod-actors", "mw-mod-containers", "mw-mod-diet",
         "mw-casting", "mw-voyage", "mw-cheats", "mw-circuit", "mw-command", "mw-construct", "mw-crew", "mw-mod-blast", "mw-mod-blocks", "mw-mod-claims", "mw-mod-combat", "mw-mod-economy", "mw-mod-waypoints",
-        "mw-mod-drops", "mw-mod-environment", "mw-mod-farm", "mw-mod-husbandry", "mw-mod-physics",
+        "mw-mod-drops", "mw-mod-environment", "mw-mod-farm", "mw-mod-husbandry", "mw-mod-voxel-sim",
         "mw-mod-player", "mw-mod-terrain", "mw-mod-vitals",
         "mw-behavior",
         "mw-pack-host", "mw-packs", "mw-physics",

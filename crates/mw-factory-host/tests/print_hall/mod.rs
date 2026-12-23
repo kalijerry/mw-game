@@ -3,7 +3,7 @@
 use crate::hall_kit::Hall;
 use mw_factory_host::HALL_PRINTS;
 use mw_machine::Machine;
-use mw_world::{BlockAccess, BlockPos, Chunk, ChunkPos, AIR};
+use mw_world::{coord, BlockAccess, BlockPos, Chunk, ChunkPos, AIR};
 
 const TERMINAL: BlockPos = BlockPos::new(0, 80, 0);
 
@@ -15,7 +15,8 @@ pub fn raise(id: &str) -> (Hall, Vec<BlockPos>, Vec<BlockPos>) {
     for (x, z) in (-far..=far).flat_map(|x| (-far..=far).map(move |z| (x, z))) {
         for y in 4..9 {
             let empty = Chunk::filled(AIR);
-            hall.world.insert_chunk(ChunkPos::new(x, y, z), empty);
+            hall.world
+                .insert_chunk(ChunkPos::new(coord(x), y, coord(z)), empty);
         }
     }
     hall.world.drain_events();

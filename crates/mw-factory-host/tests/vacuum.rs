@@ -1,7 +1,7 @@
 //! 与逐箱、逐拍穷举核对空间索引、时钟与独立存档域。
 use mw_factory_host::{is_vacuum_card, vacuum_samples, VacuumSite, SNAPSHOT_CARD, VACUUM_BLOCK};
 use mw_mod_logistics::site::{ChestAccess, Containers};
-use mw_world::{BlockPos, BlockRegistry, Chunk, Registry, World, AIR};
+use mw_world::{BlockPos, BlockRegistry, Chunk, Coord, Registry, World, AIR};
 
 #[test]
 fn staggered_pulses_keep_order_across_reload_and_different_step_sizes() {
@@ -71,7 +71,7 @@ fn sparse_and_dense_chunk_queries_match_exhaustive_including_negative_floors() {
         let mut expected = Vec::new();
         for c in cells {
             for &(id, pos) in &drops {
-                if (0..3).all(|k| (pos[k].floor() as i32 - c[k]).abs() <= 6) {
+                if (0..3).all(|k| (pos[k].floor() as Coord - c[k]).abs() <= 6) {
                     expected.push((c, id));
                 }
             }
@@ -96,7 +96,7 @@ fn empty_windows_do_not_poll_or_repeat_at_clock_limit() {
     assert!(site.candidates(499, never).is_empty());
     site.skip_to(u64::MAX - 1);
     assert_eq!(site.next_due_ms(), Some(u64::MAX));
-    let pos = [(u64::MAX % 500) as i32, 1, 0];
+    let pos = [(u64::MAX % 500) as Coord, 1, 0];
     let drop = [(2, pos.map(|x| x as f32))];
     let last = site.candidates(u64::MAX, drop);
     assert_eq!(last.len(), 1);

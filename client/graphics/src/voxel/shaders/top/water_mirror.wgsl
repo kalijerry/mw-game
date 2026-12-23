@@ -26,7 +26,9 @@ fn mirrored_in(i: Water, to: vec3<f32>, r: vec3<f32>, sky: vec3<f32>, planar: ve
     let outside = smoothstep(0., 0.3, i.light.x);
     let lit = mist_lit(i.world, r) * outside;
     let open = 1. - planar.a;
-    let glow = air_glow(r, outside, open);
+    var glow = air_glow(r, outside, open);
+    let dull = gloomy_mist(i.world, r, length(to));
+    glow = AirGlow(glow.around * dull, glow.shaded * dull, glow.beam * dull);
     // 洞里看不到天。
     var c = misted(sky * smoothstep(0.05, 0.6, i.light.x), open, i.world, r, OPEN_SKY, glow, lit);
     if open > 0.01 {

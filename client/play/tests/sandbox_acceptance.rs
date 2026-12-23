@@ -40,7 +40,7 @@ const BASE_DOMAINS: [&str; 11] = [
     "actor_names",
     "actors",
     "base_blast",
-    "base_physics",
+    "base_voxel_sim",
     "chests",
     "drops",
     "environment",

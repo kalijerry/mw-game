@@ -1,4 +1,4 @@
-//! 单机的物理宿主：流体、下落与支撑由 `mw-mod-physics` 独占，本文件只做接线。
+//! 单机的物理宿主：流体、下落与支撑由 `mw-mod-voxel-sim` 独占，本文件只做接线。
 //!
 //! - 时间：钩子拿到的整数游戏毫秒区间直接交给 [`PhysicsState::advance`]（流体每 50 ms 一步，
 //!   下落与支撑每 60 ms 一步，一次调度含补算至多 4 和 3 步，见 `simulation-hosts.md` 第 5 节），
@@ -20,8 +20,8 @@ use crate::dropped::Dropped;
 use crate::production::Frame;
 use crate::saving::Saving;
 use blast::{Blast, BLAST_DOMAIN};
-use mw_mod_physics::{decode_v1, encode_v1, FallMode, PhysicsRead, PhysicsState, Pos};
 use mw_mod_terrain::{TerrainStage, TerrainState};
+use mw_mod_voxel_sim::{decode_v1, encode_v1, FallMode, PhysicsRead, PhysicsState, Pos};
 use mw_runtime::local::Interval;
 use mw_runtime::StateStore;
 use mw_world::{
@@ -30,8 +30,8 @@ use mw_world::{
 use std::collections::{BTreeMap, BTreeSet};
 
 /// 单机存档里物理状态的域名。存储域名只许小写字母、数字、`_` 与 `-`，
-/// 所以联机系统标识 `base:physics` 的冒号在这里写成下划线；载荷是同一份 v1 编码。
-pub(crate) const PHYSICS_DOMAIN: &str = "base_physics";
+/// 所以联机系统标识 `base:voxel_sim` 的冒号在这里写成下划线；载荷是同一份 v1 编码。
+pub(crate) const PHYSICS_DOMAIN: &str = "base_voxel_sim";
 
 /// 一个维度实例的物理状态。
 pub(crate) struct Physics {

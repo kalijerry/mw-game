@@ -5,7 +5,7 @@ use mw_factory_host::FactoryState;
 use mw_machine::{machine_bodies::hulls, Machine};
 use mw_mod_logistics::site::Containers;
 use mw_save::DirStore;
-use mw_world::{BlockPos, BlockRegistry, Chunk, ChunkPos, Registry, World, AIR};
+use mw_world::{coord, BlockPos, BlockRegistry, Chunk, Registry, World, AIR, CHUNK_SIZE};
 use std::collections::BTreeSet;
 
 /// 载具部件和整车由玩法包声明，这里照同样的键补上。
@@ -32,10 +32,17 @@ pub struct Hall {
     pub state: FactoryState,
     pub chests: Containers,
     pub now: u64,
+    /// 场地的原点；`put`、`output` 收的都是相对它的位置。
+    pub base: BlockPos,
 }
 
 impl Hall {
     pub fn open(store: Option<&mut DirStore>) -> Self {
+        Self::open_at(BlockPos::new(0, 0, 0), store)
+    }
+
+    /// 把场地搬到 `base`（要对齐区块）。
+    pub fn open_at(base: BlockPos, store: Option<&mut DirStore>) -> Self {
         let mut reg = Registry::new();
         mw_machine::register_machine_blocks(&mut reg).unwrap();
         mw_content::shard_blocks::register_shell_blocks(&mut reg).unwrap();
@@ -60,7 +67,8 @@ impl Hall {
         let columns = (0..5).flat_map(|x| (0..8).map(move |z| (x, z)));
         for (x, z) in columns {
             for y in 0..3 {
-                world.insert_chunk(ChunkPos::new(x, y, z), Chunk::filled(AIR));
+                let near = base.offset([x, y, z].map(|v| v * CHUNK_SIZE));
+                world.insert_chunk(near.chunk(), Chunk::filled(AIR));
             }
         }
         world.drain_events();
@@ -71,12 +79,19 @@ impl Hall {
             state,
             chests,
             now,
+            base,
         }
+    }
+
+    /// 场地里的一格在世界里的位置。
+    pub fn at(&self, local: BlockPos) -> BlockPos {
+        let [x, y, z] = [self.base.x, self.base.y, self.base.z];
+        BlockPos::new(x + local.x, y + local.y, z + local.z)
     }
 
     pub fn put(&mut self, at: BlockPos, name: &str) {
         let id = self.reg.lookup(&format!("base:{name}")).unwrap();
-        self.world.set_block(at, id);
+        self.world.set_block(self.at(at), id);
     }
 
     /// 从 (3,2,3) 起朝北排开这些设备，左右各空一格，排到 x=44 就另起一行；返回占到的最远一格。
@@ -93,9 +108,13 @@ impl Hall {
             }
             for hull in pieces {
                 let [w, h, d] = hull.size;
-                self.put(BlockPos::new(x + hull.home()[0], 2, z), hull.block);
-                far = BlockPos::new(far.x.max(x + w - 1), far.y.max(1 + h), far.z.max(z + d - 1));
-                (x, deep) = (x + w, deep.max(d));
+                self.put(BlockPos::new(coord(x + hull.home()[0]), 2, z), hull.block);
+                far = BlockPos::new(
+                    far.x.max(coord(x + w - 1)),
+                    far.y.max(coord(1 + h)),
+                    far.z.max(z + coord(d) - 1),
+                );
+                (x, deep) = (x + w, deep.max(coord(d)));
             }
             x += 1;
         }
@@ -143,6 +162,6 @@ impl Hall {
     pub fn output(&self, at: BlockPos, key: &str) -> u32 {
         let id = self.item(key);
         let read = |m: &Machine| m.output.count(id);
-        self.state.industry.read_machine(at, read).unwrap()
+        self.state.industry.read_machine(self.at(at), read).unwrap()
     }
 }

@@ -3,7 +3,7 @@
 //! 单机直接读，联机由服务端算好随 `MWG1` 回给客户端；航线怎么拐弯只在这里算，两边画得一样。
 
 use mw_mod_seaport::Berth;
-use mw_world::BlockPos;
+use mw_world::{BlockPos, Coord};
 
 use crate::FactoryState;
 
@@ -45,7 +45,7 @@ fn mix(a: P, b: P, t: f64) -> P {
 /// 船位的岸上坐标、船头方向和离岸方向。
 fn frame(b: &Berth) -> (P, P, P) {
     let real = |v: [i32; 2]| v.map(f64::from);
-    let at = [f64::from(b.at[0]) + 0.5, f64::from(b.at[2]) + 0.5];
+    let at = [b.at[0] as f64 + 0.5, b.at[2] as f64 + 0.5];
     (at, real(b.heading()), real(b.seaward()))
 }
 
@@ -69,7 +69,7 @@ impl ShipMark {
             0.
         };
         if t == 0. {
-            let y = f64::from(self.from.at[1]);
+            let y = self.from.at[1] as f64;
             return ShipPose {
                 at: [a[0], y, a[1]],
                 heading: ahead,
@@ -96,7 +96,7 @@ impl ShipMark {
         let [x, z] = mix(line[0], line[1], t);
         let along = [line[1][0] - line[0][0], line[1][1] - line[0][1]];
         let long = along[0].hypot(along[1]);
-        let level = [self.from.at[1], self.to.at[1]].map(f64::from);
+        let level = [self.from.at[1], self.to.at[1]].map(|v| v as f64);
         ShipPose {
             at: [x, level[0] + (level[1] - level[0]) * t, z],
             heading: if long > 1e-6 {
@@ -110,8 +110,8 @@ impl ShipMark {
 
 impl FactoryState {
     /// `center` 水平 `radius` 格以内的货船。
-    pub fn ship_marks(&self, center: [i32; 3], radius: i32) -> Vec<ShipMark> {
-        let berth = |p: [i32; 3]| self.dock_berth(BlockPos::new(p[0], p[1], p[2]));
+    pub fn ship_marks(&self, center: [Coord; 3], radius: i32) -> Vec<ShipMark> {
+        let berth = |p: [Coord; 3]| self.dock_berth(BlockPos::new(p[0], p[1], p[2]));
         let marks = self.voyages().filter_map(|v| {
             let from = berth(v.from)?;
             let ms = |n: u64| u32::try_from(n).unwrap_or(u32::MAX);
@@ -126,7 +126,7 @@ impl FactoryState {
         });
         let near = |ship: &ShipMark| {
             let place = ship.pose().at;
-            let off = |i: usize| (place[i] - f64::from(center[i])).abs();
+            let off = |i: usize| (place[i] - center[i] as f64).abs();
             off(0) <= f64::from(radius) && off(2) <= f64::from(radius)
         };
         marks.filter(near).collect()

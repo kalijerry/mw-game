@@ -63,7 +63,7 @@ fn empty_state_has_fixed_layout() {
 fn system_saves_and_restores() {
     let (_, state) = busy();
     let sys = PhysicsSystem::with_state(state.clone());
-    assert_eq!(sys.name(), "base:physics");
+    assert_eq!(sys.name(), "base:voxel_sim");
     assert_eq!(sys.version(), 1);
     let back = sys.restore(1, &sys.save()).unwrap();
     assert_eq!(back.state(), &state);

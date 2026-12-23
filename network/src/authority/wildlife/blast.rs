@@ -28,7 +28,7 @@ pub(super) use ground::Known;
 use ground::{known, Ground, Permits};
 use mw_mod_blast::{BlastState, Exposure, Pos, CHARGE_BLOCK, CHARGE_LIT_BLOCK};
 use mw_mod_drops::{DropsSnapshot, DROPS_ID};
-use mw_mod_physics::PhysicsRead as _;
+use mw_mod_voxel_sim::PhysicsRead as _;
 use mw_session::PlayerId;
 use mw_world::BlockRegistry as _;
 use mw_world::{BlockId, AIR};

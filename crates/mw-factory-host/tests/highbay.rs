@@ -46,9 +46,7 @@ fn give(hall: &mut Hall, item: &str, n: u32) {
 
 fn stage(spec: &str) -> FactoryStage {
     let mut bytes = vec![1, 1, 0, 0, 0, mw_mod_factory::Kind::Configure.code()];
-    for v in [DESK.x, DESK.y, DESK.z] {
-        bytes.extend(v.to_le_bytes());
-    }
+    mw_world::put_pos(&mut bytes, DESK);
     bytes.extend((spec.len() as u16).to_le_bytes());
     bytes.extend(spec.as_bytes());
     bytes.extend(1u32.to_le_bytes());

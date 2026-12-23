@@ -7,10 +7,10 @@ use mw_factory_host::FactoryState;
 use mw_logistics::store::ItemStore;
 use mw_logistics::Stack;
 use mw_mod_logistics::site::Containers;
-use mw_world::{BlockPos, BlockRegistry, Chunk, ChunkPos, World, AIR};
+use mw_world::{BlockPos, BlockRegistry, Chunk, ChunkPos, Coord, World, AIR};
 use std::collections::BTreeMap;
 
-const PITCH: i32 = 4;
+const PITCH: Coord = 4;
 /// 每台机器灌的批数。
 const BATCHES: u32 = 40;
 /// 每隔多少个模块放一块电池。
@@ -41,7 +41,7 @@ enum Module {
 }
 
 impl Module {
-    fn width(&self) -> i32 {
+    fn width(&self) -> Coord {
         match self {
             Module::Single(_) => 3,
             Module::Line(_) => 9,
@@ -86,7 +86,7 @@ impl Site {
             i += 1;
         }
         // 排长与展示世界的万台区同量级；过长的排会让电网树超过按分支求解的深度上限。
-        let row_len = ((n as f64).sqrt() as i32 * 4).clamp(64, 384);
+        let row_len = ((n as f64).sqrt() as Coord * 4).clamp(64, 384);
         // 先排版，才知道要多少区块。
         let mut placed = Vec::with_capacity(modules.len());
         let (mut x, mut z) = (0, 1);
@@ -119,7 +119,7 @@ impl Site {
             block("battery")?,
         );
         let fork = block("pipe_fork")?;
-        let at = |x: i32, z: i32| BlockPos::new(x, Y, z);
+        let at = |x: Coord, z: Coord| BlockPos::new(x, Y, z);
         for bz in (1..=last_z).step_by(PITCH as usize) {
             for x in -1..row_len {
                 world.set_block(at(x, bz + 1), cable);

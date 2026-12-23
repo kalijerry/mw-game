@@ -7,6 +7,7 @@ use mw_logistics::store::{Chest, ItemStore};
 use mw_logistics::{Cell, Stack};
 use mw_mod_logistics::{LogisticsModule, LOGISTICS_ID};
 use mw_runtime::World;
+use mw_world::Coord;
 
 /// `n` 条互不相连的管线，每刻拆掉一条再接回。
 pub struct Relink {
@@ -73,12 +74,12 @@ impl Relink {
 /// 约 `n` 格的路由管网，16 个源箱往一个目标箱送货，每十刻改一格。
 pub struct Routed {
     pipes: Pipes,
-    side: i32,
+    side: Coord,
     ticks: u64,
     sum: u64,
 }
 
-const SOURCES: i32 = 16;
+const SOURCES: Coord = 16;
 
 fn mix(v: u64) -> u64 {
     (v ^ SEED)
@@ -97,7 +98,7 @@ impl Routed {
 
     /// 方形网格，各格快慢由固定种子决定。
     pub fn build(n: usize) -> Self {
-        let side = (n as f64).sqrt() as i32;
+        let side = (n as f64).sqrt() as Coord;
         let mut pipes = Pipes::default();
         for x in 0..side {
             for y in 0..side {
@@ -133,7 +134,7 @@ impl Routed {
         if self.ticks % 10 == 0 {
             let pick = mix(self.ticks);
             let side = self.side as u64;
-            let at = [(pick % side) as i32, (pick / side % side) as i32, 0];
+            let at = [(pick % side) as Coord, (pick / side % side) as Coord, 0];
             if self.pipes.chest(at).is_none() {
                 let part = self.pipes.remove(at).unwrap();
                 self.pipes.restore(at, part).unwrap();

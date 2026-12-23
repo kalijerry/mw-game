@@ -5,7 +5,7 @@
 
 use mw_save::inspect::inspect;
 use mw_save::{ChunkStore, DirStore, StateStore, WorldMeta};
-use mw_world::{BlockDef, BlockId, Chunk, ChunkPos, LocalPos, Registry};
+use mw_world::{BlockDef, BlockId, Chunk, ChunkPos, Coord, LocalPos, Registry};
 use std::time::{Duration, Instant};
 
 fn chunk(i: usize) -> Chunk {
@@ -41,7 +41,7 @@ fn run(background: bool, chunks: usize, rounds: usize) -> (Vec<Duration>, Vec<Du
         let t = Instant::now();
         for i in 0..chunks {
             s.put(
-                ChunkPos::new((i % 64) as i32, (i / 64) as i32, round as i32 % 4),
+                ChunkPos::new((i % 64) as Coord, (i / 64) as Coord, round as Coord % 4),
                 &chunk(i + round),
             );
         }
@@ -64,7 +64,7 @@ fn bench_single_edit(rounds: usize) -> (u64, u64, Duration, Duration) {
     // 填满一个 8x8x8 区域（512 个区块）。
     for i in 0..512usize {
         s.put(
-            ChunkPos::new((i % 8) as i32, ((i / 8) % 8) as i32, (i / 64) as i32),
+            ChunkPos::new((i % 8) as Coord, ((i / 8) % 8) as Coord, (i / 64) as Coord),
             &chunk(i),
         );
     }

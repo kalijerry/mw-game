@@ -14,11 +14,11 @@ use mw_power::SourceKind;
 use mw_vault::media::Medium;
 use mw_vault::vault::Stock;
 use mw_vault_host::VaultNet;
-use mw_world::{BlockPos, BlockRegistry, Chunk, ChunkPos, Registry, World, AIR};
+use mw_world::{coord, BlockPos, BlockRegistry, Chunk, ChunkPos, Registry, World, AIR};
 use std::collections::BTreeMap;
 
 const fn at(x: i32, y: i32, z: i32) -> BlockPos {
-    BlockPos::new(x, y, z)
+    BlockPos::new(coord(x), coord(y), coord(z))
 }
 
 /// `(金属, 矿石, 锭, 需要的致密核数)`。

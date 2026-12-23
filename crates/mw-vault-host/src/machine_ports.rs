@@ -44,7 +44,7 @@ impl VaultNet {
             if !import && !export {
                 continue;
             }
-            for side in crate::ports::SIDES {
+            for side in crate::sides::SIDES {
                 let near = pos.offset(side);
                 let Some(id) = factory.machines.machine_at(near) else {
                     continue;

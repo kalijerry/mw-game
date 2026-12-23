@@ -1071,6 +1071,10 @@
       "texture": "item/cactus_flower"
     },
     {
+      "key": "base:calcined_meal",
+      "texture": "item/iron_dust"
+    },
+    {
       "key": "base:campfire",
       "texture": "item/campfire"
     },

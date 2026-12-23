@@ -138,7 +138,65 @@ def caster():
     return rig((7, 5, 5), group(solids), travel, parked, forms, mix, lamp(108, 30, 10))
 
 
-RIGS = {"cement_crusher": crusher, "cement_raw_mill": raw_mill, "cement_preheater": preheater,
+def precalciner():
+    """A fired vessel between the preheater and a short kiln: burners all round, gas duct up and over. 5 x 10 x 5."""
+    ring = lambda r, a, b, tex, **k: drum("y", (40, 0, 42), r, (a, b), tex, sides=20, **k)
+    solids = [
+        base(80, 80), *posts((12, 62), (16, 62), 36),
+        ring(12, 22, 36, "steel"), ring(20, 36, 50, "cast"), ring(30, 50, 120, "gray"), ring(22, 120, 134, "cast"),
+        ring(31.4, 56, 60, "steel_rivet", hollow=28), ring(31.4, 108, 112, "steel_rivet", hollow=28),
+        drum("y", (40, 0, 42), 8, (134, 160), "gray", sides=14),
+        drum("y", (68, 0, 68), 5, (3, 100), "copper", sides=10), box(54, 92, 54, 70, 100, 70, "copper"),
+        *ladder(12, 4, 3, 110), *cabinet(48, 3, 4, 74, 28, 14), *console(20, 14, 4),
+    ]
+    fire = group([box(x, 62, 10.5, x + 8, 76, 12.5, "fire", glow=True) for x in (26, 46)], when=RUN)
+    smoke = puffs((40, 156, 42), 6, 3, 4, 4, "smoke", (0, 2))
+    return rig((5, 10, 5), group(solids), fire, smoke, lamp(74, 36, 8))
+
+
+def short_kiln():
+    """A short, fast kiln on two rings, fed hot by the precalciner. 10 x 6 x 5."""
+    y, z = 52, 46
+    shell = lambda r, a, b, tex, **k: drum("x", (0, y, z), r, (a, b), tex, sides=24, **k)
+    solids = [
+        base(160, 80), box(0, 3, 18, 26, 80, 74, "brick"), box(2, 80, 20, 24, 86, 72, "graphite"),
+        box(134, 3, 18, 160, 80, 74, "gray"), box(138, 80, 34, 156, 96, 58, "gray"),
+        *[box(x, 3, 22, x + 16, 28, 70, "steel_rivet") for x in (42, 100)],
+        *cabinet(62, 3, 4, 96, 20, 14), *console(110, 12, 4), drum("y", (8, 0, 77), 2.6, (3, 44), "copper", sides=10),
+    ]
+    body = [shell(23, 26, 134, "cast"),
+            *[shell(26.5, a, a + 8, "steel_rivet", hollow=22) for a in (46, 104)],
+            shell(28, 76, 86, "brass", hollow=22)]
+    turning = group(body, spin("x", (0, y, z), 4), when=RUN)
+    still = group(body, when=REST)
+    fire = group([box(6, 40, 17.2, 20, 64, 18.2, "fire", glow=True)], when=RUN)
+    haze = puffs((80, 78, 46), 10, 3, 2.4, 3, "puff", (4, 0))
+    return rig((10, 6, 5), group(solids), turning, still, fire, haze, lamp(100, 20, 7))
+
+
+def slag_mill():
+    """A vertical roller mill: a turning table under three rollers, a separator on top. 7 x 8 x 7."""
+    ring = lambda r, a, b, tex, **k: drum("y", (56, 0, 58), r, (a, b), tex, sides=24, **k)
+    solids = [
+        base(112, 112), ring(40, 3, 24, "gray"), *posts((12, 94), (20, 90), 96),
+        ring(34, 44, 84, "white"), ring(35.4, 60, 64, "steel_rivet", hollow=32),
+        ring(24, 84, 112, "gray"), ring(12, 112, 122, "steel"),
+        drum("x", (0, 34, 58), 6, (6, 20), "steel", sides=12), box(94, 3, 46, 110, 30, 72, "green_rivet"),
+        *cabinet(72, 3, 4, 108, 20, 14), *console(20, 14, 4),
+    ]
+    table = [ring(38, 24, 32, "cast_rivet"), box(20, 32, 55, 92, 34, 61, "steel")]
+    turning = group(table, spin("y", (56, 0, 58), 2.4), when=RUN)
+    still = group(table, when=REST)
+    motor = group([drum("y", (56, 0, 58), 10, (122, 128), "graphite", "cyan", sides=10)],
+                  spin("y", (56, 0, 58), 1.2), when=RUN)
+    parked = group([drum("y", (56, 0, 58), 10, (122, 128), "graphite", "cyan", sides=10)], when=REST)
+    dust = puffs((56, 120, 30), 8, 3, 3, 3, "smoke", (3, 0))
+    return rig((7, 8, 7), group(solids), turning, still, motor, parked, dust, lamp(106, 34, 10))
+
+
+RIGS = {"cement_precalciner": precalciner, "cement_short_kiln": short_kiln, "cement_slag_mill": slag_mill,
+        "cement_crusher": crusher, "cement_raw_mill": raw_mill, "cement_preheater": preheater,
         "cement_kiln": kiln, "cement_cooler": cooler, "cement_finish_mill": finish_mill, "cement_caster": caster}
-BLOCKS = {f"{name}_t3": name for name in RIGS}
+NEWER = ("cement_precalciner", "cement_short_kiln", "cement_slag_mill")
+BLOCKS = {f"{name}_t{4 if name in NEWER else 3}": name for name in RIGS}
 CELLS = "spun"

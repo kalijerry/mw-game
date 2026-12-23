@@ -2,7 +2,7 @@
 
 use crate::authority::state::AuthorityState;
 use anyhow::Result;
-use mw_mod_physics::Pos;
+use mw_mod_voxel_sim::Pos;
 use mw_world::BlockId;
 
 impl AuthorityState {

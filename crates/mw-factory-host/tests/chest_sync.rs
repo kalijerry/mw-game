@@ -4,26 +4,26 @@ use mw_factory_host::{ChestSource, ChestSync, SourceSlot};
 use mw_logistics::store::ItemStore;
 use mw_logistics::Stack;
 use mw_mod_logistics::site::{ChestAccess, Containers};
-use mw_world::{BlockPos, Chunk, ChunkPos, Registry, World, AIR};
+use mw_world::{BlockPos, Chunk, ChunkPos, Coord, Registry, World, AIR};
 use std::collections::BTreeMap;
 
 const AT: BlockPos = BlockPos::new(3, 2, 1);
 
 #[derive(Default)]
 struct Fake {
-    chests: BTreeMap<[i32; 3], Vec<Option<SourceSlot>>>,
+    chests: BTreeMap<[Coord; 3], Vec<Option<SourceSlot>>>,
     /// 物品 9 每格最多 16 件，其余 64。
     writes: usize,
 }
 
 impl ChestSource for Fake {
-    fn slots(&self, pos: [i32; 3]) -> Option<Vec<Option<SourceSlot>>> {
+    fn slots(&self, pos: [Coord; 3]) -> Option<Vec<Option<SourceSlot>>> {
         self.chests.get(&pos).cloned()
     }
 
     fn write(
         &mut self,
-        pos: [i32; 3],
+        pos: [Coord; 3],
         len: usize,
         changes: &[(usize, Option<(u32, u32)>)],
     ) -> Vec<(u32, u32)> {
@@ -167,15 +167,15 @@ fn a_new_chest_the_server_has_not_created_yet_is_created_on_write() {
 struct DrawerFake(Fake);
 
 impl ChestSource for DrawerFake {
-    fn slots(&self, pos: [i32; 3]) -> Option<Vec<Option<SourceSlot>>> {
+    fn slots(&self, pos: [Coord; 3]) -> Option<Vec<Option<SourceSlot>>> {
         self.0.slots(pos)
     }
-    fn slot_cap(&self, _pos: [i32; 3]) -> Option<u32> {
+    fn slot_cap(&self, _pos: [Coord; 3]) -> Option<u32> {
         Some(2048)
     }
     fn write(
         &mut self,
-        pos: [i32; 3],
+        pos: [Coord; 3],
         len: usize,
         changes: &[(usize, Option<(u32, u32)>)],
     ) -> Vec<(u32, u32)> {

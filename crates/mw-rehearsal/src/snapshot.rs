@@ -1,7 +1,7 @@
 //! 快照的内容与二进制编码：小端，头四字节 `MWRH` 加版本号，拒绝截断与多余字节。
 
 use mw_save::{Reader, Writer};
-use mw_world::{ChunkPos, CHUNK_VOLUME};
+use mw_world::{ChunkPos, Coord, CHUNK_VOLUME};
 
 const MAGIC: u32 = u32::from_le_bytes(*b"MWRH");
 const VERSION: u8 = 1;
@@ -41,7 +41,7 @@ pub enum Slot {
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct ChestSnap {
     /// 方块坐标。
-    pub pos: [i32; 3],
+    pub pos: [Coord; 3],
     /// 每格容量覆盖值（抽屉柜）。
     pub cap: Option<u32>,
     /// 全部格子。
@@ -84,7 +84,7 @@ impl Snapshot {
         }
         w.u32(self.chunks.len() as u32);
         for c in &self.chunks {
-            w.i32(c.pos.x).i32(c.pos.y).i32(c.pos.z);
+            w.coords([c.pos.x, c.pos.y, c.pos.z]);
             w.u32(c.runs.len() as u32);
             for &(id, n) in &c.runs {
                 w.u32(id).u32(n);
@@ -96,9 +96,7 @@ impl Snapshot {
         }
         w.u32(self.chests.len() as u32);
         for c in &self.chests {
-            for v in c.pos {
-                w.i32(v);
-            }
+            w.coords(c.pos);
             w.u32(c.cap.unwrap_or(0));
             w.u32(c.slots.len() as u32);
             for s in &c.slots {
@@ -148,7 +146,8 @@ impl Snapshot {
         }
         let mut chunks = Vec::new();
         for _ in 0..count(&mut r)? {
-            let pos = ChunkPos::new(r.i32()?, r.i32()?, r.i32()?);
+            let [x, y, z] = r.coords()?;
+            let pos = ChunkPos::new(x, y, z);
             let mut runs = Vec::new();
             let mut cells = 0usize;
             for _ in 0..count(&mut r)? {
@@ -170,7 +169,7 @@ impl Snapshot {
         }
         let mut chests = Vec::new();
         for _ in 0..count(&mut r)? {
-            let pos = [r.i32()?, r.i32()?, r.i32()?];
+            let pos = r.coords()?;
             let cap = Some(r.u32()?).filter(|&c| c > 0);
             let mut slots = Vec::new();
             for _ in 0..count(&mut r)? {
