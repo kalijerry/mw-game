@@ -103,7 +103,7 @@ async fn refused_meals_change_nothing_and_stay_refused_under_the_same_operation(
     let sent = u.client.submit_command(Mode::Tcp, OpId(5), &cmd).await;
     assert!(sent.is_err(), "空格");
     let q = u.client.query_command(Mode::Tcp, OpId(5), &cmd).await?;
-    assert_eq!(q, CommandOutcome::NotExecuted);
+    assert!(matches!(q, CommandOutcome::NotExecuted(_)));
     assert_eq!(find(&u.client, "berry").await?.1, 2);
     assert_eq!(find(&u.client, "cobble").await?.1, 5);
     u.auth.save_at_boundary(&dir)?;

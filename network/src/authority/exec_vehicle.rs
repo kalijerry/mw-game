@@ -5,6 +5,7 @@ use super::handoff::Ledger;
 use super::state::AuthorityState;
 use super::terrain::{TerrainSnapshot, TERRAIN_ID};
 use super::wildlife::LATE;
+use crate::authority::Refusal;
 use anyhow::{bail, ensure, Context, Result};
 use mw_actions::reach::block_reach;
 use mw_journal::Handoff;
@@ -95,7 +96,7 @@ fn apply(
         let late = if op == 1 { LATE } else { 0.0 };
         ensure!(
             dist <= f64::from(block_reach() + REACH_SLACK + late),
-            "out of reach"
+            Refusal::reach(dist, f64::from(block_reach() + REACH_SLACK + late))
         );
     }
     let receipt = CommandReceipt {

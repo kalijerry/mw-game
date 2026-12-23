@@ -7,6 +7,7 @@ use super::handoff_hook::Part;
 use super::state::AuthorityState;
 use super::terrain::{TerrainSnapshot, TERRAIN_ID};
 use super::wildlife::village::DOMAIN;
+use crate::authority::Refusal;
 use crate::dimension::DimensionId;
 use anyhow::{anyhow, bail, ensure, Context, Result};
 use mw_actions::reach::block_reach;
@@ -73,7 +74,7 @@ fn apply(
         .sqrt();
     ensure!(
         dist <= f64::from(block_reach() + REACH_SLACK),
-        "out of reach"
+        Refusal::reach(dist, f64::from(block_reach() + REACH_SLACK))
     );
     let receipt = CommandReceipt {
         chunk: crate::coords::chunk_of_mm(at),

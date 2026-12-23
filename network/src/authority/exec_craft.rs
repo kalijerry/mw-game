@@ -13,6 +13,7 @@ mod fill;
 use super::act_terrain::LocalTerrain;
 use super::command::{AuthorityCommand, CommandReceipt};
 use super::exec_act::Planned;
+use super::recovery::Refusal;
 use super::state::AuthorityState;
 use super::terrain::{TerrainSnapshot, TERRAIN_ID};
 use anyhow::{anyhow, bail, Result};
@@ -46,7 +47,7 @@ pub(super) fn run_craft_cmd(
         .flatten();
     let outcome = match plan(st, ticket, (player, op), cmd, now) {
         Ok(outcome) => outcome,
-        Err(_) => return reject(st, who, now),
+        Err(e) => return reject(st, who, now, &e),
     };
     if !matches!(cmd, AuthorityCommand::Throw { .. }) {
         // 其余命令按操作表只触及玩家域；首次合成历练并入同一差量原子提交。
@@ -72,7 +73,7 @@ pub(super) fn run_craft_cmd(
             saved?;
             Ok(receipt)
         }
-        Err(_) => reject(st, who, now),
+        Err(e) => reject(st, who, now, &e),
     }
 }
 
@@ -80,8 +81,9 @@ pub(super) fn reject(
     st: &mut AuthorityState,
     (player, op, digest): (PlayerId, OpId, Digest),
     now: u64,
+    why: &anyhow::Error,
 ) -> Result<CommandReceipt> {
-    let saved = st.seal_not_executed(player, op, digest, now);
+    let saved = st.seal_not_executed(player, op, digest, Refusal::from_error(why));
     st.sessions.disconnected(player, now);
     saved?;
     Err(crate::RequestError::Rejected.into())

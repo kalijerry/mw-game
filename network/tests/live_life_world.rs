@@ -120,7 +120,10 @@ async fn refused_doors_change_nothing_and_stay_refused() -> Result<()> {
             },
         )
         .await?;
-    assert_eq!(q, mw_network::authority::CommandOutcome::NotExecuted);
+    assert!(matches!(
+        q,
+        mw_network::authority::CommandOutcome::NotExecuted(_)
+    ));
     u.auth.save_at_boundary(&dir)?;
     for d in [DOOR, FAR_DOOR] {
         assert_eq!(state(&dir, &blocks, d)?, WOODEN_DOOR_LOWER_CLOSED);

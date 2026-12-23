@@ -278,7 +278,7 @@ pub use new_world::{create_world, create_world_with, NewWorldSpec};
 pub use news::{News, Seen};
 pub use pack_wire::{block_definitions, physics_registry as pack_physics_registry};
 pub use policy::{validate_display_name, BlastAccess, MAX_DISPLAY_NAME_BYTES};
-pub use recovery::{CommandOutcome, Spawn};
+pub use recovery::{CommandOutcome, Refusal, RefuseRule, Spawn};
 pub(crate) use recovery::{QUERY_REQUEST, SPAWN_REQUEST};
 pub(crate) use roster::ROSTER_REQUEST;
 pub use roster::{RosterSnapshot, MAX_ROSTER_PLAYERS};

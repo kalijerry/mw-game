@@ -7,6 +7,7 @@ use super::act_terrain::LocalTerrain;
 use super::act_views::DropsSnap;
 use super::command::{AuthorityCommand, CommandReceipt};
 use super::handoff::Ledger;
+use super::recovery::Refusal;
 use super::state::AuthorityState;
 use super::terrain::{TerrainSnapshot, TERRAIN_ID};
 
@@ -35,8 +36,9 @@ pub(super) fn run_place(
     let (player, op, digest) = who;
     match check(st, ticket, player, cmd, now) {
         Ok(take) => submit(st, (player, op, now, digest), cmd, take),
-        Err(_) => {
-            let saved = st.seal_not_executed(player, op, digest, now);
+        Err(e) => {
+            let why = Refusal::from_error(&e);
+            let saved = st.seal_not_executed(player, op, digest, why);
             st.sessions.disconnected(player, now);
             saved?;
             Err(crate::RequestError::Rejected.into())
@@ -123,7 +125,8 @@ fn check(
         gate: &mw_runtime::action::OpenGate,
     };
     let eye = views.eye(player.0).context("player missing")?;
-    check_reach(eye, *pos, views.reach(player.0)).map_err(|r| anyhow!("rejected: {r:?}"))?;
+    let reach = views.reach(player.0);
+    check_reach(eye, *pos, reach).map_err(|_| Refusal::cell(eye, *pos, reach))?;
     let creative = views
         .player
         .core(player.0)
@@ -141,10 +144,9 @@ fn check(
             count: 1,
         },
     };
-    let checked = PlayerDomain::check(&snap, &intent).map_err(|r| anyhow!("rejected: {r:?}"))?;
+    let checked = PlayerDomain::check(&snap, &intent).map_err(anyhow::Error::from)?;
     let mut stage = PlayerStage::default();
-    PlayerDomain::apply(&snap, &mut stage, &checked.plan)
-        .map_err(|r| anyhow!("rejected: {r:?}"))?;
+    PlayerDomain::apply(&snap, &mut stage, &checked.plan).map_err(anyhow::Error::from)?;
     // 放下的是箱子则同一次提交里创建空容器。
     let mut boxes_stage = ContainersStage::default();
     if mw_mod_containers::lock_slots(block).is_some() {

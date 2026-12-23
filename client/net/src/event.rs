@@ -238,5 +238,7 @@ pub enum SessionEvent {
         failure: CommandFailure,
         /// 错误说明。
         error: String,
+        /// 服务端给出的拒绝规则与数值；只有查到“未执行”时才有。
+        refusal: Option<mw_network::authority::Refusal>,
     },
 }

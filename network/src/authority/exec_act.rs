@@ -7,6 +7,7 @@
 use super::act_terrain::LocalTerrain;
 use super::act_views::DropsSnap;
 use super::command::{AuthorityCommand, CommandReceipt};
+use super::recovery::{Refusal, RefuseRule};
 use super::state::AuthorityState;
 use super::terrain::{TerrainSnapshot, TERRAIN_ID};
 use anyhow::{anyhow, bail, Result};
@@ -65,8 +66,9 @@ pub(super) fn run_act(
             saved?;
             Ok(receipt)
         }
-        Err(_) => {
-            let saved = st.seal_not_executed(player, op, digest, now);
+        Err(e) => {
+            let why = Refusal::from_error(&e);
+            let saved = st.seal_not_executed(player, op, digest, why);
             st.sessions.disconnected(player, now);
             saved?;
             Err(crate::RequestError::Rejected.into())
@@ -163,9 +165,9 @@ fn check_and_commit(
     for cell in &cells {
         st.grants
             .can_edit(ticket, chunk_of_cell(*cell))
-            .ok_or_else(|| anyhow!("chunk access denied"))?;
+            .ok_or_else(|| Refusal::of(RefuseRule::NoAccess))?;
         if !st.claims_allow_edit(player, *cell) {
-            bail!("claim permission denied");
+            bail!(Refusal::of(RefuseRule::NoAccess));
         }
     }
     let (snapshot, table) = (
@@ -182,9 +184,7 @@ fn check_and_commit(
         _ => {
             let core = snap.core(player.0);
             let bonus = core.map_or(0, |c| c.active().loadout(snap.registry()).reach_bonus());
-            if !super::act_window::within_coarse_reach(feet, &cells, bonus) {
-                bail!("out of reach");
-            }
+            super::act_window::within_coarse_reach(feet, &cells, bonus)?;
             let feet = feet.map(|v| v.floor() as Coord);
             let held = core
                 .and_then(|p| p.active().held())
@@ -274,7 +274,8 @@ fn check_and_commit(
                     st.notice_blocked(why);
                 }
             }
-            return Err(anyhow!("rejected: {r:?}"));
+            let target = (!matches!(req.action, Action::Pickup { .. })).then(|| cells[0]);
+            return Err(Refusal::measured(r, &views, player.0, target));
         }
     };
     super::exec_act_commit::may_write(st, ticket, &outcome.stages.terrain)?;

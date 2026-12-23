@@ -1,7 +1,7 @@
 //! 命令执行入口的日志挂钩：执行代码只调这几个方法，不直接碰日志文件。
 
 use super::handoff::{AppliedOp, Ledger};
-use super::recovery::NOT_EXECUTED;
+use super::recovery::Refusal;
 use super::state::AuthorityState;
 use anyhow::{anyhow, Result};
 use mw_journal::{DomainStage, Handoff};
@@ -47,7 +47,7 @@ impl AuthorityState {
         player: PlayerId,
         op: OpId,
         digest: Digest,
-        _now: u64,
+        why: Refusal,
     ) -> Result<()> {
         let now = self.world.now_ms();
         if let Some(log) = self.handoff.as_mut() {
@@ -57,7 +57,7 @@ impl AuthorityState {
             }
         }
         self.sessions
-            .commit(player, op, NOT_EXECUTED.to_vec())
+            .commit(player, op, why.sealed())
             .map_err(|_| anyhow!("session commit failed"))
     }
 
