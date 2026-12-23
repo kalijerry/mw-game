@@ -6,7 +6,6 @@
 
 use super::act_terrain::LocalTerrain;
 use super::act_views::DropsSnap;
-use super::bucket::neighbor;
 use super::command::{AuthorityCommand, CommandReceipt};
 use super::exec_xp::neighbor;
 use super::state::AuthorityState;

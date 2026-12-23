@@ -3,6 +3,7 @@
 use super::block_table::reference;
 use super::exec_act::Planned;
 use super::exec_throw::SpawnView;
+use super::exec_xp::neighbor;
 use super::state::AuthorityState;
 use anyhow::{anyhow, bail, Context, Result};
 use mw_actions::base::{BaseStages, BaseViews};
@@ -86,16 +87,6 @@ pub(super) fn plan_use(
         },
         chunk: ChunkPos::new(x, y, z),
     }))
-}
-
-/// 命中面朝外的相邻格，编号约定见 `mw_actions::base`。
-pub(super) fn neighbor(pos: [i32; 3], face: u8) -> Option<[i32; 3]> {
-    let (axis, step) = [(0, 1), (0, -1), (1, 1), (1, -1), (2, 1), (2, -1)]
-        .get(usize::from(face))
-        .copied()?;
-    let mut out = pos;
-    out[axis] = out[axis].checked_add(step)?;
-    Some(out)
 }
 
 /// 手里的桶换成另一种；背包放不下时新桶掉在脚边。
