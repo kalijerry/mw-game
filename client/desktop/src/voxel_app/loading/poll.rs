@@ -100,7 +100,10 @@ impl LoadingScene {
         match self.coord.step {
             LoadStep::PrepareAudio => {
                 if let Some(p) = self.prepared.as_mut() {
-                    let mut overlay = crate::overlay::Overlay::new(p.world.clone());
+                    let mut overlay = match &p.hosted {
+                        Some(h) => crate::overlay::Overlay::hosted(h.host.dir().to_owned()),
+                        None => crate::overlay::Overlay::new(p.world.clone()),
+                    };
                     let hosted = p.hosted.is_some();
                     if hosted {
                         overlay.net = Some(crate::overlay::NetHudState::connecting());

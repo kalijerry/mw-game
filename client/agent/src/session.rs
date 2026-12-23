@@ -1,6 +1,7 @@
 //! 无头代理会话：持有 `VoxelGame`、背包、当前打开窗口与事件缓冲，按固定步长推进。
 
 use crate::events::EventLog;
+use crate::host::Host;
 use crate::window::OpenWindow;
 use mw_items::{ItemRegistry, ItemStack, PlayerInv, RecipeRegistry};
 use mw_play::{FrameOutput, Mode, PackConfig, Survival, VoxelGame, WorldProfile};
@@ -31,6 +32,8 @@ pub struct OpenOptions {
     pub dir: Option<PathBuf>,
     /// 新建普通世界时使用超平坦预设。
     pub flat: bool,
+    /// 直接跑旧单机，不经本地宿主。
+    pub classic: bool,
 }
 
 struct TempDir(Option<PathBuf>);
@@ -65,6 +68,8 @@ pub struct Session {
     pub quit: bool,
     /// 当前存档目录。
     pub save_dir: PathBuf,
+    /// 接着的本地宿主；旧单机为空。
+    pub(crate) host: Option<Host>,
     /// 置于 `game` 之后，确保 `VoxelGame::drop` 先完成存档再清理临时目录。
     _temp_dir: TempDir,
 }
@@ -95,13 +100,15 @@ impl Session {
             ..StreamConfig::default()
         };
         let seed = opts.seed.unwrap_or(1);
+        let cfg_for_host = cfg.clone();
         let mut trial_meta = None;
         if let Some(id) = &opts.trial {
             let t = mw_trials::find(id).ok_or_else(|| format!("没有试玩场景：{id}"))?;
             mw_trials::build(id, &save_dir)?;
             trial_meta = Some(t);
         }
-        let game = if opts.flat && opts.trial.is_none() && !save_dir.join("world.txt").exists() {
+        let mut game = if opts.flat && opts.trial.is_none() && !save_dir.join("world.txt").exists()
+        {
             VoxelGame::open_with_preset(
                 &Models::default(),
                 Some(save_dir.clone()),
@@ -122,6 +129,16 @@ impl Session {
                 mw_worldgen::versioning::DEFAULT_PRESET,
             )?
         };
+        let host = if opts.classic {
+            None
+        } else {
+            // 新世界和试玩场景都按旧单机的次序建好，再交给服务端开。
+            game.save()?;
+            drop(game);
+            let (host, remote) = Host::open(&save_dir, cfg_for_host)?;
+            game = remote;
+            Some(host)
+        };
         let (items, recipes) = game.shared_catalog();
         let mut inv = PlayerInv::new();
         inv.sync(&items);
@@ -130,7 +147,7 @@ impl Session {
         } else {
             Mode::Survival
         };
-        if let Some(t) = trial_meta {
+        if let Some(t) = trial_meta.filter(|_| host.is_none()) {
             for &(key, count) in t.items {
                 if let Some(id) = items.id(key) {
                     inv.give(&items, ItemStack::new(id, count));
@@ -148,9 +165,11 @@ impl Session {
             events: EventLog::new(),
             quit: false,
             save_dir,
+            host,
             _temp_dir: TempDir(temp_dir),
         };
-        session.game.allow_flight(mode == Mode::Creative);
+        session.enter_host(opts, trial_meta)?;
+        session.game.allow_flight(session.mode == Mode::Creative);
         if let Some(t) = trial_meta {
             if t.flying {
                 session.game.set_flying(true);
@@ -163,22 +182,23 @@ impl Session {
         Ok(session)
     }
 
-    /// 切换世界（关闭旧局、存档后打开新局）。
-    pub fn replace_world(&mut self, opts: &OpenOptions) -> Result<(), String> {
-        let _ = self.game.save();
-        let next = Self::open(opts)?;
-        *self = next;
-        Ok(())
-    }
-
     /// 推进一帧，时间增量为 `dt`（传 `0.0` 时不推进游戏时间，仅处理区块流与待办动作）。
     pub fn raw_frame(&mut self, input: &FrameInput, dt: f32) -> FrameOutput {
+        if let Some(host) = &mut self.host {
+            host.net.receive(&mut self.game, &self.items, &mut self.inv);
+        }
         let mut s = Survival {
             inv: &mut self.inv,
             items: &self.items,
             mode: self.mode,
         };
-        self.game.frame_with(input, dt, &mut s)
+        let out = self.game.frame_with(input, dt, &mut s);
+        if let Some(host) = &mut self.host {
+            if let Err(e) = host.after(&mut self.game, &out, dt) {
+                self.note(e);
+            }
+        }
+        out
     }
 
     /// 按固定步长 `DT` 推进一帧并记录本帧事件。
@@ -199,7 +219,7 @@ impl Session {
 
     /// 把帧输出里的提示、死亡与存档消息写入事件日志，并更新打开的窗口。
     pub fn record_output(&mut self, out: &FrameOutput) {
-        let t_ms = self.game.clock_ms();
+        let t_ms = self.clock_ms();
         for n in &out.notices {
             self.events.push(t_ms, "notice", n.clone());
         }
@@ -240,21 +260,28 @@ impl Session {
             let missing = (-1..=1).any(|x| {
                 (-1..=1).any(|z| self.game.block(c.offset([x * 16, 0, z * 16])).is_none())
             }) || self.game.block(c.offset([0, -1, 0])).is_none();
-            if !missing {
+            // 接着服务时还要等服务端放人进场。
+            if !missing && (self.host.is_none() || self.game.remote_ready()) {
                 return;
             }
             let out = self.raw_frame(&FrameInput::default(), 0.0);
             self.last_out = Some(out);
+            if let Some(Err(e)) = self.host.as_ref().map(|h| h.net.tick()) {
+                self.note(e);
+            }
             std::thread::sleep(Duration::from_millis(2));
         }
-        let t_ms = self.game.clock_ms();
+        let t_ms = self.clock_ms();
         self.events.push(t_ms, "notice", "脚边区块等待超时");
     }
 
     /// 保存当前世界到存档目录。
     pub fn save(&mut self) -> Result<(), String> {
-        self.game.save()?;
-        let t_ms = self.game.clock_ms();
+        match &self.host {
+            Some(host) => host.net.save(&self.save_dir)?,
+            None => self.game.save()?,
+        }
+        let t_ms = self.clock_ms();
         self.events.push(t_ms, "save", "已存档");
         Ok(())
     }

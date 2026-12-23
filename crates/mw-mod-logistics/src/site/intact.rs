@@ -13,11 +13,13 @@ use std::collections::{BTreeMap, BTreeSet};
 
 /// 链的每一格和六个邻格都已载入；避免在只载入一半时把岔口、环路或多端点误当成直链。
 pub(super) fn chain_loaded(world: &World, chain: &Chain) -> bool {
+    cells_loaded(world, chain.cells.iter().copied())
+}
+
+/// 同 [`chain_loaded`]，给只有管格位置的停放路线用：接得上与否和判废必须看同样的范围。
+pub(super) fn cells_loaded(world: &World, mut cells: impl Iterator<Item = BlockPos>) -> bool {
     let loaded = |p: BlockPos| world.block(p).is_some();
-    chain
-        .cells
-        .iter()
-        .all(|&c| loaded(c) && around(c).all(loaded))
+    cells.all(|c| loaded(c) && around(c).all(loaded))
 }
 
 /// 校验一条直链。返回 `Some(未载入区块)` 表示未见矛盾且至少有一处未载入；

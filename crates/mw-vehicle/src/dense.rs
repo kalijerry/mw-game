@@ -8,6 +8,8 @@ const FULL: u8 = 1;
 const SOLID: u8 = 2;
 /// 气囊布。
 const CLOTH: u8 = 4;
+/// 水密（实心且参与舱室/船壳封闭判定）。
+const WATERTIGHT: u8 = 8;
 
 /// 包围盒外面留了一圈空格，所以有方块的格子往任何方向走一步都还在数组里。
 pub(crate) struct Dense {
@@ -30,6 +32,9 @@ impl Dense {
             let mut kind = FULL;
             if cell.solid {
                 kind |= SOLID;
+                if cell.watertight {
+                    kind |= WATERTIGHT;
+                }
             }
             if cell.part == Part::Envelope {
                 kind |= CLOTH;
@@ -80,6 +85,10 @@ impl Dense {
 
     pub fn solid(&self, i: usize) -> bool {
         self.cells[i] & SOLID != 0
+    }
+
+    pub fn watertight(&self, i: usize) -> bool {
+        self.cells[i] & WATERTIGHT != 0
     }
 
     pub fn cloth(&self, i: usize) -> bool {

@@ -11,48 +11,56 @@ use objc2::runtime::ProtocolObject;
 use objc2_metal::{
     MTLCommandBuffer, MTLCommandEncoder, MTLCullMode, MTLDevice, MTLIndexType, MTLLoadAction,
     MTLPixelFormat, MTLPrimitiveType, MTLRenderCommandEncoder, MTLRenderPassDescriptor,
-    MTLRenderPipelineState, MTLResourceOptions, MTLSamplerState, MTLStorageMode, MTLStoreAction,
-    MTLTexture, MTLTextureDescriptor, MTLTextureUsage, MTLViewport,
+    MTLRenderPipelineState, MTLResourceOptions, MTLStorageMode, MTLStoreAction, MTLTexture,
+    MTLTextureDescriptor, MTLTextureUsage, MTLViewport,
 };
 
 use crate::device::MetalDevice;
 
 use self::setup::{
-    build_hud_pipeline, clip_rect_to_scissor, extract_rgba, upload_region, HudUniforms, HudVertex,
+    build_hud_pipeline, clip_rect_to_scissor, extract_rgba, upload_region, wants_nearest,
+    HudSamplers, HudUniforms, HudVertex,
 };
 
-/// 原生 Metal `egui` 绘制通道。
+struct HudTexture {
+    tex: Retained<ProtocolObject<dyn MTLTexture>>,
+    nearest: bool,
+}
+
+/// 原生 Metal `egui` 绘制通道（维护 `Linear` / `Nearest` 双采样器）。
 pub(crate) struct HudPass {
     pso: Retained<ProtocolObject<dyn MTLRenderPipelineState>>,
-    sampler: Retained<ProtocolObject<dyn MTLSamplerState>>,
-    textures: HashMap<TextureId, Retained<ProtocolObject<dyn MTLTexture>>>,
+    samplers: HudSamplers,
+    textures: HashMap<TextureId, HudTexture>,
 }
 
 impl HudPass {
-    /// 构建 `egui` 渲染管线（支持预乘 Alpha 混合）与采样器。
+    /// 构建 `egui` 渲染管线（支持预乘 Alpha 混合）与 `Linear` / `Nearest` 双采样器。
     pub(crate) fn new(device: &MetalDevice) -> Result<Self, String> {
-        let (pso, sampler) = build_hud_pipeline(device)?;
+        let (pso, samplers) = build_hud_pipeline(device)?;
         Ok(Self {
             pso,
-            sampler,
+            samplers,
             textures: HashMap::new(),
         })
     }
 
-    /// 处理 `egui::TexturesDelta` 的创建、局部更新和释放。
+    /// 处理 `egui::TexturesDelta` 的创建、局部更新、采样过滤模式记录和释放。
     pub(crate) fn apply_textures(
         &mut self,
         device: &ProtocolObject<dyn MTLDevice>,
         delta: &TexturesDelta,
     ) -> Result<(), String> {
         for (id, image_delta) in &delta.set {
+            let nearest = wants_nearest(image_delta.options);
             let (width, height, rgba) = extract_rgba(&image_delta.image);
             if width == 0 || height == 0 {
                 continue;
             }
             if let Some(pos) = image_delta.pos {
-                if let Some(tex) = self.textures.get(id) {
-                    upload_region(tex, pos[0], pos[1], width, height, &rgba);
+                if let Some(entry) = self.textures.get_mut(id) {
+                    entry.nearest = nearest;
+                    upload_region(&entry.tex, pos[0], pos[1], width, height, &rgba);
                     continue;
                 }
             }
@@ -71,7 +79,7 @@ impl HudPass {
                 .newTextureWithDescriptor(&desc)
                 .ok_or_else(|| "分配 egui 纹理失败".to_string())?;
             upload_region(&tex, 0, 0, width, height, &rgba);
-            self.textures.insert(*id, tex);
+            self.textures.insert(*id, HudTexture { tex, nearest });
         }
         for id in &delta.free {
             self.textures.remove(id);
@@ -125,7 +133,6 @@ impl HudPass {
                 u_bytes.len(),
                 0,
             );
-            encoder.setFragmentSamplerState_atIndex(Some(&self.sampler), 0);
         }
 
         let mut drawn = 0u32;
@@ -136,7 +143,7 @@ impl HudPass {
             if mesh.vertices.is_empty() || mesh.indices.is_empty() {
                 continue;
             }
-            let Some(tex) = self.textures.get(&mesh.texture_id) else {
+            let Some(entry) = self.textures.get(&mesh.texture_id) else {
                 continue;
             };
             let Some(scissor) = clip_rect_to_scissor(clipped.clip_rect, output_size, ppp) else {
@@ -181,11 +188,17 @@ impl HudPass {
             }) else {
                 continue;
             };
+            let sampler = if entry.nearest {
+                &self.samplers.nearest
+            } else {
+                &self.samplers.linear
+            };
             encoder.setScissorRect(scissor);
-            // SAFETY: 顶点/索引缓冲和纹理全部属于同一设备，索引数量与缓冲一致。
+            // SAFETY: 顶点/索引缓冲、纹理与采样器全部属于同一设备，索引数量与缓冲一致。
             unsafe {
                 encoder.setVertexBuffer_offset_atIndex(Some(&vb), 0, 1);
-                encoder.setFragmentTexture_atIndex(Some(tex), 0);
+                encoder.setFragmentTexture_atIndex(Some(&entry.tex), 0);
+                encoder.setFragmentSamplerState_atIndex(Some(sampler), 0);
                 encoder.drawIndexedPrimitives_indexCount_indexType_indexBuffer_indexBufferOffset(
                     MTLPrimitiveType::Triangle,
                     mesh.indices.len(),

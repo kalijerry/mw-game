@@ -25,6 +25,17 @@ impl FactoryHost {
         Self::for_plan_ordered(plan, registry, time, &tables, store)
     }
 
+    /// 判断指定额外维度存档命名空间里是否已有工厂状态或区域文件（空维度可延迟装配）。
+    pub(in crate::authority) fn has_saved(store: &mut DirStore, slug: &str) -> Result<bool> {
+        if domain::load_rev(store)? != 0 || clock::load(store)?.is_some() {
+            return Ok(true);
+        }
+        Ok(match chunks::load(store)? {
+            Some(list) => !list.is_empty(),
+            None => chunks::has_dim_regions(store.dir(), slug),
+        })
+    }
+
     /// 按装配计划开服：计划里没有机器包时为 `None`。`tables` 是这次开服建好的
     /// 物品与配方表，编号与玩家背包用的一致。
     pub(in crate::authority) fn for_plan_ordered(

@@ -14,9 +14,8 @@ impl LogisticsSystem {
         let mut w = Writer::new();
         if items {
             let i = self
-                .item_links
-                .iter()
-                .position(|l| (l.src_pos, l.dst_pos) == (src, dst))
+                .schedule
+                .find(&self.item_links, src, dst)
                 .ok_or("物品线不存在")?;
             let mut old = self.item_links.remove(i);
             self.schedule.remove(i, &old);

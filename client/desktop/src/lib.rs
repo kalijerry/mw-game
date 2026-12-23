@@ -36,6 +36,7 @@ mod survival;
 mod tag_palette;
 #[cfg(feature = "factory")]
 mod tag_plates;
+#[cfg(feature = "factory")]
 mod tool_world;
 mod top_effects;
 mod trace;

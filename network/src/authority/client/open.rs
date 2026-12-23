@@ -22,6 +22,7 @@ impl LiveClient {
             outbox: Outbox::new(),
             scope: Mutex::new(DimScope::main()),
             tables: Default::default(),
+            local_tables: Default::default(),
         }
     }
 }

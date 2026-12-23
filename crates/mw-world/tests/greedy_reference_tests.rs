@@ -126,14 +126,21 @@ impl ChunkMesher for Checking {
     }
 }
 
-const DETAILS: [MeshDetail; 2] = [
+const DETAILS: [MeshDetail; 3] = [
     MeshDetail {
         bushy_leaves: false,
         cover: 0,
+        carpet: false,
     },
     MeshDetail {
         bushy_leaves: true,
         cover: 3,
+        carpet: false,
+    },
+    MeshDetail {
+        bushy_leaves: false,
+        cover: 2,
+        carpet: true,
     },
 ];
 

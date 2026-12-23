@@ -55,3 +55,11 @@
 - 绘制模块只返回图像（`PIL.Image`），不写文件；写文件和命名只在 `gen_default_pack` 与 `pack_manifest`。
 - 贴图名称是模块之间唯一的接口：方块条目引用贴图名，校验器核对文件存在。新增贴图要同时登记在清单里。
 - 每个手写源文件不超过 300 行、24 KiB（仓库统一规则）。
+
+## 提交一批手绘物品图标
+
+默认包里的图是生成结果，只换 PNG 会被下次生成盖回去，“材质包一致性”检查也过不了。每批图标的 PR 要做：
+
+1. 把图放进 `assets/packs/default/textures/item/`。
+2. 新增 `tools/pack_handdrawn_items_<PR 或批次号>.txt`，一行一个图标名（不带 `.png`）。每批单独一个文件，不改别人的。
+3. 在仓库根目录依次运行 `tools/gen_default_pack.py`、`tools/gen_modern_pack.py`，把它们改到的文件一起提交。有些图标是照抄别的图，会跟着变。

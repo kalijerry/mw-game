@@ -16,7 +16,7 @@ use mw_ui::{
     loading_screen::{LoadingAction, LoadingKind, LoadingPhase, LoadingScreen},
     DrawList, Settings,
 };
-use mw_uipaint::{paint, FlatIcons, Translator};
+use mw_uipaint::{paint_with_skin, FlatIcons, Translator};
 use state::{LoadStep, LoadingCoordinator};
 use std::path::PathBuf;
 use std::sync::atomic::{AtomicBool, Ordering};
@@ -248,18 +248,23 @@ impl LoadingScene {
             }
             let view = (points.0 / scale, points.1 / scale);
             let (input, time) = c.input(|i| (i.events.clone(), i.time));
+            let tick = mw_ui::UiEvent::Tick {
+                dt: mw_ui::clamp_dt(dt),
+            };
+            cancel |= self.screen.event(view, &tick) == Some(LoadingAction::Cancel);
             for ev in self.translator.translate(&input, time, false) {
                 cancel |= self.screen.event(view, &ev) == Some(LoadingAction::Cancel);
             }
             self.shell.sfx.play_ui_sounds(self.screen.take_sounds());
             self.screen.draw(view, &self.settings, &mut list);
             let layer = egui::LayerId::new(egui::Order::Foreground, egui::Id::new("mw-loading"));
-            paint(
+            paint_with_skin(
                 &c.layer_painter(layer),
                 &list,
                 scale,
                 egui::Vec2::ZERO,
                 &FlatIcons,
+                Some(&self.shell.skin),
             );
         });
         if cancel {

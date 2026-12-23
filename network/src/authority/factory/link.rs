@@ -191,6 +191,7 @@ pub(in crate::authority) fn redo(
     let (_, dim) = split_qualified(name)?;
     let note = decode(stage).map_err(|e| anyhow!("circuit link: {e}"))?;
     st.in_dim(&dim, |st| {
+        st.ensure_factory()?;
         ensure!(st.circuit.link.rev + 1 == post_rev, "circuit link replay");
         let host = st.factory.as_mut().context("factory not mounted")?;
         // 不先同步地形：现场也是先收读数，下一次推进才看到方块变化。

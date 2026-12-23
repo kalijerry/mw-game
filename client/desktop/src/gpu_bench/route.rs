@@ -51,7 +51,7 @@ impl Bench<'_> {
     /// 推进到区块生成、光照、网格都空闲。游戏时间步长为零，机位和世界不动。
     fn settle(&mut self) -> Result<(), String> {
         // 换档会重新安装远景，跨机位也可能切换高度场。等后台算完再预热。
-        crate::top_effects::ready(self.gpu, &mut self.world.game);
+        crate::top_effects::ready(self.gpu, &self.world.game);
         let deadline = Instant::now() + SETTLE_LIMIT;
         let mut calm = 0;
         let mut loaded = 0;
@@ -61,7 +61,7 @@ impl Bench<'_> {
             }
             let mut out = self.world.frame(&FrameInput::default(), 0.);
             let quiet = out.meshes.is_empty();
-            crate::top_effects::sync(self.gpu, &mut self.world.game);
+            crate::top_effects::sync(self.gpu, &self.world.game);
             let spaces = view::upload(self.gpu, &mut self.world.game, &mut out);
             let s = self.world.game.stats();
             let busy = s.generating + s.meshing + s.lighting > 0;
@@ -86,14 +86,9 @@ impl Bench<'_> {
     fn arrive(&mut self, s: &Station) -> Result<(), String> {
         // 服务端那边也要到位，不然会按“走得太快”把人拉回去。
         let at = self.base + s.offset;
-        // 地下的机位要先在服务端挖出站人的两格，不然不让传过去。
+        // 地下的机位要先挖出站人的地方。
         if s.offset.y < 0. {
-            let cell = mw_player::cell_at(at.as_dvec3());
-            for dy in 0..2 {
-                let (x, y, z) = (cell.x, cell.y + dy, cell.z);
-                self.world
-                    .command(&format!("/setblock {x} {y} {z} base:air"))?;
-            }
+            self.world.carve(at)?;
         }
         self.world.travel(at)?;
         self.place(s, 0);
@@ -108,7 +103,7 @@ impl Bench<'_> {
     fn draw(&mut self, s: &Station, frame: usize, shot: Option<&Path>) -> Result<Sample, String> {
         self.place(s, frame);
         let mut out = self.world.frame(&FrameInput::default(), 0.);
-        crate::top_effects::sync(self.gpu, &mut self.world.game);
+        crate::top_effects::sync(self.gpu, &self.world.game);
         view::upload(self.gpu, &mut self.world.game, &mut out);
         let size = self.now.as_ref().map_or([1, 1], |c| c.size);
         let ctx = egui::Context::default();
@@ -224,7 +219,8 @@ pub(super) fn run(
     bench.world.command("/gamemode creative")?;
     // 先在出生点落稳，再以落脚点为基准摆机位。
     bench.settle()?;
-    bench.base = bench.world.game.player().body.pos.as_vec3();
+    // 机位高度和以前的结果对齐：旧单机开局停在出生点上方一格。
+    bench.base = bench.world.game.player().body.pos.as_vec3() + Vec3::Y;
     let mut series: Vec<Series> = Vec::new();
     let mut notes: Vec<String> = Vec::new();
     let mut progress = Progress::new(plan, &stations);

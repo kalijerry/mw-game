@@ -53,6 +53,7 @@ fn mesh(w: &World, r: &Registry, bushy_leaves: bool) -> MeshData {
     let detail = MeshDetail {
         bushy_leaves,
         cover: 0,
+        carpet: false,
     };
     GreedyMesher
         .mesh_detail(w, r, ChunkPos::new(0, 0, 0), detail)

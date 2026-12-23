@@ -128,10 +128,11 @@ pub fn act(s: &mut Session, req: &Value) -> Value {
                 mode: s.mode,
             };
             if let Some(note) = s.game.pick_look(&mut surv, target, eye, dir) {
-                s.events.push(s.game.clock_ms(), "notice", note);
+                s.events.push(s.clock_ms(), "notice", note);
             }
         }
     }
+    s.sync();
     let events: Vec<Value> = s
         .events
         .since(since_seq)
@@ -159,6 +160,7 @@ pub fn wait(s: &mut Session, req: &Value) -> Value {
     for _ in 0..steps {
         s.step(&FrameInput::default());
     }
+    s.sync();
     let events: Vec<Value> = s
         .events
         .since(since_seq)
@@ -192,6 +194,7 @@ pub fn interact(s: &mut Session, req: &Value) -> Value {
         ..FrameInput::default()
     };
     s.flush(&inp);
+    s.sync();
     json!({
         "ok": true,
         "window": s.window.as_ref().map(OpenWindow::screen_name),

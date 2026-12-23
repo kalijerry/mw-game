@@ -52,7 +52,7 @@ python3 -B tools/check_names.py
 python3 -B tools/ci/local.py   # 只跑和改动有关的关键集成测试
 ```
 
-格式、clippy、单元测试交给 PR 检查，详见 [CONTRIBUTING.md](../../CONTRIBUTING.md)。三个工作区都用 Rust 1.92.0。
+clippy 和单元测试交给 PR 检查（local.py 会先查格式和 64 位编译），详见 [CONTRIBUTING.md](../../CONTRIBUTING.md)。三个工作区都用 Rust 1.92.0。
 
 ## 常见坑
 
