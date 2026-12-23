@@ -17,7 +17,7 @@ use mw_session::{OpId, PlayerId};
 
 #[allow(dead_code)]
 mod support;
-use support::chests::make_save;
+use support::chests::{make_save, stored};
 use support::{give, POS};
 
 const TICKET: [u8; 32] = [53; 32];
@@ -49,7 +49,7 @@ fn items() -> Result<ItemRegistry> {
 async fn a_drawer_takes_three_depth_kits_and_no_more() -> Result<()> {
     let home = tempfile::tempdir()?;
     let dir = home.path().join("save");
-    make_save(&dir, None)?;
+    let blocks = make_save(&dir, None)?;
     let id = Identity::load_or_create(&home.path().join("id"))?;
     let mut grants = AuthorityGrants::new();
     grants.grant(hash_ticket(&TICKET), PlayerId(7), 1, POS)?;
@@ -93,5 +93,9 @@ async fn a_drawer_takes_three_depth_kits_and_no_more() -> Result<()> {
     let inv = mw_player_store::decode_inv(&items, &snap.data)?;
     let kit = items.id("drawer_depth_kit").context("kit item")?;
     assert_eq!(inv.inv.count(kit), 1);
+    // 每格容量 2304 加三份，落了盘。
+    auth.save_at_boundary(&dir)?;
+    let all = stored(&dir, &blocks)?;
+    assert_eq!(all.get(AT).and_then(|c| c.slot_cap()), Some(9216));
     Ok(())
 }

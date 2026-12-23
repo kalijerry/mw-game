@@ -67,6 +67,7 @@ pub struct Ui {
     /// 刚离开的界面还没被取走的格子操作（关窗时的退回记录）。
     pub(crate) left_ops: Vec<crate::slot_ops::SlotOp>,
     pub(crate) dock: crate::lookup_dock::LookupDock,
+    pub(crate) rail: crate::bookmark_rail::BookmarkRail,
     pub(crate) bookmarks: mw_items::BookmarkStore,
     pub(crate) overlay_hidden: bool,
     /// 叠在当前界面上的生产流程图。
@@ -105,6 +106,7 @@ impl Ui {
             scope: UiScope::default(),
             left_ops: Vec::new(),
             dock: Default::default(),
+            rail: Default::default(),
             bookmarks,
             overlay_hidden: false,
             flow: None,
@@ -114,8 +116,7 @@ impl Ui {
         }
     }
 
-    /// 窗口尺寸变化。尺寸为逻辑像素，即窗口像素除以界面缩放。暂停菜单就地重新布局，
-    /// 其他界面关闭，避免布局过期。
+    /// 窗口尺寸变化。尺寸为逻辑像素，即窗口像素除以界面缩放。暂停菜单就地重新布局，其他界面关闭，避免布局过期。
     /// 手柄改键页是否正在等待手柄按键。
     pub fn listening_pad(&self) -> bool {
         matches!(&self.screen, Screen::Menu(m) if m.listening_pad())

@@ -112,7 +112,10 @@ def jointed(depth, smooth, joint=0.16, lift=0, vary=0, groove=0, fiber=0):
             k, r, rough = own[x, y], rank[y][x], 0
             if fiber and art.w > 16:
                 rough = hash01((x + int(hash01(y, 7, 913) * 9)) // fiber, y, 915) < 0.3
-            return smooth + vary * k + 28 * r - 34 * rough, 0, 0, FACE - round(k * 3) / 3 * lift - groove * (r == 0)
+            # Fine tiles keep every stroke of a piece within a narrow band of polish: split into a dull and a
+            # smooth group, a flame close by lights one and skips the other, and the board looks chipped.
+            polish = 18 + 10 * r - 6 * rough if fiber and art.w > 16 else 28 * r
+            return smooth + vary * k + polish, 0, 0, FACE - round(k * 3) / 3 * lift - groove * (r == 0)
         return art.paint(pixel)
     return kind
 
