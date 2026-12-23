@@ -174,15 +174,9 @@ impl SyncService {
         let mut request = vec![0; len];
         reader.read_exact(&mut request).await?;
         let (_, kind, mut payload) = wire(mw_wire::open(&request))?;
-        ensure!(kind == Kind::Request && payload.len() > 52, "invalid query");
+        ensure!(kind == Kind::Request, "invalid query");
         let op = OpId(u64::from_le_bytes(take(&mut payload)?));
-        let [x, y, z] = [
-            take(&mut payload)?,
-            take(&mut payload)?,
-            take(&mut payload)?,
-        ]
-        .map(i32::from_le_bytes);
-        let pos = ChunkPos::new(x, y, z);
+        let pos = crate::coords::take_chunk(&mut payload)?;
         let base = take::<32>(&mut payload)?;
         let scope = DimScope::decode(payload)?;
         let (player, generation) = (self.authorize)(&ticket, pos).context("access denied")?;

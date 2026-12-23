@@ -37,27 +37,21 @@ impl CrewHost {
         for (player, work) in &self.works {
             let tasks = work.crew.pending();
             w.u64(player.0);
-            cell(&mut w, work.crew.home().unwrap_or_default());
+            w.coords(work.crew.home().unwrap_or_default());
             w.u8(u8::from(work.creative));
             w.bytes(work.material.as_deref().unwrap_or_default().as_bytes());
             w.u32(tasks.len() as u32);
             for task in tasks {
-                cell(&mut w, task.pos);
+                w.coords(task.pos);
                 w.u8(u8::from(task.fill));
             }
             let build = work.build.as_ref().map(|b| (b.depot, Build::encode(b)));
             let (depot, queue) = build.or_else(|| work.saved.clone()).unwrap_or_default();
-            cell(&mut w, depot);
+            w.coords(depot);
             w.bytes(&queue);
         }
         store.write_state(CREWS_DOMAIN, &w.finish())?;
         Ok(())
-    }
-}
-
-fn cell(w: &mut Writer, pos: [i32; 3]) {
-    for v in pos {
-        w.i32(v);
     }
 }
 
@@ -66,7 +60,7 @@ fn decode(bytes: &[u8]) -> Result<BTreeMap<PlayerId, Work>, String> {
     let mut out = BTreeMap::new();
     for _ in 0..r.u32()? {
         let player = PlayerId(r.u64()?);
-        let home = [r.i32()?, r.i32()?, r.i32()?];
+        let home = r.coords()?;
         let creative = r.u8()? != 0;
         let name = String::from_utf8(r.bytes()?.to_vec()).map_err(|e| e.to_string())?;
         let count = r.u32()? as usize;
@@ -75,11 +69,11 @@ fn decode(bytes: &[u8]) -> Result<BTreeMap<PlayerId, Work>, String> {
         }
         let mut tasks = Vec::new();
         for _ in 0..count {
-            let pos = [r.i32()?, r.i32()?, r.i32()?];
+            let pos = r.coords()?;
             let fill = r.u8()? != 0;
             tasks.push(Task { pos, fill });
         }
-        let depot = [r.i32()?, r.i32()?, r.i32()?];
+        let depot = r.coords()?;
         let saved = Some((depot, r.bytes()?.to_vec())).filter(|(_, q)| !q.is_empty());
         // 只剩返航的队伍不用再派。
         if tasks.is_empty() && saved.is_none() {

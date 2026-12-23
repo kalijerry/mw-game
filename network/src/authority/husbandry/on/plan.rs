@@ -14,7 +14,7 @@ use mw_mod_husbandry::host::{TroughUse, FODDER_ITEM, TROUGH_BLOCK};
 use mw_mod_player::{Intent, Mode, Op, PlayerDomain, PlayerStage};
 use mw_runtime::action::{Domain, Ledger, ResKey};
 use mw_session::PlayerId;
-use mw_world::{BlockId, ChunkPos, CHUNK_SIZE};
+use mw_world::{BlockId, BlockPos, Coord};
 
 /// 命令开始前清掉上一次遗留的草稿。
 pub(in crate::authority) fn begin(st: &mut AuthorityState) {
@@ -25,7 +25,7 @@ pub(in crate::authority) fn begin(st: &mut AuthorityState) {
 
 /// 拆除命令的目标：提交后目标格已是空气，所以提交前先记下是什么。
 pub(in crate::authority) struct Broken {
-    pos: [i32; 3],
+    pos: [Coord; 3],
 }
 
 /// 拆除命令指向饲槽时记下目标。
@@ -38,10 +38,9 @@ pub(in crate::authority) fn peek_break(
         return None;
     };
     let (_, snap) = st.world.snapshot_of::<TerrainSnapshot>(TERRAIN_ID)?;
-    let [x, y, z] = pos.map(|v| v.div_euclid(CHUNK_SIZE));
-    let chunk = snap.chunks.get(&ChunkPos::new(x, y, z))?;
-    let local = mw_world::BlockPos::new(pos[0], pos[1], pos[2]).local();
-    let name = st.block_names.get(chunk.get(local).0 as usize)?;
+    let at = BlockPos::new(pos[0], pos[1], pos[2]);
+    let chunk = snap.chunks.get(&at.chunk())?;
+    let name = st.block_names.get(chunk.get(at.local()).0 as usize)?;
     (name == TROUGH_BLOCK).then_some(Broken { pos })
 }
 
@@ -65,7 +64,7 @@ pub(in crate::authority) fn plan_use(
     st: &mut AuthorityState,
     views: &BaseViews<'_>,
     player: PlayerId,
-    pos: [i32; 3],
+    pos: [Coord; 3],
     expect_rev: u64,
     now: u64,
 ) -> Result<Option<Planned>> {
@@ -88,7 +87,7 @@ pub(in crate::authority) fn plan_use(
     let creative = core.mode == Mode::Creative;
     // 与基础规则同样的触达与视线核对：目标是被作用的实心方块。
     let eye = views.eye(player.0).context("player missing")?;
-    let boxes = |p: [i32; 3]| {
+    let boxes = |p: [Coord; 3]| {
         if views.terrain.solid(p) {
             vec![mw_world::state::Aabb::FULL]
         } else {
@@ -97,11 +96,7 @@ pub(in crate::authority) fn plan_use(
     };
     check_aim_within(views.reach(player.0), eye, pos, Sight::Block, &boxes)
         .map_err(|r| anyhow!("rejected: {r:?}"))?;
-    let chunk = ChunkPos::new(
-        pos[0].div_euclid(CHUNK_SIZE),
-        pos[1].div_euclid(CHUNK_SIZE),
-        pos[2].div_euclid(CHUNK_SIZE),
-    );
+    let chunk = BlockPos::new(pos[0], pos[1], pos[2]).chunk();
     if expect_rev != 0 && views.terrain.chunk_rev([chunk.x, chunk.y, chunk.z]) != Some(expect_rev) {
         bail!("stale chunk revision");
     }

@@ -70,7 +70,7 @@ pub enum SessionCmd {
         /// 村民编号。
         id: u64,
         /// 落脚点（毫米）。
-        pos_mm: [i32; 3],
+        pos_mm: [mw_world::Coord; 3],
         /// 货单条目名。
         offer: String,
     },
@@ -81,7 +81,7 @@ pub enum SessionCmd {
         /// 实体编号。
         id: u64,
         /// 放置点（毫米）。
-        pos_mm: [i32; 3],
+        pos_mm: [mw_world::Coord; 3],
     },
     /// 载具的出发、上、下、停和放下整车。见 [`AuthorityCommand::Vehicle`]。
     Vehicle {

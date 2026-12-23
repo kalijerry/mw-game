@@ -4,7 +4,7 @@
 //! 暂存快照都不再被承认，重新授权得到更大的新代次，客户端必须重新取完整快照。
 
 use mw_session::PlayerId;
-use mw_world::ChunkPos;
+use mw_world::{ChunkPos, Coord};
 use std::collections::BTreeMap;
 
 /// 鉴权结果。
@@ -117,12 +117,12 @@ impl Subscriptions {
 }
 
 const MIN: ChunkPos = ChunkPos {
-    x: i32::MIN,
-    y: i32::MIN,
-    z: i32::MIN,
+    x: Coord::MIN,
+    y: Coord::MIN,
+    z: Coord::MIN,
 };
 const MAX: ChunkPos = ChunkPos {
-    x: i32::MAX,
-    y: i32::MAX,
-    z: i32::MAX,
+    x: Coord::MAX,
+    y: Coord::MAX,
+    z: Coord::MAX,
 };

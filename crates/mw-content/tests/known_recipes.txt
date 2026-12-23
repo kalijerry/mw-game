@@ -4,12 +4,6 @@ alloyer_t1 ingot_electrum 1
 alloyer_t1 ingot_nichrome 1
 alloyer_t1 ingot_solder 1
 assembler actuator_t1 1
-assembler actuator_t2 1
-assembler actuator_t3 1
-assembler actuator_t4 1
-assembler actuator_t5 1
-assembler actuator_t6 1
-assembler actuator_t7 1
 assembler air_separator_t2 1
 assembler air_separator_t3 1
 assembler air_separator_t4 1
@@ -418,8 +412,6 @@ charge_pad_t3 cell_t1 1
 charge_pad_t3 cell_t2 1
 charge_pad_t3 cell_t3 1
 component_line_controller_t3 actuator_t1 1
-component_line_controller_t3 actuator_t2 1
-component_line_controller_t3 actuator_t3 1
 component_line_controller_t3 casing_t1 1
 component_line_controller_t3 control_board_t1 1
 component_line_controller_t3 drive_t1 1

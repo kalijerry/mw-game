@@ -2,7 +2,7 @@
 
 use crate::authority::state::AuthorityState;
 use mw_crew::{depot_cells, pick_held};
-use mw_world::{BlockPos, ChunkPos};
+use mw_world::{BlockPos, ChunkPos, Coord};
 use std::collections::HashSet;
 
 /// 多久重新挑一次，毫秒游戏时间。
@@ -36,11 +36,11 @@ impl AuthorityState {
                 return Ok(());
             }
         }
-        let at = |[x, y, z]: [i32; 3]| BlockPos::new(x, y, z).chunk();
+        let at = |[x, y, z]: [Coord; 3]| BlockPos::new(x, y, z).chunk();
         let host = &self.wildlife.crews;
         let mut held = HashSet::new();
         for work in host.works.values() {
-            let mut depots: Vec<[i32; 3]> = work.crew.home().into_iter().collect();
+            let mut depots: Vec<[Coord; 3]> = work.crew.home().into_iter().collect();
             let mut sites: Vec<ChunkPos> = work.crew.pending().iter().map(|t| at(t.pos)).collect();
             if let Some(build) = &work.build {
                 depots.push(build.depot);
