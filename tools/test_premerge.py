@@ -153,6 +153,14 @@ class QuickMergeTest(unittest.TestCase):
         self.assertEqual(self.quick([check("names", "success")], {"mergeable": False}), (2, []))
         self.assertEqual(self.quick([check("names", "success")], files=["crates/a/src/lib.rs"]), (2, []))
 
+    def test_files_too_long_after_merging_are_caught(self):
+        def fake_run(*args, **_kwargs):
+            out = {"merge-tree": "tree0\n", "show": "x\n" * 301}.get(args[1], "")
+            return subprocess.CompletedProcess([], 0, out, "")
+
+        over = premerge.quick_merge.too_long(fake_run, 42, ["a.rs", "notes.md"])
+        self.assertEqual(over, ["a.rs（301 行、602 字节）"])
+
     def test_a_simultaneous_merge_is_retried(self):
         busy = subprocess.CompletedProcess([], 1, "", "Base branch was modified")
         ok = subprocess.CompletedProcess([], 0, "", "")
