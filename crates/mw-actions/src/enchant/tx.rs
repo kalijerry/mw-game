@@ -9,6 +9,7 @@ use mw_items::{ItemRegistry, ItemStack};
 use mw_mod_player::{Op, Plan, PlayerDomain, PlayerStage, PlayersState};
 use mw_mod_terrain::TerrainRead;
 use mw_runtime::action::{Domain, Reject, ResKey};
+use mw_world::Coord;
 
 pub use super::tx_inscribe::{preview_at, scan_table_resonance};
 
@@ -18,7 +19,7 @@ pub enum EnchantOp {
     /// 铭刻台按路线序号对主背包 `slot` 的装备或 `blank_scroll` 执行铭刻。
     Inscribe {
         /// 铭刻台方块坐标。
-        table_pos: [i32; 3],
+        table_pos: [Coord; 3],
         /// 主背包槽位号。
         slot: u16,
         /// 候选路线下标（0 稳健、1 专精、2 禁忌冒险）。
@@ -29,12 +30,12 @@ pub enum EnchantOp {
     /// 铭刻台手动重调候选池（`10 xp + quartz × 1`，推进 `ench_nonce += 1`）。
     Retune {
         /// 铭刻台方块坐标。
-        table_pos: [i32; 3],
+        table_pos: [Coord; 3],
     },
     /// 重铸融合台：从 `src_slot`（卷轴或源装备）转移/合并 `entry_id` 至 `dst_slot`。
     Transfer {
         /// 融合台方块坐标。
-        forge_pos: [i32; 3],
+        forge_pos: [Coord; 3],
         /// 目标装备主背包槽位。
         dst_slot: u16,
         /// 源卷轴或源装备主背包槽位。
@@ -45,7 +46,7 @@ pub enum EnchantOp {
     /// 重铸融合台：同级升阶（`L + L -> L + 1`）。
     Upgrade {
         /// 融合台方块坐标。
-        forge_pos: [i32; 3],
+        forge_pos: [Coord; 3],
         /// 目标装备主背包槽位。
         dst_slot: u16,
         /// 源卷轴或源装备主背包槽位。
@@ -56,7 +57,7 @@ pub enum EnchantOp {
     /// 重铸融合台：印模拓印（`imprints_used < 2`，产出 `imprints_used = 2` 的单条铭文卷轴）。
     Imprint {
         /// 融合台方块坐标。
-        forge_pos: [i32; 3],
+        forge_pos: [Coord; 3],
         /// 源装备主背包槽位。
         src_slot: u16,
         /// 要拓印的词条 ID。
@@ -65,7 +66,7 @@ pub enum EnchantOp {
     /// 祛魔解刻台：净洗常规词条（返还 `500‰` 历练）或净化禁忌刻痕（收取 `15 xp`）。
     Cleanse {
         /// 祛魔台方块坐标。
-        basin_pos: [i32; 3],
+        basin_pos: [Coord; 3],
         /// 装备主背包槽位。
         slot: u16,
         /// 要移除的词条 ID。
@@ -74,7 +75,7 @@ pub enum EnchantOp {
     /// 祛魔解刻台：抽印词条为单条铭文卷轴（继承源装备 `imprints_used`）。
     Extract {
         /// 祛魔台方块坐标。
-        basin_pos: [i32; 3],
+        basin_pos: [Coord; 3],
         /// 源装备主背包槽位。
         src_slot: u16,
         /// 要抽印的词条 ID。
@@ -117,7 +118,7 @@ pub(super) fn map_ench_err(err: EnchantError) -> Reject {
 
 pub(super) fn require_station(
     terrain: &dyn TerrainRead,
-    pos: [i32; 3],
+    pos: [Coord; 3],
     kind: EnchantStation,
 ) -> Result<(), Reject> {
     let block = terrain.block(pos).ok_or(Reject::Missing)?;

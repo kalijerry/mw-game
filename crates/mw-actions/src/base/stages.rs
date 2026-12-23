@@ -4,6 +4,7 @@ use mw_mod_containers::{ContainersStage, Plan as ContainersPlan};
 use mw_mod_drops::{DropsStage, Plan as DropsPlan};
 use mw_mod_player::{Plan as PlayerPlan, PlayerStage};
 use mw_mod_terrain::{TerrainPlan, TerrainStage};
+use mw_world::Coord;
 
 /// 玩家域在一次操作里的有序计划。一个操作可能对同一玩家做多步（磨损、掉落入包）。
 pub type PlayerPlans = Vec<PlayerPlan>;
@@ -26,7 +27,7 @@ pub struct BaseStages {
 pub struct BasePlans {
     pub(crate) disposal: Option<super::disposal::Plan>,
     /// 单格归属或授权变更。内部 None 表示拆除。
-    pub access: Option<([i32; 3], Option<mw_mod_containers::Access>)>,
+    pub access: Option<([Coord; 3], Option<mw_mod_containers::Access>)>,
     /// 玩家域计划，按应用顺序。
     pub player: Option<PlayerPlans>,
     /// 地形域计划。

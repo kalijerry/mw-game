@@ -5,13 +5,14 @@ use mw_items::{ItemRegistry, ItemStack};
 use mw_mod_player::{PlayerCore, PlayersState, Pose};
 use mw_mod_terrain::{BlockPos, BreakSpec, TerrainRead};
 use mw_world::BlockId;
+use mw_world::Coord;
 use std::collections::BTreeMap;
 use std::sync::Arc;
 
 pub const ME: u64 = 1;
-pub const TABLE: [i32; 3] = [0, 64, 0];
-pub const FORGE: [i32; 3] = [2, 64, 0];
-pub const BASIN: [i32; 3] = [4, 64, 0];
+pub const TABLE: [Coord; 3] = [0, 64, 0];
+pub const FORGE: [Coord; 3] = [2, 64, 0];
+pub const BASIN: [Coord; 3] = [4, 64, 0];
 
 #[derive(Default)]
 pub struct FakeTerrain {
@@ -35,7 +36,7 @@ impl TerrainRead for FakeTerrain {
     fn block(&self, pos: BlockPos) -> Option<BlockId> {
         self.ids.get(self.blocks.get(&pos)?).copied()
     }
-    fn chunk_rev(&self, _chunk: [i32; 3]) -> Option<u64> {
+    fn chunk_rev(&self, _chunk: [Coord; 3]) -> Option<u64> {
         Some(1)
     }
     fn break_spec(&self, block: BlockId) -> Option<BreakSpec> {

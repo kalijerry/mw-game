@@ -6,8 +6,9 @@ use basekit::*;
 use mw_actions::{spec, Action, HandoffKind, OpKind};
 use mw_mod_drops::DropsRead;
 use mw_runtime::action::{Pin, Place, Reason, Reject, Scope, ScopeKey};
+use mw_world::Coord;
 
-fn dig(pos: [i32; 3]) -> Action {
+fn dig(pos: [Coord; 3]) -> Action {
     Action::Break { pos, face: 5 }
 }
 

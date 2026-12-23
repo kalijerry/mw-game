@@ -27,6 +27,7 @@ pub use frequency::check_frequency_chest;
 pub use mw_mod_factory::{
     decode_bind, machine_tier, tier_name, FactoryOp, Kind, BIND_KEY, PROGRAM_KEY, SPECIMEN_REQUEST,
 };
+use mw_world::Coord;
 pub use request::FactoryRequest;
 pub use run::{is_remote_order, run_factory, FACTORY};
 pub use stages::{FactoryPlans, FactoryStages};
@@ -42,7 +43,7 @@ pub fn is_disk_program(spec: &str) -> bool {
 
 /// 只有手持同频袋和远程下单分支不需要地形快照。
 /// 手持物、身份、频码、绑定和距离仍由各自的动作核对。
-pub fn without_terrain(kind: Kind, pos: [i32; 3], spec: &str) -> bool {
+pub fn without_terrain(kind: Kind, pos: [Coord; 3], spec: &str) -> bool {
     is_remote_order(kind, spec)
         || (kind == Kind::Configure
             && pos == mw_mod_factory::frequency::HAND

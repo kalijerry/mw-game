@@ -8,11 +8,12 @@ use crate::{merge_allowed, Outcome, Part};
 use mw_mod_factory::frequency::{Command, Hand, Operation, Visit, DATA_KEY, HAND};
 use mw_mod_player::{Op, PlayerDomain};
 use mw_runtime::action::{Domain, Ledger, Pin, Place, Reason, Reject, ResKey, Scope};
+use mw_world::Coord;
 
 /// 直接查看实体箱与操作实体箱执行相同的触达及视线检查，远程访问需要付费开袋。
 pub fn check_frequency_chest(
     mut feet: [f32; 3],
-    pos: [i32; 3],
+    pos: [Coord; 3],
     boxes: &SightBoxes<'_>,
 ) -> Result<(), Reject> {
     feet[1] += mw_player::PlayerConfig::default().eye_height;

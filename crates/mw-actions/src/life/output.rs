@@ -1,11 +1,12 @@
 //! 回执字节与交接类别，只由请求与计划决定，原号重试得到同样的字节。
 //!
-//! 首字节：11 开门（附下半格 3 个 `i32`）、12 睡觉（附是否跳夜 `u8`）、
-//! 13 死亡（附状态 `u8`：0 空操作、1 已标记无遗物、2 已放遗物；再附箱位置 3 个 `i32` 与移入总件数 `u32`）、
+//! 首字节：11 开门（附下半格 3 个坐标，格式同 [`mw_runtime::put3`]）、12 睡觉（附是否跳夜 `u8`）、
+//! 13 死亡（附状态 `u8`：0 空操作、1 已标记无遗物、2 已放遗物；再附箱位置 3 个坐标 与移入总件数 `u32`）、
 //! 14 进食（附吃掉的件数 `u8`，恒为 1）、15 受伤与 16 推进（附是否死亡 `u8` 与死亡序号 `u64`）。均为小端。
 
 use super::{DieMode, LifeAction, LifePlans, LifeRequest};
 use crate::HandoffKind;
+use mw_runtime::put3;
 
 fn death(plans: &LifePlans) -> (u8, u64) {
     let d = plans.vitals.iter().find_map(|p| p.outcome.death);
@@ -17,7 +18,7 @@ pub(crate) fn output(req: &LifeRequest, plans: &LifePlans) -> Vec<u8> {
     match req.action {
         LifeAction::Door { lower } => {
             out.push(11);
-            lower.iter().for_each(|v| out.extend(v.to_le_bytes()));
+            put3(&mut out, lower);
         }
         LifeAction::Sleep { .. } => {
             out.push(12);
@@ -33,7 +34,7 @@ pub(crate) fn output(req: &LifeRequest, plans: &LifePlans) -> Vec<u8> {
             };
             out.push(state);
             let pos = relic.map_or([0; 3], |r| r.pos);
-            pos.iter().for_each(|v| out.extend(v.to_le_bytes()));
+            put3(&mut out, pos);
             out.extend(relic.map_or(0, |r| r.total()).to_le_bytes());
         }
         LifeAction::Eat { .. } => out.extend([14, 1]),

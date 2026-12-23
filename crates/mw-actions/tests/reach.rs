@@ -7,10 +7,11 @@ use mw_actions::reach::{
 use mw_player::{raycast, Medium, VoxelView};
 use mw_runtime::action::Reject;
 use mw_world::state::Aabb;
+use mw_world::Coord;
 
 const EYE: [f32; 3] = [0.5, 1.6, 0.5];
 
-fn wall(cells: &'static [[i32; 3]]) -> impl Fn([i32; 3]) -> bool {
+fn wall(cells: &'static [[Coord; 3]]) -> impl Fn([Coord; 3]) -> bool {
     move |p| cells.contains(&p)
 }
 
@@ -71,18 +72,18 @@ fn reach_measures_nearest_point_on_target_cube() {
 #[test]
 fn raycast_and_check_aim_agree_at_extreme_reach() {
     struct Single {
-        target: glam::IVec3,
+        target: mw_player::CellVec,
         local: Option<mw_player::Aabb>,
     }
     impl VoxelView for Single {
-        fn medium(&self, cell: glam::IVec3) -> Medium {
+        fn medium(&self, cell: mw_player::CellVec) -> Medium {
             if cell == self.target {
                 Medium::Solid
             } else {
                 Medium::Air
             }
         }
-        fn selection_boxes(&self, cell: glam::IVec3) -> Option<Vec<mw_player::Aabb>> {
+        fn selection_boxes(&self, cell: mw_player::CellVec) -> Option<Vec<mw_player::Aabb>> {
             (cell == self.target)
                 .then_some(self.local)
                 .flatten()
@@ -93,9 +94,9 @@ fn raycast_and_check_aim_agree_at_extreme_reach() {
     let reach = block_reach();
     // 整格方块：近面 4.8 <= 5.0，中心 5.3 > 5.0。
     let eye = [0.2, 1.5, 0.5];
-    let target = [5, 1, 0];
+    let target: [Coord; 3] = [5, 1, 0];
     let full_view = Single {
-        target: glam::IVec3::from_array(target),
+        target: mw_player::CellVec::from_array(target),
         local: None,
     };
     let hit = raycast(
@@ -106,7 +107,7 @@ fn raycast_and_check_aim_agree_at_extreme_reach() {
     )
     .expect("射线应当命中整格方块");
     assert_eq!(hit.cell.to_array(), target);
-    let full_boxes = |p: [i32; 3]| {
+    let full_boxes = |p: [Coord; 3]| {
         if p == target {
             vec![Aabb::FULL]
         } else {
@@ -120,12 +121,12 @@ fn raycast_and_check_aim_agree_at_extreme_reach() {
 
     // 薄方块：选择盒在格内 x=[13/32, 19/32]（≈[0.406, 0.594]），
     // 眼位 x=0.45 时选择盒近面 4.956 <= 5.0，整格中心 5.05 > 5.0。
-    let thin_target = [5, 1, 0];
+    let thin_target: [Coord; 3] = [5, 1, 0];
     let thin_eye = [0.45, 1.5, 0.5];
     let thin_box = Aabb::new([13, 0, 0], [19, 32, 32]);
     let (lo, hi) = thin_box.to_f32();
     let thin_view = Single {
-        target: glam::IVec3::from_array(thin_target),
+        target: mw_player::CellVec::from_array(thin_target),
         local: Some(mw_player::Aabb {
             min: glam::Vec3::from(lo).as_dvec3(),
             max: glam::Vec3::from(hi).as_dvec3(),
@@ -139,7 +140,7 @@ fn raycast_and_check_aim_agree_at_extreme_reach() {
     )
     .expect("射线应当命中薄方块");
     assert_eq!(thin_hit.cell.to_array(), thin_target);
-    let thin_boxes = |p: [i32; 3]| {
+    let thin_boxes = |p: [Coord; 3]| {
         if p == thin_target {
             vec![Aabb::FULL]
         } else {
@@ -163,7 +164,7 @@ fn pickup_uses_its_own_limit() {
 
 #[test]
 fn first_hit_must_be_the_target() {
-    let target = [3, 1, 0];
+    let target: [Coord; 3] = [3, 1, 0];
     let open = wall(&[[3, 1, 0]]);
     assert_eq!(check_sight(EYE, target, Sight::Block, &open), Ok(()));
     let blocked = wall(&[[3, 1, 0], [2, 1, 0]]);
@@ -200,11 +201,11 @@ fn placement_target_is_a_neighbour_of_the_first_hit() {
 #[test]
 fn far_block_on_flat_ground_is_visible_through_its_top_face() {
     // 地面是 y <= 0 的整层实心。眼位在地面上 1.62 米，目标是较远的一格地面。
-    let ground = |p: [i32; 3]| p[1] <= 0;
+    let ground = |p: [Coord; 3]| p[1] <= 0;
     let eye = [0.5, 1.62, 0.5];
     assert_eq!(check_aim(eye, [4, 0, 0], Sight::Block, &ground), Ok(()));
     // 地面方块的侧面不可见：目标在前面一格地面的后面且被挡住（上方还有一层墙）。
-    let roofed = |p: [i32; 3]| p[1] <= 0 || p[1] == 1;
+    let roofed = |p: [Coord; 3]| p[1] <= 0 || p[1] == 1;
     assert_eq!(
         check_aim(eye, [4, 0, 0], Sight::Block, &roofed),
         Err(Reject::NoLineOfSight)

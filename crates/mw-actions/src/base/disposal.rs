@@ -15,6 +15,7 @@ use mw_mod_containers::{
 };
 use mw_mod_player::Op;
 use mw_runtime::action::{Pin, Reject, ResKey, Scope, ScopeKey};
+use mw_world::Coord;
 
 const CONFIRM: u8 = 20;
 /// 取回目标点当前全部有效记录。
@@ -77,7 +78,7 @@ pub(crate) fn handles(kind: u8) -> bool {
 
 #[derive(Clone, Debug)]
 pub(crate) struct Plan {
-    pub pos: [i32; 3],
+    pub pos: [Coord; 3],
     pub site: Disposal,
     ops: Vec<Op>,
 }
@@ -114,7 +115,7 @@ pub fn confirm_bin(reg: &ItemRegistry, inv: &PlayerInv) -> Option<ContainerOp> {
     })
 }
 
-fn part(v: &BaseViews<'_>, pos: [i32; 3]) -> Part {
+fn part(v: &BaseViews<'_>, pos: [Coord; 3]) -> Part {
     let scope = Scope {
         domain: CONTAINERS_ID,
         key: ScopeKey::Block(pos),
@@ -130,7 +131,7 @@ fn part(v: &BaseViews<'_>, pos: [i32; 3]) -> Part {
     }
 }
 
-pub(super) fn clear(v: &BaseViews<'_>, pos: [i32; 3], plans: &mut BasePlans) -> Part {
+pub(super) fn clear(v: &BaseViews<'_>, pos: [Coord; 3], plans: &mut BasePlans) -> Part {
     plans.disposal = Some(Plan {
         pos,
         site: Disposal::default(),
@@ -143,7 +144,7 @@ pub(super) fn check(
     v: &BaseViews<'_>,
     req: &Request,
     domain: &str,
-    pos: [i32; 3],
+    pos: [Coord; 3],
     op: ContainerOp,
     plans: &mut BasePlans,
 ) -> Result<Part, Reject> {

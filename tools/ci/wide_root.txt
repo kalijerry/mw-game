@@ -1,3 +1,4 @@
+mw-actions
 mw-behavior
 mw-camera
 mw-casting
@@ -13,6 +14,7 @@ mw-coord
 mw-crew
 mw-crops
 mw-drops
+mw-enchant
 mw-enclosure
 mw-endgame
 mw-endgame-grid
@@ -42,6 +44,7 @@ mw-mod-drops
 mw-mod-economy
 mw-mod-endgame
 mw-mod-endgame-site
+mw-mod-environment
 mw-mod-expedition
 mw-mod-factory
 mw-mod-farm
@@ -68,6 +71,7 @@ mw-mod-survey
 mw-mod-terrain
 mw-mod-thermal
 mw-mod-vault
+mw-mod-vitals
 mw-mod-waypoints
 mw-mod-worldext
 mw-oredist

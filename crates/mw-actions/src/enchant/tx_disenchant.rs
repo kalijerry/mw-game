@@ -6,12 +6,13 @@ use mw_enchant::{encode_ench, plan_cleanse, plan_extract, ENCH_DATA_KEY};
 use mw_mod_player::{Op, PlayersState};
 use mw_mod_terrain::TerrainRead;
 use mw_runtime::action::{Reject, ResKey};
+use mw_world::Coord;
 
 pub(super) fn run_cleanse(
     players: &PlayersState,
     player: u64,
     terrain: &dyn TerrainRead,
-    basin_pos: [i32; 3],
+    basin_pos: [Coord; 3],
     slot: u16,
     entry_id: &str,
 ) -> Result<EnchantOutcome, Reject> {
@@ -72,7 +73,7 @@ pub(super) fn run_extract(
     players: &PlayersState,
     player: u64,
     terrain: &dyn TerrainRead,
-    basin_pos: [i32; 3],
+    basin_pos: [Coord; 3],
     src_slot: u16,
     entry_id: &str,
 ) -> Result<EnchantOutcome, Reject> {
