@@ -146,6 +146,13 @@
    "category": "block",
    "max_stack": 64,
    "color": 12159031
+  },
+  {
+   "key": "target_block",
+   "name": "靶块",
+   "category": "block",
+   "max_stack": 64,
+   "color": 13206600
   }
  ],
  "recipes": [
@@ -505,6 +512,23 @@
    "output": {
     "item": "indicator_lamp",
     "count": 2
+   }
+  },
+  {
+   "id": "target_block",
+   "station": "workbench",
+   "shape": [
+    " W ",
+    "WHW",
+    " W "
+   ],
+   "key": {
+    "W": "signal_wire",
+    "H": "fiber"
+   },
+   "output": {
+    "item": "target_block",
+    "count": 1
    }
   }
  ],
