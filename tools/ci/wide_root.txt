@@ -4,6 +4,8 @@ mw-casting
 mw-claims
 mw-combat
 mw-command
+mw-construct
+mw-controller
 mw-coord
 mw-crew
 mw-crops
@@ -12,6 +14,7 @@ mw-enclosure
 mw-endgame
 mw-endgame-grid
 mw-expedition
+mw-fleet
 mw-fluidfield
 mw-gridstore
 mw-hamlet
@@ -23,6 +26,7 @@ mw-mod-actors
 mw-mod-automation
 mw-mod-blast
 mw-mod-claims
+mw-mod-containers
 mw-mod-factory
 mw-mod-husbandry
 mw-mod-magic
@@ -33,6 +37,7 @@ mw-mod-terrain
 mw-mod-thermal
 mw-oredist
 mw-pathfind
+mw-plant-hall
 mw-plant-parts
 mw-player
 mw-player-store
@@ -46,11 +51,13 @@ mw-sea-lane
 mw-signal
 mw-sites
 mw-space-store
+mw-space-walk
 mw-structure
 mw-survey
 mw-telemetry
 mw-transport
 mw-vault
 mw-village
+mw-voyage
 mw-world
 mw-worldgen
