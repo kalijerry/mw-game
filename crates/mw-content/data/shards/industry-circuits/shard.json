@@ -1094,6 +1094,10 @@
   {"id": "base:yellowroom_window", "kind": "block", "fields": {"role": "window"}},
   {"id": "base:plant_filter_yellow", "kind": "block", "fields": {"role": "filter"}},
   {"id": "base:air_shower", "kind": "block", "fields": {"role": "door"}},
-  {"id": "base:plant_gauge", "kind": "block", "fields": {"role": "gauge"}}
+  {"id": "base:plant_gauge", "kind": "block", "fields": {"role": "gauge"}},
+  {"id": "base:alum_foil_mill_t4", "kind": "block", "tier": 4, "fields": {"role": "hall_device", "makes": "base:foil_aluminum"}},
+  {"id": "base:alum_profile_press_t4", "kind": "block", "tier": 4, "fields": {"role": "hall_device", "makes": "base:profile_aluminum"}},
+  {"id": "base:foil_aluminum", "kind": "item", "fields": {"role": "component"}},
+  {"id": "base:profile_aluminum", "kind": "item", "fields": {"role": "component"}}
  ]
 }

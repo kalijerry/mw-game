@@ -23,8 +23,8 @@ fn nothing_else_leaves(hall: &Hall, out: BlockPos) {
     }
 }
 
-/// 图纸 75 格结构合 10 个机身段，铆三批、喷三批；机翼 117 片做十批，尾舵 6 片一批，螺旋桨和陀螺仪各一个。
-/// 蒙皮用 24 + 40 + 2 = 66 张，拉九批；铝板 72 + 4，铝杆 12 + 20 + 1。料多给一倍，核心只给一个，正好出一架。
+/// 图纸 61 格结构合 8 个机身段，铆两批、喷两批；机翼 123 片做十一批，尾舵 6 片一批，螺旋桨和陀螺仪各一个。
+/// 料给足（含 6 台发动机与 123 片机翼），核心只给一个，正好出一架。
 #[test]
 fn the_hall_turns_aluminum_into_one_plane() {
     let (mut hall, ins, outs) = raise("air_hall");
@@ -37,7 +37,7 @@ fn the_hall_turns_aluminum_into_one_plane() {
         ("copper_plate", 4),
         ("glass", 2),
         ("vehicle_core", 1),
-        ("vehicle_engine", 8),
+        ("vehicle_engine", 12),
         ("vehicle_wheel", 6),
     ];
     stock(&mut hall, &ins, &goods);
@@ -46,8 +46,8 @@ fn the_hall_turns_aluminum_into_one_plane() {
     nothing_else_leaves(&hall, outs[0]);
 }
 
-/// 五档的路子不用铝：10 个机身段要喷 12 段，固化两批用 16 个筒段，铺四批用 32 束碳纤维和 8 份树脂，碳化 16 块塑料板。
-/// 其余部件给现成的，正好出一架。
+/// 五档的路子不用铝：8 个机身段喷两批，固化一批用 8 个筒段，铺两批用 16 束碳纤维和 4 份树脂，碳化 8 块塑料板。
+/// 其余部件给现成的（6 台发动机、123 片机翼），正好出一架。
 #[test]
 fn carbon_barrels_make_the_same_plane() {
     let (mut hall, ins, outs) = raise("air_hall");
@@ -57,9 +57,9 @@ fn carbon_barrels_make_the_same_plane() {
         ("paint_white", 3),
         ("glass", 1),
         ("vehicle_core", 1),
-        ("vehicle_engine", 4),
+        ("vehicle_engine", 6),
         ("vehicle_wheel", 3),
-        ("vehicle_wing", 117),
+        ("vehicle_wing", 123),
         ("vehicle_fin", 6),
         ("vehicle_propeller", 1),
         ("vehicle_gyro", 1),
@@ -80,7 +80,7 @@ fn the_shop_waits_for_a_missing_gyro() {
         ("paint_white", 6),
         ("glass", 1),
         ("vehicle_core", 1),
-        ("vehicle_engine", 4),
+        ("vehicle_engine", 6),
         ("vehicle_wheel", 3),
         ("vehicle_fin", 6),
         ("vehicle_propeller", 1),
