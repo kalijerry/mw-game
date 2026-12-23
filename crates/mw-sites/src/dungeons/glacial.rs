@@ -30,7 +30,7 @@ pub(crate) fn build(
     }
     out.set(Pass::Shell, [ax - 2, surf + 1, az + 2], m.snow, true);
     out.set(Pass::Fixtures, [ax + 2, surf + 1, az + 2], m.lantern, true);
-    out.entry_shaft([ax, az], surf, low_walk, m.permafrost, m.ladder, m.air);
+    out.entry_shaft([ax, az], surf, low_walk + 1, m.permafrost, m.ladder, m.air);
 
     // 2. 折线狭长裂谷主廊道（南北向 `Z = -26..=26`，宽 `±5`）。
     out.hollow(
@@ -110,10 +110,10 @@ pub(crate) fn build(
         out.set(Pass::Fixtures, [ax - 3, y, az + 14], m.ladder, true);
         out.set(Pass::Fixtures, [ax + 3, y, az - 18], m.ladder, true);
     }
-    // 高层悬空木栈桥纵贯南北构成捷径回环。
+    // 高层悬空木栈桥纵贯南北构成捷径回环（延伸至北端竖井口）。
     out.fill(
         Pass::Foundation,
-        [ax - 2, high_walk, az - 19],
+        [ax - 2, high_walk, az - 23],
         [ax + 2, high_walk, az + 19],
         m.planks,
         true,
@@ -192,5 +192,12 @@ pub(crate) fn build(
     let sx = ax;
     let sz = az - 22;
     let s_surf = height.surface(seed, sx, sz).clamp(high_walk + 4, 240);
-    out.entry_shaft([sx, sz], s_surf, high_walk, m.permafrost, m.ladder, m.air);
+    out.entry_shaft(
+        [sx, sz],
+        s_surf,
+        high_walk + 1,
+        m.permafrost,
+        m.ladder,
+        m.air,
+    );
 }

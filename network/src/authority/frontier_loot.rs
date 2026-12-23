@@ -42,6 +42,7 @@ pub(in crate::authority) fn collect_site_ids(
     let mut ids = BTreeMap::new();
     for &name in mw_sites::EXTRA_BLOCKS
         .iter()
+        .chain(mw_sites::DUNGEON_EXTRA_BLOCKS.iter())
         .chain(mw_sites::OPTIONAL_BLOCKS.iter())
     {
         if original.lookup(name).is_none() && registry.lookup(name).is_some() {
@@ -52,4 +53,32 @@ pub(in crate::authority) fn collect_site_ids(
         }
     }
     Ok(ids)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use mw_sites::{DUNGEON_EXTRA_BLOCKS, EXTRA_BLOCKS, OPTIONAL_BLOCKS};
+    use mw_worldgen::Palette;
+
+    #[test]
+    fn collect_site_ids_includes_dungeon_and_optional_blocks() {
+        let mut reg = Registry::new();
+        Palette::register(&mut reg).unwrap();
+        for &name in EXTRA_BLOCKS
+            .iter()
+            .chain(DUNGEON_EXTRA_BLOCKS.iter())
+            .chain(OPTIONAL_BLOCKS.iter())
+        {
+            if reg.lookup(name).is_none() {
+                reg.register(BlockDef::solid(name, 1)).unwrap();
+            }
+        }
+        let mut orig = Registry::new();
+        Palette::register(&mut orig).unwrap();
+        let ids = collect_site_ids(&mut orig, &reg).unwrap();
+        for &name in DUNGEON_EXTRA_BLOCKS.iter().chain(OPTIONAL_BLOCKS.iter()) {
+            assert!(ids.contains_key(name), "collect_site_ids 遗漏方块 {name}");
+        }
+    }
 }

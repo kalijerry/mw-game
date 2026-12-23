@@ -39,7 +39,14 @@ pub(crate) fn build(
         }
     }
     out.set(Pass::Fixtures, [ax + 2, surf + 1, az + 3], m.lantern, true);
-    out.entry_shaft([ax, az], surf, upper_y, m.cooled_basalt, m.ladder, m.air);
+    out.entry_shaft(
+        [ax, az],
+        surf,
+        upper_y + 1,
+        m.cooled_basalt,
+        m.ladder,
+        m.air,
+    );
 
     // 2. 两层核心熔腔殿堂（`40×40×18`）。
     out.hollow(

@@ -55,17 +55,19 @@ pub struct DungeonParams {
 impl DungeonParams {
     /// 按 `site_id` 与原型编号推导稳定参数。
     pub fn from_site_id(site_id: u64, arch: DungeonArchetype) -> Self {
-        let h = hash3_versioned(
-            1,
-            site_id as i64,
-            0x444E_5000,
-            (site_id >> 32) as i64,
-            arch as i64,
-            site_id as i64,
-        );
+        let roll = |slot: u32| {
+            hash3_versioned(
+                1,
+                site_id as i64,
+                0x444E_5000 + slot,
+                (site_id >> 32) as i64,
+                arch as i64,
+                site_id as i64,
+            )
+        };
         Self {
-            along_z: below(h, 2) == 1,
-            tiers: 3 + below(h >> 4, 2) as u8,
+            along_z: below(roll(0), 2) == 1,
+            tiers: 3 + below(roll(1), 2) as u8,
         }
     }
 }

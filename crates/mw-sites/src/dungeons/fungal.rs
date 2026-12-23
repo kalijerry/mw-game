@@ -39,7 +39,7 @@ pub(crate) fn build(
             }
         }
     }
-    out.entry_shaft([ax, az], surf, tier1, m.moss_stone, m.ladder, m.air);
+    out.entry_shaft([ax, az], surf, tier1 + 1, m.moss_stone, m.ladder, m.air);
     for dy in 1..=5 {
         out.set(Pass::Fixtures, [ax + 2, tier3 + dy, az], m.vine, true);
         out.set(Pass::Fixtures, [ax - 2, tier3 + dy, az], m.vine, true);

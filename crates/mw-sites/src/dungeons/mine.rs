@@ -23,7 +23,8 @@ pub(crate) fn build(
     let tiers = i64::from(p.tiers.clamp(3, 4));
     let bottom_y = (surf - 6 - tiers * 8).max(6);
     let top_land = (surf - 8).max(bottom_y + 18);
-    let mid_y = (top_land + bottom_y) / 2;
+    let lowest_tier = (top_land - (tiers - 1) * 8).max(bottom_y + 2);
+    let mid_y = (top_land - 8).max(lowest_tier);
 
     // 1. 地表破木矿架入口与导轨（锚点对齐，不埋不悬）。
     for dy in 1..=3 {
@@ -145,7 +146,7 @@ pub(crate) fn build(
     out.set(Pass::Fixtures, [ax - 2, top_land, az + 10], m.chest, true);
     out.set(Pass::Fixtures, [ax, top_land + 2, az + 7], m.lantern, true);
 
-    // 5. 二层 TNT 爆破堵墙打开回竖井斜滑道捷径 + 可选 SignalSlot。
+    // 5. 二层 TNT 爆破堵墙打开回竖井捷径 + 可选 SignalSlot（对齐第 2 层巷道 mid_y）。
     out.hollow(
         [ax - 12, mid_y - 1, az - 12],
         [ax - 4, mid_y + 4, az - 4],
@@ -160,15 +161,29 @@ pub(crate) fn build(
         m.air,
         true,
     );
-    // 裂纹砖堵墙 + 旁置 TNT 引导爆破打开捷径。
+    // 裂纹砖堵墙 + 旁置 TNT，爆破后经捷径走廊直返中心竖井北侧。
     out.fill(
         Pass::Shell,
-        [ax - 5, mid_y, az - 6],
+        [ax - 4, mid_y, az - 6],
         [ax - 4, mid_y + 2, az - 5],
         m.brick_cracked,
         true,
     );
-    out.set(Pass::Fixtures, [ax - 6, mid_y, az - 6], m.tnt, true);
+    out.fill(
+        Pass::Foundation,
+        [ax - 3, mid_y - 1, az - 6],
+        [ax - 1, mid_y - 1, az - 2],
+        m.cobble,
+        true,
+    );
+    out.fill(
+        Pass::Excavate,
+        [ax - 3, mid_y, az - 6],
+        [ax - 1, mid_y + 2, az - 2],
+        m.air,
+        true,
+    );
+    out.set(Pass::Fixtures, [ax - 5, mid_y, az - 6], m.tnt, true);
     // 信号槽位：有 mw-circuit 用 lever + signal_wire + signal_lamp，无则回退 torch/marker/lantern。
     out.set(
         Pass::Fixtures,
@@ -190,7 +205,7 @@ pub(crate) fn build(
         m.sig_lamp(palette),
         true,
     );
-    // 深层宝库宝箱与不阻塞通路的封存档案柜。
+    // 深层宝库宝箱与不阻塞通路的封存档案柜（对齐最底层巷道 lowest_tier）。
     out.set(
         Pass::Fixtures,
         [ax - 10, mid_y, az - 10],
@@ -198,28 +213,28 @@ pub(crate) fn build(
         true,
     );
     out.hollow(
-        [ax + 5, bottom_y, az - 12],
-        [ax + 14, bottom_y + 5, az - 4],
+        [ax + 5, lowest_tier - 1, az - 12],
+        [ax + 14, lowest_tier + 4, az - 4],
         m.deep_stone,
         m.floor,
         m.air,
     );
     out.fill(
         Pass::Excavate,
-        [ax + 7, bottom_y + 1, az - 4],
-        [ax + 9, bottom_y + 3, az - 1],
+        [ax + 7, lowest_tier, az - 4],
+        [ax + 9, lowest_tier + 2, az - 1],
         m.air,
         true,
     );
     out.set(
         Pass::Fixtures,
-        [ax + 12, bottom_y + 1, az - 10],
+        [ax + 12, lowest_tier, az - 10],
         m.chest,
         true,
     );
     out.set(
         Pass::Fixtures,
-        [ax + 10, bottom_y + 3, az - 8],
+        [ax + 10, lowest_tier + 2, az - 8],
         m.lantern_hanging,
         true,
     );

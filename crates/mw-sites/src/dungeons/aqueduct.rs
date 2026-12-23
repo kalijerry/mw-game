@@ -89,7 +89,14 @@ pub(crate) fn build(
             true,
         );
     }
-    // 衔接主入口竖井底部与北侧维修石沿。
+    // 衔接主入口竖井底部与北侧维修石沿（中央加设干爽砖石落脚台）。
+    out.fill(
+        Pass::Foundation,
+        [ax - 1, base_y + 1, az - 2],
+        [ax + 1, base_y + 1, az + 2],
+        m.brick,
+        true,
+    );
     out.fill(
         Pass::Excavate,
         [ax - 1, walk_y, az - 4],
