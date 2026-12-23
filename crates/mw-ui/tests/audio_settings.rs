@@ -1,6 +1,8 @@
 //! 音频设置兼容性、增益计算与声音登记表测试。
 
-use mw_ui::settings::audio::{AudioSettings, SoundChannel, SoundDef, SoundRegistry};
+use mw_ui::settings::audio::{
+    AudioSettings, SoundChannel, SoundDef, SoundRegistry, SpatialAudioMode,
+};
 use mw_ui::settings::Settings;
 
 fn sound(id: &str, channel: SoundChannel, fallback_id: Option<&str>) -> SoundDef {
@@ -40,6 +42,7 @@ fn clamps_out_of_range_and_nan_volumes() {
         creatures: f32::NEG_INFINITY,
         ui: 0.4,
         mute_unfocused: true,
+        spatial_mode: SpatialAudioMode::Auto,
     };
     let clamped = raw.clamped();
     assert_eq!(clamped.music, 0.0);
@@ -263,7 +266,7 @@ fn settings_page_audio_tab_exposes_six_channels_and_mute_unfocused() {
         "生物",
         "界面",
     ] {
-        let (_, cy) = list
+        let (cx, cy) = list
             .cmds
             .iter()
             .rev()
@@ -272,7 +275,10 @@ fn settings_page_audio_tab_exposes_six_channels_and_mute_unfocused() {
                 _ => None,
             })
             .unwrap_or_else(|| panic!("缺少文本：{expected}"));
-        assert!(cy > ty, "{expected} 应位于页签下方内容区");
+        assert!(
+            cx > tx || cy > ty,
+            "{expected} 应位于页签侧栏右侧或顶部页签下方内容区"
+        );
     }
 
     assert!(Settings::is_toggle(Field::MuteUnfocused));

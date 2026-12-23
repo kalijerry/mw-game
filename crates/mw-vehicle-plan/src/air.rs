@@ -60,26 +60,24 @@ pub fn airship() -> Plan {
 /// 双翼飞机，三点起落架。
 pub fn plane() -> Plan {
     let mut p = Plan::default();
+    // 实心铜块在材质密度表下过重；机身改用木板，主翼后移至质心后方保持正俯仰静稳定裕度。
     p.fill([-1, 1, -5], [1, 1, 2], PLANK);
-    p.fill([-1, 2, -5], [1, 2, -3], TRIM);
-    p.fill([-1, 2, -4], [1, 2, -4], ENGINE);
-    p.put([0, 2, -3], ENGINE);
+    p.fill([-1, 2, -5], [1, 2, -3], PLANK);
+    p.fill([-1, 2, -4], [1, 2, -3], ENGINE);
     p.put([0, 2, -6], BLADE);
     p.put([0, 1, -6], PLANK);
-    p.both([1, 2, -2], [1, 2, 2], TRIM);
-    p.put([0, 2, 2], TRIM);
+    p.both([1, 2, -2], [1, 2, 2], PLANK);
+    p.put([0, 2, 2], PLANK);
     p.put([0, 3, -3], GLASS);
     p.fill([0, 2, 3], [0, 2, 9], PLANK);
     p.put([0, 2, 4], GYRO);
     p.fill([0, 1, 3], [0, 1, 4], PLANK);
-    p.both([2, 1, -3], [9, 1, -1], WING);
-    p.fill([-9, 5, -3], [9, 5, -1], WING);
+    p.both([2, 1, -2], [9, 1, 0], WING);
+    p.fill([-9, 5, -2], [9, 5, 0], WING);
     for x in [2, 6] {
-        for z in [-3, -1] {
-            p.both([x, 2, z], [x, 4, z], PLANK);
-        }
+        p.both([x, 2, -1], [x, 4, -1], PLANK);
     }
-    p.both([1, 2, 8], [3, 2, 9], WING);
+    p.both([1, 2, 8], [5, 2, 9], WING);
     p.fill([0, 3, 8], [0, 5, 9], FIN);
     p.both([2, 1, 0], [2, 1, 0], PLANK);
     p.both([2, 0, 0], [2, 0, 0], WHEEL);

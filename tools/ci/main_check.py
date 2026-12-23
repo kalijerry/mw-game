@@ -44,6 +44,9 @@ def first_bad(commits, good):
 
 def suspects(last_good):
     """上次编过之后的主干提交，从旧到新。没有记录就往回看固定的个数。"""
+    # 几次运行可能乱序结束：记录比现在还新（或不在这条线上）时不能用。
+    if last_good and subprocess.run(["git", "merge-base", "--is-ancestor", last_good, "HEAD"], cwd=ROOT).returncode:
+        last_good = ""
     since = last_good or git("rev-parse", f"HEAD~{FALLBACK_DEPTH}")
     return git("rev-list", "--first-parent", "--reverse", f"{since}..HEAD").split()
 

@@ -84,3 +84,33 @@ fn breaking_a_furnace_moves_its_contents_into_the_pack() {
     b.beats_until("炉里的东西进背包", 200, |b| b.count("cobble") == 4)
         .unwrap();
 }
+
+#[test]
+fn the_look_card_reads_the_furnace_the_server_has() {
+    let mut w = world(7);
+    let b = &mut w.bench;
+    b.set([1, 0, -1], "base:furnace").unwrap();
+    let at = b.at(1, 0, -1);
+    for (item, slot) in [("iron_ore", 0), ("coal", 2)] {
+        b.hold(item, 1).unwrap();
+        let from = slot_of(b, item);
+        b.slots(window(at), &[op(Region::Player, KIND_CLICK, from, 1)])
+            .unwrap();
+        b.slots(window(at), &[op(Region::Machine, KIND_CLICK, slot, 1)])
+            .unwrap();
+    }
+    run_ms(b, 500);
+    // 照桌面端的顺序：准星记下目标，向服务端问，装下回来的内容。
+    let data = b.chest(at).unwrap().expect("那里应是熔炉");
+    let hit = mw_player::Hit {
+        cell: mw_player::CellVec::new(at.x, at.y, at.z),
+        normal: mw_player::CellVec::Y,
+        distance: 2.0,
+    };
+    b.game.look_info(Some(hit), false).unwrap();
+    assert_eq!(b.game.take_looked_chest(), Some(at));
+    b.game.install_looked_box(at, &data);
+    let card = b.game.look_info(Some(hit), false).unwrap();
+    let burning = mw_play::i18n::tr("play.look.furnace.burning");
+    assert!(card.lines.contains(&burning), "{:?}", card.lines);
+}

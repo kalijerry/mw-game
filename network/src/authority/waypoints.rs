@@ -15,6 +15,7 @@ use mw_coord::Coord;
 use mw_mod_waypoints::{WaypointsSnapshot, DEFAULT_DIM, STATE_DOMAIN};
 use mw_runtime::{PackPlan, StateStore};
 use mw_session::PlayerId;
+use mw_worldgen::dimension::DimensionId;
 use std::collections::BTreeMap;
 
 /// 清单里的路标包标识，对应 `mw_mod_waypoints::MANIFEST`。
@@ -84,6 +85,23 @@ impl WaypointsServer {
             (*player, marks.collect())
         };
         self.state.books.keys().map(of).collect()
+    }
+
+    /// 发给 `player` 自己客户端的路标：只含本人，记为 1 号（单机玩家的编号），
+    /// 维度写成客户端用的连字符形式；`main_home` 是领地域记的主维度的家。
+    pub(in crate::authority) fn book_of(
+        &self,
+        player: u64,
+        main_home: Option<[Coord; 3]>,
+    ) -> Vec<u8> {
+        let slug =
+            |d: &str| DimensionId::parse(d).map_or_else(|_| d.to_owned(), |id| id.file_slug());
+        let mut book = self.state.extract(player, 1, slug);
+        if let Some([x, y, z]) = main_home {
+            let at = (x, y, z);
+            book.homes.insert((1, slug(DEFAULT_DIM)), at);
+        }
+        book.save()
     }
 
     /// 玩家死亡：在服务端权威位置记一个死亡点。路标已满或位置越界等失败不影响死亡本身。
@@ -176,6 +194,8 @@ impl WaypointsServer {
                 let id = u32::from_le_bytes(out.try_into().map_err(|_| anyhow!("bad id"))?);
                 Ok((format!("waypoint #{id} at {x} {y} {z}"), true))
             }
+            // 地图上点出来的路标：位置由客户端给，只影响发令人自己的标记。
+            ["at", rest @ ..] => pass(self, format!("@{dim} add {}", rest.join(" "))),
             ["remove", name @ ..] => pass(self, format!("@{dim} remove_name {}", name.join(" "))),
             ["list"] => {
                 let rows = self.state.entries(player, dim);
