@@ -46,11 +46,12 @@ pub fn draw_item_picker(
         (rect.w - pad * 2.0).max(0.0),
         search_h,
     );
+    let placeholder = crate::i18n::tr("ui.widget.picker.search");
     let clear_rect = search_field(
         out,
         search_r,
         &state.query,
-        "搜索物品或键名…",
+        &placeholder,
         state.search_focused,
         false,
         measure,
@@ -152,7 +153,7 @@ pub fn draw_item_picker(
     let summary = filtered
         .get(state.focus.index)
         .map(|&i| format!("{} ({})", items[i].name, items[i].key))
-        .unwrap_or_else(|| "无匹配物品".to_owned());
+        .unwrap_or_else(|| crate::i18n::tr("ui.widget.picker.no_match"));
     out.styled_text(
         rect.x + pad,
         footer_y,

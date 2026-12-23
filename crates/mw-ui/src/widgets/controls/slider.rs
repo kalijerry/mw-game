@@ -13,8 +13,10 @@ pub fn slider_tick_sound(prev: f32, next: f32, ticks: usize) -> Option<UiSound> 
         return None;
     }
     let steps = (ticks - 1) as f32;
-    let p = (prev.clamp(0.0, 1.0) * steps).round() as i32;
-    let n = (next.clamp(0.0, 1.0) * steps).round() as i32;
+    let p_in = if prev.is_finite() { prev } else { 0.0 };
+    let n_in = if next.is_finite() { next } else { 0.0 };
+    let p = (p_in.clamp(0.0, 1.0) * steps).round() as i32;
+    let n = (n_in.clamp(0.0, 1.0) * steps).round() as i32;
     (p != n).then_some(UiSound::Tick)
 }
 
@@ -23,7 +25,11 @@ pub fn slider(out: &mut DrawList, track: Rect, fraction: f32, hover: bool, enabl
     if track.w <= 0.0 || track.h <= 0.0 {
         return;
     }
-    let f = fraction.clamp(0.0, 1.0);
+    let f = if fraction.is_finite() {
+        fraction.clamp(0.0, 1.0)
+    } else {
+        0.0
+    };
     let rail_h = track.h.min(6.0);
     let rail = Rect::new(track.x, track.y + (track.h - rail_h) / 2.0, track.w, rail_h);
     out.fill(rail, SLOT);
@@ -79,7 +85,11 @@ pub fn slider_with_ticks(
     };
     let gap = if readout_w > 0.0 { 6.0 } else { 0.0 };
     let rail_area = Rect::new(rect.x, rect.y, (rect.w - readout_w - gap).max(0.0), rect.h);
-    let f = fraction.clamp(0.0, 1.0);
+    let f = if fraction.is_finite() {
+        fraction.clamp(0.0, 1.0)
+    } else {
+        0.0
+    };
     let rail_h = rail_area.h.min(6.0);
     let rail = Rect::new(
         rail_area.x,

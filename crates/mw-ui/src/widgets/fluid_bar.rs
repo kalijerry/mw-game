@@ -30,7 +30,7 @@ pub struct FluidBarSpec<'a> {
     pub fluid_color: Option<Color>,
     /// 容量单位（如 `"mB"`）。
     pub unit: &'a str,
-    /// 空槽时显示的简短提示。
+    /// 空槽时显示的简短提示（为空时回退至语言包默认文案 `ui.widget.fluid.empty`）。
     pub empty_hint: &'a str,
     /// 是否绘制等宽容量文字读数。
     pub show_label: bool,
@@ -44,7 +44,7 @@ impl Default for FluidBarSpec<'_> {
             capacity: 0.0,
             fluid_color: None,
             unit: "mB",
-            empty_hint: "空",
+            empty_hint: "",
             show_label: true,
         }
     }
@@ -152,7 +152,11 @@ pub fn draw_fluid_bar(out: &mut DrawList, rect: Rect, spec: &FluidBarSpec<'_>) {
     if spec.show_label && rect.w >= 18.0 && rect.h >= 12.0 {
         let is_empty = amt <= 0.0 || cap <= 0.0;
         let text = if is_empty {
-            spec.empty_hint.to_owned()
+            if spec.empty_hint.is_empty() {
+                crate::i18n::tr("ui.widget.fluid.empty")
+            } else {
+                spec.empty_hint.to_owned()
+            }
         } else {
             format_fluid_label(amt, cap, spec.unit)
         };

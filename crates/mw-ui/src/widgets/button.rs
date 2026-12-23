@@ -232,12 +232,22 @@ pub fn draw_button(out: &mut DrawList, rect: Rect, label: &str, opts: &ButtonOpt
     } else {
         Radius::R2.corners()
     };
+    let hover_t = if opts.hover_t.is_finite() {
+        opts.hover_t
+    } else {
+        0.0
+    };
+    let press_t = if opts.press_t.is_finite() {
+        opts.press_t
+    } else {
+        0.0
+    };
     let hover_w = if !opts.state.enabled {
         0.0
     } else if opts.reduced_motion {
         f32::from(opts.state.hover)
     } else {
-        opts.hover_t
+        hover_t
             .max(if opts.state.hover { 1.0 } else { 0.0 })
             .clamp(0.0, 1.0)
     };
@@ -246,7 +256,7 @@ pub fn draw_button(out: &mut DrawList, rect: Rect, label: &str, opts: &ButtonOpt
     } else if opts.reduced_motion {
         f32::from(opts.state.pressed)
     } else {
-        opts.press_t
+        press_t
             .max(if opts.state.pressed { 1.0 } else { 0.0 })
             .clamp(0.0, 1.0)
     };
