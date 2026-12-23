@@ -21,6 +21,7 @@ impl VoxelGame {
             return false;
         };
         edits.sync.queries.push(c.to_array());
+        self.utility.casting_touched = None;
         self.utility.casting = Some(at);
         true
     }
@@ -30,7 +31,9 @@ impl VoxelGame {
         match read_window(data) {
             None => false,
             Some(Ok(beds)) => {
-                self.dim.casting.set(pos, beds.get(pos));
+                if self.utility.casting_touched != Some(pos) {
+                    self.dim.casting.set(pos, beds.get(pos));
+                }
                 self.dim.casting.learn_from(&beds);
                 true
             }
@@ -46,6 +49,7 @@ impl VoxelGame {
         if self.remote_edits.is_some() {
             let text = bed_text([at.x, at.y, at.z], &self.casting_bed(at));
             self.push_remote_use(RemoteCmd::Casting { text, pour });
+            self.utility.casting_touched = None;
         }
     }
 
@@ -65,8 +69,28 @@ impl VoxelGame {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::casting::CastingEdit;
     use crate::remote::tests::remote;
     use mw_casting::{window, Bed, Beds};
+    use mw_world::{BlockRegistry, Chunk, ChunkPos, LocalPos};
+
+    #[test]
+    fn a_late_reply_keeps_the_cells_dug_since_opening() {
+        let mut game = remote();
+        let mut chunk = Chunk::default();
+        let id = game.registry.lookup(mw_sandbox::casting_bed::CASTING_BED);
+        chunk.set(LocalPos::new(1, 2, 3), id.unwrap());
+        game.apply_remote_chunk(ChunkPos::new(0, 0, 0), chunk);
+        let at = BlockPos::new(1, 2, 3);
+        assert!(game.edit_casting(at, CastingEdit::Tin(2)));
+        let empty = window(&Beds::default(), [1, 2, 3]);
+        assert!(game.apply_remote_casting([1, 2, 3], &empty));
+        assert_eq!(game.casting_bed(at).tin, 2);
+        // 交给服务端以后，回话重新算数。
+        game.close_casting(at);
+        assert!(game.apply_remote_casting([1, 2, 3], &empty));
+        assert_eq!(game.casting_bed(at), Bed::default());
+    }
 
     #[test]
     fn only_casting_bytes_are_taken_as_a_bed() {
