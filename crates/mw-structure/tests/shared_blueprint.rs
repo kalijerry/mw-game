@@ -2,7 +2,7 @@
 
 use mw_structure::gyro_forge_blueprint::GYRO_FORGE_CONTROLLER;
 use mw_structure::SharedBlueprint;
-use mw_world::{BlockDef, BlockRegistry, Registry};
+use mw_world::{BlockDef, Registry};
 
 #[test]
 fn a_block_table_without_the_blocks_gets_no_giants() {
