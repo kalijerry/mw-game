@@ -1003,6 +1003,7 @@ link	base:growth_vat_t5	c00003ff
 link	base:guard_turret_t1	c00003ff
 link	base:guard_turret_t2	c00003ff
 link	base:guard_turret_t3	c00003ff
+link	base:gyro_forge_controller	c00003ff
 link	base:hand_crank	c00003ff
 link	base:hand_crank_t0	3ff
 link	base:harmony_alloy_block	c00003ff

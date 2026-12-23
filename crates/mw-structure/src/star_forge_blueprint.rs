@@ -63,9 +63,9 @@ pub fn star_forge_parts() -> impl Iterator<Item = (&'static str, [i32; 3])> {
 }
 
 /// 一个键允许的方块、口类型与可否空缺。
-type Part = (&'static [&'static str], Option<PortKind>, bool);
+pub(crate) type Part = (&'static [&'static str], Option<PortKind>, bool);
 
-fn part(key: &str) -> Option<Part> {
+pub(crate) fn part(key: &str) -> Option<Part> {
     use PortKind::*;
     macro_rules! block {
         ($($name:literal),+) => {

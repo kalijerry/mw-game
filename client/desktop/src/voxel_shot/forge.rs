@@ -3,74 +3,42 @@
 //!
 //! 加上 `MW_FAR=160,600,1500` 改成走到这么远的地方看它，见 `afar`。
 //!
+//! `MW_FORGE=gyro[,秒数,每秒张数]`：改拍三轴天仪，见 `gyro`。
+//!
 //! `MW_FORGE=behind`：站上环跟着转，在底部、侧面和顶部各用第三人称拍背面和正面。
 //!
 //! 炉心按点着来画，不用真的喂燃料。
 
 mod behind;
+mod gyro;
+mod stage;
 
-use super::ring::Reel;
-use super::{view, SIZE};
 use glam::{Vec2, Vec3};
 use mw_graphics::voxel::pack::Tier;
-use mw_graphics::Renderer;
-use mw_play::VoxelGame;
 use mw_player::{FrameInput, MoveInput};
 use mw_scene::voxel::energy;
-use mw_scene::voxel::figure::Person;
-use mw_stream::{LodRing, StreamConfig};
-use mw_world::{BlockPos, BlockRegistry};
+use stage::{Site, Stage};
 use std::path::Path;
-use std::time::Duration;
 
 const FPS: u32 = 60;
-/// 等区块、搭建和网格最多多少帧。
-const PATIENCE: u32 = 60_000;
-/// 炉心离控制器多远，与蓝图一致。
-const CORE: [i32; 3] = [0, 111, -50];
-
-struct Stage {
-    game: VoxelGame,
-    gpu: Renderer,
-    reel: Reel,
-    /// 炉心正中。
-    core: Vec3,
-}
+/// 熔星炉，与蓝图一致。
+const FORGE: Site = Site {
+    controller: "base:star_forge_core_controller",
+    core: [0, 111, -50],
+    reach: 85,
+    top: 84,
+    energy: energy::star_forge,
+    ready: |g| g.ring_landing().is_some(),
+};
 
 pub fn run(path: &Path, scene: &str, compat: bool, tier: Tier, time: f32) -> Result<(), String> {
+    if let Some(rest) = scene.trim().strip_prefix("gyro") {
+        return gyro::run(path, rest, compat, tier, time);
+    }
     let mut words = scene.split(',').map(str::trim);
     let mut number = |or: u32| words.next().and_then(|w| w.parse().ok()).unwrap_or(or);
     let (seconds, rate) = (number(6), number(1).clamp(1, FPS));
-    let mut gpu = Renderer::offscreen(SIZE, compat)?;
-    gpu.set_glow(std::env::var_os("MW_GLOW").is_some())?;
-    gpu.time_of_day = time;
-    let cfg = StreamConfig {
-        radius_h: 18,
-        radius_v: 14,
-        lod: vec![LodRing { from: 16, step: 2 }],
-        ..StreamConfig::default()
-    };
-    let (models, problems) = crate::voxel_pack::models();
-    problems.iter().for_each(|p| eprintln!("{p}"));
-    let mut game = VoxelGame::open_with(&models, None, 2026, cfg)?;
-    for line in view::enable(&mut gpu, &game.tile_blocks(), &game.tile_names(), tier)? {
-        eprintln!("{line}");
-    }
-    view::fit_fog(&mut gpu, 18);
-    super::settle(&mut game, &mut gpu);
-
-    let feet = game.player().body.pos.floor().as_ivec3();
-    let at = BlockPos::new(feet.x, feet.y + 1, feet.z - 8);
-    let id = game.registry().lookup("base:star_forge_core_controller");
-    game.set_block(at, id.ok_or("没有熔星炉的方块")?);
-    let core = at.offset(CORE);
-    let mut stage = Stage {
-        game,
-        gpu,
-        reel: Reel::new(path),
-        core: Vec3::new(core.x as f32, core.y as f32, core.z as f32) + 0.5,
-    };
-    stage.build(at)?;
+    let mut stage = Stage::open(path, compat, tier, time, &FORGE)?;
     if let Some(far) = std::env::var_os("MW_FAR") {
         let far = far.to_string_lossy();
         let Stage {
@@ -78,6 +46,7 @@ pub fn run(path: &Path, scene: &str, compat: bool, tier: Tier, time: f32) -> Res
             gpu,
             reel,
             core,
+            ..
         } = &mut stage;
         return super::afar::run(game, gpu, reel, *core, &far);
     }
@@ -89,88 +58,6 @@ pub fn run(path: &Path, scene: &str, compat: bool, tier: Tier, time: f32) -> Res
 }
 
 impl Stage {
-    fn step(&mut self, input: &FrameInput) -> bool {
-        self.reel.step(&mut self.game, &mut self.gpu, input)
-    }
-
-    fn wait(&mut self, what: &str, done: impl Fn(&mut VoxelGame) -> bool) -> Result<(), String> {
-        for _ in 0..PATIENCE {
-            if done(&mut self.game) {
-                return Ok(());
-            }
-            self.step(&FrameInput::default());
-            std::thread::sleep(Duration::from_millis(1));
-        }
-        Err(format!("等不到：{what}"))
-    }
-
-    fn build(&mut self, at: BlockPos) -> Result<(), String> {
-        let top = [-85, 85].map(|d| at.offset([d, 195, -50 + d]));
-        self.wait("周围区块", |g| {
-            top.iter().all(|&p| g.block(p).is_some())
-        })?;
-        // 控制器放下后的下一帧才查得到搭建清单。
-        self.step(&FrameInput::default());
-        let cells = self.game.megabuild_start(at);
-        if cells == 0 {
-            return Err("控制器没有搭建清单".into());
-        }
-        eprintln!("要搭 {cells} 格");
-        self.wait("搭完", |g| {
-            g.megabuild_tick();
-            g.megabuild_remaining() == 0
-        })?;
-        self.wait("成形", |g| g.ring_landing().is_some())?;
-        let mut built = false;
-        for _ in 0..PATIENCE {
-            built |= self.step(&FrameInput::default());
-            if built {
-                break;
-            }
-            std::thread::sleep(Duration::from_millis(5));
-        }
-        // 网格分许多帧送完。
-        for _ in 0..FPS * 6 {
-            self.step(&FrameInput::default());
-            std::thread::sleep(Duration::from_millis(2));
-        }
-        self.light();
-        Ok(())
-    }
-
-    fn light(&mut self) {
-        let core = self.core.floor().as_ivec3().to_array();
-        if let Some((voxels, _)) = self.gpu.voxels() {
-            voxels.set_energy(&energy::star_forge(core.map(i64::from)));
-        }
-    }
-
-    /// 从 `from` 看 `to`，都从炉心量起。
-    fn look(
-        &mut self,
-        from: Vec3,
-        to: Vec3,
-        up: Vec3,
-        people: &[(Vec3, f32)],
-    ) -> Result<(), String> {
-        self.light();
-        let core = self.core;
-        let standing = crate::moving::People {
-            holding: Default::default(),
-            seen: people
-                .iter()
-                .enumerate()
-                .map(|(i, &(feet, yaw))| Person::standing(i as u64, core + feet, yaw))
-                .collect(),
-            unseen: None,
-        };
-        let mut cast = crate::moving::Cast::default();
-        cast.show(&mut self.gpu, &self.game, &standing, 0., Vec::new());
-        let way = (to - from).normalize();
-        let view = [core + from, way, up];
-        self.reel.shoot(&mut self.game, &mut self.gpu, view, &[])
-    }
-
     fn pictures(&mut self) -> Result<(), String> {
         // 环内侧最低处的地面在炉心下方 70.4 格。
         let deck = -70.4;

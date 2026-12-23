@@ -7,6 +7,15 @@ use mw_scene::voxel::plume::Plume;
 use mw_world::spectacle::{Spectacle, SpectacleKind};
 use mw_world::ChunkPos;
 
+/// 三轴天仪炉心的光，按控制器的位置和朝向定炉心在哪。
+#[cfg(feature = "factory")]
+fn gyro_beams(controller: mw_world::BlockPos, turn: u8) -> Vec<EnergyBeam> {
+    use mw_mod_structure::{Facing, GYRO_FORGE_CORE};
+    let facing = Facing::ALL[usize::from(turn % 4)];
+    let core = controller.offset(facing.rotate(GYRO_FORGE_CORE));
+    energy::gyro_forge([core.x, core.y, core.z].map(i64::from))
+}
+
 impl VoxelGame {
     /// 记下联机区块里的景象，空表表示这里没有了。
     pub fn set_remote_spectacles(&mut self, pos: ChunkPos, seen: Vec<Spectacle>) {
@@ -36,6 +45,15 @@ impl VoxelGame {
                 }),
                 // 这两种是立体造型，见 `rig_stands/spectacles.rs`。
                 SpectacleKind::Rotor { .. } | SpectacleKind::RefuelBridge { .. } => {}
+                // 转动的三道环见 `spaces/rotors.rs`。
+                SpectacleKind::Gyro { turn } => {
+                    #[cfg(feature = "factory")]
+                    if s.permille > 0 {
+                        beams.extend(gyro_beams(s.at, turn));
+                    }
+                    #[cfg(not(feature = "factory"))]
+                    let _ = turn;
+                }
                 SpectacleKind::Beam { axis } => {
                     beams.push(energy::relay_beam(at, axis, radius, strength));
                 }
