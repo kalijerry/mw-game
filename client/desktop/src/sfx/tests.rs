@@ -159,8 +159,9 @@ fn breaking_vehicle_block_plays_wood_dig_and_break_at_world_pos() {
     let pose = g.vehicle_pose(key).unwrap();
     let world_of = |p: [f64; 3]| glam::Vec3::from(pose.point_out(p).map(|v| v as f32));
     let planks = g.registry().lookup("base:planks").unwrap();
+    // 只在前后轮之间找：站到轮子边上会卡进轮轴。
     let target = (0..=4)
-        .flat_map(|x| (-4..=4).map(move |z| [x, 0, z]))
+        .flat_map(|x| (-2..=2).map(move |z| [x, 0, z]))
         .find(|&[x, y, z]| g.space_block(key, BlockPos::new(x, y, z)) == Some(planks))
         .expect("车辆应有木板");
     let beside = world_of([target[0] as f64 + 3.0, 0.0, target[2] as f64 + 0.5]);
