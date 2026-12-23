@@ -196,6 +196,7 @@ impl Play {
             far: self.far(),
         };
         let mut people = self.people(&out, input.use_pressed);
+        self.overlay.dots.players = self.peers.dots();
         let (others, avatars) = self.peers.visible(&self.game, eye);
         people.seen.extend(others);
         self.moving.people = people;

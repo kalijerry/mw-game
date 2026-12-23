@@ -1033,6 +1033,7 @@ dependencies = [
  "mw-mod-factory",
  "mw-mod-fluidfield",
  "mw-mod-highbay",
+ "mw-mod-launch",
  "mw-mod-logistics",
  "mw-mod-machine",
  "mw-mod-plant",
@@ -1236,6 +1237,13 @@ version = "0.2.0"
 [[package]]
 name = "mw-lab"
 version = "0.2.0"
+
+[[package]]
+name = "mw-launch"
+version = "0.2.0"
+dependencies = [
+ "mw-coord",
+]
 
 [[package]]
 name = "mw-logistics"
@@ -1564,6 +1572,15 @@ dependencies = [
 ]
 
 [[package]]
+name = "mw-mod-launch"
+version = "0.2.0"
+dependencies = [
+ "mw-launch",
+ "mw-runtime",
+ "mw-world",
+]
+
+[[package]]
 name = "mw-mod-logistics"
 version = "0.2.0"
 dependencies = [
@@ -1830,6 +1847,7 @@ dependencies = [
  "mw-mod-gridstore",
  "mw-mod-highbay",
  "mw-mod-husbandry",
+ "mw-mod-launch",
  "mw-mod-logistics",
  "mw-mod-machine",
  "mw-mod-magic",
@@ -2165,6 +2183,19 @@ version = "0.2.0"
 dependencies = [
  "mw-motion",
  "mw-ring",
+]
+
+[[package]]
+name = "mw-space-fall"
+version = "0.2.0"
+dependencies = [
+ "mw-coord",
+ "mw-motion",
+ "mw-physics",
+ "mw-ring",
+ "mw-space",
+ "mw-space-store",
+ "mw-world",
 ]
 
 [[package]]

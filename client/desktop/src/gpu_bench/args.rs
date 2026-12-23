@@ -7,7 +7,7 @@ use std::ffi::OsString;
 const DEFAULT_RADIUS: usize = 9;
 const MAX_RADIUS: usize = 32;
 const DEFAULT_SIZE: [u32; 2] = [1920, 1080];
-/// 2K 和 4K。
+/// 未指定尺寸时，整套测试跑 2K 和 4K。
 const MATRIX_SIZES: [[u32; 2]; 2] = [[2560, 1440], [3840, 2160]];
 const MATRIX_SCALES: [f32; 3] = [1., 0.67, 0.5];
 
@@ -47,22 +47,27 @@ impl Plan {
         };
         let matrix = has("--matrix");
         let quick = matrix && has("--quick");
-        let cases = if matrix {
-            matrix_cases(quick)
-        } else {
-            let size = match value("--size") {
-                None => DEFAULT_SIZE,
-                Some(v) => v
-                    .as_deref()
+        let tier = match (has("--top"), has("--high"), has("--low")) {
+            (true, _, _) => Some(Tier::Top),
+            (_, true, _) => Some(Tier::High),
+            (_, _, true) => Some(Tier::Low),
+            _ => None,
+        };
+        let size = value("--size")
+            .map(|v| {
+                v.as_deref()
                     .and_then(parse_size)
-                    .ok_or("--size 的格式应为 宽x高，如 2560x1440")?,
-            };
-            let tier = match (has("--top"), has("--high"), has("--low")) {
-                (true, _, _) => Tier::Top,
-                (_, true, _) => Tier::High,
-                (_, _, true) => Tier::Low,
-                _ => Tier::Baseline,
-            };
+                    .ok_or("--size 的格式应为 宽x高，如 1920x1080")
+            })
+            .transpose()?;
+        let cases = if matrix {
+            let sizes = size
+                .as_ref()
+                .map_or(MATRIX_SIZES.as_slice(), std::slice::from_ref);
+            matrix_cases(quick, sizes, tier)
+        } else {
+            let size = size.unwrap_or(DEFAULT_SIZE);
+            let tier = tier.unwrap_or(Tier::Baseline);
             let base = Case::new(size, tier, 1., has("--glow"));
             let mut cases = vec![base.clone()];
             if has("--toggles") {
@@ -100,19 +105,23 @@ fn toggled(base: &Case) -> impl Iterator<Item = Case> + '_ {
 
 /// 各尺寸、各档位、各渲染比例；高档和最高档缩小渲染时两种超分都测，再加单项开关。
 /// `quick` 只留日常会用的组合：低和标准原生，高档和最高档原生与 67%。
-fn matrix_cases(quick: bool) -> Vec<Case> {
+fn matrix_cases(quick: bool, sizes: &[[u32; 2]], only: Option<Tier>) -> Vec<Case> {
     let mut cases = Vec::new();
     for tier in [Tier::Low, Tier::Baseline, Tier::High, Tier::Top] {
+        if only.is_some_and(|wanted| tier != wanted) {
+            continue;
+        }
         let fancy = matches!(tier, Tier::High | Tier::Top);
         let scales: &[f32] = match (quick, fancy) {
             (false, _) => &MATRIX_SCALES,
             (true, true) => &MATRIX_SCALES[..2],
             (true, false) => &MATRIX_SCALES[..1],
         };
-        for size in MATRIX_SIZES {
+        for &size in sizes {
             for &scale in scales {
                 let case = Case::new(size, tier, scale, fancy);
-                if fancy && scale < 1. {
+                // 单独测最高档时也量玩家默认的原生时域抗锯齿，保留不抗锯齿的对照。
+                if fancy && (scale < 1. || only == Some(Tier::Top)) {
                     cases.push(case.clone());
                     cases.push(case.own_upscale());
                 } else {
@@ -148,6 +157,58 @@ mod tests {
         assert_eq!(parse_size("0x1440"), None);
         assert_eq!(parse_size("2560"), None);
         assert!(plan("--size abc").is_err() && plan("--size").is_err());
+        assert!(plan("--matrix --size 0x1080").is_err());
+        assert!(plan("--matrix --quick --size").is_err());
+    }
+
+    #[test]
+    fn explicit_size_limits_the_matrix_to_one_resolution() {
+        let full = plan("--matrix --size 1920x1080").unwrap();
+        assert!(full.cases.iter().all(|c| c.size == [1920, 1080]));
+        assert_eq!(full.cases.len() * 2, plan("--matrix").unwrap().cases.len());
+        let quick = plan("--matrix --quick --size 1920x1080").unwrap();
+        let keys: Vec<_> = quick.cases.iter().map(Case::key).collect();
+        assert_eq!(keys.len(), 8);
+        for key in ["1920x1080/high+glow", "1920x1080/high+glow/67%/own"] {
+            assert!(keys.iter().any(|k| k == key));
+        }
+        assert_eq!(plan("").unwrap().cases[0].size, [1920, 1080]);
+        assert_eq!(plan("--size 1280x720").unwrap().cases[0].size, [1280, 720]);
+    }
+
+    #[test]
+    fn matrix_can_isolate_the_top_tier_with_and_without_toggles() {
+        let full = plan("--matrix --top --size 1920x1080").unwrap();
+        let all = plan("--matrix --size 1920x1080").unwrap();
+        let top: Vec<_> = all
+            .cases
+            .into_iter()
+            .filter(|c| c.tier == Tier::Top)
+            .collect();
+        let without_aa: Vec<_> = full
+            .cases
+            .iter()
+            .filter(|c| c.scale < 1. || !c.own)
+            .cloned()
+            .collect();
+        assert_eq!(without_aa, top);
+        assert_eq!(full.cases.len(), top.len() + 1);
+        assert!(top.iter().any(|c| c.off == Some(Toggle::Shadow)));
+        assert!(top.iter().any(|c| c.key() == "1920x1080/top+glow/50%/own"));
+
+        let quick = plan("--matrix --size 1920x1080 --top --quick").unwrap();
+        let keys: Vec<_> = quick.cases.iter().map(Case::key).collect();
+        assert_eq!(
+            keys,
+            [
+                "1920x1080/top+glow",
+                "1920x1080/top+glow/100%/own",
+                "1920x1080/top+glow/67%",
+                "1920x1080/top+glow/67%/own",
+            ]
+        );
+        assert_eq!(plan("--matrix --quick --low").unwrap().cases.len(), 2);
+        assert_eq!(plan("--matrix --quick --high").unwrap().cases.len(), 6);
     }
 
     #[test]

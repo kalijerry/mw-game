@@ -21,7 +21,7 @@ const FAR_HILLS = 0.8;
 
 // 沿 `r` 映出来的样子，都已乘过各自占的份额。`sky` 是天空那份，`planar` 是平面倒影那份（离水面 `reach` 远），
 // `known` 是平面倒影盖住的份额。
-fn mirrored_in(i: Water, to: vec3<f32>, r: vec3<f32>, sky: vec3<f32>, planar: vec4<f32>, known: f32, reach: f32) -> vec3<f32> {
+fn mirrored_in(i: Water, to: vec3<f32>, r: vec3<f32>, sky: vec3<f32>, planar: vec4<f32>, known: f32, reach: f32, veil: vec4<f32>) -> vec3<f32> {
     // 洞里的雾照不到日月，也没有天光。
     let outside = smoothstep(0., 0.3, i.light.x);
     let lit = mist_lit(i.world, r) * outside;
@@ -37,12 +37,15 @@ fn mirrored_in(i: Water, to: vec3<f32>, r: vec3<f32>, sky: vec3<f32>, planar: ve
         let least = select(0., FAR_HILLS * g.range.y, known > 0.999);
         let echo = screen_echo(to, r, grain(i.clip.xy) * 0.9 + 0.1, least);
         let trust = max(1. - known, smoothstep(FAR_HILLS, 1., echo.away / g.range.y));
-        let beyond = max(distance(echo.at, to), 0.1);
-        let seen = misted(without_sky(echo.color, to) * open, open, i.world, r, beyond, glow, lit);
-        c = mix(c, seen, echo.seen * trust);
+        let share = echo.seen * trust;
+        if share > 0. {
+            let beyond = max(distance(echo.at, to), 0.1);
+            let seen = misted(remove_veil(echo.color, veil) * open, open, i.world, r, beyond, glow, lit);
+            c = mix(c, seen, share);
+        }
     }
     if planar.a > 0. {
-        let seen = without_sky(planar.rgb / planar.a, to) * planar.a;
+        let seen = remove_veil(planar.rgb / planar.a, veil) * planar.a;
         c += misted(seen, planar.a, i.world, r, reach, glow, lit);
     }
     return c;

@@ -52,6 +52,7 @@ fn idle_text(w: &MachineWindow, item: &dyn Fn(&str) -> String) -> String {
         26 => crate::i18n::tr("play.factory.rig.off"),
         27 => missing_part_text(&w.reason_item, item),
         28 => output("play.factory.rig.no_stage", item(&w.reason_item)),
+        29 => crate::i18n::tr("play.factory.block.forge_hatch"),
         _ => crate::i18n::tr("play.factory.block.no_recipe"),
     }
 }

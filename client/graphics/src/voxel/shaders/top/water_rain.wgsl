@@ -10,15 +10,19 @@ fn sunward(d: vec3<f32>) -> f32 {
     return near * near;
 }
 fn gloomy(c: vec3<f32>, d: vec3<f32>) -> vec3<f32> {
+    let grey = veiled_sun() * risen();
+    if grey == 0. { return c; }
     let part = bright_of(c) / max(bright_of(sky_on(vec3(0., 1., 0.))), 1e-4);
     let kept = max(clamp(pow(part * GLOOM, 1.35), GLOOMIEST, 1.), sunward(d));
-    return c * mix(1., kept, veiled_sun() * risen());
+    return c * mix(1., kept, grey);
 }
 // 倒影上盖的雾光也跟着压，不然水面还是一片灰。只压近处的河湖：大海和远处的水面全靠雾光
 // 和天接上，压了就成一块死黑。`far` 是水面离镜头多远。
 fn gloomy_mist(place: vec3<f32>, d: vec3<f32>, far: f32) -> f32 {
+    let grey = veiled_sun() * risen();
+    if grey == 0. || far >= 64. { return 1.; }
     let kept = max(max(GLOOMIEST, sunward(d)), max(sea_at(place), smoothstep(16., 64., far)));
-    return mix(1., kept, veiled_sun() * risen());
+    return mix(1., kept, grey);
 }
 
 // 雨最大时涟漪让坡度多出多少方差，单个方向。
