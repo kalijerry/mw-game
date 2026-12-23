@@ -1,46 +1,18 @@
 //! Component-wise flow solving shared by every allocator strategy.
 
-use crate::alloc::{AllocInput, Allocation, LoadResult, Wait};
-use crate::route::{Method, Routes};
+mod serve;
+
+use crate::alloc::{AllocInput, Allocation, Wait};
+use crate::route::{Cut, Method, Routes};
 use crate::shared::Pools;
 use crate::supplies::Supplies;
 use crate::types::*;
-use std::collections::BTreeMap;
+pub(crate) use serve::{serve, serve_at, Ports};
 
 #[derive(Clone, Copy)]
 enum Supply {
     Source(usize),
     Store(usize),
-}
-
-// The first port at a node is normally its only one. Put secondary ports
-// and very sparse requests in the ordered map, preserving (node, seq) keys.
-pub(crate) struct Ports {
-    first: Vec<Option<(u32, Power)>>,
-    other: BTreeMap<(usize, u32), Power>,
-}
-
-impl Ports {
-    /// Expects nodes numbered below `slots`. Any other node still works, slower.
-    pub(crate) fn new(slots: usize) -> Self {
-        Self {
-            first: vec![None; slots],
-            other: BTreeMap::new(),
-        }
-    }
-
-    /// What `port` on the node numbered `slot` can still take.
-    pub(crate) fn left(&mut self, slot: usize, port: Port) -> &mut Power {
-        if let Some(first) = self.first.get_mut(slot) {
-            let (seq, remaining) = first.get_or_insert_with(|| (port.seq, port.capacity()));
-            if *seq == port.seq {
-                return remaining;
-            }
-        }
-        self.other
-            .entry((port.node, port.seq))
-            .or_insert_with(|| port.capacity())
-    }
 }
 
 pub(crate) fn allocate(input: &AllocInput, method: Method) -> Allocation {
@@ -129,7 +101,7 @@ pub(crate) fn allocate_within(
         trial.clear();
         let mut need = load.demand;
         let root = routes.root(load.port.node);
-        let mut failure = None;
+        let (mut failure, mut asked) = (None, false);
         for rank in active.local(root) {
             if need == 0 {
                 break;
@@ -153,17 +125,28 @@ pub(crate) fn allocate_within(
                 if let Some(reason) = routes.shortfall(load.port.node, node, have) {
                     if reason != Wait::SourceShort {
                         failure = Some((rank, reason));
+                        asked = false;
                     }
                     break;
                 }
             }
-            let (moved, blocked) = routes.push(load.port.node, node, have.min(need));
+            let (moved, cut) = routes.push(load.port.node, node, have.min(need));
             if moved > 0 {
                 trial.push((rank, moved, moved == have));
             }
             need -= moved;
-            if moved == 0 || blocked.is_some() {
-                failure = Some((rank, blocked.map_or(Wait::NoPath, Wait::Link)));
+            if moved == 0 || !matches!(cut, None | Some(Cut::NoPath)) {
+                let known = match cut {
+                    Some(Cut::Link(edge)) => Wait::Link(edge),
+                    _ => Wait::NoPath,
+                };
+                failure = Some((rank, known));
+                asked = cut == Some(Cut::Ask);
+            }
+        }
+        if asked && need > 0 {
+            if let (Some((_, wait)), Some(edge)) = (&mut failure, routes.reason()) {
+                *wait = Wait::Link(edge);
             }
         }
         routes.finish_batch(need == 0);
@@ -248,48 +231,4 @@ pub(crate) fn allocate_within(
         store_in,
         link_used: routes.usage(),
     })
-}
-
-/// Port budgets span requests sharing (node, seq), even if a later request
-/// has a different width. Debit only fully delivered batches.
-pub(super) fn serve(input: &AllocInput, dispatch: impl FnMut(&LoadReq) -> Wait) -> Vec<LoadResult> {
-    let nodes = input.spec.nodes;
-    let dense = nodes <= input.loads.len().saturating_mul(4);
-    serve_at(input, if dense { nodes } else { 0 }, |node| node, dispatch)
-}
-
-/// Like [`serve`], for a caller that numbers the nodes in service below `slots`.
-pub(crate) fn serve_at(
-    input: &AllocInput,
-    slots: usize,
-    slot: impl Fn(usize) -> usize,
-    mut dispatch: impl FnMut(&LoadReq) -> Wait,
-) -> Vec<LoadResult> {
-    let mut ports = Ports::new(slots);
-    let mut results = Vec::with_capacity(input.loads.len());
-    for load in input.loads {
-        let status = input.topo.load_status(load);
-        let wait = if status != TermStatus::Ok {
-            Wait::Status(status)
-        } else {
-            let left = ports.left(slot(load.port.node), load.port);
-            if load.demand > *left {
-                Wait::PortLimit
-            } else if load.demand == 0 {
-                Wait::None
-            } else {
-                let reason = dispatch(load);
-                if reason == Wait::None {
-                    *left -= load.demand;
-                }
-                reason
-            }
-        };
-        results.push(LoadResult {
-            id: load.id,
-            granted: if wait == Wait::None { load.demand } else { 0 },
-            wait,
-        });
-    }
-    results
 }
