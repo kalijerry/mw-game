@@ -6,8 +6,9 @@
 //! - `+Z` 力矩为左滚转（`roll-left`），由右翼向上 / 左翼向下差动升力产生。
 //!
 //! 所有计算只依赖显式输入与游戏步长，不读取墙钟或使用线程。
+use crate::armor::{AeroCellDegrade, CraftArmor};
 use crate::body::Frame;
-use crate::cell::Part;
+use crate::cell::{Cell3, Part};
 use crate::drive::Controls;
 use crate::grid::{mid, Grid};
 use crate::propulsion::PropWash;
@@ -38,6 +39,7 @@ const AR_MAX: f32 = 25.0;
 /// 单个翼面/舵面单元的几何与操纵系数。
 #[derive(Clone, Copy, Debug)]
 pub(crate) struct Foil {
+    pub cell: Cell3,
     pub at: Vector,
     pub normal: Vector,
     pub aspect_ratio: f32,
@@ -199,6 +201,7 @@ impl AeroSurfaceSet {
                         0.0
                     };
                     foils.push(Foil {
+                        cell: c,
                         at,
                         normal: Vector::Y,
                         aspect_ratio: if is_tail { tail_ar } else { main_ar },
@@ -209,6 +212,7 @@ impl AeroSurfaceSet {
                     });
                 }
                 Part::Fin => foils.push(Foil {
+                    cell: c,
                     at,
                     normal: Vector::X,
                     aspect_ratio: fin_ar,
@@ -235,6 +239,7 @@ impl AeroSurfaceSet {
         f: &mut Frame,
         c: &Controls,
         washes: &[PropWash],
+        armor: Option<&CraftArmor>,
         (rho_air, rho_water, wind, dt): (f32, f32, Vector, f32),
     ) {
         if self.foils.is_empty() {
@@ -266,22 +271,23 @@ impl AeroSurfaceSet {
             let bend = (foil.pitch * c.lift + foil.roll * c.steer - foil.yaw * c.steer)
                 .clamp(-1.0, 1.0)
                 * MAX_CONTROL_DEFLECT;
+            let deg = armor.map_or(AeroCellDegrade::INTACT, |a| a.aero_degrade(foil.cell));
             let coeffs = foil_coeffs(
                 alpha_raw + foil.camber + bend,
                 foil.aspect_ratio,
-                DEFAULT_CL_MAX,
+                DEFAULT_CL_MAX * deg.cl_max_scale,
                 DEFAULT_OSWALD_E,
             );
             let q = 0.5 * rho * v_sq;
             // 升力方向垂直于局地相对来流，指向翼面法向正侧。
             let lift_dir = (n - flow_dir * n.dot(flow_dir)).normalize_or_zero();
             if lift_dir.length_squared() > 0.0 {
-                let raw_lift = q * coeffs.cl;
+                let raw_lift = q * coeffs.cl * deg.lift_scale;
                 let max_lift = f.heft(p, lift_dir) * (v_mag * 0.85) / crew;
                 f.push_lift(lift_dir * raw_lift.clamp(-max_lift, max_lift), p);
             }
             // 阻力方向始终反平行于局地相对来流，任何迎角与倒流下都只做耗散。
-            let raw_drag = q * coeffs.cd;
+            let raw_drag = q * (coeffs.cd + deg.drag_add);
             let max_drag = f.heft(p, flow_dir) * v_mag / crew;
             f.push_drag(-flow_dir * raw_drag.min(max_drag), p);
             f.note_stall(coeffs.stall);

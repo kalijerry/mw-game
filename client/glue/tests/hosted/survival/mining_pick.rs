@@ -115,6 +115,36 @@ fn middle_click_on_water_or_lava_picks_the_matching_bucket() {
 }
 
 #[test]
+fn middle_click_with_the_eyes_in_fluid_picks_the_aimed_block() {
+    let mut w = world(2026);
+    let b = &mut w.bench;
+    creative(b);
+    look_down(b);
+    let seen = sight(b);
+    assert!(seen.0.is_some(), "低头看脚下有目标方块");
+    let want = b
+        .game
+        .pick_target(seen.0, seen.1, seen.2)
+        .expect("脚下的方块有对应物品");
+    for block in ["base:water", "base:lava"] {
+        let (_, eye, _) = sight(b);
+        let [x, y, z] = eye.map(|v| v.floor() as Coord);
+        let spot = BlockPos::new(x, y, z);
+        let id = b.block_id(block);
+        let line = format!("/setblock {x} {y} {z} {block}");
+        b.command(line, |b| b.game.block(spot) == Some(id)).unwrap();
+        let (hit, eye, dir) = sight(b);
+        assert_eq!(
+            eye.map(|v| v.floor() as Coord),
+            [x, y, z],
+            "眼睛在{block}里"
+        );
+        assert!(hit.is_some(), "{block}里照样瞄得到方块");
+        assert_eq!(b.game.pick_target(hit, eye, dir), Some(want), "{block}");
+    }
+}
+
+#[test]
 fn picked_existing_hotbar_slot_persists_across_subsequent_frames() {
     let mut w = world(2026);
     let b = &mut w.bench;

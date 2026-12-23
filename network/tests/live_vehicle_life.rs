@@ -85,7 +85,7 @@ async fn a_creature_and_a_boat_ride_the_deck_and_survive_a_restart() -> Result<(
     let boat = frame.riders.iter().map(|r| r.id).find(|r| *r != creature);
     let boat = boat.context("船")?;
     let car = frame.vehicles[0].clone();
-    // 站在开着的车上的船不能骑。
+    // 站在开着的车上的船现在可以骑乘，并跟着车一起移动，还能正常下船。
     me.op += 1;
     let ride = AuthorityCommand::Boat {
         op: 1,
@@ -94,9 +94,9 @@ async fn a_creature_and_a_boat_ride_the_deck_and_survive_a_restart() -> Result<(
     };
     let c = &me.up.client;
     let asked = c.submit_command(Mode::Tcp, OpId(me.op), &ride).await;
-    assert!(asked.is_err());
+    assert!(asked.is_ok(), "甲板上的船应能上船：{asked:?}");
 
-    me.drive(&car, 1.0, 60).await?;
+    me.drive(&car, 0.4, 60).await?;
     let frame = me.look(None).await?;
     let gone = car.pose.at[2] - frame.vehicles[0].pose.at[2];
     assert!(gone > 6.0, "没开起来：{gone}");
@@ -106,9 +106,26 @@ async fn a_creature_and_a_boat_ride_the_deck_and_survive_a_restart() -> Result<(
         assert!((at[1] - floor).abs() < 0.05, "{who} 离甲板 {at:?}");
     }
 
-    // 停档重开：还站在车上原来的地方。
+    // 温和减速停稳后下船，船仍留在甲板上；停档重开后还站在车上原来的地方。
     me.drive(&car, 0.0, 60).await?;
+    me.op += 1;
+    let leave = AuthorityCommand::Boat {
+        op: 2,
+        id: boat,
+        pos_mm: [0; 3],
+    };
+    let left = me
+        .up
+        .client
+        .submit_command(Mode::Tcp, OpId(me.op), &leave)
+        .await;
+    assert!(left.is_ok(), "甲板上的船应能下船：{left:?}");
+    me.ticks(2)?;
     let before = stood(&me.look(None).await?, boat)?;
+    assert!(
+        (before[1] - floor).abs() < 0.05,
+        "下船后船离甲板 {before:?}"
+    );
     me.up.auth.save_at_boundary(&dir)?;
     support::death::crash(me.up).await;
     let me = Me::join(&dir, &id, 100).await?;

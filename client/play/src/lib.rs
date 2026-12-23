@@ -17,6 +17,8 @@ mod area_tool;
 #[cfg(feature = "factory")]
 mod arrow_use;
 mod base_state;
+#[cfg(feature = "farm")]
+pub mod basket;
 mod beds;
 pub mod bench;
 mod blocks;
@@ -42,6 +44,7 @@ mod chip;
 mod chunk_cells;
 mod circuit;
 mod circuit_sense;
+mod combat_hud;
 mod combat_motion;
 #[cfg(feature = "factory")]
 mod conduits;

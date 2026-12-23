@@ -5,6 +5,7 @@
 mod action;
 mod connect;
 mod connect_draw;
+mod connect_input;
 #[cfg(test)]
 mod connect_tests;
 mod crash_banner;

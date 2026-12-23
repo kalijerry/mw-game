@@ -1,10 +1,12 @@
 //! F3+V、F3+C 换着看渲染的中间画面，F3+O 看重复绘制图。画面由渲染器给，这里只管选和说明。
 
-use super::hud::label;
+use super::stage::{from_layout, to_layout};
+use super::theme_bridge::{mono_font, paint_hud_panel, HudPalette};
 use super::Overlay;
 use egui::{Align2, Color32, Painter, Pos2, Rect, Vec2};
 use mw_graphics::peek::{Peek, HEAT};
 use mw_graphics::Renderer;
+use mw_hudlayout::{Layer, Shift, Stage};
 use mw_ui::i18n::{tr, tr_args};
 
 /// 选了哪张。换画质后那张可能没有，那时照平常显示并说明。
@@ -85,8 +87,8 @@ fn text(what: Peek) -> String {
 }
 
 impl Overlay {
-    /// 屏幕上方的说明；重复绘制图另画一排色块。
-    pub(super) fn draw_peek(&self, p: &Painter, screen: Rect) {
+    /// 屏幕上方的说明；经 `Stage` 避让 `look_card` 与精英血条；重复绘制图另画色阶条。
+    pub(super) fn draw_peek(&self, p: &Painter, stage: &mut Stage, pal: &HudPalette) {
         let Some(what) = self.peek.what else { return };
         let head = match self.peek.place {
             Some((k, n)) => {
@@ -99,29 +101,58 @@ impl Overlay {
             }
             None => tr("desk.peek.absent"),
         };
-        let blue = Color32::from_rgb(150, 210, 255);
-        let mut at = Pos2::new(screen.center().x, screen.top() + 14.);
-        at.y = label(p, at, Align2::CENTER_TOP, &head, 14., blue).bottom() + 6.;
-        at.y = label(p, at, Align2::CENTER_TOP, &tr("desk.peek.keys"), 12., blue).bottom() + 8.;
-        if what != Peek::Overdraw || self.peek.place.is_none() {
+        let keys = tr("desk.peek.keys");
+        let gh = p.layout_no_wrap(head, mono_font(12.5), pal.process);
+        let gk = p.layout_no_wrap(keys, egui::FontId::proportional(11.5), pal.text_secondary);
+        let heat_row = what == Peek::Overdraw && self.peek.place.is_some();
+        let cell = Vec2::new(34., 18.);
+        let content_w = gh.size().x.max(gk.size().x).max(if heat_row {
+            cell.x * HEAT.len() as f32
+        } else {
+            0.0
+        });
+        let pad = 8.0;
+        let w = content_w + pad * 2.0;
+        let h =
+            pad * 2.0 + gh.size().y + 3.0 + gk.size().y + if heat_row { cell.y + 6.0 } else { 0.0 };
+        let screen = from_layout(stage.screen());
+        let want = Rect::from_min_size(
+            Pos2::new(((screen.width() - w) * 0.5).floor(), 12.0),
+            Vec2::new(w, h),
+        );
+        let card = from_layout(stage.place("peek", Layer::Info, to_layout(want), Shift::Down));
+        paint_hud_panel(p, card, pal, pal.r1, Some(pal.process));
+        let mut y = card.top() + pad;
+        let gh_h = gh.size().y;
+        p.galley(
+            Pos2::new(card.center().x - gh.size().x * 0.5, y),
+            gh,
+            pal.process,
+        );
+        y += gh_h + 3.0;
+        let gk_h = gk.size().y;
+        p.galley(
+            Pos2::new(card.center().x - gk.size().x * 0.5, y),
+            gk,
+            pal.text_secondary,
+        );
+        if !heat_row {
             return;
         }
-        let size = Vec2::new(34., 20.);
-        at.x -= size.x * HEAT.len() as f32 * 0.5;
+        y += gk_h + 6.0;
+        let mut x = card.center().x - cell.x * HEAT.len() as f32 * 0.5;
         for (k, [r, g, b]) in HEAT.into_iter().enumerate() {
-            let cell = Rect::from_min_size(at, size);
-            p.rect_filled(cell, 0., Color32::from_rgb(r, g, b));
+            let box_r = Rect::from_min_size(Pos2::new(x, y), cell);
+            p.rect_filled(box_r, 0.0, Color32::from_rgb(r, g, b));
             let more = if k + 1 == HEAT.len() { "+" } else { "" };
-            let number = format!("{k}{more}");
-            label(
-                p,
-                cell.center(),
+            p.text(
+                box_r.center(),
                 Align2::CENTER_CENTER,
-                &number,
-                12.,
+                format!("{k}{more}"),
+                mono_font(11.0),
                 Color32::WHITE,
             );
-            at.x += size.x;
+            x += cell.x;
         }
     }
 }

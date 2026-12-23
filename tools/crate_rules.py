@@ -113,7 +113,7 @@ CRATES = {
     "mw-signal": ("crates/mw-signal", {"mw-coord"}),
     "mw-space": ("crates/mw-space", {"mw-motion", "mw-ring"}),
     "mw-space-fall": ("crates/mw-space-fall", {"mw-coord", "mw-motion", "mw-physics", "mw-ring", "mw-space", "mw-space-store", "mw-world"}),
-    "mw-vehicle": ("crates/mw-vehicle", {"mw-motion", "mw-physics", "rapier3d"}),
+    "mw-vehicle": ("crates/mw-vehicle", {"mw-armor", "mw-motion", "mw-physics", "rapier3d"}),
     "mw-vehicle-plan": ("crates/mw-vehicle-plan", set()),
     "mw-fleet": ("crates/mw-fleet", {"mw-motion", "mw-physics", "mw-save", "mw-space-store", "mw-vehicle", "mw-vehicle-plan", "mw-world"}),
     "mw-passengers": ("crates/mw-passengers", {"glam", "mw-behavior", "mw-coord", "mw-motion", "mw-physics", "mw-player", "mw-ring", "mw-space", "mw-space-store", "mw-space-walk", "mw-transport", "mw-world"}),

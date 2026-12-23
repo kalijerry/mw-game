@@ -1754,6 +1754,13 @@ dependencies = [
 ]
 
 [[package]]
+name = "mw-armor"
+version = "0.2.0"
+dependencies = [
+ "mw-physics",
+]
+
+[[package]]
 name = "mw-audio"
 version = "0.2.0"
 
@@ -2031,6 +2038,7 @@ dependencies = [
  "mw-program",
  "mw-radiance",
  "mw-rehearsal",
+ "mw-relay",
  "mw-runtime",
  "mw-save",
  "mw-scene",
@@ -3321,6 +3329,13 @@ dependencies = [
 ]
 
 [[package]]
+name = "mw-relay"
+version = "0.2.0"
+dependencies = [
+ "aws-lc-rs",
+]
+
+[[package]]
 name = "mw-research"
 version = "0.2.0"
 
@@ -3646,6 +3661,7 @@ dependencies = [
 name = "mw-vehicle"
 version = "0.2.0"
 dependencies = [
+ "mw-armor",
  "mw-motion",
  "mw-physics",
  "rapier3d",

@@ -1,9 +1,11 @@
 //! F3+I 钉住准星指着的方块：离开视线也一直显示它的全部状态，刚变过的行标黄。
 //! 停住时间（F3+H）再走一步（F3+N），就能看出这一步改了哪几行、原来是什么。
 
-use super::hud::label;
+use super::stage::{from_layout, to_layout};
+use super::theme_bridge::{mono_font, paint_hud_panel, semibold_font, HudPalette};
 use super::Overlay;
-use egui::{Align2, Color32, Painter, Pos2, Rect};
+use egui::{Painter, Pos2, Rect, Stroke};
+use mw_hudlayout::{Layer, Shift, Stage};
 use mw_play::VoxelGame;
 use mw_player::CellVec;
 use mw_player::Hit;
@@ -119,35 +121,72 @@ fn read(game: &mut VoxelGame, cell: CellVec) -> Vec<String> {
 }
 
 impl Overlay {
-    /// 开发者面板：F6 探针、中间画面的说明和钉住的方块。
-    pub(super) fn draw_tools(&self, p: &Painter, screen: Rect) {
+    /// 开发者面板：F6 探针、中间画面的说明和钉住的方块（全部经 `Stage` 防撞）。
+    pub(super) fn draw_tools(&self, p: &Painter, stage: &mut Stage, pal: &HudPalette) {
         if self.probe_panel {
-            self.draw_probe(p, screen);
+            self.draw_probe(p, stage, pal);
         }
-        self.draw_peek(p, screen);
+        self.draw_peek(p, stage, pal);
         let Some(cell) = self.pin.cell else {
             return;
         };
+        let screen = from_layout(stage.screen());
         let (x, y, z) = (cell.x.to_string(), cell.y.to_string(), cell.z.to_string());
         let head = tr_args("desk.pin.head", &[("x", &x), ("y", &y), ("z", &z)]);
-        let left = 12.;
-        let mut top = screen.top() + screen.height() * 0.42;
-        let mut line = |text: &str, color| {
-            let at = Pos2::new(left, top);
-            top = label(p, at, Align2::LEFT_TOP, text, 13., color).bottom() + 4.;
-        };
-        line(&head, Color32::from_rgb(150, 210, 255));
+        let mut lines: Vec<(String, bool)> = Vec::with_capacity(self.pin.rows.len());
         for row in &self.pin.rows {
             match self.pin.fresh(row) {
-                None => line(&row.text, Color32::WHITE),
+                None => lines.push((row.text.clone(), false)),
                 Some(before) => {
                     let args = [("now", row.text.as_str()), ("before", before)];
                     let held = self.time_hold.held() && !before.is_empty();
-                    let text = held.then(|| tr_args("desk.pin.changed", &args));
-                    let text = text.as_deref().unwrap_or(&row.text);
-                    line(text, Color32::from_rgb(255, 220, 90));
+                    let text = if held {
+                        tr_args("desk.pin.changed", &args)
+                    } else {
+                        row.text.clone()
+                    };
+                    lines.push((text, true));
                 }
             }
+        }
+        let pad_x = 9.0;
+        let pad_y = 6.0;
+        let gh = p.layout_no_wrap(head, semibold_font(p.ctx(), 12.0), pal.process);
+        let mut content_w = gh.size().x;
+        let mut h = pad_y * 2.0 + gh.size().y + 5.0;
+        let mut galleys = Vec::with_capacity(lines.len());
+        for (txt, changed) in lines {
+            let color = if changed { pal.power } else { pal.text_primary };
+            let g = p.layout_no_wrap(txt, mono_font(11.5), color);
+            content_w = content_w.max(g.size().x);
+            h += g.size().y + 2.5;
+            galleys.push((g, color));
+        }
+        let want = Rect::from_min_size(
+            Pos2::new(12.0, screen.top() + screen.height() * 0.42),
+            egui::vec2(
+                (content_w + pad_x * 2.0).min((screen.width() * 0.46).max(120.0)),
+                h,
+            ),
+        );
+        let card = from_layout(stage.place("pin", Layer::Info, to_layout(want), Shift::Down));
+        paint_hud_panel(p, card, pal, pal.r1, Some(pal.process));
+        let mut y = card.top() + pad_y;
+        let hh = gh.size().y;
+        p.galley(Pos2::new(card.left() + pad_x, y), gh, pal.process);
+        y += hh + 2.0;
+        p.line_segment(
+            [
+                Pos2::new(card.left() + pad_x, y),
+                Pos2::new(card.right() - pad_x, y),
+            ],
+            Stroke::new(1.0, pal.border_subtle),
+        );
+        y += 3.0;
+        for (g, color) in galleys {
+            let lh = g.size().y;
+            p.galley(Pos2::new(card.left() + pad_x, y), g, color);
+            y += lh + 2.5;
         }
     }
 }

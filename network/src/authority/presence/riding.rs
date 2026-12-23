@@ -11,8 +11,46 @@ use mw_world::BlockPos;
 impl AuthorityState {
     /// 乘载具的人走了一步，载具跟着走。
     pub(super) fn drag_vehicle(&mut self, id: PlayerId, feet: [f64; 3]) {
-        if !self.wildlife.rides(id.0) {
+        let Some(ride_id) = self.wildlife.ride_of(id.0) else {
             return;
+        };
+        if let (Some(aboard), Some((space, _, _))) =
+            (self.aboard(id), self.wildlife.carried_aboard(ride_id))
+        {
+            if space.0 == aboard.space {
+                // 坐在驾驶位上时不要把甲板上的船或坐骑拽到驾驶座。
+                if self.decks.seated(id, aboard.space, aboard.feet) {
+                    return;
+                }
+                let local_feet = aboard.feet.map(f64::from);
+                let free = self
+                    .decks
+                    .at(aboard.space, self.world.now_ms())
+                    .is_some_and(|deck| {
+                        let seat = self
+                            .wildlife
+                            .vehicle(ride_id)
+                            .map_or(BOAT_SEAT_UP, |(k, _)| match k.as_str() {
+                                mw_transport::CART_KIND => CART_SEAT_UP,
+                                mw_transport::MOUNT_KIND => MOUNT_SEAT_UP,
+                                _ => BOAT_SEAT_UP,
+                            });
+                        let low = [
+                            local_feet[0],
+                            local_feet[1] - f64::from(seat) + 0.05,
+                            local_feet[2],
+                        ];
+                        path_clear_with_height(
+                            &mut |p| Some(super::way::boxes(self, &deck, p)),
+                            low,
+                            low,
+                            0.9,
+                        )
+                    });
+                self.wildlife
+                    .follow_deck_rider(id.0, space, local_feet, free);
+                return;
+            }
         }
         let Some((_, terrain)) = self.world.snapshot_of::<TerrainSnapshot>(TERRAIN_ID) else {
             return;

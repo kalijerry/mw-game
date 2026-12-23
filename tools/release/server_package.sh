@@ -10,11 +10,16 @@ cp tools/release/开服说明.txt "$d/"
 printf '%s\n' "$2" > "$d/BUILD.txt"
 if [[ "$RUNNER_OS" == Windows ]]; then
     cp "$SRV" "$d/mw-server.exe"
+    if [[ -n "${RELAY:-}" ]]; then cp "$RELAY" "$d/mw-relayd.exe"; fi
     7z a -tzip "$d.zip" "./$d" > /dev/null
     echo "server_asset=$d.zip" >> "$MW_OUTPUT"
 else
     cp "$SRV" "$d/mw-server"
     chmod +x "$d/mw-server"
+    if [[ -n "${RELAY:-}" ]]; then
+        cp "$RELAY" "$d/mw-relayd"
+        chmod +x "$d/mw-relayd"
+    fi
     if [[ "$RUNNER_OS" == macOS ]]; then
         ditto -c -k --keepParent "$d" "$d.zip"
         echo "server_asset=$d.zip" >> "$MW_OUTPUT"
