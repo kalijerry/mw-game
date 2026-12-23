@@ -13,6 +13,7 @@ mod auto_scale;
 mod backdrop;
 mod background;
 pub(crate) mod binds;
+mod clipboard;
 mod command;
 mod cursor;
 mod dash;

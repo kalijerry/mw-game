@@ -11,6 +11,7 @@ use crate::ui::Data;
 use crate::widgets::tooltip_lines;
 
 impl BookmarkRail {
+    #[allow(clippy::too_many_arguments)]
     pub(crate) fn draw_tip(
         &self,
         mode: RailMode,
@@ -18,6 +19,7 @@ impl BookmarkRail {
         data: &Data,
         inv: &Inventory,
         screen: (f32, f32),
+        touch: bool,
         out: &mut DrawList,
     ) {
         let (x, y) = self.pointer;
@@ -26,7 +28,7 @@ impl BookmarkRail {
             tooltip_lines(out, &[text.as_str()], x, y, screen);
             return;
         }
-        let Some(lay) = self.current_layout(mode, store) else {
+        let Some(lay) = self.current_layout(mode, store, touch) else {
             return;
         };
         let Some(hit) = layout::hit_test(&lay, (x, y)) else {
@@ -35,7 +37,18 @@ impl BookmarkRail {
         let lines = match hit {
             RailHit::NewGroup => vec![crate::i18n::tr("ui.bookmark.new_group")],
             RailHit::CloseDrawer => vec![crate::i18n::tr("ui.bookmark.drawer_toggle")],
+            RailHit::ImportPreset => vec![crate::i18n::tr("ui.bookmark.import")],
             RailHit::UndoDelete => vec![crate::i18n::tr("ui.bookmark.undo")],
+            RailHit::GroupChainCraft(_) => vec![crate::i18n::tr("ui.bookmark.chain_craft")],
+            RailHit::GroupPinHud(gid) => {
+                let pinned = store.group(&gid).is_some_and(|g| g.pinned_hud);
+                vec![crate::i18n::tr(if pinned {
+                    "ui.bookmark.unpin_hud"
+                } else {
+                    "ui.bookmark.pin_hud"
+                })]
+            }
+            RailHit::GroupExport(_) => vec![crate::i18n::tr("ui.bookmark.export")],
             RailHit::GroupMode(_) => vec![crate::i18n::tr("ui.bookmark.mode.toggle")],
             RailHit::GroupDelete(_) => vec![crate::i18n::tr("ui.bookmark.delete_group")],
             RailHit::GroupDec(_) | RailHit::EntryDec(_, _) => {

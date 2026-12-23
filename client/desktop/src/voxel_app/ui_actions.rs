@@ -21,6 +21,9 @@ impl Play {
             UiAction::RunAction(id) => self.run_action(&id),
             UiAction::WheelChanged(_) => self.save_settings_now(),
             UiAction::BookmarksChanged => {}
+            UiAction::CopyClipboard(_) | UiAction::RequestPaste => {
+                super::clipboard::handle_clipboard_action(self.gui.egui_ctx(), &action);
+            }
             UiAction::FillRecipe {
                 recipe_id,
                 dim,
