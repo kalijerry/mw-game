@@ -42,7 +42,7 @@ impl VoxelGame {
         if std::mem::take(&mut self.life.revived) {
             outbox.push(crate::PackEvent::PlayerRevived);
         }
-        let quiet = self.quiet_zones();
+        let (quiet, wet) = self.rite_zones();
         let planted = self.planted();
         let Some(state) = self.dim.simulation.edit(PACKS_ID) else {
             return Vec::new();
@@ -81,6 +81,7 @@ impl VoxelGame {
                     seed: self.admin.seed,
                     now_ms,
                     quiet: &quiet,
+                    wet: &wet,
                     planted: &planted,
                     events: $events,
                     terrain: &mut *terrain,
@@ -228,6 +229,11 @@ impl VoxelGame {
     }
 }
 
+/// 一组区域：中心格与半径。
+type RiteZones = Vec<([i32; 3], u32)>;
+/// 保湿区域按世界格坐标。
+type WetZones = Vec<([mw_world::Coord; 3], u32)>;
+
 impl VoxelGame {
     /// 种植装置种下的作物格。
     fn planted(&self) -> Vec<([i32; 3], &'static str)> {
@@ -240,14 +246,15 @@ impl VoxelGame {
         Vec::new()
     }
 
-    /// 仪式等划出的不刷敌怪区域。
-    fn quiet_zones(&self) -> Vec<([i32; 3], u32)> {
+    /// 仪式等划出的区域：（不刷敌怪，耕地保湿）。
+    fn rite_zones(&self) -> (RiteZones, WetZones) {
         #[cfg(feature = "factory")]
         if let Some(factory) = self.dim.simulation.state().factory.as_ref() {
             if let Some(sites) = factory.sites.as_ref() {
-                return mw_packs::quiet_zones(sites.sim());
+                let sim = sites.sim();
+                return (mw_packs::quiet_zones(sim), mw_packs::wet_zones(sim));
             }
         }
-        Vec::new()
+        Default::default()
     }
 }

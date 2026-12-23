@@ -251,3 +251,24 @@ fn calm_lasts_ten_minutes_around_the_altar() {
     assert!(a.advance(100_000, 700_000, 0));
     assert_eq!(a.view().calm_left_ms, 0);
 }
+
+#[test]
+fn irrigation_keeps_twice_the_circle_wet_for_ten_minutes() {
+    let mut a = charged();
+    a.advance(0, 100_000, 0);
+    a.edit("offer", &["base:herb_bundle", "1"]).unwrap();
+    assert!(a.edit("irrigate", &[]).is_err(), "没有法阵");
+    answer(&mut a, |o| {
+        if on_ring(o, 3.0) {
+            "base:ritual_circle_mark"
+        } else {
+            "base:air"
+        }
+    });
+    a.edit("irrigate", &[]).unwrap();
+    let v = a.view();
+    assert_eq!((v.cur, v.wet_left_ms, v.wet_radius), (1900, 600_000, 6));
+    assert_eq!(RiteAltar::decode(&a.encode()).unwrap(), a);
+    assert!(a.advance(100_000, 700_000, 0));
+    assert_eq!(a.view().wet_left_ms, 0);
+}
