@@ -21,7 +21,7 @@ impl Audit {
     fn place_clear(&mut self, id: BlockId) -> Result<BlockPos, String> {
         let at = self.front_cell();
         crate::audit::put(&mut self.game, at, id)?;
-        let back = self.outline(at).0.x.min(0.).round() as i32;
+        let back = self.outline(at).0.x.min(0.).round() as Coord;
         if back == 0 {
             return Ok(at);
         }
