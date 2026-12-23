@@ -8,5 +8,6 @@ mod kits;
 mod outings;
 mod ride_cycle;
 mod rides;
+mod ring_cargo;
 mod ring_works;
 mod seated_work;

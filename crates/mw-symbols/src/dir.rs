@@ -10,10 +10,10 @@ const MAX_DEPTH: usize = 6;
 /// 一个放符号文件的目录。
 pub struct SymbolDir(Vec<PathBuf>);
 
-/// `mw-game.exe`、`mw_game.pdb`、`mw-game.debug` 归到同一个名字。
+/// `mw-game.exe`、`mw_game.pdb`、`mw-game.debug`、`mw-game.dwarf` 归到同一个名字。
 fn stem(name: &str) -> String {
     let name = name.to_ascii_lowercase().replace('_', "-");
-    for suffix in [".exe", ".dll", ".pdb", ".debug"] {
+    for suffix in [".exe", ".dll", ".pdb", ".debug", ".dwarf"] {
         if let Some(cut) = name.strip_suffix(suffix) {
             return cut.to_owned();
         }
@@ -72,7 +72,13 @@ mod tests {
 
     #[test]
     fn binary_and_symbol_names_agree() {
-        for name in ["mw-game.exe", "mw_game.pdb", "mw-game.debug", "mw-game"] {
+        for name in [
+            "mw-game.exe",
+            "mw_game.pdb",
+            "mw-game.debug",
+            "mw-game.dwarf",
+            "mw-game",
+        ] {
             assert_eq!(stem(name), "mw-game");
         }
     }
