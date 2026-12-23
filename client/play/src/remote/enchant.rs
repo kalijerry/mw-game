@@ -1,0 +1,38 @@
+//! 联机铭刻：收下服务端的历练与候选数值，把操作发过去。
+
+use super::inv::RemoteCmd;
+use crate::game::VoxelGame;
+
+/// 服务端发来的历练与铭刻候选数值。
+#[derive(Clone, Copy, Debug, Default)]
+pub struct RemoteEnchant {
+    /// 历练与候选池推进序号。
+    pub progress: mw_items::PlayerProgress,
+    /// 本人的玩家编号。
+    pub player: u64,
+    /// 候选池种子。
+    pub seed: u64,
+}
+
+impl VoxelGame {
+    /// 联机时服务端发来的铭刻数值；单机返回空。
+    pub(crate) fn remote_enchant(&self) -> Option<RemoteEnchant> {
+        self.remote_edits.as_ref().map(|edits| edits.sync.ench)
+    }
+
+    /// 收下服务端发来的历练与铭刻候选数值。
+    pub fn adopt_enchant_progress(&mut self, ench: RemoteEnchant) {
+        if let Some(edits) = self.remote_edits.as_mut() {
+            edits.sync.ench = ench;
+        }
+    }
+
+    /// 联机时把一次铭刻附魔发给服务端，结果随背包回来；单机返回假。
+    pub fn send_enchant_op(&mut self, op: &mw_actions::enchant::EnchantOp) -> bool {
+        if self.remote_edits.is_none() {
+            return false;
+        }
+        self.push_remote_use(RemoteCmd::Enchant(op.clone()));
+        true
+    }
+}

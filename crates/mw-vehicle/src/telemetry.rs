@@ -43,6 +43,7 @@ pub(crate) fn assemble_status(
     };
     let static_col = static_col_of(&craft.works.aero.foils);
     let static_cot = static_cot_of(&craft.works.propulsors.props);
+    let actual_thrust = ledger.thrust.resolve(ForceCenter::default()).force;
     let body_origin = body_com_world - body_rot * craft.center;
     let cob_fallback = cob_from_hydro(&craft.hydro_status, body_origin, body_rot, com_local);
     let centers = PhysicalCenters {
@@ -96,12 +97,12 @@ pub(crate) fn assemble_status(
         capsize_warn,
         total_lift: vec_len(centers.col.force),
         total_drag: centers.cod.weight,
-        total_thrust: vec_len(centers.cot.force),
+        total_thrust: vec_len(actual_thrust),
         total_buoyancy: vec_len(centers.cob.force),
         weight,
         lift_vec: centers.col.force,
         drag_vec: centers.cod.force,
-        thrust_vec: centers.cot.force,
+        thrust_vec: actual_thrust,
         buoyancy_vec: centers.cob.force,
     };
     Status {

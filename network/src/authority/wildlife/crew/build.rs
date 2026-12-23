@@ -3,6 +3,8 @@
 //! 派出一批时只留出材料，仍记在箱子里；到场那一刻才从料源（见 `sources.rs`）扣，和放下的方块写进同一条
 //! 交接日志。所以崩溃、撤销或拆掉工程仓都不用退料，每件材料始终只在一处。
 
+pub(super) mod instant;
+
 use super::sources::{Bill, Draw, Sources};
 use super::{Ground, Yard};
 use crate::authority::command::chunk_of_block;

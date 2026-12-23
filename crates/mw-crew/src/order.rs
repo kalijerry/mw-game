@@ -12,6 +12,8 @@ const BUILD: u8 = u8::MAX;
 const RAISE: u8 = u8::MAX - 1;
 /// 连厂房一起搭的首字节。
 const BUILD_HALL: u8 = u8::MAX - 2;
+/// 开关“走开后继续施工”。
+const TOGGLE_KEEP: u8 = u8::MAX - 3;
 /// 一块区域编码后的字节数。
 const MARK_LEN: usize = 1 + 5 * LEN;
 
@@ -20,6 +22,8 @@ const MARK_LEN: usize = 1 + 5 * LEN;
 pub enum Order {
     /// 撤销自己的全部工程任务。
     Cancel,
+    /// 打开或关掉“走开后继续施工”，默认开着。
+    ToggleKeep,
     /// 对若干区域施工，接在已有任务后面。填方用下令者手持的方块。
     Work(Vec<(Area, Job)>),
     /// 按图补齐下令处那个控制器的多方块，顶掉没搭完的上一座。
@@ -36,10 +40,11 @@ pub enum Order {
 }
 
 impl Order {
-    /// 写成字节。首字节是区域数，0 表示撤销，255 表示搭建，254 表示照厂房图纸搭，253 表示连厂房一起搭。
+    /// 写成字节。首字节是区域数，0 表示撤销，255 表示搭建，254 表示照厂房图纸搭，253 表示连厂房一起搭，252 表示开关继续施工。
     pub fn encode(&self) -> Vec<u8> {
         let marks = match self {
             Self::Cancel => return vec![0],
+            Self::ToggleKeep => return vec![TOGGLE_KEEP],
             Self::Build => return vec![BUILD],
             Self::BuildHall => return vec![BUILD_HALL],
             Self::Raise { print, turn } => return vec![RAISE, *print, *turn],
@@ -64,6 +69,9 @@ impl Order {
     /// 读回并核对范围：区域数、边长、层数和坐标任何一项越界都拒绝。
     pub fn decode(bytes: &[u8]) -> Result<Self, String> {
         let (&count, body) = bytes.split_first().ok_or("工程命令是空的")?;
+        if count == TOGGLE_KEEP && body.is_empty() {
+            return Ok(Self::ToggleKeep);
+        }
         if count == BUILD && body.is_empty() {
             return Ok(Self::Build);
         }
@@ -129,7 +137,14 @@ mod tests {
             (area([5, 5], [132, 6]), Job::Level(-12)),
         ]);
         let raise = Order::Raise { print: 4, turn: 3 };
-        for order in [work, Order::Cancel, Order::Build, Order::BuildHall, raise] {
+        for order in [
+            work,
+            Order::Cancel,
+            Order::ToggleKeep,
+            Order::Build,
+            Order::BuildHall,
+            raise,
+        ] {
             assert_eq!(Order::decode(&order.encode()), Ok(order));
         }
     }

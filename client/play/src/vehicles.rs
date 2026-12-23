@@ -259,10 +259,10 @@ impl VoxelGame {
     }
 
     /// 自己坐着的那辆画在哪：编号、位置和朝向。
-    pub(crate) fn ridden_pose(&self) -> Option<(u64, [f32; 3], f32)> {
+    pub(crate) fn ridden_pose(&self) -> Option<(u64, [f64; 3], f32)> {
         let id = self.vehicles.riding?;
         let m = self.vehicles.motions.get(&id)?;
-        Some((id, m.pos().as_vec3().to_array(), flip_yaw(m.yaw())))
+        Some((id, m.pos().to_array(), flip_yaw(m.yaw())))
     }
 
     /// 左键收回载具：回到背包（装不下就掉在脚边）。

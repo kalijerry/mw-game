@@ -50,6 +50,7 @@ pub fn text_field(
             ACCENT,
         );
     }
+    crate::draw::hint_text_input(out, rect, placeholder, text, hover, focused);
 }
 
 /// 标准搜索输入框：前缀搜索图标、有文本时显示清除钮、真实 [`TextMeasure`] 光标定位与裁切防溢出。
@@ -147,5 +148,6 @@ pub fn search_field(
             }
         });
     }
+    crate::draw::hint_text_input(out, rect, placeholder, text, hover, focused);
     clear_rect.map(|r| expand_hitbox(r, breakpoint, TOUCH_TARGET_MIN))
 }

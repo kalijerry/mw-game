@@ -4,21 +4,30 @@
 //! 所有命令都在主循环线程中通过 `Mailbox::drain` 与非阻塞延迟队列执行，
 //! 合成输入走与真实键鼠相同的事件与绑定路径。
 
+pub mod actuate;
+pub mod audio_feed;
 pub mod dispatch;
+pub mod ego_state;
 pub mod events;
 pub mod ext;
 pub mod inject;
 pub mod keys;
+pub mod oracle;
 pub mod parse;
 pub mod parse_input;
 pub mod play;
 pub mod play_tasks;
+pub mod profile;
 pub mod queue;
+pub mod replay;
 pub mod scene;
 pub mod scene_state;
 pub mod schema;
+pub mod shell_pump;
 pub mod shot;
+pub mod shot_ring;
 pub mod ui_scan;
+pub mod ui_tree;
 pub mod world;
 
 pub use events::EventLog;
@@ -79,7 +88,7 @@ pub fn set_ui_snapshot(list: &mw_ui::DrawList, scale: f32) {
     }
 }
 
-/// 取出当前界面元素快照。
+/// 取出当前界面元素快照（JSON）。
 pub fn ui_snapshot() -> Vec<Value> {
     let Some(hub) = HUB.get() else {
         return Vec::new();
@@ -88,6 +97,14 @@ pub fn ui_snapshot() -> Vec<Value> {
         .lock()
         .map(|s| s.ui.iter().map(ui_scan::UiElement::to_json).collect())
         .unwrap_or_default()
+}
+
+/// 取出当前界面元素快照（强类型，供 `widget_act` 与 `drag` 校验启用与遮挡）。
+pub fn ui_elements() -> Vec<ui_scan::UiElement> {
+    let Some(hub) = HUB.get() else {
+        return Vec::new();
+    };
+    hub.inner.lock().map(|s| s.ui.clone()).unwrap_or_default()
 }
 
 /// 记录一条代理可见事件。

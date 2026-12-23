@@ -27,7 +27,7 @@ pub struct ActorHurtEvent {
     /// 受击生物编号。
     pub actor_id: u64,
     /// 受击时的世界坐标（格）；若当时无可见位姿则为 `None`。
-    pub pos: Option<[f32; 3]>,
+    pub pos: Option<[f64; 3]>,
     /// 是否由本地近战预测触发。
     pub predicted: bool,
 }

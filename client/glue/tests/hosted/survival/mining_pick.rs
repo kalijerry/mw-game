@@ -22,16 +22,16 @@ pub(super) fn frame_out(b: &mut Stepper) -> FrameOutput {
 }
 
 /// 本帧的（准星目标，眼睛，视线）。
-fn sight(b: &mut Stepper) -> (Option<Hit>, [f32; 3], [f32; 3]) {
+fn sight(b: &mut Stepper) -> (Option<Hit>, [f64; 3], [f32; 3]) {
     let out = frame_out(b);
-    let eye = out.camera.eye.as_vec3().to_array();
+    let eye = out.camera.eye.to_array();
     (out.target, eye, b.game.player().look.direction().to_array())
 }
 
 /// 中键一次，并等服务端认账。
 fn middle_click(
     b: &mut Stepper,
-    (hit, eye, dir): (Option<Hit>, [f32; 3], [f32; 3]),
+    (hit, eye, dir): (Option<Hit>, [f64; 3], [f32; 3]),
 ) -> Option<String> {
     let mut s = Survival {
         inv: &mut b.inv,
@@ -93,7 +93,7 @@ fn middle_click_on_water_or_lava_picks_the_matching_bucket() {
     creative(b);
     look_down(b);
     let (_, eye, dir) = sight(b);
-    let p = glam::Vec3::from_array(eye) + glam::Vec3::from_array(dir) * 1.2;
+    let p = glam::DVec3::from_array(eye) + glam::Vec3::from_array(dir).as_dvec3() * 1.2;
     let [x, y, z] = p.to_array().map(|v| v.floor() as Coord);
     let spot = BlockPos::new(x, y, z);
     for (block, bucket) in [("base:water", "bucket_water"), ("base:lava", "bucket_lava")] {

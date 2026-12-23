@@ -11,6 +11,8 @@ mod frequency;
 mod open;
 mod pause;
 #[cfg(feature = "factory")]
+mod site;
+#[cfg(feature = "factory")]
 mod sorter;
 #[cfg(feature = "factory")]
 mod tank;

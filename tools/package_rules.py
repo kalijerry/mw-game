@@ -154,8 +154,10 @@ APPS = {
     "mw-space-mesh": ("client/space-mesh", {"glam", "mw-ring", "mw-scene", "mw-space-store", "mw-world"}),
     "mw-stream": ("client/stream", {"mw-coord", "mw-scene", "mw-trace", "mw-world"}),
     "mw-trials": ("client/trials", {
+        "anyhow",
         "glam",
         "mw-items",
+        "mw-network",
         "mw-play",
         "mw-player",
         "mw-runtime",
@@ -189,8 +191,9 @@ TEST_ONLY = {
     "mw-voyage": {"mw-world"},
     "mw-net": {"glam", "mw-items", "mw-mod-drops", "mw-net-glue", "mw-play", "mw-player", "mw-runtime", "mw-save", "mw-scene", "mw-stream", "mw-ui", "mw-worldgen", "tempfile"},
     "mw-net-glue": {
-        "mw-command", "mw-crew", "mw-factory-host", "mw-local-host", "mw-mod-containers", "mw-net-glue", "mw-play",
-        "mw-player", "mw-ui", "mw-vehicle-plan", "mw-vitals", "tempfile",
+        "mw-command", "mw-crew", "mw-factory-host", "mw-local-host", "mw-mod-containers",
+        "mw-net-glue", "mw-play", "mw-player", "mw-ruins", "mw-ui", "mw-vehicle-plan",
+        "mw-vitals", "mw-worldgen", "tempfile",
     },
     "mw-network": {"glam", "mw-player"},
     "mw-packs": {"mw-vehicle-plan"},

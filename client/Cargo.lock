@@ -2923,6 +2923,7 @@ dependencies = [
  "mw-network",
  "mw-play",
  "mw-player",
+ "mw-ruins",
  "mw-save",
  "mw-scene",
  "mw-stream",
@@ -2930,6 +2931,7 @@ dependencies = [
  "mw-vehicle-plan",
  "mw-vitals",
  "mw-world",
+ "mw-worldgen",
  "tempfile",
 ]
 
@@ -3581,8 +3583,10 @@ dependencies = [
 name = "mw-trials"
 version = "0.2.0"
 dependencies = [
+ "anyhow",
  "glam 0.29.3",
  "mw-items",
+ "mw-network",
  "mw-play",
  "mw-player",
  "mw-runtime",

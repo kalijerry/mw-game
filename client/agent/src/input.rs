@@ -120,7 +120,7 @@ pub fn act(s: &mut Session, req: &Value) -> Value {
         }
         if pick && i == 0 {
             let target = s.last_out.as_ref().and_then(|o| o.target);
-            let eye = s.game.player().body.eye().as_vec3().to_array();
+            let eye = s.game.player().body.eye().to_array();
             let dir = s.game.player().look.direction().to_array();
             let mut surv = mw_play::Survival {
                 inv: &mut s.inv,

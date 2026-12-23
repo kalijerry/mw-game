@@ -66,3 +66,16 @@ fn switching_keeps_text_that_cannot_be_read() {
     panel.switch(false, &names);
     assert!(panel.text.starts_with("每 1 秒"));
 }
+
+#[test]
+fn unmatched_labels_highlight_missing_devices_before_save() {
+    let items = items();
+    let names = ItemNames::new(&items);
+    let panel = Panel {
+        text: PROGRAM_TEXT.into(),
+        devices: vec![device(1, "铁料箱"), device(2, "")],
+        ..Panel::default()
+    };
+    let prog = panel.parse(&names).unwrap();
+    assert_eq!(panel.unmatched_labels(&prog), vec!["成品箱".to_owned()]);
+}

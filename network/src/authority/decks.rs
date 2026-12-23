@@ -4,6 +4,7 @@
 //! 命令在 `exec_fleet`。
 mod cargo;
 mod current;
+mod deltas;
 mod fall;
 #[cfg(test)]
 mod fall_freeze_tests;
@@ -170,52 +171,6 @@ impl Decks {
     /// 方块绕过车队改过，下次用到时重新认领。
     fn forget_yard(&mut self) {
         self.yard = None;
-    }
-
-    /// 上次以来载具和大环的方块变化。
-    fn take_deltas(&mut self) -> Vec<Delta> {
-        if let Some(yard) = &self.yard {
-            yard.fleet.write_notes(&mut self.spaces);
-        }
-        let keys: Vec<SpaceKey> = self
-            .spaces
-            .iter()
-            .filter(|(_, s)| s.wrap().is_none())
-            .map(|(k, _)| k)
-            .collect();
-        let mut out = std::mem::take(&mut self.pending);
-        out.extend(self.ring_deltas());
-        let works = self.take_works();
-        if !works.is_empty() {
-            out.push(Delta::Works(works));
-        }
-        self.known.retain(|k, _| {
-            let still = keys.binary_search(k).is_ok();
-            if !still {
-                self.running.touch(*k);
-                out.push(Delta::Remove(*k));
-            }
-            still
-        });
-        for key in keys {
-            let Some(space) = self.spaces.get_mut(key) else {
-                continue;
-            };
-            let changes = space.take_changes();
-            let fresh = !self.known.contains_key(&key);
-            if fresh {
-                out.push(Delta::Put(key, space.note().to_vec(), space.cells()));
-            } else if !changes.is_empty() {
-                let cells = changes.into_iter().map(|c| (c.pos, c.new)).collect();
-                out.push(Delta::Set(key, cells));
-            } else {
-                continue;
-            }
-            self.running.touch(key);
-            self.known.insert(key, self.stamp);
-            self.stamp += 1;
-        }
-        out
     }
 
     /// 一个空间也没有。

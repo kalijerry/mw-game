@@ -7,7 +7,7 @@ pub use super::chain::expand_chain_group;
 use crate::draw::{Align, Color, DrawList, Rect};
 use crate::i18n::{item_name, tr, tr_args};
 use crate::recipe_window::fluid_name;
-use crate::theme::{ACCENT, ACCENT_DIM, GOOD, TEXT, TEXT_DIM, TEXT_SIZE, TIP_BG, WARN};
+use crate::theme::{ACCENT, GOOD, TEXT, TEXT_DIM, TEXT_SIZE, TIP_BG, WARN};
 use crate::widgets::text_width;
 
 /// 提示行的语义色调，绘制时随当前 [`crate::skin::Look`] 自动映射。
@@ -189,9 +189,15 @@ pub fn draw_bom_tooltip(out: &mut DrawList, lines: &[TipLine], x: f32, y: f32, s
     } else {
         y + 14.0
     };
+    let tokens = out.look.tokens();
+    let rad = if out.look == crate::skin::Look::Classic {
+        crate::tokens::Radius::R0.corners()
+    } else {
+        crate::tokens::Radius::R2.corners()
+    };
     let r = Rect::new(tx, ty, w, h);
-    out.fill(r, TIP_BG);
-    out.frame(r, ACCENT_DIM, 1.5);
+    out.fill_rounded(r, rad, tokens.surface_elevated.with_alpha(TIP_BG.3));
+    out.frame_rounded(r, rad, tokens.accent_primary.border, 1.0);
     for (i, l) in lines.iter().enumerate() {
         out.text(
             tx + 7.0,

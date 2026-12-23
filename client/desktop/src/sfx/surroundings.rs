@@ -25,7 +25,7 @@ fn is_solid(s: Surface) -> bool {
 }
 
 /// `surface` 返回某格的材质，空气为 `None`。树叶和草不算屋顶。
-pub(super) fn around(eye: [f32; 3], surface: impl Fn(BlockPos) -> Option<Surface>) -> Surroundings {
+pub(super) fn around(eye: [f64; 3], surface: impl Fn(BlockPos) -> Option<Surface>) -> Surroundings {
     let [x, y, z] = eye.map(|v| v.floor() as Coord);
     let underwater = surface(BlockPos::new(x, y, z)) == Some(Surface::Water);
     let sheltered = (1..=ROOF_REACH)
@@ -37,7 +37,7 @@ pub(super) fn around(eye: [f32; 3], surface: impl Fn(BlockPos) -> Option<Surface
 }
 
 /// 沿六个正交方向做网格步进探测，返回平滑封闭度（`0.0` 露天到 `MAX_ENCLOSURE` 全封闭）。
-pub(super) fn enclosure(eye: [f32; 3], surface: impl Fn(BlockPos) -> Option<Surface>) -> f32 {
+pub(super) fn enclosure(eye: [f64; 3], surface: impl Fn(BlockPos) -> Option<Surface>) -> f32 {
     if !eye[0].is_finite() || !eye[1].is_finite() || !eye[2].is_finite() {
         return 0.0;
     }

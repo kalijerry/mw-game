@@ -20,8 +20,6 @@ use std::ops::RangeInclusive;
 
 /// 地面最上面一层实心方块的 y。
 const GROUND: i32 = FLAT_SURFACE as i32;
-/// 熔星炉控制器相对炉底的高度。
-const FORGE_HEIGHT: i32 = 111;
 /// 地不平时载具最多往上抬多少格。
 const LIFT: i32 = 16;
 
@@ -84,25 +82,6 @@ fn wait_around(game: &mut VoxelGame, x: i32, z: i32) -> Result<(), String> {
     Ok(())
 }
 
-/// 看全局光照：白房间左红墙右绿墙，屋顶开一条天窗，后墙的门通进拐弯的石洞。
-pub(crate) fn global_light(game: &mut VoxelGame) -> Result<(), String> {
-    // 房间里面宽 11、深 13、高 5，朝南留门。
-    fill(game, -6..=6, 0..=0, -13..=1, "cloth_white")?;
-    fill(game, -6..=6, 6..=6, -13..=1, "cloth_white")?;
-    fill(game, -6..=6, 1..=5, -13..=-13, "cloth_white")?;
-    fill(game, -6..=6, 1..=5, 1..=1, "cloth_white")?;
-    fill(game, -6..=-6, 1..=5, -12..=0, "cloth_red")?;
-    fill(game, 6..=6, 1..=5, -12..=0, "cloth_green")?;
-    fill(game, 0..=0, 1..=3, -9..=-9, "cloth_white")?;
-    fill(game, -4..=4, 6..=6, -7..=-5, "air")?;
-    fill(game, -1..=1, 1..=3, 1..=1, "air")?;
-    // 石洞：从后墙往北，再向东拐，深处没有灯。
-    fill(game, -6..=10, 1..=5, -30..=-14, "stone")?;
-    fill(game, -4..=-2, 1..=3, -26..=-13, "air")?;
-    fill(game, -1..=7, 1..=3, -26..=-24, "air")?;
-    stand(game, 0, -1)
-}
-
 /// 车、飞艇、飞机停在地上，船停在水池里；卡车前方有一座装卸货的站台。
 pub(crate) fn vehicles(game: &mut VoxelGame) -> Result<(), String> {
     stand(game, 0, 0)?;
@@ -133,61 +112,6 @@ pub(crate) fn vehicles(game: &mut VoxelGame) -> Result<(), String> {
     stand(game, -2, 0)
 }
 
-/// 一间石屋，屋里屋外都埋着炸药。
-pub(crate) fn blast(game: &mut VoxelGame) -> Result<(), String> {
-    stand(game, 0, 0)?;
-    fill(game, -6..=6, 1..=6, -22..=-12, "cobble")?;
-    fill(game, -5..=5, 1..=5, -21..=-13, "air")?;
-    fill(game, -1..=1, 1..=3, -12..=-12, "air")?;
-    fill(game, -4..=-3, 3..=4, -12..=-12, "glass")?;
-    fill(game, 3..=4, 3..=4, -12..=-12, "glass")?;
-    fill(game, -6..=6, 7..=7, -22..=-12, "planks")?;
-    fill(game, -2..=2, 1..=2, -19..=-17, "tnt")?;
-    // 屋外单独一块，点它看连锁之前的单个爆炸。
-    fill(game, 8..=8, 1..=1, -8..=-8, "tnt")?;
-    stand(game, 0, 0)
-}
-
-/// 指挥台、工程仓和一块高低不平的地。
-pub(crate) fn console(game: &mut VoxelGame) -> Result<(), String> {
-    stand(game, 0, 0)?;
-    fill(game, -16..=-6, 1..=2, -24..=-14, "dirt")?;
-    fill(game, -13..=-9, 3..=4, -21..=-17, "dirt")?;
-    fill(game, 6..=16, -2..=0, -24..=-14, "air")?;
-    fill(game, 0..=0, 1..=1, -3..=-3, "command_post")?;
-    fill(game, 3..=3, 1..=1, -3..=-3, "work_depot")?;
-    stand(game, 0, 0)
-}
-
-/// 只放一个熔星炉控制器在它该在的高度，玩家飞在旁边，一键搭建由玩家自己点。
-pub(crate) fn forge(game: &mut VoxelGame) -> Result<(), String> {
-    stand(game, 0, 0)?;
-    let core = at(0, 1 + FORGE_HEIGHT, -50);
-    goto(game, core)?;
-    let block = id(game, "star_forge_core_controller")?;
-    put(game, core, block)?;
-    settle(game, 10);
-    game.teleport(Vec3::new(
-        core.x as f32 + 0.5,
-        core.y as f32,
-        core.z as f32 + 3.5,
-    ));
-    wait_loaded(game, core)?;
-    settle(game, 5);
-    Ok(())
-}
-
-/// 只放一个三轴天仪控制器，玩家站在跟前，一键搭建由玩家自己点。
-pub(crate) fn gyro(game: &mut VoxelGame) -> Result<(), String> {
-    let controller = at(0, 2, -4);
-    goto(game, controller)?;
-    let block = id(game, "gyro_forge_controller")?;
-    put(game, controller, block)?;
-    stand(game, 0, 0)?;
-    settle(game, 10);
-    Ok(())
-}
-
 /// 双塔天桥。进场站在南面空地上抬头看，往前走进左边的塔就是升降台。
 pub(crate) fn sky_towers(game: &mut VoxelGame) -> Result<(), String> {
     mw_showcase::sky_towers::build(game)?;
@@ -205,51 +129,5 @@ pub(crate) fn nuclear(game: &mut VoxelGame) -> Result<(), String> {
     mw_showcase::ctx::revive(game);
     goto(game, gate)?;
     settle(game, 5);
-    Ok(())
-}
-
-/// 正北 `gap` 格起摆一整块 `w`×`h`×`d` 的炸药，一根信号线接到玩家面前的拉杆，隔远处点燃。
-///
-/// `gap` 按实测的坑半径留足，炸完玩家脚下还是实地。
-fn pile(game: &mut VoxelGame, [w, h, d]: [i32; 3], gap: i32) -> Result<(), String> {
-    stand(game, 0, 0)?;
-    let near = -gap;
-    let west = -(w / 2);
-    fill(game, west..=west + w - 1, 1..=h, near - d + 1..=near, "tnt")?;
-    stand(game, 0, 0)?;
-    fill(game, 0..=0, 1..=1, near + 1..=-3, "signal_wire")?;
-    fill(game, 0..=0, 1..=1, -2..=-2, "lever")?;
-    stand(game, 0, 0)
-}
-
-/// 正好一千个炸药。
-pub(crate) fn blast_1k(game: &mut VoxelGame) -> Result<(), String> {
-    pile(game, [10, 10, 10], 52)
-}
-
-/// 正好一万个炸药。
-pub(crate) fn blast_10k(game: &mut VoxelGame) -> Result<(), String> {
-    pile(game, [25, 16, 25], 60)
-}
-
-/// 正好五万个炸药。
-pub(crate) fn blast_50k(game: &mut VoxelGame) -> Result<(), String> {
-    pile(game, [50, 20, 50], 70)
-}
-
-/// 看插帧的陈列：由近到远几排东西，平移时近的移得快、远的移得慢，细栏杆最容易看出错。
-pub(crate) fn framegen(game: &mut VoxelGame) -> Result<(), String> {
-    const COLORS: [&str; 4] = ["brick", "planks", "stone", "glass"];
-    for (i, x) in (-32..=32).step_by(4).enumerate() {
-        let name = COLORS[i % COLORS.len()];
-        fill(game, x..=x, 1..=3 + (i as i32 % 3), -8..=-8, name)?;
-        fill(game, x + 1..=x + 2, 1..=8 + (i as i32 % 4), -20..=-19, name)?;
-    }
-    fill(game, -32..=32, 1..=1, -4..=-4, "fence_wood")?;
-    fill(game, -32..=32, 1..=12, -32..=-32, "stone")?;
-    stand(game, 0, 2)?;
-    let feet = Vec3::new(0.5, GROUND as f32 + 3., 2.5);
-    game.teleport(feet);
-    settle(game, 10);
     Ok(())
 }

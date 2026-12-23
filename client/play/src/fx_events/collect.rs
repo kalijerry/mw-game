@@ -5,18 +5,18 @@ use crate::game::VoxelGame;
 use mw_player::MiningEvent;
 use mw_world::{BlockId, BlockPos, BlockRegistry, Coord};
 
-fn cell_center(x: Coord, y: Coord, z: Coord) -> [f32; 3] {
-    [x as f32 + 0.5, y as f32 + 0.5, z as f32 + 0.5]
+fn cell_center(x: Coord, y: Coord, z: Coord) -> [f64; 3] {
+    [x as f64 + 0.5, y as f64 + 0.5, z as f64 + 0.5]
 }
 
 impl VoxelGame {
     /// 记录生物受击表现事件（供受击同步系统调用）。
-    pub fn emit_actor_hit_fx(&mut self, at: [f32; 3]) {
+    pub fn emit_actor_hit_fx(&mut self, at: [f64; 3]) {
         self.fx.push(FxEvent::ActorHit { at });
     }
 
     /// 记录生物死亡表现事件（供死亡同步系统调用）。
-    pub fn emit_actor_death_fx(&mut self, at: [f32; 3]) {
+    pub fn emit_actor_death_fx(&mut self, at: [f64; 3]) {
         self.fx.push(FxEvent::ActorDeath { at });
     }
 
@@ -155,12 +155,12 @@ impl VoxelGame {
     }
 
     fn collect_body_and_life_fx(&mut self, inputs: &FxInputs<'_>, out: &mut Vec<FxEvent>) {
-        let body_pos = self.player().body.pos.as_vec3().to_array();
+        let body_pos = self.player().body.pos.to_array();
         let vel_y_abs = self.player().body.vel.y.abs();
-        let eye = inputs.camera.eye.as_vec3();
+        let eye = inputs.camera.eye;
         let (sy, cy) = inputs.camera.yaw.sin_cos();
         let (sp, cp) = inputs.camera.pitch.sin_cos();
-        let forward = glam::Vec3::new(sy * cp, sp, -cy * cp);
+        let forward = glam::Vec3::new(sy * cp, sp, -cy * cp).as_dvec3();
         if inputs.entered_liquid {
             out.push(FxEvent::WaterEnter {
                 at: eye.to_array(),
@@ -171,13 +171,13 @@ impl VoxelGame {
             out.push(FxEvent::WaterExit { at: eye.to_array() });
         }
         if self.submerged_at(inputs.camera.eye).is_some() {
-            let mouth = eye + forward * 0.28 - glam::Vec3::Y * 0.14;
+            let mouth = eye + forward * 0.28 - glam::DVec3::Y * 0.14;
             out.push(FxEvent::UnderwaterBubble {
                 at: mouth.to_array(),
             });
         }
         let eating = self.hunger_view().eating;
-        let mouth = (eye + forward * 0.32 - glam::Vec3::Y * 0.16).to_array();
+        let mouth = (eye + forward * 0.32 - glam::DVec3::Y * 0.16).to_array();
         if eating > 0.0 {
             let key = self.in_hand.clone().unwrap_or_default();
             let tile = self.held_fx_tile(&key);

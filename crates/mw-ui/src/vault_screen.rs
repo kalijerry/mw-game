@@ -11,6 +11,8 @@ mod click;
 mod craft;
 mod draw;
 
+use std::collections::HashMap;
+
 use mw_items::{ItemRegistry, PlayerInv};
 
 use crate::action::UiAction;
@@ -100,6 +102,8 @@ pub struct VaultScreen {
     /// 网格实际可见的行数。
     lines: usize,
     disks: VaultDisks,
+    /// 可选的流体标识映射（`key -> fluid_key`），用于复用同源液色表绘制真实液色。
+    fluid_keys: HashMap<u32, String>,
     bag: bag::Bag,
     search_focused: bool,
     sounds: Vec<UiSound>,
@@ -141,6 +145,7 @@ impl VaultScreen {
             preview: None,
             lines,
             disks: VaultDisks::default(),
+            fluid_keys: HashMap::new(),
             bag: bag::Bag::new(rect, capacity),
             search_focused: false,
             sounds: Vec::new(),
@@ -163,6 +168,17 @@ impl VaultScreen {
 
     pub fn set_disks(&mut self, disks: VaultDisks) {
         self.disks = disks;
+    }
+
+    /// 设置流体条目编号到稳定流体标识的映射，供格子复用 `recipe_window::fluid_color`。
+    pub fn set_fluid_keys(&mut self, keys: HashMap<u32, String>) {
+        self.fluid_keys = keys;
+    }
+
+    pub(super) fn fluid_key_of<'a>(&'a self, row: &'a VaultRow) -> &'a str {
+        self.fluid_keys
+            .get(&row.key)
+            .map_or(row.name.as_str(), String::as_str)
     }
 
     /// 网格可见行数。

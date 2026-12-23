@@ -23,7 +23,7 @@ pub const DT: f32 = 0.05;
 static TEMP_SEQ: AtomicU64 = AtomicU64::new(0);
 
 /// 开局选项。
-#[derive(Clone, Debug, Default)]
+#[derive(Clone, Debug)]
 pub struct OpenOptions {
     /// 世界种子，省略时取 1。
     pub seed: Option<i64>,
@@ -37,7 +37,7 @@ pub struct OpenOptions {
     pub flat: bool,
     /// 直接跑旧单机，不经本地宿主。
     pub classic: bool,
-    /// 试玩运行模式；默认 [`AgentProfile::Authentic`]（关作弊并启用门禁）。
+    /// 试玩运行模式；默认 [`AgentProfile::Dev`] 兼容既有入口，显式传 `Authentic` 时关作弊。
     pub profile: AgentProfile,
     /// 可选确定性 JSONL 回放输出路径。
     pub replay_out: Option<PathBuf>,
@@ -88,20 +88,11 @@ pub struct Session {
 impl Session {
     /// 按选项打开或新建一局无头世界，并等待脚边区块载入（不推进游戏时间）。
     pub fn open(opts: &OpenOptions) -> Result<Self, String> {
-        let (save_dir, temp_dir) = match &opts.dir {
-            Some(d) => {
-                std::fs::create_dir_all(d).map_err(|e| format!("无法创建存档目录：{e}"))?;
-                (d.clone(), None)
-            }
-            None => {
-                let n = TEMP_SEQ.fetch_add(1, Ordering::Relaxed);
-                let dir =
-                    std::env::temp_dir().join(format!("mw-agent-world-{}-{n}", std::process::id()));
-                let _ = std::fs::remove_dir_all(&dir);
-                std::fs::create_dir_all(&dir).map_err(|e| format!("无法创建临时目录：{e}"))?;
-                (dir.clone(), Some(dir))
-            }
-        };
+        if opts.profile == AgentProfile::Authentic && opts.creative {
+            return Err("authentic 模式下禁止开启创造模式 (--creative)".to_owned());
+        }
+        let seq = TEMP_SEQ.fetch_add(1, Ordering::Relaxed);
+        let (save_dir, temp_dir) = Host::prepare_save_dir(opts.dir.as_deref(), seq)?;
         let cfg = StreamConfig {
             radius_h: 3,
             radius_v: 1,

@@ -120,8 +120,8 @@ fn a_saddle_click_riding_up_a_step_and_taking_it_back() {
     };
     let aim = |game: &mut VoxelGame, id: u64| {
         let all = game.actor_instances(1.0);
-        let at = glam::Vec3::from(all.iter().find(|a| a.id == id).unwrap().pos);
-        let to = at + glam::Vec3::Y * 0.5 - game.player().camera().eye.as_vec3();
+        let at = glam::DVec3::from(all.iter().find(|a| a.id == id).unwrap().pos);
+        let to = (at + glam::DVec3::Y * 0.5 - game.player().camera().eye).as_vec3();
         game.player_mut().look.yaw = to.x.atan2(-to.z);
         game.player_mut().look.pitch = to.y.atan2(to.x.hypot(to.z));
     };

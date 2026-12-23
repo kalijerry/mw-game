@@ -197,7 +197,9 @@ impl Ui {
     /// `capacity` 是玩家背包的格数，机器窗口按它排主背包的行数。
     pub fn open_machine(&mut self, machine: &dyn MachineModel, capacity: usize) {
         self.dock.window.close();
-        self.screen = Screen::Machine(Box::new(MachineScreen::new(self.size, machine, capacity)));
+        let mut screen = MachineScreen::new(self.size, machine, capacity);
+        screen.set_reduced_motion(self.settings.accessibility.reduces_motion());
+        self.screen = Screen::Machine(Box::new(screen));
     }
 
     /// `machine` 仅在机器界面打开时使用。
@@ -209,12 +211,16 @@ impl Ui {
         machine: Option<&mut dyn MachineModel>,
     ) -> Vec<UiAction> {
         let legacy = ev.legacy();
+        let reduced = self.settings.accessibility.reduced_motion;
         let actions = match &mut self.screen {
             Screen::Hud => return self.hud_event(ev, data, player),
             Screen::Inventory(s) => s.event(&legacy, data, player),
             Screen::Creative(s) => s.event(&legacy, data, player),
             Screen::Machine(s) => match machine {
-                Some(m) => s.event(&legacy, data, player, m),
+                Some(m) => {
+                    s.set_reduced_motion(self.settings.accessibility.reduces_motion());
+                    s.event(&legacy, data, player, m)
+                }
                 None => vec![UiAction::Closed],
             },
             Screen::Recipes(s) => {
@@ -234,9 +240,9 @@ impl Ui {
                 Some((Key::Escape, _)) => vec![UiAction::Closed],
                 _ => Vec::new(),
             },
-            Screen::List(s) => s.event(&legacy),
-            Screen::Form(s) => s.event(&legacy),
-            Screen::Route(s) => s.event(&legacy),
+            Screen::List(s) => s.event_with(&legacy, data.items),
+            Screen::Form(s) => s.event_with(&legacy, data.items),
+            Screen::Route(s) => s.event_with(&legacy, data.items),
             Screen::Frequency(s) => s.event(&legacy, data.items, player),
             Screen::Tank(s) => s.event(&legacy),
             Screen::Site(s) => s.event(&legacy),
@@ -247,8 +253,15 @@ impl Ui {
             Screen::Drive(s) => s.event(&legacy),
             Screen::Cabinet(s) => s.event(&legacy),
             Screen::Pattern(s) => s.event(ev, data.items),
-            Screen::Providers(s) => s.event(&legacy),
-            Screen::Order(s) => s.event(&legacy),
+            Screen::Providers(s) => s.event_with_items(&legacy, data.items),
+            Screen::Order(s) => {
+                if let UiEvent::Tick { dt } = *ev {
+                    s.tick(dt, reduced);
+                    Vec::new()
+                } else {
+                    s.event(&legacy)
+                }
+            }
             Screen::Menu(s) => s.event(&legacy),
             Screen::Quick(s) => s.event(&legacy),
         };

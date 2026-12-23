@@ -4,7 +4,7 @@ use super::*;
 use mw_net::{GearOp, RemoteDisk, RemoteLine, RemotePage, RemotePlan, RemoteProvider};
 use mw_player::FrameInput;
 use mw_stream::StreamConfig;
-use mw_ui::Screen;
+use mw_ui::{Button, Rect, Screen, UiEvent};
 use mw_world::{Chunk, ChunkPos, ChunkSource};
 use std::sync::Arc;
 
@@ -218,4 +218,60 @@ fn online_terminal_takes_fluid_by_command_when_holding_empty_bucket() {
             }
         )]
     );
+}
+
+#[test]
+fn online_craft_grid_previews_from_server_stock_and_crafts_by_command() {
+    let mut g = game();
+    g.frame(&FrameInput::default(), 0.016);
+    let mut vui = VoxelUi::new(&g).unwrap();
+    vui.set_online(true);
+    let pos = BlockPos::new(1, 2, 3);
+    vui.open_requested_terminal(&mut g, Some(pos), &mut Vec::new());
+    let view = TerminalView {
+        lines: vec![RemoteLine {
+            key: "log".into(),
+            fluid: false,
+            count: 8,
+            craftable: false,
+        }],
+        ..TerminalView::default()
+    };
+    vui.adopt_remote_vault(&g, pos, Some(view), true);
+    // 中键选网络里的原木，左键放进中间的合成格，再点成品。
+    let row = page(&mut vui).cell_rect(0);
+    click(&mut vui, &g, row, Button::Middle);
+    let cell = page(&mut vui).craft_cell_rect(4);
+    click(&mut vui, &g, cell, Button::Left);
+    let result = page(&mut vui).result_rect();
+    click(&mut vui, &g, result, Button::Left);
+    let mut pattern: [Option<String>; 9] = Default::default();
+    pattern[4] = Some("log".into());
+    let op = VaultOp::Craft {
+        pattern: Box::new(pattern),
+        all: false,
+    };
+    assert_eq!(vui.take_vault_ops(), vec![([1, 2, 3], op)]);
+}
+
+/// 在页面上点一下，页面交出的动作照游戏里那样转给联机终端。
+fn click(vui: &mut VoxelUi, g: &VoxelGame, at: Rect, button: Button) {
+    let (x, y) = (at.x + at.w / 2.0, at.y + at.h / 2.0);
+    let mut bag = mw_items::PlayerInv::new();
+    let s = page(vui);
+    s.event(&UiEvent::Move { x, y }, g.items(), &mut bag);
+    let press = UiEvent::Press {
+        button,
+        shift: false,
+    };
+    for action in page(vui).event(&press, g.items(), &mut bag) {
+        assert!(vui.online_vault_action(g, &action));
+    }
+}
+
+fn page(vui: &mut VoxelUi) -> &mut mw_ui::VaultScreen {
+    match &mut vui.ui.ui.screen {
+        Screen::Vault(s) => s,
+        _ => panic!("终端页没开"),
+    }
 }
