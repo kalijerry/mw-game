@@ -12,7 +12,7 @@ pub mod fill;
 
 use mw_play::{Action, ContainerOp, InvOp, RemoteCmd, FROM_CURSOR};
 use mw_ui::slot_ops::{
-    SlotOp, KIND_CLICK, KIND_CRAFT, KIND_DRAG, KIND_GRID_CLEAR, KIND_LOCK, KIND_PALETTE,
+    SlotOp, KIND_CLICK, KIND_CRAFT, KIND_DRAG, KIND_GRID_CLEAR, KIND_HANDS, KIND_LOCK, KIND_PALETTE,
     KIND_PLACE, KIND_QUICK, KIND_SORT, KIND_THROW,
 };
 use mw_ui::slots::Region;
@@ -52,6 +52,8 @@ const INV_LOCK: u8 = 6;
 const INV_GRID_CLEAR: u8 = 7;
 /// 从光标向一格放下若干件；`SECTION_MAIN` 是主背包。
 const INV_PLACE: u8 = 8;
+/// 主副手互换，`slot` 是主手快捷栏格。
+const INV_HANDS: u8 = 9;
 const SECTION_MAIN: u16 = 5;
 const SECTION_TRINKET: u16 = 6;
 const SECTION_ARMOR: u16 = 7;
@@ -84,6 +86,7 @@ fn translate_one(op: &SlotOp, window: Window) -> Option<Action> {
         (Region::Player, _) => match op.kind {
             KIND_CLICK => Some(inv(INV_CLICK, op, 0, op.button)),
             KIND_SORT => Some(inv(INV_SORT, op, 0, 0)),
+            KIND_HANDS => Some(inv(INV_HANDS, op, 0, 0)),
             KIND_PALETTE => Some(Action::Palette {
                 item: u32::from(op.slot) | (u32::from(op.slot2) << 16),
                 button: op.button,

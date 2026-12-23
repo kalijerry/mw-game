@@ -9,6 +9,7 @@ mod clicks_bow;
 mod clicks_bow_cross;
 mod clicks_flight;
 mod clicks_glider;
+mod clicks_offhand;
 mod crafter;
 mod determinism;
 mod digging;
