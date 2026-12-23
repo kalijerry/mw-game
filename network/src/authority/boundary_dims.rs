@@ -31,6 +31,12 @@ pub(super) fn stage_extra_dims(
                 st.load_tickets.save(s)?;
                 st.circuit.save(s)?;
                 st.decks.save(s, blocks)?;
+                if let Some(farm) = &st.farm {
+                    farm.save(s)?;
+                }
+                if let Some(husbandry) = &st.husbandry {
+                    husbandry.save(s)?;
+                }
                 if let Some(f) = st.factory.as_mut() {
                     f.save(s)?;
                 }
