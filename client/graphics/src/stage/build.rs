@@ -29,7 +29,7 @@ impl Stage {
             return Ok(());
         }
         let output = self.base_output(mode);
-        let (display, scale) = (self.targets.display, self.quality.scale);
+        let (display, scale) = (self.targets.display, self.scale.used());
         let (post, base, targets) = crate::guarded(device, || {
             let post = mode
                 .linear
@@ -66,7 +66,7 @@ impl Stage {
             format: self.base_output(mode).format,
             samples: if mode.single { 1 } else { samples },
         };
-        let (display, scale) = (self.targets.display, self.quality.scale);
+        let (display, scale) = (self.targets.display, self.scale.used());
         let (base, targets) = crate::guarded(device, || {
             let base = passes.build(device, output);
             let targets = Targets::new(

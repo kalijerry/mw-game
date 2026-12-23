@@ -37,8 +37,10 @@ fn select_required_packs(required: &[mw_runtime::RequiredPack]) -> Result<PackCo
     cfg.enable_waypoints = required.iter().any(|e| e.id == "waypoints");
     cfg.enable_claims = required.iter().any(|e| e.id == "claims");
     cfg.enable_diet = required.iter().any(|e| e.id == "diet");
+    cfg.enable_survey = required.iter().any(|e| e.id == "survey");
     if let Some(entry) = required.iter().find(|e| {
-        e.version != ENGINE_VERSION || !matches!(e.id.as_str(), "waypoints" | "claims" | "diet")
+        e.version != ENGINE_VERSION
+            || !matches!(e.id.as_str(), "waypoints" | "claims" | "diet" | "survey")
     }) {
         return Err(if entry.version != ENGINE_VERSION {
             format!(
@@ -94,6 +96,7 @@ fn select_required_packs(required: &[mw_runtime::RequiredPack]) -> Result<PackCo
             "waypoints" => cfg.enable_waypoints = true,
             "claims" => cfg.enable_claims = true,
             "diet" => cfg.enable_diet = true,
+            "survey" => cfg.enable_survey = true,
             other => {
                 return Err(format!(
                     "本地未包含服务端必需的玩法包：{other}@{}",
@@ -125,6 +128,7 @@ pub fn pack_config_from_saved(saved: &SavedPacks) -> PackConfig {
                 "waypoints" => cfg.enable_waypoints = true,
                 "claims" => cfg.enable_claims = true,
                 "diet" => cfg.enable_diet = true,
+                "survey" => cfg.enable_survey = true,
                 _ => {}
             }
         }
@@ -157,6 +161,7 @@ pub fn pack_config_from_saved(saved: &SavedPacks) -> PackConfig {
                 "waypoints" => cfg.enable_waypoints = true,
                 "claims" => cfg.enable_claims = true,
                 "diet" => cfg.enable_diet = true,
+                "survey" => cfg.enable_survey = true,
                 _ => {}
             }
         }
