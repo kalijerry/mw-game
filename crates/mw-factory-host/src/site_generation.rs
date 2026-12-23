@@ -55,6 +55,8 @@ pub(crate) struct Open {
     pub(crate) path: Option<Path>,
     pub(crate) index: usize,
     pub(crate) offered: u64,
+    /// 端子的最大功率，探测器拿它当线路上限。
+    pub(crate) max: u64,
 }
 
 /// 本段开着的电源与光束。
@@ -75,6 +77,11 @@ pub(crate) struct Plan {
     pub(crate) offer: u64,
     pub(crate) from: Vec<Draw>,
     pub(crate) path: Option<Path>,
+}
+
+/// 流量占线路上限的 0 到 15。
+fn comparator(flow: u64, cap: u64) -> u8 {
+    (u128::from(flow.min(cap)) * 15 / u128::from(cap.max(1))) as u8
 }
 
 fn hops<V: Conducts + Send + Sync + 'static>(host: &SiteHost, _: &'static str) -> Hops {
@@ -183,6 +190,7 @@ impl FactoryState {
                 path: p.path,
                 index,
                 offered: p.offer,
+                max: p.max,
             });
         }
         self.generation.beams = spectacles(&relays, &self.generation.open);
@@ -190,16 +198,23 @@ impl FactoryState {
     }
 
     /// 电网结算后把用掉的能量记回站点，光束沿途的损耗余数记回各中继。
-    pub(crate) fn apply_site_generation(&mut self) -> Result<(), String> {
+    pub(crate) fn apply_site_generation(&mut self, dt_ms: u64) -> Result<(), String> {
         let Some(sites) = &mut self.sites else {
             return Ok(());
         };
         let grid = self.industry.shop.factory.plant.grid();
         let before = self.generation.hops.clone();
         let mut burned: BTreeMap<BlockPos, (&'static str, u64)> = BTreeMap::new();
+        // 各中继这一段经过的读数：按末端实际用掉的功率占线路上限算。
+        let mut read: BTreeMap<BlockPos, u8> = BTreeMap::new();
         for open in &self.generation.open {
             let mut used = open.offered.saturating_sub(grid.fuel(open.index));
             if let Some(path) = &open.path {
+                let level = comparator(used / dt_ms.max(1), open.max);
+                for &relay in &path.relays {
+                    let seen = read.entry(relay).or_default();
+                    *seen = (*seen).max(level);
+                }
                 used = site_beam::draw(used, path, &mut self.generation.hops);
             }
             for &(target, pos, most) in &open.from {
@@ -214,6 +229,11 @@ impl FactoryState {
             sites.command(target, "burned", pos, &mu.to_string())?;
         }
         for (&pos, hop) in &self.generation.hops {
+            let level = read.get(&pos).copied().unwrap_or(0);
+            if hop.meter.is_some_and(|m| m != level) && dt_ms > 0 {
+                let target = self.generation.beam_target;
+                sites.command(target, "level", pos, &level.to_string())?;
+            }
             if before.get(&pos).is_some_and(|b| b.carry != hop.carry) {
                 let target = self.generation.beam_target;
                 sites.command(target, "carry", pos, &hop.carry.to_string())?;

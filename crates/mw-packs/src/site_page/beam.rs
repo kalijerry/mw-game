@@ -1,7 +1,7 @@
 //! 光束中继与分流镜页：朝向、接到哪、透镜；按钮换朝向。
 
 use super::{SiteAction, SitePage, SiteValue};
-use mw_mod_magic::{BeamView, BEAM_BLOCKS, BEAM_ID};
+use mw_mod_magic::{BeamKind, BeamView, BEAM_BLOCKS, BEAM_ID};
 use mw_runtime::sites::power_link::Conducts;
 use mw_runtime::sites::SiteViews;
 use mw_runtime::{BlockPos, Coord, World};
@@ -38,11 +38,15 @@ fn page(view: &BeamView) -> SitePage {
     } else {
         "beam_lens_none"
     };
-    let rows = vec![
+    let mut rows = vec![
         ("beam_dir".into(), SiteValue::Key(dir.into())),
         ("beam_link".into(), link),
         ("beam_lens".into(), SiteValue::Key(lens.into())),
     ];
+    if view.kind == BeamKind::Detector {
+        let level = SiteValue::Text(view.signal.to_string());
+        rows.push(("beam_signal".into(), level));
+    }
     let mut actions = vec![SiteAction {
         key: "beam_turn".into(),
         target: BEAM_ID.into(),
