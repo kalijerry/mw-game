@@ -19,6 +19,8 @@ const FAST_ENOUGH: f64 = 1. / 56.;
 const SHORT: Duration = Duration::from_secs(5);
 /// 撑不住后先等这么久再试，每再失败一次翻倍。
 const RETRY: (Duration, Duration) = (Duration::from_secs(10), Duration::from_secs(600));
+/// 屏幕有上限时只送到它的这么多。留一点空，垂直同步才不会反过来卡住真实帧。
+const ROOM: f64 = 0.95;
 /// 生成帧提前这么久送出：等待总会略微睡过头。
 const EARLY: f64 = 0.0002;
 
@@ -33,6 +35,10 @@ pub struct Pace {
     /// 到这个时刻之前不再打开，以及下次失败后要等多久。
     retry: Option<(Instant, Duration)>,
     pub mode: Mode,
+    /// 每秒最多能显示多少帧（垂直同步下是屏幕刷新率），`None` 不限。
+    pub limit: Option<u32>,
+    /// 攒够一张的份额才插一张。
+    owed: f64,
     state: State,
 }
 
@@ -40,7 +46,23 @@ impl Pace {
     /// 记一张真实帧，返回这一帧要不要生成。`steady` 为假表示画面不连续（传送、换画质）。
     pub fn arrive(&mut self, now: Instant, steady: bool) -> bool {
         self.state = self.judge(now, steady);
-        self.state == State::Running
+        self.state == State::Running && self.room()
+    }
+
+    /// 真实帧一张不少地送，空位够才插：每张真实帧分到的空位不足一个时攒着，隔几帧插一张。
+    fn room(&mut self) -> bool {
+        let Some(hz) = self.limit else { return true };
+        let spare = (f64::from(hz) * ROOM * self.mean() - 1.).clamp(0., 1.);
+        if spare == 0. {
+            (self.owed, self.state) = (0., State::Full);
+            return false;
+        }
+        self.owed += spare;
+        let due = self.owed >= 1.;
+        if due {
+            self.owed -= 1.;
+        }
+        due
     }
 
     /// 最近一张真实帧的判断。
@@ -131,6 +153,24 @@ mod tests {
                 pace.arrive(*now, true)
             })
             .collect()
+    }
+
+    #[test]
+    fn a_screen_limit_fills_the_gaps_without_holding_real_frames_back() {
+        let made = |hz, ms: f64| {
+            let (mut p, mut now) = (Pace::default(), Instant::now());
+            p.limit = hz;
+            run(&mut p, &mut now, &[ms; 8]);
+            let n = run(&mut p, &mut now, &[ms; 1000]);
+            (n.iter().filter(|&&m| m).count(), p.state())
+        };
+        assert_eq!(made(None, 5.).0, 1000, "不限时每张都插");
+        assert_eq!(made(Some(180), 12.5).0, 1000, "80 帧翻倍也装得下");
+        // 130 帧配 180 赫兹：插到 171，每张真实帧分到约 0.315 张。
+        let (some, state) = made(Some(180), 1000. / 130.);
+        assert!((310..=320).contains(&some), "{some}");
+        assert_eq!(state, State::Running);
+        assert_eq!(made(Some(144), 6.), (0, State::Full));
     }
 
     #[test]
