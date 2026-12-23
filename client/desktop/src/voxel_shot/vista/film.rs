@@ -1,6 +1,7 @@
 //! 拍一段连续画面，查闪烁和抽动：静止图看不出来。时刻、天气和风都照真实时间走。
 
-use super::take::{camera, render, tagged, SETTLED};
+use super::take::{camera, tagged, SETTLED};
+use super::Shot;
 use crate::blast_view::BlastView;
 use crate::voxel_view::WeatherView;
 use glam::Vec3;
@@ -51,15 +52,14 @@ impl Film {
         &self,
         (gpu, game, weather): (&mut Renderer, &mut VoxelGame, &mut WeatherView),
         at: &VistaView,
-        size: [u32; 2],
-        temporal: bool,
+        shot: Shot,
         path: &Path,
     ) -> Result<(), String> {
         weather.dry = at.dry;
         game.set_time_frozen(false);
         let mut moving = crate::moving::Moving::default();
         let (mut blasts, settings) = (BlastView::default(), Settings::default());
-        let warm = if temporal { SETTLED } else { 0 };
+        let warm = if shot.temporal { SETTLED } else { 0 };
         for i in 0..warm + self.frames {
             let t = (i as f32 - warm as f32) / self.rate;
             if let Some((at, speed)) = self.fuse.filter(|_| i == warm) {
@@ -95,7 +95,7 @@ impl Film {
             }
             let kept = i >= warm;
             let file = tagged(path, &format!("-{:03}", i.saturating_sub(warm)));
-            render(gpu, &frame, size, if kept { &file } else { path })?;
+            shot.render(gpu, &frame, if kept { &file } else { path })?;
         }
         Ok(())
     }
