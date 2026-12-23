@@ -694,6 +694,7 @@ link	base:disposal_sink	c00003ff
 link	base:dock_in	3ff
 link	base:dock_office_t4	3ff
 link	base:dock_out	3ff
+link	base:dock_power	3ff
 link	base:door_airlock	3ff
 link	base:door_bars	3ff
 link	base:door_bars_open	3ff
@@ -1784,6 +1785,7 @@ link	base:vehicle_engine	3ff
 link	base:vehicle_envelope	c00003ff
 link	base:vehicle_fin	3ff
 link	base:vehicle_gyro	3ff
+link	base:vehicle_motor	3ff
 link	base:vehicle_propeller	3ff
 link	base:vehicle_rotor	3ff
 link	base:vehicle_wheel	3ff
