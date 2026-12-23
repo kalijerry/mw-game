@@ -194,3 +194,31 @@ async fn logout_and_save_boundary_keep_the_position_across_restart() -> Result<(
     crash(up).await;
     Ok(())
 }
+
+#[tokio::test]
+async fn only_the_host_may_create_a_dimension() -> Result<()> {
+    let dir = tempfile::tempdir()?;
+    let save = dir.path().join("save");
+    create_dimension_save(&save, &RECORDS)?;
+    let id = Identity::load_or_create(&dir.path().join("id"))?;
+    let up = start(&save, &id).await?;
+    join_and_step(&up).await?;
+    let refused = up
+        .client
+        .submit_server_command(Mode::Tcp, OpId(900), "/dim quarry")
+        .await;
+    assert!(
+        !matches!(&refused, Ok((_, r)) if r.message.contains("switched")),
+        "{refused:?}"
+    );
+    let listed = up
+        .client
+        .submit_server_command(Mode::Tcp, OpId(901), "/dim")
+        .await?;
+    assert_eq!(
+        listed.1.message,
+        "dimensions: base:overworld expedition:deep"
+    );
+    up.handle.abort();
+    Ok(())
+}

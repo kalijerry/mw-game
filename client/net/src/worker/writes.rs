@@ -238,6 +238,7 @@ impl Worker {
                 | AuthorityCommand::Deck(_)
                 | AuthorityCommand::Craft { .. }
                 | AuthorityCommand::FillGrid { .. }
+                | AuthorityCommand::ChainCraft { .. }
                 | AuthorityCommand::GridClear
                 | AuthorityCommand::Throw { .. }
                 | AuthorityCommand::Palette { .. }

@@ -46,6 +46,15 @@ fn exec_op(
             incoming,
         );
     }
+    if let Op::ChainCraft { spec, incoming } = op {
+        return crate::chain_craft_ops::run(
+            (view.registry(), view.recipes()),
+            core,
+            player,
+            spec,
+            incoming,
+        );
+    }
     run_op((view.registry(), view.recipes()), core, player, op)
 }
 

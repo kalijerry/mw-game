@@ -162,7 +162,8 @@ fn exec(
         _ => (None, false),
     };
     let (mut boxes, mut opened) = match (box_pos, action) {
-        (_, Action::FillGrid { containers, .. }) => {
+        (_, Action::FillGrid { containers, .. })
+        | (_, Action::ChainCraft(mw_items::craft_plan::ChainCraftSpec { containers, .. })) => {
             open_fill_boxes(&mut p.base.chests, world, &items, containers)
         }
         (Some(pos), _) => {
