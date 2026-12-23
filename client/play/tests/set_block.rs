@@ -1,4 +1,4 @@
-//! `/setblock` 背后的校验与写入：区块没加载、坐标越界、未知方块、带状态的方块都被拒绝，成功的写入会存档。
+//! `/setblock` 背后的单机校验：坏目标和带状态的方块被拒绝。成功写入已搬到 hosted/mining_blocks。
 #[allow(dead_code)]
 mod common;
 use common::cfg;
@@ -35,26 +35,6 @@ fn above_player(g: &VoxelGame) -> CellVec {
         p.y.floor() as Coord + 6,
         p.z.floor() as Coord,
     )
-}
-
-#[test]
-fn places_a_block_by_short_or_full_name_and_can_clear_it() {
-    let mut g = settled_game();
-    let at = above_player(&g);
-    let name = g.set_block_checked(at, "stone").unwrap();
-    assert!(name.ends_with("stone"), "{name}");
-    let stone = g.block(BlockPos::new(at.x, at.y, at.z)).unwrap();
-    assert_ne!(stone, mw_world::AIR);
-    assert_eq!(
-        g.set_block_checked(at, &name).unwrap(),
-        name,
-        "全名同样可用"
-    );
-    g.set_block_checked(at, "air").unwrap();
-    assert_eq!(
-        g.block(BlockPos::new(at.x, at.y, at.z)),
-        Some(mw_world::AIR)
-    );
 }
 
 #[test]

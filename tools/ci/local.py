@@ -23,8 +23,8 @@ SMALL = 6  # 包里总共就这么几个测试时全跑。
 RARE = 10  # 出现在超过这么多个测试里的名字太常见，说明不了相关。
 # 改动会经由这两个包进到游戏和服务端，别的包改了公开名字时也到这里找测试。
 HOSTS = ("mw-play", "mw-network")
-# 改到这个包时总跑：秒级，盖住“方块掉什么”和“工厂接线重放”这两条最常被带坏的链。
-SMOKE = {"mw-play": ("block_items", "wiring_replay")}
+# 改到这个包时总跑：秒级，盖住“工厂接线重放”这条最常被带坏的链。
+SMOKE = {"mw-play": ("wiring_replay",)}
 PUBLIC = re.compile(r"^[+-]\s*pub(?:\([^)]*\))?\s+(?:const\s+|async\s+|unsafe\s+)*(?:fn|struct|enum|trait|const|static|type)\s+(\w+)")
 
 

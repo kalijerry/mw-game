@@ -55,6 +55,7 @@ mod title;
 mod touch;
 mod trial;
 mod ui_actions;
+pub(crate) mod wire;
 
 pub(crate) struct Play {
     pub(crate) window: Arc<Window>,

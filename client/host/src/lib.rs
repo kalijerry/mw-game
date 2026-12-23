@@ -11,6 +11,7 @@
 mod cheats;
 mod create;
 mod ticker;
+mod web;
 mod world;
 
 pub use cheats::{load_cheats, save_cheats};
@@ -42,6 +43,8 @@ pub struct HostConfig {
     pub autosave: Duration,
     /// 开放范围与模拟距离，玩到一半用 [`LocalHost::set_range`] 改。
     pub range: Range,
+    /// 本机网页控制台的端口（0 由系统选）；`None` 不开。
+    pub web_port: Option<u16>,
 }
 
 /// 服务端给本机玩家开放多大范围，单位区块。超出服务端上限的按上限算。
@@ -77,6 +80,7 @@ impl HostConfig {
             name: "player".into(),
             autosave: Duration::from_secs(30),
             range: Range::default(),
+            web_port: web::port_from_env(),
         }
     }
 }
@@ -139,9 +143,11 @@ impl LocalHost {
         let switch = Switch::new(grants.clone(), cfg.dir.clone(), cheats);
         let mut config = AuthorityConfig::from_saved(&cfg.dir, grants.clone());
         config.thread_mode = Some(mw_runtime::ThreadMode::Auto);
+        config.web = web::setup(cfg.web_port, &cfg.dir);
         let service = AuthorityService::open(config).map_err(|e| format!("{e:#}"))?;
         let ticker = Ticker::start(Arc::clone(&service), cfg.dir.clone(), cfg.autosave, switch)
             .inspect_err(|_| service.close())?;
+        web::announce(&service);
         Ok(Self {
             dir: cfg.dir,
             service,
@@ -156,6 +162,11 @@ impl LocalHost {
     /// 存档目录。
     pub fn dir(&self) -> &Path {
         &self.dir
+    }
+
+    /// 网页控制台监听的地址；没开为 `None`。
+    pub fn web_addr(&self) -> Option<std::net::SocketAddr> {
+        self.service.web_addr()
     }
 
     /// 世界启用的玩法包，客户端按它装配。
