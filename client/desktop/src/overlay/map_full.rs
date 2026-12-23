@@ -107,6 +107,9 @@ impl Overlay {
             }
         }
         self.draw_docks(&clip, &view, rect, info);
+        self.dots.draw(&clip, rect, info.pos.y as f32, |x, z| {
+            pos(x, z, &view, rect.min, PIXEL)
+        });
         let me = pos(info.pos.x as f32, info.pos.z as f32, &view, rect.min, PIXEL);
         if rect.contains(me) {
             arrow(&clip, me, info.yaw, 9.);

@@ -88,6 +88,7 @@ impl Settings {
             Field::InvertPadY => on_off(self.accessibility.invert_pad_y),
             Field::ToggleAttack => on_off(self.accessibility.toggle_attack),
             Field::ToggleUse => on_off(self.accessibility.toggle_use),
+            Field::MapMark(m) => on_off(self.map_marks.shows(m)),
             Field::StickDeadzone => format!("{:.2}", self.accessibility.stick_deadzone),
             Field::TriggerThreshold => format!("{:.2}", self.accessibility.trigger_threshold),
             Field::AudioMusic

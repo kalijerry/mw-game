@@ -7,11 +7,13 @@ mod control;
 mod cover;
 mod fields;
 mod live;
+mod map_marks;
 mod particles;
 mod shaders;
 #[cfg(test)]
 mod tests;
 mod text;
+mod threads;
 mod upscale;
 
 pub use appearance::{Appearance, UiBrightness, UiStyle};
@@ -19,6 +21,7 @@ pub use block_pack::BlockPack;
 pub use cover::GroundCover;
 pub use fields::{Field, FIELDS, FPS_CAPS};
 pub use live::FrameGenLive;
+pub use map_marks::{MapMark, MapMarks};
 pub use particles::ParticleDensity;
 pub use shaders::ShaderTier;
 pub use upscale::{UpscaleMethod, UpscaleSettings};
@@ -124,6 +127,8 @@ pub struct Settings {
     pub show_fps: bool,
     /// 准星信息面板：看着方块、机器或掉落物时在屏幕上方显示名称、id 等。
     pub look_panel: bool,
+    /// 地图上画哪几类生物和玩家。
+    pub map_marks: MapMarks,
     /// 物品悬停提示里加“高级信息”：id、类别、堆叠上限。
     pub advanced_tips: bool,
     /// 开发者探针：开放本机只读诊断接口，下次启动生效。
@@ -187,6 +192,7 @@ impl Default for Settings {
             fps_cap: 0,
             show_fps: false,
             look_panel: true,
+            map_marks: MapMarks::default(),
             advanced_tips: false,
             dev_probe: false,
             local_host: false,

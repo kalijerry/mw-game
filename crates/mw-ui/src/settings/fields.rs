@@ -1,5 +1,7 @@
 //! 玩家设置的字段枚举、档位常量和界面标签键。
 
+use super::MapMark;
+
 /// 可在设置页中展示与编辑的设置字段。
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Field {
@@ -100,13 +102,15 @@ pub enum Field {
     StickDeadzone,
     /// 手柄扳机数字触发阈值。
     TriggerThreshold,
+    /// 地图上画不画某一类标记。
+    MapMark(MapMark),
 }
 
 /// 帧率上限的档位，最后一档 0 表示不限。
 pub const FPS_CAPS: [u32; 9] = [30, 60, 90, 120, 144, 165, 240, 360, 0];
 
 /// 设置字段与界面标签键（语言包里的 `settings.field.*`）。
-pub const FIELDS: [(Field, &str); 50] = [
+pub const FIELDS: [(Field, &str); 54] = [
     (Field::RenderDistance, "settings.field.render_distance"),
     (Field::DetailDistance, "settings.field.detail_distance"),
     (
@@ -160,4 +164,14 @@ pub const FIELDS: [(Field, &str); 50] = [
     (Field::ToggleUse, "settings.field.toggle_use"),
     (Field::StickDeadzone, "settings.field.stick_deadzone"),
     (Field::TriggerThreshold, "settings.field.trigger_threshold"),
+    (
+        Field::MapMark(MapMark::Hostile),
+        "settings.field.map_hostile",
+    ),
+    (Field::MapMark(MapMark::Animal), "settings.field.map_animal"),
+    (
+        Field::MapMark(MapMark::Villager),
+        "settings.field.map_villager",
+    ),
+    (Field::MapMark(MapMark::Player), "settings.field.map_player"),
 ];
