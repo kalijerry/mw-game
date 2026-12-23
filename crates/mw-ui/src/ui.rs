@@ -97,6 +97,15 @@ impl Ui {
         self.look = card;
     }
 
+    /// 当前帧 HUD 态下准星信息卡的逻辑像素矩形（供宿主登记 `Stage` 避让）。
+    pub fn look_rect(&self) -> Option<crate::draw::Rect> {
+        if !matches!(self.screen, Screen::Hud) {
+            return None;
+        }
+        let card = self.look.as_ref().filter(|c| !c.lines.is_empty())?;
+        Some(crate::look_card::card_rect(card, self.size))
+    }
+
     pub fn new(size: (f32, f32), settings: Settings) -> Self {
         let bookmarks = mw_items::BookmarkStore::migrate_legacy_keys(&settings.bookmarks);
         Self {

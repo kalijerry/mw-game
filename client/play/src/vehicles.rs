@@ -9,8 +9,8 @@ use crate::survival::{Mode, Survival};
 use glam::{DVec3, Vec3};
 use motion::{advance, Motion, Rails};
 use mw_items::ItemStack;
-use mw_player::{cell_at, CellVec};
-use mw_player::{FrameInput, VoxelView, WorldView};
+use mw_player::CellVec;
+use mw_player::{FrameInput, WorldView};
 use mw_runtime::{ActorPose, ActorSpec, Residency};
 use mw_transport::{
     flip_yaw, item_of, Boat, Cart, Mount, Wagon, BOAT_HALF_WIDTH_MM, BOAT_HEIGHT_MM,
@@ -24,7 +24,7 @@ mod place;
 pub use mw_transport::{
     BOAT_ITEM, BOAT_KIND, CART_ITEM, CART_KIND, MOUNT_HOST_KIND, MOUNT_KIND, SADDLE_ITEM,
 };
-pub(crate) use place::{place_spot, vehicle_use};
+pub(crate) use place::{dismount_spot, place_spot, vehicle_use};
 
 /// 画船用的方块贴图。
 pub(crate) const BOAT_TILE: &str = "base:planks";
@@ -53,7 +53,7 @@ pub(crate) const MOUNT_SPEC: ActorSpec = ActorSpec {
 };
 
 /// 乘坐时视点比脚底高多少。
-const SEAT_EYE: f32 = 1.1;
+pub(crate) const SEAT_EYE: f32 = 1.1;
 
 #[derive(Default)]
 pub(crate) struct Vehicles {
@@ -131,6 +131,9 @@ impl VoxelGame {
         if let Some(Motion::Mount(m)) = self.vehicles.motions.get_mut(&id) {
             m.yaw = look;
         }
+        if self.board_on_deck(id) {
+            return true;
+        }
         if let Some(m) = self.motion(id) {
             self.player.teleport(m.seat());
             self.player.set_seat(Some((m.seat(), SEAT_EYE)));
@@ -147,27 +150,17 @@ impl VoxelGame {
         if self.remote_life.is_some() {
             self.push_remote_boat(crate::remote::boat::LEAVE, id);
         }
+        if self.dismount_on_deck(id) {
+            return;
+        }
         let Some(m) = self.motion(id) else { return };
         self.park_remote(id, pose(&m));
         let (pos, yaw) = (m.pos(), m.yaw());
         let carried = std::mem::take(&mut self.vehicles.carried);
         let view = WorldView::new(self.dim.streamer.world(), &*self.registry);
-        let free = |p: DVec3| {
-            let c = cell_at(p);
-            view.medium(c) == mw_player::Medium::Air
-                && view.medium(c + CellVec::Y) == mw_player::Medium::Air
-                && view.medium(c - CellVec::Y) == mw_player::Medium::Solid
-        };
-        let land = (0..8)
-            .flat_map(|i| {
-                let a = yaw + std::f32::consts::FRAC_PI_4 * i as f32;
-                [1.3, 2.0].map(move |r| pos + Vec3::new(a.sin() * r, 0.0, -a.cos() * r).as_dvec3())
-            })
-            .flat_map(|p| [1.0, 0.0].map(|up| DVec3::new(p.x, (p.y + up).floor(), p.z)))
-            .find(|&p| free(p));
-        self.player.teleport(
-            land.unwrap_or(pos + DVec3::Y * f64::from(BOAT_SPEC.height_mm as f32 / 1000.0)),
-        );
+        let fallback_h = BOAT_SPEC.height_mm as f32 / 1000.0;
+        self.player
+            .teleport(place::dismount_spot(&view, pos, yaw, fallback_h));
         self.player.body.vel = carried;
     }
 
@@ -196,9 +189,10 @@ impl VoxelGame {
     pub(crate) fn ride(&mut self, mut input: FrameInput, dt: f32) -> FrameInput {
         // 被传送、重生或换维度挪走的人不再算在车上；死了也下车。
         if let Some(id) = self.vehicles.riding {
-            let away = self
-                .motion(id)
-                .is_none_or(|m| m.pos().distance(self.player.body.pos) > 2.0);
+            let away = !self.on_deck(id)
+                && self
+                    .motion(id)
+                    .is_none_or(|m| m.pos().distance(self.player.body.pos) > 2.0);
             if away || self.life.dom.rec().is_dead() {
                 self.vehicles.riding = None;
                 self.player.set_seat(None);
@@ -216,6 +210,13 @@ impl VoxelGame {
         self.vehicles.back_down = back;
 
         self.vehicles.parked = self.vehicles.parked.take().and_then(|p| p.wait(dt));
+        if self
+            .vehicles
+            .riding
+            .is_some_and(|id| self.sync_deck_ride(id, &mut input, dt))
+        {
+            return input;
+        }
         // 联机时别人的载具由服务端推送，本机只推进自己坐的那辆。
         let ids: Vec<u64> = match self.remote_life {
             Some(_) => self.vehicles.riding.into_iter().collect(),

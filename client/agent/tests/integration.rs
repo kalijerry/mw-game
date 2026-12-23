@@ -2,7 +2,7 @@
 
 mod support;
 
-use mw_agent::{handle, OpenOptions, Session};
+use mw_agent::{handle, AgentProfile, OpenOptions, Session};
 use mw_world::Coord;
 use serde_json::{json, Value};
 use support::spawn_and_list;
@@ -15,6 +15,8 @@ fn open_flat() -> Session {
         dir: None,
         flat: true,
         classic: std::env::var_os("MW_AGENT_CLASSIC").is_some(),
+        profile: AgentProfile::Dev,
+        replay_out: None,
     };
     Session::open(&opts).expect("应能无窗口打开超平坦世界")
 }

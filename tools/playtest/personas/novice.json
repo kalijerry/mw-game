@@ -1,0 +1,14 @@
+{
+  "id": "novice",
+  "name": "新手玩家",
+  "experience_level": "novice",
+  "play_style": "依赖界面文字提示与图标逐步探索，不熟悉快捷键，遇到模糊引导时会反复尝试并记录困惑点。",
+  "prefers_audio_cues": false,
+  "prefers_keyboard_only": false,
+  "focus_areas": [
+    "onboarding_clarity",
+    "tooltip_readability",
+    "error_recovery",
+    "control_discoverability"
+  ]
+}

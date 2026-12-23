@@ -58,3 +58,30 @@ impl UiBridge {
         }
     }
 }
+
+impl super::GameUi {
+    /// 快捷栏在屏幕上的矩形，单位是 egui 点；窗口大小还没定下来时为 `None`。
+    pub fn hotbar_bounds(&self) -> Option<egui::Rect> {
+        let (w, h) = self.points;
+        if w <= 0. || h <= 0. {
+            return None;
+        }
+        let rects = mw_ui::hud::hotbar_rects((w / self.scale, h / self.scale));
+        let (a, b) = (rects.first()?, rects.last()?);
+        let k = self.scale;
+        Some(egui::Rect::from_min_max(
+            egui::pos2(a.x * k, a.y * k),
+            egui::pos2((b.x + b.w) * k, (a.y + a.h) * k),
+        ))
+    }
+
+    /// 准星信息卡在屏幕上的矩形（单位 egui 点），供 `Stage` 防撞避让。
+    pub fn look_bounds(&self) -> Option<egui::Rect> {
+        let r = self.ui.look_rect()?;
+        let k = self.scale;
+        Some(egui::Rect::from_min_size(
+            egui::pos2(r.x * k, r.y * k),
+            egui::vec2(r.w * k, r.h * k),
+        ))
+    }
+}

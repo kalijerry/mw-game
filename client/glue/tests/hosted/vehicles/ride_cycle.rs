@@ -30,7 +30,7 @@ fn aim_at_actor(b: &mut Stepper, kind: &str, lift: f32) {
     b.aim((at - from).as_vec3().to_array());
 }
 
-/// 带着输入走 `n` 帧，服务端同步推进。
+/// 带着输入走 `n` 拍，服务端同步推进。服务端按墙钟判走得快不快，一拍要真的过这么久。
 fn drive(b: &mut Stepper, movement: MoveInput, n: usize) {
     for _ in 0..n {
         b.frame(FrameInput {
@@ -38,6 +38,7 @@ fn drive(b: &mut Stepper, movement: MoveInput, n: usize) {
             ..Default::default()
         });
         b.net.tick().unwrap();
+        std::thread::sleep(std::time::Duration::from_millis(50));
     }
 }
 
@@ -61,7 +62,7 @@ fn ride_once(b: &mut Stepper, item: &str, kind: &str, aim: [f32; 3]) -> f64 {
         forward: 1.0,
         ..Default::default()
     };
-    drive(b, forward, 120);
+    drive(b, forward, 60);
     b.beats(20).unwrap();
     let to = pos_of(b, kind).unwrap();
     let rider = b.game.player().body.pos;

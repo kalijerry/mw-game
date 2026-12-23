@@ -41,6 +41,15 @@ pub fn hud_info<'a>(
         in_lava: game.head_in_lava(player.camera().eye),
         hurt_flash: 0.,
         extra: Vec::new(),
+        look: ui.ui.settings.look(),
+        reduced_motion: ui.ui.settings.accessibility.reduced_motion,
+        has_xp: false,
+        look_rect: ui.look_bounds(),
+        touch_rects: Vec::new(),
+        combat: None,
+        toasts: Vec::new(),
+        toast_queued: 0,
+        frozen_badge: None,
     }
 }
 

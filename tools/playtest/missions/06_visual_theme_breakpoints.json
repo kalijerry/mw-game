@@ -1,0 +1,28 @@
+{
+  "id": "visual_theme_breakpoints",
+  "title": "视觉与界面主题/断点回归",
+  "goal": "依次遍历标题页、设置页、背包与主界面覆盖层，切换界面主题并检查桌面宽屏与窄屏断点布局，按需采集关键画面并核对语义树可用性。",
+  "profile": "authentic",
+  "clock_mode": "think_pause",
+  "multiplayer": false,
+  "perf_sensitive": false,
+  "seed": 6144,
+  "budget": {
+    "max_input_tokens": 180000,
+    "max_output_tokens": 28000,
+    "max_steps": 140,
+    "max_elapsed_secs": 540
+  },
+  "checkpoints": [
+    "title_layout_checked",
+    "theme_switched_and_verified",
+    "desktop_breakpoint_checked",
+    "compact_breakpoint_checked",
+    "overlay_focus_and_contrast_checked"
+  ],
+  "success_criteria": [
+    "所有检查点均无黑屏、定格、闪烁或严重文本裁切",
+    "主题切换后主要文字与按钮保持清晰可读对比度",
+    "窄屏断点下关键控件未被遮挡且语义树仍可完整操作"
+  ]
+}
