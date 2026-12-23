@@ -2638,6 +2638,7 @@ ui.site.row.bay_outbound = Ready to collect: {v}
 ui.site.value.bay_no_crane = No stacker crane nearby
 ui.site.value.bay_no_rack = No racks beside the aisle
 ui.site.value.bay_full = Racks are full
+ui.site.act.print_warehouse = Plan: high-bay warehouse (7×16)
 ui.site.act.ship = Ship {item}
 ui.site.act.ship_off = Stop shipping
 ui.site.value.plant_shared = Run by another terminal in this hall

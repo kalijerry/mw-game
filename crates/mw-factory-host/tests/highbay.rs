@@ -99,3 +99,23 @@ fn no_power_says_so_and_a_saved_warehouse_carries_on() {
     let view = hall.state.bay_view(DESK).unwrap();
     assert_eq!(view.stall, Some(BayStall::Power));
 }
+
+/// 照图纸搭出来的库房认得全部货位，四个朝向都一样。
+#[test]
+fn the_print_builds_a_working_warehouse_whichever_way_it_faces() {
+    let (_, print) = mw_factory_host::hall_prints_of("base:warehouse_desk_t4:east")
+        .next()
+        .expect("操作台有图纸");
+    for turn in 0..4 {
+        let mut hall = open(None);
+        hall.put(DESK, "warehouse_desk_t4");
+        let plan = print.plan(&hall.reg, DESK, turn, |_| Some(AIR)).unwrap();
+        for (pos, block) in plan.gaps() {
+            hall.world.set_block(pos, block);
+        }
+        hall.run(100);
+        let view = hall.state.bay_view(DESK).unwrap();
+        // 图上的墙外电源由玩家接，这里只核对货位。
+        assert_eq!(view.cells, 144, "朝向 {turn}");
+    }
+}
