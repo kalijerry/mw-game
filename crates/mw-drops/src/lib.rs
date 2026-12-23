@@ -14,6 +14,7 @@ mod loc;
 mod merge;
 mod physics;
 mod ring_accel;
+mod shape;
 
 pub use bytes::DecodeError;
 pub use drops::{Drops, ItemDrop, Params};
@@ -25,3 +26,4 @@ pub use env::{
 pub use loc::{space_frame_id, DropLocation, DEFAULT_DIM, DEFAULT_FRAME};
 pub use mw_physics::{FrameSample, MaterialDef, MaterialId, MaterialPairOverride};
 pub use physics::{Field, RADIUS};
+pub use shape::CellBox;

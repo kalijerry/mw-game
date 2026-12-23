@@ -4,8 +4,8 @@ use super::SpaceHost;
 use crate::game::VoxelGame;
 use glam::Vec3;
 use mw_mod_drops::{
-    outside_vehicle_bounds, release_to_outer_vel, DropEnv, DropLocation, Field, MaterialDef,
-    MaterialId, DEFAULT_DIM, DROPS_ID,
+    outside_vehicle_bounds, release_to_outer_vel, CellBox, DropEnv, DropLocation, Field,
+    MaterialDef, MaterialId, DEFAULT_DIM, DROPS_ID,
 };
 use mw_motion::{Pose, Time};
 use mw_physics::FIXED_DT;
@@ -24,6 +24,10 @@ impl Field for SpaceField<'_> {
     fn solid(&self, c: [i32; 3]) -> bool {
         let b = self.space.get(BlockPos::new(c[0], c[1], c[2]));
         self.reg.is_solid(b) && !self.reg.is_liquid(b)
+    }
+
+    fn boxes(&self, c: [i32; 3]) -> Option<Vec<CellBox>> {
+        crate::loose_ground::block_boxes(self.space, self.reg, c)
     }
 
     fn wet(&self, c: [i32; 3]) -> bool {
