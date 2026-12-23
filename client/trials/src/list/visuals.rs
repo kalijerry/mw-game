@@ -14,7 +14,7 @@ pub(super) const TRIALS: &[Trial] = &[
         scene: Scene::Sweep(scenes::framegen),
     },
     Trial {
-        id: "glass",
+        id: "glass_kinds",
         creative: true,
         flying: false,
         top_tier: true,
