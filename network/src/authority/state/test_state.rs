@@ -43,6 +43,7 @@ impl AuthorityState {
             ),
             world_seed: 0,
             xp: Default::default(),
+            dig: Default::default(),
             chests: super::super::chests::ChestHost::new(Arc::new(
                 mw_sandbox::builtin().unwrap().0,
             )),

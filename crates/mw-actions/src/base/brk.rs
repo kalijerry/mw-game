@@ -3,6 +3,7 @@
 use crate::base::player_ops::{player_part, Book};
 use crate::base::tools::{harvest_outcome, held_mining_tool, HarvestOutcome};
 use crate::base::{BasePlans, BaseViews};
+use crate::enchant::DigTuning;
 use crate::table::{CONTAINERS, DROPS};
 use crate::Part;
 use mw_mod_containers::{ContainersDomain, Intent as BoxIntent};
@@ -60,19 +61,22 @@ fn spills(views: &BaseViews<'_>, player: u64, spec: &BreakSpec) -> bool {
 
 /// 生存模式下挖掘 `pos` 处方块应产出的全部物品（单机、服务端与地面掉落模式共用）。
 ///
-/// 剪刀完整回收与普通清理（纤维、树苗、麦种）互斥，防止放回再剪循环增产。
-/// 副手剪刀不参与 `held_mining_tool`；创造模式、`BREAK_NO_DROP` 和显式无掉落均为空。
+/// 剪刀完整回收与普通清理互斥；创造模式、`BREAK_NO_DROP` 和显式无掉落为空（精准塑形除外）。
 fn planned_drops(
     views: &BaseViews<'_>,
     player: u64,
     spec: &BreakSpec,
     pos: [Coord; 3],
     face: u8,
+    dig: Option<&DigTuning>,
 ) -> Vec<(ResKey, u32)> {
-    if views.creative(player)
-        || face == BREAK_NO_DROP
-        || mw_sandbox::mapping::is_no_drop(&spec.name)
-    {
+    if views.creative(player) || face == BREAK_NO_DROP {
+        return Vec::new();
+    }
+    if let Some(silk) = dig.and_then(|d| d.silk(views, player, spec)) {
+        return silk;
+    }
+    if mw_sandbox::mapping::is_no_drop(&spec.name) {
         return Vec::new();
     }
     let reg = views.player.registry();
@@ -106,7 +110,10 @@ fn planned_drops(
             }
         }
     }
-    out
+    match dig {
+        Some(dig) => dig.apply(views, player, spec, out),
+        None => out,
+    }
 }
 
 pub(crate) fn check_player(
@@ -114,6 +121,7 @@ pub(crate) fn check_player(
     player: u64,
     pos: [Coord; 3],
     face: u8,
+    dig: Option<&DigTuning>,
     plans: &mut BasePlans,
 ) -> Result<Part, Reject> {
     check_mode(face)?;
@@ -129,7 +137,10 @@ pub(crate) fn check_player(
             .held(player)
             .is_some_and(|h| reg.get(h.item).tool.is_some())
     {
-        ops.push((Op::WearHeld { amount: 1 }, Book::Keep));
+        let amount = dig.map_or(1, |d| d.wear);
+        if amount > 0 {
+            ops.push((Op::WearHeld { amount }, Book::Keep));
+        }
     }
     let holds = spec.container.is_some()
         || mw_mod_containers::lock_slots(&spec.name).is_some_and(|n| n > 0);
@@ -196,6 +207,7 @@ pub(crate) fn check_drops(
     player: u64,
     pos: [Coord; 3],
     face: u8,
+    dig: Option<&DigTuning>,
     plans: &mut BasePlans,
 ) -> Result<Part, Reject> {
     check_mode(face)?;
@@ -208,7 +220,7 @@ pub(crate) fn check_drops(
     let home_pos = home(views.terrain, pos);
     let spec = spec_at(views, home_pos)?;
     // 与主手剪刀和普通清理互斥规则统一走 planned_drops；face 无法绕过门槛、创造或显式无掉落。
-    let allowed = planned_drops(views, player, &spec, home_pos, face);
+    let allowed = planned_drops(views, player, &spec, home_pos, face, dig);
     let stored = match spills(views, player, &spec) {
         true => contents(views, home_pos),
         false => BTreeMap::new(),
