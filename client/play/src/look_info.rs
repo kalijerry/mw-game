@@ -92,21 +92,19 @@ impl VoxelGame {
     }
 
     /// 准星指着的掉落物；射线 `eye` + `dir` 在 `reach` 格内擦过掉落物时返回。
-    pub fn look_drop(
+    pub fn look_drop<P: Into<f64>>(
         &self,
-        eye: [f32; 3],
+        eye: [P; 3],
         dir: [f32; 3],
         reach: f32,
         expand: bool,
     ) -> Option<LookInfo> {
+        let eye: [f64; 3] = eye.map(Into::into);
         let d = self
             .loose_items()
             .filter_map(|d| {
-                let to = [
-                    d.pos[0] - eye[0],
-                    d.pos[1] + 0.15 - eye[1],
-                    d.pos[2] - eye[2],
-                ];
+                let mut to: [f32; 3] = std::array::from_fn(|k| (d.pos[k] - eye[k]) as f32);
+                to[1] += 0.15;
                 let t = to[0] * dir[0] + to[1] * dir[1] + to[2] * dir[2];
                 let off = (0..3)
                     .map(|k| (to[k] - dir[k] * t).powi(2))

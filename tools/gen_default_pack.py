@@ -238,9 +238,6 @@ def generate(out, size=16, repaint=None):
     modeled = block_icons(out, registered_items(), hand_drawn, size, [*MODEL_ICONS, *chest_blocks()])
     for name, img in modeled.items():
         save(upscale(img, size // img.width), out / "textures" / "item" / (name + ".png"))
-    for name, source in ICON_SOURCES.items():
-        (out / "textures" / "item" / (name + ".png")).write_bytes(
-            (out / "textures" / (source + ".png")).read_bytes())
     # Every other item takes a shape and a material from the table.
     done = {*drawn, *native, *modeled, *ICON_SOURCES}
     table = table_icons([k for k in dict.fromkeys([*shard_item_keys(), *MORE_ITEMS]) if k not in done], size)
@@ -250,6 +247,9 @@ def generate(out, size=16, repaint=None):
         originals = refine_all(originals, [originals], size, icon_material, lambda name: True)
     for name, img in originals.items():  # 物品原稿盖过上面任何脚本图标
         save(upscale(img, size // img.width), out / "textures" / "item" / (name + ".png"))
+    for name, source in ICON_SOURCES.items():  # 放在原稿之后：抄的是最终的图
+        (out / "textures" / "item" / (name + ".png")).write_bytes(
+            (out / "textures" / (source + ".png")).read_bytes())
     write_icons(out, size, {name: drop_icon(name) for name in table if name != "parcel"})
 
 

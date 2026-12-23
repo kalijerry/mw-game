@@ -138,7 +138,7 @@ fn apply(
     };
     let (player, op, now, _) = who;
     st.ensure_player(player, ticket, now)?;
-    let feet = st.player_position(player).context("还没进入世界")?;
+    let feet = st.player_feet(player).context("还没进入世界")?;
     let snap = st.players.snap(player, Some(feet));
     let core = snap.core(player.0).context("还没进入世界")?;
     let creative = core.mode == Mode::Creative;

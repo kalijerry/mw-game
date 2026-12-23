@@ -22,9 +22,9 @@ fn setup(n: usize, case: &str) -> Drops {
     for i in 0..n {
         let scale = if case == "cluster" { 0.17 } else { 1.25 };
         let pos = [
-            (i % 32) as f32 * scale - 16.,
+            (i % 32) as f64 * scale - 16.,
             0.15,
-            (i / 32) as f32 * scale - 8.,
+            (i / 32) as f64 * scale - 8.,
         ];
         let item = if case == "kinds" { (i % 19) as u32 } else { 1 };
         let count = if case == "full" {

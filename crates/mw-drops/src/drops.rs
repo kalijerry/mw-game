@@ -13,7 +13,8 @@ use std::collections::BTreeMap;
 pub struct ItemDrop {
     /// 本存档内唯一的编号，渲染可用来区分上下浮动的相位。
     pub id: u64,
-    pub pos: [f32; 3],
+    /// 位置（格），双精度：离原点再远，落地和拾取也和原点附近一样。
+    pub pos: [f64; 3],
     pub vel: [f32; 3],
     /// 物品编号，含义由物品表定义。
     pub item: u32,
@@ -95,7 +96,7 @@ impl Drops {
     /// `count` 为零时什么也不生成，返回 `None`。不带附加数据。
     pub fn spawn(
         &mut self,
-        pos: [f32; 3],
+        pos: [f64; 3],
         vel: [f32; 3],
         item: u32,
         count: u32,
@@ -106,14 +107,14 @@ impl Drops {
 
     /// 在方块中心附近落下一堆物品：按 `max_stack` 拆成几个掉落物，各带一点随机方向的小初速。
     /// 方向由 `id` 决定，同样的调用得到同样的结果，方便回放与测试。
-    pub fn scatter(&mut self, pos: [f32; 3], item: u32, count: u32, max_stack: u32, delay: f32) {
+    pub fn scatter(&mut self, pos: [f64; 3], item: u32, count: u32, max_stack: u32, delay: f32) {
         self.scatter_with(pos, item, 0, count, max_stack, delay);
     }
 
     /// 同 [`Drops::scatter`]，每堆带同一个数据号。
     pub fn scatter_with(
         &mut self,
-        pos: [f32; 3],
+        pos: [f64; 3],
         item: u32,
         data: u32,
         count: u32,

@@ -96,7 +96,7 @@ impl DeckList {
 
 fn list(st: &AuthorityState, ticket: &[u8; 32]) -> DeckList {
     let allowed = |at: [Coord; 3]| st.grants.authorize(ticket, chunk_of_block(&at)).is_some();
-    let feet = (st.grants.authorize_any(ticket)).and_then(|(p, _)| st.player_position(p));
+    let feet = (st.grants.authorize_any(ticket)).and_then(|(p, _)| st.player_feet(p));
     let block = |at: [f64; 3]| at.map(|v| v.floor() as Coord);
     let rings = st.decks.rings();
     // 环心或离玩家最近的那段在范围里就下发。

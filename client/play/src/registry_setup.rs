@@ -26,17 +26,25 @@ pub(crate) fn build_catalog(
     packs: &[Box<dyn GameplayPack>],
     order: &[String],
 ) -> Result<(ItemRegistry, RecipeRegistry), DataError> {
-    let mut catalog = Catalog::default();
-    fill_base(&mut catalog, enable_factory, enable_vault, packs)?;
     // 工业分片物品与机器配方接在全部旧物品之后，旧编号不变；分片配方引用的物品以此前的表为准。
     #[cfg(feature = "factory")]
-    if enable_factory {
-        let known = catalog.items_so_far()?;
-        let plan = factory_plan(enable_factory, enable_vault);
-        mw_packs::builtin().append_late_items(&plan, &mut catalog, &known)?;
-        mw_voyage::blocks::append_items(&mut catalog)?;
-    }
-    catalog.build_ordered(order)
+    let plan = enable_factory.then(|| factory_plan(enable_factory, enable_vault));
+    #[cfg(not(feature = "factory"))]
+    let plan: Option<mw_runtime::PackPlan> = None;
+    mw_packs::builtin().build_catalog(
+        plan.as_ref(),
+        order,
+        |catalog| fill_base(catalog, enable_factory, enable_vault, packs),
+        |catalog| {
+            #[cfg(feature = "factory")]
+            if enable_factory {
+                mw_voyage::blocks::append_items(catalog)?;
+            }
+            #[cfg(not(feature = "factory"))]
+            let _ = catalog;
+            Ok(())
+        },
+    )
 }
 
 /// 沙盒、工厂、库网与各玩法包的物品和配方，按历史顺序追加。

@@ -35,7 +35,7 @@ pub(super) fn dispatch(
     };
     let cell_of = || -> Result<BlockPos> {
         let p = st
-            .player_position(player)
+            .player_feet(player)
             .context("player position not available")?;
         Ok(BlockPos::new(
             p[0].floor() as Coord,

@@ -21,7 +21,17 @@ impl SpaceHost {
     ) -> bool {
         let yard = self.yard.as_ref();
         if self.rings.contains_key(&key) {
-            mw_forge_ring::takes(registry, block) || yard.is_some_and(|y| y.carries(block))
+            let falling = self.told.is_none()
+                && registry.def(block).is_some_and(|d| {
+                    d.falling
+                        && !d.usable
+                        && !d.liquid
+                        && d.fluid.is_none()
+                        && !matches!(d.shape, mw_world::Shape::Parts(_))
+                });
+            mw_forge_ring::takes(registry, block)
+                || falling
+                || yard.is_some_and(|y| y.carries(block))
         } else {
             yard.is_some_and(|y| y.takes(registry, block))
         }
@@ -113,8 +123,13 @@ impl VoxelGame {
         // 没了支撑的花草跟着消失。
         let above = at.offset([0, 1, 0]);
         let top = space.get(above);
-        if top != AIR && !can_stand(&*space, &*self.registry, above, top) {
+        let broke_top = top != AIR && !can_stand(&*space, &*self.registry, above, top);
+        if broke_top {
             space.set(above, AIR);
+        }
+        self.dim.spaces.notify_fall_cell(key, at);
+        if broke_top {
+            self.dim.spaces.notify_fall_cell(key, above);
         }
         let tool = survival.as_ref().and_then(|s| s.inv.held());
         let gives = can_harvest(self.registry.harvest(old), input.held_tool);
@@ -201,6 +216,7 @@ impl VoxelGame {
             return;
         }
         self.dim.spaces.note_place(key, at, block);
+        self.dim.spaces.notify_fall_cell(key, at);
         if let Some(s) = survival {
             s.consume_from(hand);
         }

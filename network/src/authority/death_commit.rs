@@ -88,7 +88,7 @@ impl AuthorityState {
         receipt: &[u8],
     ) -> Result<Hurt> {
         let (notice, died) = (plan.notice, plan.died);
-        let death_at = self.player_position(who.0);
+        let death_at = self.player_feet(who.0);
         for (i, step) in plan.steps.into_iter().enumerate() {
             let done = self.commit_step(step, who, ledger, if i == 0 { receipt } else { &[] });
             match done {

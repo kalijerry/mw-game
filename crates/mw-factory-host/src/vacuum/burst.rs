@@ -34,7 +34,7 @@ impl VacuumSite {
     pub fn take_bursts(
         &mut self,
         now_ms: u64,
-        drops: impl IntoIterator<Item = (u64, [f32; 3])>,
+        drops: impl IntoIterator<Item = (u64, [f64; 3])>,
     ) -> Vec<VacuumCandidate> {
         let bursts = std::mem::take(&mut self.bursts);
         let drops: Vec<_> = drops.into_iter().collect();

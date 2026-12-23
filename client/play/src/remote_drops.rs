@@ -54,7 +54,7 @@ pub(crate) fn replace_chunk_drops(
         let item = items.id(key).map_or(u32::MAX, |id| id.0);
         let drop = ItemDrop {
             id: d.id,
-            pos: d.pos_mm.map(|n| n as f32 / 1000.),
+            pos: d.pos_mm.map(|n| n as f64 / 1000.),
             vel: [0.; 3],
             item,
             count: d.count,

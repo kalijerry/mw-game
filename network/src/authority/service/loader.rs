@@ -10,6 +10,8 @@ use std::collections::{BTreeMap, HashMap};
 use std::path::PathBuf;
 use std::sync::Mutex;
 
+mod rare;
+
 /// 仅在 `"frontier"` 预设下查询小屋宝箱的确定性战利品；默认预设返回空列表。
 #[allow(dead_code)]
 pub(in crate::authority) fn frontier_hut_loot(
@@ -107,6 +109,7 @@ impl Loader {
                 }
             }
         }
+        let palette = rare::with_pack_ores(&meta, &mut original, palette)?;
         let site_ids = crate::authority::frontier_loot::collect_site_ids(&mut original, &registry)
             .map_err(anyhow::Error::msg)?;
         let mut remap = Vec::new();

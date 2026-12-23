@@ -191,9 +191,7 @@ impl AuthorityState {
             .ok_or_else(|| anyhow!("player not present"))?;
         let survival = core.mode == Mode::Survival;
         // 权威位姿：在线位置验证过的脚底位置，没有则用玩家表里的位姿；掉出世界改在出生点。
-        let feet = self
-            .player_position(player)
-            .map_or(core.pose.pos, |f| f.map(f64::from));
+        let feet = self.player_feet(player).unwrap_or(core.pose.pos);
         let base = if feet[1] < 1.0 {
             self.world_spawn()
         } else {
@@ -224,8 +222,8 @@ impl AuthorityState {
         let terrain = OnlyCell::new(terrain, shown, site);
         // 位姿一律用上面选定的权威位置；落点在邻域外时给规划看移过的位置，只用于选格。
         let seen = match frame {
-            Some(f) if f != home => f.map(|c| c as f32 + 0.5),
-            _ => base.map(|c| c as f32),
+            Some(f) if f != home => f.map(|c| c as f64 + 0.5),
+            _ => base,
         };
         let snap = self.players.snap(player, Some(seen));
         let drops = DropsSnap::new(None, self.world.revision(DROPS_ID).unwrap_or(0));

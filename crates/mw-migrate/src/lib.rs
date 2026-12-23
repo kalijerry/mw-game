@@ -7,6 +7,8 @@ mod journal;
 pub mod layout;
 mod memory;
 pub mod open;
+pub mod paged_convert;
+mod paged_convert_io;
 mod plan;
 mod registry;
 mod transaction;
@@ -16,6 +18,9 @@ pub use journal::recover;
 pub use layout::{needs_layout_upgrade, upgrade_layout, LayoutReport};
 pub use memory::MemFs;
 pub use open::{open_or_upgrade, OpenError, OpenedSave, SaveLock, LOCK_FILE};
+pub use paged_convert::{
+    convert_whole_to_paged, export_paged_to_whole, PagedConvertReport, PagedConvertSpec, SplitPages,
+};
 pub use plan::probe;
 pub use registry::*;
 pub use transaction::migrate;
