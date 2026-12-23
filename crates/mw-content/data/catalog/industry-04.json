@@ -700,7 +700,7 @@
    "kind": "block",
    "class": "structure",
    "tier": "t3",
-   "role": "石灰岩和煤慢慢烧成纯碱",
+   "role": "厂房内设备，石灰岩和煤慢慢烧成纯碱",
    "origin": "circuits",
    "phase": "first",
    "existing": [
@@ -718,7 +718,7 @@
    "kind": "block",
    "class": "structure",
    "tier": "t3",
-   "role": "车间级熔窑，细沙加纯碱直接出玻璃块",
+   "role": "厂房内设备，车间级熔窑，细沙加纯碱直接出玻璃块",
    "origin": "circuits",
    "phase": "first",
    "existing": [
@@ -736,7 +736,7 @@
    "kind": "block",
    "class": "structure",
    "tier": "t4",
-   "role": "细沙、纯碱和石灰岩配成料",
+   "role": "厂房内设备，细沙、纯碱和石灰岩配成料",
    "origin": "circuits",
    "phase": "first",
    "existing": [
@@ -754,7 +754,7 @@
    "kind": "block",
    "class": "structure",
    "tier": "t4",
-   "role": "配合料烧成玻璃液料团",
+   "role": "厂房内设备，配合料烧成玻璃液料团",
    "origin": "circuits",
    "phase": "first",
    "existing": [
@@ -772,7 +772,7 @@
    "kind": "block",
    "class": "structure",
    "tier": "t4",
-   "role": "料团在锡面上摊平成玻璃带",
+   "role": "厂房内设备，料团在锡面上摊平成玻璃带",
    "origin": "circuits",
    "phase": "first",
    "existing": [
@@ -790,7 +790,7 @@
    "kind": "block",
    "class": "structure",
    "tier": "t4",
-   "role": "玻璃带缓慢降温成原片",
+   "role": "厂房内设备，玻璃带缓慢降温成原片",
    "origin": "circuits",
    "phase": "first",
    "existing": [
@@ -808,7 +808,7 @@
    "kind": "block",
    "class": "structure",
    "tier": "t4",
-   "role": "原片裁成料片",
+   "role": "厂房内设备，原片裁成料片",
    "origin": "circuits",
    "phase": "first",
    "existing": [
@@ -826,7 +826,7 @@
    "kind": "block",
    "class": "structure",
    "tier": "t4",
-   "role": "料片加热急冷成能用的玻璃",
+   "role": "厂房内设备，料片加热急冷成能用的玻璃",
    "origin": "circuits",
    "phase": "first",
    "existing": [
@@ -844,7 +844,7 @@
    "kind": "block",
    "class": "structure",
    "tier": "t4",
-   "role": "原片研磨成基板玻璃",
+   "role": "厂房内设备，原片研磨成基板玻璃",
    "origin": "circuits",
    "phase": "first",
    "existing": [

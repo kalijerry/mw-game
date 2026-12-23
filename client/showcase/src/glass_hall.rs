@@ -59,5 +59,6 @@ pub const SAMPLE: Sample = Sample {
     fluids: &[],
     product: (GLASS, "glass"),
     warm_ms: 200000,
-    views: "line 1006 6 314 90 -12 11\nmelter 1012 4 313 70 -6 11\noutside 990 24 350 40 -16 15.5\n",
+    views:
+        "line 1006 6 314 90 -12 11\nmelter 1012 4 313 70 -6 11\noutside 990 24 350 40 -16 15.5\n",
 };
