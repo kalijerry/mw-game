@@ -24,6 +24,7 @@ pub fn enable(
     tier: Tier,
 ) -> Result<Vec<String>, String> {
     let (set, mut log) = crate::voxel_pack::tiles(blocks, named);
+    crate::block_colors::publish(crate::block_colors::BlockColors::from_tiles(blocks, &set));
     let pack = ShaderPack::load(None, tier);
     log.push(format!("着色器：{}", gpu.enable_voxels(&set, &pack)?));
     if let Some((size, layers)) = crate::voxel_pack::crack_textures() {
