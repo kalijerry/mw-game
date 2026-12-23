@@ -32,6 +32,7 @@ pub mod plant;
 pub mod power;
 pub mod search;
 pub mod sense;
+mod server;
 pub mod sight;
 pub mod sources;
 mod stash;

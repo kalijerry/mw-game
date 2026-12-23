@@ -42,6 +42,8 @@ pub struct Headless {
     pub lost: Option<String>,
     /// 已经装进背包的服务端背包份数。
     pub inventories: u64,
+    /// 收到过几次砂床内容。
+    pub beds: u64,
     /// 还没回话的容器查询数。
     pub chest_wait: u32,
     /// 服务端背包；还有命令在途时先不装，免得盖掉预测。
@@ -87,6 +89,7 @@ impl Headless {
             lost: None,
             inventory: None,
             inventories: 0,
+            beds: 0,
             chest_wait: 0,
         };
         Ok((headless, game))
@@ -154,7 +157,9 @@ impl Headless {
                 }
                 SessionEvent::MachineContents { pos, data, .. } => {
                     let bytes = data.as_deref().unwrap_or_default();
-                    if !game.apply_remote_casting(pos, bytes) {
+                    if game.apply_remote_casting(pos, bytes) {
+                        self.beds += 1;
+                    } else {
                         self.machine = Some((pos, data));
                     }
                 }
