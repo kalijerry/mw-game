@@ -136,7 +136,7 @@ impl Wildlife {
         self.riders.contains_key(&player)
     }
 
-    /// 乘坐者的位姿通过校验后把载具挪过去，`footing` 说座位比车底高这么多时，车底那个位置能不能待。船上岸只能蹭很小的步子，矿车离了铁轨不动，这样下车瞬间的位姿不会把它拖走。
+    /// 乘坐者的位姿通过校验后把载具挪过去，`footing` 说座位比车底高这么多时，车底那个位置能不能待。船上岸或上冰后能滑，但一步挪得太远算人下来了；矿车离了铁轨不动，这样下车瞬间的位姿不会把它拖走。
     pub(in crate::authority) fn follow_rider(
         &mut self,
         player: u64,
@@ -170,7 +170,8 @@ impl Wildlife {
             MOUNT_KIND => (seated || spot.free, MOUNT_HOP),
             // 四周没有岸时下船就站到船上方，那一步不算船被抬起来。
             _ => (
-                (hop <= 0.2 || spot.water) && !(seated && dy > OFF_UP),
+                (hop <= 0.2 || spot.water || (seated && spot.free && hop <= OFF))
+                    && !(seated && dy > OFF_UP),
                 MAX_HOP,
             ),
         };
