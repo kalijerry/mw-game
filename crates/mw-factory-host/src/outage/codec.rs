@@ -2,16 +2,10 @@
 
 use super::OutageSite;
 use mw_gridstore::power_monitoring_later::{OutageEvent, OutageReason, OutageRecorder};
-use mw_world::BlockPos;
+use mw_world::{put_pos, take_pos, BlockPos, Coord};
 use std::collections::{BTreeMap, BTreeSet};
 
 const VERSION: u8 = 1;
-
-fn put_pos(out: &mut Vec<u8>, p: [i32; 3]) {
-    for v in p {
-        out.extend(v.to_le_bytes());
-    }
-}
 
 struct Reader<'a>(&'a [u8]);
 
@@ -24,12 +18,9 @@ impl Reader<'_> {
     fn count(&mut self) -> Result<u32, String> {
         Ok(u32::from_le_bytes(self.take()?))
     }
-    fn pos(&mut self) -> Result<[i32; 3], String> {
-        let mut p = [0; 3];
-        for v in &mut p {
-            *v = i32::from_le_bytes(self.take()?);
-        }
-        Ok(p)
+    fn pos(&mut self) -> Result<[Coord; 3], String> {
+        let p = take_pos(&mut self.0).map_err(|_| "断电记录被截断")?;
+        Ok([p.x, p.y, p.z])
     }
 }
 
@@ -40,16 +31,17 @@ impl OutageSite {
         let stalled = self.stalled.iter().flatten();
         out.extend((stalled.clone().count() as u32).to_le_bytes());
         for p in stalled {
-            put_pos(&mut out, [p.x, p.y, p.z]);
+            put_pos(&mut out, *p);
         }
         out.extend((self.at.len() as u32).to_le_bytes());
         for (p, recorder) in &self.at {
-            put_pos(&mut out, [p.x, p.y, p.z]);
+            put_pos(&mut out, *p);
             let events = recorder.view(now_ms);
             out.extend((events.len() as u32).to_le_bytes());
             for e in events {
                 out.extend(e.at_ms.to_le_bytes());
-                put_pos(&mut out, e.pos);
+                let [x, y, z] = e.pos;
+                put_pos(&mut out, BlockPos::new(x, y, z));
                 out.push(u8::from(e.reason == OutageReason::Blackout));
             }
         }

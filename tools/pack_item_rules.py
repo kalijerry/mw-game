@@ -35,6 +35,7 @@ alumina | dust glass
 cement_feed | dust bronze
 raw_meal | dust pearl
 hot_meal | dust bronze
+calcined_meal | dust bronze
 clinker_hot | dust bronze
 clinker | dust glass
 cement | dust pearl

@@ -3,7 +3,7 @@ use mw_machine::{
     CableKind, Factory, FuelSpec, GeneratorKind, MachineKind, Mode, Plant, Recipe, TIER_CAPACITY,
 };
 use mw_power::{FlowAllocator, Grid, GridSpec};
-use mw_world::{BlockId, BlockPos, Chunk, Face, World, AIR};
+use mw_world::{BlockId, BlockPos, Chunk, Coord, Face, World, AIR};
 
 pub(super) const SECTOR: usize = 1_280;
 pub(super) const LOADS: usize = 1_000;
@@ -74,7 +74,7 @@ fn register() -> Factory {
 }
 
 fn square(len: usize) -> Vec<BlockPos> {
-    let side = (len / 4) as i32;
+    let side = (len / 4) as Coord;
     let h = side / 2;
     (0..4)
         .flat_map(|dir| {

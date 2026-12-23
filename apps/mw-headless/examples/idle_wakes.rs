@@ -9,10 +9,10 @@ use mw_mod_logistics::{LogisticsModule, LogisticsSnapshot, LOGISTICS_ID};
 use mw_mod_settle::{SettleModule, SettleSnapshot, SETTLE_ID};
 use mw_runtime::sites::Sampler;
 use mw_runtime::{ModuleSet, RawCmd, World, WorldConfig};
-use mw_world::BlockPos;
+use mw_world::{BlockPos, Coord};
 use std::time::{Duration, Instant};
 
-fn cell(p: BlockPos) -> [i32; 3] {
+fn cell(p: BlockPos) -> [Coord; 3] {
     [p.x, p.y, p.z]
 }
 

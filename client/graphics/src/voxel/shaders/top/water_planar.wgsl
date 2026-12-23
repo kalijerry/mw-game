@@ -81,8 +81,8 @@ fn sea_at(place: vec3<f32>) -> f32 { return water_at(place).x; }
 const SWELL = vec4(0.45, 0.4, 0.15, 0.);
 fn chop(size: f32, sea: f32) -> vec4<f32> {
     let t = clamp((size - STILL) / (1. - STILL), 0., 1.);
-    // 晨雾里河面的波光全靠几格宽的波显出来，多加几倍，半格到一格宽的加得最多。
-    let shown = 1. + vec4(0.2, 1.2, 3.4, 1.6) * misty() * risen();
+    // 晨雾里河面的波光要短碎均匀：一格以内的波多加几倍，几格宽的压低，不然亮处连成一道道斜长条。
+    let shown = 1. + vec4(-3., -0.3, 3.6, 1.) * misty() * risen();
     let stirred = vec4(0.3, 0.9, 1.4, 1.4) * shown * smoothstep(0., 0.35, t) * (1. - sea);
     return (STILL + (1. - STILL) * pow(vec4(t), vec4(1.2, 0.8, 0.35, 0.3))) * (0.85 + stirred + SWELL * sea);
 }

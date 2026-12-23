@@ -3,6 +3,7 @@
 //! 每辆车对应厂房规则里的一车在途货。单机直接读，联机由服务端算好随 `MWG1` 回给客户端。
 
 use mw_plant_line::Res;
+use mw_world::{delta, delta3, Coord};
 
 use crate::{item_color, CargoMark, FaceMark, FactoryState, ShipMark};
 
@@ -10,11 +11,11 @@ use crate::{item_color, CargoMark, FaceMark, FactoryState, ShipMark};
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct CartMark {
     /// 出发的格。
-    pub from: [i32; 3],
+    pub from: [Coord; 3],
     /// 到达的格。
-    pub to: [i32; 3],
+    pub to: [Coord; 3],
     /// 平走时所在的高度。
-    pub cruise: i32,
+    pub cruise: Coord,
     /// 走了千分之几。
     pub permille: u32,
     /// 每秒往前走多少千分，两次更新之间据此插值。
@@ -24,35 +25,36 @@ pub struct CartMark {
     /// 物品名定的颜色（0xRRGGBB）。
     pub color: u32,
     /// 地面机器人依次经过的格；空的表示沿顶棚走的搬运车。
-    pub route: Vec<[i32; 3]>,
+    pub route: Vec<[Coord; 3]>,
 }
 
 /// 两格之间横平竖直要走几格。
-fn long(a: [i32; 3], b: [i32; 3]) -> u32 {
-    (0..3).map(|i| a[i].abs_diff(b[i])).sum()
+fn long(a: [Coord; 3], b: [Coord; 3]) -> u32 {
+    delta3(a, b).iter().map(|v| v.unsigned_abs()).sum()
 }
 
 /// 沿 `stops` 走 `left` 格后在哪（格中心），正走在哪一段；走过头就停在终点。
-fn along(stops: &[[i32; 3]], mut left: f32) -> ([f32; 3], usize) {
+fn along(stops: &[[Coord; 3]], mut left: f64) -> ([f64; 3], usize) {
     for (leg, w) in stops.windows(2).enumerate() {
-        let len = long(w[0], w[1]) as f32;
+        let len = f64::from(long(w[0], w[1]));
         if left < len {
             let k = left / len;
-            let at = [0, 1, 2].map(|i| w[0][i] as f32 + (w[1][i] - w[0][i]) as f32 * k + 0.5);
+            let at =
+                [0, 1, 2].map(|i| w[0][i] as f64 + f64::from(delta(w[1][i], w[0][i])) * k + 0.5);
             return (at, leg);
         }
         left -= len;
     }
     let end = stops.last().copied().unwrap_or_default();
-    (end.map(|v| v as f32 + 0.5), stops.len().saturating_sub(2))
+    (end.map(|v| v as f64 + 0.5), stops.len().saturating_sub(2))
 }
 
 impl CartMark {
     /// 地面机器人走到哪、正走在哪一段。装货和卸货各停一格的工夫。
-    fn on_floor(&self) -> ([f32; 3], usize) {
+    fn on_floor(&self) -> ([f64; 3], usize) {
         let steps: u32 = self.route.windows(2).map(|w| long(w[0], w[1])).sum();
-        let gone = (steps + 2) as f32 * self.permille.min(1000) as f32 / 1000. - 1.;
-        along(&self.route, gone.clamp(0., steps as f32))
+        let gone = f64::from(steps + 2) * f64::from(self.permille.min(1000)) / 1000. - 1.;
+        along(&self.route, gone.clamp(0., f64::from(steps)))
     }
 
     /// 地面机器人的朝向（X、Z 各为 -1、0 或 1）；搬运车不分前后，为 `None`。
@@ -63,12 +65,12 @@ impl CartMark {
         let (_, leg) = self.on_floor();
         let ends = self.route.get(leg).zip(self.route.get(leg + 1));
         Some(ends.map_or([0, 1], |(a, b)| {
-            [(b[0] - a[0]).signum(), (b[2] - a[2]).signum()]
+            [delta(b[0], a[0]).signum(), delta(b[2], a[2]).signum()]
         }))
     }
 
     /// 车现在的位置（格中心）。机器人沿过道走；搬运车先升到平走高度，走完 X 再走 Z，最后降到目的地。
-    pub fn position(&self) -> [f32; 3] {
+    pub fn position(&self) -> [f64; 3] {
         if !self.route.is_empty() {
             return self.on_floor().0;
         }
@@ -84,7 +86,7 @@ impl CartMark {
         let whole: u32 = stops.windows(2).map(|w| long(w[0], w[1])).sum();
         along(
             &stops,
-            whole as f32 * self.permille.min(1000) as f32 / 1000.,
+            f64::from(whole) * f64::from(self.permille.min(1000)) / 1000.,
         )
         .0
     }
@@ -112,16 +114,16 @@ pub struct WorkshopMarks {
     /// 打标器要用的附近标签。
     pub labels: crate::LabelMarks,
     /// 附近扳手断过面的库网线缆和它们的掩码（第 i 位对应 `mw_world::Face::ALL[i]`）。
-    pub cuts: Vec<([i32; 3], u8)>,
+    pub cuts: Vec<([Coord; 3], u8)>,
 }
 
 impl FactoryState {
     /// `center` 各轴 `radius` 格以内的搬运车。
-    pub fn cart_marks(&self, center: [i32; 3], radius: i32) -> Vec<CartMark> {
+    pub fn cart_marks(&self, center: [Coord; 3], radius: i32) -> Vec<CartMark> {
         let items = self.industry.items();
         let near = |mark: &CartMark| {
             let at = mark.position();
-            (0..3).all(|i| (at[i] - center[i] as f32).abs() <= radius as f32)
+            (0..3).all(|i| (at[i] - center[i] as f64).abs() <= f64::from(radius))
         };
         let marks = self.plant.site.carts().filter_map(|(trip, cruise)| {
             let Res::Item(id) = trip.res else {

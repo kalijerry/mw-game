@@ -12,6 +12,7 @@ impl FactoryState {
         let plants = self.powerplants.spectacles(world).into_iter();
         let screens = self.monitor_spectacles().into_iter();
         let all = forges.chain(plants.map(|s| (s.at, s)));
+        let all = all.chain(self.generation.beams.iter().copied());
         all.chain(screens.map(|s| (s.at, s))).collect()
     }
 }

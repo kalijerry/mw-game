@@ -2,7 +2,7 @@
 
 use crate::game::VoxelGame;
 
-/// 活动维度物理状态的进度快照，步长与上限见 `mw-mod-physics`。
+/// 活动维度物理状态的进度快照，步长与上限见 `mw-mod-voxel-sim`。
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct PhysicsProgress {
     /// 物理收到的最晚游戏毫秒。

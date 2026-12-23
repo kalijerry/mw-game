@@ -5,7 +5,7 @@
 use mw_machine::{Dropped, Factory};
 use mw_mod_factory::{parse_bay, parse_lane};
 use mw_mod_highbay::{CraneView, DeskIo, HighBaySite, WarehouseView};
-use mw_world::{body::turned, BlockPos, BlockRegistry, World, WorldEvent};
+use mw_world::{body::turned, delta3, BlockPos, BlockRegistry, Coord, World, WorldEvent};
 
 use crate::camera_power::CameraLoads;
 use crate::{item_color, CartMark, FactoryState, Industry};
@@ -134,12 +134,16 @@ impl FactoryState {
     }
 
     /// `center` 各轴 `radius` 格以内的堆垛机载货台，当搬运车画。
-    pub(crate) fn crane_marks(&self, center: [i32; 3], radius: i32) -> Vec<CartMark> {
-        let near = |p: [i32; 3]| (0..3).all(|i| p[i].abs_diff(center[i]) <= radius.unsigned_abs());
+    pub(crate) fn crane_marks(&self, center: [Coord; 3], radius: i32) -> Vec<CartMark> {
+        let near = |p| {
+            delta3(p, center)
+                .iter()
+                .all(|d| d.unsigned_abs() <= radius.unsigned_abs())
+        };
         let cranes = self.highbay.site.cranes();
         cranes
             .map(|c| self.carriage(c))
-            .filter(|m| near(m.position().map(|v| v.floor() as i32)))
+            .filter(|m| near(m.position().map(|v| v.floor() as Coord)))
             .collect()
     }
 
@@ -148,7 +152,8 @@ impl FactoryState {
         let home = [crane.home.x, crane.home.y, crane.home.z];
         let spot = crane.at.spot;
         let [x, _, z] = turned([0, 0, spot.along as i32], crane.turn);
-        let there = [home[0] + x, home[1] + spot.up as i32, home[2] + z];
+        let there = crane.home.offset([x, spot.up as i32, z]);
+        let there = [there.x, there.y, there.z];
         let (from, to) = if crane.at.back {
             (there, home)
         } else {

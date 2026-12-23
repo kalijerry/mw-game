@@ -22,4 +22,4 @@ pub use save::LoadError;
 pub const TICK_MS: u64 = 50;
 
 /// 整数坐标。
-pub type Pos = [i32; 3];
+pub type Pos = [mw_coord::Coord; 3];

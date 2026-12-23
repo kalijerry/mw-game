@@ -4,7 +4,7 @@
 //! 只查新放下、外观被改过、或邻格信号强度变了的报警器，平时不扫描。
 
 use crate::Industry;
-use mw_world::{BlockAccess, BlockId, BlockPos, BlockRegistry, World, WorldEvent};
+use mw_world::{BlockAccess, BlockId, BlockPos, BlockRegistry, Coord, World, WorldEvent};
 use std::collections::BTreeSet;
 
 const STEP: [[i32; 3]; 6] = [
@@ -92,7 +92,7 @@ impl Alarms {
     }
 
     /// 这些格子的信号强度变了，挨着的报警器要重查。
-    pub(crate) fn signals_changed(&mut self, cells: &[([i32; 3], u8, u8)]) {
+    pub(crate) fn signals_changed(&mut self, cells: &[([Coord; 3], u8, u8)]) {
         for &([x, y, z], _, _) in cells {
             let pos = BlockPos::new(x, y, z);
             for face in STEP {
