@@ -52,7 +52,8 @@ impl FactoryRead for FactoryView<'_> {
     }
 
     fn usable(&self, pos: [i32; 3]) -> bool {
-        self.state.camera_at(at(pos)).is_some() || self.state.industry.usable(at(pos))
+        let s = &self.state;
+        s.camera_at(at(pos)).is_some() || s.monitor_at(at(pos)) || s.industry.usable(at(pos))
     }
 
     fn route_desk(&self, pos: [i32; 3]) -> bool {
@@ -79,6 +80,9 @@ impl FactoryRead for FactoryView<'_> {
         if let Some(op) = spec.strip_prefix(mw_mod_factory::SPECIMEN_LOG) {
             let sites = self.state.sites.as_ref();
             return sites.is_some_and(|s| s.specimen_ready(at(pos), op));
+        }
+        if let Some(toward) = crate::parse_arrow(spec) {
+            return toward.is_some() && self.state.is_conduit(at(pos));
         }
         if let Some(key) = spec.strip_prefix(crate::SITE_SPEC) {
             let sites = self.state.sites.as_ref();
@@ -162,7 +166,9 @@ impl FactoryState {
                 continue;
             }
             if op.kind == Kind::Use {
-                if !self.rotate_camera(at(op.pos))? && !self.industry.use_block(at(op.pos)) {
+                let pos = at(op.pos);
+                let watched = self.rotate_camera(pos)? || self.cycle_monitor(pos)?;
+                if !watched && !self.industry.use_block(pos) {
                     return Err(format!("{:?} 处的方块不响应使用", op.pos));
                 }
                 done.push(1);
@@ -173,6 +179,11 @@ impl FactoryState {
                     let visit =
                         mw_mod_factory::frequency::Visit::logged(op).ok_or("同频日志无效")?;
                     self.frequencies.apply(visit, self.industry.items())?;
+                    done.push(1);
+                    continue;
+                }
+                if let Some(Some(toward)) = crate::parse_arrow(&op.item) {
+                    self.point_arrow(at(op.pos), toward);
                     done.push(1);
                     continue;
                 }

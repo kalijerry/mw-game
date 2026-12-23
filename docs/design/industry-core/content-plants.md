@@ -87,3 +87,46 @@
 | base:alum_liquor | 铝酸钠浆 | — | 铝土矿溶进碱液后的浆料 | circuits |
 | base:alum_hydroxide | 氢氧化铝 | — | 分解槽里析出的白色沉淀 | circuits |
 | base:alumina | 氧化铝 | — | 送进电解槽的白色粉料 | circuits |
+
+## 22 玻璃厂
+
+细沙、纯碱和石灰岩烧成玻璃。纯碱是厂里用石灰岩和煤慢慢烧的。车间级只有纯碱窑和小熔窑；厂房级是一条浮法线：配料、熔化、锡槽、退火、切割、钢化，另有研磨机出基板玻璃。钢化出的就是汽车厂和建筑用的玻璃。长设备按段拼装，同一段多放几台就多几份产能；每段要挨着配套组件（见上一节）才开工。
+
+| id | 名称 | 档位 | 一句话作用 | 来源篇 |
+| --- | --- | --- | --- | --- |
+| base:plant_terminal_glass | 玻璃厂房终端 | — | 围合厂房的终端，排风达标就开工 | circuits |
+| base:glass_soda_kiln_t3 | 纯碱窑 | t3 | 厂房内设备，石灰岩和煤慢慢烧成纯碱 | circuits |
+| base:glass_pot_kiln_t3 | 小熔窑 | t3 | 厂房内设备，车间级熔窑，细沙加纯碱直接出玻璃块 | circuits |
+| base:glass_batcher_t4 | 配料塔 | t4 | 厂房内设备，细沙、纯碱和石灰岩配成料 | circuits |
+| base:glass_melter_t4 | 熔窑熔化段 | t4 | 厂房内设备，配合料烧成玻璃液料团 | circuits |
+| base:glass_float_bath_t4 | 锡槽段 | t4 | 厂房内设备，料团在锡面上摊平成玻璃带 | circuits |
+| base:glass_lehr_t4 | 退火窑段 | t4 | 厂房内设备，玻璃带缓慢降温成原片 | circuits |
+| base:glass_cutter_t4 | 切割机 | t4 | 厂房内设备，原片裁成料片 | circuits |
+| base:glass_temperer_t4 | 钢化炉 | t4 | 厂房内设备，料片加热急冷成能用的玻璃 | circuits |
+| base:glass_polisher_t4 | 研磨机 | t4 | 厂房内设备，原片研磨成基板玻璃 | circuits |
+| base:soda_ash | 纯碱 | — | 石灰岩烧出的助熔料 | circuits |
+| base:glass_batch | 玻璃配合料 | — | 配好、等着进熔窑的料 | circuits |
+| base:glass_gob | 玻璃料团 | — | 熔好的玻璃料 | circuits |
+| base:glass_ribbon | 浮法玻璃带 | — | 锡槽里摊平的玻璃 | circuits |
+| base:glass_sheet | 玻璃原片 | — | 退火好的大片玻璃 | circuits |
+| base:glass_blank | 玻璃料片 | — | 裁好、还没钢化的玻璃 | circuits |
+| base:substrate_glass | 基板玻璃 | — | 磨得极平的薄玻璃 | circuits |
+
+## 24 造船厂
+
+电气时代的厂。钢板切割、分段焊接、涂装，再吊进船坞合拢成整条船体，最后在舾装码头装机下线。合拢和舾装的用料从 `mw-vehicle-plan` 的船图纸现算：结构方块每 8 格合一个涂装分段（零头进一），发动机、螺旋桨、舵和核心照图纸件数。发动机和核心由汽车厂供应，也可以用手工做的。
+
+| id | 名称 | 档位 | 一句话作用 | 来源篇 |
+| --- | --- | --- | --- | --- |
+| base:plant_terminal_ship | 造船厂终端 | — | 围合厂房的终端，排风达标就开工 | circuits |
+| base:ship_cutter_t4 | 钢板切割工位 | t4 | 切割线的一个工位，割炬把钢板切成船体板 | circuits |
+| base:ship_welder_t4 | 分段焊接工位 | t4 | 分段焊接线的一个工位，把船体板焊成船体分段 | circuits |
+| base:ship_sprayer_t4 | 分段涂装房 | t4 | 涂装线的一间，给船体分段喷漆并烘干 | circuits |
+| base:ship_screw_t4 | 螺旋桨加工工位 | t4 | 铜板铸成并磨好螺旋桨 | circuits |
+| base:ship_rudder_t4 | 舵叶工位 | t4 | 钢板焊成舵叶 | circuits |
+| base:ship_dock_t4 | 船坞合拢工位 | t4 | 干船坞的一段，龙门吊把分段吊到龙骨墩上合拢成船体 | circuits |
+| base:ship_outfit_t4 | 舾装工位 | t4 | 舾装码头的一段，装上发动机、螺旋桨、舵和核心，下线整船 | circuits |
+| base:hull_plate | 船体板 | — | 切好形状的厚钢板 | circuits |
+| base:hull_block | 船体分段 | — | 焊好、还没涂装的一段船体 | circuits |
+| base:hull_painted | 涂装分段 | — | 喷好漆、可以吊进船坞的一段船体 | circuits |
+| base:hull_joined | 合拢船体 | — | 坞内合拢好、等着舾装的整条船体 | circuits |

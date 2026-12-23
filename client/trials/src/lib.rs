@@ -6,7 +6,9 @@
 //! 补语言包。
 
 mod creatures;
+mod glass;
 mod list;
+mod monitor;
 mod scenes;
 mod stage;
 mod storage;
