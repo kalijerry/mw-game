@@ -21,8 +21,8 @@ use mw_world::BlockPos;
 /// 站立与蹲姿眼高和身体尺寸，与单机玩家配置一致。
 const EYE_HEIGHT: f64 = 1.62;
 const CROUCH_EYE_HEIGHT: f64 = 1.27;
-const HALF_WIDTH: f32 = 0.3;
-const HEIGHT: f32 = 1.8;
+const HALF_WIDTH: f64 = 0.3;
+const HEIGHT: f64 = 1.8;
 
 pub(super) fn run_interact(
     st: &mut AuthorityState,
@@ -52,11 +52,12 @@ pub(super) fn reaches(feet: [f64; 3], crouching: bool, pos: [Coord; 3], bonus: u
 }
 
 /// 身体与 `cell` 相交的在线玩家数。
-pub(super) fn inside(players: &[(PlayerId, [f32; 3])], cell: BlockPos) -> usize {
-    let c = [cell.x, cell.y, cell.z].map(|v| v as f32);
+pub(super) fn inside<F: Into<f64> + Copy>(players: &[(PlayerId, [F; 3])], cell: BlockPos) -> usize {
+    let c = [cell.x, cell.y, cell.z].map(|v| v as f64);
     players
         .iter()
-        .filter(|(_, f)| {
+        .map(|(_, f)| f.map(Into::into))
+        .filter(|f: &[f64; 3]| {
             f[0] + HALF_WIDTH > c[0]
                 && f[0] - HALF_WIDTH < c[0] + 1.0
                 && f[1] + HEIGHT > c[1]

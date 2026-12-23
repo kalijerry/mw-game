@@ -1,6 +1,6 @@
 //! [`crate::Stage`] 交给显卡那边的东西。
 use bytemuck::{Pod, Zeroable};
-use glam::{IVec3, Vec3};
+use glam::{I64Vec3, Vec3};
 use std::sync::{Arc, Mutex};
 
 /// 熏黑的地方最多几处，着色器里的数组也是这么大。
@@ -31,6 +31,7 @@ pub struct Source {
 #[repr(C)]
 #[derive(Clone, Copy, Debug, PartialEq, Pod, Zeroable)]
 pub struct Step {
+    /// 场的最小角：推演时从 `base` 量起，交给显卡前由 [`Self::shift`] 换成从渲染原点量起。
     pub corner: [i32; 4],
     pub main: [f32; 4],
     pub wind: [f32; 4],
@@ -40,6 +41,16 @@ pub struct Step {
     pub sun: [f32; 4],
     pub remap: [f32; 4],
     pub holes: [[f32; 4]; HOLES],
+}
+
+impl Step {
+    /// 体素网格按渲染原点存区块，查墙的格子也要从那里量。
+    pub fn shift(&mut self, base: I64Vec3, [x, z]: [i64; 2]) {
+        let far = base - I64Vec3::new(x, 0, z);
+        for (v, d) in self.corner.iter_mut().zip(far.to_array()) {
+            *v += d as i32;
+        }
+    }
 }
 
 /// 一粒火星。
@@ -88,7 +99,7 @@ impl Work {
 /// 一帧要画的东西。位置都从 `base` 量起，离世界原点再远也准。
 #[derive(Clone, Debug, Default)]
 pub struct Show {
-    pub(crate) base: IVec3,
+    pub(crate) base: I64Vec3,
     /// 场的最小角和格子边长。
     pub(crate) corner: Vec3,
     pub(crate) cell: f32,
@@ -139,5 +150,26 @@ impl Shared {
 
     fn lock(&self) -> std::sync::MutexGuard<'_, Show> {
         self.0.lock().unwrap_or_else(|e| e.into_inner())
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn far_from_the_world_origin_walls_are_looked_up_from_the_render_origin() {
+        let at = |base: I64Vec3, origin: [i64; 2]| {
+            let mut step: Step = Zeroable::zeroed();
+            step.corner = [-3, 2, 5, 7];
+            step.shift(base, origin);
+            step.corner
+        };
+        let far = 99_999_997_952;
+        assert_eq!(at(I64Vec3::new(10, 60, -4), [0, 0]), [7, 62, 1, 7]);
+        assert_eq!(
+            at(I64Vec3::new(far + 10, 60, -far - 4), [far, -far]),
+            [7, 62, 1, 7]
+        );
     }
 }

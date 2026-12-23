@@ -121,7 +121,7 @@ impl AuthorityState {
         let mut scratch = VitalsState::new(self.vitals.state.config().clone());
         scratch.insert(player.0, rec, now);
         let cause = super::death_query::cause_of(&scratch, player.0, &action);
-        let snap = self.players.snap(player, None);
+        let snap = self.players.snap(player, None::<[f64; 3]>);
         let empty_terrain = LocalTerrain::gather(
             self.terrain_snapshot()?,
             &self.block_table,

@@ -10,6 +10,7 @@ pub(super) const DATA_SHOP: HallPrint = HallPrint {
     terminal: [1, 1, 1],
     last: [24, 7, 16],
     shell,
+    rooms: None,
     fixtures: &[
         ([5, 1, 2], "plant_loader"),
         ([8, 1, 4], "dc_bench_t6"),
@@ -51,6 +52,7 @@ pub(super) const DATA_HALL: HallPrint = HallPrint {
     terminal: [1, 1, 1],
     last: [32, 7, 24],
     shell,
+    rooms: None,
     fixtures: &[
         ([5, 1, 2], "plant_loader"),
         ([8, 1, 4], "dc_bench_t6"),

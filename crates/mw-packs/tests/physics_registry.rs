@@ -28,6 +28,7 @@ impl PackContent for PackA {
                 },
             )],
             block_materials: vec![("demo:tile".into(), MaterialId("demo:tile".into()))],
+            block_physics: Vec::new(),
             pair_overrides: vec![MaterialPairOverride {
                 pair: (
                     MaterialId("base:player".into()),
@@ -50,6 +51,7 @@ impl PackContent for PackB {
         PackPhysics {
             materials: Vec::new(),
             block_materials: Vec::new(),
+            block_physics: Vec::new(),
             pair_overrides: vec![MaterialPairOverride {
                 pair: (
                     MaterialId("base:player".into()),
@@ -109,6 +111,7 @@ fn pack_registry_enforces_manifest_deps_for_pair_overrides() {
         PackPhysics {
             materials: Vec::new(),
             block_materials: Vec::new(),
+            block_physics: Vec::new(),
             pair_overrides: vec![MaterialPairOverride {
                 pair: (
                     MaterialId("base:player".into()),

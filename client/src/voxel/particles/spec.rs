@@ -1,6 +1,7 @@
 //! 粒子发射器数据描述与确定性随机数。
 
 use super::{Particle, ParticleLevel, ParticleSource};
+use mw_world::Coord;
 
 /// 内置粒子精灵编号（对应渲染端小粒子图集的层号）。
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -168,8 +169,8 @@ impl EmitterSpec {
 pub(super) fn advance_particle(
     p: &mut Particle,
     dt: f32,
-    solid: &impl Fn([i32; 3]) -> bool,
-    light: &impl Fn([i32; 3]) -> (u8, u8),
+    solid: &impl Fn([Coord; 3]) -> bool,
+    light: &impl Fn([Coord; 3]) -> (u8, u8),
 ) -> bool {
     p.age += dt;
     if p.age >= p.max_life {
@@ -179,7 +180,7 @@ pub(super) fn advance_particle(
     p.prev_pos = p.pos;
     let (next_pos, next_vel) = integrate(p.pos, p.vel, p.gravity, p.drag, dt);
     if p.collide {
-        let cell = next_pos.map(|v| v.floor() as i32);
+        let cell = next_pos.map(|v| v.floor() as Coord);
         if solid(cell) {
             let landed_y = if p.vel[1] <= 0.0 && next_pos[1] < p.pos[1] {
                 (cell[1] + 1) as f32 + 0.02
@@ -196,7 +197,7 @@ pub(super) fn advance_particle(
         p.pos = next_pos;
         p.vel = next_vel;
     }
-    let (block_light, sky_light) = light(p.pos.map(|v| v.floor() as i32));
+    let (block_light, sky_light) = light(p.pos.map(|v| v.floor() as Coord));
     p.block_light = block_light.min(15);
     p.sky_light = sky_light.min(15);
     true

@@ -137,7 +137,7 @@ impl ParticleHost {
                     .is_some_and(|b| reg.is_solid(b))
             },
             |cell| {
-                game.light_at(glam::IVec3::from_array(cell))
+                game.light_at(mw_player::CellVec::from_array(cell))
                     .map_or((0, 15), |l| (l.block, l.sky))
             },
         );

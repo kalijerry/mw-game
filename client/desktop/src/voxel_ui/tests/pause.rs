@@ -40,7 +40,7 @@ fn airborne(height: f32) -> VoxelGame {
             floor.set(LocalPos::new(x, 0, z), stone);
         }
     }
-    game.apply_remote_spawn([8.5, 1. + height, 8.5]);
+    game.apply_remote_spawn([8.5, 1. + f64::from(height), 8.5]);
     game.apply_remote_chunk(ChunkPos::new(0, 0, 0), floor);
     assert!(game.remote_ready());
     game

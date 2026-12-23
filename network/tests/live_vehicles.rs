@@ -84,7 +84,7 @@ async fn a_boat_is_placed_ridden_and_taken_back() -> Result<()> {
     let mut mirror = WildlifeClient::default();
     let (_, here) = c.update_presence(Mode::Tcp, PlayerMove::default()).await?;
     let mut sequence = 0;
-    let mut walk = |feet: [f32; 3]| {
+    let mut walk = |feet: [f64; 3]| {
         sequence += 1;
         PlayerMove {
             lease: here.lease,
@@ -113,7 +113,7 @@ async fn a_boat_is_placed_ridden_and_taken_back() -> Result<()> {
             u.auth.tick()?;
         }
         let (_, at) = c.update_presence(Mode::Tcp, walk(feet)).await?;
-        assert_eq!(at.pose.feet, feet);
+        assert_eq!(at.pose.feet, mw_wire::wire_feet(feet));
     }
     let moved = boats(c, &mut mirror).await?;
     assert_eq!(moved[0].pos_mm, [500, 1750, 4000]);
@@ -206,7 +206,7 @@ async fn an_empty_boat_plunges_then_floats_and_a_ridden_one_slides_on_ice() -> R
     let mut mirror = WildlifeClient::default();
     let (_, here) = c.update_presence(Mode::Tcp, PlayerMove::default()).await?;
     let mut sequence = 0;
-    let mut walk = |feet: [f32; 3]| {
+    let mut walk = |feet: [f64; 3]| {
         sequence += 1;
         PlayerMove {
             lease: here.lease,
@@ -239,9 +239,10 @@ async fn an_empty_boat_plunges_then_floats_and_a_ridden_one_slides_on_ice() -> R
         for _ in 0..4 {
             u.auth.tick()?;
         }
-        let feet = [1.5 + 0.4 * i as f32, 1.1, 0.8];
+        let feet = [1.5 + 0.4 * f64::from(i), 1.1, 0.8];
         let (_, at) = c.update_presence(Mode::Tcp, walk(feet)).await?;
-        assert_eq!(at.pose.feet, feet);
+        let near = (0..3).all(|k| (at.pose.feet[k] - feet[k]).abs() < 1e-3);
+        assert!(near, "没被拉回：{:?}", at.pose.feet);
     }
     let slid = boats(c, &mut mirror).await?[0].pos_mm;
     assert!((slid[0] - 5_900).abs() <= 1, "{slid:?}");

@@ -1077,7 +1077,7 @@
       "ids": [
         "base:cleanroom_panel"
       ],
-      "name": "洁净壁板",
+      "name": "洁净格栅板",
       "kind": "block",
       "class": "structure",
       "tier": null,

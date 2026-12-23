@@ -10,7 +10,7 @@ use mw_vehicle::{Grid, Refuse};
 use mw_world::{delta3, BlockAccess, BlockId, BlockPos, World, AIR};
 use std::collections::BTreeMap;
 
-/// 同时存在的无核心下落体（含残骸）上限，超过时返回 [`Stop::Busy`] 由宿主逐格兜底。
+/// 同时存在的无核心下落体上限（不计普通载具残骸），超过时返回 [`Stop::Busy`] 由宿主延后重试。
 pub const LOOSE_MOST: usize = 128;
 
 impl Fleet {
@@ -33,7 +33,7 @@ impl Fleet {
         if cells.is_empty() {
             return Err(Stop::Empty);
         }
-        let active = self.berths.values().filter(|b| b.core.is_none()).count();
+        let active = self.berths.values().filter(|b| b.loose).count();
         if active >= LOOSE_MOST {
             return Err(Stop::Busy);
         }

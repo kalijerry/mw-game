@@ -10,6 +10,7 @@ pub(super) const CEMENT_SHOP: HallPrint = HallPrint {
     terminal: [2, 1, 1],
     last: [34, 16, 35],
     shell,
+    rooms: None,
     fixtures: &[
         ([3, 1, 3], "cement_crusher_t3"),
         ([10, 1, 3], "cement_raw_mill_t3"),

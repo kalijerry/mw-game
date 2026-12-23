@@ -107,11 +107,8 @@ impl Loader {
                 }
             }
         }
-        let site_ids: BTreeMap<&str, BlockId> = mw_sites::EXTRA_BLOCKS
-            .iter()
-            .copied()
-            .filter_map(|n| original.lookup(n).map(|id| (n, id)))
-            .collect();
+        let site_ids = crate::authority::frontier_loot::collect_site_ids(&mut original, &registry)
+            .map_err(anyhow::Error::msg)?;
         let mut remap = Vec::new();
         for i in 0..original.len() {
             let name = &original

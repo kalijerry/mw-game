@@ -29,14 +29,14 @@ impl Snapshot {
 /// 因此连续移动时即使下一次点击丢弃快照，也不会丢失目标切换。
 #[derive(Default)]
 pub(super) struct Display {
-    target: Option<(glam::IVec3, glam::IVec3)>,
+    target: Option<(mw_player::CellVec, mw_player::CellVec)>,
     last: Option<Instant>,
     interval: f32,
     work_ms: f32,
     pub frame_ms: f32,
 }
 
-fn target(hit: Option<Hit>) -> Option<(glam::IVec3, glam::IVec3)> {
+fn target(hit: Option<Hit>) -> Option<(mw_player::CellVec, mw_player::CellVec)> {
     hit.map(|h| (h.cell, h.normal))
 }
 
@@ -195,12 +195,12 @@ mod tests {
 
     #[test]
     fn only_distance_may_change_without_immediate_presentation() {
-        use glam::IVec3;
+        use mw_player::CellVec;
         let now = Instant::now();
         let mut display = Display::default();
         let hit = Hit {
-            cell: IVec3::X,
-            normal: IVec3::Y,
+            cell: CellVec::X,
+            normal: CellVec::Y,
             distance: 3.,
         };
         assert!(!display.same_target(None));
@@ -210,11 +210,11 @@ mod tests {
             ..hit
         })));
         assert!(!display.same_target(Some(Hit {
-            cell: IVec3::Z,
+            cell: CellVec::Z,
             ..hit
         })));
         assert!(!display.same_target(Some(Hit {
-            normal: -IVec3::Y,
+            normal: -CellVec::Y,
             ..hit
         })));
         assert!(!display.same_target(None));

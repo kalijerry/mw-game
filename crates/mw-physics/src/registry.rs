@@ -4,7 +4,7 @@
 //! 仅当后声明包在清单 `deps` 中显式依赖先声明包时才允许覆盖并记录来源变更。
 use crate::registry_defaults::register_defaults;
 use crate::registry_frozen::{OverrideRecord, PhysicsRegistry};
-use crate::{MaterialDef, MaterialId, MaterialPairOverride, PhysicsError};
+use crate::{BlockPhysicsDef, MaterialDef, MaterialId, MaterialPairOverride, PhysicsError};
 use std::collections::{BTreeMap, BTreeSet};
 
 /// 物理公开数据契约与注册表接口版本号。
@@ -18,6 +18,7 @@ pub const DEFAULT_MATERIAL_ID: &str = "base:plain";
 pub struct PhysicsRegistryBuilder {
     materials: BTreeMap<MaterialId, MaterialDef>,
     block_materials: Vec<(String, MaterialId, String)>,
+    block_physics: Vec<(String, BlockPhysicsDef, String)>,
     pending_overrides: Vec<MaterialPairOverride>,
     pack_deps: BTreeMap<String, BTreeSet<String>>,
 }
@@ -95,6 +96,32 @@ impl PhysicsRegistryBuilder {
         Ok(self)
     }
 
+    /// 登记方块名称对应的材质密度、外形体积分数、阻力系数与水密性。
+    ///
+    /// 冲突仲裁与 [`Self::register_pair_override`] 相同：无显式依赖的重复覆盖在
+    /// [`Self::freeze`] 阶段返回 [`PhysicsError::ConflictingPairOverride`]。
+    ///
+    /// # Errors
+    ///
+    /// 方块名、来源包或物理属性参数无效时返回 [`PhysicsError::InvalidValue`]。
+    pub fn register_block_physics(
+        &mut self,
+        block_name: impl Into<String>,
+        def: BlockPhysicsDef,
+        source_pack: impl Into<String>,
+    ) -> Result<&mut Self, PhysicsError> {
+        let block = block_name.into();
+        if block.is_empty() || block.trim() != block {
+            return Err(PhysicsError::InvalidValue(
+                "方块名称不能为空或包含首尾空白".into(),
+            ));
+        }
+        let pack = validate_pack_id(&source_pack.into())?;
+        def.validate()?;
+        self.block_physics.push((block, def, pack));
+        Ok(self)
+    }
+
     /// 登记一条材质配对覆盖条目；引用存在性与冲突仲裁在 [`Self::freeze`] 执行。
     ///
     /// # Errors
@@ -165,10 +192,30 @@ impl PhysicsRegistryBuilder {
             }
             active.insert(entry.pair.clone(), entry.clone());
         }
+        let mut block_phys_active: BTreeMap<String, (BlockPhysicsDef, String)> = BTreeMap::new();
+        for (block, def, pack) in &self.block_physics {
+            def.validate()?;
+            if let Some((_, prev_pack)) = block_phys_active.get(block) {
+                if !self.depends_on(pack, prev_pack) {
+                    return Err(PhysicsError::ConflictingPairOverride {
+                        a: block.clone(),
+                        b: "block_physics".to_owned(),
+                        first: prev_pack.clone(),
+                        second: pack.clone(),
+                    });
+                }
+            }
+            block_phys_active.insert(block.clone(), (*def, pack.clone()));
+        }
         let block_materials = block_active.into_iter().map(|(k, (m, _))| (k, m)).collect();
+        let block_physics = block_phys_active
+            .into_iter()
+            .map(|(k, (d, _))| (k, d))
+            .collect();
         Ok(PhysicsRegistry::new(
             self.materials,
             block_materials,
+            block_physics,
             active.into_values().collect(),
             override_log,
         ))

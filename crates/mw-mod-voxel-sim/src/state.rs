@@ -9,6 +9,9 @@ use crate::leaves::LeafQueue;
 use crate::{FALL_STEP_MS, FLUID_STEP_MS};
 use mw_world::{coord, BlockPos, Coord, CHUNK_SIZE};
 
+/// 单格重力方块因瞬态阻塞延后重试刚体移交的上限步数；超过后回退逐格兜底防悬空死循环。
+pub const MAX_LOOSE_DEFERS: u8 = 64;
+
 /// 物理域状态。内存里的修订 `rev` 不入编码，读档后从 0 开始。
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct PhysicsState {
@@ -111,6 +114,7 @@ impl PhysicsState {
                 .gravity
                 .extend(std::mem::take(&mut self.fall.handed));
             self.fall.grid_only.clear();
+            self.fall.defer_counts.clear();
         }
         self.fall.mode = mode;
     }
@@ -136,6 +140,7 @@ impl PhysicsState {
             self.fall
                 .gravity
                 .extend(std::mem::take(&mut self.fall.grid_only));
+            self.fall.defer_counts.clear();
         }
     }
 
@@ -152,7 +157,28 @@ impl PhysicsState {
         for &p in positions {
             let k = key_of(p);
             self.fall.handed.remove(&k);
+            self.fall.defer_counts.remove(&k);
             self.fall.grid_only.insert(k);
+            self.fall.gravity.insert(k);
+        }
+    }
+
+    /// 将这些位置的重力方块从已移交集合放回待查队列，供下一物理步基于最新地形重试刚体移交。
+    ///
+    /// 用于宿主瞬态失败（如无核心刚体配额暂满、区块暂未载入或同帧爆炸改写部分格子），
+    /// 不写入 `grid_only`；同一格连续延后超过 [`MAX_LOOSE_DEFERS`] 次时自动转入逐格兜底。
+    pub fn defer_loose(&mut self, positions: &[Pos]) {
+        for &p in positions {
+            let k = key_of(p);
+            self.fall.handed.remove(&k);
+            if !self.fall.grid_only.contains(&k) {
+                let count = self.fall.defer_counts.entry(k).or_insert(0);
+                *count = count.saturating_add(1);
+                if *count > MAX_LOOSE_DEFERS {
+                    self.fall.defer_counts.remove(&k);
+                    self.fall.grid_only.insert(k);
+                }
+            }
             self.fall.gravity.insert(k);
         }
     }
@@ -212,6 +238,9 @@ impl PhysicsState {
         self.fall
             .grid_only
             .retain(|k| !inside(crate::fall::pos_of(*k)));
+        self.fall
+            .defer_counts
+            .retain(|k, _| !inside(crate::fall::pos_of(*k)));
     }
 
     /// 旧档首次打开：没有独立的物理存档，从已加载区块按坐标重建。

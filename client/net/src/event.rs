@@ -66,7 +66,7 @@ pub enum SessionEvent {
     /// 本次入场的脚底中心位置，尚需等待碰撞快照。
     Spawn {
         /// 经服务端授权的世界坐标。
-        feet: [f32; 3],
+        feet: [f64; 3],
     },
     /// 远端区块快照或增量更新已到达。
     ChunkUpdated {

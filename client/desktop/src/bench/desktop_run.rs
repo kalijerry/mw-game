@@ -12,6 +12,7 @@ use mw_play::bench::{
 use mw_play::VoxelGame;
 use mw_player::FrameInput;
 use mw_scene::{scene::Frame, voxel::Frustum};
+use mw_world::Coord;
 use std::collections::HashSet;
 use std::time::Instant;
 
@@ -65,7 +66,7 @@ fn run_one(rc: &mut RunCtx<'_>, extra: &mut DesktopExtra) -> Result<EnterSample,
     let far = (rc.cfg.radius_h as f32 * 16.0 * 1.5).max(220.0);
     let aspect = rc.cfg.resolution[0] as f32 / rc.cfg.resolution[1] as f32;
     let fovy = 2.0 * (0.87 / aspect).clamp(0.54, 0.97).atan();
-    let mut non_empty_keys: HashSet<[i32; 3]> = HashSet::new();
+    let mut non_empty_keys: HashSet<[Coord; 3]> = HashSet::new();
     let (mut playable_collision_us, mut playable_us) = (None, None);
     let (mut targets, mut edit_persisted) = (Vec::new(), None);
     loop {
@@ -79,7 +80,7 @@ fn run_one(rc: &mut RunCtx<'_>, extra: &mut DesktopExtra) -> Result<EnterSample,
         }
         for m in &out.meshes {
             if !m.opaque.is_empty() || !m.translucent.is_empty() {
-                non_empty_keys.insert(m.key.map(|v| i32::try_from(v).unwrap()));
+                non_empty_keys.insert(m.key.map(|v| v as Coord));
             }
         }
         view::upload(&mut rc.shell.gpu, &mut game, &mut out);
@@ -114,7 +115,7 @@ fn run_one(rc: &mut RunCtx<'_>, extra: &mut DesktopExtra) -> Result<EnterSample,
         let frustum = Frustum::from_view_proj(vp);
         let (uploaded_ok, drawn_ok, uploaded_count) = match rc.shell.gpu.voxels() {
             Some((v, _)) => {
-                let keys: Vec<[i32; 3]> = non_empty_keys.iter().copied().collect();
+                let keys: Vec<[Coord; 3]> = non_empty_keys.iter().copied().collect();
                 (
                     keys.iter().all(|&k| v.has_uploaded_chunk(k.map(i64::from))),
                     v.all_drawn_or_culled(

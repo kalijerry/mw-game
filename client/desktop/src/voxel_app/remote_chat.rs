@@ -6,7 +6,7 @@ use mw_chat::{Cheat, Command, EditCmd, Kind, RingOp, Submitted, TimeOp, TpTarget
 use mw_net::{ChatKind, PlayerId, SessionEvent};
 use mw_play::RemoteSculpt;
 use mw_ui::i18n::{tr, tr_args};
-use mw_world::BlockRegistry;
+use mw_world::{BlockRegistry, Coord};
 
 impl Play {
     /// 聊天框每次打开时装一次补全用的名字，换语言后跟着换。
@@ -108,7 +108,7 @@ impl Play {
                 Command::Dim(None) => self.overlay.say(Kind::Error, tr("desk.net.dim_usage")),
                 Command::Pos => {
                     let here = self.game.player().body.pos;
-                    let c = here.floor().as_ivec3();
+                    let c = mw_player::cell_at(here);
                     let yaw = self.game.player().look.yaw;
                     let text = tr_args(
                         "desk.exec.pos",
@@ -180,7 +180,7 @@ impl Play {
     /// `//` 命令：权杖在本机切换，其余交给服务端。
     fn submit_remote_edit(&mut self, edit: EditCmd) {
         let here = self.game.player().body.pos.to_array();
-        let origin = here.map(|v| v.floor() as i32);
+        let origin = here.map(|v| v.floor() as Coord);
         let request = crate::overlay::sculpt_request(edit, origin);
         let line = match self.game.remote_sculpt(request) {
             RemoteSculpt::Local(Ok(done)) => return self.overlay.say(Kind::System, done),

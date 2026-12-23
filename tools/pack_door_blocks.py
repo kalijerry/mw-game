@@ -71,7 +71,7 @@ def saloon(tex):
     return entry([box([0, 0, 7], [8, 8, 9], tex), box([8, 0, 7], [16, 8, 9], tex)], tex)
 
 
-# key -> (builder, tile); order mirrors `mw_mod_blocks::OPENABLES`.
+# key -> (builder, tile); order mirrors `mw_mod_blocks::OPENABLES`; the air shower is in `pack_cleanroom`.
 OPENABLES = {
     "door_wood": (door, "door_wood_leaf"), "door_steel": (door, "door_steel_leaf"),
     "hatch_wood": (hatch, "hatch_wood"), "hatch_steel": (hatch, "door_steel_leaf"),

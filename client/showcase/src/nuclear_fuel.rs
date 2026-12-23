@@ -7,7 +7,7 @@ use crate::ctx::{advance_ms, goto, settle, wait_loaded};
 use crate::nuclear::count_line;
 use crate::plants::off;
 use mw_play::VoxelGame;
-use mw_world::BlockPos;
+use mw_world::{delta, BlockPos};
 
 /// 水池控制器的方块名。
 pub(crate) const BASIN: &str = "fuel_basin_controller_t6";
@@ -26,7 +26,7 @@ const TRIP_MS: u64 = 15_000;
 /// 站到水池与退料口中间，等那条物料管沿途都载入：核对用的加载范围够不到左右两头。
 fn stand(game: &mut VoxelGame, basin: BlockPos, outlet: BlockPos) -> Result<(), String> {
     let side = (outlet.x - basin.x).signum();
-    goto(game, off(basin, [side * 16, 1, 5]))?;
+    goto(game, off(basin, [delta(side, 0) * 16, 1, 5]))?;
     for x in (-8..=40).step_by(8) {
         for z in [basin.z, outlet.z] {
             wait_loaded(game, BlockPos::new(basin.x + side * x, basin.y, z))?;
