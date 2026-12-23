@@ -83,7 +83,7 @@ def anode_furnace():
 
 
 def anode_wheel():
-    """The casting wheel: a turntable of moulds with a ladle pouring over its rim. 8 x 4 x 8."""
+    """The casting wheel: a turntable of moulds with a ladle pouring over its rim. 8 x 3 x 8."""
     c = (64, 0, 64)
     solids = plinth(128, 128) + [
         drum("y", c, 16, (4.6, 18), "gray", sides=16),
@@ -98,11 +98,11 @@ def anode_wheel():
     turn = group(disc, spin("y", c, 12), when=RUN)
     still = group(disc, when=["idle", "fault"])
     pour = group([box(62, 28, 24, 66, 42, 28, "hot", glow=True)], when=RUN)
-    return rig((8, 4, 8), group(solids), turn, still, pour, lamp(14, 32, 12))
+    return rig((8, 3, 8), group(solids), turn, still, pour, lamp(14, 32, 12))
 
 
 def cell():
-    """One electrolysis cell: a tank of green liquor with its plates hanging from the bus bars. 3 x 3 x 6."""
+    """One electrolysis cell: a tank of green liquor with its plates hanging from the bus bars. 3 x 2 x 6."""
     solids = [
         box(0, 0, 0, 48, 4, 96, "graphite"),
         box(2, 4, 2, 46, 26, 6, "gray"), box(2, 4, 90, 46, 26, 94, "gray"),
@@ -110,11 +110,11 @@ def cell():
         box(6, 4, 6, 42, 22, 90, "cyan"),
         box(0, 26, 0, 4, 30, 96, "copper"), box(44, 26, 0, 48, 30, 96, "copper"),
         *[box(2, 28, z, 46, 31, z + 2, "steel") for z in range(10, 88, 10)],
-        *[box(9, 20, z - .5, 39, 36, z + 2.5, "copper") for z in range(10, 88, 10)],
-        box(20, 36, 0, 28, 48, 4, "white"), box(21, 40, -.4, 27, 46, .2, "screen", glow=True),
+        *[box(9, 18, z - .5, 39, 32, z + 2.5, "copper") for z in range(10, 88, 10)],
+        box(18, 8, .6, 30, 20, 2.2, "white"), box(19, 10, .2, 29, 18, .8, "screen", glow=True),
     ]
     fizz = puffs((24, 22, 48), 16, 3, 2, 1.6, "puff", (0, 1))
-    return rig((3, 3, 6), group(solids), fizz)
+    return rig((3, 2, 6), group(solids), fizz)
 
 
 def rod_caster():
@@ -151,7 +151,7 @@ def stands(xs, y, r, tex="steel"):
 
 
 def wire_mill():
-    """Rod thinning through a train of capstans onto a spool. 8 x 4 x 4."""
+    """Rod thinning through a train of capstans onto a spool. 8 x 2 x 4."""
     solids = plinth(128, 64) + [box(8, 4.6, 26, 92, 20, 40, "gray"), box(4, 20, 30, 92, 21.4, 34, "copper"),
                                 box(100, 4.6, 18, 106, 34, 46, "white"), *cabinet(10, 4.6, 4, 38, 30, 14), *console(16, 18, 4)]
     groups = []
@@ -163,21 +163,21 @@ def wire_mill():
     reel = [drum("z", spool, 14, (20, 24), "graphite", sides=16), drum("z", spool, 14, (40, 44), "graphite", sides=16),
             drum("z", spool, 9, (24, 40), "copper", sides=16), box(111, 17, 19.4, 113, 43, 20.2, "steel")]
     groups += [group(reel, spin("z", spool, 1.5), when=RUN), group(reel, when=["idle", "fault"])]
-    return rig((8, 4, 4), group(solids), *groups, lamp(122, 4.6, 8))
+    return rig((8, 2, 4), group(solids), *groups, lamp(122, 4.6, 8))
 
 
 def plate_mill():
-    """Ingots roll flat between two stands. 8 x 5 x 4."""
+    """Ingots roll flat between two stands. 8 x 4 x 4."""
     frames, rolls = stands((44, 84), 30, 8)
     solids = plinth(128, 64) + frames + [box(2, 4.6, 20, 34, 24, 44, "gray"), box(94, 4.6, 20, 126, 24, 44, "gray"),
                                          box(4, 24, 22, 22, 32, 42, "copper"), box(96, 24, 20, 124, 25.4, 44, "copper"),
                                          *console(56, 8, 8)]
     sheet = group([box(24, 29.4, 22, 100, 30.8, 42, "copper")])
-    return rig((8, 5, 4), group(solids), sheet, *rolls, lamp(118, 25.4, 10))
+    return rig((8, 4, 4), group(solids), sheet, *rolls, lamp(118, 25.4, 10))
 
 
 def foil_drum():
-    """A broad drum turning in a bath peels off foil and winds it up. 6 x 5 x 5."""
+    """A broad drum turning in a bath peels off foil and winds it up. 6 x 4 x 5."""
     at, spool = (34, 30, 0), (78, 52, 0)
     solids = plinth(96, 80) + [box(6, 4.6, 14, 62, 18, 66, "gray"), box(10, 18, 18, 58, 20, 62, "cyan"),
                                box(6, 18, 10, 14, 42, 16, "white"), box(54, 18, 10, 62, 42, 16, "white"),
@@ -187,7 +187,7 @@ def foil_drum():
     reel = [drum("z", spool, 11, (22, 58), "copper", "graphite", sides=16), box(77, 40, 21.4, 79, 64, 22.2, "graphite")]
     groups = [group(body, spin("z", at, 8), when=RUN), group(body, when=["idle", "fault"]),
               group(reel, spin("z", spool, 4), when=RUN), group(reel, when=["idle", "fault"])]
-    return rig((6, 5, 5), group(solids), *groups, lamp(90, 4.6, 8))
+    return rig((6, 4, 5), group(solids), *groups, lamp(90, 4.6, 8))
 
 
 def busbar_press():

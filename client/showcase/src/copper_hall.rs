@@ -65,9 +65,14 @@ pub const SAMPLE: Sample = Sample {
         ([-3, 1, 10], [-2, 1, 10]),
         ([51, 1, 8], [52, 1, 8]),
     ],
-    goods: &[(ORE, "copper_ore", 1_024), (SAND, "sand", 256), (COAL, "coal", 128)],
+    goods: &[
+        (ORE, "copper_ore", 1_024),
+        (SAND, "sand", 256),
+        (COAL, "coal", 128),
+    ],
     fluids: &[(OXYGEN, "oxygen", 80_000), (WATER, "water", 80_000)],
     product: (GOODS, "wire"),
     warm_ms: 200_000,
-    views: "inside 901 5 112.5 90 -10 11\ncells 904 8 113 70 -25 11\noutside 880 20 170 40 -10 15.5\n",
+    views:
+        "inside 901 5 112.5 90 -10 11\ncells 904 8 113 70 -25 11\noutside 880 20 170 40 -10 15.5\n",
 };

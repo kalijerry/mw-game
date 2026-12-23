@@ -43,6 +43,11 @@ const GOODS: [(&str, &str, u32); 7] = [
     ("copper_busbar", "铜排", 0xc8_78_48),
 ];
 
+/// 中间料和成品的键。它们由厂房工序产出，没有合成配方。
+pub fn goods_keys() -> impl Iterator<Item = &'static str> {
+    GOODS.iter().map(|g| g.0)
+}
+
 /// 登记铜厂设备的方块，已有的跳过，返回新编号（朝北的那个）。
 pub fn register_copperworks_blocks(reg: &mut Registry) -> Result<Vec<BlockId>, String> {
     register(reg, &MACHINES)

@@ -120,5 +120,8 @@ fn taking_cells_away_takes_only_their_share() {
     let full = count(0);
     let half = count(2);
     assert!(half.0 + half.1 > 0, "{half:?}");
-    assert!(half.0 + half.1 * 2 < full.0 + full.1 * 2, "{half:?} {full:?}");
+    assert!(
+        half.0 + half.1 * 2 < full.0 + full.1 * 2,
+        "{half:?} {full:?}"
+    );
 }
