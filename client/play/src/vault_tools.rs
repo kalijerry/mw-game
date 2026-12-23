@@ -173,7 +173,7 @@ impl Frame<'_> {
 }
 
 /// 罗盘的读数。联机也在本机读，看的是已经收到的区块。
-pub(crate) fn ore_compass(registry: &Registry, world: &World, feet: glam::Vec3) -> String {
+pub(crate) fn ore_compass(registry: &Registry, world: &World, feet: glam::DVec3) -> String {
     let f = feet.floor().as_ivec3();
     let ores: Vec<_> = tools::ORES
         .iter()
