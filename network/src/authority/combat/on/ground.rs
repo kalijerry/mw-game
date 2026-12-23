@@ -105,4 +105,9 @@ impl Ground for ServerGround<'_> {
         };
         sky.max(self.glow(p))
     }
+
+    fn suffocates(&self, p: [Coord; 3]) -> bool {
+        self.flags_at(p)
+            .is_some_and(|f| f.solid && f.opaque && !f.liquid)
+    }
 }

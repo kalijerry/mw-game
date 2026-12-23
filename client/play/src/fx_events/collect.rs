@@ -205,10 +205,35 @@ impl VoxelGame {
         }
         self.fx.last_eating = eating;
         let v = self.vitals_view();
+        if self.remote_life.is_some() && !self.fx.vitals_synced {
+            self.fx.remote_hurts.clear();
+            self.fx.last_hurt_from = None;
+            return;
+        }
+        let remote_hurts = std::mem::take(&mut self.fx.remote_hurts);
         if inputs.died {
+            self.fx.last_hurt_from = None;
             out.push(FxEvent::Death { at: body_pos });
-        } else if self.fx.last_health.is_some_and(|h| v.health < h) && !v.dead {
-            out.push(FxEvent::Hurt { at: body_pos });
+        } else if v.dead {
+            self.fx.last_hurt_from = None;
+        } else if !remote_hurts.is_empty() {
+            self.fx.last_hurt_from = None;
+            for (amount, from) in remote_hurts {
+                out.push(FxEvent::Hurt {
+                    at: body_pos,
+                    amount,
+                    from,
+                });
+            }
+        } else if let Some(prev) = self.fx.last_health.filter(|&h| v.health < h) {
+            let from = self.fx.last_hurt_from.take();
+            out.push(FxEvent::Hurt {
+                at: body_pos,
+                amount: prev - v.health,
+                from,
+            });
+        } else {
+            self.fx.last_hurt_from = None;
         }
         self.fx.last_health = Some(v.health);
     }

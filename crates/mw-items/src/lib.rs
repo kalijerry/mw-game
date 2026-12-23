@@ -11,6 +11,7 @@
 #![warn(missing_docs)]
 
 pub mod armor;
+pub mod bom;
 pub mod bookmark;
 pub mod bookmark_preset;
 mod catalog;
@@ -38,6 +39,8 @@ pub mod recipe_data;
 pub mod save;
 mod saved_order;
 pub use saved_order::{decode_order, encode_order, ORDER_DOMAIN};
+/// 配方图鉴检索语法、实时可合成筛选、排序与变体折叠索引。
+pub mod search;
 /// 背包整理：合并同种物品，按类别与标识排序。
 pub mod sort;
 pub mod stations;
@@ -68,6 +71,11 @@ pub mod transfer;
 mod work_modules;
 
 pub use armor::{ArmorSlot, ArmorSpec, ArmorStats, ARMOR_KINDS, ARMOR_SLOTS, ARMOR_WEAR_KEY};
+pub use bom::{
+    BomNode, BomOptions, BomRules, BomSummary, BomTarget, Catalyst, ContainerRemainder,
+    Craftability, CycleGuard, IngredientPool, Leftover, ProcessKind, RawMaterial, StockSource,
+    ToolDurability,
+};
 pub use bookmark::{
     BookmarkEntry, BookmarkError, BookmarkStore, GroupMode, PreferredRecipe, RecipeGroup,
     BOOKMARK_STORE_VERSION, MAX_BATCH_MULTIPLIER, MAX_SEARCH_HISTORY, MIN_BATCH_MULTIPLIER,
@@ -86,6 +94,10 @@ pub use inventory::Inventory;
 pub use item::{Category, DataError, ItemDef, ItemId, ItemRegistry, ItemStack};
 pub use player::PlayerInv;
 pub use recipe::{Kind, Recipe, RecipeRegistry};
+pub use search::{
+    CatalogSlot, CatalogSort, CollapsibleGroup, CraftabilityCache, CraftableFilter, ItemSearchMeta,
+    SearchQuery,
+};
 pub use stations::{FluidRecipe, StationBook};
 pub use tool::{ToolKind, ToolSpec, TOOL_WEAR_KEY};
 pub use transfer::Cursor;

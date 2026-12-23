@@ -15,10 +15,12 @@ mod edits;
 mod farm;
 mod fire;
 mod furnace;
+mod hive;
 mod inv;
 mod open;
 pub(crate) mod parked;
 mod wand;
+mod wear;
 #[cfg(feature = "vault")]
 pub(crate) use open::WindowAsk;
 mod place;
@@ -226,3 +228,5 @@ mod rest_tests;
 mod sculpt_tests;
 #[cfg(test)]
 mod uses_tests;
+#[cfg(test)]
+mod wear_tests;

@@ -6,13 +6,11 @@ mod lab;
 mod nav;
 
 use crate::action::UiAction;
-use crate::draw::Rect;
 use crate::input::{is_left_press, Button, Key, UiEvent};
 use crate::keys_page::KeysPage;
 use crate::pad_binds_page::PadBindsPage;
 use crate::settings::Settings;
 use crate::settings_page::{Outcome, SettingsPage};
-use crate::theme::PAD;
 use crate::ui_audio::UiSound;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -50,6 +48,8 @@ pub struct Menu {
     pub lab: Vec<LabRow>,
     /// 底部功能键提示的输入设备模式（键鼠 / 手柄）。
     pub prompt_mode: crate::keybinds::pad_adapter::InputPromptMode,
+    touch: bool,
+    scale: f32,
     sounds: Vec<UiSound>,
 }
 
@@ -74,6 +74,8 @@ impl Menu {
             pad_binds: PadBindsPage::default(),
             lab: Vec::new(),
             prompt_mode: crate::keybinds::pad_adapter::InputPromptMode::KeyboardMouse,
+            touch: false,
+            scale: 1.0,
             sounds: Vec::new(),
         }
     }
@@ -110,32 +112,6 @@ impl Menu {
     fn open_page(&mut self, page: Page) {
         self.page = page;
         self.main_focus = None;
-    }
-
-    fn column(&self, rows: usize) -> Rect {
-        let w = WIDTH.min((self.size.0 - 16.0).max(180.0));
-        let h = rows as f32 * (ROW + GAP) + 44.0;
-        Rect::new(
-            ((self.size.0 - w) / 2.0).floor().max(0.0),
-            ((self.size.1 - h) / 2.0).floor().max(0.0),
-            w,
-            h,
-        )
-    }
-
-    fn row(&self, rows: usize, i: usize) -> Rect {
-        let c = self.column(rows);
-        Rect::new(
-            c.x + PAD,
-            c.y + 34.0 + i as f32 * (ROW + GAP),
-            c.w - 2.0 * PAD,
-            ROW,
-        )
-    }
-
-    /// 设置页最后一行是“返回”。
-    fn hit_row(&self, rows: usize) -> Option<usize> {
-        (0..rows).find(|&i| self.row(rows, i).contains(self.pointer.0, self.pointer.1))
     }
 
     fn settings_event(&mut self, ev: &UiEvent) -> Vec<UiAction> {
@@ -280,3 +256,6 @@ impl Menu {
         }
     }
 }
+
+#[cfg(test)]
+mod tests;

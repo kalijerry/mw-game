@@ -167,4 +167,7 @@ fn validate_region(t: &RegionTable, out: &mut Vec<String>) {
     {
         out.push(format!("{name}矿团类型、距离、成分或权重无效"));
     }
+    if let Some(vt) = &t.vein_table {
+        out.extend(vt.validate(&t.region));
+    }
 }
