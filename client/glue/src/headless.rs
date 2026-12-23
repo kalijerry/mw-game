@@ -37,6 +37,8 @@ pub struct Headless {
     pub chest: Option<([Coord; 3], Vec<u8>)>,
     /// 最近一次机器查询的回话；里层 `None` 表示那里不是机器。
     pub machine: Option<([Coord; 3], Option<Vec<u8>>)>,
+    /// 同一次收取里被后一份顶掉的机器内容。
+    pub replaced: Vec<([Coord; 3], Option<Vec<u8>>)>,
     /// 有结论的命令，取走为止。
     pub outcomes: BTreeMap<PredictionId, Outcome>,
     /// 还没处理的死亡。
@@ -105,6 +107,7 @@ impl Headless {
             pending: BTreeMap::new(),
             chest: None,
             machine: None,
+            replaced: Vec::new(),
             outcomes: BTreeMap::new(),
             died: None,
             lost: None,
@@ -185,7 +188,7 @@ impl Headless {
                     if game.apply_remote_casting(pos, bytes) {
                         self.beds += 1;
                     } else {
-                        self.machine = Some((pos, data));
+                        self.replaced.extend(self.machine.replace((pos, data)));
                     }
                 }
                 SessionEvent::VaultContents { view, .. } => self.vault = Some(Ok(view)),

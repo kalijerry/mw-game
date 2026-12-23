@@ -2891,6 +2891,8 @@ name = "mw-net-glue"
 version = "0.2.0"
 dependencies = [
  "glam 0.29.3",
+ "mw-command",
+ "mw-crew",
  "mw-items",
  "mw-net",
  "mw-net-glue",
