@@ -14,6 +14,19 @@ fn apply(survival: &mut Survival<'_>, edits: &[Edit]) {
     }
 }
 
+/// 手持搬运棒头点有东西的箱子：扣 1 流，把周围的同种掉落物排进一次吸取。
+fn gather(game: &mut VoxelGame, survival: &mut Survival<'_>, pos: BlockPos, slot: usize) -> bool {
+    let Some(edit) = wand::spend(survival.items, &survival.inv.inv, slot, wand::Focus::Gather)
+    else {
+        return false;
+    };
+    let queued = game.gather_into(pos, survival.items);
+    if queued {
+        apply(survival, &[edit]);
+    }
+    queued
+}
+
 /// 本帧右键且手持谐导棒或棒头：充谐台上充谐、装棒头；别处用修补棒头修装备。
 pub(crate) fn wand_use(
     game: &mut VoxelGame,
@@ -37,6 +50,12 @@ pub(crate) fn wand_use(
         .and_then(|id| game.registry.def(id))
         .is_some_and(|d| d.name == mw_packs::CHARGER_BLOCK);
     if !at_charger {
+        if gather(game, survival, pos, slot) {
+            // 搬运棒头点箱子是搬运，不开箱。
+            out.chest = None;
+            out.opened = None;
+            return;
+        }
         // 开着窗口的右键不修东西。
         if out.chest.is_some() || out.furnace.is_some() || out.tank.is_some() || out.bench {
             return;

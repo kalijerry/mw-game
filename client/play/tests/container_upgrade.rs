@@ -71,9 +71,7 @@ impl Dir {
 
 fn header(v: u8, pos: BlockPos) -> Vec<u8> {
     let mut b = vec![v, 1, 0, 0, 0];
-    for x in [pos.x, pos.y, pos.z] {
-        b.extend(x.to_le_bytes());
-    }
+    mw_world::put_pos(&mut b, pos);
     b
 }
 

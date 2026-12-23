@@ -26,7 +26,7 @@ struct Uniform {
 #[derive(Default)]
 pub(super) struct Rain {
     amount: f32,
-    /// 最高档的雨丝又细又密。
+    /// 高档和最高档的雨丝又细又密。
     fine: bool,
     /// 管线建好之前先存着的高度。
     pending: Option<RainCover>,
@@ -183,7 +183,7 @@ impl VoxelRenderer {
     /// `height` 是镜头的高度，格；在云层上面时头顶没有雨。
     pub fn set_rain(&mut self, amount: f32, cover: &RainCover, height: f32) {
         self.rain.amount = amount.clamp(0., 1.) * rain_left(self.tier(), height);
-        self.rain.fine = self.tier() == Tier::Top;
+        self.rain.fine = self.layered();
         if self.rain.count() == 0 {
             return;
         }

@@ -107,6 +107,7 @@ struct Met {
     hit: vec3<f32>, // 相对相机所在那一格的角
     shown: vec3<f32>,
     glow: u32,
+    metal: f32,
     unsure: bool, // 路上穿过了还没写进来的区块
 }
 const MET_NOTHING = 0u; // 走到头也没有挡住
@@ -170,6 +171,9 @@ fn shape_hit(cell: u32, o: vec3<f32>, inv: vec3<f32>) -> ShapeHit {
     return best;
 }
 
+// 这一格的方块有几成是金属。
+fn metal_of(cell: u32) -> f32 { return f32(grid_materials[cell & 0xffffu].x >> 28u) / 15.; }
+
 fn face_from(side: vec3<f32>) -> u32 {
     return select(select(4u + u32(side.z < 0.), 2u + u32(side.y < 0.), side.y != 0.), u32(side.x < 0.), side.x != 0.);
 }
@@ -179,7 +183,7 @@ fn face_from(side: vec3<f32>) -> u32 {
 fn walk_grid(start: vec3<f32>, dir: vec3<f32>, wide: f32, reach: f32, lamp: vec3<i32>) -> Met {
     // 整格和零头分开算，离原点很远也不丢精度。
     let base = vec3<i32>(floor(g.eye_time.xyz));
-    var met = Met(MET_NOTHING, vec3<i32>(0), vec3(0.), vec3(0.), vec3(0.), 0u, false);
+    var met = Met(MET_NOTHING, vec3<i32>(0), vec3(0.), vec3(0.), vec3(0.), 0u, 0., false);
     let o = start + fract(g.eye_time.xyz);
     let d = select(dir, vec3(1e-5), abs(dir) < vec3(1e-5));
     let inv = 1. / d;
@@ -215,7 +219,7 @@ fn walk_grid(start: vec3<f32>, dir: vec3<f32>, wide: f32, reach: f32, lamp: vec3
                             // 盒子四周的光取这一格自己的；挡光的方块自己那格是黑的，取面外侧那格。
                             let own = v - vec3<i32>(part.side);
                             let dark = ((cell >> 16u) & 0xffu) == 0u;
-                            return Met(MET_BLOCK, select(own, v, dark), part.side, hit, tex.rgb, 0u, met.unsure);
+                            return Met(MET_BLOCK, select(own, v, dark), part.side, hit, tex.rgb, 0u, metal_of(cell), met.unsure);
                         }
                     }
                 } else if (cell & GRID_LAMP_ONLY) != 0u {
@@ -225,7 +229,7 @@ fn walk_grid(start: vec3<f32>, dir: vec3<f32>, wide: f32, reach: f32, lamp: vec3
                         // 灯是小盒子，四周的光就取它自己这一格的。
                         if part.t >= 0. {
                             let shown = select(LAMP_DARK, unpack4x8unorm(m.w).rgb, part.glow);
-                            return Met(MET_BLOCK, v - vec3<i32>(part.side), part.side, o + d * part.t, shown, select(0u, 1u, part.glow), met.unsure);
+                            return Met(MET_BLOCK, v - vec3<i32>(part.side), part.side, o + d * part.t, shown, select(0u, 1u, part.glow), 0., met.unsure);
                         }
                     }
                 } else if (cell & 0xffffu) != 0u && t > 0. {
@@ -236,10 +240,10 @@ fn walk_grid(start: vec3<f32>, dir: vec3<f32>, wide: f32, reach: f32, lamp: vec3
                     let texels = f32(textureDimensions(grid_tiles).x) * t * wide;
                     let level = log2(max(texels, 1.));
                     let tex = grid_tile(fract(grid_uv(hit, face)), tile, level);
-                    let glow = m.x >> 24u;
+                    let glow = (m.x >> 24u) & 15u;
                     let passes = glow > 0u && lamp.x != NO_LAMP.x;
                     if ((cell & GRID_LEAFY) == 0u || tex.a >= 0.5) && !passes {
-                        return Met(MET_BLOCK, v, side, hit, tex.rgb, glow, met.unsure);
+                        return Met(MET_BLOCK, v, side, hit, tex.rgb, glow, metal_of(cell), met.unsure);
                     }
                 }
             }
@@ -269,16 +273,25 @@ fn trace_grid(start: vec3<f32>, dir: vec3<f32>, wide: f32, mover: BodySeen) -> T
     if met.unsure { return Traced(vec3(0.), 0., 0.); }
     if met.end != MET_BLOCK { return Traced(vec3(0.), 0., select(0., 1., met.end == MET_NOTHING)); }
     let base = vec3<i32>(floor(g.eye_time.xyz));
-    let light = grid_light(base, met.hit, met.cell + vec3<i32>(met.side), met.side, met.shown, met.glow);
+    let light = grid_light(base, met.cell + vec3<i32>(met.side), met.side, dir, met);
     return Traced(light, 1., 0.);
 }
 
-// 照到的面有多亮，和画面里同一套光。`outer` 是面外侧那一格，天光和方块光取它的。
-fn grid_light(base: vec3<i32>, hit: vec3<f32>, outer: vec3<i32>, n: vec3<f32>, shown: vec3<f32>, glow: u32) -> vec3<f32> {
+// 照到的面有多亮，和画面里同一套光。`outer` 是面外侧那一格，天光和方块光取它的；`dir` 是射线方向。
+fn grid_light(base: vec3<i32>, outer: vec3<i32>, n: vec3<f32>, dir: vec3<f32>, met: Met) -> vec3<f32> {
     let air = grid_cell(outer);
     let lit = vec4(f32((air >> 16u) & 15u) / 15., f32((air >> 20u) & 15u) / 15., 0., 0.);
-    let world = vec3<f32>(base) + hit;
-    let c = albedo(shown);
-    if glow > 0u && on(FX_LAMP) { return c * PLAIN_GLOW; }
-    return c * received(world, n, lit, 0.85);
+    let c = albedo(met.shown);
+    if met.glow > 0u && on(FX_LAMP) { return c * PLAIN_GLOW; }
+    if met.metal > 0.5 { return metal_seen(c, n, dir, lit, 0.85); }
+    return c * received(vec3<f32>(base) + met.hit, n, lit, 0.85);
+}
+
+// 倒影里的金属有多亮。金属不散射光，看见的全是它映着的四周：当成刷了漆的面算，背阴处的成片金属
+// 在倒影里就黑下去一大块，和直接看它对不上。它自己的倒影不再往下找，只按天空、地面和四周的灯光估。
+const METAL_ROUGH = 0.4; // 不知道它有多光滑，按磨砂算
+fn metal_seen(c: vec3<f32>, n: vec3<f32>, dir: vec3<f32>, lit: vec4<f32>, ao: f32) -> vec3<f32> {
+    let around = surrounding(n, lit, ao);
+    let far = outside(reflect(dir, n), METAL_ROUGH);
+    return min(c * 1.7, vec3(1.)) * mix(around, far, lit.x * lit.x * ao);
 }
