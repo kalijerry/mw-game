@@ -1,7 +1,46 @@
 //! 通用小部件的绘制：格子、按钮、量表、悬停提示。
 
+pub mod button;
 pub mod controls;
-pub use controls::{button, button_state, scrollbar, slider, tab, text_field, ButtonState};
+pub mod fluid_bar;
+pub mod gauge;
+pub mod item_picker;
+pub mod keycap;
+pub mod modal;
+pub mod scroll;
+pub mod segmented;
+pub mod toast;
+pub mod toggle;
+
+pub use button::{
+    button, button_activate, button_hit_rect, button_state, draw_button, ButtonOptions,
+    ButtonState, ButtonVariant,
+};
+pub use controls::{
+    search_field, slider, slider_tick_sound, slider_with_ticks, tab, tab_sound, tab_styled,
+    text_field, TabLayout,
+};
+pub use fluid_bar::{draw_fluid_bar, format_fluid_label, FluidBarOrientation, FluidBarSpec};
+pub use gauge::{
+    draw_arc_gauge, draw_flow_bar, draw_sparkline, ArcGaugeSpec, ArcThreshold, FlowState,
+    SparkSeries,
+};
+pub use item_picker::{draw_item_picker, fuzzy_match, ItemPickerState, PickerItem};
+pub use keycap::{
+    draw_input_prompt, draw_keycap, draw_pad_badge, key_short_label, pad_short_label,
+};
+pub use modal::{
+    draw_modal, modal_layout, ModalFocus, ModalOutcome, ModalSpec, ModalState, ModalTone,
+};
+pub use scroll::{scrollbar, scrollbar_thumb_rect, ScrollViewport, MIN_THUMB_HEIGHT};
+pub use segmented::{
+    draw_segmented, segment_rects, segmented_hit_rect, SegmentedState, SEGMENT_MAX, SEGMENT_MIN,
+};
+pub use toast::{
+    draw_toasts, ToastItem, ToastStack, MAX_VISIBLE_TOASTS, TOAST_FADE_OUT, TOAST_HOLD,
+    TOAST_SLIDE_IN,
+};
+pub use toggle::{draw_toggle, toggle_hit_rect, ToggleState, TOGGLE_HEIGHT, TOGGLE_WIDTH};
 
 use mw_items::{ItemRegistry, ItemStack};
 
@@ -237,5 +276,9 @@ pub fn nav_grid(
     focus.move_dir(dir)
 }
 
+#[cfg(test)]
+mod std_interaction_tests;
+#[cfg(test)]
+mod std_tests;
 #[cfg(test)]
 mod tests;

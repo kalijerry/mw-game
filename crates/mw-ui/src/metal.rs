@@ -165,22 +165,18 @@ pub fn metal_button_state(out: &mut DrawList, rect: Rect, label: &str, state: Bu
     );
 }
 
-/// 竖向滚动条：`first` 与 `total` 以及 `visible` 都按行计。
+/// 竖向滚动条：`first` 与 `total` 以及 `visible` 都按行计（复用统一滑块几何）。
 pub fn scrollbar(out: &mut DrawList, track: Rect, first: usize, total: usize, visible: usize) {
-    out.fill(track, WELL);
-    out.frame(track, STEEL_LIGHT, 1.0);
-    if total <= visible || total == 0 || track.h <= 0.0 || track.w <= 0.0 {
+    if track.w <= 0.0 || track.h <= 0.0 {
         return;
     }
-    let frac = (visible as f32 / total as f32).clamp(0.0, 1.0);
-    let h = (track.h * frac).max(14.0).min(track.h);
-    let span = track.h - h;
-    let max_first = total - visible;
-    let at = span * first.min(max_first) as f32 / max_first as f32;
-    let inset = if track.w >= 4.0 { 1.0 } else { 0.0 };
-    let thumb = Rect::new(track.x + inset, track.y + at, track.w - 2.0 * inset, h);
-    out.fill(thumb, STEEL_LIGHT);
-    out.frame(thumb, CYAN_DIM, 1.0);
+    out.fill(track, WELL);
+    out.frame(track, STEEL_LIGHT, 1.0);
+    if let Some(thumb) = crate::widgets::scroll::scrollbar_thumb_rect(track, first, total, visible)
+    {
+        out.fill(thumb, STEEL_LIGHT);
+        out.frame(thumb, CYAN_DIM, 1.0);
+    }
 }
 
 /// 数量缩写：不到一千写全，之后 1.2K、3.4M。

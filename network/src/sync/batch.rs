@@ -40,13 +40,6 @@ pub(crate) struct Ask {
     pub(crate) wanted: Vec<(ChunkPos, Option<[u8; 32]>)>,
 }
 
-impl View {
-    /// 这一版场景的摘要，成批复查时报给服务端。
-    pub(crate) fn tag(&self) -> [u8; 32] {
-        self.tag
-    }
-}
-
 impl Ask {
     /// 拼出请求。
     pub(crate) fn encode(&self, ticket: &[u8; 32], scope: &DimScope) -> Vec<u8> {

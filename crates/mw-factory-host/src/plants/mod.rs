@@ -1,6 +1,6 @@
 //! 各座工厂的对照表：每座工厂一个文件，只写数据；这里负责按名字装配。
 //!
-//! 加一座工厂：新建一个文件写出它的 [`Plant`]，再在 [`PLANTS`] 里加一行。
+//! 加一座工厂：新建一个文件写出它的 [`Plant`]，再在 `list.rs` 的总表里加一行。
 //! 外壳、门、过滤单元和出入口是所有工厂共用的，在 `shared`。
 //! 方块表或物品表里没有的名字不会进对照表，所以可以先写工序、后补方块。
 
@@ -14,6 +14,7 @@ mod copper;
 mod datacenter;
 mod display;
 mod glass;
+mod list;
 mod lookup;
 mod nuclear;
 mod pack;
@@ -30,6 +31,7 @@ mod steel;
 mod survival_tests;
 mod water;
 
+use list::PLANTS;
 pub(crate) use lookup::halls_for;
 pub use lookup::is_plant_piece;
 use mw_machine::{FluidIo, Mode, Recipe};
@@ -42,30 +44,6 @@ use std::collections::BTreeSet;
 
 pub(crate) use nuclear::REACTOR_HALL;
 pub(crate) use shared::is_plain_shell;
-
-/// 全部工厂。下标就是厂房类型编号。
-const PLANTS: &[&Plant] = &[
-    &silicon::PLANT,
-    &steel::PLANT,
-    &nuclear::PLANT,
-    &pack::PLANT,
-    &refinery::PLANT,
-    &battery::PLANT,
-    &car::PLANT,
-    &alum::PLANT,
-    &glass::PLANT,
-    &ship::PLANT,
-    &copper::PLANT,
-    &pcb::PLANT,
-    &water::PLANT,
-    &cement::PLANT,
-    &solar::PLANT,
-    &display::PLANT,
-    &robot::PLANT,
-    &rocket::PLANT,
-    &air::PLANT,
-    &datacenter::PLANT,
-];
 
 /// 没接出料口就直接排掉的流体。
 const DRAINS: [&str; 2] = ["waste_water", "waste_solvent"];

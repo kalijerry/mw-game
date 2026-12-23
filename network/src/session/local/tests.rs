@@ -37,3 +37,123 @@ async fn errors_carry_the_status_a_remote_client_would_see() {
     assert!(session.request(Mode::Auto, b"PI").await.is_err());
     assert_eq!(session.probe(Mode::Auto).await.unwrap(), Transport::Local);
 }
+
+#[tokio::test]
+async fn local_fetch_chunks_shares_scene_without_wire_encoding() {
+    use crate::authority::{
+        hash_ticket, AuthorityConfig, AuthorityGrants, AuthorityService, LiveClient,
+    };
+    use crate::snapshot::Transfer;
+    use mw_save::{ChunkStore, DirStore, WorldMeta};
+    use mw_session::PlayerId;
+    use mw_world::{BlockDef, BlockId, Chunk, ChunkPos, LocalPos, Registry};
+
+    let home = tempfile::tempdir().unwrap();
+    let dir = home.path().join("save");
+    let origin = ChunkPos::new(0, 0, 0);
+    let mut blocks = Registry::new();
+    let stone = blocks.register(BlockDef::solid("base:stone", 1)).unwrap();
+    let dirt = blocks.register(BlockDef::solid("base:dirt", 1)).unwrap();
+    let mut store = DirStore::create(&dir, &blocks, WorldMeta::default()).unwrap();
+    let mut floor = Chunk::default();
+    for x in 0..16u8 {
+        for z in 0..16u8 {
+            floor.set(LocalPos::new(x, 0, z), stone);
+        }
+    }
+    floor.set(LocalPos::new(2, 1, 2), dirt);
+    store.put(origin, &floor);
+    store.flush().unwrap();
+    drop(store);
+
+    let ticket = [41; 32];
+    let mut grants = AuthorityGrants::new();
+    grants
+        .grant(hash_ticket(&ticket), PlayerId(1), 1, origin)
+        .unwrap();
+    let auth = AuthorityService::open(AuthorityConfig::new(dir, grants)).unwrap();
+    let pub_ = auth.publication(&ticket, origin).unwrap();
+    assert!(
+        !pub_.is_wire_encoded(),
+        "开服后纯本地发布不应提前编码 wire 正文"
+    );
+
+    let client = LiveClient::local(auth.clone(), ticket);
+    let first = client
+        .fetch_chunks(Mode::Auto, &[(origin, None)], &blocks)
+        .await
+        .unwrap()
+        .pop()
+        .unwrap()
+        .unwrap();
+    assert_eq!(first.0, Transfer::Full);
+    assert!(
+        std::ptr::eq(first.1.scene(), Arc::as_ptr(pub_.scene())),
+        "同注册表直传必须直接共享服务端 Arc<Scene>"
+    );
+    assert!(!pub_.is_wire_encoded(), "本地直传不得触发 wire 编码");
+    assert!(
+        first.1.scene().chunk.is_condensed(),
+        "挂载时收拢，使服务端与客户端共用收拢后的逐格数据"
+    );
+
+    // 复查同一发布对象：O(1) 返回 Unchanged，仍不触发 wire 编码。
+    let second = client
+        .fetch_chunks(Mode::Auto, &[(origin, Some(&first.1))], &blocks)
+        .await
+        .unwrap()
+        .pop()
+        .unwrap()
+        .unwrap();
+    assert_eq!(second.0, Transfer::Unchanged);
+    assert!(std::ptr::eq(second.1.scene(), first.1.scene()));
+    assert!(!pub_.is_wire_encoded());
+
+    // 未授权区块仍被拒绝。
+    let denied = client
+        .fetch_chunks(Mode::Auto, &[(ChunkPos::new(9, 0, 9), None)], &blocks)
+        .await
+        .unwrap()
+        .pop()
+        .unwrap();
+    assert_eq!(
+        RequestError::of(&denied.unwrap_err()),
+        Some(RequestError::Rejected)
+    );
+
+    // 注册表顺序不同时按名称重映射，且仍不触发 wire 编码。
+    let mut reordered = Registry::new();
+    let r_dirt = reordered.register(BlockDef::solid("base:dirt", 1)).unwrap();
+    let r_stone = reordered
+        .register(BlockDef::solid("base:stone", 1))
+        .unwrap();
+    let remapped = client
+        .fetch_chunks(Mode::Auto, &[(origin, None)], &reordered)
+        .await
+        .unwrap()
+        .pop()
+        .unwrap()
+        .unwrap();
+    assert_eq!(
+        remapped.1.scene().chunk.get(LocalPos::new(0, 0, 0)),
+        r_stone
+    );
+    assert_eq!(remapped.1.scene().chunk.get(LocalPos::new(2, 1, 2)), r_dirt);
+    assert!(!pub_.is_wire_encoded());
+
+    // 缺失本机方块时拒绝安装，且报错语义与线格式解码一致。
+    let mut missing = Registry::new();
+    missing.register(BlockDef::solid("base:stone", 1)).unwrap();
+    let err = client
+        .fetch_chunks(Mode::Auto, &[(origin, None)], &missing)
+        .await
+        .unwrap()
+        .pop()
+        .unwrap()
+        .unwrap_err();
+    assert!(
+        err.to_string().contains("base:dirt"),
+        "unexpected err: {err}"
+    );
+    assert_eq!(BlockId(dirt.0), dirt);
+}

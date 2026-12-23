@@ -16,6 +16,7 @@ pub mod bookmark_preset;
 mod catalog;
 pub mod data;
 pub mod enchant;
+pub mod enchant_stats;
 pub mod expand;
 pub mod flow;
 pub mod food;

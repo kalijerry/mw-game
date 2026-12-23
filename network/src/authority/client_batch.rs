@@ -23,6 +23,14 @@ impl LiveClient {
             "bad batch size"
         );
         let scope = self.scope();
+        if let Some(local) = self
+            .session
+            .fetch_chunks_local(self.ticket, &scope, wanted, blocks, &self.local_tables)
+            .await?
+        {
+            self.ensure_current(&scope)?;
+            return Ok(local);
+        }
         let known = self.tables.list();
         // 一份名称表都没有时，只让一批把它带回来。
         let first = known.is_empty().then(|| self.tables.claim_first());
