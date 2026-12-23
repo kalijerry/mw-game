@@ -1,10 +1,10 @@
 use mw_diet::*;
 use std::collections::BTreeMap;
 
-fn at(x: i32) -> Pos {
+fn at(x: mw_coord::Coord) -> Pos {
     Pos { x, y: 0, z: 0 }
 }
-fn bin(x: i32, dist: u32, n: u32) -> Cabinet {
+fn bin(x: mw_coord::Coord, dist: u32, n: u32) -> Cabinet {
     let mut c = Cabinet::new(at(x), dist);
     c.slots[0] = Some(("berry".into(), n));
     c
@@ -133,7 +133,11 @@ fn face_connections_cap_and_refresh_on_edits() {
     cache.set(at(-1), true);
     assert_eq!(cache.get().members[0], (at(-1), 1));
     assert_eq!(cache.get().excluded, 2);
-    assert!(layout(at(i32::MAX), &[at(i32::MIN)]).members.is_empty());
+    assert!(
+        layout(at(mw_coord::Coord::MAX), &[at(mw_coord::Coord::MIN)])
+            .members
+            .is_empty()
+    );
     assert!(layout(at(0), &[Pos { x: 1, y: 1, z: 0 }])
         .members
         .is_empty());
@@ -175,4 +179,29 @@ fn kitchen_bytes_and_duplicate_input_conservation() {
     }
     assert!(Variety::decode(&[1, 13]).is_err());
     assert!(Hunger::decode(&[0; 6]).is_err());
+}
+
+/// 橱柜在世界边上：连成一片的算法和存取都与原点一致。
+#[test]
+fn cabinets_at_the_world_edge_connect_and_round_trip() {
+    let edge = if mw_coord::WIDE {
+        mw_coord::HORIZONTAL_LIMIT - 8
+    } else {
+        2_000_000_000
+    };
+    for base in [edge, -edge].map(|v| mw_coord::from_i64(v).unwrap()) {
+        let near = layout(at(0), &[at(1), at(2), at(4)]);
+        let far = layout(at(base), &[at(base + 1), at(base + 2), at(base + 4)]);
+        let moved: Vec<_> = near
+            .members
+            .iter()
+            .map(|m| (at(base + m.0.x), m.1))
+            .collect();
+        assert_eq!(far.members, moved);
+        let k = Kitchen {
+            cabinets: vec![bin(base + 1, 1, 2), bin(base + 2, 2, 2)],
+            ..Kitchen::default()
+        };
+        assert_eq!(Kitchen::decode(&k.encode()).unwrap().cabinets, k.cabinets);
+    }
 }

@@ -14,7 +14,7 @@ const STEPS: [i32; 6] = [-100, -10, -1, 1, 10, 100];
 /// 窗口快照，只有已开袋或已配对的实体箱才有库存。
 pub struct FrequencyView {
     /// 目标格或宿主指定的手持目标。
-    pub pos: [i32; 3],
+    pub pos: [mw_coord::Coord; 3],
     /// 已提交的频码，0 表示未设。
     pub code: u16,
     /// 袋的剩余电荷，实体箱为 None。
@@ -77,7 +77,7 @@ impl FrequencyScreen {
     }
 
     /// 用于匹配服务端返回的窗口更新。
-    pub fn target(&self) -> [i32; 3] {
+    pub fn target(&self) -> [mw_coord::Coord; 3] {
         self.view.pos
     }
 
