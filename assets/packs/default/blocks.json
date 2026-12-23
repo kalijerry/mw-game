@@ -18469,6 +18469,16 @@
       },
       "model": "faces"
     },
+    "base:gyro_forge_controller": {
+      "emission": 0.35,
+      "faces": {
+        "down": "tech_hull_top",
+        "front": "tech_hull_control_flame_violet",
+        "side": "tech_hull_control_flame_violet",
+        "up": "tech_hull_top"
+      },
+      "model": "faces"
+    },
     "base:hand_crank": {
       "emission": 0.35,
       "faces": {

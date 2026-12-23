@@ -44,6 +44,7 @@ mod catalyst_client;
 mod catalyst_row;
 mod catalyst_save;
 mod catalyst_smelts;
+mod catalyst_watch;
 mod client;
 mod drill;
 mod drill_save;
