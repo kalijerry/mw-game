@@ -21,12 +21,8 @@ fn a_wild_hive_gives_a_queen_and_a_drone_once() {
     )
     .unwrap();
     settle(&mut g);
-    let feet = g.player().body.pos;
-    let at = BlockPos::new(
-        feet.x.floor() as i32 + 2,
-        feet.y.floor() as i32 + 1,
-        feet.z.floor() as i32,
-    );
+    let feet = mw_player::cell_at(g.player().body.pos);
+    let at = BlockPos::new(feet.x + 2, feet.y + 1, feet.z);
     let hive = g.registry().lookup("base:wild_hive_frost").unwrap();
     g.set_block(at, hive).unwrap();
     let eye = g.player().body.pos.as_vec3() + glam::Vec3::Y * g.player().cfg.eye_height;
