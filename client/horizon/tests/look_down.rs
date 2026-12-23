@@ -2,7 +2,7 @@
 //! 不能拿加载圈边上的颜色顶替。没有能离屏渲染的设备时自动跳过。
 use glam::Vec3;
 use mw_graphics::voxel::effects::Effects;
-use mw_graphics::voxel::pack::{ShaderPack, Tier};
+use mw_graphics::voxel::pack::ShaderPack;
 use mw_graphics::voxel::textures::TileSet;
 use mw_graphics::Renderer;
 use mw_horizon::{Cell, Feed, Field, Horizon, ID};
@@ -105,34 +105,35 @@ fn hue(c: [u8; 3]) -> usize {
     (0..3).max_by_key(|&i| c[i]).unwrap_or(0)
 }
 
-/// 远处的暗绿地面隔着雾要泛白：关掉追踪的标准档没有体素网格，远景也没有天光贴图可读，雾容易变成黑的。
+/// 远处的暗绿地面隔着雾要泛白：不追踪光线的低档和标准档没有体素网格，远景也没有天光贴图可读，雾容易变成黑的。
 #[test]
 fn far_land_fades_into_bright_haze() {
-    let pack = ShaderPack::builtin_medium();
-    let Ok(mut r) = Renderer::offscreen(SIZE, false) else {
-        return;
-    };
-    r.enable_voxels(&TileSet::placeholder(4), &pack)
-        .expect("着色器包");
-    r.time_of_day = 0.5;
-    let (v, device) = r.voxels().expect("区块");
-    assert_eq!(v.tier(), Tier::Medium, "着色器退回了别的档");
-    v.fog = [3000., 4000.];
-    v.upload(device, &[patch()]);
-    let feed = Feed::default();
-    let own = feed.clone();
-    r.set_scene_effect(ID, |device| Box::new(Horizon::new(device, own)))
-        .expect("装上");
-    let dark = Field::build(Field::origin_around([0, 0]), |_, _| {
-        land(GROUND, [10, 30, 0])
-    });
-    feed.borrow_mut().field = Some(dark);
-    feed.borrow_mut().fog = [3000., 4000.];
-    feed.borrow_mut().near = 176.;
-    feed.borrow_mut().floor = Some(GROUND - 80.);
-    let blue = |r: &mut Renderer, x: f32| center(r, 150., Vec3::new(x, GROUND, 1.))[2];
-    let (close, far) = (blue(&mut r, -200.), blue(&mut r, -1200.));
-    assert!(far > close + 25, "远处 {far}，近处 {close}");
+    for pack in [ShaderPack::builtin_low(), ShaderPack::builtin_medium()] {
+        let Ok(mut r) = Renderer::offscreen(SIZE, false) else {
+            return;
+        };
+        r.enable_voxels(&TileSet::placeholder(4), &pack)
+            .expect("着色器包");
+        r.time_of_day = 0.5;
+        let (v, device) = r.voxels().expect("区块");
+        assert_eq!(v.tier(), pack.tier, "着色器退回了别的档");
+        v.fog = [3000., 4000.];
+        v.upload(device, &[patch()]);
+        let feed = Feed::default();
+        let own = feed.clone();
+        r.set_scene_effect(ID, |device| Box::new(Horizon::new(device, own)))
+            .expect("装上");
+        let dark = Field::build(Field::origin_around([0, 0]), |_, _| {
+            land(GROUND, [10, 30, 0])
+        });
+        feed.borrow_mut().field = Some(dark);
+        feed.borrow_mut().fog = [3000., 4000.];
+        feed.borrow_mut().near = 176.;
+        feed.borrow_mut().floor = Some(GROUND - 80.);
+        let blue = |r: &mut Renderer, x: f32| center(r, 150., Vec3::new(x, GROUND, 1.))[2];
+        let (close, far) = (blue(&mut r, -200.), blue(&mut r, -1200.));
+        assert!(far > close + 25, "{:?} 远处 {far}，近处 {close}", pack.tier);
+    }
 }
 
 #[test]
