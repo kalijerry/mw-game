@@ -192,7 +192,8 @@ pub(super) fn infer_motion(
     passive: [f32; 3],
     dt: f32,
 ) -> (MotionMode, [f32; 3]) {
-    let vel = if dt > 1e-4 {
+    let valid_dt = dt.is_finite() && dt > 1e-4;
+    let vel = if valid_dt {
         way.map(|d| (d / dt).clamp(-MAX_REL_SPEED, MAX_REL_SPEED))
     } else {
         [0.0; 3]
@@ -204,7 +205,9 @@ pub(super) fn infer_motion(
         return (MotionMode::FreeFloat, vel);
     }
     let active_delta = (way[0] - passive[0]).hypot(way[2] - passive[2]);
-    let mode = if active_delta > VEL_EPS || way[1].abs() > VEL_EPS {
+    // active_delta 与 way[1] 都是 dt 秒内的位移（格），须与 VEL_EPS * dt 比较以保持量纲一致。
+    let eps = if valid_dt { VEL_EPS * dt } else { 0.0 };
+    let mode = if !(active_delta <= eps && way[1].abs() <= eps) {
         MotionMode::Active
     } else {
         MotionMode::Passive

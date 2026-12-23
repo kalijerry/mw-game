@@ -181,6 +181,8 @@ mod tests_deck;
 #[cfg(test)]
 mod tests_limit;
 #[cfg(test)]
+mod tests_passive;
+#[cfg(test)]
 mod tests_path;
 #[cfg(test)]
 mod tests_physics;
