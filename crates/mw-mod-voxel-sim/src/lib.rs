@@ -27,6 +27,7 @@ mod notice;
 mod stage;
 mod state;
 mod system;
+mod waiting;
 
 #[cfg(test)]
 mod tests;

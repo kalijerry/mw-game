@@ -3,17 +3,18 @@
 
 mod power_support;
 
-use mw_play::{Industry, VoxelGame};
-use power_support::{at, game, row, Mem};
+use mw_play::Industry;
+use mw_world::Registry;
+use power_support::{at, blocks, row, Mem};
 
 /// 轻质气体的流体编号：化工内容里排第五。
 const LIGHT_GAS: u32 = 5;
 
-fn gas_rig(g: &VoxelGame, gas_ml: u32) -> Industry {
-    let mut ind = Industry::new(g.registry()).unwrap();
+fn gas_rig(reg: &Registry, gas_ml: u32) -> Industry {
+    let mut ind = Industry::new(reg).unwrap();
     assert_eq!(ind.fluid_key(LIGHT_GAS), Some("light_gas"));
     let (world, events) = row(
-        g,
+        reg,
         &[
             (0, "base:gas_generator_t1"),
             (1, "base:cable_t1"),
@@ -48,8 +49,8 @@ fn run_gas(ind: &mut Industry, frames: u32, dt: f32) -> u32 {
 
 #[test]
 fn gas_generator_burns_tank_fluid_and_powers_a_machine() {
-    let g = game();
-    let mut ind = gas_rig(&g, 1000);
+    let reg = blocks();
+    let mut ind = gas_rig(&reg, 1000);
     assert!(ind.is_generator(at(0)));
     assert!(run_gas(&mut ind, 200, 0.1) > 0, "烧气供电后压碎机应有产出");
     assert!(gas_left(&ind) < 1000, "罐里的气被烧掉了一部分");
@@ -57,16 +58,16 @@ fn gas_generator_burns_tank_fluid_and_powers_a_machine() {
 
 #[test]
 fn gas_generator_without_gas_gives_no_power() {
-    let g = game();
-    let mut ind = gas_rig(&g, 1);
+    let reg = blocks();
+    let mut ind = gas_rig(&reg, 1);
     ind.with_machine(at(0), |m| m.tanks_in[0].write().unwrap().drain(1));
     assert_eq!(run_gas(&mut ind, 200, 0.1), 0);
 }
 
 #[test]
 fn gas_burn_follows_game_time_not_frame_count() {
-    let g = game();
-    let (mut a, mut b) = (gas_rig(&g, 2000), gas_rig(&g, 2000));
+    let reg = blocks();
+    let (mut a, mut b) = (gas_rig(&reg, 2000), gas_rig(&reg, 2000));
     let (da, db) = (run_gas(&mut a, 600, 0.01), run_gas(&mut b, 1, 6.0));
     assert_eq!(da, db, "同样六秒，成品数一致");
     assert_eq!(gas_left(&a), gas_left(&b), "同样六秒，耗气一致");
@@ -74,17 +75,17 @@ fn gas_burn_follows_game_time_not_frame_count() {
 
 #[test]
 fn gas_tank_and_fuel_survive_a_save_round_trip() {
-    let g = game();
-    let mut ind = gas_rig(&g, 1000);
+    let reg = blocks();
+    let mut ind = gas_rig(&reg, 1000);
     run_gas(&mut ind, 10, 0.1);
     let left = gas_left(&ind);
     let fuel = ind.generator_status(at(0)).unwrap().fuel;
     let mut store = Mem::default();
     assert!(ind.save_state(&mut store).is_empty());
-    let mut back = Industry::new(g.registry()).unwrap();
+    let mut back = Industry::new(&reg).unwrap();
     assert!(back.load_state(&mut store).is_empty());
     let (world, events) = row(
-        &g,
+        &reg,
         &[
             (0, "base:gas_generator_t1"),
             (1, "base:cable_t1"),
@@ -102,10 +103,10 @@ const STEAM: u32 = 16;
 
 #[test]
 fn steam_engine_turns_tank_steam_into_power() {
-    let g = game();
-    let mut ind = Industry::new(g.registry()).unwrap();
+    let reg = blocks();
+    let mut ind = Industry::new(&reg).unwrap();
     assert_eq!(ind.fluid_key(STEAM), Some("steam"));
-    let (world, events) = row(&g, &[(0, "base:steam_engine_t0")]);
+    let (world, events) = row(&reg, &[(0, "base:steam_engine_t0")]);
     ind.apply(&world, &events);
     assert!(ind.is_generator(at(0)));
     ind.with_machine(at(0), |m| {
@@ -129,9 +130,9 @@ const HOT_PLASMA: u32 = 21;
 
 /// 高档电源带同档压碎机：`source` 在 x=0，同档电缆在 x=1、2，压碎机在 x=3。
 fn high_tier_run(source: &str, cable: &str, crusher: &str, fluid: u32, ml: u32) -> (u64, u32) {
-    let g = game();
-    let mut ind = Industry::new(g.registry()).unwrap();
-    let (world, events) = row(&g, &[(0, source), (1, cable), (2, cable), (3, crusher)]);
+    let reg = blocks();
+    let mut ind = Industry::new(&reg).unwrap();
+    let (world, events) = row(&reg, &[(0, source), (1, cable), (2, cable), (3, crusher)]);
     ind.apply(&world, &events);
     ind.with_machine(at(0), |m| {
         m.tanks_in[0].write().unwrap().fill(fluid, ml).unwrap()

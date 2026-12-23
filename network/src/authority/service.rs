@@ -231,6 +231,24 @@ impl AuthorityService {
         rx.recv().context("authority stopped")?
     }
 
+    /// 读取已授权且仍处于订阅中的最新区块发布句柄，供进程内会话直接共享。
+    pub(crate) fn publication(&self, ticket: &[u8; 32], pos: ChunkPos) -> Option<Arc<Publication>> {
+        let (player, _) = self.grants.authorize(ticket, pos)?;
+        self.grants.subscription(player, pos)?;
+        let dim = self.dims.current(player).dim;
+        let source = if dim.is_main() {
+            &self.publications
+        } else {
+            &self.extra.get(&dim)?.0
+        };
+        source
+            .read()
+            .ok()?
+            .get(&pos)
+            .filter(|p| p.pos() == pos)
+            .cloned()
+    }
+
     /// 构造共享同一授权表与实时发布缓存的只读场景同步服务。
     pub fn sync_service(self: &Arc<Self>) -> SyncService {
         let grants = self.grants.clone();

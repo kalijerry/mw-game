@@ -60,6 +60,7 @@ impl VoxelGame {
         let click = RemoteClick {
             pos: hit.cell.to_array(),
             face,
+            hand: 0,
             look: LOOK_NONE,
         };
         self.predict_remote_place(at, block, Some(click))

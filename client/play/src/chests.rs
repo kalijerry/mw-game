@@ -241,18 +241,25 @@ impl Chests {
                 continue;
             };
             self.guards.remove_chest(pos, &chest);
-            let items: Vec<(u32, u32)> = chest
+            let (mut items, mut data_items) = (Vec::new(), Vec::new());
+            for s in chest
                 .read()
                 .unwrap_or_else(|e| e.into_inner())
                 .slots()
                 .iter()
                 .flatten()
-                .map(|s| (s.item.0, s.count))
-                .collect();
-            if !items.is_empty() {
+            {
+                if let Some(d) = s.data {
+                    data_items.push((s.item.0, s.count, d.0 + 1));
+                } else {
+                    items.push((s.item.0, s.count));
+                }
+            }
+            if !items.is_empty() || !data_items.is_empty() {
                 drops.push(Dropped {
                     pos,
                     items,
+                    data_items,
                     fluids: Vec::new(),
                 });
             }

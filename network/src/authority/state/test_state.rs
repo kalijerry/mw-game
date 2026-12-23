@@ -77,6 +77,7 @@ impl AuthorityState {
             waypoints: None,
             claims: None,
             factory: None,
+            factory_lazy: None,
             handoff: None,
             sessions: SessionServer::new(SessionConfig::default()),
             srv_sessions: SessionServer::new(SessionConfig::default()),

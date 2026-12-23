@@ -4,6 +4,8 @@ detail (brushed grain, scanlines, a glass reflection). Callers keep drawing in
 16 x 16 design units; `Panel.bloom` applies the screen finish and then the glow,
 so a drawer that ends with `c.bloom()` needs no other change.
 Light comes from the top left everywhere; see docs/design/art/style-guide.md."""
+from functools import lru_cache
+
 from PIL import Image, ImageDraw
 
 from pack_canvas import Canvas
@@ -19,6 +21,12 @@ class Panel(Canvas):
     def __init__(self, size=16, base=None):
         super().__init__(size, base)
         self.screens = []
+
+    def copy(self):
+        twin = Panel(self.size)
+        twin.img, twin.screens = self.img.copy(), list(self.screens)
+        twin.draw = ImageDraw.Draw(twin.img)
+        return twin
 
     def _overlay(self, draw_fn):
         layer = Image.new("RGBA", self.img.size, (0, 0, 0, 0))
@@ -51,17 +59,21 @@ class Panel(Canvas):
         """Fine horizontal brushed streaks: each device row gets a small brightness offset."""
         if not self.hd:
             return
-        px = self.img.load()
         a, b, c, e = (round(v * self.k) for v in (x0, y0, x1, y1))
         for y in range(b, e):
             d = int((h(y // max(1, self.ss // 2), 0, seed) - 0.5) * 2 * amp)
-            for x in range(a, c):
-                r, g, bl, al = px[x, y]
-                px[x, y] = (max(0, min(255, r + d)), max(0, min(255, g + d)), max(0, min(255, bl + d)), al)
+            if d:
+                moved = [max(0, min(255, v + d)) for v in range(256)]
+                self.img.paste(self.img.crop((a, y, c, y + 1)).point([*moved * 3, *range(256)]), (a, y))
 
 
 def casing(size, kind, trim=None):
     """Body with a bright top-left bevel, shaded bottom-right bevel and dark outline."""
+    return _casing(size, kind, trim and tuple(trim)).copy()
+
+
+@lru_cache(maxsize=None)
+def _casing(size, kind, trim):  # hundreds of machines share a few of these
     c = Panel(size)
     c.rect(0, 0, 16, 16, EDGE)
     c.gradient(1, 1, 15, 15, LIGHT if c.hd else BODY, SHADE if c.hd else BODY)

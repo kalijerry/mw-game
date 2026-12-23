@@ -47,6 +47,7 @@ impl VoxelGame {
             survival.map_or(base_air, |s| s.inv.loadout(s.items).breath_ms(base_air));
         self.life.fire_resist = survival.map_or(0, |s| s.inv.loadout(s.items).fire_resist());
         self.life.armor = survival.map_or_else(Default::default, |s| s.inv.armor_stats(s.items));
+        self.refresh_enchant_effects(survival);
     }
 }
 

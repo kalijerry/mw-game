@@ -3,8 +3,10 @@
 mod buckets;
 mod determinism;
 mod doors;
+mod offhand;
 mod survival;
 mod throws;
+mod tools;
 mod torches;
 mod vault;
 mod vault_kit;

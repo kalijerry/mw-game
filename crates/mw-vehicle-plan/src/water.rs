@@ -16,9 +16,10 @@ pub fn boat() -> Plan {
     for z in [0, 4] {
         p.both([2, 1, z], [2, 4, z], PLANK);
     }
-    p.fill([-2, 5, 0], [2, 5, 4], TRIM);
+    // 实心铜顶棚在材质密度表下过重且抬高重心，改用木板顶棚并只保留龙骨铁压载。
+    p.fill([-2, 5, 0], [2, 5, 4], PLANK);
     p.fill([-1, 1, 5], [1, 1, 6], ENGINE);
-    p.fill([-2, 0, -2], [2, 0, 3], IRON);
+    p.fill([0, 0, -2], [0, 0, 3], IRON);
     p.put([0, 0, 8], BLADE);
     p.put([0, 1, 8], PLANK);
     p.fill([0, 0, 9], [0, 1, 9], FIN);

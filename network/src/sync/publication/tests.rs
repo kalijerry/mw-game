@@ -31,22 +31,23 @@ fn delta_omits_unchanged_tables_and_appends_suffix_only() {
         tones: None,
     };
     let mut pub_ = Publication::new_with_items(s1.clone(), blocks.clone(), items.clone()).unwrap();
-    let full_reply = pub_.reply([0; 32]);
+    assert!(pub_.wire.get().is_none(), "新发布不应提前编码 wire 正文");
+    let full_reply = pub_.reply([0; 32]).unwrap();
     assert_eq!(
         frame_kinds(&full_reply),
         vec![Kind::Table, Kind::ItemTable, Kind::ChunkFull, Kind::Entity]
     );
-    let tag1 = pub_.tag;
+    let tag1 = pub_.tag().unwrap();
 
     s1.revision = 2;
     s1.chunk.set(LocalPos::from_index(0), BlockId(1));
     pub_.advance_with_tables(s1.clone(), blocks.clone(), items.clone())
         .unwrap();
     assert_eq!(
-        frame_kinds(&pub_.reply(tag1)),
+        frame_kinds(&pub_.reply(tag1).unwrap()),
         vec![Kind::ChunkDelta, Kind::Entity]
     );
-    let tag2 = pub_.tag;
+    let tag2 = pub_.tag().unwrap();
 
     let blocks2 = Arc::new(NameTable::from_names(vec![
         "base:air".into(),
@@ -57,7 +58,7 @@ fn delta_omits_unchanged_tables_and_appends_suffix_only() {
     s1.chunk.set(LocalPos::from_index(1), BlockId(2));
     pub_.advance_with_tables(s1, blocks2, items).unwrap();
     assert_eq!(
-        frame_kinds(&pub_.reply(tag2)),
+        frame_kinds(&pub_.reply(tag2).unwrap()),
         vec![Kind::Table, Kind::ChunkDelta, Kind::Entity]
     );
 }
@@ -76,8 +77,8 @@ fn publication_clones_share_the_exact_wire_variant_and_release_old_replies() {
         tones: None,
     };
     let mut current = Publication::new(scene.clone(), blocks).unwrap();
-    let base = current.tag;
-    let original = current.reply([0; 32]);
+    let base = current.tag().unwrap();
+    let original = current.reply([0; 32]).unwrap();
     let old = Arc::downgrade(&original);
     scene.revision += 1;
     scene.chunk.set(LocalPos::from_index(0), BlockId(1));
@@ -88,24 +89,24 @@ fn publication_clones_share_the_exact_wire_variant_and_release_old_replies() {
     assert!(old.upgrade().is_none());
 
     let other = current.clone();
-    let tag = current.tag;
+    let tag = current.tag().unwrap();
     for requested in [[0; 32], base, tag] {
-        let bytes = current.reply(requested);
-        assert!(Arc::ptr_eq(&bytes, &other.reply(requested)));
+        let bytes = current.reply(requested).unwrap();
+        assert!(Arc::ptr_eq(&bytes, &other.reply(requested).unwrap()));
         assert_eq!(
             u32::from_le_bytes(bytes[..4].try_into().unwrap()) as usize,
             bytes.len() - 4
         );
         assert_eq!(&bytes[4..36], &tag);
     }
-    let full = current.reply([0; 32]);
+    let full = current.reply([0; 32]).unwrap();
     assert_eq!(digest(&SHA256, &full[36..]).as_ref(), &tag);
-    assert_eq!(current.reply(tag).len(), 36);
+    assert_eq!(current.reply(tag).unwrap().len(), 36);
     assert_eq!(
-        frame_kinds(&current.reply(base)),
+        frame_kinds(&current.reply(base).unwrap()),
         vec![Kind::ChunkDelta, Kind::Entity]
     );
-    assert!(Arc::ptr_eq(&full, &current.reply([1; 32])));
+    assert!(Arc::ptr_eq(&full, &current.reply([1; 32]).unwrap()));
 }
 
 #[test]
@@ -124,12 +125,12 @@ fn water_tones_travel_with_the_full_scene_only() {
     let decode = |reply: &[u8], base| {
         crate::sync::decode::decode(&reply[4..], pos, base, &registry, None).unwrap()
     };
-    let (_, full) = decode(&pub_.reply([0; 32]), None);
+    let (_, full) = decode(&pub_.reply([0; 32]).unwrap(), None);
     assert_eq!(full.scene().tones, scene.tones);
-    let tag = pub_.tag;
+    let tag = pub_.tag().unwrap();
     scene.revision = 2;
     pub_.advance(scene.clone()).unwrap();
-    let delta = pub_.reply(tag);
+    let delta = pub_.reply(tag).unwrap();
     assert!(!frame_kinds(&delta).contains(&Kind::WaterTones));
     let (_, next) = decode(&delta, Some(&full));
     assert_eq!(next.scene().tones, scene.tones);

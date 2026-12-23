@@ -1,7 +1,7 @@
 //! 厂房图纸：整座厂房的外壳、设备和出入口摆在哪。玩家放下终端，就能按图把其余的补齐。
 //! 大车间的图纸由脚本画好，放在数据文件里，见 [`drawing`]。
 //!
-//! 加一张图纸：新建一个文件写出它的 [`HallPrint`]，再在 [`HALL_PRINTS`] 里加一行；名字写进语言表
+//! 加一张图纸：新建一个文件写出它的 [`HallPrint`]，再在 `list.rs` 的总表里加一行；名字写进语言表
 //! `ui.site.act.print_<id>`。图纸只管厂房本身，墙外的管线、货柜和电源由玩家自己接。
 //! `mw-showcase` 的样板厂房照同一份图纸搭，所以每张图纸都有一座真在运转的实物。
 
@@ -19,6 +19,7 @@ mod data;
 mod drawing;
 mod glass;
 mod glass_shop;
+mod list;
 mod pack;
 mod pack_shop;
 mod pcb_hall;
@@ -27,6 +28,8 @@ mod refinery;
 mod steel;
 mod warehouse;
 mod works;
+
+pub use list::HALL_PRINTS;
 
 use crate::plants::sealing_blocks;
 use crate::CellState;
@@ -39,52 +42,6 @@ use std::collections::BTreeMap;
 pub type PrintCell = [i32; 3];
 /// 朝向后缀，下标与整机的朝向编号一致。
 const TURNS: [&str; 4] = ["", ":east", ":south", ":west"];
-
-/// 全部图纸。下标就是图纸编号，联机命令里传的是它。
-pub const HALL_PRINTS: &[&HallPrint] = &[
-    &chip::CHIP,
-    &pack::PACK,
-    &steel::STEEL,
-    &works::WORKS,
-    &refinery::REFINERY,
-    &chip_shop::CHIP_SHOP,
-    &pack_shop::PACK_SHOP,
-    &battery::BATTERY,
-    &car_hall::CAR,
-    &car_shop::CAR_SHOP,
-    &drawing::CAR_PRESS,
-    &drawing::CAR_BODY,
-    &drawing::CAR_PAINT,
-    &drawing::CAR_POWER,
-    &drawing::CAR_FINAL,
-    &alum_shop::ALUM_SHOP,
-    &alum_hall::ALUM_HALL,
-    &glass::GLASS,
-    &glass_shop::GLASS_SHOP,
-    &drawing::SHIP_SHOP,
-    &drawing::SHIP_HALL,
-    &copper::COPPER,
-    &copper_shop::COPPER_SHOP,
-    &pcb_hall::PCB_HALL,
-    &pcb_shop::PCB_SHOP,
-    &drawing::WATER_SHOP,
-    &drawing::WATER_HALL,
-    &cement_shop::CEMENT_SHOP,
-    &drawing::CEMENT_HALL,
-    &drawing::SOLAR_SHOP,
-    &drawing::SOLAR_HALL,
-    &drawing::DISPLAY_SHOP,
-    &drawing::DISPLAY_HALL,
-    &drawing::ROCKET_SHOP,
-    &drawing::ROCKET_HALL,
-    &warehouse::WAREHOUSE,
-    &drawing::ROBOT_SHOP,
-    &drawing::ROBOT_HALL,
-    &drawing::AIR_SHOP,
-    &drawing::AIR_HALL,
-    &data::DATA_SHOP,
-    &data::DATA_HALL,
-];
 
 /// 一张厂房图纸。方块名都不带 `base:`。
 pub struct HallPrint {

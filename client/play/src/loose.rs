@@ -19,6 +19,7 @@ use std::sync::Arc;
 /// 世界里全部的掉落物，及其存档。
 pub(crate) struct Loose {
     drops: DropsSystem,
+    pub(crate) magnet_radius: f32,
 }
 
 impl Loose {
@@ -27,6 +28,7 @@ impl Loose {
         // 接入物品表只为让域视图能给出稳定键；存档仍是 `drops` v1/v2/v3 字节。
         let mut me = Self {
             drops: DropsSystem::default().with_items(items),
+            magnet_radius: 0.0,
         };
         if let Some(s) = saving {
             for problem in s.with_store(|store| me.load_state(store)) {
@@ -111,31 +113,13 @@ impl Loose {
         }
     }
 
-    /// 机器还出的物品落在机器原来的位置；流体洒在地上不进背包，原样带回。
+    /// 机器还出的物品（含带 `ItemData` 的堆叠）落在原位；流体洒在地上原样带回。
     pub(crate) fn drop_from_machines(
         &mut self,
         items: &ItemRegistry,
         dropped: Vec<Dropped>,
     ) -> Vec<Dropped> {
-        let mut spilled = Vec::new();
-        for d in dropped {
-            for &(item, n) in &d.items {
-                self.drops.broken(
-                    [d.pos.x, d.pos.y, d.pos.z],
-                    item,
-                    n,
-                    max_stack_or(items, item),
-                );
-            }
-            if !d.fluids.is_empty() {
-                spilled.push(Dropped {
-                    pos: d.pos,
-                    items: Vec::new(),
-                    fluids: d.fluids,
-                });
-            }
-        }
-        spilled
+        crate::dropped::emit_dropped(&mut self.drops, items, dropped)
     }
 
     /// 玩家从眼睛位置朝视线方向丢出一堆物品（普通世界）。
@@ -206,9 +190,10 @@ impl Loose {
         if let Some(s) = survival {
             let body = crate::actions::body(eye).as_dvec3().to_array();
             let drop_items = self.drops.items().cloned();
-            self.drops.attract_in(&overworld, body, dt, &|it, d, n| {
-                can_accept_drop(s, drop_items.as_deref(), it, d, n)
-            });
+            self.drops
+                .attract_in_radius(&overworld, body, dt, self.magnet_radius, &|it, d, n| {
+                    can_accept_drop(s, drop_items.as_deref(), it, d, n)
+                });
         }
     }
 }
