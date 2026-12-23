@@ -43,6 +43,10 @@ const LAMP_IN_GLOOM = 6.;
 const SHADE_BLUE = vec3(1.55, 1.72, 2.25);
 // 阴天逆光的草叶，直射光另乘它。
 const REED_RIM = vec3(0.19, 0.40, 0.42);
+// 太阳贴近地平线时光平着穿过草丛，绿边再亮几倍。
+const REED_LOW = 2.2;
+// 晨霭把远处草丛的明暗抹平，晒着的草尖先亮出这么多。
+const DAWN_TIPS = 0.5;
 // 晨霭里直射光另乘的金色。
 const DAWN_GOLD = vec3(1.55, 1.36, 0.98);
 // 云洞照亮草坡时，草地把这几成日光反到旁边竖着的面上，带着泥和草的暖色。
@@ -190,7 +194,7 @@ fn slope_bounce(p: vec3<f32>, face: vec3<f32>, sky: f32) -> vec3<f32> {
         // 红花、白花、紫花照旧透亮。
         let grassy = smoothstep(0.85, 1., skin.albedo.g / max(max(skin.albedo.r, skin.albedo.b * 1.4), 1e-3));
         let hazy = day.cloud.w * under_clouds() * grassy * smoothstep(0., 0.2, lit.w);
-        c += direct * mix(vec3(1.), REED_RIM, hazy) * mix(vec3(1.), moonlit(direct), (1. - day.haze.w) * greenness(skin.albedo) * smoothstep(0., 0.2, lit.w));
+        c += direct * mix(vec3(1.), REED_RIM * mix(1., REED_LOW, under_clouds() * under_clouds()), hazy) * (1. + DAWN_TIPS * dawn * smoothstep(0., 0.2, lit.w)) * mix(vec3(1.), moonlit(direct), (1. - day.haze.w) * greenness(skin.albedo) * smoothstep(0., 0.2, lit.w));
         // 贴图上深一点的格子是叶子之间的缝，水少一点。只差一点：每格是同一张贴图，差多了反光带上全是重复的花纹。
         let tips = 0.86 + 0.24 * smoothstep(0.03, 0.13, bright_of(skin.albedo));
         // 水珠映的是云缝里那片天，比直射光白。
