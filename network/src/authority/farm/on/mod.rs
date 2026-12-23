@@ -125,6 +125,11 @@ impl FarmServer {
         }))
     }
 
+    /// `pos` 处耕地或作物的信息卡读数，已编码。
+    pub(in crate::authority) fn card(&self, pos: mw_world::BlockPos) -> Option<Vec<u8>> {
+        Some(self.host.card(pos)?.encode())
+    }
+
     /// 写 `farm_plots` 域，字节与单机相同。
     pub(in crate::authority) fn save(&self, store: &mut dyn StateStore) -> Result<()> {
         store.write_state(FARM_PLOTS_DOMAIN, &self.host.save())?;

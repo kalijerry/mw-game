@@ -6,5 +6,6 @@ rust-version.workspace = true
 publish.workspace = true
 
 [dependencies]
+mw-playtest = { path = "../../crates/mw-playtest" }
 mw-telemetry = { path = "../../crates/mw-telemetry" }
 serde_json.workspace = true

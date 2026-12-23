@@ -8,8 +8,6 @@ use mw_world::BlockPos;
 
 /// 只提示玩家附近这么远（格）以内的机器。
 const RADIUS: i32 = 24;
-/// 漏斗接走一件成品后，这么久（游戏毫秒）内都算产线在动。
-const PRODUCT_MS: u64 = 10_000;
 
 /// 停工的大类，宿主按类别选颜色。
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -31,18 +29,15 @@ pub enum StallKind {
 }
 
 impl VoxelGame {
-    /// 附近有机器在生产，成品也在自己往外走（管里、带上有货，或漏斗刚接走成品）：产线已经自己动起来了。
-    /// 联机时本机没有机器状态，只看管里有没有货。
-    pub fn line_running(&mut self) -> bool {
-        let factory = self.dim.simulation.state().factory.as_ref();
-        let drained = factory.is_some_and(|f| f.industry.product_flowing(PRODUCT_MS));
-        if !drained && self.pipe_cargo().is_empty() {
-            return false;
+    /// 附近的产线自己动起来了，判法见 `Industry::line_running`。联机用服务端回的。
+    pub fn line_running(&self) -> bool {
+        if let Some(life) = &self.remote_life {
+            return life.marks.running;
         }
         let at = cell_at(self.player().body.pos);
-        let center = BlockPos::new(at.x, at.y, at.z);
+        let at = BlockPos::new(at.x, at.y, at.z);
         let factory = self.dim.simulation.state().factory.as_ref();
-        factory.is_none_or(|f| f.industry.shop.any_running_near(center, RADIUS))
+        factory.is_some_and(|f| f.industry.line_running(at))
     }
 
     /// 玩家附近停工机器的位置和类别。
