@@ -21,7 +21,7 @@ fn turf_pool(kind: u32, to: vec3<f32>, sky: f32) -> Standing {
     // 水洼边沿踩着贴图的像素格走。比泥地的积水碎，一洼两三格，洼与洼之间露着草皮。
     var inch = spot;
     inch.local = (floor(spot.local * 16.) + 0.5) / 16.;
-    let low = soft_noise(lattice(inch, 2, 5, vec2(0.))) * 0.65 + soft_noise(lattice(inch, 6, 5, vec2(17.))) * 0.35;
+    let low = soft_noise(lattice(inch, 3, 5, vec2(0.))) * 0.55 + soft_noise(lattice(inch, 8, 5, vec2(17.))) * 0.45;
     let edge = 1. - wet * 0.5;
     let pool = wet * smoothstep(edge, edge + 0.05, low) * TURF_POOL;
     if pool <= 0. { return o; }
@@ -67,7 +67,7 @@ fn lie_of(to: vec3<f32>) -> vec2<f32> {
             }
         }
     }
-    return vec2(smoothstep(0.4, 2.2, drop) * (1. - 0.75 * smoothstep(0., 1., stems)), reeds);
+    return vec2(smoothstep(1.3, 2.4, drop) * (1. - 0.75 * smoothstep(0., 1., stems)), reeds);
 }
 
 // 这一格站得住水：实心的，或者本来就是水。
