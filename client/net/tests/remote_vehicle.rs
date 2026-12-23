@@ -5,7 +5,7 @@ mod vehicle_rig;
 use glam::Vec3;
 use mw_net::{Mode, PlayerId, RemoteChunkSource, RemoteConfig, Trust};
 use mw_network::{
-    authority::{hash_ticket, AuthorityConfig, AuthorityGrants, AuthorityService},
+    authority::{hash_ticket, AuthorityConfig, AuthorityGrants, AuthorityService, CommandPerm},
     identity::Identity,
     Server,
 };
@@ -32,7 +32,7 @@ fn two_players_share_one_car() {
     .unwrap();
     let meta = WorldMeta {
         spawn: Some([12, i64::from(FLOOR), 9]),
-        records: [("items.names".into(), "base:planks".into())].into(),
+        records: [("items.names".into(), "base:planks,base:plank".into())].into(),
         ..WorldMeta::default()
     };
     let mut store = DirStore::create_generational(&dir, blocks.registry(), meta).unwrap();
@@ -51,6 +51,8 @@ fn two_players_share_one_car() {
             grants.grant(hash_ticket(key), PlayerId(id), 1, c).unwrap();
         }
     }
+    // 发木板用。
+    grants.grant_commands(PlayerId(1), vec![CommandPerm::Give]);
     let bus = AuthorityService::open(AuthorityConfig::new(&dir, grants)).unwrap();
     let id = Identity::load_or_create(&home.path().join("cert")).unwrap();
     let rt = tokio::runtime::Runtime::new().unwrap();
@@ -145,7 +147,9 @@ fn two_players_share_one_car() {
     s.run("另一个人看见少了一块", idle, |all| {
         all[1].cells() == whole - 1
     });
-    // 挖下的木板进了背包，拿它放到旁边那块的上面。
+    // 挖下的木板掉到了车底下，另发一块，放到旁边那块的上面。
+    s.all[0].session.send_server_command("/give plank 1");
+    s.wait(idle, 0.5);
     s.all[0].hold("plank");
     s.all[0].look_at(at + turn * Vec3::new(-0.5, -0.05, 3.5));
     s.run("放上一块", press(0.0, false, true), |all| {
