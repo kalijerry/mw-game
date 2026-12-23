@@ -176,7 +176,7 @@ mod tests {
         assert_eq!(full.cases.len() * 2, plan("--matrix").unwrap().cases.len());
         let quick = plan("--matrix --quick --size 1920x1080").unwrap();
         let keys: Vec<_> = quick.cases.iter().map(Case::key).collect();
-        assert_eq!(keys.len(), 8);
+        assert_eq!(keys.len(), 11);
         for key in ["1920x1080/high+glow", "1920x1080/high+glow/67%/own"] {
             assert!(keys.iter().any(|k| k == key));
         }
@@ -223,7 +223,7 @@ mod tests {
     fn matrix_covers_sizes_tiers_and_scales_without_repeats() {
         let p = plan("--matrix").unwrap();
         let mut keys: Vec<_> = p.cases.iter().map(Case::key).collect();
-        assert_eq!(keys.iter().filter(|k| !k.contains("no_")).count(), 32);
+        assert_eq!(keys.iter().filter(|k| !k.contains("no_")).count(), 42);
         assert!(keys.contains(&"3840x2160/top+glow/67%/own".to_owned()));
         assert!(keys.contains(&"3840x2160/high+glow/no_shadow".to_owned()));
         assert!(
@@ -238,7 +238,7 @@ mod tests {
     #[test]
     fn quick_matrix_skips_toggles_and_runs_fewer_rounds() {
         let p = plan("--matrix --quick").unwrap();
-        assert_eq!((p.cases.len(), p.rounds), (16, 2));
+        assert_eq!((p.cases.len(), p.rounds), (22, 2));
         assert!(p.cases.iter().all(|c| c.off.is_none()));
     }
 

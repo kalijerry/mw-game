@@ -1,7 +1,7 @@
 //! 光影档位、渲染比例与超分。
 //!
-//! 光影档位：开局按设置或启动参数选，游戏里改设置当场换。启用不了时退回低一档
-//! （最高、高、标准、低、最低）并提示；若非启动参数临时指定，则同步写回设置以免下次启动重复失败。
+//! 光影档位：开局按设置或启动参数选，游戏里改设置当场换。启用不了时退回低一档并提示；
+//! 若非启动参数临时指定，则同步写回设置以免下次启动重复失败。
 
 mod status;
 
@@ -11,15 +11,15 @@ use mw_graphics::{voxel::pack::Tier, Quality, Renderer, UpscaleMethod};
 use mw_play::VoxelGame;
 use mw_ui::settings::{self, Settings, ShaderTier};
 
-/// 设置里最近一次应用过的光影选择。`--low` 和 `--high` 只管开局，不改设置，
+/// 设置里最近一次应用过的光影选择。`--low` 这类参数只管开局，不改设置，
 /// 所以要记住设置本身的值，改别的选项时才不会把它换掉。
 pub(super) struct Shaders {
     setting: ShaderTier,
-    /// 本次开局是否由命令行参数（`--low`/`--high`/`--top`）临时指定光影档位。
+    /// 本次开局是否由命令行参数（`--low`、`--medium`、`--high`、`--top`）临时指定光影档位。
     forced: bool,
     /// 开局时想用的档位没能启用，实际用的是这一档，还没告诉玩家。
     settled: Option<ShaderTier>,
-    /// 高档和最高档已经在多少像素的窗口下查过显存并占上了。
+    /// 标准档以上已经在多少像素的窗口下查过显存并占上了。
     roomy: u64,
     /// 已经提示过超分用不了，重新打开超分前不再提示。
     warned: bool,
@@ -48,18 +48,12 @@ pub(super) fn report(e: &str) {
 }
 
 /// `want` 启用不了时依次退到哪几档；最低档兜底。
-fn steps(want: ShaderTier) -> &'static [ShaderTier] {
-    use ShaderTier::{Basic, High, Low, Medium, Top};
-    match want {
-        Top => &[Top, High, Medium, Low, Basic],
-        High => &[High, Medium, Low, Basic],
-        Medium => &[Medium, Low, Basic],
-        Low => &[Low, Basic],
-        Basic => &[Basic],
-    }
+fn steps(want: ShaderTier) -> Vec<ShaderTier> {
+    let all = ShaderTier::ALL.into_iter().rev();
+    all.skip_while(|&t| t != want).collect()
 }
 
-/// 高档或最高档正占着多少窗口像素的显存；别的档为 0。
+/// 标准档以上正占着多少窗口像素的显存；别的档为 0。
 fn held(gpu: &mut Renderer) -> u64 {
     match gpu.voxels().is_some_and(|(v, _)| v.layered()) {
         true => gpu.window_pixels(),
@@ -67,13 +61,13 @@ fn held(gpu: &mut Renderer) -> u64 {
     }
 }
 
-/// 换到 `want`，不行就一档档往下退。返回实际用上的。`room` 查高档和最高档的显存够不够。
+/// 换到 `want`，不行就一档档往下退。返回实际用上的。`room` 查标准档以上的显存够不够。
 fn settle(
     gpu: &mut Renderer,
     want: ShaderTier,
     room: impl Fn(&Renderer) -> Result<(), String>,
 ) -> ShaderTier {
-    for &step in steps(want) {
+    for step in steps(want) {
         let fits = match step {
             step if step.needs_smoothing() => room(gpu),
             _ => Ok(()),
@@ -193,7 +187,7 @@ impl Play {
     /// 设置里的光影改了就当场换，世界不重新加载。启用失败时同步写回可用档位。
     pub(super) fn apply_shaders(&mut self) {
         let gpu = &mut self.gpu;
-        // 在高档和最高档之间换，旧的那份会还掉，不用再试占一整份。
+        // 在标准档以上的几档之间换，旧的那份会还掉，不用再试占一整份。
         let taken = held(gpu) > 0;
         let mut roomy = self.shaders.roomy;
         let (settled, persist) = self
@@ -225,7 +219,7 @@ impl Play {
         }));
     }
 
-    /// 窗口变大后高档和最高档要更多显存，不够时退回低档。只查多出来的部分，
+    /// 窗口变大后标准档以上要更多显存，不够时退回低档。只查多出来的部分，
     /// 缩回去不用再查。
     pub(super) fn recheck_room(&mut self) {
         let pixels = held(&mut self.gpu);
@@ -278,7 +272,7 @@ impl Play {
         let size = self.window.inner_size().into();
         let s = &mut self.vui.ui.ui.settings;
         s.upscale.auto_scale = (self.shaders.auto).choose(size, tier, !self.shaders.unavailable);
-        // 高档和最高档没有多重采样，玩家没选过时替他打开时域抗锯齿。
+        // 标准档以上没有多重采样，玩家没选过时替他打开时域抗锯齿。
         s.upscale.needs_smoothing = self.gpu.voxels().is_some_and(|(v, _)| v.layered());
         let u = s.upscale;
         // 插帧要用超分的运动信息，测试时临时打开插帧也要它。

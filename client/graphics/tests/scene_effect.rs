@@ -141,6 +141,7 @@ fn pixel(picture: &[u8], (x, y): (usize, usize)) -> [u8; 4] {
 fn far_scenery_hides_the_sky_but_not_the_ground() {
     let packs = [
         ShaderPack::builtin(),
+        ShaderPack::builtin_medium(),
         ShaderPack::builtin_high(),
         ShaderPack::builtin_top(),
     ];
@@ -171,7 +172,7 @@ fn far_scenery_hides_the_sky_but_not_the_ground() {
             .expect("装上");
             let after = shot(&mut r, &name);
             let expected: &[_] = match pack.tier {
-                Tier::High | Tier::Top => &["prepare", "light", "draw", "record"],
+                Tier::Medium | Tier::High | Tier::Top => &["prepare", "light", "draw", "record"],
                 _ => &["prepare", "draw", "record"],
             };
             assert_eq!(*seen.borrow(), expected);
