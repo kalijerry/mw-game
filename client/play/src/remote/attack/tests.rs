@@ -4,13 +4,13 @@ use super::super::tests::remote;
 use super::*;
 use crate::remote_life::RemoteActor;
 use glam::Vec3;
-use mw_world::{environment::Environment, Chunk, ChunkPos};
+use mw_world::{environment::Environment, Chunk, ChunkPos, Coord};
 
 fn actor(id: u64, kind: &str, at: Vec3) -> RemoteActor {
     RemoteActor {
         id,
         kind: kind.to_owned(),
-        pos_mm: at.to_array().map(|v| (v * 1000.) as i32),
+        pos_mm: at.to_array().map(|v| (v * 1000.) as Coord),
         vel_mm_s: [0; 3],
         yaw_mdeg: 0,
         hurt_seq: 0,
@@ -158,7 +158,7 @@ fn remote_death_event_plays_animation_while_unload_vanishes() {
     assert_eq!(game.falling_actors().len(), 1);
 
     // 3. 撤销区块：立即清掉残影。
-    let pos = crate::remote_life::chunk(near.to_array().map(|v| (v * 1_000.0) as i32));
+    let pos = crate::remote_life::chunk(near.to_array().map(|v| (v * 1_000.0) as Coord));
     game.revoke_remote_scene(pos);
     assert!(game.falling_actors().is_empty());
 }

@@ -3,7 +3,7 @@
 use mw_machine::{Machine, MachineState};
 use mw_play::VoxelGame;
 use mw_stream::StreamConfig;
-use mw_world::{BlockPos, BlockRegistry, CHUNK_SIZE};
+use mw_world::{BlockPos, BlockRegistry, Coord, CHUNK_SIZE};
 
 fn until(game: &mut VoxelGame, ready: impl Fn(&VoxelGame) -> bool) {
     for _ in 0..2500 {
@@ -34,9 +34,9 @@ fn run(leave: bool, n: usize, threads: usize) -> MachineState {
     game.set_spawn_load_radius(0).unwrap();
     let home = game.player().body.pos;
     let feet = BlockPos::new(
-        home.x.floor() as i32,
-        home.y.floor() as i32,
-        home.z.floor() as i32,
+        home.x.floor() as Coord,
+        home.y.floor() as Coord,
+        home.z.floor() as Coord,
     );
     let start = BlockPos::new(feet.chunk().origin().x - 1, feet.y + 2, feet.z + 1);
     let at = |dx| start.offset([dx, 0, 0]);

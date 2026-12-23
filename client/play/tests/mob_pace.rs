@@ -7,6 +7,7 @@ use mw_play::{combat_pack, Mode, PackConfig, Survival, VoxelGame, IRON_SWORD, MO
 use mw_player::FrameInput;
 use mw_runtime::Residency;
 use mw_stream::StreamConfig;
+use mw_world::Coord;
 use std::collections::BTreeMap;
 use std::time::Duration;
 
@@ -39,7 +40,7 @@ struct Run {
 }
 
 fn spawn(g: &mut VoxelGame, at: glam::Vec3) -> u64 {
-    let mm = at.to_array().map(|v| (v * 1_000.) as i32);
+    let mm = at.to_array().map(|v| (v * 1_000.) as Coord);
     g.spawn_actor_kind(MOB_WANDERER_KIND, mm, Some(Residency::Persistent))
         .expect("敌怪种类已登记")
 }

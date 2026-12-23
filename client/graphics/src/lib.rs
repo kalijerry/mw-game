@@ -130,7 +130,13 @@ impl Renderer {
         let device = &screen.device;
         let (pipelines, stage, mesh, shafts, hud) = guarded(device, || {
             let pipelines = Passes::new(device);
-            let stage = stage::Stage::new(device, screen.size, screen.output(), &pipelines.layouts);
+            let stage = stage::Stage::new(
+                device,
+                screen.size,
+                screen.output(),
+                &pipelines.layouts,
+                screen.gpu.transient_saves_memory,
+            );
             let mesh = cube_mesh(device);
             let shafts = shafts::Shafts::new(device);
             let hud = egui_wgpu::Renderer::new(device, screen.format, Default::default());
@@ -170,25 +176,6 @@ impl Renderer {
             moving: Batch::default(),
             avatars: Vec::new(),
         })
-    }
-
-    /// 装上不透明区块剔除器。设备不支持间接多绘，或创建时显卡报错，都返回原因并照原样画。
-    pub fn set_chunk_culler(
-        &mut self,
-        make: impl FnOnce(&Device) -> Box<dyn voxel::cull::ChunkCuller>,
-    ) -> Result<(), String> {
-        let s = &self.screen;
-        if !s.mdi {
-            return Err("这块显卡不支持间接多绘".into());
-        }
-        let culler = guarded(&s.device, || make(&s.device))?;
-        self.culler = Some(culler);
-        Ok(())
-    }
-
-    /// 撤掉剔除器，回到单遍绘制。
-    pub fn remove_chunk_culler(&mut self) {
-        self.culler = None;
     }
 
     /// Chunk renderer, once enabled. Use it to feed meshes.

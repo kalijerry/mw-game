@@ -64,13 +64,14 @@ pub(super) fn attach(
     if regional {
         // 区域模式的区块按需载入，崩溃或重启后要先把有工厂的区块登记回来。
         st.resume_factory_chunks()?;
-        st.resume_ticket_chunks()?;
         for dim in st.extra_dims() {
-            st.in_dim(&dim, |st| {
-                st.resume_factory_chunks()?;
-                st.resume_ticket_chunks()
-            })??;
+            st.in_dim(&dim, AuthorityState::resume_factory_chunks)??;
         }
+    }
+    // 无论是否区域模式，开服时都同步加载票到有效模拟集合；区域模式同时重新挂载区块。
+    st.resume_ticket_chunks()?;
+    for dim in st.extra_dims() {
+        st.in_dim(&dim, AuthorityState::resume_ticket_chunks)??;
     }
     Ok(handles)
 }

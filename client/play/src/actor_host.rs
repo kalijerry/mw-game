@@ -2,6 +2,7 @@
 
 use crate::actors::ActorsState;
 use mw_runtime::{ActorDelta, ActorPose, ActorRecord, ChunkPos, Handle, Residency};
+use mw_world::Coord;
 
 /// 玩法包在帧推进或交互回调中借用的生物操作句柄。
 pub struct ActorHost<'a> {
@@ -17,7 +18,7 @@ impl<'a> ActorHost<'a> {
     pub fn spawn_kind(
         &mut self,
         kind: &str,
-        pos_mm: [i32; 3],
+        pos_mm: [Coord; 3],
         residency: Option<Residency>,
     ) -> Option<u64> {
         self.state.spawn_kind(kind, pos_mm, residency)
@@ -56,6 +57,11 @@ impl<'a> ActorHost<'a> {
     /// 台账立刻生效，画面用一个敌怪步长（50 毫秒）平滑跟上；一次挪很远时直接出现在新位置。
     pub fn set_pose(&mut self, id: u64, pose: ActorPose) -> Option<ActorDelta> {
         self.state.glide_actor(id, pose)
+    }
+
+    /// 生物 `id` 站在会动的甲板上，或刚从上面滑下来：由物理推进，玩法包不要挪动它。
+    pub fn carried(&self, id: u64) -> bool {
+        self.state.crew.holds(id)
     }
 
     /// 设置活跃生物下一次被动转向时刻（设为 `u64::MAX` 可暂停被动游走）。

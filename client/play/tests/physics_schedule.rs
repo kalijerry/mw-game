@@ -5,7 +5,7 @@ mod kit;
 use kit::cfg;
 use mw_play::VoxelGame;
 use mw_player::FrameInput;
-use mw_world::{BlockPos, BlockRegistry, AIR};
+use mw_world::{coord, BlockPos, BlockRegistry, Coord, AIR};
 
 fn frames(g: &mut VoxelGame, dts: &[f32]) {
     for &dt in dts {
@@ -89,8 +89,8 @@ const REGION: i32 = 7;
 /// 脚边一处空地：（水源位置，地面格，半空沙位置）。
 fn spot(g: &VoxelGame) -> (BlockPos, BlockPos, BlockPos) {
     let f = g.player().body.pos;
-    let (x, z) = (f.x.floor() as i32 + 2, f.z.floor() as i32);
-    let ground = (0..f.y.floor() as i32 + 5)
+    let (x, z) = (f.x.floor() as Coord + 2, f.z.floor() as Coord);
+    let ground = (0..f.y.floor() as Coord + 5)
         .rev()
         .map(|y| BlockPos::new(x, y, z))
         .find(|&p| g.block(p).is_some_and(|b| b != AIR))
@@ -107,7 +107,7 @@ fn region(g: &VoxelGame, ground: BlockPos) -> Vec<u32> {
     for dy in -3..=8 {
         for dx in -REGION..=REGION {
             for dz in -REGION..=REGION {
-                let p = BlockPos::new(ground.x + dx, ground.y + dy, ground.z + dz);
+                let p = BlockPos::new(ground.x + coord(dx), ground.y + dy, ground.z + coord(dz));
                 out.push(g.block(p).map_or(u32::MAX, |b| b.0));
             }
         }

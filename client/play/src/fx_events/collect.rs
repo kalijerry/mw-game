@@ -3,9 +3,9 @@
 use super::{FxEvent, FxInputs};
 use crate::game::VoxelGame;
 use mw_player::MiningEvent;
-use mw_world::{BlockId, BlockPos, BlockRegistry};
+use mw_world::{BlockId, BlockPos, BlockRegistry, Coord};
 
-fn cell_center(x: i32, y: i32, z: i32) -> [f32; 3] {
+fn cell_center(x: Coord, y: Coord, z: Coord) -> [f32; 3] {
     [x as f32 + 0.5, y as f32 + 0.5, z as f32 + 0.5]
 }
 
@@ -170,7 +170,7 @@ impl VoxelGame {
         if inputs.left_liquid {
             out.push(FxEvent::WaterExit { at: eye.to_array() });
         }
-        if self.submerged_at(eye).is_some() {
+        if self.submerged_at(inputs.camera.eye).is_some() {
             let mouth = eye + forward * 0.28 - glam::Vec3::Y * 0.14;
             out.push(FxEvent::UnderwaterBubble {
                 at: mouth.to_array(),

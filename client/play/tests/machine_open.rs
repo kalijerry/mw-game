@@ -3,7 +3,7 @@ mod kit;
 use kit::cfg;
 use mw_play::VoxelGame;
 use mw_player::FrameInput;
-use mw_world::{BlockPos, BlockRegistry};
+use mw_world::{coord, BlockPos, BlockRegistry, Coord};
 
 fn run(g: &mut VoxelGame, frames: usize) {
     for _ in 0..frames {
@@ -19,19 +19,19 @@ fn every_placed_machine_block_is_registered_with_the_industry() {
     run(&mut g, 300);
     let f = g.player().body.pos;
     let base = BlockPos::new(
-        f.x.floor() as i32 + 2,
-        f.y.floor() as i32 + 3,
-        f.z.floor() as i32,
+        f.x.floor() as Coord + 2,
+        f.y.floor() as Coord + 3,
+        f.z.floor() as Coord,
     );
     let names = ["press", "crusher", "lathe_t1"];
     for (i, n) in names.iter().enumerate() {
-        let at = BlockPos::new(base.x, base.y, base.z + 2 * i as i32);
+        let at = BlockPos::new(base.x, base.y, base.z + coord(2 * i as i32));
         let id = g.registry().lookup(&format!("base:{n}")).unwrap();
         g.set_block(at, id);
     }
     run(&mut g, 5);
     for (i, n) in names.iter().enumerate() {
-        let at = BlockPos::new(base.x, base.y, base.z + 2 * i as i32);
+        let at = BlockPos::new(base.x, base.y, base.z + coord(2 * i as i32));
         let usable = g
             .registry()
             .is_usable(g.registry().lookup(&format!("base:{n}")).unwrap());

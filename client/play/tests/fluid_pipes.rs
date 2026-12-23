@@ -3,7 +3,7 @@
 
 use mw_machine::register_machine_blocks;
 use mw_play::{Conduits, Containers, Industry};
-use mw_world::{BlockPos, BlockRegistry, Chunk, ChunkPos, Registry, World, AIR};
+use mw_world::{coord, BlockPos, BlockRegistry, Chunk, ChunkPos, Registry, World, AIR};
 
 const WATER: u32 = 1;
 
@@ -16,7 +16,7 @@ struct Fx {
 }
 
 fn at(x: i32) -> BlockPos {
-    BlockPos::new(x, 1, 1)
+    BlockPos::new(coord(x), 1, 1)
 }
 
 /// 储罐、`pipes` 个 0 档流体管、储罐，沿 x 排开。

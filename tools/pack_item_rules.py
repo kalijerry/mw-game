@@ -68,6 +68,19 @@ panel_lit | plate copper
 panel_thin | plaque copper grid
 display_panel | plaque water
 display_panel_fine | plaque teal
+rocket_tank | ingot pearl
+rocket_tank_printed | ingot slate
+rocket_engine_raw | lump bronze
+rocket_engine | lump copper
+rocket_stage | ingot glass
+rocket_booster | ingot snow
+rocket_booster_used | ingot bronze
+collector_satellite | plaque violet grid
+propellant_can | sack water
+rocket_sounding | plaque amber
+rocket_carrier | plaque pearl
+rocket_reusable | plaque slate
+server_node | plaque slate grid
 copper_busbar | plaque copper grid
 soda_ash | dust slate
 glass_batch | sack slate

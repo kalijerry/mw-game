@@ -7,7 +7,7 @@ use mw_play::{Survival, VoxelGame};
 use mw_player::FrameInput;
 use mw_scene::voxel::{models::Models, parts_spec::Templates};
 use mw_stream::StreamConfig;
-use mw_world::{BlockPos, BlockRegistry};
+use mw_world::{BlockPos, BlockRegistry, Coord};
 use std::path::Path;
 use std::time::{Duration, Instant};
 
@@ -93,9 +93,9 @@ pub fn settle_above(game: &mut VoxelGame) -> BlockPos {
     }
     let f = game.player().body.pos;
     BlockPos::new(
-        f.x.floor() as i32 + 2,
-        f.y.floor() as i32 + 3,
-        f.z.floor() as i32,
+        f.x.floor() as Coord + 2,
+        f.y.floor() as Coord + 3,
+        f.z.floor() as Coord,
     )
 }
 
@@ -105,9 +105,9 @@ pub fn settle_ground(g: &mut VoxelGame) {
     let loaded = |g: &VoxelGame| {
         let p = g.player().body.pos;
         let cell = BlockPos::new(
-            p.x.floor() as i32,
-            p.y.floor() as i32 - 1,
-            p.z.floor() as i32,
+            p.x.floor() as Coord,
+            p.y.floor() as Coord - 1,
+            p.z.floor() as Coord,
         );
         g.block(cell).is_some()
     };

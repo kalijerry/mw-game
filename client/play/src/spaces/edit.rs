@@ -8,7 +8,7 @@ use mw_mod_drops::{DropLocation, DEFAULT_DIM};
 use mw_player::{FrameInput, FrameOutput, MiningEvent, UseAction};
 use mw_space_store::SpaceKey;
 use mw_world::body::home_of;
-use mw_world::{can_harvest, can_stand, BlockId, BlockPos, BlockRegistry, AIR};
+use mw_world::{can_harvest, can_stand, BlockId, BlockPos, BlockRegistry, Coord, AIR};
 
 impl SpaceHost {
     /// 能不能把这种方块放在 `key` 上。
@@ -124,7 +124,7 @@ impl VoxelGame {
             // 生存挖掘产物先落在方块位置（400 ms 延迟），不直接入包。人在里面就落在里面。
             let (loc, at) = match outside {
                 Some(p) => {
-                    let [x, y, z] = p.map(|v| v.floor() as i32);
+                    let [x, y, z] = p.map(|v| v.floor() as Coord);
                     (DropLocation::overworld(), BlockPos::new(x, y, z))
                 }
                 None => (DropLocation::in_space(DEFAULT_DIM, key.0), at),

@@ -98,15 +98,21 @@ impl VoxelRenderer {
             let Some(key) = self.origin.try_chunk(m.key) else {
                 continue;
             };
-            let same = |c: &GpuChunk| c.revision == m.revision;
-            if self.chunks.get(&key).is_some_and(same) {
+            let old = self.chunks.get(&key);
+            if old.is_some_and(|c| c.revision == m.revision) {
                 continue;
             }
-            self.free_slices(key);
+            let cast_before = old.is_some_and(GpuChunk::sun_caster);
+            if let Some(c) = old {
+                release([&mut self.arena, &mut self.translucent_arena], c);
+            }
             self.water.levels.learn(key, &m.translucent);
             let chunk = self.store(device, m);
+            // 拆成空区块或只剩水面时，旧影子仍须抹去。
+            if cast_before || chunk.sun_caster() {
+                self.shadow_changed(ChunkChange::Uploaded(key));
+            }
             self.chunks.insert(key, chunk);
-            self.shadow_changed(ChunkChange::Uploaded(key));
         }
     }
 
@@ -132,13 +138,6 @@ impl VoxelRenderer {
         }
     }
 
-    /// 归还这个区块占用的网格区间；表项留给调用方替换或删除。
-    fn free_slices(&mut self, key: [i32; 3]) {
-        if let Some(c) = self.chunks.get(&key) {
-            release([&mut self.arena, &mut self.translucent_arena], c);
-        }
-    }
-
     pub fn remove(&mut self, key: [i64; 3]) {
         if let Some(local) = self.origin.try_chunk(key) {
             self.remove_local(local);
@@ -146,10 +145,12 @@ impl VoxelRenderer {
     }
 
     fn remove_local(&mut self, key: [i32; 3]) {
-        self.free_slices(key);
         self.water.levels.forget(&key);
-        if self.chunks.remove(&key).is_some() {
-            self.shadow_changed(ChunkChange::Removed(key));
+        if let Some(chunk) = self.chunks.remove(&key) {
+            release([&mut self.arena, &mut self.translucent_arena], &chunk);
+            if chunk.sun_caster() {
+                self.shadow_changed(ChunkChange::Removed(key));
+            }
         }
     }
 

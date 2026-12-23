@@ -130,18 +130,27 @@ fn cloud_over(uv: vec2<f32>, back: vec3<f32>) -> vec3<f32> {
 
 // 加载范围的边缘融进天空。眼睛和物体之间的雾在最后统一加，见 air.wgsl。
 fn into_sky(c: vec3<f32>, to: vec3<f32>) -> vec3<f32> {
+    let sky = sky_blend(to);
+    return mix(c, sky.rgb, sky.a);
+}
+
+// 天空颜色和它占的份额。水面同一像素的倒影、折射和最终合成都用这一份。
+fn sky_blend(to: vec3<f32>) -> vec4<f32> {
     let d = length(to);
     let amount = smoothstep(g.range.x, g.range.y, d);
-    if amount <= 0. { return c; }
+    if amount <= 0. { return vec4(0.); }
     let dir = to / d;
     // 融进同一个像素上带云的天空，云不会被地形的轮廓切出台阶。云图是主画面的，
     // 画水中倒影时方向对不上，改取环境贴图。
-    if lens.planes.z != 0. { return mix(c, sky_mirror(normalize(vec3(dir.x, max(dir.y, 0.03), dir.z)), 0.), amount); }
+    if lens.planes.z != 0. { return vec4(sky_mirror(normalize(vec3(dir.x, max(dir.y, 0.03), dir.z)), 0.), amount); }
     // 先融进没有云的天色，快消失时才换成带云的，不然背后的云会从半透明的山里透出来。镜头在云里
     // 或云上时，地面前面的云最后统一盖上，见 air_clouds.wgsl 的 cloud_between，这里不能再算一遍。
     // 金色的傍晚远山是暗金的剪影，比背后的天暗，到最远处才化进天里。
     let bare = sky_behind(dir);
-    return mix(c, mix(bare * mix(1., FAR_RIDGE, golden()), cloud_over(on_screen(to).xy, bare), smoothstep(0.88, 1., amount) * (1. - aloft(g.eye_time.y))), amount);
+    let ridge = bare * mix(1., FAR_RIDGE, golden());
+    let cloud = smoothstep(0.88, 1., amount) * (1. - aloft(g.eye_time.y));
+    if cloud == 0. { return vec4(ridge, amount); }
+    return vec4(mix(ridge, cloud_over(on_screen(to).xy, bare), cloud), amount);
 }
 
 @fragment fn heavens_fs(s: Sky) -> @location(0) vec4<f32> {

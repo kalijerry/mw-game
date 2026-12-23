@@ -3,7 +3,7 @@
 //! 手算：每块 5000 毫秒、30 毫升冷却液，一个工位逐块冷却；暖水量等于冷却液量。
 use mw_machine::register_machine_blocks;
 use mw_play::{Conduits, Containers, Industry};
-use mw_world::{BlockPos, BlockRegistry, Chunk, ChunkPos, Registry, World, AIR};
+use mw_world::{coord, BlockPos, BlockRegistry, Chunk, ChunkPos, Registry, World, AIR};
 
 const COOLANT: u32 = 14;
 const WARM: u32 = 15;
@@ -18,7 +18,7 @@ struct Fx {
 }
 
 fn at(x: i32) -> BlockPos {
-    BlockPos::new(x, 1, 1)
+    BlockPos::new(coord(x), 1, 1)
 }
 
 /// 储罐、管、冷却器、管、储罐沿 x 排开；冷却器旁是二档电缆与二档光伏。`piped` 为假时不放管与罐。

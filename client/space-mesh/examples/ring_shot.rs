@@ -9,7 +9,7 @@ use mw_scene::scene::Frame;
 use mw_scene::voxel::{Placement, RingBend, SpaceId};
 use mw_space_mesh::RingMesher;
 use mw_space_store::{Space, Spaces, Wrap};
-use mw_world::{BlockDef, BlockId, BlockPos, Registry, AIR};
+use mw_world::{coord, BlockDef, BlockId, BlockPos, Registry, AIR};
 use std::path::{Path, PathBuf};
 
 const ID: SpaceId = SpaceId(0);
@@ -60,7 +60,7 @@ fn furnish(space: &mut Space) {
             if (i + s) % 3 == 0 {
                 hut(space, [u, 0, s]);
             }
-            let lamp = BlockPos::new(u + 10, 0, s + side * 4);
+            let lamp = BlockPos::new(coord(u + 10), 0, coord(s + side * 4));
             space.set(lamp, TRUNK);
             space.set(lamp.offset([0, 1, 0]), TRUNK);
             space.set(lamp.offset([0, 2, 0]), LAMP);
@@ -79,7 +79,7 @@ fn hut(space: &mut Space, [u, h, s]: [i32; 3]) {
         let door = x == 4 && z == 2 && y < 2;
         if !inside && !door {
             let id = if y == 4 { TRUNK } else { WALL };
-            space.set(BlockPos::new(u + x, h + y, s + z), id);
+            space.set(BlockPos::new(coord(u + x), coord(h + y), coord(s + z)), id);
         }
     }
 }

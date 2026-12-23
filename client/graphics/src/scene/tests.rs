@@ -143,3 +143,91 @@ fn the_old_shadow_map_grows_only_when_something_casts() {
     assert!(lit != shaded, "头顶的板要投下影子");
     assert!(lit == cleared, "一个像素的空图和整张空图画出来一样");
 }
+
+/// 临时 MSAA 颜色附件与普通 MSAA 颜色附件画出的单遍画面逐字节一致；切给两遍剔除时关闭临时标记。
+#[test]
+fn transient_msaa_color_matches_backed_color_and_disables_for_culling() {
+    let Ok(mut r) = Renderer::offscreen([64, 64], false) else {
+        return;
+    };
+    if r.samples() <= 1 {
+        return;
+    }
+    let path = std::env::temp_dir().join(format!("mw-transient-{}.png", std::process::id()));
+    let cube = mw_scene::scene::Cube {
+        center: [0., 0., -4.],
+        size: [1.5; 3],
+        color: 0x4ea1e9,
+        glow: 0.,
+    };
+    let frame = Frame {
+        eye: glam::DVec3::ZERO,
+        forward: glam::Vec3::NEG_Z,
+        up: glam::Vec3::Y,
+        seconds: 0.,
+        landscape: &[],
+        structures: &[],
+        revision: 1,
+        moving: &[cube],
+        fov: 60.,
+        far: 200.,
+    };
+    let mut shot = |transient: bool| {
+        r.stage
+            .set_transient_color(&r.screen.device, transient)
+            .expect("切换临时颜色附件");
+        let color = r.stage.targets.color.as_ref().expect("MSAA color");
+        assert_eq!(
+            color.texture().usage().contains(TextureUsages::TRANSIENT),
+            transient
+        );
+        let ctx = egui::Context::default();
+        let output = ctx.run_ui(Default::default(), |_| {});
+        r.draw(&frame, &ctx, output, Some(&path)).expect("绘制");
+        std::fs::read(&path).expect("截图")
+    };
+    let backed = shot(false);
+    let transient = shot(true);
+    let _ = std::fs::remove_file(&path);
+    assert_eq!(backed, transient);
+
+    struct StubCuller;
+    impl crate::voxel::cull::ChunkCuller for StubCuller {
+        fn first(
+            &mut self,
+            device: &Device,
+            _: &Queue,
+            _: &mut CommandEncoder,
+            _: &crate::voxel::cull::CullFrame<'_>,
+        ) -> Buffer {
+            device.create_buffer(&BufferDescriptor {
+                label: Some("stub cull"),
+                size: 20,
+                usage: BufferUsages::INDIRECT,
+                mapped_at_creation: false,
+            })
+        }
+
+        fn second(
+            &mut self,
+            device: &Device,
+            queue: &Queue,
+            encoder: &mut CommandEncoder,
+            frame: &crate::voxel::cull::CullFrame<'_>,
+            _: &crate::voxel::cull::CullDepth<'_>,
+        ) -> Buffer {
+            self.first(device, queue, encoder, frame)
+        }
+    }
+
+    if r.set_chunk_culler(|_| Box::new(StubCuller)).is_ok() {
+        let color = r.stage.targets.color.as_ref().expect("MSAA color");
+        assert!(!color.texture().usage().contains(TextureUsages::TRANSIENT));
+        r.remove_chunk_culler();
+        let color = r.stage.targets.color.as_ref().expect("MSAA color");
+        assert_eq!(
+            color.texture().usage().contains(TextureUsages::TRANSIENT),
+            r.screen.gpu.transient_saves_memory
+        );
+    }
+}

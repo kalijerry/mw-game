@@ -97,7 +97,10 @@ fn land(
 ) {
     let id = match end {
         ShotEnd::Target { id, .. } => id,
-        ShotEnd::Block { at_mm, .. } => {
+        ShotEnd::Block { cell, at_mm } => {
+            ctx.emit(PackEvent::ArrowInBlock {
+                pos: BlockPos::new(cell[0], cell[1], cell[2]),
+            });
             let [x, y, z] = at_mm.map(|v| v.div_euclid(1_000));
             let _ = ctx.drop_by_key(BlockPos::new(x, y, z), arrow_item(flight.arrow.tier), 1);
             return;

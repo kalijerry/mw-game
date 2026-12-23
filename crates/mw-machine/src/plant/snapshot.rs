@@ -70,6 +70,7 @@ impl Plant {
             }
             self.publish_resident(id);
         }
+        self.settle_row(id);
         if let Some(dense) = &self.parallel.dense {
             if self.parallel.isolated() {
                 return dense.read_other(id, &read_lock(cell), items);

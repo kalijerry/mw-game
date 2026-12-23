@@ -1,6 +1,7 @@
 //! 玩法包按固定步长挪动生物，画面比步长密：在两步之间补出中间位置，只管画和点选，不改台账。
 
 use mw_runtime::ActorPose;
+use mw_world::Coord;
 use std::collections::BTreeMap;
 
 /// 玩法包挪动生物的步长，毫秒。
@@ -16,12 +17,17 @@ pub(crate) struct Glides(BTreeMap<u64, (ActorPose, u64)>);
 impl Glides {
     /// 生物 `id` 在 `now_ms` 之前最近的步界上从 `from` 挪到了 `to`。
     pub(crate) fn start(&mut self, id: u64, from: ActorPose, to: ActorPose, now_ms: u64) {
-        let far = |i: usize| from.pos_mm[i].abs_diff(to.pos_mm[i]) > JUMP_MM;
+        let far = |i: usize| from.pos_mm[i].abs_diff(to.pos_mm[i]) > JUMP_MM as _;
         if (0..3).any(far) {
             self.0.remove(&id);
         } else {
             self.0.insert(id, (from, now_ms / STEP_MS * STEP_MS));
         }
+    }
+
+    /// 不再补间：别处直接给出了画面上的位置。
+    pub(crate) fn forget(&mut self, id: u64) {
+        self.0.remove(&id);
     }
 
     /// 去掉已经走完的。
@@ -39,16 +45,16 @@ impl Glides {
         if part >= whole {
             return pose;
         }
-        let between = |a: i32, by: i64| a + (by * part / whole) as i32;
+        let step = |by: i64| by * part / whole;
         let turn = i64::from(pose.yaw_mdeg) - i64::from(from.yaw_mdeg);
         // 朝近的那边转。
         let turn = (turn + TURN / 2).rem_euclid(TURN) - TURN / 2;
         ActorPose {
             pos_mm: std::array::from_fn(|i| {
                 let by = i64::from(pose.pos_mm[i]) - i64::from(from.pos_mm[i]);
-                between(from.pos_mm[i], by)
+                from.pos_mm[i] + step(by) as Coord
             }),
-            yaw_mdeg: between(from.yaw_mdeg, turn).rem_euclid(TURN as i32),
+            yaw_mdeg: (from.yaw_mdeg + step(turn) as i32).rem_euclid(TURN as i32),
             ..pose
         }
     }
@@ -57,10 +63,11 @@ impl Glides {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use mw_world::coord;
 
     fn at(x: i32, yaw: i32) -> ActorPose {
         ActorPose {
-            pos_mm: [x, 0, 0],
+            pos_mm: [coord(x), 0, 0],
             vel_mm_s: [0; 3],
             yaw_mdeg: yaw,
         }

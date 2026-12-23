@@ -9,7 +9,7 @@ use super::SpaceHost;
 use mw_landmark::{Cells, Landmarks, Name};
 use mw_sites::{sites_in_rect, CoarseBox, ExclusionSet, FRONTIER_PRESET};
 use mw_stream::ChunkStreamer;
-use mw_world::{BlockId, BlockPos, BlockRegistry, Registry};
+use mw_world::{coord, BlockId, BlockPos, BlockRegistry, Coord, Registry};
 use mw_worldgen::climate::LatticeClimate;
 use mw_worldgen::terrain::LayeredTerrain;
 use std::collections::BTreeMap;
@@ -56,7 +56,7 @@ fn shade_block(registry: &Registry, shade: u8) -> Option<BlockId> {
 
 /// 将一组粗粒度 `CoarseBox` 剪影转换为去重后的外壳 `Cells`（零区块加载）。
 pub(crate) fn silhouette_to_cells(boxes: &[CoarseBox], registry: &Registry) -> Cells {
-    let mut map: BTreeMap<[i32; 3], BlockId> = BTreeMap::new();
+    let mut map: BTreeMap<[Coord; 3], BlockId> = BTreeMap::new();
     for bx in boxes {
         let Some(block) = shade_block(registry, bx.shade) else {
             continue;
@@ -68,7 +68,7 @@ pub(crate) fn silhouette_to_cells(boxes: &[CoarseBox], registry: &Registry) -> C
                 for x in x0..=x1 {
                     let shell = x == x0 || x == x1 || y == y0 || y == y1 || z == z0 || z == z1;
                     if shell {
-                        map.insert([x, y, z], block);
+                        map.insert([coord(x), coord(y), coord(z)], block);
                     }
                 }
             }
@@ -123,7 +123,11 @@ impl FrontierLandmarks {
             if s.tier != 0 && s.tier != 2 {
                 continue;
             }
-            let pos = BlockPos::new(s.anchor[0] as i32, s.anchor[1] as i32, s.anchor[2] as i32);
+            let pos = BlockPos::new(
+                s.anchor[0] as Coord,
+                s.anchor[1] as Coord,
+                s.anchor[2] as Coord,
+            );
             let name: Name = (site_label(s.tier, s.archetype), pos);
             self.silhouettes.insert(name, s.silhouette);
         }

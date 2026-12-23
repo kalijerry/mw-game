@@ -4,7 +4,7 @@ use mw_items::{ItemStack, PlayerInv};
 use mw_play::{Mode, Survival, VoxelGame};
 use mw_player::FrameInput;
 use mw_stream::StreamConfig;
-use mw_world::{BlockPos, BlockRegistry, AIR};
+use mw_world::{BlockPos, BlockRegistry, Coord, AIR};
 
 fn world() -> VoxelGame {
     let cfg = StreamConfig {
@@ -28,9 +28,9 @@ fn settle(g: &mut VoxelGame, frames: u32) {
 fn base(g: &VoxelGame) -> BlockPos {
     let feet = g.player().body.pos;
     BlockPos::new(
-        feet.x.floor() as i32 + 3,
-        feet.y.floor() as i32 + 2,
-        feet.z.floor() as i32,
+        feet.x.floor() as Coord + 3,
+        feet.y.floor() as Coord + 2,
+        feet.z.floor() as Coord,
     )
 }
 

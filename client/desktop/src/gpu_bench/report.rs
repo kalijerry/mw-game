@@ -62,10 +62,9 @@ impl Series {
         summary(self.values(column))
     }
 
-    /// 几个步骤在同一帧里的耗时之和；一个都没画过时为 `None`。
+    /// 同帧求和再统计。调用方只传这一组实际出现过的步骤。
     fn together(&self, steps: &[&str]) -> Option<Summary> {
-        let drawn = self.passes();
-        if !steps.iter().any(|s| drawn.contains(s)) {
+        if steps.is_empty() {
             return None;
         }
         let frames = self.rounds.iter().flatten();
@@ -127,6 +126,8 @@ pub(super) fn label(pass: &str) -> &str {
         "light" => "打光",
         "global light" => "全局光照",
         "waves" => "波形",
+        "planar" => "平面倒影",
+        "air" => "雾与水下",
         "glass" => "水下玻璃",
         "water" => "水面",
         "translucent" => "半透明",

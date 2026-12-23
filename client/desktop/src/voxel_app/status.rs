@@ -38,7 +38,7 @@ pub fn hud_info<'a>(
         fps: 0.,
         prompt_hint: None,
         dash: Vec::new(),
-        in_lava: game.head_in_lava(player.camera().eye.as_vec3()),
+        in_lava: game.head_in_lava(player.camera().eye),
         extra: Vec::new(),
     }
 }

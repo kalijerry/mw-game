@@ -7,7 +7,7 @@ use crate::dropped::item_def;
 use crate::game::VoxelGame;
 use crate::look_info::{compose, readable_name, LookInfo};
 use mw_player::Hit;
-use mw_world::{BlockPos, BlockRegistry, MiningTool};
+use mw_world::{coord, BlockPos, BlockRegistry, MiningTool};
 
 impl VoxelGame {
     /// 离眼睛最近的那个目标的信息卡；`hit` 是本帧主世界里瞄准的方块。什么都没对着返回 `None`。
@@ -53,7 +53,7 @@ impl VoxelGame {
     /// 视线先碰到的水或熔岩。眼睛泡在流体里时不提，否则水下什么都看不到了。
     fn look_fluid(&self, eye: [f64; 3], dir: [f32; 3], reach: f32) -> Option<LookInfo> {
         let [x, y, z] = glam::DVec3::from(eye).floor().as_ivec3().to_array();
-        let here = self.block(BlockPos::new(x, y, z))?;
+        let here = self.block(BlockPos::new(coord(x), coord(y), coord(z)))?;
         if self.registry().fluid(here).is_some() {
             return None;
         }

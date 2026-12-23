@@ -3,7 +3,7 @@
 use crate::game::VoxelGame;
 use glam::Vec2;
 use mw_player::{FrameInput, MiningEvent, MoveInput};
-use mw_world::{BlockId, BlockPos, BlockRegistry, ChunkPos, AIR};
+use mw_world::{BlockId, BlockPos, BlockRegistry, ChunkPos, Coord, AIR};
 
 pub const DT: f32 = 1.0 / 60.0;
 
@@ -14,9 +14,9 @@ pub fn playable_ready(game: &VoxelGame) -> bool {
     }
     let feet = game.player().body.pos;
     let below = BlockPos::new(
-        feet.x.floor() as i32,
-        (feet.y - 0.1).floor() as i32,
-        feet.z.floor() as i32,
+        feet.x.floor() as Coord,
+        (feet.y - 0.1).floor() as Coord,
+        feet.z.floor() as Coord,
     );
     let below_solid = game
         .block(below)
@@ -26,9 +26,9 @@ pub fn playable_ready(game: &VoxelGame) -> bool {
         return false;
     }
     let cc = BlockPos::new(
-        feet.x.floor() as i32,
-        feet.y.floor() as i32,
-        feet.z.floor() as i32,
+        feet.x.floor() as Coord,
+        feet.y.floor() as Coord,
+        feet.z.floor() as Coord,
     )
     .chunk();
     if !game.is_chunk_loaded(below.chunk()) || !game.is_chunk_meshed(below.chunk()) {
@@ -202,9 +202,9 @@ pub fn is_clipping(game: &VoxelGame) -> bool {
     }
     for dy in [0.15f32, 1.0f32] {
         let cell = BlockPos::new(
-            p.x.floor() as i32,
-            (p.y + f64::from(dy)).floor() as i32,
-            p.z.floor() as i32,
+            p.x.floor() as Coord,
+            (p.y + f64::from(dy)).floor() as Coord,
+            p.z.floor() as Coord,
         );
         if game
             .block(cell)

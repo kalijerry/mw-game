@@ -5,17 +5,17 @@ use crate::actions::{Action, ActionResult, Req, Tag, ACTIONS_ID};
 use crate::game::VoxelGame;
 use crate::game_interact::StepFrameEnv;
 use crate::survival::{Hand, Survival};
-use glam::IVec3;
 use mw_actions::BREAK_NO_DROP;
+use mw_player::CellVec;
 use mw_player::{Camera, FrameInput, Hit, MiningEvent, UseAction};
-use mw_world::{BlockAccess, BlockId, BlockPos, BlockRegistry};
+use mw_world::{delta3, BlockAccess, BlockId, BlockPos, BlockRegistry};
 
-fn pos(c: IVec3) -> BlockPos {
+fn pos(c: CellVec) -> BlockPos {
     BlockPos::new(c.x, c.y, c.z)
 }
 
 /// 命中面法线对应的面编号：0 为 +x，1 为 -x，2 为 +y，3 为 -y，4 为 +z，5 为 -z。
-pub(crate) fn face_of(n: IVec3) -> Option<u8> {
+pub(crate) fn face_of(n: CellVec) -> Option<u8> {
     match n.to_array() {
         [1, 0, 0] => Some(0),
         [-1, 0, 0] => Some(1),
@@ -153,7 +153,7 @@ impl VoxelGame {
         let door = crate::doors::DoorIds::lookup(self.registry.as_ref())
             .is_some_and(|d| block == d.lower_closed);
         let body = self.player.body.aabb(&self.player.cfg);
-        let overlap = |p: BlockPos| body.overlaps_cell(IVec3::new(p.x, p.y, p.z));
+        let overlap = |p: BlockPos| body.overlaps_cell(CellVec::new(p.x, p.y, p.z));
         // 主手、副手与创造模式都走 `UseBlock`；没有命中面的放置仍直接写。
         let in_hand = match hand {
             Hand::Main => survival
@@ -175,7 +175,7 @@ impl VoxelGame {
             };
         if let (true, Some(hit), Some(ctx)) = (via_action, target, ctx) {
             let face = face_of(hit.normal)?;
-            let n = hit.normal.to_array();
+            let n = delta3(hit.normal.to_array(), [0; 3]);
             // 点在可替换的方块（草丛之类）上时放进被点的那一格：把“点击格”取为它背面的邻格，
             // 这样 `pos + face` 恰好是目标格。
             let click = match pos(hit.cell) {

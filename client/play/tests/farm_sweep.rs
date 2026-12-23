@@ -6,7 +6,7 @@ use mw_items::{ItemStack, PlayerInv};
 use mw_play::{farm_pack, Mode, PackConfig, Survival, VoxelGame, FARMLAND_BLOCK, WOODEN_HOE};
 use mw_player::FrameInput;
 use mw_stream::StreamConfig;
-use mw_world::{BlockPos, BlockRegistry, AIR};
+use mw_world::{BlockPos, BlockRegistry, Coord, AIR};
 
 fn aim_at(game: &mut VoxelGame, target: BlockPos) {
     let eye = game.player().body.pos.as_vec3() + glam::Vec3::Y * game.player().cfg.eye_height;
@@ -52,9 +52,9 @@ fn holding_use_tills_each_cell_swept_and_sneaking_tills_a_square() {
     }
     let feet = g.player().body.pos;
     let base = BlockPos::new(
-        feet.x.floor() as i32 + 3,
-        feet.y.floor() as i32 - 1,
-        feet.z.floor() as i32,
+        feet.x.floor() as Coord + 3,
+        feet.y.floor() as Coord - 1,
+        feet.z.floor() as Coord,
     );
     let dirt = g.registry().lookup("base:dirt").unwrap();
     let farmland = g.registry().lookup(FARMLAND_BLOCK).unwrap();

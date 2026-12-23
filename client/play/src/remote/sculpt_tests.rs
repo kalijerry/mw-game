@@ -2,7 +2,8 @@
 
 use super::tests::remote;
 use crate::{RemoteSculpt, SculptBrushRequest, SculptRequest};
-use mw_world::{BlockPos, BlockRegistry, Chunk, ChunkPos};
+use mw_player::CellVec;
+use mw_world::{BlockPos, BlockRegistry, Chunk, ChunkPos, Coord};
 
 #[test]
 fn the_wand_marks_corners_and_tells_the_server() {
@@ -35,8 +36,8 @@ fn the_wand_marks_corners_and_tells_the_server() {
     let view = mw_player::WorldView::new(game.dim.streamer.world(), &*game.registry);
     let mut out = game.player.update(&view, &input, 0.0);
     out.target = Some(mw_player::Hit {
-        cell: glam::IVec3::new(2, 2, 2),
-        normal: glam::IVec3::Y,
+        cell: CellVec::new(2, 2, 2),
+        normal: CellVec::Y,
         distance: 2.0,
     });
     assert!(game.step_sculpt_tool(&input, &mut out, &mut Vec::new()));
@@ -61,7 +62,11 @@ fn a_bound_brush_sends_where_it_was_clicked() {
     let mut out = game.player.update(&view, &input, 0.0);
     // 在视线前方三格放一块石头让它点中。
     let p = out.camera.eye + game.player.look.direction().as_dvec3() * 3.0;
-    let at = BlockPos::new(p.x.floor() as i32, p.y.floor() as i32, p.z.floor() as i32);
+    let at = BlockPos::new(
+        p.x.floor() as Coord,
+        p.y.floor() as Coord,
+        p.z.floor() as Coord,
+    );
     let stone = game.registry.lookup("base:stone").unwrap();
     let mut chunk = Chunk::default();
     chunk.set(at.local(), stone);
