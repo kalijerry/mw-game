@@ -112,6 +112,16 @@ impl Wire<'_> {
             self.notices.push(notice);
             return;
         }
+        if let Some(RemotePage::Drive(bays)) = view.as_ref().and_then(|v| v.page.as_ref()) {
+            if let Some(slot) = self.vui.take_disk_insert(pos) {
+                let (bay, notice) = self.game.online_disk_bay(bays);
+                if let Some(bay) = bay {
+                    self.vui.push_disk_insert(pos, slot, bay);
+                }
+                self.notices.push(notice);
+                return;
+            }
+        }
         let open = self.inv.vault.awaiting == Some(pos);
         if open {
             self.inv.vault.awaiting = None;

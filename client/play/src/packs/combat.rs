@@ -289,9 +289,12 @@ impl GameplayPack for CombatPack {
         &self,
         actor_id: u64,
         kind_name: &str,
-        _world: &World,
-        _items: &ItemRegistry,
+        _w: &World,
+        _i: &ItemRegistry,
     ) -> Vec<LookLine> {
         look_lines(self.host.as_ref(), actor_id, kind_name)
+    }
+    fn combat_elite_target(&self, id: u64, k: &str) -> Option<crate::combat_hud::EliteTargetView> {
+        crate::packs::combat_look::elite_target(self.host.as_ref(), id, k)
     }
 }

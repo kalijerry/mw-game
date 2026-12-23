@@ -19,10 +19,15 @@ fn pave(b: &mut Stepper, east: i32, floor: &str) {
 }
 
 /// 给一个向东的初速，走一段后返回滑出的距离。
+///
+/// 服务端按墙钟判走得快不快，一拍要真的过这么久，否则滑得远的那次会被拉回。
 fn slide(b: &mut Stepper) -> f64 {
     b.game.player_mut().body.vel = glam::Vec3::new(4.0, 0.0, 0.0);
     let x0 = b.game.player().body.pos.x;
-    b.beats(26).unwrap();
+    for _ in 0..26 {
+        b.beats(1).unwrap();
+        std::thread::sleep(std::time::Duration::from_millis(50));
+    }
     b.game.player().body.pos.x - x0
 }
 
@@ -69,7 +74,12 @@ fn a_world_without_packs_jumps_lands_and_slides_on_ice() {
     b.net.command(cmd).unwrap();
     b.until("石头出手", |b| b.game.loose_items().next().is_some())
         .unwrap();
-    b.beats(60).unwrap();
+    // 掉落物的位置随区块同步到，走满拍数时手里未必是最后一份。
+    let resting = |b: &mut Stepper| {
+        let drop = b.game.loose_items().next();
+        drop.is_some_and(|d| d.vel == [0.0; 3] && d.pos[1] < b.at(0, 1, 0).y as f64)
+    };
+    b.beats_until("石头停稳", 400, resting).unwrap();
     let top = b.at(0, 0, 0).y as f64;
     let drop = b.game.loose_items().next().expect("石头还在台面上");
     assert!(

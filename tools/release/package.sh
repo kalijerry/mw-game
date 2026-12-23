@@ -14,6 +14,7 @@ if [[ "$RUNNER_OS" == Windows ]]; then
     cp "$MCP" "$d/mw-mcp.exe"
     cp "$EXE" "$d/mw-game.exe"
     cp "$SRV" "$d/mw-network.exe"
+    if [[ -n "${RELAY:-}" ]]; then cp "$RELAY" "$d/mw-relayd.exe"; fi
     if [[ -n "${INSPECTOR:-}" ]]; then cp "$INSPECTOR" "$d/mw-inspector.exe"; fi
     if [[ -n "${AGENT:-}" ]]; then cp "$AGENT" "$d/mw-agent.exe"; fi
     7z a -tzip "$d.zip" "./$d" > /dev/null
@@ -23,6 +24,10 @@ else
     cp "$EXE" "$d/mw-game"
     cp "$SRV" "$d/mw-network"
     chmod +x "$d/mw-game" "$d/mw-network" "$d/mw-mcp"
+    if [[ -n "${RELAY:-}" ]]; then
+        cp "$RELAY" "$d/mw-relayd"
+        chmod +x "$d/mw-relayd"
+    fi
     if [[ -n "${INSPECTOR:-}" ]]; then
         cp "$INSPECTOR" "$d/mw-inspector"
         chmod +x "$d/mw-inspector"

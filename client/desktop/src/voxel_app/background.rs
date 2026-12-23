@@ -111,6 +111,7 @@ impl App {
                 match self.agent.pump_loading(&l.shell_mut().window, job) {
                     LoadingPumpExit::Stay => self.scene = Some(Scene::Loading(l)),
                     LoadingPumpExit::Cancel => {
+                        l.cancel();
                         self.finish_loading(events, l, super::loading::LoadingOutcome::Cancelled)
                     }
                     LoadingPumpExit::Timeout(e) => {

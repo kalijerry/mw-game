@@ -43,6 +43,7 @@ pub(crate) fn output(req: &Request, plans: &BasePlans) -> Vec<u8> {
         Action::Palette { .. } => out.push(7),
         Action::Craft { dim, mode } => out.extend([8, *dim, *mode]),
         Action::FillGrid { dim, mode, .. } => out.extend([9, *dim, mode.code()]),
+        Action::ChainCraft(spec) => out.extend([10, spec.dim, spec.steps.len() as u8]),
         Action::Throw { count, .. } => {
             out.push(6);
             out.extend(count.to_le_bytes());
@@ -62,7 +63,7 @@ pub(crate) fn handoff(req: &Request, plans: &BasePlans) -> Option<HandoffKind> {
             .is_some_and(|p| !p.contents().is_empty())
             .then_some(HandoffKind::BreakContainer),
         Action::Container { .. } => Some(HandoffKind::ContainerTransfer),
-        Action::FillGrid { .. } if !plans.extra_containers.is_empty() => {
+        Action::FillGrid { .. } | Action::ChainCraft(_) if !plans.extra_containers.is_empty() => {
             Some(HandoffKind::ContainerTransfer)
         }
         _ => None,

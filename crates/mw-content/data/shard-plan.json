@@ -1191,7 +1191,8 @@
 "base:foil_aluminum",
 "base:profile_aluminum",
 "base:earth_kiln",
-"base:grain_mill"
+"base:grain_mill",
+"base:anvil"
 ],
 "industry-cls-machine-later": [
 "base:alloyer_t1",

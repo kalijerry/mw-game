@@ -96,6 +96,9 @@ impl VoxelGame {
         let Some((id, pos, yaw)) = self.ridden_pose() else {
             return;
         };
+        if self.on_deck(id) {
+            return;
+        }
         for a in all.iter_mut().filter(|a| a.id == id) {
             (a.pos, a.yaw) = (pos, yaw);
         }

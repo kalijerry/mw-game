@@ -45,11 +45,13 @@ fn authentic_event_sanitization_strips_cheats_ids_and_hidden_coords() {
         json!({"seq": 2, "t_ms": 20, "kind": "chat", "text": "/give player base:stone 64"}),
         json!({"seq": 3, "t_ms": 30, "kind": "fx", "text": "block_break base:stone @[12, 64, -3]"}),
         json!({"seq": 4, "t_ms": 40, "kind": "notice", "text": "hit entity_id=42 actor_id=7"}),
+        json!({"seq": 5, "t_ms": 50, "kind": "notice", "text": "valid=true grid=4 id=9"}),
     ];
     let hidden = sanitize_events(events.clone(), AgentProfile::Authentic, false);
-    assert_eq!(hidden.len(), 2);
+    assert_eq!(hidden.len(), 3);
     assert_eq!(hidden[0]["text"], "block_break base:stone");
     assert_eq!(hidden[1]["text"], "hit");
+    assert_eq!(hidden[2]["text"], "valid=true grid=4");
     let shown = sanitize_events(events, AgentProfile::Authentic, true);
     assert_eq!(shown[0]["text"], "block_break base:stone @[12, 64, -3]");
 }

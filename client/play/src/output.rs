@@ -30,6 +30,9 @@ pub struct FrameOutput {
     pub chest: Option<BlockPos>,
     /// 本帧右键打开的底座熔炉位置，交给熔炉窗口。
     pub furnace: Option<BlockPos>,
+    /// 本帧手持手提篮按使用键：打开所在快捷栏格的手提篮窗口。
+    #[cfg(feature = "farm")]
+    pub basket: Option<usize>,
     /// 本帧右键了分拣管：交给名单窗口。
     #[cfg(feature = "factory")]
     pub sorter: Option<BlockPos>,

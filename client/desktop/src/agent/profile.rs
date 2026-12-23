@@ -24,6 +24,7 @@ pub const AUTHENTIC_FORBIDDEN: &[&str] = &[
     "agent.drops",
     "agent.goto",
     "agent.action",
+    "agent.interact",
     "agent.look",
 ];
 
@@ -230,7 +231,7 @@ fn strip_internal_ids(text: &str) -> String {
     while !rest.is_empty() {
         let found = keys
             .iter()
-            .filter_map(|k| rest.find(k).map(|i| (i, *k)))
+            .filter_map(|k| find_with_word_boundary(rest, k).map(|i| (i, *k)))
             .min_by_key(|(i, _)| *i);
         let Some((idx, key)) = found else {
             out.push_str(rest);
@@ -245,6 +246,22 @@ fn strip_internal_ids(text: &str) -> String {
         rest = after[skip..].trim_start();
     }
     out
+}
+
+fn find_with_word_boundary(text: &str, needle: &str) -> Option<usize> {
+    let mut start = 0;
+    while let Some(rel) = text[start..].find(needle) {
+        let idx = start + rel;
+        let boundary = text[..idx]
+            .chars()
+            .next_back()
+            .is_none_or(|c| !c.is_ascii_alphanumeric() && c != '_');
+        if boundary {
+            return Some(idx);
+        }
+        start = idx + needle.len();
+    }
+    None
 }
 
 fn strip_coords(text: &str) -> String {

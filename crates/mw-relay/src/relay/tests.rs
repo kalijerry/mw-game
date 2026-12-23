@@ -1,6 +1,6 @@
 //! 登记、转发、过期和限额。
 use super::*;
-use crate::{Agent, AgentEvent};
+use crate::{code::derive_room_code, wire::decode, Agent, AgentEvent, Refusal};
 
 fn addr(port: u16) -> SocketAddr {
     SocketAddr::from(([10, 0, 0, 1], port))
@@ -106,4 +106,40 @@ fn sessions_and_rate_are_capped() {
     let big = [0; 1200];
     assert!(relay.receive(socket, addr(4), &big, later).is_none());
     assert!(relay.receive(socket, addr(4), b"a", later + 1000).is_some());
+}
+
+#[test]
+fn lookup_returns_room_and_notifies_host_to_punch() {
+    let mut relay = Relay::new(config("口令")).unwrap();
+    let room = [9; 16];
+    let code = derive_room_code(&room);
+    let mut agent = Agent::new(room, "口令".into());
+    let host = addr(10);
+    let client = addr(20);
+    let AgentEvent::Registered(port) = register(&mut relay, &mut agent, host, 0) else {
+        panic!("登记失败");
+    };
+    let miss = relay.receive_all(
+        CONTROL,
+        client,
+        &encode(&Message::Lookup {
+            code: derive_room_code(&[8; 16]),
+        }),
+        1,
+    );
+    assert_eq!(miss.len(), 1);
+    assert_eq!(decode(&miss[0].data), Some(Message::NotFound));
+
+    let out = relay.receive_all(CONTROL, client, &encode(&Message::Lookup { code }), 2);
+    assert_eq!(out.len(), 2);
+    assert_eq!(out[0].to, client);
+    assert_eq!(
+        decode(&out[0].data),
+        Some(Message::Found { port, host, client })
+    );
+    assert_eq!(out[1].to, host);
+    assert_eq!(
+        agent.receive(&out[1].data),
+        Some(AgentEvent::Punch { peer: client })
+    );
 }

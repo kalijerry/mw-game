@@ -260,7 +260,7 @@ fn run_setblock(
     })
 }
 
-/// `/dim`：先写交接日志，再切门禁并记下玩家的新维度。未挂载的维度直接拒绝，状态不变。
+/// `/dim`：先写交接日志，再切门禁并记下玩家的新维度。不带名字时列出维度；没有的维度由房主新建。
 fn run_dim(
     st: &mut AuthorityState,
     player: PlayerId,
@@ -268,8 +268,16 @@ fn run_dim(
     who: (PlayerId, OpId, u64, mw_session::Digest),
     dim: &str,
 ) -> Result<ServerCommandReceipt> {
+    if dim.is_empty() {
+        return Ok(ServerCommandReceipt {
+            outcome: ServerCommandOutcome::Applied,
+            revision: st.players.stable_rev(player),
+            chunk: None,
+            message: format!("dimensions: {}", st.dimension_list()),
+        });
+    }
     let id = mw_worldgen::dimension::DimensionId::parse(dim).map_err(|e| anyhow!(e))?;
-    anyhow::ensure!(st.dims.is_mounted(&id), "dimension is not mounted");
+    st.ready_dim(player, &id)?;
     st.ensure_player(player, ticket, who.2)?;
     let receipt = ServerCommandReceipt {
         outcome: ServerCommandOutcome::Applied,

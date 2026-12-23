@@ -1,6 +1,8 @@
 //! `Wiring` 的实现：按操作与域分派到各操作模块。
 
-use crate::base::{apply, brk, fill_grid, inv, locks, output, pickup, throw, use_block};
+use crate::base::{
+    apply, brk, chain_craft, fill_grid, inv, locks, output, pickup, throw, use_block,
+};
 use crate::base::{BasePlans, BaseStages, BaseViews};
 use crate::reach::{check_aim_within, terrain_sight, Sight};
 use crate::table::{CONTAINERS, DROPS, PLAYER, TERRAIN};
@@ -55,6 +57,9 @@ impl<'a> Wiring for BaseWiring<'a> {
             }
             Action::FillGrid { containers, .. } => {
                 return fill_grid::guard(views, req.player, containers);
+            }
+            Action::ChainCraft(spec) => {
+                return chain_craft::guard(views, req.player, spec);
             }
             _ => return Ok(()),
         };
@@ -129,6 +134,10 @@ impl<'a> Wiring for BaseWiring<'a> {
                     ..
                 },
             ) => fill_grid::check_player(v, who, recipe_id, *dim, *mode, plans),
+            (CONTAINERS, Action::ChainCraft(spec)) => {
+                chain_craft::check_containers(v, who, spec, plans)
+            }
+            (PLAYER, Action::ChainCraft(spec)) => chain_craft::check_player(v, who, spec, plans),
             (PLAYER, Action::Throw { from, count, .. }) => {
                 throw::check_player(v, who, *from, *count, plans)
             }

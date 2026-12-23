@@ -1,4 +1,5 @@
 //! 合成终端的合成区：摆放出预览，点成品从网络取料、成品进背包。
+//! 联机的终端页还不处理合成区的动作，补上后搬到 `client/glue/tests/hosted`。
 
 use crate::voxel_ui::VoxelUi;
 use mw_items::{ItemId, Kind};

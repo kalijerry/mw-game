@@ -15,6 +15,11 @@ pub(super) fn run_intent(
     cmd: &AuthorityCommand,
     now: u64,
 ) -> Result<CommandReceipt> {
+    #[cfg(feature = "farm")]
+    if matches!(cmd, AuthorityCommand::Intent { system, .. } if system == super::farm::basket::SYSTEM)
+    {
+        return super::farm::basket::run(st, ticket, who, cmd, now);
+    }
     let (player, op, digest) = who;
     match apply(st, ticket, player, cmd, now) {
         Ok(()) => {

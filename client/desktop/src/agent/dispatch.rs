@@ -131,7 +131,11 @@ pub fn pump_non_play(
             let _ = reply.send(json!({
                 "ok": true,
                 "screen": screen,
-                "events": agent::events_since(events_from),
+                "events": profile::sanitize_events(
+                    agent::events_since(events_from),
+                    profile::active_profile(),
+                    false,
+                ),
             }));
         }
         _ => {}

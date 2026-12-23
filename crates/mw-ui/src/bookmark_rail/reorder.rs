@@ -77,6 +77,7 @@ impl BookmarkRail {
         match layout::hit_test(&lay, self.pointer) {
             Some(
                 RailHit::GroupToggle(g)
+                | RailHit::GroupStrip(g)
                 | RailHit::GroupChainCraft(g)
                 | RailHit::GroupPinHud(g)
                 | RailHit::GroupMode(g)
@@ -123,6 +124,7 @@ impl BookmarkRail {
             ) => Some((g, i)),
             Some(
                 RailHit::GroupToggle(g)
+                | RailHit::GroupStrip(g)
                 | RailHit::GroupChainCraft(g)
                 | RailHit::GroupPinHud(g)
                 | RailHit::GroupMode(g)

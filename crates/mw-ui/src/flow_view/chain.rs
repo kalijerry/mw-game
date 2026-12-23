@@ -88,3 +88,18 @@ fn collect_chain(
     }
     guard.leave();
 }
+
+impl super::FlowView {
+    /// 取出流程图顶栏按钮或 `Shift+C` 触发的连锁合成请求 `(目标键, 数量, 模式, 复用中间品)`。
+    pub(crate) fn take_chain_request(
+        &mut self,
+    ) -> Option<(String, u64, mw_items::craft_plan::ChainModeKind, bool)> {
+        let mode = self.pending_chain.take()?;
+        Some((
+            self.book.res_key(self.target).to_owned(),
+            self.count,
+            mode,
+            self.reuse_held,
+        ))
+    }
+}
