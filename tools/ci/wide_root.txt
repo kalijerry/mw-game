@@ -30,13 +30,16 @@ mw-mod-blocks
 mw-mod-camera
 mw-mod-chronicle
 mw-mod-claims
+mw-mod-combat
 mw-mod-culture
 mw-mod-diet
+mw-mod-drops
 mw-mod-economy
 mw-mod-endgame
 mw-mod-endgame-site
 mw-mod-expedition
 mw-mod-factory
+mw-mod-farm
 mw-mod-fluidfield
 mw-mod-gates
 mw-mod-gear
