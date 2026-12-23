@@ -128,6 +128,8 @@ impl VoxelGame {
         #[cfg(feature = "factory")]
         let used = used || self.pick_remote_card(out.action, survival.as_deref());
         let used = used || self.pick_remote_kit(out.action, survival.as_deref());
+        #[cfg(feature = "factory")]
+        let used = used || self.pick_remote_casting(out.action);
         let used =
             used || self.pick_remote_tool(input.use_pressed, out.target, survival.as_deref());
         let used =
@@ -254,7 +256,7 @@ impl VoxelGame {
             #[cfg(feature = "factory")]
             tank: ask.tank,
             #[cfg(feature = "factory")]
-            label: None,
+            label: self.remote_label_request(&input, survival.as_deref(), out.target),
             vitals: self.vitals_view(),
             died: None,
             autosave_due: false,

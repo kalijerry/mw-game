@@ -140,7 +140,7 @@ APPS = {
     "mw-simulator": ("apps/mw-simulator", {"mw-core", "mw-industry", "serde", "serde_json"}),
     "mw-landmark": ("client/landmark", {"glam", "mw-scene", "mw-stream", "mw-world"}),
     "mw-space-mesh": ("client/space-mesh", {"glam", "mw-ring", "mw-scene", "mw-space-store", "mw-world"}),
-    "mw-stream": ("client/stream", {"mw-scene", "mw-trace", "mw-world"}),
+    "mw-stream": ("client/stream", {"mw-coord", "mw-scene", "mw-trace", "mw-world"}),
     "mw-trials": ("client/trials", {
         "glam",
         "mw-items",
@@ -168,7 +168,7 @@ TEST_ONLY = {
     "mw-factory-host": {"mw-content"},
     "mw-headless": {"mw-circuit", "mw-factory-host", "mw-logistics", "mw-signal", "mw-zone"},
     "mw-local-host": {"tempfile"},
-    "mw-machine": {"mw-industry"},
+    "mw-machine": {"glam", "mw-industry", "mw-player"},
     "mw-machine-ui": {"mw-power", "mw-sandbox"},
     "mw-magic": {"mw-content", "serde_json"},
     "mw-migrate": {"mw-world"},

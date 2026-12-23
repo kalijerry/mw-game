@@ -1,5 +1,6 @@
 //! 玩法包静态清单：每个新存档域在这里登记一行。
 
+use crate::GENERATOR_ID;
 use crate::{
     ALTAR_ID, ARM_ID, BREW_ID, CORE_ID, DISTILL_ID, FURNACE_ID, GEAR_ID, MAGIC_ID, REACTOR_ID,
     RESEARCH_ID, STORE_ID, TABLE_ID,
@@ -26,5 +27,6 @@ pub const MANIFEST: mw_runtime::PackManifest = mw_runtime::PackManifest {
         RESEARCH_ID,
         GEAR_ID,
         FURNACE_ID,
+        GENERATOR_ID,
     ],
 };

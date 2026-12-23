@@ -149,10 +149,24 @@ pub enum RemoteCmd {
         /// 被点击的吸物箱坐标。
         pos: [i32; 3],
     },
+    /// 把整张砂床交给服务端（`mw_casting::bed_text`）；`pour` 为真时接着浇一炉。
+    Casting {
+        /// 砂床文本。
+        text: String,
+        /// 是否浇铸。
+        pour: bool,
+    },
     /// 手持工具对方块使用。服务端重新校验主手和目标。
     ToolUse {
         /// 被点击的方块坐标。
         pos: [i32; 3],
+    },
+    /// 库网扳手断开或接回线缆的一面。
+    CutFace {
+        /// 线缆坐标。
+        pos: [i32; 3],
+        /// 面的序号，即 `mw_world::Face::ALL` 的下标。
+        face: u8,
     },
     /// 顺带做的农活（按住扫过的格、周围八格）：发的命令同 `ToolUse`，服务端拒绝时不提示。
     FarmSweep {

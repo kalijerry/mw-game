@@ -82,7 +82,7 @@ RULES = [(re.compile(p), kind) for p, kind in (
     (r"tnt_lit_(side|top)", glowing(120, 0.35)),
     (r"torch|torch_flame|campfire_flame(_[a-z]+)?|furnace_fire|lamp_glow|deco_glow_stone|cable_t\d_glow|vault_line_light(_[a-z]+)?_glow"
      r"|realm_gate_core", glowing(120, 0.35)),
-    (r"(industrial|deco|deco_crystal|deco_star|deco_resolver_ring)_lamp|lamp_(red|green|white|grow)|exp_lamp_on|signal_l(ed|amp)_(on|busy)", lamp(190)),
+    (r"(industrial|deco|deco_crystal|deco_star|deco_resolver_ring)_lamp|lamp_(red|green|white|grow)|exp_lamp_on|signal_l(ed|amp)_(on|busy)|indicator_lamp(_yellow|_red)?", lamp(190)),
     (r"vault_(crystal_lamp|glass_lit|panel_lit_bright|panel_lit_dark)", framed_light(200)),
     (r"lamp_off|exp_lamp_off|signal_l(ed|amp)", flat(190)),
     # crystals
@@ -94,7 +94,7 @@ RULES = [(re.compile(p), kind) for p, kind in (
     (r"log(_[a-z]+)?_top|harmony_wood_log_end|cactus_top", grain(30, 52, 3)),
     (r"wild_hive(_[a-z]+)?_(front|side)", grain(40, 90)),
     (r"glow_fern|spore_bulb|specialty_deep_glow_lichen|specialty_far_slag_bloom", glowing(60)),
-    (r"crop_[a-z]+_s\d|wild_.*|flora_.*|flower_.*|bloom_.*|bog_flower|cattail|dry_(bush|tuft)|fern|grass_tuft|ice_bloom|lavender|leaf_vine|needle_shrub|pine_sprout|reed|sapling_.*"
+    (r"crop_[a-z]+_s\d|crop_frame|wild_.*|flora_.*|flower_.*|bloom_.*|bog_flower|cattail|dry_(bush|tuft)|fern|grass_tuft|ice_bloom|lavender|leaf_vine|needle_shrub|pine_sprout|reed|sapling_.*"
      r"|sea_grass|shroom_.*|shrub|snow_tuft|specialty_.*|tall_grass|thorn_shrub|cactus_flower|gas_vent|spring|[a-z_]+_sward", flat(64)),
     # tubes
     (r"(cable|pipe|fluid_pipe)_t\d_(rail|cube|core|arm)|tube_ring_t\d|vault_line_(light|trunk)(_[a-z]+)?_(rail|arm|core|cube)", tube(180)),

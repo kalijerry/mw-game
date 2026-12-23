@@ -5,6 +5,11 @@ use mw_play::RemoteCmd;
 
 pub(super) fn session_cmd(cmd: RemoteCmd) -> SessionCmd {
     match cmd {
+        RemoteCmd::Casting { text, pour } => SessionCmd::Intent {
+            system: "casting".into(),
+            verb: if pour { "pour" } else { "set" }.into(),
+            arg: text,
+        },
         RemoteCmd::Pickup { drop_id } => SessionCmd::Pickup { drop_id },
         RemoteCmd::Attack { actor_id } => SessionCmd::Attack { actor_id },
         RemoteCmd::Boat { op, id, pos_mm } => SessionCmd::Boat { op, id, pos_mm },
@@ -58,6 +63,10 @@ pub(super) fn session_cmd(cmd: RemoteCmd) -> SessionCmd {
             pos,
             face: 2,
             look: mw_world::LOOK_NONE,
+        },
+        RemoteCmd::CutFace { pos, face } => SessionCmd::Vault {
+            pos,
+            op: mw_net::VaultOp::CutFace { face },
         },
         RemoteCmd::Bucket { pos, face } => SessionCmd::UseBlock {
             pos,

@@ -899,6 +899,13 @@ name = "mw-camera"
 version = "0.2.0"
 
 [[package]]
+name = "mw-casting"
+version = "0.2.0"
+dependencies = [
+ "mw-save",
+]
+
+[[package]]
 name = "mw-cheats"
 version = "0.2.0"
 dependencies = [
@@ -1664,6 +1671,7 @@ dependencies = [
  "mw-actions",
  "mw-behavior",
  "mw-camera",
+ "mw-casting",
  "mw-cheats",
  "mw-circuit",
  "mw-command",
@@ -1843,6 +1851,7 @@ name = "mw-player"
 version = "0.2.0"
 dependencies = [
  "glam 0.29.3",
+ "mw-coord",
  "mw-physics",
  "mw-world",
 ]
@@ -1947,6 +1956,7 @@ dependencies = [
 name = "mw-runtime"
 version = "0.2.0"
 dependencies = [
+ "mw-coord",
  "mw-migrate",
  "mw-save",
  "mw-telemetry",
@@ -2047,6 +2057,7 @@ dependencies = [
 name = "mw-telemetry"
 version = "0.2.0"
 dependencies = [
+ "mw-coord",
  "mw-trace",
  "serde_json",
 ]
