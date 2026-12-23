@@ -1,5 +1,6 @@
 //! 无图形 ADR 0005 加载速度与连续探索基准命令行入口。
 
+use mw_net_glue::bench::Hosted;
 use mw_play::bench::{parse_args, run_headless, to_json, to_markdown};
 use std::fs;
 use std::process::ExitCode;
@@ -7,7 +8,7 @@ use std::process::ExitCode;
 fn run() -> Result<(), String> {
     let args: Vec<String> = std::env::args().skip(1).collect();
     let cfg = parse_args(&args)?;
-    let report = run_headless(&cfg)?;
+    let report = run_headless(&cfg, &Hosted)?;
     let json = to_json(&report);
     let md = to_markdown(&report);
     if let Some(path) = &cfg.out_json {

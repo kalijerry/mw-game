@@ -32,7 +32,7 @@ pub(crate) fn apply_domain(
             if let Some((pos, row)) = &plans.access {
                 stages.containers.set_access(*pos, row.clone());
             }
-            if let Some(plan) = &plans.containers {
+            for plan in plans.containers.iter().chain(&plans.extra_containers) {
                 ContainersDomain::apply(views.containers, &mut stages.containers, plan)?;
             }
         }

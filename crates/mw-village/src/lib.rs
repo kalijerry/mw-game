@@ -11,11 +11,16 @@ mod ledger;
 mod offer;
 mod resident;
 mod state;
+mod walk;
 
 pub use ledger::{Ledger, Quote, TradeError};
 pub use offer::{CatalogError, Gate, Offer, OfferBook, Side, OFFERS_JSON};
 pub use resident::{Post, Profession, Resident};
 pub use state::{Member, VillageState, DOMAIN};
+pub use walk::{
+    walk_villager, Walker, VILLAGER_HALF_WIDTH_MM, VILLAGER_HEIGHT_MM, VILLAGER_ROAM_MM,
+    VILLAGER_SPEED_MM_S, VILLAGER_STEP_MS,
+};
 
 /// 村民的生物种类名。单机与服务端登记同一个。
 pub const VILLAGER_KIND: &str = "base:villager";
