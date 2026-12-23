@@ -711,6 +711,7 @@ ui.title.manage = Manage Worlds
 ui.manage.health.ok = OK
 ui.manage.health.corrupt = Corrupt ({n})
 ui.manage.health.meta = Metadata corrupt
+ui.manage.health.old = Old solo world, cannot open
 ui.manage.empty = No saved worlds
 ui.manage.action.open = Open
 ui.manage.action.rename = Rename

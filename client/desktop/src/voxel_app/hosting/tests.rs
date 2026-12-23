@@ -72,6 +72,13 @@ fn the_switch_is_for_new_worlds_and_old_ones_are_refused() {
     drop(game);
     assert_eq!(route(Some(&dir), false), Route::Classic);
     assert_eq!(route(Some(&dir), true), Route::Old);
+    // 列表里照实标明；开关关着时照常。
+    let badge = |local_host| {
+        let summary = mw_save::manage::list_worlds(tmp.path()).unwrap().remove(0);
+        crate::storage::to_world_entry(tmp.path(), summary, local_host).health
+    };
+    assert_eq!(badge(true), mw_ui::WorldHealthBadge::OldSinglePlayer);
+    assert_eq!(badge(false), mw_ui::WorldHealthBadge::Healthy);
     // 打不开就是打不开，旁边不多出东西，原来的文件不动。
     let before = std::fs::read(dir.join("world.txt")).unwrap();
     let refused = open_existing(&Route::Old, &Default::default(), &small(), budget());

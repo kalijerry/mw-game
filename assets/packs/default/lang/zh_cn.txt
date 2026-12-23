@@ -711,6 +711,7 @@ ui.title.manage = 世界管理
 ui.manage.health.ok = 正常
 ui.manage.health.corrupt = 损坏({n})
 ui.manage.health.meta = 元数据损坏
+ui.manage.health.old = 旧版单机的世界，打不开
 ui.manage.empty = 暂无世界存档
 ui.manage.action.open = 打开
 ui.manage.action.rename = 重命名
