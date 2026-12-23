@@ -13,7 +13,6 @@ mod hunger;
 mod kits;
 mod loose_sand;
 mod new_world_dir;
-mod operator;
 mod reopen;
 mod reopen_drops;
 mod saved_drops;

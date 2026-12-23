@@ -27,6 +27,7 @@ use tokio::sync::oneshot;
 type Ready = (
     ThreadBudget,
     PackInfo,
+    Option<Arc<loader::Loader>>,
     BTreeMap<DimensionId, crate::authority::state::DimHandle>,
 );
 
@@ -104,7 +105,7 @@ impl AuthorityService {
                     thread_clock,
                 ) {
                     Ok((mut st, budget, packs, handles)) => {
-                        let _ = ready_tx.send(Ok((budget, packs, handles)));
+                        let _ = ready_tx.send(Ok((budget, packs, st.main_loader(), handles)));
                         super::web_step::attach(&mut st, thread_web);
                         st.presence.2 = thread_rejects;
                         st
@@ -122,13 +123,10 @@ impl AuthorityService {
                 }
                 super::boundary_bg::finish(&mut st);
             })?;
-        let (budget, packs, handles) = ready_rx.recv().context("authority thread stopped")??;
+        let (budget, packs, main, handles) =
+            ready_rx.recv().context("authority thread stopped")??;
         super::players_io::adopt_player_db(&dir)?;
-        let loads = if grants.regional() {
-            Some(terrain::Loads::new(dir, budget)?)
-        } else {
-            None
-        };
+        let loads = main.map(|loader| terrain::Loads::with_loader(loader, budget));
         let extra = handles
             .into_iter()
             .map(|(id, h)| {
