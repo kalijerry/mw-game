@@ -80,7 +80,7 @@ fn authorization_range_and_lease_are_all_required() -> Result<()> {
     st.started -= std::time::Duration::from_millis(LEASE_MS + 100);
     st.expire_players();
     assert!(st.presence.0.is_empty());
-    assert!(st.player_position(PlayerId(1)).is_none());
+    assert!(st.player_feet(PlayerId(1)).is_none());
     Ok(())
 }
 

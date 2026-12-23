@@ -95,12 +95,11 @@ impl AuthorityState {
 
     /// 最近的活人。
     fn heir(&self, spot: Option<[f64; 3]>) -> Option<PlayerId> {
-        let far = |feet: [f32; 3]| {
-            let feet = feet.map(f64::from);
+        let far = |feet: [f64; 3]| {
             let spot = spot.unwrap_or(feet);
             (0..3).map(|i| (feet[i] - spot[i]).powi(2)).sum::<f64>()
         };
-        let all = self.online_positions().into_iter();
+        let all = self.online_feet().into_iter();
         all.filter(|(p, _)| self.vitals.rec(p.0).is_none_or(|r| !r.is_dead()))
             .map(|(p, feet)| (p, far(feet)))
             .filter(|(_, d)| *d <= NEAR * NEAR)

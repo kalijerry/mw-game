@@ -159,23 +159,23 @@ pub(super) fn outer_pos_mm(
     decks: &Decks,
     dim: &str,
     loc: &DropLocation,
-    local_pos: [f32; 3],
+    local_pos: [f64; 3],
     now_ms: u64,
 ) -> Option<[Coord; 3]> {
     let outer = match loc.space {
         Some(space_id) if loc.dim == dim => {
             let deck = decks.at(space_id, now_ms)?;
-            deck.placed.point_out(local_pos.map(f64::from))
+            deck.placed.point_out(local_pos)
         }
         Some(_) => return None,
-        None => local_pos.map(f64::from),
+        None => local_pos,
     };
     to_mm(outer)
 }
 
 /// 计算局部浮点坐标到毫米整数坐标。
-pub(super) fn local_pos_mm(pos: [f32; 3]) -> Option<[Coord; 3]> {
-    to_mm(pos.map(f64::from))
+pub(super) fn local_pos_mm(pos: [f64; 3]) -> Option<[Coord; 3]> {
+    to_mm(pos)
 }
 
 /// 检查空间内 `from` 到 `to` 直线是否被实心方块遮挡（步进采样）。
@@ -183,8 +183,8 @@ pub(super) fn space_occluded(
     decks: &Decks,
     table: &BlockTable,
     space_id: u32,
-    from: [f32; 3],
-    to: [f32; 3],
+    from: [f64; 3],
+    to: [f64; 3],
     now_ms: u64,
 ) -> bool {
     let Some(deck) = decks.at(space_id, now_ms) else {
@@ -194,7 +194,7 @@ pub(super) fn space_occluded(
     let len = (d[0] * d[0] + d[1] * d[1] + d[2] * d[2]).sqrt();
     let steps = (len * 4.0).ceil() as i32;
     for i in 1..steps {
-        let t = i as f32 / steps as f32;
+        let t = f64::from(i) / f64::from(steps);
         let p = BlockPos::new(
             (from[0] + d[0] * t).floor() as Coord,
             (from[1] + d[1] * t).floor() as Coord,
@@ -216,7 +216,7 @@ pub(super) fn plan_pickup(
     drop_id: u64,
     expect_drop_rev: u64,
     expect: &mut Vec<Pin>,
-) -> Result<(DropsSnap, [Coord; 3], [f32; 3])> {
+) -> Result<(DropsSnap, [Coord; 3], [f64; 3])> {
     if expect_drop_rev != 0 {
         expect.push(Pin {
             scope: Scope::whole(DROPS_ID),
@@ -246,15 +246,10 @@ pub(super) fn plan_pickup(
     let mut pile = stack_of(view, &st.items, st.players.registry())
         .ok_or_else(|| anyhow!("drop item unknown"))?;
     let local_feet = match aboard {
-        Some(a) => a.feet,
+        Some(a) => a.feet.map(f64::from),
         None => st
-            .player_position(player)
-            .or_else(|| {
-                st.players
-                    .state
-                    .core(player.0)
-                    .map(|c| c.pose.pos.map(|v| v as f32))
-            })
+            .player_feet(player)
+            .or_else(|| st.players.state.core(player.0).map(|c| c.pose.pos))
             .ok_or_else(|| anyhow!("player missing"))?,
     };
     let outer_mm = outer_pos_mm(&st.decks, dim, &loc, pile.pos, st.world.now_ms())
@@ -274,13 +269,8 @@ pub(super) fn plan_pickup(
         }
         // `mw_actions::base` 按局部位置核对距离：舱内掉落用舱内坐标对齐到玩家脚底坐标系。
         let outer_feet = st
-            .player_position(player)
-            .or_else(|| {
-                st.players
-                    .state
-                    .core(player.0)
-                    .map(|c| c.pose.pos.map(|v| v as f32))
-            })
+            .player_feet(player)
+            .or_else(|| st.players.state.core(player.0).map(|c| c.pose.pos))
             .ok_or_else(|| anyhow!("player missing"))?;
         let offset = [
             outer_feet[0] - local_feet[0],

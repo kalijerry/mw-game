@@ -102,7 +102,7 @@ fn outside_sim_actors_and_drops_stay_visible_and_frozen_then_resume_with_forced_
     for d in &drops_frozen {
         assert_eq!(d.age, 0.0);
         assert_eq!(d.delay, 1.0);
-        assert_eq!(d.pos[1], drop_at[1]);
+        assert_eq!(d.pos[1], f64::from(drop_at[1]));
     }
 
     // 叠加强制加载区块后，超距区块虽不在模拟半径内也应恢复推进。

@@ -55,11 +55,11 @@ fn survival_break_always_spawns_on_ground_for_empty_partial_and_full_bag() {
         assert_eq!(drops[0].count, 2, "{label}: 双份半砖落在地面");
         assert_eq!(
             (drops[0].pos[0], drops[0].pos[2]),
-            (at.x as f32 + 0.5, at.z as f32 + 0.5),
+            (at.x as f64 + 0.5, at.z as f64 + 0.5),
             "{label}"
         );
         assert!(
-            (drops[0].pos[1] - (at.y as f32 + 0.5)).abs() < 0.15,
+            (drops[0].pos[1] - (at.y as f64 + 0.5)).abs() < 0.15,
             "{label}"
         );
         assert!(

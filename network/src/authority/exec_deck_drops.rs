@@ -29,7 +29,7 @@ pub(super) fn build_payload(
     }
     let payload = match outside {
         Some(cell) => {
-            let mid = cell.map(|v| v as f32 + 0.5);
+            let mid = cell.map(|v| v as f64 + 0.5);
             super::exec_throw::payload_in(st, None, Some(mid), stage)?
         }
         None => {

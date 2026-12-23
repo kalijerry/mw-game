@@ -13,7 +13,7 @@ struct Mask {
     axes: [[u64; BINS]; 3],
 }
 
-fn bin(x: f32) -> usize {
+fn bin(x: f64) -> usize {
     // 每桶一格，半径小于一格的两点只可能在同桶或相邻桶。
     (x.floor() as Coord as usize) % BINS
 }
@@ -131,7 +131,10 @@ impl Drops {
         if a.item != b.item {
             return false;
         }
-        let close = (0..3).map(|k| (a.pos[k] - b.pos[k]).powi(2)).sum::<f32>() <= radius2;
+        let close = (0..3)
+            .map(|k| ((a.pos[k] - b.pos[k]) as f32).powi(2))
+            .sum::<f32>()
+            <= radius2;
         if !close || self.data_of(a.id) != self.data_of(b.id) || !self.same_location(a.id, b.id) {
             return false;
         }

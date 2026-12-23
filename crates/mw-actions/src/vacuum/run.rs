@@ -71,7 +71,7 @@ pub fn commit_vacuum(
 }
 
 /// 箱子是普通容器、掉落在范围内且名单卡放行。
-fn guard(v: &BaseViews<'_>, req: &VacuumRequest, key: &ResKey, at: [f32; 3]) -> Result<(), Reject> {
+fn guard(v: &BaseViews<'_>, req: &VacuumRequest, key: &ResKey, at: [f64; 3]) -> Result<(), Reject> {
     let chest = v.containers.chest(req.chest).ok_or(Reject::Missing)?;
     if chest.is_furnace() {
         return Err(Reject::Invalid("熔炉不能吸物"));

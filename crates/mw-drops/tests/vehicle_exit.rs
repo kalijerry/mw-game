@@ -6,33 +6,30 @@ use mw_drops::{
     VEHICLE_LEAVE_ABOVE,
 };
 
+/// 位置是双精度，半径换成同一种精度再算。
+const R: f64 = RADIUS as f64;
+
 #[test]
 fn outside_vehicle_bounds_respects_edges_floor_hole_and_headroom() {
     let bounds = ([0, 0, 0], [4, 2, 4]);
     // 稳站在底板顶面（y = 1.125）以及高出甲板未超 3 格时仍在车内。
-    assert!(!outside_vehicle_bounds([2.5, 1.0 + RADIUS, 2.5], bounds));
-    assert!(!outside_vehicle_bounds([0.0, 1.0 + RADIUS, 0.0], bounds));
+    assert!(!outside_vehicle_bounds([2.5, 1.0 + R, 2.5], bounds));
+    assert!(!outside_vehicle_bounds([0.0, 1.0 + R, 0.0], bounds));
     assert!(!outside_vehicle_bounds(
-        [2.5, 3.0 + VEHICLE_LEAVE_ABOVE - 0.1, 2.5],
+        [2.5, 3.0 + f64::from(VEHICLE_LEAVE_ABOVE) - 0.1, 2.5],
         bounds
     ));
     // 滚出水平边缘超过 RADIUS。
-    assert!(outside_vehicle_bounds([-RADIUS - 0.01, 1.5, 2.5], bounds));
-    assert!(outside_vehicle_bounds(
-        [5.0 + RADIUS + 0.01, 1.5, 2.5],
-        bounds
-    ));
-    assert!(outside_vehicle_bounds([2.5, 1.5, -RADIUS - 0.01], bounds));
-    assert!(outside_vehicle_bounds(
-        [2.5, 1.5, 5.0 + RADIUS + 0.01],
-        bounds
-    ));
+    assert!(outside_vehicle_bounds([-R - 0.01, 1.5, 2.5], bounds));
+    assert!(outside_vehicle_bounds([5.0 + R + 0.01, 1.5, 2.5], bounds));
+    assert!(outside_vehicle_bounds([2.5, 1.5, -R - 0.01], bounds));
+    assert!(outside_vehicle_bounds([2.5, 1.5, 5.0 + R + 0.01], bounds));
     // 从底板洞掉到底面之下。
-    assert!(outside_vehicle_bounds([2.5, RADIUS - 0.01, 2.5], bounds));
-    assert!(!outside_vehicle_bounds([2.5, RADIUS + 0.01, 2.5], bounds));
+    assert!(outside_vehicle_bounds([2.5, R - 0.01, 2.5], bounds));
+    assert!(!outside_vehicle_bounds([2.5, R + 0.01, 2.5], bounds));
     // 高出甲板超过 VEHICLE_LEAVE_ABOVE。
     assert!(outside_vehicle_bounds(
-        [2.5, 3.0 + VEHICLE_LEAVE_ABOVE + 0.01, 2.5],
+        [2.5, 3.0 + f64::from(VEHICLE_LEAVE_ABOVE) + 0.01, 2.5],
         bounds
     ));
     // 空包围盒一律视为离开。

@@ -37,15 +37,15 @@ pub(super) fn within(
         return on_ring(st, player, key, cell);
     }
     let spot = st.decks.pocket_point(at).context("箱子不在了")?;
-    let feet = st.player_position(player).context("player missing")?;
-    let eye = [feet[0], feet[1] + 1.62, feet[2]].map(f64::from);
+    let feet = st.player_feet(player).context("player missing")?;
+    let eye = [feet[0], feet[1] + f64::from(1.62_f32), feet[2]];
     let far = (0..3).map(|i| (eye[i] - spot[i]).powi(2)).sum::<f64>();
     let limit = f64::from(mw_actions::reach::block_reach()) + SLACK;
     ensure!(far.sqrt() <= limit, "太远了");
     let ground = spot.map(|v| v.floor() as Coord);
     let chunk = super::command::chunk_of_block(&ground);
     ensure!(st.grants.may_edit(player, chunk), "这里不许改动");
-    let inner = st.decks.point_in(key, feet.map(f64::from));
+    let inner = st.decks.point_in(key, feet);
     let inner = inner.context("箱子不在了")?.map(|v| v as f32);
     Ok(([cell.x, cell.y, cell.z], inner))
 }

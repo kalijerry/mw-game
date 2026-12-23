@@ -7,6 +7,9 @@ use mw_drops::{
 };
 use mw_physics::FIXED_DT;
 
+/// 位置是双精度，半径换成同一种精度再算。
+const R: f64 = RADIUS as f64;
+
 fn stack_64(_: u32) -> u32 {
     64
 }
@@ -116,9 +119,9 @@ fn platform_landing_support_removal_and_water_flow() {
     }
     let landed = d.get(id).unwrap();
     assert!(
-        (landed.pos[1] - RADIUS - 12.0).abs() < 1e-4,
+        (landed.pos[1] - R - 12.0).abs() < 1e-4,
         "物品底面应精确停在 Y=12，实际底面={}",
-        landed.pos[1] - RADIUS
+        landed.pos[1] - R
     );
     assert_eq!(landed.vel[1], 0.0);
 
@@ -129,9 +132,9 @@ fn platform_landing_support_removal_and_water_flow() {
     }
     let dropped = d.get(id).unwrap();
     assert!(
-        (dropped.pos[1] - RADIUS - 4.0).abs() < 1e-4,
+        (dropped.pos[1] - R - 4.0).abs() < 1e-4,
         "拆掉支撑后应落在 Y=4，实际底面={}",
-        dropped.pos[1] - RADIUS
+        dropped.pos[1] - R
     );
 
     // 置入水流后受流推动并上浮。
@@ -157,9 +160,7 @@ fn stationary_and_uniform_deck_slide_match_2482_and_material_swap() {
         let field = Platform::flat(0, m);
         let frame = FrameSample::stationary(0, [0.0, -10.0, 0.0]);
         let env = exact_env(frame, m, "test:deck");
-        let id = d
-            .spawn([0.0, RADIUS, 0.5], [4.0, 0.0, 0.0], 1, 1, 0.0)
-            .unwrap();
+        let id = d.spawn([0.0, R, 0.5], [4.0, 0.0, 0.0], 1, 1, 0.0).unwrap();
         let dt = FIXED_DT as f32;
         for _ in 0..steps {
             d.tick_with_env(dt, &env, &field, &stack_64);
@@ -212,9 +213,7 @@ fn rotating_inner_wall_release_keeps_exact_tangential_speed() {
         surface_mat: m,
     };
     let mut d = Drops::new();
-    let id = d
-        .spawn([51.0 - RADIUS, 0.0, 0.0], [0.0; 3], 1, 1, 0.0)
-        .unwrap();
+    let id = d.spawn([51.0 - R, 0.0, 0.0], [0.0; 3], 1, 1, 0.0).unwrap();
     for _ in 0..60 {
         d.tick_with_env(FIXED_DT as f32, &env, &wall, &stack_64);
     }
@@ -233,7 +232,7 @@ fn rotating_inner_wall_release_keeps_exact_tangential_speed() {
     let mut free = Drops::new();
     let fid = free
         .spawn(
-            [radius as f32, 0.0, 0.0],
+            [radius, 0.0, 0.0],
             [v_outer[0] as f32, v_outer[1] as f32, v_outer[2] as f32],
             1,
             1,
@@ -280,14 +279,12 @@ fn hand_release_radius_throw_and_midair_ring_stop_reverse() {
     let empty = Platform::flat(-100, mat(0.9, 0.75));
     let mut drops = Drops::new();
     let v0_f = [v0[0] as f32, v0[1] as f32, v0[2] as f32];
-    let id = drops
-        .spawn([hand_r as f32, 0.0, 0.0], v0_f, 1, 1, 0.0)
-        .unwrap();
+    let id = drops.spawn([hand_r, 0.0, 0.0], v0_f, 1, 1, 0.0).unwrap();
     for _ in 0..120 {
         drops.tick_with_env(FIXED_DT as f32, &outer_env, &empty, &stack_64);
     }
     let after = drops.get(id).unwrap();
-    assert!((after.pos[0] - (hand_r as f32 - 2.0)).abs() < 1e-3);
+    assert!((after.pos[0] - (hand_r - 2.0)).abs() < 1e-3);
     assert!((after.pos[1] - 14.6).abs() < 1e-2);
     assert!((after.vel[1] - 14.6).abs() < 1e-5);
 }

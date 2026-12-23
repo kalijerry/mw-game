@@ -40,7 +40,8 @@ impl VoxelGame {
                 );
                 let light = world.light_or_sky(at, self.registry());
                 Some(DropInstance {
-                    pos: d.pos,
+                    // 画面层的实例还是单精度（#2476）。
+                    pos: d.pos.map(|v| v as f32),
                     yaw: spin(age),
                     lift: bob(age),
                     shape,
@@ -60,7 +61,7 @@ impl VoxelGame {
 
     /// Drops `count` of the item with the given key (such as `stone`) at `pos`.
     /// False when the item table has no such key. For tools and demos.
-    pub fn drop_by_key(&mut self, pos: [f32; 3], key: &str, count: u32) -> bool {
+    pub fn drop_by_key<P: Into<f64>>(&mut self, pos: [P; 3], key: &str, count: u32) -> bool {
         let (id, max) = {
             let items = &self.dim.simulation.state().base.items;
             let Some(id) = items.id(key) else {
@@ -75,7 +76,7 @@ impl VoxelGame {
             .base
             .loose
             .drops_mut()
-            .scatter(pos, id.0, count, max, 0.);
+            .scatter(pos.map(Into::into), id.0, count, max, 0.);
         true
     }
 }

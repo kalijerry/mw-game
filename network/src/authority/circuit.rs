@@ -148,7 +148,7 @@ impl AuthorityState {
     /// 当前维度的电路推进到现在。
     pub(super) fn step_circuit(&mut self) -> Result<()> {
         let feet: Vec<Cell> = self
-            .online_positions()
+            .online_feet()
             .iter()
             .filter(|(id, _)| self.dims.current(*id).dim == self.cur_dim)
             .map(|(_, f)| f.map(|v| v.floor() as Coord))

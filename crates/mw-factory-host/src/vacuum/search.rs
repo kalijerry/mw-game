@@ -27,7 +27,7 @@ impl VacuumSite {
     pub fn candidates(
         &mut self,
         until_ms: u64,
-        drops: impl IntoIterator<Item = (u64, [f32; 3])>,
+        drops: impl IntoIterator<Item = (u64, [f64; 3])>,
     ) -> Vec<VacuumCandidate> {
         let mut out = Vec::new();
         if self.next_due_ms().is_none_or(|t| t > until_ms) {

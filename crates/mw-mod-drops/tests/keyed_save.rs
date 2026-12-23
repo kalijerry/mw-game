@@ -1,4 +1,4 @@
-//! v2 差量编码、`command_as`、存档往返与 v1 迁移、宿主地形与世界内命令。
+//! 差量编码、`command_as`、存档往返与 v1 迁移、宿主地形与世界内命令。
 
 mod common;
 
@@ -49,14 +49,14 @@ fn command_as_applies_a_stage_atomically() {
 }
 
 #[test]
-fn v2_save_round_trips_keys_and_data_and_old_v1_bytes_migrate() {
+fn keyed_save_round_trips_keys_and_data_and_old_v1_bytes_migrate() {
     let mut s = sys();
     run(&mut s, &spawn(dyed("stone", 7), 10, 0)).unwrap();
     run(&mut s, &spawn(plain("gear"), 2, 500)).unwrap();
     run(&mut s, &take(0, 3)).unwrap();
-    assert_eq!(s.version(), 2);
+    assert_eq!(s.version(), 4);
     let bytes = s.save();
-    let back = s.restore(2, &bytes).unwrap();
+    let back = s.restore(4, &bytes).unwrap();
     assert_eq!(back.save(), bytes);
     assert_eq!(back.get(0).unwrap().key, dyed("stone", 7));
     assert_eq!(back.snapshot().total_picked, 3);
@@ -67,11 +67,11 @@ fn v2_save_round_trips_keys_and_data_and_old_v1_bytes_migrate() {
     let v1 = old.save();
     let migrated = s.restore(1, &v1).unwrap();
     assert_eq!(migrated.get(0).unwrap().key, plain("gear"));
-    assert_eq!(migrated.version(), 2);
-    // 未接物品表不认 v2。
-    assert!(DropsSystem::empty().restore(2, &bytes).is_err());
+    assert_eq!(migrated.version(), 4);
+    // 未接物品表不认 v4。
+    assert!(DropsSystem::empty().restore(4, &bytes).is_err());
     for cut in 0..bytes.len() {
-        assert!(s.restore(2, &bytes[..cut]).is_err(), "cut {cut}");
+        assert!(s.restore(4, &bytes[..cut]).is_err(), "cut {cut}");
     }
 }
 
