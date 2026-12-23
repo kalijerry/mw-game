@@ -129,7 +129,15 @@ fn settings_page_audio_tab_displays_and_cycles_spatial_audio() {
         a
     };
 
-    let (sx, sy) = find(&list, "设置");
+    // 底部按键提示里也有“设置”二字，要点的是菜单按钮，取先画的那一个。
+    let (sx, sy) = list
+        .cmds
+        .iter()
+        .find_map(|c| match c {
+            DrawCmd::Text { x, y, text, .. } if text == "设置" => Some((*x, *y)),
+            _ => None,
+        })
+        .expect("暂停菜单里的设置按钮");
     click(&mut ui, &mut player, sx, sy + 8.0);
     let mut list = DrawList::default();
     ui.draw(&data, &player, None, &mut list);
@@ -140,7 +148,10 @@ fn settings_page_audio_tab_displays_and_cycles_spatial_audio() {
     ui.draw(&data, &player, None, &mut list);
 
     let (fx, fy) = find(&list, "空间音效");
-    assert!(fy > ty, "空间音效控件应位于声音页签下方内容区");
+    assert!(
+        fx > tx || fy > ty,
+        "空间音效控件应位于页签侧栏右侧或顶部页签下方内容区"
+    );
 
     for expected in [
         SpatialAudioMode::Binaural,

@@ -143,6 +143,7 @@ fn a_failing_library_gives_way_to_the_general_method() {
         voxels: None,
     };
     stage.advance(&device, &queue, &source, recipe, true);
+    stage.outgrown(&device, &queue, DISPLAY, true);
     assert!(stage.fit(&device, &queue, DISPLAY));
     assert_eq!(stage.method(), Some(Method::XessSr));
     let why = {
@@ -166,6 +167,7 @@ fn a_failing_library_gives_way_to_the_general_method() {
     };
     stage.fail(why);
     stage.advance(&device, &queue, &source, recipe, true);
+    stage.outgrown(&device, &queue, DISPLAY, true);
     assert!(stage.fit(&device, &queue, DISPLAY));
     assert_eq!(stage.method(), Some(Method::General));
     assert!(stage.refused().unwrap().contains("显存"));

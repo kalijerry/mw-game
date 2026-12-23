@@ -2,6 +2,7 @@
 //!
 //! 遵循决策 0011 第六节：无依赖关系的重复配对覆盖在冻结期直接报错，
 //! 仅当后声明包在清单 `deps` 中显式依赖先声明包时才允许覆盖并记录来源变更。
+use crate::armor::{arbitrate_armor_materials, ArmorMaterialDef};
 use crate::registry_defaults::register_defaults;
 use crate::registry_frozen::{OverrideRecord, PhysicsRegistry};
 use crate::{BlockPhysicsDef, MaterialDef, MaterialId, MaterialPairOverride, PhysicsError};
@@ -19,6 +20,7 @@ pub struct PhysicsRegistryBuilder {
     materials: BTreeMap<MaterialId, MaterialDef>,
     block_materials: Vec<(String, MaterialId, String)>,
     block_physics: Vec<(String, BlockPhysicsDef, String)>,
+    armor_materials: Vec<(MaterialId, ArmorMaterialDef, String)>,
     pending_overrides: Vec<MaterialPairOverride>,
     pack_deps: BTreeMap<String, BTreeSet<String>>,
 }
@@ -122,6 +124,24 @@ impl PhysicsRegistryBuilder {
         Ok(self)
     }
 
+    /// 登记一种载具各向异性装甲材料描述符；重复冲突仲裁在 [`Self::freeze`] 执行。
+    ///
+    /// # Errors
+    ///
+    /// 标识、来源包或材料参数无效时返回 [`PhysicsError::InvalidValue`]。
+    pub fn register_armor_material(
+        &mut self,
+        id: MaterialId,
+        def: ArmorMaterialDef,
+        source_pack: impl Into<String>,
+    ) -> Result<&mut Self, PhysicsError> {
+        let id = MaterialId::new(id.0)?;
+        let pack = validate_pack_id(&source_pack.into())?;
+        def.validate()?;
+        self.armor_materials.push((id, def, pack));
+        Ok(self)
+    }
+
     /// 登记一条材质配对覆盖条目；引用存在性与冲突仲裁在 [`Self::freeze`] 执行。
     ///
     /// # Errors
@@ -207,6 +227,8 @@ impl PhysicsRegistryBuilder {
             }
             block_phys_active.insert(block.clone(), (*def, pack.clone()));
         }
+        let armor_materials =
+            arbitrate_armor_materials(&self.armor_materials, |p, t| self.depends_on(p, t))?;
         let block_materials = block_active.into_iter().map(|(k, (m, _))| (k, m)).collect();
         let block_physics = block_phys_active
             .into_iter()
@@ -216,6 +238,7 @@ impl PhysicsRegistryBuilder {
             self.materials,
             block_materials,
             block_physics,
+            armor_materials,
             active.into_values().collect(),
             override_log,
         ))

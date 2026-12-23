@@ -29,7 +29,7 @@ pub type Died = (DamageSource, Option<BlockPos>);
 
 /// 进程内服务和接着它的会话。
 pub struct Headless {
-    auth: Arc<AuthorityService>,
+    pub(crate) auth: Arc<AuthorityService>,
     session: NetSession,
     /// 已发出、还没有结论的命令，以及结论要怎么收尾。
     pub pending: BTreeMap<PredictionId, Tell>,
@@ -257,6 +257,9 @@ impl Headless {
             ..Default::default()
         }));
         self.session.set_loaded_chunks(game.loaded_chunks());
+        // 和桌面端一样每帧交出手里已有的载具和按键，服务端才会回载具画面。
+        self.session.ask_vehicles(game.vehicle_ask());
+        self.session.steer(game.helm_ask());
         let (session, pending) = (&self.session, &mut self.pending);
         game.send_remote_edits(|pos, block, click| {
             let pos = [pos.x, pos.y, pos.z];

@@ -5,6 +5,7 @@
 
 CRATES = {
     "mw-accounts": ("crates/mw-accounts", {"aws-lc-rs"}),
+    "mw-armor": ("crates/mw-armor", {"mw-physics"}),
     "mw-behavior": ("crates/mw-behavior", {"mw-coord", "mw-physics"}),
     "mw-bench": ("crates/mw-bench", {"mw-core", "serde_json"}),
     "mw-board": ("crates/mw-board", {"serde", "serde_json"}),
@@ -134,7 +135,7 @@ CRATES = {
     }),
     "mw-vault-site": ("crates/mw-vault-site", {"mw-coord", "mw-vault", "mw-world"}),
     "mw-voyage": ("crates/mw-voyage", {"mw-coord", "mw-gates", "mw-items", "mw-oredist", "mw-world", "mw-worldgen"}),
-    "mw-village": ("crates/mw-village", {"mw-coord", "serde", "serde_json"}),
+    "mw-village": ("crates/mw-village", {"mw-behavior", "mw-coord", "serde", "serde_json"}),
     "mw-vitals": ("crates/mw-vitals", set()),
     "mw-wear": ("crates/mw-wear", {"serde", "serde_json"}),
     "mw-wire": ("crates/mw-wire", {"mw-world"}),

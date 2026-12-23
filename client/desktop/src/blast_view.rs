@@ -1,6 +1,6 @@
 //! 炸药爆炸的画面：把游戏给的爆炸事件和引信交给 [`mw_blastfx`]，再管掀飞的碎块和镜头震动。
 //!
-//! 只有高档和最高档光影有；别的档照旧用通用粒子。只读世界，不写回游戏状态。
+//! 只有标准档以上的光影有；别的档照旧用通用粒子。只读世界，不写回游戏状态。
 
 mod chips;
 
@@ -37,7 +37,7 @@ pub fn reset(gpu: &mut Renderer) {
     LINK.set(None);
 }
 
-/// 每帧画之前调用：高档和最高档装上，别的档撤掉。
+/// 每帧画之前调用：标准档以上装上，别的档撤掉。
 pub fn sync(gpu: &mut Renderer) {
     let top = gpu.voxels().is_some_and(|(v, _)| v.layered());
     let had = LINK.with_borrow(Option::is_some);
