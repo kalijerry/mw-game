@@ -116,8 +116,7 @@ fn aquifer_head_siphon_bells_and_zero_leaks() {
                         if sp.fill_at(&ctx, n) == Some(Fill::Water) {
                             continue;
                         }
-                        if dy == 1
-                            && matches!(sp.fill_at(&ctx, n), Some(Fill::Air | Fill::Gravel))
+                        if dy == 1 && matches!(sp.fill_at(&ctx, n), Some(Fill::Air | Fill::Gravel))
                         {
                             continue;
                         }
