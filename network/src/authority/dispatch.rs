@@ -132,12 +132,13 @@ fn respond(st: &mut AuthorityState, req: SimRequest) {
             target,
             reply,
         } => {
-            let res = st
-                .in_dim(&scope.dim, |st| {
+            let res = super::exec_respawn::then_home(st, &ticket, &cmd, |st| {
+                st.in_dim(&scope.dim, |st| {
                     execute_command(st, &ticket, op, &scope, &raw, &cmd, target)
                         .and_then(|r| refresh_publications(st).map(|_| r))
                 })
-                .and_then(|r| r);
+                .and_then(|r| r)
+            });
             let _ = reply.send(res);
         }
         SimRequest::ServerCommand {

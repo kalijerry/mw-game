@@ -126,6 +126,8 @@ alum_cell | hull control flame violet
 alum_caster | hull control caster steel
 alum_mill | hull control press steel
 alum_press | hull control press violet
+alum_foil_mill | hull control press steel
+alum_profile_press | hull control press violet
 plant_terminal_ship | hull machine drop amber
 ship_cutter | hull control saw amber
 ship_welder | hull control crane violet

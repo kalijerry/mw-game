@@ -69,6 +69,9 @@ pub trait Upscaler: Send {
     /// 按绘制尺寸和窗口尺寸准备贴图，历史随之清空。
     fn resize(&mut self, queue: &Queue, render: [u32; 2], display: [u32; 2]);
 
+    /// 贴图马上要换尺寸：先放掉按旧尺寸建的，随后一定会调用 [`Self::resize`] 或不再使用。
+    fn release(&mut self, _queue: &Queue) {}
+
     /// 记录放大命令，结果写进 `result`。出错时不得已记录半截命令。
     ///
     /// 有的算法只能写进自己的命令缓冲，这时把它返回；调用方须把它排在 `encoder`

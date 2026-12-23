@@ -53,6 +53,14 @@ mod site_page;
 mod sites;
 #[cfg(feature = "magic")]
 mod sites_magic;
+/// 勘测图层同源门面（转发自 `mw-mod-survey`，供 `mw-play` 与 `mw-network` 合规接入）。
+#[cfg(feature = "survey")]
+pub mod survey {
+    pub use mw_mod_survey::{
+        apply_layer_delta, export_layer_delta, layer_hash, merge_entry, merge_vein_meta,
+        record_survey_meta, Entry, Layer, Reading, SiteKey, SiteKind, VeinMeta, SURVEY_ID,
+    };
+}
 #[cfg(feature = "structure")]
 mod structure;
 #[cfg(feature = "machine")]

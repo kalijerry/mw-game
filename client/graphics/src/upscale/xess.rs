@@ -238,6 +238,13 @@ fn depth_barrier(device: &ash::Device, commands: vk::CommandBuffer, depth: &Pict
 }
 
 impl Upscaler for Xess {
+    fn release(&mut self, _: &Queue) {
+        // 库自己录的命令还读着这些贴图，要等显卡做完才能放手。
+        if self.idle().is_ok() {
+            self.images = None;
+        }
+    }
+
     fn resize(&mut self, _: &Queue, render: [u32; 2], display: [u32; 2]) {
         self.ready = self.fit(render, display);
     }

@@ -186,7 +186,10 @@ TEST_ONLY = {
     "mw-mod-worldext": {"serde_json"},
     "mw-voyage": {"mw-world"},
     "mw-net": {"glam", "mw-items", "mw-net-glue", "mw-play", "mw-player", "mw-runtime", "mw-save", "mw-scene", "mw-stream", "mw-ui", "mw-worldgen", "tempfile"},
-    "mw-net-glue": {"mw-net-glue", "mw-play", "mw-player", "mw-space-store", "mw-ui", "tempfile"},
+    "mw-net-glue": {
+        "mw-factory-host", "mw-local-host", "mw-mod-containers", "mw-net-glue", "mw-play", "mw-player", "mw-ui",
+        "mw-vehicle-plan", "tempfile",
+    },
     "mw-network": {"glam", "mw-player"},
     "mw-packs": {"mw-vehicle-plan"},
     "mw-pathfind": {"mw-logistics"},
