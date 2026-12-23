@@ -144,3 +144,21 @@
 | --- | --- | --- | --- | --- |
 | base:dock_office_t4 | 港口调度台 | t4 | 管一个泊位：设航线号，收发货物，指挥附近的岸桥 | circuits |
 | base:quay_crane_t4 | 岸桥 | t4 | 架在码头边，一箱一箱装船卸船；一个泊位可以多摆几台 | circuits |
+
+## 26 净水厂
+
+信息时代的配套厂。半导体厂的清洗台每洗一批出 200 毫升废水：厂里没有接收它的出料口时直接排走，不耽误清洗；接了出料口就能收集起来送到净水厂。废水先沉淀，再曝气，最后过滤成可以回用的蒸馏水，沿途的污泥压成泥饼，送进大型焚烧炉发电。惰性废液走蒸发器，同样收回蒸馏水。样板在 `tools/gen_campus_water.py`，小车间和大厂房各有一张图纸。数值都是暂定。
+
+| id | 名称 | 档位 | 一句话作用 | 来源篇 |
+| --- | --- | --- | --- | --- |
+| base:plant_terminal_water | 净水厂房终端 | — | 围合厂房的终端，排风达标就开工 | circuits |
+| base:water_settler_t4 | 沉淀池 | t4 | 圆形沉淀池，刮泥桥慢慢转，把废水里的泥沉到池底 | circuits |
+| base:water_aerator_t4 | 曝气池 | t4 | 曝气池，鼓风打碎水面，分解溶在水里的脏东西 | circuits |
+| base:water_filter_t4 | 过滤罐组 | t4 | 装焦炭的过滤罐，把处理水滤成蒸馏水 | circuits |
+| base:water_press_t4 | 污泥压滤机 | t4 | 把污泥压干成泥饼 | circuits |
+| base:water_evaporator_t4 | 废液蒸发塔 | t4 | 把惰性废液蒸干，收回蒸馏水，剩下污泥 | circuits |
+| base:waste_water | 废水 | — | 清洗台用过的脏水 | circuits |
+| base:settled_water | 澄清水 | — | 沉淀过、还要曝气的水 | circuits |
+| base:treated_water | 处理水 | — | 曝气过、还要过滤的水 | circuits |
+| base:water_sludge | 污泥 | — | 沉淀和曝气留下的湿泥 | circuits |
+| base:sludge_cake | 泥饼 | — | 压干的污泥，焚烧炉的燃料 | circuits |

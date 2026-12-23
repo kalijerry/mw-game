@@ -55,7 +55,7 @@ def aerator():
               drum("x", (0, 31, 4), 2.6, (6, w - 6), "bright", sides=10), drum("x", (0, 31, d - 4), 2.6, (6, w - 6), "bright", sides=10)]
     for x in range(16, w - 8, 32):
         solids += [box(x, 18, 7, x + 2, 32, 9, "bright"), box(x, 18, d - 9, x + 2, 32, d - 7, "bright")]
-    solids += [box(4, 28, 40, w - 4, 30, 56, "vent"), *rail(8, 30, 40.8, w - 8, 40.8, 22), *rail(8, 30, 55.2, w - 8, 55.2, 22), *console(88, 12, 1.8)]
+    solids += [box(4, 28, 40, w - 4, 30, 56, "vent"), *rail(8, 30, 40.8, w - 8, 40.8, 22), *rail(8, 30, 55.2, w - 8, 55.2, 22), *console(88, 12, 3.5)]
     groups = []
     for x in (56, 136):
         for z in (24, 72):
