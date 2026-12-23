@@ -12,6 +12,8 @@
 #![warn(missing_docs)]
 #![forbid(unsafe_code)]
 
+use mw_world::Coord;
+
 mod alum_hall;
 mod battery_hall;
 pub mod campus;
@@ -57,7 +59,7 @@ pub struct ZoneReport {
     /// 场景稳定标识，如 `nuclear`。
     pub id: String,
     /// 场景中心的方块坐标（x、y、z）。
-    pub center: [i32; 3],
+    pub center: [Coord; 3],
     /// 一行说明。
     pub title: String,
     /// 每个单元的结果行，前缀 `ok` 或 `FAIL`。

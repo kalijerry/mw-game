@@ -3,7 +3,7 @@
 use super::parse::{BlocksReq, FindReq, MAX_FIND_RESULTS};
 use crate::{gameui::GameUi, overlay::Overlay, survival::Mode};
 use mw_play::{Action, ContainerOp, InvOp, VoxelGame};
-use mw_world::{BlockPos, BlockRegistry};
+use mw_world::{coord, BlockPos, BlockRegistry, Coord};
 use serde_json::{json, Value};
 
 /// 将当前 `mw_ui::Screen` 映射为稳定的窗口标识。
@@ -93,10 +93,10 @@ fn raycast_target(game: &VoxelGame) -> Value {
     let dir = p.look.direction();
     let reach = 6.0_f32;
     let step = 0.05_f32;
-    let mut prev = eye.floor().as_ivec3();
+    let mut prev = mw_player::cell_at(eye);
     let mut d = 0.0_f32;
     while d <= reach {
-        let cur = (eye + (dir * d).as_dvec3()).floor().as_ivec3();
+        let cur = mw_player::cell_at(eye + (dir * d).as_dvec3());
         if cur != prev {
             let bp = BlockPos::new(cur.x, cur.y, cur.z);
             if let Some(id) = game.block(bp) {
@@ -169,14 +169,18 @@ pub fn blocks_json(game: &VoxelGame, req: BlocksReq) -> Value {
 
 /// 查找附近指定方块，按距离排序并限制 32 条。
 pub fn find_json(game: &VoxelGame, req: &FindReq) -> Value {
-    let origin = game.player().body.pos.floor().as_ivec3();
+    let origin = mw_player::cell_at(game.player().body.pos);
     let target_name = req.block.as_str();
     let r = req.radius;
-    let mut found: Vec<(i32, [i32; 3])> = Vec::new();
+    let mut found: Vec<(i32, [Coord; 3])> = Vec::new();
     for dx in -r..=r {
         for dz in -r..=r {
             for dy in (-r).max(-64)..=r.min(64) {
-                let p = [origin.x + dx, origin.y + dy, origin.z + dz];
+                let p = [
+                    origin.x + coord(dx),
+                    origin.y + coord(dy),
+                    origin.z + coord(dz),
+                ];
                 let Some(id) = game.block(BlockPos::new(p[0], p[1], p[2])) else {
                     continue;
                 };
@@ -218,7 +222,7 @@ pub fn parse_action(req: &Value) -> Result<Action, String> {
         .get("type")
         .and_then(Value::as_str)
         .ok_or("参数 type 缺失")?;
-    let pos3 = || -> Result<[i32; 3], String> {
+    let pos3 = || -> Result<[Coord; 3], String> {
         let arr = req
             .get("pos")
             .and_then(Value::as_array)
@@ -227,9 +231,9 @@ pub fn parse_action(req: &Value) -> Result<Action, String> {
             return Err("参数 pos 长度必须为 3".into());
         }
         Ok([
-            arr[0].as_i64().ok_or("pos[0] 非整数")? as i32,
-            arr[1].as_i64().ok_or("pos[1] 非整数")? as i32,
-            arr[2].as_i64().ok_or("pos[2] 非整数")? as i32,
+            arr[0].as_i64().ok_or("pos[0] 非整数")? as Coord,
+            arr[1].as_i64().ok_or("pos[1] 非整数")? as Coord,
+            arr[2].as_i64().ok_or("pos[2] 非整数")? as Coord,
         ])
     };
     let u = |k: &str, def: u64| req.get(k).and_then(Value::as_u64).unwrap_or(def);

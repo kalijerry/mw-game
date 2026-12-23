@@ -4,7 +4,7 @@ use super::VoxelUi;
 use mw_items::ItemStack;
 use mw_play::{FrequencyWindow, VoxelGame};
 use mw_ui::{frequency::FrequencyView, Screen, UiAction};
-use mw_world::BlockPos;
+use mw_world::{BlockPos, Coord};
 
 impl VoxelUi {
     pub(super) fn show_frequency(&mut self, pos: BlockPos, w: FrequencyWindow, open: bool) {
@@ -47,7 +47,7 @@ impl VoxelUi {
     pub(crate) fn apply_frequency(
         &mut self,
         game: &mut VoxelGame,
-        pos: [i32; 3],
+        pos: [Coord; 3],
         spec: String,
     ) -> bool {
         if self.local.online {

@@ -4,10 +4,10 @@ use super::Decks;
 use crate::authority::state::AuthorityState;
 use crate::authority::terrain::bulk::{group, ChunkEdits};
 use anyhow::{Context, Result};
-use mw_fleet::{decode_note, Outcome};
+use mw_fleet::{decode_note, Outcome, Stop};
 use mw_mod_voxel_sim::{FallMode, Pos};
 use mw_space_store::SpaceKey;
-use mw_world::{BlockId, BlockPos, BlockRegistry, ChunkPos, AIR};
+use mw_world::{BlockAccess, BlockId, BlockPos, BlockRegistry, ChunkPos, AIR};
 use std::collections::BTreeSet;
 
 /// 与 `mw-fleet` 附加数据扩展区一致的无核心下落体标记。
@@ -94,7 +94,8 @@ impl AuthorityState {
         Ok(())
     }
 
-    /// 将物理域本步移交的悬空重力方块簇搬进车队；失败的统一退回 `fall_in_grid`。
+    /// 将物理域本步移交的悬空重力方块簇搬进车队；
+    /// 瞬态失败（配额满、区块暂未载入或格子已被改写）延后重试，仅受锁或不可搬运方块退回 `fall_in_grid`。
     pub(in crate::authority) fn launch_loose(
         &mut self,
         clusters: Vec<Vec<(Pos, BlockId)>>,
@@ -102,6 +103,7 @@ impl AuthorityState {
         if clusters.is_empty() {
             return Ok(());
         }
+        let mut deferred = Vec::new();
         let mut fallback = Vec::new();
         if self.decks.ready(&self.block_names).is_err() {
             fallback.extend(clusters.iter().flat_map(|c| c.iter().map(|&(p, _)| p)));
@@ -115,10 +117,14 @@ impl AuthorityState {
                 .collect();
             let chunks: BTreeSet<ChunkPos> = cells.iter().map(|(p, _)| p.chunk()).collect();
             let Ok(mut world) = self.piece_of_world(&chunks) else {
-                fallback.extend(cluster.iter().map(|&(p, _)| p));
+                deferred.extend(cluster.iter().map(|&(p, _)| p));
                 continue;
             };
-            let launched = {
+            if cells.iter().any(|&(p, b)| world.block(p) != Some(b)) {
+                deferred.extend(cluster.iter().map(|&(p, _)| p));
+                continue;
+            }
+            let outcome = {
                 let decks = &mut self.decks;
                 let Some(yard) = decks.yard.as_mut() else {
                     fallback.extend(cluster.iter().map(|&(p, _)| p));
@@ -130,21 +136,74 @@ impl AuthorityState {
                 {
                     Ok(key) => {
                         yard.loose_keys.insert(key);
-                        true
+                        Ok(())
                     }
-                    Err(_) => false,
+                    Err(err) => Err((
+                        err,
+                        cells.iter().all(|&(_, b)| yard.catalog.cell(b).is_some()),
+                    )),
                 }
             };
-            if !launched {
-                fallback.extend(cluster.iter().map(|&(p, _)| p));
-                continue;
+            match outcome {
+                Ok(()) => {}
+                Err((Stop::Empty, _)) => continue,
+                Err((Stop::Busy | Stop::Unloaded(_) | Stop::TooMany, _))
+                | Err((Stop::OutOfRange, true)) => {
+                    deferred.extend(cluster.iter().map(|&(p, _)| p));
+                    continue;
+                }
+                Err(_) => {
+                    fallback.extend(cluster.iter().map(|&(p, _)| p));
+                    continue;
+                }
             }
             let air_sets: Vec<(Pos, BlockId)> = cluster.iter().map(|&(p, _)| (p, AIR)).collect();
             self.commit_decks(None, &group(&air_sets), Vec::new())?;
+        }
+        if !deferred.is_empty() {
+            self.wildlife.defer_loose(&deferred);
         }
         if !fallback.is_empty() {
             self.wildlife.fall_in_grid(&fallback);
         }
         Ok(())
+    }
+}
+
+#[cfg(test)]
+mod partial_edit_tests {
+    use super::super::loose_tests::{block_at, host_3x3, tick, SAND};
+    use mw_world::{BlockPos, AIR};
+
+    #[test]
+    fn partial_cluster_changed_same_frame_defers_and_launches_survivor_as_rigid_body() {
+        let destroyed = BlockPos::new(6, 7, 6);
+        let survivor = BlockPos::new(6, 8, 6);
+        // 模拟同帧先聚类出 [destroyed, survivor]，随后爆炸把 destroyed 炸成空气。
+        let mut st = host_3x3(&[(survivor, SAND)]);
+        assert_eq!(block_at(&st, destroyed), AIR);
+        st.launch_loose(vec![vec![
+            ([destroyed.x, destroyed.y, destroyed.z], SAND),
+            ([survivor.x, survivor.y, survivor.z], SAND),
+        ]])
+        .unwrap();
+        assert_eq!(block_at(&st, survivor), SAND, "未通过校验时不立即改动地形");
+
+        // 下一拍延后重聚类：存活格 survivor 进入刚体物理，不退回逐格落格。
+        let mut saw_rigid = false;
+        for _ in 0..80 {
+            tick(&mut st, 50);
+            if st.decks.yard.as_ref().is_some_and(|y| !y.fleet.is_empty()) {
+                saw_rigid = true;
+            }
+            if block_at(&st, BlockPos::new(6, 1, 6)) == SAND
+                && st.decks.yard.as_ref().unwrap().fleet.is_empty()
+            {
+                break;
+            }
+        }
+        assert!(saw_rigid, "同帧部分格被炸毁后，存活沙块应重聚类走刚体下落");
+        assert_eq!(block_at(&st, survivor), AIR);
+        assert_eq!(block_at(&st, BlockPos::new(6, 1, 6)), SAND);
     }
 }

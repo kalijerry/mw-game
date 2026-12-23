@@ -1,6 +1,6 @@
 //! 结构化动作命令：`agent.action`，经 `VoxelGame::queue_action` 执行并返回结果。
 
-use crate::query::{err, parse_i32_3};
+use crate::query::{err, parse_cell};
 use crate::session::Session;
 use mw_play::{Action, ContainerOp, InvOp};
 use mw_player::FrameInput;
@@ -65,7 +65,7 @@ fn parse_action(s: &Session, req: &Value) -> Result<Action, String> {
         "container" => {
             let pos = req
                 .get("pos")
-                .and_then(parse_i32_3)
+                .and_then(parse_cell)
                 .ok_or_else(|| "container 需要 pos:[x,y,z]".to_owned())?;
             Ok(Action::Container {
                 pos,
@@ -105,7 +105,7 @@ fn parse_action(s: &Session, req: &Value) -> Result<Action, String> {
         "break" => {
             let pos = req
                 .get("pos")
-                .and_then(parse_i32_3)
+                .and_then(parse_cell)
                 .ok_or_else(|| "break 需要 pos:[x,y,z]".to_owned())?;
             Ok(Action::Break {
                 pos,
@@ -115,7 +115,7 @@ fn parse_action(s: &Session, req: &Value) -> Result<Action, String> {
         "use_block" => {
             let pos = req
                 .get("pos")
-                .and_then(parse_i32_3)
+                .and_then(parse_cell)
                 .ok_or_else(|| "use_block 需要 pos:[x,y,z]".to_owned())?;
             Ok(Action::UseBlock {
                 pos,

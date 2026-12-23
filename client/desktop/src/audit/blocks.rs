@@ -4,16 +4,16 @@ use super::Audit;
 use glam::Vec3;
 use mw_player::FrameInput;
 use mw_ui::{Key, Screen};
-use mw_world::{BlockId, BlockPos, BlockRegistry, AIR};
+use mw_world::{BlockId, BlockPos, BlockRegistry, Coord, AIR};
 
 impl Audit {
     /// 玩家前方 2 格、脚下同一层的格子。
     fn front_cell(&self) -> BlockPos {
         let f = self.game.player().body.pos;
         BlockPos::new(
-            f.x.floor() as i32 + 2,
-            f.y.floor() as i32,
-            f.z.floor() as i32,
+            f.x.floor() as Coord + 2,
+            f.y.floor() as Coord,
+            f.z.floor() as Coord,
         )
     }
 

@@ -2,6 +2,7 @@
 //! 盒子之间的内部接缝不画。
 
 use super::Cube;
+use mw_world::Coord;
 
 /// 格内坐标 0..=1 的盒子。
 pub type LocalBox = ([f32; 3], [f32; 3]);
@@ -27,12 +28,12 @@ pub fn bounds(boxes: &[LocalBox]) -> LocalBox {
 }
 
 /// 把画在整格表面的标记（裂纹）缩到 `to` 的表面上。
-pub fn fit(cubes: &mut [Cube], cell: [i32; 3], to: LocalBox) {
+pub fn fit(cubes: &mut [Cube], cell: [Coord; 3], to: LocalBox) {
     for c in cubes {
         for (i, &base) in cell.iter().enumerate() {
             let span = to.1[i] - to.0[i];
-            let local = c.center[i] - f64::from(base);
-            c.center[i] = f64::from(base) + f64::from(to.0[i]) + local * f64::from(span);
+            let local = c.center[i] - base as f64;
+            c.center[i] = base as f64 + f64::from(to.0[i]) + local * f64::from(span);
             // 条纹的厚度保持不变，只缩长宽。
             if c.size[i] > T {
                 c.size[i] *= span;
@@ -42,7 +43,7 @@ pub fn fit(cubes: &mut [Cube], cell: [i32; 3], to: LocalBox) {
 }
 
 /// 给格 `cell` 里的盒子并集画轮廓。
-pub fn outline(cell: [i32; 3], boxes: &[LocalBox], out: &mut Vec<Cube>) {
+pub fn outline(cell: [Coord; 3], boxes: &[LocalBox], out: &mut Vec<Cube>) {
     // 用盒子的边界切出不均匀网格，记下哪些小格被占。
     let grid: [Vec<f32>; 3] = std::array::from_fn(|a| {
         let mut v: Vec<f32> = boxes.iter().flat_map(|b| [b.0[a], b.1[a]]).collect();
@@ -101,9 +102,7 @@ pub fn outline(cell: [i32; 3], boxes: &[LocalBox], out: &mut Vec<Cube>) {
                         let mut size = [T; 3];
                         size[axis] = to - from + T * 2.0;
                         out.push(Cube {
-                            center: std::array::from_fn(|c| {
-                                f64::from(cell[c]) + f64::from(center[c])
-                            }),
+                            center: std::array::from_fn(|c| cell[c] as f64 + f64::from(center[c])),
                             size,
                             color: DARK,
                             glow: 0.0,

@@ -4,6 +4,7 @@
 //! 进入后玩家人物留在原地，受伤、指挥台被拆或打开别的界面时自动退出。
 
 use super::Play;
+use mw_world::{coord, Coord};
 
 mod orders;
 mod panel;
@@ -37,18 +38,18 @@ pub(super) struct Command {
     swallow: bool,
     marks: Marks,
     /// 每块标记的起拖高度与边框各列的地面格，与 `marks` 一一对应。
-    ground: Vec<(i32, Vec<[i32; 3]>)>,
+    ground: Vec<(Coord, Vec<[Coord; 3]>)>,
     /// 下挖、加高的层数减一。
     extra_layers: i32,
 }
 
 struct View {
     rig: Rig,
-    seat: [i32; 3],
+    seat: [Coord; 3],
     health: u32,
     held: HashSet<Key>,
-    hover: Option<[i32; 3]>,
-    drag: Option<[i32; 3]>,
+    hover: Option<[Coord; 3]>,
+    drag: Option<[Coord; 3]>,
 }
 
 impl Command {
@@ -92,7 +93,7 @@ impl Command {
 }
 
 /// 盖在一格顶面上的薄片。
-fn lid(cell: [i32; 3], color: u32, width: f32) -> Cube {
+fn lid(cell: [Coord; 3], color: u32, width: f32) -> Cube {
     Cube {
         center: [
             cell[0] as f64 + 0.5,
@@ -106,8 +107,8 @@ fn lid(cell: [i32; 3], color: u32, width: f32) -> Cube {
 }
 
 /// 区域边框每一列贴着地面的格子。
-fn outline(game: &VoxelGame, area: Area, around: f32) -> Vec<[i32; 3]> {
-    let top = around.floor() as i32 + ABOVE;
+fn outline(game: &VoxelGame, area: Area, around: f32) -> Vec<[Coord; 3]> {
+    let top = around.floor() as Coord + coord(ABOVE);
     area.border()
         .filter_map(|[x, z]| {
             let y = game.surface_below(x, z, top, DEPTH)?;
@@ -181,9 +182,9 @@ impl Play {
         let (right, ahead) = (axis(Key::KeyD, Key::KeyA), axis(Key::KeyW, Key::KeyS));
         let before = v.rig;
         v.rig.pan(right * step, ahead * step);
-        let top = v.rig.focus().y.floor() as i32 + ABOVE;
+        let top = v.rig.focus().y.floor() as Coord + coord(ABOVE);
         let ground = |p: Vec3| {
-            let (x, z) = (p.x.floor() as i32, p.z.floor() as i32);
+            let (x, z) = (p.x.floor() as Coord, p.z.floor() as Coord);
             self.game.surface_below(x, z, top, DEPTH)
         };
         // 还没载入的地方只会看到一片天：往外走时，注视点四周也得有地面才走得过去。

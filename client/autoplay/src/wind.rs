@@ -3,7 +3,7 @@
 use crate::bot::{Bot, Stuck};
 use crate::gather::eye_at;
 use crate::path::mid;
-use mw_world::BlockPos;
+use mw_world::{coord, delta, BlockPos};
 
 /// 至少往上看多少格才算露天。
 const SKY: i32 = 48;
@@ -15,9 +15,9 @@ const GROUND: i32 = 60;
 impl Bot {
     /// 头顶一直到天上都是空的。地面以上没载入的、风机自己占着的都当空的。
     pub(crate) fn open_sky(&self, p: BlockPos) -> bool {
-        (1..=SKY.max(PEAK - p.y)).all(|y| {
+        (1..=SKY.max(delta(coord(PEAK), p.y))).all(|y| {
             let name = self.name(p.offset([0, y, 0]));
-            (name.is_empty() && p.y + y > GROUND)
+            (name.is_empty() && p.y + coord(y) > coord(GROUND))
                 || name.ends_with(":air")
                 || name.starts_with("base:body_")
         })

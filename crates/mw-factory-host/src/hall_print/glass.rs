@@ -10,6 +10,7 @@ pub(super) const GLASS: HallPrint = HallPrint {
     terminal: [2, 1, 1],
     last: [95, 12, 23],
     shell,
+    rooms: None,
     fixtures: &[
         ([9, 1, 8], "plant_loader"),
         ([13, 1, 8], "glass_batcher_t4"),
