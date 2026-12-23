@@ -1,12 +1,11 @@
 //! 全景声桌面接线测试：六方向封闭度、设置同步、俯仰角传递与混响响应。
 
-use super::{surroundings, Sfx};
+use super::{surroundings, tests::rig, Sfx};
 use mw_audio::{Backend, Play, Sound, SoundTable, SpatialMode, Surface};
 use mw_play::{FxEvent, VoxelGame};
 use mw_player::FrameInput;
-use mw_stream::StreamConfig;
 use mw_ui::settings::audio::SpatialAudioMode;
-use mw_world::{BlockPos, BlockRegistry, Coord};
+use mw_world::{BlockPos, BlockRegistry, Coord, AIR};
 use std::{cell::RefCell, f32::consts::FRAC_PI_4, rc::Rc};
 
 struct Log(Rc<RefCell<Vec<Play>>>);
@@ -15,18 +14,6 @@ impl Backend for Log {
     fn play(&mut self, p: &Play) {
         self.0.borrow_mut().push(p.clone());
     }
-}
-
-fn rig() -> (VoxelGame, Sfx, Rc<RefCell<Vec<Play>>>) {
-    let cfg = StreamConfig {
-        radius_h: 2,
-        radius_v: 1,
-        threads: 2,
-        ..StreamConfig::default()
-    };
-    let log = Rc::new(RefCell::new(Vec::new()));
-    let sfx = Sfx::new(SoundTable::default(), Box::new(Log(log.clone())));
-    (VoxelGame::new(11, cfg).unwrap(), sfx, log)
 }
 
 fn emit_splash_at(
@@ -128,11 +115,13 @@ fn apply_settings_syncs_all_spatial_audio_modes() {
 
 #[test]
 fn update_forwards_pitch_enclosure_and_spatial_mode_to_plays() {
-    let (mut game, mut sfx, log) = rig();
+    let mut game = rig::client();
+    let log = Rc::new(RefCell::new(Vec::new()));
+    let mut sfx = Sfx::new(SoundTable::default(), Box::new(Log(log.clone())));
+    // 高空全露天：探测半径内的区块全装成空气。
+    rig::arrive(&mut game, [0.5, 180.0, 0.5], -1..=1, 10..=12, |_| AIR);
     game.player_mut().body.can_fly = true;
     game.player_mut().body.flying = true;
-    // 先置身于高空全露天位置，并等待所在区块加载完成，确保周围探测半径内全是空气。
-    game.player_mut().teleport(glam::Vec3::new(0.5, 180.0, 0.5));
     game.player_mut().look.yaw = 0.0;
     game.player_mut().look.pitch = 0.0;
     let mut base_out = game.frame(&FrameInput::default(), 1.0 / 60.0);
@@ -140,16 +129,9 @@ fn update_forwards_pitch_enclosure_and_spatial_mode_to_plays() {
         .as_vec3()
         .to_array();
     let [ex, ey, ez] = eye.map(|v| v.floor() as Coord);
-    for _ in 0..500 {
-        base_out = game.frame(&FrameInput::default(), 1.0 / 60.0);
-        if game.block(BlockPos::new(ex, ey, ez)).is_some() && game.stream_is_idle() {
-            break;
-        }
-        std::thread::sleep(std::time::Duration::from_millis(2));
-    }
     assert_eq!(
         game.block(BlockPos::new(ex, ey, ez)),
-        Some(mw_world::AIR),
+        Some(AIR),
         "测试眼位所在区块应已加载且为空气"
     );
     let above = [eye[0], eye[1] + 5.0, eye[2]];

@@ -10,12 +10,16 @@
 
 mod cheats;
 mod create;
+mod discovery;
+mod lan;
 mod ticker;
 mod web;
 mod world;
 
 pub use cheats::{load_cheats, save_cheats};
 pub use create::create;
+pub use discovery::{discover, Discovery, Found};
+pub use lan::{is_lan, lan_address, LanOptions, DEFAULT_PORT};
 /// 在空目录里建一个按种子生成的新世界，返回出生点。开发工具开临时世界用。
 pub use mw_network::authority::create_world;
 pub use mw_network::authority::NewWorldSpec;
@@ -115,6 +119,9 @@ pub struct LocalHost {
     asked: Option<Range>,
     ticket: [u8; 32],
     ticker: Option<Ticker>,
+    /// 局域网开放用的认证，关着时谁也进不来。
+    guests: Arc<mw_accounts::Offline>,
+    lan: Option<lan::Lan>,
     /// 最后才放开。
     _lock: SaveLock,
 }
@@ -135,7 +142,8 @@ impl LocalHost {
         let near = [-1, 0, 2].map(|dy| BlockPos::new(x, y.saturating_add(dy), z).chunk());
         let mut ticket = [0; 32];
         aws_lc_rs::rand::fill(&mut ticket).map_err(|_| "no random source".to_owned())?;
-        let grants = AuthorityGrants::for_owner(&ticket, &cfg.name, near.into())
+        let guests = lan::guests(&cfg.dir)?;
+        let grants = AuthorityGrants::for_host(&ticket, &cfg.name, near.into(), guests.clone())
             .map_err(|e| format!("{e:#}"))?;
         cfg.range.apply(&grants);
         let cheats = load_cheats(&cfg.dir);
@@ -148,6 +156,7 @@ impl LocalHost {
         let ticker = Ticker::start(Arc::clone(&service), cfg.dir.clone(), cfg.autosave, switch)
             .inspect_err(|_| service.close())?;
         web::announce(&service);
+        lan::watch_online(&guests, &service);
         Ok(Self {
             dir: cfg.dir,
             service,
@@ -155,6 +164,8 @@ impl LocalHost {
             asked: None,
             ticket,
             ticker: Some(ticker),
+            guests,
+            lan: None,
             _lock: lock,
         })
     }
@@ -243,6 +254,8 @@ impl LocalHost {
         let Some(ticker) = self.ticker.take() else {
             return Vec::new();
         };
+        // 先让局域网里的人断开，之后的存档里就是他们最后的样子。
+        self.close_lan();
         let mut problems = ticker.stop();
         let saved = self.save();
         self.service.close();

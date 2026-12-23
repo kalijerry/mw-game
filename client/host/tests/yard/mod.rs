@@ -77,6 +77,12 @@ impl Yard {
         yard
     }
 
+    /// 这个世界的方块表。
+    #[allow(dead_code)] // 各测试目标只用到一部分。
+    pub fn blocks(&self) -> Arc<Registry> {
+        self.blocks.clone()
+    }
+
     /// 收事件直到 `done`；超时即失败。
     pub fn until(&mut self, what: &str, mut done: impl FnMut(&Self, &SessionEvent) -> bool) {
         let start = Instant::now();
