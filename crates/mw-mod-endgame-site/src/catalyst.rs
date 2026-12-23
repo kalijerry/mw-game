@@ -139,6 +139,13 @@ impl CatalystSite {
         })
     }
 
+    /// `pos` 处是不是某座成形熔炉的料口或液口。
+    pub fn is_hatch(&self, pos: BlockPos) -> bool {
+        let rows = self.forges.rows.read().unwrap_or_else(|e| e.into_inner());
+        rows.values()
+            .any(|r| r.hatches.iter().any(|h| h.is_at(pos)))
+    }
+
     /// 点上或退掉 `pos` 处熔炉的一个节点。
     pub fn toggle_node(&mut self, pos: BlockPos, node: Node) -> bool {
         let mut rows = self.forges.rows.write().unwrap_or_else(|e| e.into_inner());

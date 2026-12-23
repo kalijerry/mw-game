@@ -186,6 +186,18 @@ fn a_formed_forge_runs_two_batches_from_its_separate_ports() {
     }
 }
 
+/// 料口和液口没有配方是正常的，窗口不该叫玩家去选配方。
+#[test]
+fn hatch_windows_point_at_the_controller() {
+    let mut s = Site::open(None);
+    s.build(true);
+    s.run(2000);
+    for d in [ITEM_IN, ITEM_OUT, FLUID_IN, RESIDUE] {
+        let window = s.state.machine_window(at(d), 0).unwrap();
+        assert_eq!(window.reason, 29, "{d:?}");
+    }
+}
+
 #[test]
 fn a_batch_pauses_without_power_and_survives_save_and_load() {
     let dir = std::env::temp_dir().join(format!("mw-catalyst-{}", std::process::id()));
