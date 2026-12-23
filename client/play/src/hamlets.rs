@@ -114,12 +114,12 @@ mod tests {
         assert_eq!(sup, sites + 1);
         assert!(!fr_names.contains(&"hamlets"));
 
-        // 双端共享的实测站点区块（seed=2026）；锁定 standard 与 frontier 摘要以验证一致性与生效性。
+        // 双端共享的实测站点区块（seed=2026）；standard 锁定不变，frontier 已随 S2 接入 Pass B/E/F 更新。
         let probe = ChunkPos::new(-62, 4, 42);
         let std_digest = site_chunk_digest(&std_gen, probe);
         let fr_digest = site_chunk_digest(&fr_gen, probe);
         assert_eq!(std_digest, 0x6f06_2f1d_8bb5_cf40);
-        assert_eq!(fr_digest, 0x93e2_6271_4469_536b);
+        assert_eq!(fr_digest, 0xfa16_b301_c7b0_60d5);
         assert_ne!(std_digest, fr_digest);
     }
 }

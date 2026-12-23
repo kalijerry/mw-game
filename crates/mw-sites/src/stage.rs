@@ -126,12 +126,31 @@ impl Stage for SiteStage {
                     }
                 }
             }
-            // Pass F：对非淹没站点内部执行区块级安全守卫（保护 UNBREAKABLE）。
-            let mut wctx =
-                WeatherCtx::new(ctx.seed, age, site.metrics.dominant_biome, &self.palette);
-            wctx.interior_bounds = Some(site.bounds);
-            wctx.underground = site.tier == Tier::Dungeon;
-            guard_chunk_safety(chunk, &wctx);
+            // Pass F：仅对当前区块内实际开挖（Pass::Excavate）室内空腔执行安全守卫，
+            // 保护所有 Fixtures 与 UNBREAKABLE，避免误清建筑外自然河道或沙滩。
+            let mut exc_min = [i64::MAX; 3];
+            let mut exc_max = [i64::MIN; 3];
+            let mut has_exc = false;
+            let mut protected = std::collections::BTreeSet::new();
+            for op in ops {
+                if op.pass == Pass::Fixtures {
+                    protected.insert(op.world);
+                } else if op.pass == Pass::Excavate {
+                    has_exc = true;
+                    for a in 0..3 {
+                        exc_min[a] = exc_min[a].min(op.world[a]);
+                        exc_max[a] = exc_max[a].max(op.world[a]);
+                    }
+                }
+            }
+            if has_exc {
+                let mut wctx =
+                    WeatherCtx::new(ctx.seed, age, site.metrics.dominant_biome, &self.palette);
+                wctx.protected_positions = protected;
+                wctx.interior_bounds = Some([exc_min, exc_max]);
+                wctx.underground = site.tier == Tier::Dungeon;
+                guard_chunk_safety(chunk, &wctx);
+            }
         }
     }
 }
