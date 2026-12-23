@@ -115,8 +115,8 @@ pub use {
     mw_logistics::tag_look::{TagLook, NAME_MAX},
     mw_mod_structure::kiln_bricks,
     mw_packs::{
-        gap_cell, parse_put, parse_station_valve, parse_take, SiteAction, SitePage, SiteValue,
-        LAB_TERMINAL_BLOCK, SCRAM_ALL, SWITCH_OFF, SWITCH_ON,
+        gap_cell, parse_put, parse_station_core, parse_station_valve, parse_take, SiteAction,
+        SitePage, SiteValue, LAB_TERMINAL_BLOCK, SCRAM_ALL, SWITCH_OFF, SWITCH_ON,
     },
 };
 #[cfg(feature = "vault")]

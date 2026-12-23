@@ -85,7 +85,7 @@ impl ChunkAnchors {
                 return Err(AnchorError::Corrupt("维度标识为空".into()));
             }
             let pos = r.pos().map_err(AnchorError::Corrupt)?;
-            if !in_horizontal_bounds(i64::from(pos.x), i64::from(pos.z)) {
+            if !in_horizontal_bounds(pos.x, pos.z) {
                 return Err(AnchorError::Corrupt(format!(
                     "坐标越界：({}, {}, {})",
                     pos.x, pos.y, pos.z

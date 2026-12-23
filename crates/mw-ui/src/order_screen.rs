@@ -103,6 +103,11 @@ impl OrderScreen {
         &self.page
     }
 
+    /// 仅数量输入页拦截字母与退格键，计划预览与订单进度页释放窗口热键。
+    pub fn typing(&self) -> bool {
+        matches!(self.page, OrderPage::Amount)
+    }
+
     pub fn show_plan(&mut self, lines: Vec<PlanLine>, ready: bool) {
         self.page = OrderPage::Plan { lines, ready };
         self.first = 0;

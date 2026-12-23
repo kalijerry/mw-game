@@ -108,7 +108,7 @@ pub fn run(path: &Path, file: &Path, compat: bool, tier: Tier) -> Result<(), Str
         let key =
             CellVec::from_array(p.at.map(|v| v as Coord)).div_euclid(CellVec::splat(coord(CHUNK)));
         let mesh = meshes.entry(key.to_array()).or_insert_with(|| ChunkMesh {
-            key: key.to_array().map(|v| v as i64),
+            key: key.to_array().map(|v| v),
             ..Default::default()
         });
         mesh.revision += 1_000_000;

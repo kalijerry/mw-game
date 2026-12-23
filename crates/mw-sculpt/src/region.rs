@@ -25,7 +25,7 @@ impl Region {
     /// 选区在 `[x, y, z]` 三轴上的格数（含端点）。
     pub fn size(&self) -> [u32; 3] {
         let span = |lo: Coord, hi: Coord| -> u32 {
-            let d = i64::from(hi) - i64::from(lo) + 1;
+            let d = hi - lo + 1;
             u32::try_from(d.max(0)).unwrap_or(u32::MAX)
         };
         [
@@ -142,12 +142,12 @@ pub fn expand(a: BlockPos, b: BlockPos, amount: i32, dir: Direction) -> (BlockPo
     let mut r = Region::from_corners(a, b);
     let d = i64::from(amount);
     match dir {
-        Direction::East => r.max.x = at_least(i64::from(r.max.x) + d, i64::from(r.min.x)),
-        Direction::West => r.min.x = at_most(i64::from(r.min.x) - d, i64::from(r.max.x)),
-        Direction::Up => r.max.y = at_least(i64::from(r.max.y) + d, i64::from(r.min.y)),
-        Direction::Down => r.min.y = at_most(i64::from(r.min.y) - d, i64::from(r.max.y)),
-        Direction::South => r.max.z = at_least(i64::from(r.max.z) + d, i64::from(r.min.z)),
-        Direction::North => r.min.z = at_most(i64::from(r.min.z) - d, i64::from(r.max.z)),
+        Direction::East => r.max.x = at_least(r.max.x + d, r.min.x),
+        Direction::West => r.min.x = at_most(r.min.x - d, r.max.x),
+        Direction::Up => r.max.y = at_least(r.max.y + d, r.min.y),
+        Direction::Down => r.min.y = at_most(r.min.y - d, r.max.y),
+        Direction::South => r.max.z = at_least(r.max.z + d, r.min.z),
+        Direction::North => r.min.z = at_most(r.min.z - d, r.max.z),
     }
     (r.min, r.max)
 }
@@ -157,12 +157,12 @@ pub fn contract(a: BlockPos, b: BlockPos, amount: i32, dir: Direction) -> (Block
     let mut r = Region::from_corners(a, b);
     let d = i64::from(amount);
     match dir {
-        Direction::East => r.min.x = at_most(i64::from(r.min.x) + d, i64::from(r.max.x)),
-        Direction::West => r.max.x = at_least(i64::from(r.max.x) - d, i64::from(r.min.x)),
-        Direction::Up => r.min.y = at_most(i64::from(r.min.y) + d, i64::from(r.max.y)),
-        Direction::Down => r.max.y = at_least(i64::from(r.max.y) - d, i64::from(r.min.y)),
-        Direction::South => r.min.z = at_most(i64::from(r.min.z) + d, i64::from(r.max.z)),
-        Direction::North => r.max.z = at_least(i64::from(r.max.z) - d, i64::from(r.min.z)),
+        Direction::East => r.min.x = at_most(r.min.x + d, r.max.x),
+        Direction::West => r.max.x = at_least(r.max.x - d, r.min.x),
+        Direction::Up => r.min.y = at_most(r.min.y + d, r.max.y),
+        Direction::Down => r.max.y = at_least(r.max.y - d, r.min.y),
+        Direction::South => r.min.z = at_most(r.min.z + d, r.max.z),
+        Direction::North => r.max.z = at_least(r.max.z - d, r.min.z),
     }
     (r.min, r.max)
 }
@@ -175,16 +175,8 @@ pub fn shift(a: BlockPos, b: BlockPos, amount: i32, dir: Direction) -> (BlockPos
     let dx = i64::from(sx) * d;
     let dy = i64::from(sy) * d;
     let dz = i64::from(sz) * d;
-    let min = BlockPos::new(
-        sat(i64::from(r.min.x) + dx),
-        sat(i64::from(r.min.y) + dy),
-        sat(i64::from(r.min.z) + dz),
-    );
-    let max = BlockPos::new(
-        sat(i64::from(r.max.x) + dx),
-        sat(i64::from(r.max.y) + dy),
-        sat(i64::from(r.max.z) + dz),
-    );
+    let min = BlockPos::new(sat(r.min.x + dx), sat(r.min.y + dy), sat(r.min.z + dz));
+    let max = BlockPos::new(sat(r.max.x + dx), sat(r.max.y + dy), sat(r.max.z + dz));
     (min, max)
 }
 
@@ -223,14 +215,14 @@ pub fn outset(a: BlockPos, b: BlockPos, amount: i32, horiz_only: bool) -> (Block
 
 fn outset_i64(a: BlockPos, b: BlockPos, d: i64, horiz_only: bool) -> (BlockPos, BlockPos) {
     let r = Region::from_corners(a, b);
-    let min_x = sat(i64::from(r.min.x) - d);
-    let max_x = sat(i64::from(r.max.x) + d);
-    let min_z = sat(i64::from(r.min.z) - d);
-    let max_z = sat(i64::from(r.max.z) + d);
+    let min_x = sat(r.min.x - d);
+    let max_x = sat(r.max.x + d);
+    let min_z = sat(r.min.z - d);
+    let max_z = sat(r.max.z + d);
     let (min_y, max_y) = if horiz_only {
         (r.min.y, r.max.y)
     } else {
-        (sat(i64::from(r.min.y) - d), sat(i64::from(r.max.y) + d))
+        (sat(r.min.y - d), sat(r.max.y + d))
     };
     (
         BlockPos::new(min_x, min_y, min_z),
@@ -239,7 +231,7 @@ fn outset_i64(a: BlockPos, b: BlockPos, d: i64, horiz_only: bool) -> (BlockPos, 
 }
 
 fn shrink_axis(lo: Coord, hi: Coord, d: i64) -> (Coord, Coord) {
-    let (lo64, hi64) = (i64::from(lo), i64::from(hi));
+    let (lo64, hi64) = (lo, hi);
     let nlo = lo64 + d;
     let nhi = hi64 - d;
     if nlo > nhi {
@@ -253,7 +245,7 @@ fn shrink_axis(lo: Coord, hi: Coord, d: i64) -> (Coord, Coord) {
 
 /// 夹到坐标类型装得下的范围。
 fn sat(v: i64) -> Coord {
-    v.clamp(i64::from(Coord::MIN), i64::from(Coord::MAX)) as Coord
+    v.clamp(Coord::MIN, Coord::MAX) as Coord
 }
 
 fn at_least(v: i64, lo: i64) -> Coord {

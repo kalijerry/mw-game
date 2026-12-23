@@ -165,7 +165,7 @@ impl Looked {
             item,
             target: Target {
                 block,
-                pos: pos.map(|v| v as i64),
+                pos: pos.map(|v| v),
             },
         }
     }

@@ -164,7 +164,7 @@ mod tests {
         for cy in cy0..=cy0 + 2 {
             let mut s = Slab::new(ChunkPos::new(cx, cy, cz), AIR);
             apply_bridge(&ctx, &mut s);
-            for y in cy as i64 * 16..(cy as i64 + 1) * 16 {
+            for y in cy * 16..(cy + 1) * 16 {
                 if let Some(b) = s.get(mx, y, mz).filter(|&b| b != AIR) {
                     assert!(!is_falling(&palette, b));
                     a_lo = a_lo.min(y);

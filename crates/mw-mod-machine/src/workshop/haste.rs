@@ -1,7 +1,7 @@
 //! 按区域加速机器。区域由宿主每步给出；区域或机器数变了才重新标记，不每步扫全厂。
 
 use super::Workshop;
-use mw_world::BlockPos;
+use mw_world::{BlockPos, Coord};
 use std::collections::BTreeMap;
 
 /// 一块加速区域：中心周围 `radius` 格的立方体，新批次快 `pct`%。
@@ -25,7 +25,7 @@ pub(super) struct Haste {
 
 impl HasteZone {
     fn covers(&self, p: BlockPos) -> bool {
-        let near = |a, b| (i64::from(a) - i64::from(b)).unsigned_abs() <= u64::from(self.radius);
+        let near = |a: Coord, b: Coord| a.abs_diff(b) <= u64::from(self.radius);
         near(p.x, self.center.x) && near(p.y, self.center.y) && near(p.z, self.center.z)
     }
 }

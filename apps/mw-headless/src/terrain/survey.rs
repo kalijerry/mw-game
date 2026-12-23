@@ -41,11 +41,7 @@ impl Query {
             .filter(|t| (1..=3).contains(t))
             .ok_or("探测器等级无效")?;
         let r = DETECTOR_RANGE[tier - 1];
-        let coord = |x: &str| {
-            x.parse::<Coord>()
-                .map(i64::from)
-                .map_err(|_| "勘探坐标越界")
-        };
+        let coord = |x: &str| x.parse::<Coord>().map_err(|_| "勘探坐标越界");
         let (x, z) = (coord(x)?, coord(z)?);
         let mut sample = Sample::default();
         let gen = source.gen.region(version, "home").ok_or("缺少本土生成器")?;

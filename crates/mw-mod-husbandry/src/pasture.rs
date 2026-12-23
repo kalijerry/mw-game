@@ -74,7 +74,7 @@ pub fn species_index(name: &str) -> Option<u16> {
 
 fn dist_sq_mm(pos: PenPos, mm: [Coord; 3]) -> i64 {
     // 隔着大半个世界的两点平方会溢出，封顶即可，仍远大于任何活动半径。
-    let d = |p: Coord, off: i64, v: Coord| i64::from(v) - (i64::from(p) * 1_000 + off);
+    let d = |p: Coord, off: i64, v: Coord| v - (p * 1_000 + off);
     let (dx, dy, dz) = (
         d(pos[0], 500, mm[0]),
         d(pos[1], 0, mm[1]),

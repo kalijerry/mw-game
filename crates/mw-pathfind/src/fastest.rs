@@ -93,7 +93,7 @@ fn heuristic(c: Cell, to: Option<Cell>, min_ms: u32) -> u64 {
     let Some(goal) = to else { return 0 };
     c.iter()
         .zip(goal)
-        .map(|(&a, b)| u64::from(a.abs_diff(b)))
+        .map(|(&a, b)| a.abs_diff(b))
         .sum::<u64>()
         .saturating_mul(min_ms.into())
 }
