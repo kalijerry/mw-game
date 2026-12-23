@@ -8,14 +8,16 @@ use mw_net::{
     CommandFailure, LocalConfig, NetSession, PlayerPose, PredictionId, RemoteChunkSource,
     SessionEvent, SessionState,
 };
-use mw_network::authority::{AuthorityConfig, AuthorityGrants, AuthorityService, OWNER};
+use mw_network::authority::{AuthorityConfig, AuthorityGrants, AuthorityService};
 use mw_play::{DamageSource, RemoteCmd, Tell, VoxelGame};
 use mw_scene::voxel::models::Models;
 use mw_stream::StreamConfig;
 use mw_world::{BlockPos, Coord};
 use std::{collections::BTreeMap, path::Path, sync::Arc};
 
+mod query;
 mod vault;
+mod view;
 pub use vault::VaultReply;
 
 /// 本机玩家的票据。服务只在进程内，不对外。
@@ -83,7 +85,7 @@ impl Headless {
         let near = [-1, 0, 2].map(|dy| BlockPos::new(x, y + dy, z).chunk());
         let grants =
             AuthorityGrants::for_owner(&TICKET, "me", near.into()).map_err(|e| format!("{e:#}"))?;
-        grants.set_host(OWNER, cheats);
+        view::set_host(&grants, cheats, &view);
         let auth = AuthorityService::open(AuthorityConfig::from_saved(dir, grants))
             .map_err(|e| format!("{e:#}"))?;
         let packs = auth.requirements().clone();
@@ -153,19 +155,6 @@ impl Headless {
     /// 发一行斜杠指令。
     pub fn server_command(&self, line: String) {
         self.session.send_server_command(line);
-    }
-
-    /// 向服务端要一次机器内容。
-    pub fn query_machine(&mut self, pos: [Coord; 3]) {
-        self.machine = None;
-        self.session.query_machine(pos);
-    }
-
-    /// 向服务端要一次容器内容。
-    pub fn query_chest(&mut self, pos: [Coord; 3]) {
-        self.chest = None;
-        self.chest_wait += 1;
-        self.session.query_chest(pos);
     }
 
     /// 收下服务端发来的东西，装进游戏和背包。一帧之前调用。
@@ -260,6 +249,9 @@ impl Headless {
             ..Default::default()
         }));
         self.session.set_loaded_chunks(game.loaded_chunks());
+        // 和桌面端一样每帧交出手里已有的载具和按键，服务端才会回载具画面。
+        self.session.ask_vehicles(game.vehicle_ask());
+        self.session.steer(game.helm_ask());
         let (session, pending) = (&self.session, &mut self.pending);
         game.send_remote_edits(|pos, block, click| {
             let pos = [pos.x, pos.y, pos.z];

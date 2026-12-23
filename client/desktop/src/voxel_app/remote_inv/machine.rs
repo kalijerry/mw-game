@@ -2,7 +2,7 @@
 //! 命令落定后重新查询，覆盖本机预测。窗口开着时还按固定间隔刷新，进度与状态才会动。
 
 use super::RemoteInv;
-use crate::voxel_app::Play;
+use crate::voxel_app::wire::Wire;
 use crate::voxel_ui::{MachineCmd, VoxelUi};
 use mw_net::{NetSession, SessionCmd};
 use mw_play::Tell;
@@ -135,7 +135,7 @@ fn send_all(session: &NetSession, inv: &mut RemoteInv, cmds: Vec<MachineCmd>, te
     }
 }
 
-impl Play {
+impl Wire<'_> {
     /// 服务端机器窗口内容到了：本机正等着就开窗，窗口开着同一台且命令都落定了就刷新。
     pub(in crate::voxel_app) fn on_machine_contents(
         &mut self,
@@ -147,7 +147,8 @@ impl Play {
             Ok(true) => return,
             Ok(false) => {}
             Err(e) => {
-                self.push_notice(tr_args("desk.net.machine_failed", &[("error", &e)]));
+                self.notices
+                    .push(tr_args("desk.net.machine_failed", &[("error", &e)]));
                 return;
             }
         }
@@ -158,30 +159,31 @@ impl Play {
             Ok((_, inner)) => (!inner.is_empty()).then(|| inner.to_vec()),
             Err(_) => Some(d),
         });
-        let open = self.remote_inv.machine_arrived(pos);
+        let open = self.inv.machine_arrived(pos);
         if self.run_quick(pos, data.as_deref()) {
             return;
         }
         // 还有命令在途时，窗口里的内容比这份旧快照新；落定后会再取一次。
-        let refresh = self.vui.open_machine_pos() == Some(pos) && self.remote_inv.machine_settled();
+        let refresh = self.vui.open_machine_pos() == Some(pos) && self.inv.machine_settled();
         if !open && !refresh {
             return;
         }
         let Some(data) = data else {
             // 右键的不是机器：不开窗，改试一次通用的“使用方块”；窗口开着的机器没了就关窗。
             if open && self.game.is_aboard(pos) {
-                self.push_notice(tr("play.vehicle.idle"));
+                self.notices.push(tr("play.vehicle.idle"));
             } else if open {
-                self.remote_inv.machine_not_found(pos);
+                self.inv.machine_not_found(pos);
             }
             if refresh {
                 self.vui.close_remote_machine();
-                self.push_notice(tr("desk.net.machine_gone"));
+                self.notices.push(tr("desk.net.machine_gone"));
             }
             return;
         };
-        if let Err(e) = self.vui.adopt_remote_machine(&self.game, pos, &data, open) {
-            self.push_notice(tr_args("desk.net.machine_failed", &[("error", &e)]));
+        if let Err(e) = self.vui.adopt_remote_machine(self.game, pos, &data, open) {
+            self.notices
+                .push(tr_args("desk.net.machine_failed", &[("error", &e)]));
         }
     }
 
@@ -191,18 +193,16 @@ impl Play {
             return false;
         };
         for note in notes {
-            self.push_notice(note);
+            self.notices.push(note);
         }
         let at = [pos.x, pos.y, pos.z];
-        if let Some(session) = &self.net {
-            let cmds = cmds.into_iter().map(|c| MachineCmd {
-                pos: at,
-                kind: c.kind,
-                item: c.item,
-                count: c.count,
-            });
-            send_all(session, &mut self.remote_inv, cmds.collect(), Tell::Fail);
-        }
+        let cmds = cmds.into_iter().map(|c| MachineCmd {
+            pos: at,
+            kind: c.kind,
+            item: c.item,
+            count: c.count,
+        });
+        send_all(self.session, self.inv, cmds.collect(), Tell::Fail);
         true
     }
 
@@ -212,9 +212,10 @@ impl Play {
             .remote_quick_failed(BlockPos::new(pos[0], pos[1], pos[2]));
         self.vui.close_lock_target(pos);
         self.vui.cover_failed(BlockPos::new(pos[0], pos[1], pos[2]));
-        self.remote_inv
+        self.inv
             .machine_failed(BlockPos::new(pos[0], pos[1], pos[2]));
-        self.push_notice(tr_args("desk.net.machine_failed", &[("error", error)]));
+        self.notices
+            .push(tr_args("desk.net.machine_failed", &[("error", error)]));
     }
 }
 
