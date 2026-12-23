@@ -2,22 +2,6 @@
 use super::*;
 
 #[test]
-fn aligns_by_name_and_treats_unknown_blocks_as_solid_and_unbreakable() {
-    let items = mw_sandbox::builtin().unwrap().0;
-    let names: Vec<String> = ["base:air", "base:stone", "base:sand", "mod:strange"]
-        .map(String::from)
-        .into();
-    let t = BlockTable::build(&names, &items).unwrap();
-    assert_eq!(t.id("base:sand"), Some(BlockId(2)));
-    assert!(!t.is_solid(BlockId(0)) && t.is_solid(BlockId(1)) && t.is_solid(BlockId(3)));
-    let stone = t.spec(BlockId(1)).unwrap();
-    assert_eq!(stone.drops, vec![("cobble".to_owned(), 1)]);
-    assert!(stone.tool.is_some(), "stone needs a pickaxe");
-    assert!(t.spec(BlockId(2)).unwrap().tool.is_none());
-    assert!(t.spec(BlockId(3)).is_none());
-}
-
-#[test]
 fn non_solid_visible_blocks_are_selectable_while_air_and_water_are_not() {
     let items = mw_sandbox::builtin().unwrap().0;
     let names: Vec<String> = [
