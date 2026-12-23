@@ -4,9 +4,10 @@
 
 use crate::replay::sim_tick_from_ms;
 use crate::session::Session;
+use mw_play::Mode;
 use mw_playtest::{CrosshairTarget, EgocentricState};
 use mw_world::{BlockPos, Coord};
-use serde_json::Value;
+use serde_json::{json, Value};
 
 /// 从当前会话构造自我中心感知状态（坐标统一使用 64 位 [`Coord`]）。
 pub fn snapshot(s: &Session) -> EgocentricState {
@@ -47,6 +48,27 @@ pub fn to_json(s: &Session) -> Value {
     serde_json::to_value(snapshot(s)).unwrap_or(Value::Null)
 }
 
+/// `authentic` 模式下裁剪后的状态视图：仅返回 `egocentric` 与非泄露环境摘要。
+///
+/// 不输出原始 `player.pos`/`player.vel`、`target.pos` 与内部实体 ID `target_actor.id`。
+pub fn authentic_state_json(s: &Session) -> Value {
+    let ego = snapshot(s);
+    let env = s.game.environment_view();
+    let mode = match s.mode {
+        Mode::Survival => "survival",
+        Mode::Creative => "creative",
+    };
+    let screen = ego.active_screen.as_deref().unwrap_or("playing").to_owned();
+    json!({
+        "mode": mode,
+        "screen": screen,
+        "egocentric": ego,
+        "game_time_ms": s.clock_ms(),
+        "day_time": env.phase_ms,
+        "weather": env.weather,
+    })
+}
+
 fn crosshair_target(s: &Session) -> Option<CrosshairTarget> {
     let p = s.game.player();
     let reach = p.cfg.reach;
@@ -65,6 +87,7 @@ fn crosshair_target(s: &Session) -> Option<CrosshairTarget> {
     let dir = p.look.direction().to_array();
     let hit = s.game.hit_actor(eye, dir, reach)?;
     let pos = p.body.pos;
+    // 命中实体时 CrosshairTarget 无独立实体坐标字段，回退为玩家当前格坐标（不泄露实体数字 ID）。
     Some(CrosshairTarget {
         block_pos: [
             pos.x.floor() as Coord,

@@ -91,6 +91,17 @@ fn to_net_mode(choice: ConnectMode) -> Mode {
     }
 }
 
+/// 空密码被账号服务器拒绝时，直接说要填密码。
+fn refused(error: SignInError, password: &str, mode: ConnectMode, port: u16) -> String {
+    match error {
+        SignInError::Rejected(AuthError::Credentials) if password.is_empty() => {
+            tr("desk.net.need_password")
+        }
+        other => message(other, mode, port),
+    }
+}
+
+#[allow(clippy::too_many_arguments)]
 fn authenticate(
     target: SocketAddr,
     save_key: &str,
@@ -99,54 +110,79 @@ fn authenticate(
     invite: &str,
     register: bool,
     choice: ConnectMode,
+    lan: bool,
 ) -> Result<RemoteConfig, SignInError> {
     let mode = to_net_mode(choice);
     let entries = saved::load();
     // 指纹按地址或房间码键记：同一服务器上的其他账号也沿用，第一次见到才现取。
-    let pin = match entries.iter().find(|e| e.addr == save_key) {
-        Some(entry) => entry.pin.clone(),
+    let saved_pin = entries
+        .iter()
+        .find(|e| e.addr == save_key)
+        .map(|e| e.pin.clone());
+    let mut pin = match &saved_pin {
+        Some(pin) => pin.clone(),
         None => server_fingerprint(target, mode)?,
     };
-    check_build(target, mode, &pin, client_build())?;
-    let token = if password.is_empty() && !register {
-        let token = entries
-            .iter()
-            .find(|e| e.addr == save_key && e.name == name)
-            .and_then(|e| e.token)
-            .ok_or(SignInError::Expired)?;
-        if let Err(error) = check_token(target, mode, &pin, token) {
-            if error == SignInError::Expired {
-                saved::remember(save_key, name, &pin, None, choice);
-            }
-            return Err(error);
+    let mut remembered = entries
+        .iter()
+        .find(|e| e.addr == save_key && e.name == name)
+        .and_then(|e| e.token);
+    match check_build(target, mode, &pin, client_build()) {
+        // 局域网里换一台机器开服，地址可能还是那个。没填密码时不带任何秘密过去，
+        // 重新认一次；记住的凭证是给原来那台的，不能交给它。
+        Err(SignInError::ServerChanged) if lan && password.is_empty() => {
+            pin = server_fingerprint(target, mode)?;
+            remembered = None;
+            check_build(target, mode, &pin, client_build())?;
         }
-        token
+        other => other?,
+    }
+    if let (Some(token), true) = (remembered, password.is_empty() && !register) {
+        match check_token(target, mode, &pin, token) {
+            Ok(()) => return Ok(entered(save_key, name, target, pin, token, mode, choice)),
+            // 过期了：局域网开放的世界不要密码，往下当第一次进。
+            Err(SignInError::Expired) => saved::remember(save_key, name, &pin, None, choice),
+            Err(error) => return Err(error),
+        }
+    }
+    let kind = if register {
+        Kind::Register
     } else {
-        let kind = if register {
-            Kind::Register
-        } else {
-            Kind::Login
-        };
-        let request = Request {
-            kind,
-            name,
-            password,
-            invite,
-        };
-        sign_in(target, mode, &pin, &request)?
+        Kind::Login
     };
+    let request = Request {
+        kind,
+        name,
+        password,
+        invite,
+    };
+    let token = sign_in(target, mode, &pin, &request)?;
+    Ok(entered(save_key, name, target, pin, token, mode, choice))
+}
+
+/// 记住这次的登录，交出连接配置。
+fn entered(
+    save_key: &str,
+    name: &str,
+    target: SocketAddr,
+    pin: String,
+    token: [u8; 32],
+    mode: Mode,
+    choice: ConnectMode,
+) -> RemoteConfig {
     saved::remember(save_key, name, &pin, Some(token), choice);
-    Ok(RemoteConfig {
+    RemoteConfig {
         addr: target,
         trust: Trust::Pinned(pin),
         ticket: token,
         mode,
         expected_packs: PackRequirements::empty(ENGINE_VERSION),
         appearance_pack: None,
-    })
+    }
 }
 
-/// 密码为空时用记住的凭证；否则登录或注册，并记住换到的凭证。
+/// 密码为空时先用记住的凭证，没有就直接登录（局域网开放的世界不要密码）；
+/// 否则登录或注册。换到的凭证会记住。
 /// 房间码非空时优先走房间码（先尝试打洞直连，失败自动回退中继转发端口）。
 #[allow(clippy::too_many_arguments)]
 pub(in crate::voxel_app) fn enter(
@@ -163,8 +199,9 @@ pub(in crate::voxel_app) fn enter(
         return enter_room(room_code, relay_addr, name, password, invite, register);
     }
     let target = resolve_with_port(addr, DEFAULT_PORT, "desk.net.bad_addr")?;
-    let cfg = authenticate(target, addr, name, password, invite, register, choice)
-        .map_err(|e| message(e, choice, target.port()))?;
+    let lan = mw_local_host::is_lan(target.ip());
+    let cfg = authenticate(target, addr, name, password, invite, register, choice, lan)
+        .map_err(|e| refused(e, password, choice, target.port()))?;
     Ok((cfg, None))
 }
 
@@ -196,6 +233,7 @@ fn enter_room(
         invite,
         register,
         mode,
+        false,
     ) {
         Ok(cfg) => Ok((cfg, resolved.tunnel)),
         Err(SignInError::Unreachable(_)) if resolved.route == RoomRoute::Direct => {
@@ -209,10 +247,11 @@ fn enter_room(
                 invite,
                 register,
                 mode,
+                false,
             )
-            .map_err(|e| message(e, mode, resolved.relay_fallback.port()))?;
+            .map_err(|e| refused(e, password, mode, resolved.relay_fallback.port()))?;
             Ok((cfg, None))
         }
-        Err(err) => Err(message(err, mode, resolved.addr.port())),
+        Err(err) => Err(refused(err, password, mode, resolved.addr.port())),
     }
 }

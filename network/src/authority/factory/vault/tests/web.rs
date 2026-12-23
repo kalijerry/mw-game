@@ -63,3 +63,21 @@ fn a_web_order_is_replayed_from_the_journal_exactly_once() {
     assert_eq!((planks(&mut after), orders(&mut after)), (left, 1));
     assert_eq!(after.srv_world.web_done.len(), 1, "回执交还网关");
 }
+
+#[test]
+fn the_web_page_cancels_an_order_and_keeps_stock() {
+    let (_dir, mut st) = server();
+    allow(&mut st);
+    run(&mut st, 1, sticks(4)).unwrap();
+    let view = st.factory.as_mut().unwrap().vault_view(TERM, None).unwrap();
+    let id = view.orders[0].id;
+    run(&mut st, 2, VaultOp::OrderCancel { id }).unwrap();
+    assert!(run(&mut st, 3, VaultOp::OrderCancel { id: id + 100 }).is_err());
+    let before = orders(&mut st);
+    let keep = VaultOp::Keep {
+        item: "stick".into(),
+        target: 8,
+    };
+    run(&mut st, 4, keep).unwrap();
+    assert!(orders(&mut st) > before, "保持库存出现在订单里");
+}

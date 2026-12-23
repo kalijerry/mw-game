@@ -1,14 +1,18 @@
-//! 下单窗口的绘制。
+//! 下单窗口的绘制：统一工控令牌、比例条（库存/在制/缺口）、平滑订单进度条与卡单语义标签。
 
 use mw_items::ItemRegistry;
 
 use super::*;
-use crate::draw::{Align, DrawList};
-use crate::metal::{grouped, metal_button, metal_panel, scrollbar, well};
+use crate::draw::{Align, DrawList, FontStyle};
+use crate::metal::{
+    grouped, metal_badge, metal_button, metal_button_variant, metal_panel, scrollbar, slot_radius,
+    well,
+};
 use crate::pattern_screen::draw::icon;
-use crate::widgets::{text_field, tooltip_lines};
+use crate::tokens::{FONT_CAPTION, FONT_MICRO};
+use crate::widgets::{text_field, tooltip_lines, ButtonState, ButtonVariant};
 
-fn name(items: &ItemRegistry, item: u32) -> String {
+pub(super) fn item_name(items: &ItemRegistry, item: u32) -> String {
     let known = ((item as usize) < items.len()).then(|| {
         let stack = mw_items::ItemStack::new(mw_items::ItemId(item), 1);
         crate::tips::stack_lines(items, stack).into_iter().next()
@@ -18,7 +22,11 @@ fn name(items: &ItemRegistry, item: u32) -> String {
 
 impl OrderScreen {
     pub fn draw(&self, items: &ItemRegistry, out: &mut DrawList) {
-        out.fill(Rect::new(0.0, 0.0, self.size.0, self.size.1), SCRIM);
+        let tokens = out.look.tokens();
+        out.fill(
+            Rect::new(0.0, 0.0, self.size.0, self.size.1),
+            tokens.bg_scrim,
+        );
         let title = match &self.page {
             OrderPage::Amount => "ui.order.title.amount",
             OrderPage::Plan { .. } => "ui.order.title.plan",
@@ -46,6 +54,7 @@ impl OrderScreen {
     }
 
     fn draw_amount(&self, items: &ItemRegistry, out: &mut DrawList) {
+        let tokens = out.look.tokens();
         let (px, py) = self.pointer;
         let hover = |r: Rect| r.contains(px, py);
         for i in 0..8 {
@@ -54,25 +63,44 @@ impl OrderScreen {
             metal_button(out, r, &format!("{sign}{}", STEPS[i % 4]), hover(r), true);
         }
         let item = Rect::new(self.rect.x + 24.0, self.rect.y + 82.0, SLOT_SIZE, SLOT_SIZE);
-        well(out, item, false);
+        well(out, item, hover(item));
         icon(out, items, item, self.item);
         let input = self.input_rect();
-        text_field(out, input, &self.amount.to_string(), "", true, hover(input));
-        out.text(
+        text_field(out, input, &grouped(self.amount), "", true, hover(input));
+        out.styled_text(
             self.rect.x + PAD,
-            self.rect.y + 168.0,
-            name(items, self.item),
-            TEXT_SIZE,
-            TEXT,
+            self.rect.y + 164.0,
+            item_name(items, self.item),
+            FONT_CAPTION,
+            FontStyle::Semibold,
+            Some(self.rect.w - 148.0),
+            tokens.text_primary,
+            Align::Left,
+        );
+        let cap_line = match self.stock {
+            Some(have) => format!("{}  ·  ≤{}", grouped(have), grouped(MAX_ORDER)),
+            None => format!("≤{}", grouped(MAX_ORDER)),
+        };
+        out.styled_text(
+            self.rect.x + PAD,
+            self.rect.y + 182.0,
+            cap_line,
+            FONT_MICRO,
+            FontStyle::MonoNumeric,
+            Some(self.rect.w - 148.0),
+            tokens.text_secondary,
             Align::Left,
         );
         let next = self.confirm_rect();
-        metal_button(
+        metal_button_variant(
             out,
             next,
             &crate::i18n::tr("ui.order.next"),
-            hover(next),
-            true,
+            ButtonVariant::Primary,
+            ButtonState {
+                hover: hover(next),
+                ..ButtonState::default()
+            },
         );
         let keep = self.keep_rect();
         metal_button(
@@ -83,93 +111,126 @@ impl OrderScreen {
             true,
         );
         if hover(item) {
-            tooltip_lines(out, &[&name(items, self.item)], px, py, self.size);
+            tooltip_lines(out, &[&item_name(items, self.item)], px, py, self.size);
         }
     }
 
-    fn row_base(&self, items: &ItemRegistry, row: usize, item: u32, out: &mut DrawList) -> Rect {
+    pub(super) fn row_base(
+        &self,
+        items: &ItemRegistry,
+        row: usize,
+        item: u32,
+        alert: bool,
+        out: &mut DrawList,
+    ) -> Rect {
+        let tokens = out.look.tokens();
         let r = self.row_rect(row);
-        well(out, r, false);
-        let slot = Rect::new(r.x + 2.0, r.y, SLOT_SIZE, SLOT_SIZE);
+        if alert {
+            let rad = slot_radius(out.look);
+            out.fill_rounded(r, rad, tokens.func_danger.bg);
+            out.frame_rounded(r, rad, tokens.func_danger.border, 1.0);
+        } else {
+            well(out, r, r.contains(self.pointer.0, self.pointer.1));
+        }
+        let slot = Rect::new(r.x + 2.0, r.y + 1.0, SLOT_SIZE, SLOT_SIZE);
         icon(out, items, slot, item);
-        out.text(
-            r.x + 44.0,
-            r.y + 4.0,
-            name(items, item),
-            TEXT_SIZE,
-            TEXT,
+        out.styled_text(
+            r.x + 42.0,
+            r.y + 3.0,
+            item_name(items, item),
+            FONT_CAPTION,
+            FontStyle::Semibold,
+            Some((r.w - 120.0).max(40.0)),
+            if alert {
+                tokens.func_danger.fg
+            } else {
+                tokens.text_primary
+            },
             Align::Left,
         );
         r
     }
 
     fn draw_plan(&self, items: &ItemRegistry, lines: &[PlanLine], ready: bool, out: &mut DrawList) {
-        for (row, l) in lines.iter().skip(self.first).take(VISIBLE).enumerate() {
-            let r = self.row_base(items, row, l.item, out);
-            let parts = [
-                ("ui.order.plan.used", l.used, TEXT_DIM),
-                ("ui.order.plan.missing", l.missing, WARN),
-                ("ui.order.plan.made", l.made, GOOD),
+        let tokens = out.look.tokens();
+        // 缺料行在绘制时置顶显示，避免被后续正常行挤出视野。
+        let mut order: Vec<usize> = (0..lines.len()).collect();
+        order.sort_by_key(|&i| lines[i].missing == 0);
+        for (row, idx) in order.into_iter().skip(self.first).take(VISIBLE).enumerate() {
+            let l = &lines[idx];
+            let r = self.row_base(items, row, l.item, l.missing > 0, out);
+            let bar_r = Rect::new(r.x + 42.0, r.y + 17.0, (r.w - 50.0).max(40.0), 5.0);
+            let total = (l.used + l.made + l.missing).max(1) as f32;
+            let rad = slot_radius(out.look);
+            out.fill_rounded(bar_r, rad, tokens.surface_base);
+            let mut bx = bar_r.x + 1.0;
+            let bw = (bar_r.w - 2.0).max(0.0);
+            let segs = [
+                (l.used, tokens.func_logistics.fg),
+                (l.made, tokens.func_process.fg),
+                (l.missing, tokens.func_danger.fg),
             ];
-            let mut x = r.x + 44.0;
+            for (n, col) in segs {
+                if n > 0 && bw > 0.0 {
+                    let sw = (bw * n as f32 / total)
+                        .max(2.0)
+                        .min((bar_r.right() - 1.0 - bx).max(0.0));
+                    out.fill(Rect::new(bx, bar_r.y + 1.0, sw, bar_r.h - 2.0), col);
+                    bx += sw;
+                }
+            }
+            out.frame_rounded(bar_r, rad, tokens.border_subtle, 1.0);
+            let parts = [
+                ("ui.order.plan.used", l.used, tokens.text_secondary),
+                ("ui.order.plan.made", l.made, tokens.func_process.fg),
+                ("ui.order.plan.missing", l.missing, tokens.func_danger.fg),
+            ];
+            let mut x = r.x + 42.0;
             for (key, n, color) in parts {
                 if n == 0 {
                     continue;
                 }
                 let text = crate::i18n::tr_args(key, &[("n", &grouped(n))]);
-                out.text(x, r.y + 20.0, &text, TEXT_SIZE, color, Align::Left);
-                x += 92.0;
+                out.styled_text(
+                    x,
+                    r.y + 24.0,
+                    text,
+                    FONT_MICRO,
+                    FontStyle::MonoNumeric,
+                    Some(88.0),
+                    color,
+                    Align::Left,
+                );
+                x += 90.0;
             }
         }
         let start = self.confirm_rect();
-        let hover = start.contains(self.pointer.0, self.pointer.1);
-        metal_button(out, start, &crate::i18n::tr("ui.order.start"), hover, ready);
+        metal_button_variant(
+            out,
+            start,
+            &crate::i18n::tr("ui.order.start"),
+            ButtonVariant::Primary,
+            ButtonState {
+                hover: start.contains(self.pointer.0, self.pointer.1),
+                enabled: ready,
+                ..ButtonState::default()
+            },
+        );
         if !ready {
-            out.text(
-                self.rect.x + self.rect.w / 2.0,
-                start.y - 18.0,
-                crate::i18n::tr("ui.order.plan.short"),
-                TEXT_SIZE,
-                WARN,
-                Align::Center,
+            let warn_r = Rect::new(
+                self.rect.x + PAD,
+                start.y - 22.0,
+                self.rect.w - 2.0 * PAD,
+                16.0,
             );
-        }
-    }
-
-    fn draw_jobs(&self, items: &ItemRegistry, lines: &[OrderLine], out: &mut DrawList) {
-        if lines.is_empty() {
-            out.text(
-                self.rect.x + self.rect.w / 2.0,
-                self.rect.y + 100.0,
-                crate::i18n::tr("ui.order.none"),
-                TEXT_SIZE,
-                TEXT_DIM,
-                Align::Center,
+            metal_badge(
+                out,
+                warn_r,
+                &crate::i18n::tr("ui.order.plan.short"),
+                tokens.func_danger.fg,
+                tokens.func_danger.bg,
+                tokens.func_danger.border,
             );
-        }
-        for (row, l) in lines.iter().skip(self.first).take(VISIBLE).enumerate() {
-            let r = self.row_base(items, row, l.item, out);
-            let progress = format!("×{}  {}/{}", l.qty, l.done, l.total);
-            out.text(
-                r.x + 44.0,
-                r.y + 20.0,
-                &progress,
-                TEXT_SIZE,
-                TEXT_DIM,
-                Align::Left,
-            );
-            let color = if l.stuck { WARN } else { GOOD };
-            out.text(
-                r.right() - 70.0,
-                r.y + 20.0,
-                &l.status,
-                TEXT_SIZE,
-                color,
-                Align::Right,
-            );
-            let b = self.cancel_rect(row);
-            let hover = b.contains(self.pointer.0, self.pointer.1);
-            metal_button(out, b, &l.action, hover, true);
         }
     }
 }

@@ -6,8 +6,8 @@ use mw_items::{Inventory, ItemId, ItemRegistry, ItemStack};
 use mw_play::{
     fuel_burn_ms, Furnace, VoxelGame, FURNACE_FUEL_SLOT, FURNACE_OUTPUT_SLOT, FURNACE_SLOTS,
 };
-use mw_ui::i18n::tr;
-use mw_ui::machine::{GaugeKind, GaugeSpec, MachineModel, MachineSpec, SlotRole, SlotSpec};
+use mw_ui::i18n::{tr, tr_args};
+use mw_ui::machine::{GaugeKind, GaugeSpec, MachineModel, MachineSpec, SlotRole, SlotSpec, Tone};
 use mw_ui::{Rect, UiAction};
 use mw_world::BlockPos;
 
@@ -106,6 +106,39 @@ impl MachineModel for FurnaceAdapter<'_> {
             1 => (self.furnace.fuel_left_ms, self.furnace.fuel_max_ms.max(1)),
             _ => (0, 1),
         }
+    }
+
+    fn status(&self) -> Option<String> {
+        Some(tr(
+            if self.furnace.fuel_left_ms > 0 && self.furnace.duration_ms > 0 {
+                "ui.machine.furnace_running"
+            } else {
+                "ui.machine.furnace_idle"
+            },
+        ))
+    }
+
+    fn tone(&self) -> Tone {
+        if self.furnace.fuel_left_ms > 0 && self.furnace.duration_ms > 0 {
+            Tone::Running
+        } else {
+            Tone::Waiting
+        }
+    }
+
+    fn readout(&self) -> Option<String> {
+        if self.furnace.fuel_left_ms == 0 {
+            return Some(tr("ui.machine.readout_idle"));
+        }
+        let secs = format!("{:.1}", self.furnace.fuel_left_ms as f64 / 1000.0);
+        Some(tr_args("ui.machine.furnace_fuel_left", &[("secs", &secs)]))
+    }
+
+    fn fuel_burn_hint(&self) -> Option<String> {
+        (self.furnace.fuel_left_ms > 0).then(|| {
+            let secs = format!("{:.1}", self.furnace.fuel_left_ms as f64 / 1000.0);
+            tr_args("ui.machine.furnace_fuel_left", &[("secs", &secs)])
+        })
     }
 
     fn accepts(&self, slot: usize, item: ItemId) -> bool {

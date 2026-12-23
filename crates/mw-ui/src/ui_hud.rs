@@ -34,6 +34,7 @@ impl Ui {
                     menu.set_touch(self.touch);
                     menu.set_scale(self.scale);
                     menu.lab = self.lab.clone();
+                    menu.set_lan(self.lan.clone());
                     self.screen = Screen::Menu(Box::new(menu));
                 }
                 _ => return vec![],

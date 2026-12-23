@@ -33,6 +33,15 @@ fn authentic_disables_host_cheats_and_dev_enables_them() {
     let dev = open_profile(AgentProfile::Dev, None);
     assert_eq!(dev.profile(), AgentProfile::Dev);
     assert_eq!(dev.host_cheats(), Some(true));
+
+    assert_eq!(OpenOptions::default().profile, AgentProfile::Dev);
+    let creative_err = Session::open(&OpenOptions {
+        profile: AgentProfile::Authentic,
+        creative: true,
+        flat: true,
+        ..OpenOptions::default()
+    });
+    assert!(creative_err.is_err(), "authentic 下应拒绝 --creative");
 }
 
 #[test]
@@ -95,13 +104,39 @@ fn authentic_hides_and_rejects_bypass_and_omniscient_commands() {
         json!(true),
         "authentic 应允许 yaw/pitch：{look_angles}"
     );
+    assert_authentic_state_has_no_leaks(&look_angles);
+
+    let world_creative = handle(
+        &mut s,
+        &json!({"cmd": "agent.world", "creative": true, "flat": true}),
+    );
+    assert_eq!(
+        world_creative["ok"],
+        json!(false),
+        "authentic 应拒绝切到创造模式"
+    );
+
+    let waited = handle(&mut s, &json!({"cmd": "agent.wait", "seconds": 0.05}));
+    assert_eq!(waited["ok"], json!(true));
+    assert_authentic_state_has_no_leaks(&waited["state"]);
 
     let st = handle(&mut s, &json!({"cmd": "agent.state"}));
     assert_eq!(st["ok"], json!(true));
+    assert_authentic_state_has_no_leaks(&st);
     let ego: EgocentricState =
         serde_json::from_value(st["egocentric"].clone()).expect("应附带合法的 EgocentricState");
-    assert_eq!(ego.sim_tick, 0);
+    assert_eq!(ego.sim_tick, 1);
     assert!(ego.pointer_locked);
+}
+
+fn assert_authentic_state_has_no_leaks(v: &Value) {
+    assert!(v.get("egocentric").is_some(), "应包含 egocentric：{v}");
+    for leaked in ["player", "target", "target_actor"] {
+        assert!(
+            v.get(leaked).is_none(),
+            "authentic 不应泄露原始 {leaked}：{v}"
+        );
+    }
 }
 
 #[test]

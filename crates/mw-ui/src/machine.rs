@@ -2,16 +2,16 @@
 
 use mw_items::player::HOTBAR;
 use mw_items::sort::sort_range;
-use mw_items::{Inventory, ItemId, PlayerInv};
+use mw_items::PlayerInv;
 
 use crate::action::UiAction;
+use crate::anim::AlertPulse;
 use crate::draw::Rect;
 use crate::input::{Button, Key, UiEvent};
 use crate::inventory_layout::{machine_height, main_rows};
 use crate::machine_ctx::Ctx;
-use crate::machine_recipe::{self, RecipePick};
+use crate::machine_recipe;
 use crate::machine_status::BAR_SPACE;
-use crate::machine_valve::ValveSetting;
 use crate::slots::{Region, SlotEvent, SlotPanel, Target};
 use crate::theme::*;
 use crate::ui_audio::UiSound;
@@ -19,63 +19,13 @@ use crate::widgets::{grid_rects, grid_width};
 use crate::Data;
 
 pub use crate::machine_spec::{GaugeKind, GaugeSpec, MachineSpec, SlotRole, SlotSpec};
+pub use crate::machine_status::Tone;
 mod deposit;
 mod draw;
+mod gauges;
+mod model;
 use deposit::Deposit;
-
-pub use crate::machine_status::Tone;
-
-/// 只读文字行的行高（像素）。
-pub const ROW_HEIGHT: f32 = 16.0;
-
-/// 设备对界面的全部要求。槽位下标对应 `inv()` 的格下标。
-pub trait MachineModel {
-    fn spec(&self) -> &MachineSpec;
-    fn inv(&self) -> &Inventory;
-    fn inv_mut(&mut self) -> &mut Inventory;
-    /// 第 i 个量表的 (当前值, 上限)。
-    fn gauge(&self, index: usize) -> (u64, u64);
-    /// 这一格是否接受该物品，例如燃料格只收燃料。
-    fn accepts(&self, _slot: usize, _item: ItemId) -> bool {
-        true
-    }
-    /// 窗口上是否显示“整理”按钮。箱子这类纯存放的容器返回 true。
-    fn sortable(&self) -> bool {
-        false
-    }
-    /// 窗口内容区逐行显示的只读文字（每行高 [`ROW_HEIGHT`]）；默认没有。
-    fn rows(&self) -> &[String] {
-        &[]
-    }
-    /// 标题栏右侧的一行状态文字，例如“运转中”或“停摆：电量不足”。默认没有。
-    fn status(&self) -> Option<String> {
-        None
-    }
-    /// 状态条色块的性质。
-    fn tone(&self) -> Tone {
-        Tone::Quiet
-    }
-    /// 机器区下方的一行读数（用时、产出、功率）；返回 `Some` 的机器一直返回，窗口据此留行。
-    fn readout(&self) -> Option<String> {
-        None
-    }
-    /// 这台机器的配方选项；没有可选配方的设备返回 `None`，窗口上就没有配方按钮。
-    fn recipes(&self) -> Option<RecipePick> {
-        None
-    }
-    /// 玩家点了配方按钮：`None` 为自动。设备落实选择，窗口不管结果。
-    fn choose_recipe(&mut self, _choice: Option<u32>) {}
-    /// 进汽阀设定（大型汽轮机）；没有的设备返回 `None`，窗口上就没有阀门按钮。
-    fn valve(&self) -> Option<ValveSetting> {
-        None
-    }
-    /// 玩家点了阀门按钮：新的进汽量（毫升/秒）。设备落实，窗口不管结果。
-    fn set_valve(&mut self, _ml_s: u64) {}
-    /// 标题栏右侧是否显示“补盖厂房”按钮（已成形、有配套厂房可补盖的设备返回 `true`）。
-    fn can_cover_hall(&self) -> bool {
-        false
-    }
-}
+pub use model::{MachineModel, ROW_HEIGHT};
 
 pub struct MachineScreen {
     pub panel: SlotPanel,
@@ -84,6 +34,14 @@ pub struct MachineScreen {
     size: (f32, f32),
     /// 配方列表开着时是页码。
     picker: Option<usize>,
+    /// 配方列表搜索关键词。
+    picker_query: String,
+    /// 工艺箭流动画相位（仅由 `UiEvent::Tick` 推进）。
+    phase: f32,
+    /// 阻塞/缺电告警呼吸通道。
+    alert: AlertPulse,
+    /// 是否开启“减弱动态效果”。
+    reduced_motion: bool,
     sounds: Vec<UiSound>,
 }
 
@@ -91,6 +49,16 @@ impl MachineScreen {
     /// 窗口外框，查询栏据此避开它。
     pub(crate) fn panel_rect(&self) -> Rect {
         self.rect
+    }
+
+    /// 同步无障碍“减弱动态效果”开关。
+    pub fn set_reduced_motion(&mut self, reduced: bool) {
+        self.reduced_motion = reduced;
+    }
+
+    /// 配方选择浮层是否正处于文本过滤输入态。
+    pub fn picker_typing(&self) -> bool {
+        self.picker.is_some()
     }
 
     /// `capacity` 是玩家背包的格数；背带加格后主背包不止三行。
@@ -165,6 +133,10 @@ impl MachineScreen {
             origin,
             size,
             picker: None,
+            picker_query: String::new(),
+            phase: 0.0,
+            alert: AlertPulse::default(),
+            reduced_motion: false,
             sounds: Vec::new(),
         }
     }
@@ -201,6 +173,15 @@ impl MachineScreen {
         player: &mut PlayerInv,
         machine: &mut dyn MachineModel,
     ) -> Vec<UiAction> {
+        if let UiEvent::Tick { dt } = *ev {
+            let dt = crate::input::clamp_dt(dt);
+            self.alert.set_active(machine.tone() == Tone::Blocked);
+            self.alert.step(dt, self.reduced_motion);
+            if !self.reduced_motion && machine.tone() == Tone::Running {
+                self.phase = (self.phase + dt * 1.4).rem_euclid(1.0);
+            }
+            return Vec::new();
+        }
         if self.picker.is_some() {
             if let Some(sound) = self.picker_event(ev, machine) {
                 self.sounds.push(sound);
@@ -235,6 +216,7 @@ impl MachineScreen {
                 self.panel.pointer,
                 *b == Button::Right,
                 &mut self.picker,
+                &mut self.picker_query,
             ) {
                 self.sounds.push(UiSound::Click);
                 return Vec::new();

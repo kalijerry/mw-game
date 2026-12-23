@@ -97,4 +97,13 @@ pub fn button_state(out: &mut DrawList, rect: Rect, label: &str, state: ButtonSt
         color,
         Align::Center,
     );
+    crate::draw::hint_button(
+        out,
+        rect,
+        label,
+        state.enabled,
+        state.focused,
+        state.hover,
+        state.active,
+    );
 }

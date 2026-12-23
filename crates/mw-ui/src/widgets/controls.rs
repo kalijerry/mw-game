@@ -57,6 +57,7 @@ pub fn tab(out: &mut DrawList, rect: Rect, label: &str, active: bool, hover: boo
         fg,
         Align::Center,
     );
+    crate::draw::hint_tab(out, rect, label, active, hover, false);
 }
 
 /// 标准页签（支持水平与侧栏两种布局、焦点环与三档外观，零发声）。
@@ -145,4 +146,5 @@ pub fn tab_styled(
     if focused {
         draw_double_focus_ring(out, rect, radius, tokens);
     }
+    crate::draw::hint_tab(out, rect, label, active, hover, focused);
 }

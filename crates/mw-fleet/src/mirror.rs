@@ -190,7 +190,8 @@ impl Playback {
         if let Some((key, _)) = seat {
             if self.lead.as_ref().is_none_or(|l| l.key != key) && self.tracks.contains_key(&key) {
                 let step = step_at(self.latest);
-                self.lead = Some(Lead::new(key, scene.fleet.physics.tune, step));
+                let env = scene.fleet.physics.env();
+                self.lead = Some(Lead::new(key, scene.fleet.physics.tune, step, env));
             }
         }
         self.lead.take_if(|l| seat.is_none() && l.over());

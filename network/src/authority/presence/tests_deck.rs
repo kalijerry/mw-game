@@ -22,6 +22,8 @@ const CHEST: BlockId = BlockId(2);
 /// 朝上的面。
 const TOP: u8 = 2;
 
+mod rules;
+
 struct Site {
     rig: Rig,
     op: u64,

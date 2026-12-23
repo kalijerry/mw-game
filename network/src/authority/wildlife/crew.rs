@@ -29,7 +29,7 @@ use mw_mod_player::Mode;
 use mw_session::PlayerId;
 use mw_world::{BlockId, BlockPos, BlockRegistry, Coord};
 use site::{Stock, Yard};
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 use std::sync::Arc;
 pub(super) use units::{DRONE_SPEC, TRUCK_SPEC};
 
@@ -55,6 +55,8 @@ struct Work {
 pub(super) struct CrewHost {
     works: BTreeMap<PlayerId, Work>,
     held: hold::Held,
+    /// 关掉了“走开后继续施工”的玩家。
+    let_go: BTreeSet<PlayerId>,
 }
 
 /// 哪些方块能挖、能拿来填、能被填掉。

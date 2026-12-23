@@ -8,26 +8,28 @@ use anyhow::Result;
 use mw_crew::{Task, MAX_TASKS};
 use mw_runtime::{Reader, StateStore, Writer};
 use mw_session::PlayerId;
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 
 /// 存储域名：`u32 队数`＋各队 `u64 玩家、工程仓坐标、u8 创造、材料方块名、u32 格数、各格坐标与挖填、
 /// 搭建用的工程仓坐标、mw-construct 队列字节、整座直接放的控制器坐标与队列字节`，
 /// 没有对应的搭建时字节为空。
+/// 有人关掉了“走开后继续施工”时，末尾再接 `u32 人数、各人 u64`。
 pub(in crate::authority::wildlife) const CREWS_DOMAIN: &str = "authority_crews";
 
 impl CrewHost {
     /// 读不出就从空开始，不拒绝开服。
     pub(in crate::authority::wildlife) fn open(store: &mut dyn StateStore) -> Result<Self> {
-        let works = match store.read_state(CREWS_DOMAIN)?.as_deref().map(decode) {
-            Some(Ok(works)) => works,
+        let (works, let_go) = match store.read_state(CREWS_DOMAIN)?.as_deref().map(decode) {
+            Some(Ok(saved)) => saved,
             Some(Err(e)) => {
                 eprintln!("存档里的工程任务读不出，已跳过：{e}");
-                BTreeMap::new()
+                Default::default()
             }
-            None => BTreeMap::new(),
+            None => Default::default(),
         };
         Ok(Self {
             works,
+            let_go,
             ..Self::default()
         })
     }
@@ -58,12 +60,20 @@ impl CrewHost {
             w.coords(post);
             w.bytes(&queue);
         }
+        if !self.let_go.is_empty() {
+            w.u32(self.let_go.len() as u32);
+            self.let_go.iter().for_each(|p| {
+                w.u64(p.0);
+            });
+        }
         store.write_state(CREWS_DOMAIN, &w.finish())?;
         Ok(())
     }
 }
 
-fn decode(bytes: &[u8]) -> Result<BTreeMap<PlayerId, Work>, String> {
+type Saved = (BTreeMap<PlayerId, Work>, BTreeSet<PlayerId>);
+
+fn decode(bytes: &[u8]) -> Result<Saved, String> {
     let mut r = Reader::new(bytes);
     let mut out = BTreeMap::new();
     for _ in 0..r.u32()? {
@@ -102,8 +112,14 @@ fn decode(bytes: &[u8]) -> Result<BTreeMap<PlayerId, Work>, String> {
         }
         out.insert(player, work);
     }
+    let mut let_go = BTreeSet::new();
+    if !r.is_empty() {
+        for _ in 0..r.u32()? {
+            let_go.insert(PlayerId(r.u64()?));
+        }
+    }
     if !r.is_empty() {
         return Err("工程存档存在多余字节".into());
     }
-    Ok(out)
+    Ok((out, let_go))
 }

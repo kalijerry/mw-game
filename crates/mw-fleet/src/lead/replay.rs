@@ -48,6 +48,8 @@ impl Lead {
     /// 换到 `at` 附近的一片新区域，旁边的载具下一帧再放进来。
     fn relocate(&mut self, at: [f64; 3]) {
         self.mates.clear();
-        self.region = Region::new(1.0 / RATE as f32, self.region.physics.tune).around(at);
+        let mut region = Region::new(1.0 / RATE as f32, self.region.physics.tune).around(at);
+        self.env.apply(&mut region);
+        self.region = region;
     }
 }
