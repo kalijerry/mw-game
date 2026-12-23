@@ -1,8 +1,14 @@
 //! 全部手感参数。长度单位为方块，时间为秒。
 
 use crate::cruise::CruiseConfig;
+pub use crate::swim::LiquidFeel;
+use crate::swim::DEFAULT_LAVA;
 use crate::voxel::Surface;
-use mw_physics::{MaterialDef, MaterialId, MaterialPairOverride, UniformGravity};
+use mw_physics::{
+    MaterialDef, MaterialId, MaterialPairOverride, PhysicsRegistry, UniformGravity,
+    DEFAULT_MATERIAL_ID,
+};
+use std::sync::Arc;
 
 /// 默认起跳高度（格），与历史 `9.0² / (2 * 32.0)` 保持一致。
 const DEFAULT_JUMP_HEIGHT: f32 = 81.0 / 64.0;
@@ -62,6 +68,8 @@ pub struct PlayerConfig {
     pub snow: SurfaceFeel,
     /// 玩家脚底与支撑面配对时的默认材质参数。
     pub player_material: MaterialDef,
+    /// 启动时冻结的只读物理注册表（底座默认材质 + 玩法包声明）。
+    pub physics: Arc<PhysicsRegistry>,
     pub air_accel: f32,
     pub air_drag: f32,
     // 重力与跳跃
@@ -82,6 +90,14 @@ pub struct PlayerConfig {
     pub swim_up_speed: f32,
     pub sink_speed: f32,
     pub water_exit_speed: f32,
+    /// 熔岩介质的移动手感（约水的 0.4 倍，禁疾跑）。
+    pub lava: LiquidFeel,
+    /// 入水缓冲：入水瞬间下落速度超过阈值时按 `plunge_damp` 衰减并封顶。
+    pub plunge_speed_threshold: f32,
+    pub plunge_damp: f32,
+    pub plunge_max_speed: f32,
+    /// 浅水（液面高度低于半格）行走时的速度倍率。
+    pub shallow_water_speed_scale: f32,
     // 攀爬：爬上与滑下梯子的速度
     pub climb_speed: f32,
     pub climb_accel: f32,
@@ -140,6 +156,7 @@ impl Default for PlayerConfig {
                 kinetic_friction: 0.98,
                 restitution: 0.0,
             },
+            physics: Arc::new(PhysicsRegistry::with_defaults()),
             air_accel: 18.0,
             air_drag: 1.0,
             gravity: UniformGravity::overworld().magnitude() as f32,
@@ -160,6 +177,11 @@ impl Default for PlayerConfig {
             swim_up_speed: 4.0,
             sink_speed: 1.6,
             water_exit_speed: 8.5,
+            lava: DEFAULT_LAVA,
+            plunge_speed_threshold: 8.0,
+            plunge_damp: 0.22,
+            plunge_max_speed: 9.0,
+            shallow_water_speed_scale: 0.7,
             climb_speed: 2.4,
             climb_accel: 30.0,
             fly_speed: 10.9,
@@ -192,54 +214,19 @@ impl PlayerConfig {
         }
     }
 
-    /// 地面稳定材质标识对应的默认物理材质声明。
+    /// 地面稳定材质标识对应的物理材质声明（优先查询已冻结的 [`Self::physics`] 注册表）。
     pub fn surface_material(&self, id: &MaterialId) -> MaterialDef {
-        match id.as_str() {
-            "base:ice" => MaterialDef {
-                static_friction: 0.12,
-                kinetic_friction: 0.09,
-                restitution: 0.0,
-            },
-            "base:sand" => MaterialDef {
-                static_friction: 1.30,
-                kinetic_friction: 1.20,
-                restitution: 0.0,
-            },
-            "base:mud" => MaterialDef {
-                static_friction: 1.60,
-                kinetic_friction: 1.50,
-                restitution: 0.0,
-            },
-            "base:snow" => MaterialDef {
-                static_friction: 1.00,
-                kinetic_friction: 0.90,
-                restitution: 0.0,
-            },
-            _ => MaterialDef {
-                static_friction: 0.98,
-                kinetic_friction: 0.98,
-                restitution: 0.0,
-            },
+        // 普通地面与鞋底默认同质，换重力手感时跟着 player_material 一起变。
+        if id.as_str() == DEFAULT_MATERIAL_ID {
+            return self.player_material;
         }
+        self.physics.material(id).unwrap_or(self.player_material)
     }
 
-    /// 玩家鞋底与标准地面材质的显式配对覆盖表。
+    /// 玩家鞋底与地面材质的显式配对覆盖表（来自已冻结的 [`Self::physics`] 注册表）。
     ///
-    /// `base:plain` 走默认 `sqrt` 配对公式；其余标准地面使用显式覆盖，
-    /// 未登记的扩展材质回退到默认 `sqrt` 配对。
+    /// 未命中显式覆盖的扩展材质回退到默认 `sqrt` 配对。
     pub fn material_overrides(&self) -> Vec<MaterialPairOverride> {
-        let player = MaterialId("base:player".to_owned());
-        ["base:ice", "base:sand", "base:mud", "base:snow"]
-            .into_iter()
-            .map(|name| {
-                let id = MaterialId(name.to_owned());
-                let effective = self.surface_material(&id);
-                MaterialPairOverride {
-                    pair: (player.clone(), id),
-                    effective,
-                    source_pack: "base".to_owned(),
-                }
-            })
-            .collect()
+        self.physics.overrides().to_vec()
     }
 }

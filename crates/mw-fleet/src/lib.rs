@@ -15,6 +15,7 @@
 #![warn(missing_docs)]
 #![forbid(unsafe_code)]
 
+mod bodies;
 mod catalog;
 mod deploy;
 mod edit;
@@ -32,6 +33,7 @@ mod pocket;
 mod run;
 mod seen;
 
+pub use bodies::orphans;
 pub use catalog::{
     Catalog, BURNER, CORE, ENGINE, ENVELOPE, FIN, GYRO, PROPELLER, ROTOR, WHEEL, WING,
 };
@@ -49,4 +51,4 @@ pub use seen::{DeckEdit, VehicleAsk, VehicleBlocks, VehicleFrame, VehicleView};
 // 宿主接线要用到的上下游类型。
 pub use mw_physics::{FrameSample, GravitySample, PhysicsError, UniformGravity};
 pub use mw_space_store::{Moved, Place, SpaceKey, Spaces};
-pub use mw_vehicle::{Controls, OriginAndCenter, Status, Tune};
+pub use mw_vehicle::{Controls, DeckContactReport, OriginAndCenter, RingDeck, Status, Tune};

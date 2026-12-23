@@ -167,6 +167,21 @@ impl Overlay {
                 game.set_speed_scale(k);
                 self.ok(tr_args("desk.exec.speed", &[("k", &k.to_string())]));
             }
+            Command::Gravity(want) => {
+                let old = game.set_old_gravity(want);
+                self.ok(tr(if old {
+                    "desk.exec.gravity_old"
+                } else {
+                    "desk.exec.gravity_new"
+                }));
+            }
+            Command::TntSpeed(n) => {
+                if !self.may_cheat(ui.mode() == Mode::Creative) {
+                    return self.fail(tr_args("desk.exec.need_cheats", &[("cmd", "tntspeed")]));
+                }
+                game.set_blast_speed(n);
+                self.ok(tr_args("desk.exec.tntspeed", &[("n", &n.to_string())]));
+            }
             Command::Pos => {
                 let c = cell(here);
                 let yaw = game.player().look.yaw;

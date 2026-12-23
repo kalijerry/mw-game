@@ -8,7 +8,7 @@ use mw_worldgen::FLAT_SURFACE;
 
 /// 存盘后应当还在的标志方块：场景、相对地面的坐标、方块名。
 const LANDMARKS: &[(&str, [i32; 3], &str)] = &[
-    ("vehicles", [-30, 0, -26], "base:water"),
+    ("vehicles", [-50, 0, -32], "base:water"),
     ("blast", [0, 1, -18], "base:tnt"),
     ("blast_1k", [0, 1, -55], "base:tnt"),
     ("blast_10k", [0, 1, -70], "base:tnt"),
@@ -25,7 +25,7 @@ const LANDMARKS: &[(&str, [i32; 3], &str)] = &[
 #[test]
 fn every_trial_builds_and_reopens() {
     let root = std::env::temp_dir().join(format!("mw-trials-{}", std::process::id()));
-    for trial in mw_trials::TRIALS {
+    for trial in mw_trials::all() {
         let dir = root.join(trial.id);
         let start = std::time::Instant::now();
         mw_trials::build(trial.id, &dir).unwrap_or_else(|e| panic!("{}: {e}", trial.id));
