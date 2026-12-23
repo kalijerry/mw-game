@@ -1,10 +1,12 @@
-//! 机器窗口里的进汽阀按钮（大型汽轮机）：在 0% 到 150% 的七档之间循环切换。
+//! 机器窗口里的进汽阀调节控件（大型汽轮机）：0% 至 150% 七档刻度分段指示。
 //!
 //! 界面只管显示与点击，不知道阀门从哪来：设备在 [`crate::machine::MachineModel::valve`] 里给出设定，
 //! 点击后界面调用 [`crate::machine::MachineModel::set_valve`]，由设备去落实。百分比以叶轮默认进汽量为 100%。
 
-use crate::draw::DrawList;
-use crate::widgets::{button, tooltip_lines};
+use crate::draw::{Align, DrawList, FontStyle, Rect};
+use crate::skin::Look;
+use crate::tokens::{Radius, FONT_MICRO};
+use crate::widgets::tooltip_lines;
 
 /// 进汽阀的当前设定（毫升/秒）。
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -59,7 +61,7 @@ pub(crate) fn click(
     hit
 }
 
-/// 画按钮；指针在上面时给出悬停说明。
+/// 绘制 7 档进汽阀刻度分段调节控件；指针悬停时展示精确 mL/s 读数。
 pub(crate) fn draw(
     out: &mut DrawList,
     origin: (f32, f32),
@@ -69,8 +71,72 @@ pub(crate) fn draw(
 ) {
     let rect = crate::machine_recipe::button_rect(origin);
     let hover = rect.contains(pointer.0, pointer.1);
-    let label = crate::i18n::tr_args("ui.machine.valve", &[("pct", &valve.percent().to_string())]);
-    button(out, rect, &label, hover, true);
+    let tokens = out.look.tokens();
+    let rad = if out.look == Look::Classic {
+        Radius::R0.corners()
+    } else {
+        Radius::R2.corners()
+    };
+    let bg = if hover {
+        tokens.surface_elevated
+    } else {
+        tokens.surface_recessed
+    };
+    out.fill_rounded(rect, rad, bg);
+    out.frame_rounded(
+        rect,
+        rad,
+        if hover {
+            tokens.border_focus
+        } else {
+            tokens.border_default
+        },
+        1.0,
+    );
+
+    let pct = valve.percent();
+    let label = crate::i18n::tr_args("ui.machine.valve", &[("pct", &pct.to_string())]);
+    out.styled_text(
+        rect.x + rect.w * 0.5,
+        rect.y + 2.0,
+        label,
+        FONT_MICRO,
+        FontStyle::MonoNumeric,
+        Some((rect.w - 6.0).max(0.0)),
+        if pct > 100 {
+            tokens.func_power.fg
+        } else if pct == 0 {
+            tokens.text_secondary
+        } else {
+            tokens.func_logistics.fg
+        },
+        Align::Center,
+    );
+
+    // 底部 7 档（0%..=150%）刻度分段条（第 0 档表示关阀，第 1..=6 档对应 25%..=150%）。
+    let step = valve.step();
+    let seg_count = (STEPS + 1) as usize;
+    let gap = 2.0;
+    let bar_x = rect.x + 5.0;
+    let bar_w = (rect.w - 10.0).max(seg_count as f32);
+    let seg_w = ((bar_w - gap * (seg_count - 1) as f32) / seg_count as f32).max(2.0);
+    let seg_y = rect.bottom() - 6.0;
+    for i in 0..seg_count {
+        let sx = bar_x + i as f32 * (seg_w + gap);
+        let active = (i as u64) <= step && !(i == 0 && step > 0);
+        let fill = if !active {
+            tokens.border_subtle.with_alpha(120)
+        } else if i == 0 {
+            tokens.text_disabled
+        } else if i >= 5 {
+            tokens.func_power.fg
+        } else {
+            tokens.func_logistics.fg
+        };
+        let h = if i == 4 { 4.5 } else { 3.5 };
+        out.fill(Rect::new(sx, seg_y + (4.5 - h), seg_w, h), fill);
+    }
+
     if hover {
         let hint = crate::i18n::tr("ui.machine.valve_hint");
         let tip = crate::i18n::tr_args(

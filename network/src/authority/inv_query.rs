@@ -23,17 +23,65 @@ pub struct InvSnapshot {
     pub creative: bool,
     /// [`mw_player_store::encode_inv`] 的输出。
     pub data: Vec<u8>,
+    /// 历练与铭刻候选所需的数值。
+    pub ench: EnchantProgress,
+}
+
+/// 客户端预览铭刻候选要用的数值：历练、推进序号和本人的玩家编号。
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct EnchantProgress {
+    /// 可消费的历练与推进序号。
+    pub progress: mw_items::PlayerProgress,
+    /// 本人的玩家编号，候选池按它分开。
+    pub player: u64,
+    /// 候选池种子，见 [`offer_seed`](super::command_enchant::offer_seed)；不是地形种子。
+    pub seed: u64,
+}
+
+/// `EnchantProgress` 的线上长度：五个小端 `u64`。
+const ENCH_LEN: usize = 40;
+
+impl EnchantProgress {
+    fn put(&self, out: &mut Vec<u8>) {
+        let p = self.progress;
+        for v in [
+            p.xp,
+            p.total_xp_earned,
+            p.ench_nonce,
+            self.player,
+            self.seed,
+        ] {
+            out.extend_from_slice(&v.to_le_bytes());
+        }
+    }
+
+    fn read(bytes: &[u8]) -> Result<Self> {
+        ensure!(bytes.len() == ENCH_LEN, "invalid enchant progress length");
+        let at = |i: usize| -> Result<u64> {
+            Ok(u64::from_le_bytes(bytes[i * 8..i * 8 + 8].try_into()?))
+        };
+        Ok(Self {
+            progress: mw_items::PlayerProgress {
+                xp: at(0)?,
+                total_xp_earned: at(1)?,
+                ench_nonce: at(2)?,
+            },
+            player: at(3)?,
+            seed: at(4)?,
+        })
+    }
 }
 
 impl InvSnapshot {
     /// 编码为规范小端字节。
     pub fn encode(&self) -> Result<Vec<u8>> {
         ensure!(self.data.len() <= MAX_INV_BYTES, "inventory too large");
-        let mut out = Vec::with_capacity(13 + self.data.len());
+        let mut out = Vec::with_capacity(13 + self.data.len() + ENCH_LEN);
         out.extend_from_slice(&self.revision.to_le_bytes());
         out.push(u8::from(self.creative));
         out.extend_from_slice(&(self.data.len() as u32).to_le_bytes());
         out.extend_from_slice(&self.data);
+        self.ench.put(&mut out);
         Ok(out)
     }
 
@@ -48,11 +96,15 @@ impl InvSnapshot {
         };
         let len = u32::from_le_bytes(bytes[9..13].try_into()?) as usize;
         ensure!(len <= MAX_INV_BYTES, "inventory too large");
-        ensure!(bytes.len() == 13 + len, "invalid inventory length");
+        ensure!(
+            bytes.len() == 13 + len + ENCH_LEN,
+            "invalid inventory length"
+        );
         Ok(Self {
             revision,
             creative,
-            data: bytes[13..].to_vec(),
+            data: bytes[13..13 + len].to_vec(),
+            ench: EnchantProgress::read(&bytes[13 + len..])?,
         })
     }
 
@@ -62,9 +114,9 @@ impl InvSnapshot {
         reader.read_exact(&mut header).await?;
         let len = u32::from_le_bytes(header[9..13].try_into()?) as usize;
         ensure!(len <= MAX_INV_BYTES, "inventory too large");
-        let mut bytes = Vec::with_capacity(13 + len);
+        let mut bytes = Vec::with_capacity(13 + len + ENCH_LEN);
         bytes.extend_from_slice(&header);
-        bytes.resize(13 + len, 0);
+        bytes.resize(13 + len + ENCH_LEN, 0);
         reader.read_exact(&mut bytes[13..]).await?;
         Self::decode(&bytes)
     }
@@ -83,6 +135,11 @@ pub(super) fn snapshot(st: &AuthorityState, player: PlayerId) -> Result<InvSnaps
         revision: st.players.state.rev(player.0),
         creative: core.mode == Mode::Creative,
         data,
+        ench: EnchantProgress {
+            progress: core.progress,
+            player: player.0,
+            seed: super::command_enchant::offer_seed(st.world_seed),
+        },
     })
 }
 
@@ -110,6 +167,11 @@ mod tests {
             revision: 9,
             creative: true,
             data: vec![1, 2, 3],
+            ench: EnchantProgress {
+                player: 7,
+                seed: 11,
+                ..Default::default()
+            },
         };
         let bytes = snap.encode().unwrap();
         assert_eq!(InvSnapshot::decode(&bytes).unwrap(), snap);

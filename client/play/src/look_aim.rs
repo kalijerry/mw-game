@@ -7,7 +7,7 @@ use crate::dropped::item_def;
 use crate::game::VoxelGame;
 use crate::look_info::{compose, readable_name, LookInfo};
 use mw_player::Hit;
-use mw_world::{coord, BlockPos, BlockRegistry, MiningTool};
+use mw_world::{BlockPos, BlockRegistry, Coord, MiningTool};
 
 impl VoxelGame {
     /// 离眼睛最近的那个目标的信息卡；`hit` 是本帧主世界里瞄准的方块。什么都没对着返回 `None`。
@@ -20,8 +20,7 @@ impl VoxelGame {
         held: Option<MiningTool>,
     ) -> Option<LookInfo> {
         let (eye, way) = self.gaze();
-        // 生物与掉落物的位置仍是单精度；流体格按双精度找。
-        let (far, eye, dir) = (eye.to_array(), eye.as_vec3().to_array(), way.to_array());
+        let (eye, dir) = (eye.to_array(), way.to_array());
         let aboard = self.aimed_space_block();
         let block_at = hit
             .map(|h| h.distance)
@@ -38,7 +37,7 @@ impl VoxelGame {
         if let Some(info) = self.look_drop(eye, dir, block_at.unwrap_or(6.0), expand) {
             return Some(info);
         }
-        if let Some(info) = self.look_fluid(far, dir, limit) {
+        if let Some(info) = self.look_fluid(eye, dir, limit) {
             return Some(info);
         }
         match aboard {
@@ -58,8 +57,8 @@ impl VoxelGame {
         dir: [f32; 3],
         reach: f32,
     ) -> Option<BlockPos> {
-        let [x, y, z] = glam::DVec3::from(eye).floor().as_ivec3().to_array();
-        let here = self.block(BlockPos::new(coord(x), coord(y), coord(z)))?;
+        let [x, y, z] = eye.map(|v| v.floor() as Coord);
+        let here = self.block(BlockPos::new(x, y, z))?;
         if self.registry().fluid(here).is_some() {
             return None;
         }

@@ -20,24 +20,12 @@ pub(super) fn title(game: &VoxelGame, pos: BlockPos) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use mw_player::FrameInput;
-    use mw_stream::StreamConfig;
     use mw_world::Coord;
 
     /// 窗口标题要是玩家看得懂的名字，不是 `base:chest` 这样的登记名。
     #[test]
     fn window_titles_are_display_names_not_registry_names() {
-        let cfg = StreamConfig {
-            radius_h: 2,
-            radius_v: 1,
-            threads: 2,
-            ..StreamConfig::default()
-        };
-        let mut g = VoxelGame::open(None, 2026, cfg).unwrap();
-        for _ in 0..300 {
-            g.frame(&FrameInput::default(), 0.016);
-            std::thread::sleep(std::time::Duration::from_millis(2));
-        }
+        let mut g = crate::test_world::standing();
         let feet = g.player().body.pos;
         let at = BlockPos::new(feet.x as Coord + 2, feet.y as Coord + 3, feet.z as Coord);
         let names = [

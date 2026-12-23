@@ -23,6 +23,8 @@ pub(crate) struct Rider {
     /// 脚下的支持力除以质量；0 是悬空。
     pub(crate) load: f64,
     pub(crate) wish: Wish,
+    /// 骑手给的甲板局部速度（格每秒）与朝向（千分之一度）；`None` 时按普通生物/空车处理。
+    pub(crate) steer: Option<([f64; 2], i32)>,
     /// 宿主在两步之间给的速度变化，外层的。
     pub(crate) kick: [f64; 3],
     /// 上一步交给宿主的位置。
@@ -98,6 +100,13 @@ impl Rider {
                 yaw_mdeg: self.yaw_mdeg,
                 ..Wish::default()
             };
+        } else if let Some((pace, yaw_mdeg)) = self.steer {
+            self.wish = Wish {
+                pace,
+                yaw_mdeg,
+                step: None,
+            };
+            self.yaw_mdeg = yaw_mdeg;
         } else if stage.now_ms / THINK_MS != from_ms / THINK_MS {
             let at = self.mover.at;
             self.wish = think(who, seed, stage.now_ms, at, self.yaw_mdeg, view);
@@ -146,6 +155,9 @@ impl Rider {
         (self.space, self.mover) = (to, mover);
         self.load = 0.0;
         self.wish = Wish::default();
+        if to.is_none() {
+            self.steer = None;
+        }
     }
 
     pub(crate) fn show(&mut self, stage: &Stage<'_>) -> Place {

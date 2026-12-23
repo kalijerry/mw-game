@@ -1,6 +1,6 @@
 //! “画面与光影”类的试玩场景。
 
-use crate::{glass, ice, scenes, Scene, Trial};
+use crate::{glass, hosted::Hosted, ice, simple, Scene, Trial};
 use mw_worldgen::Vista;
 
 pub(super) const TRIALS: &[Trial] = &[
@@ -11,7 +11,11 @@ pub(super) const TRIALS: &[Trial] = &[
         top_tier: true,
         items: &[],
         look: (0., -0.12),
-        scene: Scene::Sweep(scenes::framegen),
+        scene: Scene::Hosted(Hosted {
+            build: simple::framegen,
+            feet: [0.5, 67., 2.5],
+            sweep: true,
+        }),
     },
     Trial {
         id: "glass_kinds",
@@ -20,7 +24,7 @@ pub(super) const TRIALS: &[Trial] = &[
         top_tier: true,
         items: glass::GOODS,
         look: (0., 0.),
-        scene: Scene::Flat(glass::build),
+        scene: Scene::Hosted(Hosted::standing(glass::build, 0, 1)),
     },
     Trial {
         id: "ice_kinds",
@@ -29,7 +33,7 @@ pub(super) const TRIALS: &[Trial] = &[
         top_tier: true,
         items: ice::GOODS,
         look: (0., 0.),
-        scene: Scene::Flat(ice::build),
+        scene: Scene::Hosted(Hosted::standing(ice::build, 0, 1)),
     },
     Trial {
         id: "global_light",
@@ -38,7 +42,7 @@ pub(super) const TRIALS: &[Trial] = &[
         top_tier: true,
         items: &[("cloth_red", 64), ("torch", 16)],
         look: (0., -0.1),
-        scene: Scene::Flat(scenes::global_light),
+        scene: Scene::Hosted(Hosted::standing(simple::global_light, 0, -1)),
     },
     Trial {
         id: "dawn_meadow",

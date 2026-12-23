@@ -14,6 +14,7 @@ pub use crate::base_state::{BaseSnapshot, CHESTS_ID, FURNACES_ID};
 pub use crate::blocks::{Hotbar, HOTBAR_NAMES};
 pub use crate::booms::Boom;
 pub use crate::chests::{Chest, ChestStack, Chests, SharedChest, CHEST_SLOTS};
+pub use crate::combat_hud::{CombatHudView, EliteTargetView};
 pub use crate::combat_motion::{
     hurt_intensity, ActorHurtEvent, HURT_FADE_MS, HURT_HOLD_MS, HURT_TINT, HURT_TOTAL_MS,
 };
@@ -51,7 +52,7 @@ pub use crate::player_record::{PlayerRecord, PlayerRecordLoad, RecordSource, PLA
 pub use crate::registry_setup::{
     build_physics_with, default_blocks, default_items, physics_registry,
 };
-pub use crate::remote::{decode_server_inventory, RemoteClick, RemoteCmd, Tell};
+pub use crate::remote::{decode_server_inventory, RemoteClick, RemoteCmd, RemoteEnchant, Tell};
 pub use crate::remote_life::{RemoteActor, RemoteDrop};
 pub use crate::saving_meta::SaveNotice;
 pub use crate::sculpt::{RemoteSculpt, SculptBrushRequest, SculptRequest};

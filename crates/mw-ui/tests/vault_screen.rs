@@ -225,3 +225,65 @@ fn crafting_grid_places_clears_and_crafts_only_when_ready() {
     assert_eq!(s.pattern(), [None; 9]);
     assert_eq!(s.ghost(), None);
 }
+
+#[test]
+fn fluid_cells_use_distinct_colors_and_disk_bar_changes_by_threshold() {
+    use mw_ui::{DrawCmd, VaultDisks};
+    use std::collections::HashMap;
+    let mut s = VaultScreen::new(
+        (800.0, 600.0),
+        vec![
+            VaultRow {
+                key: 10,
+                fluid: true,
+                name: "水".into(),
+                count: 2_000,
+                craftable: false,
+            },
+            VaultRow {
+                key: 11,
+                fluid: true,
+                name: "原油".into(),
+                count: 500,
+                craftable: false,
+            },
+        ],
+        PlayerInv::new().inv.len(),
+    );
+    s.set_fluid_keys(HashMap::from([
+        (10, "water".into()),
+        (11, "crude_oil".into()),
+    ]));
+    s.set_disks(VaultDisks {
+        disks: 1,
+        used: 900,
+        cap: 1_000,
+        kinds: 2,
+        kinds_cap: 10,
+    });
+    let mut out = DrawList::default();
+    out.set_look(mw_ui::skin::Look::Dark);
+    s.draw(&ItemRegistry::default(), &PlayerInv::new(), &mut out);
+    let c0 = s.cell_rect(0);
+    let c1 = s.cell_rect(1);
+    let color_in = |r: Rect| {
+        out.cmds.iter().find_map(|c| match c {
+            DrawCmd::FillRounded { rect, color, .. }
+                if rect.x > r.x && rect.right() < r.right() && rect.h > 10.0 =>
+            {
+                Some(*color)
+            }
+            _ => None,
+        })
+    };
+    let col0 = color_in(c0).expect("water fluid fill");
+    let col1 = color_in(c1).expect("crude oil fluid fill");
+    assert_ne!(
+        col0, col1,
+        "distinct fluid keys must render distinct colors"
+    );
+    assert!(out.cmds.iter().any(|c| matches!(
+        c,
+        DrawCmd::Fill { color, .. } if *color == mw_ui::skin::Look::Dark.tokens().func_power.fg
+    )));
+}

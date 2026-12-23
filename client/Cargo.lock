@@ -2038,6 +2038,7 @@ dependencies = [
  "mw-program",
  "mw-radiance",
  "mw-rehearsal",
+ "mw-relay",
  "mw-runtime",
  "mw-save",
  "mw-scene",
@@ -2386,6 +2387,7 @@ version = "0.2.0"
 dependencies = [
  "anyhow",
  "aws-lc-rs",
+ "mw-accounts",
  "mw-migrate",
  "mw-net",
  "mw-network",
@@ -2393,6 +2395,7 @@ dependencies = [
  "mw-save",
  "mw-world",
  "tempfile",
+ "tokio",
 ]
 
 [[package]]
@@ -2920,6 +2923,7 @@ dependencies = [
  "mw-network",
  "mw-play",
  "mw-player",
+ "mw-ruins",
  "mw-save",
  "mw-scene",
  "mw-stream",
@@ -2927,6 +2931,7 @@ dependencies = [
  "mw-vehicle-plan",
  "mw-vitals",
  "mw-world",
+ "mw-worldgen",
  "tempfile",
 ]
 
@@ -3328,6 +3333,13 @@ dependencies = [
 ]
 
 [[package]]
+name = "mw-relay"
+version = "0.2.0"
+dependencies = [
+ "aws-lc-rs",
+]
+
+[[package]]
 name = "mw-research"
 version = "0.2.0"
 
@@ -3571,8 +3583,10 @@ dependencies = [
 name = "mw-trials"
 version = "0.2.0"
 dependencies = [
+ "anyhow",
  "glam 0.29.3",
  "mw-items",
+ "mw-network",
  "mw-play",
  "mw-player",
  "mw-runtime",

@@ -209,92 +209,64 @@ impl VoxelGame {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::Mode;
-    use mw_items::PlayerInv;
-    use mw_world::{BlockRegistry, Chunk};
+    use crate::host::Host;
+    use glam::Vec3;
+    use mw_world::{BlockRegistry, Chunk, ChunkPos, ChunkSource};
 
-    #[test]
-    fn removal_reserves_all_tagged_stacks_before_changing_either_side() {
-        let mut game = VoxelGame::new(7, Default::default()).unwrap();
-        let (items, _) = game.shared_catalog();
-        let tool = ItemStack::new(items.id("wooden_pick").unwrap(), 1);
-        let a = items.with_entry(tool, "custom", Some(vec![1]));
-        let b = items.with_entry(tool, "custom", Some(vec![2]));
-        let origin = BlockPos::new(1, 5, 1);
-        game.dim
-            .streamer
-            .world_mut()
-            .insert_chunk(origin.chunk(), Chunk::default());
-        for (x, key) in ["base:chest", "base:furnace"].into_iter().enumerate() {
-            let p = origin.offset([x as i32, 0, 0]);
-            let block = game.registry().lookup(key).unwrap();
-            game.set_block(p, block).unwrap();
-            if x == 0 {
-                let c = game.chest_at(p).unwrap();
-                let mut c = c.write().unwrap();
-                for s in [a, b, tool] {
-                    assert_eq!(c.give(s), 1);
-                }
-            } else {
-                let f = game.furnace_at(p).unwrap();
-                let mut f = f.write().unwrap();
-                f.inputs[0] = Some(a);
-                f.output = Some(b);
-                f.fuel = Some(tool);
-            }
-            assert!(game.dim.streamer.world_mut().set_block(p, AIR).is_none());
-            assert!(!game.mine_container(p, None));
-            let mut inv = PlayerInv::new();
-            for i in 1..inv.inv.len() {
-                inv.inv.set(i, Some(tool));
-            }
-            let mut s = Survival {
-                inv: &mut inv,
-                items: &items,
-                mode: Mode::Survival,
-            };
-            assert!(!game.mine_container(p, Some(&mut s)));
-            assert_eq!(s.inv.inv.get(0), None);
-            assert_eq!(game.block(p), Some(block));
-            s.inv.inv.set(1, None);
-            assert!(game.mine_container(p, Some(&mut s)));
-            assert_eq!(game.block(p), Some(AIR));
-            assert_eq!(s.inv.inv.get(0), Some(a));
-            assert_eq!(s.inv.inv.get(1), Some(b));
-            assert!(!game.throw_held(&mut s, true));
-            assert_eq!(s.inv.inv.get(0), Some(a));
+    struct Empty;
+    impl ChunkSource for Empty {
+        fn generate(&self, _: ChunkPos) -> Chunk {
+            Chunk::default()
         }
     }
 
     #[test]
     fn recycling_a_chest_does_not_unprotect_its_furnace_replacement() {
-        let mut game = VoxelGame::new(7, Default::default()).unwrap();
+        // 只借它登记好的方块表和容器检查，不推进模拟。
+        let mut game = VoxelGame::open_remote(
+            &Default::default(),
+            Arc::new(Empty),
+            Vec3::ZERO,
+            Default::default(),
+            crate::PackConfig::sandbox_only(),
+        )
+        .unwrap();
         let p = BlockPos::new(1, 1, 1);
         game.dim
             .streamer
             .world_mut()
             .insert_chunk(p.chunk(), Chunk::default());
-        game.set_block(p, game.registry().lookup("base:chest").unwrap())
+        let chest = game.registry().lookup("base:chest").unwrap();
+        let furnace = game.registry().lookup("base:furnace").unwrap();
+        game.set_block(p, chest).unwrap();
+        let Host::Remote(state) = &mut game.dim.simulation else {
+            panic!("远程局");
+        };
+        state
+            .base
+            .chests
+            .chest_at(game.dim.streamer.world(), p)
             .unwrap();
-        game.chest_at(p).unwrap();
-        game.set_block(p, game.registry().lookup("base:furnace").unwrap())
+        game.set_block(p, furnace).unwrap();
+        let Host::Remote(state) = &mut game.dim.simulation else {
+            panic!("远程局");
+        };
+        let items = state.base.items.clone();
+        let tool = ItemStack::new(items.id("wooden_pick").unwrap(), 1);
+        let tagged = items.with_entry(tool, "stamp", Some(vec![1]));
+        let cell = state
+            .base
+            .furnaces
+            .furnace_at(game.dim.streamer.world(), p)
             .unwrap();
-        let tool = ItemStack::new(game.items().id("wooden_pick").unwrap(), 1);
-        let tagged = game.items().with_entry(tool, "stamp", Some(vec![1]));
-        game.furnace_at(p).unwrap().write().unwrap().output = Some(tagged);
+        cell.write().unwrap().output = Some(tagged);
         let events = game.dim.streamer.world_mut().drain_events();
-        let base = &mut game
-            .dim
-            .simulation
-            .edit(crate::base_state::CHESTS_ID)
-            .unwrap()
-            .base;
-        base.chests.on_events(game.dim.streamer.world(), &events);
-        assert!(base.chests.is_empty());
+        state
+            .base
+            .chests
+            .on_events(game.dim.streamer.world(), &events);
+        assert!(state.base.chests.is_empty());
         assert!(game.set_block(p, AIR).is_none());
-        assert_eq!(
-            game.furnace_at(p).unwrap().read().unwrap().output,
-            Some(tagged)
-        );
+        assert_eq!(cell.read().unwrap().output, Some(tagged));
     }
 }

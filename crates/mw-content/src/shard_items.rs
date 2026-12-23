@@ -93,10 +93,10 @@ pub use tool_recipes::tool_recipes;
 /// 没有分片给出堆叠上限时的默认值，与现有物品表一致。
 pub const DEFAULT_STACK: u32 = 64;
 
-/// 带着自己状态的手持物品（谐导棒、布局预设卡）一格一件。
+/// 带着自己状态的手持物品（谐导棒、布局预设卡、手提篮）一格一件。
 pub(crate) fn stack_of(key: &str) -> u32 {
     match key {
-        "wand_t1" | "wand_t2" | "wand_t3" | "infusion_layout_card" => 1,
+        "wand_t1" | "wand_t2" | "wand_t3" | "infusion_layout_card" | "tool_basket" => 1,
         _ => DEFAULT_STACK,
     }
 }

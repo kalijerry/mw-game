@@ -36,6 +36,8 @@ impl VoxelGame {
         };
         #[cfg(feature = "factory")]
         let pouch = crate::frequency::use_pouch(&mut input, survival.as_deref());
+        #[cfg(feature = "farm")]
+        let basket = crate::basket::use_basket(&mut input, survival.as_deref());
         input.holds_block = held.is_some();
         input.block_passable = held.is_some_and(|b| !self.registry.is_solid(b));
         #[cfg(feature = "combat")]
@@ -51,11 +53,11 @@ impl VoxelGame {
             self.shoot_remote(&order);
             self.warn_remote_wear(survival.as_deref(), &mut notes);
         }
-        if survival
+        let playing = survival
             .as_deref()
-            .is_some_and(|s| s.mode == crate::survival::Mode::Survival)
-            && (self.life.dom.limits().sprint_blocked || self.life.hunger.is_eating())
-        {
+            .is_some_and(|s| s.mode == crate::survival::Mode::Survival);
+        self.warn_hunger(playing, input.sprint_pressed, &mut notes);
+        if playing && (self.life.dom.limits().sprint_blocked || self.life.hunger.is_eating()) {
             input.movement.sprint = false;
             input.sprint_pressed = false;
         }
@@ -269,6 +271,8 @@ impl VoxelGame {
             notices: notes,
             chest: ask.chest,
             furnace: ask.furnace,
+            #[cfg(feature = "farm")]
+            basket,
             #[cfg(feature = "factory")]
             sorter: None,
             #[cfg(feature = "factory")]

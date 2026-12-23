@@ -12,6 +12,9 @@ mod layout;
 mod picker;
 #[cfg(test)]
 mod tests;
+#[cfg(test)]
+mod tests_visual;
+mod wire;
 
 use std::collections::{HashMap, HashSet};
 use std::rc::Rc;

@@ -92,6 +92,13 @@ impl MachineModel for GeneratorAdapter {
         let tank = tr_args("play.factory.gen_fuel", &[("fuel", &fuel), ("cap", &cap)]);
         Some(format!("{out} · {tank}"))
     }
+    fn fuel_burn_hint(&self) -> Option<String> {
+        let (fuel, cap) = (self.tank.fuel.to_string(), self.tank.cap.to_string());
+        Some(tr_args(
+            "play.factory.gen_fuel",
+            &[("fuel", &fuel), ("cap", &cap)],
+        ))
+    }
     fn accepts(&self, _slot: usize, item: ItemId) -> bool {
         self.fuels.contains(&item)
     }

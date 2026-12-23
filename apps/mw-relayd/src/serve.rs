@@ -51,7 +51,7 @@ pub fn serve(ip: IpAddr, control: u16, config: RelayConfig) -> io::Result<()> {
             swept = now;
         }
         if let Ok((index, from, data)) = got {
-            if let Some(out) = relay.receive(index, from, &data, now) {
+            for out in relay.receive_all(index, from, &data, now) {
                 debug_assert!(index == CONTROL || out.socket == CONTROL);
                 let _ = sockets[out.socket].send_to(&out.data, out.to);
             }

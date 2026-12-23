@@ -86,3 +86,27 @@ fn something_in_the_way_or_the_wrong_terminal_is_refused() {
     assert!(told(&st, P).contains("被挡住"), "{}", told(&st, P));
     assert_eq!(st.crew_unbuilt(P), 0);
 }
+
+/// 没有工程仓时：创造模式照样整座放下，生存模式不开工。
+#[test]
+fn only_survival_needs_a_depot() {
+    let order = Order::Raise {
+        print: PRINT,
+        turn: 0,
+    };
+    let mut st = site();
+    st.land_bulk(&group(&[(DEPOT_AT, AIR)])).unwrap();
+    send(&mut st, P, 1, order.clone()).unwrap();
+    assert!(
+        told(&st, P).contains("创造模式直接搭建"),
+        "{}",
+        told(&st, P)
+    );
+    let mut st = site();
+    st.land_bulk(&group(&[(DEPOT_AT, AIR)])).unwrap();
+    let mut core = st.players.core(P).unwrap().clone();
+    core.mode = Mode::Survival;
+    st.players.state.insert(P.0, core, 0);
+    assert!(send(&mut st, P, 1, order).is_err());
+    assert!(told(&st, P).contains("没有工程仓"), "{}", told(&st, P));
+}

@@ -1,4 +1,5 @@
-//! 内部测试用的账号密码认证：账号只存在开服机器上，不依赖任何中心服务。
+//! 认证实现：独立服务端用的账号密码（[`FileAccounts`]）和局域网开放用的只认用户名（[`Offline`]），
+//! 都只存在开服机器上，不依赖任何中心服务。
 //!
 //! 宿主只认 [`Accounts`] 这一个接口。以后换统一认证平台时另写一个实现即可，
 //! 联机协议与权限代码不用改。本库只做账号与登录凭证，不碰网络、世界和权限。
@@ -6,10 +7,12 @@
 #![forbid(unsafe_code)]
 
 mod file;
+mod offline;
 mod secret;
 mod store;
 mod throttle;
 
+pub use offline::{Offline, FIRST_GUEST};
 pub use store::{FileAccounts, Policy};
 
 use std::fmt;

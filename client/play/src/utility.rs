@@ -19,7 +19,7 @@ pub(crate) struct UtilityState {
     /// 刚跨层的方向与游戏时刻，联机时随位姿上报。
     hopped: Option<(Lift, u64)>,
     /// 敲过几次青铜钟，以及最近敲的那口的中心。
-    pub(crate) rung: (u32, [f32; 3]),
+    pub(crate) rung: (u32, [f64; 3]),
     /// 本帧右键打开的砂床，等界面取走。
     pub(crate) casting: Option<BlockPos>,
     /// 开窗或上次交给服务端以后，在本机动过的砂床；晚到的回话不能盖掉它。

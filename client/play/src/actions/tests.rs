@@ -8,6 +8,31 @@ use mw_mod_drops::DropsSystem;
 use mw_world::{BlockPos, Coord};
 use std::sync::Arc;
 
+struct Empty;
+impl mw_world::ChunkSource for Empty {
+    fn generate(&self, _: mw_world::ChunkPos) -> mw_world::Chunk {
+        mw_world::Chunk::default()
+    }
+}
+
+/// 只借它登记好的方块表与物品表，不推进模拟。
+pub(super) fn catalog_game() -> crate::VoxelGame {
+    let cfg = mw_stream::StreamConfig {
+        threads: 1,
+        radius_h: 1,
+        radius_v: 1,
+        ..Default::default()
+    };
+    crate::VoxelGame::open_remote(
+        &Default::default(),
+        Arc::new(Empty),
+        glam::Vec3::ZERO,
+        cfg,
+        Default::default(),
+    )
+    .unwrap()
+}
+
 fn items() -> Arc<mw_items::ItemRegistry> {
     Arc::new(crate::default_items().unwrap().0)
 }
@@ -15,7 +40,7 @@ fn items() -> Arc<mw_items::ItemRegistry> {
 #[test]
 fn chests_v3_bytes_are_read_and_rewritten_identically_by_the_domain() {
     let items = items();
-    let game = crate::VoxelGame::new(7, Default::default()).unwrap();
+    let game = catalog_game();
     let mut chests = Chests::new(game.registry(), items.clone());
     let tool = ItemStack::new(items.id("wooden_pick").unwrap(), 1);
     let worn = items.with_entry(tool, "tool.wear", Some(5u32.to_le_bytes().to_vec()));
@@ -67,7 +92,7 @@ fn drops_bytes_stay_in_the_plain_format_and_survive_a_domain_take() {
 #[test]
 fn furnaces_v2_bytes_are_read_and_rewritten_identically_by_the_domain() {
     let items = items();
-    let game = crate::VoxelGame::new(7, Default::default()).unwrap();
+    let game = catalog_game();
     let mut furnaces = Furnaces::new(game.registry());
     let mut f = Furnace::new();
     f.set_slot(0, Some(ItemStack::new(items.id("cobble").unwrap(), 5)), 64);
@@ -96,7 +121,7 @@ fn container_snapshot_cost() {
     use mw_mod_terrain::{TerrainRead, TerrainState};
     use mw_world::{BlockRegistry, Chunk, ChunkPos, World};
     use std::{hint::black_box, time::Instant};
-    let game = crate::VoxelGame::new(7, Default::default()).unwrap();
+    let game = catalog_game();
     let reg = game.registry();
     let specs = Arc::new(SpecTable::build(reg, game.items(), game.bindings()));
     let mut world = World::new();

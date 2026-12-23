@@ -53,8 +53,8 @@ pub(crate) fn active_mobs(ctx: &PackContext<'_>) -> Vec<(u64, ActorPose)> {
 pub(crate) fn clear_around(ctx: &mut PackContext<'_>, blocks: f32) {
     let me = ctx.player_pos;
     let near = |pose: &ActorPose| {
-        let [x, y, z] = pose.pos_mm.map(|v| v as f32 / 1_000.0);
-        (glam::Vec3::new(x, y, z).as_dvec3() - me).length() < f64::from(blocks)
+        let [x, y, z] = pose.pos_mm.map(|v| v as f64 / 1_000.0);
+        (glam::DVec3::new(x, y, z) - me).length() < f64::from(blocks)
     };
     let all = ctx.actors.active().chain(ctx.actors.parked());
     let gone: Vec<u64> = all
@@ -209,7 +209,7 @@ pub(crate) fn step_mob_ai(host: &mut CombatHost, dt_ms: u64, ctx: &mut PackConte
         }
     }
     for hit in out.hits {
-        let attacker = hit.attacker_pos_mm.map(|v| v as f32 / 1_000.0);
+        let attacker = hit.attacker_pos_mm.map(|v| v as f64 / 1_000.0);
         ctx.damage_player_hit(
             DamageSource::Mob(hit.mob as u32),
             hit.damage,

@@ -14,7 +14,7 @@ fn pack_models() -> Models {
     models
 }
 
-fn instance(kind: &str, y: f32) -> ActorRenderInstance {
+fn instance(kind: &str, y: f64) -> ActorRenderInstance {
     ActorRenderInstance {
         id: 1,
         kind_name: kind.into(),

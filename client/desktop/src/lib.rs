@@ -30,6 +30,7 @@ mod moving;
 mod overlay;
 pub mod particles;
 mod probe;
+mod probe_ext;
 mod sfx;
 mod smoke;
 mod storage;
@@ -41,6 +42,8 @@ mod tag_plates;
 #[cfg(feature = "factory")]
 #[cfg(test)]
 mod test_game;
+#[cfg(test)]
+mod test_world;
 mod tool_world;
 mod top_effects;
 mod trace;

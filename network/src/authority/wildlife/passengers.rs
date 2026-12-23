@@ -81,6 +81,71 @@ impl Wildlife {
         self.passengers.holds(id)
     }
 
+    /// 个体此刻在哪块会动的甲板上：`(空间, 局部脚底, 朝向毫度)`。
+    pub(in crate::authority) fn carried_aboard(
+        &self,
+        id: u64,
+    ) -> Option<(SpaceKey, [f64; 3], i32)> {
+        self.passengers.aboard(id)
+    }
+
+    /// 玩家站在甲板上骑乘载具时，按甲板局部坐标更新乘员名册中的载具位置；下车挪开后解除乘坐关系。
+    pub(in crate::authority) fn follow_deck_rider(
+        &mut self,
+        player: u64,
+        space: SpaceKey,
+        local_feet: [f64; 3],
+        free: bool,
+    ) {
+        use super::vehicles::{Ride, LATE, MAX_HOP, OFF, OFF_UP};
+        use mw_transport::{
+            heading_from_motion, BOAT_SEAT_UP, CART_SEAT_UP, MOUNT_KIND, MOUNT_SEAT_UP,
+        };
+        let Some(&Ride {
+            id,
+            seated,
+            leaving,
+        }) = self.riders.get(&player)
+        else {
+            return;
+        };
+        let Some((kind, _)) = self.vehicle(id) else {
+            self.riders.remove(&player);
+            return;
+        };
+        let Some((at_space, old_at, old_yaw)) = self.passengers.aboard(id) else {
+            return;
+        };
+        if at_space != space {
+            return;
+        }
+        let seat = match kind.as_str() {
+            CART_KIND => CART_SEAT_UP,
+            MOUNT_KIND => MOUNT_SEAT_UP,
+            _ => BOAT_SEAT_UP,
+        };
+        let to = [
+            local_feet[0],
+            local_feet[1] - f64::from(seat),
+            local_feet[2],
+        ];
+        let [dx, dy, dz]: [f32; 3] = std::array::from_fn(|i| (to[i] - old_at[i]) as f32);
+        let hop = dx.hypot(dz);
+        if leaving && (!free || hop > OFF || dy.abs() > OFF_UP) {
+            self.riders.remove(&player);
+            return;
+        }
+        let most = if seated { MAX_HOP } else { LATE };
+        if hop > most || dy.abs() > MAX_HOP || !free {
+            return;
+        }
+        if let Some(ride) = self.riders.get_mut(&player) {
+            ride.seated = true;
+        }
+        let yaw = heading_from_motion(old_yaw, dx, dz);
+        self.passengers.set_aboard_pose(id, space, to, yaw);
+    }
+
     /// 站在各个空间哪里，交给客户端画。
     pub(in crate::authority) fn riders_near(
         &self,
@@ -108,7 +173,11 @@ impl Wildlife {
         let (names, specs) = (self.actors.names(), self.actors.specs());
         let active = self.actors.book().active().filter(|r| {
             let c = r.pose.chunk();
-            !self.ridden(r.id) && sim.is_none_or(|s| s.contains(ChunkPos::new(c.x, c.y, c.z)))
+            let keep_riding = !self.ridden(r.id)
+                || names
+                    .name(r.kind)
+                    .is_some_and(mw_passengers::rideable_on_deck);
+            keep_riding && sim.is_none_or(|s| s.contains(ChunkPos::new(c.x, c.y, c.z)))
         });
         active
             .filter_map(|r| {
@@ -151,3 +220,6 @@ impl Wildlife {
         }
     }
 }
+
+#[cfg(test)]
+mod tests;

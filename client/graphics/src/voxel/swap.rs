@@ -56,7 +56,7 @@ impl VoxelRenderer {
         (&self.globals, self.heavens.block())
     }
 
-    /// 是不是先写几何贴图再打光的那套画法，内置的高档和最高档都是。
+    /// 是不是先写几何贴图再打光的那套画法，内置的低档以上都是。
     pub fn layered(&self) -> bool {
         self.caps().deferred
     }
