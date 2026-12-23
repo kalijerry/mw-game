@@ -1,4 +1,4 @@
-//! 统一只读多源库存池快照：汇总背包、快捷栏、行囊、副手、容器与库网库存及工具耐久。
+//! 统一只读多源库存池快照：汇总背包、快捷栏、行囊、副手、容器与存储网络库存及工具耐久。
 
 use std::collections::BTreeMap;
 
@@ -26,7 +26,7 @@ pub enum StockSource {
     OpenContainer,
     /// 邻近可达且未上锁的容器。
     NearbyContainer,
-    /// 存储网络（库网）库存。
+    /// 存储网络库存。
     VaultStock,
 }
 

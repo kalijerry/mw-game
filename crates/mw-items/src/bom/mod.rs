@@ -86,7 +86,7 @@ pub enum ProcessKind {
     Smelter,
     /// 工厂设备加工。
     Machine,
-    /// 库网工艺蓝图。
+    /// 存储网络工艺蓝图。
     VaultPattern,
     /// 原始采集/直接备料。
     RawGather,
