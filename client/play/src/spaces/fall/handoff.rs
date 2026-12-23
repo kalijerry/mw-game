@@ -77,13 +77,7 @@ impl VoxelGame {
         };
         let max_stack = self.dim.simulation.state().base.items.max_stack(item);
         let loc = DropLocation::in_space(DEFAULT_DIM, broken.host.0);
-        self.drop_item_in(
-            loc,
-            broken.at.map(|v| v as f32),
-            ItemStack::new(item, 1),
-            max_stack,
-            0.4,
-        );
+        self.drop_item_in(loc, broken.at, ItemStack::new(item, 1), max_stack, 0.4);
     }
 
     /// 将越出空间边界或因宿主移除撤出的下落体移交外层 `Fleet::spawn_loose`（保留精确切向速度）。
@@ -121,7 +115,7 @@ impl VoxelGame {
                         f64::from(c.offset[1]) + 0.5,
                         f64::from(c.offset[2]) + 0.5,
                     ];
-                    let world_at = body.pose.point_out(local).map(|v| v as f32);
+                    let world_at = body.pose.point_out(local);
                     self.drop_item(world_at, ItemStack::new(item, 1), max_stack, 0.4);
                 }
             }

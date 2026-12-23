@@ -81,7 +81,7 @@ pub fn run(path: &Path, file: &Path, compat: bool, tier: Tier) -> Result<(), Str
         let light = game.light_at(at + CellVec::new(0, coord(rigs[&m.rig].size[1] as i32), 0));
         let level = |v: u8| v * 17;
         Placed {
-            at: at.as_vec3().to_array(),
+            at: at.as_dvec3().to_array(),
             turns: m.turns,
             tilt: glam::Quat::IDENTITY,
             look: m.look,
@@ -113,7 +113,7 @@ pub fn run(path: &Path, file: &Path, compat: bool, tier: Tier) -> Result<(), Str
         });
         mesh.revision += 1_000_000;
         let origin = mesh.origin();
-        rigs[&m.rig].still(&p, origin.map(|v| v as f32), &slots, &mut mesh.opaque);
+        rigs[&m.rig].still(&p, origin, &slots, &mut mesh.opaque);
     }
     if let Some((voxels, device)) = gpu.voxels() {
         voxels.upload(device, &meshes.values().cloned().collect::<Vec<_>>());
@@ -142,8 +142,8 @@ pub fn run(path: &Path, file: &Path, compat: bool, tier: Tier) -> Result<(), Str
                 })
                 .collect();
             let view = Viewpoint {
-                eye,
-                frustum: frustum(scene.size, eye, target, shot.fov),
+                eye: eye.as_dvec3(),
+                frustum: frustum(scene.size, target - eye, shot.fov),
             };
             crowd.pose(&stands, &view, &mut parts);
             if i == 0 {
@@ -195,11 +195,11 @@ fn people(scene: &Scene, base: Vec3, seconds: f32) -> Vec<Person> {
         .collect()
 }
 
-/// 与渲染器相同的视锥；`fov` 是竖直视角，弧度由场景层换算。
-fn frustum(size: [u32; 2], eye: Vec3, target: Vec3, fov: f32) -> Frustum {
+/// 与渲染器相同的视锥，以眼睛为原点，朝 `ahead` 看；`fov` 是竖直视角，弧度由场景层换算。
+fn frustum(size: [u32; 2], ahead: Vec3, fov: f32) -> Frustum {
     let aspect = size[0] as f32 / size[1] as f32;
     let lens = Mat4::perspective_rh(fov, aspect, 0.05, 2000.);
-    Frustum::from_view_proj(lens * Mat4::look_at_rh(eye, target, Vec3::Y))
+    Frustum::from_view_proj(lens * Mat4::look_at_rh(Vec3::ZERO, ahead, Vec3::Y))
 }
 
 fn draw(

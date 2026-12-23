@@ -16,7 +16,7 @@ impl Play {
         let info = status::hud_info(&self.game, &self.vui.ui, None, ("", 0., None));
         match button {
             MouseButton::Left => {
-                let Some(dock) = self.overlay.dock_at_hover(screen, info.pos.as_vec3()) else {
+                let Some(dock) = self.overlay.dock_at_hover(screen, info.pos) else {
                     return;
                 };
                 // 联机：传送由服务端做，结果从聊天栏回来。

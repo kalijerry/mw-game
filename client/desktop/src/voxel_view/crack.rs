@@ -21,16 +21,11 @@ pub fn set_crack(gpu: &mut Renderer, out: &FrameOutput, game: &mw_play::VoxelGam
     let overlay = if let Some(aim) = game.space_aim() {
         aim.crack.and_then(|fraction| {
             let mut ov = crack_overlay_lit(aim.cell, fraction, &aim.groups.concat(), |n| {
-                let mid = std::array::from_fn(|i| aim.cell[i] as f32 + 0.5 + n[i] as f32);
-                let world = mw_player::cell_at(aim.put(mid, [0.; 3]).0.as_dvec3()).to_array();
+                let mid = std::array::from_fn(|i| aim.cell[i] as f64 + 0.5 + f64::from(n[i]));
+                let world = mw_player::cell_at(aim.put(mid, [0.; 3]).0).to_array();
                 face_light(world, [0; 3])
             })?;
-            ov.transform_with(|p| {
-                aim.put(p.map(|v| v as f32), [0.; 3])
-                    .0
-                    .to_array()
-                    .map(f64::from)
-            });
+            ov.transform_with(|p| aim.put(p, [0.; 3]).0.to_array());
             Some(ov)
         })
     } else if let (Some(hit), mw_player::MiningEvent::Progress { fraction, .. }) =

@@ -13,13 +13,12 @@ impl Deck {
     /// 占地的角在 `corner`、占 `span` 格的机器：角落在世界哪一点，整台怎么转。
     ///
     /// 环面是弯的，机器不弯，按占地正中贴着地面。
-    pub fn seat(&self, corner: BlockPos, span: [u32; 2]) -> Option<([f32; 3], Quat)> {
+    pub fn seat(&self, corner: BlockPos, span: [u32; 2]) -> Option<([f64; 3], Quat)> {
         let half = DVec3::new(f64::from(span[0]) / 2.0, 0.0, f64::from(span[1]) / 2.0);
         let mid = DVec3::from([corner.x, corner.y, corner.z].map(|v| v as f64)) + half;
         let turn = DQuat::from_array(self.0.turn_at(mid.to_array()).0).normalize();
         let at = DVec3::from(self.0.point_out(mid.to_array())) - turn * half;
-        at.is_finite()
-            .then(|| (at.as_vec3().to_array(), turn.as_quat()))
+        at.is_finite().then(|| (at.to_array(), turn.as_quat()))
     }
 }
 

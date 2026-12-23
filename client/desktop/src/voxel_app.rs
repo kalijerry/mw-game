@@ -190,7 +190,6 @@ impl Play {
         hud.hurt_flash = self.hurt.flash();
         let marks = self.frame_marks(&out, cargo);
         let (at, forward, up) = self.shaken_view(&out);
-        let eye = at.as_vec3();
         view::set_submerged(&mut self.gpu, &self.game, at);
         view::set_spectacles(&mut self.gpu, &self.game, dt);
         let ctx = self.gui.egui_ctx().clone();
@@ -212,7 +211,7 @@ impl Play {
         let mut people = self.people(&out, input.use_pressed);
         self.overlay.dots.players = self.peers.dots();
         self.overlay.dots.show = self.vui.ui.ui.settings.map_marks;
-        let (others, avatars) = self.peers.visible(&self.game, eye);
+        let (others, avatars) = self.peers.visible(&self.game, at);
         people.seen.extend(others);
         self.moving.people = people;
         self.moving.debris = self.blasts.meshes(&self.game);

@@ -8,7 +8,7 @@ use mw_world::{coord, Coord};
 
 mod orders;
 mod panel;
-use glam::{Vec2, Vec3};
+use glam::{DVec3, Vec2, Vec3};
 use mw_command::{Area, Marks, Rig};
 use mw_play::{FrameOutput, VoxelGame};
 use mw_scene::scene::Cube;
@@ -62,7 +62,7 @@ impl Command {
         std::mem::take(&mut self.swallow) || self.view.is_some()
     }
 
-    pub(super) fn camera(&self) -> Option<(Vec3, Vec3)> {
+    pub(super) fn camera(&self) -> Option<(DVec3, Vec3)> {
         self.view.as_ref().map(|v| (v.rig.eye(), v.rig.forward()))
     }
 
@@ -107,7 +107,7 @@ fn lid(cell: [Coord; 3], color: u32, width: f32) -> Cube {
 }
 
 /// 区域边框每一列贴着地面的格子。
-fn outline(game: &VoxelGame, area: Area, around: f32) -> Vec<[Coord; 3]> {
+fn outline(game: &VoxelGame, area: Area, around: f64) -> Vec<[Coord; 3]> {
     let top = around.floor() as Coord + coord(ABOVE);
     area.border()
         .filter_map(|[x, z]| {
@@ -128,7 +128,7 @@ impl Play {
             return;
         }
         let dir = self.game.player().look.direction();
-        let at = hit.cell.as_vec3() + Vec3::splat(0.5);
+        let at = hit.cell.as_dvec3() + DVec3::splat(0.5);
         self.command.view = Some(View {
             rig: Rig::new(at, dir.x.atan2(-dir.z), RANGE),
             seat,
@@ -183,23 +183,23 @@ impl Play {
         let before = v.rig;
         v.rig.pan(right * step, ahead * step);
         let top = v.rig.focus().y.floor() as Coord + coord(ABOVE);
-        let ground = |p: Vec3| {
+        let ground = |p: DVec3| {
             let (x, z) = (p.x.floor() as Coord, p.z.floor() as Coord);
             self.game.surface_below(x, z, top, DEPTH)
         };
         // 还没载入的地方只会看到一片天：往外走时，注视点四周也得有地面才走得过去。
-        let seat = Vec3::from_array(v.seat.map(|c| c as f32));
-        let flat = |p: Vec3| (p.x - seat.x).abs().max((p.z - seat.z).abs());
+        let seat = DVec3::from_array(v.seat.map(|c| c as f64));
+        let flat = |p: DVec3| (p.x - seat.x).abs().max((p.z - seat.z).abs());
         let focus = v.rig.focus();
         if flat(focus) > flat(before.focus())
-            && [Vec3::X, -Vec3::X, Vec3::Z, -Vec3::Z]
+            && [DVec3::X, -DVec3::X, DVec3::Z, -DVec3::Z]
                 .iter()
-                .any(|d| ground(focus + *d * EDGE).is_none())
+                .any(|d| ground(focus + *d * f64::from(EDGE)).is_none())
         {
             v.rig = before;
         }
         if let Some(y) = ground(v.rig.focus()) {
-            v.rig.follow_ground(y as f32 + 1., dt * 6.);
+            v.rig.follow_ground(y as f64 + 1., dt * 6.);
         }
         self.game.watch_at(Some(v.rig.focus()));
         let reach = v.rig.distance() * 4. + 128.;

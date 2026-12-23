@@ -16,7 +16,7 @@ pub enum LookReq {
     /// 直接设置朝向（弧度）。
     Angles { yaw: f32, pitch: f32 },
     /// 瞄准世界坐标点（方块中心建议传入 +0.5）。
-    At([f32; 3]),
+    At([f64; 3]),
 }
 
 /// 解析后的 `agent.act` 参数。
@@ -76,18 +76,17 @@ fn as_cell(v: &Value, name: &str) -> Result<[Coord; 3], String> {
     Ok(out)
 }
 
-fn as_f32_3(v: &Value, name: &str) -> Result<[f32; 3], String> {
+fn as_f64_3(v: &Value, name: &str) -> Result<[f64; 3], String> {
     let arr = v
         .as_array()
         .ok_or_else(|| format!("参数 {name} 必须是长度为 3 的数值数组"))?;
     if arr.len() != 3 {
         return Err(format!("参数 {name} 必须是长度为 3 的数值数组"));
     }
-    let mut out = [0f32; 3];
+    let mut out = [0f64; 3];
     for (i, item) in arr.iter().enumerate() {
         out[i] = item
             .as_f64()
-            .map(|n| n as f32)
             .filter(|n| n.is_finite())
             .ok_or_else(|| format!("参数 {name}[{i}] 必须是有限数值"))?;
     }
@@ -113,7 +112,7 @@ fn req_seconds(req: &Value, default: f32) -> Result<f32, String> {
 /// 解析 `agent.look`。
 pub fn parse_look(req: &Value) -> Result<LookReq, String> {
     if let Some(at) = req.get("at") {
-        return Ok(LookReq::At(as_f32_3(at, "at")?));
+        return Ok(LookReq::At(as_f64_3(at, "at")?));
     }
     let yaw = req
         .get("yaw")
