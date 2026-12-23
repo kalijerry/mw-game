@@ -24,7 +24,7 @@ fn tile_layers_keep_headroom() {
     let base = super::default_dir().unwrap();
     let modern = base.with_file_name("modern");
     for dirs in [vec![base.clone()], vec![base, modern]] {
-        let stack = super::load_layers(&dirs).unwrap();
+        let stack = super::load_layers(&dirs, None).unwrap();
         let (set, log) =
             stack.build_tiles_named(&game.tile_blocks(), &game.tile_names(), (0.6, 0.5));
         assert!(log.is_empty(), "有方块没有贴图，摆出来是紫黑格：{log:?}");
@@ -133,10 +133,10 @@ fn a_broken_layer_leaves_the_pack_below_it() {
     let bad = std::env::temp_dir().join(format!("mw-bad-pack-{}", std::process::id()));
     std::fs::create_dir_all(&bad).unwrap();
     std::fs::write(bad.join("pack.json"), "{").unwrap();
-    let stack = super::load_layers(&[base, bad.clone()]).unwrap();
+    let stack = super::load_layers(&[base, bad.clone()], None).unwrap();
     std::fs::remove_dir_all(&bad).unwrap();
     assert!(stack.texture("stone").is_some());
-    assert!(super::load_layers(&[bad]).is_err());
+    assert!(super::load_layers(&[bad], None).is_err());
 }
 
 #[test]
@@ -146,7 +146,8 @@ fn the_modern_pack_replaces_the_look_and_keeps_every_block() {
     let load = |dir: &std::path::Path| pack_load::load_dir(dir).unwrap();
     let old = pack_load::PackStack::new(vec![load(&base)]);
     let new = pack_load::PackStack::new(vec![load(&base), load(&modern)]);
-    assert_eq!(new.tile_size(), 2 * old.tile_size());
+    // 写实版按最细的一档 256 建层；默认包 16，为叶簇翻一倍。
+    assert_eq!((old.tile_size(), new.tile_size()), (32, 256));
     assert_ne!(
         new.texture("stone").unwrap().px,
         old.texture("stone").unwrap().px

@@ -185,14 +185,13 @@ def check_tags(pack, errors):
 
 def check_pack(pack):
     pack, errors = Path(pack), []
-    meta = load(pack / "pack.json", errors)
-    if meta is None:
+    if (meta := load(pack / "pack.json", errors)) is None:
         return errors
     if meta.get("format_version") != 1:
         errors.append("pack.json: format_version must be 1")
     tile = meta.get("tile_size")
-    if tile not in (16, 32, 64, 128):
-        errors.append("pack.json: tile_size must be 16, 32, 64 or 128")
+    if tile not in (16, 32, 64, 128, 256):
+        errors.append("pack.json: tile_size must be 16, 32, 64, 128 or 256")
         return errors
     for field in ("id", "name", "version"):
         if not meta.get(field):
@@ -213,7 +212,9 @@ def check_pack(pack):
             if im.mode != "RGBA" and im.mode != "P":
                 errors.append(f"{sub.name}: PNG must be RGBA")
             clump = bool(TWO_WIDE.search(sub.stem.removesuffix("_m"))) if layer else sub.stem.removesuffix("_m") in clumps
-            if im.size[0] != (2 * tile if clump else tile) and sub.parent.name in ("block", "item"):
+            full = 2 * tile if clump else tile
+            fits = im.size[0] == full or layer and 0 < im.size[0] < full and full % im.size[0] == 0  # a layer is scaled
+            if not fits and sub.parent.name in ("block", "item"):
                 errors.append(f"{sub.name}: width {im.size[0]} != tile_size {tile}")
     for anim in (pack / "textures" / "block").glob("*.anim.json"):
         info = load(anim, errors) or {}
