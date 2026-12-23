@@ -1,16 +1,17 @@
 //! 载具联机测试的场地：一辆车、两个客户端和按墙钟推进的服务端。
+mod eyes;
 mod open;
 mod terrain;
 mod trunk;
 
-use glam::{Quat, Vec3};
-use mw_items::{ItemRegistry, ItemStack, PlayerInv};
+use glam::Vec3;
+use mw_items::{ItemRegistry, PlayerInv};
 use mw_net::{
     Aboard, NetSession, PlayerPose, RemoteChunkSource, RemoteConfig, SessionCmd, SessionEvent,
     VisiblePlayer,
 };
 use mw_network::authority::AuthorityService;
-use mw_play::{default_items, Mode, PackConfig, RemoteActor, RemoteCmd, Survival, VoxelGame};
+use mw_play::{Mode, PackConfig, RemoteActor, RemoteCmd, SpaceBlockCue, Survival, VoxelGame};
 use mw_player::{FrameInput, MoveInput};
 use mw_scene::voxel::models::Models;
 use mw_world::BlockPos;
@@ -43,6 +44,9 @@ pub struct Client {
     pub opened: Option<BlockPos>,
     /// 右键的机器，服务端已经答话。这里的服务端不带工厂，内容在服务端自己的测试里核对。
     pub machine: Option<BlockPos>,
+    /// 车上挖放的音效提示，按先后。
+    #[allow(dead_code)]
+    pub cues: Vec<SpaceBlockCue>,
 }
 
 impl Client {
@@ -73,6 +77,7 @@ impl Client {
             drop: None,
             opened: None,
             machine: None,
+            cues: Vec::new(),
         }
     }
 
@@ -163,6 +168,7 @@ impl Client {
             }
             None => game.frame(input, dt),
         };
+        self.cues.extend(out.space_mining);
         for note in out.notices {
             println!("提示：{note}");
         }
@@ -201,44 +207,6 @@ impl Client {
         self.session.set_pose(pose);
         self.session.ask_vehicles(game.vehicle_ask());
         self.session.steer(game.helm_ask());
-    }
-
-    /// 手里拿上一件 `item`，和服务端背包里的一样。
-    #[allow(dead_code)]
-    pub fn hold(&mut self, item: &str) {
-        let (items, _) = default_items().unwrap();
-        let stack = ItemStack::new(items.id(item).unwrap(), 1);
-        let mut inv = PlayerInv::new();
-        inv.sync(&items);
-        inv.inv.set(0, Some(stack));
-        self.bag = Some((inv, items));
-    }
-
-    pub fn look_at(&mut self, at: Vec3) {
-        let to = (at.as_dvec3() - self.game.player().camera().eye).as_vec3();
-        let look = &mut self.game.player_mut().look;
-        look.yaw = to.x.atan2(-to.z);
-        look.pitch = to.y.atan2(to.x.hypot(to.z));
-    }
-
-    /// 这个客户端看到的载具上有几格方块。
-    #[allow(dead_code)]
-    pub fn cells(&self) -> usize {
-        let Some(&key) = self.game.vehicles().first() else {
-            return 0;
-        };
-        let around = (-6..=6).flat_map(|x| (-6..=6).map(move |z| (x, z)));
-        around
-            .flat_map(|(x, z)| (-4..=4).map(move |y| BlockPos::new(x, y, z)))
-            .filter(|p| self.game.space_block(key, *p).is_some_and(|b| b.0 != 0))
-            .count()
-    }
-
-    /// 这个客户端看到的载具，和它画在哪。
-    pub fn car(&self) -> Option<(Vec3, Quat)> {
-        let pose = self.game.vehicle_pose(*self.game.vehicles().first()?)?;
-        let at = Vec3::from(pose.at.map(|v| v as f32));
-        Some((at, Quat::from_array(pose.turn.0.map(|v| v as f32))))
     }
 }
 

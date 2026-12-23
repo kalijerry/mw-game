@@ -223,25 +223,20 @@ class PackTests(unittest.TestCase):
         self.assertNotEqual(a.tobytes(), pack_compose.compose(COMMITTED, "ingot", "tin").tobytes())
         self.assertEqual(pack_compose.bake(COMMITTED, self.tmp / "baked"), 7 * 10 + 8)
 
-    def test_size_32_is_valid_native_where_drawn_and_deterministic(self):
-        self.check_other_size(32)
-
-    def test_size_64_is_valid_native_where_drawn_and_deterministic(self):
-        self.check_other_size(64)
-
-    def check_other_size(self, size):
+    def test_other_sizes_are_valid_native_where_drawn_and_deterministic(self):
         import pack_compose
         from PIL import Image
-        gen_default_pack.generate(self.tmp / f"s{size}", size)
-        gen_default_pack.generate(self.tmp / f"t{size}", size)
-        self.assertEqual(check_pack.check_pack(self.tmp / f"s{size}"), [])
-        self.assertEqual(digest(self.tmp / f"s{size}"), digest(self.tmp / f"t{size}"))
-        tile = self.tmp / f"s{size}" / "textures" / "block"
-        with Image.open(tile / "generator_front.png") as im:
-            self.assertEqual(im.size, (size, size))
-        with Image.open(tile / "cable_t7_arm.png") as im:
-            self.assertEqual(im.size, (size, size))
-        self.assertEqual(pack_compose.compose(self.tmp / f"s{size}", "ingot", "iron").size, (size, size))
+        for size in (32, 64):
+            gen_default_pack.generate(self.tmp / f"s{size}", size)
+            gen_default_pack.generate(self.tmp / f"t{size}", size)
+            self.assertEqual(check_pack.check_pack(self.tmp / f"s{size}"), [])
+            self.assertEqual(digest(self.tmp / f"s{size}"), digest(self.tmp / f"t{size}"))
+            tile = self.tmp / f"s{size}" / "textures" / "block"
+            with Image.open(tile / "generator_front.png") as im:
+                self.assertEqual(im.size, (size, size))
+            with Image.open(tile / "cable_t7_arm.png") as im:
+                self.assertEqual(im.size, (size, size))
+            self.assertEqual(pack_compose.compose(self.tmp / f"s{size}", "ingot", "iron").size, (size, size))
 
     def test_high_detail_is_smoother_than_an_enlarged_16_tile(self):
         from PIL import Image

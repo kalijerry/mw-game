@@ -1,19 +1,24 @@
-//! 设置页：分成画面、操作、可达性、声音、界面、开发者几页，每页两列控件。
-//! 标题和页签固定在顶部，“完成”固定在底部；窗口太矮放不下时中间区域按行滚动并显示滚动条。
+//! 设置页：分组分区、Toggle 开关、分段选择器、刻度滑块与固定上下文说明栏。
+//!
+//! 桌面 `Standard`/`Wide` 断点使用左侧带图标导航栏，`Compact` 窄屏自动切顶部页签与单列。
 
 use crate::draw::Rect;
 use crate::input::{Button, Key, UiEvent};
 use crate::keybinds::gamepad::{GridFocus, NavDir};
-use crate::scale::SETTINGS_WIDTH;
 use crate::settings::{Field, Settings, HEAVY_VIEW_CHUNKS};
-use crate::theme::PAD;
 use crate::ui_audio::UiSound;
+use crate::widgets::{TOGGLE_HEIGHT, TOGGLE_WIDTH};
 
 mod draw;
+mod entry_draw;
 mod layout;
 mod nav;
+mod sections;
+mod segmented;
+#[cfg(test)]
+mod tests;
 
-use layout::{geometry, is_audio_tab, label, max_rows, Geometry, BAR_W, CELL_H, GAP, MIN_COL};
+use layout::{build_rows, geometry, is_audio_tab, label, FormRow, Geometry, BAR_W, GAP, ROW_H};
 pub use layout::{Cell, TABS};
 
 /// 设置页中的一个实际条目：静态控件或声音页动态列出的输出设备选项。
@@ -41,15 +46,17 @@ pub enum Outcome {
     OpenPerf,
 }
 
-/// 设置页的状态：当前页签、滚动行数、正在拖的控件、可选的网格焦点与音频设备状态。
+/// 设置页的状态：当前页签、滚动像素偏移、正在拖的控件、网格焦点、悬停项与音频设备状态。
 #[derive(Debug, Default)]
 pub struct SettingsPage {
     tab: usize,
-    scroll: usize,
+    /// 垂直滚动像素偏移。
+    scroll_px: f32,
     dragging: Option<Field>,
     slider_bucket: Option<(Field, i32)>,
     bar_drag: bool,
     focus: Option<GridFocus>,
+    hovered: Option<usize>,
     audio_devices: Vec<String>,
     audio_notice: Option<String>,
     sounds: Vec<UiSound>,
@@ -69,6 +76,7 @@ impl SettingsPage {
             self.sounds.push(UiSound::Tick);
         }
     }
+
     /// 更新声音页列出的可用输出设备名称列表。
     pub fn set_audio_devices(&mut self, devices: Vec<String>) {
         self.audio_devices = devices;
@@ -79,20 +87,11 @@ impl SettingsPage {
         self.audio_notice = notice;
     }
 
-    fn geo(&self, size: (f32, f32), s: &Settings) -> Geometry {
-        let cols = if (SETTINGS_WIDTH.min((size.0 - 8.0).max(120.0)) - 2.0 * PAD - BAR_W - 4.0)
-            >= 2.0 * MIN_COL + GAP
-        {
-            2
-        } else {
-            1
-        };
-        let has_notice = self.notice(s).is_some();
-        let rows_needed = max_rows(cols).max(self.entries(s).len().div_ceil(cols));
-        geometry(size, rows_needed, has_notice)
+    fn geo(&self, size: (f32, f32), _s: &Settings) -> Geometry {
+        geometry(size)
     }
 
-    /// 页脚提示：声音页是设备错误，画面页在视距过大或画面会发糊时说明原因。
+    /// 声音页错误提示，或画面页视距/超分警示。
     fn notice(&self, s: &Settings) -> Option<String> {
         if is_audio_tab(self.tab) {
             return self.audio_notice.clone();
@@ -128,50 +127,102 @@ impl SettingsPage {
         out
     }
 
-    fn total_rows(&self, g: &Geometry, count: usize) -> usize {
-        count.div_ceil(g.cols)
+    fn content_height(&self, g: &Geometry, entries: &[Entry]) -> f32 {
+        build_rows(self.tab, entries, g.cols).2
     }
 
-    fn max_scroll(&self, g: &Geometry, count: usize) -> usize {
-        self.total_rows(g, count).saturating_sub(g.visible_rows)
+    fn max_scroll_px(&self, g: &Geometry, entries: &[Entry]) -> f32 {
+        (self.content_height(g, entries) - g.viewport.h).max(0.0)
     }
 
-    /// 控件在视口里的矩形；滚出视口返回 `None`。
-    fn cell_rect(&self, g: &Geometry, i: usize) -> Option<Rect> {
-        let (row, col) = (i / g.cols, i % g.cols);
-        let r = row
-            .checked_sub(self.scroll)
-            .filter(|r| *r < g.visible_rows)?;
-        Some(Rect::new(
-            g.viewport.x + col as f32 * (g.cell_w + GAP),
-            g.viewport.y + r as f32 * CELL_H,
-            g.cell_w,
-            CELL_H - 4.0,
-        ))
+    fn clamped_scroll(&self, g: &Geometry, entries: &[Entry]) -> f32 {
+        self.scroll_px.clamp(0.0, self.max_scroll_px(g, entries))
+    }
+
+    /// 计算条目 `i` 在屏幕坐标中的矩形；完全滚出视口时返回 `None`。
+    fn cell_rect_in(&self, g: &Geometry, entries: &[Entry], i: usize) -> Option<Rect> {
+        let (rows, offsets, _) = build_rows(self.tab, entries, g.cols);
+        let scroll = self.clamped_scroll(g, entries);
+        for (row, &off) in rows.iter().zip(offsets.iter()) {
+            let FormRow::Items(items) = row else { continue };
+            let Some(col) = items.iter().position(|&idx| idx == i) else {
+                continue;
+            };
+            let y = g.viewport.y + off - scroll;
+            let h = ROW_H - 4.0;
+            if y + h <= g.viewport.y || y >= g.viewport.bottom() {
+                return None;
+            }
+            let w = if items.len() == 1 && matches!(entries.get(i), Some(Entry::Device(_))) {
+                g.viewport.w
+            } else {
+                g.cell_w
+            };
+            return Some(Rect::new(
+                g.viewport.x + col as f32 * (g.cell_w + GAP),
+                y,
+                w,
+                h,
+            ));
+        }
+        None
     }
 
     fn slider(cell: Rect) -> Rect {
-        Rect::new(cell.x, cell.y + 20.0, cell.w, 8.0)
+        Rect::new(cell.x + 6.0, cell.y + 23.0, (cell.w - 12.0).max(24.0), 8.0)
     }
 
-    /// 滚动条轨道；不需要滚动时没有。
-    fn track(&self, g: &Geometry, count: usize) -> Option<Rect> {
-        (self.max_scroll(g, count) > 0)
+    fn segmented_rect(cell: Rect) -> Rect {
+        Rect::new(cell.x + 4.0, cell.y + 18.0, (cell.w - 8.0).max(40.0), 18.0)
+    }
+
+    fn toggle_rect(cell: Rect) -> Rect {
+        Rect::new(
+            cell.right() - TOGGLE_WIDTH - 6.0,
+            cell.y + (cell.h - TOGGLE_HEIGHT) * 0.5,
+            TOGGLE_WIDTH,
+            TOGGLE_HEIGHT,
+        )
+    }
+
+    /// 滚动条轨道；不需要滚动时返回 `None`。
+    fn track(&self, g: &Geometry, entries: &[Entry]) -> Option<Rect> {
+        (self.max_scroll_px(g, entries) > 0.5)
             .then(|| Rect::new(g.viewport.right() + 4.0, g.viewport.y, BAR_W, g.viewport.h))
     }
 
-    fn drag_to(&mut self, g: &Geometry, count: usize, y: f32, track: Rect) {
-        let max = self.max_scroll(g, count);
+    fn drag_to(&mut self, g: &Geometry, entries: &[Entry], y: f32, track: Rect) {
+        let max = self.max_scroll_px(g, entries);
         let t = ((y - track.y) / track.h).clamp(0.0, 1.0);
-        self.scroll = (t * max as f32).round() as usize;
+        self.scroll_px = t * max;
     }
 
     fn apply_slider(&mut self, g: &Geometry, f: Field, x: f32, s: &mut Settings) {
-        let i = self.cells().iter().position(|c| *c == Cell::Field(f));
-        if let Some(r) = i.and_then(|i| self.cell_rect(g, i)) {
+        let entries = self.entries(s);
+        let i = entries
+            .iter()
+            .position(|e| *e == Entry::Cell(Cell::Field(f)));
+        if let Some(r) = i.and_then(|i| self.cell_rect_in(g, &entries, i)) {
             let bar = Self::slider(r);
             s.set_fraction(f, (x - bar.x) / bar.w);
             self.record_slider_tick(f, s.fraction(f));
+        }
+    }
+
+    fn ensure_entry_visible(&mut self, g: &Geometry, entries: &[Entry], target: usize) {
+        let (rows, offsets, _) = build_rows(self.tab, entries, g.cols);
+        for (row, &off) in rows.iter().zip(offsets.iter()) {
+            if let FormRow::Items(items) = row {
+                if items.contains(&target) {
+                    if off < self.scroll_px {
+                        self.scroll_px = off;
+                    } else if off + ROW_H > self.scroll_px + g.viewport.h {
+                        self.scroll_px = (off + ROW_H - g.viewport.h).max(0.0);
+                    }
+                    self.scroll_px = self.scroll_px.clamp(0.0, self.max_scroll_px(g, entries));
+                    break;
+                }
+            }
         }
     }
 
@@ -184,12 +235,20 @@ impl SettingsPage {
         s: &mut Settings,
     ) -> Outcome {
         let g = self.geo(size, s);
-        let count = self.entries(s).len();
+        let entries = self.entries(s);
         match *ev {
             UiEvent::Move { x, y } => {
+                self.hovered = if g.viewport.contains(x, y) {
+                    (0..entries.len()).find(|&i| {
+                        self.cell_rect_in(&g, &entries, i)
+                            .is_some_and(|r| r.contains(x, y))
+                    })
+                } else {
+                    None
+                };
                 if self.bar_drag {
-                    if let Some(t) = self.track(&g, count) {
-                        self.drag_to(&g, count, y, t);
+                    if let Some(t) = self.track(&g, &entries) {
+                        self.drag_to(&g, &entries, y, t);
                     }
                 } else if let Some(f) = self.dragging {
                     self.apply_slider(&g, f, x, s);
@@ -204,8 +263,8 @@ impl SettingsPage {
                 Outcome::None
             }
             UiEvent::Scroll(d) => {
-                let max = self.max_scroll(&g, count) as i32;
-                self.scroll = (self.scroll as i32 + d.signum()).clamp(0, max) as usize;
+                let max = self.max_scroll_px(&g, &entries);
+                self.scroll_px = (self.scroll_px + d as f32 * ROW_H).clamp(0.0, max);
                 Outcome::None
             }
             UiEvent::Press {
@@ -220,14 +279,8 @@ impl SettingsPage {
                 self.nav(size, NavDir::Down, s);
                 Outcome::None
             }
-            UiEvent::Key(Key::Left) => {
-                self.nav(size, NavDir::Left, s);
-                Outcome::None
-            }
-            UiEvent::Key(Key::Right) => {
-                self.nav(size, NavDir::Right, s);
-                Outcome::None
-            }
+            UiEvent::Key(Key::Left) => self.step_or_nav(size, NavDir::Left, s),
+            UiEvent::Key(Key::Right) => self.step_or_nav(size, NavDir::Right, s),
             UiEvent::Key(Key::Enter) => self.confirm_focus(s),
             UiEvent::Key(Key::Tab | Key::NextPage) => {
                 self.switch_tab(size, 1, s);
@@ -239,13 +292,5 @@ impl SettingsPage {
             }
             _ => Outcome::None,
         }
-    }
-}
-
-/// 切换布尔/枚举设置项，并在切换语言时同步当前本地化器。
-pub(crate) fn apply_toggle(field: Field, s: &mut Settings) {
-    s.toggle(field);
-    if field == Field::Language {
-        crate::i18n::sync_locale(&s.locale);
     }
 }

@@ -12,6 +12,7 @@ mod motion;
 mod path;
 mod persist;
 mod physics;
+mod push;
 mod riding;
 #[cfg(test)]
 mod stand;
@@ -27,6 +28,7 @@ pub(in crate::authority) use persist::{
 };
 #[cfg(test)]
 pub(in crate::authority) use physics::sample_frame;
+pub(crate) use push::{PushReceiver, Subscribe, MAX_PUSH_FRAME, PRESENCE_PUSH_REQUEST};
 pub use stats::MoveRejectCounts;
 use std::sync::Arc;
 
@@ -87,6 +89,8 @@ pub(super) struct Players(
     pub(in crate::authority) BTreeMap<PlayerId, mw_cheats::Motion>,
     /// 最近一次把已到的玩家请求全处理完是什么时候；不经队列驱动时为空。
     Option<u64>,
+    /// 订阅远端玩家位姿主动推送的客户端通道。
+    push::PushHost,
 );
 
 struct Entry {
@@ -253,6 +257,8 @@ mod tests_passive;
 mod tests_path;
 #[cfg(test)]
 mod tests_physics;
+#[cfg(test)]
+mod tests_riding;
 #[cfg(test)]
 mod tests_scenarios;
 #[cfg(test)]
