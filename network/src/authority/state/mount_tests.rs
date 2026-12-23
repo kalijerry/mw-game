@@ -53,7 +53,7 @@ fn two_distant_players_mount_over_4096_chunks_without_busy() -> Result<()> {
     let c2 = ChunkPos::new(12, 4, -12);
     st.grants.track_position(PlayerId(1), [8.0, 66.0, 8.0]);
     st.grants.track_position(PlayerId(2), [195.0, 66.0, -189.0]);
-    let centers = st.active_centers();
+    let centers = st.grants.active_centers();
     assert_eq!(centers.len(), 2);
 
     // 在两名玩家各自的 (±8, ±4, ±8) 窗口内合计挂载超过 4,096 个互不重叠区块。
@@ -93,7 +93,7 @@ fn two_distant_players_mount_over_4096_chunks_without_busy() -> Result<()> {
 fn hard_cap_fallback_evicts_farthest_clean_and_preserves_dirty_and_spawn() -> Result<()> {
     let mut st = make_state_with_regional_players(&[(1, [1; 32])])?;
     st.grants.track_position(PlayerId(1), [8.0, 8.0, 8.0]);
-    let centers = st.active_centers();
+    let centers = st.grants.active_centers();
     let spawn = ChunkPos::new(0, 0, 0);
     let dirty = ChunkPos::new(8, 0, 0);
     let near = ChunkPos::new(1, 0, 0);
@@ -129,7 +129,7 @@ fn hard_cap_fallback_evicts_farthest_clean_and_preserves_dirty_and_spawn() -> Re
 fn one_player_can_fill_the_whole_default_view() -> Result<()> {
     let mut st = make_state_with_regional_players(&[(1, [1; 32])])?;
     st.grants.track_position(PlayerId(1), [8.0, 8.0, 8.0]);
-    let centers = st.active_centers();
+    let centers = st.grants.active_centers();
     let [h, v] = st.grants.view_radius().map(usize::from);
     let window = (2 * h + 1) * (2 * h + 1) * (2 * v + 1);
     assert_eq!(
