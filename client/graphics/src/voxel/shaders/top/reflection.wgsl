@@ -19,6 +19,7 @@ var<private> mirror_wary: f32;
 var<private> soaked_ground: f32;
 const MATTE = 0.35;       // 磨砂金属在画面里找的把握低于它就不找
 const TILT = 0.2;         // 金属倒影里，贴图上的凹凸留下几成
+const BLUNT = 0.4;        // 磨砂金属的倒影有几成按四周的平均亮度算
 const FAINT = 0.002;      // 叶片的倒影占到几成亮度才值得在网格里找，两倍以上才算足
 const EARTH = vec3(0.13, 0.12, 0.085); // 没画出来的地面，按草地和泥土的平均颜色算
 
@@ -219,5 +220,8 @@ fn mirrored(skin: Skin, face: vec3<f32>, to: vec3<f32>, v: vec3<f32>, lit: vec4<
         let gloss = glossiness(s, v);
         mirror_wary = MIRROR_FRESH * smoothstep(0.03, 0.12, max(gloss.r, max(gloss.g, gloss.b)));
     }
-    return mix(seen, hit.rgb, hit.a * sure);
+    // 散开得比材质该有的窄（见 BRUSHED），一束射线只映着一样东西：正对着暗方块的那片发黑，隔壁正对着灯的那片发亮。
+    // 没散到的那部分按照在面上的光补，同一面墙上的明暗才接得上。
+    let blunt = BLUNT * s.metal * smoothstep(0.1, 0.25, s.rough);
+    return mix(mix(seen, hit.rgb, hit.a * sure), around, blunt);
 }

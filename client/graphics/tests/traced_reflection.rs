@@ -13,20 +13,22 @@ use mw_scene::voxel::vertex::ChunkVertex;
 use mw_scene::voxel::{ChunkMesh, MeshPart};
 use std::sync::atomic::{AtomicU32, Ordering};
 
-// 贴图槽位：地面、挡在画面上方之外的方块、全透明的方块。
+// 贴图槽位：地面、挡在画面上方之外的方块、全透明的方块、黑方块。
 const FLOOR: u8 = 1;
 const WALL: u8 = 2;
 const HOLES: u8 = 3;
+const BLACK: u8 = 4;
 
 /// 地面的光滑度，0 到 255；磨砂的要把射线散开。
 const POLISHED: u8 = 235;
 const BRUSHED: u8 = 175;
 
 fn tiles(smooth: u8) -> TileSet {
-    let mut set = TileSet::placeholder(4);
+    let mut set = TileSet::placeholder(5);
     let texels = (set.size * set.size) as usize;
     set.layers[usize::from(WALL)] = [255, 20, 0, 255].repeat(texels);
     set.layers[usize::from(HOLES)] = [255, 20, 0, 0].repeat(texels);
+    set.layers[usize::from(BLACK)] = [0, 0, 0, 255].repeat(texels);
     let map = [smooth, 255, 0, 128].repeat(texels);
     let metal = Surface::new(Some(map), 1, 1, Glow::default());
     set.surfaces = vec![Surface::default(), metal];
@@ -271,4 +273,24 @@ fn neighbours_share_scattered_rays_without_history() {
     assert!(across > 0., "没有倒影可比");
     // 画面本身的渐变和输出抖动两边都有，所以组内不是零：平均后约 0.58 倍，不平均约 1.1 倍。
     assert!(within < across * 0.75, "组内 {within}，组间 {across}");
+}
+
+/// 磨砂金属正对着黑方块的那片不能压成黑块。
+#[test]
+fn brushed_metal_facing_a_black_block_is_not_black() {
+    let Some(mut r) = paved(255, BRUSHED) else {
+        return;
+    };
+    beam(&mut r, BLACK, 0);
+    let (used, _) = pixels(&shot(&mut r));
+    let mut all: Vec<_> = used
+        .chunks_exact(used.len() / (240 * 160))
+        .map(|p| p[1])
+        .collect();
+    all.sort_unstable();
+    let (dark, bright) = (all[all.len() / 50], all[all.len() * 49 / 50]);
+    assert!(
+        f64::from(dark) > f64::from(bright) * 0.15,
+        "最暗 {dark}，最亮 {bright}"
+    );
 }
