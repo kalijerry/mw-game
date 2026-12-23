@@ -57,6 +57,9 @@ pub(super) fn thread_slider_max() -> u32 {
 impl Settings {
     /// 该设置项是否为布尔开关。
     pub fn is_toggle(f: Field) -> bool {
+        if let Field::Minimap(m) = f {
+            return crate::settings::Minimap::is_toggle(m);
+        }
         matches!(
             f,
             Field::Vsync
@@ -129,6 +132,7 @@ impl Settings {
             | Field::ToggleAttack
             | Field::ToggleUse => self.flip_access(f),
             Field::MapMark(m) => self.map_marks.flip(m),
+            Field::Minimap(m) => self.minimap.toggle(m),
             _ => {}
         }
     }
@@ -193,6 +197,7 @@ impl Settings {
             | Field::ToggleAttack
             | Field::ToggleUse => (self.access_value(f) == Some(true)) as u8 as f32,
             Field::MapMark(m) => self.map_marks.shows(m) as u8 as f32,
+            Field::Minimap(m) => self.minimap.fraction(m),
             Field::StickDeadzone => (self.accessibility.stick_deadzone / 0.5).clamp(0.0, 1.0),
             Field::TriggerThreshold => {
                 ((self.accessibility.trigger_threshold - 0.1) / 0.85).clamp(0.0, 1.0)

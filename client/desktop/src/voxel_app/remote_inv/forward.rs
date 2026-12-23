@@ -91,7 +91,9 @@ impl Wire<'_> {
         cmds.extend(self.game.remote_pickups((dt * 1000.) as u32));
         for cmd in cmds {
             let tell = cmd.tell();
-            if let Some(key) = self.session.send(session_cmd(cmd)) {
+            let traced = self.session.ops().enabled();
+            let target = traced.then(|| self.game.seen_target(&cmd)).flatten();
+            if let Some(key) = self.session.send_seen(session_cmd(cmd), target) {
                 self.inv.pending.insert(key);
                 if tell != Tell::Quiet {
                     self.inv.tell.insert(key, tell);

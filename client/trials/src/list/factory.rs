@@ -10,7 +10,12 @@ pub(super) const TRIALS: &[Trial] = &[
         top_tier: false,
         items: &[],
         look: (0., -0.2),
-        scene: Scene::Flat(scenes::nuclear),
+        scene: Scene::Hosted(Hosted {
+            build: mw_showcase::nuclear::stage,
+            // 南大门上空，和旧场景的落点一样。
+            feet: [0.5, 73.05, -117.5],
+            sweep: false,
+        }),
     },
     Trial {
         id: "steam",
@@ -145,7 +150,7 @@ pub(super) const TRIALS: &[Trial] = &[
         top_tier: false,
         items: &[],
         look: (0.0, 0.0),
-        scene: Scene::Flat(scenes::datacenter),
+        scene: Scene::Hosted(Hosted::standing(scenes::datacenter, 0, 0)),
     },
     Trial {
         id: "alum_campus",

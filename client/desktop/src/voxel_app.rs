@@ -33,6 +33,7 @@ mod life;
 mod lifecycle;
 mod loading;
 mod lookat;
+mod map_sync;
 mod open;
 mod pacer;
 mod pacing;
@@ -175,6 +176,7 @@ impl Play {
             .update(&mut self.gpu, &self.game, out.camera.eye, dt);
         let stats = self.game.stats();
         self.sync_overlay();
+        self.sync_map();
         self.update_goal();
         let notice = self.notice_line(now);
         self.update_look(&out, input.movement.sneak);
@@ -210,8 +212,6 @@ impl Play {
             far: self.far(),
         };
         let mut people = self.people(&out, input.use_pressed);
-        self.overlay.dots.players = self.peers.dots();
-        self.overlay.dots.show = self.vui.ui.ui.settings.map_marks;
         let dock = self.command_dock_snapshot();
         let (others, avatars) = self.peers.visible(&self.game, at);
         people.seen.extend(others);

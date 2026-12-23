@@ -1,4 +1,5 @@
 use super::*;
+use glam::Quat;
 
 fn uv_span(verts: &[CrackVertex]) -> (f32, f32) {
     let (mut u0, mut u1, mut v0, mut v1) = (f32::MAX, f32::MIN, f32::MAX, f32::MIN);

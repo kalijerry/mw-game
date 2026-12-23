@@ -112,21 +112,9 @@ impl LookupDock {
         self.toolbar.filter
     }
 
-    /// 设置实时可合成筛选模式并回到第 1 页。
-    pub fn set_craftable_filter(&mut self, filter: CraftableFilter) {
-        self.toolbar.filter = filter;
-        self.page = 0;
-    }
-
     /// 当前排序模式。
     pub fn catalog_sort(&self) -> CatalogSort {
         self.toolbar.sort
-    }
-
-    /// 设置排序模式并回到第 1 页。
-    pub fn set_catalog_sort(&mut self, sort: CatalogSort) {
-        self.toolbar.sort = sort;
-        self.page = 0;
     }
 
     /// 切换指定变体折叠组的展开状态。

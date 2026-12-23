@@ -48,7 +48,8 @@ pub(super) fn goal_wrap_width(stage: &Stage, text_left: f32, max_w: f32) -> f32 
         if matches!(
             e.id,
             "minimap" | "coords" | "clock" | "net_badge" | "probe_panel"
-        ) {
+        ) && e.rect.x > screen.center().x
+        {
             right_limit = right_limit.min(e.rect.x - 8.);
         }
     }
@@ -163,6 +164,9 @@ impl Overlay {
         pal: &HudPalette,
         info: &HudInfo,
     ) {
+        if self.window_open {
+            return;
+        }
         if let Some((id, note)) = &self.trial {
             if !self.debug {
                 self.draw_trial(p, stage, pal, id, note.as_deref());

@@ -69,6 +69,7 @@ impl Settings {
             | Field::ToggleAttack
             | Field::ToggleUse
             | Field::MapMark(_) => {}
+            Field::Minimap(m) => self.minimap.set(m, t),
             Field::AudioMusic
             | Field::AudioAmbient
             | Field::AudioBlocks

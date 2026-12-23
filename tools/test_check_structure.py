@@ -16,7 +16,7 @@ class SourceTests(unittest.TestCase):
         self.assertIn("301", errors[0])
 
     def test_byte_limit_after_normalizing_line_endings(self):
-        p = Path("demo/interface.js")
+        p = Path("web/interface.js")
         data = ("测" * 8191).encode() + b"xx\r\n"
         self.assertFalse(list(checks.source_errors(p, data)))
         self.assertTrue(list(checks.source_errors(p, data + b"x")))
@@ -26,18 +26,6 @@ class SourceTests(unittest.TestCase):
         for code in (b'#[path = "../other.rs"] mod other;', b'include!("../other.rs");'):
             self.assertTrue(list(checks.source_errors(p, code)))
         self.assertFalse(list(checks.source_errors(p, b'include_bytes!("input.json");')))
-
-    def test_demo_entry_points(self):
-        for name, code in (
-            ("session", b"WebAssembly.compile(bytes)"),
-            ("renderer", b"c.getContext('webgl2')"),
-        ):
-            self.assertFalse(list(checks.source_errors(Path(f"demo/{name}.js"), code)))
-            self.assertTrue(list(checks.source_errors(Path("demo/interface.js"), code)))
-        for code in (b"commit('order', 100)", b"togglePower()", b"reconnect()"):
-            self.assertTrue(list(checks.source_errors(Path("demo/machines.js"), code)))
-        self.assertFalse(list(checks.source_errors(Path("demo/machines.js"), b"ctx.restore()")))
-        self.assertFalse(list(checks.source_errors(Path("demo/interface.js"), b"c.getContext('2d')")))
 
     def test_client_build_directory_exclusion_is_scoped(self):
         with tempfile.TemporaryDirectory() as folder:
@@ -106,8 +94,8 @@ class PackageTests(unittest.TestCase):
         self.assertEqual(checks.TEST_ONLY.get("mw-crops", set()), set())
 
     def test_renaming_optional_platform_dependency_does_not_change_direction(self):
-        dep = {"name": "mw-demo", "kind": None, "rename": "mw-core",
-               "optional": True, "target": "cfg(windows)", "path": self.root / "apps/mw-demo"}
+        dep = {"name": "mw-simulator", "kind": None, "rename": "mw-core",
+               "optional": True, "target": "cfg(windows)", "path": self.root / "apps/mw-simulator"}
         for package in ("mw-core", "mw-machine", "mw-industry", "mw-network"):
             self.assertTrue(checks.dependency_error(package, dep, self.root))
 
@@ -119,8 +107,8 @@ class PackageTests(unittest.TestCase):
         dep = {"name": "mw-core", "kind": None, "path": self.root / "crates/mw-core"}
         self.assertIsNone(checks.dependency_error("mw-industry", dep, self.root))
         for name in ("mw-core", "serde", "window"):
-            other = {"name": name, "kind": None, "path": self.root / "apps/mw-demo"}
-            self.assertTrue(checks.dependency_error("mw-demo", other, self.root))
+            other = {"name": name, "kind": None, "path": self.root / "apps/mw-simulator"}
+            self.assertTrue(checks.dependency_error("mw-simulator", other, self.root))
             self.assertTrue(checks.dependency_error("mw-machine", other, self.root))
         self.assertTrue(checks.dependency_error("mw-core", dict(dep, name="window"), self.root))
 

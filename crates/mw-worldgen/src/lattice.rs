@@ -138,11 +138,6 @@ impl Column3 {
     }
 }
 
-/// 若干层相加。
-pub fn sum_layers(layers: &[Layer], seed: i64, x: i64, z: i64) -> i64 {
-    layers.iter().map(|l| l.sample(seed, x, z)).sum()
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
