@@ -41,7 +41,7 @@ pub(super) fn current_rev(st: &mut AuthorityState, rec: &Record, name: &str) -> 
         Ok(st.wildlife.village.rev)
     } else if name == super::voyage_ledger::DOMAIN {
         Ok(st.voyage.rev)
-    } else if name == super::casting::DOMAIN {
+    } else if name == super::hand_use::casting::DOMAIN {
         Ok(st.casting.rev)
     } else if name == ENV_JOURNAL_DOMAIN {
         // 环境域修订不跨重启，且时间与天气的管理命令不进日志：睡觉跳夜以太阳偏移（补码）作修订，

@@ -5,9 +5,9 @@
 //! 打开窗口时经机器窗口查询取回。
 
 use super::campfire::{block_at, terrain};
-use super::handoff::Ledger;
-use super::handoff_hook::Part;
-use super::state::AuthorityState;
+use crate::authority::handoff::Ledger;
+use crate::authority::handoff_hook::Part;
+use crate::authority::state::AuthorityState;
 use anyhow::{anyhow, bail, ensure, Context, Result};
 use mw_casting::{Beds, COPPER, TIN};
 use mw_journal::Handoff;
@@ -20,9 +20,9 @@ use mw_session::{Digest, OpId, PlayerId};
 use std::collections::BTreeMap;
 
 /// 意图的目标系统名。
-pub(super) const SYSTEM: &str = "casting";
+pub(in crate::authority) const SYSTEM: &str = "casting";
 /// 日志域名，也是存档域名。
-pub(super) const DOMAIN: &str = "authority-casting";
+pub(in crate::authority) const DOMAIN: &str = "authority-casting";
 /// 交接日志里的写者编号。
 const WRITER: u64 = crate::authority::writers::CASTING;
 
@@ -30,13 +30,13 @@ type Dims = BTreeMap<String, Beds>;
 
 /// 全部维度的砂床。
 #[derive(Default)]
-pub(super) struct CastingHost {
-    pub(super) rev: u64,
+pub(in crate::authority) struct CastingHost {
+    pub(in crate::authority) rev: u64,
     dims: Dims,
 }
 
 impl CastingHost {
-    pub(super) fn open(store: &mut dyn StateStore) -> Result<Self> {
+    pub(in crate::authority) fn open(store: &mut dyn StateStore) -> Result<Self> {
         let mut host = Self::default();
         if let Some(bytes) = store.read_state(DOMAIN)? {
             host.load(&bytes)?;
@@ -44,7 +44,7 @@ impl CastingHost {
         Ok(host)
     }
 
-    pub(super) fn save(&self, store: &mut dyn StateStore) -> Result<()> {
+    pub(in crate::authority) fn save(&self, store: &mut dyn StateStore) -> Result<()> {
         // 没人用过砂床的服务器不多写一个域。
         if self.rev > 0 {
             store.write_state(DOMAIN, &encode(self.rev, &self.dims))?;
@@ -99,7 +99,11 @@ fn encode(rev: u64, dims: &Dims) -> Vec<u8> {
 }
 
 /// 重放日志里的整份砂床。
-pub(super) fn redo(st: &mut AuthorityState, stage: &[u8], post_rev: u64) -> Result<()> {
+pub(in crate::authority) fn redo(
+    st: &mut AuthorityState,
+    stage: &[u8],
+    post_rev: u64,
+) -> Result<()> {
     st.casting.load(stage)?;
     if st.casting.rev != post_rev {
         bail!("domain {DOMAIN} redone to revision {}", st.casting.rev);
@@ -113,13 +117,13 @@ fn name_at(st: &AuthorityState, at: [i32; 3]) -> Option<&str> {
 }
 
 /// 当前维度 `pos` 处砂床的窗口字节；那里不是砂床返回 `None`。
-pub(super) fn window(st: &AuthorityState, pos: [i32; 3]) -> Option<Vec<u8>> {
+pub(in crate::authority) fn window(st: &AuthorityState, pos: [i32; 3]) -> Option<Vec<u8>> {
     let bed = name_at(st, pos) == Some(CASTING_BED);
     bed.then(|| mw_casting::window(&st.casting.view(st.cur_dim.as_str()), pos))
 }
 
 /// 执行一条砂床意图：`set` 只存砂床，`pour` 存了再浇一炉。
-pub(super) fn apply(
+pub(in crate::authority) fn apply(
     st: &mut AuthorityState,
     player: PlayerId,
     verb: &str,
@@ -133,7 +137,7 @@ pub(super) fn apply(
         _ => bail!("unknown casting verb"),
     };
     ensure!(
-        super::factory_query::in_reach(st, player, pos),
+        crate::authority::factory_query::in_reach(st, player, pos),
         "够不着砂床"
     );
     ensure!(name_at(st, pos) == Some(CASTING_BED), "那里没有砂床");
