@@ -1,7 +1,17 @@
-//! 联机载具和机器动静在会话和游戏之间的传递。
+//! 联机每帧要发给会话的东西。
 use super::Play;
 
 impl Play {
+    /// 进场指令只发一次。服务端认了本机位置之后才能调用。
+    pub(super) fn send_entry_commands(&mut self) {
+        let Some(session) = self.net.as_ref() else {
+            return;
+        };
+        for line in self.entry_commands.drain(..) {
+            session.send_server_command(line);
+        }
+    }
+
     /// 每帧一次：把按键和手里已有的载具交给会话。
     pub(super) fn ask_vehicles(&self) {
         if let Some(session) = &self.net {

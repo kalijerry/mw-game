@@ -10,6 +10,7 @@ mod beams;
 mod burners;
 mod creatures;
 mod dock;
+mod entry;
 mod farming;
 mod glass;
 mod ice;
