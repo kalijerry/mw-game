@@ -3,7 +3,7 @@
 
 use crate::block::{BlockId, BlockRegistry};
 use crate::coords::BlockPos;
-use crate::hull::hull_boxes;
+use crate::hull::hull_seen;
 use crate::parts::{connection_mask, parts_boxes};
 use crate::state::{Aabb, Shape, UNITS};
 use crate::world::BlockAccess;
@@ -16,7 +16,7 @@ pub fn selection_boxes(
     registry: &dyn BlockRegistry,
     pos: BlockPos,
 ) -> Option<Vec<Aabb>> {
-    if let Some(boxes) = hull_boxes(world, registry, pos) {
+    if let Some(boxes) = hull_seen(world, registry, pos) {
         return Some(boxes);
     }
     let def = registry.def(world.block(pos)?)?;
@@ -87,7 +87,7 @@ pub fn hull_sight(
     registry: &dyn BlockRegistry,
     pos: BlockPos,
 ) -> Option<Vec<Aabb>> {
-    hull_boxes(world, registry, pos).map(|boxes| eased(&boxes))
+    hull_seen(world, registry, pos).map(|boxes| eased(&boxes))
 }
 
 fn eased(boxes: &[Aabb]) -> Vec<Aabb> {

@@ -1,7 +1,7 @@
 //! 整机的真实外形：把 `data/shapes/` 里的几何部件按格切成盒子，交给 [`mw_world::Hull`]。
 //!
-//! 部件由 `tools/gen_bodies.py` 从造型脚本导出，单位 1/16 格，只有静止的部件，
-//! 所以看到的和撞到的是同一份东西。圆筒和斜放的盒子切成 [`STRIP`] 厚的薄片，厚度方向上精确。
+//! 部件由 `tools/gen_bodies.py` 从造型脚本导出，单位 1/16 格，静止的部件挡人，
+//! 会动的只在停着的位置让准星点中，所以看到的和撞到的是同一份东西。圆筒和斜放的盒子切成 [`STRIP`] 厚的薄片，厚度方向上精确。
 //! 切片规则和脚本里的 `pieces` 一致，脚本据此决定哪些格子要占。
 
 use mw_world::hull::HullCell;
@@ -11,7 +11,7 @@ use std::collections::{BTreeMap, HashMap, HashSet};
 use std::sync::OnceLock;
 
 /// `data/shapes/` 下全部文件接在一起。每台机器一行“方块名……”，下面每行一个部件：
-/// 种类（`s` 挡人，`c` 还能爬）、拉伸轴、起止，再是截面：
+/// 种类（`s` 挡人，`c` 还能爬，`m` 会动、不挡人但点得中）、拉伸轴、起止，再是截面：
 /// `b 中心两数 半宽两数 角度` 或 `d 圆心两数 半径 内半径`。
 const DRAWN: &str = include_str!(concat!(env!("OUT_DIR"), "/shapes.txt"));
 
@@ -35,10 +35,18 @@ enum Cut {
     },
 }
 
+/// 部件拿来做什么。
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum Kind {
+    Solid,
+    Climb,
+    Moving,
+}
+
 /// 沿一根轴拉伸出来的部件。
 #[derive(Clone, Copy, Debug)]
 struct Solid {
-    climb: bool,
+    kind: Kind,
     axis: usize,
     span: [f32; 2],
     cut: Cut,
@@ -57,8 +65,11 @@ pub(crate) fn hull_of(block: &str, home: [i32; 3], taken: &[[i32; 3]]) -> Option
             }
             let at = std::array::from_fn(|i| cell[i] - home[i]);
             let cell = cells.entry(at).or_default();
+            if solid.kind == Kind::Moving {
+                return add(&mut cell.moving, piece);
+            }
             add(&mut cell.solid, piece);
-            if solid.climb {
+            if solid.kind == Kind::Climb {
                 add(&mut cell.climb, piece);
             }
         });
@@ -105,7 +116,11 @@ fn parse(line: &str) -> Option<Solid> {
         _ => return None,
     };
     Some(Solid {
-        climb: head[0] == "c",
+        kind: match head[0] {
+            "c" => Kind::Climb,
+            "m" => Kind::Moving,
+            _ => Kind::Solid,
+        },
         axis: "xyz".find(head[1])?,
         span,
         cut,
@@ -251,53 +266,4 @@ fn joins(a: &Aabb, b: &Aabb) -> bool {
 }
 
 #[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn every_line_of_the_drawn_shapes_reads() {
-        let drawn = sections(DRAWN);
-        assert!(drawn.len() > 100);
-        for (block, lines) in &drawn {
-            for line in lines {
-                assert!(parse(line).is_some(), "{block}: {line}");
-            }
-        }
-    }
-
-    fn cut(line: &str) -> BTreeMap<[i32; 3], Vec<Aabb>> {
-        let mut out = BTreeMap::<_, Vec<_>>::new();
-        parse(line)
-            .unwrap()
-            .pieces(|c, p| add(out.entry(c).or_default(), p));
-        out
-    }
-
-    #[test]
-    fn a_straight_box_stays_exact_across_cells() {
-        // 沿 y 拉伸，截面坐标依次是 z、x：东西 8..24，南北 2..4，高 4..20。
-        let out = cut("s y b 4 20 3 16 1 8 0");
-        assert_eq!(out.len(), 4);
-        assert_eq!(out[&[0, 0, 0]], [Aabb::new([16, 8, 4], [32, 32, 8])]);
-        assert_eq!(out[&[1, 1, 0]], [Aabb::new([0, 0, 4], [16, 8, 8])]);
-    }
-
-    #[test]
-    fn a_tank_is_round_and_a_ring_is_open_inside() {
-        let tank = cut("s y d 0 16 24 24 24 0");
-        assert_eq!(tank[&[1, 0, 1]], [Aabb::FULL], "正中一格是满的");
-        let corner = &tank[&[0, 0, 0]];
-        assert!(corner.iter().all(|b| b.min != [0, 0, 0]), "角上是空的");
-        let ring = cut("s y d 14 16 24 24 24 20");
-        assert!(!ring.contains_key(&[1, 0, 1]), "圈里没有东西");
-        assert!(ring.values().flatten().all(|b| b.min[1] == 28));
-    }
-
-    #[test]
-    fn a_leaning_box_is_cut_into_steps() {
-        let out = cut("s x b 0 16 16 16 12 1 45");
-        let boxes: Vec<_> = out.values().flatten().collect();
-        assert!(boxes.len() > 6);
-        assert!(boxes.iter().all(|b| b.max[2] - b.min[2] <= 8));
-    }
-}
+mod tests;

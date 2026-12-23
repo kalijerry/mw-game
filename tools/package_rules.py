@@ -161,7 +161,7 @@ TEST_ONLY = {
     "mw-endgame": {"mw-content", "serde_json"},
     "mw-factory-host": {"mw-content"},
     "mw-headless": {"mw-circuit", "mw-factory-host", "mw-logistics", "mw-signal", "mw-zone"},
-    "mw-machine": {"mw-industry"},
+    "mw-machine": {"glam", "mw-industry", "mw-player"},
     "mw-machine-ui": {"mw-power", "mw-sandbox"},
     "mw-magic": {"mw-content", "serde_json"},
     "mw-migrate": {"mw-world"},

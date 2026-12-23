@@ -1,7 +1,7 @@
 //! 方块表认整机的检查。
 
 use super::*;
-use mw_world::Registry;
+use mw_world::{BlockPos, Registry};
 
 /// 单机用的登记表，和照它的名单建的服务端方块表。
 fn tables() -> (Registry, BlockTable) {

@@ -6,7 +6,9 @@ a part really enters. What a solid is for is said in the rig itself, with `"use"
 
 - nothing: solid, as big as it looks;
 - `"climb"`: solid, and a player pressed against it climbs;
-- `"trim"`: only there to be seen."""
+- `"trim"`: only there to be seen.
+
+Parts that travel or shake never block anybody, but the crosshair still finds them where they rest."""
 import math
 
 B = 16
@@ -29,6 +31,12 @@ def spun_drums(rig):
 
 def still(rig):
     return [s for g in rig["groups"] if not g.get("ops") and "when" not in g for s in g["solids"]]
+
+
+def moving(rig):
+    """What travels, shakes or swings while also being there when the machine stands still, where it rests."""
+    drums = [id(s) for s in spun_drums(rig)]
+    return [s for g in rig["groups"] if g.get("ops") and "idle" in g.get("when", ["idle"]) for s in g["solids"] if id(s) not in drums]
 
 
 def prism(solid):
@@ -134,5 +142,6 @@ def number(n):
 
 def written(rig):
     """The parts one a line, as `data/shapes/` keeps them; a part said twice is kept once."""
-    rows = [f"{kind} {'xyz'[a]} {cut[0]} {' '.join(map(number, (start, end, *cut[1:])))}" for kind, a, start, end, cut in parts(rig)]
+    loose = [("m", *prism(s)[1:]) for s in moving(rig) if s.get("use") != "trim"]
+    rows = [f"{kind} {'xyz'[a]} {cut[0]} {' '.join(map(number, (start, end, *cut[1:])))}" for kind, a, start, end, cut in [*parts(rig), *loose]]
     return list(dict.fromkeys(rows))

@@ -20,6 +20,8 @@ pub struct HullCell {
     pub solid: Vec<Aabb>,
     /// 其中能爬的盒子。
     pub climb: Vec<Aabb>,
+    /// 会动的部件停着时的盒子：准星点得中、挡视线，不挡身体。
+    pub moving: Vec<Aabb>,
 }
 
 /// 一台整机的外形，格子按朝北时相对主格的偏移记。
@@ -56,6 +58,13 @@ impl Hull {
         self.read(at, |c| &c.climb)
     }
 
+    /// 偏移 `at`（世界方向）那一格准星点得中的盒子：挡身体的加上会动的。
+    pub fn seen(&self, at: [i32; 3]) -> Vec<Aabb> {
+        let mut boxes = self.solid(at);
+        boxes.extend(self.read(at, |c| &c.moving));
+        boxes
+    }
+
     fn read(&self, at: [i32; 3], pick: impl Fn(&HullCell) -> &Vec<Aabb>) -> Vec<Aabb> {
         let cell = self.cells.get(&turned(at, 4 - self.turn));
         let boxes = cell.map_or(&[][..], |c| pick(c));
@@ -87,7 +96,7 @@ fn worn<'r>(
     Some((hull, [pos.x - home.x, pos.y - home.y, pos.z - home.z]))
 }
 
-/// `pos` 属于有外形的整机时，这一格里挡身体、也能被准星点中的盒子，可能一个也没有。
+/// `pos` 属于有外形的整机时，这一格里挡身体的盒子，可能一个也没有。
 /// 其他方块返回 `None`。
 pub fn hull_boxes(
     world: &dyn BlockAccess,
@@ -95,6 +104,15 @@ pub fn hull_boxes(
     pos: BlockPos,
 ) -> Option<Vec<Aabb>> {
     worn(world, registry, pos).map(|(hull, at)| hull.solid(at))
+}
+
+/// 同 [`hull_boxes`]，再加上会动的部件，点选和视线用。
+pub(crate) fn hull_seen(
+    world: &dyn BlockAccess,
+    registry: &dyn BlockRegistry,
+    pos: BlockPos,
+) -> Option<Vec<Aabb>> {
+    worn(world, registry, pos).map(|(hull, at)| hull.seen(at))
 }
 
 /// `pos` 这一格里属于整机梯子的盒子，没有就是空的。
