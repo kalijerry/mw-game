@@ -44,11 +44,9 @@ fn high_tier_is_used_only_when_requested_and_present() {
     assert!(hi.source.starts_with("// high"));
     assert_eq!(hi.caps(), Caps::default(), "自带的高档着色器不走内置通道");
     assert_eq!(ShaderPack::builtin_high().caps(), Caps::LAYERED);
-    assert!(ShaderPack::builtin_high().caps().single);
     let medium = ShaderPack::load(Some(&dir), Tier::Medium);
     assert!(medium.is_builtin() && medium.caps() == Caps::LAYERED);
-    assert_eq!(ShaderPack::builtin_low().caps(), Caps::LOW);
-    assert!(ShaderPack::builtin_low().caps().single);
+    assert_eq!(ShaderPack::builtin_low().caps(), Caps::LAYERED);
     std::fs::write(dir.join("voxel_low.wgsl"), BUILTIN_LOW).unwrap();
     let custom_low = ShaderPack::load(Some(&dir), Tier::Low);
     assert_eq!(custom_low.caps(), Caps::default());
@@ -69,7 +67,8 @@ fn a_lower_tier_never_samples_more_than_the_next() {
     let top = table(include_str!("shaders/top/steps_top.wgsl"));
     let high = table(include_str!("shaders/top/steps_high.wgsl"));
     let medium = table(include_str!("shaders/top/steps_medium.wgsl"));
-    for (above, below) in [(&top, &high), (&high, &medium)] {
+    let low = table(include_str!("shaders/top/steps_low.wgsl"));
+    for (above, below) in [(&top, &high), (&high, &medium), (&medium, &low)] {
         assert_eq!(above.len(), below.len());
         for ((name, most), (same, count)) in above.iter().zip(below) {
             assert_eq!(name, same, "两张表顺序一致，便于对照");
@@ -82,5 +81,9 @@ fn a_lower_tier_never_samples_more_than_the_next() {
     // 有光追的两档关掉全局光照后画面不能变。
     for tier in [&top, &high] {
         assert!(tier.contains(&("GROUND_GLOW", 0.)));
+    }
+    // 步数少的档位，云的起点逐帧错开会一跳一跳的，站着不动也看得见。
+    for tier in [&high, &medium, &low] {
+        assert!(tier.contains(&("CLOUD_DRIFT", 0.)));
     }
 }
