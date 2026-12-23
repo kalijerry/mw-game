@@ -4,7 +4,7 @@ use crate::{detail, Cells};
 use glam::{DVec3, Vec3};
 use mw_scene::voxel::{Bounds, ChunkMesh, Placement, SpaceId, CHUNK};
 use mw_stream::SlotMap;
-use mw_world::{BlockPos, ChunkPos, Registry};
+use mw_world::{coord, BlockPos, ChunkPos, Registry};
 use std::collections::{BTreeMap, BTreeSet};
 use std::sync::mpsc::{sync_channel, Receiver, TryRecvError};
 use std::sync::Arc;
@@ -213,8 +213,13 @@ impl Shown {
         let swapped = level != self.level;
         self.level = level;
         let parts = &self.built.levels[level];
-        let open =
-            |k: &[i32; 3]| !drawn(ChunkPos::new(base.x + k[0], base.y + k[1], base.z + k[2]));
+        let open = |k: &[i32; 3]| {
+            !drawn(ChunkPos::new(
+                base.x + coord(k[0]),
+                base.y + coord(k[1]),
+                base.z + coord(k[2]),
+            ))
+        };
         self.parts.retain(|k| {
             let kept = parts.contains_key(k) && open(k);
             if !kept {
@@ -235,5 +240,5 @@ impl Shown {
 }
 
 fn corner(c: ChunkPos) -> DVec3 {
-    DVec3::new(c.x.into(), c.y.into(), c.z.into()) * f64::from(CHUNK)
+    DVec3::new(c.x as f64, c.y as f64, c.z as f64) * f64::from(CHUNK)
 }

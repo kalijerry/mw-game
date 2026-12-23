@@ -3,7 +3,8 @@ use crate::{detail::STEPS, Cells};
 use mw_scene::voxel::ChunkMesh;
 use mw_stream::{mesh_part, SlotMap};
 use mw_world::{
-    BlockRegistry, Chunk, ChunkMesher, ChunkPos, FloodLight, LightEngine, LodMesher, World, AIR,
+    delta, BlockRegistry, Chunk, ChunkMesher, ChunkPos, FloodLight, LightEngine, LodMesher, World,
+    AIR,
 };
 use std::collections::{BTreeMap, BTreeSet};
 
@@ -35,7 +36,7 @@ pub(crate) fn build(cells: &Cells, registry: &dyn BlockRegistry, slots: &SlotMap
         let mesher = LodMesher::new(step);
         let mesh = |c: &ChunkPos| {
             let mesh = mesher.mesh(&world, registry, *c);
-            let key = [c.x - base.x, c.y - base.y, c.z - base.z];
+            let key = [delta(c.x, base.x), delta(c.y, base.y), delta(c.z, base.z)];
             let out = ChunkMesh {
                 key: key.map(i64::from),
                 // 同一段换档时要当成新内容重传。

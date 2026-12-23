@@ -165,6 +165,15 @@ impl AuthorityState {
             )
     }
 
+    /// 刷新已在场玩家的租约时间戳；仅在入场前已核验在线的耗时同步指令完成后调用。
+    /// 不新建条目，也不绕过 `grants.still_visible` 的撤权校验。
+    pub(in crate::authority) fn renew_lease(&mut self, id: PlayerId) {
+        let now = self.started.elapsed().as_millis() as u64;
+        if let Some(entry) = self.presence.0.get_mut(&id) {
+            entry.last_ms = now;
+        }
+    }
+
     fn visible(&self, id: PlayerId, ticket: &[u8; 32]) -> Vec<VisiblePlayer> {
         let Some(me) = self.player_position(id) else {
             return Vec::new();

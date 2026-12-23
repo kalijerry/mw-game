@@ -4,8 +4,8 @@
 
 mod kit;
 use kit::new_game as game;
-use mw_world::BlockPos;
 use mw_world::BlockRegistry;
+use mw_world::{coord, BlockPos, Coord};
 
 #[test]
 fn shell_blocks_follow_every_old_block_and_have_items() {
@@ -46,6 +46,7 @@ mod shell_machine_line {
     //! 合成、放下、接电、灌料、推进游戏时间，二档压板机真的出板。
     use mw_items::{Grid, ItemStack, Kind};
     use mw_play::{default_items, Industry};
+    use mw_world::coord;
     use mw_world::{BlockPos, BlockRegistry, Chunk, ChunkPos, Registry, World, AIR};
 
     fn registry() -> Registry {
@@ -56,7 +57,7 @@ mod shell_machine_line {
     }
 
     fn at(x: i32) -> BlockPos {
-        BlockPos::new(x, 1, 1)
+        BlockPos::new(coord(x), 1, 1)
     }
 
     /// 返回 (成品数, 剩余原料数)。`wired` 为假时不放电缆。
@@ -219,9 +220,9 @@ fn shell_machines_open_as_machines_and_pure_shells_do_not() {
     }
     let f = g.player().body.pos;
     let base = BlockPos::new(
-        f.x.floor() as i32 + 2,
-        f.y.floor() as i32 + 3,
-        f.z.floor() as i32,
+        f.x.floor() as Coord + 2,
+        f.y.floor() as Coord + 3,
+        f.z.floor() as Coord,
     );
     let names = [
         "crusher_t3",
@@ -237,7 +238,10 @@ fn shell_machines_open_as_machines_and_pure_shells_do_not() {
     ];
     for (i, n) in names.iter().enumerate() {
         let id = g.registry().lookup(&format!("base:{n}")).unwrap();
-        g.set_block(BlockPos::new(base.x, base.y, base.z + 2 * i as i32), id);
+        g.set_block(
+            BlockPos::new(base.x, base.y, base.z + coord(2 * i as i32)),
+            id,
+        );
     }
     for _ in 0..5 {
         g.frame(&mw_player::FrameInput::default(), 0.016);
@@ -245,7 +249,7 @@ fn shell_machines_open_as_machines_and_pure_shells_do_not() {
     let mut is = |i: i32| {
         g.industry()
             .unwrap()
-            .is_machine(BlockPos::new(base.x, base.y, base.z + 2 * i))
+            .is_machine(BlockPos::new(base.x, base.y, base.z + coord(2 * i)))
     };
     // 高档加工机可右键开窗口；外壳只放置；二档流体入口口和一档一样是带罐的口。
     assert!(is(0) && is(1));

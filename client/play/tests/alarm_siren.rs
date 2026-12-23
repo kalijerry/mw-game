@@ -3,7 +3,7 @@
 use mw_play::VoxelGame;
 use mw_player::FrameInput;
 use mw_stream::StreamConfig;
-use mw_world::{BlockPos, BlockRegistry};
+use mw_world::{BlockPos, BlockRegistry, Coord};
 
 fn open() -> VoxelGame {
     let cfg = StreamConfig {
@@ -42,7 +42,7 @@ fn a_lever_turns_the_siren_on_and_off() {
     let mut g = open();
     alarms(&mut g);
     let feet = g.player().body.pos;
-    let [x, y, z] = feet.to_array().map(|v| v.floor() as i32);
+    let [x, y, z] = feet.to_array().map(|v| v.floor() as Coord);
     let siren = BlockPos::new(x + 2, y, z);
     place(&mut g, siren, "base:alarm_siren");
     place(&mut g, siren.offset([1, 0, 0]), "base:signal_wire");

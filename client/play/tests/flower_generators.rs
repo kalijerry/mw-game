@@ -50,7 +50,7 @@ fn a_chest_fed_burner_powers_the_furnace() {
         ..StreamConfig::default()
     };
     let mut game = VoxelGame::open(None, 945, cfg).unwrap();
-    let f = game.player().body.pos.floor().as_ivec3();
+    let f = mw_player::cell_at(game.player().body.pos);
     let p = BlockPos::new(f.x + 2, f.y, f.z);
     for _ in 0..3000 {
         game.frame(&Default::default(), 0.05);

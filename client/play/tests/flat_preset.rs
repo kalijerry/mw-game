@@ -3,7 +3,7 @@ use mw_play::{PackConfig, VoxelGame, WorldProfile};
 use mw_player::FrameInput;
 use mw_scene::voxel::models::Models;
 use mw_stream::StreamConfig;
-use mw_world::{BlockPos, BlockRegistry};
+use mw_world::{BlockPos, BlockRegistry, Coord};
 use mw_worldgen::{FLAT_PRESET, FLAT_SURFACE};
 use std::time::{Duration, Instant};
 
@@ -27,7 +27,7 @@ fn open(dir: &std::path::Path) -> VoxelGame {
 }
 
 fn ground(game: &mut VoxelGame) {
-    let at = BlockPos::new(3, FLAT_SURFACE as i32, 3);
+    let at = BlockPos::new(3, FLAT_SURFACE as Coord, 3);
     let end = Instant::now() + Duration::from_secs(60);
     while game.block(at).is_none() && Instant::now() < end {
         game.frame(&FrameInput::default(), 1. / 60.);
@@ -45,8 +45,8 @@ fn flat_world_is_pinned_flat_and_survives_reopen() {
         ground(&mut g);
         let grass = g.registry().lookup("base:grass").expect("草方块");
         let top = |y| g.block(BlockPos::new(3, y, 3));
-        assert_eq!(top(FLAT_SURFACE as i32), Some(grass));
-        assert_eq!(top(FLAT_SURFACE as i32 + 1), Some(mw_world::BlockId(0)));
+        assert_eq!(top(FLAT_SURFACE as Coord), Some(grass));
+        assert_eq!(top(FLAT_SURFACE as Coord + 1), Some(mw_world::BlockId(0)));
         g.save().unwrap();
     }
     let _ = std::fs::remove_dir_all(&dir);

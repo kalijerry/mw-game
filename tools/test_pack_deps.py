@@ -8,11 +8,11 @@ ROOT = Path(__file__).resolve().parent.parent
 # Allowed imports between pack tool modules: a layered graph with no cycles, so a
 # module can be rewritten or reassigned without touching its neighbors.
 ALLOWED = {
-    "pack_handdrawn": {"pack_extra", "pack_machines", "pack_machines_heavy"}, "pack_palette": set(), "pack_plant_units": {"pack_palette", "pack_canvas"}, "pack_break": {"pack_palette"}, "pack_fishing": set(), "pack_archery": set(), "pack_campfire": {"pack_palette"}, "pack_casting": {"pack_palette"}, "pack_canvas": set(), "pack_font": set(), "pack_compose": set(),
+    "pack_handdrawn": {"pack_extra", "pack_machines", "pack_machines_heavy", "pack_plant_parts", "pack_plant_plate"}, "pack_palette": set(), "pack_plant_units": {"pack_palette", "pack_canvas"}, "pack_break": {"pack_palette"}, "pack_fishing": set(), "pack_archery": set(), "pack_campfire": {"pack_palette"}, "pack_casting": {"pack_palette"}, "pack_canvas": set(), "pack_font": set(), "pack_compose": set(),
     "pack_iso": {"pack_palette"}, "pack_templates": {"pack_palette"}, "pack_gui": {"pack_palette", "pack_canvas"},
     "pack_terrain": {"pack_palette"}, "pack_terrain_hd": {"pack_palette", "pack_terrain", "pack_decor"},  "pack_frontier_hd": {"pack_palette", "pack_terrain_hd", "pack_frontier"}, "pack_specialty": {"pack_palette", "pack_plants", "pack_frontier"}, "pack_site_hd": {"pack_palette", "pack_terrain_hd", "pack_strata", "pack_ruins"}, "pack_world_hd": {"pack_palette", "pack_terrain_hd", "pack_world"}, "pack_plants": {"pack_palette", "pack_canvas"}, "pack_vault_native": {"pack_palette", "pack_surface", "pack_terrain_hd", "pack_vault", "pack_vault_ae"}, "pack_vault_ae": {"pack_palette", "pack_surface"}, "pack_icons_native": {"pack_palette", "pack_canvas", "pack_icon_kit"}, "pack_machines": {"pack_palette", "pack_surface"},
     "pack_icon_kit": {"pack_palette", "pack_canvas"},
-    "pack_rig_kit": set(), "pack_rig_tiles": {"pack_palette"},
+    "pack_rig_kit": set(), "pack_rocket_parts": {"pack_rig_kit"}, "pack_rig_tiles": {"pack_palette"},
     "pack_rig_topics": set(), "pack_block_rigs": {"pack_rig_tiles", "pack_rig_topics"},
     "pack_surface": {"pack_palette", "pack_canvas"},
     "pack_tubes": {"pack_palette", "pack_canvas"},
@@ -220,9 +220,9 @@ class BoundaryTests(unittest.TestCase):
         import re
         tools = ROOT / "tools"
         names = {p.stem for p in tools.glob("pack_*.py")} | {"gen_default_pack", "gen_modern_pack", "check_pack"}
-        # 机器造型每个主题一个文件，不用登记：只能用造型工具包和别的主题（互相引用成环时导入就会失败）。
+        # 机器造型每个主题一个文件，不用登记：只能用造型工具包、几个主题共用的箭体部件和别的主题（互相引用成环时导入就会失败）。
         topics = {name for name in names if name.startswith("pack_rigs_")}
-        allowed = {name: {"pack_rig_kit"} | topics - {name} for name in topics} | ALLOWED
+        allowed = {name: {"pack_rig_kit", "pack_rocket_parts"} | topics - {name} for name in topics} | ALLOWED
         self.assertEqual(names, set(allowed))
         for name in names:
             text = (tools / (name + ".py")).read_text(encoding="utf-8")

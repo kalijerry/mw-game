@@ -4,7 +4,7 @@
 use crate::packs::combat_data::BONE_ITEM;
 use crate::PackContext;
 use mw_mod_combat::host::CombatHost;
-use mw_world::{BlockPos, BlockRegistry, WorldEvent, AIR};
+use mw_world::{BlockPos, BlockRegistry, Coord, WorldEvent, AIR};
 
 /// 单机只有一名玩家，玩家键恒为 0。
 const PLAYER_KEY: u64 = 0;
@@ -22,7 +22,11 @@ pub(crate) fn sync_sites(host: &mut CombatHost, ctx: &PackContext<'_>, events: &
 /// 整秒结算：被陷阱击倒的敌怪移出台账并落骨头，被打垮的路障与护墙从世界里拿掉，警报器提示玩家。
 pub(crate) fn settle_sites(host: &mut CombatHost, ctx: &mut PackContext<'_>) {
     let p = ctx.player_pos;
-    let cell = [p.x.floor() as i32, p.y.floor() as i32, p.z.floor() as i32];
+    let cell = [
+        p.x.floor() as Coord,
+        p.y.floor() as Coord,
+        p.z.floor() as Coord,
+    ];
     let out = host.settle(ctx.now_ms, &[(PLAYER_KEY, cell)]);
     for (id, loot) in out.killed {
         let Some(rec) = ctx.actors.remove(id) else {
@@ -37,7 +41,7 @@ pub(crate) fn settle_sites(host: &mut CombatHost, ctx: &mut PackContext<'_>) {
 }
 
 /// 把被打垮的路障与护墙换成空气。
-pub(crate) fn clear_broken(ctx: &mut PackContext<'_>, broken: &[[i32; 3]]) {
+pub(crate) fn clear_broken(ctx: &mut PackContext<'_>, broken: &[[Coord; 3]]) {
     for &[x, y, z] in broken {
         ctx.world.set_block(BlockPos::new(x, y, z), AIR);
     }

@@ -4,7 +4,7 @@ use crate::game::VoxelGame;
 use mw_fleet::{Docked, Gauge, ENVELOPE, ROTOR, WHEEL, WING};
 use mw_motion::Pose;
 use mw_space_store::{SpaceKey, Spaces};
-use mw_world::{BlockAccess, BlockPos, BlockRegistry};
+use mw_world::{coord, BlockAccess, BlockPos, BlockRegistry, Coord};
 
 /// 往下最多看多远找地面，格。
 const DEEP: i32 = 128;
@@ -150,11 +150,11 @@ impl VoxelGame {
         let mid = pose.point_out(std::array::from_fn(|i| {
             (ends(i, false) + ends(i, true)) / 2.0
         }));
-        let [x, _, z] = mid.map(|v| v.floor() as i32);
+        let [x, _, z] = mid.map(|v| v.floor() as Coord);
         // 轮子会陷进地面一点，从稍高处找起。
-        let from = (low + 0.5).floor() as i32;
+        let from = (low + 0.5).floor() as Coord;
         let world = self.dim.streamer.world();
-        let floor = (0..DEEP).map(|d| from - d).find(|&y| {
+        let floor = (0..DEEP).map(|d| from - coord(d)).find(|&y| {
             let block = world.block(BlockPos::new(x, y, z));
             block.is_some_and(|b| self.registry.is_solid(b) || self.registry.is_liquid(b))
         })?;

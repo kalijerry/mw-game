@@ -42,7 +42,7 @@ from pack_extra import extra_tiles, tube_tiles
 from pack_font import build as build_font
 from pack_groves import grove_tiles
 from pack_gui import gui_tiles
-from pack_handdrawn import NAMES as HAND, icons as hand_icons, load as load_hand
+from pack_handdrawn import NAMES as HAND, NEW as HAND_ONLY, icons as hand_icons, load as load_hand
 from pack_icon_kit import kit_icons
 from pack_item_looks import drop_icon, table_icons
 from pack_fluid_fields import FLUID_COLORS
@@ -100,7 +100,10 @@ MORE_ITEMS = ("bread", "wooden_hoe", "trough", "pen_fence", "raw_meat", "cooked_
               "silicon_brick", "pv_junction", "pv_cell", "pv_junction_coated", "pv_cell_fine",
               "panel_filmed", "panel_exposed", "panel_array", "panel_cell", "panel_module", "panel_lit", "panel_thin",
               "display_panel", "display_panel_fine",
-               "aero_skin", "fuselage_section", "fuselage_painted", "airframe_joined", "plane_untested", "carbon_tow", "composite_green")
+              "rocket_tank", "rocket_tank_printed", "rocket_engine_raw", "rocket_engine", "rocket_stage", "rocket_booster", "rocket_booster_used",
+              "collector_satellite", "propellant_can", "rocket_sounding", "rocket_carrier", "rocket_reusable",
+               "aero_skin", "fuselage_section", "fuselage_painted", "airframe_joined", "plane_untested", "carbon_tow", "composite_green",
+              "server_node")
 
 
 def shard_item_keys():
@@ -150,6 +153,7 @@ def generate(out, size=16, repaint=None):
     tubes, foliage = tube_tiles(size), {**foliage_tiles(size), **petal_tiles(size), **grass_card_tiles(size)}
     # 手绘原稿只有 16 像素，盖在同名的脚本贴图上；更大的尺寸和改画的材质包仍用脚本画。
     hand = {n: load_hand(n) for n in HAND} if size == TILE and not repaint else {}
+    machines.update({n: upscale(load_hand(n), k) for n in HAND_ONLY})
     machines.update(hand)
     tubes.update({n: hand[n] for n in hand if n in tubes})
     if repaint:

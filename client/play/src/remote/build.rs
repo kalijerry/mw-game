@@ -6,6 +6,7 @@
 use crate::survival::{Mode, Survival};
 use crate::VoxelGame;
 use mw_gear::tools_blueprint_later::{Blueprint, Selection};
+use mw_player::CellVec;
 use mw_world::{BlockAccess, BlockPos, BlockRegistry, AIR};
 use std::collections::BTreeMap;
 
@@ -109,7 +110,7 @@ impl VoxelGame {
         if block.is_none_or(|b| b == AIR) {
             return false;
         }
-        let at = glam::IVec3::new(pos.x, pos.y, pos.z);
+        let at = CellVec::new(pos.x, pos.y, pos.z);
         self.pick_remote_window(Some(mw_player::UseAction::Use(at)))
             .opened
             .is_some()
@@ -232,7 +233,7 @@ impl VoxelGame {
                     }
                     let id = self.registry.lookup(block);
                     let inside = id.is_some_and(|id| self.registry.is_solid(id))
-                        && body.overlaps_cell(glam::IVec3::from_array(at));
+                        && body.overlaps_cell(CellVec::from_array(at));
                     let sent = near
                         && !inside
                         && places < PLACES_PER_FRAME

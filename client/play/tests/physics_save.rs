@@ -7,7 +7,7 @@ use mw_mod_voxel_sim::{decode_v1, encode_v1};
 use mw_play::VoxelGame;
 use mw_player::FrameInput;
 use mw_save::{DirStore, StateStore};
-use mw_world::{BlockPos, BlockRegistry, AIR};
+use mw_world::{BlockPos, BlockRegistry, Coord, AIR};
 use std::path::PathBuf;
 
 const DOMAIN: &str = "base_voxel_sim";
@@ -28,8 +28,8 @@ fn run(g: &mut VoxelGame, frames: usize) {
 /// 脚边半空里的一格：（沙的位置，正下方的地面格）。
 fn mid_air(g: &VoxelGame) -> (BlockPos, BlockPos) {
     let f = g.player().body.pos;
-    let (x, z) = (f.x.floor() as i32 + 2, f.z.floor() as i32);
-    let ground = (0..f.y.floor() as i32 + 5)
+    let (x, z) = (f.x.floor() as Coord + 2, f.z.floor() as Coord);
+    let ground = (0..f.y.floor() as Coord + 5)
         .rev()
         .map(|y| BlockPos::new(x, y, z))
         .find(|&p| g.block(p).is_some_and(|b| b != AIR))

@@ -55,8 +55,10 @@ pub struct DimensionInstance {
     pub(crate) tickets: crate::load_tickets::PlayTickets,
     /// 指挥视角的切面。
     pub(crate) cut: crate::cutaway::Cut,
-    /// 外部强制加载区块集合（预留给加载票系统，始终参与局部模拟）。
+    /// 外部强制加载区块集合（由加载票区块与 `set_forced_sim_chunks` 外部叠加项求并）。
     pub(crate) forced_sim_chunks: BTreeSet<ChunkPos>,
+    /// 经 `set_forced_sim_chunks` 手动叠加的区块集合（不随加载票同步被覆盖）。
+    pub(crate) manual_forced_sim_chunks: BTreeSet<ChunkPos>,
 }
 
 impl DimensionInstance {
@@ -91,6 +93,8 @@ impl DimensionInstance {
         let mut streamer =
             ChunkStreamer::new(source, registry.clone(), mesher, cfg).with_slots(slot_of.clone());
         streamer.set_clean_cache_dim(dim_id, seed);
+        let forced_sim_chunks = tickets.inner.forced_chunks().clone();
+        streamer.set_tickets(forced_sim_chunks.iter().copied());
         let spaces = crate::spaces::SpaceHost::open(registry, saved, slot_of, dim_id, now)?;
         if spaces.has_fleet() {
             physics.set_fall_mode(mw_mod_voxel_sim::FallMode::Bodies);
@@ -114,7 +118,8 @@ impl DimensionInstance {
             simulation: Host::Local(Box::new(simulation)),
             physics,
             actors,
-            forced_sim_chunks: Default::default(),
+            forced_sim_chunks,
+            manual_forced_sim_chunks: Default::default(),
         })
     }
 }

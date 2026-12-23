@@ -105,6 +105,15 @@ impl FactoryState {
         .or_else(|| self.catalyst_forges.reading(p).map(EndgameView::Catalyst))
     }
 
+    /// 没有配方的机器为什么闲着：熔炉的口（29）由控制器取放料，其余是还没放料（1）。
+    pub(crate) fn bare_reason(&self, pos: BlockPos) -> u8 {
+        if self.catalyst_forges.is_hatch(pos) {
+            29
+        } else {
+            1
+        }
+    }
+
     /// 读回终局设备的各个域；读不出的跳过并打日志。
     pub(crate) fn load_endgame(&mut self, store: &mut dyn StateStore) {
         load_domain(store, ENDGAME_SITE, "终局设备状态", |b| {

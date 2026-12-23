@@ -6,7 +6,7 @@ use cargo_yard::{idle, Yard, BENCH, CHEST, CORE, FIRE, FLOOR};
 use glam::Vec3;
 use mw_items::ItemStack;
 use mw_play::{Action, ContainerOp};
-use mw_world::BlockPos;
+use mw_world::{coord, BlockPos};
 
 fn take(at: BlockPos, count: u32) -> Action {
     Action::Container {
@@ -170,7 +170,7 @@ fn a_crashed_chest_spills_exactly_what_it_held() {
     let mut y = Yard::open(&dir, None, Vec3::new(0.5, FLOOR as f32 + 5.0, 16.5));
     y.build();
     // 只有核心、发动机和一只箱子，从高处摔下来。
-    let top = BlockPos::new(-10, FLOOR + 24, 0);
+    let top = BlockPos::new(-10, coord(FLOOR + 24), 0);
     let up = Vec3::new(0.5, FLOOR as f32 + 16.0, 0.5);
     y.game.player_mut().teleport(up);
     for _ in 0..300 {

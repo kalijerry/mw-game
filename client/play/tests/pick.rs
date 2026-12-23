@@ -5,6 +5,7 @@ use mw_items::{ItemStack, PlayerInv};
 use mw_play::default_items;
 use mw_play::{Mode, Pick, Survival, VoxelGame};
 use mw_player::FrameInput;
+use mw_world::Coord;
 
 #[test]
 fn creative_pick_selects_an_existing_slot_or_fills_the_current_or_next_empty_one() {
@@ -141,7 +142,11 @@ fn middle_click_on_water_or_lava_picks_the_matching_bucket() {
     let out = game.frame_with(&look, 0.0, &mut s);
     let (eye, dir) = (out.camera.eye, game.player().look.direction());
     let p = eye.as_vec3() + dir * 1.2;
-    let spot = BlockPos::new(p.x.floor() as i32, p.y.floor() as i32, p.z.floor() as i32);
+    let spot = BlockPos::new(
+        p.x.floor() as Coord,
+        p.y.floor() as Coord,
+        p.z.floor() as Coord,
+    );
     let (eye, dir) = (eye.as_vec3().to_array(), dir.to_array());
     for (block, bucket) in [("base:water", "bucket_water"), ("base:lava", "bucket_lava")] {
         let id = game.registry().lookup(block).unwrap();

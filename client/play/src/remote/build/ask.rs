@@ -3,11 +3,11 @@
 use super::{Job, MAX_TRIES, QUERIES_IN_FLIGHT, SETTLE_MS};
 use crate::remote::quick::Ask;
 use crate::VoxelGame;
-use mw_world::{BlockPos, BlockRegistry};
+use mw_world::{BlockPos, BlockRegistry, Coord};
 
 impl VoxelGame {
     /// 服务端要求看得见才能改设置，先在本机按同一规则看一眼。
-    pub(super) fn in_sight(&self, feet: [f32; 3], at: [i32; 3]) -> bool {
+    pub(super) fn in_sight(&self, feet: [f32; 3], at: [Coord; 3]) -> bool {
         mw_actions::factory::check_frequency_chest(feet, at, &|[x, y, z]| {
             let block = self.block(BlockPos::new(x, y, z));
             match block.is_some_and(|b| self.registry.is_solid(b)) {
@@ -33,7 +33,7 @@ impl VoxelGame {
     }
 
     /// 宿主取走要发的机器查询。
-    pub fn take_remote_queries(&mut self) -> Vec<[i32; 3]> {
+    pub fn take_remote_queries(&mut self) -> Vec<[Coord; 3]> {
         self.remote_edits
             .as_mut()
             .map(|e| std::mem::take(&mut e.sync.queries))

@@ -10,7 +10,7 @@ use crate::game::VoxelGame;
 use glam::Vec2;
 use mw_player::{FrameInput, MoveInput};
 use mw_stream::{QueuePeaks, StreamConfig};
-use mw_world::{BlockId, BlockPos};
+use mw_world::{BlockId, BlockPos, Coord};
 use std::collections::{HashMap, HashSet};
 use std::time::{Duration, Instant};
 
@@ -109,9 +109,9 @@ pub fn run_explore(
         prev_pos = cur;
         visited_chunks.insert(
             BlockPos::new(
-                cur.x.floor() as i32,
-                cur.y.floor() as i32,
-                cur.z.floor() as i32,
+                cur.x.floor() as Coord,
+                cur.y.floor() as Coord,
+                cur.z.floor() as Coord,
             )
             .chunk(),
         );

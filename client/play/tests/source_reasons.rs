@@ -7,7 +7,7 @@ mod arena_kit;
 use mw_play::{default_items, VoxelGame};
 use mw_player::FrameInput;
 use mw_stream::StreamConfig;
-use mw_world::{BlockPos, BlockRegistry, AIR};
+use mw_world::{coord, BlockPos, BlockRegistry, AIR};
 
 fn frames(g: &mut VoxelGame, n: usize) {
     for _ in 0..n {
@@ -28,7 +28,7 @@ fn a_stopped_power_source_says_why() {
     frames(&mut g, 180);
     arena_kit::flatten(&mut g);
     let (items, _) = default_items().unwrap();
-    let feet = g.player().body.pos.floor().as_ivec3();
+    let feet = mw_player::cell_at(g.player().body.pos);
     let at = BlockPos::new(feet.x + 3, feet.y, feet.z);
     let lid = at.offset([0, 5, 0]);
     let [hub, wheel, stone] = ["base:wind_hub", "base:waterwheel_t0", "base:stone"]
@@ -57,7 +57,7 @@ fn a_machine_whose_fan_turns_another_one_says_so() {
     frames(&mut g, 180);
     arena_kit::flatten(&mut g);
     let (items, _) = default_items().unwrap();
-    let feet = g.player().body.pos.floor().as_ivec3();
+    let feet = mw_player::cell_at(g.player().body.pos);
     let hub = BlockPos::new(feet.x + 3, feet.y, feet.z);
     let sides = [hub.offset([1, 0, 0]), hub.offset([-1, 0, 0])];
     let [fan, crusher] = ["base:wind_hub", "base:crusher"].map(|n| g.registry().lookup(n).unwrap());
@@ -91,11 +91,11 @@ fn a_fan_placed_facing_any_way_drives_its_neighbour() {
     frames(&mut g, 180);
     arena_kit::flatten(&mut g);
     let (items, _) = default_items().unwrap();
-    let feet = g.player().body.pos.floor().as_ivec3();
+    let feet = mw_player::cell_at(g.player().body.pos);
     let crusher = g.registry().lookup("base:crusher:west").unwrap();
     let fans = ["", ":east", ":south", ":west"].map(|way| format!("base:wind_hub{way}"));
     let lump = items.id("iron_ore").unwrap().0;
-    let spots = [-6, -2, 2, 6].map(|z| BlockPos::new(feet.x + 3, feet.y, feet.z + z));
+    let spots = [-6, -2, 2, 6].map(|z| BlockPos::new(feet.x + 3, feet.y, feet.z + coord(z)));
     for (at, fan) in spots.into_iter().zip(&fans) {
         let fan = g.registry().lookup(fan).unwrap();
         g.set_block(at, crusher).unwrap();

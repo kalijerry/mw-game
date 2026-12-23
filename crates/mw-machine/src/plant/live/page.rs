@@ -1,7 +1,9 @@
 //! 设备页重复使用连续请求表与授权位。只对领到电的设备求期限、推进进度。
 mod grants;
+mod orders;
+mod owed;
 use super::super::{parallel::Cell, read_lock, write_lock};
-use super::{wake::Rows, Policy, Recipe};
+use super::{wake::Rows, Recipe};
 use crate::turn::Turn;
 pub(super) use grants::Granted;
 use mw_power::{LoadReq, Wait};
@@ -49,6 +51,9 @@ pub(super) struct Page {
     retry: bool,
     inspect: Rows,
     raw: Rows,
+    /// 有探头在读的机器，进度要随时是准的。
+    watched: Rows,
+    owed: owed::Owed,
     full: Rows,
     requested: Rows,
     /// 开过工或完过工的机器，库存变了，物流端口的副本要跟着更新。
@@ -74,80 +79,23 @@ impl Page {
             self.sealed = false;
             self.inspect = Rows::default();
             self.raw = Rows::default();
+            self.watched = Rows::default();
             for i in 0..self.ids.len() {
                 self.inspect.set(i, true);
             }
         }
     }
 
-    pub fn wake(&mut self, i: usize, raw: bool) {
+    pub fn wake(&mut self, i: usize, raw: bool, watched: bool) {
         self.full.set(i, false);
         self.sealed = false;
         self.inspect.set(i, true);
         self.raw.set(i, raw);
-    }
-
-    pub fn open(&self) -> usize {
-        if self.sealed {
-            0
-        } else {
-            self.inspect.except(self.full).count()
-        }
+        self.watched.set(i, watched);
     }
 
     pub fn work(&self) -> usize {
         self.inspect.count()
-    }
-
-    pub fn orders(&mut self, cells: &[Cell], base: usize, policy: &Policy<'_>, retry: bool) {
-        self.proposed.clear();
-        self.retry = false;
-        if self.sealed {
-            return;
-        }
-        for i in self.inspect.except(self.full).iter() {
-            let m = read_lock(&cells[base + i]);
-            if m.batches.len() >= m.slots {
-                self.full.set(i, true);
-                continue;
-            }
-            let exhausted = m.remaining_batches() == 0;
-            if exhausted {
-                if let Some((recipe, n)) = policy(self.ids[i], &m) {
-                    self.proposed.push((base + i, recipe, n));
-                    continue;
-                }
-            }
-            // 等待原料或输出空间，无在制、无共享槽。物品端面有精确写通知。
-            // 上次的缺电原因还要由本轮分配清除，裸句柄和液罐则每次复查。
-            if m.batches.is_empty()
-                && m.last_wait == Wait::None
-                && m.turn.waited_ms.is_none()
-                && !m.is_cooling()
-                && !self.raw.has(i)
-                && m.tanks_in.is_empty()
-                && m.tanks_out.is_empty()
-                && (exhausted || m.startable().is_err())
-            {
-                self.inspect.set(i, false);
-                self.requested.set(i, false);
-            } else if retry && !exhausted && !self.requested.has(i) {
-                self.retry |= m.startable().is_ok();
-            }
-        }
-    }
-
-    pub fn has_proposal(&self) -> bool {
-        !self.proposed.is_empty()
-    }
-
-    pub fn apply_orders(&mut self, cells: &[Cell], retry: bool) -> Result<bool, &'static str> {
-        for (row, recipe, n) in self.proposed.drain(..) {
-            let mut m = write_lock(&cells[row]);
-            m.set_order(recipe, n, 0)?;
-            self.retry |= retry && m.startable().is_ok();
-        }
-        Ok(self.retry)
     }
 
     pub fn collect(&mut self, cells: &[Cell], base: usize) {
@@ -155,6 +103,7 @@ impl Page {
         if self.sealed {
             return;
         }
+        self.settle(cells);
         // 缺电且已有固定订单的申请也可复用。开工、完工、端口或玩家修改会解除。
         self.sealed = true;
         self.shared = false;
@@ -212,7 +161,8 @@ impl Page {
                 previous: m.last_wait,
                 wait: Wait::None,
                 tank_output: !m.tanks_out.is_empty(),
-                cooling,
+                // 现在是冷的也算：这张表可能一直用到它烧热以后断电的那一刻。
+                cooling: m.warmup_ms() > 0,
                 count: 0,
                 on: 0..0,
             });
@@ -220,6 +170,7 @@ impl Page {
     }
 
     pub fn limits(&mut self, cells: &[Cell]) {
+        self.settle(cells);
         self.timed = true;
         self.next = u64::MAX;
         self.safe = u64::MAX;
@@ -236,6 +187,12 @@ impl Page {
 
     pub fn advance(&mut self, cells: &[Cell], dt: u64) {
         self.ordered.clear();
+        if self.defer(dt) {
+            self.next -= dt;
+            self.safe -= dt;
+            return;
+        }
+        self.settle(cells);
         for &idx in &self.active {
             let bid = &self.bids[idx];
             // 罐口由排产前的设备配置决定，完工边界只在顺序提交时取一次写锁。

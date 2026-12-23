@@ -6,7 +6,7 @@ mod cargo_yard;
 use cargo_yard::{bare, idle, park, Yard, CORE, FLOOR};
 use glam::Vec3;
 use mw_fleet::MOST;
-use mw_world::{BlockId, BlockPos, BlockRegistry};
+use mw_world::{coord, BlockId, BlockPos, BlockRegistry};
 use std::path::PathBuf;
 
 const SPOT: [i32; 3] = [0, 1, -2];
@@ -116,7 +116,9 @@ fn every_block_with_a_window_rides_along_and_comes_back() {
         y.run(&idle(), 3);
         y.game.leave_vehicle();
         let [a, b, c] = SPOT;
-        let aboard = y.game.space_block(key, BlockPos::new(a, b, c));
+        let aboard = y
+            .game
+            .space_block(key, BlockPos::new(coord(a), coord(b), coord(c)));
         if aboard == Some(id) {
             rode += 1;
         }

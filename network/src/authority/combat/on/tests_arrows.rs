@@ -3,6 +3,7 @@
 use super::tests_knockback::make_authority;
 use crate::authority::command::AuthorityCommand;
 use crate::authority::state::AuthorityState;
+use mw_circuit::{Piece, Sensor};
 use mw_mod_combat::host::{ArrowTier, ARROW_KIND, BASE_MOB_HP};
 use mw_mod_player::{Intent, Op, PlayerDomain, PlayerStage};
 use mw_runtime::action::{Domain, ResKey};
@@ -48,4 +49,33 @@ fn a_full_draw_takes_one_arrow_and_hits_the_mob_in_front() {
     let host = &st.combat.as_ref().unwrap().host;
     let hp = host.view().enemies[&mob].fighter.hp;
     assert_eq!(hp, BASE_MOB_HP - ArrowTier::Flint.damage());
+}
+
+#[test]
+fn an_arrow_into_a_target_block_trips_it() {
+    let (mut st, me, ticket, _, _) = make_authority();
+    give(&mut st, me, "bow", 1);
+    give(&mut st, me, "arrow_flint", 1);
+    // 脚下一圈都放靶块，向正下方射必中其一。
+    // 玩家站在 (2,5,2)。
+    let [x, y, z] = [2, 5, 2];
+    let around: Vec<_> = (-1..=1)
+        .flat_map(|dx| (-1..=1).map(move |dz| [x + dx, y - 1, z + dz]))
+        .collect();
+    for &cell in &around {
+        let target = Some(Piece::Sensor(Sensor::Target));
+        st.circuit.site_mut().edit(cell, target);
+    }
+    let cmd = AuthorityCommand::Shoot {
+        dir: [0, -1_000, 0],
+        held_ms: 1_000,
+    };
+    let who = (me, OpId(1), 0, Digest(0));
+    super::arrows::shoot(&mut st, &ticket, who, &cmd).expect("射得出去");
+    st.step_arrows(400).unwrap();
+    let counts: Vec<u32> = around
+        .iter()
+        .filter_map(|&c| st.circuit.site_mut().strike(c))
+        .collect();
+    assert_eq!(counts.iter().filter(|&&n| n == 2).count(), 1, "{counts:?}");
 }

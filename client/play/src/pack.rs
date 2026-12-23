@@ -2,8 +2,8 @@
 
 use crate::look_extra::LookLine;
 use crate::pack_ctx::{InteractionOutcome, PackContext, PackEvent};
-use glam::IVec3;
 use mw_items::{Catalog, DataError, ItemRegistry};
+use mw_player::CellVec;
 use mw_runtime::local::Interval;
 use mw_runtime::{ActorSpec, Stage, StateStore};
 use mw_world::{BlockId, BlockPos, Registry, World, WorldEvent};
@@ -85,7 +85,7 @@ pub trait GameplayPack: Send + 'static {
     fn on_use_block(
         &mut self,
         _pos: BlockPos,
-        _normal: IVec3,
+        _normal: CellVec,
         _ctx: &mut PackContext<'_>,
     ) -> InteractionOutcome {
         InteractionOutcome::Ignored

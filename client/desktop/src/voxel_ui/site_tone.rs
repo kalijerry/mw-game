@@ -34,15 +34,20 @@ pub(super) fn tone(value: &SiteValue) -> Tone {
         | "dock_no_crane"
         | "dock_no_water"
         | "dock_yard_full"
+        | "launch_no_tower"
+        | "launch_no_dock"
+        | "launch_no_desk"
+        | "launch_no_pad"
+        | "launch_bay_full"
         | "bay_no_crane"
         | "bay_no_rack"
         | "bay_full" => Tone::Blocked,
-        "busy" | "running" | "placed_ok" | "research_ready" => Tone::Running,
-        "zone_none" | "piece_waiting" | "piece_lone" | "piece_idle" | "plant_checking"
-        | "plant_dirty" | "plant_input" | "dock_no_route" | "station_no_fuel"
-        | "station_no_water" | "station_no_steam" | "station_no_rotor" | "station_no_coolant" => {
-            Tone::Waiting
-        }
+        "launch_roll" | "launch_fuel" | "launch_count" | "launch_climb" | "launch_landing"
+        | "busy" | "running" | "placed_ok" | "research_ready" => Tone::Running,
+        "launch_no_rocket" | "launch_no_fuel" | "launch_held" | "zone_none" | "piece_waiting"
+        | "piece_lone" | "piece_idle" | "plant_checking" | "plant_dirty" | "plant_input"
+        | "dock_no_route" | "station_no_fuel" | "station_no_water" | "station_no_steam"
+        | "station_no_rotor" | "station_no_coolant" => Tone::Waiting,
         _ => Tone::Quiet,
     }
 }

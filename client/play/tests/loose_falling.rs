@@ -3,7 +3,7 @@ mod kit;
 use kit::{cfg, run};
 use mw_play::VoxelGame;
 use mw_player::FrameInput;
-use mw_world::{BlockPos, BlockRegistry, AIR};
+use mw_world::{BlockPos, BlockRegistry, Coord, AIR};
 
 fn step(game: &mut VoxelGame, dt: f32) {
     game.frame(&FrameInput::default(), dt);
@@ -15,8 +15,8 @@ fn sand_falls_ten_blocks_with_acceleration_and_lands() {
     run(&mut g, 240);
     let sand = g.registry().lookup("base:sand").expect("沙已登记");
     let f = g.player().body.pos;
-    let (x, z) = (f.x.floor() as i32 + 2, f.z.floor() as i32);
-    let top = f.y.floor() as i32 + 10;
+    let (x, z) = (f.x.floor() as Coord + 2, f.z.floor() as Coord);
+    let top = f.y.floor() as Coord + 10;
     let ground = (0..top)
         .rev()
         .map(|y| BlockPos::new(x, y, z))
@@ -38,7 +38,7 @@ fn sand_falls_ten_blocks_with_acceleration_and_lands() {
         }
         if let Some(k) = key {
             if let Some(pose) = g.vehicle_pose(k) {
-                if pose.at[1] > f64::from(rest.y) + 0.5 && pose.at[1] < f64::from(top) - 0.01 {
+                if pose.at[1] > rest.y as f64 + 0.5 && pose.at[1] < top as f64 - 0.01 {
                     ys.push(pose.at[1]);
                 }
             } else {
@@ -80,8 +80,8 @@ fn digging_under_sand_column_drops_entire_column_together() {
     let sand = g.registry().lookup("base:sand").unwrap();
     let stone = g.registry().lookup("base:stone").unwrap();
     let f = g.player().body.pos;
-    let (x, z) = (f.x.floor() as i32 + 2, f.z.floor() as i32);
-    let base_y = f.y.floor() as i32 + 5;
+    let (x, z) = (f.x.floor() as Coord + 2, f.z.floor() as Coord);
+    let base_y = f.y.floor() as Coord + 5;
     let ground = (0..base_y)
         .rev()
         .map(|y| BlockPos::new(x, y, z))
@@ -134,8 +134,8 @@ fn overflow_falls_back_to_grid_without_getting_stuck() {
     run(&mut g, 240);
     let sand = g.registry().lookup("base:sand").unwrap();
     let f = g.player().body.pos;
-    let (ox, oz) = (f.x.floor() as i32 - 8, f.z.floor() as i32 - 8);
-    let top = f.y.floor() as i32 + 12;
+    let (ox, oz) = (f.x.floor() as Coord - 8, f.z.floor() as Coord - 8);
+    let top = f.y.floor() as Coord + 12;
     // 隔一格放置 144 块独立沙（大于 LOOSE_MOST = 128），前 128 块进刚体，余下走逐格兜底。
     let stone = g.registry().lookup("base:stone").unwrap();
     let mut spots = Vec::new();

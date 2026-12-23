@@ -22,6 +22,9 @@ fn block_clouds(at: vec3<f32>, dir: vec3<f32>, back: vec3<f32>) -> vec3<f32> {
     let t_in = (select(CLOUD_TOP, CLOUD_BASE, below) - at.y) / dir.y;
     let t_out = (select(CLOUD_BASE, CLOUD_TOP, below) - at.y) / dir.y;
     if t_in <= 0. { return back; }
+    // 地平线附近已完全淡入天色，不必遍历云格。
+    let far = t_in * length(dir.xz);
+    if far >= 1500. { return back; }
     let drift = vec2(g.eye_time.w * 0.9, g.eye_time.w * 0.2);
     let start = (at.xz + drift + dir.xz * t_in) / CLOUD_CELL;
     let ray = dir.xz / CLOUD_CELL;
@@ -51,6 +54,5 @@ fn block_clouds(at: vec3<f32>, dir: vec3<f32>, back: vec3<f32>) -> vec3<f32> {
     // 夜里云比天空略亮，不会成黑块。
     c = max(c, back * 1.25 + vec3(0.010, 0.012, 0.020));
     if side == 0. && !below { c *= 1.05; }
-    let far = t_in * length(dir.xz);
     return mix(back, c, 0.82 * (1. - smoothstep(500., 1500., far)));
 }

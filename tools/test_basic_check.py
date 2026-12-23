@@ -37,7 +37,9 @@ class BasicCheckTest(unittest.TestCase):
             self.assertEqual({basic.workspace_of(known[name][0]) for name in ready}, {workspace})
         wide = [c for c in basic.commands("lint", ["mw-world"], known) if "mw-coord/wide" in c]
         self.assertEqual(len(wide), 1)
-        self.assertEqual([c for c in basic.commands("lint", ["mw-play"], known) if "mw-coord/wide" in c], [])
+        done = {name for ready in basic.WIDE.values() for name in ready}
+        plain = min(set(known) - done)
+        self.assertEqual([c for c in basic.commands("lint", [plain], known) if "mw-coord/wide" in c], [])
 
     def test_factory_content_changes_also_assemble_the_server_factory(self):
         known = {"mw-content": ("crates/mw-content", set()), "mw-network": ("network", set())}
