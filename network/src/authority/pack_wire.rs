@@ -23,6 +23,20 @@ pub(super) fn catalog(
     Ok((Arc::new(items), Arc::new(recipes)))
 }
 
+/// 一次开服建好的物品与配方表。建一份要解析全部内容分片，各维度的工厂和库网都从这里取：
+/// 配方只读，直接共用；物品表带各自的堆叠倍数和附加数据，用 [`ItemRegistry::fresh`] 另取一份。
+pub(super) struct Tables {
+    pub(super) items: Arc<ItemRegistry>,
+    pub(super) recipes: Arc<RecipeRegistry>,
+}
+
+impl Tables {
+    pub(super) fn build(plan: &PackPlan, order: &[String]) -> Result<Self> {
+        let (items, recipes) = catalog(plan, None, order)?;
+        Ok(Self { items, recipes })
+    }
+}
+
 fn fill(plan: &PackPlan, catalog: &mut Catalog) -> Result<()> {
     mw_sandbox::append_items(catalog).map_err(|e| anyhow::anyhow!("sandbox items {e:?}"))?;
     mw_packs::builtin()
