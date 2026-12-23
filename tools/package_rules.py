@@ -154,8 +154,10 @@ APPS = {
     "mw-space-mesh": ("client/space-mesh", {"glam", "mw-ring", "mw-scene", "mw-space-store", "mw-world"}),
     "mw-stream": ("client/stream", {"mw-coord", "mw-scene", "mw-trace", "mw-world"}),
     "mw-trials": ("client/trials", {
+        "anyhow",
         "glam",
         "mw-items",
+        "mw-network",
         "mw-play",
         "mw-player",
         "mw-runtime",
