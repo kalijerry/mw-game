@@ -35,6 +35,7 @@ mod groups;
 mod hand_recipes;
 mod lab_recipes;
 mod mix_recipes;
+mod ore_grade_recipes;
 mod ore_recipes;
 mod pack_owned;
 mod recycle_recipes;
@@ -66,6 +67,7 @@ pub use farm_recipes::{farm_byproducts, farm_recipes, SAWMILL_PLANKS};
 pub use fuel_recipes::fuel_recipes;
 pub use groups::{ShardGroup, ENDGAME_GROUPS, INDUSTRY_GROUPS, MAGIC_GROUPS, WORLDEXT_GROUPS};
 pub use mix_recipes::{mix_byproducts, mix_recipes, CENTRIFUGE_STATION, MIXER_STATION};
+pub use ore_grade_recipes::{grade_output_micro, ore_grade_byproducts, ore_grade_recipes};
 pub use ore_recipes::{ore_byproducts, ore_recipes};
 pub use pack_owned::{is_pack_owned, PACK_OWNED}; // 玩法包已有同名物品（含战斗包的骨头）时分片不再追加
 pub use recycle_recipes::{recycle_byproducts, recycle_recipes, RECYCLER_STATION};

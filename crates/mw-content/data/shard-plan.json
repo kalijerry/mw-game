@@ -3303,14 +3303,10 @@
 "base:ruin_archive_deep"
 ],
 "world-excavation-rig": [
-"base:rig_t2",
-"base:rig_t4",
-"base:rig_t6",
 "base:rig_frame",
 "base:rig_backfill_head",
 "base:rig_drillfluid_port",
 "base:rig_output_port",
-"base:rig_controller",
 "base:ore_chunk_iron",
 "base:ore_chunk_copper",
 "base:ore_chunk_coal",
@@ -3470,10 +3466,8 @@
 "base:station_window"
 ],
 "world-orbital-mining": [
-"base:lift_core",
 "base:lift_shaft",
 "base:lift_module_slot",
-"base:lift_collector",
 "base:lift_distance_panel",
 "base:lift_output_port",
 "base:lift_power_port",
@@ -3689,9 +3683,6 @@
 "base:mat_iridium"
 ],
 "world-remote-extractor": [
-"base:extractor_controller",
-"base:extractor_casing_t6",
-"base:extractor_casing_t7",
 "base:extractor_io",
 "base:extractor_power_port",
 "base:extractor_medium_port",

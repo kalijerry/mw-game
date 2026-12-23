@@ -13,6 +13,14 @@ use serde_json::{json, Value};
 
 use super::balance::{energy_for, station_balance, PROVISIONAL_PREFIX};
 
+/// 共享冶炼线平衡常量（供 `ore_grade_recipes` 复用，不改变铁/铜既有基准）。
+pub(crate) const WASH_TIME_MS: u64 = 3000;
+pub(crate) const SEPARATE_TIME_MS: u64 = 5000;
+pub(crate) const SMELT_TIME_MS: u64 = 4000;
+pub(crate) const WASH_IN_COUNT: u32 = 3;
+pub(crate) const WASH_MAIN_COUNT: u32 = 2;
+pub(crate) const WASH_SIDE_COUNT: u32 = 1;
+
 /// 一条暂定冶炼配方：编号尾、工位、输入、主产出、副产出（可无）、工时（毫秒）。
 struct OreRecipe {
     tail: &'static str,

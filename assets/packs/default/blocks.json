@@ -15473,6 +15473,27 @@
       "model": "faces",
       "render": "cutout"
     },
+    "base:extractor_casing_t6": {
+      "faces": {
+        "all": "tech_hull_shell_steel_t6"
+      },
+      "model": "faces"
+    },
+    "base:extractor_casing_t7": {
+      "faces": {
+        "all": "tech_hull_shell_steel_t7"
+      },
+      "model": "faces"
+    },
+    "base:extractor_controller": {
+      "faces": {
+        "down": "tech_hull_top_t5",
+        "front": "tech_hull_machine_eye_gold",
+        "side": "tech_hull_shell_steel_t6",
+        "up": "tech_hull_top_t5"
+      },
+      "model": "faces"
+    },
     "base:farm_frame": {
       "emission": 0.35,
       "faces": {
@@ -21979,6 +22000,24 @@
       },
       "model": "faces"
     },
+    "base:lift_collector": {
+      "faces": {
+        "down": "tech_hull_top_t5",
+        "front": "tech_hull_port_drop_teal_t4",
+        "side": "tech_hull_shell_steel_t7",
+        "up": "tech_hull_top_t5"
+      },
+      "model": "faces"
+    },
+    "base:lift_core": {
+      "faces": {
+        "down": "tech_hull_top_t5",
+        "front": "tech_hull_machine_eye_gold",
+        "side": "tech_hull_shell_steel_t7",
+        "up": "tech_hull_top_t5"
+      },
+      "model": "faces"
+    },
     "base:lift_pad": {
       "emission": 0.35,
       "faces": {
@@ -27893,6 +27932,42 @@
         "front": "tech_hull_machine_screen_glow",
         "side": "tech_hull_machine_screen_glow",
         "up": "tech_hull_top"
+      },
+      "model": "faces"
+    },
+    "base:rig_controller": {
+      "faces": {
+        "down": "tech_hull_top_t4",
+        "front": "tech_hull_machine_eye_gold",
+        "side": "tech_hull_shell_steel_t6",
+        "up": "tech_hull_top_t4"
+      },
+      "model": "faces"
+    },
+    "base:rig_t2": {
+      "faces": {
+        "down": "tech_hull_top_t4",
+        "front": "tech_hull_port_drop_teal_t4",
+        "side": "tech_hull_shell_steel_t6",
+        "up": "tech_hull_top_t4"
+      },
+      "model": "faces"
+    },
+    "base:rig_t4": {
+      "faces": {
+        "down": "tech_hull_top_t4",
+        "front": "tech_hull_port_drop_teal_t4",
+        "side": "tech_hull_shell_steel_t6",
+        "up": "tech_hull_top_t4"
+      },
+      "model": "faces"
+    },
+    "base:rig_t6": {
+      "faces": {
+        "down": "tech_hull_top_t5",
+        "front": "tech_hull_port_drop_teal_t4",
+        "side": "tech_hull_shell_steel_t7",
+        "up": "tech_hull_top_t5"
       },
       "model": "faces"
     },

@@ -8,6 +8,9 @@ use crate::hash::{below, hash2_versioned};
 use crate::palette::{BlockId, Palette};
 use crate::province::{LandformProvince, ProvinceSource};
 use crate::terrain::HeightSource;
+use crate::vein_colocation::{
+    colocation_anchor_xz, colocation_override, SLOT_COAL, SLOT_COPPER, SLOT_IRON, SLOT_SULFUR,
+};
 use crate::vein_shapes::build_vein;
 use crate::vein_types::{
     Vec3i, VeinAabb, VeinArchetype, VeinDescriptor, SALT_VEIN_ARCHETYPE, SALT_VEIN_GATE,
@@ -107,28 +110,33 @@ pub fn cell_vein(
     palette: &Palette,
 ) -> Option<VeinDescriptor> {
     let gate = hash2_versioned(VEIN_VERSION, seed, SALT_VEIN_GATE, gx, gz);
-    if below(gate, 100) >= VEIN_PRESENCE_PERCENT {
+    let col = colocation_override(seed, gx, gz);
+    if col.is_none() && below(gate, 100) >= VEIN_PRESENCE_PERCENT {
         return None;
     }
     let span = (VEIN_CELL - 2 * VEIN_MARGIN) as u64;
-    let x = gx
-        .saturating_mul(VEIN_CELL)
-        .saturating_add(VEIN_MARGIN)
-        .saturating_add(below(
-            hash2_versioned(VEIN_VERSION, seed, SALT_VEIN_POS_X, gx, gz),
-            span,
-        ) as i64);
-    let z = gz
-        .saturating_mul(VEIN_CELL)
-        .saturating_add(VEIN_MARGIN)
-        .saturating_add(below(
-            hash2_versioned(VEIN_VERSION, seed, SALT_VEIN_POS_Z, gx, gz),
-            span,
-        ) as i64);
+    let (x, z) = if let Some((_, _, base)) = col {
+        colocation_anchor_xz(gx, gz, base)
+    } else {
+        (
+            gx.saturating_mul(VEIN_CELL)
+                .saturating_add(VEIN_MARGIN)
+                .saturating_add(below(
+                    hash2_versioned(VEIN_VERSION, seed, SALT_VEIN_POS_X, gx, gz),
+                    span,
+                ) as i64),
+            gz.saturating_mul(VEIN_CELL)
+                .saturating_add(VEIN_MARGIN)
+                .saturating_add(below(
+                    hash2_versioned(VEIN_VERSION, seed, SALT_VEIN_POS_Z, gx, gz),
+                    span,
+                ) as i64),
+        )
+    };
     let surface = height.surface(seed, x, z);
     let prov = provinces.sample(seed, x, z).province;
     let zone = ZoneParams::sample(seed, x, z);
-    let archetype = pick_archetype(seed, gx, gz, prov, zone);
+    let archetype = col.map_or_else(|| pick_archetype(seed, gx, gz, prov, zone), |(a, _, _)| a);
     let y = match archetype {
         VeinArchetype::AlluvialPlacer => (surface - 5).max(12),
         VeinArchetype::Stratiform => {
@@ -146,7 +154,13 @@ pub fn cell_vein(
             ) as i64
         }
     };
-    let (main_ore, root_block) = pick_ore_and_root(seed, gx, gz, archetype, palette);
+    let (main_ore, root_block) = match col.map(|(_, s, _)| s) {
+        Some(SLOT_IRON) => (palette.ore[0], palette.root[0]),
+        Some(SLOT_COPPER) => (palette.ore[1], palette.root[1]),
+        Some(SLOT_COAL) => (palette.ore[2], palette.root[2]),
+        Some(SLOT_SULFUR) => (palette.ore[6], palette.root[4]),
+        _ => pick_ore_and_root(seed, gx, gz, archetype, palette),
+    };
     Some(build_vein(
         seed,
         gate,
