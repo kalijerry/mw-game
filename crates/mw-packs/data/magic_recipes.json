@@ -74,6 +74,7 @@
 {"id": "magic_dye_vat", "station": "workbench", "shapeless": ["plank", "plank", "plank", "plank", "plank", "iron_ingot"], "output": {"item": "dye_vat", "count": 1}},
 {"id": "magic_armor_mod_breath", "station": "workbench", "shapeless": ["plate_bronze", "plate_bronze", "glass", "glass", "cloth"], "output": {"item": "armor_mod_breath", "count": 1}},
 {"id": "magic_armor_mod_featherfall", "station": "workbench", "shapeless": ["plate_bronze", "cloth", "cloth", "cloth", "cloth"], "output": {"item": "armor_mod_featherfall", "count": 1}},
+{"id": "magic_armor_mod_fireproof", "station": "workbench", "shapeless": ["plate_bronze", "plate_bronze", "cloth", "cloth", "stone"], "output": {"item": "armor_mod_fireproof", "count": 1}},
  {"id": "magic_beam_relay", "station": "workbench", "shapeless": ["plate_bronze", "plate_bronze", "glass", "glass", "quartz"], "output": {"item": "beam_relay", "count": 2}},
  {"id": "magic_beam_splitter", "station": "workbench", "shapeless": ["beam_relay", "glass", "glass", "quartz"], "output": {"item": "beam_splitter", "count": 1}},
  {"id": "magic_beam_lens_long", "station": "workbench", "shapeless": ["glass", "glass", "glass", "quartz", "quartz", "plate_bronze"], "output": {"item": "beam_lens_long", "count": 1}},

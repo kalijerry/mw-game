@@ -32,10 +32,10 @@ const PAGE_MAGIC: &[u8; 4] = b"MWPG";
 const FORMAT: u32 = 1;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-struct Entry {
-    rev: u64,
-    len: u64,
-    sum: u32,
+pub(crate) struct Entry {
+    pub(crate) rev: u64,
+    pub(crate) len: u64,
+    pub(crate) sum: u32,
 }
 
 /// 本进程对某个分页域最后一次写出或读入的页记录。
@@ -57,8 +57,23 @@ fn corrupt(what: impl std::fmt::Display) -> SaveError {
     SaveError::Corrupt(format!("分页域：{what}"))
 }
 
-fn page_name(domain: &str, key: u64) -> String {
+/// 拼出分页数据页对应的受管状态域名：`pg--<domain>--<key:016x>`。
+pub fn page_domain_name(domain: &str, key: u64) -> String {
     format!("{PAGE_PREFIX}{domain}--{key:016x}")
+}
+
+pub(crate) fn page_name(domain: &str, key: u64) -> String {
+    page_domain_name(domain, key)
+}
+
+pub(crate) fn validate_domain(domain: &str) -> Result<(), SaveError> {
+    if domain.starts_with(PAGE_PREFIX) {
+        return Err(corrupt(format!("域名 {domain} 占用了页前缀")));
+    }
+    if !crate::generation::valid_domain(domain) {
+        return Err(corrupt(format!("域名不合法：{domain}")));
+    }
+    Ok(())
 }
 
 /// 这段字节是不是分页目录。
@@ -66,12 +81,23 @@ pub fn is_page_directory(bytes: &[u8]) -> bool {
     bytes.starts_with(DIR_MAGIC)
 }
 
-struct Directory {
-    root: Vec<u8>,
-    entries: BTreeMap<u64, Entry>,
+pub(crate) struct Directory {
+    pub(crate) root: Vec<u8>,
+    pub(crate) entries: BTreeMap<u64, Entry>,
 }
 
-fn decode_directory(bytes: &[u8]) -> Result<Directory, SaveError> {
+pub(crate) fn encode_directory(root: &[u8], entries: &BTreeMap<u64, Entry>) -> Vec<u8> {
+    let mut w = Writer::new();
+    w.u32(FORMAT).bytes(root).u32(entries.len() as u32);
+    for (key, e) in entries {
+        w.u64(*key).u64(e.rev).u64(e.len).u32(e.sum);
+    }
+    let mut dir = DIR_MAGIC.to_vec();
+    dir.extend(w.finish());
+    dir
+}
+
+pub(crate) fn decode_directory(bytes: &[u8]) -> Result<Directory, SaveError> {
     let body = bytes
         .strip_prefix(DIR_MAGIC)
         .ok_or_else(|| corrupt("目录头不对"))?;
@@ -104,7 +130,7 @@ fn decode_directory(bytes: &[u8]) -> Result<Directory, SaveError> {
 }
 
 /// 页自带所属域、页键与修订，放错位置能认出来。
-fn encode_page(domain: &str, key: u64, rev: u64, payload: &[u8]) -> Vec<u8> {
+pub(crate) fn encode_page(domain: &str, key: u64, rev: u64, payload: &[u8]) -> Vec<u8> {
     let mut w = Writer::new();
     w.str(domain).u64(key).u64(rev).bytes(payload);
     let mut out = PAGE_MAGIC.to_vec();
@@ -112,7 +138,12 @@ fn encode_page(domain: &str, key: u64, rev: u64, payload: &[u8]) -> Vec<u8> {
     out
 }
 
-fn decode_page(domain: &str, key: u64, rev: u64, bytes: &[u8]) -> Result<Vec<u8>, SaveError> {
+pub(crate) fn decode_page(
+    domain: &str,
+    key: u64,
+    rev: u64,
+    bytes: &[u8],
+) -> Result<Vec<u8>, SaveError> {
     let body = bytes
         .strip_prefix(PAGE_MAGIC)
         .ok_or_else(|| corrupt("页头不对"))?;
@@ -148,19 +179,19 @@ pub fn write_paged(
     ledger: &mut PageLedger,
     encode: &mut dyn FnMut(u64) -> Vec<u8>,
 ) -> Result<PagedWrite, SaveError> {
-    if domain.starts_with(PAGE_PREFIX) {
-        return Err(corrupt(format!("域名 {domain} 占用了页前缀")));
-    }
+    validate_domain(domain)?;
     if pages.len() > MAX_PAGES {
         return Err(corrupt(format!("{domain} 页数超限")));
     }
-    // 读不懂的旧目录按“没有旧页”处理：全部重写，多出的旧页留在存档里不被引用。
-    let old = store
-        .read_state(domain)?
-        .filter(|b| is_page_directory(b))
-        .and_then(|b| decode_directory(&b).ok())
-        .map(|d| d.entries)
-        .unwrap_or_default();
+    // 未来格式必须拒写；读不懂的损坏旧目录按“没有旧页”处理，全部重写。
+    let old = match store.read_state(domain)? {
+        Some(b) if is_page_directory(&b) => match decode_directory(&b) {
+            Ok(d) => d.entries,
+            Err(e @ SaveError::Version(_)) => return Err(e),
+            Err(_) => BTreeMap::new(),
+        },
+        _ => BTreeMap::new(),
+    };
     let mut next = BTreeMap::new();
     let mut fresh = Vec::new();
     for &(key, rev) in pages {
@@ -193,13 +224,7 @@ pub fn write_paged(
     for key in old.keys().filter(|k| !next.contains_key(k)) {
         store.remove_state(&page_name(domain, *key))?;
     }
-    let mut w = Writer::new();
-    w.u32(FORMAT).bytes(root).u32(next.len() as u32);
-    for (key, e) in &next {
-        w.u64(*key).u64(e.rev).u64(e.len).u32(e.sum);
-    }
-    let mut dir = DIR_MAGIC.to_vec();
-    dir.extend(w.finish());
+    let dir = encode_directory(root, &next);
     store.write_state(domain, &dir)?;
     ledger.0 = next;
     Ok(PagedWrite {

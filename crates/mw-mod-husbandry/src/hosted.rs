@@ -2,6 +2,7 @@
 //! 由工厂宿主的站点宿主（`mw-factory-host::SiteHost`）按坐标登记；放置参数 `wood` 或 `industrial` 决定可用命令。
 //! 木蜂箱接 `queen`、`breed`、`frame`；工业蜂场接 `apiary ...`；两者都接 `bees`（后代与个体物品存取）、`site`、`tank`、`take`、`capacity`。
 //! 蜂箱的随机种子取宿主给的世界种子，第一次推进时按种子重建（此前不得已有蜂王）。
+use crate::around::Around;
 use crate::HusbandrySystem;
 use crate::{HusbandryModule, HusbandrySnapshot};
 use mw_husbandry::Hive;
@@ -37,10 +38,11 @@ impl Module for ApiarySitesModule {
 /// 一座蜂箱站点。
 #[derive(Clone)]
 pub struct ApiarySite {
-    sys: HusbandrySystem,
+    pub(crate) sys: HusbandrySystem,
     industrial: bool,
     seeded: bool,
-    at: u64,
+    pub(crate) at: u64,
+    pub(crate) around: Around,
 }
 
 const WOOD_OPS: [&str; 8] = [
@@ -62,6 +64,7 @@ impl Site for ApiarySite {
             industrial,
             seeded: false,
             at: 0,
+            around: Around::default(),
         })
     }
     fn edit(&mut self, op: &str, args: &[&str]) -> Result<Vec<u8>, String> {
@@ -70,6 +73,17 @@ impl Site for ApiarySite {
         } else {
             &WOOD_OPS
         };
+        // 宿主告知气候、答复周围方块、从管路灌流体。
+        match (op, args) {
+            ("climate", [t, h]) => {
+                return self
+                    .sys
+                    .command(self.at, format!("site climate {t} {h}").as_bytes())
+            }
+            ("world", _) => return self.saw(args),
+            ("pour", [fluid, ml]) => return self.pour(fluid, ml),
+            _ => {}
+        }
         // 宿主喂电与出货盘取货，两种箱型里前者只对工业蜂场有意义。
         if let ("unload", [item, n]) = (op, args) {
             let line = format!("take base:{item} {n}");
@@ -117,18 +131,26 @@ impl Site for ApiarySite {
         }
         self.at += to - from;
         self.sys.settle_to(self.at);
+        self.around.look(self.at);
         true
     }
     fn delay_ms(&self, _: u64) -> Option<NonZeroU64> {
-        self.sys
+        let hive = self
+            .sys
             .next_due()
-            .and_then(|t| NonZeroU64::new(t.saturating_sub(self.at).max(1)))
+            .map(|t| t.saturating_sub(self.at).max(1));
+        // 有蜂王才需要隔一阵再看周围；刚放下时先看一次。
+        let look = (self.sys.has_queen() || !self.seeded)
+            .then(|| self.around.due_in(self.at))
+            .flatten();
+        hive.into_iter().chain(look).min().and_then(NonZeroU64::new)
     }
     fn view(&self) -> HusbandrySnapshot {
         let mut view = HusbandrySnapshot {
             industrial: self.industrial,
             ..self.sys.snapshot()
         };
+        view.requests = self.around.requests();
         if self.industrial {
             view.offspring = self.sys.apiary.offspring.clone();
         }
@@ -137,11 +159,13 @@ impl Site for ApiarySite {
     fn encode(&self) -> Vec<u8> {
         let mut out = vec![u8::from(self.industrial), u8::from(self.seeded)];
         out.extend(self.at.to_le_bytes());
+        self.around.encode_into(&mut out);
         out.extend(self.sys.save());
         out
     }
     fn decode(bytes: &[u8]) -> Result<Self, String> {
-        let (head, body) = bytes.split_at_checked(10).ok_or("蜂场站点过短")?;
+        let (head, mut body) = bytes.split_at_checked(10).ok_or("蜂场站点过短")?;
+        let around = Around::decode_from(&mut body)?;
         let flag = |b: u8| match b {
             0 => Ok(false),
             1 => Ok(true),
@@ -149,10 +173,8 @@ impl Site for ApiarySite {
         };
         let fresh = Self::place(&[])?;
         Ok(Self {
-            sys: fresh
-                .sys
-                .restore(fresh.sys.version(), body)
-                .or_else(|_| fresh.sys.restore(6, body))?,
+            sys: fresh.sys.restore(fresh.sys.version(), body)?,
+            around,
             industrial: flag(head[0])?,
             seeded: flag(head[1])?,
             at: u64::from_le_bytes(head[2..10].try_into().map_err(|_| "蜂场站点时钟错误")?),
@@ -237,6 +259,10 @@ impl HusbandrySystem {
     /// 结算到 `now`，丢弃通知。
     pub(crate) fn settle_to(&mut self, now: u64) {
         self.settle(now);
+    }
+    /// 任一蜂箱里有蜂王。
+    pub(crate) fn has_queen(&self) -> bool {
+        self.house.life_left() > 0 || self.apiary.hive.life_left() > 0
     }
     /// 下一次到期的游戏毫秒。
     pub(crate) fn next_due(&self) -> Option<u64> {
