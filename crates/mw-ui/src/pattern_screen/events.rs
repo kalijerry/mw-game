@@ -73,29 +73,55 @@ impl PatternScreen {
     }
 
     pub fn event(&mut self, ev: &UiEvent, items: &ItemRegistry) -> Vec<UiAction> {
-        match *ev {
-            UiEvent::Key(Key::Escape) => {
+        if let UiEvent::Move { x, y } = *ev {
+            self.pointer = (x, y);
+            return vec![];
+        }
+        if let Some((d, mods)) = ev.scroll_info() {
+            if mods.shift {
+                self.shift = true;
+            }
+            return self.scroll(d);
+        }
+        if let Some((button, mods)) = ev.press_info() {
+            self.shift = mods.shift;
+            let hit_search = button == Button::Left
+                && self.search_rect().contains(self.pointer.0, self.pointer.1);
+            if hit_search {
+                if !self.search_focused {
+                    self.sounds.push(UiSound::Click);
+                }
+                self.search_focused = true;
+                return vec![];
+            }
+            self.search_focused = false;
+            if button != Button::Middle {
+                return self.click(button);
+            }
+            return vec![];
+        }
+        match ev.key_info().map(|(k, _)| k) {
+            Some(Key::Escape) if self.search_focused => {
+                self.search_focused = false;
+                self.sounds.push(UiSound::Back);
+            }
+            Some(Key::Escape) => {
                 self.sounds.push(UiSound::Back);
                 return vec![UiAction::Closed];
             }
-            UiEvent::Move { x, y } => self.pointer = (x, y),
-            UiEvent::Scroll(d) => return self.scroll(d),
-            UiEvent::Char(c) if !c.is_control() && self.search.chars().count() < 24 => {
-                self.search.push(c);
+            Some(Key::Backspace) if self.search.pop().is_some() => {
                 self.found = search(items, &self.search);
                 self.first = 0;
             }
-            UiEvent::Key(Key::Backspace) if self.search.pop().is_some() => {
-                self.found = search(items, &self.search);
-                self.first = 0;
-            }
-            UiEvent::Press { button, shift } => {
-                self.shift = shift;
-                if button != Button::Middle {
-                    return self.click(button);
+            _ => {
+                if let UiEvent::Char(c) = *ev {
+                    if !c.is_control() && self.search.chars().count() < 24 {
+                        self.search.push(c);
+                        self.found = search(items, &self.search);
+                        self.first = 0;
+                    }
                 }
             }
-            _ => {}
         }
         vec![]
     }

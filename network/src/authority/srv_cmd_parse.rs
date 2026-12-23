@@ -20,6 +20,8 @@ pub(super) struct ServerWorldState {
     pub(super) web_ops: u64,
     /// 重放日志收集到的网页回执，接上网关时交还。
     pub(super) web_done: Vec<(u64, crate::web::WebReceipt)>,
+    /// `/tick` 停住世界的状态。
+    pub(super) hold: super::srv_cmd::hold::Hold,
 }
 
 pub(super) fn parse_setblock(args: &[&str]) -> Result<ServerCommand> {
