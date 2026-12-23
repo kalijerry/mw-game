@@ -1930,6 +1930,7 @@ ui.site.act.print_ship_shop = 图纸：船台车间（41×55）
 ui.site.act.print_ship_hall = 图纸：造船厂房（63×71）
 ui.site.act.print_water_shop = 图纸：净水车间（35×37）
 ui.site.act.print_cement_shop = 图纸：水泥车间（35×36）
+ui.site.act.print_cement_hall = 图纸：水泥厂房（67×59）
 ui.site.act.print_water_hall = 图纸：净水厂房（69×63）
 ui.site.act.print_solar_shop = 图纸：光伏车间（31×37）
 ui.site.act.print_solar_hall = 图纸：光伏厂房（69×63）
