@@ -23,7 +23,6 @@ mod chests_migrate;
 mod chests_view;
 mod circuit;
 mod circuit_chip;
-mod circuit_sense;
 #[cfg(test)]
 mod circuit_tests;
 mod client;

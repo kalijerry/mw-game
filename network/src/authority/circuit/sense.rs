@@ -1,10 +1,10 @@
 //! 服务端给信号传感器报现状：时间、当前维度里玩家与敌怪的位置。规则在 `mw-circuit`。
 
-use super::state::AuthorityState;
+use crate::authority::state::AuthorityState;
 use mw_circuit::{Cell, Senses};
 
 impl AuthorityState {
-    pub(super) fn circuit_senses(&self, players: &[Cell]) -> Senses {
+    pub(in crate::authority) fn circuit_senses(&self, players: &[Cell]) -> Senses {
         Senses {
             night: self.wildlife.is_night(),
             moon: (self.wildlife.environment().day_index() % 8) as u8,

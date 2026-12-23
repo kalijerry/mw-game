@@ -3,6 +3,8 @@
 //! 写回与设备外观走同一条路（先写交接日志）。电路状态自己存一个域，与区块同一批次提交；
 //! 崩溃后从上个存档点的状态继续，并按重放后的方块对账。
 
+mod sense;
+
 use super::circuit_chip::ChipLog;
 use super::factory::link::Link;
 use super::state::AuthorityState;
