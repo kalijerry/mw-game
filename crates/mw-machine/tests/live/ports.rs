@@ -188,3 +188,69 @@ fn ports_without_lines_stay_current_and_join_later() {
         .unwrap();
     assert_eq!(rig.sinks[3].read().unwrap().count_of(PLATE), made);
 }
+
+/// 连续窗口里定时货运直接改机器库存，不经过端口。退出窗口后副本要跟上，
+/// 否则管线会照旧副本发出已经运走的货。
+#[test]
+fn freight_inside_a_window_does_not_leave_goods_in_the_mirror() {
+    const N: usize = 1_057;
+    let port = |seq: usize, node| Port {
+        node,
+        tier: 7,
+        width: 1,
+        seq: seq as u32,
+    };
+    let full = N as Power * 20;
+    let mut grid = Grid::new(GridSpec {
+        nodes: 12,
+        links: (1..12)
+            .map(|b| Link {
+                a: 0,
+                b,
+                kind: LinkKind::Cable { rated_tier: 7 },
+                capacity: 2_001,
+            })
+            .collect(),
+        sources: vec![Source {
+            port: port(0, 0),
+            ..source(full)
+        }],
+        stores: vec![],
+    });
+    grid.set_free_output(0, full);
+    let mut f = Factory::new(Plant::new(grid, Box::new(FlowAllocator)));
+    for id in 0..N {
+        let stock = || Inventory::new(10_000);
+        let mut m = Machine::new(7, 1, port(id + 1, 1 + id % 11), stock(), stock());
+        m.input.insert(ORE, 5_000);
+        let mut r = stamp();
+        r.modes[0].duration_ms = [1_100, 1_700, 2_300][id % 3];
+        m.set_order(r, 100, 0).unwrap();
+        f.plant.add_machine(m);
+    }
+    let policy: Arc<OrderSelector> = Arc::new(|_, _| None);
+    let mut cargo = RegionalFreight::new(&f.plant, 1_200, 100).unwrap();
+    cargo.connect(0, 3, PLATE, 1).unwrap();
+    f.tick_indexed(1_200, &Reverse, &policy, |_| {}).unwrap();
+    assert!(f.plant.district_stats().is_some(), "没有进入连续窗口");
+    let face = f.machine_face_range(0, 5).unwrap();
+    assert_eq!(face.read().unwrap().takeable(PLATE), Some(100));
+    cargo.exchange(&mut f.plant).unwrap();
+    assert_eq!(f.plant.machine(0).output.count(PLATE), 0);
+
+    let sink = Arc::new(RwLock::new(Chest::new(16, 64)));
+    let set = LinkSet::new(
+        vec![ItemLink {
+            line: Line::new(vec![Segment::FAST]),
+            pump: None,
+            motor: None,
+            src: face,
+            dst: sink.clone(),
+        }],
+        vec![],
+    );
+    let set = Arc::new(RwLock::new(set));
+    f.plant.add_client(Box::new(SharedLinks(set)));
+    f.tick_indexed(2_100, &Reverse, &policy, |_| {}).unwrap();
+    assert_eq!(sink.read().unwrap().count_of(PLATE), 0);
+}

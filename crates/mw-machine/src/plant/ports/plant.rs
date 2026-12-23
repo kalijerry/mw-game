@@ -2,7 +2,7 @@
 use super::super::{read_lock, write_lock, Notice, Plant};
 use super::{apply_deltas, PortHandle, Queue};
 use crate::machine::Machine;
-use std::collections::{BTreeMap, BTreeSet};
+use std::collections::BTreeSet;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, RwLock};
 
@@ -17,7 +17,8 @@ pub(in crate::plant) struct Ports {
     /// Machines moved on without telling their ports, so every mirror is suspect.
     stale: bool,
     queue: Arc<Queue>,
-    map: RwLock<BTreeMap<usize, PortHandle>>,
+    /// By machine id. A burst renews thousands of mirrors at once, so this is a table.
+    map: RwLock<Vec<Option<PortHandle>>>,
     /// Ports of machines whose raw handle is also out. The holder may write at
     /// any time without telling anyone, so these mirrors are renewed every time.
     raw: RwLock<BTreeSet<usize>>,
@@ -46,19 +47,22 @@ impl Ports {
     }
 
     pub(super) fn get_or_create(&self, id: usize, machine: &Machine) -> PortHandle {
-        if let Some(existing) = read_lock(&self.map).get(&id).cloned() {
+        if let Some(existing) = read_lock(&self.map).get(id).cloned().flatten() {
             return existing;
         }
         let handle = PortHandle::new(id, &self.queue, machine);
         let mut map = write_lock(&self.map);
-        let entry = map.entry(id).or_insert(handle).clone();
-        self.active.store(!map.is_empty(), Ordering::Release);
+        if map.len() <= id {
+            map.resize(id + 1, None);
+        }
+        let entry = map[id].get_or_insert(handle).clone();
+        self.active.store(true, Ordering::Release);
         entry
     }
 
     pub(super) fn get(&self, id: usize) -> Option<PortHandle> {
         (!self.is_empty())
-            .then(|| read_lock(&self.map).get(&id).cloned())
+            .then(|| read_lock(&self.map).get(id).cloned().flatten())
             .flatten()
     }
 
@@ -68,7 +72,10 @@ impl Ports {
         }
         write_lock(&self.raw).remove(&id);
         let mut map = write_lock(&self.map);
-        let removed = map.remove(&id);
+        let removed = map.get_mut(id)?.take();
+        while map.last().is_some_and(Option::is_none) {
+            map.pop();
+        }
         self.active.store(!map.is_empty(), Ordering::Release);
         removed
     }
@@ -185,14 +192,28 @@ impl Plant {
         }
     }
 
+    /// [`Self::refresh_port`] for machines in ascending id order, given with their
+    /// cells. Only while no window holds machine state outside the cells.
+    pub(in crate::plant) fn refresh_cells<'a>(
+        &mut self,
+        moved: impl Iterator<Item = (usize, &'a Arc<RwLock<Machine>>)>,
+    ) {
+        let map = self.ports.map.get_mut().unwrap_or_else(|e| e.into_inner());
+        for (id, cell) in moved {
+            if let Some(Some(handle)) = map.get(id) {
+                handle.refresh(&read_lock(cell));
+            }
+        }
+    }
+
     /// Renew every mirror. For ways of advancing that visit every machine anyway.
     pub(in crate::plant) fn refresh_ports(&mut self) {
         self.ports.stale = false;
         if self.ports.is_empty() {
             return;
         }
-        let ids: Vec<usize> = read_lock(&self.ports.map).keys().copied().collect();
-        for id in ids {
+        let end = read_lock(&self.ports.map).len();
+        for id in 0..end {
             self.refresh_port(id);
         }
     }

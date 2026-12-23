@@ -288,9 +288,8 @@ impl Page {
         }
     }
 
-    /// 取出库存变过的机器编号，并清空记录。
-    pub fn take_moved(&mut self) -> impl Iterator<Item = usize> + '_ {
-        let moved = std::mem::take(&mut self.moved);
-        moved.iter().map(|i| self.ids[i])
+    /// 取出库存变过的机器的页内行号，并清空记录。
+    pub fn take_moved(&mut self) -> Rows {
+        std::mem::take(&mut self.moved)
     }
 }

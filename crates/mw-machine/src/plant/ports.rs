@@ -143,8 +143,8 @@ impl PortHandle {
     pub(super) fn refresh(&self, machine: &Machine) {
         let mut s = write_lock(&self.0.state);
         if s.alive && s.given.is_empty() && s.taken.is_empty() {
-            s.input = machine.input.clone();
-            s.output = machine.output.clone();
+            s.input.copy_from(&machine.input);
+            s.output.copy_from(&machine.output);
             s.faces = machine.faces();
             self.0.dirty.store(false, Ordering::Release);
         } else if s.alive {

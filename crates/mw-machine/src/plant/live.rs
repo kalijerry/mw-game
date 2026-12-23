@@ -112,9 +112,16 @@ impl Plant {
             self.parallel.cells = self.machines.values().cloned().collect();
         }
         // 连续窗口不记队伍，开了轮流开工就不进。
-        if !self.fair_turns && self.advance_resident(target, pool, phase) {
-            self.ports.mark_stale();
-            return Ok(());
+        if !self.fair_turns {
+            let from = self.now;
+            let done = self.advance_resident(target, pool, phase);
+            // 中途退出也可能已经推进过一段。
+            if done || self.now != from {
+                self.ports.mark_stale();
+            }
+            if done {
+                return Ok(());
+            }
         }
         self.refresh_stale_ports();
         // 临时表不保留机器引用，拆除时所有旧端面立即失效。
