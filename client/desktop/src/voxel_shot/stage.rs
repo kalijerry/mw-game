@@ -18,6 +18,8 @@ use std::{
     time::{Duration, Instant},
 };
 
+/// 玩家身体宽度的一半。
+const HALF_WIDTH: f32 = 0.3;
 /// 最高从这里往下找地面。
 const LOOK_FIRST: f32 = 150.;
 /// 一次往下看多高，也是找不到时往下挪的距离。
@@ -33,13 +35,8 @@ fn land(world: &mut ToolWorld, gpu: &mut Renderer, from: Vec3) -> Result<f32, St
         let high = from.with_y(height);
         world.travel(high)?;
         arrive(world, gpu, high)?;
-        let cell = mw_player::cell_at(high.as_dvec3());
-        let game = &world.game;
         let top = height as i32 + if height < from.y { LOOK_STEP as i32 } else { 0 };
-        let found = (height as i32 - LOOK_STEP as i32..=top).rev().find(|&y| {
-            let id = game.block(BlockPos::new(cell.x, coord(y), cell.z));
-            id.is_some_and(|id| game.registry().is_solid(id))
-        });
+        let found = stand_height(&world.game, high, top, height as i32 - LOOK_STEP as i32);
         if let Some(y) = found {
             break y;
         }
@@ -51,6 +48,21 @@ fn land(world: &mut ToolWorld, gpu: &mut Renderer, from: Vec3) -> Result<f32, St
     let feet = from.with_y(ground as f32 + 1.);
     world.travel(feet)?;
     Ok(feet.y)
+}
+
+/// 身体压着的几列里最高的实心格：人跨在格线上时停在高的那一边。
+fn stand_height(game: &VoxelGame, at: Vec3, top: i32, bottom: i32) -> Option<i32> {
+    let solid = |x: f32, y: i32, z: f32| {
+        let cell = mw_player::cell_at(Vec3::new(x, at.y, z).as_dvec3());
+        let id = game.block(BlockPos::new(cell.x, coord(y), cell.z));
+        id.is_some_and(|id| game.registry().is_solid(id))
+    };
+    let edges = |v: f32| [v - HALF_WIDTH, v + HALF_WIDTH];
+    (bottom..=top).rev().find(|&y| {
+        edges(at.x)
+            .iter()
+            .any(|&x| edges(at.z).iter().any(|&z| solid(x, y, z)))
+    })
 }
 
 /// 人停在 `at`，等周围的区块收齐。
