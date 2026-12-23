@@ -1,8 +1,10 @@
 //! 在进程内服务上跑的玩法测试，逐拍推进（#3351）。旧单机的测试按主题搬到这里，
 //! 一个主题一个模块。台架见 `mw_net_glue::Stepper`。
 mod buckets;
+mod chests;
 mod determinism;
 mod doors;
+mod kits;
 mod survival;
 mod throws;
 mod torches;

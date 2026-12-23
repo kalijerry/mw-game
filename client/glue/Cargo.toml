@@ -30,4 +30,5 @@ mw-net-glue = { path = ".", features = ["headless"] }
 mw-play = { path = "../play" }
 mw-player = { path = "../../crates/mw-player" }
 mw-ui = { path = "../../crates/mw-ui" }
+mw-vehicle-plan = { path = "../../crates/mw-vehicle-plan" }
 tempfile = "3"
