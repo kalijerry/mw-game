@@ -24785,9 +24785,30 @@
       "model": "faces"
     },
     "base:plant_filter_t1": {
-      "emission": 0.35,
+      "faces": {
+        "down": "filter_t1",
+        "front": "filter_t1",
+        "side": "filter_t1",
+        "up": "cleanroom_wall"
+      },
+      "model": "faces"
+    },
+    "base:plant_filter_t1_lit": {
       "faces": {
         "down": "filter_t1_active",
+        "front": "filter_t1",
+        "side": "filter_t1",
+        "up": "cleanroom_wall"
+      },
+      "light": {
+        "color": "#7fe8ff",
+        "level": 3
+      },
+      "model": "faces"
+    },
+    "base:plant_filter_t1_ready": {
+      "faces": {
+        "down": "filter_t1",
         "front": "filter_t1",
         "side": "filter_t1",
         "up": "cleanroom_wall"
@@ -24795,9 +24816,30 @@
       "model": "faces"
     },
     "base:plant_filter_t2": {
-      "emission": 0.35,
+      "faces": {
+        "down": "filter_t2",
+        "front": "filter_t2",
+        "side": "filter_t2",
+        "up": "cleanroom_wall"
+      },
+      "model": "faces"
+    },
+    "base:plant_filter_t2_lit": {
       "faces": {
         "down": "filter_t2_active",
+        "front": "filter_t2",
+        "side": "filter_t2",
+        "up": "cleanroom_wall"
+      },
+      "light": {
+        "color": "#7fe8ff",
+        "level": 3
+      },
+      "model": "faces"
+    },
+    "base:plant_filter_t2_ready": {
+      "faces": {
+        "down": "filter_t2",
         "front": "filter_t2",
         "side": "filter_t2",
         "up": "cleanroom_wall"
@@ -24805,9 +24847,30 @@
       "model": "faces"
     },
     "base:plant_filter_t3": {
-      "emission": 0.35,
+      "faces": {
+        "down": "filter_t3",
+        "front": "filter_t3",
+        "side": "filter_t3",
+        "up": "cleanroom_wall"
+      },
+      "model": "faces"
+    },
+    "base:plant_filter_t3_lit": {
       "faces": {
         "down": "filter_t3_active",
+        "front": "filter_t3",
+        "side": "filter_t3",
+        "up": "cleanroom_wall"
+      },
+      "light": {
+        "color": "#7fe8ff",
+        "level": 3
+      },
+      "model": "faces"
+    },
+    "base:plant_filter_t3_ready": {
+      "faces": {
+        "down": "filter_t3",
         "front": "filter_t3",
         "side": "filter_t3",
         "up": "cleanroom_wall"
@@ -24815,6 +24878,15 @@
       "model": "faces"
     },
     "base:plant_filter_yellow": {
+      "faces": {
+        "down": "filter_t1",
+        "front": "yellowroom_wall",
+        "side": "yellowroom_wall",
+        "up": "yellowroom_wall"
+      },
+      "model": "faces"
+    },
+    "base:plant_filter_yellow_lit": {
       "faces": {
         "down": "yellowroom_filter_active",
         "front": "yellowroom_wall",
@@ -24824,6 +24896,15 @@
       "light": {
         "color": "#ffc454",
         "level": 7
+      },
+      "model": "faces"
+    },
+    "base:plant_filter_yellow_ready": {
+      "faces": {
+        "down": "filter_t1",
+        "front": "yellowroom_wall",
+        "side": "yellowroom_wall",
+        "up": "yellowroom_wall"
       },
       "model": "faces"
     },

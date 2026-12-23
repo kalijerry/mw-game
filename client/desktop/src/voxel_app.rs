@@ -13,6 +13,7 @@ mod auto_scale;
 mod backdrop;
 mod background;
 pub(crate) mod binds;
+mod clipboard;
 mod command;
 mod cursor;
 mod dash;
@@ -221,6 +222,8 @@ impl Play {
         } else {
             view::clear_crack(&mut self.gpu);
         }
+        #[cfg(feature = "factory")]
+        view::set_breach(&mut self.gpu, self.vui.site_gaps());
         self.overlay.peek.apply(&mut self.gpu);
         let (overlay, command) = (&self.overlay, &self.command);
         let touch = (!self.vui.ui.open() && !overlay.captures()).then_some(&self.touch);

@@ -173,7 +173,7 @@ impl Hall {
         self.devices = devices;
     }
 
-    fn filter_draw(&self) -> u64 {
+    pub(crate) fn filter_draw(&self) -> u64 {
         let airflow = self.assessment.as_ref().map_or(0, |a| a.airflow);
         airflow.div_ceil(AIRFLOW_PER_POWER)
     }

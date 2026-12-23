@@ -1,7 +1,6 @@
 //! 界面总入口：决定当前显示哪一屏，并把事件分发下去。
 use crate::action::UiAction;
 use crate::creative_screen::CreativeScreen;
-use crate::hud;
 use crate::input::{Key, UiEvent};
 use crate::inventory_screen::InventoryScreen;
 use crate::label_screen::LabelScreen;
@@ -68,6 +67,9 @@ pub struct Ui {
     pub(crate) dock: crate::lookup_dock::LookupDock,
     pub(crate) rail: crate::bookmark_rail::BookmarkRail,
     pub(crate) bookmarks: mw_items::BookmarkStore,
+    pub(crate) hud_tracker: crate::hud_tracker::HudTrackerConfig,
+    pub(crate) hud_avoid: Vec<crate::draw::Rect>,
+    pub(crate) col_nav: crate::pad_nav::ThreeColNav,
     pub(crate) overlay_hidden: bool,
     /// 叠在当前界面上的生产流程图。
     pub(crate) flow: Option<Box<crate::flow_view::FlowView>>,
@@ -116,6 +118,9 @@ impl Ui {
             dock: Default::default(),
             rail: Default::default(),
             bookmarks,
+            hud_tracker: Default::default(),
+            hud_avoid: Vec::new(),
+            col_nav: Default::default(),
             overlay_hidden: false,
             flow: None,
             lab: Vec::new(),
@@ -125,21 +130,6 @@ impl Ui {
     }
 
     /// 窗口尺寸变化。尺寸为逻辑像素，即窗口像素除以界面缩放。暂停菜单就地重新布局，其他界面关闭，避免布局过期。
-    /// 手柄改键页是否正在等待手柄按键。
-    pub fn listening_pad(&self) -> bool {
-        matches!(&self.screen, Screen::Menu(m) if m.listening_pad())
-    }
-
-    /// 把手柄按键绑给手柄改键页里正在等待的动作，并同步设置。
-    pub fn bind_pad(&mut self, button: crate::keybinds::gamepad::PadButton) -> Vec<UiAction> {
-        let Screen::Menu(m) = &mut self.screen else {
-            return vec![];
-        };
-        let actions = m.bind_pad(button);
-        self.settings = m.settings.clone();
-        actions
-    }
-
     pub fn resize(&mut self, size: (f32, f32)) {
         self.size = size;
         self.flow = None;
@@ -164,6 +154,8 @@ impl Ui {
     /// 直接关闭当前界面，回到只有快捷栏的状态。
     pub fn close(&mut self) {
         self.dock.window.close();
+        self.rail.preset = None;
+        self.col_nav.action_menu = None;
         self.flow = None;
         self.screen = Screen::Hud;
     }
@@ -258,7 +250,7 @@ impl Ui {
         actions
     }
 
-    /// 快捷栏、准星和当前界面。
+    /// 快捷栏、准星、备料追踪 HUD 和当前界面。
     pub fn draw(
         &self,
         data: &Data,
@@ -266,7 +258,7 @@ impl Ui {
         machine: Option<&dyn MachineModel>,
         out: &mut DrawList,
     ) {
-        hud::draw(data, player, self.size, !self.creative, out);
+        self.draw_hud(data, player, self.size, !self.creative, out);
         self.draw_screen(data, player, machine, out);
     }
 }

@@ -110,6 +110,7 @@ impl FlowView {
                 return true;
             }
             UiEvent::Key(Key::Backspace) => self.go_back(),
+            UiEvent::Key(k) if self.pad_key(k, inv) => {}
             UiEvent::Move { x, y } => {
                 if let (Some(from), Some(c)) = (self.drag, self.camera.as_mut()) {
                     (c.x, c.y, self.drag) = (c.x + x - from.0, c.y + y - from.1, Some((x, y)));

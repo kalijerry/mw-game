@@ -5,13 +5,17 @@
 //! 并保留 `GuiSkin` 贴图槽位覆盖兼容性。
 
 use mw_items::player::HOTBAR;
-use mw_items::{ItemId, ItemRegistry, ItemStack, PlayerInv};
+use mw_items::{BookmarkStore, ItemRegistry, ItemStack, PlayerInv};
 
 use crate::draw::{Align, Color, DrawList, FontStyle, Rect};
+use crate::hud_tracker::HudTrackerConfig;
 use crate::skin::Look;
 use crate::tokens::{Radius, ThemeTokens, FONT_CAPTION, FONT_MICRO};
 use crate::widgets::durability_bar;
 use crate::Data;
+
+mod held_fade;
+pub use held_fade::{HeldFade, HELD_FADE_SECS, HELD_HOLD_SECS};
 
 pub use crate::pixel::ART;
 /// 快捷栏格子边长，格子之间没有缝。
@@ -20,55 +24,9 @@ pub const HOTBAR_SLOT: f32 = 20.0 * ART;
 pub const XP_LIFT: f32 = 8.0 * ART;
 /// 历练条高度。
 pub const XP_HEIGHT: f32 = 5.0 * ART;
-/// 切换手持物品后名字完全显示时长（秒）。
-pub const HELD_HOLD_SECS: f32 = 2.5;
-/// 手持物品名淡出时长（秒）。
-pub const HELD_FADE_SECS: f32 = 0.22;
 
 const XP_SEGMENTS: usize = 18;
 const TEXT_SIZE: f32 = 12.0;
-
-/// 手持物品名自动淡出计时器（纯帧间隔推进，无墙钟读取）。
-#[derive(Clone, Debug, Default, PartialEq)]
-pub struct HeldFade {
-    last: Option<(usize, Option<ItemId>)>,
-    elapsed: f32,
-}
-
-impl HeldFade {
-    /// 推进一帧并返回当前应使用的不透明度（`0.0..=1.0`）。
-    pub fn step(
-        &mut self,
-        selected: usize,
-        item: Option<ItemId>,
-        dt: f32,
-        reduced_motion: bool,
-    ) -> f32 {
-        let key = (selected, item);
-        if self.last != Some(key) {
-            self.last = Some(key);
-            self.elapsed = 0.0;
-        } else if dt.is_finite() && dt > 0.0 {
-            self.elapsed += dt;
-        }
-        if item.is_none() {
-            return 0.0;
-        }
-        if reduced_motion {
-            return if self.elapsed < HELD_HOLD_SECS {
-                1.0
-            } else {
-                0.0
-            };
-        }
-        if self.elapsed <= HELD_HOLD_SECS {
-            1.0
-        } else {
-            let t = (self.elapsed - HELD_HOLD_SECS) / HELD_FADE_SECS;
-            (1.0 - t).clamp(0.0, 1.0)
-        }
-    }
-}
 
 pub fn hotbar_rects(size: (f32, f32)) -> Vec<Rect> {
     let x = ((size.0 - HOTBAR_SLOT * HOTBAR as f32) / 2.0).floor();
@@ -83,6 +41,35 @@ pub fn hotbar_bounds(size: (f32, f32)) -> Rect {
     let rects = hotbar_rects(size);
     let (first, last) = (rects[0], rects[rects.len() - 1]);
     Rect::new(first.x, first.y, last.right() - first.x, first.h)
+}
+
+/// 快捷栏连同外框与生存状态槽的避让边界，供 HUD 追踪清单与浮层避开。
+pub fn hotbar_bounds_rect(size: (f32, f32), survival: bool) -> Rect {
+    let rects = hotbar_rects(size);
+    let (first, last) = (rects[0], rects[rects.len() - 1]);
+    let extra_top = if survival { 44.0 * ART } else { 16.0 * ART };
+    Rect::new(
+        first.x - 4.0 * ART,
+        first.y - extra_top,
+        last.right() - first.x + 8.0 * ART,
+        first.h + extra_top + 4.0 * ART,
+    )
+}
+
+/// 画常驻 HUD 并叠加已钉选的屏角备料追踪清单，返回追踪清单外框。
+#[allow(clippy::too_many_arguments)]
+pub fn draw_with_tracker(
+    data: &Data,
+    player: &PlayerInv,
+    bookmarks: &BookmarkStore,
+    tracker: &HudTrackerConfig,
+    size: (f32, f32),
+    survival: bool,
+    avoid: &[Rect],
+    out: &mut DrawList,
+) -> Option<Rect> {
+    draw(data, player, size, survival, out);
+    crate::hud_tracker::draw(data, player, bookmarks, tracker, size, survival, avoid, out)
 }
 
 /// 兼容入口：默认无历练进度（隐藏空经验槽）、手持物品名完全可见。
