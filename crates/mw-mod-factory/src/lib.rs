@@ -23,7 +23,7 @@ mod route_remote;
 mod stage;
 mod view;
 
-pub use cover_spec::{cover_item, parse_cover, CoverSpec, CoverWant, COVER_PREFIX};
+pub use cover_spec::{cover_item, cover_item_key, parse_cover, CoverSpec, CoverWant, COVER_PREFIX};
 pub use domain::{apply_in, check_in, FactoryDomain, Plan};
 pub use inline_spec::{inline_item, parse_inline, InlineWant, INLINE_PREFIX};
 pub use notice::{
@@ -34,10 +34,10 @@ pub use notice::{
 pub use op::{charge_item, parse_charge, CHARGE_PREFIX};
 pub use op::{
     faces_item, filter_item, limit_item, list_item, machine_tier, node_item, parse_faces,
-    parse_filter, parse_limit, parse_list, parse_node, parse_recipe, parse_rule, parse_valve,
-    recipe_item, rule_item, tier_name, valve_item, FactoryOp, Intent, Kind, FILTER_PREFIX,
-    LIMIT_PREFIX, LIST_PREFIX, NODE_PREFIX, RULE_PREFIX, SPECIMEN_LOG, SPECIMEN_REQUEST, USE_ITEM,
-    VALVE_PREFIX,
+    parse_filter, parse_limit, parse_list, parse_node, parse_recipe, parse_rule, parse_switch,
+    parse_valve, recipe_item, rule_item, switch_item, tier_name, valve_item, FactoryOp, Intent,
+    Kind, FILTER_PREFIX, LIMIT_PREFIX, LIST_PREFIX, NODE_PREFIX, RULE_PREFIX, SPECIMEN_LOG,
+    SPECIMEN_REQUEST, USE_ITEM, VALVE_PREFIX,
 };
 pub use route_op::{parse_route, route_keys, RouteAdd, RouteOp, ROUTE_PREFIX};
 pub use route_program::{
