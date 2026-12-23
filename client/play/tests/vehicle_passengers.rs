@@ -3,11 +3,11 @@
 #[allow(dead_code)] // 场地工具只用到一部分。
 mod cargo_yard;
 
-use cargo_yard::{click, idle, Yard, CORE, FLOOR};
+use cargo_yard::{bare, click, idle, park, Yard, CORE, FLOOR};
 use glam::Vec3;
 use mw_play::{Mode, Survival};
 use mw_player::FrameInput;
-use mw_world::{BlockId, BlockPos, BlockRegistry};
+use mw_world::{BlockPos, BlockRegistry};
 use std::path::PathBuf;
 
 /// 占好几格、在车上转不起来的机器。
@@ -22,26 +22,6 @@ fn yard(name: &str) -> (PathBuf, Yard) {
     (dir, y)
 }
 
-/// 五乘五的空甲板，四个轮子。
-fn bare(y: &mut Yard) {
-    y.build();
-    for at in [cargo_yard::CHEST, cargo_yard::FIRE, cargo_yard::BENCH] {
-        y.set(CORE.offset(at), "base:air");
-    }
-    y.run(&idle(), 2);
-}
-
-/// 停稳了再放回地面。
-fn park(y: &mut Yard, key: mw_space_store::SpaceKey) -> BlockPos {
-    for _ in 0..600 {
-        if let Ok(core) = y.game.park_vehicle(key) {
-            return core;
-        }
-        y.run(&idle(), 1);
-    }
-    panic!("停不下来：{:?}", y.game.park_vehicle(key));
-}
-
 fn creative(y: &mut Yard, frames: u32) {
     for _ in 0..frames {
         let mut s = Survival {
@@ -51,79 +31,6 @@ fn creative(y: &mut Yard, frames: u32) {
         };
         y.game.frame_with(&idle(), 1.0 / 60.0, &mut s);
     }
-}
-
-#[test]
-fn every_block_with_a_window_rides_along_and_comes_back() {
-    let (dir, mut y) = yard("all");
-    bare(&mut y);
-    let blocks = y.game.registry();
-    let ids = (0..blocks.len() as u32).map(BlockId);
-    let kinds: Vec<_> = ids
-        .filter_map(|id| {
-            let def = blocks.def(id)?;
-            let first = def.state.is_none_or(|s| s.first == id);
-            let fill = matches!(blocks.body(id), Some(mw_world::Body::Fill(_)));
-            let core = def.name.starts_with("base:vehicle_core");
-            (def.usable && first && !fill && !core).then(|| (id, def.name.clone()))
-        })
-        .collect();
-    let mut core = CORE;
-    let mut rode = 0;
-    for (id, name) in &kinds {
-        let id = *id;
-        y.game.set_block(core.offset(SPOT), id);
-        y.run(&idle(), 2);
-        if y.game.block(core.offset(SPOT)) != Some(id) {
-            continue; // 单独放不住，或立刻换了样子。
-        }
-        // 上一种留在原地的，清场时可能洒了东西。
-        let before = y.game.loose_items().count();
-        let key = y.game.launch_vehicle(core);
-        let key = key.unwrap_or_else(|e| panic!("{name}：{e}"));
-        y.run(&idle(), 3);
-        y.game.leave_vehicle();
-        let [a, b, c] = SPOT;
-        let aboard = y.game.space_block(key, BlockPos::new(a, b, c));
-        if aboard == Some(id) {
-            rode += 1;
-        }
-        y.run(&idle(), 2);
-        let loose = y.game.loose_items().count();
-        assert_eq!(loose, before, "{name}：没有掉出多余的东西");
-        core = park(&mut y, key);
-        y.run(&idle(), 2);
-        if aboard == Some(id) {
-            let back = y.game.block(core.offset(SPOT));
-            let same = back.and_then(|b| y.game.registry().def(b)).map(|d| &d.name);
-            // 信号件亮着还是灭着会自己变。
-            let plain = |n: &String| {
-                let n = n.trim_end_matches("_on");
-                n.trim_end_matches("_busy").to_owned()
-            };
-            assert_eq!(same.map(plain), Some(plain(name)), "停车后还是它");
-        } else {
-            println!("留在原地：{name}");
-        }
-        assert!(y.game.vehicles().is_empty(), "{name}");
-        // 整块场地清掉，换下一种。
-        for h in 1..12 {
-            for x in -10..=10 {
-                for z in -8..=10 {
-                    let at = core.offset([x, h, z]);
-                    if y.game.block(at) != Some(mw_world::AIR) {
-                        y.set(at, "base:air");
-                    }
-                }
-            }
-        }
-        y.run(&idle(), 2);
-        let feet = Vec3::new(0.5, FLOOR as f32 + 12.0, 16.5);
-        y.game.player_mut().teleport(feet);
-    }
-    println!("跟着走的 {rode} 种");
-    assert!(rode > 300, "{rode}");
-    let _ = std::fs::remove_dir_all(dir);
 }
 
 /// 背包和地上一共多少。
