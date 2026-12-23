@@ -21,12 +21,12 @@ fn main_hand_shears_yields_intact_plant_exclusively_even_on_last_durability() {
         let last_pt = r.items.damage_tool(shears, max_dur - 1).unwrap();
         r.join(pos, Some(last_pt), None, false);
         r.run_break(pos, 0).unwrap();
-        assert_eq!(r.bag_count(intact), 1, "{intact}");
-        assert_eq!(r.bag_count("fiber"), 0, "{intact}");
-        assert_eq!(r.bag_count(bonus), 0, "{intact}");
+        assert_eq!(r.ground_count(intact), 1, "{intact}");
+        assert_eq!(r.ground_count("fiber"), 0, "{intact}");
+        assert_eq!(r.ground_count(bonus), 0, "{intact}");
+        assert_eq!(r.bag_count(intact), 0, "生存产物先落地再拾取");
         assert_eq!(r.bag_count("shears"), 0, "最后一点耐久耗尽");
-        let slot0 = r.players.core(ME).unwrap().active().inv.get(0).unwrap();
-        assert_eq!(r.items.get(slot0.item).key, intact);
+        assert_eq!(r.players.core(ME).unwrap().active().inv.get(0), None);
     }
 }
 
@@ -57,14 +57,17 @@ fn bare_hand_non_shears_and_offhand_shears_clear_and_drop_bonus_only() {
             };
             r.join(pos, main, off, false);
             r.run_break(pos, 0).unwrap();
-            assert_eq!(r.bag_count(intact), 0, "{mode} {intact}");
-            assert_eq!(r.bag_count("fiber"), expect_fiber, "{mode} {intact}");
+            assert_eq!(r.ground_count(intact), 0, "{mode} {intact}");
+            assert_eq!(r.ground_count("fiber"), expect_fiber, "{mode} {intact}");
             if let Some(b) = expect_bonus {
-                assert_eq!(r.bag_count(b), 1, "{mode} {pos:?} {b}");
+                assert_eq!(r.ground_count(b), 1, "{mode} {pos:?} {b}");
             } else {
-                assert_eq!(r.bag_count("sapling_oak"), 0);
-                assert_eq!(r.bag_count("seed_wheat"), 0);
+                assert_eq!(r.ground_count("sapling_oak"), 0);
+                assert_eq!(r.ground_count("seed_wheat"), 0);
             }
+            assert_eq!(r.bag_count("fiber"), 0);
+            assert_eq!(r.bag_count("sapling_oak"), 0);
+            assert_eq!(r.bag_count("seed_wheat"), 0);
         }
     }
 }
@@ -99,9 +102,9 @@ fn full_bag_ground_mode_drops_both_fiber_and_seed_and_creative_yields_nothing() 
     let shears = ItemStack::new(r.items.id("shears").unwrap(), 1);
     r.join(pos, Some(shears), None, true);
     r.run_break(pos, 0).unwrap();
-    assert_eq!(r.bag_count("grass_tuft"), 0);
-    assert_eq!(r.bag_count("fiber"), 0);
-    assert_eq!(r.bag_count("seed_wheat"), 0);
+    assert_eq!(r.ground_count("grass_tuft"), 0);
+    assert_eq!(r.ground_count("fiber"), 0);
+    assert_eq!(r.ground_count("seed_wheat"), 0);
     assert_eq!(
         r.players.core(ME).unwrap().active().inv.get(0),
         Some(shears)
@@ -111,10 +114,10 @@ fn full_bag_ground_mode_drops_both_fiber_and_seed_and_creative_yields_nothing() 
     let mut r = Rig::new(false, pos, GRASS_TUFT);
     r.join(pos, None, None, false);
     r.run_break(pos, 0).unwrap();
-    assert_eq!(r.bag_count("fiber"), 1);
+    assert_eq!(r.ground_count("fiber"), 1);
     let lpos = [16, 70, 3];
     let mut r = Rig::new(false, lpos, LEAVES);
     r.join(lpos, None, None, false);
     r.run_break(lpos, 0).unwrap();
-    assert_eq!(r.bag_count("leaves"), 0);
+    assert_eq!(r.ground_count("leaves"), 0);
 }

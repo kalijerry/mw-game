@@ -37,7 +37,7 @@ pub(crate) fn apply_domain(
             }
         }
         DROPS => {
-            for plan in plans.drops.iter().flatten() {
+            for plan in plans.drops.iter().chain(&plans.extra_drops) {
                 DropsDomain::apply(views.drops, &mut stages.drops, plan)?;
             }
         }

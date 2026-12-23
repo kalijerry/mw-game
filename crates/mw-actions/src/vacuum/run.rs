@@ -28,7 +28,7 @@ pub fn run_vacuum(
             expect: None,
         },
     )?;
-    plans.drops = Some(vec![drops.plan.clone()]);
+    plans.drops = Some(drops.plan.clone());
     let put = BoxIntent::Put {
         pos: req.chest,
         stacks: vec![(pile.key.clone(), take)],

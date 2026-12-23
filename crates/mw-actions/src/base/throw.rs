@@ -119,7 +119,7 @@ pub(crate) fn check_drops(
         delay_ms: DELAY_MS,
     };
     let checked = DropsDomain::check(views.drops, &intent)?;
-    plans.drops = Some(vec![checked.plan.clone()]);
+    plans.drops = Some(checked.plan.clone());
     let mut part = Part::of::<DropsDomain>(&checked);
     if !ops.is_empty() {
         // 搬运：玩家一侧减少的行与地面增加的行直接对冲，不留凭空来源。
