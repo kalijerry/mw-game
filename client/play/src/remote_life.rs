@@ -270,20 +270,7 @@ impl VoxelGame {
         };
         state.scenes.remove(&pos);
         state.spectacles.remove(&pos);
-        if state
-            .chest
-            .as_ref()
-            .is_some_and(|(at, _, _)| at.chunk() == pos)
-        {
-            state.chest = None;
-        }
-        if state
-            .furnace
-            .as_ref()
-            .is_some_and(|(at, _)| at.chunk() == pos)
-        {
-            state.furnace = None;
-        }
+        state.forget_windows(pos);
         state.drops.retain(|_, (p, _, _)| *p != pos);
         state.drop_meta.retain(|_, e| e.chunk != pos);
         let revoked = state.deaths.revoke_chunk(

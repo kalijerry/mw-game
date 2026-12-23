@@ -62,6 +62,26 @@ impl VoxelGame {
     }
 }
 
+impl crate::remote_life::RemoteLife {
+    /// 区块撤权后丢掉它里面的窗口副本。
+    pub(crate) fn forget_windows(&mut self, pos: mw_world::ChunkPos) {
+        if self
+            .chest
+            .as_ref()
+            .is_some_and(|(at, _, _)| at.chunk() == pos)
+        {
+            self.chest = None;
+        }
+        if self
+            .furnace
+            .as_ref()
+            .is_some_and(|(at, _)| at.chunk() == pos)
+        {
+            self.furnace = None;
+        }
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
