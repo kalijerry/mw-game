@@ -1,6 +1,7 @@
 //! 远端掉落物元数据、防复活版本水位与随舱局部渲染查询。
 
 use crate::remote_life::{chunk, RemoteLife};
+use crate::VoxelGame;
 use mw_mod_drops::ItemDrop;
 use mw_world::{ChunkPos, Coord};
 
@@ -41,6 +42,28 @@ pub(crate) struct RemoteDropEntry {
     pub(crate) frame: String,
     pub(crate) local_pos_mm: [Coord; 3],
     pub(crate) drop: ItemDrop,
+}
+
+impl VoxelGame {
+    /// 载具和大环上的掉落物跟着走：按格子坐标和结构此刻的姿态，重算它们在主世界的位置。
+    ///
+    /// 服务端隔一阵才发一次，大环一秒能走上百格；照发来时的位置画，东西会来回跳，捡也捡不着。
+    pub(crate) fn carry_remote_drops(&mut self) {
+        let Some(life) = &self.remote_life else {
+            return;
+        };
+        let aboard = life.drop_meta.iter().filter_map(|(&id, e)| {
+            let at = e.local_pos_mm.map(|v| v as f32 / 1000.0);
+            Some((id, self.deck_point(e.space_id?, at)?))
+        });
+        let moved: Vec<_> = aboard.collect();
+        let life = self.remote_life.as_mut().expect("上面刚看过");
+        for (id, at) in moved {
+            if let Some((_, _, drop)) = life.drops.get_mut(&id) {
+                drop.pos = at.to_array();
+            }
+        }
+    }
 }
 
 pub(crate) fn replace_chunk_drops(
