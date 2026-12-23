@@ -2,7 +2,9 @@
 
 use std::collections::HashMap;
 
-use super::{FlowBook, Res};
+use super::{FlowBook, Res, Way, WayMeta};
+use crate::stations::FluidRecipe;
+use crate::ItemRegistry;
 
 /// 节点之间的投料线，从 `from` 节点流向持有它的节点。
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -86,6 +88,52 @@ impl Walk<'_> {
 }
 
 impl FlowBook {
+    pub(super) fn add_fluid(&mut self, items: &ItemRegistry, f: &FluidRecipe) {
+        let mut inputs = Vec::new();
+        for (key, n) in &f.items_in {
+            let Some(id) = items.id(key) else { return };
+            inputs.push((self.intern(items, Res::Item(id)), u64::from(*n)));
+        }
+        for (key, ml) in &f.fluids_in {
+            inputs.push((self.intern(items, Res::Fluid(key.clone())), u64::from(*ml)));
+        }
+        let mut outs = Vec::new();
+        for (k, n) in &f.items_out {
+            if let Some(id) = items.id(k) {
+                outs.push((self.intern(items, Res::Item(id)), u64::from((*n).max(1))));
+            }
+        }
+        for (k, ml) in &f.fluids_out {
+            outs.push((
+                self.intern(items, Res::Fluid(k.clone())),
+                u64::from((*ml).max(1)),
+            ));
+        }
+        for (idx, &(at, out)) in outs.iter().enumerate() {
+            let bp = outs
+                .iter()
+                .enumerate()
+                .filter(|(j, _)| *j != idx)
+                .map(|(_, &p)| p)
+                .collect();
+            let way = Way {
+                recipe_id: None,
+                station: f.station.clone(),
+                inputs: inputs.clone(),
+                out,
+            };
+            self.push_way(
+                at,
+                way,
+                WayMeta {
+                    time_ms: f.time_ms,
+                    energy: f.energy,
+                    byproducts: bp,
+                },
+            );
+        }
+    }
+
     /// 做 `count` 个 `target` 的流程图。`choices` 覆盖默认做法，`stock` 是手头已有数量
     /// （目标本身不抵扣）。
     pub fn graph(

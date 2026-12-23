@@ -98,7 +98,7 @@ pub(super) fn step(st: &mut AuthorityState) {
     st.step_factory().unwrap();
 }
 
-fn spawn(st: &mut AuthorityState, x: i32, item: u32, count: u32, delay: u32) {
+pub(super) fn spawn(st: &mut AuthorityState, x: i32, item: u32, count: u32, delay: u32) {
     let rev = st.world.revision(DROPS_ID).unwrap();
     st.world
         .submit(RawCmd {
@@ -111,10 +111,10 @@ fn spawn(st: &mut AuthorityState, x: i32, item: u32, count: u32, delay: u32) {
         .unwrap();
 }
 
-fn drops(st: &AuthorityState) -> &DropsSnapshot {
+pub(super) fn drops(st: &AuthorityState) -> &DropsSnapshot {
     st.world.snapshot_of::<DropsSnapshot>(DROPS_ID).unwrap().1
 }
-fn count(st: &AuthorityState, pos: [Coord; 3]) -> u32 {
+pub(super) fn count(st: &AuthorityState, pos: [Coord; 3]) -> u32 {
     st.chests.containers.get(pos).map_or(0, |c| c.total())
 }
 fn sample(st: &mut AuthorityState, free: u32) {

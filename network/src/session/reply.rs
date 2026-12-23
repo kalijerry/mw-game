@@ -1,4 +1,5 @@
 //! 一次请求的结局：可读的回复体，或带重试含义的失败。
+use super::probe::QuicWatch;
 use crate::chooser::Meter;
 use std::{
     pin::Pin,
@@ -10,7 +11,12 @@ use tokio::io::{AsyncRead, ReadBuf};
 pub(crate) enum Reply {
     /// 持有连接句柄，保证回复读完之前连接不会被提前关闭。
     #[allow(dead_code)]
-    Quic(quinn::Connection, quinn::RecvStream, Option<Meter>),
+    Quic(
+        quinn::Connection,
+        quinn::RecvStream,
+        Option<Meter>,
+        Option<QuicWatch>,
+    ),
     /// TCP 的回复体已整帧读入内存（最大约 5 MiB）。
     Buf(std::io::Cursor<Vec<u8>>),
 }
@@ -22,11 +28,24 @@ impl AsyncRead for Reply {
         buf: &mut ReadBuf<'_>,
     ) -> Poll<std::io::Result<()>> {
         match self.get_mut() {
-            Reply::Quic(_, recv, meter) => {
+            Reply::Quic(_, recv, meter, watch) => {
                 let before = buf.filled().len();
                 let done = AsyncRead::poll_read(Pin::new(recv), cx, buf);
                 if let Some(meter) = meter {
                     meter.read(buf.filled().len() - before);
+                }
+                if let Some(watch) = watch {
+                    match &done {
+                        Poll::Ready(_) => watch.reset(),
+                        Poll::Pending => {
+                            if let Poll::Ready(error) = watch.poll_dead(cx) {
+                                return Poll::Ready(Err(std::io::Error::new(
+                                    std::io::ErrorKind::TimedOut,
+                                    error,
+                                )));
+                            }
+                        }
+                    }
                 }
                 done
             }
@@ -39,6 +58,8 @@ impl AsyncRead for Reply {
 pub(crate) enum Failure {
     /// 连接已坏且没有收到回复字节，可换连接重发。
     Stale(anyhow::Error),
+    /// QUIC 路径被存活探测判死，可切换通道重试但不销毁健康的 TCP 连接。
+    QuicDead(anyhow::Error),
     /// 建连被服务端拒绝（过载），可退避后重建。
     Refused(anyhow::Error),
     /// 已经收到部分回复后连接断了：服务端可能已经执行，不能重发。

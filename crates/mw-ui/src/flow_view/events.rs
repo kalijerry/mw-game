@@ -1,10 +1,13 @@
-//! 流程图的输入：拖动、缩放、展开、换做法、换目标。
+//! 流程图的输入：拖动、缩放、展开、模式切换、扁平 BOM 交互与节点原地配方切换。
 
 use mw_items::flow::Node;
 use mw_items::Inventory;
 
+use super::bom_list::{filter_button_rect, list_viewport};
+use super::draw::screen;
 use super::layout::CARD_W;
-use super::{Camera, FlowView, Scene, COUNTS, HEADER};
+use super::picker::RecipePicker;
+use super::{Camera, FlowView, Scene, ViewMode, COUNTS, HEADER};
 use crate::draw::Rect;
 use crate::input::{Button, Key, UiEvent};
 use crate::ui_audio::UiSound;
@@ -12,6 +15,8 @@ use crate::ui_audio::UiSound;
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(super) enum Control {
     Back,
+    ViewMode,
+    ReuseHeld,
     Fewer,
     More,
     All,
@@ -20,21 +25,25 @@ pub(super) enum Control {
 }
 
 /// 顶栏右侧的按钮。
-pub(super) fn buttons(size: (f32, f32), back: bool) -> Vec<(Control, Rect)> {
+pub(super) fn buttons(size: (f32, f32), back: bool, mode: ViewMode) -> Vec<(Control, Rect)> {
     let mut right = size.0 - 8.0;
     let mut out = Vec::new();
-    for (c, w) in [
-        (Control::Close, 24.0),
-        (Control::Fit, 64.0),
-        (Control::All, 72.0),
-        (Control::More, 24.0),
-        (Control::Fewer, 24.0),
-        (Control::Back, 48.0),
-    ] {
-        if c != Control::Back || back {
+    let tree = mode == ViewMode::Tree;
+    let spec = [
+        (Control::Close, 24.0, true),
+        (Control::Fit, 58.0, tree),
+        (Control::All, 68.0, tree),
+        (Control::More, 24.0, true),
+        (Control::Fewer, 24.0, true),
+        (Control::ReuseHeld, 108.0, true),
+        (Control::ViewMode, 78.0, true),
+        (Control::Back, 48.0, back),
+    ];
+    for (c, w, show) in spec {
+        if show {
             right -= w;
             out.push((c, Rect::new(right, 11.0, w, 24.0)));
-            right -= 6.0;
+            right -= 5.0;
         }
     }
     out
@@ -42,7 +51,6 @@ pub(super) fn buttons(size: (f32, f32), back: bool) -> Vec<(Control, Rect)> {
 
 pub(super) struct CardParts {
     pub icon: Rect,
-    /// 展开与收起，压在卡片左边缘。
     pub toggle: Rect,
 }
 
@@ -54,7 +62,6 @@ pub(super) fn card_parts(r: Rect) -> CardParts {
 }
 
 impl FlowView {
-    /// 换做法的按钮。只有一种做法又默认就走它时不显示。
     pub(super) fn switch_rect(&self, node: &Node, r: Rect) -> Option<Rect> {
         let ways = self.book.ways(node.res).len();
         let choice = ways > 1 || (ways == 1 && self.book.default_way(node.res).is_none());
@@ -73,13 +80,31 @@ impl FlowView {
             return None;
         }
         let (x, y) = self.world(s.camera);
-        let hit = s.layout.cards.iter().find(|(_, r)| r.contains(x, y));
-        hit.map(|c| c.0)
+        s.layout
+            .cards
+            .iter()
+            .find(|(_, r)| r.contains(x, y))
+            .map(|c| c.0)
     }
 
     /// 返回 `true` 表示关掉流程图。
     pub(crate) fn event(&mut self, ev: &UiEvent, inv: &Inventory) -> bool {
         match *ev {
+            UiEvent::Press { shift, .. } | UiEvent::DoubleClick { shift } => {
+                self.shift_held = shift
+            }
+            UiEvent::PressMod { mods, .. }
+            | UiEvent::KeyMod { mods, .. }
+            | UiEvent::ScrollMod { mods, .. } => {
+                self.shift_held = mods.shift;
+            }
+            _ => {}
+        }
+        match ev.legacy() {
+            UiEvent::Key(Key::Escape) if self.picker.is_some() => {
+                self.picker = None;
+                self.sounds.push(UiSound::Back);
+            }
             UiEvent::Key(Key::Escape | Key::Inventory | Key::Recipes) => {
                 self.sounds.push(UiSound::Back);
                 return true;
@@ -87,28 +112,28 @@ impl FlowView {
             UiEvent::Key(Key::Backspace) => self.go_back(),
             UiEvent::Move { x, y } => {
                 if let (Some(from), Some(c)) = (self.drag, self.camera.as_mut()) {
-                    c.x += x - from.0;
-                    c.y += y - from.1;
-                    self.drag = Some((x, y));
+                    (c.x, c.y, self.drag) = (c.x + x - from.0, c.y + y - from.1, Some((x, y)));
                 }
                 self.pointer = (x, y);
             }
             UiEvent::Release { .. } => self.drag = None,
-            UiEvent::Scroll(d) => self.zoom(d, inv),
+            UiEvent::Scroll(d) => self.handle_scroll(d, inv),
             UiEvent::Press { button, .. } => return self.press(button, inv),
             _ => {}
         }
         false
     }
 
-    /// 以指针处为中心缩放。
-    fn zoom(&mut self, d: i32, inv: &Inventory) {
+    fn handle_scroll(&mut self, d: i32, inv: &Inventory) {
+        if self.view_mode == ViewMode::FlatBom {
+            let vp = list_viewport(self.size);
+            self.bom_list.scroll_by(d, vp.h * 4.0, vp.h);
+            return;
+        }
         let mut c = self.scene(inv).camera;
         let (wx, wy) = self.world(c);
-        let factor = if d < 0 { 1.15 } else { 1.0 / 1.15 };
-        c.zoom = (c.zoom * factor).clamp(0.2, 2.5);
-        c.x = self.pointer.0 - wx * c.zoom;
-        c.y = self.pointer.1 - wy * c.zoom;
+        c.zoom = (c.zoom * if d < 0 { 1.15 } else { 1.0 / 1.15 }).clamp(0.2, 2.5);
+        (c.x, c.y) = (self.pointer.0 - wx * c.zoom, self.pointer.1 - wy * c.zoom);
         self.camera = Some(c);
     }
 
@@ -121,11 +146,30 @@ impl FlowView {
 
     fn press(&mut self, button: Button, inv: &Inventory) -> bool {
         let (px, py) = self.pointer;
+        if let Some(picker) = self.picker.take() {
+            let snd = picker.apply(
+                &self.book,
+                self.size,
+                (px, py),
+                &mut self.choices,
+                &mut self.preferred,
+                &mut self.preferred_dirty,
+            );
+            self.sounds.push(snd);
+            return false;
+        }
         if py < HEADER {
-            let hit = buttons(self.size, !self.back.is_empty())
+            let hit = buttons(self.size, !self.back.is_empty(), self.view_mode)
                 .into_iter()
                 .find(|(_, r)| r.contains(px, py));
             return hit.is_some_and(|(c, _)| self.control(c, inv));
+        }
+        if self.view_mode == ViewMode::FlatBom {
+            if button == Button::Left && filter_button_rect(self.size).contains(px, py) {
+                let on = self.bom_list.toggle_filter();
+                self.sounds.push(UiSound::Toggle(on));
+            }
+            return false;
         }
         let s = self.scene(inv);
         let (x, y) = self.world(s.camera);
@@ -146,23 +190,25 @@ impl FlowView {
                 }
                 return false;
             }
-            if self.switch_rect(node, r).is_some_and(|b| b.contains(x, y)) {
-                let next = self.book.next_way(node.res, node.way);
-                self.choices.insert(node.res, next);
-                self.keep(&s, at, r);
-                self.sounds.push(UiSound::Tab);
+            if !self.book.ways(node.res).is_empty() {
+                let on = screen(s.camera, r);
+                self.picker = Some(RecipePicker {
+                    res: node.res,
+                    item_key: self.book.res_key(node.res).to_owned(),
+                    anchor: (on.x, on.bottom() + 4.0),
+                    current: node.way,
+                });
+                self.sounds.push(UiSound::Click);
                 return false;
             }
         }
-        self.camera = Some(s.camera);
-        self.drag = Some(self.pointer);
+        (self.camera, self.drag) = (Some(s.camera), Some(self.pointer));
         false
     }
 
     fn toggle(&mut self, s: &Scene, at: usize, r: Rect) {
         let res = s.graph.nodes[at].res;
         if self.all {
-            // 从“全部展开”里收起一项：其余保持展开。
             self.toggled.clear();
             let shut = self.expanded(&s.graph);
             self.all = false;
@@ -181,17 +227,14 @@ impl FlowView {
         self.keep(s, at, r);
     }
 
-    /// 排版变了以后让点过的卡片留在原处。
     fn keep(&mut self, before: &Scene, at: usize, r: Rect) {
         let res = before.graph.nodes[at].res;
         let mut c = before.camera;
         self.camera = Some(c);
         let graph = self.graph(&Inventory::new(0));
         let layout = super::layout::layout(&graph, &self.expanded(&graph));
-        let now = layout.cards.iter().find(|k| graph.nodes[k.0].res == res);
-        if let Some(&(_, n)) = now {
-            c.x += (r.x - n.x) * c.zoom;
-            c.y += (r.y - n.y) * c.zoom;
+        if let Some(&(_, n)) = layout.cards.iter().find(|k| graph.nodes[k.0].res == res) {
+            (c.x, c.y) = (c.x + (r.x - n.x) * c.zoom, c.y + (r.y - n.y) * c.zoom);
             self.camera = Some(c);
         }
     }
@@ -204,17 +247,26 @@ impl FlowView {
                 return true;
             }
             Control::Back => self.go_back(),
-            Control::Fewer => {
-                let next = COUNTS[now.saturating_sub(1)];
-                self.sounds.push(if next != self.count {
-                    UiSound::Click
+            Control::ViewMode => {
+                self.view_mode = if self.view_mode == ViewMode::Tree {
+                    ViewMode::FlatBom
                 } else {
-                    UiSound::Denied
-                });
-                self.count = next;
+                    ViewMode::Tree
+                };
+                self.picker = None;
+                self.sounds.push(UiSound::Tab);
             }
-            Control::More => {
-                let next = COUNTS[(now + 1).min(COUNTS.len() - 1)];
+            Control::ReuseHeld => {
+                self.reuse_held = !self.reuse_held;
+                self.sounds.push(UiSound::Toggle(self.reuse_held));
+            }
+            Control::Fewer | Control::More => {
+                let idx = if control == Control::Fewer {
+                    now.saturating_sub(1)
+                } else {
+                    (now + 1).min(COUNTS.len() - 1)
+                };
+                let next = COUNTS[idx];
                 self.sounds.push(if next != self.count {
                     UiSound::Click
                 } else {
@@ -223,9 +275,8 @@ impl FlowView {
                 self.count = next;
             }
             Control::All => {
-                self.all = !self.all;
+                (self.all, self.camera) = (!self.all, None);
                 self.toggled.clear();
-                self.camera = None;
                 self.sounds.push(UiSound::Toggle(self.all));
             }
             Control::Fit => {

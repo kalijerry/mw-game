@@ -11,6 +11,7 @@
 #![warn(missing_docs)]
 
 pub mod armor;
+pub mod bom;
 pub mod bookmark;
 pub mod bookmark_preset;
 mod catalog;
@@ -70,6 +71,11 @@ pub mod transfer;
 mod work_modules;
 
 pub use armor::{ArmorSlot, ArmorSpec, ArmorStats, ARMOR_KINDS, ARMOR_SLOTS, ARMOR_WEAR_KEY};
+pub use bom::{
+    BomNode, BomOptions, BomRules, BomSummary, BomTarget, Catalyst, ContainerRemainder,
+    Craftability, CycleGuard, IngredientPool, Leftover, ProcessKind, RawMaterial, StockSource,
+    ToolDurability,
+};
 pub use bookmark::{
     BookmarkEntry, BookmarkError, BookmarkStore, GroupMode, PreferredRecipe, RecipeGroup,
     BOOKMARK_STORE_VERSION, MAX_BATCH_MULTIPLIER, MAX_SEARCH_HISTORY, MIN_BATCH_MULTIPLIER,
