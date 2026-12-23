@@ -7,7 +7,10 @@
 
 mod creatures;
 mod dock;
+mod farming;
 mod glass;
+mod ice;
+mod infusion;
 mod list;
 mod monitor;
 mod rites;

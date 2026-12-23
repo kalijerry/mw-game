@@ -1,18 +1,6 @@
 //! 解析后的命令。只描述意图，不含执行方式。
 
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum GameMode {
-    Survival,
-    Creative,
-}
-
-/// 饮食强度，对应饮食规则的三档预设。
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum DietLevel {
-    Relaxed,
-    Standard,
-    Strict,
-}
+pub use mw_cheats::{Cheat, GameMode, RingCmd};
 
 /// 坐标分量：绝对值，或相对当前位置的偏移（命令里写 `~` 或 `~3`）。
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -106,6 +94,8 @@ pub enum Command {
     /// `None` 为切换小地图。
     Minimap(Option<bool>),
     Waypoint(WaypointOp),
+    /// 列出巨构停靠点；带序号时传送过去。
+    Dock(Option<u32>),
     /// 动作消息：`* 名字 文本`。
     Me(String),
     ClearChat,
@@ -115,8 +105,8 @@ pub enum Command {
     Heal(Option<u32>),
     /// 把当前位置设为重生点。
     Spawnpoint,
-    /// 查看或设置饮食强度。`None` 为查看。
-    Diet(Option<DietLevel>),
+    /// 查看饮食状态。
+    Diet,
     /// 换到指定维度，不存在就创建；`None` 列出维度。名字没写命名空间时由执行方补 `base:`。
     Dim(Option<String>),
     /// 可以走上去的大环。
@@ -171,17 +161,27 @@ impl Command {
             Self::Map => "map",
             Self::Minimap(_) => "minimap",
             Self::Waypoint(_) => "waypoint",
+            Self::Dock(_) => "dock",
             Self::Me(_) => "me",
             Self::ClearChat => "clearchat",
             Self::Kill => "kill",
             Self::Heal(_) => "heal",
             Self::Spawnpoint => "spawnpoint",
-            Self::Diet(_) => "diet",
+            Self::Diet => "diet",
             Self::Dim(_) => "dim",
             Self::Ring(_) => "ring",
             Self::Vehicle(_) => "vehicle",
             Self::Edit(_) | Self::Boxlist { .. } => "edit",
             Self::Forceload(_) => "forceload",
+        }
+    }
+
+    /// `/dock` 的参数：空为列出，数字为序号。
+    pub(crate) fn dock(args: &[&str]) -> Option<Self> {
+        match args {
+            [] => Some(Self::Dock(None)),
+            [n] => n.parse().ok().map(|n| Self::Dock(Some(n))),
+            _ => None,
         }
     }
 
@@ -193,6 +193,31 @@ impl Command {
             ["32"] => Some(Self::Gravity(Some(true))),
             _ => None,
         }
+    }
+
+    /// 换成联机时发给服务端的指令；相对坐标传送、切换类以外的由别的通道处理时返回 `None`。
+    #[must_use]
+    pub fn cheat(&self) -> Option<Cheat> {
+        Some(match *self {
+            Self::Gamemode(m) => Cheat::Gamemode(m),
+            Self::Tp(TpTarget::Spawn) => Cheat::Spawn,
+            Self::Tp(TpTarget::Home) => Cheat::Home,
+            Self::SetHome => Cheat::SetHome,
+            Self::Fly(v) => Cheat::Fly(v),
+            Self::Speed(k) => Cheat::Speed(k),
+            Self::Gravity(v) => Cheat::Gravity(v),
+            Self::TntSpeed(n) => Cheat::TntSpeed(n),
+            Self::Clear => Cheat::Clear,
+            Self::Heal(n) => Cheat::Heal(n),
+            Self::Spawnpoint => Cheat::Spawnpoint,
+            Self::Cheats(v) => Cheat::Cheats(v),
+            Self::Seed => Cheat::Seed,
+            Self::Diet => Cheat::Diet,
+            Self::Ring(RingOp::Build) => Cheat::Ring(RingCmd::Build),
+            Self::Ring(RingOp::Clear) => Cheat::Ring(RingCmd::Clear),
+            Self::Vehicle(Some(ref kind)) => return Cheat::parse("vehicle", &[kind])?,
+            _ => return None,
+        })
     }
 
     /// 是否需要作弊权限（创造模式或 `/cheats on`）。以 [`crate::SPECS`] 的标记为准。

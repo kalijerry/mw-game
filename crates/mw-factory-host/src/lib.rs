@@ -28,6 +28,8 @@ mod cover_text;
 mod craft_pump;
 mod crank;
 mod creative_use;
+mod current;
+mod docks;
 mod domains;
 mod drive;
 mod drive_chests;
@@ -60,11 +62,15 @@ mod remote_use;
 mod residency;
 mod rigs;
 mod rules;
+pub use docks::DockSpot;
 pub use mw_filter::SCRIPT_PREFIX;
 pub use rules::select_rule;
 mod save;
+mod seaport;
+mod ship_mark;
 mod site_family;
 mod site_fluid;
+mod site_hand;
 mod site_host;
 mod site_power;
 mod site_prefix;
@@ -97,6 +103,7 @@ pub use cart_mark::{CartMark, WorkshopMarks};
 pub use chest_sync::{ChestSource, ChestSync, SourceSlot, WriteBack};
 pub use circuit_link::CircuitLinks;
 pub use core_sample::{core_sample, CORE_SAMPLE_COUNT};
+pub use current::{charge_port, Current, DOCK_POWER, MOTOR_DRAW};
 pub use domains::{ENDGAME_SITE, RESOLVER, SMELTER_IO, THERMAL, VAULT_TOWER};
 pub use face_mark::FaceMark;
 pub use fuel::GeneratorFuel;
@@ -117,15 +124,17 @@ pub use mw_mod_factory::{
     cover_item, inline_item, parse_cover, parse_inline, CoverWant, InlineWant, COVER_PREFIX,
 };
 pub use mw_mod_factory::{
-    faces_item, filter_item, list_item, parse_recipe, parse_rule, recipe_item, rule_item,
-    switch_item, use_notice_code, use_notice_key, valve_item, FILTER_PREFIX, LIST_PREFIX,
-    RULE_PREFIX,
+    faces_item, filter_item, lane_item, list_item, parse_lane, parse_recipe, parse_rule,
+    recipe_item, rule_item, switch_item, use_notice_code, use_notice_key, valve_item,
+    FILTER_PREFIX, LIST_PREFIX, RULE_PREFIX,
 };
 pub use mw_mod_plant::{HallView, PortKind as PlantPort};
+pub use mw_mod_seaport::{Berth, DockStall, DockView, Voyage, MAX_ROUTE};
 pub use mw_mod_storage::PumpedReadout;
 pub use pipe_window::PipeWindow;
 pub use plan_sheet::{CellState, PlanSheet, DIAGRAM_LIMIT};
 pub use plants::is_plant_piece;
+pub use ship_mark::{ShipMark, ShipPose};
 pub use site_host::{Dismantled, SiteBinding, SiteHost, DOMAIN_PREFIX};
 pub use site_press::{SiteCommand, SiteResolver, SITE_SPEC};
 pub use state::FactoryState;

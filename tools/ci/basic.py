@@ -24,6 +24,13 @@ SLOW = ["players::deck_live::", "campus::tests::every_campus_builds_and_reopens"
 HOT = [arg for name in ("mw-world", "mw-worldgen")
        for arg in ("--config", f"profile.dev.package.{name}.opt-level=2")]
 
+# 坐标已能换成 64 位的包（#2473 起逐步加）：改到时另查一遍 64 位编译，免得又写回 32 位。
+WIDE = {
+    "root": ("mw-coord", "mw-fluidfield", "mw-player", "mw-runtime", "mw-save", "mw-telemetry", "mw-world",
+             "mw-worldgen"),
+    "client": ("mw-stream",),
+}
+
 
 def workspace_of(folder):
     head = folder.split("/", 1)[0]
@@ -67,8 +74,13 @@ def commands(step, names, known, root=ROOT):
     """一步要执行的命令。没有对应目标时不能传 --lib 或 --bins。"""
     select = [arg for name in names for arg in ("-p", name)]
     if step == "lint":
-        return [["cargo", "fmt", "--all", "--", "--check"],
+        todo = [["cargo", "fmt", "--all", "--", "--check"],
                 ["cargo", "clippy", "--locked", *select, "--all-targets", "--", "-D", "warnings"]]
+        ready = next((group for group in WIDE.values() if set(names) & set(group)), ())
+        if ready:
+            wide = [arg for name in ready for arg in ("-p", name)]
+            todo.append(["cargo", "check", "--locked", *wide, "--features", "mw-coord/wide", "--all-targets"])
+        return todo
     sources = [root / known[name][0] / "src" for name in names]
     kinds = []
     if any((s / "lib.rs").exists() for s in sources):

@@ -58,6 +58,7 @@ pub struct SiteHost {
     pub(crate) fluids: Vec<crate::site_fluid::FluidWatch>,
     pub(crate) specimens: Vec<crate::site_specimen::SpecimenWatch>,
     pub(crate) supplies: Vec<crate::site_supply::SupplyWatch>,
+    pub(crate) hands: Vec<crate::site_hand::HandWatch>,
     pub(crate) trays: std::collections::BTreeMap<BlockPos, crate::site_stock::Shelf>,
     pub(crate) spilled: Vec<mw_machine::Dropped>,
 }
@@ -109,6 +110,7 @@ impl SiteHost {
             fluids: Vec::new(),
             specimens: Vec::new(),
             supplies: Vec::new(),
+            hands: Vec::new(),
             trays: Default::default(),
             spilled: Vec::new(),
         })
@@ -210,7 +212,9 @@ impl SiteHost {
                         }
                     }
                 }
-                WorldEvent::ChunkLoaded(c) if !self.bound.is_empty() => {
+                WorldEvent::ChunkLoaded(c)
+                    if mw_world::chunk_may_have(world, c, |b| self.binding(b).is_some()) =>
+                {
                     for x in 0..CHUNK_SIZE {
                         for y in 0..CHUNK_SIZE {
                             for z in 0..CHUNK_SIZE {

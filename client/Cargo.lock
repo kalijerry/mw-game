@@ -1810,7 +1810,15 @@ dependencies = [
 name = "mw-chat"
 version = "0.2.0"
 dependencies = [
+ "mw-cheats",
  "mw-core",
+]
+
+[[package]]
+name = "mw-cheats"
+version = "0.2.0"
+dependencies = [
+ "mw-vehicle-plan",
 ]
 
 [[package]]
@@ -1911,6 +1919,10 @@ dependencies = [
 ]
 
 [[package]]
+name = "mw-coord"
+version = "0.2.0"
+
+[[package]]
 name = "mw-core"
 version = "0.2.0"
 
@@ -1974,6 +1986,7 @@ dependencies = [
  "mw-lab-neural",
  "mw-lab-occlusion",
  "mw-lab-reconstruction",
+ "mw-local-host",
  "mw-machine-ui",
  "mw-map",
  "mw-map-world",
@@ -2082,6 +2095,7 @@ dependencies = [
  "mw-mod-power",
  "mw-mod-powerplant",
  "mw-mod-research",
+ "mw-mod-seaport",
  "mw-mod-storage",
  "mw-mod-structure",
  "mw-plant-hall",
@@ -2125,6 +2139,7 @@ name = "mw-forge-ring"
 version = "0.2.0"
 dependencies = [
  "mw-motion",
+ "mw-physics",
  "mw-ring",
  "mw-space-store",
  "mw-space-walk",
@@ -2297,6 +2312,21 @@ dependencies = [
  "mw-scene",
  "mw-stream",
  "mw-world",
+]
+
+[[package]]
+name = "mw-local-host"
+version = "0.2.0"
+dependencies = [
+ "anyhow",
+ "aws-lc-rs",
+ "mw-migrate",
+ "mw-net",
+ "mw-network",
+ "mw-runtime",
+ "mw-save",
+ "mw-world",
+ "tempfile",
 ]
 
 [[package]]
@@ -2672,6 +2702,15 @@ dependencies = [
 ]
 
 [[package]]
+name = "mw-mod-seaport"
+version = "0.2.0"
+dependencies = [
+ "mw-runtime",
+ "mw-sea-lane",
+ "mw-world",
+]
+
+[[package]]
 name = "mw-mod-storage"
 version = "0.2.0"
 dependencies = [
@@ -2765,6 +2804,7 @@ dependencies = [
  "mw-actions",
  "mw-behavior",
  "mw-camera",
+ "mw-cheats",
  "mw-circuit",
  "mw-command",
  "mw-console-gateway",
@@ -2887,6 +2927,7 @@ dependencies = [
  "mw-mod-power",
  "mw-mod-powerplant",
  "mw-mod-research",
+ "mw-mod-seaport",
  "mw-mod-structure",
  "mw-mod-vault",
  "mw-mod-waypoints",
@@ -3024,6 +3065,7 @@ name = "mw-player"
 version = "0.2.0"
 dependencies = [
  "glam 0.29.3",
+ "mw-coord",
  "mw-physics",
  "mw-world",
 ]
@@ -3131,6 +3173,7 @@ dependencies = [
 name = "mw-runtime"
 version = "0.2.0"
 dependencies = [
+ "mw-coord",
  "mw-migrate",
  "mw-save",
  "mw-telemetry",
@@ -3149,6 +3192,7 @@ dependencies = [
 name = "mw-save"
 version = "0.2.0"
 dependencies = [
+ "mw-coord",
  "mw-world",
 ]
 
@@ -3178,6 +3222,10 @@ version = "0.2.0"
 dependencies = [
  "mw-world",
 ]
+
+[[package]]
+name = "mw-sea-lane"
+version = "0.2.0"
 
 [[package]]
 name = "mw-session"
@@ -3259,6 +3307,7 @@ dependencies = [
 name = "mw-stream"
 version = "0.2.0"
 dependencies = [
+ "mw-coord",
  "mw-scene",
  "mw-trace",
  "mw-world",
@@ -3278,6 +3327,7 @@ dependencies = [
 name = "mw-telemetry"
 version = "0.2.0"
 dependencies = [
+ "mw-coord",
  "mw-trace",
  "serde_json",
 ]
@@ -3439,6 +3489,9 @@ dependencies = [
 [[package]]
 name = "mw-world"
 version = "0.2.0"
+dependencies = [
+ "mw-coord",
+]
 
 [[package]]
 name = "mw-worldgen"
