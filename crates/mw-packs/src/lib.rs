@@ -124,6 +124,23 @@ pub fn charger_stock(
     let at = mw_runtime::BlockPos::new(x, y, z);
     views.get(&at).map(|v| v.stock)
 }
+/// `pos` 处的机械臂：这一级能不能用预设卡、现在选的配方；那里没有臂为 `None`。
+#[cfg(feature = "magic")]
+pub fn arm_card(
+    sim: &mw_runtime::World,
+    [x, y, z]: [mw_runtime::Coord; 3],
+) -> Option<(bool, Option<&'static str>)> {
+    let (_, views) = sim.snapshot::<mw_runtime::sites::SiteViews<ArmView>>()?;
+    let at = mw_runtime::BlockPos::new(x, y, z);
+    views.get(&at).map(|v| (v.takes_card(), v.recipe))
+}
+/// 这种方块是不是注谐机械臂。
+#[cfg(feature = "magic")]
+pub fn is_arm_block(name: &str) -> bool {
+    mw_mod_magic::ARM_BLOCKS.contains(&name)
+}
+/// 预设卡套用配方时走的站点按钮键。
+pub const ARM_CARD_KEY: &str = "arm_card:";
 /// 魔法站点的出货视图，宿主用它们登记出货盘。
 #[cfg(feature = "magic")]
 pub use mw_mod_magic::{ArmView, CoreView, ReactorView, ARM_ID, CORE_ID, REACTOR_ID};

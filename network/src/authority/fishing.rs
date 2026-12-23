@@ -94,6 +94,9 @@ pub(super) fn hook(
     if let Some(used) = super::ruin_sense::plan_use(st, views, player, pos)? {
         return Ok(Some(used));
     }
+    if let Some(used) = super::factory::layout_card::plan_use(st, views, player, pos)? {
+        return Ok(Some(used));
+    }
     if let Some(used) = super::factory::wand::plan_use(st, views, player, pos)? {
         return Ok(Some(used));
     }

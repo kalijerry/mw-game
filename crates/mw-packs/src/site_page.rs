@@ -11,6 +11,7 @@ mod apiary;
 mod bay;
 #[cfg(feature = "magic")]
 mod beam;
+mod blocks;
 #[cfg(feature = "magic")]
 mod charger;
 #[cfg(feature = "plant")]
@@ -65,6 +66,7 @@ mod wire;
 
 #[cfg(feature = "plant")]
 pub use bay::bay_page;
+pub use blocks::has_site_page;
 #[cfg(feature = "plant")]
 pub use compute::compute_page;
 #[cfg(feature = "plant")]
@@ -151,62 +153,6 @@ pub fn parse_take(key: &str) -> Option<(&str, u32)> {
     Some((item, n.parse().ok()?))
 }
 
-/// 有站点页的方块名。联机客户端据此决定右键时向服务端查询。
-pub fn has_site_page(block: &str) -> bool {
-    match block {
-        #[cfg(feature = "culture")]
-        crate::LAB_TERMINAL_BLOCK => true,
-        #[cfg(feature = "research")]
-        crate::RESEARCH_BOARD_BLOCK => true,
-        #[cfg(feature = "farm")]
-        b if farm::is_block(b) => true,
-        #[cfg(feature = "blocks")]
-        b if expedition::is_block(b) => true,
-        #[cfg(feature = "blocks")]
-        b if puzzle::is_block(b) => true,
-        #[cfg(feature = "magic")]
-        mw_mod_magic::RESEARCH_BLOCK => true,
-        #[cfg(feature = "magic")]
-        mw_mod_magic::BREW_BLOCK | mw_mod_magic::DISTILL_BLOCK | mw_mod_magic::FURNACE_BLOCK => {
-            true
-        }
-        #[cfg(feature = "magic")]
-        b if mw_mod_magic::TABLE_BLOCKS.contains(&b) => true,
-        #[cfg(feature = "magic")]
-        mw_mod_magic::ALTAR_BLOCK | mw_mod_magic::CHARGER_BLOCK => true,
-        #[cfg(feature = "magic")]
-        mw_mod_magic::SEWING_BLOCK | mw_mod_magic::ENRICH_BLOCK | mw_mod_magic::DYE_BLOCK => true,
-        #[cfg(feature = "magic")]
-        b if generator::is_block(b)
-            || beam::is_block(b)
-            || lattice::is_block(b)
-            || planter::is_block(b) =>
-        {
-            true
-        }
-        #[cfg(feature = "machine")]
-        b if endgame::is_block(b) => true,
-        #[cfg(feature = "plant")]
-        b if plant::is_block(b) || dock::is_block(b) || bay::is_block(b) => true,
-        #[cfg(feature = "plant")]
-        b if launch::is_block(b) => true,
-        #[cfg(feature = "powerplant")]
-        b if station::is_block(b) => true,
-        #[cfg(feature = "powerplant")]
-        b if part::is_block(b) => true,
-        #[cfg(feature = "magic")]
-        name if magic_net::is_block(name) => true,
-        #[cfg(feature = "husbandry")]
-        mw_mod_husbandry::WOOD_BLOCK | mw_mod_husbandry::INDUSTRIAL_BLOCK => true,
-        #[cfg(feature = "diet")]
-        mw_mod_diet::STOVE_BLOCK => true,
-        _ => {
-            let _ = block;
-            false
-        }
-    }
-}
-
 /// 描述 `pos` 处的站点；没有站点或该种类还没有页面时返回 `None`。
 pub fn describe_site(sim: &World, pos: [Coord; 3]) -> Option<SitePage> {
     #[cfg(feature = "culture")]
@@ -291,6 +237,12 @@ pub fn describe_site(sim: &World, pos: [Coord; 3]) -> Option<SitePage> {
 
 /// `pos` 处页面上键为 `key` 的按钮；页面上没有的按钮不能按。
 pub fn site_action(sim: &World, pos: [Coord; 3], key: &str) -> Option<SiteAction> {
+    // 预设卡的套用不在页面上，单独认。
+    #[cfg(feature = "magic")]
+    if let Some(id) = key.strip_prefix(crate::ARM_CARD_KEY) {
+        let takes = crate::arm_card(sim, pos).is_some_and(|(takes, _)| takes);
+        return takes.then(|| magic::card_action(id));
+    }
     describe_site(sim, pos)?
         .actions
         .into_iter()
