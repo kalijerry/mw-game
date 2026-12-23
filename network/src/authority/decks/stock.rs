@@ -130,6 +130,12 @@ impl AuthorityState {
         cause: Cause<'_>,
         feet: [f64; 3],
     ) -> Result<()> {
+        self.raise_garden_ring(feet)?;
+        self.commit_decks(Some(cause), &Default::default(), Vec::new())
+    }
+
+    /// 放下大环并返回编号，由紧接着的 `commit_decks` 写进日志。
+    pub(in crate::authority) fn raise_garden_ring(&mut self, feet: [f64; 3]) -> Result<SpaceKey> {
         let blocks = self.named_blocks()?;
         let ahead = GardenRing::ahead(feet, &blocks).map_err(|e| anyhow!(e))?;
         let now = i64::try_from(self.world.now_ms()).unwrap_or(i64::MAX);
@@ -149,7 +155,7 @@ impl AuthorityState {
         decks.rings.insert(key, ring);
         decks.logged.insert(key);
         decks.pending.push(Delta::Garden(key, note));
-        self.commit_decks(Some(cause), &Default::default(), Vec::new())
+        Ok(key)
     }
 
     /// 拆掉全部现成大环，上面的方块一起消失。
