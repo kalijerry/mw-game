@@ -32,6 +32,15 @@ impl Cell {
             top_mm,
         }
     }
+
+    /// 从格底往上挡住身体多高，毫米；液体按整格挡，空处是 0。
+    pub const fn blocks_mm(&self) -> i32 {
+        match self {
+            Self { liquid: true, .. } => 1_000,
+            Self { solid: true, .. } => self.top_mm,
+            _ => 0,
+        }
+    }
 }
 
 /// 按格查地形；区块没载入返回 `None`。

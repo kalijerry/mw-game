@@ -4,7 +4,7 @@ use mw_runtime::Coord;
 use super::ai::AiOutput;
 use super::data::{weapon_damage, weapon_knockback, MOB_SPEC};
 use super::driver::{CombatHost, Strike};
-use super::ground::{Cell, Ground};
+use super::ground::Ground;
 use mw_combat::{
     blast_impulse, combine_knockback_vel, knockback_steps, melee_impulse, on_ground,
     step_knockback_body, KNOCKBACK_STEP_MS, KNOCKBACK_STUN_MS, MELEE_INVULN_MS,
@@ -191,13 +191,7 @@ impl CombatHost {
         pose: ActorPose,
         g: &dyn Ground,
     ) -> Option<(ActorPose, bool)> {
-        let tops = |c: [Coord; 3]| {
-            g.cell(c).map(|cell| match cell {
-                Cell { liquid: true, .. } => 1_000,
-                Cell { solid: true, .. } => cell.top_mm,
-                _ => 0,
-            })
-        };
+        let tops = |c: [Coord; 3]| g.cell(c).map(|cell| cell.blocks_mm());
         let mut track = match self.kb.knocked.get(&id) {
             Some(t) => *t,
             // 脚下空了（挖掉了地面、走下台阶、读档时正在半空）就接手，本步起下落。
