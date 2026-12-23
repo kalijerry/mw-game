@@ -107,8 +107,8 @@ impl Film {
             // 和游戏一样每帧送：换渲染原点后体素网格要重写。
             out.camera.eye = frame.eye;
             crate::voxel_view::upload(gpu, game, &mut out);
-            let level = [frame.eye.as_vec3(), frame.forward];
-            blasts.update(game, &out.fx_events, &settings, level, 1. / self.rate);
+            let (eye, level) = (frame.eye, frame.forward);
+            blasts.update(game, &out.fx_events, &settings, eye, level, 1. / self.rate);
             frame.forward = blasts.shake(&settings, frame.forward, frame.up);
             moving.debris = blasts.meshes(game);
             // 机器、掉落物和生物也跟着动。

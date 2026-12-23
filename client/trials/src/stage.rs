@@ -16,7 +16,8 @@ pub fn build(id: &str, dir: &Path) -> Result<(), String> {
     std::fs::create_dir_all(dir).map_err(|e| e.to_string())?;
     let setup = match trial.scene {
         Scene::Vista(vista) => return mw_showcase::vista::build(vista, dir),
-        Scene::Flat(setup) | Scene::Sweep(setup) => setup,
+        Scene::Hosted(hosted) => return crate::hosted::build(hosted, dir),
+        Scene::Flat(setup) => setup,
     };
     let cfg = StreamConfig {
         radius_h: 3,

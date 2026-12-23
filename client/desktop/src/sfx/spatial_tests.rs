@@ -22,7 +22,7 @@ fn emit_splash_at(
     log: &Rc<RefCell<Vec<Play>>>,
     out: &mut mw_play::FrameOutput,
     pitch: f32,
-    at: [f32; 3],
+    at: [f64; 3],
 ) -> Play {
     sfx.mixer.tick(1000);
     log.borrow_mut().clear();
@@ -53,7 +53,7 @@ fn enclosure_distinguishes_open_sky_floor_roof_room_and_non_solid() {
         "水不计入封闭度"
     );
     assert_eq!(
-        surroundings::enclosure([f32::NAN, 0.0, 0.0], |_| Some(Surface::Stone)),
+        surroundings::enclosure([f64::NAN, 0.0, 0.0], |_| Some(Surface::Stone)),
         0.0,
         "非法坐标回退为零"
     );
@@ -134,7 +134,7 @@ fn update_forwards_pitch_enclosure_and_spatial_mode_to_plays() {
         Some(AIR),
         "测试眼位所在区块应已加载且为空气"
     );
-    let above = [eye[0], eye[1] + 5.0, eye[2]];
+    let above = [eye[0], eye[1] + 5.0, eye[2]].map(f64::from);
 
     let mut settings = mw_ui::Settings::default();
     settings.audio.spatial_mode = SpatialAudioMode::Binaural;

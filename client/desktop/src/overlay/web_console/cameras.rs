@@ -67,12 +67,12 @@ impl Cameras {
 
 /// 自己是匿名轮廓，生物按种类上色。
 fn actors(game: &VoxelGame) -> Vec<CameraActor> {
-    let at = |feet: [f32; 3], kind| CameraActor {
+    let at = |feet: [f64; 3], kind| CameraActor {
         pos: feet.map(|v| (v * 32.0).floor() as Coord),
         kind,
     };
     let feet = game.player().body.pos;
-    std::iter::once(at(feet.as_vec3().to_array(), CameraActorKind::Player))
+    std::iter::once(at(feet.to_array(), CameraActorKind::Player))
         .chain(
             game.actor_instances(1.0)
                 .into_iter()

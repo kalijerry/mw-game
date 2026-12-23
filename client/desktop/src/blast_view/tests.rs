@@ -31,9 +31,9 @@ fn a_pile_is_measured_from_the_corner_that_went_first() {
     let inside = |p: CellVec| p.cmpge(CellVec::ZERO).all() && p.cmplt(CellVec::new(10, 4, 6)).all();
     let whole = pile(CellVec::ZERO, &|p| p != CellVec::ZERO && inside(p));
     assert_eq!(whole.charges, 240.);
-    assert_eq!(whole.middle, Vec3::new(5., 2., 3.));
+    assert_eq!(whole.middle, DVec3::new(5., 2., 3.));
     let alone = pile(CellVec::ZERO, &|_| false);
-    assert_eq!((alone.charges, alone.middle), (1., Vec3::splat(0.5)));
+    assert_eq!((alone.charges, alone.middle), (1., DVec3::splat(0.5)));
 }
 
 #[test]
@@ -43,8 +43,8 @@ fn without_the_top_tier_common_particles_keep_the_job() {
     let events = [FxEvent::Boom {
         boom: Box::new(boom(1, 1)),
     }];
-    let camera = [Vec3::ZERO, Vec3::X];
-    view.update(&game, &events, &Settings::default(), camera, 0.1);
+    let settings = Settings::default();
+    view.update(&game, &events, &settings, DVec3::ZERO, Vec3::X, 0.1);
     assert!(!view.active() && view.chips.count() == 0);
     assert_eq!(view.shake(&Settings::default(), Vec3::X, Vec3::Y), Vec3::X);
 }
@@ -57,7 +57,7 @@ fn shaking_can_be_switched_off() {
         ..BlastView::default()
     };
     let blast = Blast {
-        at: Vec3::ZERO,
+        at: DVec3::ZERO,
         charges: 1.,
     };
     view.stage

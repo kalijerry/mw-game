@@ -52,7 +52,7 @@ pub use crate::player_record::{PlayerRecord, PlayerRecordLoad, RecordSource, PLA
 pub use crate::registry_setup::{
     build_physics_with, default_blocks, default_items, physics_registry,
 };
-pub use crate::remote::{decode_server_inventory, RemoteClick, RemoteCmd, Tell};
+pub use crate::remote::{decode_server_inventory, RemoteClick, RemoteCmd, RemoteEnchant, Tell};
 pub use crate::remote_life::{RemoteActor, RemoteDrop};
 pub use crate::saving_meta::SaveNotice;
 pub use crate::sculpt::{RemoteSculpt, SculptBrushRequest, SculptRequest};

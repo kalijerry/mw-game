@@ -161,7 +161,7 @@ fn breaking_vehicle_block_plays_wood_dig_and_break_at_world_pos() {
         .expect("在载具上放置木头应播放木质放置音效");
     let place_at = place_play.at.expect("放置音效须带三维声源位置");
     assert!(
-        (glam::Vec3::from_array(place_at) - center).length() < 1.8,
+        (glam::DVec3::from_array(place_at).as_vec3() - center).length() < 1.8,
         "放置声源应位于载具方块主世界位置附近: at={place_at:?}, center={center:?}"
     );
     log.borrow_mut().clear();
@@ -197,7 +197,7 @@ fn breaking_vehicle_block_plays_wood_dig_and_break_at_world_pos() {
         .cloned()
         .expect("瞬破载具木板应播放木质破坏音效");
     let at = break_play.at.expect("破坏音效须带三维声源位置");
-    let dist = (glam::Vec3::from_array(at) - center).length();
+    let dist = (glam::DVec3::from_array(at).as_vec3() - center).length();
     assert!(
         dist < 1.5,
         "声源应位于载具方块主世界位置附近: at={at:?}, center={center:?}"

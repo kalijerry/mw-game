@@ -72,7 +72,7 @@ impl TapBuffer {
     }
 
     /// 记录一条被混音器丢弃的提示（不保存世界坐标）。
-    pub fn record_dropped(&mut self, cue: Cue, listener: Option<[f32; 3]>, muted: bool) {
+    pub fn record_dropped(&mut self, cue: Cue, listener: Option<[f64; 3]>, muted: bool) {
         let key = cue.sound.key();
         self.anomalies.on_dropped(self.sim_tick, &key);
         self.push_cue(AudioCue {

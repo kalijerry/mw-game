@@ -164,7 +164,7 @@ impl Sfx {
         self.backend.advance_ms((dt * 1000.0) as u32, &self.mixer);
         let body = &game.player().body;
         let at = body.pos;
-        let eye = (at + DVec3::Y).as_vec3().to_array();
+        let eye = (at + DVec3::Y).to_array();
         self.mixer.set_listener(Some(eye));
         self.mixer.set_look(out.camera.yaw, out.camera.pitch);
         let probe = |p| {
@@ -232,7 +232,7 @@ impl Sfx {
                 body.crouching,
                 ground,
             ) {
-                self.emit(cue.at(at.as_vec3().to_array()));
+                self.emit(cue.at(at.to_array()));
             }
         }
         if !body.on_ground {
