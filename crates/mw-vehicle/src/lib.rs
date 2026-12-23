@@ -21,6 +21,7 @@ mod aero;
 mod aero_drag;
 mod body;
 mod cell;
+mod centers;
 mod craft;
 mod damage;
 mod deck;
@@ -39,6 +40,7 @@ mod roster;
 mod sampling;
 mod seal;
 mod skin;
+mod telemetry;
 mod terrain;
 mod tune;
 mod wheel;
@@ -49,6 +51,10 @@ pub use aero::{
     DEFAULT_OSWALD_E, FLAT_PLATE_CD, FLAT_PLATE_CL, FOIL_CD0,
 };
 pub use cell::{Cell, Cell3, Part, DIRS};
+pub use centers::{
+    sum_forces_and_torques, torque_about, ForceCenter, ForceSample, PhysicalCenters,
+    VehicleTelemetry,
+};
 pub use craft::{CraftId, Memory, Status};
 pub use deck::{DeckContactReport, RingDeck};
 pub use drive::Controls;

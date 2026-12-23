@@ -13,6 +13,7 @@ mod kits;
 mod lean;
 mod online;
 mod online_edit;
+mod online_telemetry;
 mod outside;
 mod park;
 mod pieces;

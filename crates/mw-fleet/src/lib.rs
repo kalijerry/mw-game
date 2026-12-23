@@ -8,7 +8,7 @@
 //!
 //! - 空间表 [`Spaces`] 由宿主持有，大环等别的空间也在里面；本包只动自己记过的空间。
 //! - 车头由出发时的 [`Heading`] 决定，方块在空间里的坐标不转。
-//! - [`Fleet::step`] 只看游戏时间，每秒 60 步。落后太多时丢掉多余的步数，不会越追越慢。
+//! - [`Fleet::step`] 只看游戏时间，每秒 120 步（与 `mw_physics::PHYSICS_HZ` 对齐）。落后太多时丢掉多余的步数，不会越追越慢。
 //! - 载具周围有区块没加载时冻结在原地，加载后原样继续。
 //! - 联机时客户端不调用 [`Fleet::step`]，由 [`Playback`] 照服务端给的姿态摆放；
 //!   自己开的那辆先在本机用同一套物理走，再和服务端对齐。
@@ -44,6 +44,7 @@ mod rehome;
 mod run;
 mod seen;
 mod slip;
+mod telemetry;
 
 pub use bodies::orphans;
 pub use catalog::{
@@ -62,12 +63,18 @@ pub use lead::Scene;
 pub use loose::LOOSE_MOST;
 pub use mirror::Playback;
 pub use moving::{Gear, Moving};
-pub use note::{decode_note, VehicleNote, NOTE_VERSION};
+pub use note::{decode_note, extract_hydro, HydroNote, VehicleNote, NOTE_VERSION};
 pub use park::{Cleared, Parked, Stuck};
 pub use pocket::{pocket, pocketed, PINNED};
 pub use run::Outcome;
 pub use seen::{DeckEdit, RiderView, VehicleAsk, VehicleBlocks, VehicleFrame, VehicleView};
+pub use telemetry::TelemetryView;
 // 宿主接线要用到的上下游类型。
-pub use mw_physics::{FrameSample, GravitySample, PhysicsError, UniformGravity};
+pub use mw_physics::{
+    DimensionId, FrameSample, GravitySample, PhysicsError, UniformGravity, FIXED_DT, PHYSICS_HZ,
+};
 pub use mw_space_store::{Moved, Place, SpaceKey, Spaces};
-pub use mw_vehicle::{Controls, DeckContactReport, OriginAndCenter, RingDeck, Status, Tune};
+pub use mw_vehicle::{
+    Controls, DeckContactReport, ForceCenter, OriginAndCenter, PhysicalCenters, RingDeck, Status,
+    Tune, VehicleTelemetry,
+};
