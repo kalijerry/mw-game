@@ -5,7 +5,7 @@
 use crate::fleet::Fleet;
 use crate::pocket::pocket;
 use mw_space_store::SpaceKey;
-use mw_world::BlockPos;
+use mw_world::{BlockPos, Coord};
 
 /// 两个口面对面时最多隔多远，格。
 const GAP: f64 = 1.5;
@@ -95,8 +95,8 @@ impl Placed {
     }
 }
 
-fn lip(cell: [i32; 3], way: [f64; 3]) -> [f64; 3] {
-    [0, 1, 2].map(|i| f64::from(cell[i]) + 0.5 + way[i] * 0.5)
+fn lip(cell: [Coord; 3], way: [f64; 3]) -> [f64; 3] {
+    [0, 1, 2].map(|i| cell[i] as f64 + 0.5 + way[i] * 0.5)
 }
 
 fn sub(a: [f64; 3], b: [f64; 3]) -> [f64; 3] {
@@ -149,7 +149,7 @@ impl Fleet {
             for (_, other) in ports[i + 1..].iter().filter(|(k, _)| k != key) {
                 add(port, other);
             }
-            let mid = [0, 1, 2].map(|i| (port.lip[i] + port.way[i]).floor() as i32);
+            let mid = [0, 1, 2].map(|i| (port.lip[i] + port.way[i]).floor() as Coord);
             let mid = BlockPos::new(mid[0], mid[1], mid[2]);
             let near = (0..125).map(|n| mid.offset([n % 5 - 2, n / 25 - 2, n / 5 % 5 - 2]));
             for at in near {
@@ -182,9 +182,10 @@ impl Fleet {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use mw_world::coord;
 
     fn placed(cell: [i32; 3], toward: [i32; 3], trade: Trade) -> Placed {
-        let at = BlockPos::new(cell[0], cell[1], cell[2]);
+        let at = BlockPos::new(coord(cell[0]), coord(cell[1]), coord(cell[2]));
         Placed::ground(at, Mouth { toward, trade })
     }
 

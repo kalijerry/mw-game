@@ -3,14 +3,14 @@ mod common;
 use common::{Yard, FLOOR};
 use mw_fleet::{Controls, Heading, Kit, SpaceKey};
 use mw_motion::Pose;
-use mw_world::{BlockId, BlockPos, BlockRegistry, Chunk, ChunkPos, AIR};
+use mw_world::{coord, BlockId, BlockPos, BlockRegistry, Chunk, ChunkPos, AIR};
 
 fn deploy(y: &mut Yard, z: i32) -> SpaceKey {
     let plan = mw_vehicle_plan::plan("plane").unwrap();
     let lookup = |n: &str| y.registry.lookup(n);
     let kit = Kit::build(plan.cells(), plan.core(), &lookup).unwrap();
     let free = |b: BlockId| b == AIR;
-    let at = (BlockPos::new(0, FLOOR + 1, z), Heading::North);
+    let at = (BlockPos::new(0, coord(FLOOR + 1), coord(z)), Heading::North);
     y.fleet
         .deploy(&y.world, &mut y.spaces, &y.catalog, &kit, at, &free)
         .unwrap()
@@ -25,11 +25,11 @@ fn runway() -> Yard {
             for h in -1..12 {
                 let at = ChunkPos::new(x, h, z);
                 if y.world.chunk(at).is_none() {
-                    let land = (h + 1) * 16 <= FLOOR + 1;
+                    let land = (h + 1) * 16 <= coord(FLOOR + 1);
                     let mut c = Chunk::filled(if land { grass } else { AIR });
-                    if !land && h * 16 <= FLOOR {
+                    if !land && h * 16 <= coord(FLOOR) {
                         for i in 0..256 {
-                            for v in 0..=FLOOR - h * 16 {
+                            for v in 0..=coord(FLOOR) - h * 16 {
                                 c.set(BlockPos::new(i % 16, v, i / 16).local(), grass);
                             }
                         }
