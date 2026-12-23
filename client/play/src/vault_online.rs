@@ -165,6 +165,29 @@ impl VoxelGame {
         crate::vault_disks::item_bulk_notice(layers, name.as_deref(), used, cap, void_overflow)
     }
 
+    /// 手持盘右键盘架时为真：不开窗口，直接插盘。
+    pub fn online_rack_takes(
+        &self,
+        pos: mw_world::BlockPos,
+        held: Option<mw_items::ItemStack>,
+    ) -> bool {
+        let rack = self.registry().lookup("base:vault_rack");
+        rack.is_some()
+            && self.dim.streamer.world().block(pos) == rack
+            && held.is_some_and(|h| crate::vault_disks::stack_disk(self.items(), h).is_some())
+    }
+
+    /// 按盘架内容挑第一个空盘位，连同给玩家的提示；没有空位时只有提示。
+    pub fn online_disk_bay(
+        &self,
+        bays: &[Option<mw_vault_host::RemoteDisk>],
+    ) -> (Option<u8>, String) {
+        match bays.iter().position(Option::is_none) {
+            Some(bay) => (Some(bay as u8), crate::i18n::tr("play.vault.disk_inserted")),
+            None => (None, crate::i18n::tr("play.vault.rack_full")),
+        }
+    }
+
     /// 右键的是单品巨库控制器时，给出指定物品的命令和给玩家的提示。
     ///
     /// 控制器没有窗口：空手或手持带附加数据的物品时命令为空，只提示做法。

@@ -61,6 +61,12 @@ impl VoxelUi {
                     self.refresh_orders(game);
                     return;
                 }
+                if game.online_rack_takes(pos, held) {
+                    let slot = self.ui.with_survival(|s| s.inv.selected);
+                    self.online_terminal.insert_disk(pos, slot as u16);
+                    self.refresh_orders(game);
+                    return;
+                }
                 match game.online_bulk_lock(pos, held) {
                     Some((item, notice)) => {
                         if item.is_some() {

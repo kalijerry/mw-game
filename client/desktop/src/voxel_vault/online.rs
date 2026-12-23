@@ -20,6 +20,8 @@ pub(crate) struct OnlineTerminal {
     port: Option<BlockPos>,
     /// 刚才点导出口时手上拿着东西。
     asked: bool,
+    /// 手持盘右键了盘架，等盘架内容到了再插：盘架位置和背包格。
+    disk: Option<(BlockPos, u16)>,
     /// 正开着的终端：位置、查询条件、最近一次内容。
     open: Option<(BlockPos, VaultFilter, TerminalView)>,
     /// 等着发给服务端的操作。
@@ -55,6 +57,12 @@ impl OnlineTerminal {
             let op = VaultOp::Gear(mw_net::GearOp::BulkVoid);
             self.ops.push(([pos.x, pos.y, pos.z], op));
         }
+        self.port = Some(pos);
+    }
+
+    /// 先问一次盘架哪格空着。
+    pub(super) fn insert_disk(&mut self, pos: BlockPos, slot: u16) {
+        self.disk = Some((pos, slot));
         self.port = Some(pos);
     }
 
@@ -115,6 +123,24 @@ impl VoxelUi {
 
     pub(crate) fn take_port_query(&mut self) -> Option<BlockPos> {
         self.online_terminal.port.take()
+    }
+
+    /// 盘架内容到了：正等着插这台时，返回要插的背包格。
+    pub(crate) fn take_disk_insert(&mut self, pos: BlockPos) -> Option<u16> {
+        let waiting = self.online_terminal.disk.filter(|d| d.0 == pos);
+        if waiting.is_some() {
+            self.online_terminal.disk = None;
+        }
+        waiting.map(|d| d.1)
+    }
+
+    pub(crate) fn push_disk_insert(&mut self, pos: BlockPos, slot: u16, bay: u8) {
+        let op = VaultOp::Gear(mw_net::GearOp::RackInsert {
+            slot,
+            bay,
+            disk: mw_net::Carried::default(),
+        });
+        self.online_terminal.ops.push(([pos.x, pos.y, pos.z], op));
     }
 
     /// 本帧要发的操作。
