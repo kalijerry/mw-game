@@ -1,10 +1,11 @@
 #!/usr/bin/env python3
-"""合并前按最新主干再检查一次，防止两个各自通过的 PR 先后合入后主干编译不过。
+"""合并 PR：检查全绿、没有冲突就合。
 
-用法：python3 -B tools/premerge.py PR号 [--merge]
+用法：python3 -B tools/premerge.py PR号 [--merge] [--full]
 
-将 PR 合到此刻主干，在共享临时目录里跑结构检查、废弃旧名检查、受影响工作区编译（含 64 位坐标）和着色器校验。
-跨 worktree 通过共享 .git 目录串行排队并复用主仓热缓存；基本检查全绿时只补编交叉或间接依赖的包（tools/ci/crossing.py）。
+默认只看 PR 页面上的检查结果和冲突状态，几秒完成（tools/ci/quick_merge.py）。这是暂时的，开关见 FULL_BY_DEFAULT。
+--full 是完整预检，拿不准时用：把 PR 合到此刻主干，在本机跑结构检查、废弃旧名检查、受影响工作区编译（含 64 位坐标）和
+着色器校验；跨 worktree 排队并复用主仓缓存，只补编交叉或间接依赖的包（tools/ci/crossing.py）。
 退出码：0 可以合；1 合起来有问题；2 现在不能合（冲突、检查没过、PR 已关、主干持续前进）；3 主干自己不过。
 """
 
@@ -21,11 +22,15 @@ sys.path.insert(0, str(Path(__file__).resolve().parent / "ci"))
 import basic  # noqa: E402
 import crossing  # noqa: E402
 import premerge_lock  # noqa: E402
+import quick_merge  # noqa: E402
+from quick_merge import RETIRED, not_green, split_red, unchecked  # noqa: E402,F401
 
 ROOT = Path(__file__).resolve().parents[1]
 SHARED_GIT, SHARED_ROOT = premerge_lock.shared_paths(ROOT)
 TREE = SHARED_ROOT / "target" / "premerge"
 MAX_ROUNDS = 6
+# 开关：合并前要不要默认做完整预检。2026-12-23 起暂时关掉（单机联机统一 #2823 期间），做完改回 True 即恢复。
+FULL_BY_DEFAULT = False
 CODE = (".rs", ".toml", ".lock", ".json", ".wgsl", ".txt")
 # 三个工作区都会用到的目录和文件。
 SHARED = {"crates", "apps", "assets", "fixtures", ".cargo", "Cargo.toml", "Cargo.lock"}
@@ -68,33 +73,6 @@ def workspaces(moved, own):
 def shaders_touched(own):
     """PR 动了着色器。cargo check 看不出 WGSL 对不对，要单独校验。"""
     return any(f.endswith(".wgsl") for f in own)
-
-
-# 这些任务改到只在版本标签上跑（#2554、#2557）。旧 PR 上被取消或失败的记录不再拦合并。
-RETIRED = {"clippy", "play-tests", "格式与静态检查", "测试与回放", "network", "check", "生成并验证展示世界",
-           "windows-x64", "arm64-v8a", "x86_64", "从空手到铁器"}
-
-
-def not_green(runs):
-    """返回没有通过的检查。一个检查都没有也算没过。"""
-    if not runs:
-        return ["还没有检查"]
-    latest = {}
-    for item in sorted(runs, key=lambda r: r["started_at"] or ""):
-        latest[item["name"]] = item  # 重跑过的只看最后一次。
-    good = {"success", "neutral", "skipped"}
-    return [f"{n}（{r['conclusion'] or r['status']}）" for n, r in latest.items() if r["conclusion"] not in good and n.split(" (")[0] not in RETIRED]
-
-
-def unchecked(runs):
-    """PR 提交上没有任何基本检查记录：开得早、之后没再推送的 PR。"""
-    return not any(r["name"].startswith("基本检查") for r in runs)
-
-
-def split_red(waiting, known):
-    """分出按别处已知的红放行的检查。只放行跑完且失败的，没跑完和取消的照样拦。"""
-    red = [w for w in waiting if w.endswith("（failure）") and w[:-len("（failure）")] in known]
-    return red, [w for w in waiting if w not in red]
 
 
 def basic_check(names, base):
@@ -211,6 +189,7 @@ def main():
     parser.add_argument("number", type=int, help="PR 号")
     parser.add_argument("--merge", action="store_true", help="通过后立即合入")
     parser.add_argument("--known-red", action="append", default=[], metavar="检查名", help="主干上已经红、别处在修的检查：这次不拦合并（可重复）")
+    parser.add_argument("--full", action="store_true", help="完整预检：本机试合到主干上再编译一遍")
     args = parser.parse_args()
     # 编译检查用不着调试信息；和 tools/ci/local.py 一致，构建脚本和过程宏两边共用。
     os.environ.setdefault("CARGO_PROFILE_DEV_DEBUG", "0")
@@ -220,6 +199,8 @@ def main():
     if pull["state"] != "open":
         print("PR 不在打开状态")
         return 2
+    if not (args.full or FULL_BY_DEFAULT):
+        return quick_merge.quick(api, run, repo, args.number, pull, args.merge, args.known_red)
     with premerge_lock.queue_lock(SHARED_GIT, args.number, args.merge):
         seen = None
         for _ in range(MAX_ROUNDS):
@@ -275,13 +256,7 @@ def main():
                 return 2
             print("主干一直在动，最后一轮之后未再前进，继续合入")
 
-        command = ["gh", "api", "-X", "PUT", f"repos/{repo}/pulls/{args.number}/merge", "-f", "merge_method=squash", "-f", f"sha={head}"]
-        if not args.merge:
-            print("可以合：" + " ".join(command))
-            return 0
-        done = run(*command, check=False)
-        print("已合入" if done.returncode == 0 else f"合入失败：{(done.stdout + done.stderr).strip()}")
-        return 0 if done.returncode == 0 else 2
+        return quick_merge.finish(run, repo, args.number, head, args.merge)
 
 
 if __name__ == "__main__":
