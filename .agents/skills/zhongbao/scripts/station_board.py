@@ -6,6 +6,7 @@ from datetime import datetime, timezone
 import json
 from pathlib import Path
 import sys
+import tempfile
 
 ACTIVE_STATUSES = {"ASSIGNED", "DEVELOPING", "REWORK", "REVIEWING", "WAITING_CI", "READY_MERGE"}
 ALL_STATUSES = ACTIVE_STATUSES | {"SPECIAL", "MERGED", "CLOSED", "DROPPED"}
@@ -25,9 +26,14 @@ def load_state(path):
 def save_state(path, state):
     p = Path(path)
     p.parent.mkdir(parents=True, exist_ok=True)
-    tmp = p.with_suffix(p.suffix + ".tmp")
-    tmp.write_text(json.dumps(state, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    with tempfile.NamedTemporaryFile("w", encoding="utf-8", dir=p.parent, prefix=f".{p.name}.", delete=False) as tf:
+        tf.write(json.dumps(state, ensure_ascii=False, indent=2) + "\n")
+        tmp = Path(tf.name)
     tmp.replace(p)
+
+
+def md_cell(value):
+    return str(value or "-").replace("\r", " ").replace("\n", " ").replace("|", r"\|")
 
 
 def new_order(issue, title="", rider="", status="SPECIAL", note=""):
@@ -38,6 +44,8 @@ def new_order(issue, title="", rider="", status="SPECIAL", note=""):
 
 
 def cmd_init(args):
+    if args.max_riders < 1:
+        sys.exit("max-riders 必须 >= 1")
     p = Path(args.state)
     if p.is_file() and not args.force:
         print(json.dumps({"initialized": False, "state": str(p), "orders": len(load_state(p)["orders"])}, ensure_ascii=False))
@@ -114,7 +122,7 @@ def cmd_show(args):
         print("| Issue | 状态 | 骑手 | 复核 | PR | 返工 | 备注 |\n| :--- | :--- | :--- | :--- | :--- | :---: | :--- |")
         for o in rows:
             pr_txt = f"#{o['pr']}" if o.get("pr") else "-"
-            print(f"| #{o['issue']} | {o['status']} | {o.get('rider') or '-'} | {o.get('reviewer') or '-'} | {pr_txt} | {o.get('retries', 0)} | {o.get('note') or '-'} |")
+            print(f"| #{o['issue']} | {o['status']} | {md_cell(o.get('rider'))} | {md_cell(o.get('reviewer'))} | {pr_txt} | {o.get('retries', 0)} | {md_cell(o.get('note'))} |")
         print()
     return 0
 

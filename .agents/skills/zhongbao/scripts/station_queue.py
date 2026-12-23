@@ -130,8 +130,7 @@ def classify_issue(issue, pr_map, claim_l, special_labels, special_issues, me):
 
 
 def cmd_scan(args):
-    me = self_login(args.self_login)
-    claim_l = args.claim_label.lower()
+    me, claim_l = self_login(args.self_login), args.claim_label.lower()
     special_labels = DEFAULT_SPECIAL_LABELS | {s.lower() for s in args.special_label}
     issues = json.loads(run_cmd(
         "gh", "issue", "list", "--state", "open", "--limit", str(args.limit),
@@ -141,6 +140,9 @@ def cmd_scan(args):
         "gh", "pr", "list", "--state", "open", "--limit", str(args.limit),
         "--json", "number,title,headRefName,body,isDraft,url",
     ).stdout)
+    for kind, rows in (("Open Issues", issues), ("Open PRs", prs)):
+        if len(rows) >= args.limit:
+            print(f"警告：{kind} 返回数达到上限 {args.limit}，可能存在截断（请调大 --limit）", file=sys.stderr)
     pr_map = linked_issues(prs)
     buckets = {k: [] for k in (
         "ready_orders", "special_handling", "in_progress_pr",
@@ -180,9 +182,15 @@ def cmd_claim(args):
     ).stdout)
     if issue.get("state") != "OPEN":
         sys.exit(f"拒绝认领：Issue #{args.issue} 当前状态为 {issue.get('state')}")
-    prs = json.loads(run_cmd("gh", "pr", "list", "--state", "open", "--limit", "100", "--json", "number,headRefName,body").stdout)
-    bucket, item = classify_issue(issue, linked_issues(prs), args.label.lower(), DEFAULT_SPECIAL_LABELS, set(), me)
-    if bucket in ("skipped_non_order", "skipped_other_claimed", "skipped_assigned", "in_progress_pr"):
+    prs = json.loads(run_cmd("gh", "pr", "list", "--state", "open", "--limit", str(args.limit), "--json", "number,headRefName,body").stdout)
+    if len(prs) >= args.limit:
+        print(f"警告：Open PRs 返回数达到上限 {args.limit}，关联 PR 检测可能截断（请调大 --limit）", file=sys.stderr)
+    special_labels = DEFAULT_SPECIAL_LABELS | {s.lower() for s in args.special_label}
+    bucket, item = classify_issue(issue, linked_issues(prs), args.label.lower(), special_labels, set(), me)
+    blocked = {"skipped_non_order", "skipped_other_claimed", "skipped_assigned", "in_progress_pr"}
+    if not args.allow_special:
+        blocked.add("special_handling")
+    if bucket in blocked:
         sys.exit(f"拒绝认领：Issue #{args.issue} {item['reason']}")
     already = item["claimed_by_self"]
     if not already:
@@ -237,7 +245,7 @@ def main():
     p_scan.add_argument("--special-label", action="append", default=[])
     p_scan.add_argument("--special-issue", type=int, action="append", default=[])
     p_scan.add_argument("--self-login", default="")
-    p_scan.add_argument("--limit", type=int, default=100)
+    p_scan.add_argument("--limit", type=int, default=500)
     p_scan.add_argument("--format", choices=("json", "table"), default="json")
     p_scan.set_defaults(func=cmd_scan)
 
@@ -245,6 +253,9 @@ def main():
     p_claim.add_argument("issue", type=int)
     p_claim.add_argument("--label", default="HOTXIANG")
     p_claim.add_argument("--description", default="HOTXIANG 认领，避免重复开发")
+    p_claim.add_argument("--special-label", action="append", default=[])
+    p_claim.add_argument("--allow-special", action="store_true")
+    p_claim.add_argument("--limit", type=int, default=500)
     p_claim.add_argument("--self-login", default="")
     p_claim.set_defaults(func=cmd_claim)
 
