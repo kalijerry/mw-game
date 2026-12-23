@@ -3,10 +3,10 @@
 use super::super::AuthorityService;
 use crate::dimension::DimScope;
 use crate::snapshot::Transfer;
-use crate::sync::{batch, is_identity_blocks, LocalTables, SyncService, View};
+use crate::sync::{batch, local_mapping, LocalTables, SyncService, View};
 use crate::RequestError;
 use anyhow::Result;
-use mw_world::{BlockRegistry, ChunkPos, NameTable};
+use mw_world::{BlockRegistry, ChunkPos, IdRemap, NameTable};
 use std::sync::Arc;
 use std::time::Duration;
 use tokio::io::{AsyncRead, AsyncReadExt};
@@ -91,7 +91,7 @@ impl AuthorityService {
     ) -> Result<Vec<Result<(Transfer, View)>>> {
         let positions: Vec<_> = wanted.iter().map(|&(p, _)| p).collect();
         let loads = self.load_batch(ticket, scope, &positions).await?;
-        let mut last_identity: Option<(Arc<NameTable>, bool)> = None;
+        let mut mapping: Option<(Arc<NameTable>, Option<IdRemap>)> = None;
         let mut out = Vec::with_capacity(wanted.len());
         for (&(pos, base), load) in wanted.iter().zip(loads) {
             let one = (|| {
@@ -102,16 +102,13 @@ impl AuthorityService {
                 if let Some(prev) = base.filter(|v| v.matches_publication(&pub_)) {
                     return Ok((Transfer::Unchanged, prev.clone()));
                 }
-                let identity = match &last_identity {
-                    Some((cached, same)) if Arc::ptr_eq(cached, pub_.names()) => *same,
-                    _ => {
-                        let same = is_identity_blocks(pub_.names(), blocks);
-                        last_identity = Some((Arc::clone(pub_.names()), same));
-                        same
-                    }
-                };
+                let names = pub_.names();
+                if !matches!(&mapping, Some((cached, _)) if Arc::ptr_eq(cached, names)) {
+                    mapping = Some((Arc::clone(names), local_mapping(names, blocks)));
+                }
+                let mapping = mapping.as_ref().and_then(|(_, m)| m.as_ref());
                 let tables = local_tables.get_or_build(pub_.names(), pub_.items())?;
-                let view = View::from_publication(&pub_, tables, identity, blocks)?;
+                let view = View::from_publication(&pub_, tables, mapping)?;
                 Ok((Transfer::Full, view))
             })();
             out.push(one);

@@ -15,6 +15,8 @@ use mw_world::{BlockPos, Coord, NameTable};
 use std::f64::consts::TAU;
 use std::sync::Arc;
 
+mod motion;
+
 const DROP_RADIUS: f32 = 0.125;
 
 struct DeckField {
