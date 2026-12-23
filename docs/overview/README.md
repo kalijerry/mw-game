@@ -28,7 +28,6 @@ flowchart TB
     desktop[mw-desktop 桌面入口]
     headless[mw-headless 无窗口宿主]
     sim[mw-simulator 命令行回放]
-    demo[mw-demo 浏览器原型]
     mcp[mw-mcp 遥测服务]
     network[mw-network 加密连接与权威服务]
   end
@@ -94,7 +93,6 @@ flowchart TB
   save --> world
   worldgen --> world & fluid
   sim --> core[mw-core / mw-industry]
-  demo --> machine
 ```
 
 箭头指向被依赖方，虚线表示可选 Cargo 特性。`mw-world`、`mw-power`、`mw-genome`、`mw-drops`、`mw-payload`、`mw-hudlayout`、`mw-audio`、`mw-vitals` 都不依赖其他项目包。`mw-items` 默认不含物品或配方，沙盒和扩展包各自提供数据。图形、窗口、声卡只出现在客户端层（`mw-graphics`、`mw-uipaint`、`mw-audio-out`、`mw-desktop`）。
@@ -109,7 +107,7 @@ flowchart TB
 
 以下规模数字按 `e6b6d36` 实测统计，物品与配方拆分见[各包数据表](content-and-packs.md)。
 
-- 项目内共有 **104 个 Cargo 包**：`crates/` 下 85 个（58 个底座/规则/运行时包 + 27 个 `mw-mod-*` 玩法包适配），`client/` 下 14 个，`apps/` 下 4 个（`mw-simulator`、`mw-demo`、`mw-mcp`、`mw-headless`），`network/` 下 1 个（`mw-network`），另有浏览器原型 `demo/`、网页控制台前端 `web/`。
+- 项目内共有 **104 个 Cargo 包**：`crates/` 下 85 个（58 个底座/规则/运行时包 + 27 个 `mw-mod-*` 玩法包适配），`client/` 下 14 个，`apps/` 下 3 个（`mw-simulator`、`mw-mcp`、`mw-headless`），`network/` 下 1 个（`mw-network`），另有网页控制台前端 `web/`。
 - `crates/` 下目前仅剩 **5 个**零反向依赖包（等待控制台/团队板宿主接入）：`mw-board`、`mw-console`、`mw-console-alerts`、`mw-console-auth`、`mw-console-series`。
 - 内容登记册共 2695 条设计条目（32 个 JSON 分片）；游戏内默认资源包与完整目录含 **295** 个方块、**356** 个物品、**264** 条配方。
 
