@@ -176,17 +176,6 @@ fn build_slot(
     Ok(slot)
 }
 
-/// 按需打开区块生成加载器；自 `build.rs` 拆出以控制单文件规模。
-pub(super) fn loader<'a>(
-    slot: &'a mut Option<Loader>,
-    dir: &std::path::Path,
-) -> Result<&'a Loader> {
-    if slot.is_none() {
-        *slot = Some(Loader::open(dir.to_path_buf())?);
-    }
-    slot.as_ref().context("missing chunk loader")
-}
-
 /// 第一次用到时打开区块载入器。
 pub(super) fn loader<'a>(
     slot: &'a mut Option<Loader>,
