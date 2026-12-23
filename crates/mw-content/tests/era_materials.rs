@@ -125,3 +125,75 @@ fn pipes_and_belts_wait_for_brass_while_hoppers_do_not() {
         }
     }
 }
+
+/// 石器和青铜时代的土窑与磨坊无需电力、不用金属与电路，从采料到烧陶/砖、磨粉在生存里走得通。
+#[test]
+fn stone_era_earth_kiln_and_grain_mill_work_without_power_or_metal() {
+    let (items, recipes) = mw_content::default_items().unwrap();
+    let book = mw_content::station_book().unwrap();
+    assert_eq!(book.tier("earth_kiln"), Some(0));
+    assert_eq!(book.tier("grain_mill"), Some(0));
+
+    // 两个站点都在工作台做，只用石器时代原料（不含金属、电路、电缆、联动件）。
+    for station in ["earth_kiln", "grain_mill"] {
+        let r = recipes.get(&format!("shardm_shell_{station}")).unwrap();
+        assert_eq!(r.station, "workbench", "{station} 应在工作台做");
+        for s in r.ingredients() {
+            let k = items.get(s.item).key.as_str();
+            assert!(
+                matches!(k, "clay" | "cobble" | "sand" | "log" | "plank" | "stick"),
+                "{station} 用了非石器时代材料 {k}"
+            );
+        }
+    }
+
+    // 烧制与磨粉配方均不耗电。
+    for station in ["earth_kiln", "grain_mill"] {
+        let list: Vec<_> = recipes.at_station(station).collect();
+        assert!(!list.is_empty(), "{station} 缺少配方");
+        for r in list {
+            let mw_items::Kind::Process { energy, .. } = &r.kind else {
+                panic!("{} 应为加工配方", r.id);
+            };
+            assert_eq!(*energy, 0, "{} 不应耗电", r.id);
+        }
+    }
+
+    // 只靠手工、工作台、土窑（无需电力和熔炉）就能从采料烧出砖和陶器。
+    let by_kiln = mw_content::survival::reachable(&items, &recipes, |s| s == "earth_kiln").unwrap();
+    for k in [
+        "earth_kiln",
+        "brick",
+        "clay_jar",
+        "cookware_clay_pot",
+        "flower_pot",
+        "tile_ceramic",
+        "ceramic_tile",
+    ] {
+        assert!(by_kiln.contains(k), "只靠土窑够不到 {k}");
+    }
+
+    // 磨坊把谷物、咖啡豆、可可豆磨成粉；麸皮副产挂在每条谷物磨粉配方上。
+    let crops = [
+        ("produce_rye", "flour_rye"),
+        ("produce_rice", "flour_rice"),
+        ("produce_maize", "flour_maize"),
+        ("produce_barley", "flour_barley"),
+        ("produce_coffee", "coffee_ground"),
+        ("produce_cocoa", "cocoa_powder"),
+    ];
+    for (src, dst) in crops {
+        let dst_id = items.id(dst).unwrap();
+        let src_id = items.id(src).unwrap();
+        let maker = recipes
+            .makers(dst_id)
+            .into_iter()
+            .find(|r| r.station == "grain_mill")
+            .unwrap_or_else(|| panic!("{dst} 缺少磨坊配方"));
+        assert_eq!(maker.ingredients()[0].item, src_id, "{dst} 输入应为 {src}");
+    }
+    let known = |k: &str| items.id(k).is_some();
+    let sides = mw_content::shard_items::era_byproducts(&known);
+    assert_eq!(sides.len(), 4, "默认物品表里的四类谷物应各副产 1 份麸皮");
+    assert!(sides.iter().all(|(_, k, n)| k == "bran" && *n == 1));
+}

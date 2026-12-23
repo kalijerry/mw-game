@@ -117,6 +117,8 @@ pub struct WorkshopMarks {
     pub labels: crate::LabelMarks,
     /// 附近扳手断过面的库网线缆和它们的掩码（第 i 位对应 `mw_world::Face::ALL[i]`）。
     pub cuts: Vec<([Coord; 3], u8)>,
+    /// 附近的产线自己动起来了，见 [`crate::Industry::line_running`]。
+    pub running: bool,
 }
 
 impl FactoryState {

@@ -7,11 +7,12 @@ pub mod anim;
 pub mod bookmark_rail;
 pub mod cabinet_screen;
 mod casting_screen;
-mod creative_ops;
 pub mod creative_screen;
+pub mod diet_panel;
 mod disposal_screen;
 pub mod draw;
 pub mod drive_screen;
+pub mod enchant_screen;
 pub mod flow_view;
 pub mod form_screen;
 pub mod frequency;
@@ -66,6 +67,8 @@ pub mod slots;
 mod tank_screen;
 pub mod theme;
 pub mod tips;
+mod tips_build;
+pub mod tips_card;
 pub mod title;
 pub mod tokens;
 pub mod ui;
@@ -98,10 +101,15 @@ pub mod casting {
     };
 }
 pub use cabinet_screen::{CabinetData, CabinetPart, CabinetScreen};
+pub use diet_panel::{DietBuffsView, DietView};
 pub use draw::{
     Corners, DrawCmd, DrawList, FontStyle, GradientDir, IconKind, Painter, Rect, Shadow,
 };
 pub use drive_screen::{DriveDisk, DriveScreen};
+pub use enchant_screen::{
+    AffixView, CatalystView, CleanseEntryView, EnchantCmd, EnchantScreen, EnchantTab, EnchantView,
+    LineageShare, OfferCardView, ReforgeMode, ReforgePreviewView, ResonanceView,
+};
 pub use form_screen::{FormChoice, FormField, FormValue};
 pub use hud_tracker::HudTrackerConfig;
 pub use input::{clamp_dt, Button, Key, Modifiers, UiEvent, MAX_TICK_DT};

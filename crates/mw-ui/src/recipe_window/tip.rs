@@ -85,6 +85,10 @@ impl RecipeWindow {
             ],
             Some(Hit::SaveRecipe(_)) => vec![tip_text(CardAction::SaveRecipe)],
             Some(Hit::SaveChain(_)) => vec![tip_text(CardAction::SaveChain)],
+            Some(Hit::Chain(_)) => vec![
+                crate::i18n::tr("ui.chain.tip.title"),
+                crate::i18n::tr("ui.chain.tip.controls"),
+            ],
             Some(Hit::Plus(i)) => {
                 let Some(Some(preview)) = fill.get(i) else {
                     return;

@@ -98,10 +98,38 @@ impl BookmarkRail {
     fn save_chain(&mut self, store: &mut BookmarkStore, recipe: &Recipe, data: &Data) -> bool {
         let def = data.items.get(recipe.output.item);
         let name = crate::i18n::item_def_name(def);
+        let book = mw_items::flow::FlowBook::new(data.items, data.recipes, &[]);
+        let expanded =
+            crate::flow_view::bom_tip::expand_chain_group(&book, recipe, &store.preferred);
         let gid = store.create_group(name, GroupMode::ChainMode);
-        let ok = store.add_saved_recipe(Some(&gid), &recipe.id, &def.key, 1, BTreeMap::new());
+        let mut added_any = false;
+        for entry in expanded.entries {
+            if let mw_items::BookmarkEntry::SavedRecipe {
+                recipe_id,
+                output_key,
+                target_count,
+                pinned_inputs,
+            } = entry
+            {
+                added_any |= store.add_saved_recipe(
+                    Some(&gid),
+                    &recipe_id,
+                    &output_key,
+                    target_count,
+                    pinned_inputs,
+                );
+            }
+        }
+        if !added_any {
+            added_any =
+                store.add_saved_recipe(Some(&gid), &recipe.id, &def.key, 1, BTreeMap::new());
+        }
         self.active_group = Some(gid);
-        self.push_sound(if ok { UiSound::Click } else { UiSound::Denied });
-        ok
+        self.push_sound(if added_any {
+            UiSound::Click
+        } else {
+            UiSound::Denied
+        });
+        added_any
     }
 }
