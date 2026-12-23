@@ -523,7 +523,7 @@ link	base:cement_preheater_t3	3ff
 link	base:cement_raw_mill_t3	3ff
 link	base:cement_short_kiln_t4	3ff
 link	base:cement_slag_mill_t4	3ff
-link	base:centrifuge_t1	c00003ff
+link	base:centrifuge_t1	3ff
 link	base:centrifuge_t2	3ff
 link	base:centrifuge_t3	3ff
 link	base:centrifuge_t4	3ff
@@ -1174,7 +1174,7 @@ link	base:mill_coiler	3ff
 link	base:mill_cooling	3ff
 link	base:mill_furnace	3ff
 link	base:mill_stand	3ff
-link	base:mixer_t1	c00003ff
+link	base:mixer_t1	3ff
 link	base:mixer_t2	3ff
 link	base:mixer_t3	3ff
 link	base:mixer_t4	3ff
@@ -1518,7 +1518,7 @@ link	base:sampler_t2	c00003ff
 link	base:sand	c0000000
 link	base:sandstone	c0000000
 link	base:sap_tap	c00003ff
-link	base:sawmill_t1	c00003ff
+link	base:sawmill_t1	3ff
 link	base:scaffold	3ff
 link	base:scarecrow	3ff
 link	base:scrap_conveyor	3ff
