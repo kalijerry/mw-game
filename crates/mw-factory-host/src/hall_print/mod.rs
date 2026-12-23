@@ -80,6 +80,8 @@ pub const HALL_PRINTS: &[&HallPrint] = &[
     &drawing::ROCKET_SHOP,
     &drawing::ROCKET_HALL,
     &warehouse::WAREHOUSE,
+    &drawing::ROBOT_SHOP,
+    &drawing::ROBOT_HALL,
     &drawing::AIR_SHOP,
     &drawing::AIR_HALL,
     &data::DATA_SHOP,
