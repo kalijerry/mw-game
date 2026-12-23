@@ -15,7 +15,7 @@ use mw_stream::StreamConfig;
 use mw_world::{BlockPos, Coord};
 use std::{collections::BTreeMap, path::Path, sync::Arc};
 
-mod ask;
+mod query;
 mod vault;
 mod view;
 pub use vault::VaultReply;
@@ -39,6 +39,8 @@ pub struct Headless {
     pub chest: Option<([Coord; 3], Vec<u8>)>,
     /// 最近一次机器查询的回话；里层 `None` 表示那里不是机器。
     pub machine: Option<([Coord; 3], Option<Vec<u8>>)>,
+    /// 同一次收取里被后一份顶掉的机器内容。
+    pub replaced: Vec<([Coord; 3], Option<Vec<u8>>)>,
     /// 有结论的命令，取走为止。
     pub outcomes: BTreeMap<PredictionId, Outcome>,
     /// 还没处理的死亡。
@@ -107,6 +109,7 @@ impl Headless {
             pending: BTreeMap::new(),
             chest: None,
             machine: None,
+            replaced: Vec::new(),
             outcomes: BTreeMap::new(),
             died: None,
             lost: None,
@@ -130,6 +133,30 @@ impl Headless {
         Some(key)
     }
 
+    /// 发一条机器命令（放入、取走、选配方、使用等）。
+    pub fn factory(
+        &mut self,
+        pos: [Coord; 3],
+        kind: u8,
+        item: &str,
+        count: u32,
+    ) -> Option<PredictionId> {
+        let key = self.session.send(mw_net::SessionCmd::Factory {
+            pos,
+            kind,
+            item: item.to_owned(),
+            count,
+            expect_rev: 0,
+        })?;
+        self.pending.insert(key, Tell::Use);
+        Some(key)
+    }
+
+    /// 发一行斜杠指令。
+    pub fn server_command(&self, line: String) {
+        self.session.send_server_command(line);
+    }
+
     /// 收下服务端发来的东西，装进游戏和背包。一帧之前调用。
     pub fn receive(&mut self, game: &mut VoxelGame, items: &ItemRegistry, inv: &mut PlayerInv) {
         for event in self.session.poll_events() {
@@ -150,7 +177,7 @@ impl Headless {
                     if game.apply_remote_casting(pos, bytes) {
                         self.beds += 1;
                     } else {
-                        self.machine = Some((pos, data));
+                        self.replaced.extend(self.machine.replace((pos, data)));
                     }
                 }
                 SessionEvent::VaultContents { view, .. } => self.vault = Some(Ok(view)),
@@ -227,8 +254,6 @@ impl Headless {
             }),
             ..Default::default()
         }));
-        self.session.ask_vehicles(game.vehicle_ask());
-        self.session.steer(game.helm_ask());
         self.session.set_loaded_chunks(game.loaded_chunks());
         // 和桌面端一样每帧交出手里已有的载具和按键，服务端才会回载具画面。
         self.session.ask_vehicles(game.vehicle_ask());

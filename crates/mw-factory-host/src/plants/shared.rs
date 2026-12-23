@@ -80,12 +80,14 @@ pub(super) fn parts(mut put: impl FnMut(&str, Part)) {
     }
     let filters = (1..=3).map(|grade| (format!("plant_filter_t{grade}"), grade));
     for (name, grade) in filters.chain([("plant_filter_yellow".to_owned(), 2)]) {
-        let filter = Part::Provider {
-            capability: Capability::Filter(grade),
-            amount: FILTER_AIRFLOW,
-            shell: true,
-        };
-        put(&name, filter);
+        for suffix in ["", "_ready", "_lit"] {
+            let filter = Part::Provider {
+                capability: Capability::Filter(grade),
+                amount: FILTER_AIRFLOW,
+                shell: true,
+            };
+            put(&format!("{name}{suffix}"), filter);
+        }
     }
     let fan = Part::Provider {
         capability: Capability::Exhaust,

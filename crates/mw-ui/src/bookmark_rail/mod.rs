@@ -5,14 +5,20 @@ mod badge;
 mod draw;
 mod draw_rows;
 mod events;
-mod layout;
+pub(crate) mod layout;
+pub mod preset_dialog;
+mod preset_draw;
 mod reorder;
 mod tip;
 
 pub use badge::{entry_badge, group_badge};
+pub(crate) use draw::truncate as truncate_text;
+pub use preset_dialog::PresetDialog;
 
 use mw_items::{BookmarkStore, GroupMode, RecipeGroup, MAX_BATCH_MULTIPLIER, MIN_BATCH_MULTIPLIER};
 
+use crate::action::UiAction;
+use crate::hud_tracker::MAX_PINNED_HUD_GROUPS;
 use crate::input::{clamp_dt, Modifiers};
 use crate::ui_audio::UiSound;
 
@@ -58,11 +64,13 @@ pub(crate) enum RailLookup {
     },
 }
 
-#[derive(Clone, Debug, Default, PartialEq, Eq)]
+#[derive(Clone, Debug, Default, PartialEq)]
 pub(crate) struct RailOutcome {
     pub consumed: bool,
     pub changed: bool,
     pub lookup: Option<RailLookup>,
+    pub chain_craft: Option<String>,
+    pub actions: Vec<UiAction>,
 }
 
 /// 左侧常驻收藏栏状态机。
@@ -75,6 +83,8 @@ pub struct BookmarkRail {
     pub(crate) dragging: Option<DragState>,
     pub(crate) undo: Option<UndoDeletedGroup>,
     pub(crate) pointer: (f32, f32),
+    pub(crate) preset: Option<PresetDialog>,
+    pub(crate) focused_hit: Option<layout::RailHit>,
     sounds: Vec<UiSound>,
 }
 
@@ -163,10 +173,78 @@ impl BookmarkRail {
         };
         group.mode = match group.mode {
             GroupMode::ListMode => GroupMode::ChainMode,
-            GroupMode::ChainMode => GroupMode::ListMode,
+            GroupMode::ChainMode => {
+                group.pinned_hud = false;
+                GroupMode::ListMode
+            }
         };
         self.push_sound(UiSound::Tab);
         true
+    }
+
+    /// 切换指定 `ChainMode` 配方组的 HUD 备料追踪钉选状态（最多保留 2 组）。
+    pub fn toggle_pin_hud(&mut self, store: &mut BookmarkStore, group_id: &str) -> bool {
+        let Some(idx) = store.groups.iter().position(|g| g.id == group_id) else {
+            self.push_sound(UiSound::Denied);
+            return false;
+        };
+        if store.groups[idx].mode != GroupMode::ChainMode {
+            self.push_sound(UiSound::Denied);
+            return false;
+        }
+        let next = !store.groups[idx].pinned_hud;
+        if next {
+            let mut pinned_ids: Vec<usize> = store
+                .groups
+                .iter()
+                .enumerate()
+                .filter(|(i, g)| *i != idx && g.pinned_hud && g.mode == GroupMode::ChainMode)
+                .map(|(i, _)| i)
+                .collect();
+            while pinned_ids.len() >= MAX_PINNED_HUD_GROUPS {
+                let oldest = pinned_ids.remove(0);
+                store.groups[oldest].pinned_hud = false;
+            }
+        }
+        store.groups[idx].pinned_hud = next;
+        self.active_group = Some(group_id.to_owned());
+        self.push_sound(UiSound::Toggle(next));
+        true
+    }
+
+    /// 配方组导入/导出弹窗是否处于打开状态。
+    pub fn preset_dialog_open(&self) -> bool {
+        self.preset.is_some()
+    }
+
+    /// 只读访问当前打开的导入/导出弹窗（供测试检查预览与告警状态）。
+    pub fn preset_dialog(&self) -> Option<&PresetDialog> {
+        self.preset.as_ref()
+    }
+
+    /// 打开指定配方组的方案导出弹窗。
+    pub fn open_export(&mut self, store: &BookmarkStore, group_id: &str) -> bool {
+        let Some(group) = store.group(group_id) else {
+            self.push_sound(UiSound::Denied);
+            return false;
+        };
+        match PresetDialog::export(group) {
+            Ok(dlg) => {
+                self.preset = Some(dlg);
+                self.push_sound(UiSound::Click);
+                true
+            }
+            Err(_) => {
+                self.push_sound(UiSound::Denied);
+                false
+            }
+        }
+    }
+
+    /// 打开配方组方案导入弹窗。
+    pub fn open_import(&mut self) {
+        self.preset = Some(PresetDialog::import());
+        self.push_sound(UiSound::Click);
     }
 }
 
