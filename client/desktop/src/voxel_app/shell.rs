@@ -129,8 +129,8 @@ pub(super) struct App {
     pub(super) tier: mw_graphics::voxel::pack::Tier,
     /// 系统收回了窗口（手机切到后台），见 `lifecycle.rs`。
     pub(super) asleep: bool,
-    /// 代理控制的跨帧任务执行器。
-    pub(super) agent: crate::agent::queue::TaskRunner,
+    /// 代理控制状态（任务队列、平滑操作原语与加载页监测）。
+    pub(super) agent: crate::agent::shell_pump::AgentHost,
     /// 全局单调递增的加载任务编号，保证过期结果被丢弃。
     pub(super) next_job_id: u64,
 }
@@ -207,7 +207,7 @@ impl ApplicationHandler for App {
                 Err(e) => self.fail(events, e),
                 Ok(()) if play.leave => {
                     self.agent
-                        .cancel(&mw_ui::i18n::tr("desk.agent.left_to_menu"));
+                        .leave_play(&mw_ui::i18n::tr("desk.agent.left_to_menu"));
                     crate::diag::set_world_meta("none", false, Vec::new());
                     if play.perf {
                         self.start(events, play.into_shell(), Launch::Perf);
@@ -248,30 +248,6 @@ impl ApplicationHandler for App {
             if play.locked && !play.cursor_state.take_drop_first_motion() {
                 play.mouse += glam::Vec2::new(x as f32, y as f32);
             }
-        }
-    }
-}
-
-impl App {
-    pub(super) fn pump_agent(&mut self, events: &ActiveEventLoop) {
-        if !crate::agent::active() {
-            return;
-        }
-        match &mut self.scene {
-            Some(Scene::Play(play)) => play.pump_agent(events, &mut self.agent),
-            Some(Scene::Title(title)) => crate::agent::dispatch::pump_non_play(
-                "title",
-                title.window(),
-                events,
-                &mut self.agent,
-            ),
-            Some(Scene::Perf(perf)) => crate::agent::dispatch::pump_non_play(
-                "perf",
-                perf.window(),
-                events,
-                &mut self.agent,
-            ),
-            Some(Scene::Loading(_)) | None => {}
         }
     }
 }
