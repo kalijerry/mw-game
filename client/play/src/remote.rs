@@ -133,7 +133,7 @@ impl VoxelGame {
             industry_pool: None,
             workers,
             generator: mw_worldgen::versioning::GeneratorPin::default(),
-            admin: Admin::new(0, spawn),
+            admin: Admin::new(0, spawn.into()),
             life: Life::new(),
             env,
             times: Default::default(),
@@ -190,7 +190,11 @@ impl VoxelGame {
 mod tests;
 
 #[cfg(all(test, feature = "factory"))]
+mod arrow_tests;
+#[cfg(all(test, feature = "factory"))]
 mod cover_tests;
+#[cfg(test)]
+mod far_tests;
 #[cfg(test)]
 mod inv_tests;
 #[cfg(test)]

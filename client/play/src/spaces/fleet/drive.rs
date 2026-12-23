@@ -4,6 +4,7 @@ use super::{AWAY, SEAT_EYE};
 use crate::game::VoxelGame;
 use crate::survival::Survival;
 use mw_fleet::Controls;
+use mw_mod_drops::DROPS_ID;
 use mw_player::{raycast, FrameInput, WorldView};
 use mw_world::BlockPos;
 
@@ -36,8 +37,15 @@ impl VoxelGame {
         yard.turn_blades(now_ms);
         self.settle_outcome(out, survival.as_deref_mut());
         self.clear_wrecks(survival.as_deref_mut());
-        self.return_strays(survival);
         self.sync_works();
+        self.drop_spilled();
+        if self.dim.simulation.state().settled.adrift() {
+            self.dim.spaces.strays = true;
+            if let Some(state) = self.dim.simulation.edit(DROPS_ID) {
+                state.settled.clear_adrift();
+            }
+        }
+        self.return_strays(survival);
         self.follow_seat();
         input
     }
@@ -72,7 +80,7 @@ impl VoxelGame {
         let Some(key) = yard.driving else { return };
         let away = yard
             .seat(key)
-            .is_none_or(|(at, _)| at.distance(feet) > AWAY);
+            .is_none_or(|(at, _)| at.distance(feet) > f64::from(AWAY));
         if away || dead {
             yard.driving = None;
             yard.fleet.control(key, Controls::default());

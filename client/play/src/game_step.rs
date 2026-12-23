@@ -176,6 +176,7 @@ impl VoxelGame {
             },
         );
         self.times.lap("edit");
+        self.sync_load_tickets(time.to);
         self.step_dwell(dt_ms);
         let update = self.stream_around(&out.camera);
         self.times.lap("streamer");
@@ -207,7 +208,7 @@ impl VoxelGame {
             events: &device_events,
             terrain_events: &events,
             dt,
-            eye: out.camera.eye,
+            eye: out.camera.eye.as_vec3(),
             decks,
             action: out.action,
             target: out.target,
@@ -226,9 +227,8 @@ impl VoxelGame {
         };
         self.dim.simulation.advance(elapsed, &mut scene);
         let (drops, results) = (scene.drops, scene.results);
+        self.launch_loose();
         self.step_active_space_drops(time.from, time.to);
-        #[cfg(feature = "factory")]
-        self.pump_site_writes();
         #[cfg(feature = "factory")]
         self.sync_forge_rings();
         self.feed.publish(events);

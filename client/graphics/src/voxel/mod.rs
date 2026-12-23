@@ -34,6 +34,7 @@ pub mod layers;
 mod mirror;
 pub(crate) mod monitor;
 mod motion;
+mod movers;
 pub(crate) mod overdraw;
 pub mod pack;
 pub mod pack_load;
@@ -138,6 +139,7 @@ pub struct VoxelRenderer {
     water: water::Wet,
     /// 冰和玻璃的贴图，画面里有时才建。
     clear: Option<clear::Clear>,
+    clear_failed: bool,
     origins: GrowBuffer,
     origin_layout: BindGroupLayout,
     /// 近处、远处两张阴影图各自的投射体。
@@ -146,6 +148,8 @@ pub struct VoxelRenderer {
     dynamic: DynamicRing,
     /// 主画面里不画、只投影子和照进水面的模型：第一人称时自己的身体。
     unseen: DynamicRing,
+    /// 上面两份模型在金属、积水、玻璃这些反光面里的样子。
+    movers: movers::Movers,
     parts: parts::Parts,
     groups: [BindGroup; 3],
     /// 材质图，只有最高档读。

@@ -7,8 +7,12 @@
 
 pub mod access;
 pub mod biome;
+mod cave_corridor;
 pub mod cave_flora;
+pub mod cave_graph;
 pub mod cave_mask;
+pub mod cave_pipeline;
+pub mod cave_tectonic;
 pub mod cave_zones;
 pub mod caves;
 pub mod climate;
@@ -18,6 +22,7 @@ pub mod decor_stage;
 pub mod dimension;
 pub mod dispatch;
 pub mod envelope;
+pub mod fault_ore_hook;
 pub mod flat;
 pub mod fluid_markers;
 pub mod fluids;
@@ -48,6 +53,7 @@ pub mod scatter;
 pub mod spawn;
 pub mod specialty;
 pub mod stages;
+mod starter;
 mod strata;
 pub mod support;
 pub mod surface_ctx;
@@ -77,4 +83,5 @@ pub use newworld::{
 };
 pub use palette::Palette;
 pub use spawn::{find_spawn, Reject, Spawn, SpawnFailure, SpawnPreset};
+pub use starter::{starter_sites, StarterOre};
 pub use vista::Vista;

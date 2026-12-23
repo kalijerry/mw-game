@@ -27,6 +27,7 @@ pub(super) struct Open {
     invite: Option<String>,
     admins: Vec<String>,
     view: [u8; 2],
+    share_seed: bool,
     portmap: bool,
 }
 
@@ -47,18 +48,24 @@ impl Open {
             .context("this world has no spawn point")?;
         let narrow = |v: i64| i32::try_from(v).context("spawn out of range");
         let floor = BlockPos::new(narrow(x)?, narrow(y)?, narrow(z)?);
-        // 出生点四周和头顶先挂载好，其余地形走到哪里加载到哪里。
-        let mut spawn = BTreeSet::new();
-        for dy in [-1, 0, 2] {
-            let c = floor.offset([0, dy, 0]).chunk();
-            for dx in -1..=1 {
-                for dz in -1..=1 {
-                    spawn.insert(ChunkPos::new(c.x + dx, c.y, c.z + dz));
-                }
-            }
+        // 出生区按统一加载票规则展开（默认水平半径 1、垂直半径 1，设 0 时关闭）。
+        let center = floor.chunk();
+        let spawn: BTreeSet<ChunkPos> = mw_world::LoadTicket {
+            id: 0,
+            source: mw_world::TicketSource::Spawn,
+            owner: 0,
+            center,
+            radius_h: mw_world::DEFAULT_SPAWN_LOAD_RADIUS,
+            radius_v: mw_world::DEFAULT_TICKET_VERTICAL_RADIUS,
+            expires_at_ms: None,
         }
+        .try_chunks()
+        .context("expand spawn ticket")?
+        .into_iter()
+        .collect();
         let mut grants = AuthorityGrants::new();
         grants.set_view_radius(self.view);
+        grants.set_share_seed(self.share_seed);
         grants.open_to(Arc::new(accounts), spawn, self.admins)?;
         // 游戏里下的封禁与白名单记在账号文件旁边，重启后照样生效。
         grants.keep_policy_log(&self.accounts)?;
@@ -92,6 +99,7 @@ pub(super) async fn host(args: &[String]) -> Result<()> {
         invite: None,
         admins: Vec::new(),
         view: DEFAULT_VIEW,
+        share_seed: true,
         portmap: true,
     };
     let mut pass = Vec::new();
@@ -111,6 +119,8 @@ pub(super) async fn host(args: &[String]) -> Result<()> {
                     MAX_VIEW[0]
                 );
             }
+            "--share-seed" if value == "on" => open.share_seed = true,
+            "--share-seed" if value == "off" => open.share_seed = false,
             "--portmap" if value == "on" => open.portmap = true,
             "--portmap" if value == "off" => open.portmap = false,
             "--stop-file" | "--backup-every" => pass.extend([flag.clone(), value.clone()]),

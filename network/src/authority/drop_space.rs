@@ -11,7 +11,7 @@ use mw_physics::{frame_sample_for_placed, FrameSample, DEFAULT_BASE_GRAVITY};
 use mw_ring::RingShape;
 use mw_runtime::action::{Pin, Scope};
 use mw_session::PlayerId;
-use mw_space_store::SpaceKey;
+use mw_space_store::{Snapshot, SpaceKey};
 use mw_space_walk::{ring_shape_of, Ring};
 use mw_world::{BlockId, BlockPos};
 use std::collections::BTreeMap;
@@ -19,24 +19,25 @@ use std::sync::{Arc, RwLock};
 
 /// 单个附着空间的只读体素快照。
 struct SpaceCellField {
-    cells: BTreeMap<[i32; 3], BlockId>,
+    cells: Snapshot,
     table: Arc<BlockTable>,
+}
+
+impl SpaceCellField {
+    fn at(&self, [x, y, z]: [i32; 3]) -> BlockId {
+        self.cells.get(BlockPos::new(x, y, z))
+    }
 }
 
 impl Field for SpaceCellField {
     fn solid(&self, cell: [i32; 3]) -> bool {
-        self.cells
-            .get(&cell)
-            .is_some_and(|&id| self.table.is_solid(id))
+        self.table.is_solid(self.at(cell))
     }
 
     fn wet(&self, cell: [i32; 3]) -> bool {
-        self.cells.get(&cell).is_some_and(|&id| {
-            self.table
-                .name(id)
-                .is_some_and(|name| name == "base:water" || name.ends_with(":water"))
-                || self.table.submerged_in(id).is_some()
-        })
+        let id = self.at(cell);
+        let water = |name: &str| name == "base:water" || name.ends_with(":water");
+        self.table.name(id).is_some_and(water) || self.table.submerged_in(id).is_some()
     }
 
     fn flow(&self, _cell: [i32; 3]) -> [f32; 2] {
@@ -86,20 +87,8 @@ impl ServerSpaceDrops {
                 map.remove(&(dim.to_owned(), id));
                 continue;
             };
-            let mut cells = BTreeMap::new();
-            let space_cells = decks
-                .craft(SpaceKey(id))
-                .map(|(_, s)| s.cells())
-                .or_else(|| decks.ring(SpaceKey(id)).map(|(_, s)| s.cells()));
-            if let Some(list) = space_cells {
-                for (at, block) in list {
-                    if let DeckCell::Block(id) = deck.cell(at) {
-                        cells.insert([at.x, at.y, at.z], id);
-                    } else {
-                        cells.insert([at.x, at.y, at.z], block);
-                    }
-                }
-            }
+            // 每一步都走到这里，大环有十几万格，不能逐格抄。
+            let cells = deck.space.snapshot();
             let g = [0.0, -DEFAULT_BASE_GRAVITY, 0.0];
             let (gravity_outer, motion) = if let Some((&ring, space)) = decks.ring(SpaceKey(id)) {
                 (g, CachedMotion::Ring(ring, ring_shape_of(space)))
