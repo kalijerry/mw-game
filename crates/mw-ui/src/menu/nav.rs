@@ -12,8 +12,11 @@ impl Menu {
             return None;
         }
         match *ev {
+            UiEvent::Scroll(d) => self.pad_binds.scroll_by(self.size, d),
             UiEvent::Key(Key::Up) => self.pad_binds.nav(NavDir::Up),
             UiEvent::Key(Key::Down) => self.pad_binds.nav(NavDir::Down),
+            UiEvent::Key(Key::Left) => self.pad_binds.nav(NavDir::Left),
+            UiEvent::Key(Key::Right) => self.pad_binds.nav(NavDir::Right),
             UiEvent::Key(Key::PrevPage) => self.pad_binds.prev_group(),
             UiEvent::Key(Key::NextPage) => self.pad_binds.next_group(),
             UiEvent::Key(Key::Enter) => {

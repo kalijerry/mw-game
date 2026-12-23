@@ -2,12 +2,13 @@
 //! 另有八座裂变堆芯和十二台小汽轮机。
 //!
 //! 造型在 `data/nuclear_plant.txt`，由 `tools/gen_nuclear_plant.py` 生成，不要手改。格式是
-//! [`mw_world::boxlist`] 的长方体清单，偏移相对 [`CENTER`]。冷却塔和开关站目前只是外形。
+//! [`mw_world::boxlist`] 的长方体清单，偏移相对 [`CENTER`]。冷却塔、循环水泵房和开关站已各有独立图纸模块。
 //! 大堆芯与大机组见 `nuclear_grand`，燃料厂房见 `nuclear_fuel`，干式贮存场见 `nuclear_store`。
 //! 八座小堆芯各用自己多余的热给一台小汽轮机供汽（见 `nuclear_loop`），
 //! 另外四台备用，用完灌进去的蒸汽就停。
 
 use crate::ctx::{advance_ms, goto, put, revive, settle};
+use crate::nuclear_aux;
 use crate::nuclear_grand::Grand;
 use crate::nuclear_loop;
 use crate::plants::{block, buffered, drain, off};
@@ -152,6 +153,7 @@ pub fn build(game: &mut VoxelGame) -> Result<ZoneReport, String> {
             count_line("数据里的堆芯", cores.len(), CORES),
             count_line("数据里的汽轮机", turbines.len(), TURBINES),
             count_line("数据里的蒸汽管", nuclear_loop::fed("steam")?, CORES),
+            nuclear_aux::check_prints(),
         ],
     };
     for ([cx, cy, cz], blocks) in &chunks {

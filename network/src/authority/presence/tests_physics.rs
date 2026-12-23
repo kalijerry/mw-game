@@ -252,6 +252,12 @@ fn disconnect_rejoin_on_spinning_ring_tracks_new_ring_pose() -> Result<()> {
         .st
         .update_presence(&TICKET, &DimScope::main(), PlayerMove::default())?;
     assert_eq!(rejoin.pose.aboard.unwrap().space, saved_local.space);
+    let back = rejoin.pose.aboard.unwrap().feet;
+    assert!(
+        (0..3).all(|i| (back[i] - saved_local.feet[i]).abs() < 1e-3),
+        "环上的位置不变：{back:?} {:?}",
+        saved_local.feet
+    );
     let dist = (0..3)
         .map(|i| (rejoin.pose.feet[i] - before_world[i]).powi(2))
         .sum::<f64>()

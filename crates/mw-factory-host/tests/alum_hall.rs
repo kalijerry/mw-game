@@ -84,3 +84,42 @@ fn bauxite_becomes_plates_and_rods() {
     assert_eq!(plates + rods / 2, 16, "{view:?}");
     assert_eq!(hall.output(OUT, "ingot_aluminum"), 0);
 }
+
+/// 同一条矿石-氧化铝-电解-铸锭链，下游换成铝箔轧机和型材挤压机：
+/// 16 锭全部转成铝箔（1 锭出 8 箔）和铝型材（2 锭出 2 型材），没有铝锭流出。
+#[test]
+fn bauxite_becomes_foil_and_profiles() {
+    const FOIL_DEVICES: [&str; 3] = [
+        "alum_digester_t4+alum_precipitator_t4+alum_calciner_t4+plant_loader+plant_control+plant_power",
+        "alum_cell_t4+alum_cell_t4+alum_cell_t4+alum_cell_t4+plant_control+plant_power",
+        "alum_caster_t4+alum_foil_mill_t4+alum_profile_press_t4+plant_loader+plant_control+plant_power",
+    ];
+    let mut hall = Hall::open(None);
+    let far = hall.line_up(&FOIL_DEVICES);
+    let far = BlockPos::new(48, far.y + 2, far.z + 2);
+    hall.shell(far, &["plant_siding", "plant_truss"]);
+    hall.put(IN, "port_item_in");
+    hall.put(WATER, "port_fluid_in_t1");
+    hall.put(OUT, "port_item_out");
+    for z in [7, 11, 15] {
+        hall.put(BlockPos::new(48, 2, z), "port_energy_t4");
+        hall.put(BlockPos::new(49, 2, z), "cable_t4");
+        hall.put(BlockPos::new(50, 2, z), "creative_source");
+    }
+    hall.put(TERMINAL, "plant_terminal_alum");
+    for x in 2..10 {
+        hall.put(BlockPos::new(x, far.y, 2), "plant_exhaust");
+    }
+    hall.flush();
+    hall.run(5_000);
+    stock(&mut hall);
+    hall.run(240_000);
+    let view = hall.state.plant_view(TERMINAL).unwrap();
+    assert_eq!((view.devices, view.busy), (10, 0), "{view:?}");
+    let foils = hall.output(OUT, "foil_aluminum");
+    let profiles = hall.output(OUT, "profile_aluminum");
+    assert!(foils > 0 && profiles > 0, "{foils} {profiles} {view:?}");
+    assert_eq!(foils % 8, 0, "{foils}");
+    assert_eq!(foils / 8 + profiles, 16, "{foils} {profiles} {view:?}");
+    assert_eq!(hall.output(OUT, "ingot_aluminum"), 0);
+}

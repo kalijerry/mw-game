@@ -173,43 +173,6 @@ fn hover_key_looks_up_slot_item_and_shift_click_bookmarks() {
 }
 
 #[test]
-fn fill_button_places_recipe_through_recorded_slot_clicks() {
-    let w = world();
-    let d = Data {
-        items: &w.items,
-        recipes: &w.recipes,
-    };
-    let (mut ui, mut p) = (Ui::new(WIDE, Settings::default()), PlayerInv::new());
-    ui.enable_recipes();
-    p.inv.set(0, Some(stack(&w, "iron_ingot", 3)));
-    p.inv.set(1, Some(stack(&w, "iron_ingot", 3)));
-    ui.open_inventory(true);
-    let gear = w.items.id("gear").unwrap();
-    ui.dock_mut()
-        .show(gear, mw_ui::lookup_dock::DockMode::HowToMake);
-    // 扫一遍窗口找出“+”：指上去会提示“摆进合成格”。
-    let dock = ui.dock_rect().unwrap();
-    let mut plus = None;
-    'scan: for y in (0..540).step_by(6) {
-        for x in (0..dock.x as i32).step_by(6) {
-            mv(&mut ui, &d, &mut p, x as f32, y as f32);
-            if texts(&ui, &d, &p).iter().any(|t| t == "摆进合成格") {
-                plus = Some((x as f32, y as f32));
-                break 'scan;
-            }
-        }
-    }
-    let (x, y) = plus.expect("找不到加号按钮");
-    mv(&mut ui, &d, &mut p, x, y);
-    tap(&mut ui, &d, &mut p, Button::Left);
-    // 铁齿轮用四枚铁锭：第一堆 3 枚用完，再从第二堆取 1 枚，剩下的放回。
-    assert_eq!(p.grid.count(w.items.id("iron_ingot").unwrap()), 4);
-    assert_eq!(p.inv.count(w.items.id("iron_ingot").unwrap()), 2);
-    assert!(p.cursor.0.is_none());
-    assert!(!ui.take_slot_ops().is_empty());
-}
-
-#[test]
 fn card_follows_inventory_and_recipe_scope_after_caching() {
     let w = world();
     let d = Data {

@@ -191,7 +191,7 @@ pub use mw_wire::{
     MAX_STEP_AGE_MS,
 };
 pub use presence::MoveRejectCounts;
-pub(crate) use presence::PRESENCE_REQUEST;
+pub(crate) use presence::{PushReceiver, MAX_PUSH_FRAME, PRESENCE_PUSH_REQUEST, PRESENCE_REQUEST};
 mod load_tickets;
 #[cfg(test)]
 mod load_tickets_tests;

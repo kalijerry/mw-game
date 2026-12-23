@@ -3,10 +3,12 @@
 mod vehicle_rig;
 
 use glam::Vec3;
+use mw_items::ItemId;
 use mw_net::{Mode, SessionCmd};
+use mw_play::{default_items, SpaceBlockAction, SpaceBlockCue};
 use mw_player::FrameInput;
 use mw_world::{BlockPos, BlockRegistry};
-use vehicle_rig::{press, Client, Stage, CORE, MILL, TRUNK};
+use vehicle_rig::{press, Client, Stage, CORE, FLOOR, MILL, TRUNK};
 
 #[test]
 fn two_players_share_one_car() {
@@ -29,6 +31,13 @@ fn two_players_share_one_car() {
         all[0].game.driving().is_some() && all.iter().all(|c| c.car().is_some() && clear(c))
     });
     s.wait(idle, 0.5);
+    // 站在车外对着车身，有信息卡。
+    let (at, turn) = s.all[0].car().unwrap();
+    s.all[1].look_at(at + turn * Vec3::new(1.5, -0.5, 0.5));
+    s.wait(idle, 0.1);
+    let card = s.all[1].game.look_aimed(None, false, None);
+    let card = card.expect("车外看车身");
+    assert!(card.lines[1].starts_with("base:"), "{:?}", card.lines);
     let start = s.all[0].car().unwrap().0;
 
     // 往北开。人跟着座位，两边画的车差不多在同一处，别人看见司机坐在车上。
@@ -38,6 +47,8 @@ fn two_players_share_one_car() {
     // 自己开的先在本机走，别人看到的晚一点，差的是这一小段时间里走的路。
     assert!(a.distance(b) < 6.0, "两边差太远：{a} 和 {b}");
     assert!(s.all[0].game.player().body.pos.distance(a.as_dvec3()) < 3.0);
+    let feet = s.all[0].game.player().body.pos.as_vec3();
+    assert!((feet.z - a.z - 0.5).abs() < 0.2, "人没跟着座位：{feet} {a}");
     let seen = s.all[1].others[0].pose.aboard.expect("司机在车上");
     let seat = s.all[1].game.deck_point(seen.space, seen.feet).unwrap();
     assert!(seat.distance(b.as_dvec3()) < 3.0, "司机画在车外面");
@@ -62,6 +73,7 @@ fn two_players_share_one_car() {
     s.wait(idle, 0.5);
     let to = deck(&s);
     assert!(to.z > from.z + 0.8, "没走动：{from} 到 {to}");
+    assert!(to.y.abs() < 0.05, "没站在甲板上：{to}");
     let seen = s.all[1].others[0].pose.aboard.expect("人在甲板上");
     assert!(
         Vec3::from(seen.feet).distance(to.as_vec3()) < 0.5,
@@ -75,11 +87,26 @@ fn two_players_share_one_car() {
     let (at, turn) = s.all[0].car().unwrap();
     let plank = Vec3::new(1.5, 0.5, 3.5);
     s.all[0].look_at(at + turn * plank);
+    let planks = s.all[0].game.registry().lookup("base:planks").unwrap();
+    // 站在甲板上对着车上的方块，信息卡照样有。
+    s.wait(idle, 0.1);
+    let card = s.all[0].game.look_aimed(None, false, None);
+    assert_eq!(card.expect("甲板上的方块有信息").lines[0], "木板");
     let dig = FrameInput {
         attack_held: true,
         ..idle
     };
+    s.all[0].cues.clear();
     s.run("挖掉一块", dig, |all| all[0].cells() < whole);
+    // 先有挖掘提示，挖掉时有破坏提示，落在那一格的中心。
+    let near = |cue: &SpaceBlockCue| Vec3::from(cue.at).distance(at + turn * plank) < 0.1;
+    let cues = &s.all[0].cues;
+    assert!(cues
+        .iter()
+        .any(|c| c.action == SpaceBlockAction::Dig && c.block == planks));
+    let broke = cues.iter().find(|c| c.action == SpaceBlockAction::Break);
+    let broke = broke.expect("破坏提示");
+    assert!(broke.block == planks && near(broke), "{broke:?}");
     s.run("另一个人看见少了一块", idle, |all| {
         all[1].cells() == whole - 1
     });
@@ -91,9 +118,17 @@ fn two_players_share_one_car() {
     s.run("捡起木板", idle, |all| all[0].inventory > bag);
     s.all[0].hold("plank");
     s.all[0].look_at(at + turn * Vec3::new(1.5, -0.05, 3.5));
+    s.all[0].cues.clear();
     s.run("放上一块", press(0.0, false, true), |all| {
         all.iter().all(|c| c.cells() == whole)
     });
+    let put = s.all[0]
+        .cues
+        .iter()
+        .find(|c| c.action == SpaceBlockAction::Place);
+    let put = put.expect("放置提示");
+    let off = Vec3::from(put.at).distance(at + turn * plank);
+    assert!(put.block == planks && off < 0.1, "{put:?}");
     s.wait(idle, 2.5);
     let planks = s.all[0].game.registry().lookup("base:planks");
     for c in &s.all {
@@ -102,6 +137,35 @@ fn two_players_share_one_car() {
             .space_block(c.game.vehicles()[0], BlockPos::new(1, 0, 3));
         assert_eq!((c.cells(), put), (whole, planks));
     }
+
+    // 占多格的整机不能直接放上车：没有放置提示，那一格还空着。
+    let (items, _) = default_items().unwrap();
+    let game = &s.all[0].game;
+    let body = (0..items.len() as u32)
+        .map(ItemId)
+        .find(|&id| {
+            let block = game.bindings().block_of(id);
+            block.is_some_and(|b| game.registry().body(b).is_some())
+        })
+        .expect("应存在占多格的方块");
+    let body = items.get(body).key.clone();
+    let bag = s.all[0].bag.take();
+    s.all[0].hold(&body);
+    let (at, turn) = s.all[0].car().unwrap();
+    s.all[0].look_at(at + turn * Vec3::new(0.5, -0.05, 3.5));
+    s.wait(idle, 0.2);
+    assert_eq!(s.all[0].game.space_aim().map(|a| a.cell), Some([0, -1, 3]));
+    s.all[0].cues.clear();
+    s.wait(press(0.0, false, true), 0.5);
+    let placed = |c: &SpaceBlockCue| c.action == SpaceBlockAction::Place;
+    assert!(
+        !s.all[0].cues.iter().any(placed),
+        "拒绝上车的方块不该有提示"
+    );
+    let car = s.all[0].game.vehicles()[0];
+    let cell = s.all[0].game.space_block(car, BlockPos::new(0, 0, 3));
+    assert_eq!(cell, Some(mw_world::AIR));
+    s.all[0].bag = bag;
 
     // 出发时箱子跟着上了车：右键打开，里面的东西还在，拿走的也算数。
     let trunk = Vec3::from(TRUNK.map(|v| v as f32 + 0.5));
@@ -138,6 +202,9 @@ fn two_players_share_one_car() {
         all.iter().all(|c| c.car().is_none())
     });
     s.wait(idle, 1.0);
+    // 停车后人不在任何载具上，也没掉进地里。
+    assert!(s.all[0].game.on_space().is_none());
+    assert!(s.all[0].game.player().body.pos.y >= f64::from(FLOOR + 1) - 0.01);
     let at = mw_player::cell_at(core.0.round().as_dvec3());
     let near = |c: &Client| {
         let middle = c.game.registry().lookup("base:vehicle_core").unwrap();

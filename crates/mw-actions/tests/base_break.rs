@@ -1,7 +1,7 @@
 //! 挖掘：触达与视线、工具、掉落只铸一次、箱子清空与背包容量、过期修订。
 mod basekit;
 
-use basekit::terrain::{BEDROCK, CHEST, DIRT, STONE};
+use basekit::terrain::{BEDROCK, CHEST, DIRT, DRAWER, STONE};
 use basekit::*;
 use mw_actions::{spec, Action, HandoffKind, OpKind};
 use mw_mod_drops::DropsRead;
@@ -197,6 +197,19 @@ fn chest_with_no_room_for_contents_is_rejected_whole() {
     assert_eq!(w.digest(), before);
     assert!(w.chests.get(AHEAD).is_some());
     assert!(w.terrain.blocks.contains_key(&AHEAD));
+}
+
+#[test]
+fn a_cabinet_spills_its_contents_on_the_ground_even_with_a_full_bag() {
+    let mut w = World::new();
+    w.fill_inventory(ME, 0, 0);
+    w.put_block(AHEAD, DRAWER);
+    w.put_chest(AHEAD, &[("cobble", 64), ("cobble", 36)]);
+    let req = w.request(ME, dig(AHEAD));
+    w.exec(&req).unwrap();
+    assert!(w.chests.get(AHEAD).is_none());
+    assert_eq!(ground_count(&w, "cobble"), 100);
+    assert_eq!(ground_count(&w, "chest"), 1);
 }
 
 #[test]

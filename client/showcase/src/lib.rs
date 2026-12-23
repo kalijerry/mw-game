@@ -31,6 +31,7 @@ mod glass_hall;
 mod glass_shop;
 mod looks;
 pub mod nuclear;
+mod nuclear_aux;
 mod nuclear_desk;
 mod nuclear_fuel;
 mod nuclear_grand;

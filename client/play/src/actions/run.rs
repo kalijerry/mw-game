@@ -1,6 +1,6 @@
 //! `base:actions` 钩子：逐条取请求，核对、提交，把结果交回帧。
 
-use super::bridge::{close_players, open_boxes, open_players, sync_box};
+use super::bridge::{close_players, open_boxes, open_fill_boxes, open_players, sync_box};
 use super::snapshot::{Aim, TerrainSnap};
 use super::writer::WorldWriter;
 use super::{pickup, Action, ActionHost, ActionResult, Req, SpecTable, Tag, LOCAL_PLAYER};
@@ -111,7 +111,7 @@ fn exec(
     seq: u64,
     now_ms: u64,
 ) -> Result<(Done, Vec<BlockPos>), Reject> {
-    let action = req.action;
+    let action = &req.action;
     if let Some(done) = super::aboard::exec(p, f, players, specs, action, (seq, now_ms)) {
         return done.map(|d| (d, Vec::new()));
     }
@@ -124,9 +124,9 @@ fn exec(
     let items = p.base.items.clone();
     let world = f.streamer.world_mut();
     let aim = match action {
-        Action::Break { pos, .. } | Action::Container { pos, .. } => Some(Aim::Block(pos)),
+        Action::Break { pos, .. } | Action::Container { pos, .. } => Some(Aim::Block(*pos)),
         Action::UseBlock { pos, face, .. } => {
-            let at = mw_actions::face_neighbor(pos, face).ok_or(Reject::Invalid("面编号无效"))?;
+            let at = mw_actions::face_neighbor(*pos, *face).ok_or(Reject::Invalid("面编号无效"))?;
             Some(Aim::place(eye.to_array(), at))
         }
         _ => None,
@@ -151,28 +151,32 @@ fn exec(
         None => TerrainSnap::empty(specs.clone()),
     };
     let (box_pos, create) = match action {
-        Action::Break { pos, .. } => (Some(pos), false),
+        Action::Break { pos, .. } => (Some(*pos), false),
         Action::Container { op, .. }
             if (mw_actions::base::locks::INSTALL..=mw_actions::base::locks::UNINSTALL)
                 .contains(&op.kind) =>
         {
             (None, false)
         }
-        Action::Container { pos, .. } => (Some(pos), true),
+        Action::Container { pos, .. } => (Some(*pos), true),
         _ => (None, false),
     };
-    let (mut boxes, shared) = match box_pos {
-        Some(pos) => {
+    let (mut boxes, mut opened) = match (box_pos, action) {
+        (_, Action::FillGrid { containers, .. }) => {
+            open_fill_boxes(&mut p.base.chests, world, &items, containers)
+        }
+        (Some(pos), _) => {
             let at = BlockPos::new(pos[0], pos[1], pos[2]);
-            open_boxes(
+            let (b, sh) = open_boxes(
                 (&mut p.base.chests, &mut p.base.furnaces),
                 world,
                 &items,
                 (at, pos),
                 create,
-            )
+            );
+            (b, sh.into_iter().map(|s| (at, s)).collect())
         }
-        None => (Containers::new(items.clone()), None),
+        (None, _) => (Containers::new(items.clone()), Vec::new()),
     };
     if let Some(pos) = box_pos {
         boxes.disposals.set(pos, p.base.disposals.get(pos).cloned());
@@ -182,7 +186,7 @@ fn exec(
         op: p.actions.next_op + 1,
         now_ms,
         seq,
-        action,
+        action: action.clone(),
         expect: Vec::new(),
     };
     let creative = players
@@ -247,8 +251,10 @@ fn exec(
             drops: p.base.loose.drops_mut(),
         };
         commit(stage, kind, &mut hosts, now_ms);
-        if let (true, Some(shared), Some(pos)) = (sync, &shared, box_pos) {
-            sync_box(&boxes, shared, BlockPos::new(pos[0], pos[1], pos[2]));
+        if sync {
+            for (pos, shared) in opened.drain(..) {
+                sync_box(&boxes, &shared, pos);
+            }
         }
     }
     if let Some(pos) = box_pos {

@@ -163,7 +163,7 @@ pub(super) fn parse_dock(args: &[&str]) -> Result<ServerCommand> {
 
 /// `/waypoint` 能用的子命令；其余在这里就拒绝，不进路标域。
 const WAYPOINT_OPS: &[&str] = &[
-    "add", "remove", "list", "shared", "beam", "team", "enable", "color", "icon", "select",
+    "add", "at", "remove", "list", "shared", "beam", "team", "enable", "color", "icon", "select",
 ];
 
 pub(super) fn parse_waypoint(args: &[&str]) -> Result<ServerCommand> {

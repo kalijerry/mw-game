@@ -251,7 +251,9 @@ impl AuthorityState {
         let sample = physics::sample_frame(self, None, ms);
         let passive = physics::passive_drift(&sample, from.map(|v| v as f32), p.rel_vel, mode, dt);
         let allowance = self.allowance(id);
-        let horiz_cap = if !creative && self.diets.sprint_blocked(id.0) {
+        // 饿着肚子跑不快，坐在船、矿车和坐骑上不靠腿。
+        let on_foot = !self.wildlife.rides(id.0);
+        let horiz_cap = if !creative && on_foot && self.diets.sprint_blocked(id.0) {
             5.8
         } else {
             22.

@@ -50,6 +50,32 @@ impl Local {
             Err(_) => Err(RequestError::Timeout.into()),
         }
     }
+
+    /// 进程内订阅远端玩家位姿主动推送通道。
+    pub(super) async fn subscribe_players(
+        &self,
+        query: &[u8],
+        traffic: Arc<crate::traffic::Traffic>,
+    ) -> Result<super::PlayerPushStream> {
+        let authority = self
+            .0
+            .authority
+            .as_ref()
+            .ok_or_else(|| anyhow::anyhow!("presence push disabled"))?;
+        anyhow::ensure!(
+            query.starts_with(crate::authority::PRESENCE_PUSH_REQUEST),
+            "invalid push request"
+        );
+        let mut reader = &query[4..];
+        match timeout(REQUEST_DEADLINE, authority.open_player_push(&mut reader)).await {
+            Ok(Ok(rx)) => Ok(super::PlayerPushStream::local(rx, traffic)),
+            Ok(Err(error)) => {
+                let kind = RequestError::of(&error).unwrap_or(RequestError::Rejected);
+                Err(anyhow::Error::new(kind).context(format!("{error:#}")))
+            }
+            Err(_) => Err(RequestError::Timeout.into()),
+        }
+    }
 }
 
 #[cfg(test)]

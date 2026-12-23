@@ -76,7 +76,7 @@ pub(crate) enum Tag {
 }
 
 /// 一条待办请求。
-#[derive(Clone, Copy, Debug)]
+#[derive(Clone, Debug)]
 pub(crate) struct Req {
     pub action: Action,
     pub tag: Tag,

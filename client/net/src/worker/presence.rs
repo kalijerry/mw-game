@@ -3,6 +3,7 @@
 //! 主循环负责领租约、离场和出错后的恢复；任务只管收发。同一段路会重复出现在几帧里，服务端按
 //! 编号去重，所以回复乱序或丢失都不要紧。
 use super::presence_meta::{send_point, send_trail, StampTracker};
+use super::presence_push::{Cadence, LastAck, Mover, PushListener};
 use super::{Duration, Instant, SessionEvent, Worker};
 use crate::trail::Unconfirmed;
 use crate::PlayerPose;
@@ -19,12 +20,12 @@ const IN_FLIGHT: usize = 6;
 
 /// 有效的租约和它对应的入场序号。租约为零时不上报。
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
-struct Lease {
-    id: u64,
-    serial: u64,
+pub(super) struct Lease {
+    pub(super) id: u64,
+    pub(super) serial: u64,
 }
 
-struct Outcome {
+pub(super) struct Outcome {
     lease: Lease,
     result: Result<[f64; 3], anyhow::Error>,
 }
@@ -71,23 +72,13 @@ impl Updates {
     }
 }
 
-struct Mover {
-    lease: watch::Sender<Lease>,
-    done: tokio_mpsc::UnboundedReceiver<Outcome>,
-    task: tokio::task::JoinHandle<()>,
-}
-
-impl Drop for Mover {
-    fn drop(&mut self) {
-        self.task.abort();
-    }
-}
-
 struct Sender {
     client: Arc<LiveClient>,
     mode: Mode,
     trail: watch::Receiver<Unconfirmed>,
     lease: watch::Receiver<Lease>,
+    push_live: watch::Receiver<bool>,
+    last_ack: watch::Sender<Option<LastAck>>,
     stamps: StampTracker,
     events: mpsc::Sender<SessionEvent>,
     done: tokio_mpsc::UnboundedSender<Outcome>,
@@ -99,6 +90,7 @@ impl Sender {
         ticker.set_missed_tick_behavior(tokio::time::MissedTickBehavior::Delay);
         let mut flying = JoinSet::new();
         let (mut sent, mut newest, mut limit) = (0u64, 0u64, IN_FLIGHT);
+        let mut cadence = Cadence::default();
         loop {
             tokio::select! {
                 _ = ticker.tick() => {
@@ -106,6 +98,9 @@ impl Sender {
                     let trail = self.trail.borrow().clone();
                     let ready = lease.id != 0 && lease.serial == trail.serial;
                     if !ready || trail.steps.is_empty() || flying.len() >= limit {
+                        continue;
+                    }
+                    if !cadence.should_send(lease, *self.push_live.borrow(), &trail) {
                         continue;
                     }
                     sent += 1;
@@ -130,10 +125,18 @@ impl Sender {
                         Ok(_) if n < newest => continue,
                         Ok((transport, reply, out_meta)) => {
                             newest = n;
+                            cadence.confirm(reply.sequence);
                             self.stamps.observe(out_meta.as_ref());
                             // TCP 上一条连接一次只走一个请求，多发只会排队变旧。
                             limit = if transport == Transport::Tcp { 1 } else { IN_FLIGHT };
-                            Ok(publish(&self.events, reply))
+                            let ack = LastAck {
+                                lease,
+                                settled: (reply.sequence, reply.turn),
+                                own: reply.pose,
+                            };
+                            let feet = publish(&self.events, reply);
+                            self.last_ack.send_replace(Some(ack));
+                            Ok(feet)
                         }
                         // 服务端忙或这一次超时：下一次照样带着整段路。
                         Err(e) if passing(&e) => continue,
@@ -171,24 +174,37 @@ fn publish(events: &mpsc::Sender<SessionEvent>, reply: Presence) -> [f64; 3] {
 }
 
 impl Worker {
-    /// 起后台上报任务。
+    /// 起后台上报任务与主动推送监听任务。
     pub(super) fn start_mover(&mut self, trail: watch::Receiver<Unconfirmed>) {
         self.presence.trail = Some(trail.clone());
         let (lease, leases) = watch::channel(Lease::default());
+        let (push_live, push_live_rx) = watch::channel(false);
+        let (last_ack, last_ack_rx) = watch::channel(None);
         let (done_tx, done) = tokio_mpsc::unbounded_channel();
         let sender = Sender {
             client: self.client.clone(),
             mode: self.cfg.mode,
             trail,
-            lease: leases,
+            lease: leases.clone(),
+            push_live: push_live_rx,
+            last_ack,
             stamps: self.presence.stamps.clone(),
             events: self.event_tx.clone(),
             done: done_tx,
+        };
+        let listener = PushListener {
+            client: self.client.clone(),
+            mode: self.cfg.mode,
+            lease: leases,
+            last_ack: last_ack_rx,
+            live: push_live,
+            events: self.event_tx.clone(),
         };
         self.presence.mover = Some(Mover {
             lease,
             done,
             task: tokio::spawn(sender.run()),
+            push_task: tokio::spawn(listener.run()),
         });
     }
 

@@ -134,7 +134,7 @@ CRATES = {
     }),
     "mw-vault-site": ("crates/mw-vault-site", {"mw-coord", "mw-vault", "mw-world"}),
     "mw-voyage": ("crates/mw-voyage", {"mw-coord", "mw-gates", "mw-items", "mw-oredist", "mw-world", "mw-worldgen"}),
-    "mw-village": ("crates/mw-village", {"mw-coord", "serde", "serde_json"}),
+    "mw-village": ("crates/mw-village", {"mw-behavior", "mw-coord", "serde", "serde_json"}),
     "mw-vitals": ("crates/mw-vitals", set()),
     "mw-wear": ("crates/mw-wear", {"serde", "serde_json"}),
     "mw-wire": ("crates/mw-wire", {"mw-world"}),

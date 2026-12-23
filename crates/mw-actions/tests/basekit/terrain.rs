@@ -19,7 +19,9 @@ pub const BIN: BlockId = BlockId(7);
 pub const SINK: BlockId = BlockId(8);
 pub const FLOWER: BlockId = BlockId(9);
 pub const SNOW_LAYER: BlockId = BlockId(10);
-const NAMES: [(&str, BlockId); 9] = [
+pub const DRAWER: BlockId = BlockId(11);
+const NAMES: [(&str, BlockId); 10] = [
+    ("base:drawer_1", DRAWER),
     ("base:disposal_sink", SINK),
     ("base:disposal_bin", BIN),
     ("base:slab", SLAB),
@@ -65,6 +67,10 @@ impl TerrainRead for Terrain {
             CHEST => BreakSpec {
                 container: Some(ContainerKind::Chest),
                 ..spec("base:chest", 500, None, "chest")
+            },
+            DRAWER => BreakSpec {
+                container: Some(ContainerKind::Chest),
+                ..spec("base:drawer_1", 500, None, "chest")
             },
             BEDROCK => spec("base:bedrock", UNBREAKABLE, None, "stone"),
             SLAB | SLAB_TOP => spec("base:slab", 300, None, "slab"),

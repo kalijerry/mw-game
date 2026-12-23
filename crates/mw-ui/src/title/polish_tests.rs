@@ -1,10 +1,11 @@
-//! 标题/世界管理/设置/菜单的视觉打磨与语义音效单元测试。
+//! 标题/世界管理/联机/设置/暂停菜单的视觉升级、窄屏适配、焦点闭环与语义音效单元测试。
 
 use super::manage_types::{WorldEntry, WorldHealthBadge};
 use super::{Title, TitleAction};
 use crate::draw::{DrawCmd, DrawList};
 use crate::input::{Button, Key, UiEvent};
 use crate::menu::Menu;
+use crate::notice::NoticeLevel;
 use crate::settings::Settings;
 use crate::skin::Look;
 use crate::ui_audio::UiSound;
@@ -36,7 +37,6 @@ fn title_click_confirm_and_disabled_emit_expected_sounds_once() {
     });
     assert!(t.take_sounds().is_empty(), "悬停不得发声");
 
-    // 无存档时点“继续”应发 Denied 且不发动作。
     let actions = t.event(&UiEvent::Press {
         button: Button::Left,
         shift: false,
@@ -44,13 +44,11 @@ fn title_click_confirm_and_disabled_emit_expected_sounds_once() {
     assert!(actions.is_empty());
     assert_eq!(t.take_sounds(), vec![UiSound::Denied]);
 
-    // 释放按键不得再发声。
     t.event(&UiEvent::Release {
         button: Button::Left,
     });
     assert!(t.take_sounds().is_empty(), "释放不得发声");
 
-    // 有存档后回车只发一次 Click。
     t.set_worlds(sample_worlds(1));
     let actions = t.event(&UiEvent::Key(Key::Enter));
     assert_eq!(actions, vec![TitleAction::Continue]);
@@ -58,8 +56,13 @@ fn title_click_confirm_and_disabled_emit_expected_sounds_once() {
 }
 
 #[test]
-fn manage_draw_fits_narrow_viewports_and_draws_scrollbar_over_five_worlds() {
-    for size in [(320.0, 480.0), (480.0, 360.0), (800.0, 480.0)] {
+fn manage_draw_fits_narrow_viewports_wraps_actions_and_draws_scrollbar() {
+    for size in [
+        (320.0, 480.0),
+        (480.0, 360.0),
+        (640.0, 360.0),
+        (800.0, 480.0),
+    ] {
         let mut t = Title::new(size, Settings::default(), true).with_worlds(sample_worlds(8));
         t.in_manage = true;
         let p = t.manage.panel_rect();
@@ -71,6 +74,16 @@ fn manage_draw_fits_narrow_viewports_and_draws_scrollbar_over_five_worlds() {
             p.y >= 0.0 && p.bottom() <= size.1,
             "越界 y: {p:?} / {size:?}"
         );
+        // 窄屏下 6 个操作按钮自动折为两行且每个宽度足够显示文案。
+        let actions = t.manage.action_rects();
+        if size.0 < 720.0 {
+            assert!(
+                actions[3].y > actions[0].y,
+                "Compact 下应折为双行: {actions:?}"
+            );
+        }
+        assert!(actions.iter().all(|r| r.w >= 56.0 && r.h >= 28.0));
+
         let mut list = DrawList {
             look: Look::Light,
             ..Default::default()
@@ -81,23 +94,77 @@ fn manage_draw_fits_narrow_viewports_and_draws_scrollbar_over_five_worlds() {
                 DrawCmd::Fill { rect, .. } => rect.w == 6.0 && rect.h > 40.0,
                 _ => false,
             }),
-            "超过 5 个世界应绘制滚动条"
+            "超过可见世界数应绘制滚动条"
         );
     }
 }
 
 #[test]
-fn menu_hides_keyboard_hint_on_narrow_viewport() {
+fn manage_delete_modal_defaults_focus_to_cancel_and_supports_full_keyboard_loop() {
+    let mut t =
+        Title::new((1280.0, 800.0), Settings::default(), true).with_worlds(sample_worlds(2));
+    t.in_manage = true;
+    // 用 Tab 走完整焦点链到 Delete 按钮（List -> Prev -> Next -> 0..5）。
+    for _ in 0..8 {
+        t.event(&UiEvent::Key(Key::Tab));
+    }
+    let actions = t.event(&UiEvent::Key(Key::Enter));
+    assert!(actions.is_empty(), "点删除应先弹出危险模态确认框");
+    // 危险模态框默认焦点在“取消”，直接回车不会误删且保持弹窗可见。
+    let actions = t.event(&UiEvent::Key(Key::Enter));
+    assert!(actions.is_empty(), "默认焦点在取消，回车不得误删");
+    // 右键切到确认再回车才产出 DeleteWorld。
+    t.event(&UiEvent::Key(Key::Right));
+    let actions = t.event(&UiEvent::Key(Key::Enter));
+    assert!(matches!(
+        actions.as_slice(),
+        [TitleAction::DeleteWorld { .. }]
+    ));
+}
+
+#[test]
+fn title_renders_semantic_toasts_and_fits_four_target_viewports() {
+    for size in [
+        (1280.0, 800.0),
+        (960.0, 540.0),
+        (844.0, 390.0),
+        (640.0, 360.0),
+    ] {
+        let mut t = Title::new(size, Settings::default(), true).with_worlds(sample_worlds(2));
+        t.set_build_info("v0.1 · wgpu");
+        t.push_toast("测试错误提示", NoticeLevel::Error);
+        t.event(&UiEvent::Tick { dt: 0.1 });
+        let mut list = DrawList::default();
+        t.draw(&mut list);
+        assert!(list
+            .cmds
+            .iter()
+            .any(|c| matches!(c, DrawCmd::Text { text, .. } if text == "测试错误提示")));
+        for i in 0..6 {
+            let r = t.row(i);
+            assert!(
+                r.x >= 0.0 && r.right() <= size.0,
+                "主菜单按钮越界 x: {r:?} / {size:?}"
+            );
+            assert!(
+                r.y >= 0.0 && r.bottom() <= size.1,
+                "主菜单按钮越界 y: {r:?} / {size:?}"
+            );
+        }
+    }
+}
+
+#[test]
+fn menu_hides_keycap_hint_on_narrow_viewport_and_shows_on_wide() {
     let mut narrow = Menu::new((420.0, 640.0), Settings::default());
     let mut out_narrow = DrawList::default();
     narrow.draw(&mut out_narrow);
-    let hint = crate::keybinds::function_hint(&Settings::default().keys);
     assert!(
         !out_narrow
             .cmds
             .iter()
-            .any(|c| matches!(c, DrawCmd::Text { text, .. } if text == &hint)),
-        "窄屏应隐藏纯键盘功能键提示"
+            .any(|c| matches!(c, DrawCmd::Text { text, .. } if text == "Esc")),
+        "窄屏应隐藏底部功能键帽提示"
     );
 
     let wide = Menu::new((960.0, 640.0), Settings::default());
@@ -107,11 +174,10 @@ fn menu_hides_keyboard_hint_on_narrow_viewport() {
         out_wide
             .cmds
             .iter()
-            .any(|c| matches!(c, DrawCmd::Text { text, .. } if text == &hint)),
-        "宽屏应显示功能键提示"
+            .any(|c| matches!(c, DrawCmd::Text { text, .. } if text == "Esc")),
+        "宽屏应显示底部图形键帽提示"
     );
 
-    // 暂停菜单 Esc 仅发出一次 Back。
     let actions = narrow.event(&UiEvent::Key(Key::Escape));
     assert_eq!(actions, vec![crate::UiAction::Closed]);
     assert_eq!(narrow.take_sounds(), vec![UiSound::Back]);

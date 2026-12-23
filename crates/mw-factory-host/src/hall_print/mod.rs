@@ -20,6 +20,7 @@ mod drawing;
 mod glass;
 mod glass_shop;
 mod list;
+mod nuclear_aux;
 mod pack;
 mod pack_shop;
 mod pcb_hall;
@@ -125,6 +126,9 @@ impl HallPrint {
     pub fn layout(&self) -> BTreeMap<PrintCell, &'static str> {
         if let Some(drawn) = drawing::layout_of(self.id) {
             return drawn.clone();
+        }
+        if let Some(aux) = nuclear_aux::layout_of(self.id) {
+            return aux;
         }
         let mut out = BTreeMap::new();
         let [lx, ly, lz] = self.last;
