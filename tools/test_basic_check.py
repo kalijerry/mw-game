@@ -46,6 +46,14 @@ class BasicCheckTest(unittest.TestCase):
         self.assertFalse(basic.server_smoke(data, known, ["mw-network"]))
         self.assertFalse(basic.server_smoke(["crates/mw-world/src/lib.rs"], known, []))
 
+    def test_recipe_data_changes_run_the_reachability_tests(self):
+        data = ["crates/mw-content/data/shell_chem.json"]
+        extra = basic.extra_checks(data, KNOWN, [], "client", "test")
+        self.assertEqual([name for name, _ in extra], ["mw-play"])
+        self.assertIn("magic_recipes", extra[0][1])
+        self.assertEqual(basic.extra_checks(data, KNOWN, [], "client", "lint"), [])
+        self.assertEqual(basic.extra_checks(["crates/core/src/lib.rs"], KNOWN, [], "client", "test"), [])
+
     def test_real_manifests_are_readable(self):
         known = basic.packages()
         self.assertIn("mw-play", known)
