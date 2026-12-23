@@ -1,6 +1,6 @@
 //! `#2803` 次级隧道保护、跨区块底面重力托底、封顶门控与固定槽位顺序测试。
 
-use mw_world::{coord, ChunkPos, Coord, Registry};
+use mw_world::{ChunkPos, Coord, Registry};
 use std::sync::{Arc, Mutex};
 
 use mw_worldgen::access::{ChunkAccess, Slab, SIZE};
