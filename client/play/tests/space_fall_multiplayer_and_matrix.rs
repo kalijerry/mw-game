@@ -80,7 +80,7 @@ fn remote_space_fall_sync_interpolation_render_and_reconnect() {
     let wrap = Wrap::new(shape.along(), shape.around()).unwrap();
     let mut ring_space = Space::looped(wrap);
     ring_space.set(BlockPos::new(2, -1, 10), stone);
-    let packed = ring_space.pack(&*g.registry());
+    let packed = ring_space.pack(g.registry());
     let ring = Ring {
         seat: Seat {
             at: [0.0, 200.0, 0.0],
