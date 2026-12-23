@@ -17,6 +17,7 @@ use mw_runtime::{ModuleSet, WorldConfig};
 use mw_save::{DirStore, StateStore};
 use mw_session::{Config as SessionConfig, Server as SessionServer};
 use mw_world::{BlockId, BlockRegistry, ChunkPos, NameTable};
+use mw_worldgen::versioning::{read_pin, DEFAULT_PRESET};
 use std::collections::{BTreeMap, BTreeSet};
 use std::sync::{Arc, RwLock};
 use std::time::Instant;
@@ -150,6 +151,12 @@ pub(in crate::authority) fn build_state(
         &order,
         &mut store,
     )?;
+    let load_tickets = crate::authority::load_tickets::TicketHost::open(
+        &mut store,
+        save.meta.spawn,
+        cfg.spawn_load_radius,
+        cfg.grants.positions(),
+    )?;
     let (items, explicit_items) =
         build_items_with_catalog(&save.item_names, Some(&save.drops), &item_reg);
     let items = Arc::new(items);
@@ -214,7 +221,10 @@ pub(in crate::authority) fn build_state(
             bells: Default::default(),
             area,
             sculpt: Default::default(),
-            angling: crate::authority::fishing::Angling::new(save.meta.seed),
+            angling: crate::authority::fishing::Angling::new(
+                save.meta.seed,
+                read_pin(&save.meta.records).is_ok_and(|p| p.preset == DEFAULT_PRESET),
+            ),
             srv_world: ServerWorldState::default(),
             blocks,
             items,
@@ -231,6 +241,7 @@ pub(in crate::authority) fn build_state(
             voyage,
             loaders: BTreeMap::new(),
             dirty_chunks: BTreeSet::new(),
+            load_tickets,
             dwell: mw_world::DwellTracker::new(cfg.dwell_retain_ms),
             circuit,
             decks,
@@ -261,6 +272,7 @@ pub(in crate::authority) fn build_state(
             seed: save.meta.seed,
             wildlife: cfg.wildlife,
             policy: packs.runtime_policy,
+            spawn_load_radius: cfg.spawn_load_radius,
         },
     )?;
     // 先重放交接日志，再开放入场。
@@ -272,6 +284,10 @@ pub(in crate::authority) fn build_state(
             state.in_dim(&dim, refresh_publications)??;
         }
         eprintln!("mw-network: journal replay {replayed:?}");
+    }
+    state.enable_loose_bodies()?;
+    for dim in state.extra_dims() {
+        state.in_dim(&dim, AuthorityState::enable_loose_bodies)??;
     }
     Ok((state, budget, packs.info, handles))
 }
