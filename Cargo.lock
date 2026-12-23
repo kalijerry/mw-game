@@ -1844,6 +1844,24 @@ dependencies = [
 ]
 
 [[package]]
+name = "mw-passengers"
+version = "0.2.0"
+dependencies = [
+ "glam 0.29.3",
+ "mw-behavior",
+ "mw-coord",
+ "mw-motion",
+ "mw-physics",
+ "mw-player",
+ "mw-ring",
+ "mw-space",
+ "mw-space-store",
+ "mw-space-walk",
+ "mw-transport",
+ "mw-world",
+]
+
+[[package]]
 name = "mw-pathfind"
 version = "0.2.0"
 dependencies = [

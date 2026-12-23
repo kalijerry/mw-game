@@ -53,6 +53,8 @@ pub(crate) struct ActorsState {
     capture_deltas: bool,
     last_deltas: Vec<ActorDelta>,
     pub(crate) motions: crate::combat_motion::Motions,
+    /// 踏上会动的空间的那些，见 `spaces::passengers`。
+    pub(crate) crew: mw_passengers::Passengers,
 }
 
 /// 读本维度的三个旧域，缺的域交给解码当作没存过。
@@ -106,6 +108,7 @@ impl ActorsState {
             capture_deltas: false,
             last_deltas: Vec::new(),
             motions: Default::default(),
+            crew: mw_passengers::Passengers::new(seed as u64),
         })
     }
 

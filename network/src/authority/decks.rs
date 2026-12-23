@@ -182,6 +182,11 @@ impl Decks {
         out
     }
 
+    /// 一个空间也没有。
+    pub(super) fn is_empty(&self) -> bool {
+        self.spaces.iter().next().is_none()
+    }
+
     /// 编号对应的空间是否仍存在（不含是否已冻结或已加载）。
     pub(in crate::authority) fn has_space(&self, key: SpaceKey) -> bool {
         self.spaces.get(key).is_some()

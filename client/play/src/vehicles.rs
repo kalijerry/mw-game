@@ -115,7 +115,7 @@ impl VoxelGame {
 
     /// 坐上 `id` 号载具。
     pub fn board(&mut self, id: u64) -> bool {
-        if self.motion(id).is_none() {
+        if self.refuse_on_deck(id) || self.motion(id).is_none() {
             return false;
         }
         if self.remote_life.is_some() {
@@ -228,6 +228,7 @@ impl VoxelGame {
                 .dim
                 .actors
                 .active_iter()
+                .filter(|r| !self.dim.actors.crew.holds(r.id))
                 .filter(|r| {
                     self.dim
                         .actors

@@ -229,6 +229,7 @@ impl Sequence {
                 kind_name: "base:wanderer".into(),
                 pos: [2.2 * s, GROUND as f32, 1.5 - c],
                 yaw: (2.2 * c).atan2(s).rem_euclid(std::f32::consts::TAU),
+                tilt: [0.0; 2],
                 half_width: 0.4,
                 height: 1.1,
             },

@@ -57,6 +57,7 @@ impl VoxelGame {
         }
         self.life.pending_notices.extend(frame.told.clone());
         let host = &mut self.dim.spaces;
+        host.riders.take(&frame.riders);
         let Some(yard) = host.yard.as_mut() else {
             return Vec::new();
         };
@@ -105,6 +106,7 @@ impl VoxelGame {
         survival: Option<&mut Survival<'_>>,
         notices: &mut Vec<String>,
     ) -> FrameInput {
+        self.dim.spaces.riders.follow(dt);
         if self.dim.spaces.quiet() && !(input.use_pressed || input.attack_held) {
             return input;
         }
@@ -171,6 +173,7 @@ impl VoxelGame {
     /// 断线、换维度或重新入场：手里的载具全部作废。
     pub(crate) fn forget_vehicles(&mut self) {
         let host = &mut self.dim.spaces;
+        host.riders = Default::default();
         let Some(yard) = host.yard.as_mut() else {
             return;
         };
