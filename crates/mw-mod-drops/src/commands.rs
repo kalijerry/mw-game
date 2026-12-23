@@ -104,6 +104,16 @@ pub(crate) fn preflight_cmd(sys: &DropsSystem, payload: &[u8]) -> Result<(), Str
         if lines.len() > 1 && !matches!(op, "spawn" | "spawn_in" | "move_loc") {
             return Err("多行掉落物命令仅支持 spawn、spawn_in 与 move_loc".into());
         }
+        if op == "move_loc" {
+            let id: u64 = line
+                .split_ascii_whitespace()
+                .nth(1)
+                .and_then(|s| s.parse().ok())
+                .ok_or("参数 id 缺失或非法")?;
+            if sys.drops.get(id).is_none() {
+                return Err(format!("掉落物 {id} 不存在"));
+            }
+        }
         need_piles = need_piles.saturating_add(need);
     }
     let room = sys.drops.params.cap.saturating_sub(sys.drops.len());

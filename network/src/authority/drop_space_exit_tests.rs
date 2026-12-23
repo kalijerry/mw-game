@@ -172,3 +172,41 @@ fn evacuate_spaces_payload_preserves_all_drops_with_pose_handoff() {
     assert_eq!(snap.drops[1].vel, [2.0, 1.0, -1.0]);
     assert_eq!(snap.drops[1].count, 5);
 }
+
+#[test]
+fn merge_evacuate_combines_spawn_and_evacuate_atomically_for_last_block_dig() {
+    let mut st = make_state(4);
+    let rev = st.world.revision(DROPS_ID).unwrap();
+    st.world
+        .submit(RawCmd {
+            target: DROPS_ID.into(),
+            player: 1,
+            op: 1,
+            expected_revision: rev,
+            payload: b"spawn_in 500 1500 500 0 0 0 0 2 0 base:overworld 1 11 space:11".to_vec(),
+        })
+        .unwrap();
+    let pose = Pose {
+        at: [20.0, 6.0, 30.0],
+        turn: Quat::IDENTITY,
+        velocity: [3.0, 0.0, 0.0],
+        spin: [0.0; 3],
+    };
+    let spawn = Some(b"spawn 20500 6500 30500 0 0 0 0 1 400".to_vec());
+    let merged = super::exec_deck_drops::merge_evacuate(
+        &st,
+        spawn,
+        &[SpaceKey(11)],
+        &[(SpaceKey(11), pose)],
+    )
+    .expect("应合并挖掘掉落与载具消失迁出载荷");
+    let rev = st.world.revision(DROPS_ID).unwrap();
+    st.submit_drops_part((1, 2, rev), merged).unwrap();
+    let snap = st.world.snapshot_of::<DropsSnapshot>(DROPS_ID).unwrap().1;
+    assert_eq!(snap.drops.len(), 2);
+    assert_eq!(snap.location_of(0), DropLocation::overworld());
+    assert_eq!(snap.location_of(1), DropLocation::overworld());
+    assert_eq!(snap.drops[0].pos, [20.5, 7.5, 30.5]);
+    assert_eq!(snap.drops[0].vel, [3.0, 0.0, 0.0]);
+    assert_eq!(snap.drops[1].pos, [20.5, 6.5, 30.5]);
+}
