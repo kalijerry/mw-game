@@ -6021,6 +6021,39 @@
       "render": "cutout",
       "soaks": true
     },
+    "base:cast_cooler": {
+      "emission": 0.35,
+      "faces": {
+        "down": "tech_hull_top",
+        "front": "tech_hull_machine_lines_crystal",
+        "side": "tech_hull_machine_lines_crystal",
+        "up": "tech_hull_top"
+      },
+      "model": "faces",
+      "rig": "cast_cooler"
+    },
+    "base:cast_moulder": {
+      "emission": 0.35,
+      "faces": {
+        "down": "tech_hull_top",
+        "front": "tech_hull_machine_lines_crystal",
+        "side": "tech_hull_machine_lines_crystal",
+        "up": "tech_hull_top"
+      },
+      "model": "faces",
+      "rig": "cast_moulder"
+    },
+    "base:cast_shaker": {
+      "emission": 0.35,
+      "faces": {
+        "down": "tech_hull_top",
+        "front": "tech_hull_machine_lines_crystal",
+        "side": "tech_hull_machine_lines_crystal",
+        "up": "tech_hull_top"
+      },
+      "model": "faces",
+      "rig": "cast_shaker"
+    },
     "base:caster_t2": {
       "emission": 0.35,
       "faces": {
@@ -6063,7 +6096,7 @@
         "up": "tech_pearl_top_t5"
       },
       "model": "faces",
-      "rig": "moulding_line"
+      "rig": "cast_pour"
     },
     "base:casting_bed": {
       "faces": {
@@ -19369,6 +19402,17 @@
       },
       "model": "faces"
     },
+    "base:melt_teemer": {
+      "emission": 0.35,
+      "faces": {
+        "down": "tech_hull_top",
+        "front": "tech_hull_machine_lines_crystal",
+        "side": "tech_hull_machine_lines_crystal",
+        "up": "tech_hull_top"
+      },
+      "model": "faces",
+      "rig": "melt_teemer"
+    },
     "base:melter_t2": {
       "emission": 0.35,
       "faces": {
@@ -19411,7 +19455,7 @@
         "up": "tech_pearl_top_t5"
       },
       "model": "faces",
-      "rig": "melt_shop"
+      "rig": "tilting_furnace"
     },
     "base:merge_table": {
       "emission": 0.35,
@@ -44282,6 +44326,17 @@
         "all": "vacuum_dust"
       },
       "model": "faces"
+    },
+    "base:vacuum_pumps": {
+      "emission": 0.35,
+      "faces": {
+        "down": "tech_hull_top",
+        "front": "tech_hull_machine_lines_crystal",
+        "side": "tech_hull_machine_lines_crystal",
+        "up": "tech_hull_top"
+      },
+      "model": "faces",
+      "rig": "vacuum_pumps"
     },
     "base:vault_assembler": {
       "emission": 0.35,

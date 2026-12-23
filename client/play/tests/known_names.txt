@@ -8,6 +8,9 @@ item bulk_furnace_t1
 item bulk_furnace_t2
 item bulk_furnace_t3
 item camera_probe
+item cast_cooler
+item cast_moulder
+item cast_shaker
 item command_post
 item compost
 item cooked_egg
@@ -18,6 +21,7 @@ item egg
 item fodder
 item freq_chest
 item iron_sword
+item melt_teemer
 item milk
 item mill_coiler
 item mill_cooling
@@ -55,6 +59,7 @@ item sapling_pine
 item sapling_steam
 item seed_wheat
 item trough
+item vacuum_pumps
 item vehicle_burner
 item vehicle_core
 item vehicle_engine
@@ -91,6 +96,9 @@ recipe assembler bulk_furnace_casing 1
 recipe assembler bulk_furnace_t1 1
 recipe assembler bulk_furnace_t2 1
 recipe assembler bulk_furnace_t3 1
+recipe assembler cast_cooler 1
+recipe assembler cast_moulder 1
+recipe assembler cast_shaker 1
 recipe assembler catalyst_forge_coil_t6 1
 recipe assembler core_drill_t1 1
 recipe assembler core_drill_t2 1
@@ -116,6 +124,7 @@ recipe assembler dense_block 1
 recipe assembler dense_frame 1
 recipe assembler dense_matrix 1
 recipe assembler fence_steel 1
+recipe assembler melt_teemer 1
 recipe assembler mill_coiler 1
 recipe assembler mill_cooling 1
 recipe assembler mill_furnace 1
@@ -166,6 +175,7 @@ recipe assembler star_forge_plasma_bay 1
 recipe assembler star_forge_plasma_out 1
 recipe assembler star_forge_smelt_bay 1
 recipe assembler star_forge_upgrade_console 1
+recipe assembler vacuum_pumps 1
 recipe assembler vault_core 1
 recipe assembler works_blast_furnace 1
 recipe assembler works_casting_house 1

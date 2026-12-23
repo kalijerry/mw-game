@@ -24,6 +24,7 @@ mod endgame_scale;
 pub mod logistics_blocks;
 mod power_shard;
 pub mod press_line_items;
+pub mod rig_stage_items;
 pub mod shard;
 pub mod shard_alias;
 pub mod shard_blocks;

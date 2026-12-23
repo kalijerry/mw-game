@@ -50,6 +50,7 @@ fn idle_text(w: &MachineWindow, item: &dyn Fn(&str) -> String) -> String {
         24 => crate::i18n::tr("play.factory.rig.no_power"),
         25 => crate::i18n::tr("play.factory.rig.no_loader"),
         26 => crate::i18n::tr("play.factory.rig.off"),
+        27 => output("play.factory.rig.no_stage", item(&w.reason_item)),
         _ => crate::i18n::tr("play.factory.block.no_recipe"),
     }
 }

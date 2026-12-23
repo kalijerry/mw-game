@@ -205,7 +205,10 @@ impl FactoryState {
             Some(Diagnosis::FluidBlocked(f)) => (WindowState::Idle, 5, Some(fluid(f)), vec![]),
             Some(Diagnosis::TankOccupied(f)) => (WindowState::Idle, 13, Some(fluid(f)), vec![]),
             Some(Diagnosis::Switched) => (WindowState::Idle, 6, None, vec![]),
-            Some(Diagnosis::Unserved) => (WindowState::Idle, self.unserved_code(pos), None, vec![]),
+            Some(Diagnosis::Unserved) => {
+                let (code, part) = self.unserved_reason(pos);
+                (WindowState::Idle, code, part, vec![])
+            }
         };
         let machine = ind.read_machine(pos, |m| {
             let progress = m

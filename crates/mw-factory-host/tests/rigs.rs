@@ -30,6 +30,7 @@ impl Site {
         mw_worldgen::palette::Palette::register(&mut reg).unwrap();
         mw_machine::register_machine_blocks(&mut reg).unwrap();
         mw_content::shard_blocks::register_shell_blocks(&mut reg).unwrap();
+        mw_content::rig_stage_items::register_rig_stage_blocks(&mut reg).unwrap();
         mw_content::logistics_blocks::register_logistics_blocks(&mut reg).unwrap();
         for name in mw_mod_structure::KILN_BLOCKS {
             reg.register(mw_world::BlockDef::solid(name, 0)).unwrap();
@@ -155,6 +156,30 @@ fn the_switch_and_the_group_survive_saving_before_the_chunk_returns() {
     s.state
         .on_events(&s.world, &[WorldEvent::ChunkLoaded(at)], &mut s.chests);
     assert!(s.waits(0));
+}
+
+#[test]
+fn a_pouring_station_names_the_section_it_lacks_and_order_is_free() {
+    let mut s = Site::new();
+    s.put(cell(1), "caster_t5");
+    // 浇注站深七格，柜子比装配工位靠后一格。
+    let behind = |p: BlockPos| BlockPos::new(p.x + 6, p.y, p.z + 1);
+    s.put(behind(CONTROL), "plant_control:south");
+    s.put(behind(POWER), "plant_power:south");
+    for (n, part) in [(0, "cast_shaker"), (2, "cast_moulder"), (3, "cast_cooler")] {
+        assert!(s.waits(1), "还缺 {part}");
+        s.put(cell(n), part);
+    }
+    assert!(!s.waits(1));
+    s.cut(cell(3));
+    let window = s.state.machine_window(cell(1), 0).unwrap();
+    assert_eq!(
+        (window.reason, window.reason_item.as_str()),
+        (27, "cast_cooler")
+    );
+    let view = s.state.plant_piece(cell(0)).unwrap();
+    assert_eq!(view.module, Some(Module::Stage("cast_shaker")));
+    assert_eq!(view.lacking, [Module::Stage("cast_cooler")].into());
 }
 
 #[test]
