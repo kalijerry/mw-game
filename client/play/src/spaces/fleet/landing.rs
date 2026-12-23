@@ -29,6 +29,12 @@ impl VoxelGame {
         }
     }
 
+    /// 不在等载具：人已经能动了。没在等区块时才说得准。
+    pub fn landed(&self) -> bool {
+        let yard = self.dim.spaces.yard.as_ref();
+        yard.is_none_or(|y| y.online.landing == Landing::Done)
+    }
+
     /// 还要不要停着等。区块到齐后每帧问一次。
     pub(crate) fn awaiting_vehicles(&mut self) -> bool {
         let Some(yard) = self.dim.spaces.yard.as_mut() else {

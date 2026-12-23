@@ -69,6 +69,7 @@ impl Stepper {
                 (-2..=2).all(|dz| (-1..3).all(|dy| b.game.block(b.at(dx, dy, dz)).is_some()))
             })
         })?;
+        bench.until("落脚", |b| b.game.remote_ready() && b.game.landed())?;
         Ok(bench)
     }
 
