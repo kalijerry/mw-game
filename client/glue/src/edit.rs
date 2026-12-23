@@ -12,6 +12,7 @@ pub fn edit_cmd(pos: [Coord; 3], block: &str, click: Option<RemoteClick>) -> Ses
         Some(click) => SessionCmd::UseBlock {
             pos: click.pos,
             face: click.face,
+            hand: click.hand,
             look: click.look,
         },
         None => SessionCmd::PlaceBlock {
