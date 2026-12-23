@@ -23,6 +23,11 @@ impl VoxelGame {
             pitch: stance.pitch,
             acting,
             held: self.holding().map(|key| self.held_shape_of(key)),
+            armor: std::array::from_fn(|i| {
+                self.worn_armor[i]
+                    .as_deref()
+                    .and_then(|key| self.armor_tile_of(key))
+            }),
             ..Person::standing(0, stance.feet, stance.yaw)
         }
     }
@@ -43,6 +48,30 @@ impl VoxelGame {
                 tile: self.icon_slot(key),
             },
         }
+    }
+
+    /// 穿戴盔甲 `key`（带或不带 `base:`）对应的不透明驻留材质槽位。
+    pub fn armor_tile_of(&self, key: &str) -> Option<u16> {
+        let short = key.strip_prefix("base:").unwrap_or(key);
+        let (block, fallback) = if short.starts_with("fiber_") {
+            ("base:hay_bale", "base:player_ranger_coat")
+        } else if short.starts_with("copper_") {
+            ("base:copper_block", "base:player_smith_accent")
+        } else if short.starts_with("heavy_iron_") {
+            ("base:plant_plate", "base:player_smith_coat")
+        } else if short.starts_with("iron_") {
+            ("base:iron_block", "base:player_suit_coat")
+        } else {
+            ("base:iron_block", "base:player_smith_metal")
+        };
+        let blocks = self
+            .block_tiles
+            .get_or_init(|| self.tile_blocks().into_iter().collect());
+        if let Some(tiles) = blocks.get(block) {
+            return Some(tiles[0]);
+        }
+        let slot = self.icon_slot(fallback);
+        (slot != 0).then_some(slot)
     }
 
     /// 补上贴图槽和所在位置的光。材质包没有这套外观的贴图时用缺省格。

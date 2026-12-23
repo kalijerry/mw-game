@@ -62,6 +62,7 @@ impl AuthorityState {
                     pose,
                     players: Vec::new(),
                     held: None,
+                    armor: None,
                 };
                 return Ok((reply, None));
             }
@@ -79,6 +80,7 @@ impl AuthorityState {
                     pose,
                     players: Vec::new(),
                     held: None,
+                    armor: None,
                 },
                 out_meta,
             ));
@@ -114,6 +116,7 @@ impl AuthorityState {
                 turn,
                 pose,
                 held: self.held_news(id, &players),
+                armor: self.armor_news(id, &players),
                 players,
             },
             out_meta,
@@ -165,6 +168,7 @@ impl AuthorityState {
                 published: false,
                 budget: Budget::new(ms),
                 told: Default::default(),
+                told_armor: Default::default(),
                 walk: Default::default(),
                 rel_vel,
                 last_time_ms: ms,
@@ -189,6 +193,7 @@ impl AuthorityState {
                 pose,
                 players: Vec::new(),
                 held: None,
+                armor: None,
             },
             out_meta,
         ))

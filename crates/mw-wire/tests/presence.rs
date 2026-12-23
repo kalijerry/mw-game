@@ -45,6 +45,7 @@ fn fixed_frames_and_invalid_moves() {
             pose: PlayerPose::default(),
         }],
         held: None,
+        armor: None,
     };
     assert_eq!(expected.seal().unwrap(), snapshot);
     assert_eq!(Presence::open(&snapshot).unwrap(), expected);
@@ -146,6 +147,7 @@ fn a_full_view_of_riders_fits_one_reply() {
         pose,
         players,
         held: None,
+        armor: None,
     };
     let frame = full.seal().unwrap();
     assert!(frame.len() <= 32 << 10, "{}", frame.len());
@@ -167,6 +169,7 @@ fn held_items_ride_along_only_when_told() {
         pose: PlayerPose::default(),
         players: Vec::new(),
         held: None,
+        armor: None,
     };
     let quiet = reply.seal().unwrap();
     reply.held = Some(vec![(7, "tool_pickaxe".into()), (9, "stone".into())]);
@@ -175,6 +178,60 @@ fn held_items_ride_along_only_when_told() {
     assert!(told.len() < quiet.len() + 32);
     reply.held = Some(vec![(9, "stone".into()), (7, "stone".into())]);
     assert!(reply.seal().is_err(), "号要升序");
+}
+
+#[test]
+fn worn_armor_uses_optional_ext_and_validates_entries() {
+    let mut reply = Presence {
+        lease: 2,
+        sequence: 1,
+        turn: 0,
+        pose: PlayerPose::default(),
+        players: Vec::new(),
+        held: None,
+        armor: None,
+    };
+    let quiet = reply.seal().unwrap();
+    reply.armor = Some(vec![
+        (7, [None, Some("iron_chestplate".into()), None, None]),
+        (
+            9,
+            [
+                Some("copper_helmet".into()),
+                None,
+                None,
+                Some("heavy_iron_boots".into()),
+            ],
+        ),
+    ]);
+    let told = reply.seal().unwrap();
+    assert_eq!(Presence::open(&told).unwrap(), reply);
+    assert_eq!(
+        Presence::open_with_meta(&told).unwrap(),
+        (reply.clone(), None)
+    );
+    assert!(told.len() > quiet.len());
+    // 脱光全部盔甲发空名单（仅 0xA2 + 0）。
+    reply.armor = Some(Vec::new());
+    let cleared = reply.seal().unwrap();
+    assert_eq!(cleared.len(), quiet.len() + 2);
+    assert_eq!(Presence::open(&cleared).unwrap(), reply);
+    // 拒收乱序、全空掩码与非法高位掩码。
+    reply.armor = Some(vec![
+        (9, [None, Some("iron_chestplate".into()), None, None]),
+        (7, [Some("iron_helmet".into()), None, None, None]),
+    ]);
+    assert!(reply.seal().is_err());
+    reply.armor = Some(vec![(7, [None, None, None, None])]);
+    assert!(reply.seal().is_err());
+    let mut bad = open(&cleared).unwrap().2.to_vec();
+    let tag_pos = bad
+        .iter()
+        .position(|&b| b == mw_wire::ARMOR_EXT_TAG)
+        .unwrap();
+    bad[tag_pos + 1] = 1;
+    bad.extend([7, 0x10]);
+    assert!(Presence::open(&seal(WIRE_VERSION, Kind::Presence, &bad)).is_err());
 }
 
 #[test]
@@ -201,6 +258,7 @@ fn places_stay_exact_and_small_at_the_edge_of_the_world() {
             pose,
             players: Vec::new(),
             held: None,
+            armor: None,
         };
         let alone = seen.seal().unwrap().len();
         seen.players.push(VisiblePlayer {
