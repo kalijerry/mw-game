@@ -70,7 +70,7 @@ def ice():
 ICE_CRACKS = (((0, 5), (3, 6), (6, 9), (10, 10), (13, 8), (16, 5)), ((6, 9), (7, 5), (9, 2), (9, 0)), ((9, 16), (11, 13), (10, 10)))
 # Body, frost, crack, then how little of the face the frost takes and how solid the body is: sea ice is packed and white, old ice deep blue and clean.
 ICES = {"ice": ((168, 208, 232), (206, 230, 243), (236, 248, 255), 0.7, 118),
-        "pack_ice": ((214, 230, 240), (232, 242, 248), (250, 253, 255), -0.5, 200),
+        "pack_ice": ((214, 230, 240), (232, 242, 248), (150, 190, 218), -0.5, 200),
         "blue_ice": ((84, 150, 222), (124, 180, 236), (196, 226, 252), 1.0, 160)}
 
 
@@ -90,7 +90,7 @@ def clear_ice(size, scale, kind="ice"):
             px[x, y] = (*color, round(solid + 34 * share))
     draw = ImageDraw.Draw(img)
     for line in ICE_CRACKS:
-        draw.line([(min(x / unit, size - 1), min(y / unit, size - 1)) for x, y in line], fill=(*crack, max(solid, 168)), width=scale)
+        draw.line([(min(x / unit, size - 1), min(y / unit, size - 1)) for x, y in line], fill=(*crack, min(solid + 50, 255) if solid > 118 else 168), width=scale)
     return img
 
 

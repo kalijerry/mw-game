@@ -173,6 +173,7 @@ link	base:alum_press_t4:south	3ff
 link	base:alum_press_t4:west	3ff
 link	base:apiary_industrial_t3	c00003ff
 link	base:apiary_wood	c00003ff
+link	base:archive_shelf	c0000000
 link	base:area_builder_l1	c00003ff
 link	base:area_builder_l2	c00003ff
 link	base:area_builder_l3	c00003ff
@@ -299,6 +300,7 @@ link	base:biome_surface_redwood	c0000000
 link	base:biome_surface_riverbank	c0000000
 link	base:biome_surface_snow_ridge	c0000000
 link	base:biome_surface_wetland	c0000000
+link	base:blue_ice	80000000
 link	base:boardwalk_plank	3ff
 link	base:body_0_0_0	3ff
 link	base:body_0_0_1	3ff
@@ -923,6 +925,7 @@ link	base:digger_final_t4:south	3ff
 link	base:digger_final_t4:west	3ff
 link	base:dining_table	3ff
 link	base:dirt	c0000000
+link	base:disenchant_basin	c0000000
 link	base:dispatch_cluster	c00003ff
 link	base:dispatch_relay	c00003ff
 link	base:dispatch_signal_in	c00003ff
@@ -1171,6 +1174,7 @@ link	base:furnace_t3	3ff
 link	base:furnace_t3:east	3ff
 link	base:furnace_t3:south	3ff
 link	base:furnace_t3:west	3ff
+link	base:fusion_forge	c0000000
 link	base:fusion_fuel_port_t5	c00003ff
 link	base:fusion_magnet_t5	c00003ff
 link	base:fusion_magnet_t6	c00003ff
@@ -1368,6 +1372,7 @@ link	base:inline_splitter:east	c00003ff
 link	base:inline_splitter:south	c00003ff
 link	base:inline_splitter:up	c00003ff
 link	base:inline_splitter:west	c00003ff
+link	base:inscription_table	c0000000
 link	base:instability_indicator	c00003ff
 link	base:insulator	c00003ff
 link	base:iron_block	c00003ff
@@ -1558,6 +1563,7 @@ link	base:ore_uranium	c00003ff
 link	base:ore_zinc	c0000000
 link	base:outage_recorder	c00003ff
 link	base:outcrop_tungsten	c0000000
+link	base:pack_ice	80000000
 link	base:panel	c00003ff
 link	base:parcel_packer	c00003ff
 link	base:parcel_unpacker	c00003ff
