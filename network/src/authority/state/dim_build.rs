@@ -76,32 +76,14 @@ pub(super) fn attach(
     dir: &Path,
     host: Host<'_>,
 ) -> Result<BTreeMap<DimensionId, DimHandle>> {
-    let Host {
-        positions,
-        regional,
-        ..
-    } = host;
+    let regional = host.regional;
     let mut handles = BTreeMap::new();
     if regional {
         let main = Loader::open(dir.to_path_buf())?;
         st.loaders.insert(DimensionId::main(), Arc::new(main));
     }
     for def in defs.iter().filter(|d| !d.id.is_main()) {
-        let slot = build_slot(st, def, dir, &host)?;
-        let pubs = Arc::clone(&slot.publications);
-        let loader = Arc::new(Loader::open_dim(dir.to_path_buf(), Some(def), regional)?);
-        if let Some(spawn) = def.spawn {
-            st.dim_spawns.insert(def.id.clone(), spawn);
-        }
-        st.parked.insert(def.id.clone(), slot);
-        st.loaders.insert(def.id.clone(), Arc::clone(&loader));
-        if !regional {
-            for &pos in positions {
-                st.in_dim(&def.id, |st| st.ensure_resident(pos))??;
-            }
-        }
-        st.dims.mount(def.id.clone());
-        handles.insert(def.id.clone(), DimHandle { pubs, loader });
+        handles.insert(def.id.clone(), mount(st, def, dir, &host)?);
     }
     if regional {
         // 区域模式的区块按需载入，崩溃或重启后要先把有工厂的区块登记回来。
@@ -116,6 +98,34 @@ pub(super) fn attach(
         st.in_dim(&dim, AuthorityState::resume_ticket_chunks)??;
     }
     Ok(handles)
+}
+
+/// 建好一个维度的实例并挂载，返回服务层要的发布缓存与区块来源。
+pub(super) fn mount(
+    st: &mut AuthorityState,
+    def: &DimensionDef,
+    dir: &Path,
+    host: &Host<'_>,
+) -> Result<DimHandle> {
+    let slot = build_slot(st, def, dir, host)?;
+    let pubs = Arc::clone(&slot.publications);
+    let loader = Arc::new(Loader::open_dim(
+        dir.to_path_buf(),
+        Some(def),
+        host.regional,
+    )?);
+    if let Some(spawn) = def.spawn {
+        st.dim_spawns.insert(def.id.clone(), spawn);
+    }
+    st.parked.insert(def.id.clone(), slot);
+    st.loaders.insert(def.id.clone(), Arc::clone(&loader));
+    if !host.regional {
+        for &pos in host.positions {
+            st.in_dim(&def.id, |st| st.ensure_resident(pos))??;
+        }
+    }
+    st.dims.mount(def.id.clone());
+    Ok(DimHandle { pubs, loader })
 }
 
 fn build_slot(

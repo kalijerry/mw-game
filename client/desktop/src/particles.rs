@@ -156,17 +156,10 @@ impl ParticleHost {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use mw_stream::StreamConfig;
 
     #[test]
     fn off_density_drops_everything_and_events_spawn_expected_counts() {
-        let cfg = StreamConfig {
-            radius_h: 1,
-            radius_v: 1,
-            threads: 1,
-            ..StreamConfig::default()
-        };
-        let game = VoxelGame::new(7, cfg).unwrap();
+        let game = crate::test_game::blank(&Default::default());
         let mut host = ParticleHost::default();
         let break_ev = FxEvent::BlockBreak {
             at: [0.5, 4.5, 0.5],
