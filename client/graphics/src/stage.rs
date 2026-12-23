@@ -61,6 +61,8 @@ pub struct Stage {
     mode: Mode,
     /// 窗口的格式和采样数。
     window: Output,
+    /// 是否将多重采样颜色附件标为 `TRANSIENT`（须设备支持且未开两遍剔除）。
+    transient_color: bool,
     temporal: Temporal,
     /// 首选算法未能启用的原因。
     refused: Option<String>,
@@ -69,21 +71,46 @@ pub struct Stage {
 }
 
 impl Stage {
-    pub fn new(device: &Device, size: [u32; 2], output: Output, passes: &PassLayouts) -> Self {
+    pub fn new(
+        device: &Device,
+        size: [u32; 2],
+        output: Output,
+        passes: &PassLayouts,
+        transient_color: bool,
+    ) -> Self {
         Self {
             quality: Quality::default(),
             base: passes.build(device, output),
             blit: Blit::new(device, output.format),
-            targets: Targets::new(device, size, 1., output, false, false),
+            targets: Targets::new(device, size, 1., output, false, false, transient_color),
             post: None,
             history: History::default(),
             mode: Mode::default(),
             window: output,
+            transient_color,
             temporal: Temporal::Off,
             refused: None,
             external: Default::default(),
             last: None,
         }
+    }
+
+    /// 切换多重采样颜色附件的 `TRANSIENT` 标记。正在用多重采样时先在受保护作用域里重建贴图。
+    pub fn set_transient_color(&mut self, device: &Device, enabled: bool) -> Result<(), String> {
+        if self.transient_color == enabled {
+            return Ok(());
+        }
+        if self.targets.color.is_some() {
+            let output = self.base_output(self.mode);
+            let (display, scale, linear) =
+                (self.targets.display, self.quality.scale, self.linear());
+            let targets = crate::guarded(device, || {
+                Targets::new(device, display, scale, output, false, linear, enabled)
+            })?;
+            self.targets = targets;
+        }
+        self.transient_color = enabled;
+        Ok(())
     }
 
     pub fn quality(&self) -> Quality {
@@ -182,6 +209,7 @@ impl Stage {
                 output,
                 temporal,
                 linear,
+                self.transient_color,
             );
             if let (Temporal::Ready(kit), true) = (&mut self.temporal, temporal) {
                 kit.upscaler.resize(queue, render, display);
