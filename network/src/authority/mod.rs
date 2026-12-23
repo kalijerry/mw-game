@@ -7,7 +7,9 @@ mod act_views;
 mod act_window;
 mod block_table;
 mod boundary;
+mod boundary_bg;
 mod boundary_dims;
+mod bucket;
 mod cargo_query;
 mod cart_codec;
 mod chat;
@@ -33,6 +35,7 @@ mod client_factory;
 mod client_motion;
 mod client_vault;
 mod client_vehicle;
+mod clock;
 mod cmd_names;
 mod combat;
 mod command;
@@ -89,6 +92,7 @@ mod exec_act;
 mod exec_act_commit;
 mod exec_attack;
 mod exec_blocks;
+mod exec_cheats;
 mod exec_craft;
 #[cfg(test)]
 mod exec_craft_xp_tests;
@@ -195,6 +199,7 @@ mod srv_cmd_forceload;
 mod srv_cmd_parse;
 mod state;
 mod terrain;
+mod tick;
 mod tool_use;
 mod vault_tools;
 mod vitals;
@@ -243,7 +248,7 @@ pub use factory_query::MachineSnapshot;
 pub(crate) use factory_query::FACTORY_REQUEST;
 pub use grants::{
     hash_ticket, AuthorityGrants, CommandPerm, TicketDigest, DEFAULT_SIM_DISTANCE, DEFAULT_VIEW,
-    MAX_VIEW,
+    MAX_VIEW, OWNER,
 };
 pub use handshake::HandshakeReply;
 pub(crate) use handshake::REQUIREMENTS_REQUEST;
