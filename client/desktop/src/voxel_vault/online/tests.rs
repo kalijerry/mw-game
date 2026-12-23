@@ -5,6 +5,23 @@ use mw_net::{GearOp, RemoteDisk, RemoteLine, RemotePage, RemotePlan, RemoteProvi
 use mw_player::FrameInput;
 use mw_stream::StreamConfig;
 use mw_ui::Screen;
+use mw_world::{Chunk, ChunkPos, ChunkSource};
+use std::sync::Arc;
+
+/// 联机页面测试不需要世界：开一个不装任何区块的联机局，只用物品表和方块表。
+struct NoChunks;
+
+impl ChunkSource for NoChunks {
+    fn generate(&self, _: ChunkPos) -> Chunk {
+        unreachable!("不装区块")
+    }
+    fn try_generate(&self, _: ChunkPos) -> Option<Chunk> {
+        None
+    }
+    fn deferred(&self) -> bool {
+        true
+    }
+}
 
 fn game() -> VoxelGame {
     let cfg = StreamConfig {
@@ -13,7 +30,14 @@ fn game() -> VoxelGame {
         threads: 2,
         ..StreamConfig::default()
     };
-    VoxelGame::open(None, 2026, cfg).unwrap()
+    VoxelGame::open_remote(
+        &Default::default(),
+        Arc::new(NoChunks),
+        glam::Vec3::ZERO,
+        cfg,
+        Default::default(),
+    )
+    .unwrap()
 }
 
 #[test]
