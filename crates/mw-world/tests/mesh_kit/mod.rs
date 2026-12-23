@@ -53,6 +53,7 @@ pub fn registry() -> (Registry, Vec<BlockId>) {
         textures: [11; 6],
         tilt: Tilt::NONE,
         glow: false,
+        flame: false,
     };
     let parts = PartsShape::new(vec![whole], None).unwrap();
     for def in [
@@ -97,6 +98,7 @@ pub fn registry() -> (Registry, Vec<BlockId>) {
         .register_fluid(FluidSpec {
             name: "base:water".into(),
             texture: 12,
+            class: FluidClass::Water,
             max_flow: 7,
             tick_interval: 5,
             infinite: true,

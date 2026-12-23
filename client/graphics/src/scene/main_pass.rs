@@ -2,17 +2,32 @@
 mod begin;
 mod fixed;
 
-use crate::effect::{FrameInputs, SceneInputs};
+use crate::effect::{FrameInputs, MirrorView, SceneInputs};
 use crate::geometry::Lit;
 use crate::pipeline::Output;
 use crate::view::View;
 use crate::voxel::cull::CullDepth;
+use crate::voxel::VoxelRenderer;
 use crate::{Frame, Renderer};
 use begin::begin_scene;
 use bytemuck::bytes_of;
 use fixed::Fixed;
 use mw_scene::voxel::sky::DayCycle;
 use wgpu::*;
+
+/// 附加通道能画的水中倒影。镜头在水里时倒影朝下看，附加通道不画。
+fn mirror_views(v: &VoxelRenderer) -> Vec<MirrorView> {
+    v.planar_views()
+        .filter(|(_, at)| at.eye.y < at.cut)
+        .map(|(index, at)| MirrorView {
+            index,
+            eye_proj: at.eye_proj,
+            eye: at.eye,
+            surface: at.cut,
+            size: at.size,
+        })
+        .collect()
+}
 
 impl Renderer {
     pub(super) fn main_pass(
@@ -33,8 +48,10 @@ impl Renderer {
         };
         let images = &self.stage.targets;
         let sky = DayCycle::new(self.time_of_day).state();
+        let far_sea = self.effects.iter().find_map(|(_, e)| e.far_sea());
         let voxels = self.voxel.as_mut().filter(|v| v.has_chunks()).map(|v| {
             v.use_wide_pipelines(wide);
+            v.set_far_sea(far_sea);
             v.prepare(&s.device, &s.queue, view, frame.eye, frame.seconds, &sky);
             v.paint_heavens(&s.device, encoder);
             if let Some(day) = v.daylight() {
@@ -58,6 +75,8 @@ impl Renderer {
                 v.fit_geometry(&s.device, images.render, &images.depth.texture);
                 if let Some(scene) = &images.scene {
                     let read = [&scene.texture, &images.depth.texture];
+                    v.prepare_clear(&s.device, read);
+                    v.water_grid(self.grid.as_ref());
                     v.prepare_water(&s.device, encoder, read, view, frame.eye);
                     if let Some(t) = &s.timer {
                         t.mark(encoder, "waves");
@@ -66,6 +85,8 @@ impl Renderer {
             }
             v.prepare_rain(&s.device, self.stage.output(), wide);
             v.prepare_energy(&s.device, self.stage.output());
+            v.prepare_plumes(&s.device, self.stage.output());
+            v.prepare_crack(&s.device, self.stage.output());
             &*v
         });
         let timer = s.timer.as_ref();
@@ -76,6 +97,7 @@ impl Renderer {
             size: images.render,
             eye_proj: view.eye_proj,
             eye: frame.eye,
+            origin: self.origin.blocks(),
             sun: sky.sun_dir.into(),
             daylight: sky.daylight,
         };
@@ -146,8 +168,20 @@ impl Renderer {
                 t.mark(encoder, "light");
             }
             fixed.aim(&s.queue, v, frame.seconds);
-            let cubes = |pass: &mut RenderPass<'_>, k: usize| fixed.mirrored(pass, k);
-            v.draw_planar(encoder, timer, fixed.any().then_some(&cubes));
+            let views = mirror_views(v);
+            let mut more = fixed.any();
+            for (_, effect) in &mut self.effects {
+                // 没有倒影也要说一声，不然会留着上一次的。
+                more |= effect.mirror(&s.device, &s.queue, &views);
+            }
+            let effects = &self.effects;
+            let extra = |pass: &mut RenderPass<'_>, k: usize| {
+                fixed.mirrored(pass, k);
+                for (_, effect) in effects {
+                    effect.draw_mirrored(pass, k);
+                }
+            };
+            v.draw_planar(encoder, timer, more.then_some(&extra));
         }
         let effects = &self.effects;
         let far = |pass: &mut RenderPass<'_>| {
@@ -204,7 +238,7 @@ impl Renderer {
             }
         };
         if let Some(v) = deferred {
-            v.draw_sky_and_glass(&mut pass, timer);
+            v.draw_heavens(&mut pass, timer);
         }
         if voxels.is_none() {
             self.landscape.draw(&mut pass);

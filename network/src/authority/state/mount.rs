@@ -4,7 +4,8 @@ use crate::authority::service::terrain::Work;
 use crate::RequestError;
 use mw_world::Chunk;
 
-const MAX_RESIDENT: usize = 4096;
+const BASE_RESIDENT: usize = 4096;
+const MAX_RESIDENT_HARD: usize = 65_536;
 pub(in crate::authority) struct Mount {
     pub work: Work,
     pub loaded: Result<Chunk>,
@@ -39,7 +40,7 @@ impl Mount {
 impl AuthorityState {
     /// 区块还没驻留就从该维度的区块来源载入并安装。重放日志时补载未驻留的区块。
     pub(in crate::authority) fn ensure_resident(&mut self, pos: ChunkPos) -> Result<()> {
-        if self.publications.read().unwrap().contains_key(&pos) {
+        if self.is_resident(pos) {
             return Ok(());
         }
         let loader =
@@ -47,6 +48,11 @@ impl AuthorityState {
                 anyhow!("no chunk source for dimension {}", self.cur_dim.as_str())
             })?;
         self.install(pos, loader.load(pos)?)
+    }
+
+    /// 区块此刻是否常驻。
+    pub(in crate::authority) fn is_resident(&self, pos: ChunkPos) -> bool {
+        self.publications.read().unwrap().contains_key(&pos)
     }
 
     /// 同 [`Self::ensure_resident`]，一批区块共用一次存档打开。返回成功登记的个数，
@@ -79,15 +85,74 @@ impl AuthorityState {
         Ok(loaded)
     }
 
+    #[cfg(test)]
+    pub(super) fn resident_limit_for_test(&self, centers: &[ChunkPos]) -> usize {
+        self.resident_limit(centers)
+    }
+
+    fn resident_limit(&self, centers: &[ChunkPos]) -> usize {
+        let active = centers.len().max(self.presence.len());
+        // 每人一整个开放范围：少于这个数时范围内的块全在用，走满后远处只会回“忙”。
+        let [h, v] = self.grants.view_radius().map(|r| 2 * usize::from(r) + 1);
+        BASE_RESIDENT
+            .max(active.saturating_mul(h * h * v))
+            .min(MAX_RESIDENT_HARD)
+    }
+
+    fn evict_candidate(&self, centers: &[ChunkPos], incoming: ChunkPos) -> Option<usize> {
+        if let Some(i) = self
+            .resident
+            .iter()
+            .position(|p| !self.dirty_chunks.contains(p) && !self.grants.in_use(*p))
+        {
+            return Some(i);
+        }
+        // 达到上限且所有常驻块都处于玩家窗口内时，兜底淘汰距全部活跃中心最远的干净非出生块，
+        // 避免多人分散或脏块偏多时永久陷入 Busy 死锁；未落盘编辑与出生块仍绝对保留。
+        let dist_sq = |a: ChunkPos, b: ChunkPos| -> i64 {
+            let (dx, dy, dz) = (
+                i64::from(a.x) - i64::from(b.x),
+                i64::from(a.y) - i64::from(b.y),
+                i64::from(a.z) - i64::from(b.z),
+            );
+            dx * dx + dy * dy + dz * dz
+        };
+        let mut best: Option<(i64, usize)> = None;
+        for (i, &p) in self.resident.iter().enumerate() {
+            if self.dirty_chunks.contains(&p) || self.grants.is_exact_grant(p) {
+                continue;
+            }
+            let d = if centers.is_empty() {
+                dist_sq(p, incoming)
+            } else {
+                centers.iter().map(|&c| dist_sq(p, c)).min().unwrap_or(0)
+            };
+            if best.is_none_or(|(best_d, _)| d > best_d) {
+                best = Some((d, i));
+            }
+        }
+        best.map(|(_, i)| i)
+    }
+
     fn install(&mut self, pos: ChunkPos, chunk: Chunk) -> Result<()> {
+        let centers = self.grants.active_centers();
+        let limit = self.resident_limit(&centers);
+        self.install_with_limit(pos, chunk, limit, &centers)
+    }
+
+    pub(super) fn install_with_limit(
+        &mut self,
+        pos: ChunkPos,
+        chunk: Chunk,
+        limit: usize,
+        centers: &[ChunkPos],
+    ) -> Result<()> {
         if self.publications.read().unwrap().contains_key(&pos) {
             return Ok(());
         }
-        if self.resident.len() >= MAX_RESIDENT {
+        if self.resident.len() >= limit {
             let i = self
-                .resident
-                .iter()
-                .position(|p| !self.dirty_chunks.contains(p) && !self.grants.in_use(*p))
+                .evict_candidate(centers, pos)
                 .ok_or(RequestError::Busy)?;
             let old = self.resident[i];
             self.update_resident(old, None)?;

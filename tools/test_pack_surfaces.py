@@ -12,6 +12,7 @@ except ImportError:  # the naming job runs without the imaging library
 from check_pack import check_pack
 from check_surfaces import check_surface_fields, check_surfaces
 from gen_modern_pack import painted
+import pack_handdrawn
 from pack_surfaces import SCREEN, maps
 from pack_tech_blocks import surface_looks
 
@@ -146,7 +147,7 @@ class Surfaces(unittest.TestCase):
 
     def test_both_packs_light_the_same_tiles(self):
         self.assertEqual(CLASSIC.keys(), MODERN.keys())
-        for name in CLASSIC:
+        for name in CLASSIC.keys() - pack_handdrawn.NAMES:  # 手绘原稿的灯和改画包的脚本版不是同一张画
             self.assertAlmostEqual(share(CLASSIC[name], "B"), share(MODERN[name], "B"), delta=0.12, msg=name)
 
     def test_only_blocks_with_screens_and_no_light_carry_emission(self):
@@ -158,7 +159,8 @@ class Surfaces(unittest.TestCase):
         cloth = {k for k in BLOCKS if k.startswith(("base:carpet_", "base:cloth_"))}
         self.assertEqual(len(cloth), 16)
         soaked = {k for k, b in BLOCKS.items() if b.get("soaks")}
-        self.assertEqual(soaked, cloth | {"base:bed", "base:curtain", "base:curtain_open", "base:sand", "base:red_sand"})
+        beds = {f"base:{half}{facing}" for half in ("bed", "bed_head") for facing in ("", ":east", ":south", ":west")}
+        self.assertEqual(soaked, cloth | beds | {"base:curtain", "base:curtain_open", "base:sand", "base:red_sand"})
 
     def test_the_checker_rejects_bad_maps(self):
         with tempfile.TemporaryDirectory() as tmp:
@@ -172,6 +174,15 @@ class Surfaces(unittest.TestCase):
             check_surface_fields("x", {"translucency": 2, "emission": True}, errors)
         self.assertEqual(len(errors), 5, errors)
         self.assertEqual(check_pack(PACKS / "default"), [])
+
+    def test_far_grass_stays_light_at_the_tips(self):
+        """Averaged down like a mip level, a sheet is still lighter near the tips than at the root."""
+        for pack, tiles in TILES.items():
+            for name in ("tall_sward", "tall_fresh_sward", "tall_deep_sward", "tall_straw_sward"):
+                img = Image.open(tiles / f"{name}.png").convert("RGBA")
+                rows = [[sum(img.getpixel((x, y))[:3]) for x in range(img.width)] for y in (img.height // 4, img.height - 1)]
+                tips, root = (sum(row) / len(row) for row in rows)
+                self.assertGreater(tips, root * 1.5, (pack, name))
 
 
 if __name__ == "__main__":

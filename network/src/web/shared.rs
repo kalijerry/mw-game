@@ -1,5 +1,6 @@
 //! 网关线程与权威线程共享的数据：地图列、迷雾、设备令牌和监听地址。
 
+use super::claims::ClaimView;
 use super::commands::{WebOps, WebSink};
 use super::fog::FogStore;
 use super::marks::Mark;
@@ -7,7 +8,7 @@ use super::provider::{Overview, ServerMap, DIM};
 use super::receipt::WebReceipt;
 use super::snapshot::Snapshots;
 use mw_console_gateway::{
-    serve_until, CameraBoard, CameraHub, Gateway, MapService, ServeConfig, Services,
+    serve_until, CameraBoard, CameraHub, Gateway, MapService, OrderBoard, ServeConfig, Services,
 };
 use mw_map_world::{BlockSource, ColumnStore};
 use std::collections::BTreeMap;
@@ -58,6 +59,7 @@ pub struct Shared {
     dir: PathBuf,
     ops: Arc<WebOps>,
     snapshots: Arc<Snapshots>,
+    orders: Arc<OrderBoard>,
     state: Mutex<Saved>,
 }
 
@@ -82,6 +84,7 @@ impl Shared {
             columns: Arc::new(columns),
             fog: Arc::new(fog),
             marks: Arc::default(),
+            claims: Arc::default(),
             cameras: cameras.clone(),
             version: version.clone(),
         });
@@ -93,6 +96,7 @@ impl Shared {
         let ops = Arc::new(WebOps::default());
         let hub = Arc::new(CameraHub::new(cameras.clone()));
         let snapshots = Arc::new(Snapshots::default());
+        let orders = Arc::new(OrderBoard::default());
         let services = Arc::new(Services {
             view: Arc::new(Overview {
                 version,
@@ -101,6 +105,7 @@ impl Shared {
             map: Some(service.clone()),
             commands: Some(Arc::new(WebSink { ops: ops.clone() })),
             cameras: Some(hub.clone()),
+            orders: Some(orders.clone()),
         });
         let (gw, flag) = (gateway.clone(), stop.clone());
         std::thread::Builder::new()
@@ -120,6 +125,7 @@ impl Shared {
             dir: setup.dir.clone(),
             ops,
             snapshots,
+            orders,
             state: Mutex::new(Saved {
                 columns_dirty: false,
                 fog_dirty: false,
@@ -161,6 +167,11 @@ impl Shared {
         self.map.marks.set(marks);
     }
 
+    /// 换上一份新的领地副本。
+    pub(super) fn set_claims(&self, view: ClaimView) {
+        self.map.claims.set(view);
+    }
+
     /// 画面里方块编号对应的名称（存档方块表）。
     pub(crate) fn set_block_names(&self, names: Vec<String>) {
         self.cameras.set_block_names(names);
@@ -179,6 +190,11 @@ impl Shared {
     /// 离线预演快照队列，权威线程每刻取走。
     pub fn snapshots(&self) -> &Arc<Snapshots> {
         &self.snapshots
+    }
+
+    /// 下单页的内容，权威线程按需填。
+    pub(crate) fn orders(&self) -> &OrderBoard {
+        &self.orders
     }
 
     /// 网关实际监听的地址。

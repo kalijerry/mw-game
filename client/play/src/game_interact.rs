@@ -4,6 +4,7 @@ use crate::dropped::Dropped;
 use crate::game::VoxelGame;
 use crate::pack_dispatch::{PackStepIO, MELEE_COOLDOWN_MS};
 use crate::survival::Survival;
+use crate::Mode;
 use glam::Vec3;
 use mw_player::{FrameInput, FrameOutput as PlayerOutput};
 use mw_vitals::DamageSource;
@@ -13,6 +14,7 @@ pub(crate) struct StepFrameEnv<'a> {
     pub env: &'a EnvironmentView,
     pub player_pos: Vec3,
     pub player_eye: Vec3,
+    pub player_sprinting: bool,
     pub drops: &'a mut Vec<Dropped>,
     pub notices: &'a mut Vec<String>,
     pub pending_damage: &'a mut Vec<(DamageSource, u32)>,
@@ -31,6 +33,7 @@ impl StepFrameEnv<'_> {
             env: self.env,
             player_pos: self.player_pos,
             player_eye: self.player_eye,
+            player_sprinting: self.player_sprinting,
         }
     }
 }
@@ -71,15 +74,30 @@ impl VoxelGame {
             }
             return (fresh, false);
         }
+        // 创造模式一下清除任何生物。
+        let creative = s.as_deref().is_some_and(|s| s.mode == Mode::Creative);
+        if creative && input.attack_held {
+            let fresh = self.attack_cooldown_ms == 0;
+            if fresh {
+                self.flash_actor(hit.id);
+                self.dim.actors.remove_actor(hit.id);
+                self.attack_cooldown_ms = MELEE_COOLDOWN_MS;
+            }
+            return (fresh, false);
+        }
         if hit.kind_name == crate::village::VILLAGER_KIND {
             return (false, self.meet_villager(hit.id, input, s));
         }
         let mut attacked = false;
         if input.attack_held && self.attack_cooldown_ms == 0 {
+            let seen = self.seen_actor(hit.id);
             let mut io = fx.io(s.as_deref_mut());
             if self.dispatch_attack_actor(hit.id, &mut io) {
                 self.attack_cooldown_ms = MELEE_COOLDOWN_MS;
                 attacked = true;
+                self.life.pending_activity.attacks =
+                    self.life.pending_activity.attacks.saturating_add(1);
+                self.hit_feedback(hit.id, seen);
             }
         }
         let mut used = false;

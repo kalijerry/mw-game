@@ -4,7 +4,7 @@
 mod common;
 
 use common::cfg;
-use mw_machine::machine_bodies::HULLS;
+use mw_machine::machine_bodies::hulls;
 use mw_play::{conduit_group, VoxelGame};
 use mw_player::FrameInput;
 use mw_scene::voxel::{models::Models, parts_spec::Templates, rig::Look};
@@ -18,7 +18,8 @@ fn models() -> Models {
     let templates = Templates::parse(&read("models/templates.json")).unwrap();
     let blocks = read("blocks.json");
     let mut models = Models::from_pack(&templates, &blocks, &conduit_group).unwrap();
-    models.add_rigs(&blocks, &read("models/rigs.json")).unwrap();
+    let rigs = mw_scene::voxel::rig::book::topics(dir.as_ref()).unwrap();
+    models.add_rigs(&blocks, &rigs).unwrap();
     models
 }
 
@@ -57,7 +58,7 @@ fn every_rig_of_the_default_pack_fills_exactly_the_cells_its_machine_takes() {
         .blocks()
         .map(|(block, _, rig)| (block, rig.size.map(|n| n as i32)))
         .collect();
-    let hulls: BTreeMap<String, [i32; 3]> = HULLS
+    let hulls: BTreeMap<String, [i32; 3]> = hulls()
         .iter()
         .map(|h| (format!("base:{}", h.block), h.size))
         .collect();
@@ -68,6 +69,17 @@ fn every_rig_of_the_default_pack_fills_exactly_the_cells_its_machine_takes() {
         .partition(|(block, _)| block.starts_with("base:voyage_"));
     assert!(parts.values().all(|size| *size == [1, 1, 1]), "{parts:?}");
     assert_eq!(machines, hulls);
+}
+
+#[test]
+fn machines_left_without_a_picture_are_counted() {
+    let full = VoxelGame::open_with(&models(), None, 7, cfg()).unwrap();
+    assert_eq!(full.undrawn_machines(), 0);
+    // 旧资源文件夹里没有造型：占几格的都算缺，一格的照旧画方块、不算。
+    let bare = VoxelGame::open_with(&Models::default(), None, 7, cfg()).unwrap();
+    let large = hulls().iter().filter(|h| h.size != [1, 1, 1]).count();
+    assert!(large > 50);
+    assert_eq!(bare.undrawn_machines(), large);
 }
 
 #[test]
@@ -230,4 +242,38 @@ fn machines_behind_the_camera_and_far_away_are_left_out() {
     assert_eq!(count(150., Vec3::NEG_X), 1, "远处在画面里");
     assert_eq!(count(150., Vec3::X), 0, "远处在背后");
     assert_eq!(count(20., Vec3::X), 1, "近处在背后，影子还可能看得见");
+}
+
+#[test]
+fn a_machine_on_a_vehicle_is_drawn_where_the_vehicle_is() {
+    let (mut g, at) = game();
+    let core = g.build_vehicle("car", at).unwrap();
+    let above = (1..8).map(|y| core.offset([0, y, 0]));
+    let roof = above.filter(|p| g.block(*p) != Some(AIR)).last().unwrap();
+    let spot = roof.offset([0, 1, 0]);
+    put(&mut g, spot, "base:crusher");
+    run(&mut g, 4);
+    let on_ground = g.rig_stands();
+    assert_eq!(on_ground.len(), 1);
+
+    let key = g.launch_vehicle(core).unwrap();
+    let corner = [spot.x, spot.y, spot.z].map(f64::from);
+    let inside = g.vehicle_pose(key).unwrap().point_in(corner);
+    let mut leaned: f32 = 0.;
+    for _ in 0..60 {
+        run(&mut g, 2);
+        let eye = g.player().body.pos;
+        g.space_draws(eye, 1000.);
+        let stands = g.rig_stands();
+        let [stand] = stands[..] else {
+            panic!("车上那台应当还画着，而且只画一台：{stands:?}");
+        };
+        let pose = g.vehicle_pose(key).unwrap();
+        let want = pose.point_out(inside).map(|v| v as f32);
+        let off = glam::Vec3::from(want).distance(stand.placed.at.into());
+        assert!(off < 1e-2, "机器离开了它在车上的那一格：{off}");
+        leaned = leaned.max(stand.placed.tilt.angle_between(glam::Quat::IDENTITY));
+        assert_eq!(stand.placed.look, Look::Idle, "没料没电，停着不动");
+    }
+    assert!(leaned > 1e-3, "车从空中落到地上总会歪一下：{leaned}");
 }

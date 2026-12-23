@@ -6,14 +6,19 @@
 #![warn(missing_docs)]
 
 mod field;
+mod mirror;
 mod pipeline;
 mod textures;
 
-pub use field::{Field, CELL, REACH, SIZE};
+pub use field::{Bed, Cell, Field, CELL, REACH, SIZE};
 pub use pipeline::source;
 
+use bytemuck::Zeroable;
 use glam::Vec3;
-use mw_graphics::effect::{FrameInputs, GeometryInputs, SceneEffect, SceneInputs};
+use mirror::Mirrors;
+use mw_graphics::effect::{
+    FarSea, FrameInputs, GeometryInputs, MirrorView, SceneEffect, SceneInputs,
+};
 use pipeline::{Pipeline, Uniforms};
 use std::cell::RefCell;
 use std::rc::Rc;
@@ -41,6 +46,9 @@ impl Default for Detail {
     }
 }
 
+/// 不画倒影时水面高度填这个。
+const ABSENT: f32 = -1e6;
+
 /// 通道在渲染器里的名字，也是实验清单里的编号。
 pub const ID: &str = "far-horizon";
 
@@ -51,6 +59,10 @@ pub struct Inbox {
     pub field: Option<Field>,
     /// 近处地形覆盖到的水平距离（方块）。
     pub near: f32,
+    /// 海面高度，与近处画出来的水面相同。
+    pub sea: f32,
+    /// 近处地形往下覆盖到的高度，再低的地面由远景画；没有值表示一直到底。
+    pub floor: Option<f32>,
     /// 雾起和雾满的距离，和近处地形一致。
     pub fog: [f32; 2],
     /// 画多远、多细。
@@ -64,8 +76,8 @@ pub type Feed = Rc<RefCell<Inbox>>;
 enum Target<'a> {
     /// 场景画完后叠在天空像素上，读场景深度。
     Over(&'a TextureView),
-    /// 最高档画进场景通道；带着天空环境贴图给海面反光。
-    Scene(&'a TextureView),
+    /// 最高档画进场景通道。
+    Scene,
 }
 
 /// 远景通道。
@@ -76,7 +88,9 @@ pub struct Horizon {
     pipeline: Option<Pipeline>,
     /// 最高档本帧备好的绑定组；有它时画进场景通道，不再事后叠加。
     ready: Option<BindGroup>,
-    sampler: Sampler,
+    /// 最高档本帧的全局量，画倒影时只换相机。
+    now: Uniforms,
+    mirrors: Mirrors,
 }
 
 impl Horizon {
@@ -93,14 +107,8 @@ impl Horizon {
             }),
             pipeline: None,
             ready: None,
-            // 环境贴图横向是一整圈，首尾相接。
-            sampler: device.create_sampler(&SamplerDescriptor {
-                label: Some("horizon sky"),
-                address_mode_u: AddressMode::Repeat,
-                mag_filter: FilterMode::Linear,
-                min_filter: FilterMode::Linear,
-                ..Default::default()
-            }),
+            now: Uniforms::zeroed(),
+            mirrors: Mirrors::default(),
         }
     }
 
@@ -118,7 +126,7 @@ impl Horizon {
             self.textures.set(queue, &field);
         }
         let (origin, top) = self.textures.loaded?;
-        let on_top = matches!(target, Target::Scene(_));
+        let on_top = matches!(target, Target::Scene);
         let fits = |p: &Pipeline| {
             p.top == on_top && p.samples == frame.samples && p.format == frame.format
         };
@@ -133,39 +141,58 @@ impl Horizon {
             inv_eye_proj: frame.eye_proj.inverse().to_cols_array_2d(),
             eye: frame.eye.extend(inbox.near).to_array(),
             sun: toward.extend(frame.daylight).to_array(),
-            field: [origin[0] as f32, origin[1] as f32, CELL as f32, top],
+            field: [
+                (origin[0] - frame.origin[0]) as f32,
+                (origin[1] - frame.origin[1]) as f32,
+                CELL as f32,
+                top,
+            ],
             fog: [inbox.fog[0], inbox.fog[1], f32::from(u8::from(linear)), 0.],
             eye_proj: frame.eye_proj.to_cols_array_2d(),
             sky_up: up.extend(frame.size[0] as f32).to_array(),
             sky_side: side.extend(frame.size[1] as f32).to_array(),
-            main_light: main.extend(0.).to_array(),
+            main_light: main.extend(ABSENT).to_array(),
             detail: {
                 let d = inbox.detail;
                 let reach = d.reach.min(REACH * 0.98) / CELL as f32;
-                [reach, d.coarse.min(6) as f32, d.steps as f32, 0.]
+                let floor = inbox.floor.unwrap_or(-1e6);
+                [reach, d.coarse.min(6) as f32, d.steps as f32, floor]
             },
         };
         queue.write_buffer(&self.uniforms, 0, bytemuck::bytes_of(&uniforms));
+        self.now = uniforms;
+        Some(self.group(device, p, &self.uniforms, target))
+    }
+
+    fn group(
+        &self,
+        device: &Device,
+        p: &Pipeline,
+        frame: &Buffer,
+        target: Target<'_>,
+    ) -> BindGroup {
         let entry = |binding, resource| BindGroupEntry { binding, resource };
         let height = BindingResource::TextureView(&self.textures.height_view);
         let color = BindingResource::TextureView(&self.textures.color_view);
         let mut entries = vec![
-            entry(0, self.uniforms.as_entire_binding()),
+            entry(0, frame.as_entire_binding()),
             entry(2, height),
             entry(3, color),
         ];
         match target {
             Target::Over(depth) => entries.push(entry(1, BindingResource::TextureView(depth))),
-            Target::Scene(mirror) => entries.extend([
-                entry(4, BindingResource::TextureView(mirror)),
-                entry(5, BindingResource::Sampler(&self.sampler)),
-            ]),
+            Target::Scene => {
+                let maps = [&self.textures.bed_view, &self.textures.water_view];
+                for (binding, map) in (4..).zip(maps) {
+                    entries.push(entry(binding, BindingResource::TextureView(map)));
+                }
+            }
         }
-        Some(device.create_bind_group(&BindGroupDescriptor {
+        device.create_bind_group(&BindGroupDescriptor {
             label: Some("horizon"),
             layout: &p.pipeline.get_bind_group_layout(0),
             entries: &entries,
-        }))
+        })
     }
 }
 
@@ -185,12 +212,31 @@ impl SceneEffect for Horizon {
             / 4.;
         let main = day.main_on_average();
         let light = [day.main.dir, main, day.sky_on(Vec3::Y), side];
-        let target = Target::Scene(geometry.sky_mirror);
-        self.ready = self.bind(device, queue, &geometry.frame, target, light);
+        self.ready = self.bind(device, queue, &geometry.frame, Target::Scene, light);
+    }
+
+    fn far_sea(&self) -> Option<FarSea> {
+        let inbox = self.feed.borrow();
+        // 刚送来、这一帧才上传的也算。
+        let area = inbox.field.as_ref().map_or(self.textures.wet, |f| f.wet);
+        let height = inbox.sea;
+        (area > 0.).then_some(FarSea { height, area })
     }
 
     fn draw(&self, pass: &mut RenderPass<'_>) {
         if let (Some(p), Some(group)) = (&self.pipeline, &self.ready) {
+            pass.set_pipeline(&p.pipeline);
+            pass.set_bind_group(0, group, &[]);
+            pass.draw(0..3, 0..1);
+        }
+    }
+
+    fn mirror(&mut self, device: &Device, queue: &Queue, views: &[MirrorView]) -> bool {
+        self.mirror_all(device, queue, views)
+    }
+
+    fn draw_mirrored(&self, pass: &mut RenderPass<'_>, index: usize) {
+        if let Some((p, group)) = self.pipeline.as_ref().zip(self.mirrors.group(index)) {
             pass.set_pipeline(&p.pipeline);
             pass.set_bind_group(0, group, &[]);
             pass.draw(0..3, 0..1);

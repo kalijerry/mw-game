@@ -3,11 +3,11 @@ use mw_ui::settings::{Field, Settings};
 use mw_ui::tips;
 
 #[test]
-fn advanced_tips_add_id_category_and_stack_limit_only_when_on() {
+fn the_standard_name_always_shows_and_advanced_tips_add_the_rest() {
     let (items, _) = builtin().unwrap();
     let id = items.id("dirt").unwrap();
     tips::set_advanced(false);
-    assert_eq!(tips::item_lines(&items, id).len(), 1);
+    assert_eq!(tips::item_lines(&items, id)[1..], ["base:dirt"]);
     tips::set_advanced(true);
     let lines = tips::item_lines(&items, id);
     assert_eq!(lines[1], "base:dirt");
@@ -58,5 +58,30 @@ fn the_look_card_draws_icon_and_lines_only_while_no_screen_is_open() {
     assert!(
         !out.texts().any(|t| t == "base:furnace · 来源 base"),
         "开着界面时不画信息卡"
+    );
+}
+
+#[test]
+fn food_items_show_satiety_saturation_and_nutrition_groups() {
+    let (items, _) = builtin().unwrap();
+    let berry = items.id("berry").expect("berry food item");
+    tips::set_advanced(false);
+    let lines = tips::item_lines(&items, berry);
+    assert!(
+        lines
+            .iter()
+            .any(|l| l.contains("饱食 +") && l.contains("饱和 +")),
+        "食物提示应含饱食与饱和: {lines:?}"
+    );
+    assert!(
+        lines.iter().any(|l| l.starts_with("营养：")),
+        "有营养分组的食物应显示营养行: {lines:?}"
+    );
+    let dirt = items.id("dirt").unwrap();
+    let dirt_lines = tips::item_lines(&items, dirt);
+    assert_eq!(
+        dirt_lines.len(),
+        2,
+        "非食物不应追加饮食提示: {dirt_lines:?}"
     );
 }

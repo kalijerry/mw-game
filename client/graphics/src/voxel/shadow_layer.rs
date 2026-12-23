@@ -21,6 +21,8 @@ pub(super) const REACH: f32 = 14.;
 pub(super) struct Casters {
     order: NearFar,
     plan: BatchPlan,
+    /// 有玻璃的区块，只画边框的影子。
+    frames: BatchPlan,
     scratch: select::Scratch,
     args: Option<GrowBuffer>,
 }
@@ -31,6 +33,7 @@ impl Casters {
         Self {
             order: NearFar::default(),
             plan: BatchPlan::default(),
+            frames: BatchPlan::default(),
             scratch: select::Scratch::default(),
             args,
         }
@@ -48,7 +51,9 @@ impl Casters {
     ) {
         let reach = (radius + REACH) * (radius + REACH);
         let near = (0..table.len() as u32).filter(|&slot| {
-            table.chunk(slot).opaque.is_some() && select::distance_sq(table, slot, eye) <= reach
+            let chunk = table.chunk(slot);
+            (chunk.opaque.is_some() || chunk.sheets.clear)
+                && select::distance_sq(table, slot, eye) <= reach
         });
         self.order.sort(table, eye, near);
         self.order.truncate(limit);
@@ -59,6 +64,7 @@ impl Casters {
             &mut self.scratch,
             &mut self.plan,
         );
+        select::plan_translucent(table, &self.order, &mut self.frames, |s| s.clear);
         if let Some(args) = &mut self.args {
             args.write_bytes(device, queue, bytemuck::cast_slice(&self.plan.cmds));
         }
@@ -69,13 +75,23 @@ impl Casters {
         let args = self.args.as_ref().map(|args| args.buffer());
         super::batch::record_plan(pass, arena, &self.plan, args);
     }
+
+    /// 范围里有没有玻璃或冰。
+    pub fn has_frames(&self) -> bool {
+        !self.frames.cmds.is_empty()
+    }
+
+    /// 同上，画半透明方块里实心的部分。
+    pub fn record_frames(&self, pass: &mut RenderPass<'_>, arena: &super::Arena) {
+        super::batch::record_plan(pass, arena, &self.frames, None);
+    }
 }
 
 pub(super) struct ShadowLayer {
     pub cache: ShadowCache,
     /// 这一帧要不要重画。
     pub dirty: bool,
-    casters: Casters,
+    pub casters: Casters,
     limit: usize,
 }
 
@@ -96,21 +112,29 @@ impl ShadowLayer {
 }
 
 impl VoxelRenderer {
-    /// 这一帧有没有会动的部件要投影子。
-    pub(super) fn casting_parts(&self) -> bool {
-        self.shadow_on && self.pipelines.part_shadow.is_some() && self.parts.casts()
+    fn casting_parts(&self) -> bool {
+        self.pipelines.part_shadow.is_some() && self.parts.casts()
     }
 
-    /// 第一次有部件投影子时，把静止的影子分到单独一张图里，并让它重画。
+    fn casting_models(&self) -> bool {
+        self.pipelines.shadow.is_some() && (self.dynamic.has_draw() || self.unseen.has_draw())
+    }
+
+    /// 这一帧有没有会动的东西要投影子：机器部件、生物、掉落物和玩家。
+    pub(super) fn casting_movers(&self) -> bool {
+        self.shadow_on && (self.casting_parts() || self.casting_models())
+    }
+
+    /// 第一次有东西要投会动的影子时，把静止的影子分到单独一张图里，并让它重画。
     pub(super) fn ready_overlay(&mut self, device: &Device) {
-        let wanted = self.casting_parts();
+        let wanted = self.casting_movers();
         let shadow = self.shadow.as_mut().filter(|_| wanted);
         if shadow.is_some_and(|s| s.split(device)) {
             self.casters[0].cache.reset();
         }
     }
 
-    /// 近处阴影图 = 静止的影子 + 会动部件的影子。都没变时沿用上一帧的。
+    /// 近处阴影图 = 静止的影子 + 会动的部件和模型的影子。都没变时沿用上一帧的。
     fn overlay_parts(&self, encoder: &mut CommandEncoder, timer: Option<&GpuTimer>) {
         let Some((shadow, still)) = self
             .shadow
@@ -119,16 +143,24 @@ impl VoxelRenderer {
         else {
             return;
         };
-        let casting = self.casting_parts();
+        let casting = self.casting_movers();
         if !(casting || self.parts.cast_before || self.casters[0].dirty) {
             return;
         }
         let (from, to) = (still.texture(), shadow.view.texture());
         encoder.copy_texture_to_texture(from.as_image_copy(), to.as_image_copy(), to.size());
-        if let Some(pipeline) = self.pipelines.part_shadow.as_ref().filter(|_| casting) {
+        if casting {
             let mut pass = self.shadow_pass(encoder, &shadow.view, LoadOp::Load, timer);
-            pass.set_pipeline(pipeline);
-            self.draw_part_shadows(&mut pass);
+            if let Some(pipeline) = self.pipelines.part_shadow.as_ref() {
+                pass.set_pipeline(pipeline);
+                self.draw_part_shadows(&mut pass);
+            }
+            if let Some(pipeline) = self.pipelines.shadow.as_ref() {
+                pass.set_pipeline(pipeline);
+                pass.set_bind_group(2, &self.dynamic_origin_group, &[]);
+                self.dynamic.draw(&mut pass);
+                self.unseen.draw(&mut pass);
+            }
             if let Some(t) = timer {
                 t.close(&mut pass);
             }
@@ -178,9 +210,10 @@ impl VoxelRenderer {
                     .select(&self.chunks, gpu, (eye, radius), sun, limit);
             }
         }
+        self.ready_stained(device);
         if self.shadow_on {
-            // 部件的影子画在近处那张上，变了就要重新复制。
-            let parts = self.casting_parts() || self.parts.cast_before;
+            // 会动的影子画在近处那张上，变了就要重新复制。
+            let parts = self.casting_movers() || self.parts.cast_before;
             let [near, far] = &self.casters;
             let layers = [
                 (&near.cache, near.dirty || parts, near.limit),
@@ -218,6 +251,7 @@ impl VoxelRenderer {
                 self.draw_layer(encoder, layer, view, [Some(pipeline), plants], timer);
             }
             if i == 0 {
+                self.draw_stained(encoder, shadow);
                 self.overlay_parts(encoder, timer);
             }
             if let Some(pipeline) = pipeline {
@@ -239,9 +273,21 @@ impl VoxelRenderer {
         timer: Option<&GpuTimer>,
     ) {
         let mut pass = self.shadow_pass(encoder, view, LoadOp::Clear(1.), timer);
-        for pipeline in pipelines.into_iter().flatten() {
+        for pipeline in pipelines.iter().copied().flatten() {
             pass.set_pipeline(pipeline);
             layer.casters.record(&mut pass, &self.arena);
+        }
+        // 镂空的影子只有近处那张有。
+        if let Some(frames) = self
+            .pipelines
+            .frame_shadow
+            .as_ref()
+            .filter(|_| pipelines[1].is_some())
+        {
+            pass.set_pipeline(frames);
+            layer
+                .casters
+                .record_frames(&mut pass, &self.translucent_arena);
         }
         if let Some(t) = timer {
             t.close(&mut pass);

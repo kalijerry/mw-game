@@ -7,32 +7,53 @@
 //! 生成器要用到运动信息，所以只有走时域超分（含比例 100% 时的抗锯齿）的帧才会生成；
 //! 真实帧率太低、刚卡过、刚传送时也只送真实帧，见 [`pace`]。
 //! 自带的生成器是 [`Extrapolator`]。
-use crate::pipeline::Output;
-use crate::targets::Image;
 use crate::Renderer;
 use pace::Pace;
 use present::{Pair, Presenter};
+use slots::{Images, SLOTS};
 use std::time::{Duration, Instant};
 use wgpu::*;
 
 mod extrapolate;
+mod metalfx;
 mod pace;
 mod present;
+mod slots;
+mod status;
 
 pub use extrapolate::Extrapolator;
+pub use metalfx::MetalFxInterpolator;
+pub use status::{Mode, Presented, State};
 
 /// 生成器一帧能拿到的东西。
 pub struct GenerateInputs<'a> {
     /// 刚画完的真实帧：窗口尺寸、显示空间、不含界面。
     pub color: &'a TextureView,
+    /// 刚画完的真实帧贴图（供原生底层接口直接读取）。
+    pub color_texture: &'a Texture,
     /// 绘制尺寸、单采样的深度，越小越近。
     pub depth: &'a TextureView,
+    pub depth_texture: &'a Texture,
     /// 绘制尺寸的运动信息：单位是整幅画面的宽高，指向上一张真实帧，不含抖动。
     pub motion: &'a TextureView,
+    pub motion_texture: &'a Texture,
+    /// 待写入的生成帧贴图。
+    pub out_texture: &'a Texture,
     pub render: [u32; 2],
     pub display: [u32; 2],
     /// 要生成的时刻在 `color` 之后多久，单位是真实帧间隔。
     pub ahead: f32,
+    /// 距上一真实帧的毫秒数。
+    pub delta_ms: f32,
+    pub near: f32,
+    pub far: f32,
+    /// 垂直视野，弧度。
+    pub fovy: f32,
+    pub aspect: f32,
+    /// 颜色贴图的子像素抖动（单位像素；已超分的画面为 0）。
+    pub jitter: [f32; 2],
+    /// 历史是否中断（首帧、传送或切换画质）。
+    pub reset: bool,
     /// `color` 和输出的格式。
     pub format: TextureFormat,
 }
@@ -40,6 +61,8 @@ pub struct GenerateInputs<'a> {
 /// 生成帧的实现方。
 pub trait FrameGenerator {
     /// 录制生成 `out` 的命令。`out` 是窗口尺寸、窗口格式的渲染目标。出错后生成器会被撤掉。
+    ///
+    /// 若实现只能往自己的底层命令缓冲编码，可将其返回；调用方会把它排在 `encoder` 已录命令之后提交。
     fn record(
         &mut self,
         device: &Device,
@@ -47,50 +70,10 @@ pub trait FrameGenerator {
         encoder: &mut CommandEncoder,
         inputs: &GenerateInputs<'_>,
         out: &TextureView,
-    ) -> Result<(), String>;
-}
+    ) -> Result<Option<CommandBuffer>, String>;
 
-/// 送出画面的计数，从装上生成器算起。
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
-pub struct Presented {
-    /// 真实画出来的帧。
-    pub real: u64,
-    /// 生成的帧。
-    pub generated: u64,
-}
-
-/// 轮流使用的画面份数：一份正在录制，一份在呈现线程手里。
-const SLOTS: usize = 2;
-
-/// 一份待送出的画面，都已叠好界面。
-struct Slot {
-    real: Image,
-    extra: Image,
-}
-
-struct Images {
-    size: [u32; 2],
-    /// 不含界面的真实帧。
-    clean: Image,
-    slots: Vec<Slot>,
-}
-
-impl Images {
-    fn new(device: &Device, size: [u32; 2], format: TextureFormat) -> Self {
-        let output = Output { format, samples: 1 };
-        let usage = TextureUsages::TEXTURE_BINDING | TextureUsages::COPY_SRC;
-        let make = |label| Image::with(device, label, size, output, usage);
-        Self {
-            size,
-            clean: make("frame without hud"),
-            slots: (0..SLOTS)
-                .map(|_| Slot {
-                    real: make("real frame"),
-                    extra: make("generated frame"),
-                })
-                .collect(),
-        }
-    }
+    /// 场景发生跳变或中断时丢弃内部历史，避免跨镜头插值。
+    fn reset(&mut self) {}
 }
 
 /// 装上生成器后的全部状态。
@@ -102,8 +85,10 @@ pub(crate) struct Generation {
     /// 正在录制的那一份。
     slot: usize,
     pace: Pace,
+    state: State,
     /// 这一帧录了生成画面。
     generated: bool,
+    last_at: Option<Instant>,
 }
 
 impl Renderer {
@@ -133,21 +118,11 @@ impl Renderer {
             images: None,
             slot: 0,
             pace: Pace::default(),
+            state: State::default(),
             generated: false,
+            last_at: None,
         });
         Ok(())
-    }
-
-    /// 是否装着生成器。
-    pub fn generating(&self) -> bool {
-        self.generation.is_some()
-    }
-
-    /// 不看真实帧率，每一帧都推算。只给检查用，游戏里太慢时推算的画面错得明显。
-    pub fn generate_always(&mut self) {
-        if let Some(g) = &mut self.generation {
-            g.pace.always();
-        }
     }
 
     /// 撤掉生成器，回到直接呈现。
@@ -160,16 +135,6 @@ impl Renderer {
         {
             self.screen.return_surface(surface);
         }
-    }
-
-    /// 生成器中途出错被撤掉的原因。
-    pub fn frame_generation_problem(&self) -> Option<&str> {
-        self.generation_problem.as_deref()
-    }
-
-    /// 送出过多少帧；没装生成器或离屏时为 `None`。
-    pub fn presented(&self) -> Option<Presented> {
-        Some(self.generation.as_ref()?.presenter.as_ref()?.presented())
     }
 
     /// 离屏时把刚生成的那张画面写成图片。这一帧没有生成时返回 `false`。
@@ -219,6 +184,8 @@ impl Renderer {
     pub(crate) fn generate(
         &mut self,
         encoder: &mut CommandEncoder,
+        earlier: &mut Vec<CommandBuffer>,
+        frame: &mw_scene::scene::Frame<'_>,
         target: &TextureView,
     ) -> Option<TextureView> {
         let g = self.generation.as_mut()?;
@@ -230,28 +197,64 @@ impl Renderer {
             .draw(&s.device, encoder, clean, target, false);
         let steady = !self.stage.history.cut();
         let offscreen = g.presenter.is_none();
-        let paced = g.pace.arrive(Instant::now(), steady);
+        let now = Instant::now();
+        let delta_ms = g
+            .last_at
+            .replace(now)
+            .filter(|_| !offscreen)
+            .map_or(1000. / 60., |t| (now - t).as_secs_f32() * 1000.);
+        let paced = g.pace.arrive(now, steady);
+        g.state = State::NoMotion;
         let (_, targets) = self.stage.kit()?;
         let temporal = targets.temporal.as_ref()?;
-        if !steady || !(paced || offscreen) {
+        g.state = g.pace.state();
+        if !steady {
+            g.generator.reset();
             return None;
         }
+        if !(paced || offscreen) {
+            return None;
+        }
+        let mut lens = crate::view::Lens::new(frame, s.size);
+        if self.voxel.as_ref().is_some_and(|v| v.caps().deferred) {
+            lens.far = crate::view::DISTANT;
+        }
+        let slot = &images.slots[g.slot];
         let inputs = GenerateInputs {
             color: clean,
+            color_texture: &images.clean.texture,
             depth: &targets.depth.view,
+            depth_texture: &targets.depth.texture,
             motion: &temporal.motion.view,
+            motion_texture: &temporal.motion.texture,
+            out_texture: &slot.extra.texture,
             render: targets.render,
             display: targets.display,
             ahead: 0.5,
+            delta_ms,
+            near: crate::view::NEAR,
+            far: lens.far,
+            fovy: lens.fovy,
+            aspect: lens.aspect,
+            jitter: [0., 0.],
+            reset: !steady,
             format: s.format,
         };
-        let out = images.slots[g.slot].extra.view.clone();
-        if let Err(why) = g
+        let out = slot.extra.view.clone();
+        match g
             .generator
             .record(&s.device, &s.queue, encoder, &inputs, &out)
         {
-            self.generation_problem = Some(why);
-            return None;
+            Ok(None) => {}
+            Ok(Some(own)) => {
+                let rest = s.device.create_command_encoder(&Default::default());
+                earlier.push(std::mem::replace(encoder, rest).finish());
+                earlier.push(own);
+            }
+            Err(why) => {
+                self.generation_problem = Some(why);
+                return None;
+            }
         }
         g.generated = true;
         Some(out)

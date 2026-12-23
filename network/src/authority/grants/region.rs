@@ -10,8 +10,24 @@ pub(super) struct Rule {
     deny: bool,
 }
 
+/// 服务端开放给每名玩家的区块范围：水平与上下半径，单位区块。
+#[derive(Clone, Copy, Debug)]
+struct ViewRadius([u8; 2]);
+
+impl Default for ViewRadius {
+    fn default() -> Self {
+        Self(DEFAULT_VIEW)
+    }
+}
+
+/// 默认开放范围，盖得住客户端默认视距 12。
+pub const DEFAULT_VIEW: [u8; 2] = [12, 6];
+/// 开服者能设到的最大范围。
+pub const MAX_VIEW: [u8; 2] = [24, 8];
+
 #[derive(Clone, Debug, Default)]
 pub(super) struct Regions {
+    view: ViewRadius,
     rules: BTreeMap<PlayerId, Vec<Rule>>,
     centers: Arc<RwLock<BTreeMap<PlayerId, Window>>>,
 }
@@ -25,7 +41,7 @@ struct Window {
     axes: [BTreeMap<i32, u64>; 3],
 }
 impl Window {
-    fn update(&mut self, next: Option<ChunkPos>) {
+    fn update(&mut self, next: Option<ChunkPos>, [h, v]: [u8; 2]) {
         if self.center == next {
             return;
         }
@@ -35,7 +51,11 @@ impl Window {
             self.axes = Default::default();
             return;
         };
-        for (axis, (at, radius)) in self.axes.iter_mut().zip([(c.x, 8), (c.y, 4), (c.z, 8)]) {
+        for (axis, (at, radius)) in self
+            .axes
+            .iter_mut()
+            .zip([(c.x, h), (c.y, v), (c.z, h)].map(|(at, r)| (at, i32::from(r))))
+        {
             axis.retain(|&key, _| key.abs_diff(at) <= radius as u32);
             for key in at - radius..=at + radius {
                 axis.entry(key).or_insert(self.revision);
@@ -147,13 +167,25 @@ impl AuthorityGrants {
         allow
     }
 
+    /// 设开放范围（水平、上下半径，区块），超出 [`MAX_VIEW`] 的按上限算。开服前设。
+    pub fn set_view_radius(&mut self, [h, v]: [u8; 2]) {
+        self.regions.view = ViewRadius([h.clamp(1, MAX_VIEW[0]), v.clamp(1, MAX_VIEW[1])]);
+    }
+
+    /// 当前开放范围。进服回复会告诉客户端，客户端只要范围内的区块。
+    pub fn view_radius(&self) -> [u8; 2] {
+        self.regions.view.0
+    }
+
     /// 记住的位置按规则可达时，先把视距中心挪过去，落点核对才看得到那里。
-    pub(in crate::authority) fn approach(&self, player: PlayerId, feet: [f32; 3]) {
+    pub(in crate::authority) fn approach(&self, player: PlayerId, feet: [f32; 3]) -> bool {
         let chunk = feet.map(|f| (f.floor() as i32).div_euclid(mw_world::CHUNK_SIZE));
         let [x, y, z] = chunk;
-        if self.ruled(player, ChunkPos::new(x, y, z), false) {
+        if self.rules_of(player).is_some() && self.ruled(player, ChunkPos::new(x, y, z), false) {
             self.track_position(player, feet);
+            return true;
         }
+        false
     }
 
     /// 主机接受移动或出生后更新视距中心。客户端不能自行指定授权中心。
@@ -168,14 +200,14 @@ impl AuthorityGrants {
         if let Ok(mut map) = self.regions.centers.write() {
             map.entry(player)
                 .or_default()
-                .update(Some(ChunkPos::new(x, y, z)));
+                .update(Some(ChunkPos::new(x, y, z)), self.regions.view.0);
         }
     }
     /// 离场或租约失效后移除区域视距。
     pub fn clear_position(&self, player: PlayerId) {
         if let Ok(mut map) = self.regions.centers.write() {
             if let Some(w) = map.get_mut(&player) {
-                w.update(None);
+                w.update(None, self.regions.view.0);
             }
         }
     }
@@ -184,6 +216,21 @@ impl AuthorityGrants {
         (self.regions.rules.keys().copied())
             .chain(members.map(PlayerId))
             .any(|id| self.permits(id, pos, false))
+    }
+
+    /// 所有当前激活区域视距窗口的中心区块坐标。
+    pub(in crate::authority) fn active_centers(&self) -> Vec<ChunkPos> {
+        self.regions
+            .centers
+            .read()
+            .map(|map| map.values().filter_map(|w| w.center).collect())
+            .unwrap_or_default()
+    }
+
+    /// 是否属于精确授权块（含出生区块），常驻淘汰兜底路径不得移除此类区块。
+    pub(in crate::authority) fn is_exact_grant(&self, pos: ChunkPos) -> bool {
+        self.visible.iter().any(|&(_, p)| p == pos)
+            || self.open.as_ref().is_some_and(|o| o.spawn.contains(&pos))
     }
     pub(in crate::authority) fn can_edit(
         &self,
@@ -222,6 +269,7 @@ impl AuthorityGrants {
 #[test]
 fn region_round_trip_renews_only_expired_subscriptions() {
     let mut g = AuthorityGrants::new();
+    g.set_view_radius([8, 4]);
     let id = PlayerId(1);
     let p = ChunkPos::new(0, 0, 0);
     g.regions

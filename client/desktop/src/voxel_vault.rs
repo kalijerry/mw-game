@@ -46,6 +46,11 @@ impl VoxelUi {
         if let Some(pos) = at {
             if self.is_online() {
                 let held = self.ui.with_survival(|s| s.inv.held());
+                if let Some(toggle) = game.online_bulk_look(pos, held) {
+                    self.online_terminal.bulk_look(pos, toggle);
+                    self.refresh_orders(game);
+                    return;
+                }
                 match game.online_bulk_lock(pos, held) {
                     Some((item, notice)) => {
                         if item.is_some() {
@@ -55,6 +60,11 @@ impl VoxelUi {
                     }
                     // 导出口没有窗口：空手右键换液体，随后问一次换成了什么。
                     None if game.online_export_port(pos) => {
+                        let item = game.online_port_item(held);
+                        self.online_terminal.use_port(pos, item);
+                    }
+                    // 信号口同理：拿着东西指定看哪种，随后问一次现状。
+                    None if held.is_some() && game.online_signal_port(pos) => {
                         let item = game.online_port_item(held);
                         self.online_terminal.use_port(pos, item);
                     }

@@ -29,26 +29,29 @@ fn fixed_frames_and_invalid_moves() {
         body[3..7].copy_from_slice(&bad.to_le_bytes());
         assert!(PlayerMove::open(&seal(WIRE_VERSION, Kind::PlayerMove, &body)).is_err());
     }
-    let snapshot = bytes("4d5701000c3002010000000000000000000000000000000000000000000107014100000000000000000000000000000000000000000017c75545");
+    let snapshot = bytes("4d5701000c3202010000000000000000000000000000000000000000000001070141000000000000000000000000000000000000000000004fc6ba8c");
     let expected = Presence {
         lease: 2,
         sequence: 1,
+        turn: 0,
         pose: PlayerPose::default(),
         players: vec![VisiblePlayer {
             id: 7,
             name: "A".into(),
             pose: PlayerPose::default(),
         }],
+        held: None,
     };
     assert_eq!(expected.seal().unwrap(), snapshot);
     assert_eq!(Presence::open(&snapshot).unwrap(), expected);
     assert!(Presence::open(&frame).is_err());
     let body = open(&snapshot).unwrap().2;
     let mut duplicate = body.to_vec();
-    duplicate[23] = 2;
-    duplicate.extend(&body[24..]);
+    duplicate[24] = 2;
+    duplicate.pop();
+    duplicate.extend(&body[25..]);
     let mut control = body.to_vec();
-    control[26] = b'\n';
+    control[27] = b'\n';
     let mut trailing = body.to_vec();
     trailing.push(0);
     for bad in [duplicate, control, trailing] {
@@ -96,6 +99,21 @@ fn riders_carry_the_deck_and_their_place_on_it() {
     let mut bad = body.clone();
     bad[23] = 7;
     assert!(PlayerMove::open(&seal(WIRE_VERSION, Kind::PlayerMove, &bad)).is_err());
+    // 位 3 表示潜行；单独使用为 0x08，带结构与升降台时叠加，高位非零仍拒收。
+    mv.pose.as_mut().unwrap().lift = None;
+    mv.pose.as_mut().unwrap().crouching = true;
+    let crouched = mv.seal().unwrap();
+    assert_eq!(open(&crouched).unwrap().2[23], 0x09);
+    assert_eq!(PlayerMove::open(&crouched).unwrap(), mv);
+    mv.pose.as_mut().unwrap().lift = Some(mw_wire::LiftDir::Up);
+    let both = mv.seal().unwrap();
+    assert_eq!(open(&both).unwrap().2[23], 0x0b);
+    assert_eq!(PlayerMove::open(&both).unwrap(), mv);
+    for invalid_tag in [0x0f, 0x10] {
+        let mut bad = body.clone();
+        bad[23] = invalid_tag;
+        assert!(PlayerMove::open(&seal(WIRE_VERSION, Kind::PlayerMove, &bad)).is_err());
+    }
     mv.pose.as_mut().unwrap().aboard.as_mut().unwrap().pitch = 2.;
     assert!(mv.seal().is_err());
 }
@@ -120,8 +138,10 @@ fn a_full_view_of_riders_fits_one_reply() {
     let full = Presence {
         lease: u64::MAX,
         sequence: u64::MAX,
+        turn: 0,
         pose,
         players,
+        held: None,
     };
     let frame = full.seal().unwrap();
     assert!(frame.len() <= 32 << 10, "{}", frame.len());
@@ -132,4 +152,23 @@ fn a_full_view_of_riders_fits_one_reply() {
         pose: Some(pose),
     };
     assert!(longest.seal().unwrap().len() < 97);
+}
+
+#[test]
+fn held_items_ride_along_only_when_told() {
+    let mut reply = Presence {
+        lease: 2,
+        sequence: 1,
+        turn: 0,
+        pose: PlayerPose::default(),
+        players: Vec::new(),
+        held: None,
+    };
+    let quiet = reply.seal().unwrap();
+    reply.held = Some(vec![(7, "tool_pickaxe".into()), (9, "stone".into())]);
+    let told = reply.seal().unwrap();
+    assert_eq!(Presence::open(&told).unwrap(), reply);
+    assert!(told.len() < quiet.len() + 32);
+    reply.held = Some(vec![(9, "stone".into()), (7, "stone".into())]);
+    assert!(reply.seal().is_err(), "号要升序");
 }

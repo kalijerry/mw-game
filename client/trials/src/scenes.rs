@@ -17,17 +17,17 @@ const FORGE_HEIGHT: i32 = 111;
 /// 地不平时载具最多往上抬多少格。
 const LIFT: i32 = 16;
 
-fn at(x: i32, y: i32, z: i32) -> BlockPos {
+pub(crate) fn at(x: i32, y: i32, z: i32) -> BlockPos {
     BlockPos::new(x, GROUND + y, z)
 }
 
-fn id(game: &VoxelGame, name: &str) -> Result<BlockId, String> {
+pub(crate) fn id(game: &VoxelGame, name: &str) -> Result<BlockId, String> {
     let full = format!("base:{name}");
     let found = game.registry().lookup(&full);
     found.ok_or_else(|| format!("没有方块 {full}"))
 }
 
-fn fill(
+pub(crate) fn fill(
     game: &mut VoxelGame,
     xs: RangeInclusive<i32>,
     ys: RangeInclusive<i32>,
@@ -55,7 +55,7 @@ fn reach(game: &mut VoxelGame, at: BlockPos) -> Result<(), String> {
 }
 
 /// 把玩家放到地面上的 `(x, z)`。
-fn stand(game: &mut VoxelGame, x: i32, z: i32) -> Result<(), String> {
+pub(crate) fn stand(game: &mut VoxelGame, x: i32, z: i32) -> Result<(), String> {
     goto(game, at(x, 1, z))?;
     let feet = Vec3::new(x as f32 + 0.5, GROUND as f32 + 1.05, z as f32 + 0.5);
     game.teleport(feet);
@@ -77,15 +77,36 @@ fn wait_around(game: &mut VoxelGame, x: i32, z: i32) -> Result<(), String> {
     Ok(())
 }
 
+/// 看全局光照：白房间左红墙右绿墙，屋顶开一条天窗，后墙的门通进拐弯的石洞。
+pub(crate) fn global_light(game: &mut VoxelGame) -> Result<(), String> {
+    // 房间里面宽 11、深 13、高 5，朝南留门。
+    fill(game, -6..=6, 0..=0, -13..=1, "cloth_white")?;
+    fill(game, -6..=6, 6..=6, -13..=1, "cloth_white")?;
+    fill(game, -6..=6, 1..=5, -13..=-13, "cloth_white")?;
+    fill(game, -6..=6, 1..=5, 1..=1, "cloth_white")?;
+    fill(game, -6..=-6, 1..=5, -12..=0, "cloth_red")?;
+    fill(game, 6..=6, 1..=5, -12..=0, "cloth_green")?;
+    fill(game, 0..=0, 1..=3, -9..=-9, "cloth_white")?;
+    fill(game, -4..=4, 6..=6, -7..=-5, "air")?;
+    fill(game, -1..=1, 1..=3, 1..=1, "air")?;
+    // 石洞：从后墙往北，再向东拐，深处没有灯。
+    fill(game, -6..=10, 1..=5, -30..=-14, "stone")?;
+    fill(game, -4..=-2, 1..=3, -26..=-13, "air")?;
+    fill(game, -1..=7, 1..=3, -26..=-24, "air")?;
+    stand(game, 0, -1)
+}
+
 /// 车、飞艇、飞机停在地上，船停在水池里。
 pub(crate) fn vehicles(game: &mut VoxelGame) -> Result<(), String> {
     stand(game, 0, 0)?;
-    fill(game, -32..=-18, -1..=0, -28..=-10, "water")?;
+    // 各停各的，前面都空着。跑道用天然石头铺，和地面一样不会被当成载具的一部分。
+    fill(game, -52..=-34, -1..=0, -34..=-10, "water")?;
+    fill(game, 37..=43, 0..=0, -110..=-4, "stone")?;
     let parked = [
-        ("car", -8, -14),
-        ("boat", -25, -19),
-        ("airship", 4, -30),
-        ("plane", 24, -18),
+        ("car", -14, -14),
+        ("boat", -43, -19),
+        ("airship", 6, -44),
+        ("plane", 40, -14),
     ];
     for (kind, x, z) in parked {
         goto(game, at(x, 4, z))?;
@@ -112,9 +133,9 @@ pub(crate) fn blast(game: &mut VoxelGame) -> Result<(), String> {
     fill(game, -4..=-3, 3..=4, -12..=-12, "glass")?;
     fill(game, 3..=4, 3..=4, -12..=-12, "glass")?;
     fill(game, -6..=6, 7..=7, -22..=-12, "planks")?;
-    fill(game, -2..=2, 1..=2, -19..=-17, "charge")?;
+    fill(game, -2..=2, 1..=2, -19..=-17, "tnt")?;
     // 屋外单独一块，点它看连锁之前的单个爆炸。
-    fill(game, 8..=8, 1..=1, -8..=-8, "charge")?;
+    fill(game, 8..=8, 1..=1, -8..=-8, "tnt")?;
     stand(game, 0, 0)
 }
 
@@ -147,7 +168,13 @@ pub(crate) fn forge(game: &mut VoxelGame) -> Result<(), String> {
     Ok(())
 }
 
-/// 展示世界的核电站样板厂区，灌好料正在发电。
+/// 双塔天桥。进场站在南面空地上抬头看，往前走进左边的塔就是升降台。
+pub(crate) fn sky_towers(game: &mut VoxelGame) -> Result<(), String> {
+    mw_showcase::sky_towers::build(game)?;
+    stand(game, -52, 120)
+}
+
+/// 核电站样板厂区，灌好料正在发电。
 pub(crate) fn nuclear(game: &mut VoxelGame) -> Result<(), String> {
     let report = mw_showcase::nuclear::build(game)?;
     if report.failed() {
@@ -161,6 +188,55 @@ pub(crate) fn nuclear(game: &mut VoxelGame) -> Result<(), String> {
     Ok(())
 }
 
+/// 展示世界的炼化厂房，备好料正在出塑料。进场飞在两排设备之间的走道上。
+pub(crate) fn refinery(game: &mut VoxelGame) -> Result<(), String> {
+    let mut halls = mw_showcase::running_hall::ALL.iter();
+    let sample = halls.find(|s| s.id == "refinery-hall");
+    let sample = sample.ok_or("没有炼化厂房样板")?;
+    let report = sample.build(game)?;
+    if report.failed() {
+        return Err(report.lines.join("\n"));
+    }
+    let aisle = sample.origin.offset([3, 6, 11]);
+    mw_showcase::ctx::revive(game);
+    goto(game, aisle)?;
+    settle(game, 5);
+    Ok(())
+}
+
+/// 电池厂房样板，备好料正在出电池包。进场站在过道西头朝东看。
+pub(crate) fn battery(game: &mut VoxelGame) -> Result<(), String> {
+    running_hall(game, "battery-hall", [4, 1, 12])
+}
+
+/// 展示世界的汽车厂，备好料正在出整车。进场站在停车场东边的出车道上，朝西北看得到厂房和卷帘门。
+pub(crate) fn car(game: &mut VoxelGame) -> Result<(), String> {
+    running_hall(game, "car-hall", [86, 1, 60])
+}
+
+/// 搭好一座会运转的样板厂房，让玩家站到 `spot`（相对厂房西北下角）。
+fn running_hall(game: &mut VoxelGame, id: &str, spot: [i32; 3]) -> Result<(), String> {
+    let hall = mw_showcase::running_hall::ALL
+        .into_iter()
+        .find(|s| s.id == id)
+        .ok_or(format!("缺少样板厂房 {id}"))?;
+    let report = hall.build(game)?;
+    if report.failed() {
+        return Err(report.lines.join("\n"));
+    }
+    let o = hall.origin;
+    let stand_at = BlockPos::new(o.x + spot[0], o.y + spot[1], o.z + spot[2]);
+    mw_showcase::ctx::revive(game);
+    goto(game, stand_at)?;
+    game.teleport(Vec3::new(
+        stand_at.x as f32 + 0.5,
+        stand_at.y as f32 + 0.05,
+        stand_at.z as f32 + 0.5,
+    ));
+    settle(game, 5);
+    Ok(())
+}
+
 /// 正北 `gap` 格起摆一整块 `w`×`h`×`d` 的炸药，一根信号线接到玩家面前的拉杆，隔远处点燃。
 ///
 /// `gap` 按实测的坑半径留足，炸完玩家脚下还是实地。
@@ -168,13 +244,7 @@ fn pile(game: &mut VoxelGame, [w, h, d]: [i32; 3], gap: i32) -> Result<(), Strin
     stand(game, 0, 0)?;
     let near = -gap;
     let west = -(w / 2);
-    fill(
-        game,
-        west..=west + w - 1,
-        1..=h,
-        near - d + 1..=near,
-        "charge",
-    )?;
+    fill(game, west..=west + w - 1, 1..=h, near - d + 1..=near, "tnt")?;
     stand(game, 0, 0)?;
     fill(game, 0..=0, 1..=1, near + 1..=-3, "signal_wire")?;
     fill(game, 0..=0, 1..=1, -2..=-2, "lever")?;
@@ -194,4 +264,21 @@ pub(crate) fn blast_10k(game: &mut VoxelGame) -> Result<(), String> {
 /// 正好五万个炸药。
 pub(crate) fn blast_50k(game: &mut VoxelGame) -> Result<(), String> {
     pile(game, [50, 20, 50], 70)
+}
+
+/// 看插帧的陈列：由近到远几排东西，平移时近的移得快、远的移得慢，细栏杆最容易看出错。
+pub(crate) fn framegen(game: &mut VoxelGame) -> Result<(), String> {
+    const COLORS: [&str; 4] = ["brick", "planks", "stone", "glass"];
+    for (i, x) in (-32..=32).step_by(4).enumerate() {
+        let name = COLORS[i % COLORS.len()];
+        fill(game, x..=x, 1..=3 + (i as i32 % 3), -8..=-8, name)?;
+        fill(game, x + 1..=x + 2, 1..=8 + (i as i32 % 4), -20..=-19, name)?;
+    }
+    fill(game, -32..=32, 1..=1, -4..=-4, "fence_wood")?;
+    fill(game, -32..=32, 1..=12, -32..=-32, "stone")?;
+    stand(game, 0, 2)?;
+    let feet = Vec3::new(0.5, GROUND as f32 + 3., 2.5);
+    game.teleport(feet);
+    settle(game, 10);
+    Ok(())
 }

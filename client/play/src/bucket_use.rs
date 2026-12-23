@@ -45,10 +45,20 @@ pub(crate) fn first_fluid(
     eye: [f32; 3],
     dir: [f32; 3],
 ) -> Option<(BlockPos, bool)> {
+    first_fluid_within(game, eye, dir, REACH)
+}
+
+/// 同 [`first_fluid`]，只找 `reach` 格以内的。
+pub(crate) fn first_fluid_within(
+    game: &VoxelGame,
+    eye: [f32; 3],
+    dir: [f32; 3],
+    reach: f32,
+) -> Option<(BlockPos, bool)> {
     let reg = game.registry();
     let mut last = None;
     let mut t = 0.0;
-    while t <= REACH {
+    while t <= reach {
         let p = BlockPos::new(
             (eye[0] + dir[0] * t).floor() as i32,
             (eye[1] + dir[1] * t).floor() as i32,
@@ -146,7 +156,12 @@ pub(crate) fn bucket_use(
             .find(|(_, b)| Some(*b) == name.as_deref())
             .and_then(|(i, _)| survival.items.id(i));
         let Some(filled) = filled else { return };
-        game.set_block(pos, mw_world::AIR);
+        if game
+            .commit_terrain_blocks(&[(pos, mw_world::AIR)])
+            .is_empty()
+        {
+            return;
+        }
         swap_bucket(game, survival, filled);
         return;
     }
@@ -168,7 +183,9 @@ pub(crate) fn bucket_use(
     if !free {
         return;
     }
-    game.set_block(pos, source);
+    if game.commit_terrain_blocks(&[(pos, source)]).is_empty() {
+        return;
+    }
     swap_bucket(game, survival, empty);
 }
 

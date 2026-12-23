@@ -1,9 +1,10 @@
 MW 滚动测试版（每日自动构建，可能不稳定）
 
+更新：请整包解压到新的空文件夹，不要只换 exe。新程序配旧的 assets 文件夹会缺画面；存档在别处，不受影响。
 启动：直接运行解压目录里的 mw-game，进入标题菜单，选“新建世界”或“继续游戏”。
   Windows：双击 mw-game.exe。
   Linux：./mw-game（需要可用的 Vulkan 显卡驱动）
-  macOS（Apple 芯片和 Intel 通用，未签名未公证）：
+  macOS（仅 Apple 芯片，不支持 Intel 机型，未签名未公证）：
     1. 解压后，在 mw-game 上按住 Control 点击（或右键）选择“打开”，在弹窗里再点“打开”。
     2. 如果提示“无法验证开发者”，到 系统设置 → 隐私与安全性，下拉找到被拦截的项目，点“仍要打开”。
     3. 也可在终端运行：xattr -dr com.apple.quarantine <解压目录>，然后运行 ./mw-game。
@@ -14,6 +15,7 @@ MW 滚动测试版（每日自动构建，可能不稳定）
 把同目录的 mw-mcp（Windows 为 mw-mcp.exe）登记为 MCP 服务，配置示例和工具清单见“开发者工具说明.md”。
 
 独立服务端：同目录附带 mw-network（Windows 为 mw-network.exe）。
+  直接运行或双击即开服；只开服的话下载发布页的 mw-server 包更小，说明在包里。
   快速自检：mw-network init-demo <目录> 生成最小演示存档与自签证书；
     使用 live 子命令并指定 --stop-file <停机标记路径> 可优雅停机并在安全边界落盘。
   运行日志写入 MW_LOG_DIR/logs/server.log（客户端为存档目录 logs/game.log），

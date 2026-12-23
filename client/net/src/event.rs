@@ -77,8 +77,8 @@ pub enum SessionEvent {
         chunk: Chunk,
         /// 与地形同一发布版本的完整可见掉落集合。
         drops: Vec<SceneDrop>,
-        /// 本区块下发的能量光束中心格。
-        beams: Vec<[i32; 3]>,
+        /// 本区块下发的大型设备景象。
+        spectacles: Vec<mw_world::spectacle::Spectacle>,
     },
     /// 可见生物和权威环境。
     Wildlife(WildlifeView),
@@ -111,13 +111,19 @@ pub enum SessionEvent {
     },
     /// 本轮的完整可见集合和必要时的本地位置纠正。
     Presence {
-        /// 服务端接受的位姿，未发生纠正时为空。
-        correction: Option<PlayerPose>,
+        /// 本机的路确认到第几步、第几次校正。会话内部用它得出 `correction`。
+        settled: (u64, u32),
+        /// 服务端承认的本机位姿，落后本机约一个往返。
+        own: PlayerPose,
+        /// 服务端改了本机位置时该怎么走，未发生纠正时为空。
+        correction: Option<crate::Correction>,
         /// 仅含其他玩家，按稳定编号升序排列。
         players: Vec<VisiblePlayer>,
         /// 收包时刻，用于拒绝已过期的队列内容。
         received: std::time::Instant,
     },
+    /// 看得见的其他玩家手里拿着什么：完整名单，变化时才有。
+    Held(mw_network::authority::HeldList),
     /// 权威端已把玩家换到另一维度或推进了 `dim_epoch`。工作线程已丢弃旧维度的区块视图与生物镜像，
     /// 后续请求带新作用域；主线程据此重置流式加载与渲染缓存。
     DimensionChanged {

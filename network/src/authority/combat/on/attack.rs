@@ -11,7 +11,7 @@ use mw_actions::reach::block_reach;
 use mw_journal::Handoff;
 use mw_mod_combat::host::{Strike, BONE_ITEM, HOUND_KIND, MOB_KINDS, SHOCK_POWDER_ITEM};
 use mw_mod_economy::host::horizontal_blocks;
-use mw_mod_player::{Intent, Op, PlayerDomain, PlayerRead, PlayerStage};
+use mw_mod_player::{Intent, Mode, Op, PlayerDomain, PlayerRead, PlayerStage};
 use mw_runtime::action::{Domain, ResKey, Stage};
 use mw_session::{Digest, OpId, PlayerId};
 use mw_world::{ChunkPos, CHUNK_SIZE};
@@ -44,6 +44,27 @@ pub(super) fn within_reach(feet: [f64; 3], pos_mm: [i32; 3]) -> bool {
         .sum::<f64>()
         .sqrt();
     dist <= f64::from(block_reach() + REACH_SLACK)
+}
+
+/// 创造模式清除敌怪或工作犬；战斗状态在下一步按台账自行清掉。
+fn clear(st: &mut AuthorityState, feet: [f64; 3], actor_id: u64) -> Result<CommandReceipt> {
+    let pose = st
+        .wildlife
+        .active_of_any(&[&MOB_KINDS[..], &[HOUND_KIND]].concat())
+        .into_iter()
+        .find(|&(id, _)| id == actor_id)
+        .map(|(_, pose)| pose)
+        .context("no such hostile mob")?;
+    if !within_reach(feet, pose.pos_mm) {
+        bail!("out of reach");
+    }
+    st.wildlife.despawn(actor_id);
+    let kills = st.combat.as_ref().context("combat")?.host.view().kills;
+    Ok(CommandReceipt {
+        chunk: ChunkPos::new(0, 0, 0),
+        revision: kills,
+        placements: 0,
+    })
 }
 
 /// 工作犬不会死，被打只倒下一分钟；不改任何背包，不进日志。
@@ -91,6 +112,10 @@ pub(in crate::authority) fn run(
         .active()
         .held()
         .map(|s| snap.registry().get(s.item).key.clone());
+    // 创造模式一下清除，不结算伤害和掉落。
+    if core.mode == Mode::Creative {
+        return clear(st, feet, actor_id);
+    }
     if st.wildlife.is_kind(actor_id, HOUND_KIND) {
         return strike_hound(st, feet, actor_id);
     }
@@ -112,14 +137,27 @@ pub(in crate::authority) fn run(
     };
     let world_now = st.world.now_ms();
     let combat = st.combat.as_mut().context("combat")?;
+    if !combat.host.player_can_attack(world_now, player.0) {
+        bail!("attack on cooldown");
+    }
+    let attacker_pos_mm = feet.map(|v| (v * 1_000.0).round() as i32);
     let mut draft = combat.host.fork();
+    draft.note_player_attack(world_now, player.0);
     draft.player_struck(world_now, player.0);
-    let strike = draft.strike(world_now, actor_id, &mob, held.as_deref());
+    let (strike, pushed) = draft.melee_strike(
+        world_now,
+        actor_id,
+        &mob,
+        held.as_deref(),
+        attacker_pos_mm,
+        false,
+    );
     let kills = draft.view().kills;
     // 骨头放不下就丢，不让满包的玩家打不死怪。创造模式与单机一样照掉。
     let mut eco_draft = None;
     let loot = match strike {
         Strike::Void => bail!("attack had no effect"),
+        Strike::Immune => bail!("target is invulnerable"),
         Strike::Hit => None,
         Strike::Killed {
             loot,
@@ -192,6 +230,8 @@ pub(in crate::authority) fn run(
     }
     if matches!(strike, Strike::Killed { .. }) {
         st.wildlife.despawn(actor_id);
+    } else if let Some(pose) = pushed {
+        st.wildlife.set_pose(actor_id, pose);
     }
     Ok(receipt)
 }

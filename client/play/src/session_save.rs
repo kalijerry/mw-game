@@ -59,6 +59,9 @@ impl VoxelGame {
         if self.saving.is_some() {
             self.settle_for_save();
         }
+        let main_dim = DimensionId::main();
+        let active_dim = active.unwrap_or(&main_dim);
+        let motion = self.capture_player_motion(active_dim, active.is_none());
         let Some(s) = self.saving.as_mut() else {
             return Ok(());
         };
@@ -83,11 +86,16 @@ impl VoxelGame {
         let result = s.save_with_packs(
             modified,
             feet,
+            Some(&motion),
             respawn,
             respawn_bed,
             Some(snapshot),
             |store| {
                 let mut problems = self.dim.write_domains(store, &enc);
+                let items = &self.dim.simulation.state().base.items;
+                if let Err(e) = crate::saving::item_order::write(store, items) {
+                    problems.push(e);
+                }
                 if let Err(e) = self.player_slot.write(store) {
                     problems.push(e);
                 }

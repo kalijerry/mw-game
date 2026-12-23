@@ -32,6 +32,7 @@ pub struct Lens {
 impl crate::Renderer {
     /// 画 `frame` 时看得见的范围，宿主用来提前剔除。
     pub fn frustum(&self, frame: &Frame<'_>) -> Frustum {
+        // 宿主拿它裁世界坐标里的东西，所以不减渲染原点。
         let lens = Lens::new(frame, self.stage.targets.render);
         Frustum::from_view_proj(lens.view_proj())
     }
@@ -118,6 +119,8 @@ pub struct View {
     /// 同 `raster`，但以视点为原点，见 [`Lens::eye_proj`]。
     pub eye_proj: Mat4,
     pub mip_bias: f32,
+    /// 这一帧的序号，写进着色器的 `g.origin.w`，见 [`Step::turn`]；没有时域累积时恒为 0。
+    pub turn: u32,
     pub rays: Rays,
     /// 着色器写颜色的方式。
     pub encoding: crate::pipeline::Encoding,
@@ -144,6 +147,8 @@ pub struct Reprojection {
     pub size_jitter: [f32; 4],
     /// 近、远裁剪面。
     pub planes: [f32; 4],
+    /// 本帧抖动后的裁剪坐标到以视点为原点的位置，取视线方向用。
+    pub aim: [f32; 16],
 }
 
 /// 帧间历史。
@@ -162,7 +167,12 @@ pub struct Step {
     pub eye_proj: Mat4,
     pub reprojection: Reprojection,
     pub reset: bool,
+    /// 从 1 数到 [`TURNS`] 再重来，供着色器逐帧换随机图案。
+    pub turn: u32,
 }
+
+/// 逐帧换的随机图案这么多帧重来一遍。
+const TURNS: u32 = 64;
 
 impl Step {
     /// 抖动，裁剪坐标。
@@ -177,6 +187,13 @@ impl History {
     pub fn reset(&mut self) {
         self.last = None;
         self.index = 0;
+    }
+
+    /// 换了渲染原点（挪了 `by`）：上一帧的视点跟着挪，画面照常接得上。
+    pub fn shift(&mut self, by: Vec3) {
+        if let Some(last) = &mut self.last {
+            last.eye -= by;
+        }
     }
 
     /// 最近一帧和它之前的画面接不上：第一帧、传送或刚换过画质。
@@ -211,6 +228,7 @@ impl History {
             eye_was: was.eye.extend(was.seconds).to_array(),
             size_jitter: [size.x, size.y, offset.x, offset.y],
             planes: [NEAR, lens.far, 0., 0.],
+            aim: flat((shift.as_dmat4() * now_rel).inverse()),
         };
         self.last = Some(lens);
         self.cut = kept.is_none();
@@ -221,6 +239,7 @@ impl History {
             eye_proj,
             reprojection,
             reset: kept.is_none(),
+            turn: self.index.wrapping_sub(1) % TURNS + 1,
         }
     }
 }

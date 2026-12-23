@@ -1,6 +1,6 @@
 //! 灯笼、火把这类不是整格的灯在体素网格里的样子。
 
-use super::average;
+use super::table::average;
 use mw_graphics::grid::{LampLook, LampPart};
 use mw_graphics::voxel::textures::TileSet;
 use mw_world::{Aabb, BlockDef, Shape};
@@ -54,6 +54,7 @@ mod tests {
             textures: [u32::from(glow); 6],
             tilt: Tilt::NONE,
             glow,
+            flame: false,
         };
         let frame = part([0; 3], [32, 4, 32], false);
         let post = part([15, 4, 15], [17, 8, 17], false);

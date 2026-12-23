@@ -23,6 +23,7 @@ from pack_props import prop_blocks
 from pack_ruins import ruin_blocks
 from pack_shell_blocks import shell_blocks
 from pack_signal_blocks import signal_blocks
+from pack_farm_blocks import farm_models
 from pack_small_models import small_models
 from pack_conveyor import conveyor_models
 from pack_steam import steam_blocks
@@ -71,7 +72,7 @@ def blocks():
     b = {
         "stone": cube("stone"), "rock": cube("stone"), "basalt": cube("basalt"),
         "rubble": cube("rubble"), "dirt": cube("dirt"), "sand": cube("sand") | {"soaks": True},
-        "gravel": cube("gravel"), "snow": cube("snow"), "planks": cube("planks"),
+        "gravel": cube("gravel"), "snow": cube("snow"), "snow_layer": cube("snow"), "planks": cube("planks"),
         "copper_block": cube("copper_block"), "iron_block": cube("iron_block"), "coal_block": cube("coal_block"),
         "cobble": cube("rubble"),
         "plate": cube("plate"),
@@ -89,7 +90,8 @@ def blocks():
     for i in (*range(5), 7, 8):
         b[f"ore_root_{i}"] = {**cube(f"ore_root_{i}"), "light": {"level": 3, "color": "#ffb25a"}}
     b.update({"bedrock": cube("bedrock"), "red_sand": cube("red_sand") | {"soaks": True}, "panel": cube("plate"),
-              "glass": {"model": "faces", "render": "cutout", "faces": {"all": "glass"}}})
+              "glass": {"model": "faces", "render": "translucent", "faces": {"all": "glass"},
+                        "inside": {"tint": "#eaf6f2"}}})
     for n in ("red_crystal", "resin_vine", "frost_moss"):
         b["specialty_" + n] = {"model": "cross", "render": "cutout", "texture": "specialty_" + n}
     b["specialty_red_crystal"]["light"] = {"level": 4, "color": "#ff6070"}
@@ -182,6 +184,7 @@ def blocks():
             for level in range(1, 8):
                 b[f"{fluid}_flow{level}"] = dict(b[fluid])
     b.update(small_models())  # saplings, carpets, buttons, levers and plates replace their shells
+    b.update(farm_models())
     b.update(conveyor_models())
     b.update(signal_blocks())
     return {"base:" + k: v for k, v in sorted(b.items())}

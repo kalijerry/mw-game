@@ -27,6 +27,8 @@ from pack_chests import chest_blocks, chest_tiles
 from pack_biomes import biome_tiles
 from pack_block_icons import block_icons
 from pack_block_rigs import rig_block_tiles, with_rigs, write_rigs
+from pack_farm_blocks import farm_tiles
+from pack_break import break_tiles
 from pack_fallback import fallback_icons
 from pack_fittings import fitting_tiles
 from pack_foliage import foliage_tiles
@@ -39,6 +41,7 @@ from pack_extra import extra_tiles, tube_tiles
 from pack_font import build as build_font
 from pack_groves import grove_tiles
 from pack_gui import gui_tiles
+from pack_handdrawn import NAMES as HAND, load as load_hand
 from pack_icon_kit import kit_icons
 from pack_item_looks import drop_icon, table_icons
 from pack_fluid_fields import FLUID_COLORS
@@ -47,6 +50,8 @@ from pack_items import item_icons
 from pack_machines import machine_tiles
 from pack_machines_heavy import heavy_machine_tiles
 from pack_mobs import mob_tiles
+from pack_player import player_tiles
+from pack_creatures import creature_tiles
 from pack_icons_index import write_icons
 from pack_manifest import ICON_SOURCES, blocks, write_manifests
 from pack_palette import TILE, save, upscale
@@ -128,12 +133,17 @@ def generate(out, size=16, repaint=None):
         **tech_tiles(size, blocks()),
         **expedition_tiles(size),
         **small_tiles(size),
+        **farm_tiles(size),
         **signal_tiles(size),
         **rack_tiles(size),
         **{n: upscale(i, k) for n, i in rig_block_tiles().items()},
         **lantern_tiles(size),
     }
     tubes, foliage = tube_tiles(size), {**foliage_tiles(size), **petal_tiles(size), **grass_card_tiles(size)}
+    # 手绘原稿只有 16 像素，盖在同名的脚本贴图上；更大的尺寸和改画的材质包仍用脚本画。
+    hand = {n: load_hand(n) for n in HAND} if size == TILE and not repaint else {}
+    machines.update(hand)
+    tubes.update({n: hand[n] for n in hand if n in tubes})
     if repaint:
         legacy = {n: upscale(i, size // i.width) for n, i in legacy.items()}
         legacy, machines, tubes, foliage = ({n: repaint(n, i) for n, i in group.items()} for group in (legacy, machines, tubes, foliage))
@@ -145,6 +155,8 @@ def generate(out, size=16, repaint=None):
         save(img, out / "textures" / "block" / (name + ".png"))
     save(water_frames(size=size), out / "textures" / "block" / "water.png")
     save(lava_frames(size=size), out / "textures" / "block" / "lava.png")
+    for name, img in break_tiles(size).items():
+        save(img, out / "textures" / "block" / (name + ".png"))
     icon_tiles = {**{n: upscale(i, size // i.width) for n, i in legacy.items()}, **machines,
                   **tubes}  # isometric icons sample tiles at the target size
     drawn = {**item_icons(icon_tiles), **vault_icons(icon_tiles, size), **rack_icons(icon_tiles, size)}
@@ -164,6 +176,10 @@ def generate(out, size=16, repaint=None):
     for name, img in native.items():
         save(img, out / "textures" / "item" / (name + ".png"))
     for name, img in mob_tiles(size).items():  # mob skins ride the icon table, so the client finds them by key
+        save(img, out / "textures" / "item" / (name + ".png"))
+    for name, img in creature_tiles(size).items():
+        save(img, out / "textures" / "item" / (name + ".png"))
+    for name, img in player_tiles(size).items():
         save(img, out / "textures" / "item" / (name + ".png"))
     for name, img in villager_tiles(size).items():
         save(img, out / "textures" / "item" / (name + ".png"))

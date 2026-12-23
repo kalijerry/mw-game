@@ -18,6 +18,7 @@ pub(crate) use open::WindowAsk;
 mod place;
 #[cfg(feature = "factory")]
 mod quick;
+pub(crate) mod redo;
 mod respawn;
 mod spawn;
 mod uses;
@@ -42,6 +43,9 @@ use mw_world::{Chunk, ChunkPos, ChunkSource, Registry};
 #[cfg(feature = "factory")]
 pub use quick::{QuickCmd, QuickReply};
 use std::sync::Arc;
+
+/// 一个区块里改了这么多格算成批改动。
+const BULK_CELLS: usize = 9;
 
 impl VoxelGame {
     /// 打开一局远程联机游戏：跳过本地存档与世界生成，使用外部提供的区块来源。
@@ -128,12 +132,16 @@ impl VoxelGame {
             copied_recipe: None,
             swept: None,
             build: Default::default(),
+            sculpt: Default::default(),
+            sculpt_allowed: false,
+            sculpt_attack_was_held: false,
             chip_clip: Default::default(),
             pack_plan,
             saved_packs,
             pack_requirements,
             feed: Default::default(),
             block_tiles: Default::default(),
+            in_hand: None,
         }
         .with_container_guards())
     }
@@ -143,7 +151,16 @@ impl VoxelGame {
         if let Some(edits) = self.remote_edits.as_mut() {
             edits.install(pos, &mut chunk);
         }
+        // 一次改了许多格（爆炸、成批施工）的区块整批换上画面，零星改动照旧立即出。
+        let bulk = self.dim.streamer.world().chunk(pos).is_some_and(|old| {
+            let changed = old.iter().zip(chunk.iter()).filter(|(a, b)| a.1 != b.1);
+            changed.take(BULK_CELLS).count() == BULK_CELLS
+        });
+        self.note_remote_booms(pos, &chunk);
         self.dim.streamer.world_mut().insert_chunk(pos, chunk);
+        if bulk {
+            self.dim.streamer.swap_together();
+        }
     }
 
     /// 返回当前已加载的全部区块坐标快照。
@@ -164,6 +181,8 @@ mod tests;
 mod inv_tests;
 #[cfg(test)]
 mod open_tests;
+#[cfg(test)]
+mod pick_tests;
 #[cfg(test)]
 mod respawn_tests;
 #[cfg(test)]

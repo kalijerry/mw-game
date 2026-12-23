@@ -13,11 +13,12 @@ use mw_construct::BuildPlan;
 use mw_crew::{
     nearest_depot, plan, survey_top, Job, Order, Task, DEPOT_BLOCK, MAX_TASKS, SURVEY_DEPTH,
 };
+use mw_factory_host::hall_prints_of;
 use mw_mod_player::Mode;
 use mw_runtime::action::PlaceGate;
 use mw_sandbox::mapping::item_for_block;
 use mw_session::{Digest, OpId, PlayerId};
-use mw_world::{BlockId, BlockPos, Chunk, ChunkPos};
+use mw_world::{BlockId, BlockPos, BlockRegistry, Chunk, ChunkPos, Registry, AIR};
 use std::collections::BTreeSet;
 
 /// 触达余量：位姿有一刻的滞后，指挥台按格子中心量。
@@ -54,7 +55,7 @@ fn apply(
         bail!("不是工程命令");
     };
     st.ensure_player(player, ticket, now)?;
-    let build = *order == Order::Build;
+    let build = matches!(order, Order::Build | Order::BuildHall | Order::Raise { .. });
     if build {
         near(st, player, *post)?;
     } else {
@@ -77,7 +78,7 @@ fn apply(
             return Ok((receipt, text));
         }
         Order::Work(marks) => marks.as_slice(),
-        Order::Build => &[],
+        Order::Build | Order::BuildHall | Order::Raise { .. } => &[],
     };
     let depot_block = st.block_table.id(DEPOT_BLOCK);
     let depot = nearest_depot(*post, |p| {
@@ -86,14 +87,22 @@ fn apply(
     .ok_or_else(|| {
         anyhow!(
             "{} 8 格内没有工程仓",
-            if build { "控制器" } else { "指挥台" }
+            match order {
+                Order::Raise { .. } => "终端",
+                Order::Build => "控制器",
+                _ => "指挥台",
+            }
         )
     })?;
     if !st.may_use_depot(player, depot) {
         bail!("你不能使用这个工程仓");
     }
     if build {
-        let plan = blueprint(st, player, *post)?;
+        let plan = match *order {
+            Order::Raise { print, turn } => hall(st, *post, print, turn)?,
+            _ => structure(st, *post, *order == Order::BuildHall)?,
+        };
+        may_build(st, player, &plan)?;
         let text = format!("已派飞行机搭建，共 {} 格", plan.cells().len());
         st.crew_build(player, depot, plan)?;
         return Ok((receipt, text));
@@ -139,11 +148,52 @@ fn near(st: &AuthorityState, player: PlayerId, post: [i32; 3]) -> Result<()> {
     Ok(())
 }
 
-/// 控制器处缺的格子。整座都要归他编辑，方块也都要已经解锁，免得搭到一半停住。
-fn blueprint(st: &mut AuthorityState, player: PlayerId, at: [i32; 3]) -> Result<BuildPlan> {
+/// 控制器处缺的格子。`with_hall` 为真时连外面的配套厂房一起，设备已经搭好也行。
+fn structure(st: &mut AuthorityState, at: [i32; 3], with_hall: bool) -> Result<BuildPlan> {
+    let blocks = st.physics_blocks()?;
     let factory = st.factory.as_ref();
     let gaps = factory.and_then(|f| f.structure_gaps(at));
-    let plan = BuildPlan::new(gaps.ok_or_else(|| anyhow!("这里没有待搭建的控制器"))?);
+    let around = factory.filter(|_| with_hall);
+    let around = around.and_then(|f| f.structure_hall(at, &*blocks));
+    if gaps.is_none() && around.is_none() {
+        bail!("这里没有待搭建的控制器");
+    }
+    let mut plan = BuildPlan::new(gaps.unwrap_or_default());
+    if let Some(around) = around {
+        let mut natural = Registry::new();
+        mw_worldgen::Palette::register(&mut natural).map_err(|e| anyhow!("{e}"))?;
+        plan = plan.with_hall(
+            around,
+            |p| st.block_at([p.x, p.y, p.z]),
+            &*blocks,
+            |name| natural.lookup(name).is_some(),
+        );
+    }
+    Ok(plan)
+}
+
+/// 厂房终端处照图纸 `print` 还缺的格子。
+fn hall(st: &mut AuthorityState, at: [i32; 3], print: u8, turn: u8) -> Result<BuildPlan> {
+    let ground = st.crew_ground()?;
+    let name = st.block_at(at).and_then(|b| st.block_table.name(b));
+    let mut prints = hall_prints_of(name.unwrap_or_default());
+    let print = prints.find(|(n, _)| *n == print).map(|(_, p)| p);
+    let print = print.ok_or_else(|| anyhow!("这里没有能用这张图纸的厂房终端"))?;
+    let at = BlockPos::new(at[0], at[1], at[2]);
+    let look = |p: BlockPos| st.block_at([p.x, p.y, p.z]);
+    let plan = print.plan(ground.blocks(), at, turn, look);
+    let plan = plan.ok_or_else(|| anyhow!("图里有这个世界没有的方块"))?;
+    if plan.blocked > 0 {
+        bail!(
+            "有 {} 格被挡住：先整平设备要占的地方，挪开箱子和机器",
+            plan.blocked
+        );
+    }
+    Ok(BuildPlan::new(plan.gaps()))
+}
+
+/// 整座都要归他编辑，方块也都要已经解锁，免得搭到一半停住。
+fn may_build(st: &mut AuthorityState, player: PlayerId, plan: &BuildPlan) -> Result<()> {
     if plan.cells().is_empty() {
         bail!("已经没有缺的方块");
     }
@@ -153,10 +203,10 @@ fn blueprint(st: &mut AuthorityState, player: PlayerId, at: [i32; 3]) -> Result<
     }
     let core = st.players.core(player);
     if core.is_some_and(|c| c.mode == Mode::Creative) {
-        return Ok(plan);
+        return Ok(());
     }
     let kinds: BTreeSet<BlockId> = plan.cells().iter().map(|c| c.1).collect();
-    for block in kinds {
+    for block in kinds.into_iter().filter(|b| *b != AIR) {
         let name = st.block_names.get(block.0 as usize);
         let item = name.and_then(|n| item_for_block(st.players.registry(), n));
         let item = item.ok_or_else(|| anyhow!("图里有不能放置的方块"))?;
@@ -164,7 +214,7 @@ fn blueprint(st: &mut AuthorityState, player: PlayerId, at: [i32; 3]) -> Result<
             bail!("{why}");
         }
     }
-    Ok(plan)
+    Ok(())
 }
 
 /// 手持的方块能不能当填方材料：只收地形和普通建材，未解锁的也不行。

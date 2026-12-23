@@ -3,12 +3,14 @@
 //! 只存玩家改过的区块和元数据（种子、出生点、保底点、玩家位置），其余区块读档后
 //! 由种子重新生成。没有存档目录时整个模块不起作用，世界只存在于内存。
 
+pub(crate) mod item_order;
 mod opened;
 mod respawn;
 mod scope;
 
 pub use opened::Opened;
 
+use crate::player_motion::{PlayerMotionSave, PLAYER_MOTION_KEY};
 use crate::player_record::{self, PlayerRecordLoad};
 use crate::saving_meta::{generator_catalog, main_pin, parse_vec, validate_world_pin, SaveNotice};
 use crate::saving_packs::{PackSnapshot, SavePath};
@@ -76,6 +78,23 @@ pub(super) fn open(
             .get("player")
             .and_then(|t| parse_vec(t))
             .unwrap_or(at_spawn);
+        let player_motion = match meta.records.get(PLAYER_MOTION_KEY) {
+            Some(raw) => Some(PlayerMotionSave::decode(raw)?),
+            None => {
+                let dim = meta
+                    .records
+                    .get(crate::dimension_save::PLAYER_DIMENSION)
+                    .map_or_else(
+                        || {
+                            mw_worldgen::dimension::DimensionId::main()
+                                .as_str()
+                                .to_owned()
+                        },
+                        Clone::clone,
+                    );
+                Some(PlayerMotionSave::from_legacy_feet(&dim, feet))
+            }
+        };
         let player_record = player_record::load(&mut store, d)?;
         let (respawn, respawn_bed) = respawn::read(&meta, d, &player_record.source, &mut pending);
         pending.extend(
@@ -112,6 +131,7 @@ pub(super) fn open(
             seed: meta.seed,
             source,
             feet,
+            player_motion,
             spawn: at_spawn,
             respawn,
             respawn_bed,
@@ -193,6 +213,7 @@ pub(super) fn open(
         seed,
         source,
         feet,
+        player_motion: None,
         spawn: feet,
         respawn: None,
         respawn_bed: None,
@@ -216,7 +237,6 @@ impl Saving {
         if list.is_empty() {
             return Ok(());
         }
-
         self.source.with_store(|s| {
             list.iter().for_each(|(p, c)| s.put(*p, c));
             if self.retry_snapshot {
@@ -237,12 +257,14 @@ impl Saving {
         respawn_bed: Option<BlockPos>,
         extra: impl FnOnce(&mut DirStore) -> Vec<String>,
     ) -> Result<(), String> {
-        self.save_with_packs(modified, feet, respawn, respawn_bed, None, extra)
+        self.save_with_packs(modified, feet, None, respawn, respawn_bed, None, extra)
     }
+    #[allow(clippy::too_many_arguments)]
     pub(crate) fn save_with_packs(
         &mut self,
         modified: Vec<(ChunkPos, Chunk)>,
         feet: Vec3,
+        motion: Option<&PlayerMotionSave>,
         respawn: Option<Vec3>,
         respawn_bed: Option<BlockPos>,
         packs: Option<PackSnapshot<'_>>,
@@ -259,7 +281,7 @@ impl Saving {
             }
             let res = s
                 .update_meta(|m| {
-                    crate::saving_packs::update_player_meta(m, feet, packs);
+                    crate::saving_packs::update_player_meta(m, feet, motion, packs);
                     respawn::write(m, respawn, respawn_bed);
                 })
                 .and_then(|()| s.flush());

@@ -2,16 +2,30 @@
 
 use mw_graphics::voxel::{compose, pack_load, textures::TileSet};
 use mw_scene::voxel::{cross::cross_bounds, models::Models, parts_spec::Templates};
-use std::{env, fs, path::PathBuf};
+use std::{
+    env, fs,
+    path::{Path, PathBuf},
+};
 
-/// 从当前目录和程序所在目录向上找 `assets/packs/default`。
-fn default_dir() -> Option<PathBuf> {
-    [env::current_dir().ok(), env::current_exe().ok()]
+/// 默认材质包的目录，找法见 [`find_default`]。
+pub fn default_dir() -> Option<PathBuf> {
+    let program = env::current_exe().ok();
+    find_default(program.as_deref(), env::current_dir().ok().as_deref())
+}
+
+/// 先看程序旁边的 `assets/packs/default`，它和程序同一版；再从当前目录、程序所在目录向上找。
+/// 缺机器造型的是旧版留下的，找得到齐全的就跳过它。
+fn find_default(program: Option<&Path>, current: Option<&Path>) -> Option<PathBuf> {
+    let beside = program.and_then(Path::parent);
+    let above = [current, program].into_iter().flatten();
+    let found: Vec<PathBuf> = beside
         .into_iter()
-        .flatten()
-        .flat_map(|start| start.ancestors().map(PathBuf::from).collect::<Vec<_>>())
+        .chain(above.flat_map(Path::ancestors))
         .map(|dir| dir.join("assets/packs/default"))
-        .find(|dir| dir.join("pack.json").is_file())
+        .filter(|dir| dir.join("pack.json").is_file())
+        .collect();
+    let whole = found.iter().find(|dir| dir.join("models/rigs").is_dir());
+    whole.or(found.first()).cloned()
 }
 
 /// 从下到上的材质包目录，后面的盖住前面的。`MW_PACK` 优先于设置里的选择。
@@ -50,9 +64,18 @@ pub fn modern_ui() -> bool {
         .is_some_and(|text| declares_modern(&text))
 }
 
-/// 读取全部叠起来的包。
+/// 读取全部叠起来的包；独立玩家包缺少 `item/` 图标时回退到内置默认包。
 pub fn load_stack() -> Result<pack_load::PackStack, String> {
-    load_layers(&stack_dirs())
+    let dirs = stack_dirs();
+    let stack = load_layers(&dirs)?;
+    if let Some(default) = default_dir() {
+        if !dirs.iter().any(|d| d == &default) {
+            if let Ok(base) = pack_load::load_dir(&default) {
+                return Ok(stack.with_default_pack(base));
+            }
+        }
+    }
+    Ok(stack)
 }
 
 /// 最下面的包必须读得出来；上面的包坏了就跳过，画面退回下层的贴图。
@@ -87,8 +110,9 @@ pub fn models() -> (Models, Vec<String>) {
             if let Ok(icons) = read("models/icons.json") {
                 models.add_icons(&icons)?;
             }
-            // 没有造型文件的包照旧画成方块。
-            if let Ok(rigs) = read("models/rigs.json") {
+            // 没有造型文件的包照旧画成方块；占几格的机器会缺画面，进世界时提示，见 `VoxelGame::undrawn_machines`。
+            let rigs = mw_scene::voxel::rig::book::topics(&dir)?;
+            if !rigs.is_empty() {
                 models.add_rigs(&blocks, &rigs)?;
             }
             Ok(models)
@@ -138,6 +162,35 @@ pub fn tiles(blocks: &[(String, [u16; 6])], named: &[(u16, String)]) -> (TileSet
             )
         }
     }
+}
+
+/// 读取 10 阶段方块破坏裂纹贴图（`break_stage_0`..`break_stage_9`），统一为相同正方形尺寸。
+/// 缺失任意阶段或材质包不可用时返回 `None`，由渲染器改用内置退路。
+pub fn crack_textures() -> Option<(u32, Vec<Vec<u8>>)> {
+    let stack = load_stack().ok()?;
+    let mut images = Vec::with_capacity(mw_scene::scene::crack::CRACK_STAGES);
+    for stage in 0..mw_scene::scene::crack::CRACK_STAGES {
+        let img = stack
+            .texture(&format!("break_stage_{stage}"))?
+            .first_frame();
+        images.push(img);
+    }
+    let size = images
+        .iter()
+        .map(|i| i.width.max(i.height))
+        .max()
+        .unwrap_or(16);
+    let layers = images
+        .into_iter()
+        .map(|i| {
+            if i.width == size && i.height == size {
+                i.px
+            } else {
+                i.resized(size).px
+            }
+        })
+        .collect();
+    Some((size, layers))
 }
 
 #[cfg(test)]

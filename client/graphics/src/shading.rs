@@ -12,6 +12,17 @@ fn mode(caps: Caps, glow: bool) -> Mode {
     }
 }
 
+/// 景深虚哪些东西。对焦在画面中间。
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub enum DepthBlur {
+    #[default]
+    Off,
+    /// 只虚焦点后面的，手边的东西始终清楚。玩的时候用。
+    Background,
+    /// 前后都虚，像相机。摆好机位拍照用：平视远处时，一格外的花草会糊成一片。
+    Photo,
+}
+
 impl Renderer {
     /// Turns on the chunk renderer. `pack` selects the shader set; unusable
     /// packs fall back to the built-in baseline. Returns the pack in use.
@@ -28,6 +39,7 @@ impl Renderer {
         let passes = &self.pipelines.layouts;
         self.stage.set_mode(&s.device, &s.queue, kept, passes);
         let origin = v.pack_origin.clone();
+        v.rebase(self.origin);
         self.voxel = Some(v);
         // 网格的材质表记着旧贴图的层号，下次要用时重建。
         self.grid = None;
@@ -67,8 +79,8 @@ impl Renderer {
         Ok(())
     }
 
-    /// 最高档的景深：离画面中间的东西越远越虚。默认关，其他档位不受影响。
-    pub fn set_depth_blur(&mut self, on: bool) {
-        self.depth_blur = on;
+    /// 最高档的景深，见 [`DepthBlur`]。默认关，其他档位不受影响。
+    pub fn set_depth_blur(&mut self, blur: DepthBlur) {
+        self.depth_blur = blur;
     }
 }

@@ -712,6 +712,10 @@ dependencies = [
 ]
 
 [[package]]
+name = "mw-behavior"
+version = "0.2.0"
+
+[[package]]
 name = "mw-bench"
 version = "0.2.0"
 dependencies = [
@@ -927,6 +931,9 @@ dependencies = [
 [[package]]
 name = "mw-drops"
 version = "0.2.0"
+dependencies = [
+ "mw-physics",
+]
 
 [[package]]
 name = "mw-economy"
@@ -999,6 +1006,7 @@ dependencies = [
  "mw-runtime",
  "mw-save",
  "mw-script",
+ "mw-vehicle-plan",
  "mw-world",
  "mw-worldgen",
 ]
@@ -1012,6 +1020,7 @@ name = "mw-fleet"
 version = "0.2.0"
 dependencies = [
  "mw-motion",
+ "mw-physics",
  "mw-save",
  "mw-space-store",
  "mw-vehicle",
@@ -1315,6 +1324,7 @@ dependencies = [
 name = "mw-mod-combat"
 version = "0.2.0"
 dependencies = [
+ "mw-behavior",
  "mw-combat",
  "mw-runtime",
 ]
@@ -1739,6 +1749,7 @@ dependencies = [
  "mw-mod-vault",
  "mw-mod-waypoints",
  "mw-mod-worldext",
+ "mw-physics",
  "mw-runtime",
  "mw-vault",
  "mw-vehicle-plan",
@@ -1755,6 +1766,15 @@ dependencies = [
 [[package]]
 name = "mw-payload"
 version = "0.2.0"
+
+[[package]]
+name = "mw-physics"
+version = "0.2.0"
+dependencies = [
+ "mw-motion",
+ "mw-ring",
+ "mw-space",
+]
 
 [[package]]
 name = "mw-plant-hall"
@@ -1776,6 +1796,7 @@ name = "mw-player"
 version = "0.2.0"
 dependencies = [
  "glam 0.29.3",
+ "mw-physics",
  "mw-ring",
  "mw-space",
  "mw-world",
@@ -1802,6 +1823,10 @@ dependencies = [
  "mw-session",
  "mw-world",
 ]
+
+[[package]]
+name = "mw-portmap"
+version = "0.2.0"
 
 [[package]]
 name = "mw-power"
@@ -1870,6 +1895,20 @@ dependencies = [
 ]
 
 [[package]]
+name = "mw-relay"
+version = "0.2.0"
+dependencies = [
+ "aws-lc-rs",
+]
+
+[[package]]
+name = "mw-relayd"
+version = "0.2.0"
+dependencies = [
+ "mw-relay",
+]
+
+[[package]]
 name = "mw-research"
 version = "0.2.0"
 
@@ -1927,6 +1966,13 @@ version = "0.2.0"
 dependencies = [
  "mlua",
  "mw-filter",
+]
+
+[[package]]
+name = "mw-sculpt"
+version = "0.2.0"
+dependencies = [
+ "mw-world",
 ]
 
 [[package]]
@@ -1988,6 +2034,7 @@ version = "0.2.0"
 dependencies = [
  "glam 0.29.3",
  "mw-motion",
+ "mw-physics",
  "mw-player",
  "mw-ring",
  "mw-space",
@@ -2114,6 +2161,7 @@ name = "mw-vehicle"
 version = "0.2.0"
 dependencies = [
  "mw-motion",
+ "mw-physics",
  "rapier3d",
 ]
 

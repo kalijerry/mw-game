@@ -23,6 +23,7 @@ pub(crate) struct PackStepIO<'a, 'b> {
     pub env: &'a EnvironmentView,
     pub player_pos: Vec3,
     pub player_eye: Vec3,
+    pub player_sprinting: bool,
 }
 
 impl VoxelGame {
@@ -35,6 +36,7 @@ impl VoxelGame {
     ) -> Vec<R> {
         // 宿主在上一帧末尾攒下的通知，随这次派发广播。
         let mut outbox = std::mem::take(&mut self.dim.physics.blast.struck);
+        outbox.append(&mut self.dim.circuit.heard);
         if std::mem::take(&mut self.life.revived) {
             outbox.push(crate::PackEvent::PlayerRevived);
         }
@@ -46,6 +48,7 @@ impl VoxelGame {
         }
         let items = &state.base.items;
         let packs = &mut state.packs;
+        let terrain = &mut state.actions.terrain;
         let world = self.dim.streamer.world_mut();
         let registry = &*self.registry;
         let bindings = &self.bindings;
@@ -69,9 +72,11 @@ impl VoxelGame {
                     weather: &self.env.weather,
                     player_pos: io.player_pos,
                     player_eye: io.player_eye,
+                    player_sprinting: io.player_sprinting,
                     seed: self.admin.seed,
                     now_ms,
                     events: $events,
+                    terrain: &mut *terrain,
                 }
             };
         }
@@ -181,6 +186,17 @@ impl VoxelGame {
             lines.extend(pack.look_block(pos, block_id, world, registry, items));
         }
         lines
+    }
+
+    pub(crate) fn flash_actor(&mut self, actor_id: u64) {
+        let seen = self.seen_actor(actor_id);
+        self.hit_feedback(actor_id, seen);
+    }
+
+    pub(crate) fn actor_is_down(&self, actor_id: u64) -> bool {
+        let now = self.dim.simulation.now_ms();
+        let packs = &self.dim.simulation.state().packs;
+        packs.iter().any(|pack| pack.actor_down(actor_id, now))
     }
 
     pub(crate) fn look_pack_actor(&self, actor_id: u64, kind_name: &str) -> Vec<LookLine> {

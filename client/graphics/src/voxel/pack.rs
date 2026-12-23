@@ -19,7 +19,11 @@
 //! 像素运动信息由渲染器自己的着色器生成，包无需输出。
 use std::path::Path;
 
-pub const BUILTIN: &str = include_str!("voxel.wgsl");
+pub const BUILTIN: &str = concat!(
+    include_str!("voxel.wgsl"),
+    include_str!("shaders/flame_shape.wgsl"),
+    include_str!("shaders/flame.wgsl")
+);
 /// 低档和高档由各效果的文件拼成。天空和方块着色共用，最后一个文件给出这一档自己的
 /// 阴影、云和光柱。
 macro_rules! shared_with {
@@ -28,6 +32,8 @@ macro_rules! shared_with {
             include_str!("shaders/frame.wgsl"),
             include_str!("shaders/sky.wgsl"),
             include_str!("shaders/surface.wgsl"),
+            include_str!("shaders/flame_shape.wgsl"),
+            include_str!("shaders/flame.wgsl"),
             include_str!("shaders/light.wgsl"),
             include_str!("shaders/water.wgsl"),
             $(include_str!($own)),+
@@ -35,36 +41,55 @@ macro_rules! shared_with {
     };
 }
 pub const BUILTIN_LOW: &str = shared_with!("shaders/block_clouds.wgsl", "shaders/low.wgsl");
-pub const BUILTIN_HIGH: &str = shared_with!("voxel_high.wgsl", "shaders/clouds.wgsl");
-/// 最高档：形状和阴影沿用高档的，天空、云、受光和半透明换成 `shaders/top/` 里的。
-pub const BUILTIN_TOP: &str = shared_with!(
+pub const BUILTIN_HIGH: &str = shared_with!(
     "voxel_high.wgsl",
+    "shaders/sun_far.wgsl",
+    "shaders/clouds.wgsl"
+);
+/// 最高档：形状和远处的阴影沿用高档的，近处阴影、天空、云、受光和半透明换成 `shaders/top/` 里的。
+pub const BUILTIN_TOP: &str = shared_with!(
+    "shaders/sun_far.wgsl",
+    "shaders/top/sun_shadow.wgsl",
     "shaders/clouds.wgsl",
     "shaders/top/material.wgsl",
     "shaders/top/relief.wgsl",
     "shaders/top/daylight.wgsl",
     "shaders/top/sky.wgsl",
     "shaders/top/clouds.wgsl",
+    "shaders/top/clouds_high.wgsl",
     "shaders/top/shade.wgsl",
     "shaders/top/mirror.wgsl",
     "shaders/top/received.wgsl",
     "shaders/top/voxel_trace.wgsl",
     "shaders/top/reflection.wgsl",
     "shaders/top/indirect.wgsl",
+    "shaders/top/contact.wgsl",
     "shaders/top/clear.wgsl",
     "shaders/top/solid.wgsl",
+    "shaders/top/flame.wgsl",
     "shaders/top/lamps.wgsl",
     "shaders/top/lamps_more.wgsl",
     "shaders/top/light.wgsl",
+    "shaders/top/water_body.wgsl",
     "shaders/top/water.wgsl",
     "shaders/top/water_below.wgsl",
     "shaders/top/water_echo.wgsl",
+    "shaders/top/water_run.wgsl",
+    "shaders/top/water_far.wgsl",
     "shaders/top/water_glint.wgsl",
     "shaders/top/water_mirror.wgsl",
     "shaders/top/water_planar.wgsl",
     "shaders/top/water_rain.wgsl",
     "shaders/top/water_refract.wgsl",
+    "shaders/top/clear_marks.wgsl",
+    "shaders/top/clear_cracks.wgsl",
+    "shaders/top/clear_body.wgsl",
+    "shaders/top/glass_frame.wgsl",
+    "shaders/top/clear_glass.wgsl",
+    "shaders/top/clear_thick.wgsl",
+    "shaders/top/stained.wgsl",
     "shaders/top/air.wgsl",
+    "shaders/top/air_clouds.wgsl",
     "shaders/top/water_caustic.wgsl",
     "shaders/top/water_sunk.wgsl"
 );
@@ -120,7 +145,7 @@ pub struct Caps {
 }
 
 impl Caps {
-    const HIGH: Self = Self {
+    pub(super) const HIGH: Self = Self {
         linear: true,
         cloud_sheet: true,
         far_shadow: true,
@@ -235,55 +260,4 @@ pub fn has_entry_points(source: &str, tier: Tier) -> bool {
         .iter()
         .chain(extra)
         .all(|e| source.contains(&format!("fn {e}")))
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn builtin_declares_every_entry_point() {
-        assert!(has_entry_points(BUILTIN, Tier::Baseline));
-        assert!(has_entry_points(BUILTIN_LOW, Tier::Low));
-        assert!(has_entry_points(BUILTIN_HIGH, Tier::High));
-        assert!(
-            !has_entry_points(BUILTIN, Tier::High),
-            "no shadow pass entry"
-        );
-        assert!(!has_entry_points("fn vs() {}", Tier::Baseline));
-    }
-
-    #[test]
-    fn missing_or_broken_directory_falls_back() {
-        let dir = std::env::temp_dir().join(format!("mw-pack-{}", std::process::id()));
-        std::fs::create_dir_all(&dir).unwrap();
-        let p = ShaderPack::load(Some(&dir), Tier::High);
-        assert_eq!((p.tier, p.origin.as_str()), (Tier::High, "内置高档"));
-        std::fs::write(dir.join("voxel.wgsl"), "// no entry points").unwrap();
-        assert_eq!(
-            ShaderPack::load(Some(&dir), Tier::Baseline).origin,
-            "内置基础档"
-        );
-    }
-
-    #[test]
-    fn high_tier_is_used_only_when_requested_and_present() {
-        let dir = std::env::temp_dir().join(format!("mw-pack-hi-{}", std::process::id()));
-        std::fs::create_dir_all(&dir).unwrap();
-        std::fs::write(dir.join("voxel.wgsl"), BUILTIN).unwrap();
-        std::fs::write(
-            dir.join("voxel_high.wgsl"),
-            format!("// high\n{BUILTIN_HIGH}"),
-        )
-        .unwrap();
-        assert_eq!(
-            ShaderPack::load(Some(&dir), Tier::Baseline).tier,
-            Tier::Baseline
-        );
-        let hi = ShaderPack::load(Some(&dir), Tier::High);
-        assert_eq!(hi.tier, Tier::High);
-        assert!(hi.source.starts_with("// high"));
-        assert_eq!(hi.caps(), Caps::default(), "自带的高档着色器不走内置通道");
-        assert_eq!(ShaderPack::builtin_high().caps(), Caps::HIGH);
-    }
 }

@@ -9,11 +9,10 @@ use crate::{
     WireError,
 };
 use std::collections::{BTreeMap, BTreeSet};
+use std::sync::Arc;
 
 /// 公开场景中代表世界掉落物实体的协议类型编号。
 pub const DROP_ENTITY_KIND: u16 = 1;
-/// 公开场景中代表能量光束中心的实体类型编号：位置是中心格的毫米坐标，没有数据。
-pub const BEAM_ENTITY_KIND: u16 = 2;
 
 /// 一条只追加的线上物品名称表更新载荷。
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -49,10 +48,11 @@ impl ItemRemap {
 }
 
 /// 会话级只追加物品名称表，维护远端槽位与稳定物品名称的一一对应关系。
+/// 每个区块视图都带一份，克隆只加引用计数，追加时才复制。
 #[derive(Default, Debug, Clone, PartialEq, Eq)]
 pub struct ItemTable {
-    names: Vec<String>,
-    by_name: BTreeMap<String, u32>,
+    names: Arc<Vec<String>>,
+    by_name: Arc<BTreeMap<String, u32>>,
 }
 
 impl ItemTable {
@@ -86,10 +86,11 @@ impl ItemTable {
                 return Err(WireError::BadPalette);
             }
         }
+        let names = Arc::make_mut(&mut self.names);
+        let by_name = Arc::make_mut(&mut self.by_name);
         for name in &update.names {
-            let slot = self.len();
-            self.by_name.insert(name.clone(), slot);
-            self.names.push(name.clone());
+            by_name.insert(name.clone(), names.len() as u32);
+            names.push(name.clone());
         }
         Ok(())
     }
@@ -143,7 +144,7 @@ impl ItemTable {
         }
         let mut to_local = Vec::with_capacity(self.names.len());
         let mut missing = Vec::new();
-        for name in &self.names {
+        for name in self.names.iter() {
             match local_index.get(name.as_str()).copied() {
                 Some(slot) => to_local.push(Some(slot)),
                 None => {

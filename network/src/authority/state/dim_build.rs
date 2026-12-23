@@ -74,12 +74,22 @@ fn build_slot(
     dir: &Path,
     host: &Host<'_>,
 ) -> Result<DimSlot> {
+    let drop_field =
+        crate::authority::drop_field::ServerDropField::with_table(Arc::clone(&st.block_table));
+    let space_drops = crate::authority::drop_space::ServerSpaceDrops::default();
     let mut set = ModuleSet::new();
     set.add(TerrainModule::new((*st.blocks).clone(), BTreeMap::new()));
     // 玩法包与主维度同一份装配计划：每个维度的世界里各有一份玩法域状态。
     let plan = st.world.pack_plan().cloned();
     if st.drops_enabled {
-        crate::authority::pack_wire::add_drops(&mut set, plan.as_ref(), &st.blocks, None);
+        crate::authority::pack_wire::add_drops_with_field(
+            &mut set,
+            plan.as_ref(),
+            &st.blocks,
+            None,
+            Arc::new(drop_field.clone()),
+            Arc::new(space_drops.clone()),
+        );
     }
     if let Some(plan) = &plan {
         set.with_pack_plan(plan.clone());
@@ -123,15 +133,21 @@ fn build_slot(
         })?
         .with_sim(st.players.recipes.clone(), world.now_ms());
     // 工厂线在该维度的命名空间里读写，种子与生物同一派生；计划里没有机器包则没有。
+    let reg_items = st.players.registry();
+    let order: Vec<String> = reg_items
+        .ids()
+        .map(|id| reg_items.get(id).key.clone())
+        .collect();
     let factory = match &plan {
         Some(plan) => store.in_dimension(&slug, |s| {
-            crate::authority::factory::FactoryHost::for_plan(
+            crate::authority::factory::FactoryHost::for_plan_ordered(
                 plan,
                 &reg,
                 (
                     mw_worldgen::dimension::derive_seed(host.seed, &def.id),
                     world.now_ms(),
                 ),
+                &order,
                 s,
             )
         })?,
@@ -144,5 +160,6 @@ fn build_slot(
         wildlife,
         (circuit, decks),
         factory,
+        (drop_field, space_drops),
     ))
 }

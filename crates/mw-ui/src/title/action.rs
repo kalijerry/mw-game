@@ -124,6 +124,38 @@ impl PackSelection {
     }
 }
 
+/// 联机走哪种协议。
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub enum ConnectMode {
+    /// 先 QUIC，连不上就用 TCP。
+    #[default]
+    Auto,
+    /// 只用 QUIC（UDP）。
+    Quic,
+    /// 只用 TCP。
+    Tcp,
+}
+
+impl ConnectMode {
+    /// 按自动、QUIC、TCP 的顺序轮换。
+    pub fn next(self) -> Self {
+        match self {
+            Self::Auto => Self::Quic,
+            Self::Quic => Self::Tcp,
+            Self::Tcp => Self::Auto,
+        }
+    }
+
+    /// 对应的本地化文案键。
+    pub fn label_key(self) -> &'static str {
+        match self {
+            Self::Auto => "ui.title.connect_mode_auto",
+            Self::Quic => "ui.title.connect_mode_quic",
+            Self::Tcp => "ui.title.connect_mode_tcp",
+        }
+    }
+}
+
 /// 标题菜单交给游戏处理的结果。
 #[derive(Clone, Debug, PartialEq)]
 pub enum TitleAction {
@@ -134,6 +166,8 @@ pub enum TitleAction {
         seed_text: String,
         /// 新建世界选定的配置类型。
         profile: WorldProfileKind,
+        /// 地形是否选了超平坦。废城探险的固定地图恒为 `false`。
+        flat: bool,
         /// 新建世界选定的可选玩法包开关。
         packs: PackSelection,
     },
@@ -161,6 +195,8 @@ pub enum TitleAction {
         invite: String,
         /// 为真时注册新账号，否则登录。
         register: bool,
+        /// 走哪种协议。
+        mode: ConnectMode,
     },
     /// 重命名世界显示名。
     RenameWorld {

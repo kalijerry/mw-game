@@ -4,6 +4,7 @@ use crate::{
     survival::{Hand, Survival},
 };
 use mw_player::{FrameInput, MiningEvent, UseAction};
+use mw_world::BlockRegistry as _;
 use mw_world::{BlockPos, AIR};
 
 impl VoxelGame {
@@ -36,7 +37,16 @@ impl VoxelGame {
         #[cfg(feature = "factory")]
         let pouch = crate::frequency::use_pouch(&mut input, survival.as_deref());
         input.holds_block = held.is_some();
+        input.block_passable = held.is_some_and(|b| !self.registry.is_solid(b));
         crate::creative::prepare(&mut input, survival.as_deref());
+        if survival
+            .as_deref()
+            .is_some_and(|s| s.mode == crate::survival::Mode::Survival)
+            && (self.life.dom.limits().sprint_blocked || self.life.hunger.is_eating())
+        {
+            input.movement.sprint = false;
+            input.sprint_pressed = false;
+        }
         self.wear_effects(survival.as_deref());
         let now_ms = self.remote_space_ms();
         let own = survival.as_deref_mut();
@@ -163,12 +173,17 @@ impl VoxelGame {
         self.note_rigs(&events);
         self.feed.publish(events);
         let name = self.holding_name(survival.as_deref(), held);
+        self.in_hand = self.holding_key(survival.as_deref(), held);
         let alpha = self
             .remote_life
             .as_mut()
             .map_or(1.0, |state| state.interpolate(dt));
+        let camera = match &mut self.remote_life {
+            Some(life) => life.slip.follow(out.camera, dt),
+            None => out.camera,
+        };
         let mut shown = FrameOutput {
-            camera: out.camera,
+            camera,
             meshes: update.meshes,
             removed: update.removed,
             target: out.target,
@@ -193,6 +208,7 @@ impl VoxelGame {
             autosave_due: false,
             save_notices: vec![],
             placed,
+            space_mining: self.dim.spaces.take_block_cue(),
             bench: ask.bench,
             environment: self.environment_view(),
             actors: self.actor_instances(alpha),

@@ -3,6 +3,7 @@
 // 模块按名称排序，新模块插到对应位置；对外的名称写进 exports.rs。
 mod access;
 mod actions;
+mod actor_fall;
 mod actor_glide;
 mod actor_host;
 mod actor_look;
@@ -16,8 +17,10 @@ mod area_tool;
 #[cfg(feature = "factory")]
 mod arrow_use;
 mod base_state;
+mod beds;
 pub mod bench;
 mod blocks;
+mod booms;
 mod bucket_use;
 pub mod build_tool;
 mod camera_view;
@@ -34,6 +37,7 @@ mod chests_stack;
 mod chip;
 mod chunk_cells;
 mod circuit;
+mod combat_motion;
 #[cfg(feature = "factory")]
 mod conduits;
 mod conduits_api;
@@ -65,7 +69,6 @@ mod doors;
 mod drawer_use;
 mod drop_look;
 mod dropped;
-mod energy_view;
 mod environment;
 #[cfg(feature = "factory")]
 mod expedition;
@@ -75,6 +78,7 @@ mod factory_state;
 mod far_terrain;
 #[cfg(feature = "farm")]
 mod farm_watch;
+mod figure_look;
 pub mod first_line;
 #[cfg(feature = "factory")]
 mod fluid_pipes;
@@ -90,9 +94,13 @@ mod game;
 mod game_budget;
 mod game_edit;
 mod game_edit_finish;
+#[cfg(test)]
+mod game_edit_tests;
 mod game_interact;
 mod game_step;
 mod game_stream;
+#[cfg(feature = "factory")]
+mod hall_print;
 mod hamlets;
 mod hand_light;
 mod hopper;
@@ -110,6 +118,7 @@ mod labeler_use;
 mod life;
 mod life_respawn;
 mod life_run;
+mod look_aim;
 mod look_extra;
 #[cfg(feature = "factory")]
 mod look_factory;
@@ -143,6 +152,7 @@ mod placement;
 #[cfg(feature = "factory")]
 mod plates;
 mod player_host;
+mod player_motion;
 mod player_record;
 mod pocket;
 mod pockets;
@@ -156,6 +166,7 @@ mod puzzle;
 mod quick_machine;
 mod registry_setup;
 mod remote;
+mod remote_drops;
 mod remote_life;
 mod remote_step;
 mod rig_stands;
@@ -163,15 +174,18 @@ mod save_settle;
 mod saving;
 mod saving_meta;
 mod saving_packs;
+mod sculpt;
 mod session_save;
 mod set_block;
 #[cfg(feature = "factory")]
 mod site_api;
 #[cfg(feature = "factory")]
 mod sites_api;
+pub mod sky_towers;
 #[cfg(feature = "factory")]
 pub mod sorter_api;
 pub mod spaces;
+mod spectacle_view;
 #[cfg(feature = "factory")]
 pub mod stall_marks;
 mod step_times;

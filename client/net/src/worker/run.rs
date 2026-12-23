@@ -8,6 +8,7 @@ pub(crate) struct Channels {
     pub(crate) vehicle_rx: tokio::sync::watch::Receiver<Option<crate::VehicleAsk>>,
     pub(crate) motion_rx: tokio::sync::watch::Receiver<Vec<[i32; 3]>>,
     pub(crate) pose_rx: tokio::sync::watch::Receiver<(u64, Option<crate::PlayerPose>)>,
+    pub(crate) trail_rx: tokio::sync::watch::Receiver<crate::trail::Unconfirmed>,
     /// 会话建好后由后台线程放进来。
     pub(crate) traffic: Arc<std::sync::OnceLock<Arc<crate::Traffic>>>,
 }
@@ -19,10 +20,11 @@ pub(crate) fn run(
     channels: Channels,
 ) {
     let Channels {
-        mut req_rx,
+        req_rx,
         mut cmd_rx,
         event_tx,
         pose_rx,
+        trail_rx,
         vehicle_rx,
         motion_rx,
         traffic,
@@ -39,7 +41,16 @@ pub(crate) fn run(
     rt.block_on(async move {
         let mut w = Worker::new(cfg, blocks, source, event_tx);
         let _ = traffic.set(w.client.session().traffic());
-        w.presence.pose = Some(pose_rx);
+        w.presence.pose = Some(pose_rx.clone());
+        w.start_mover(trail_rx);
+        w.fetcher = Some(fetcher::Fetcher::spawn(fetcher::Inputs {
+            client: w.client.clone(),
+            mode: w.cfg.mode,
+            blocks: w.blocks.clone(),
+            ops: w.scene_op.clone(),
+            wanted: req_rx,
+            pose: pose_rx,
+        }));
         let _vehicles = w.watch_vehicles(vehicle_rx);
         let _motions = w.watch_motions(motion_rx);
         w.emit(SessionEvent::StateChanged(SessionState::Connecting));
@@ -50,13 +61,6 @@ pub(crate) fn run(
                     return;
                 }
             }
-            while let Ok(pos) = req_rx.try_recv() {
-                if !w.pending_chunks.contains(&pos) {
-                    w.pending_chunks
-                        .drain(..w.pending_chunks.len().saturating_sub(255));
-                    w.pending_chunks.push_back(pos);
-                }
-            }
             if !w.connected {
                 if let Some(at) = w.next_retry_at {
                     if Instant::now() >= at {
@@ -64,8 +68,17 @@ pub(crate) fn run(
                     }
                 }
             } else {
-                w.poll_presence().await;
-                w.flush_queued_cmds().await;
+                // 挖放先走，免得每次都等一个位置上报的往返。还没报过位置时先报，服务端
+                // 靠它决定视距中心。
+                if !w.presence.joined() {
+                    w.poll_presence().await;
+                }
+                if w.connected {
+                    w.flush_queued_cmds().await;
+                }
+                if w.connected {
+                    w.poll_presence().await;
+                }
                 if w.connected {
                     w.flush_srv_cmds().await;
                 }
@@ -77,18 +90,7 @@ pub(crate) fn run(
                     w.fetch_urgent().await;
                     w.sync_chunks().await;
                 }
-                if w.chat_poll_due() {
-                    w.poll_chat().await;
-                }
-                if w.connected && w.last_roster_at.elapsed() >= ROSTER_INTERVAL {
-                    w.poll_roster().await;
-                }
-                if w.connected && w.last_inv_at.elapsed() >= INV_INTERVAL {
-                    w.poll_inventory().await;
-                }
-                if w.connected && w.last_death_at.elapsed() >= INV_INTERVAL {
-                    w.poll_death().await;
-                }
+                w.finish_polls().await;
             }
             tokio::time::sleep(LOOP_TICK).await;
         }
