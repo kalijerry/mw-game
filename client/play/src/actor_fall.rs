@@ -5,9 +5,9 @@ use crate::actor_glide::STEP_MS;
 use crate::game::VoxelGame;
 use crate::vehicles::motion::cart_at;
 use mw_behavior::{fall, Cell};
-use mw_scene::voxel::arrow_mesh::ARROW_KIND;
 use mw_runtime::local::Interval;
 use mw_runtime::ActorPose;
+use mw_scene::voxel::arrow_mesh::ARROW_KIND;
 use mw_transport::{BOAT_KIND, CART_KIND};
 use mw_world::{BlockAccess, BlockPos, BlockRegistry, Registry, World};
 
@@ -51,7 +51,8 @@ impl VoxelGame {
                 let other = kind.is_some_and(|k| {
                     k == BOAT_KIND
                         || k == ARROW_KIND
-                        || k.starts_with("base:mob_") || (k == CART_KIND && railed())
+                        || k.starts_with("base:mob_")
+                        || (k == CART_KIND && railed())
                 });
                 Some(r.id) != riding && !other && !actors.crew.holds(r.id)
             })
