@@ -80,23 +80,47 @@ impl VoxelUi {
         drawing: Vec<Layer>,
         button: &str,
     ) {
-        let mut need: BTreeMap<String, u32> = BTreeMap::new();
+        let mut need: BTreeMap<String, (Option<mw_items::ItemId>, [u8; 3], u32)> = BTreeMap::new();
         for &(block, n) in &sheet.need {
-            *need.entry(block_name(game, block)).or_default() += n;
+            let item = game.bindings().item_of(block);
+            let color = item.map_or([120, 140, 160], |i| {
+                let c = game.items().get(i).color;
+                [
+                    ((c >> 16) & 0xff) as u8,
+                    ((c >> 8) & 0xff) as u8,
+                    (c & 0xff) as u8,
+                ]
+            });
+            let entry = need
+                .entry(block_name(game, block))
+                .or_insert((item, color, 0));
+            entry.2 += n;
         }
-        let total: u32 = need.values().sum();
+        let total: u32 = need.values().map(|e| e.2).sum();
         let mut rows = vec![tr_args(
             "desk.vui.structure.missing",
             &[("n", &total.to_string())],
         )];
         let mut tones = vec![Tone::Blocked];
         let huge = sheet.cells.is_empty();
-        let mut need: Vec<(String, u32)> = need.into_iter().collect();
+        let mut need: Vec<(String, Option<mw_items::ItemId>, [u8; 3], u32)> = need
+            .into_iter()
+            .map(|(name, (item, color, n))| (name, item, color, n))
+            .collect();
         if huge {
-            need.sort_by(|a, b| b.1.cmp(&a.1));
+            need.sort_by(|a, b| b.3.cmp(&a.3));
             need.truncate(HUGE_ROWS);
         }
-        for (name, n) in &need {
+        let bp_items = need
+            .iter()
+            .map(|(name, item, color, n)| mw_ui::site_screen::BlueprintItem {
+                item: *item,
+                color: *color,
+                name: name.clone(),
+                needed: *n,
+            })
+            .collect();
+        for (name, _, _, n) in &need {
             let n = n.to_string();
             let args = [("item", name.as_str()), ("n", n.as_str())];
             rows.push(tr_args("desk.vui.structure.need", &args));
@@ -123,9 +147,24 @@ impl VoxelUi {
         self.site_at = Some(OpenSite::buttons(pos, keys.map(Into::into)));
         self.ui.ui.open_site(name, rows, buttons);
         self.ui.ui.mark_site_rows(tones);
-        if !drawing.is_empty() {
-            self.ui.ui.show_site_layers(drawing);
-        }
+        let single_layer = !drawing.is_empty();
+        self.ui.ui.set_site_view(mw_ui::SiteView::Blueprint(
+            mw_ui::site_screen::BlueprintView {
+                layers: drawing,
+                items: bp_items,
+                total_missing: total,
+                wrong_count: sheet.wrong,
+                single_layer,
+                selected_layer: 0,
+                gap_look_idx: None,
+                gap_toggle_idx: None,
+                gap_hidden: false,
+                primary_action_idx: Some(0),
+                hall_action_idx: hall.then_some(1),
+                legend: super::site_view::default_legend(),
+                notes: Vec::new(),
+            },
+        ));
         self.ui.notify(mw_ui::UiAction::Opened);
     }
 

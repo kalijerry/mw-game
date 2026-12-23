@@ -2921,6 +2921,7 @@ dependencies = [
  "mw-network",
  "mw-play",
  "mw-player",
+ "mw-ruins",
  "mw-save",
  "mw-scene",
  "mw-stream",
@@ -2928,6 +2929,7 @@ dependencies = [
  "mw-vehicle-plan",
  "mw-vitals",
  "mw-world",
+ "mw-worldgen",
  "tempfile",
 ]
 

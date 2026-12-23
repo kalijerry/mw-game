@@ -153,3 +153,108 @@ fn determinism_across_host_rates_and_mass_cache_perf_budget() {
     eprintln!("4000-cell MassCache incremental edit: {us_per_edit:.2} us/edit");
     assert!(us_per_edit < 1000.0, "edit too slow: {us_per_edit:.2} us");
 }
+
+fn air_yard(x_off: mw_world::Coord, h: mw_world::Coord) -> Yard {
+    use mw_world::{Chunk, ChunkPos};
+    let mut y = Yard::new();
+    let cx0 = x_off.div_euclid(16);
+    for x in cx0 - 2..=cx0 + 2 {
+        for z in -3..=1 {
+            for cy in h / 16 - 2..=h / 16 + 2 {
+                y.world
+                    .insert_chunk(ChunkPos::new(x, cy, z), Chunk::filled(AIR));
+            }
+        }
+    }
+    y
+}
+
+fn probe_craft(y: &mut Yard, model: &str, pos: BlockPos) -> (mw_fleet::Status, mw_motion::Pose) {
+    let kit = Kit::of_plan(model, &y.registry).unwrap();
+    let key = y
+        .fleet
+        .deploy(
+            &y.world,
+            &mut y.spaces,
+            &y.catalog,
+            &kit,
+            (pos, Heading::North),
+            &|b| b == AIR,
+        )
+        .unwrap();
+    y.fleet.control(
+        key,
+        Controls {
+            manned: true,
+            throttle: 1.0,
+            lift: 1.0,
+            ..Default::default()
+        },
+    );
+    for t in [0, 50] {
+        y.fleet.step(&y.world, &mut y.spaces, &y.catalog, t);
+    }
+    (y.fleet.status(key).unwrap(), y.fleet.pose(key).unwrap())
+}
+
+#[test]
+fn fleet_atmosphere() {
+    use mw_fleet::{DimensionId, MediumTable, UniformMedium};
+    let profile = AtmosphereProfile::overworld();
+    // 覆盖原点所在 0 号区域与远端新开的 1 号区域（x = 40_960 > HOME）。
+    for x_off in [0, 40_960] {
+        for model in ["plane", "airship"] {
+            let mut rows = Vec::new();
+            for h in [32, 464, 1616] {
+                let mut y = air_yard(x_off, h);
+                let (s, pose) = probe_craft(&mut y, model, BlockPos::new(x_off, h, 0));
+                let m = s.telemetry;
+                let want = profile.air_density_at(f64::from(m.altitude)) as f32;
+                assert!(
+                    (m.rho_air - want).abs() < 1e-6,
+                    "{model} x={x_off} h={h} want={want} got={}",
+                    m.rho_air
+                );
+                println!(
+                    "{model} x={x_off} {h} want={want} got={} thrust={} buoyant={} vz={}",
+                    m.rho_air, m.total_thrust, s.buoyant, pose.velocity[2]
+                );
+                rows.push((m.rho_air, m.total_thrust, s.buoyant, pose.velocity[2]));
+            }
+            let (low, mid, vac) = (rows[0], rows[1], rows[2]);
+            assert!(low.1 > mid.1 && mid.1 > 0.0, "{model} x={x_off}: {rows:?}");
+            assert_eq!(vac.0, 0.0, "{model} x={x_off}: 真空密度应归零");
+            assert_eq!(vac.1, 0.0, "{model} x={x_off}: 真空空气推进应归零");
+            assert!(vac.3.abs() < 1e-4, "{model} x={x_off}: 真空不应加速向前");
+            if model == "airship" {
+                assert!(low.2 > mid.2 && mid.2 > 0.0, "airship x={x_off}: {rows:?}");
+                assert_eq!(vac.2, 0.0, "airship x={x_off}: 真空浮力应归零");
+            } else {
+                assert!(low.3 < -0.5, "plane x={x_off}: 低空应正常加速起飞");
+            }
+        }
+    }
+    // 显式均匀介质设置与 clear_medium_field 回退 tune.air 在新区域同样保留。
+    let mut y_uni = air_yard(40_960, 1616);
+    y_uni.fleet.set_medium_field(UniformMedium::overworld());
+    let (s_uni, _) = probe_craft(&mut y_uni, "plane", BlockPos::new(40_960, 1616, 0));
+    assert!((s_uni.telemetry.rho_air - 0.026).abs() < 1e-6);
+    assert!(s_uni.telemetry.total_thrust > 1000.0);
+    // clear_medium_field 回退到均匀 tune.air。
+    let mut y_clr = air_yard(40_960, 1616);
+    y_clr.fleet.clear_medium_field();
+    y_clr.fleet.tune_mut().air = 0.013;
+    let (s_clr, _) = probe_craft(&mut y_clr, "plane", BlockPos::new(40_960, 1616, 0));
+    assert!((s_clr.telemetry.rho_air - 0.013).abs() < 1e-6);
+    // 多维度 MediumTable 透传至新开的远端区域。
+    let orbit = DimensionId::new("base:orbit").unwrap();
+    let mut table = MediumTable::default();
+    table.set_dimension(orbit.clone(), AtmosphereProfile::vacuum(1.0));
+    let mut y_dim = air_yard(40_960, 32);
+    y_dim.fleet.set_medium_field(table);
+    y_dim.fleet.set_dimension(orbit);
+    let (s_dim, _) = probe_craft(&mut y_dim, "airship", BlockPos::new(40_960, 32, 0));
+    assert_eq!(s_dim.telemetry.rho_air, 0.0);
+    assert_eq!(s_dim.telemetry.total_thrust, 0.0);
+    assert_eq!(s_dim.buoyant, 0.0);
+}

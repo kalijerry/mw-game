@@ -107,6 +107,9 @@ impl GameUi {
         }
         match &self.ui.screen {
             Screen::Recipes(_) | Screen::Label(_) | Screen::External => true,
+            Screen::Machine(m) => m.picker_typing() || self.ui.dock_typing(),
+            Screen::List(l) => l.typing(),
+            Screen::Form(f) => f.typing(),
             Screen::Vault(v) => v.is_search_focused() || self.ui.dock_typing(),
             Screen::Pattern(p) => p.is_search_focused() || self.ui.dock_typing(),
             Screen::Order(o) => o.typing(),
@@ -253,6 +256,7 @@ impl GameUi {
         };
         self.sounds.extend(self.ui.take_sounds());
         self.list.clear();
+        crate::agent::ui_tree::prepare_frame(ctx, &mut self.list);
         let shown = machine.as_deref();
         self.ui
             .draw_screen(&data, self.host.inv(), shown, &mut self.list);
@@ -271,6 +275,7 @@ impl GameUi {
                 .draw_hud_with_state(&data, inv, size, survival, None, alpha, &mut self.list);
         }
         crate::agent::set_ui_snapshot(&self.list, scale);
+        crate::agent::ui_tree::record_draw_list(&self.list, scale);
         let layer = egui::LayerId::new(egui::Order::Foreground, egui::Id::new("mw-ui"));
         self.painted.paint_with_skin(
             &ctx.layer_painter(layer),

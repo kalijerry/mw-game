@@ -38,7 +38,9 @@ mw-command = { path = "../../crates/mw-command" }
 mw-crew = { path = "../../crates/mw-crew" }
 mw-play = { path = "../play" }
 mw-player = { path = "../../crates/mw-player" }
+mw-ruins = { path = "../../crates/mw-ruins" }
 mw-ui = { path = "../../crates/mw-ui" }
 mw-vehicle-plan = { path = "../../crates/mw-vehicle-plan" }
 mw-vitals = { path = "../../crates/mw-vitals" }
+mw-worldgen = { path = "../../crates/mw-worldgen" }
 tempfile = "3"

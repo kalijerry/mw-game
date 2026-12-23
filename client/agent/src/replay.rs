@@ -20,8 +20,21 @@ impl Session {
 /// 与 [`crate::session::DT`] 对应的固定步长毫秒数（50 ms）。
 pub const DT_MS: u64 = 50;
 
-/// 需要脱敏处理的请求字段名（避免将本机路径或令牌写入回放证据）。
-const REDACTED_KEYS: [&str; 4] = ["dir", "world", "token", "auth_token"];
+/// 需要脱敏处理的请求字段名（大小写不敏感，递归覆盖嵌套对象，避免泄露本机路径或令牌）。
+const REDACTED_KEYS: [&str; 9] = [
+    "dir",
+    "world",
+    "token",
+    "auth_token",
+    "probe_token",
+    "api_key",
+    "password",
+    "secret",
+    "authorization",
+];
+
+/// 字符串值中需要脱敏的本机路径前缀。
+const PATH_PREFIXES: [&str; 4] = ["/Users/", "/home/", "/private/var/", "/var/folders/"];
 
 const FNV_OFFSET: u64 = 0xcbf2_9ce4_8422_2325;
 const FNV_PRIME: u64 = 0x0100_0000_01b3;
@@ -31,7 +44,7 @@ pub const fn sim_tick_from_ms(elapsed_ms: u64) -> u64 {
     elapsed_ms / DT_MS
 }
 
-/// 剥离包装字段 `cmd` 并对本机路径与令牌字段做脱敏处理。
+/// 剥离包装字段 `cmd` 并递归对敏感字段与字符串中的本机路径做脱敏处理。
 pub fn sanitize_args(req: &Value) -> Option<Value> {
     let obj = req.as_object()?;
     let mut clean = Map::new();
@@ -39,10 +52,10 @@ pub fn sanitize_args(req: &Value) -> Option<Value> {
         if k == "cmd" {
             continue;
         }
-        if REDACTED_KEYS.contains(&k.as_str()) {
+        if is_redacted_key(k) {
             clean.insert(k.clone(), Value::String("<redacted>".to_owned()));
         } else {
-            clean.insert(k.clone(), v.clone());
+            clean.insert(k.clone(), sanitize_value(v));
         }
     }
     if clean.is_empty() {
@@ -50,6 +63,44 @@ pub fn sanitize_args(req: &Value) -> Option<Value> {
     } else {
         Some(Value::Object(clean))
     }
+}
+
+fn is_redacted_key(key: &str) -> bool {
+    let lower = key.to_ascii_lowercase();
+    REDACTED_KEYS.iter().any(|&k| k == lower)
+}
+
+fn sanitize_value(v: &Value) -> Value {
+    match v {
+        Value::Object(map) => {
+            let mut clean = Map::new();
+            for (k, val) in map {
+                if is_redacted_key(k) {
+                    clean.insert(k.clone(), Value::String("<redacted>".to_owned()));
+                } else {
+                    clean.insert(k.clone(), sanitize_value(val));
+                }
+            }
+            Value::Object(clean)
+        }
+        Value::Array(items) => Value::Array(items.iter().map(sanitize_value).collect()),
+        Value::String(s) => Value::String(redact_path_in_str(s)),
+        other => other.clone(),
+    }
+}
+
+fn redact_path_in_str(s: &str) -> String {
+    let mut out = s.to_owned();
+    for prefix in PATH_PREFIXES {
+        while let Some(idx) = out.find(prefix) {
+            let tail = &out[idx..];
+            let end = tail
+                .find(|c: char| c.is_whitespace() || matches!(c, ',' | ';' | '"' | '\'' | ')'))
+                .map_or(out.len(), |rel| idx + rel);
+            out.replace_range(idx..end, "<path>");
+        }
+    }
+    out
 }
 
 /// 对 JSONL 文本计算稳定的 64 位 FNV-1a 摘要，用于快速核对两次回放是否一致。
@@ -205,5 +256,19 @@ mod tests {
         assert_eq!(clean["dir"], "<redacted>");
         assert!(clean.get("cmd").is_none());
         assert_eq!(clean["seed"], 7);
+
+        let nested = json!({
+            "cmd": "agent.test",
+            "probe_token": "abc",
+            "api_key": "k",
+            "password": "p",
+            "meta": {"secret": "s", "note": "open /Users/alice/saves/w1 now"}
+        });
+        let cn = sanitize_args(&nested).unwrap();
+        assert_eq!(cn["probe_token"], "<redacted>");
+        assert_eq!(cn["api_key"], "<redacted>");
+        assert_eq!(cn["password"], "<redacted>");
+        assert_eq!(cn["meta"]["secret"], "<redacted>");
+        assert_eq!(cn["meta"]["note"], "open <path> now");
     }
 }

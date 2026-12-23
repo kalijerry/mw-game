@@ -1,7 +1,7 @@
 //! 标签选择页的焦点环与音效测试。
 
 use super::*;
-use crate::draw::DrawCmd;
+use crate::draw::{DrawCmd, DrawList};
 
 #[test]
 fn selected_icon_draws_focus_ring_and_toggles_emit_sounds() {

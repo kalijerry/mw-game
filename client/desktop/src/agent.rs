@@ -5,6 +5,7 @@
 //! 合成输入走与真实键鼠相同的事件与绑定路径。
 
 pub mod actuate;
+pub mod audio_feed;
 pub mod dispatch;
 pub mod ego_state;
 pub mod events;
@@ -23,6 +24,7 @@ pub mod schema;
 pub mod shell_pump;
 pub mod shot;
 pub mod ui_scan;
+pub mod ui_tree;
 pub mod world;
 
 pub use events::EventLog;

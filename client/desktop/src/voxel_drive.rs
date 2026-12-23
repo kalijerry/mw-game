@@ -79,73 +79,97 @@ impl VoxelUi {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use mw_items::{ItemId, ItemStack};
-    use mw_play::disk_for;
-    use mw_player::FrameInput;
+    use mw_net::{Carried, GearOp, VaultOp};
+    use mw_net_glue::Stepper;
     use mw_stream::StreamConfig;
     use mw_ui::Screen;
-    use mw_world::BlockRegistry;
-    use mw_world::Coord;
 
-    fn game() -> VoxelGame {
-        let cfg = StreamConfig {
+    const DISK: &str = "vault_disk_1";
+
+    /// 进程内服务开一个新世界。
+    fn bench(dir: &std::path::Path) -> Stepper {
+        mw_network::authority::create_world(dir, 2026).unwrap();
+        let view = StreamConfig {
             radius_h: 2,
-            radius_v: 1,
+            radius_v: 2,
             threads: 2,
             ..StreamConfig::default()
         };
-        let mut g = VoxelGame::open(None, 2026, cfg).unwrap();
-        for _ in 0..300 {
-            g.frame(&FrameInput::default(), 0.016);
-            std::thread::sleep(std::time::Duration::from_millis(2));
-        }
-        g
+        Stepper::open(dir, view).unwrap()
     }
 
-    fn count(vui: &mut VoxelUi, key: u32) -> u32 {
-        vui.ui.with_survival(|s| s.inv.inv.count(ItemId(key)))
+    /// 背包里那张盘在第几格。
+    fn disk_slot(b: &Stepper) -> usize {
+        let item = b.items.id(DISK).unwrap();
+        let mut slots = b.inv.inv.slots().iter();
+        slots
+            .position(|s| s.is_some_and(|s| s.item == item))
+            .unwrap()
+    }
+
+    /// 界面背包照服务端的抄一份，手持选在 `selected`。
+    fn mirror(vui: &mut VoxelUi, b: &Stepper, selected: usize) {
+        vui.ui.with_survival(|s| {
+            *s.inv = b.inv.clone();
+            s.inv.selected = selected;
+        });
+    }
+
+    /// 窗口动作翻成命令发给服务端，再把新内容交回界面。
+    fn act(vui: &mut VoxelUi, b: &mut Stepper, rack: BlockPos, action: UiAction) {
+        vui.vault_action(&mut b.game, &action);
+        let ops = vui.take_vault_ops();
+        assert_eq!(ops.len(), 1, "{action:?}");
+        for (_, op) in ops {
+            b.vault_op(rack, op).unwrap();
+        }
+        let view = b.vault(rack, None).unwrap();
+        vui.adopt_remote_vault(&b.game, rack, view, false);
     }
 
     #[test]
     fn drive_window_ejects_a_disk_to_the_bag_and_inserts_the_held_one_back() {
-        let mut g = game();
-        let f = g.player().body.pos;
-        let rack = BlockPos::new(f.x as Coord + 3, f.y as Coord + 6, f.z as Coord);
-        let b = g.registry().lookup("base:vault_rack").unwrap();
-        g.set_block(rack, b);
-        g.frame(&FrameInput::default(), 0.016);
-        g.vault()
-            .unwrap()
-            .racks()
-            .insert(rack, 2, disk_for("vault_disk_1").unwrap())
-            .unwrap();
-        let mut vui = VoxelUi::new(&g).unwrap();
-        vui.open_terminal(&mut g, rack);
+        let dir = tempfile::tempdir().unwrap();
+        let mut b = bench(dir.path());
+        let rack = b.at(2, 0, 0);
+        b.set([2, 0, 0], "base:vault_rack").unwrap();
+        b.beats(20).unwrap();
+        b.hold(DISK, 1).unwrap();
+        let op = GearOp::RackInsert {
+            slot: disk_slot(&b) as u16,
+            bay: 2,
+            disk: Carried::default(),
+        };
+        b.vault_op(rack, VaultOp::Gear(op)).unwrap();
+        b.until("盘离手", |b| b.count(DISK) == 0).unwrap();
+
+        let mut vui = VoxelUi::new(&b.game).unwrap();
+        vui.set_online(true);
+        vui.open_requested_terminal(&mut b.game, Some(rack), &mut Vec::new());
+        assert_eq!(vui.take_vault_request(), Some(rack));
+        let view = b.vault(rack, None).unwrap();
+        vui.adopt_remote_vault(&b.game, rack, view, true);
         let Screen::Drive(s) = &vui.ui.ui.screen else {
             panic!("盘架应当开驱动器窗口")
         };
         assert!(s.disks()[2].is_some() && s.disks()[0].is_none());
         assert_eq!(s.totals().1, 6_000, "一级物品盘容量 6,000");
 
-        vui.ui
-            .with_survival(|s| *s.inv = mw_items::PlayerInv::new());
-        vui.vault_action(&mut g, &UiAction::DriveEject { slot: 2 });
-        let disk = g.items().id("vault_disk_1").unwrap().0;
-        assert_eq!(count(&mut vui, disk), 1, "盘进了背包");
+        mirror(&mut vui, &b, 0);
+        act(&mut vui, &mut b, rack, UiAction::DriveEject { slot: 2 });
+        b.until("盘进了背包", |b| b.count(DISK) == 1).unwrap();
         let Screen::Drive(s) = &vui.ui.ui.screen else {
             panic!()
         };
         assert!(s.disks()[2].is_none(), "窗口显示取后的盘位");
 
-        vui.ui.with_survival(|s| {
-            let at = s.inv.selected;
-            s.inv.inv.set(at, Some(ItemStack::new(ItemId(disk), 1)));
-        });
-        vui.vault_action(&mut g, &UiAction::DriveInsert { slot: 5 });
+        let held = disk_slot(&b);
+        mirror(&mut vui, &b, held);
+        act(&mut vui, &mut b, rack, UiAction::DriveInsert { slot: 5 });
+        b.until("盘离手", |b| b.count(DISK) == 0).unwrap();
         let Screen::Drive(s) = &vui.ui.ui.screen else {
             panic!()
         };
         assert!(s.disks()[5].is_some(), "手持的盘插进了空位");
-        assert_eq!(count(&mut vui, disk), 0);
     }
 }

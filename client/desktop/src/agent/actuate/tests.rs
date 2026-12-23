@@ -9,6 +9,15 @@ fn elem(id: &str, rect: [f32; 4], enabled: bool) -> UiElement {
         label: id.to_string(),
         rect,
         enabled,
+        role: None,
+        source: None,
+        focused: false,
+        hovered: false,
+        checked: None,
+        value: None,
+        tooltip: None,
+        scroll: None,
+        actions: Vec::new(),
     }
 }
 
