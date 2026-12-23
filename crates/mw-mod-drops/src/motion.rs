@@ -89,7 +89,7 @@ impl Field for FlatField {
 
 impl DropsSystem {
     /// 绑定外部共享的模拟距离门控；未绑定时推进全部掉落物。
-    pub fn set_sim_gate(&mut self, gate: SimGate) {
+    pub(crate) fn set_sim_gate(&mut self, gate: SimGate) {
         self.sim_gate = Some(gate);
     }
 

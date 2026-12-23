@@ -3,6 +3,16 @@
 //! 沙盒端点通过 `mw-machine` 接入同一工厂时钟，
 //! 不直接依赖 `mw-save` 或其他 `mw-mod-*` 模块；通过确定性步进管理物品管、
 //! 流体管、箱子、储罐与管道标签表的运行、只读快照与二进制持久化。
+//!
+//! ## 公开项清单
+//! - 清单与标识：[`MANIFEST`]、[`LOGISTICS_ID`]
+//! - 模块入口：[`LogisticsModule`]
+//! - 状态域系统：[`LogisticsSystem`]
+//! - 只读快照与事件：[`LogisticsSnapshot`]、[`ChestDiag`]、[`TankDiag`]、[`ItemCount`]、[`LineView`]、[`FreightChanged`]
+//! - 现场子模块 [`site`]：
+//!   - 存储与接入：[`site::Containers`]、[`site::ChestAccess`]、[`site::DeviceOpen`]、[`site::Tanks`]、[`site::Cell`]、[`site::COLUMN_MAX`]、[`site::Buffers`]、[`site::open_device`]、[`site::open_store`]
+//!   - 管线与传输：[`site::Conduits`]、[`site::LabelerAction`]、[`site::Conveyor`]、[`site::Feeders`]、[`site::FluidPipes`]、[`site::Inline`]、[`site::InlineCfg`]、[`site::InlineKind`]、[`site::RecipeInputs`]、[`site::Moves`]、[`site::Pipes`]、[`site::CargoPlace`]、[`site::FilterError`]、[`site::NodeCargo`]、[`site::RouteError`]、[`site::RouteReport`]、[`site::ENTRY_SLOT`]、[`site::MAX_EXITS`]、[`site::MAX_ITEMS`]、[`site::MAX_KITS`]
+//!   - 罩盖与调度规则：[`site::Covers`]、[`site::CoverCfg`]、[`site::CoverError`]、[`site::CoverLinks`]、[`site::FaceKey`]、[`site::MeterMode`]、[`site::SignalSource`]、[`site::FACES`]、[`site::Module`]、[`site::Failure`]、[`site::Plug`]、[`site::WideNode`]、[`site::BASE_SLOTS`]、[`site::SLOT_KITS_MAX`]
 #![warn(missing_docs)]
 #![deny(missing_docs)]
 #![forbid(unsafe_code)]

@@ -11,12 +11,12 @@ pub(crate) struct Flow {
     schedule: FluidSchedule,
     clock_ms: u64,
     /// 全部流体线的在途总量（毫升）。
-    pub in_transit: u64,
+    pub(crate) in_transit: u64,
 }
 
 impl Flow {
     /// 一条线截至最近一个流体步的存档状态。
-    pub fn capture(&self, id: usize, entry: &FluidLinkEntry) -> FluidLineState {
+    pub(crate) fn capture(&self, id: usize, entry: &FluidLinkEntry) -> FluidLineState {
         self.schedule.capture(id, &entry.link.line)
     }
 }
