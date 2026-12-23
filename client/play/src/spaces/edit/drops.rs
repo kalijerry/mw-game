@@ -2,13 +2,15 @@
 
 use super::SpaceHost;
 use crate::game::VoxelGame;
+use glam::Vec3;
 use mw_mod_drops::{
     outside_vehicle_bounds, release_to_outer_vel, DropEnv, DropLocation, Field, MaterialDef,
     MaterialId, DEFAULT_DIM, DROPS_ID,
 };
 use mw_motion::{Pose, Time};
-use mw_physics::{FrameSample, FIXED_DT};
+use mw_physics::FIXED_DT;
 use mw_space_store::{Space, SpaceKey};
+use mw_space_walk::ring_shape_of;
 use mw_world::{BlockPos, BlockRegistry};
 use std::collections::BTreeSet;
 
@@ -48,14 +50,17 @@ impl SpaceHost {
     /// 为附着空间构造真实物理参考系样本（大环取解析 `Drive` 导数，载具取实际物理步状态）。
     ///
     /// 严禁使用渲染插值姿态 `shown`。
-    pub(super) fn drop_frame_sample(&self, key: SpaceKey, step_ms: u64) -> Option<FrameSample> {
-        self.spaces.get(key)?;
+    pub(super) fn drop_env(&self, key: SpaceKey, step_ms: u64) -> Option<DropEnv> {
+        let space = self.spaces.get(key)?;
         if let Some(ring) = self.rings.get(&key) {
             let now = Time::from_ms(i64::try_from(step_ms).unwrap_or(i64::MAX));
             let ext_g = self.ring_external_gravity(key, mw_physics::DEFAULT_BASE_GRAVITY);
-            return ring.frame_sample(now, ext_g).map(|(_, sample)| sample);
+            let shape = ring_shape_of(space);
+            let (placed, sample) = ring.frame_sample_for(shape, now, ext_g)?;
+            return Some(DropEnv::vacuum(sample).with_grid(placed.grid));
         }
-        self.yard.as_ref()?.fleet.frame_sample(key)
+        let sample = self.yard.as_ref()?.fleet.frame_sample(key)?;
+        Some(DropEnv::vacuum(sample))
     }
 }
 
@@ -118,12 +123,24 @@ impl VoxelGame {
         for step in f0..f1 {
             let step_ms = ((step + 1) * 25).div_ceil(3) as u64;
             for &key in &keys {
-                if let Some(sample) = self.dim.spaces.drop_frame_sample(key, step_ms) {
-                    let env = DropEnv::vacuum(sample);
+                if let Some(env) = self.dim.spaces.drop_env(key, step_ms) {
                     self.step_space_drops(key, &env, dt);
                 }
             }
         }
+    }
+
+    /// 人在附着空间里时，身边可捡的掉落往身上吸；返回动作钩子发拾取请求要用的
+    /// 空间位置与局部眼睛位置。真正入包仍走 `mw-actions` 的 `Pickup`，与地面一致。
+    pub(crate) fn pull_rider_drops(&mut self, dt: f32) -> Option<(DropLocation, Vec3)> {
+        let (key, inner) = self.on_space_motion()?;
+        let loc = DropLocation::in_space(DEFAULT_DIM, key.0);
+        let eye = inner.pos.as_vec3() + Vec3::Y * self.player().body.eye_height;
+        let body = crate::actions::body(eye).to_array();
+        let drops = self.dim.simulation.edit(DROPS_ID)?.base.loose.drops_mut();
+        // 只吸不收：`accept` 原样退回，件数不变。
+        drops.collect_in(&loc, body, dt, &mut |_, n| n);
+        Some((loc, eye))
     }
 
     /// 推进指定附着空间内的掉落物（仅读取该空间的局部方块与给定的参考系环境）。

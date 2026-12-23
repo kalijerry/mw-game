@@ -7,15 +7,18 @@
 
 pub mod access;
 pub mod biome;
+pub mod cave_aquifer;
 pub mod cave_basalt;
 mod cave_corridor;
 pub mod cave_flora;
+pub mod cave_geode;
 pub mod cave_graph;
 pub mod cave_karst;
 mod cave_karst_geom;
 pub mod cave_mask;
 pub mod cave_pipeline;
 pub mod cave_tectonic;
+pub mod cave_thermal;
 pub mod cave_zones;
 pub mod caves;
 pub mod climate;
