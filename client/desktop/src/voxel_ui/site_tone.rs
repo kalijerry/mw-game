@@ -38,9 +38,11 @@ pub(super) fn tone(value: &SiteValue) -> Tone {
         | "bay_no_rack"
         | "bay_full" => Tone::Blocked,
         "busy" | "running" | "placed_ok" | "research_ready" => Tone::Running,
-        "zone_none" | "piece_waiting" | "plant_checking" | "plant_dirty" | "plant_input"
-        | "dock_no_route" | "station_no_fuel" | "station_no_water" | "station_no_steam"
-        | "station_no_rotor" | "station_no_coolant" => Tone::Waiting,
+        "zone_none" | "piece_waiting" | "piece_lone" | "piece_idle" | "plant_checking"
+        | "plant_dirty" | "plant_input" | "dock_no_route" | "station_no_fuel"
+        | "station_no_water" | "station_no_steam" | "station_no_rotor" | "station_no_coolant" => {
+            Tone::Waiting
+        }
         _ => Tone::Quiet,
     }
 }

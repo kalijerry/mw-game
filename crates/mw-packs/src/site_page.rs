@@ -7,10 +7,10 @@
 mod altar;
 #[cfg(feature = "husbandry")]
 mod apiary;
-#[cfg(feature = "magic")]
-mod charger;
 #[cfg(feature = "plant")]
 mod bay;
+#[cfg(feature = "magic")]
+mod charger;
 #[cfg(feature = "plant")]
 mod dock;
 #[cfg(feature = "machine")]
@@ -47,6 +47,8 @@ mod puzzle;
 mod research;
 #[cfg(feature = "powerplant")]
 mod station;
+#[cfg(feature = "magic")]
+mod textile;
 mod wire;
 
 #[cfg(feature = "plant")]
@@ -58,7 +60,7 @@ pub use endgame::endgame_page;
 #[cfg(feature = "powerplant")]
 pub use part::part_page;
 #[cfg(feature = "plant")]
-pub use piece::{piece_page, SWITCH_OFF, SWITCH_ON};
+pub use piece::{lone_page, piece_page, SWITCH_OFF, SWITCH_ON};
 #[cfg(feature = "plant")]
 pub use plant::{gap_cell, plant_page};
 #[cfg(feature = "powerplant")]
@@ -157,6 +159,8 @@ pub fn has_site_page(block: &str) -> bool {
         #[cfg(feature = "magic")]
         mw_mod_magic::ALTAR_BLOCK | mw_mod_magic::CHARGER_BLOCK => true,
         #[cfg(feature = "magic")]
+        mw_mod_magic::SEWING_BLOCK | mw_mod_magic::ENRICH_BLOCK => true,
+        #[cfg(feature = "magic")]
         b if generator::is_block(b) => true,
         #[cfg(feature = "machine")]
         b if endgame::is_block(b) => true,
@@ -209,6 +213,10 @@ pub fn describe_site(sim: &World, pos: [i32; 3]) -> Option<SitePage> {
     }
     #[cfg(feature = "magic")]
     if let Some(page) = altar::describe(sim, pos) {
+        return Some(page);
+    }
+    #[cfg(feature = "magic")]
+    if let Some(page) = textile::describe(sim, pos) {
         return Some(page);
     }
     #[cfg(feature = "magic")]
