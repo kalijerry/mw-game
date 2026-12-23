@@ -90,6 +90,17 @@ pub struct Volley {
     ready_at: BTreeMap<u64, u64>,
 }
 
+/// 台账里的一个生物作为靶子的盒子。
+pub fn shot_target(id: u64, pose: &ActorPose, spec: &ActorSpec) -> ShotTarget {
+    let [x, y, z] = pose.pos_mm;
+    let half = spec.half_width_mm as Coord;
+    ShotTarget {
+        id,
+        min_mm: [x - half, y, z - half],
+        max_mm: [x + half, y + spec.height_mm as Coord, z + half],
+    }
+}
+
 /// 箭头位置和速度换成台账位姿：台账记脚底，箭头在盒子中间。
 fn pose_of(shot: &Shot) -> ActorPose {
     let mut pos_mm: [Coord; 3] = shot.pos_mm;
@@ -149,6 +160,11 @@ impl CombatHost {
     /// 记下台账里编号为 `actor_id` 的这支箭。
     pub fn track_arrow(&mut self, actor_id: u64, arrow: Arrow) {
         self.arrows.flying.insert(actor_id, arrow);
+    }
+
+    /// 台账里编号为 `actor_id` 的个体是不是在飞的箭。
+    pub fn tracks_arrow(&self, actor_id: u64) -> bool {
+        self.arrows.flying.contains_key(&actor_id)
     }
 
     /// 有没有箭在飞；没有时引擎不用收集目标。

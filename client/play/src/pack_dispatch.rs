@@ -120,6 +120,22 @@ impl VoxelGame {
         outcomes.into_iter().any(InteractionOutcome::is_handled)
     }
 
+    #[cfg(feature = "combat")]
+    pub(crate) fn dispatch_shoot(
+        &mut self,
+        shot: &crate::bow::ShotRequest,
+        io: &mut PackStepIO<'_, '_>,
+    ) -> bool {
+        let outcomes = self.with_pack_ctx(
+            io,
+            self.dim.simulation.now_ms(),
+            None,
+            |pack, ctx| pack.on_shoot(shot, ctx),
+            |o| o.stops(),
+        );
+        outcomes.into_iter().any(InteractionOutcome::is_handled)
+    }
+
     pub(crate) fn dispatch_use_actor(
         &mut self,
         actor_id: u64,

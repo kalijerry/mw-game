@@ -9,6 +9,7 @@
 //!   光照按“头顶有无遮挡”和附近发光方块估算，没有单机的逐格传播；多名玩家时，
 //!   刷怪对象按序号轮流，追击取最近的玩家。
 
+pub(in crate::authority) mod arrows;
 pub(in crate::authority) mod attack;
 mod blasted;
 mod ground;
@@ -17,6 +18,8 @@ mod sites;
 mod step;
 #[cfg(test)]
 mod tests;
+#[cfg(test)]
+mod tests_arrows;
 #[cfg(test)]
 mod tests_despawn;
 #[cfg(test)]

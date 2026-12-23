@@ -821,6 +821,11 @@ workbench drive_shaft 1
 workbench fence_gate_wood 1
 workbench fence_wood 1
 workbench fishing_rod 1
+workbench bow 1
+workbench crossbow 1
+workbench arrow_flint 1
+workbench arrow_bronze 1
+workbench arrow_steel 1
 workbench flow_tool 1
 workbench fluid_pipe 1
 workbench fluid_pipe_t1 1

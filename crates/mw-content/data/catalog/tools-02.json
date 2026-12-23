@@ -176,6 +176,9 @@
       "ids": [
         "base:bow"
       ],
+      "existing": [
+        "base:bow"
+      ],
       "name": "弓（首版不做）",
       "kind": "item",
       "class": "combat",
@@ -190,6 +193,11 @@
       "section": "首版不做（4 条）",
       "listed_as": "base:arrow_{flint,bronze,steel}",
       "ids": [
+        "base:arrow_flint",
+        "base:arrow_bronze",
+        "base:arrow_steel"
+      ],
+      "existing": [
         "base:arrow_flint",
         "base:arrow_bronze",
         "base:arrow_steel"

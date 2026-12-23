@@ -2,6 +2,7 @@
 //! 已归属畜栏的牲畜不能打。背包放不下则整条拒绝。
 
 use crate::authority::command::{AuthorityCommand, CommandReceipt};
+use crate::authority::death_scatter::table_index;
 use crate::authority::handoff::Ledger;
 use crate::authority::state::AuthorityState;
 use anyhow::{anyhow, bail, Context, Result};
@@ -97,4 +98,37 @@ fn hunt(
         husbandry.startle(pos_mm, world_now);
     }
     Ok(receipt)
+}
+
+impl AuthorityState {
+    /// 箭射中野生牲畜：生肉掉在原地。归属畜栏的不受伤。
+    pub(in crate::authority) fn arrow_hunt(
+        &mut self,
+        actor_id: u64,
+        pos_mm: [i32; 3],
+    ) -> Result<()> {
+        let Some(husbandry) = self.husbandry.as_ref() else {
+            return Ok(());
+        };
+        let meat = self
+            .wildlife
+            .active_actors()
+            .into_iter()
+            .find(|(id, _, _)| *id == actor_id)
+            .and_then(|(_, species, _)| hunt_yield(&species));
+        let (Some(meat), false) = (meat, husbandry.host.penned(actor_id)) else {
+            return Ok(());
+        };
+        let item = table_index(self, &ResKey::plain(RAW_MEAT_ITEM.to_owned()));
+        if let Some(item) = item {
+            self.land_spoil(pos_mm.map(|v| v.div_euclid(1_000)), item, meat)?;
+        }
+        let now = self.world.now_ms();
+        self.wildlife.despawn(actor_id);
+        if let Some(husbandry) = self.husbandry.as_mut() {
+            husbandry.host.on_actor_removed(actor_id);
+            husbandry.startle(pos_mm, now);
+        }
+        Ok(())
+    }
 }

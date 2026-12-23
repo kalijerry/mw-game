@@ -110,6 +110,16 @@ pub trait GameplayPack: Send + 'static {
         InteractionOutcome::Ignored
     }
 
+    /// 玩家用弓弩出手；返回已处理表示射出去了。
+    #[cfg(feature = "combat")]
+    fn on_shoot(
+        &mut self,
+        _shot: &crate::bow::ShotRequest,
+        _ctx: &mut PackContext<'_>,
+    ) -> InteractionOutcome {
+        InteractionOutcome::Ignored
+    }
+
     /// 玩家右键命中生物（且生物比方块更近）时的钩子。
     fn on_use_actor(&mut self, _actor_id: u64, _ctx: &mut PackContext<'_>) -> InteractionOutcome {
         InteractionOutcome::Ignored

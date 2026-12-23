@@ -78,6 +78,8 @@ pub(crate) struct Life {
     pub(crate) shield: Option<mw_packs::ShieldCharm>,
     #[cfg(feature = "factory")]
     pub(crate) nourish: Option<mw_packs::NourishCharm>,
+    #[cfg(feature = "combat")]
+    pub(crate) bow: crate::bow::BowHost,
 }
 
 impl Life {
@@ -90,6 +92,8 @@ impl Life {
             pending_notices: Vec::new(),
             revived: false,
             hunger: crate::hunger::HungerHost::new(),
+            #[cfg(feature = "combat")]
+            bow: Default::default(),
             pending_activity: mw_mod_diet::Activity::default(),
             pending: None,
             max_air_ms: 15_000,

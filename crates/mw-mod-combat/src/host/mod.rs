@@ -42,8 +42,8 @@ mod tests_sites;
 
 pub use ai::{AiOutput, MobHit, Target};
 pub use arrows::{
-    arrow_item, arrow_of, launcher_of, Arrow, Flight, Volley, ARROW_ITEMS, ARROW_KIND, ARROW_SPEC,
-    BOW_ITEM, CROSSBOW_ITEM,
+    arrow_item, arrow_of, launcher_of, shot_target, Arrow, Flight, Volley, ARROW_ITEMS, ARROW_KIND,
+    ARROW_SPEC, BOW_ITEM, CROSSBOW_ITEM,
 };
 pub use burst::Burst;
 pub use data::*;
@@ -56,7 +56,7 @@ pub use ground::{
     line_clear, open_above, sky_penalty, standable_feet, Cell, Ground, NIGHT_SKY_PENALTY,
 };
 pub use hound::{Feed, HoundBark, HoundOutput};
-pub use mw_combat::projectile::{ArrowTier, Launcher, ShotEnd, ShotTarget};
+pub use mw_combat::projectile::{ArrowTier, Launcher, ShotEnd, ShotTarget, CROSSBOW_LOAD_MS};
 pub use mw_combat::tools_hostile_fauna_later::{Bark, Compass, HOUND_MIN_STAGE};
 pub use mw_combat::{
     blast_impulse, melee_impulse, KnockbackProfile, DEFAULT_WEAPON_KNOCKBACK, KNOCKBACK_STEP_MS,
