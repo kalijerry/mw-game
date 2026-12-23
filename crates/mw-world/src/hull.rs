@@ -7,6 +7,8 @@
 use std::collections::BTreeMap;
 use std::sync::Arc;
 
+use mw_coord::delta3;
+
 use crate::block::{BlockId, BlockRegistry};
 use crate::body::{home_of, turned};
 use crate::coords::BlockPos;
@@ -93,7 +95,10 @@ fn worn<'r>(
     registry.body(world.block(pos)?)?;
     let (home, block): (BlockPos, BlockId) = home_of(world, registry, pos)?;
     let hull = registry.def(block)?.hull.as_ref()?;
-    Some((hull, [pos.x - home.x, pos.y - home.y, pos.z - home.z]))
+    Some((
+        hull,
+        delta3([pos.x, pos.y, pos.z], [home.x, home.y, home.z]),
+    ))
 }
 
 /// `pos` 属于有外形的整机时，这一格里挡身体的盒子，可能一个也没有。
