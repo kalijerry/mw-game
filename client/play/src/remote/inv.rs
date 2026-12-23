@@ -212,6 +212,8 @@ pub enum RemoteCmd {
 pub(crate) struct Sync {
     /// 服务端发来的历练与铭刻候选数值。
     pub(super) ench: super::enchant::RemoteEnchant,
+    /// 磁引铭刻给的拾取半径，米。
+    pub(super) magnet: f32,
     /// 服务端已知的手持格；`None` 表示还没对过。
     pub(super) selected: Option<usize>,
     asked: BTreeMap<u64, u32>,
@@ -273,6 +275,8 @@ impl VoxelGame {
     /// 玩家附近、近期没有请求过的掉落堆。同一堆在冷却内不重复发，服务端按先后决定归属。
     pub fn remote_pickups(&mut self, dt_ms: u32) -> Vec<RemoteCmd> {
         let center = self.player.body.pos + glam::DVec3::new(0., 0.9, 0.);
+        // 手持或穿戴的磁引铭刻把拾取半径放大。
+        let near = NEAR_M.max(self.dim.simulation.state().base.loose.magnet_radius);
         let (Some(life), Some(edits)) = (&self.remote_life, &mut self.remote_edits) else {
             return Vec::new();
         };
@@ -284,7 +288,9 @@ impl VoxelGame {
         let mut out = Vec::new();
         for (id, (_, _, drop)) in &life.drops {
             let at = glam::DVec3::from_array(drop.pos);
-            if at.distance(center) <= f64::from(NEAR_M) && !asked.contains_key(id) {
+            if at.distance(center) <= f64::from(NEAR_M.max(edits.sync.magnet))
+                && !asked.contains_key(id)
+            {
                 asked.insert(*id, ASK_AGAIN_MS);
                 out.push(RemoteCmd::Pickup { drop_id: *id });
             }

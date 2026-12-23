@@ -45,6 +45,12 @@ fn total(b: &Stepper, key: &str) -> u32 {
     b.count(key) + loose.map(|d| d.count).sum::<u32>()
 }
 
+/// 背包里的物品总件数。
+fn carried(b: &Stepper) -> u32 {
+    let slots = b.inv.inv.slots().iter().chain(b.inv.pack.slots());
+    slots.flatten().map(|s| s.count).sum()
+}
+
 /// 拿一把带 `ench` 的铁镐。
 fn pick(b: &mut Stepper, ench: &str) {
     let item = b.items.id("iron_pick").unwrap();
@@ -125,4 +131,29 @@ fn dig_mend_restores_one_point_every_eighth_block() {
         mine(b, i, "base:stone");
     }
     assert_eq!(wear(b), 7);
+}
+
+#[test]
+fn magnet_pull_picks_up_from_farther_away() {
+    let mut w = world(2026);
+    let b = &mut w.bench;
+    pick(b, "magnet_pull:2");
+    // 四格外那块石头掉在原地，平常的拾取距离够不着。
+    b.set([4, -1, 0], "base:stone").unwrap();
+    for _ in 0..10 {
+        b.frame(FrameInput::default());
+    }
+    b.aim([4.5, 0.0, 0.5]);
+    let at = b.at(4, -1, 0);
+    let mut frames = 0;
+    while b.game.block(at) != Some(AIR) {
+        assert!(frames < 2000, "挖不开");
+        b.frame(FrameInput {
+            attack_held: true,
+            ..Default::default()
+        });
+        frames += 1;
+    }
+    b.settle().unwrap();
+    b.beats_until("吸进包里", 100, |b| carried(b) == 2).unwrap();
 }

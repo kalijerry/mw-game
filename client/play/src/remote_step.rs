@@ -62,6 +62,7 @@ impl VoxelGame {
             input.sprint_pressed = false;
         }
         self.wear_effects(survival.as_deref());
+        self.note_remote_magnet(survival.as_deref());
         let now_ms = self.remote_space_ms();
         let own = survival.as_deref_mut();
         let mut out = self.walk(&input, dt, now_ms, (held, hand), own, &mut notes);
