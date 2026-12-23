@@ -54,15 +54,19 @@ pub fn draw(card: &LookCard, reg: &mw_items::ItemRegistry, size: (f32, f32), out
     };
     let bg = tokens.surface_elevated.with_alpha(228);
     let look = std::mem::take(&mut out.look);
-    out.fill_rounded(r, radius, bg);
-    if !classic {
-        out.highlight_edge(r, radius, tokens.border_highlight);
-    }
-    out.frame_rounded(r, radius, tokens.border_default, 1.0);
+    out.skin("look_card", r, |out| {
+        out.fill_rounded(r, radius, bg);
+        if !classic {
+            out.highlight_edge(r, radius, tokens.border_highlight);
+        }
+        out.frame_rounded(r, radius, tokens.border_default, 1.0);
+    });
     // 左侧 28×28 图标凹槽。
     let well = Rect::new(r.x + PAD, r.y + PAD, ICON, ICON);
-    out.fill_rounded(well, radius, tokens.surface_recessed);
-    out.frame_rounded(well, radius, tokens.border_subtle, 1.0);
+    out.skin("slot", well, |out| {
+        out.fill_rounded(well, radius, tokens.surface_recessed);
+        out.frame_rounded(well, radius, tokens.border_subtle, 1.0);
+    });
     if let Some(item) = card.icon {
         out.item(well.inset(2.0), item, Color::rgb(reg.get(item).color));
     }

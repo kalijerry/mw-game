@@ -22,5 +22,6 @@ pub use measure::{font_id_for, EguiTextMeasure, SEMIBOLD_FONT_FAMILY};
 pub use pack_icons::{IconOrigin, IconPixels, PackIcons};
 pub use paint::{paint, paint_with_skin};
 pub use skin::{
-    nine_slice_quads, parse_hex_color, parse_manifest, GuiElement, GuiManifest, GuiSkin,
+    element_fallback, icon_kind_key, nine_slice_quads, nine_slice_quads_snapped, parse_hex_color,
+    parse_manifest, GuiElement, GuiIcon, GuiManifest, GuiSkin, GuiVariant,
 };

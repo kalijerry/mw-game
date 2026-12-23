@@ -1,4 +1,4 @@
-"""Unit tests for gui.json, font/*.ttf|.otf, and environment.json pack checks."""
+"""Unit tests for gui.json (tokens, 9-slice, icons, variants), fonts, and environment.json."""
 import json
 import shutil
 import sys
@@ -6,8 +6,16 @@ import tempfile
 import unittest
 from pathlib import Path
 
+from PIL import Image
+
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import check_ui_env
+
+
+def _save_png(path, size=(16, 16), mode="RGBA"):
+    path.parent.mkdir(parents=True, exist_ok=True)
+    color = (40, 80, 120, 255) if mode == "RGBA" else (40, 80, 120)
+    Image.new(mode, size, color).save(path)
 
 
 class UiEnvPackCheckTests(unittest.TestCase):
@@ -26,6 +34,84 @@ class UiEnvPackCheckTests(unittest.TestCase):
         bad = []
         check_ui_env.check_gui_tokens(
             {"scale": 0, "pad": -1, "border": "2", "colors": {"accent": "blue"}},
+            bad,
+        )
+        self.assertEqual(len(bad), 4, bad)
+
+    def test_gui_assets_asymmetric_nine_slice_and_v1_compat(self):
+        gui_dir = self.tmp / "textures" / "gui"
+        _save_png(gui_dir / "banner.png", size=(24, 12))
+        _save_png(gui_dir / "panel.png", size=(16, 16))
+        # 非对称切边 top=7, bottom=3 (7+3=10 < 12), left=6, right=2 (6+2=8 < 24)，旧规则 2*7>=12 会误报。
+        ok = []
+        check_ui_env.check_gui_assets(
+            self.tmp,
+            {
+                "elements": {
+                    "panel": {"texture": "panel", "slice": [4, 4, 4, 4]},
+                    "title_banner": {"texture": "banner", "slice": [7, 2, 3, 6]},
+                }
+            },
+            ok,
+        )
+        self.assertEqual(ok, [])
+
+        bad = []
+        check_ui_env.check_gui_assets(
+            self.tmp,
+            {
+                "elements": {
+                    "too_tall": {"texture": "banner", "slice": [8, 2, 4, 2]},
+                    "too_wide": {"texture": "banner", "slice": [2, 12, 2, 12]},
+                    "neg": {"texture": "panel", "slice": [-1, 2, 2, 2]},
+                }
+            },
+            bad,
+        )
+        self.assertEqual(len(bad), 3, bad)
+
+    def test_gui_assets_icons_and_variants_validation(self):
+        gui_dir = self.tmp / "textures" / "gui"
+        _save_png(gui_dir / "panel.png", size=(16, 16))
+        _save_png(gui_dir / "panel_light.png", size=(16, 16))
+        _save_png(gui_dir / "icon_close.png", size=(12, 12))
+        _save_png(gui_dir / "icon_gear.png", size=(12, 12))
+        _save_png(gui_dir / "bad_rgb.png", size=(12, 12), mode="RGB")
+
+        ok = []
+        check_ui_env.check_gui_assets(
+            self.tmp,
+            {
+                "elements": {"panel": {"texture": "panel", "slice": [4, 4, 4, 4]}},
+                "icons": {
+                    "close": "icon_close",
+                    "gear": {"texture": "icon_gear", "tint": True},
+                },
+                "variants": {
+                    "light": {
+                        "elements": {"panel": {"texture": "panel_light", "slice": [4, 4, 4, 4]}},
+                        "icons": {"close": {"texture": "icon_close", "tint": False}},
+                    },
+                    "classic": {},
+                },
+            },
+            ok,
+        )
+        self.assertEqual(ok, [])
+
+        bad = []
+        check_ui_env.check_gui_assets(
+            self.tmp,
+            {
+                "icons": {
+                    "bad_tint": {"texture": "icon_gear", "tint": "yes"},
+                    "missing": "no_such_icon",
+                    "rgb_only": "bad_rgb",
+                },
+                "variants": {
+                    "neon": {"elements": {}},
+                },
+            },
             bad,
         )
         self.assertEqual(len(bad), 4, bad)
