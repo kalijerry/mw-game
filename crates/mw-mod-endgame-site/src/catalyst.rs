@@ -6,8 +6,9 @@ use mw_endgame::catalyst_milestones::{Node, Nodes, NODE_COST};
 use mw_machine::{Factory, SiteKind, SiteSpec};
 use mw_power::ChargeMode;
 use mw_structure::catalyst_forge_blueprint as blueprint;
+use mw_structure::gyro_forge_blueprint::GYRO_FORGE_CONTROLLER;
 use mw_structure::Formed;
-use mw_world::{BlockAccess, BlockId, BlockPos, BlockRegistry, WorldEvent, CHUNK_SIZE};
+use mw_world::{BlockAccess, BlockId, BlockPos, BlockRegistry};
 use std::collections::{BTreeMap, BTreeSet};
 
 /// 本模块在电网端子里的名字。
@@ -53,13 +54,17 @@ pub(crate) struct Kept {
 
 /// 催化熔炉站点。
 pub struct CatalystSite {
-    controller: Option<BlockId>,
+    /// 小炉和大炉（三轴天仪）的控制器。
+    pub(crate) controllers: Vec<BlockId>,
+    giant: Option<BlockId>,
     /// 口方块到它在 [`Row::hatches`] 里的序号。
     hatches: BTreeMap<BlockId, usize>,
     energy: BTreeMap<BlockId, u8>,
     array: Option<BlockId>,
     coils: BTreeMap<BlockId, u8>,
-    tracked: BTreeSet<BlockPos>,
+    pub(crate) tracked: BTreeSet<BlockPos>,
+    /// 上次更新时结构变化到第几次。
+    pub(crate) seen: Option<u64>,
     pub(crate) forges: Forges,
     pub(crate) pending: BTreeMap<BlockPos, Kept>,
 }
@@ -81,7 +86,11 @@ impl CatalystSite {
             blueprint::CATALYST_RESIDUE_OUT,
         ];
         Self {
-            controller: id(blueprint::CATALYST_CONTROLLER),
+            controllers: [blueprint::CATALYST_CONTROLLER, GYRO_FORGE_CONTROLLER]
+                .into_iter()
+                .filter_map(id)
+                .collect(),
+            giant: id(GYRO_FORGE_CONTROLLER),
             hatches: hatches
                 .into_iter()
                 .enumerate()
@@ -97,9 +106,19 @@ impl CatalystSite {
                 .filter_map(|n| Some((id(&blueprint::catalyst_coil_name(n))?, n)))
                 .collect(),
             tracked: BTreeSet::new(),
+            seen: None,
             forges,
             pending: BTreeMap::new(),
         }
+    }
+
+    /// 换掉它会改变熔炉读数的方块：控制器、口、线圈和阵列。
+    pub(crate) fn minds(&self, block: BlockId) -> bool {
+        self.controllers.contains(&block)
+            || self.hatches.contains_key(&block)
+            || self.energy.contains_key(&block)
+            || self.coils.contains_key(&block)
+            || self.array == Some(block)
     }
 
     /// 蓝图 JSON，方块表缺方块时为空。
@@ -126,53 +145,7 @@ impl CatalystSite {
         rows.get_mut(&pos).is_some_and(|r| r.unit.toggle_node(node))
     }
 
-    /// 在结构复检完成后更新熔炉。`formed` 回答某个控制器位置当前成形的结构。
-    pub fn apply(
-        &mut self,
-        factory: &mut Factory,
-        world: &dyn BlockAccess,
-        events: &[WorldEvent],
-        formed: impl Fn(BlockPos) -> Option<Formed>,
-    ) {
-        let Some(controller) = self.controller else {
-            return;
-        };
-        if events.is_empty() {
-            return;
-        }
-        let mut removed = BTreeSet::new();
-        for event in events {
-            match *event {
-                WorldEvent::BlockChanged { pos, old, new } => {
-                    if old == controller && new != controller {
-                        self.tracked.remove(&pos);
-                        removed.insert(pos);
-                    }
-                    if new == controller {
-                        self.tracked.insert(pos);
-                    }
-                }
-                WorldEvent::ChunkLoaded(c)
-                    if mw_world::chunk_may_have(world, c, |b| b == controller) =>
-                {
-                    for x in 0..CHUNK_SIZE {
-                        for y in 0..CHUNK_SIZE {
-                            for z in 0..CHUNK_SIZE {
-                                let p = c.origin().offset([x, y, z]);
-                                if world.block(p) == Some(controller) {
-                                    self.tracked.insert(p);
-                                }
-                            }
-                        }
-                    }
-                }
-                _ => {}
-            }
-        }
-        self.refresh(factory, world, &removed, formed);
-    }
-
-    fn refresh(
+    pub(crate) fn refresh(
         &mut self,
         factory: &mut Factory,
         world: &dyn BlockAccess,
@@ -203,14 +176,14 @@ impl CatalystSite {
                     power = Some((p, tier));
                 }
             }
-            let array = info.cells.iter().any(|&p| {
-                let block = world.block(p);
-                block.is_some() && block == self.array
-            });
-            let coil = info
-                .cells
-                .iter()
-                .find_map(|&p| self.coils.get(&world.block(p)?).copied());
+            let (mut array, mut coil) = (false, None);
+            for block in info.cells.iter().filter_map(|&p| world.block(p)) {
+                array |= Some(block) == self.array;
+                // 混用时按最低的那块算。
+                if let Some(&tier) = self.coils.get(&block) {
+                    coil = Some(coil.map_or(tier, |low: u8| low.min(tier)));
+                }
+            }
             let row = rows.entry(pos).or_insert_with(|| {
                 let mut row = Row::new(power.map_or(6, |(_, t)| t));
                 row.unit.set_array(array);
@@ -225,6 +198,8 @@ impl CatalystSite {
             row.unit.set_array(array);
             // 区块流出时读不到线圈，保留原来的档位。
             row.coil = coil.unwrap_or(row.coil);
+            let giant = self.giant.is_some() && world.block(pos) == self.giant;
+            row.set_body(giant);
             for (hatch, at) in row.hatches.iter_mut().zip(hatches) {
                 // 区块流出时读不到口方块，保留原来记下的位置。
                 if at.is_some() {

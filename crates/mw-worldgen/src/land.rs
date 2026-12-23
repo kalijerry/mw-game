@@ -69,6 +69,8 @@ pub struct Land {
     leaves: [BlockId; 3],
     /// 赤杉原木。
     log_redwood: BlockId,
+    /// 能刮出树脂的树干段。
+    pub log_resin: BlockId,
     /// 树叶，下标：赤杉、紫冠、金叶、雨林。
     extra_leaves: [BlockId; 4],
 }
@@ -102,6 +104,7 @@ impl Land {
             )?;
         }
         let log_redwood = adder.add(reg, "log_redwood", solid(1200))?;
+        let log_resin = adder.add(reg, "log_resin", solid(1200))?;
         let mut extra_leaves = [mw_world::AIR; 4];
         for (slot, n) in extra_leaves
             .iter_mut()
@@ -125,6 +128,7 @@ impl Land {
             logs,
             leaves,
             log_redwood,
+            log_resin,
             extra_leaves,
         })
     }
@@ -144,6 +148,7 @@ impl Land {
             || self.leaves.contains(&id)
             || self.extra_leaves.contains(&id)
             || id == self.log_redwood
+            || id == self.log_resin
     }
 
     /// 该树种的（原木，树叶）。橡树用调色板里最早的两个方块，由调用方给出。

@@ -2,7 +2,7 @@
 
 use mw_factory_host::FactoryState;
 use mw_mod_logistics::site::Containers;
-use mw_mod_structure::{star_forge_blueprint, Slot, STAR_FORGE_ID, STAR_FORGE_ROTORS};
+use mw_mod_structure::{star_forge_blueprint, Slot, STAR_FORGE_ID, TURNINGS};
 use mw_world::{BlockPos, BlockRegistry, Chunk, World, AIR};
 use std::collections::BTreeSet;
 
@@ -17,10 +17,13 @@ fn the_whole_forge_forms_and_breaks() {
     let forge = star_forge_blueprint(&reg).expect("默认方块表应含熔星炉的全部方块");
     assert_eq!(forge.id, STAR_FORGE_ID);
     // 整机十万格以上，成形后才出现的斜环也算在内。
-    let turning: usize = STAR_FORGE_ROTORS
+    let turning = TURNINGS[0];
+    let turning: usize = turning
+        .rotors
         .iter()
         .map(|r| {
-            r.cells(&reg)
+            turning
+                .cells(r, &reg)
                 .expect("默认方块表应含转动部分的全部方块")
                 .len()
         })

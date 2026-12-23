@@ -10182,6 +10182,30 @@
       "sway": true,
       "texture": "crop_chili_s4"
     },
+    "base:crop_fiber_s1": {
+      "model": "cross",
+      "render": "cutout",
+      "sway": true,
+      "texture": "crop_fiber_s1"
+    },
+    "base:crop_fiber_s2": {
+      "model": "cross",
+      "render": "cutout",
+      "sway": true,
+      "texture": "crop_fiber_s2"
+    },
+    "base:crop_fiber_s3": {
+      "model": "cross",
+      "render": "cutout",
+      "sway": true,
+      "texture": "crop_fiber_s3"
+    },
+    "base:crop_fiber_s4": {
+      "model": "cross",
+      "render": "cutout",
+      "sway": true,
+      "texture": "crop_fiber_s4"
+    },
     "base:crop_maize_s1": {
       "model": "cross",
       "render": "cutout",
@@ -18442,6 +18466,16 @@
         "front": "tech_hull_machine_target_crystal_t3",
         "side": "tech_hull_machine_target_crystal_t3",
         "up": "tech_hull_top_t3"
+      },
+      "model": "faces"
+    },
+    "base:gyro_forge_controller": {
+      "emission": 0.35,
+      "faces": {
+        "down": "tech_hull_top",
+        "front": "tech_hull_control_flame_violet",
+        "side": "tech_hull_control_flame_violet",
+        "up": "tech_hull_top"
       },
       "model": "faces"
     },
@@ -51512,7 +51546,14 @@
     "base:wild_fiber_grass": {
       "model": "cross",
       "render": "cutout",
+      "sway": true,
       "texture": "wild_fiber_grass"
+    },
+    "base:wild_fiber_grass_cut": {
+      "model": "cross",
+      "render": "cutout",
+      "sway": true,
+      "texture": "wild_fiber_grass_cut"
     },
     "base:wild_fruit": {
       "model": "cross",

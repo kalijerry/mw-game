@@ -164,3 +164,53 @@ fn a_wild_berry_bush_is_picked_with_the_use_key() {
     let picked = g.registry().lookup("base:wild_berry_bush_picked");
     assert_eq!(g.block(at), picked);
 }
+
+#[test]
+fn fiber_grass_is_cut_dug_up_and_a_resin_log_scraped() {
+    let mut g = VoxelGame::open_with_packs(
+        &Default::default(),
+        None,
+        101,
+        cfg(),
+        Default::default(),
+        PackConfig::default(),
+    )
+    .unwrap();
+    settle(&mut g);
+    let items = g.chests().items().clone();
+    let feet = g.player().body.pos;
+    let at = BlockPos::new(
+        feet.x.floor() as i32 + 2,
+        feet.y.floor() as i32,
+        feet.z.floor() as i32,
+    );
+    let block = |g: &VoxelGame, name: &str| g.registry().lookup(name).unwrap();
+    let mut inv = PlayerInv::new();
+    let one = |key: &str| Some(ItemStack::new(items.id(key).unwrap(), 1));
+    inv.inv.set(1, one("tool_transplant_spade"));
+    inv.inv.set(2, one("tool_scraper"));
+    let mut use_on = |g: &mut VoxelGame, name: &str, slot| {
+        let id = block(g, name);
+        g.set_block(at, id).unwrap();
+        aim_at(g, at);
+        let mut s = Survival {
+            inv: &mut inv,
+            items: &items,
+            mode: Mode::Survival,
+        };
+        for (slot_key, use_pressed) in [(Some(slot), false), (None, true)] {
+            let input = FrameInput {
+                slot_key,
+                use_pressed,
+                ..FrameInput::default()
+            };
+            g.frame_with(&input, 0.016, &mut s);
+        }
+    };
+    use_on(&mut g, "base:wild_fiber_grass", 0);
+    assert_eq!(g.block(at), Some(block(&g, "base:wild_fiber_grass_cut")));
+    use_on(&mut g, "base:wild_fiber_grass_cut", 1);
+    assert_eq!(g.block(at), Some(AIR));
+    use_on(&mut g, "base:log_resin", 2);
+    assert_eq!(g.block(at), Some(block(&g, "base:log_resin")));
+}

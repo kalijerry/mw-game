@@ -1,11 +1,8 @@
-//! 联机事件与场景只读投影的类型转换。
+//! 联机的连接状态徽标和死亡提示。
 use super::Play;
 use crate::overlay::NetBadgeKind;
-use mw_net::{SceneDrop, WildlifeView};
 use mw_net::{SessionState, Transport};
-use mw_net_glue::{remote_actor, scene_drop};
 use mw_ui::i18n::{tr, tr_args};
-use mw_world::{Chunk, ChunkPos};
 
 impl Play {
     pub(super) fn apply_net_state(&mut self, state: SessionState) {
@@ -71,32 +68,6 @@ impl Play {
                 self.sync_cursor();
             }
         }
-    }
-
-    pub(super) fn install_scene(
-        &mut self,
-        pos: ChunkPos,
-        revision: u64,
-        chunk: Chunk,
-        drops: Vec<SceneDrop>,
-    ) {
-        if self.game.apply_remote_scene_for_box(
-            pos,
-            revision,
-            chunk,
-            drops.into_iter().map(scene_drop),
-            self.vui.open_box_pos(),
-        ) {
-            self.remote_inv.chest_dirty = true;
-        }
-    }
-    pub(super) fn install_wildlife(&mut self, view: WildlifeView) {
-        self.game.apply_remote_wildlife(
-            view.serial,
-            view.revision,
-            view.env,
-            view.actors.into_iter().map(remote_actor),
-        );
     }
 }
 
