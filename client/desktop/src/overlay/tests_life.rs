@@ -156,3 +156,14 @@ fn lava_veil_draws_when_head_in_lava() {
     info.in_lava = true;
     assert!(count(&info) > clear, "熔岩遮罩应额外绘制全屏橙红层");
 }
+
+#[test]
+fn gravity_command_switches_feel_behind_cheats() {
+    let (mut o, mut g, mut u) = rig();
+    assert!(say(&mut o, &mut g, &mut u, "/gravity 32").contains("/cheats on"));
+    say(&mut o, &mut g, &mut u, "/cheats on");
+    assert!(say(&mut o, &mut g, &mut u, "/gravity").contains("32"));
+    assert!(say(&mut o, &mut g, &mut u, "/gravity").contains("20"));
+    assert!(say(&mut o, &mut g, &mut u, "/gravity 32").contains("32"));
+    assert!(say(&mut o, &mut g, &mut u, "/gravity 20").contains("20"));
+}
