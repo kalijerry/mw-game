@@ -11,9 +11,10 @@ use mw_command::Area;
 #[cfg(feature = "factory")]
 use mw_crew::Haul;
 use mw_crew::{nearest_depot, plan, survey_top, Job, Outcome, Site, Stall, Task};
-use mw_crew::{DEPOT_BLOCK, SURVEY_DEPTH};
+use mw_crew::{Robots, BUILDER_ITEM, CARRIER_ITEM, DEPOT_BLOCK, SURVEY_DEPTH};
 use mw_items::{ItemId, ItemStack};
-use mw_world::{BlockPos, BlockRegistry, AIR, UNBREAKABLE};
+use mw_player::CellVec;
+use mw_world::{BlockPos, BlockRegistry, Coord, AIR, UNBREAKABLE};
 
 /// 工程单位要提示玩家的事。
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -26,7 +27,7 @@ pub enum CrewNotice {
 
 impl VoxelGame {
     /// 指挥台附近的工程仓。
-    pub fn find_depot(&self, post: [i32; 3]) -> Option<[i32; 3]> {
+    pub fn find_depot(&self, post: [Coord; 3]) -> Option<[Coord; 3]> {
         let depot = self.registry.lookup(DEPOT_BLOCK)?;
         nearest_depot(post, |p| {
             self.block(BlockPos::new(p[0], p[1], p[2])) == Some(depot)
@@ -36,7 +37,7 @@ impl VoxelGame {
     /// 对若干区域下命令，返回新增的格数。`material` 是放置时用的物品。
     pub fn crew_order(
         &mut self,
-        depot: [i32; 3],
+        depot: [Coord; 3],
         marks: &[(Area, Job)],
         material: Option<ItemId>,
     ) -> usize {
@@ -156,7 +157,7 @@ impl Local<'_, '_> {
             return Outcome::Unloaded;
         };
         let solid = self.game.registry.def(now).is_some_and(|d| d.solid);
-        if solid || body.overlaps_cell(glam::IVec3::new(at.x, at.y, at.z)) {
+        if solid || body.overlaps_cell(CellVec::new(at.x, at.y, at.z)) {
             return Outcome::Skip;
         }
         let none = Outcome::Stall(Stall::NoMaterial);
@@ -200,7 +201,19 @@ impl Local<'_, '_> {
 }
 
 impl Site for Local<'_, '_> {
-    fn standable(&self, [x, y, z]: [i32; 3]) -> bool {
+    fn robots(&mut self) -> Robots {
+        let Some(chest) = self.game.chest_at(self.depot) else {
+            return Robots::default();
+        };
+        let chest = chest.read().unwrap_or_else(|e| e.into_inner());
+        let count = |name| chest.items.id(name).map_or(0, |i| chest.count_of(i.0));
+        Robots {
+            air: count(CARRIER_ITEM),
+            ground: count(BUILDER_ITEM),
+        }
+    }
+
+    fn standable(&self, [x, y, z]: [Coord; 3]) -> bool {
         let solid = |y| {
             let id = self.game.block(BlockPos::new(x, y, z))?;
             Some(self.game.registry.def(id).is_some_and(|d| d.solid))

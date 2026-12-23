@@ -9,6 +9,7 @@ use super::terrain::bulk::ChunkEdits;
 use super::terrain::{TerrainSnapshot, TERRAIN_ID};
 use anyhow::{anyhow, bail, ensure, Context, Result};
 use mw_actions::reach::{block_reach, check_reach};
+use mw_coord::Coord;
 use mw_fleet::{Fleet, Heading, Kit, SpaceKey};
 use mw_mod_player::PlayerRead;
 use mw_session::{Digest, OpId, PlayerId};
@@ -50,7 +51,7 @@ fn apply(
     let player = who.0;
     st.ensure_player(player, ticket, now)?;
     let pose = st.player_pose(player).context("刚进场，再点一次")?;
-    let feet = pose.feet;
+    let feet = pose.feet.map(|v| v as f32);
     let eye_h = if pose.crouching { CROUCH_EYE } else { EYE };
     let eye = [feet[0], feet[1] + eye_h, feet[2]];
     let key = SpaceKey(id);
@@ -73,13 +74,13 @@ fn apply(
                 return park(st, who, key);
             }
             yard.seat(key, player, game_now);
-            Ok(receipt(st, seat.map(|v| v.floor() as i32)))
+            Ok(receipt(st, seat.map(|v| v.floor() as Coord)))
         }
         2 => {
             if let Some(yard) = st.decks.yard.as_mut() {
                 yard.leave(player);
             }
-            Ok(receipt(st, feet.map(|v| v.floor() as i32)))
+            Ok(receipt(st, feet.map(|v| v.floor() as Coord)))
         }
         4 => {
             check_reach(eye, pos, block_reach() + 1.0).map_err(|_| anyhow!("太远了"))?;
@@ -95,7 +96,7 @@ fn apply(
 }
 
 /// 回执里的区块和计数只作参考，客户端以下一次位置查询看到的为准。
-pub(super) fn receipt(st: &AuthorityState, at: [i32; 3]) -> CommandReceipt {
+pub(super) fn receipt(st: &AuthorityState, at: [Coord; 3]) -> CommandReceipt {
     CommandReceipt {
         chunk: super::command::chunk_of_block(&at),
         revision: st.decks.revision(),

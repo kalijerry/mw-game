@@ -51,46 +51,57 @@ pub fn button_state(out: &mut DrawList, rect: Rect, label: &str, state: ButtonSt
     let active_hover = state.hover && state.enabled;
     let active_press = state.pressed && state.enabled;
     let highlight = state.enabled && (active_hover || active_press || state.active);
-    if let Some(p) = out.look.palette() {
-        if out.look.flat() {
-            let bg = if !state.enabled || state.active {
-                p.band
-            } else if active_press {
-                p.well
-            } else if active_hover {
-                p.well_hover
+    let elem = if !state.enabled {
+        "button_disabled"
+    } else if active_press {
+        "button_pressed"
+    } else if state.active || active_hover {
+        "button_hover"
+    } else {
+        "button"
+    };
+    out.skin(elem, rect, |out| {
+        if let Some(p) = out.look.palette() {
+            if out.look.flat() {
+                let bg = if !state.enabled || state.active {
+                    p.band
+                } else if active_press {
+                    p.well
+                } else if active_hover {
+                    p.well_hover
+                } else {
+                    p.button
+                };
+                let border = if highlight { p.accent } else { p.border };
+                let width = if highlight { 2.0 } else { 1.0 };
+                out.fill(rect, bg);
+                out.frame(rect, border, width);
             } else {
-                p.button
+                if active_press {
+                    pressed(out, rect, RAISED);
+                } else {
+                    raised(out, rect, RAISED);
+                }
+                if highlight {
+                    out.frame(rect.inset(2.0), p.accent, 2.0);
+                }
+            }
+        } else {
+            let bg = if !state.enabled {
+                SLOT
+            } else if active_press {
+                PANEL_EDGE
+            } else if state.active || active_hover {
+                PANEL_LIGHT
+            } else {
+                SLOT
             };
-            let border = if highlight { p.accent } else { p.border };
-            let width = if highlight { 2.0 } else { 1.0 };
+            let border = if highlight { ACCENT } else { PANEL_EDGE };
+            let width = if state.enabled { 2.0 } else { 1.0 };
             out.fill(rect, bg);
             out.frame(rect, border, width);
-        } else {
-            if active_press {
-                pressed(out, rect, RAISED);
-            } else {
-                raised(out, rect, RAISED);
-            }
-            if highlight {
-                out.frame(rect.inset(2.0), p.accent, 2.0);
-            }
         }
-    } else {
-        let bg = if !state.enabled {
-            SLOT
-        } else if active_press {
-            PANEL_EDGE
-        } else if state.active || active_hover {
-            PANEL_LIGHT
-        } else {
-            SLOT
-        };
-        let border = if highlight { ACCENT } else { PANEL_EDGE };
-        let width = if state.enabled { 2.0 } else { 1.0 };
-        out.fill(rect, bg);
-        out.frame(rect, border, width);
-    }
+    });
     let color = if !state.enabled {
         TEXT_DIM
     } else if state.active {
@@ -118,11 +129,13 @@ pub fn tab(out: &mut DrawList, rect: Rect, label: &str, active: bool, hover: boo
     } else {
         (SLOT, PANEL_EDGE, 1.0, TEXT_DIM)
     };
-    out.fill(rect, bg);
-    out.frame(rect, border, border_w);
-    if active && rect.h >= 3.0 {
-        out.fill(Rect::new(rect.x, rect.bottom() - 3.0, rect.w, 3.0), ACCENT);
-    }
+    out.skin(if active { "tab_active" } else { "tab" }, rect, |out| {
+        out.fill(rect, bg);
+        out.frame(rect, border, border_w);
+        if active && rect.h >= 3.0 {
+            out.fill(Rect::new(rect.x, rect.bottom() - 3.0, rect.w, 3.0), ACCENT);
+        }
+    });
     out.text(
         rect.x + rect.w / 2.0,
         rect.y + (rect.h - TEXT_SIZE) / 2.0,

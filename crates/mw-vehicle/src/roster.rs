@@ -15,6 +15,8 @@ pub const LONGEST: i32 = 192;
 pub const ROOMIEST: i64 = 1 << 21;
 /// 离原点多远以内算得准，格。更远时由宿主把原点挪过来。
 pub const FARTHEST: f64 = 262_144.0;
+/// 无核心下落体停稳后的休眠等待时长（秒），加速回收刚体配额。
+const LOOSE_SLEEP_SECS: f32 = 0.15;
 
 /// 为什么没有照办。这时什么都没变。
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -36,28 +38,20 @@ pub enum Refuse {
 fn check_size(grid: &Grid) -> Result<(), Refuse> {
     let (lo, hi) = grid.bounds().ok_or(Refuse::Empty)?;
     let size: [i64; 3] = std::array::from_fn(|i| i64::from(hi[i]) - i64::from(lo[i]) + 1);
-    let far = lo.iter().chain(&hi).any(|v| v.abs() > 4 * LONGEST);
-    if far
+    let too_big = lo.iter().chain(&hi).any(|v| v.abs() > 4 * LONGEST)
         || size.iter().any(|&s| s > i64::from(LONGEST))
-        || size.iter().product::<i64>() > ROOMIEST
-    {
-        return Err(Refuse::TooBig);
-    }
-    Ok(())
+        || size.iter().product::<i64>() > ROOMIEST;
+    (!too_big).then_some(()).ok_or(Refuse::TooBig)
 }
 
 fn check_cell(c: &Cell) -> Result<(), Refuse> {
-    let fine = c.mass.is_finite() && c.mass >= 0.0 && c.mass < 1e4 && c.toughness >= 0.0;
-    fine.then_some(()).ok_or(Refuse::BadCell)
+    c.is_valid().then_some(()).ok_or(Refuse::BadCell)
 }
 
 fn check_grid(grid: &Grid) -> Result<(), Refuse> {
     check_size(grid)?;
     grid.iter().try_for_each(|(_, c)| check_cell(c))?;
-    if !grid.is_body() {
-        return Err(Refuse::Empty);
-    }
-    Ok(())
+    grid.is_body().then_some(()).ok_or(Refuse::Empty)
 }
 
 fn check_pose(p: &Pose) -> Result<(), Refuse> {
@@ -92,9 +86,7 @@ impl World {
     fn add_with(&mut self, grid: Grid, pose: &Pose, loose: bool) -> Result<CraftId, Refuse> {
         check_grid(&grid)?;
         check_pose(pose)?;
-        if !grid.is_whole() {
-            return Err(Refuse::Apart);
-        }
+        grid.is_whole().then_some(()).ok_or(Refuse::Apart)?;
         Ok(self.insert(grid, pose, loose))
     }
 
@@ -106,7 +98,11 @@ impl World {
         if loose {
             builder = builder.lock_rotations();
         }
-        let handle = self.bodies.insert(builder.build());
+        let mut body = builder.build();
+        if loose {
+            body.activation_mut().time_until_sleep = LOOSE_SLEEP_SECS;
+        }
+        let handle = self.bodies.insert(body);
         let id = CraftId(self.next);
         self.next += 1;
         self.crafts
@@ -188,15 +184,11 @@ impl World {
             .iter()
             .filter_map(|(_, c)| c.as_ref())
             .try_for_each(check_cell)?;
-        let mut undo = Vec::with_capacity(changes.len());
-        for &(at, cell) in changes {
-            undo.push((at, craft.grid.put(at, cell)));
-        }
+        let undo = craft.grid.edit_many(changes);
         if !craft.grid.is_empty() {
             if let Err(e) = check_size(&craft.grid) {
-                for (at, was) in undo.into_iter().rev() {
-                    craft.grid.put(at, was);
-                }
+                let back: Vec<_> = undo.into_iter().rev().collect();
+                craft.grid.edit_many(&back);
                 return Err(e);
             }
         }
@@ -257,9 +249,10 @@ impl World {
     /// 载具不存在，或姿态里有不正常的数。
     pub fn set_pose(&mut self, id: CraftId, pose: &Pose) -> Result<(), Refuse> {
         check_pose(pose)?;
-        if !self.crafts.contains_key(&id) {
-            return Err(Refuse::Missing);
-        }
+        self.crafts
+            .contains_key(&id)
+            .then_some(())
+            .ok_or(Refuse::Missing)?;
         self.place(id, pose);
         Ok(())
     }

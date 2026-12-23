@@ -6,6 +6,7 @@ use crate::game::VoxelGame;
 use glam::Vec3;
 use mw_forge_ring::GardenRing;
 use mw_motion::Time;
+use mw_player::cell_at;
 use mw_player::Carried;
 use mw_ring::RingShape;
 use mw_space_store::SpaceKey;
@@ -13,7 +14,7 @@ use mw_space_walk::{ring_shape_of, Ring, SurfaceConstraint};
 use mw_world::{BlockPos, BlockRegistry};
 
 /// 显式真空/轨道大环在附加数据扩展行里的持久化标记。
-pub(in crate::spaces) const VACUUM_TAG: &str = "ring_gravity vacuum";
+pub(in crate::spaces) const VACUUM_TAG: &str = mw_space_walk::RING_VACUUM_TAG;
 
 impl SpaceHost {
     /// 指定大环所处的外层重力加速度：显式真空/轨道环为零，主世界环取传入的地表重力。
@@ -244,7 +245,7 @@ impl VoxelGame {
                 .spaces
                 .stash
                 .map_or(self.player.body.pos, |s| s.inner.pos);
-            let under = (feet - glam::DVec3::Y * 0.05).floor().as_ivec3();
+            let under = cell_at(feet - glam::DVec3::Y * 0.05);
             let space = self.dim.spaces.spaces.get(key)?;
             let id = space.get(BlockPos::new(under.x, under.y, under.z));
             self.registry

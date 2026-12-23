@@ -44,11 +44,13 @@ pub enum Sensor {
     Mob,
     /// 定时脉冲，内容是周期秒数的下标。
     Clock(u8),
+    /// 靶块：被箭射中后接通一小段时间。
+    Target,
 }
 
 impl Sensor {
     /// 全部种类与设置，以及对应的方块短名。每种的第一项是放下时的样子。
-    pub(crate) const ALL: [(Self, &'static str); 11] = [
+    pub(crate) const ALL: [(Self, &'static str); 12] = [
         (Self::Daylight { inverted: false }, "daylight_sensor"),
         (
             Self::Daylight { inverted: true },
@@ -63,6 +65,7 @@ impl Sensor {
         (Self::Clock(3), "clock_block_10"),
         (Self::Clock(4), "clock_block_30"),
         (Self::Clock(5), "clock_block_60"),
+        (Self::Target, "target_block"),
     ];
 
     /// 这一种放下时的样子，各种设置共用它的贴图。
@@ -94,6 +97,8 @@ impl Sensor {
             })
         };
         let on = match self {
+            // 靶块看自己有没有刚被射中，见 [`Site::sensor_level`]。
+            Self::Target => false,
             Self::Daylight { inverted } => senses.night == inverted,
             Self::Moon => return senses.moon % 8 + 1,
             Self::Player => near(&senses.players, PLAYER_RADIUS),
@@ -141,6 +146,7 @@ impl Site {
     /// `cell` 上的传感器在第 `step` 步该送出的强度，那一格不是传感器时为 `None`。
     pub(crate) fn sensor_level(&self, cell: Cell, step: u64) -> Option<u8> {
         match self.shown.get(&cell)?.piece {
+            Piece::Sensor(Sensor::Target) if self.buttons.contains_key(&cell) => Some(MAX_LEVEL),
             Piece::Sensor(s) => Some(s.level(cell, &self.senses, step)),
             _ => None,
         }

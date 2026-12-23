@@ -7,6 +7,7 @@ use crate::authority::exec::execute_command;
 use crate::authority::handoff::HandoffLog;
 use crate::dimension::DimScope;
 use mw_actions::BREAK_NO_DROP;
+use mw_coord::{coord, Coord};
 use mw_fleet::DeckEdit;
 use mw_session::OpId;
 use mw_space_store::SpaceKey;
@@ -27,11 +28,14 @@ struct Site {
 }
 
 impl Site {
-    fn new(blocks: &[[i32; 3]]) -> Result<Self> {
+    fn new(blocks: &[[Coord; 3]]) -> Result<Self> {
         let mut rig = rig(&[], blocks)?;
+        // 租约按运行时钟算；测试里停住钟，机器再忙也不会过期。
+        rig.st.started.set_paused(true);
+        let now = rig.st.started.elapsed().as_millis() as u64;
         let log = tempfile::tempdir()?;
         rig.st.handoff = Some(HandoffLog::open(log.path())?);
-        rig.st.admit_player(ME, None, [0.5, 1.0, 0.5], 0);
+        rig.st.admit_player(ME, None, [0.5, 1.0, 0.5], now);
         let mut all = Registry::new();
         all.register(BlockDef::solid("base:stone", 1)).unwrap();
         let items = mw_sandbox::builtin().unwrap().0;
@@ -45,17 +49,17 @@ impl Site {
         })
     }
 
-    fn at(&self, by: [i32; 3]) -> [i32; 3] {
-        let base = self.rig.start.map(|v| v.floor() as i32);
+    fn at(&self, by: [Coord; 3]) -> [Coord; 3] {
+        let base = self.rig.start.map(|v| v.floor() as Coord);
         [0, 1, 2].map(|i| base[i] + by[i])
     }
 
     /// 改离起点这么远的一格，沿环的坐标多写 `laps` 圈。被拒时返回给玩家看的话。
-    fn edit(&mut self, by: [i32; 3], laps: i32, put: bool) -> Result<(), String> {
+    fn edit(&mut self, by: [Coord; 3], laps: i32, put: bool) -> Result<(), String> {
         let [x, y, z] = self.at(by);
         let cmd = AuthorityCommand::Deck(DeckEdit {
             space: self.rig.space,
-            pos: [x + 480 * laps, y, z],
+            pos: [x + coord(480 * laps), y, z],
             face: if put { TOP } else { BREAK_NO_DROP },
             put: put.then_some((0, mw_world::LOOK_NONE)),
         });
@@ -75,11 +79,11 @@ impl Site {
         }
     }
 
-    fn dig(&mut self, by: [i32; 3], laps: i32) -> Result<(), String> {
+    fn dig(&mut self, by: [Coord; 3], laps: i32) -> Result<(), String> {
         self.edit(by, laps, false)
     }
 
-    fn block(&self, by: [i32; 3]) -> BlockId {
+    fn block(&self, by: [Coord; 3]) -> BlockId {
         let [x, y, z] = self.at(by);
         let ring = self.rig.st.decks.ring(SpaceKey(self.rig.space));
         ring.unwrap().1.get(BlockPos::new(x, y, z))

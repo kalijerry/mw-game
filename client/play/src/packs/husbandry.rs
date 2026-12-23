@@ -8,9 +8,9 @@ use crate::packs::husbandry_data::{
     actor_regs, FODDER_ITEM, HUSBANDRY_DOMAIN, HUSBANDRY_PACK_ID, LEGACY_PENS_DOMAIN, TROUGH_BLOCK,
 };
 use crate::packs::husbandry_host::{format_look_actor, format_look_block, CtxHost};
-use glam::IVec3;
 use mw_items::{Catalog, DataError, ItemRegistry};
 use mw_mod_husbandry::host::{hunt_yield, HusbandryHost, TroughUse, RAW_MEAT_ITEM};
+use mw_player::CellVec;
 use mw_runtime::local::Interval;
 use mw_runtime::StateStore;
 use mw_world::{BlockAccess, BlockId, BlockPos, BlockRegistry, Registry, World, WorldEvent};
@@ -113,7 +113,7 @@ impl GameplayPack for HusbandryPack {
     fn on_use_block(
         &mut self,
         pos: BlockPos,
-        _normal: IVec3,
+        _normal: CellVec,
         ctx: &mut PackContext<'_>,
     ) -> InteractionOutcome {
         let Some(name) = ctx
@@ -124,7 +124,7 @@ impl GameplayPack for HusbandryPack {
             return InteractionOutcome::Ignored;
         };
         if name != TROUGH_BLOCK {
-            return InteractionOutcome::Ignored;
+            return super::husbandry_hive::take_hive(pos, ctx);
         }
         let key = [pos.x, pos.y, pos.z];
         let now = ctx.now_ms;

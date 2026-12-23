@@ -7,7 +7,7 @@ use mw_network::authority::{
     AuthorityConfig, AuthorityGrants, AuthorityService,
 };
 use mw_network::{identity::Identity, netsim, Server};
-use mw_world::{BlockDef, BlockPos, BlockRegistry, ChunkPos, Registry};
+use mw_world::{BlockDef, BlockPos, BlockRegistry, ChunkPos, Coord, Registry};
 use mw_worldgen::Palette;
 use std::{collections::BTreeSet, num::NonZeroU32, path::Path, sync::Arc, time::Duration};
 
@@ -21,7 +21,7 @@ pub fn env<T: std::str::FromStr>(name: &str, default: T) -> T {
 }
 
 /// 和开服工具一样建世界，方块表是完整的两千多种：只登记地形方块会把线上数据量低估上百倍。
-fn world(dir: &Path) -> (Arc<Registry>, [i32; 3]) {
+fn world(dir: &Path) -> (Arc<Registry>, [Coord; 3]) {
     let spawn = mw_network::authority::create_world(dir, SEED).unwrap();
     let names = mw_save::read_world_meta(dir).unwrap().names;
     let mut reg = Registry::new();

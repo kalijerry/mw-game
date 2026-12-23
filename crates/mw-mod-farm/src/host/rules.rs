@@ -3,7 +3,7 @@
 
 use super::book::WaterBook;
 use super::crops::field_table;
-use super::light::{has_adjacent_water, has_growth_light};
+use super::light::has_adjacent_water;
 use super::sapling::Saplings;
 use super::save::{decode, encode};
 use super::site::{block_of, pos_of, rain_window, SharedSite};
@@ -139,6 +139,11 @@ impl FarmHost {
         self.site.set_wet_zones(zones);
     }
 
+    /// 换掉仪式等划出的丰收区域。
+    pub fn set_bounty_zones(&mut self, zones: Vec<([Coord; 3], u32)>) {
+        self.site.set_bounty_zones(zones);
+    }
+
     /// 标记区块的灌溉范围可能变了（区块载入、水的增减）。
     pub fn mark_dirty(&mut self, chunk: ChunkPos) {
         self.book.dirty.insert(chunk);
@@ -189,7 +194,7 @@ impl FarmHost {
             }
             let crop_pos = at.offset([0, 1, 0]);
             if wanted && grid.chunk(crop_pos.chunk()).is_some() {
-                self.site.set_lit(at, has_growth_light(grid, crop_pos));
+                self.site.set_lit(at, self.crop_lit(grid, env, crop_pos));
             }
         }
         self.farm
@@ -250,7 +255,7 @@ impl FarmHost {
             .sample(grid, &self.site, pos, time, Some(&WaterChanges::new()));
         let crop_pos = pos.offset([0, 1, 0]);
         if grid.chunk(crop_pos.chunk()).is_some() {
-            self.site.set_lit(pos, has_growth_light(grid, crop_pos));
+            self.site.set_lit(pos, self.crop_lit(grid, env, crop_pos));
         }
         self.farm.advance(now);
         self.site.settle();

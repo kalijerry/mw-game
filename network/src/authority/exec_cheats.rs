@@ -8,6 +8,7 @@ use super::srv_cmd::{ServerCommandOutcome, ServerCommandReceipt};
 use super::state::AuthorityState;
 use anyhow::{anyhow, ensure, Context, Result};
 use mw_cheats::{Cheat, Done, GameMode, Motion, RingCmd};
+use mw_coord::Coord;
 use mw_mod_player::{Mode, Op};
 use mw_mod_vitals::Intent as VitalsIntent;
 use mw_runtime::action::{Domain, Stage};
@@ -84,7 +85,7 @@ pub(super) fn run(
             Ok(reply(&Done::Applied(Cheat::Cheats(Some(on)))))
         }
         Cheat::Vehicle(kind) => {
-            let at = feet(st, player)?.map(|v| v.floor() as i32);
+            let at = feet(st, player)?.map(|v| v.floor() as Coord);
             let receipt = reply(&done);
             st.stock_vehicle(((who.0, who.1, who.3), &receipt.encode()?), kind, at)?;
             Ok(receipt)
@@ -93,6 +94,8 @@ pub(super) fn run(
             let at = feet(st, player)?.map(f64::from);
             let receipt = reply(&done);
             st.stock_ring(((who.0, who.1, who.3), &receipt.encode()?), at)?;
+            // 调试构建里铺环可能耗时超过位置租约，但模拟线程自身被占用期间无法处理心跳。
+            st.renew_lease(player);
             Ok(receipt)
         }
         Cheat::Ring(RingCmd::Clear) => {
@@ -221,7 +224,7 @@ fn heal(st: &mut AuthorityState, who: Who, n: Option<u32>) -> Result<ServerComma
 
 /// 主世界在有领地包时记进领地域（与单机一致），其余维度记进路标域。
 fn set_home(st: &mut AuthorityState, player: PlayerId) -> Result<()> {
-    let [x, y, z] = feet(st, player)?.map(|v| v.floor() as i32);
+    let [x, y, z] = feet(st, player)?.map(|v| v.floor() as Coord);
     let dim = st.dims.current(player).dim.clone();
     if dim.is_main() {
         let now = st.world.now_ms();
@@ -233,7 +236,7 @@ fn set_home(st: &mut AuthorityState, player: PlayerId) -> Result<()> {
     w.set_home(player.0, dim.as_str(), [x, y, z])
 }
 
-fn home(st: &AuthorityState, player: PlayerId) -> Option<[i32; 3]> {
+fn home(st: &AuthorityState, player: PlayerId) -> Option<[Coord; 3]> {
     let dim = st.dims.current(player).dim.clone();
     match st.claims.as_ref().filter(|_| dim.is_main()) {
         Some(claims) => claims.home(player),

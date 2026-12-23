@@ -3,10 +3,11 @@
 //! 全序键为 `(tier_asc, priority_hash_desc, cell_z, cell_x)`，层级顺序严格无环，
 //! 任意区块与区域均可在 `O(1)` 有界邻域内得出一致裁决，绝不依赖加载顺序。
 
+use crate::dungeons::{dungeon_bounds, select_dungeon_archetype, DungeonArchetype};
 use crate::huts::{select_hut_archetype, HutArchetype};
 use crate::plan::{
     candidate_in_cell, sample_metrics, ExclusionSet, SiteCandidate, SiteMetrics, Tier,
-    TOWER_VILLAGE_MIN_DIST,
+    DUNGEON_VILLAGE_MIN_DIST, TOWER_VILLAGE_MIN_DIST,
 };
 use crate::towers::{select_tower_archetype, tower_bounds, TowerArchetype};
 use crate::villages::{select_village_archetype, village_bounds, VillageArchetype};
@@ -130,6 +131,11 @@ fn proto_bounds(site_id: u64, tier: Tier, archetype: u16, anchor: [i64; 3]) -> [
             return village_bounds(arch, anchor);
         }
     }
+    if tier == Tier::Dungeon {
+        if let Some(arch) = DungeonArchetype::from_u16(archetype) {
+            return dungeon_bounds(site_id, arch, anchor);
+        }
+    }
     let (hw, below_y, above_y) = match tier {
         Tier::Wonder => (10, 4, 18),
         Tier::Village => (32, 6, 14),
@@ -137,13 +143,10 @@ fn proto_bounds(site_id: u64, tier: Tier, archetype: u16, anchor: [i64; 3]) -> [
         Tier::Dungeon => (7, 12, 6),
         Tier::Outpost => (6, 9, 16),
     };
+    let (lo_y, hi_y) = ((anchor[1] - below_y).max(2), (anchor[1] + above_y).min(248));
     [
-        [anchor[0] - hw, (anchor[1] - below_y).max(2), anchor[2] - hw],
-        [
-            anchor[0] + hw,
-            (anchor[1] + above_y).min(248),
-            anchor[2] + hw,
-        ],
+        [anchor[0] - hw, lo_y, anchor[2] - hw],
+        [anchor[0] + hw, hi_y, anchor[2] + hw],
     ]
 }
 
@@ -162,10 +165,10 @@ fn round1_admit(ctx: &PlanCtx<'_>, c: &SiteCandidate) -> Option<(SiteMetrics, u1
             break;
         }
         let hs = higher.spec();
-        let extra = if c.tier == Tier::Tower && higher == Tier::Village {
-            TOWER_VILLAGE_MIN_DIST
-        } else {
-            0
+        let extra = match (c.tier, higher) {
+            (Tier::Tower, Tier::Village) => TOWER_VILLAGE_MIN_DIST,
+            (Tier::Dungeon, Tier::Village) => DUNGEON_VILLAGE_MIN_DIST,
+            _ => 0,
         };
         let reach = hs.max_radius + hs.pad + extra;
         let x0 = padded[0].saturating_sub(reach).div_euclid(hs.cell);
@@ -199,14 +202,12 @@ fn round1_admit(ctx: &PlanCtx<'_>, c: &SiteCandidate) -> Option<(SiteMetrics, u1
     if !is_suitable(c.tier, &metrics) {
         return None;
     }
-    let arch = if c.tier == Tier::Outpost {
-        select_hut_archetype(ctx.seed, c.id, &metrics)? as u16
-    } else if c.tier == Tier::Tower {
-        select_tower_archetype(ctx.seed, c.id, c.center, &metrics)? as u16
-    } else if c.tier == Tier::Village {
-        select_village_archetype(ctx.seed, c.id, &metrics)? as u16
-    } else {
-        c.archetype
+    let arch = match c.tier {
+        Tier::Outpost => select_hut_archetype(ctx.seed, c.id, &metrics)? as u16,
+        Tier::Tower => select_tower_archetype(ctx.seed, c.id, c.center, &metrics)? as u16,
+        Tier::Village => select_village_archetype(ctx.seed, c.id, &metrics)? as u16,
+        Tier::Dungeon => select_dungeon_archetype(ctx.seed, c.id, c.center, &metrics)? as u16,
+        Tier::Wonder => c.archetype,
     };
     Some((metrics, arch))
 }

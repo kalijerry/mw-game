@@ -9,6 +9,7 @@ pub(super) const COPPER: HallPrint = HallPrint {
     terminal: [2, 1, 1],
     last: [50, 12, 32],
     shell,
+    rooms: None,
     fixtures: &[
         ([5, 1, 4], "copper_flash_shaft_t4"),
         ([13, 1, 4], "copper_flash_settler_t4"),

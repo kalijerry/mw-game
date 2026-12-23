@@ -7,6 +7,7 @@
 
 use super::chests::ChestHost;
 use super::chests_view::ChestSnap;
+use mw_coord::Coord;
 use mw_items::RecipeRegistry;
 use mw_mod_containers::{ContainersStage, Write};
 use std::collections::BTreeMap;
@@ -20,7 +21,7 @@ pub(super) const FURNACES_STATE: &str = "furnaces";
 pub(super) struct FurnaceSim {
     recipes: Option<Arc<RecipeRegistry>>,
     /// 各炉已算到的游戏时间；没登记的炉子按 `epoch` 起算。
-    clock: BTreeMap<[i32; 3], u64>,
+    clock: BTreeMap<[Coord; 3], u64>,
     epoch: u64,
     /// 漏斗已经跑到的周期号；装载后第一刻只记下，不补跑停服期间。
     pub(super) hopper_slot: Option<u64>,
@@ -45,13 +46,13 @@ impl ChestHost {
         self
     }
 
-    fn behind(&self, pos: [i32; 3], now_ms: u64) -> u64 {
+    fn behind(&self, pos: [Coord; 3], now_ms: u64) -> u64 {
         let from = self.sim.clock.get(&pos).copied().unwrap_or(self.sim.epoch);
         now_ms.saturating_sub(from)
     }
 
     /// 把 `pos` 处的熔炉补算到 `now_ms`。
-    pub(super) fn catch_up(&mut self, pos: [i32; 3], now_ms: u64) {
+    pub(super) fn catch_up(&mut self, pos: [Coord; 3], now_ms: u64) {
         let Some(recipes) = self.sim.recipes.clone() else {
             return;
         };
@@ -88,7 +89,7 @@ impl ChestHost {
     }
 
     /// 提交后：新建的熔炉从 `now_ms` 起算，移除的忘掉。
-    pub(super) fn after_commit(&mut self, written: &[([i32; 3], Write)], now_ms: u64) {
+    pub(super) fn after_commit(&mut self, written: &[([Coord; 3], Write)], now_ms: u64) {
         for (pos, write) in written {
             match write {
                 Write::Furnace(_) => {
@@ -113,7 +114,7 @@ impl ChestHost {
     }
 
     /// `real` 处容器的副本，当成在 `shown`；熔炉已补算到 `now_ms`。
-    pub(super) fn snap_as(&self, real: [i32; 3], shown: [i32; 3], now_ms: u64) -> ChestSnap {
+    pub(super) fn snap_as(&self, real: [Coord; 3], shown: [Coord; 3], now_ms: u64) -> ChestSnap {
         let mut snap = ChestSnap::copy_as(&self.containers, &[(real, shown)]);
         if let Some(recipes) = &self.sim.recipes {
             snap.advance(shown, recipes, self.behind(real, now_ms));
@@ -122,7 +123,7 @@ impl ChestHost {
     }
 
     /// 只含 `cells` 处容器的副本，其中的熔炉已补算到 `now_ms`。
-    pub(super) fn snap_at(&self, cells: &[[i32; 3]], now_ms: u64) -> ChestSnap {
+    pub(super) fn snap_at(&self, cells: &[[Coord; 3]], now_ms: u64) -> ChestSnap {
         let mut snap = self.snap(cells);
         if let Some(recipes) = &self.sim.recipes {
             for &pos in cells {

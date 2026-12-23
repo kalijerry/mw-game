@@ -16,8 +16,8 @@ fn server_command_parsing_uses_unified_limit_and_rejects_bad_coords() {
         "/tp inf 64 0",
         "/tp -inf 64 0",
         "/tp 1e309 64 0",
-        "/tp 2147483647 64 0",
-        "/tp -2147483648 64 0",
+        &format!("/tp {} 64 0", HORIZONTAL_LIMIT + 1),
+        &format!("/tp {} 64 0", -HORIZONTAL_LIMIT - 1),
         "/setblock 99999999999999 64 0 base:stone",
         "/setblock nan 64 0 base:stone",
         "/setblock inf 64 0 base:stone",
@@ -35,7 +35,6 @@ fn server_command_parsing_uses_unified_limit_and_rejects_bad_coords() {
             pos: [40_000_000.0, 64.0, 0.0]
         }
     );
-    let _ = HORIZONTAL_LIMIT;
 }
 
 #[test]
@@ -68,10 +67,10 @@ fn server_blocks_out_of_bounds_movement_teleport_and_waypoints() -> Result<()> {
 
     // 越界 / 非有限移动请求不能改变权威位姿，也不得 panic。
     for (seq, bad_x) in [
-        (1, 1e30_f32),
-        (2, f32::NAN),
-        (3, f32::INFINITY),
-        (4, i32::MAX as f32),
+        (1, 1e30_f64),
+        (2, f64::NAN),
+        (3, f64::INFINITY),
+        (4, HORIZONTAL_LIMIT as f64 * 1.01),
     ] {
         let reply = st.update_presence(
             &ticket,
@@ -98,20 +97,20 @@ fn server_blocks_out_of_bounds_movement_teleport_and_waypoints() -> Result<()> {
     assert!(st.waypoints.is_some());
     wp = st.waypoints.take().unwrap();
     for bad in [
-        [1e30_f32, 64.0, 0.0],
-        [f32::NAN, 64.0, 0.0],
-        [f32::INFINITY, 64.0, 0.0],
-        [i32::MAX as f32, 64.0, 0.0],
+        [1e30_f64, 64.0, 0.0],
+        [f64::NAN, 64.0, 0.0],
+        [f64::INFINITY, 64.0, 0.0],
+        [HORIZONTAL_LIMIT as f64 * 1.01, 64.0, 0.0],
     ] {
         // 通过公开的 waypoints::run 路径间接验证：直接把权威位姿设为越界会被拒绝。
         let before = wp.revision();
-        wp.record_death(1, "base:overworld", bad);
+        wp.record_death(1, "base:overworld", bad.map(|v| v as f32));
         assert_eq!(wp.revision(), before, "越界死亡点不应写入：{bad:?}");
     }
     st.waypoints = Some(wp);
     if let Some(entry) = st.presence.0.get_mut(&PlayerId(1)) {
         entry.published = true;
-        entry.pose.feet = [1e30_f32, 64.0, 0.0];
+        entry.pose.feet = [1e30_f64, 64.0, 0.0];
     }
     assert!(
         crate::authority::waypoints::run(&mut st, PlayerId(1), "add bad").is_err(),
@@ -139,4 +138,61 @@ fn speed_command_scales_both_identities_limits() {
     assert!(budget
         .consume_capped(100, [0.; 3], fly, true, 88.)
         .is_some());
+}
+
+#[test]
+fn renew_lease_keeps_active_player_after_long_stall_and_duplicate_join_rejects() -> Result<()> {
+    let ticket = [31; 32];
+    let origin = ChunkPos::new(0, 0, 0);
+    let mut ground = Chunk::default();
+    ground.set(LocalPos::new(0, 0, 0), BlockId(1));
+    let names = Arc::new(NameTable::from_names(vec![
+        "base:air".into(),
+        "base:stone".into(),
+    ]));
+    let mut modules = ModuleSet::new();
+    modules.add(TerrainModule::new(
+        (*names).clone(),
+        [(origin, ground)].into(),
+    ));
+    let world = modules.build(WorldConfig::default()).unwrap();
+    let mut st = AuthorityState::for_test(
+        world,
+        names.clone(),
+        names,
+        Default::default(),
+        Default::default(),
+    );
+    st.grants
+        .grant(hash_ticket(&ticket), PlayerId(1), 1, origin)?;
+    let join = st.update_presence(&ticket, &DimScope::main(), PlayerMove::default())?;
+    st.update_presence(
+        &ticket,
+        &DimScope::main(),
+        PlayerMove {
+            lease: join.lease,
+            sequence: 1,
+            pose: Some(join.pose),
+        },
+    )?;
+
+    // 租约仍有效时再次以 lease == 0 报到会被拒绝（正是 live_cheats 偶发 request rejected 的原因）。
+    let dup = st
+        .update_presence(&ticket, &DimScope::main(), PlayerMove::default())
+        .unwrap_err();
+    assert!(dup.to_string().contains("player already joined"), "{dup:#}");
+
+    // 模拟耗时指令（如 /ring）阻塞超过 LEASE_MS：刷新租约后玩家不会被误淘汰。
+    st.started -= std::time::Duration::from_millis(LEASE_MS + 100);
+    st.renew_lease(PlayerId(1));
+    st.renew_lease(PlayerId(99));
+    st.expire_players();
+    assert!(st.player_position(PlayerId(1)).is_some());
+    assert!(!st.presence.has_lease(PlayerId(99)));
+
+    // 不刷新租约时超过 LEASE_MS 仍会被正常淘汰。
+    st.started -= std::time::Duration::from_millis(LEASE_MS + 100);
+    st.expire_players();
+    assert!(st.player_position(PlayerId(1)).is_none());
+    Ok(())
 }

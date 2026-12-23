@@ -13,7 +13,7 @@ const WALK_MIN_MS: u64 = 1_200;
 const WALK_SPREAD_MS: u64 = 2_400;
 
 /// 起步与停步的加速度，毫米每二次方秒。
-pub(crate) const PACE_MM_S2: i64 = 5_000;
+pub const PACE_MM_S2: i64 = 5_000;
 
 /// 起步 `since_ms` 后、离停下还有 `left_ms` 时的实际速度：两头各按固定加速度过渡。
 pub(crate) fn paced(speed_mm_s: i64, since_ms: u64, left_ms: u64) -> i64 {

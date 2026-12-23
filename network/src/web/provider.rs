@@ -5,6 +5,7 @@ use super::fog::FogStore;
 use super::marks::MarkStore;
 use super::snapshot::Snapshots;
 use mw_console_gateway::{CameraBoard, MapProvider, ViewSource};
+use mw_coord::Coord;
 use mw_map::Column;
 use mw_map_world::ColumnStore;
 use mw_maptile::FogMap;
@@ -35,7 +36,7 @@ impl MapProvider for ServerMap {
     fn dimensions(&self) -> Vec<String> {
         vec![DIM.to_owned()]
     }
-    fn column(&self, dim: &str, x: i32, z: i32) -> Option<Column> {
+    fn column(&self, dim: &str, x: Coord, z: Coord) -> Option<Column> {
         (dim == DIM).then(|| self.columns.column(x, z)).flatten()
     }
     /// 队伍编号等于账户编号：每个玩家自成一队，直到服务端有真正的队伍表。

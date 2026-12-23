@@ -51,6 +51,17 @@ fn layered(base: Option<PathBuf>, top: Option<PathBuf>) -> Vec<PathBuf> {
     }
 }
 
+/// 玩家选的材质精度。`MW_PACK_SIZE` 优先；`MW_PACK` 指定的包不受设置约束，按它自己声明的来。
+pub fn chosen_size() -> Option<u32> {
+    let asked = env::var("MW_PACK_SIZE").ok().and_then(|v| v.parse().ok());
+    let set = || {
+        env::var_os("MW_PACK")
+            .is_none()
+            .then(crate::storage::pack_size)
+    };
+    asked.or_else(set)
+}
+
 /// 给出方块表、模型、语言和声音的那个包。
 pub fn pack_dir() -> Option<PathBuf> {
     stack_dirs().into_iter().next()
@@ -64,10 +75,48 @@ pub fn modern_ui() -> bool {
         .is_some_and(|text| declares_modern(&text))
 }
 
+/// 读取叠层材质包的 `environment.json`，并仅保留相对默认包发生变化的覆盖项。
+pub fn environment() -> mw_scene::voxel::environment::EnvironmentPack {
+    let dirs = stack_dirs();
+    let default = default_dir();
+    environment_from(&dirs, default.as_deref())
+}
+
+/// 按给定包栈和默认包基线合并 `environment.json` 覆盖项；解析失败时记录告警并回退。
+pub fn environment_from(
+    dirs: &[PathBuf],
+    default_dir: Option<&Path>,
+) -> mw_scene::voxel::environment::EnvironmentPack {
+    use mw_scene::voxel::environment::EnvironmentPack;
+    let read_env = |dir: &Path| {
+        let path = dir.join("environment.json");
+        let text = fs::read_to_string(&path).ok()?;
+        match EnvironmentPack::parse(&text) {
+            Ok(env) => Some(env),
+            Err(e) => {
+                eprintln!("材质包氛围：跳过 {}：{e}", path.display());
+                None
+            }
+        }
+    };
+    let base = default_dir.and_then(read_env).unwrap_or_default();
+    let mut merged = base;
+    for dir in dirs {
+        if let Some(env) = read_env(dir) {
+            merged.merge_overlay(&env);
+        }
+    }
+    merged.diff_from(&base)
+}
+
 /// 读取全部叠起来的包；独立玩家包缺少 `item/` 图标时回退到内置默认包。
 pub fn load_stack() -> Result<pack_load::PackStack, String> {
+    load_stack_at(chosen_size())
+}
+
+fn load_stack_at(size: Option<u32>) -> Result<pack_load::PackStack, String> {
     let dirs = stack_dirs();
-    let stack = load_layers(&dirs)?;
+    let stack = load_layers(&dirs, size)?;
     if let Some(default) = default_dir() {
         if !dirs.iter().any(|d| d == &default) {
             if let Ok(base) = pack_load::load_dir(&default) {
@@ -79,16 +128,24 @@ pub fn load_stack() -> Result<pack_load::PackStack, String> {
 }
 
 /// 最下面的包必须读得出来；上面的包坏了就跳过，画面退回下层的贴图。
-fn load_layers(dirs: &[PathBuf]) -> Result<pack_load::PackStack, String> {
+fn load_layers(dirs: &[PathBuf], size: Option<u32>) -> Result<pack_load::PackStack, String> {
+    let load = |dir: &Path| match size {
+        Some(size) => pack_load::load_sized(dir, size),
+        None => pack_load::load_dir(dir),
+    };
     let (base, layers) = dirs.split_first().ok_or("找不到材质包目录")?;
-    let mut packs = vec![pack_load::load_dir(base)?];
+    let mut packs = vec![load(base)?];
     for dir in layers {
-        match pack_load::load_dir(dir) {
+        match load(dir) {
             Ok(pack) => packs.push(pack),
             Err(e) => eprintln!("材质包：跳过 {e}"),
         }
     }
-    Ok(pack_load::PackStack::new(packs))
+    let stack = pack_load::PackStack::new(packs);
+    Ok(match size {
+        Some(size) => stack.with_size(size),
+        None => stack,
+    })
 }
 
 fn declares_modern(manifest: &str) -> bool {
@@ -115,12 +172,35 @@ pub fn models() -> (Models, Vec<String>) {
             if !rigs.is_empty() {
                 models.add_rigs(&blocks, &rigs)?;
             }
-            Ok(models)
+            let warnings = load_entity_models(&dir, &mut models);
+            Ok((models, warnings))
         });
     match built {
-        Ok(models) => (models, Vec::new()),
+        Ok((models, warnings)) => (models, warnings),
         Err(e) => (Models::default(), vec![format!("三维模型不可用：{e}")]),
     }
+}
+
+/// 读取可选的 `models/creatures.json` 与 `models/players.json`；缺失或无效条目回退到内置表。
+pub(super) fn load_entity_models(dir: &Path, models: &mut Models) -> Vec<String> {
+    let mut warnings = Vec::new();
+    if let Ok(creatures) = fs::read_to_string(dir.join("models/creatures.json")) {
+        warnings.extend(
+            models
+                .add_creatures(&creatures)
+                .into_iter()
+                .map(|w| format!("models/creatures.json：{w}")),
+        );
+    }
+    if let Ok(players) = fs::read_to_string(dir.join("models/players.json")) {
+        warnings.extend(
+            models
+                .add_figures(&players)
+                .into_iter()
+                .map(|w| format!("models/players.json：{w}")),
+        );
+    }
+    warnings
 }
 
 /// 花草按贴图的不透明范围定点选盒。
@@ -135,9 +215,14 @@ fn add_crosses(
     })
 }
 
-/// 给方块表里每个贴图槽一层材质，模型贴图按名称各占一层。找不到材质包时用纯色占位，游戏照常可玩。
-pub fn tiles(blocks: &[(String, [u16; 6])], named: &[(u16, String)]) -> (TileSet, Vec<String>) {
-    match load_stack() {
+/// 给方块表里每个贴图槽一层材质，模型贴图按名称各占一层。`size` 是精度，只要颜色的地方用小的。
+/// 找不到材质包时用纯色占位，游戏照常可玩。
+pub fn tiles_at(
+    size: Option<u32>,
+    blocks: &[(String, [u16; 6])],
+    named: &[(u16, String)],
+) -> (TileSet, Vec<String>) {
+    match load_stack_at(size) {
         Ok(stack) => {
             let (mut set, log) = stack.build_tiles_named(blocks, named, (0.6, 0.5));
             // 槽位 0 留给缺失贴图。编号超出一页的面也落在这里，不能被它们的贴图占掉。

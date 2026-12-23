@@ -3,7 +3,7 @@ use crate::chests::{Chest, Chests, CHEST_SLOTS};
 use crate::container_codec::{len, slot, Reader};
 use crate::container_legacy::Legacy;
 use mw_items::ItemStack;
-use mw_world::BlockPos;
+use mw_world::{put_pos, BlockPos};
 
 pub(crate) const VERSION: u8 = 4;
 
@@ -22,9 +22,7 @@ pub(crate) fn records(chests: &Chests) -> Result<Vec<(BlockPos, Vec<u8>)>, Strin
     let mut records = Vec::new();
     for (pos, shared) in chests.entries() {
         let mut out = Vec::new();
-        for v in [pos.x, pos.y, pos.z] {
-            out.extend(v.to_le_bytes());
-        }
+        put_pos(&mut out, *pos);
         let c = shared
             .read()
             .map_err(|_| format!("chests {pos:?} 异常中断"))?;

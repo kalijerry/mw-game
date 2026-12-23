@@ -9,6 +9,7 @@ use crate::authority::terrain::{TerrainSnapshot, TERRAIN_ID};
 use anyhow::{anyhow, Context, Result};
 use mw_actions::base::{BaseStages, BaseViews};
 use mw_actions::vacuum::{run_vacuum, VacuumRequest};
+use mw_coord::Coord;
 use mw_factory_host::{VacuumCandidate, VACUUM_BLOCK};
 use mw_journal::Handoff;
 use mw_mod_containers::{Chest, Containers, CHEST_SLOTS};
@@ -29,7 +30,7 @@ fn full(chest: &Chest) -> bool {
 
 impl AuthorityState {
     /// 同一刻原位拆换可能在区块镜像里看不到差异。每次地形提交后按顺序重置名单和拍期。
-    pub(in crate::authority) fn track_vacuum_block(&mut self, pos: [i32; 3], placed: bool) {
+    pub(in crate::authority) fn track_vacuum_block(&mut self, pos: [Coord; 3], placed: bool) {
         if let Some(host) = self.factory.as_mut() {
             if placed {
                 let dt = self.world.now_ms().saturating_sub(host.last_ms);
@@ -152,7 +153,7 @@ impl AuthorityState {
         if existing.is_some_and(|c| c.is_furnace() || full(c)) {
             return Ok(accepted);
         }
-        let player = self.players.snap(PlayerId(WRITER), None);
+        let player = self.players.snap(PlayerId(WRITER), None::<[f64; 3]>);
         let terrain = LocalTerrain::gather(
             terrain,
             &self.block_table,

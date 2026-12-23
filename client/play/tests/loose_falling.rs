@@ -3,7 +3,7 @@ mod kit;
 use kit::{cfg, run};
 use mw_play::VoxelGame;
 use mw_player::FrameInput;
-use mw_world::{BlockPos, BlockRegistry, AIR};
+use mw_world::{BlockPos, BlockRegistry, Coord, AIR};
 
 fn step(game: &mut VoxelGame, dt: f32) {
     game.frame(&FrameInput::default(), dt);
@@ -15,8 +15,8 @@ fn sand_falls_ten_blocks_with_acceleration_and_lands() {
     run(&mut g, 240);
     let sand = g.registry().lookup("base:sand").expect("沙已登记");
     let f = g.player().body.pos;
-    let (x, z) = (f.x.floor() as i32 + 2, f.z.floor() as i32);
-    let top = f.y.floor() as i32 + 10;
+    let (x, z) = (f.x.floor() as Coord + 2, f.z.floor() as Coord);
+    let top = f.y.floor() as Coord + 10;
     let ground = (0..top)
         .rev()
         .map(|y| BlockPos::new(x, y, z))
@@ -38,7 +38,7 @@ fn sand_falls_ten_blocks_with_acceleration_and_lands() {
         }
         if let Some(k) = key {
             if let Some(pose) = g.vehicle_pose(k) {
-                if pose.at[1] > f64::from(rest.y) + 0.5 && pose.at[1] < f64::from(top) - 0.01 {
+                if pose.at[1] > rest.y as f64 + 0.5 && pose.at[1] < top as f64 - 0.01 {
                     ys.push(pose.at[1]);
                 }
             } else {
@@ -80,8 +80,8 @@ fn digging_under_sand_column_drops_entire_column_together() {
     let sand = g.registry().lookup("base:sand").unwrap();
     let stone = g.registry().lookup("base:stone").unwrap();
     let f = g.player().body.pos;
-    let (x, z) = (f.x.floor() as i32 + 2, f.z.floor() as i32);
-    let base_y = f.y.floor() as i32 + 5;
+    let (x, z) = (f.x.floor() as Coord + 2, f.z.floor() as Coord);
+    let base_y = f.y.floor() as Coord + 5;
     let ground = (0..base_y)
         .rev()
         .map(|y| BlockPos::new(x, y, z))
@@ -134,8 +134,8 @@ fn overflow_falls_back_to_grid_without_getting_stuck() {
     run(&mut g, 240);
     let sand = g.registry().lookup("base:sand").unwrap();
     let f = g.player().body.pos;
-    let (ox, oz) = (f.x.floor() as i32 - 8, f.z.floor() as i32 - 8);
-    let top = f.y.floor() as i32 + 12;
+    let (ox, oz) = (f.x.floor() as Coord - 8, f.z.floor() as Coord - 8);
+    let top = f.y.floor() as Coord + 12;
     // 隔一格放置 144 块独立沙（大于 LOOSE_MOST = 128），前 128 块进刚体，余下走逐格兜底。
     let stone = g.registry().lookup("base:stone").unwrap();
     let mut spots = Vec::new();
@@ -153,13 +153,20 @@ fn overflow_falls_back_to_grid_without_getting_stuck() {
         }
     }
     assert!(spots.len() > 128, "实际放置 {} 块沙", spots.len());
+    let mut total_vehicles_seen = std::collections::BTreeSet::new();
     let mut landed = 0usize;
     for _ in 0..500 {
         step(&mut g, 1.0 / 60.0);
+        total_vehicles_seen.extend(g.vehicles());
         if g.vehicles().is_empty() && spots.iter().all(|(s, _)| g.block(*s) == Some(AIR)) {
             break;
         }
     }
+    assert!(
+        total_vehicles_seen.len() > mw_fleet::LOOSE_MOST,
+        "超限后批应经 defer_loose 重试走刚体而非全部永久逐格下落，实际刚体数 {}",
+        total_vehicles_seen.len()
+    );
     let mut missed = Vec::new();
     for (start, rest) in &spots {
         assert_eq!(g.block(*start), Some(AIR), "起点 {start:?} 应已落下");
@@ -174,7 +181,91 @@ fn overflow_falls_back_to_grid_without_getting_stuck() {
     assert_eq!(
         landed,
         spots.len(),
-        "超限部分经逐格兜底后也应全部落定; 未命中: {missed:?}; 剩余车辆: {}",
+        "超限部分经延后重试后应全部落定; 未命中: {missed:?}; 剩余车辆: {}",
         g.vehicles().len()
     );
+}
+
+#[test]
+fn sand_landing_on_single_torch_breaks_without_drifting() {
+    let mut g = VoxelGame::new(7, cfg()).unwrap();
+    run(&mut g, 240);
+    let sand = g.registry().lookup("base:sand").unwrap();
+    let stone = g.registry().lookup("base:stone").unwrap();
+    let torch = g.registry().lookup("base:torch_floor").unwrap();
+    let f = g.player().body.pos;
+    let (x, z) = (f.x.floor() as Coord + 3, f.z.floor() as Coord);
+    let floor_y = f.y.floor() as Coord + 4;
+    // 清出空平台并在中心放一根火把，上方 5 格放沙。
+    for dx in -1..=1 {
+        for dz in -1..=1 {
+            g.set_block(BlockPos::new(x + dx, floor_y, z + dz), stone);
+            for dy in 1..=7 {
+                g.set_block(BlockPos::new(x + dx, floor_y + dy, z + dz), AIR);
+            }
+        }
+    }
+    let torch_pos = BlockPos::new(x, floor_y + 1, z);
+    let start = BlockPos::new(x, floor_y + 6, z);
+    g.set_block(torch_pos, torch);
+    g.set_block(start, sand);
+
+    for _ in 0..240 {
+        step(&mut g, 1.0 / 60.0);
+        if g.vehicles().is_empty() && g.block(start) == Some(AIR) {
+            break;
+        }
+    }
+    assert!(g.vehicles().is_empty(), "落到火把上的沙应已拆解清理");
+    assert_eq!(g.block(start), Some(AIR));
+    assert_eq!(g.block(torch_pos), Some(torch), "火把不得被沙盖掉");
+    for dx in -1..=1 {
+        for dz in -1..=1 {
+            for dy in 1..=3 {
+                assert_ne!(
+                    g.block(BlockPos::new(x + dx, floor_y + dy, z + dz)),
+                    Some(sand),
+                    "沙块不得漂移落到火把上方或邻格"
+                );
+            }
+        }
+    }
+}
+
+#[test]
+fn blast_near_floating_sand_keeps_survivors_in_rigid_fall() {
+    let mut g = VoxelGame::new(7, cfg()).unwrap();
+    run(&mut g, 240);
+    let sand = g.registry().lookup("base:sand").unwrap();
+    let stone = g.registry().lookup("base:stone").unwrap();
+    let charge = g.registry().lookup("base:tnt").unwrap();
+    let f = g.player().body.pos;
+    let (x, z) = (f.x.floor() as Coord + 4, f.z.floor() as Coord);
+    let floor_y = f.y.floor() as Coord + 2;
+    for dx in -2..=2 {
+        for dz in -2..=2 {
+            g.set_block(BlockPos::new(x + dx, floor_y, z + dz), stone);
+            for dy in 1..=14 {
+                g.set_block(BlockPos::new(x + dx, floor_y + dy, z + dz), AIR);
+            }
+        }
+    }
+    // 在炸药上方搭高沙柱并用大帧步（120 ms）跨过爆炸与物理步，验证存活沙块仍走刚体下落。
+    let bomb = BlockPos::new(x, floor_y + 4, z);
+    g.set_block(bomb, charge);
+    for dy in 5..=13 {
+        g.set_block(BlockPos::new(x, floor_y + dy, z), sand);
+    }
+    assert_eq!(g.ignite_charges(&[[bomb.x, bomb.y, bomb.z]], 60), 1);
+    let mut saw_rigid = false;
+    for _ in 0..80 {
+        step(&mut g, 0.12);
+        if !g.vehicles().is_empty() {
+            saw_rigid = true;
+        }
+        if saw_rigid && g.vehicles().is_empty() && !g.blast_active() {
+            break;
+        }
+    }
+    assert!(saw_rigid, "爆炸破坏部分沙柱后，存活沙块仍应经刚体物理下落");
 }

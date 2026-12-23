@@ -50,17 +50,36 @@ fn grid_tile(uv: vec2<f32>, tile: u32, level: f32) -> vec4<f32> {
 }
 
 // 粗糙的面朝四面八方反光：按粗糙度给法线随机偏一点，每个像素每帧不同，由时域累积平均成模糊的倒影。
-fn scattered(n: vec3<f32>, alpha: f32, pixel: vec2<f32>, part: f32) -> vec3<f32> {
-    if tracing.turn == 0. { return n; }
-    let p = pixel + 5.588238 * tracing.turn;
+// 没有时域累积时方向每帧一样，画面不闪；相邻 2×2 个像素分着走同一组方向，由 quad_mean 合起来平均。
+// `count` 是这个像素一共走几条，`part` 是第几条。
+fn scattered(n: vec3<f32>, alpha: f32, pixel: vec2<f32>, part_here: f32, count_here: f32) -> vec3<f32> {
+    let alone = tracing.turn == 0.;
+    let quad = floor(pixel * 0.5);
+    let own = pixel - quad * 2.;
+    let part = select(part_here, part_here * 4. + own.x + own.y * 2., alone);
+    let count = select(count_here, count_here * 4., alone);
+    let p = select(pixel, quad, alone) + 5.588238 * tracing.turn;
     let a = fract(52.9829189 * fract(dot(p, vec2(0.06711056, 0.00583715))));
     let b = fract(a * 13. + 0.61803399 * tracing.turn);
     // 几条射线各占一圈。最外面那一成偏得太远，只会闪，不要。
-    let q = (part + b) / tracing.rays * 0.9;
+    let q = (part + b) / count * 0.9;
     let far = alpha * sqrt(q / (1. - q));
     let side = normalize(cross(n, select(vec3(0., 1., 0.), vec3(1., 0., 0.), abs(n.y) > 0.9)));
     let turn = a * 6.2831853 + part * 2.3999632;
     return normalize(n + (side * cos(turn) + cross(n, side) * sin(turn)) * far);
+}
+
+// 没有时域累积时，把 2×2 个像素各自找到的倒影平均。`shape` 是法线和粗糙度，`ahead` 是深度，
+// 差得多的不是同一个面，不掺进来。要在各像素都会走到的地方调用。
+fn quad_mean(light: vec3<f32>, shape: vec4<f32>, ahead: f32, pixel: vec2<f32>) -> vec3<f32> {
+    let side = 1. - 2. * (floor(pixel) - floor(pixel * 0.5) * 2.);
+    let bend = vec2(dot(abs(dpdxFine(shape)), vec4(1.)), dot(abs(dpdyFine(shape)), vec4(1.)));
+    let step = abs(vec2(dpdxFine(ahead), dpdyFine(ahead))) / ahead;
+    let same = (1. - smoothstep(vec2(0.04), vec2(0.12), bend)) * (1. - smoothstep(vec2(0.02), vec2(0.05), step));
+    var sum = vec4(light, 1.);
+    sum += (sum + side.x * dpdxFine(sum)) * same.x;
+    sum += (sum + side.y * dpdyFine(sum)) * same.y;
+    return sum.rgb / sum.a;
 }
 
 // 面上一点的贴图坐标，朝向和区块网格一致：侧面 u 向右、v 向下，顶底面沿 +X、+Z。

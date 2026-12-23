@@ -1,6 +1,7 @@
 //! 联机蹲姿眼高回归测试：蹲姿下向下极限距离可破坏目标方块，站立同脚底高度被拒绝。
 
 use anyhow::Result;
+use mw_coord::Coord;
 use mw_network::{
     authority::{
         hash_ticket, AuthorityCommand, AuthorityConfig, AuthorityGrants, AuthorityService,
@@ -18,8 +19,8 @@ use std::path::Path;
 const POS: ChunkPos = ChunkPos::new(0, 0, 0);
 const TICKET: [u8; 32] = [64; 32];
 const STONE: BlockId = BlockId(1);
-const TARGET: [i32; 3] = [0, 1, 0];
-const FEET: [f32; 3] = [0.5, 5.6, 0.5];
+const TARGET: [Coord; 3] = [0, 1, 0];
+const FEET: [f64; 3] = [0.5, 5.6, 0.5];
 
 fn make_save(dir: &Path) -> Result<Registry> {
     let mut blocks = Registry::new();
@@ -39,7 +40,7 @@ fn make_save(dir: &Path) -> Result<Registry> {
     Ok(blocks)
 }
 
-fn dig(pos: [i32; 3]) -> AuthorityCommand {
+fn dig(pos: [Coord; 3]) -> AuthorityCommand {
     AuthorityCommand::Break {
         pos,
         face: 2,
@@ -85,7 +86,7 @@ async fn crouched_player_breaks_downward_limit_block_while_standing_is_rejected(
         .await?;
     let standing = move_to(&client, join.lease, 1, false).await?;
     assert!(!standing.crouching);
-    assert_eq!(standing.feet, FEET);
+    assert_eq!(standing.feet, mw_wire::wire_feet(FEET));
 
     // 站立：眼高 1.62 -> 7.22 到 [0, 1, 0] 顶面 y=2.0 为 5.22m > 5.0m，应拒绝。
     let cmd = dig(TARGET);
@@ -105,7 +106,7 @@ async fn crouched_player_breaks_downward_limit_block_while_standing_is_rejected(
     // 下蹲：眼高 1.27 -> 6.87 到 [0, 1, 0] 顶面 y=2.0 为 4.87m <= 5.0m，应成功。
     let crouched = move_to(&client, join.lease, 2, true).await?;
     assert!(crouched.crouching);
-    assert_eq!(crouched.feet, FEET);
+    assert_eq!(crouched.feet, mw_wire::wire_feet(FEET));
 
     let (_, receipt) = client.submit_command(Mode::Tcp, OpId(2), &cmd).await?;
     assert_eq!(receipt.chunk, POS);

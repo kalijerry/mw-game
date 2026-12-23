@@ -1,10 +1,12 @@
 //! 超平坦地面上的场景。坐标以出生点为原点，`-z` 是北，也就是进场时面朝的方向。
 
 mod catalyst;
+mod datacenter;
 mod highbay;
 mod plants;
 mod voyage;
 pub(crate) use catalyst::catalyst;
+pub(crate) use datacenter::datacenter;
 pub(crate) use highbay::highbay;
 pub(crate) use plants::*;
 pub(crate) use voyage::voyage;
@@ -12,7 +14,7 @@ pub(crate) use voyage::voyage;
 use glam::Vec3;
 use mw_play::VoxelGame;
 use mw_showcase::ctx::{goto, put, settle, wait_loaded};
-use mw_world::{BlockId, BlockPos, BlockRegistry};
+use mw_world::{coord, BlockId, BlockPos, BlockRegistry};
 use mw_worldgen::FLAT_SURFACE;
 use std::ops::RangeInclusive;
 
@@ -24,7 +26,7 @@ const FORGE_HEIGHT: i32 = 111;
 const LIFT: i32 = 16;
 
 pub(crate) fn at(x: i32, y: i32, z: i32) -> BlockPos {
-    BlockPos::new(x, GROUND + y, z)
+    BlockPos::new(coord(x), coord(GROUND + y), coord(z))
 }
 
 pub(crate) fn id(game: &VoxelGame, name: &str) -> Result<BlockId, String> {

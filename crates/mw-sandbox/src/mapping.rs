@@ -9,13 +9,14 @@ use mw_items::ItemRegistry;
 use mw_world::{hash_bits, BlockRegistry, Coord};
 
 /// `(方块名, 物品名, 能否反向放置)`：名字不同或只掉落不放置的对应。
-pub const RENAMED: [(&str, &str, bool); 32] = [
+pub const RENAMED: [(&str, &str, bool); 33] = [
     ("base:lantern_hanging", "lantern", false),
     // 树苗只能经农耕包种在泥土或草地上，不能当普通方块放。
     ("base:sapling_oak", "sapling_oak", false),
     ("base:sapling_birch", "sapling_birch", false),
     ("base:sapling_pine", "sapling_pine", false),
     ("base:sapling_steam", "sapling_steam", false),
+    ("base:sapling_resin", "sapling_resin", false),
     ("base:planks", "plank", true),
     // 物品管和流体管一档在方块表里叫 t0，物品沿用旧名。
     ("base:pipe_t0", "pipe", true),
@@ -103,7 +104,7 @@ pub fn is_no_drop(block: &str) -> bool {
 const SEED_GRASS: [&str; 2] = ["base:grass_tuft", "base:tall_grass"];
 
 /// 草里另外藏着的其他作物种子。
-const WILD_SEEDS: [&str; 12] = [
+const WILD_SEEDS: [&str; 32] = [
     "seed_rye",
     "seed_rice",
     "seed_maize",
@@ -116,10 +117,30 @@ const WILD_SEEDS: [&str; 12] = [
     "seed_chili",
     "seed_melon",
     "seed_berry",
+    "seed_coffee",
+    "seed_tea",
+    "seed_hops",
+    "seed_grape",
+    "seed_cane",
+    "seed_flax",
+    "seed_bamboo",
+    "seed_cactus",
+    "seed_glowcap",
+    "seed_cocoa",
+    "seed_peanut",
+    "seed_cucumber",
+    "seed_garlic",
+    "seed_leek",
+    "seed_beet",
+    "seed_barley",
+    "seed_cotton",
+    "seed_sunseed",
+    "seed_herb",
+    "seed_shroom",
 ];
 
 /// `(树叶, 能掉的树苗)`。
-const LEAF_SAPLINGS: [(&str, &str); 8] = [
+const LEAF_SAPLINGS: [(&str, &str); 9] = [
     ("base:leaves", "sapling_oak"),
     ("base:leaves_violet", "sapling_oak"),
     ("base:leaves_rain", "sapling_oak"),
@@ -128,6 +149,7 @@ const LEAF_SAPLINGS: [(&str, &str); 8] = [
     ("base:leaves_pine", "sapling_pine"),
     ("base:leaves_redwood", "sapling_pine"),
     ("base:leaves_steam", "sapling_steam"),
+    ("base:leaves_resin", "sapling_resin"),
 ];
 
 /// 拆 `pos` 处的方块时在固定掉落之外再给的物品名。
@@ -192,7 +214,7 @@ pub fn item_for_block(items: &ItemRegistry, block: &str) -> Option<String> {
 }
 
 /// 需主手剪刀才能完整回收的原植物（与普通清理掉落互斥）。
-pub const SHEARS_HARVEST: [&str; 10] = [
+pub const SHEARS_HARVEST: [&str; 11] = [
     "base:leaves",
     "base:leaves_violet",
     "base:leaves_rain",
@@ -201,6 +223,7 @@ pub const SHEARS_HARVEST: [&str; 10] = [
     "base:leaves_pine",
     "base:leaves_redwood",
     "base:leaves_steam",
+    "base:leaves_resin",
     "base:grass_tuft",
     "base:tall_grass",
 ];

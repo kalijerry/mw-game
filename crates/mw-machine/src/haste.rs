@@ -1,0 +1,26 @@
+//! 外来加速：开工时按百分比缩短这一批的工时，功率不变。在制批次保持开工时的工时，
+//! 所以开始和结束加速都不用改进度，也不会让各台机器的完工时刻凑到一起。
+
+use crate::{Machine, Mode};
+
+impl Machine {
+    /// 加速百分比，0 表示不加速。只影响之后开工的批次；由宿主按自己的状态设定，不入档。
+    pub fn set_haste(&mut self, pct: u32) {
+        self.haste_pct = pct;
+    }
+
+    /// 当前加速百分比。
+    pub fn haste(&self) -> u32 {
+        self.haste_pct
+    }
+
+    /// 按加速换算新批次的工时，向上取整。
+    pub(crate) fn hastened(&self, mode: Mode) -> Mode {
+        let duration_ms =
+            (u128::from(mode.duration_ms) * 100).div_ceil(100 + u128::from(self.haste_pct)) as u64;
+        Mode {
+            duration_ms,
+            ..mode
+        }
+    }
+}

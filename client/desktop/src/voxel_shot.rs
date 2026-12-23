@@ -93,7 +93,7 @@ fn capture(game: &mut VoxelGame, gpu: &mut Renderer, time: f32, path: &Path) -> 
     if let Ok(weather) = env::var("MW_WEATHER") {
         game.set_time_hours(time * 24.);
         game.set_weather(&weather)?;
-        view::WeatherView::default().update(gpu, game, out.camera.eye.as_vec3(), 0.);
+        view::WeatherView::default().update(gpu, game, out.camera.eye, 0.);
     }
     crate::top_effects::ready(gpu, game);
     let lift = env::var("MW_LIFT").ok().and_then(|v| v.parse().ok());
@@ -117,7 +117,7 @@ fn capture(game: &mut VoxelGame, gpu: &mut Renderer, time: f32, path: &Path) -> 
         fov: 0.,
         far: 0.,
     };
-    view::set_submerged(gpu, game, frame.eye.as_vec3());
+    view::set_submerged(gpu, game, frame.eye);
     // MW_DEMO=players 复用联机绘制入口，便于无窗口验证身体方向、头部俯仰与姓名位置。
     let (mut moving, mut names) = (crate::moving::Moving::default(), Vec::new());
     if env::var("MW_DEMO").as_deref() == Ok("players") {

@@ -1,5 +1,6 @@
 //! 可远行区域只保存规则，不把边界展开为常驻区块或启动时读盘列表。
 use super::*;
+use mw_coord::{coord, Coord};
 use std::sync::{Arc, RwLock};
 
 #[derive(Clone, Debug)]
@@ -42,7 +43,7 @@ pub(super) struct Regions {
 pub(super) struct Window {
     pub(super) center: Option<ChunkPos>,
     revision: u64,
-    axes: [BTreeMap<i32, u64>; 3],
+    axes: [BTreeMap<Coord, u64>; 3],
 }
 impl Window {
     fn update(&mut self, next: Option<ChunkPos>, [h, v]: [u8; 2]) {
@@ -60,8 +61,8 @@ impl Window {
             .iter_mut()
             .zip([(c.x, h), (c.y, v), (c.z, h)].map(|(at, r)| (at, i32::from(r))))
         {
-            axis.retain(|&key, _| key.abs_diff(at) <= radius as u32);
-            for key in at - radius..=at + radius {
+            axis.retain(|&key, _| key.abs_diff(at) <= radius as _);
+            for key in at - coord(radius)..=at + coord(radius) {
                 axis.entry(key).or_insert(self.revision);
             }
         }
@@ -81,8 +82,8 @@ impl Rule {
     pub(super) fn everywhere() -> Self {
         let n = bound();
         Self {
-            start: ChunkPos::new(-n, -n, -n),
-            end: ChunkPos::new(n, n, n),
+            start: ChunkPos::new(coord(-n), coord(-n), coord(-n)),
+            end: ChunkPos::new(coord(n), coord(n), coord(n)),
             edit: true,
             deny: false,
         }
@@ -119,7 +120,10 @@ impl Regions {
         );
         let limit = bound();
         for (a, b) in [(start.x, end.x), (start.y, end.y), (start.z, end.z)] {
-            ensure!(a >= -limit && b <= limit && a <= b, "invalid region bounds");
+            ensure!(
+                a >= coord(-limit) && b <= coord(limit) && a <= b,
+                "invalid region bounds"
+            );
         }
         let rules = self.rules.entry(player).or_default();
         ensure!(rules.len() < 256, "too many region rules");
@@ -201,8 +205,8 @@ impl AuthorityGrants {
     }
 
     /// 记住的位置按规则可达时，先把视距中心挪过去，落点核对才看得到那里。
-    pub(in crate::authority) fn approach(&self, player: PlayerId, feet: [f32; 3]) -> bool {
-        let chunk = feet.map(|f| (f.floor() as i32).div_euclid(mw_world::CHUNK_SIZE));
+    pub(in crate::authority) fn approach(&self, player: PlayerId, feet: [f64; 3]) -> bool {
+        let chunk = feet.map(|f| (f.floor() as Coord).div_euclid(coord(mw_world::CHUNK_SIZE)));
         let [x, y, z] = chunk;
         if self.rules_of(player).is_some() && self.ruled(player, ChunkPos::new(x, y, z), false) {
             self.track_position(player, feet);
@@ -212,14 +216,15 @@ impl AuthorityGrants {
     }
 
     /// 主机接受移动或出生后更新视距中心。客户端不能自行指定授权中心。
-    pub fn track_position(&self, player: PlayerId, feet: [f32; 3]) {
+    pub fn track_position<F: Into<f64>>(&self, player: PlayerId, feet: [F; 3]) {
+        let feet: [f64; 3] = feet.map(Into::into);
         if self.rules_of(player).is_none() {
             return;
         }
         if !feet.iter().all(|f| f.is_finite()) {
             return self.clear_position(player);
         }
-        let [x, y, z] = feet.map(|f| (f.floor() as i32).div_euclid(mw_world::CHUNK_SIZE));
+        let [x, y, z] = feet.map(|f| (f.floor() as Coord).div_euclid(coord(mw_world::CHUNK_SIZE)));
         if let Ok(mut map) = self.regions.centers.write() {
             map.entry(player)
                 .or_default()

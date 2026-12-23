@@ -2,9 +2,10 @@
 
 use mw_net::SessionCmd;
 use mw_play::RemoteClick;
+use mw_world::Coord;
 
 /// `block` 是改完以后这一格的方块名；带 `click` 的放置由服务端选朝向。
-pub fn edit_cmd(pos: [i32; 3], block: &str, click: Option<RemoteClick>) -> SessionCmd {
+pub fn edit_cmd(pos: [Coord; 3], block: &str, click: Option<RemoteClick>) -> SessionCmd {
     match click {
         _ if block == "base:air" => SessionCmd::BreakBlock { pos },
         // 带朝向的放置：服务端按被点的面和放置环境选楼梯、台阶、朝向方块的变体。

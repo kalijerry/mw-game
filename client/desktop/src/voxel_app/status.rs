@@ -14,7 +14,7 @@ pub fn hud_info<'a>(
     let stats = game.stats();
     HudInfo {
         pos: body.pos,
-        biome: game.biome_label_at(body.pos.floor().as_ivec3()),
+        biome: game.biome_label_at(mw_player::cell_at(body.pos)),
         yaw: player.look.yaw,
         pitch: player.look.pitch,
         creative: ui.mode() == Mode::Creative,
@@ -38,7 +38,7 @@ pub fn hud_info<'a>(
         fps: 0.,
         prompt_hint: None,
         dash: Vec::new(),
-        in_lava: game.head_in_lava(player.camera().eye.as_vec3()),
+        in_lava: game.head_in_lava(player.camera().eye),
         extra: Vec::new(),
     }
 }

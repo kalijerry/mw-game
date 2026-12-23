@@ -2,7 +2,7 @@
 
 use crate::remote_life::{chunk, RemoteDrop, RemoteLife};
 use mw_mod_drops::ItemDrop;
-use mw_world::ChunkPos;
+use mw_world::{ChunkPos, Coord};
 
 /// 单个远端掉落物的本地跟踪记录（供随舱局部渲染与旧帧防复活查询）。
 #[allow(dead_code)]
@@ -14,7 +14,7 @@ pub(crate) struct RemoteDropEntry {
     pub(crate) dim: String,
     pub(crate) space_id: Option<u32>,
     pub(crate) frame: String,
-    pub(crate) local_pos_mm: [i32; 3],
+    pub(crate) local_pos_mm: [Coord; 3],
     pub(crate) drop: ItemDrop,
 }
 
@@ -24,7 +24,7 @@ pub(crate) fn replace_chunk_drops(
     revision: u64,
     items: &mw_items::ItemRegistry,
     drops: impl IntoIterator<Item = RemoteDrop>,
-    watch: Option<([i32; 3], u32)>,
+    watch: Option<([Coord; 3], u32)>,
 ) -> Vec<(u64, u32)> {
     let mut old = Vec::new();
     let mut removed = Vec::new();
@@ -33,7 +33,7 @@ pub(crate) fn replace_chunk_drops(
             return true;
         }
         if watch.is_some_and(|(at, range)| {
-            (0..3).all(|i| at[i].abs_diff(pile.pos[i].floor() as i32) <= range)
+            (0..3).all(|i| at[i].abs_diff(pile.pos[i].floor() as Coord) <= range as _)
         }) {
             old.push((id, pile.count));
         }

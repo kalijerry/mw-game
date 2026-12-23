@@ -4,6 +4,7 @@ use super::command::AuthorityCommand;
 use super::state::AuthorityState;
 use super::terrain::{TerrainSnapshot, TERRAIN_ID};
 use mw_actions::enchant::furnace_pickup_xp;
+use mw_coord::Coord;
 use mw_items::{ItemRegistry, PlayerInv};
 use mw_mod_containers::FURNACE_OUTPUT_SLOT;
 use mw_mod_player::Op;
@@ -14,23 +15,23 @@ use std::collections::BTreeMap;
 /// 动作执行前采集的历练结算快照。
 pub(super) enum XpBefore {
     Break {
-        pos: [i32; 3],
+        pos: [Coord; 3],
         name: String,
         hardness_ms: u32,
     },
     Use {
-        pos: [i32; 3],
+        pos: [Coord; 3],
         face: u8,
         prev_block: Option<String>,
     },
     FurnaceOut {
-        pos: [i32; 3],
+        pos: [Coord; 3],
         item: Option<(String, u32)>,
     },
     None,
 }
 
-pub(super) fn neighbor(pos: [i32; 3], face: u8) -> Option<[i32; 3]> {
+pub(super) fn neighbor(pos: [Coord; 3], face: u8) -> Option<[Coord; 3]> {
     let (axis, step) = match face {
         0 => (0, 1),
         1 => (0, -1),
@@ -45,7 +46,7 @@ pub(super) fn neighbor(pos: [i32; 3], face: u8) -> Option<[i32; 3]> {
     Some(out)
 }
 
-fn block_at(st: &AuthorityState, pos: [i32; 3]) -> Option<(String, u32)> {
+fn block_at(st: &AuthorityState, pos: [Coord; 3]) -> Option<(String, u32)> {
     let snap = st.world.snapshot_of::<TerrainSnapshot>(TERRAIN_ID)?.1;
     let cell = BlockPos::new(pos[0], pos[1], pos[2]);
     let chunk = snap.chunks.get(&cell.chunk())?;
@@ -55,7 +56,7 @@ fn block_at(st: &AuthorityState, pos: [i32; 3]) -> Option<(String, u32)> {
     Some((name, hardness_ms))
 }
 
-fn furnace_out_at(st: &AuthorityState, pos: [i32; 3]) -> Option<(String, u32)> {
+fn furnace_out_at(st: &AuthorityState, pos: [Coord; 3]) -> Option<(String, u32)> {
     let c = st.chests.containers.get(pos)?;
     if !c.is_furnace() {
         return None;

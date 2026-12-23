@@ -56,7 +56,7 @@ fn plan(
         .map(|c| c.pose.pos)
         .ok_or_else(|| anyhow!("player missing"))?;
     let reach = f64::from(mw_actions::reach::block_reach()) + 3.0;
-    if (0..3).any(|k| (f64::from(pos[k]) + 0.5 - feet[k]).abs() > reach) {
+    if (0..3).any(|k| (pos[k] as f64 + 0.5 - feet[k]).abs() > reach) {
         bail!("out of reach");
     }
     let snapshot = st

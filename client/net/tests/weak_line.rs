@@ -8,7 +8,7 @@ mod weak_yard;
 
 use mw_net::{PlayerPose, SessionCmd, SessionEvent, SessionState};
 use mw_network::netsim;
-use mw_world::{BlockPos, BlockRegistry, ChunkPos, ChunkSource};
+use mw_world::{BlockPos, BlockRegistry, ChunkPos, ChunkSource, Coord};
 use std::{
     collections::BTreeSet,
     time::{Duration, Instant},
@@ -37,7 +37,7 @@ fn weak_line() {
     let start = Instant::now();
 
     let mut shown = 0;
-    let mut feet: Option<[f32; 3]> = None;
+    let mut feet: Option<[f64; 3]> = None;
     let mut wanted: Vec<ChunkPos> = Vec::new();
     let mut loaded = BTreeSet::new();
     let (mut t_first, mut t_stand, mut t_near, mut t_full) = (None, None, None, None);
@@ -46,9 +46,9 @@ fn weak_line() {
     let (mut asked, mut synced, mut acted, mut stepped) = (start, start, start, start);
     let mut pending = Vec::new();
     let (mut acks, mut failed) = (Vec::new(), 0);
-    let mut targets: Vec<[i32; 3]> = Vec::new();
-    let mut other_x = 0.0f32;
-    let mut sent_step: Option<(Instant, f32)> = None;
+    let mut targets: Vec<[Coord; 3]> = Vec::new();
+    let mut other_x = 0.0f64;
+    let mut sent_step: Option<(Instant, f64)> = None;
     let (mut seen_steps, mut gaps, mut last_presence) = (Vec::new(), Vec::new(), None);
 
     while start.elapsed() < Duration::from_secs(secs) {
@@ -60,9 +60,9 @@ fn weak_line() {
                 SessionEvent::Spawn { feet: at } => {
                     feet = Some(at);
                     let c = BlockPos::new(
-                        at[0].floor() as i32,
-                        at[1].floor() as i32,
-                        at[2].floor() as i32,
+                        at[0].floor() as Coord,
+                        at[1].floor() as Coord,
+                        at[2].floor() as Coord,
                     )
                     .chunk();
                     let mut offsets = Vec::new();
@@ -84,7 +84,7 @@ fn weak_line() {
                 SessionEvent::ChunkUpdated { pos, chunk, .. } => {
                     if let Some(at) = feet {
                         // 记下脚下一层附近确实有方块的格子，挖它们。
-                        let [fx, fy, fz] = at.map(|v| v.floor() as i32);
+                        let [fx, fy, fz] = at.map(|v| v.floor() as Coord);
                         for (dx, dz, dy) in (-3..=3).flat_map(|x| {
                             (-3..=3).flat_map(move |z| (-3..0).map(move |y| (x, z, y)))
                         }) {

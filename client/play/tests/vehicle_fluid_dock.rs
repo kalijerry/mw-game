@@ -6,7 +6,7 @@ mod cargo_yard;
 use cargo_yard::{bare, idle, Yard, CORE, FLOOR};
 use glam::Vec3;
 use mw_space_store::SpaceKey;
-use mw_world::BlockPos;
+use mw_world::{coord, BlockPos};
 use std::path::PathBuf;
 
 /// 车上：储罐经流体管送进供液口；受液口在旁边一格。
@@ -51,7 +51,7 @@ fn held(y: &mut Yard, at: BlockPos) -> u32 {
 }
 
 fn pouch(key: SpaceKey, d: [i32; 3]) -> BlockPos {
-    mw_fleet::pocket(key, BlockPos::new(d[0], d[1], d[2]))
+    mw_fleet::pocket(key, BlockPos::new(coord(d[0]), coord(d[1]), coord(d[2])))
 }
 
 #[test]

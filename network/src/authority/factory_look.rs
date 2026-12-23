@@ -7,6 +7,7 @@ use super::factory_step::FACTORY_WRITER;
 use super::handoff::Ledger;
 use super::state::AuthorityState;
 use super::terrain::TERRAIN_ID;
+use mw_coord::coord;
 use mw_runtime::RawCmd;
 use mw_session::{Digest, OpId, PlayerId};
 use mw_world::{BlockPos, ChunkPos, CHUNK_SIZE};
@@ -32,9 +33,9 @@ impl AuthorityState {
             };
             lines.push(format!("place {} {} {} {name}", pos.x, pos.y, pos.z));
             chunks.insert(ChunkPos::new(
-                pos.x.div_euclid(CHUNK_SIZE),
-                pos.y.div_euclid(CHUNK_SIZE),
-                pos.z.div_euclid(CHUNK_SIZE),
+                pos.x.div_euclid(coord(CHUNK_SIZE)),
+                pos.y.div_euclid(coord(CHUNK_SIZE)),
+                pos.z.div_euclid(coord(CHUNK_SIZE)),
             ));
         }
         if lines.is_empty() {

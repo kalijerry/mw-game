@@ -131,6 +131,109 @@
       "model": "faces",
       "rig": "cold_box"
     },
+    "base:air_shower": {
+      "emission": 0.35,
+      "faces": {
+        "all": "air_shower_closed"
+      },
+      "feature": "factory",
+      "model": "faces",
+      "parts": {
+        "boxes": [
+          {
+            "faces": {
+              "all": "cleanroom_wall",
+              "east": "air_shower_open"
+            },
+            "from": [
+              0,
+              0,
+              0
+            ],
+            "to": [
+              2,
+              16,
+              16
+            ]
+          },
+          {
+            "faces": {
+              "all": "cleanroom_wall",
+              "west": "air_shower_open"
+            },
+            "from": [
+              14,
+              0,
+              0
+            ],
+            "to": [
+              16,
+              16,
+              16
+            ]
+          },
+          {
+            "faces": {
+              "all": "air_shower_closed"
+            },
+            "from": [
+              2,
+              0,
+              6
+            ],
+            "to": [
+              14,
+              16,
+              10
+            ]
+          }
+        ]
+      }
+    },
+    "base:air_shower_open": {
+      "emission": 0.35,
+      "faces": {
+        "all": "air_shower_closed"
+      },
+      "feature": "factory",
+      "model": "faces",
+      "parts": {
+        "boxes": [
+          {
+            "faces": {
+              "all": "cleanroom_wall",
+              "east": "air_shower_active"
+            },
+            "from": [
+              0,
+              0,
+              0
+            ],
+            "to": [
+              2,
+              16,
+              16
+            ]
+          },
+          {
+            "faces": {
+              "all": "cleanroom_wall",
+              "west": "air_shower_active"
+            },
+            "from": [
+              14,
+              0,
+              0
+            ],
+            "to": [
+              16,
+              16,
+              16
+            ]
+          }
+        ]
+      }
+    },
     "base:air_sprayer_t4": {
       "emission": 0.35,
       "faces": {
@@ -8456,6 +8559,19 @@
       },
       "model": "faces"
     },
+    "base:cleanroom_ceiling": {
+      "faces": {
+        "down": "cleanroom_ceiling",
+        "front": "cleanroom_wall",
+        "side": "cleanroom_wall",
+        "up": "cleanroom_wall"
+      },
+      "light": {
+        "color": "#e0f4ff",
+        "level": 14
+      },
+      "model": "faces"
+    },
     "base:cleanroom_door": {
       "emission": 0.35,
       "faces": {
@@ -8530,6 +8646,12 @@
     "base:cleanroom_panel": {
       "faces": {
         "all": "tech_pearl_shell_frost"
+      },
+      "model": "faces"
+    },
+    "base:cleanroom_wall": {
+      "faces": {
+        "all": "cleanroom_wall"
       },
       "model": "faces"
     },
@@ -10042,6 +10164,17 @@
       },
       "model": "faces"
     },
+    "base:crawler_dock_t6": {
+      "emission": 0.35,
+      "faces": {
+        "down": "tech_hull_top_t6",
+        "front": "tech_hull_port_crane_glow_t6",
+        "side": "tech_hull_port_crane_glow_t6",
+        "up": "tech_hull_top_t6"
+      },
+      "model": "faces",
+      "rig": "crawler_dock"
+    },
     "base:creative_source": {
       "emission": 0.35,
       "faces": {
@@ -10051,6 +10184,54 @@
         "up": "tech_hull_top"
       },
       "model": "faces"
+    },
+    "base:crop_bamboo_s1": {
+      "model": "cross",
+      "render": "cutout",
+      "sway": true,
+      "texture": "crop_bamboo_s1"
+    },
+    "base:crop_bamboo_s2": {
+      "model": "cross",
+      "render": "cutout",
+      "sway": true,
+      "texture": "crop_bamboo_s2"
+    },
+    "base:crop_bamboo_s3": {
+      "model": "cross",
+      "render": "cutout",
+      "sway": true,
+      "texture": "crop_bamboo_s3"
+    },
+    "base:crop_bamboo_s4": {
+      "model": "cross",
+      "render": "cutout",
+      "sway": true,
+      "texture": "crop_bamboo_s4"
+    },
+    "base:crop_barley_s1": {
+      "model": "cross",
+      "render": "cutout",
+      "sway": true,
+      "texture": "crop_barley_s1"
+    },
+    "base:crop_barley_s2": {
+      "model": "cross",
+      "render": "cutout",
+      "sway": true,
+      "texture": "crop_barley_s2"
+    },
+    "base:crop_barley_s3": {
+      "model": "cross",
+      "render": "cutout",
+      "sway": true,
+      "texture": "crop_barley_s3"
+    },
+    "base:crop_barley_s4": {
+      "model": "cross",
+      "render": "cutout",
+      "sway": true,
+      "texture": "crop_barley_s4"
     },
     "base:crop_bean_s1": {
       "model": "cross",
@@ -10075,6 +10256,30 @@
       "render": "cutout",
       "sway": true,
       "texture": "crop_bean_s4"
+    },
+    "base:crop_beet_s1": {
+      "model": "cross",
+      "render": "cutout",
+      "sway": true,
+      "texture": "crop_beet_s1"
+    },
+    "base:crop_beet_s2": {
+      "model": "cross",
+      "render": "cutout",
+      "sway": true,
+      "texture": "crop_beet_s2"
+    },
+    "base:crop_beet_s3": {
+      "model": "cross",
+      "render": "cutout",
+      "sway": true,
+      "texture": "crop_beet_s3"
+    },
+    "base:crop_beet_s4": {
+      "model": "cross",
+      "render": "cutout",
+      "sway": true,
+      "texture": "crop_beet_s4"
     },
     "base:crop_berry_s1": {
       "model": "cross",
@@ -10134,6 +10339,54 @@
       "sway": true,
       "texture": "crop_cabbage_s4"
     },
+    "base:crop_cactus_s1": {
+      "model": "cross",
+      "render": "cutout",
+      "sway": true,
+      "texture": "crop_cactus_s1"
+    },
+    "base:crop_cactus_s2": {
+      "model": "cross",
+      "render": "cutout",
+      "sway": true,
+      "texture": "crop_cactus_s2"
+    },
+    "base:crop_cactus_s3": {
+      "model": "cross",
+      "render": "cutout",
+      "sway": true,
+      "texture": "crop_cactus_s3"
+    },
+    "base:crop_cactus_s4": {
+      "model": "cross",
+      "render": "cutout",
+      "sway": true,
+      "texture": "crop_cactus_s4"
+    },
+    "base:crop_cane_s1": {
+      "model": "cross",
+      "render": "cutout",
+      "sway": true,
+      "texture": "crop_cane_s1"
+    },
+    "base:crop_cane_s2": {
+      "model": "cross",
+      "render": "cutout",
+      "sway": true,
+      "texture": "crop_cane_s2"
+    },
+    "base:crop_cane_s3": {
+      "model": "cross",
+      "render": "cutout",
+      "sway": true,
+      "texture": "crop_cane_s3"
+    },
+    "base:crop_cane_s4": {
+      "model": "cross",
+      "render": "cutout",
+      "sway": true,
+      "texture": "crop_cane_s4"
+    },
     "base:crop_carrot_s1": {
       "model": "cross",
       "render": "cutout",
@@ -10182,6 +10435,102 @@
       "sway": true,
       "texture": "crop_chili_s4"
     },
+    "base:crop_cocoa_s1": {
+      "model": "cross",
+      "render": "cutout",
+      "sway": true,
+      "texture": "crop_cocoa_s1"
+    },
+    "base:crop_cocoa_s2": {
+      "model": "cross",
+      "render": "cutout",
+      "sway": true,
+      "texture": "crop_cocoa_s2"
+    },
+    "base:crop_cocoa_s3": {
+      "model": "cross",
+      "render": "cutout",
+      "sway": true,
+      "texture": "crop_cocoa_s3"
+    },
+    "base:crop_cocoa_s4": {
+      "model": "cross",
+      "render": "cutout",
+      "sway": true,
+      "texture": "crop_cocoa_s4"
+    },
+    "base:crop_coffee_s1": {
+      "model": "cross",
+      "render": "cutout",
+      "sway": true,
+      "texture": "crop_coffee_s1"
+    },
+    "base:crop_coffee_s2": {
+      "model": "cross",
+      "render": "cutout",
+      "sway": true,
+      "texture": "crop_coffee_s2"
+    },
+    "base:crop_coffee_s3": {
+      "model": "cross",
+      "render": "cutout",
+      "sway": true,
+      "texture": "crop_coffee_s3"
+    },
+    "base:crop_coffee_s4": {
+      "model": "cross",
+      "render": "cutout",
+      "sway": true,
+      "texture": "crop_coffee_s4"
+    },
+    "base:crop_cotton_s1": {
+      "model": "cross",
+      "render": "cutout",
+      "sway": true,
+      "texture": "crop_cotton_s1"
+    },
+    "base:crop_cotton_s2": {
+      "model": "cross",
+      "render": "cutout",
+      "sway": true,
+      "texture": "crop_cotton_s2"
+    },
+    "base:crop_cotton_s3": {
+      "model": "cross",
+      "render": "cutout",
+      "sway": true,
+      "texture": "crop_cotton_s3"
+    },
+    "base:crop_cotton_s4": {
+      "model": "cross",
+      "render": "cutout",
+      "sway": true,
+      "texture": "crop_cotton_s4"
+    },
+    "base:crop_cucumber_s1": {
+      "model": "cross",
+      "render": "cutout",
+      "sway": true,
+      "texture": "crop_cucumber_s1"
+    },
+    "base:crop_cucumber_s2": {
+      "model": "cross",
+      "render": "cutout",
+      "sway": true,
+      "texture": "crop_cucumber_s2"
+    },
+    "base:crop_cucumber_s3": {
+      "model": "cross",
+      "render": "cutout",
+      "sway": true,
+      "texture": "crop_cucumber_s3"
+    },
+    "base:crop_cucumber_s4": {
+      "model": "cross",
+      "render": "cutout",
+      "sway": true,
+      "texture": "crop_cucumber_s4"
+    },
     "base:crop_fiber_s1": {
       "model": "cross",
       "render": "cutout",
@@ -10205,6 +10554,174 @@
       "render": "cutout",
       "sway": true,
       "texture": "crop_fiber_s4"
+    },
+    "base:crop_flax_s1": {
+      "model": "cross",
+      "render": "cutout",
+      "sway": true,
+      "texture": "crop_flax_s1"
+    },
+    "base:crop_flax_s2": {
+      "model": "cross",
+      "render": "cutout",
+      "sway": true,
+      "texture": "crop_flax_s2"
+    },
+    "base:crop_flax_s3": {
+      "model": "cross",
+      "render": "cutout",
+      "sway": true,
+      "texture": "crop_flax_s3"
+    },
+    "base:crop_flax_s4": {
+      "model": "cross",
+      "render": "cutout",
+      "sway": true,
+      "texture": "crop_flax_s4"
+    },
+    "base:crop_garlic_s1": {
+      "model": "cross",
+      "render": "cutout",
+      "sway": true,
+      "texture": "crop_garlic_s1"
+    },
+    "base:crop_garlic_s2": {
+      "model": "cross",
+      "render": "cutout",
+      "sway": true,
+      "texture": "crop_garlic_s2"
+    },
+    "base:crop_garlic_s3": {
+      "model": "cross",
+      "render": "cutout",
+      "sway": true,
+      "texture": "crop_garlic_s3"
+    },
+    "base:crop_garlic_s4": {
+      "model": "cross",
+      "render": "cutout",
+      "sway": true,
+      "texture": "crop_garlic_s4"
+    },
+    "base:crop_glowcap_s1": {
+      "model": "cross",
+      "render": "cutout",
+      "sway": true,
+      "texture": "crop_glowcap_s1"
+    },
+    "base:crop_glowcap_s2": {
+      "model": "cross",
+      "render": "cutout",
+      "sway": true,
+      "texture": "crop_glowcap_s2"
+    },
+    "base:crop_glowcap_s3": {
+      "model": "cross",
+      "render": "cutout",
+      "sway": true,
+      "texture": "crop_glowcap_s3"
+    },
+    "base:crop_glowcap_s4": {
+      "model": "cross",
+      "render": "cutout",
+      "sway": true,
+      "texture": "crop_glowcap_s4"
+    },
+    "base:crop_grape_s1": {
+      "model": "cross",
+      "render": "cutout",
+      "sway": true,
+      "texture": "crop_grape_s1"
+    },
+    "base:crop_grape_s2": {
+      "model": "cross",
+      "render": "cutout",
+      "sway": true,
+      "texture": "crop_grape_s2"
+    },
+    "base:crop_grape_s3": {
+      "model": "cross",
+      "render": "cutout",
+      "sway": true,
+      "texture": "crop_grape_s3"
+    },
+    "base:crop_grape_s4": {
+      "model": "cross",
+      "render": "cutout",
+      "sway": true,
+      "texture": "crop_grape_s4"
+    },
+    "base:crop_herb_s1": {
+      "model": "cross",
+      "render": "cutout",
+      "sway": true,
+      "texture": "crop_herb_s1"
+    },
+    "base:crop_herb_s2": {
+      "model": "cross",
+      "render": "cutout",
+      "sway": true,
+      "texture": "crop_herb_s2"
+    },
+    "base:crop_herb_s3": {
+      "model": "cross",
+      "render": "cutout",
+      "sway": true,
+      "texture": "crop_herb_s3"
+    },
+    "base:crop_herb_s4": {
+      "model": "cross",
+      "render": "cutout",
+      "sway": true,
+      "texture": "crop_herb_s4"
+    },
+    "base:crop_hops_s1": {
+      "model": "cross",
+      "render": "cutout",
+      "sway": true,
+      "texture": "crop_hops_s1"
+    },
+    "base:crop_hops_s2": {
+      "model": "cross",
+      "render": "cutout",
+      "sway": true,
+      "texture": "crop_hops_s2"
+    },
+    "base:crop_hops_s3": {
+      "model": "cross",
+      "render": "cutout",
+      "sway": true,
+      "texture": "crop_hops_s3"
+    },
+    "base:crop_hops_s4": {
+      "model": "cross",
+      "render": "cutout",
+      "sway": true,
+      "texture": "crop_hops_s4"
+    },
+    "base:crop_leek_s1": {
+      "model": "cross",
+      "render": "cutout",
+      "sway": true,
+      "texture": "crop_leek_s1"
+    },
+    "base:crop_leek_s2": {
+      "model": "cross",
+      "render": "cutout",
+      "sway": true,
+      "texture": "crop_leek_s2"
+    },
+    "base:crop_leek_s3": {
+      "model": "cross",
+      "render": "cutout",
+      "sway": true,
+      "texture": "crop_leek_s3"
+    },
+    "base:crop_leek_s4": {
+      "model": "cross",
+      "render": "cutout",
+      "sway": true,
+      "texture": "crop_leek_s4"
     },
     "base:crop_maize_s1": {
       "model": "cross",
@@ -10253,6 +10770,30 @@
       "render": "cutout",
       "sway": true,
       "texture": "crop_melon_s4"
+    },
+    "base:crop_peanut_s1": {
+      "model": "cross",
+      "render": "cutout",
+      "sway": true,
+      "texture": "crop_peanut_s1"
+    },
+    "base:crop_peanut_s2": {
+      "model": "cross",
+      "render": "cutout",
+      "sway": true,
+      "texture": "crop_peanut_s2"
+    },
+    "base:crop_peanut_s3": {
+      "model": "cross",
+      "render": "cutout",
+      "sway": true,
+      "texture": "crop_peanut_s3"
+    },
+    "base:crop_peanut_s4": {
+      "model": "cross",
+      "render": "cutout",
+      "sway": true,
+      "texture": "crop_peanut_s4"
     },
     "base:crop_potato_s1": {
       "model": "cross",
@@ -10350,6 +10891,30 @@
       "sway": true,
       "texture": "crop_rye_s4"
     },
+    "base:crop_shroom_s1": {
+      "model": "cross",
+      "render": "cutout",
+      "sway": true,
+      "texture": "crop_shroom_s1"
+    },
+    "base:crop_shroom_s2": {
+      "model": "cross",
+      "render": "cutout",
+      "sway": true,
+      "texture": "crop_shroom_s2"
+    },
+    "base:crop_shroom_s3": {
+      "model": "cross",
+      "render": "cutout",
+      "sway": true,
+      "texture": "crop_shroom_s3"
+    },
+    "base:crop_shroom_s4": {
+      "model": "cross",
+      "render": "cutout",
+      "sway": true,
+      "texture": "crop_shroom_s4"
+    },
     "base:crop_stick": {
       "emission": 0.35,
       "faces": {
@@ -10365,6 +10930,30 @@
       "render": "cutout",
       "texture": "crop_frame"
     },
+    "base:crop_sunseed_s1": {
+      "model": "cross",
+      "render": "cutout",
+      "sway": true,
+      "texture": "crop_sunseed_s1"
+    },
+    "base:crop_sunseed_s2": {
+      "model": "cross",
+      "render": "cutout",
+      "sway": true,
+      "texture": "crop_sunseed_s2"
+    },
+    "base:crop_sunseed_s3": {
+      "model": "cross",
+      "render": "cutout",
+      "sway": true,
+      "texture": "crop_sunseed_s3"
+    },
+    "base:crop_sunseed_s4": {
+      "model": "cross",
+      "render": "cutout",
+      "sway": true,
+      "texture": "crop_sunseed_s4"
+    },
     "base:crop_synth_t4": {
       "emission": 0.35,
       "faces": {
@@ -10374,6 +10963,30 @@
         "up": "tech_pearl_top_t4"
       },
       "model": "faces"
+    },
+    "base:crop_tea_s1": {
+      "model": "cross",
+      "render": "cutout",
+      "sway": true,
+      "texture": "crop_tea_s1"
+    },
+    "base:crop_tea_s2": {
+      "model": "cross",
+      "render": "cutout",
+      "sway": true,
+      "texture": "crop_tea_s2"
+    },
+    "base:crop_tea_s3": {
+      "model": "cross",
+      "render": "cutout",
+      "sway": true,
+      "texture": "crop_tea_s3"
+    },
+    "base:crop_tea_s4": {
+      "model": "cross",
+      "render": "cutout",
+      "sway": true,
+      "texture": "crop_tea_s4"
     },
     "base:crop_tomato_s1": {
       "model": "cross",
@@ -10733,6 +11346,50 @@
           }
         ]
       }
+    },
+    "base:dc_bench_t6": {
+      "emission": 0.35,
+      "faces": {
+        "down": "tech_hull_top",
+        "front": "tech_hull_machine_lines_crystal",
+        "side": "tech_hull_machine_lines_crystal",
+        "up": "tech_hull_top"
+      },
+      "model": "faces",
+      "rig": "dc_bench"
+    },
+    "base:dc_rack_t6": {
+      "emission": 0.35,
+      "faces": {
+        "down": "tech_hull_top",
+        "front": "tech_hull_machine_lines_crystal",
+        "side": "tech_hull_machine_lines_crystal",
+        "up": "tech_hull_top"
+      },
+      "model": "faces",
+      "rig": "dc_rack"
+    },
+    "base:dc_switch_t6": {
+      "emission": 0.35,
+      "faces": {
+        "down": "tech_hull_top",
+        "front": "tech_hull_machine_lines_crystal",
+        "side": "tech_hull_machine_lines_crystal",
+        "up": "tech_hull_top"
+      },
+      "model": "faces",
+      "rig": "dc_switch"
+    },
+    "base:dc_tower_t6": {
+      "emission": 0.35,
+      "faces": {
+        "down": "tech_hull_top",
+        "front": "tech_hull_machine_lines_crystal",
+        "side": "tech_hull_machine_lines_crystal",
+        "up": "tech_hull_top"
+      },
+      "model": "faces",
+      "rig": "dc_tower"
     },
     "base:decay_generator_t1": {
       "emission": 0.35,
@@ -13752,6 +14409,7 @@
       "texture": "dry_bush"
     },
     "base:dry_store_controller_t6": {
+      "emission": 0.35,
       "faces": {
         "down": "plant_controller_top",
         "front": "plant_controller_front",
@@ -14346,6 +15004,7 @@
       }
     },
     "base:enriched_reactor_casing_t4": {
+      "emission": 0.35,
       "faces": {
         "down": "plant_casing_top",
         "front": "plant_casing_front",
@@ -14355,6 +15014,7 @@
       "model": "faces"
     },
     "base:enriched_reactor_controller_t4": {
+      "emission": 0.35,
       "faces": {
         "down": "plant_controller_top",
         "front": "plant_controller_front",
@@ -15433,6 +16093,7 @@
       "model": "faces"
     },
     "base:fission_core_casing_t3": {
+      "emission": 0.35,
       "faces": {
         "down": "plant_casing_top",
         "front": "plant_casing_front",
@@ -15442,6 +16103,7 @@
       "model": "faces"
     },
     "base:fission_core_controller_t3": {
+      "emission": 0.35,
       "faces": {
         "down": "plant_controller_top",
         "front": "plant_controller_front",
@@ -16666,6 +17328,7 @@
       "model": "faces"
     },
     "base:fuel_basin_controller_t6": {
+      "emission": 0.35,
       "faces": {
         "down": "plant_controller_top",
         "front": "plant_controller_front",
@@ -17019,6 +17682,7 @@
       "model": "faces"
     },
     "base:fusion_ring_controller_t5": {
+      "emission": 0.35,
       "faces": {
         "down": "plant_controller_top",
         "front": "plant_controller_front",
@@ -17054,6 +17718,7 @@
       "model": "faces"
     },
     "base:fusion_ring_controller_t6": {
+      "emission": 0.35,
       "faces": {
         "down": "plant_controller_top",
         "front": "plant_controller_front",
@@ -17089,6 +17754,7 @@
       "model": "faces"
     },
     "base:fusion_ring_controller_t7": {
+      "emission": 0.35,
       "faces": {
         "down": "plant_controller_top",
         "front": "plant_controller_front",
@@ -18171,6 +18837,7 @@
       "model": "faces"
     },
     "base:grand_turbine_controller_t6": {
+      "emission": 0.35,
       "faces": {
         "down": "plant_controller_top",
         "front": "plant_controller_front",
@@ -19188,6 +19855,7 @@
       "model": "faces"
     },
     "base:incinerator_large_controller_t3": {
+      "emission": 0.35,
       "faces": {
         "down": "plant_controller_top",
         "front": "plant_controller_front",
@@ -19223,6 +19891,7 @@
       "model": "faces"
     },
     "base:incinerator_large_liner_t3": {
+      "emission": 0.35,
       "faces": {
         "down": "plant_casing_top",
         "front": "plant_casing_front",
@@ -19290,6 +19959,7 @@
       "model": "faces"
     },
     "base:info_screen": {
+      "emission": 0.35,
       "faces": {
         "down": "plant_screen_top",
         "front": "plant_screen_front",
@@ -20476,6 +21146,39 @@
         "up": "tech_stone_top"
       },
       "model": "faces"
+    },
+    "base:launch_desk_t6": {
+      "emission": 0.35,
+      "faces": {
+        "down": "tech_hull_top_t6",
+        "front": "tech_hull_machine_screen_violet_t6",
+        "side": "tech_hull_machine_screen_violet_t6",
+        "up": "tech_hull_top_t6"
+      },
+      "model": "faces",
+      "rig": "launch_desk"
+    },
+    "base:launch_pad_t6": {
+      "emission": 0.35,
+      "faces": {
+        "down": "tech_hull_top_t6",
+        "front": "tech_hull_port_target_glow_t6",
+        "side": "tech_hull_port_target_glow_t6",
+        "up": "tech_hull_top_t6"
+      },
+      "model": "faces",
+      "rig": "launch_pad"
+    },
+    "base:launch_tower_t6": {
+      "emission": 0.35,
+      "faces": {
+        "down": "tech_hull_top_t6",
+        "front": "tech_hull_control_tower_violet_t6",
+        "side": "tech_hull_control_tower_violet_t6",
+        "up": "tech_hull_top_t6"
+      },
+      "model": "faces",
+      "rig": "launch_tower"
     },
     "base:lava": {
       "animation": "lava",
@@ -23977,43 +24680,58 @@
       "model": "faces",
       "rig": "plant_cooler"
     },
-    "base:plant_exhaust": {
-      "emission": 0.35,
+    "base:plant_esd_floor": {
       "faces": {
-        "down": "tech_hull_top",
-        "front": "tech_hull_port_wind_steel",
-        "side": "tech_hull_port_wind_steel",
-        "up": "tech_hull_top"
+        "all": "cleanroom_esd_floor"
+      },
+      "model": "faces"
+    },
+    "base:plant_exhaust": {
+      "faces": {
+        "all": "exhaust_vent"
       },
       "model": "faces"
     },
     "base:plant_filter_t1": {
       "emission": 0.35,
       "faces": {
-        "down": "tech_hull_top_t1",
-        "front": "tech_hull_port_filter_violet_t1",
-        "side": "tech_hull_port_filter_violet_t1",
-        "up": "tech_hull_top_t1"
+        "down": "filter_t1_active",
+        "front": "filter_t1",
+        "side": "filter_t1",
+        "up": "cleanroom_wall"
       },
       "model": "faces"
     },
     "base:plant_filter_t2": {
       "emission": 0.35,
       "faces": {
-        "down": "tech_hull_top_t2",
-        "front": "tech_hull_port_filter_violet_t2",
-        "side": "tech_hull_port_filter_violet_t2",
-        "up": "tech_hull_top_t2"
+        "down": "filter_t2_active",
+        "front": "filter_t2",
+        "side": "filter_t2",
+        "up": "cleanroom_wall"
       },
       "model": "faces"
     },
     "base:plant_filter_t3": {
       "emission": 0.35,
       "faces": {
-        "down": "tech_hull_top_t3",
-        "front": "tech_hull_port_filter_violet_t3",
-        "side": "tech_hull_port_filter_violet_t3",
-        "up": "tech_hull_top_t3"
+        "down": "filter_t3_active",
+        "front": "filter_t3",
+        "side": "filter_t3",
+        "up": "cleanroom_wall"
+      },
+      "model": "faces"
+    },
+    "base:plant_filter_yellow": {
+      "faces": {
+        "down": "yellowroom_filter_active",
+        "front": "yellowroom_wall",
+        "side": "yellowroom_wall",
+        "up": "yellowroom_wall"
+      },
+      "light": {
+        "color": "#ffc454",
+        "level": 7
       },
       "model": "faces"
     },
@@ -24028,6 +24746,42 @@
       "model": "faces",
       "rig": "plant_furnace"
     },
+    "base:plant_gauge": {
+      "emission": 0.35,
+      "faces": {
+        "down": "cleanroom_wall",
+        "front": "pressure_ind_warn",
+        "side": "pressure_ind_warn",
+        "up": "cleanroom_wall"
+      },
+      "model": "faces"
+    },
+    "base:plant_gauge_lit": {
+      "faces": {
+        "down": "cleanroom_wall",
+        "front": "pressure_ind_ok",
+        "side": "pressure_ind_ok",
+        "up": "cleanroom_wall"
+      },
+      "light": {
+        "color": "#60ff96",
+        "level": 4
+      },
+      "model": "faces"
+    },
+    "base:plant_gauge_ready": {
+      "faces": {
+        "down": "cleanroom_wall",
+        "front": "pressure_ind_warn",
+        "side": "pressure_ind_warn",
+        "up": "cleanroom_wall"
+      },
+      "light": {
+        "color": "#ff564a",
+        "level": 4
+      },
+      "model": "faces"
+    },
     "base:plant_glass": {
       "faces": {
         "all": "factory_plant_glass"
@@ -24041,6 +24795,16 @@
     "base:plant_housing": {
       "faces": {
         "all": "factory_plant_housing"
+      },
+      "model": "faces"
+    },
+    "base:plant_hvac": {
+      "emission": 0.35,
+      "faces": {
+        "down": "tech_hull_top",
+        "front": "tech_hull_port_wind_steel",
+        "side": "tech_hull_port_wind_steel",
+        "up": "tech_hull_top"
       },
       "model": "faces"
     },
@@ -24149,6 +24913,16 @@
       },
       "model": "faces"
     },
+    "base:plant_terminal_data": {
+      "emission": 0.35,
+      "faces": {
+        "down": "tech_hull_top",
+        "front": "tech_hull_machine_chip_violet",
+        "side": "tech_hull_machine_chip_violet",
+        "up": "tech_hull_top"
+      },
+      "model": "faces"
+    },
     "base:plant_terminal_display": {
       "emission": 0.35,
       "faces": {
@@ -24205,6 +24979,26 @@
         "down": "tech_hull_top",
         "front": "tech_hull_machine_heat_copper",
         "side": "tech_hull_machine_heat_copper",
+        "up": "tech_hull_top"
+      },
+      "model": "faces"
+    },
+    "base:plant_terminal_robot": {
+      "emission": 0.35,
+      "faces": {
+        "down": "tech_hull_top",
+        "front": "tech_hull_machine_person_crystal",
+        "side": "tech_hull_machine_person_crystal",
+        "up": "tech_hull_top"
+      },
+      "model": "faces"
+    },
+    "base:plant_terminal_rocket": {
+      "emission": 0.35,
+      "faces": {
+        "down": "tech_hull_top",
+        "front": "tech_hull_machine_screen_glow",
+        "side": "tech_hull_machine_screen_glow",
         "up": "tech_hull_top"
       },
       "model": "faces"
@@ -24401,6 +25195,7 @@
       "model": "faces"
     },
     "base:plasma_turbine_controller_t5": {
+      "emission": 0.35,
       "faces": {
         "down": "plant_controller_top",
         "front": "plant_controller_front",
@@ -24474,6 +25269,7 @@
       "model": "faces"
     },
     "base:pool_core_controller_t6": {
+      "emission": 0.35,
       "faces": {
         "down": "plant_controller_top",
         "front": "plant_controller_front",
@@ -24509,6 +25305,7 @@
       "model": "faces"
     },
     "base:pool_core_grid_t6": {
+      "emission": 0.35,
       "faces": {
         "down": "plant_lattice_top",
         "front": "plant_lattice_front",
@@ -26009,6 +26806,127 @@
       },
       "model": "faces"
     },
+    "base:rb_builder_course_t6": {
+      "emission": 0.35,
+      "faces": {
+        "down": "tech_hull_top_t6",
+        "front": "tech_hull_control_orbit_glow_t6",
+        "side": "tech_hull_control_orbit_glow_t6",
+        "up": "tech_hull_top_t6"
+      },
+      "model": "faces",
+      "rig": "rb_builder_course"
+    },
+    "base:rb_builder_line_t6": {
+      "emission": 0.35,
+      "faces": {
+        "down": "tech_hull_top_t6",
+        "front": "tech_hull_control_crane_glow_t6",
+        "side": "tech_hull_control_crane_glow_t6",
+        "up": "tech_hull_top_t6"
+      },
+      "model": "faces",
+      "rig": "rb_builder_line"
+    },
+    "base:rb_carrier_cage_t6": {
+      "emission": 0.35,
+      "faces": {
+        "down": "tech_hull_top_t6",
+        "front": "tech_hull_control_orbit_violet_t6",
+        "side": "tech_hull_control_orbit_violet_t6",
+        "up": "tech_hull_top_t6"
+      },
+      "model": "faces",
+      "rig": "rb_carrier_cage"
+    },
+    "base:rb_carrier_line_t6": {
+      "emission": 0.35,
+      "faces": {
+        "down": "tech_hull_top_t6",
+        "front": "tech_hull_control_crane_glow_t6",
+        "side": "tech_hull_control_crane_glow_t6",
+        "up": "tech_hull_top_t6"
+      },
+      "model": "faces",
+      "rig": "rb_carrier_line"
+    },
+    "base:rb_coil_printer_t7": {
+      "emission": 0.35,
+      "faces": {
+        "down": "tech_hull_top_t7",
+        "front": "tech_hull_control_beam_crystal_t7",
+        "side": "tech_hull_control_beam_crystal_t7",
+        "up": "tech_hull_top_t7"
+      },
+      "model": "faces",
+      "rig": "rb_coil_printer"
+    },
+    "base:rb_direct_joint_t7": {
+      "emission": 0.35,
+      "faces": {
+        "down": "tech_hull_top_t7",
+        "front": "tech_hull_control_crane_glow_t7",
+        "side": "tech_hull_control_crane_glow_t7",
+        "up": "tech_hull_top_t7"
+      },
+      "model": "faces",
+      "rig": "rb_direct_joint"
+    },
+    "base:rb_head_bench_t6": {
+      "emission": 0.35,
+      "faces": {
+        "down": "tech_hull_top",
+        "front": "tech_hull_machine_lines_crystal",
+        "side": "tech_hull_machine_lines_crystal",
+        "up": "tech_hull_top"
+      },
+      "model": "faces",
+      "rig": "rb_head_bench"
+    },
+    "base:rb_head_hand_t6": {
+      "emission": 0.35,
+      "faces": {
+        "down": "tech_hull_top",
+        "front": "tech_hull_machine_lines_crystal",
+        "side": "tech_hull_machine_lines_crystal",
+        "up": "tech_hull_top"
+      },
+      "model": "faces",
+      "rig": "rb_head_bench"
+    },
+    "base:rb_joint_line_t6": {
+      "emission": 0.35,
+      "faces": {
+        "down": "tech_hull_top_t6",
+        "front": "tech_hull_control_crane_glow_t6",
+        "side": "tech_hull_control_crane_glow_t6",
+        "up": "tech_hull_top_t6"
+      },
+      "model": "faces",
+      "rig": "rb_joint_line"
+    },
+    "base:rb_reducer_bench_t6": {
+      "emission": 0.35,
+      "faces": {
+        "down": "tech_hull_top_t6",
+        "front": "tech_hull_control_press_teal_t6",
+        "side": "tech_hull_control_press_teal_t6",
+        "up": "tech_hull_top_t6"
+      },
+      "model": "faces",
+      "rig": "rb_reducer_bench"
+    },
+    "base:rb_winder_t6": {
+      "emission": 0.35,
+      "faces": {
+        "down": "tech_hull_top_t6",
+        "front": "tech_hull_port_coil_copper_t6",
+        "side": "tech_hull_port_coil_copper_t6",
+        "up": "tech_hull_top_t6"
+      },
+      "model": "faces",
+      "rig": "rb_winder"
+    },
     "base:reactor_booster_port_t4": {
       "emission": 0.35,
       "faces": {
@@ -27149,6 +28067,138 @@
         ]
       }
     },
+    "base:rk_booster_line_t7": {
+      "emission": 0.35,
+      "faces": {
+        "down": "tech_hull_top_t7",
+        "front": "tech_hull_control_gear_violet_t7",
+        "side": "tech_hull_control_gear_violet_t7",
+        "up": "tech_hull_top_t7"
+      },
+      "model": "faces",
+      "rig": "rk_booster_line"
+    },
+    "base:rk_engine_bench_t6": {
+      "emission": 0.35,
+      "faces": {
+        "down": "tech_hull_top_t6",
+        "front": "tech_hull_control_gear_teal_t6",
+        "side": "tech_hull_control_gear_teal_t6",
+        "up": "tech_hull_top_t6"
+      },
+      "model": "faces",
+      "rig": "rk_engine_bench"
+    },
+    "base:rk_propellant_rack_t6": {
+      "emission": 0.35,
+      "faces": {
+        "down": "tech_hull_top_t6",
+        "front": "tech_hull_port_tank_teal_t6",
+        "side": "tech_hull_port_tank_teal_t6",
+        "up": "tech_hull_top_t6"
+      },
+      "model": "faces",
+      "rig": "rk_propellant_rack"
+    },
+    "base:rk_refurb_t7": {
+      "emission": 0.35,
+      "faces": {
+        "down": "tech_hull_top_t7",
+        "front": "tech_hull_control_wash_violet_t7",
+        "side": "tech_hull_control_wash_violet_t7",
+        "up": "tech_hull_top_t7"
+      },
+      "model": "faces",
+      "rig": "rk_refurb"
+    },
+    "base:rk_sat_bench_t6": {
+      "emission": 0.35,
+      "faces": {
+        "down": "tech_hull_top_t6",
+        "front": "tech_hull_control_dish_violet_t6",
+        "side": "tech_hull_control_dish_violet_t6",
+        "up": "tech_hull_top_t6"
+      },
+      "model": "faces",
+      "rig": "rk_sat_bench"
+    },
+    "base:rk_sounding_bench_t6": {
+      "emission": 0.35,
+      "faces": {
+        "down": "tech_hull_top_t6",
+        "front": "tech_hull_control_rod_teal_t6",
+        "side": "tech_hull_control_rod_teal_t6",
+        "up": "tech_hull_top_t6"
+      },
+      "model": "faces",
+      "rig": "rk_sounding_bench"
+    },
+    "base:rk_stack_tower_t6": {
+      "emission": 0.35,
+      "faces": {
+        "down": "tech_hull_top_t6",
+        "front": "tech_hull_control_tower_glow_t6",
+        "side": "tech_hull_control_tower_glow_t6",
+        "up": "tech_hull_top_t6"
+      },
+      "model": "faces",
+      "rig": "rk_stack_tower"
+    },
+    "base:rk_stack_tower_t7": {
+      "emission": 0.35,
+      "faces": {
+        "down": "tech_hull_top_t7",
+        "front": "tech_hull_control_tower_glow_t7",
+        "side": "tech_hull_control_tower_glow_t7",
+        "up": "tech_hull_top_t7"
+      },
+      "model": "faces",
+      "rig": "rk_stack_tower_quick"
+    },
+    "base:rk_stage_line_t6": {
+      "emission": 0.35,
+      "faces": {
+        "down": "tech_hull_top_t6",
+        "front": "tech_hull_control_link_teal_t6",
+        "side": "tech_hull_control_link_teal_t6",
+        "up": "tech_hull_top_t6"
+      },
+      "model": "faces",
+      "rig": "rk_stage_line"
+    },
+    "base:rk_tank_printer_t7": {
+      "emission": 0.35,
+      "faces": {
+        "down": "tech_hull_top_t7",
+        "front": "tech_hull_control_spiral_violet_t7",
+        "side": "tech_hull_control_spiral_violet_t7",
+        "up": "tech_hull_top_t7"
+      },
+      "model": "faces",
+      "rig": "rk_tank_printer"
+    },
+    "base:rk_tank_welder_t6": {
+      "emission": 0.35,
+      "faces": {
+        "down": "tech_hull_top_t6",
+        "front": "tech_hull_control_tank_teal_t6",
+        "side": "tech_hull_control_tank_teal_t6",
+        "up": "tech_hull_top_t6"
+      },
+      "model": "faces",
+      "rig": "rk_tank_welder"
+    },
+    "base:rk_test_stand_t6": {
+      "emission": 0.35,
+      "faces": {
+        "down": "tech_hull_top_t6",
+        "front": "tech_hull_control_flame_glow_t6",
+        "side": "tech_hull_control_flame_glow_t6",
+        "up": "tech_hull_top_t6"
+      },
+      "model": "faces",
+      "rig": "rk_test_stand"
+    },
     "base:robot_arm": {
       "faces": {
         "all": "iron_block"
@@ -28196,6 +29246,11 @@
       "model": "cross",
       "render": "cutout",
       "texture": "sapling_pine"
+    },
+    "base:sapling_resin": {
+      "model": "cross",
+      "render": "cutout",
+      "texture": "sapling_resin"
     },
     "base:sapling_steam": {
       "model": "cross",
@@ -29279,6 +30334,7 @@
       "render": "translucent"
     },
     "base:shell_t1": {
+      "emission": 0.35,
       "faces": {
         "down": "plant_casing_top",
         "front": "plant_casing_front",
@@ -29288,6 +30344,7 @@
       "model": "faces"
     },
     "base:shell_t2": {
+      "emission": 0.35,
       "faces": {
         "down": "plant_casing_top",
         "front": "plant_casing_front",
@@ -29297,6 +30354,7 @@
       "model": "faces"
     },
     "base:shell_t3": {
+      "emission": 0.35,
       "faces": {
         "down": "plant_casing_top",
         "front": "plant_casing_front",
@@ -29306,6 +30364,7 @@
       "model": "faces"
     },
     "base:shell_t4": {
+      "emission": 0.35,
       "faces": {
         "down": "plant_casing_top",
         "front": "plant_casing_front",
@@ -29315,6 +30374,7 @@
       "model": "faces"
     },
     "base:shell_t5": {
+      "emission": 0.35,
       "faces": {
         "down": "plant_casing_top",
         "front": "plant_casing_front",
@@ -29324,6 +30384,7 @@
       "model": "faces"
     },
     "base:shell_t6": {
+      "emission": 0.35,
       "faces": {
         "down": "plant_casing_top",
         "front": "plant_casing_front",
@@ -29333,6 +30394,7 @@
       "model": "faces"
     },
     "base:shell_t7": {
+      "emission": 0.35,
       "faces": {
         "down": "plant_casing_top",
         "front": "plant_casing_front",
@@ -29342,6 +30404,7 @@
       "model": "faces"
     },
     "base:shell_window": {
+      "emission": 0.35,
       "faces": {
         "all": "plant_window"
       },
@@ -44348,6 +45411,7 @@
       "model": "faces"
     },
     "base:smelter_controller_t1": {
+      "emission": 0.35,
       "faces": {
         "down": "plant_controller_top",
         "front": "plant_controller_front",
@@ -44383,6 +45447,7 @@
       "model": "faces"
     },
     "base:smelter_controller_t2": {
+      "emission": 0.35,
       "faces": {
         "down": "plant_controller_top",
         "front": "plant_controller_front",
@@ -44418,6 +45483,7 @@
       "model": "faces"
     },
     "base:smelter_controller_t3": {
+      "emission": 0.35,
       "faces": {
         "down": "plant_controller_top",
         "front": "plant_controller_front",
@@ -44453,6 +45519,7 @@
       "model": "faces"
     },
     "base:smelter_controller_t4": {
+      "emission": 0.35,
       "faces": {
         "down": "plant_controller_top",
         "front": "plant_controller_front",
@@ -46229,7 +47296,6 @@
       "faces": {
         "all": "target"
       },
-      "feature": "factory",
       "model": "faces",
       "parts": {
         "boxes": [
@@ -47698,6 +48764,7 @@
       "model": "faces"
     },
     "base:turbine_controller_t3": {
+      "emission": 0.35,
       "faces": {
         "down": "plant_controller_top",
         "front": "plant_controller_front",
@@ -51632,139 +52699,29 @@
       }
     },
     "base:wild_hive_deep": {
-      "faces": {
-        "down": "wild_hive_deep_side",
-        "front": "wild_hive_deep_front",
-        "side": "wild_hive_deep_side",
-        "up": "wild_hive_deep_side"
-      },
-      "feature": "factory",
-      "model": "faces",
-      "parts": {
-        "boxes": [
-          {
-            "faces": {
-              "all": "wild_hive_deep_side",
-              "front": "wild_hive_deep_front"
-            },
-            "from": [
-              1,
-              0,
-              1
-            ],
-            "to": [
-              15,
-              13,
-              15
-            ]
-          },
-          {
-            "faces": {
-              "all": "wild_hive_deep_side"
-            },
-            "from": [
-              3,
-              13,
-              3
-            ],
-            "to": [
-              13,
-              16,
-              13
-            ]
-          }
-        ]
-      }
+      "model": "cross",
+      "render": "cutout",
+      "texture": "wild_hive_deep"
+    },
+    "base:wild_hive_field": {
+      "model": "cross",
+      "render": "cutout",
+      "texture": "wild_hive_field"
     },
     "base:wild_hive_frost": {
-      "faces": {
-        "down": "wild_hive_frost_side",
-        "front": "wild_hive_frost_front",
-        "side": "wild_hive_frost_side",
-        "up": "wild_hive_frost_side"
-      },
-      "feature": "factory",
-      "model": "faces",
-      "parts": {
-        "boxes": [
-          {
-            "faces": {
-              "all": "wild_hive_frost_side",
-              "front": "wild_hive_frost_front"
-            },
-            "from": [
-              1,
-              0,
-              1
-            ],
-            "to": [
-              15,
-              13,
-              15
-            ]
-          },
-          {
-            "faces": {
-              "all": "wild_hive_frost_side"
-            },
-            "from": [
-              3,
-              13,
-              3
-            ],
-            "to": [
-              13,
-              16,
-              13
-            ]
-          }
-        ]
-      }
+      "model": "cross",
+      "render": "cutout",
+      "texture": "wild_hive_frost"
     },
     "base:wild_hive_marsh": {
-      "faces": {
-        "down": "wild_hive_marsh_side",
-        "front": "wild_hive_marsh_front",
-        "side": "wild_hive_marsh_side",
-        "up": "wild_hive_marsh_side"
-      },
-      "feature": "factory",
-      "model": "faces",
-      "parts": {
-        "boxes": [
-          {
-            "faces": {
-              "all": "wild_hive_marsh_side",
-              "front": "wild_hive_marsh_front"
-            },
-            "from": [
-              1,
-              0,
-              1
-            ],
-            "to": [
-              15,
-              13,
-              15
-            ]
-          },
-          {
-            "faces": {
-              "all": "wild_hive_marsh_side"
-            },
-            "from": [
-              3,
-              13,
-              3
-            ],
-            "to": [
-              13,
-              16,
-              13
-            ]
-          }
-        ]
-      }
+      "model": "cross",
+      "render": "cutout",
+      "texture": "wild_hive_marsh"
+    },
+    "base:wild_hive_shade": {
+      "model": "cross",
+      "render": "cutout",
+      "texture": "wild_hive_shade"
     },
     "base:wild_maple": {
       "model": "cross",
@@ -52316,6 +53273,38 @@
       },
       "model": "faces",
       "rig": "works_slab_cutter"
+    },
+    "base:yellowroom_ceiling": {
+      "faces": {
+        "down": "yellowroom_ceiling",
+        "front": "yellowroom_wall",
+        "side": "yellowroom_wall",
+        "up": "yellowroom_wall"
+      },
+      "light": {
+        "color": "#ffc454",
+        "level": 14
+      },
+      "model": "faces"
+    },
+    "base:yellowroom_floor": {
+      "faces": {
+        "all": "yellowroom_esd_floor"
+      },
+      "model": "faces"
+    },
+    "base:yellowroom_wall": {
+      "faces": {
+        "all": "yellowroom_wall"
+      },
+      "model": "faces"
+    },
+    "base:yellowroom_window": {
+      "faces": {
+        "all": "yellowroom_uv_window"
+      },
+      "model": "faces",
+      "render": "translucent"
     }
   }
 }

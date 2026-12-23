@@ -223,6 +223,10 @@ impl Worker {
         }
         // 背包、拾取、攻击、合成、清格、丢出、载具与创造取物不改某个已知区块的方块，掉落随后续场景同步到达。背包本身下一轮轮询取回。
         self.last_inv_at = Instant::now() - Duration::from_secs(10);
+        if matches!(cmd, AuthorityCommand::Vehicle { .. }) {
+            self.vehicles.poke();
+            return;
+        }
         if matches!(
             cmd,
             AuthorityCommand::Inv { .. }
@@ -230,7 +234,6 @@ impl Worker {
                 | AuthorityCommand::Eat { .. }
                 | AuthorityCommand::Attack { .. }
                 | AuthorityCommand::Shoot { .. }
-                | AuthorityCommand::Vehicle { .. }
                 | AuthorityCommand::Deck(_)
                 | AuthorityCommand::Craft { .. }
                 | AuthorityCommand::GridClear
@@ -241,6 +244,8 @@ impl Worker {
         {
             return;
         }
+        // 方块编辑可能触发沙子等重力方块离地，唤醒载具查询以防空闲间隔漏掉短距下落。
+        self.vehicles.poke();
         // 先给主线程标记等待核对。只有后续的完整场景能取代预测，不能用地形修订和场景修订交叉比较。
         let pos = cmd.chunk_pos();
         self.cooldowns.remove(&pos);

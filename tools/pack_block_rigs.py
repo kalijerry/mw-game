@@ -30,10 +30,10 @@ def _shapes():
     return out
 
 
-def rig_block_tiles():
+def rig_block_tiles(size=16):
     """The tiles the shipped rigs use."""
     used = {t for shapes in _shapes().values() for rig in shapes.values() for g in rig["groups"] for s in g["solids"] for t in s["tex"].values()}
-    return {name: image for name, image in tiles().items() if name in used}
+    return {name: image for name, image in tiles(size).items() if name in used}
 
 
 def with_rigs(table):

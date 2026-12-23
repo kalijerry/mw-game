@@ -12,17 +12,18 @@ use super::state::AuthorityState;
 use crate::web::{Action, Job, WebReceipt};
 use anyhow::{anyhow, bail, Result};
 use mw_actions::factory::run_factory_web;
+use mw_coord::{coord, Coord};
 use mw_journal::Handoff;
 use mw_mod_factory::{FactoryOp, Kind};
 use mw_session::{Digest, OpId, PlayerId};
 use mw_world::{BlockPos, ChunkPos, CHUNK_SIZE};
 use serde_json::{json, Value};
 
-pub(super) fn chunk_of(pos: [i32; 3]) -> ChunkPos {
+pub(super) fn chunk_of(pos: [Coord; 3]) -> ChunkPos {
     ChunkPos::new(
-        pos[0].div_euclid(CHUNK_SIZE),
-        pos[1].div_euclid(CHUNK_SIZE),
-        pos[2].div_euclid(CHUNK_SIZE),
+        pos[0].div_euclid(coord(CHUNK_SIZE)),
+        pos[1].div_euclid(coord(CHUNK_SIZE)),
+        pos[2].div_euclid(coord(CHUNK_SIZE)),
     )
 }
 
@@ -71,7 +72,7 @@ impl AuthorityState {
     fn web_target(
         &mut self,
         player: PlayerId,
-        node: [i32; 3],
+        node: [Coord; 3],
         (item, keep): (&str, u32),
         receipt: &WebReceipt,
     ) -> Result<()> {

@@ -1,6 +1,7 @@
 //! 服务端漏斗：按游戏时间搬运，落盘和重启后件数守恒。
 
 use anyhow::Result;
+use mw_coord::Coord;
 use mw_items::ItemStack;
 use mw_mod_containers::{Burn, Chest};
 use mw_network::authority::{hash_ticket, AuthorityConfig, AuthorityGrants, AuthorityService};
@@ -14,7 +15,7 @@ use support::chests::{held, items, make_save_placed, seeded, stored, CHEST};
 use support::POS;
 
 /// 箱子正上方的漏斗。
-const HOPPER: [i32; 3] = [3, 2, 0];
+const HOPPER: [Coord; 3] = [3, 2, 0];
 
 #[tokio::test]
 async fn hopper_feeds_the_chest_below_and_survives_restart() -> Result<()> {
@@ -62,9 +63,9 @@ async fn hopper_feeds_the_chest_below_and_survives_restart() -> Result<()> {
 /// 熔炉在漏斗上方：烧好的成品按游戏时间落进下面的箱子。
 #[tokio::test]
 async fn hopper_takes_smelted_output_from_a_furnace() -> Result<()> {
-    const FURNACE: [i32; 3] = [4, 2, 0];
-    const UNDER: [i32; 3] = [4, 1, 0];
-    const BOX: [i32; 3] = [4, 0, 0];
+    const FURNACE: [Coord; 3] = [4, 2, 0];
+    const UNDER: [Coord; 3] = [4, 1, 0];
+    const BOX: [Coord; 3] = [4, 0, 0];
     let home = tempfile::tempdir()?;
     let dir = home.path().join("save");
     let reg = items();
@@ -141,9 +142,9 @@ async fn a_powered_hopper_moves_nothing() -> Result<()> {
 /// 旁边的拉杆接通着开服：合成器收到一次信号做一份，下面的漏斗把成品送进箱子。
 #[tokio::test]
 async fn powered_crafter_crafts_once_and_the_hopper_takes_it() -> Result<()> {
-    const CRAFTER: [i32; 3] = [4, 2, 0];
-    const UNDER: [i32; 3] = [4, 1, 0];
-    const BOX: [i32; 3] = [4, 0, 0];
+    const CRAFTER: [Coord; 3] = [4, 2, 0];
+    const UNDER: [Coord; 3] = [4, 1, 0];
+    const BOX: [Coord; 3] = [4, 0, 0];
     let home = tempfile::tempdir()?;
     let dir = home.path().join("save");
     let reg = items();

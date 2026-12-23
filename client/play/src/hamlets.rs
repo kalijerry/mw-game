@@ -4,7 +4,7 @@
 
 use crate::game::VoxelGame;
 use mw_hamlet::{landmarks, residents, sites_in, Cell, BLOCKS};
-use mw_world::{BlockAccess, BlockPos, BlockRegistry, Registry};
+use mw_world::{BlockAccess, BlockPos, BlockRegistry, Coord, Registry};
 use mw_worldgen::terrain::LayeredTerrain;
 use mw_worldgen::WorldGen;
 
@@ -52,6 +52,22 @@ pub(crate) fn frontier_tower_loot(
     }
 }
 
+/// 仅在 `"frontier"` 预设下查询地牢宝箱的确定性战利品；默认预设返回空列表。
+#[allow(dead_code)]
+pub(crate) fn frontier_dungeon_loot(
+    preset: &str,
+    seed: i64,
+    site_id: u64,
+    archetype: u16,
+    room_tag: u16,
+) -> Vec<mw_sites::LootEntry> {
+    if preset == mw_sites::FRONTIER_PRESET {
+        mw_sites::dungeon_chest_loot(seed, mw_sites::SITE_VERSION, site_id, archetype, room_tag)
+    } else {
+        Vec::new()
+    }
+}
+
 impl VoxelGame {
     pub(crate) fn found_hamlets(&mut self) {
         let now = self.actor_sim_ms();
@@ -78,7 +94,7 @@ impl VoxelGame {
             }
             // 井对得上才算这里真的生成过村子：别的世界类型和还没装载的区块都对不上。
             let built = landmarks(&site).into_iter().all(|([x, y, z], cell)| {
-                let at = BlockPos::new(x as i32, y as i32, z as i32);
+                let at = BlockPos::new(x as Coord, y as Coord, z as Coord);
                 let want = self.registry.lookup(BLOCKS[cell as usize]);
                 cell != Cell::Air && self.dim.streamer.world().block(at) == want
             });
@@ -87,7 +103,7 @@ impl VoxelGame {
             }
             let mut moved_in = false;
             for [x, y, z] in residents(&site) {
-                let at = BlockPos::new(x as i32, y as i32, z as i32);
+                let at = BlockPos::new(x as Coord, y as Coord, z as Coord);
                 moved_in |= self.invite_villager(at).is_some();
             }
             if moved_in {
@@ -152,8 +168,8 @@ mod tests {
         let probe = ChunkPos::new(-62, 4, 42);
         let std_digest = site_chunk_digest(&std_gen, probe);
         let fr_digest = site_chunk_digest(&fr_gen, probe);
-        assert_eq!(std_digest, 0x66d4_788a_818c_141f);
-        assert_eq!(fr_digest, 0xc6cb_2fa7_1f85_8762);
+        assert_eq!(std_digest, 0x8a80_a0a5_dbc4_ff2a);
+        assert_eq!(fr_digest, 0xe6cf_7ea9_c14f_b1f5);
         assert_ne!(std_digest, fr_digest);
     }
 }

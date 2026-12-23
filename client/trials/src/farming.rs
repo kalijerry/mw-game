@@ -23,6 +23,17 @@ pub(crate) fn build(game: &mut VoxelGame) -> Result<(), String> {
     stand(game, 0, 0)
 }
 
+/// 后期作物：几畦引了水的地，一角盖着顶给喜暗的菇类。
+pub(crate) fn late(game: &mut VoxelGame) -> Result<(), String> {
+    stand(game, 0, 0)?;
+    for z in [-4, -11, -18] {
+        fill(game, -8..=8, 0..=0, z..=z, "water")?;
+    }
+    // 右手边的棚顶，底下暗处种荧光菇和菇。
+    fill(game, 4..=8, 4..=4, -3..=-1, "stone")?;
+    stand(game, 0, 0)
+}
+
 /// 厨房：面前一座装好了四样炊具的灶台。
 pub(crate) fn kitchen(game: &mut VoxelGame) -> Result<(), String> {
     stand(game, 0, 0)?;
@@ -33,5 +44,21 @@ pub(crate) fn kitchen(game: &mut VoxelGame) -> Result<(), String> {
         crate::infusion::feed(game, stove, &format!("cookware_{ware}"), 1)?;
     }
     game.work_up_hunger();
+    stand(game, 0, 0)
+}
+
+/// 蜂场：面前一排五种野蜂巢，身后一座木蜂箱。
+pub(crate) fn bees(game: &mut VoxelGame) -> Result<(), String> {
+    stand(game, 0, 0)?;
+    for (i, kind) in ["field", "shade", "frost", "marsh", "deep"]
+        .iter()
+        .enumerate()
+    {
+        let x = i as i32 * 2 - 4;
+        let hive = &format!("wild_hive_{kind}");
+        fill(game, x..=x, 1..=1, -3..=-3, hive)?;
+    }
+    crate::infusion::place(game, 0, 3, "apiary_wood")?;
+    mw_showcase::ctx::settle(game, 10);
     stand(game, 0, 0)
 }

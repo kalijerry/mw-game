@@ -8,9 +8,9 @@ use wgpu::*;
 /// 另加全局光照的 4 字节。
 const PER_PIXEL: u64 = 136;
 /// 不随窗口变的部分：阴影图、灯影图、阳光染色图、云、环境贴图和倒影用的体素网格，
-/// 加全局光照的探针 54 MB（`mw-radiance` 的 `buffers.rs`）。关掉它也按这么多算，免得打开时才发现不够。
+/// 加全局光照的探针 42 MiB（`mw-radiance` 的 `buffers.rs`）。关掉它也按这么多算，免得打开时才发现不够。
 /// 爆炸的烟火场 42 MB（`mw-blastfx` 的 `volumes.rs`），第一次爆炸才占，同样先算进来。
-const FIXED: u64 = 258 << 20;
+const FIXED: u64 = 246 << 20;
 /// 试占时每像素 16 字节的贴图格式。
 const TRIAL: TextureFormat = TextureFormat::Rgba32Float;
 
@@ -27,6 +27,24 @@ impl Renderer {
         let size = self.screen.size.map(|v| v.max(1));
         trial(&self.screen.device, size, top_bytes(size))
     }
+}
+
+/// 方块贴图放得下时还要给别的东西留的显存。
+const SPARE: u64 = 1 << 30;
+
+impl Renderer {
+    /// 这套方块贴图（边长 `side`、共 `layers` 层）传上去之后，最高档还放不放得下。
+    /// 按颜色、材质、细节三份带缩小层级的数组估算。
+    pub fn room_for_tiles(&self, side: u32, layers: usize) -> Result<(), String> {
+        let size = self.screen.size.map(|v| v.max(1));
+        let bytes = tile_bytes(side, layers) + top_bytes(size) + SPARE;
+        trial(&self.screen.device, size, bytes)
+    }
+}
+
+/// 方块贴图三份数组占的显存，字节。
+pub fn tile_bytes(side: u32, layers: usize) -> u64 {
+    u64::from(side) * u64::from(side) * 4 * 4 / 3 * 3 * layers as u64
 }
 
 /// 用尺寸为 `size` 的贴图凑满 `bytes` 字节，再全部还掉。

@@ -61,7 +61,7 @@ impl AuthorityState {
             return;
         };
         let now_pose = self.pose_now(id, entry);
-        let feet = now_pose.feet.map(f64::from);
+        let feet = now_pose.feet;
         let dim = self.players.dimension(id).to_owned();
         let saved = super::persist::SavedPresence {
             version: super::persist::PRESENCE_MOTION_VERSION,

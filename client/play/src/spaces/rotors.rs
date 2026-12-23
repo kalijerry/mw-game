@@ -93,7 +93,7 @@ fn poses(turning: &Turning, controller: BlockPos, facing: Facing, now_ms: u64) -
         Facing::West => FRAC_PI_2,
     };
     let yaw = Quat::about([0.0, 1.0, 0.0], yaw);
-    let core = [core.x, core.y, core.z].map(|v| f64::from(v) + 0.5);
+    let core = [core.x, core.y, core.z].map(|v| v as f64 + 0.5);
     let mut rig = Rig::new();
     let mut ids = Vec::new();
     for rotor in turning.rotors {

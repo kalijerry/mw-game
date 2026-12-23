@@ -149,11 +149,7 @@ fn turning(registry: &Registry) -> Vec<BlockId> {
 
 /// 某一格底面正中往上 `up` 格，在世界的哪里。
 fn over(pose: &Pose, p: BlockPos, up: f64) -> DVec3 {
-    let mid = [
-        f64::from(p.x) + 0.5,
-        f64::from(p.y) + up,
-        f64::from(p.z) + 0.5,
-    ];
+    let mid = [p.x as f64 + 0.5, p.y as f64 + up, p.z as f64 + 0.5];
     DVec3::from(pose.point_out(mid))
 }
 

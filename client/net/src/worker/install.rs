@@ -4,7 +4,7 @@ use super::Worker;
 use mw_network::snapshot::Transfer;
 use mw_network::sync::View;
 use mw_network::RequestError;
-use mw_world::{BlockPos, ChunkPos};
+use mw_world::{BlockPos, ChunkPos, Coord};
 use std::sync::atomic::Ordering;
 
 impl Worker {
@@ -16,6 +16,10 @@ impl Worker {
         match result {
             Ok((how, view)) => {
                 if how != Transfer::Unchanged {
+                    // 已载入区块发生实质改动（他人挖放、爆炸等）时唤醒载具查询，初载不触发。
+                    if self.views.contains_key(&pos) {
+                        self.vehicles.poke();
+                    }
                     self.emit_chunk_updated(pos, &view);
                 }
                 self.views.insert(pos, view);
@@ -120,7 +124,7 @@ impl Worker {
     pub(super) fn player_chunk(&self) -> Option<ChunkPos> {
         let (serial, pose) = *self.presence.pose.as_ref()?.borrow();
         let pose = pose.filter(|_| serial == self.presence.spawn_serial)?;
-        let [x, y, z] = pose.feet.map(|v| v.floor() as i32);
+        let [x, y, z] = pose.feet.map(|v| v.floor() as Coord);
         Some(BlockPos::new(x, y, z).chunk())
     }
 }

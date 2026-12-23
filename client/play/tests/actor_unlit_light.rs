@@ -19,6 +19,7 @@ fn actor_in_the_open_is_lit_before_chunk_light_is_ready() {
         kind_name: "base:mob_wanderer".into(),
         pos: [0.5, 200.0, 0.5],
         yaw: 0.0,
+        tilt: [0.0; 2],
         half_width: 0.35,
         height: 1.8,
     }]);

@@ -21,6 +21,7 @@ use std::path::Path;
 
 pub const BUILTIN: &str = concat!(
     include_str!("voxel.wgsl"),
+    include_str!("shaders/tile_smooth.wgsl"),
     include_str!("shaders/flame_shape.wgsl"),
     include_str!("shaders/flame.wgsl")
 );
@@ -32,6 +33,7 @@ macro_rules! shared_with {
             include_str!("shaders/frame.wgsl"),
             include_str!("shaders/sky.wgsl"),
             include_str!("shaders/surface.wgsl"),
+            include_str!("shaders/tile_smooth.wgsl"),
             include_str!("shaders/flame_shape.wgsl"),
             include_str!("shaders/flame.wgsl"),
             include_str!("shaders/light.wgsl"),
@@ -146,20 +148,32 @@ pub struct Caps {
     pub shafts: bool,
     /// 不透明物体先写几何贴图，再统一打光；场景固定单采样、线性亮度。
     pub deferred: bool,
+    /// 固定单采样，不开多重采样。
+    pub single: bool,
 }
 
 impl Caps {
+    pub(super) const LOW: Self = Self {
+        linear: false,
+        cloud_sheet: false,
+        far_shadow: false,
+        shafts: false,
+        deferred: false,
+        single: true,
+    };
     pub(super) const HIGH: Self = Self {
         linear: true,
         cloud_sheet: true,
         far_shadow: true,
         shafts: true,
         deferred: false,
+        single: false,
     };
     const TOP: Self = Self {
         deferred: true,
         // 光柱按雾计算，见 `air.rs`。
         shafts: false,
+        single: true,
         ..Self::HIGH
     };
 }
@@ -200,6 +214,7 @@ impl ShaderPack {
     /// 渲染器能为这个包做哪些事。
     pub fn caps(&self) -> Caps {
         match self.tier {
+            Tier::Low if self.builtin => Caps::LOW,
             Tier::High if self.builtin => Caps::HIGH,
             Tier::Top if self.builtin => Caps::TOP,
             _ => Caps::default(),

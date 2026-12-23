@@ -2,6 +2,7 @@
 //! 未佩戴或超出加成范围（7.5m）时拒绝。
 
 use anyhow::{anyhow, Context, Result};
+use mw_coord::Coord;
 use mw_network::{
     authority::{
         hash_ticket, AuthorityCommand, AuthorityConfig, AuthorityGrants, AuthorityService,
@@ -22,11 +23,11 @@ const TICKET: [u8; 32] = [71; 32];
 const CHARM_SLOT: u16 = 5;
 const TRINKET_SECTION: u16 = 6;
 /// 出生点 `(0.5, y, 0.5)`（`y ∈ {0.0, 1.0}`）到 `[7, 1, 0]` / `[7, 2, 0]` 最近点距离为 6.5m。
-const DOOR_EXTENDED: [i32; 3] = [7, 1, 0];
-const DOOR_TOO_FAR: [i32; 3] = [8, 1, 0];
+const DOOR_EXTENDED: [Coord; 3] = [7, 1, 0];
+const DOOR_TOO_FAR: [Coord; 3] = [8, 1, 0];
 /// 出生点到 `[0, 2, 7]` 最近点距离约 6.5m；`[0, 2, 8]` 至少 7.5m。
-const CHEST_EXTENDED: [i32; 3] = [0, 2, 7];
-const CHEST_TOO_FAR: [i32; 3] = [0, 2, 8];
+const CHEST_EXTENDED: [Coord; 3] = [0, 2, 7];
+const CHEST_TOO_FAR: [Coord; 3] = [0, 2, 8];
 
 fn make_save(dir: &Path) -> Result<Registry> {
     let mut blocks = Registry::new();
@@ -43,7 +44,7 @@ fn make_save(dir: &Path) -> Result<Registry> {
     };
     let mut store = DirStore::create_generational(dir, &blocks, meta)?;
     let mut chunk = Chunk::default();
-    let mut put = |at: [i32; 3], name: &str| {
+    let mut put = |at: [Coord; 3], name: &str| {
         let [x, y, z] = at.map(|c| c as u8);
         chunk.set(LocalPos::new(x, y, z), blocks.lookup(name).expect("named"));
     };
@@ -84,7 +85,7 @@ async fn find_slot(client: &LiveClient, reg: &mw_items::ItemRegistry, item: &str
         .ok_or_else(|| anyhow!("missing {item}"))
 }
 
-fn use_cmd(pos: [i32; 3]) -> AuthorityCommand {
+fn use_cmd(pos: [Coord; 3]) -> AuthorityCommand {
     AuthorityCommand::Use {
         pos,
         face: 2,
@@ -94,7 +95,7 @@ fn use_cmd(pos: [i32; 3]) -> AuthorityCommand {
     }
 }
 
-fn door_cmd(lower: [i32; 3]) -> AuthorityCommand {
+fn door_cmd(lower: [Coord; 3]) -> AuthorityCommand {
     AuthorityCommand::Door {
         lower,
         expect_chunk_rev: 0,
@@ -188,7 +189,7 @@ async fn live_door_and_sealed_chest_honor_reach_charm() -> Result<()> {
     auth.save_at_boundary(&dir)?;
     let mut store = DirStore::open_readonly(&dir, &blocks)?;
     let chunk = ChunkStore::get(&mut store, ChunkPos::new(0, 0, 0))?.expect("chunk");
-    let at = |p: [i32; 3]| {
+    let at = |p: [Coord; 3]| {
         let id = chunk.get(LocalPos::new(p[0] as u8, p[1] as u8, p[2] as u8));
         blocks.def(id).expect("def").name.clone()
     };

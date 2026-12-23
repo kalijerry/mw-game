@@ -12,6 +12,10 @@ use std::cell::RefCell;
 use std::path::PathBuf;
 
 mod chat_draw;
+mod chat_hints;
+mod chat_layout;
+mod chat_style;
+mod chat_usage;
 mod claims;
 mod clock;
 mod dash_draw;
@@ -40,6 +44,7 @@ mod map_aerial;
 mod map_docks;
 mod map_draw;
 mod map_full;
+mod map_mobs;
 mod map_source;
 mod map_store;
 mod net_draw;
@@ -61,6 +66,7 @@ mod web_console;
 pub use clock::DayClock;
 pub use hud::HudInfo;
 pub use keys::Press;
+pub(crate) use map_mobs::PlayerDot;
 pub use net_draw::{NetAction, NetBadgeKind, NetHudState};
 
 /// 小地图的像素边长（显示时放大两倍）。
@@ -121,6 +127,8 @@ pub struct Overlay {
     pub docks: Vec<mw_play::docks::DockPoint>,
     cache: MapCache,
     map_feed: map_source::MapFeed,
+    /// 小地图上的生物和其他玩家。
+    pub dots: map_mobs::Dots,
     map_store: map_store::MapStore,
     /// 地图缓存与路标当前对应的维度（`FileSlug`），随活动维度切换，见 `dimension`。
     dim: String,
@@ -241,6 +249,9 @@ impl Overlay {
         if let Some(web) = &mut self.web {
             web.tick(game, &self.waypoints);
         }
+        if self.minimap {
+            self.dots.collect(game);
+        }
         let visible = self.minimap || self.map.open;
         if visible {
             let changed = self.map_feed.step(game, &mut self.cache);
@@ -249,6 +260,8 @@ impl Overlay {
     }
 }
 
+#[cfg(test)]
+mod chat_draw_tests;
 #[cfg(test)]
 mod tests;
 #[cfg(test)]

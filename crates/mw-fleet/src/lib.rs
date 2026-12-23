@@ -47,7 +47,8 @@ mod slip;
 
 pub use bodies::orphans;
 pub use catalog::{
-    Catalog, BURNER, CORE, ENGINE, ENVELOPE, FIN, GYRO, MOTOR, PROPELLER, ROTOR, WHEEL, WING,
+    aggregate_cargo_mass, cargo_delta_for_cell, shape_volume_fraction, CargoMassSource, Catalog,
+    BURNER, CORE, ENGINE, ENVELOPE, FIN, GYRO, MOTOR, PROPELLER, ROTOR, WHEEL, WING,
 };
 pub use catch::catches;
 pub use deploy::Kit;
@@ -65,7 +66,7 @@ pub use note::{decode_note, VehicleNote, NOTE_VERSION};
 pub use park::{Cleared, Parked, Stuck};
 pub use pocket::{pocket, pocketed, PINNED};
 pub use run::Outcome;
-pub use seen::{DeckEdit, VehicleAsk, VehicleBlocks, VehicleFrame, VehicleView};
+pub use seen::{DeckEdit, RiderView, VehicleAsk, VehicleBlocks, VehicleFrame, VehicleView};
 // 宿主接线要用到的上下游类型。
 pub use mw_physics::{FrameSample, GravitySample, PhysicsError, UniformGravity};
 pub use mw_space_store::{Moved, Place, SpaceKey, Spaces};

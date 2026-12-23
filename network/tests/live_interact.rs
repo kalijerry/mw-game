@@ -1,6 +1,7 @@
 //! 联机右键状态方块：开合、电路导线转向与裂纹墙凿开由服务端按权威条件裁决。期望值按规则手推。
 
 use anyhow::{anyhow, Result};
+use mw_coord::Coord;
 use mw_network::{
     authority::{AuthorityCommand, CommandReceipt, LiveClient, PlayerMove, PlayerPose},
     identity::Identity,
@@ -16,20 +17,20 @@ mod support;
 use support::death::Up;
 use support::life::{block_on_disk, grants, start_with};
 
-const WOOD: [i32; 3] = [2, 1, 1];
-const STEEL: [i32; 3] = [1, 1, 2];
+const WOOD: [Coord; 3] = [2, 1, 1];
+const STEEL: [Coord; 3] = [1, 1, 2];
 /// 出生点旁一格：开着的推拉门，玩家走进门洞后关不上。
-const UNDERFOOT: [i32; 3] = [0, 1, 1];
-const CRACKED: [i32; 3] = [2, 2, 2];
+const UNDERFOOT: [Coord; 3] = [0, 1, 1];
+const CRACKED: [Coord; 3] = [2, 2, 2];
 /// 电路板标记在 (1,1,2)，第 0 行从 z=3、第 0 列从 x=2 起。
-const BOARD: [i32; 3] = [1, 1, 2 + 1];
-const SOURCE: [i32; 3] = [2, 1, 4];
-const WIRE: [i32; 3] = [3, 1, 4];
-const LAMP: [i32; 3] = [4, 1, 4];
+const BOARD: [Coord; 3] = [1, 1, 2 + 1];
+const SOURCE: [Coord; 3] = [2, 1, 4];
+const WIRE: [Coord; 3] = [3, 1, 4];
+const LAMP: [Coord; 3] = [4, 1, 4];
 /// 拉杆、信号线与信号灯排成一行，灯要靠电路隔着线点亮。
-const LEVER: [i32; 3] = [1, 2, 1];
-const SIGNAL_LAMP: [i32; 3] = [1, 2, 3];
-const BELL: [i32; 3] = [2, 2, 1];
+const LEVER: [Coord; 3] = [1, 2, 1];
+const SIGNAL_LAMP: [Coord; 3] = [1, 2, 3];
+const BELL: [Coord; 3] = [2, 2, 1];
 
 fn make_save(dir: &Path) -> Result<Registry> {
     let names = [
@@ -67,7 +68,7 @@ fn make_save(dir: &Path) -> Result<Registry> {
     };
     let mut store = DirStore::create_generational(dir, &blocks, meta)?;
     let mut chunk = Chunk::default();
-    let mut put = |at: [i32; 3], name: &str| {
+    let mut put = |at: [Coord; 3], name: &str| {
         let [x, y, z] = at.map(|c| c as u8);
         chunk.set(LocalPos::new(x, y, z), blocks.lookup(name).expect("named"));
     };
@@ -95,7 +96,7 @@ fn make_save(dir: &Path) -> Result<Registry> {
     Ok(blocks)
 }
 
-async fn click(c: &LiveClient, op: u64, pos: [i32; 3]) -> Result<CommandReceipt> {
+async fn click(c: &LiveClient, op: u64, pos: [Coord; 3]) -> Result<CommandReceipt> {
     let cmd = AuthorityCommand::Interact { pos };
     Ok(c.submit_command(Mode::Tcp, OpId(op), &cmd).await?.1)
 }
@@ -129,7 +130,7 @@ async fn the_server_toggles_rotates_and_chisels_only_with_its_own_conditions() -
         }),
     };
     let (_, moved) = c.update_presence(Mode::Tcp, step).await?;
-    assert_eq!(moved.pose.feet, [0.5, 1.0, 1.4]);
+    assert_eq!(moved.pose.feet, mw_wire::wire_feet([0.5, 1.0, 1.4]));
     assert!(click(c, 4, UNDERFOOT).await.is_err());
     assert!(click(c, 5, CRACKED).await.is_err());
     // 导线转一次：导线与谜题灯两格一起改。

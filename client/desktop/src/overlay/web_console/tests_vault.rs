@@ -5,7 +5,7 @@ use super::*;
 use mw_play::{PatternDraft, VoxelGame};
 use mw_player::FrameInput;
 use mw_stream::StreamConfig;
-use mw_world::{BlockPos, BlockRegistry};
+use mw_world::{BlockPos, BlockRegistry, Coord};
 use std::io::{Read, Write};
 use std::net::{SocketAddr, TcpStream};
 
@@ -43,9 +43,9 @@ fn build(game: &mut VoxelGame) -> (BlockPos, String) {
     }
     let f = game.player().body.pos;
     let base = BlockPos::new(
-        f.x.floor() as i32 + 3,
-        f.y.floor() as i32 + 6,
-        f.z.floor() as i32,
+        f.x.floor() as Coord + 3,
+        f.y.floor() as Coord + 6,
+        f.z.floor() as Coord,
     );
     let at = |dx: i32, dz: i32| base.offset([dx, 0, dz]);
     let (term, assembler) = (at(3, 0), at(1, 1));

@@ -1,4 +1,5 @@
-//! 插帧的装配：按开关装卸生成器，按屏幕刷新率限真实帧，并说清楚现在有没有生效。
+//! 插帧的装配：按开关装卸生成器，告诉它屏幕能显示多少帧，并说清楚现在有没有生效。
+//! 插帧从不限制真实帧率。
 
 mod screen;
 mod sweep;
@@ -10,7 +11,7 @@ use mw_graphics::framegen::{
 };
 use mw_graphics::Renderer;
 use mw_ui::settings::{FrameGenLive, UpscaleMethod};
-use screen::{Plan, Screen};
+use screen::Screen;
 use std::time::{Duration, Instant};
 use sweep::Sweep;
 
@@ -99,10 +100,12 @@ impl Play {
         }
     }
 
-    /// 每帧一次：出错时关掉，处理 F3+K，定下这一帧插不插，返回真实帧的上限（0 为不限）。
+    /// 每帧一次：出错时关掉，处理 F3+K，告诉插帧屏幕上限，返回真实帧的上限（0 为不限）。
+    /// 上限只来自玩家的设置和测试锁定，插帧自己不限。
     pub(super) fn pace_generation(&mut self) -> u32 {
         let settings = &self.vui.ui.ui.settings;
         let (setting, user) = (settings.upscale.generating(), settings.fps_cap);
+        let vsync = settings.vsync;
         if settings.upscale.method() == UpscaleMethod::Ai {
             self.overlay.gen_test.cancel_flip();
         } else if self.overlay.gen_test.apply_flip(setting) {
@@ -117,38 +120,27 @@ impl Play {
             self.show_live(None);
             return lock.unwrap_or(user);
         }
-        let work = self.display.frame_ms.max(self.gpu.gpu_ms().unwrap_or(0.));
-        let plan = match lock {
-            Some(_) => Plan::Free,
-            None => {
-                let hz = self.generation.hz;
-                self.generation.screen.plan(hz, 1000. / work.max(0.1))
-            }
-        };
-        self.gpu.set_generation_mode(match plan {
-            _ if lock.is_some() => Mode::Always,
-            Plan::TooFew(_) | Plan::CaughtUp(_) => Mode::Paused,
-            _ => Mode::Auto,
+        // 关了垂直同步就随便插；开着时送出的帧超过屏幕会反过来卡住真实帧。
+        let limit = self.generation.hz.filter(|_| vsync);
+        self.gpu.set_generation_limit(limit);
+        self.gpu.set_generation_mode(match lock {
+            Some(_) => Mode::Always,
+            None => Mode::Auto,
         });
-        self.show_live(self.judge(plan, user));
-        match (lock, plan) {
-            (Some(lock), _) => lock,
-            (None, Plan::Cap(cap)) if user == 0 || user > cap => cap,
-            _ => user,
-        }
+        self.show_live(self.judge(user));
+        lock.unwrap_or(user)
     }
 
-    fn judge(&self, plan: Plan, user: u32) -> Option<FrameGenLive> {
-        let short = |hz: u32| hz.min(u32::from(u16::MAX)) as u16;
-        Some(match (plan, self.gpu.generation_state()?) {
-            (Plan::TooFew(hz), _) => FrameGenLive::Screen(short(hz)),
-            (Plan::CaughtUp(hz), _) => FrameGenLive::CaughtUp(short(hz)),
-            (_, State::Running) => FrameGenLive::Sending { real: 0, sent: 0 },
-            (_, State::Slow) if (1..56).contains(&user) => FrameGenLive::Capped,
-            (_, State::Slow) => FrameGenLive::Slow,
-            (_, State::Struggling) => FrameGenLive::Struggling,
-            (_, State::NoMotion) => FrameGenLive::NoMotion,
-            (_, State::Starting | State::Paused) => FrameGenLive::Starting,
+    fn judge(&self, user: u32) -> Option<FrameGenLive> {
+        let hz = self.generation.hz.unwrap_or(0);
+        Some(match self.gpu.generation_state()? {
+            State::Running => FrameGenLive::Sending { real: 0, sent: 0 },
+            State::Full => FrameGenLive::CaughtUp(hz.min(u32::from(u16::MAX)) as u16),
+            State::Slow if (1..56).contains(&user) => FrameGenLive::Capped,
+            State::Slow => FrameGenLive::Slow,
+            State::Struggling => FrameGenLive::Struggling,
+            State::NoMotion => FrameGenLive::NoMotion,
+            State::Starting | State::Paused => FrameGenLive::Starting,
         })
     }
 

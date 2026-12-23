@@ -12,14 +12,14 @@ use mw_player::FrameInput;
 use mw_save::{ChunkStore, DirStore, StateStore};
 use mw_space_store::SpaceKey;
 use mw_stream::StreamConfig;
-use mw_world::{BlockId, Chunk, ChunkPos};
+use mw_world::{coord, BlockId, Chunk, ChunkPos};
 use std::path::Path;
 
 pub(super) const DT: f32 = 1.0 / 60.0;
 /// 平坦世界的地面高度。
 pub(super) const SURFACE: i32 = 64;
 /// 控制器。炉心在它北边 50 格。
-const AT: BlockPos = BlockPos::new(8, SURFACE + 2, 58);
+const AT: BlockPos = BlockPos::new(8, coord(SURFACE + 2), 58);
 /// 登环桥上多放的一块石头，玩家从这里进服。环在它北边几格。
 const START: BlockPos = BlockPos::new(AT.x, AT.y + 42, AT.z - 34);
 

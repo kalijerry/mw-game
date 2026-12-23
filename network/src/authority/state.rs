@@ -10,6 +10,7 @@ use super::terrain::{TerrainModule, TERRAIN_ID};
 use super::{grants::AuthorityGrants, wildlife::Wildlife};
 use crate::sync::{Entity, Publication};
 use anyhow::{anyhow, Result};
+use mw_coord::Coord;
 use mw_mod_drops::DROPS_ID;
 use mw_runtime::{SavedPacks, World};
 use mw_session::{PlayerId, Server as SessionServer};
@@ -68,7 +69,7 @@ pub(super) struct AuthorityState {
     /// 权威受力请求队列与目标验权表。
     pub(super) forces: super::forces::ForceHost,
     /// 宿主维护的每区块修订，每次地形改动加一，供客户端预期修订与操作核对。
-    pub(super) chunk_revs: BTreeMap<[i32; 3], u64>,
+    pub(super) chunk_revs: BTreeMap<[Coord; 3], u64>,
     pub(super) block_names: Vec<String>,
     pub(super) grants: AuthorityGrants,
     pub(super) dims: Arc<crate::dimension::DimGate>,
@@ -87,7 +88,7 @@ pub(super) struct AuthorityState {
     pub(super) drop_field: super::drop_field::ServerDropField,
     pub(super) space_drops: super::drop_space::ServerSpaceDrops,
     pub(super) drop_sim_gate: mw_mod_drops::SimGate,
-    pub(super) forced_sim_chunks: BTreeSet<ChunkPos>,
+    pub(super) forced_sim_chunks: sim_range::ForcedSim,
     publish_dirty: BTreeSet<ChunkPos>,
     published_drops: BTreeMap<ChunkPos, BTreeMap<u64, Entity>>,
     published_beams: beams::Beams,
@@ -126,5 +127,9 @@ mod mount_tests;
 mod residency_lru_tests;
 #[cfg(test)]
 mod residency_tests;
+#[cfg(test)]
+mod sim_range_tests;
+#[cfg(test)]
+mod sim_range_ticket_tests;
 #[cfg(test)]
 mod test_state;

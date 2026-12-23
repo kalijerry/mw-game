@@ -2,6 +2,7 @@
 
 use super::*;
 use crate::authority::block_table::reference;
+use mw_coord::coord;
 use mw_factory_host::{HallPrint, HALL_PRINTS};
 use mw_world::body::{cells_of, home_of};
 use mw_world::{BlockAccess, BlockPos, BlockRegistry};
@@ -79,7 +80,7 @@ fn something_in_the_way_or_the_wrong_terminal_is_refused() {
     let order = |print| Order::Raise { print, turn: 0 };
     assert!(send(&mut st, P, 1, order(0)).is_err(), "芯片厂房的图纸");
     // 图上的外墙角放着一只箱子。
-    let corner = [0, 1, 2].map(|i| POST_AT[i] - print().terminal[i]);
+    let corner = [0, 1, 2].map(|i| POST_AT[i] - coord(print().terminal[i]));
     st.land_bulk(&group(&[(corner, CHEST)])).unwrap();
     assert!(send(&mut st, P, 2, order(PRINT)).is_err());
     assert!(told(&st, P).contains("被挡住"), "{}", told(&st, P));

@@ -2,19 +2,20 @@
 
 use super::ports::PortWorld;
 use super::FactoryHost;
+use mw_coord::Coord;
 use mw_mod_containers::Containers;
 use mw_world::{BlockAccess, BlockPos, BlockRegistry};
 use std::collections::BTreeMap;
 
 impl FactoryHost {
     /// 玩家的随身终端连不连 `pos` 所在的网。
-    pub(in crate::authority) fn vault_accepts(&self, who: u64, pos: [i32; 3]) -> bool {
+    pub(in crate::authority) fn vault_accepts(&self, who: u64, pos: [Coord; 3]) -> bool {
         let at = BlockPos::new(pos[0], pos[1], pos[2]);
         let vault = self.vault.as_ref();
         vault.is_some_and(|v| v.net.pocket_accepts(who, at))
     }
 
-    pub(in crate::authority) fn vault_dock(&mut self, who: u64, pos: [i32; 3]) {
+    pub(in crate::authority) fn vault_dock(&mut self, who: u64, pos: [Coord; 3]) {
         if let Some(v) = self.vault.as_mut() {
             v.net
                 .pocket_dock(who, BlockPos::new(pos[0], pos[1], pos[2]));
@@ -34,7 +35,7 @@ impl FactoryHost {
     }
 
     /// `pos` 处是不是无线接入点。
-    pub(in crate::authority) fn vault_is_point(&self, pos: [i32; 3]) -> bool {
+    pub(in crate::authority) fn vault_is_point(&self, pos: [Coord; 3]) -> bool {
         let at = BlockPos::new(pos[0], pos[1], pos[2]);
         self.vault.as_ref().is_some_and(|v| {
             let id = self.mirror.block(at);
@@ -46,9 +47,9 @@ impl FactoryHost {
     /// 终端 `pos` 经外接口够得着的箱子，以及里面可并进网络的物品。
     pub(in crate::authority) fn vault_external(
         &mut self,
-        pos: [i32; 3],
+        pos: [Coord; 3],
         chests: &mut Containers,
-    ) -> (Vec<[i32; 3]>, BTreeMap<u32, u64>) {
+    ) -> (Vec<[Coord; 3]>, BTreeMap<u32, u64>) {
         let Some(v) = self.vault.as_mut() else {
             return Default::default();
         };
@@ -66,7 +67,7 @@ impl FactoryHost {
     /// 存取 `qty` 件 `item` 时盘里那部分是多少：取出按盘里现有的，存入按盘里装得下的。
     pub(in crate::authority) fn vault_disk_share(
         &mut self,
-        pos: [i32; 3],
+        pos: [Coord; 3],
         item: &str,
         qty: u32,
         taking: bool,

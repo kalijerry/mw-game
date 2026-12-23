@@ -14,13 +14,13 @@ use mw_mod_terrain::TerrainRead;
 use mw_mod_vitals::{fall_damage, DamageSource};
 use mw_session::PlayerId;
 use mw_world::BlockId;
-use mw_world::{walk::is_climbable, Aabb, BlockAccess, BlockPos, BlockRegistry, UNITS};
+use mw_world::{walk::is_climbable, Aabb, BlockAccess, BlockPos, BlockRegistry, Coord, UNITS};
 
 /// 脚下探这么深没有挡身体的东西就算离地，米。
-const PROBE: f32 = 0.05;
+const PROBE: f64 = 0.05;
 /// 身体半宽与够梯子的距离，米，同 `mw_player`。
-const HALF: f32 = 0.3;
-const GRASP: f32 = 0.3;
+const HALF: f64 = 0.3;
+const GRASP: f64 = 0.3;
 
 /// 一步走到了什么上面。
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -36,13 +36,13 @@ pub(super) enum Under {
 #[derive(Default)]
 pub(super) struct Fall {
     /// 上一步核对通过的位置和离地后的最高点。
-    seen: Option<([f32; 3], f32)>,
+    seen: Option<([f64; 3], f64)>,
 }
 
 impl Fall {
     /// 走了 `from → to` 一步，返回这一步落地的落差（格）。`from` 和记着的对不上，说明人是
     /// 被别的东西挪过去的（传送、下车、复活），从 `from` 重新记。
-    pub(super) fn step(&mut self, from: [f32; 3], to: [f32; 3], under: Under) -> f32 {
+    pub(super) fn step(&mut self, from: [f64; 3], to: [f64; 3], under: Under) -> f64 {
         let apex = match self.seen {
             Some((at, apex)) if at == from => apex,
             _ => from[1],
@@ -61,7 +61,7 @@ impl Fall {
 
 impl AuthorityState {
     /// 采纳了一步之后按落差扣血。
-    pub(super) fn note_fall(&mut self, id: PlayerId, ticket: &[u8; 32], from: [f32; 3]) {
+    pub(super) fn note_fall(&mut self, id: PlayerId, ticket: &[u8; 32], from: [f64; 3]) {
         let Some(pose) = self.presence.0.get(&id).map(|p| p.pose) else {
             return;
         };
@@ -70,7 +70,7 @@ impl AuthorityState {
             return;
         };
         let fell = p.walk.fall.step(from, pose.feet, under);
-        let mut amount = fall_damage(self.vitals.state.config(), fell);
+        let mut amount = fall_damage(self.vitals.state.config(), fell as f32);
         if let Some(core) = self.players.state.core(id.0) {
             let worn = core.active().loadout(self.players.registry());
             amount = worn.fall_damage(amount);
@@ -116,8 +116,8 @@ impl AuthorityState {
         let (Ok(snap), Ok(reg)) = (self.terrain_snapshot(), reference()) else {
             return false;
         };
-        let lo = feet.map(|c| c.floor() as i32 - 2);
-        let hi = feet.map(|c| c.floor() as i32 + 3);
+        let lo = feet.map(|c| c.floor() as Coord - 2);
+        let hi = feet.map(|c| c.floor() as Coord + 3);
         let terrain = LocalTerrain::gather(snap, &self.block_table, &self.chunk_revs, lo, hi);
         let world = Named {
             terrain: &terrain,
@@ -125,7 +125,7 @@ impl AuthorityState {
             reg,
         };
         let cell =
-            |x: f32, y: f32, z: f32| BlockPos::new(x.floor() as _, y.floor() as _, z.floor() as _);
+            |x: f64, y: f64, z: f64| BlockPos::new(x.floor() as _, y.floor() as _, z.floor() as _);
         let [x, y, z] = feet;
         let cells = [cell(x, y + 0.1, z), cell(x, y + 1.0, z)];
         let liquid = cells
@@ -160,7 +160,7 @@ impl BlockAccess for Named<'_> {
 }
 
 /// 身体旁边够得着机器上的梯子。
-fn ladder_near(world: &dyn BlockAccess, reg: &dyn BlockRegistry, feet: [f32; 3]) -> bool {
+fn ladder_near(world: &dyn BlockAccess, reg: &dyn BlockRegistry, feet: [f64; 3]) -> bool {
     let reach = HALF + GRASP;
     let min = [feet[0] - reach, feet[1], feet[2] - reach];
     let max = [feet[0] + reach, feet[1] + STAND_HEIGHT, feet[2] + reach];
@@ -173,9 +173,9 @@ fn ladder_near(world: &dyn BlockAccess, reg: &dyn BlockRegistry, feet: [f32; 3])
                     mw_world::hull::climb_boxes(world, reg, BlockPos::new(x as _, y as _, z as _));
                 boxes.iter().any(|b: &Aabb| {
                     (0..3).all(|i| {
-                        let base = at[i] as f32;
-                        let lo = base + f32::from(b.min[i]) / f32::from(UNITS);
-                        let hi = base + f32::from(b.max[i]) / f32::from(UNITS);
+                        let base = at[i] as f64;
+                        let lo = base + f64::from(b.min[i]) / f64::from(UNITS);
+                        let hi = base + f64::from(b.max[i]) / f64::from(UNITS);
                         min[i] < hi && max[i] > lo
                     })
                 })
@@ -188,7 +188,7 @@ fn ladder_near(world: &dyn BlockAccess, reg: &dyn BlockRegistry, feet: [f32; 3])
 mod tests {
     use super::*;
 
-    fn at(y: f32) -> [f32; 3] {
+    fn at(y: f64) -> [f64; 3] {
         [0.0, y, 0.0]
     }
 

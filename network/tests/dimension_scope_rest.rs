@@ -65,7 +65,7 @@ async fn join(client: &LiveClient) -> Result<(u64, Presence)> {
     Ok((open.lease, first))
 }
 
-fn step(lease: u64, sequence: u64, from: &Presence, dx: f32) -> PlayerMove {
+fn step(lease: u64, sequence: u64, from: &Presence, dx: f64) -> PlayerMove {
     let mut pose = from.pose;
     pose.feet[0] += dx;
     PlayerMove {

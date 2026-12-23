@@ -1,5 +1,6 @@
 //! 实时权威服务端测试共用的存档与授权表。
 use anyhow::Result;
+use mw_coord::Coord;
 use mw_mod_drops::{DropsModule, DROPS_ID};
 use mw_network::authority::{hash_ticket, AuthorityGrants, CommandPerm, LiveClient};
 use mw_runtime::{ModuleSet, RawCmd, WorldConfig};
@@ -201,7 +202,7 @@ pub fn stock(addr: &str, pin: &str, ticket: &[u8]) -> Result<()> {
 
 /// 原始 `MWC1` 放置请求帧（演示世界的主维度作用域），供按帧收发的测试使用。
 #[allow(dead_code)]
-pub fn place_req(ticket: &[u8], op: u64, pos: [i32; 3]) -> Result<Vec<u8>> {
+pub fn place_req(ticket: &[u8], op: u64, pos: [Coord; 3]) -> Result<Vec<u8>> {
     let cmd = mw_network::authority::AuthorityCommand::PlaceBlock {
         pos,
         block: "base:stone".into(),

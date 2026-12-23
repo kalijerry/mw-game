@@ -54,6 +54,15 @@ fuselage_painted | plaque slate grid
 airframe_joined | plaque slate
 plane_untested | plaque bronze grid
 carbon_tow | plaque violet
+servo_motor | coil copper
+joint_reducer | coil steel
+flat_coil | plate copper grid
+joint_module | cell glass
+sensor_head | cell teal
+carrier_untested | crate slate
+builder_untested | crate bronze
+robot_carrier | crate glass
+robot_builder | crate amber
 composite_green | plaque teal
 pv_junction | plaque slate
 pv_cell | plaque violet grid
@@ -68,6 +77,19 @@ panel_lit | plate copper
 panel_thin | plaque copper grid
 display_panel | plaque water
 display_panel_fine | plaque teal
+rocket_tank | ingot pearl
+rocket_tank_printed | ingot slate
+rocket_engine_raw | lump bronze
+rocket_engine | lump copper
+rocket_stage | ingot glass
+rocket_booster | ingot snow
+rocket_booster_used | ingot bronze
+collector_satellite | plaque violet grid
+propellant_can | sack water
+rocket_sounding | plaque amber
+rocket_carrier | plaque pearl
+rocket_reusable | plaque slate
+server_node | plaque slate grid
 copper_busbar | plaque copper grid
 soda_ash | dust slate
 glass_batch | sack slate

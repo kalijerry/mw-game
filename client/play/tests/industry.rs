@@ -1,21 +1,21 @@
 #![cfg(feature = "factory")]
 use mw_machine::register_machine_blocks;
 use mw_play::Industry;
-use mw_world::{BlockPos, BlockRegistry, Chunk, ChunkPos, Registry, World, WorldEvent, AIR};
+use mw_world::{coord, BlockPos, BlockRegistry, Chunk, ChunkPos, Registry, World, WorldEvent, AIR};
 
 fn world_with(reg: &Registry, put: &[(i32, &str)]) -> (World, Vec<WorldEvent>) {
     let mut world = World::new();
     world.insert_chunk(ChunkPos::new(0, 0, 0), Chunk::filled(AIR));
     world.drain_events();
     for &(x, name) in put {
-        world.set_block(BlockPos::new(x, 1, 1), reg.lookup(name).unwrap());
+        world.set_block(BlockPos::new(coord(x), 1, 1), reg.lookup(name).unwrap());
     }
     let events = world.drain_events();
     (world, events)
 }
 
 fn at(x: i32) -> BlockPos {
-    BlockPos::new(x, 1, 1)
+    BlockPos::new(coord(x), 1, 1)
 }
 
 #[test]

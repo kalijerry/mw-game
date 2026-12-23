@@ -7,6 +7,7 @@
 use super::AuthorityState;
 use crate::sync::{Entity, Publication};
 use anyhow::{anyhow, Result};
+use mw_coord::Coord;
 use mw_runtime::World;
 use mw_world::ChunkPos;
 use mw_worldgen::dimension::DimensionId;
@@ -27,7 +28,7 @@ pub(in crate::authority) struct DimSlot {
     pub(super) publish_dirty: BTreeSet<ChunkPos>,
     pub(super) published_drops: BTreeMap<ChunkPos, BTreeMap<u64, Entity>>,
     pub(super) published_beams: super::beams::Beams,
-    pub(super) chunk_revs: BTreeMap<[i32; 3], u64>,
+    pub(super) chunk_revs: BTreeMap<[Coord; 3], u64>,
     pub(super) last_terrain_rev: u64,
     pub(super) last_drops_rev: u64,
     pub(super) encoded_chunks: u64,
@@ -46,8 +47,8 @@ pub(in crate::authority) struct DimSlot {
     pub(super) space_drops: crate::authority::drop_space::ServerSpaceDrops,
     /// 该维度的掉落物模拟距离门控。
     pub(super) drop_sim_gate: mw_mod_drops::SimGate,
-    /// 该维度叠加的外部强制加载区块集合。
-    pub(super) forced_sim_chunks: BTreeSet<ChunkPos>,
+    /// 该维度叠加的外部强制加载区块集合（加载票区块与手动叠加项并集）。
+    pub(super) forced_sim_chunks: super::sim_range::ForcedSim,
     /// 该维度的工厂线：机器按坐标属于所在维度，各维度有自己的工厂状态与域修订。
     pub(super) factory: Option<crate::authority::factory::FactoryHost>,
 }
@@ -69,6 +70,8 @@ impl DimSlot {
             crate::authority::drop_space::ServerSpaceDrops,
         ),
     ) -> Self {
+        let mut forced_sim_chunks = super::sim_range::ForcedSim::default();
+        forced_sim_chunks.sync(load_tickets.forced_chunks());
         Self {
             last_terrain_rev: world.revision(super::TERRAIN_ID).unwrap_or(0),
             last_drops_rev: world.revision(super::DROPS_ID).unwrap_or(0),
@@ -91,7 +94,7 @@ impl DimSlot {
             drop_field,
             space_drops,
             drop_sim_gate: mw_mod_drops::SimGate::new(),
-            forced_sim_chunks: BTreeSet::new(),
+            forced_sim_chunks,
             factory,
         }
     }

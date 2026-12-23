@@ -4,7 +4,6 @@ use super::{at, GROUND};
 use glam::Vec3;
 use mw_play::VoxelGame;
 use mw_showcase::ctx::{goto, settle};
-use mw_world::BlockPos;
 
 /// 展示世界的炼化厂房，备好料正在出塑料。进场飞在两排设备之间的走道上。
 pub(crate) fn refinery(game: &mut VoxelGame) -> Result<(), String> {
@@ -62,9 +61,24 @@ pub(crate) fn solar(game: &mut VoxelGame) -> Result<(), String> {
     campus(game, "solar", [26, 1])
 }
 
+/// 半导体厂区：站在水院里，前面是晶圆厂房的参观廊，东边是封装厂房。
+pub(crate) fn silicon(game: &mut VoxelGame) -> Result<(), String> {
+    campus(game, "silicon", [0, 1])
+}
+
 /// 面板厂区：站在厂前路上，前面是面板厂房的玻璃墙和横幅大屏，身后是弧形巨幕。
 pub(crate) fn display(game: &mut VoxelGame) -> Result<(), String> {
     campus(game, "display", [26, 1])
+}
+
+/// 机器人厂区：站在指挥亭里，面前是指挥台和工程仓，路对面是机器人厂房的玻璃墙，身后是施工练习场。
+pub(crate) fn robot_campus(game: &mut VoxelGame) -> Result<(), String> {
+    campus(game, "robot", [12, 15])
+}
+
+/// 火箭厂区：站在厂前路上，台上那枚火箭刚开始倒计时，十秒后升空。
+pub(crate) fn rocket(game: &mut VoxelGame) -> Result<(), String> {
+    campus(game, "rocket", [118, 1])
 }
 
 /// 飞机厂区：站在滑行道上，西北是停机坪和两栋拱顶机库，身后几步就是停在跑道南头的飞机。
@@ -94,7 +108,7 @@ pub(crate) fn running_hall(game: &mut VoxelGame, id: &str, spot: [i32; 3]) -> Re
         return Err(report.lines.join("\n"));
     }
     let o = hall.origin;
-    let stand_at = BlockPos::new(o.x + spot[0], o.y + spot[1], o.z + spot[2]);
+    let stand_at = o.offset(spot);
     mw_showcase::ctx::revive(game);
     goto(game, stand_at)?;
     game.teleport(Vec3::new(

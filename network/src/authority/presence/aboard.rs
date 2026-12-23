@@ -11,6 +11,7 @@ use super::way::{boxes, cell, Around, Point};
 use super::{AuthorityState, Entry};
 use crate::authority::decks::Deck;
 use crate::authority::{Aboard, PlayerPose};
+use mw_coord::coord;
 use mw_session::PlayerId;
 use mw_space::Hold;
 use mw_wire::{MotionMode, MotionState};
@@ -37,7 +38,7 @@ impl AuthorityState {
             .filter(|_| self.dims.current(id).dim == self.cur_dim)
         {
             if let Some(deck) = self.decks.at(a.space, self.world.now_ms()) {
-                pose.feet = narrow(deck.placed.point_out(wide(a.feet)));
+                pose.feet = deck.placed.point_out(wide(a.feet));
             }
         }
         pose
@@ -80,7 +81,7 @@ pub(super) fn step(
         }
     };
     let feet = match &to {
-        Some((a, deck)) => narrow(deck.placed.point_out(wide(a.feet))),
+        Some((a, deck)) => deck.placed.point_out(wide(a.feet)),
         None => proposed.feet,
     };
     st.grants.authorize(ticket, chunk(feet))?;
@@ -121,8 +122,8 @@ pub(super) fn step(
             let fits = match &to {
                 Some((a, deck)) => path_clear_with_height(
                     &mut |p| Some(boxes(st, deck, p)),
-                    a.feet,
-                    a.feet,
+                    wide(a.feet),
+                    wide(a.feet),
                     height,
                 ),
                 None => clear_with_height(st, ticket, feet, feet, height),
@@ -172,19 +173,14 @@ fn walk(
     // 从座位下到旁边的甲板要绕过椅子，不走直线，只查落点。
     let down =
         st.decks.beside_seat(a.space, a.feet, 0.1) && st.decks.beside_seat(a.space, b.feet, 1.2);
-    let first = if down { narrow(end) } else { a.feet };
+    let first = if down { end } else { start };
     let height = if crouching {
         CROUCH_HEIGHT
     } else {
         STAND_HEIGHT
     };
     let eye_h = if crouching { CROUCH_EYE } else { EYE };
-    let clear = path_clear_with_height(
-        &mut |p| Some(boxes(st, deck, p)),
-        first,
-        narrow(end),
-        height,
-    );
+    let clear = path_clear_with_height(&mut |p| Some(boxes(st, deck, p)), first, end, height);
     // 结构旁边的主世界方块也挡人，不能借着结构的坐标穿过去。
     let around = Around::new(st, ticket, ms);
     let open = [eye_h, WAIST].into_iter().all(|up| {
@@ -205,8 +201,8 @@ fn walk(
 pub(super) fn beside(
     st: &AuthorityState,
     ticket: &[u8; 32],
-    from: [f32; 3],
-    to: [f32; 3],
+    from: Point,
+    to: Point,
     ms: u64,
     crouching: bool,
 ) -> bool {
@@ -243,7 +239,7 @@ fn stands(st: &AuthorityState, deck: &Deck<'_>, feet: Point) -> bool {
     (-1..=1).any(|x| {
         (-1..=1).any(|z| {
             (-BELOW..=0).any(|y| {
-                let p = BlockPos::new(at.x + x, at.y + y, at.z + z);
+                let p = BlockPos::new(at.x + x, at.y + coord(y), at.z + z);
                 !boxes(st, deck, p).is_empty()
             })
         })
@@ -251,11 +247,11 @@ fn stands(st: &AuthorityState, deck: &Deck<'_>, feet: Point) -> bool {
 }
 
 /// 脚底往上 `up` 格处在主世界的位置。
-fn height_at(at: &Option<(Aboard, Deck<'_>)>, feet: [f32; 3], up: f64) -> Point {
+fn height_at(at: &Option<(Aboard, Deck<'_>)>, feet: Point, up: f64) -> Point {
     let raise = |[x, y, z]: Point| [x, y + up, z];
     match at {
         Some((a, deck)) => deck.placed.point_out(raise(wide(a.feet))),
-        None => raise(wide(feet)),
+        None => raise(feet),
     }
 }
 

@@ -21,6 +21,7 @@ use super::terrain::{TerrainSnapshot, TERRAIN_ID};
 use anyhow::{anyhow, bail, ensure, Result};
 use mw_actions::base::BaseViews;
 use mw_actions::life::{run_life, LifeAction, LifeRequest, LifeStages, LifeViews};
+use mw_coord::{coord, Coord};
 use mw_journal::Handoff;
 use mw_mod_diet::Diets;
 use mw_mod_drops::DROPS_ID;
@@ -120,7 +121,7 @@ impl AuthorityState {
         let mut scratch = VitalsState::new(self.vitals.state.config().clone());
         scratch.insert(player.0, rec, now);
         let cause = super::death_query::cause_of(&scratch, player.0, &action);
-        let snap = self.players.snap(player, None);
+        let snap = self.players.snap(player, None::<[f64; 3]>);
         let empty_terrain = LocalTerrain::gather(
             self.terrain_snapshot()?,
             &self.block_table,
@@ -198,9 +199,12 @@ impl AuthorityState {
         } else {
             feet
         };
-        let home = base.map(|c| c.floor() as i32);
+        let home = base.map(|c| c.floor() as Coord);
         let reach = death_site::MAX_RING + 2;
-        let (lo, hi) = (home.map(|c| c - reach), home.map(|c| c + reach + 2));
+        let (lo, hi) = (
+            home.map(|c| c - coord(reach)),
+            home.map(|c| c + coord(reach) + 2),
+        );
         let terrain = LocalTerrain::gather(
             self.terrain_snapshot()?,
             &self.block_table,
@@ -265,12 +269,11 @@ impl AuthorityState {
         };
         let mut rest_steps = Vec::new();
         if *state == 2 {
-            let at: [i32; 3] = std::array::from_fn(|i| {
-                i32::from_le_bytes(rest[i * 4..i * 4 + 4].try_into().unwrap_or([0; 4]))
-            });
+            let mut rest = rest;
+            let at = mw_coord::take3(&mut rest)?;
             ensure!(Some(at) == site, "relic landed off the chosen site");
             notice.relic = Some(at);
-            notice.moved = u32::from_le_bytes(rest[12..16].try_into()?);
+            notice.moved = u32::from_le_bytes(rest.try_into()?);
             first.player = relic.player;
             first.terrain = relic.terrain.iter().collect();
             first.containers = relic.containers;

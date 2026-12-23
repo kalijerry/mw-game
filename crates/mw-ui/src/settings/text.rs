@@ -62,6 +62,7 @@ impl Settings {
             Field::GroundCover => crate::i18n::tr(self.ground_cover.label_key()),
             Field::Particles => crate::i18n::tr(self.particles.label_key()),
             Field::BlockPack => crate::i18n::tr(self.block_pack.label_key()),
+            Field::TextureSize => format!("{0}×{0}", self.pack_size()),
             Field::ShowFps => on_off(self.show_fps),
             Field::BushyLeaves => on_off(self.bushy_leaves),
             Field::LookPanel => on_off(self.look_panel),
@@ -82,12 +83,14 @@ impl Settings {
             },
             Field::SneakMode => mode_text(self.accessibility.sneak_mode),
             Field::SprintMode => mode_text(self.accessibility.sprint_mode),
-            Field::InvertMouseY => on_off(self.accessibility.invert_mouse_y),
-            Field::VehicleTilt => on_off(self.accessibility.vehicle_tilt),
-            Field::BlastShake => on_off(self.accessibility.blast_shake),
-            Field::InvertPadY => on_off(self.accessibility.invert_pad_y),
-            Field::ToggleAttack => on_off(self.accessibility.toggle_attack),
-            Field::ToggleUse => on_off(self.accessibility.toggle_use),
+            Field::VehicleTilt
+            | Field::BlastShake
+            | Field::Comfort
+            | Field::SprintFov
+            | Field::InvertMouseY
+            | Field::InvertPadY
+            | Field::ToggleAttack
+            | Field::ToggleUse => on_off(self.access_value(f) == Some(true)),
             Field::StickDeadzone => format!("{:.2}", self.accessibility.stick_deadzone),
             Field::TriggerThreshold => format!("{:.2}", self.accessibility.trigger_threshold),
             Field::AudioMusic

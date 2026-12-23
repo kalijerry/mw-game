@@ -5,7 +5,7 @@ use mw_play::build_tool::BuildCommand;
 use mw_play::{PackConfig, VoxelGame};
 use mw_player::FrameInput;
 use mw_stream::StreamConfig;
-use mw_world::{BlockPos, BlockRegistry, AIR};
+use mw_world::{coord, BlockPos, BlockRegistry, AIR};
 use std::path::PathBuf;
 
 fn open(dir: &std::path::Path) -> VoxelGame {
@@ -25,12 +25,12 @@ fn open(dir: &std::path::Path) -> VoxelGame {
     )
     .unwrap();
     // 等身边的区块都载入，之前放方块会落空。
-    let feet = game.player().body.pos.floor().as_ivec3();
+    let feet = mw_player::cell_at(game.player().body.pos);
     let near = |game: &VoxelGame| {
         let ends = [-5, 5].map(|d| [-2, 4].map(|y| [[d, y, d], [d, y, -d]]));
         let mut all = ends.into_iter().flatten().flatten();
         all.all(|[x, y, z]| {
-            let at = BlockPos::new(feet.x + x, feet.y + y, feet.z + z);
+            let at = BlockPos::new(feet.x + coord(x), feet.y + coord(y), feet.z + coord(z));
             game.block(at).is_some()
         })
     };
@@ -87,8 +87,10 @@ fn a_lever_drives_lamp_and_door_and_the_latch_survives_a_reload() {
     let dir = Dir(std::env::temp_dir().join(format!("mw-play-circuit-{}", std::process::id())));
     let _ = std::fs::remove_dir_all(&dir.0);
     let mut game = open(&dir.0);
-    let feet = game.player().body.pos.floor().as_ivec3();
-    let at = |x, y, z| BlockPos::new(feet.x + x, feet.y + y, feet.z + z);
+    let feet = mw_player::cell_at(game.player().body.pos);
+    let at = |x: i32, y: i32, z: i32| {
+        BlockPos::new(feet.x + coord(x), feet.y + coord(y), feet.z + coord(z))
+    };
     let id = |game: &VoxelGame, n: &str| game.registry().lookup(&format!("base:{n}")).unwrap();
     // 南边铺一块石板，清出空间。
     for x in -4..=4 {
@@ -156,8 +158,10 @@ fn a_boxed_circuit_runs_inside_a_chip_and_its_copy() {
     let dir = Dir(std::env::temp_dir().join(format!("mw-play-chip-{}", std::process::id())));
     let _ = std::fs::remove_dir_all(&dir.0);
     let mut game = open(&dir.0);
-    let feet = game.player().body.pos.floor().as_ivec3();
-    let at = |x, y, z| BlockPos::new(feet.x + x, feet.y + y, feet.z + z);
+    let feet = mw_player::cell_at(game.player().body.pos);
+    let at = |x: i32, y: i32, z: i32| {
+        BlockPos::new(feet.x + coord(x), feet.y + coord(y), feet.z + coord(z))
+    };
     let id = |game: &VoxelGame, n: &str| game.registry().lookup(&format!("base:{n}")).unwrap();
     for x in -4..=4 {
         for z in -4..=4 {
@@ -229,8 +233,10 @@ fn pulling_a_lever_sets_off_a_charge_at_the_end_of_the_wire() {
     let dir = Dir(std::env::temp_dir().join(format!("mw-play-fuse-{}", std::process::id())));
     let _ = std::fs::remove_dir_all(&dir.0);
     let mut game = open(&dir.0);
-    let feet = game.player().body.pos.floor().as_ivec3();
-    let at = |x, y, z| BlockPos::new(feet.x + x, feet.y + y, feet.z + z);
+    let feet = mw_player::cell_at(game.player().body.pos);
+    let at = |x: i32, y: i32, z: i32| {
+        BlockPos::new(feet.x + coord(x), feet.y + coord(y), feet.z + coord(z))
+    };
     let id = |game: &VoxelGame, n: &str| game.registry().lookup(&format!("base:{n}")).unwrap();
     for x in -4..=9 {
         for z in -4..=4 {

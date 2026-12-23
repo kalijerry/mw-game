@@ -31,7 +31,6 @@ use super::wildlife::PhysicsBlocks;
 use journal::Delta;
 use mw_forge_ring::{Forge, Owner};
 use mw_motion::Time;
-use mw_ring::Cell;
 use mw_session::PlayerId;
 use mw_space::{Grid, Hold, Placed};
 use mw_space_store::{SaveLedger, Space, SpaceKey, Spaces};
@@ -183,6 +182,11 @@ impl Decks {
         out
     }
 
+    /// 一个空间也没有。
+    pub(super) fn is_empty(&self) -> bool {
+        self.spaces.iter().next().is_none()
+    }
+
     /// 编号对应的空间是否仍存在（不含是否已冻结或已加载）。
     pub(in crate::authority) fn has_space(&self, key: SpaceKey) -> bool {
         self.spaces.get(key).is_some()
@@ -218,6 +222,16 @@ impl Decks {
         self.rings.get(&SpaceKey(key)).copied()
     }
 
+    /// 该大环是否归属于熔星炉（有 owner）。
+    pub(in crate::authority) fn ring_owned(&self, key: SpaceKey) -> bool {
+        self.owners.contains_key(&key)
+    }
+
+    /// 非环载具在局部格子坐标系里的包围盒（两端包含）。
+    pub(in crate::authority) fn craft_bounds(&self, key: u32) -> Option<([i32; 3], [i32; 3])> {
+        self.yard.as_ref()?.fleet.bounds(SpaceKey(key))
+    }
+
     /// 非环载具最近一次真实物理步的参考系样本（严禁使用插值姿态 `shown`）。
     pub(in crate::authority) fn craft_sample(&self, key: u32) -> Option<mw_physics::FrameSample> {
         self.yard.as_ref()?.fleet.frame_sample(SpaceKey(key))
@@ -241,11 +255,7 @@ impl Decks {
 impl Deck<'_> {
     /// 一格里有什么，坐标可以绕过整圈。
     pub(super) fn cell(&self, p: BlockPos) -> DeckCell {
-        let c = Cell {
-            u: p.x,
-            h: p.y,
-            s: p.z,
-        };
+        let c = ring_edit::ring_cell(p);
         match &self.placed.grid {
             Grid::Ring(ring) if ring.is_frame(c) => DeckCell::Frame,
             _ => DeckCell::Block(self.space.get(p)),

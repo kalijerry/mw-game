@@ -13,7 +13,7 @@ use mw_play::{
     FARM_PLOTS_DOMAIN, PRODUCE_WHEAT, SEED_WHEAT, WOODEN_HOE,
 };
 use mw_player::FrameInput;
-use mw_world::{BlockPos, BlockRegistry, AIR};
+use mw_world::{BlockPos, BlockRegistry, Coord, AIR};
 use std::path::PathBuf;
 use std::sync::atomic::{AtomicU64, Ordering};
 
@@ -85,9 +85,9 @@ fn lifecycle(irrigated: bool) {
 
         let feet = g.player().body.pos;
         let farm_pos = BlockPos::new(
-            feet.x.floor() as i32 + 2,
-            feet.y.floor() as i32,
-            feet.z.floor() as i32,
+            feet.x.floor() as Coord + 2,
+            feet.y.floor() as Coord,
+            feet.z.floor() as Coord,
         );
         let dirt = g.registry().lookup("base:dirt").unwrap();
         let water = g
@@ -155,8 +155,8 @@ fn lifecycle(irrigated: bool) {
         assert_eq!(inv.inv.get(1).map(|s| s.count), Some(3));
 
         let crop_hit = mw_player::Hit {
-            cell: glam::IVec3::new(farm_pos.x, farm_pos.y + 1, farm_pos.z),
-            normal: glam::IVec3::Y,
+            cell: mw_player::CellVec::new(farm_pos.x, farm_pos.y + 1, farm_pos.z),
+            normal: mw_player::CellVec::Y,
             distance: 2.0,
         };
         if !irrigated {
@@ -284,8 +284,8 @@ fn lifecycle(irrigated: bool) {
     .unwrap();
     settle(&mut reopened);
     let hit = mw_player::Hit {
-        cell: glam::IVec3::new(farm_pos.x, farm_pos.y, farm_pos.z),
-        normal: glam::IVec3::Y,
+        cell: mw_player::CellVec::new(farm_pos.x, farm_pos.y, farm_pos.z),
+        normal: mw_player::CellVec::Y,
         distance: 2.0,
     };
     let info = reopened.look_info(Some(hit), true).unwrap();

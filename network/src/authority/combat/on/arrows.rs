@@ -9,14 +9,14 @@ use crate::authority::terrain::{TerrainSnapshot, TERRAIN_ID};
 use anyhow::{anyhow, bail, Context, Result};
 use mw_journal::Handoff;
 use mw_mod_combat::host::{
-    arrow_item, launcher_of, shot_target, Flight, Ground, ShotEnd, ShotTarget, Strike, ARROW_ITEMS,
-    ARROW_KIND, BONE_ITEM, HOUND_KIND, HOUND_SPEC, MOB_KINDS, MOB_SPEC, SHOCK_POWDER_ITEM,
+    launcher_of, shot_target, Flight, Ground, ShotEnd, ShotTarget, Strike, ARROW_ITEMS, ARROW_KIND,
+    BONE_ITEM, HOUND_KIND, HOUND_SPEC, MOB_KINDS, MOB_SPEC, SHOCK_POWDER_ITEM,
 };
 use mw_mod_player::{Intent, Mode, Op, PlayerDomain, PlayerRead, PlayerStage};
 use mw_runtime::action::{Domain, ResKey, Stage};
 use mw_runtime::{ActorSpec, Residency};
 use mw_session::{Digest, OpId, PlayerId};
-use mw_world::ChunkPos;
+use mw_world::{ChunkPos, Coord};
 
 /// 站立眼高，与单机一致。
 const EYE_HEIGHT: f64 = 1.62;
@@ -49,6 +49,11 @@ pub(in crate::authority) fn shoot(
         .held()
         .and_then(|s| launcher_of(&snap.registry().get(s.item).key))
         .context("not holding a bow")?;
+    // 弓弩只剩最后一下：射完就坏。
+    let last = core.active().held().and_then(|s| {
+        let left = snap.registry().tool_durability(s)?.0;
+        (left == 1).then(|| snap.registry().get(s.item).name.clone())
+    });
     let feet = core.pose.pos;
     let creative = core.mode == Mode::Creative;
     // 从好到差挑一支扣掉；创造模式不扣，按最好的那档有的算。
@@ -71,8 +76,20 @@ pub(in crate::authority) fn shoot(
         None if creative => (ARROW_ITEMS[2].1, None),
         None => bail!("no arrows"),
     };
+    // 扣箭和弓弩的磨损记在同一笔账上；创造模式都不扣。
+    let stage = stage.and_then(|mut stage| {
+        let intent = Intent {
+            player: player.0,
+            expect_rev: None,
+            op: Op::WearHeld { amount: 1 },
+        };
+        let checked = PlayerDomain::check(&snap, &intent).ok()?;
+        PlayerDomain::apply(&snap, &mut stage, &checked.plan).ok()?;
+        Some(stage)
+    });
+    let broken = last.filter(|_| stage.is_some());
     let world_now = st.world.now_ms();
-    let eye = [feet[0], feet[1] + EYE_HEIGHT, feet[2]].map(|v| (v * 1_000.0).round() as i32);
+    let eye = [feet[0], feet[1] + EYE_HEIGHT, feet[2]].map(|v| (v * 1_000.0).round() as Coord);
     let mut draft = st.combat.as_ref().context("combat")?.host.fork();
     let (arrow, pose) = draft
         .loose(
@@ -112,6 +129,9 @@ pub(in crate::authority) fn shoot(
     st.wildlife.set_pose(id, pose);
     draft.track_arrow(id, arrow);
     st.combat.as_mut().context("combat")?.host = draft;
+    if let Some(name) = broken {
+        st.chat.tell(player, format!("{name}用坏了"))?;
+    }
     Ok(receipt)
 }
 
@@ -132,6 +152,7 @@ impl AuthorityState {
         for id in stray {
             self.wildlife.despawn(id);
         }
+        self.release_arrows(dt_ms)?;
         if !flying {
             return Ok(());
         }
@@ -150,13 +171,17 @@ impl AuthorityState {
             penalty: 0,
         };
         // 没载入的地方当作挡住。
-        let solid = |c: [i32; 3]| ground.cell(c).is_none_or(|cell| cell.solid);
+        let solid = |c: [Coord; 3]| ground.cell(c).is_none_or(|cell| cell.solid);
         let flights = combat.host.fly_arrows(dt_ms, &solid, &targets);
         for flight in flights {
             match flight.end {
                 None => self.wildlife.set_pose(flight.actor_id, flight.pose),
                 Some(end) => {
-                    self.wildlife.despawn(flight.actor_id);
+                    if matches!(end, ShotEnd::Block { .. }) {
+                        self.wildlife.set_pose(flight.actor_id, flight.pose);
+                    } else {
+                        self.wildlife.despawn(flight.actor_id);
+                    }
                     self.land_arrow(&flight, end)?;
                 }
             }
@@ -187,10 +212,11 @@ impl AuthorityState {
     fn land_arrow(&mut self, flight: &Flight, end: ShotEnd) -> Result<()> {
         let id = match end {
             ShotEnd::Target { id, .. } => id,
-            ShotEnd::Block { at_mm, .. } => {
-                let item = arrow_item(flight.arrow.tier).to_owned();
-                if let Some(item) = table_index(self, &ResKey::plain(item)) {
-                    self.land_spoil(at_mm.map(|v| v.div_euclid(1_000)), item, 1)?;
+            ShotEnd::Block { cell, .. } => {
+                // 射中靶块：接通信号，把累计次数告诉射手。
+                if let Some(hits) = self.circuit.site_mut().strike(cell) {
+                    let text = format!("靶块中箭，累计 {hits} 次");
+                    self.chat.tell(PlayerId(flight.arrow.owner), text)?;
                 }
                 return Ok(());
             }

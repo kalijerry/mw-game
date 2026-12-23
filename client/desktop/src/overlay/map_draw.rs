@@ -5,6 +5,7 @@ use super::{Overlay, MINI_PX};
 use egui::{epaint::PathShape, Align2, Color32, FontId, Painter, Pos2, Rect, Stroke, StrokeKind};
 use mw_map::{FollowMap, Image, MapCache, Viewport};
 use mw_ui::i18n::tr;
+use mw_world::Coord;
 
 const MARGIN: f32 = 36.;
 const HINT_H: f32 = 30.;
@@ -62,7 +63,7 @@ pub struct Gfx {
     mini: Option<egui::TextureHandle>,
     mini_map: FollowMap,
     pub(super) full: Option<egui::TextureHandle>,
-    pub(super) full_key: (i32, i32, i32, u32, u32),
+    pub(super) full_key: (Coord, Coord, i32, u32, u32),
     pub(super) full_dirty: bool,
 }
 
@@ -86,7 +87,7 @@ impl Gfx {
     }
 
     /// 缓存里这些列变了：小地图只补这些列，全屏地图下次整张重画。
-    pub fn columns_changed(&mut self, cache: &MapCache, changed: &[(i32, i32)]) {
+    pub fn columns_changed(&mut self, cache: &MapCache, changed: &[(Coord, Coord)]) {
         self.mini_map.patch(cache, changed);
         self.full_dirty |= !changed.is_empty();
     }
@@ -122,6 +123,11 @@ pub(super) fn pos(x: f32, z: f32, v: &Viewport, origin: Pos2, k: f32) -> Pos2 {
 
 /// 指向 `yaw` 方向（0 朝北，顺时针）的小三角。
 pub(super) fn arrow(p: &Painter, c: Pos2, yaw: f32, r: f32) {
+    arrow_of(p, c, yaw, r, Color32::from_rgb(255, 236, 120));
+}
+
+/// 换个颜色的 [`arrow`]。
+pub(super) fn arrow_of(p: &Painter, c: Pos2, yaw: f32, r: f32, fill: Color32) {
     let rot = |a: f32, len: f32| {
         let t = yaw + a;
         Pos2::new(c.x + t.sin() * len, c.y - t.cos() * len)
@@ -134,7 +140,7 @@ pub(super) fn arrow(p: &Painter, c: Pos2, yaw: f32, r: f32) {
     ];
     p.add(PathShape::convex_polygon(
         pts,
-        Color32::from_rgb(255, 236, 120),
+        fill,
         Stroke::new(1.5_f32, Color32::BLACK),
     ));
 }
@@ -201,6 +207,9 @@ impl Overlay {
             1.,
             (MINI_PX, MINI_PX),
         );
+        self.dots.draw(p, rect, info.pos.y as f32, |x, z| {
+            pos(x, z, &view, rect.min, side / MINI_PX as f32)
+        });
         let points = self.waypoints.list();
         let marks = points
             .iter()

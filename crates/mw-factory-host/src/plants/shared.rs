@@ -1,4 +1,4 @@
-//! 所有工厂共用的部件：外壳、门、过滤单元、排风扇、出入口与能量口。
+//! 所有工厂共用的部件：外壳、门、过滤单元、排风扇、防静电地板、出入口与能量口。
 
 use mw_mod_plant::{Module, Part, PortKind};
 use mw_plant_hall::Capability;
@@ -6,9 +6,17 @@ use mw_plant_hall::Capability;
 /// 每块过滤单元的风量（暂定）。
 const FILTER_AIRFLOW: u64 = 500;
 
-/// 算作厂房外壳的方块：洁净壁板、通用厂房件，以及混凝土和玻璃。
-const WALLS: [&str; 12] = [
+/// 算作厂房外壳的方块：洁净室的墙板、灯板和窗，通用厂房件，以及混凝土和玻璃。
+const WALLS: [&str; 20] = [
     "cleanroom_panel",
+    "cleanroom_wall",
+    "cleanroom_ceiling",
+    "yellowroom_wall",
+    "yellowroom_ceiling",
+    "yellowroom_window",
+    "plant_gauge",
+    "plant_gauge_ready",
+    "plant_gauge_lit",
     "plant_wall",
     "plant_roof",
     "plant_window_band",
@@ -44,9 +52,12 @@ const SEALED_PREFIXES: [&str; 5] = [
 /// 门；开着的那种外观名字后面加 `_open`。
 const DOORS: [&str; 3] = ["cleanroom_door", "door_shutter", "door_steel"];
 
+/// 风淋门：把人身上的灰吹掉再放进去，开着也不算敞开。
+const AIR_SHOWER: &str = "air_shower";
+
 /// 是不是普通的墙或门；换成别的密封方块也不影响厂房。
 pub(crate) fn is_plain_shell(name: &str) -> bool {
-    WALLS.contains(&name) || DOORS.contains(&name)
+    WALLS.contains(&name) || DOORS.contains(&name) || name == AIR_SHOWER
 }
 
 /// 逐个交出共用部件的方块名与作用。
@@ -64,13 +75,17 @@ pub(super) fn parts(mut put: impl FnMut(&str, Part)) {
         put(door, Part::Door { open: false });
         put(&format!("{door}_open"), Part::Door { open: true });
     }
-    for grade in 1..=3 {
+    for shower in [AIR_SHOWER.to_owned(), format!("{AIR_SHOWER}_open")] {
+        put(&shower, Part::Door { open: false });
+    }
+    let filters = (1..=3).map(|grade| (format!("plant_filter_t{grade}"), grade));
+    for (name, grade) in filters.chain([("plant_filter_yellow".to_owned(), 2)]) {
         let filter = Part::Provider {
             capability: Capability::Filter(grade),
             amount: FILTER_AIRFLOW,
             shell: true,
         };
-        put(&format!("plant_filter_t{grade}"), filter);
+        put(&name, filter);
     }
     let fan = Part::Provider {
         capability: Capability::Exhaust,
@@ -78,6 +93,19 @@ pub(super) fn parts(mut put: impl FnMut(&str, Part)) {
         shell: true,
     };
     put("plant_exhaust", fan);
+    // 精密空调管恒温，防静电地板铺多少算多少。
+    for (name, capability) in [
+        ("plant_hvac", Capability::Climate),
+        ("plant_esd_floor", Capability::Antistatic),
+        ("yellowroom_floor", Capability::Antistatic),
+    ] {
+        let part = Part::Provider {
+            capability,
+            amount: 1,
+            shell: true,
+        };
+        put(name, part);
+    }
     for (name, kind) in MODULES {
         put(name, Part::Module(kind));
     }

@@ -14,7 +14,7 @@ use mw_mod_actors::{decode_group, encode_group, ActorEvent, ActorsRead, Op};
 use mw_runtime::actors_save::{ACTORS_DOMAIN, ACTOR_CLOCK_DOMAIN, ACTOR_NAMES_DOMAIN};
 use mw_runtime::local::Interval;
 use mw_runtime::{ActorDelta, ActorPose, ActorRecord, ActorSpec, ChunkPos, Residency, StateStore};
-use mw_world::WorldEvent;
+use mw_world::{Coord, WorldEvent};
 use std::collections::BTreeMap;
 
 /// 底座内置的最简被动游走生物种类名称。
@@ -53,6 +53,8 @@ pub(crate) struct ActorsState {
     capture_deltas: bool,
     last_deltas: Vec<ActorDelta>,
     pub(crate) motions: crate::combat_motion::Motions,
+    /// 踏上会动的空间的那些，见 `spaces::passengers`。
+    pub(crate) crew: mw_passengers::Passengers,
 }
 
 /// 读本维度的三个旧域，缺的域交给解码当作没存过。
@@ -106,6 +108,7 @@ impl ActorsState {
             capture_deltas: false,
             last_deltas: Vec::new(),
             motions: Default::default(),
+            crew: mw_passengers::Passengers::new(seed as u64),
         })
     }
 
@@ -120,7 +123,7 @@ impl ActorsState {
         self.tile_blocks.get(kind_name).map(String::as_str)
     }
 
-    pub(crate) fn spawn_passive(&mut self, pos_mm: [i32; 3], residency: Residency) -> u64 {
+    pub(crate) fn spawn_passive(&mut self, pos_mm: [Coord; 3], residency: Residency) -> u64 {
         self.spawn_kind(WANDERER_KIND, pos_mm, Some(residency))
             .expect("底座游走者已登记")
     }
@@ -128,7 +131,7 @@ impl ActorsState {
     pub(crate) fn spawn_kind(
         &mut self,
         kind: &str,
-        pos_mm: [i32; 3],
+        pos_mm: [Coord; 3],
         residency: Option<Residency>,
     ) -> Option<u64> {
         let kind = kind.to_owned();

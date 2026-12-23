@@ -10,7 +10,7 @@ use crate::tune::Tune;
 use crate::wheel::{self, Press, Wheel};
 use rapier3d::math::Matrix;
 use rapier3d::prelude::{
-    Collider, ColliderBuilder, IVector, MassProperties, RigidBodyHandle, Vector,
+    ActiveHooks, Collider, ColliderBuilder, IVector, MassProperties, RigidBodyHandle, Vector,
 };
 use std::collections::{BTreeMap, BTreeSet};
 
@@ -190,17 +190,22 @@ impl Craft {
     }
 
     /// 碰撞外形。质量由刚体单独给，外形自己不带重量。
+    ///
+    /// 装配体与无核心下落体统一使用精确 `1.0` 格边长体素外形，并开启
+    /// [`ActiveHooks::MODIFY_SOLVER_CONTACTS`] 由 [`crate::grazing::GrazingContactHook`]
+    /// 过滤棱边幽灵推测接触，避免几何缩水造成落地沉陷或叠放穿插。
     pub fn collider(&self) -> Option<Collider> {
-        let cells: Vec<IVector> = self
+        let voxels: Vec<IVector> = self
             .grid
             .iter()
             .filter(|(_, c)| c.solid)
             .map(|(c, _)| IVector::new(c[0], c[1], c[2]))
             .collect();
-        (!cells.is_empty()).then(|| {
-            ColliderBuilder::voxels(Vector::splat(1.0), &cells)
+        (!voxels.is_empty()).then(|| {
+            ColliderBuilder::voxels(Vector::splat(1.0), &voxels)
                 .friction(0.5)
                 .density(0.0)
+                .active_hooks(ActiveHooks::MODIFY_SOLVER_CONTACTS)
                 .build()
         })
     }

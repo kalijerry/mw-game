@@ -41,9 +41,14 @@ pub struct FactoryState {
     pub(crate) plant: PlantFactory,
     /// 港口与航线。
     pub(crate) seaport: crate::seaport::Seaport,
+    /// 发射场。
+    pub(crate) launch: crate::launch::Launch,
     pub(crate) highbay: crate::highbay::HighBay,
+    pub(crate) datacenters: crate::datacenter::DataCenters,
     /// 报警灯与蜂鸣器。
     pub alarms: crate::alarms::Alarms,
+    /// 厂房墙上的压差指示灯。
+    pub(crate) gauges: crate::gauges::Gauges,
     /// 储能阵列。
     pub storage: StorageSite,
     /// 抽水蓄能站。
@@ -78,6 +83,8 @@ pub struct FactoryState {
     pub(crate) generation: crate::site_generation::Generation,
     /// 工厂钟比世界钟多出的毫秒数，见 `circuit_link`。
     pub(crate) circuit_ahead: i64,
+    /// 已经告诉电路的站点端口。
+    pub(crate) signal_sent: crate::site_signal::Ports,
     pub(crate) pending: Option<residency::Pending>,
     /// 工场位置索引上次写出或读入的页。
     pub(crate) site_pages: mw_save::paged::PageLedger,
@@ -174,6 +181,7 @@ impl FactoryState {
         let resolvers = crate::endgame_state::install_resolvers(&mut industry, registry);
         let catalyst_forges =
             crate::endgame_state::install_catalyst_forges(&mut industry, registry);
+        let launch = crate::launch::Launch::new(registry, industry.items());
         let drills = crate::endgame_state::install_drills(&mut industry, registry);
         let star_forges = crate::endgame_state::install_star_forges(&mut industry, registry);
         Ok((
@@ -190,7 +198,10 @@ impl FactoryState {
                 plant,
                 seaport: crate::seaport::Seaport::new(registry),
                 highbay: crate::highbay::HighBay::new(registry),
+                launch,
+                datacenters: crate::datacenter::DataCenters::new(registry),
                 alarms: crate::alarms::Alarms::new(registry),
+                gauges: crate::gauges::Gauges::new(registry),
                 storage: StorageSite::new(registry),
                 pumped,
                 endgame,
@@ -209,6 +220,7 @@ impl FactoryState {
                 site_loads: crate::camera_power::CameraLoads::skipping(crate::site_power::SEQ_BASE),
                 generation: Default::default(),
                 circuit_ahead: 0,
+                signal_sent: Default::default(),
                 pending,
                 site_pages,
                 recalled,

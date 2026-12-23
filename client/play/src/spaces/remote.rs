@@ -11,7 +11,7 @@ use mw_space::Placed;
 use mw_space_store::{Space, SpaceKey};
 use mw_space_walk::{decode_ring, ring_shape_of};
 use mw_stream::SlotMap;
-use mw_world::{BlockPos, BlockRegistry, Registry, AIR};
+use mw_world::{BlockPos, BlockRegistry, Coord, Registry, AIR};
 use std::collections::BTreeSet;
 use std::sync::Arc;
 use std::time::Instant;
@@ -36,7 +36,7 @@ pub struct RemoteDecks {
     /// 每座环的编号，以及摆放、转动和所属熔星炉的文本。
     pub rings: Vec<(u32, Vec<u8>)>,
     /// 成形熔星炉的控制器，和朝向在 `Facing::ALL` 里的序号。
-    pub forges: Vec<([i32; 3], u8)>,
+    pub forges: Vec<([Coord; 3], u8)>,
 }
 
 impl SpaceHost {
@@ -95,7 +95,7 @@ impl SpaceHost {
     }
 
     /// 改掉服务端说变了的格子，不认识的方块当空气。
-    fn patch(&mut self, key: SpaceKey, cells: &[([i32; 3], String)]) -> Result<(), String> {
+    fn patch(&mut self, key: SpaceKey, cells: &[([Coord; 3], String)]) -> Result<(), String> {
         let registry = self.registry.clone().ok_or("没有方块表")?;
         let space = self.spaces.get_mut(key).ok_or("还没有这座环")?;
         for ([x, y, z], name) in cells {
@@ -195,7 +195,7 @@ impl VoxelGame {
     pub fn apply_remote_deck_cells(
         &mut self,
         space: u32,
-        cells: &[([i32; 3], String)],
+        cells: &[([Coord; 3], String)],
     ) -> Result<(), String> {
         self.dim
             .spaces

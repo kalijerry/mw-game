@@ -7,10 +7,11 @@ use crate::spaces::SpaceHost;
 use crate::survival::Survival;
 use glam::{DVec3, Vec3};
 use mw_fleet::{Heading, Playback, Scene, VehicleAsk, VehicleFrame};
+use mw_player::cell_at;
 use mw_player::FrameInput;
 use mw_space_store::{Space, SpaceKey, Spaces};
 use mw_space_walk::Rider;
-use mw_world::{BlockPos, BlockRegistry, ChunkPos, Registry};
+use mw_world::{coord, BlockPos, BlockRegistry, ChunkPos, Coord, Registry};
 
 /// 往下找立足处找多深，格。与服务端核对位置时相同。
 const BELOW: i32 = 2;
@@ -57,6 +58,7 @@ impl VoxelGame {
         }
         self.life.pending_notices.extend(frame.told.clone());
         let host = &mut self.dim.spaces;
+        host.riders.take(&frame.riders);
         let Some(yard) = host.yard.as_mut() else {
             return Vec::new();
         };
@@ -105,6 +107,7 @@ impl VoxelGame {
         survival: Option<&mut Survival<'_>>,
         notices: &mut Vec<String>,
     ) -> FrameInput {
+        self.dim.spaces.riders.follow(dt);
         if self.dim.spaces.quiet() && !(input.use_pressed || input.attack_held) {
             return input;
         }
@@ -163,7 +166,7 @@ impl VoxelGame {
         self.ask_vehicle(Op::Leave, 0, [0; 3]);
     }
 
-    fn ask_vehicle(&mut self, op: Op, id: u32, pos: [i32; 3]) {
+    fn ask_vehicle(&mut self, op: Op, id: u32, pos: [Coord; 3]) {
         let op = op as u8;
         self.push_remote_use(RemoteCmd::Vehicle { op, id, pos });
     }
@@ -171,6 +174,7 @@ impl VoxelGame {
     /// 断线、换维度或重新入场：手里的载具全部作废。
     pub(crate) fn forget_vehicles(&mut self) {
         let host = &mut self.dim.spaces;
+        host.riders = Default::default();
         let Some(yard) = host.yard.as_mut() else {
             return;
         };
@@ -232,7 +236,7 @@ impl VoxelGame {
     }
 
     /// 服务端没采纳本机报的位置，退回它认的地方。`deck` 是它认为玩家站着的载具或大环，和格子坐标。
-    pub fn correct_position(&mut self, feet: [f32; 3], deck: Option<(u32, [f32; 3])>) {
+    pub fn correct_position(&mut self, feet: [f64; 3], deck: Option<(u32, [f32; 3])>) {
         // 坐着的人跟着座位，不用退。
         if self.driving().is_some() {
             return;
@@ -261,7 +265,7 @@ impl VoxelGame {
         self.dim.spaces.rider = Rider::default();
         self.dim.spaces.stash = None;
         self.player
-            .teleport(shown.unwrap_or(Vec3::from_array(feet).as_dvec3()));
+            .teleport(shown.unwrap_or(DVec3::from_array(feet)));
     }
 }
 
@@ -276,11 +280,11 @@ impl SpaceHost {
 
 /// 脚下几格之内有方块可踩，跳起来和站在方块边上的都算。
 fn stands(space: &Space, registry: &Registry, feet: Vec3) -> bool {
-    let at = feet.floor().as_ivec3();
+    let at = cell_at(feet.as_dvec3());
     (-1..=1).any(|x| {
         (-1..=1).any(|z| {
             (-BELOW..=0).any(|y| {
-                let p = BlockPos::new(at.x + x, at.y + y, at.z + z);
+                let p = BlockPos::new(at.x + x, at.y + coord(y), at.z + z);
                 registry.is_solid(space.get(p))
             })
         })

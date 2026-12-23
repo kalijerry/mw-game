@@ -12,7 +12,7 @@ use mw_items::{PlayerInv, PlayerProgress};
 use mw_mod_player::{Mode as DomainMode, PlayerCore, PlayersState, Pose};
 use mw_mod_terrain::{BlockPos as ArrPos, BreakSpec, TerrainRead};
 use mw_runtime::action::Reject;
-use mw_world::{BlockAccess, BlockId, BlockPos, BlockRegistry, Registry, World};
+use mw_world::{BlockAccess, BlockId, BlockPos, BlockRegistry, Coord, Registry, World};
 use std::collections::BTreeMap;
 
 /// 仅覆盖附魔设施周围 323 格共鸣立方体的只读地形快照。
@@ -58,7 +58,7 @@ impl TerrainRead for ResonanceSnap {
     fn block(&self, pos: ArrPos) -> Option<BlockId> {
         self.cells.get(&pos).copied()
     }
-    fn chunk_rev(&self, _chunk: [i32; 3]) -> Option<u64> {
+    fn chunk_rev(&self, _chunk: [Coord; 3]) -> Option<u64> {
         Some(0)
     }
     fn break_spec(&self, block: BlockId) -> Option<BreakSpec> {

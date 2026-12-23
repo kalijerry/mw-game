@@ -3,6 +3,7 @@
 //! 只是权威领地域的一份只读副本，不落盘；重启后由权威线程从领地域重新发布。
 //! 每个查询者只能看到本队领地与标记为公开的领地，其他队伍的非公开领地一律隐藏。
 
+use mw_coord::Coord;
 use std::collections::BTreeMap;
 use std::sync::RwLock;
 
@@ -10,9 +11,9 @@ use std::sync::RwLock;
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct ClaimArea {
     /// 最小方块 X 坐标。
-    pub x: i32,
+    pub x: Coord,
     /// 最小方块 Z 坐标。
-    pub z: i32,
+    pub z: Coord,
     /// X 方向宽度（方块）。
     pub w: i32,
     /// Z 方向高度（方块）。

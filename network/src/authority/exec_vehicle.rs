@@ -18,7 +18,7 @@ use mw_world::{BlockPos, Coord};
 const REACH_SLACK: f32 = 2.0;
 
 /// `at` 所在格往下 `down` 处的方块名。
-fn block_below(st: &AuthorityState, at: [f32; 3], down: f32) -> Option<&str> {
+fn block_below(st: &AuthorityState, at: [f64; 3], down: f64) -> Option<&str> {
     let (_, terrain) = st.world.snapshot_of::<TerrainSnapshot>(TERRAIN_ID)?;
     let c = [at[0], at[1] - down, at[2]].map(|v| v.floor() as Coord);
     let p = BlockPos::new(c[0], c[1], c[2]);
@@ -27,14 +27,14 @@ fn block_below(st: &AuthorityState, at: [f32; 3], down: f32) -> Option<&str> {
 }
 
 /// 这个船底位置下面是不是水。
-pub(super) fn afloat(st: &AuthorityState, feet: [f32; 3]) -> bool {
+pub(super) fn afloat(st: &AuthorityState, feet: [f64; 3]) -> bool {
     [0.0, 0.5]
         .into_iter()
         .any(|d| block_below(st, feet, d).is_some_and(|n| n.starts_with("base:water")))
 }
 
 /// 这个车底位置是不是在铁轨上（上下坡时车底会比轨面高出不到一格）。
-pub(super) fn on_rail(st: &AuthorityState, feet: [f32; 3]) -> bool {
+pub(super) fn on_rail(st: &AuthorityState, feet: [f64; 3]) -> bool {
     [0.0, 1.0].into_iter().any(|d| {
         block_below(st, feet, d).is_some_and(|n| {
             n == mw_sandbox::rail::RAIL_BLOCK || n == mw_sandbox::rail::BOOSTER_BLOCK
@@ -65,7 +65,7 @@ fn apply(
         bail!("not a boat command");
     };
     st.ensure_player(player, ticket, now)?;
-    let feet = st.player_position(player).context("not placed yet")?;
+    let feet = st.player_feet(player).context("not placed yet")?;
     let (kind, at) = match op {
         0 => (BOAT_KIND.to_owned(), pos_mm),
         4 => (CART_KIND.to_owned(), pos_mm),
@@ -81,12 +81,15 @@ fn apply(
     let item = item_of(&kind).context("not a vehicle")?;
     if op != 2 {
         let dist = (0..3)
-            .map(|k| ((at[k] as f64 / 1000.0) as f32 - feet[k]).powi(2))
-            .sum::<f32>()
+            .map(|k| (at[k] as f64 / 1000.0 - feet[k]).powi(2))
+            .sum::<f64>()
             .sqrt();
         // 上去的人不等点头就走了，命令到得晚时已经不在原处。
         let late = if op == 1 { LATE } else { 0.0 };
-        ensure!(dist <= block_reach() + REACH_SLACK + late, "out of reach");
+        ensure!(
+            dist <= f64::from(block_reach() + REACH_SLACK + late),
+            "out of reach"
+        );
     }
     let receipt = CommandReceipt {
         chunk: crate::coords::chunk_of_mm(at),
@@ -99,13 +102,13 @@ fn apply(
     // 别人坐着（且还在船边）时不能上也不能收。
     let taken = st.wildlife.riders_of(id).into_iter().any(|p| {
         p != player.0
-            && st.player_position(PlayerId(p)).is_some_and(|f| {
-                (0..3).all(|k| (f[k] - (at[k] as f64 / 1000.0) as f32).abs() < 3.0)
-            })
+            && st
+                .player_feet(PlayerId(p))
+                .is_some_and(|f| (0..3).all(|k| (f[k] - at[k] as f64 / 1000.0).abs() < 3.0))
     });
     match op {
         0 | 4 => {
-            let spot = at.map(|v| (v as f64 / 1000.0) as f32);
+            let spot = at.map(|v| v as f64 / 1000.0);
             let fits = if kind == CART_KIND {
                 on_rail(st, spot)
             } else {
@@ -126,6 +129,8 @@ fn apply(
         }
         1 => {
             ensure!(!taken, "vehicle is taken");
+            // 在会动的甲板上由物理带着走，停稳了才能骑。
+            ensure!(!st.wildlife.carried(id), "vehicle is on a moving deck");
             st.wildlife.set_rider(player.0, Some(id));
         }
         2 => st.wildlife.leave_vehicle(player.0),
@@ -175,7 +180,7 @@ pub(super) fn stage_item(
     item: &str,
     give: bool,
 ) -> Result<Option<PlayerStage>> {
-    let snap = st.players.snap(player, st.player_position(player));
+    let snap = st.players.snap(player, st.player_feet(player));
     let core = snap.core(player.0).context("player missing")?;
     if core.mode == Mode::Creative {
         return Ok(None);

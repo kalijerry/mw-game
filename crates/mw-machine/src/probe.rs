@@ -26,26 +26,9 @@ impl MachineProbe {
         Some(f(&guard))
     }
 
-    /// The fullest output slot as (items, slot capacity). A machine that
-    /// produces nothing (a relief valve) reads its fullest input tank instead,
-    /// as (milliliters, capacity).
+    /// The machine's [`Machine::stock_level`], or zeros once it is removed.
     pub fn stock(&self) -> (u32, u32) {
-        self.read(|m| {
-            if m.output.default_cap() == 0 && m.tanks_out.is_empty() {
-                return fullest_tank(&m.tanks_in);
-            }
-            m.output
-                .stock()
-                .map(|(item, n)| {
-                    let cap = n
-                        .saturating_add(m.output.space(item))
-                        .saturating_add(m.output.reserved(item));
-                    (n, cap)
-                })
-                .max_by_key(|&(n, cap)| u64::from(n) * 1_000_000 / u64::from(cap.max(1)))
-                .unwrap_or((0, 0))
-        })
-        .unwrap_or((0, 0))
+        self.read(Machine::stock_level).unwrap_or((0, 0))
     }
 
     /// The first running batch as (elapsed, duration) in milliseconds.
@@ -117,6 +100,27 @@ impl MachineProbe {
     pub fn is_open(&self) -> bool {
         self.read(|m| !m.is_controlled() || m.effective_open())
             .unwrap_or(false)
+    }
+}
+
+impl Machine {
+    /// The fullest output slot as (items, slot capacity). A machine that
+    /// produces nothing (a relief valve) reads its fullest input tank instead,
+    /// as (milliliters, capacity).
+    pub fn stock_level(&self) -> (u32, u32) {
+        if self.output.default_cap() == 0 && self.tanks_out.is_empty() {
+            return fullest_tank(&self.tanks_in);
+        }
+        self.output
+            .stock()
+            .map(|(item, n)| {
+                let cap = n
+                    .saturating_add(self.output.space(item))
+                    .saturating_add(self.output.reserved(item));
+                (n, cap)
+            })
+            .max_by_key(|&(n, cap)| u64::from(n) * 1_000_000 / u64::from(cap.max(1)))
+            .unwrap_or((0, 0))
     }
 }
 

@@ -1,7 +1,8 @@
 //! 联机出生和重连时等实际碰撞快照，期间仅推进视图流，不运行物理或编辑。
 
 use crate::{FrameOutput, VoxelGame};
-use glam::Vec3;
+use glam::DVec3;
+use mw_player::cell_at;
 use mw_player::MiningEvent;
 use mw_world::{BlockPos, ChunkPos};
 use std::collections::BTreeSet;
@@ -9,8 +10,8 @@ use std::collections::BTreeSet;
 impl VoxelGame {
     pub(super) fn remote_collision(&self) -> BTreeSet<ChunkPos> {
         let body = self.player.body.aabb(&self.player.cfg);
-        let lo = (body.min - glam::DVec3::Y).floor().as_ivec3();
-        let hi = (body.max - glam::DVec3::splat(0.0001)).floor().as_ivec3();
+        let lo = cell_at(body.min - glam::DVec3::Y);
+        let hi = cell_at(body.max - glam::DVec3::splat(0.0001));
         let mut chunks = BTreeSet::new();
         for x in [lo.x, hi.x] {
             for y in [lo.y, hi.y] {
@@ -30,7 +31,7 @@ impl VoxelGame {
     }
 
     /// 安装服务端脚底位置，丢弃旧场景并等待脚下、身体和跨界邻块。
-    pub fn apply_remote_spawn(&mut self, feet: [f32; 3]) {
+    pub fn apply_remote_spawn(&mut self, feet: [f64; 3]) {
         if self.remote_edits.is_none() {
             return;
         }
@@ -38,7 +39,7 @@ impl VoxelGame {
         for pos in self.loaded_chunks() {
             self.dim.streamer.revoke(pos);
         }
-        let feet = Vec3::from_array(feet).as_dvec3();
+        let feet = DVec3::from_array(feet);
         self.admin.spawn = feet;
         self.player.teleport(feet);
         let collision = self.remote_collision();
@@ -62,7 +63,7 @@ impl VoxelGame {
             .as_ref()
             .is_some_and(|e| e.collision.is_some())
         {
-            let eye = camera.eye.floor().as_ivec3();
+            let eye = cell_at(camera.eye);
             self.dim.streamer.update(BlockPos::new(eye.x, eye.y, eye.z))
         } else {
             Default::default()

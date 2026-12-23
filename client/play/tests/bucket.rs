@@ -5,7 +5,7 @@ use mw_items::{ItemStack, PlayerInv};
 use mw_play::default_items;
 use mw_play::{Mode, Survival, VoxelGame};
 use mw_player::FrameInput;
-use mw_world::{BlockPos, BlockRegistry};
+use mw_world::{BlockPos, BlockRegistry, Coord};
 
 fn right_click(game: &mut VoxelGame, s: &mut Survival) {
     let click = FrameInput {
@@ -24,7 +24,11 @@ fn cell_ahead(game: &mut VoxelGame, s: &mut Survival, t: f32) -> BlockPos {
     let out = game.frame_with(&look, 0.0, s);
     let (eye, dir) = (out.camera.eye.as_vec3(), game.player().look.direction());
     let p = eye + dir * t;
-    BlockPos::new(p.x.floor() as i32, p.y.floor() as i32, p.z.floor() as i32)
+    BlockPos::new(
+        p.x.floor() as Coord,
+        p.y.floor() as Coord,
+        p.z.floor() as Coord,
+    )
 }
 
 #[test]

@@ -7,7 +7,7 @@ use crate::authority::handoff::HandoffLog;
 use crate::authority::handoff_replay::recover;
 use mw_factory_host::frequency::{FrequencyWindow, DATA_KEY, HAND};
 
-const CHEST: [i32; 3] = [POS.x, POS.y, POS.z];
+const CHEST: [Coord; 3] = [POS.x, POS.y, POS.z];
 const TICKET: [u8; 32] = [3; 32];
 
 fn setup() -> AuthorityState {
@@ -26,7 +26,7 @@ fn setup() -> AuthorityState {
     st
 }
 
-fn apply(st: &mut AuthorityState, seq: u64, pos: [i32; 3], spec: &str) -> anyhow::Result<()> {
+fn apply(st: &mut AuthorityState, seq: u64, pos: [Coord; 3], spec: &str) -> anyhow::Result<()> {
     let request = AuthorityCommand::Factory {
         pos,
         kind: 6,
@@ -39,7 +39,7 @@ fn apply(st: &mut AuthorityState, seq: u64, pos: [i32; 3], spec: &str) -> anyhow
     Ok(())
 }
 
-fn window(st: &AuthorityState, pos: [i32; 3]) -> FrequencyWindow {
+fn window(st: &AuthorityState, pos: [Coord; 3]) -> FrequencyWindow {
     let bytes = answer(st, &TICKET, pos).unwrap().data.unwrap();
     FrequencyWindow::decode(&bytes).unwrap()
 }

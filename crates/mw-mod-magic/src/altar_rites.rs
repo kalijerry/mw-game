@@ -2,12 +2,19 @@
 
 use crate::altar_field::{GROWTH_COST, GROWTH_OFFERING};
 use crate::rite_altar::RiteAltar;
+use mw_rites::magic_ritual_circles_1::TEMPO_MS;
 use mw_rites::magic_ritual_circles_1::{launch, CALM_MS, ECHO_COOLDOWN_MS, ECHO_PCT};
 
 /// 生长仪式的标识。
 const GROWTH: &str = "base:ritual_growth";
 /// 安宁仪式的标识。
 const CALM: &str = "base:ritual_calm";
+/// 补谐仪式的标识。
+const REFILL: &str = "base:ritual_refill";
+/// 催工仪式的标识。
+const TEMPO: &str = "base:ritual_tempo";
+/// 丰收仪式的标识。
+const HARVEST: &str = "base:ritual_harvest_boost";
 /// 润泽仪式的标识。
 const IRRIGATE: &str = "base:ritual_irrigate";
 /// 谐场回涌的标识。
@@ -28,6 +35,26 @@ const IRRIGATE_OFFERING: u32 = 1;
 const WET_MS: u64 = 600_000;
 /// 润泽范围是法阵半径的几倍。
 const WET_REACH: u32 = 2;
+/// 补谐仪式耗的储量。
+const REFILL_COST: u32 = 1_500;
+/// 补谐仪式耗的药草束件数。
+const REFILL_OFFERING: u32 = 2;
+/// 补谐范围是法阵半径的几倍。
+const REFILL_REACH: u32 = 2;
+/// 催工仪式耗的储量。
+const TEMPO_COST: u32 = 2_000;
+/// 催工仪式耗的药草束件数。
+const TEMPO_OFFERING: u32 = 2;
+/// 催工范围是法阵半径的几倍。
+const TEMPO_REACH: u32 = 2;
+/// 丰收仪式耗的储量。
+const HARVEST_COST: u32 = 2_500;
+/// 丰收仪式耗的药草束件数。
+const HARVEST_OFFERING: u32 = 3;
+/// 丰收持续多久（游戏毫秒）。
+const BOUNTY_MS: u64 = 600_000;
+/// 丰收范围是法阵半径的几倍。
+const BOUNTY_REACH: u32 = 2;
 /// 谐场回涌耗的药草束件数。
 const ECHO_OFFERING: u32 = 2;
 /// 储量上限是评分的 100 倍、每秒回复评分点，所以回补上限的百分之几就是攒几秒。
@@ -61,6 +88,35 @@ impl RiteAltar {
         self.wet_left_ms = WET_MS;
         self.wet_radius = self.field.circle() * WET_REACH;
         self.record(IRRIGATE)
+    }
+
+    pub(crate) fn refill(&mut self) -> Result<Vec<u8>, String> {
+        if self.refill_radius > 0 {
+            return Err("补谐还没送到".into());
+        }
+        self.spend(REFILL, REFILL_COST, REFILL_OFFERING)?;
+        self.refill_radius = self.field.circle() * REFILL_REACH;
+        self.record(REFILL)
+    }
+
+    pub(crate) fn bounty(&mut self) -> Result<Vec<u8>, String> {
+        if self.bounty_left_ms > 0 {
+            return Err("丰收还在生效".into());
+        }
+        self.spend(HARVEST, HARVEST_COST, HARVEST_OFFERING)?;
+        self.bounty_left_ms = BOUNTY_MS;
+        self.bounty_radius = self.field.circle() * BOUNTY_REACH;
+        self.record(HARVEST)
+    }
+
+    pub(crate) fn tempo(&mut self) -> Result<Vec<u8>, String> {
+        if self.tempo_left_ms > 0 {
+            return Err("催工还在生效".into());
+        }
+        self.spend(TEMPO, TEMPO_COST, TEMPO_OFFERING)?;
+        self.tempo_left_ms = TEMPO_MS;
+        self.tempo_radius = self.field.circle() * TEMPO_REACH;
+        self.record(TEMPO)
     }
 
     pub(crate) fn echo(&mut self) -> Result<Vec<u8>, String> {

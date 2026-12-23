@@ -1,6 +1,7 @@
 //! 联机远行测试共用的存档、授权和客户端操作。
 
 use anyhow::Result;
+use mw_coord::{coord3, Coord};
 use mw_mod_containers::{Chest, Containers, CHEST_SLOTS};
 use mw_network::{
     authority::{
@@ -21,16 +22,16 @@ use std::path::Path;
 use std::sync::Arc;
 
 pub const TICKET: [u8; 32] = [67; 32];
-pub const AT: [i32; 3] = [3, 1, 3];
+pub const AT: [Coord; 3] = [3, 1, 3];
 /// 一个没搭舱的控制台。
-pub const BARE: [i32; 3] = [0, 1, 4];
+pub const BARE: [Coord; 3] = [0, 1, 4];
 pub const HOME: ChunkPos = ChunkPos::new(0, 0, 0);
 /// 起航控制台旁装燃料和收货的箱子。
-pub const CHEST: [i32; 3] = [4, 1, 3];
+pub const CHEST: [Coord; 3] = [4, 1, 3];
 /// 外域的货运控制台。
-pub const PORT: [i32; 3] = [4, 2, 4];
+pub const PORT: [Coord; 3] = [4, 2, 4];
 
-pub fn put(chunk: &mut Chunk, blocks: &Registry, at: [i32; 3], name: &str) {
+pub fn put(chunk: &mut Chunk, blocks: &Registry, at: [Coord; 3], name: &str) {
     let [x, y, z] = at.map(|c| c as u8);
     chunk.set(LocalPos::new(x, y, z), blocks.lookup(name).expect("named"));
 }
@@ -45,7 +46,7 @@ pub fn floored(blocks: &Registry) -> Chunk {
     chunk
 }
 
-pub fn add(at: [i32; 3], o: [i32; 3]) -> [i32; 3] {
+pub fn add(at: [Coord; 3], o: [Coord; 3]) -> [Coord; 3] {
     [at[0] + o[0], at[1] + o[1], at[2] + o[2]]
 }
 
@@ -53,13 +54,13 @@ pub fn add(at: [i32; 3], o: [i32; 3]) -> [i32; 3] {
 pub fn far_column(blocks: &Registry) -> Vec<(ChunkPos, Chunk)> {
     let mut floor = floored(blocks);
     for (o, name) in port_layout() {
-        put(&mut floor, blocks, add(PORT, o), name);
+        put(&mut floor, blocks, add(PORT, coord3(o)), name);
     }
     put(&mut floor, blocks, PORT, CARGO_CONSOLE);
     for ore in [[10, 1, 10], [10, 1, 4]] {
         put(&mut floor, blocks, ore, "base:outcrop_tungsten");
         for (o, name) in drill_layout() {
-            put(&mut floor, blocks, add(ore, o), name);
+            put(&mut floor, blocks, add(ore, coord3(o)), name);
         }
     }
     // 落脚点从 y=1 往上找，出生处和信标处垫一层。
@@ -73,7 +74,7 @@ pub fn far_column(blocks: &Registry) -> Vec<(ChunkPos, Chunk)> {
 
 /// 存档里先记着一座开了张的发射台：一舱 300 份刚要到，2 秒后发下一舱。
 /// `site` 是起航控制台，`clock` 是开服时的货运时钟。
-pub fn voyage_record(site: [i32; 3], clock: u64) -> Vec<u8> {
+pub fn voyage_record(site: [Coord; 3], clock: u64) -> Vec<u8> {
     let home = Station {
         site: Some(site),
         ..Station::default()
@@ -98,7 +99,7 @@ pub fn voyage_record(site: [i32; 3], clock: u64) -> Vec<u8> {
     out
 }
 
-pub fn fuel_chest(at: [i32; 3]) -> Result<Containers> {
+pub fn fuel_chest(at: [Coord; 3]) -> Result<Containers> {
     let reg = Arc::new(items()?);
     let mut cells = vec![None; CHEST_SLOTS];
     let coke = reg.id("coke").expect("coke");
@@ -143,7 +144,7 @@ pub fn make_save(dir: &Path, freight: bool) -> Result<()> {
     let mut store = DirStore::create_generational(dir, &blocks, meta)?;
     let mut chunk = floored(&blocks);
     for (o, name) in capsule::layout() {
-        put(&mut chunk, &blocks, add(AT, o), name);
+        put(&mut chunk, &blocks, add(AT, coord3(o)), name);
     }
     put(&mut chunk, &blocks, AT, CONSOLE);
     put(&mut chunk, &blocks, BARE, CONSOLE);
@@ -193,7 +194,7 @@ pub fn grants() -> Result<AuthorityGrants> {
 }
 
 /// 取落点并入场，返回脚底位置。
-pub async fn join(c: &LiveClient) -> Result<[f32; 3]> {
+pub async fn join(c: &LiveClient) -> Result<[f64; 3]> {
     let feet = c.fetch_spawn(Mode::Tcp).await?.feet;
     let (_, joined) = c.update_presence(Mode::Tcp, PlayerMove::default()).await?;
     // 位姿发布出去之后服务端才认得玩家站在哪。
@@ -209,7 +210,7 @@ pub async fn join(c: &LiveClient) -> Result<[f32; 3]> {
     Ok(feet)
 }
 
-pub async fn right_click(c: &LiveClient, op: u64, pos: [i32; 3]) -> bool {
+pub async fn right_click(c: &LiveClient, op: u64, pos: [Coord; 3]) -> bool {
     let cmd = AuthorityCommand::Use {
         pos,
         face: 2,

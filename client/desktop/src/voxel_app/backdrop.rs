@@ -8,7 +8,7 @@ use mw_graphics::Renderer;
 use mw_play::VoxelGame;
 use mw_player::ViewMode;
 use mw_scene::voxel::rain::RainCover;
-use mw_world::{BlockPos, BlockRegistry};
+use mw_world::{BlockPos, BlockRegistry, Coord};
 
 /// 标题界面纯天空默认镜头高度与仰角。
 pub(super) const DEFAULT_EYE: Vec3 = Vec3::new(0., 12., 0.);
@@ -43,17 +43,17 @@ impl TitleBackdrop {
 /// 标题背景选点所需的只读世界查询接口。
 pub(super) trait BackdropQuery {
     /// 世界整格是否包含阻挡视角的非空气方块（实心、液体、流体或可见结构）。
-    fn cell_blocked(&self, x: i32, y: i32, z: i32) -> bool;
+    fn cell_blocked(&self, x: Coord, y: Coord, z: Coord) -> bool;
     /// 世界坐标周围 3×3×3 局部格内是否被附着空间（大环/载具/转子）占用。
     fn space_blocked(&self, pos: Vec3) -> bool;
     /// 返回 `(cx, cz)` 周围 3×3 列已加载区块覆盖的 Y 闭区间；全未加载时为 `None`。
-    fn loaded_y_range(&self, cx: i32, cz: i32) -> Option<(i32, i32)>;
+    fn loaded_y_range(&self, cx: Coord, cz: Coord) -> Option<(Coord, Coord)>;
 }
 
 struct GameBackdrop<'a>(&'a VoxelGame);
 
 impl BackdropQuery for GameBackdrop<'_> {
-    fn cell_blocked(&self, x: i32, y: i32, z: i32) -> bool {
+    fn cell_blocked(&self, x: Coord, y: Coord, z: Coord) -> bool {
         let Some(id) = self.0.block(BlockPos::new(x, y, z)) else {
             return false;
         };
@@ -70,10 +70,10 @@ impl BackdropQuery for GameBackdrop<'_> {
         self.0.space_blocks_near(pos)
     }
 
-    fn loaded_y_range(&self, cx: i32, cz: i32) -> Option<(i32, i32)> {
+    fn loaded_y_range(&self, cx: Coord, cz: Coord) -> Option<(Coord, Coord)> {
         let (c_min_x, c_max_x) = ((cx - 1) >> 4, (cx + 1) >> 4);
         let (c_min_z, c_max_z) = ((cz - 1) >> 4, (cz + 1) >> 4);
-        let (mut min_c, mut max_c) = (None::<i32>, None::<i32>);
+        let (mut min_c, mut max_c) = (None::<Coord>, None::<Coord>);
         for c in self.0.loaded_chunks() {
             if (c_min_x..=c_max_x).contains(&c.x) && (c_min_z..=c_max_z).contains(&c.z) {
                 min_c = Some(min_c.map_or(c.y, |m| m.min(c.y)));
@@ -85,7 +85,7 @@ impl BackdropQuery for GameBackdrop<'_> {
 }
 
 /// 在 `(cx, cz)` 周围 3×3 列中自顶向下查找最高的阻挡方块 Y 下标。
-fn highest_blocked_in_3x3(query: &impl BackdropQuery, cx: i32, cz: i32) -> Option<i32> {
+fn highest_blocked_in_3x3(query: &impl BackdropQuery, cx: Coord, cz: Coord) -> Option<Coord> {
     let (min_y, max_y) = query.loaded_y_range(cx, cz)?;
     for y in (min_y..=max_y).rev() {
         for dz in -1..=1 {
@@ -100,7 +100,7 @@ fn highest_blocked_in_3x3(query: &impl BackdropQuery, cx: i32, cz: i32) -> Optio
 }
 
 /// 检查 `(cx, cy, cz)` 周围 3×3×3 世界整格是否全部为空。
-fn world_neighborhood_blocked(query: &impl BackdropQuery, cx: i32, cy: i32, cz: i32) -> bool {
+fn world_neighborhood_blocked(query: &impl BackdropQuery, cx: Coord, cy: Coord, cz: Coord) -> bool {
     for dy in -1..=1 {
         for dz in -1..=1 {
             for dx in -1..=1 {
@@ -123,8 +123,8 @@ pub(super) fn choose_backdrop(eye: Vec3, yaw: f32, query: &impl BackdropQuery) -
             pitch: DEFAULT_PITCH.asin(),
         };
     }
-    let cx = eye.x.floor() as i32;
-    let cz = eye.z.floor() as i32;
+    let cx = eye.x.floor() as Coord;
+    let cz = eye.z.floor() as Coord;
     let x = cx as f32 + 0.5;
     let z = cz as f32 + 0.5;
 
@@ -135,7 +135,7 @@ pub(super) fn choose_backdrop(eye: Vec3, yaw: f32, query: &impl BackdropQuery) -
 
     let mut lifted_by_space = false;
     for _ in 0..MAX_LIFT_STEPS {
-        let cy = y.floor() as i32;
+        let cy = y.floor() as Coord;
         let world_hit = world_neighborhood_blocked(query, cx, cy, cz);
         let space_hit = query.space_blocked(Vec3::new(x, y, z))
             || query.space_blocked(Vec3::new(x, y - 0.25, z));
@@ -148,7 +148,7 @@ pub(super) fn choose_backdrop(eye: Vec3, yaw: f32, query: &impl BackdropQuery) -
     if lifted_by_space {
         // 越过附着空间顶面后再留出一格净空，避免微俯角环视时近裁剪面贴近顶面。
         let extra = y + 1.0;
-        let cy = extra.floor() as i32;
+        let cy = extra.floor() as Coord;
         if !world_neighborhood_blocked(query, cx, cy, cz)
             && !query.space_blocked(Vec3::new(x, extra, z))
             && !query.space_blocked(Vec3::new(x, extra - 0.25, z))
@@ -227,12 +227,18 @@ impl super::Play {
         self.apply_quality();
         crate::global_light::forget_flip();
         self.invalidate_snapshot();
+        let skin = self
+            .vui
+            .ui
+            .take_skin()
+            .unwrap_or_else(|| crate::storage::gui_skin(self.gui.egui_ctx()));
         super::Shell {
             window: self.window,
             gui: self.gui,
             gpu: self.gpu,
             pacer: self.pacer,
             sfx: self.overlay.sfx,
+            skin,
             backdrop: Some(backdrop),
         }
     }

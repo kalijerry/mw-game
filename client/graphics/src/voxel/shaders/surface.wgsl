@@ -253,7 +253,7 @@ fn hazy(to: vec3<f32>) -> vec3<f32> {
 }
 
 @fragment fn opaque(i: Out) -> @location(0) vec4<f32> {
-    let tex = tile_color(i.uv, i.tile);
+    let tex = tile_smooth(i.uv, i.tile);
     let flame = is_flame(i.flags);
     var lit: vec3<f32>;
     if flame {
@@ -283,10 +283,12 @@ fn hazy(to: vec3<f32>) -> vec3<f32> {
     if !front && (i.flags & LIQUID) == 0u { discard; }
     let tex = tile_color(i.uv, i.tile);
     let to = i.world - g.eye_time.xyz;
-    var c = tone(shade(i, vec4(tex.rgb * i.water, tex.a)));
+    let reflects = (i.flags & (LIQUID | EMISSIVE)) == LIQUID && on(FX_WATER);
+    let visibility = sunlight_at(i, reflects);
+    var c = tone(lit_surface(i, vec4(tex.rgb * i.water, tex.a), visibility));
     var alpha = tex.a;
-    if (i.flags & LIQUID) != 0u && (i.flags & EMISSIVE) == 0u && on(FX_WATER) {
-        let seen = water(i, c, alpha, to);
+    if reflects {
+        let seen = water(i, c, alpha, to, visibility);
         c = seen.rgb;
         alpha = seen.a;
     }

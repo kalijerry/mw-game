@@ -8,16 +8,24 @@
 
 pub mod cache;
 pub mod compile;
+pub mod dungeon_mats;
+pub mod dungeon_mats_ext;
+pub mod dungeons;
 pub mod foundation;
 pub mod grammar;
 pub mod grammar_ops;
+pub mod graph;
+pub mod graph_expand;
 pub mod hut_mats;
 pub mod huts;
 pub mod ir;
+pub mod ir_tags;
+pub mod loot_dungeons;
 pub mod loot_huts;
 pub mod loot_towers;
 pub mod metrics;
 pub mod palette;
+pub mod palette_ext;
 pub mod plan;
 pub mod roads;
 pub mod roads_path;
@@ -27,8 +35,14 @@ pub mod settlement_ops;
 pub mod settlement_types;
 pub mod sieve;
 pub mod smoke;
+pub mod socket;
+pub mod socket_solve;
 pub mod stage;
 pub mod stage_dispatch;
+pub mod stitch;
+pub mod stitch_emit;
+pub mod stitch_path;
+pub mod templates;
 pub mod themes;
 pub mod tower_mats;
 pub mod towers;
@@ -40,6 +54,11 @@ pub mod weather;
 pub mod weather_mats;
 
 pub use cache::{RegionPlan, SiteCache, COMPILED_PER_GEN, MACRO_PER_GEN, REGION_SIZE};
+pub use dungeon_mats::{DungeonMats, DUNGEON_EXTRA_BLOCKS};
+pub use dungeons::{
+    build_dungeon_output, dungeon_age_profile, dungeon_bounds, dungeon_p_eff_permille,
+    select_dungeon_archetype, DungeonArchetype, DungeonOutput, DungeonParams, DUNGEON_WEIGHTS,
+};
 pub use foundation::{
     bridge_ops, build_dock_ops, build_entrance_throat, build_foundation_ops, footprint_relief,
     near_fire, BridgeLayout, BridgeSpec, CarveVolume, FoundationPolicy, DOCK_DECK_Y,
@@ -49,6 +68,10 @@ pub use grammar::{
     arch_curve_y, arch_height, compile_all_pieces, isqrt_i64, rasterize_piece, ring_points,
     spiral_stair_steps, Rect2, RoofStyle, ShapeGrammar,
 };
+pub use graph::{
+    expand_grammar, simplified_fallback, AbstractGraph, DungeonSize, EdgeKind, GraphEdge,
+    GraphNode, NodeKind, GRAPH_MAX_NODES,
+};
 pub use hut_mats::HutMats;
 pub use huts::{
     build_hut_ops, hut_age_profile, p_eff_permille, select_hut_archetype, waymarker_in_cell,
@@ -56,7 +79,14 @@ pub use huts::{
 };
 pub use ir::{
     compile_site_pieces, smoke_pieces, Axis2, ChunkOp, CompiledSite, FixtureKind, MarkerKind, Pass,
-    Piece, PlotMeta, PlotZone, Rot4, Tag, VillageBlueprintMeta,
+    Piece, PlotMeta, PlotZone, Rot4, SignalRole, SlotFallback, Tag, VillageBlueprintMeta,
+    FLAG_CARVE_OPENING,
+};
+pub use loot_dungeons::{
+    dungeon_chest_loot, CHEST_AQUEDUCT_CISTERN, CHEST_AQUEDUCT_VAULT, CHEST_CATACOMB_CRYPT,
+    CHEST_CATACOMB_VAULT, CHEST_CLASSIC_T1, CHEST_CLASSIC_T2, CHEST_CLASSIC_T3, CHEST_CLASSIC_T4,
+    CHEST_FUNGAL_ALTAR, CHEST_FUNGAL_GALLERY, CHEST_GLACIAL_CORE, CHEST_GLACIAL_SIDE,
+    CHEST_MINE_SHACK, CHEST_MINE_VAULT, CHEST_VOLCANIC_CORE, CHEST_VOLCANIC_PUMP,
 };
 pub use loot_huts::{
     hut_chest_loot, LootEntry, CHEST_CANOPY_SUPPLY, CHEST_FISHERY_MAIN, CHEST_FISHERY_SUNKEN,
@@ -68,12 +98,12 @@ pub use loot_towers::{
 };
 pub use palette::{
     BiomeTheme, BlockPalette, LateCavePalette, MatToken, SignalPalette, EXTRA_BLOCKS,
-    UNBREAKABLE_CONTRACT_BLOCKS,
+    OPTIONAL_BLOCKS, UNBREAKABLE_CONTRACT_BLOCKS,
 };
 pub use plan::{
     candidate_in_cell, sample_metrics, Dir4, ExclusionSet, SiteCandidate, SiteMetrics, Tier,
-    TierSpec, DEFAULT_PAD, KEEP_CLEAR, OVERRIDE_PAD, SITE_VERSION, SNOW_LINE, TIER_SPECS,
-    TOWER_VILLAGE_MIN_DIST,
+    TierSpec, DEFAULT_PAD, DUNGEON_HAZARD_MIN_RADIUS, DUNGEON_VILLAGE_MIN_DIST, KEEP_CLEAR,
+    OVERRIDE_PAD, SITE_VERSION, SNOW_LINE, TIER_SPECS, TOWER_VILLAGE_MIN_DIST,
 };
 pub use roads::{
     apply_roads_in_chunk, astar_coarse, gabriel_circle, gabriel_edge_in_world, gabriel_edge_kept,
@@ -86,7 +116,13 @@ pub use settlement::{
     SettlementRoadKind, SettlementRoadTile, SETTLEMENT_MAX_RADIUS,
 };
 pub use sieve::{dist_sq_i128, site_in_cell, sites_in_padded_rect, PlanCtx, PlannedSite, Rank};
+pub use socket::{
+    aabb_intersects_padded, embed_dungeon, manhattan3, rotate_xz, rotated_bounds, Dir6, DockedLink,
+    Embedding, PlacedModule, Port, SocketClass, ALL_ROT4, LEVEL_HEIGHT, MAX_BACKTRACKS, MAX_NODES,
+};
 pub use stage::SiteStage;
+pub use stitch::{assemble_dungeon, layout_pieces, DungeonLayout, RoomVariant, TunnelSegment};
+pub use templates::{template_for, ModuleTemplate, MODULE_TEMPLATES};
 pub use tower_mats::{TowerMats, TOWER_EXTRA_BLOCKS};
 pub use towers::{
     build_tower_ops, select_tower_archetype, tower_age_profile, tower_bounds, tower_p_eff_permille,
@@ -126,7 +162,13 @@ pub fn dress_frontier_with(
     lookup: impl Fn(&str) -> Option<BlockId>,
 ) -> WorldGen {
     if preset == FRONTIER_PRESET {
-        let palette = BlockPalette::from_lookup(&gen.palette, lookup);
+        let mut palette = BlockPalette::from_lookup(&gen.palette, &lookup);
+        if let Some(sig) = SignalPalette::from_lookup(&lookup) {
+            palette = palette.with_signals(sig);
+        }
+        if let Some(late) = LateCavePalette::from_lookup(&lookup) {
+            palette = palette.with_late_cave(late);
+        }
         gen.insert_after("specialty", Box::new(SiteStage::new(palette, exclusions)));
     }
     gen

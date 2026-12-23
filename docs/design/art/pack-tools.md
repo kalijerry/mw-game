@@ -4,15 +4,23 @@
 
 ## 分辨率
 
-- 默认包是 16 像素。`python3 -B tools/gen_default_pack.py <目录> --size 32` 生成 32、64、128 像素的包，`pack.json` 的 `tile_size` 随之变化，`gui.json` 的 `scale` 相应缩小（32 像素为 1，64 像素为 0.5）。
-- **原生绘制**（任意尺寸）：机器、线缆、管道。它们在 16 格“设计坐标”上画，由画布按目标尺寸光栅化：16 像素时是硬边像素，32 及以上用 4 倍超采样抗锯齿，并加上渐变和辉光。
-- **整数放大回退**：地形、物品、界面、字体、模板仍是 16 像素原画，按整数倍最近邻放大。包在任何尺寸下都是完整的，逐项重画后会变得更清晰。迁移一个部件只需要改它自己的绘制模块，使其接收 `size` 参数并改用画布。
+- 默认包是 16 像素。`python3 -B tools/gen_default_pack.py <目录> --size 32` 生成 32 或 64 像素的包，`pack.json` 的 `tile_size` 随之变化，`gui.json` 的 `scale` 相应缩小（32 像素为 1，64 像素为 0.5）。
+- **原生绘制**（任意尺寸）：机器、线缆、管道。它们在 16 格“设计坐标”上画，由画布按目标尺寸光栅化。
+- **大尺寸重画**：`pack_fine` 汇总 32 和 64 像素的方块贴图。地形、木材、砖石、箱子、熔炉等有自己的大尺寸画法（`pack_fine_terrain`、`pack_fine_masonry`、`pack_fine_props`、`pack_fine_plates`、`pack_fine_trees`），构图和配色照 16 像素的小图。用砖、石板、金属板等花纹的方块表只写花纹名，`pack_patterns.pattern_kit(size)` 按尺寸给出对应画法。
+- **照小图加细**：没有大尺寸画法的贴图、手绘原稿、物品图标和人物皮肤，由 `pack_fine_detail.refine` 保留形状和配色，按材质（木、金属、石、布等）加上更细的像素。材质在 `pack_fine.MATERIALS` 里按名字指定。灯和火焰只放大。
+- 32 和 64 仍是像素画：颜色取自色带的几档，不做平滑。`tools/test_pack_sizes.py` 检查方块贴图没有只放大的（灯、火焰和小标志除外）、平均颜色不偏离 16 像素版。改画的材质包（`generate` 传了 `repaint`）不走这两步。
 
 ## 模块与允许的依赖
 
 | 模块 | 职责 | 允许引用 |
 | --- | --- | --- |
 | `pack_palette` | 色带、确定性噪声、保存、整数放大 | 无 |
+| `pack_fine` | 32、64 像素方块贴图的汇总，每张贴图、图标和皮肤用哪种材质加细 | 各 `pack_fine_*`、block_rigs、building_blocks、glass、groves、palette |
+| `pack_fine_detail` | 照小图加细：保留形状和配色，按材质加像素 | fine_terrain、palette |
+| `pack_fine_terrain` | 大尺寸的地形、木材、树叶、矿石，以及共用的噪声和碎片 | palette、terrain |
+| `pack_fine_masonry` | 大尺寸的砖、石板、金属板、玻璃等花纹 | fine_terrain、masonry、palette |
+| `pack_fine_props`、`pack_fine_trees`、`pack_fine_plates` | 大尺寸的箱子熔炉等设备、群系树木、机器造型用的铁板 | 见 `test_pack_deps.py` |
+| `pack_patterns` | 按尺寸给出一套同名花纹 | fine_masonry、masonry、terrain、palette |
 | `pack_canvas` | 设计坐标画布：矩形、线、多边形、渐变、辉光 | 无 |
 | `pack_font` | 位图字体图集 | 无 |
 | `pack_compose` | 材料色带推导与图层组合、批量烘焙 | 无 |

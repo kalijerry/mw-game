@@ -10,7 +10,7 @@ use super::stats::Sample;
 use super::walk;
 use crate::voxel_view as view;
 use glam::Vec3;
-use mw_graphics::{Renderer, UpscaleMethod};
+use mw_graphics::{voxel::pack::Tier, Renderer};
 use mw_play::VoxelGame;
 use mw_player::FrameInput;
 use mw_scene::scene::Frame;
@@ -20,6 +20,11 @@ use std::time::{Duration, Instant};
 /// 换配置后先画几帧，让缓存、时域历史和显卡频率稳下来。
 pub(super) const WARMUP: usize = 12;
 const SETTLE_LIMIT: Duration = Duration::from_secs(300);
+
+enum Trial {
+    Measured(Vec<Sample>),
+    Skipped(String),
+}
 
 struct Bench<'a> {
     game: &'a mut VoxelGame,
@@ -45,6 +50,8 @@ impl Bench<'_> {
 
     /// 推进到区块生成、光照、网格都空闲。游戏时间步长为零，机位和世界不动。
     fn settle(&mut self) -> Result<(), String> {
+        // 换档会重新安装远景，跨机位也可能切换高度场。等后台算完再预热。
+        crate::top_effects::ready(self.gpu, self.game);
         let deadline = Instant::now() + SETTLE_LIMIT;
         let mut calm = 0;
         while calm < 30 {
@@ -54,11 +61,19 @@ impl Bench<'_> {
             let mut out = self.game.frame(&FrameInput::default(), 0.);
             let quiet = out.meshes.is_empty();
             crate::top_effects::sync(self.gpu, self.game);
-            view::upload(self.gpu, self.game, &mut out);
+            let spaces = view::upload(self.gpu, self.game, &mut out);
             let s = self.game.stats();
             let busy = s.generating + s.meshing + s.lighting > 0;
             let busy = busy || crate::voxel_grid::busy();
-            calm = if quiet && !busy { calm + 1 } else { 0 };
+            if !quiet || spaces || busy {
+                // 稳定前还不画帧，及时提交积压的网格和体素数据。
+                self.gpu.flush();
+            }
+            calm = if quiet && !spaces && !busy {
+                calm + 1
+            } else {
+                0
+            };
             std::thread::sleep(Duration::from_millis(5));
         }
         Ok(())
@@ -121,20 +136,32 @@ impl Bench<'_> {
         })
     }
 
-    /// 换到这份配置；失败时下次整套重装。
-    fn switch(&mut self, case: &Case) -> Result<(), String> {
+    fn measure(&mut self, s: &Station, case: &Case, frames: usize) -> Result<Trial, String> {
+        // 换配置失败时下次整套重装。世界加载和绘制本身失败时仍然报错退出。
         let before = self.now.take();
-        case.apply(self.gpu, before.as_ref())?;
+        if let Err(why) = case.apply(self.gpu, before.as_ref()) {
+            return Ok(Trial::Skipped(why));
+        }
         self.now = Some(case.clone());
-        Ok(())
-    }
-
-    fn measure(&mut self, s: &Station, frames: usize) -> Result<Vec<Sample>, String> {
-        // 路线首尾相接，预热用末尾那几帧。
+        if case.tier == Tier::Top && before.is_none_or(|b| b.tier != Tier::Top) {
+            // 最高档新建的体素网格分多帧写入，不能只等固定帧数。
+            self.settle()?;
+        }
+        // 路线首尾相接，预热用末尾那几帧。离屏绘制会等待时域管线编译。
         for i in 0..WARMUP {
             self.draw(s, walk::FRAMES - WARMUP + i, None)?;
         }
-        (0..frames).map(|i| self.draw(s, i, None)).collect()
+        // 预热结束和采样每一帧后都核对实际算法，运行中途也可能回退。
+        let mut samples = Vec::with_capacity(frames);
+        loop {
+            if let Some(note) = case.problem(self.gpu) {
+                return Ok(Trial::Skipped(note));
+            }
+            if samples.len() == frames {
+                return Ok(Trial::Measured(samples));
+            }
+            samples.push(self.draw(s, samples.len(), None)?);
+        }
     }
 
     /// 数量统计会拖慢画面，所以采样之后单独画两帧取数。
@@ -144,7 +171,11 @@ impl Bench<'_> {
         }
         self.draw(s, 0, None)?;
         self.draw(s, 1, None)?;
-        let counts = Counts::of(self.gpu, case);
+        let counts = if case.problem(self.gpu).is_none() {
+            Counts::of(self.gpu, case)
+        } else {
+            Vec::new()
+        };
         self.gpu.set_gpu_counting(false);
         Ok(counts)
     }
@@ -194,14 +225,18 @@ pub(super) fn run(
                     progress.advance(frames);
                     continue;
                 }
-                if let Err(why) = bench.switch(case) {
-                    notes.push(format!("配置 {} 没能启用，已跳过：{why}", case.key()));
-                    unusable.push(case.key());
-                    progress.advance(frames);
-                    continue;
-                }
-                let samples = bench.measure(s, frames)?;
+                let trial = bench.measure(s, case, frames)?;
                 progress.advance(frames);
+                let samples = match trial {
+                    Trial::Measured(samples) => samples,
+                    Trial::Skipped(why) => {
+                        notes.push(format!("配置 {} 已跳过：{why}", case.key()));
+                        unusable.push(case.key());
+                        // 中途失败也不留半套机位或不足计划遍数的成绩。
+                        series.retain(|x| x.case != *case);
+                        continue;
+                    }
+                };
                 if round > 0 {
                     let found = series
                         .iter_mut()
@@ -210,19 +245,6 @@ pub(super) fn run(
                         x.rounds.push(samples);
                     }
                     continue;
-                }
-                let failed = bench.gpu.render_size().1;
-                if let Some(why) = failed.filter(|_| case.scale < 1.) {
-                    let note = format!("时域超分没有生效，缩小的画面是直接拉伸的：{why}");
-                    if !notes.contains(&note) {
-                        notes.push(note);
-                    }
-                }
-                if case.own && bench.gpu.upscale_method() != Some(UpscaleMethod::Own) {
-                    let note = "自研超分没有生效，带 own 的几行实际用的是别的方式".to_string();
-                    if !notes.contains(&note) {
-                        notes.push(note);
-                    }
                 }
                 let stats = bench.gpu.voxel_stats().unwrap_or_default();
                 let samples_per_pixel = bench.gpu.samples();
@@ -240,13 +262,24 @@ pub(super) fn run(
                     rounds: vec![samples],
                 });
             }
-            if round == 0 {
+            if round == 0
+                && bench
+                    .now
+                    .as_ref()
+                    .is_some_and(|c| !unusable.contains(&c.key()) && c.problem(bench.gpu).is_none())
+            {
                 // 采样之后再截图，读回画面的开销不进数字。
                 let shot = dir.join(format!("{}.png", s.key));
                 bench.draw(s, 0, Some(&shot))?;
             }
             eprintln!("第 {}/{} 遍，机位 {} 完成", round + 1, plan.rounds, s.title);
         }
+    }
+    if series
+        .iter()
+        .any(|s| s.case.tier == Tier::Top && s.rounds.iter().flatten().any(|f| f.passes.is_empty()))
+    {
+        notes.push("缺少分段计时，无法逐帧核对最高档的全局光照和远景通道。".into());
     }
     Ok((series, notes))
 }

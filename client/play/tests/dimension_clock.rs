@@ -27,7 +27,7 @@ struct Snapshot {
 
 /// 在当前活动维度里摆发电机、电缆、破碎机并加料，返回破碎机位置。
 fn build(game: &mut VoxelGame) -> BlockPos {
-    let f = game.player().body.pos.floor().as_ivec3();
+    let f = mw_player::cell_at(game.player().body.pos);
     let start = BlockPos::new(f.x + 1, f.y + 2, f.z + 1);
     settle(game, start);
     for (dx, name) in [

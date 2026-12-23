@@ -4,6 +4,7 @@ use glam::Vec3;
 use mw_graphics::Renderer;
 use mw_play::VoxelGame;
 use mw_player::FrameInput;
+use mw_world::coord;
 
 /// `MW_DEMO=1`：在玩家面前落下几件真实物品（方块、平面物品、一摞），看掉落物的绘制。
 pub fn demo_drops(game: &mut VoxelGame) {
@@ -59,7 +60,10 @@ pub fn demo_row(game: &mut VoxelGame) {
     ];
     for (i, name) in row.iter().enumerate() {
         if let Some(id) = game.registry().lookup(name) {
-            game.set_block(BlockPos::new(x - 6 + i as i32, y, z), id);
+            game.set_block(
+                BlockPos::new(coord(x - 6 + i as i32), coord(y), coord(z)),
+                id,
+            );
         }
     }
 }
@@ -67,7 +71,7 @@ pub fn demo_row(game: &mut VoxelGame) {
 /// `MW_DEMO=lights`：在玩家面前围出一小块岩浆，两边放火把，看灯火的颜色和范围。
 pub fn demo_lights(game: &mut VoxelGame) {
     use mw_world::{BlockPos, BlockRegistry};
-    let at = game.player().body.pos.floor().as_ivec3();
+    let at = mw_player::cell_at(game.player().body.pos);
     for (name, spots) in [
         ("base:lava", &[(-1, -1, -6), (0, -1, -6), (0, -1, -7)][..]),
         ("base:torch_floor", &[(-5, 0, -5), (5, 0, -8)][..]),
@@ -85,7 +89,7 @@ pub fn demo_lights(game: &mut VoxelGame) {
 /// `MW_DEMO=stream`：在玩家面前用石头砌三级水槽，最高处放水源，流一会儿再拍，看水往哪边流。
 pub fn demo_stream(game: &mut VoxelGame, gpu: &mut Renderer) {
     use mw_world::{BlockPos, BlockRegistry, AIR};
-    let at = game.player().body.pos.floor().as_ivec3();
+    let at = mw_player::cell_at(game.player().body.pos);
     let [stone, water] = ["base:stone", "base:water"].map(|n| game.registry().lookup(n));
     let (Some(stone), Some(water)) = (stone, water) else {
         eprintln!("没有石头或水");
@@ -100,7 +104,7 @@ pub fn demo_stream(game: &mut VoxelGame, gpu: &mut Renderer) {
                 let bed = level - 1;
                 let wall = x.abs() == wide || z == -18 || z == -3;
                 let solid = x.abs() <= wide && (y <= bed || wall && y == bed + 1);
-                let pos = BlockPos::new(at.x + x, at.y + y, at.z + z);
+                let pos = BlockPos::new(at.x + coord(x), at.y + coord(y), at.z + coord(z));
                 game.set_block(pos, if solid { stone } else { AIR });
             }
         }
@@ -113,7 +117,7 @@ pub fn demo_stream(game: &mut VoxelGame, gpu: &mut Renderer) {
 /// 看转弯、分叉和落水口的流向。
 pub fn demo_bend(game: &mut VoxelGame, gpu: &mut Renderer) {
     use mw_world::{BlockPos, BlockRegistry, AIR};
-    let at = game.player().body.pos.floor().as_ivec3();
+    let at = mw_player::cell_at(game.player().body.pos);
     let [stone, water] = ["base:stone", "base:water"].map(|n| game.registry().lookup(n));
     let (Some(stone), Some(water)) = (stone, water) else {
         eprintln!("没有石头或水");
@@ -136,7 +140,7 @@ pub fn demo_bend(game: &mut VoxelGame, gpu: &mut Renderer) {
                 } else {
                     0
                 };
-                let pos = BlockPos::new(at.x + x, at.y + y, at.z + z);
+                let pos = BlockPos::new(at.x + coord(x), at.y + y, at.z + coord(z));
                 game.set_block(pos, if y <= top { stone } else { AIR });
             }
         }
@@ -150,7 +154,7 @@ pub fn demo_bend(game: &mut VoxelGame, gpu: &mut Renderer) {
 /// `MW_DEMO=tank`：面前一个架高的水池，朝玩家和背后两面是玻璃，看水从侧面看进去有多透。
 pub fn demo_tank(game: &mut VoxelGame, gpu: &mut Renderer) {
     use mw_world::{BlockPos, BlockRegistry, AIR};
-    let at = game.player().body.pos.floor().as_ivec3();
+    let at = mw_player::cell_at(game.player().body.pos);
     let names = ["base:stone", "base:water", "base:glass"];
     let [Some(stone), Some(water), Some(glass)] = names.map(|n| game.registry().lookup(n)) else {
         eprintln!("没有石头、水或玻璃");
@@ -168,7 +172,7 @@ pub fn demo_tank(game: &mut VoxelGame, gpu: &mut Renderer) {
                     (1..=3, _, true) => glass,
                     _ => AIR,
                 };
-                game.set_block(BlockPos::new(at.x + x, at.y + y, at.z + z), block);
+                game.set_block(BlockPos::new(at.x + coord(x), at.y + y, at.z + z), block);
             }
         }
     }

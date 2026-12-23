@@ -10,7 +10,7 @@ use mw_net::Mode;
 use mw_network::authority::{hash_ticket, AuthorityConfig, AuthorityGrants, AuthorityService};
 use mw_network::{identity::Identity, Server};
 use mw_player::{FrameInput, MoveInput};
-use mw_world::{BlockId, ChunkPos, AIR};
+use mw_world::{coord, BlockId, ChunkPos, AIR};
 use rig::{area, build, Client, DT};
 use std::path::Path;
 use walk::{dig_out, fetch, strayed, told};
@@ -258,7 +258,7 @@ fn scan(c: &Client, space: u32, feet: [f32; 3]) -> Vec<(BlockPos, BlockId)> {
     for dx in -4..=4 {
         for dy in -3..=2 {
             for dz in -4..=4 {
-                let at = BlockPos::new(x + dx, y + dy, z + dz);
+                let at = BlockPos::new(coord(x + dx), coord(y + dy), coord(z + dz));
                 out.push((at, c.cell(space, at).unwrap_or(AIR)));
             }
         }

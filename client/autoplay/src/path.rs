@@ -4,7 +4,7 @@ use crate::bot::Bot;
 use crate::sense::SIDES;
 use crate::walk::FILLER;
 use glam::Vec3;
-use mw_world::{BlockId, BlockPos, BlockRegistry};
+use mw_world::{BlockId, BlockPos, BlockRegistry, Coord};
 use std::cmp::Reverse;
 use std::collections::{BinaryHeap, HashMap};
 
@@ -34,7 +34,7 @@ pub(crate) struct Step {
     pub fill: Option<BlockPos>,
 }
 
-type Key = (i32, i32, i32);
+type Key = (Coord, Coord, Coord);
 /// 每格的最省用时，和从哪一格怎么来的。
 type Trail = HashMap<Key, (f32, Option<(Key, Step)>)>;
 

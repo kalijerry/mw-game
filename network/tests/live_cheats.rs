@@ -47,7 +47,7 @@ impl Player {
         assert!(self.run(line).await.is_err(), "{line} must be refused");
     }
 
-    async fn join(&self) -> Result<[f32; 3]> {
+    async fn join(&self) -> Result<[f64; 3]> {
         let (_, spawn) = self
             .client
             .update_presence(Mode::Tcp, PlayerMove::default())
@@ -219,8 +219,6 @@ async fn the_ready_made_ring_and_vehicle_are_placed_by_the_server() -> Result<()
     host.denied("/vehicle rocket").await;
 
     assert_eq!(host.ok("/ring").await, "/ring");
-    // 调试构建里铺环要几秒，位置租约可能已经过期，重新报一次到。
-    host.join().await?;
     let list = host.client.fetch_decks(Mode::Tcp).await?;
     assert_eq!(list.rings.len(), 1);
     // 整份方块能在单条回复的上限内发下去。

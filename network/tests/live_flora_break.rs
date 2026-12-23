@@ -1,6 +1,7 @@
 //! 联机挖掘非实心可见方块（草丛、花、火把、树苗、含水海草）及隔墙拒绝回归测试。
 
 use anyhow::Result;
+use mw_coord::Coord;
 use mw_network::{
     authority::{
         hash_ticket, AuthorityCommand, AuthorityConfig, AuthorityGrants, AuthorityService,
@@ -82,7 +83,7 @@ fn make_save(dir: &Path) -> Result<Fixture> {
     })
 }
 
-fn dig(pos: [i32; 3]) -> AuthorityCommand {
+fn dig(pos: [Coord; 3]) -> AuthorityCommand {
     AuthorityCommand::Break {
         pos,
         face: 2,

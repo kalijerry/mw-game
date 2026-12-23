@@ -2,11 +2,14 @@
 //!
 //! 只填从没画过的列；走近后读到真实方块，补画的会被盖掉。没有玩家建的东西。
 
-use mw_map::{color_of, Column, MapCache};
+use crate::block_colors::{self, BlockColors};
+use mw_map::{Column, MapCache};
 use mw_play::{FarTerrain, VoxelGame};
+use mw_world::Coord;
 use std::sync::mpsc::{channel, Receiver, Sender};
+use std::sync::Arc;
 
-type Place = (i32, i32);
+type Place = (Coord, Coord);
 
 /// 树冠按这么大的方格估。
 const CROWN: i64 = 4;
@@ -39,7 +42,7 @@ impl Aerial {
             // 联机时种子随进服回复才到，给不出就下次再问。
             if let Some(terrain) = game.far_terrain() {
                 self.tried = true;
-                self.link = start(terrain);
+                self.link = start(terrain, block_colors::current());
             }
         }
         let Some(link) = &self.link else {
@@ -61,7 +64,7 @@ impl Aerial {
 }
 
 /// 收列的位置，算好发回去。发送端丢掉后自己退出。
-fn start(terrain: FarTerrain) -> Option<Link> {
+fn start(terrain: FarTerrain, colors: Arc<BlockColors>) -> Option<Link> {
     let (ask, asked) = channel::<Vec<Place>>();
     let (done, ready) = channel();
     let spawned = std::thread::Builder::new()
@@ -70,7 +73,7 @@ fn start(terrain: FarTerrain) -> Option<Link> {
             for places in asked {
                 let columns = places
                     .into_iter()
-                    .map(|at| (at, guess(&terrain, at)))
+                    .map(|at| (at, guess(&terrain, &colors, at)))
                     .collect();
                 if done.send(columns).is_err() {
                     break;
@@ -81,13 +84,13 @@ fn start(terrain: FarTerrain) -> Option<Link> {
 }
 
 /// 这一列从上往下看是什么。
-fn guess(terrain: &FarTerrain, (x, z): Place) -> Column {
+fn guess(terrain: &FarTerrain, colors: &BlockColors, (x, z): Place) -> Column {
     let (x, z) = (i64::from(x), i64::from(z));
     let crown = |v: i64| v.div_euclid(CROWN) * CROWN;
     if let Some((y, leaves)) = terrain.canopy(crown(x), crown(z), CROWN) {
         return Column {
             height: y as i32,
-            color: color_of(leaves),
+            color: colors.of(leaves),
             water: 0,
         };
     }
@@ -95,14 +98,14 @@ fn guess(terrain: &FarTerrain, (x, z): Place) -> Column {
     if !name.ends_with("water") {
         return Column {
             height: y as i32,
-            color: color_of(name),
+            color: colors.of(name),
             water: 0,
         };
     }
     let bed = terrain.bed(x, z).min(y - 1);
     Column {
         height: bed as i32,
-        color: color_of("base:sand"),
+        color: colors.of("base:sand"),
         water: (y - bed).min(DEEPEST) as u8,
     }
 }

@@ -48,7 +48,7 @@ fn hunt(
 ) -> Result<CommandReceipt> {
     let (player, _, now, _) = who;
     st.ensure_player(player, ticket, now)?;
-    let snap = st.players.snap(player, st.player_position(player));
+    let snap = st.players.snap(player, st.player_feet(player));
     let feet = mw_mod_player::PlayerRead::core(&snap, player.0)
         .context("player missing")?
         .pose
@@ -104,7 +104,7 @@ impl AuthorityState {
     pub(in crate::authority) fn arrow_hunt(
         &mut self,
         actor_id: u64,
-        pos_mm: [i32; 3],
+        pos_mm: [Coord; 3],
     ) -> Result<()> {
         let Some(husbandry) = self.husbandry.as_ref() else {
             return Ok(());

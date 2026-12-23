@@ -5,7 +5,7 @@
 use mw_play::VoxelGame;
 use mw_save::{SaveError, StateStore};
 use mw_stream::StreamConfig;
-use mw_world::{BlockPos, BlockRegistry, Chunk, ChunkPos, World, WorldEvent, AIR};
+use mw_world::{coord, BlockPos, BlockRegistry, Chunk, ChunkPos, World, WorldEvent, AIR};
 use std::collections::HashMap;
 
 pub fn game() -> VoxelGame {
@@ -19,7 +19,7 @@ pub fn game() -> VoxelGame {
 }
 
 pub fn at(x: i32) -> BlockPos {
-    BlockPos::new(x, 1, 1)
+    BlockPos::new(coord(x), 1, 1)
 }
 
 pub fn row(g: &VoxelGame, put: &[(i32, &str)]) -> (World, Vec<WorldEvent>) {

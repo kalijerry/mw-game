@@ -11,6 +11,7 @@ use super::state::AuthorityState;
 use super::terrain::{TerrainSnapshot, TERRAIN_ID};
 use crate::save_read::ConsistentSave;
 use anyhow::{anyhow, bail, Result};
+use mw_coord::{coord, Coord};
 use mw_journal::Handoff;
 use mw_mod_player::{Op, PlayerRead};
 use mw_runtime::RawCmd;
@@ -83,7 +84,7 @@ pub(super) fn use_block(
         .player_position(player)
         .ok_or_else(|| anyhow!("player missing"))?;
     let reach = f64::from(mw_actions::reach::block_reach()) + 1.0;
-    if (0..3).any(|k| (f64::from(pos[k]) + 0.5 - f64::from(feet[k])).abs() > reach) {
+    if (0..3).any(|k| (pos[k] as f64 + 0.5 - f64::from(feet[k])).abs() > reach) {
         bail!("out of reach");
     }
     if name == CARGO_CONSOLE {
@@ -134,7 +135,7 @@ fn launch(
     st: &mut AuthorityState,
     who: (PlayerId, OpId, u64, Digest),
     ship: Ship,
-    console: [i32; 3],
+    console: [Coord; 3],
 ) -> Result<DimensionId> {
     let (player, op, now, _) = who;
     let at = BlockPos::new(console[0], console[1], console[2]);
@@ -211,24 +212,24 @@ fn launch(
 
 /// 在当前换进的外域里找一处地面放信标，并把它记作该维度的出生点。
 fn place_beacon(st: &mut AuthorityState, who: (PlayerId, OpId, u64, Digest)) -> Result<()> {
-    let spawn = st.spawn.unwrap_or_default().map(|v| v as i32);
+    let spawn = st.spawn.unwrap_or_default().map(|v| v as Coord);
     let (x, z) = (spawn[0], spawn[2]);
     for y in (0..SKY).step_by(mw_world::CHUNK_SIZE as usize) {
         for dx in [0, 2] {
-            st.ensure_resident(BlockPos::new(x + dx, y, z).chunk())?;
+            st.ensure_resident(BlockPos::new(x + dx, coord(y), z).chunk())?;
         }
     }
     // 落脚处和右边两格的信标都要站在实地上、头顶留空。
-    let floor = |st: &AuthorityState, x: i32| {
+    let floor = |st: &AuthorityState, x: Coord| {
         (1..SKY - 2).rev().find(|&y| {
-            name_at(st, [x, y, z]).is_some_and(|n| n != "base:air")
-                && name_at(st, [x, y + 1, z]).as_deref() == Some("base:air")
+            name_at(st, [x, coord(y), z]).is_some_and(|n| n != "base:air")
+                && name_at(st, [x, coord(y + 1), z]).as_deref() == Some("base:air")
         })
     };
     let (Some(stand), Some(ground)) = (floor(st, x), floor(st, x + 2)) else {
         bail!("外域出生处找不到地面");
     };
-    let cell = [x + 2, ground + 1, z];
+    let cell = [x + 2, coord(ground + 1), z];
     let chunk = BlockPos::new(cell[0], cell[1], cell[2]).chunk();
     // 只看授权规则，不看视距：玩家这时还在本土，起航台离外域出生处可以很远。
     let (player, op, now, _) = who;
@@ -266,7 +267,7 @@ pub(super) fn refuse<T>(st: &mut AuthorityState, player: PlayerId, text: String)
 }
 
 /// 当前维度里已驻留区块中某格的方块名；区块没载入时返回 `None`。
-pub(super) fn name_at(st: &AuthorityState, pos: [i32; 3]) -> Option<String> {
+pub(super) fn name_at(st: &AuthorityState, pos: [Coord; 3]) -> Option<String> {
     let cell = BlockPos::new(pos[0], pos[1], pos[2]);
     let (_, terrain) = st.world.snapshot_of::<TerrainSnapshot>(TERRAIN_ID)?;
     let id = terrain.chunks.get(&cell.chunk())?.get(cell.local());

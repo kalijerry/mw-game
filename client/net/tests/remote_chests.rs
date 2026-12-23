@@ -7,14 +7,14 @@ use mw_network::{
     Server,
 };
 use mw_save::{ChunkStore, DirStore, StateStore, WorldMeta};
-use mw_world::{BlockDef, Chunk, ChunkPos, LocalPos, Registry};
+use mw_world::{BlockDef, Chunk, ChunkPos, Coord, LocalPos, Registry};
 use std::{
     fmt::Write,
     sync::Arc,
     time::{Duration, Instant},
 };
 
-const CHEST: [i32; 3] = [4, 1, 0];
+const CHEST: [Coord; 3] = [4, 1, 0];
 
 /// 只含一个箱子的 v4 域：版本 4、记录数 1、坐标、格数 2、格容量覆盖 0（没有）；格 0 为 8 个 `cobble`，格 1 为空。
 fn expected_v4() -> Vec<u8> {

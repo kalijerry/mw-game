@@ -46,6 +46,7 @@ impl Hall {
         let mut reg = Registry::new();
         mw_machine::register_machine_blocks(&mut reg).unwrap();
         mw_content::shard_blocks::register_shell_blocks(&mut reg).unwrap();
+        mw_content::shard_blocks::register_glow_twins(&mut reg).unwrap();
         mw_content::logistics_blocks::register_logistics_blocks(&mut reg).unwrap();
         mw_content::whole_machines::register_blocks(&mut reg).unwrap();
         for name in mw_mod_structure::KILN_BLOCKS {
@@ -53,6 +54,10 @@ impl Hall {
         }
         reg.register(mw_world::BlockDef::solid("base:water", 0))
             .unwrap();
+        // 开着的门由门窗玩法包登记。
+        for name in ["base:cleanroom_door_open", "base:air_shower_open"] {
+            reg.register(mw_world::BlockDef::solid(name, 0)).unwrap();
+        }
         // 大车间图纸上的装饰方块由建筑和库网的玩法包登记，这里照名字补上。
         let drawn = mw_factory_host::HALL_PRINTS.iter().flat_map(|p| p.layout());
         for name in drawn.map(|(_, name)| name).collect::<BTreeSet<_>>() {
@@ -134,6 +139,14 @@ impl Hall {
                 }
             }
         }
+    }
+
+    /// 拆了东西之后：余下的格子一起清掉，里面的货不要了。
+    pub fn sweep(&mut self) {
+        let mut events = self.world.drain_events();
+        mw_world::body::mend(&mut self.world, &self.reg, &events);
+        events.extend(self.world.drain_events());
+        self.state.on_events(&self.world, &events, &mut self.chests);
     }
 
     pub fn flush(&mut self) {
