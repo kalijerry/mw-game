@@ -2,7 +2,7 @@
 //! 页面开着时也按固定间隔刷新。
 
 use super::RemoteInv;
-use crate::voxel_app::Play;
+use crate::voxel_app::wire::Wire;
 use crate::voxel_ui::VoxelUi;
 use mw_net::{
     NetSession, RemotePage, SessionCmd, SessionEvent, TerminalView, VaultOp, VAULT_CURSOR,
@@ -66,7 +66,7 @@ pub(super) fn forward(session: &NetSession, vui: &mut VoxelUi, inv: &mut RemoteI
     }
 }
 
-impl Play {
+impl Wire<'_> {
     /// 库网终端的联机事件。
     pub(in crate::voxel_app) fn on_vault_event(&mut self, ev: SessionEvent) {
         match ev {
@@ -83,7 +83,7 @@ impl Play {
         {
             let asked = self.vui.port_asked();
             let notice = self.game.port_notice(pos, fluid, item, asked);
-            self.push_notice(notice);
+            self.notices.push(notice);
             return;
         }
         if let Some(RemotePage::Bulk {
@@ -94,11 +94,11 @@ impl Play {
             void_overflow,
         }) = view.as_ref().and_then(|v| v.page.as_ref())
         {
-            self.remote_inv.vault.awaiting = None;
+            self.inv.vault.awaiting = None;
             let notice = self
                 .game
                 .bulk_notice(*layers, item, *used, *cap, *void_overflow);
-            self.push_notice(notice);
+            self.notices.push(notice);
             return;
         }
         if let Some(RemotePage::Signal {
@@ -107,29 +107,30 @@ impl Play {
             level,
         }) = view.as_ref().and_then(|v| v.page.as_ref())
         {
-            self.remote_inv.vault.awaiting = None;
+            self.inv.vault.awaiting = None;
             let notice = self.game.signal_port_notice(item, *target, *level);
-            self.push_notice(notice);
+            self.notices.push(notice);
             return;
         }
-        let open = self.remote_inv.vault.awaiting == Some(pos);
+        let open = self.inv.vault.awaiting == Some(pos);
         if open {
-            self.remote_inv.vault.awaiting = None;
+            self.inv.vault.awaiting = None;
             if view.is_none() {
-                self.push_notice(tr("desk.net.vault_offline"));
+                self.notices.push(tr("desk.net.vault_offline"));
             }
-        } else if !self.remote_inv.settled() {
+        } else if !self.inv.settled() {
             // 还有命令在途时这份是旧快照，落定后会再取一次。
             return;
         }
-        self.vui.adopt_remote_vault(&self.game, pos, view, open);
+        self.vui.adopt_remote_vault(self.game, pos, view, open);
     }
 
     /// 终端查询失败。
     fn on_vault_failed(&mut self, pos: [Coord; 3], error: &str) {
-        if self.remote_inv.vault.awaiting == Some(BlockPos::new(pos[0], pos[1], pos[2])) {
-            self.remote_inv.vault.awaiting = None;
-            self.push_notice(tr_args("desk.net.vault_failed", &[("error", error)]));
+        if self.inv.vault.awaiting == Some(BlockPos::new(pos[0], pos[1], pos[2])) {
+            self.inv.vault.awaiting = None;
+            self.notices
+                .push(tr_args("desk.net.vault_failed", &[("error", error)]));
         }
     }
 }

@@ -1,0 +1,119 @@
+//! 把已入场的玩家送到指定位置：`/tp`、路标、回家和巨构停靠点共用。
+
+use crate::authority::state::AuthorityState;
+use anyhow::{Context, Result};
+use mw_coord::Coord;
+use mw_session::PlayerId;
+use mw_world::{BlockPos, ChunkPos};
+use std::collections::BTreeSet;
+
+/// 身体半宽。
+const HALF_WIDTH: f64 = 0.3;
+
+/// 站在 `feet` 时身体连同脚下、头顶一格压到的区块。站在区块交界上时最多横跨四列。
+pub(in crate::authority) fn body_chunks(feet: [f64; 3]) -> BTreeSet<ChunkPos> {
+    let [x, y, z] = feet;
+    let cell = |v: f64| v.floor() as Coord;
+    let mut out = BTreeSet::new();
+    for dx in [-HALF_WIDTH, HALF_WIDTH] {
+        for dz in [-HALF_WIDTH, HALF_WIDTH] {
+            for dy in -1..=2 {
+                out.insert(BlockPos::new(cell(x + dx), cell(y) + dy, cell(z + dz)).chunk());
+            }
+        }
+    }
+    out
+}
+
+/// 目的地可能很远：先把兴趣范围挪过去、载入脚下的区块，去不成再挪回来，人不动。
+pub(in crate::authority) fn arrive(
+    st: &mut AuthorityState,
+    player: PlayerId,
+    ticket: &[u8; 32],
+    feet: [f64; 3],
+) -> Result<()> {
+    let from = st.player_feet(player).context("player has not joined")?;
+    // 只有按区域授权时才有兴趣范围可挪；准不准去由下面的传送核对。
+    st.grants.approach(player, feet);
+    for chunk in body_chunks(feet) {
+        if st.grants.authorize(ticket, chunk).is_some() {
+            // 载不出来的话下面的传送会拒绝。
+            let _ = st.ensure_resident(chunk);
+        }
+    }
+    if !st.teleport_player(player, ticket, feet) {
+        st.grants.track_position(player, from);
+        anyhow::bail!("unsafe or unauthorized destination");
+    }
+    Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::authority::{hash_ticket, PlayerMove, TerrainModule};
+    use mw_runtime::{ModuleSet, WorldConfig};
+    use mw_world::{BlockId, Chunk, LocalPos, NameTable};
+    use std::sync::Arc;
+
+    #[test]
+    fn standing_on_a_chunk_corner_needs_all_four_columns() {
+        assert_eq!(body_chunks([8.5, 5.0, 8.5]).len(), 1);
+        let far = 99_900_000_000i64;
+        let got = body_chunks([far as f64, 5.0, -far as f64]);
+        let (x, z) = (far / 16, -far / 16);
+        for at in [(x, z), (x - 1, z), (x, z - 1), (x - 1, z - 1)] {
+            assert!(got.contains(&ChunkPos::new(at.0, 0, at.1)), "{at:?}");
+        }
+        assert_eq!(got.len(), 4);
+    }
+
+    #[test]
+    fn arriving_moves_the_player_only_onto_clear_ground() -> Result<()> {
+        let ticket = [44; 32];
+        let me = PlayerId(1);
+        let pos = ChunkPos::new(0, 0, 0);
+        let names = Arc::new(NameTable::from_names(vec![
+            "base:air".into(),
+            "base:stone".into(),
+        ]));
+        let mut chunk = Chunk::default();
+        for x in 0..16 {
+            for z in 0..16 {
+                chunk.set(LocalPos::new(x, 0, z), BlockId(1));
+            }
+        }
+        let mut modules = ModuleSet::new();
+        modules.add(TerrainModule::new((*names).clone(), [(pos, chunk)].into()));
+        let mut st = AuthorityState::for_test(
+            modules.build(WorldConfig::default()).unwrap(),
+            names.clone(),
+            names,
+            Default::default(),
+            Default::default(),
+        );
+        st.spawn = Some([2, 0, 2]);
+        st.grants.grant(hash_ticket(&ticket), me, 1, pos)?;
+        let scope = crate::dimension::DimScope::main();
+        let joined = st.update_presence(&ticket, &scope, Default::default())?;
+        // 位姿发布出去之后服务端才认得玩家站在哪。
+        st.update_presence(
+            &ticket,
+            &scope,
+            PlayerMove {
+                lease: joined.lease,
+                sequence: 1,
+                pose: Some(joined.pose),
+            },
+        )?;
+
+        // 落在石头里：拒绝，人不动。
+        let before = st.player_feet(me).context("joined")?;
+        assert!(arrive(&mut st, me, &ticket, [9.5, 0.0, 9.5]).is_err());
+        assert_eq!(st.player_feet(me), Some(before));
+
+        arrive(&mut st, me, &ticket, [9.5, 1.0, 9.5])?;
+        assert_eq!(st.player_feet(me), Some([9.5, 1.0, 9.5]));
+        Ok(())
+    }
+}
