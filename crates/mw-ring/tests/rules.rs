@@ -87,3 +87,10 @@ fn gravity_does_not_flicker_at_the_border() {
     assert!(field.update(16.0) && !field.inside());
     assert!(!field.update(12.0) && !field.inside());
 }
+
+#[test]
+fn the_standard_ring_holds_its_climber_above_the_height_limit() {
+    let ring = RingShape::standard();
+    assert_eq!(ring.inner_build_height_limit(), 32);
+    assert!(ring.field_leave() > 36.0);
+}

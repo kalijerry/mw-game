@@ -265,7 +265,7 @@ fn commit(
     // 计划阶段已核对在线位姿与落点，同一线程上不会失败。
     st.place_player(player, feet);
     if let Some(combat) = st.combat.as_mut() {
-        combat.player_revived(at, player);
+        combat.player_revived(at, player, feet, &mut st.wildlife);
     }
     Ok(expected)
 }
