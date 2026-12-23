@@ -8,6 +8,7 @@ pub mod probe;
 pub mod report;
 pub mod scenarios;
 pub mod stats;
+mod world;
 
 #[cfg(test)]
 mod tests;
@@ -20,6 +21,7 @@ pub use report::{to_json, BenchReport, RunFailure, ScenarioReport};
 pub use scenarios::EnterSample;
 pub use stats::{percentile_us, summarize_us, us_to_ms, HostInfo, Percentiles};
 use std::time::Duration;
+pub use world::{BenchHost, BenchWorld};
 
 /// 构造指定线程数的流式加载配置。
 pub fn stream_config(cfg: &BenchConfig, threads: usize) -> StreamConfig {
@@ -35,7 +37,7 @@ pub fn stream_config(cfg: &BenchConfig, threads: usize) -> StreamConfig {
 }
 
 /// 执行无图形 ADR 0005 基准并生成报告。
-pub fn run_headless(cfg: &BenchConfig) -> Result<BenchReport, String> {
+pub fn run_headless(cfg: &BenchConfig, on: &dyn BenchHost) -> Result<BenchReport, String> {
     let host = HostInfo::collect();
     let timeout = Duration::from_secs(cfg.timeout_secs.max(5));
     let mut scenarios = Vec::new();
@@ -44,7 +46,7 @@ pub fn run_headless(cfg: &BenchConfig) -> Result<BenchReport, String> {
 
     let prep_cfg = stream_config(cfg, auto_threads());
     let (master_dir, edited_pos, edited_block) =
-        scenarios::prepare_saved_world(cfg.seed, &prep_cfg, timeout)?;
+        scenarios::prepare_saved_world(on, cfg.seed, &prep_cfg, timeout)?;
 
     for &threads in &cfg.threads {
         let scfg = stream_config(cfg, threads);
@@ -53,7 +55,7 @@ pub fn run_headless(cfg: &BenchConfig) -> Result<BenchReport, String> {
             cfg.runs, cfg.seed, cfg.radius_h, cfg.radius_v
         );
         let (samples, failures) = collect_enter(cfg.runs, || {
-            scenarios::run_enter_once(None, false, cfg.seed, &scfg, timeout)
+            scenarios::run_enter_once(on, None, false, cfg.seed, &scfg, timeout)
         });
         scenarios.push(ScenarioReport::from_samples(
             "new", threads, cfg.runs, &samples, failures,
@@ -63,6 +65,7 @@ pub fn run_headless(cfg: &BenchConfig) -> Result<BenchReport, String> {
             eprintln!("[bench] threads={threads} reopen_warm (runs={})", cfg.runs);
             let (samples, failures) = collect_enter(cfg.runs, || {
                 scenarios::run_enter_once(
+                    on,
                     Some((master_dir.path(), edited_pos, edited_block)),
                     false,
                     cfg.seed,
@@ -83,6 +86,7 @@ pub fn run_headless(cfg: &BenchConfig) -> Result<BenchReport, String> {
             eprintln!("[bench] threads={threads} reopen_cold (runs={})", cfg.runs);
             let (samples, failures) = collect_enter(cfg.runs, || {
                 scenarios::run_enter_once(
+                    on,
                     Some((master_dir.path(), edited_pos, edited_block)),
                     true,
                     cfg.seed,
@@ -108,6 +112,7 @@ pub fn run_headless(cfg: &BenchConfig) -> Result<BenchReport, String> {
                 cfg.paced_realtime
             );
             match run_explore(
+                on,
                 cfg.seed,
                 &scfg,
                 cfg.explore_secs,

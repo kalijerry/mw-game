@@ -8,7 +8,7 @@ use mw_net::{
     CommandFailure, LocalConfig, NetSession, PlayerPose, PredictionId, RemoteChunkSource,
     SessionEvent, SessionState,
 };
-use mw_network::authority::{AuthorityConfig, AuthorityGrants, AuthorityService, OWNER};
+use mw_network::authority::{AuthorityConfig, AuthorityGrants, AuthorityService};
 use mw_play::{DamageSource, RemoteCmd, Tell, VoxelGame};
 use mw_scene::voxel::models::Models;
 use mw_stream::StreamConfig;
@@ -16,6 +16,7 @@ use mw_world::{BlockPos, Coord};
 use std::{collections::BTreeMap, path::Path, sync::Arc};
 
 mod vault;
+mod view;
 pub use vault::VaultReply;
 
 /// 本机玩家的票据。服务只在进程内，不对外。
@@ -29,7 +30,7 @@ pub type Died = (DamageSource, Option<BlockPos>);
 
 /// 进程内服务和接着它的会话。
 pub struct Headless {
-    auth: Arc<AuthorityService>,
+    pub(crate) auth: Arc<AuthorityService>,
     session: NetSession,
     /// 已发出、还没有结论的命令，以及结论要怎么收尾。
     pub pending: BTreeMap<PredictionId, Tell>,
@@ -81,7 +82,7 @@ impl Headless {
         let near = [-1, 0, 2].map(|dy| BlockPos::new(x, y + dy, z).chunk());
         let grants =
             AuthorityGrants::for_owner(&TICKET, "me", near.into()).map_err(|e| format!("{e:#}"))?;
-        grants.set_host(OWNER, cheats);
+        view::set_host(&grants, cheats, &view);
         let auth = AuthorityService::open(AuthorityConfig::from_saved(dir, grants))
             .map_err(|e| format!("{e:#}"))?;
         let packs = auth.requirements().clone();
@@ -257,6 +258,9 @@ impl Headless {
             ..Default::default()
         }));
         self.session.set_loaded_chunks(game.loaded_chunks());
+        // 和桌面端一样每帧交出手里已有的载具和按键，服务端才会回载具画面。
+        self.session.ask_vehicles(game.vehicle_ask());
+        self.session.steer(game.helm_ask());
         let (session, pending) = (&self.session, &mut self.pending);
         game.send_remote_edits(|pos, block, click| {
             let pos = [pos.x, pos.y, pos.z];

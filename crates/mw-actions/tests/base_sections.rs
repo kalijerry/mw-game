@@ -62,7 +62,7 @@ fn bad_sections_and_slots_are_refused_without_a_trace() {
         section(0, 0, 7),
         section(0, 1, 0),
     ] {
-        let req = w.request(ME, bad);
+        let req = w.request(ME, bad.clone());
         assert!(w.exec(&req).is_err(), "{bad:?}");
     }
     assert_eq!(w.digest(), before);

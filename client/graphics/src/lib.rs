@@ -44,7 +44,7 @@ pub use draw_times::{DrawDetail, DrawTimes};
 use geometry::{cube_mesh, Batch};
 pub use gpu_timer::{PassCounts, PassTime};
 pub use guard::guarded;
-pub use memory::{GpuMemory, MemoryProbe, MemoryUse, PageUse};
+pub use memory::{Budget, GpuMemory, MemoryProbe, MemoryUse, PageUse};
 use mw_scene::scene::Frame;
 use pipeline::Passes;
 pub use pipeline::DEPTH;

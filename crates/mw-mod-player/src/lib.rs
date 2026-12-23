@@ -14,6 +14,7 @@ mod core;
 mod craft_ops;
 mod diff;
 mod domain;
+mod fill_grid_ops;
 mod intent;
 mod inv_ops;
 mod ops;
