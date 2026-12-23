@@ -21,6 +21,8 @@ pub struct WildActor {
     pub yaw_mdeg: i32,
     /// 服务端维护的受伤序号，任何来源的伤害都会让它递增。
     pub hurt_seq: u16,
+    /// 当前是否处于倒地姿态（例如被打倒下的工作犬）。
+    pub down: bool,
 }
 
 /// 当前授权范围合并后的完整只读视图。
@@ -44,6 +46,7 @@ pub struct WildlifeClient {
     interest: BTreeSet<ChunkPos>,
     env: Option<EnvironmentSync>,
     hurt_seqs: BTreeMap<u64, u16>,
+    down_actors: BTreeSet<u64>,
     serial: u64,
     /// 有生物从旁边不见了的区块：多半是走进来了，要再问一次。
     astray: BTreeSet<ChunkPos>,
@@ -57,6 +60,7 @@ impl Default for WildlifeClient {
             interest: BTreeSet::new(),
             env: None,
             hurt_seqs: BTreeMap::new(),
+            down_actors: BTreeSet::new(),
             serial: 0,
             astray: BTreeSet::new(),
         }
@@ -83,6 +87,7 @@ impl WildlifeClient {
             self.parts.leave(pos);
             let mirror = self.parts.mirror();
             self.hurt_seqs.retain(|id, _| mirror.get(*id).is_some());
+            self.down_actors.retain(|id| mirror.get(*id).is_some());
             self.serial += 1;
         }
     }
@@ -102,6 +107,7 @@ impl WildlifeClient {
                     vel_mm_s: t.pose.vel_mm_s,
                     yaw_mdeg: t.pose.yaw_mdeg,
                     hurt_seq: self.hurt_seqs.get(&id).copied().unwrap_or(0),
+                    down: self.down_actors.contains(&id),
                 })
             })
             .collect();
@@ -171,6 +177,17 @@ impl WildlifeClient {
         let next: BTreeMap<u64, u16> = entries.into_iter().map(|e| (e.id, e.hurt_seq)).collect();
         if self.hurt_seqs != next {
             self.hurt_seqs = next;
+            self.serial += 1;
+        }
+        Ok(())
+    }
+
+    pub(super) fn apply_down_actors(&mut self, raw: &[u8]) -> Result<()> {
+        let ids = mw_wire::decode_actor_downs(raw)
+            .map_err(|e| anyhow!("invalid actor down frame: {e:?}"))?;
+        let next: BTreeSet<u64> = ids.into_iter().collect();
+        if self.down_actors != next {
+            self.down_actors = next;
             self.serial += 1;
         }
         Ok(())

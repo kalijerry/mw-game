@@ -158,6 +158,7 @@ pub(super) fn advance_in(
         for (id, pose) in combat.host.step_knockback(now, &mobs, &ground) {
             wildlife.stride(id, pose);
         }
+        super::hound::sync_down(&combat.host, wildlife, now);
         return suffocate::settle(&mut combat.host, wildlife, &ground, now, dt, sim);
     }
     let ground = ServerGround {

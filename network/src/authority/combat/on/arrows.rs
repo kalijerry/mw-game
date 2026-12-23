@@ -233,6 +233,7 @@ impl AuthorityState {
                 .is_some_and(|c| c.host.hurt_hound(now, id))
             {
                 self.wildlife.mark_hurt(id);
+                self.wildlife.mark_down(id);
             }
             return Ok(());
         }
