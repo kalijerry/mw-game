@@ -43,11 +43,35 @@ fn high_tier_is_used_only_when_requested_and_present() {
     assert_eq!(hi.tier, Tier::High);
     assert!(hi.source.starts_with("// high"));
     assert_eq!(hi.caps(), Caps::default(), "自带的高档着色器不走内置通道");
-    assert_eq!(ShaderPack::builtin_high().caps(), Caps::HIGH);
-    assert!(!ShaderPack::builtin_high().caps().single);
+    assert_eq!(ShaderPack::builtin_high().caps(), Caps::LAYERED);
+    assert!(ShaderPack::builtin_high().caps().single);
     assert_eq!(ShaderPack::builtin_low().caps(), Caps::LOW);
     assert!(ShaderPack::builtin_low().caps().single);
     std::fs::write(dir.join("voxel_low.wgsl"), BUILTIN_LOW).unwrap();
     let custom_low = ShaderPack::load(Some(&dir), Tier::Low);
     assert_eq!(custom_low.caps(), Caps::default());
+}
+
+/// 取样次数表改名、漏项时着色器编译不过；这里防的是高档某一项反而比最高档多。
+#[test]
+fn the_high_tier_never_samples_more_than_the_top_tier() {
+    let table = |text: &'static str| -> Vec<(&str, f32)> {
+        let rows = text.lines().filter_map(|l| l.strip_prefix("const "));
+        rows.map(|row| {
+            let (name, rest) = row.split_once(" = ").expect("名字 = 数值");
+            let number = rest.split(';').next().unwrap_or_default();
+            (name, number.parse().expect("数值"))
+        })
+        .collect()
+    };
+    let top = table(include_str!("shaders/top/steps_top.wgsl"));
+    let high = table(include_str!("shaders/top/steps_high.wgsl"));
+    assert_eq!(top.len(), high.len());
+    for ((name, most), (same, count)) in top.into_iter().zip(high) {
+        assert_eq!(name, same, "两张表顺序一致，便于对照");
+        // 它是步子的倍数，步数少的档位要更大才看得一样远。
+        if name != "CLOUD_SUN_GROW" {
+            assert!(count <= most, "{name}");
+        }
+    }
 }

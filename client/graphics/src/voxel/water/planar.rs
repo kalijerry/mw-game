@@ -16,8 +16,6 @@ use bytemuck::{Pod, Zeroable};
 use glam::{Mat4, Vec3};
 use wgpu::*;
 
-/// 每边是场景的几分之几（放宽视野之前）。
-const SCALE: f32 = 0.6;
 /// 没有的高度填这个。
 pub(super) const ABSENT: f32 = -1e6;
 /// 分别记波纹大小的水面高度有几个，与着色器里数组的长度一致。
@@ -70,9 +68,9 @@ pub(super) struct Planar {
     seas: Seas,
 }
 
-/// 倒影画面的尺寸。
-fn size_for(scene: &Texture) -> [u32; 2] {
-    let edge = |n: u32, room: f32| ((n as f32 * SCALE * room) as u32).max(1);
+/// 倒影画面的尺寸，每边是场景的 `scale` 倍，再加放宽的视野。
+fn size_for(scene: &Texture, scale: f32) -> [u32; 2] {
+    let edge = |n: u32, room: f32| ((n as f32 * scale * room) as u32).max(1);
     [edge(scene.width(), ROOM.x), edge(scene.height(), ROOM.y)]
 }
 
@@ -132,7 +130,7 @@ impl Planar {
         block.views.iter_mut().for_each(|out| out.eye[3] = ABSENT);
         let count = self.heights.iter().rposition(|h| h.is_some());
         let count = count.map_or(0, |last| last as u32 + 1);
-        let size = size_for(scene);
+        let size = size_for(scene, v.tier().detail().planar);
         let fresh = count > 0 && !self.images.fits(scene.format(), size, count);
         if fresh {
             self.images = Images::new(v, device, scene.format(), size, count);

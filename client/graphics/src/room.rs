@@ -1,5 +1,5 @@
-//! 换到最高档之前先看显存够不够：按窗口尺寸试着占一次再还掉。
-//! 最高档的贴图有一大半到画的时候才建，那时才发现不够，程序只能退出。
+//! 换到高档或最高档之前先看显存够不够：按窗口尺寸试着占一次再还掉。
+//! 它们的贴图有一大半到画的时候才建，那时才发现不够，程序只能退出。
 use crate::voxel::surface_array::guarded;
 use crate::Renderer;
 use wgpu::*;
@@ -20,10 +20,10 @@ pub fn top_bytes([w, h]: [u32; 2]) -> u64 {
 }
 
 impl Renderer {
-    /// 窗口尺寸不变时，显卡还能不能再分出最高档要的显存。占不到时返回原因。
+    /// 窗口尺寸不变时，显卡还能不能再分出最高档要的显存。高档只少几个百分点，也按它算。占不到时返回原因。
     ///
     /// 有的驱动会把装不下的部分悄悄挪到内存里，那种情况查不出来，只会变慢。
-    pub fn room_for_top(&self) -> Result<(), String> {
+    pub fn room_for_layered(&self) -> Result<(), String> {
         let size = self.screen.size.map(|v| v.max(1));
         trial(&self.screen.device, size, top_bytes(size))
     }

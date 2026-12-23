@@ -71,7 +71,7 @@ fn the_trial_covers_what_the_top_tier_really_takes() {
         };
         let used = |r: &Renderer| r.gpu_memory().map(|m| m.used);
         let Some(before) = used(&r) else { return };
-        r.room_for_top().expect("测试机的内存足够");
+        r.room_for_layered().expect("测试机的内存足够");
         assert_eq!(used(&r), Some(before), "试占的要全部还掉");
         r.enable_voxels(&TileSet::placeholder(4), &ShaderPack::builtin_top())
             .expect("着色器包");

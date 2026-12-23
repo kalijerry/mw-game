@@ -40,8 +40,8 @@ impl Toggle {
     /// 这一档有没有这项效果；没有就不必测。
     pub fn applies(self, tier: Tier, glow: bool) -> bool {
         match self {
-            // 低档和最高档固定单采样。
-            Self::Msaa => !matches!(tier, Tier::Low | Tier::Top),
+            // 其余各档固定单采样。
+            Self::Msaa => tier == Tier::Baseline,
             Self::Glow => matches!(tier, Tier::High | Tier::Top) && glow,
             Self::Shafts => matches!(tier, Tier::High | Tier::Top),
             Self::Shadow | Self::Clouds | Self::Leaves => tier != Tier::Baseline,

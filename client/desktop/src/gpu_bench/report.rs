@@ -131,7 +131,6 @@ pub(super) fn label(pass: &str) -> &str {
         "glass" => "水下玻璃",
         "water" => "水面",
         "translucent" => "半透明",
-        "shafts" => "光柱",
         "upscale" => "超分",
         "post" => "后处理",
         "hud" => "界面",

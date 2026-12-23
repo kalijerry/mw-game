@@ -120,8 +120,8 @@ fn matrix_cases(quick: bool, sizes: &[[u32; 2]], only: Option<Tier>) -> Vec<Case
         for &size in sizes {
             for &scale in scales {
                 let case = Case::new(size, tier, scale, fancy);
-                // 单独测最高档时也量玩家默认的原生时域抗锯齿，保留不抗锯齿的对照。
-                if fancy && (scale < 1. || only == Some(Tier::Top)) {
+                // 单独测高档或最高档时也量玩家默认的原生时域抗锯齿，保留不抗锯齿的对照。
+                if fancy && (scale < 1. || only.is_some()) {
                     cases.push(case.clone());
                     cases.push(case.own_upscale());
                 } else {

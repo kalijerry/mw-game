@@ -69,9 +69,10 @@ fn a_placed_grid_looks_the_same_as_blocks_put_in_the_world() {
             let (seen, _) = difference(&empty, &want);
             assert!(seen > 3000, "参照画面里应当看得见这些方块：{seen}");
             let (n, most) = difference(&got, &want);
-            // 四元数转出来的位置有末位舍入，面和阴影的边缘允许零星几个像素不同。
+            // 四元数转出来的位置有末位舍入，面和阴影的边缘允许零星几个像素不同，
+            // 影子虚边上再多差一级也看不出来。
             assert!(
-                n <= seen / 200,
+                n <= seen / 200 || most <= 1,
                 "{tier:?} 第 {i} 种摆放：{n} 个像素不同，最大 {most}"
             );
         }

@@ -19,7 +19,7 @@ pub(super) struct Shaders {
     forced: bool,
     /// 开局时想用的档位没能启用，实际用的是这一档，还没告诉玩家。
     settled: Option<ShaderTier>,
-    /// 最高档在多少像素的窗口下确认过显存够用。
+    /// 高档和最高档在多少像素的窗口下确认过显存够用。
     roomy: u64,
     /// 已经提示过超分用不了，重新打开超分前不再提示。
     warned: bool,
@@ -57,7 +57,7 @@ fn steps(want: ShaderTier) -> &'static [ShaderTier] {
     }
 }
 
-/// 换到 `want`，不行就一档档往下退。返回实际用上的。`room` 查最高档的显存够不够。
+/// 换到 `want`，不行就一档档往下退。返回实际用上的。`room` 查高档和最高档的显存够不够。
 fn settle(
     gpu: &mut Renderer,
     want: ShaderTier,
@@ -65,7 +65,7 @@ fn settle(
 ) -> ShaderTier {
     for &step in steps(want) {
         let fits = match step {
-            ShaderTier::Top => room(gpu),
+            ShaderTier::High | ShaderTier::Top => room(gpu),
             _ => Ok(()),
         };
         match fits.and_then(|()| view::set_shaders(gpu, tier(step))) {
@@ -112,12 +112,12 @@ impl Shaders {
         let asked = want;
         // 先看显存再建，建到一半才发现不够就来不及退了。
         let room = match want {
-            Tier::Top => gpu.room_for_top(),
+            Tier::High | Tier::Top => gpu.room_for_layered(),
             _ => Ok(()),
         };
         if let Err(e) = room {
             report(&e);
-            want = Tier::High;
+            want = Tier::Low;
         }
         for line in view::enable(gpu, &game.tile_blocks(), &game.tile_names(), want)? {
             eprintln!("{line}");
@@ -133,7 +133,7 @@ impl Shaders {
         if got != want {
             let next = steps(named(want)).get(1).copied();
             if let Some(next) = next {
-                got = tier(settle(gpu, next, Renderer::room_for_top));
+                got = tier(settle(gpu, next, Renderer::room_for_layered));
             }
         }
         let settled = (got != asked).then(|| named(got));
@@ -185,7 +185,7 @@ impl Play {
         let (settled, persist) = self
             .shaders
             .sync_tier(&mut self.vui.ui.ui.settings, |want| {
-                settle(gpu, want, Renderer::room_for_top)
+                settle(gpu, want, Renderer::room_for_layered)
             });
         if persist {
             self.save_settings_now();
@@ -204,22 +204,19 @@ impl Play {
         }));
     }
 
-    /// 窗口变大后最高档要更多显存，不够时退回高档。每个尺寸只查一次，
+    /// 窗口变大后高档和最高档要更多显存，不够时退回低档。每个尺寸只查一次，
     /// 缩回去不用再查。
     pub(super) fn recheck_room(&mut self) {
         let [w, h]: [u32; 2] = self.window.inner_size().into();
         let pixels = u64::from(w) * u64::from(h);
-        let top = self
-            .gpu
-            .voxels()
-            .is_some_and(|(v, _)| v.tier() == Tier::Top);
-        if !top || pixels <= self.shaders.roomy {
+        let layered = self.gpu.voxels().is_some_and(|(v, _)| v.layered());
+        if !layered || pixels <= self.shaders.roomy {
             return;
         }
-        if let Err(e) = self.gpu.room_for_top() {
+        if let Err(e) = self.gpu.room_for_layered() {
             report(&e);
-            let got = settle(&mut self.gpu, ShaderTier::High, Renderer::room_for_top);
-            if self.shaders.setting == ShaderTier::Top {
+            let got = settle(&mut self.gpu, ShaderTier::Low, Renderer::room_for_layered);
+            if self.shaders.setting.needs_smoothing() {
                 if !self.shaders.forced {
                     self.vui.ui.ui.settings.shaders = got;
                     self.shaders.setting = got;
@@ -251,7 +248,7 @@ impl Play {
             self.set_notice(mw_ui::i18n::tr("desk.glow.failed"));
         }
         let traced = self.vui.ui.ui.settings.global_light;
-        crate::global_light::set(traced.then(Default::default));
+        crate::global_light::set(traced);
         self.gpu
             .set_depth_blur(match self.vui.ui.ui.settings.depth_blur {
                 true => mw_graphics::DepthBlur::Background,
@@ -262,8 +259,8 @@ impl Play {
         let size = self.window.inner_size().into();
         let s = &mut self.vui.ui.ui.settings;
         s.upscale.auto_scale = (self.shaders.auto).choose(size, tier, !self.shaders.unavailable);
-        // 最高档没有多重采样，玩家没选过时替他打开时域抗锯齿。
-        s.upscale.needs_smoothing = tier == Tier::Top;
+        // 高档和最高档没有多重采样，玩家没选过时替他打开时域抗锯齿。
+        s.upscale.needs_smoothing = self.gpu.voxels().is_some_and(|(v, _)| v.layered());
         let u = s.upscale;
         // 插帧要用超分的运动信息，测试时临时打开插帧也要它。
         let temporal = u.temporal() || self.wants_generation();

@@ -1,4 +1,4 @@
-//! 高档的立体云：三维噪声贴图、三分之一分辨率云图和画它的通道。着色器在 `shaders/clouds.wgsl`。
+//! 高档和最高档的立体云：三维噪声贴图、缩小的云图和画它的通道。着色器在 `shaders/clouds.wgsl`。
 //! 贴图和阴影图同在第 3 组；低档不画立体云，绑一像素的占位图。
 use super::effects::Effects;
 use super::mirror::Mirror;
@@ -16,11 +16,6 @@ pub(super) use pipeline::cloud_pipeline;
 pub(super) const SHEET: TextureFormat = TextureFormat::Rgba16Float;
 /// 云的远近和快慢，与云图同样大，最高档才有。运动信息通道读它。
 pub(super) const PACE: TextureFormat = TextureFormat::Rg16Float;
-/// 云图比画面缩小几倍：平时，与看不到天空时。
-const SCALE: u32 = 3;
-/// 最高档的云边更细。它按深度跳过看不到云的格子，不用再缩小整张。
-const FINE_SCALE: u32 = 2;
-const HIDDEN_SCALE: u32 = 12;
 /// 云影图的格式和边长。
 pub(super) const SHADE: TextureFormat = TextureFormat::R8Unorm;
 const SHADE_EDGE: u32 = 256;
@@ -202,56 +197,32 @@ impl Clouds {
 }
 
 impl VoxelRenderer {
-    /// 当前云图的尺寸；没画过云时为 `None`。供诊断和测试。
-    pub fn cloud_sheet_size(&self) -> Option<[u32; 2]> {
-        let sheet = self.shadow.as_ref()?.clouds.sheet.as_ref()?;
-        Some(sheet.0)
-    }
-
-    /// 这一帧云的远近和快慢；没画云或不是最高档时为 `None`。
+    /// 这一帧云的远近和快慢；没画云或不是高档、最高档时为 `None`。
     pub(crate) fn cloud_pace(&self) -> Option<&TextureView> {
         let on = self.effects.has(Effects::CLOUDS);
         self.shadow.as_ref().filter(|_| on)?.clouds.pace()
     }
 
-    /// 天空查询所在的渲染通道要带的查询集。
-    pub(crate) fn sky_queries(&self) -> Option<&QuerySet> {
-        self.sky_probe.set()
-    }
-
-    /// 主通道结束后调用。
-    pub(crate) fn resolve_sky(&self, encoder: &mut CommandEncoder) {
-        self.sky_probe.resolve(encoder);
-    }
-
     /// 备好这一帧的云图，在 `prepare` 之后、主通道之前调用。`size` 是绘制尺寸。
     pub(crate) fn fit_clouds(&mut self, device: &Device, size: [u32; 2]) {
-        self.sky_probe.disarm();
         if !self.effects.has(Effects::CLOUDS) || self.pipelines.clouds.is_none() {
             return;
         }
-        let deferred = self.caps().deferred;
+        // 按深度跳过看不到云的格子，不用再缩小整张。
+        let scale = self.tier().detail().cloud_shrink;
         let Some(shadow) = &mut self.shadow else {
             return;
-        };
-        let scale = if deferred {
-            FINE_SCALE
-        } else if self.sky_probe.begin_frame(device) {
-            // 画面里一直没露出天空时只画很粗的云图；刚露出来的那几帧也有云可取。
-            HIDDEN_SCALE
-        } else {
-            SCALE
         };
         let small = size.map(|v| v.div_ceil(scale));
         if shadow.clouds.sheet.as_ref().is_none_or(|s| s.0 != small) {
             shadow.clouds.sheet = Some((small, sheet(device, small, SHEET)));
-            shadow.clouds.pace = deferred.then(|| sheet(device, small, PACE));
+            shadow.clouds.pace = Some(sheet(device, small, PACE));
             self.layouts.bind_shadow(device, shadow);
         }
     }
 
-    /// 画云图，在 [`Self::fit_clouds`] 之后、天空之前调用。最高档要读深度，
-    /// 所以还得等不透明方块画完，又要赶在打光之前。
+    /// 画云图，在 [`Self::fit_clouds`] 之后、天空之前调用。要读深度，
+    /// 所以得等不透明方块画完，又要赶在打光之前。
     pub(crate) fn draw_clouds(&self, encoder: &mut CommandEncoder) {
         if !self.effects.has(Effects::CLOUDS) {
             return;
@@ -282,17 +253,11 @@ impl VoxelRenderer {
             ..Default::default()
         });
         pass.set_pipeline(pipeline);
-        if self.caps().deferred {
-            let Some(geometry) = &self.geometry else {
-                return;
-            };
-            pass.set_bind_group(0, &self.groups[0], &[]);
-            pass.set_bind_group(1, &geometry.group, &[]);
-        } else {
-            for (i, group) in self.groups.iter().enumerate() {
-                pass.set_bind_group(i as u32, group, &[]);
-            }
-        }
+        let Some(geometry) = &self.geometry else {
+            return;
+        };
+        pass.set_bind_group(0, &self.groups[0], &[]);
+        pass.set_bind_group(1, &geometry.group, &[]);
         pass.set_bind_group(3, &shadow.cloud_group, &[]);
         pass.draw(0..3, 0..1);
     }

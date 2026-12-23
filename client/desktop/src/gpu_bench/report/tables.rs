@@ -94,7 +94,6 @@ const BUDGET: [(&str, &[&str]); 10] = [
         &["waves", "planar", "water", "glass", "translucent"],
     ),
     ("雾与水下", &["air"]),
-    ("光柱", &["shafts"]),
     ("全局光照", &["global light"]),
     ("超分", &["upscale"]),
     ("后处理", &["post"]),
