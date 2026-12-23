@@ -710,6 +710,222 @@
   {
    "file": "content-plants",
    "section": "21",
+   "listed_as": "base:plant_terminal_alum",
+   "ids": [
+    "base:plant_terminal_alum"
+   ],
+   "name": "铝厂房终端",
+   "kind": "block",
+   "class": "structure",
+   "tier": null,
+   "role": "围合厂房的终端，排风够了就开工",
+   "origin": "circuits",
+   "phase": "first",
+   "existing": [
+    "base:plant_terminal_alum"
+   ]
+  },
+  {
+   "file": "content-plants",
+   "section": "21",
+   "listed_as": "base:alum_digester_t4",
+   "ids": [
+    "base:alum_digester_t4"
+   ],
+   "name": "溶出槽",
+   "kind": "block",
+   "class": "structure",
+   "tier": "t4",
+   "role": "厂房内设备，铝土矿加碱块和水溶出铝酸钠浆",
+   "origin": "circuits",
+   "phase": "first",
+   "existing": [
+    "base:alum_digester_t4"
+   ]
+  },
+  {
+   "file": "content-plants",
+   "section": "21",
+   "listed_as": "base:alum_precipitator_t4",
+   "ids": [
+    "base:alum_precipitator_t4"
+   ],
+   "name": "分解槽",
+   "kind": "block",
+   "class": "structure",
+   "tier": "t4",
+   "role": "厂房内设备，铝酸钠浆分解出氢氧化铝",
+   "origin": "circuits",
+   "phase": "first",
+   "existing": [
+    "base:alum_precipitator_t4"
+   ]
+  },
+  {
+   "file": "content-plants",
+   "section": "21",
+   "listed_as": "base:alum_calciner_t4",
+   "ids": [
+    "base:alum_calciner_t4"
+   ],
+   "name": "焙烧窑",
+   "kind": "block",
+   "class": "structure",
+   "tier": "t4",
+   "role": "厂房内设备，氢氧化铝焙烧成氧化铝",
+   "origin": "circuits",
+   "phase": "first",
+   "existing": [
+    "base:alum_calciner_t4"
+   ]
+  },
+  {
+   "file": "content-plants",
+   "section": "21",
+   "listed_as": "base:alum_cell_t4",
+   "ids": [
+    "base:alum_cell_t4"
+   ],
+   "name": "铝电解槽",
+   "kind": "block",
+   "class": "structure",
+   "tier": "t4",
+   "role": "厂房内设备，氧化铝用焦炭做阳极电解出铝水",
+   "origin": "circuits",
+   "phase": "first",
+   "existing": [
+    "base:alum_cell_t4"
+   ]
+  },
+  {
+   "file": "content-plants",
+   "section": "21",
+   "listed_as": "base:alum_caster_t4",
+   "ids": [
+    "base:alum_caster_t4"
+   ],
+   "name": "铝铸锭机",
+   "kind": "block",
+   "class": "structure",
+   "tier": "t4",
+   "role": "厂房内设备，铝水连续铸成铝锭",
+   "origin": "circuits",
+   "phase": "first",
+   "existing": [
+    "base:alum_caster_t4"
+   ]
+  },
+  {
+   "file": "content-plants",
+   "section": "21",
+   "listed_as": "base:alum_mill_t4",
+   "ids": [
+    "base:alum_mill_t4"
+   ],
+   "name": "铝轧机",
+   "kind": "block",
+   "class": "structure",
+   "tier": "t4",
+   "role": "厂房内设备，铝锭轧成铝板",
+   "origin": "circuits",
+   "phase": "first",
+   "existing": [
+    "base:alum_mill_t4"
+   ]
+  },
+  {
+   "file": "content-plants",
+   "section": "21",
+   "listed_as": "base:alum_press_t4",
+   "ids": [
+    "base:alum_press_t4"
+   ],
+   "name": "铝挤压机",
+   "kind": "block",
+   "class": "structure",
+   "tier": "t4",
+   "role": "厂房内设备，铝锭挤成铝杆",
+   "origin": "circuits",
+   "phase": "first",
+   "existing": [
+    "base:alum_press_t4"
+   ]
+  },
+  {
+   "file": "content-plants",
+   "section": "21",
+   "listed_as": "base:lye",
+   "ids": [
+    "base:lye"
+   ],
+   "name": "碱块",
+   "kind": "item",
+   "class": "component",
+   "tier": null,
+   "role": "石灰石和木炭烧制的强碱块，溶出铝土矿用",
+   "origin": "circuits",
+   "phase": "first",
+   "existing": [
+    "base:lye"
+   ]
+  },
+  {
+   "file": "content-plants",
+   "section": "21",
+   "listed_as": "base:alum_liquor",
+   "ids": [
+    "base:alum_liquor"
+   ],
+   "name": "铝酸钠浆",
+   "kind": "item",
+   "class": "component",
+   "tier": null,
+   "role": "铝土矿溶进碱液后的浆料",
+   "origin": "circuits",
+   "phase": "first",
+   "existing": [
+    "base:alum_liquor"
+   ]
+  },
+  {
+   "file": "content-plants",
+   "section": "21",
+   "listed_as": "base:alum_hydroxide",
+   "ids": [
+    "base:alum_hydroxide"
+   ],
+   "name": "氢氧化铝",
+   "kind": "item",
+   "class": "component",
+   "tier": null,
+   "role": "分解槽里析出的白色沉淀",
+   "origin": "circuits",
+   "phase": "first",
+   "existing": [
+    "base:alum_hydroxide"
+   ]
+  },
+  {
+   "file": "content-plants",
+   "section": "21",
+   "listed_as": "base:alumina",
+   "ids": [
+    "base:alumina"
+   ],
+   "name": "氧化铝",
+   "kind": "item",
+   "class": "component",
+   "tier": null,
+   "role": "送进电解槽的白色粉料",
+   "origin": "circuits",
+   "phase": "first",
+   "existing": [
+    "base:alumina"
+   ]
+  },
+  {
+   "file": "content-plants",
+   "section": "22",
    "listed_as": "base:plant_terminal_pcb",
    "ids": [
     "base:plant_terminal_pcb"
@@ -727,7 +943,7 @@
   },
   {
    "file": "content-plants",
-   "section": "21",
+   "section": "22",
    "listed_as": "base:pcb_foil_mill_t4",
    "ids": [
     "base:pcb_foil_mill_t4"
@@ -745,7 +961,7 @@
   },
   {
    "file": "content-plants",
-   "section": "21",
+   "section": "22",
    "listed_as": "base:pcb_press_t4",
    "ids": [
     "base:pcb_press_t4"
@@ -763,7 +979,7 @@
   },
   {
    "file": "content-plants",
-   "section": "21",
+   "section": "22",
    "listed_as": "base:pcb_drill_t4",
    "ids": [
     "base:pcb_drill_t4"
@@ -781,7 +997,7 @@
   },
   {
    "file": "content-plants",
-   "section": "21",
+   "section": "22",
    "listed_as": "base:pcb_etcher_t4",
    "ids": [
     "base:pcb_etcher_t4"
@@ -799,7 +1015,7 @@
   },
   {
    "file": "content-plants",
-   "section": "21",
+   "section": "22",
    "listed_as": "base:pcb_printer_t4",
    "ids": [
     "base:pcb_printer_t4"
@@ -817,7 +1033,7 @@
   },
   {
    "file": "content-plants",
-   "section": "21",
+   "section": "22",
    "listed_as": "base:pcb_mounter_t4",
    "ids": [
     "base:pcb_mounter_t4"
@@ -835,7 +1051,7 @@
   },
   {
    "file": "content-plants",
-   "section": "21",
+   "section": "22",
    "listed_as": "base:pcb_reflow_t4",
    "ids": [
     "base:pcb_reflow_t4"
@@ -853,7 +1069,7 @@
   },
   {
    "file": "content-plants",
-   "section": "21",
+   "section": "22",
    "listed_as": "base:pcb_tester_t4",
    "ids": [
     "base:pcb_tester_t4"
@@ -871,7 +1087,7 @@
   },
   {
    "file": "content-plants",
-   "section": "21",
+   "section": "22",
    "listed_as": "base:pcb_mounter_t5",
    "ids": [
     "base:pcb_mounter_t5"
@@ -889,7 +1105,7 @@
   },
   {
    "file": "content-plants",
-   "section": "21",
+   "section": "22",
    "listed_as": "base:pcb_tester_t5",
    "ids": [
     "base:pcb_tester_t5"
@@ -907,7 +1123,7 @@
   },
   {
    "file": "content-plants",
-   "section": "21",
+   "section": "22",
    "listed_as": "base:pcb_laminate",
    "ids": [
     "base:pcb_laminate"
@@ -925,7 +1141,7 @@
   },
   {
    "file": "content-plants",
-   "section": "21",
+   "section": "22",
    "listed_as": "base:pcb_drilled",
    "ids": [
     "base:pcb_drilled"
@@ -943,7 +1159,7 @@
   },
   {
    "file": "content-plants",
-   "section": "21",
+   "section": "22",
    "listed_as": "base:pcb_etched",
    "ids": [
     "base:pcb_etched"
@@ -961,7 +1177,7 @@
   },
   {
    "file": "content-plants",
-   "section": "21",
+   "section": "22",
    "listed_as": "base:pcb_masked",
    "ids": [
     "base:pcb_masked"
@@ -979,7 +1195,7 @@
   },
   {
    "file": "content-plants",
-   "section": "21",
+   "section": "22",
    "listed_as": "base:pcb_mounted",
    "ids": [
     "base:pcb_mounted"
@@ -997,7 +1213,7 @@
   },
   {
    "file": "content-plants",
-   "section": "21",
+   "section": "22",
    "listed_as": "base:pcb_soldered",
    "ids": [
     "base:pcb_soldered"
@@ -1015,7 +1231,7 @@
   },
   {
    "file": "content-plants",
-   "section": "21",
+   "section": "22",
    "listed_as": "base:pcb_chipped",
    "ids": [
     "base:pcb_chipped"
