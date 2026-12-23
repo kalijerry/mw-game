@@ -10,6 +10,7 @@ use mw_audio::{
 use mw_play::{FrameOutput, VoxelGame};
 use mw_world::{BlockPos, BlockRegistry, Coord};
 
+mod anomaly;
 mod backend;
 mod blast;
 mod horn;
@@ -152,6 +153,11 @@ impl Sfx {
         self.mixer.has_sound(key)
     }
 
+    #[cfg(test)]
+    pub(super) fn attach_tap_for_test(&mut self, tap: tap::TapHandle) {
+        self.backend.set_tap_for_test(tap);
+    }
+
     fn emit(&mut self, cue: Cue) {
         let played = self.mixer.emit(cue, &mut self.backend);
         self.backend.note_cue(&self.mixer, cue, played);
@@ -160,8 +166,8 @@ impl Sfx {
     /// 每帧一次：推进限频重连，比较这一帧和上一帧，该响的响。
     pub fn update(&mut self, game: &VoxelGame, out: &FrameOutput, dt: f32) {
         self.poll_reconnect();
-        self.mixer.tick((dt * 1000.0) as u32);
-        self.backend.advance_ms((dt * 1000.0) as u32, &self.mixer);
+        let dt_ms = (dt * 1000.0) as u32;
+        self.mixer.tick(dt_ms);
         let body = &game.player().body;
         let at = body.pos;
         let eye = (at + DVec3::Y).to_array();
@@ -181,6 +187,7 @@ impl Sfx {
             .set_enclosure(surroundings::enclosure(eye, probe));
         // 雨雷是环境声，不分方位，不随位置衰减。
         let here = crate::voxel_view::precipitation_near(game, at);
+        let raining = here == mw_world::Precipitation::Rain && out.environment.precipitation > 0;
         for cue in self.weather.update_at(&out.environment, here, dt) {
             self.emit(cue);
         }
@@ -203,6 +210,8 @@ impl Sfx {
         if let Some(cue) = self.turbine.update(dt, eye, near) {
             self.emit(cue);
         }
+        let expected = raining || self.horn.active() || self.turbine.active();
+        self.backend.advance_expected(dt_ms, &self.mixer, expected);
         let (rung, bell) = game.bell_rung();
         if rung != self.rung {
             self.rung = rung;

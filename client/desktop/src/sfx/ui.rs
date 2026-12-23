@@ -1,5 +1,6 @@
 //! 界面语义音效（`mw_ui::UiSound`）到 `mw-audio` 提示的映射与 `egui` 控件辅助。
 
+use super::anomaly::AudioContext;
 use super::Sfx;
 use mw_audio::{Cue, Sound};
 use mw_ui::UiSound;
@@ -39,8 +40,15 @@ impl Sfx {
 
     /// 在非游玩场景（标题、加载、性能页）推进混音器冷却与断线重连计时。
     pub fn tick_ui(&mut self, dt_ms: u32) {
+        self.tick_ctx(dt_ms, AudioContext::Idle);
+    }
+
+    /// 在指定非游玩上下文推进混音器冷却、重连计时与旁路静音检测上下文。
+    pub fn tick_ctx(&mut self, dt_ms: u32, context: AudioContext) {
         self.poll_reconnect();
         self.mixer.tick(dt_ms);
+        self.backend.set_context(context);
+        self.backend.advance_ms(dt_ms, &self.mixer);
     }
 }
 
