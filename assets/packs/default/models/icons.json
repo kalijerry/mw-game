@@ -7559,6 +7559,10 @@
       "texture": "item/plate"
     },
     {
+      "key": "base:sludge_cake",
+      "texture": "item/parcel"
+    },
+    {
       "key": "base:smd_part",
       "texture": "item/circuit"
     },
@@ -9413,6 +9417,10 @@
     {
       "key": "base:water_pump_t1",
       "texture": "item/water_pump_t1"
+    },
+    {
+      "key": "base:water_sludge",
+      "texture": "item/iron_dust"
     },
     {
       "key": "base:wet_coil",
