@@ -18,3 +18,14 @@ pub use berth::{Berth, BERTH_OUT};
 pub use mw_sea_lane::{Stock, Voyage};
 pub use site::{DockIo, SeaportSite, CRANE_POWER, DESK_POWER, MAX_ROUTE, REACH};
 pub use view::{DockStall, DockView};
+
+/// 玩法包静态清单。
+pub const MANIFEST: mw_runtime::PackManifest = mw_runtime::PackManifest {
+    id: "seaport",
+    version: mw_runtime::SemVer::new(0, 2, 0),
+    engine_min: mw_runtime::SemVer::new(0, 2, 0),
+    deps: &[],
+    conflicts: &[],
+    namespaces: &["seaport"],
+    domains: &["workshop_seaport"],
+};
