@@ -60,6 +60,7 @@ mod containers_api;
 mod core_sample;
 mod creative;
 pub mod crew_api;
+mod crew_status;
 mod cutaway;
 mod debug_probe;
 pub mod dimension;

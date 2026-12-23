@@ -75,10 +75,14 @@ pub const RUNNABLE: [Action; 15] = [
     Action::Fullscreen,
 ];
 
-/// 能执行的动作清单：自带的加扩展登记的。
+/// 载具蓝图工坊与车队管理面板的快捷动作 id。
+pub const FLEET_ACTION_ID: &str = "mw:fleet";
+
+/// 能执行的动作清单：自带的、载具工坊入口加扩展登记的。
 pub fn runnable_entries(s: &Settings) -> Vec<QuickEntry> {
     let map = s.keys.keymap();
-    map.actions()
+    let mut out: Vec<QuickEntry> = map
+        .actions()
         .filter(|a| Action::from_id(&a.id).is_none_or(|a| RUNNABLE.contains(&a)))
         .map(|a| QuickEntry {
             id: a.id.clone(),
@@ -88,12 +92,19 @@ pub fn runnable_entries(s: &Settings) -> Vec<QuickEntry> {
                 k => key_label(k),
             },
         })
-        .collect()
+        .collect();
+    out.push(QuickEntry {
+        id: FLEET_ACTION_ID.into(),
+        label: crate::i18n::tr("ui.fleet.title"),
+        hint: String::new(),
+    });
+    out
 }
 
-/// 默认轮盘：第一页放常用的八个，第二页放其余。
+/// 默认轮盘：第一页放常用的八个，第二页放其余与载具蓝图工坊。
 pub fn default_wheel() -> Vec<String> {
     let mut out: Vec<String> = RUNNABLE.iter().map(|a| a.id()).collect();
+    out.push(FLEET_ACTION_ID.into());
     out.resize(WHEEL_SLOTS * WHEEL_PAGES, String::new());
     out
 }

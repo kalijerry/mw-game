@@ -3,6 +3,7 @@
 mod aboard;
 mod bodies;
 mod cargo;
+mod catalog_view;
 mod dash;
 #[cfg(test)]
 mod dash_tests;
@@ -29,6 +30,7 @@ mod works;
 #[cfg(not(feature = "factory"))]
 mod works_none;
 
+pub use catalog_view::*;
 pub use dash::{Craft, Dash, DashHint, DashTelemetry};
 pub use marks::{CenterKind, CenterPoint, VehicleCenterMarks};
 pub use mw_fleet::Gauge;

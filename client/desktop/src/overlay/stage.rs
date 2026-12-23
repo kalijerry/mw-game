@@ -144,13 +144,9 @@ mod tests {
             vitals: Some(mw_play::VitalsView {
                 health: 20,
                 max_health: 20,
-                armor: 0,
-                armor_toughness: 0,
-                knockback_resistance_permille: 0,
                 air_ms: 15_000,
                 max_air_ms: 15_000,
-                burning: false,
-                dead: false,
+                ..Default::default()
             }),
             hunger: Some(mw_play::HungerView {
                 bar: 20,
@@ -166,6 +162,7 @@ mod tests {
             fps: 60.,
             prompt_hint: Some("E 背包 · Q 丢弃 · 空格 跳跃 · Esc 菜单".into()),
             dash: Vec::new(),
+            vehicle_hud: None,
             in_lava: false,
             hurt_flash: 0.,
             extra: Vec::new(),

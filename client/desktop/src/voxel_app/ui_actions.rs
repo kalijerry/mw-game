@@ -24,6 +24,7 @@ impl Play {
             UiAction::Dispose { recover } => self.vui.apply_disposal(&mut self.game, recover),
             UiAction::Casting(cmd) => self.vui.apply_casting(&mut self.game, cmd),
             UiAction::Enchant(cmd) => self.vui.apply_enchant(&mut self.game, cmd),
+            UiAction::Fleet(cmd) => self.handle_fleet_cmd(cmd),
             UiAction::RunAction(id) => self.run_action(&id),
             UiAction::WheelChanged(_) => self.save_settings_now(),
             UiAction::BookmarksChanged => {}

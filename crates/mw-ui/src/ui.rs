@@ -41,6 +41,8 @@ pub enum Screen {
     Casting(Box<crate::casting_screen::CastingScreen>),
     /// 铭刻附魔三页签界面（铭刻 / 重铸融合 / 祛魔解刻）。
     Enchant(Box<crate::enchant_screen::EnchantScreen>),
+    /// 载具蓝图工坊与车队/停靠管理面板。
+    Fleet(Box<crate::fleet_screen::FleetScreen>),
     Vault(Box<VaultScreen>),
     Drive(Box<DriveScreen>),
     Cabinet(Box<CabinetScreen>),
@@ -228,6 +230,7 @@ impl Ui {
             Screen::Disposal(s) => s.event(&legacy),
             Screen::Casting(s) => s.event(&legacy),
             Screen::Enchant(s) => s.event(&legacy),
+            Screen::Fleet(s) => s.event(&legacy),
             Screen::Vault(s) => s.event(ev, data.items, player),
             Screen::Drive(s) => s.event(&legacy),
             Screen::Cabinet(s) => s.event(&legacy),
