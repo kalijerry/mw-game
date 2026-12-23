@@ -5,7 +5,7 @@ use mw_mod_fluidfield::FluidFieldSnapshot;
 use mw_mod_survey::SURVEY_ID;
 use mw_runtime::{RawCmd, World};
 use mw_survey::{DepositInfo, FieldInfo, SiteKey, SiteKind, SurveyWorld, DETECTOR_RANGE};
-use mw_world::{BlockPos, BlockRegistry};
+use mw_world::{from_i64, BlockPos, BlockRegistry, Coord};
 use mw_worldgen::{fluids::CELL, ores::Deposit, LatticeFields, WorldGen};
 use std::collections::BTreeMap;
 use std::sync::{Arc, RwLock};
@@ -41,7 +41,11 @@ impl Query {
             .filter(|t| (1..=3).contains(t))
             .ok_or("探测器等级无效")?;
         let r = DETECTOR_RANGE[tier - 1];
-        let coord = |x: &str| x.parse::<i32>().map(i64::from).map_err(|_| "勘探坐标越界");
+        let coord = |x: &str| {
+            x.parse::<Coord>()
+                .map(i64::from)
+                .map_err(|_| "勘探坐标越界")
+        };
         let (x, z) = (coord(x)?, coord(z)?);
         let mut sample = Sample::default();
         let gen = source.gen.region(version, "home").ok_or("缺少本土生成器")?;
@@ -131,8 +135,7 @@ fn remaining(source: &Source, gen: &WorldGen, d: Deposit) -> Result<u32, String>
                 if id == kind.root {
                     continue;
                 }
-                let (Ok(x), Ok(y), Ok(z)) = (i32::try_from(x), i32::try_from(y), i32::try_from(z))
-                else {
+                let (Some(x), Some(y), Some(z)) = (from_i64(x), from_i64(y), from_i64(z)) else {
                     continue;
                 };
                 let p = BlockPos::new(x, y, z);

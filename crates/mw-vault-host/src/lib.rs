@@ -24,6 +24,7 @@ mod providers;
 mod remote;
 mod remote_page;
 mod remote_plan;
+mod sides;
 mod signal_port;
 mod stock;
 mod suspects;

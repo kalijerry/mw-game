@@ -110,7 +110,10 @@ pub fn planted(sim: &mw_runtime::World) -> Vec<([i32; 3], &'static str)> {
 }
 /// `pos` 处充谐台上的刚、流、炽、蚀；那里没有充谐台为 `None`。
 #[cfg(feature = "magic")]
-pub fn charger_stock(sim: &mw_runtime::World, [x, y, z]: [i32; 3]) -> Option<[u32; 4]> {
+pub fn charger_stock(
+    sim: &mw_runtime::World,
+    [x, y, z]: [mw_runtime::Coord; 3],
+) -> Option<[u32; 4]> {
     let (_, views) = sim.snapshot::<mw_runtime::sites::SiteViews<ChargerView>>()?;
     let at = mw_runtime::BlockPos::new(x, y, z);
     views.get(&at).map(|v| v.stock)

@@ -6,7 +6,7 @@ use mw_mod_logistics::site::Containers;
 use mw_runtime::sites::world_link::Stocked;
 use mw_runtime::sites::{parse, Site, Sites};
 use mw_runtime::{BuildError, Builder, Module, ModuleSet};
-use mw_world::{BlockDef, BlockPos, BlockRegistry, Chunk, ChunkPos, Registry, World, AIR};
+use mw_world::{BlockDef, BlockPos, BlockRegistry, Chunk, ChunkPos, Coord, Registry, World, AIR};
 use std::num::NonZeroU64;
 
 #[derive(Clone)]
@@ -66,7 +66,7 @@ impl Module for CrateModule {
     }
 }
 
-fn at(x: i32) -> BlockPos {
+fn at(x: Coord) -> BlockPos {
     BlockPos::new(2 + x, 4, 8)
 }
 

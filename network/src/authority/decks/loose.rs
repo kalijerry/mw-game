@@ -5,7 +5,7 @@ use crate::authority::state::AuthorityState;
 use crate::authority::terrain::bulk::{group, ChunkEdits};
 use anyhow::{Context, Result};
 use mw_fleet::{decode_note, Outcome};
-use mw_mod_physics::{FallMode, Pos};
+use mw_mod_voxel_sim::{FallMode, Pos};
 use mw_space_store::SpaceKey;
 use mw_world::{BlockId, BlockPos, BlockRegistry, ChunkPos, AIR};
 use std::collections::BTreeSet;

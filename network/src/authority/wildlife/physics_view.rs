@@ -3,7 +3,7 @@
 use crate::authority::block_table::reference;
 use crate::authority::terrain::TerrainSnapshot;
 use anyhow::Result;
-use mw_mod_physics::{PhysicsRead, Pos};
+use mw_mod_voxel_sim::{PhysicsRead, Pos};
 use mw_world::fluid_def::FluidKindDef;
 use mw_world::{BlockDef, BlockId, BlockRegistry, ChunkPos, LocalPos, Registry, CHUNK_SIZE};
 use std::collections::BTreeMap;

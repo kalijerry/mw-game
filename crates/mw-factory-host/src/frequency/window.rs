@@ -2,6 +2,7 @@
 use super::{Hand, DATA_KEY, FREQ_CHEST_SLOTS, HAND};
 use mw_items::{ItemRegistry, ItemStack};
 use mw_runtime::{Reader, Writer};
+use mw_world::Coord;
 
 /// 从权威手持格读取同频袋，损坏的数据一律不当作新袋。
 pub fn held_pouch(reg: &ItemRegistry, s: ItemStack) -> Option<Hand> {
@@ -108,7 +109,7 @@ impl crate::FactoryState {
         &self,
         player: u64,
         now: u64,
-        pos: [i32; 3],
+        pos: [Coord; 3],
         hand: Option<Hand>,
     ) -> Option<FrequencyWindow> {
         let f = &self.frequencies;

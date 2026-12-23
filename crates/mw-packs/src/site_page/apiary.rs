@@ -6,7 +6,7 @@
 
 use super::{SiteAction, SitePage, SiteValue};
 use mw_mod_husbandry::{ApiarySnapshot, HusbandrySnapshot, APIARY_SITES_ID};
-use mw_runtime::{BlockPos, World};
+use mw_runtime::{BlockPos, Coord, World};
 use std::borrow::Cow;
 
 type Rows = Vec<(Cow<'static, str>, SiteValue)>;
@@ -14,7 +14,7 @@ type Rows = Vec<(Cow<'static, str>, SiteValue)>;
 const FRAMES: [&str; 6] = ["life", "yield", "mutate", "stable", "humid", "climate"];
 const MODULES: [&str; 4] = ["mutate", "stable", "pollinate", "sieve"];
 
-pub(super) fn describe(sim: &World, [x, y, z]: [i32; 3]) -> Option<SitePage> {
+pub(super) fn describe(sim: &World, [x, y, z]: [Coord; 3]) -> Option<SitePage> {
     let (_, views) = sim.snapshot::<ApiarySnapshot>()?;
     views.get(&BlockPos::new(x, y, z)).map(|v| page(v))
 }

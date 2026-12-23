@@ -71,7 +71,7 @@ pub use plant::{gap_cell, plant_page};
 #[cfg(feature = "powerplant")]
 pub use station::{parse_station_valve, station_page, SCRAM_ALL};
 
-use mw_runtime::World;
+use mw_runtime::{Coord, World};
 use std::borrow::Cow;
 
 /// 一行的值：原样显示的文本，或需要本地化的键。
@@ -193,7 +193,7 @@ pub fn has_site_page(block: &str) -> bool {
 }
 
 /// 描述 `pos` 处的站点；没有站点或该种类还没有页面时返回 `None`。
-pub fn describe_site(sim: &World, pos: [i32; 3]) -> Option<SitePage> {
+pub fn describe_site(sim: &World, pos: [Coord; 3]) -> Option<SitePage> {
     #[cfg(feature = "culture")]
     if let Some(page) = lab::describe(sim, pos) {
         return Some(page);
@@ -271,7 +271,7 @@ pub fn describe_site(sim: &World, pos: [i32; 3]) -> Option<SitePage> {
 }
 
 /// `pos` 处页面上键为 `key` 的按钮；页面上没有的按钮不能按。
-pub fn site_action(sim: &World, pos: [i32; 3], key: &str) -> Option<SiteAction> {
+pub fn site_action(sim: &World, pos: [Coord; 3], key: &str) -> Option<SiteAction> {
     describe_site(sim, pos)?
         .actions
         .into_iter()

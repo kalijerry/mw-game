@@ -4,7 +4,7 @@
 use mw_factory_host::{ChestSource, ChestSync, SourceSlot};
 use mw_logistics::Stack;
 use mw_mod_logistics::site::{ChestAccess, Containers};
-use mw_world::{BlockPos, BlockRegistry, Chunk, Registry, World, AIR};
+use mw_world::{BlockPos, BlockRegistry, Chunk, Coord, Registry, World, AIR};
 use std::collections::BTreeMap;
 use std::time::{Duration, Instant};
 
@@ -12,15 +12,15 @@ type Slots = Vec<Option<SourceSlot>>;
 
 /// 内存里的服务端箱子。
 #[derive(Default)]
-struct Server(BTreeMap<[i32; 3], Slots>);
+struct Server(BTreeMap<[Coord; 3], Slots>);
 
 impl ChestSource for Server {
-    fn slots(&self, pos: [i32; 3]) -> Option<Slots> {
+    fn slots(&self, pos: [Coord; 3]) -> Option<Slots> {
         self.0.get(&pos).cloned()
     }
     fn write(
         &mut self,
-        pos: [i32; 3],
+        pos: [Coord; 3],
         len: usize,
         changes: &[(usize, Option<(u32, u32)>)],
     ) -> Vec<(u32, u32)> {
@@ -33,7 +33,7 @@ impl ChestSource for Server {
 }
 
 /// `n` 个半满的 27 格箱子，每刻有 `busy`% 个被管线改一件。跑 60 刻，第一刻是全量核对，不计。
-fn measure(n: i32, busy: usize, known: bool) -> Vec<Duration> {
+fn measure(n: Coord, busy: usize, known: bool) -> Vec<Duration> {
     let mut reg = Registry::new();
     mw_content::logistics_blocks::register_logistics_blocks(&mut reg).unwrap();
     let block = reg.lookup("base:chest_t1").unwrap();

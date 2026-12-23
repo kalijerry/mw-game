@@ -84,7 +84,12 @@ fn chopped_log_decays_leaves_gradually_and_persists_across_save() {
     let mut store = MemoryStore::default();
     st.wildlife.save(&mut store).unwrap();
     let bytes = store.read_state(PHYSICS_DOMAIN).unwrap().unwrap();
-    assert!(mw_mod_physics::decode_v1(&bytes).unwrap().pending_leaves() > 0);
+    assert!(
+        mw_mod_voxel_sim::decode_v1(&bytes)
+            .unwrap()
+            .pending_leaves()
+            > 0
+    );
     let mut saw_partial = false;
     for _ in 0..80 {
         run(&mut st, 60, 60);

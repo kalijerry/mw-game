@@ -7,7 +7,7 @@
 use super::{SiteAction, SitePage, SiteValue};
 use mw_mod_magic::{ResearchDesk, TeamResearch, RESEARCH_ID, RESEARCH_NEEDS};
 use mw_runtime::sites::SiteViews;
-use mw_runtime::World;
+use mw_runtime::{Coord, World};
 
 /// 页面上最多列出的解锁按钮数。
 const BUTTONS: usize = 5;
@@ -36,7 +36,7 @@ fn state_row(id: &str, word: &'static str) -> (std::borrow::Cow<'static, str>, S
     )
 }
 
-pub(super) fn page(sim: &World, [x, y, z]: [i32; 3]) -> Option<SitePage> {
+pub(super) fn page(sim: &World, [x, y, z]: [Coord; 3]) -> Option<SitePage> {
     let (_, desks) = sim.snapshot::<SiteViews<ResearchDesk>>()?;
     desks.get(&mw_runtime::BlockPos::new(x, y, z))?;
     let (_, team) = sim.snapshot::<TeamResearch>()?;

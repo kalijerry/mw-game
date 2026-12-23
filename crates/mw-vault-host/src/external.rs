@@ -4,7 +4,8 @@
 //! 取出先从盘里拿，不够的从箱子拿；存入先进盘，装不下的进箱子。只认不带耐久和附加数据
 //! 的物品。订单、常备库存、导出口和工程单位仍只看盘。
 
-use crate::ports::{plain, SIDES};
+use crate::ports::plain;
+use crate::sides::{beside, SIDES};
 use crate::VaultNet;
 use mw_items::{ItemId, ItemRegistry, ItemStack};
 use mw_mod_containers::hopper::{port, room, HopperWorld, Port};
@@ -13,7 +14,7 @@ use mw_vault::media::Medium;
 use mw_vault::terminal::{Entry, Terminal};
 use mw_vault::vault::{Deposit, Stock};
 use mw_vault::Key;
-use mw_world::BlockPos;
+use mw_world::{BlockPos, Coord};
 use std::collections::BTreeMap;
 
 const EXTERNAL: &str = "base:vault_port_ext";
@@ -59,7 +60,11 @@ impl<S: Stock> Stock for Merged<'_, S> {
 
 impl VaultNet {
     /// 和终端 `term` 同网、在线的外接口紧挨着的箱子，按坐标排序、不重复。
-    pub fn external_boxes(&mut self, term: BlockPos, world: &mut dyn HopperWorld) -> Vec<[i32; 3]> {
+    pub fn external_boxes(
+        &mut self,
+        term: BlockPos,
+        world: &mut dyn HopperWorld,
+    ) -> Vec<[Coord; 3]> {
         let mut out = std::collections::BTreeSet::new();
         for pos in self.port_positions() {
             let here = [pos.x, pos.y, pos.z];
@@ -67,7 +72,7 @@ impl VaultNet {
                 continue;
             }
             for side in SIDES {
-                let near = [here[0] + side[0], here[1] + side[1], here[2] + side[2]];
+                let near = beside(here, side);
                 let store = world.block_name(near).and_then(port) == Some(Port::Store);
                 if store && world.allows(here, near) && world.slots(near).is_some() {
                     out.insert(near);
@@ -118,7 +123,7 @@ impl VaultNet {
 /// `boxes` 里可并进网络的物品合计。
 pub fn box_stock(
     world: &mut dyn HopperWorld,
-    boxes: &[[i32; 3]],
+    boxes: &[[Coord; 3]],
     items: &ItemRegistry,
 ) -> BTreeMap<Key, u64> {
     let mut out = BTreeMap::new();
@@ -134,7 +139,7 @@ pub fn box_stock(
 /// 从 `boxes` 取走至多 `n` 件，返回取到的件数。
 pub fn box_take(
     world: &mut dyn HopperWorld,
-    boxes: &[[i32; 3]],
+    boxes: &[[Coord; 3]],
     key: Key,
     n: u64,
     items: &ItemRegistry,
@@ -163,7 +168,7 @@ pub fn box_take(
 /// 往 `boxes` 放至多 `n` 件，返回放进去的件数。不能按种类记数的物品不放。
 pub fn box_put(
     world: &mut dyn HopperWorld,
-    boxes: &[[i32; 3]],
+    boxes: &[[Coord; 3]],
     key: Key,
     n: u64,
     items: &ItemRegistry,

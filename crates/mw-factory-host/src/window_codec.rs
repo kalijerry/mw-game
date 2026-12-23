@@ -2,6 +2,7 @@
 
 use crate::machine_window::{GeneratorWindow, MachineWindow, MissingRow, RecipeRow, WindowState};
 use crate::{GridHealth, MeterReadout};
+use mw_world::{put_pos, BlockPos};
 
 const VERSION: u8 = 10;
 
@@ -77,9 +78,8 @@ impl MachineWindow {
         out.push(rows.len() as u8);
         for row in rows {
             out.extend(row.age_ms.to_le_bytes());
-            for v in row.pos {
-                out.extend(v.to_le_bytes());
-            }
+            let [x, y, z] = row.pos;
+            put_pos(&mut out, BlockPos::new(x, y, z));
             out.push(u8::from(row.blackout));
         }
         out.push(u8::from(self.pumped.is_some()));
