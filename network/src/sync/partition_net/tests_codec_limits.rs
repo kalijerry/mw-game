@@ -1,10 +1,11 @@
-//! `MWA2` 编解码测试（续）：名称表上限、请求格式与传输上限。
+//! `MWA3` 编解码测试（续）：名称表上限、请求格式与传输上限。
 
 use super::codec::*;
 use super::decode::*;
 use super::msg::*;
 use super::tests_codec::one;
-use mw_world::ChunkPos;
+use crate::sync::{PartPose, PartTracked};
+use mw_world::{ChunkPos, Coord};
 const A: ChunkPos = ChunkPos { x: -1, y: 2, z: 3 };
 const B: ChunkPos = ChunkPos { x: 4, y: 0, z: -5 };
 
@@ -99,4 +100,57 @@ fn response_sequence_table_progress_and_revocation_are_explicit() {
         decode_reply(&encode_reply(&r), &[A]).is_err(),
         "页尾超过总长度"
     );
+}
+
+/// 位置按离区块原点的偏移发送：坐标范围两端的生物读回来不差一毫米，字节数和原点附近一样。
+#[test]
+fn far_actors_keep_every_millimetre_and_cost_no_extra_bytes() {
+    let reply = |chunk: ChunkPos, pos_mm: [Coord; 3]| {
+        let pose = PartPose {
+            pos_mm,
+            vel_mm_s: [1, 2, 3],
+            yaw_mdeg: 4,
+        };
+        let who = PartTracked {
+            chunk,
+            res: 1,
+            seq: 2,
+            kind_slot: 0,
+            pose,
+        };
+        let page = Payload::Snapshot {
+            sub_epoch: 1,
+            stream_epoch: 2,
+            rev: 3,
+            snapshot: 4,
+            offset: 0,
+            next: NO_NEXT,
+            entities: vec![(5, who)],
+        };
+        let mut r = one(Status::Complete, Some(page));
+        r.chunks[0].chunk = chunk;
+        r
+    };
+    let near = encode_reply(&reply(B, [64_001, 15_999, -65_000])).len();
+    // 32 位时到约 214 万格，64 位时是 999 亿格。
+    let end: i64 = if mw_world::WIDE {
+        99_900_000_000_000
+    } else {
+        2_147_000_000
+    };
+    for x in [end + 1, -end - 1] {
+        let pos_mm = [x as Coord, 7, -x as Coord];
+        let chunk = crate::coords::chunk_of_mm(pos_mm);
+        let sent = reply(chunk, pos_mm);
+        let raw = encode_reply(&sent);
+        assert_eq!(raw.len(), near);
+        assert_eq!(decode_reply(&raw, &[chunk]).unwrap(), sent);
+        assert!(decode_reply(&raw, &[A]).is_err(), "别的区块的回复");
+    }
+    // 对端报的区块远到毫米坐标装不下：拒绝，不回绕。
+    let edge = ChunkPos::new(Coord::MAX, 0, 0);
+    let mut raw = encode_reply(&reply(B, [64_001, 1, -65_000]));
+    let at = raw.windows(12).position(|w| w == echo(B)).unwrap();
+    raw[at..at + 12].copy_from_slice(&echo(edge));
+    assert!(decode_reply(&raw, &[edge]).is_err());
 }

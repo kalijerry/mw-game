@@ -184,7 +184,10 @@ fn lit_clouds(at: vec3<f32>, dir: vec3<f32>, steps: i32, sun_steps: i32, jitter:
     // 阴天只有太阳附近的云透亮，离得远的沉下去。太阳低时光从侧面钻进云底，亮的一片更宽，
     // 贴近地平线时整片天都透亮。
     let wide = under_clouds();
-    let sun = cloud_sun() * mix(1., 0.20 + 0.62 * wide * wide + mix(3.6, 5.2, wide) * pow(smoothstep(0.4 - 0.4 * wide, 1., c), 2.6), day.cloud.w);
+    // 傍晚前的阴天明暗差得最多：天光弱下去，日光还没低到能从云底下照遍整片天。
+    let eve = 4. * wide * (1. - wide);
+    let sun = cloud_sun() * mix(1., 0.20 * (1. - wide) * (1. - wide) + 0.82 * wide * wide * wide + (mix(3.6, 5.2, wide) + 1.5 * eve) * pow(smoothstep(0.4 - 0.4 * wide + 0.3 * eve, 1., c), 2.6), day.cloud.w);
+    let dusky = 1. - 0.6 * eve * day.cloud.w * (1. - smoothstep(0.5, 1., c));
     // 从云里往外看时，近处走得密、远处走得疏。
     let bend = over * exp(-near / 400.);
     let reach = cloud_reach(at.y);
@@ -227,7 +230,7 @@ fn lit_clouds(at: vec3<f32>, dir: vec3<f32>, steps: i32, sun_steps: i32, jitter:
             due = 0.;
             counted = along;
         } else { owed += weight * lit; }
-        light += weight * mix(below, above, h) * mix(0.85, 0.45, d * (1. - h));
+        light += weight * mix(below, above, h) * mix(0.85, 0.45, d * (1. - h)) * dusky;
         kept += weight;
         nearness += clear * (1. - through) / max(away, 1.);
         clear *= through;

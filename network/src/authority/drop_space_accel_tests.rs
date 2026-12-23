@@ -10,7 +10,7 @@ use mw_motion::{Drive, Quat, Seat, Time};
 use mw_physics::{drive_deriv, FrameSample, MaterialDef, MaterialId};
 use mw_runtime::{ModuleSet, RawCmd, WorldConfig};
 use mw_space_walk::Ring;
-use mw_world::{BlockPos, NameTable};
+use mw_world::{BlockPos, Coord, NameTable};
 use std::f64::consts::TAU;
 use std::sync::Arc;
 
@@ -22,26 +22,26 @@ struct DeckField {
 }
 
 impl Field for DeckField {
-    fn solid(&self, cell: [i32; 3]) -> bool {
+    fn solid(&self, cell: [Coord; 3]) -> bool {
         match self.wall_x {
             Some(wx) => cell[0] >= wx,
             None => cell[1] <= -1,
         }
     }
 
-    fn wet(&self, _cell: [i32; 3]) -> bool {
+    fn wet(&self, _cell: [Coord; 3]) -> bool {
         false
     }
 
-    fn flow(&self, _cell: [i32; 3]) -> [f32; 2] {
+    fn flow(&self, _cell: [Coord; 3]) -> [f32; 2] {
         [0.0; 2]
     }
 
-    fn material_id(&self, _cell: [i32; 3]) -> MaterialId {
+    fn material_id(&self, _cell: [Coord; 3]) -> MaterialId {
         MaterialId("base:test_deck".into())
     }
 
-    fn material(&self, _cell: [i32; 3]) -> MaterialDef {
+    fn material(&self, _cell: [Coord; 3]) -> MaterialDef {
         self.mat
     }
 }
@@ -69,7 +69,7 @@ fn step_drop_in_env(
     sample: FrameSample,
     mat: MaterialDef,
     wall_x: Option<i32>,
-    pos_mm: [i32; 3],
+    pos_mm: [Coord; 3],
     ticks_50ms: usize,
 ) -> ([f32; 3], [f32; 3]) {
     let mut modules = ModuleSet::new();

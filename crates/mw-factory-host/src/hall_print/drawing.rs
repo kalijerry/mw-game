@@ -25,15 +25,16 @@ const fn file(id: &'static str, text: &'static str) -> Drawing {
 }
 
 macro_rules! drawing {
-    ($id:literal) => {
-        file(
+    ($id:literal) => {{
+        static ONE: Drawing = file(
             $id,
             include_str!(concat!("../../data/prints/", $id, ".txt")),
-        )
-    };
+        );
+        &ONE
+    }};
 }
 
-static DRAWINGS: [Drawing; 13] = [
+static DRAWINGS: &[&Drawing] = &[
     drawing!("car_press_hall"),
     drawing!("car_body_hall"),
     drawing!("car_paint_hall"),
@@ -47,6 +48,7 @@ static DRAWINGS: [Drawing; 13] = [
     drawing!("solar_hall"),
     drawing!("display_shop"),
     drawing!("display_hall"),
+    drawing!("cement_hall"),
 ];
 
 /// 数据文件画的一张图纸。
@@ -103,6 +105,14 @@ pub(super) const DISPLAY_SHOP: HallPrint =
 pub(super) const DISPLAY_HALL: HallPrint =
     drawn("display_hall", DISPLAY, [65, 1, 100], [136, 19, 102]);
 
+/// 水泥厂房：三档整条线，加电气时代的预分解炉、短窑和立磨。
+pub(super) const CEMENT_HALL: HallPrint = drawn(
+    "cement_hall",
+    "plant_terminal_cement",
+    [34, 1, 56],
+    [66, 20, 58],
+);
+
 /// 某张图纸的数据；不是画出来的返回 `None`。
 pub(super) fn layout_of(id: &str) -> Option<&'static Layout> {
     let found = DRAWINGS.iter().find(|d| d.id == id)?;
@@ -142,7 +152,7 @@ mod tests {
 
     #[test]
     fn every_drawing_is_listed_with_its_own_size_and_terminal() {
-        for d in &DRAWINGS {
+        for d in DRAWINGS {
             let print = HALL_PRINTS.iter().find(|p| p.id == d.id).unwrap();
             let line =
                 |key: &str| numbers(d.text.lines().find_map(|l| l.strip_prefix(key)).unwrap());

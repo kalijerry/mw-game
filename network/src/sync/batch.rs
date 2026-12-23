@@ -5,6 +5,7 @@
 use super::publication::Part;
 use super::tables::{TableHead, Tables, MAX_KNOWN};
 use super::View;
+use crate::coords::{put_chunk, read_chunk};
 use crate::dimension::DimScope;
 use crate::snapshot::Transfer;
 use crate::RequestError;
@@ -56,9 +57,7 @@ impl Ask {
         out.extend(self.known.iter().flatten());
         out.push(self.wanted.len() as u8);
         for (p, base) in &self.wanted {
-            for c in [p.x, p.y, p.z] {
-                out.extend(c.to_le_bytes());
-            }
+            put_chunk(&mut out, *p);
             out.push(u8::from(base.is_some()));
             out.extend(base.iter().flatten());
         }
@@ -78,16 +77,14 @@ impl Ask {
         ensure!((1..=MAX_BATCH).contains(&count), "bad batch size");
         let mut wanted = Vec::with_capacity(count);
         for _ in 0..count {
-            let x = reader.read_i32_le().await?;
-            let y = reader.read_i32_le().await?;
-            let z = reader.read_i32_le().await?;
+            let pos = read_chunk(reader).await?;
             let mut base = None;
             if reader.read_u8().await? != 0 {
                 let mut tag = [0; 32];
                 reader.read_exact(&mut tag).await?;
                 base = Some(tag);
             }
-            wanted.push((ChunkPos::new(x, y, z), base));
+            wanted.push((pos, base));
         }
         ensure!(reader.read(&mut [0]).await? == 0, "trailing request data");
         Ok(Self {

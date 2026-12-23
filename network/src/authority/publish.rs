@@ -2,11 +2,12 @@
 
 use super::decks::Decks;
 use super::drop_space::{local_pos_mm, outer_pos_mm};
+use crate::coords::{chunk_of_mm, to_mm};
 use crate::sync::{Entity, Publication, Scene};
 use anyhow::{ensure, Context, Result};
 use mw_mod_drops::DropsSnapshot;
 use mw_wire::{encode_drop_meta, encode_drop_payload, DropMeta, DropPayload, DROP_ENTITY_KIND};
-use mw_world::{Chunk, ChunkPos, NameTable, CHUNK_SIZE};
+use mw_world::{Chunk, ChunkPos, NameTable};
 use mw_worldgen::water_tone::chunk_water_tones;
 use std::collections::{BTreeMap, BTreeSet};
 use std::sync::Arc;
@@ -70,14 +71,7 @@ pub(super) fn group_drops(
 ) -> Result<BTreeMap<ChunkPos, BTreeMap<u64, Entity>>> {
     let mut out = BTreeMap::<_, BTreeMap<_, _>>::new();
     for d in &snapshot.drops {
-        let mm = d.pos.map(|p| (f64::from(p) * 1000.).floor());
-        ensure!(
-            mm.iter()
-                .all(|&n| n >= f64::from(i32::MIN) && n <= f64::from(i32::MAX)),
-            "drop outside scene range"
-        );
-        let pos = mm.map(|n| n as i32);
-        let [x, y, z] = pos.map(|n| n.div_euclid(CHUNK_SIZE * 1000));
+        let pos = to_mm(d.pos.map(f64::from)).context("drop outside scene range")?;
         let slot = if explicit {
             ensure!(
                 (d.item as usize) < items.names().len(),
@@ -99,7 +93,7 @@ pub(super) fn group_drops(
         })
         .to_vec();
         ensure!(
-            out.entry(ChunkPos::new(x, y, z))
+            out.entry(chunk_of_mm(pos))
                 .or_default()
                 .insert(
                     d.id,
@@ -157,8 +151,7 @@ where
         let Some(pos) = outer_pos_mm(decks, dim, &loc, d.pos, time_ms) else {
             continue;
         };
-        let [x, y, z] = pos.map(|n| n.div_euclid(CHUNK_SIZE * 1000));
-        let chunk_pos = ChunkPos::new(x, y, z);
+        let chunk_pos = chunk_of_mm(pos);
         if !keep(&chunk_pos) {
             continue;
         }

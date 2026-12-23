@@ -2,11 +2,14 @@
 //!
 //! 加一项玩法就在 `scripts.rs` 里加一段脚本和一个同名测试。脚本只能用 [`Side`] 的公开动作，
 //! 这样两边收到的输入一样。两种宿主本来就故意不同的地方，写在脚本旁边。
+mod factory_scripts;
 mod hosted;
+mod observe;
 mod scripts;
 mod side;
 mod window_scripts;
 mod windows;
+mod world_scripts;
 
 use side::{Seen, Side};
 
@@ -66,3 +69,23 @@ window_parity!(
     shift_clicking_into_a_furnace,
     a_chest_set_by_command_opens,
 );
+
+macro_rules! world_parity {
+    ($($name:ident),* $(,)?) => {$(
+        #[test]
+        fn $name() {
+            same(world_scripts::$name);
+        }
+    )*};
+}
+
+world_parity!(
+    poured_water_spreads,
+    a_wrench_turns_stairs,
+    a_boat_is_put_on_water_and_taken_back,
+);
+
+#[test]
+fn a_hand_cranked_pipe_line_moves_items() {
+    same(factory_scripts::a_hand_cranked_pipe_line_moves_items);
+}

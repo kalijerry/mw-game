@@ -5,6 +5,7 @@ use super::{ActorOp, ActorsRead, Wildlife};
 use anyhow::{anyhow, Context, Result};
 use mw_runtime::{ActorDelta, ActorPose, ActorSpec, Residency, StateStore};
 use mw_village::{VillageState, VILLAGER_KIND};
+use mw_world::Coord;
 use serde::{Deserialize, Serialize};
 use std::collections::BTreeMap;
 
@@ -65,7 +66,7 @@ impl Village {
 
 impl Wildlife {
     /// 在 `pos_mm` 生成一位村民，返回生物编号。
-    pub(in crate::authority) fn spawn_villager(&mut self, pos_mm: [i32; 3]) -> Result<u64> {
+    pub(in crate::authority) fn spawn_villager(&mut self, pos_mm: [Coord; 3]) -> Result<u64> {
         let op = ActorOp::SpawnWith {
             kind: VILLAGER_KIND.to_owned(),
             pos_mm,
@@ -100,7 +101,8 @@ impl Wildlife {
             .filter(|r| names.name(r.kind) == Some(VILLAGER_KIND))
             .filter_map(|r| {
                 let home = self.village.state.member(r.id)?.home;
-                let d = [0, 2].map(|i| home[i] as f32 + 0.5 - r.pose.pos_mm[i] as f32 / 1000.0);
+                let d = [0, 2]
+                    .map(|i| (home[i] as f64 + 0.5 - r.pose.pos_mm[i] as f64 / 1000.0) as f32);
                 let far = d[0].hypot(d[1]);
                 let speed = VILLAGER_SPEC.speed_mm_s as f32;
                 let vy = r.pose.vel_mm_s[1];

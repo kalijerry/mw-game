@@ -3,11 +3,11 @@
 use mw_rehearsal::{Change, Report};
 use serde_json::{json, Value};
 
-fn pos(v: &Value) -> Result<[i32; 3], String> {
+fn pos<T: TryFrom<i64>>(v: &Value) -> Result<[T; 3], String> {
     let n = |i: usize| {
         v.get(i)
             .and_then(Value::as_i64)
-            .and_then(|n| i32::try_from(n).ok())
+            .and_then(|n| T::try_from(n).ok())
             .ok_or_else(|| "缺少坐标".to_owned())
     };
     Ok([n(0)?, n(1)?, n(2)?])

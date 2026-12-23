@@ -21,7 +21,7 @@ use mw_mod_containers::Chest;
 use mw_mod_player::Mode;
 use mw_runtime::{MemoryStore, ModuleSet, WorldConfig};
 use mw_session::{Digest, OpId, Phase, PlayerId};
-use mw_world::{BlockId, Chunk, NameTable};
+use mw_world::{BlockId, Chunk, Coord, NameTable};
 use std::collections::BTreeMap;
 use std::sync::Arc;
 
@@ -43,8 +43,8 @@ const CHEST: BlockId = BlockId(5);
 const MACHINE: BlockId = BlockId(6);
 const P: PlayerId = PlayerId(1);
 const Q: PlayerId = PlayerId(2);
-const POST_AT: [i32; 3] = [2, 16, 2];
-const DEPOT_AT: [i32; 3] = [4, 16, 2];
+const POST_AT: [Coord; 3] = [2, 16, 2];
+const DEPOT_AT: [Coord; 3] = [4, 16, 2];
 /// 工程仓格数。
 const SLOTS: usize = 27;
 

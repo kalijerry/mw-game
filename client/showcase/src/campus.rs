@@ -22,7 +22,7 @@ const SIZE: i32 = 16;
 /// 存档里放机位的文件名。
 pub const VIEWS_FILE: &str = "campus-views.txt";
 /// 全部样板厂区：标识与造型数据。
-const ALL: [(&str, &str); 10] = [
+const ALL: &[(&str, &str)] = &[
     ("silicon", include_str!("../data/campus/silicon.txt")),
     ("steel", include_str!("../data/campus/steel.txt")),
     ("refinery", include_str!("../data/campus/refinery.txt")),
@@ -33,6 +33,7 @@ const ALL: [(&str, &str); 10] = [
     ("water", include_str!("../data/campus/water.txt")),
     ("solar", include_str!("../data/campus/solar.txt")),
     ("display", include_str!("../data/campus/display.txt")),
+    ("cement", include_str!("../data/campus/cement.txt")),
 ];
 
 /// 一座厂区的造型：按区块归好的方块，和机位原文。
@@ -245,7 +246,7 @@ pub fn build_named(which: &str, out: &Path) -> Result<(), String> {
         return Ok(());
     }
     let running = running_hall::ALL.map(|s| s.id);
-    let names = [&ALL.map(|c| c.0)[..], &running, &["nuclear"]]
+    let names = [&ALL.iter().map(|c| c.0).collect::<Vec<_>>()[..], &running, &["nuclear"]]
         .concat()
         .join("、");
     Err(format!("没有厂区 {which}，可选：all、{names}"))

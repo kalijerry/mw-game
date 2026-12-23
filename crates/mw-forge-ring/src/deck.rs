@@ -3,7 +3,7 @@
 //! 每 16 格一道肋，与蓝图里支承骨架的肋同距。护栏隔一段才有一道，人从登环桥踏上圆边后，
 //! 沿边走几步就能进到甲板。立着的东西只放在甲板上，圆边只供走路。
 use mw_ring::{Cell, RingShape};
-use mw_world::{BlockId, BlockPos, BlockRegistry};
+use mw_world::{coord, BlockId, BlockPos, BlockRegistry};
 
 /// 甲板宽几列。圆边夹在两面甲板中间，周期是整圈截面的一半。
 const DECK: i32 = 21;
@@ -76,7 +76,7 @@ pub(crate) fn fittings(shape: RingShape, registry: &dyn BlockRegistry) -> Vec<(B
             return;
         }
         if let Some(id) = registry.lookup(name) {
-            out.push((BlockPos::new(c.u, c.h, c.s), id));
+            out.push((BlockPos::new(coord(c.u), coord(c.h), coord(c.s)), id));
         }
     };
     let (along, around) = (shape.along() as i32, shape.around() as i32);

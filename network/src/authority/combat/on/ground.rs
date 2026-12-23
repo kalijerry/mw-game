@@ -8,7 +8,7 @@ use crate::authority::presence::TerrainView;
 use crate::authority::terrain::TerrainSnapshot;
 use anyhow::Result;
 use mw_mod_combat::host::{Cell, Ground};
-use mw_world::{BlockId, BlockPos, BlockRegistry, ChunkPos, AIR, CHUNK_SIZE};
+use mw_world::{shift, BlockId, BlockPos, BlockRegistry, Coord, AIR};
 
 /// 向上找遮挡的最大格数。
 const SKY_SCAN: i32 = 64;
@@ -54,16 +54,15 @@ pub(super) struct ServerGround<'a> {
 }
 
 impl ServerGround<'_> {
-    fn flags_at(&self, p: [i32; 3]) -> Option<Flags> {
-        let [x, y, z] = p.map(|v| v.div_euclid(CHUNK_SIZE));
-        let chunk = self.terrain.chunks.get(&ChunkPos::new(x, y, z))?;
-        let id: BlockId = chunk.get(BlockPos::new(p[0], p[1], p[2]).local());
+    fn flags_at(&self, p: [Coord; 3]) -> Option<Flags> {
+        let p = BlockPos::new(p[0], p[1], p[2]);
+        let id: BlockId = self.terrain.chunks.get(&p.chunk())?.get(p.local());
         Some(self.flags.get(id.0 as usize).copied().unwrap_or_default())
     }
 
-    fn open_sky(&self, p: [i32; 3]) -> bool {
+    fn open_sky(&self, p: [Coord; 3]) -> bool {
         for dy in 1..=SKY_SCAN {
-            match self.flags_at([p[0], p[1] + dy, p[2]]) {
+            match self.flags_at(shift(p, [0, dy, 0])) {
                 Some(f) if f.opaque => return false,
                 Some(_) => {}
                 // 上面没装入：不当作遮挡。
@@ -73,13 +72,13 @@ impl ServerGround<'_> {
         true
     }
 
-    fn glow(&self, p: [i32; 3]) -> u8 {
+    fn glow(&self, p: [Coord; 3]) -> u8 {
         let mut best = 0u8;
         for dx in -GLOW_RADIUS..=GLOW_RADIUS {
             for dy in -GLOW_RADIUS..=GLOW_RADIUS {
                 for dz in -GLOW_RADIUS..=GLOW_RADIUS {
                     let d = (dx.abs() + dy.abs() + dz.abs()) as u8;
-                    let Some(f) = self.flags_at([p[0] + dx, p[1] + dy, p[2] + dz]) else {
+                    let Some(f) = self.flags_at(shift(p, [dx, dy, dz])) else {
                         continue;
                     };
                     best = best.max(f.emission.saturating_sub(d));
@@ -91,14 +90,14 @@ impl ServerGround<'_> {
 }
 
 impl Ground for ServerGround<'_> {
-    fn cell(&self, p: [i32; 3]) -> Option<Cell> {
+    fn cell(&self, p: [Coord; 3]) -> Option<Cell> {
         let f = self.flags_at(p)?;
         let view = TerrainView(&self.terrain.chunks);
         let top = self.hulls.hull_top(&view, BlockPos::new(p[0], p[1], p[2]));
         Some(top.map_or(Cell::whole(f.solid, f.liquid), Cell::up_to))
     }
 
-    fn light(&self, p: [i32; 3]) -> u8 {
+    fn light(&self, p: [Coord; 3]) -> u8 {
         let sky = if self.open_sky(p) {
             15u8.saturating_sub(self.penalty)
         } else {

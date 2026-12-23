@@ -12,7 +12,7 @@ use mw_mod_player::{Intent, Mode, Op, PlayerDomain, PlayerRead, PlayerStage};
 use mw_runtime::action::{Domain, ResKey};
 use mw_session::{Digest, OpId, PlayerId};
 use mw_transport::{item_of, BOAT_KIND, CART_KIND, MOUNT_HOST_KIND, MOUNT_KIND};
-use mw_world::{BlockPos, ChunkPos, CHUNK_SIZE};
+use mw_world::{BlockPos, Coord};
 
 /// 触达余量：玩家与载具的位姿各有一刻的滞后，载具本身也有宽度。
 const REACH_SLACK: f32 = 2.0;
@@ -20,7 +20,7 @@ const REACH_SLACK: f32 = 2.0;
 /// `at` 所在格往下 `down` 处的方块名。
 fn block_below(st: &AuthorityState, at: [f32; 3], down: f32) -> Option<&str> {
     let (_, terrain) = st.world.snapshot_of::<TerrainSnapshot>(TERRAIN_ID)?;
-    let c = [at[0], at[1] - down, at[2]].map(|v| v.floor() as i32);
+    let c = [at[0], at[1] - down, at[2]].map(|v| v.floor() as Coord);
     let p = BlockPos::new(c[0], c[1], c[2]);
     let id = terrain.chunks.get(&p.chunk())?.get(p.local());
     st.block_names.get(id.0 as usize).map(String::as_str)
@@ -81,16 +81,15 @@ fn apply(
     let item = item_of(&kind).context("not a vehicle")?;
     if op != 2 {
         let dist = (0..3)
-            .map(|k| (at[k] as f32 / 1000.0 - feet[k]).powi(2))
+            .map(|k| ((at[k] as f64 / 1000.0) as f32 - feet[k]).powi(2))
             .sum::<f32>()
             .sqrt();
         // 上去的人不等点头就走了，命令到得晚时已经不在原处。
         let late = if op == 1 { LATE } else { 0.0 };
         ensure!(dist <= block_reach() + REACH_SLACK + late, "out of reach");
     }
-    let [x, y, z] = at.map(|v| v.div_euclid(1_000).div_euclid(CHUNK_SIZE));
     let receipt = CommandReceipt {
-        chunk: ChunkPos::new(x, y, z),
+        chunk: crate::coords::chunk_of_mm(at),
         revision: 0,
         placements: st
             .world
@@ -100,13 +99,13 @@ fn apply(
     // 别人坐着（且还在船边）时不能上也不能收。
     let taken = st.wildlife.riders_of(id).into_iter().any(|p| {
         p != player.0
-            && st
-                .player_position(PlayerId(p))
-                .is_some_and(|f| (0..3).all(|k| (f[k] - at[k] as f32 / 1000.0).abs() < 3.0))
+            && st.player_position(PlayerId(p)).is_some_and(|f| {
+                (0..3).all(|k| (f[k] - (at[k] as f64 / 1000.0) as f32).abs() < 3.0)
+            })
     });
     match op {
         0 | 4 => {
-            let spot = at.map(|v| v as f32 / 1000.0);
+            let spot = at.map(|v| (v as f64 / 1000.0) as f32);
             let fits = if kind == CART_KIND {
                 on_rail(st, spot)
             } else {

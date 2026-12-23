@@ -7,6 +7,7 @@ use mw_mod_containers::hopper::{port, Port};
 use mw_mod_containers::{supply_stock, supply_take, ContainersStage};
 use mw_session::PlayerId;
 use mw_vault_host::VaultOp;
+use mw_world::{shift, Coord};
 use std::collections::BTreeMap;
 
 /// 物品键到件数。
@@ -15,10 +16,10 @@ pub(super) type Bill = BTreeMap<String, u32>;
 /// 工程仓够得着的料源和里面的现货。
 pub(super) struct Sources {
     /// 工程仓排第一。
-    boxes: Vec<[i32; 3]>,
+    boxes: Vec<[Coord; 3]>,
     boxed: Bill,
     /// 只用一个终端，免得同一张网算两遍。
-    terminal: Option<[i32; 3]>,
+    terminal: Option<[Coord; 3]>,
     net: Bill,
 }
 
@@ -26,18 +27,18 @@ pub(super) struct Sources {
 #[derive(Default)]
 pub(super) struct Draw {
     pub(super) boxes: ContainersStage,
-    pub(super) net: Option<([i32; 3], VaultOp)>,
+    pub(super) net: Option<([Coord; 3], VaultOp)>,
 }
 
 impl Sources {
-    pub(super) fn find(st: &mut AuthorityState, player: PlayerId, depot: [i32; 3]) -> Self {
+    pub(super) fn find(st: &mut AuthorityState, player: PlayerId, depot: [Coord; 3]) -> Self {
         let mut boxes = vec![depot];
         let mut terminal = None;
         let span = -DEPOT_REACH..=DEPOT_REACH;
         for dx in span.clone() {
             for dy in span.clone() {
                 for dz in span.clone() {
-                    let at = [depot[0] + dx, depot[1] + dy, depot[2] + dz];
+                    let at = shift(depot, [dx, dy, dz]);
                     if at == depot {
                         continue;
                     }
