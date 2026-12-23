@@ -1,7 +1,8 @@
 //! 缝纫台与富集台站点页：台上有什么，以及放料、缝制、退料的按钮。成品从出货盘取。
 
 use super::{SiteAction, SitePage, SiteValue};
-use mw_mod_magic::{EnrichView, SewingView, ENRICH_ID, ENRICH_ORES, SEWING_ID};
+use mw_mod_magic::{DyeView, EnrichView, SewingView, DYE_COLORS, DYE_ID};
+use mw_mod_magic::{ENRICH_ID, ENRICH_ORES, SEWING_ID, SEWING_MATERIALS};
 use mw_runtime::sites::SiteViews;
 use mw_runtime::{BlockPos, World};
 use std::borrow::Cow;
@@ -13,8 +14,13 @@ pub(super) fn describe(sim: &World, [x, y, z]: [i32; 3]) -> Option<SitePage> {
             return Some(sewing(view));
         }
     }
-    let (_, views) = sim.snapshot::<SiteViews<EnrichView>>()?;
-    views.get(&pos).map(|v| enriching(v))
+    if let Some((_, views)) = sim.snapshot::<SiteViews<EnrichView>>() {
+        if let Some(view) = views.get(&pos) {
+            return Some(enriching(view));
+        }
+    }
+    let (_, views) = sim.snapshot::<SiteViews<DyeView>>()?;
+    views.get(&pos).map(|v| dyeing(v))
 }
 
 fn action(key: impl Into<Cow<'static, str>>, target: &str, op: &str, args: &str) -> SiteAction {
@@ -30,15 +36,29 @@ fn sewing(view: &SewingView) -> SitePage {
     let mut actions = vec![
         action("put:cloth:4", "", "", ""),
         action("put:cloth:8", "", "", ""),
-        action("sew_jacket", SEWING_ID, "sew", "jacket"),
-        action("sew_hood", SEWING_ID, "sew", "hood"),
     ];
-    if view.cloth > 0 {
+    for plate in &SEWING_MATERIALS[1..] {
+        actions.push(action(format!("put:{plate}:2"), "", "", ""));
+        actions.push(action(format!("put:{plate}:4"), "", "", ""));
+    }
+    for (what, key) in [("jacket", "sew_jacket"), ("hood", "sew_hood")] {
+        actions.push(action(key, SEWING_ID, "sew", &format!("{what} 1")));
+        for tier in [2, 3] {
+            let args = format!("{what} {tier}");
+            actions.push(action(format!("{key}_t{tier}"), SEWING_ID, "sew", &args));
+        }
+    }
+    if view.stored.iter().any(|&n| n > 0) {
         actions.push(action("cloth_back", SEWING_ID, "withdraw", ""));
     }
+    let rows = ["cloth", "bronze", "steel"]
+        .into_iter()
+        .zip(view.stored)
+        .map(|(k, n)| (k.into(), SiteValue::Text(n.to_string())))
+        .collect();
     SitePage {
         kind: "sewing".into(),
-        rows: vec![("cloth".into(), SiteValue::Text(view.cloth.to_string()))],
+        rows,
         actions,
     }
 }
@@ -62,6 +82,36 @@ fn enriching(view: &EnrichView) -> SitePage {
     }
     SitePage {
         kind: "enrich".into(),
+        rows,
+        actions,
+    }
+}
+
+fn dyeing(view: &DyeView) -> SitePage {
+    let mut rows: Vec<(Cow<'static, str>, SiteValue)> =
+        vec![("water".into(), SiteValue::Text(view.water.to_string()))];
+    let mut actions = vec![action("put:bucket_water:1", "", "", "")];
+    for (prefix, pile, row) in [
+        ("dye_", view.dye, "dye"),
+        ("carpet_", view.carpet, "carpet"),
+    ] {
+        for (i, color) in DYE_COLORS.iter().enumerate() {
+            if pile.is_some_and(|p| usize::from(p.0) != i) {
+                continue;
+            }
+            let item = format!("{prefix}{color}");
+            if let Some((_, n)) = pile {
+                rows.push((row.into(), SiteValue::Item(item.clone())));
+                rows.push(("pile_count".into(), SiteValue::Text(n.to_string())));
+            }
+            actions.push(action(format!("put:{item}:1"), "", "", ""));
+        }
+    }
+    if view.dye.is_some() || view.carpet.is_some() {
+        actions.push(action("vat_back", DYE_ID, "withdraw", ""));
+    }
+    SitePage {
+        kind: "dye".into(),
         rows,
         actions,
     }

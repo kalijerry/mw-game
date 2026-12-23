@@ -1,7 +1,14 @@
 #[test]
 fn work_clothes_are_wearable_and_every_cluster_crushes() {
     let (items, recipes) = mw_content::default_items().expect("物品表");
-    for name in ["work_jacket_t1", "work_hood_t1"] {
+    for name in [
+        "work_jacket_t1",
+        "work_jacket_t2",
+        "work_jacket_t3",
+        "work_hood_t1",
+        "work_hood_t2",
+        "work_hood_t3",
+    ] {
         let id = items.id(name).expect(name);
         let stack = mw_items::ItemStack::new(id, 1);
         assert!(items.armor_durability(stack).is_some(), "{name}");
