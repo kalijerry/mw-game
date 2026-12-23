@@ -58,8 +58,8 @@ fn far_chunks_and_machines_reopen_in_place() {
 }
 
 #[test]
-fn a_save_with_the_other_coordinate_width_is_refused_by_version() {
-    let other = if mw_coord::WIDE { 1 } else { 4 };
+fn a_save_from_before_64_bit_coordinates_is_refused_by_version() {
+    let other = 1;
     assert_ne!(FORMAT_VERSION, other);
     let text = WorldMeta::default().to_text();
     let head = format!("mw-world-save {FORMAT_VERSION}");

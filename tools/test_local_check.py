@@ -54,12 +54,11 @@ class Plan(unittest.TestCase):
     def test_all_runs_every_test_of_changed_package(self):
         self.assertEqual(len(self.plan(["client/play/src/vacuum.rs"], everything=True)["mw-play"]), 16)
 
-    def test_prechecks_cover_format_and_wide_coordinates(self):
+    def test_prechecks_cover_format(self):
         known = {"mw-coord": ("crates/mw-coord", set()), "mw-toy": ("crates/mw-toy", {"mw-coord"}),
                  "mw-play": ("client/play", {"mw-toy"}), "mw-chat": ("client/chat", set())}
         todo = local.prechecks(["crates/mw-toy/src/lib.rs"], known)
-        self.assertEqual([w for w, _ in todo], ["root", "root", "client", "client"])
-        self.assertIn("mw-coord/wide", todo[-1][1])
+        self.assertEqual([w for w, _ in todo], ["root", "client"])
         self.assertEqual(len(local.prechecks(["client/chat/src/lib.rs"], known)), 1)
         self.assertEqual(local.prechecks(["docs/a.png"], known), [])
 

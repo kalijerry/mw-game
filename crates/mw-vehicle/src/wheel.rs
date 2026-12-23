@@ -68,6 +68,60 @@ pub(crate) struct Press {
 }
 
 const RAYS: i32 = 4;
+/// 硬质路面默认滚动阻力系数（与决策 0013 §5.6 一致）。
+const CRR_HARD_ROAD: f32 = 0.015;
+/// 车轮完全浸水时叠加的滚动阻力系数增量（浅水/泥泞累计至约 `0.08`）。
+const CRR_WATER_EXTRA: f32 = 0.065;
+/// 极低速滚动阻力线性平滑阈值（格/秒），消除停车附近符号翻转抖动。
+const RR_SMOOTH_SPEED: f32 = 0.25;
+/// 车轮完全浸水时的轮胎抓地系数保留比例（湿地/浅水打滑）。
+const WET_GRIP_MIN_FACTOR: f32 = 0.45;
+/// 车轮涉水搅水二次阻力系数（仅作用于非实心车轮，不与 `hydro.rs` 船体阻力重复）。
+const WHEEL_WATER_DRAG_QUAD: f32 = 0.45;
+/// 车轮涉水搅水线性阻力系数。
+const WHEEL_WATER_DRAG_LIN: f32 = 0.35;
+/// 单步内车轮涉水阻力的速度衰减安全上限，避免极轻载具数值反转。
+const WHEEL_WATER_DRAG_CAP: f32 = 0.80;
+
+/// 车轮相对局地水面的浸没比例（`0.0..=1.0`），基于轮底接地点到轮顶 `2 * r`。
+fn wheel_submerged(f: &Frame, foot: Vector, radius: f32) -> f32 {
+    if !f.near_water() {
+        return 0.0;
+    }
+    let depth = f.water().depth(foot);
+    (depth / (2.0 * radius).max(0.1)).clamp(0.0, 1.0)
+}
+
+/// 单轮库仑滚动阻力：`F_rr = -c_rr * normal_load * sign(v_f)`，低速区线性平滑过零。
+fn rolling_resistance(normal_load: f32, vf: f32, c_rr: f32) -> f32 {
+    let dir = (vf / RR_SMOOTH_SPEED).clamp(-1.0, 1.0);
+    -c_rr * normal_load * dir
+}
+
+/// 对浸没车轮施加搅水阻力（与实心船体的 `hydro.rs` 阻力严格分工、零重复计入）。
+fn apply_wheel_water_drag(
+    f: &mut Frame,
+    center: Vector,
+    radius: f32,
+    water_sub: f32,
+    rho_water: f32,
+    (count, dt): (f32, f32),
+) {
+    if water_sub <= 0.0 || rho_water <= 0.0 || dt <= 0.0 {
+        return;
+    }
+    let v = f.velocity_at(center);
+    let speed = v.length();
+    if speed < 1e-4 {
+        return;
+    }
+    let dir = v / speed;
+    let area = 2.0 * radius * water_sub;
+    let raw = 0.5 * rho_water * WHEEL_WATER_DRAG_QUAD * area * speed * speed
+        + rho_water * WHEEL_WATER_DRAG_LIN * area * speed;
+    let max_drag = f.heft(center, dir) * speed * WHEEL_WATER_DRAG_CAP / (dt * count.max(1.0));
+    f.push_at(-dir * raw.min(max_drag), center);
+}
 
 pub(crate) fn read(grid: &Grid, old: &[Wheel], travel: f32) -> Vec<Wheel> {
     grid.iter()
@@ -107,11 +161,13 @@ pub(crate) fn apply(
     let spring = share * tune.gravity / (tune.travel * 0.4);
     let damp = 2.0 * 0.45 * (spring * share).sqrt();
     let speed = f.velocity.dot(f.turn(Vector::new(0.0, 0.0, -1.0)));
-    let middle = wheels.iter().map(|w| w.cell[2] as f32).sum::<f32>() / count.max(1.0);
+    let fwd_axis = f.turn(Vector::new(0.0, 0.0, -1.0));
     for w in wheels {
         let hub = point(mid(w.cell));
-        let ahead = middle - w.cell[2] as f32;
-        let turn = if ahead > 0.4 {
+        let at = f.out(hub);
+        // 转向支点严格相对于实时质心（前向为 -Z），与 `cell.rs` 约定一致。
+        let ahead_com = (at - f.center).dot(fwd_axis);
+        let turn = if ahead_com > 0.4 {
             // 越快能打的方向越小，免得一拐就翻。
             c.steer * 0.6 / (1.0 + speed.abs() * 0.07)
         } else {
@@ -120,7 +176,6 @@ pub(crate) fn apply(
         w.steer += (turn - w.steer).clamp(-3.0 * dt, 3.0 * dt);
         let (s, k) = w.steer.sin_cos();
         let fwd = f.turn(Vector::new(s, 0.0, -k));
-        let at = f.out(hub);
         let mut best: Option<(f32, Touch)> = None;
         for i in -RAYS..=RAYS {
             let x = r * 0.96 * i as f32 / RAYS as f32;
@@ -143,10 +198,21 @@ pub(crate) fn apply(
             w.grab = None;
             w.slip = 0.0;
             w.droop += (tune.travel - w.droop) * (dt * 12.0).min(1.0);
+            let foot = at - up * (w.droop + r);
+            let water_sub = wheel_submerged(f, foot, r);
+            if water_sub > 0.0 {
+                let wet_center = foot + up * (r * water_sub);
+                apply_wheel_water_drag(f, wet_center, r, water_sub, tune.water, (count, dt));
+            }
             w.roll += (if c.manned { c.throttle * 14.0 } else { 0.0 }) * dt;
             continue;
         };
         let foot = at - up * (droop + r);
+        let water_sub = wheel_submerged(f, foot, r);
+        if water_sub > 0.0 {
+            let wet_center = foot + up * (r * water_sub);
+            apply_wheel_water_drag(f, wet_center, r, water_sub, tune.water, (count, dt));
+        }
         let n = touch.normal;
         let v = f.velocity_at(foot) - touch.velocity;
         // 底下也会被带着动：两边一起变，抵消得太猛就会来回抖，按两边的轻重减小。
@@ -160,16 +226,17 @@ pub(crate) fn apply(
         let (vf, vs) = (v.dot(ahead), v.dot(side));
         let top = tune.wheel_speed;
         let braking = c.brake || (c.manned && c.throttle * vf < -0.5);
-        // 抓地力往轮心抬一点，急转弯会侧倾但不容易翻。
-        let hold = foot + up * (r * 0.6);
+        // 抓地力作用在真实轮胎接地点，过弯与加减速自然产生侧倾/侧翻与俯仰载荷转移力矩。
+        let hold = foot;
         // 重物堆得高时，同样的力在脚下带来的速度变化大好几倍；不按这个减小，一步就推过头，在原地一直抖。
         let calm = |d: Vector| ease * (2.0 * f.heft(hold, d) / mass).min(1.0);
         let (calm_f, calm_s) = (calm(ahead), calm(side));
+        let c_rr = CRR_HARD_ROAD + CRR_WATER_EXTRA * water_sub;
         let drive = if braking {
             -vf * share / dt * 0.5 * calm_f
         } else {
             let fade = (1.0 - vf * c.throttle.signum() / top).clamp(0.0, 1.0);
-            push / count * c.throttle * fade - vf * share * 0.03
+            push / count * c.throttle * fade + rolling_resistance(load, vf, c_rr)
         };
         let mut grip = ahead * drive - side * (vs * share / dt * 0.5 * calm_s);
         // 停住以后咬住一个地点，坡上才不会慢慢往下溜。
@@ -181,7 +248,8 @@ pub(crate) fn apply(
                 |d: Vector, calm: f32| -d * (share * calm * (off.dot(d) * 400.0 + v.dot(d) * 28.0));
             grip = pull(ahead, calm_f) + pull(side, calm_s);
         }
-        let limit = tune.grip * load;
+        let grip_factor = 1.0 - (1.0 - WET_GRIP_MIN_FACTOR) * water_sub;
+        let limit = tune.grip * grip_factor * load;
         let ask = grip.length();
         w.slip = if ask > limit { v.length() } else { 0.0 };
         if ask > limit {

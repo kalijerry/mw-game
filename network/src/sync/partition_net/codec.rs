@@ -70,9 +70,9 @@ pub(super) fn echo(c: ChunkPos) -> [u8; 12] {
 
 /// 位置写成离区块原点的毫米数，世界多远都是 32 位。实体总在所属区块里或紧挨着它。
 fn pose(out: &mut Vec<u8>, chunk: ChunkPos, p: &PartPose) {
-    let origin = [chunk.x, chunk.y, chunk.z].map(|v| i64::from(v) * CHUNK_MM);
+    let origin = [chunk.x, chunk.y, chunk.z].map(|v| v * CHUNK_MM);
     for (pos, origin) in p.pos_mm.into_iter().zip(origin) {
-        let off = i64::from(pos) - origin;
+        let off = pos - origin;
         debug_assert_eq!(off, i64::from(off as i32), "actor far from its chunk");
         out.extend((off as i32).to_le_bytes());
     }

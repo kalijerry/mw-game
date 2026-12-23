@@ -37,6 +37,15 @@ pub fn key_short_label(key: Key) -> &'static str {
         Key::Backspace => "Bksp",
         Key::PrevPage => "LB",
         Key::NextPage => "RB",
+        Key::BookmarkToggle => "A",
+        Key::BookmarkSaveRecipe => "Shift+A",
+        Key::BookmarkSaveChain => "Ctrl+Shift+A",
+        Key::LookupRecipes => "R",
+        Key::LookupUses => "U",
+        Key::ChainAutoCraft => "Shift+C",
+        Key::ToggleRecipeOverlay => "Ctrl+O",
+        Key::LookupBack => "Bksp",
+        Key::LookupForward => "Shift+Bksp",
     }
 }
 

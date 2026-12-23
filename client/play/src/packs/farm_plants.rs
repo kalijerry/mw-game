@@ -12,7 +12,7 @@ use mw_world::{BlockAccess, BlockId, BlockPos, BlockRegistry, Precipitation, AIR
 use mw_worldgen::water_tone::precipitation_at;
 
 fn is_raining_at(ctx: &PackContext<'_>, pos: BlockPos) -> bool {
-    let kind = precipitation_at(ctx.seed, i64::from(pos.x), i64::from(pos.z));
+    let kind = precipitation_at(ctx.seed, pos.x, pos.z);
     if kind.at_height(pos.y) != Precipitation::Rain {
         return false;
     }

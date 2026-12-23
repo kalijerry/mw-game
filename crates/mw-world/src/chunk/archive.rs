@@ -13,7 +13,7 @@ use std::io::{self, ErrorKind, Read};
 
 /// 单条区块记录的字节上限（1 MiB）。
 pub const MAX_BYTES: usize = 1024 * 1024;
-const VERSION: u8 = if mw_coord::WIDE { 3 } else { 2 };
+const VERSION: u8 = 3;
 
 /// 读出的区块及其位置。
 #[derive(Debug)]

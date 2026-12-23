@@ -25,17 +25,6 @@ class PremergeTest(unittest.TestCase):
         self.assertEqual(premerge.workspaces(["CONTRIBUTING.md"], ["client/a.rs"]), ["client", "network"])
         self.assertEqual(premerge.workspaces(["crates/a/src/lib.rs"], ["README.md"]), [])
 
-    def test_packages_using_world_coordinates_are_compiled_at_both_widths(self):
-        known = {"mw-coord": ("crates/mw-coord", set()), "mw-net": ("client/net", {"mw-coord"}),
-                 "mw-play": ("client/play", {"mw-net"}),
-                 "mw-chat": ("client/chat", set())}
-        with mock.patch.object(premerge.basic, "packages", return_value=known), \
-                mock.patch.object(premerge, "cargo_check", side_effect=lambda _, c: "mw-coord/wide" not in c) as ran:
-            self.assertFalse(premerge.compile_check("client"))
-            self.assertFalse(premerge.compile_check("client", ["mw-play", "mw-chat"]))
-            self.assertEqual(ran.call_args.args[1], premerge.basic.wide_command(["mw-play"], known))
-            self.assertTrue(premerge.compile_check("client", ["mw-chat"]))
-
     def test_shared_crates_reach_every_workspace(self):
         both = premerge.workspaces(["client/play/src/lib.rs"], ["crates/a/src/lib.rs"])
         self.assertEqual(both, ["root", "client", "network"])
@@ -139,6 +128,39 @@ class CrossingTest(unittest.TestCase):
         self.assertIsNone(crossing.tested_from([]))
 
 
+class QuickMergeTest(unittest.TestCase):
+    def quick(self, runs, pull=None, files=("README.md",), merging=True):
+        def fake_api(_repo, path):
+            if "check-runs" in path:
+                return {"check_runs": runs}
+            return [{"filename": f} for f in files]
+
+        done = subprocess.CompletedProcess([], 0, "", "")
+        pull = {"head": {"sha": "abc"}, "mergeable": True} | (pull or {})
+        with mock.patch.object(premerge, "run", return_value=done) as ran, \
+                mock.patch("sys.stdout", new_callable=io.StringIO):
+            return premerge.quick_merge.quick(fake_api, ran, "o/r", 42, pull, merging, []), ran.call_args_list
+
+    def test_green_and_clean_merges_the_checked_commit_without_building(self):
+        code, calls = self.quick([check("names", "success")])
+        self.assertEqual(code, 0)
+        self.assertEqual(len(calls), 1)
+        self.assertIn("sha=abc", calls[0].args)
+        self.assertEqual(self.quick([check("names", "success")], merging=False), (0, []))
+
+    def test_red_conflicted_or_unchecked_code_is_not_merged(self):
+        self.assertEqual(self.quick([check("names", "failure")]), (2, []))
+        self.assertEqual(self.quick([check("names", "success")], {"mergeable": False}), (2, []))
+        self.assertEqual(self.quick([check("names", "success")], files=["crates/a/src/lib.rs"]), (2, []))
+
+    def test_a_simultaneous_merge_is_retried(self):
+        busy = subprocess.CompletedProcess([], 1, "", "Base branch was modified")
+        ok = subprocess.CompletedProcess([], 0, "", "")
+        answers = iter([busy, ok])
+        done = premerge.quick_merge.merge(lambda *a, **k: next(answers), ["x"], wait=0)
+        self.assertEqual(done.returncode, 0)
+
+
 class PremergeLockTest(unittest.TestCase):
     def test_shared_paths_match_between_main_and_linked_worktree(self):
         with tempfile.TemporaryDirectory() as folder:
@@ -232,7 +254,7 @@ class PremergeLockTest(unittest.TestCase):
                     mock.patch.object(premerge, "workspaces", return_value=[]), \
                     mock.patch.object(premerge, "examine", return_value=True), \
                     mock.patch.object(premerge, "run", side_effect=AssertionError("must not merge")), \
-                    mock.patch.object(sys, "argv", ["premerge.py", "42", "--merge"]), \
+                    mock.patch.object(sys, "argv", ["premerge.py", "42", "--merge", "--full"]), \
                     mock.patch("sys.stdout", new_callable=io.StringIO) as buf:
                 self.assertEqual(premerge.main(), 2)
                 self.assertIn("重新检查", buf.getvalue())

@@ -139,12 +139,8 @@ fn far_actors_keep_every_millimetre_and_cost_no_extra_bytes() {
         r
     };
     let near = encode_reply(&reply(B, [64_001, 15_999, -65_000])).len();
-    // 32 位时到约 214 万格，64 位时是 999 亿格。
-    let end: i64 = if mw_world::WIDE {
-        99_900_000_000_000
-    } else {
-        2_147_000_000
-    };
+    // 999 亿格，以毫米计。
+    let end: i64 = 99_900_000_000_000;
     for x in [end + 1, -end - 1] {
         let pos_mm = [x as Coord, 7, -x as Coord];
         let chunk = crate::coords::chunk_of_mm(pos_mm);

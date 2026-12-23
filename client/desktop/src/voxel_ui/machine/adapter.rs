@@ -70,6 +70,8 @@ pub(super) struct Adapter {
     /// 进汽阀按钮的设定与本次窗口里点出的进汽量。
     valve: Option<ValveSetting>,
     pub(super) valve_set: Option<u64>,
+    /// 是否有配套厂房可补盖。
+    hall: bool,
 }
 
 fn ids(items: &ItemRegistry, stacks: &[(String, u32)]) -> Vec<(u32, u32)> {
@@ -160,6 +162,7 @@ impl Adapter {
             chosen: None,
             valve,
             valve_set: None,
+            hall: false,
             spec,
             slots,
             shape,
@@ -173,6 +176,12 @@ impl Adapter {
             shown_in,
             shown_out,
         }
+    }
+
+    /// 标题栏右侧是否显示“补盖厂房”按钮。
+    pub(super) fn with_hall(mut self, hall: bool) -> Self {
+        self.hall = hall;
+        self
     }
 
     /// 画完这一帧后与摆进去时相比的差额。
@@ -265,6 +274,9 @@ impl MachineModel for Adapter {
     }
     fn set_valve(&mut self, ml_s: u64) {
         self.valve_set = Some(ml_s);
+    }
+    fn can_cover_hall(&self) -> bool {
+        self.hall
     }
 }
 

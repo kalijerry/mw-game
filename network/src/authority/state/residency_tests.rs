@@ -32,7 +32,7 @@ pub(super) fn build_state(view: [u8; 2]) -> Result<AuthorityState> {
         &file,
         format!("revision 1\n{hex} 1 1 0 0 0\nregion 1 edit -64 -8 -64 64 8 64\n"),
     )?;
-    let (_, mut grants) = AuthorityGrants::from_access_file(&file)?;
+    let (_, grants) = AuthorityGrants::from_access_file(&file)?;
     grants.set_view_radius(view);
     let names = Arc::new(NameTable::from_names(vec![
         "base:air".into(),
@@ -192,5 +192,26 @@ fn resident_limit_does_not_change_actor_state() -> Result<()> {
     assert_eq!(small, huge);
     assert_eq!(small.1 .0.len(), 1);
     assert!(small.1 .1.is_empty());
+    Ok(())
+}
+
+#[test]
+fn a_smaller_limit_is_reached_over_several_installs() -> Result<()> {
+    let mut st = build_state([1, 1])?;
+    move_to(&mut st, ChunkPos::new(0, 0, 0));
+    let centers = st.active_centers();
+    let far = |x| ChunkPos::new(x, 0, 0);
+    for x in 20..40 {
+        st.install_with_limit(far(x), Chunk::default(), 65_536, &centers)?;
+    }
+    let held = |st: &AuthorityState| (20..60).filter(|&x| st.is_resident(far(x))).count();
+    assert_eq!(held(&st), 20);
+    // 上限调到 10：每收一块最多放掉五块，不在一拍里全放。
+    let mut left = Vec::new();
+    for x in 40..46 {
+        st.install_with_limit(far(x), Chunk::default(), 10, &centers)?;
+        left.push(held(&st));
+    }
+    assert_eq!(left, [16, 12, 10, 10, 10, 10]);
     Ok(())
 }

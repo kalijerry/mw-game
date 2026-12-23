@@ -97,7 +97,7 @@ fn build_body_meshes(
         }
         *revision += 1;
         out.push(ChunkMesh {
-            key: [i64::from(c.x), i64::from(c.y), i64::from(c.z)],
+            key: [c.x, c.y, c.z],
             revision: *revision,
             opaque,
             translucent,
@@ -130,7 +130,11 @@ impl SpaceHost {
         else {
             return;
         };
-        let active: Vec<FallingBody> = self.fall.sim.bodies().cloned().collect();
+        let active: Vec<FallingBody> = if self.told.is_some() {
+            self.fall.remote_bodies()
+        } else {
+            self.fall.sim.bodies().cloned().collect()
+        };
         let active_ids: BTreeSet<u64> = active.iter().map(|b| b.id).collect();
         let mut placements: Vec<(FallingBody, Placement, Light)> = Vec::with_capacity(active.len());
         for body in active {

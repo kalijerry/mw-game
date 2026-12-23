@@ -138,6 +138,27 @@ pub enum Refusal {
     },
     MetaCorrupt(String),
 }
+
+impl std::fmt::Display for Refusal {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        match self {
+            Self::TooNew {
+                name,
+                found,
+                supported,
+            } => write!(
+                f,
+                "{name} 的版本是 {found}，比本程序支持的 {supported} 新，请换新版本打开"
+            ),
+            Self::NoPath { scope, at } => write!(
+                f,
+                "存档是旧版本（{scope:?} {at}），本程序不再支持，请新建世界"
+            ),
+            Self::MetaCorrupt(why) => write!(f, "存档信息损坏：{why}"),
+        }
+    }
+}
+
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Report {
     pub outcome: Outcome,

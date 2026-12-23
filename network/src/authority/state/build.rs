@@ -165,8 +165,8 @@ pub(in crate::authority) fn build_state(
         cfg.spawn_load_radius,
         cfg.grants.positions(),
     )?;
-    let (items, explicit_items) =
-        build_items_with_catalog(&save.item_names, Some(&save.drops), &item_reg);
+    let legacy = order.is_empty().then_some(&save.drops);
+    let (items, explicit_items) = build_items_with_catalog(&save.item_names, legacy, &item_reg);
     let items = Arc::new(items);
     let terrain_snap = world
         .snapshot_of::<TerrainSnapshot>(TERRAIN_ID)

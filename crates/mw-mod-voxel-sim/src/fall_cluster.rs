@@ -119,7 +119,7 @@ impl ClusterBounds {
         let hi = [0, 1, 2].map(|i| self.hi[i].max(p[i]));
         let mut vol: i64 = 1;
         for i in 0..3 {
-            let Some(diff) = i64::from(hi[i]).checked_sub(i64::from(lo[i])) else {
+            let Some(diff) = hi[i].checked_sub(lo[i]) else {
                 return false;
             };
             let Some(span) = diff.checked_add(1) else {

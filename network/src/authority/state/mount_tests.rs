@@ -127,7 +127,7 @@ fn hard_cap_fallback_evicts_farthest_clean_and_preserves_dirty_and_spawn() -> Re
 
 #[test]
 fn one_player_can_fill_the_whole_default_view() -> Result<()> {
-    let mut st = make_state_with_regional_players(&[(1, [1; 32])])?;
+    let st = make_state_with_regional_players(&[(1, [1; 32])])?;
     st.grants.track_position(PlayerId(1), [8.0, 8.0, 8.0]);
     let centers = st.grants.active_centers();
     let [h, v] = st.grants.view_radius().map(usize::from);
