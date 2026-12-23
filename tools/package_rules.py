@@ -24,7 +24,6 @@ APPS = {
         "mw-items", "mw-migrate", "mw-runtime", "mw-sandbox", "mw-save", "mw-world",
     }),
     "mw-console-server": ("apps/mw-console-server", {"mw-console-gateway"}),
-    "mw-demo": ("apps/mw-demo", {"mw-machine", "serde", "serde_json"}),
     "mw-desktop": ("client/desktop", {
         "egui",
         "egui-winit",
