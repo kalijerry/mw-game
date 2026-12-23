@@ -5,12 +5,14 @@
 //! 都在 [`PlayerConfig`] 里。
 
 pub mod body;
+mod body_report;
 mod climb;
 pub mod clock;
 pub mod collide;
 pub mod config;
 pub mod cruise;
 pub mod flight;
+mod gravity;
 pub mod hotbar;
 mod inertia;
 pub mod input;
@@ -20,6 +22,7 @@ pub mod mining;
 pub mod movement;
 pub mod player;
 pub mod ray;
+mod swim;
 pub mod taps;
 pub mod testing;
 pub mod view;
@@ -29,7 +32,7 @@ pub mod world_view;
 pub use body::{Body, Landing, StepReport};
 pub use clock::FixedClock;
 pub use collide::Aabb;
-pub use config::{PlayerConfig, SurfaceFeel};
+pub use config::{LiquidFeel, PlayerConfig, SurfaceFeel};
 pub use cruise::{Cruise, CruiseConfig, CruiseLimit, Drive};
 pub use hotbar::Hotbar;
 pub use input::{FrameInput, MoveInput};
