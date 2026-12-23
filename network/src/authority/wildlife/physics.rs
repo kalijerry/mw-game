@@ -18,7 +18,7 @@ use anyhow::{Context, Result};
 use mw_mod_environment::EnvironmentRead;
 use mw_mod_voxel_sim::{decode_v1, encode_v1, FallMode, PhysicsState, Pos};
 use mw_runtime::StateStore;
-use mw_world::{snow_steps, snowfall, snowmelt, BlockId, Chunk, ChunkPos, LocalPos};
+use mw_world::{snow_steps, snowfall, snowmelt, BlockId, Chunk, ChunkPos, Coord, LocalPos};
 use mw_worldgen::water_tone::precipitation_at;
 use std::collections::BTreeMap;
 use std::sync::Arc;
@@ -33,7 +33,7 @@ pub(super) struct PhysicsHost {
     blocks: Option<Arc<PhysicsBlocks>>,
     /// 上次见到的区块内容。
     seen: BTreeMap<ChunkPos, Chunk>,
-    revs: BTreeMap<[i32; 3], u64>,
+    revs: BTreeMap<[Coord; 3], u64>,
 }
 
 fn at(c: ChunkPos) -> Pos {
@@ -68,7 +68,7 @@ impl PhysicsHost {
     }
 
     /// 吸收自上次以来的区块装卸与外部改动。
-    fn observe(&mut self, view: &Cells, revs: &BTreeMap<[i32; 3], u64>) {
+    fn observe(&mut self, view: &Cells, revs: &BTreeMap<[Coord; 3], u64>) {
         let now = &view.terrain.chunks;
         if !self.seen.keys().eq(now.keys()) {
             self.observe_residency(view, revs);
@@ -87,9 +87,9 @@ impl PhysicsHost {
             old.differences(chunk, |i, _, _| {
                 let p = LocalPos::from_index(i);
                 changed.push([
-                    origin.x + i32::from(p.x),
-                    origin.y + i32::from(p.y),
-                    origin.z + i32::from(p.z),
+                    origin.x + Coord::from(p.x),
+                    origin.y + Coord::from(p.y),
+                    origin.z + Coord::from(p.z),
                 ]);
             });
             old.clone_from(chunk);
@@ -100,7 +100,7 @@ impl PhysicsHost {
     }
 
     /// 区块装卸：卸载的丢弃待查项，新装载的按单机规则排队。
-    fn observe_residency(&mut self, view: &Cells, revs: &BTreeMap<[i32; 3], u64>) {
+    fn observe_residency(&mut self, view: &Cells, revs: &BTreeMap<[Coord; 3], u64>) {
         let now = &view.terrain.chunks;
         let gone: Vec<ChunkPos> = self
             .seen
@@ -156,7 +156,7 @@ impl AuthorityState {
             blocks: &blocks,
         };
         let removed: Vec<Pos> = air.iter().map(|&(p, _)| p).collect();
-        let ceiling = mw_worldgen::terrain::SEA_LEVEL as i32;
+        let ceiling = mw_worldgen::terrain::SEA_LEVEL as Coord;
         self.wildlife
             .physics
             .state
@@ -197,7 +197,7 @@ impl AuthorityState {
                         .copied()
                         .filter(|&c| sim.as_ref().is_none_or(|range| range.contains(c)))
                 };
-                let kind = |x: i32, z: i32| precipitation_at(seed as i64, x.into(), z.into());
+                let kind = |x: Coord, z: Coord| precipitation_at(seed as i64, x.into(), z.into());
                 let fallen: BTreeMap<Pos, BlockId> = steps
                     .flat_map(|step| {
                         if snowing {

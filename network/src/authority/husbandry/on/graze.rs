@@ -3,10 +3,11 @@
 use crate::authority::wildlife::Wildlife;
 use mw_behavior::{graze, sense, Cell, Scare, Wanderer};
 use mw_mod_husbandry::host::walker;
+use mw_world::Coord;
 
 /// 这一步的读数：谁拿着饲料、现在几点、走多长。
 pub(in crate::authority) struct Round<'a> {
-    pub lures: &'a [[i32; 3]],
+    pub lures: &'a [[Coord; 3]],
     pub now_ms: u64,
     pub dt_ms: u64,
     pub sim: Option<&'a mw_world::sim_range::SimRange>,
@@ -14,7 +15,7 @@ pub(in crate::authority) struct Round<'a> {
 
 impl super::HusbandryServer {
     /// 在脚位 `at` 出了事，附近的牲畜受惊。
-    pub(in crate::authority) fn startle(&mut self, at: [i32; 3], now_ms: u64) {
+    pub(in crate::authority) fn startle(&mut self, at: [Coord; 3], now_ms: u64) {
         self.scares.push(Scare::new(at, now_ms));
     }
 
@@ -22,7 +23,7 @@ impl super::HusbandryServer {
     pub(in crate::authority) fn graze(
         &mut self,
         wildlife: &mut Wildlife,
-        cells: &dyn Fn([i32; 3]) -> Option<Cell>,
+        cells: &dyn Fn([Coord; 3]) -> Option<Cell>,
         round: Round<'_>,
     ) {
         self.scares.retain(|s| !s.over(round.now_ms));

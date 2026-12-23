@@ -3,7 +3,7 @@
 use crate::authority::terrain::TerrainSnapshot;
 use crate::authority::wildlife::Wildlife;
 use mw_mod_husbandry::host::{Cell, PastureHost, PenPos, Stray};
-use mw_world::{BlockPos, ChunkPos, AIR};
+use mw_world::{BlockPos, ChunkPos, Coord, AIR};
 
 fn loaded(terrain: &TerrainSnapshot, pos: PenPos) -> bool {
     let chunk: ChunkPos = BlockPos::new(pos[0], pos[1], pos[2]).chunk();
@@ -56,7 +56,7 @@ impl PastureHost for ServerPasture<'_> {
             })
             .collect()
     }
-    fn spawn(&mut self, species: &str, pos_mm: [i32; 3]) -> Option<u64> {
+    fn spawn(&mut self, species: &str, pos_mm: [Coord; 3]) -> Option<u64> {
         self.wildlife.spawn_kind(species, pos_mm)
     }
     fn drop_item(&mut self, pos: PenPos, item: &str, count: u32) {
@@ -90,7 +90,7 @@ impl PastureHost for PlanPasture<'_> {
     fn strays(&self) -> Vec<Stray> {
         Vec::new()
     }
-    fn spawn(&mut self, _: &str, _: [i32; 3]) -> Option<u64> {
+    fn spawn(&mut self, _: &str, _: [Coord; 3]) -> Option<u64> {
         self.wanted_spawn = true;
         None
     }

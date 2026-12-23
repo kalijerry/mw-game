@@ -3,7 +3,7 @@ use super::tables::TableHead;
 use super::wire;
 use anyhow::{ensure, Result};
 use mw_wire::{decode_drop_any, DROP_ENTITY_KIND};
-use mw_world::{Chunk, ChunkPos, NameTable, WaterTones};
+use mw_world::{Chunk, ChunkPos, Coord, NameTable, WaterTones};
 mod encode;
 pub(super) use encode::table_frames;
 use encode::{encode_diff, encode_full_scene};
@@ -28,7 +28,7 @@ pub struct Entity {
     /// 由宿主内容表分配的类型。
     pub kind: u16,
     /// 整数位置，单位由宿主统一定义。
-    pub pos: [i32; 3],
+    pub pos: [Coord; 3],
     /// 实体的公开数据。
     pub data: Vec<u8>,
 }

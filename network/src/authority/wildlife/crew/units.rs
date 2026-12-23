@@ -4,6 +4,7 @@ use crate::authority::wildlife::{run_actors, wire, ActorOp, ActorsRead, Wildlife
 use mw_crew::{working_mark, Crew, DRONE_KIND, TRUCK_KIND};
 use mw_mod_actors::ActorsState;
 use mw_runtime::{ActorDelta, ActorPose, ActorSpec, Residency};
+use mw_world::Coord;
 
 /// 飞行机的外形。位置由工程队给出，自己不走动。
 pub(in crate::authority::wildlife) const DRONE_SPEC: ActorSpec = ActorSpec {
@@ -51,7 +52,7 @@ impl Wildlife {
         units.ids.resize(all.len(), None);
         for (slot, (kind, (pos, working))) in units.ids.iter_mut().zip(all) {
             let pose = ActorPose {
-                pos_mm: pos.to_array().map(|v| (v * 1000.0).round() as i32),
+                pos_mm: pos.to_array().map(|v| (v * 1000.0).round() as Coord),
                 vel_mm_s: [0; 3],
                 yaw_mdeg: working_mark(working),
             };
@@ -87,7 +88,11 @@ impl Wildlife {
         }
     }
 
-    fn spawn_unit(&mut self, kind: &'static str, pos_mm: [i32; 3]) -> Option<(&'static str, u64)> {
+    fn spawn_unit(
+        &mut self,
+        kind: &'static str,
+        pos_mm: [Coord; 3],
+    ) -> Option<(&'static str, u64)> {
         let op = ActorOp::SpawnWith {
             kind: kind.to_owned(),
             pos_mm,

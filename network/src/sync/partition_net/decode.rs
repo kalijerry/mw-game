@@ -1,11 +1,12 @@
-//! `MWA2` 解码。所有长度先对照剩余字节和上限再分配，不信任对端声明的数量。
+//! `MWA3` 解码。所有长度先对照剩余字节和上限再分配，不信任对端声明的数量。
 
 use super::codec::*;
 use super::msg::*;
+use crate::coords::take_chunk;
 use crate::sync::{PartEvent, PartPose, PartTracked};
 use anyhow::{bail, ensure, Context, Result};
 use mw_wire::{WireActorDelta as D, MAX_FRAME};
-use mw_world::ChunkPos;
+use mw_world::{from_i64, ChunkPos};
 
 struct Reader<'a>(&'a [u8]);
 impl Reader<'_> {
@@ -32,22 +33,19 @@ impl Reader<'_> {
     fn u64(&mut self) -> Result<u64> {
         Ok(u64::from_le_bytes(self.bytes()?))
     }
-    fn chunk(&mut self) -> Result<ChunkPos> {
-        Ok(ChunkPos {
-            x: self.i32()?,
-            y: self.i32()?,
-            z: self.i32()?,
-        })
-    }
-    fn pose(&mut self) -> Result<PartPose> {
-        let mut v = [0i32; 7];
-        for x in &mut v {
-            *x = self.i32()?;
+    fn pose(&mut self, chunk: ChunkPos) -> Result<PartPose> {
+        let mut pos_mm = [0; 3];
+        for (to, c) in pos_mm.iter_mut().zip([chunk.x, chunk.y, chunk.z]) {
+            let off = i64::from(self.i32()?);
+            *to = i64::from(c)
+                .checked_mul(CHUNK_MM)
+                .and_then(|origin| from_i64(origin.checked_add(off)?))
+                .context("actor position out of range")?;
         }
         Ok(PartPose {
-            pos_mm: [v[0], v[1], v[2]],
-            vel_mm_s: [v[3], v[4], v[5]],
-            yaw_mdeg: v[6],
+            pos_mm,
+            vel_mm_s: [self.i32()?, self.i32()?, self.i32()?],
+            yaw_mdeg: self.i32()?,
         })
     }
     fn left(&self) -> usize {
@@ -62,11 +60,10 @@ pub fn decode_request(body: &[u8], max_chunks: usize) -> Result<(u32, Vec<Item>)
     let have_table = r.u32()?;
     let n = r.u16()? as usize;
     ensure!(n <= max_chunks.min(MAX_REQUEST_CHUNKS), "too many chunks");
-    ensure!(r.left() == n * 48, "bad actor request length");
     let mut items = Vec::with_capacity(n);
     for _ in 0..n {
         let it = Item {
-            chunk: r.chunk()?,
+            chunk: take_chunk(&mut r.0)?,
             sub_epoch: r.u64()?,
             stream_epoch: r.u64()?,
             rev: r.u64()?,
@@ -79,6 +76,7 @@ pub fn decode_request(body: &[u8], max_chunks: usize) -> Result<(u32, Vec<Item>)
         );
         items.push(it);
     }
+    ensure!(r.left() == 0, "bad actor request length");
     Ok((have_table, items))
 }
 
@@ -87,7 +85,7 @@ fn read_event(r: &mut Reader, chunk: ChunkPos) -> Result<PartEvent> {
     let delta = match tag {
         TAG_SPAWN => {
             let kind_slot = r.u32()?;
-            let p = r.pose()?;
+            let p = r.pose(chunk)?;
             D::Spawned {
                 id,
                 kind_slot,
@@ -97,7 +95,7 @@ fn read_event(r: &mut Reader, chunk: ChunkPos) -> Result<PartEvent> {
             }
         }
         TAG_MOVE => {
-            let p = r.pose()?;
+            let p = r.pose(chunk)?;
             D::Moved {
                 id,
                 pos_mm: p.pos_mm,
@@ -154,7 +152,7 @@ fn read_payload(r: &mut Reader, chunk: ChunkPos) -> Result<Payload> {
             let mut entities = Vec::with_capacity(count);
             for _ in 0..count {
                 let (id, res, seq, kind_slot) = (r.u64()?, r.u64()?, r.u64()?, r.u32()?);
-                let pose = r.pose()?;
+                let pose = r.pose(chunk)?;
                 entities.push((
                     id,
                     PartTracked {
@@ -222,8 +220,11 @@ pub fn decode_reply(raw: &[u8], expected: &[ChunkPos]) -> Result<Reply> {
     ensure!(n == expected.len(), "unexpected chunk count");
     let mut chunks = Vec::with_capacity(n);
     for want in expected {
-        let chunk = r.chunk()?;
-        ensure!(chunk == *want, "unexpected chunk in actor reply");
+        let chunk = *want;
+        ensure!(
+            r.bytes::<12>()? == echo(chunk),
+            "unexpected chunk in actor reply"
+        );
         let status = match r.u8()? {
             0 => Status::Complete,
             1 => Status::Partial,

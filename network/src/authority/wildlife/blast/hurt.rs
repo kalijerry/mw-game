@@ -7,6 +7,7 @@ use anyhow::Result;
 use mw_mod_actors::ActorsRead;
 use mw_mod_blast::{Hit, Pos};
 use mw_mod_vitals::DamageSource;
+use mw_world::Coord;
 
 impl Group {
     fn hit_player(&mut self, id: u64, at: Pos) -> u32 {
@@ -30,7 +31,7 @@ impl AuthorityState {
             if self.dims.current(player).dim != self.cur_dim {
                 continue;
             }
-            let body = [feet[0], feet[1] + 0.9, feet[2]].map(|v| v.floor() as i32);
+            let body = [feet[0], feet[1] + 0.9, feet[2]].map(|v| v.floor() as Coord);
             let groups = self.wildlife.blast.groups.values_mut();
             let hit: u32 = groups.map(|g| g.hit_player(player.0, body)).sum();
             if hit > 0 && self.vitals.rec(player.0).is_some_and(|r| !r.is_dead()) {

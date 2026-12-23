@@ -9,7 +9,7 @@ use mw_mod_combat::host::{
 };
 use mw_runtime::{ActorPose, MemoryStore};
 use mw_session::PlayerId;
-use mw_world::{BlockId, Chunk, ChunkPos, LocalPos};
+use mw_world::{BlockId, Chunk, ChunkPos, Coord, LocalPos};
 use std::collections::BTreeSet;
 
 const SEED: i64 = 11;
@@ -43,11 +43,11 @@ fn terrain() -> TerrainSnapshot {
 struct Dark;
 
 impl Ground for Dark {
-    fn cell(&self, p: [i32; 3]) -> Option<Cell> {
+    fn cell(&self, p: [Coord; 3]) -> Option<Cell> {
         (p[0].abs() < 24 && p[2].abs() < 24 && (0..16).contains(&p[1]))
             .then_some(Cell::whole(p[1] == 0, false))
     }
-    fn light(&self, _: [i32; 3]) -> u8 {
+    fn light(&self, _: [Coord; 3]) -> u8 {
         0
     }
 }

@@ -5,7 +5,7 @@ use crate::authority::terrain::TerrainSnapshot;
 use anyhow::Result;
 use mw_mod_voxel_sim::{PhysicsRead, Pos};
 use mw_world::fluid_def::FluidKindDef;
-use mw_world::{BlockDef, BlockId, BlockRegistry, ChunkPos, LocalPos, Registry, CHUNK_SIZE};
+use mw_world::{BlockDef, BlockId, BlockPos, BlockRegistry, ChunkPos, Registry};
 use std::collections::BTreeMap;
 
 /// 存档方块表上的方块规则。
@@ -91,16 +91,8 @@ impl mw_world::BlockAccess for Cells<'_> {
 
 impl PhysicsRead for Cells<'_> {
     fn block(&self, pos: Pos) -> Option<BlockId> {
-        let chunk = self.terrain.chunks.get(&ChunkPos::new(
-            pos[0].div_euclid(CHUNK_SIZE),
-            pos[1].div_euclid(CHUNK_SIZE),
-            pos[2].div_euclid(CHUNK_SIZE),
-        ))?;
-        Some(chunk.get(LocalPos::new(
-            pos[0].rem_euclid(CHUNK_SIZE) as u8,
-            pos[1].rem_euclid(CHUNK_SIZE) as u8,
-            pos[2].rem_euclid(CHUNK_SIZE) as u8,
-        )))
+        let at = BlockPos::new(pos[0], pos[1], pos[2]);
+        Some(self.terrain.chunks.get(&at.chunk())?.get(at.local()))
     }
     fn registry(&self) -> &dyn BlockRegistry {
         self.blocks

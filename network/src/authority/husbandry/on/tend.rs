@@ -17,7 +17,7 @@ use mw_mod_husbandry::BREED_RADIUS_MM;
 use mw_mod_player::{Intent, Mode, Op, PlayerDomain, PlayerRead, PlayerStage};
 use mw_runtime::action::{Domain, ResKey, Stage};
 use mw_session::{Digest, OpId, PlayerId};
-use mw_world::{BlockPos, ChunkPos, AIR, CHUNK_SIZE};
+use mw_world::{BlockPos, ChunkPos, Coord, AIR};
 
 /// 触达余量：操作者位姿与生物位姿各有一刻滞后。
 const REACH_SLACK: f32 = 1.0;
@@ -26,7 +26,7 @@ struct PlanTendHost<'a> {
     terrain: &'a TerrainSnapshot,
     wildlife: &'a Wildlife,
     land: Land,
-    pending_spawn: Option<(String, [i32; 3])>,
+    pending_spawn: Option<(String, [Coord; 3])>,
 }
 
 impl PastureHost for PlanTendHost<'_> {
@@ -61,7 +61,7 @@ impl PastureHost for PlanTendHost<'_> {
             .collect()
     }
 
-    fn spawn(&mut self, species: &str, pos_mm: [i32; 3]) -> Option<u64> {
+    fn spawn(&mut self, species: &str, pos_mm: [Coord; 3]) -> Option<u64> {
         if self.pending_spawn.is_none() {
             self.pending_spawn = Some((species.to_owned(), pos_mm));
         }
@@ -75,7 +75,7 @@ impl PastureHost for PlanTendHost<'_> {
     }
 }
 
-fn dist_sq_mm(a: [i32; 3], b: [i32; 3]) -> i128 {
+fn dist_sq_mm(a: [Coord; 3], b: [Coord; 3]) -> i128 {
     (0..3)
         .map(|i| (i128::from(a[i]) - i128::from(b[i])).pow(2))
         .sum()
@@ -83,8 +83,8 @@ fn dist_sq_mm(a: [i32; 3], b: [i32; 3]) -> i128 {
 
 fn find_partner(
     host: &HusbandryHost,
-    actors: &[(u64, String, [i32; 3])],
-    (actor_id, species, pos_mm): (u64, &str, [i32; 3]),
+    actors: &[(u64, String, [Coord; 3])],
+    (actor_id, species, pos_mm): (u64, &str, [Coord; 3]),
     now_ms: u64,
 ) -> Option<u64> {
     let max_sq = i128::from(BREED_RADIUS_MM).pow(2);
@@ -147,7 +147,7 @@ pub(in crate::authority) fn run(
     let snap = st.players.snap(player, st.player_position(player));
     let core = snap.core(player.0).context("player missing")?;
     let dist = (0..3)
-        .map(|k| (f64::from(pos_mm[k]) / 1_000.0 - core.pose.pos[k]).powi(2))
+        .map(|k| ((pos_mm[k] as f64) / 1_000.0 - core.pose.pos[k]).powi(2))
         .sum::<f64>()
         .sqrt();
     ensure!(
@@ -205,9 +205,8 @@ pub(in crate::authority) fn run(
     };
     let stage = apply_ops(&snap, player, ops)?;
     drop(snap);
-    let [x, y, z] = pos_mm.map(|v| v.div_euclid(1_000).div_euclid(CHUNK_SIZE));
     let receipt = CommandReceipt {
-        chunk: ChunkPos::new(x, y, z),
+        chunk: crate::coords::chunk_of_mm(pos_mm),
         revision: 0,
         placements,
     };

@@ -14,7 +14,7 @@ use mw_mod_economy::host::horizontal_blocks;
 use mw_mod_player::{Intent, Mode, Op, PlayerDomain, PlayerRead, PlayerStage};
 use mw_runtime::action::{Domain, ResKey, Stage};
 use mw_session::{Digest, OpId, PlayerId};
-use mw_world::{ChunkPos, CHUNK_SIZE};
+use mw_world::{ChunkPos, Coord};
 
 /// 触达余量：攻击者位姿与生物位姿各有一刻的滞后，比方块触达多放宽一格。
 const REACH_SLACK: f32 = 1.0;
@@ -38,7 +38,7 @@ fn player_stage(
 }
 
 /// 脚底到脚底的距离：身高相近，免得依赖眼高常量。
-pub(super) fn within_reach(feet: [f64; 3], pos_mm: [i32; 3]) -> bool {
+pub(super) fn within_reach(feet: [f64; 3], pos_mm: [Coord; 3]) -> bool {
     let dist = (0..3)
         .map(|k| (pos_mm[k] as f64 / 1_000.0 - feet[k]).powi(2))
         .sum::<f64>()
@@ -130,18 +130,13 @@ pub(in crate::authority) fn run(
     if !within_reach(feet, mob.pos_mm) {
         bail!("out of reach");
     }
-    let chunk = {
-        let [x, y, z] = mob
-            .pos_mm
-            .map(|v| v.div_euclid(1_000).div_euclid(CHUNK_SIZE));
-        ChunkPos::new(x, y, z)
-    };
+    let chunk = crate::coords::chunk_of_mm(mob.pos_mm);
     let world_now = st.world.now_ms();
     let combat = st.combat.as_mut().context("combat")?;
     if !combat.host.player_can_attack(world_now, player.0) {
         bail!("attack on cooldown");
     }
-    let attacker_pos_mm = feet.map(|v| (v * 1_000.0).round() as i32);
+    let attacker_pos_mm = feet.map(|v| (v * 1_000.0).round() as Coord);
     let bonus = st.diet_buffs(player).melee_percent();
     let combat = st.combat.as_mut().context("combat")?;
     let mut draft = combat.host.fork();
