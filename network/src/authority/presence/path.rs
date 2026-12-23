@@ -17,10 +17,10 @@ const SETTLE_MS: u64 = 3000;
 
 /// 核对通过的一步。
 pub(super) struct Accepted {
-    pose: PlayerPose,
-    budget: Budget,
-    rel_vel: [f32; 3],
-    mode: MotionMode,
+    pub(super) pose: PlayerPose,
+    pub(super) budget: Budget,
+    pub(super) rel_vel: [f32; 3],
+    pub(super) mode: MotionMode,
 }
 
 /// 一名玩家的路核对到哪了。
@@ -138,7 +138,7 @@ impl AuthorityState {
         // 步子很密，几步微小的位移就能冒充滑行越滑越快，所以惯性不从上一步累积，只认参考系给的。
         let judge = |st: &Self| {
             let from = (&st.presence.0[&id], MotionMode::Active);
-            st.judge(ticket, from, step.pose, when, None)
+            st.judge(id, ticket, from, step.pose, when, None)
         };
         let p = &self.presence.0[&id];
         let first = judge(self);
@@ -170,6 +170,7 @@ impl AuthorityState {
     /// 时刻和是不是创造身份，`claimed` 是客户端自报的运动状态。
     pub(super) fn judge(
         &self,
+        id: PlayerId,
         ticket: &[u8; 32],
         (p, mode): (&Entry, MotionMode),
         proposed: PlayerPose,
@@ -201,6 +202,11 @@ impl AuthorityState {
         let way = std::array::from_fn(|i| to[i] - from[i]);
         let sample = physics::sample_frame(self, None, ms);
         let passive = physics::passive_drift(&sample, from, p.rel_vel, mode, dt);
+        let horiz_cap = if !creative && self.diets.sprint_blocked(id.0) {
+            5.8
+        } else {
+            22.
+        };
         let try_lift = || {
             // 升降台穿层：不沿途查碰撞，只核对两端与落点。
             let hop = lift::lift_hop(self, from, to, proposed.lift)
@@ -215,7 +221,8 @@ impl AuthorityState {
         if physics::verify_declared_motion(claimed, false, false, creative).is_err() {
             return try_lift().ok_or(RejectReason::Speed);
         }
-        let Some(budget) = physics::consume_with_passive(&p.budget, ms, way, passive, creative)
+        let Some(budget) =
+            physics::consume_with_passive_capped(&p.budget, ms, way, passive, creative, horiz_cap)
         else {
             return try_lift().ok_or(RejectReason::Speed);
         };
@@ -231,33 +238,5 @@ impl AuthorityState {
             rel_vel,
             mode,
         })
-    }
-
-    /// 身份取服务端的记录。
-    pub(super) fn creative(&self, id: PlayerId) -> bool {
-        self.players
-            .state
-            .core(id.0)
-            .is_some_and(|c| c.mode == mw_mod_player::Mode::Creative)
-    }
-
-    /// 采纳在 `ms` 走到的一步。
-    pub(super) fn adopt(&mut self, id: PlayerId, step: Accepted, ms: u64) {
-        let mut pose = step.pose;
-        // 方向只用于核对本次移动，不留在位姿里转发给别人。
-        pose.lift = None;
-        if let Some(p) = self.presence.0.get_mut(&id) {
-            (p.pose, p.budget, p.published) = (pose, step.budget, true);
-            (p.rel_vel, p.mode, p.last_time_ms) = (step.rel_vel, step.mode, ms);
-            p.version = p.version.saturating_add(1);
-        }
-        self.grants.track_position(id, pose.feet);
-    }
-
-    /// 一次上报核对完，按最后的位置更新其余状态。
-    pub(super) fn settle_in(&mut self, id: PlayerId, now: u64) {
-        let feet = self.presence.0[&id].pose.feet;
-        self.active_players.insert(id, now);
-        self.drag_vehicle(id, feet);
     }
 }

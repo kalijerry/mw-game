@@ -1,5 +1,6 @@
 //! 玩家位姿由模拟线程独占。未提交首个合法位置的租约不在任何可见名单内。
 mod aboard;
+mod adopt;
 mod apply;
 mod held;
 mod lift;
