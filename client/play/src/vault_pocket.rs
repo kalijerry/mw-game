@@ -4,7 +4,7 @@ use crate::game::VoxelGame;
 use crate::remote::WindowAsk;
 use crate::survival::Survival;
 use mw_vault_host::{distance_squared, in_reach_of_point, POCKET_ITEM, POCKET_RADIUS, POINT_BLOCK};
-use mw_world::{BlockAccess, BlockPos, BlockRegistry};
+use mw_world::{BlockAccess, BlockPos, BlockRegistry, Coord};
 
 /// 单机只有一个玩家。
 const ME: u64 = 0;
@@ -24,7 +24,11 @@ impl VoxelGame {
             return Vec::new();
         };
         let p = self.player().body.pos;
-        let feet = BlockPos::new(p.x.floor() as i32, p.y.floor() as i32, p.z.floor() as i32);
+        let feet = BlockPos::new(
+            p.x.floor() as Coord,
+            p.y.floor() as Coord,
+            p.z.floor() as Coord,
+        );
         let span = -POCKET_RADIUS..=POCKET_RADIUS;
         let world = self.dim.streamer.world();
         let mut out = Vec::new();

@@ -6,6 +6,7 @@ use mw_play::{combat_pack, PackConfig, VoxelGame, MOB_WANDERER_KIND};
 use mw_player::FrameInput;
 use mw_runtime::Residency;
 use mw_stream::StreamConfig;
+use mw_world::Coord;
 use std::time::Duration;
 
 #[test]
@@ -34,7 +35,7 @@ fn a_mob_left_in_the_air_drops_to_the_ground() {
         game.frame(&FrameInput::default(), 0.05);
     }
     let feet = game.player().body.pos;
-    let mm = [feet.x + 3., feet.y + 8., feet.z].map(|v| (v * 1_000.) as i32);
+    let mm = [feet.x + 3., feet.y + 8., feet.z].map(|v| (v * 1_000.) as Coord);
     let id = game
         .spawn_actor_kind(MOB_WANDERER_KIND, mm, Some(Residency::Persistent))
         .expect("敌怪种类已登记");

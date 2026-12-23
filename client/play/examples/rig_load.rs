@@ -10,7 +10,7 @@ use mw_scene::voxel::rig::crowd::Viewpoint;
 use mw_scene::voxel::rig::Look;
 use mw_scene::voxel::{models::Models, parts::PartFrame, parts_spec::Templates, Frustum};
 use mw_stream::StreamConfig;
-use mw_world::{BlockPos, BlockRegistry, AIR};
+use mw_world::{coord, BlockPos, BlockRegistry, AIR};
 use std::time::{Duration, Instant};
 
 const FRAMES: usize = 300;
@@ -54,7 +54,7 @@ fn main() {
     step(&mut game, 1500);
     let kinds = ["press_t3", "press_t4", "assembler_t4", "press", "crusher"];
     let kinds = kinds.map(|k| game.registry().lookup(&format!("base:{k}")).unwrap());
-    let me = game.player().body.pos.floor().as_ivec3();
+    let me = mw_player::cell_at(game.player().body.pos);
     let mut placed = 0;
     'fill: for layer in 0..9 {
         for x in (-120..120).step_by(PITCH as usize) {
@@ -62,7 +62,7 @@ fn main() {
                 if placed == want {
                     break 'fill;
                 }
-                let at = BlockPos::new(me.x + x, me.y + 6 + layer * 4, me.z + z);
+                let at = BlockPos::new(me.x + coord(x), me.y + 6 + layer * 4, me.z + coord(z));
                 if game.block(at) == Some(AIR) && game.set_block(at, kinds[placed % 5]).is_some() {
                     placed += 1;
                 }

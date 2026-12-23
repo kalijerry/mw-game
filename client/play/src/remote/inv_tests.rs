@@ -3,9 +3,9 @@
 use super::tests::remote;
 use super::RemoteCmd;
 use crate::RemoteDrop;
-use mw_world::{Chunk, ChunkPos};
+use mw_world::{Chunk, ChunkPos, Coord};
 
-fn drop_at(id: u64, mm: [i32; 3]) -> RemoteDrop {
+fn drop_at(id: u64, mm: [Coord; 3]) -> RemoteDrop {
     RemoteDrop {
         id,
         pos_mm: mm,

@@ -1,7 +1,7 @@
 //! 地形域的写入口。
 
 use mw_mod_terrain::{TerrainStage, TerrainState, TerrainWrite};
-use mw_world::{BlockAccess, BlockId, BlockPos, Registry, World};
+use mw_world::{BlockAccess, BlockId, BlockPos, Coord, Registry, World};
 
 /// 把地形域的差量写进世界，区块修改记录与事件同玩家编辑一样。
 pub(crate) struct WorldWriter<'a> {
@@ -12,7 +12,7 @@ pub(crate) struct WorldWriter<'a> {
 }
 
 impl TerrainWrite for WorldWriter<'_> {
-    fn set(&mut self, pos: [i32; 3], block: BlockId) {
+    fn set(&mut self, pos: [Coord; 3], block: BlockId) {
         let at = BlockPos::new(pos[0], pos[1], pos[2]);
         self.world.set_block_with(at, block, self.reg);
         if self.world.block(at) != Some(block) {
@@ -20,8 +20,8 @@ impl TerrainWrite for WorldWriter<'_> {
         }
     }
 
-    fn set_many(&mut self, chunk: [i32; 3], sets: &[([i32; 3], BlockId)]) {
-        let at = |p: [i32; 3]| BlockPos::new(p[0], p[1], p[2]);
+    fn set_many(&mut self, chunk: [Coord; 3], sets: &[([Coord; 3], BlockId)]) {
+        let at = |p: [Coord; 3]| BlockPos::new(p[0], p[1], p[2]);
         let edits: Vec<_> = sets.iter().map(|&(p, b)| (at(p).local(), b)).collect();
         let chunk = mw_world::ChunkPos::new(chunk[0], chunk[1], chunk[2]);
         self.world.edit_chunk(chunk, &edits, self.reg);
@@ -42,7 +42,7 @@ pub(crate) fn commit_terrain_checked(
     terrain: &mut TerrainState,
     sets: &[(BlockPos, BlockId)],
     now_ms: u64,
-) -> (Vec<[i32; 3]>, Vec<BlockPos>) {
+) -> (Vec<[Coord; 3]>, Vec<BlockPos>) {
     if sets.is_empty() {
         return (Vec::new(), Vec::new());
     }

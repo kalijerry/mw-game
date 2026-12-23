@@ -3,7 +3,7 @@ mod kit;
 use kit::{cfg, run};
 use mw_play::{disk_for, VoxelGame};
 use mw_vault::media::Medium;
-use mw_world::{BlockId, BlockPos, BlockRegistry};
+use mw_world::{BlockId, BlockPos, BlockRegistry, Coord};
 
 fn id(game: &VoxelGame, name: &str) -> BlockId {
     game.registry().lookup(name).unwrap()
@@ -18,9 +18,9 @@ fn disks_and_layout_survive_closing_and_reopening() {
         run(&mut g, 300);
         let f = g.player().body.pos;
         let base = BlockPos::new(
-            f.x.floor() as i32 + 3,
-            f.y.floor() as i32 + 6,
-            f.z.floor() as i32,
+            f.x.floor() as Coord + 3,
+            f.y.floor() as Coord + 6,
+            f.z.floor() as Coord,
         );
         let at = |dx: i32, dy: i32| base.offset([dx, dy, 0]);
         let (rack, line, term) = (at(0, 0), at(1, 0), at(2, 0));
@@ -64,9 +64,9 @@ fn a_terminal_stores_and_takes_through_the_racks() {
     run(&mut g, 300);
     let f = g.player().body.pos;
     let base = BlockPos::new(
-        f.x.floor() as i32 + 3,
-        f.y.floor() as i32 + 6,
-        f.z.floor() as i32,
+        f.x.floor() as Coord + 3,
+        f.y.floor() as Coord + 6,
+        f.z.floor() as Coord,
     );
     let at = |dx: i32| base.offset([dx, 0, 0]);
     for (dx, name) in [

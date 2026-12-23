@@ -2,16 +2,22 @@
 
 use crate::game::VoxelGame;
 use glam::Vec3;
+use mw_player::cell_at;
 use mw_player::{Camera, Look};
 use mw_scene::voxel::world_mesh::block_slots;
 use mw_stream::StreamUpdate;
-use mw_world::{BlockPos, BlockRegistry, CHUNK_SIZE};
+use mw_world::{coord, BlockPos, BlockRegistry, Coord, CHUNK_SIZE};
 
 impl VoxelGame {
     /// 玩家原地不动、镜头看向别处时（指挥视角），让 `at` 附近也加载出来；`None` 撤销。
     pub fn watch_at(&mut self, at: Option<Vec3>) {
-        let block =
-            |p: Vec3| BlockPos::new(p.x.floor() as i32, p.y.floor() as i32, p.z.floor() as i32);
+        let block = |p: Vec3| {
+            BlockPos::new(
+                p.x.floor() as Coord,
+                p.y.floor() as Coord,
+                p.z.floor() as Coord,
+            )
+        };
         self.dim.streamer.set_watch(at.map(block));
     }
 
@@ -31,7 +37,7 @@ impl VoxelGame {
             pitch: 0.,
         }
         .direction();
-        let eye = camera.eye.floor().as_ivec3();
+        let eye = cell_at(camera.eye);
         self.dim.streamer.set_facing([look.x, look.z]);
         let vel = self.player.body.vel;
         self.dim.streamer.set_motion(vel.to_array());
@@ -62,7 +68,7 @@ impl VoxelGame {
         let mut seen = 0.0;
         while seen < far {
             let p = (at + (dir * (seen + STEP)).as_dvec3()).floor().as_ivec3();
-            let chunk = BlockPos::new(p.x, p.y, p.z).chunk();
+            let chunk = BlockPos::new(coord(p.x), coord(p.y), coord(p.z)).chunk();
             if !self.dim.streamer.is_chunk_meshed(chunk) {
                 return Some(seen);
             }
@@ -95,9 +101,9 @@ impl VoxelGame {
     pub fn target_chunks(&self) -> Vec<mw_world::ChunkPos> {
         let eye = self.player.camera().eye;
         self.dim.streamer.target_chunks(BlockPos::new(
-            eye.x.floor() as i32,
-            eye.y.floor() as i32,
-            eye.z.floor() as i32,
+            eye.x.floor() as Coord,
+            eye.y.floor() as Coord,
+            eye.z.floor() as Coord,
         ))
     }
 

@@ -4,7 +4,7 @@ use crate::chests::ChestStack;
 use crate::chests_drawer::{Roster, HUB_MAX_CABINETS};
 use mw_logistics::store::ItemStore;
 use mw_logistics::Stack;
-use mw_world::BlockPos;
+use mw_world::{coord, BlockPos};
 use std::sync::TryLockError;
 
 /// 只收不出；按坐标顺序，最多连接 [`HUB_MAX_CABINETS`] 个抽屉柜。
@@ -32,7 +32,7 @@ impl ItemStore for HubStore {
                     .max((p.y - hub.y).abs())
                     .max((p.z - hub.z).abs());
                 // 推送方占着的源柜读不了，直接跳过，不能等这把锁（#2146）。
-                far <= self.reach
+                far <= coord(self.reach)
                     && match c.try_read() {
                         Ok(c) => c.cap.is_some(),
                         Err(TryLockError::Poisoned(e)) => e.into_inner().cap.is_some(),

@@ -7,13 +7,13 @@ use crate::life::{Death, VitalsView};
 use mw_player::{Camera, Hit, MiningEvent};
 use mw_scene::voxel::ChunkMesh;
 use mw_world::environment::EnvironmentView;
-use mw_world::BlockPos;
+use mw_world::{BlockPos, Coord};
 
 /// 一帧的结果，交给渲染器和界面。
 pub struct FrameOutput {
     pub camera: Camera,
     pub meshes: Vec<ChunkMesh>,
-    pub removed: Vec<[i32; 3]>,
+    pub removed: Vec<[Coord; 3]>,
     pub target: Option<Hit>,
     pub mining: MiningEvent,
     /// 手持的方块，快捷栏当前格。

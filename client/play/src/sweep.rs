@@ -6,6 +6,7 @@
 use crate::game::VoxelGame;
 use crate::game_interact::StepFrameEnv;
 use crate::survival::Survival;
+use mw_player::CellVec;
 use mw_player::{FrameInput, FrameOutput, UseAction};
 #[cfg(feature = "farm")]
 use mw_world::BlockRegistry;
@@ -95,7 +96,7 @@ impl VoxelGame {
                         mw_mod_farm::host::use_kind(&d.name, held.as_deref()).is_some()
                     });
                 if farm {
-                    self.dispatch_use_block(pos, glam::IVec3::Y, io);
+                    self.dispatch_use_block(pos, CellVec::Y, io);
                 }
             }
         }

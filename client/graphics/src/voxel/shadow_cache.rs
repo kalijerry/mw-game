@@ -1,4 +1,5 @@
 //! 阴影图脏刷新状态机：将阴影图与 `cached_light_vp` 严格绑定，防滑移与昼夜冻结。
+use super::shadow_layer::REACH;
 use glam::{Mat4, Vec3};
 
 /// 相机滞回缓冲框半宽（格）。明显大于单个阴影纹素（`128 / 2048 = 0.0625` 格），
@@ -32,7 +33,7 @@ impl Default for Rules {
         Self {
             hysteresis: HYSTERESIS_BLOCKS,
             sun_angle: SUN_ANGLE_THRESHOLD_RAD,
-            reach: super::shadow::RADIUS + 14.0,
+            reach: super::shadow::RADIUS + REACH,
             rest: 0,
             inner: 0.,
             inner_rest: 0,
@@ -71,13 +72,22 @@ impl ShadowCache {
             rules: Rules {
                 hysteresis: 8.0,
                 sun_angle: 2.0 * SUN_ANGLE_THRESHOLD_RAD,
-                reach: super::shadow::FAR.1 + 14.0,
+                reach: super::shadow::FAR.1 + REACH,
                 rest: 20,
                 inner: super::shadow::RADIUS * 0.5,
                 inner_rest: 300,
                 patience: 3,
             },
             ..Self::default()
+        }
+    }
+
+    /// 只有能进入这张图的区块变化才触发重画。低档近图比高档小。
+    pub fn set_radius(&mut self, radius: f32) {
+        let reach = radius + REACH;
+        if self.rules.reach != reach {
+            self.rules.reach = reach;
+            self.reset();
         }
     }
 

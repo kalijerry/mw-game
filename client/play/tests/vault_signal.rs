@@ -4,7 +4,7 @@ mod kit;
 use kit::run_coarse as run;
 use mw_play::{disk_for, PortUse, VoxelGame};
 use mw_stream::StreamConfig;
-use mw_world::{BlockPos, BlockRegistry};
+use mw_world::{BlockPos, BlockRegistry, Coord};
 
 #[test]
 fn the_signal_port_follows_the_stock_of_the_chosen_item() {
@@ -18,9 +18,9 @@ fn the_signal_port_follows_the_stock_of_the_chosen_item() {
     run(&mut g, 300);
     let f = g.player().body.pos;
     let base = BlockPos::new(
-        f.x.floor() as i32 + 3,
-        f.y.floor() as i32 + 6,
-        f.z.floor() as i32,
+        f.x.floor() as Coord + 3,
+        f.y.floor() as Coord + 6,
+        f.z.floor() as Coord,
     );
     let at = |dx: i32, dy: i32| base.offset([dx, dy, 0]);
     let id = |g: &VoxelGame, name: &str| g.registry().lookup(name).unwrap();

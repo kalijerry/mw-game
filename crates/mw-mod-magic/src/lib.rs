@@ -11,6 +11,7 @@ mod altar_field;
 mod altar_rites;
 mod altar_view;
 mod arm;
+mod arm_codec;
 mod base_spectra;
 mod beam;
 mod beam_view;
@@ -107,7 +108,7 @@ pub use sewing::{SewingView, SEWING_ID, SEWING_MATERIALS};
 pub use site_modules::{
     BrewCauldronModule, DistillModule, EssenceStoreModule, FlowerGeneratorModule, FurnaceModule,
     InfusionArmModule, InfusionTableModule, ResearchDeskModule, ResearchSiteModule,
-    RiteAltarModule, SlowTransmuterModule, ALTAR_BLOCK, ARM_BLOCK, BENCH_BLOCK, BREW_BLOCK,
+    RiteAltarModule, SlowTransmuterModule, ALTAR_BLOCK, ARM_BLOCKS, BENCH_BLOCK, BREW_BLOCK,
     DISTILL_BLOCK, FURNACE_BLOCK, GENERATOR_BLOCKS, PIPE_BLOCKS, PORT_BLOCKS, RESEARCH_BLOCK,
     STORE_BLOCK, TABLE_BLOCKS, TANK_BLOCKS, TRANSMUTER_BLOCK,
 };

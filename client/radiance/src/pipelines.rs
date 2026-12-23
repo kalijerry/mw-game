@@ -151,6 +151,9 @@ impl Pipelines {
 }
 
 #[cfg(test)]
+mod merge_tests;
+
+#[cfg(test)]
 mod shader_tests {
     use mw_graphics::shader_check::{unlisted, validate};
     use std::path::Path;

@@ -2,7 +2,7 @@
 
 use crate::game::VoxelGame;
 use mw_world::sim_range::SimRange;
-use mw_world::{BlockPos, ChunkPos};
+use mw_world::{coord, BlockPos, ChunkPos, Coord};
 use std::collections::BTreeSet;
 
 /// 桌面模拟距离默认值上限（区块）。
@@ -48,9 +48,10 @@ impl VoxelGame {
         }
     }
 
-    /// 设置外部强制加载区块集合（预留给加载票系统，集合内区块始终参与局部模拟）。
+    /// 设置外部强制加载区块集合（与加载票区块取并集，集合内区块始终参与局部模拟）。
     pub fn set_forced_sim_chunks(&mut self, chunks: BTreeSet<ChunkPos>) {
-        self.dim.forced_sim_chunks = chunks;
+        self.dim.manual_forced_sim_chunks = chunks;
+        self.dim.sync_ticket_sets();
     }
 
     /// 读取当前维度叠加的外部强制加载区块集合。
@@ -61,8 +62,12 @@ impl VoxelGame {
     /// 当前玩家模拟范围与外部强制加载区块的并集。
     pub fn sim_range(&self) -> SimRange {
         let p = self.player.body.pos;
-        let center =
-            BlockPos::new(p.x.floor() as i32, p.y.floor() as i32, p.z.floor() as i32).chunk();
+        let center = BlockPos::new(
+            p.x.floor() as Coord,
+            p.y.floor() as Coord,
+            p.z.floor() as Coord,
+        )
+        .chunk();
         SimRange::new(
             vec![center],
             self.simulation_distance(),
@@ -91,9 +96,10 @@ impl VoxelGame {
     }
 
     /// 玩家周围加载到多低（方块）。更低的地面没有真方块，要由远景画。
-    pub fn loaded_floor(&self) -> i32 {
-        let here = self.player.body.pos.y.floor() as i32;
-        let layer = here.div_euclid(mw_world::CHUNK_SIZE) - self.dim.streamer.view_radii().1;
-        layer * mw_world::CHUNK_SIZE
+    pub fn loaded_floor(&self) -> Coord {
+        let here = self.player.body.pos.y.floor() as Coord;
+        let layer =
+            here.div_euclid(coord(mw_world::CHUNK_SIZE)) - coord(self.dim.streamer.view_radii().1);
+        layer * coord(mw_world::CHUNK_SIZE)
     }
 }

@@ -237,6 +237,7 @@ impl Sequence {
             eye_tile: palette::EYES,
             skin: None,
             creature: None,
+            arrow: None,
             anim: Default::default(),
             tip: Default::default(),
             block_light: 0,

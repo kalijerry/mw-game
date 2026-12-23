@@ -37,6 +37,9 @@ impl FactoryState {
         if let Some(lifting) = self.seaport.motion(pos) {
             return if lifting { Motion::Run } else { Motion::Idle };
         }
+        if let Some(busy) = self.launch.motion(pos) {
+            return if busy { Motion::Run } else { Motion::Idle };
+        }
         match self.industry.shop.diagnose(pos) {
             Some(D::Running) => Motion::Run,
             Some(D::OutputBlocked(_) | D::FluidBlocked(_) | D::TankOccupied(_) | D::TierTooLow) => {

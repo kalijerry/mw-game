@@ -186,8 +186,12 @@ impl Module for FurnaceModule {
     }
 }
 
-/// 注谐机械臂方块。
-pub const ARM_BLOCK: &str = "base:infusion_arm_t1";
+/// 一至三级注谐机械臂方块，放置参数依次为 `1`、`2`、`3`。
+pub const ARM_BLOCKS: [&str; 3] = [
+    "base:infusion_arm_t1",
+    "base:infusion_arm_t2",
+    "base:infusion_arm_t3",
+];
 
 /// 注谐机械臂站点模块，供站点宿主装入。
 pub struct InfusionArmModule;
@@ -198,7 +202,7 @@ impl Module for InfusionArmModule {
     fn build(&self, b: &mut Builder) -> Result<(), BuildError> {
         let reg = b.registry();
         reg.kind("block");
-        reg.ids("block", [ARM_BLOCK.to_owned()])?;
+        reg.ids("block", ARM_BLOCKS.map(str::to_owned))?;
         b.system(mw_runtime::sites::Sites::<crate::InfusionArm>::new(
             b.seed(),
         ))

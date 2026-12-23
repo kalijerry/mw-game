@@ -26,7 +26,7 @@ fn root(name: &str) -> PathBuf {
 }
 
 fn feet_cell(game: &VoxelGame) -> BlockPos {
-    let f = game.player().body.pos.floor().as_ivec3();
+    let f = mw_player::cell_at(game.player().body.pos);
     BlockPos::new(f.x, f.y - 2, f.z)
 }
 

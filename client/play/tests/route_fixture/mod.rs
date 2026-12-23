@@ -6,7 +6,7 @@ use mw_logistics::store::ItemStore;
 use mw_logistics::Stack;
 use mw_machine::{register_machine_blocks, Dropped};
 use mw_play::{Conduits, Containers, Industry};
-use mw_world::{BlockPos, BlockRegistry, Chunk, ChunkPos, Registry, World, AIR};
+use mw_world::{coord, BlockPos, BlockRegistry, Chunk, ChunkPos, Registry, World, AIR};
 
 pub struct Fx {
     pub reg: Registry,
@@ -17,7 +17,7 @@ pub struct Fx {
 }
 
 pub fn at(x: i32, z: i32) -> BlockPos {
-    BlockPos::new(x, 1, z)
+    BlockPos::new(coord(x), 1, coord(z))
 }
 
 /// 清单：位置与方块名。节点要贴着自己的容器，管把节点连起来。
