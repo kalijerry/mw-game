@@ -41,6 +41,7 @@ fn add_plain(blocks: &mut Registry) -> Result<()> {
         "glass",
         "chest",
         "furnace",
+        "hopper",
     ];
     for name in plain.map(|n| format!("base:{n}")) {
         if blocks.lookup(&name).is_some() {
@@ -134,11 +135,6 @@ pub fn write_save(
     }
     let meta = WorldMeta {
         spawn: Some(spawn),
-        records: [(
-            "items.names".into(),
-            "base:planks,base:cobble,base:copper_ore".into(),
-        )]
-        .into(),
         ..WorldMeta::default()
     };
     let mut store = DirStore::create_generational(dir, blocks, meta)?;
