@@ -6,12 +6,12 @@
 #![cfg(feature = "factory")]
 mod kit;
 use kit::pack_models;
-use mw_play::VoxelGame;
+use mw_play::{PackConfig, VoxelGame};
 use mw_stream::StreamConfig;
 use mw_world::walk::{is_barrier, raise_barrier, walk_boxes};
 use mw_world::{
     selection_boxes, Aabb, Arms, BlockDef, BlockId, BlockPos, BlockRegistry, Chunk, ChunkPos,
-    PartBox, PartsShape, Shape, Tilt, World,
+    ChunkSource, PartBox, PartsShape, Shape, Tilt, World,
 };
 use std::collections::BTreeMap;
 use std::sync::Arc;
@@ -25,6 +25,18 @@ const LINKS: &str = concat!(
     "/../../network/src/authority/block_table/walk_links.txt"
 );
 
+/// 什么区块也不给的远端来源：这里只要注册表。
+struct NoChunks;
+
+impl ChunkSource for NoChunks {
+    fn generate(&self, _: ChunkPos) -> Chunk {
+        Chunk::default()
+    }
+    fn try_generate(&self, _: ChunkPos) -> Option<Chunk> {
+        None
+    }
+}
+
 fn open() -> VoxelGame {
     let cfg = StreamConfig {
         radius_h: 2,
@@ -32,7 +44,8 @@ fn open() -> VoxelGame {
         threads: 2,
         ..StreamConfig::default()
     };
-    VoxelGame::open_with(&pack_models(), None, 7, cfg).unwrap()
+    let (source, packs) = (Arc::new(NoChunks), PackConfig::default());
+    VoxelGame::open_remote(&pack_models(), source, glam::Vec3::ZERO, cfg, packs).unwrap()
 }
 
 fn fmt_boxes(boxes: &[Aabb]) -> String {

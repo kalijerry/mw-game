@@ -1,18 +1,16 @@
-//! 单机水平边界拦截、提示节流、非法传送与 `/setblock` 统一上限测试。
-
-#[allow(dead_code)]
-mod common;
-use common::cfg;
+//! 水平世界边界：拦截、提示节流、非法传送与放方块的统一上限。
+use super::{world, World};
 use glam::Vec3;
-use mw_play::VoxelGame;
-use mw_player::CellVec;
-use mw_player::FrameInput;
+use mw_player::{CellVec, FrameInput};
 use mw_world::{Coord, HORIZONTAL_LIMIT, HORIZONTAL_LIMIT_F32};
 
 #[test]
 fn player_crossing_horizontal_boundary_is_clamped_and_hinted_without_spam() {
-    let mut g = VoxelGame::new(7, cfg()).unwrap();
+    let World {
+        bench: mut b, _tmp, ..
+    } = world(7);
     let limit_text = HORIZONTAL_LIMIT.to_string();
+    let g = &mut b.game;
 
     g.player_mut().body.pos = Vec3::new(HORIZONTAL_LIMIT_F32 + 10_000.0, 64.0, 0.0).as_dvec3();
     g.player_mut().body.vel = Vec3::new(50.0, 0.0, 0.0);
@@ -38,7 +36,10 @@ fn player_crossing_horizontal_boundary_is_clamped_and_hinted_without_spam() {
 
 #[test]
 fn invalid_teleports_do_not_move_player_or_panic() {
-    let mut g = VoxelGame::new(7, cfg()).unwrap();
+    let World {
+        bench: mut b, _tmp, ..
+    } = world(7);
+    let g = &mut b.game;
     let before = g.player().body.pos;
     for bad in [
         Vec3::new(1e30, 64.0, 0.0),
@@ -63,16 +64,20 @@ fn invalid_teleports_do_not_move_player_or_panic() {
 
 #[test]
 fn setblock_uses_unified_horizontal_limit() {
-    let mut g = VoxelGame::new(7, cfg()).unwrap();
+    let World {
+        bench: mut b, _tmp, ..
+    } = world(7);
     // 超过旧 3000 万限制但在 HORIZONTAL_LIMIT 内，应报未加载而不是越界。
-    let err_far = g
+    let err_far = b
+        .game
         .set_block_checked(CellVec::new(40_000_000, 64, 0), "stone")
         .unwrap_err();
     assert!(
         err_far.contains("加载") || err_far.to_ascii_lowercase().contains("loaded"),
         "超过旧 3000 万上限但在统一上限内应走未加载错误：{err_far}"
     );
-    let err_oob = g
+    let err_oob = b
+        .game
         .set_block_checked(CellVec::new(Coord::MIN, 64, 0), "stone")
         .unwrap_err();
     assert!(
