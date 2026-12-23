@@ -44,6 +44,7 @@ impl VaultScreen {
             hover(jobs),
             false,
         );
+        self.draw_dispatch_button(out);
         for i in 0..COLS * VISIBLE_ROWS {
             let r = self.cell_rect(i);
             well(out, r, hover(r) && self.row_at(i).is_some());
@@ -55,10 +56,11 @@ impl VaultScreen {
         self.draw_disks(out);
         self.draw_craft(items, out);
         self.draw_bag(items, player, out);
-        if player.cursor.0.is_none() {
+        if player.cursor.0.is_none() && !self.dispatch_modal_open() {
             self.draw_tip(items, out);
         }
         self.draw_held(items, player, out);
+        self.draw_dispatch_modal(items, out);
     }
 
     /// 标题栏右侧的盘占用；没有盘或盘满了用警示色。
@@ -128,7 +130,7 @@ impl VaultScreen {
 
     fn draw_tip(&self, items: &ItemRegistry, out: &mut DrawList) {
         let (x, y) = self.pointer;
-        if self.craft_tip(items, out) {
+        if self.craft_tip(items, out) || self.draw_dispatch_tip(out) {
             return;
         }
         if self.side_rect(JOBS_BUTTON).contains(x, y) {

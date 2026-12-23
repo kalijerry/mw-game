@@ -1,5 +1,6 @@
 //! 联机终端页：内容来自服务端，取出和存入只发命令，背包以服务端回来的为准。
 
+mod craft;
 mod disk;
 mod order;
 mod pages;
@@ -29,6 +30,8 @@ pub(crate) struct OnlineTerminal {
     ops: Vec<([Coord; 3], VaultOp)>,
     /// 等着服务端算的下单计划。
     plan: Option<PlanAsk>,
+    /// BOM 多目标派单预演队列。
+    dispatch: Option<craft::RemoteDispatchState>,
     /// 要尽快再问一次。
     refresh: bool,
     /// 终端动作产生的本地提示（例如缺少空桶、液体不支持装桶）。
@@ -160,6 +163,7 @@ impl VoxelUi {
         ) {
             self.online_terminal.open = None;
             self.online_terminal.plan = None;
+            self.online_terminal.dispatch = None;
         }
         self.online_terminal.open.as_ref().map(|o| o.0)
     }
@@ -192,13 +196,19 @@ impl VoxelUi {
             let f = all();
             let capacity = self.ui.player().inv.len();
             self.ui.ui.open_vault(shown(game, &view, &f), capacity);
+            let (stock, craftables) = craft::remote_catalog(game, &view);
+            self.ui.ui.set_vault_catalog(stock, craftables);
             self.ui.ui.set_vault_disks(super::disk_bar(view.disks));
             self.online_terminal.open = Some((pos, f, view));
             self.ui.notify(UiAction::Opened);
         } else if let Some((_, f, old)) = self.online_terminal.open.as_mut() {
             self.ui.ui.set_vault_rows(shown(game, &view, f));
+            let (stock, craftables) = craft::remote_catalog(game, &view);
+            self.ui.ui.set_vault_catalog(stock, craftables);
             self.ui.ui.set_vault_disks(super::disk_bar(view.disks));
             *old = view;
+            self.refresh_online_craft_preview(game);
+            self.advance_remote_dispatch_plan(game);
             self.update_remote_page(game);
             self.show_remote_order(game);
         }
@@ -210,7 +220,7 @@ impl VoxelUi {
             return false;
         };
         let at = [pos.x, pos.y, pos.z];
-        if self.online_page_action(game, at, action) {
+        if self.online_page_action(game, at, action) || self.online_craft_action(game, at, action) {
             return true;
         }
         match action {
@@ -277,5 +287,7 @@ impl VoxelUi {
     }
 }
 
+#[cfg(test)]
+mod craft_tests;
 #[cfg(test)]
 mod tests;

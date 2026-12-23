@@ -111,6 +111,9 @@ impl Play {
             | UiAction::VaultPutCursor { .. }
             | UiAction::VaultPattern(_)
             | UiAction::VaultCraft { .. }
+            | UiAction::VaultChainCraft { .. }
+            | UiAction::VaultOrderDispatchPlan { .. }
+            | UiAction::VaultOrderDispatchConfirm { .. }
             | UiAction::PatternEdit(_)
             | UiAction::PatternWrite(_)
             | UiAction::PatternTake { .. }

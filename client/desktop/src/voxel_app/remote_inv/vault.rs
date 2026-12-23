@@ -33,7 +33,10 @@ pub(super) fn forward(session: &NetSession, vui: &mut VoxelUi, inv: &mut RemoteI
     // 直接存光标上那堆的命令除外。
     if ops.iter().any(|(_, op)| match op {
         VaultOp::Put { slot, .. } => *slot != VAULT_CURSOR,
-        VaultOp::TakeFluid { .. } | VaultOp::Gear(_) => true,
+        VaultOp::TakeFluid { .. }
+        | VaultOp::Gear(_)
+        | VaultOp::Craft { .. }
+        | VaultOp::ChainCraft { .. } => true,
         _ => false,
     }) {
         if let Some(key) = session.send(SessionCmd::GridClear) {

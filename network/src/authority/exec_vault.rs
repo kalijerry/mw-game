@@ -3,6 +3,10 @@
 //! 与工厂窗口命令同一套顺序：先核对，写交接日志，再提交；提交不成作废日志并整条拒绝。
 //! 存取的一条日志含玩家域与库网两部分。回执的修订是提交后的库网修订。
 
+mod craft;
+mod helpers;
+
+use self::helpers::{fill_carried, gear_ops, may_cut};
 use super::command::{AuthorityCommand, CommandReceipt};
 use super::handoff::Ledger;
 use super::state::AuthorityState;
@@ -12,8 +16,7 @@ use mw_journal::Handoff;
 use mw_mod_player::{Op, PlayerStage};
 use mw_runtime::action::ResKey;
 use mw_session::{Digest, OpId, PlayerId};
-use mw_vault_host::{BagMove, Carried, GearOp, VaultOp};
-use mw_vault_host::{EMPTY_BUCKET, VAULT_CURSOR};
+use mw_vault_host::{GearOp, VaultOp, EMPTY_BUCKET, VAULT_CURSOR};
 
 /// 已通过票据与会话准入的库网命令。拒绝时状态未变，结论封存为未执行。
 pub(super) fn run_vault_cmd(
@@ -63,10 +66,14 @@ fn run(
     if !super::vault_reach::reaches(st, player, *pos) {
         bail!("终端够不着");
     }
-    // 经随身终端动货要有电，做成了才扣。
+    // 经随身终端动货或合成要有电，做成了才扣。
     let remote = matches!(
         action,
-        VaultOp::Take { .. } | VaultOp::Put { .. } | VaultOp::TakeFluid { .. }
+        VaultOp::Take { .. }
+            | VaultOp::Put { .. }
+            | VaultOp::TakeFluid { .. }
+            | VaultOp::Craft { .. }
+            | VaultOp::ChainCraft { .. }
     ) && super::vault_reach::only_by_pocket(st, player, *pos);
     if remote
         && !st
@@ -75,6 +82,9 @@ fn run(
             .is_some_and(|f| f.vault_charged(player.0))
     {
         bail!("随身终端没电了，到终端跟前右键一次充满");
+    }
+    if matches!(action, VaultOp::Craft { .. } | VaultOp::ChainCraft { .. }) {
+        return craft::run_craft(st, (player, op, digest), cmd, remote, now);
     }
     let action = &fill_carried(st, player, action)?;
     let host = st
@@ -137,12 +147,15 @@ fn run(
     }
     if let VaultOp::CutFace { .. } = action {
         let cut = st.factory.as_ref().is_some_and(|f| f.vault_cut(*pos) != 0);
-        let line = if cut {
-            "已断开这一面"
-        } else {
-            "已接回这一面"
-        };
-        st.chat.tell(player, line.into())?;
+        st.chat.tell(
+            player,
+            if cut {
+                "已断开这一面"
+            } else {
+                "已接回这一面"
+            }
+            .into(),
+        )?;
     }
     if let VaultOp::Gear(GearOp::BulkLock { item }) = action {
         let line = match item.as_deref() {
@@ -156,81 +169,6 @@ fn run(
         st.chat.tell(player, line)?;
     }
     Ok(receipt)
-}
-
-/// 断面是改动世界里的线缆：要拿着库网扳手，并且这里许他改。
-fn may_cut(
-    st: &mut AuthorityState,
-    ticket: &[u8; 32],
-    player: PlayerId,
-    pos: [Coord; 3],
-) -> Result<()> {
-    let held = st.players.core(player).and_then(|c| c.active().held());
-    let wrench =
-        held.is_some_and(|h| st.players.registry().get(h.item).key == mw_vault_host::tools::WRENCH);
-    anyhow::ensure!(wrench, "要拿着库网扳手");
-    let chunk = super::command::chunk_of_block(&pos);
-    st.grants
-        .can_edit(ticket, chunk)
-        .ok_or_else(|| anyhow!("chunk access denied"))?;
-    anyhow::ensure!(st.claims_allow_edit(player, pos), "claim permission denied");
-    // 刚放下的线缆要先收进工厂镜像。
-    st.sync_factory()
-}
-
-fn key(c: Carried) -> ResKey {
-    ResKey::new(c.item, c.data)
-}
-
-/// 一件进、一件出合成一次背包操作，这样腾出的格子能接住换回来的东西。
-/// 只收不交时逐件发放（机柜里拆下的服务器有好几件）。
-fn gear_ops(moved: BagMove) -> Vec<Op> {
-    let BagMove { take, mut give } = moved;
-    let Some((slot, take)) = take else {
-        return give
-            .into_iter()
-            .map(|c| Op::Give {
-                key: key(c),
-                count: 1,
-            })
-            .collect();
-    };
-    vec![match give.pop() {
-        Some(back) => Op::Exchange {
-            slot: Some(slot),
-            key: key(take),
-            returned: vec![key(back)],
-        },
-        None => Op::TakeSlot {
-            slot,
-            key: key(take),
-            count: 1,
-        },
-    }]
-}
-
-/// 插盘、放卡和点机柜：物品内容以服务端背包那一格为准，客户端给的一概不用。
-fn fill_carried(st: &AuthorityState, player: PlayerId, action: &VaultOp) -> Result<VaultOp> {
-    let mut out = action.clone();
-    let (slot, to) = match &mut out {
-        VaultOp::Gear(GearOp::RackInsert { slot, disk, .. }) => (*slot, disk),
-        VaultOp::Gear(GearOp::CardInsert { slot, stack, .. }) => (*slot, stack),
-        VaultOp::Gear(GearOp::CabinetClick { slot, part, .. }) => {
-            // 空格就是空手。
-            let held = slot.and_then(|s| st.players.held_in(player, s));
-            if held.is_none() {
-                *slot = None;
-            }
-            *part = held.unwrap_or_default();
-            return Ok(out);
-        }
-        _ => return Ok(out),
-    };
-    *to = st
-        .players
-        .held_in(player, slot)
-        .ok_or_else(|| anyhow!("那一格是空的"))?;
-    Ok(out)
 }
 
 /// 存取时背包一侧的差量；订单操作不动背包。放不下、格里不是这种物品或数量不够都拒绝。
@@ -275,7 +213,9 @@ fn bag_stage(
             key: plain(item),
             count: *qty,
         },
-        VaultOp::Draw { .. } => bail!("成批取料只由工程单位发起"),
+        VaultOp::Draw { .. } | VaultOp::Craft { .. } | VaultOp::ChainCraft { .. } => {
+            bail!("不支持经背包差量通道执行")
+        }
         VaultOp::OrderStart { .. }
         | VaultOp::OrderCancel { .. }
         | VaultOp::Keep { .. }

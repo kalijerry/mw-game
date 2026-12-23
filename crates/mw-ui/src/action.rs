@@ -70,6 +70,21 @@ pub enum UiAction {
         pattern: [Option<u32>; 9],
         all: bool,
     },
+    /// 库网终端内自底向上一键连锁合成（单机与联机统一经稳定 `recipe_id` 派发）。
+    VaultChainCraft {
+        steps: Vec<(String, u32)>,
+        pull_player: bool,
+    },
+    /// 库网终端 BOM 一键派单预演：请求宿主对目标列表调用 `mw-vault::plan::expand` 核对原料与工位。
+    VaultOrderDispatchPlan {
+        targets: Vec<(String, u64)>,
+        local_steps: Vec<(String, u32)>,
+        missing_patterns: Vec<String>,
+    },
+    /// 玩家在库网终端预演弹窗确认后，批量提交 `OrderStart` 启动工单。
+    VaultOrderDispatchConfirm {
+        targets: Vec<(String, u64)>,
+    },
     /// 编码终端的摆放变了：外壳据此算出合成成品。
     PatternEdit(Box<crate::pattern_screen::PatternCells>),
     /// 把摆好的内容写成一张工艺卡。

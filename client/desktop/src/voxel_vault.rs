@@ -2,6 +2,7 @@
 //!
 //! 界面只交出意图，这里借游戏的终端入口执行，再把新条目换给界面。
 
+mod dispatch;
 mod fluid;
 mod online;
 
@@ -112,6 +113,7 @@ impl VoxelUi {
         };
         let capacity = self.ui.player().inv.len();
         self.ui.ui.open_vault(rows(lines), capacity);
+        self.sync_local_vault_catalog(game, pos);
         self.ui
             .ui
             .set_vault_disks(disk_bar(game.vault_disk_use(pos)));
@@ -127,12 +129,17 @@ impl VoxelUi {
         match game.vault_lines(pos, f) {
             Some(lines) => {
                 self.ui.ui.set_vault_rows(rows(lines));
+                self.sync_local_vault_catalog(game, pos);
                 self.ui
                     .ui
                     .set_vault_disks(disk_bar(game.vault_disk_use(pos)));
-                // 库存变了，合成区的“材料够不够”也要重算。
-                if let mw_ui::Screen::Vault(s) = &self.ui.ui.screen {
-                    let preview = game.vault_craft_preview(pos, &s.pattern());
+                // 库存变了，合成区的“材料够不够”也要重算（联合库网 + 背包）。
+                let pat = match &self.ui.ui.screen {
+                    mw_ui::Screen::Vault(s) => Some(s.pattern()),
+                    _ => None,
+                };
+                if let Some(pat) = pat {
+                    let preview = game.vault_craft_preview_with_player(pos, &pat, self.ui.player());
                     self.ui
                         .ui
                         .set_vault_preview(preview.map(|p| mw_ui::VaultPreview {
@@ -214,16 +221,31 @@ impl VoxelUi {
             // 摆放变了：下面的刷新会重算成品预览。
             UiAction::VaultPattern(_) => {}
             UiAction::VaultCraft { pattern, all } => {
-                if let Some(made) = game.vault_craft(pos, pattern, *all) {
-                    let rest = self.ui.with_survival(|s| s.give_all([made]));
-                    // 背包放不下的退回网络，网络也满了才丢在地上。
-                    for st in rest {
-                        let put = game.vault_put_item(pos, st.item.0, st.count);
-                        if put < st.count {
-                            game.throw_stack(ItemStack::new(st.item, st.count - put));
-                        }
+                if let Some(rid) = game.vault_recipe_for_pattern(pattern) {
+                    let batches = if *all {
+                        game.vault_max_craft_batches(pos, &rid, self.ui.player(), true)
+                    } else {
+                        1
+                    };
+                    if batches > 0 {
+                        let _ = self.ui.with_survival(|s| {
+                            game.vault_craft_steps(pos, &[(rid, batches)], s.inv, true)
+                        });
                     }
                 }
+            }
+            UiAction::VaultChainCraft { steps, pull_player } => {
+                let _ = self
+                    .ui
+                    .with_survival(|s| game.vault_craft_steps(pos, steps, s.inv, *pull_player));
+            }
+            UiAction::VaultOrderDispatchPlan {
+                targets,
+                local_steps,
+                missing_patterns,
+            } => self.plan_local_dispatch(game, pos, targets, local_steps, missing_patterns),
+            UiAction::VaultOrderDispatchConfirm { targets } => {
+                self.confirm_local_dispatch(game, pos, targets);
             }
             _ => return,
         }

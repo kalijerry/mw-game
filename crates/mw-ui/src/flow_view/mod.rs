@@ -13,7 +13,7 @@ mod picker;
 #[cfg(test)]
 mod tests;
 
-use std::collections::{HashMap, HashSet};
+use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
 use std::rc::Rc;
 
 use mw_items::bom::{solve_targets, BomOptions, BomSummary, BomTarget, IngredientPool};
@@ -60,6 +60,10 @@ pub struct FlowView {
     pointer: (f32, f32),
     drag: Option<(f32, f32)>,
     pending_chain: Option<mw_items::craft_plan::ChainModeKind>,
+    vault_patterns: Option<BTreeSet<String>>,
+    vault_stock: BTreeMap<String, u64>,
+    dispatch_count: usize,
+    pending_dispatch: bool,
     sounds: Vec<UiSound>,
 }
 
@@ -102,6 +106,10 @@ impl FlowView {
             pointer: (-1.0, -1.0),
             drag: None,
             pending_chain: None,
+            vault_patterns: None,
+            vault_stock: BTreeMap::new(),
+            dispatch_count: 0,
+            pending_dispatch: false,
             sounds: Vec::new(),
         })
     }
@@ -125,21 +133,6 @@ impl FlowView {
     /// 注入外部完整多源库存池快照（背包 + 行囊 + 容器 + 库网）。
     pub fn set_pool(&mut self, pool: Option<IngredientPool>) {
         self.pool_override = pool;
-    }
-
-    /// 当前视图模式（树状图或扁平 BOM）。
-    pub fn view_mode(&self) -> ViewMode {
-        self.view_mode
-    }
-
-    /// 是否开启“复用已有中间品”。
-    pub fn reuse_held(&self) -> bool {
-        self.reuse_held
-    }
-
-    /// 取出并清空流程图产生的界面音效事件。
-    pub fn take_sounds(&mut self) -> Vec<UiSound> {
-        std::mem::take(&mut self.sounds)
     }
 
     /// 手柄/键盘无修饰键导航：切换树状/BOM 视图、调整数量、滚动与缩放。
