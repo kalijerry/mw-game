@@ -12,7 +12,11 @@ static KEPT: Mutex<Vec<Kept>> = Mutex::new(Vec::new());
 pub(super) fn registry(names: &[String]) -> Result<Arc<Registry>> {
     let mut kept = KEPT.lock().unwrap_or_else(PoisonError::into_inner);
     kept.retain(|k| k.1.strong_count() > 0);
-    if let Some(same) = kept.iter().find(|k| k.0 == names).and_then(|k| k.1.upgrade()) {
+    if let Some(same) = kept
+        .iter()
+        .find(|k| k.0 == names)
+        .and_then(|k| k.1.upgrade())
+    {
         return Ok(same);
     }
     let made = Arc::new(crate::save_read::block_registry(

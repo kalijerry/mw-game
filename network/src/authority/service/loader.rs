@@ -108,8 +108,9 @@ impl Loader {
                 }
             }
         }
-        let site_ids = crate::authority::frontier_loot::collect_site_ids(&mut original, registry.as_ref())
-            .map_err(anyhow::Error::msg)?;
+        let site_ids =
+            crate::authority::frontier_loot::collect_site_ids(&mut original, registry.as_ref())
+                .map_err(anyhow::Error::msg)?;
         let mut remap = Vec::new();
         for i in 0..original.len() {
             let name = &original
