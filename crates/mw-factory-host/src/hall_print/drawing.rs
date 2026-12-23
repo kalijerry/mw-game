@@ -68,6 +68,7 @@ const fn drawn(
         terminal,
         last,
         shell: |_| "plant_wall",
+        rooms: None,
         fixtures: &[],
     }
 }

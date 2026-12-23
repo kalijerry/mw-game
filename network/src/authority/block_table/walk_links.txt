@@ -115,6 +115,8 @@ link	base:air_riveter_t4	3ff
 link	base:air_separator_t2	3ff
 link	base:air_separator_t3	3ff
 link	base:air_separator_t4	3ff
+link	base:air_shower	3ff
+link	base:air_shower_open	3ff
 link	base:air_sprayer_t4	3ff
 link	base:air_stretcher_t4	3ff
 link	base:air_tail_jig_t4	3ff
@@ -546,9 +548,11 @@ link	base:chest_vacuum	c00003ff
 link	base:chimney	c00003ff
 link	base:claim_boundary	c00003ff
 link	base:clay	c0000000
+link	base:cleanroom_ceiling	c00003ff
 link	base:cleanroom_door	3ff
 link	base:cleanroom_door_open	3ff
 link	base:cleanroom_panel	c00003ff
+link	base:cleanroom_wall	c00003ff
 link	base:climate_hood_humid_down_t2	c00003ff
 link	base:climate_hood_humid_up_t2	c00003ff
 link	base:climate_hood_temp_down_t2	c00003ff
@@ -1249,7 +1253,11 @@ link	base:plant_exhaust	c00003ff
 link	base:plant_filter_t1	c00003ff
 link	base:plant_filter_t2	c00003ff
 link	base:plant_filter_t3	c00003ff
+link	base:plant_filter_yellow	c00003ff
 link	base:plant_furnace	3ff
+link	base:plant_gauge	c00003ff
+link	base:plant_gauge_lit	c00003ff
+link	base:plant_gauge_ready	c00003ff
 link	base:plant_glass	800003ff
 link	base:plant_housing	c00003ff
 link	base:plant_hvac	c00003ff
@@ -1985,3 +1993,7 @@ link	base:works_ladle_furnace	3ff
 link	base:works_skip_hoist	3ff
 link	base:works_slab_caster	3ff
 link	base:works_slab_cutter	3ff
+link	base:yellowroom_ceiling	c00003ff
+link	base:yellowroom_floor	c00003ff
+link	base:yellowroom_wall	c00003ff
+link	base:yellowroom_window	800003ff

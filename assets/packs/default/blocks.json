@@ -131,6 +131,109 @@
       "model": "faces",
       "rig": "cold_box"
     },
+    "base:air_shower": {
+      "emission": 0.35,
+      "faces": {
+        "all": "air_shower_closed"
+      },
+      "feature": "factory",
+      "model": "faces",
+      "parts": {
+        "boxes": [
+          {
+            "faces": {
+              "all": "cleanroom_wall",
+              "east": "air_shower_open"
+            },
+            "from": [
+              0,
+              0,
+              0
+            ],
+            "to": [
+              2,
+              16,
+              16
+            ]
+          },
+          {
+            "faces": {
+              "all": "cleanroom_wall",
+              "west": "air_shower_open"
+            },
+            "from": [
+              14,
+              0,
+              0
+            ],
+            "to": [
+              16,
+              16,
+              16
+            ]
+          },
+          {
+            "faces": {
+              "all": "air_shower_closed"
+            },
+            "from": [
+              2,
+              0,
+              6
+            ],
+            "to": [
+              14,
+              16,
+              10
+            ]
+          }
+        ]
+      }
+    },
+    "base:air_shower_open": {
+      "emission": 0.35,
+      "faces": {
+        "all": "air_shower_closed"
+      },
+      "feature": "factory",
+      "model": "faces",
+      "parts": {
+        "boxes": [
+          {
+            "faces": {
+              "all": "cleanroom_wall",
+              "east": "air_shower_active"
+            },
+            "from": [
+              0,
+              0,
+              0
+            ],
+            "to": [
+              2,
+              16,
+              16
+            ]
+          },
+          {
+            "faces": {
+              "all": "cleanroom_wall",
+              "west": "air_shower_active"
+            },
+            "from": [
+              14,
+              0,
+              0
+            ],
+            "to": [
+              16,
+              16,
+              16
+            ]
+          }
+        ]
+      }
+    },
     "base:air_sprayer_t4": {
       "emission": 0.35,
       "faces": {
@@ -8456,6 +8559,19 @@
       },
       "model": "faces"
     },
+    "base:cleanroom_ceiling": {
+      "faces": {
+        "down": "cleanroom_ceiling",
+        "front": "cleanroom_wall",
+        "side": "cleanroom_wall",
+        "up": "cleanroom_wall"
+      },
+      "light": {
+        "color": "#e0f4ff",
+        "level": 14
+      },
+      "model": "faces"
+    },
     "base:cleanroom_door": {
       "emission": 0.35,
       "faces": {
@@ -8530,6 +8646,12 @@
     "base:cleanroom_panel": {
       "faces": {
         "all": "tech_pearl_shell_frost"
+      },
+      "model": "faces"
+    },
+    "base:cleanroom_wall": {
+      "faces": {
+        "all": "cleanroom_wall"
       },
       "model": "faces"
     },
@@ -24079,52 +24201,57 @@
       "rig": "plant_cooler"
     },
     "base:plant_esd_floor": {
-      "emission": 0.35,
       "faces": {
-        "down": "tech_hull_top",
-        "front": "tech_hull_machine_grid_steel",
-        "side": "tech_hull_machine_grid_steel",
-        "up": "tech_hull_top"
+        "all": "cleanroom_esd_floor"
       },
       "model": "faces"
     },
     "base:plant_exhaust": {
-      "emission": 0.35,
       "faces": {
-        "down": "tech_hull_top",
-        "front": "tech_hull_port_wind_steel",
-        "side": "tech_hull_port_wind_steel",
-        "up": "tech_hull_top"
+        "all": "exhaust_vent"
       },
       "model": "faces"
     },
     "base:plant_filter_t1": {
       "emission": 0.35,
       "faces": {
-        "down": "tech_hull_top_t1",
-        "front": "tech_hull_port_filter_violet_t1",
-        "side": "tech_hull_port_filter_violet_t1",
-        "up": "tech_hull_top_t1"
+        "down": "filter_t1_active",
+        "front": "filter_t1",
+        "side": "filter_t1",
+        "up": "cleanroom_wall"
       },
       "model": "faces"
     },
     "base:plant_filter_t2": {
       "emission": 0.35,
       "faces": {
-        "down": "tech_hull_top_t2",
-        "front": "tech_hull_port_filter_violet_t2",
-        "side": "tech_hull_port_filter_violet_t2",
-        "up": "tech_hull_top_t2"
+        "down": "filter_t2_active",
+        "front": "filter_t2",
+        "side": "filter_t2",
+        "up": "cleanroom_wall"
       },
       "model": "faces"
     },
     "base:plant_filter_t3": {
       "emission": 0.35,
       "faces": {
-        "down": "tech_hull_top_t3",
-        "front": "tech_hull_port_filter_violet_t3",
-        "side": "tech_hull_port_filter_violet_t3",
-        "up": "tech_hull_top_t3"
+        "down": "filter_t3_active",
+        "front": "filter_t3",
+        "side": "filter_t3",
+        "up": "cleanroom_wall"
+      },
+      "model": "faces"
+    },
+    "base:plant_filter_yellow": {
+      "faces": {
+        "down": "yellowroom_filter_active",
+        "front": "yellowroom_wall",
+        "side": "yellowroom_wall",
+        "up": "yellowroom_wall"
+      },
+      "light": {
+        "color": "#ffc454",
+        "level": 7
       },
       "model": "faces"
     },
@@ -24138,6 +24265,42 @@
       },
       "model": "faces",
       "rig": "plant_furnace"
+    },
+    "base:plant_gauge": {
+      "emission": 0.35,
+      "faces": {
+        "down": "cleanroom_wall",
+        "front": "pressure_ind_warn",
+        "side": "pressure_ind_warn",
+        "up": "cleanroom_wall"
+      },
+      "model": "faces"
+    },
+    "base:plant_gauge_lit": {
+      "faces": {
+        "down": "cleanroom_wall",
+        "front": "pressure_ind_ok",
+        "side": "pressure_ind_ok",
+        "up": "cleanroom_wall"
+      },
+      "light": {
+        "color": "#60ff96",
+        "level": 4
+      },
+      "model": "faces"
+    },
+    "base:plant_gauge_ready": {
+      "faces": {
+        "down": "cleanroom_wall",
+        "front": "pressure_ind_warn",
+        "side": "pressure_ind_warn",
+        "up": "cleanroom_wall"
+      },
+      "light": {
+        "color": "#ff564a",
+        "level": 4
+      },
+      "model": "faces"
     },
     "base:plant_glass": {
       "faces": {
@@ -52609,6 +52772,38 @@
       },
       "model": "faces",
       "rig": "works_slab_cutter"
+    },
+    "base:yellowroom_ceiling": {
+      "faces": {
+        "down": "yellowroom_ceiling",
+        "front": "yellowroom_wall",
+        "side": "yellowroom_wall",
+        "up": "yellowroom_wall"
+      },
+      "light": {
+        "color": "#ffc454",
+        "level": 14
+      },
+      "model": "faces"
+    },
+    "base:yellowroom_floor": {
+      "faces": {
+        "all": "yellowroom_esd_floor"
+      },
+      "model": "faces"
+    },
+    "base:yellowroom_wall": {
+      "faces": {
+        "all": "yellowroom_wall"
+      },
+      "model": "faces"
+    },
+    "base:yellowroom_window": {
+      "faces": {
+        "all": "yellowroom_uv_window"
+      },
+      "model": "faces",
+      "render": "translucent"
     }
   }
 }

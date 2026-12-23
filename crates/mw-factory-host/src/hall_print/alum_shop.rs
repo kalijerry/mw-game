@@ -9,6 +9,7 @@ pub(super) const ALUM_SHOP: HallPrint = HallPrint {
     terminal: [2, 1, 1],
     last: [35, 13, 33],
     shell,
+    rooms: None,
     fixtures: &[
         ([6, 1, 3], "plant_loader"),
         ([11, 1, 3], "alum_digester_t4"),

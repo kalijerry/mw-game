@@ -20,6 +20,7 @@ from pack_vehicle_blocks import vehicle_blocks
 from pack_expedition_blocks import expedition_blocks
 from pack_rack import rack_blocks
 from pack_utility_blocks import utility_blocks
+from pack_cleanroom import cleanroom_blocks
 from pack_factory_shell import factory_entry
 from pack_plant_parts import plant_entry, plant_look, plant_twins, window_entry
 from pack_plant_plate import plate_brick_entry, plate_entry
@@ -135,6 +136,7 @@ def shell_blocks():
         out.setdefault(key, entry)
     out.update(furniture_blocks())  # furniture, trophy stands, catwalks and lamps get real shapes too
     out.update(door_blocks())  # openable blocks get real thin shapes; `_open` variants are appended at the end
+    out.update(cleanroom_blocks())  # hand-drawn cleanroom panels, filters, the air shower and the gauge
     out.update(puzzle_blocks())  # vault circuit wires, source and lamps get real shapes; turns and the lit lamp are appended
     out.update(utility_blocks())  # lift and bounce pads are thin slabs
     out.update(camera_blocks())  # the surveillance probe is a small housing with a lens

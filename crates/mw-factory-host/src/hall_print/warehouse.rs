@@ -10,6 +10,7 @@ pub(super) const WAREHOUSE: HallPrint = HallPrint {
     terminal: [5, 1, 1],
     last: [6, 8, 15],
     shell,
+    rooms: None,
     fixtures: &FIXTURES,
 };
 

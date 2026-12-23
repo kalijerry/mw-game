@@ -9,6 +9,7 @@
 mod aboard;
 mod alarms;
 mod arrow_spec;
+mod block_spots;
 mod blueprints;
 mod camera;
 mod camera_power;
@@ -39,6 +40,7 @@ mod endgame_state;
 mod face_mark;
 pub mod frequency;
 mod fuel;
+mod gauges;
 mod hall_print;
 mod industry;
 mod inline_host;

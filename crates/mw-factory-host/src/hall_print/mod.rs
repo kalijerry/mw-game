@@ -98,6 +98,8 @@ pub struct HallPrint {
     pub last: PrintCell,
     /// 外壳上某一格用什么方块。
     pub shell: fn(PrintCell) -> &'static str,
+    /// 厂房里面的隔墙；`None` 是一整间，函数对空着的格子返回 `None`。
+    pub rooms: Option<fn(PrintCell) -> Option<&'static str>>,
     /// 设备、门和出入口；落在外壳上的顶掉那一格墙。
     pub fixtures: &'static [(PrintCell, &'static str)],
 }
@@ -169,15 +171,14 @@ impl HallPrint {
         }
         let mut out = BTreeMap::new();
         let [lx, ly, lz] = self.last;
-        for x in 0..=lx {
-            for y in 0..=ly {
-                for z in 0..=lz {
-                    let at = [x, y, z];
-                    if (0..3).any(|i| at[i] == 0 || at[i] == self.last[i]) {
-                        out.insert(at, (self.shell)(at));
-                    }
-                }
-            }
+        let floor = (0..=lx).flat_map(|x| (0..=lz).map(move |z| (x, z)));
+        for at in floor.flat_map(|(x, z)| (0..=ly).map(move |y| [x, y, z])) {
+            let part = if (0..3).any(|i| at[i] == 0 || at[i] == self.last[i]) {
+                Some((self.shell)(at))
+            } else {
+                self.rooms.and_then(|rooms| rooms(at))
+            };
+            out.extend(part.map(|part| (at, part)));
         }
         out.extend(self.fixtures.iter().copied());
         out
@@ -292,7 +293,8 @@ mod tests {
             let inside = |c: &PrintCell| (0..3).all(|i| (0..=print.last[i]).contains(&c[i]));
             assert!(layout.keys().all(inside), "{} 有东西在墙外", print.id);
             assert!(!layout.contains_key(&print.terminal), "{}", print.id);
-            assert!(layout.values().any(|n| n.contains("door")), "{}", print.id);
+            let way_in = |n: &&str| n.contains("door") || *n == "air_shower";
+            assert!(layout.values().any(way_in), "{}", print.id);
         }
     }
 }

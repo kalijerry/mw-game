@@ -37,6 +37,7 @@ impl FactoryState {
         self.structures
             .apply_filtered(world, device_events, machine_events);
         self.alarms.apply(world, device_events);
+        self.gauges.apply(world, device_events);
         if let Some(sites) = &mut self.sites {
             sites.apply(world, device_events);
             out.extend(sites.take_spilled());
