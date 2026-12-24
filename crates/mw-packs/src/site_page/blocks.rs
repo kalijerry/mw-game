@@ -24,6 +24,8 @@ pub fn has_site_page(block: &str) -> bool {
         #[cfg(feature = "magic")]
         mw_mod_magic::ALTAR_BLOCK | mw_mod_magic::CHARGER_BLOCK => true,
         #[cfg(feature = "magic")]
+        b if b == mw_mod_magic::REACTOR_BLOCK || mw_mod_magic::CORE_BLOCKS.contains(&b) => true,
+        #[cfg(feature = "magic")]
         mw_mod_magic::SEWING_BLOCK | mw_mod_magic::ENRICH_BLOCK | mw_mod_magic::DYE_BLOCK => true,
         #[cfg(feature = "magic")]
         b if super::generator::is_block(b)
@@ -54,6 +56,17 @@ pub fn has_site_page(block: &str) -> bool {
         _ => {
             let _ = block;
             false
+        }
+    }
+}
+
+#[cfg(all(test, feature = "magic"))]
+mod tests {
+    #[test]
+    fn life_altar_blocks_open_a_page() {
+        assert!(super::has_site_page(mw_mod_magic::REACTOR_BLOCK));
+        for core in mw_mod_magic::CORE_BLOCKS {
+            assert!(super::has_site_page(core), "{core}");
         }
     }
 }

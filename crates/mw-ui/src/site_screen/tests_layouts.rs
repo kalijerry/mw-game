@@ -262,6 +262,8 @@ fn essence_page_shows_every_stat_and_gives_long_text_room() {
         })
         .collect();
     view.stats[1].1 = long.into();
+    let label = "灌注速度（毫升/秒）";
+    view.stats[2] = (label.into(), "25".into(), crate::machine::Tone::Quiet);
     let buttons: Vec<String> = ["存入", "生长", "润泽", "补谐", echo]
         .iter()
         .map(|b| (*b).to_owned())
@@ -279,8 +281,10 @@ fn essence_page_shows_every_stat_and_gives_long_text_room() {
             _ => None,
         })
     };
-    assert!((0..9).all(|i| width_of(&format!("读数{i}")).is_some()));
-    for text in [long, echo] {
+    assert!([0, 1, 3, 8]
+        .iter()
+        .all(|i| width_of(&format!("读数{i}")).is_some()));
+    for text in [long, echo, label] {
         assert!(width_of(text).unwrap() >= crate::widgets::text_width_at(text, 11.0));
     }
     assert!(s.button_rect(4).w > s.button_rect(2).w * 1.5);

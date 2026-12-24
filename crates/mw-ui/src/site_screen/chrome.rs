@@ -134,11 +134,13 @@ pub(super) fn draw_kv_card(out: &mut DrawList, rect: Rect, label: &str, value: &
     if tone != Tone::Quiet {
         out.fill(Rect::new(rect.x + 2.0, rect.y + 4.0, 3.0, rect.h - 8.0), fg);
     }
-    // 值比默认栏宽长时，占用标签没用掉的地方。
+    // 值默认占四成多；一边长一边短时，长的一边借用另一边空着的地方。
     let spare = rect.w - 18.0 - text_width_at(label, FONT_CAPTION);
+    let want = text_width_at(value, FONT_CAPTION) + 6.0;
     let val_w = (rect.w * 0.44)
         .clamp(38.0, 120.0)
-        .max((text_width_at(value, FONT_CAPTION) + 6.0).min(spare));
+        .min(spare.max(want))
+        .max(want.min(spare));
     let lx = rect.x + if tone == Tone::Quiet { 8.0 } else { 9.0 };
     let lw = (rect.w - val_w - 18.0).max(20.0);
     out.styled_text(
