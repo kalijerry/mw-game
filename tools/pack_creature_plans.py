@@ -1,7 +1,9 @@
 """Body plans for wild animals. A data record picks a plan and gives a few
 sizes in 1/40-block units; the plan lays out the boxes. Same frame as
 `pack_creature_models`: feet at origin, +X right, front faces -Z."""
+from pack_creature_extras import markings
 from pack_creature_models_wild import WILD, _legs, _one, _pair
+from pack_creature_plans_more import MORE_PLANS
 
 
 def _face(w, y, z):
@@ -56,6 +58,15 @@ def _tail(kind, y, z):
     if kind == "bushy":
         return (_one("tail", "tail", 3, (y - 5, y + 1), (z - 0.5, z + 12), "coat")
                 + _one("tail_tip", "tail", 2.4, (y - 4.4, y + 0.4), (z + 11.5, z + 16), "under"))
+    if kind == "ringed":
+        out = []
+        for k in range(5):
+            out += _one(f"ring_{k}", "tail", 2.6 - k % 2 * 0.2, (y - 3, y + 1),
+                        (z - 0.5 + k * 3, z + 2.5 + k * 3), "dark" if k % 2 else "coat")
+        return out
+    if kind == "flat":  # a beaver's paddle
+        return (_one("tail", "tail", 1.5, (y - 6, y - 3), (z - 0.5, z + 4), "coat")
+                + _one("paddle", "tail", 4.5, (y - 6.4, y - 4.4), (z + 3.5, z + 14), "dark"))
     raise ValueError(f"unknown tail {kind}")
 
 
@@ -72,7 +83,7 @@ def quadruped(s):
     hoof = min(3, leg / 3)
     parts = _legs(bw - leg_w, bw - 0.2, (front - leg_w / 2, front + leg_w / 2),
                   (back - leg_w / 2, back + leg_w / 2),
-                  [(hoof, leg, 0, "coat"), (0, hoof, 0.3, "dark")])
+                  [(hoof, leg, 0, "dark" if "socks" in extras else "coat"), (0, hoof, 0.3, "dark")])
     parts += _one("body", "body", bw, (leg - 1, body_top), (-bl, bl), "coat")
     if "belly" in extras:
         parts += _one("belly", "body", bw * 0.8, (leg - 2.4, leg - 0.9), (-bl * 0.7, bl * 0.7), "under")
@@ -112,6 +123,8 @@ def quadruped(s):
     if "shell" in extras:
         parts += _one("shell", "body", bw + 1.5, (leg + bh * 0.35, body_top + 3), (-bl * 0.95, bl * 0.95), "trim")
         parts += _one("shell_top", "body", bw * 0.6, (body_top + 3, body_top + 6), (-bl * 0.6, bl * 0.6), "dark")
+    parts += markings(extras, {"bw": bw, "bl": bl, "top": body_top, "leg": leg, "hw": hw, "hh": hh,
+                               "head_y": head_y, "face_z": face_z, "head_z": head_z})
     lie = max(2, leg - 4)
     return lie, (head_y, head_z), (body_top - 2, bl), leg, front, back, 44.0, parts
 
@@ -144,7 +157,9 @@ def bird(s):
     for side, bone, sx in (("l", "wing_l", -1), ("r", "wing_r", 1)):
         a, b = sx * bw, sx * (bw + 1.6)
         parts.append({"name": f"wing_{side}", "parent": bone, "from": [min(a, b), leg + 1, -bl * 0.6],
-                      "to": [max(a, b), top - 1, bl * 0.8], "texture": "under"})
+                      "to": [max(a, b), top - 1, bl * 0.8], "texture": s.get("wing", "under")})
+    if "chest" in s:
+        parts += _one("chest", "body", bw * 0.75, (leg, top - 2), (-bl - 0.4, -bl + 0.6), s["chest"])
     tail = s.get("tail", "short")
     if tail == "short":
         parts += _one("tail", "tail", bw * 0.6, (top - 5, top + 1), (bl - 0.5, bl + 4), "coat")
@@ -200,7 +215,7 @@ def crab(s):
     return max(1, leg - 1), (top - 1, -bl), (top - 2, bl), leg, -bl * 0.4, bl * 0.5, 44.0, parts
 
 
-PLANS = {"quadruped": quadruped, "bird": bird, "frog": frog, "crab": crab}
+PLANS = {"quadruped": quadruped, "bird": bird, "frog": frog, "crab": crab, **MORE_PLANS}
 
 
 def build(shape):
