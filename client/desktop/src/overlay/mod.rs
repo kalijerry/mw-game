@@ -76,6 +76,7 @@ pub(crate) use hud::facing;
 pub(crate) use remote_words::server_words;
 mod probe_panel;
 mod say;
+mod scene_hint_draw;
 mod space_hud;
 mod space_hud_env;
 mod stage;
@@ -192,6 +193,8 @@ pub struct Overlay {
     map_sidebar_cmd: RefCell<Option<map_sidebar::MapCmd>>,
     claim_team_draft: RefCell<String>,
     web_pairing_cmd: RefCell<Option<web_pairing::WebPairingCmd>>,
+    /// 切场景时的按键提示。
+    hint: scene_hint_draw::HintView,
     /// 音效：每帧由窗口循环喂游戏状态。
     pub sfx: crate::sfx::Sfx,
 }

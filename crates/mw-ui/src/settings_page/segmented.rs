@@ -2,7 +2,8 @@
 
 use crate::keybinds::accessibility::HoldMode;
 use crate::settings::{
-    Field, GroundCover, ParticleDensity, Settings, ShaderTier, UiBrightness, UiStyle, UpscaleMethod,
+    Field, GroundCover, ParticleDensity, SceneHintMode, Settings, ShaderTier, UiBrightness,
+    UiStyle, UpscaleMethod,
 };
 
 /// 返回分段器字段的选项文案列表与当前选中下标。
@@ -75,6 +76,12 @@ pub(super) fn segmented_options(f: Field, s: &Settings) -> Option<(Vec<String>, 
                 .unwrap_or(2);
             Some((labels, idx))
         }
+        Field::SceneHints => {
+            let all = SceneHintMode::ALL;
+            let labels = all.iter().map(|m| tr(m.label_key())).collect();
+            let idx = all.iter().position(|&m| m == s.scene_hints).unwrap_or(1);
+            Some((labels, idx))
+        }
         Field::GroundCover => {
             let labels = GroundCover::ALL.iter().map(|c| tr(c.label_key())).collect();
             let idx = GroundCover::ALL
@@ -135,6 +142,9 @@ pub(super) fn apply_segmented(f: Field, idx: usize, s: &mut Settings) -> bool {
             let t = idx.min(ParticleDensity::ALL.len() - 1) as f32
                 / (ParticleDensity::ALL.len() - 1) as f32;
             s.set_fraction(Field::Particles, t);
+        }
+        Field::SceneHints => {
+            s.scene_hints = SceneHintMode::ALL[idx.min(SceneHintMode::ALL.len() - 1)];
         }
         Field::GroundCover => {
             let t =

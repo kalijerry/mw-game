@@ -147,6 +147,8 @@ impl Overlay {
         }
         if self.map.open {
             self.draw_full_map(ctx, &p, &pal, info);
+            let mut stage = super::stage::hud_stage(screen, default_hotbar(screen), info);
+            self.draw_scene_hint(&p, &mut stage, &pal);
             return;
         }
         let hotbar = info.hotbar.unwrap_or_else(|| default_hotbar(screen));
@@ -205,6 +207,8 @@ impl Overlay {
             if self.debug {
                 self.draw_debug(&p, &mut stage, &pal, info);
             }
+            // 生命条登记过位置了，提示排在它们上面。
+            self.draw_scene_hint(&p, &mut stage, &pal);
             super::combat_draw::draw_combat(
                 &p,
                 &mut stage,

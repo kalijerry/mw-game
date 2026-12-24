@@ -5,8 +5,8 @@ mod set;
 use super::audio::SoundChannel;
 use super::threads::{thread_fraction, threads_at};
 use super::{
-    sim_distance_bounds, Field, GroundCover, ParticleDensity, Settings, ShaderTier, FPS_CAPS,
-    MAX_THREADS, MAX_VIEW_CHUNKS,
+    sim_distance_bounds, Field, GroundCover, ParticleDensity, SceneHintMode, Settings, ShaderTier,
+    FPS_CAPS, MAX_THREADS, MAX_VIEW_CHUNKS,
 };
 use crate::keybinds::accessibility::HoldMode;
 
@@ -168,6 +168,7 @@ impl Settings {
             Field::Shaders => self.shaders.fraction(),
             Field::GroundCover => self.ground_cover.fraction(),
             Field::Particles => self.particles.fraction(),
+            Field::SceneHints => self.scene_hints.fraction(),
             Field::FpsCap => {
                 let i = FPS_CAPS
                     .iter()

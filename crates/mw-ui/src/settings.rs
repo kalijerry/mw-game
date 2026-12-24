@@ -12,6 +12,7 @@ mod live;
 mod map_marks;
 mod minimap;
 mod particles;
+mod scene_hints;
 mod shaders;
 #[cfg(test)]
 mod tests;
@@ -27,6 +28,7 @@ pub use live::FrameGenLive;
 pub use map_marks::{MapMark, MapMarks};
 pub use minimap::{MiniField, Minimap, MINIMAP_SPANS};
 pub use particles::ParticleDensity;
+pub use scene_hints::SceneHintMode;
 pub use shaders::ShaderTier;
 pub use upscale::{UpscaleMethod, UpscaleSettings};
 
@@ -138,6 +140,8 @@ pub struct Settings {
     /// 小地图的外观与位置。
     #[serde(default)]
     pub minimap: Minimap,
+    /// 切场景时的按键提示。
+    pub scene_hints: SceneHintMode,
     /// 物品悬停提示里加“高级信息”：id、类别、堆叠上限。
     pub advanced_tips: bool,
     /// 开发者探针：开放本机只读诊断接口，下次启动生效。
@@ -205,6 +209,7 @@ impl Default for Settings {
             look_panel: true,
             map_marks: MapMarks::default(),
             minimap: Minimap::default(),
+            scene_hints: SceneHintMode::default(),
             advanced_tips: false,
             dev_probe: false,
             solo_server: true,
