@@ -8,7 +8,7 @@ use crate::pixel::{raised, RAISED};
 use crate::skin::Look;
 use crate::theme::PAD;
 use crate::tokens::{Breakpoint, Elevation, Radius, FONT_CAPTION, FONT_H2, FONT_MICRO};
-use crate::widgets::{draw_button, ButtonOptions, ButtonState, ButtonVariant};
+use crate::widgets::{draw_button, text_width_at, ButtonOptions, ButtonState, ButtonVariant};
 use mw_items::ItemId;
 
 /// 返回当前外观对应的圆角半径（经典档保持 R0 硬边）。
@@ -134,7 +134,11 @@ pub(super) fn draw_kv_card(out: &mut DrawList, rect: Rect, label: &str, value: &
     if tone != Tone::Quiet {
         out.fill(Rect::new(rect.x + 2.0, rect.y + 4.0, 3.0, rect.h - 8.0), fg);
     }
-    let val_w = (rect.w * 0.44).clamp(38.0, 120.0);
+    // 值比默认栏宽长时，占用标签没用掉的地方。
+    let spare = rect.w - 18.0 - text_width_at(label, FONT_CAPTION);
+    let val_w = (rect.w * 0.44)
+        .clamp(38.0, 120.0)
+        .max((text_width_at(value, FONT_CAPTION) + 6.0).min(spare));
     let lx = rect.x + if tone == Tone::Quiet { 8.0 } else { 9.0 };
     let lw = (rect.w - val_w - 18.0).max(20.0);
     out.styled_text(

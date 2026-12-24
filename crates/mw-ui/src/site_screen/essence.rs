@@ -4,15 +4,39 @@
 //! （独立色点 + 等宽计数），研究项目以「已解锁 / 可解锁 / 前置不足」三态节点卡片呈现。
 
 use super::chrome::{draw_action_button, draw_chip, draw_kv_card, draw_panel_shell, radius};
+use super::flow::{self, Cell};
 use super::model::{tr_key, EssenceChip, EssenceView, ResearchNodeState};
 use super::{SiteScreen, BTN_H, GAP};
 use crate::draw::{Align, Color, DrawList, FontStyle, Rect};
 use crate::theme::PAD;
-use crate::tokens::{Breakpoint, Radius, FONT_CAPTION, FONT_MICRO};
-use crate::widgets::ButtonVariant;
+use crate::tokens::{Breakpoint, Radius, FONT_CAPTION, FONT_MICRO, FONT_TITLE};
+use crate::widgets::{text_width_at, ButtonVariant};
 
 const CHIP_H: f32 = 18.0;
 const NODE_H: f32 = 34.0;
+const STAT_H: f32 = 26.0;
+const STAT_ROW: f32 = 31.0;
+
+/// 概括卡片的排法：最多三列，长说明多占几列。
+fn stat_cells(v: &EssenceView, inner_w: f32) -> (Vec<Cell>, usize, usize) {
+    let cols = v.stats.len().clamp(1, 3);
+    let spans = v.stats.iter().map(|(label, value, _)| {
+        let text = text_width_at(label, FONT_CAPTION) + text_width_at(value, FONT_CAPTION);
+        flow::span_for(text + 26.0, inner_w, GAP, cols)
+    });
+    let (cells, rows) = flow::place(spans, cols);
+    (cells, rows, cols)
+}
+
+/// 按钮的排法：多于三个时两列，一列放不下的文字独占一行。
+fn button_cells(buttons: &[String], inner_w: f32) -> (Vec<Cell>, usize, usize) {
+    let cols = if buttons.len() > 3 { 2 } else { 1 };
+    let spans = buttons
+        .iter()
+        .map(|b| flow::span_for(text_width_at(b, FONT_TITLE) + 12.0, inner_w, GAP, cols));
+    let (cells, rows) = flow::place(spans, cols);
+    (cells, rows, cols)
+}
 
 fn chip_color([r, g, b]: [u8; 3]) -> Color {
     Color::rgb((u32::from(r) << 16) | (u32::from(g) << 8) | u32::from(b))
@@ -52,18 +76,22 @@ fn draw_essence_chips(out: &mut DrawList, area: Rect, chips: &[EssenceChip]) -> 
     y + CHIP_H
 }
 
-pub(super) fn panel_rect(size: (f32, f32), v: &EssenceView, buttons: usize) -> Rect {
+pub(super) fn panel_rect(size: (f32, f32), v: &EssenceView, buttons: &[String]) -> Rect {
     let compact = Breakpoint::from_size(size.0, size.1) == Breakpoint::Compact;
     let w = (size.0 - 16.0).clamp(300.0, if compact { 600.0 } else { 540.0 });
-    let stats_h = if v.stats.is_empty() { 0.0 } else { 32.0 };
+    let rows = stat_cells(v, w - 2.0 * PAD).1;
+    let stats_h = if rows == 0 {
+        0.0
+    } else {
+        rows as f32 * STAT_ROW + 1.0
+    };
     let chip_h = if v.chips.is_empty() {
         0.0
     } else {
         (v.chips.len().div_ceil(5) as f32 * (CHIP_H + 3.0)).min(46.0) + 4.0
     };
     let node_h = v.nodes.len().min(6) as f32 * (NODE_H + GAP);
-    let cols = if buttons > 3 { 2 } else { 1 };
-    let btn_rows = buttons.div_ceil(cols);
+    let btn_rows = button_cells(buttons, w - 2.0 * PAD).1;
     let want_h = 34.0
         + stats_h
         + chip_h
@@ -84,20 +112,13 @@ pub(super) fn panel_rect(size: (f32, f32), v: &EssenceView, buttons: usize) -> R
 pub(super) fn button_rect(s: &SiteScreen, _v: &EssenceView, i: usize) -> Rect {
     let x0 = s.rect.x + PAD;
     let inner_w = s.rect.w - 2.0 * PAD;
-    let n = s.buttons.len();
-    if i >= n {
+    if i >= s.buttons.len() {
         return Rect::new(x0, s.rect.bottom() - PAD - BTN_H, inner_w, BTN_H);
     }
-    let cols = if n > 3 { 2 } else { 1 };
-    let rows = n.div_ceil(cols);
+    let (cells, rows, cols) = button_cells(&s.buttons, inner_w);
     let top = s.rect.bottom() - PAD - BTN_H - GAP - rows as f32 * (BTN_H + GAP);
-    let w = (inner_w - GAP * (cols - 1) as f32) / cols as f32;
-    Rect::new(
-        x0 + (i % cols) as f32 * (w + GAP),
-        top + (i / cols) as f32 * (BTN_H + GAP),
-        w,
-        BTN_H,
-    )
+    let (x, w) = flow::span_x(cells[i], x0, inner_w, GAP, cols);
+    Rect::new(x, top + cells[i].0 as f32 * (BTN_H + GAP), w, BTN_H)
 }
 
 pub(super) fn draw(s: &SiteScreen, v: &EssenceView, out: &mut DrawList) {
@@ -111,20 +132,22 @@ pub(super) fn draw(s: &SiteScreen, v: &EssenceView, out: &mut DrawList) {
     let inner_w = s.rect.w - 2.0 * PAD;
     let mut y = s.rect.y + 34.0;
 
-    // 顶部概括指标卡片（样本 / 储量 / 法阵 / 已解锁）。
+    let btn_rows = button_cells(&s.buttons, inner_w).1;
+    let list_bottom = s.rect.bottom() - PAD - BTN_H - GAP - btn_rows as f32 * (BTN_H + GAP) - 4.0;
+
+    // 顶部概括指标卡片（样本 / 储量 / 法阵 / 已解锁）；矮窗口只画按钮上方放得下的几行。
     if !v.stats.is_empty() {
-        let count = v.stats.len().min(3);
-        let sw = (inner_w - GAP * (count - 1) as f32) / count as f32;
-        for (i, (lbl, val, tone)) in v.stats.iter().take(count).enumerate() {
-            draw_kv_card(
-                out,
-                Rect::new(x0 + i as f32 * (sw + GAP), y, sw, 26.0),
-                lbl,
-                val,
-                *tone,
-            );
+        let (cells, rows, cols) = stat_cells(v, inner_w);
+        let fit = (((list_bottom - y) / STAT_ROW) as usize).clamp(1, rows);
+        for (cell, (lbl, val, tone)) in cells.iter().zip(&v.stats) {
+            if cell.0 >= fit {
+                break;
+            }
+            let (x, w) = flow::span_x(*cell, x0, inner_w, GAP, cols);
+            let card = Rect::new(x, y + cell.0 as f32 * STAT_ROW, w, STAT_H);
+            draw_kv_card(out, card, lbl, val, *tone);
         }
-        y += 31.0;
+        y += fit as f32 * STAT_ROW;
     }
 
     // 谐质余量彩色芯片条。
@@ -134,9 +157,6 @@ pub(super) fn draw(s: &SiteScreen, v: &EssenceView, out: &mut DrawList) {
     }
 
     // 研究/条目三态节点卡片列表。
-    let cols = if s.buttons.len() > 3 { 2 } else { 1 };
-    let btn_rows = s.buttons.len().div_ceil(cols);
-    let list_bottom = s.rect.bottom() - PAD - BTN_H - GAP - btn_rows as f32 * (BTN_H + GAP) - 4.0;
     let visible = ((list_bottom - y) / (NODE_H + GAP)).max(1.0) as usize;
     let skip = s.sub_scroll.min(v.nodes.len().saturating_sub(visible));
     for (line, node) in v.nodes.iter().skip(skip).take(visible).enumerate() {
