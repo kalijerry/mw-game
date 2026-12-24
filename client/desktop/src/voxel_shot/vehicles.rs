@@ -1,4 +1,5 @@
-//! `MW_VEHICLES=种类,秒数[,每秒张数[,货物]]`：在平地上搭一辆现成的载具，坐上去开，从斜后方跟拍。
+//! `MW_VEHICLES=种类,秒数[,每秒张数[,货物]]`：在本进程的服务端里铺一块平地、摆一辆现成的载具，
+//! 坐上去开，从斜后方跟拍。连拍按实际时间走，拍几秒就要等几秒以上。
 //!
 //! 种类见 `mw_play::spaces::PRESETS`。每秒张数缺省为 1；连拍出来的可以合成录像。
 //! 货物是方块名，出发前放在核心正上方的车顶上，例如 `base:crusher`。船会先挖一片水面。最后停车放回世界，再拍一张，看两边接不接得上。
@@ -6,25 +7,35 @@
 //! `MW_ABOARD=高度,时刻`：只给飞艇用，搭在这个高度，镜头站在舱里往前看，用来看云和舱内的关系。
 //! `MW_HOLD=1`：镜头在驾驶座上方低头看舱底，用来看船舱里有没有水。
 
-use super::{view, SIZE};
+use super::{spots::Spot, stage::Stage, view, SIZE};
+use crate::tool_world::ToolWorld;
 use glam::Vec3;
 use mw_graphics::voxel::pack::Tier;
 use mw_graphics::Renderer;
-use mw_play::VoxelGame;
+use mw_net_glue::Scene;
+
+use mw_play::{RemoteCmd, VoxelGame};
 use mw_player::CellVec;
 use mw_player::{FrameInput, MoveInput};
 use mw_scene::scene::Frame;
 use mw_stream::{LodRing, StreamConfig};
-use mw_world::{coord, BlockId, BlockPos, BlockRegistry, AIR};
+use mw_world::{coord, BlockPos, BlockRegistry, Coord};
 use std::path::Path;
 
 /// 场地正中，和 `rigs` 错开。
 const BASE: CellVec = CellVec::new(304, 0, 304);
 const FPS: u32 = 60;
+/// `/vehicle` 把车摆在脚下往北这么远。
+const AHEAD: i32 = 20;
+/// 命令里的操作号：出发、停车。
+const LAUNCH: u8 = 0;
+const PARK: u8 = 3;
+/// 停车最多试几次。
+const PARK_TRIES: u32 = 10;
 
 pub fn run(path: &Path, scene: &str, compat: bool, tier: Tier) -> Result<(), String> {
     let mut words = scene.split(',').map(str::trim);
-    let kind = words.next().unwrap_or("car");
+    let kind = words.next().unwrap_or("car").to_owned();
     let mut number = |or: u32| words.next().and_then(|w| w.parse().ok()).unwrap_or(or);
     let (seconds, rate) = (number(3), number(1).clamp(1, FPS));
     let cargo = words.next();
@@ -37,56 +48,62 @@ pub fn run(path: &Path, scene: &str, compat: bool, tier: Tier) -> Result<(), Str
     };
     let (models, problems) = crate::voxel_pack::models();
     problems.iter().for_each(|p| eprintln!("{p}"));
-    let mut game = VoxelGame::open_with(&models, None, 2026, cfg)?;
+    let mut stage = Stage::open(&models, 2026, cfg, false)?;
+    let game = stage.game();
     for line in view::enable(&mut gpu, &game.tile_blocks(), &game.tile_names(), tier)? {
         eprintln!("{line}");
     }
     view::fit_fog(&mut gpu, 8);
     let aboard = aboard()?;
     let hours = aboard.map_or(10., |(_, hours)| hours);
-    game.player_mut().body.pos = glam::DVec3::new(BASE.x as f64, 200., BASE.z as f64);
-    super::settle(&mut game, &mut gpu);
     let boat = kind == "boat";
-    let ground = match aboard {
+    let (x, z) = (BASE.x as f32 + 0.5, BASE.z as f32 + 0.5);
+    // 车摆在脚下那一层。船由 `/vehicle` 摆在水面上，出发后自己落进水里。
+    let feet = match aboard {
         Some((height, _)) => {
-            game.allow_flight(true);
-            game.set_flying(true);
-            game.teleport(BASE.as_vec3().with_y(height as f32) + Vec3::new(0.5, 1., 24.5));
-            // 悬空站不稳，等不到头；先等区块来了垫一小块石头，再落上去。
-            for _ in 0..240 {
-                let mut out = game.frame(&FrameInput::default(), 1. / 60.);
-                view::upload(&mut gpu, &mut game, &mut out);
-                std::thread::sleep(std::time::Duration::from_millis(5));
-            }
-            let stone = game.registry().lookup("base:stone").unwrap_or(AIR);
-            for (x, z) in (-1..=1).flat_map(|x| (23..=25).map(move |z| (x, z))) {
-                game.set_block(BlockPos::new(BASE.x + x, coord(height), BASE.z + z), stone);
-            }
-            game.set_flying(false);
-            super::settle(&mut game, &mut gpu);
+            stage.hover(Vec3::new(x, height as f32, z + AHEAD as f32))?;
             height
         }
         None => {
-            let ground = game.player().body.pos.y.floor() as i32 + 2;
-            field(&mut game, BASE.with_y(coord(ground)), boat);
+            stage.hover(Vec3::new(x, 160., z))?;
+            let spot = Spot {
+                x,
+                y: 200.,
+                z,
+                yaw: 0.,
+                pitch: 0.,
+            };
+            stage.stand(&mut gpu, &spot)?;
+            let ground = stage.game().player().body.pos.y.floor() as i32 + 2;
+            let Stage::Hosted(world) = &mut stage else {
+                return Err("载具要在本地服务端里拍".into());
+            };
+            world.stage(move |scene| field(scene, ground, boat))?;
+            stage.hover(Vec3::new(x, ground as f32, z + AHEAD as f32))?;
             ground
         }
     };
-    game.player_mut().body.pos.y = f64::from(ground) + 1.;
-    super::settle(&mut game, &mut gpu);
-    game.set_time_hours(hours);
-    let at = BlockPos::new(BASE.x, coord(ground - i32::from(boat)), BASE.z);
-    let core = game.build_vehicle(kind, at)?;
+    stage.settle(&mut gpu);
+    stage.clock(hours)?;
+    let Stage::Hosted(mut world) = stage else {
+        return Err("载具要在本地服务端里拍".into());
+    };
+    world.command(&format!("/vehicle {kind}"))?;
+    world.wait("vehicle", |w| find_core(&w.game, feet).is_some())?;
+    let core = find_core(&world.game, feet).ok_or("找不到载具核心")?;
     if let Some(name) = cargo {
-        let load = game.registry().lookup(name);
-        let load = load.ok_or_else(|| format!("没有方块 {name}"))?;
+        let solid = |p: &BlockPos| world.game.block(*p).is_some_and(|b| b != mw_world::AIR);
         let above = (1..8).map(|y| core.offset([0, y, 0]));
-        let roof = above
-            .filter(|p| game.block(*p).is_some_and(|b| b != AIR))
-            .last();
-        game.set_block(roof.unwrap_or(core).offset([0, 1, 0]), load);
+        let roof = above.filter(solid).last();
+        let at = roof.unwrap_or(core).offset([0, 1, 0]);
+        world.command(&format!("/setblock {} {} {} {name}", at.x, at.y, at.z))?;
     }
-    super::settle(&mut game, &mut gpu);
+    let still = Vec3::new(core.x as f32 + 0.5, core.y as f32, core.z as f32 + 0.5);
+    world.travel(still + Vec3::new(0., 1., 3.))?;
+    super::until_calm(|| {
+        let out = world.frame(&FrameInput::default(), 1. / 60.);
+        super::upload_idle(&mut world.game, &mut gpu, out)
+    });
     let mut lens = Lens {
         name: path.with_extension(""),
         shots: 0,
@@ -95,9 +112,15 @@ pub fn run(path: &Path, scene: &str, compat: bool, tier: Tier) -> Result<(), Str
         hours,
         aboard: aboard.is_some(),
     };
-    let still = Vec3::new(core.x as f32 + 0.5, core.y as f32, core.z as f32 + 0.5);
-    lens.take(&mut game, &mut gpu, still)?;
-    let key = game.launch_vehicle(core)?;
+    lens.take(&mut world.game, &mut gpu, still)?;
+    let pos = [core.x, core.y, core.z];
+    world.send(RemoteCmd::Vehicle {
+        op: LAUNCH,
+        id: 0,
+        pos,
+    })?;
+    world.wait("driver seat", |w| w.game.driving().is_some())?;
+    let key = world.game.driving().ok_or("没坐上去")?;
     let flies = kind == "airship";
     for i in 0..seconds * FPS {
         let t = i as f32 / FPS as f32;
@@ -110,28 +133,77 @@ pub fn run(path: &Path, scene: &str, compat: bool, tier: Tier) -> Result<(), Str
             },
             ..FrameInput::default()
         };
-        let mut out = game.frame(&input, 1. / FPS as f32);
-        view::upload(&mut gpu, &mut game, &mut out);
+        live(&mut world, &mut gpu, &input)?;
         if (i + 1) % (FPS / rate) == 0 {
-            let at = game.player().body.pos.as_vec3();
-            lens.take(&mut game, &mut gpu, at)?;
+            let at = world.game.player().body.pos.as_vec3();
+            lens.take(&mut world.game, &mut gpu, at)?;
         }
     }
-    if let Some(p) = game.vehicle_pose(key) {
+    if let Some(p) = world.game.vehicle_pose(key) {
         eprintln!("{kind}：开到 {:?}，速度 {:?}", p.at, p.velocity);
     }
-    let at = game.player().body.pos.as_vec3();
-    game.leave_vehicle();
+    let at = world.game.player().body.pos.as_vec3();
+    world.game.leave_vehicle();
     for _ in 0..5 * FPS {
-        let mut out = game.frame(&FrameInput::default(), 1. / FPS as f32);
-        view::upload(&mut gpu, &mut game, &mut out);
+        live(&mut world, &mut gpu, &FrameInput::default())?;
     }
-    match game.park_vehicle(key) {
-        Ok(p) => eprintln!("停在 {p:?}"),
-        Err(e) => eprintln!("没停下：{e}"),
+    park(&mut world, &mut gpu, key.0)?;
+    super::until_calm(|| {
+        let out = world.frame(&FrameInput::default(), 1. / 60.);
+        super::upload_idle(&mut world.game, &mut gpu, out)
+    });
+    lens.take(&mut world.game, &mut gpu, at)
+}
+
+/// 停车。服务端要车停稳才肯收，隔一秒再试，试几次还不行就照实说。
+fn park(world: &mut ToolWorld, gpu: &mut Renderer, id: u32) -> Result<(), String> {
+    let mut refused = String::new();
+    for _ in 0..PARK_TRIES {
+        let cmd = RemoteCmd::Vehicle {
+            op: PARK,
+            id,
+            pos: [Coord::default(); 3],
+        };
+        match world.send(cmd) {
+            Ok(()) => {
+                // 车收掉的消息要世界走拍、画面走帧才到。
+                for _ in 0..10 * FPS {
+                    if world.game.vehicles().is_empty() {
+                        break;
+                    }
+                    live(world, gpu, &FrameInput::default())?;
+                }
+                eprintln!("停下了");
+                return Ok(());
+            }
+            Err(e) => refused = e,
+        }
+        for _ in 0..FPS {
+            live(world, gpu, &FrameInput::default())?;
+        }
     }
-    super::settle(&mut game, &mut gpu);
-    lens.take(&mut game, &mut gpu, at)
+    eprintln!("没停下：{refused}");
+    Ok(())
+}
+
+/// 让服务端和画面一起走一帧。
+fn live(world: &mut ToolWorld, gpu: &mut Renderer, input: &FrameInput) -> Result<(), String> {
+    let mut out = world.live_frame(input, 1. / FPS as f32)?;
+    view::upload(gpu, &mut world.game, &mut out);
+    Ok(())
+}
+
+/// 场地里这一层附近的载具核心。
+fn find_core(game: &VoxelGame, feet: i32) -> Option<BlockPos> {
+    let near = |y: i32| {
+        (-8..=8).flat_map(move |x| {
+            (-8..=8).map(move |z| BlockPos::new(BASE.x + x, coord(feet + y), BASE.z + z))
+        })
+    };
+    (-1..20).flat_map(near).find(|p| {
+        let def = game.block(*p).and_then(|b| game.registry().def(b));
+        def.is_some_and(|d| d.name.starts_with("base:vehicle_core"))
+    })
 }
 
 struct Lens {
@@ -195,25 +267,23 @@ impl Lens {
 }
 
 /// 铺一片草地；开船时换成三格深的水。
-fn field(game: &mut VoxelGame, base: CellVec, water: bool) {
-    let id = |n: &str| game.registry().lookup(n).unwrap_or(AIR);
-    let (grass, stone, wet) = (id("base:grass"), id("base:stone"), id("base:water"));
-    let mut put = |x: i32, y: i32, z: i32, b: BlockId| {
-        game.set_block(
-            BlockPos::new(base.x + coord(x), base.y + coord(y), base.z + coord(z)),
-            b,
-        );
+fn field(scene: &mut Scene<'_>, ground: i32, water: bool) {
+    let mut put = |x: i32, y: i32, z: i32, name: &str| {
+        let at = [BASE.x + coord(x), coord(ground + y), BASE.z + coord(z)];
+        if let Err(e) = scene.put(at, name) {
+            eprintln!("{e:#}");
+        }
     };
     for x in -40i32..=40 {
         for z in -60..=30 {
             let edge = x.abs() == 40 || z == -60 || z == 30;
             for y in -4..0 {
-                let floor = if y == -1 { grass } else { stone };
+                let floor = if y == -1 { "grass" } else { "stone" };
                 let deep = water && y > -4 && !edge;
-                put(x, y, z, if deep { wet } else { floor });
+                put(x, y, z, if deep { "water" } else { floor });
             }
             for y in 0..22 {
-                put(x, y, z, AIR);
+                put(x, y, z, "air");
             }
         }
     }
