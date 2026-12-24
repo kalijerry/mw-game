@@ -5,17 +5,13 @@
 //! 联机走 `remote/village.rs`。
 
 use crate::game::VoxelGame;
-use crate::output::FrameOutput;
-use crate::survival::{Mode, Survival};
+use crate::survival::Survival;
 use mw_items::{ItemRegistry, ItemStack};
-use mw_player::FrameInput;
-use mw_runtime::local::Interval;
-use mw_runtime::{ActorPose, ActorSpec, Residency};
-use mw_village::{
-    walk_villager, OfferBook, Walker, OFFERS_JSON, VILLAGER_HALF_WIDTH_MM, VILLAGER_HEIGHT_MM,
-    VILLAGER_SPEED_MM_S, VILLAGER_STEP_MS,
-};
+use mw_runtime::{ActorSpec, Residency};
 pub use mw_village::{Member, Profession, Side, TradeError};
+use mw_village::{
+    OfferBook, OFFERS_JSON, VILLAGER_HALF_WIDTH_MM, VILLAGER_HEIGHT_MM, VILLAGER_SPEED_MM_S,
+};
 use mw_world::environment::DEFAULT_DAY_MS;
 use mw_world::BlockPos;
 
@@ -28,9 +24,6 @@ pub(crate) const VILLAGER_SPEC: ActorSpec = ActorSpec {
     speed_mm_s: VILLAGER_SPEED_MM_S as i32,
     residency: Residency::Persistent,
 };
-/// 一次推进最多补这么多步。
-const MAX_STEPS: u64 = 20;
-
 /// 交易窗口里的一行。
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct OfferRow {
@@ -59,31 +52,6 @@ fn era(items: &ItemRegistry, s: &Survival<'_>) -> u8 {
     mw_village::era_of(|k| items.id(k).is_some_and(|id| s.inv.inv.count(id) > 0))
 }
 
-/// 每帧一次：拿着邀请函右键方块就请来一位村民。
-pub(crate) fn village_use(
-    game: &mut VoxelGame,
-    input: &FrameInput,
-    survival: &mut Survival<'_>,
-    out: &mut FrameOutput,
-) {
-    game.found_hamlets();
-    if !input.use_pressed {
-        return;
-    }
-    let Some(held) = survival.inv.held() else {
-        return;
-    };
-    if survival.items.get(held.item).key != INVITE_ITEM {
-        return;
-    }
-    let Some(hit) = out.target else { return };
-    let c = hit.cell + hit.normal;
-    let at = BlockPos::new(c.x, c.y, c.z);
-    if game.invite_villager(at).is_some() && survival.mode == Mode::Survival {
-        survival.inv.inv.take_from(survival.inv.selected, 1);
-    }
-}
-
 impl VoxelGame {
     /// 在 `at` 处请来一位村民。联机时返回 `None`。
     pub fn invite_villager(&mut self, at: BlockPos) -> Option<u64> {
@@ -92,79 +60,6 @@ impl VoxelGame {
         self.dim.actors.set_actor_next_turn_ms(id, u64::MAX);
         self.dim.village.settle(id, [at.x, at.y, at.z]);
         Some(id)
-    }
-
-    /// 右键开交易；左键只在创造模式送走村民，生存模式打不到他。返回是否用掉了这次右键。
-    pub(crate) fn meet_villager(
-        &mut self,
-        id: u64,
-        input: &FrameInput,
-        survival: Option<&mut Survival<'_>>,
-    ) -> bool {
-        if input.use_pressed {
-            self.utility.trading = Some(id);
-            return true;
-        }
-        if survival.is_some_and(|s| s.mode == Mode::Creative) {
-            self.dim.actors.remove_actor(id);
-            self.dim.village.leave(id);
-        }
-        false
-    }
-
-    /// 按固定步长推进模拟范围内的村民：闲逛与回落脚点均复用 `mw_village::walk_villager`。
-    pub(crate) fn tend_villagers(&mut self, time: Interval) {
-        let first = time.from / VILLAGER_STEP_MS + 1;
-        let last = (time.to / VILLAGER_STEP_MS).min(first + MAX_STEPS - 1);
-        if first > last {
-            return;
-        }
-        let sim = self.sim_range();
-        let seed = self.seed() as u64;
-        for step in first..=last {
-            let now = step * VILLAGER_STEP_MS;
-            let (world, registry) = (self.dim.streamer.world(), &self.registry);
-            let cells =
-                |p: [mw_world::Coord; 3]| crate::actor_fall::creature_cell(world, registry, p);
-            let moves: Vec<(u64, u64, ActorPose, ActorPose)> = self
-                .dim
-                .actors
-                .active_iter()
-                .filter(|r| self.dim.actors.kind_name(r.kind) == Some(VILLAGER_KIND))
-                .filter(|r| !self.dim.actors.crew.holds(r.id))
-                .filter(|r| {
-                    let c = r.pose.chunk();
-                    sim.contains(mw_world::ChunkPos::new(c.x, c.y, c.z))
-                })
-                .filter_map(|r| {
-                    let home = self.dim.village.member(r.id)?.home;
-                    let who = Walker { seed, id: r.id };
-                    let (pos_mm, yaw_mdeg) = walk_villager(
-                        who,
-                        home,
-                        now,
-                        VILLAGER_STEP_MS,
-                        r.pose.pos_mm,
-                        r.pose.yaw_mdeg,
-                        &cells,
-                    );
-                    let next = ActorPose {
-                        pos_mm,
-                        vel_mm_s: [0, r.pose.vel_mm_s[1], 0],
-                        yaw_mdeg,
-                    };
-                    Some((r.id, r.next_turn_ms, r.pose, next))
-                })
-                .collect();
-            for (id, next_turn_ms, was, pose) in moves {
-                if next_turn_ms != u64::MAX {
-                    self.dim.actors.set_actor_next_turn_ms(id, u64::MAX);
-                }
-                if was != pose {
-                    self.dim.actors.glide_actor(id, pose);
-                }
-            }
-        }
     }
 
     /// 取走本帧右键找的村民。

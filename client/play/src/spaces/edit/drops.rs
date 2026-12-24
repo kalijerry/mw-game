@@ -1,13 +1,11 @@
 //! 附着空间（大环与载具）内的掉落物物理步进：按有理 120 Hz 固定步推进，参考系样本与服务端同源。
 
 use crate::game::VoxelGame;
-use glam::DVec3;
 use mw_mod_drops::{
     outside_vehicle_bounds, release_to_outer_vel, CellBox, DropEnv, DropLocation, Field,
     MaterialDef, MaterialId, DEFAULT_DIM, DROPS_ID,
 };
 use mw_motion::{Pose, Time};
-use mw_physics::FIXED_DT;
 use mw_space_store::{Space, SpaceKey};
 use mw_world::{BlockPos, BlockRegistry, Coord};
 use std::collections::BTreeSet;
@@ -63,85 +61,6 @@ pub(in crate::spaces) fn release_drop_to_outer(
 }
 
 impl VoxelGame {
-    /// 按有理 120 Hz 固定物理步推进所有含掉落物的附着空间（大环与载具）。
-    ///
-    /// 步序号按 `ms * 3 / 25` 与服务端 `mw-mod-drops` 对齐，参考系样本与服务端同源。
-    /// 若空间已不存在，先把名下掉落物转回外层世界，避免永久滞留不可拾取。
-    pub(crate) fn step_active_space_drops(&mut self, from_ms: u64, to_ms: u64) {
-        if to_ms <= from_ms || self.dim.simulation.revision(DROPS_ID).is_none() {
-            return;
-        }
-        let drops = self.dim.simulation.state().base.loose.all();
-        let all_keys: BTreeSet<SpaceKey> = drops
-            .iter()
-            .filter_map(|d| {
-                let loc = drops.location_of(d.id);
-                let id = (loc.dim == DEFAULT_DIM).then_some(loc.space).flatten()?;
-                let expected = DropLocation::in_space(DEFAULT_DIM, id);
-                loc.same_space(&expected).then_some(SpaceKey(id))
-            })
-            .collect();
-        if all_keys.is_empty() {
-            return;
-        }
-        let mut keys = Vec::new();
-        let mut gone = Vec::new();
-        for key in all_keys {
-            if self.dim.spaces.spaces.get(key).is_some() {
-                keys.push(key);
-            } else {
-                gone.push(key);
-            }
-        }
-        for key in gone {
-            self.evacuate_space_drops(key, None);
-        }
-        if keys.is_empty() {
-            return;
-        }
-        let frame_idx = |ms: u64| u128::from(ms) * 3 / 25;
-        let (f0, f1) = (frame_idx(from_ms), frame_idx(to_ms));
-        if f1 <= f0 {
-            return;
-        }
-        let dt = FIXED_DT as f32;
-        let sim_range = self.sim_range();
-        let riding = self.on_space_motion().map(|(k, _)| k);
-        for step in f0..f1 {
-            let step_ms = ((step + 1) * 25).div_ceil(3) as u64;
-            for &key in &keys {
-                if !self
-                    .dim
-                    .spaces
-                    .drop_space_active(key, step_ms, riding, &sim_range)
-                {
-                    continue;
-                }
-                if let Some(env) = self.dim.spaces.drop_env(key, step_ms) {
-                    self.step_space_drops(key, &env, dt);
-                }
-            }
-        }
-    }
-
-    /// 人在附着空间里时，只吸附背包还能收下的掉落；真正入包仍走 `mw-actions` 的 `Pickup`。
-    pub(crate) fn pull_rider_drops(
-        &mut self,
-        dt: f32,
-        s: Option<&crate::survival::Survival<'_>>,
-    ) -> Option<(DropLocation, DVec3)> {
-        let (s, (key, inner)) = (s?, self.on_space_motion()?);
-        let loc = DropLocation::in_space(DEFAULT_DIM, key.0);
-        let eye = inner.pos + DVec3::Y * f64::from(self.player().body.eye_height);
-        let body = crate::actions::body(eye).to_array();
-        let drops = self.dim.simulation.edit(DROPS_ID)?.base.loose.drops_mut();
-        let drop_items = drops.items().cloned();
-        drops.attract_in(&loc, body, dt, &|it, d, n| {
-            crate::loose::can_accept_drop(s, drop_items.as_deref(), it, d, n)
-        });
-        Some((loc, eye))
-    }
-
     /// 推进指定附着空间内的掉落物（仅读取该空间的局部方块与给定的参考系环境）。
     ///
     /// 推进后若载具上的掉落物离开载具包围盒，按连续位置与速度转回外层世界。

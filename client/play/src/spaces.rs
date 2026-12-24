@@ -13,8 +13,6 @@ mod draw;
 mod edit;
 mod fall;
 mod fleet;
-#[cfg(feature = "factory")]
-mod forge;
 mod frontier_landmarks;
 mod hamlet_landmarks;
 #[cfg(feature = "factory")]
@@ -103,9 +101,6 @@ pub(crate) struct SpaceHost {
     notices: Vec<String>,
     /// 控制器拆掉了、还没收走的大环。
     orphans: mw_forge_ring::Orphans,
-    /// 上次核对时工厂结构的变化次数，没变就不用再核对。
-    #[cfg(feature = "factory")]
-    structures_seen: Option<u64>,
     /// 服务端说有的东西，只有远程局才有。
     told: Option<remote::Told>,
     /// 车队。

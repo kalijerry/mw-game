@@ -82,17 +82,6 @@ impl Host {
             .ok_or("远程局不能停用服务端模块")?
             .disable(id)
     }
-    pub fn preview_interval(&self, elapsed: Duration) -> mw_runtime::local::Interval {
-        self.local()
-            .map_or(mw_runtime::local::Interval { from: 0, to: 0 }, |world| {
-                world.preview_interval(elapsed)
-            })
-    }
-    pub fn advance(&mut self, elapsed: Duration, frame: &mut Frame<'_>) {
-        if let Some(local) = self.local_mut() {
-            local.advance(elapsed, frame);
-        }
-    }
     /// 同 [`Self::advance`]，只运行 `keep` 选中的回调，供停放维度追赶全局时钟。
     pub fn advance_where(
         &mut self,

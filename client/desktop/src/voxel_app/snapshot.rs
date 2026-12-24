@@ -1,65 +1,42 @@
-//! 只有一份待展示的完整画面。它依赖已上传的网格、环境和实体，
-//! 所以下一次上传必须在该画面消费或失效之后。没有跨帧的可写世界借用。
+//! 帧耗时与显示间隔的采样，供 HUD 的帧率与帧时读数。世界推进与绘制都在调用线程上依次完成。
 
 use super::Play;
 use crate::probe;
-use crate::render_host::RenderHost;
 use mw_play::FrameOutput;
-use mw_player::{FrameInput, Hit};
-use mw_scene::scene::{Cube, Frame};
+use mw_player::FrameInput;
 use std::time::Instant;
 
-pub(super) struct Snapshot {
-    pub frame: Frame<'static>,
-    pub marks: Vec<Cube>,
-    pub full: egui::FullOutput,
-}
-
-impl Snapshot {
-    fn display(self, gpu: &mut dyn RenderHost, ctx: &egui::Context) -> Result<(), String> {
-        let frame = Frame {
-            moving: &self.marks,
-            ..self.frame
-        };
-        probe::timed("render", || gpu.draw(&frame, ctx, self.full, None))
+impl Play {
+    /// 推进一帧世界：先把设置栏的文字指令送到远端，再同步推进并返回本帧结果。
+    pub(super) fn update_frame(&mut self, input: &FrameInput, dt: f32) -> FrameOutput {
+        let dt = self.overlay.time_hold.dt(dt);
+        self.overlay.time_hold.hosted = self.host.is_some();
+        for line in self.overlay.time_hold.take_lines() {
+            if let Some(session) = &self.net {
+                session.send_server_command(line);
+            }
+        }
+        let start = Instant::now();
+        let out = probe::timed("update", || self.vui.frame(&mut self.game, input, dt));
+        probe::step_times(self.game.step_times(), start.elapsed());
+        out
     }
 }
 
-/// 只记录已展示的目标。待展示快照必须与它指向同一格、同一面，
-/// 因此连续移动时即使下一次点击丢弃快照，也不会丢失目标切换。
+/// 每帧记录工作量与显示间隔，间隔与工作量都做指数平滑。
 #[derive(Default)]
 pub(super) struct Display {
-    target: Option<(mw_player::CellVec, mw_player::CellVec)>,
     last: Option<Instant>,
     interval: f32,
     work_ms: f32,
     pub frame_ms: f32,
 }
 
-fn target(hit: Option<Hit>) -> Option<(mw_player::CellVec, mw_player::CellVec)> {
-    hit.map(|h| (h.cell, h.normal))
-}
-
 impl Display {
-    pub(super) fn same_target(&self, hit: Option<Hit>) -> bool {
-        self.last.is_some() && self.target == target(hit)
-    }
-
-    /// 仅填充快照时累计工作量，直到确实展示才采样。目标改变需补画时，
-    /// 一轮也只按最终画面记一次。显示间隔独立于模拟时钟的步长上限。
-    pub(super) fn record(
-        &mut self,
-        start: Instant,
-        end: Instant,
-        hit: Option<Hit>,
-        priming: bool,
-    ) -> bool {
+    /// 累计本帧从 `start` 到 `end` 的工作量，并把它采样进平滑值。
+    pub(super) fn record(&mut self, start: Instant, end: Instant) {
         self.work_ms += (end - start).as_secs_f32() * 1000.;
-        if priming {
-            return false;
-        }
         self.frame_ms += (std::mem::take(&mut self.work_ms) - self.frame_ms) * 0.05;
-        self.target = target(hit);
         if let Some(last) = self.last.replace(end) {
             let dt = (end - last).as_secs_f32();
             if self.interval == 0. {
@@ -68,7 +45,6 @@ impl Display {
                 self.interval += (dt - self.interval) * 0.1;
             }
         }
-        true
     }
 
     pub(super) fn fps(&self) -> f32 {
@@ -80,166 +56,20 @@ impl Display {
     }
 }
 
-fn immediate(input: &FrameInput) -> bool {
-    input.mouse_delta != glam::Vec2::ZERO
-        || input.attack_held
-        || input.use_pressed
-        || input.use_held
-        || input.slot_key.is_some()
-        || input.scroll != 0
-}
-
-impl Play {
-    /// 窗口大小、输入目标或场景改变时，只保留必需的纹理增量。
-    /// 世界操作与背包提交已在上一帧完成，不由画面控制其生命周期。
-    pub(super) fn invalidate_snapshot(&mut self) {
-        if let Some(previous) = self.ready.take() {
-            self.gpu.apply_egui_textures(previous.full.textures_delta);
-        }
-    }
-
-    pub(super) fn may_defer(&self) -> bool {
-        self.net.is_none()
-            && !self.command.active()
-            && self.game.can_overlap()
-            && !self.game.teleporting()
-            && !self.vui.ui.open()
-            && !self.vui.ui.paused()
-            && !self.overlay.captures()
-    }
-
-    /// 返回世界结果、是否已经展示及本帧是否可延后展示。
-    pub(super) fn update_frame(
-        &mut self,
-        input: &FrameInput,
-        dt: f32,
-    ) -> Result<(FrameOutput, bool, bool), String> {
-        let dt = self.overlay.time_hold.dt(dt);
-        self.overlay.time_hold.hosted = self.host.is_some();
-        for line in self.overlay.time_hold.take_lines() {
-            if let Some(session) = &self.net {
-                session.send_server_command(line);
-            }
-        }
-        let defer = self.may_defer()
-            && !self.immediate
-            && !self.shot
-            && !self.overlay.gpu_export.wants_shot()
-            && !self.pick
-            && self.pad_ui.is_empty()
-            && !immediate(input);
-        self.immediate = false;
-        if !defer {
-            self.invalidate_snapshot();
-        }
-        let start = Instant::now();
-        if let Some(previous) = self.ready.take() {
-            let gpu = self.gpu.as_mut();
-            let ctx = self.gui.egui_ctx();
-            let (out, drawn, timing) = self
-                .vui
-                .overlap(&mut self.game, input, dt, || previous.display(gpu, ctx));
-            let elapsed = start.elapsed();
-            probe::frame_join(timing, elapsed);
-            probe::step_times(self.game.step_times(), timing.simulation);
-            drawn?;
-            self.export_gpu();
-            Ok((out, true, defer))
-        } else {
-            let out = probe::timed("update", || self.vui.frame(&mut self.game, input, dt));
-            probe::step_times(self.game.step_times(), start.elapsed());
-            Ok((out, false, defer))
-        }
-    }
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
+    use std::time::Duration;
 
     #[test]
-    fn turning_and_edits_present_immediately_even_while_walking() {
-        let idle = FrameInput::default();
-        assert!(!immediate(&idle));
-        let mut moving = idle;
-        moving.movement.forward = 1.;
-        assert!(!immediate(&moving));
-        for input in [
-            FrameInput {
-                mouse_delta: glam::Vec2::X,
-                ..moving
-            },
-            FrameInput {
-                mouse_delta: -glam::Vec2::Y,
-                ..idle
-            },
-            FrameInput {
-                attack_held: true,
-                ..idle
-            },
-            FrameInput {
-                use_held: true,
-                ..idle
-            },
-            FrameInput {
-                use_pressed: true,
-                ..idle
-            },
-            FrameInput {
-                slot_key: Some(0),
-                ..idle
-            },
-            FrameInput { scroll: -1, ..idle },
-            FrameInput {
-                use_pressed: true,
-                ..moving
-            },
-        ] {
-            assert!(immediate(&input));
-        }
-    }
-
-    #[test]
-    fn only_distance_may_change_without_immediate_presentation() {
-        use mw_player::CellVec;
-        let now = Instant::now();
-        let mut display = Display::default();
-        let hit = Hit {
-            cell: CellVec::X,
-            normal: CellVec::Y,
-            distance: 3.,
-        };
-        assert!(!display.same_target(None));
-        display.record(now, now, Some(hit), false);
-        assert!(display.same_target(Some(Hit {
-            distance: 2.,
-            ..hit
-        })));
-        assert!(!display.same_target(Some(Hit {
-            cell: CellVec::Z,
-            ..hit
-        })));
-        assert!(!display.same_target(Some(Hit {
-            normal: -CellVec::Y,
-            ..hit
-        })));
-        assert!(!display.same_target(None));
-        display.record(now, now, None, false);
-        assert!(display.same_target(None));
-        assert!(!display.same_target(Some(hit)));
-    }
-
-    #[test]
-    fn priming_counts_as_work_but_not_as_an_extra_display() {
-        use std::time::Duration;
+    fn frame_work_and_interval_are_sampled() {
         let now = Instant::now();
         let at = |ms| now + Duration::from_millis(ms);
         let mut display = Display::default();
-        assert!(display.record(now, now, None, false));
-        assert!(!display.record(at(16), at(19), None, true));
+        display.record(now, at(1));
         assert_eq!(display.fps(), 0.);
-        assert!(display.record(at(19), at(20), None, false));
-        assert!((display.fps() - 50.).abs() < 0.001);
-        assert!((display.frame_ms - 4. * 0.05).abs() < 0.001);
+        display.record(at(19), at(20));
+        assert!((display.fps() - 1000. / 19.).abs() < 0.01);
+        assert!((display.frame_ms - 0.0975).abs() < 0.001);
     }
 }

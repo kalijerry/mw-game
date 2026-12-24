@@ -20,8 +20,8 @@ use crate::production::Frame;
 use crate::survival::Mode;
 use crate::VoxelGame;
 use mw_mod_blast::{
-    BlastRead, BlastState, Cell, ChunkCells, Exposure, Pos, Rules, CHARGE_BLOCK, CHARGE_LIT_BLOCK,
-    MAX_STEPS, STEP_MS,
+    BlastRead, BlastState, Cell, ChunkCells, Pos, Rules, CHARGE_BLOCK, CHARGE_LIT_BLOCK, MAX_STEPS,
+    STEP_MS,
 };
 use mw_mod_terrain::TerrainState;
 use mw_runtime::local::Interval;
@@ -38,8 +38,6 @@ pub(crate) struct Blast {
     state: BlastState,
     /// 按方块编号查的阻力与去向，首次用到时建。
     rules: Rules,
-    player: Exposure,
-    actors: BTreeMap<u64, Exposure>,
     pub(crate) booms: crate::booms::Booms,
     /// 这一帧挨炸的生物，下一帧随玩法包推进一起广播，由管着它们生命的包结算。
     pub(crate) struck: Vec<PackEvent>,

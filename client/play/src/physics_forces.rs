@@ -6,7 +6,6 @@
 
 use crate::actions::LOCAL_PLAYER;
 use crate::game::VoxelGame;
-use glam::Vec3;
 use mw_physics::{
     ForceQueue, ForceRequest, ForceSettlement, PhysicsError, PhysicsRegistry, TargetTable,
 };
@@ -51,16 +50,6 @@ impl ForceHost {
         }
         Ok(accepted)
     }
-
-    fn settle(&mut self, from_ms: u64, to_ms: u64) -> &[ForceSettlement] {
-        let start_s = from_ms as f64 / 1000.0;
-        let end_s = to_ms.max(from_ms) as f64 / 1000.0;
-        self.last_settlements = self
-            .queue
-            .settle_interval(start_s, end_s, &self.targets)
-            .unwrap_or_default();
-        &self.last_settlements
-    }
 }
 
 impl VoxelGame {
@@ -98,15 +87,5 @@ impl VoxelGame {
     /// 当前活跃（尚未到期）的持续力数量。
     pub fn active_force_count(&self) -> usize {
         self.forces.queue.active_force_count()
-    }
-
-    /// 在 `[from_ms, to_ms)` 游戏时间区间内结算受力队列，并施加到本机玩家速度。
-    pub(crate) fn settle_forces(&mut self, from_ms: u64, to_ms: u64) {
-        for s in self.forces.settle(from_ms, to_ms) {
-            if s.target_id == LOCAL_PLAYER {
-                let dv = s.delta_vel_local;
-                self.player.body.vel += Vec3::new(dv[0] as f32, dv[1] as f32, dv[2] as f32);
-            }
-        }
     }
 }

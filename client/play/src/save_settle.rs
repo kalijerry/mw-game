@@ -52,19 +52,9 @@ impl Settled {
         drops
     }
 
-    /// 载具上有没有等着还给玩家的货。
-    pub fn adrift(&self) -> bool {
-        self.adrift
-    }
-
     /// 这一帧的方块变化都分派完了。
     pub fn landed(&mut self) {
         self.boarded.clear();
-    }
-
-    /// 见 [`Self::adrift`]，看过就清掉。
-    pub fn clear_adrift(&mut self) {
-        self.adrift = false;
     }
 
     /// 取走提前洒出的流体。
@@ -146,6 +136,7 @@ impl DimensionInstance {
 }
 
 /// 天然区块不含设备。重力和地形流体仍接收完整的区块事件。
+#[cfg_attr(not(feature = "factory"), allow(dead_code))]
 pub(crate) fn device_events<'a>(
     world: &mw_world::World,
     terrain_end: u32,

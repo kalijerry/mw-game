@@ -39,8 +39,6 @@ impl VoxelGame {
 
     pub(in crate::spaces) fn sync_works(&mut self) {}
 
-    pub(super) fn join_docks(&mut self, _now_ms: u64) {}
-
     pub(super) fn take_spilled(&mut self, _: BlockPos) -> Vec<ItemStack> {
         Vec::new()
     }

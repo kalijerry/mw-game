@@ -32,9 +32,7 @@ impl DimensionInstance {
         Ok(Self {
             area: Default::default(),
             casting: Default::default(),
-            cast: None,
             village: Default::default(),
-            voyage: Default::default(),
             circuit: Default::default(),
             spaces,
             works: Default::default(),
@@ -44,7 +42,6 @@ impl DimensionInstance {
             cut: Default::default(),
             streamer,
             precipitation,
-            bands: Arc::new(|_, _| (2, 1)),
             physics: Physics::fresh(simulation.now_ms()),
             simulation,
             actors,

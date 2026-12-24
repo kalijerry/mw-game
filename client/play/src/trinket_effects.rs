@@ -50,8 +50,3 @@ impl VoxelGame {
         self.refresh_enchant_effects(survival);
     }
 }
-
-/// 穿戴减免后的坠落伤害。
-pub(crate) fn fall_reduced(survival: Option<&Survival<'_>>, damage: u32) -> u32 {
-    survival.map_or(damage, |s| s.inv.loadout(s.items).fall_damage(damage))
-}

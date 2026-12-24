@@ -63,7 +63,6 @@ impl Play {
                 for bind in binds {
                     self.inject_bind(bind, down);
                 }
-                self.immediate = true;
                 if let Some((reply, resp)) = done {
                     let _ = reply.send(resp);
                 }

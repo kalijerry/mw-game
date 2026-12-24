@@ -39,9 +39,8 @@ pub(super) fn exec(
         Some(aim) => {
             let (reg, state) = (f.registry, &p.actions.terrain);
             let mut snap = TerrainSnap::capture(world, reg, specs.clone(), state, center, aim);
-            let whole = match (aim, req.tag) {
-                (Aim::Block(p), _) => home_of(world, reg, BlockPos::new(p[0], p[1], p[2])),
-                (_, Tag::Place { at, block, .. }) => Some((at, block)),
+            let whole = match aim {
+                Aim::Block(p) => home_of(world, reg, BlockPos::new(p[0], p[1], p[2])),
                 _ => None,
             };
             if let Some(whole) = whole {

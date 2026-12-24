@@ -2,84 +2,12 @@
 
 use crate::game::VoxelGame;
 use mw_items::ItemStack;
-use mw_mod_drops::{DropLocation, DEFAULT_DIM};
 use mw_space::Placed;
-use mw_space_fall::{BrokenBlock, ExitedBody, StepOutcome};
+use mw_space_fall::ExitedBody;
 use mw_space_store::SpaceKey;
 use mw_world::{coord, BlockPos};
-use std::collections::BTreeSet;
 
 impl VoxelGame {
-    /// 结算单步 `mw-space-fall` 输出：同步载具外形/质量、碎块转空间掉落、越界转外层刚体。
-    pub(super) fn settle_fall_outcome(
-        &mut self,
-        key: SpaceKey,
-        outcome: StepOutcome,
-        mut survival: Option<&mut crate::survival::Survival<'_>>,
-    ) {
-        if outcome.is_empty() {
-            return;
-        }
-        let is_vehicle = self
-            .dim
-            .spaces
-            .yard
-            .as_ref()
-            .is_some_and(|y| y.fleet.pose(key).is_some());
-        if is_vehicle {
-            let mut touched = BTreeSet::new();
-            for &(k, p) in &outcome.removed_cells {
-                if k == key {
-                    touched.insert(p);
-                }
-            }
-            for s in &outcome.settled {
-                if s.host == key {
-                    for &(p, _) in &s.cells {
-                        touched.insert(p);
-                    }
-                }
-            }
-            for at in touched {
-                self.reweigh_fall_cell(key, at, survival.as_deref_mut());
-            }
-        }
-        for broken in outcome.broken {
-            self.spawn_broken_space_block(broken);
-        }
-        self.handoff_exited_bodies(outcome.exited);
-    }
-
-    fn reweigh_fall_cell(
-        &mut self,
-        key: SpaceKey,
-        at: BlockPos,
-        survival: Option<&mut crate::survival::Survival<'_>>,
-    ) {
-        let pre_poses = self.space_drop_poses();
-        let host = &mut self.dim.spaces;
-        let Some(yard) = host.yard.as_mut().filter(|y| y.fleet.pose(key).is_some()) else {
-            return;
-        };
-        host.works.touch(key);
-        if let Some(out) = yard.fleet.edited(&mut host.spaces, &yard.catalog, key, at) {
-            let gone = out.gone.clone();
-            self.settle_outcome(out, survival);
-            if !gone.is_empty() {
-                self.evacuate_gone_drops(&gone, &pre_poses);
-            }
-        }
-    }
-
-    fn spawn_broken_space_block(&mut self, broken: BrokenBlock) {
-        let Some(item) = self.bindings.drop_of(broken.block) else {
-            return;
-        };
-        let max_stack = self.dim.simulation.state().base.items.max_stack(item);
-        let loc = DropLocation::in_space(DEFAULT_DIM, broken.host.0);
-        self.drop_item_in(loc, broken.at, ItemStack::new(item, 1), max_stack, 0.4);
-    }
-
     /// 将越出空间边界或因宿主移除撤出的下落体移交外层 `Fleet::spawn_loose`（保留精确切向速度）。
     pub(in crate::spaces) fn handoff_exited_bodies(&mut self, exited: Vec<ExitedBody>) {
         for body in exited {
@@ -131,24 +59,6 @@ impl VoxelGame {
         let exited = self.dim.spaces.fall.remove_space(key, pre_placed.as_ref());
         if !exited.is_empty() {
             self.handoff_exited_bodies(exited);
-        }
-    }
-
-    /// 清理所有宿主空间已消失的滞留空间下落体。
-    pub(super) fn evacuate_missing_fall_bodies(&mut self) {
-        let gone: Vec<SpaceKey> = self
-            .dim
-            .spaces
-            .fall
-            .sim
-            .bodies()
-            .map(|b| b.host)
-            .filter(|&k| self.dim.spaces.spaces.get(k).is_none())
-            .collect::<BTreeSet<_>>()
-            .into_iter()
-            .collect();
-        for key in gone {
-            self.evacuate_space_fall(key, None);
         }
     }
 }

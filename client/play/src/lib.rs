@@ -3,18 +3,28 @@
 // 模块按名称排序，新模块插到对应位置；对外的名称写进 exports.rs。
 mod access;
 mod actions;
+#[allow(dead_code)]
 mod actor_fall;
+#[allow(dead_code)]
 mod actor_glide;
+#[allow(dead_code)]
 mod actor_host;
+#[allow(dead_code)]
 mod actor_look;
+#[allow(dead_code)]
 mod actors;
+#[allow(dead_code)]
 mod actors_api;
+#[allow(dead_code)]
 mod actors_ops;
+#[allow(dead_code)]
 mod actors_reg;
+#[allow(dead_code)]
 mod actors_view;
 mod admin;
 mod area_tool;
 #[cfg(feature = "factory")]
+#[allow(dead_code)]
 mod arrow_use;
 mod base_state;
 #[cfg(feature = "farm")]
@@ -28,8 +38,6 @@ mod bow;
 mod bucket_use;
 pub mod build_tool;
 mod camera_view;
-#[cfg(feature = "factory")]
-mod card_use;
 pub mod casting;
 #[cfg(feature = "factory")]
 mod charge_api;
@@ -41,7 +49,9 @@ mod chests_kinds;
 mod chests_stack;
 mod chip;
 mod chunk_cells;
+#[allow(dead_code)]
 mod circuit;
+#[allow(dead_code)]
 mod circuit_sense;
 mod combat_hud;
 mod combat_motion;
@@ -69,7 +79,6 @@ mod dimension_travel;
 pub mod disposal;
 pub mod docks;
 mod doors;
-mod drawer_use;
 mod drop_look;
 mod dropped;
 mod environment;
@@ -85,7 +94,6 @@ pub mod first_line;
 mod fluid_pipes;
 #[cfg(feature = "factory")]
 mod frequency;
-mod frontier_villages;
 #[cfg(feature = "factory")]
 mod furnace_device;
 mod furnaces;
@@ -96,9 +104,6 @@ mod game;
 mod game_budget;
 mod game_edit;
 mod game_edit_finish;
-#[cfg(test)]
-mod game_edit_tests;
-mod game_interact;
 mod game_step;
 mod game_stream;
 mod gravity;
@@ -123,6 +128,7 @@ mod keep_loaded;
 mod labeler_use;
 mod life;
 mod life_respawn;
+#[allow(dead_code)]
 mod life_run;
 mod lit_ground;
 mod load_tickets;
@@ -144,16 +150,18 @@ mod loose_ground;
 #[cfg(feature = "factory")]
 pub mod megabuild;
 mod models;
+#[allow(dead_code)]
 mod openable;
 mod ore_audio_cue;
 mod output;
-mod overlap;
 mod pack;
 mod pack_ctx;
+#[allow(dead_code)]
 mod pack_dispatch;
 mod pack_exports;
 mod pack_factory;
 mod pack_manifest;
+#[allow(dead_code)]
 pub mod packs;
 mod physics_api;
 mod physics_forces;
@@ -171,7 +179,9 @@ mod pockets;
 mod precipitation;
 #[cfg(feature = "factory")]
 mod press_line_use;
+#[allow(dead_code)]
 mod production;
+#[allow(dead_code)]
 mod production_api;
 mod production_hooks;
 mod puzzle;
@@ -209,7 +219,6 @@ mod structure_view;
 mod submerged;
 mod survey_client;
 mod survival;
-mod sweep;
 #[cfg(feature = "factory")]
 mod tag_plates;
 #[cfg(feature = "factory")]
@@ -225,31 +234,38 @@ mod vacuum;
 #[cfg(feature = "factory")]
 mod valve_api;
 #[cfg(feature = "vault")]
+#[allow(dead_code)]
 mod vault;
 #[cfg(feature = "vault")]
+#[allow(dead_code)]
 mod vault_api;
 #[cfg(feature = "vault")]
+#[allow(dead_code)]
 mod vault_cabinet;
 #[cfg(feature = "vault")]
+#[allow(dead_code)]
 mod vault_craft;
 #[cfg(feature = "vault")]
+#[allow(dead_code)]
 mod vault_disks;
 #[cfg(feature = "vault")]
+#[allow(dead_code)]
 mod vault_drive;
 #[cfg(feature = "vault")]
+#[allow(dead_code)]
 mod vault_online;
 #[cfg(feature = "vault")]
+#[allow(dead_code)]
 mod vault_pocket;
 #[cfg(feature = "vault")]
+#[allow(dead_code)]
 mod vault_region;
 #[cfg(feature = "vault")]
+#[allow(dead_code)]
 mod vault_tools;
 pub mod vehicles;
 mod view_distance;
 pub mod village;
-mod voyage;
-#[cfg(feature = "factory")]
-mod wand_use;
 mod water_tone;
 #[cfg(all(test, feature = "factory"))]
 mod wells;

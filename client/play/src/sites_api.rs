@@ -3,29 +3,6 @@ use crate::game::VoxelGame;
 use mw_world::BlockPos;
 
 impl VoxelGame {
-    /// 把天气告诉工厂：集雨桶和光伏按所在地区算。
-    #[cfg(feature = "factory")]
-    pub(crate) fn report_rain(&mut self, raining: bool) {
-        let columns = self.dim.precipitation.clone();
-        let at = move |p: BlockPos| columns(p.x, p.z).at_height(p.y);
-        let (bands, main) = (self.dim.bands.clone(), self.dims.active().is_main());
-        if let Some(factory) = self
-            .dim
-            .simulation
-            .edit(mw_mod_machine::MACHINE_ID)
-            .and_then(|s| s.factory.as_mut())
-        {
-            factory.report_weather(raining, std::sync::Arc::new(at));
-            factory.report_climate(std::sync::Arc::new(move |p: BlockPos| {
-                if main {
-                    bands(p.x, p.z)
-                } else {
-                    (2, 1)
-                }
-            }));
-        }
-    }
-
     /// 向 `target` 站点模块在 `pos` 处的站点发一条命令，`args` 为空白分隔的参数。站点宿主未装配时报错。
     pub fn site_command(
         &mut self,

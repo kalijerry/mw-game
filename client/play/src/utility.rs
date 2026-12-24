@@ -28,10 +28,6 @@ pub(crate) struct UtilityState {
     pub(crate) archive_marks: Vec<(String, [Coord; 3])>,
     /// 本帧右键找的村民，等界面取走。
     pub(crate) trading: Option<u64>,
-    /// 下一次查附近小村的游戏时刻。
-    pub(crate) hamlet_check_ms: u64,
-    /// 正在变色的篝火。
-    pub(crate) flames: Vec<crate::bucket_use::campfire::Burning>,
 }
 
 /// 跨层后方向随位姿上报这么久，免得被下一帧盖掉（待平衡）。

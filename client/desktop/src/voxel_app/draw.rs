@@ -18,7 +18,7 @@ impl Play {
         let creative = self.vui.ui.mode() == crate::survival::Mode::Creative;
         self.overlay.sync_permissions(&mut self.game, creative);
         self.overlay.run_web_orders(&mut self.game);
-        let (mut out, displayed, defer) = self.update_frame(&input, dt)?;
+        let mut out = self.update_frame(&input, dt);
         self.forward_remote_edit();
         self.do_pick(&out);
         self.try_open_command(input.use_pressed && !input.movement.sneak, &out);
@@ -111,31 +111,21 @@ impl Play {
         });
         self.finish_dock(dock_act.get());
         self.forward_remote_inventory(dt);
-        let deferred = defer
-            && self.may_defer()
-            && !out.vitals.dead
-            && !self.hurt.active()
-            && self.display.same_target(out.target);
-        let mut agent_shot = None;
-        if deferred {
-            self.ready = Some(snapshot::Snapshot { frame, marks, full });
-        } else {
-            let shot = self.shot_path();
-            let pre = shot.as_deref().map(crate::agent::stamp_shot);
-            let frame = Frame {
-                moving: &marks,
-                ..frame
-            };
-            let draw_res = timed("render", || {
-                self.gpu.draw(&frame, &ctx, full, shot.as_deref())
-            });
-            if let (Err(e), Some(path), Some(pre)) = (&draw_res, shot.as_deref(), pre.as_ref()) {
-                crate::agent::after_shot_draw(path, pre, &Err(e.clone()));
-            }
-            draw_res?;
-            agent_shot = shot.zip(pre);
-            self.export_gpu();
+        let shot = self.shot_path();
+        let pre = shot.as_deref().map(crate::agent::stamp_shot);
+        let frame = Frame {
+            moving: &marks,
+            ..frame
+        };
+        let draw_res = timed("render", || {
+            self.gpu.draw(&frame, &ctx, full, shot.as_deref())
+        });
+        if let (Err(e), Some(path), Some(pre)) = (&draw_res, shot.as_deref(), pre.as_ref()) {
+            crate::agent::after_shot_draw(path, pre, &Err(e.clone()));
         }
+        draw_res?;
+        let agent_shot = shot.zip(pre);
+        self.export_gpu();
         self.report_shots();
         if let Some((path, pre)) = agent_shot {
             crate::agent::after_shot_draw(&path, &pre, &Ok(()));
@@ -143,23 +133,15 @@ impl Play {
         crate::agent::poll_shot_timeout();
         let net = self.net.as_ref();
         crate::probe::gauges(stats.loaded, stats.live_meshes, self.gpu.as_ref(), net);
-        let priming = deferred && !displayed;
-        if self
-            .display
-            .record(now, Instant::now(), out.target, priming)
-        {
-            crate::probe::draw_times(self.gpu.draw_times());
-            #[cfg(feature = "lab")]
-            self.serve_lab();
-            crate::probe::frame();
-        }
+        self.display.record(now, Instant::now());
+        crate::probe::draw_times(self.gpu.draw_times());
+        #[cfg(feature = "lab")]
+        self.serve_lab();
+        crate::probe::frame();
         self.finish_ui_frame(events);
         self.serve_keymap_request();
-        // 首次填充只申请下一次重绘；上一份画面还没展示，不能再等一个限帧周期。
         self.watch_quality();
-        if !priming {
-            timed("pace", || self.limit_rate());
-        }
+        timed("pace", || self.limit_rate());
         self.window.request_redraw();
         Ok(())
     }

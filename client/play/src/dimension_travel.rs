@@ -162,7 +162,6 @@ impl VoxelGame {
         let at = self.player.body.pos.to_array();
         // 落点搜索中玩家停在探测点上，那不是真实位置，不记。
         let searching = self.dims.travel.search.is_some();
-        self.settle_flames();
         let craft = self.dim.casting.clone();
         let coins = self.dim.village.coins;
         self.switch_dimension(id)?;
@@ -211,12 +210,5 @@ impl VoxelGame {
     /// 换维后玩家是否还在等落点：落点搜索没完，或传送在等区块载入。
     pub fn arriving(&self) -> bool {
         self.dims.travel.search.is_some() || self.teleporting()
-    }
-
-    /// 取走换维时撤下的旧网格键，并入本帧要移除的列表。
-    pub(crate) fn take_stale_meshes(&mut self, mut removed: Vec<[Coord; 3]>) -> Vec<[Coord; 3]> {
-        let mut stale = std::mem::take(&mut self.dims.travel.stale);
-        stale.append(&mut removed);
-        stale
     }
 }

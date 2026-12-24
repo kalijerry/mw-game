@@ -4,7 +4,6 @@ use glam::{DVec3, Vec3};
 use mw_player::{raycast, Hit, WorldView};
 use mw_space::Grid;
 use mw_space_store::SpaceKey;
-use mw_space_walk::ring_shape_of;
 use mw_world::{BlockPos, Registry};
 
 /// 视线碰到的载具。
@@ -62,31 +61,5 @@ impl SpaceHost {
             })
         });
         near.min_by(|a, b| a.hit.distance.total_cmp(&b.hit.distance))
-    }
-
-    /// 玩家在每辆载具和脚下大环的格子里的什么位置，核对触达距离用。
-    pub(crate) fn decks(&self, eye: DVec3) -> Vec<DeckFeet> {
-        let up = f64::from(mw_player::PlayerConfig::default().eye_height);
-        let fleet = self.yard.as_ref().map(|y| &y.fleet);
-        let near = fleet.into_iter().flat_map(|f| {
-            f.keys().filter_map(|key| {
-                let [x, y, z] = f.shown(key)?.point_in(eye.to_array());
-                Some(DeckFeet {
-                    key,
-                    feet: [x, y - up, z],
-                    grid: Grid::Straight,
-                })
-            })
-        });
-        let ring = self.rider.current().filter(|k| self.rings.contains_key(k));
-        let ring = ring.zip(self.stash).and_then(|(key, stash)| {
-            let shape = ring_shape_of(self.spaces.get(key)?);
-            Some(DeckFeet {
-                key,
-                feet: stash.inner.pos.to_array(),
-                grid: Grid::Ring(shape),
-            })
-        });
-        near.chain(ring).collect()
     }
 }

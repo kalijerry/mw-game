@@ -30,25 +30,6 @@ struct FrameSig {
     spin_accel: [f64; 3],
 }
 
-impl FrameSig {
-    fn from_sample(s: &mw_physics::FrameSample) -> Self {
-        Self {
-            gravity: s.gravity_local,
-            linear: s.origin_accel_local,
-            spin: s.spin_local,
-            spin_accel: s.spin_accel_local,
-        }
-    }
-
-    fn changed_from(self, prev: Self) -> bool {
-        let diff = |a: [f64; 3], b: [f64; 3]| (0..3).any(|i| (a[i] - b[i]).abs() > 1e-3);
-        diff(self.gravity, prev.gravity)
-            || diff(self.linear, prev.linear)
-            || diff(self.spin, prev.spin)
-            || diff(self.spin_accel, prev.spin_accel)
-    }
-}
-
 /// 单个维度中全部附着空间的重力方块物理与渲染宿主。
 #[derive(Default)]
 pub(super) struct FallHost {
@@ -112,13 +93,6 @@ impl FallHost {
 
     pub(super) fn remote_bodies(&self) -> Vec<FallingBody> {
         self.remote.bodies()
-    }
-
-    /// 该空间是否还有未完成的下落体、待查格或休眠格。
-    pub(super) fn has_work(&self, host: SpaceKey) -> bool {
-        self.sim.pending_count(host) > 0
-            || self.sim.dormant_count(host) > 0
-            || self.sim.bodies_in(host).next().is_some()
     }
 }
 

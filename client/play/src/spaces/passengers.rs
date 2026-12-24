@@ -4,43 +4,19 @@
 
 use super::SpaceHost;
 use crate::game::VoxelGame;
-use crate::vehicles::motion::Rails;
 use glam::{DQuat, DVec3, EulerRot};
 use mw_fleet::RiderView;
-use mw_motion::{Pose, Time};
-use mw_passengers::{
-    deck_view, rideable_on_deck, steps_between, Deck, Place, Stage, Walker, WorldView, REST_MS,
-};
-use mw_runtime::local::Interval;
-use mw_runtime::{ActorPose, ActorRecord};
+use mw_motion::Time;
+use mw_passengers::rideable_on_deck;
 use mw_scene::voxel::actors::ActorRenderInstance;
 use mw_space::{Grid, Placed};
-use mw_space_store::{Space, SpaceKey};
+use mw_space_store::SpaceKey;
 use mw_space_walk::ring_shape_of;
-use mw_transport::CART_KIND;
 use std::collections::BTreeMap;
 use std::f64::consts::{PI, TAU};
 
 mod ride;
 mod walkers;
-
-/// 一个空间：方块，大环或载具，以及物理步结束时的真实姿态。
-struct Hull<'a> {
-    key: SpaceKey,
-    space: &'a Space,
-    pose: Pose,
-    /// 载具有方块的范围；大环没有。
-    bounds: Option<([i32; 3], [i32; 3])>,
-}
-
-impl Hull<'_> {
-    fn grid(&self) -> Grid {
-        match self.bounds {
-            Some(_) => Grid::Straight,
-            None => Grid::Ring(ring_shape_of(self.space)),
-        }
-    }
-}
 
 /// 联机时服务端说的：谁站在哪个空间的哪里。收到一份挪一次，两份之间画面慢慢跟上。
 #[derive(Default)]
@@ -90,33 +66,6 @@ impl Told {
 }
 
 impl SpaceHost {
-    /// 各空间的真实姿态，不含画面插值，按编号升序。
-    fn hulls(&self, now_ms: u64) -> Vec<Hull<'_>> {
-        let now = Time::from_ms(i64::try_from(now_ms).unwrap_or(i64::MAX));
-        let rings = self.ids.iter().filter_map(|(&key, &id)| {
-            Some(Hull {
-                key,
-                space: self.spaces.get(key)?,
-                pose: self.rig.pose(id, now)?,
-                bounds: None,
-            })
-        });
-        let fleet = self.yard.as_ref().map(|y| &y.fleet);
-        let crafts = fleet.into_iter().flat_map(|f| {
-            f.keys().filter_map(|key| {
-                Some(Hull {
-                    key,
-                    space: self.spaces.get(key)?,
-                    pose: f.pose(key)?,
-                    bounds: Some(f.bounds(key)?),
-                })
-            })
-        });
-        let mut all: Vec<_> = rings.chain(crafts).collect();
-        all.sort_by_key(|h| h.key);
-        all
-    }
-
     /// 画面上这个空间此刻的样子。
     fn seen(&self, key: SpaceKey, now_ms: u64) -> Option<Placed> {
         if let Some(&id) = self.ids.get(&key) {
@@ -130,73 +79,5 @@ impl SpaceHost {
             grid: Grid::Straight,
             pose: self.yard.as_ref()?.fleet.shown(key)?,
         })
-    }
-}
-
-impl VoxelGame {
-    /// 推进踏上会动的空间的生物和小载具。每帧一次，在它们自己的走动、下落和战斗之后。
-    pub(crate) fn step_passengers(&mut self, time: Interval) {
-        let steps = steps_between(time.from, time.to);
-        let host = &self.dim.spaces;
-        if steps == 0 || self.remote_life.is_some() {
-            return;
-        }
-        let hulls = host.hulls(time.to);
-        if hulls.is_empty() && self.dim.actors.crew.is_empty() {
-            return;
-        }
-        let registry = &*self.registry;
-        let views: Vec<_> = hulls
-            .iter()
-            .map(|h| deck_view(h.space, registry, h.grid(), &self.physics))
-            .collect();
-        let down = host.dim_gravity_accel();
-        let decks: Vec<Deck<'_>> = hulls
-            .iter()
-            .zip(&views)
-            .map(|(h, view)| match h.bounds {
-                Some(bounds) => Deck::craft(h.key, view, h.pose, bounds, down),
-                None => {
-                    let g = host.ring_external_gravity(h.key);
-                    Deck::ring(h.key, view, (ring_shape_of(h.space), h.pose), g)
-                }
-            })
-            .collect();
-        let world = WorldView::new(self.dim.streamer.world(), registry);
-        let walkers = self.walkers(&decks);
-        let stage = Stage {
-            decks: &decks,
-            world: &world,
-            materials: &self.physics,
-            gravity: down,
-            now_ms: time.to,
-            steps,
-        };
-        let mut crew = std::mem::take(&mut self.dim.actors.crew);
-        let moved = crew.step(&stage, &walkers);
-        let actors = &mut self.dim.actors;
-        for m in &moved {
-            let (pos_mm, vel_mm_s) = m.place.mm();
-            let mut pose = ActorPose {
-                pos_mm,
-                vel_mm_s,
-                yaw_mdeg: m.place.yaw_mdeg,
-            };
-            if m.released {
-                (pose.vel_mm_s[0], pose.vel_mm_s[2]) = (0, 0);
-                // 不会自己走的（载具、敌怪）下一步听谁的由各自的宿主定。
-                if walkers.iter().any(|w| w.id == m.id && w.speed_mm_s > 0) {
-                    actors.set_actor_next_turn_ms(m.id, time.to + REST_MS);
-                }
-            } else if actors
-                .record(m.id)
-                .is_some_and(|r| r.next_turn_ms != u64::MAX)
-            {
-                actors.set_actor_next_turn_ms(m.id, u64::MAX);
-            }
-            actors.set_actor_pose(m.id, pose);
-            actors.glides.forget(m.id);
-        }
-        actors.crew = crew;
     }
 }

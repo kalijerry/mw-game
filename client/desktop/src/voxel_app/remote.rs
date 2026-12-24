@@ -140,8 +140,6 @@ impl Play {
             last_loaded_sync: now - LOADED_SYNC_INTERVAL,
             remote_inv: Default::default(),
             thread_auto: settings.thread_auto,
-            ready: None,
-            immediate: true,
             command: Default::default(),
         };
         crate::diag::set_world_meta("remote", false, play.game.enabled_modules());

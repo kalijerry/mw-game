@@ -1,67 +1,11 @@
 //! 撞碎、撞断以后的收拾：掉落物、撞坏的地形和停稳的残骸。
-use super::free;
 use crate::game::VoxelGame;
 use crate::survival::{Mode, Survival};
-use mw_fleet::{Outcome, Stop};
+use mw_fleet::Outcome;
 use mw_items::ItemStack;
-use mw_world::{can_stand, BlockAccess, BlockId, BlockPos, BlockRegistry, AIR};
+use mw_world::{can_stand, BlockId, BlockRegistry, AIR};
 
 impl VoxelGame {
-    /// 把物理域移交的悬空重力方块簇交给车队做真实下落；
-    /// 瞬态失败（配额满、区块暂未加载、同帧部分格已被爆炸/编辑改写）延后重试，
-    /// 仅受锁或不可搬运方块回退逐格兜底。
-    pub(crate) fn launch_loose(&mut self) {
-        let clusters = self.dim.physics.take_loose();
-        if clusters.is_empty() {
-            return;
-        }
-        if self.remote_life.is_some() || self.dim.spaces.yard.is_none() {
-            let fallback: Vec<_> = clusters
-                .iter()
-                .flat_map(|c| c.iter().map(|&(p, _)| p))
-                .collect();
-            self.dim.physics.fall_in_grid(&fallback);
-            return;
-        }
-        let mut deferred = Vec::new();
-        let mut fallback = Vec::new();
-        for cluster in clusters {
-            let cells: Vec<_> = cluster
-                .iter()
-                .map(|&(p, block)| (BlockPos::new(p[0], p[1], p[2]), block))
-                .collect();
-            let world = self.dim.streamer.world_mut();
-            let spaces = &mut self.dim.spaces.spaces;
-            let Some(yard) = self.dim.spaces.yard.as_mut() else {
-                fallback.extend(cluster.iter().map(|&(p, _)| p));
-                continue;
-            };
-            // 若同帧后续爆炸或编辑已改动部分格子，整簇延后到下一物理步按最新地形重新聚类。
-            if cells.iter().any(|&(p, b)| world.block(p) != Some(b)) {
-                deferred.extend(cluster.iter().map(|&(p, _)| p));
-                continue;
-            }
-            match yard.fleet.loose(world, spaces, &yard.catalog, &cells) {
-                Ok(_) | Err(Stop::Empty) => {}
-                Err(Stop::Busy | Stop::Unloaded(_) | Stop::TooMany) => {
-                    deferred.extend(cluster.iter().map(|&(p, _)| p));
-                }
-                Err(Stop::OutOfRange)
-                    if cells.iter().all(|&(_, b)| yard.catalog.cell(b).is_some()) =>
-                {
-                    deferred.extend(cluster.iter().map(|&(p, _)| p));
-                }
-                Err(_) => fallback.extend(cluster.iter().map(|&(p, _)| p)),
-            }
-        }
-        if !deferred.is_empty() {
-            self.dim.physics.defer_loose(&deferred);
-        }
-        if !fallback.is_empty() {
-            self.dim.physics.fall_in_grid(&fallback);
-        }
-    }
-
     /// 撞碎的变成掉落物，撞坏的地形拆掉。
     pub(in crate::spaces) fn settle_outcome(
         &mut self,
@@ -100,34 +44,5 @@ impl VoxelGame {
         if let Some(item) = self.bindings.drop_of(block) {
             self.drop_item(at, ItemStack::new(item, 1), s.items.max_stack(item), 0.5);
         }
-    }
-
-    pub(super) fn clear_wrecks(&mut self, survival: Option<&mut Survival<'_>>) {
-        let registry = self.registry.clone();
-        let Some(yard) = self.dim.spaces.yard.as_mut() else {
-            return;
-        };
-        if yard.fleet.wrecks().is_empty() {
-            return;
-        }
-        self.settle_works();
-        let pre_poses = self.space_drop_poses();
-        let Some(yard) = self.dim.spaces.yard.as_mut() else {
-            return;
-        };
-        let world = self.dim.streamer.world_mut();
-        let spaces = &mut self.dim.spaces.spaces;
-        let cleared = yard
-            .fleet
-            .clear_wrecks(world, spaces, &yard.catalog, &|b| free(&*registry, b));
-        self.evacuate_missing_drops(&pre_poses);
-        for parked in &cleared.parked {
-            self.move_cargo(&parked.moved, parked.turn, &[]);
-        }
-        let out = Outcome {
-            lost: cleared.lost,
-            ..Outcome::default()
-        };
-        self.settle_outcome(out, survival);
     }
 }

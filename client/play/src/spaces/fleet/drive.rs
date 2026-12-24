@@ -2,60 +2,11 @@
 use super::outside::Hands;
 use super::{AWAY, SEAT_EYE};
 use crate::game::VoxelGame;
-use crate::survival::Survival;
 use mw_fleet::Controls;
-use mw_mod_drops::DROPS_ID;
 use mw_player::{raycast, FrameInput, WorldView};
 use mw_world::BlockPos;
 
 impl VoxelGame {
-    /// 每帧一次，在玩家移动之前：推进载具，把移动输入交给正在开的那辆，处理右键核心。
-    pub(crate) fn drive(
-        &mut self,
-        mut input: FrameInput,
-        now_ms: u64,
-        mut survival: Option<&mut Survival<'_>>,
-        notices: &mut Vec<String>,
-    ) -> FrameInput {
-        if self.dim.spaces.yard.is_none() {
-            return input;
-        }
-        self.check_driver(&mut input);
-        self.click_core(&mut input, notices);
-        self.use_kit(&mut input, survival.as_deref_mut(), notices);
-        let decks = self.dim.spaces.ring_decks(now_ms);
-        let pre_poses = self.space_drop_poses();
-        let Some(yard) = self.dim.spaces.yard.as_mut() else {
-            return input;
-        };
-        if let (Some(key), Some(levers)) = (yard.driving, yard.take_levers(&mut input)) {
-            yard.fleet.control(key, levers);
-        }
-        yard.fleet.set_ring_decks(decks);
-        let world = self.dim.streamer.world();
-        let spaces = &mut self.dim.spaces.spaces;
-        let out = yard.fleet.step(world, spaces, &yard.catalog, now_ms);
-        yard.turn_blades(now_ms);
-        let gone = out.gone.clone();
-        self.settle_outcome(out, survival.as_deref_mut());
-        if !gone.is_empty() {
-            self.evacuate_gone_drops(&gone, &pre_poses);
-        }
-        self.clear_wrecks(survival.as_deref_mut());
-        self.sync_works();
-        self.join_docks(now_ms);
-        self.drop_spilled();
-        if self.dim.simulation.state().settled.adrift() {
-            self.dim.spaces.strays = true;
-            if let Some(state) = self.dim.simulation.edit(DROPS_ID) {
-                state.settled.clear_adrift();
-            }
-        }
-        self.return_strays(survival);
-        self.follow_seat(now_ms);
-        input
-    }
-
     /// 坐着的人和视角跟着车走。
     pub(super) fn follow_seat(&mut self, now_ms: u64) {
         let Some(yard) = self.dim.spaces.yard.as_mut() else {

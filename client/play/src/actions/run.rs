@@ -32,7 +32,7 @@ pub(crate) fn run_hook(p: &mut PlayState, f: &mut Frame<'_>, t: Interval) -> boo
     let mut seq = 0u64;
     let Some(s) = f.survival.as_mut() else {
         for req in queue {
-            let res = finish(&mut p.actions, req, Err(Reject::Missing), Vec::new());
+            let res = finish(&mut p.actions, req, Err(Reject::Missing));
             f.results.extend(res);
         }
         return true;
@@ -40,12 +40,7 @@ pub(crate) fn run_hook(p: &mut PlayState, f: &mut Frame<'_>, t: Interval) -> boo
     let items = p.base.items.clone();
     let Some(mut players) = open_players(s, &items, f.eye) else {
         for req in queue {
-            let res = finish(
-                &mut p.actions,
-                req,
-                Err(Reject::Invalid("物品表不一致")),
-                Vec::new(),
-            );
+            let res = finish(&mut p.actions, req, Err(Reject::Invalid("物品表不一致")));
             f.results.extend(res);
         }
         return true;
@@ -59,12 +54,12 @@ pub(crate) fn run_hook(p: &mut PlayState, f: &mut Frame<'_>, t: Interval) -> boo
     let mut changed_any = false;
     for req in queue {
         seq += 1;
-        let (out, changed) = match exec(p, f, &mut players, &specs, &req, seq, t.to) {
-            Ok((done, changed)) => (Ok(done), changed),
-            Err(e) => (Err(e), Vec::new()),
+        let out = match exec(p, f, &mut players, &specs, &req, seq, t.to) {
+            Ok((done, _changed)) => Ok(done),
+            Err(e) => Err(e),
         };
         changed_any |= out.is_ok();
-        f.results.extend(finish(&mut p.actions, req, out, changed));
+        f.results.extend(finish(&mut p.actions, req, out));
     }
     if let Some(s) = f.survival.as_mut() {
         if !close_players(&players, &items, s) {
@@ -77,12 +72,7 @@ pub(crate) fn run_hook(p: &mut PlayState, f: &mut Frame<'_>, t: Interval) -> boo
 }
 
 /// 记一条结果。自动拾取只在通过时留痕，免得背包满时每帧刷一条拒绝。
-fn finish(
-    host: &mut ActionHost,
-    req: Req,
-    outcome: Result<Done, Reject>,
-    changed: Vec<BlockPos>,
-) -> Option<ActionResult> {
+fn finish(host: &mut ActionHost, req: Req, outcome: Result<Done, Reject>) -> Option<ActionResult> {
     if req.tag == Tag::Auto && outcome.is_err() {
         return None;
     }
@@ -96,8 +86,6 @@ fn finish(
         action: req.action,
         outcome,
         handoff,
-        tag: req.tag,
-        changed,
     })
 }
 

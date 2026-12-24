@@ -64,11 +64,6 @@ impl Export {
         self.asked |= self.run.is_none();
     }
 
-    /// 有截图等着存。延后展示的画面不能带截图，调用方这一帧要直接画。
-    pub fn wants_shot(&self) -> bool {
-        self.shot.is_some()
-    }
-
     /// 报告写完后要存的截图。
     pub fn take_shot(&mut self) -> Option<PathBuf> {
         self.shot.take()
@@ -181,12 +176,12 @@ mod tests {
     }
 
     #[test]
-    fn a_pending_shot_is_announced_until_it_is_taken() {
-        let mut export = Export::default();
-        assert!(!export.wants_shot());
-        export.shot = Some("live.png".into());
-        assert!(export.wants_shot());
+    fn a_pending_shot_is_taken_once() {
+        let mut export = Export {
+            shot: Some("live.png".into()),
+            ..Default::default()
+        };
         assert_eq!(export.take_shot(), Some("live.png".into()));
-        assert!(!export.wants_shot());
+        assert_eq!(export.take_shot(), None);
     }
 }

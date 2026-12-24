@@ -5,65 +5,28 @@
 
 use super::ACTIONS_ID;
 use crate::game::VoxelGame;
-use crate::survival::{Mode, Survival};
-use mw_actions::enchant::{stride_blocks, stride_cells};
+use crate::survival::Survival;
 use mw_items::enchant::{
-    effective_mine_speed_permille, thorn_shock_pulse_damage, ArmorRuntimeState, TempBlockTracker,
-    ToolEnchantMod, ToolRuntimeState, TEMP_BLOCK_TTL_MS, WIND_GLIDE_FALL_CAP_MM_S,
+    effective_mine_speed_permille, thorn_shock_pulse_damage, ArmorRuntimeState, ToolEnchantMod,
+    ToolRuntimeState, WIND_GLIDE_FALL_CAP_MM_S,
 };
 use mw_items::enchant_stats::{durability_permille, tool_enchant_state, CombinedArmorEnchant};
 use mw_vitals::DamageSource;
-use mw_world::{BlockAccess, BlockId, BlockPos, BlockRegistry, Coord};
+use mw_world::BlockPos;
 
 /// 挂在 `ActionHost` 上的轻量铭刻运行期状态。
 #[derive(Clone, Debug, Default)]
 pub(crate) struct EnchantRuntime {
     pub tool: ToolRuntimeState,
     pub armor: ArmorRuntimeState,
-    pub temp_blocks: TempBlockTracker,
-    /// 当前帧由 `area_work`/`vein_chain` 追加的额外破坏格（主格按本轮总数计一次磨损/过热）。
-    pub extra_targets: std::collections::BTreeSet<BlockPos>,
-    pub last_extra_count: usize,
-    /// 当前批次由 `silk_shape`/`auto_smelt` 替代基础掉落的坐标集合。
-    pub replace_drops: std::collections::BTreeSet<BlockPos>,
     /// 本批次 `settle_xp` 实际发放的天然方块基础历练（防刷，防止 `curse_greed` 绕过）。
     pub last_natural_xp: std::collections::BTreeMap<BlockPos, u64>,
-}
-
-impl EnchantRuntime {
-    /// 清理本批次未消费的临时挖掘状态，避免主格被拒后串扰下一次挖掘。
-    pub fn clear_pending_break(&mut self) {
-        self.extra_targets.clear();
-        self.last_extra_count = 0;
-        self.replace_drops.clear();
-        self.last_natural_xp.clear();
-    }
 }
 
 impl VoxelGame {
     pub(crate) fn enchant_runtime(&self) -> EnchantRuntime {
         self.dim.simulation.state().actions.ench.clone()
     }
-    pub(crate) fn on_enchant_blocks_changed(&mut self, changed: &[BlockPos]) {
-        let world = self.dim.streamer.world();
-        let pairs: Vec<_> = changed
-            .iter()
-            .filter_map(|&p| {
-                world
-                    .block(p)
-                    .map(|id| ([p.x, p.y, p.z].map(i64::from), id.0))
-            })
-            .collect();
-        if let Some(state) = (!pairs.is_empty())
-            .then(|| self.dim.simulation.edit(ACTIONS_ID))
-            .flatten()
-        {
-            for (pos, id) in pairs {
-                state.actions.ench.temp_blocks.on_block_changed(pos, id);
-            }
-        }
-    }
-
     /// 刷新工具与护甲的附魔效果到 `player.cfg`、`life` 与 `loose.magnet_radius`。
     ///
     /// 每帧在 `wear_effects` 中调用一次；使用保存的基础跳跃/沉降速度，绝不逐帧累乘。
@@ -166,87 +129,6 @@ impl VoxelGame {
         }
         self.life.armor = s.inv.armor_stats_enchanted(s.items, armor_suspended);
         self.life.armor_ench = armor_ench;
-    }
-
-    /// 每帧推进 `frost_stride` / `magma_walk` 临时凝结与超时还原（不覆写玩家放置物）。
-    pub(crate) fn step_enchant_world(&mut self, survival: Option<&Survival<'_>>, sneaking: bool) {
-        let now_ms = self.dim.simulation.now_ms();
-        let expired = self
-            .dim
-            .simulation
-            .edit(ACTIONS_ID)
-            .map(|s| s.actions.ench.temp_blocks.drain_expired(now_ms))
-            .unwrap_or_default();
-        let restore_sets: Vec<_> = expired
-            .into_iter()
-            .filter_map(|e| {
-                let pos = BlockPos::new(e.pos[0] as Coord, e.pos[1] as Coord, e.pos[2] as Coord);
-                (self.dim.streamer.world().block(pos) == Some(BlockId(e.placed)))
-                    .then_some((pos, BlockId(e.original)))
-            })
-            .collect();
-        if !restore_sets.is_empty() {
-            if let Some(state) = self.dim.simulation.edit(ACTIONS_ID) {
-                super::commit_terrain_checked(
-                    self.dim.streamer.world_mut(),
-                    &self.registry,
-                    &mut state.actions.terrain,
-                    &restore_sets,
-                    now_ms,
-                );
-            }
-        }
-        if !survival.is_some_and(|s| s.mode == Mode::Survival)
-            || sneaking
-            || self.player.body.flying
-        {
-            return;
-        }
-        let (frost_r, magma_r) = (
-            self.life.armor_ench.frost_radius,
-            self.life.armor_ench.magma_radius,
-        );
-        if frost_r == 0 && magma_r == 0 {
-            return;
-        }
-        let feet = self.player.body.pos.to_array().map(|c| c.floor() as Coord);
-        let world = self.dim.streamer.world();
-        let block = |at: [Coord; 3]| world.block(BlockPos::new(at[0], at[1], at[2]));
-        let fluid = |at| self.registry.fluid_class(block(at)?);
-        let to_place: Vec<_> = stride_cells(feet, frost_r, magma_r, fluid)
-            .into_iter()
-            .filter_map(|(at, class)| {
-                let lookup = |name: &&str| self.registry.lookup(name);
-                let new = stride_blocks(class).iter().find_map(lookup)?;
-                Some((BlockPos::new(at[0], at[1], at[2]), new, block(at)?))
-            })
-            .collect();
-        if !to_place.is_empty() {
-            let sets: Vec<_> = to_place
-                .iter()
-                .map(|&(bp, new_id, _)| (bp, new_id))
-                .collect();
-            if let Some(state) = self.dim.simulation.edit(ACTIONS_ID) {
-                let (_, changed) = super::commit_terrain_checked(
-                    self.dim.streamer.world_mut(),
-                    &self.registry,
-                    &mut state.actions.terrain,
-                    &sets,
-                    now_ms,
-                );
-                for (bp, new_id, orig) in to_place {
-                    if changed.contains(&bp) {
-                        state.actions.ench.temp_blocks.place(
-                            [bp.x, bp.y, bp.z].map(i64::from),
-                            orig.0,
-                            new_id.0,
-                            now_ms,
-                            TEMP_BLOCK_TTL_MS,
-                        );
-                    }
-                }
-            }
-        }
     }
 
     /// 结算一次受击时的护甲铭刻效果（`shock_ward`、`ThornShock`、`thorn_shell`）。

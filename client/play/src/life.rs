@@ -5,15 +5,10 @@
 //! 体征与饮食只由 [`crate::life_run::LifeDomains`] 里的域状态持有。
 
 use crate::game::VoxelGame;
-use crate::survival::{Mode, Survival};
 use glam::DVec3;
-use mw_player::{FrameInput, StepReport};
-use mw_vitals::{fall_damage, DamageSource, Hit, Surroundings};
-use mw_world::{BlockAccess, BlockPos, BlockRegistry, Coord};
-mod tick_life;
-
-/// 低于这个高度算掉出世界。基岩在 y≤0，留出余量。
-pub(crate) const VOID_Y: f32 = -32.0;
+use mw_player::FrameInput;
+use mw_vitals::{DamageSource, Hit};
+use mw_world::BlockPos;
 
 /// 床铺绑定和读档校验共用同一个脚底位置。
 pub(crate) fn bed_feet(pos: BlockPos) -> DVec3 {
@@ -60,8 +55,6 @@ pub(crate) struct Life {
     /// 刚复活、还没通知玩法包。
     pub(crate) revived: bool,
     pub hunger: crate::hunger::HungerHost,
-    /// 本帧动作（破坏方块、近战攻击）累计、待下次 `tick_life` 一并结算的活动量。
-    pub(crate) pending_activity: mw_mod_diet::Activity,
     /// 帧外（命令、战斗）致死，等下一帧处理遗物。
     pub(crate) pending: Option<DamageSource>,
     /// 当前装备/仪式加成后的憋气上限（毫秒）。
@@ -76,10 +69,6 @@ pub(crate) struct Life {
     pub(crate) armor_suspended: [bool; 4],
     /// 当前重力档位的基础 `(old_gravity, jump_speed, sink_speed)`。
     pub(crate) base_motion: Option<(bool, f32, f32)>,
-    /// 本帧落地时的整数坠落高度（格），供 `WindGlide` 共鸣判定安全阈值。
-    pub(crate) last_fall_blocks: u32,
-    /// 本帧挖掘射线命中的面编号（0..=5），供 `area_work` 沿击中面扩展。
-    pub(crate) last_hit_face: u8,
     /// 待结算的护甲耐久损耗（原始命中伤害点数）。
     pub(crate) pending_armor_wear: Vec<u32>,
     /// 戴着谐盾护符时的护盾。
@@ -103,7 +92,6 @@ impl Life {
             hunger: crate::hunger::HungerHost::new(),
             #[cfg(feature = "combat")]
             bow: Default::default(),
-            pending_activity: mw_mod_diet::Activity::default(),
             pending: None,
             max_air_ms: 15_000,
             fire_resist: 0,
@@ -111,8 +99,6 @@ impl Life {
             armor_ench: mw_items::enchant_stats::CombinedArmorEnchant::default(),
             armor_suspended: [false; 4],
             base_motion: None,
-            last_fall_blocks: 0,
-            last_hit_face: 0,
             pending_armor_wear: Vec::new(),
             #[cfg(feature = "factory")]
             shield: None,

@@ -19,21 +19,6 @@ impl VoxelUi {
         self.finish_frame(game, out, input, dt)
     }
 
-    pub(crate) fn overlap<R>(
-        &mut self,
-        game: &mut VoxelGame,
-        input: &FrameInput,
-        dt: f32,
-        display: impl FnOnce() -> R,
-    ) -> (FrameOutput, R, mw_play::FrameTiming) {
-        let dt = if self.frozen() { 0. } else { dt };
-        self.submit_staged(game);
-        let (out, result, timing) = self
-            .ui
-            .with_survival(|s| game.frame_with_overlapped(input, dt, s, display));
-        (self.finish_frame(game, out, input, dt), result, timing)
-    }
-
     fn finish_frame(
         &mut self,
         game: &mut VoxelGame,

@@ -3,16 +3,10 @@
 //! 只做水和熔岩这两种世界里的流体（有源方块的）；气体桶和油桶装的是机器里的流体，不放进世界。
 //! 放下的源方块交给流体模拟继续流动，舀走源之后流动的部分按模拟规则退去。
 
-pub(crate) mod campfire;
 mod casting;
-pub(crate) mod fishing;
 
 use crate::game::VoxelGame;
-use crate::output::FrameOutput;
-use crate::survival::{Mode, Survival};
-use mw_items::{ItemId, ItemStack};
-use mw_player::FrameInput;
-use mw_sandbox::bucket::{can_pour_into, filled_bucket, poured_block};
+use mw_items::ItemId;
 use mw_world::{BlockPos, BlockRegistry, Coord};
 
 /// 流体格对应的满桶物品；不是水或熔岩（或这份物品表里没有满桶）返回 `None`。
@@ -27,7 +21,7 @@ pub(crate) fn bucket_for(
     items.id(key)
 }
 
-pub use mw_sandbox::bucket::{EMPTY_BUCKET, FILLED_BUCKETS};
+pub use mw_sandbox::bucket::FILLED_BUCKETS;
 
 /// 取桶够得着的距离，格。
 const REACH: f32 = 5.0;
@@ -76,110 +70,4 @@ pub(crate) fn first_fluid_within(
         t += STEP;
     }
     None
-}
-
-/// 用掉一个桶换成 `result`：生存模式桶数减一、结果进背包放不下就丢在脚边；创造模式不改背包。
-fn swap_bucket(game: &mut VoxelGame, s: &mut Survival<'_>, result: ItemId) {
-    if s.mode == Mode::Creative {
-        return;
-    }
-    let slot = s.inv.selected;
-    let Some(held) = s.inv.inv.get(slot) else {
-        return;
-    };
-    let new = ItemStack::new(result, 1);
-    if held.count <= 1 {
-        s.inv.inv.set(slot, Some(new));
-    } else {
-        s.inv.inv.set(
-            slot,
-            Some(ItemStack {
-                count: held.count - 1,
-                ..held
-            }),
-        );
-        if let Some(left) = s.inv.give(s.items, new) {
-            let at = game.player().body.pos;
-            game.drop_item(
-                (at + glam::DVec3::Y * 0.5).to_array(),
-                left,
-                s.items.max_stack(left.item),
-                0.5,
-            );
-        }
-    }
-}
-
-/// 本帧右键且手持桶时舀起或放下流体，结果写进 `out.notices`。
-pub(crate) fn bucket_use(
-    game: &mut VoxelGame,
-    input: &FrameInput,
-    survival: &mut Survival<'_>,
-    out: &mut FrameOutput,
-) {
-    // 钓鱼和桶一样是对着水用的手持物品，并且不按键也要推进咬钩计时。
-    fishing::fishing(game, input, survival, out);
-    campfire::campfire(game, input, survival, out);
-    casting::casting(game, input, out);
-    crate::voyage::travel::voyage(game, input, survival, out);
-    crate::village::village_use(game, input, survival, out);
-    if out.opened.is_some()
-        || out.chest.is_some()
-        || out.opened_vault.is_some()
-        || out.bench
-        || out.placed.is_some()
-    {
-        return;
-    }
-    let Some(held) = survival.inv.held() else {
-        return;
-    };
-    if !input.use_pressed {
-        return;
-    }
-    let key = survival.items.get(held.item).key.clone();
-    let eye = out.camera.eye.to_array();
-    let dir = game.player().look.direction().to_array();
-    if key == EMPTY_BUCKET {
-        let Some((pos, true)) = first_fluid(game, eye, dir) else {
-            return;
-        };
-        let Some(id) = game.block(pos) else { return };
-        let name = game.registry().def(id).map(|d| d.name.clone());
-        let filled = name
-            .as_deref()
-            .and_then(filled_bucket)
-            .and_then(|i| survival.items.id(i));
-        let Some(filled) = filled else { return };
-        if game
-            .commit_terrain_blocks(&[(pos, mw_world::AIR)])
-            .is_empty()
-        {
-            return;
-        }
-        swap_bucket(game, survival, filled);
-        return;
-    }
-    let Some(block) = poured_block(&key) else {
-        return;
-    };
-    let (Some(hit), Some(source), Some(empty)) = (
-        out.target,
-        game.registry().lookup(block),
-        survival.items.id(EMPTY_BUCKET),
-    ) else {
-        return;
-    };
-    let at = hit.adjacent();
-    let pos = BlockPos::new(at.x, at.y, at.z);
-    let free = game
-        .block(pos)
-        .is_some_and(|b| can_pour_into(game.registry(), b));
-    if !free {
-        return;
-    }
-    if game.commit_terrain_blocks(&[(pos, source)]).is_empty() {
-        return;
-    }
-    swap_bucket(game, survival, empty);
 }

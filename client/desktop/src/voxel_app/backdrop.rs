@@ -227,7 +227,6 @@ impl super::Play {
         self.overlay.gen_test.stop();
         self.apply_quality();
         crate::global_light::forget_flip();
-        self.invalidate_snapshot();
         let skin = self
             .vui
             .ui

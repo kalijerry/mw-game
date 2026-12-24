@@ -2,10 +2,9 @@
 use crate::chests::{Chest, SharedChest};
 use crate::furnaces::FurnaceCell;
 use crate::furnaces::{SharedFurnace, FURNACE_SLOTS};
-use crate::survival::Survival;
 use crate::VoxelGame;
 use mw_items::{ItemRegistry, ItemStack};
-use mw_world::{BlockAccess, BlockId, BlockPos, World, WorldEvent, AIR};
+use mw_world::{BlockAccess, BlockId, BlockPos, World, WorldEvent};
 use std::collections::BTreeMap;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, RwLock, Weak};
@@ -126,84 +125,6 @@ impl VoxelGame {
         self.dim.install_container_guards();
         self
     }
-
-    pub(crate) fn mine_container(
-        &mut self,
-        at: BlockPos,
-        player: Option<&mut Survival<'_>>,
-    ) -> bool {
-        let base = &self.dim.simulation.state().base;
-        if base
-            .locks
-            .get([at.x, at.y, at.z])
-            .is_some_and(|a| a.locked())
-        {
-            return false;
-        }
-        let world = self.dim.streamer.world();
-        let c = base
-            .chests
-            .entries()
-            .get(&at)
-            .filter(|_| base.chests.is_chest(world, at))
-            .cloned();
-        let f = base
-            .furnaces
-            .peek(at)
-            .filter(|_| base.furnaces.is_furnace(world, at));
-        if c.is_none() && f.is_none() {
-            return !self.commit_terrain_blocks(&[(at, AIR)]).is_empty();
-        }
-        let mut pending = Vec::new();
-        if let Some(c) = &c {
-            let Ok(c) = c.try_read() else { return false };
-            pending.extend(
-                c.slots()
-                    .iter()
-                    .copied()
-                    .enumerate()
-                    .filter_map(|(i, s)| s.map(|s| (i, s))),
-            );
-        } else if let Some(f) = &f {
-            let Ok(f) = f.try_read() else { return false };
-            pending.extend((0..FURNACE_SLOTS).filter_map(|i| f.slot(i).map(|s| (i, s))));
-        }
-        pending.retain(|(_, s)| s.data.is_some());
-        if pending.is_empty() {
-            return !self.commit_terrain_blocks(&[(at, AIR)]).is_empty();
-        }
-        let Some(s) = player else { return false };
-        let mut staged = s.inv.clone();
-        for &(_, stack) in &pending {
-            let Some(stack) = transfer(stack, &base.items, s.items) else {
-                return false;
-            };
-            if staged.give(s.items, stack).is_some() {
-                return false;
-            }
-        }
-        // 本地命令阶段独占世界写入。去除已预留栈后普通内容仍由方块事件掉落。
-        let update = |restore: bool| {
-            if let Some(c) = &c {
-                let mut c = c.write().unwrap_or_else(|e| e.into_inner());
-                for &(i, stack) in &pending {
-                    c.slots[i] = restore.then_some(stack);
-                }
-            } else if let Some(f) = &f {
-                let mut f = f.write().unwrap_or_else(|e| e.into_inner());
-                for &(i, stack) in &pending {
-                    f.set_slot(i, restore.then_some(stack), u32::MAX);
-                }
-            }
-        };
-        update(false);
-        if self.commit_terrain_blocks(&[(at, AIR)]).is_empty() {
-            update(true);
-            return false;
-        }
-        *s.inv = staged;
-        true
-    }
 }
 
 #[cfg(test)]
@@ -211,6 +132,7 @@ mod tests {
     use super::*;
     use crate::host::Host;
     use glam::Vec3;
+    use mw_world::AIR;
     use mw_world::{BlockRegistry, Chunk, ChunkPos, ChunkSource};
 
     struct Empty;

@@ -1,7 +1,7 @@
 //! 用火把点炸药：单机当场点着引信，联机请服务端点。
 
 use crate::VoxelGame;
-use mw_mod_blast::{CHARGE_BLOCK, CHARGE_LIT_BLOCK, HAND_FUSE_MS};
+use mw_mod_blast::{CHARGE_BLOCK, CHARGE_LIT_BLOCK};
 use mw_player::{Hit as Target, UseAction};
 use mw_world::{BlockAccess, BlockId, BlockPos, BlockRegistry};
 
@@ -16,20 +16,6 @@ impl VoxelGame {
         [CHARGE_BLOCK, CHARGE_LIT_BLOCK]
             .contains(&block)
             .then_some(at)
-    }
-
-    /// 手持火把点在炸药上：点着引信，炸药换成发光的样子。返回这次右键是否用掉了；
-    /// 已经点着的再点一次没有作用，也不把火把插上去。
-    pub(crate) fn light_charge(&mut self, target: Option<Target>, held: Option<BlockId>) -> bool {
-        let Some(at) = self.torched_charge(target, held) else {
-            return false;
-        };
-        if self.ignite_charges(&[[at.x, at.y, at.z]], HAND_FUSE_MS) > 0 {
-            if let Some(lit) = self.registry.lookup(CHARGE_LIT_BLOCK) {
-                self.dim.streamer.world_mut().set_block(at, lit);
-            }
-        }
-        true
     }
 
     /// 联机时的同一个动作：请服务端点燃，本机不预测。

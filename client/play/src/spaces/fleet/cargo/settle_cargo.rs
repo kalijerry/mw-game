@@ -81,24 +81,4 @@ impl VoxelGame {
             self.dim.spaces.strays = true;
         }
     }
-
-    /// 口袋所属的方块已经没了，东西还在：玩家背包有空就给他。
-    pub(in super::super) fn return_strays(&mut self, survival: Option<&mut Survival<'_>>) {
-        let Some(s) = survival.filter(|_| self.dim.spaces.strays) else {
-            return;
-        };
-        if s.inv.inv.slots().iter().all(Option::is_some) {
-            return;
-        }
-        self.dim.spaces.strays = false;
-        let base = &self.dim.simulation.state().base;
-        let feet = self.player.body.pos.to_array();
-        for at in pockets::all(&base.chests, &base.furnaces) {
-            // 方块还在车上的，东西归它保管；自己有窗口的机器例外，放在下面拿不到。
-            let kept = |b: BlockId| self.holds(b) || b != AIR && !self.works_at(at);
-            if !self.window_block(at).is_some_and(kept) {
-                self.spill(at, feet, Some(&mut *s));
-            }
-        }
-    }
 }

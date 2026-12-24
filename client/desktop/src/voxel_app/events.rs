@@ -15,20 +15,6 @@ impl Play {
     ) -> Result<(), String> {
         let _ = self.gui.on_window_event(&self.window, &event);
         // 持续移动且目标不变时可延迟展示。转头和交互边沿需要当帧呈现。
-        if matches!(&event, WindowEvent::KeyboardInput { event, .. } if !event.repeat)
-            || matches!(
-                event,
-                WindowEvent::MouseInput { .. }
-                    | WindowEvent::Touch(_)
-                    | WindowEvent::MouseWheel { .. }
-                    | WindowEvent::Ime(_)
-                    | WindowEvent::Focused(_)
-                    | WindowEvent::ScaleFactorChanged { .. }
-                    | WindowEvent::Resized(_)
-            )
-        {
-            self.immediate = true;
-        }
         match event {
             WindowEvent::CloseRequested => {
                 self.save_on_exit();

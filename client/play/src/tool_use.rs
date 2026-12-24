@@ -2,7 +2,7 @@
 
 use crate::game::VoxelGame;
 use crate::survival::Survival;
-use mw_player::{Hit, MiningEvent};
+use mw_player::Hit;
 #[cfg(feature = "factory")]
 use mw_world::BlockRegistry;
 
@@ -36,28 +36,6 @@ impl VoxelGame {
         }
         #[cfg(not(feature = "factory"))]
         false
-    }
-
-    /// 单机：本帧右键用工具拆方块时，当作一次挖掘事件处理（同样的掉落与权限路径）；
-    /// 否则原样返回本帧的挖掘事件。右键已用在生物身上时不拆。
-    pub(crate) fn tool_mining(
-        &self,
-        mining: MiningEvent,
-        (use_pressed, used_actor): (bool, bool),
-        target: Option<Hit>,
-        survival: Option<&Survival<'_>>,
-    ) -> MiningEvent {
-        match target {
-            Some(hit)
-                if use_pressed
-                    && !used_actor
-                    && !matches!(mining, MiningEvent::Break(_))
-                    && self.tool_applies(hit, survival) =>
-            {
-                MiningEvent::Break(hit.cell)
-            }
-            _ => mining,
-        }
     }
 
     /// 联机要交给服务端处理的库网工具：扳手（潜行时照常挖）、探针、切割刀、染色器、区域封存盘。

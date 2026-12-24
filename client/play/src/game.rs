@@ -7,7 +7,6 @@ use mw_world::{BlockAccess, BlockId, BlockPos, Coord, Registry};
 
 use crate::admin::Admin;
 use crate::blocks::Hotbar;
-use crate::bucket_use::bucket_use;
 use crate::dimension::{DimensionInstance, DimensionTable};
 use crate::life::Life;
 pub use crate::output::FrameOutput;
@@ -40,6 +39,7 @@ pub struct VoxelGame {
     pub(crate) remote_sim_cap: Option<u32>,
     pub(crate) look: crate::look_extra::LookRegistry,
     pub(crate) bindings: Bindings,
+    #[cfg_attr(not(feature = "factory"), allow(dead_code))]
     pub(crate) terrain_end: u32,
     /// 单机停留留存会话计时器（仅存内存，切世界重置）。
     pub(crate) dwell: mw_world::DwellTracker,
@@ -63,6 +63,7 @@ pub struct VoxelGame {
     pub(crate) level_view: bool,
     #[cfg(feature = "factory")]
     pub(crate) copied_recipe: Option<(Option<u32>, u16)>, // 扳手复制的配方（`None` 是自动）与各面进出
+    #[cfg_attr(not(feature = "factory"), allow(dead_code))]
     pub(crate) swept: Option<mw_world::BlockPos>, // 按住右键时上一格做过的位置
     pub(crate) build: crate::build_tool::BuildTool,
     pub(crate) sculpt: mw_sculpt::SculptSession,
@@ -176,26 +177,6 @@ impl VoxelGame {
         survival: &mut Survival<'_>,
     ) -> FrameOutput {
         self.prune_motions();
-        let (mut out, used_door) = self.step(input, dt, Some(&mut *survival));
-        if self.remote_edits.is_some() {
-            return out;
-        }
-        #[cfg(feature = "factory")]
-        {
-            out.label = crate::labeler_use::label_request(self, input, survival, out.target);
-            if !used_door {
-                crate::arrow_use::arrow_use(self, input, survival, &mut out);
-            }
-        }
-        crate::drawer_use::depth_kit_use(self, input, survival, &mut out);
-        #[cfg(feature = "factory")]
-        crate::wand_use::wand_use(self, input, survival, &mut out);
-        #[cfg(feature = "factory")]
-        crate::card_use::card_use(self, input, survival, &mut out);
-        if !used_door {
-            bucket_use(self, input, survival, &mut out);
-            crate::vehicles::vehicle_use(self, input, survival, &mut out);
-        }
-        out
+        self.step(input, dt, Some(&mut *survival)).0
     }
 }

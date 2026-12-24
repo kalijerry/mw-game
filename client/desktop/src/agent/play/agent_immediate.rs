@@ -41,7 +41,6 @@ impl Play {
                     let look = &mut self.game.player_mut().look;
                     look.yaw = yaw;
                     look.pitch = pitch.clamp(-1.55, 1.55);
-                    self.immediate = true;
                     json!({"ok": true, "yaw": look.yaw, "pitch": look.pitch})
                 }
                 Ok(LookReq::At(at)) => {
@@ -86,7 +85,6 @@ impl Play {
                 Ok(t) => {
                     self.ime_event(Ime::Commit(t.clone()));
                     agent::push_egui_event(egui::Event::Text(t));
-                    self.immediate = true;
                     json!({"ok": true})
                 }
                 Err(e) => agent::err_json(e),
@@ -120,7 +118,6 @@ impl Play {
                 .recv_timeout(Duration::from_millis(200));
             self.sync_paused_clock();
         }
-        self.immediate = true;
         let phase = if self.overlay.clock.is_day() {
             "day"
         } else {

@@ -5,7 +5,6 @@
 use crate::game::VoxelGame;
 use crate::game_edit::face_of;
 use crate::remote::RemoteClick;
-use crate::survival::{Hand, Mode, Survival};
 use mw_machine::press_line::joint;
 use mw_player::CellVec;
 use mw_player::{Hit, UseAction};
@@ -65,34 +64,5 @@ impl VoxelGame {
         };
         self.predict_remote_place(at, block, Some(click))
             .then_some(at)
-    }
-
-    /// 能接就接上，返回放下的主格；不是这种情况返回 `None`。接上或放不下时这次右键都用掉。
-    pub(crate) fn join_line(
-        &mut self,
-        action: &mut Option<UseAction>,
-        target: Option<Hit>,
-        (held, hand): (Option<BlockId>, Hand),
-        survival: Option<&mut Survival<'_>>,
-        notices: &mut Vec<String>,
-    ) -> Option<BlockPos> {
-        action.as_ref()?;
-        let (at, block) = self.line_joint(target, held)?;
-        *action = None;
-        let creative = survival.as_deref().is_none_or(|s| s.mode == Mode::Creative);
-        if let Some(why) = (!creative).then(|| self.place_blocked(block)).flatten() {
-            notices.push(why.to_owned());
-            return None;
-        }
-        if !self.joint_clear(at, block) {
-            notices.push(mw_mod_terrain::NO_ROOM.to_owned());
-            return None;
-        }
-        self.set_block(at, block)?;
-        self.dim.streamer.mark_interactive(at);
-        if let Some(s) = survival {
-            s.consume_from(hand);
-        }
-        Some(at)
     }
 }

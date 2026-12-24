@@ -4,11 +4,8 @@
 //! 乘坐不存档：读档后玩家站在原处，载具停在旁边。
 
 use crate::game::VoxelGame;
-use crate::output::FrameOutput;
-use crate::survival::{Mode, Survival};
 use glam::{DVec3, Vec3};
 use motion::{advance, Motion, Rails};
-use mw_items::ItemStack;
 use mw_player::CellVec;
 use mw_player::{FrameInput, WorldView};
 use mw_runtime::{ActorPose, ActorSpec, Residency};
@@ -24,7 +21,7 @@ mod place;
 pub use mw_transport::{
     BOAT_ITEM, BOAT_KIND, CART_ITEM, CART_KIND, MOUNT_HOST_KIND, MOUNT_KIND, SADDLE_ITEM,
 };
-pub(crate) use place::{dismount_spot, place_spot, vehicle_use};
+pub(crate) use place::{dismount_spot, place_spot};
 mod ride;
 
 /// 画船用的方块贴图。
