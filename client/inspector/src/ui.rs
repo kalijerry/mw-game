@@ -3,8 +3,8 @@
 use crate::ops_view;
 use crate::state::State;
 use crate::{
-    alerts_view, chunks_view, lanes, live, netsim, profile_view, source, states, strip, tables,
-    theme,
+    alerts_view, chunks_view, inspect_view, lanes, live, netsim, profile_view, source, states,
+    strip, tables, theme,
 };
 use egui::{CentralPanel, Key, Panel, ScrollArea, Ui};
 use std::path::PathBuf;
@@ -38,6 +38,9 @@ fn files(ui: &mut Ui, state: &mut State) {
     }
     if ui.button("抓区块状态").clicked() {
         state.attempt(State::grab_chunks);
+    }
+    if ui.button("抓钉住对象").clicked() {
+        state.attempt(State::grab_inspect);
     }
     if ui.button("抓自动报警").clicked() {
         state.attempt(State::grab_alerts);
@@ -129,6 +132,16 @@ pub fn show(root: &mut Ui, state: &mut State) {
                 ui.colored_label(theme::DANGER, e);
             }
             chunks_view::show(ui, chunks);
+        });
+        return;
+    }
+    if let Some(inspect) = &mut state.inspect {
+        CentralPanel::default().show_inside(root, |ui| {
+            ui.strong(&state.title);
+            if let Some(e) = &state.notice {
+                ui.colored_label(theme::DANGER, e);
+            }
+            inspect_view::show(ui, inspect);
         });
         return;
     }

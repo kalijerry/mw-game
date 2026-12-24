@@ -2,6 +2,7 @@
 
 use crate::alerts::Alerts;
 use crate::chunks::Chunks;
+use crate::inspect::Inspect;
 use crate::live::Live;
 use crate::netsim::NetSim;
 use crate::ops::Ops;
@@ -48,6 +49,8 @@ pub struct State {
     pub ops: Option<Ops>,
     /// 正在看的区块流水线平面图；有它时不画时间线。
     pub chunks: Option<Chunks>,
+    /// 正在看的状态检查与改动来源；有它时不画时间线。
+    pub inspect: Option<Inspect>,
     /// 正在看的自动报警列表；不清空已打开的录制以便一键跳回。
     pub alerts: Option<Alerts>,
     /// 鼠标在“数值”曲线上指着的时刻。
@@ -78,6 +81,7 @@ impl State {
         let loaded = source::load(path)?;
         self.ops = None;
         self.chunks = None;
+        self.inspect = None;
         self.alerts = None;
         match loaded {
             Loaded::Trace(time) => {
@@ -106,6 +110,12 @@ impl State {
                 self.states = None;
                 self.sampled = None;
                 self.chunks = Some(Chunks::new(capture));
+            }
+            Loaded::Inspect(snapshot) => {
+                self.title = short(path);
+                self.states = None;
+                self.sampled = None;
+                self.inspect = Some(Inspect::new(snapshot));
             }
         }
         Ok(())

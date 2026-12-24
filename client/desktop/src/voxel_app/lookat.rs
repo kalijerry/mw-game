@@ -13,7 +13,9 @@ impl Play {
     /// 按住 Shift（`expand`）展开详细行。顺便把“物品高级提示”开关同步给界面。
     pub(super) fn update_look(&mut self, out: &FrameOutput, expand: bool) {
         self.note_looked_at(out);
-        self.overlay.pin.update(&mut self.game, out.target);
+        self.overlay
+            .pin
+            .update_with_net(&mut self.game, out.target, self.net.as_ref());
         let settings = &self.vui.ui.ui.settings;
         mw_ui::tips::set_advanced(settings.advanced_tips);
         // 指挥台俯视时没有准星，F1 藏掉界面时也不出信息面板。

@@ -83,6 +83,21 @@ impl AuthorityState {
             if sets.is_empty() || !self.land_bulk(&group(&sets))? {
                 continue;
             }
+            let owner_id = match owner {
+                Owner::Player(p) => p.0,
+                Owner::Signal => 0,
+            };
+            for &(pos, _) in sets
+                .iter()
+                .take(crate::authority::service::inspect::MAX_BATCH_RECORD)
+            {
+                self.inspect_log.record(
+                    now,
+                    mw_optrace::history::HistoryTarget::Block(pos),
+                    mw_optrace::history::ChangeCause::Blast { owner: owner_id },
+                    "blast -> air",
+                );
+            }
             self.flood_crater(&sets)?;
             for (pos, item, count) in spoils.piles(|_| PILE) {
                 self.land_spoil(pos, item, count)?;

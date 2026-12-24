@@ -91,6 +91,11 @@ pub(super) enum SimRequest {
         pos: [Coord; 3],
         reply: oneshot::Sender<Result<super::factory_query::MachineSnapshot>>,
     },
+    InspectQuery {
+        ticket: [u8; 32],
+        target: mw_optrace::history::HistoryTarget,
+        reply: oneshot::Sender<Result<Option<mw_optrace::history::InspectSnapshot>>>,
+    },
     VaultQuery(super::vault_query::Query),
     CargoQuery(super::cargo_query::Query),
     DecksQuery(super::decks_query::Query),

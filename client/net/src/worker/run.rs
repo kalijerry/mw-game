@@ -16,6 +16,7 @@ pub(crate) struct Channels {
     pub(crate) traffic: Arc<std::sync::OnceLock<Arc<crate::Traffic>>>,
     pub(crate) flow: Arc<crate::flow::ChunkFlow>,
     pub(crate) chunk_diag: Arc<crate::ChunkDiag>,
+    pub(crate) inspect: crate::InspectFeed,
     /// 握手收到的服务端模拟距离上限（0 表示尚未收到）。
     pub(crate) sim_cap: Arc<std::sync::atomic::AtomicU8>,
     /// 最近一次入场响应携带的相对速度位模式。
@@ -47,6 +48,7 @@ pub(crate) fn run(
         traffic,
         flow,
         chunk_diag,
+        inspect,
         sim_cap,
         spawn_vel,
         ops,
@@ -67,6 +69,7 @@ pub(crate) fn run(
         w.sim_cap = sim_cap;
         w.flow = Arc::clone(&flow);
         w.chunk_diag = Arc::clone(&chunk_diag);
+        w.inspect = inspect;
         w.spawn_vel = spawn_vel;
         w.ops = ops;
         w.netsim = netsim;
@@ -139,6 +142,7 @@ pub(crate) fn run(
                     w.flush_chat().await;
                 }
                 w.flush_window_queries().await;
+                w.flush_inspect_query().await;
                 if w.connected {
                     w.fetch_urgent().await;
                     w.sync_chunks().await;

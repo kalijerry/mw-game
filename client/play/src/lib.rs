@@ -141,6 +141,8 @@ mod look_extra;
 mod look_factory;
 mod look_harvest;
 mod look_info;
+mod look_pin;
+pub use look_pin::AimTarget;
 #[cfg(feature = "factory")]
 mod look_power;
 mod look_remote;

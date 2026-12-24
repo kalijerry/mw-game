@@ -45,6 +45,8 @@ pub(super) struct AuthorityState {
     pub(super) presence: super::presence::Players,
     /// 调试器用的操作记录，和网络线程共用。
     pub(super) op_records: Arc<super::service::optrace::OpRecords>,
+    /// 调试器用的状态检查与改动来源环形缓冲，和网络线程共用。
+    pub(super) inspect_log: Arc<super::service::inspect::HistoryLog>,
     pub(super) players: super::players::Players,
     /// 箱子、体征与死亡通知、饮食状态，由宿主独占。
     pub(super) chests: super::chests::ChestHost,

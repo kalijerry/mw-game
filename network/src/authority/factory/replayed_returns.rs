@@ -135,7 +135,25 @@ impl AuthorityState {
             expected_revision: rev,
             payload,
         }) {
-            Ok(_) => self.finish_return(index),
+            Ok(_) => {
+                let note = self
+                    .factory
+                    .as_ref()
+                    .and_then(|f| f.pending.get(index))
+                    .map(|(at, key, count)| (*at, key.clone(), (*count).min(PILE)));
+                self.finish_return(index);
+                if let Some((at, key, pile)) = note {
+                    self.inspect_log.record(
+                        now,
+                        mw_optrace::history::HistoryTarget::Block(at),
+                        mw_optrace::history::ChangeCause::Machine {
+                            pos: at,
+                            kind: "output".into(),
+                        },
+                        format!("{key} x{pile}"),
+                    );
+                }
+            }
             Err(e) => {
                 self.void_logged(logged, who.0, who.1, now);
                 eprintln!("mw-network: 工厂退回货物提交失败，下一刻重试：{e:?}");

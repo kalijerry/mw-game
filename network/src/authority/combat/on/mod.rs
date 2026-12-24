@@ -242,4 +242,27 @@ impl crate::authority::state::AuthorityState {
         let need = PLAYER_ATTACK_COOLDOWN_MS - ATTACK_JITTER_MS;
         Some(since.map_or(0, |s| need.saturating_sub(s)) as u32)
     }
+
+    /// 供调试器只读查询一只敌怪的生命、剩余出手冷却和当前目标。
+    pub(in crate::authority) fn combat_mob_status(
+        &self,
+        now_ms: u64,
+        id: u64,
+    ) -> Option<(u32, u32, u32, Option<String>)> {
+        let combat = self.combat.as_ref()?;
+        let rec = self.wildlife.actor_record(id)?;
+        let targets: Vec<_> = self
+            .online_feet()
+            .into_iter()
+            .filter(|(pid, _)| self.dims.current(*pid).dim == self.cur_dim)
+            .filter(|(pid, _)| !combat.passive.contains(pid))
+            .map(|(pid, feet)| mw_mod_combat::host::Target {
+                key: pid.0,
+                pos_mm: [(feet[0] * 1000.0) as i64, (feet[2] * 1000.0) as i64],
+                eye_y_mm: ((feet[1] + 1.62) * 1000.0) as i64,
+            })
+            .collect();
+        let st = combat.host.mob_status(now_ms, id, rec.pose, &targets)?;
+        Some((st.hp, st.max_hp, st.cooldown_left_ms, st.target))
+    }
 }

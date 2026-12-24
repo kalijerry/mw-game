@@ -166,6 +166,10 @@ impl VoxelGame {
 
     /// 名字，和除名字以外的信息行。
     fn actor_name_and_rows(&self, id: u64, kind: &str) -> (String, Vec<LookLine>) {
+        self.actor_name_and_rows_pub(id, kind)
+    }
+
+    pub(crate) fn actor_name_and_rows_pub(&self, id: u64, kind: &str) -> (String, Vec<LookLine>) {
         let mut rows = self.look_pack_actor(id, kind);
         let title = self.actor_title(kind).unwrap_or_else(|| {
             // 战斗包第一行就是名字，提上来当标题。

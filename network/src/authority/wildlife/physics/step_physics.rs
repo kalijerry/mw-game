@@ -78,10 +78,38 @@ impl AuthorityState {
                 self.wildlife.defer_loose(&back);
                 return Ok(());
             }
+            let mut recorded = 0usize;
             for (pos, cells) in edits {
                 let key = at(pos);
                 let rev = self.chunk_revs.get(&key).copied().unwrap_or(0);
                 self.wildlife.physics.revs.insert(key, rev);
+                let origin = pos.origin();
+                for (p, id) in &cells {
+                    if recorded >= crate::authority::service::inspect::MAX_BATCH_RECORD / 2 {
+                        break;
+                    }
+                    let name = self
+                        .block_names
+                        .get(id.0 as usize)
+                        .map_or("", String::as_str);
+                    let cause = if name.contains("water") || name.contains("lava") {
+                        mw_optrace::history::ChangeCause::Fluid
+                    } else {
+                        mw_optrace::history::ChangeCause::Physics
+                    };
+                    let world_pos = origin.offset([p.x, p.y, p.z].map(i32::from));
+                    self.inspect_log.record(
+                        now,
+                        mw_optrace::history::HistoryTarget::Block([
+                            world_pos.x,
+                            world_pos.y,
+                            world_pos.z,
+                        ]),
+                        cause,
+                        format!("set {name}"),
+                    );
+                    recorded += 1;
+                }
                 if let Some(seen) = self.wildlife.physics.seen.get_mut(&pos) {
                     cells.into_iter().for_each(|(p, id)| {
                         seen.set(p, id);

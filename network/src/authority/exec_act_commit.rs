@@ -182,6 +182,25 @@ pub(super) fn commit_stages(
     // 世界写者已成功；玩家表与容器的提交对已核对的修订不可失败。
     st.players.commit_stage(player_stage, st.world.now_ms());
     st.chests.commit(containers, st.world.now_ms());
+    let commit_ms = st.world.now_ms();
+    for (pos, block) in terrain
+        .iter()
+        .take(super::service::inspect::MAX_BATCH_RECORD)
+    {
+        let name = st
+            .block_names
+            .get(block.0 as usize)
+            .map_or("?", String::as_str);
+        st.inspect_log.record(
+            commit_ms,
+            mw_optrace::history::HistoryTarget::Block(pos),
+            mw_optrace::history::ChangeCause::Player {
+                player: player.0,
+                op: op.0,
+            },
+            format!("set {name}"),
+        );
+    }
     for (pos, block) in terrain.iter() {
         st.track_vacuum_block(
             pos,

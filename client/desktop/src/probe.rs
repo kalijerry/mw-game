@@ -4,6 +4,7 @@
 //! 外置工具 `mw-mcp` 据此动态读取帧率、分段耗时、日志和硬件参数。退出时写出报告。
 
 mod alerts;
+mod inspect;
 mod netsim;
 mod ops_dump;
 mod panel;
@@ -16,6 +17,7 @@ pub(crate) use netsim::{
 pub(crate) use ops_dump::save as save_ops;
 
 pub use alerts::alert_line;
+pub use inspect::set_inspect;
 pub use panel::{panel, PanelData};
 pub use switch::{enabled, endpoint, init, set};
 

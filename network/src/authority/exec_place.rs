@@ -227,6 +227,15 @@ fn submit(
     if let AuthorityCommand::PlaceBlock { pos, block } = cmd {
         st.track_vacuum_block(*pos, block == mw_factory_host::VACUUM_BLOCK);
         st.xp.mark_placed(*pos, block);
+        st.inspect_log.record(
+            st.world.now_ms(),
+            mw_optrace::history::HistoryTarget::Block(*pos),
+            mw_optrace::history::ChangeCause::Player {
+                player: player.0,
+                op: op.0,
+            },
+            format!("place {block}"),
+        );
     }
     st.sessions
         .commit(player, op, receipt.encode().to_vec())

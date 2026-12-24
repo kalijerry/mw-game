@@ -41,4 +41,22 @@ impl Wildlife {
     pub(in crate::authority) fn encode_hurt_seqs_for_test(&self, id: u64) -> u16 {
         self.hurt_seqs.get(&id).copied().unwrap_or(0)
     }
+
+    /// 供调试器只读查询生物基础状态（种类、位置、速度、倒地、受伤序号）。
+    pub(in crate::authority) fn inspect_actor_base(
+        &self,
+        id: u64,
+    ) -> Option<(String, [mw_world::Coord; 3], [i32; 3], bool, u16)> {
+        let rec = self.actors.book().get(id)?;
+        let kind = self
+            .actors
+            .names()
+            .names()
+            .get(rec.kind.0 as usize)
+            .cloned()
+            .unwrap_or_else(|| format!("kind:{}", rec.kind.0));
+        let down = self.down_actors.contains(&id);
+        let hurt_seq = self.hurt_seqs.get(&id).copied().unwrap_or(0);
+        Some((kind, rec.pose.pos_mm, rec.pose.vel_mm_s, down, hurt_seq))
+    }
 }
