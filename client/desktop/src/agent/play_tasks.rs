@@ -74,28 +74,6 @@ impl Play {
         }
     }
 
-    /// 处理 `agent.think_pause`：仅单机本地宿主调用现有 `LocalHost::set_paused`。
-    pub(super) fn agent_think_pause(&mut self, req: &Value) -> Value {
-        if let Err(e) =
-            actuate::check_think_pause_target("play", self.host.is_some(), self.net.is_some())
-        {
-            return agent::err_json(e);
-        }
-        let paused = req.get("paused").and_then(Value::as_bool).unwrap_or(true);
-        let (Some(host), Some(session)) = (&self.host, &self.net) else {
-            return agent::err_json("仅单机本地宿主模式支持 agent.think_pause");
-        };
-        actuate::set_think_paused(paused);
-        let keep_paused = paused || self.vui.ui.ui.pauses_game();
-        host.set_paused(session, keep_paused);
-        self.immediate = true;
-        json!({
-            "ok": true,
-            "paused": keep_paused,
-            "think_paused": paused,
-        })
-    }
-
     /// 根据命令类型启动一个跨帧代理任务。
     pub(super) fn start_deferred(
         &mut self,
@@ -290,5 +268,23 @@ impl Play {
             },
             now,
         );
+    }
+
+    pub(super) fn agent_window_click(&mut self, req: &Value) -> Value {
+        let click = match parse::parse_window_click(req) {
+            Ok(c) => c,
+            Err(e) => return agent::err_json(e),
+        };
+        let Some(slot) = click.slot else {
+            return agent::err_json("桌面端 window_click 需要指定 slot");
+        };
+        self.game.queue_action(mw_play::Action::Inv(mw_play::InvOp {
+            kind: if click.shift { 2 } else { 0 },
+            slot,
+            slot2: slot,
+            button: click.button,
+        }));
+        self.immediate = true;
+        json!({"ok": true, "queued": true, "slot": slot})
     }
 }
