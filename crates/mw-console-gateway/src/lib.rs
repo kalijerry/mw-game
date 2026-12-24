@@ -1,3 +1,5 @@
+//! 网页控制台网关。
+//!
 //! Web console gateway.
 //!
 //! The gateway never touches the world. It pairs browsers with an account

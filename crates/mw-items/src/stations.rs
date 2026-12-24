@@ -27,6 +27,8 @@ pub struct FluidRecipe {
 pub struct StationBook {
     tiers: BTreeMap<String, u8>,
     fluids: Vec<FluidRecipe>,
+    /// 配方表之外的来源与用途，跟配方站资料一起交给界面。
+    pub sources: crate::source::SourceBook,
 }
 
 impl StationBook {

@@ -145,3 +145,6 @@ pub use {
         VaultCraftConfig, EMPTY_BUCKET, FLUID_BUCKET_ML, MAX_MOVE_QTY,
     },
 };
+
+#[cfg(feature = "factory")]
+pub use crate::sources::{source_book, with_sources, GIVEN_SOURCES};

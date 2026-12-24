@@ -246,6 +246,10 @@ impl Headless {
         // 和桌面端一样每帧交出手里已有的载具和按键，服务端才会回载具画面。
         self.session.ask_vehicles(game.vehicle_ask());
         self.session.steer(game.helm_ask());
+        // 机器在不在转由服务端说了算，到时间问一次。
+        if let Some(cells) = game.motion_ask(mw_net::MAX_MOTIONS) {
+            self.session.ask_motions(cells);
+        }
         let (session, pending) = (&self.session, &mut self.pending);
         game.send_remote_edits(|pos, block, click| {
             let pos = [pos.x, pos.y, pos.z];

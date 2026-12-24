@@ -1843,6 +1843,10 @@
       "texture": "item/copper_shovel"
     },
     {
+      "key": "base:copper_sword",
+      "texture": "item/copper_sword"
+    },
+    {
       "key": "base:core_drill_t1",
       "texture": "item/parcel"
     },
@@ -8007,8 +8011,20 @@
       "texture": "item/stone"
     },
     {
+      "key": "base:stone_axe",
+      "texture": "item/stone_axe"
+    },
+    {
+      "key": "base:stone_pick",
+      "texture": "item/stone_pick"
+    },
+    {
       "key": "base:stone_powder",
       "texture": "item/iron_dust"
+    },
+    {
+      "key": "base:stone_shovel",
+      "texture": "item/stone_shovel"
     },
     {
       "key": "base:stone_slab",
@@ -8017,6 +8033,10 @@
     {
       "key": "base:stone_stairs",
       "texture": "item/stone_stairs"
+    },
+    {
+      "key": "base:stone_sword",
+      "texture": "item/stone_sword"
     },
     {
       "key": "base:stool",

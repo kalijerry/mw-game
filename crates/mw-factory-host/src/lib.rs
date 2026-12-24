@@ -134,7 +134,7 @@ pub use hall_print::{hall_prints_of, hall_turn, HallPlan, HallPrint, PrintCell, 
 pub use industry::Industry;
 pub use launch::LaunchHudSummary;
 pub use machine_window::{
-    GeneratorWindow, MachineWindow, MissingRow, OutageRow, RecipeRow, WindowState,
+    GeneratorWindow, MachineWindow, MissingRow, OutageRow, RecipeRow, WindowState, NO_RECIPE_IDLE,
 };
 pub use meter_log::MeterReadout;
 pub use motion::Motion;

@@ -1,3 +1,5 @@
+//! 加密联机：探测、公共区块和玩家场景同步。
+//!
 //! Encrypted probe, public chunks and opt-in player scene synchronization. Only the selected connection sends a request.
 #![forbid(unsafe_code)]
 pub mod authority;
