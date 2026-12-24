@@ -28,6 +28,5 @@ mw-runtime = { path = "../../crates/mw-runtime" }
 mw-save = { path = "../../crates/mw-save" }
 mw-scene.workspace = true
 mw-stream = { path = "../stream" }
-mw-ui = { path = "../../crates/mw-ui" }
 mw-worldgen = { path = "../../crates/mw-worldgen" }
 tempfile = "3"

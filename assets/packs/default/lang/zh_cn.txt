@@ -584,7 +584,6 @@ settings.field.ui_style = 界面风格
 settings.field.ui_brightness = 界面明暗
 settings.field.advanced_tips = 物品高级提示
 settings.field.dev_tools = 开发者工具（F9 调试器）
-settings.field.local_host = 单机用本地服务器
 settings.field.thread_auto = 线程预算（重启生效）
 settings.field.sim_threads = 模拟线程数
 settings.field.chunk_threads = 区块线程数

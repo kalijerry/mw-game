@@ -197,7 +197,7 @@ TEST_ONLY = {
     "mw-horizon": {"egui", "mw-scene", "png"},
     "mw-mod-worldext": {"serde_json"},
     "mw-voyage": {"mw-world"},
-    "mw-net": {"glam", "mw-items", "mw-mod-drops", "mw-net-glue", "mw-play", "mw-player", "mw-runtime", "mw-save", "mw-scene", "mw-stream", "mw-ui", "mw-worldgen", "tempfile"},
+    "mw-net": {"glam", "mw-items", "mw-mod-drops", "mw-net-glue", "mw-play", "mw-player", "mw-runtime", "mw-save", "mw-scene", "mw-stream", "mw-worldgen", "tempfile"},
     "mw-net-glue": {
         "mw-net",
         "mw-command", "mw-crew", "mw-factory-host", "mw-local-host", "mw-mod-containers",

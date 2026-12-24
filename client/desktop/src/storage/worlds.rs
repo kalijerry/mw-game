@@ -42,11 +42,7 @@ pub fn world_location(slug: &str) -> Result<(PathBuf, PathBuf), String> {
     Ok((parent, dir))
 }
 
-pub(crate) fn to_world_entry(
-    parent: &Path,
-    s: mw_save::manage::WorldSummary,
-    local_host: bool,
-) -> mw_ui::WorldEntry {
+pub(crate) fn to_world_entry(parent: &Path, s: mw_save::manage::WorldSummary) -> mw_ui::WorldEntry {
     let health = match s.health {
         mw_save::manage::WorldHealth::Ok => mw_ui::WorldHealthBadge::Healthy,
         mw_save::manage::WorldHealth::HasCorrupt(files) => {
@@ -55,7 +51,7 @@ pub(crate) fn to_world_entry(
         mw_save::manage::WorldHealth::MetaCorrupt(_) => mw_ui::WorldHealthBadge::MetaCorrupt,
     };
     let dir = parent.join(&s.slug);
-    let health = if local_host && !mw_local_host::is_hosted(&dir) {
+    let health = if !mw_local_host::is_hosted(&dir) {
         mw_ui::WorldHealthBadge::OldSinglePlayer
     } else {
         health
@@ -73,8 +69,8 @@ pub(crate) fn to_world_entry(
 }
 
 /// 列出标题界面世界管理所需的存档条目（含健康状态与备份），兼容旧版 `voxel-world`。
-/// `local_host` 表示单机正用本地服务器，这时旧单机建的世界标明打不开。
-pub fn world_entries(local_host: bool) -> Vec<mw_ui::WorldEntry> {
+/// 没交给本地宿主的旧单机世界标明打不开。
+pub fn world_entries() -> Vec<mw_ui::WorldEntry> {
     if std::env::var_os("MW_NO_SAVE").is_some() {
         return Vec::new();
     }
@@ -84,16 +80,13 @@ pub fn world_entries(local_host: bool) -> Vec<mw_ui::WorldEntry> {
     let mut out = Vec::new();
     let worlds_root = root.join("worlds");
     if let Ok(list) = mw_save::manage::list_worlds(&worlds_root) {
-        out.extend(
-            list.into_iter()
-                .map(|s| to_world_entry(&worlds_root, s, local_host)),
-        );
+        out.extend(list.into_iter().map(|s| to_world_entry(&worlds_root, s)));
     }
     if let Ok(list) = mw_save::manage::list_worlds(&root) {
         out.extend(
             list.into_iter()
                 .filter(|s| s.slug == "voxel-world" || s.slug.starts_with("voxel-world-copy"))
-                .map(|s| to_world_entry(&root, s, local_host)),
+                .map(|s| to_world_entry(&root, s)),
         );
     }
     out
