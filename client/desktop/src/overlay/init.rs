@@ -17,7 +17,7 @@ impl Overlay {
     fn build(world: Option<PathBuf>, files: Option<PathBuf>) -> Self {
         let main_slug = mw_play::main_dimension_slug();
         let mut map_store = map_store::MapStore::new(files.clone());
-        let mut out = Self {
+        let out = Self {
             gpu_export: Default::default(),
             time_hold: Default::default(),
             sampling: Default::default(),
@@ -28,7 +28,6 @@ impl Overlay {
             chat: Chat::default(),
             clock: DayClock::default(),
             waypoints: PlayerView::new(points_io::SOLO, &main_slug, cfg!(feature = "claims")),
-            waypoints_ready: false,
             claims: claims::ClaimsEntry::default(),
             // 本地宿主的网页控制台开在服务端里，界面层不再另开一个。
             web: (world.is_some() || files.is_none())
@@ -90,20 +89,16 @@ impl Overlay {
             hint: Default::default(),
             sfx: crate::sfx::Sfx::default(),
         };
-        out.waypoints_ready = out.world.is_none();
         out
     }
 
-    /// 复用当前游戏会话唯一持锁的存档存储加载路标域与个人家。
-    pub fn load_home(&mut self, game: &mut mw_play::VoxelGame) {
+    /// 开局读路标与领地视图；没有世界目录时什么也不做。
+    pub fn load_home(&mut self) {
         if self.world.is_none() {
             return;
         }
-        match self.load_points(game) {
-            Ok(()) => {
-                self.waypoints_ready = true;
-                self.refresh_claims(game);
-            }
+        match self.load_points() {
+            Ok(()) => self.refresh_claims(),
             Err(e) => self.say_fail(tr_args("desk.overlay.waypoints_failed", &[("err", &e)])),
         }
     }

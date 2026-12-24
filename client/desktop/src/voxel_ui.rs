@@ -30,7 +30,6 @@ mod locks_draw;
 #[cfg(feature = "factory")]
 mod machine;
 mod refill;
-mod restore;
 #[cfg(feature = "factory")]
 mod route;
 #[cfg(feature = "factory")]
@@ -127,7 +126,7 @@ pub struct VoxelUi {
     route_at: Option<BlockPos>,
     /// 单机窗口的预测快照与待提交动作。
     local: window_commit::Local,
-    /// 打开界面时产生的告警（例如损坏 `player.json`），交由窗口循环推入 HUD 队列。
+    /// 打开界面时产生的告警（例如书签文件损坏），交由窗口循环推入 HUD 队列。
     startup_notices: Vec<String>,
 }
 
@@ -138,7 +137,7 @@ impl VoxelUi {
         Self::in_world(game)
     }
 
-    /// 读设置和该世界上次的玩家物品；创造背包按体素世界的方块表生成。
+    /// 读设置和书签；玩家背包由服务端下发，创造背包按体素世界的方块表生成。
     pub fn in_world(game: &VoxelGame) -> Result<Self, String> {
         let (settings, _) = storage::load_settings();
         let (bookmarks, bookmark_notice) = storage::load_bookmarks(&settings.bookmarks);
@@ -146,12 +145,7 @@ impl VoxelUi {
         ui.ui.set_bookmarks(bookmarks);
         let kit = game.bindings().creative_kit(ui.items(), game.registry());
         ui.set_other_inventory(kit);
-        let msg = restore::restore_player(&mut ui, game)?;
-        if let Some(m) = &msg {
-            crate::diag::log(mw_telemetry::Level::Error, "voxel_ui", m);
-            eprintln!("{m}");
-        }
-        let mut startup_notices: Vec<String> = msg.into_iter().collect();
+        let mut startup_notices: Vec<String> = Vec::new();
         if let Some(note) = bookmark_notice {
             crate::diag::log(mw_telemetry::Level::Warn, "voxel_ui", &note);
             startup_notices.push(note);

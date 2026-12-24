@@ -119,15 +119,12 @@ impl LoadingScene {
                     if hosted {
                         overlay.net = Some(crate::overlay::NetHudState::connecting());
                     } else {
-                        overlay.load_home(&mut p.game);
+                        overlay.load_home();
                     }
                     overlay.start_audio_with_device(
                         crate::voxel_pack::pack_dir(),
                         p.settings.output_device.as_deref(),
                     );
-                    if !hosted {
-                        overlay.load_vitals(&mut p.game);
-                    }
                     let vui = crate::voxel_ui::VoxelUi::in_world(&p.game)?;
                     self.overlay = Some(overlay);
                     self.vui = Some(vui);

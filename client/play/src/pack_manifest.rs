@@ -10,7 +10,7 @@ pub use select::{
 use crate::pack::PackConfig;
 pub(crate) use mount::prepare_pack_config;
 use mw_runtime::{
-    resolve_packs, PackError, PackManifest, PackPlan, PackRequirements, SavedPacks, ENGINE_VERSION,
+    resolve_packs, PackError, PackManifest, PackPlan, PackRequirements, ENGINE_VERSION,
 };
 
 #[cfg(feature = "combat")]
@@ -82,11 +82,6 @@ impl crate::game::VoxelGame {
     /// 当前会话已解析的确定性玩法包装配计划。
     pub fn pack_plan(&self) -> &PackPlan {
         &self.pack_plan
-    }
-
-    /// 当前会话持久化使用的玩法包版本记录（含休眠包）。
-    pub fn saved_packs(&self) -> &SavedPacks {
-        &self.saved_packs
     }
 
     /// 从当前生效装配计划导出的权威必需玩法包清单。

@@ -9,8 +9,7 @@ use crate::output::FrameOutput;
 use crate::survival::Survival;
 use mw_items::ItemStack;
 use mw_player::FrameInput;
-use mw_sandbox::fishing::{encode_cast, Line, CATCH_ITEM, ROD_ITEM, SAVE_DOMAIN};
-use mw_save::StateStore;
+use mw_sandbox::fishing::{Line, CATCH_ITEM, ROD_ITEM};
 use mw_world::{BlockPos, BlockRegistry};
 use mw_worldgen::hash::hash3;
 
@@ -34,15 +33,6 @@ impl Cast {
             told: false,
         }
     }
-}
-
-/// 保存本维度抛竿状态；未抛竿时删除该域，避免旧线复活。
-pub(crate) fn save(cast: Option<Cast>, store: &mut dyn StateStore) -> Result<(), String> {
-    match cast {
-        Some(c) => store.write_state(SAVE_DOMAIN, &encode_cast(c.water, c.line, c.told)),
-        None => store.remove_state(SAVE_DOMAIN),
-    }
-    .map_err(|e| e.to_string())
 }
 
 fn is_water(game: &VoxelGame, pos: BlockPos) -> bool {

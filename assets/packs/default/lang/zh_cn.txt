@@ -997,9 +997,6 @@ desk.exec.diet_status = 饮食状态：饱食 {bar}/{max} · 饱和 {sat} · 营
 desk.exec.time_now = 现在是 {time}
 desk.exec.weather_set = 天气已设为 {weather}
 # --- home.rs ---
-desk.home.init_fail = 领地域初始化失败，{err}
-desk.home.load_fail = 领地域读档失败，{err}
-desk.home.save_fail = 领地域写档失败，{err}
 # --- death.rs ---
 desk.death.relic = {cause}，物品留在了遗物箱里
 desk.death.msg = 你{cause}（{x} {y} {z}）
@@ -1042,10 +1039,7 @@ desk.map.dock_arrived = 已传送到{name}
 desk.map.dock_refused = {name}还没通电：先把整机搭完整
 desk.exec.dock_none = 没有这个停靠点
 # --- persist.rs ---
-desk.persist.waypoints_write = 路标写不进 {path}：{err}
 desk.persist.map_write = 地图写不进 {path}：{err}
-desk.persist.diet_write = 饮食状态写不进 {path}：{err}
-desk.persist.vitals_write = 生命状态写不进 {path}：{err}
 # --- overlay/hud.rs ---
 desk.hud.dir.n = 北
 desk.hud.dir.ne = 东北
@@ -1199,15 +1193,6 @@ desk.host.old_world = 这个世界是旧单机建的，本地服务器打不开�
 desk.host.no_dir = 找不到能写的存档目录，建不了新世界。
 desk.host.view_limited = 本地服务器最多载入 {n} 区块，更远处由远景显示
 desk.host.stopped = 世界停住了，不再推进：{error}
-desk.save.migrated = 存档已升级，备份保存在 {backup}
-desk.save.migrated_no_backup = 存档已升级
-desk.save.rolled_back = 存档升级失败，已回滚。原因是 {error}
-desk.save.quarantined = 已隔离损坏的存档文件 {file}
-desk.save.cleanup_failed = 清理旧存档备份失败。原因是 {error}
-desk.save.missing_block = 存档中的方块 {block} 当前不可用，已按空气读取
-desk.save.read_problem = 读取存档时发现问题。{error}
-desk.save.eviction_failed = 卸载区块时写盘失败。{error}
-desk.save.autosave_failed = 自动存档失败。{error}
 desk.save.dormant_pack = 存档包含未启用的玩法包 {pack}，已保留数据等待重装后恢复
 desk.storage.no_save_dir = 找不到存档目录
 desk.storage.save_inventory_failed = 保存背包失败

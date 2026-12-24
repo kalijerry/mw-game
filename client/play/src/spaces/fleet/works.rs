@@ -49,7 +49,7 @@ impl VoxelGame {
     /// 出发和停车前，先让工厂看过世界里已有的方块变化。
     pub(super) fn settle_works(&mut self) {
         let (registry, terrain_end) = (self.registry.as_ref(), self.terrain_end);
-        self.dim.settle_for_save(registry, terrain_end);
+        self.dim.settle_pending(registry, terrain_end);
     }
 
     /// 机器搬了家，里面的东西跟着搬。`turn` 是转过几个直角。

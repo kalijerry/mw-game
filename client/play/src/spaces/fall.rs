@@ -14,16 +14,12 @@ mod step;
 use super::SpaceHost;
 use crate::game::VoxelGame;
 use mw_fleet::SpaceFallView;
-use mw_save::StateStore;
 use mw_scene::voxel::SpaceId;
 use mw_space::Placed;
-use mw_space_fall::{decode_v1, encode_v1, ExitedBody, FallingBody, SpaceFall};
+use mw_space_fall::{ExitedBody, FallingBody, SpaceFall};
 use mw_space_store::{Space, SpaceKey, Spaces};
-use mw_world::{BlockId, BlockPos, BlockRegistry, Registry, AIR};
-use std::collections::{BTreeMap, BTreeSet};
-
-/// 单机维度存档中附着空间重力方块状态的域名。
-pub(super) const FALL_DOMAIN: &str = "space_fall";
+use mw_world::{BlockId, BlockPos, Registry, AIR};
+use std::collections::BTreeMap;
 
 /// 参考系状态签名：用于检测停转真空环启转、载具加速突变或维度重力切换，自动唤醒休眠方块。
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -64,68 +60,6 @@ pub(super) struct FallHost {
 }
 
 impl FallHost {
-    /// 从存档状态域恢复空间下落体状态并把有效空间时钟对齐到 `now_ms`（不产生补帧冲量）。
-    pub(super) fn open(
-        store: &mut dyn StateStore,
-        reg: &dyn BlockRegistry,
-        spaces: &Spaces,
-        now_ms: u64,
-    ) -> Result<(Self, Vec<String>), String> {
-        let Some(bytes) = store
-            .read_state(FALL_DOMAIN)
-            .map_err(|e| format!("存档里的空间下落体状态读不出：{e}"))?
-        else {
-            return Ok((Self::default(), Vec::new()));
-        };
-        let mut sim =
-            decode_v1(&bytes, reg).map_err(|e| format!("存档里的空间下落体状态损坏：{e}"))?;
-        let mut notices = Vec::new();
-        let hosts: BTreeSet<SpaceKey> = sim.bodies().map(|b| b.host).collect();
-        for host in hosts {
-            if spaces.get(host).is_none() {
-                let dropped = sim.remove_space(host, None);
-                if !dropped.is_empty() {
-                    notices.push(format!(
-                        "附着空间 #{} 已缺失，清理了 {} 个滞留的空间下落体",
-                        host.0,
-                        dropped.len()
-                    ));
-                }
-            } else {
-                sim.reset_space_clock(host, now_ms);
-            }
-        }
-        // 对仅有待查/休眠队列的现存空间同样对齐时钟。
-        for (key, _) in spaces.iter() {
-            if sim.pending_count(key) > 0 || sim.dormant_count(key) > 0 {
-                sim.reset_space_clock(key, now_ms);
-            }
-        }
-        Ok((
-            Self {
-                sim,
-                last_sig: BTreeMap::new(),
-                last_placed: BTreeMap::new(),
-                remote: remote::RemoteFall::default(),
-                painter: draw::FallPainter::default(),
-            },
-            notices,
-        ))
-    }
-
-    /// 编码并写入维度存档域 `space_fall`。
-    pub(super) fn save(
-        &self,
-        store: &mut dyn StateStore,
-        reg: &dyn BlockRegistry,
-    ) -> Result<(), String> {
-        let bytes =
-            encode_v1(&self.sim, reg).map_err(|e| format!("空间下落体状态编码失败：{e}"))?;
-        store
-            .write_state(FALL_DOMAIN, &bytes)
-            .map_err(|e| format!("空间下落体状态写入失败：{e}"))
-    }
-
     /// 通知空间内指定格发生变化（该格与 6 邻格入队）。
     pub(super) fn notify_changed(&mut self, host: SpaceKey, space: Option<&Space>, pos: BlockPos) {
         self.sim.notify_changed(host, space, pos);

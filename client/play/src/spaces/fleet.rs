@@ -53,7 +53,7 @@ use glam::DVec3;
 use mw_fleet::{Catalog, Controls, Fleet, Heading, Tune};
 use mw_motion::Pose;
 use mw_scene::voxel::rig::craft::Pieces;
-use mw_space_store::{SpaceKey, Spaces};
+use mw_space_store::SpaceKey;
 use mw_space_walk::Rider;
 use mw_world::{fluid, BlockId, BlockPos, BlockRegistry, Registry, WorldEvent};
 use mw_worldgen::Palette;
@@ -115,11 +115,6 @@ impl Yard {
             sneak_down: false,
             yaw: 0.0,
         })
-    }
-
-    /// 认领读出来的载具并校验维度标识，返回读不懂或跨维度的编号。
-    pub fn restore_in(&mut self, spaces: &Spaces, expected_dim: &str) -> Vec<SpaceKey> {
-        self.fleet.restore_in(spaces, &self.catalog, expected_dim)
     }
 
     /// 这种方块能不能带着里面的东西离开主世界，载具和大环上都一样。

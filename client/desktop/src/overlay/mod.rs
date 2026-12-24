@@ -34,7 +34,6 @@ pub(crate) use exec_edit::sculpt_request;
 mod gen_test;
 mod goal;
 mod help;
-mod home;
 mod hud;
 mod hud_style;
 mod hurt_draw;
@@ -113,7 +112,6 @@ pub struct Overlay {
     pub clock: DayClock,
     /// 单机唯一玩家在当前维度的路标视图；状态在路标域，随存档写出。
     pub waypoints: PlayerView,
-    waypoints_ready: bool,
     claims: claims::ClaimsEntry,
     /// 本机网页控制台，设置了 `MW_WEB_CONSOLE_PORT` 才有。
     web: Option<web_console::WebConsole>,

@@ -4,7 +4,7 @@ use crate::{
     pack::PackConfig,
     production::{Frame, PlayState},
 };
-use mw_runtime::{local::LocalWorld, CommandError, RawCmd, Receipt, Stage, StateStore};
+use mw_runtime::{local::LocalWorld, CommandError, RawCmd, Receipt, Stage};
 use mw_world::Registry;
 use std::time::Duration;
 
@@ -23,7 +23,7 @@ impl Host {
         )
         .map_err(|e| format!("物品表：{e:?}"))?;
         Ok(Self::Remote(Box::new(PlayState {
-            base: BaseState::open(registry, items, recipes, None)?,
+            base: BaseState::open(registry, items, recipes),
             actions: Default::default(),
             #[cfg(feature = "factory")]
             factory: None,
@@ -115,10 +115,6 @@ impl Host {
         self.local_mut()
             .ok_or_else(|| CommandError::Rejected("远程局不执行本地命令".into()))?
             .submit(cmd)
-    }
-    pub fn save(&mut self, store: &mut dyn StateStore) -> Vec<String> {
-        self.local_mut()
-            .map_or_else(Vec::new, |local| local.save(store))
     }
     #[cfg(feature = "factory")]
     pub fn snapshot(&self) -> crate::production_api::ProductionSnapshot {

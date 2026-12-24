@@ -1,7 +1,7 @@
 //! 联机时的附着空间：环的方块和转动由服务端给出，这里照服务端的游戏时间摆放。
 //!
 //! 挖放见 `fleet::online_edit`。成形的熔星炉也在清单里，两道斜环照它们画。
-use super::{Rider, SpaceHost, Stash};
+use super::{draw, fleet, Rider, SpaceHost, Stash};
 use crate::game::VoxelGame;
 use glam::{DQuat, DVec3, Quat, Vec3};
 use mw_forge_ring::{decode_owner, Facing};
@@ -44,15 +44,19 @@ pub struct RemoteDecks {
 impl SpaceHost {
     /// 远程局的空表，内容等服务端发来。
     pub(crate) fn remote(registry: &Arc<Registry>, slots: SlotMap) -> Result<Self, String> {
-        let mut host = Self::open(
-            registry,
-            None,
-            slots,
-            mw_worldgen::dimension::DimensionId::main().as_str(),
-            0,
-        )?;
-        host.told = Some(Told::default());
-        Ok(host)
+        Ok(Self {
+            registry: Some(registry.clone()),
+            yard: Some(fleet::Yard::open(registry)?),
+            painter: draw::Painter::new(slots),
+            strays: true,
+            told: Some(Told::default()),
+            ..Self::default()
+        })
+    }
+
+    /// 取走读档恢复或旧档安全脱困产生的提示。
+    pub(crate) fn take_notices(&mut self) -> Vec<String> {
+        std::mem::take(&mut self.notices)
     }
 
     /// 放进一座环的方块。已经有的只改不同的格子，画面照常只补改过的地方。

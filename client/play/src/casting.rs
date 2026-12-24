@@ -6,11 +6,10 @@
 use crate::game::VoxelGame;
 use crate::survival::{Mode, Survival};
 pub use mw_casting as rules;
-use mw_casting::{Bed, Beds, Cell, Pour, COPPER, DOMAIN, MAX_TIN, TIN};
+use mw_casting::{Bed, Beds, Cell, Pour, COPPER, MAX_TIN, TIN};
 use mw_items::{ItemRegistry, ItemStack};
 use mw_sandbox::campfire::is_campfire;
 use mw_sandbox::casting_bed::CASTING_BED;
-use mw_save::StateStore;
 use mw_world::{BlockPos, BlockRegistry, Coord, Registry, WorldEvent};
 
 /// 玩家在砂床窗口里做的一件事。
@@ -39,16 +38,6 @@ pub enum CastingBlock {
 
 fn key(p: BlockPos) -> [Coord; 3] {
     [p.x, p.y, p.z]
-}
-
-/// 写本维度的砂床，什么都没有就删掉这个域。
-pub(crate) fn save(beds: &Beds, store: &mut dyn StateStore) -> Result<(), String> {
-    if beds.is_empty() {
-        store.remove_state(DOMAIN)
-    } else {
-        store.write_state(DOMAIN, &beds.encode())
-    }
-    .map_err(|e| e.to_string())
 }
 
 /// 砂床被拆掉，挖好的槽跟着没了。

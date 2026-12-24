@@ -30,7 +30,6 @@ fn a_hosted_world_keeps_the_map_and_goal_and_nothing_else_is_written() {
     // 作弊开关和路标归宿主，界面层改了也不落盘。
     overlay.cheats = true;
     overlay.waypoints.add("base", [1, 2, 3]).unwrap();
-    assert!(overlay.flush_waypoints(&mut game).is_none());
 
     // 没到时间不写，到了才写。
     assert!(overlay.save_in_turn().is_empty());

@@ -112,8 +112,6 @@ impl VoxelGame {
             label: None,
             vitals: self.vitals_view(),
             died: None,
-            autosave_due: false,
-            save_notices: Vec::new(),
             placed: None,
             space_mining: None,
             bench: false,

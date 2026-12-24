@@ -20,9 +20,6 @@ APPS = {
     }),
     "mw-blastfx": ("client/blastfx", {"bytemuck", "glam", "mw-graphics", "wgpu"}),
     "mw-chat": ("client/chat", {"mw-cheats", "mw-core"}),
-    "mw-container-migration": ("client/container-migration", {
-        "mw-items", "mw-migrate", "mw-runtime", "mw-sandbox", "mw-save", "mw-world",
-    }),
     "mw-console-server": ("apps/mw-console-server", {"mw-console-gateway"}),
     "mw-desktop": ("client/desktop", {
         "egui",
@@ -231,7 +228,7 @@ TEST_ONLY = {
 }
 
 CLIENT_RUNTIME = {
-    "mw-agent", "mw-android", "mw-autoplay", "mw-blastfx", "mw-container-migration", "mw-desktop",
+    "mw-agent", "mw-android", "mw-autoplay", "mw-blastfx", "mw-desktop",
     "mw-graphics", "mw-horizon", "mw-inspector", "mw-lab-neural", "mw-lab-occlusion", "mw-metal",
     "mw-lab-reconstruction", "mw-local-host", "mw-net", "mw-net-glue", "mw-play", "mw-radiance",
     "mw-showcase", "mw-landmark", "mw-space-mesh", "mw-stream", "mw-trials", "mw-uipaint",

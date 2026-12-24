@@ -9,10 +9,6 @@ use mw_world::{BlockId, BlockPos, BlockRegistry};
 pub(in crate::spaces) struct Works;
 
 impl Works {
-    pub fn restored(_: impl Iterator<Item = SpaceKey>) -> Self {
-        Self
-    }
-
     pub fn touch(&mut self, _: SpaceKey) {}
 
     pub fn touch_cell(&mut self, _: SpaceKey, _: BlockPos) {}

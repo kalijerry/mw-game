@@ -1,11 +1,6 @@
-//! 域状态与单机存档格式的互认：存档字节不因接线而变。
+//! 掉落物存档字节与域取走后的互认：存档字节不因接线而变。
 
-use crate::chests::Chests;
-use crate::furnaces::{Furnace, Furnaces};
-use mw_items::ItemStack;
-use mw_mod_containers::Containers;
 use mw_mod_drops::DropsSystem;
-use mw_world::{BlockPos, Coord};
 use std::sync::Arc;
 
 struct Empty;
@@ -38,30 +33,6 @@ fn items() -> Arc<mw_items::ItemRegistry> {
 }
 
 #[test]
-fn chests_v3_bytes_are_read_and_rewritten_identically_by_the_domain() {
-    let items = items();
-    let game = catalog_game();
-    let mut chests = Chests::new(game.registry(), items.clone());
-    let tool = ItemStack::new(items.id("wooden_pick").unwrap(), 1);
-    let worn = items.with_entry(tool, "tool.wear", Some(5u32.to_le_bytes().to_vec()));
-    for (i, stack) in [
-        ItemStack::new(items.id("cobble").unwrap(), 40),
-        ItemStack::new(items.id("dirt").unwrap(), 7),
-        worn,
-    ]
-    .into_iter()
-    .enumerate()
-    {
-        let mut chest = crate::chests::Chest::new(27, items.clone());
-        assert_eq!(chest.give(stack), stack.count);
-        chests.restore(BlockPos::new(i as Coord, 64, -3), chest);
-    }
-    let bytes = crate::chests_save::encode(&chests).unwrap();
-    let domain = Containers::decode(&bytes, items.clone()).unwrap();
-    assert_eq!(domain.encode().unwrap(), bytes, "域重写出同样的字节");
-}
-
-#[test]
 fn drops_bytes_stay_in_the_plain_format_and_survive_a_domain_take() {
     use mw_mod_drops::{DropsDomain, DropsRead, DropsStage, Intent};
     use mw_runtime::action::Domain;
@@ -87,31 +58,6 @@ fn drops_bytes_stay_in_the_plain_format_and_survive_a_domain_take() {
     reread.load_legacy(&after).unwrap();
     assert_eq!(reread.legacy_bytes(), after);
     assert_ne!(after, before);
-}
-
-#[test]
-fn furnaces_v2_bytes_are_read_and_rewritten_identically_by_the_domain() {
-    let items = items();
-    let game = catalog_game();
-    let mut furnaces = Furnaces::new(game.registry());
-    let mut f = Furnace::new();
-    f.set_slot(0, Some(ItemStack::new(items.id("cobble").unwrap(), 5)), 64);
-    f.set_slot(2, Some(ItemStack::new(items.id("coal").unwrap(), 9)), 64);
-    f.fuel_left_ms = 7_000;
-    f.fuel_max_ms = 32_000;
-    f.progress_ms = 1_500;
-    f.duration_ms = 10_000;
-    f.active_recipe = Some("smelt_stone".into());
-    furnaces.restore(BlockPos::new(2, 64, 5), f);
-    furnaces.restore(BlockPos::new(-1, 70, 0), Furnace::new());
-    let bytes = crate::furnaces_save::encode(&furnaces, &items).unwrap();
-    let mut domain = Containers::new(items.clone());
-    domain.decode_furnaces(&bytes).unwrap();
-    assert_eq!(
-        domain.encode_furnaces().unwrap(),
-        bytes,
-        "域重写出同样的字节"
-    );
 }
 
 #[test]

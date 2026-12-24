@@ -1,24 +1,13 @@
-//! 一个维度里没做完的工程：飞行机任务和一键搭建，随维度存档。
+//! 一个维度里没做完的工程：飞行机任务和一键搭建。
 //!
-//! 另存“走开后继续施工”的开关。
-//! 存的是还没做的格子和填方材料的方块名；飞行机位置不存，读档后从工程仓重新出发。
-//! 正在施工的格子排回队首。一键搭建的队列沿用 `mw-construct` 的存档格式。
+//! 另有“走开后继续施工”的开关。
 
 use mw_crew::Crew;
-use mw_runtime::put3;
-use mw_save::StateStore;
-use mw_world::{BlockId, BlockRegistry, Registry};
+use mw_world::BlockId;
 use std::collections::HashSet;
-use std::sync::Arc;
-
-/// 状态域名。
-const DOMAIN: &str = "works";
-const VERSION: u8 = 3;
 
 /// 一个维度的工程。
 pub(crate) struct Works {
-    /// 存档时按名字写方块用；远程局为空，不存。
-    registry: Option<Arc<Registry>>,
     /// 指挥台的工程单位。
     pub(crate) crew: Crew,
     /// 它们放置时用的方块。
@@ -36,7 +25,6 @@ pub(crate) struct Works {
 impl Default for Works {
     fn default() -> Self {
         Self {
-            registry: None,
             crew: Crew::default(),
             material: None,
             #[cfg(feature = "factory")]
@@ -48,45 +36,4 @@ impl Default for Works {
     }
 }
 
-impl Works {
-    /// 写本维度的状态域，没有工程就删掉。
-    pub(crate) fn save(&self, store: &mut dyn StateStore) -> Result<(), String> {
-        let Some(registry) = self.registry.as_deref() else {
-            return Ok(());
-        };
-        match self.encode(registry) {
-            Some(bytes) => store.write_state(DOMAIN, &bytes),
-            None => store.remove_state(DOMAIN),
-        }
-        .map_err(|e| e.to_string())
-    }
-
-    fn encode(&self, registry: &Registry) -> Option<Vec<u8>> {
-        let tasks = self.crew.pending();
-        #[cfg(feature = "factory")]
-        let mega = self.mega.as_ref().map(|m| m.encode(registry));
-        #[cfg(not(feature = "factory"))]
-        let mega = None::<&[u8]>.map(<[u8]>::to_vec);
-        if tasks.is_empty() && mega.is_none() && self.keep {
-            return None;
-        }
-        let mut out = vec![VERSION, u8::from(self.keep)];
-        let home = self.crew.home().unwrap_or_default();
-        put3(&mut out, home);
-        let name = self
-            .material
-            .and_then(|id| registry.def(id))
-            .map_or("", |d| d.name.as_str());
-        out.extend((name.len() as u16).to_le_bytes());
-        out.extend(name.as_bytes());
-        out.extend((tasks.len() as u32).to_le_bytes());
-        for t in tasks {
-            put3(&mut out, t.pos);
-            out.push(u8::from(t.fill));
-        }
-        if let Some(mega) = mega {
-            out.extend(mega);
-        }
-        Some(out)
-    }
-}
+impl Works {}

@@ -176,7 +176,6 @@ impl Play {
         self.on_life(&out, dt);
         self.holding = out.holding.clone();
         self.notices.extend(out.notices.drain(..), now);
-        self.show_save_notices(std::mem::take(&mut out.save_notices));
         let seconds = (now - self.start).as_secs_f64();
         self.overlay
             .update(&self.game, dt, seconds, self.vui.ui.paused());
