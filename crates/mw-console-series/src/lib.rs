@@ -1,3 +1,5 @@
+//! 网页控制台的滚动稀疏整数统计。
+//!
 //! Rolling, sparse integer statistics. Input timestamps come from the shared game clock.
 #![forbid(unsafe_code)]
 mod codec;

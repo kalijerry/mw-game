@@ -18,7 +18,7 @@ TABLES = ("dependencies", "dev-dependencies", "build-dependencies")
 # 把整个世界或厂区搭起来再跑的单元测试，PR 上不跑，由主干每天的完整测试和版本标签覆盖。
 SLOW = ["players::deck_live::", "campus::tests::every_campus_builds_and_reopens",
         "nuclear_tests::nuclear_zone_generates_power_and_keeps_running_after_reopen",
-        "running_hall::tests::every_sample_runs_and_carts_are_on_the_move",
+        "running_hall::tests::every_sample_runs",
         "vista::tests::every_vista_builds_and_reopens"]
 # 内容和装配经由中间包传到服务端，“改到的包和直接依赖者”盖不住它：改到这些包时，让服务端真的装配几次
 # 工厂线（#3040 曾因一张配方缺物品让联机服务端装不起整条线，PR 检查全绿）。
@@ -34,6 +34,8 @@ RECIPE_SMOKE = ["cargo", "test", "--locked", "-p", "mw-play",
 # 单元测试的时间主要花在生成地形上。只给这两个包开优化：全部开优化时 CI 编译慢好几分钟，得不偿失。
 HOT = [arg for name in ("mw-world", "mw-worldgen")
        for arg in ("--config", f"profile.dev.package.{name}.opt-level=2")]
+# 桌面测试反复生成全部方块贴图，图形包不优化时单个测试要一分半以上；只在跑桌面测试时多开它。
+DESKTOP_HOT = ["--config", "profile.dev.package.mw-graphics.opt-level=2"]
 
 
 def workspace_of(folder):
@@ -125,7 +127,8 @@ def commands(step, names, known, root=ROOT):
     if not kinds:
         return []
     skips = [arg for name in SLOW for arg in ("--skip", name)]
-    return [["cargo", "test", "--locked", *HOT, *select, *kinds, "--", *skips]]
+    hot = HOT + DESKTOP_HOT if "mw-desktop" in names else HOT
+    return [["cargo", "test", "--locked", *hot, *select, *kinds, "--", *skips]]
 
 
 def main(argv=None):

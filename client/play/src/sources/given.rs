@@ -1,0 +1,50 @@
+//! 配方表之外由世界、工厂和站点直接给的料。可达性测试和物品来源查询共用。
+
+use mw_items::source::Way;
+
+macro_rules! given {
+    ($($item:literal $way:ident $note:literal;)*) => {
+        /// `(物品, 大类, 说明的语言条目后缀)`。
+        pub const GIVEN_SOURCES: &[(&str, Way, &str)] = &[$(($item, Way::$way, $note)),*];
+    };
+}
+
+given! {
+    "ice" World "world"; "pack_ice" World "world"; "blue_ice" World "world";
+    "wet_sponge" Interact "sponge";
+    "ingot_steel" Plant "steelworks";
+    "bloom_pink" World "world"; "lavender" World "world"; "flower_violet" World "world";
+    "log_birch" World "world"; "log_pine" World "world"; "log_redwood" World "world";
+    "log_steam" World "world"; "limestone" World "world";
+    "ore_chromium" World "world"; "ore_uranium" World "world";
+    "ore_chunk_iron" Plant "drill_rig"; "ore_chunk_copper" Plant "drill_rig";
+    "ore_chunk_tin" Plant "drill_rig"; "ore_chunk_zinc" Plant "drill_rig";
+    "cooled_basalt" World "world";
+    "specialty_red_crystal" World "world"; "specialty_resin_vine" World "world";
+    "comb_amber" Farm "apiary"; "comb_bone" Farm "apiary"; "comb_compost" Farm "apiary";
+    "comb_deep" Farm "apiary"; "comb_dye_blue" Farm "apiary"; "comb_dye_red" Farm "apiary";
+    "comb_dye_yellow" Farm "apiary"; "comb_ferment" Farm "apiary"; "comb_field" Farm "apiary";
+    "comb_frost" Farm "apiary"; "comb_fruit" Farm "apiary"; "comb_marsh" Farm "apiary";
+    "comb_milk" Farm "apiary"; "comb_oil" Farm "apiary"; "comb_seed" Farm "apiary";
+    "comb_silk" Farm "apiary"; "comb_sugar" Farm "apiary"; "comb_wax" Farm "apiary";
+    "pollen_cluster" Farm "apiary";
+    "produce_chili" Farm "crop"; "produce_cotton" Farm "crop"; "produce_herb" Farm "crop";
+    "produce_wheat" Farm "crop"; "produce_barley" Farm "crop"; "produce_rye" Farm "crop";
+    "produce_rice" Farm "crop"; "produce_maize" Farm "crop"; "produce_coffee" Farm "crop";
+    "produce_cocoa" Farm "crop";
+    "egg" Farm "livestock"; "fleece" Farm "livestock"; "raw_meat" Farm "livestock";
+    "milk" Farm "livestock";
+    "raw_fish" Interact "fishing";
+    "herb_extract" Plant "still";
+    "sulfur" Plant "copperworks";
+    "plate_plastic" Plant "refinery";
+    "cement" Plant "cement";
+    "display_panel" Plant "display"; "display_panel_fine" Plant "display";
+    "ic_g2" Plant "packaging"; "ic_g3" Plant "packaging"; "ic_g4" Plant "packaging";
+    "battery_pack_t2" Plant "battery";
+    "cell_t2_empty" Plant "discharge"; "cell_t3_empty" Plant "discharge";
+    "fission_rod_aged" Plant "reactor";
+    "fission_rod_cooled" Plant "cooling_pool";
+    "stellar_particle" Plant "collector";
+    "catalyst_alloy_ingot" Plant "catalyst";
+}
