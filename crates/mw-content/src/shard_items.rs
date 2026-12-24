@@ -46,6 +46,7 @@ mod recycle_recipes;
 mod refinery_recipes;
 mod replaced;
 mod report;
+mod retired;
 mod rotor_recipes;
 mod set_recipes;
 mod shell_era;
@@ -89,6 +90,7 @@ pub use ore_recipes::{ore_byproducts, ore_recipes};
 pub use pack_owned::{is_pack_owned, PACK_OWNED}; // 玩法包已有同名物品（含战斗包的骨头）时分片不再追加
 pub use recycle_recipes::{recycle_byproducts, recycle_recipes, RECYCLER_STATION};
 pub use report::ShardReport;
+pub use retired::retired_keys;
 pub use shell_era::NOT_CRAFTED;
 pub use shell_recipes::{mapped_shell_keys, shell_recipes, shell_tier, ShellRecipeCount};
 pub use solar_recipes::solar_recipes;
@@ -138,6 +140,7 @@ pub fn append_shard_items(
                     report.aliased += 1;
                     rows.push((item_key(&e.id).to_owned(), e));
                 }
+                "item" if retired::is_retired(item_key(&e.id)) => {}
                 "item" => rows.push((item_key(&e.id).to_owned(), e)),
                 "material" => report.materials_skipped += 1,
                 "block" => report.blocks_skipped += 1,

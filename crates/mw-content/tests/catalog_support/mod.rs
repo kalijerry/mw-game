@@ -53,6 +53,8 @@ pub fn existing_ids() -> BTreeSet<String> {
                 .iter()
                 .map(|(alias, _)| format!("base:{alias}")),
         )
+        // 停用的条目只留在分片和清单里。
+        .chain(mw_content::retired_keys().map(|key| format!("base:{key}")))
         .collect()
 }
 
