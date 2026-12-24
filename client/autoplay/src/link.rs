@@ -2,6 +2,7 @@
 //! 开箱开炉后取内容、右键机器后按内容执行。代玩怎么用它见 `server.rs`。
 
 use crate::path::mid;
+use mw_local_host::NewWorldSpec;
 use mw_net_glue::Headless;
 use mw_play::{FrameOutput, LockWindow, QuickReply, VoxelGame};
 use mw_stream::StreamConfig;
@@ -28,6 +29,8 @@ pub(crate) struct Link {
     pub(crate) since_box: u32,
     /// 右键过、还没回话的机器。
     pub(crate) opening: Option<BlockPos>,
+    /// 右键那一下时已经收到过几次砂床内容。
+    beds_at_open: u64,
     /// 还没推进服务端世界的空帧数。
     idle: u32,
     /// 上一帧做完的时刻。
@@ -41,9 +44,11 @@ impl Link {
         seed: i64,
         cfg: StreamConfig,
     ) -> Result<(Self, VoxelGame), String> {
-        let mut made = VoxelGame::open(Some(dir.to_owned()), seed, cfg.clone())?;
-        made.save()?;
-        drop(made);
+        // 目录里已有世界就接着玩，没有才建。
+        if !dir.join("world.txt").exists() {
+            let spec = NewWorldSpec::new(seed);
+            mw_local_host::create(dir, &spec)?;
+        }
         let (net, game) = Headless::open(dir, cfg, false)?;
         let link = Self {
             net,
@@ -51,6 +56,7 @@ impl Link {
             boxed: None,
             since_box: 0,
             opening: None,
+            beds_at_open: 0,
             idle: 0,
             last: Instant::now(),
         };
@@ -71,6 +77,7 @@ impl Link {
         }
         if let Some(at) = out.opened {
             self.opening = Some(at);
+            self.beds_at_open = self.net.beds;
             self.net.query_machine([at.x, at.y, at.z]);
         }
         self.answer(game)?;
@@ -119,6 +126,11 @@ impl Link {
         let Some(at) = self.opening else {
             return Ok(());
         };
+        // 右键的是砂床：回话是砂床内容，不会再有机器内容。
+        if self.net.beds != self.beds_at_open {
+            self.opening = None;
+            return Ok(());
+        }
         let pos = [at.x, at.y, at.z];
         let Some((_, data)) = self.net.machine.take_if(|(p, _)| *p == pos) else {
             return Ok(());

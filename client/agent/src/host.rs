@@ -28,6 +28,8 @@ pub(crate) struct Host {
     pub(crate) net: Headless,
     /// 右键过、还没回话的机器。
     opening: Option<BlockPos>,
+    /// 右键那一下时已经收到过几次砂床内容。
+    beds_at_open: u64,
     /// 走过的时间，毫秒；不算等回话时服务端多走的拍。
     played_ms: u64,
     last: Instant,
@@ -47,6 +49,7 @@ impl Host {
         let host = Self {
             net,
             opening: None,
+            beds_at_open: 0,
             played_ms: 0,
             last: Instant::now(),
             cheats,
@@ -90,6 +93,7 @@ impl Host {
         }
         if let Some(at) = out.opened {
             self.opening = Some(at);
+            self.beds_at_open = self.net.beds;
             self.net.query_machine([at.x, at.y, at.z]);
         }
         self.answer(game)?;
@@ -117,6 +121,11 @@ impl Host {
         let Some(at) = self.opening else {
             return Ok(());
         };
+        // 右键的是砂床：回话是砂床内容，不会再有机器内容。
+        if self.net.beds != self.beds_at_open {
+            self.opening = None;
+            return Ok(());
+        }
         let pos = [at.x, at.y, at.z];
         let Some((_, data)) = self.net.machine.take_if(|(p, _)| *p == pos) else {
             return Ok(());
