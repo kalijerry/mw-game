@@ -47,27 +47,6 @@ fn outcome(done: &Result<(), SheetError>, from: ChipSource) -> String {
 }
 
 impl VoxelGame {
-    /// 右键 `at`：是芯片就处理并返回真。
-    pub(crate) fn use_chip(&mut self, at: BlockPos, notes: &mut Vec<String>) -> bool {
-        let block = self.dim.streamer.world().block(at);
-        let piece = block.and_then(|id| self.dim.circuit.piece(id));
-        if !matches!(piece, Some(Piece::Chip { .. })) {
-            return false;
-        }
-        let cell = [at.x, at.y, at.z];
-        let set = self.dim.circuit.site_mut().sheet(cell).is_some();
-        if let Some(from) = self.chip_click(cell, set, notes) {
-            let done = self.dim.circuit.site_mut().fill(cell, from);
-            let done = done.map(|piece| {
-                let dim = &mut self.dim;
-                dim.circuit
-                    .show(&mut dim.streamer, &self.registry, cell, piece);
-            });
-            notes.push(outcome(&done, from));
-        }
-        true
-    }
-
     /// 联机时右键 `at`：是芯片就按看得见的方块核对一遍，装得成才请服务端装。
     pub(crate) fn pick_remote_chip(&mut self, at: BlockPos, notes: &mut Vec<String>) -> bool {
         let pieces = Pieces::of_registry(&*self.registry);

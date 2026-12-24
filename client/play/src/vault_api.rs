@@ -38,14 +38,6 @@ impl VoxelGame {
         vault.map_or_else(Default::default, |v| v.disk_use(term))
     }
 
-    /// 挨着储罐的导出口换下一种要送的液体，含义同 `VaultNet::cycle_port_fluid`。
-    pub fn cycle_port_fluid(&mut self, port: BlockPos) -> Option<Option<u32>> {
-        let p = self.dim.simulation.edit(mw_mod_vault::VAULT_ID)?;
-        let state = p.factory.as_mut()?;
-        let world = self.dim.streamer.world();
-        p.vault.as_mut()?.cycle_port_fluid(port, (state, world))
-    }
-
     /// 存入终端所在的网络，返回存入量，装不下的留在手上。库网未启用时返回 `None`。
     /// 盘装不下的物品进外接口旁的箱子。
     pub fn vault_put(
@@ -239,27 +231,5 @@ impl VoxelGame {
             }
             _ => 0,
         }
-    }
-}
-
-impl VoxelGame {
-    /// 右键能开库网窗口的格：终端、通用机柜，或盘架（空手或手持非盘物品开驱动器窗口，手持盘照旧是插入）。
-    pub(crate) fn vault_window_target(
-        &self,
-        p: mw_world::BlockPos,
-        survival: Option<&crate::survival::Survival>,
-    ) -> Option<mw_world::BlockPos> {
-        let holds_disk = survival.is_some_and(|s| {
-            s.inv
-                .held()
-                .is_some_and(|h| crate::vault::disk_for(&s.items.get(h.item).key).is_some())
-        });
-        self.dim
-            .simulation
-            .state()
-            .vault
-            .as_ref()
-            .filter(|v| v.is_terminal(p) || (v.is_rack(p) && !holds_disk) || v.cabinet(p).is_some())
-            .map(|_| p)
     }
 }

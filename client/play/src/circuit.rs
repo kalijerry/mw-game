@@ -1,83 +1,33 @@
-//! 信号电路的单机接线：右键电路方块，把世界的方块变化报给电路，再写回外观。规则在 `mw-circuit`。
+//! 信号电路的停放维度推进：离开的维度只运算，不写回外观。规则在 `mw-circuit`。
 //!
-//! 贴在机器、箱子上的信号件与开关件由工厂线推进，两边在每次推进电路时交换一次。
-//! 联机时整套电路在服务端运行，本端只看到换过的方块。停放的维度照常运算，见 `dimension_clock`。
+//! 贴在机器、箱子上的信号件与开关件由工厂线推进，两边在每次推进时交换一次。
+//! 联机时整套电路在服务端运行，本端不再推进活动维度。停放的维度照常运算，见 `dimension_clock`。
 
-use crate::game::VoxelGame;
 use crate::host::Host;
-use crate::pack_ctx::PackEvent;
-use crate::survival::Survival;
-use mw_circuit::{Cell, Output, Piece, Pieces, Senses, Site};
+#[cfg(feature = "vault")]
+use mw_circuit::Cell;
+use mw_circuit::{Output, Senses, Site};
 use mw_mod_containers::hopper::HOPPER_PERIOD_MS;
-use mw_stream::ChunkStreamer;
-use mw_world::{BlockAccess, BlockPos, BlockRegistry, Coord, Registry, WorldEvent, CHUNK_SIZE};
-use std::sync::Arc;
-mod show;
+#[cfg(feature = "vault")]
+use mw_world::BlockPos;
 
-/// 一个维度的信号电路，连同这一局的电路方块编号。
+/// 一个维度的信号电路。
 #[derive(Default)]
 pub(crate) struct Circuits {
     site: Site,
-    pieces: Arc<Pieces>,
-    /// 警报器的信号变化，随下一次玩法包派发广播。
-    pub(crate) heard: Vec<PackEvent>,
     /// 已经和工厂线对上现状。
     #[cfg(feature = "factory")]
     joined: bool,
 }
 
+#[cfg(feature = "vault")]
 fn cell(p: BlockPos) -> Cell {
     [p.x, p.y, p.z]
 }
 
-fn corner(c: mw_world::ChunkPos) -> Cell {
-    [c.x, c.y, c.z].map(|v| v * mw_world::coord(CHUNK_SIZE))
-}
-
 impl Circuits {
-    /// 这个编号是哪种电路方块。
-    pub(crate) fn piece(&self, id: mw_world::BlockId) -> Option<Piece> {
-        self.pieces.get(id)
-    }
-
     pub(crate) fn site_mut(&mut self) -> &mut Site {
         &mut self.site
-    }
-
-    /// 报告世界的变化。
-    fn note(&mut self, world: &mw_world::World, events: &[WorldEvent]) {
-        for e in events {
-            match *e {
-                WorldEvent::BlockChanged { pos, old, new } => {
-                    let (old, new) = (self.pieces.get(old), self.pieces.get(new));
-                    if old.is_some() || new.is_some() {
-                        self.site.edit(cell(pos), new);
-                    }
-                }
-                WorldEvent::ChunkLoaded(at) => {
-                    let Some(chunk) = world.chunk(at) else {
-                        continue;
-                    };
-                    let any = chunk.present().any(|id| self.pieces.get(id).is_some());
-                    if !any && self.site.is_empty() {
-                        continue;
-                    }
-                    let min = corner(at);
-                    let present: Vec<(Cell, Piece)> = any
-                        .then(|| chunk.iter())
-                        .into_iter()
-                        .flatten()
-                        .filter_map(|(p, id)| {
-                            let at = [p.x, p.y, p.z].map(Coord::from);
-                            let at = std::array::from_fn(|k| min[k] + at[k]);
-                            Some((at, self.pieces.get(id)?))
-                        })
-                        .collect();
-                    self.site.load_chunk(min, CHUNK_SIZE, &present);
-                }
-                WorldEvent::ChunkUnloaded(at) => self.site.unload_chunk(corner(at), CHUNK_SIZE),
-            }
-        }
     }
 
     /// 停放的维度：只运算，外观等玩家回来再换，免得攒下没人处理的世界事件。
