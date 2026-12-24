@@ -108,6 +108,7 @@ impl App {
                 self.scene = Some(Scene::Perf(p));
             }
             Some(Scene::Loading(mut l)) => {
+                self.agent.loading.set_snapshot(l.agent_snapshot());
                 match self.agent.pump_loading(&l.shell_mut().window, job) {
                     LoadingPumpExit::Stay => self.scene = Some(Scene::Loading(l)),
                     LoadingPumpExit::Cancel => {
