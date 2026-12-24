@@ -2,20 +2,6 @@
 use super::{wait, AT};
 use glam::Vec3;
 use mw_play::VoxelGame;
-use std::path::Path;
-
-/// 抄一份存档目录。
-pub fn copy_dir(from: &Path, to: &Path) {
-    std::fs::create_dir_all(to).unwrap();
-    for entry in std::fs::read_dir(from).unwrap().map(Result::unwrap) {
-        let to = to.join(entry.file_name());
-        if entry.file_type().unwrap().is_dir() {
-            copy_dir(&entry.path(), &to);
-        } else {
-            std::fs::copy(entry.path(), to).unwrap();
-        }
-    }
-}
 
 /// 走出加载范围，环、斜环和静止的炉体都还画着，换成粗网格；雾满以后一起不画；走回来让给真方块。
 pub fn whole(game: &mut VoxelGame) {
