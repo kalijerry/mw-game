@@ -159,7 +159,9 @@ fn telemetry_snapshot_round_trips_within_64_bytes() {
         ..VehicleFrame::default()
     });
     assert_eq!(airship.len(), with.len() + 4);
-    let got = decode_frame(&airship).unwrap().vehicles[0].telemetry.unwrap();
+    let got = decode_frame(&airship).unwrap().vehicles[0]
+        .telemetry
+        .unwrap();
     assert!((got.heat - 0.6125).abs() <= 1e-4);
     assert!((got.buoyant - 1.042).abs() <= 1e-3);
     let status = got.to_status(64.0);
